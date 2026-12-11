@@ -735,7 +735,7 @@ that drive it.
    or a Ctrl/Y and CONTINUE an empty line (Decision 18), waiting in
    `CommandWait`'s way so other processes run and DCL's Ctrl/Y level
    works; whether SYS$INPUT is a terminal, DCL's verification, and the
-   page length and width.
+   page length and width. (done 2026-12-11)
 3. **The buffer model.** Buffers by name (MAIN and PASTE always there,
    others made by naming them), lines with EDT line numbers as exact
    decimals (whole and fraction), the numbers INSERT gives (A.5: the
@@ -881,12 +881,16 @@ The author's answers, written into Part B:
 
 ## Where things stand
 
-Subtask 1 is done: the survey (A.4), three probe runs (A.5, A.6), the
-decisions they settled (14 to 19), and subtasks 2 to 7 rewritten from
-them. Next is subtask 2, the command. Unconfirmed so far, for Phase
-167's probe or DEVIATIONS.md: the numbers INSERT gives past 0.01; a
-`VFC` file EDT didn't write (a batch log); stream files; the `.TMP`
-and rename beyond its message; `/RECOVER`'s refusal text.
+Subtasks 1 and 2 are done: the survey and its probe, and the command
+with its terminal (EDIT/EDT reaches `internal/edt`, whose line-mode
+loop knows QUIT alone). Next is subtask 3, the buffer model.
+Unconfirmed so far, for Phase 167's probe or DEVIATIONS.md: the numbers
+INSERT gives past 0.01; a `VFC` file EDT didn't write (a batch log);
+stream files; the `.TMP` and rename beyond its message; `/RECOVER`'s
+refusal text; and subtask 2's choices (its log): EDT's qualifiers
+refused by a bare EDIT that runs the host editor, the Cancel echo kept
+to a Ctrl/C a Go command takes, and the end of a procedure's lines
+ending EDT.
 
 ## Progress log
 
@@ -930,3 +934,59 @@ and rename beyond its message; `/RECOVER`'s refusal text.
   files, `$STATUS`, cancelled reads, no journal before Phase 171),
   taken by the rule "match VMS by default" where the runs show VMS, and
   subtasks 2 to 7 rewritten. Subtask 1 done.
+- Subtask 2 done: the command. `console.dcl`'s EDIT has three syntaxes:
+  `edit_edt` (the Dictionary's qualifiers, one file, `$file/single`),
+  `edit_host` (the host editor, `/READ_ONLY`), and the bare verb with
+  both editors' qualifiers, which runs the editor `vax.editor.default`
+  names (`dclcmd.DefaultEditor`; default HOST; audit entry, HELP
+  CONFIGURATION KEYS, SET EDITOR/DEFAULT, SHOW EDITOR's new first line).
+  EDIT/HOST's file is found by RMS's rules now (`Edit` lost its `host`
+  argument). `/READONLY` needed no synonym: DCL's four-letter rule
+  (`fourLetterMatch`) takes it as `/READ_ONLY`, so the old name works
+  and HELP doesn't list it. HELP EDIT is rewritten around `/EDT` and
+  `/HOST`; USERS-GUIDE.md's EDIT section and the host-file rules say
+  what `/HOST` means for EDIT. `imagname.go` maps `EDIT_EDT` to EDT
+  (installed, no version) and `EDIT_HOST` to TPU, and a bare EDIT to
+  EDT when that is the default.
+- The engine, `internal/edt` (doc.go): `Terminal` (`ReadLine` with a
+  prompt, `Write`, `Interactive`, `Verify`, `Size`), `Options`, and
+  `Run`, whose line-mode loop answers "Unrecognized command" to all but
+  QUIT, ends at three Ctrl/Z in a row, says "CTRL/C ignored" after a
+  Ctrl/C, and in a procedure writes each line it reads under SET VERIFY.
+  The five ways a read ends are `InputKind`: a line, the end, cancelled
+  (Ctrl/C), resumed (Ctrl/Y and CONTINUE; EDT says nothing, as A.5's C03
+  shows), and stopped (Ctrl/Y and another way out, or a hang-up).
+- The terminal (`dclcmd.CommandIO`, `dclshell/commandio.go`): a prompted
+  read of SYS$INPUT (`ReadInputLine`: the terminal with the prompt, a
+  procedure's data line without), waiting as `readInput` and
+  `readDriven` wait, the other processes running. A Ctrl/Y ends the
+  wait and is acted on at once by `commandInterrupted` (CommandWait's
+  rules): CONTINUE resumes, anything else stops. Ctrl/C is new to the
+  driver: `Terminal.SetCommandCtrlC` says a command in Go takes it, as
+  an image does with a Ctrl/C AST, so the key skips the console's route
+  to the engine, is echoed " Cancel " (A.5's C02), ends the read, and is
+  noted (`TakeCancel`). While it is set no interrupt re-arms the
+  command's read, so its prompt isn't written again before DCL's `$ `
+  or EDT's answer. `corevms.Environment.InputIsTerminal` says whether
+  SYS$INPUT is the terminal. `$STATUS` is EDT's status, set after it
+  ends, so STOP at the Ctrl/Y level leaves `%X00000001` (Decision 17).
+- Messages: the EDT facility (`vmserrors/codes_edt.go`, VMS's number
+  133, govax's own message numbers from the top of its range), with
+  `%EDT-E-NORECOVER, journal recovery is not supported` for `/RECOVER`
+  (Decision 19). Decision 17 named `vmsdef`'s `govaxdefs.go` for EDT's
+  values; they went to `vmserrors`, where every message govax shows is
+  defined (as MOUNT's VMS-numbered ones are).
+- Choices no probe settled, logged as unconfirmed: a bare EDIT that
+  runs the host editor refuses EDT's qualifiers but `/READ_ONLY` with
+  `%DCL-W-IVQUAL`; the " Cancel " echo is kept to a Ctrl/C a Go command
+  takes (VMS's driver may echo it for every Ctrl/C an AST takes, but a
+  VAX program's is still echoed " Interrupt ", so no oracle moves); the
+  end of a procedure's lines ends EDT as QUIT does (Phase 167's probe).
+- Tests: `internal/edt`'s `TestLineModeFrame` (a fake Terminal);
+  multitest's `edt166_test.go`: the keys at a session's terminal and at
+  the driven console (Ctrl/C's Cancel and "CTRL/C ignored", Ctrl/Y and
+  the image `EDT` at the Ctrl/Y level, CONTINUE, three Ctrl/Z, STOP and
+  `$STATUS`, no prompt written again after a key), EDT in a procedure
+  with and without SET VERIFY, and the editor's choice (IVQUAL,
+  NORECOVER, SET and SHOW EDITOR, IVKEYW); `imagname_test.go`'s new
+  entries.

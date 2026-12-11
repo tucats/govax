@@ -445,8 +445,9 @@
 
 2 EDITOR
 
-   Specifies which host editor EDIT runs, and where its files go.  The
-   values are stored in the configuration keys vax.editor.command and
+   Specifies the editor that EDIT runs without /EDT or /HOST, which host
+   editor EDIT/HOST runs, and where its files go.  The values are stored
+   in the configuration keys vax.editor.default, vax.editor.command, and
    vax.editor.scratch, which are saved when govax exits, so later
    sessions keep them.  SHOW EDITOR displays them.
 
@@ -463,17 +464,25 @@
 
       /COMMAND="host command"
 
-   The command to run.  %file in the command stands for the file to edit;
+   The host editor's command to run.  %file in the command stands for the file to edit;
    without %file, the file name is placed last.  The command is split
    into words at blanks, and quotes keep blanks in a word.  No shell runs
    it.  Enclose the value in quotes, because DCL converts text without
    quotes to uppercase.  The default is "vi %file", and "" restores it.
 
+/DEFAULT
+
+      /DEFAULT=EDT
+      /DEFAULT=HOST
+
+   The editor that EDIT runs without /EDT or /HOST: EDT, the VMS editor,
+   or the host editor.  The default is HOST, and "" restores it.
+
 /SCRATCH
 
       /SCRATCH="host directory"
 
-   An existing directory to work in.  EDIT creates a private directory in
+   An existing directory to work in.  EDIT/HOST creates a private directory in
    it for each file.  The default is the temporary directory of the host,
    and "" restores it.
 
@@ -481,11 +490,15 @@
 
    1.$ SET EDITOR/COMMAND="vim -n %file"
 
-     Makes EDIT run vim.
+     Makes EDIT/HOST run vim.
 
    2.$ SET EDITOR/COMMAND="code --wait"/SCRATCH="/tmp"
 
-     Makes EDIT run Visual Studio Code, working in /tmp.
+     Makes EDIT/HOST run Visual Studio Code, working in /tmp.
+
+   3.$ SET EDITOR/DEFAULT=EDT
+
+     Makes EDIT run EDT, as EDIT/EDT does.
 
 2 FILE
 

@@ -2,6 +2,8 @@ package dclshell
 
 import (
 	"strings"
+
+	"github.com/tucats/govax/internal/dclcmd"
 )
 
 // The image a command runs on VMS, for a command govax does in Go
@@ -34,7 +36,9 @@ var vmsImageOf = map[string]string{
 	"DELETE_ENTRY":               "QUEMAN",
 	"DELETE_QUEUE":               "QUEMAN",
 	"DIFFERENCES":                "DIFF",
-	"EDIT":                       "TPU", // EVE, VMS's default editor; govax's EDIT is the host's
+	"EDIT":                       "TPU", // EVE, VMS's default editor; govax's bare EDIT is the host's by default (editImage)
+	"EDIT_EDT":                   "EDT", // installed, as VMS 7.1's was (testdata/edt166's S01)
+	"EDIT_HOST":                  "TPU",
 	"EDIT_SUM":                   "SUMSLP",
 	"HELP":                       "VMSHELP",
 	"INITIALIZE":                 "INIT",
@@ -79,6 +83,11 @@ var uninstalledImages = map[string]bool{
 // active: vmsImageOf's, or the verb's (the syntax's name up to its first
 // "_": SHOW_SYSTEM is SHOW's).
 func pseudoImage(active string) string {
+	// A bare EDIT runs EDT when vax.editor.default names it.
+	if active == "EDIT" && dclcmd.DefaultEditor() == dclcmd.EditorEDT {
+		return vmsImageOf["EDIT_EDT"]
+	}
+
 	if image, ok := vmsImageOf[active]; ok {
 		return image
 	}

@@ -1,16 +1,16 @@
 1 EDIT
 
-   Edits a file with an editor on the host, such as vi.  govax copies
-   the file to a scratch directory on the host as lines of text, and
-   runs the editor on the copy.  If the editor writes the copy, govax
-   makes what it wrote the next version of the file.  This command is a
-   govax extension; the VMS editors EDT and TPU are not available.
+   Edits a file.  EDIT/EDT runs EDT, the VMS editor.  EDIT/HOST runs an
+   editor on the host with a copy of the file, a govax extension.  EDIT
+   without /EDT or /HOST runs the editor that SET EDITOR/DEFAULT chose
+   (the configuration key vax.editor.default): by default, the host
+   editor.
 
    Format
 
+     EDIT/EDT filespec
+     EDIT/HOST filespec
      EDIT filespec
-
-   SET EDITOR specifies which editor runs, and where its copies go.
 
    EDIT/SUM is the VMS SUMSLP batch editor (see /SUM).
 
@@ -18,11 +18,131 @@
 
  filespec
 
+   One file.  A list of files is not allowed.
+
+2 Qualifiers
+/EDT
+
+   Runs EDT, the VMS editor, at the terminal.  See the subtopic /EDT.
+
+/HOST
+
+   Runs an editor on the host with a copy of the file.  See the subtopic
+   /HOST.
+
+/READ_ONLY
+
+      /READ_ONLY
+      /NOREAD_ONLY (default)
+
+   For EDT, the same as /NOJOURNAL/NOOUTPUT.  For the host editor, the
+   results of the edit are discarded.  /READONLY is accepted as well.
+
+2 /EDT
+
+   Runs EDT, the VMS editor.  EDT starts in line mode, and reads its
+   commands at the * prompt.  It needs no access to the host, so it
+   runs at any terminal, including a session over SSH, and in a command
+   procedure or a batch job, where it reads its commands from the lines
+   of the procedure.
+
+   In this version of govax, EDT accepts its commands at the * prompt,
+   and QUIT ends it.  Its other commands are not available.
+
+   Format
+
+     EDIT/EDT filespec
+
+3 Description
+
+   Ctrl/C cancels the command being read, and EDT displays "CTRL/C
+   ignored".  Ctrl/Y interrupts EDT, as it interrupts a program: DCL
+   prompts, CONTINUE resumes EDT, and EXIT, STOP, or a command that runs
+   a program ends it.  Three Ctrl/Z in a row at the * prompt end EDT, as
+   QUIT does.
+
+3 Qualifiers
+/COMMAND
+
+      /COMMAND[=filespec]
+      /NOCOMMAND
+
+   Names the startup file of line mode commands, with the default type
+   .EDT.
+
+/CREATE
+
+      /CREATE (default)
+      /NOCREATE
+
+   With /NOCREATE, EDT ends if the file does not exist, rather than
+   starting with an empty buffer.
+
+/JOURNAL
+
+      /JOURNAL[=filespec] (default)
+      /NOJOURNAL
+
+   Names the journal file, with the default type .JOU.  In this version
+   of govax, EDT writes no journal.
+
+/OUTPUT
+
+      /OUTPUT[=filespec] (default)
+      /NOOUTPUT
+
+   Names the file that EXIT writes.  By default, it is a new version of
+   the input file.
+
+/READ_ONLY
+
+      /READ_ONLY
+      /NOREAD_ONLY (default)
+
+   The same as /NOJOURNAL/NOOUTPUT.
+
+/RECOVER
+
+      /RECOVER
+      /NORECOVER (default)
+
+   Replays the journal of an editing session that ended without EXIT or
+   QUIT.  In this version of govax, EDT writes no journal, and /RECOVER
+   receives %EDT-E-NORECOVER.
+
+3 Examples
+
+   1.$ EDIT/EDT MEMO.TXT
+     *QUIT
+     $
+
+     Starts EDT on MEMO.TXT, and leaves it without changing the file.
+
+2 /HOST
+
+   Edits a file with an editor on the host, such as vi.  govax copies
+   the file to a scratch directory on the host as lines of text, and
+   runs the editor on the copy.  If the editor writes the copy, govax
+   makes what it wrote the next version of the file.  This command is a
+   govax extension.  The file can be a volume file or a host file, by
+   the same rules as other commands (a host file is named by a host path
+   in quotes, such as "./notes.txt").
+
+   Format
+
+     EDIT/HOST filespec
+
+   SET EDITOR specifies which editor runs, and where its copies go.
+
+3 Parameter
+
+ filespec
+
    One file.  If no file has the name, and the name has no version, EDIT
    creates a new file (with variable-length records and carriage return
    carriage control) if the editor writes it.
 
-2 Description
+3 Description
 
    The new version has the record format, record attributes, protection,
    and owner of the version edited, so each line becomes a record of the
@@ -56,42 +176,45 @@
    clock is the host clock (vax.hardware.clock, the default at a
    terminal).  With the instruction-count clock, every process waits.
 
-   When the configuration key vax.sysprv.host is true, EDIT requires the
-   SYSPRV privilege (%SYSTEM-F-NOPRIV without it), as SPAWN/HOST does.
-   A multiuser system (govax --multiuser) always behaves as if the key
-   were true.  On a multiuser system, a user logged in with an SSH
-   client that provided a terminal for the session can also edit.  The
-   editor runs on a host terminal that govax connects to the session,
-   with the window size and terminal type of the client.  A session with
-   no terminal (ssh -T), or any remote session on Windows, receives
-   %GOVAX-E-NOTREMOTE.  If the connection is lost while the editor runs,
-   the editor is stopped, and the file is not changed.
+   When the configuration key vax.sysprv.host is true, EDIT/HOST
+   requires the SYSPRV privilege (%SYSTEM-F-NOPRIV without it), as
+   SPAWN/HOST does.  A multiuser system (govax --multiuser) always
+   behaves as if the key were true.  On a multiuser system, a user
+   logged in with an SSH client that provided a terminal for the session
+   can also edit.  The editor runs on a host terminal that govax
+   connects to the session, with the window size and terminal type of
+   the client.  A session with no terminal (ssh -T), or any remote
+   session on Windows, receives %GOVAX-E-NOTREMOTE.  If the connection is
+   lost while the editor runs, the editor is stopped, and the file is
+   not changed.
 
-2 Qualifiers
-/HOST
+   EDIT without /HOST, when it runs the host editor, accepts /READ_ONLY
+   alone of the qualifiers of EDT.
 
-   Specifies that the file is a host file.  The file is replaced when
-   the editor has written its copy.
+3 Qualifiers
+/READ_ONLY
 
-/READONLY
+      /READ_ONLY
+      /NOREAD_ONLY (default)
 
    Specifies that EDIT does not modify the file, even if the editor
-   saves its copy.  The results of the edit are discarded.
+   saves its copy.  The results of the edit are discarded.  /READONLY is
+   accepted as well.
 
-2 Examples
+3 Examples
 
-   1.$ EDIT LOGIN.COM
+   1.$ EDIT/HOST LOGIN.COM
 
      Edits LOGIN.COM in the default directory, making a new version.
 
-   2.$ EDIT/READ STARTUP.COM
+   2.$ EDIT/HOST/READ_ONLY STARTUP.COM
 
-     Opens the editor with a copy of STARTUP.COM. Because the file
-     is opened /READONLY, no changes will be made to STARTUP.COM
-     when the editor exits.
+     Opens the editor with a copy of STARTUP.COM.  Because the file is
+     opened /READ_ONLY, no changes will be made to STARTUP.COM when the
+     editor exits.
 
    3.$ SET EDITOR/COMMAND="vim -n %file"
-     $ EDIT "notes.txt"/HOST
+     $ EDIT/HOST "./notes.txt"
 
      Edits a host file with vim.
 

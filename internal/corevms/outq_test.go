@@ -388,7 +388,7 @@ func TestOutput_noFormatAndInterrupt(t *testing.T) {
 	f.line.Feed("\x03")
 	f.env.pollEvents()
 
-	if got := f.line.TakeOutput(); got != "c\r\n"+f.env.terminal.drv.interruptNotice() {
+	if got := f.line.TakeOutput(); got != "c\r\n"+f.env.terminal.drv.interruptNotice(AttentionCtrlY) {
 		t.Errorf("after Ctrl/C: %q, want Ctrl/S reset, the write and *Interrupt*", got)
 	}
 

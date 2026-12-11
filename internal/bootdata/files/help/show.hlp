@@ -97,8 +97,9 @@
 
 2 EDITOR
 
-   Displays the host editor that EDIT runs, and the directory in which it
-   works, as SET EDITOR set them.
+   Displays the editor that EDIT runs without /EDT or /HOST, the host
+   editor that EDIT/HOST runs, and the directory in which it works, as
+   SET EDITOR set them.
 
    Format
 

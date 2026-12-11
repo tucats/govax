@@ -227,6 +227,27 @@ func (env *Environment) ReadInputRecord(maxLen int) (line string, ok, handled bo
 	return env.inputFileRecord("SYS$INPUT", maxLen)
 }
 
+// InputIsTerminal reports whether SYS$INPUT is the process's terminal,
+// which a command prompts at, rather than a command procedure's data
+// records, a mailbox, or a file, whose lines ReadInputRecord reads: by the
+// same tests ReadInputRecord makes, without reading. A process with no
+// terminal (a batch job's) has none to prompt at.
+func (env *Environment) InputIsTerminal() bool {
+	if e, found := env.permanentEntry("SYS$INPUT"); found {
+		return e.IsTerminal()
+	}
+
+	if env.Session != nil {
+		if spec := env.processName("SYS$INPUT"); spec != "" && !isPermanentString(env.processValue("SYS$INPUT")) {
+			if device, st := env.deviceName("SYS$INPUT"); st != 0 || env.isFileDevice(device) {
+				return false
+			}
+		}
+	}
+
+	return env.terminal != nil
+}
+
 // CloseInputFile closes the file ReadInputRecord opened for a SYS$INPUT
 // the process table names, as an image's rundown does: a command DCL
 // runs in Go where VMS runs an image (HELP) calls it at its end, so the

@@ -969,17 +969,49 @@ grammar console
         qualifier   output/type=$file/default=""
         qualifier   header
 
-    ! govax's own: EDIT runs an editor on the host on a copy of the file
-    ! (internal/dclcmd/edit.go). VMS's EDT and TPU have no place here.
-    ! /SUM is SUMSLP (above); /SLP is govax's own name for it, the one older
-    ! VMS versions used (on VMS 7.1 EDIT/SLP runs another utility).
+    ! EDIT/EDT is VMS's EDT editor, run as a Go package (internal/edt,
+    ! internal/dclcmd/edt.go; docs/planning/PHASE-166 - EDT plan and
+    ! core.md): the DCL Dictionary's qualifiers, one file (a list is
+    ! NOLIST). /READONLY, the host editor's old name for /READ_ONLY, is
+    ! still taken by DCL's four-letter rule (dcl's fourLetterMatch).
+    syntax edit_edt
+        parameter   spec                -
+                    /type=$file/single          -
+                    /prompt="File"
+        qualifier   command/type=$file/default=""
+        qualifier   create
+        qualifier   journal/type=$file/default=""
+        qualifier   output/type=$file/default=""
+        qualifier   read_only
+        qualifier   recover
+
+    ! EDIT/HOST is govax's own: an editor on the host on a copy of the file
+    ! (internal/dclcmd/edit.go), the file found by RMS's rules, a host file
+    ! or a volume's.
+    syntax edit_host
+        parameter   spec                -
+                    /type=$file/single          -
+                    /prompt="File"
+        qualifier   read_only
+
+    ! A bare EDIT runs the editor vax.editor.default names, EDT or HOST
+    ! (Decision 14), with EDT's qualifiers, which the host editor refuses
+    ! but for /READ_ONLY. /SUM is SUMSLP (above); /SLP is govax's own name
+    ! for it, the one older VMS versions used (on VMS 7.1 EDIT/SLP runs
+    ! another utility).
     verb edit
 
         parameter   spec                -
-                    /type=$string               -
+                    /type=$file/single          -
                     /prompt="File"
-        qualifier   host
-        qualifier   readonly
+        qualifier   edt/syntax=edit_edt
+        qualifier   host/syntax=edit_host
+        qualifier   command/type=$file/default=""
+        qualifier   create
+        qualifier   journal/type=$file/default=""
+        qualifier   output/type=$file/default=""
+        qualifier   read_only
+        qualifier   recover
         qualifier   sum/syntax=edit_sum
         qualifier   slp/syntax=edit_sum
 
@@ -2921,9 +2953,12 @@ grammar console
         parameter   classes             -
                     /type=$any/list
 
-    ! SET EDITOR [/COMMAND="host command"] [/SCRATCH="host directory"]: the
-    ! editor EDIT runs, and where it works (internal/dclcmd/edit.go).
+    ! SET EDITOR [/DEFAULT=EDT|HOST] [/COMMAND="host command"]
+    ! [/SCRATCH="host directory"]: the editor a bare EDIT runs, and the
+    ! host editor and where it works (internal/dclcmd/edit.go).
     syntax set_editor
+        qualifier   default/nonegatable -
+                    /type=$any
         qualifier   command/nonegatable -
                     /type=$string
         qualifier   scratch/nonegatable -

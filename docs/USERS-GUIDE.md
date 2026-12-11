@@ -2356,8 +2356,9 @@ A container that can't be written is mounted read-only.
 | `vax.console.history` | Whether the command histories for the prompts are kept in each account's login directory (`SYS$LOGIN:GOVAX$HISTORY_DCL.DAT`, `_DEBUG.DAT`, `_ASM.DAT`, readable only by the account) instead of in host files in `~/.govax`. See [Your first session](#your-first-session) for details. | false |
 | `vax.disassemble.symbolic` | Whether the debugger displays instructions with symbolic names by default. | true |
 | `vax.language` | The user's language, as returned by `LIB$GET_USERS_LANGUAGE` when `SYS$LANGUAGE` isn't defined. | the host's locale |
-| `vax.editor.command` | The host command that `EDIT` runs. `%file` in the command stands for the file name; if `%file` is absent, the file name is appended. `SET EDITOR` changes the command and saves it in this key. | `vi %file` |
-| `vax.editor.scratch` | The host directory that `EDIT` works in. `SET EDITOR` changes the directory and saves it in this key. | the host's temporary directory |
+| `vax.editor.default` | `EDT` or `HOST`, in any case: the editor that `EDIT` runs without `/EDT` or `/HOST`. `SET EDITOR/DEFAULT` changes it. | `HOST` |
+| `vax.editor.command` | The host command that `EDIT/HOST` runs. `%file` in the command stands for the file name; if `%file` is absent, the file name is appended. `SET EDITOR` changes the command and saves it in this key. | `vi %file` |
+| `vax.editor.scratch` | The host directory that `EDIT/HOST` works in. `SET EDITOR` changes the directory and saves it in this key. | the host's temporary directory |
 
 A login procedure is a good place to define your symbols and logical
 names:
@@ -2548,7 +2549,9 @@ order:
 1. A name followed by the `/HOST` qualifier is a host file:
    `TYPE "notes.txt"/HOST`. (A site can restrict host files to
    privileged users; see [Who may use host
-   files](#who-may-use-host-files).)
+   files](#who-may-use-host-files).) `EDIT` is the exception: its
+   `/HOST` chooses the host editor, and the file is found by the rules
+   that follow.
 2. A name that includes a directory in brackets (`[SRC]PROG.MAR`), or a
    device or logical name of two or more characters followed by a colon
    (`DUA1:PROG.MAR`, `SRC:PROG.MAR`), is a volume file.
@@ -4095,19 +4098,33 @@ DUA0:[WORK.SRC]HELLO.MAR;1
 #### EDIT
 
 ```text
-EDIT [/HOST] file-spec
-SET EDITOR [/COMMAND="host command"] [/SCRATCH="host directory"]
+EDIT/EDT [/READ_ONLY] file-spec
+EDIT/HOST [/READ_ONLY] file-spec
+EDIT file-spec
+SET EDITOR [/DEFAULT=EDT|HOST] [/COMMAND="host command"] [/SCRATCH="host directory"]
 SHOW EDITOR
 ```
 
-Edits a file with an editor on the host. The VMS editors EDT and TPU
-are not part of govax. Instead, `EDIT` copies the file to a scratch
-directory as lines of text, runs the host editor on the copy, and
-stores the result as the next version of the file, with the same record
-format, record attributes, protection, and owner. If you name a file
-that doesn't exist, without a version number, `EDIT` creates a new text
-file if the editor writes one. With `/HOST`, or with a name that
-resolves to a host file, the host file is replaced under the same
+Edits a file. `EDIT/EDT` runs EDT, the VMS editor. govax's EDT is
+being built: in this version it reads commands at its `*` prompt, and
+`QUIT` ends it. It needs no access to the host, so it runs at any
+terminal and in a command procedure, where it reads its commands from
+the procedure's lines. `EDIT/HOST` edits the file with an editor on the
+host, as described below. `EDIT` without `/EDT` or `/HOST` runs the
+editor that `SET EDITOR/DEFAULT` chose (the configuration key
+`vax.editor.default`), by default the host editor; when that is the
+host editor, it accepts `/READ_ONLY` alone of EDT's qualifiers, and
+receives `%DCL-W-IVQUAL` for the others. `/READONLY`, the old name of
+`/READ_ONLY`, is still accepted.
+
+`EDIT/HOST` copies the file to a scratch directory as lines of text,
+runs the host editor on the copy, and stores the result as the next
+version of the file, with the same record format, record attributes,
+protection, and owner. If you name a file that doesn't exist, without a
+version number, `EDIT` creates a new text file if the editor writes
+one. The file is found as other commands find one: a name that
+resolves to a host file (a host path in quotes, such as
+`"./notes.txt"`) is a host file, which is replaced under the same
 rules. With the host's clock (`vax.hardware.clock`, the default at a
 terminal), the other processes go on running while the editor runs;
 with the instruction-count clock, all processes wait. When
@@ -4160,9 +4177,10 @@ whose records contain a null byte or a line feed, as the records of an
 image or an object module do. `EDIT` also rejects a file on a volume
 that is mounted read-only, with `%EDIT-E-READONLY`.
 
-`SET EDITOR` changes the configuration keys `vax.editor.command` and
-`vax.editor.scratch`. govax saves the keys when it exits, so the
-settings apply to later sessions. `SHOW EDITOR` displays them.
+`SET EDITOR` changes the configuration keys `vax.editor.default`,
+`vax.editor.command`, and `vax.editor.scratch`. govax saves the keys
+when it exits, so the settings apply to later sessions. `SHOW EDITOR`
+displays them.
 
 The value of `/COMMAND` is divided into words at spaces, except that
 quotation marks keep spaces within a word. The command is run directly,

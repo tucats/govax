@@ -684,11 +684,28 @@ func (d *Dispatcher) bindGrammar() {
 
 	g.Bind("SHOW_DEBUG", func(r *dcl.Result) error { return d.Console.ShowDebug() })
 
-	// EDIT runs an editor on the host on a copy of a file, and SET EDITOR
-	// and SHOW EDITOR say which (internal/dclcmd/edit.go).
+	// EDIT/EDT runs EDT (internal/dclcmd/edt.go), EDIT/HOST an editor on
+	// the host on a copy of a file (edit.go), and a bare EDIT the one
+	// vax.editor.default names, which SET EDITOR sets and SHOW EDITOR
+	// shows.
 	g.Bind("EDIT", func(r *dcl.Result) error {
-		return d.Console.cmd().Edit(r.String("SPEC"), r.Present("HOST"), r.Present("READONLY"))
+		if dclcmd.DefaultEditor() == dclcmd.EditorEDT {
+			return d.Console.cmd().EditEDT(edtRequest(r))
+		}
+
+		// The host editor takes /READ_ONLY alone of EDT's qualifiers.
+		for _, name := range []string{"COMMAND", "CREATE", "JOURNAL", "OUTPUT", "RECOVER"} {
+			if given(r, name) {
+				return vmserrors.NewSegment(vmserrors.CLI_IVQUAL, name)
+			}
+		}
+
+		return d.Console.cmd().Edit(r.String("SPEC"), readOnly(r))
 	})
+	g.Bind("EDIT_HOST", func(r *dcl.Result) error {
+		return d.Console.cmd().Edit(r.String("SPEC"), readOnly(r))
+	})
+	g.Bind("EDIT_EDT", func(r *dcl.Result) error { return d.Console.cmd().EditEDT(edtRequest(r)) })
 
 	// EDIT/SUM (and govax's EDIT/SLP) is SUMSLP, a batch editor
 	// (docs/planning/PHASE-117 - SUMSLP.md; internal/dclcmd/sumslp.go).
@@ -713,6 +730,11 @@ func (d *Dispatcher) bindGrammar() {
 	})
 	g.Bind("SET_EDITOR", func(r *dcl.Result) error {
 		var opts dclcmd.EditorOptions
+
+		if r.Present("DEFAULT") {
+			text := r.String("DEFAULT")
+			opts.Default = &text
+		}
 
 		if r.Present("COMMAND") {
 			text := r.String("COMMAND")

@@ -71,6 +71,12 @@ type Context struct {
 	// process's input itself (RTL.ReadLine). ok is false at its end.
 	ReadInput func(maxLen int) (line string, ok bool)
 
+	// CommandIO, when set, is the terminal I/O of a command that stands
+	// for an image that talks with its user (EDIT/EDT): its prompted reads
+	// of SYS$INPUT and its Ctrl/C. Nil where DCL has none to give (a
+	// test's console), when the command reads with ReadInput.
+	CommandIO *CommandIO
+
 	// ReadReply reads a line typed at the terminal (paging's "press
 	// RETURN"); ok is false at its end.
 	ReadReply func() (line string, ok bool)
@@ -154,6 +160,56 @@ type Context struct {
 	// (withBaton).
 	inWork    func(call func()) error
 	batonHeld bool
+}
+
+// LineRead says how a CommandIO read ended.
+type LineRead int
+
+const (
+	// LineReadText is a line read.
+	LineReadText LineRead = iota
+
+	// LineReadEnd is the input's end: Ctrl/Z at the terminal, the end of a
+	// procedure's data lines.
+	LineReadEnd
+
+	// LineReadCancelled is a read a Ctrl/C ended, while the command takes
+	// Ctrl/C (CommandIO.TakeCtrlC).
+	LineReadCancelled
+
+	// LineReadResumed is a read a Ctrl/Y ended, after which DCL's Ctrl/Y
+	// level was left by CONTINUE: the command goes on.
+	LineReadResumed
+
+	// LineReadStopped is a read after which the command ends at once: a
+	// Ctrl/Y after which DCL's Ctrl/Y level was left any other way (EXIT,
+	// STOP, a command that runs an image), or a hang-up.
+	LineReadStopped
+)
+
+// CommandIO is the terminal I/O of a command DCL does in Go where VMS
+// runs an image that talks with its user (EDIT/EDT; docs/planning/PHASE-166
+// - EDT plan and core.md, subtask 2). Its reads wait as an image's do, the
+// CPU given to the other processes, and a Ctrl/Y typed meanwhile
+// interrupts the command as it would the image: DCL's Ctrl/Y level is read
+// at once, the command paused, and CONTINUE lets it go on.
+type CommandIO struct {
+	// ReadLine reads a line of SYS$INPUT, at most maxLen bytes: at the
+	// terminal, after prompt; otherwise a procedure's next data line, with
+	// no prompt written.
+	ReadLine func(prompt string, maxLen int) (line string, how LineRead)
+
+	// InputIsTerminal reports whether SYS$INPUT is the terminal.
+	InputIsTerminal func() bool
+
+	// TakeCtrlC says whether the command takes Ctrl/C, as an image does
+	// with a Ctrl/C AST: while it does, a Ctrl/C ends a read as
+	// LineReadCancelled, and one typed between reads is noted (Cancelled).
+	TakeCtrlC func(on bool)
+
+	// Cancelled reports whether a Ctrl/C the command takes was typed
+	// since it last asked or read, and forgets it.
+	Cancelled func() bool
 }
 
 // offload runs work as an offloaded computation (Offload): what it reads

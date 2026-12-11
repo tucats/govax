@@ -99,6 +99,13 @@ type Terminal struct {
 	controlT    atomic.Bool
 	statusNoted atomic.Bool
 
+	// commandCtrlC says a command DCL runs in Go takes Ctrl/C typed at
+	// the terminal, as an image does with a Ctrl/C AST (SetCommandCtrlC);
+	// cancelled, that one was typed and the command hasn't yet seen it
+	// (TakeCancel). Both atomic: the line's goroutine reads the first.
+	commandCtrlC atomic.Bool
+	cancelled    atomic.Bool
+
 	// ignored says the interrupt key being offered is ignored
 	// (IgnoreInterrupt); quiet, that it is taken without the Interrupt
 	// echo (InterruptQuietly); hangUpSeen, that the System has acted on
@@ -300,7 +307,9 @@ func (sys *System) Wake() {
 // keys in single-user govax go to the engine instead
 // (cpu.Engine.AttentionKey), which offers them through the machine.
 func (t *Terminal) Interrupt(key byte) {
-	if r := t.route.Load(); r != nil {
+	// A Ctrl/C a command in Go takes (SetCommandCtrlC) is the System's
+	// alone to offer, the engine never seeing it.
+	if r := t.route.Load(); r != nil && !t.takesCancel(key) {
 		if !(*r)(key) {
 			return
 		}
@@ -314,6 +323,37 @@ func (t *Terminal) Interrupt(key byte) {
 		t.sys.interruptNoted.Store(true)
 		t.sys.Wake()
 	}
+}
+
+// SetCommandCtrlC says whether a command DCL runs in Go (EDT, internal/
+// dclcmd/edt.go) takes Ctrl/C typed at t, as an image takes it with a
+// Ctrl/C AST: while it does, a Ctrl/C typed at t is echoed Cancel, ends
+// the read it was typed at, and is noted for the command (TakeCancel),
+// going to no AST and no command interpreter (docs/planning/PHASE-166 -
+// EDT plan and core.md, Decision 18). Meanwhile no interrupt key arms the
+// command's read again, its prompt written again, as it would an image's:
+// the command drops the read. Turning it off forgets a Ctrl/C not yet
+// taken. Safe to call from any goroutine.
+func (t *Terminal) SetCommandCtrlC(on bool) {
+	t.commandCtrlC.Store(on)
+
+	if !on {
+		t.cancelled.Store(false)
+	}
+}
+
+// CancelPending reports whether a Ctrl/C taken for a command
+// (SetCommandCtrlC) waits for it, without taking it.
+func (t *Terminal) CancelPending() bool { return t.cancelled.Load() }
+
+// TakeCancel reports whether a Ctrl/C was taken for a command
+// (SetCommandCtrlC) since it last asked, and forgets it.
+func (t *Terminal) TakeCancel() bool { return t.cancelled.Swap(false) }
+
+// takesCancel reports whether key is a Ctrl/C a command takes
+// (SetCommandCtrlC).
+func (t *Terminal) takesCancel(key byte) bool {
+	return key == AttentionCtrlC && t.commandCtrlC.Load()
 }
 
 // InterruptRoute is the way a terminal's interrupt keys reach its
@@ -396,6 +436,20 @@ func (sys *System) offerInterrupts() {
 
 		key := byte(t.noted.Swap(0))
 		if key == 0 {
+			continue
+		}
+
+		// A Ctrl/C a command in Go takes (SetCommandCtrlC) is its own:
+		// the driver echoes Cancel and ends the read, and the command
+		// sees it (TakeCancel).
+		if t.takesCancel(key) {
+			t.routed.Store(false)
+			t.cancelled.Store(true)
+
+			if t.drv != nil {
+				sys.drivenInterrupt(t, key, false)
+			}
+
 			continue
 		}
 

@@ -17,8 +17,9 @@ import (
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
-// This file is DCL's EDIT command, govax's own: there is no EDT or TPU to run, so
-// EDIT hands a copy of the file to an editor on the host. The file goes to a
+// This file is EDIT/HOST, govax's own, and SET and SHOW EDITOR: EDIT/HOST hands a
+// copy of the file to an editor on the host. (EDIT/EDT, and the choice a bare EDIT
+// makes between them, are edt.go's.) The file goes to a
 // private directory in the scratch area, the editor runs on it, and what it wrote
 // comes back as a new version of the file (rms/edit.go has how lines become the
 // file's records). A file comes back only if the editor ended successfully and
@@ -145,6 +146,7 @@ func editorArguments(command, path string) ([]string, error) {
 // EditorOptions is SET EDITOR's qualifiers. A nil field wasn't given. An empty
 // value goes back to the default.
 type EditorOptions struct {
+	Default *string
 	Command *string
 	Scratch *string
 }
@@ -153,6 +155,15 @@ type EditorOptions struct {
 // when it exits, so that later sessions keep it (as SET PROMPT does). Nothing
 // changes if either value can't be used.
 func (c *Context) SetEditor(opts EditorOptions) error {
+	if opts.Default != nil && *opts.Default != "" {
+		editor, err := ParseEditorDefault(*opts.Default)
+		if err != nil {
+			return vmserrors.NewSegment(vmserrors.CLI_IVKEYW, strings.ToUpper(*opts.Default))
+		}
+
+		opts.Default = &editor
+	}
+
 	if opts.Command != nil && *opts.Command != "" {
 		if _, err := SplitCommand(*opts.Command); err != nil {
 			return vmserrors.Wrap(vmserrors.EDIT_COMMAND, rms.ExplainOwn(err, false), *opts.Command)
@@ -165,6 +176,7 @@ func (c *Context) SetEditor(opts EditorOptions) error {
 		}
 	}
 
+	setOrDelete(EditorDefaultSetting, opts.Default)
 	setOrDelete(EditorCommandSetting, opts.Command)
 	setOrDelete(EditorScratchSetting, opts.Scratch)
 
@@ -198,6 +210,7 @@ func checkScratch(path string) error {
 
 // ShowEditor is SHOW EDITOR.
 func (c *Context) ShowEditor() error {
+	c.Printf("  Default editor:     %s%s\n", DefaultEditor(), defaultNote(EditorDefaultSetting))
 	c.Printf("  Editor command:     %s%s\n", editorCommand(), defaultNote(EditorCommandSetting))
 	c.Printf("  Scratch directory:  %s%s\n", editorScratch(), defaultNote(EditorScratchSetting))
 
@@ -213,8 +226,9 @@ func defaultNote(key string) string {
 	return ""
 }
 
-// Edit is the EDIT command.
-func (c *Context) Edit(name string, host, readonly bool) error {
+// Edit is EDIT/HOST: the host's editor on a copy of the file, found by RMS's
+// rules (a host file, or a volume's). readonly is /READ_ONLY.
+func (c *Context) Edit(name string, readonly bool) error {
 	// The editor runs at the terminal: the host's, or, at a remote
 	// terminal, a pseudo-terminal its line relays (an SSH session's), if
 	// the line can; otherwise a remote terminal's user can't reach it. It
@@ -228,7 +242,7 @@ func (c *Context) Edit(name string, host, readonly bool) error {
 		return err
 	}
 
-	file, err := c.ContainerSession.OpenForEdit(name, host)
+	file, err := c.ContainerSession.OpenForEdit(name, false)
 	if err != nil {
 		return c.editFailure(err, name)
 	}

@@ -27,6 +27,9 @@ func TestPseudoImage(t *testing.T) {
 		"SHOW_SECURITY":    "SETSHOSECUR",
 		"PRINT":            "SUBMIT",
 		"SET_COMMAND":      "CDU",
+		"EDIT_EDT":         "EDT",
+		"EDIT_HOST":        "TPU",
+		"EDIT":             "TPU", // with vax.editor.default unset, HOST
 	} {
 		if got := pseudoImage(active); got != want {
 			t.Errorf("pseudoImage(%q) = %q, want %q", active, got, want)
@@ -47,6 +50,7 @@ func TestPseudoImageSpec(t *testing.T) {
 		"MACRO":       "SYS$SYSTEM:MACRO32.EXE;1",
 		"BACKUP":      "SYS$SYSTEM:BACKUP.EXE;1",
 		"DIRECTORY":   "SYS$SYSTEM:DIRECTORY.EXE",
+		"EDIT_EDT":    "SYS$SYSTEM:EDT.EXE",
 	} {
 		if got := c.pseudoImageSpec(active); got != want {
 			t.Errorf("pseudoImageSpec(%q) = %q, want %q", active, got, want)

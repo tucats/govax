@@ -347,16 +347,21 @@
                                      layout of the VMS debugger by
                                      default.  Default true.
 
-       vax.editor.command            The host command that EDIT runs to
-                                     edit a file, with %file standing for
-                                     the file; without %file, the file
-                                     name is placed last.  SET
-                                     EDITOR/COMMAND changes it.  Default
-                                     "vi %file".
+       vax.editor.command            The host command that EDIT/HOST
+                                     runs to edit a file, with %file
+                                     standing for the file; without
+                                     %file, the file name is placed last.
+                                     SET EDITOR/COMMAND changes it.
+                                     Default "vi %file".
 
-       vax.editor.scratch            The host directory in which EDIT
-                                     works.  SET EDITOR/SCRATCH changes
-                                     it.  Default: the temporary
+       vax.editor.default            EDT or HOST (in any case): the
+                                     editor that EDIT runs without /EDT
+                                     or /HOST.  SET EDITOR/DEFAULT changes
+                                     it.  Default HOST.
+
+       vax.editor.scratch            The host directory in which
+                                     EDIT/HOST works.  SET EDITOR/SCRATCH
+                                     changes it.  Default: the temporary
                                      directory of the host.
 
        vax.language                  The language of the user, as
@@ -401,10 +406,10 @@
                                      insufficient privilege.  Files in
                                      the directories that the
                                      configuration names (vax.path,
-                                     vax.library) and the editor of EDIT
-                                     are not checked.  When false, any
-                                     process can use host files.  Default
-                                     false.
+                                     vax.library) and the editor of
+                                     EDIT/HOST are not checked.  When
+                                     false, any process can use host
+                                     files.  Default false.
 
        vax.sysprv.fconfig            When true, only a process whose
                                      current privileges include SYSPRV

@@ -1,0 +1,166 @@
+package dclcmd
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/tucats/gopackages/app-cli/settings"
+	"github.com/tucats/govax/internal/edt"
+	"github.com/tucats/govax/internal/vmserrors"
+)
+
+// This file is EDIT/EDT, VMS's EDT editor, which govax runs as a Go package
+// (internal/edt) in place of SYS$SYSTEM:EDT.EXE (docs/planning/PHASE-166 -
+// EDT plan and core.md, Decisions 1 and 2), and the choice between it and
+// the host editor (edit.go) that a bare EDIT makes (Decision 14).
+//
+// EDT needs no host access: it runs at any terminal, a remote session's
+// included, and in a batch job or a procedure, where it reads its commands
+// from SYS$INPUT, the procedure's lines.
+
+// EditorDefaultSetting is the configuration key naming the editor a bare
+// EDIT runs: EDT or HOST, in any case.
+const EditorDefaultSetting = "vax.editor.default"
+
+// The editors a bare EDIT can run (EditorDefaultSetting).
+const (
+	EditorEDT  = "EDT"
+	EditorHost = "HOST"
+)
+
+// defaultEditor is the editor a bare EDIT runs with nothing configured:
+// the host's, until EDT is complete (Phase 172 makes it EDT, VMS's).
+const defaultEditor = EditorHost
+
+// ParseEditorDefault reads a value of EditorDefaultSetting, for the
+// configuration's audit and SET EDITOR/DEFAULT: EDT or HOST, in any case,
+// given back in uppercase.
+func ParseEditorDefault(value string) (string, error) {
+	switch upper := strings.ToUpper(strings.TrimSpace(value)); upper {
+	case EditorEDT, EditorHost:
+		return upper, nil
+	}
+
+	return "", fmt.Errorf("must be EDT or HOST")
+}
+
+// DefaultEditor is the editor a bare EDIT runs (EditorDefaultSetting):
+// EditorEDT or EditorHost. A value that isn't one of them is the default.
+func DefaultEditor() string {
+	if editor, err := ParseEditorDefault(settings.Get(EditorDefaultSetting)); err == nil {
+		return editor
+	}
+
+	return defaultEditor
+}
+
+// EDTRequest is EDIT/EDT's parameter and qualifiers (the DCL Dictionary's
+// EDIT/EDT).
+type EDTRequest struct {
+	// Input is the file to edit.
+	Input string
+
+	// Command, Journal, and Output are /[NO]COMMAND[=file],
+	// /[NO]JOURNAL[=file], and /[NO]OUTPUT[=file].
+	Command, Journal, Output edt.FileOption
+
+	// NoCreate is /NOCREATE, ReadOnly /READ_ONLY, and Recover /RECOVER.
+	NoCreate, ReadOnly, Recover bool
+}
+
+// edtMaxLine is the longest line EDT reads: as long as a DCL command line.
+const edtMaxLine = 1024
+
+// EditEDT is EDIT/EDT: an EDT session on req's file at the DCL's terminal.
+// EDT's own messages are its output; the command fails only where EDT
+// would fail to start.
+func (c *Context) EditEDT(req EDTRequest) error {
+	// No journal is written before Phase 171, and so none recovered
+	// (Decision 19).
+	if req.Recover {
+		return vmserrors.New(vmserrors.EDT_NORECOVER)
+	}
+
+	term := &edtTerminal{c: c}
+
+	if io := c.CommandIO; io != nil && io.TakeCtrlC != nil {
+		io.TakeCtrlC(true)
+		defer io.TakeCtrlC(false)
+	}
+
+	status := edt.Run(term, edt.Options{
+		Input:    req.Input,
+		Command:  req.Command,
+		Journal:  req.Journal,
+		Output:   req.Output,
+		NoCreate: req.NoCreate,
+		ReadOnly: req.ReadOnly,
+	})
+
+	// EDT's status is $STATUS, as VMS's EDT leaves it (Decision 17), also
+	// after STOP or EXIT at the Ctrl/Y level ended it.
+	if c.SetStatus != nil {
+		c.SetStatus(status)
+	}
+
+	return nil
+}
+
+// edtTerminal is EDT's Terminal (edt.Terminal) at the DCL running the
+// command: its CommandIO where the DCL gives one, and otherwise its input
+// read as other commands read it, with no prompt and no Ctrl/C.
+type edtTerminal struct {
+	c *Context
+}
+
+func (t *edtTerminal) ReadLine(prompt string) edt.Input {
+	io := t.c.CommandIO
+	if io == nil || io.ReadLine == nil {
+		line, ok := t.c.readInput(edtMaxLine)
+		if !ok {
+			return edt.Input{Kind: edt.InputEnd}
+		}
+
+		return edt.Input{Kind: edt.InputLine, Text: line}
+	}
+
+	line, how := io.ReadLine(prompt, edtMaxLine)
+
+	switch how {
+	case LineReadEnd:
+		return edt.Input{Kind: edt.InputEnd}
+	case LineReadCancelled:
+		return edt.Input{Kind: edt.InputCancelled}
+	case LineReadResumed:
+		return edt.Input{Kind: edt.InputResumed}
+	case LineReadStopped:
+		return edt.Input{Kind: edt.InputStopped}
+	}
+
+	return edt.Input{Kind: edt.InputLine, Text: line}
+}
+
+func (t *edtTerminal) Write(text string) { fmt.Fprint(t.c.Out, text) }
+
+func (t *edtTerminal) Interactive() bool {
+	io := t.c.CommandIO
+
+	return io != nil && io.InputIsTerminal != nil && io.InputIsTerminal()
+}
+
+func (t *edtTerminal) Verify() bool { return t.c.VerifyImage != nil && t.c.VerifyImage() }
+
+// Size is the terminal's width and page length, or a VT100's 80 by 24
+// where there is none to ask.
+func (t *edtTerminal) Size() (width, height int) {
+	height, width = t.c.TerminalSize()
+	if width <= 0 {
+		width = 80
+	}
+
+	if height <= 0 {
+		height = 24
+	}
+
+	return width, height
+}

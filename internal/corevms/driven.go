@@ -109,7 +109,16 @@ var (
 // before it, as VMS V7.1's did (testdata/mu151's cases T08 and D04).
 //
 // A blank row follows it (noticeEnd).
-func (d *drivenState) interruptNotice() string {
+//
+// A Ctrl/C a command in Go takes (Terminal.SetCommandCtrlC) is echoed
+// Cancel, as VMS 7.1's driver echoed one EDT took (testdata/edt166's
+// C02); whether it echoes Cancel for every Ctrl/C an image's AST takes is
+// unconfirmed, so a VAX program's is still echoed Interrupt.
+func (d *drivenState) interruptNotice(key byte) string {
+	if d.t.takesCancel(key) {
+		return d.notice("Cancel")
+	}
+
 	return d.notice("Interrupt")
 }
 
@@ -356,7 +365,7 @@ func (d *drivenState) keys(p []byte) {
 			// System next looks at the terminal: the echo goes now, so
 			// that it comes before what the machine writes.
 			if d.t.routed.Load() && !d.echoedKey {
-				d.interruptEcho(false)
+				d.interruptEcho(b, false)
 				d.echoedKey, d.keyEnded = true, d.armed
 				d.endRead()
 			}
@@ -808,7 +817,7 @@ func (d *drivenState) typeAheadCount() (int, byte) {
 // Interrupt is echoed (ttline.Notice), or, quiet, a new line only
 // (Terminal.InterruptQuietly). It returns the read that was armed, if
 // any. The machine's.
-func (d *drivenState) interrupted(quiet bool) *terminalRead {
+func (d *drivenState) interrupted(key byte, quiet bool) *terminalRead {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
@@ -822,7 +831,7 @@ func (d *drivenState) interrupted(quiet bool) *terminalRead {
 		return armed
 	}
 
-	d.interruptEcho(quiet)
+	d.interruptEcho(key, quiet)
 
 	armed := d.armed
 	d.endRead()
@@ -833,7 +842,7 @@ func (d *drivenState) interrupted(quiet bool) *terminalRead {
 // interruptEcho is the echo part of interrupted: the type-ahead emptied,
 // Ctrl/S and Ctrl/O reset, and Interrupt echoed, or, quiet, a new line.
 // d.mu is held.
-func (d *drivenState) interruptEcho(quiet bool) {
+func (d *drivenState) interruptEcho(key byte, quiet bool) {
 	d.typeAhead, d.overrun = d.typeAhead[:0], false
 
 	// Ctrl/C and Ctrl/Y reset Ctrl/S and Ctrl/O (table 5.1).
@@ -847,7 +856,7 @@ func (d *drivenState) interruptEcho(quiet bool) {
 	// (testdata/tt143's case A22).
 	switch {
 	case !quiet:
-		d.echo([]byte(d.interruptNotice()))
+		d.echo([]byte(d.interruptNotice(key)))
 	case d.cursor.col != 0:
 		d.echo([]byte("\r\n"))
 	}
@@ -857,9 +866,12 @@ func (d *drivenState) interruptEcho(quiet bool) {
 // does to t, a driven terminal (Decision 10): the driver's part
 // (interrupted), then every $QIO read in t's queue completes with
 // SS$_CONTROLC or SS$_CONTROLY, and a line read at the head whose line
-// was being edited starts again, its prompt written again. The machine's.
+// was being edited starts again, its prompt written again. While a
+// command in Go holds the terminal's keys (Terminal.SetCommandCtrlC), its
+// read isn't started again: the command drops it, and its prompt isn't
+// written for a read that won't be made. The machine's.
 func (sys *System) drivenInterrupt(t *Terminal, key byte, quiet bool) {
-	sys.interruptReads(t, key, quiet, true)
+	sys.interruptReads(t, key, quiet, !t.commandCtrlC.Load())
 }
 
 // drivenInterruptRouted is drivenInterrupt for a key t's route gave the
@@ -881,7 +893,7 @@ func (sys *System) drivenInterruptRouted(t *Terminal, key byte) {
 // interruptReads is drivenInterrupt's work; rearm false leaves a line
 // read at the head unarmed (drivenInterruptRouted).
 func (sys *System) interruptReads(t *Terminal, key byte, quiet, rearm bool) {
-	armed := t.drv.interrupted(quiet)
+	armed := t.drv.interrupted(key, quiet)
 
 	status := ssControlY
 	if key == AttentionCtrlC {

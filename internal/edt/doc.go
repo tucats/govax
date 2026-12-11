@@ -1,0 +1,43 @@
+// Package edt is VMS's EDT editor, which DCL's EDIT/EDT runs in place of
+// SYS$SYSTEM:EDT.EXE (docs/planning/PHASE-166 - EDT plan and core.md and
+// the phases after it, 167 to 172).
+//
+// EDT edits text in buffers. A session starts with MAIN, which holds the
+// input file's lines, and PASTE; naming another buffer makes it. EDT has
+// three ways of taking commands, which share the buffers and one search
+// state:
+//
+//   - line mode, the one it starts in: a "*" prompt, and commands with
+//     ranges (TYPE 6 THRU 8, DELETE "afternoon", SUBSTITUTE/a/b/ WHOLE);
+//   - nokeypad mode, a screen with terse commands typed at its foot
+//     (CUT2PAR=EXTRA, 3(V D+EL)), and hardcopy change mode, the same
+//     commands at a C* prompt for a terminal that isn't a screen;
+//   - keypad mode, the same screen driven by the VT100's keypad, each key
+//     a stored string of nokeypad commands.
+//
+// The package is plain Go, knowing nothing of the machine, DCL, or RMS. Its
+// caller (internal/dclcmd/edt.go) gives it a Terminal, which reads the
+// user's lines and writes EDT's output, and the options the command was
+// given, and runs it with Run. What it shows is VMS 7.1's EDT V3.12 as the
+// phases' probes (testdata/edt166 and on) recorded it, and the OpenVMS EDT
+// Reference Manual where no probe has looked; it is never written from
+// EDT's code or help text.
+//
+// # The terminal
+//
+// A Terminal reads a line after a prompt (ReadLine). At a terminal the
+// prompt is written and the line typed is read; in a command procedure
+// the line is the procedure's next one, and no prompt is written. A read
+// can end five ways (InputKind): a line; the input's end (Ctrl/Z at a
+// terminal); cancelled by Ctrl/C, or resumed by DCL's CONTINUE after a
+// Ctrl/Y, either of which EDT takes as an empty line (the phase doc's
+// Decision 18), saying "CTRL/C ignored" after a Ctrl/C; or stopped, by
+// Ctrl/Y and then any other way out of DCL's Ctrl/Y level, or by the
+// terminal hanging up, which ends EDT at once, writing nothing.
+//
+// # This phase
+//
+// Phase 166's subtask 2 gives the package its frame: the Terminal, the
+// options, and a line-mode loop that knows QUIT alone. The buffers, the
+// files, and the line commands follow in its later subtasks.
+package edt

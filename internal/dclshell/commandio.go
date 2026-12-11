@@ -1,0 +1,189 @@
+package dclshell
+
+import (
+	"errors"
+
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/dclcmd"
+)
+
+// The terminal I/O of a command DCL does in Go where VMS runs an image that
+// talks with its user: EDIT/EDT (docs/planning/PHASE-166 - EDT plan and
+// core.md, subtask 2; dclcmd.CommandIO).
+//
+// Such a command reads lines of SYS$INPUT after a prompt, as the image
+// would with RMS's $GET and a prompt: at the terminal the prompt is
+// written and a line typed; in a command procedure the line is the next
+// data line, and no prompt is written. While it waits for a line typed,
+// the other processes run, as they do while an image waits.
+//
+// Its keys are an image's. A Ctrl/C, while the command takes it (as EDT
+// does with a Ctrl/C AST), is echoed Cancel by the driver and ends the
+// read (corevms's Terminal.SetCommandCtrlC). A Ctrl/Y interrupts the
+// command as it would interrupt the image, by the rules a long command's
+// wait follows (dclwait.go's commandInterrupted): DCL reads its Ctrl/Y
+// level at once, the command paused in its read; CONTINUE lets it go on,
+// the read ended with no line, and any other way out (EXIT, STOP, a
+// command that runs an image) ends it.
+
+// commandRead is how one try at a CommandIO read ended.
+type commandRead int
+
+const (
+	commandReadText      commandRead = iota // a line
+	commandReadEnd                          // the input's end
+	commandReadCancelled                    // a Ctrl/C the command takes
+	commandReadHungUp                       // the terminal hung up
+	commandReadInterrupt                    // a Ctrl/Y (or a Ctrl/C it doesn't take)
+)
+
+// CommandIO returns the terminal I/O for a command DCL does in Go that
+// talks with its user (dclcmd.Context.CommandIO): for a session's or a
+// subprocess's DCL, and process 1's at a driven console. Nil otherwise
+// (process 1 with the host's terminal, as in a test's console), when the
+// command reads its input as other commands do.
+func (c *Interpreter) CommandIO() *dclcmd.CommandIO {
+	env := c.currentEnvironment()
+	if env == nil || c.subCLI == nil && !c.consoleDriven() {
+		return nil
+	}
+
+	return &dclcmd.CommandIO{
+		ReadLine:        c.readCommandIO,
+		InputIsTerminal: env.InputIsTerminal,
+		TakeCtrlC: func(on bool) {
+			if t := env.Terminal(); t != nil {
+				t.SetCommandCtrlC(on)
+			}
+		},
+		Cancelled: func() bool {
+			t := env.Terminal()
+
+			return t != nil && t.TakeCancel()
+		},
+	}
+}
+
+// readCommandIO is CommandIO's ReadLine: a line of SYS$INPUT, at most
+// maxLen bytes, at the terminal after prompt.
+func (c *Interpreter) readCommandIO(prompt string, maxLen int) (string, dclcmd.LineRead) {
+	var (
+		line string
+		how  commandRead
+	)
+
+	if cli := c.subCLI; cli != nil {
+		line, how = c.readSessionCommandIO(cli, prompt, maxLen)
+	} else {
+		line, how = c.readConsoleCommandIO(prompt, maxLen)
+	}
+
+	switch how {
+	case commandReadText:
+		return line, dclcmd.LineReadText
+	case commandReadEnd:
+		return "", dclcmd.LineReadEnd
+	case commandReadCancelled:
+		return "", dclcmd.LineReadCancelled
+	case commandReadHungUp:
+		return "", dclcmd.LineReadStopped
+	}
+
+	// A Ctrl/Y: DCL acts on it now, the command paused in its read.
+	if c.commandInterrupted() {
+		return "", dclcmd.LineReadResumed
+	}
+
+	return "", dclcmd.LineReadStopped
+}
+
+// readSessionCommandIO is readCommandIO for a session's or a subprocess's
+// DCL: its process reads, handing the CPU back while no line has come, as
+// readInput does, until a line, a Ctrl/C the command takes, a Ctrl/Y, or a
+// hang-up.
+func (c *Interpreter) readSessionCommandIO(cli *subprocessCLI, prompt string, maxLen int) (string, commandRead) {
+	cli.drain()
+
+	env := cli.env
+	t := env.Terminal()
+	cancelled := func() bool { return t != nil && t.CancelPending() }
+
+	for {
+		line, ok, err := env.ReadInputLine(prompt, maxLen)
+
+		switch {
+		case err == nil && ok:
+			return line, commandReadText
+		case err == nil && cli.hungUp():
+			return "", commandReadHungUp
+		case err == nil:
+			return "", commandReadEnd
+		case !errors.Is(err, corevms.ErrWait):
+			cli.handBack(cliYield{kind: yieldWait, err: err})
+
+			continue
+		}
+
+		env.ClearPendingWait()
+
+		over := func() bool { return env.TerminalReadReady() || cli.interrupted || cli.hungUp() || cancelled() }
+		for !over() {
+			cli.handBack(cliYield{kind: yieldTimer, over: over})
+		}
+
+		switch {
+		case cancelled():
+			env.TerminalDone()
+			t.TakeCancel()
+
+			return "", commandReadCancelled
+		case cli.hungUp():
+			env.TerminalDone()
+
+			return "", commandReadHungUp
+		case cli.interrupted:
+			env.TerminalDone()
+
+			return "", commandReadInterrupt
+		}
+	}
+}
+
+// readConsoleCommandIO is readCommandIO for process 1's DCL at a driven
+// console: a procedure's data line as readDrivenInput reads one, or the
+// terminal's line through the driver (drivenread.go), the other processes
+// running meanwhile, until a line, a Ctrl/C the command takes, an
+// interrupt key for the machine, or a hang-up.
+func (c *Interpreter) readConsoleCommandIO(prompt string, maxLen int) (string, commandRead) {
+	env := c.RTL
+
+	if line, ok, handled := env.ReadInputRecord(maxLen); handled {
+		if !ok {
+			return "", commandReadEnd
+		}
+
+		return line, commandReadText
+	}
+
+	t := env.Terminal()
+	cancelled := func() bool { return t != nil && t.CancelPending() }
+
+	line, ok, interrupted := c.readDrivenUntil(prompt, corevms.TerminalReadOptions{}, false, cancelled)
+
+	switch {
+	case interrupted && t != nil && t.TakeCancel():
+		return "", commandReadCancelled
+	case interrupted && c.attentionPending():
+		return "", commandReadInterrupt
+	case interrupted, !ok && c.TerminalHungUp():
+		return "", commandReadHungUp
+	case !ok:
+		return "", commandReadEnd
+	}
+
+	if len(line) > maxLen {
+		line = line[:maxLen]
+	}
+
+	return line, commandReadText
+}

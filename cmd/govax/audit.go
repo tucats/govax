@@ -53,6 +53,14 @@ var configKeys = func() []settings.Key {
 		{Name: "vax.editor.command"},
 		{Name: "vax.editor.scratch"},
 
+		// The editor a bare EDIT runs (docs/planning/PHASE-166 - EDT plan
+		// and core.md, Decision 14): internal/dclcmd's edt.go reads it.
+		{Name: dclcmd.EditorDefaultSetting, Validate: func(value string) error {
+			_, err := dclcmd.ParseEditorDefault(value)
+
+			return err
+		}},
+
 		// Host files need SYSPRV (docs/planning/PHASE-97 - host file
 		// access.md): internal/machine reads it into the System.
 		{Name: "vax.sysprv.host", Kind: settings.Bool},

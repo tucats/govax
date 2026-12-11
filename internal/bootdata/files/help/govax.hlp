@@ -29,7 +29,7 @@
    Each user's session is an interactive process at a terminal unit
    (TTA0:, TTA1:, and so on), sized to the window of the client.  A user
    with SYSPRV whose client provides a terminal for the session can use
-   EDIT.  SPAWN/HOST works only at the console.
+   EDIT/HOST.  SPAWN/HOST works only at the console.
 
    When it starts, govax displays the address that it listens at and
    the fingerprint of its host key.  Check the fingerprint against the

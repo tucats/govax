@@ -125,6 +125,13 @@ func (c *Interpreter) TerminalHungUp() bool {
 // wait. Otherwise (INQUIRE, READ SYS$COMMAND) a Ctrl/C or Ctrl/Y ends it
 // too, the read dropped and interrupted true, for DCL to act on the key.
 func (c *Interpreter) readDriven(text string, opts corevms.TerminalReadOptions, prompt bool) (line string, ok, interrupted bool) {
+	return c.readDrivenUntil(text, opts, prompt, nil)
+}
+
+// readDrivenUntil is readDriven, whose wait also ends, the read dropped
+// and interrupted true, when stop (if not nil) reports true: a Ctrl/C a
+// command takes (commandio.go).
+func (c *Interpreter) readDrivenUntil(text string, opts corevms.TerminalReadOptions, prompt bool, stop func() bool) (line string, ok, interrupted bool) {
 	env := c.RTL
 	armed := false
 
@@ -158,7 +165,7 @@ func (c *Interpreter) readDriven(text string, opts corevms.TerminalReadOptions, 
 			}
 		}
 
-		if !c.awaitDriven(prompt) {
+		if !c.awaitDriven(prompt, stop) {
 			env.TerminalDone()
 
 			return "", false, true
@@ -169,12 +176,13 @@ func (c *Interpreter) readDriven(text string, opts corevms.TerminalReadOptions, 
 // awaitDriven waits until process 1's read of its driven terminal can be
 // read (corevms's TerminalReadReady), the other processes running
 // meanwhile. Away from a prompt it returns false when an interrupt key
-// is waiting for the machine instead.
-func (c *Interpreter) awaitDriven(prompt bool) bool {
+// is waiting for the machine instead, or when stop (if not nil) reports
+// true.
+func (c *Interpreter) awaitDriven(prompt bool, stop func() bool) bool {
 	env := c.RTL
 	sys := env.System
 
-	interrupted := func() bool { return !prompt && c.attentionPending() }
+	interrupted := func() bool { return !prompt && c.attentionPending() || stop != nil && stop() }
 
 	for {
 		// The System looks at its terminals: a key noted is echoed, and
