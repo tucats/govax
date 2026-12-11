@@ -22,7 +22,7 @@ govax wrote, on VMS) are round 2's, subtask 10.
 | `vax/dq164b.raw` | The second pass's log (2026-12-11) |
 | `genscriptc.py`, `dq164c.script`, `vax/dq164c.raw` | The third pass, its script, and its log (2026-12-11) |
 | `vax/quota-pass1.bin` to `quota-pass3.bin` | QUOTA.SYS's blocks after each of the first three passes |
-| `genscriptd.py`, `dq164d.script` | The fourth pass: `$FIBDEF` and `$DQFDEF` assembled with GLOBAL (not yet run) |
+| `genscriptd.py`, `dq164d.script` | The fourth pass: `$FIBDEF` and `$DQFDEF` assembled with GLOBAL (`vax/dq164d.raw`) |
 | `copyout.cmd`, `decode.go` | Bring the fourth pass's objects back (`vax/def_*.obj`) and turn them into `defined.txt`, names and values only |
 
 ## The volume
@@ -287,3 +287,17 @@ The pass adds `DUA1:[DEFS]` and its four files to the probe's volume,
 and changes nothing on the system disk. If VMS 7.1 has no `$DQFDEF`
 (an unrecognized statement), its object holds no names, and the record's
 offsets stay the probe's dumps' (A.7's item 1).
+
+### What the fourth pass found (2026-12-11)
+
+Every case ran (`vax/dq164d.raw`). `$FIBDEF GLOBAL` assembled, and
+`defined.txt` has its 266 names, among them every one subtask 8 needs:
+`FIB$C_ENA_QUOTA` (9), `DSA_QUOTA` (10), `ADD_QUOTA` (11), `EXA_QUOTA`
+(12), `MOD_QUOTA` (13), `REM_QUOTA` (14), `LOCK_VOL` (7), `UNLK_VOL`
+(8), `FIB$W_CNTRLFUNC` (22), `FIB$L_CNTRLVAL` (24), and the bits
+`FIB$V_ALL_MEM` (0), `ALL_GRP` (1), `MOD_USE` (2), `MOD_PERM` (3),
+`MOD_OVER` (4). VMS 7.1's MACRO doesn't know `$DQFDEF`
+(`%MACRO-E-UNRECSTMT`), so `def_dqf.obj` holds no names, and the quota
+record's offsets stay those of the probe's dumps (A.7's item 1 of the
+phase doc). `gen -values` merged the list: 151 names added, the 115
+already in `internal/vmsdef` (from the definition files) all the same.

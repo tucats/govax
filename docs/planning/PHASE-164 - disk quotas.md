@@ -798,7 +798,7 @@ question.
    real MACRO's output on the simh VAX: the probe's fourth pass
    (`dq164d.script`, the author's choice, 2026-12-11), each macro
    assembled with GLOBAL, its object decoded to `defined.txt`
-   (prepared 2026-12-11; **needs the author's simh run**).
+   (prepared 2026-12-11; the constants merged 2026-12-11).
 9. **ANALYZE/DISK_STRUCTURE**: stages 2 and 7, INCQUOTA, /REPAIR's
    correction, the host command; `damage` gains a quota file's errors.
 10. **The probe, round 2**: A.6's question 10 (the MACRO program) and
@@ -1036,12 +1036,20 @@ question.
     (not done); QUOTAFNF's message number is govax's until subtask 6
     puts MOUNT's messages in vmsdef.
 
+- The probe's fourth pass ran (the author, `vax/dq164d.raw`).
+  `$FIBDEF GLOBAL` gave every constant subtask 8 needs
+  (`FIB$C_ENA_QUOTA` 9 to `REM_QUOTA` 14, `LOCK_VOL` 7, `UNLK_VOL` 8,
+  `FIB$V_ALL_MEM` 0, `ALL_GRP` 1, `MOD_USE` 2, `MOD_PERM` 3,
+  `MOD_OVER` 4); `gen -values testdata/dq164/defined.txt` merged them,
+  151 added, the 115 already present unchanged. VMS 7.1's MACRO has no
+  `$DQFDEF` (UNRECSTMT): the quota record's layout stays the dumps'
+  (A.7's item 1), which is all govax needs.
+
 ## Where things stand
 
 - Subtask 6 next: SHOW QUOTA, and the SMI and MOUNT messages in vmsdef
   (QUOTAFNF's number with them).
-- The fourth pass (`dq164d.script`, the constants) waits for the
-  author's simh run; subtask 8 needs its `defined.txt`.
+- Subtask 8's constants are in `internal/vmsdef` (the fourth pass).
 - Unseen, govax's choice: whether the overdraft's last cut extend is
   the file system's or RMS's (A.7's item 3); `HELP SHOW` in
   DISKQUOTA.EXE (govax gives HELP's usual topics).
