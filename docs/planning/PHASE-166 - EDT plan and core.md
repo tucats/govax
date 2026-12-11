@@ -86,6 +86,7 @@ program waiting at its terminal does, with the CPU given to others
 - **The *OpenVMS User's Manual*** (`OVMS_731_USERS.pdf`,
   `AA-PV5JF-TK-OpenVMS-User_s_Manual.pdf`), its EDT chapter, which the
   reference manual names as the tutorial. To be read in subtask 1.
+  *(Subtask 1 found no such chapter: A.4.)*
 - **DEC's *VT100 User Guide*** and the programming reference card
   (fetched in Phase 165): the codes the keypad sends, and the sequences
   EDT's screen uses.
@@ -184,6 +185,125 @@ The three modes share one buffer model and one search state:
 - **Sizes.** Every rule written for 22 lines (SET CURSOR's 7:14, TOP's
   21 lines, PAGETOP's 22, SECT's 16, SET LINES 1 to 22) is to be
   restated for a page of any length, keeping VMS's values at 24 lines.
+
+## A.4 The detailed survey (subtask 1, 2026-12-11)
+
+### The manuals
+
+- **The User's Manual has no EDT chapter.** Both copies in the folder
+  (`OVMS_731_USERS.pdf` and `AA-PV5JF-TK-...pdf`, the same 7.3-1 text)
+  only say "For information about EDT, refer to the OpenVMS EDT
+  Reference Manual" (and show `$ EDIT :== EDIT/EDT`), while the DCL
+  Dictionary's EDIT/EDT refers to the User's Manual. The EDT Reference
+  Manual is the one manual; the Sources list's third entry is dropped.
+- **Starting.** Line mode is the default. An existing file shows its
+  first line (`1       June 4, 1988`) and `*`; a new one "Input file does
+  not exist", `[EOB]`, `*`. `/NOCREATE` on a missing file gives the same
+  message and returns to DCL. No default file type; the file must be a
+  disk file; `*` and `%` refused in every file specification.
+- **The journal** (1.5, DCL Dictionary): named for the input file, type
+  `.JOU`, in the *default* directory unless `/JOURNAL` names one;
+  deleted at EXIT or QUIT unless `/SAVE`; three Ctrl/Z in a row are
+  QUIT/SAVE; `/NOOUTPUT` keeps the journal, `/READ_ONLY` is
+  `/NOJOURNAL/NOOUTPUT`.
+- **Startup files** (1.6, DCL Dictionary): line-mode commands only;
+  `/COMMAND=file` (type `.EDT`), else EDTSYS (logical), else
+  `SYS$LIBRARY:EDTSYS.EDT`, else EDTINI (logical), else `EDTINI.EDT` in
+  the default directory. In a startup file or a macro only INSERT's
+  `;text` form works.
+- **Line mode** (Part III): a command's minimum abbreviation is
+  underlined in the manual, which the text copy loses, so abbreviations
+  are the probe's to show (T03) and Phase 167's to complete. TYPE alone
+  is the current line; `<null>` (Return, a range) is the implied TYPE,
+  its word ranges written `%WHOLE`, `%BEGIN`, ..., and it leaves the
+  current line at the range's *first* line; Return alone shows the next
+  line. INSERT puts text above the range's line (the current line by
+  default); `;` is needed for the one-line form. A buffer specifier moves
+  to that buffer.
+- **Line numbers in the examples**: lines inserted between 2 and 3 get
+  2.1, 2.2, ...; `/DUPLICATE:5` between 13 and 14 gives 13.1 to 13.5;
+  RESEQUENCE and `/SEQUENCE` give whole numbers. What comes after 2.9,
+  and between 2.1 and 2.2, is the probe's (I02).
+- **EXIT** writes MAIN to a new file: a file spec given to EXIT replaces
+  `/OUTPUT`'s; a part left out comes from the input's name or type; the
+  directory must exist. The input's attributes are applied; if a line
+  breaks them (a fixed record too long), the file service's error is
+  shown and EXIT stops, EDT still running (the probe's F02). WRITE
+  always uses EDT's default attributes. The summary is the file's full
+  name and its line count, `DISK$USER:[SMITH:STATUS]WKREP25.RNO;2 63
+  lines` (chapter 1's examples leave the version out; EXIT's have it).
+
+### The code
+
+- **DCL's EDIT** (`console.dcl`'s `verb edit`, `dclcmd/edit.go`): one
+  parameter, `/HOST`, `/READONLY`, and `/SUM` and `/SLP` dispatched to
+  `edit_sum`. EDIT/EDT is a `qualifier edt/syntax=edit_edt` the same
+  way. One clash: the host editor's `/READONLY` and EDT's `/READ_ONLY`
+  can't both be the bare verb's qualifiers once `vax.editor.default`
+  chooses EDT (`/READ` would be ambiguous). Question 1 in "Where things stand".
+- **The host editor's gates** (`c.Remote && c.LendTerminal == nil`,
+  `hostCommandPrivilege`) belong to EDIT/HOST alone; EDT needs neither.
+- **Files** (`rms/edit.go`): `OpenForEdit` already turns a sequential
+  file's records into lines (fixed records lose their trailing blanks,
+  VFC control bytes are kept aside), refuses what isn't text with a
+  reason (`NotTextError`: a directory, not sequential, undefined
+  records, a null byte, a line feed, a trailing carriage return), and
+  `SaveEdit` writes a new version with the input's attributes and
+  protection, or a host file. EDT's file system can be built on it, with
+  three additions: the lines as lines rather than one host text, a
+  record's sequence number where the file has them (by what the probe's
+  N01 shows they are), and a new file with EDT's defaults for WRITE and
+  an `/OUTPUT` or EXIT that names another file.
+- **The image name** (`dclshell/imagname.go`): a Go command gets the
+  name of the image VMS runs; EDIT/EDT's syntax `EDIT_EDT` maps to
+  `EDT` in `vmsImageOf`, with a version or without by whether VMS
+  installs EDT.EXE (the probe's S01). The plain `EDIT` entry, `TPU`,
+  stays for the host editor.
+- **Reading the terminal.** Since Phase 152 every terminal, the console
+  included, is driven by govax's driver (`corevms/driven.go`,
+  `ttline`). A Go command reads lines through `Context.ReadInput`
+  (SYS$INPUT, no prompt; `dclshell/sessionio.go`'s `InputReader`) and
+  `AskReply` (a prompt, the terminal). Line mode wants a third: a prompt
+  (`*`) and a line of SYS$INPUT, which is the terminal at a terminal and
+  the procedure in a procedure (the probe's P01). The screen modes want
+  single keys with escape sequences assembled: the `$QIO` path has it
+  (`drivenQIORead`'s `readSpec`: `maxLen`, `noEcho`, `noFilter`,
+  `escape`, `passAll`, terminators), and `TerminalReadOptions` (Go's
+  path) has only `Recall`, `Initial`, `NoEcho`. Phase 169 gives the Go
+  path the `$QIO` path's options; this phase needs only the line read.
+- **Ctrl/Y and CONTINUE for a Go command** exist already
+  (`dclshell/dclwait.go`'s `commandInterrupted`): a long command's wait
+  ended by Ctrl/Y reads the Ctrl/Y level, CONTINUE lets the command go
+  on, and EXIT, STOP, or a command that runs an image ends it. EDT's
+  reads are to wait the same way (Decision 5).
+- **Messages**: the host editor's are `%EDIT-` messages in
+  `vmserrors` (`EDIT_NOTTEXT`, ...). EDT's own messages are bare text
+  ("Input file does not exist"); which are bare and which have a
+  facility is the probe's to show.
+
+### The probe
+
+`testdata/edt166` (its README lists the cases): `edt166.script`, run by
+`govax script --command` against the simh VAX, every file made by the
+script itself. Its parts that are DCL alone (CREATE, ATTR.COM) were
+tried on govax. The questions it is to settle, for the decisions and
+for subtasks 2 to 7:
+
+1. Each message's text and form (bare or `%EDT-`), and `$STATUS` after
+   EXIT, QUIT, `/NOCREATE`, Ctrl/Y and a command, and an error at the
+   start.
+2. How the `*` prompt and the line numbers are laid out (the column,
+   tabs or spaces), and how `[EOB]` and a long line show.
+3. The numbers INSERT gives (I02), and where the current line is after
+   TYPE, the implied TYPE, INSERT, and each error.
+4. The summary's form, with `/OUTPUT`, EXIT naming a file, SET
+   NOSUMMARY, and a file with no records.
+5. The attributes EXIT keeps and WRITE gives, and how sequence numbers
+   are stored (N01).
+6. Whether EDT stays after an EXIT that fails (X02, F02), and what it
+   says of a file that isn't text (F03).
+7. Whether EDT.EXE is installed, the journal while a session runs and
+   after one is killed (C04, Q03), and EDT in a command procedure (P01).
 
 # Part B — Decisions
 
@@ -474,7 +594,17 @@ The author's answers, written into Part B:
 
 ## Where things stand
 
-Planned and reviewed; not started. Subtask 1, the survey, is next.
+Subtask 1 is under way: the survey is written (A.4) and the probe,
+`testdata/edt166`, is ready to run on the simh VAX. Once its capture is
+in, its findings go into A.4 and the decisions, and subtasks 2 to 7 are
+rewritten. Open for the author:
+
+1. **`/READONLY` and `/READ_ONLY`.** The host editor's EDIT has
+   `/READONLY`; EDT's is `/READ_ONLY`. When a bare EDIT can run either
+   (Decision 14), the verb can't have both (`/READ` is ambiguous). The
+   proposal: EDIT takes VMS's `/READ_ONLY` for both editors, and
+   `/READONLY` is kept as a synonym of it that HELP doesn't list, so
+   that a procedure using it goes on working.
 
 ## Progress log
 
@@ -493,3 +623,13 @@ Planned and reviewed; not started. Subtask 1, the survey, is next.
   14 (choosing the editor: EDIT/HOST, EDIT/EDT, and
   `vax.editor.default`). Phase 172's doc gained the default's change to
   EDT.
+- Subtask 1 begun. Read the EDT Reference Manual's Part I and Part
+  III's front matter and the commands this phase builds (TYPE,
+  `<null>`, INSERT, EXIT, QUIT, the range specifier, WRITE), the DCL
+  Dictionary's EDIT/EDT, and the User's Manuals (no EDT chapter).
+  Surveyed DCL's EDIT, `rms/edit.go`, `dclshell/sessionio.go` and
+  `drivenread.go`, the driver's `$QIO` read, `dclwait.go`'s Ctrl/Y
+  level for a Go command, and `imagname.go`. Wrote A.4 and the probe
+  `testdata/edt166` (`edt166.script`, 30 cases, and its README); the
+  script parses, and its DCL-only part (CREATE, ATTR.COM) ran on govax.
+  Waiting for the author's run on the simh VAX.
