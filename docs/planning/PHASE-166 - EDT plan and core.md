@@ -305,6 +305,156 @@ for subtasks 2 to 7:
 7. Whether EDT.EXE is installed, the journal while a session runs and
    after one is killed (C04, Q03), and EDT in a command procedure (P01).
 
+## A.5 The probe's first run (2026-12-11)
+
+The author ran `edt166.script` on the simh VAX (VMS 7.1, EDT
+V3.12-03); the capture is `testdata/edt166/vax/edt166.capture`. 11
+WAITs failed, each noted in the capture where it happened (`# FAILED at
+line N`). None was the engine's: four were EDT's answers the script
+didn't expect (below), and the rest the commands typed while the script
+was one prompt behind. Every case's output is still readable; the
+cases it spoiled are run again in `edt166b.script`.
+
+**What the script got wrong.** `QUI` isn't QUIT (EDT: "Unrecognized
+command"), so C01 ran in T03's session, on LONG.TXT. EXIT with no file
+under `/NOOUTPUT` or `/READ_ONLY` doesn't end the session: "File
+specification required". `EXIT/SAVE SAVED.TXT` is refused ("Unexpected
+characters after end of command", the caret under the file): EXIT's
+qualifiers follow the file. `WAIT "*"` was met by SHOW BUFFER's
+`=MAIN   1*`, so V01's outputs are each one command late (read them
+shifted). And the "QUIT if EDT is still there" trick left DCL's IVVERB
+in `$STATUS`, so X04's and Q04's `$STATUS` are DCL's, not EDT's.
+
+**The session's bytes.** Every output EDT writes after a line is read
+begins with CR, its lines end CR LF, and the prompt is CR `*`:
+`EDIT/EDT LETTER.TXT` CR LF (DCL's echo), then `\r    1       Dear
+Pat,\r\n`, then `\r*`. A command's output: the echo's CR LF, then
+`\r` and the lines. On leaving (QUIT, EXIT, at a terminal), EDT writes
+`\x1b[m\x1b)B\x1b[;r\x1b[24H\r\x1b>` even in line mode, after
+`\r\n` (QUIT), the summary's line (EXIT), or `\r` (EXIT under SET
+NOSUMMARY); in a procedure it writes none of it. The first line's form:
+
+- **The line number** fills 12 columns: the whole part right-aligned in
+  5, the fraction (".1", ".11", ".01") after it, then blanks to column
+  12; the text starts in column 13 (`    1       `, `    2.11    `,
+  `  100       `, `    4.01    `). An empty line is the 12 columns
+  alone, blanks and all.
+- **`[EOB]`** is alone on its line, at column 1.
+- **A line longer than the terminal** is broken by EDT at the width (80):
+  `...shows a\r\n\r line longer than the screen 100`, the rest at
+  column 1.
+- **A tab** showed as one blank (`Tab between`): whether LONG.TXT holds
+  a tab is edt166b's B08.
+- **INSERT's insert state** prompts with CR and 12 blanks, the text
+  column, for each line; Ctrl/Z ends it (the driver's ` Exit ` echo),
+  and EDT shows the current line.
+
+**Starting.** An existing file shows its first line; a missing one
+"Input file does not exist" and `[EOB]`; a file with no records only
+`[EOB]`. `EDIT/EDT` alone is DCL's `_File: ` prompt. Errors at the start
+end EDT with a DCL-style message: `%EDT-F-OPENIN, error opening
+SYS$SYSDEVICE:[NOSUCHDIR]X.TXT; as input` with RMS's `-RMS-E-DNF` and
+`-SYSTEM-W-NOSUCHFILE`; a wildcard `-RMS-F-WLD, invalid wildcard
+operation`; a list is DCL's NOLIST. `/NOCREATE` on a missing file:
+"Input file does not exist" and `%EDT-W-INPFILNEX, Input file does not
+exist`. A sequential file of fixed records, even empty, and an indexed
+file: "Input file does not have standard text file format", then
+`[EOB]` and the prompt (the session goes on, with nothing read).
+
+**TYPE and the current line.** TYPE alone is the current line; TYPE
+with a range shows it and leaves the current line at the range's first
+line (`TYPE 2 THRU 4`, then TYPE: 2). `TYPE 5 THRU 2` shows 5 alone.
+`TYPE 9` past the end, END, `TYPE +1` at the end: `[EOB]`. `TYPE 0`
+is line 1; `TYPE 2.5` is line 3 (the first line at or after it); `TYPE 2
+THRU 99` shows 2 to 6 without `[EOB]`; WHOLE and REST end with
+`[EOB]`, BEFORE doesn't. A string is searched from the current line
+(`TYPE 'meeting'` from line 5: "String was not found", then the current
+line shown again); `-"..."` searches backwards; the current line moves
+to the match. `/BRIEF` is 10 characters, `/BRIEF:4` four; `/STAY`
+leaves the current line. A string not closed (`TYPE "unclosed`) is a
+search for the rest of the line.
+
+**The implied TYPE.** Return shows the next line and moves to it, `[EOB]`
+past the end, again and again. A number or range is TYPE's. `WHOLE`
+without `%` is "Unrecognized command" with a caret under its first
+character (` ^`). `=MAIN` shows the whole buffer; `=PASTE`, empty,
+`[EOB]`; `=MAIN 2` line 2.
+
+**Errors.** Each is a caret line and a message, both under the CR:
+the caret in the column of the bad character counting the `*` as column
+1 (`FROB`: ` ^`; `TYPE /XYZ`: caret under the `/`; `TYPE 2 3`: under
+the `3`; `INSERT 3 abc`: under the `a`), then the text: "Unrecognized
+command", "Unrecognized command option", "Unexpected characters after
+end of command", "Invalid string" (`S` alone, SUBSTITUTE's), "Invalid
+parameter for SET or SHOW". `TYPE 2 THRU` is `TYPE 2`. `TYPE =NOSUCH`
+makes the buffer and moves to it (`[EOB]`). The message for an error
+EDT found in a file is the operation, `File name:` and the name (no
+blank after the colon), then RMS's message: "Output file could not be
+created", "Error writing to output file" with "No output file written".
+
+**Abbreviations.** T, TY, TYP are TYPE; lowercase is taken; `TYPE 1;
+TYPE 3` and `TYPE 2;TYPE 3` are two commands. QUIT can't be shortened
+to QUI (B02 tries QU, Q, EX, EXI).
+
+**INSERT's numbers.** Lines inserted before line n get the numbers
+after the line before it, in the largest step of 1, 0.1, or 0.01 that
+leaves them all below n: three lines between 2 and 3 are 2.1 to 2.3;
+twelve between 4 and 5 are 4.01 to 4.12 (4.09, 4.1, 4.11: a number is
+shown without trailing zeros); one between 2.1 and 2.2 is 2.11, and the
+next 2.12; between 100 and 110, 101; before line 1, 0.1 and 0.2; after
+the last line (6), 7 and 8. The current line stays the line inserted
+before. INSERT `;text` shows the current line after; an empty INSERT
+changes nothing.
+
+**EXIT and its files.** The summary is the full name with version and
+the count: `SYS$SYSDEVICE:[EDT166]LETTER.TXT;2 27 lines`, `1 line`,
+`No lines` (a file of nothing is still written). EXIT naming a file
+replaces `/OUTPUT`; a name alone (`EXIT OTHER`) takes the input's type,
+a type alone (`EXIT .DOC`) its name. A file with no type is `NOTYPE.;1`.
+Every file EXIT or WRITE wrote from a variable file was `ORG=SEQ RFM=VAR
+RAT=CR MRS=255` (the input's MRS was 0). With `/SEQUENCE` the file is
+`RFM=VFC FSZ=2` (the number in the two bytes, B08 to confirm), and EDT
+reads the numbers back as line numbers; `EXIT /SEQUENCE` alone keeps
+them (101 stays 101); a file without them is numbered 1, 2, 3 again.
+For a fixed-record file EXIT writes `FIXED.TMP` and fails at a short
+record with `%RMS-F-RSZ, invalid record size`: EDT doesn't pad (B07
+tries records of exactly 20). WRITE shows the same summary line as
+EXIT and stays; its file has EDT's defaults (VAR, CR, MRS 255).
+`$STATUS` after EXIT and QUIT is `%X00000001`, also after an EXIT that
+failed and a QUIT.
+
+**The journal, Ctrl/C, Ctrl/Y.** A session's journal, `LETTER.JOU`, is
+there while it runs (C03), stays when Ctrl/Y and another command end
+the session (C04: DIRECTORY ran the image down), isn't made under
+`/READ_ONLY` (Q03), and QUIT/SAVE keeps it. Ctrl/C at the prompt: the
+driver's ` Cancel ` echo, then the next line shown as Return would
+(the read taken as an empty line), then "CTRL/C ignored" and the prompt.
+Ctrl/Y: ` Interrupt `, DCL's prompt with `$STATUS` unchanged; CONTINUE
+shows the next line (the read again taken as Return) and the prompt.
+One Ctrl/Z at the prompt: the ` Exit ` echo and the prompt again,
+nothing else (three are B05). Ctrl/T is the driver's status line,
+naming the image `EDT`.
+
+**The image** is installed (`INSTALL LIST`: `EDT;1 Open Hdr Shar`), so
+its JPI$_IMAGNAME has no version.
+
+**SHOW at the start** (V01, read shifted): SHOW VERSION `V3.12-03` and
+DIGITAL's copyright; SHOW FILES `Input  File: LETTER.TXT;1` and `Output
+File: LETTER.TXT;1` (name, type, version only); SHOW BUFFER `=MAIN   1*
+lines` and ` PASTE  No      lines` (the `*` perhaps "more not yet read":
+B09); SHOW TERMINAL `VT100, scroll, noeightbit, noedit`; SHOW SCREEN
+`80`; SHOW LINES `22`; SHOW NUMBERS `numbers`; SHOW MODE `Line`; SHOW
+KEYPAD `keypad`; SHOW CURSOR `7:14`; SHOW TEXT "Invalid parameter for
+SET or SHOW" (B09 again); SHOW FNF `fnf`; SHOW SUMMARY `summary`,
+`nosummary`.
+
+**In a procedure** (P01) EDT reads its commands from SYS$INPUT, the
+procedure's lines, with no prompt written and no escape sequences at
+the end; it still shows what it would at a terminal (the first line or
+"Input file does not exist" and `[EOB]`, the current line after each
+INSERT, the summary). With DCL's SET VERIFY each command it reads is
+written before its output.
+
 # Part B — Decisions
 
 1. **EDT is a Go package, `internal/edt`** (the author's answer). The
@@ -408,7 +558,9 @@ for subtasks 2 to 7:
     author, asked after the review). The key, its audit entry and help
     (`configuration.hlp`), SET and SHOW EDITOR, HELP EDIT, and
     USERS-GUIDE.md change with it. `EDIT/SUM` and `EDIT/SLP` are
-    unchanged.
+    unchanged. The host editor's `/READONLY` becomes VMS's
+    `/READ_ONLY`, the qualifier of both editors, `/READONLY` kept as a
+    synonym HELP doesn't list (the author, 2026-12-11, subtask 1).
 
 # Part C — The phases
 
@@ -594,17 +746,11 @@ The author's answers, written into Part B:
 
 ## Where things stand
 
-Subtask 1 is under way: the survey is written (A.4) and the probe,
-`testdata/edt166`, is ready to run on the simh VAX. Once its capture is
-in, its findings go into A.4 and the decisions, and subtasks 2 to 7 are
-rewritten. Open for the author:
-
-1. **`/READONLY` and `/READ_ONLY`.** The host editor's EDIT has
-   `/READONLY`; EDT's is `/READ_ONLY`. When a bare EDIT can run either
-   (Decision 14), the verb can't have both (`/READ` is ambiguous). The
-   proposal: EDIT takes VMS's `/READ_ONLY` for both editors, and
-   `/READONLY` is kept as a synonym of it that HELP doesn't list, so
-   that a procedure using it goes on working.
+Subtask 1 is under way: the survey (A.4) and the probe's first run
+(A.5) are written. Next: the second run, `edt166b.script` (the cases the
+first run spoiled, and what it raised), then the decisions the runs
+settle and subtasks 2 to 7 rewritten. Settled: `/READ_ONLY` for both
+editors (Decision 14).
 
 ## Progress log
 
@@ -633,3 +779,10 @@ rewritten. Open for the author:
   `testdata/edt166` (`edt166.script`, 30 cases, and its README); the
   script parses, and its DCL-only part (CREATE, ATTR.COM) ran on govax.
   Waiting for the author's run on the simh VAX.
+- The author ran `edt166.script` on the simh VAX: 11 WAITs failed, four
+  of them EDT's real answers (QUI isn't QUIT; EXIT under `/NOOUTPUT` and
+  `/READ_ONLY` asks for a file; EXIT's qualifiers follow its file), one
+  SHOW BUFFER's `*` meeting `WAIT "*"`, the rest the script one prompt
+  behind. Findings in A.5. Wrote `edt166b.script`, the second run: its
+  waits are `<CR>*` and `<NUL>$ `, which nothing else meets. The author
+  agreed `/READ_ONLY` for both editors (Decision 14).

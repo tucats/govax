@@ -1,0 +1,230 @@
+! edt166b.script: the follow-up to edt166.script (README.md, "The
+! second run"): the cases the first run's desynchronized waits spoiled,
+! and what its results raised. Run it as edt166.script, after it (it
+! uses the files edt166.script left in SYS$SYSDEVICE:[EDT166]):
+!
+!     govax script --command "vax <your simh .ini>" \
+!         --output edt166b.out testdata/edt166/edt166b.script
+!
+! then copy edt166b.out to testdata/edt166/vax/edt166b.capture.
+!
+! The waits learned from the first run: EDT's prompt is always a CR then
+! "*" (WAIT "<CR>*"), which SHOW BUFFER's "1*" can't meet, and DCL's is
+! NUL "$ " (WAIT "<NUL>$ "), which a procedure's verified lines can't.
+! Where EDT may or may not have ended, the script waits for quiet and
+! types QUIT, which ends EDT or is DCL's IVVERB.
+SET KEYDELAY 50
+SET TIMEOUT 20
+SET FAILURE CONTINUE
+INTERACT "Boot VMS, log in as SYSTEM, then at the $ prompt"
+
+NOTE "CASE B01 the directory"
+TYPE "SET DEFAULT SYS$SYSDEVICE:[EDT166]"
+WAIT "<NUL>$ "
+TYPE "DELETE/NOLOG *.JOU;*"
+WAIT "<NUL>$ "
+
+NOTE "CASE B02 abbreviations of QUIT and EXIT"
+TYPE "EDIT/EDT LETTER.TXT;1"
+WAIT "<CR>*"
+TYPE "QU"
+WAIT QUIET 2
+TYPE "Q"
+WAIT QUIET 2
+TYPE "EX"
+WAIT QUIET 3
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT LETTER.TXT;1"
+WAIT "<CR>*"
+TYPE "EXI"
+WAIT QUIET 3
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY LETTER.TXT"
+WAIT "<NUL>$ "
+
+NOTE "CASE B03 EXIT without a file under /NOOUTPUT and /READ_ONLY"
+TYPE "EDIT/EDT/NOOUTPUT LETTER.TXT;1"
+WAIT "<CR>*"
+TYPE "EXIT"
+WAIT "<CR>*"
+TYPE "SHOW FILES"
+WAIT "<CR>*"
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "SHOW SYMBOL $STATUS"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/READ_ONLY LETTER.TXT;1"
+WAIT "<CR>*"
+TYPE "EXIT"
+WAIT "<CR>*"
+TYPE "EXIT RO.TXT"
+WAIT "<NUL>$ "
+TYPE "SHOW SYMBOL $STATUS"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/OUTPUT=OUT3.TXT LETTER.TXT;1"
+WAIT "<CR>*"
+TYPE "SHOW FILES"
+WAIT "<CR>*"
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY *.JOU,RO.TXT,OUT3.TXT"
+WAIT "<NUL>$ "
+
+NOTE "CASE B04 EXIT file /SAVE, with /JOURNAL"
+TYPE "EDIT/EDT/JOURNAL=MYJOURNAL LETTER.TXT;1"
+WAIT "<CR>*"
+TYPE "EXIT SAVED.TXT /SAVE"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY *.JOU,SAVED.TXT"
+WAIT "<NUL>$ "
+TYPE "DELETE/NOLOG *.JOU;*"
+WAIT "<NUL>$ "
+
+NOTE "CASE B05 Ctrl/Z three times at the prompt"
+TYPE "EDIT/EDT LETTER.TXT;1"
+WAIT "<CR>*"
+KEY CTRL/Z
+WAIT QUIET 2
+KEY CTRL/Z
+WAIT QUIET 2
+KEY CTRL/Z
+WAIT QUIET 3
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "SHOW SYMBOL $STATUS"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY *.JOU"
+WAIT "<NUL>$ "
+TYPE "DELETE/NOLOG *.JOU;*"
+WAIT "<NUL>$ "
+
+NOTE "CASE B06 Ctrl/Y, then STOP; Ctrl/Y, then EXIT"
+TYPE "EDIT/EDT LETTER.TXT;1"
+WAIT "<CR>*"
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "STOP"
+WAIT "<NUL>$ "
+TYPE "SHOW SYMBOL $STATUS"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY *.JOU"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT LETTER.TXT;1"
+WAIT "<CR>*"
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "SHOW SYMBOL $STATUS"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY *.JOU"
+WAIT "<NUL>$ "
+TYPE "DELETE/NOLOG *.JOU;*"
+WAIT "<NUL>$ "
+
+NOTE "CASE B07 a fixed-length file, every record its size"
+TYPE "EDIT/EDT FIXED.DAT"
+WAIT "<CR>*"
+TYPE "INSERT"
+WAIT QUIET 1
+TYPE "exactly twenty chars"
+WAIT QUIET 0.5
+TYPE "twenty chars again.."
+WAIT QUIET 0.5
+KEY CTRL/Z
+WAIT "<CR>*"
+TYPE "EXIT"
+WAIT QUIET 3
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "SHOW SYMBOL $STATUS"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY FIXED.*"
+WAIT "<NUL>$ "
+TYPE "@ATTR FIXED.DAT"
+WAIT "<NUL>$ "
+TYPE "DUMP/RECORD FIXED.DAT"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT FIXED.DAT"
+WAIT "<CR>*"
+TYPE "TYPE WHOLE"
+WAIT "<CR>*"
+TYPE "QUIT"
+WAIT "<NUL>$ "
+
+NOTE "CASE B08 how the sequence numbers are stored"
+TYPE "DUMP/BLOCK=COUNT=1 SEQ.TXT"
+WAIT "<NUL>$ "
+TYPE "DUMP/BLOCK=COUNT=1 SEQ2.TXT"
+WAIT "<NUL>$ "
+TYPE "DUMP/RECORD=START=2 LONG.TXT"
+WAIT "<NUL>$ "
+
+NOTE "CASE B09 SHOW BUFFER before and after the whole file is read, SHOW TEXT"
+TYPE "EDIT/EDT LETTER.TXT;1"
+WAIT "<CR>*"
+TYPE "SHOW BUFFER"
+WAIT "<CR>*"
+TYPE "TYPE END"
+WAIT "<CR>*"
+TYPE "SHOW BUFFER"
+WAIT "<CR>*"
+TYPE "=PASTE"
+WAIT "<CR>*"
+TYPE "SHOW BUFFER"
+WAIT "<CR>*"
+TYPE "SHOW TEXT"
+WAIT "<CR>*"
+TYPE "SHOW SUMMARY"
+WAIT "<CR>*"
+TYPE "QUIT"
+WAIT "<NUL>$ "
+
+NOTE "CASE B10 Ctrl/C in INSERT's insert state, and Ctrl/C at the prompt on the last line"
+TYPE "EDIT/EDT LETTER.TXT;1"
+WAIT "<CR>*"
+TYPE "INSERT"
+WAIT QUIET 1
+TYPE "kept?"
+WAIT QUIET 0.5
+KEY CTRL/C
+WAIT QUIET 2
+TYPE "TYPE WHOLE"
+WAIT "<CR>*"
+TYPE "TYPE END"
+WAIT "<CR>*"
+KEY CTRL/C
+WAIT QUIET 2
+TYPE "TYPE"
+WAIT "<CR>*"
+TYPE "QUIT"
+WAIT "<NUL>$ "
+
+NOTE "CASE B12 $STATUS after EDT ends at its start"
+TYPE "EDIT/EDT/NOCREATE MISSING.TXT"
+WAIT "<NUL>$ "
+TYPE "SHOW SYMBOL $STATUS"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT [NOSUCHDIR]X.TXT"
+WAIT "<NUL>$ "
+TYPE "SHOW SYMBOL $STATUS"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT *.TXT"
+WAIT "<NUL>$ "
+TYPE "SHOW SYMBOL $STATUS"
+WAIT "<NUL>$ "
+
+NOTE "CASE B11 EXIT of one line, and a summary for a file of 1 line"
+TYPE "EDIT/EDT ONE.TXT"
+WAIT "<CR>*"
+TYPE "INSERT;only"
+WAIT "<CR>*"
+TYPE "WRITE ONEW.TXT"
+WAIT "<CR>*"
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "SET DEFAULT SYS$LOGIN"
+WAIT "<NUL>$ "
+NOTE "CASE END"

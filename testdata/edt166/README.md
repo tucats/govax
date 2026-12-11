@@ -17,7 +17,9 @@ it empties first; nothing is copied to the VAX.
 | File | What it holds |
 | ---- | ------------- |
 | `edt166.script` | The cases, typed at the VAX by `govax script` |
-| `vax/edt166.capture` | The capture of the run (once run): every byte the VAX sent, in termscript's notation, with each case's `NOTE` |
+| `edt166b.script` | The second run: the cases the first spoiled, and what it raised |
+| `vax/edt166.capture` | The capture of the first run (2026-12-11): every byte the VAX sent, in termscript's notation, with each case's `NOTE` and each failed WAIT (`# FAILED at line N`) |
+| `vax/edt166b.capture` | The capture of the second run (once run) |
 
 ## Running it
 
@@ -73,6 +75,34 @@ recorded in the capture and doesn't end the run.
 | V01 | SHOW VERSION, FILES, BUFFER, TERMINAL, SCREEN, LINES, NUMBERS, MODE, KEYPAD, CURSOR, TEXT, FNF at a session's start |
 | P01 | EDIT/EDT in a command procedure, its commands read from SYS$INPUT (the procedure), without and with SET VERIFY |
 | Z01 | The directory at the end |
+
+## The first run, and the second
+
+The first run (VMS 7.1, EDT V3.12-03) had 11 failed WAITs, noted in its
+capture where each happened. Four were EDT's own answers, which the
+script hadn't expected: `QUI` isn't QUIT; EXIT with no file under
+`/NOOUTPUT` or `/READ_ONLY` says "File specification required" and
+stays; EXIT's `/SAVE` goes after its file. And SHOW BUFFER's `=MAIN
+1*` met a `WAIT "*"`. The other failures are the commands typed while
+the script was a prompt behind, each answered by EDT or DCL, so every
+case's output is still there, if not always the session it meant:
+
+- C01 ran in T03's session (LONG.TXT), not LETTER.TXT's;
+- Q02's and Q03's `$STATUS` were typed to EDT; Q05's EXIT/SAVE and its
+  DIRECTORY too, and N01's EXIT ran in Q05's session (the same file);
+- F02's attributes and DUMP after the failed EXIT were typed to EDT;
+- V01's outputs are each one command late (SHOW BUFFER's `*`);
+- X04's and Q04's `$STATUS` are DCL's IVVERB, from the QUIT typed to
+  make sure EDT had ended.
+
+`edt166b.script` runs those again, waiting for `<CR>*` (EDT's prompt is
+always a CR and `*`) and `<NUL>$ ` (DCL's), which no output here meets,
+and adds: QUIT's and EXIT's shortest forms, three Ctrl/Z, Ctrl/Y then
+STOP or EXIT, fixed records of exactly their size, the sequence
+numbers' bytes, SHOW BUFFER before and after the file is read, Ctrl/C
+in the insert state, and `$STATUS` after EDT ends at its start. It uses
+the files the first run left, so it runs after it, the same way, its
+capture copied to `vax/edt166b.capture`.
 
 ## What the run changes on the VAX
 

@@ -1,0 +1,2472 @@
+# script testdata/edt166/edt166.script started
+# 25 SET KEYDELAY 50
+# 26 SET TIMEOUT 20
+# 27 SET FAILURE CONTINUE
+# 28 INTERACT "Boot VMS, log in as SYSTEM, then at the $ prompt"
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax.conf-2> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 11-DEC-2026 15:48:40.23
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 15:48:42.85  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 15:48:42.85  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 15:48:42.86  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;65<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 15:48:42.86  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;65
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 15:48:43.01  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 15:48:43.01  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 15:48:43.01  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 15:48:43.01  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 15:48:43.23  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 15:48:48.55  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 15:48:48.60  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               11-DEC-2026 15:48:48.59
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 11-DEC-2026 15:48:48.67
+|
+|   Accounting information:
+|   Buffered I/O count:            1517         Peak working set size:     714
+|   Direct I/O count:               623         Peak page file size:      5017
+|   Page faults:                   8668         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.53   Elapsed time:     0 00:00:08.45<CR><BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+| <CR>Username: system
+| <CR>Password:<SP>
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Friday, 11-DEC-2026 15:10
+:     Last non-interactive login on Monday,  7-DEC-2026 10:16<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+| <NUL>$<SP>
+| <NUL>$<SP>
+: <NUL>$<SP>
+# the operator handed the keyboard back
+# 30 NOTE "CASE S01 the terminal, the startup files, and the directory"
+# 31 TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+| SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24
+: <ESC>[?3l<ESC>><CR><NUL>$<SP>
+# 32 WAIT "$ "
+# 33 TYPE "SET CONTROL=(T,Y)"
+| SET CONTROL=(T,Y)
+: <CR><NUL>$<SP>
+# 34 WAIT "$ "
+# 35 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>Terminal: _OPA0:      Device_Type: VT100         Owner: SYSTEM
+|
+|    Input:     300     LFfill:  0      Width:  80      Parity: None
+|    Output:    300     CRfill:  0      Page:   24     <SP>
+|
+| Terminal Characteristics:
+|    Interactive        Echo               Type_ahead         No Escape
+|    No Hostsync        TTsync             Lowercase          Tab
+|    Wrap               Scope              No Remote          No Eightbit
+|    Broadcast          No Readsync        No Form            Fulldup
+|    No Modem           No Local_echo      No Autobaud        No Hangup
+|    No Brdcstmbx       No DMA             No Altypeahd       Set_speed
+|    No Commsync        Line Editing       Overstrike editing No Fallback
+|    No Dialup          No Secure server   No Disconnect      No Pasthru
+|    No Syspassword     No SIXEL Graphics  No Soft Characters No Printer Port
+|    Numeric Keypad     ANSI_CRT           No Regis           No Block_mode
+|    Advanced_video     No Edit_mode       DEC_CRT            No DEC_CRT2
+|    No DEC_CRT3        No DEC_CRT4        No DEC_CRT5        No Ansi_Color
+|    VMS Style Input
+: <CR><NUL>$<SP>
+# 36 WAIT "$ "
+# 37 TYPE "SHOW LOGICAL EDTSYS"
+| SHOW LOGICAL EDTSYS
+| <CR>%SHOW-S-NOTRAN, no translation for logical name EDTSYS
+: <CR><NUL>$<SP>
+# 38 WAIT "$ "
+# 39 TYPE "SHOW LOGICAL EDTINI"
+| SHOW LOGICAL EDTINI
+| <CR>%SHOW-S-NOTRAN, no translation for logical name EDTINI
+: <CR><NUL>$<SP>
+# 40 WAIT "$ "
+# 41 TYPE "DIRECTORY SYS$LIBRARY:EDTSYS.EDT"
+| DIRECTORY SYS$LIBRARY:EDTSYS.EDT
+| <CR>%DIRECT-W-NOFILES, no files found
+: <CR><NUL>$<SP>
+# 42 WAIT "$ "
+# 43 TYPE "INSTALL LIST SYS$SYSTEM:EDT.EXE"
+| INSTALL LIST SYS$SYSTEM:EDT.EXE
+| <ESC>)0<ESC>=
+| DISK$OPENVMS071:<LT>SYS0.SYSCOMMON.SYSEXE>.EXE
+|    EDT;1            Open Hdr Shar <CR><ESC>>
+: <NUL>$<SP>
+# 44 WAIT "$ "
+# 45 TYPE "SHOW SYMBOL EDIT"
+| SHOW SYMBOL EDIT
+| <CR>%DCL-W-UNDSYM, undefined symbol - check validity and spelling
+: <CR><NUL>$<SP>
+# 46 WAIT "$ "
+# 47 TYPE "CREATE/DIRECTORY SYS$SYSDEVICE:[EDT166]"
+| CREATE/DIRECTORY SYS$SYSDEVICE:[EDT166]
+: <CR><NUL>$<SP>
+# 48 WAIT "$ "
+# 49 TYPE "SET DEFAULT SYS$SYSDEVICE:[EDT166]"
+| SET DEFAULT SYS$SYSDEVICE:[EDT166]
+: <CR><NUL>$<SP>
+# 50 WAIT "$ "
+# 51 TYPE "DELETE/NOLOG *.*;*"
+| DELETE/NOLOG *.*;*
+| <CR>%DELETE-W-SEARCHFAIL, error searching for SYS$SYSDEVICE:[EDT166]*.*;*
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 52 WAIT "$ "
+# 53 TYPE "DIRECTORY SYS$LOGIN:EDTINI.EDT"
+| DIRECTORY SYS$LOGIN:EDTINI.EDT
+| <CR>%DIRECT-W-NOFILES, no files found
+: <CR><NUL>$<SP>
+# 54 WAIT "$ "
+# 55 TYPE "DIRECTORY EDTINI.EDT"
+| DIRECTORY EDTINI.EDT
+| <CR>%DIRECT-W-NOFILES, no files found
+: <CR><NUL>$<SP>
+# 56 WAIT "$ "
+# 58 NOTE "CASE S02 the files: LETTER.TXT, LONG.TXT, EMPTY.TXT, ATTR.COM"
+# 59 TYPE "CREATE LETTER.TXT"
+: CREATE LETTER.TXT
+# 60 SLEEP 0.5
+|
+# 61 TYPE "Dear Pat,"
+: Dear Pat,
+# 62 TYPE "The meeting is on Tuesday afternoon"
+|
+: The meeting is on Tuesday afternoon
+# 63 TYPE "in the second floor room."
+|
+: in the second floor room.
+# 64 TYPE "Please bring the report"
+|
+: Please bring the report
+# 65 TYPE "and the budget figures."
+|
+: and the budget figures.
+# 66 TYPE "Regards, Lee"
+|
+: Regards, Lee
+# 67 SLEEP 1
+|
+# 68 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 69 WAIT "$ "
+# 70 TYPE "CREATE LONG.TXT"
+: CREATE LONG.TXT
+# 71 SLEEP 0.5
+|
+# 72 TYPE "A line of one hundred characters, to see how EDT's line mode shows a line longer than the screen 100"
+| A line of one hundred characters, to see how EDT's line mode shows a line longer
+:  than the screen 100
+# 73 TYPE "Tab<HT>between"
+|
+: Tab<HT>between
+# 74 TYPE "Last"
+|
+: Last
+# 75 SLEEP 1
+|
+# 76 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 77 WAIT "$ "
+# 78 TYPE "CREATE EMPTY.TXT"
+: CREATE EMPTY.TXT
+# 79 SLEEP 0.5
+|
+# 80 SLEEP 1
+# 81 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 82 WAIT "$ "
+# 83 TYPE "CREATE ATTR.COM"
+: CREATE ATTR.COM
+# 84 SLEEP 0.5
+|
+# 85 TYPE "$ F = P1"
+: $ F = P1
+# 86 TYPE "$ WRITE SYS$OUTPUT F, "" ORG="", F$FILE(F,""ORG""), "" RFM="", F$FILE(F,""RFM""), "" RAT="", F$FILE(F,""RAT"")"
+|
+| $ WRITE SYS$OUTPUT F, " ORG=", F$FILE(F,"ORG"), " RFM=", F$FILE(F,"RFM"), " RAT=
+: ", F$FILE(F,"RAT")
+# 87 TYPE "$ WRITE SYS$OUTPUT F, "" MRS="", F$FILE(F,""MRS""), "" LRL="", F$FILE(F,""LRL""), "" FSZ="", F$FILE(F,""FSZ""), "" EOF="", F$FILE(F,""EOF"")"
+|
+| $ WRITE SYS$OUTPUT F, " MRS=", F$FILE(F,"MRS"), " LRL=", F$FILE(F,"LRL"), " FSZ=
+: ", F$FILE(F,"FSZ"), " EOF=", F$FILE(F,"EOF")
+# 88 SLEEP 1
+|
+# 89 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 90 WAIT "$ "
+# 91 TYPE "@ATTR LETTER.TXT"
+| @ATTR LETTER.TXT
+| <CR>LETTER.TXT ORG=SEQ RFM=VAR RAT=CR
+| LETTER.TXT MRS=0 LRL=35 FSZ=0 EOF=1
+: <CR><NUL>$<SP>
+# 92 WAIT "$ "
+# 93 TYPE "@ATTR EMPTY.TXT"
+| @ATTR EMPTY.TXT
+| <CR>EMPTY.TXT ORG=SEQ RFM=VAR RAT=CR
+| EMPTY.TXT MRS=0 LRL=0 FSZ=0 EOF=0
+: <CR><NUL>$<SP>
+# 94 WAIT "$ "
+# 96 NOTE "CASE E01 a file that exists, then QUIT"
+# 97 TYPE "EDIT/EDT LETTER.TXT"
+| EDIT/EDT LETTER.TXT
+| <CR>    1       Dear Pat,
+: <CR>*
+# 98 WAIT "*"
+# 99 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 100 WAIT "$ "
+# 101 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 102 WAIT "$ "
+# 103 TYPE "DIRECTORY"
+| DIRECTORY
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| ATTR.COM;1          EMPTY.TXT;1         LETTER.TXT;1        LONG.TXT;1        <SP>
+|
+| Total of 4 files.
+: <CR><NUL>$<SP>
+# 104 WAIT "$ "
+# 106 NOTE "CASE E02 a file that doesn't exist, then QUIT"
+# 107 TYPE "EDIT/EDT NEW.TXT"
+| EDIT/EDT NEW.TXT
+| <CR>Input file does not exist
+| [EOB]
+: <CR>*
+# 108 WAIT "*"
+# 109 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 110 WAIT "$ "
+# 111 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 112 WAIT "$ "
+# 113 TYPE "DIRECTORY"
+| DIRECTORY
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| ATTR.COM;1          EMPTY.TXT;1         LETTER.TXT;1        LONG.TXT;1        <SP>
+|
+| Total of 4 files.
+: <CR><NUL>$<SP>
+# 114 WAIT "$ "
+# 116 NOTE "CASE E03 a file with no records"
+# 117 TYPE "EDIT/EDT EMPTY.TXT"
+| EDIT/EDT EMPTY.TXT
+| <CR>[EOB]
+: <CR>*
+# 118 WAIT "*"
+# 119 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>[EOB]
+: <CR>*
+# 120 WAIT "*"
+# 121 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 122 WAIT "$ "
+# 124 NOTE "CASE E04 no file named: DCL's prompt"
+# 125 TYPE "EDIT/EDT"
+| EDIT/EDT
+: <CR>_File:<SP>
+# 126 WAIT "File: "
+# 127 TYPE "LETTER.TXT"
+| LETTER.TXT
+| <CR>    1       Dear Pat,
+: <CR>*
+# 128 WAIT "*"
+# 129 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 130 WAIT "$ "
+# 132 NOTE "CASE T01 TYPE's forms"
+# 133 TYPE "EDIT/EDT LETTER.TXT"
+| EDIT/EDT LETTER.TXT
+| <CR>    1       Dear Pat,
+: <CR>*
+# 134 WAIT "*"
+# 135 TYPE "TYPE"
+| TYPE
+| <CR>    1       Dear Pat,
+: <CR>*
+# 136 WAIT "*"
+# 137 TYPE "TYPE 3"
+| TYPE 3
+| <CR>    3       in the second floor room.
+: <CR>*
+# 138 WAIT "*"
+# 139 TYPE "TYPE"
+| TYPE
+| <CR>    3       in the second floor room.
+: <CR>*
+# 140 WAIT "*"
+# 141 TYPE "TYPE 2 THRU 4"
+| TYPE 2 THRU 4
+| <CR>    2       The meeting is on Tuesday afternoon
+|     3       in the second floor room.
+|     4       Please bring the report
+: <CR>*
+# 142 WAIT "*"
+# 143 TYPE "TYPE 2:4"
+| TYPE 2:4
+| <CR>    2       The meeting is on Tuesday afternoon
+|     3       in the second floor room.
+|     4       Please bring the report
+: <CR>*
+# 144 WAIT "*"
+# 145 TYPE "TYPE 5 THRU 2"
+| TYPE 5 THRU 2
+| <CR>    5       and the budget figures.
+: <CR>*
+# 146 WAIT "*"
+# 147 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       Dear Pat,
+|     2       The meeting is on Tuesday afternoon
+|     3       in the second floor room.
+|     4       Please bring the report
+|     5       and the budget figures.
+|     6       Regards, Lee
+| [EOB]
+: <CR>*
+# 148 WAIT "*"
+# 149 TYPE "TYPE 3"
+| TYPE 3
+| <CR>    3       in the second floor room.
+: <CR>*
+# 150 WAIT "*"
+# 151 TYPE "TYPE REST"
+| TYPE REST
+| <CR>    3       in the second floor room.
+|     4       Please bring the report
+|     5       and the budget figures.
+|     6       Regards, Lee
+| [EOB]
+: <CR>*
+# 152 WAIT "*"
+# 153 TYPE "TYPE 3"
+| TYPE 3
+| <CR>    3       in the second floor room.
+: <CR>*
+# 154 WAIT "*"
+# 155 TYPE "TYPE BEFORE"
+| TYPE BEFORE
+| <CR>    1       Dear Pat,
+|     2       The meeting is on Tuesday afternoon
+: <CR>*
+# 156 WAIT "*"
+# 157 TYPE "TYPE BEGIN"
+| TYPE BEGIN
+| <CR>    1       Dear Pat,
+: <CR>*
+# 158 WAIT "*"
+# 159 TYPE "TYPE END"
+| TYPE END
+| <CR>[EOB]
+: <CR>*
+# 160 WAIT "*"
+# 161 TYPE "TYPE 3"
+| TYPE 3
+| <CR>    3       in the second floor room.
+: <CR>*
+# 162 WAIT "*"
+# 163 TYPE "TYPE +1"
+| TYPE +1
+| <CR>    4       Please bring the report
+: <CR>*
+# 164 WAIT "*"
+# 165 TYPE "TYPE -2"
+| TYPE -2
+| <CR>    2       The meeting is on Tuesday afternoon
+: <CR>*
+# 166 WAIT "*"
+# 167 TYPE "TYPE ."
+| TYPE .
+| <CR>    2       The meeting is on Tuesday afternoon
+: <CR>*
+# 168 WAIT "*"
+# 169 TYPE "TYPE ""budget"""
+| TYPE "budget"
+| <CR>    5       and the budget figures.
+: <CR>*
+# 170 WAIT "*"
+# 171 TYPE "TYPE 'meeting'"
+| TYPE 'meeting'
+| <CR>String was not found
+|     5       and the budget figures.
+: <CR>*
+# 172 WAIT "*"
+# 173 TYPE "TYPE -""meeting"""
+| TYPE -"meeting"
+| <CR>    2       The meeting is on Tuesday afternoon
+: <CR>*
+# 174 WAIT "*"
+# 175 TYPE "TYPE ""nosuchtext"""
+| TYPE "nosuchtext"
+| <CR>String was not found
+|     2       The meeting is on Tuesday afternoon
+: <CR>*
+# 176 WAIT "*"
+# 177 TYPE "TYPE 2 THRU ""report"""
+| TYPE 2 THRU "report"
+| <CR>    2       The meeting is on Tuesday afternoon
+|     3       in the second floor room.
+|     4       Please bring the report
+: <CR>*
+# 178 WAIT "*"
+# 179 TYPE "TYPE 3 /BRIEF"
+| TYPE 3 /BRIEF
+| <CR>    3       in the sec
+: <CR>*
+# 180 WAIT "*"
+# 181 TYPE "TYPE 3 /BRIEF:4"
+| TYPE 3 /BRIEF:4
+| <CR>    3       in t
+: <CR>*
+# 182 WAIT "*"
+# 183 TYPE "TYPE 2 /STAY"
+| TYPE 2 /STAY
+| <CR>    2       The meeting is on Tuesday afternoon
+: <CR>*
+# 184 WAIT "*"
+# 185 TYPE "TYPE"
+| TYPE
+| <CR>    3       in the second floor room.
+: <CR>*
+# 186 WAIT "*"
+# 187 TYPE "TYPE 9"
+| TYPE 9
+| <CR>[EOB]
+: <CR>*
+# 188 WAIT "*"
+# 189 TYPE "TYPE 0"
+| TYPE 0
+| <CR>    1       Dear Pat,
+: <CR>*
+# 190 WAIT "*"
+# 191 TYPE "TYPE 2.5"
+| TYPE 2.5
+| <CR>    3       in the second floor room.
+: <CR>*
+# 192 WAIT "*"
+# 193 TYPE "TYPE 2 THRU 99"
+| TYPE 2 THRU 99
+| <CR>    2       The meeting is on Tuesday afternoon
+|     3       in the second floor room.
+|     4       Please bring the report
+|     5       and the budget figures.
+|     6       Regards, Lee
+: <CR>*
+# 194 WAIT "*"
+# 195 TYPE "TYPE END"
+| TYPE END
+| <CR>[EOB]
+: <CR>*
+# 196 WAIT "*"
+# 197 TYPE "TYPE +1"
+| TYPE +1
+| <CR>[EOB]
+: <CR>*
+# 198 WAIT "*"
+# 199 TYPE "TYPE 1"
+| TYPE 1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 200 WAIT "*"
+# 201 TYPE "TYPE -1"
+| TYPE -1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 202 WAIT "*"
+# 203 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 204 WAIT "$ "
+# 206 NOTE "CASE T02 the implied TYPE"
+# 207 TYPE "EDIT/EDT LETTER.TXT"
+| EDIT/EDT LETTER.TXT
+| <CR>    1       Dear Pat,
+: <CR>*
+# 208 WAIT "*"
+# 209 TYPE ""
+|
+| <CR>    2       The meeting is on Tuesday afternoon
+: <CR>*
+# 210 WAIT "*"
+# 211 TYPE ""
+|
+| <CR>    3       in the second floor room.
+: <CR>*
+# 212 WAIT "*"
+# 213 TYPE "4"
+| 4
+| <CR>    4       Please bring the report
+: <CR>*
+# 214 WAIT "*"
+# 215 TYPE "2 THRU 3"
+| 2 THRU 3
+| <CR>    2       The meeting is on Tuesday afternoon
+|     3       in the second floor room.
+: <CR>*
+# 216 WAIT "*"
+# 217 TYPE "+2"
+| +2
+| <CR>    4       Please bring the report
+: <CR>*
+# 218 WAIT "*"
+# 219 TYPE "-1"
+| -1
+| <CR>    3       in the second floor room.
+: <CR>*
+# 220 WAIT "*"
+# 221 TYPE "%WHOLE"
+| %WHOLE
+| <CR>    1       Dear Pat,
+|     2       The meeting is on Tuesday afternoon
+|     3       in the second floor room.
+|     4       Please bring the report
+|     5       and the budget figures.
+|     6       Regards, Lee
+| [EOB]
+: <CR>*
+# 222 WAIT "*"
+# 223 TYPE "%BEGIN"
+| %BEGIN
+| <CR>    1       Dear Pat,
+: <CR>*
+# 224 WAIT "*"
+# 225 TYPE "%END"
+| %END
+| <CR>[EOB]
+: <CR>*
+# 226 WAIT "*"
+# 227 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 228 WAIT "*"
+# 229 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 230 WAIT "*"
+# 231 TYPE "WHOLE"
+| WHOLE
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 232 WAIT "*"
+# 233 TYPE "."
+| .
+| <CR>[EOB]
+: <CR>*
+# 234 WAIT "*"
+# 235 TYPE """Regards"""
+| "Regards"
+| <CR>String was not found
+| [EOB]
+: <CR>*
+# 236 WAIT "*"
+# 237 TYPE "=MAIN"
+| =MAIN
+| <CR>    1       Dear Pat,
+|     2       The meeting is on Tuesday afternoon
+|     3       in the second floor room.
+|     4       Please bring the report
+|     5       and the budget figures.
+|     6       Regards, Lee
+| [EOB]
+: <CR>*
+# 238 WAIT "*"
+# 239 TYPE "=PASTE"
+| =PASTE
+| <CR>[EOB]
+: <CR>*
+# 240 WAIT "*"
+# 241 TYPE "=MAIN 2"
+| =MAIN 2
+| <CR>    2       The meeting is on Tuesday afternoon
+: <CR>*
+# 242 WAIT "*"
+# 243 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 244 WAIT "$ "
+# 246 NOTE "CASE T03 abbreviations, case, several commands, a long line, a tab"
+# 247 TYPE "EDIT/EDT LONG.TXT"
+| EDIT/EDT LONG.TXT
+| <CR>    1       A line of one hundred characters, to see how EDT's line mode shows a
+| <CR> line longer than the screen 100
+: <CR>*
+# 248 WAIT "*"
+# 249 TYPE "T 2"
+| T 2
+| <CR>    2       Tab between
+: <CR>*
+# 250 WAIT "*"
+# 251 TYPE "TY 3"
+| TY 3
+| <CR>    3       Last
+: <CR>*
+# 252 WAIT "*"
+# 253 TYPE "TYP 1"
+| TYP 1
+| <CR>    1       A line of one hundred characters, to see how EDT's line mode shows a
+| <CR> line longer than the screen 100
+: <CR>*
+# 254 WAIT "*"
+# 255 TYPE "type 2"
+| type 2
+| <CR>    2       Tab between
+: <CR>*
+# 256 WAIT "*"
+# 257 TYPE "TYPE 1; TYPE 3"
+| TYPE 1; TYPE 3
+| <CR>    1       A line of one hundred characters, to see how EDT's line mode shows a
+| <CR> line longer than the screen 100
+|     3       Last
+: <CR>*
+# 258 WAIT "*"
+# 259 TYPE "TYPE 2;TYPE 3"
+| TYPE 2;TYPE 3
+| <CR>    2       Tab between
+|     3       Last
+: <CR>*
+# 260 WAIT "*"
+# 261 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       A line of one hundred characters, to see how EDT's line mode shows a
+| <CR> line longer than the screen 100
+|     2       Tab between
+|     3       Last
+| [EOB]
+: <CR>*
+# 262 WAIT "*"
+# 263 TYPE "QUI"
+| QUI
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 264 WAIT "$ "
+# FAILED at line 264: "$ " not seen within 20 seconds
+# 266 NOTE "CASE C01 commands EDT can't take"
+# 267 TYPE "EDIT/EDT LETTER.TXT"
+| EDIT/EDT LETTER.TXT
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 268 WAIT "*"
+# 269 TYPE "FROB"
+| FROB
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 270 WAIT "*"
+# 271 TYPE "TYPE 2 THRU"
+| TYPE 2 THRU
+| <CR>    2       Tab between
+: <CR>*
+# 272 WAIT "*"
+# 273 TYPE "TYPE /XYZ"
+| TYPE /XYZ
+| <CR>       ^
+| Unrecognized command option
+: <CR>*
+# 274 WAIT "*"
+# 275 TYPE "TYPE 2 3"
+| TYPE 2 3
+| <CR>        ^
+| Unexpected characters after end of command
+: <CR>*
+# 276 WAIT "*"
+# 277 TYPE "TYPE ""unclosed"
+| TYPE "unclosed
+| <CR>String was not found
+|     2       Tab between
+: <CR>*
+# 278 WAIT "*"
+# 279 TYPE "INSERT 3 abc"
+| INSERT 3 abc
+| <CR>          ^
+| Unexpected characters after end of command
+: <CR>*
+# 280 WAIT "*"
+# 281 TYPE "S"
+| S
+| <CR>  ^
+| Invalid string
+: <CR>*
+# 282 WAIT "*"
+# 283 TYPE "TYPE =NOSUCH"
+| TYPE =NOSUCH
+| <CR>[EOB]
+: <CR>*
+# 284 WAIT "*"
+# 285 TYPE "TYPE"
+| TYPE
+| <CR>[EOB]
+: <CR>*
+# 286 WAIT "*"
+# 287 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 288 WAIT "$ "
+# 290 NOTE "CASE C02 Ctrl/C, Ctrl/Z, and Ctrl/T at the prompt"
+# 291 TYPE "EDIT/EDT LETTER.TXT"
+| EDIT/EDT LETTER.TXT
+| <CR>    1       Dear Pat,
+: <CR>*
+# 292 WAIT "*"
+# 293 KEY CTRL/C
+|
+: <ESC>7<ESC>[7m Cancel <ESC>[m
+| <ESC>8
+|
+|     2       The meeting is on Tuesday afternoon
+| CTRL/C ignored
+: <CR>*
+# 294 WAIT QUIET 2
+# 295 KEY CTRL/T
+|
+| SIMVAX::SYSTEM 15:50:57 EDT       CPU=00:00:00.00 PF=3876 IO=806 MEM=348
+: <CR>*
+# 296 WAIT QUIET 2
+# 297 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR>*
+# 298 WAIT QUIET 2
+# 299 TYPE "TYPE"
+| TYPE
+| <CR>    2       The meeting is on Tuesday afternoon
+: <CR>*
+# 300 WAIT "*"
+# 301 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 302 WAIT "$ "
+# 303 TYPE "DIRECTORY"
+| DIRECTORY
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| ATTR.COM;1          EMPTY.TXT;1         LETTER.TXT;1        LONG.TXT;1        <SP>
+|
+| Total of 4 files.
+: <CR><NUL>$<SP>
+# 304 WAIT "$ "
+# 306 NOTE "CASE C03 Ctrl/Y, DCL meanwhile, CONTINUE"
+# 307 TYPE "EDIT/EDT LETTER.TXT"
+| EDIT/EDT LETTER.TXT
+| <CR>    1       Dear Pat,
+: <CR>*
+# 308 WAIT "*"
+# 309 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 310 WAIT "$ "
+# 311 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 312 WAIT "$ "
+# 313 TYPE "WRITE SYS$OUTPUT F$SEARCH(""LETTER.JOU"")"
+| WRITE SYS$OUTPUT F$SEARCH("LETTER.JOU")
+| <CR>SYS$SYSDEVICE:[EDT166]LETTER.JOU;1
+: <CR><NUL>$<SP>
+# 314 WAIT "$ "
+# 315 TYPE "CONTINUE"
+| CONTINUE
+| <CR>    2       The meeting is on Tuesday afternoon
+: <CR>*
+# 316 WAIT QUIET 2
+# 317 TYPE "TYPE"
+| TYPE
+| <CR>    2       The meeting is on Tuesday afternoon
+: <CR>*
+# 318 WAIT "*"
+# 319 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 320 WAIT "$ "
+# 322 NOTE "CASE C04 Ctrl/Y, then another command"
+# 323 TYPE "EDIT/EDT LETTER.TXT"
+| EDIT/EDT LETTER.TXT
+| <CR>    1       Dear Pat,
+: <CR>*
+# 324 WAIT "*"
+# 325 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 326 WAIT "$ "
+# 327 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 328 WAIT "$ "
+# 329 TYPE "DIRECTORY"
+| DIRECTORY
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| ATTR.COM;1          EMPTY.TXT;1         LETTER.JOU;1        LETTER.TXT;1      <SP>
+| LONG.TXT;1         <SP>
+|
+| Total of 5 files.
+: <CR><NUL>$<SP>
+# 330 WAIT "$ "
+# 332 NOTE "CASE I01 INSERT one line"
+# 333 TYPE "EDIT/EDT LETTER.TXT"
+| EDIT/EDT LETTER.TXT
+| <CR>    1       Dear Pat,
+: <CR>*
+# 334 WAIT "*"
+# 335 TYPE "TYPE 3"
+| TYPE 3
+| <CR>    3       in the second floor room.
+: <CR>*
+# 336 WAIT "*"
+# 337 TYPE "INSERT ;a line above 3"
+| INSERT ;a line above 3
+| <CR>    3       in the second floor room.
+: <CR>*
+# 338 WAIT "*"
+# 339 TYPE "TYPE"
+| TYPE
+| <CR>    3       in the second floor room.
+: <CR>*
+# 340 WAIT "*"
+# 341 TYPE "TYPE -1"
+| TYPE -1
+| <CR>    2.1     a line above 3
+: <CR>*
+# 342 WAIT "*"
+# 343 TYPE "INSERT 5;a line above 5"
+| INSERT 5;a line above 5
+| <CR>    5       and the budget figures.
+: <CR>*
+# 344 WAIT "*"
+# 345 TYPE "INSERT ;"
+| INSERT ;
+| <CR>    5       and the budget figures.
+: <CR>*
+# 346 WAIT "*"
+# 347 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       Dear Pat,
+|     2       The meeting is on Tuesday afternoon
+|     2.1     a line above 3
+|     3       in the second floor room.
+|     4       Please bring the report
+|     4.1     a line above 5
+|     4.2    <SP>
+|     5       and the budget figures.
+|     6       Regards, Lee
+| [EOB]
+: <CR>*
+# 348 WAIT "*"
+# 349 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 350 WAIT "$ "
+# 352 NOTE "CASE I02 INSERT many lines, the numbers they get"
+# 353 TYPE "EDIT/EDT LETTER.TXT"
+| EDIT/EDT LETTER.TXT
+| <CR>    1       Dear Pat,
+: <CR>*
+# 354 WAIT "*"
+# 355 TYPE "INSERT 3"
+| INSERT 3
+: <CR>           <SP>
+# 356 WAIT QUIET 1
+# 357 TYPE "first of three"
+| first of three
+: <CR>           <SP>
+# 358 WAIT QUIET 0.5
+# 359 TYPE "second of three"
+| second of three
+: <CR>           <SP>
+# 360 WAIT QUIET 0.5
+# 361 TYPE "third of three"
+| third of three
+: <CR>           <SP>
+# 362 WAIT QUIET 0.5
+# 363 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>    3       in the second floor room.
+: <CR>*
+# 364 WAIT "*"
+# 365 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       Dear Pat,
+|     2       The meeting is on Tuesday afternoon
+|     2.1     first of three
+|     2.2     second of three
+|     2.3     third of three
+|     3       in the second floor room.
+|     4       Please bring the report
+|     5       and the budget figures.
+|     6       Regards, Lee
+| [EOB]
+: <CR>*
+# 366 WAIT "*"
+# 367 TYPE "INSERT 2.2"
+| INSERT 2.2
+: <CR>           <SP>
+# 368 WAIT QUIET 1
+# 369 TYPE "between 2.1 and 2.2"
+| between 2.1 and 2.2
+: <CR>           <SP>
+# 370 WAIT QUIET 0.5
+# 371 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>    2.2     second of three
+: <CR>*
+# 372 WAIT "*"
+# 373 TYPE "INSERT 2.2"
+| INSERT 2.2
+: <CR>           <SP>
+# 374 WAIT QUIET 1
+# 375 TYPE "again between"
+| again between
+: <CR>           <SP>
+# 376 WAIT QUIET 0.5
+# 377 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>    2.2     second of three
+: <CR>*
+# 378 WAIT "*"
+# 379 TYPE "TYPE 2 THRU 3"
+| TYPE 2 THRU 3
+| <CR>    2       The meeting is on Tuesday afternoon
+|     2.1     first of three
+|     2.11    between 2.1 and 2.2
+|     2.12    again between
+|     2.2     second of three
+|     2.3     third of three
+|     3       in the second floor room.
+: <CR>*
+# 380 WAIT "*"
+# 381 TYPE "INSERT BEGIN"
+| INSERT BEGIN
+: <CR>           <SP>
+# 382 WAIT QUIET 1
+# 383 TYPE "before the first"
+| before the first
+: <CR>           <SP>
+# 384 WAIT QUIET 0.5
+# 385 TYPE "also before"
+| also before
+: <CR>           <SP>
+# 386 WAIT QUIET 0.5
+# 387 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>    1       Dear Pat,
+: <CR>*
+# 388 WAIT "*"
+# 389 TYPE "INSERT END"
+| INSERT END
+: <CR>           <SP>
+# 390 WAIT QUIET 1
+# 391 TYPE "after the last"
+| after the last
+: <CR>           <SP>
+# 392 WAIT QUIET 0.5
+# 393 TYPE "also after"
+| also after
+: <CR>           <SP>
+# 394 WAIT QUIET 0.5
+# 395 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>[EOB]
+: <CR>*
+# 396 WAIT "*"
+# 397 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.1     before the first
+|     0.2     also before
+|     1       Dear Pat,
+|     2       The meeting is on Tuesday afternoon
+|     2.1     first of three
+|     2.11    between 2.1 and 2.2
+|     2.12    again between
+|     2.2     second of three
+|     2.3     third of three
+|     3       in the second floor room.
+|     4       Please bring the report
+|     5       and the budget figures.
+|     6       Regards, Lee
+|     7       after the last
+|     8       also after
+| [EOB]
+: <CR>*
+# 398 WAIT "*"
+# 399 TYPE "INSERT 5"
+| INSERT 5
+: <CR>           <SP>
+# 400 WAIT QUIET 1
+# 401 TYPE "L01"
+| L01
+: <CR>           <SP>
+# 402 WAIT QUIET 0.5
+# 403 TYPE "L02"
+| L02
+: <CR>           <SP>
+# 404 WAIT QUIET 0.5
+# 405 TYPE "L03"
+| L03
+: <CR>           <SP>
+# 406 WAIT QUIET 0.5
+# 407 TYPE "L04"
+| L04
+: <CR>           <SP>
+# 408 WAIT QUIET 0.5
+# 409 TYPE "L05"
+| L05
+: <CR>           <SP>
+# 410 WAIT QUIET 0.5
+# 411 TYPE "L06"
+| L06
+: <CR>           <SP>
+# 412 WAIT QUIET 0.5
+# 413 TYPE "L07"
+| L07
+: <CR>           <SP>
+# 414 WAIT QUIET 0.5
+# 415 TYPE "L08"
+| L08
+: <CR>           <SP>
+# 416 WAIT QUIET 0.5
+# 417 TYPE "L09"
+| L09
+: <CR>           <SP>
+# 418 WAIT QUIET 0.5
+# 419 TYPE "L10"
+| L10
+: <CR>           <SP>
+# 420 WAIT QUIET 0.5
+# 421 TYPE "L11"
+| L11
+: <CR>           <SP>
+# 422 WAIT QUIET 0.5
+# 423 TYPE "L12"
+| L12
+: <CR>           <SP>
+# 424 WAIT QUIET 0.5
+# 425 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>    5       and the budget figures.
+: <CR>*
+# 426 WAIT "*"
+# 427 TYPE "TYPE 4 THRU 6"
+| TYPE 4 THRU 6
+| <CR>    4       Please bring the report
+|     4.01    L01
+|     4.02    L02
+|     4.03    L03
+|     4.04    L04
+|     4.05    L05
+|     4.06    L06
+|     4.07    L07
+|     4.08    L08
+|     4.09    L09
+|     4.1     L10
+|     4.11    L11
+|     4.12    L12
+|     5       and the budget figures.
+|     6       Regards, Lee
+: <CR>*
+# 428 WAIT "*"
+# 429 TYPE "INSERT"
+| INSERT
+: <CR>           <SP>
+# 430 WAIT QUIET 1
+# 431 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>    4       Please bring the report
+: <CR>*
+# 432 WAIT "*"
+# 433 TYPE "TYPE"
+| TYPE
+| <CR>    4       Please bring the report
+: <CR>*
+# 434 WAIT "*"
+# 435 TYPE "EXIT"
+| EXIT
+| <CR>SYS$SYSDEVICE:[EDT166]LETTER.TXT;2 27 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 436 WAIT "$ "
+# 437 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 438 WAIT "$ "
+# 439 TYPE "DIRECTORY"
+| DIRECTORY
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| ATTR.COM;1          EMPTY.TXT;1         LETTER.JOU;1        LETTER.TXT;2      <SP>
+| LETTER.TXT;1        LONG.TXT;1         <SP>
+|
+| Total of 6 files.
+: <CR><NUL>$<SP>
+# 440 WAIT "$ "
+# 441 TYPE "TYPE LETTER.TXT"
+| TYPE LETTER.TXT
+| <CR>before the first
+| also before
+| Dear Pat,
+| The meeting is on Tuesday afternoon
+| first of three
+| between 2.1 and 2.2
+| again between
+| second of three
+| third of three
+| in the second floor room.
+| Please bring the report
+| L01
+| L02
+| L03
+| L04
+| L05
+| L06
+| L07
+| L08
+| L09
+| L10
+| L11
+| L12
+| and the budget figures.
+| Regards, Lee
+| after the last
+| also after
+: <CR><NUL>$<SP>
+# 442 WAIT "$ "
+# 443 TYPE "@ATTR LETTER.TXT;2"
+| @ATTR LETTER.TXT;2
+| <CR>LETTER.TXT;2 ORG=SEQ RFM=VAR RAT=CR
+| LETTER.TXT;2 MRS=255 LRL=35 FSZ=0 EOF=1
+: <CR><NUL>$<SP>
+# 444 WAIT "$ "
+# 446 NOTE "CASE I03 INSERT in a new file, EXIT"
+# 447 TYPE "EDIT/EDT NEW.TXT"
+| EDIT/EDT NEW.TXT
+| <CR>Input file does not exist
+| [EOB]
+: <CR>*
+# 448 WAIT "*"
+# 449 TYPE "INSERT"
+| INSERT
+: <CR>           <SP>
+# 450 WAIT QUIET 1
+# 451 TYPE "one"
+| one
+: <CR>           <SP>
+# 452 WAIT QUIET 0.5
+# 453 TYPE "two"
+| two
+: <CR>           <SP>
+# 454 WAIT QUIET 0.5
+# 455 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>[EOB]
+: <CR>*
+# 456 WAIT "*"
+# 457 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       one
+|     2       two
+| [EOB]
+: <CR>*
+# 458 WAIT "*"
+# 459 TYPE "EXIT"
+| EXIT
+| <CR>SYS$SYSDEVICE:[EDT166]NEW.TXT;1 2 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 460 WAIT "$ "
+# 461 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 462 WAIT "$ "
+# 463 TYPE "@ATTR NEW.TXT"
+| @ATTR NEW.TXT
+| <CR>NEW.TXT ORG=SEQ RFM=VAR RAT=CR
+| NEW.TXT MRS=255 LRL=3 FSZ=0 EOF=1
+: <CR><NUL>$<SP>
+# 464 WAIT "$ "
+# 466 NOTE "CASE X01 EXIT unchanged, and EXIT of a new empty file"
+# 467 TYPE "EDIT/EDT EMPTY.TXT"
+| EDIT/EDT EMPTY.TXT
+| <CR>[EOB]
+: <CR>*
+# 468 WAIT "*"
+# 469 TYPE "EXIT"
+| EXIT
+| <CR>SYS$SYSDEVICE:[EDT166]EMPTY.TXT;2 No lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 470 WAIT "$ "
+# 471 TYPE "EDIT/EDT NOTHING.TXT"
+| EDIT/EDT NOTHING.TXT
+| <CR>Input file does not exist
+| [EOB]
+: <CR>*
+# 472 WAIT "*"
+# 473 TYPE "EXIT"
+| EXIT
+| <CR>SYS$SYSDEVICE:[EDT166]NOTHING.TXT;1 No lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 474 WAIT "$ "
+# 475 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 476 WAIT "$ "
+# 477 TYPE "DIRECTORY"
+| DIRECTORY
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| ATTR.COM;1          EMPTY.TXT;2         EMPTY.TXT;1         LETTER.JOU;1      <SP>
+| LETTER.TXT;2        LETTER.TXT;1        LONG.TXT;1          NEW.TXT;1         <SP>
+| NOTHING.TXT;1      <SP>
+|
+| Total of 9 files.
+: <CR><NUL>$<SP>
+# 478 WAIT "$ "
+# 480 NOTE "CASE X02 EXIT to another file, and to a directory that isn't there"
+# 481 TYPE "EDIT/EDT LETTER.TXT;1"
+| EDIT/EDT LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 482 WAIT "*"
+# 483 TYPE "EXIT [NOSUCHDIR]OTHER.TXT"
+| EXIT [NOSUCHDIR]OTHER.TXT
+| <CR>Output file could not be created
+| File name:[NOSUCHDIR]OTHER.TXT
+| %RMS-E-DNF, directory not found
+| -SYSTEM-W-NOSUCHFILE, no such file
+: <CR>*
+# 484 WAIT "*"
+# 485 TYPE "EXIT OTHER"
+| EXIT OTHER
+| <CR>SYS$SYSDEVICE:[EDT166]OTHER.TXT;1 6 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 486 WAIT "$ "
+# 487 TYPE "EDIT/EDT LETTER.TXT;1"
+| EDIT/EDT LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 488 WAIT "*"
+# 489 TYPE "EXIT .DOC"
+| EXIT .DOC
+| <CR>SYS$SYSDEVICE:[EDT166]LETTER.DOC;1 6 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 490 WAIT "$ "
+# 491 TYPE "DIRECTORY"
+| DIRECTORY
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| ATTR.COM;1          EMPTY.TXT;2         EMPTY.TXT;1         LETTER.DOC;1      <SP>
+| LETTER.JOU;1        LETTER.TXT;2        LETTER.TXT;1        LONG.TXT;1        <SP>
+| NEW.TXT;1           NOTHING.TXT;1       OTHER.TXT;1        <SP>
+|
+| Total of 11 files.
+: <CR><NUL>$<SP>
+# 492 WAIT "$ "
+# 494 NOTE "CASE X03 SET NOSUMMARY, SHOW SUMMARY, and EXIT"
+# 495 TYPE "EDIT/EDT LETTER.TXT"
+| EDIT/EDT LETTER.TXT
+| <CR>    1       before the first
+: <CR>*
+# 496 WAIT "*"
+# 497 TYPE "SHOW SUMMARY"
+| SHOW SUMMARY
+| <CR>summary
+: <CR>*
+# 498 WAIT "*"
+# 499 TYPE "SET NOSUMMARY"
+| SET NOSUMMARY
+: <CR>*
+# 500 WAIT "*"
+# 501 TYPE "SHOW SUMMARY"
+| SHOW SUMMARY
+| <CR>nosummary
+: <CR>*
+# 502 WAIT "*"
+# 503 TYPE "EXIT"
+| EXIT
+: <CR><ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 504 WAIT "$ "
+# 506 NOTE "CASE X04 a file with no type, a directory that isn't there, a wildcard"
+# 507 TYPE "EDIT/EDT NOTYPE"
+| EDIT/EDT NOTYPE
+| <CR>Input file does not exist
+| [EOB]
+: <CR>*
+# 508 WAIT "*"
+# 509 TYPE "INSERT;text"
+| INSERT;text
+| <CR>[EOB]
+: <CR>*
+# 510 WAIT "*"
+# 511 TYPE "EXIT"
+| EXIT
+| <CR>SYS$SYSDEVICE:[EDT166]NOTYPE.;1 1 line
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 512 WAIT "$ "
+# 513 TYPE "EDIT/EDT [NOSUCHDIR]X.TXT"
+| EDIT/EDT [NOSUCHDIR]X.TXT
+| <CR>%EDT-F-OPENIN, error opening SYS$SYSDEVICE:[NOSUCHDIR]X.TXT; as input
+| -RMS-E-DNF, directory not found
+| -SYSTEM-W-NOSUCHFILE, no such file
+: <CR><NUL>$<SP>
+# 514 WAIT QUIET 3
+# 515 TYPE "QUIT"
+| QUIT
+| <CR>%DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \QUIT\
+: <CR><NUL>$<SP>
+# 516 WAIT "$ "
+# 517 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00038090"
+: <CR><NUL>$<SP>
+# 518 WAIT "$ "
+# 519 TYPE "EDIT/EDT *.TXT"
+| EDIT/EDT *.TXT
+| <CR>%EDT-F-OPENIN, error opening SYS$SYSDEVICE:[EDT166]*.TXT; as input
+| -RMS-F-WLD, invalid wildcard operation
+: <CR><NUL>$<SP>
+# 520 WAIT QUIET 3
+# 521 TYPE "QUIT"
+| QUIT
+| <CR>%DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \QUIT\
+: <CR><NUL>$<SP>
+# 522 WAIT "$ "
+# 523 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00038090"
+: <CR><NUL>$<SP>
+# 524 WAIT "$ "
+# 525 TYPE "EDIT/EDT LETTER.TXT,NEW.TXT"
+| EDIT/EDT LETTER.TXT,NEW.TXT
+| <CR>%DCL-W-NOLIST, list of parameter values not allowed - check use of comma (,)
+|  \LETTER.TXT,NEW\
+: <CR><NUL>$<SP>
+# 526 WAIT QUIET 3
+# 527 TYPE "QUIT"
+| QUIT
+| <CR>%DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \QUIT\
+: <CR><NUL>$<SP>
+# 528 WAIT "$ "
+# 530 NOTE "CASE Q01 /OUTPUT"
+# 531 TYPE "EDIT/EDT/OUTPUT=OUT.TXT LETTER.TXT;1"
+| EDIT/EDT/OUTPUT=OUT.TXT LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 532 WAIT "*"
+# 533 TYPE "INSERT;added"
+| INSERT;added
+| <CR>    1       Dear Pat,
+: <CR>*
+# 534 WAIT "*"
+# 535 TYPE "EXIT"
+| EXIT
+| <CR>SYS$SYSDEVICE:[EDT166]OUT.TXT;1 7 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 536 WAIT "$ "
+# 537 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 538 WAIT "$ "
+# 539 TYPE "EDIT/EDT/OUTPUT=OUT.TXT LETTER.TXT;1"
+| EDIT/EDT/OUTPUT=OUT.TXT LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 540 WAIT "*"
+# 541 TYPE "EXIT OUT2.TXT"
+| EXIT OUT2.TXT
+| <CR>SYS$SYSDEVICE:[EDT166]OUT2.TXT;1 6 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 542 WAIT "$ "
+# 543 TYPE "DIRECTORY"
+| DIRECTORY
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| ATTR.COM;1          EMPTY.TXT;2         EMPTY.TXT;1         LETTER.DOC;1      <SP>
+| LETTER.JOU;1        LETTER.TXT;3        LETTER.TXT;2        LETTER.TXT;1      <SP>
+| LONG.TXT;1          NEW.TXT;1           NOTHING.TXT;1       NOTYPE.;1         <SP>
+| OTHER.TXT;1         OUT.TXT;1           OUT2.TXT;1         <SP>
+|
+| Total of 15 files.
+: <CR><NUL>$<SP>
+# 544 WAIT "$ "
+# 546 NOTE "CASE Q02 /NOOUTPUT"
+# 547 TYPE "EDIT/EDT/NOOUTPUT LETTER.TXT;1"
+| EDIT/EDT/NOOUTPUT LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 548 WAIT "*"
+# 549 TYPE "INSERT;added"
+| INSERT;added
+| <CR>    1       Dear Pat,
+: <CR>*
+# 550 WAIT "*"
+# 551 TYPE "EXIT"
+| EXIT
+| <CR>File specification required
+: <CR>*
+# 552 WAIT "$ "
+# FAILED at line 552: "$ " not seen within 20 seconds
+# 553 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>      ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 554 WAIT "$ "
+# FAILED at line 554: "$ " not seen within 20 seconds
+# 555 TYPE "EDIT/EDT/NOOUTPUT LETTER.TXT;1"
+| EDIT/EDT/NOOUTPUT LETTER.TXT;1
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 556 WAIT "*"
+# 557 TYPE "EXIT NAMED.TXT"
+| EXIT NAMED.TXT
+| <CR>SYS$SYSDEVICE:[EDT166]NAMED.TXT;1 7 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 558 WAIT "$ "
+# 559 TYPE "DIRECTORY"
+| DIRECTORY
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| ATTR.COM;1          EMPTY.TXT;2         EMPTY.TXT;1         LETTER.DOC;1      <SP>
+| LETTER.JOU;1        LETTER.TXT;3        LETTER.TXT;2        LETTER.TXT;1      <SP>
+| LONG.TXT;1          NAMED.TXT;1         NEW.TXT;1           NOTHING.TXT;1     <SP>
+| NOTYPE.;1           OTHER.TXT;1         OUT.TXT;1           OUT2.TXT;1        <SP>
+|
+| Total of 16 files.
+: <CR><NUL>$<SP>
+# 560 WAIT "$ "
+# 562 NOTE "CASE Q03 /READ_ONLY"
+# 563 TYPE "EDIT/EDT/READ_ONLY LETTER.TXT;1"
+| EDIT/EDT/READ_ONLY LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 564 WAIT "*"
+# 565 TYPE "EXIT"
+| EXIT
+| <CR>File specification required
+: <CR>*
+# 566 WAIT "$ "
+# FAILED at line 566: "$ " not seen within 20 seconds
+# 567 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>      ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 568 WAIT "$ "
+# FAILED at line 568: "$ " not seen within 20 seconds
+# 569 TYPE "EDIT/EDT/READ_ONLY LETTER.TXT;1"
+| EDIT/EDT/READ_ONLY LETTER.TXT;1
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 570 WAIT "*"
+# 571 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 572 WAIT "$ "
+# 573 TYPE "DIRECTORY"
+| DIRECTORY
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| ATTR.COM;1          EMPTY.TXT;2         EMPTY.TXT;1         LETTER.DOC;1      <SP>
+| LETTER.JOU;1        LETTER.TXT;3        LETTER.TXT;2        LETTER.TXT;1      <SP>
+| LONG.TXT;1          NAMED.TXT;1         NEW.TXT;1           NOTHING.TXT;1     <SP>
+| NOTYPE.;1           OTHER.TXT;1         OUT.TXT;1           OUT2.TXT;1        <SP>
+|
+| Total of 16 files.
+: <CR><NUL>$<SP>
+# 574 WAIT "$ "
+# 575 TYPE "EDIT/EDT LETTER.TXT;1"
+| EDIT/EDT LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 576 WAIT "*"
+# 577 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 578 WAIT "$ "
+# 579 TYPE "DIRECTORY"
+| DIRECTORY
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| ATTR.COM;1          EMPTY.TXT;2         EMPTY.TXT;1         LETTER.DOC;1      <SP>
+| LETTER.JOU;2        LETTER.JOU;1        LETTER.TXT;3        LETTER.TXT;2      <SP>
+| LETTER.TXT;1        LONG.TXT;1          NAMED.TXT;1         NEW.TXT;1         <SP>
+| NOTHING.TXT;1       NOTYPE.;1           OTHER.TXT;1         OUT.TXT;1         <SP>
+| OUT2.TXT;1         <SP>
+|
+| Total of 17 files.
+: <CR><NUL>$<SP>
+# 580 WAIT "$ "
+# 581 TYPE "DELETE/NOLOG *.JOU;*"
+| DELETE/NOLOG *.JOU;*
+: <CR><NUL>$<SP>
+# 582 WAIT "$ "
+# 584 NOTE "CASE Q04 /NOCREATE"
+# 585 TYPE "EDIT/EDT/NOCREATE MISSING.TXT"
+| EDIT/EDT/NOCREATE MISSING.TXT
+| <CR>Input file does not exist
+| %EDT-W-INPFILNEX, Input file does not exist
+: <CR><NUL>$<SP>
+# 586 WAIT QUIET 3
+# 587 TYPE "QUIT"
+| QUIT
+| <CR>%DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \QUIT\
+: <CR><NUL>$<SP>
+# 588 WAIT "$ "
+# 589 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00038090"
+: <CR><NUL>$<SP>
+# 590 WAIT "$ "
+# 591 TYPE "EDIT/EDT/NOCREATE LETTER.TXT;1"
+| EDIT/EDT/NOCREATE LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 592 WAIT "*"
+# 593 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 594 WAIT "$ "
+# 596 NOTE "CASE Q05 QUIT/SAVE and EXIT/SAVE"
+# 597 TYPE "EDIT/EDT LETTER.TXT;1"
+| EDIT/EDT LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 598 WAIT "*"
+# 599 TYPE "QUIT/SAVE"
+| QUIT/SAVE
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 600 WAIT "$ "
+# 601 TYPE "DIRECTORY"
+| DIRECTORY
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| ATTR.COM;1          EMPTY.TXT;2         EMPTY.TXT;1         LETTER.DOC;1      <SP>
+| LETTER.JOU;1        LETTER.TXT;3        LETTER.TXT;2        LETTER.TXT;1      <SP>
+| LONG.TXT;1          NAMED.TXT;1         NEW.TXT;1           NOTHING.TXT;1     <SP>
+| NOTYPE.;1           OTHER.TXT;1         OUT.TXT;1           OUT2.TXT;1        <SP>
+|
+| Total of 16 files.
+: <CR><NUL>$<SP>
+# 602 WAIT "$ "
+# 603 TYPE "EDIT/EDT/JOURNAL=MYJOURNAL LETTER.TXT;1"
+| EDIT/EDT/JOURNAL=MYJOURNAL LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 604 WAIT "*"
+# 605 TYPE "EXIT/SAVE SAVED.TXT"
+| EXIT/SAVE SAVED.TXT
+| <CR>           ^
+| Unexpected characters after end of command
+: <CR>*
+# 606 WAIT "$ "
+# FAILED at line 606: "$ " not seen within 20 seconds
+# 607 TYPE "DIRECTORY"
+| DIRECTORY
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 608 WAIT "$ "
+# FAILED at line 608: "$ " not seen within 20 seconds
+# 609 TYPE "DELETE/NOLOG *.JOU;*"
+| DELETE/NOLOG *.JOU;*
+| <CR>        ^
+| Unrecognized command option
+: <CR>*
+# 610 WAIT "$ "
+# FAILED at line 610: "$ " not seen within 20 seconds
+# 612 NOTE "CASE N01 sequence numbers: EXIT /SEQUENCE, and editing the file"
+# 613 TYPE "EDIT/EDT LETTER.TXT;1"
+| EDIT/EDT LETTER.TXT;1
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 614 WAIT "*"
+# 615 TYPE "EXIT SEQ.TXT /SEQUENCE:100:10"
+| EXIT SEQ.TXT /SEQUENCE:100:10
+| <CR>SYS$SYSDEVICE:[EDT166]SEQ.TXT;1 6 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 616 WAIT "$ "
+# 617 TYPE "@ATTR SEQ.TXT"
+| @ATTR SEQ.TXT
+| <CR>SEQ.TXT ORG=SEQ RFM=VFC RAT=CR
+| SEQ.TXT MRS=255 LRL=35 FSZ=2 EOF=1
+: <CR><NUL>$<SP>
+# 618 WAIT "$ "
+# 619 TYPE "TYPE SEQ.TXT"
+| TYPE SEQ.TXT
+| <CR>Dear Pat,
+| The meeting is on Tuesday afternoon
+| in the second floor room.
+| Please bring the report
+| and the budget figures.
+| Regards, Lee
+: <CR><NUL>$<SP>
+# 620 WAIT "$ "
+# 621 TYPE "DUMP/RECORD=COUNT=2 SEQ.TXT"
+| DUMP/RECORD=COUNT=2 SEQ.TXT
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+: <LF>
+|
+| Dump of file SYS$SYSDEVICE:[EDT166]SEQ.TXT;1 on 11-DEC-2026 15:55:26.19
+| File ID (1720,19069,0)   End of file block 1 / Allocated 3
+|
+| Record number 1 (00000001), 9 (0009) bytes, RFA(0001,0000,0000)
+|
+|                 2C 74615020 72616544 Dear Pat,....... 000000
+|
+| Record number 2 (00000002), 35 (0023) bytes, RFA(0001,0000,000E)
+|
+|  6F207369 20676E69 7465656D 20656854 The meeting is o 000000
+|  6E726574 66612079 61647365 7554206E n Tuesday aftern 000010
+|                               6E6F6F oon............. 000020
+: <CR><NUL>$<SP>
+# 622 WAIT "$ "
+# 623 TYPE "EDIT/EDT SEQ.TXT"
+| EDIT/EDT SEQ.TXT
+| <CR>  100       Dear Pat,
+: <CR>*
+# 624 WAIT "*"
+# 625 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>  100       Dear Pat,
+|   110       The meeting is on Tuesday afternoon
+|   120       in the second floor room.
+|   130       Please bring the report
+|   140       and the budget figures.
+|   150       Regards, Lee
+| [EOB]
+: <CR>*
+# 626 WAIT "*"
+# 627 TYPE "INSERT 110;between 100 and 110"
+| INSERT 110;between 100 and 110
+| <CR>  110       The meeting is on Tuesday afternoon
+: <CR>*
+# 628 WAIT "*"
+# 629 TYPE "TYPE 100 THRU 110"
+| TYPE 100 THRU 110
+| <CR>  100       Dear Pat,
+|   101       between 100 and 110
+|   110       The meeting is on Tuesday afternoon
+: <CR>*
+# 630 WAIT "*"
+# 631 TYPE "EXIT SEQ2.TXT /SEQUENCE"
+| EXIT SEQ2.TXT /SEQUENCE
+| <CR>SYS$SYSDEVICE:[EDT166]SEQ2.TXT;1 7 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 632 WAIT "$ "
+# 633 TYPE "EDIT/EDT SEQ2.TXT"
+| EDIT/EDT SEQ2.TXT
+| <CR>  100       Dear Pat,
+: <CR>*
+# 634 WAIT "*"
+# 635 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>  100       Dear Pat,
+|   101       between 100 and 110
+|   110       The meeting is on Tuesday afternoon
+|   120       in the second floor room.
+|   130       Please bring the report
+|   140       and the budget figures.
+|   150       Regards, Lee
+| [EOB]
+: <CR>*
+# 636 WAIT "*"
+# 637 TYPE "EXIT PLAIN.TXT"
+| EXIT PLAIN.TXT
+| <CR>SYS$SYSDEVICE:[EDT166]PLAIN.TXT;1 7 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 638 WAIT "$ "
+# 639 TYPE "@ATTR PLAIN.TXT"
+| @ATTR PLAIN.TXT
+| <CR>PLAIN.TXT ORG=SEQ RFM=VAR RAT=CR
+| PLAIN.TXT MRS=255 LRL=35 FSZ=0 EOF=1
+: <CR><NUL>$<SP>
+# 640 WAIT "$ "
+# 641 TYPE "DUMP/RECORD=COUNT=2 PLAIN.TXT"
+| DUMP/RECORD=COUNT=2 PLAIN.TXT
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+|
+| Dump of file SYS$SYSDEVICE:[EDT166]PLAIN.TXT;1 on 11-DEC-2026 15:55:35.44
+| File ID (1744,101,0)   End of file block 1 / Allocated 3
+|
+| Record number 1 (00000001), 9 (0009) bytes, RFA(0001,0000,0000)
+|
+|                 2C 74615020 72616544 Dear Pat,....... 000000
+|
+| Record number 2 (00000002), 19 (0013) bytes, RFA(0001,0000,000C)
+|
+|  20646E61 20303031 206E6565 77746562 between 100 and  000000
+|                               303131 110............. 000010
+: <CR><NUL>$<SP>
+# 642 WAIT "$ "
+# 644 NOTE "CASE W01 WRITE's attributes"
+# 645 TYPE "EDIT/EDT LETTER.TXT;1"
+| EDIT/EDT LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 646 WAIT "*"
+# 647 TYPE "WRITE WR.TXT"
+| WRITE WR.TXT
+| <CR>SYS$SYSDEVICE:[EDT166]WR.TXT;1 6 lines
+: <CR>*
+# 648 WAIT "*"
+# 649 TYPE "WRITE WRS.TXT /SEQUENCE"
+| WRITE WRS.TXT /SEQUENCE
+| <CR>SYS$SYSDEVICE:[EDT166]WRS.TXT;1 6 lines
+: <CR>*
+# 650 WAIT "*"
+# 651 TYPE "WRITE WR3.TXT 2 THRU 4"
+| WRITE WR3.TXT 2 THRU 4
+| <CR>SYS$SYSDEVICE:[EDT166]WR3.TXT;1 3 lines
+: <CR>*
+# 652 WAIT "*"
+# 653 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 654 WAIT "$ "
+# 655 TYPE "@ATTR WR.TXT"
+| @ATTR WR.TXT
+| <CR>WR.TXT ORG=SEQ RFM=VAR RAT=CR
+| WR.TXT MRS=255 LRL=35 FSZ=0 EOF=1
+: <CR><NUL>$<SP>
+# 656 WAIT "$ "
+# 657 TYPE "@ATTR WRS.TXT"
+| @ATTR WRS.TXT
+| <CR>WRS.TXT ORG=SEQ RFM=VFC RAT=CR
+| WRS.TXT MRS=255 LRL=35 FSZ=2 EOF=1
+: <CR><NUL>$<SP>
+# 658 WAIT "$ "
+# 659 TYPE "TYPE WR3.TXT"
+| TYPE WR3.TXT
+| <CR>The meeting is on Tuesday afternoon
+| in the second floor room.
+| Please bring the report
+: <CR><NUL>$<SP>
+# 660 WAIT "$ "
+# 662 NOTE "CASE F01 the files: FIXED.DAT, IDX.DAT"
+# 663 TYPE "CREATE FIXED.FDL"
+: CREATE FIXED.FDL
+# 664 SLEEP 0.5
+|
+# 665 TYPE "FILE"
+: FILE
+# 666 TYPE "  ORGANIZATION sequential"
+|
+:   ORGANIZATION sequential
+# 667 TYPE "RECORD"
+|
+: RECORD
+# 668 TYPE "  FORMAT fixed"
+|
+:   FORMAT fixed
+# 669 TYPE "  SIZE 20"
+|
+:   SIZE 20
+# 670 TYPE "  CARRIAGE_CONTROL carriage_return"
+|
+:   CARRIAGE_CONTROL carriage_return
+# 671 SLEEP 1
+|
+# 672 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 673 WAIT "$ "
+# 674 TYPE "CREATE/FDL=FIXED.FDL FIXED.DAT"
+| CREATE/FDL=FIXED.FDL FIXED.DAT
+: <CR><NUL>$<SP>
+# 675 WAIT "$ "
+# 676 TYPE "CREATE IDX.FDL"
+: CREATE IDX.FDL
+# 677 SLEEP 0.5
+|
+# 678 TYPE "FILE"
+: FILE
+# 679 TYPE "  ORGANIZATION indexed"
+|
+:   ORGANIZATION indexed
+# 680 TYPE "RECORD"
+|
+: RECORD
+# 681 TYPE "  FORMAT variable"
+|
+:   FORMAT variable
+# 682 TYPE "  SIZE 40"
+|
+:   SIZE 40
+# 683 TYPE "KEY 0"
+|
+: KEY 0
+# 684 TYPE "  SEG0_POSITION 0"
+|
+:   SEG0_POSITION 0
+# 685 TYPE "  SEG0_LENGTH 4"
+|
+:   SEG0_LENGTH 4
+# 686 SLEEP 1
+|
+# 687 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 688 WAIT "$ "
+# 689 TYPE "CREATE/FDL=IDX.FDL IDX.DAT"
+| CREATE/FDL=IDX.FDL IDX.DAT
+: <CR><NUL>$<SP>
+# 690 WAIT "$ "
+# 691 TYPE "@ATTR FIXED.DAT"
+| @ATTR FIXED.DAT
+| <CR>FIXED.DAT ORG=SEQ RFM=FIX RAT=CR
+| FIXED.DAT MRS=20 LRL=20 FSZ=0 EOF=0
+: <CR><NUL>$<SP>
+# 692 WAIT "$ "
+# 693 TYPE "@ATTR IDX.DAT"
+| @ATTR IDX.DAT
+| <CR>IDX.DAT ORG=IDX RFM=VAR RAT=CR
+| IDX.DAT MRS=40 LRL=0 FSZ=0 EOF=3
+: <CR><NUL>$<SP>
+# 694 WAIT "$ "
+# 696 NOTE "CASE F02 a fixed-length file"
+# 697 TYPE "EDIT/EDT FIXED.DAT"
+| EDIT/EDT FIXED.DAT
+| <CR>Input file does not have standard text file format
+| [EOB]
+: <CR>*
+# 698 WAIT "*"
+# 699 TYPE "INSERT"
+| INSERT
+: <CR>           <SP>
+# 700 WAIT QUIET 1
+# 701 TYPE "short"
+| short
+: <CR>           <SP>
+# 702 WAIT QUIET 0.5
+# 703 TYPE "exactly twenty chars"
+| exactly twenty chars
+: <CR>           <SP>
+# 704 WAIT QUIET 0.5
+# 705 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>[EOB]
+: <CR>*
+# 706 WAIT "*"
+# 707 TYPE "EXIT"
+| EXIT
+| <CR>Error writing to output file
+| File name:SYS$SYSDEVICE:[EDT166]FIXED.TMP;1
+| %RMS-F-RSZ, invalid record size
+| No output file written
+: <CR>*
+# 708 WAIT "$ "
+# FAILED at line 708: "$ " not seen within 20 seconds
+# 709 TYPE "@ATTR FIXED.DAT"
+| @ATTR FIXED.DAT
+| <CR> ^
+| Unexpected characters after end of command
+: <CR>*
+# 710 WAIT "$ "
+# FAILED at line 710: "$ " not seen within 20 seconds
+# 711 TYPE "DUMP/RECORD FIXED.DAT"
+| DUMP/RECORD FIXED.DAT
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 712 WAIT "$ "
+# FAILED at line 712: "$ " not seen within 20 seconds
+# 713 TYPE "EDIT/EDT FIXED.DAT"
+| EDIT/EDT FIXED.DAT
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 714 WAIT "*"
+# 715 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       short
+|     2       exactly twenty chars
+| [EOB]
+: <CR>*
+# 716 WAIT "*"
+# 717 TYPE "INSERT;a line of twenty-five"
+| INSERT;a line of twenty-five
+| <CR>    1       short
+: <CR>*
+# 718 WAIT "*"
+# 719 TYPE "EXIT"
+| EXIT
+| <CR>Error writing to output file
+| File name:SYS$SYSDEVICE:[EDT166]FIXED.TMP;1
+| %RMS-F-RSZ, invalid record size
+| No output file written
+: <CR>*
+# 720 WAIT QUIET 3
+# 721 TYPE "TYPE"
+| TYPE
+| <CR>    1       short
+: <CR>*
+# 722 WAIT QUIET 2
+# 723 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 724 WAIT "$ "
+# 725 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 726 WAIT "$ "
+# 727 TYPE "DIRECTORY FIXED.DAT"
+| DIRECTORY FIXED.DAT
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| FIXED.DAT;1        <SP>
+|
+| Total of 1 file.
+: <CR><NUL>$<SP>
+# 728 WAIT "$ "
+# 730 NOTE "CASE F03 an indexed file"
+# 731 TYPE "EDIT/EDT IDX.DAT"
+| EDIT/EDT IDX.DAT
+| <CR>Input file does not have standard text file format
+| [EOB]
+: <CR>*
+# 732 WAIT QUIET 3
+# 733 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 734 WAIT "$ "
+# 735 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 736 WAIT "$ "
+# 738 NOTE "CASE V01 SHOW commands at the start"
+# 739 TYPE "EDIT/EDT LETTER.TXT;1"
+| EDIT/EDT LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 740 WAIT "*"
+# 741 TYPE "SHOW VERSION"
+| SHOW VERSION
+| <CR>V3.12-03                COPYRIGHT (C) DIGITAL EQUIPMENT CORPORATION 1980 & 1991
+: <CR>*
+# 742 WAIT "*"
+# 743 TYPE "SHOW FILES"
+| SHOW FILES
+| <CR>Input  File: LETTER.TXT;1
+| Output File: LETTER.TXT;1
+: <CR>*
+# 744 WAIT "*"
+# 745 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+: <CR>=MAIN   1*
+# 746 WAIT "*"
+:  <SP>
+# 747 TYPE "SHOW TERMINAL"
+|     lines
+|  PASTE  No      lines
+: <CR>*
+# 748 WAIT "*"
+: SHOW TERMINAL
+# 749 TYPE "SHOW SCREEN"
+|
+| <CR>VT100, scroll, noeightbit, noedit
+: <CR>*
+# 750 WAIT "*"
+: SHOW SCREEN
+# 751 TYPE "SHOW LINES"
+|
+| <CR>80
+: <CR>*
+# 752 WAIT "*"
+: SHOW LINES
+# 753 TYPE "SHOW NUMBERS"
+|
+| <CR>22
+: <CR>*
+# 754 WAIT "*"
+: SHOW NUMBERS
+# 755 TYPE "SHOW MODE"
+|
+| <CR>numbers
+: <CR>*
+# 756 WAIT "*"
+: SHOW MODE
+# 757 TYPE "SHOW KEYPAD"
+|
+| <CR>Line
+: <CR>*
+# 758 WAIT "*"
+: SHOW KEYPAD
+# 759 TYPE "SHOW CURSOR"
+|
+| <CR>keypad
+: <CR>*
+# 760 WAIT "*"
+: SHOW CURSOR
+# 761 TYPE "SHOW TEXT"
+|
+| <CR>7:14
+: <CR>*
+# 762 WAIT "*"
+: SHOW TEXT
+# 763 TYPE "SHOW FNF"
+|
+| <CR>          ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 764 WAIT "*"
+: SHOW FNF
+# 765 TYPE "QUIT"
+|
+| <CR>fnf
+| <CR>*QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 766 WAIT "$ "
+# 768 NOTE "CASE P01 EDIT/EDT in a command procedure"
+# 769 TYPE "CREATE PROC.COM"
+: CREATE PROC.COM
+# 770 SLEEP 0.5
+|
+# 771 TYPE "$ EDIT/EDT PROC.TXT"
+: $ EDIT/EDT PROC.TXT
+# 772 TYPE "INSERT;first line"
+|
+: INSERT;first line
+# 773 TYPE "INSERT;second line"
+|
+: INSERT;second line
+# 774 TYPE "TYPE WHOLE"
+|
+: TYPE WHOLE
+# 775 TYPE "EXIT"
+|
+: EXIT
+# 776 TYPE "$ SHOW SYMBOL $STATUS"
+|
+: $ SHOW SYMBOL $STATUS
+# 777 TYPE "$ TYPE PROC.TXT"
+|
+: $ TYPE PROC.TXT
+# 778 TYPE "$ WRITE SYS$OUTPUT ""END"",""MARK"""
+|
+: $ WRITE SYS$OUTPUT "END","MARK"
+# 779 SLEEP 1
+|
+# 780 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 781 WAIT "$ "
+# 782 TYPE "@PROC"
+| @PROC
+| <CR>Input file does not exist
+| [EOB]
+| [EOB]
+| [EOB]
+|     1       first line
+|     2       second line
+| [EOB]
+| SYS$SYSDEVICE:[EDT166]PROC.TXT;1 2 lines
+|   $STATUS == "%X00000001"
+| first line
+| second line
+: ENDMARK
+# 783 WAIT "ENDMARK"
+|
+: <CR><NUL>$<SP>
+# 784 WAIT "$ "
+# 785 TYPE "SET VERIFY"
+| SET VERIFY
+: <CR><NUL>$<SP>
+# 786 WAIT "$ "
+# 787 TYPE "@PROC"
+| @PROC
+| <CR>$ EDIT/EDT PROC.TXT
+|     1       first line
+| INSERT;first line
+|     1       first line
+| INSERT;second line
+|     1       first line
+| TYPE WHOLE
+|     0.1     first line
+|     0.2     second line
+|     1       first line
+|     2       second line
+| [EOB]
+| EXIT
+| SYS$SYSDEVICE:[EDT166]PROC.TXT;2 4 lines
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00000001"
+| $ TYPE PROC.TXT
+| first line
+| second line
+| first line
+| second line
+| $ WRITE SYS$OUTPUT "END","MARK"
+: ENDMARK
+# 788 WAIT "ENDMARK"
+|
+: <CR><NUL>$<SP>
+# 789 WAIT "$ "
+# 790 TYPE "SET NOVERIFY"
+| SET NOVERIFY
+: <CR><NUL>$<SP>
+# 791 WAIT "$ "
+# 793 NOTE "CASE Z01 the directory at the end"
+# 794 TYPE "DIRECTORY/SIZE"
+| DIRECTORY/SIZE
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| ATTR.COM;1                 1
+| EMPTY.TXT;2                0
+| EMPTY.TXT;1                0
+| FIXED.DAT;1                0
+| FIXED.FDL;1                1
+| IDX.DAT;1                  3
+| IDX.FDL;1                  1
+| LETTER.DOC;1               1
+| LETTER.JOU;1               1
+| LETTER.TXT;3               1
+| LETTER.TXT;2               1
+| LETTER.TXT;1               1
+| LONG.TXT;1                 1
+| NAMED.TXT;1                1
+| NEW.TXT;1                  1
+| NOTHING.TXT;1              0
+| NOTYPE.;1                  1
+| OTHER.TXT;1                1
+| OUT.TXT;1                  1
+| OUT2.TXT;1                 1
+| PLAIN.TXT;1                1
+| PROC.COM;1                 1
+| PROC.TXT;2                 1
+| PROC.TXT;1                 1
+| SEQ.TXT;1                  1
+| SEQ2.TXT;1                 1
+| WR.TXT;1                   1
+| WR3.TXT;1                  1
+| WRS.TXT;1                  1
+|
+| Total of 29 files, 27 blocks.
+: <CR><NUL>$<SP>
+# 795 WAIT "$ "
+# 796 TYPE "SET DEFAULT SYS$LOGIN"
+| SET DEFAULT SYS$LOGIN
+: <CR><NUL>$<SP>
+# 797 WAIT "$ "
+# 798 NOTE "CASE END"
+# script testdata/edt166/edt166.script ended, 11 failures
