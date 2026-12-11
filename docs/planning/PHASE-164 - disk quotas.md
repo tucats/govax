@@ -340,6 +340,193 @@ batch job ([200,201], no privileges) for a user held to a quota.
     QUOTA, SYSMAN's SHOW, ANALYZE/DISK_STRUCTURE (no INCQUOTA), and
     REBUILD changing nothing.
 
+### A.7 What the probe settled (2026-12-11)
+
+Two passes on the simh VAX, VMS 7.1 (`testdata/dq164/vax/dq164.raw`, the
+first, and `dq164b.raw`, the second, which redid what the first lost;
+the README says why). VMS's QUOTA.SYS block from each pass's volume is
+kept, `vax/quota-pass1.bin` and `quota-pass2.bin`. A third pass
+(subtask 2b) is to settle what's still open: which files REBUILD
+charges, when the overdraft is used, and DISKQUOTA.EXE. By A.6's
+question:
+
+1. **The file.** `[000000]QUOTA.SYS;1` (file (18,1,0) on the probe's
+   volume), owner [1,4], `(S:RWED,O:RWED,G:RE,W:)`, sequential, **fixed
+   32-byte records** (record size and maximum 32), contiguous,
+   allocation 1, extend 0, highest block 1, end of file block 2 byte 0
+   (the whole block is records), back link (4,4,0). A record is Figure
+   1-7's, little-endian longwords:
+
+   | Offset | Field | Contents |
+   | ------ | ----- | -------- |
+   | 0 | flags | 1 for an entry in use, 0 for a free slot |
+   | 4 | UIC | group in the high word, member in the low ([1,4] is %X00010004); an identifier's value (%X80010005) |
+   | 8 | usage | blocks |
+   | 12 | permanent quota | blocks |
+   | 16 | overdraft | blocks |
+   | 20–31 | | zero |
+
+   CREATE writes the file with one entry, [0,0] at **1000/100**, and the
+   rest of the block zero. REMOVE zeroes the record (all 32 bytes); the
+   next ADD takes the first free slot ([300,4] took [300,2]'s). REBUILD
+   and /REPAIR add owners they find in the next free slots, in file
+   number order. How the file grows past 16 entries is still open. An
+   ADD of an owner with an entry is DUPDSKQUOTA. **REMOVE [0,0] works**
+   (the manual says it can't): the slot is freed, and a later ADD [0,0]
+   took [0,0]'s defaults from nowhere, 0/0.
+2. **Usage is the allocation plus one block for each header**: a
+   1-block directory is charged 2, a 10-block one 11, a 100-block file
+   101, a file of no blocks 1. The end of file doesn't count. SET
+   FILE/TRUNCATE gives the freed blocks back. DELETE gives back all of
+   it. Which of the reserved files are charged is open: SYSTEM's 29
+   after the first REBUILD fits no simple rule (pass 3).
+3. **The limit.** A create is refused if usage plus its charge would
+   pass the permanent quota (TESTER at 195 of 200 could not make a
+   20-block file, and at 200 could not make an empty one). The extends
+   of an open file went from 195 to exactly 200 and then were refused.
+   **The overdraft was never used** by an unprivileged batch job, which
+   the System Manager's Manual says it may be for an open file (A.8).
+   EXQUOTA lifts the limit altogether (SYSTEM at quota 1, overdraft 0,
+   made a 5-block file and was charged, "34 OVERDRAWN"). A system UIC
+   isn't exempt: SYSTEM without EXQUOTA was refused. The messages:
+   `%FDL-F-CREATE` / `-RMS-E-CRE, ACP file create failed` /
+   `-SYSTEM-F-EXDISKQUOTA`; `%COPY-E-OPENOUT` with `%COPY-W-NOTCOPIED`;
+   `%DCL-E-OPENOUT`; `%RMS-E-EXT, ACP file extend failed` over
+   EXDISKQUOTA for an extend (`$STATUS` %X0001C022 from the WRITE).
+   **A file SYSTEM creates in another owner's directory is that
+   owner's**, and is charged to it.
+4. **Change of owner** (`SET FILE/OWNER_UIC`): the old owner is credited
+   at once. The new owner is charged only if the file fits its quota;
+   with EXQUOTA and no room (an owner over quota, one of quota 0, one
+   with no entry) the owner still changes but **nothing is charged**,
+   so the usage falls behind the files until REBUILD or /REPAIR.
+   Credits stop at 0 (an owner credited more than it was charged shows
+   0). Without EXQUOTA, a new owner without room is `%SET-E-NOTSET` over
+   EXDISKQUOTA, and the owner doesn't change.
+5. **SYSMAN's DISKQUOTA words.** A command that works prints nothing,
+   but SHOW. An error is `%SYSMAN-I-NODERR, error returned from node
+   SIMVAX` over the cause: `-SYSTEM-F-QFNOTACT` (SHOW, ADD, DISABLE
+   with quotas off), `-SYSTEM-F-QFACTIVE` (ENABLE with quotas on),
+   `-SYSTEM-W-NOSUCHFILE` (ENABLE or REBUILD with no quota file),
+   `-SYSTEM-W-DUPFILENAME` (a second CREATE), `-SYSTEM-F-DUPDSKQUOTA`,
+   `-SYSTEM-F-NODISKQUOTA` (REMOVE, SHOW of an owner with none),
+   `-SMI-E-INVUIC, invalid UIC specified` (a member that isn't octal,
+   [300,9]; a group over 177777; a name that isn't a user; MODIFY of an
+   owner with no entry, [999,999]), `-SYSMAN-E-INVPERMQUOTA` (-1),
+   `-SYSMAN-E-INVOVERQUOTA` (4294967295), `-SYSTEM-F-ILLIOFUNC` (NLA0:),
+   `-SYSTEM-W-NOSUCHDEV` (DUA9:). A value that isn't a number is DCL's
+   `%CLI-W-NUMBER` with the value in backslashes. **MODIFY below the
+   usage warns of nothing.** SHOW with no owner asks `_UIC: ` again
+   until it gets one. SHOW's table:
+
+   ```
+   %SYSMAN-I-QUOTA, disk quota statistics on device DUA1: --
+   Node SIMVAX
+        UIC                  Usage        Permanent Quota   Overdraft Limit
+   [0,0]                     0            1000              100
+   [SYSTEM]                  29           1000              100
+   [PROT93,TESTER]           2            1000              100
+   DQ164ID                   0            44                4
+   ```
+
+   (owners by name where the UIC is a user's or the identifier's, the
+   numbers in columns 27, 40, and 58, each row padded with spaces to
+   column 70, then a line of one space). `/OUTPUT=file` writes the same
+   text to a .LIS file (variable, carriage return); `/OUTPUT` alone,
+   SYSMAN.LIS. `[*,201]` and `[*,*]` work as wildcards.
+6. **SYSMAN's frame.** `RUN SYS$SYSTEM:SYSMAN`, the prompt `SYSMAN> `
+   (after the terminal is set to keypad mode), no banner. `SHOW
+   ENVIRONMENT`: `%SYSMAN-I-ENV, current command environment:` then a
+   tab and `Local node only`. `SHOW PROFILE`: `%SYSMAN-I-DEFDIR, default
+   directory on node SIMVAX -- SYS$SYSROOT:[SYSMGR]`, then
+   `%SYSMAN-I-DEFPRIV, process privileges on node SIMVAX --` and each
+   privilege on a line after a tab. `SHOW TIMEOUT`: `%SYSMAN-I-NOTIMEOUT,
+   no timeout period set`. An unknown command is `%CLI-W-IVVERB`, an
+   unknown DISKQUOTA keyword `%CLI-W-IVKEYW`. `DO` heads its output
+   `%SYSMAN-I-OUTPUT, command execution on node SIMVAX`. `SET
+   PROFILE/DEFAULT` changes the directory DO's commands run in. `SET
+   ENVIRONMENT/NODE=NOSUCH` asked `Remote Password: ` and took the
+   empty answer, then showed `Individual nodes: NOSUCH`, `At least one
+   node is not in local cluster`, `Username SYSTEM will be used on
+   nonlocal nodes`, and `%SYSMAN-I-PROFRESET`. HELP lists its topics
+   and asks `Topic? `. Ctrl/Z leaves. TESTER, without OPER:
+   `%SYSMAN-F-NOOPER, SYSMAN requires OPER privilege`, `$STATUS`
+   %X12A98644. **VMS 7.1 VAX also has `SYS$SYSTEM:DISKQUOTA.EXE`**, the
+   old utility (33 blocks). The author's session (2026-12-11): run by
+   `MCR DISKQUOTA` (`DISKQUOTA` at DCL is `%DCL-W-IVVERB`), the prompt
+   `DISKQ>` (no space), EXIT and Ctrl/Z leave, the commands SYSMAN's
+   DISKQUOTA words (ADD, CREATE, DISABLE, ENABLE, EXIT, HELP, MODIFY,
+   REBUILD, REMOVE, SHOW, USE). With no USE the device is SYS$DISK's.
+   HELP opens with "The DISKQUOTA utility allows suitably privileged
+   users to limit the amount of space individual users may take on
+   public disk volumes ...". Its errors are its own facility, an
+   operation line over the cause: `SHOW SYSTEM` with quotas off is
+   `%DISKQ-E-EXAMINERR, cannot examine quota file entry` over
+   `%SYSTEM-E-QFNOTACT, disk quotas not enabled on this volume` (the
+   cause's severity made E, its prefix `%`, not `-`). `SHOW DUA0` takes
+   DUA0 for an owner: `%SYSTEM-E-NOSUCHID, unknown rights identifier`. A
+   command after `MCR DISKQUOTA` isn't carried out as a one-shot: the
+   utility prompts on. Pass 3 runs the rest.
+7. **SHOW QUOTA's text**, two lines indented two spaces:
+
+   ```
+     User [SYSTEM] has 29 blocks used, 971 available,
+     of 1000 authorized and permitted overdraft of 100 blocks on DUA1
+   ```
+
+   `n OVERDRAWN` in place of `n available` when the usage is over the
+   quota (`21 blocks used, 11 OVERDRAWN,`), `0 available` at it. The
+   device is the name without its colon (not the label), the owner by
+   name where it has one (`[PROT93,TESTER]`, `DQ164ID`). `$STATUS`
+   %X00030001. No entry: `%SYSTEM-F-NODISKQUOTA` (%X000003E4); quotas
+   off: `%SYSTEM-F-QFNOTACT` (%X000003D4); TESTER asking for another
+   owner's: `%SYSTEM-F-NOPRIV` (%X00000024). `/DISK` with no value and
+   no `/DISK` both take SYS$DISK's device.
+8. **MOUNT.** `MOUNT/QUOTA` with no quota file: `%MOUNT-W-QUOTAFNF,
+   quota file not found on volume` over `-SYSTEM-W-NOSUCHFILE`, then
+   `%MOUNT-I-MOUNTED`, `$STATUS` %X00000001. A plain MOUNT of a volume
+   with QUOTA.SYS turns quotas on (SHOW DEVICE/FILES/SYSTEM lists
+   `[000000]QUOTA.SYS;1` beside INDEXF.SYS; SHOW DEVICE/FULL's "Quota
+   cache size" is 230, 0 without quotas), **even after DISABLE**: a
+   DISABLE lasts until the dismount. `MOUNT/NOQUOTA`: the file isn't
+   opened, SHOW QUOTA is QFNOTACT, and DISKQUOTA ENABLE still turns
+   quotas on. DELETE of QUOTA.SYS while quotas are on:
+   `%DELETE-W-FILNOTDEL` over `-RMS-E-FLK, file currently locked by
+   another user`. (A plain DISMOUNT unloads RQ1, a removable drive, and
+   the next MOUNT asks the operator for the volume: the first pass's
+   stall.)
+9. **ANALYZE/DISK_STRUCTURE** with a quota file gives no OPENQUOTA.
+   INCQUOTA is a **warning**, in two lines: `%ANALDISK-W-INCQUOTA,
+   QUOTA.SYS indicates 0 blocks used,` / a tab, `actual use is 21
+   blocks for [300,1]`, one per owner that differs, in file number
+   order. /REPAIR prints the same, corrects the file, and adds an
+   owner with no entry, with [0,0]'s defaults. A scan afterwards is
+   silent (no start line was printed for the clean scans either; the
+   start line came only with the INCQUOTA runs, see the log).
+
+Questions 10 and 11 are round 2's (subtask 10).
+
+### A.8 What the System Manager's Manual says
+
+*OpenVMS System Manager's Manual* (VMS 7.1, section 8.11, "Managing
+Disk Quotas", read 2026-12-11 from a mirror of DIGITAL's 1996 edition,
+`https://www.mrynet.com/FTP/os/VMS/docs/ssb71/6015/6017p025.htm`):
+usage is "the blocks allocated ... plus at least one block in the index
+file for every file owned by the user" (as the probe found); "To create
+new files, a user must have disk space usage below quota (not
+overdraft)"; "A user with an overdraft might be able to extend an open
+file after exceeding the disk quota (for example, during an editing
+session)", until "usage exceeds the sum of the quota and the overdraft";
+users without entries "are not allowed to create files or allocate
+space on the volume unless they have the EXQUOTA privilege"; EXQUOTA
+holders' "usage counts are maintained"; [0,0] "should own no files";
+"the system does not suspend quotas across disk mounts if the QUOTA.SYS
+file is still present"; one block of QUOTA.SYS "for every 16 entries".
+The probe's TESTER extends stopped at the quota, which this doesn't
+explain. They only ever reached the quota exactly (195 + 5), so an
+extend that starts below the quota and would end above it is pass 3's
+question.
+
 ## Part B — decisions
 
 1. **The quota file is VMS's**: `[000000]QUOTA.SYS;1`, 32-byte records
@@ -349,7 +536,10 @@ batch job ([200,201], no privileges) for a user held to a quota.
    1). Until the probe runs, the record size, the active flag (bit 0),
    and [0,0] as the first record are unconfirmed. A file govax writes
    must pass VMS's checks (the second round). A file VMS wrote, govax
-   reads.
+   reads. *(Settled by the probe, A.7's item 1: the file's attributes,
+   the record, [0,0] at 1000/100, free slots reused, new owners in file
+   number order. Growth past 16 entries is govax's choice until
+   seen: one block more, the new records zero.)*
 2. **The format lives in ods2, beside the rest of ODS-2's structures**:
    `ondisk` decodes and encodes a record, and a `volume` type opens a
    volume's quota file and does what the six `IO$_ACPCONTROL` functions
@@ -380,14 +570,26 @@ batch job ([200,201], no privileges) for a user held to a quota.
    still counts the blocks. An owner with no entry can't allocate.
    Failures are `SS$_EXDISKQUOTA`, an RMS operation's STV under its
    `RMS$_CRE` or `RMS$_EXT`. Each of these is unconfirmed until the
-   probe.
+   probe. *(Revised by the probe, A.7's items 2 to 4: charged are the
+   allocation and one block per header. A create must fit within the
+   permanent quota. An extend so far also stopped at the quota; the
+   overdraft rule awaits pass 3, and until then govax holds an extend
+   of an open file to quota plus overdraft only when usage is below the
+   quota when the extend starts (unconfirmed). EXQUOTA lifts the limit
+   and is still charged; a system UIC isn't exempt. A change of owner
+   charges the new owner only if the file fits, and with EXQUOTA
+   changes the owner uncharged when it doesn't; credits stop at 0. A
+   file made in another owner's directory by a privileged process is
+   that owner's.)*
 5. **Quotas are a mounted volume's state, as on VMS.** MOUNT turns
    them on when the volume has a quota file, unless `/NOQUOTA` is given
    (VOLPRO or the volume's owner). `/QUOTA` with no file is QUOTAFNF.
    DISKQUOTA ENABLE and DISABLE change only the mount. The mount table
    keeps the state, and SHOW DEVICE shows it as the probe shows VMS's.
    QUOTA.SYS is held open by the system while quotas are on, so DELETE
-   of it while enabled behaves as on VMS (the probe).
+   of it while enabled behaves as on VMS (the probe). *(Confirmed, A.7's
+   item 8: DISABLE lasts until the dismount; MOUNT/NOQUOTA leaves the file
+   closed and ENABLE can still open it; DELETE while on is RMS-E-FLK.)*
 6. **SYSMAN is a Go utility like AUTHORIZE**: `internal/sysman`, with
    its grammar (`sysman.dcl` in `bootdata`) and help library, run by
    `RUN SYS$SYSTEM:SYSMAN` and `MCR SYSMAN` as AUTHORIZE is. It needs
@@ -406,7 +608,11 @@ batch job ([200,201], no privileges) for a user held to a quota.
    `IO$_ACPCONTROL`, as TYPE and WHAT are, is the alternative. It is
    rejected because SYSMAN's frame (environments, DO, profiles) is
    mostly process machinery Go already has. The author confirmed Go,
-   and this scope, 2026-12-11.)*
+   and this scope, 2026-12-11.)* *(The probe, A.7's items 5 and 6, gives
+   its texts. SET ENVIRONMENT/NODE naming another node: VMS asks for a
+   password and takes any node; govax, with nowhere to send commands,
+   refuses with `%SYSMAN-E-...` after the password prompt, its text
+   govax's (unconfirmed).)*
 7. **`IO$_ACPCONTROL`'s quota functions** in the disk driver, over
    rms's quota API: ENA, DSA, ADD, EXA, MOD, and REM, with
    `FIB$V_ALL_MEM`, `ALL_GRP`, `MOD_*`, `FIB$L_WCC`, P2–P4, and the
@@ -419,7 +625,8 @@ batch job ([200,201], no privileges) for a user held to a quota.
    reasons. REBLDREQD never happens.
 10. **ANALYZE/DISK_STRUCTURE's stages 2 and 7**: a volume with a quota
     file gives no OPENQUOTA; stage 3's counts (by Decision 4's rule) are
-    held to the file (INCQUOTA, in owner order as the probe shows);
+    held to the file (INCQUOTA, a two-line warning, in file number
+    order, A.7's item 9);
     /REPAIR corrects it through the quota API; `govax analyze
     --disk-structure` does the same for an unmounted container.
 11. **Messages**: SMI's and MOUNT's quota messages as `vmsdef` tables
@@ -431,9 +638,19 @@ batch job ([200,201], no privileges) for a user held to a quota.
     against quotas on the system disk unless users create files there.
     The author may create one with SYSMAN.
 13. **Not done**: volume sets, quota caching, SYSMAN's other command
-    groups and remote nodes, the old DISKQUOTA.EXE (unless the probe
-    finds VMS 7.1 still has it), and BACKUP's QUOTAFILE (BACKUP copies
+    groups and remote nodes, and BACKUP's QUOTAFILE (BACKUP copies
     QUOTA.SYS as a file; a restore's files are charged as any others).
+14. **DISKQUOTA.EXE too** (the author, 2026-12-11: for those used to
+    VMS before 7.1's move to SYSMAN, and for old command procedures that
+    use it). VMS 7.1 VAX still has `SYS$SYSTEM:DISKQUOTA.EXE` (A.7's
+    item 6). govax's is Go, like SYSMAN and AUTHORIZE, run by `RUN
+    SYS$SYSTEM:DISKQUOTA` and `MCR DISKQUOTA` (no DCL verb, as on VMS),
+    prompting `DISKQ>`, with a grammar of its own, `%DISKQ-` messages,
+    and HELP as A.7 and pass 3 show them.
+    Its commands and SYSMAN's DISKQUOTA commands are one engine
+    (`internal/sysman`'s quota commands over rms's quota API), so the
+    two can't disagree; only the frame differs (DISKQUOTA's USE where
+    SYSMAN has `/DEVICE`, its own messages' facility).
 
 ## Part C — subtasks
 
@@ -444,9 +661,17 @@ batch job ([200,201], no privileges) for a user held to a quota.
    volume on RQ1, then asks A.6's questions 1 to 9 at the console and
    in TESTER batch jobs, with a README. Question 10 waits for subtask
    4's constants and runs in round 2. **Needs the author's simh run.**
-   (Prepared 2026-12-11.)
+   (Prepared 2026-12-11; the first and second passes run by the author
+   and done 2026-12-11.)
+2b. **The probe's third pass**, `dq164c.script`: which files REBUILD
+   charges (each reserved file given an owner of its own), the
+   overdraft (an extend that starts below the quota and ends past it,
+   then extends while over it, at the console and as TESTER), and
+   DISKQUOTA.EXE (its prompt, each command, HELP, CREATE). **Needs the
+   author's simh run.** (Prepared 2026-12-11.)
 3. **The probe's answers**: A.6 settled in a new A.7, Part B adjusted,
-   VMS's QUOTA.SYS bytes kept as a fixture.
+   VMS's QUOTA.SYS bytes kept as a fixture. (The first two passes done
+   2026-12-11, A.7 and A.8; the third pass's still to come.)
 4. **QUOTA.SYS in ods2**: the record in `ondisk`, the quota file in
    `volume` (create, open, the entry operations with wildcards and
    context, rebuild from the headers), tests against the probe's
@@ -463,6 +688,8 @@ batch job ([200,201], no privileges) for a user held to a quota.
 7. **SYSMAN**: the utility, its grammar and HELP, the frame (Decision
    6), and the DISKQUOTA commands over rms's quota API, each with its
    access rule; oracle tests on the probe's logs.
+7b. **DISKQUOTA.EXE** (Decision 14): the old utility over the same
+   engine, its frame and words as pass 3 shows them; oracle tests.
 8. **`IO$_ACPCONTROL`**: the six quota functions and LOCK_VOL/UNLK_VOL
    in the disk driver, with tests from a MACRO program.
 9. **ANALYZE/DISK_STRUCTURE**: stages 2 and 7, INCQUOTA, /REPAIR's
@@ -470,8 +697,8 @@ batch job ([200,201], no privileges) for a user held to a quota.
 10. **The probe, round 2**: A.6's question 10 (the MACRO program) and
     question 11 (a govax-made quota volume on VMS); oracle tests
     replaying both rounds.
-11. **Docs**: USERS-GUIDE.md (SYSMAN, SHOW QUOTA, MOUNT, the "no disk
-    quotas" lines replaced), HELP SYSMAN, HELP SHOW QUOTA, HELP MOUNT,
+11. **Docs**: USERS-GUIDE.md (SYSMAN, DISKQUOTA, SHOW QUOTA, MOUNT, the
+    "no disk quotas" lines replaced), HELP SYSMAN, HELP DISKQUOTA, HELP SHOW QUOTA, HELP MOUNT,
     VAX-VMS-INTERNALS.md (how a volume charges its owners),
     DEVIATIONS.md (the Phase 147 entry's "No disk quotas" resolved),
     PLAN.md's summary, CLAUDE.md.
@@ -565,11 +792,38 @@ batch job ([200,201], no privileges) for a user held to a quota.
   `probelib.py`; `genscript.py` still writes the first pass's script
   byte for byte.
 
+- Subtask 2, the second pass (the author's run, 2026-12-11,
+  `vax/dq164b.raw`): every case ran. With the first pass, it answers
+  A.6's questions 1 to 9 but which files REBUILD charges and when the
+  overdraft is used; A.7 has the answers, and A.8 the System Manager's
+  Manual's account, which the probe contradicts on the overdraft. The
+  QUOTA.SYS block of each pass's volume is kept
+  (`vax/quota-pass1.bin`, `quota-pass2.bin`), checked against VMS's
+  dumps byte for byte.
+- The author asked (2026-12-11) for DISKQUOTA.EXE as well: Decision 14,
+  subtask 7b.
+- Subtask 2b prepared: `genscriptc.py` writes `dq164c.script` (8
+  cases), on the volume the second pass left. It gives each reserved
+  file an owner [700,n] and runs REBUILD, to see which files are
+  charged. It appends to an open file without EXQUOTA, for [710,1] at
+  the console (quota 10, overdraft 20, 5-block extends from 3) and for
+  TESTER in a batch job (from 198 by 5, then on while over the quota).
+  It runs DISKQUOTA.EXE through each command, its HELP, a bare SHOW,
+  `/OUTPUT`, MCR, and CREATE on the volume with its quota file set
+  aside (and put back).
+- Subtask 3, in part: A.7 (the first two passes' answers) and A.8 (the
+  manual); Decisions 1, 4, 5, 6, 10, and 13 revised in place.
+
 ## Where things stand
 
-- Subtask 2's second pass is the author's to run:
-  `testdata/dq164/README.md`, "The second pass". Subtask 3 reads both
-  logs and `testdata/disks/dq164.vms`.
-- Whether govax should also supply DISKQUOTA.EXE (Decision 13 left it
-  out "unless the probe finds VMS 7.1 still has it", and it does) is
-  for the author to decide.
+- Subtask 2b, the third pass, is the author's to run:
+  `testdata/dq164/README.md`, "The third pass". Subtask 3 then adds its
+  answers to A.7 and settles Decision 4's overdraft rule and Decision
+  14's frame.
+- **A Phase 163 bug, found here**: govax's ANALYZE/DISK_STRUCTURE of the
+  probe's VMS-made volume (`govax analyze --disk-structure`) reports
+  `ALLOCCLR` for LBN 2400 to 2400 and a `FREESPADRIFT`, where VMS's
+  ANALYZE of the same volume was silent. The volume has 2,400 blocks
+  (LBN 0 to 2399), so stage 4 is judging a storage bitmap bit past the
+  volume's end, which VMS's INITIALIZE sets. To be fixed in subtask 9,
+  or before it.

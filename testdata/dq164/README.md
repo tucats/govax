@@ -183,3 +183,51 @@ To run it:
 It changes the VAX as the first pass does, and Z99 removes DQ164ID.
 B9A's DELETE may take QUOTA.SYS off `dq164.dsk`; `dq164.vms` keeps the
 first pass's volume.
+
+### What the second pass found (2026-12-11)
+
+Every case ran (`vax/dq164b.raw`). Together with the first pass, it
+settles A.6's questions 1 to 9 of the phase doc, except two: which files
+REBUILD charges, and when the overdraft is used. The phase doc's A.7 has
+the answers. B9A's DELETE of QUOTA.SYS was refused (`-RMS-E-FLK`), so the
+file is still on `dq164.dsk`.
+
+The QUOTA.SYS block of each pass's volume is kept as a fixture, 512
+bytes from LBN 122 (the file's one block): `vax/quota-pass1.bin` from
+`dq164.vms`, the first pass's volume, and `vax/quota-pass2.bin` from
+`dq164.dsk` after the second. Each matches the DUMP its pass logged.
+
+## The third pass
+
+`genscriptc.py` writes `dq164c.script`, which starts from `dq164.dsk` as
+the second pass left it:
+
+| Case | What |
+| ---- | ---- |
+| S00 | MK, the terminal |
+| C0A | `dq164.dsk` attached and mounted; two FDL files |
+| C1A | Each reserved file given an owner of its own, [700,1] to [700,22] (octal, by file number), then REBUILD: which are charged, and how much? The owners put back, REBUILD, the [700,*] entries removed |
+| C2A | The overdraft at the console, without EXQUOTA: [710,1] at 10/20 appends to an open file in 5-block extends past the quota, then reopens it and makes new files while over |
+| C3A | The same as TESTER in a batch job (200/50, from 198 by 5); then DISKQUOTA.EXE without privileges |
+| C4A | DISKQUOTA.EXE: every command and its errors, a bare SHOW, /OUTPUT, HELP, Ctrl/Z, MCR with a command |
+| C5A | DISKQUOTA.EXE's CREATE and REBUILD, with QUOTA.SYS renamed out of the way and put back; SYSMAN's ENABLE and REBUILD afterwards |
+| Z99 | RQ1 detached, the terminal and files put back |
+
+The utility's prompt is `DISKQ>` (the author's session, 2026-12-11);
+the script waits for it, and types Return if it doesn't come in 20
+seconds.
+
+To run it:
+
+1. Don't make the container again: use `testdata/disks/dq164.dsk` as the
+   second pass left it.
+2. Start simh behind the driver as before:
+
+        python3 testdata/tt143/ttprobe.py --ctrl-e --script testdata/dq164/dq164c.script --log testdata/dq164/vax/dq164c.raw -- vax <your simh .ini>
+
+3. Log in as SYSTEM, check that DUA1: isn't mounted, and press Ctrl/\ at
+   the `$ ` prompt. If a step stops at its timeout, get back to the
+   prompt the case expects (`DISKQ>`, `SYSMAN> `, or `$ `) before Ctrl/\.
+
+It changes the VAX as the earlier passes do (TESTER's quota on DUA1:
+only, the files it makes are deleted). C5A leaves QUOTA.SYS as it was.
