@@ -225,6 +225,7 @@ func (sys *System) hostWait(e *cpu.Engine) (sched.Handle, bool) {
 	}
 
 	defer sys.PauseBusy()()
+	defer sys.markIdle()()
 
 	start := time.Now()
 	from := uint64(0)
@@ -319,6 +320,7 @@ func (sys *System) idleHost(e *cpu.Engine) (sched.Handle, bool) {
 // the null process's time.
 func (sys *System) idleWait(d time.Duration) {
 	defer sys.PauseBusy()()
+	defer sys.markIdle()()
 
 	timer := time.NewTimer(d)
 	defer timer.Stop()
@@ -327,6 +329,42 @@ func (sys *System) idleWait(d time.Duration) {
 	case <-sys.wakeup:
 	case <-timer.C:
 	}
+}
+
+// markIdle says the machine waits in the host with no process to run,
+// until the function it returns is called: idleWait, hostWait, and
+// waitForTerminalInput, the three places the machine's waits for the
+// host come down to. It calls the idle notification, if one is set.
+func (sys *System) markIdle() func() {
+	sys.idleNow.Store(true)
+
+	if notify := sys.idleNotify.Load(); notify != nil {
+		(*notify)()
+	}
+
+	return func() { sys.idleNow.Store(false) }
+}
+
+// Idle reports whether the machine waits in the host now, with no process
+// to run: every process waits, for a key, a timer, or the host. It is
+// safe from any goroutine, and is what a script's WAIT INPUT asks of the
+// machine (with the terminal's read armed and its output sent). It can
+// say false for a moment between two of the idle loop's waits, never
+// true while a process runs.
+func (sys *System) Idle() bool { return sys.idleNow.Load() }
+
+// SetIdleNotify gives the function called, on the machine's goroutine,
+// each time the machine begins to wait in the host with no process to
+// run; nil removes it. It must not call into the System: it signals a
+// script engine on another goroutine.
+func (sys *System) SetIdleNotify(notify func()) {
+	if notify == nil {
+		sys.idleNotify.Store(nil)
+
+		return
+	}
+
+	sys.idleNotify.Store(&notify)
 }
 
 // IdleWait waits in the host for the wake-up, up to idleWaitLimit, as

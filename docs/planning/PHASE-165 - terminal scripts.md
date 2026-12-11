@@ -3,7 +3,7 @@
 **Status:** planned 2026-12-11, from the author's request below. Part A
 (the survey), Part B (decisions), and Part C (subtasks) written
 2026-12-11, and confirmed by the author as written the same day
-(including the decisions marked **(to confirm)**). Subtasks 2 to 5
+(including the decisions marked **(to confirm)**). Subtasks 2 to 6
 done 2026-12-11.
 "Where things stand", after the progress log, is the follow-up list.
 
@@ -580,7 +580,7 @@ both packages.
    timeouts, SET FAILURE, CAPTURE OFF/ON, and `Result`. Tested against
    a fake Terminal that plays back canned output on cue, so the tests
    run in milliseconds and need no machine.
-6. **Waiting for input.** The idle signal of Decision 9, safe from
+6. **Waiting for input** (done 2026-12-11). The idle signal of Decision 9, safe from
    another goroutine, and a Terminal implementation over a
    `DrivenVirtualLine` and its Terminal (in `console` or `corevms`, to
    be chosen in the subtask, so that cmd/govax and multitest share it).
@@ -828,6 +828,51 @@ both packages.
     operator's stop; WAIT QUIET; the key delay; and direct calls. Run
     five times under the race detector without a failure. Not setting
     the mark when keys are typed failed TestWaitMark, as expected.
+
+- **Subtask 6, waiting for input.** The Terminal goes in `corevms`
+  (`scriptterm.go`, `ScriptTerminal`), which cmd/govax and multitest
+  both import. It has termscript's Terminal methods without importing
+  termscript, so corevms gains no import; multitest's test asserts that
+  it satisfies the interface.
+  - **The idle signal.** The machine's waits for the host come down to
+    three places in corevms: `idleWait` (the idle loop on the host's
+    clock, process 1's prompt through `HostIdle`, the system loop, and a
+    frozen read), `hostWait` (a wait for the host's time on the
+    instruction-count clock), and `waitForTerminalInput` (a wait for a
+    key on that clock). Each now calls `markIdle`, which sets an atomic
+    flag for the wait's length and calls an optional notification.
+    `System.Idle` reads the flag from any goroutine, and
+    `SetIdleNotify` sets the notification. The flag can be false for a
+    moment between two of the idle loop's waits, which only delays a
+    WAIT INPUT by a poll. It is never true while a process runs. Waits
+    that aren't idle (a command's offloaded host work, DCL's WAIT
+    command, a write waiting for its queue) go through `HostIdle` with
+    a wait function of their own, not `idleWait`, so they aren't marked.
+    A wait inside `cpu.Engine.IdleUntil` (a timer due on the
+    instruction-count clock) isn't marked either; a program reading
+    the terminal with a timer pending on that clock would only be seen
+    as waiting between timers. Noted for the EDT phase.
+  - `WaitingForInput` is `Terminal.ReadArmed`, the new
+    `Terminal.OutputDrained` (queue empty, drain not running, no write
+    held for a read; it doesn't wait as `DrivenVirtualLine.Output`
+    does), and `System.Idle`, all three.
+  - `Output` is the new `VirtualLine.OutputBytes`, the line's own slice
+    without a copy and without waiting for the queue to drain, so a long
+    burst of output doesn't hold up a script's timeouts.
+    `VirtualLine.SetNotify` is called after each write to the line and
+    at its hang-up. `Changed` is a channel the line's notification, the
+    idle notification, `SetTerminal`, and `End` close. `End` is for the
+    console, whose reading loop returns at LOGOUT without the line
+    hanging up.
+  - Test (`multitest/scriptterm_test.go`): on the driven console, a
+    command procedure writes 1000 lines, and a second command is typed
+    ahead once the tenth line has come. `WaitingForInput` is false
+    while the procedure writes. When WAIT INPUT holds, the output ends
+    with the second command's output and the prompt, and hasn't grown
+    200 ms later. With `ReadArmed` alone in place of the three
+    conditions, the test failed in 2 of 10 runs, the prompt not yet
+    sent. With them, it passed 20 times in a row and 3 times under the
+    race detector. corevms's, multitest's, dclshell's, and console's suites pass.
 
 ## Where things stand
 

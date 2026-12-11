@@ -1075,6 +1075,24 @@ func (t *Terminal) ReadArmed() bool {
 	return d.armed != nil && !d.hung
 }
 
+// OutputDrained reports whether everything written to t has been sent to
+// its line: the output queue is empty, its drain isn't running, and no
+// write waits for a read to end. True for a terminal that isn't driven,
+// and for one whose line has hung up (its output is lost). Unlike
+// DrivenVirtualLine.Output, it doesn't wait.
+func (t *Terminal) OutputDrained() bool {
+	if t.drv == nil {
+		return true
+	}
+
+	d := t.drv
+
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	return d.hung || !d.draining && len(d.pending) == 0 && len(d.held) == 0
+}
+
 // isEscapeSequence reports whether a line's terminator is an escape
 // sequence (ESC, or the 8-bit CSI or SS3, and what follows).
 func isEscapeSequence(t []byte) bool {

@@ -350,6 +350,14 @@ type System struct {
 	// tests that hold an idle system to its rate (IdleRetries).
 	idleRetries atomic.Uint64
 
+	// idleNow is set while the machine waits in the host with no process
+	// to run (markIdle), and idleNotify, if set, is called each time such
+	// a wait begins: the script engine's view of the machine from another
+	// goroutine (Idle, SetIdleNotify; docs/planning/PHASE-165 - terminal
+	// scripts.md, Decision 9).
+	idleNow    atomic.Bool
+	idleNotify atomic.Pointer[func()]
+
 	// shutdown is set once a multiuser system is to shut down
 	// (RequestShutdown, shutdown.go). Any goroutine may set it, a
 	// signal's among them; the system loop reads it.

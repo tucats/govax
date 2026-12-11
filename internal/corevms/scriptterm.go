@@ -1,0 +1,114 @@
+package corevms
+
+import (
+	"sync"
+	"sync/atomic"
+)
+
+// ScriptTerminal is a driven virtual line as the far end a terminal
+// script types at (docs/planning/PHASE-165 - terminal scripts.md,
+// Decisions 8 and 9). It has the methods of internal/termscript's
+// Terminal interface, which it satisfies without importing the package:
+// cmd/govax's --script and internal/multitest give one to the script
+// engine, which then drives the session on the line from a goroutine of
+// its own while the machine runs on another.
+//
+// The engine asks it three kinds of question:
+//
+//   - what the line has been sent (Output), without waiting for the
+//     terminal's output queue, so a long burst of output doesn't hold up a
+//     script's timeouts;
+//   - whether anything has changed (Changed), a channel closed when output
+//     reaches the line, the line hangs up, the session ends, or the
+//     machine begins to wait with nothing to run;
+//   - whether the session waits for keys (WaitingForInput): the
+//     terminal's read is armed with its prompt written, its output has all
+//     been sent, and the machine waits in the host with no process to run
+//     (System.Idle). Those three together are what make a script's capture
+//     the same from run to run: the command before has finished all it
+//     will do before the script types the next.
+type ScriptTerminal struct {
+	sys  *System
+	line *DrivenVirtualLine
+	term atomic.Pointer[Terminal]
+
+	mu      sync.Mutex
+	changed chan struct{}
+	ended   atomic.Bool
+}
+
+// NewScriptTerminal returns line, driven by a Terminal of sys, as a
+// script's terminal, and sets the line's and the System's notifications
+// to signal it (Close takes them away). The Terminal is given by
+// SetTerminal once there is one: until then the session isn't waiting for
+// input.
+func NewScriptTerminal(sys *System, line *DrivenVirtualLine) *ScriptTerminal {
+	s := &ScriptTerminal{sys: sys, line: line, changed: make(chan struct{})}
+
+	line.SetNotify(s.signal)
+	sys.SetIdleNotify(s.signal)
+
+	return s
+}
+
+// SetTerminal gives the Terminal on the line, whose read WaitingForInput
+// looks at: process 1's, for the console's line.
+func (s *ScriptTerminal) SetTerminal(t *Terminal) {
+	s.term.Store(t)
+	s.signal()
+}
+
+// Close takes away the notifications NewScriptTerminal set.
+func (s *ScriptTerminal) Close() {
+	s.line.SetNotify(nil)
+	s.sys.SetIdleNotify(nil)
+}
+
+// signal closes the channel Changed gave, and makes a new one.
+func (s *ScriptTerminal) signal() {
+	s.mu.Lock()
+	close(s.changed)
+	s.changed = make(chan struct{})
+	s.mu.Unlock()
+}
+
+// Feed types keys at the line.
+func (s *ScriptTerminal) Feed(keys []byte) { s.line.Feed(string(keys)) }
+
+// Output is everything the line has been sent so far, not copied: the
+// caller reads it and never changes it.
+func (s *ScriptTerminal) Output() []byte { return s.line.OutputBytes() }
+
+// Changed returns a channel closed at the next change (the type's
+// comment).
+func (s *ScriptTerminal) Changed() <-chan struct{} {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return s.changed
+}
+
+// WaitingForInput reports that the session waits for keys (the type's
+// comment).
+func (s *ScriptTerminal) WaitingForInput() bool {
+	t := s.term.Load()
+	if t == nil || s.Ended() {
+		return false
+	}
+
+	return t.ReadArmed() && t.OutputDrained() && s.sys.Idle()
+}
+
+// Ended reports that the session is over: End was called, or the line
+// hung up.
+func (s *ScriptTerminal) Ended() bool { return s.ended.Load() || s.line.HungUp() }
+
+// End says the session is over without the line hanging up: the console's
+// reading loop has returned (LOGOUT, EXIT).
+func (s *ScriptTerminal) End() {
+	s.ended.Store(true)
+	s.signal()
+}
+
+// HangUp hangs the line up, as a modem's drop would.
+func (s *ScriptTerminal) HangUp() { s.line.HangUp() }

@@ -422,6 +422,7 @@ func (sys *System) waitForTerminalInput(limit time.Duration) bool {
 
 	// Waiting for someone to type is nobody's busy time.
 	defer sys.PauseBusy()()
+	defer sys.markIdle()()
 
 	ready := func() bool { return slices.ContainsFunc(sources, TerminalSource.Ready) }
 

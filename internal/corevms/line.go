@@ -163,6 +163,10 @@ type VirtualLine struct {
 	rows     int
 	termType string
 	wake     func()
+
+	// notify, if set, is called after output is written or the line hangs
+	// up (SetNotify): a script engine's signal (ScriptTerminal).
+	notify func()
 }
 
 // NewVirtualLine returns a virtual line whose far end is a terminal of
@@ -255,13 +259,38 @@ func (l *VirtualLine) Ready() bool {
 // Write records p as the terminal's output; after a hang-up it is lost.
 func (l *VirtualLine) Write(p []byte) (int, error) {
 	l.mu.Lock()
-	defer l.mu.Unlock()
 
 	if !l.hung {
 		l.output = append(l.output, p...)
 	}
 
+	notify := l.notify
+	l.mu.Unlock()
+
+	if notify != nil {
+		notify()
+	}
+
 	return len(p), nil
+}
+
+// OutputBytes is everything written to the line so far, as Output, but
+// without copying it: the slice is the line's own, to be read and never
+// changed. Output only grows (unless TakeOutput forgets it), so bytes once
+// returned stay as they are.
+func (l *VirtualLine) OutputBytes() []byte {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	return l.output[:len(l.output):len(l.output)]
+}
+
+// SetNotify gives the function called, outside the line's lock, after
+// output is written to the line and when it hangs up; nil removes it.
+func (l *VirtualLine) SetNotify(notify func()) {
+	l.mu.Lock()
+	l.notify = notify
+	l.mu.Unlock()
 }
 
 // Size is the width and length NewVirtualLine or Resize gave.
@@ -281,11 +310,16 @@ func (l *VirtualLine) HangUp() {
 	l.mu.Lock()
 	l.hung = true
 	wake := l.wake
+	notify := l.notify
 	l.changed.Broadcast()
 	l.mu.Unlock()
 
 	if wake != nil {
 		wake()
+	}
+
+	if notify != nil {
+		notify()
 	}
 }
 
