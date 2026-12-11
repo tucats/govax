@@ -428,6 +428,47 @@
           18  BAT98OK         SYSTEM               Pending
               On stopped batch queue BAT98_B
 
+2 QUOTA
+
+   Displays the disk quota of a user (or of a resource identifier) on a
+   volume whose disk quotas are enabled: the blocks used, those still
+   available, the permanent quota, and the overdraft.  Usage over the
+   permanent quota is shown as "n OVERDRAWN".  See HELP SYSMAN DISKQUOTA
+   for setting quotas.
+
+   Format
+
+     SHOW QUOTA
+
+3 Qualifiers
+/DISK
+
+      /DISK[=device-name[:]]
+
+   The volume, by its device or a logical name.  Without /DISK, or with
+   no device, the device of the current default directory (SYS$DISK).
+   A volume whose quotas are off causes %SYSTEM-F-QFNOTACT.
+
+/USER
+
+      /USER=owner
+
+   The owner: a UIC ([200,201] or [PROT93,TESTER]), a user name, or a
+   resource identifier's name.  The default is your own UIC.  Seeing
+   another owner's quota needs read access to the volume's
+   [000000]QUOTA.SYS (%SYSTEM-F-NOPRIV otherwise).  An owner with no
+   entry causes %SYSTEM-F-NODISKQUOTA.
+
+3 Examples
+
+     $ SHOW QUOTA/DISK=DUA1:
+       User [SYSTEM] has 29 blocks used, 971 available,
+       of 1000 authorized and permitted overdraft of 100 blocks on DUA1
+
+     $ SHOW QUOTA/DISK=DUA1:/USER=[300,1]
+       User [300,1] has 21 blocks used, 11 OVERDRAWN,
+       of 10 authorized and permitted overdraft of 7 blocks on DUA1
+
 2 QUEUE
 
    Displays queues.  For each queue, it displays its kind, name, state

@@ -406,6 +406,9 @@ grammar console
         ! PRINTER (docs/planning/PHASE-161 - print queues.md, subtask 6):
         ! a line printer's characteristics.
         keyword         printer         /syntax=show_printer
+        ! QUOTA (docs/planning/PHASE-164 - disk quotas.md, Decision 8):
+        ! an owner's disk quota on a volume.
+        keyword         quota           /syntax=show_quota
                 
 
     ! SHOW (docs/PHASE-42.md): the console's keywords. The machine's
@@ -452,6 +455,13 @@ grammar console
             qualifier   output              -
                         /type=$string/default=""
         syntax          show_version
+        ! SHOW QUOTA [/DISK[=device]] [/USER=owner]:
+        ! internal/dclcmd/showquota.go.
+        syntax          show_quota
+            qualifier   disk                -
+                        /type=$string/default=""
+            qualifier   user                -
+                        /type=$string
 
         ! DEFAULT (docs/PHASE-23.md, subtask 3) has no reference/eVAX or
         ! testdata/dcl/console.dcl counterpart -- see this file's own

@@ -16,6 +16,9 @@ func TestGovaxFacilitiesDistinct(t *testing.T) {
 		"FORT":     FORTFacility,
 		"PLIG":     PLIGFacility,
 		"ANALDISK": AnaldiskFacility,
+		"SYSMAN":   SysmanFacility,
+		"SMI":      SMIFacility,
+		"DISKQ":    DiskqFacility,
 	}
 
 	seen := map[int]string{}

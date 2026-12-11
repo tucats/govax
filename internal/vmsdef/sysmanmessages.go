@@ -1,0 +1,120 @@
+package vmsdef
+
+import "strings"
+
+// The disk quota utilities' messages (docs/planning/PHASE-164 - disk
+// quotas.md, Decision 11): SYSMAN's own (facility SYSMAN), the SMI
+// facility's that SYSMAN puts under its NODERR (INVUIC), and the old
+// DISKQUOTA utility's (facility DISKQ). The texts are VMS 7.1's, as the
+// probe's runs showed them (testdata/dq164/vax): a message that takes a
+// value has "!AS" where the run showed the value.
+//
+// SYSMAN's facility number is VMS's, 681, and so is NOOPER's message
+// number, 200: VMS 7.1's $STATUS after TESTER's RUN SYSMAN was
+// %X12A98644 (STS$M_INHIB_MSG set). Nothing a run showed gives the SMI or
+// DISKQ facilities' numbers, so theirs are govax's, at the top of the
+// range as govax's own facilities' are; and so are the other messages'
+// numbers, counted down from 4095 so as not to take one of VMS's. All
+// of these are unconfirmed. So are the severities of the messages no
+// run showed with one (all here were shown).
+
+// The facilities' numbers.
+const (
+	// SysmanFacility is SYSMAN's, VMS's own.
+	SysmanFacility = 681
+
+	// SMIFacility and DiskqFacility are govax's.
+	SMIFacility   = 0xFFB
+	DiskqFacility = 0xFFA
+)
+
+// utilityMessage is one message of a utility's table: its identifier,
+// severity letter, and $FAO text, and VMS's message number where a run
+// has shown it (0 for one govax numbers).
+type utilityMessage struct {
+	ident    string
+	severity byte
+	text     string
+	number   uint32
+}
+
+// utilityGovaxTop is the first message number govax gives a utility's
+// message, counting down.
+const utilityGovaxTop = 4095
+
+// utilityFacilities are the utilities' tables, by facility name. Those
+// without VMS's number are numbered in their table's order, down from
+// utilityGovaxTop, so the order is permanent: new ones go at the end.
+var utilityFacilities = []struct {
+	name     string
+	number   uint32
+	messages []utilityMessage
+}{
+	{"SYSMAN", SysmanFacility, []utilityMessage{
+		{"NOOPER", 'F', "SYSMAN requires OPER privilege", 200},
+		{"NODERR", 'I', "error returned from node !AS", 0},
+		{"QUOTA", 'I', "disk quota statistics on device !AS --", 0},
+		{"INVPERMQUOTA", 'E', "invalid permanent quota specified", 0},
+		{"INVOVERQUOTA", 'E', "invalid overdraft quota specified", 0},
+		{"ENV", 'I', "current command environment:", 0},
+		{"DEFDIR", 'I', "default directory on node !AS -- !AS", 0},
+		{"DEFPRIV", 'I', "process privileges on node !AS --", 0},
+		{"NOTIMEOUT", 'I', "no timeout period set", 0},
+		{"OUTPUT", 'I', "command execution on node !AS", 0},
+		{"PROFRESET", 'I', "profile on remote nodes has been reset to UAF defaults", 0},
+	}},
+	{"SMI", SMIFacility, []utilityMessage{
+		{"INVUIC", 'E', "invalid UIC specified", 0},
+	}},
+	{"DISKQ", DiskqFacility, []utilityMessage{
+		{"EXAMINERR", 'E', "cannot examine quota file entry", 0},
+		{"ADDERR", 'E', "failed to add quota file entry", 0},
+		{"MODIFYERR", 'E', "failed to modify quota file entry", 0},
+		{"REMOVERR", 'E', "failed to remove quota file entry", 0},
+		{"ACTERR", 'E', "failed to enable quota file", 0},
+		{"DACTERR", 'E', "failed to disable quota file", 0},
+		{"CREATERR", 'E', "error creating quota file", 0},
+		{"INV_CMD", 'E', "unrecognized command", 0},
+		{"SYNTAX", 'E', "command syntax error", 0},
+	}},
+}
+
+// utilityCodes are the messages' condition values, by "FACILITY-IDENT".
+var utilityCodes = map[string]uint32{}
+
+// utilityMessages are the messages, keyed as Messages is.
+var utilityMessages = map[uint32]Message{}
+
+func init() {
+	for _, f := range utilityFacilities {
+		next := uint32(utilityGovaxTop)
+
+		for _, m := range f.messages {
+			number := m.number
+			if number == 0 {
+				number = next
+				next--
+			}
+
+			// Bit 15 marks a facility's own message (STS$V_FAC_SP); the
+			// message number is above the three bits of severity.
+			sev := uint32(strings.IndexByte("WSEIF", m.severity))
+			code := f.number<<16 | 0x8000 | number<<3 | sev
+
+			utilityCodes[f.name+"-"+m.ident] = code
+			utilityMessages[code&messageKeyMask] = Message{
+				Facility: f.name, Ident: m.ident, Text: m.text,
+				FAOCount: strings.Count(m.text, "!AS"),
+			}
+		}
+	}
+}
+
+// UtilityCode is the condition value, with its severity, of message
+// ident of the disk quota utilities' facility ("SYSMAN", "SMI", or
+// "DISKQ"), and whether there is such a message.
+func UtilityCode(facility, ident string) (uint32, bool) {
+	code, ok := utilityCodes[facility+"-"+ident]
+
+	return code, ok
+}

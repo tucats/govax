@@ -567,6 +567,12 @@ func (d *Dispatcher) bindGrammar() {
 		return d.Console.cmd().ShowPrinter(opts)
 	})
 
+	// SHOW QUOTA (docs/planning/PHASE-164 - disk quotas.md, Decision 8):
+	// /DISK with no value is SYS$DISK's device, as no /DISK is.
+	g.Bind("SHOW_QUOTA", func(r *dcl.Result) error {
+		return d.Console.cmd().ShowQuota(dclcmd.QuotaShowOptions{Disk: r.String("DISK"), User: r.String("USER")})
+	})
+
 	// SET BROADCAST and SHOW BROADCAST (docs/planning/PHASE-150 -
 	// operators and users.md, Decision 5): the broadcast classes the
 	// terminal shows.

@@ -784,7 +784,8 @@ question.
    the owner change, and the test that every path charges. Tests that
    fill a quota through each kind of operation (create, COPY, extend,
    append, CONVERT, BACKUP's restore, the ACP's create and modify). (done 2026-12-11, ods2 v0.1.38)
-6. **SHOW QUOTA**, and the SMI and MOUNT messages in vmsdef.
+6. **SHOW QUOTA**, and the SMI and MOUNT messages in vmsdef. (done
+   2026-12-11)
 7. **SYSMAN**: the utility, its grammar and HELP, the frame (Decision
    6), and the DISKQUOTA commands over rms's quota API, each with its
    access rule; oracle tests on the probe's logs.
@@ -1045,10 +1046,47 @@ question.
   `$DQFDEF` (UNRECSTMT): the quota record's layout stays the dumps'
   (A.7's item 1), which is all govax needs.
 
+- Subtask 6: SHOW QUOTA and the utilities' messages.
+  - **Messages** (`vmsdef/sysmanmessages.go`): SYSMAN's (NOOPER, NODERR,
+    QUOTA, INVPERMQUOTA, INVOVERQUOTA, ENV, DEFDIR, DEFPRIV, NOTIMEOUT,
+    OUTPUT, PROFRESET), SMI's INVUIC, and DISKQUOTA.EXE's DISKQ
+    messages, every text as the probe's logs show it, found by
+    `LookupMessage` (so `F$MESSAGE` and `$GETMSG` know them) and by
+    `UtilityCode`. SYSMAN's facility, 681, and NOOPER's number, 200, are
+    VMS's (%X12A98644). The SMI and DISKQ facilities' numbers (%XFFB,
+    %XFFA) and the other messages' numbers (down from 4095) are govax's,
+    unconfirmed. **MOUNT's quota message stays in `vmserrors`**, beside
+    MOUNT's others: VMS's QUOTAFNF number isn't seen (MOUNT/QUOTA leaves
+    SS$_NORMAL), so there's no number to move. QUOTAFAIL isn't added
+    (govax leaves quotas off where VMS would lock the volume; subtask 5).
+  - **rms's quota API for callers** (`rms/quotaentry.go`), which can't
+    import ods2: `QuotaEntry`, `ExamineQuota` (the process's own entry,
+    its UIC's or a held identifier's, without access; another's with read
+    access to QUOTA.SYS, else `ErrNoPrivilege`, checked before the
+    lookup), and, for SYSMAN next, `CreateQuotaFile` (SYSPRV, a system
+    UIC, or the volume's owner, and R+W to the MFD; the file owned by the
+    creator's UIC, as the probe's [1,4]; uncharged until REBUILD) and
+    `AddQuota` (write access; [0,0]'s defaults for the limits not given;
+    usage 0). `ErrNoQuotaEntry`, `ErrDuplicateQuota`, and
+    `ErrQuotaFileExists` are ods2's errors under rms's names.
+  - **SHOW QUOTA** (`dclcmd/showquota.go`, CONSOLE.DCL, HELP SHOW QUOTA):
+    A.7's item 7's two lines, `OVERDRAWN`, the owner by
+    `security.IdentifierText` (`[SYSTEM]`, `[PROT93,TESTER]`, an
+    identifier's name), `/USER` a UIC or any identifier's name,
+    `$STATUS` %X00030001; QFNOTACT, NODISKQUOTA, NOPRIV as the command's
+    status. Without a default volume (SYS$DISK untranslated, a host
+    default directory) it is QFNOTACT: host files have no quotas
+    (govax's). A device not mounted is NOSUCHDEV or DEVNOTMOUNT
+    (unconfirmed).
+  - Tests: `rms`'s `TestQuotaEntryAPI`, `dclcmd`'s `TestShowQuota`,
+    `vmsdef`'s `TestSysmanNOOPER` and `TestUtilityMessages`. Writing the
+    test confirmed A.7's item 4 in govax: SYSTEM (EXQUOTA) giving a file
+    to an owner without room changes the owner uncharged.
+
 ## Where things stand
 
-- Subtask 6 next: SHOW QUOTA, and the SMI and MOUNT messages in vmsdef
-  (QUOTAFNF's number with them).
+- Subtask 7 next: SYSMAN, over `rms/quotaentry.go` (MODIFY, REMOVE,
+  wildcard examine, ENABLE/DISABLE's access, REBUILD still to add).
 - Subtask 8's constants are in `internal/vmsdef` (the fourth pass).
 - Unseen, govax's choice: whether the overdraft's last cut extend is
   the file system's or RMS's (A.7's item 3); `HELP SHOW` in
