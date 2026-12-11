@@ -422,10 +422,11 @@ func (u *Utility) dqVolume(r *dcl.Result, which int) error {
 }
 
 // SHOW's table, as VMS 7.1's SYSMAN laid it out: the owner in 26
-// columns, the usage in 13, the quota in 18, the overdraft in 12.
+// columns, the usage in 13, the quota in 18, the overdraft in 13 (a row
+// 70 columns wide, trailing spaces and all: testdata/dq164/vax).
 const (
 	sysmanHeading = "     UIC                  Usage        Permanent Quota   Overdraft Limit"
-	sysmanRow     = "%-26s%-13d%-18d%-12d"
+	sysmanRow     = "%-26s%-13d%-18d%-13d"
 )
 
 // dqShow is DISKQUOTA SHOW: with no owner, SYSMAN asks "_UIC: " until it
@@ -530,4 +531,3 @@ func (u *Utility) writeListing(name string, lines []string) {
 		fmt.Fprintf(u.Out, "%%%s\n", err)
 	}
 }
-

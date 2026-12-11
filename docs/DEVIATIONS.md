@@ -3539,7 +3539,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   `internal/sysman`; `internal/corevms/diskquota.go`; `internal/dclcmd/showquota.go`;
   `internal/anldisk/quota.go`. The phase is `docs/planning/PHASE-164 - disk quotas.md`;
   its probe ran on VMS 7.1 (`testdata/dq164`), and the oracle tests are `sysman`'s,
-  `dclcmd`'s `TestShowQuota` and `TestAnalyzeDiskQuotas`, and `rms`'s quota tests.
+  `dclcmd`'s `TestShowQuota`, `TestAnalyzeDiskQuotas`, and `TestQuotaProbeRound2`, and
+  `rms`'s quota tests.
 - **What**: the quota file, its charging rules, SYSMAN's and DISKQUOTA's texts, SHOW
   QUOTA, and ANALYZE's INCQUOTA follow the probe; these differ from VMS, or are
   unconfirmed, or are govax's choices.
@@ -3557,8 +3558,21 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     `$DASSGN`; an allocation on a locked volume, and a second channel's LOCK_VOL, are
     `SS$_WRITLCK`; MOD_USE without the channel's lock is `SS$_BADPARAM`. All
     unconfirmed until the probe's second round (`testdata/dq164/acpq164.mar`).
+    *(Resolved in subtask 10, in part: the context is the entry's record number, the
+    walk's end leaving the record count; ADD keeps the usage; REM of an entry in use is
+    `SS$_OVRDSKQUOTA`; MOD_USE unlocked is `SS$_ACCONFLICT`; ENA without a file ID is
+    `SS$_NOSUCHFILE`; LOCK_VOL and UNLK_VOL twice are `SS$_NORMAL`: all as VMS 7.1 did,
+    `TestQuotaProbeRound2`. Still unconfirmed: what LOCK_VOL needs, a second channel's
+    LOCK_VOL and an allocation on a locked volume, ENA naming a file other than
+    QUOTA.SYS (govax's `SS$_NOSUCHFILE`), and whether a single owner's request writes
+    FIB$L_WCC.)*
+  - **SYSMAN's and DISKQUOTA's rows** were a column short: the overdraft is 13 wide.
+    *(Resolved in subtask 10, from the second round's log; round 1's showed it too.)*
   - **ANALYZE/DISK_STRUCTURE** (subtask 9): INCQUOTA's order past the records' own (an
     owner without a record after them, by first file number), its owner named through
     the rights database (VMS showed numbers for owners with no name), and OPENQUOTA's
     `SS$_BADQFILE` for a quota file that doesn't decode, are unconfirmed.
-- **Status**: open: the probe's second round (A.6's questions 10 and 11).
+  - **ANALYZE with quotas off** reads QUOTA.SYS as VMS 7.1's did (the second round's
+    P2B), and VMS took govax's quota file as its own (question 11): both confirmed.
+- **Status**: open. The probe's two rounds are done; the items above still marked
+  unconfirmed or govax's own are kept.

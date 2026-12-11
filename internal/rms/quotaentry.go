@@ -167,6 +167,13 @@ type QuotaLimits struct {
 // those given, [0,0]'s otherwise. Quotas that are off are
 // ErrQuotaInactive, an owner with an entry ErrDuplicateQuota.
 func (t *MountTable) AddQuota(creds security.Credentials, device string, owner uint32, limits QuotaLimits) (QuotaEntry, error) {
+	return t.AddQuotaUsage(creds, device, owner, limits, 0)
+}
+
+// AddQuotaUsage is AddQuota with the entry's usage given, as
+// FIB$C_ADD_QUOTA takes its transfer block's: VMS 7.1 kept a usage of 7
+// an ADD gave (testdata/dq164, round 2).
+func (t *MountTable) AddQuotaUsage(creds security.Credentials, device string, owner uint32, limits QuotaLimits, usage uint32) (QuotaEntry, error) {
 	q, err := t.QuotaFile(device)
 	if err != nil {
 		return QuotaEntry{}, err
@@ -186,7 +193,7 @@ func (t *MountTable) AddQuota(creds security.Credentials, device string, owner u
 		over = limits.Overdraft
 	}
 
-	r, err := q.Add(ondisk.UicFromValue(owner), perm, over, 0)
+	r, err := q.Add(ondisk.UicFromValue(owner), perm, over, usage)
 	if err != nil {
 		return QuotaEntry{}, err
 	}
@@ -232,11 +239,13 @@ type QuotaChange struct {
 
 // FindQuota is the first entry p picks in the quota file of the volume
 // mounted on device, at or after context (0 to start), and the context
-// past it, for the process with credentials creds: the entry is shown
+// past it (the entry's record number, counting from 1, as VMS 7.1's
+// FIB$L_WCC), for the process with credentials creds: the entry is shown
 // if it's the process's own (ExamineQuota) or the process may read the
 // quota file, and is ErrNoPrivilege otherwise, so a wildcard's walk
 // stops at the first entry not its own (VMS 7.1's DISKQUOTA SHOW * for
-// TESTER: testdata/dq164). No entry left is ErrNoQuotaEntry.
+// TESTER: testdata/dq164). No entry left is ErrNoQuotaEntry, the context
+// then the file's number of records, as VMS 7.1 left FIB$L_WCC.
 func (t *MountTable) FindQuota(creds security.Credentials, device string, p QuotaPattern, context uint32) (QuotaEntry, uint32, error) {
 	q, vol, err := t.openQuotas(device)
 	if err != nil {
@@ -245,7 +254,7 @@ func (t *MountTable) FindQuota(creds security.Credentials, device string, p Quot
 
 	r, next, err := q.Find(p.selector(), context)
 	if err != nil {
-		return QuotaEntry{}, context, err
+		return QuotaEntry{}, next, err
 	}
 
 	if !ownsQuotaEntry(creds, r.Owner.Value()) && !mayReadQuotaFile(creds, vol, q) {
@@ -274,7 +283,7 @@ func (t *MountTable) ModifyQuota(creds security.Credentials, device string, p Qu
 		SetUsage: change.SetUsage, Usage: change.Usage,
 	})
 	if err != nil {
-		return QuotaEntry{}, context, err
+		return QuotaEntry{}, next, err
 	}
 
 	return quotaEntryOf(r), next, nil
@@ -296,7 +305,7 @@ func (t *MountTable) RemoveQuota(creds security.Credentials, device string, p Qu
 
 	r, next, err := q.Remove(p.selector(), context)
 	if err != nil {
-		return QuotaEntry{}, context, err
+		return QuotaEntry{}, next, err
 	}
 
 	return quotaEntryOf(r), next, nil
@@ -335,6 +344,50 @@ func (t *MountTable) RebuildQuotas(creds security.Credentials, device string) er
 func (t *MountTable) EnableQuotasAs(creds security.Credentials, device string) error {
 	if err := t.mayManage(creds, device); err != nil {
 		return err
+	}
+
+	return t.EnableQuotas(device)
+}
+
+// EnableQuotaFileAs is EnableQuotasAs with the quota file named by its
+// file ID, as FIB$C_ENA_QUOTA names it with FIB$W_FID. A zero file ID is
+// ErrACPNoSuchFile (VMS 7.1's ENA_QUOTA said SS$_NOSUCHFILE to a FIB
+// without one: testdata/dq164, round 2), and so is one that isn't the
+// volume's [000000]QUOTA.SYS, the only quota file govax opens
+// (unconfirmed). The privilege and whether the quotas are on already are
+// checked first (unconfirmed: the order).
+func (t *MountTable) EnableQuotaFileAs(creds security.Credentials, device string, fid FileID) error {
+	if err := t.mayManage(creds, device); err != nil {
+		return err
+	}
+
+	if t.QuotasOn(device) {
+		return ErrQuotaActive
+	}
+
+	if fid.Num == 0 {
+		return ErrACPNoSuchFile
+	}
+
+	entry, err := t.quotaEntry(device)
+	if err != nil {
+		return err
+	}
+
+	q, err := volume.OpenQuotaFile(entry.Volume)
+	if errors.Is(err, volume.ErrNotFound) {
+		return ErrACPNoSuchFile
+	} else if err != nil {
+		return err
+	}
+
+	same := q.Fid() == fid.toOds2()
+	if err := q.Close(); err != nil {
+		return err
+	}
+
+	if !same {
+		return ErrACPNoSuchFile
 	}
 
 	return t.EnableQuotas(device)
@@ -421,6 +474,7 @@ func QuotaStatus(err error) uint32 {
 		{ErrDuplicateQuota, "SS$_DUPDSKQUOTA"},
 		{ErrQuotaFileExists, "SS$_DUPFILENAME"},
 		{ErrQuotaFileMissing, "SS$_NOSUCHFILE"},
+		{ErrACPNoSuchFile, "SS$_NOSUCHFILE"},
 		{ErrNoPrivilege, "SS$_NOPRIV"},
 		{ErrACPWriteLocked, "SS$_WRITLCK"},
 		{ErrAllocationLocked, "SS$_WRITLCK"},

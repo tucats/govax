@@ -5980,11 +5980,16 @@ volume's ownership. Three front ends call it:
   find; P3 and P4 receive the entry found (its length, and the record).
   `FIB$L_CNTRLVAL`'s `FIB$V_ALL_MEM` and `ALL_GRP` make the owner a
   wildcard, walked one entry a call with `FIB$L_WCC` holding the
-  context (govax's is a slot number plus one; a program only passes back
-  what it got), until `SS$_NODISKQUOTA`. `MOD_QUOTA` changes what
-  `FIB$V_MOD_PERM`, `MOD_OVER`, and `MOD_USE` say; a usage only on a
-  volume the channel has locked against allocation (`FIB$C_LOCK_VOL`,
-  until `FIB$C_UNLK_VOL` or `$DASSGN`). The lock is a state of the
+  context: the record number of the entry just found, counting from 1,
+  so the next call starts after it. The walk ends with
+  `SS$_NODISKQUOTA`, the file's record count left in `FIB$L_WCC`, as on
+  VMS. `MOD_QUOTA` changes what `FIB$V_MOD_PERM`, `MOD_OVER`, and
+  `MOD_USE` say; a usage only on a volume the channel has locked against
+  allocation (`FIB$C_LOCK_VOL`, until `FIB$C_UNLK_VOL` or `$DASSGN`),
+  `SS$_ACCONFLICT` otherwise. `REM_QUOTA` of an entry still charged
+  works, returning `SS$_OVRDSKQUOTA`, a success status that warns the
+  blocks are now no one's to count; `ENA_QUOTA` names the quota file
+  by its file ID in `FIB$W_FID`. The lock is a state of the
   mount (`rms/volumelock.go`) that the keeper enforces: a process's
   creates and extends are refused with `SS$_WRITLCK` while it is held.
 

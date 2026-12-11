@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/tucats/govax/internal/registers"
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/govax/internal/vmsdef"
 )
@@ -23,12 +24,14 @@ var (
 
 // quotaQIO is an IO$_ACPCONTROL on channel ch with a FIB asking for
 // function fn, with cntrlval and wcc in its fields, and a transfer block
-// for owner with usage, quota, and overdraft. It returns the IOSB's
+// for owner with usage, quota, and overdraft; fidNum and fidSeq are
+// FIB$W_FID's (ENA's quota file). It returns the IOSB's
 // status, the entry returned (owner, usage, quota, overdraft), its length,
 // and FIB$L_WCC after the call.
 type quotaCall struct {
 	fn, cntrlval, wcc                  uint32
 	owner, usage, permQuota, overdraft uint32
+	fidNum, fidSeq                     uint16
 }
 
 type quotaResult struct {
@@ -46,6 +49,8 @@ func quotaQIO(t *testing.T, env *Environment, a *arena, ch uint32, c quotaCall) 
 	putWord(t, env, fib+fibCNTRLFUNC, uint16(c.fn))
 	putLongword(t, env, fib+fibCNTRLVAL, c.cntrlval)
 	putLongword(t, env, fib+fibWCC, c.wcc)
+	putWord(t, env, fib+fibFID, c.fidNum)
+	putWord(t, env, fib+fibFID+2, c.fidSeq)
 
 	var block [quotaRecordBytes]byte
 
@@ -89,7 +94,7 @@ func fibConst(name string) uint32 { return vmsdef.Symbols[name] }
 // TestDiskACPControlQuotas walks the quota functions on a volume given a
 // quota file: ADD, EXA of one entry and a wildcard walk, MOD with each
 // flag (MOD_USE refused until the channel locks the volume), REM, and
-// DSA and ENA.
+// DSA and ENA, by the rules VMS 7.1 showed (testdata/dq164, round 2).
 func TestDiskACPControlQuotas(t *testing.T) {
 	env, a, ch := diskFixture(t, true)
 
@@ -129,7 +134,21 @@ func TestDiskACPControlQuotas(t *testing.T) {
 		t.Errorf("EXA [200,9]: %#x, want NODISKQUOTA", r.status)
 	}
 
-	// A wildcard walk of group 200: two entries, then NODISKQUOTA.
+	// ADD keeps the transfer block's usage; REM of an entry with one
+	// removes it, with OVRDSKQUOTA, a success.
+	r = quotaQIO(t, env, a, ch, quotaCall{fn: fibConst("FIB$C_ADD_QUOTA"), owner: uic(0o400, 1), usage: 7, permQuota: 144, overdraft: 14})
+	if uint32(r.status) != ssNormal {
+		t.Errorf("ADD with a usage: %#x", r.status)
+	}
+
+	r = quotaQIO(t, env, a, ch, quotaCall{fn: fibConst("FIB$C_REM_QUOTA"), owner: uic(0o400, 1)})
+	if uint32(r.status) != ssOvrDskQuota || r.usage != 7 || r.permQuota != 144 {
+		t.Errorf("REM of an entry in use: %#x %+v, want OVRDSKQUOTA and usage 7", r.status, r)
+	}
+
+	// A wildcard walk of group 200: two entries, each's record number
+	// in WCC ([0,0]'s is record 1), then NODISKQUOTA with the file's
+	// record count (a block's, 16).
 	var seen []uint32
 
 	wcc := uint32(0)
@@ -137,10 +156,14 @@ func TestDiskACPControlQuotas(t *testing.T) {
 	for range 5 {
 		r := quotaQIO(t, env, a, ch, quotaCall{fn: fibConst("FIB$C_EXA_QUOTA"), cntrlval: fibMAllMem, wcc: wcc, owner: uic(0o200, 0)})
 		if uint32(r.status) == ssNoDiskQuota {
+			if r.wcc != 16 {
+				t.Errorf("walk's end: WCC %d, want 16", r.wcc)
+			}
+
 			break
 		}
 
-		if uint32(r.status) != ssNormal || r.wcc == wcc {
+		if uint32(r.status) != ssNormal || r.wcc != uint32(len(seen))+2 {
 			t.Fatalf("walk: %+v", r)
 		}
 
@@ -164,8 +187,8 @@ func TestDiskACPControlQuotas(t *testing.T) {
 	}
 
 	modUse := quotaCall{fn: fibConst("FIB$C_MOD_QUOTA"), cntrlval: fibMModUse, owner: uic(0o200, 1), usage: 33}
-	if r := quotaQIO(t, env, a, ch, modUse); uint32(r.status) != ssBadParamTest {
-		t.Errorf("MOD_USE unlocked: %#x, want BADPARAM", r.status)
+	if r := quotaQIO(t, env, a, ch, modUse); uint32(r.status) != ssAccConflict {
+		t.Errorf("MOD_USE unlocked: %#x, want ACCONFLICT", r.status)
 	}
 
 	if r := quotaQIO(t, env, a, ch, quotaCall{fn: fibConst("FIB$C_LOCK_VOL")}); uint32(r.status) != ssNormal {
@@ -190,7 +213,8 @@ func TestDiskACPControlQuotas(t *testing.T) {
 		t.Errorf("REM again: %#x", r.status)
 	}
 
-	// DSA, then ENA.
+	// DSA, then ENA (the quota file's ID read while it's open).
+	qfid := quotaFileID(t, env)
 	if r := quotaQIO(t, env, a, ch, quotaCall{fn: fibConst("FIB$C_DSA_QUOTA")}); uint32(r.status) != ssNormal || env.Mounts.QuotasOn("DUA0") {
 		t.Errorf("DSA: %#x", r.status)
 	}
@@ -199,11 +223,25 @@ func TestDiskACPControlQuotas(t *testing.T) {
 		t.Errorf("DSA again: %#x", r.status)
 	}
 
-	if r := quotaQIO(t, env, a, ch, quotaCall{fn: fibConst("FIB$C_ENA_QUOTA")}); uint32(r.status) != ssNormal || !env.Mounts.QuotasOn("DUA0") {
+	// ENA needs FIB$W_FID to name the quota file: none, or another
+	// file's, is NOSUCHFILE.
+	ena := quotaCall{fn: fibConst("FIB$C_ENA_QUOTA")}
+	if r := quotaQIO(t, env, a, ch, ena); uint32(r.status) != ssNoSuchFile || env.Mounts.QuotasOn("DUA0") {
+		t.Errorf("ENA without a file ID: %#x, want NOSUCHFILE", r.status)
+	}
+
+	ena.fidNum, ena.fidSeq = 4, 4 // the MFD's
+	if r := quotaQIO(t, env, a, ch, ena); uint32(r.status) != ssNoSuchFile {
+		t.Errorf("ENA of the MFD: %#x, want NOSUCHFILE", r.status)
+	}
+
+	ena.fidNum, ena.fidSeq = qfid.Num, qfid.Seq
+
+	if r := quotaQIO(t, env, a, ch, ena); uint32(r.status) != ssNormal || !env.Mounts.QuotasOn("DUA0") {
 		t.Errorf("ENA: %#x", r.status)
 	}
 
-	if r := quotaQIO(t, env, a, ch, quotaCall{fn: fibConst("FIB$C_ENA_QUOTA")}); uint32(r.status) != ssQFActive {
+	if r := quotaQIO(t, env, a, ch, ena); uint32(r.status) != ssQFActive {
 		t.Errorf("ENA again: %#x", r.status)
 	}
 
@@ -294,4 +332,18 @@ func TestDiskLockVolume(t *testing.T) {
 	if st := create("FREE.DAT"); uint32(st) != ssNormal {
 		t.Errorf("create after the lock went: %#x", st)
 	}
+}
+
+// quotaFileID is the file ID of DUA0's open quota file.
+func quotaFileID(t *testing.T, env *Environment) rms.FileID {
+	t.Helper()
+
+	q, err := env.Mounts.QuotaFile("DUA0")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	f := q.Fid()
+
+	return rms.FileID{Num: f.Num, Seq: f.Seq, Rvn: f.Rvn, Nmx: f.Nmx}
 }

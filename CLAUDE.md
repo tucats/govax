@@ -39,7 +39,7 @@ checks and repairs of an ODS-2 volume, and `govax analyze
 --disk-structure` for one mounted nowhere, done 2026-12-10), and 164
 (disk quotas: QUOTA.SYS, charging in ods2's write paths, SYSMAN and
 DISKQUOTA, SHOW QUOTA, `IO$_ACPCONTROL`'s quota functions, ANALYZE's
-INCQUOTA; built 2026-12-11, the probe's second round to run).
+INCQUOTA; done 2026-12-11).
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).

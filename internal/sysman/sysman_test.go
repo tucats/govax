@@ -124,7 +124,7 @@ func TestSysmanEntries(t *testing.T) {
 		"Node " + node + "\n" +
 		"     UIC                  Usage        Permanent Quota   Overdraft Limit\n"
 	row := func(owner string, usage, perm, over int) string {
-		return fmt.Sprintf("%-26s%-13d%-18d%-12d\n", owner, usage, perm, over)
+		return fmt.Sprintf("%-26s%-13d%-18d%-13d\n", owner, usage, perm, over)
 	}
 
 	want := noderr + "-SYSTEM-W-DUPFILENAME, duplicate file name\n" +

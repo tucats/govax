@@ -596,7 +596,25 @@ pass's volume is kept, `vax/quota-pass1.bin`, `quota-pass2.bin`, and
     file govax writes needn't copy), and REBUILD adds the owners in
     file number order with [0,0]'s values, as SYSMAN's does.
 
-Questions 10 and 11 are round 2's (subtask 10).
+Questions 10 and 11 were round 2's (subtask 10), run 2026-12-11
+(`vax/dq164e.raw`; the README's "What round 2 found" has it in full):
+
+11. **VMS takes govax's quota file as its own.** On the volume
+    `damage.BuildQuotaProbeVolume` makes, VMS 7.1's SHOW QUOTA and
+    SYSMAN's SHOW gave govax's numbers, ANALYZE/DISK_STRUCTURE wrote
+    nothing, and REBUILD left the file's block as it was. SYSMAN's rows
+    are 70 columns, DISKQUOTA's 62: the overdraft column is 13 wide,
+    one more than govax had.
+12. **`IO$_ACPCONTROL`** (question 10). FIB$L_WCC is the entry's record
+    number in QUOTA.SYS, counting from 1; the walk ends with
+    `SS$_NODISKQUOTA` and the file's record count in WCC. ADD keeps the
+    transfer block's usage. REM of an entry whose usage isn't 0 removes
+    it with `SS$_OVRDSKQUOTA`, a success. MOD_USE without LOCK_VOL is
+    `SS$_ACCONFLICT`. ENA with no file ID in the FIB is
+    `SS$_NOSUCHFILE`. LOCK_VOL and UNLK_VOL, each twice on one channel,
+    are `SS$_NORMAL`. Returned entries have flags 1 and length 32; DSA
+    again is `SS$_QFNOTACT`; ADD again `SS$_DUPDSKQUOTA`. With the
+    quotas off, ANALYZE still reads QUOTA.SYS and says INCQUOTA.
 
 ### A.8 What the System Manager's Manual says
 
@@ -807,7 +825,7 @@ question.
    (done 2026-12-11)
 10. **The probe, round 2**: A.6's question 10 (the MACRO program) and
     question 11 (a govax-made quota volume on VMS); oracle tests
-    replaying both rounds.
+    replaying both rounds. (done 2026-12-11)
 11. **Docs**: USERS-GUIDE.md (SYSMAN, DISKQUOTA, SHOW QUOTA, MOUNT, the
     "no disk quotas" lines replaced), HELP SYSMAN, HELP DISKQUOTA, HELP SHOW QUOTA, HELP MOUNT,
     VAX-VMS-INTERNALS.md (how a volume charges its owners),
@@ -1249,16 +1267,34 @@ question.
   and run on the volume (question 10); SHOW and ANALYZE after it.
   govax's own view of the volume is in the README (ANALYZE silent).
 
+- Subtask 10, done: the author ran round 2 (`vax/dq164e.raw`), and
+  A.7 gains items 11 and 12. govax now does what VMS 7.1 did:
+  - ods2 (v0.1.39): a quota search that finds nothing returns the
+    file's record count as its context, so a walk's end leaves it in
+    FIB$L_WCC; the context's comment says it is the record number.
+  - rms: `FindQuota`, `ModifyQuota`, and `RemoveQuota` pass that
+    context back with `ErrNoQuotaEntry`; `AddQuotaUsage` (ADD with a
+    usage); `EnableQuotaFileAs`, ENA by file ID (none, or a file not
+    QUOTA.SYS, `ErrACPNoSuchFile`, `SS$_NOSUCHFILE`).
+  - corevms's `diskquota.go`: the walk's end stores WCC; ADD passes the
+    usage; REM of an entry in use is `SS$_OVRDSKQUOTA`; MOD_USE unlocked
+    `SS$_ACCONFLICT`; ENA takes FIB$W_FID.
+  - sysman: SYSMAN's and DISKQUOTA's rows a column wider (the overdraft
+    13), as round 2's log, and round 1's, show; the tests' row
+    functions too, which had been written without the space.
+  - Tests: `dclcmd`'s `TestQuotaProbeRound2` (in `acpquota_test.go`,
+    replacing `TestACPQuotaProgram`) reads `vax/dq164e.raw` and replays
+    Q1A, Q1B, P2A, and P2B on the volume made again, every line held to
+    VMS's but DUMP's and DIRECTORY's; `corevms`'s
+    `TestDiskACPControlQuotas` checks each rule above.
+  - DEVIATIONS.md's Phase 164 entry: the ACPCONTROL items resolved but
+    four left unconfirmed (what LOCK_VOL needs, a second channel's
+    lock, ENA of another file, whether a single owner's request writes
+    WCC).
+
 ## Where things stand
 
-- **Waiting on the author**: subtask 10's simh run, `dq164e.script`
-  (README's "Round 2" has the steps). After it: replay its log in
-  oracle tests (`TestACPQuotaProgram` held to VMS's output where the
-  forms agree, the WCC values compared as a question; question 11's
-  SHOW and ANALYZE held to govax's view of the same volume, rebuilt by
-  `damage.BuildQuotaProbeVolume`), resolve the unconfirmed choices the
-  run settles (DEVIATIONS.md's Phase 164 entry), and mark the phase
-  done in PLAN.md and CLAUDE.md.
+- **The phase is done** (2026-12-11): both probe rounds replayed.
 - Unseen, govax's choice: whether the overdraft's last cut extend is
   the file system's or RMS's (A.7's item 3); `HELP SHOW` in
   DISKQUOTA.EXE (govax gives HELP's usual topics).

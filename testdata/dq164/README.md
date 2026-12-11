@@ -25,7 +25,7 @@ govax wrote, on VMS) are round 2's, subtask 10.
 | `genscriptd.py`, `dq164d.script` | The fourth pass: `$FIBDEF` and `$DQFDEF` assembled with GLOBAL (`vax/dq164d.raw`) |
 | `genvol/`, `volume2.txt` | Round 2's volume: `go run ./testdata/dq164/genvol` makes `testdata/disks/dq164-r2.dsk` (and `.orig`), and says in `volume2.txt` what it did |
 | `genscripte.py`, `dq164e.script` | Round 2's script (`vax/dq164e.raw` when it has run) |
-| `acpq164.mar` | Round 2's program (A.6's question 10): each `IO$_ACPCONTROL` quota function, LOCK_VOL, and UNLK_VOL on DQ$DISK, each IOSB and entry returned; `dclcmd`'s `TestACPQuotaProgram` runs it on govax |
+| `acpq164.mar` | Round 2's program (A.6's question 10): each `IO$_ACPCONTROL` quota function, LOCK_VOL, and UNLK_VOL on DQ$DISK, each IOSB and entry returned |
 | `copyout.cmd`, `decode.go` | Bring the fourth pass's objects back (`vax/def_*.obj`) and turn them into `defined.txt`, names and values only |
 
 ## The volume
@@ -335,8 +335,7 @@ govax made:
   P3's length, FIB$L_WCC, and the entry returned are printed: what a
   wildcard walk's context holds and how it ends, MOD with each flag,
   MOD_USE without and with LOCK_VOL, REM's returned entry, DSA and ENA
-  twice, ADD with a usage. `dclcmd`'s `TestACPQuotaProgram` holds govax's
-  output; the run's log is VMS's to compare.
+  twice, ADD with a usage.
 
 | Case | What |
 | ---- | ---- |
@@ -366,3 +365,52 @@ volume, and the program adds and removes [300,11] to [300,14]; it
 changes nothing on the system disk. If the program stops at a request
 (a hang, an access violation), note the last line printed and press
 Ctrl/\ to go on.
+
+### What round 2 found
+
+The run is `vax/dq164e.raw` (2026-12-11). `dclcmd`'s
+`TestQuotaProbeRound2` replays its Q1A, Q1B, P2A, and P2B on the same
+volume, made again by `damage.BuildQuotaProbeVolume`, every line held
+to VMS's (DUMP and DIRECTORY, which carry the run's dates, aside; the
+node's name, ANALYZE's start line, and TESTER's name made the test
+system's).
+
+- **Question 11: VMS takes govax's quota file as its own.** SHOW QUOTA
+  gave each owner the numbers govax gives (TESTER as [PROT93,TESTER]),
+  $STATUS `%X00030001`; SYSMAN's table was govax's; ANALYZE/DISK_STRUCTURE
+  wrote nothing, $STATUS `%X00000001`; REBUILD changed nothing, the
+  file's block the same byte for byte. One thing govax had wrong: the
+  table's rows are 70 columns, the overdraft column 13 wide where govax
+  made it 12 (DISKQUOTA's rows, 62 columns, the same). Round 1's logs
+  show it too; their tests had been written by hand without the space.
+- **Question 10: `IO$_ACPCONTROL`.** The program's UICs were written as
+  `^X012C000B` and so on, so "[300,11]" in its labels is group 300
+  decimal, [454,13] in VMS's octal (as P2B's ANALYZE named it). VMS's
+  answers, where govax differed:
+  - **FIB$L_WCC** is the entry's record number in QUOTA.SYS, counting
+    from 1: the program's entries were records 6 to 8 (after [0,0],
+    [SYSTEM], TESTER, [300,1], and [300,2]), and the walk gave 6, 7, 8.
+    The walk's end, `SS$_NODISKQUOTA`, leaves the file's record count
+    there (16, its one block's). govax's slot plus one was the record
+    number already; the end left the context unchanged.
+  - **ADD keeps the transfer block's usage** (7, shown by EXA). govax
+    made it 0.
+  - **REM of an entry whose usage isn't 0** removes it, the status
+    `SS$_OVRDSKQUOTA` (`%X00000669`, a success); with a usage of 0,
+    `SS$_NORMAL`.
+  - **MOD_USE without LOCK_VOL** is `SS$_ACCONFLICT` (`%X00000800`), not
+    govax's `SS$_BADPARAM`.
+  - **ENA with no file ID in the FIB** is `SS$_NOSUCHFILE`
+    (`%X00000910`), twice; the quotas stayed off, so every request after
+    was `SS$_QFNOTACT` and P2B's SYSMAN said so. govax had opened
+    QUOTA.SYS whatever the FIB said.
+  - The rest was as govax had it: ADD of an owner with an entry
+    `SS$_DUPDSKQUOTA`, EXA of none `SS$_NODISKQUOTA`, the returned
+    entry's flags 1 and length 32, a single owner's request leaving WCC 0
+    (the program cleared it first, so whether VMS writes it there isn't
+    shown), MOD with each flag and with none, a wildcard MOD changing one
+    entry a request, LOCK_VOL and UNLK_VOL twice each `SS$_NORMAL`, DSA
+    and DSA again (`SS$_QFNOTACT`).
+- **P2B**: with the quotas off, ANALYZE/DISK_STRUCTURE still read
+  QUOTA.SYS and said INCQUOTA for [454,13], 5 blocks where it has none
+  (the usage MOD_USE gave), owner by number.

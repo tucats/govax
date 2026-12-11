@@ -38,10 +38,10 @@ import (
 const diskqPrompt = "DISKQ>"
 
 // DISKQUOTA's table: the owner in 18 columns, the usage in 13, the quota
-// in 18, the overdraft in 12.
+// in 18, the overdraft in 13 (62 columns, as VMS 7.1's rows).
 const (
 	diskqHeading = "     UIC          Usage        Permanent Quota   Overdraft Limit"
-	diskqRow     = "%-18s%-13d%-18d%-12d"
+	diskqRow     = "%-18s%-13d%-18d%-13d"
 )
 
 // RunDiskquota runs DISKQUOTA with command, the rest of the line that

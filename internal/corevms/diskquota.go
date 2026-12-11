@@ -2,6 +2,7 @@ package corevms
 
 import (
 	"encoding/binary"
+	"errors"
 
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmsdef"
@@ -42,9 +43,11 @@ import (
 // the UIC a wildcard ([g,*], [*,m], or every entry), and FIB$L_WCC holds
 // the search's context: 0 to start, and what the last call left there to
 // go on. Each call does one entry and returns it through p3/p4; the walk
-// ends with SS$_NODISKQUOTA. MOD changes what FIB$V_MOD_PERM, MOD_OVER,
+// ends with SS$_NODISKQUOTA, FIB$L_WCC then the file's number of records.
+// MOD changes what FIB$V_MOD_PERM, MOD_OVER,
 // and MOD_USE say, from the transfer block; MOD_USE only on a volume the
-// channel has locked.
+// channel has locked (SS$_ACCONFLICT otherwise). ENA needs FIB$W_FID to
+// name the quota file.
 //
 // What each needs is rms's (quotaentry.go, volumelock.go): ENA, DSA, and
 // LOCK_VOL SYSPRV, a system UIC, or the volume's ownership; ADD, MOD,
@@ -151,12 +154,13 @@ func (env *Environment) unlockChannel(c *channel) {
 	c.volLock = ""
 }
 
-// acpEnableQuota is FIB$C_ENA_QUOTA: the volume's quota file is opened
-// and its quotas enforced. govax's quota file is always
-// [000000]QUOTA.SYS;1, so the file the FIB names is not looked at
-// (unconfirmed: what VMS does with another file).
-func acpEnableQuota(env *Environment, req *ioRequest, _ *fib) ioStatus {
-	return quotaStatus(env.Mounts.EnableQuotasAs(env.Credentials(), diskDevice(req)))
+// acpEnableQuota is FIB$C_ENA_QUOTA: the quota file FIB$W_FID names is
+// opened and the volume's quotas enforced. A FIB without a file ID is
+// SS$_NOSUCHFILE, as VMS 7.1 said (testdata/dq164, round 2); govax's
+// quota file is always [000000]QUOTA.SYS, so another file is
+// SS$_NOSUCHFILE too (unconfirmed).
+func acpEnableQuota(env *Environment, req *ioRequest, f *fib) ioStatus {
+	return quotaStatus(env.Mounts.EnableQuotaFileAs(env.Credentials(), diskDevice(req), f.fid))
 }
 
 // acpDisableQuota is FIB$C_DSA_QUOTA: the volume's quotas are turned off
@@ -236,18 +240,18 @@ func (env *Environment) storeQuotaEntry(req *ioRequest, e rms.QuotaEntry) uint32
 }
 
 // acpAddQuota is FIB$C_ADD_QUOTA: an entry for the transfer block's UIC
-// with its permanent quota and overdraft, its usage 0 (unconfirmed:
-// whether VMS takes the block's usage).
+// with its usage, permanent quota, and overdraft (VMS 7.1 kept the
+// usage an ADD gave: testdata/dq164, round 2).
 func acpAddQuota(env *Environment, req *ioRequest, _ *fib) ioStatus {
 	t, st := env.acpTransfer(req)
 	if st != ssNormal {
 		return ioStatus{status: st}
 	}
 
-	_, err := env.Mounts.AddQuota(env.Credentials(), diskDevice(req), t.owner, rms.QuotaLimits{
+	_, err := env.Mounts.AddQuotaUsage(env.Credentials(), diskDevice(req), t.owner, rms.QuotaLimits{
 		PermQuota: t.permQuota, SetPermQuota: true,
 		Overdraft: t.overdraft, SetOverdraft: true,
-	})
+	}, t.usage)
 
 	return quotaStatus(err)
 }
@@ -267,9 +271,14 @@ func quotaPattern(t quotaTransfer, f *fib) (rms.QuotaPattern, bool) {
 // quotaWalk is EXA, MOD, and REM's common part: the transfer block read,
 // op done on the entries it picks from FIB$L_WCC's context (0 for a
 // single owner), the context past the entry stored back for a wildcard,
-// and the entry returned through p3/p4.
+// and the entry returned through p3/p4 with status (SS$_NORMAL, or what
+// REM says). The context is the entry's record number, counting from 1;
+// a walk that finds no more leaves the file's number of records there
+// with SS$_NODISKQUOTA, as VMS 7.1 did (testdata/dq164, round 2). A
+// request for a single owner leaves FIB$L_WCC alone.
 func (env *Environment) quotaWalk(req *ioRequest, f *fib,
 	op func(t quotaTransfer, p rms.QuotaPattern, context uint32) (rms.QuotaEntry, uint32, error),
+	status func(e rms.QuotaEntry) uint32,
 ) ioStatus {
 	t, st := env.acpTransfer(req)
 	if st != ssNormal {
@@ -285,6 +294,10 @@ func (env *Environment) quotaWalk(req *ioRequest, f *fib,
 
 	e, next, err := op(t, p, context)
 	if err != nil {
+		if wild && errors.Is(err, rms.ErrNoQuotaEntry) {
+			env.storeFIBLong(f, fibWCC, next)
+		}
+
 		return quotaStatus(err)
 	}
 
@@ -296,22 +309,27 @@ func (env *Environment) quotaWalk(req *ioRequest, f *fib,
 		return ioStatus{status: st}
 	}
 
-	return ioStatus{status: ssNormal}
+	if status == nil {
+		return ioStatus{status: ssNormal}
+	}
+
+	return ioStatus{status: status(e)}
 }
 
 // acpExamineQuota is FIB$C_EXA_QUOTA: the entry found is returned.
 func acpExamineQuota(env *Environment, req *ioRequest, f *fib) ioStatus {
 	return env.quotaWalk(req, f, func(_ quotaTransfer, p rms.QuotaPattern, context uint32) (rms.QuotaEntry, uint32, error) {
 		return env.Mounts.FindQuota(env.Credentials(), diskDevice(req), p, context)
-	})
+	}, nil)
 }
 
 // acpModifyQuota is FIB$C_MOD_QUOTA: the entry found is changed as
 // FIB$L_CNTRLVAL's MOD_ flags say and returned changed. MOD_USE on a
-// volume the channel hasn't locked is SS$_BADPARAM (unconfirmed).
+// volume the channel hasn't locked is SS$_ACCONFLICT, as VMS 7.1 said
+// (testdata/dq164, round 2).
 func acpModifyQuota(env *Environment, req *ioRequest, f *fib) ioStatus {
 	if f.cntrlval&fibMModUse != 0 && req.channel.volLock == "" {
-		return ioStatus{status: ssBadParam}
+		return ioStatus{status: ssAccConflict}
 	}
 
 	return env.quotaWalk(req, f, func(t quotaTransfer, p rms.QuotaPattern, context uint32) (rms.QuotaEntry, uint32, error) {
@@ -322,13 +340,29 @@ func acpModifyQuota(env *Environment, req *ioRequest, f *fib) ioStatus {
 			},
 			Usage: t.usage, SetUsage: f.cntrlval&fibMModUse != 0,
 		})
-	})
+	}, nil)
 }
 
 // acpRemoveQuota is FIB$C_REM_QUOTA: the entry found is removed and
-// returned as it was.
+// returned as it was. An entry whose usage isn't 0 is removed all the
+// same, the status SS$_OVRDSKQUOTA, a success that says blocks are still
+// charged to it (VMS 7.1's, removing an entry with a usage of 7 under a
+// quota of 144: testdata/dq164, round 2).
 func acpRemoveQuota(env *Environment, req *ioRequest, f *fib) ioStatus {
 	return env.quotaWalk(req, f, func(_ quotaTransfer, p rms.QuotaPattern, context uint32) (rms.QuotaEntry, uint32, error) {
 		return env.Mounts.RemoveQuota(env.Credentials(), diskDevice(req), p, context)
+	}, func(e rms.QuotaEntry) uint32 {
+		if e.Usage != 0 {
+			return ssOvrDskQuota
+		}
+
+		return ssNormal
 	})
 }
+
+// The statuses VMS 7.1 gave MOD_USE without the lock, and REM of an
+// entry in use.
+var (
+	ssAccConflict = vmsdef.Symbols["SS$_ACCONFLICT"]
+	ssOvrDskQuota = vmsdef.Symbols["SS$_OVRDSKQUOTA"]
+)

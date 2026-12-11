@@ -3099,7 +3099,12 @@ and DISABLE. Its HELP reads `SYS$HELP:DISKQUOTAHELP.HLB`.
 the wildcard and modify flags in `FIB$L_CNTRLVAL`, the context of a
 wildcard search in `FIB$L_WCC`, and `FIB$C_LOCK_VOL` and `UNLK_VOL`
 around a change of usage. `$FIBDEF` in govax's macro library defines
-them all. VMS 7.1 has no `$DQFDEF`, so define the quota record's
+them all. As on VMS 7.1: `FIB$L_WCC` is the entry's record number in
+QUOTA.SYS, and a search that finds no more returns `SS$_NODISKQUOTA`
+with the file's record count there; ADD takes the usage you give; REM
+of an entry still charged returns `SS$_OVRDSKQUOTA`, a success; a
+usage change without the lock is `SS$_ACCONFLICT`; and ENA needs the
+quota file's ID in `FIB$W_FID` (`SS$_NOSUCHFILE` without it). VMS 7.1 has no `$DQFDEF`, so define the quota record's
 offsets yourself (flags 0, UIC 4, usage 8, quota 12, overdraft 16; 32
 bytes).
 

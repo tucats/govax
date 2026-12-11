@@ -60,7 +60,7 @@ func TestDiskquota(t *testing.T) {
 
 	heading := "     UIC          Usage        Permanent Quota   Overdraft Limit\n"
 	row := func(owner string, usage, perm, over int) string {
-		return fmt.Sprintf("%-18s%-13d%-18d%-12d\n", owner, usage, perm, over)
+		return fmt.Sprintf("%-18s%-13d%-18d%-13d\n", owner, usage, perm, over)
 	}
 
 	want := heading +
