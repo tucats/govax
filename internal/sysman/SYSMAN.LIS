@@ -1,0 +1,5 @@
+%SYSMAN-I-QUOTA, disk quota statistics on device DUA1: --
+Node GOVAX
+     UIC                  Usage        Permanent Quota   Overdraft Limit
+[300,3]                   0            10                3           
+ 

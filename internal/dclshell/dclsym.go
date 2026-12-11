@@ -270,9 +270,10 @@ func (c *Interpreter) runForeign(spec, rest string) error {
 		return err
 	}
 
-	// MCR AUTHORIZE is govax's AUTHORIZE, in Go (authorize.go).
-	if builtinUtility(spec, true) {
-		return c.Authorize(rest)
+	// MCR AUTHORIZE is govax's AUTHORIZE, in Go (authorize.go); MCR
+	// SYSMAN and MCR DISKQUOTA are govax's too (sysman.go).
+	if name := builtinUtility(spec, true); name != "" {
+		return c.runBuiltinUtility(name, rest)
 	}
 
 	opts := machine.RunOptions{RunInits: c.machine.DefaultRunInits(), CommandLine: dclText(rest, true)}

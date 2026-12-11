@@ -1,7 +1,6 @@
 package dclcmd
 
 import (
-	"errors"
 	"fmt"
 
 	"github.com/tucats/govax/internal/rms"
@@ -104,17 +103,4 @@ func quotaDisplay(owner string, e rms.QuotaEntry, device string) string {
 }
 
 // quotaStatus is the system status of one of rms's quota errors.
-func quotaStatus(err error) uint32 {
-	switch {
-	case errors.Is(err, rms.ErrQuotaInactive):
-		return ssQFNOTACT
-	case errors.Is(err, rms.ErrNoQuotaEntry):
-		return ssNODISKQUOTA
-	case errors.Is(err, rms.ErrNoPrivilege):
-		return ssNOPRIV
-	case errors.Is(err, rms.ErrACPNotMounted):
-		return vmsdef.Symbols["SS$_DEVNOTMOUNT"]
-	}
-
-	return vmsdef.Symbols["SS$_BADPARAM"]
-}
+func quotaStatus(err error) uint32 { return rms.QuotaStatus(err) }

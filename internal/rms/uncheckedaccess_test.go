@@ -122,6 +122,7 @@ var checkedAccess = map[string]string{
 	"diskrepair.go:RemoveEntry":             "/REPAIR's writer: its access is MayRepair's, a system UIC, SYSPRV, or the volume's owner, as VMS's utility takes for locking the volume (Phase 163, subtask 6)",
 	"diskrepair.go:InsertEntry":             "/REPAIR's writer: its access is MayRepair's, a system UIC, SYSPRV, or the volume's owner, as VMS's utility takes for locking the volume (Phase 163, subtask 6)",
 	"diskrepair.go:LostDirectory":           "/REPAIR's writer: its access is MayRepair's, a system UIC, SYSPRV, or the volume's owner, as VMS's utility takes for locking the volume (Phase 163, subtask 6)",
+	"quotaentry.go:RemoveQuota":             "QuotaFile.Remove frees a quota entry, not a directory entry; its access, write to QUOTA.SYS, is checked first (Phase 164, subtask 7)",
 	"directory.go:readable":                 "the layer's question for DIRECTORY: reads the header it checks",
 	"selection.go:selectMatches":            "the file selection's owner and dates, of a file globChecked found; the command checks its own access after",
 	"save.go:RecordBackup":                  "BACKUP/RECORD's pass: checks the write access it needs (may) on the header it opens",

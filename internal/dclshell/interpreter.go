@@ -46,6 +46,11 @@ type Interpreter struct {
 	// copy. Nil, as in DCL's own tests, AUTHORIZE has no HELP.
 	AuthorizeHelp func() (help.Library, error)
 
+	// SysmanHelp opens SYSMAN's help library for its HELP command
+	// (sysman.go): SYS$HELP:SYSMANHELP.HLB or govax's own copy. Nil,
+	// SYSMAN has no HELP.
+	SysmanHelp func() (help.Library, error)
+
 	// OffloadAlways offloads a command's work with the instruction-count
 	// clock too (offload.go), for a test that holds the work at
 	// OffloadGate, which, when set, the work's goroutine calls first.
@@ -215,9 +220,10 @@ func (c *Interpreter) Run(fn string, opts machine.RunOptions) error {
 		return err
 	}
 
-	// RUN SYS$SYSTEM:AUTHORIZE is govax's AUTHORIZE, in Go (authorize.go).
-	if builtinUtility(fn, false) {
-		return c.Authorize(opts.CommandLine)
+	// RUN SYS$SYSTEM:AUTHORIZE is govax's AUTHORIZE, in Go (authorize.go),
+	// and so are SYSMAN and DISKQUOTA (sysman.go).
+	if name := builtinUtility(fn, false); name != "" {
+		return c.runBuiltinUtility(name, opts.CommandLine)
 	}
 
 	// Whatever an earlier image left to chain and nobody ran (one run

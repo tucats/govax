@@ -9,7 +9,9 @@ $!  the module DEBUG, the same text without the machine's commands. A change
 $!  to a topic that both have is made in both files.
 $!  SYS$HELP:UAFHELP.HLB, AUTHORIZE's HELP, is built from
 $!  SYS$SYSROOT:[SYSHLP.SOURCES.AUTHORIZE]AUTHORIZE.HLP, a module for each of its
-$!  commands. Each build is a new version of the library.
+$!  commands. SYS$HELP:SYSMANHELP.HLB, SYSMAN's HELP, is built the same way
+$!  from SYS$SYSROOT:[SYSHLP.SOURCES.SYSMAN]SYSMAN.HLP. Each build is a new
+$!  version of the library.
 $!
 $!  To change govax's help, edit a help file and run this procedure. To
 $!  add help of your own, LIBRARY/HELP/INSERT a module into HELPLIB.HLB,
@@ -25,8 +27,9 @@ $ set default sys$help
 $ library/create/help helplib.hlb [.sources]*.hlp
 $ library/create/help dbg$help.hlb [.sources.debug]*.hlp
 $ library/create/help uafhelp.hlb [.sources.authorize]*.hlp
+$ library/create/help sysmanhelp.hlb [.sources.sysman]*.hlp
 $ set default 'saved_default'
-$ write sys$output "HELPLIB.HLB, DBG$HELP.HLB, and UAFHELP.HLB built in SYS$HELP"
+$ write sys$output "HELPLIB.HLB, DBG$HELP.HLB, UAFHELP.HLB, and SYSMANHELP.HLB built in SYS$HELP"
 $ exit
 $!
 $ failed:

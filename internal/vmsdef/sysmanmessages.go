@@ -62,6 +62,10 @@ var utilityFacilities = []struct {
 		{"NOTIMEOUT", 'I', "no timeout period set", 0},
 		{"OUTPUT", 'I', "command execution on node !AS", 0},
 		{"PROFRESET", 'I', "profile on remote nodes has been reset to UAF defaults", 0},
+		// govax's own: SET ENVIRONMENT naming a node other than the
+		// local one, which govax, one node, can't send commands to
+		// (the phase doc's Decision 6).
+		{"NODEUNAVAIL", 'E', "node !AS is not available", 0},
 	}},
 	{"SMI", SMIFacility, []utilityMessage{
 		{"INVUIC", 'E', "invalid UIC specified", 0},

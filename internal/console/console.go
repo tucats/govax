@@ -79,6 +79,9 @@ func New(out io.Writer) *Console {
 
 	// AUTHORIZE's HELP reads SYS$HELP:UAFHELP.HLB, or govax's own copy.
 	c.AuthorizeHelp = func() (help.Library, error) { return c.cmd().UAFHelpLibrary(bootdata.UAFHelpLibrary) }
+
+	// SYSMAN's HELP reads SYS$HELP:SYSMANHELP.HLB, or govax's own copy.
+	c.SysmanHelp = func() (help.Library, error) { return c.cmd().OpenHelpLibrary("SYS$HELP:SYSMANHELP", bootdata.SysmanHelpLibrary) }
 	c.SystemDebugger = c.runSystemDebugger
 
 	return c

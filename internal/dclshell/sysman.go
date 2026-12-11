@@ -1,0 +1,143 @@
+package dclshell
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/tucats/govax/internal/dclcmd"
+	"github.com/tucats/govax/internal/sysman"
+)
+
+// This file is how DCL runs SYSMAN (docs/planning/PHASE-164 - disk
+// quotas.md, Decision 6): RUN SYS$SYSTEM:SYSMAN and MCR SYSMAN, which on
+// VMS run SYSMAN.EXE. govax's SYSMAN is Go (internal/sysman), run for the
+// process whose DCL this is, as AUTHORIZE is (authorize.go): its
+// credentials, its SYS$OUTPUT, its commands read as HELP's responses
+// are, and the process machinery DO, SPAWN, ATTACH, and @ need.
+
+// Sysman runs SYSMAN with command, the rest of the line: one command, or
+// a session at the SYSMAN> prompt. Its $STATUS is the one SYSMAN leaves.
+func (c *Interpreter) Sysman(command string) error {
+	u, ok := c.newSysman()
+	if !ok {
+		return c.machine.RequireInit()
+	}
+
+	defer c.EndHelpInput()
+
+	c.SetCommandStatus(u.Run(command), nil)
+
+	return nil
+}
+
+// newSysman is a SYSMAN for the process whose DCL this is; false before
+// INITIALIZE/MEMORY, when there's no process.
+func (c *Interpreter) newSysman() (*sysman.Utility, bool) {
+	if err := c.machine.RequireInit(); err != nil || c.RTL == nil {
+		return nil, false
+	}
+
+	env := c.RTL
+	session := c.ContainerSession
+
+	u := &sysman.Utility{
+		Mounts:      session.Mounts,
+		Logicals:    session.Logicals,
+		Credentials: env.Credentials(),
+		Node:        env.NodeName,
+		Out:         c.Out,
+		Read:        c.ReadHelpResponse,
+		Device: func(physical string) (bool, bool) {
+			if session.DeviceFileStructured == nil {
+				return true, true
+			}
+
+			disk, found := session.DeviceFileStructured(physical)
+
+			return found, disk
+		},
+		IdentifierValue: func(name string) (uint32, bool) {
+			v, status := env.IdentifierValue(name)
+
+			return v, status == 0
+		},
+		IdentifierName:   env.IdentifierName,
+		DefaultDirectory: c.defaultDirectoryText,
+		Directory:        c.tryDefault,
+		Do:               c.sysmanDo,
+		Spawn:            func(command string) error { return c.Spawn(SpawnOptions{Command: command}) },
+		Attach:           func(process string) error { return c.Attach(process, "") },
+		ReadProcedure:    c.readUtilityProcedure,
+		WriteListing:     c.writeListing,
+	}
+
+	if p := env.Process; p != nil {
+		u.Authorized = p.AuthorizedPrivileges
+	}
+
+	if c.SysmanHelp != nil {
+		u.Help = func(topic string) error { return c.utilityHelp(c.SysmanHelp, topic) }
+	}
+
+	return u, true
+}
+
+// defaultDirectoryText is the process's default directory as SHOW
+// DEFAULT's first line gives it.
+func (c *Interpreter) defaultDirectoryText() string {
+	first, _, _ := strings.Cut(c.ContainerSession.DefaultString(), "\n")
+
+	return strings.TrimSpace(first)
+}
+
+// tryDefault checks text as a default directory, as SET DEFAULT would
+// take it, and returns it as SHOW DEFAULT would show it; the process's
+// own default is left as it was.
+func (c *Interpreter) tryDefault(text string) (string, error) {
+	restore := c.ContainerSession.SaveDefault()
+	defer restore()
+
+	if err := c.setDefault(text); err != nil {
+		return "", err
+	}
+
+	return c.defaultDirectoryText(), nil
+}
+
+// setDefault is SET DEFAULT text, with its messages.
+func (c *Interpreter) setDefault(text string) error {
+	return (&dclcmd.Context{ContainerSession: c.ContainerSession}).SetDefault(text)
+}
+
+// sysmanDo is SYSMAN's DO: the command run in a subprocess, as SPAWN/WAIT
+// /NOLOG runs it, its default directory directory ("" for the
+// process's).
+func (c *Interpreter) sysmanDo(command, directory string) error {
+	if directory != "" {
+		restore := c.ContainerSession.SaveDefault()
+		defer restore()
+
+		if err := c.setDefault(directory); err != nil {
+			return err
+		}
+	}
+
+	return c.Spawn(SpawnOptions{Command: command, NoLog: true})
+}
+
+// readUtilityProcedure reads a utility's command procedure, for its @:
+// as DCL's @ finds it, .COM its default type.
+func (c *Interpreter) readUtilityProcedure(spec string) ([]string, error) {
+	src, err := c.openProcedure(spec, false)
+	if err != nil {
+		return nil, err
+	}
+
+	if src.file != nil && src.ownsFile {
+		if err := src.file.Close(); err != nil {
+			return nil, fmt.Errorf("closing %s: %w", src.name, err)
+		}
+	}
+
+	return src.records, nil
+}

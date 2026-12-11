@@ -41,12 +41,14 @@ const (
 )
 
 // HelpSources holds HELPLIB.HLB's help files, and DebugHelpSources, below
-// it, DBG$HELP.HLB's, and UAFHelpSources UAFHELP.HLB's (BUILDHELP.COM
-// builds the libraries from them).
+// it, DBG$HELP.HLB's, UAFHelpSources UAFHELP.HLB's, and SysmanHelpSources
+// SYSMANHELP.HLB's (BUILDHELP.COM builds the libraries from them).
 const (
 	HelpSources      = "[SYSTEM.SYSHLP.SOURCES]"
 	DebugHelpSources = "[SYSTEM.SYSHLP.SOURCES.DEBUG]"
 	UAFHelpSources   = "[SYSTEM.SYSHLP.SOURCES.AUTHORIZE]"
+
+	SysmanHelpSources = "[SYSTEM.SYSHLP.SOURCES.SYSMAN]"
 )
 
 // Examples holds example programs, and FcalcExamples, below it, fcalc's
@@ -79,7 +81,7 @@ var cliExampleFiles = []string{"ledger.pli", "ledger.cld", "ledgercmd.cld", "rea
 // Directories lists every directory on the volume, each after its parent,
 // the order they are made in.
 var Directories = []string{Root, SysExe, SysMgr, SysHlp, HelpSources, DebugHelpSources, UAFHelpSources,
-	Examples, FcalcExamples, PcalcExamples, CLIExamples, DCLSHRExamples, SysLib, Sources}
+	SysmanHelpSources, Examples, FcalcExamples, PcalcExamples, CLIExamples, DCLSHRExamples, SysLib, Sources}
 
 // PageFile is the default page file's place on the volume, by directory
 // and name (Decision 8). It isn't one of Files(): the page file's own
@@ -204,6 +206,7 @@ func Files() []File {
 		{Directory: SysHlp, Name: bootdata.HelpLibraryName(bootdata.HelpLibrary), Format: Binary, HelpLibrary: true, read: boot(bootdata.HelpLibrary)},
 		{Directory: SysHlp, Name: bootdata.HelpLibraryName(bootdata.DebugHelpLibrary), Format: Binary, HelpLibrary: true, read: boot(bootdata.DebugHelpLibrary)},
 		{Directory: SysHlp, Name: bootdata.HelpLibraryName(bootdata.UAFHelpLibrary), Format: Binary, HelpLibrary: true, read: boot(bootdata.UAFHelpLibrary)},
+		{Directory: SysHlp, Name: bootdata.HelpLibraryName(bootdata.SysmanHelpLibrary), Format: Binary, HelpLibrary: true, read: boot(bootdata.SysmanHelpLibrary)},
 
 		{Directory: SysLib, Name: strings.ToUpper(bootdata.StarletLibrary), Format: Binary, read: boot(bootdata.StarletLibrary)},
 		{Directory: SysLib, Name: "FTNRTL.EXE", Format: Binary, read: ftnrtlFile(ftnrtl.ImageFile)},
@@ -224,6 +227,7 @@ func Files() []File {
 	files = append(files, helpSources(HelpSources, bootdata.HelpSourceDir)...)
 	files = append(files, helpSources(DebugHelpSources, bootdata.DebugHelpSourceDir)...)
 	files = append(files, helpSources(UAFHelpSources, bootdata.UAFHelpSourceDir)...)
+	files = append(files, helpSources(SysmanHelpSources, bootdata.SysmanHelpSourceDir)...)
 
 	// fcalc's sources, and the procedure that builds FCALC.EXE from them.
 	for _, name := range fcalcSources() {

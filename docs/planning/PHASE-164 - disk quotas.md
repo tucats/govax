@@ -788,7 +788,7 @@ question.
    2026-12-11)
 7. **SYSMAN**: the utility, its grammar and HELP, the frame (Decision
    6), and the DISKQUOTA commands over rms's quota API, each with its
-   access rule; oracle tests on the probe's logs.
+   access rule; oracle tests on the probe's logs. (done 2026-12-11)
 7b. **DISKQUOTA.EXE** (Decision 14): the old utility over the same
    engine, its frame and words as pass 3 shows them; oracle tests.
 8. **`IO$_ACPCONTROL`**: the six quota functions and LOCK_VOL/UNLK_VOL
@@ -1083,10 +1083,54 @@ question.
     test confirmed A.7's item 4 in govax: SYSTEM (EXQUOTA) giving a file
     to an owner without room changes the owner uncharged.
 
+- Subtask 7: SYSMAN (`internal/sysman`, `sysman.dcl`, SYSMANHELP.HLB).
+  - **rms's quota API completed** (`quotaentry.go`): `QuotaPattern`
+    (FIB$V_ALL_MEM and ALL_GRP), `FindQuota` with a context (the walk
+    stops at the first entry not the process's own when it may not read
+    the file, as DISKQUOTA.EXE's `SHOW *` did for TESTER),
+    `ModifyQuota`, `RemoveQuota`, `RebuildQuotas` (NOSUCHFILE with no
+    file; QFNOTACT with the file there and quotas off, unconfirmed),
+    `EnableQuotasAs` and `DisableQuotasAs` (SYSPRV, a system UIC, or the
+    volume's owner), and `QuotaStatus`, the one map from these errors
+    to SS$_ statuses (SHOW QUOTA's now too). `Session.SaveDefault`
+    puts a default directory back after DO.
+  - **The utility**: run by `RUN SYS$SYSTEM:SYSMAN` and `MCR SYSMAN`
+    (dclshell's `builtinUtility` now names which utility), NOOPER and its
+    status %X12A98644 without OPER, `SYSMAN> ` until EXIT or Ctrl/Z, a
+    command after MCR SYSMAN run alone (govax's). CLI's IVVERB and IVKEYW
+    as VMS printed them. Every DISKQUOTA text of A.7's item 5: NODERR
+    over the cause, SMI's INVUIC, INVPERMQUOTA and INVOVERQUOTA (a value
+    past %X7FFFFFFF, govax's line), DCL's NUMBER, `_UIC: ` asked again,
+    SHOW's table to the column (owner 26, usage 13, quota 18, overdraft
+    12, then a line of one space), `/OUTPUT` (SYSMAN.LIS, .LIS default),
+    wildcards `*`, `[*,*]`, `[g,*]`, `[*,m]`, the device errors
+    (NOSUCHDEV, ILLIOFUNC for NLA0:, DEVNOTMOUNT for an unmounted disk,
+    unconfirmed). The frame: SHOW ENVIRONMENT, SHOW TIMEOUT, SHOW PROFILE
+    (each privilege by name, bit 13 ALTPRI as VMS's SYSMAN named it),
+    SET PROFILE/DEFAULT (checked as SET DEFAULT would take it) and
+    /PRIVILEGES (NOname, ALL, held to the authorized), DO (OUTPUT, then
+    the command in a SPAWN/WAIT/NOLOG subprocess whose default is the
+    profile's), SPAWN, ATTACH, `@` (.COM default, EXIT ends the
+    procedure), HELP over SYSMANHELP.HLB (on the system volume, its
+    source in `[SYSHLP.SOURCES.SYSMAN]`, BUILDHELP.COM builds it).
+  - **govax's choices, unconfirmed**: SET ENVIRONMENT/NODE naming
+    another node asks `Remote Password: ` as VMS did, then says
+    `%SYSMAN-E-NODEUNAVAIL, node NOSUCH is not available` (a govax
+    message); `/OUTPUT`'s bare name goes in the profile's directory
+    once one is set; a SHOW that fails after some rows prints them, then
+    NODERR; owners take wildcards only in SHOW; SET PROFILE/PRIVILEGES
+    changes what DISKQUOTA's commands are checked with, not DO's
+    subprocess.
+  - Tests: `sysman`'s `TestSysmanBeforeCreate` (M1A), `TestSysmanEntries`
+    (M2A and M3A), `TestSysmanFrame`, end to end through a command
+    procedure; `rms`'s `TestQuotaPatterns`.
+
 ## Where things stand
 
-- Subtask 7 next: SYSMAN, over `rms/quotaentry.go` (MODIFY, REMOVE,
-  wildcard examine, ENABLE/DISABLE's access, REBUILD still to add).
+- Subtask 7b next: DISKQUOTA.EXE over `internal/sysman`'s engine
+  (`device`, `parseOwner`, `quotaEntries`, `volumeCommand`), its own
+  frame and DISKQ messages; add "DISKQUOTA" to dclshell's
+  `builtinUtilities`.
 - Subtask 8's constants are in `internal/vmsdef` (the fourth pass).
 - Unseen, govax's choice: whether the overdraft's last cut extend is
   the file system's or RMS's (A.7's item 3); `HELP SHOW` in

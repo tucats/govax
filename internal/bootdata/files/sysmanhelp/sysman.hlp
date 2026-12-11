@@ -1,0 +1,361 @@
+1 @
+
+   Runs a command procedure of SYSMAN commands: each line of the file is
+   a SYSMAN command, as if typed at the SYSMAN> prompt.  A line that
+   starts with an exclamation point is a comment.
+
+   Format
+
+     @filespec
+
+   The file's default type is .COM.
+
+1 ATTACH
+
+   Transfers control of the terminal from SYSMAN to another process of
+   the job, as DCL's ATTACH does.
+
+   Format
+
+     ATTACH process-name
+
+1 DISKQUOTA
+
+   Manages the disk quotas of a volume: its quota file,
+   [000000]QUOTA.SYS, which holds an entry for each owner (a UIC, or a
+   resource identifier) giving the blocks its files use, its permanent
+   quota, and its overdraft.
+
+   While a volume's quotas are enabled, the file system charges each
+   file's blocks, and one block for its header, to the file's owner.  A
+   file can't be created while its owner's usage is at or over the
+   permanent quota, and a file open for writing can be extended past
+   the quota only once an extension has been refused, and then only to
+   the quota plus the overdraft.  The EXQUOTA privilege lifts the limits;
+   the blocks are still counted.
+
+   MOUNT enables a volume's quotas when it has a quota file, unless
+   /NOQUOTA is given.  Each command works on the volume that /DEVICE
+   names, by default that of the profile's default directory (SET
+   PROFILE), or else of the current default directory.
+
+   An error is reported as returned from the node, with its cause on the
+   line below it:
+
+     %SYSMAN-I-NODERR, error returned from node GOVAX
+     -SYSTEM-F-QFNOTACT, disk quotas not enabled on this volume
+
+   owner is a UIC ([300,1], [PROT93,TESTER], [TESTER]), a user name, or
+   a resource identifier's name.  A UIC whose group or member is not
+   octal, or a name that isn't an identifier, causes
+   -SMI-E-INVUIC, invalid UIC specified.
+
+2 ADD
+
+   Adds an entry to the quota file for an owner, its usage 0.  The
+   permanent quota and the overdraft not given are [0,0]'s.  Requires
+   write (W) access to the quota file.  An owner with an entry already
+   causes -SYSTEM-F-DUPDSKQUOTA.
+
+   Format
+
+     DISKQUOTA ADD owner
+
+3 Qualifiers
+/DEVICE
+
+      /DEVICE=device-name
+
+   The volume's device.
+
+/OVERDRAFT
+
+      /OVERDRAFT=value
+
+   The blocks the owner may use past the permanent quota, from 0 to
+   2147483647.
+
+/PERMQUOTA
+
+      /PERMQUOTA=value
+
+   The blocks the owner may use, from 0 to 2147483647.
+
+3 Example
+
+     SYSMAN> DISKQUOTA ADD [300,1]/PERMQUOTA=500/OVERDRAFT=50/DEVICE=DUA1:
+
+2 CREATE
+
+   Creates the quota file of a volume that has none, and enables its
+   quotas.  The file holds one entry, [0,0], whose permanent quota of
+   1000 blocks and overdraft of 100 are what ADD and REBUILD give an
+   owner by default.  The usage of files already on the volume is not
+   counted until REBUILD.  Requires write (W) access to the master file
+   directory, and the SYSPRV privilege, a system UIC, or ownership of the
+   volume.  A volume with a quota file causes -SYSTEM-W-DUPFILENAME.
+
+   Format
+
+     DISKQUOTA CREATE
+
+3 Qualifiers
+/DEVICE
+
+      /DEVICE=device-name
+
+   The volume's device.
+
+2 DELETE
+
+   The same as DISKQUOTA REMOVE.
+
+   Format
+
+     DISKQUOTA DELETE owner
+
+2 DISABLE
+
+   Suspends a volume's quotas until DISKQUOTA ENABLE or the volume's
+   next mount.  Nothing is charged while they are suspended, so REBUILD
+   should follow ENABLE.  Requires the SYSPRV privilege, a system UIC, or
+   ownership of the volume.
+
+   Format
+
+     DISKQUOTA DISABLE
+
+3 Qualifiers
+/DEVICE
+
+      /DEVICE=device-name
+
+   The volume's device.
+
+2 ENABLE
+
+   Resumes the quotas of a volume whose quotas are suspended, as after
+   DISKQUOTA DISABLE or MOUNT/NOQUOTA.  Requires the SYSPRV privilege, a
+   system UIC, or ownership of the volume.  Quotas already enabled cause
+   -SYSTEM-F-QFACTIVE, and a volume with no quota file
+   -SYSTEM-W-NOSUCHFILE.
+
+   Format
+
+     DISKQUOTA ENABLE
+
+3 Qualifiers
+/DEVICE
+
+      /DEVICE=device-name
+
+   The volume's device.
+
+2 MODIFY
+
+   Changes an owner's permanent quota or overdraft.  A quota below the
+   owner's usage is allowed: the owner can create no files until its
+   usage falls below it.  Requires write (W) access to the quota file.
+
+   Format
+
+     DISKQUOTA MODIFY owner
+
+3 Qualifiers
+/DEVICE
+
+      /DEVICE=device-name
+
+   The volume's device.
+
+/OVERDRAFT
+
+      /OVERDRAFT=value
+
+   The new overdraft.
+
+/PERMQUOTA
+
+      /PERMQUOTA=value
+
+   The new permanent quota.
+
+2 REBUILD
+
+   Counts every owner's usage again from the volume's file headers, and
+   adds an entry, with [0,0]'s quota and overdraft, for each owner of
+   files that has none.  Requires write (W) access to the quota file,
+   and the SYSPRV privilege, a system UIC, or ownership of the volume.
+
+   Format
+
+     DISKQUOTA REBUILD
+
+3 Qualifiers
+/DEVICE
+
+      /DEVICE=device-name
+
+   The volume's device.
+
+2 REMOVE
+
+   Removes an owner's entry from the quota file.  The owner can then
+   create no files on the volume, unless it holds the EXQUOTA privilege.
+   Requires write (W) access to the quota file.  An owner with no entry
+   causes -SYSTEM-F-NODISKQUOTA.
+
+   Format
+
+     DISKQUOTA REMOVE owner
+
+3 Qualifiers
+/DEVICE
+
+      /DEVICE=device-name
+
+   The volume's device.
+
+2 SHOW
+
+   Displays quotas, overdrafts, and usage counts.
+
+   Requires no additional privileges to display your own quota,
+   overdraft, and usage count, but otherwise requires read (R) access to
+   the quota file.
+
+   Format
+
+     DISKQUOTA SHOW owner
+
+3 Parameter
+
+   owner
+
+   The owner, or a wildcard: * or [*,*] for every entry, [g,*] for
+   every member of a group, [*,m] for member m of every group.  With no
+   owner, SYSMAN asks for one.
+
+3 Qualifiers
+/DEVICE
+
+      /DEVICE=device-name
+
+   The volume's device.
+
+/OUTPUT
+
+      /OUTPUT[=filespec]
+
+   Writes the display to a file, SYSMAN.LIS by default, instead of the
+   terminal.
+
+3 Example
+
+     SYSMAN> DISKQUOTA SHOW */DEVICE=DUA1:
+     %SYSMAN-I-QUOTA, disk quota statistics on device DUA1: --
+     Node GOVAX
+          UIC                  Usage        Permanent Quota   Overdraft Limit
+     [0,0]                     0            1000              100
+     [SYSTEM]                  29           1000              100
+     [PROT93,TESTER]           2            1000              100
+
+1 DO
+
+   Runs a DCL command on each node of the environment: on govax, the
+   local node.  The command runs in a subprocess whose default directory
+   is the profile's (SET PROFILE/DEFAULT), and its output follows the
+   line
+
+     %SYSMAN-I-OUTPUT, command execution on node GOVAX
+
+   Format
+
+     DO command-line
+
+1 EXIT
+
+   Leaves SYSMAN, as Ctrl/Z does.
+
+   Format
+
+     EXIT
+
+1 Overview
+
+   SYSMAN, the System Management utility, manages a system from one
+   place.  govax's SYSMAN has the DISKQUOTA commands, which manage the
+   disk quotas of a volume, and the commands around them: DO, SET and
+   SHOW ENVIRONMENT, SET and SHOW PROFILE, SHOW TIMEOUT, SPAWN, ATTACH,
+   @, HELP, and EXIT.  SYSMAN requires the OPER privilege.
+
+   Run it with
+
+     $ RUN SYS$SYSTEM:SYSMAN
+
+   or MCR SYSMAN.  It prompts SYSMAN> for each command.
+
+1 SET
+
+   Sets the environment that SYSMAN's commands work in.
+
+2 ENVIRONMENT
+
+   Sets the nodes SYSMAN's commands go to.  govax is one node, so the
+   environment is always the local node; naming another node is
+   refused.
+
+   Format
+
+     SET ENVIRONMENT [/NODE=(node-name[,...])] [/CLUSTER]
+
+2 PROFILE
+
+   Sets the default directory and the privileges SYSMAN's commands use:
+   the directory DO's commands run in and whose device DISKQUOTA's
+   commands use when /DEVICE is not given, and the privileges DISKQUOTA's
+   commands are checked with.  Privileges can only be ones the process
+   is authorized to have.
+
+   Format
+
+     SET PROFILE [/DEFAULT=directory] [/PRIVILEGES=(privilege[,...])]
+
+1 SHOW
+
+   Shows SYSMAN's environment.
+
+2 ENVIRONMENT
+
+   Shows the nodes SYSMAN's commands go to.
+
+     %SYSMAN-I-ENV, current command environment:
+             Local node only
+
+2 PROFILE
+
+   Shows the profile's default directory and privileges, one privilege a
+   line.
+
+2 TIMEOUT
+
+   Shows how long SYSMAN waits for a node to answer.  govax has only the
+   local node, which always answers:
+
+     %SYSMAN-I-NOTIMEOUT, no timeout period set
+
+1 SPAWN
+
+   Creates a subprocess, as DCL's SPAWN does, to run a command or to
+   give you DCL until you log out of it.
+
+   Format
+
+     SPAWN [command-line]
+
+1 Usage_Summary
+
+   Run SYSMAN with RUN SYS$SYSTEM:SYSMAN or MCR SYSMAN, and type its
+   commands at the SYSMAN> prompt.  EXIT or Ctrl/Z leaves it.  SYSMAN
+   requires the OPER privilege; each DISKQUOTA command checks its own
+   access too.

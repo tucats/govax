@@ -33,7 +33,7 @@ func (c *Interpreter) runSystemImage(image, text string) error {
 
 	// MCR AUTHORIZE is govax's AUTHORIZE, in Go (authorize.go), which
 	// runForeign recognizes by the bare name.
-	if spec == "" || builtinUtility(spec, true) {
+	if spec == "" || builtinUtility(spec, true) != "" {
 		return c.runForeign(spec, text)
 	}
 
@@ -87,7 +87,7 @@ func (c *Interpreter) imageThere(image string) bool {
 		return false
 	}
 
-	if builtinUtility(spec, true) {
+	if builtinUtility(spec, true) != "" {
 		return true
 	}
 

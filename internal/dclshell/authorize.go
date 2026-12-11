@@ -67,7 +67,13 @@ const authorizeHelpWidth = 80
 // HELP does, the responses read as DCL's HELP reads them (a procedure's
 // data lines, or the terminal).
 func (c *Interpreter) authorizeHelp(topic string) error {
-	lib, err := c.AuthorizeHelp()
+	return c.utilityHelp(c.AuthorizeHelp, topic)
+}
+
+// utilityHelp is a utility's HELP: topic looked up in the help library
+// open opens, as authorizeHelp says.
+func (c *Interpreter) utilityHelp(open func() (help.Library, error), topic string) error {
+	lib, err := open()
 	if err != nil {
 		return err
 	}
@@ -113,12 +119,15 @@ func (c *Interpreter) writeListing(name string, lines []string) error {
 	return err
 }
 
-// builtinUtility reports whether spec, an image MCR, RUN, or a foreign
-// command names, is one of govax's utilities written in Go, which it
-// runs in place of an image: AUTHORIZE, as SYS$SYSTEM:AUTHORIZE[.EXE]
+// builtinUtilities are govax's utilities written in Go, which it runs in
+// place of their images: AUTHORIZE (authorize.go) and SYSMAN (sysman.go).
+var builtinUtilities = []string{"AUTHORIZE", "SYSMAN"}
+
+// builtinUtility is the name of the utility in builtinUtilities that spec,
+// an image MCR, RUN, or a foreign command names, as SYS$SYSTEM:name[.EXE]
 // names it, or bare ("MCR AUTHORIZE") where bare is allowed, since MCR's
-// default directory is SYS$SYSTEM.
-func builtinUtility(spec string, bare bool) bool {
+// default directory is SYS$SYSTEM; "" for any other image.
+func builtinUtility(spec string, bare bool) string {
 	s := strings.ToUpper(strings.Trim(strings.TrimSpace(spec), `"`))
 
 	if i := strings.IndexByte(s, ';'); i >= 0 {
@@ -127,12 +136,22 @@ func builtinUtility(spec string, bare bool) bool {
 
 	s = strings.TrimSuffix(s, ".EXE")
 
-	switch s {
-	case "SYS$SYSTEM:AUTHORIZE":
-		return true
-	case "AUTHORIZE":
-		return bare
+	for _, name := range builtinUtilities {
+		if s == "SYS$SYSTEM:"+name || bare && s == name {
+			return name
+		}
 	}
 
-	return false
+	return ""
+}
+
+// runBuiltinUtility runs the utility name, from builtinUtilities, with
+// the rest of its command line.
+func (c *Interpreter) runBuiltinUtility(name, command string) error {
+	switch name {
+	case "SYSMAN":
+		return c.Sysman(command)
+	}
+
+	return c.Authorize(command)
 }
