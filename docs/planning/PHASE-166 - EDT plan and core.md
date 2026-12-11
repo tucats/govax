@@ -778,7 +778,7 @@ that drive it.
    dates, file IDs, and Ctrl/T's line read as any. The cases of later
    phases (WRITE, SHOW, DUMP's VFC bytes aside) are listed as theirs and
    only reported. The engine's own tests of the same cases in
-   `internal/edt`, with a fake terminal.
+   `internal/edt`, with a fake terminal. (done 2026-12-11)
 7. **Documents.** `internal/edt`'s doc.go, CLAUDE.md's map, PLAN.md's
    index, USERS-GUIDE.md's EDT section begun (and EDIT/HOST,
    `/READ_ONLY`, `vax.editor.default`), HELP EDIT, DEVIATIONS.md
@@ -887,8 +887,9 @@ Subtasks 1 to 5 are done: the survey and its probe, the command with
 its terminal (EDIT/EDT reaches `internal/edt`), the buffer model
 (`internal/edt/buffer`), files in and out (the start, EXIT, and their
 messages), and line mode's frame (the parser, ranges, TYPE, the implied
-TYPE, INSERT, EXIT, QUIT, with VMS's bytes). Next is subtask 6, the
-oracle.
+TYPE, INSERT, EXIT, QUIT, with VMS's bytes), and the oracle
+(`TestEDT166Oracle`: 26 of the probe's 48 cases match VMS, the other 22
+listed as later phases' or not EDT's). Next is subtask 7, the documents.
 Unconfirmed so far, for Phase 167's probe or DEVIATIONS.md: the numbers
 INSERT gives past 0.01, and five fraction digits as the limit (what EDT
 does with no number left between two lines); numbers from a line with
@@ -1123,3 +1124,35 @@ ending EDT.
   summary and leaving sequence), `TestEDTFiles` now with a line a fixed
   file can't take (RSZ, EDT staying, no `.TMP` left), and the keys and
   procedure tests' expectations for the new bytes.
+- Subtask 6 done: the oracle. multitest's `TestEDT166Oracle` types the
+  three scripts' keys at a driven console with `SYS$SYSDEVICE` as one
+  script (the console's session ends with a script), each key after a
+  WAIT INPUT, each `CASE` note after one too, the probe's WAITs and
+  SLEEPs dropped; a `NOTE "SCRIPT name"` marks where each part begins.
+  Each case is compared whole, its steps' output joined (where an echo's
+  line ends falls before or after the next key, as DCL's and CREATE's
+  reads prompt), NULs dropped and each CR/LF run holding an LF made one
+  (as `TestTT143Compare`), a newline before DCL's `$ ` dropped, the
+  dates, file IDs, and Ctrl/T's line read as any. Line mode's own bytes
+  stay held exactly by `internal/edt`'s transcripts and
+  `TestEDTLineModeBytes`. Before edt166c, a Ctrl/Z and QUIT end the
+  insert state edt166b's B10 left (the VAX began edt166c at a new login).
+  `GOVAX_EDT166_DUMP=dir` writes both sides of each case that differs.
+- 26 cases match. The 22 that don't are listed in `edt166Theirs`, each
+  checked whole: Phase 167's commands (S as SUBSTITUTE's "Invalid
+  string", DELETE at EDT's prompt, WRITE, SHOW, SHOW TEXT's caret after
+  the word), the journal (Phase 171: LETTER.JOU in DIRECTORY and
+  F$SEARCH), DUMP's layout and a file's allocation (the VAX's cluster of
+  3), CREATE/FDL's indexed file's EOF, the VAX's own setup (S01), and
+  edt166b's B11, spoiled on the VAX and run again as edt166c's.
+- Three fixes found on the way. EXIT's summary and its `.TMP` named the
+  device `DUA0:`; VMS keeps the concealed `SYS$SYSDEVICE:` the name was
+  given with, as RMS's resultant name does (`edtFiles.shownName`, the
+  input's name too). A script's WAIT INPUT just after a key could be met
+  by the wait the key ended (the machine's idle flag set before the key):
+  `ScriptTerminal.Feed` clears it first, so a Ctrl/C at a read that stays
+  armed is acted on before the next key (C02 typed Ctrl/C, Ctrl/T, and
+  Ctrl/Z in the wrong order without it). And VMS's DCL prompt begins with
+  CR LF, so after EDT's leaving sequence the prompt is a line down;
+  govax's prompt has no CR LF of its own: DCL's, for DEVIATIONS.md
+  (subtask 7).

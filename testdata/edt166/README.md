@@ -121,7 +121,15 @@ terminal is left at VT100, 80 × 24, with Ctrl/T and Ctrl/Y enabled.
 
 ## The oracle
 
-`internal/console`'s EDT oracle (Phase 166's subtask 6, once written)
-splits the capture at its `CASE` notes, runs each case's commands on
-govax, and compares EDT's output line for line (the dates and times in
-DIRECTORY's and Ctrl/T's output aside).
+`TestEDT166Oracle` (`internal/multitest/edt166oracle_test.go`) types the
+three scripts' keys at govax's console, in order, as one script: each
+key when the terminal reads, the scripts' WAITs and SLEEPs dropped.
+It splits govax's capture and VMS's at the `CASE` notes and compares
+each case whole: NULs dropped, each run of CRs and LFs holding an LF made
+one, a newline before DCL's `$ ` dropped, and dates, file IDs, and
+Ctrl/T's line read as any. Line mode's own bytes are held exactly by
+`internal/edt`'s tests and `TestEDTLineModeBytes`. The cases that differ
+for want of a later phase (WRITE, SHOW, SUBSTITUTE, the journal) or of
+what isn't EDT's (DUMP's layout, the VAX's setup) are listed in the
+test's `edt166Theirs` with their reasons, and reported without failing.
+`GOVAX_EDT166_DUMP=dir` writes both sides of each case that differs.

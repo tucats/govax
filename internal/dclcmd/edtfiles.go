@@ -78,7 +78,7 @@ func (f *edtFiles) Open(spec string) (*edt.InputFile, error) {
 		return nil, f.openIn(err, spec)
 	}
 
-	file := &edt.InputFile{Name: in.Name, NotText: in.NotText, Keep: in.Format}
+	file := &edt.InputFile{Name: f.shownName(in.Name, spec), NotText: in.NotText, Keep: in.Format}
 
 	file.Lines = make([]string, len(in.Lines))
 	for i, l := range in.Lines {
@@ -167,13 +167,39 @@ func (f *edtFiles) Write(req edt.WriteRequest) (string, error) {
 	made, err := s.WriteEDTFile(loc, out)
 	if err != nil {
 		if w, ok := rms.IsEDTWriteError(err); ok {
-			return "", &edt.WriteError{Name: w.Name, Text: f.reasons(w.Err, w.Name, loc.Host)}
+			name := f.shownName(w.Name, loc.Name)
+
+			return "", &edt.WriteError{Name: name, Text: f.reasons(w.Err, name, loc.Host)}
 		}
 
 		return "", f.createError(err, shown)
 	}
 
-	return made.Name, nil
+	return f.shownName(made.Name, loc.Name), nil
+}
+
+// shownName is a volume file's name as EDT shows it: its device and
+// directory as spec gave them (a concealed device, SYS$SYSDEVICE:, kept,
+// as RMS's resultant name keeps it; A.5's I02), its name, type, and
+// version as found or made.
+func (f *edtFiles) shownName(name, spec string) string {
+	if f.host {
+		return name
+	}
+
+	s := f.c.ContainerSession
+
+	at, _, err := s.Parse(spec, "", "", true, false)
+	if err != nil {
+		return name
+	}
+
+	file, _, err := s.Parse(name, "", "", true, false)
+	if err != nil {
+		return name
+	}
+
+	return at.Device + at.Directory + file.Name + file.Type + file.Version
 }
 
 // outputName is where the file req names goes, and the name EDT shows if

@@ -97,7 +97,18 @@ func (s *ScriptTerminal) signal() {
 }
 
 // Feed types keys at the line.
-func (s *ScriptTerminal) Feed(keys []byte) { s.line.Feed(string(keys)) }
+//
+// The machine isn't idle from here until it has taken the keys and waits
+// again: its idle flag, set when it began to wait, is cleared first, so
+// that a WAIT INPUT just after a key (a Ctrl/C at a read that stays
+// armed until the key is acted on) isn't met by the wait the key ends.
+func (s *ScriptTerminal) Feed(keys []byte) {
+	if sys := s.sys.Load(); sys != nil {
+		sys.idleNow.Store(false)
+	}
+
+	s.line.Feed(string(keys))
+}
 
 // Output is everything the line has been sent so far, not copied: the
 // caller reads it and never changes it.

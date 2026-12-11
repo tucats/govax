@@ -1,0 +1,371 @@
+package multitest_test
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"testing"
+
+	"github.com/tucats/govax/internal/multitest"
+	"github.com/tucats/govax/internal/termscript"
+	"github.com/tucats/govax/internal/testproc"
+)
+
+// The EDT probe's oracle (docs/planning/PHASE-166 - EDT plan and core.md,
+// subtask 6). testdata/edt166's three scripts typed their keys at VMS 7.1
+// on simh, and vax/*.capture is what VMS sent. TestEDT166Oracle types the
+// same keys at govax's driven console, each when the terminal reads (so
+// that timing plays no part: the scripts' WAITs and SLEEPs are dropped),
+// and holds what govax writes after each key typed to what VMS wrote,
+// case by case. The three run in turn on one system, as they ran on the
+// VAX, each using the files the one before left.
+
+// edt166Scripts are the probe's scripts and their captures, in the order
+// they ran.
+var edt166Scripts = []string{"edt166", "edt166b", "edt166c"}
+
+// edt166Theirs are the cases whose output differs from VMS's for want of
+// what a later phase builds, or of what isn't EDT's, with the reason; the
+// oracle reports them and doesn't fail. Every other case must match.
+var edt166Theirs = map[string]string{
+	"edt166 S01": "the VAX's own setup (its terminal's speed, INSTALL LIST, no SYS$LOGIN on the console)",
+
+	// Phase 167's commands: SUBSTITUTE (S alone is its "Invalid
+	// string"), DELETE, WRITE, SHOW.
+	"edt166 C01":  "S is SUBSTITUTE's (Phase 167)",
+	"edt166 Q05":  "DELETE's /NOLOG at EDT's prompt (Phase 167), and the journal",
+	"edt166 W01":  "WRITE (Phase 167)",
+	"edt166c B11": "WRITE (Phase 167)",
+	"edt166 V01":  "SHOW (Phase 167)",
+	"edt166b B03": "SHOW FILES (Phase 167)",
+	"edt166b B09": "SHOW BUFFER, and SHOW TEXT's caret (Phase 167)",
+
+	// The journal (Phase 171): LETTER.JOU in DIRECTORY's listings, and
+	// F$SEARCH's.
+	"edt166 C03":  "the journal (Phase 171)",
+	"edt166 C04":  "the journal (Phase 171)",
+	"edt166 I02":  "the journal (Phase 171)",
+	"edt166 X01":  "the journal (Phase 171)",
+	"edt166 X02":  "the journal (Phase 171)",
+	"edt166 Q01":  "the journal (Phase 171)",
+	"edt166 Q02":  "the journal (Phase 171)",
+	"edt166 Q03":  "the journal (Phase 171)",
+	"edt166b B01": "the journal (Phase 171)",
+	"edt166b B04": "the journal (Phase 171)",
+	"edt166b B05": "the journal (Phase 171)",
+	"edt166b B06": "the journal (Phase 171)",
+	"edt166c C00": "the journal (Phase 171)",
+	"edt166 Z01":  "the journal (Phase 171), WRITE's files (Phase 167), IDX.DAT's size",
+
+	// Not EDT's: DUMP's layout (its form feed, its columns at 80) and a
+	// file's allocation (3 blocks on the VAX, the volume's cluster), and
+	// CREATE/FDL's indexed file's EOF.
+	"edt166 N01":  "DUMP's layout and the file's allocation, not EDT's",
+	"edt166b B07": "DUMP's layout and the file's allocation, not EDT's",
+	"edt166b B08": "DUMP's layout and the file's allocation, not EDT's",
+	"edt166 F01":  "CREATE/FDL's indexed file's EOF block, not EDT's",
+
+	// The VAX's run spoiled here: its keys went on into B10's insert
+	// state, where nothing was echoed; edt166c runs B10 to B12 again.
+	"edt166b B11": "spoiled on the VAX (edt166c's B11 is its rerun)",
+}
+
+// edt166Recover are the keys typed before a script, outside its cases,
+// to bring the console to where the VAX was when the script began.
+// edt166b's B10 left EDT in INSERT's insert state, where its B11 stayed
+// on the VAX too (the case its keys spoiled); edt166c began at a new
+// login, so here a Ctrl/Z ends the insert and QUIT the session.
+var edt166Recover = map[string]string{
+	"edt166c": "WAIT INPUT\nKEY CTRL/Z\nWAIT INPUT\nTYPE \"QUIT\"\n",
+}
+
+// edt166Statement matches a capture's statement line: its number, word,
+// and the rest.
+var edt166Statement = regexp.MustCompile(`^# (\d+) (TYPE|KEY|NOTE|WAIT|SLEEP|INTERACT|SET|SEND)\b ?(.*)$`)
+
+// edt166Convert is a probe script with its keys typed when the terminal
+// reads: each TYPE and KEY after a WAIT INPUT, its NOTEs kept, the rest
+// (its pacing, its WAITs, the INTERACT) dropped.
+func edt166Convert(name, src string) string {
+	var out strings.Builder
+
+	out.WriteString("NOTE \"SCRIPT " + name + "\"\n")
+	out.WriteString(edt166Recover[name])
+
+	for _, line := range strings.Split(src, "\n") {
+		word, _, _ := strings.Cut(strings.TrimSpace(line), " ")
+
+		switch word {
+		case "TYPE", "KEY":
+			out.WriteString("WAIT INPUT\n" + line + "\n")
+		case "NOTE":
+			// What the last key brought is the last case's: the NOTE
+			// waits for it, as the probe's WAITs did.
+			out.WriteString("WAIT INPUT\n" + line + "\n")
+		}
+	}
+
+	out.WriteString("WAIT INPUT\n")
+
+	return out.String()
+}
+
+// edt166Step is a key typed (a TYPE or KEY statement) and what came after
+// it, up to the next.
+type edt166Step struct {
+	statement string
+	output    string
+}
+
+// edt166Split splits a capture into its cases: each case's steps, by the
+// case's identifier (S01, E01, ...).
+func edt166Split(t *testing.T, capture string) (map[string][]edt166Step, []string) {
+	t.Helper()
+
+	cases := map[string][]edt166Step{}
+
+	var (
+		order   []string
+		current string
+		pending []string // the capture lines of the last step's output
+	)
+
+	flush := func() {
+		steps := cases[current]
+		if len(steps) == 0 || len(pending) == 0 {
+			pending = nil
+
+			return
+		}
+
+		out, err := termscript.DecodeCapture(strings.Join(pending, "\n") + "\n")
+		if err != nil {
+			t.Fatalf("case %s: %v", current, err)
+		}
+
+		steps[len(steps)-1].output += string(out)
+		pending = nil
+	}
+
+	for _, line := range strings.Split(capture, "\n") {
+		if line == "" {
+			continue
+		}
+
+		if !strings.HasPrefix(line, "#") {
+			pending = append(pending, line)
+
+			continue
+		}
+
+		m := edt166Statement.FindStringSubmatch(line)
+		if m == nil {
+			continue
+		}
+
+		switch m[2] {
+		case "NOTE":
+			flush()
+
+			id := strings.TrimPrefix(strings.Trim(m[3], `"`), "CASE ")
+			id, _, _ = strings.Cut(id, " ")
+			current = id
+			order = append(order, id)
+
+		case "TYPE", "KEY":
+			flush()
+
+			if current != "" {
+				cases[current] = append(cases[current], edt166Step{statement: m[2] + " " + m[3]})
+			}
+		}
+	}
+
+	flush()
+
+	return cases, order
+}
+
+// edt166Normal is what the oracle reads as any: a date and time, a file
+// ID, and Ctrl/T's status line.
+var edt166Normal = []struct {
+	re   *regexp.Regexp
+	with string
+}{
+	{regexp.MustCompile(`\d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d`), "<time>"},
+	{regexp.MustCompile(`File ID \(\d+,\d+,\d+\)`), "File ID (<fid>)"},
+	{regexp.MustCompile(`(?m)^\S+::\S+ +\d\d:\d\d:\d\d .*$`), "<ctrl/t>"},
+}
+
+// edt166Normalize is s as the oracle compares it: its NULs (the
+// terminal's fill) dropped, each run of CRs and LFs that holds an LF made
+// one LF, as TestTT143Compare compares (DCL's own lead CRs aren't EDT's;
+// line mode's bytes are held to VMS's exactly by internal/edt's tests and
+// TestEDTLineModeBytes), a newline before DCL's "$ " dropped (VMS's
+// prompt begins with CR LF, govax's doesn't: DEVIATIONS.md), and what
+// edt166Normal reads as any replaced.
+func edt166Normalize(s string) string {
+	s = strings.ReplaceAll(s, "\x00", "")
+	s = edt166Newlines.ReplaceAllString(s, "\n")
+	s = strings.ReplaceAll(s, "\n$ ", "$ ")
+
+	for _, n := range edt166Normal {
+		s = n.re.ReplaceAllString(s, n.with)
+	}
+
+	return s
+}
+
+// edt166Newlines is a run of CRs and LFs that holds an LF.
+var edt166Newlines = regexp.MustCompile(`[\r\n]*\n[\r\n]*`)
+
+// edt166Parts splits the run's capture at the NOTEs naming its scripts.
+func edt166Parts(capture string) map[string]string {
+	parts := map[string]string{}
+	name := ""
+
+	for _, line := range strings.SplitAfter(capture, "\n") {
+		if m := edt166Statement.FindStringSubmatch(strings.TrimSuffix(line, "\n")); m != nil && m[2] == "NOTE" {
+			if n, ok := strings.CutPrefix(strings.Trim(m[3], `"`), "SCRIPT "); ok {
+				name = n
+
+				continue
+			}
+		}
+
+		parts[name] += line
+	}
+
+	return parts
+}
+
+// TestEDT166Oracle runs the probe's scripts at govax and compares.
+func TestEDT166Oracle(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{DrivenConsole: true, SystemVolume: true})
+
+	dir := filepath.Join("..", "..", "testdata", "edt166")
+
+	// The three scripts are typed as one, as the console's session ends
+	// with a script: each begins with a NOTE naming it, where its part of
+	// the capture begins.
+	script := "SET FAILURE CONTINUE\n"
+
+	for _, name := range edt166Scripts {
+		src, err := os.ReadFile(filepath.Join(dir, name+".script"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		script += edt166Convert(name, string(src))
+	}
+
+	r := s.RunScript(script)
+	if !r.OK() {
+		t.Errorf("%v", r.Failures)
+	}
+
+	parts := edt166Parts(r.Capture)
+
+	var (
+		failed   []string
+		reported []string
+	)
+
+	for _, name := range edt166Scripts {
+		vax, err := os.ReadFile(filepath.Join(dir, "vax", name+".capture"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		want, order := edt166Split(t, string(vax))
+		got, _ := edt166Split(t, parts[name])
+
+		for _, id := range order {
+			key := name + " " + id
+			diff := edt166Compare(want[id], got[id])
+
+			if dir := os.Getenv("GOVAX_EDT166_DUMP"); dir != "" && diff != "" {
+				// Both sides of a case that differs, whole, for a diff.
+				w, _ := edt166Join(want[id])
+				g, _ := edt166Join(got[id])
+				_ = os.WriteFile(filepath.Join(dir, key+".vms"), []byte(w), 0o644)
+				_ = os.WriteFile(filepath.Join(dir, key+".govax"), []byte(g), 0o644)
+			}
+
+			switch {
+			case diff == "":
+			case edt166Theirs[key] != "":
+				reported = append(reported, fmt.Sprintf("%s (%s):\n%s", key, edt166Theirs[key], diff))
+			default:
+				failed = append(failed, key+":\n"+diff)
+			}
+		}
+	}
+
+	sort.Strings(reported)
+
+	for _, r := range reported {
+		t.Logf("differs, as expected: %s", r)
+	}
+
+	for _, f := range failed {
+		t.Errorf("differs from VMS: %s", f)
+	}
+}
+
+// edt166Compare is how govax's case differs from VMS's, "" if it
+// doesn't. The case is compared whole, its steps' output joined: where
+// an echo's line ends falls before or after the next key, as the reads
+// prompt (a CREATE's data line, a procedure's), which is DCL's, not
+// EDT's. The difference shown is the first, with the key it followed.
+func edt166Compare(want, got []edt166Step) string {
+	w, wAt := edt166Join(want)
+	g, gAt := edt166Join(got)
+
+	if w == g {
+		return ""
+	}
+
+	n := 0
+	for n < min(len(w), len(g)) && w[n] == g[n] {
+		n++
+	}
+
+	start := max(0, n-80)
+
+	return fmt.Sprintf("  after %s (VMS's %s):\n    govax %q\n    VMS   %q\n",
+		gAt(n), wAt(n), g[start:min(len(g), n+240)], w[start:min(len(w), n+240)])
+}
+
+// edt166Join is a case's steps' output joined and normalized, and the
+// statement whose output holds a given offset of it.
+func edt166Join(steps []edt166Step) (string, func(int) string) {
+	var (
+		raw  strings.Builder
+		ends []int
+	)
+
+	for _, st := range steps {
+		raw.WriteString(st.output)
+		ends = append(ends, len(edt166Normalize(raw.String())))
+	}
+
+	at := func(n int) string {
+		for i, e := range ends {
+			if n < e {
+				return steps[i].statement
+			}
+		}
+
+		return "the end"
+	}
+
+	return edt166Normalize(raw.String()), at
+}
