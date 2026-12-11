@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/anldisk"
+	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 	"github.com/tucats/ods2/vmstime"
@@ -31,7 +32,8 @@ type AnalyzeDiskOptions struct {
 	// it (a logical name, perhaps).
 	Device string
 
-	// NoOutput is /NOOUTPUT; HasOutput an /OUTPUT with a file,
+	// NoOutput is /NOOUTPUT (the messages without the start line);
+	// HasOutput an /OUTPUT with a file,
 	// OutputFile.
 	NoOutput   bool
 	HasOutput  bool
@@ -48,13 +50,9 @@ const analyzeDiskPrefix = "ANALDISK-F"
 
 // AnalyzeDiskStructure runs one ANALYZE/DISK_STRUCTURE command.
 func (c *Context) AnalyzeDiskStructure(opts AnalyzeDiskOptions) (err error) {
-	physical, err := c.mountDevice(opts.Device)
+	physical, err := c.analyzedDevice(opts.Device)
 	if err != nil {
 		return err
-	}
-
-	if _, mounted := c.Mounts.Lookup(physical); !mounted {
-		return c.notMounted(physical)
 	}
 
 	outputFile := opts.HasOutput && !isTerminal(opts.OutputFile)
@@ -80,10 +78,13 @@ func (c *Context) AnalyzeDiskStructure(opts AnalyzeDiskOptions) (err error) {
 		return analyzeDiskFailure(err)
 	}
 
-	// VMS 7.1 began with the device and the time, but not with /LIST
-	// (unconfirmed: see anldisk.Started).
+	// VMS 7.1 began with the device and the time, but not with /LIST nor
+	// with /NOOUTPUT, which kept the messages at the terminal (the Phase
+	// 163 probe, V0C and V0D). /LIST at the terminal wrote its title
+	// first, then the messages, then its rows; a list file is named in
+	// the title as the command gave it, the terminal not at all.
 	var messages strings.Builder
-	if !opts.List {
+	if !opts.List && !opts.NoOutput {
 		messages.WriteString(anldisk.Started(c.writtenOn(physical), now))
 	}
 
@@ -92,30 +93,31 @@ func (c *Context) AnalyzeDiskStructure(opts AnalyzeDiskOptions) (err error) {
 		messages.WriteString("\n")
 	}
 
-	switch {
-	case opts.NoOutput:
-	case outputFile:
-		if err := c.writeAnalysis(opts.OutputFile, rms.FileLocation{}, "LIS", []byte(messages.String())); err != nil {
-			return err
-		}
-	default:
-		c.Printf("%s", messages.String())
-	}
-
-	if opts.List {
-		on := physical + ":"
-		if listFile {
+	listAtTerminal := opts.List && !listFile
+	if listAtTerminal {
+		on := ""
+		if opts.ListFile != "" {
 			on = strings.ToUpper(strings.TrimSpace(opts.ListFile))
 		}
 
-		listing := report.Listing(on, now)
+		c.Printf("%s", anldisk.ListingTitle(on, now))
+	}
 
-		if listFile {
-			if err := c.writeAnalysis(opts.ListFile, rms.FileLocation{}, "LIS", []byte(listing)); err != nil {
-				return err
-			}
-		} else {
-			c.Printf("%s", listing)
+	if outputFile {
+		if err := c.writeAnalysis(opts.OutputFile, rms.FileLocation{}, "LIS", []byte(messages.String())); err != nil {
+			return err
+		}
+	} else {
+		c.Printf("%s", messages.String())
+	}
+
+	switch {
+	case listAtTerminal:
+		c.Printf("%s", report.ListingRows())
+	case listFile:
+		listing := report.Listing(strings.ToUpper(strings.TrimSpace(opts.ListFile)), now)
+		if err := c.writeAnalysis(opts.ListFile, rms.FileLocation{}, "LIS", []byte(listing)); err != nil {
+			return err
 		}
 	}
 
@@ -126,6 +128,43 @@ func (c *Context) AnalyzeDiskStructure(opts AnalyzeDiskOptions) (err error) {
 	return nil
 }
 
+// analyzedDevice is the physical name of the device text names, whose
+// mounted volume the command analyzes, or the fatal error VMS 7.1 gave
+// for one it couldn't (the Phase 163 probe, V0A): a file specification or
+// a device that isn't a disk is INVDEVICE, with the text as typed; a
+// device the system hasn't is GETDVI, and one not mounted OPENINDEX, each
+// over the system's reason.
+func (c *Context) analyzedDevice(text string) (string, error) {
+	typed := strings.ToUpper(strings.TrimSpace(text))
+	invalid := analyzeDiskFailure(&anldisk.FatalError{Ident: "INVDEVICE", Args: []any{typed}})
+
+	// Anything after the device's colon makes a file specification.
+	if _, rest, _ := strings.Cut(typed, ":"); rest != "" {
+		return "", invalid
+	}
+
+	physical, err := c.mountDevice(text)
+	if err != nil {
+		return "", invalid
+	}
+
+	if _, mounted := c.Mounts.Lookup(physical); mounted {
+		return physical, nil
+	}
+
+	if !c.deviceExists(physical) {
+		return "", analyzeDiskFailure(&anldisk.FatalError{Ident: "GETDVI", Args: []any{1}, Status: vmserrors.SS_NOSUCHDEV})
+	}
+
+	if c.Devices != nil {
+		if d, found := c.Devices.Find(physical); found && d.DevClass != iodev.DeviceClassDisk {
+			return "", invalid
+		}
+	}
+
+	return "", analyzeDiskFailure(&anldisk.FatalError{Ident: "OPENINDEX", Args: []any{1}, Status: vmserrors.SS_DEVNOTMOUNT})
+}
+
 // isTerminal says a file specification is SYS$OUTPUT, the terminal.
 func isTerminal(spec string) bool {
 	return strings.EqualFold(strings.TrimSuffix(strings.TrimSpace(spec), ":"), "SYS$OUTPUT")
@@ -133,7 +172,8 @@ func isTerminal(spec string) bool {
 
 // analyzeDiskFailure is the command's error for a volume it couldn't
 // analyze: the engine's fatal message, its condition the command's
-// status, or the error as it came.
+// status with STS$M_INHIB_MSG set, as VMS 7.1 left it (the message has
+// been shown), or the error as it came.
 func analyzeDiskFailure(err error) error {
 	var fatal *anldisk.FatalError
 	if !errors.As(err, &fatal) {
@@ -142,5 +182,5 @@ func analyzeDiskFailure(err error) error {
 
 	code := anldisk.Finding{Ident: fatal.Ident}.Code()
 
-	return vmserrors.ConditionError{Status: code, Text: strings.TrimPrefix(fatal.Message(), "%")}
+	return vmserrors.ConditionError{Status: code | stsInhibitMsg, Text: strings.TrimPrefix(fatal.Message(), "%")}
 }

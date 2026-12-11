@@ -434,21 +434,26 @@ func (s *scan) files() {
 	}
 }
 
-// rawIdentName is the name field of the ident area of the header raw, as
-// it stands: an extension header's, whose ident area ods2 (and VMS) may
-// leave holding anything. A byte that isn't printable ASCII is a dot;
-// trailing spaces go. A header with no ident area has no name.
+// rawIdentName is the 20 bytes where the header raw's ident area's name
+// field would be, as they stand: an extension header's, whose ident area
+// ods2 leaves empty, so that its offset is the map's and the bytes are
+// retrieval pointers. VMS 7.1's listing showed exactly that (the Phase
+// 163 probe, V0D: MANY.DAT's extension, ".@\xD3..@\xD5..."): it reads the
+// field wherever the offset points, ident area or not. A byte that isn't
+// printable in DEC's multinational character set is a dot (VMS showed
+// 0x00 and 0x01 as dots, 0xD3 as it is; the bounds between, 0x7F to
+// 0xA0 and 0xFF, are unconfirmed); trailing spaces go.
 func rawIdentName(raw []byte) string {
 	const nameLength = 20 // FI2$S_FILENAME
 
-	at, end := int(raw[0])*2, int(raw[1])*2
-	if end-at < nameLength || at+nameLength > len(raw) {
+	at := int(raw[0]) * 2
+	if at+nameLength > len(raw) {
 		return ""
 	}
 
 	name := make([]byte, nameLength)
 	for i, b := range raw[at : at+nameLength] {
-		if b < 0x20 || b > 0x7E {
+		if !printableMCS(b) {
 			b = '.'
 		}
 
@@ -456,4 +461,10 @@ func rawIdentName(raw []byte) string {
 	}
 
 	return strings.TrimRight(string(name), " ")
+}
+
+// printableMCS reports whether b is a printable character of DEC's
+// multinational character set: ASCII's 0x20 to 0x7E, and 0xA1 to 0xFE.
+func printableMCS(b byte) bool {
+	return (b >= 0x20 && b <= 0x7E) || (b >= 0xA1 && b <= 0xFE)
 }

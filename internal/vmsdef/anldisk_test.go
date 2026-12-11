@@ -28,6 +28,21 @@ func TestGovaxFacilitiesDistinct(t *testing.T) {
 	}
 }
 
+// TestAnaldiskVMSCodes checks the condition values VMS 7.1 left in
+// $STATUS after a fatal error, the inhibit bit taken off (the Phase 163
+// probe, V0A).
+func TestAnaldiskVMSCodes(t *testing.T) {
+	for ident, want := range map[string]uint32{
+		"GETDVI":    0x00A58034,
+		"INVDEVICE": 0x00A5803C,
+		"OPENINDEX": 0x00A58054,
+	} {
+		if got, ok := AnaldiskCode(ident); !ok || got != want {
+			t.Errorf("%s is %#08x, want %#08x", ident, got, want)
+		}
+	}
+}
+
 // TestAnaldiskMessage checks one two-line message: its code, and its
 // text with !/ and !_ as a new line and a tab.
 func TestAnaldiskMessage(t *testing.T) {

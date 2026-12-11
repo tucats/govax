@@ -529,6 +529,53 @@ say).
   marked free no longer comes from a crash, only from other damage.
   The scan's flush before it reads (Decision 4) stays, for frees.
 
+- **The probe's first run** (`testdata/ana163/vax/ana163-run1.raw`)
+  answered S00 to V0F's first step before it hung: SYS$BATCH was
+  stopped, so V0F's job stayed pending and SYNCHRONIZE waited; V1A then
+  swapped RQ1 under the mounted ANA0, leaving VMS in mount verification.
+  The script now starts the queue and dismounts (after a Ctrl/Y) before
+  every swap; the author reruns it. What the run settled, and what
+  changed in govax:
+  - *Q10, condition values.* ANALDISK is facility 165. A device not
+    mounted gave `%ANALDISK-F-OPENINDEX, error opening INDEXF.SYS, RVN 1`
+    over `-SYSTEM-F-DEVNOTMOUNT` ($STATUS %X10A58054); NL:, TT:, and
+    `DUA1:[000000]INDEXF.SYS` gave `%ANALDISK-F-INVDEVICE, invalid device`
+    and the text as typed (%X10A5803C); DUA9: gave `%ANALDISK-F-GETDVI,
+    error getting device characteristics, RVN 1` over
+    `-SYSTEM-W-NOSUCHDEV` (%X10A58034); STS$M_INHIB_MSG set in each.
+    `vmsdef`'s table takes VMS's facility and these three message
+    numbers (6, 7, 10), GETDVI added; the rest are numbered from 100,
+    govax's (unconfirmed). The command gives these four answers as VMS
+    did (`TestAnalyzeDiskStructureDevice`), with the inhibit bit.
+  - *Q1, a clean run.* The start line, then OPENQUOTA alone; $STATUS
+    %X00000001. ANALYZE/DISK is the same command. /REPAIR's start line is
+    `Analyze/Disk_Structure/Repair for _SIMVAX$DUA1: started on ...`
+    (subtask 6).
+  - *Q7, qualifiers.* VMS 7.1 VAX has /CONFIRM (accepted alone, no
+    effect on a scan), /HOMEBLOCKS (its run adds `%ANALDISK-I-STARTHMSCAN,
+    starting home block scan RVN 1` and `-I-ENDHMSCAN, home block scan
+    completed RVN 1` after the messages), /RECORD_ATTRIBUTES,
+    /READ_CHECK, /[NO]LIST, /[NO]USAGE, /[NO]REPAIR; not /LOCK_VOLUME,
+    /SHADOW, or /STATISTICS (DCL's IVQUAL, %X00038240). Subtask 7 drops
+    /STATISTICS and takes /HOMEBLOCKS.
+  - */LIST.* No start line. At the terminal the title comes first,
+    naming no file (`Listing of index file on ` and a blank), the time,
+    a blank line, then the messages, then the rows; to a file, the
+    title names it as typed (`on ANA163L`), the messages at the
+    terminal. The rows match govax's byte for byte but one: an
+    extension header with no ident area shows the 20 bytes at its ident
+    offset (its map's), each byte not printable in DEC's multinational
+    set a dot (`.@\xD3..@\xD5...`); govax showed blanks. Fixed
+    (`rawIdentName`, `TestListing`); the bounds 0x7F to 0xA0 and 0xFF
+    unconfirmed. The terminal's layout is the command's now.
+  - */NOOUTPUT* keeps the messages at the terminal and drops only the
+    start line (govax had dropped everything): fixed. /OUTPUT=file put
+    everything in the file (one block), nothing at the terminal.
+  - */USAGE=ANA163U* wrote ANA163U.DAT: variable, CR carriage control,
+    62 records, the first 61 bytes (the volume label, `DECFILE11B`, a
+    time), then one per file, in directory order, each with the file's
+    directory and name; the dump is in the log for subtask 7.
+
 ## Where things stand
 
 - ods2 v0.1.36 (the crash-safety fix) is committed and tagged in the

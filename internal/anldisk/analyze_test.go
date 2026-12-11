@@ -3,6 +3,7 @@ package anldisk_test
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -407,14 +408,14 @@ func TestListing(t *testing.T) {
 		t.Errorf("%d lines for %d headers", len(lines), len(r.Files))
 	}
 
-	extension := false
-	for _, line := range lines[3:] {
-		if strings.HasSuffix(line, "  extension 1") {
-			extension = true
-		}
-	}
+	// MANY.DAT's extension header has no ident area, and VMS 7.1 showed
+	// the bytes where its name would be, its retrieval pointers, the
+	// multinational ones as they are (the Phase 163 probe, V0D, byte for
+	// byte; the probe's ANA0 is this sample).
+	wantExtension := "(00000064,00002,001)  .@\xd3..@\xd5..@\xd7..@\xd9..@\xdc." +
+		strings.Repeat(" ", 68) + "[1,4]  extension 1"
 
-	if !extension {
-		t.Error("MANY.DAT's extension header isn't listed")
+	if !slices.Contains(lines[3:], wantExtension) {
+		t.Errorf("MANY.DAT's extension header isn't listed as VMS listed it:\n%q", wantExtension)
 	}
 }

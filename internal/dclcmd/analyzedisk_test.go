@@ -71,11 +71,14 @@ func TestAnalyzeDiskStructure(t *testing.T) {
 		t.Errorf("$STATUS is %q", got)
 	}
 
-	// /LIST to SYS$OUTPUT: the messages, then the listing, titled with
-	// the device.
+	// /LIST to SYS$OUTPUT, as VMS 7.1 wrote it (the Phase 163 probe,
+	// V0D): the title, naming no file, and the time; the messages; then
+	// the rows.
 	got = s.Run("ANALYZE/DISK_STRUCTURE/LIST DUA1:")
-	if !strings.HasPrefix(got, want+"Listing of index file on DUA1:\n") ||
-		!strings.Contains(got, "\n(00000001,00001,001)  INDEXF.SYS;1 ") {
+	title, rest, _ := strings.Cut(got, "\n\n")
+
+	if !regexp.MustCompile(`^Listing of index file on \n[ \d]\d-[A-Z]{3}-\d{4} [\d:.]{11}$`).MatchString(title) ||
+		!strings.HasPrefix(rest, want+"(00000001,00001,001)  INDEXF.SYS;1 ") {
 		t.Errorf("/LIST:\n%s", got)
 	}
 
@@ -91,24 +94,35 @@ func TestAnalyzeDiskStructure(t *testing.T) {
 		t.Errorf("/LIST's file:\n%s", got)
 	}
 
-	// /NOOUTPUT: nothing at all.
-	s.Quietly("ANALYZE/DISK_STRUCTURE/NOOUTPUT DUA1:")
+	// /NOOUTPUT: the messages without the start line (V0C).
+	if got := s.Run("ANALYZE/DISK_STRUCTURE/NOOUTPUT DUA1:"); got != want {
+		t.Errorf("/NOOUTPUT:\n%s\nwant\n%s", got, want)
+	}
 }
 
-// TestAnalyzeDiskStructureDevice: a device that doesn't exist is VMS's
-// NOSUCHDEV, and one that does but has no volume mounted DEVNOTMOUNT.
+// TestAnalyzeDiskStructureDevice: the devices the command can't analyze,
+// with VMS 7.1's messages and $STATUS (the Phase 163 probe, V0A): one
+// not mounted, a device that isn't a disk, a file, a device that doesn't
+// exist.
 func TestAnalyzeDiskStructureDevice(t *testing.T) {
 	t.Parallel()
 
 	s := analyzeDiskSystem(t, func(*damage.Volume) error { return nil })
 	s.Quietly("DISMOUNT DUA1:")
 
-	for device, want := range map[string]string{
-		"DUA5:": "%SYSTEM-W-NOSUCHDEV, no such device available\n",
-		"DUA1:": "%SYSTEM-F-DEVNOTMOUNT, device is not mounted\n",
+	for _, tc := range []struct{ device, want, status string }{
+		{"DUA1:", "%ANALDISK-F-OPENINDEX, error opening INDEXF.SYS, RVN 1\n-SYSTEM-F-DEVNOTMOUNT, device is not mounted\n", "%X10A58054"},
+		{"NL:", "%ANALDISK-F-INVDEVICE, invalid device NL:\n", "%X10A5803C"},
+		{"DUA1:[000000]INDEXF.SYS", "%ANALDISK-F-INVDEVICE, invalid device DUA1:[000000]INDEXF.SYS\n", "%X10A5803C"},
+		{"DUA9:", "%ANALDISK-F-GETDVI, error getting device characteristics, RVN 1\n-SYSTEM-W-NOSUCHDEV, no such device available\n", "%X10A58034"},
 	} {
-		if got := s.Run("ANALYZE/DISK_STRUCTURE " + device); got != want {
-			t.Errorf("%s:\n%s\nwant\n%s", device, got, want)
+		if got := s.Run("ANALYZE/DISK_STRUCTURE " + tc.device); got != tc.want {
+			t.Errorf("%s:\n%s\nwant\n%s", tc.device, got, tc.want)
+		}
+
+		want := fmt.Sprintf("  $STATUS == \"%s\"\n", tc.status)
+		if got := s.Run("SHOW SYMBOL $STATUS"); got != want {
+			t.Errorf("%s: $STATUS is %q, want %q", tc.device, got, want)
 		}
 	}
 }

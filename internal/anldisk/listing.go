@@ -14,8 +14,9 @@ const listNameWidth = 88
 
 // Listing is /LIST's text: the index file's headers in use, one line each,
 // under a title naming where the listing goes (on, VMS 7.1 named the list
-// file as the command gave it: "Listing of index file on DISK.LIS") and
-// the time it was made:
+// file as the command gave it: "Listing of index file on DISK.LIS", and
+// left it empty for /LIST with no file, the terminal; the Phase 163
+// probe, V0D) and the time it was made:
 //
 //	Listing of index file on DISK.LIS
 //	 4-NOV-2026 14:07:24.81
@@ -26,11 +27,19 @@ const listNameWidth = 88
 // name, and its owner's UIC; an extension header's line ends with
 // "extension" and its place in the chain. Every line ends with a new line.
 func (r *Report) Listing(on string, at vmstime.VMSTime) string {
+	return ListingTitle(on, at) + r.ListingRows()
+}
+
+// ListingTitle is the start of /LIST's text: its title, the time, and a
+// blank line. At the terminal VMS 7.1 wrote it before the run's messages,
+// and the rows after them (the Phase 163 probe, V0D).
+func ListingTitle(on string, at vmstime.VMSTime) string {
+	return fmt.Sprintf("Listing of index file on %s\n%s\n\n", on, ascTime(at))
+}
+
+// ListingRows is /LIST's rows, a header's line each (see Listing).
+func (r *Report) ListingRows() string {
 	var b strings.Builder
-
-	fmt.Fprintf(&b, "Listing of index file on %s\n", on)
-
-	fmt.Fprintf(&b, "%s\n\n", ascTime(at))
 
 	for _, f := range r.Files {
 		rvn := f.Fid.Rvn
@@ -62,8 +71,9 @@ func uicText(group, member uint16) string {
 //
 //	Analyze/Disk_Structure for _SIMVAX$DUA1: started on 20-OCT-2026 19:22:28.00
 //
-// device is the device's full name, with its node. (Phase 88's run, with
-// /LIST, had no such line: unconfirmed until the probe.)
+// device is the device's full name, with its node. A run with /LIST has
+// no such line, nor one with /NOOUTPUT (Phase 88's run; the Phase 163
+// probe, V0C and V0D).
 func Started(device string, at vmstime.VMSTime) string {
 	return fmt.Sprintf("Analyze/Disk_Structure for %s started on %s\n\n", device, ascTime(at))
 }

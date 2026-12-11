@@ -10,14 +10,19 @@ import "strings"
 // Procedures Reference Manual gives them otherwise. A message about a file
 // is two lines on VMS, the file, then the text after a tab ("!/!_").
 //
-// The facility number and the message numbers are govax's: VMS's never
-// reached $STATUS in a run seen so far (ANALYZE/DISK_STRUCTURE ended with
-// SS$_NORMAL whatever it found). So are the severities but those the log
-// showed (W for the problems, I for OPENQUOTA and BAD_DIRSIZE):
-// unconfirmed.
+// The facility number is VMS's, 165, and so are the message numbers of
+// GETDVI (6), INVDEVICE (7), and OPENINDEX (10): VMS 7.1's $STATUS after
+// each fatal error (the Phase 163 probe, V0A: %X10A58034, %X10A5803C,
+// %X10A58054, STS$M_INHIB_MSG set). The other messages' numbers are
+// govax's, from 100 up so as not to take one of VMS's: unconfirmed. So are
+// the severities but those the logs showed (W for the problems, I for
+// OPENQUOTA and BAD_DIRSIZE, F for the three above).
 
-// AnaldiskFacility is ANALDISK's facility number (govax's).
-const AnaldiskFacility = 0xFFB
+// AnaldiskFacility is ANALDISK's facility number.
+const AnaldiskFacility = 165
+
+// analdiskGovaxNumbers is where the message numbers govax gives begin.
+const analdiskGovaxNumbers = 100
 
 // analdiskDefinition is one ANALDISK message: its identifier, severity
 // letter, and $FAO text.
@@ -25,88 +30,93 @@ type analdiskDefinition struct {
 	ident    string
 	severity byte
 	text     string
+
+	// number is VMS's message number, where a run has shown it; 0 for
+	// one govax numbers.
+	number uint32
 }
 
 // fileText is the start of a message about a file: its FID, as
 // "number,sequence,RVN", and its name; then the text on a second line.
 const fileText = "file (!AS) !AS!/!_"
 
-// analdiskDefinitions are the messages, in the order their codes are
-// given (message number 1 up). Their order is permanent: a code is its
-// place here.
+// analdiskDefinitions are the messages. Those without VMS's number are
+// numbered in this order, from analdiskGovaxNumbers up, so their order
+// is permanent: new ones go at the end.
 var analdiskDefinitions = []analdiskDefinition{
 	// The volume (stage 1), and starting.
-	{"INVDEVICE", 'F', "invalid device !AS"},
-	{"CHKPRIHOME", 'W', "invalid primary home block, VBN !UL, RVN !UL"},
-	{"CHKALTHOME", 'W', "invalid alternate home block, VBN !UL, RVN !UL"},
-	{"FINDHOME", 'F', "no valid home block, RVN !UL"},
-	{"CHKSCB", 'W', "invalid storage control block, RVN !UL"},
-	{"BADBITMAP", 'W', "BITMAP.SYS too small or not contiguous, RVN !UL"},
-	{"PRIIHDBAD", 'W', "invalid primary index file header, RVN !UL"},
-	{"ALTIHDBAD", 'W', "invalid alternate index file header, RVN !UL"},
-	{"FINDIHD", 'F', "no valid index file header, RVN !UL"},
-	{"OPENINDEX", 'F', "error opening INDEXF.SYS, RVN !UL"},
-	{"OPENBITMAP", 'F', "error opening BITMAP.SYS, RVN !UL"},
-	{"LOCKVOL", 'F', "error locking volume set - /REPAIR canceled"},
-	{"NOREPAIR", 'F', "one or more volumes write locked - /REPAIR canceled"},
+	{"INVDEVICE", 'F', "invalid device !AS", 7},
+	{"CHKPRIHOME", 'W', "invalid primary home block, VBN !UL, RVN !UL", 0},
+	{"CHKALTHOME", 'W', "invalid alternate home block, VBN !UL, RVN !UL", 0},
+	{"FINDHOME", 'F', "no valid home block, RVN !UL", 0},
+	{"CHKSCB", 'W', "invalid storage control block, RVN !UL", 0},
+	{"BADBITMAP", 'W', "BITMAP.SYS too small or not contiguous, RVN !UL", 0},
+	{"PRIIHDBAD", 'W', "invalid primary index file header, RVN !UL", 0},
+	{"ALTIHDBAD", 'W', "invalid alternate index file header, RVN !UL", 0},
+	{"FINDIHD", 'F', "no valid index file header, RVN !UL", 0},
+	{"OPENINDEX", 'F', "error opening INDEXF.SYS, RVN !UL", 10},
+	{"OPENBITMAP", 'F', "error opening BITMAP.SYS, RVN !UL", 0},
+	{"LOCKVOL", 'F', "error locking volume set - /REPAIR canceled", 0},
+	{"NOREPAIR", 'F', "one or more volumes write locked - /REPAIR canceled", 0},
 
 	// The quota file (stage 2).
-	{"OPENQUOTA", 'I', "error opening QUOTA.SYS"},
+	{"OPENQUOTA", 'I', "error opening QUOTA.SYS", 0},
 
 	// The headers (stage 3).
-	{"BADHEADER", 'W', fileText + "invalid file header"},
-	{"BAD_MPOFFSET", 'I', "MPOFFSET field is bad"},
-	{"AC_LSS_MP", 'I', "ACOFFSET field less than MPOFFSET"},
-	{"RS_LSS_AC", 'I', "RSOFFSET field less than ACOFFSET"},
-	{"FIDNUM_ZERO", 'I', "file number zero but not a valid deleted header"},
-	{"HEADER_DEL", 'I', "deleted file header"},
-	{"DELHEADER_BUSY", 'I', `deleted file header marked "busy" in index file bitmap`},
-	{"INVHEADER_BUSY", 'I', `invalid file header marked "busy" in index file bitmap`},
-	{"MAPAREA", 'W', fileText + "invalid map area"},
-	{"FUTCREDAT", 'W', fileText + "creation date is in the future"},
-	{"FUTREVDAT", 'W', fileText + "revision date is in the future"},
-	{"FUTBAKDAT", 'W', fileText + "backup date is in the future"},
-	{"DELHEADER", 'W', fileText + "marked for delete"},
-	{"BBLHEADER", 'W', fileText + "contains suspected bad blocks"},
-	{"LOCKHEADER", 'W', fileText + "deaccess locked"},
-	{"BADEFBLK", 'W', fileText + "inconsistent EFBLK and map area"},
-	{"BADHIBLK", 'W', fileText + "inconsistent HIBLK and map area"},
-	{"INVEXTFID", 'W', fileText + "invalid extension file header forward link"},
-	{"INVEXTHDR", 'W', fileText + "invalid extension file header sequence"},
-	{"INVEXTBACK", 'W', fileText + "invalid extension file header back link"},
-	{"WRONGOWNER", 'W', fileText + "inconsistent extension file header owner UIC"},
-	{"MULTEXTHDR", 'W', fileText + "multiply allocated extension file header"},
-	{"LOSTEXTHDR", 'W', fileText + "lost extension file header"},
-	{"DIRNAME", 'W', "directory file !AS is not named '.DIR;1'"},
-	{"READHEADER", 'E', fileText + "file header read error"},
+	{"BADHEADER", 'W', fileText + "invalid file header", 0},
+	{"BAD_MPOFFSET", 'I', "MPOFFSET field is bad", 0},
+	{"AC_LSS_MP", 'I', "ACOFFSET field less than MPOFFSET", 0},
+	{"RS_LSS_AC", 'I', "RSOFFSET field less than ACOFFSET", 0},
+	{"FIDNUM_ZERO", 'I', "file number zero but not a valid deleted header", 0},
+	{"HEADER_DEL", 'I', "deleted file header", 0},
+	{"DELHEADER_BUSY", 'I', `deleted file header marked "busy" in index file bitmap`, 0},
+	{"INVHEADER_BUSY", 'I', `invalid file header marked "busy" in index file bitmap`, 0},
+	{"MAPAREA", 'W', fileText + "invalid map area", 0},
+	{"FUTCREDAT", 'W', fileText + "creation date is in the future", 0},
+	{"FUTREVDAT", 'W', fileText + "revision date is in the future", 0},
+	{"FUTBAKDAT", 'W', fileText + "backup date is in the future", 0},
+	{"DELHEADER", 'W', fileText + "marked for delete", 0},
+	{"BBLHEADER", 'W', fileText + "contains suspected bad blocks", 0},
+	{"LOCKHEADER", 'W', fileText + "deaccess locked", 0},
+	{"BADEFBLK", 'W', fileText + "inconsistent EFBLK and map area", 0},
+	{"BADHIBLK", 'W', fileText + "inconsistent HIBLK and map area", 0},
+	{"INVEXTFID", 'W', fileText + "invalid extension file header forward link", 0},
+	{"INVEXTHDR", 'W', fileText + "invalid extension file header sequence", 0},
+	{"INVEXTBACK", 'W', fileText + "invalid extension file header back link", 0},
+	{"WRONGOWNER", 'W', fileText + "inconsistent extension file header owner UIC", 0},
+	{"MULTEXTHDR", 'W', fileText + "multiply allocated extension file header", 0},
+	{"LOSTEXTHDR", 'W', fileText + "lost extension file header", 0},
+	{"DIRNAME", 'W', "directory file !AS is not named '.DIR;1'", 0},
+	{"READHEADER", 'E', fileText + "file header read error", 0},
 
 	// The storage bitmap (stage 4).
-	{"ALLOCCLR", 'W', "blocks incorrectly marked allocated!/!_LBN !UL to !UL, RVN !UL"},
-	{"ALLOCSET", 'W', "blocks incorrectly marked free!/!_LBN !UL to !UL, RVN !UL"},
-	{"ALLOCEXT", 'W', "blocks allocated to lost extension file header!/!_LBN !UL to !UL, RVN !UL"},
-	{"MULTALLOC", 'W', fileText + "multiply allocated blocks VBN !UL to !UL LBN !UL to !UL, RVN !UL"},
+	{"ALLOCCLR", 'W', "blocks incorrectly marked allocated!/!_LBN !UL to !UL, RVN !UL", 0},
+	{"ALLOCSET", 'W', "blocks incorrectly marked free!/!_LBN !UL to !UL, RVN !UL", 0},
+	{"ALLOCEXT", 'W', "blocks allocated to lost extension file header!/!_LBN !UL to !UL, RVN !UL", 0},
+	{"MULTALLOC", 'W', fileText + "multiply allocated blocks VBN !UL to !UL LBN !UL to !UL, RVN !UL", 0},
 
 	// The directories (stage 5).
-	{"BADDIR", 'W', "directory !AS has invalid format"},
-	{"BAD_DIRSIZE", 'I', "directory record has invalid size"},
-	{"BADDIRENT", 'W', "invalid file identification in directory entry !AS"},
-	{"BACKLINK", 'W', "incorrect directory back link !AS"},
-	{"OPENDIR", 'E', "error opening directory !AS"},
-	{"READDIR", 'E', "error reading directory !AS"},
-	{"NOPRIVDIRSUM", 'W', "some directories protected against access cannot recover lost files"},
+	{"BADDIR", 'W', "directory !AS has invalid format", 0},
+	{"BAD_DIRSIZE", 'I', "directory record has invalid size", 0},
+	{"BADDIRENT", 'W', "invalid file identification in directory entry !AS", 0},
+	{"BACKLINK", 'W', "incorrect directory back link !AS", 0},
+	{"OPENDIR", 'E', "error opening directory !AS", 0},
+	{"READDIR", 'E', "error reading directory !AS", 0},
+	{"NOPRIVDIRSUM", 'W', "some directories protected against access cannot recover lost files", 0},
 
 	// Lost files (stage 6), and the repairs' failures.
-	{"LOSTHEADER", 'W', fileText + "not found in a directory"},
-	{"LOSTSCAN", 'I', "due to directory errors, lost files will not be entered"},
-	{"CREATELOST", 'E', "error creating directory [SYSLOST]"},
-	{"ENTERLOST", 'E', fileText + "error entering file in directory [SYSLOST]"},
-	{"REMOVE", 'E', "file (!AS) error removing directory entry"},
-	{"DELETE", 'E', fileText + "error deleting file"},
-	{"WRITEHEADER", 'E', fileText + "file header write error"},
+	{"LOSTHEADER", 'W', fileText + "not found in a directory", 0},
+	{"LOSTSCAN", 'I', "due to directory errors, lost files will not be entered", 0},
+	{"CREATELOST", 'E', "error creating directory [SYSLOST]", 0},
+	{"ENTERLOST", 'E', fileText + "error entering file in directory [SYSLOST]", 0},
+	{"REMOVE", 'E', "file (!AS) error removing directory entry", 0},
+	{"DELETE", 'E', fileText + "error deleting file", 0},
+	{"WRITEHEADER", 'E', fileText + "file header write error", 0},
 
 	// Added after the table's first form (a code is its place, so new
 	// messages go last).
-	{"BADHIGHWATER", 'I', fileText + "inconsistent highwater mark and EFBLK"},
+	{"BADHIGHWATER", 'I', fileText + "inconsistent highwater mark and EFBLK", 0},
+	{"GETDVI", 'F', "error getting device characteristics, RVN !UL", 6},
 }
 
 // analdiskCodes are the messages' condition values, by identifier.
@@ -116,9 +126,19 @@ var analdiskCodes = map[string]uint32{}
 var analdiskMessages = map[uint32]Message{}
 
 func init() {
-	for i, d := range analdiskDefinitions {
+	next := uint32(analdiskGovaxNumbers)
+
+	for _, d := range analdiskDefinitions {
+		number := d.number
+		if number == 0 {
+			number = next
+			next++
+		}
+
+		// Bit 15 marks a facility's own message (STS$V_FAC_SP); the
+		// message number is above the three bits of severity.
 		sev := uint32(strings.IndexByte("WSEIF", d.severity))
-		code := uint32(AnaldiskFacility)<<16 | 0x8000 | uint32(i+1)<<3 | sev
+		code := uint32(AnaldiskFacility)<<16 | 0x8000 | number<<3 | sev
 
 		analdiskCodes[d.ident] = code
 		analdiskMessages[code&messageKeyMask] = Message{

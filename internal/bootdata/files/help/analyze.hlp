@@ -56,16 +56,19 @@
 
       /LIST[=filespec]
 
-   Lists the headers in the index file after the messages: each file's
-   identification, name, and owner.  By default the listing goes to
-   the terminal; a file's default type is .LIS.
+   Lists the headers in the index file: each file's identification,
+   name, and owner.  By default the listing goes to the terminal: its
+   title and time first, then the messages, then the headers.  A file's
+   default type is .LIS, and its title names it.  A run with /LIST has
+   no line saying when it started.
 
 /OUTPUT
 
       /[NO]OUTPUT[=filespec]
 
    /OUTPUT writes the messages to a file (default type .LIS) instead of
-   the terminal.  /NOOUTPUT discards them.
+   the terminal.  /NOOUTPUT leaves out the line saying when the run
+   started; the messages still go to the terminal.
 
 3 Examples
 
