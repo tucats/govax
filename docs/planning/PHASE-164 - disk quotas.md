@@ -107,7 +107,7 @@ only report OPENQUOTA.
   `RMS$_OVRDSKQUOTA` values, and `PRV$V_EXQUOTA`. They lack
   `FIB$W_CNTRLFUNC`'s other quota codes, the `FIB$V_ALL_MEM`,
   `ALL_GRP`, `MOD_PERM`, `MOD_OVER`, and `MOD_USE` bits, and `DQF$`:
-  the generator adds them (subtask 4).
+  the generator adds them (subtask 4; moved to subtask 8).
 
 ### A.2 What VMS does
 
@@ -776,7 +776,8 @@ question.
    context, rebuild from the headers), tests against the probe's
    bytes; ods2 tagged and pinned. The generator's missing constants
    (`FIB$C_*_QUOTA`, `FIB$V_ALL_*`, `FIB$V_MOD_*`, `FIB$C_LOCK_VOL`,
-   `UNLK_VOL`, `DQF$`).
+   `UNLK_VOL`, `DQF$`). (done 2026-12-11, ods2 v0.1.37; the constants
+   moved to subtask 8, the log says why)
 5. **Charging and enforcement**: ods2's hook in every allocation path,
    rms's policy (Decision 4 as the probe left it), the quota state per
    mount, MOUNT's `/QUOTA` and `/NOQUOTA`, QUOTAFNF, the RMS statuses,
@@ -790,7 +791,13 @@ question.
 7b. **DISKQUOTA.EXE** (Decision 14): the old utility over the same
    engine, its frame and words as pass 3 shows them; oracle tests.
 8. **`IO$_ACPCONTROL`**: the six quota functions and LOCK_VOL/UNLK_VOL
-   in the disk driver, with tests from a MACRO program.
+   in the disk driver, with tests from a MACRO program. First, the
+   constants subtask 4 left: `FIB$C_ENA_QUOTA` to `REM_QUOTA`,
+   `LOCK_VOL`, `UNLK_VOL`, `FIB$V_ALL_MEM`, `ALL_GRP`, `MOD_USE`,
+   `MOD_PERM`, `MOD_OVER`, and `DQF$`, merged by `gen -values` from
+   real MACRO's output on the simh VAX (a short program whose listing
+   shows `$FIBDEF`'s and `$DQFDEF`'s values, as `defined.txt` was
+   made), or by the author running `gen` on the definition files.
 9. **ANALYZE/DISK_STRUCTURE**: stages 2 and 7, INCQUOTA, /REPAIR's
    correction, the host command; `damage` gains a quota file's errors.
 10. **The probe, round 2**: A.6's question 10 (the MACRO program) and
@@ -923,9 +930,52 @@ question.
   reserved files, the overdraft), item 10 (DISKQUOTA.EXE) added;
   Decisions 4 and 14 settled.
 
+- Subtask 4 done (ods2 v0.1.37, pushed and pinned). In `ondisk`,
+  `QuotaRecord` (Figure 1-7's 32 bytes, the reserved twelve kept as
+  read so a record round-trips), `DecodeQuotaBlock`, `Uic.Value`,
+  `UicFromValue`, and `IsIdentifier`. In `volume` (`quota.go`), the
+  `QuotaFile`:
+  - `CreateQuotaFile` makes `[000000]QUOTA.SYS;1` as DISKQUOTA CREATE
+    did in the probe (fixed 32-byte records, one cluster, extend 0,
+    contiguous, end of file block 2 byte 0, [0,0] at 1000/100), with
+    the owner and protection the caller gives
+    (`QuotaFileProtection` is VMS's, `%XFA00`). Charging it is subtask
+    5's.
+  - `OpenQuotaFile` (by name) and `OpenQuotaFileFid` (for ENA by file
+    ID) access the file for write, others denied write (another writer
+    gets ACCONFLICT, a reader is let in), and check its record format
+    (`ErrBadQuotaFile`, BADQFILE).
+  - `Add` (the first free slot; `ErrDuplicateQuota`), `Find`, `Modify`,
+    and `Remove` (a `QuotaSelector` with ALL_MEM and ALL_GRP, and a
+    context; `ErrNoQuotaEntry` at the end), `AdjustUsage` (credits stop
+    at 0), `Defaults` ([0,0]'s, or 0/0 without it), and `Rebuild` over
+    `CountOwnerUsage` (blocks plus one per header, extension headers'
+    included, charged to the primary's owner; files 1 to 3 skipped; new
+    owners added in file number order).
+  - Each change writes its record's block before returning. Growth adds
+    a block within the allocation if a cluster has room, or else
+    extends into the next cluster if it is free, and otherwise moves
+    the file to a free run: always one extent, as VMS's grew.
+  - **The context's form** (`FIB$L_WCC`) is govax's: a slot number plus
+    one (unconfirmed; a program only passes back what it was given).
+  - Tested against the probe's three VMS quota files, copied to ods2's
+    `testdata/quota` (decoded, re-encoded byte for byte, opened, a new
+    entry put in VMS's first free slot, slot 11 of pass 3's file).
+  - Found on the way: ods2 gave an **extension header** the volume's
+    default owner and protection. It now copies the file's, as VMS's
+    headers do. `CountOwnerUsage` charges by the primary header's owner
+    anyway, so a file extended before the fix is counted rightly.
+  - **The generator's constants moved to subtask 8.** Nothing of
+    subtask 4 needs them (ods2 doesn't use `vmsdef`), and the
+    definition files `gen` reads are behind the clean-room hook, so
+    Claude can't run `gen` on them. `fibdef.txt` gave only
+    `FIB$C_EXA_QUOTA` when it was merged, so it probably lacks the
+    rest anyway. Subtask 8 gets them from real MACRO's output, or from
+    the author's `gen` run.
+
 ## Where things stand
 
-- Subtask 4 next: QUOTA.SYS in ods2, and the generator's constants.
+- Subtask 5 next: charging and enforcement over the `QuotaFile`.
 - Unseen, govax's choice: whether the overdraft's last cut extend is
   the file system's or RMS's (A.7's item 3); `HELP SHOW` in
   DISKQUOTA.EXE (govax gives HELP's usual topics).
