@@ -3,8 +3,8 @@
 **Status:** planned 2026-12-11, from the author's request below. Part A
 (the survey), Part B (decisions), and Part C (subtasks) written
 2026-12-11, and confirmed by the author as written the same day
-(including the decisions marked **(to confirm)**). Subtask 2 done
-2026-12-11.
+(including the decisions marked **(to confirm)**). Subtasks 2 and 3
+done 2026-12-11.
 "Where things stand", after the progress log, is the follow-up list.
 
 The author's request (2026-12-11): a future phase will write EDIT/EDT,
@@ -564,7 +564,7 @@ both packages.
    with its tags, its breaks, and `<SP>`; decode a capture back to
    bytes. Tests: a table of cases worked by hand, every byte value,
    the round trip, and a fuzz test of `DecodeCapture(Encode(b)) == b`.
-3. **The screen model** (`internal/vtscreen`). The parser (a state
+3. **The screen model** (`internal/vtscreen`) (done 2026-12-11). The parser (a state
    machine for ESC and CSI sequences, with parameters, intermediates,
    and private markers), the grid of cells with attributes and
    character sets, the modes, the scrolling region, the tab stops, and
@@ -675,6 +675,78 @@ both packages.
     the output cut into writes and events at the fuzzer's points (4.7
     million inputs in a minute, none failing), checking also that no
     line ends in a blank.
+
+- **Subtask 3, the screen model.** `internal/vtscreen`, a leaf:
+  `doc.go`, `charset.go` (SCS's sets and table 3-9 as Unicode
+  characters), `screen.go` (the grid, the cursor, the modes, scrolling,
+  erasing, and the API), `parse.go` (the state machine and each
+  sequence), and `picture.go` (Decision 5's picture).
+  - The API counts lines and columns from 1, as the guide does:
+    `Write`, `TakeReplies`, `Size`, `Cursor`, `Modes`, `Margins`,
+    `LEDs`, `Bells`, `LineSize`, `Cell`, `Row`, `Text`, `Contains`, and
+    `Picture`. A cell holds the character as shown, so the special
+    graphics set's corners read as `┌` and the UK set's "#" as `£`, and
+    `WAIT SCREEN` compares plain strings.
+  - Choices the guide leaves open, all **unconfirmed** (no probe; a
+    real VT100 or a VT100 emulator's documentation could settle them):
+    1. The power-up state, which on a VT100 comes from SET-UP: ANSI
+       mode, autowrap on, auto repeat on, jump scrolling, a dark screen,
+       new line mode off, and a tab stop every eight columns (9, 17,
+       ...), as a VMS user's VT100 was usually set.
+    2. Autowrap. The guide says only that the 81st character goes to the
+       next line. The model writes the 80th in the last column and keeps
+       the cursor there with a wrap pending, so the 81st wraps (scrolling
+       on the bottom margin). Any cursor movement or control character
+       that moves the cursor cancels the pending wrap, and so does
+       resetting DECAWM.
+    3. CUU and CUD stop at a margin of the scrolling region when they
+       would cross it, and at the screen's edge from beyond the region.
+       An LF on the last line, below the region, does nothing.
+    4. A DECSTBM whose top isn't above its bottom is ignored completely,
+       and the cursor doesn't go home.
+    5. DECCOLM clears the screen, resets the margins, and homes the
+       cursor every time it is received, even at the same width. The
+       guide's DECCOLM entry gives only the width.
+    6. DECRC with nothing saved: home, with the power-up rendition and
+       character sets.
+    7. CAN and SUB show the error character (the checkerboard) whether
+       or not a sequence was in progress. That is table 3-10's literal
+       reading ("It also causes the error character to be displayed").
+    8. SCS's alternate ROM sets (1 and 2) are taken as the standard set
+       and the special graphics set.
+    9. DECTST (`ESC [ 2 ; Ps y`) resets the terminal, whatever the
+       tests. DECALN fills the screen and changes nothing else.
+    10. Beyond the VT100: the 8-bit CSI, IND, NEL, HTS, and RI act as
+        their ESC forms, other C1 controls are ignored, and 0xA0–0xFF
+        are shown as Latin-1 (DEC's later terminals' multinational set,
+        nearly). A real VT100 has 7-bit sets only.
+    11. Moving up or down onto a double-width or double-height line puts
+        a cursor past its right margin at the margin, as DECDWL itself
+        does. The fuzz test found that the guide is silent here; its
+        input is kept in `testdata/fuzz/FuzzScreen` as a seed.
+    12. The answers: DA and DECID give `ESC [ ? 1 ; 2 c` (AVO), DSR 5
+        gives "ready", and DECREPTPARM reports no parity, 8 bits, 9600
+        baud each way, multiplier 16, no STP switches. The VT52 identify
+        answer is the guide's `ESC / Z`.
+    13. A parameter is capped at 16383. A control sequence with an
+        intermediate, a colon, a marker other than "?", or a marker after
+        a parameter is read to its end and ignored, as is any sequence a
+        VT100 doesn't have.
+  - Tests (22 functions): power-up, autowrap with and without DECAWM,
+    the control characters, scrolling and the region, the cursor
+    movements and their stops, origin mode with CPR, ED and EL, the tab
+    stops, SGR, the character sets, DECSC/DECRC, the replies, the modes,
+    DECCOLM, embedded controls (CAN, SUB, a second ESC), the ignored
+    sequences, the line sizes, DECALN and RIS, DECLL, VT52 mode, the
+    8-bit bytes, and the picture. Each test's expected screen was worked
+    out by hand from chapter 3. Four of those hand workings were wrong
+    the first time (the expected text, not the model); all were found by
+    checking each case again before the first run. To show the tests can
+    fail, two deliberate breaks of the model (the tab stops, and CUU's
+    limit) were each caught by the tests expected. `FuzzScreen` checks
+    that no input panics, puts the cursor off the screen or past its
+    line's width, or breaks the margins: about two minutes without a
+    failure after the fix in item 11.
 
 ## Where things stand
 

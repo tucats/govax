@@ -1,0 +1,54 @@
+// Package vtscreen is a model of a VT100's screen: it takes the bytes a
+// host sends a terminal and keeps the grid of characters, the cursor, and
+// the modes a real VT100 would have after receiving them
+// (docs/planning/PHASE-165 - terminal scripts.md, subtask 3 and Decision 7).
+//
+// govax uses it to script and check full-screen programs (EDIT/EDT, in a
+// later phase). A full-screen program seldom sends its text as lines: it
+// moves the cursor, writes a few characters, erases to the end of a line,
+// and moves on. To know what is on row 24, a script has to apply all of
+// that the way the terminal does, which is what a Screen does.
+//
+// It is a leaf package: it imports nothing of govax.
+//
+// # The specification
+//
+// The behavior follows DEC's VT100 User Guide (EK-VT100-UG), chapter 3,
+// "Programmer Information": the control characters of table 3-10, the
+// ANSI-mode escape and control sequences, the modes set and reset by SM
+// and RM, the character sets of SCS and table 3-9, the VT52-mode
+// sequences, and the reports a VT100 sends back. A copy is in the VMS
+// documents folder (VT100_User_Guide_EK-VT100-UG-003_vt100net.txt). The
+// model is of a VT100 with the advanced video option (AVO), so bold,
+// underline, blink, and reverse can be combined, and 132 columns are
+// allowed. Where the guide leaves a point open, the choice made is
+// recorded in the phase doc's progress log as unconfirmed.
+//
+// # How bytes are read
+//
+// The host's bytes come through Write, in pieces of any size. A small
+// state machine (parse.go) sorts them:
+//
+//   - a printable character is put on the screen at the cursor, through
+//     the character set in use (charset.go);
+//   - a control character (0x00 to 0x1F, and DEL) acts at once, even in
+//     the middle of an escape sequence, as the guide says; ESC starts a new
+//     sequence, abandoning one in progress, and CAN or SUB abandons it;
+//   - an escape sequence (ESC, intermediates, a final character) or a
+//     control sequence (ESC [, parameters, a final character) is
+//     collected and then carried out (screen.go).
+//
+// # Coordinates
+//
+// The guide numbers lines and columns from 1, with the home position at
+// line 1, column 1, and so does this package's API (Cursor, Row, Cell).
+// Inside, rows and columns are counted from 0, as Go's slices are.
+//
+// # Replies
+//
+// Some sequences ask the terminal about itself: DA and DECID (what are
+// you?), DSR (status, and the cursor position report), and DECREQTPARM.
+// A Screen answers as a VT100 with AVO would, and keeps its answers until
+// TakeReplies collects them: the script engine types them at the line, as
+// the terminal's own keys.
+package vtscreen
