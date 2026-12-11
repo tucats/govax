@@ -188,3 +188,43 @@ func TestAnalyzeDiskStructureRepair(t *testing.T) {
 		t.Errorf("after the repair:\n%s", got)
 	}
 }
+
+// TestAnalyzeDiskStructureQualifiers runs the qualifiers VMS 7.1 took on a
+// clean volume (the Phase 163 probe, V0C and V0E): /USAGE's file, with
+// VMS's attributes, named or USAGE.DAT; /HOMEBLOCKS's two messages after
+// the run's; /READ_CHECK and /RECORD_ATTRIBUTES, which add nothing there.
+func TestAnalyzeDiskStructureQualifiers(t *testing.T) {
+	t.Parallel()
+
+	s := analyzeDiskSystem(t, func(*damage.Volume) error { return nil })
+
+	quota := "%ANALDISK-I-OPENQUOTA, error opening QUOTA.SYS\n-SYSTEM-W-NOSUCHFILE, no such file\n"
+
+	for _, tc := range []struct{ qualifiers, want string }{
+		{"/USAGE=DUA0:[000000]ANA", quota},
+		{"/READ_CHECK", quota},
+		{"/RECORD_ATTRIBUTES", quota},
+		{"/HOMEBLOCKS", quota + "%ANALDISK-I-STARTHMSCAN, starting home block scan RVN 1\n" +
+			"%ANALDISK-I-ENDHMSCAN, home block scan completed RVN 1\n"},
+	} {
+		got := s.Run("ANALYZE/DISK_STRUCTURE DUA1:" + tc.qualifiers)
+		if start, rest, _ := strings.Cut(got, "\n\n"); !startLine.MatchString(start) || rest != tc.want {
+			t.Errorf("%s:\n%s\nwant a start line, then\n%s", tc.qualifiers, got, tc.want)
+		}
+	}
+
+	// VMS 7.1's file: variable-length records, carriage return carriage
+	// control, the identification record (61 bytes) the longest.
+	for item, want := range map[string]string{"RFM": "VAR", "RAT": "CR", "LRL": "61"} {
+		if got := s.Run(`WRITE SYS$OUTPUT F$FILE_ATTRIBUTES("DUA0:[000000]ANA.DAT","` + item + `")`); got != want+"\n" {
+			t.Errorf("the usage file's %s is %q, want %q", item, got, want)
+		}
+	}
+
+	s.Quietly("SET DEFAULT DUA0:[000000]")
+	s.Run("ANALYZE/DISK_STRUCTURE/USAGE/NOOUTPUT DUA1:")
+
+	if got := s.Run("DIRECTORY/NOHEAD/NOTRAIL USAGE.DAT"); got != "DUA0:[000000]USAGE.DAT;1\n" {
+		t.Errorf("/USAGE with no file made\n%s", got)
+	}
+}

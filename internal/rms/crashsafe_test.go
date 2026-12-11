@@ -49,7 +49,7 @@ func TestOpenFileExtensionOnDisk(t *testing.T) {
 		}
 	}
 
-	r, err := AnalyzeContainer(path, vmstime.FromTime(vmstime.VMSTime(0).Time().AddDate(300, 0, 0)))
+	r, err := AnalyzeContainer(path, anldisk.Options{Now: vmstime.FromTime(vmstime.VMSTime(0).Time().AddDate(300, 0, 0))})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func TestCrashRepaired(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			path := crashedVolume(t, tc.cut)
 
-			before, err := AnalyzeContainer(path, now)
+			before, err := AnalyzeContainer(path, anldisk.Options{Now: now})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -192,7 +192,7 @@ func TestCrashRepaired(t *testing.T) {
 				t.Fatalf("RepairContainer: %v %v", failed, err)
 			}
 
-			after, err := AnalyzeContainer(path, now)
+			after, err := AnalyzeContainer(path, anldisk.Options{Now: now})
 			if err != nil {
 				t.Fatal(err)
 			}

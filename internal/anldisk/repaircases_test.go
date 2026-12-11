@@ -34,7 +34,7 @@ func TestRepairCases(t *testing.T) {
 
 			path := damaged(t, func(v *damage.Volume) error { return test.harm(t, v) })
 
-			report, failed, err := rms.RepairContainer(path, anldisk.Options{Now: now})
+			report, failed, err := rms.RepairContainer(path, anldisk.Options{Now: now, RecordAttributes: true})
 			if err != nil {
 				t.Fatalf("RepairContainer: %v", err)
 			}

@@ -114,20 +114,21 @@ type Writer interface {
 // The header fields the repairs write (VMS's FH2$ and FI2$ names; byte
 // offsets from the header's start, or the ident area's).
 const (
-	fhSegment     = 4
-	fhExtFid      = 14
-	fhHighBlock   = 24 // FH2$W_RECATTR + FAT$L_HIBLK, high word first
-	fhEOFBlock    = 28 // FAT$L_EFBLK, high word first
-	fhFirstFree   = 32 // FAT$W_FFBYTE
-	fhFileChar    = 52
-	fhBacklink    = 66
-	fhHighWater   = 76
-	fiFilename    = 0
-	fiRevision    = 20
-	fiCreated     = 22
-	fiRevised     = 30
-	fiBackedUp    = 46
-	fiFilenameExt = 54
+	fhSegment          = 4
+	fhExtFid           = 14
+	fhRecordAttributes = 20 // FH2$W_RECATTR: FAT$B_RTYPE, then FAT$B_RATTR
+	fhHighBlock        = 24 // FH2$W_RECATTR + FAT$L_HIBLK, high word first
+	fhEOFBlock         = 28 // FAT$L_EFBLK, high word first
+	fhFirstFree        = 32 // FAT$W_FFBYTE
+	fhFileChar         = 52
+	fhBacklink         = 66
+	fhHighWater        = 76
+	fiFilename         = 0
+	fiRevision         = 20
+	fiCreated          = 22
+	fiRevised          = 30
+	fiBackedUp         = 46
+	fiFilenameExt      = 54
 
 	fiFilenameLength    = 20
 	fiFilenameExtLength = 66
@@ -348,7 +349,7 @@ func (r *Report) Apply(w Writer) ([]Finding, error) {
 		var err error
 
 		switch rp.Kind {
-		case RewriteHome, CopyIndexHeader, RewriteSCB, TruncateDirectory:
+		case RewriteHome, CopyIndexHeader, RewriteSCB, TruncateDirectory, EraseHomeBlock:
 			if rp.Raw != nil {
 				err = w.WriteBlock(rp.LBN, rp.Raw)
 			}

@@ -1642,6 +1642,12 @@ grammar console
                     /default=""
         qualifier   repair
         qualifier   confirm
+        qualifier   usage               -
+                    /type=$string               -
+                    /default=""
+        qualifier   homeblocks
+        qualifier   read_check
+        qualifier   record_attributes
 
     verb analyze
         qualifier object/syntax=analyze_object

@@ -229,7 +229,10 @@ func (s *scan) directories() error {
 }
 
 // walkDirectory reads directory hd, whose spec is path, and each directory
-// it names, depth first.
+// it names, depth first: a subdirectory is walked when its entry is met,
+// before the entries after it, the order of VMS 7.1's usage file (the
+// Phase 163 probe, V0E: [000000]A.DIR;1, then [A]B.DIR;1, [A.B]DEEP.TXT;1,
+// [A]MANY.DAT;1, ..., then [000000]BACKUP.SYS;1).
 func (s *scan) walkDirectory(hd *header, path string) error {
 	w := s.walk
 	w.paths[hd.n] = path
@@ -287,8 +290,6 @@ func (s *scan) walkDirectory(hd *header, path string) error {
 		s.edit(hd, Repair{Kind: SetDate, Date: Revised}, func(raw []byte) { revise(raw, s.opts.Now) })
 	}
 
-	var children []*header
-
 	previous := ""
 
 	for vbn := uint32(1); vbn <= usedBlocks(hd.h, mapSize(hd.chain)); vbn++ {
@@ -310,33 +311,32 @@ func (s *scan) walkDirectory(hd *header, path string) error {
 			if r.name <= previous {
 				bad("", 0, nil, 0)
 
-				return s.walkChildren(children, path)
+				return nil
 			}
 
 			previous = r.name
 
 			for _, e := range r.entries {
 				if child := s.entry(hd, path, r.name, e); child != nil {
-					children = append(children, child)
+					if err := s.walkChild(child, path); err != nil {
+						return err
+					}
 				}
 			}
 		}
 	}
 
-	return s.walkChildren(children, path)
+	return nil
 }
 
-// walkChildren walks the subdirectories a directory named, in its order.
-func (s *scan) walkChildren(children []*header, path string) error {
-	for _, child := range children {
-		if _, seen := s.walk.paths[child.n]; !seen {
-			if err := s.walkDirectory(child, childPath(path, dirStem(child.name))); err != nil {
-				return err
-			}
-		}
+// walkChild walks child, a subdirectory the directory whose spec is path
+// names, unless the walk has been there (the MFD names itself).
+func (s *scan) walkChild(child *header, path string) error {
+	if _, seen := s.walk.paths[child.n]; seen {
+		return nil
 	}
 
-	return nil
+	return s.walkDirectory(child, childPath(path, dirStem(child.name)))
 }
 
 // entry checks one directory entry: the file it names must be in use with

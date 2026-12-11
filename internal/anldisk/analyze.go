@@ -82,6 +82,14 @@ type Options struct {
 	// Emit, when not nil, is given each finding as it is made, so that a
 	// caller asking Confirm can show the finding first.
 	Emit func(f Finding)
+
+	// RecordAttributes is /RECORD_ATTRIBUTES: with Repair, BAD_RECATTR's
+	// inconsistent bits are cleared. ReadCheck is /READ_CHECK: each
+	// file's blocks read twice. HomeBlocks is /HOMEBLOCKS: the home block
+	// scan, which with Repair erases old home blocks (qualifiers.go).
+	RecordAttributes bool
+	ReadCheck        bool
+	HomeBlocks       bool
 }
 
 // Date names one of a header's dates, for a repair that sets it.
@@ -172,6 +180,14 @@ const (
 	// TruncateDirectory: the directory block at LBN is written as Raw, its
 	// records from the bad one on dropped (BADDIR).
 	TruncateDirectory
+
+	// ClearRecordAttributes: File's inconsistent record attribute bits
+	// are cleared (BAD_RECATTR, with /RECORD_ATTRIBUTES).
+	ClearRecordAttributes
+
+	// EraseHomeBlock: the old home block at LBN, in no file, is written
+	// as zeros (/HOMEBLOCKS).
+	EraseHomeBlock
 )
 
 // Repair is what /REPAIR does about one finding.
@@ -285,6 +301,9 @@ type Report struct {
 	// Apply carries them out.
 	Repairs []Repair
 
+	// usage is the usage file's file records (/USAGE), in order.
+	usage []usageEntry
+
 	// now is the run's time, a revision's date.
 	now vmstime.VMSTime
 
@@ -342,7 +361,14 @@ func Analyze(disk Disk, opts Options) (*Report, error) {
 		return nil, err
 	}
 
+	if s.opts.HomeBlocks {
+		if err := s.homeBlocks(); err != nil {
+			return nil, err
+		}
+	}
+
 	s.files()
+	s.usage()
 
 	return s.report, nil
 }

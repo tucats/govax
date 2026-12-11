@@ -7,7 +7,6 @@ import (
 	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/ods2/diskimage"
 	"github.com/tucats/ods2/ondisk"
-	"github.com/tucats/ods2/vmstime"
 )
 
 // ANALYZE/DISK_STRUCTURE (docs/planning/PHASE-163 - ANALYZE
@@ -90,7 +89,7 @@ func (t *MountTable) AnalyzeDiskStructure(creds security.Credentials, device str
 // a crash. The container is opened read-only. Nothing else in this
 // process has it, so no file is open for write and every directory is
 // read.
-func AnalyzeContainer(path string, now vmstime.VMSTime) (*anldisk.Report, error) {
+func AnalyzeContainer(path string, opts anldisk.Options) (*anldisk.Report, error) {
 	c, err := diskimage.Open(path)
 	if err != nil {
 		return nil, err
@@ -98,5 +97,7 @@ func AnalyzeContainer(path string, now vmstime.VMSTime) (*anldisk.Report, error)
 
 	defer func() { _ = c.Close() }()
 
-	return anldisk.Analyze(c, anldisk.Options{Now: now})
+	opts.Repair = false
+
+	return anldisk.Analyze(c, opts)
 }

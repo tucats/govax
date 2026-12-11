@@ -40,6 +40,8 @@
    after a crash, for one), use the govax command:
 
      govax analyze --disk-structure container [--list] [--repair]
+           [--usage file] [--homeblocks] [--read-check]
+           [--record-attributes]
 
    Format
 
@@ -64,6 +66,15 @@
    corrections (ALLOCCLR, ALLOCSET) are made without asking.  The
    messages appear as they are found, on the terminal.
 
+/HOMEBLOCKS
+
+      /HOMEBLOCKS
+
+   Scans the volume for old home blocks, which an earlier
+   initialization may have left in blocks no file now uses.  The scan
+   comes after the other checks, between STARTHMSCAN and ENDHMSCAN.
+   With /REPAIR, each old home block found is erased.
+
 /LIST
 
       /LIST[=filespec]
@@ -82,6 +93,24 @@
    the terminal.  /NOOUTPUT leaves out the line saying when the run
    started; the messages still go to the terminal.
 
+/READ_CHECK
+
+      /[NO]READ_CHECK
+
+   Reads every block of every file twice, to make sure the volume reads
+   the same each time.  A block that can't be read, or reads
+   differently, is READCHECK.  The default is /NOREAD_CHECK.
+
+/RECORD_ATTRIBUTES
+
+      /RECORD_ATTRIBUTES
+
+   With /REPAIR, clears the inconsistent bits of each file's record
+   attributes that BAD_RECATTR reports: a bit with no meaning, or more
+   than one kind of carriage control.  BAD_RECATTR is reported whatever
+   the qualifiers; the right attributes are the file's owner's to set
+   (SET FILE/ATTRIBUTES), so a repair is better left to the owner.
+
 /REPAIR
 
       /REPAIR
@@ -96,10 +125,25 @@
    needed.  Some problems, such as blocks two files share, are reported
    but left as they are.
 
+   Inconsistent record attributes are repaired only with
+   /RECORD_ATTRIBUTES, and old home blocks only with /HOMEBLOCKS.
+
    Only the volume's owner, a user in the system group, or one with
    SYSPRV may repair a volume (otherwise LOCKVOL), and the volume must
    be mounted for writing (otherwise NOREPAIR); the run then checks the
    volume without changing it.
+
+/USAGE
+
+      /USAGE[=filespec]
+
+   Writes a disk usage accounting file, by default USAGE.DAT in the
+   default directory.  Its first record identifies the volume; each
+   record after it describes a file, in the order the directories name
+   them: its owner, the blocks allocated to it (its headers included),
+   the blocks it uses up to its end of file, and its specification.  A
+   file no directory names has an empty directory, [].  The records are
+   binary, variable-length, as VMS's are; a program reads them.
 
 3 Examples
 
@@ -111,7 +155,14 @@
 
      Checks the volume and writes the index file's listing to DUA1.LIS.
 
-   3.$ ANALYZE/DISK_STRUCTURE/REPAIR/CONFIRM DUA1:
+   3.$ ANALYZE/DISK_STRUCTURE/USAGE DUA1:
+
+     Checks the volume and writes USAGE.DAT in the default directory:
+     an identification record for the volume (its name, owner, format,
+     and the time), then a record for each file, with its owner, the
+     blocks it has and uses, and its specification.
+
+   4.$ ANALYZE/DISK_STRUCTURE/REPAIR/CONFIRM DUA1:
 
      Checks the volume on DUA1: and asks before repairing each error.
 

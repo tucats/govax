@@ -94,6 +94,14 @@ func (v *Volume) SetHighBlock(n, block uint32) error {
 	})
 }
 
+// SetRecordAttributes sets file n's record attribute byte (FAT$B_RATTR):
+// a bit with no meaning, or two carriage controls, is BAD_RECATTR.
+func (v *Volume) SetRecordAttributes(n uint32, attributes uint8) error {
+	return v.EditHeader(n, func(raw []byte) {
+		raw[offRecAttr+1] = attributes
+	})
+}
+
 // SetCharacteristics sets and clears bits of file n's characteristics:
 // ondisk.FchMarkDel (DELHEADER), ondisk.FchDirectory on a file not named
 // .DIR;1 (DIRNAME), ondisk.FchLocked (LOCKHEADER).

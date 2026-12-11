@@ -1198,14 +1198,19 @@ func (d *Dispatcher) bindGrammar() {
 	// (internal/dclcmd/analyzedisk.go).
 	g.Bind("ANALYZE_DISK_STRUCTURE", func(r *dcl.Result) error {
 		return d.Console.cmd().AnalyzeDiskStructure(dclcmd.AnalyzeDiskOptions{
-			Device:     r.String("DEVICE"),
-			NoOutput:   r.Negated("OUTPUT"),
-			HasOutput:  r.Present("OUTPUT") && !r.Negated("OUTPUT") && !r.Defaulted("OUTPUT") && r.String("OUTPUT") != "",
-			OutputFile: r.String("OUTPUT"),
-			List:       r.Present("LIST") && !r.Negated("LIST") && !r.Defaulted("LIST"),
-			ListFile:   r.String("LIST"),
-			Repair:     r.Present("REPAIR") && !r.Negated("REPAIR"),
-			Confirm:    r.Present("CONFIRM") && !r.Negated("CONFIRM"),
+			Device:           r.String("DEVICE"),
+			NoOutput:         r.Negated("OUTPUT"),
+			HasOutput:        r.Present("OUTPUT") && !r.Negated("OUTPUT") && !r.Defaulted("OUTPUT") && r.String("OUTPUT") != "",
+			OutputFile:       r.String("OUTPUT"),
+			List:             r.Present("LIST") && !r.Negated("LIST") && !r.Defaulted("LIST"),
+			ListFile:         r.String("LIST"),
+			Repair:           r.Present("REPAIR") && !r.Negated("REPAIR"),
+			Confirm:          r.Present("CONFIRM") && !r.Negated("CONFIRM"),
+			Usage:            r.Present("USAGE") && !r.Negated("USAGE") && !r.Defaulted("USAGE"),
+			UsageFile:        r.String("USAGE"),
+			HomeBlocks:       r.Present("HOMEBLOCKS") && !r.Negated("HOMEBLOCKS"),
+			ReadCheck:        r.Present("READ_CHECK") && !r.Negated("READ_CHECK"),
+			RecordAttributes: r.Present("RECORD_ATTRIBUTES") && !r.Negated("RECORD_ATTRIBUTES"),
 		})
 	})
 

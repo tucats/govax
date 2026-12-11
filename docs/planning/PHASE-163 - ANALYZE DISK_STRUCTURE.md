@@ -375,7 +375,8 @@ say).
    --repair; tests that cut an operation short (a crash) and mend it.
    (done 2026-12-10)
 7. **/USAGE, /STATISTICS, /READ_CHECK, /RECORD_ATTRIBUTES**, as the
-   probe shows them.
+   probe shows them. (/STATISTICS dropped, VMS 7.1 not having it, and
+   /HOMEBLOCKS taken; done 2026-12-10)
 8. **The probe's answers**: A.6 settled in A.7, the decisions adjusted,
    govax's output on the probe volumes held to VMS's logs by an oracle
    test.
@@ -694,6 +695,48 @@ say).
     but ANA2's MULTALLOC, which nothing repairs. Setting a valid
     header's clear index bit (Q4) is govax's choice.
   - LOCKVOL and NOREPAIR are severity E, "cancelled".
+
+- **Subtask 7, the qualifiers** (done).
+  - */USAGE[=file]* (default USAGE.DAT, the default directory) writes
+    the usage file VMS 7.1 wrote, byte for byte (`TestUsageOracle`
+    reads V0E's DUMP/RECORD back and compares all 62 records, the
+    identification record's time aside). The offsets, which the
+    manual's appendix E names but doesn't give, are in `usage.go`: the
+    identification record 61 bytes (type 1, serial number, the volume
+    set's name, the volume's, the owner's, the format, the time), a file
+    record 17 bytes and its spec (type 2, owner, blocks allocated with
+    the headers, blocks used through the end of file block, the
+    directory's length, the spec's). The files come in the order the
+    directory walk first finds them, under the spec it found them by.
+    That order is depth first, a subdirectory walked when its entry is
+    met (`[000000]A.DIR;1`, `[A]B.DIR;1`, `[A.B]DEEP.TXT;1`, `[A]MANY.DAT;1`,
+    ..., then `[000000]BACKUP.SYS;1`); govax's walk had read a whole
+    directory before its subdirectories, and now walks as VMS's did (no
+    oracle's messages changed). A lost file is `[]NAME` (the manual
+    says "[ ]"; unconfirmed, the probe's volume had none). On a volume
+    the file is rms's TextRecords (variable, CR, as VMS's); a host file
+    holds the records with their lengths, as a volume file's blocks
+    do. The host command's `--usage FILE` writes the same.
+  - */HOMEBLOCKS* ends the run with STARTHMSCAN and ENDHMSCAN, as VMS
+    7.1's scan did (V0C); with /REPAIR it erases each valid home block
+    in a cluster no file claims, after the boot and home blocks, with no
+    message (unconfirmed: what VMS reports of one).
+  - */RECORD_ATTRIBUTES*: BAD_RECATTR (I) is reported on every run, as
+    the manual's example shows it (the file, then `file record format:
+    Variable`, then `inconsistent file attributes:` and every bit set,
+    named, a bit with no meaning as `Bit 5`); /REPAIR repairs it only
+    with /RECORD_ATTRIBUTES, clearing the meaningless bits and keeping
+    one carriage control. What is inconsistent (bits 4 to 7, or two
+    carriage controls), the format names but Variable, the print file
+    bit's name, and which carriage control is kept are unconfirmed.
+  - */READ_CHECK* reads each file's blocks twice; a block that fails or
+    reads differently is READCHECK, a message of govax's (its text and
+    severity unconfirmed). A container reads the same each time, so only
+    a host read error gives it (`TestReadCheck` uses a disk that
+    doesn't).
+  - The host command took `--homeblocks`, `--read-check`, and
+    `--record-attributes` too; `rms.AnalyzeContainer` takes the
+    engine's Options.
 
 ## Where things stand
 

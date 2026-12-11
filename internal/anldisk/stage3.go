@@ -457,6 +457,12 @@ func (s *scan) headerFindings(hd *header) {
 	if s.opts.OpenForWrite == nil || !s.opts.OpenForWrite(hd.h.Fid) {
 		s.endOfFile(hd, report)
 	}
+
+	s.recordAttributes(hd, fid, spec)
+
+	if s.opts.ReadCheck {
+		s.readCheck(hd, fid, spec)
+	}
 }
 
 // deleteFile is DELHEADER's repair: file hd deleted, its headers and

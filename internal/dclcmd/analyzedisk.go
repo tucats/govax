@@ -47,7 +47,25 @@ type AnalyzeDiskOptions struct {
 	// repair (alone, it does nothing: VMS 7.1 took it on a scan).
 	Repair  bool
 	Confirm bool
+
+	// Usage is /USAGE, and UsageFile its file ("" for USAGE.DAT in the
+	// default directory, as the utilities manual says).
+	Usage     bool
+	UsageFile string
+
+	// HomeBlocks, ReadCheck, and RecordAttributes are /HOMEBLOCKS,
+	// /READ_CHECK, and /RECORD_ATTRIBUTES (anldisk's Options).
+	HomeBlocks       bool
+	ReadCheck        bool
+	RecordAttributes bool
 }
+
+// usageDefault is the usage file's name when /USAGE gives none, and
+// usageType its default type.
+const (
+	usageDefault = "USAGE"
+	usageType    = "DAT"
+)
 
 // analyzeDiskPrefix is the facility and severity of a file the command
 // can't open (/OUTPUT's or /LIST's): ANALDISK-F-OPENOUT (unconfirmed).
@@ -68,9 +86,10 @@ func (c *Context) AnalyzeDiskStructure(opts AnalyzeDiskOptions) (err error) {
 	for _, out := range []struct {
 		wanted bool
 		spec   string
-	}{{outputFile, opts.OutputFile}, {listFile, opts.ListFile}} {
+		typ    string
+	}{{outputFile, opts.OutputFile, "LIS"}, {listFile, opts.ListFile, "LIS"}, {opts.Usage, usageSpec(opts.UsageFile), usageType}} {
 		if out.wanted && !nullDevice(out.spec) {
-			if err := c.checkOutput(analyzeDiskPrefix, out.spec, "LIS"); err != nil {
+			if err := c.checkOutput(analyzeDiskPrefix, out.spec, out.typ); err != nil {
 				return err
 			}
 		}
@@ -110,7 +129,8 @@ func (c *Context) AnalyzeDiskStructure(opts AnalyzeDiskOptions) (err error) {
 
 	// /CONFIRM puts everything at the terminal (the utilities manual), each
 	// finding as it is made, its question after it.
-	engine := anldisk.Options{Now: now, Repair: repair}
+	engine := anldisk.Options{Now: now, Repair: repair, HomeBlocks: opts.HomeBlocks,
+		ReadCheck: opts.ReadCheck, RecordAttributes: opts.RecordAttributes}
 	streaming := repair && opts.Confirm
 	listAtTerminal := opts.List && !listFile
 
@@ -182,8 +202,55 @@ func (c *Context) AnalyzeDiskStructure(opts AnalyzeDiskOptions) (err error) {
 		}
 	}
 
+	if opts.Usage {
+		if err := c.writeUsage(usageSpec(opts.UsageFile), report.Usage(now)); err != nil {
+			return err
+		}
+	}
+
 	if c.SetStatus != nil {
 		c.SetStatus(ssNormal)
+	}
+
+	return nil
+}
+
+// usageSpec is /USAGE's file: as given, or USAGE (type .DAT).
+func usageSpec(spec string) string {
+	if strings.TrimSpace(spec) == "" {
+		return usageDefault
+	}
+
+	return spec
+}
+
+// writeUsage writes the usage file's records (anldisk's Usage) to the file
+// spec names, type .DAT by default. On a volume it is what VMS 7.1 made
+// (the Phase 163 probe, V0E): variable-length records, carriage return
+// carriage control, rms's TextRecords. A host file holds the records as
+// a volume file's blocks do, each with its length before it (rms's
+// VariableRecords), as a record may hold any byte, a new line's included.
+func (c *Context) writeUsage(spec string, records [][]byte) error {
+	if nullDevice(spec) {
+		return nil
+	}
+
+	s := c.ContainerSession
+
+	out, err := outputLocation(s, spec, rms.FileLocation{}, usageType)
+	if err != nil {
+		return FileFailure(err, spec)
+	}
+
+	out = out.WithDefaultType(usageType)
+
+	kind := rms.TextRecords
+	if out.Host {
+		kind = rms.VariableRecords
+	}
+
+	if _, err := s.CreateRecordFile(out, kind, records); err != nil {
+		return objectFailureAs(vmserrors.CLI_ANALYZE, err, out.Name)
 	}
 
 	return nil

@@ -197,6 +197,18 @@ var damageCases = []damageCase{
 		"%ANALDISK-I-BADHIGHWATER, file (26,1,1) C06.TXT;1\n\tinconsistent highwater mark and EFBLK",
 		"%ANALDISK-W-BADHIBLK, file (27,1,1) [C]C07.TXT;1\n\tinconsistent HIBLK and map area",
 	}},
+	{"record attributes", func(t *testing.T, v *damage.Volume) error {
+		if err := v.SetRecordAttributes(number(t, v, "[C]C08.TXT;1"), ondisk.AttrImpliedCC|0x20); err != nil {
+			return err
+		}
+
+		return v.SetRecordAttributes(number(t, v, "[C]C09.TXT;1"), ondisk.AttrFortranCC|ondisk.AttrImpliedCC|ondisk.AttrNoSpan)
+	}, []string{
+		"%ANALDISK-I-BAD_RECATTR, file (28,1,1) [C]C08.TXT;1\n\tfile record format: Variable\n" +
+			"\tinconsistent file attributes: Implied carriage control, Bit 5",
+		"%ANALDISK-I-BAD_RECATTR, file (29,1,1) [C]C09.TXT;1\n\tfile record format: Variable\n" +
+			"\tinconsistent file attributes: FORTRAN carriage control, Implied carriage control, Non-spanned",
+	}},
 	{"characteristics", func(t *testing.T, v *damage.Volume) error {
 		if err := v.SetCharacteristics(number(t, v, "[C]C08.TXT;1"), ondisk.FchMarkDel, 0); err != nil {
 			return err

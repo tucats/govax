@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/tucats/govax/internal/anldisk/damage"
+	"github.com/tucats/govax/internal/obj"
 )
 
 func TestAnalyzeCommand(t *testing.T) {
@@ -156,6 +157,29 @@ func TestAnalyzeDiskStructure(t *testing.T) {
 
 	if clean := want[:strings.Index(want, "%ANALDISK-W")]; out.String() != clean {
 		t.Errorf("after --repair:\n%s", out.String())
+	}
+
+	// --usage: the usage file, its records as a volume file's lie in its
+	// blocks; the first the identification record, then one per file.
+	usage := filepath.Join(t.TempDir(), "usage.dat")
+
+	out.Reset()
+	if err := analyzeDiskStructure([]string{path}, analyzeFlags{diskStructure: true, usage: usage, homeBlocks: true}, &out); err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.HasSuffix(out.String(), "%ANALDISK-I-ENDHMSCAN, home block scan completed RVN 1\n") {
+		t.Errorf("--homeblocks:\n%s", out.String())
+	}
+
+	data, err := os.ReadFile(usage)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	records, err := obj.ReadRecords(bytes.NewReader(data))
+	if err != nil || len(records) < 2 || len(records[0]) != 61 || records[0][0] != 1 || records[1][0] != 2 {
+		t.Errorf("--usage's file: %d records, %v", len(records), err)
 	}
 
 	// A file that is no volume: FINDHOME.

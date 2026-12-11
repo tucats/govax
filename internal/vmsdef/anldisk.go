@@ -135,6 +135,14 @@ var analdiskDefinitions = []analdiskDefinition{
 	{"BAD_DIRNOSPAN", 'I', "NOSPAN bit not set in directory file header", 0},
 	{"BAD_DIREFBLK", 'I', "EFBLK indicates zero length directory file", 0},
 	{"FREESPADRIFT", 'W', "free block count of !UL is incorrect (RVN !UL);!/!_the correct value is !UL", 0},
+	// The qualifiers' (Phase 163, subtask 7): STARTHMSCAN and ENDHMSCAN
+	// as VMS 7.1 gave them (the probe, V0C); BAD_RECATTR as the utilities
+	// manual's example lays it out (its severity I; the texts' tabs
+	// unconfirmed); READCHECK govax's own, unconfirmed.
+	{"STARTHMSCAN", 'I', "starting home block scan RVN !UL", 0},
+	{"ENDHMSCAN", 'I', "home block scan completed RVN !UL", 0},
+	{"BAD_RECATTR", 'I', fileText + "file record format: !AS!/!_inconsistent file attributes: !AS", 0},
+	{"READCHECK", 'W', fileText + "read check error, VBN !UL, LBN !UL", 0},
 }
 
 // analdiskCodes are the messages' condition values, by identifier.

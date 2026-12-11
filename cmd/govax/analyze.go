@@ -11,6 +11,7 @@ import (
 
 	"github.com/tucats/gopackages/app-cli/cli"
 	"github.com/tucats/govax/internal/anldisk"
+	"github.com/tucats/govax/internal/obj"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/ods2/vmstime"
 )
@@ -30,6 +31,14 @@ type analyzeFlags struct {
 	diskStructure bool // --disk-structure: ANALYZE/DISK_STRUCTURE of a container
 	list          bool // --list: with it, the index file's listing too
 	repair        bool // --repair: with it, the volume repaired
+
+	// --usage FILE, --homeblocks, --read-check, --record-attributes: with
+	// it, /USAGE's file (on the host), /HOMEBLOCKS, /READ_CHECK, and
+	// /RECORD_ATTRIBUTES.
+	usage            string
+	homeBlocks       bool
+	readCheck        bool
+	recordAttributes bool
 }
 
 // analyze holds the analyze subcommand's options.
@@ -86,6 +95,46 @@ var analyzeGrammar = func() []cli.Option {
 			OptionType:  cli.BooleanType,
 			Action: func(c *cli.Context) error {
 				analyze.repair = true
+
+				return nil
+			},
+		},
+		{
+			LongName:    "usage",
+			Description: "With --disk-structure, write the disk usage file (/USAGE) to this host file",
+			OptionType:  cli.StringType,
+			Action: func(c *cli.Context) error {
+				analyze.usage, _ = c.String("usage")
+
+				return nil
+			},
+		},
+		{
+			LongName:    "homeblocks",
+			Description: "With --disk-structure, scan for old home blocks; with --repair, erase them (/HOMEBLOCKS)",
+			OptionType:  cli.BooleanType,
+			Action: func(c *cli.Context) error {
+				analyze.homeBlocks = true
+
+				return nil
+			},
+		},
+		{
+			LongName:    "read-check",
+			Description: "With --disk-structure, read every file's blocks twice (/READ_CHECK)",
+			OptionType:  cli.BooleanType,
+			Action: func(c *cli.Context) error {
+				analyze.readCheck = true
+
+				return nil
+			},
+		},
+		{
+			LongName:    "record-attributes",
+			Description: "With --disk-structure and --repair, clear inconsistent record attributes (/RECORD_ATTRIBUTES)",
+			OptionType:  cli.BooleanType,
+			Action: func(c *cli.Context) error {
+				analyze.recordAttributes = true
 
 				return nil
 			},
@@ -170,8 +219,8 @@ func analyzeCmd(c *cli.Context) error {
 		return analyzeDiskStructure(params, analyze, os.Stdout)
 	}
 
-	if analyze.list || analyze.repair {
-		return fmt.Errorf("analyze: --list and --repair need --disk-structure")
+	if analyze.list || analyze.repair || analyze.usage != "" || analyze.homeBlocks || analyze.readCheck || analyze.recordAttributes {
+		return fmt.Errorf("analyze: --list, --repair, --usage, --homeblocks, --read-check, and --record-attributes need --disk-structure")
 	}
 
 	if len(params) == 0 {
@@ -263,7 +312,12 @@ func analyzeDiskStructure(containers []string, f analyzeFlags, w io.Writer) erro
 		return fmt.Errorf("analyze: --disk-structure takes no other analysis's options")
 	}
 
+	if f.usage != "" && len(containers) > 1 {
+		return fmt.Errorf("analyze: --usage takes one container")
+	}
+
 	now := vmstime.FromTime(time.Now())
+	opts := anldisk.Options{Now: now, HomeBlocks: f.homeBlocks, ReadCheck: f.readCheck, RecordAttributes: f.recordAttributes}
 
 	for _, path := range containers {
 		var (
@@ -273,9 +327,9 @@ func analyzeDiskStructure(containers []string, f analyzeFlags, w io.Writer) erro
 		)
 
 		if f.repair {
-			report, failed, err = rms.RepairContainer(path, anldisk.Options{Now: now})
+			report, failed, err = rms.RepairContainer(path, opts)
 		} else {
-			report, err = rms.AnalyzeContainer(path, now)
+			report, err = rms.AnalyzeContainer(path, opts)
 		}
 
 		var fatal *anldisk.FatalError
@@ -294,7 +348,32 @@ func analyzeDiskStructure(containers []string, f analyzeFlags, w io.Writer) erro
 		if f.list {
 			fmt.Fprint(w, report.Listing(filepath.Base(path), now))
 		}
+
+		if f.usage != "" {
+			if err := writeUsageFile(f.usage, report.Usage(now)); err != nil {
+				return err
+			}
+		}
 	}
 
 	return nil
+}
+
+// writeUsageFile writes /USAGE's records to a host file as a volume file's
+// variable-length records lie in its blocks (each after its length, padded
+// to an even length; obj.WriteRecords), the layout govax's RMS reads a
+// host file of binary records in, since a record may hold any byte.
+func writeUsageFile(path string, records [][]byte) error {
+	file, err := os.Create(path)
+	if err != nil {
+		return fmt.Errorf("analyze: %w", err)
+	}
+
+	if err := obj.WriteRecords(file, records); err != nil {
+		_ = file.Close()
+
+		return fmt.Errorf("analyze: %s: %w", path, err)
+	}
+
+	return file.Close()
 }
