@@ -41,6 +41,8 @@ checks and repairs of an ODS-2 volume, and `govax analyze
 DISKQUOTA, SHOW QUOTA, `IO$_ACPCONTROL`'s quota functions, ANALYZE's
 INCQUOTA; done 2026-12-11), and 165 (terminal scripts: `govax --script`,
 a VT100 screen model, captures, groundwork for EDIT/EDT; done 2026-12-11).
+The EDT program, Phases 166–172 (EDIT/EDT as a Go package, `internal/edt`),
+was planned 2026-12-11; Phase 166's doc has the plan and decisions.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).

@@ -2648,6 +2648,27 @@ VT100's, mapped in the terminal program, a recipe for the EDT phase).
   143's probe run against simh's VAX, 41 of its 44 cases VMS's bytes
   exactly (the other three timing: Ctrl/O's moment, Ctrl/T's clock).
 
+## EDT (Phases 166–172, planned 2026-12-11)
+
+The EDT program adds EDIT/EDT, an emulation of VMS's EDT editor, as a Go
+package (`internal/edt`) run in place of `SYS$SYSTEM:EDT.EXE`, at any
+terminal and at the terminal's size; the host EDIT stays. Its plan,
+survey, and decisions are in [PHASE-166 - EDT plan and
+core](PHASE-166%20-%20EDT%20plan%20and%20core.md); each phase has its
+own doc and begins with a survey:
+
+- **166** — the plan; EDIT/EDT; the buffer model; files in and out;
+  line mode's frame.
+- **167** — [line mode](PHASE-167%20-%20EDT%20line%20mode.md).
+- **168** — [nokeypad commands and hardcopy change
+  mode](PHASE-168%20-%20EDT%20nokeypad%20commands.md).
+- **169** — [the screen](PHASE-169%20-%20EDT%20screen.md), at any size.
+- **170** — [keypad mode](PHASE-170%20-%20EDT%20keypad%20mode.md).
+- **171** — [startup files, macros, the journal, and
+  HELP](PHASE-171%20-%20EDT%20startup%20macros%20journal%20help.md).
+- **172** — [the milestone and
+  close-out](PHASE-172%20-%20EDT%20milestone.md).
+
 ## Candidate phases
 
 Ideas the author and Claude have discussed and judged worth a phase of
