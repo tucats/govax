@@ -1,0 +1,2298 @@
+# script testdata/edt167/edt167.script started
+# 31 SET KEYDELAY 50
+# 32 SET TIMEOUT 20
+# 33 SET FAILURE CONTINUE
+# 34 INTERACT "Boot VMS, log in as SYSTEM, then at the $ prompt"
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax.conf-2> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 11-DEC-2026 18:23:44.08
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:23:46.68  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:23:46.68  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:23:46.69  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;68<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:23:46.69  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;68
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:23:46.74  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:23:46.74  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:23:46.74  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:23:46.74  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:23:46.81  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:23:51.88  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:23:51.92  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               11-DEC-2026 18:23:51.92
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 11-DEC-2026 18:23:52.00
+|
+|   Accounting information:
+|   Buffered I/O count:            1517         Peak working set size:     586
+|   Direct I/O count:               621         Peak page file size:      5017
+|   Page faults:                  10342         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.17   Elapsed time:     0 00:00:07.93<CR><BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+| <CR>Username: system
+| <CR>Password:<SP>
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Friday, 11-DEC-2026 16:11
+:     Last non-interactive login on Monday,  7-DEC-2026 10:16<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+| <NUL>$<SP>
+| <NUL>$<SP>
+: <NUL>$<SP>
+# the operator handed the keyboard back
+# 36 NOTE "CASE S01 the terminal and the directory"
+# 37 TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+| SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24
+: <ESC>[?3l<ESC>><CR><NUL>$<SP>
+# 38 WAIT "<NUL>$ "
+# 39 TYPE "SET CONTROL=(T,Y)"
+| SET CONTROL=(T,Y)
+: <CR><NUL>$<SP>
+# 40 WAIT "<NUL>$ "
+# 41 TYPE "CREATE/DIRECTORY SYS$SYSDEVICE:[EDT167]"
+| CREATE/DIRECTORY SYS$SYSDEVICE:[EDT167]
+: <CR><NUL>$<SP>
+# 42 WAIT "<NUL>$ "
+# 43 TYPE "SET DEFAULT SYS$SYSDEVICE:[EDT167]"
+| SET DEFAULT SYS$SYSDEVICE:[EDT167]
+: <CR><NUL>$<SP>
+# 44 WAIT "<NUL>$ "
+# 45 TYPE "DELETE/NOLOG *.*;*"
+| DELETE/NOLOG *.*;*
+| <CR>%DELETE-W-SEARCHFAIL, error searching for SYS$SYSDEVICE:[EDT167]*.*;*
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 46 WAIT "<NUL>$ "
+# 48 NOTE "CASE S02 the files: LIST.TXT, ATTR.COM"
+# 49 TYPE "CREATE LIST.TXT"
+: CREATE LIST.TXT
+# 50 SLEEP 0.5
+|
+# 51 TYPE "Calendar for Tuesday"
+: Calendar for Tuesday
+# 52 TYPE "Staff meeting at nine, Glen Room"
+|
+: Staff meeting at nine, Glen Room
+# 53 TYPE "Lecture at eleven"
+|
+: Lecture at eleven
+# 54 TYPE "Lunch seminar at noon"
+|
+: Lunch seminar at noon
+# 55 TYPE ""
+# 56 TYPE "Calendar for Wednesday"
+|
+|
+: Calendar for Wednesday
+# 57 TYPE "Budget review at ten"
+|
+: Budget review at ten
+# 58 TYPE "Lunch with the auditors"
+|
+: Lunch with the auditors
+# 59 TYPE "Planning meeting at two"
+|
+: Planning meeting at two
+# 60 TYPE ""
+# 61 TYPE "Calendar for Thursday"
+|
+|
+: Calendar for Thursday
+# 62 TYPE "Nothing planned"
+|
+: Nothing planned
+# 63 SLEEP 1
+|
+# 64 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 65 WAIT "<NUL>$ "
+# 66 TYPE "CREATE ATTR.COM"
+: CREATE ATTR.COM
+# 67 SLEEP 0.5
+|
+# 68 TYPE "$ F = P1"
+: $ F = P1
+# 69 TYPE "$ WRITE SYS$OUTPUT F, "" ORG="", F$FILE(F,""ORG""), "" RFM="", F$FILE(F,""RFM""), "" RAT="", F$FILE(F,""RAT"")"
+|
+| $ WRITE SYS$OUTPUT F, " ORG=", F$FILE(F,"ORG"), " RFM=", F$FILE(F,"RFM"), " RAT=
+: ", F$FILE(F,"RAT")
+# 70 TYPE "$ WRITE SYS$OUTPUT F, "" MRS="", F$FILE(F,""MRS""), "" LRL="", F$FILE(F,""LRL""), "" FSZ="", F$FILE(F,""FSZ""), "" EOF="", F$FILE(F,""EOF"")"
+|
+| $ WRITE SYS$OUTPUT F, " MRS=", F$FILE(F,"MRS"), " LRL=", F$FILE(F,"LRL"), " FSZ=
+: ", F$FILE(F,"FSZ"), " EOF=", F$FILE(F,"EOF")
+# 71 SLEEP 1
+|
+# 72 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 73 WAIT "<NUL>$ "
+# 74 TYPE "@ATTR LIST.TXT"
+| @ATTR LIST.TXT
+| <CR>LIST.TXT ORG=SEQ RFM=VAR RAT=CR
+| LIST.TXT MRS=0 LRL=32 FSZ=0 EOF=1
+: <CR><NUL>$<SP>
+# 75 WAIT "<NUL>$ "
+# 77 NOTE "CASE B01 buffers: SHOW BUFFER, FIND =name, BUFFER name, names, position memory"
+# 78 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 79 WAIT "<CR>*"
+# 80 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=MAIN   1*      lines
+|  PASTE  No      lines
+: <CR>*
+# 81 WAIT "<CR>*"
+# 82 TYPE "FIND =NOTES"
+| FIND =NOTES
+: <CR>*
+# 83 WAIT "<CR>*"
+# 84 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=NOTES  No      lines
+|  MAIN   1*      lines
+|  PASTE  No      lines
+: <CR>*
+# 85 WAIT "<CR>*"
+# 86 TYPE "INSERT;first note"
+| INSERT;first note
+| <CR>[EOB]
+: <CR>*
+# 87 WAIT "<CR>*"
+# 88 TYPE "INSERT;second note"
+| INSERT;second note
+| <CR>[EOB]
+: <CR>*
+# 89 WAIT "<CR>*"
+# 90 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=NOTES  2       lines
+|  MAIN   1*      lines
+|  PASTE  No      lines
+: <CR>*
+# 91 WAIT "<CR>*"
+# 92 TYPE "TYPE BUFFER MAIN 2"
+| TYPE BUFFER MAIN 2
+| <CR>    2       Staff meeting at nine, Glen Room
+: <CR>*
+# 93 WAIT "<CR>*"
+# 94 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR> NOTES  2       lines
+| =MAIN   2*      lines
+|  PASTE  No      lines
+: <CR>*
+# 95 WAIT "<CR>*"
+# 96 TYPE "TYPE 3"
+| TYPE 3
+| <CR>    3       Lecture at eleven
+: <CR>*
+# 97 WAIT "<CR>*"
+# 98 TYPE "TYPE BUFFER NOTES"
+| TYPE BUFFER NOTES
+| <CR>    1       first note
+|     2       second note
+| [EOB]
+: <CR>*
+# 99 WAIT "<CR>*"
+# 100 TYPE "FIND =MAIN ."
+| FIND =MAIN .
+: <CR>*
+# 101 WAIT "<CR>*"
+# 102 TYPE "TYPE ."
+| TYPE .
+| <CR>    3       Lecture at eleven
+: <CR>*
+# 103 WAIT "<CR>*"
+# 104 TYPE "FIND =NOTES"
+| FIND =NOTES
+: <CR>*
+# 105 WAIT "<CR>*"
+# 106 TYPE "TYPE ."
+| TYPE .
+| <CR>    1       first note
+: <CR>*
+# 107 WAIT "<CR>*"
+# 108 TYPE "FIND =MAIN"
+| FIND =MAIN
+: <CR>*
+# 109 WAIT "<CR>*"
+# 110 TYPE "TYPE ."
+| TYPE .
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 111 WAIT "<CR>*"
+# 112 TYPE "TYPE 4"
+| TYPE 4
+| <CR>    4       Lunch seminar at noon
+: <CR>*
+# 113 WAIT "<CR>*"
+# 114 TYPE "=NOTES"
+| =NOTES
+| <CR>    1       first note
+|     2       second note
+| [EOB]
+: <CR>*
+# 115 WAIT "<CR>*"
+# 116 TYPE "=MAIN ."
+| =MAIN .
+| <CR>    4       Lunch seminar at noon
+: <CR>*
+# 117 WAIT "<CR>*"
+# 118 TYPE "=MAIN."
+| =MAIN.
+| <CR>    4       Lunch seminar at noon
+: <CR>*
+# 119 WAIT "<CR>*"
+# 120 TYPE "FIND =notes"
+| FIND =notes
+: <CR>*
+# 121 WAIT "<CR>*"
+# 122 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=NOTES  2       lines
+|  MAIN   4*      lines
+|  PASTE  No      lines
+: <CR>*
+# 123 WAIT "<CR>*"
+# 124 TYPE "FIND =Z_9"
+| FIND =Z_9
+: <CR>*
+# 125 WAIT "<CR>*"
+# 126 TYPE "FIND =9Z"
+| FIND =9Z
+| <CR>       ^
+| Invalid buffer name
+: <CR>*
+# 127 WAIT "<CR>*"
+# 128 TYPE "FIND =_Z"
+| FIND =_Z
+| <CR>       ^
+| Invalid buffer name
+: <CR>*
+# 129 WAIT "<CR>*"
+# 130 TYPE "FIND =A$B"
+| FIND =A$B
+| <CR>        ^
+| Unexpected characters after end of command
+: <CR>*
+# 131 WAIT "<CR>*"
+# 132 TYPE "FIND =A-B"
+| FIND =A-B
+| <CR>         ^
+| Unexpected characters after end of command
+: <CR>*
+# 133 WAIT "<CR>*"
+# 134 TYPE "FIND =ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOP"
+| FIND =ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOP
+: <CR>*
+# 135 WAIT "<CR>*"
+# 136 TYPE "FIND ="
+| FIND =
+| <CR>       ^
+| Invalid buffer name
+: <CR>*
+# 137 WAIT "<CR>*"
+# 138 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOP     No      lines
+|  Z_9    No      lines
+|  NOTES  2       lines
+|  MAIN   4*      lines
+|  PASTE  No      lines
+: <CR>*
+# 139 WAIT "<CR>*"
+# 140 TYPE "FIND =MAIN"
+| FIND =MAIN
+: <CR>*
+# 141 WAIT "<CR>*"
+# 142 TYPE "TYPE BUFFER"
+| TYPE BUFFER
+| <CR>            ^
+| Invalid buffer name
+: <CR>*
+# 143 WAIT "<CR>*"
+# 144 TYPE "TYPE BUFFER NOSUCH2"
+| TYPE BUFFER NOSUCH2
+| <CR>[EOB]
+: <CR>*
+# 145 WAIT "<CR>*"
+# 146 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=NOSUCH2        No      lines
+|  ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOP     No      lines
+|  Z_9    No      lines
+|  NOTES  2       lines
+|  MAIN   4*      lines
+|  PASTE  No      lines
+: <CR>*
+# 147 WAIT "<CR>*"
+# 148 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 149 WAIT "<NUL>$ "
+# 151 NOTE "CASE B02 CLEAR: PASTE, a buffer, the current buffer, MAIN, and errors"
+# 152 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 153 WAIT "<CR>*"
+# 154 TYPE "TYPE 6"
+| TYPE 6
+| <CR>    6       Calendar for Wednesday
+: <CR>*
+# 155 WAIT "<CR>*"
+# 156 TYPE "COPY 1 THRU 2 TO =PASTE"
+| COPY 1 THRU 2 TO =PASTE
+| <CR>2 lines copied
+: <CR>*
+# 157 WAIT "<CR>*"
+# 158 TYPE "FIND =NOTES"
+| FIND =NOTES
+: <CR>*
+# 159 WAIT "<CR>*"
+# 160 TYPE "INSERT;a note"
+| INSERT;a note
+| <CR>[EOB]
+: <CR>*
+# 161 WAIT "<CR>*"
+# 162 TYPE "FIND =MAIN"
+| FIND =MAIN
+: <CR>*
+# 163 WAIT "<CR>*"
+# 164 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR> NOTES  1       lines
+| =MAIN   6*      lines
+|  PASTE  2       lines
+: <CR>*
+# 165 WAIT "<CR>*"
+# 166 TYPE "CLEAR PASTE"
+| CLEAR PASTE
+: <CR>*
+# 167 WAIT "<CR>*"
+# 168 TYPE "CLEAR NOTES"
+| CLEAR NOTES
+: <CR>*
+# 169 WAIT "<CR>*"
+# 170 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=MAIN   6*      lines
+|  PASTE  No      lines
+: <CR>*
+# 171 WAIT "<CR>*"
+# 172 TYPE "TYPE 4"
+| TYPE 4
+| <CR>    4       Lunch seminar at noon
+: <CR>*
+# 173 WAIT "<CR>*"
+# 174 TYPE "FIND =Z_9"
+| FIND =Z_9
+: <CR>*
+# 175 WAIT "<CR>*"
+# 176 TYPE "INSERT;z"
+| INSERT;z
+| <CR>[EOB]
+: <CR>*
+# 177 WAIT "<CR>*"
+# 178 TYPE "CLEAR Z_9"
+| CLEAR Z_9
+: <CR>*
+# 179 WAIT "<CR>*"
+# 180 TYPE "TYPE ."
+| TYPE .
+| <CR>    4       Lunch seminar at noon
+: <CR>*
+# 181 WAIT "<CR>*"
+# 182 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=MAIN   6*      lines
+|  PASTE  No      lines
+: <CR>*
+# 183 WAIT "<CR>*"
+# 184 TYPE "CLEAR"
+| CLEAR
+| <CR>      ^
+| Invalid buffer name
+: <CR>*
+# 185 WAIT "<CR>*"
+# 186 TYPE "CLEAR NOSUCH"
+| CLEAR NOSUCH
+: <CR>*
+# 187 WAIT "<CR>*"
+# 188 TYPE "CLEAR =PASTE"
+| CLEAR =PASTE
+| <CR>       ^
+| Invalid buffer name
+: <CR>*
+# 189 WAIT "<CR>*"
+# 190 TYPE "CLEAR BUFFER PASTE"
+| CLEAR BUFFER PASTE
+| <CR>              ^
+| Unexpected characters after end of command
+: <CR>*
+# 191 WAIT "<CR>*"
+# 192 TYPE "CLEAR PASTE MAIN"
+| CLEAR PASTE MAIN
+| <CR>             ^
+| Unexpected characters after end of command
+: <CR>*
+# 193 WAIT "<CR>*"
+# 194 TYPE "CLEAR MAIN"
+| CLEAR MAIN
+: <CR>*
+# 195 WAIT "<CR>*"
+# 196 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=MAIN   No      lines
+|  PASTE  No      lines
+: <CR>*
+# 197 WAIT "<CR>*"
+# 198 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>[EOB]
+: <CR>*
+# 199 WAIT "<CR>*"
+# 200 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 201 WAIT "<NUL>$ "
+# 203 NOTE "CASE R01 ranges: FOR, #, AND, commas, ALL, LAST, ORIGINAL, SELECT"
+# 204 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 205 WAIT "<CR>*"
+# 206 TYPE "TYPE 2 FOR 3"
+| TYPE 2 FOR 3
+| <CR>    2       Staff meeting at nine, Glen Room
+|     3       Lecture at eleven
+|     4       Lunch seminar at noon
+: <CR>*
+# 207 WAIT "<CR>*"
+# 208 TYPE "TYPE ."
+| TYPE .
+| <CR>    2       Staff meeting at nine, Glen Room
+: <CR>*
+# 209 WAIT "<CR>*"
+# 210 TYPE "TYPE 2 # 3"
+| TYPE 2 # 3
+| <CR>    2       Staff meeting at nine, Glen Room
+|     3       Lecture at eleven
+|     4       Lunch seminar at noon
+: <CR>*
+# 211 WAIT "<CR>*"
+# 212 TYPE "TYPE 1 AND 4"
+| TYPE 1 AND 4
+| <CR>    1       Calendar for Tuesday
+|     4       Lunch seminar at noon
+: <CR>*
+# 213 WAIT "<CR>*"
+# 214 TYPE "TYPE 1,3,6"
+| TYPE 1,3,6
+| <CR>    1       Calendar for Tuesday
+|     3       Lecture at eleven
+|     6       Calendar for Wednesday
+: <CR>*
+# 215 WAIT "<CR>*"
+# 216 TYPE "TYPE ."
+| TYPE .
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 217 WAIT "<CR>*"
+# 218 TYPE "TYPE ALL ""meeting"""
+| TYPE ALL "meeting"
+| <CR>    2       Staff meeting at nine, Glen Room
+|     9       Planning meeting at two
+: <CR>*
+# 219 WAIT "<CR>*"
+# 220 TYPE "TYPE ."
+| TYPE .
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 221 WAIT "<CR>*"
+# 222 TYPE "TYPE WHOLE ALL ""lunch"""
+| TYPE WHOLE ALL "lunch"
+| <CR>    4       Lunch seminar at noon
+|     8       Lunch with the auditors
+: <CR>*
+# 223 WAIT "<CR>*"
+# 224 TYPE "TYPE 1 THRU 6 ALL 'calendar'"
+| TYPE 1 THRU 6 ALL 'calendar'
+| <CR>    1       Calendar for Tuesday
+|     6       Calendar for Wednesday
+: <CR>*
+# 225 WAIT "<CR>*"
+# 226 TYPE "TYPE ALL ""nothing here"""
+| TYPE ALL "nothing here"
+| <CR>[EOB]
+: <CR>*
+# 227 WAIT "<CR>*"
+# 228 TYPE "TYPE ALL"
+| TYPE ALL
+| <CR>         ^
+| Quoted string required
+: <CR>*
+# 229 WAIT "<CR>*"
+# 230 TYPE "TYPE 3"
+| TYPE 3
+| <CR>    3       Lecture at eleven
+: <CR>*
+# 231 WAIT "<CR>*"
+# 232 TYPE "TYPE 7"
+| TYPE 7
+| <CR>    7       Budget review at ten
+: <CR>*
+# 233 WAIT "<CR>*"
+# 234 TYPE "TYPE LAST"
+| TYPE LAST
+| <CR>    7       Budget review at ten
+: <CR>*
+# 235 WAIT "<CR>*"
+# 236 TYPE "%LAST"
+| %LAST
+| <CR>    7       Budget review at ten
+: <CR>*
+# 237 WAIT "<CR>*"
+# 238 TYPE "TYPE ORIGINAL 4"
+| TYPE ORIGINAL 4
+| <CR>ORIGINAL line numbers no longer an EDT feature
+| No such line
+|     7       Budget review at ten
+: <CR>*
+# 239 WAIT "<CR>*"
+# 240 TYPE "TYPE SELECT"
+| TYPE SELECT
+| <CR>No select range active
+|     7       Budget review at ten
+: <CR>*
+# 241 WAIT "<CR>*"
+# 242 TYPE "TYPE 2 FOR 0"
+| TYPE 2 FOR 0
+| <CR>    2       Staff meeting at nine, Glen Room
+: <CR>*
+# 243 WAIT "<CR>*"
+# 244 TYPE "TYPE 9 FOR 99"
+| TYPE 9 FOR 99
+| <CR>    9       Planning meeting at two
+|    10      <SP>
+|    11       Calendar for Thursday
+|    12       Nothing planned
+| [EOB]
+: <CR>*
+# 245 WAIT "<CR>*"
+# 246 TYPE "TYPE 2 FOR"
+| TYPE 2 FOR
+| <CR>           ^
+| Numeric value required
+: <CR>*
+# 247 WAIT "<CR>*"
+# 248 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 249 WAIT "<NUL>$ "
+# 251 NOTE "CASE R02 ranges: strings and numbers combined, % forms, the current line after each"
+# 252 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 253 WAIT "<CR>*"
+# 254 TYPE """Calendar""+1"
+| "Calendar"+1
+| <CR>    2       Staff meeting at nine, Glen Room
+: <CR>*
+# 255 WAIT "<CR>*"
+# 256 TYPE "TYPE ."
+| TYPE .
+| <CR>    2       Staff meeting at nine, Glen Room
+: <CR>*
+# 257 WAIT "<CR>*"
+# 258 TYPE "TYPE ""Lunch""-1"
+| TYPE "Lunch"-1
+| <CR>    3       Lecture at eleven
+: <CR>*
+# 259 WAIT "<CR>*"
+# 260 TYPE "TYPE BEGIN+2"
+| TYPE BEGIN+2
+| <CR>    3       Lecture at eleven
+: <CR>*
+# 261 WAIT "<CR>*"
+# 262 TYPE "TYPE END-1"
+| TYPE END-1
+| <CR>   12       Nothing planned
+: <CR>*
+# 263 WAIT "<CR>*"
+# 264 TYPE "TYPE 3+2"
+| TYPE 3+2
+| <CR>    5      <SP>
+: <CR>*
+# 265 WAIT "<CR>*"
+# 266 TYPE "TYPE 6-1"
+| TYPE 6-1
+| <CR>    5      <SP>
+: <CR>*
+# 267 WAIT "<CR>*"
+# 268 TYPE "TYPE . THRU +2"
+| TYPE . THRU +2
+| <CR>    5      <SP>
+|     6       Calendar for Wednesday
+|     7       Budget review at ten
+: <CR>*
+# 269 WAIT "<CR>*"
+# 270 TYPE "TYPE -2 THRU ."
+| TYPE -2 THRU .
+| <CR>    3       Lecture at eleven
+|     4       Lunch seminar at noon
+|     5      <SP>
+: <CR>*
+# 271 WAIT "<CR>*"
+# 272 TYPE "TYPE ""Budget"" THRU END"
+| TYPE "Budget" THRU END
+| <CR>    7       Budget review at ten
+|     8       Lunch with the auditors
+|     9       Planning meeting at two
+|    10      <SP>
+|    11       Calendar for Thursday
+|    12       Nothing planned
+| [EOB]
+: <CR>*
+# 273 WAIT "<CR>*"
+# 274 TYPE "TYPE ."
+| TYPE .
+| <CR>    7       Budget review at ten
+: <CR>*
+# 275 WAIT "<CR>*"
+# 276 TYPE "TYPE BEGIN THRU ""Lecture"""
+| TYPE BEGIN THRU "Lecture"
+| <CR>    1       Calendar for Tuesday
+|     2       Staff meeting at nine, Glen Room
+|     3       Lecture at eleven
+: <CR>*
+# 277 WAIT "<CR>*"
+# 278 TYPE "TYPE 2.5 THRU 4"
+| TYPE 2.5 THRU 4
+| <CR>    3       Lecture at eleven
+|     4       Lunch seminar at noon
+: <CR>*
+# 279 WAIT "<CR>*"
+# 280 TYPE "TYPE %WHOLE"
+| TYPE %WHOLE
+| <CR>    1       Calendar for Tuesday
+|     2       Staff meeting at nine, Glen Room
+|     3       Lecture at eleven
+|     4       Lunch seminar at noon
+|     5      <SP>
+|     6       Calendar for Wednesday
+|     7       Budget review at ten
+|     8       Lunch with the auditors
+|     9       Planning meeting at two
+|    10      <SP>
+|    11       Calendar for Thursday
+|    12       Nothing planned
+| [EOB]
+: <CR>*
+# 281 WAIT "<CR>*"
+# 282 TYPE "%BEFORE"
+| %BEFORE
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 283 WAIT "<CR>*"
+# 284 TYPE "TYPE 6"
+| TYPE 6
+| <CR>    6       Calendar for Wednesday
+: <CR>*
+# 285 WAIT "<CR>*"
+# 286 TYPE "%BEFORE"
+| %BEFORE
+| <CR>    1       Calendar for Tuesday
+|     2       Staff meeting at nine, Glen Room
+|     3       Lecture at eleven
+|     4       Lunch seminar at noon
+|     5      <SP>
+: <CR>*
+# 287 WAIT "<CR>*"
+# 288 TYPE "%REST"
+| %REST
+| <CR>    1       Calendar for Tuesday
+|     2       Staff meeting at nine, Glen Room
+|     3       Lecture at eleven
+|     4       Lunch seminar at noon
+|     5      <SP>
+|     6       Calendar for Wednesday
+|     7       Budget review at ten
+|     8       Lunch with the auditors
+|     9       Planning meeting at two
+|    10      <SP>
+|    11       Calendar for Thursday
+|    12       Nothing planned
+| [EOB]
+: <CR>*
+# 289 WAIT "<CR>*"
+# 290 TYPE "%ALL ""Calendar"""
+| %ALL "Calendar"
+| <CR>    1       Calendar for Tuesday
+|     6       Calendar for Wednesday
+|    11       Calendar for Thursday
+: <CR>*
+# 291 WAIT "<CR>*"
+# 292 TYPE "%END"
+| %END
+| <CR>[EOB]
+: <CR>*
+# 293 WAIT "<CR>*"
+# 294 TYPE "TYPE 3 THRU ""zzz"""
+| TYPE 3 THRU "zzz"
+| <CR>String was not found
+|     3       Lecture at eleven
+: <CR>*
+# 295 WAIT "<CR>*"
+# 296 TYPE "TYPE ."
+| TYPE .
+| <CR>    3       Lecture at eleven
+: <CR>*
+# 297 WAIT "<CR>*"
+# 298 TYPE "TYPE 99999999"
+| TYPE 99999999
+| <CR>[EOB]
+: <CR>*
+# 299 WAIT "<CR>*"
+# 300 TYPE "TYPE 1.1234567"
+| TYPE 1.1234567
+| <CR>    2       Staff meeting at nine, Glen Room
+: <CR>*
+# 301 WAIT "<CR>*"
+# 302 TYPE "TYPE 1.12345"
+| TYPE 1.12345
+| <CR>    2       Staff meeting at nine, Glen Room
+: <CR>*
+# 303 WAIT "<CR>*"
+# 304 TYPE "TYPE 65536"
+| TYPE 65536
+| <CR>[EOB]
+: <CR>*
+# 305 WAIT "<CR>*"
+# 306 TYPE "TYPE =PASTE WHOLE"
+| TYPE =PASTE WHOLE
+| <CR>[EOB]
+: <CR>*
+# 307 WAIT "<CR>*"
+# 308 TYPE "=MAIN 2:3"
+| =MAIN 2:3
+| <CR>    2       Staff meeting at nine, Glen Room
+|     3       Lecture at eleven
+: <CR>*
+# 309 WAIT "<CR>*"
+# 310 TYPE "TYPE 2 : 3"
+| TYPE 2 : 3
+| <CR>    2       Staff meeting at nine, Glen Room
+|     3       Lecture at eleven
+: <CR>*
+# 311 WAIT "<CR>*"
+# 312 TYPE "TYPE 2THRU3"
+| TYPE 2THRU3
+| <CR>       ^
+| Unexpected characters after end of command
+: <CR>*
+# 313 WAIT "<CR>*"
+# 314 TYPE "TYPE 2 THR 3"
+| TYPE 2 THR 3
+| <CR>        ^
+| Unexpected characters after end of command
+: <CR>*
+# 315 WAIT "<CR>*"
+# 316 TYPE "TYPE 2 THROUGH 3"
+| TYPE 2 THROUGH 3
+| <CR>        ^
+| Unexpected characters after end of command
+: <CR>*
+# 317 WAIT "<CR>*"
+# 318 TYPE "TYPE +"
+| TYPE +
+| <CR>    3       Lecture at eleven
+: <CR>*
+# 319 WAIT "<CR>*"
+# 320 TYPE "TYPE -"
+| TYPE -
+| <CR>    2       Staff meeting at nine, Glen Room
+: <CR>*
+# 321 WAIT "<CR>*"
+# 322 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 323 WAIT "<NUL>$ "
+# 325 NOTE "CASE N01 numbers: /DUPLICATE between two lines, down to where they run out"
+# 326 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 327 WAIT "<CR>*"
+# 328 TYPE "COPY 1 TO 5 /DUPLICATE:150"
+| COPY 1 TO 5 /DUPLICATE:150
+| <CR>1 line copied 150 times
+: <CR>*
+# 329 WAIT "<CR>*"
+# 330 TYPE "TYPE 4 THRU 4.012 /BRIEF:4"
+| TYPE 4 THRU 4.012 /BRIEF:4
+| <CR>    4       Lunc
+|     4.001   Cale
+|     4.002   Cale
+|     4.003   Cale
+|     4.004   Cale
+|     4.005   Cale
+|     4.006   Cale
+|     4.007   Cale
+|     4.008   Cale
+|     4.009   Cale
+|     4.01    Cale
+|     4.011   Cale
+|     4.012   Cale
+: <CR>*
+# 331 WAIT "<CR>*"
+# 332 TYPE "TYPE 4.145 THRU 5 /BRIEF:4"
+| TYPE 4.145 THRU 5 /BRIEF:4
+| <CR>    4.145   Cale
+|     4.146   Cale
+|     4.147   Cale
+|     4.148   Cale
+|     4.149   Cale
+|     4.15    Cale
+|     5      <SP>
+: <CR>*
+# 333 WAIT "<CR>*"
+# 334 TYPE "COPY 1 TO 4.002 /DUPLICATE:3"
+| COPY 1 TO 4.002 /DUPLICATE:3
+| <CR>1 line copied 3 times
+: <CR>*
+# 335 WAIT "<CR>*"
+# 336 TYPE "TYPE 4.001 THRU 4.002 /BRIEF:4"
+| TYPE 4.001 THRU 4.002 /BRIEF:4
+| <CR>    4.001   Cale
+|     4.0011  Cale
+|     4.0012  Cale
+|     4.0013  Cale
+|     4.002   Cale
+: <CR>*
+# 337 WAIT "<CR>*"
+# 338 TYPE "COPY 1 TO 4.0012 /DUPLICATE:3"
+| COPY 1 TO 4.0012 /DUPLICATE:3
+| <CR>1 line copied 3 times
+: <CR>*
+# 339 WAIT "<CR>*"
+# 340 TYPE "TYPE 4.0011 THRU 4.0012 /BRIEF:4"
+| TYPE 4.0011 THRU 4.0012 /BRIEF:4
+| <CR>    4.0011  Cale
+|     4.00111 Cale
+|     4.00112 Cale
+|     4.00113 Cale
+|     4.0012  Cale
+: <CR>*
+# 341 WAIT "<CR>*"
+# 342 TYPE "COPY 1 TO 4.00112 /DUPLICATE:3"
+| COPY 1 TO 4.00112 /DUPLICATE:3
+| <CR>1 line copied 3 times
+: <CR>*
+# 343 WAIT "<CR>*"
+# 344 TYPE "TYPE 4.00111 THRU 4.00112 /BRIEF:4"
+| TYPE 4.00111 THRU 4.00112 /BRIEF:4
+| <CR>    4.00111 Cale
+|     4.00112 Cale
+: <CR>*
+# 345 WAIT "<CR>*"
+# 346 TYPE "COPY 1 TO 4.001112 /DUPLICATE:3"
+| COPY 1 TO 4.001112 /DUPLICATE:3
+| <CR>1 line copied 3 times
+: <CR>*
+# 347 WAIT "<CR>*"
+# 348 TYPE "TYPE 4.001111 THRU 4.001112 /BRIEF:4"
+| TYPE 4.001111 THRU 4.001112 /BRIEF:4
+| <CR>    4.00111 Cale
+: <CR>*
+# 349 WAIT "<CR>*"
+# 350 TYPE "INSERT 4.001112;one more"
+| INSERT 4.001112;one more
+| <CR>    4.00112 Calendar for Tuesday
+: <CR>*
+# 351 WAIT "<CR>*"
+# 352 TYPE "INSERT 4.001112;and another"
+| INSERT 4.001112;and another
+| <CR>    4.00112 one more
+: <CR>*
+# 353 WAIT "<CR>*"
+# 354 TYPE "TYPE 4.0011 THRU 4.0012 /BRIEF:4"
+| TYPE 4.0011 THRU 4.0012 /BRIEF:4
+| <CR>    4.0011  Cale
+|     4.00111 and<SP>
+|     4.00112 one<SP>
+|     4.00113 Cale
+|     4.00114 Cale
+|     4.00115 Cale
+|     4.00116 Cale
+|     4.00117 Cale
+|     4.00118 Cale
+|     4.00119 Cale
+|     4.0012  Cale
+: <CR>*
+# 355 WAIT "<CR>*"
+# 356 TYPE "TYPE WHOLE"
+: TYPE WHOLE
+# 357 KEY CTRL/C
+|
+| <CR>    1       Calendar for Tuesday
+|     2       Staff meeting at nine, Glen Room
+|     3       Lecture at eleven
+|     4       Lunch seminar at noon
+|     4.001   Calendar for Tuesday
+|     4.0011  Calendar for Tuesday
+|     4.00111 and another
+|     4.00112 one more
+|     4.00113 Calendar for Tuesday
+|     4.00114 Calendar for Tuesday
+|     4.00115 Calendar for Tuesday
+|     4.00116 Calendar for Tuesday
+|     4.00117 Calendar for Tuesday
+|     4.00118 Calendar for Tuesday
+|     4.00119 Calendar for Tuesday
+|     4.0012  Calendar for Tuesday
+|     4.00121 Calendar for Tuesday
+|     4.00122 Calendar for Tuesday
+|     4.0013  Calendar for Tuesday
+|     4.002   Calendar for Tuesday
+|     4.003   Calendar for Tuesday
+|     4.004   Calendar for Tuesday
+|     4.005   Calendar for Tuesday
+|     4.006   Calendar for Tuesday
+|     4.007   Calendar for Tuesday
+|     4.008   Calendar for Tuesday
+|     4.009   Calendar for Tuesday
+|     4.01    Calendar for Tuesday
+|     4.011   Calendar for Tuesday
+|     4.012   Calendar for Tuesday
+|     4.013   Calendar for Tuesday
+|     4.014   Calendar for Tuesday
+|     4.015   Calendar for Tuesday
+|     4.016   Calendar for Tuesday
+|     4.017   Calendar for Tuesday
+|     4.018   Calendar for Tuesday
+|     4.019   Calendar for Tuesday
+|     4.02    Calendar for Tuesday
+|     4.021   Calendar for Tuesday
+|     4.022   Calendar for Tuesday
+|     4.023   Calendar for Tuesday
+|     4.024   Calendar for Tuesday
+|     4.025   Calendar for Tuesday
+|     4.026   Calendar for Tuesday
+|     4.027   Calendar for Tuesday
+|     4.028   Calendar for Tuesday
+|     4.029   Calendar for Tuesday
+|     4.03    Calendar for Tuesday
+|     4.031   Calendar for Tuesday
+|     4.032   Calendar for Tuesday
+|     4.033   Calendar for Tuesday
+|     4.034   Calendar for Tuesday
+|     4.035   Calendar for
+: <ESC>7<ESC>[7m Cancel <ESC>[m
+| <ESC>8
+|
+| Aborted by CTRL/C
+: <CR>*
+# 358 WAIT "<CR>*" TIMEOUT 120
+# 359 WAIT QUIET 2
+# 360 TYPE "TYPE ."
+| TYPE .
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 361 WAIT "<CR>*"
+# 362 TYPE "COPY 1 TO 2 /DUPLICATE:1200"
+| COPY 1 TO 2 /DUPLICATE:1200
+| <CR>1 line copied 1200 times
+: <CR>*
+# 363 WAIT "<CR>*" TIMEOUT 120
+# 364 TYPE "TYPE 1 THRU 1.0003 /BRIEF:4"
+| TYPE 1 THRU 1.0003 /BRIEF:4
+| <CR>    1       Cale
+|     1.0001  Cale
+|     1.0002  Cale
+|     1.0003  Cale
+: <CR>*
+# 365 WAIT "<CR>*"
+# 366 TYPE "TYPE 1.1198 THRU 2 /BRIEF:4"
+| TYPE 1.1198 THRU 2 /BRIEF:4
+| <CR>    1.1198  Cale
+|     1.1199  Cale
+|     1.12    Cale
+|     2       Staf
+: <CR>*
+# 367 WAIT "<CR>*"
+# 368 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=MAIN   1370*   lines
+|  PASTE  No      lines
+: <CR>*
+# 369 WAIT "<CR>*"
+# 370 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 371 WAIT "<NUL>$ "
+# 373 NOTE "CASE N02 numbers: a line with more places than the step, and lines between"
+# 374 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 375 WAIT "<CR>*"
+# 376 TYPE "INSERT 3;a"
+| INSERT 3;a
+| <CR>    3       Lecture at eleven
+: <CR>*
+# 377 WAIT "<CR>*"
+# 378 TYPE "INSERT 2.1;b"
+| INSERT 2.1;b
+| <CR>    2.1     a
+: <CR>*
+# 379 WAIT "<CR>*"
+# 380 TYPE "INSERT 3;c"
+| INSERT 3;c
+| <CR>    3       Lecture at eleven
+: <CR>*
+# 381 WAIT "<CR>*"
+# 382 TYPE "INSERT 2.2;d"
+| INSERT 2.2;d
+| <CR>    2.2     c
+: <CR>*
+# 383 WAIT "<CR>*"
+# 384 TYPE "TYPE 2 THRU 3"
+| TYPE 2 THRU 3
+| <CR>    2       Staff meeting at nine, Glen Room
+|     2.01    b
+|     2.1     a
+|     2.11    d
+|     2.2     c
+|     3       Lecture at eleven
+: <CR>*
+# 385 WAIT "<CR>*"
+# 386 TYPE "DELETE 2.2"
+| DELETE 2.2
+| <CR>1 line deleted
+|     3       Lecture at eleven
+: <CR>*
+# 387 WAIT "<CR>*"
+# 388 TYPE "INSERT 3;e"
+| INSERT 3;e
+| <CR>    3       Lecture at eleven
+: <CR>*
+# 389 WAIT "<CR>*"
+# 390 TYPE "INSERT 3;f"
+| INSERT 3;f
+| <CR>    3       Lecture at eleven
+: <CR>*
+# 391 WAIT "<CR>*"
+# 392 TYPE "INSERT 2.1;g"
+| INSERT 2.1;g
+| <CR>    2.1     a
+: <CR>*
+# 393 WAIT "<CR>*"
+# 394 TYPE "TYPE 2 THRU 3"
+| TYPE 2 THRU 3
+| <CR>    2       Staff meeting at nine, Glen Room
+|     2.01    b
+|     2.02    g
+|     2.1     a
+|     2.11    d
+|     2.21    e
+|     2.31    f
+|     3       Lecture at eleven
+: <CR>*
+# 395 WAIT "<CR>*"
+# 396 TYPE "INSERT 2.01"
+| INSERT 2.01
+: <CR>           <SP>
+# 397 WAIT QUIET 1
+# 398 TYPE "h1"
+| h1
+: <CR>           <SP>
+# 399 WAIT QUIET 0.5
+# 400 TYPE "h2"
+| h2
+: <CR>           <SP>
+# 401 WAIT QUIET 0.5
+# 402 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>    2.01    b
+: <CR>*
+# 403 WAIT "<CR>*"
+# 404 TYPE "TYPE 2 THRU 3"
+| TYPE 2 THRU 3
+| <CR>    2       Staff meeting at nine, Glen Room
+|     2.001   h1
+|     2.002   h2
+|     2.01    b
+|     2.02    g
+|     2.1     a
+|     2.11    d
+|     2.21    e
+|     2.31    f
+|     3       Lecture at eleven
+: <CR>*
+# 405 WAIT "<CR>*"
+# 406 TYPE "TYPE 2.001 THRU 2.01"
+| TYPE 2.001 THRU 2.01
+| <CR>    2.001   h1
+|     2.002   h2
+|     2.01    b
+: <CR>*
+# 407 WAIT "<CR>*"
+# 408 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 409 WAIT "<NUL>$ "
+# 411 NOTE "CASE C01 COPY: its reports, the current line, TO forms, other buffers"
+# 412 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 413 WAIT "<CR>*"
+# 414 TYPE "COPY 2 TO 5"
+| COPY 2 TO 5
+| <CR>1 line copied
+: <CR>*
+# 415 WAIT "<CR>*"
+# 416 TYPE "TYPE ."
+| TYPE .
+| <CR>    5      <SP>
+: <CR>*
+# 417 WAIT "<CR>*"
+# 418 TYPE "TYPE 4 THRU 6"
+| TYPE 4 THRU 6
+| <CR>    4       Lunch seminar at noon
+|     4.1     Staff meeting at nine, Glen Room
+|     5      <SP>
+|     6       Calendar for Wednesday
+: <CR>*
+# 419 WAIT "<CR>*"
+# 420 TYPE "COPY 1 THRU 3 TO END"
+| COPY 1 THRU 3 TO END
+| <CR>3 lines copied
+: <CR>*
+# 421 WAIT "<CR>*"
+# 422 TYPE "TYPE ."
+| TYPE .
+| <CR>[EOB]
+: <CR>*
+# 423 WAIT "<CR>*"
+# 424 TYPE "TYPE 12 THRU END"
+| TYPE 12 THRU END
+| <CR>   12       Nothing planned
+|    13       Calendar for Tuesday
+|    14       Staff meeting at nine, Glen Room
+|    15       Lecture at eleven
+| [EOB]
+: <CR>*
+# 425 WAIT "<CR>*"
+# 426 TYPE "COPY 2 TO 8 /DUPLICATE:3"
+| COPY 2 TO 8 /DUPLICATE:3
+| <CR>1 line copied 3 times
+: <CR>*
+# 427 WAIT "<CR>*"
+# 428 TYPE "TYPE 7 THRU 8"
+| TYPE 7 THRU 8
+| <CR>    7       Budget review at ten
+|     7.1     Staff meeting at nine, Glen Room
+|     7.2     Staff meeting at nine, Glen Room
+|     7.3     Staff meeting at nine, Glen Room
+|     8       Lunch with the auditors
+: <CR>*
+# 429 WAIT "<CR>*"
+# 430 TYPE "COPY 2 THRU 4 TO 3"
+| COPY 2 THRU 4 TO 3
+| <CR>3 lines copied
+: <CR>*
+# 431 WAIT "<CR>*"
+# 432 TYPE "TYPE 1 THRU 5"
+| TYPE 1 THRU 5
+| <CR>    1       Calendar for Tuesday
+|     2       Staff meeting at nine, Glen Room
+|     2.1     Staff meeting at nine, Glen Room
+|     2.2     Lecture at eleven
+|     2.3     Lunch seminar at noon
+|     3       Lecture at eleven
+|     4       Lunch seminar at noon
+|     4.1     Staff meeting at nine, Glen Room
+|     5      <SP>
+: <CR>*
+# 433 WAIT "<CR>*"
+# 434 TYPE "TYPE 6"
+| TYPE 6
+| <CR>    6       Calendar for Wednesday
+: <CR>*
+# 435 WAIT "<CR>*"
+# 436 TYPE "COPY 9"
+| COPY 9
+| <CR>       ^
+| Error in range specification
+: <CR>*
+# 437 WAIT "<CR>*"
+# 438 TYPE "COPY 9 TO"
+| COPY 9 TO
+| <CR>1 line copied
+: <CR>*
+# 439 WAIT "<CR>*"
+# 440 TYPE "TYPE ."
+| TYPE .
+| <CR>    6       Calendar for Wednesday
+: <CR>*
+# 441 WAIT "<CR>*"
+# 442 TYPE "TYPE -1"
+| TYPE -1
+| <CR>    5.1     Planning meeting at two
+: <CR>*
+# 443 WAIT "<CR>*"
+# 444 TYPE "COPY =MAIN 1 THRU 2 TO =OTHER"
+| COPY =MAIN 1 THRU 2 TO =OTHER
+| <CR>2 lines copied
+: <CR>*
+# 445 WAIT "<CR>*"
+# 446 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=OTHER  2       lines
+|  MAIN   23      lines
+|  PASTE  No      lines
+: <CR>*
+# 447 WAIT "<CR>*"
+# 448 TYPE "TYPE ."
+| TYPE .
+| <CR>[EOB]
+: <CR>*
+# 449 WAIT "<CR>*"
+# 450 TYPE "COPY =MAIN 9 TO =OTHER 2"
+| COPY =MAIN 9 TO =OTHER 2
+| <CR>1 line copied
+: <CR>*
+# 451 WAIT "<CR>*"
+# 452 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       Calendar for Tuesday
+|     1.1     Planning meeting at two
+|     2       Staff meeting at nine, Glen Room
+| [EOB]
+: <CR>*
+# 453 WAIT "<CR>*"
+# 454 TYPE "COPY TO =MAIN 1"
+| COPY TO =MAIN 1
+| <CR>1 line copied
+: <CR>*
+# 455 WAIT "<CR>*"
+# 456 TYPE "TYPE ."
+| TYPE .
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 457 WAIT "<CR>*"
+# 458 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR> OTHER  3       lines
+| =MAIN   24      lines
+|  PASTE  No      lines
+: <CR>*
+# 459 WAIT "<CR>*"
+# 460 TYPE "COPY =EMPTY TO 3"
+| COPY =EMPTY TO 3
+| <CR>No lines copied
+: <CR>*
+# 461 WAIT "<CR>*"
+# 462 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR> EMPTY  No      lines
+|  OTHER  3       lines
+| =MAIN   24      lines
+|  PASTE  No      lines
+: <CR>*
+# 463 WAIT "<CR>*"
+# 464 TYPE "COPY 1 TO 3 /DUPLICATE:0"
+| COPY 1 TO 3 /DUPLICATE:0
+| <CR>1 line copied No times
+: <CR>*
+# 465 WAIT "<CR>*"
+# 466 TYPE "COPY 1 TO 3 /DUPLICATE:32768"
+| COPY 1 TO 3 /DUPLICATE:32768
+| <CR>1 line copied 32768 times
+: <CR>*
+# 467 WAIT "<CR>*"
+# 468 TYPE "COPY 1 TO 3 /DUPLICATE"
+| COPY 1 TO 3 /DUPLICATE
+| <CR>1 line copied No times
+: <CR>*
+# 469 WAIT "<CR>*"
+# 470 TYPE "COPY 1 TO 3 TO 4"
+| COPY 1 TO 3 TO 4
+| <CR>             ^
+| Unexpected characters after end of command
+: <CR>*
+# 471 WAIT "<CR>*"
+# 472 TYPE "COPY 1 THRU 3 TO 4 THRU 5"
+| COPY 1 THRU 3 TO 4 THRU 5
+| <CR>32774 lines copied
+: <CR>*
+# 473 WAIT "<CR>*"
+# 474 TYPE "COPY 99 TO 3"
+| COPY 99 TO 3
+| <CR>No lines copied
+: <CR>*
+# 475 WAIT "<CR>*"
+# 476 TYPE "COPY ""zzz"" TO 3"
+| COPY "zzz" TO 3
+| <CR>String was not found
+: <CR>*
+# 477 WAIT "<CR>*"
+# 478 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 479 WAIT "<NUL>$ "
+# 481 NOTE "CASE C02 COPY /QUERY: Y, N, A, Q, lowercase, a bad answer, an empty one, Ctrl/Z"
+# 482 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 483 WAIT "<CR>*"
+# 484 TYPE "COPY 1 THRU 4 TO 10 /QUERY"
+| COPY 1 THRU 4 TO 10 /QUERY
+| <CR>    1       Calendar for Tuesday
+: <CR>?
+# 485 WAIT QUIET 2
+# 486 TYPE "Y"
+| Y
+| <CR>    2       Staff meeting at nine, Glen Room
+: <CR>?
+# 487 WAIT QUIET 2
+# 488 TYPE "N"
+| N
+| <CR>    3       Lecture at eleven
+: <CR>?
+# 489 WAIT QUIET 2
+# 490 TYPE "A"
+| A
+| <CR>3 lines copied
+: <CR>*
+# 491 WAIT "<CR>*"
+# 492 TYPE "TYPE 9 THRU 10"
+| TYPE 9 THRU 10
+| <CR>    9       Planning meeting at two
+|     9.1     Calendar for Tuesday
+|     9.2     Lecture at eleven
+|     9.3     Lunch seminar at noon
+|    10      <SP>
+: <CR>*
+# 493 WAIT "<CR>*"
+# 494 TYPE "TYPE ."
+| TYPE .
+| <CR>    9       Planning meeting at two
+: <CR>*
+# 495 WAIT "<CR>*"
+# 496 TYPE "COPY 1 THRU 4 TO 12 /QUERY"
+| COPY 1 THRU 4 TO 12 /QUERY
+| <CR>    1       Calendar for Tuesday
+: <CR>?
+# 497 WAIT QUIET 2
+# 498 TYPE "Y"
+| Y
+| <CR>    2       Staff meeting at nine, Glen Room
+: <CR>?
+# 499 WAIT QUIET 2
+# 500 TYPE "Q"
+| Q
+| <CR>1 line copied
+: <CR>*
+# 501 WAIT "<CR>*"
+# 502 TYPE "TYPE 11 THRU 12"
+| TYPE 11 THRU 12
+| <CR>   11       Calendar for Thursday
+|    11.1     Calendar for Tuesday
+|    12       Nothing planned
+: <CR>*
+# 503 WAIT "<CR>*"
+# 504 TYPE "COPY 1 THRU 4 TO 6 /QUERY"
+| COPY 1 THRU 4 TO 6 /QUERY
+| <CR>    1       Calendar for Tuesday
+: <CR>?
+# 505 WAIT QUIET 2
+# 506 TYPE "y"
+| y
+| <CR>    2       Staff meeting at nine, Glen Room
+: <CR>?
+# 507 WAIT QUIET 2
+# 508 TYPE "X"
+| X
+| <CR>Please answer Y(es), N(o), Q(uit), or A(ll)
+: <CR>?
+# 509 WAIT QUIET 2
+# 510 TYPE ""
+|
+| <CR>Please answer Y(es), N(o), Q(uit), or A(ll)
+: <CR>?
+# 511 WAIT QUIET 2
+# 512 TYPE "YES"
+| YES
+| <CR>    3       Lecture at eleven
+: <CR>?
+# 513 WAIT QUIET 2
+# 514 TYPE "Q"
+| Q
+| <CR>2 lines copied
+: <CR>*
+# 515 WAIT QUIET 2
+# 516 TYPE "TYPE 5 THRU 6"
+| TYPE 5 THRU 6
+| <CR>    5      <SP>
+|     5.1     Calendar for Tuesday
+|     5.2     Staff meeting at nine, Glen Room
+|     6       Calendar for Wednesday
+: <CR>*
+# 517 WAIT "<CR>*"
+# 518 TYPE "COPY 1 THRU 2 TO 6 /QUERY"
+| COPY 1 THRU 2 TO 6 /QUERY
+| <CR>    1       Calendar for Tuesday
+: <CR>?
+# 519 WAIT QUIET 2
+# 520 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>Please answer Y(es), N(o), Q(uit), or A(ll)
+: <CR>?
+# 521 WAIT QUIET 2
+# 522 TYPE "Q"
+| Q
+| <CR>No lines copied
+: <CR>*
+# 523 WAIT QUIET 2
+# 524 TYPE "TYPE 5 THRU 6"
+| TYPE 5 THRU 6
+| <CR>    5      <SP>
+|     5.1     Calendar for Tuesday
+|     5.2     Staff meeting at nine, Glen Room
+|     6       Calendar for Wednesday
+: <CR>*
+# 525 WAIT "<CR>*"
+# 526 TYPE "COPY 1 TO 3 /QUERY /DUPLICATE:2"
+| COPY 1 TO 3 /QUERY /DUPLICATE:2
+| <CR>    1       Calendar for Tuesday
+: <CR>?
+# 527 WAIT QUIET 2
+# 528 TYPE "Y"
+| Y
+| <CR>1 line copied 2 times
+: <CR>*
+# 529 WAIT QUIET 2
+# 530 TYPE "Q"
+| Q
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 531 WAIT QUIET 2
+# 532 TYPE "TYPE 2 THRU 3"
+| TYPE 2 THRU 3
+| <CR>    2       Staff meeting at nine, Glen Room
+|     2.1     Calendar for Tuesday
+|     2.2     Calendar for Tuesday
+|     3       Lecture at eleven
+: <CR>*
+# 533 WAIT "<CR>*"
+# 534 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 535 WAIT "<NUL>$ "
+# 537 NOTE "CASE M01 MOVE: reports, other buffers, into itself, /QUERY"
+# 538 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 539 WAIT "<CR>*"
+# 540 TYPE "MOVE 5 TO 1"
+| MOVE 5 TO 1
+| <CR>1 line moved
+: <CR>*
+# 541 WAIT "<CR>*"
+# 542 TYPE "TYPE ."
+| TYPE .
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 543 WAIT "<CR>*"
+# 544 TYPE "TYPE 1 THRU 3"
+| TYPE 1 THRU 3
+| <CR>    1       Calendar for Tuesday
+|     2       Staff meeting at nine, Glen Room
+|     3       Lecture at eleven
+: <CR>*
+# 545 WAIT "<CR>*"
+# 546 TYPE "MOVE 1 THRU 3 TO =HOLD"
+| MOVE 1 THRU 3 TO =HOLD
+| <CR>3 lines moved
+: <CR>*
+# 547 WAIT "<CR>*"
+# 548 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=HOLD   3       lines
+|  MAIN   3*      lines
+|  PASTE  No      lines
+: <CR>*
+# 549 WAIT "<CR>*"
+# 550 TYPE "TYPE ."
+| TYPE .
+| <CR>[EOB]
+: <CR>*
+# 551 WAIT "<CR>*"
+# 552 TYPE "FIND =MAIN"
+| FIND =MAIN
+: <CR>*
+# 553 WAIT "<CR>*"
+# 554 TYPE "MOVE =HOLD TO 6"
+| MOVE =HOLD TO 6
+| <CR>3 lines moved
+: <CR>*
+# 555 WAIT "<CR>*"
+# 556 TYPE "TYPE ."
+| TYPE .
+| <CR>    6       Calendar for Wednesday
+: <CR>*
+# 557 WAIT "<CR>*"
+# 558 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR> HOLD   No      lines
+| =MAIN   6*      lines
+|  PASTE  No      lines
+: <CR>*
+# 559 WAIT "<CR>*"
+# 560 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.1    <SP>
+|     4       Lunch seminar at noon
+|     4.1     Calendar for Tuesday
+|     4.2     Staff meeting at nine, Glen Room
+|     4.3     Lecture at eleven
+|     6       Calendar for Wednesday
+|     7       Budget review at ten
+|     8       Lunch with the auditors
+|     9       Planning meeting at two
+|    10      <SP>
+|    11       Calendar for Thursday
+|    12       Nothing planned
+| [EOB]
+: <CR>*
+# 561 WAIT "<CR>*"
+# 562 TYPE "TYPE 4"
+| TYPE 4
+| <CR>    4       Lunch seminar at noon
+: <CR>*
+# 563 WAIT "<CR>*"
+# 564 TYPE "MOVE TO =PASTE"
+| MOVE TO =PASTE
+| <CR>1 line moved
+: <CR>*
+# 565 WAIT "<CR>*"
+# 566 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR> HOLD   No      lines
+|  MAIN   11      lines
+| =PASTE  1       lines
+: <CR>*
+# 567 WAIT "<CR>*"
+# 568 TYPE "FIND =MAIN"
+| FIND =MAIN
+: <CR>*
+# 569 WAIT "<CR>*"
+# 570 TYPE "MOVE 2 THRU 4 TO 3"
+| MOVE 2 THRU 4 TO 3
+| <CR>No lines moved
+: <CR>*
+# 571 WAIT "<CR>*"
+# 572 TYPE "MOVE 2 THRU 4 TO 4"
+| MOVE 2 THRU 4 TO 4
+| <CR>No lines moved
+: <CR>*
+# 573 WAIT "<CR>*"
+# 574 TYPE "MOVE 2 THRU 4 TO 5"
+| MOVE 2 THRU 4 TO 5
+| <CR>No lines moved
+: <CR>*
+# 575 WAIT "<CR>*"
+# 576 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.1    <SP>
+|     4.1     Calendar for Tuesday
+|     4.2     Staff meeting at nine, Glen Room
+|     4.3     Lecture at eleven
+|     6       Calendar for Wednesday
+|     7       Budget review at ten
+|     8       Lunch with the auditors
+|     9       Planning meeting at two
+|    10      <SP>
+|    11       Calendar for Thursday
+|    12       Nothing planned
+| [EOB]
+: <CR>*
+# 577 WAIT "<CR>*"
+# 578 TYPE "MOVE 1 THRU 4 TO END /QUERY"
+| MOVE 1 THRU 4 TO END /QUERY
+| <CR>No lines moved
+: <CR>*
+# 579 WAIT QUIET 2
+# 580 TYPE "Y"
+| Y
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 581 WAIT QUIET 2
+# 582 TYPE "N"
+| N
+: <CR>*
+# 583 WAIT QUIET 2
+# 584 TYPE "A"
+| A
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 585 WAIT "<CR>*"
+# 586 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.1    <SP>
+|     4.1     Calendar for Tuesday
+|     4.2     Staff meeting at nine, Glen Room
+|     4.3     Lecture at eleven
+|     6       Calendar for Wednesday
+|     7       Budget review at ten
+|     8       Lunch with the auditors
+|     9       Planning meeting at two
+|    10      <SP>
+|    11       Calendar for Thursday
+|    12       Nothing planned
+| [EOB]
+: <CR>*
+# 587 WAIT "<CR>*"
+# 588 TYPE "MOVE 1 TO"
+| MOVE 1 TO
+| <CR>No lines moved
+: <CR>*
+# 589 WAIT "<CR>*"
+# 590 TYPE "MOVE"
+| MOVE
+| <CR>     ^
+| Error in range specification
+: <CR>*
+# 591 WAIT "<CR>*"
+# 592 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 593 WAIT "<NUL>$ "
+# 595 NOTE "CASE D01 DELETE: reports, the line shown after, strings, buffers, /QUERY"
+# 596 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 597 WAIT "<CR>*"
+# 598 TYPE "DELETE"
+| DELETE
+| <CR>1 line deleted
+|     2       Staff meeting at nine, Glen Room
+: <CR>*
+# 599 WAIT "<CR>*"
+# 600 TYPE "TYPE ."
+| TYPE .
+| <CR>    2       Staff meeting at nine, Glen Room
+: <CR>*
+# 601 WAIT "<CR>*"
+# 602 TYPE "DELETE 2 THRU 4"
+| DELETE 2 THRU 4
+| <CR>3 lines deleted
+|     5      <SP>
+: <CR>*
+# 603 WAIT "<CR>*"
+# 604 TYPE "DELETE ""Budget"""
+| DELETE "Budget"
+| <CR>1 line deleted
+|     8       Lunch with the auditors
+: <CR>*
+# 605 WAIT "<CR>*"
+# 606 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    5      <SP>
+|     6       Calendar for Wednesday
+|     8       Lunch with the auditors
+|     9       Planning meeting at two
+|    10      <SP>
+|    11       Calendar for Thursday
+|    12       Nothing planned
+| [EOB]
+: <CR>*
+# 607 WAIT "<CR>*"
+# 608 TYPE "DELETE 1 THRU 9 /QUERY"
+| DELETE 1 THRU 9 /QUERY
+| <CR>    5      <SP>
+: <CR>?
+# 609 WAIT QUIET 2
+# 610 TYPE "Y"
+| Y
+| <CR>    6       Calendar for Wednesday
+: <CR>?
+# 611 WAIT QUIET 2
+# 612 TYPE "N"
+| N
+| <CR>    8       Lunch with the auditors
+: <CR>?
+# 613 WAIT QUIET 2
+# 614 TYPE "A"
+| A
+| <CR>3 lines deleted
+|    10      <SP>
+: <CR>*
+# 615 WAIT "<CR>*"
+# 616 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    6       Calendar for Wednesday
+|    10      <SP>
+|    11       Calendar for Thursday
+|    12       Nothing planned
+| [EOB]
+: <CR>*
+# 617 WAIT "<CR>*"
+# 618 TYPE "DELETE 1 THRU 3 /QUERY"
+| DELETE 1 THRU 3 /QUERY
+| <CR>No lines deleted
+|     6       Calendar for Wednesday
+: <CR>*
+# 619 WAIT QUIET 2
+# 620 TYPE "Q"
+| Q
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 621 WAIT "<CR>*"
+# 622 TYPE "DELETE END"
+| DELETE END
+| <CR>No lines deleted
+| [EOB]
+: <CR>*
+# 623 WAIT "<CR>*"
+# 624 TYPE "TYPE END"
+| TYPE END
+| <CR>[EOB]
+: <CR>*
+# 625 WAIT "<CR>*"
+# 626 TYPE "DELETE"
+| DELETE
+| <CR>1 line deleted
+| [EOB]
+: <CR>*
+# 627 WAIT "<CR>*"
+# 628 TYPE "FIND =SCRATCH"
+| FIND =SCRATCH
+: <CR>*
+# 629 WAIT "<CR>*"
+# 630 TYPE "INSERT;one"
+| INSERT;one
+| <CR>[EOB]
+: <CR>*
+# 631 WAIT "<CR>*"
+# 632 TYPE "INSERT;two"
+| INSERT;two
+| <CR>[EOB]
+: <CR>*
+# 633 WAIT "<CR>*"
+# 634 TYPE "FIND =MAIN"
+| FIND =MAIN
+: <CR>*
+# 635 WAIT "<CR>*"
+# 636 TYPE "DELETE =SCRATCH"
+| DELETE =SCRATCH
+| <CR>2 lines deleted
+| [EOB]
+: <CR>*
+# 637 WAIT "<CR>*"
+# 638 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=SCRATCH        No      lines
+|  MAIN   4       lines
+|  PASTE  No      lines
+: <CR>*
+# 639 WAIT "<CR>*"
+# 640 TYPE "FIND =MAIN"
+| FIND =MAIN
+: <CR>*
+# 641 WAIT "<CR>*"
+# 642 TYPE "DELETE ""nowhere"""
+| DELETE "nowhere"
+| <CR>String was not found
+|     6       Calendar for Wednesday
+: <CR>*
+# 643 WAIT "<CR>*"
+# 644 TYPE "DELETE WHOLE"
+| DELETE WHOLE
+| <CR>4 lines deleted
+| [EOB]
+: <CR>*
+# 645 WAIT "<CR>*"
+# 646 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>[EOB]
+: <CR>*
+# 647 WAIT "<CR>*"
+# 648 TYPE "DELETE"
+| DELETE
+| <CR>1 line deleted
+| [EOB]
+: <CR>*
+# 649 WAIT "<CR>*"
+# 650 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 651 WAIT "<NUL>$ "
+# 653 NOTE "CASE P01 REPLACE: one line, the insert state, nothing typed, another buffer"
+# 654 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 655 WAIT "<CR>*"
+# 656 TYPE "REPLACE 3 ;Lecture moved to one"
+| REPLACE 3 ;Lecture moved to one
+| <CR>1 line deleted
+|     4       Lunch seminar at noon
+: <CR>*
+# 657 WAIT "<CR>*"
+# 658 TYPE "TYPE ."
+| TYPE .
+| <CR>    4       Lunch seminar at noon
+: <CR>*
+# 659 WAIT "<CR>*"
+# 660 TYPE "TYPE 2 THRU 4"
+| TYPE 2 THRU 4
+| <CR>    2       Staff meeting at nine, Glen Room
+|     3       Lecture moved to one
+|     4       Lunch seminar at noon
+: <CR>*
+# 661 WAIT "<CR>*"
+# 662 TYPE "REPLACE ""Budget"""
+| REPLACE "Budget"
+| <CR>1 line deleted
+: <CR>           <SP>
+# 663 WAIT QUIET 2
+# 664 TYPE "New line one"
+| New line one
+: <CR>           <SP>
+# 665 WAIT QUIET 0.5
+# 666 TYPE "New line two"
+| New line two
+: <CR>           <SP>
+# 667 WAIT QUIET 0.5
+# 668 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>    8       Lunch with the auditors
+: <CR>*
+# 669 WAIT "<CR>*"
+# 670 TYPE "TYPE ."
+| TYPE .
+| <CR>    8       Lunch with the auditors
+: <CR>*
+# 671 WAIT "<CR>*"
+# 672 TYPE "TYPE 6 THRU 9"
+| TYPE 6 THRU 9
+| <CR>    6       Calendar for Wednesday
+|     6.1     New line one
+|     6.2     New line two
+|     8       Lunch with the auditors
+|     9       Planning meeting at two
+: <CR>*
+# 673 WAIT "<CR>*"
+# 674 TYPE "REPLACE 8 THRU 9"
+| REPLACE 8 THRU 9
+| <CR>2 lines deleted
+: <CR>           <SP>
+# 675 WAIT QUIET 2
+# 676 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>   10      <SP>
+: <CR>*
+# 677 WAIT "<CR>*"
+# 678 TYPE "TYPE 6 THRU 11"
+| TYPE 6 THRU 11
+| <CR>    6       Calendar for Wednesday
+|     6.1     New line one
+|     6.2     New line two
+|    10      <SP>
+|    11       Calendar for Thursday
+: <CR>*
+# 679 WAIT "<CR>*"
+# 680 TYPE "FIND =HEADING"
+| FIND =HEADING
+: <CR>*
+# 681 WAIT "<CR>*"
+# 682 TYPE "INSERT;DATE: July 8"
+| INSERT;DATE: July 8
+| <CR>[EOB]
+: <CR>*
+# 683 WAIT "<CR>*"
+# 684 TYPE "INSERT;TO: Sam"
+| INSERT;TO: Sam
+| <CR>[EOB]
+: <CR>*
+# 685 WAIT "<CR>*"
+# 686 TYPE "FIND =MAIN"
+| FIND =MAIN
+: <CR>*
+# 687 WAIT "<CR>*"
+# 688 TYPE "REPLACE =HEADING 1;DATE: August 20"
+| REPLACE =HEADING 1;DATE: August 20
+| <CR>1 line deleted
+|     2       TO: Sam
+: <CR>*
+# 689 WAIT "<CR>*"
+# 690 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=HEADING        2       lines
+|  MAIN   11*     lines
+|  PASTE  No      lines
+: <CR>*
+# 691 WAIT "<CR>*"
+# 692 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       DATE: August 20
+|     2       TO: Sam
+| [EOB]
+: <CR>*
+# 693 WAIT "<CR>*"
+# 694 TYPE "FIND =MAIN"
+| FIND =MAIN
+: <CR>*
+# 695 WAIT "<CR>*"
+# 696 TYPE "REPLACE;only text"
+| REPLACE;only text
+| <CR>1 line deleted
+|     2       Staff meeting at nine, Glen Room
+: <CR>*
+# 697 WAIT "<CR>*"
+# 698 TYPE "TYPE -1 THRU ."
+| TYPE -1 THRU .
+| <CR>    1       only text
+|     2       Staff meeting at nine, Glen Room
+: <CR>*
+# 699 WAIT "<CR>*"
+# 700 TYPE "REPLACE END;at the end"
+| REPLACE END;at the end
+| <CR>No lines deleted
+|              ^
+| Unrecognized command
+: <CR>*
+# 701 WAIT "<CR>*"
+# 702 TYPE "TYPE -2 THRU END"
+| TYPE -2 THRU END
+| <CR>   11       Calendar for Thursday
+|    12       Nothing planned
+| [EOB]
+: <CR>*
+# 703 WAIT "<CR>*"
+# 704 TYPE "REPLACE 99;past the end"
+| REPLACE 99;past the end
+| <CR>No lines deleted
+|             ^
+| Unrecognized command
+: <CR>*
+# 705 WAIT "<CR>*"
+# 706 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 707 WAIT "<NUL>$ "
+# 709 NOTE "CASE F01 FIND: lines, strings both ways, buffers, nothing shown"
+# 710 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 711 WAIT "<CR>*"
+# 712 TYPE "FIND 5"
+| FIND 5
+: <CR>*
+# 713 WAIT "<CR>*"
+# 714 TYPE "TYPE ."
+| TYPE .
+| <CR>    5      <SP>
+: <CR>*
+# 715 WAIT "<CR>*"
+# 716 TYPE "FIND ""Budget"""
+| FIND "Budget"
+: <CR>*
+# 717 WAIT "<CR>*"
+# 718 TYPE "TYPE ."
+| TYPE .
+| <CR>    7       Budget review at ten
+: <CR>*
+# 719 WAIT "<CR>*"
+# 720 TYPE "FIND -""Calendar"""
+| FIND -"Calendar"
+: <CR>*
+# 721 WAIT "<CR>*"
+# 722 TYPE "TYPE ."
+| TYPE .
+| <CR>    6       Calendar for Wednesday
+: <CR>*
+# 723 WAIT "<CR>*"
+# 724 TYPE "FIND ""nowhere"""
+| FIND "nowhere"
+| <CR>String was not found
+: <CR>*
+# 725 WAIT "<CR>*"
+# 726 TYPE "FIND END"
+| FIND END
+: <CR>*
+# 727 WAIT "<CR>*"
+# 728 TYPE "INSERT; cc: someone"
+| INSERT; cc: someone
+| <CR>[EOB]
+: <CR>*
+# 729 WAIT "<CR>*"
+# 730 TYPE "TYPE -1 THRU ."
+| TYPE -1 THRU .
+| <CR>   13        cc: someone
+| [EOB]
+: <CR>*
+# 731 WAIT "<CR>*"
+# 732 TYPE "FIND 99"
+| FIND 99
+: <CR>*
+# 733 WAIT "<CR>*"
+# 734 TYPE "TYPE ."
+| TYPE .
+| <CR>[EOB]
+: <CR>*
+# 735 WAIT "<CR>*"
+# 736 TYPE "FIND BEGIN"
+| FIND BEGIN
+: <CR>*
+# 737 WAIT "<CR>*"
+# 738 TYPE "TYPE ."
+| TYPE .
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 739 WAIT "<CR>*"
+# 740 TYPE "FIND 3 THRU 5"
+| FIND 3 THRU 5
+: <CR>*
+# 741 WAIT "<CR>*"
+# 742 TYPE "TYPE ."
+| TYPE .
+| <CR>    3       Lecture at eleven
+: <CR>*
+# 743 WAIT "<CR>*"
+# 744 TYPE "FIND"
+| FIND
+: <CR>*
+# 745 WAIT "<CR>*"
+# 746 TYPE "TYPE ."
+| TYPE .
+| <CR>    3       Lecture at eleven
+: <CR>*
+# 747 WAIT "<CR>*"
+# 748 TYPE "FIND =PASTE"
+| FIND =PASTE
+: <CR>*
+# 749 WAIT "<CR>*"
+# 750 TYPE "TYPE ."
+| TYPE .
+| <CR>[EOB]
+: <CR>*
+# 751 WAIT "<CR>*"
+# 752 TYPE "FIND =MAIN ."
+| FIND =MAIN .
+: <CR>*
+# 753 WAIT "<CR>*"
+# 754 TYPE "TYPE ."
+| TYPE .
+| <CR>    3       Lecture at eleven
+: <CR>*
+# 755 WAIT "<CR>*"
+# 756 TYPE "FIND ""Lunch"""
+| FIND "Lunch"
+: <CR>*
+# 757 WAIT "<CR>*"
+# 758 TYPE "FIND ""Lunch"""
+| FIND "Lunch"
+: <CR>*
+# 759 WAIT "<CR>*"
+# 760 TYPE "TYPE ."
+| TYPE .
+| <CR>    8       Lunch with the auditors
+: <CR>*
+# 761 WAIT "<CR>*"
+# 762 TYPE "FIND /STAY"
+| FIND /STAY
+| <CR>Invalid option for that command
+: <CR>*
+# 763 WAIT "<CR>*"
+# 764 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 765 WAIT "<NUL>$ "
+# 767 NOTE "CASE Z01 the directory at the end"
+# 768 TYPE "DIRECTORY"
+| DIRECTORY
+|
+| Directory SYS$SYSDEVICE:[EDT167]
+|
+| ATTR.COM;1          LIST.TXT;1         <SP>
+|
+| Total of 2 files.
+: <CR><NUL>$<SP>
+# 769 WAIT "<NUL>$ "
+# 770 NOTE "CASE END"
+# script testdata/edt167/edt167.script ended, 0 failures

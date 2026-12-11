@@ -19,8 +19,10 @@ the VAX.
 | ---- | ------------- |
 | `edt167.script` | The first half: buffers, ranges, line numbers, COPY, MOVE, DELETE, REPLACE, FIND, `/QUERY`, `/DUPLICATE` |
 | `edt167b.script` | The second half: search, SUBSTITUTE, NEXT, WRITE, INCLUDE, PRINT, RESEQUENCE, other files read, FILL, TAB ADJUST, SET and SHOW, DEFINE KEY, the display, the shortest forms |
-| `vax/edt167.capture` | The first half's capture (to come) |
-| `vax/edt167b.capture` | The second half's capture (to come) |
+| `edt167c.script` | A short third part: what the first run left open (VFC bytes by DUMP/BLOCK, MOVE into itself, LAST, RESEQUENCE with a zero, INCLUDE of a wildcard, FILL's numbers) |
+| `vax/edt167.capture` | The first half's capture (2026-12-11) |
+| `vax/edt167b.capture` | The second half's capture (2026-12-11) |
+| `vax/edt167c.capture` | The third part's capture (to come) |
 
 ## Running it
 
@@ -32,7 +34,12 @@ govax script --command "vax <your simh .ini>" \
     --output edt167.out testdata/edt167/edt167.script
 govax script --command "vax <your simh .ini>" \
     --output edt167b.out testdata/edt167/edt167b.script
+govax script --command "vax <your simh .ini>" \
+    --output edt167c.out testdata/edt167/edt167c.script
 ```
+
+`edt167c.script` uses the files the first two left in the directory, so
+it runs after them (it doesn't empty the directory).
 
 At each INTERACT, boot VMS (or, the second time, find it at DCL), log in
 as SYSTEM, and press Ctrl/\ at the `$ ` prompt. Then copy each `.out` to
@@ -63,6 +70,7 @@ A failed WAIT is recorded in the capture and doesn't end the run.
 | `SPECIAL.TXT` | `MKSPECIAL.COM` (T00) | One line per character code (0, 1, 7, 8, 10, 11, 12, 13, 27, 31, 127, 128, 155, 159, 160, 164, 193, 215, 252, 253, 255) between "x" and "y"; tabs at three places; a 120-character line; "Mixed Case Text" |
 | `JOB.LOG` | a batch job (V01) | A VFC file EDT didn't write: a batch log's print control |
 | `STMLF.TXT`, `STMCR.TXT`, `STM.TXT` | CONVERT (V01) | PART.TXT's lines as stream-LF, stream-CR, and stream (CR LF) files |
+| `WIDTH.TXT` | CREATE (X00) | For FILL: a line of exactly 40 characters, a period followed by two blanks near the 40th column, six one-word lines |
 
 The 8-bit characters are made with DCL's bit-field assignment
 (`C[0,8] = 252`), so the terminal never has to send them.
@@ -111,6 +119,28 @@ The 8-bit characters are made with DCL's bit-field assignment
 | Z02 | The shortest forms of `/BRIEF`, `/STAY`, `/DUPLICATE`, `/QUERY`, `/NOTYPE`, `/SEQUENCE`, and of SET and SHOW's words; `QUIT /ZZZ` |
 | Z03 | The directory |
 
+`edt167c.script`:
+
+| Case | What it shows |
+| ---- | ------------- |
+| X00 | WIDTH.TXT |
+| X01 | DUMP/BLOCK of the files WRITE `/SEQUENCE` wrote (SEQW, SEQX, SEQF, SEQI, SEQBIG, SEQZ, W2) and of the batch logs (JOB.LOG, JOBNEW.LOG): the VFC fields DUMP/RECORD hides |
+| X02 | MOVE into its own range (to its first, middle, and last line, and the line after), MOVE `/QUERY` with Y, N, Y, Q and with A; the current line and the text after |
+| X03 | LAST at the start, after a range, after FIND, after another buffer, after COPY; `LAST THRU 7` |
+| X04 | RESEQUENCE `/SEQUENCE:0:0`, `:0:1`, `:1:0`, `:0.5:0.25` |
+| X05 | INCLUDE `P*.TXT`, `*.TXT`, and `S*.TXT;*` into new buffers |
+| X06 | FILL's numbers (SET WRAP 200, 20, and 30 over PARA.TXT), a line of exactly SET WRAP's width and one past it, two blanks after a period at the edge, one-word lines filled, SET WRAP 2 |
+| X07 | The directory |
+
+## The run
+
+The author ran `edt167.script` and `edt167b.script` on 2026-12-11 (VMS
+7.1, EDT V3.12-03); no wait failed. What they show is
+`docs/planning/PHASE-167 - EDT line mode.md`'s "The probe's run". Two
+cases asked less than they meant to: M01's moves into a range hit lines
+whose numbers COPY had changed, and W01's DUMP/RECORD doesn't show a VFC
+record's fixed part; `edt167c.script` asks again.
+
 ## What the run changes on the VAX
 
 `SYS$SYSDEVICE:[EDT167]` and its files, which the next run empties; a
@@ -120,5 +150,5 @@ batch job's entry, gone when it ends. The terminal is left at VT100,
 ## The oracle
 
 To come with Phase 167's subtask 9, as `TestEDT166Oracle` replays
-edt166: the scripts' keys typed at govax's console, both captures split
+edt166: the scripts' keys typed at govax's console, the captures split
 at the `CASE` notes and compared case by case.

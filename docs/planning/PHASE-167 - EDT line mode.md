@@ -1,7 +1,7 @@
 # Phase 167 — EDT: line mode
 
-**Status:** planned 2026-12-11; begun 2026-12-11 (subtask 1: the survey
-written, the probe `testdata/edt167` ready for the author's run).
+**Status:** planned 2026-12-11; begun 2026-12-11 (subtask 1 done
+2026-12-11; `edt167c.script` waits for the author's run).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -49,38 +49,51 @@ missing (it says so), and the help (Phase 171).
   SET CASE's apostrophe flags; long lines wrapped at the screen width;
   `[EOB]`; the control-character symbols of Appendix A.
 
-## Subtasks (as now seen)
+## Subtasks (rewritten 2026-12-11, from the run)
 
 1. **The survey and its probe** (`testdata/edt167`): each command's
    output and messages, abbreviations and their minimums, every range
    form, `/QUERY`'s prompts and answers, the numbers given to copied
    and inserted lines, RESEQUENCE's report, FILL's breaks, the
    diacritical rules of each SET SEARCH form, SHOW's texts, and the
-   errors (a bad range, a line not found, a null string, "No
-   substitutions"). Rewrite subtasks 2 to 10. *(From Phase 166's runs,
-   A.5 and A.6: also the numbers INSERT gives once 0.01 has no room; a
-   `VFC` file EDT didn't write (a batch log) and a stream file read;
-   SHOW BUFFER's `*` while MAIN is unread, which Phase 166 found VMS
-   shows; V01's SHOW texts, which were read one command late.)*
-2. **The range specifier**, complete, parsed and resolved against the
-   buffer model, with the current line's movement after each command.
-3. **Buffers**: the buffer specifier in every command, FIND (lines and
-   strings, `FIND =MAIN .` and its position memory), CLEAR, SHOW
-   BUFFER (with MAIN's `*` count while unread, if govax reads lazily;
-   the survey decides).
-4. **Copying and deleting**: COPY, MOVE, DELETE, REPLACE (both forms),
-   `/QUERY`, `/DUPLICATE`, and their reports.
-5. **Search and substitution**: the search state shared with the other
-   modes, SET and SHOW SEARCH, SUBSTITUTE with `/BRIEF`, `/NOTYPE`, and
-   `/QUERY`, SUBSTITUTE NEXT and NEXT with omitted strings.
-6. **Files and numbering**: RESEQUENCE, `/SEQUENCE` on EXIT and WRITE,
-   INCLUDE, WRITE, PRINT (its form feeds and numbered lines).
-7. **Formatting**: FILL with SET WRAP and the screen width, TAB ADJUST
-   with SET TAB.
-8. **SET and SHOW**: the rest of the list above, each stored where the
-   later phases will read it.
-9. **The oracle**: `edt167`'s logs replayed; the engine's own tests.
-10. **Documents**: USERS-GUIDE.md's line-mode section, doc.go.
+   errors. Rewrite subtasks 2 to 10. (done 2026-12-11: "The survey",
+   "The probe's run", the decisions; `edt167c.script` written for what
+   the run left open)
+2. **Ranges and the command line** (Decision 2): the whole range
+   specifier as a list of lines (FOR, `#`, AND, commas, ALL, LAST as
+   X03 shows, SELECT's and ORIGINAL's messages, `%` forms, a string or
+   number plus or minus lines, five places cut, numbers past 65535); a
+   number naming no line for TYPE and for the others; the current line
+   after TYPE; the null command between semicolons; Ctrl/C's "Aborted
+   by CTRL/C"; the command and qualifier minimums of "The probe's run",
+   10, as table rows.
+3. **Buffers**: `=name` and `BUFFER name` by the name rules, made when
+   named; FIND (lines, strings from after the last match, buffers,
+   `=MAIN .`); CLEAR and its errors; SHOW BUFFER's order, layout, and
+   unread `*` count.
+4. **Numbering, copying, and deleting** (Decision 3): `Numbering`
+   without `ErrNoRoom`; COPY, MOVE (X02), DELETE, REPLACE (both forms,
+   and nothing deleted), `/DUPLICATE`, `/QUERY` with its prompt,
+   answers, and complaint; each report and the line shown after.
+5. **Search and substitution** (Decision 4): the session's search
+   state; SET and SHOW SEARCH's five matchings over the Multinational
+   set, BOUNDED kept; SUBSTITUTE with omitted strings, delimiters,
+   `/BRIEF`, `/NOTYPE`, `/QUERY`; SUBSTITUTE NEXT and NEXT.
+6. **Files** (Decision 6): WRITE and `/SEQUENCE`'s bytes (X01) on WRITE
+   and EXIT; INCLUDE (wildcards as X05 shows) and its errors; PRINT's
+   pages; RESEQUENCE (X04) and its refusal; a batch log and stream
+   files read and written back.
+7. **Formatting**: FILL with SET WRAP and the screen's width, its
+   numbers (X06); TAB ADJUST with SET TAB.
+8. **SET, SHOW, and the display** (Decisions 5 and 7): every SET word
+   stored with its bounds and messages, every SHOW text; DEFINE KEY
+   stored, DEFINE's errors; HELP's message until Phase 171; Appendix
+   A's symbols, EIGHTBIT, SET CASE's flags, SET TEXT, SET NONUMBERS,
+   SET SCREEN's width and bytes.
+9. **The oracle**: `edt167`'s three captures replayed by multitest
+   (`TestEDT167Oracle`, as `TestEDT166Oracle`); the engine's own tests.
+10. **Documents**: USERS-GUIDE.md's line-mode section, `doc.go`, the
+    README's run.
 
 ## The survey (subtask 1, 2026-12-11)
 
@@ -232,11 +245,316 @@ subtasks 2 to 10:
 10. The shortest form of every command, qualifier, and SET or SHOW word
     (Z01, Z02).
 
+## The probe's run (2026-12-11)
+
+The author ran both scripts on the simh VAX (VMS 7.1, EDT V3.12-03);
+neither had a failed wait. The captures are `testdata/edt167/vax/`
+`edt167.capture` and `edt167b.capture`. They are the oracle for each
+text, caret column, and byte; this section gives the rules they show,
+by the survey's ten questions. "Unconfirmed" marks what they don't
+settle.
+
+### 1. Ranges and the current line (R01, R02)
+
+- **Forms EDT takes beyond the manual's list**: `r FOR n` and `r # n`
+  (n lines from r's first; `FOR 0` is one line, a count past the end
+  stops at `[EOB]`, `FOR` with no count "Numeric value required");
+  `r1 AND r2` and commas (`1,3,6`), lines in the order given; `ALL
+  "s"` (the buffer's lines holding s) and `r ALL "s"` (r's lines
+  holding s; `TYPE ALL` alone "Quoted string required", none found
+  shows `[EOB]`); `%ALL`, `%LAST`; `LAST`; `SELECT` ("No select range
+  active", then the current line: line mode has no select range);
+  `ORIGINAL n` ("ORIGINAL line numbers no longer an EDT feature", "No
+  such line", then the current line); a string or number plus or minus
+  lines; `+` and `-` alone as `+1` and `-1`.
+- A **range is a list of lines**, not always a span (ALL, AND, commas).
+- **Numbers**: a fraction past five places is cut (`1.1234567` is
+  `1.12345`); numbers past 65535 are taken (`TYPE 99999999` is
+  `[EOB]`). A single number naming no line is the line after it for
+  TYPE (or `[EOB]`) but an empty range for COPY, MOVE, and DELETE ("No
+  lines copied"). `2THRU3`, `THR`, and `THROUGH` are "Unexpected
+  characters after end of command".
+- **Strings**: one not found is "String was not found"; for TYPE the
+  current line is shown after it, for COPY and FIND nothing.
+- **The current line after a command**: TYPE and SUBSTITUTE, the
+  range's first line (after `TYPE ALL "meeting"`, line 1); COPY and
+  MOVE, the target line (`[EOB]` for `TO END`), in the target's buffer;
+  DELETE, the line after, which it shows; FILL, the line after the
+  range; INCLUDE and RESEQUENCE, unchanged. LAST showed 7 after `TYPE
+  3`, `TYPE 7`: what it names is open (edt167c's X03).
+- **The null command**: an empty command between semicolons is Return,
+  the next line shown (`TYPE 5;;TYPE 6` shows 5, 6, and 6).
+- **Ctrl/C in a long TYPE**: the output stops mid-line; the driver's
+  `Cancel` echo, ESC 8, CR LF, "Aborted by CTRL/C", CR LF, the prompt.
+  The current line is the range's first.
+
+### 2. Buffers (B01, B02)
+
+- **Names**: a letter, then letters, digits, and `_`, case ignored,
+  42 characters seen. `=9Z`, `=_Z`, and `=` alone are "Invalid buffer
+  name" (the caret after the `=`); `=A$B` and `=A-B` "Unexpected
+  characters after end of command". `TYPE BUFFER` with no name "Invalid
+  buffer name".
+- A buffer named is made: `FIND =name` silently, then current at its
+  first line; `TYPE BUFFER NOSUCH2` shows `[EOB]`. `=MAIN .`, `=MAIN.`,
+  and `FIND =MAIN .` return to MAIN's remembered line.
+- **SHOW BUFFER**: the newest buffer first, MAIN and PASTE last; each
+  row `=` (current) or a blank, the name, blanks to the next multiple
+  of 8 columns, the count (`No` for none) and blanks to 8 more, `lines`.
+  MAIN's count while unread is what has been read so far, with `*`
+  (`1*` at the start, `2*` after `TYPE BUFFER MAIN 2`).
+- **CLEAR name** is silent, an unknown name too; CLEAR alone "Invalid
+  buffer name" (caret at the end); `CLEAR =PASTE` "Invalid buffer
+  name"; `CLEAR BUFFER PASTE` and `CLEAR PASTE MAIN` "Unexpected
+  characters". A buffer cleared is removed (MAIN and PASTE emptied);
+  clearing the current one goes back to MAIN's remembered line.
+
+### 3. Numbers (N01, N02)
+
+- Lines put between two others take INSERT's numbering: the largest
+  step of 1, 0.1, 0.01, ... that fits, counted on from the line before,
+  not snapped to a multiple of the step (after 2.11, lines before 3 get
+  2.21 and 2.31). `/DUPLICATE:150` between 4 and 5 gives 4.001 to 4.15;
+  1200 lines between 1 and 2 give 1.0001 to 1.12. Five places, as
+  Phase 166 assumed.
+- **When no five-place number is left**, each new line takes the line
+  before plus 0.00001, and the lines after are renumbered up by 0.00001
+  as needed to keep the numbers rising. No message.
+
+### 4. Reports, the line shown, and `/QUERY` (C01 to P01, U01 to U03, W02)
+
+- **COPY**: "1 line copied", "3 lines copied", "1 line copied 3 times",
+  "No lines copied", and "1 line copied No times" (`/DUPLICATE:0`, or
+  `/DUPLICATE` with no value); 32768 is taken. `COPY 9` with no TO is
+  "Error in range specification" (caret at the end); `COPY 1 TO 3 TO 4`
+  "Unexpected characters"; a range as the target means its first line;
+  `COPY =EMPTY` makes the buffer and reports "No lines copied".
+- **MOVE**: "1 line moved", "n lines moved", "No lines moved"; MOVE
+  alone "Error in range specification". The into-itself and `/QUERY`
+  cases hit numbers that no longer existed (empty ranges): edt167c's
+  X02 asks again.
+- **DELETE**: "1 line deleted", "n lines deleted", "No lines deleted",
+  then the line after (or `[EOB]`). At `[EOB]` it says "1 line deleted"
+  and deletes nothing.
+- **REPLACE**: "n lines deleted", then the insert state; the one-line
+  form shows the line after; new lines numbered as INSERT's. When
+  nothing is deleted (`REPLACE END;text`), "No lines deleted", and the
+  text after `;` is read as the next command.
+- **`/QUERY`**: CR and the line, then the prompt CR `?`. Y, y, YES; N;
+  A (the rest, then the count); Q (the count). Anything else, an empty
+  line, or Ctrl/Z (its `Exit` echo shown) is "Please answer Y(es),
+  N(o), Q(uit), or A(ll)" and the prompt again.
+
+### 5. Search and substitution (H01, U01 to U03)
+
+- **SET SEARCH**: GENERAL ignores case and marks; EXACT matches both;
+  WPS: a capital in the string needs a capital, a small letter matches
+  either, marks exact; CASE INSENSITIVE ignores case only; DIACRITICAL
+  INSENSITIVE ignores marks only. Shortened: `CI`, `DI`, `EX`. `SET
+  SEARCH CASE` "Unrecognized command" (caret at the end); `SET SEARCH
+  GEN BOUND` "Unexpected characters"; a bad or missing word "Invalid
+  value in SET command". **BOUNDED doesn't stop at a form feed in line
+  mode.** SHOW SEARCH: `general begin unbounded`, and VMS's own
+  `diacriticical insensitive ...`.
+- **FIND "s"** searches from after the last match (a second `FIND
+  "Lunch"` finds the next).
+- **SUBSTITUTE**: each changed line shown, then "1 substitution", "n
+  substitutions", or "No substitutions" alone. `S///` "Search string
+  cannot be null" (caret at the end); the closing delimiter is
+  optional; `S/a` and S alone "Invalid string"; `%` or a digit "String
+  delimiter must be non-alphanumeric"; with `_` the word is
+  "Unrecognized command"; `"` works. `/NOTYPE` shows only the count;
+  `/BRIEF:n` shortens the lines shown. `/QUERY` shows each answer's
+  result line, the next match's line when it is another line, then the
+  count.
+- **SUBSTITUTE NEXT** (`S NEXT`, `S N`, `N`): the changed line, no
+  count; not found, silent, the current line at `[EOB]`; `NEXT///`
+  "Search string cannot be null"; a range after it "Unexpected
+  characters".
+
+### 6. Files (W01 to W03, V01)
+
+- **WRITE**: the summary (`SYS$SYSDEVICE:[EDT167]PART.TXT;1 3 lines`,
+  `... No lines`), VAR CR MRS 255; `/SEQUENCE`, VFC with a 2-byte
+  field (`:65534:1` and `:0:0` taken). The fields' bytes weren't seen
+  (DUMP/RECORD hides them): edt167c's X01. WRITE alone "File
+  specification required".
+- **INCLUDE**: silent, above the current line, numbered as INSERT's
+  (0.1, ...), the current line unchanged; `=buf` makes the buffer and
+  moves there; a file's sequence numbers ignored; a type left out is
+  the input's (`.TXT`). A missing file: "Include file does not exist",
+  "File name:" and the name, RMS's FNF; a missing directory: "Include
+  file could not be opened" and RMS's and SYSTEM's lines. `INCLUDE
+  *.TXT` said nothing: edt167c's X05.
+- **RESEQUENCE**: "13 lines resequenced", "No lines resequenced"; a
+  range whose numbers would clash: "Range specified by /SEQUENCE would
+  cause duplicate or non-sequential numbers", nothing changed (the
+  lines after are *not* pushed up, as the manual says); a range without
+  `/SEQUENCE` is taken when the numbers stay rising; past 65535 taken;
+  `/SEQUENCE:5` is 5 by 1. `/SEQUENCE:0:0`: edt167c's X04.
+- **PRINT**: silent; each page a form feed record, two empty records,
+  60 lines as TYPE shows them (number in 12 columns), VAR CR MRS 255.
+- **A batch log** (VFC, PRN) reads as text, print control dropped, a CR
+  LF inside a record shown as `<CR><LF>`; EXIT writes it VAR CR MRS
+  255. **Stream, stream-LF, stream-CR** files read as text; EXIT keeps
+  the format, MRS 255.
+
+### 7. FILL and TAB ADJUST (L01, A01)
+
+- **FILL**: silent. Width SET WRAP's, else the screen's less one (79,
+  29). A blank line, or one of blanks, ends a paragraph and stays as it
+  is; words part at blanks only (a tab is in a word and counts to the
+  next 8-column stop); a word longer than the width has a line of its
+  own; a paragraph's last line ends in a blank; two blanks after a
+  period stay; an indented first line keeps its indent. No range, or
+  SELECT: "No select range active". The numbers are odd (1 to 6 became
+  0.1, 0.2, 1.2, 2.2, 2.3, 3.3, 4.3): it looks like lines put in one by
+  one before the next line not yet used, each used line then removed,
+  with INSERT's numbering. edt167c's X06 tests that, and the width
+  exactly met.
+- **TAB ADJUST n**: silent; without SET TAB nothing happens. Each
+  line's indent becomes its own plus n times the size, not below 0,
+  written as tabs then blanks, empty lines too. No range "No select
+  range active", no count "Numeric value required"; `TA A` works;
+  `TAB 1 7` "Unrecognized command". SHOW TAB `tab size 4; tab level 1`,
+  or `notab` (also after `SET TAB 0`).
+
+### 8. SET and SHOW (G01, G02, K01)
+
+At a session's start, SHOW gives: AUTOREPEAT `autorepeat`, CASE `None`,
+COMMAND nothing, CURSOR `7:14`, ENTITY WORD a blank, a tab (to
+the next stop), and `<LF><VT><FF><CR>`, SENTENCE `.!?`,
+PARAGRAPH `<CR><CR>`, PAGE `<FF>`, FILES `Input  File: LIST.TXT;1` and
+`Output File: LIST.TXT;1`, FNF `fnf`, HELP `Help file name:
+SYS$COMMON:[SYSHLP]EDTHELP.HLB;1`, KEYPAD `keypad`, LINES `22`, MODE
+`Line`, NUMBERS `numbers`, PARAGRAPH `nowps ` (a trailing blank),
+PROMPT LINE `<CR><LF>*`, INSERT `<CR><LF>` and 12 blanks, INSERTN
+`<CR><LF>`, QUERY `<CR><LF>?`, HCCHANGE `<CR><LF>C*`, KEYPAD and
+NOKEYPAD empty, QUIET `noquiet`, REPEAT `repeat`, SCREEN `80`, SUMMARY
+`summary`, TAB `notab`, TERMINAL `VT100, scroll, noeightbit, noedit`,
+TEXT END `[EOB]`, PAGE `<FF>`, TRUNCATE `truncate`, VERIFY `noverify`,
+VERSION `V3.12-03` and the copyright, WORD `delimiter ` (a trailing
+blank), WRAP `nowrap`. SHOW KEY: `7` `PAGETOP.`, `GOLD 7` `EXT
+?'Command: '.`, `CONTROL A` `TC.`, `DELETE` `D-C.`, `FUNCTION 24`
+`BL.`, `21` `.`, `CONTROL N` `No definition`. The errors: SHOW alone,
+SHOW and an unknown word, SHOW PROMPT alone, SET alone, SET and an
+unknown word "Invalid parameter for SET or SHOW"; SHOW ENTITY alone
+"Entity must be WORD, SENTENCE, PARAGRAPH or PAGE"; SHOW KEY alone
+"That key is not definable".
+
+- **SET**: values shown as set (ENTITY strings as given, MODE CHANGE
+  `Change`, PARAGRAPH WPS `wps `, TERMINAL HCPY `Hardcopy, scroll,
+  noeightbit, noedit`, WRAP 0 `0`). Bounds: CURSOR's two numbers 0 to
+  the lines less one, top below bottom ("Numeric value illegal", no
+  caret), `SET CURSOR 5` "':' required"; SET LINES 1 to 22 (it pulls
+  CURSOR in: 0:21 became 0:9 at 10 lines, and stays); SCREEN 1 to 255;
+  WRAP to 255; no number "Numeric value required". SET COMMAND in a
+  session is silent. SET HELP to a missing library: "Help file could
+  not be opened", `File name:` and the name; the old one kept. SET TEXT
+  END with no string "Quoted string required".
+- **SET SCREEN n** in line mode writes CR LF, `ESC [H`, and `ESC [?3l`
+  (n to 80) or `ESC [?3h` (above), then the prompt.
+- **DEFINE KEY**: stored and shown by SHOW KEY; CONTROL C and CONTROL
+  Y taken silently; key 22 "That key is not definable"; no quotes
+  "Quoted string required"; no AS "'AS' required". DEFINE MACRO with no
+  name "Invalid buffer name"; DEFINE alone "MACRO or KEY required".
+- **HELP** with a topic it lacks: "Sorry, no documentation on /ZZZ",
+  then "Additional information available:" and the topics, back at the
+  `*` prompt (Phase 171's).
+
+### 9. The display (Y01)
+
+- **Symbols**: C0 codes `^@`, `^A`, `^G`, `^H`, `^_`, but `<LF>`,
+  `<VT>`, `<FF>`, `<CR>`, `<ESC>`; `<DEL>`; C1 codes by name (`<CSI>`,
+  `<APC>`) or `<X80>`; codes the Multinational set leaves undefined
+  `<XA0>`, `<XA4>`, `<XFF>`; letters by Appendix A's symbols (`<A'>`,
+  `<OE>`, `<u">`, `<y">`, `<U">`, `<o'>`, `` <e`> ``). With SET TERMINAL
+  EIGHTBIT the letters are sent as they are, the rest still symbols. A
+  form feed alone on a line shows `<FF>`.
+- **SET CASE UPPER** puts `'` before each ASCII capital, LOWER before
+  each ASCII small letter, 8-bit letters never. **SET NONUMBERS**: no
+  number, the text from column 1, the insert prompt CR alone. **SET
+  TEXT END** replaces `[EOB]` (`-- end --`).
+- **Long lines**: at SET SCREEN 40 a line breaks at 40 columns, the
+  number's 12 included, with CR LF; the rest from column 1. At the
+  terminal's 80 the break is CR LF CR, as Phase 166 found.
+
+### 10. The shortest forms (Z01, Z02)
+
+- **Commands**: CO, CL, D (DELETE), DEF, F (FIND), FIL, FIN, I, INC, M,
+  N (NEXT), NE, P (PRINT), R (REPLACE), RES, S and SU, SE, SH, H, C
+  (CHANGE), TA A, WR. `W` is "Unrecognized command"; so are `T3` and
+  `TYPE3`. Blanks before a command and lowercase are fine.
+- **Qualifiers**: one letter where unique (`/B`, `/D`, `/Q`); `/S` is
+  "Unrecognized command option" (SAVE, SEQUENCE, STAY); `/ST`, `/SEQ`,
+  `/NOT` work, `/N` doesn't. `/BRIEF` alone is 10; `/BRIEF:0` too.
+- **SET and SHOW words** need enough letters to be unique among all of
+  them: `SC`, `SE`, `SU`, `BU`, `VE`, `VERI`, `TA`, `TE`, `TR`, `WO`,
+  `WR`, `KEYP`, `CA`, `CU`, `FI`, `PA`, `NU`, `NONU`, `NOSU`; `W` is
+  WRAP, `C` CURSOR, `H` HELP, `L` LINES, `M` MODE, `Q` QUIET, `V`
+  VERIFY. `S`, `B`, `T`, `CO`, `A`, `F`, `FN`, `N`, `P`, `R` are
+  "Invalid parameter for SET or SHOW"; `K` is SHOW KEY's "That key is
+  not definable". QUIT `/ZZZ` "Unrecognized command option".
+
+### Left open: `edt167c.script`
+
+A short third script, for the author to run when convenient; its answers
+are read at the start of the subtask that needs them.
+
+- X01: `/SEQUENCE`'s VFC fields and a batch log's print control, by
+  DUMP/BLOCK (subtask 6).
+- X02: MOVE into its own range and MOVE `/QUERY` on lines that exist
+  (subtask 4).
+- X03: what LAST names (subtask 2).
+- X04: RESEQUENCE `/SEQUENCE` with a zero (subtask 6).
+- X05: INCLUDE of a wildcard (subtask 6).
+- X06: FILL's numbers, and a line exactly the width (subtask 7).
+
+## Decisions (from the run)
+
+1. **Match VMS's texts, including its oddities**: "1 line copied No
+   times", DELETE at `[EOB]` reporting a line, SHOW SEARCH's
+   "diacriticical", the text after REPLACE's `;` read as a command when
+   nothing was deleted. SHOW VERSION stays govax's own (Phase 166,
+   Decision 13).
+2. **A range resolves to a list of line indices** in the buffer's
+   order of mention, from one parser shared by every command; a
+   command that needs a span (FILL, RESEQUENCE) takes the list's first
+   to last line. ORIGINAL is parsed only for its message. SELECT is
+   always "No select range active" in line mode; Phase 169 gives the
+   select range.
+3. **Numbering**: five places (Phase 166's `FractionDigits`,
+   confirmed). `buffer.Numbering` never fails: where a step of 0.00001
+   doesn't fit, it numbers the new lines on by 0.00001 and returns the
+   lines after that must move up; `ErrNoRoom` goes. Line numbers aren't
+   capped at 65535.
+4. **The search state** (string, the place of the last match, the five
+   matchings, BOUNDED) belongs to the session, for Phases 168 to 170.
+   BOUNDED is kept and shown but has no effect in line mode, as on VMS.
+   The marks are ignored by folding each Multinational letter to its
+   base letter as Appendix A's table names it (`<u">` to u); `Æ`, `Œ`,
+   `ß`, and `ÿ`, which the probe didn't try, are logged as unconfirmed
+   (Æ, Œ, ß kept as letters of their own; ÿ to y).
+5. **Settings** live in one `Settings` value in the session, every SET
+   word stored as VMS shows it, for the later phases to read; SET
+   SCREEN, SET LINES, SET CURSOR keep their bounds' rules now. SET HELP
+   checks the library through the `FileSystem` (it has to exist).
+6. **Files**: INCLUDE reads through a new `FileSystem.Include` (RMS's
+   errors given back for EDT's two messages); PRINT writes through
+   `Write` with its lines formatted as TYPE's. A batch log's and a
+   stream file's reading is `rms/edtfile.go`'s; EXIT keeps a stream
+   format. Phase 166's Decision 16's unconfirmed batch-log rule is
+   settled: print control dropped.
+7. **The display** gets Appendix A's symbols in `output.go`, one table
+   of the 256 codes, with SET TERMINAL EIGHTBIT, SET CASE, SET TEXT,
+   SET NONUMBERS, and SET SCREEN's width.
+
 ## Where things stand
 
-Subtask 1 is under way: the survey is written and the probe is ready
-for the author's run on the simh VAX. Its findings, and subtasks 2 to
-10 rewritten from them, come next.
+Subtask 1 is done: the run's findings and decisions are above, and
+subtasks 2 to 10 are rewritten from them. `edt167c.script` waits for
+the author's run; subtasks 2, 4, 6, and 7 read its answers when they
+begin. Subtask 2 is next.
 
 ## Progress log
 
@@ -251,3 +569,11 @@ for the author's run on the simh VAX. Its findings, and subtasks 2 to
   README. Both scripts parse; MKSEARCH.COM and MKSPECIAL.COM ran on
   govax and wrote the bytes intended. Waiting for the author's run on
   the simh VAX.
+- The author ran `edt167.script` and `edt167b.script` on the simh VAX
+  (captures in `testdata/edt167/vax/`, no failed waits). Read both
+  whole and wrote "The probe's run", seven decisions, and subtasks 2 to
+  10 rewritten. Wrote `edt167c.script` (X00 to X07) for what the run
+  left open: `/SEQUENCE`'s VFC bytes and a batch log's by DUMP/BLOCK,
+  MOVE into itself and `/QUERY` on real lines, LAST, RESEQUENCE
+  `/SEQUENCE:0:0`, INCLUDE of a wildcard, FILL's numbers and its
+  width. It parses (235 statements). Subtask 1 done.

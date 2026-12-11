@@ -1,0 +1,4882 @@
+# script testdata/edt167/edt167b.script started
+# 18 SET KEYDELAY 50
+# 19 SET TIMEOUT 20
+# 20 SET FAILURE CONTINUE
+# 21 INTERACT "Boot VMS, log in as SYSTEM, then at the $ prompt"
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax.conf-2> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 11-DEC-2026 18:30:08.97
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:30:11.58  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:30:11.58  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:30:11.58  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;69<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:30:11.58  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;69
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:30:11.74  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:30:11.74  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:30:11.74  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:30:11.74  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:30:11.95  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:30:17.30  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:30:17.34  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               11-DEC-2026 18:30:17.34
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 11-DEC-2026 18:30:17.41
+|
+|   Accounting information:
+|   Buffered I/O count:            1517         Peak working set size:     635
+|   Direct I/O count:               625         Peak page file size:      5017
+|   Page faults:                  10021         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.15   Elapsed time:     0 00:00:08.45<CR><BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+| <CR>Username: system
+| <CR>Password:<SP>
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Friday, 11-DEC-2026 18:24
+:     Last non-interactive login on Monday,  7-DEC-2026 10:16<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+| <NUL>$<SP>
+| <NUL>$<SP>
+| <NUL>$ start/que sys$batch
+| <CR><NUL>$<SP>
+: <CR><NUL>$<SP>
+# the operator handed the keyboard back
+# 23 NOTE "CASE T00 the directory and the files: SUBST.TXT, PARA.TXT, SEARCH.TXT, SPECIAL.TXT"
+# 24 TYPE "SET DEFAULT SYS$SYSDEVICE:[EDT167]"
+| SET DEFAULT SYS$SYSDEVICE:[EDT167]
+: <CR><NUL>$<SP>
+# 25 WAIT "<NUL>$ "
+# 26 TYPE "CREATE SUBST.TXT"
+: CREATE SUBST.TXT
+# 27 SLEEP 0.5
+|
+# 28 TYPE "This is file A."
+: This is file A.
+# 29 TYPE "This is file B."
+|
+: This is file B.
+# 30 TYPE "This is file C."
+|
+: This is file C.
+# 31 TYPE "This is file D."
+|
+: This is file D.
+# 32 TYPE "This is file E."
+|
+: This is file E.
+# 33 TYPE "one two one two one"
+|
+: one two one two one
+# 34 TYPE "The meeting is on the 19th."
+|
+: The meeting is on the 19th.
+# 35 TYPE "April 19 and April 19 again."
+|
+: April 19 and April 19 again.
+# 36 SLEEP 1
+|
+# 37 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 38 WAIT "<NUL>$ "
+# 39 TYPE "CREATE PARA.TXT"
+: CREATE PARA.TXT
+# 40 SLEEP 0.5
+|
+# 41 TYPE "With regard to your letter of January 4th,"
+: With regard to your letter of January 4th,
+# 42 TYPE "I am unable to satisfy your need for terminals"
+|
+: I am unable to satisfy your need for terminals
+# 43 TYPE "that scroll sideways.  To the best of my knowledge,"
+|
+: that scroll sideways.  To the best of my knowledge,
+# 44 TYPE "no such terminals are available on today's market."
+|
+: no such terminals are available on today's market.
+# 45 TYPE "We do, however,"
+|
+: We do, however,
+# 46 TYPE "have an editor named EDT with this capability."
+|
+: have an editor named EDT with this capability.
+# 47 TYPE ""
+# 48 TYPE "   An indented line starts the second paragraph,"
+|
+|
+:    An indented line starts the second paragraph,
+# 49 TYPE "and a long word: Supercalifragilisticexpialidociousandsomemoretext"
+|
+: and a long word: Supercalifragilisticexpialidociousandsomemoretext
+# 50 TYPE "   "
+|
+:   <SP>
+# 51 TYPE "Tab<HT>inside a line to be filled."
+|
+: Tab<HT>inside a line to be filled.
+# 52 TYPE "Last."
+|
+: Last.
+# 53 SLEEP 1
+|
+# 54 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 55 WAIT "<NUL>$ "
+# 56 TYPE "CREATE MKSEARCH.COM"
+: CREATE MKSEARCH.COM
+# 57 SLEEP 0.5
+|
+# 58 TYPE "$ OPEN/WRITE F SEARCH.TXT"
+: $ OPEN/WRITE F SEARCH.TXT
+# 59 TYPE "$ UU = "" """
+|
+: $ UU = " "
+# 60 TYPE "$ UU[0,8] = 252"
+|
+: $ UU[0,8] = 252
+# 61 TYPE "$ UC = "" """
+|
+: $ UC = " "
+# 62 TYPE "$ UC[0,8] = 220"
+|
+: $ UC[0,8] = 220
+# 63 TYPE "$ OA = "" """
+|
+: $ OA = " "
+# 64 TYPE "$ OA[0,8] = 243"
+|
+: $ OA[0,8] = 243
+# 65 TYPE "$ EG = "" """
+|
+: $ EG = " "
+# 66 TYPE "$ EG[0,8] = 232"
+|
+: $ EG[0,8] = 232
+# 67 TYPE "$ FF = "" """
+|
+: $ FF = " "
+# 68 TYPE "$ FF[0,8] = 12"
+|
+: $ FF[0,8] = 12
+# 69 TYPE "$ WRITE F ""fur in lowercase"""
+|
+: $ WRITE F "fur in lowercase"
+# 70 TYPE "$ WRITE F ""FUR in capitals"""
+|
+: $ WRITE F "FUR in capitals"
+# 71 TYPE "$ WRITE F ""Fur with a capital"""
+|
+: $ WRITE F "Fur with a capital"
+# 72 TYPE "$ WRITE F ""f"", UU, ""r with an umlaut"""
+|
+: $ WRITE F "f", UU, "r with an umlaut"
+# 73 TYPE "$ WRITE F ""F"", UC, ""R in capitals with an umlaut"""
+|
+: $ WRITE F "F", UC, "R in capitals with an umlaut"
+# 74 TYPE "$ WRITE F ""eon plain"""
+|
+: $ WRITE F "eon plain"
+# 75 TYPE "$ WRITE F ""EON plain capitals"""
+|
+: $ WRITE F "EON plain capitals"
+# 76 TYPE "$ WRITE F ""e"", OA, ""n with an accent"""
+|
+: $ WRITE F "e", OA, "n with an accent"
+# 77 TYPE "$ WRITE F ""piece plain"""
+|
+: $ WRITE F "piece plain"
+# 78 TYPE "$ WRITE F ""Piece capital"""
+|
+: $ WRITE F "Piece capital"
+# 79 TYPE "$ WRITE F ""pi"", EG, ""ce with a grave"""
+|
+: $ WRITE F "pi", EG, "ce with a grave"
+# 80 TYPE "$ WRITE F ""Pi"", EG, ""ce capital with a grave"""
+|
+: $ WRITE F "Pi", EG, "ce capital with a grave"
+# 81 TYPE "$ WRITE F ""The first"""
+|
+: $ WRITE F "The first"
+# 82 TYPE "$ WRITE F ""THE second"""
+|
+: $ WRITE F "THE second"
+# 83 TYPE "$ WRITE F ""the third"""
+|
+: $ WRITE F "the third"
+# 84 TYPE "$ WRITE F ""tHE fourth"""
+|
+: $ WRITE F "tHE fourth"
+# 85 TYPE "$ WRITE F FF"
+|
+: $ WRITE F FF
+# 86 TYPE "$ WRITE F ""Martha after the page"""
+|
+: $ WRITE F "Martha after the page"
+# 87 TYPE "$ CLOSE F"
+|
+: $ CLOSE F
+# 88 SLEEP 1
+|
+# 89 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 90 WAIT "<NUL>$ "
+# 91 TYPE "@MKSEARCH"
+| @MKSEARCH
+: <CR><NUL>$<SP>
+# 92 WAIT "<NUL>$ "
+# 93 TYPE "CREATE MKSPECIAL.COM"
+: CREATE MKSPECIAL.COM
+# 94 SLEEP 0.5
+|
+# 95 TYPE "$ OPEN/WRITE F SPECIAL.TXT"
+: $ OPEN/WRITE F SPECIAL.TXT
+# 96 TYPE "$ LIST = ""0,1,7,8,10,11,12,13,27,31,127,128,155,159,160,164,193,215,252,253,255"""
+|
+| $ LIST = "0,1,7,8,10,11,12,13,27,31,127,128,155,159,160,164,193,215,252,253,255"
+# 97 TYPE "$ I = 0"
+|
+: $ I = 0
+# 98 TYPE "$ LOOP:"
+|
+: $ LOOP:
+# 99 TYPE "$ E = F$ELEMENT(I, "","", LIST)"
+|
+: $ E = F$ELEMENT(I, ",", LIST)
+# 100 TYPE "$ IF E .EQS. "","" THEN GOTO DONE"
+|
+: $ IF E .EQS. "," THEN GOTO DONE
+# 101 TYPE "$ C = "" """
+|
+: $ C = " "
+# 102 TYPE "$ C[0,8] = F$INTEGER(E)"
+|
+: $ C[0,8] = F$INTEGER(E)
+# 103 TYPE "$ WRITE F ""Code "", E, "": x"", C, ""y"""
+|
+: $ WRITE F "Code ", E, ": x", C, "y"
+# 104 TYPE "$ I = I + 1"
+|
+: $ I = I + 1
+# 105 TYPE "$ GOTO LOOP"
+|
+: $ GOTO LOOP
+# 106 TYPE "$ DONE:"
+|
+: $ DONE:
+# 107 TYPE "$ T = "" """
+|
+: $ T = " "
+# 108 TYPE "$ T[0,8] = 9"
+|
+: $ T[0,8] = 9
+# 109 TYPE "$ WRITE F ""Tab"", T, ""at three"""
+|
+: $ WRITE F "Tab", T, "at three"
+# 110 TYPE "$ WRITE F ""1234567"", T, ""x"""
+|
+: $ WRITE F "1234567", T, "x"
+# 111 TYPE "$ WRITE F ""12345678"", T, ""y"""
+|
+: $ WRITE F "12345678", T, "y"
+# 112 TYPE "$ WRITE F T, T, ""two tabs"""
+|
+: $ WRITE F T, T, "two tabs"
+# 113 TYPE "$ S = ""0123456789"""
+|
+: $ S = "0123456789"
+# 114 TYPE "$ WRITE F S, S, S, S, S, S, S, S, S, S, S, S"
+|
+: $ WRITE F S, S, S, S, S, S, S, S, S, S, S, S
+# 115 TYPE "$ WRITE F ""Mixed Case Text"""
+|
+: $ WRITE F "Mixed Case Text"
+# 116 TYPE "$ CLOSE F"
+|
+: $ CLOSE F
+# 117 SLEEP 1
+|
+# 118 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 119 WAIT "<NUL>$ "
+# 120 TYPE "@MKSPECIAL"
+| @MKSPECIAL
+: <CR><NUL>$<SP>
+# 121 WAIT "<NUL>$ "
+# 122 TYPE "DUMP/RECORD=COUNT=3 SPECIAL.TXT"
+| DUMP/RECORD=COUNT=3 SPECIAL.TXT
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]SPECIAL.TXT;1 on 11-DEC-2026 18:32:13.28
+| File ID (1773,49186,0)   End of file block 2 / Allocated 3
+|
+| Record number 1 (00000001), 11 (000B) bytes, RFA(0001,0000,0000)
+|
+|             790078 203A3020 65646F43 Code 0: x.y..... 000000
+|
+| Record number 2 (00000002), 11 (000B) bytes, RFA(0001,0000,0010)
+|
+|             790178 203A3120 65646F43 Code 1: x.y..... 000000
+|
+| Record number 3 (00000003), 11 (000B) bytes, RFA(0001,0000,0020)
+|
+|             790778 203A3720 65646F43 Code 7: x.y..... 000000
+: <CR><NUL>$<SP>
+# 123 WAIT "<NUL>$ "
+# 125 NOTE "CASE H01 SET SEARCH and SHOW SEARCH: GENERAL, EXACT, WPS, CASE and DIACRITICAL INSENSITIVE"
+# 126 TYPE "EDIT/EDT SEARCH.TXT;1"
+| EDIT/EDT SEARCH.TXT;1
+| <CR>    1       fur in lowercase
+: <CR>*
+# 127 WAIT "<CR>*"
+# 128 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>general begin unbounded
+: <CR>*
+# 129 WAIT "<CR>*"
+# 130 TYPE "TYPE ALL ""fur"""
+| TYPE ALL "fur"
+| <CR>    1       fur in lowercase
+|     2       FUR in capitals
+|     3       Fur with a capital
+|     4       f<LT>u">r with an umlaut
+|     5       F<LT>U">R in capitals with an umlaut
+: <CR>*
+# 131 WAIT "<CR>*"
+# 132 TYPE "TYPE ALL ""EON"""
+| TYPE ALL "EON"
+| <CR>    6       eon plain
+|     7       EON plain capitals
+|     8       e<LT>o'>n with an accent
+: <CR>*
+# 133 WAIT "<CR>*"
+# 134 TYPE "TYPE ALL ""piece"""
+| TYPE ALL "piece"
+| <CR>    9       piece plain
+|    10       Piece capital
+|    11       pi<LT>e`>ce with a grave
+|    12       Pi<LT>e`>ce capital with a grave
+: <CR>*
+# 135 WAIT "<CR>*"
+# 136 TYPE "TYPE ALL ""The"""
+| TYPE ALL "The"
+| <CR>   13       The first
+|    14       THE second
+|    15       the third
+|    16       tHE fourth
+|    18       Martha after the page
+: <CR>*
+# 137 WAIT "<CR>*"
+# 138 TYPE "SET SEARCH EXACT"
+| SET SEARCH EXACT
+: <CR>*
+# 139 WAIT "<CR>*"
+# 140 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>exact begin unbounded
+: <CR>*
+# 141 WAIT "<CR>*"
+# 142 TYPE "TYPE ALL ""fur"""
+| TYPE ALL "fur"
+| <CR>    1       fur in lowercase
+: <CR>*
+# 143 WAIT "<CR>*"
+# 144 TYPE "TYPE ALL ""FUR"""
+| TYPE ALL "FUR"
+| <CR>    2       FUR in capitals
+: <CR>*
+# 145 WAIT "<CR>*"
+# 146 TYPE "TYPE ALL ""piece"""
+| TYPE ALL "piece"
+| <CR>    9       piece plain
+: <CR>*
+# 147 WAIT "<CR>*"
+# 148 TYPE "SET SEARCH WPS"
+| SET SEARCH WPS
+: <CR>*
+# 149 WAIT "<CR>*"
+# 150 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>wps begin unbounded
+: <CR>*
+# 151 WAIT "<CR>*"
+# 152 TYPE "TYPE ALL ""Fur"""
+| TYPE ALL "Fur"
+| <CR>    2       FUR in capitals
+|     3       Fur with a capital
+: <CR>*
+# 153 WAIT "<CR>*"
+# 154 TYPE "TYPE ALL ""The"""
+| TYPE ALL "The"
+| <CR>   13       The first
+|    14       THE second
+: <CR>*
+# 155 WAIT "<CR>*"
+# 156 TYPE "TYPE ALL ""the"""
+| TYPE ALL "the"
+| <CR>   13       The first
+|    14       THE second
+|    15       the third
+|    16       tHE fourth
+|    18       Martha after the page
+: <CR>*
+# 157 WAIT "<CR>*"
+# 158 TYPE "TYPE ALL ""tHE"""
+| TYPE ALL "tHE"
+| <CR>   14       THE second
+|    16       tHE fourth
+: <CR>*
+# 159 WAIT "<CR>*"
+# 160 TYPE "SET SEARCH CASE INSENSITIVE"
+| SET SEARCH CASE INSENSITIVE
+: <CR>*
+# 161 WAIT "<CR>*"
+# 162 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>case insensitive begin unbounded
+: <CR>*
+# 163 WAIT "<CR>*"
+# 164 TYPE "TYPE ALL ""EON"""
+| TYPE ALL "EON"
+| <CR>    6       eon plain
+|     7       EON plain capitals
+: <CR>*
+# 165 WAIT "<CR>*"
+# 166 TYPE "TYPE ALL ""fur"""
+| TYPE ALL "fur"
+| <CR>    1       fur in lowercase
+|     2       FUR in capitals
+|     3       Fur with a capital
+: <CR>*
+# 167 WAIT "<CR>*"
+# 168 TYPE "SET SEARCH DIACRITICAL INSENSITIVE"
+| SET SEARCH DIACRITICAL INSENSITIVE
+: <CR>*
+# 169 WAIT "<CR>*"
+# 170 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>diacriticical insensitive begin unbounded
+: <CR>*
+# 171 WAIT "<CR>*"
+# 172 TYPE "TYPE ALL ""piece"""
+| TYPE ALL "piece"
+| <CR>    9       piece plain
+|    11       pi<LT>e`>ce with a grave
+: <CR>*
+# 173 WAIT "<CR>*"
+# 174 TYPE "TYPE ALL ""Fur"""
+| TYPE ALL "Fur"
+| <CR>    3       Fur with a capital
+: <CR>*
+# 175 WAIT "<CR>*"
+# 176 TYPE "TYPE ALL ""FUR"""
+| TYPE ALL "FUR"
+| <CR>    2       FUR in capitals
+|     5       F<LT>U">R in capitals with an umlaut
+: <CR>*
+# 177 WAIT "<CR>*"
+# 178 TYPE "SET SEARCH GENERAL"
+| SET SEARCH GENERAL
+: <CR>*
+# 179 WAIT "<CR>*"
+# 180 TYPE "SET SEARCH END"
+| SET SEARCH END
+: <CR>*
+# 181 WAIT "<CR>*"
+# 182 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>general end unbounded
+: <CR>*
+# 183 WAIT "<CR>*"
+# 184 TYPE "SET SEARCH BEGIN"
+| SET SEARCH BEGIN
+: <CR>*
+# 185 WAIT "<CR>*"
+# 186 TYPE "SET SEARCH BOUNDED"
+| SET SEARCH BOUNDED
+: <CR>*
+# 187 WAIT "<CR>*"
+# 188 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>general begin bounded
+: <CR>*
+# 189 WAIT "<CR>*"
+# 190 TYPE "TYPE 1"
+| TYPE 1
+| <CR>    1       fur in lowercase
+: <CR>*
+# 191 WAIT "<CR>*"
+# 192 TYPE "TYPE ""Martha"""
+| TYPE "Martha"
+| <CR>   18       Martha after the page
+: <CR>*
+# 193 WAIT "<CR>*"
+# 194 TYPE "TYPE ALL ""Martha"""
+| TYPE ALL "Martha"
+| <CR>   18       Martha after the page
+: <CR>*
+# 195 WAIT "<CR>*"
+# 196 TYPE "TYPE END"
+| TYPE END
+| <CR>[EOB]
+: <CR>*
+# 197 WAIT "<CR>*"
+# 198 TYPE "TYPE -""fur"""
+| TYPE -"fur"
+| <CR>    5       F<LT>U">R in capitals with an umlaut
+: <CR>*
+# 199 WAIT "<CR>*"
+# 200 TYPE "SET SEARCH UNBOUNDED"
+| SET SEARCH UNBOUNDED
+: <CR>*
+# 201 WAIT "<CR>*"
+# 202 TYPE "TYPE 1"
+| TYPE 1
+| <CR>    1       fur in lowercase
+: <CR>*
+# 203 WAIT "<CR>*"
+# 204 TYPE "TYPE ""Martha"""
+| TYPE "Martha"
+| <CR>   18       Martha after the page
+: <CR>*
+# 205 WAIT "<CR>*"
+# 206 TYPE "SET SEARCH CI"
+| SET SEARCH CI
+: <CR>*
+# 207 WAIT "<CR>*"
+# 208 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>case insensitive begin unbounded
+: <CR>*
+# 209 WAIT "<CR>*"
+# 210 TYPE "SET SEARCH DI"
+| SET SEARCH DI
+: <CR>*
+# 211 WAIT "<CR>*"
+# 212 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>diacriticical insensitive begin unbounded
+: <CR>*
+# 213 WAIT "<CR>*"
+# 214 TYPE "SET SEARCH CASE"
+| SET SEARCH CASE
+| <CR>                ^
+| Unrecognized command
+: <CR>*
+# 215 WAIT "<CR>*"
+# 216 TYPE "SET SEARCH EX"
+| SET SEARCH EX
+: <CR>*
+# 217 WAIT "<CR>*"
+# 218 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>exact begin unbounded
+: <CR>*
+# 219 WAIT "<CR>*"
+# 220 TYPE "SET SEARCH GEN BOUND"
+| SET SEARCH GEN BOUND
+| <CR>                ^
+| Unexpected characters after end of command
+: <CR>*
+# 221 WAIT "<CR>*"
+# 222 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>exact begin unbounded
+: <CR>*
+# 223 WAIT "<CR>*"
+# 224 TYPE "SET SEARCH NOSUCH"
+| SET SEARCH NOSUCH
+| <CR>            ^
+| Invalid value in SET command
+: <CR>*
+# 225 WAIT "<CR>*"
+# 226 TYPE "SET SEARCH"
+| SET SEARCH
+| <CR>           ^
+| Invalid value in SET command
+: <CR>*
+# 227 WAIT "<CR>*"
+# 228 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 229 WAIT "<NUL>$ "
+# 231 NOTE "CASE U01 SUBSTITUTE: omitted strings, one line and a range, reports, delimiters"
+# 232 TYPE "EDIT/EDT SUBST.TXT;1"
+| EDIT/EDT SUBST.TXT;1
+| <CR>    1       This is file A.
+: <CR>*
+# 233 WAIT "<CR>*"
+# 234 TYPE "SUBSTITUTE/file/buffer/"
+| SUBSTITUTE/file/buffer/
+| <CR>    1       This is buffer A.
+| 1 substitution
+: <CR>*
+# 235 WAIT "<CR>*"
+# 236 TYPE "TYPE 2"
+| TYPE 2
+| <CR>    2       This is file B.
+: <CR>*
+# 237 WAIT "<CR>*"
+# 238 TYPE "SUBSTITUTE///"
+| SUBSTITUTE///
+| <CR>              ^
+| Search string cannot be null
+: <CR>*
+# 239 WAIT "<CR>*"
+# 240 TYPE "TYPE 3"
+| TYPE 3
+| <CR>    3       This is file C.
+: <CR>*
+# 241 WAIT "<CR>*"
+# 242 TYPE "SUBSTITUTE/file//"
+| SUBSTITUTE/file//
+| <CR>    3       This is  C.
+| 1 substitution
+: <CR>*
+# 243 WAIT "<CR>*"
+# 244 TYPE "TYPE 4"
+| TYPE 4
+| <CR>    4       This is file D.
+: <CR>*
+# 245 WAIT "<CR>*"
+# 246 TYPE "SUBSTITUTE//buffer/"
+| SUBSTITUTE//buffer/
+| <CR>    4       This is buffer D.
+| 1 substitution
+: <CR>*
+# 247 WAIT "<CR>*"
+# 248 TYPE "TYPE 5"
+| TYPE 5
+| <CR>    5       This is file E.
+: <CR>*
+# 249 WAIT "<CR>*"
+# 250 TYPE "SUBSTITUTE//buffer/ ""e."""
+| SUBSTITUTE//buffer/ "e."
+| <CR>    5       This is file buffer
+| 1 substitution
+: <CR>*
+# 251 WAIT "<CR>*"
+# 252 TYPE "TYPE 6"
+| TYPE 6
+| <CR>    6       one two one two one
+: <CR>*
+# 253 WAIT "<CR>*"
+# 254 TYPE "SUBSTITUTE/one/1/"
+| SUBSTITUTE/one/1/
+| <CR>    6       1 two one two one
+| 1 substitution
+: <CR>*
+# 255 WAIT "<CR>*"
+# 256 TYPE "SUBSTITUTE/two/2/ ."
+| SUBSTITUTE/two/2/ .
+| <CR>    6       1 2 one 2 one
+| 2 substitutions
+: <CR>*
+# 257 WAIT "<CR>*"
+# 258 TYPE "SUBSTITUTE/zzz/y/"
+| SUBSTITUTE/zzz/y/
+| <CR>No substitutions
+: <CR>*
+# 259 WAIT "<CR>*"
+# 260 TYPE "SUBSTITUTE/zzz/y/ WHOLE"
+| SUBSTITUTE/zzz/y/ WHOLE
+| <CR>No substitutions
+: <CR>*
+# 261 WAIT "<CR>*"
+# 262 TYPE "TYPE 1"
+| TYPE 1
+| <CR>    1       This is buffer A.
+: <CR>*
+# 263 WAIT "<CR>*"
+# 264 TYPE "SUBSTITUTE/19/20/ WHOLE"
+| SUBSTITUTE/19/20/ WHOLE
+| <CR>    7       The meeting is on the 20th.
+|     8       April 20 and April 20 again.
+| 3 substitutions
+: <CR>*
+# 265 WAIT "<CR>*"
+# 266 TYPE "TYPE ."
+| TYPE .
+| <CR>    1       This is buffer A.
+: <CR>*
+# 267 WAIT "<CR>*"
+# 268 TYPE "SUBSTITUTE*April*May* WHOLE /NOTYPE"
+| SUBSTITUTE*April*May* WHOLE /NOTYPE
+| <CR>2 substitutions
+: <CR>*
+# 269 WAIT "<CR>*"
+# 270 TYPE "TYPE ."
+| TYPE .
+| <CR>    1       This is buffer A.
+: <CR>*
+# 271 WAIT "<CR>*"
+# 272 TYPE "SUBSTITUTE!May!June! WHOLE /BRIEF"
+| SUBSTITUTE!May!June! WHOLE /BRIEF
+| <CR>    8       June 20 an
+| 2 substitutions
+: <CR>*
+# 273 WAIT "<CR>*"
+# 274 TYPE "SUBSTITUTE!June!July! WHOLE /BRIEF:4"
+| SUBSTITUTE!June!July! WHOLE /BRIEF:4
+| <CR>    8       July
+| 2 substitutions
+: <CR>*
+# 275 WAIT "<CR>*"
+# 276 TYPE "SUBSTITUTE%a%b%"
+| SUBSTITUTE%a%b%
+| <CR>            ^
+| String delimiter must be non-alphanumeric
+: <CR>*
+# 277 WAIT "<CR>*"
+# 278 TYPE "SUBSTITUTE_a_b_"
+| SUBSTITUTE_a_b_
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 279 WAIT "<CR>*"
+# 280 TYPE "SUBSTITUTE""This""THAT"" 1"
+| SUBSTITUTE"This"THAT" 1
+| <CR>    1       THAT is buffer A.
+| 1 substitution
+: <CR>*
+# 281 WAIT "<CR>*"
+# 282 TYPE "SUBSTITUTE 1This1That1 1"
+| SUBSTITUTE 1This1That1 1
+| <CR>            ^
+| String delimiter must be non-alphanumeric
+: <CR>*
+# 283 WAIT "<CR>*"
+# 284 TYPE "SUBSTITUTE/a/b"
+| SUBSTITUTE/a/b
+| <CR>    1       THbT is buffer A.
+| 1 substitution
+: <CR>*
+# 285 WAIT "<CR>*"
+# 286 TYPE "SUBSTITUTE/a"
+| SUBSTITUTE/a
+| <CR>           ^
+| Invalid string
+: <CR>*
+# 287 WAIT "<CR>*"
+# 288 TYPE "SUBSTITUTE"
+| SUBSTITUTE
+| <CR>           ^
+| Invalid string
+: <CR>*
+# 289 WAIT "<CR>*"
+# 290 TYPE "SUBSTITUTE/This/That/ 1 THRU 3 /NOTYPE /BRIEF"
+| SUBSTITUTE/This/That/ 1 THRU 3 /NOTYPE /BRIEF
+| <CR>2 substitutions
+: <CR>*
+# 291 WAIT "<CR>*"
+# 292 TYPE "SET SEARCH EXACT"
+| SET SEARCH EXACT
+: <CR>*
+# 293 WAIT "<CR>*"
+# 294 TYPE "SUBSTITUTE/this/X/ WHOLE"
+| SUBSTITUTE/this/X/ WHOLE
+| <CR>No substitutions
+: <CR>*
+# 295 WAIT "<CR>*"
+# 296 TYPE "SET SEARCH GENERAL"
+| SET SEARCH GENERAL
+: <CR>*
+# 297 WAIT "<CR>*"
+# 298 TYPE "SUBSTITUTE/THIS/X/ 4"
+| SUBSTITUTE/THIS/X/ 4
+| <CR>    4       X is buffer D.
+| 1 substitution
+: <CR>*
+# 299 WAIT "<CR>*"
+# 300 TYPE "SUBSTITUTE/This/That/ =OTHER"
+| SUBSTITUTE/This/That/ =OTHER
+| <CR>No substitutions
+: <CR>*
+# 301 WAIT "<CR>*"
+# 302 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=OTHER  No      lines
+|  MAIN   8       lines
+|  PASTE  No      lines
+: <CR>*
+# 303 WAIT "<CR>*"
+# 304 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 305 WAIT "<NUL>$ "
+# 307 NOTE "CASE U02 SUBSTITUTE /QUERY: Y, N, A, then Q"
+# 308 TYPE "EDIT/EDT SUBST.TXT;1"
+| EDIT/EDT SUBST.TXT;1
+| <CR>    1       This is file A.
+: <CR>*
+# 309 WAIT "<CR>*"
+# 310 TYPE "SUBSTITUTE/is/IS/ WHOLE /QUERY"
+| SUBSTITUTE/is/IS/ WHOLE /QUERY
+| <CR>    1       This is file A.
+: <CR>?
+# 311 WAIT QUIET 2
+# 312 TYPE "Y"
+| Y
+| <CR>    1       ThIS is file A.
+: <CR>?
+# 313 WAIT QUIET 2
+# 314 TYPE "N"
+| N
+| <CR>    1       ThIS is file A.
+|     2       This is file B.
+: <CR>?
+# 315 WAIT QUIET 2
+# 316 TYPE "Y"
+| Y
+| <CR>    2       ThIS is file B.
+: <CR>?
+# 317 WAIT QUIET 2
+# 318 TYPE "A"
+| A
+| <CR>    2       ThIS IS file B.
+|     3       ThIS IS file C.
+|     4       ThIS IS file D.
+|     5       ThIS IS file E.
+|     7       The meeting IS on the 19th.
+| 10 substitutions
+: <CR>*
+# 319 WAIT "<CR>*"
+# 320 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       ThIS is file A.
+|     2       ThIS IS file B.
+|     3       ThIS IS file C.
+|     4       ThIS IS file D.
+|     5       ThIS IS file E.
+|     6       one two one two one
+|     7       The meeting IS on the 19th.
+|     8       April 19 and April 19 again.
+| [EOB]
+: <CR>*
+# 321 WAIT "<CR>*"
+# 322 TYPE "SUBSTITUTE/IS/is/ WHOLE /QUERY /BRIEF:6"
+| SUBSTITUTE/IS/is/ WHOLE /QUERY /BRIEF:6
+| <CR>    1       ThIS i
+: <CR>?
+# 323 WAIT QUIET 2
+# 324 TYPE "Y"
+| Y
+| <CR>    1       This i
+: <CR>?
+# 325 WAIT QUIET 2
+# 326 TYPE "Q"
+| Q
+| <CR>    1       This i
+| 1 substitution
+: <CR>*
+# 327 WAIT QUIET 2
+# 328 TYPE "TYPE ."
+| TYPE .
+| <CR>    1       This is file A.
+: <CR>*
+# 329 WAIT "<CR>*"
+# 330 TYPE "SUBSTITUTE/one/ONE/ 6 /QUERY"
+| SUBSTITUTE/one/ONE/ 6 /QUERY
+| <CR>    6       one two one two one
+: <CR>?
+# 331 WAIT QUIET 2
+# 332 TYPE "Y"
+| Y
+| <CR>    6       ONE two one two one
+: <CR>?
+# 333 WAIT QUIET 2
+# 334 TYPE "N"
+| N
+| <CR>    6       ONE two one two one
+: <CR>?
+# 335 WAIT QUIET 2
+# 336 TYPE "Y"
+| Y
+| <CR>    6       ONE two one two ONE
+| 2 substitutions
+: <CR>*
+# 337 WAIT QUIET 2
+# 338 TYPE "Q"
+| Q
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 339 WAIT QUIET 2
+# 340 TYPE "TYPE 6"
+| TYPE 6
+| <CR>    6       ONE two one two ONE
+: <CR>*
+# 341 WAIT "<CR>*"
+# 342 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 343 WAIT "<NUL>$ "
+# 345 NOTE "CASE U03 SUBSTITUTE NEXT and NEXT: omitted strings, not found, abbreviations"
+# 346 TYPE "EDIT/EDT SUBST.TXT;1"
+| EDIT/EDT SUBST.TXT;1
+| <CR>    1       This is file A.
+: <CR>*
+# 347 WAIT "<CR>*"
+# 348 TYPE "SUBSTITUTE NEXT/This/THAT/"
+| SUBSTITUTE NEXT/This/THAT/
+| <CR>    1       THAT is file A.
+: <CR>*
+# 349 WAIT "<CR>*"
+# 350 TYPE "TYPE ."
+| TYPE .
+| <CR>    1       THAT is file A.
+: <CR>*
+# 351 WAIT "<CR>*"
+# 352 TYPE "SUBSTITUTE NEXT"
+| SUBSTITUTE NEXT
+| <CR>    2       THAT is file B.
+: <CR>*
+# 353 WAIT "<CR>*"
+# 354 TYPE "NEXT"
+| NEXT
+| <CR>    3       THAT is file C.
+: <CR>*
+# 355 WAIT "<CR>*"
+# 356 TYPE "S NEXT"
+| S NEXT
+| <CR>    4       THAT is file D.
+: <CR>*
+# 357 WAIT "<CR>*"
+# 358 TYPE "S N"
+| S N
+| <CR>    5       THAT is file E.
+: <CR>*
+# 359 WAIT "<CR>*"
+# 360 TYPE "N"
+| N
+: <CR>*
+# 361 WAIT "<CR>*"
+# 362 TYPE "NEXT///"
+| NEXT///
+| <CR>        ^
+| Search string cannot be null
+: <CR>*
+# 363 WAIT "<CR>*"
+# 364 TYPE "NEXT//X/"
+| NEXT//X/
+: <CR>*
+# 365 WAIT "<CR>*"
+# 366 TYPE "NEXT/one/"
+| NEXT/one/
+: <CR>*
+# 367 WAIT "<CR>*"
+# 368 TYPE "NEXT/one//"
+| NEXT/one//
+: <CR>*
+# 369 WAIT "<CR>*"
+# 370 TYPE "TYPE ."
+| TYPE .
+| <CR>[EOB]
+: <CR>*
+# 371 WAIT "<CR>*"
+# 372 TYPE "NEXT/qqq/r/"
+| NEXT/qqq/r/
+: <CR>*
+# 373 WAIT "<CR>*"
+# 374 TYPE "TYPE ."
+| TYPE .
+| <CR>[EOB]
+: <CR>*
+# 375 WAIT "<CR>*"
+# 376 TYPE "TYPE 1"
+| TYPE 1
+| <CR>    1       THAT is file A.
+: <CR>*
+# 377 WAIT "<CR>*"
+# 378 TYPE "N/is/IS/"
+| N/is/IS/
+| <CR>    1       THAT IS file A.
+: <CR>*
+# 379 WAIT "<CR>*"
+# 380 TYPE "N:file:FILE:"
+| N:file:FILE:
+| <CR>    1       THAT IS FILE A.
+: <CR>*
+# 381 WAIT "<CR>*"
+# 382 TYPE "SUBSTITUTENEXT/a/b/"
+| SUBSTITUTENEXT/a/b/
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 383 WAIT "<CR>*"
+# 384 TYPE "NEXT/file/FILE/ 3"
+| NEXT/file/FILE/ 3
+| <CR>                 ^
+| Unexpected characters after end of command
+: <CR>*
+# 385 WAIT "<CR>*"
+# 386 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 387 WAIT "<NUL>$ "
+# 389 NOTE "CASE W01 WRITE, /SEQUENCE's numbers, INCLUDE"
+# 390 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 391 WAIT "<CR>*"
+# 392 TYPE "WRITE PART.TXT 2 THRU 4"
+| WRITE PART.TXT 2 THRU 4
+| <CR>SYS$SYSDEVICE:[EDT167]PART.TXT;1 3 lines
+: <CR>*
+# 393 WAIT "<CR>*"
+# 394 TYPE "TYPE ."
+| TYPE .
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 395 WAIT "<CR>*"
+# 396 TYPE "WRITE EMPTYP.TXT =PASTE"
+| WRITE EMPTYP.TXT =PASTE
+| <CR>SYS$SYSDEVICE:[EDT167]EMPTYP.TXT;1 No lines
+: <CR>*
+# 397 WAIT "<CR>*"
+# 398 TYPE "WRITE"
+| WRITE
+| <CR>File specification required
+: <CR>*
+# 399 WAIT "<CR>*"
+# 400 TYPE "WRITE SEQW.TXT /SEQUENCE:10:5"
+| WRITE SEQW.TXT /SEQUENCE:10:5
+| <CR>SYS$SYSDEVICE:[EDT167]SEQW.TXT;1 12 lines
+: <CR>*
+# 401 WAIT "<CR>*"
+# 402 TYPE "WRITE SEQX.TXT 3 THRU 6 /SEQUENCE"
+| WRITE SEQX.TXT 3 THRU 6 /SEQUENCE
+| <CR>SYS$SYSDEVICE:[EDT167]SEQX.TXT;1 4 lines
+: <CR>*
+# 403 WAIT "<CR>*"
+# 404 TYPE "INSERT 3;a fraction"
+| INSERT 3;a fraction
+| <CR>    3       Lecture at eleven
+: <CR>*
+# 405 WAIT "<CR>*"
+# 406 TYPE "INSERT 3;another"
+| INSERT 3;another
+| <CR>    3       Lecture at eleven
+: <CR>*
+# 407 WAIT "<CR>*"
+# 408 TYPE "WRITE SEQF.TXT 1 THRU 4 /SEQUENCE"
+| WRITE SEQF.TXT 1 THRU 4 /SEQUENCE
+| <CR>SYS$SYSDEVICE:[EDT167]SEQF.TXT;1 6 lines
+: <CR>*
+# 409 WAIT "<CR>*"
+# 410 TYPE "WRITE SEQI.TXT 1 THRU 3 /SEQUENCE:7"
+| WRITE SEQI.TXT 1 THRU 3 /SEQUENCE:7
+| <CR>SYS$SYSDEVICE:[EDT167]SEQI.TXT;1 5 lines
+: <CR>*
+# 411 WAIT "<CR>*"
+# 412 TYPE "WRITE SEQBIG.TXT 1 THRU 3 /SEQUENCE:65534:1"
+| WRITE SEQBIG.TXT 1 THRU 3 /SEQUENCE:65534:1
+| <CR>SYS$SYSDEVICE:[EDT167]SEQBIG.TXT;1 5 lines
+: <CR>*
+# 413 WAIT "<CR>*"
+# 414 TYPE "WRITE SEQZ.TXT 1 THRU 3 /SEQUENCE:0:0"
+| WRITE SEQZ.TXT 1 THRU 3 /SEQUENCE:0:0
+| <CR>SYS$SYSDEVICE:[EDT167]SEQZ.TXT;1 5 lines
+: <CR>*
+# 415 WAIT "<CR>*"
+# 416 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=MAIN   14      lines
+|  PASTE  No      lines
+: <CR>*
+# 417 WAIT "<CR>*"
+# 418 TYPE "TYPE 1"
+| TYPE 1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 419 WAIT "<CR>*"
+# 420 TYPE "INCLUDE PART.TXT"
+| INCLUDE PART.TXT
+: <CR>*
+# 421 WAIT "<CR>*"
+# 422 TYPE "TYPE ."
+| TYPE .
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 423 WAIT "<CR>*"
+# 424 TYPE "TYPE BEGIN THRU 5"
+| TYPE BEGIN THRU 5
+| <CR>    0.1     Staff meeting at nine, Glen Room
+|     0.2     Lecture at eleven
+|     0.3     Lunch seminar at noon
+|     1       Calendar for Tuesday
+|     2       Staff meeting at nine, Glen Room
+|     2.1     a fraction
+|     2.2     another
+|     3       Lecture at eleven
+|     4       Lunch seminar at noon
+|     5      <SP>
+: <CR>*
+# 425 WAIT "<CR>*"
+# 426 TYPE "INCLUDE PART.TXT =INC"
+| INCLUDE PART.TXT =INC
+: <CR>*
+# 427 WAIT "<CR>*"
+# 428 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=INC    3       lines
+|  MAIN   17      lines
+|  PASTE  No      lines
+: <CR>*
+# 429 WAIT "<CR>*"
+# 430 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       Staff meeting at nine, Glen Room
+|     2       Lecture at eleven
+|     3       Lunch seminar at noon
+| [EOB]
+: <CR>*
+# 431 WAIT "<CR>*"
+# 432 TYPE "FIND =MAIN"
+| FIND =MAIN
+: <CR>*
+# 433 WAIT "<CR>*"
+# 434 TYPE "INCLUDE SEQW.TXT 2"
+| INCLUDE SEQW.TXT 2
+: <CR>*
+# 435 WAIT "<CR>*"
+# 436 TYPE "TYPE 1 THRU 2"
+| TYPE 1 THRU 2
+| <CR>    1       Calendar for Tuesday
+|     1.01    Calendar for Tuesday
+|     1.02    Staff meeting at nine, Glen Room
+|     1.03    Lecture at eleven
+|     1.04    Lunch seminar at noon
+|     1.05   <SP>
+|     1.06    Calendar for Wednesday
+|     1.07    Budget review at ten
+|     1.08    Lunch with the auditors
+|     1.09    Planning meeting at two
+|     1.1    <SP>
+|     1.11    Calendar for Thursday
+|     1.12    Nothing planned
+|     2       Staff meeting at nine, Glen Room
+: <CR>*
+# 437 WAIT "<CR>*"
+# 438 TYPE "INCLUDE NOSUCH.TXT"
+| INCLUDE NOSUCH.TXT
+| <CR>Include file does not exist
+| File name:SYS$SYSDEVICE:[EDT167]NOSUCH.TXT;
+| %RMS-E-FNF, file not found
+: <CR>*
+# 439 WAIT "<CR>*"
+# 440 TYPE "INCLUDE .DAT"
+| INCLUDE .DAT
+| <CR>Include file does not exist
+| File name:SYS$SYSDEVICE:[EDT167]LIST.DAT;
+| %RMS-E-FNF, file not found
+: <CR>*
+# 441 WAIT "<CR>*"
+# 442 TYPE "INCLUDE PART"
+| INCLUDE PART
+: <CR>*
+# 443 WAIT "<CR>*"
+# 444 TYPE "INCLUDE"
+| INCLUDE
+| <CR>File specification required
+: <CR>*
+# 445 WAIT "<CR>*"
+# 446 TYPE "INCLUDE [NOSUCHDIR]X.TXT"
+| INCLUDE [NOSUCHDIR]X.TXT
+| <CR>Include file could not be opened
+| File name:SYS$SYSDEVICE:[NOSUCHDIR]X.TXT;
+| %RMS-E-DNF, directory not found
+| -SYSTEM-W-NOSUCHFILE, no such file
+: <CR>*
+# 447 WAIT "<CR>*"
+# 448 TYPE "INCLUDE *.TXT"
+| INCLUDE *.TXT
+: <CR>*
+# 449 WAIT "<CR>*"
+# 450 TYPE "INCLUDE SPECIAL.TXT"
+| INCLUDE SPECIAL.TXT
+: <CR>*
+# 451 WAIT "<CR>*"
+# 452 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 453 WAIT "<NUL>$ "
+# 454 TYPE "@ATTR PART.TXT"
+| @ATTR PART.TXT
+| <CR>PART.TXT ORG=SEQ RFM=VAR RAT=CR
+| PART.TXT MRS=255 LRL=32 FSZ=0 EOF=1
+: <CR><NUL>$<SP>
+# 455 WAIT "<NUL>$ "
+# 456 TYPE "@ATTR EMPTYP.TXT"
+| @ATTR EMPTYP.TXT
+| <CR>EMPTYP.TXT ORG=SEQ RFM=VAR RAT=CR
+| EMPTYP.TXT MRS=255 LRL=0 FSZ=0 EOF=0
+: <CR><NUL>$<SP>
+# 457 WAIT "<NUL>$ "
+# 458 TYPE "@ATTR SEQW.TXT"
+| @ATTR SEQW.TXT
+| <CR>SEQW.TXT ORG=SEQ RFM=VFC RAT=CR
+| SEQW.TXT MRS=255 LRL=32 FSZ=2 EOF=1
+: <CR><NUL>$<SP>
+# 459 WAIT "<NUL>$ "
+# 460 TYPE "DUMP/RECORD=COUNT=3 SEQW.TXT"
+| DUMP/RECORD=COUNT=3 SEQW.TXT
+|
+: <LF>
+: <LF>
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]SEQW.TXT;1 on 11-DEC-2026 18:34:38.13
+| File ID (1777,5,0)   End of file block 1 / Allocated 3
+|
+| Record number 1 (00000001), 20 (0014) bytes, RFA(0001,0000,0000)
+|
+|  65755420 726F6620 7261646E 656C6143 Calendar for Tue 000000
+|                             79616473 sday............ 000010
+|
+| Record number 2 (00000002), 32 (0020) bytes, RFA(0001,0000,0018)
+|
+|  74612067 6E697465 656D2066 66617453 Staff meeting at 000000
+|  6D6F6F52 206E656C 47202C65 6E696E20  nine, Glen Room 000010
+|
+| Record number 3 (00000003), 17 (0011) bytes, RFA(0001,0000,003C)
+|
+|  6576656C 65207461 20657275 7463654C Lecture at eleve 000000
+|                                   6E n............... 000010
+: <CR><NUL>$<SP>
+# 461 WAIT "<NUL>$ "
+# 462 TYPE "DUMP/RECORD SEQX.TXT"
+| DUMP/RECORD SEQX.TXT
+|
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]SEQX.TXT;1 on 11-DEC-2026 18:34:39.17
+| File ID (1778,5,0)   End of file block 1 / Allocated 3
+|
+| Record number 1 (00000001), 17 (0011) bytes, RFA(0001,0000,0000)
+|
+|  6576656C 65207461 20657275 7463654C Lecture at eleve 000000
+|                                   6E n............... 000010
+|
+| Record number 2 (00000002), 21 (0015) bytes, RFA(0001,0000,0016)
+|
+|  74612072 616E696D 65732068 636E754C Lunch seminar at 000000
+|                          6E 6F6F6E20  noon........... 000010
+|
+| Record number 3 (00000003), 0 (0000) bytes, RFA(0001,0000,0030)
+|
+|
+| Record number 4 (00000004), 22 (0016) bytes, RFA(0001,0000,0034)
+|
+|  64655720 726F6620 7261646E 656C6143 Calendar for Wed 000000
+|                        7961 6473656E nesday.......... 000010
+: <CR><NUL>$<SP>
+# 463 WAIT "<NUL>$ "
+# 464 TYPE "DUMP/RECORD SEQF.TXT"
+| DUMP/RECORD SEQF.TXT
+|
+: <LF>
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]SEQF.TXT;1 on 11-DEC-2026 18:34:40.19
+| File ID (1779,5,0)   End of file block 1 / Allocated 3
+|
+| Record number 1 (00000001), 20 (0014) bytes, RFA(0001,0000,0000)
+|
+|  65755420 726F6620 7261646E 656C6143 Calendar for Tue 000000
+|                             79616473 sday............ 000010
+|
+| Record number 2 (00000002), 32 (0020) bytes, RFA(0001,0000,0018)
+|
+|  74612067 6E697465 656D2066 66617453 Staff meeting at 000000
+|  6D6F6F52 206E656C 47202C65 6E696E20  nine, Glen Room 000010
+|
+| Record number 3 (00000003), 10 (000A) bytes, RFA(0001,0000,003C)
+|
+|               6E6F 69746361 72662061 a fraction...... 000000
+|
+| Record number 4 (00000004), 7 (0007) bytes, RFA(0001,0000,004A)
+|
+|                      726568 746F6E61 another......... 000000
+|
+| Record number 5 (00000005), 17 (0011) bytes, RFA(0001,0000,0056)
+|
+|  6576656C 65207461 20657275 7463654C Lecture at eleve 000000
+|                                   6E n............... 000010
+|
+| Record number 6 (00000006), 21 (0015) bytes, RFA(0001,0000,006C)
+|
+|  74612072 616E696D 65732068 636E754C Lunch seminar at 000000
+|                          6E 6F6F6E20  noon........... 000010
+: <CR><NUL>$<SP>
+# 465 WAIT "<NUL>$ "
+# 466 TYPE "DUMP/RECORD SEQI.TXT"
+| DUMP/RECORD SEQI.TXT
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+: <LF>
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]SEQI.TXT;1 on 11-DEC-2026 18:34:41.23
+| File ID (1780,5,0)   End of file block 1 / Allocated 3
+|
+| Record number 1 (00000001), 20 (0014) bytes, RFA(0001,0000,0000)
+|
+|  65755420 726F6620 7261646E 656C6143 Calendar for Tue 000000
+|                             79616473 sday............ 000010
+|
+| Record number 2 (00000002), 32 (0020) bytes, RFA(0001,0000,0018)
+|
+|  74612067 6E697465 656D2066 66617453 Staff meeting at 000000
+|  6D6F6F52 206E656C 47202C65 6E696E20  nine, Glen Room 000010
+|
+| Record number 3 (00000003), 10 (000A) bytes, RFA(0001,0000,003C)
+|
+|               6E6F 69746361 72662061 a fraction...... 000000
+|
+| Record number 4 (00000004), 7 (0007) bytes, RFA(0001,0000,004A)
+|
+|                      726568 746F6E61 another......... 000000
+|
+| Record number 5 (00000005), 17 (0011) bytes, RFA(0001,0000,0056)
+|
+|  6576656C 65207461 20657275 7463654C Lecture at eleve 000000
+|                                   6E n............... 000010
+: <CR><NUL>$<SP>
+# 467 WAIT "<NUL>$ "
+# 468 TYPE "DUMP/RECORD SEQBIG.TXT"
+| DUMP/RECORD SEQBIG.TXT
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]SEQBIG.TXT;1 on 11-DEC-2026 18:34:42.35
+| File ID (1781,5,0)   End of file block 1 / Allocated 3
+|
+| Record number 1 (00000001), 20 (0014) bytes, RFA(0001,0000,0000)
+|
+|  65755420 726F6620 7261646E 656C6143 Calendar for Tue 000000
+|                             79616473 sday............ 000010
+|
+| Record number 2 (00000002), 32 (0020) bytes, RFA(0001,0000,0018)
+|
+|  74612067 6E697465 656D2066 66617453 Staff meeting at 000000
+|  6D6F6F52 206E656C 47202C65 6E696E20  nine, Glen Room 000010
+|
+| Record number 3 (00000003), 10 (000A) bytes, RFA(0001,0000,003C)
+|
+|               6E6F 69746361 72662061 a fraction...... 000000
+|
+| Record number 4 (00000004), 7 (0007) bytes, RFA(0001,0000,004A)
+|
+|                      726568 746F6E61 another......... 000000
+|
+| Record number 5 (00000005), 17 (0011) bytes, RFA(0001,0000,0056)
+|
+|  6576656C 65207461 20657275 7463654C Lecture at eleve 000000
+|                                   6E n............... 000010
+: <CR><NUL>$<SP>
+# 469 WAIT "<NUL>$ "
+# 470 TYPE "DUMP/RECORD SEQZ.TXT"
+| DUMP/RECORD SEQZ.TXT
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]SEQZ.TXT;1 on 11-DEC-2026 18:34:43.41
+| File ID (1782,5,0)   End of file block 1 / Allocated 3
+|
+| Record number 1 (00000001), 20 (0014) bytes, RFA(0001,0000,0000)
+|
+|  65755420 726F6620 7261646E 656C6143 Calendar for Tue 000000
+|                             79616473 sday............ 000010
+|
+| Record number 2 (00000002), 32 (0020) bytes, RFA(0001,0000,0018)
+|
+|  74612067 6E697465 656D2066 66617453 Staff meeting at 000000
+|  6D6F6F52 206E656C 47202C65 6E696E20  nine, Glen Room 000010
+|
+| Record number 3 (00000003), 10 (000A) bytes, RFA(0001,0000,003C)
+|
+|               6E6F 69746361 72662061 a fraction...... 000000
+|
+| Record number 4 (00000004), 7 (0007) bytes, RFA(0001,0000,004A)
+|
+|                      726568 746F6E61 another......... 000000
+|
+| Record number 5 (00000005), 17 (0011) bytes, RFA(0001,0000,0056)
+|
+|  6576656C 65207461 20657275 7463654C Lecture at eleve 000000
+|                                   6E n............... 000010
+: <CR><NUL>$<SP>
+# 471 WAIT "<NUL>$ "
+# 473 NOTE "CASE W02 RESEQUENCE: whole, /SEQUENCE, a range, overlaps, a buffer, errors"
+# 474 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 475 WAIT "<CR>*"
+# 476 TYPE "INSERT 3;a fraction"
+| INSERT 3;a fraction
+| <CR>    3       Lecture at eleven
+: <CR>*
+# 477 WAIT "<CR>*"
+# 478 TYPE "RESEQUENCE"
+| RESEQUENCE
+| <CR>13 lines resequenced
+: <CR>*
+# 479 WAIT "<CR>*"
+# 480 TYPE "TYPE ."
+| TYPE .
+| <CR>    4       Lecture at eleven
+: <CR>*
+# 481 WAIT "<CR>*"
+# 482 TYPE "TYPE WHOLE /BRIEF:8"
+| TYPE WHOLE /BRIEF:8
+| <CR>    1       Calendar
+|     2       Staff me
+|     3       a fracti
+|     4       Lecture<SP>
+|     5       Lunch se
+|     6      <SP>
+|     7       Calendar
+|     8       Budget r
+|     9       Lunch wi
+|    10       Planning
+|    11      <SP>
+|    12       Calendar
+|    13       Nothing<SP>
+| [EOB]
+: <CR>*
+# 483 WAIT "<CR>*"
+# 484 TYPE "RESEQUENCE /SEQUENCE:100:10"
+| RESEQUENCE /SEQUENCE:100:10
+| <CR>13 lines resequenced
+: <CR>*
+# 485 WAIT "<CR>*"
+# 486 TYPE "TYPE WHOLE /BRIEF:8"
+| TYPE WHOLE /BRIEF:8
+| <CR>  100       Calendar
+|   110       Staff me
+|   120       a fracti
+|   130       Lecture<SP>
+|   140       Lunch se
+|   150      <SP>
+|   160       Calendar
+|   170       Budget r
+|   180       Lunch wi
+|   190       Planning
+|   200      <SP>
+|   210       Calendar
+|   220       Nothing<SP>
+| [EOB]
+: <CR>*
+# 487 WAIT "<CR>*"
+# 488 TYPE "RESEQUENCE 130 THRU 150 /SEQUENCE:105:1"
+| RESEQUENCE 130 THRU 150 /SEQUENCE:105:1
+| <CR>Range specified by /SEQUENCE would cause duplicate or non-sequential numbers
+: <CR>*
+# 489 WAIT "<CR>*"
+# 490 TYPE "TYPE WHOLE /BRIEF:8"
+| TYPE WHOLE /BRIEF:8
+| <CR>  100       Calendar
+|   110       Staff me
+|   120       a fracti
+|   130       Lecture<SP>
+|   140       Lunch se
+|   150      <SP>
+|   160       Calendar
+|   170       Budget r
+|   180       Lunch wi
+|   190       Planning
+|   200      <SP>
+|   210       Calendar
+|   220       Nothing<SP>
+| [EOB]
+: <CR>*
+# 491 WAIT "<CR>*"
+# 492 TYPE "RESEQUENCE 130 THRU 150"
+| RESEQUENCE 130 THRU 150
+| <CR>Range specified by /SEQUENCE would cause duplicate or non-sequential numbers
+: <CR>*
+# 493 WAIT "<CR>*"
+# 494 TYPE "RESEQUENCE 100 THRU 110"
+| RESEQUENCE 100 THRU 110
+| <CR>2 lines resequenced
+: <CR>*
+# 495 WAIT "<CR>*"
+# 496 TYPE "RESEQUENCE /SEQUENCE:5"
+| RESEQUENCE /SEQUENCE:5
+| <CR>13 lines resequenced
+: <CR>*
+# 497 WAIT "<CR>*"
+# 498 TYPE "TYPE WHOLE /BRIEF:8"
+| TYPE WHOLE /BRIEF:8
+| <CR>    5       Calendar
+|     6       Staff me
+|     7       a fracti
+|     8       Lecture<SP>
+|     9       Lunch se
+|    10      <SP>
+|    11       Calendar
+|    12       Budget r
+|    13       Lunch wi
+|    14       Planning
+|    15      <SP>
+|    16       Calendar
+|    17       Nothing<SP>
+| [EOB]
+: <CR>*
+# 499 WAIT "<CR>*"
+# 500 TYPE "RESEQUENCE /SEQUENCE:0:0"
+| RESEQUENCE /SEQUENCE:0:0
+| <CR>13 lines resequenced
+: <CR>*
+# 501 WAIT "<CR>*"
+# 502 TYPE "RESEQUENCE /SEQUENCE:65530:1"
+| RESEQUENCE /SEQUENCE:65530:1
+| <CR>13 lines resequenced
+: <CR>*
+# 503 WAIT "<CR>*"
+# 504 TYPE "TYPE WHOLE /BRIEF:8"
+| TYPE WHOLE /BRIEF:8
+| <CR>65530       Calendar
+| 65531       Staff me
+| 65532       a fracti
+| 65533       Lecture<SP>
+| 65534       Lunch se
+| 65535      <SP>
+| 65536       Calendar
+| 65537       Budget r
+| 65538       Lunch wi
+| 65539       Planning
+| 65540      <SP>
+| 65541       Calendar
+| 65542       Nothing<SP>
+| [EOB]
+: <CR>*
+# 505 WAIT "<CR>*"
+# 506 TYPE "FIND =OTHER"
+| FIND =OTHER
+: <CR>*
+# 507 WAIT "<CR>*"
+# 508 TYPE "INSERT;x"
+| INSERT;x
+| <CR>[EOB]
+: <CR>*
+# 509 WAIT "<CR>*"
+# 510 TYPE "INSERT;y"
+| INSERT;y
+| <CR>[EOB]
+: <CR>*
+# 511 WAIT "<CR>*"
+# 512 TYPE "FIND =MAIN"
+| FIND =MAIN
+: <CR>*
+# 513 WAIT "<CR>*"
+# 514 TYPE "RESEQUENCE =OTHER /SEQUENCE:50:50"
+| RESEQUENCE =OTHER /SEQUENCE:50:50
+| <CR>2 lines resequenced
+: <CR>*
+# 515 WAIT "<CR>*"
+# 516 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=OTHER  2       lines
+|  MAIN   13      lines
+|  PASTE  No      lines
+: <CR>*
+# 517 WAIT "<CR>*"
+# 518 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>   50       x
+|   100       y
+| [EOB]
+: <CR>*
+# 519 WAIT "<CR>*"
+# 520 TYPE "RESEQUENCE =PASTE"
+| RESEQUENCE =PASTE
+| <CR>No lines resequenced
+: <CR>*
+# 521 WAIT "<CR>*"
+# 522 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 523 WAIT "<NUL>$ "
+# 525 NOTE "CASE W03 PRINT: its numbers, form feeds every 60 lines, buffers"
+# 526 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 527 WAIT "<CR>*"
+# 528 TYPE "INSERT 3;a fraction"
+| INSERT 3;a fraction
+| <CR>    3       Lecture at eleven
+: <CR>*
+# 529 WAIT "<CR>*"
+# 530 TYPE "PRINT PRINTED.LIS"
+| PRINT PRINTED.LIS
+: <CR>*
+# 531 WAIT "<CR>*"
+# 532 TYPE "PRINT PART.LIS 2 THRU 4"
+| PRINT PART.LIS 2 THRU 4
+: <CR>*
+# 533 WAIT "<CR>*"
+# 534 TYPE "FIND =INC"
+| FIND =INC
+: <CR>*
+# 535 WAIT "<CR>*"
+# 536 TYPE "INSERT;in INC"
+| INSERT;in INC
+| <CR>[EOB]
+: <CR>*
+# 537 WAIT "<CR>*"
+# 538 TYPE "FIND =MAIN"
+| FIND =MAIN
+: <CR>*
+# 539 WAIT "<CR>*"
+# 540 TYPE "PRINT P2.LIS =INC"
+| PRINT P2.LIS =INC
+: <CR>*
+# 541 WAIT "<CR>*"
+# 542 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR> INC    1       lines
+| =MAIN   13      lines
+|  PASTE  No      lines
+: <CR>*
+# 543 WAIT "<CR>*"
+# 544 TYPE "COPY 1 TO END /DUPLICATE:130"
+| COPY 1 TO END /DUPLICATE:130
+| <CR>1 line copied 130 times
+: <CR>*
+# 545 WAIT "<CR>*"
+# 546 TYPE "PRINT LONG.LIS"
+| PRINT LONG.LIS
+: <CR>*
+# 547 WAIT "<CR>*"
+# 548 TYPE "PRINT"
+| PRINT
+| <CR>File specification required
+: <CR>*
+# 549 WAIT "<CR>*"
+# 550 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 551 WAIT "<NUL>$ "
+# 552 TYPE "@ATTR PRINTED.LIS"
+| @ATTR PRINTED.LIS
+| <CR>PRINTED.LIS ORG=SEQ RFM=VAR RAT=CR
+| PRINTED.LIS MRS=255 LRL=44 FSZ=0 EOF=1
+: <CR><NUL>$<SP>
+# 553 WAIT "<NUL>$ "
+# 554 TYPE "DUMP/RECORD PART.LIS"
+| DUMP/RECORD PART.LIS
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]PART.LIS;1 on 11-DEC-2026 18:35:17.68
+| File ID (1784,5,0)   End of file block 1 / Allocated 3
+|
+| Record number 1 (00000001), 1 (0001) byte, RFA(0001,0000,0000)
+|
+|                                   0C ................ 000000
+|
+| Record number 2 (00000002), 0 (0000) bytes, RFA(0001,0000,0004)
+|
+|
+| Record number 3 (00000003), 0 (0000) bytes, RFA(0001,0000,0006)
+|
+|
+| Record number 4 (00000004), 44 (002C) bytes, RFA(0001,0000,0008)
+|
+|  66617453 20202020 20202032 20202020     2       Staf 000000
+|  6E696E20 74612067 6E697465 656D2066 f meeting at nin 000010
+|           6D6F6F52 206E656C 47202C65 e, Glen Room.... 000020
+|
+| Record number 5 (00000005), 22 (0016) bytes, RFA(0001,0000,0036)
+|
+|  72662061 20202020 20312E32 20202020     2.1     a fr 000000
+|                        6E6F 69746361 action.......... 000010
+|
+| Record number 6 (00000006), 29 (001D) bytes, RFA(0001,0000,004E)
+|
+|  7463654C 20202020 20202033 20202020     3       Lect 000000
+|        6E 6576656C 65207461 20657275 ure at eleven... 000010
+|
+| Record number 7 (00000007), 33 (0021) bytes, RFA(0001,0000,006E)
+|
+|  636E754C 20202020 20202034 20202020     4       Lunc 000000
+|  6F6F6E20 74612072 616E696D 65732068 h seminar at noo 000010
+|                                   6E n............... 000020
+: <CR><NUL>$<SP>
+# 555 WAIT "<NUL>$ "
+# 556 TYPE "DUMP/RECORD P2.LIS"
+| DUMP/RECORD P2.LIS
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+: <LF>
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]P2.LIS;1 on 11-DEC-2026 18:35:18.61
+| File ID (1785,5,0)   End of file block 1 / Allocated 3
+|
+| Record number 1 (00000001), 1 (0001) byte, RFA(0001,0000,0000)
+|
+|                                   0C ................ 000000
+|
+| Record number 2 (00000002), 0 (0000) bytes, RFA(0001,0000,0004)
+|
+|
+| Record number 3 (00000003), 0 (0000) bytes, RFA(0001,0000,0006)
+|
+|
+| Record number 4 (00000004), 18 (0012) bytes, RFA(0001,0000,0008)
+|
+|  49206E69 20202020 20202031 20202020     1       in I 000000
+|                                 434E NC.............. 000010
+: <CR><NUL>$<SP>
+# 557 WAIT "<NUL>$ "
+# 558 TYPE "DUMP/RECORD=(START=58,COUNT=10) LONG.LIS"
+| DUMP/RECORD=(START=58,COUNT=10) LONG.LIS
+|
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]LONG.LIS;1 on 11-DEC-2026 18:35:20.64
+| File ID (1786,6,0)   End of file block 10 / Allocated 12
+|
+| Record number 58 (0000003A), 32 (0020) bytes, RFA(0004,0000,0116)
+|
+|  656C6143 20202020 20202034 35202020    54       Cale 000000
+|  79616473 65755420 726F6620 7261646E ndar for Tuesday 000010
+|
+| Record number 59 (0000003B), 32 (0020) bytes, RFA(0004,0000,0138)
+|
+|  656C6143 20202020 20202035 35202020    55       Cale 000000
+|  79616473 65755420 726F6620 7261646E ndar for Tuesday 000010
+|
+| Record number 60 (0000003C), 32 (0020) bytes, RFA(0004,0000,015A)
+|
+|  656C6143 20202020 20202036 35202020    56       Cale 000000
+|  79616473 65755420 726F6620 7261646E ndar for Tuesday 000010
+|
+| Record number 61 (0000003D), 32 (0020) bytes, RFA(0004,0000,017C)
+|
+|  656C6143 20202020 20202037 35202020    57       Cale 000000
+|  79616473 65755420 726F6620 7261646E ndar for Tuesday 000010
+|
+| Record number 62 (0000003E), 32 (0020) bytes, RFA(0004,0000,019E)
+|
+|  656C6143 20202020 20202038 35202020    58       Cale 000000
+|  79616473 65755420 726F6620 7261646E ndar for Tuesday 000010
+|
+| Record number 63 (0000003F), 32 (0020) bytes, RFA(0004,0000,01C0)
+|
+|  656C6143 20202020 20202039 35202020    59       Cale 000000
+|  79616473 65755420 726F6620 7261646E ndar for Tuesday 000010
+|
+| Record number 64 (00000040), 1 (0001) byte, RFA(0004,0000,01E2)
+|
+|                                   0C ................ 000000
+|
+| Record number 65 (00000041), 0 (0000) bytes, RFA(0004,0000,01E6)
+|
+|
+| Record number 66 (00000042), 0 (0000) bytes, RFA(0004,0000,01E8)
+|
+|
+| Record number 67 (00000043), 32 (0020) bytes, RFA(0004,0000,01EA)
+|
+|  656C6143 20202020 20202030 36202020    60       Cale 000000
+|  79616473 65755420 726F6620 7261646E ndar for Tuesday 000010
+: <CR><NUL>$<SP>
+# 559 WAIT "<NUL>$ "
+# 560 TYPE "DUMP/RECORD=(START=118,COUNT=10) LONG.LIS"
+| DUMP/RECORD=(START=118,COUNT=10) LONG.LIS
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]LONG.LIS;1 on 11-DEC-2026 18:35:22.73
+| File ID (1786,6,0)   End of file block 10 / Allocated 12
+|
+| Record number 118 (00000076), 32 (0020) bytes, RFA(0008,0000,00B0)
+|
+|  656C6143 20202020 20202031 31312020   111       Cale 000000
+|  79616473 65755420 726F6620 7261646E ndar for Tuesday 000010
+|
+| Record number 119 (00000077), 32 (0020) bytes, RFA(0008,0000,00D2)
+|
+|  656C6143 20202020 20202032 31312020   112       Cale 000000
+|  79616473 65755420 726F6620 7261646E ndar for Tuesday 000010
+|
+| Record number 120 (00000078), 32 (0020) bytes, RFA(0008,0000,00F4)
+|
+|  656C6143 20202020 20202033 31312020   113       Cale 000000
+|  79616473 65755420 726F6620 7261646E ndar for Tuesday 000010
+|
+| Record number 121 (00000079), 32 (0020) bytes, RFA(0008,0000,0116)
+|
+|  656C6143 20202020 20202034 31312020   114       Cale 000000
+|  79616473 65755420 726F6620 7261646E ndar for Tuesday 000010
+|
+| Record number 122 (0000007A), 32 (0020) bytes, RFA(0008,0000,0138)
+|
+|  656C6143 20202020 20202035 31312020   115       Cale 000000
+|  79616473 65755420 726F6620 7261646E ndar for Tuesday 000010
+|
+| Record number 123 (0000007B), 32 (0020) bytes, RFA(0008,0000,015A)
+|
+|  656C6143 20202020 20202036 31312020   116       Cale 000000
+|  79616473 65755420 726F6620 7261646E ndar for Tuesday 000010
+|
+| Record number 124 (0000007C), 32 (0020) bytes, RFA(0008,0000,017C)
+|
+|  656C6143 20202020 20202037 31312020   117       Cale 000000
+|  79616473 65755420 726F6620 7261646E ndar for Tuesday 000010
+|
+| Record number 125 (0000007D), 32 (0020) bytes, RFA(0008,0000,019E)
+|
+|  656C6143 20202020 20202038 31312020   118       Cale 000000
+|  79616473 65755420 726F6620 7261646E ndar for Tuesday 000010
+|
+| Record number 126 (0000007E), 32 (0020) bytes, RFA(0008,0000,01C0)
+|
+|  656C6143 20202020 20202039 31312020   119       Cale 000000
+|  79616473 65755420 726F6620 7261646E ndar for Tuesday 000010
+|
+| Record number 127 (0000007F), 1 (0001) byte, RFA(0008,0000,01E2)
+|
+|                                   0C ................ 000000
+: <CR><NUL>$<SP>
+# 561 WAIT "<NUL>$ "
+# 562 TYPE "@ATTR LONG.LIS"
+| @ATTR LONG.LIS
+| <CR>LONG.LIS ORG=SEQ RFM=VAR RAT=CR
+| LONG.LIS MRS=255 LRL=44 FSZ=0 EOF=10
+: <CR><NUL>$<SP>
+# 563 WAIT "<NUL>$ "
+# 565 NOTE "CASE V01 a batch job's log (VFC) and stream files, read and written"
+# 566 TYPE "CREATE JOB.COM"
+: CREATE JOB.COM
+# 567 SLEEP 0.5
+|
+# 568 TYPE "$ WRITE SYS$OUTPUT ""A line from the batch job"""
+: $ WRITE SYS$OUTPUT "A line from the batch job"
+# 569 TYPE "$ WRITE SYS$OUTPUT ""And another"""
+|
+: $ WRITE SYS$OUTPUT "And another"
+# 570 SLEEP 1
+|
+# 571 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 572 WAIT "<NUL>$ "
+# 573 TYPE "SUBMIT/NOPRINTER/NAME=EDT167J/LOG_FILE=SYS$SYSDEVICE:[EDT167]JOB.LOG JOB.COM"
+| SUBMIT/NOPRINTER/NAME=EDT167J/LOG_FILE=SYS$SYSDEVICE:[EDT167]JOB.LOG JOB.COM
+| <CR>Job EDT167J (queue SYS$BATCH, entry 1) started on SYS$BATCH
+: <CR><NUL>$<SP>
+# 574 WAIT "<NUL>$ "
+# 575 TYPE "SYNCHRONIZE EDT167J"
+| SYNCHRONIZE EDT167J
+| <CR>%JBC-E-NOSUCHJOB, no such job
+: <CR><NUL>$<SP>
+# 576 WAIT "<NUL>$ " TIMEOUT 120
+# 577 TYPE "@ATTR JOB.LOG"
+| @ATTR JOB.LOG
+| <CR>JOB.LOG ORG=SEQ RFM=VFC RAT=PRN
+| JOB.LOG MRS=0 LRL=84 FSZ=2 EOF=1
+: <CR><NUL>$<SP>
+# 578 WAIT "<NUL>$ "
+# 579 TYPE "DUMP/RECORD=COUNT=4 JOB.LOG"
+| DUMP/RECORD=COUNT=4 JOB.LOG
+|
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]JOB.LOG;1 on 11-DEC-2026 18:35:36.48
+| File ID (1788,5,0)   End of file block 1 / Allocated 3
+|
+| Record number 1 (00000001), 25 (0019) bytes, RFA(0001,0000,0000)
+|
+|  20656874 206D6F72 6620656E 696C2041 A line from the  000000
+|                 62 6F6A2068 63746162 batch job....... 000010
+|
+| Record number 2 (00000002), 11 (000B) bytes, RFA(0001,0000,001E)
+|
+|             726568 746F6E61 20646E41 And another..... 000000
+|
+| Record number 3 (00000003), 56 (0038) bytes, RFA(0001,0000,002E)
+|
+|  6A202020 20202020 4D455453 59532020   SYSTEM       j 000000
+|  74612064 6574616E 696D7265 7420626F ob terminated at 000010
+|  3A383120 36323032 2D434544 2D313120  11-DEC-2026 18: 000020
+|                    38342E33 333A3533 35:33.48........ 000030
+|
+| Record number 4 (00000004), 27 (001B) bytes, RFA(0001,0000,006A)
+|
+|  6920676E 69746E75 6F636341 20200A0D ..  Accounting i 000000
+|             3A6E6F 6974616D 726F666E nformation:..... 000010
+: <CR><NUL>$<SP>
+# 580 WAIT "<NUL>$ "
+# 581 TYPE "EDIT/EDT JOB.LOG"
+| EDIT/EDT JOB.LOG
+| <CR>    1       A line from the batch job
+: <CR>*
+# 582 WAIT "<CR>*"
+# 583 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       A line from the batch job
+|     2       And another
+|     3         SYSTEM       job terminated at 11-DEC-2026 18:35:33.48
+|     4       <LT>CR><LT>LF>  Accounting information:
+|     5         Buffered I/O count:              30         Peak working set size:
+| <CR>     387
+|     6         Direct I/O count:                 7         Peak page file size: <SP>
+| <CR>    3112
+|     7         Page faults:                    459         Mounted volumes:     <SP>
+| <CR>       0
+|     8         Charged CPU time:        17-NOV-1858 00:00:00.00   Elapsed time: <SP>
+| <CR>   0 00:00:00.03
+| [EOB]
+: <CR>*
+# 584 WAIT "<CR>*"
+# 585 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=MAIN   8       lines
+|  PASTE  No      lines
+: <CR>*
+# 586 WAIT "<CR>*"
+# 587 TYPE "EXIT JOBNEW.LOG"
+| EXIT JOBNEW.LOG
+| <CR>SYS$SYSDEVICE:[EDT167]JOBNEW.LOG;1 8 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 588 WAIT "<NUL>$ "
+# 589 TYPE "@ATTR JOBNEW.LOG"
+| @ATTR JOBNEW.LOG
+| <CR>JOBNEW.LOG ORG=SEQ RFM=VAR RAT=CR
+| JOBNEW.LOG MRS=255 LRL=84 FSZ=0 EOF=1
+: <CR><NUL>$<SP>
+# 590 WAIT "<NUL>$ "
+# 591 TYPE "DUMP/RECORD=COUNT=3 JOBNEW.LOG"
+| DUMP/RECORD=COUNT=3 JOBNEW.LOG
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]JOBNEW.LOG;1 on 11-DEC-2026 18:35:41.51
+| File ID (1790,4,0)   End of file block 1 / Allocated 3
+|
+| Record number 1 (00000001), 25 (0019) bytes, RFA(0001,0000,0000)
+|
+|  20656874 206D6F72 6620656E 696C2041 A line from the  000000
+|                 62 6F6A2068 63746162 batch job....... 000010
+|
+| Record number 2 (00000002), 11 (000B) bytes, RFA(0001,0000,001C)
+|
+|             726568 746F6E61 20646E41 And another..... 000000
+|
+| Record number 3 (00000003), 56 (0038) bytes, RFA(0001,0000,002A)
+|
+|  6A202020 20202020 4D455453 59532020   SYSTEM       j 000000
+|  74612064 6574616E 696D7265 7420626F ob terminated at 000010
+|  3A383120 36323032 2D434544 2D313120  11-DEC-2026 18: 000020
+|                    38342E33 333A3533 35:33.48........ 000030
+: <CR><NUL>$<SP>
+# 592 WAIT "<NUL>$ "
+# 593 TYPE "CREATE STMLF.FDL"
+: CREATE STMLF.FDL
+# 594 SLEEP 0.5
+|
+# 595 TYPE "FILE"
+: FILE
+# 596 TYPE "  ORGANIZATION sequential"
+|
+:   ORGANIZATION sequential
+# 597 TYPE "RECORD"
+|
+: RECORD
+# 598 TYPE "  CARRIAGE_CONTROL carriage_return"
+|
+:   CARRIAGE_CONTROL carriage_return
+# 599 TYPE "  FORMAT stream_lf"
+|
+:   FORMAT stream_lf
+# 600 SLEEP 1
+|
+# 601 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 602 WAIT "<NUL>$ "
+# 603 TYPE "CREATE STMCR.FDL"
+: CREATE STMCR.FDL
+# 604 SLEEP 0.5
+|
+# 605 TYPE "FILE"
+: FILE
+# 606 TYPE "  ORGANIZATION sequential"
+|
+:   ORGANIZATION sequential
+# 607 TYPE "RECORD"
+|
+: RECORD
+# 608 TYPE "  CARRIAGE_CONTROL carriage_return"
+|
+:   CARRIAGE_CONTROL carriage_return
+# 609 TYPE "  FORMAT stream_cr"
+|
+:   FORMAT stream_cr
+# 610 SLEEP 1
+|
+# 611 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 612 WAIT "<NUL>$ "
+# 613 TYPE "CREATE STM.FDL"
+: CREATE STM.FDL
+# 614 SLEEP 0.5
+|
+# 615 TYPE "FILE"
+: FILE
+# 616 TYPE "  ORGANIZATION sequential"
+|
+:   ORGANIZATION sequential
+# 617 TYPE "RECORD"
+|
+: RECORD
+# 618 TYPE "  CARRIAGE_CONTROL carriage_return"
+|
+:   CARRIAGE_CONTROL carriage_return
+# 619 TYPE "  FORMAT stream"
+|
+:   FORMAT stream
+# 620 SLEEP 1
+|
+# 621 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 622 WAIT "<NUL>$ "
+# 623 TYPE "CONVERT/FDL=STMLF.FDL PART.TXT STMLF.TXT"
+| CONVERT/FDL=STMLF.FDL PART.TXT STMLF.TXT
+: <CR><NUL>$<SP>
+# 624 WAIT "<NUL>$ "
+# 625 TYPE "CONVERT/FDL=STMCR.FDL PART.TXT STMCR.TXT"
+| CONVERT/FDL=STMCR.FDL PART.TXT STMCR.TXT
+: <CR><NUL>$<SP>
+# 626 WAIT "<NUL>$ "
+# 627 TYPE "CONVERT/FDL=STM.FDL PART.TXT STM.TXT"
+| CONVERT/FDL=STM.FDL PART.TXT STM.TXT
+: <CR><NUL>$<SP>
+# 628 WAIT "<NUL>$ "
+# 629 TYPE "@ATTR STMLF.TXT"
+| @ATTR STMLF.TXT
+| <CR>STMLF.TXT ORG=SEQ RFM=STMLF RAT=CR
+| STMLF.TXT MRS=0 LRL=32 FSZ=0 EOF=1
+: <CR><NUL>$<SP>
+# 630 WAIT "<NUL>$ "
+# 631 TYPE "EDIT/EDT STMLF.TXT"
+| EDIT/EDT STMLF.TXT
+| <CR>    1       Staff meeting at nine, Glen Room
+: <CR>*
+# 632 WAIT "<CR>*"
+# 633 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       Staff meeting at nine, Glen Room
+|     2       Lecture at eleven
+|     3       Lunch seminar at noon
+| [EOB]
+: <CR>*
+# 634 WAIT "<CR>*"
+# 635 TYPE "EXIT"
+| EXIT
+| <CR>SYS$SYSDEVICE:[EDT167]STMLF.TXT;2 3 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 636 WAIT "<NUL>$ "
+# 637 TYPE "@ATTR STMLF.TXT;2"
+| @ATTR STMLF.TXT;2
+| <CR>STMLF.TXT;2 ORG=SEQ RFM=STMLF RAT=CR
+| STMLF.TXT;2 MRS=255 LRL=32 FSZ=0 EOF=1
+: <CR><NUL>$<SP>
+# 638 WAIT "<NUL>$ "
+# 639 TYPE "EDIT/EDT STMCR.TXT"
+| EDIT/EDT STMCR.TXT
+| <CR>    1       Staff meeting at nine, Glen Room
+: <CR>*
+# 640 WAIT "<CR>*"
+# 641 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       Staff meeting at nine, Glen Room
+|     2       Lecture at eleven
+|     3       Lunch seminar at noon
+| [EOB]
+: <CR>*
+# 642 WAIT "<CR>*"
+# 643 TYPE "EXIT"
+| EXIT
+| <CR>SYS$SYSDEVICE:[EDT167]STMCR.TXT;2 3 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 644 WAIT "<NUL>$ "
+# 645 TYPE "@ATTR STMCR.TXT;2"
+| @ATTR STMCR.TXT;2
+| <CR>STMCR.TXT;2 ORG=SEQ RFM=STMCR RAT=CR
+| STMCR.TXT;2 MRS=255 LRL=32 FSZ=0 EOF=1
+: <CR><NUL>$<SP>
+# 646 WAIT "<NUL>$ "
+# 647 TYPE "EDIT/EDT STM.TXT"
+| EDIT/EDT STM.TXT
+| <CR>    1       Staff meeting at nine, Glen Room
+: <CR>*
+# 648 WAIT "<CR>*"
+# 649 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       Staff meeting at nine, Glen Room
+|     2       Lecture at eleven
+|     3       Lunch seminar at noon
+| [EOB]
+: <CR>*
+# 650 WAIT "<CR>*"
+# 651 TYPE "EXIT"
+| EXIT
+| <CR>SYS$SYSDEVICE:[EDT167]STM.TXT;2 3 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 652 WAIT "<NUL>$ "
+# 653 TYPE "@ATTR STM.TXT;2"
+| @ATTR STM.TXT;2
+| <CR>STM.TXT;2 ORG=SEQ RFM=STM RAT=CR
+| STM.TXT;2 MRS=255 LRL=32 FSZ=0 EOF=1
+: <CR><NUL>$<SP>
+# 654 WAIT "<NUL>$ "
+# 656 NOTE "CASE L01 FILL: SET WRAP, the screen's width, paragraphs, a long word, no range"
+# 657 TYPE "EDIT/EDT PARA.TXT;1"
+| EDIT/EDT PARA.TXT;1
+| <CR>    1       With regard to your letter of January 4th,
+: <CR>*
+# 658 WAIT "<CR>*"
+# 659 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       With regard to your letter of January 4th,
+|     2       I am unable to satisfy your need for terminals
+|     3       that scroll sideways.  To the best of my knowledge,
+|     4       no such terminals are available on today's market.
+|     5       We do, however,
+|     6       have an editor named EDT with this capability.
+|     7      <SP>
+|     8          An indented line starts the second paragraph,
+|     9       and a long word: Supercalifragilisticexpialidociousandsomemoretext
+|    10         <SP>
+|    11       Tab inside a line to be filled.
+|    12       Last.
+| [EOB]
+: <CR>*
+# 660 WAIT "<CR>*"
+# 661 TYPE "SHOW WRAP"
+| SHOW WRAP
+| <CR>nowrap
+: <CR>*
+# 662 WAIT "<CR>*"
+# 663 TYPE "SET WRAP 40"
+| SET WRAP 40
+: <CR>*
+# 664 WAIT "<CR>*"
+# 665 TYPE "SHOW WRAP"
+| SHOW WRAP
+| <CR>40
+: <CR>*
+# 666 WAIT "<CR>*"
+# 667 TYPE "FILL 1 THRU 6"
+| FILL 1 THRU 6
+: <CR>*
+# 668 WAIT "<CR>*"
+# 669 TYPE "TYPE ."
+| TYPE .
+| <CR>    7      <SP>
+: <CR>*
+# 670 WAIT "<CR>*"
+# 671 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.1     With regard to your letter of January
+|     0.2     4th, I am unable to satisfy your need
+|     1.2     for terminals that scroll sideways.  To
+|     2.2     the best of my knowledge, no such
+|     2.3     terminals are available on today's
+|     3.3     market. We do, however, have an editor
+|     4.3     named EDT with this capability.<SP>
+|     7      <SP>
+|     8          An indented line starts the second paragraph,
+|     9       and a long word: Supercalifragilisticexpialidociousandsomemoretext
+|    10         <SP>
+|    11       Tab inside a line to be filled.
+|    12       Last.
+| [EOB]
+: <CR>*
+# 672 WAIT "<CR>*"
+# 673 TYPE "FILL WHOLE"
+| FILL WHOLE
+: <CR>*
+# 674 WAIT "<CR>*"
+# 675 TYPE "TYPE ."
+| TYPE .
+| <CR>[EOB]
+: <CR>*
+# 676 WAIT "<CR>*"
+# 677 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.1     With regard to your letter of January
+|     0.2     4th, I am unable to satisfy your need
+|     1.2     for terminals that scroll sideways.  To
+|     1.3     the best of my knowledge, no such
+|     2.3     terminals are available on today's
+|     3.3     market. We do, however, have an editor
+|     4.3     named EDT with this capability.<SP>
+|     7      <SP>
+|     7.1        An indented line starts the second
+|     7.2     paragraph, and a long word:
+|     7.3     Supercalifragilisticexpialidociousandsomemoretext
+|    10         <SP>
+|    11       Tab inside a line to be filled.
+|    12       Last.<SP>
+| [EOB]
+: <CR>*
+# 678 WAIT "<CR>*"
+# 679 TYPE "FILL"
+| FILL
+| <CR>No select range active
+: <CR>*
+# 680 WAIT "<CR>*"
+# 681 TYPE "FILL SELECT"
+| FILL SELECT
+| <CR>No select range active
+: <CR>*
+# 682 WAIT "<CR>*"
+# 683 TYPE "SET NOWRAP"
+| SET NOWRAP
+: <CR>*
+# 684 WAIT "<CR>*"
+# 685 TYPE "FILL WHOLE"
+| FILL WHOLE
+: <CR>*
+# 686 WAIT "<CR>*"
+# 687 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.1     With regard to your letter of January 4th, I am unable to satisfy yo
+| <CR>ur need for
+|     1.1     terminals that scroll sideways.  To the best of my knowledge, no suc
+| <CR>h terminals
+|     2.1     are available on today's market. We do, however, have an editor name
+| <CR>d EDT with
+|     3.1     this capability.<SP>
+|     7      <SP>
+|     7.1        An indented line starts the second paragraph, and a long word:
+|     8.1     Supercalifragilisticexpialidociousandsomemoretext<SP>
+|    10         <SP>
+|    11       Tab inside a line to be filled. Last.<SP>
+| [EOB]
+: <CR>*
+# 688 WAIT "<CR>*"
+# 689 TYPE "SET SCREEN 30"
+| SET SCREEN 30
+: <CR>
+| <ESC>[H<ESC>[?3l
+: <CR>*
+# 690 WAIT "<CR>*"
+# 691 TYPE "FILL WHOLE"
+| FILL WHOLE
+: <CR>*
+# 692 WAIT "<CR>*"
+# 693 TYPE "SET SCREEN 80"
+| SET SCREEN 80
+: <CR>
+| <ESC>[H<ESC>[?3l
+: <CR>*
+# 694 WAIT "<CR>*"
+# 695 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.01    With regard to your letter of
+|     0.02    January 4th, I am unable to
+|     0.12    satisfy your need for
+|     0.22    terminals that scroll
+|     0.32    sideways.  To the best of my
+|     0.42    knowledge, no such terminals
+|     0.52    are available on today's
+|     0.62    market. We do, however, have
+|     1.62    an editor named EDT with this
+|     2.62    capability.<SP>
+|     7      <SP>
+|     7.01       An indented line starts
+|     7.02    the second paragraph, and a
+|     7.12    long word:
+|     7.22    Supercalifragilisticexpialidociousandsomemoretext
+|    10         <SP>
+|    10.1     Tab inside a line to be
+|    11.1     filled. Last.<SP>
+| [EOB]
+: <CR>*
+# 696 WAIT "<CR>*"
+# 697 TYPE "SET WRAP 10"
+| SET WRAP 10
+: <CR>*
+# 698 WAIT "<CR>*"
+# 699 TYPE "FILL WHOLE"
+| FILL WHOLE
+: <CR>*
+# 700 WAIT "<CR>*"
+# 701 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.001   With
+|     0.002   regard to
+|     0.003   your
+|     0.004   letter of
+|     0.005   January
+|     0.006   4th, I am
+|     0.016   unable to
+|     0.026   satisfy
+|     0.036   your need
+|     0.046   for
+|     0.056   terminals
+|     0.066   that
+|     0.166   scroll
+|     0.176   sideways.<SP>
+|     0.186   To the
+|     0.196   best of my
+|     0.296   knowledge,
+|     0.306   no such
+|     0.406   terminals
+|     0.416   are
+|     0.426   available
+|     0.436   on today's
+|     0.446   market. We
+|     0.456   do,
+|     0.466   however,
+|     0.566   have an
+|     0.666   editor
+|     0.766   named EDT
+|     0.866   with this
+|     0.966   capability.
+|     7      <SP>
+|     7.001      An
+|     7.002   indented
+|     7.003   line
+|     7.004   starts the
+|     7.005   second
+|     7.006   paragraph,
+|     7.016   and a long
+|     7.116   word:
+|     7.126   Supercalifragilisticexpialidociousandsomemoretext
+|    10         <SP>
+|    10.01    Tab inside
+|    10.02    a line to
+|    10.12    be filled.
+|    11.12    Last.<SP>
+| [EOB]
+: <CR>*
+# 702 WAIT "<CR>*"
+# 703 TYPE "FILL =PASTE"
+| FILL =PASTE
+: <CR>*
+# 704 WAIT "<CR>*"
+# 705 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR> MAIN   45      lines
+| =PASTE  No      lines
+: <CR>*
+# 706 WAIT "<CR>*"
+# 707 TYPE "FIND =MAIN"
+| FIND =MAIN
+: <CR>*
+# 708 WAIT "<CR>*"
+# 709 TYPE "WRITE FILLED.TXT"
+| WRITE FILLED.TXT
+| <CR>SYS$SYSDEVICE:[EDT167]FILLED.TXT;1 45 lines
+: <CR>*
+# 710 WAIT "<CR>*"
+# 711 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 712 WAIT "<NUL>$ "
+# 713 TYPE "DUMP/RECORD=COUNT=6 FILLED.TXT"
+| DUMP/RECORD=COUNT=6 FILLED.TXT
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+: <LF>
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]FILLED.TXT;1 on 11-DEC-2026 18:36:31.62
+| File ID (1800,2,0)   End of file block 1 / Allocated 3
+|
+| Record number 1 (00000001), 4 (0004) bytes, RFA(0001,0000,0000)
+|
+|                             68746957 With............ 000000
+|
+| Record number 2 (00000002), 9 (0009) bytes, RFA(0001,0000,0006)
+|
+|                 6F 74206472 61676572 regard to....... 000000
+|
+| Record number 3 (00000003), 4 (0004) bytes, RFA(0001,0000,0012)
+|
+|                             72756F79 your............ 000000
+|
+| Record number 4 (00000004), 9 (0009) bytes, RFA(0001,0000,0018)
+|
+|                 66 6F207265 7474656C letter of....... 000000
+|
+| Record number 5 (00000005), 7 (0007) bytes, RFA(0001,0000,0024)
+|
+|                      797261 756E614A January......... 000000
+|
+| Record number 6 (00000006), 9 (0009) bytes, RFA(0001,0000,002E)
+|
+|                 6D 61204920 2C687434 4th, I am....... 000000
+: <CR><NUL>$<SP>
+# 714 WAIT "<NUL>$ "
+# 715 TYPE "EDIT/EDT PARA.TXT;1"
+| EDIT/EDT PARA.TXT;1
+| <CR>    1       With regard to your letter of January 4th,
+: <CR>*
+# 716 WAIT "<CR>*"
+# 717 TYPE "SET WRAP 40"
+| SET WRAP 40
+: <CR>*
+# 718 WAIT "<CR>*"
+# 719 TYPE "FILL 7 THRU END"
+| FILL 7 THRU END
+: <CR>*
+# 720 WAIT "<CR>*"
+# 721 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       With regard to your letter of January 4th,
+|     2       I am unable to satisfy your need for terminals
+|     3       that scroll sideways.  To the best of my knowledge,
+|     4       no such terminals are available on today's market.
+|     5       We do, however,
+|     6       have an editor named EDT with this capability.
+|     7      <SP>
+|     7.1        An indented line starts the second
+|     7.2     paragraph, and a long word:
+|     7.3     Supercalifragilisticexpialidociousandsomemoretext
+|    10         <SP>
+|    11       Tab inside a line to be filled.
+|    12       Last.<SP>
+| [EOB]
+: <CR>*
+# 722 WAIT "<CR>*"
+# 723 TYPE "WRITE FILLED2.TXT"
+| WRITE FILLED2.TXT
+| <CR>SYS$SYSDEVICE:[EDT167]FILLED2.TXT;1 13 lines
+: <CR>*
+# 724 WAIT "<CR>*"
+# 725 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 726 WAIT "<NUL>$ "
+# 727 TYPE "DUMP/RECORD FILLED2.TXT"
+| DUMP/RECORD FILLED2.TXT
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+: <LF>
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]FILLED2.TXT;1 on 11-DEC-2026 18:36:36.69
+| File ID (1801,2,0)   End of file block 1 / Allocated 3
+|
+| Record number 1 (00000001), 42 (002A) bytes, RFA(0001,0000,0000)
+|
+|  79206F74 20647261 67657220 68746957 With regard to y 000000
+|  614A2066 6F207265 7474656C 2072756F our letter of Ja 000010
+|               2C68 74342079 7261756E nuary 4th,...... 000020
+|
+| Record number 2 (00000002), 46 (002E) bytes, RFA(0001,0000,002C)
+|
+|  73206F74 20656C62 616E7520 6D612049 I am unable to s 000000
+|  6465656E 2072756F 79207966 73697461 atisfy your need 000010
+|      736C 616E696D 72657420 726F6620  for terminals.. 000020
+|
+| Record number 3 (00000003), 51 (0033) bytes, RFA(0001,0000,005C)
+|
+|  65646973 206C6C6F 72637320 74616874 that scroll side 000000
+|  65622065 6874206F 5420202E 73796177 ways.  To the be 000010
+|  64656C77 6F6E6B20 796D2066 6F207473 st of my knowled 000020
+|                               2C6567 ge,............. 000030
+|
+| Record number 4 (00000004), 50 (0032) bytes, RFA(0001,0000,0092)
+|
+|  6C616E69 6D726574 20686375 73206F6E no such terminal 000000
+|  20656C62 616C6961 76612065 72612073 s are available  000010
+|  656B7261 6D207327 7961646F 74206E6F on today's marke 000020
+|                                 2E74 t............... 000030
+|
+| Record number 5 (00000005), 15 (000F) bytes, RFA(0001,0000,00C6)
+|
+|    2C7265 7665776F 68202C6F 64206557 We do, however,. 000000
+|
+| Record number 6 (00000006), 46 (002E) bytes, RFA(0001,0000,00D8)
+|
+|  6E20726F 74696465 206E6120 65766168 have an editor n 000000
+|  68742068 74697720 54444520 64656D61 amed EDT with th 000010
+|      2E79 74696C69 62617061 63207369 is capability... 000020
+|
+| Record number 7 (00000007), 0 (0000) bytes, RFA(0001,0000,0108)
+|
+|
+| Record number 8 (00000008), 37 (0025) bytes, RFA(0001,0000,010A)
+|
+|  6C206465 746E6564 6E69206E 41202020    An indented l 000000
+|  73206568 74207374 72617473 20656E69 ine starts the s 000010
+|                          64 6E6F6365 econd........... 000020
+|
+| Record number 9 (00000009), 27 (001B) bytes, RFA(0001,0000,0132)
+|
+|  6120646E 61202C68 70617267 61726170 paragraph, and a 000000
+|             3A6472 6F772067 6E6F6C20  long word:..... 000010
+|
+| Record number 10 (0000000A), 49 (0031) bytes, RFA(0001,0000,0150)
+|
+|  696C6967 61726669 6C616372 65707553 Supercalifragili 000000
+|  6F69636F 64696C61 69707865 63697473 sticexpialidocio 000010
+|  78657465 726F6D65 6D6F7364 6E617375 usandsomemoretex 000020
+|                                   74 t............... 000030
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+: <LF>
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]FILLED2.TXT;1 on 11-DEC-2026 18:36:36.69
+| File ID (1801,2,0)   End of file block 1 / Allocated 3
+|
+| Record number 11 (0000000B), 3 (0003) bytes, RFA(0001,0000,0184)
+|
+|                               202020    ............. 000000
+|
+| Record number 12 (0000000C), 31 (001F) bytes, RFA(0001,0000,018A)
+|
+|  6E696C20 61206564 69736E69 09626154 Tab.inside a lin 000000
+|    2E6465 6C6C6966 20656220 6F742065 e to be filled.. 000010
+|
+| Record number 13 (0000000D), 6 (0006) bytes, RFA(0001,0000,01AC)
+|
+|                        202E 7473614C Last. .......... 000000
+: <CR><NUL>$<SP>
+# 728 WAIT "<NUL>$ "
+# 730 NOTE "CASE A01 TAB ADJUST and SET TAB"
+# 731 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 732 WAIT "<CR>*"
+# 733 TYPE "SHOW TAB"
+| SHOW TAB
+| <CR>notab
+: <CR>*
+# 734 WAIT "<CR>*"
+# 735 TYPE "TAB ADJUST 1 2"
+| TAB ADJUST 1 2
+: <CR>*
+# 736 WAIT "<CR>*"
+# 737 TYPE "SET TAB 4"
+| SET TAB 4
+: <CR>*
+# 738 WAIT "<CR>*"
+# 739 TYPE "SHOW TAB"
+| SHOW TAB
+| <CR>tab size 4; tab level 1
+: <CR>*
+# 740 WAIT "<CR>*"
+# 741 TYPE "TAB ADJUST 1 2"
+| TAB ADJUST 1 2
+: <CR>*
+# 742 WAIT "<CR>*"
+# 743 TYPE "TYPE ."
+| TYPE .
+| <CR>    2           Staff meeting at nine, Glen Room
+: <CR>*
+# 744 WAIT "<CR>*"
+# 745 TYPE "TAB ADJUST 2 3"
+| TAB ADJUST 2 3
+: <CR>*
+# 746 WAIT "<CR>*"
+# 747 TYPE "TAB ADJUST 3 4 THRU 5"
+| TAB ADJUST 3 4 THRU 5
+: <CR>*
+# 748 WAIT "<CR>*"
+# 749 TYPE "TAB ADJUST 5 6"
+| TAB ADJUST 5 6
+: <CR>*
+# 750 WAIT "<CR>*"
+# 751 TYPE "TYPE 1 THRU 6"
+| TYPE 1 THRU 6
+| <CR>    1       Calendar for Tuesday
+|     2           Staff meeting at nine, Glen Room
+|     3           Lecture at eleven
+|     4               Lunch seminar at noon
+|     5              <SP>
+|     6                       Calendar for Wednesday
+: <CR>*
+# 752 WAIT "<CR>*"
+# 753 TYPE "SET NONUMBERS"
+| SET NONUMBERS
+: <CR>*
+# 754 WAIT "<CR>*"
+# 755 TYPE "TYPE 1 THRU 6"
+| TYPE 1 THRU 6
+| <CR>Calendar for Tuesday
+|     Staff meeting at nine, Glen Room
+|         Lecture at eleven
+|             Lunch seminar at noon
+|            <SP>
+|                     Calendar for Wednesday
+: <CR>*
+# 756 WAIT "<CR>*"
+# 757 TYPE "SET NUMBERS"
+| SET NUMBERS
+: <CR>*
+# 758 WAIT "<CR>*"
+# 759 TYPE "TAB ADJUST -1 3"
+| TAB ADJUST -1 3
+: <CR>*
+# 760 WAIT "<CR>*"
+# 761 TYPE "TAB ADJUST -9 4"
+| TAB ADJUST -9 4
+: <CR>*
+# 762 WAIT "<CR>*"
+# 763 TYPE "TAB ADJUST 0 6"
+| TAB ADJUST 0 6
+: <CR>*
+# 764 WAIT "<CR>*"
+# 765 TYPE "TYPE 1 THRU 6"
+| TYPE 1 THRU 6
+| <CR>    1       Calendar for Tuesday
+|     2           Staff meeting at nine, Glen Room
+|     3           Lecture at eleven
+|     4       Lunch seminar at noon
+|     5              <SP>
+|     6                       Calendar for Wednesday
+: <CR>*
+# 766 WAIT "<CR>*"
+# 767 TYPE "TAB ADJUST -1"
+| TAB ADJUST -1
+| <CR>No select range active
+: <CR>*
+# 768 WAIT "<CR>*"
+# 769 TYPE "TAB ADJUST"
+| TAB ADJUST
+| <CR>           ^
+| Numeric value required
+: <CR>*
+# 770 WAIT "<CR>*"
+# 771 TYPE "TAB 1 7"
+| TAB 1 7
+| <CR>     ^
+| Unrecognized command
+: <CR>*
+# 772 WAIT "<CR>*"
+# 773 TYPE "TA A 1 7"
+| TA A 1 7
+: <CR>*
+# 774 WAIT "<CR>*"
+# 775 TYPE "TAB ADJ 1 8"
+| TAB ADJ 1 8
+: <CR>*
+# 776 WAIT "<CR>*"
+# 777 TYPE "TYPE 7 THRU 8"
+| TYPE 7 THRU 8
+| <CR>    7           Budget review at ten
+|     8           Lunch with the auditors
+: <CR>*
+# 778 WAIT "<CR>*"
+# 779 TYPE "WRITE TABBED.TXT 1 THRU 8"
+| WRITE TABBED.TXT 1 THRU 8
+| <CR>SYS$SYSDEVICE:[EDT167]TABBED.TXT;1 8 lines
+: <CR>*
+# 780 WAIT "<CR>*"
+# 781 TYPE "SET TAB 0"
+| SET TAB 0
+: <CR>*
+# 782 WAIT "<CR>*"
+# 783 TYPE "SHOW TAB"
+| SHOW TAB
+| <CR>notab
+: <CR>*
+# 784 WAIT "<CR>*"
+# 785 TYPE "SET NOTAB"
+| SET NOTAB
+: <CR>*
+# 786 WAIT "<CR>*"
+# 787 TYPE "SHOW TAB"
+| SHOW TAB
+| <CR>notab
+: <CR>*
+# 788 WAIT "<CR>*"
+# 789 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 790 WAIT "<NUL>$ "
+# 791 TYPE "DUMP/RECORD TABBED.TXT"
+| DUMP/RECORD TABBED.TXT
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]TABBED.TXT;1 on 11-DEC-2026 18:36:56.14
+| File ID (1802,2,0)   End of file block 1 / Allocated 3
+|
+| Record number 1 (00000001), 20 (0014) bytes, RFA(0001,0000,0000)
+|
+|  65755420 726F6620 7261646E 656C6143 Calendar for Tue 000000
+|                             79616473 sday............ 000010
+|
+| Record number 2 (00000002), 36 (0024) bytes, RFA(0001,0000,0016)
+|
+|  6E697465 656D2066 66617453 20202020     Staff meetin 000000
+|  206E656C 47202C65 6E696E20 74612067 g at nine, Glen  000010
+|                             6D6F6F52 Room............ 000020
+|
+| Record number 3 (00000003), 21 (0015) bytes, RFA(0001,0000,003C)
+|
+|  65207461 20657275 7463654C 20202020     Lecture at e 000000
+|                          6E 6576656C leven........... 000010
+|
+| Record number 4 (00000004), 21 (0015) bytes, RFA(0001,0000,0054)
+|
+|  74612072 616E696D 65732068 636E754C Lunch seminar at 000000
+|                          6E 6F6F6E20  noon........... 000010
+|
+| Record number 5 (00000005), 5 (0005) bytes, RFA(0001,0000,006C)
+|
+|                          20 20202009 .    ........... 000000
+|
+| Record number 6 (00000006), 28 (001C) bytes, RFA(0001,0000,0074)
+|
+|  66207261 646E656C 61432020 20200909 ..    Calendar f 000000
+|           79616473 656E6465 5720726F or Wednesday.... 000010
+|
+| Record number 7 (00000007), 24 (0018) bytes, RFA(0001,0000,0092)
+|
+|  65697665 72207465 67647542 20202020     Budget revie 000000
+|                    6E657420 74612077 w at ten........ 000010
+|
+| Record number 8 (00000008), 27 (001B) bytes, RFA(0001,0000,00AC)
+|
+|  74206874 69772068 636E754C 20202020     Lunch with t 000000
+|             73726F 74696475 61206568 he auditors..... 000010
+: <CR><NUL>$<SP>
+# 792 WAIT "<NUL>$ "
+# 794 NOTE "CASE G01 SHOW at a session's start: every parameter"
+# 795 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 796 WAIT "<CR>*"
+# 797 TYPE "SHOW AUTOREPEAT"
+| SHOW AUTOREPEAT
+| <CR>autorepeat
+: <CR>*
+# 798 WAIT "<CR>*"
+# 799 TYPE "SHOW CASE"
+| SHOW CASE
+| <CR>None
+: <CR>*
+# 800 WAIT "<CR>*"
+# 801 TYPE "SHOW COMMAND"
+| SHOW COMMAND
+|
+: <CR>*
+# 802 WAIT "<CR>*"
+# 803 TYPE "SHOW CURSOR"
+| SHOW CURSOR
+| <CR>7:14
+: <CR>*
+# 804 WAIT "<CR>*"
+# 805 TYPE "SHOW ENTITY WORD"
+| SHOW ENTITY WORD
+| <CR>        <LT>LF><LT>VT><LT>FF><LT>CR>
+: <CR>*
+# 806 WAIT "<CR>*"
+# 807 TYPE "SHOW ENTITY SENTENCE"
+| SHOW ENTITY SENTENCE
+| <CR>.!?
+: <CR>*
+# 808 WAIT "<CR>*"
+# 809 TYPE "SHOW ENTITY PARAGRAPH"
+| SHOW ENTITY PARAGRAPH
+| <CR><LT>CR><LT>CR>
+: <CR>*
+# 810 WAIT "<CR>*"
+# 811 TYPE "SHOW ENTITY PAGE"
+| SHOW ENTITY PAGE
+| <CR><LT>FF>
+: <CR>*
+# 812 WAIT "<CR>*"
+# 813 TYPE "SHOW ENTITY"
+| SHOW ENTITY
+| <CR>            ^
+| Entity must be WORD, SENTENCE, PARAGRAPH or PAGE
+: <CR>*
+# 814 WAIT "<CR>*"
+# 815 TYPE "SHOW FILES"
+| SHOW FILES
+| <CR>Input  File: LIST.TXT;1
+| Output File: LIST.TXT;1
+: <CR>*
+# 816 WAIT "<CR>*"
+# 817 TYPE "SHOW FNF"
+| SHOW FNF
+| <CR>fnf
+: <CR>*
+# 818 WAIT "<CR>*"
+# 819 TYPE "SHOW HELP"
+| SHOW HELP
+| <CR>Help file name: SYS$COMMON:[SYSHLP]EDTHELP.HLB;1
+: <CR>*
+# 820 WAIT "<CR>*"
+# 821 TYPE "SHOW KEY 7"
+| SHOW KEY 7
+| <CR>PAGETOP.
+: <CR>*
+# 822 WAIT "<CR>*"
+# 823 TYPE "SHOW KEY GOLD 7"
+| SHOW KEY GOLD 7
+| <CR>EXT ?'Command: '.
+: <CR>*
+# 824 WAIT "<CR>*"
+# 825 TYPE "SHOW KEY CONTROL N"
+| SHOW KEY CONTROL N
+| <CR>No definition
+: <CR>*
+# 826 WAIT "<CR>*"
+# 827 TYPE "SHOW KEY CONTROL A"
+| SHOW KEY CONTROL A
+| <CR>TC.
+: <CR>*
+# 828 WAIT "<CR>*"
+# 829 TYPE "SHOW KEY DELETE"
+| SHOW KEY DELETE
+| <CR>D-C.
+: <CR>*
+# 830 WAIT "<CR>*"
+# 831 TYPE "SHOW KEY FUNCTION 24"
+| SHOW KEY FUNCTION 24
+| <CR>BL.
+: <CR>*
+# 832 WAIT "<CR>*"
+# 833 TYPE "SHOW KEY 21"
+| SHOW KEY 21
+| <CR>.
+: <CR>*
+# 834 WAIT "<CR>*"
+# 835 TYPE "SHOW KEY"
+| SHOW KEY
+| <CR>         ^
+| That key is not definable
+: <CR>*
+# 836 WAIT "<CR>*"
+# 837 TYPE "SHOW KEYPAD"
+| SHOW KEYPAD
+| <CR>keypad
+: <CR>*
+# 838 WAIT "<CR>*"
+# 839 TYPE "SHOW LINES"
+| SHOW LINES
+| <CR>22
+: <CR>*
+# 840 WAIT "<CR>*"
+# 841 TYPE "SHOW MODE"
+| SHOW MODE
+| <CR>Line
+: <CR>*
+# 842 WAIT "<CR>*"
+# 843 TYPE "SHOW NUMBERS"
+| SHOW NUMBERS
+| <CR>numbers
+: <CR>*
+# 844 WAIT "<CR>*"
+# 845 TYPE "SHOW PARAGRAPH"
+| SHOW PARAGRAPH
+| <CR>nowps<SP>
+: <CR>*
+# 846 WAIT "<CR>*"
+# 847 TYPE "SHOW PROMPT LINE"
+| SHOW PROMPT LINE
+| <CR><LT>CR><LT>LF>*
+: <CR>*
+# 848 WAIT QUIET 2
+# 849 TYPE "SHOW PROMPT INSERT"
+| SHOW PROMPT INSERT
+| <CR><LT>CR><LT>LF>           <SP>
+: <CR>*
+# 850 WAIT QUIET 2
+# 851 TYPE "SHOW PROMPT INSERTN"
+| SHOW PROMPT INSERTN
+| <CR><LT>CR><LT>LF>
+: <CR>*
+# 852 WAIT QUIET 2
+# 853 TYPE "SHOW PROMPT QUERY"
+| SHOW PROMPT QUERY
+| <CR><LT>CR><LT>LF>?
+: <CR>*
+# 854 WAIT QUIET 2
+# 855 TYPE "SHOW PROMPT KEYPAD"
+| SHOW PROMPT KEYPAD
+|
+: <CR>*
+# 856 WAIT QUIET 2
+# 857 TYPE "SHOW PROMPT NOKEYPAD"
+| SHOW PROMPT NOKEYPAD
+|
+: <CR>*
+# 858 WAIT QUIET 2
+# 859 TYPE "SHOW PROMPT HCCHANGE"
+| SHOW PROMPT HCCHANGE
+| <CR><LT>CR><LT>LF>C*
+: <CR>*
+# 860 WAIT QUIET 2
+# 861 TYPE "SHOW PROMPT"
+| SHOW PROMPT
+| <CR>            ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 862 WAIT QUIET 2
+# 863 TYPE "SHOW QUIET"
+| SHOW QUIET
+| <CR>noquiet
+: <CR>*
+# 864 WAIT "<CR>*"
+# 865 TYPE "SHOW REPEAT"
+| SHOW REPEAT
+| <CR>repeat
+: <CR>*
+# 866 WAIT "<CR>*"
+# 867 TYPE "SHOW SCREEN"
+| SHOW SCREEN
+| <CR>80
+: <CR>*
+# 868 WAIT "<CR>*"
+# 869 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>general begin unbounded
+: <CR>*
+# 870 WAIT "<CR>*"
+# 871 TYPE "SHOW SUMMARY"
+| SHOW SUMMARY
+| <CR>summary
+: <CR>*
+# 872 WAIT "<CR>*"
+# 873 TYPE "SHOW TAB"
+| SHOW TAB
+| <CR>notab
+: <CR>*
+# 874 WAIT "<CR>*"
+# 875 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>VT100, scroll, noeightbit, noedit
+: <CR>*
+# 876 WAIT "<CR>*"
+# 877 TYPE "SHOW TEXT END"
+| SHOW TEXT END
+| <CR>[EOB]
+: <CR>*
+# 878 WAIT "<CR>*"
+# 879 TYPE "SHOW TEXT PAGE"
+| SHOW TEXT PAGE
+| <CR><LT>FF>
+: <CR>*
+# 880 WAIT "<CR>*"
+# 881 TYPE "SHOW TRUNCATE"
+| SHOW TRUNCATE
+| <CR>truncate
+: <CR>*
+# 882 WAIT "<CR>*"
+# 883 TYPE "SHOW VERIFY"
+| SHOW VERIFY
+| <CR>noverify
+: <CR>*
+# 884 WAIT "<CR>*"
+# 885 TYPE "SHOW VERSION"
+| SHOW VERSION
+| <CR>V3.12-03                COPYRIGHT (C) DIGITAL EQUIPMENT CORPORATION 1980 & 1991
+: <CR>*
+# 886 WAIT "<CR>*"
+# 887 TYPE "SHOW WORD"
+| SHOW WORD
+| <CR>delimiter<SP>
+: <CR>*
+# 888 WAIT "<CR>*"
+# 889 TYPE "SHOW WRAP"
+| SHOW WRAP
+| <CR>nowrap
+: <CR>*
+# 890 WAIT "<CR>*"
+# 891 TYPE "SHOW"
+| SHOW
+| <CR>     ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 892 WAIT "<CR>*"
+# 893 TYPE "SHOW NOSUCH"
+| SHOW NOSUCH
+| <CR>      ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 894 WAIT "<CR>*"
+# 895 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 896 WAIT "<NUL>$ "
+# 898 NOTE "CASE G02 SET each parameter, then SHOW it, and the values refused"
+# 899 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 900 WAIT "<CR>*"
+# 901 TYPE "SET NOAUTOREPEAT"
+| SET NOAUTOREPEAT
+: <CR>*
+# 902 WAIT "<CR>*"
+# 903 TYPE "SHOW AUTOREPEAT"
+| SHOW AUTOREPEAT
+| <CR>noautorepeat
+: <CR>*
+# 904 WAIT "<CR>*"
+# 905 TYPE "SET CASE UPPER"
+| SET CASE UPPER
+: <CR>*
+# 906 WAIT "<CR>*"
+# 907 TYPE "SHOW CASE"
+| SHOW CASE
+| <CR>Upper
+: <CR>*
+# 908 WAIT "<CR>*"
+# 909 TYPE "TYPE 1 THRU 2"
+| TYPE 1 THRU 2
+| <CR>    1       'Calendar for 'Tuesday
+|     2       'Staff meeting at nine, 'Glen 'Room
+: <CR>*
+# 910 WAIT "<CR>*"
+# 911 TYPE "SET CASE LOWER"
+| SET CASE LOWER
+: <CR>*
+# 912 WAIT "<CR>*"
+# 913 TYPE "SHOW CASE"
+| SHOW CASE
+| <CR>Lower
+: <CR>*
+# 914 WAIT "<CR>*"
+# 915 TYPE "TYPE 1 THRU 2"
+| TYPE 1 THRU 2
+| <CR>    1       C'a'l'e'n'd'a'r 'f'o'r T'u'e's'd'a'y
+|     2       S't'a'f'f 'm'e'e't'i'n'g 'a't 'n'i'n'e, G'l'e'n R'o'o'm
+: <CR>*
+# 916 WAIT "<CR>*"
+# 917 TYPE "SET CASE NONE"
+| SET CASE NONE
+: <CR>*
+# 918 WAIT "<CR>*"
+# 919 TYPE "SET COMMAND X.EDT"
+| SET COMMAND X.EDT
+: <CR>*
+# 920 WAIT "<CR>*"
+# 921 TYPE "SET CURSOR 2:20"
+| SET CURSOR 2:20
+: <CR>*
+# 922 WAIT "<CR>*"
+# 923 TYPE "SHOW CURSOR"
+| SHOW CURSOR
+| <CR>2:20
+: <CR>*
+# 924 WAIT "<CR>*"
+# 925 TYPE "SET CURSOR 20:2"
+| SET CURSOR 20:2
+| <CR>Numeric value illegal
+: <CR>*
+# 926 WAIT "<CR>*"
+# 927 TYPE "SET CURSOR 0:21"
+| SET CURSOR 0:21
+: <CR>*
+# 928 WAIT "<CR>*"
+# 929 TYPE "SHOW CURSOR"
+| SHOW CURSOR
+| <CR>0:21
+: <CR>*
+# 930 WAIT "<CR>*"
+# 931 TYPE "SET CURSOR 0:22"
+| SET CURSOR 0:22
+| <CR>Numeric value illegal
+: <CR>*
+# 932 WAIT "<CR>*"
+# 933 TYPE "SET CURSOR 5"
+| SET CURSOR 5
+| <CR>             ^
+| ':' required
+: <CR>*
+# 934 WAIT "<CR>*"
+# 935 TYPE "SHOW CURSOR"
+| SHOW CURSOR
+| <CR>0:21
+: <CR>*
+# 936 WAIT "<CR>*"
+# 937 TYPE "SET ENTITY WORD ' {}[]()'"
+| SET ENTITY WORD ' {}[]()'
+: <CR>*
+# 938 WAIT "<CR>*"
+# 939 TYPE "SHOW ENTITY WORD"
+| SHOW ENTITY WORD
+| <CR> {}[]()
+: <CR>*
+# 940 WAIT "<CR>*"
+# 941 TYPE "SET ENTITY SENTENCE "".!?""""'"""
+| SET ENTITY SENTENCE ".!?""'"
+: <CR>*
+# 942 WAIT "<CR>*"
+# 943 TYPE "SHOW ENTITY SENTENCE"
+| SHOW ENTITY SENTENCE
+| <CR>.!?"'
+: <CR>*
+# 944 WAIT "<CR>*"
+# 945 TYPE "SET ENTITY PARAGRAPH ""<LT>CR><LT>CR><LT>CR>"""
+| SET ENTITY PARAGRAPH "<LT>CR><LT>CR><LT>CR>"
+: <CR>*
+# 946 WAIT "<CR>*"
+# 947 TYPE "SHOW ENTITY PARAGRAPH"
+| SHOW ENTITY PARAGRAPH
+| <CR><LT>CR><LT>CR><LT>CR>
+: <CR>*
+# 948 WAIT "<CR>*"
+# 949 TYPE "SET ENTITY PAGE '.HL1'"
+| SET ENTITY PAGE '.HL1'
+: <CR>*
+# 950 WAIT "<CR>*"
+# 951 TYPE "SHOW ENTITY PAGE"
+| SHOW ENTITY PAGE
+| <CR>.HL1
+: <CR>*
+# 952 WAIT "<CR>*"
+# 953 TYPE "SET NOFNF"
+| SET NOFNF
+: <CR>*
+# 954 WAIT "<CR>*"
+# 955 TYPE "SHOW FNF"
+| SHOW FNF
+| <CR>nofnf
+: <CR>*
+# 956 WAIT "<CR>*"
+# 957 TYPE "SET HELP MYHELP"
+| SET HELP MYHELP
+| <CR>Help file could not be opened
+| File name:SYS$COMMON:[SYSHLP]MYHELP.HLB;
+: <CR>*
+# 958 WAIT "<CR>*"
+# 959 TYPE "SHOW HELP"
+| SHOW HELP
+| <CR>Help file name: SYS$COMMON:[SYSHLP]EDTHELP.HLB;1
+: <CR>*
+# 960 WAIT "<CR>*"
+# 961 TYPE "SET HELP"
+| SET HELP
+: <CR>*
+# 962 WAIT "<CR>*"
+# 963 TYPE "SHOW HELP"
+| SHOW HELP
+| <CR>Help file name: SYS$COMMON:[SYSHLP]EDTHELP.HLB;1
+: <CR>*
+# 964 WAIT "<CR>*"
+# 965 TYPE "SET NOKEYPAD"
+| SET NOKEYPAD
+: <CR>*
+# 966 WAIT "<CR>*"
+# 967 TYPE "SHOW KEYPAD"
+| SHOW KEYPAD
+| <CR>nokeypad
+: <CR>*
+# 968 WAIT "<CR>*"
+# 969 TYPE "SET KEYPAD"
+| SET KEYPAD
+: <CR>*
+# 970 WAIT "<CR>*"
+# 971 TYPE "SET LINES 10"
+| SET LINES 10
+: <CR>*
+# 972 WAIT "<CR>*"
+# 973 TYPE "SHOW LINES"
+| SHOW LINES
+| <CR>10
+: <CR>*
+# 974 WAIT "<CR>*"
+# 975 TYPE "SHOW CURSOR"
+| SHOW CURSOR
+| <CR>0:9
+: <CR>*
+# 976 WAIT "<CR>*"
+# 977 TYPE "SET LINES 0"
+| SET LINES 0
+| <CR>Numeric value illegal
+: <CR>*
+# 978 WAIT "<CR>*"
+# 979 TYPE "SET LINES 23"
+| SET LINES 23
+| <CR>Numeric value illegal
+: <CR>*
+# 980 WAIT "<CR>*"
+# 981 TYPE "SET LINES 22"
+| SET LINES 22
+: <CR>*
+# 982 WAIT "<CR>*"
+# 983 TYPE "SHOW CURSOR"
+| SHOW CURSOR
+| <CR>0:9
+: <CR>*
+# 984 WAIT "<CR>*"
+# 985 TYPE "SET MODE CHANGE"
+| SET MODE CHANGE
+: <CR>*
+# 986 WAIT "<CR>*"
+# 987 TYPE "SHOW MODE"
+| SHOW MODE
+| <CR>Change
+: <CR>*
+# 988 WAIT "<CR>*"
+# 989 TYPE "SET MODE LINE"
+| SET MODE LINE
+: <CR>*
+# 990 WAIT "<CR>*"
+# 991 TYPE "SHOW MODE"
+| SHOW MODE
+| <CR>Line
+: <CR>*
+# 992 WAIT "<CR>*"
+# 993 TYPE "SET NONUMBERS"
+| SET NONUMBERS
+: <CR>*
+# 994 WAIT "<CR>*"
+# 995 TYPE "SHOW NUMBERS"
+| SHOW NUMBERS
+| <CR>nonumbers
+: <CR>*
+# 996 WAIT "<CR>*"
+# 997 TYPE "TYPE 1 THRU 2"
+| TYPE 1 THRU 2
+| <CR>Calendar for Tuesday
+| Staff meeting at nine, Glen Room
+: <CR>*
+# 998 WAIT "<CR>*"
+# 999 TYPE "INSERT"
+| INSERT
+: <CR>
+# 1000 WAIT QUIET 2
+# 1001 TYPE "inserted under nonumbers"
+| inserted under nonumbers
+: <CR>
+# 1002 WAIT QUIET 1
+# 1003 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>Calendar for Tuesday
+: <CR>*
+# 1004 WAIT "<CR>*"
+# 1005 TYPE "SET NUMBERS"
+| SET NUMBERS
+: <CR>*
+# 1006 WAIT "<CR>*"
+# 1007 TYPE "SET PARAGRAPH WPS"
+| SET PARAGRAPH WPS
+: <CR>*
+# 1008 WAIT "<CR>*"
+# 1009 TYPE "SHOW PARAGRAPH"
+| SHOW PARAGRAPH
+| <CR>wps<SP>
+: <CR>*
+# 1010 WAIT "<CR>*"
+# 1011 TYPE "SET QUIET"
+| SET QUIET
+: <CR>*
+# 1012 WAIT "<CR>*"
+# 1013 TYPE "SHOW QUIET"
+| SHOW QUIET
+| <CR>quiet
+: <CR>*
+# 1014 WAIT "<CR>*"
+# 1015 TYPE "SET NOREPEAT"
+| SET NOREPEAT
+: <CR>*
+# 1016 WAIT "<CR>*"
+# 1017 TYPE "SHOW REPEAT"
+| SHOW REPEAT
+| <CR>norepeat
+: <CR>*
+# 1018 WAIT "<CR>*"
+# 1019 TYPE "SET SCREEN 40"
+| SET SCREEN 40
+: <CR>
+| <ESC>[H<ESC>[?3l
+: <CR>*
+# 1020 WAIT "<CR>*"
+# 1021 TYPE "SHOW SCREEN"
+| SHOW SCREEN
+| <CR>40
+: <CR>*
+# 1022 WAIT "<CR>*"
+# 1023 TYPE "TYPE 2"
+| TYPE 2
+| <CR>    2       Staff meeting at nine, Glen<SP>
+| Room
+: <CR>*
+# 1024 WAIT "<CR>*"
+# 1025 TYPE "SET SCREEN 132"
+| SET SCREEN 132
+: <CR>
+| <ESC>[H<ESC>[?3h
+: <CR>*
+# 1026 WAIT "<CR>*"
+# 1027 TYPE "SHOW SCREEN"
+| SHOW SCREEN
+| <CR>132
+: <CR>*
+# 1028 WAIT "<CR>*"
+# 1029 TYPE "SET SCREEN 0"
+| SET SCREEN 0
+| <CR>Numeric value illegal
+: <CR>*
+# 1030 WAIT "<CR>*"
+# 1031 TYPE "SET SCREEN 133"
+| SET SCREEN 133
+: <CR>
+| <ESC>[H<ESC>[?3h
+: <CR>*
+# 1032 WAIT "<CR>*"
+# 1033 TYPE "SET SCREEN 255"
+| SET SCREEN 255
+: <CR>
+| <ESC>[H<ESC>[?3h
+: <CR>*
+# 1034 WAIT "<CR>*"
+# 1035 TYPE "SET SCREEN 256"
+| SET SCREEN 256
+| <CR>Numeric value illegal
+: <CR>*
+# 1036 WAIT "<CR>*"
+# 1037 TYPE "SHOW SCREEN"
+| SHOW SCREEN
+| <CR>255
+: <CR>*
+# 1038 WAIT "<CR>*"
+# 1039 TYPE "SET SCREEN"
+| SET SCREEN
+| <CR>           ^
+| Numeric value required
+: <CR>*
+# 1040 WAIT "<CR>*"
+# 1041 TYPE "SET SCREEN 80"
+| SET SCREEN 80
+: <CR>
+| <ESC>[H<ESC>[?3l
+: <CR>*
+# 1042 WAIT "<CR>*"
+# 1043 TYPE "SET TAB 8"
+| SET TAB 8
+: <CR>*
+# 1044 WAIT "<CR>*"
+# 1045 TYPE "SHOW TAB"
+| SHOW TAB
+| <CR>tab size 8; tab level 1
+: <CR>*
+# 1046 WAIT "<CR>*"
+# 1047 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 1048 WAIT "<CR>*"
+# 1049 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>Hardcopy, scroll, noeightbit, noedit
+: <CR>*
+# 1050 WAIT "<CR>*"
+# 1051 TYPE "SET TERMINAL VT100"
+| SET TERMINAL VT100
+: <CR>*
+# 1052 WAIT "<CR>*"
+# 1053 TYPE "SET TERMINAL NOSCROLL"
+| SET TERMINAL NOSCROLL
+: <CR>*
+# 1054 WAIT "<CR>*"
+# 1055 TYPE "SET TERMINAL EIGHTBIT"
+| SET TERMINAL EIGHTBIT
+: <CR>*
+# 1056 WAIT "<CR>*"
+# 1057 TYPE "SET TERMINAL EDIT"
+| SET TERMINAL EDIT
+: <CR>*
+# 1058 WAIT "<CR>*"
+# 1059 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>VT100, noscroll, eightbit, edit
+: <CR>*
+# 1060 WAIT "<CR>*"
+# 1061 TYPE "SET TERMINAL VT52"
+| SET TERMINAL VT52
+: <CR>*
+# 1062 WAIT "<CR>*"
+# 1063 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>VT52, noscroll, eightbit, edit
+: <CR>*
+# 1064 WAIT "<CR>*"
+# 1065 TYPE "SET TERMINAL VT100"
+| SET TERMINAL VT100
+: <CR>*
+# 1066 WAIT "<CR>*"
+# 1067 TYPE "SET TERMINAL SCROLL"
+| SET TERMINAL SCROLL
+: <CR>*
+# 1068 WAIT "<CR>*"
+# 1069 TYPE "SET TERMINAL NOEIGHTBIT"
+| SET TERMINAL NOEIGHTBIT
+: <CR>*
+# 1070 WAIT "<CR>*"
+# 1071 TYPE "SET TERMINAL NOEDIT"
+| SET TERMINAL NOEDIT
+: <CR>*
+# 1072 WAIT "<CR>*"
+# 1073 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>VT100, scroll, noeightbit, noedit
+: <CR>*
+# 1074 WAIT "<CR>*"
+# 1075 TYPE "SET TEXT END ""-- end --"""
+| SET TEXT END "-- end --"
+: <CR>*
+# 1076 WAIT "<CR>*"
+# 1077 TYPE "SET TEXT PAGE '== page =='"
+| SET TEXT PAGE '== page =='
+: <CR>*
+# 1078 WAIT "<CR>*"
+# 1079 TYPE "SHOW TEXT END"
+| SHOW TEXT END
+| <CR>-- end --
+: <CR>*
+# 1080 WAIT "<CR>*"
+# 1081 TYPE "SHOW TEXT PAGE"
+| SHOW TEXT PAGE
+| <CR>== page ==
+: <CR>*
+# 1082 WAIT "<CR>*"
+# 1083 TYPE "TYPE END"
+| TYPE END
+| <CR>-- end --
+: <CR>*
+# 1084 WAIT "<CR>*"
+# 1085 TYPE "SET TEXT END"
+| SET TEXT END
+| <CR>             ^
+| Quoted string required
+: <CR>*
+# 1086 WAIT "<CR>*"
+# 1087 TYPE "SET NOTRUNCATE"
+| SET NOTRUNCATE
+: <CR>*
+# 1088 WAIT "<CR>*"
+# 1089 TYPE "SHOW TRUNCATE"
+| SHOW TRUNCATE
+| <CR>notruncate
+: <CR>*
+# 1090 WAIT "<CR>*"
+# 1091 TYPE "SET VERIFY"
+| SET VERIFY
+: <CR>*
+# 1092 WAIT "<CR>*"
+# 1093 TYPE "SHOW VERIFY"
+| SHOW VERIFY
+| <CR>verify
+: <CR>*
+# 1094 WAIT "<CR>*"
+# 1095 TYPE "SET NOVERIFY"
+| SET NOVERIFY
+: <CR>*
+# 1096 WAIT "<CR>*"
+# 1097 TYPE "SET WORD NODELIMITER"
+| SET WORD NODELIMITER
+: <CR>*
+# 1098 WAIT "<CR>*"
+# 1099 TYPE "SHOW WORD"
+| SHOW WORD
+| <CR>nodelimiter<SP>
+: <CR>*
+# 1100 WAIT "<CR>*"
+# 1101 TYPE "SET WRAP 50"
+| SET WRAP 50
+: <CR>*
+# 1102 WAIT "<CR>*"
+# 1103 TYPE "SHOW WRAP"
+| SHOW WRAP
+| <CR>50
+: <CR>*
+# 1104 WAIT "<CR>*"
+# 1105 TYPE "SET WRAP 0"
+| SET WRAP 0
+: <CR>*
+# 1106 WAIT "<CR>*"
+# 1107 TYPE "SHOW WRAP"
+| SHOW WRAP
+| <CR>0
+: <CR>*
+# 1108 WAIT "<CR>*"
+# 1109 TYPE "SET WRAP 256"
+| SET WRAP 256
+| <CR>Numeric value illegal
+: <CR>*
+# 1110 WAIT "<CR>*"
+# 1111 TYPE "SHOW WRAP"
+| SHOW WRAP
+| <CR>0
+: <CR>*
+# 1112 WAIT "<CR>*"
+# 1113 TYPE "SET NOSUCH"
+| SET NOSUCH
+| <CR>     ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 1114 WAIT "<CR>*"
+# 1115 TYPE "SET"
+| SET
+| <CR>    ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 1116 WAIT "<CR>*"
+# 1117 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 1118 WAIT "<NUL>$ "
+# 1120 NOTE "CASE K01 DEFINE KEY, stored and shown"
+# 1121 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 1122 WAIT "<CR>*"
+# 1123 TYPE "DEFINE KEY 7 AS ""+PAR."""
+| DEFINE KEY 7 AS "+PAR."
+: <CR>*
+# 1124 WAIT "<CR>*"
+# 1125 TYPE "SHOW KEY 7"
+| SHOW KEY 7
+| <CR>+PAR.
+: <CR>*
+# 1126 WAIT "<CR>*"
+# 1127 TYPE "DEFINE KEY GOLD Z AS ""EXT EXIT."""
+| DEFINE KEY GOLD Z AS "EXT EXIT."
+: <CR>*
+# 1128 WAIT "<CR>*"
+# 1129 TYPE "SHOW KEY GOLD Z"
+| SHOW KEY GOLD Z
+| <CR>EXT EXIT.
+: <CR>*
+# 1130 WAIT "<CR>*"
+# 1131 TYPE "DEFINE KEY CONTROL N AS ""?'Nokeypad: '."""
+| DEFINE KEY CONTROL N AS "?'Nokeypad: '."
+: <CR>*
+# 1132 WAIT "<CR>*"
+# 1133 TYPE "SHOW KEY CONTROL N"
+| SHOW KEY CONTROL N
+| <CR>?'Nokeypad: '.
+: <CR>*
+# 1134 WAIT "<CR>*"
+# 1135 TYPE "DEFINE KEY CONTROL C AS ""X."""
+| DEFINE KEY CONTROL C AS "X."
+: <CR>*
+# 1136 WAIT "<CR>*"
+# 1137 TYPE "DEFINE KEY CONTROL Y AS ""X."""
+| DEFINE KEY CONTROL Y AS "X."
+: <CR>*
+# 1138 WAIT "<CR>*"
+# 1139 TYPE "DEFINE KEY GOLD 5 AS ""X."""
+| DEFINE KEY GOLD 5 AS "X."
+: <CR>*
+# 1140 WAIT "<CR>*"
+# 1141 TYPE "DEFINE KEY FUNCTION 24 AS ""BL."""
+| DEFINE KEY FUNCTION 24 AS "BL."
+: <CR>*
+# 1142 WAIT "<CR>*"
+# 1143 TYPE "SHOW KEY FUNCTION 24"
+| SHOW KEY FUNCTION 24
+| <CR>BL.
+: <CR>*
+# 1144 WAIT "<CR>*"
+# 1145 TYPE "DEFINE KEY 22 AS ""X."""
+| DEFINE KEY 22 AS "X."
+| <CR>               ^
+| That key is not definable
+: <CR>*
+# 1146 WAIT "<CR>*"
+# 1147 TYPE "DEFINE KEY 7 AS +PAR."
+| DEFINE KEY 7 AS +PAR.
+| <CR>                 ^
+| Quoted string required
+: <CR>*
+# 1148 WAIT "<CR>*"
+# 1149 TYPE "DEFINE KEY 7"
+| DEFINE KEY 7
+| <CR>             ^
+| 'AS' required
+: <CR>*
+# 1150 WAIT "<CR>*"
+# 1151 TYPE "DEFINE MACRO"
+| DEFINE MACRO
+| <CR>             ^
+| Invalid buffer name
+: <CR>*
+# 1152 WAIT "<CR>*"
+# 1153 TYPE "DEFINE"
+| DEFINE
+| <CR>       ^
+| MACRO or KEY required
+: <CR>*
+# 1154 WAIT "<CR>*"
+# 1155 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 1156 WAIT "<NUL>$ "
+# 1158 NOTE "CASE Y01 how control characters, 8-bit characters, tabs, and long lines show"
+# 1159 TYPE "EDIT/EDT SPECIAL.TXT"
+| EDIT/EDT SPECIAL.TXT
+| <CR>    1       Code 0: x^@y
+: <CR>*
+# 1160 WAIT "<CR>*"
+# 1161 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       Code 0: x^@y
+|     2       Code 1: x^Ay
+|     3       Code 7: x^Gy
+|     4       Code 8: x^Hy
+|     5       Code 10: x<LT>LF>y
+|     6       Code 11: x<LT>VT>y
+|     7       Code 12: x<LT>FF>y
+|     8       Code 13: x<LT>CR>y
+|     9       Code 27: x<LT>ESC>y
+|    10       Code 31: x^_y
+|    11       Code 127: x<LT>DEL>y
+|    12       Code 128: x<LT>X80>y
+|    13       Code 155: x<LT>CSI>y
+|    14       Code 159: x<LT>APC>y
+|    15       Code 160: x<LT>XA0>y
+|    16       Code 164: x<LT>XA4>y
+|    17       Code 193: x<LT>A'>y
+|    18       Code 215: x<LT>OE>y
+|    19       Code 252: x<LT>u">y
+|    20       Code 253: x<LT>y">y
+|    21       Code 255: x<LT>XFF>y
+|    22       Tab at three
+|    23       1234567     x
+|    24       12345678    y
+|    25                   two tabs
+|    26       01234567890123456789012345678901234567890123456789012345678901234567
+| <CR>8901234567890123456789012345678901234567890123456789
+|    27       Mixed Case Text
+| [EOB]
+: <CR>*
+# 1162 WAIT "<CR>*"
+# 1163 TYPE "SET TERMINAL EIGHTBIT"
+| SET TERMINAL EIGHTBIT
+: <CR>*
+# 1164 WAIT "<CR>*"
+# 1165 TYPE "TYPE 14 THRU 21"
+| TYPE 14 THRU 21
+| <CR>   14       Code 159: x<LT>APC>y
+|    15       Code 160: x<LT>XA0>y
+|    16       Code 164: x<LT>XA4>y
+|    17       Code 193: x<xC1>y
+|    18       Code 215: x<xD7>y
+|    19       Code 252: x<xFC>y
+|    20       Code 253: x<xFD>y
+|    21       Code 255: x<LT>XFF>y
+: <CR>*
+# 1166 WAIT "<CR>*"
+# 1167 TYPE "SET TERMINAL NOEIGHTBIT"
+| SET TERMINAL NOEIGHTBIT
+: <CR>*
+# 1168 WAIT "<CR>*"
+# 1169 TYPE "SET SCREEN 40"
+| SET SCREEN 40
+: <CR>
+| <ESC>[H<ESC>[?3l
+: <CR>*
+# 1170 WAIT "<CR>*"
+# 1171 TYPE "TYPE ""0123"""
+| TYPE "0123"
+| <CR>   26       0123456789012345678901234567
+| 8901234567890123456789012345678901234567
+| 8901234567890123456789012345678901234567
+| 890123456789
+: <CR>*
+# 1172 WAIT "<CR>*"
+# 1173 TYPE "SET NONUMBERS"
+| SET NONUMBERS
+: <CR>*
+# 1174 WAIT "<CR>*"
+# 1175 TYPE "TYPE ""0123"""
+| TYPE "0123"
+| <CR>0123456789012345678901234567890123456789
+| 0123456789012345678901234567890123456789
+| 0123456789012345678901234567890123456789
+: <CR>*
+# 1176 WAIT "<CR>*"
+# 1177 TYPE "TYPE 22 THRU 25"
+| TYPE 22 THRU 25
+| <CR>Tab     at three
+| 1234567 x
+| 12345678        y
+|                 two tabs
+: <CR>*
+# 1178 WAIT "<CR>*"
+# 1179 TYPE "SET NUMBERS"
+| SET NUMBERS
+: <CR>*
+# 1180 WAIT "<CR>*"
+# 1181 TYPE "SET SCREEN 80"
+| SET SCREEN 80
+: <CR>
+| <ESC>[H<ESC>[?3l
+: <CR>*
+# 1182 WAIT "<CR>*"
+# 1183 TYPE "SET CASE UPPER"
+| SET CASE UPPER
+: <CR>*
+# 1184 WAIT "<CR>*"
+# 1185 TYPE "TYPE END-1"
+| TYPE END-1
+| <CR>   27       'Mixed 'Case 'Text
+: <CR>*
+# 1186 WAIT "<CR>*"
+# 1187 TYPE "SET CASE LOWER"
+| SET CASE LOWER
+: <CR>*
+# 1188 WAIT "<CR>*"
+# 1189 TYPE "TYPE END-1"
+| TYPE END-1
+| <CR>   27       M'i'x'e'd C'a's'e T'e'x't
+: <CR>*
+# 1190 WAIT "<CR>*"
+# 1191 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 1192 WAIT "<NUL>$ "
+# 1193 TYPE "EDIT/EDT SEARCH.TXT;1"
+| EDIT/EDT SEARCH.TXT;1
+| <CR>    1       fur in lowercase
+: <CR>*
+# 1194 WAIT "<CR>*"
+# 1195 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       fur in lowercase
+|     2       FUR in capitals
+|     3       Fur with a capital
+|     4       f<LT>u">r with an umlaut
+|     5       F<LT>U">R in capitals with an umlaut
+|     6       eon plain
+|     7       EON plain capitals
+|     8       e<LT>o'>n with an accent
+|     9       piece plain
+|    10       Piece capital
+|    11       pi<LT>e`>ce with a grave
+|    12       Pi<LT>e`>ce capital with a grave
+|    13       The first
+|    14       THE second
+|    15       the third
+|    16       tHE fourth
+|    17       <LT>FF>
+|    18       Martha after the page
+| [EOB]
+: <CR>*
+# 1196 WAIT "<CR>*"
+# 1197 TYPE "SET CASE UPPER"
+| SET CASE UPPER
+: <CR>*
+# 1198 WAIT "<CR>*"
+# 1199 TYPE "TYPE 4 THRU 5"
+| TYPE 4 THRU 5
+| <CR>    4       f<LT>u">r with an umlaut
+|     5       'F'<LT>U">'R in capitals with an umlaut
+: <CR>*
+# 1200 WAIT "<CR>*"
+# 1201 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 1202 WAIT "<NUL>$ "
+# 1204 NOTE "CASE Z01 the shortest forms of the commands"
+# 1205 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 1206 WAIT "<CR>*"
+# 1207 TYPE "CO /ZZZ"
+| CO /ZZZ
+| <CR>    ^
+| Error in range specification
+: <CR>*
+# 1208 WAIT "<CR>*"
+# 1209 TYPE "COP /ZZZ"
+| COP /ZZZ
+| <CR>     ^
+| Error in range specification
+: <CR>*
+# 1210 WAIT "<CR>*"
+# 1211 TYPE "CL /ZZZ"
+| CL /ZZZ
+| <CR>    ^
+| Invalid buffer name
+: <CR>*
+# 1212 WAIT "<CR>*"
+# 1213 TYPE "CLE /ZZZ"
+| CLE /ZZZ
+| <CR>     ^
+| Invalid buffer name
+: <CR>*
+# 1214 WAIT "<CR>*"
+# 1215 TYPE "D /ZZZ"
+| D /ZZZ
+| <CR>    ^
+| Unrecognized command option
+: <CR>*
+# 1216 WAIT "<CR>*"
+# 1217 TYPE "DE /ZZZ"
+| DE /ZZZ
+| <CR>     ^
+| Unrecognized command option
+: <CR>*
+# 1218 WAIT "<CR>*"
+# 1219 TYPE "DEL /ZZZ"
+| DEL /ZZZ
+| <CR>      ^
+| Unrecognized command option
+: <CR>*
+# 1220 WAIT "<CR>*"
+# 1221 TYPE "DEF /ZZZ"
+| DEF /ZZZ
+| <CR>     ^
+| MACRO or KEY required
+: <CR>*
+# 1222 WAIT "<CR>*"
+# 1223 TYPE "F /ZZZ"
+| F /ZZZ
+| <CR>    ^
+| Unrecognized command option
+: <CR>*
+# 1224 WAIT "<CR>*"
+# 1225 TYPE "FI /ZZZ"
+| FI /ZZZ
+| <CR>     ^
+| Unrecognized command option
+: <CR>*
+# 1226 WAIT "<CR>*"
+# 1227 TYPE "FIL /ZZZ"
+| FIL /ZZZ
+| <CR>      ^
+| Unrecognized command option
+: <CR>*
+# 1228 WAIT "<CR>*"
+# 1229 TYPE "FIN /ZZZ"
+| FIN /ZZZ
+| <CR>      ^
+| Unrecognized command option
+: <CR>*
+# 1230 WAIT "<CR>*"
+# 1231 TYPE "I /ZZZ"
+| I /ZZZ
+| <CR>    ^
+| Unrecognized command option
+: <CR>*
+# 1232 WAIT QUIET 2
+# 1233 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR>*
+# 1234 WAIT QUIET 2
+# 1235 TYPE "IN /ZZZ"
+| IN /ZZZ
+| <CR>     ^
+| Unrecognized command option
+: <CR>*
+# 1236 WAIT QUIET 2
+# 1237 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR>*
+# 1238 WAIT QUIET 2
+# 1239 TYPE "INC /ZZZ"
+| INC /ZZZ
+| <CR>      ^
+| Unrecognized command option
+: <CR>*
+# 1240 WAIT "<CR>*"
+# 1241 TYPE "M /ZZZ"
+| M /ZZZ
+| <CR>   ^
+| Error in range specification
+: <CR>*
+# 1242 WAIT "<CR>*"
+# 1243 TYPE "MO /ZZZ"
+| MO /ZZZ
+| <CR>    ^
+| Error in range specification
+: <CR>*
+# 1244 WAIT "<CR>*"
+# 1245 TYPE "NE /ZZZ"
+| NE /ZZZ
+| <CR>    ^
+| Invalid string
+: <CR>*
+# 1246 WAIT "<CR>*"
+# 1247 TYPE "P /ZZZ"
+| P /ZZZ
+| <CR>    ^
+| Unrecognized command option
+: <CR>*
+# 1248 WAIT "<CR>*"
+# 1249 TYPE "PR /ZZZ"
+| PR /ZZZ
+| <CR>     ^
+| Unrecognized command option
+: <CR>*
+# 1250 WAIT "<CR>*"
+# 1251 TYPE "PRI /ZZZ"
+| PRI /ZZZ
+| <CR>      ^
+| Unrecognized command option
+: <CR>*
+# 1252 WAIT "<CR>*"
+# 1253 TYPE "R /ZZZ"
+| R /ZZZ
+| <CR>    ^
+| Unrecognized command option
+: <CR>*
+# 1254 WAIT QUIET 2
+# 1255 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR>*
+# 1256 WAIT QUIET 2
+# 1257 TYPE "RE /ZZZ"
+| RE /ZZZ
+| <CR>     ^
+| Unrecognized command option
+: <CR>*
+# 1258 WAIT QUIET 2
+# 1259 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR>*
+# 1260 WAIT QUIET 2
+# 1261 TYPE "REP /ZZZ"
+| REP /ZZZ
+| <CR>      ^
+| Unrecognized command option
+: <CR>*
+# 1262 WAIT QUIET 2
+# 1263 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR>*
+# 1264 WAIT QUIET 2
+# 1265 TYPE "RES /ZZZ"
+| RES /ZZZ
+| <CR>      ^
+| Unrecognized command option
+: <CR>*
+# 1266 WAIT "<CR>*"
+# 1267 TYPE "SU /ZZZ"
+| SU /ZZZ
+| <CR>    ^
+| Invalid string
+: <CR>*
+# 1268 WAIT "<CR>*"
+# 1269 TYPE "W /ZZZ"
+| W /ZZZ
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 1270 WAIT "<CR>*"
+# 1271 TYPE "WR /ZZZ"
+| WR /ZZZ
+| <CR>     ^
+| Unrecognized command option
+: <CR>*
+# 1272 WAIT "<CR>*"
+# 1273 TYPE "WRI /ZZZ"
+| WRI /ZZZ
+| <CR>      ^
+| Unrecognized command option
+: <CR>*
+# 1274 WAIT "<CR>*"
+# 1275 TYPE "TA /ZZZ"
+| TA /ZZZ
+| <CR>    ^
+| Unrecognized command
+: <CR>*
+# 1276 WAIT "<CR>*"
+# 1277 TYPE "SE /ZZZ"
+| SE /ZZZ
+| <CR>    ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 1278 WAIT "<CR>*"
+# 1279 TYPE "SH /ZZZ"
+| SH /ZZZ
+| <CR>    ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 1280 WAIT "<CR>*"
+# 1281 TYPE "H /ZZZ"
+| H /ZZZ
+| <CR>Sorry, no documentation on /ZZZ
+|
+|
+| Additional information available:
+|
+| CHANGE     CLEAR      COPY       DEFINE     DELETE     EXIT       FILL
+| FIND       HELP       INCLUDE    INSERT     JOURNAL    KEYPAD     MOVE
+| PRINT      QUIT       RANGE      REPLACE    RESEQUENCE SET        SHOW
+| SUBSTITUTE TAB        TYPE       WRITE
+|
+: <CR>*
+# 1282 WAIT QUIET 3
+# 1283 TYPE ""
+|
+| <CR>    2       Staff meeting at nine, Glen Room
+: <CR>*
+# 1284 WAIT QUIET 2
+# 1285 TYPE ""
+|
+| <CR>    3       Lecture at eleven
+: <CR>*
+# 1286 WAIT QUIET 2
+# 1287 TYPE "HE /ZZZ"
+| HE /ZZZ
+| <CR>Sorry, no documentation on /ZZZ
+|
+|
+| Additional information available:
+|
+| CHANGE     CLEAR      COPY       DEFINE     DELETE     EXIT       FILL
+| FIND       HELP       INCLUDE    INSERT     JOURNAL    KEYPAD     MOVE
+| PRINT      QUIT       RANGE      REPLACE    RESEQUENCE SET        SHOW
+| SUBSTITUTE TAB        TYPE       WRITE
+|
+: <CR>*
+# 1288 WAIT QUIET 3
+# 1289 TYPE ""
+|
+| <CR>    4       Lunch seminar at noon
+: <CR>*
+# 1290 WAIT QUIET 2
+# 1291 TYPE ""
+|
+| <CR>    5      <SP>
+: <CR>*
+# 1292 WAIT QUIET 2
+# 1293 TYPE "T3"
+| T3
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 1294 WAIT "<CR>*"
+# 1295 TYPE "TYPE3"
+| TYPE3
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 1296 WAIT "<CR>*"
+# 1297 TYPE "  type 4"
+|   type 4
+| <CR>    4       Lunch seminar at noon
+: <CR>*
+# 1298 WAIT "<CR>*"
+# 1299 TYPE "TYPE 5;;TYPE 6"
+| TYPE 5;;TYPE 6
+| <CR>    5      <SP>
+|     6       Calendar for Wednesday
+|     6       Calendar for Wednesday
+: <CR>*
+# 1300 WAIT "<CR>*"
+# 1301 TYPE "TYPE 7;"
+| TYPE 7;
+| <CR>    7       Budget review at ten
+: <CR>*
+# 1302 WAIT "<CR>*"
+# 1303 TYPE ";TYPE 8"
+| ;TYPE 8
+| <CR>    8       Lunch with the auditors
+|     8       Lunch with the auditors
+: <CR>*
+# 1304 WAIT "<CR>*"
+# 1305 TYPE "CH /ZZZ"
+| CH /ZZZ
+| <CR>     ^
+| Unrecognized command option
+: <CR>*
+# 1306 WAIT QUIET 3
+# 1307 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR>*
+# 1308 WAIT QUIET 3
+# 1309 TYPE "C /ZZZ"
+| C /ZZZ
+| <CR>    ^
+| Unrecognized command option
+: <CR>*
+# 1310 WAIT QUIET 3
+# 1311 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR>*
+# 1312 WAIT QUIET 3
+# 1313 TYPE "TYPE ."
+| TYPE .
+| <CR>    8       Lunch with the auditors
+: <CR>*
+# 1314 WAIT "<CR>*"
+# 1315 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 1316 WAIT "<NUL>$ "
+# 1318 NOTE "CASE Z02 the shortest forms of qualifiers and of SET and SHOW's words"
+# 1319 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 1320 WAIT "<CR>*"
+# 1321 TYPE "TYPE 1 /B"
+| TYPE 1 /B
+| <CR>    1       Calendar f
+: <CR>*
+# 1322 WAIT "<CR>*"
+# 1323 TYPE "TYPE 1 /BR:3"
+| TYPE 1 /BR:3
+| <CR>    1       Cal
+: <CR>*
+# 1324 WAIT "<CR>*"
+# 1325 TYPE "TYPE 1/BRIEF"
+| TYPE 1/BRIEF
+| <CR>    1       Calendar f
+: <CR>*
+# 1326 WAIT "<CR>*"
+# 1327 TYPE "TYPE 1 /BRIEF:0"
+| TYPE 1 /BRIEF:0
+| <CR>    1       Calendar f
+: <CR>*
+# 1328 WAIT "<CR>*"
+# 1329 TYPE "TYPE 3 /S"
+| TYPE 3 /S
+| <CR>         ^
+| Unrecognized command option
+: <CR>*
+# 1330 WAIT "<CR>*"
+# 1331 TYPE "TYPE 4 /ST"
+| TYPE 4 /ST
+| <CR>    4       Lunch seminar at noon
+: <CR>*
+# 1332 WAIT "<CR>*"
+# 1333 TYPE "TYPE ."
+| TYPE .
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 1334 WAIT "<CR>*"
+# 1335 TYPE "COPY 1 TO 3 /D:2"
+| COPY 1 TO 3 /D:2
+| <CR>1 line copied 2 times
+: <CR>*
+# 1336 WAIT "<CR>*"
+# 1337 TYPE "COPY 1 TO 3 /DUP:2"
+| COPY 1 TO 3 /DUP:2
+| <CR>1 line copied 2 times
+: <CR>*
+# 1338 WAIT "<CR>*"
+# 1339 TYPE "COPY 1 TO 3 /Q"
+| COPY 1 TO 3 /Q
+| <CR>    1       Calendar for Tuesday
+: <CR>?
+# 1340 WAIT QUIET 2
+# 1341 TYPE "Q"
+| Q
+| <CR>No lines copied
+: <CR>*
+# 1342 WAIT QUIET 2
+# 1343 TYPE "SUBSTITUTE/a/a/ 1 /N"
+| SUBSTITUTE/a/a/ 1 /N
+| <CR>                    ^
+| Unrecognized command option
+: <CR>*
+# 1344 WAIT "<CR>*"
+# 1345 TYPE "SUBSTITUTE/a/a/ 1 /NOT"
+| SUBSTITUTE/a/a/ 1 /NOT
+| <CR>3 substitutions
+: <CR>*
+# 1346 WAIT "<CR>*"
+# 1347 TYPE "WRITE W1.TXT 1 /S"
+| WRITE W1.TXT 1 /S
+| <CR>                 ^
+| Unrecognized command option
+: <CR>*
+# 1348 WAIT "<CR>*"
+# 1349 TYPE "WRITE W2.TXT 1 /SEQ"
+| WRITE W2.TXT 1 /SEQ
+| <CR>SYS$SYSDEVICE:[EDT167]W2.TXT;1 1 line
+: <CR>*
+# 1350 WAIT "<CR>*"
+# 1351 TYPE "SHOW S"
+| SHOW S
+| <CR>      ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 1352 WAIT "<CR>*"
+# 1353 TYPE "SHOW SC"
+| SHOW SC
+| <CR>80
+: <CR>*
+# 1354 WAIT "<CR>*"
+# 1355 TYPE "SHOW SE"
+| SHOW SE
+| <CR>general begin unbounded
+: <CR>*
+# 1356 WAIT "<CR>*"
+# 1357 TYPE "SHOW SU"
+| SHOW SU
+| <CR>summary
+: <CR>*
+# 1358 WAIT "<CR>*"
+# 1359 TYPE "SHOW B"
+| SHOW B
+| <CR>      ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 1360 WAIT "<CR>*"
+# 1361 TYPE "SHOW BU"
+| SHOW BU
+| <CR>=MAIN   8*      lines
+|  PASTE  No      lines
+: <CR>*
+# 1362 WAIT "<CR>*"
+# 1363 TYPE "SHOW V"
+| SHOW V
+| <CR>noverify
+: <CR>*
+# 1364 WAIT "<CR>*"
+# 1365 TYPE "SHOW VE"
+| SHOW VE
+| <CR>V3.12-03                COPYRIGHT (C) DIGITAL EQUIPMENT CORPORATION 1980 & 1991
+: <CR>*
+# 1366 WAIT "<CR>*"
+# 1367 TYPE "SHOW VERS"
+| SHOW VERS
+| <CR>V3.12-03                COPYRIGHT (C) DIGITAL EQUIPMENT CORPORATION 1980 & 1991
+: <CR>*
+# 1368 WAIT "<CR>*"
+# 1369 TYPE "SHOW VERI"
+| SHOW VERI
+| <CR>noverify
+: <CR>*
+# 1370 WAIT "<CR>*"
+# 1371 TYPE "SHOW T"
+| SHOW T
+| <CR>      ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 1372 WAIT "<CR>*"
+# 1373 TYPE "SHOW TA"
+| SHOW TA
+| <CR>notab
+: <CR>*
+# 1374 WAIT "<CR>*"
+# 1375 TYPE "SHOW TE"
+| SHOW TE
+| <CR>VT100, scroll, noeightbit, noedit
+: <CR>*
+# 1376 WAIT "<CR>*"
+# 1377 TYPE "SHOW TR"
+| SHOW TR
+| <CR>truncate
+: <CR>*
+# 1378 WAIT "<CR>*"
+# 1379 TYPE "SHOW W"
+| SHOW W
+| <CR>nowrap
+: <CR>*
+# 1380 WAIT "<CR>*"
+# 1381 TYPE "SHOW WO"
+| SHOW WO
+| <CR>delimiter<SP>
+: <CR>*
+# 1382 WAIT "<CR>*"
+# 1383 TYPE "SHOW WR"
+| SHOW WR
+| <CR>nowrap
+: <CR>*
+# 1384 WAIT "<CR>*"
+# 1385 TYPE "SHOW K"
+| SHOW K
+| <CR>       ^
+| That key is not definable
+: <CR>*
+# 1386 WAIT "<CR>*"
+# 1387 TYPE "SHOW KEYP"
+| SHOW KEYP
+| <CR>keypad
+: <CR>*
+# 1388 WAIT "<CR>*"
+# 1389 TYPE "SHOW C"
+| SHOW C
+| <CR>7:14
+: <CR>*
+# 1390 WAIT "<CR>*"
+# 1391 TYPE "SHOW CA"
+| SHOW CA
+| <CR>None
+: <CR>*
+# 1392 WAIT "<CR>*"
+# 1393 TYPE "SHOW CU"
+| SHOW CU
+| <CR>7:14
+: <CR>*
+# 1394 WAIT "<CR>*"
+# 1395 TYPE "SHOW CO"
+| SHOW CO
+| <CR>      ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 1396 WAIT "<CR>*"
+# 1397 TYPE "SHOW A"
+| SHOW A
+| <CR>      ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 1398 WAIT "<CR>*"
+# 1399 TYPE "SHOW F"
+| SHOW F
+| <CR>      ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 1400 WAIT "<CR>*"
+# 1401 TYPE "SHOW FI"
+| SHOW FI
+| <CR>Input  File: LIST.TXT;1
+| Output File: LIST.TXT;1
+: <CR>*
+# 1402 WAIT "<CR>*"
+# 1403 TYPE "SHOW FN"
+| SHOW FN
+| <CR>      ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 1404 WAIT "<CR>*"
+# 1405 TYPE "SHOW H"
+| SHOW H
+| <CR>Help file name: SYS$COMMON:[SYSHLP]EDTHELP.HLB;1
+: <CR>*
+# 1406 WAIT "<CR>*"
+# 1407 TYPE "SHOW L"
+| SHOW L
+| <CR>22
+: <CR>*
+# 1408 WAIT "<CR>*"
+# 1409 TYPE "SHOW M"
+| SHOW M
+| <CR>Line
+: <CR>*
+# 1410 WAIT "<CR>*"
+# 1411 TYPE "SHOW N"
+| SHOW N
+| <CR>      ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 1412 WAIT "<CR>*"
+# 1413 TYPE "SHOW P"
+| SHOW P
+| <CR>       ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 1414 WAIT "<CR>*"
+# 1415 TYPE "SHOW PA"
+| SHOW PA
+| <CR>nowps<SP>
+: <CR>*
+# 1416 WAIT "<CR>*"
+# 1417 TYPE "SHOW Q"
+| SHOW Q
+| <CR>noquiet
+: <CR>*
+# 1418 WAIT "<CR>*"
+# 1419 TYPE "SHOW R"
+| SHOW R
+| <CR>      ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 1420 WAIT "<CR>*"
+# 1421 TYPE "SHOW E W"
+| SHOW E W
+| <CR>      ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 1422 WAIT "<CR>*"
+# 1423 TYPE "SET NON"
+| SET NON
+: <CR>*
+# 1424 WAIT "<CR>*"
+# 1425 TYPE "SET NONU"
+| SET NONU
+: <CR>*
+# 1426 WAIT "<CR>*"
+# 1427 TYPE "SHOW NU"
+| SHOW NU
+| <CR>nonumbers
+: <CR>*
+# 1428 WAIT "<CR>*"
+# 1429 TYPE "SET NU"
+| SET NU
+: <CR>*
+# 1430 WAIT "<CR>*"
+# 1431 TYPE "SET NOSU"
+| SET NOSU
+: <CR>*
+# 1432 WAIT "<CR>*"
+# 1433 TYPE "SHOW SUM"
+| SHOW SUM
+| <CR>nosummary
+: <CR>*
+# 1434 WAIT "<CR>*"
+# 1435 TYPE "SET SU"
+| SET SU
+: <CR>*
+# 1436 WAIT "<CR>*"
+# 1437 TYPE "SET SEA EXACT"
+| SET SEA EXACT
+: <CR>*
+# 1438 WAIT "<CR>*"
+# 1439 TYPE "SHOW SEA"
+| SHOW SEA
+| <CR>exact begin unbounded
+: <CR>*
+# 1440 WAIT "<CR>*"
+# 1441 TYPE "SET SCR 60"
+| SET SCR 60
+: <CR>
+| <ESC>[H<ESC>[?3l
+: <CR>*
+# 1442 WAIT "<CR>*"
+# 1443 TYPE "SHOW SCR"
+| SHOW SCR
+| <CR>60
+: <CR>*
+# 1444 WAIT "<CR>*"
+# 1445 TYPE "SET TERM HCPY"
+| SET TERM HCPY
+: <CR>*
+# 1446 WAIT "<CR>*"
+# 1447 TYPE "SHOW TERM"
+| SHOW TERM
+| <CR>Hardcopy, scroll, noeightbit, noedit
+: <CR>*
+# 1448 WAIT "<CR>*"
+# 1449 TYPE "SET TERM VT100"
+| SET TERM VT100
+: <CR>*
+# 1450 WAIT "<CR>*"
+# 1451 TYPE "QUIT /ZZZ"
+| QUIT /ZZZ
+| <CR>       ^
+| Unrecognized command option
+: <CR>*
+# 1452 WAIT "<CR>*"
+# 1453 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H
+| <ESC>[H<ESC>[?3l<CR><ESC>>
+: <NUL>$<SP>
+# 1454 WAIT "<NUL>$ "
+# 1456 NOTE "CASE Z03 the directory at the end"
+# 1457 TYPE "DIRECTORY"
+| DIRECTORY
+|
+| Directory SYS$SYSDEVICE:[EDT167]
+|
+| ATTR.COM;1          EMPTYP.TXT;1        FILLED.TXT;1        FILLED2.TXT;1     <SP>
+| JOB.COM;1           JOB.LOG;1           JOBNEW.LOG;1        LIST.TXT;1        <SP>
+| LONG.LIS;1          MKSEARCH.COM;1      MKSPECIAL.COM;1     P2.LIS;1          <SP>
+| PARA.TXT;1          PART.LIS;1          PART.TXT;1          PRINTED.LIS;1     <SP>
+| SEARCH.TXT;1        SEQBIG.TXT;1        SEQF.TXT;1          SEQI.TXT;1        <SP>
+| SEQW.TXT;1          SEQX.TXT;1          SEQZ.TXT;1          SPECIAL.TXT;1     <SP>
+| STM.FDL;1           STM.TXT;2           STM.TXT;1           STMCR.FDL;1       <SP>
+| STMCR.TXT;2         STMCR.TXT;1         STMLF.FDL;1         STMLF.TXT;2       <SP>
+| STMLF.TXT;1         SUBST.TXT;1         TABBED.TXT;1        W2.TXT;1          <SP>
+|
+| Total of 36 files.
+: <CR><NUL>$<SP>
+# 1458 WAIT "<NUL>$ "
+# 1459 TYPE "SET DEFAULT SYS$LOGIN"
+| SET DEFAULT SYS$LOGIN
+: <CR><NUL>$<SP>
+# 1460 WAIT "<NUL>$ "
+# 1461 NOTE "CASE END"
+# script testdata/edt167/edt167b.script ended, 0 failures
