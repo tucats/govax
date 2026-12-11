@@ -619,7 +619,7 @@ both packages.
     example at a real terminal and watch it, press Ctrl/C partway, answer
     a PAUSE, pipe the run to a file and check the exit status, and
     open a capture in an editor. The results go in the log.
-13. **A host program as the terminal** (Decision 12): `govax script
+13. **A host program as the terminal** (Decision 12; done 2026-12-11, the run against simh waiting for the author, subtask 12): `govax script
     --command`, over `internal/hostpty`; checked by running
     `testdata/tt143`'s keys from a script against simh, and comparing
     with `vax/tt143.raw` by `DecodeCapture`.
@@ -1042,6 +1042,55 @@ both packages.
   - CLAUDE.md: both packages in the map (under testing support, beside
     multitest), and Phase 165 in the overview, in progress. PLAN.md: the
     phase's summary.
+
+- **Subtask 13, a host program as the terminal.**
+  - `termscript.HostTerminal` (`host.go`), over `internal/hostpty`: the
+    program's output read on a goroutine of its own, Changed closed at
+    each piece and at the end, Ended once the master reports the end and
+    the program has been waited for, HangUp as hostpty's (SIGHUP to the
+    group, SIGKILL after 5 seconds). termscript now imports hostpty, a
+    leaf, besides vtscreen. `WaitingForInput` is always false, and a
+    new optional interface, `InputKnower`, lets it say so: WAIT INPUT
+    fails at once on such a terminal ("this terminal can't tell when
+    the session waits for input: wait for text, or use WAIT QUIET"),
+    not at its timeout.
+  - **INTERACT, a statement Decision 2 didn't have (to confirm).**
+    `INTERACT "text"` hands the operator the keyboard: their keys go to
+    the session, Ctrl/C included, until Ctrl/\, as ttprobe passed keys
+    through before its Ctrl/\. Without it a script against simh can't
+    be run at all: someone has to attach the disks at `sim>`, boot, and
+    type a password, which a committed script mustn't hold. The keys
+    aren't in the capture, their echo is, and the handing back is noted.
+    The mark moves to where the output stands then. With no one at a
+    keyboard (a test, a pipe), it is a failure. The engine asks an
+    optional `Interactor` on the Operator; cmd/govax's reads stdin raw
+    as before, and forwards keys while INTERACT holds. This is the one
+    change to the grammar in the phase; if the author would rather not
+    have it, the simh run needs another way to log in.
+  - `govax script --command CMD [--output FILE] SCRIPT`
+    (`cmd/govax/hostscript.go`): the program run by `/bin/sh -c` on an
+    80 × 24 pseudo-terminal; govax doesn't boot. It shares `--script`'s
+    loading, operator, end, and messages (`loadScript`, split from
+    `prepareScript`; `startWith`). SIGINT, SIGTERM, and SIGHUP stop the
+    script, which hangs the program up rather than leaving it running.
+    Refused on Windows.
+  - `testdata/script165/tt143.script`, Phase 143's DCL cases converted
+    by termscript's `TestTT143Script` (which fails if the file isn't the
+    conversion), and `TestTT143Compare`, which holds a capture of it
+    against simh (`GOVAX_TT143_CAPTURE`) to `vax/tt143.raw` case by case,
+    each case from its latest run in the log, NULs dropped and CR/LF
+    runs made one. `TestTT143CompareSelf` checks the splitting and
+    decoding against the log itself. The run against simh itself is the
+    author's (subtask 12): it needs their VAX and their login.
+  - Tests: `TestHostTerminal` (a prompt, a typed line echoed by the
+    pseudo-terminal, the screen's rows, WAIT INPUT refused, WAIT QUIET,
+    the end), `TestHostTerminalHangUp`, `TestInteract` (the keys fed and
+    not captured, the mark after it, and the failure with no operator),
+    and cmd/govax's `TestHostScript_runs` (its capture worked by hand
+    before the run, and matched), `_fails`, and `_refusals`. 20 runs in a
+    row, and 5 under the race detector, pass.
+  - USERS-GUIDE.md: the subcommand's row, INTERACT in the statements'
+    table, and "Scripting a host program".
 
 ## Where things stand
 

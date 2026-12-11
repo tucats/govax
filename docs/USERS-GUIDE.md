@@ -879,6 +879,7 @@ quotes its file names for you, which preserves their case.
 | `govax library LIB [INPUT...]` | `LIBRARY LIB INPUT,...` | Create, change, list, or extract from a library. |
 | `govax analyze FILE...` | `ANALYZE/OBJECT` or `/IMAGE` | Describe object or image files. |
 | `govax analyze --disk-structure CONTAINER...` | `ANALYZE/DISK_STRUCTURE` | Check, and with `--repair` repair, the volume in a container file that no govax has mounted. |
+| `govax script --command CMD FILE` | | Run the terminal script `FILE` against a host program, `CMD`, on a pseudo-terminal, not against govax (macOS and Linux; see [Scripted sessions](#scripted-sessions)). |
 | `govax config ...` | | View and change the configuration (section 4). |
 | `govax help` | | Show the command-line help. |
 | `govax version` | | Show the govax version. |
@@ -1195,8 +1196,8 @@ otherwise, so a shell script or a build can test the result.
 When govax's standard output is a terminal, you watch the session as it
 happens, full-screen drawing included, and the script's messages (SAY,
 PAUSE, and failures) appear on lines of their own. Press Ctrl/C to stop
-the script, and Return to answer a PAUSE. The keys you press are never
-given to the session. When standard output isn't a terminal (a pipe or
+the script, and Return to answer a PAUSE. The keys you press aren't
+given to the session, except during an `INTERACT`. When standard output isn't a terminal (a pipe or
 a log), only the script's messages are written:
 
 ```text
@@ -1262,6 +1263,7 @@ The statements:
 | `SAY "text"` | Shows the text to you, and notes it in the capture |
 | `NOTE "text"` | Notes the text in the capture only |
 | `PAUSE "text"` | Shows the text and waits for you to press Return. With no one to answer (standard input isn't a terminal), it is only noted |
+| `INTERACT "text"` | Shows the text, and hands you the keyboard: your keys go to the session, Ctrl/C included, until you press Ctrl/\. They aren't kept in the capture (they may be a password), but their echo is. With no one to type (standard input isn't a terminal), it fails |
 | `SLEEP secs` | Waits that many seconds |
 | `CAPTURE OFF`, `CAPTURE ON` | Leaves the output between them out of the capture, noting how many bytes were left out |
 | `SET TIMEOUT secs` | The timeout of every WAIT after it that doesn't give its own (at first, 30 seconds) |
@@ -1408,6 +1410,41 @@ bars, and the reverse-video status line:
 
 A failed `EXPECT SCREEN` or `WAIT SCREEN` writes the same picture, so
 you can see what was there instead.
+
+#### Scripting a host program
+
+`govax script` runs a script against a program on the host instead of
+against govax: the program runs on a pseudo-terminal of 80 columns by 24
+rows, and the script types at it with the same statements, notation,
+capture, and screen. It is how one script can run against VMS on the
+simh VAX emulator and against govax, so the two captures or screens can
+be compared:
+
+```sh
+govax script --command "vax vax.ini" --output vms.out session.script
+```
+
+The command is run by the host's shell (`/bin/sh -c`), so it can have
+arguments and quotes. `--output` names the capture (by default, the
+script's name with the type `.out`), and the exit status is 0 or 1, as
+with `--script`. govax itself doesn't boot.
+
+A pseudo-terminal can't tell when the program is waiting for keys, so
+`WAIT INPUT` fails at once there. Wait for a prompt's text, for the
+screen (`WAIT SCREEN`), or for the output to stop (`WAIT QUIET`)
+instead. Use `INTERACT` for what the script can't type for you, such as
+booting the emulator and logging in with your password:
+
+```text
+INTERACT "Boot VMS and log in, then at the $ prompt"
+TYPE "SHOW TERMINAL"
+WAIT "$ "
+```
+
+When the script ends with the program still running, govax hangs up the
+pseudo-terminal: the program gets SIGHUP, and if it hasn't ended five
+seconds later, SIGKILL. Ctrl/C (or an interrupt) stops the script the
+same way. `govax script` isn't available on Windows.
 
 Scripts can also drive govax from Go tests, through the
 `internal/multitest` package's `RunScript` and `Drive`.

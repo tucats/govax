@@ -1,0 +1,111 @@
+package main
+
+import (
+	"errors"
+	"io"
+	"os"
+	"os/exec"
+	"os/signal"
+	"runtime"
+	"syscall"
+
+	"github.com/tucats/gopackages/app-cli/cli"
+	"github.com/tucats/govax/internal/termscript"
+)
+
+// The script subcommand (docs/planning/PHASE-165 - terminal scripts.md,
+// Decision 12): `govax script --command "vax vax.ini" FILE` runs a
+// terminal script against a host program on a pseudo-terminal of the
+// host's, not against govax, with the same notation, capture, and screen
+// as --script. It is how a script runs against simh's VAX, so one script
+// can be compared on VMS and on govax. govax itself doesn't boot.
+//
+// The program is run by the host's shell (/bin/sh -c), so the command can
+// have arguments and quotes. WAIT INPUT can't be known on a
+// pseudo-terminal: a script waits for text, for the screen, or for quiet.
+// INTERACT lets the operator type at the program (to boot simh and log
+// in, say) until Ctrl/\.
+
+// hostScriptOptions are the script subcommand's options.
+var hostScriptOptions struct {
+	command, output string
+}
+
+// hostScriptGrammar is the script subcommand's own options.
+var hostScriptGrammar = []cli.Option{
+	{
+		LongName:             "command",
+		Description:          "The host command to run on a pseudo-terminal, by /bin/sh, for the script to type at",
+		ParameterDescription: "command",
+		OptionType:           cli.StringType,
+		Action: func(c *cli.Context) error {
+			hostScriptOptions.command, _ = c.String("command")
+
+			return nil
+		},
+	},
+	{
+		LongName:             "output",
+		Description:          "The capture (default the script's name with the type .out)",
+		ParameterDescription: "file",
+		OptionType:           cli.StringType,
+		Action: func(c *cli.Context) error {
+			hostScriptOptions.output, _ = c.String("output")
+
+			return nil
+		},
+	},
+}
+
+// hostScriptCmd is the script subcommand's action.
+func hostScriptCmd(c *cli.Context) error {
+	return runHostScript(c.FindGlobal().Parameters, os.Stdout)
+}
+
+// runHostScript runs the script named in params against
+// hostScriptOptions.command, reporting to hostOut (standard output, or a
+// test's writer). It returns nil when nothing failed, and an error whose
+// message has been shown, for exit status 1.
+func runHostScript(params []string, hostOut io.Writer) error {
+	switch {
+	case len(params) != 1:
+		return errors.New("script: expected one script file")
+	case hostScriptOptions.command == "":
+		return errors.New("script: --command is required: the host program to run")
+	case runtime.GOOS == "windows":
+		return errors.New("script: --command needs a host with pseudo-terminals (macOS or Linux)")
+	}
+
+	r, err := loadScript(params[0], hostScriptOptions.output, hostOut)
+	if err != nil {
+		return err
+	}
+
+	host, err := termscript.StartHost(exec.Command("/bin/sh", "-c", hostScriptOptions.command), scriptTerminalWidth, scriptTerminalRows)
+	if err != nil {
+		_ = r.captureFile.Close()
+
+		return scriptFailure(errors.New("script: the command can't be started: " + err.Error()))
+	}
+
+	r.host = host
+
+	// An interrupt or a termination stops the script, which hangs the
+	// program up, rather than leaving it running without its terminal.
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+
+	defer signal.Stop(signals)
+
+	go func() {
+		select {
+		case <-signals:
+			r.cancel()
+		case <-r.ctx.Done():
+		}
+	}()
+
+	r.startWith(host)
+
+	return r.finish()
+}

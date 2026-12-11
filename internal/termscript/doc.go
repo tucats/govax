@@ -3,9 +3,11 @@
 // everything the session sends to a capture that a person can read
 // (docs/planning/PHASE-165 - terminal scripts.md).
 //
-// It is a leaf package: it knows nothing of the console, of corevms, or of
-// the machine. cmd/govax (the --script option) and internal/multitest
-// (Go tests) give it a session to drive.
+// It knows nothing of the console, of corevms, or of the machine: it
+// imports only vtscreen and hostpty, both leaves. cmd/govax (the --script
+// option) and internal/multitest (Go tests) give it a session to drive,
+// and HostTerminal is a host program on a pseudo-terminal (the script
+// subcommand).
 //
 // # The key notation
 //
@@ -94,9 +96,12 @@
 // # The Terminals
 //
 // corevms.ScriptTerminal drives a govax terminal line (the console under
-// --script, a multitest user's line); the tests here use a fake
-// (fake_test.go). A Terminal that can't tell when the session waits for
-// input answers false, and its scripts wait for text or WAIT QUIET.
+// --script, a multitest user's line); HostTerminal (host.go), a host
+// program on a pseudo-terminal; the tests here use a fake (fake_test.go).
+// A Terminal that can't tell when the session waits for input answers
+// false, and says so as an InputKnower, so WAIT INPUT fails at once and
+// its scripts wait for text or WAIT QUIET. An Operator that is an
+// Interactor can take the keyboard for INTERACT.
 //
 // # Adding a statement
 //

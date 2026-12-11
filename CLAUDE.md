@@ -318,7 +318,8 @@ this is the map.
   capture's tagged lines (`DecodeCapture` gives back the bytes), the grammar (a
   statement table), and the engine (`Session` over a `Terminal`;
   `corevms.ScriptTerminal` is a govax line's, whose WAIT INPUT is a read armed,
-  output drained, and the system idle). Imports only vtscreen. `govax --script`
+  output drained, and the system idle; `HostTerminal` is a host program's on a
+  pseudo-terminal, for `govax script --command`). Imports only vtscreen and hostpty. `govax --script`
   (`cmd/govax/script.go`) and multitest drive it; examples in `testdata/script165`.
 
 **Configuration.** Settings come from `tucats/gopackages`' `app-cli/settings`

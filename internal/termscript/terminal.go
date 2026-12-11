@@ -43,3 +43,10 @@ type Terminal interface {
 type Breaker interface {
 	Break()
 }
+
+// An InputKnower is a Terminal that can say whether its WaitingForInput
+// means anything. One whose KnowsInput is false (HostTerminal) makes WAIT
+// INPUT fail at once; a Terminal that isn't one is taken to know.
+type InputKnower interface {
+	KnowsInput() bool
+}

@@ -49,6 +49,16 @@ type Operator interface {
 	Fail(f Failure)
 }
 
+// An Interactor is an Operator who can type at the session: INTERACT
+// hands them the keyboard. Interact shows text and returns a channel of
+// the operator's keys, closed when they hand the keyboard back (Ctrl/\
+// under govax); ok is false when there is no one at a keyboard. The keys
+// are fed to the session as they come and aren't kept in the capture,
+// since they may be a password; their echo is.
+type Interactor interface {
+	Interact(text string) (keys <-chan []byte, ok bool)
+}
+
 // Options set up a Session. The zero value is a VT100's 80 × 24 screen,
 // with the capture kept only in the Result.
 type Options struct {
@@ -702,6 +712,14 @@ func (s *Session) WaitScreen(text string, row int, timeout time.Duration) error 
 // WaitInput waits until the session is waiting for keys (Decision 9):
 // WAIT INPUT.
 func (s *Session) WaitInput(timeout time.Duration) error {
+	// A Terminal that says it can't know (a host program's pseudo-
+	// terminal) fails at once, not at the timeout.
+	if k, ok := s.term.(InputKnower); ok && !k.KnowsInput() {
+		s.begin(func() string { return "WAIT INPUT" })
+
+		return s.fail("this terminal can't tell when the session waits for input: wait for text, or use WAIT QUIET")
+	}
+
 	return s.wait(func() string { return "WAIT INPUT" }, timeout, s.term.WaitingForInput,
 		"the session was not waiting for input", "the session ended")
 }
@@ -841,6 +859,58 @@ func (s *Session) messageNotation(text string, show func(string)) error {
 	show(string(b))
 
 	return nil
+}
+
+// Interact hands the keyboard to the operator until they hand it back:
+// INTERACT. Meanwhile the output is taken as it comes, so the operator
+// watches the session as usual. Afterwards, the mark is where the output
+// stands, as after keys a script types. With no operator who can type
+// (an Operator that isn't an Interactor, or one with no keyboard), it is
+// a failure: the script can't go on as its author meant.
+func (s *Session) Interact(text string) error {
+	s.begin(func() string { return "INTERACT \"" + EncodeString([]byte(text)) + "\"" })
+
+	var keys <-chan []byte
+
+	if in, ok := s.opts.Operator.(Interactor); ok {
+		keys, ok = in.Interact(text)
+		if !ok {
+			keys = nil
+		}
+	}
+
+	if keys == nil {
+		return s.fail("no operator at a keyboard to hand it to")
+	}
+
+	tick := time.NewTicker(PollInterval)
+	defer tick.Stop()
+
+	for {
+		changed := s.term.Changed()
+		s.Pump()
+
+		select {
+		case k, open := <-keys:
+			if !open {
+				s.Pump()
+				s.mark = len(s.raw)
+				s.typedAt = len(s.raw)
+				s.event("the operator handed the keyboard back")
+
+				return nil
+			}
+
+			s.term.Feed(k)
+			s.lastOut = time.Now()
+		case <-changed:
+		case <-tick.C:
+		case <-s.ctx.Done():
+			s.Pump()
+
+			return s.stop()
+		}
+	}
 }
 
 // Sleep waits for d of host time: SLEEP.

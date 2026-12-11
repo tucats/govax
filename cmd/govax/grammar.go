@@ -373,6 +373,15 @@ var grammar = []cli.Option{
 		Value:                libraryGrammar,
 	},
 	{
+		LongName:             "script",
+		Description:          "Run a terminal script against a host program on a pseudo-terminal (simh's VAX, say)",
+		OptionType:           cli.Subcommand,
+		Action:               hostScriptCmd,
+		ParametersExpected:   -99,
+		ParameterDescription: "file",
+		Value:                hostScriptGrammar,
+	},
+	{
 		LongName:             "run",
 		Description:          "Run a VAX/VMS executable",
 		OptionType:           cli.Subcommand,

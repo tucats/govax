@@ -563,3 +563,71 @@ func TestDirectCalls(t *testing.T) {
 		t.Errorf("capture ends:\n%s", r.Capture)
 	}
 }
+
+// interactOperator is an Operator at a keyboard: at INTERACT it types
+// its keys, then hands the keyboard back.
+type interactOperator struct {
+	fakeOperator
+	keys  []string
+	texts []string
+}
+
+func (o *interactOperator) Interact(text string) (<-chan []byte, bool) {
+	o.texts = append(o.texts, text)
+
+	ch := make(chan []byte, len(o.keys))
+	for _, k := range o.keys {
+		ch <- []byte(k)
+	}
+
+	close(ch)
+
+	return ch, true
+}
+
+// TestInteract checks INTERACT: the operator's keys go to the session
+// and aren't in the capture, their output is, the keyboard handed back is
+// noted, and a WAIT after it looks only past where the output stood then.
+// With no operator at a keyboard it is a failure.
+func TestInteract(t *testing.T) {
+	t.Parallel()
+
+	term := newFake("Password: ", true,
+		cue{on: "secret\r", send: "\r\nwelcome\r\n$ ", waiting: true},
+		cue{on: "X\r", send: "X\r\nwelcome back\r\n$ ", waiting: true},
+	)
+	op := &interactOperator{keys: []string{"sec", "ret\r"}}
+
+	r := runScript(t, term, Options{Operator: op}, `INTERACT "Log in, then press Ctrl/\ "
+TYPE "X"
+WAIT "welcome"
+`)
+
+	if !r.OK() {
+		t.Fatalf("%v\n%s", r.Failures, r.Capture)
+	}
+
+	if string(term.fed) != "secret\rX\r" || !slices.Equal(op.texts, []string{`Log in, then press Ctrl/\ `}) {
+		t.Errorf("fed %q, shown %q", term.fed, op.texts)
+	}
+
+	wantCapture(t, r,
+		"# script TEST started",
+		": Password:<SP>",
+		`# 1 INTERACT "Log in, then press Ctrl/\ "`,
+		"|",
+		"| welcome",
+		": $<SP>",
+		"# the operator handed the keyboard back",
+		`# 2 TYPE "X"`,
+		"| X",
+		": welcome",
+		`# 3 WAIT "welcome"`,
+		"|  back", // the first "welcome", before the mark, didn't meet it
+		": $<SP>",
+		"# script TEST ended, 0 failures",
+	)
+
+	none := runScript(t, newFake("$ ", true), Options{Operator: &fakeOperator{}}, `INTERACT "log in"`)
+	wantFailures(t, none, Failure{Line: 1, Reason: "no operator at a keyboard to hand it to"})
+}

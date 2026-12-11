@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -87,9 +88,10 @@ const (
 type scriptRun struct {
 	name   string
 	script *termscript.Script
-	line   *corevms.DrivenVirtualLine
+	line   *corevms.DrivenVirtualLine // --script's console line
 	term   *corevms.ScriptTerminal
 	out    *console.TerminalOutput
+	host   *termscript.HostTerminal // the script subcommand's program
 
 	captureFile *os.File
 	capture     *bufio.Writer
@@ -106,6 +108,11 @@ type scriptRun struct {
 	// answers has a value for each Return the operator presses (a
 	// PAUSE's answer); nil when no one can answer.
 	answers chan struct{}
+
+	// interact, while INTERACT holds, takes the operator's keys for the
+	// session; Ctrl/\ closes it. interactMu guards it.
+	interact   chan []byte
+	interactMu sync.Mutex
 
 	restoreInput func()
 	result       chan *termscript.Result
@@ -137,8 +144,23 @@ func prepareScript(args []string, hostOut io.Writer) (*scriptRun, error) {
 		return nil, scriptFailure(vmserrors.New(vmserrors.GOVAX_SCRIPTOPT, "a command or a subcommand"))
 	}
 
-	name := scriptOptions.file
+	r, err := loadScript(scriptOptions.file, scriptOptions.output, hostOut)
+	if err != nil {
+		return nil, err
+	}
 
+	r.line = corevms.NewDrivenVirtualLine("vt100", scriptTerminalWidth, scriptTerminalRows)
+	r.term = corevms.NewScriptTerminal(nil, r.line)
+	r.out = console.NewTerminalOutput(r.line)
+
+	return r, nil
+}
+
+// loadScript reads and parses the script, creates its capture (output, or
+// the script's name with the type .out), and sets up the operator's view.
+// It is --script's and the script subcommand's. hostOut is govax's
+// standard output (or a test's writer).
+func loadScript(name, output string, hostOut io.Writer) (*scriptRun, error) {
 	src, err := os.ReadFile(name)
 	if err != nil {
 		return nil, scriptFailure(fmt.Errorf("the script %s can't be read", rms.QuoteHost(name)))
@@ -154,7 +176,6 @@ func prepareScript(args []string, hostOut io.Writer) (*scriptRun, error) {
 		return nil, scriptFailure(err)
 	}
 
-	output := scriptOptions.output
 	if output == "" {
 		output = defaultCaptureName(name)
 	}
@@ -164,15 +185,11 @@ func prepareScript(args []string, hostOut io.Writer) (*scriptRun, error) {
 		return nil, scriptFailure(fmt.Errorf("the capture %s can't be written", rms.QuoteHost(output)))
 	}
 
-	line := corevms.NewDrivenVirtualLine("vt100", scriptTerminalWidth, scriptTerminalRows)
 	ctx, cancel := context.WithCancel(context.Background())
 
 	r := &scriptRun{
 		name:        name,
 		script:      sc,
-		line:        line,
-		term:        corevms.NewScriptTerminal(nil, line),
-		out:         console.NewTerminalOutput(line),
 		captureFile: f,
 		capture:     bufio.NewWriter(f),
 		report:      hostOut,
@@ -227,10 +244,13 @@ func (r *scriptRun) bind(c *console.Console) {
 // start begins the script, on a goroutine of its own, and, at a terminal,
 // reads the operator's keys. The session's output is taken from the
 // line's first byte, so the capture holds the boot.
-func (r *scriptRun) start() {
+func (r *scriptRun) start() { r.startWith(r.term) }
+
+// startWith begins the script on t, as start describes.
+func (r *scriptRun) startWith(t termscript.Terminal) {
 	r.readOperator()
 
-	sess := termscript.NewSession(r.term, termscript.Options{
+	sess := termscript.NewSession(t, termscript.Options{
 		Name:     r.name,
 		Columns:  scriptTerminalWidth,
 		Rows:     scriptTerminalRows,
@@ -245,8 +265,8 @@ func (r *scriptRun) start() {
 
 		// A session still going when the script ends is hung up, as a
 		// modem's drop would end it, which ends the console's loop.
-		if !r.term.Ended() {
-			r.term.HangUp()
+		if !t.Ended() {
+			t.HangUp()
 		}
 
 		r.result <- res
@@ -273,11 +293,22 @@ func (r *scriptRun) finish() error {
 
 // end is finish's work.
 func (r *scriptRun) end() error {
-	r.term.End()
+	if r.term != nil {
+		r.term.End()
+	}
 
 	res := <-r.result
 
-	r.term.Close()
+	if r.term != nil {
+		r.term.Close()
+	}
+
+	// A host program, hung up when the script ended, has ended or been
+	// killed: its pseudo-terminal is closed.
+	if r.host != nil {
+		_ = r.host.Close()
+	}
+
 	r.cancel()
 
 	if r.restoreInput != nil {
@@ -343,6 +374,10 @@ func (r *scriptRun) readOperator() {
 				return
 			}
 
+			if r.forward(buf[:n]) {
+				continue
+			}
+
 			for _, b := range buf[:n] {
 				switch b {
 				case 0x03:
@@ -356,6 +391,39 @@ func (r *scriptRun) readOperator() {
 			}
 		}
 	}()
+}
+
+// forward gives the operator's keys to the session while INTERACT
+// holds, Ctrl/C among them, as at any terminal; Ctrl/\ hands the keyboard
+// back, and the keys after it in the same read are dropped. It reports
+// whether INTERACT held.
+func (r *scriptRun) forward(keys []byte) bool {
+	r.interactMu.Lock()
+	ch := r.interact
+
+	if ch == nil {
+		r.interactMu.Unlock()
+
+		return false
+	}
+
+	end := bytes.IndexByte(keys, 0x1c)
+	if end >= 0 {
+		keys = keys[:end]
+		r.interact = nil
+	}
+
+	r.interactMu.Unlock()
+
+	if len(keys) > 0 {
+		ch <- bytes.Clone(keys)
+	}
+
+	if end >= 0 {
+		close(ch)
+	}
+
+	return true
 }
 
 // scriptOperator is the engine's Operator: the person at govax's terminal,
@@ -386,6 +454,24 @@ func (o scriptOperator) Pause(text string) bool {
 	}
 
 	return true
+}
+
+// Interact hands the operator the keyboard (INTERACT), when someone is
+// at one: their keys go to the session until they press Ctrl/\.
+func (o scriptOperator) Interact(text string) (<-chan []byte, bool) {
+	if o.r.answers == nil {
+		return nil, false
+	}
+
+	o.r.say(text + " (the keyboard is the session's: press Ctrl/\\ to hand it back)")
+
+	ch := make(chan []byte, 64)
+
+	o.r.interactMu.Lock()
+	o.r.interact = ch
+	o.r.interactMu.Unlock()
+
+	return ch, true
 }
 
 // Fail shows a failure as SCRIPTFAIL, its reason on a REASON line.

@@ -1,0 +1,339 @@
+! tt143.script: Phase 143's terminal probe, its DCL cases S00 to H02, in
+! the terminal scripts' grammar (README.md). Don't edit it: termscript's
+! TestTT143Script writes it from testdata/tt143/tt143.script when
+! GOVAX_TT143_UPDATE=1. A06 is left out (it types Ctrl/E, simh's stop
+! key), and so are TTQIO's cases (they need ttprobe's WAITOR).
+!
+! Run it against simh's VAX, from the repository root:
+!
+!     govax script --command "vax <your simh .ini>" \
+!         --output tt143.out testdata/script165/tt143.script
+!
+! At the INTERACT, attach testdata/disks/tt143-exchange.dsk at sim> as
+! for the probe (testdata/tt143/README.md), boot, log in as SYSTEM,
+! MOUNT DUA1: TT143, @DUA1:[000000]TT143, and at the "$ " prompt press
+! Ctrl/\. Then compare the capture with the probe's log:
+!
+!     GOVAX_TT143_CAPTURE=$PWD/tt143.out go test -run TestTT143Compare ./internal/termscript
+SET KEYDELAY 50
+SET TIMEOUT 20
+INTERACT "Boot VMS, log in as SYSTEM, MOUNT DUA1: TT143, @DUA1:[000000]TT143, then at the $ prompt"
+
+NOTE "CASE S00 the starting point"
+SEND "<CR>"
+WAIT "$ "
+SEND "SHOW TERMINAL<CR>"
+WAIT "$ "
+
+NOTE "CASE A01 text and Return"
+SEND "W ""abc""<CR>"
+WAIT "$ "
+
+NOTE "CASE A02 DEL at the end"
+SEND "W ""abcX<DEL>""<CR>"
+WAIT "$ "
+
+NOTE "CASE A03 Left twice, then overstrike"
+SEND "W ""abcd<ESC>[D<ESC>[DXY""<CR>"
+WAIT "$ "
+
+NOTE "CASE A04 DEL in the middle"
+SEND "W ""abcd""<ESC>[D<ESC>[D<DEL><CR>"
+WAIT "$ "
+
+NOTE "CASE A05 Ctrl/D and Ctrl/F, then Right past the end"
+SEND "W ""abcd""<EOT><EOT><EOT><ACK>X<ESC>[C<ESC>[C<ESC>[C<CR>"
+WAIT "$ "
+
+! A06 is left out: it needs Ctrl/E, simh's stop key.
+
+NOTE "CASE A07 Ctrl/H to the start, Ctrl/A to insert"
+SEND "bc""<BS><SOH>W ""a<CR>"
+WAIT "$ "
+
+NOTE "CASE A08 Ctrl/A in the middle, insert"
+SEND "W ""ad""<ESC>[D<ESC>[D<SOH>bc<CR>"
+WAIT "$ "
+
+NOTE "CASE A09 the next line is overstrike again"
+SEND "W ""xy""<ESC>[D<ESC>[DZ<CR>"
+WAIT "$ "
+
+NOTE "CASE A10 SET TERMINAL/INSERT, then the same keys"
+SEND "SET TERMINAL/INSERT<CR>"
+WAIT "$ "
+SEND "W ""xy""<ESC>[D<ESC>[DZ<CR>"
+WAIT "$ "
+SEND "W ""xy""<ESC>[D<ESC>[D<SOH>Z<CR>"
+WAIT "$ "
+SEND "SET TERMINAL/OVERSTRIKE<CR>"
+WAIT "$ "
+
+NOTE "CASE A11 Ctrl/J at the end, and in the middle"
+SEND "W ""one two<LF>three""<CR>"
+WAIT "$ "
+SEND "W ""one two three""<ESC>[D<ESC>[D<ESC>[D<ESC>[D<ESC>[D<ESC>[D<LF><CR>"
+WAIT "$ "
+
+NOTE "CASE A12 Ctrl/U at the end, and in the middle"
+SEND "junk<NAK>W ""u""<CR>"
+WAIT "$ "
+SEND "junkW ""m""<ESC>[D<ESC>[D<ESC>[D<ESC>[D<ESC>[D<NAK><CR>"
+WAIT "$ "
+
+NOTE "CASE A13 Ctrl/R at the end, and in the middle"
+SEND "W ""rr""<DC2><ESC>[D<ESC>[D<DC2>s<CR>"
+WAIT "$ "
+
+NOTE "CASE A14 Ctrl/X"
+SEND "W ""gone""<CAN>W ""x""<CR>"
+WAIT "$ "
+
+NOTE "CASE A15 Tab"
+SEND "W ""a<HT>b""<CR>"
+WAIT "$ "
+SEND "W ""abc""<ESC>[D<ESC>[D<SOH><HT><CR>"
+WAIT "$ "
+
+NOTE "CASE A16 Ctrl/K, Ctrl/L, Ctrl/W"
+SEND "W ""k<VT>l<FF>w<ETB>""<CR>"
+WAIT "$ "
+
+NOTE "CASE A17 PF1, and an unknown CSI sequence"
+SEND "W ""p<ESC>OPq<ESC>[31~r""<CR>"
+WAIT "$ "
+
+NOTE "CASE A18 SS3 arrows"
+SEND "W ""abcd<ESC>OD<ESC>ODX<ESC>OC""<CR>"
+WAIT "$ "
+
+NOTE "CASE A19 F12, F13, F14"
+SEND "bc""<ESC>[24~<ESC>[26~W ""a<CR>"
+WAIT "$ "
+SEND "W ""one two<ESC>[25~x""<CR>"
+WAIT "$ "
+
+NOTE "CASE A20 Ctrl/V before Ctrl/D, Ctrl/H, Ctrl/U, and Return"
+SEND "W ""v<SYN><EOT>w""<CR>"
+WAIT "$ "
+SEND "W ""v<SYN><BS>w""<CR>"
+WAIT "$ "
+SEND "W ""vv<SYN><NAK>w""<CR>"
+WAIT "$ "
+SEND "W ""v<SYN><CR>"
+WAIT "$ "
+
+NOTE "CASE A21 Ctrl/Z on an empty line, and after text"
+SEND "<SUB>"
+WAIT "$ "
+SEND "W ""z""<SUB>"
+WAIT "$ "
+
+NOTE "CASE A22 Ctrl/C and Ctrl/Y at the prompt, with text"
+SEND "W ""c<ETX>"
+WAIT "$ "
+SEND "W ""y<EM>"
+WAIT "$ "
+
+NOTE "CASE A23 a line longer than the width, and the cursor across the wrap"
+SEND "SET TERMINAL/WIDTH=40<CR>"
+WAIT "$ "
+SEND "W ""0123456789012345678901234567890123456789abcdef""<CR>"
+WAIT "$ "
+SEND "W ""0123456789012345678901234567890123456789abcdef""<ESC>[D<ESC>[D<ESC>[D<ESC>[D<ESC>[D<ESC>[D<ESC>[D<ESC>[D<ESC>[D<ESC>[D<SOH>XY<CR>"
+WAIT "$ "
+SEND "W ""0123456789012345678901234567890123456789abcdef""<BS><ESC>[C<ESC>[C<ESC>[C<ESC>[CQ<DC2><CR>"
+WAIT "$ "
+SEND "SET TERMINAL/WIDTH=80<CR>"
+WAIT "$ "
+
+NOTE "CASE B01 SET TERMINAL/NOLINE_EDITING: DEL, Ctrl/U, Ctrl/R"
+SEND "SET TERMINAL/NOLINE_EDITING<CR>"
+WAIT "$ "
+SEND "W ""abcX<DEL>""<CR>"
+WAIT "$ "
+SEND "junk<NAK>W ""u""<CR>"
+WAIT "$ "
+SEND "W ""rr<DC2>""<CR>"
+WAIT "$ "
+
+NOTE "CASE B02 line editing off: Ctrl/A, Ctrl/D, Ctrl/H, Ctrl/J"
+SEND "W ""a<SOH>b<EOT>c<BS>d<LF>e""<CR>"
+WAIT "$ "
+
+NOTE "CASE B03 line editing off: Left, Up"
+SEND "W ""ab<ESC>[Dc""<CR>"
+WAIT "$ "
+SEND "<ESC>[A"
+WAIT "$ "
+
+NOTE "CASE B04 line editing off: Ctrl/X, Tab, Ctrl/V"
+SEND "W ""gone<CAN>W ""x<HT><SYN><NAK>y""<CR>"
+WAIT "$ "
+SEND "SET TERMINAL/LINE_EDITING<CR>"
+WAIT "$ "
+
+NOTE "CASE C01 RECALL/ERASE, then 25 commands"
+SEND "RECALL/ERASE<CR>"
+WAIT "$ "
+SEND "W ""c01""<CR>"
+WAIT "$ "
+SEND "W ""c02""<CR>"
+WAIT "$ "
+SEND "W ""c03""<CR>"
+WAIT "$ "
+SEND "W ""c04""<CR>"
+WAIT "$ "
+SEND "W ""c05""<CR>"
+WAIT "$ "
+SEND "W ""c06""<CR>"
+WAIT "$ "
+SEND "W ""c07""<CR>"
+WAIT "$ "
+SEND "W ""c08""<CR>"
+WAIT "$ "
+SEND "W ""c09""<CR>"
+WAIT "$ "
+SEND "W ""c10""<CR>"
+WAIT "$ "
+SEND "W ""c11""<CR>"
+WAIT "$ "
+SEND "W ""c12""<CR>"
+WAIT "$ "
+SEND "W ""c13""<CR>"
+WAIT "$ "
+SEND "W ""c14""<CR>"
+WAIT "$ "
+SEND "W ""c15""<CR>"
+WAIT "$ "
+SEND "W ""c16""<CR>"
+WAIT "$ "
+SEND "W ""c17""<CR>"
+WAIT "$ "
+SEND "W ""c18""<CR>"
+WAIT "$ "
+SEND "W ""c19""<CR>"
+WAIT "$ "
+SEND "W ""c20""<CR>"
+WAIT "$ "
+SEND "W ""c21""<CR>"
+WAIT "$ "
+SEND "W ""c22""<CR>"
+WAIT "$ "
+SEND "W ""c23""<CR>"
+WAIT "$ "
+SEND "W ""c24""<CR>"
+WAIT "$ "
+SEND "W ""c25""<CR>"
+WAIT "$ "
+
+NOTE "CASE C02 RECALL/ALL"
+SEND "RECALL/ALL<CR>"
+WAIT "$ "
+
+NOTE "CASE C03 Up past the oldest"
+SEND "<ESC>[A<ESC>[A<ESC>[A<ESC>[A<ESC>[A<ESC>[A<ESC>[A<ESC>[A<ESC>[A<ESC>[A<ESC>[A<ESC>[A<ESC>[A<ESC>[A<ESC>[A<ESC>[A<ESC>[A<ESC>[A<ESC>[A<ESC>[A<ESC>[A<ESC>[A<CR>"
+WAIT "$ "
+
+NOTE "CASE C04 Up, Ctrl/B, then Down past the newest"
+SEND "<ESC>[A<STX><ESC>[B<ESC>[B<ESC>[BW ""d""<CR>"
+WAIT "$ "
+
+NOTE "CASE C05 an edited recalled line"
+SEND "<ESC>[A<ESC>[D<ESC>[D<SOH>X<CR>"
+WAIT "$ "
+
+NOTE "CASE C06 RECALL n, and RECALL text"
+SEND "RECALL 3<CR>"
+WAIT "$ "
+SEND "<CR>"
+WAIT "$ "
+SEND "RECALL RECALL<CR>"
+WAIT "$ "
+SEND "<NAK><CR>"
+WAIT "$ "
+
+NOTE "CASE C07 RECALL out of range, and with no match"
+SEND "RECALL 30<CR>"
+WAIT "$ "
+SEND "RECALL ZZZ<CR>"
+WAIT "$ "
+
+NOTE "CASE C08 RECALL/ERASE, then Up"
+SEND "RECALL/ERASE<CR>"
+WAIT "$ "
+SEND "<ESC>[A<CR>"
+WAIT "$ "
+
+NOTE "CASE D01 Ctrl/O during a TYPE, and the next prompt"
+SEND "TYPE LONG.TXT<CR>"
+WAIT "Line 0005"
+SEND "<SI>"
+WAIT "$ " TIMEOUT 60
+SEND "W ""after""<CR>"
+WAIT "$ "
+
+NOTE "CASE D02 Ctrl/O off and on again"
+SEND "TYPE LONG.TXT<CR>"
+WAIT "Line 0005"
+SEND "<SI>"
+SLEEP 1
+SEND "<SI>"
+WAIT "$ " TIMEOUT 60
+
+NOTE "CASE E01 Ctrl/T with SET CONTROL=T, and with SET NOCONTROL=T"
+SEND "SET CONTROL=T<CR>"
+WAIT "$ "
+SEND "<DC4>"
+SLEEP 2
+SEND "W ""t1""<CR>"
+WAIT "$ "
+SEND "SET NOCONTROL=T<CR>"
+WAIT "$ "
+SEND "W ""t<DC4>2""<CR>"
+WAIT "$ "
+
+NOTE "CASE F01 keys typed ahead during a WAIT"
+SEND "WAIT 00:00:05<CR>"
+SLEEP 1
+SEND "W ""ahead""<CR>"
+WAIT "$ " TIMEOUT 15
+WAIT "$ "
+
+NOTE "CASE F02 Ctrl/X empties the type-ahead"
+SEND "WAIT 00:00:05<CR>"
+SLEEP 1
+SEND "W ""lost""<CAN>W ""kept""<CR>"
+WAIT "$ " TIMEOUT 15
+WAIT "$ "
+
+NOTE "CASE G01 a write while a line is half typed"
+SEND "SPAWN/NOWAIT/NOTIFY @WRITER<CR>"
+WAIT "$ "
+SEND "W ""half"
+SLEEP 8
+SEND " done""<CR>"
+WAIT "$ "
+SLEEP 3
+
+NOTE "CASE G02 a write at an empty prompt"
+SEND "SPAWN/NOWAIT/NOTIFY @WRITER<CR>"
+WAIT "$ "
+SLEEP 8
+SEND "W ""g""<CR>"
+WAIT "$ "
+SLEEP 3
+
+NOTE "CASE H01 SYSGEN's TTY_DEFCHAR and TTY_DEFCHAR2"
+SEND "MCR SYSGEN<CR>"
+WAIT "SYSGEN> "
+SEND "SHOW TTY_DEFCHAR<CR>"
+WAIT "SYSGEN> "
+SEND "SHOW TTY_DEFCHAR2<CR>"
+WAIT "SYSGEN> "
+SEND "EXIT<CR>"
+WAIT "$ "
+
+NOTE "CASE H02 SHOW TERMINAL"
+SEND "SHOW TERMINAL<CR>"
+WAIT "$ "

@@ -2624,13 +2624,17 @@ Mac's keypad is proposed there).
   the key encoder (86 names, each mode's codes from tables 3-4 to 3-8).
 - **`internal/termscript`**, a leaf over vtscreen: the key notation
   shared by scripts and captures, the capture's tagged lines (lossless:
-  `DecodeCapture` gives back the bytes), the grammar (25 statements, a
+  `DecodeCapture` gives back the bytes), the grammar (26 statements, a
   table), and the engine, `Session`, over a `Terminal` interface.
 - **WAIT INPUT**: corevms's `ScriptTerminal` says a session waits for
   keys when a read is armed, the line's output has drained, and the
   system is idle (`System.Idle`), which makes a capture repeatable.
 - **Go tests**: multitest's `RunScript`, `Drive`, and `CompareCapture`,
   on the console's line or a user's.
+- **A host program**: `govax script --command CMD SCRIPT` over a host
+  pseudo-terminal (`termscript.HostTerminal`), with INTERACT to hand the
+  operator the keyboard, for scripts against simh's VAX; Phase 143's
+  probe converted (`testdata/script165/tt143.script`) to check it.
 - **The command line**: `govax --script FILE [--script-output FILE]`,
   the console a virtual VT100, the operator watching at a terminal,
   exit status 0 or 1, and SCRIPTSYNTAX, SCRIPTFAIL, SCRIPTOPT,

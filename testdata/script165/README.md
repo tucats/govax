@@ -128,3 +128,23 @@ ENTER `ESC O M`, PF1 to PF4 `ESC O P` to `S`, the arrows `ESC O A` to
 - PF4: the region reset, the cursor on line 24, then CR LF scrolls the
   whole screen once, so `PF4 TO EXIT` is on line 23 and DCL's `$ ` on
   line 24, the cursor at 24,3.
+
+## tt143.script
+
+Phase 143's terminal probe (`testdata/tt143`), its DCL cases S00 to H02,
+in the terminal scripts' grammar, for `govax script --command` against
+simh's VAX. termscript's `TestTT143Script` writes it from
+`testdata/tt143/tt143.script` (`GOVAX_TT143_UPDATE=1`) and fails when it
+is out of date: each CASE becomes a NOTE, each SEND and WAIT the same
+keys and text in the key notation, with the probe's pacing (`SET
+KEYDELAY 50`, `SET TIMEOUT 20`). A06 is left out (it types Ctrl/E,
+simh's stop key), and so are TTQIO's cases R01 to R20 (ttprobe's WAITOR
+has no form here). An INTERACT at the top lets the person running it
+boot VMS and log in, as ttprobe left that to them before Ctrl/\.
+
+The script's opening comment says how to run it. `TestTT143Compare`
+(given `GOVAX_TT143_CAPTURE`) then holds the capture to
+`vax/tt143.raw`, case by case, with line ends and fill brought to one
+form; E01 (Ctrl/T's status line) and G01 and G02 (a subprocess's write)
+depend on the moment and are only reported. `TestTT143CompareSelf`
+checks that comparison's splitting and decoding against the log itself.

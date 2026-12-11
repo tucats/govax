@@ -123,6 +123,14 @@ var statements = []*stmtDef{
 	{words: []string{"PAUSE"}, args: []argKind{argString}, run: func(s *Session, st *Statement) error {
 		return s.messageNotation(st.Strings[0], s.Pause)
 	}},
+	{words: []string{"INTERACT"}, args: []argKind{argString}, run: func(s *Session, st *Statement) error {
+		text, err := s.decode(st.Strings[0])
+		if err != nil {
+			return err
+		}
+
+		return s.Interact(string(text))
+	}},
 	{words: []string{"SLEEP"}, args: []argKind{argNumber}, run: func(s *Session, st *Statement) error {
 		return s.Sleep(seconds(st.Numbers[0]))
 	}},
