@@ -46,8 +46,15 @@ const tt143Header = `! tt143.script: Phase 143's terminal probe, its DCL cases S
 ! Ctrl/\. Then compare the capture with the probe's log:
 !
 !     GOVAX_TT143_CAPTURE=$PWD/tt143.out go test -run TestTT143Compare ./internal/termscript
+!
+! ttprobe typed keys 50 ms apart and waited 50 ms after a SEND's last key
+! too, so each SEND here is followed by SLEEP 0.05: the WAIT after it then
+! sees what ttprobe's saw, and each case's NOTE falls after that case's
+! output, where ttprobe's CASE marker fell. A failed WAIT doesn't end the
+! run (SET FAILURE CONTINUE): some cases depend on timing (D02).
 SET KEYDELAY 50
 SET TIMEOUT 20
+SET FAILURE CONTINUE
 INTERACT "Boot VMS, log in as SYSTEM, MOUNT DUA1: TT143, @DUA1:[000000]TT143, then at the $ prompt"
 `
 
@@ -128,7 +135,7 @@ func tt143Convert(src string) (string, error) {
 
 			text := strings.ReplaceAll(EncodeString(b), `"`, `""`)
 			if word == "SEND" {
-				fmt.Fprintf(&cur, "SEND \"%s\"\n", text)
+				fmt.Fprintf(&cur, "SEND \"%s\"\nSLEEP 0.05\n", text)
 			} else if s[2] != "" {
 				fmt.Fprintf(&cur, "WAIT \"%s\" TIMEOUT %s\n", text, s[2])
 			} else {
@@ -222,9 +229,16 @@ func TestTT143Script(t *testing.T) {
 }
 
 // tt143Varies are the cases whose output depends on the moment, not on
-// the keys: Ctrl/T's status line (the time and the counts), and a
+// the keys: where in LONG.TXT's lines Ctrl/O takes effect (D01, D02:
+// VMS writes the file as fast as it can, so how far it has got when the
+// key comes is a matter of timing; on the author's first run the two
+// sides matched byte for byte up to that point), whether TYPE ends before
+// D02's second Ctrl/O (on the author's
+// first run it did, and the prompt came before the second Ctrl/O, which
+// ttprobe's WAIT still saw but termscript's mark, moved by the keys,
+// doesn't), Ctrl/T's status line (the time and the counts), and a
 // subprocess's write landing in a line half typed.
-var tt143Varies = map[string]bool{"E01": true, "G01": true, "G02": true}
+var tt143Varies = map[string]bool{"D01": true, "D02": true, "E01": true, "G01": true, "G02": true}
 
 // TestTT143Compare holds a capture of tt143.script run against simh's VAX
 // (GOVAX_TT143_CAPTURE names it; the test is skipped without it) to the
@@ -309,7 +323,11 @@ func tt143CaptureCases(capture string) (*tt143Cases, error) {
 	)
 
 	end := func() error {
+		// What comes before the first case (the boot, the login) is no
+		// case's.
 		if id == "" {
+			part.Reset()
+
 			return nil
 		}
 
@@ -436,6 +454,9 @@ func TestTT143CompareSelf(t *testing.T) {
 
 	w := NewCaptureWriter(&buf)
 	_ = w.Event("script tt143.script started")
+	_ = w.Event(`1 INTERACT "log in"`)
+	_, _ = w.Write([]byte("Username: SYSTEM\r\nPassword: \r\n$ "))
+	_ = w.Event("the operator handed the keyboard back")
 
 	for i, id := range []string{"S00", "A01", "A02", "A03", "A10", "B01", "C01", "D01", "H01"} {
 		order = append(order, id)

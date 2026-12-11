@@ -1146,6 +1146,34 @@ both packages.
      govax can tell the keypad's keys from the main keyboard's, which
      decides how a mapping could work.
 
+- **The author's checklist, first results** (2026-12-11). Steps 1 to 5
+  ran as the checklist says. Step 6: the INTERACT went well (simh
+  booted, the login, MOUNT, and TT143.COM typed by the author, the
+  keyboard handed back with Ctrl/\). The script then stopped at D02's
+  last WAIT, `"$ "` not seen in 60 seconds, after cases S00 to D01. Three
+  things, all in the conversion and the comparison, none in the engine:
+  1. **D02 depends on timing.** VMS finished the TYPE, output off,
+     during the probe's `SLEEP 1`, and wrote the prompt before the
+     second Ctrl/O. ttprobe's WAIT would still have seen that `$ `:
+     it moves its mark only at a match. termscript's mark also moves
+     when keys are typed (Decision 3), so its WAIT didn't. Decision 3
+     stays; the conversion now has `SET FAILURE CONTINUE`, so one such
+     case doesn't end the run, and D02 is among the cases reported, not
+     failed (`tt143Varies`).
+  2. **The cases' boundaries were shifted.** ttprobe waited its 50 ms
+     key gap after a SEND's last key too, and SET KEYDELAY has no gap
+     after the last key. So a WAIT `"$ "` met early (on the `$ ` of a
+     recall's echo, say) let the next case's NOTE come before the case's
+     last output, and 32 of 37 cases began with the case before's tail.
+     The conversion now puts `SLEEP 0.05` after each SEND.
+  3. **The comparison had a bug.** Output before the first case (the
+     boot and the login) was counted in S00. Fixed, and
+     `TestTT143CompareSelf` now has such output.
+  With the cases joined, the first run's S00 to C08 and D01's start are
+  VMS's own bytes, 5422 of them, up to where D01's Ctrl/O took effect,
+  mid-line in output VMS writes as fast as it can, which is timing too:
+  D01 joins `tt143Varies`. Step 6 is to run again with the new script.
+
 ## Where things stand
 
 **Proposed: keyboard mapping** (the author's request, 2026-12-11; where
