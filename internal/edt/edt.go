@@ -120,6 +120,10 @@ type session struct {
 
 	buffers *buffer.Set
 
+	// previous names the buffer that was current before the last change
+	// of buffer, "" before the first: LAST's (ranges.go).
+	previous string
+
 	// summary is SET [NO]SUMMARY: whether EXIT and WRITE show the file
 	// they wrote and its count of lines.
 	summary bool

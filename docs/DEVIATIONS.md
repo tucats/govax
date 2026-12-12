@@ -3609,9 +3609,10 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     input's output takes its directory and type for a bare name, and a host file
     keeps neither sequence numbers nor a fixed format.
   - **Line mode** (subtask 5): the least letters of INSERT, SET, SHOW, THRU, and every
-    qualifier; a word that isn't a range keyword, and a line starting with a character
+    qualifier *(Resolved in Phase 167: testdata/edt167's Z01 and Z02)*; a word that
+    isn't a range keyword, and a line starting with a character
     that starts nothing, are "Unexpected characters after end of command"; BEFORE at
-    the first line shows nothing; `/STAY` with a buffer leaves the current buffer as
+    the first line shows nothing *(Resolved in Phase 167: it shows that line)*; `/STAY` with a buffer leaves the current buffer as
     it was; a string is found on the current line from its start; `/BRIEF` counts a
     tab as one character; a line is broken at the width in a procedure too; a
     procedure's insert state ends at the input's end.
@@ -3624,3 +3625,21 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     the journal) are listed in `TestEDT166Oracle`'s `edt166Theirs`.
 - **Status**: open. Phase 167's probe takes up the line mode items; Phase 171 the
   journal and startup files.
+
+### [Phase 167] EDT's line mode
+
+- **Where**: `internal/edt` (`ranges.go`, `line.go`); `internal/dclcmd/edt.go`. The
+  phase is `docs/planning/PHASE-167 - EDT line mode.md`; its probe ran on VMS 7.1
+  (`testdata/edt167`), and `internal/edt`'s transcripts hold line mode to it.
+- **What**: rules the probe didn't settle, chosen and unconfirmed:
+  - **Ranges** (subtask 2): BEFORE at the first line is that line for every command,
+    as TYPE shows it (a DELETE BEFORE there would delete it); `+n` and `-n` at a
+    range's end count from the current line, not the range's first (only `. THRU +2`
+    was tried, where the two are the same); LAST takes no ALL, AND, or comma after it;
+    after `TYPE ALL` finding nothing the current line is the range's first, as when it
+    finds lines; `/SA` is the shortest `/SAVE`.
+  - **Ctrl/C in a long TYPE** (subtask 2): EDT stops after the line it is showing,
+    where VMS's stopped in the middle of one, and a Ctrl/C is seen only once the
+    terminal's driver has noted it, which a TYPE that is quick in Go may finish
+    before.
+- **Status**: open.

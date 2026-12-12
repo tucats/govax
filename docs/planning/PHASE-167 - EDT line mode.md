@@ -1,6 +1,6 @@
 # Phase 167 — EDT: line mode
 
-**Status:** planned 2026-12-11; begun 2026-12-11 (subtask 1 done
+**Status:** planned 2026-12-11; begun 2026-12-11 (subtasks 1 and 2 done
 2026-12-11).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
@@ -65,7 +65,7 @@ missing (it says so), and the help (Phase 171).
    number naming no line for TYPE and for the others; the current line
    after TYPE; the null command between semicolons; Ctrl/C's "Aborted
    by CTRL/C"; the command and qualifier minimums of "The probe's run",
-   10, as table rows.
+   10, as table rows. (done 2026-12-11)
 3. **Buffers**: `=name` and `BUFFER name` by the name rules, made when
    named; FIND (lines, strings from after the last match, buffers,
    `=MAIN .`); CLEAR and its errors; SHOW BUFFER's order, layout, and
@@ -612,8 +612,16 @@ waits). It answers what the first run left open:
 ## Where things stand
 
 Subtask 1 is done: the three runs' findings and the decisions are
-above, and subtasks 2 to 10 are rewritten from them. Subtask 2 is
-next.
+above, and subtasks 2 to 10 are rewritten from them. Subtask 2 is done
+(ranges as lists of lines, the command line, the command and qualifier
+tables); subtask 3 (buffers) is next.
+
+For the author to try (subtask 2): at a govax terminal, `EDIT/EDT` a
+file of some thousands of lines, `TYPE WHOLE`, and Ctrl/C while it
+scrolls. EDT should stop, the driver's Cancel shown, then "Aborted by
+CTRL/C" and the `*` prompt; `TYPE .` should show the range's first
+line. A TYPE that ends before the Ctrl/C is seen is govax's deviation
+(DEVIATIONS.md, Phase 167), not a failure.
 
 ## Progress log
 
@@ -643,3 +651,37 @@ next.
   with any numbers (equal ones too), INCLUDE's `*` taking the input's
   name, FILL's inclusive width and nine numberings for subtask 7 to fit.
   Decision 6 extended.
+- Subtask 2 done. The range specifier is its own file,
+  `internal/edt/ranges.go`: a range is a `lineList` (its buffer, the
+  indices in the order named, the line the current line becomes, and
+  whether it was a number naming no line), from one parser every command
+  will share. It has R01's and R02's forms: FOR and `#`, AND and commas,
+  ALL after any range or alone, LAST (the session keeps the buffer that
+  was current before the last change, `session.previous`, set by
+  `selectBuffer`), SELECT's and ORIGINAL's messages with the current line
+  shown (`cmdError.current`, which "String was not found" now uses too),
+  a line plus or minus lines (`"Lunch"-1`, `END-1`, `25 -5`), `+` and `-`
+  alone, a number running into a word refused at the word, a string at
+  a range's end searched for from the range's first line, and the
+  current line left there when it isn't found. `existing` and `span`
+  are what the commands to come take of a range. `buffer.ParseNumber`
+  cuts a fraction past five places and takes any whole part.
+- The command line: the null command before a `;` is Return, a `;` at
+  the end is nothing (Z01); a command's word that runs into a digit or
+  `_` is no command. `lineCommands` has a row for every command with
+  Z01's least letters (SET is now SE), those not yet done with no `run`,
+  refused as "Unrecognized command" as before. Qualifiers have Z02's
+  least letters in `qualifierLeast` (`/S` and `/N` name none);
+  `/BRIEF:0` is 10.
+- Ctrl/C in a long TYPE: a Terminal that is an `Interrupter` says a
+  Ctrl/C came while EDT was busy; TYPE stops after the line, writes CR
+  LF and "Aborted by CTRL/C". `dclcmd`'s terminal answers from
+  `CommandIO.Cancelled`. Logged in DEVIATIONS.md with the unconfirmed
+  range rules (BEFORE at the first line for other commands, `+n` at a
+  range's end, LAST with ALL or AND, the current line after an ALL that
+  finds nothing, `/SA`); Phase 166's entry marks its least-letters and
+  BEFORE items resolved.
+- Tests: `ranges_test.go` replays R01, R02, X03's LAST (buffers changed
+  by TYPE until FIND is done), Z01's and Z02's command-line cases, and
+  an aborted TYPE; Phase 166's transcripts and `TestEDT166Oracle` are
+  unchanged.

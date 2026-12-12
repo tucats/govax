@@ -8,17 +8,18 @@ import (
 	"github.com/tucats/govax/internal/edt/buffer"
 )
 
-// This file is line mode's commands (the manual's Part III) as Phase 166
-// has them: the parser's frame, the range specifier as testdata/edt166
-// uses it, TYPE and the implied TYPE, INSERT, EXIT, QUIT, and SET and
-// SHOW SUMMARY. Phase 167 completes the rest.
+// This file is line mode's commands (the manual's Part III): the parser's
+// frame, TYPE and the implied TYPE, INSERT, EXIT, QUIT, and SET and SHOW
+// SUMMARY; ranges.go is the range specifier. Phase 167 completes the rest.
 //
 // A line holds one command or several, each after a ";" (TYPE 1; TYPE 3).
 // A command is a word, which may be shortened (T, TY, TYP are TYPE), then
 // what the command takes; a line that starts with a range (4, 2 THRU 3,
 // %WHOLE, =PASTE, "string") is the implied TYPE, and an empty line shows
-// the next line. A command EDT can't take is a caret under where it went
-// wrong, counting the "*" prompt as column 1, and the reason:
+// the next line, as does an empty command before a ";" (TYPE 5;;TYPE 6
+// shows 5, 6, and 6; testdata/edt167's Z01). A command EDT can't take is
+// a caret under where it went wrong, counting the "*" prompt as column 1,
+// and the reason:
 //
 //	*TYPE 2 3
 //	        ^
@@ -38,11 +39,40 @@ const (
 )
 
 // cmdError is a command EDT can't take: its reason, and the index in the
-// line the caret goes under. A string not found has no caret: EDT says so
-// and shows the current line.
+// line the caret goes under. Some have no caret (current): EDT says why,
+// and shows the current line (a string not found, SELECT's "No select
+// range active").
 type cmdError struct {
-	msg string
-	pos int
+	msg     string
+	pos     int
+	current bool
+}
+
+// errAborted is what EDT says when a Ctrl/C stops a command that shows
+// lines (testdata/edt167's N01).
+const errAborted = "Aborted by CTRL/C"
+
+// Interrupter is a Terminal that can say a Ctrl/C was typed while EDT was
+// busy rather than reading: a long TYPE stops at it. A Terminal that isn't
+// one is never interrupted.
+type Interrupter interface {
+	// Interrupted reports whether a Ctrl/C was typed since EDT last read
+	// a line or asked, and forgets it.
+	Interrupted() bool
+}
+
+// interrupted reports whether a Ctrl/C was typed meanwhile (Interrupter).
+func (s *session) interrupted() bool {
+	i, ok := s.term.(Interrupter)
+
+	return ok && i.Interrupted()
+}
+
+// abort says a Ctrl/C stopped the command: after the driver's Cancel echo,
+// CR LF, then the message.
+func (s *session) abort() {
+	s.lead = leadCancelled
+	s.write(errAborted + "\n")
 }
 
 // scanner is a command line being read.
@@ -83,6 +113,16 @@ func (sc *scanner) expectEnd() *cmdError {
 	return &cmdError{msg: errUnexpected, pos: sc.pos}
 }
 
+// commandWord reads a command's word: its letters, in capitals, and
+// false if a digit or "_" runs on from them (T3 and TYPE3 are no
+// commands; testdata/edt167's Z01).
+func (sc *scanner) commandWord() (string, bool) {
+	w := sc.word()
+	c := sc.peek()
+
+	return w, !isDigit(c) && c != '_'
+}
+
 // word reads the letters at the scanner, in capitals.
 func (sc *scanner) word() string {
 	start := sc.pos
@@ -114,23 +154,45 @@ func abbreviates(word, name string, least int) bool {
 }
 
 // lineCommand is one of line mode's commands: its name, the fewest
-// letters that name it (A.5, A.6: T is TYPE, EX is EXIT, QUIT is only
-// QUIT; the rest unconfirmed), and what it does, given the line after
-// its name. It reports whether it ended the session.
+// letters that name it (testdata/edt167's Z01: C is CHANGE, CO COPY, CL
+// CLEAR, D DELETE, DEF DEFINE, F and FIN FIND, FIL FILL, I and IN INSERT,
+// INC INCLUDE, R and RE REPLACE, RES RESEQUENCE, S SUBSTITUTE, SE SET, T
+// TYPE, TA TAB, WR WRITE, QUIT only QUIT), and what it does, given the
+// line after its name. It reports whether it ended the session. A command
+// whose run is nil isn't done yet: EDT says "Unrecognized command", as for
+// a word that is no command.
 type lineCommand struct {
 	name  string
 	least int
 	run   func(s *session, sc *scanner) (bool, *cmdError)
 }
 
-// lineCommands are the commands Phase 166 knows.
+// lineCommands are line mode's commands. No two share a shortening: a word
+// names the one command it abbreviates.
 var lineCommands = []lineCommand{
+	{"CHANGE", 1, nil},
+	{"CLEAR", 2, nil},
+	{"COPY", 2, nil},
+	{"DEFINE", 3, nil},
+	{"DELETE", 1, nil},
 	{"EXIT", 2, (*session).exitCommand},
+	{"FILL", 3, nil},
+	{"FIND", 1, nil},
+	{"HELP", 1, nil},
+	{"INCLUDE", 3, nil},
 	{"INSERT", 1, (*session).insertCommand},
+	{"MOVE", 1, nil},
+	{"NEXT", 1, nil},
+	{"PRINT", 1, nil},
 	{"QUIT", 4, (*session).quitCommand},
-	{"SET", 3, (*session).setCommand},
+	{"REPLACE", 1, nil},
+	{"RESEQUENCE", 3, nil},
+	{"SET", 2, (*session).setCommand},
 	{"SHOW", 2, (*session).showCommand},
+	{"SUBSTITUTE", 1, nil},
+	{"TAB", 2, nil},
 	{"TYPE", 1, (*session).typeCommand},
+	{"WRITE", 2, nil},
 }
 
 // commandLine does a line's commands, reporting whether one ended the
@@ -164,7 +226,10 @@ func (s *session) commandLine(text string) bool {
 		}
 
 		sc.pos++ // the ";"
-		if sc.ended() && sc.pos >= len(text) {
+
+		// A ";" at the line's end ends it (TYPE 7; shows 7 once).
+		sc.blanks()
+		if sc.pos >= len(text) {
 			return false
 		}
 	}
@@ -172,8 +237,8 @@ func (s *session) commandLine(text string) bool {
 
 // refuse says why a command can't be taken.
 func (s *session) refuse(err *cmdError) {
-	if err.msg == errNotFound {
-		s.write(errNotFound + "\n")
+	if err.current {
+		s.write(err.msg + "\n")
 
 		b := s.buffers.Current()
 		s.showLine(b, b.Current(), 0)
@@ -191,14 +256,20 @@ func (s *session) command(sc *scanner) (bool, *cmdError) {
 	c := sc.peek()
 
 	switch {
-	case c == 0 || c == ';':
+	case c == 0:
+		return false, nil
+
+	case c == ';':
+		// An empty command before a ";" is Return alone.
+		s.nextLine()
+
 		return false, nil
 
 	case isLetter(c):
-		word := sc.word()
+		word, ok := sc.commandWord()
 
 		for _, cmd := range lineCommands {
-			if abbreviates(word, cmd.name, cmd.least) {
+			if ok && cmd.run != nil && abbreviates(word, cmd.name, cmd.least) {
 				return cmd.run(s, sc)
 			}
 		}
@@ -229,12 +300,6 @@ func (s *session) nextLine() {
 	s.showLine(b, b.Current(), 0)
 }
 
-// lineRange is a range of lines, from and to by index, to at most the
-// buffer's end (shown as [EOB]); to before from is no lines.
-type lineRange struct {
-	from, to int
-}
-
 // bufferSpec reads a buffer specifier (=name), giving the buffer it names
 // (made if need be), or nil for none.
 func (s *session) bufferSpec(sc *scanner) (*buffer.Buffer, *cmdError) {
@@ -258,180 +323,6 @@ func (s *session) bufferSpec(sc *scanner) (*buffer.Buffer, *cmdError) {
 	return s.buffers.Find(sc.text[start:sc.pos]), nil
 }
 
-// rangeSpec reads a range of b's lines (the manual's range specifier, as
-// far as Phase 166 has it), reporting false when there is none.
-func (s *session) rangeSpec(sc *scanner, b *buffer.Buffer) (lineRange, bool, *cmdError) {
-	if sc.ended() || sc.peek() == '/' {
-		return lineRange{}, false, nil
-	}
-
-	// A word range may follow a "%", as the implied TYPE's must.
-	save := sc.pos
-	if sc.peek() == '%' {
-		sc.pos++
-	}
-
-	if isLetter(sc.peek()) {
-		cur := b.Current()
-
-		switch sc.word() {
-		case "WHOLE":
-			return lineRange{0, b.Len()}, true, nil
-		case "REST":
-			return lineRange{cur, b.Len()}, true, nil
-		case "BEFORE":
-			return lineRange{0, cur - 1}, true, nil
-		}
-	}
-
-	sc.pos = save
-	if sc.peek() == '%' {
-		sc.pos++
-	}
-
-	from, err := s.single(sc, b, false)
-	if err != nil {
-		return lineRange{}, false, err
-	}
-
-	sc.blanks()
-
-	switch {
-	case sc.peek() == ':':
-		sc.pos++
-	case isLetter(sc.peek()):
-		save := sc.pos
-		if !abbreviates(sc.word(), "THRU", 4) {
-			sc.pos = save
-
-			return lineRange{from, from}, true, nil
-		}
-	default:
-		return lineRange{from, from}, true, nil
-	}
-
-	// TYPE 2 THRU is TYPE 2 (A.5's C01).
-	if sc.ended() || sc.peek() == '/' {
-		return lineRange{from, from}, true, nil
-	}
-
-	to, err := s.single(sc, b, true)
-	if err != nil {
-		return lineRange{}, false, err
-	}
-
-	// A range backwards is its first line (TYPE 5 THRU 2).
-	return lineRange{from, max(to, from)}, true, nil
-}
-
-// single reads one line of a range: a line number, ".", +n, -n, BEGIN,
-// END, or a string. A number is the first line numbered at or after it,
-// or as a range's end (asEnd) the last numbered at or before it (TYPE 2.5
-// is line 3; TYPE 2 THRU 99 ends at the last line, not [EOB]).
-func (s *session) single(sc *scanner, b *buffer.Buffer, asEnd bool) (int, *cmdError) {
-	sc.blanks()
-	start := sc.pos
-	cur := b.Current()
-	c := sc.peek()
-
-	switch {
-	case isDigit(c) || c == '.' && sc.pos+1 < len(sc.text) && isDigit(sc.text[sc.pos+1]):
-		text := sc.digits()
-		if sc.peek() == '.' {
-			sc.pos++
-			text += "." + sc.digits()
-		}
-
-		n, ok := buffer.ParseNumber(text)
-		if !ok {
-			return 0, &cmdError{msg: errUnexpected, pos: start}
-		}
-
-		i := b.AtOrAfter(n)
-		if l, found := b.Line(i); asEnd && (!found || l.Num != n) {
-			i--
-		}
-
-		return i, nil
-
-	case c == '.':
-		sc.pos++
-
-		return cur, nil
-
-	case c == '"' || c == '\'':
-		return s.searchSpec(sc, b, false)
-
-	case c == '+' || c == '-':
-		sc.pos++
-
-		if q := sc.peek(); q == '"' || q == '\'' {
-			return s.searchSpec(sc, b, c == '-')
-		}
-
-		n, err := strconv.Atoi(sc.digits())
-		if err != nil {
-			return 0, &cmdError{msg: errUnexpected, pos: sc.pos}
-		}
-
-		if c == '-' {
-			return max(cur-n, 0), nil
-		}
-
-		return min(cur+n, b.Len()), nil
-
-	case isLetter(c):
-		switch sc.word() {
-		case "BEGIN":
-			return 0, nil
-		case "END":
-			return b.Len(), nil
-		}
-	}
-
-	return 0, &cmdError{msg: errUnexpected, pos: start}
-}
-
-// searchSpec reads a quoted string and finds the line holding it: on or
-// after the current line, or (back) before it. A string with no closing
-// quote is the rest of the line (A.5's C01). The search is SET SEARCH
-// GENERAL's, case ignored (Phase 167 has the rest of SET SEARCH, and
-// where in the line the last string was found).
-func (s *session) searchSpec(sc *scanner, b *buffer.Buffer, back bool) (int, *cmdError) {
-	quote := sc.text[sc.pos]
-	sc.pos++
-
-	end := strings.IndexByte(sc.text[sc.pos:], quote)
-	if end < 0 {
-		end = len(sc.text) - sc.pos
-	}
-
-	want := strings.ToLower(sc.text[sc.pos : sc.pos+end])
-	sc.pos = min(sc.pos+end+1, len(sc.text))
-
-	holds := func(i int) bool {
-		l, _ := b.Line(i)
-
-		return strings.Contains(strings.ToLower(l.Text), want)
-	}
-
-	if back {
-		for i := b.Current() - 1; i >= 0; i-- {
-			if holds(i) {
-				return i, nil
-			}
-		}
-	} else {
-		for i := b.Current(); i < b.Len(); i++ {
-			if holds(i) {
-				return i, nil
-			}
-		}
-	}
-
-	return 0, &cmdError{msg: errNotFound}
-}
-
 // qualifier is one of a command's qualifiers, as given: its name, where
 // it was, and its values (/BRIEF:4, /SEQUENCE:100:10).
 type qualifier struct {
@@ -439,9 +330,21 @@ type qualifier struct {
 	values []int
 }
 
-// qualifiers reads a command's qualifiers, each named by any shortening
-// of one of names that names no other (unconfirmed: VMS's EDT's shortest
-// forms are Phase 167's probe's).
+// qualifierLeast is the fewest letters that name each of line mode's
+// qualifiers, the same for every command (testdata/edt167's Z02: /B, /D,
+// /Q, /ST, /SEQ, /NOT; /S and /N name none). /SA for SAVE is unconfirmed.
+var qualifierLeast = map[string]int{
+	"BRIEF":     1,
+	"DUPLICATE": 1,
+	"NOTYPE":    3,
+	"QUERY":     1,
+	"SAVE":      2,
+	"SEQUENCE":  3,
+	"STAY":      2,
+}
+
+// qualifiers reads a command's qualifiers, each one of names, named by its
+// shortening of at least qualifierLeast's letters.
 func qualifiers(sc *scanner, names ...string) ([]qualifier, *cmdError) {
 	var quals []qualifier
 
@@ -458,7 +361,7 @@ func qualifiers(sc *scanner, names ...string) ([]qualifier, *cmdError) {
 		var matched []string
 
 		for _, n := range names {
-			if word != "" && strings.HasPrefix(n, word) {
+			if abbreviates(word, n, max(qualifierLeast[n], 1)) {
 				matched = append(matched, n)
 			}
 		}
@@ -487,8 +390,10 @@ func qualifiers(sc *scanner, names ...string) ([]qualifier, *cmdError) {
 
 // typeCommand is TYPE, and the implied TYPE: the range's lines shown, the
 // current line made its first unless /STAY; with no range the current
-// line, with a buffer and no range the whole buffer. /BRIEF[:n] shows n
-// characters of each line's text, 10 unless given (A.5's T01).
+// line, with a buffer and no range the whole buffer. A range of no lines
+// (ALL finding none) shows [EOB]. /BRIEF[:n] shows n characters of each
+// line's text, 10 unless given or 0 (A.5's T01, testdata/edt167's Z02).
+// A Ctrl/C stops it (N01).
 func (s *session) typeCommand(sc *scanner) (bool, *cmdError) {
 	named, err := s.bufferSpec(sc)
 	if err != nil {
@@ -507,10 +412,11 @@ func (s *session) typeCommand(sc *scanner) (bool, *cmdError) {
 
 	switch {
 	case given:
+		b = r.buf
 	case named != nil:
-		r = lineRange{0, b.Len()}
+		r = lineList{buf: b, lines: spanOf(0, b.Len())}
 	default:
-		r = lineRange{b.Current(), b.Current()}
+		r = lineList{buf: b, lines: []int{b.Current()}, first: b.Current()}
 	}
 
 	quals, err := qualifiers(sc, "BRIEF", "STAY")
@@ -528,7 +434,7 @@ func (s *session) typeCommand(sc *scanner) (bool, *cmdError) {
 		switch q.name {
 		case "BRIEF":
 			brief = 10
-			if len(q.values) > 0 {
+			if len(q.values) > 0 && q.values[0] > 0 {
 				brief = q.values[0]
 			}
 		case "STAY":
@@ -537,22 +443,35 @@ func (s *session) typeCommand(sc *scanner) (bool, *cmdError) {
 	}
 
 	if !stay {
-		s.buffers.Select(b.Name())
-
-		if r.from <= r.to {
-			b.SetCurrent(r.from)
-		}
+		s.selectBuffer(b)
+		b.SetCurrent(r.first)
 	}
 
-	for i := r.from; i <= r.to; i++ {
+	if len(r.lines) == 0 {
+		s.showLine(b, b.Len(), 0)
+	}
+
+	for _, i := range r.lines {
 		s.showLine(b, i, brief)
 
-		if i >= b.Len() {
+		if s.interrupted() {
+			s.abort()
+
 			break
 		}
 	}
 
 	return false, nil
+}
+
+// selectBuffer makes b the current buffer, the one it replaces kept for
+// LAST (ranges.go's lastLine).
+func (s *session) selectBuffer(b *buffer.Buffer) {
+	if cur := s.buffers.Current(); cur != b {
+		s.previous = cur.Name()
+	}
+
+	s.buffers.Select(b.Name())
 }
 
 // insertPrompt is the insert state's prompt, after its CR: the blanks of
@@ -582,8 +501,10 @@ func (s *session) insertCommand(sc *scanner) (bool, *cmdError) {
 		return false, err
 	}
 
-	if !given {
-		r = lineRange{b.Current(), b.Current()}
+	if given {
+		b = r.buf
+	} else {
+		r = lineList{buf: b, first: b.Current()}
 	}
 
 	var texts []string
@@ -598,8 +519,8 @@ func (s *session) insertCommand(sc *scanner) (bool, *cmdError) {
 		return false, err
 	}
 
-	s.buffers.Select(b.Name())
-	b.SetCurrent(r.from)
+	s.selectBuffer(b)
+	b.SetCurrent(r.first)
 
 	if !oneLine {
 		var stopped bool

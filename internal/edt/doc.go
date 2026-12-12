@@ -52,7 +52,10 @@
 // probe: internal/multitest's TestEDT166Oracle types the probe's keys at
 // govax and compares what EDT shows with what VMS's did, case by case;
 // this package's tests hold line mode's bytes to the probe's exactly.
-// Phase 167 has the rest of line mode.
+// Phase 167 has the rest of line mode; its subtask 2 gives the range
+// specifier every form (ranges.go: a range is a list of lines, shared by
+// every command) and the command line its null command and its tables of
+// least letters.
 //
 // # Files
 //

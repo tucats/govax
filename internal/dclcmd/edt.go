@@ -158,6 +158,14 @@ func (t *edtTerminal) Write(text string) {
 	fmt.Fprint(t.c.Out, text)
 }
 
+// Interrupted reports whether a Ctrl/C was typed while EDT was busy
+// (edt.Interrupter): a long TYPE stops at it.
+func (t *edtTerminal) Interrupted() bool {
+	io := t.c.CommandIO
+
+	return io != nil && io.Cancelled != nil && io.Cancelled()
+}
+
 func (t *edtTerminal) Interactive() bool {
 	io := t.c.CommandIO
 

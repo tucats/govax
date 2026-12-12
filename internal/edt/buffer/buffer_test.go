@@ -34,13 +34,14 @@ func TestParseNumber(t *testing.T) {
 		{".5", 50000, true},
 		{"0", 0, true},
 		{"1.00001", 100001, true},
-		{"1.000001", 0, false},
+		{"1.000001", 100000, true},
+		{"1.1234567", 112345, true},
 		{".", 0, false},
 		{"", 0, false},
 		{"1.2.3", 0, false},
 		{"-1", 0, false},
 		{"a", 0, false},
-		{"99999999999999999999", 0, false},
+		{"99999999999999999999", Number(maxWhole) * One, true},
 	}
 
 	for _, tt := range tests {

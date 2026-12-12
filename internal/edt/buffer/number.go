@@ -33,24 +33,28 @@ var ErrNoRoom = errors.New("no line numbers left between the lines")
 func Whole(n int) Number { return Number(n) * One }
 
 // ParseNumber reads a line number as line mode's ranges write it: digits,
-// with a "." and up to FractionDigits more digits ("2", "2.11", "2.",
-// ".5"). It reports false for anything else.
+// with a "." and more digits ("2", "2.11", "2.", ".5"). Digits past
+// FractionDigits places are cut (1.1234567 is 1.12345), and a whole part
+// past any line's is taken as the largest (TYPE 99999999 is [EOB];
+// testdata/edt167's R02). It reports false for anything else.
 func ParseNumber(s string) (Number, bool) {
 	whole, frac, _ := strings.Cut(s, ".")
 	if whole == "" && frac == "" {
 		return 0, false
 	}
 
-	if !allDigits(whole) || !allDigits(frac) || len(frac) > FractionDigits {
+	if !allDigits(whole) || !allDigits(frac) {
 		return 0, false
 	}
+
+	frac = frac[:min(len(frac), FractionDigits)]
 
 	var n Number
 
 	if whole != "" {
 		w, err := strconv.ParseInt(whole, 10, 64)
 		if err != nil || w > int64(maxWhole) {
-			return 0, false
+			w = int64(maxWhole)
 		}
 
 		n = Number(w) * One
