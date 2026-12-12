@@ -36,6 +36,8 @@
 // Decision 18), saying "CTRL/C ignored" after a Ctrl/C; or stopped, by
 // Ctrl/Y and then any other way out of DCL's Ctrl/Y level, or by the
 // terminal hanging up, which ends EDT at once, writing nothing.
+// Options.Terminal is the kind of terminal EDT starts at: a VT100, a
+// VT52, or a hardcopy terminal, where CHANGE is hardcopy change mode.
 //
 // # This phase
 //
@@ -62,9 +64,37 @@
 // filecmds.go WRITE, INCLUDE, and PRINT; fill.go FILL and TAB ADJUST;
 // settings.go every SET and SHOW word, held in one Settings value, and
 // HELP's message; keys.go DEFINE KEY and SHOW KEY; output.go the display,
-// with Appendix A's symbols for control and 8-bit codes. CHANGE, which
-// starts the screen modes, is Phase 169's. internal/multitest's
-// TestEDT167Oracle holds line mode to testdata/edt167's captures.
+// with Appendix A's symbols for control and 8-bit codes.
+// internal/multitest's TestEDT167Oracle holds line mode to
+// testdata/edt167's captures.
+//
+// Phase 168 gives the nokeypad commands, an engine with no screen, and
+// hardcopy change mode, a loop over it at a C* prompt:
+//
+//   - nokeypad.go reads a command line one command at a time, each run
+//     before the next is read: counts and signs, verbs and entities,
+//     strings, repeat groups, I's text, S's delimiters, ^c, and the
+//     read buffer that a "^" at a line's end takes a byte from;
+//   - cursor.go is the cursor, a line and a column, and the entities'
+//     motions as a table (each row a forward and a backward motion, and
+//     whether it follows the direction and the sign);
+//   - nkrun.go runs a command: moves, the verbs by table (nkVerbTable),
+//     case changes as the cursor passes (DUPC), string searches from a
+//     column, and the cursor's column across line mode;
+//   - verbs.go is the verbs that change text (D, R, I, ^c, ASC, DATE, the
+//     case changes) and the delete buffers, splitting and joining lines
+//     at a column, numbered by the buffer model's rules; select.go the
+//     select range, CUT, APPEND, PASTE, KS, S, and SN; tabs.go TAB, TC,
+//     TD, TI, TADJ, and FILL;
+//   - change.go is line mode's CHANGE and hardcopy change mode's loop,
+//     with EX, QUIT, EXT, and the verbs that reach past the engine (BELL,
+//     DEFK, HELP); output.go's cursorText shows the line with the
+//     cursor's character in brackets.
+//
+// CHANGE at a VT100 or VT52 starts the screen modes, Phase 169's.
+// This package's TestProbeSessions replays testdata/edt168's captures
+// through Run, byte for byte, and internal/multitest's TestEDT168Oracle
+// holds the whole system to them.
 //
 // # Files
 //

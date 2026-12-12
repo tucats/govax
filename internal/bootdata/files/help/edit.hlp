@@ -41,8 +41,10 @@
    procedure or a batch job, where it reads its commands from the lines
    of the procedure.
 
-   In this version of govax, EDT has every line mode command but
-   CHANGE, which starts its screen and is not yet available:
+   In this version of govax, EDT has every line mode command.  CHANGE
+   starts hardcopy change mode at a hardcopy terminal, or after SET
+   TERMINAL HCPY; at a VT100 or VT52 it starts EDT's screen, which is
+   not yet available:
 
      TYPE [range]           Displays lines with their numbers.  A range
                             alone is a TYPE; an empty line displays the
@@ -66,6 +68,12 @@
      PRINT filespec [range] Writes lines as TYPE shows them.
      FILL [range]           Fills lines into paragraphs.
      TAB ADJUST n [range]   Moves lines n tab stops.
+     CHANGE [range][;commands]
+                            Enters hardcopy change mode: after each
+                            line of nokeypad commands (D, I, S, CUT,
+                            PASTE, W, L, ...), shows the current line,
+                            the cursor's character in brackets, and
+                            prompts C*.  EX returns to line mode.
      SET, SHOW              EDT's settings, and SHOW BUFFER.
      DEFINE KEY, DEFINE MACRO
                             Kept for EDT's screen.

@@ -3721,3 +3721,46 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     replay SHOW VERSION, SHOW HELP's translated library, HELP, DUMP, or SET
     TERMINAL/DEVICE_TYPE (its `skip` table says why for each).
 - **Status**: open.
+
+### [Phase 168] EDT's nokeypad commands and hardcopy change mode
+
+- **Where**: `internal/edt` (`nokeypad.go`, `nkrun.go`, `verbs.go`, `select.go`,
+  `tabs.go`, `change.go`); `internal/dclcmd/edt.go`. The phase is
+  `docs/planning/PHASE-168 - EDT nokeypad commands.md`; its probe ran on VMS 7.1
+  (`testdata/edt168`, three captures), held by `internal/edt`'s `TestProbeSessions`
+  and multitest's `TestEDT168Oracle`. A fourth script, `edt168d.script`, waits for
+  its run and asks about most of what follows.
+- **What**: differences from VMS 7.1's EDT, and rules chosen and unconfirmed:
+  - **PASTE at `[EOB]`** (Y04): the paste's last, partial line is numbered after
+    the buffer's last line. VMS left that line's number unset (the run showed a
+    number like 1159131213.58095, from whatever was in memory), which govax doesn't
+    copy; `TestEDT168Oracle` lists Y04 as differing from the CUTW before it.
+  - **CUTW from inside a word** (Y04): `BR 3C CUTW` on VMS cut all of `Bravo`, not
+    the `vo` from the cursor, which nothing in the manual explains; govax cuts from
+    the cursor, as DEW and DW do. edt168d's Z01 and Z02 ask again.
+  - **DEFK and HELP read a line, not a key**, until Phase 169 gives EDT key reads:
+    the line's first character is the key, an empty line Return, and the rest is
+    typed ahead for the next `C*` prompt. HELP's pages are line mode HELP's message
+    until Phase 171 gives it the help library. X01 and Y06 are listed as differing.
+  - **CHANGE at a VT100 or VT52** is "Unrecognized command" until Phase 169 gives
+    the screen; only hardcopy change mode runs.
+  - **Line numbers**: an undelete or PASTE that splits a line keeps the first
+    part's number and numbers the rest as INSERT would after it (seen once, in
+    edt168b); edt168d's Z04 asks.
+  - **KS** with no PASTE before moves back one; after a PASTE that ends in a break,
+    the break counts two (Z03 asks).
+  - **`^` past anything read** takes a NUL (Z05 asks).
+  - **The parser**: what follows a top-level `)` is ignored; an error inside a
+    repeat group stops it before any of it runs; a bad name after `=` is "Invalid
+    subcommand".
+  - **Entities**: V's column counts characters, not display columns; EL from the
+    last terminator goes to `[EOB]`; BPAGE errs only from the top.
+  - **The column back from line mode** is lost when a line mode range reached the
+    buffer's end (seen for TYPE only); each buffer keeps its own column.
+  - **S and SN**: with no search string the empty string is found at the line's
+    end; each search of a count starts one past the cursor.
+  - **Others**: SELECT's line mode range stays active; TAB's count under SET TAB
+    repeats it; SET SCREEN under HCPY writes no sequence in line mode either, and
+    leaving EDT at a hardcopy terminal writes none; SHOW KEY's preset keys come
+    back with SET TERMINAL VT100 as the defaults.
+- **Status**: open.

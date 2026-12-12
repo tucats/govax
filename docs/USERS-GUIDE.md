@@ -4121,9 +4121,11 @@ receives `%DCL-W-IVQUAL` for the others. `/READONLY`, the old name of
 
 govax's EDT is being built in stages, VMS 7.1's EDT V3.12 its model.
 In this version, EDT works in line mode: it shows the first line of the
-file, and reads commands at its `*` prompt. Its screen, its keypad, and
-the `CHANGE` command that starts them are not yet available; `CHANGE`
-answers `Unrecognized command`.
+file, and reads commands at its `*` prompt. At a hardcopy terminal, or
+after `SET TERMINAL HCPY`, `CHANGE` enters hardcopy change mode, where
+the nokeypad commands edit by character, word, and line (below). Its
+screen and its keypad, which `CHANGE` starts at a VT100 or VT52, are
+not yet available; there `CHANGE` answers `Unrecognized command`.
 
 A command acts on a range of lines, in a buffer. A range is one of:
 
@@ -4136,7 +4138,7 @@ A command acts on a range of lines, in a buffer. A range is one of:
 | `+n`, `-n` | `n` lines after or before the current line. |
 | `FIRST`, `LAST` | The first line; the line that was current in the buffer you last left. |
 | `WHOLE`, `REST`, `BEFORE` | The whole buffer; the current line to the end; the lines above it. |
-| `SELECT` | The select range (set in the screen modes, not yet available). |
+| `SELECT` | The lines of the select range that change mode's `SEL` or `SSEL` set. |
 | r1 `THRU` r2, r1`:`r2 | The lines from r1 to r2. |
 | r `FOR` n, r `#` n | `n` lines starting at r. |
 | `ALL "text"` [`IN` r] | The lines of r (the whole buffer by default) containing `text`. |
@@ -4165,6 +4167,7 @@ letters it can be shortened to in capitals:
 | `P`RINT file-spec [range] | Writes lines to a file as `TYPE` displays them, for printing, the whole buffer by default. |
 | `FIL`L [range] | Fills lines into paragraphs as wide as `SET WRAP`, or the screen less one. |
 | `TA`B `A`DJUST n [range] | Moves lines n tab stops right, or left with `-n`. |
+| `C`HANGE [range] [`;`commands] | Enters hardcopy change mode at the range's first line, or where change mode last left the cursor, and runs the nokeypad commands after `;`. |
 | `SE`T, `SH`OW | Settings: below. |
 | `DEF`INE `K`EY, `DEF`INE `M`ACRO | Kept for the screen modes. |
 | `H`ELP | Not yet available: displays a message. |
@@ -4257,6 +4260,97 @@ In a command procedure, EDT reads its commands, and the lines that
 `INSERT` inserts, from the procedure's lines after the command. EDT doesn't yet write a journal, so
 `/RECOVER` receives `%EDT-E-NORECOVER`, and `/COMMAND` reads no
 startup file.
+
+###### Hardcopy change mode
+
+In hardcopy change mode EDT shows the current line after each command
+line, the character the cursor is on in brackets: `[<CR>]` is the end of
+the line, and `[EOB]` the end of the buffer. It prompts `C*`. A command
+line holds any number of nokeypad commands, with or without blanks
+between them, run in turn; the first that fails stops the line, and EDT
+rings the bell and displays the error above the line. An empty line
+shows the line again.
+
+A command is a verb and, for most verbs, an entity: what the command
+acts on, from the cursor to where the entity ends. A count before an
+entity repeats it, and a sign gives its direction: `3W` is three words
+forward, `-L` a line back. An entity alone moves the cursor. Without a
+sign, an entity goes the way `ADV` or `BACK` last set, forward at
+first. A count before a verb repeats the verb, and parentheses repeat a
+group of commands: `2(DW L)`.
+
+| Entity | What it is |
+| --- | --- |
+| `C` | A character. |
+| `W`, `BW`, `EW` | A word; back to a word's start; forward to the next. |
+| `L`, `BL`, `EL`, `NL` | A line; back to the line's start; to its end; to the next line's start. |
+| `SEN`, `BSEN`, `ESEN` | A sentence (`SET ENTITY SENTENCE`); its start; its end. |
+| `PAR`, `BPAR`, `EPAR` | A paragraph (two line ends in a row, or `SET ENTITY PARAGRAPH`). |
+| `PAGE`, `BPAGE`, `EPAGE` | A page (a form feed, or `SET ENTITY PAGE`). |
+| `BR`, `ER` | The buffer's start; its end. |
+| `V` | The same column of the next or previous line. |
+| `"text"`, `'text'` | The next place `text` is found (`SET SEARCH` decides how); `""` searches again. |
+| `SR` | The select range. |
+
+| Verb | What it does |
+| --- | --- |
+| `D`entity, `R`entity | Deletes. A character, word, or line deleted is kept for `UNDC`, `UNDW`, `UNDL`. |
+| `I`text`^Z` | Inserts text before the cursor; `^Z` ends it, or the end of the line. |
+| `^`c, n`ASC` | Inserts the control character Ctrl/c, or the character of code n. |
+| `DATE` | Inserts the date and time. |
+| `UNDC`, `UNDW`, `UNDL` | Puts back the last character, word, or line deleted. |
+| `SEL`, `DESEL`, `TGSEL`, `SSEL"text"` | Starts the select range at the cursor; cancels it; either; selects the text found. |
+| `CUT`entity[`=`buffer], `APPEND`entity[`=`buffer] | Moves the text to a buffer (`PASTE` unless named), replacing its text or adding to it. |
+| `PASTE`[`=`buffer] | Inserts a buffer's text before the cursor. `KS` then moves onto the text's last character (first, going back). |
+| `S/`s1`/`s2`/`, `SN` | Replaces the next `s1` with `s2`; `SN` does it again. Any character not a letter can be the delimiter. |
+| `CHGC`, `CHGL`, `CHGU`entity | Changes the case of letters: inverts it, or makes them small or capitals. |
+| `DLWC`, `DUPC`, `DMOV` | Makes the cursor's later moves change the case of what they pass over, or not. |
+| `FILL`entity | Fills the entity's lines to `SET WRAP`'s width. |
+| `TAB`, `TADJ`entity | Inserts a tab, or an indent at a line's start under `SET TAB`; moves lines' indent. `TC`, `TD`, `TI` set the indent level. |
+| `ADV`, `BACK`, `CLSS`, `BELL` | Sets the direction; forgets the search string; rings the bell. |
+| `EXT` commands | Runs line mode commands, then shows the line. |
+| `EX`, Ctrl/Z | Returns to line mode. |
+| `QUIT` | Ends EDT without writing the file. |
+
+`REF`, `TOP`, `SHL`, and `SHR` change only a screen, and `XLATE`
+passes text to a calling program, which EDT run from DCL hasn't. `DEFK`
+asks for a key to define: until the keypad is available, no key can be
+defined, and the key is read as a line's first character. `HELP` reads
+keys the same way, until the space bar, and displays line mode `HELP`'s
+message.
+
+```text
+$ EDIT/EDT MEMO.TXT
+    1       Dear Pat,
+*SET TERMINAL HCPY
+*CHANGE
+[D]ear Pat,
+C*L CUTL
+[T]he meeting is on Tuesday,
+C*S/Tuesday/Wednesday/
+The meeting is on Wednesday[,]
+C*EL I at ten in the morning^Z
+The meeting is on Wednesday, at ten in the morning[<CR>]
+C*W 3W
+in the second [f]loor room.
+C*-2W DW
+in [s]econd floor room.
+C*L PASTE
+[R]egards, Lee
+C*EXT TYPE WHOLE
+    1       Dear Pat,
+    3       The meeting is on Wednesday, at ten in the morning
+    4       in second floor room.
+    4.1     Please bring the report.
+    5       Regards, Lee
+[EOB]
+
+[D]ear Pat,
+C*EX
+*EXIT
+DUA1:[WORK]MEMO.TXT;2 5 lines
+$
+```
 
 ##### EDIT/HOST
 

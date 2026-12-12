@@ -1,6 +1,6 @@
 # Phase 168 — EDT: nokeypad commands and hardcopy change mode
 
-**Status:** planned 2026-12-11; subtasks 1 to 9 done 2026-12-11 (`edt168d.script`, a short fourth part, waits for its run); subtask 10 next.
+**Status:** done 2026-12-11 (`edt168d.script`, a short fourth part, waits for its run).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -127,7 +127,7 @@ nothing visible in hardcopy change mode and are finished in Phase 169.
    `TestEDT167Oracle` does, through `runEDTOracle`, DATE's text
    normalized. The cases govax doesn't match are listed with their
    reasons.
-10. **Documents**: USERS-GUIDE.md's nokeypad section and hardcopy change
+10. **Documents.** (done 2026-12-11) USERS-GUIDE.md's nokeypad section and hardcopy change
     mode, doc.go, CLAUDE.md's map, DEVIATIONS.md for what stays
     unconfirmed.
 
@@ -974,11 +974,22 @@ its answers are folded in when the author runs it.
 
 ## Where things stand
 
-Subtask 1 is done: the survey, the probe's three runs, the decisions,
-and subtasks 2 to 10 rewritten. `edt168d.script` (CUTW from inside a
-word, KS after a break, the numbers of a split line, `^` past what was
-read, HELP and R) waits for the author's run; the phase goes on
-meanwhile, its questions marked unconfirmed.
+The phase is done: every subtask, 2026-12-11. EDT's nokeypad language
+runs in hardcopy change mode, and every EDT case of the three captures
+matches VMS byte for byte but three (X01's DEFK key read, Y06's HELP
+pages, and Y04 from its CUTW on; DEVIATIONS.md). What's left:
+
+- `edt168d.script` (CUTW from inside a word, KS after a break, the
+  numbers of a split line, `^` past what was read, HELP and R) waits
+  for the author's run; its answers are to be folded in, the
+  unconfirmed points in DEVIATIONS.md's Phase 168 entry settled or
+  kept.
+- Phase 169: the screen, change mode at a VT100 and VT52 (CHANGE there
+  is "Unrecognized command" until then), and key reads for DEFK and
+  HELP.
+- Phase 170: key definitions (DEFK defines nothing yet; SHOW KEY's
+  table). Phase 171: the help library for HELP's pages, and the
+  journal.
 
 ## Progress log
 
@@ -1184,3 +1195,11 @@ meanwhile, its questions marked unconfirmed.
     TERMINAL/DEVICE_TYPE=LA36 keeps a VT100's characteristics, so
     `edtTerminalKind` goes by the type's name first, and E03's LA36
     starts EDT hardcopy, as on VMS.
+- Subtask 10 done: the documents. USERS-GUIDE.md's EDT section gains
+  hardcopy change mode (CHANGE, the `C*` prompt, the nokeypad commands
+  by kind, EXT, EX and QUIT) with an example run on govax; HELP EDIT
+  /EDT (`edit.hlp`, `helplib.hlb` rebuilt) describes CHANGE;
+  `internal/edt/doc.go` describes the nokeypad engine and the change
+  loop; CLAUDE.md's map names edt168 and its oracles; DEVIATIONS.md has
+  a Phase 168 entry (PASTE at `[EOB]`'s number, Y04's CUTW, DEFK and
+  HELP's line reads, and the unconfirmed rules). Phase 168 is done.
