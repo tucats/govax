@@ -65,11 +65,10 @@ func (r lineList) existing() []int {
 		return nil
 	}
 
-	n := r.buf.Len()
 	out := make([]int, 0, len(r.lines))
 
 	for _, i := range r.lines {
-		if i < n {
+		if _, ok := r.buf.Line(i); ok {
 			out = append(out, i)
 		}
 	}
@@ -272,7 +271,7 @@ func (s *session) rangeItem(sc *scanner, b *buffer.Buffer) (lineList, bool, *cmd
 		}
 
 		// FOR 0 is one line; a count past the end stops at it (R01).
-		r.lines = spanOf(first, min(first+max(n, 1)-1, b.Len()))
+		r.lines = spanOf(first, b.Clamp(first+max(n, 1)-1))
 
 	default:
 		sc.pos = save
@@ -285,7 +284,7 @@ func (s *session) rangeItem(sc *scanner, b *buffer.Buffer) (lineList, bool, *cmd
 				return lineList{}, false, err
 			}
 
-			r.lines = spanOf(first, min(first+max(n, 1)-1, b.Len()))
+			r.lines = spanOf(first, b.Clamp(first+max(n, 1)-1))
 
 			break
 		}
@@ -472,7 +471,9 @@ func (s *session) line(sc *scanner, b *buffer.Buffer, from int, asEnd bool) (int
 		number = false
 	}
 
-	return min(max(i, 0), b.Len()), number && !asEnd, nil
+	// Clamp reads the input only as far as line i, so that SHOW BUFFER's
+	// count of MAIN's lines read is VMS's (testdata/edt167's B01).
+	return b.Clamp(i), number && !asEnd, nil
 }
 
 // offset reads the count after a "+" or "-" (sign), one if there is none
@@ -507,27 +508,64 @@ func quoted(sc *scanner) string {
 	return text
 }
 
-// search finds the line of b holding want: on or after line from, or
-// (back) before it.
-func (s *session) search(b *buffer.Buffer, want string, from int, back bool) (int, *cmdError) {
-	at := func(i int) bool {
-		l, _ := b.Line(i)
+// place is where a string search found its string: the buffer, the
+// line's index, and the column in it.
+type place struct {
+	buf  *buffer.Buffer
+	line int
+	col  int
+}
 
-		return holds(l.Text, want)
+// lookAfter begins a command's look at the search state: the match FIND
+// last kept becomes the one this command's searches begin after, and is
+// forgotten unless the command is a FIND that keeps another (findCommand).
+// So FIND "Lunch" twice finds the second line holding it, the first
+// search ending on the first line (testdata/edt167's F01), while a search
+// after any other command begins at the current line's start
+// (unconfirmed: which commands besides FIND leave the place after the
+// match; subtask 5 has the rest of the search state).
+func (s *session) lookAfter() {
+	s.after, s.match, s.found = s.match, place{}, place{}
+}
+
+// search finds the line of b holding want: on or after line from, or
+// (back) before it, noting where it was found (session.found). A search
+// forwards from the line FIND last found a string in begins after that
+// match (lookAfter).
+func (s *session) search(b *buffer.Buffer, want string, from int, back bool) (int, *cmdError) {
+	if back {
+		for i := b.Clamp(from) - 1; i >= 0; i-- {
+			l, _ := b.Line(i)
+			if col := lastIndexFold(l.Text, want); col >= 0 {
+				s.found = place{buf: b, line: i, col: col}
+
+				return i, nil
+			}
+		}
+
+		return 0, &cmdError{msg: errNotFound, current: true}
 	}
 
-	if back {
-		for i := min(from, b.Len()) - 1; i >= 0; i-- {
-			if at(i) {
+	col := 0
+	if s.after.buf == b && s.after.line == from {
+		col = s.after.col + 1
+	}
+
+	for i := from; ; i++ {
+		l, ok := b.Line(i)
+		if !ok {
+			break
+		}
+
+		if col <= len(l.Text) {
+			if at := indexFold(l.Text[col:], want); at >= 0 {
+				s.found = place{buf: b, line: i, col: col + at}
+
 				return i, nil
 			}
 		}
-	} else {
-		for i := from; i < b.Len(); i++ {
-			if at(i) {
-				return i, nil
-			}
-		}
+
+		col = 0
 	}
 
 	return 0, &cmdError{msg: errNotFound, current: true}
@@ -536,5 +574,31 @@ func (s *session) search(b *buffer.Buffer, want string, from int, back bool) (in
 // holds reports whether text holds want as SET SEARCH GENERAL finds it,
 // case ignored (subtask 5 has the rest of SET SEARCH).
 func holds(text, want string) bool {
-	return strings.Contains(strings.ToLower(text), strings.ToLower(want))
+	return indexFold(text, want) >= 0
+}
+
+// indexFold is the index of want's first place in text, ASCII letters'
+// case ignored, -1 for none. Each byte is folded alone, so indices in the
+// folded text are the text's own.
+func indexFold(text, want string) int {
+	return strings.Index(lowerASCII(text), lowerASCII(want))
+}
+
+// lastIndexFold is indexFold's last place.
+func lastIndexFold(text, want string) int {
+	return strings.LastIndex(lowerASCII(text), lowerASCII(want))
+}
+
+// lowerASCII is text with its ASCII capitals made small, its other bytes
+// as they are.
+func lowerASCII(text string) string {
+	out := []byte(text)
+
+	for i, c := range out {
+		if c >= 'A' && c <= 'Z' {
+			out[i] = c + 'a' - 'A'
+		}
+	}
+
+	return string(out)
 }

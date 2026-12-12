@@ -1,6 +1,6 @@
 # Phase 167 — EDT: line mode
 
-**Status:** planned 2026-12-11; begun 2026-12-11 (subtasks 1 and 2 done
+**Status:** planned 2026-12-11; begun 2026-12-11 (subtasks 1 to 3 done
 2026-12-11).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
@@ -69,7 +69,7 @@ missing (it says so), and the help (Phase 171).
 3. **Buffers**: `=name` and `BUFFER name` by the name rules, made when
    named; FIND (lines, strings from after the last match, buffers,
    `=MAIN .`); CLEAR and its errors; SHOW BUFFER's order, layout, and
-   unread `*` count.
+   unread `*` count. (done 2026-12-11)
 4. **Numbering, copying, and deleting** (Decision 3): `Numbering`
    without `ErrNoRoom`; COPY, MOVE (X02), DELETE, REPLACE (both forms,
    and nothing deleted), `/DUPLICATE`, `/QUERY` with its prompt,
@@ -614,7 +614,8 @@ waits). It answers what the first run left open:
 Subtask 1 is done: the three runs' findings and the decisions are
 above, and subtasks 2 to 10 are rewritten from them. Subtask 2 is done
 (ranges as lists of lines, the command line, the command and qualifier
-tables); subtask 3 (buffers) is next.
+tables), and subtask 3 (buffers: FIND, CLEAR, SHOW BUFFER); subtask 4
+(numbering, COPY, MOVE, DELETE, REPLACE) is next.
 
 For the author to try (subtask 2), again after the fix of 2026-12-11
 (the progress log): at a govax terminal, `EDIT/EDT` a file of some
@@ -703,3 +704,37 @@ start it again.
   and check that TYPE stopped with "Aborted by CTRL/C" and the range's
   first line current; both fail without the fix. DEVIATIONS.md's entry
   corrected. Waiting for the author's second try.
+- Subtask 3 done. Buffer specifiers are `=name` and `BUFFER name`
+  (`bufferSpec`), the name by B01's rules (`bufferName`: a letter, then
+  letters, digits, `_`; "Invalid buffer name" with the caret where the
+  name should start). A buffer named is made only once its command has
+  been read whole: `buffer.Set` gained `Lookup` (the buffer, or a new one
+  not yet in the set) and `Keep`, so a refused `FIND =A-B` makes no A;
+  `Select` takes the buffer, and `Remove` is CLEAR's (MAIN and PASTE
+  emptied, another taken out, MAIN current again if it was current).
+  New file `internal/edt/buffers.go`: FIND (a buffer alone goes to its
+  first line, `=MAIN .` to its remembered line, FIND alone nothing, a
+  string not found "String was not found" with no line shown, no
+  qualifiers), CLEAR (a bare name, a missing one silent), and SHOW
+  BUFFER (newest first, MAIN and PASTE last, columns padded to eights,
+  MAIN's lines read so far and `*` while unread). A qualifier EDT knows
+  given to a command that doesn't take it is "Invalid option for that
+  command", no caret (F01's FIND `/STAY`).
+- The search state's first part: the session notes where each string
+  search found its string, and FIND keeps that place for the next
+  command, whose forward search on that line begins after it (F01's
+  FIND "Lunch" twice finds line 8); after any other command a search
+  begins at the line's start, as before (`lookAfter`; subtask 5 has the
+  rest). Matching folds ASCII case byte by byte, so a match's column is
+  the text's own.
+- SHOW BUFFER's `*` count needed the ranges to read MAIN's input only as
+  far as the line they name: `buffer.Clamp` (was `clamp`) replaces
+  `min(i, Len())`, and `existing` and the forward search read line by
+  line, so `TYPE BUFFER MAIN 2` leaves `2*` as on VMS.
+- Tests: `buffers_test.go` replays B01, B02 (PASTE filled by INSERT until
+  COPY is done), and F01; `buffer`'s `TestSet` covers Lookup, Keep, and
+  Remove. The unconfirmed rules (BUFFER unshortened, names of any length,
+  "Invalid option" for every command, LAST after CLEAR, which commands
+  keep a match) are in DEVIATIONS.md's Phase 167 entry; Phase 166's
+  entry marks its "string found from the line's start" resolved for
+  FIND.

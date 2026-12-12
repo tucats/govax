@@ -32,6 +32,11 @@ const (
 	errUnexpected   = "Unexpected characters after end of command"
 	errNotFound     = "String was not found"
 	errParameter    = "Invalid parameter for SET or SHOW"
+	errBufferName   = "Invalid buffer name"
+
+	// errNotHere is a qualifier EDT knows given to a command that doesn't
+	// take it (testdata/edt167's F01: FIND /STAY), said with no caret.
+	errNotHere = "Invalid option for that command"
 
 	// errNoRoom is INSERT's when no line numbers are left between two
 	// lines (govax's text, unconfirmed).
@@ -41,11 +46,13 @@ const (
 // cmdError is a command EDT can't take: its reason, and the index in the
 // line the caret goes under. Some have no caret (current): EDT says why,
 // and shows the current line (a string not found, SELECT's "No select
-// range active").
+// range active"). Some (bare) are the reason alone (FIND's string not
+// found, a qualifier the command doesn't take).
 type cmdError struct {
 	msg     string
 	pos     int
 	current bool
+	bare    bool
 }
 
 // errAborted is what EDT says when a Ctrl/C stops a command that shows
@@ -171,13 +178,13 @@ type lineCommand struct {
 // names the one command it abbreviates.
 var lineCommands = []lineCommand{
 	{"CHANGE", 1, nil},
-	{"CLEAR", 2, nil},
+	{"CLEAR", 2, (*session).clearCommand},
 	{"COPY", 2, nil},
 	{"DEFINE", 3, nil},
 	{"DELETE", 1, nil},
 	{"EXIT", 2, (*session).exitCommand},
 	{"FILL", 3, nil},
-	{"FIND", 1, nil},
+	{"FIND", 1, (*session).findCommand},
 	{"HELP", 1, nil},
 	{"INCLUDE", 3, nil},
 	{"INSERT", 1, (*session).insertCommand},
@@ -203,6 +210,7 @@ func (s *session) commandLine(text string) bool {
 	sc.blanks()
 
 	if sc.pos >= len(text) {
+		s.lookAfter()
 		s.nextLine()
 
 		return false
@@ -237,6 +245,12 @@ func (s *session) commandLine(text string) bool {
 
 // refuse says why a command can't be taken.
 func (s *session) refuse(err *cmdError) {
+	if err.bare {
+		s.write(err.msg + "\n")
+
+		return
+	}
+
 	if err.current {
 		s.write(err.msg + "\n")
 
@@ -251,6 +265,7 @@ func (s *session) refuse(err *cmdError) {
 
 // command does the command at the scanner.
 func (s *session) command(sc *scanner) (bool, *cmdError) {
+	s.lookAfter()
 	sc.blanks()
 	start := sc.pos
 	c := sc.peek()
@@ -300,27 +315,63 @@ func (s *session) nextLine() {
 	s.showLine(b, b.Current(), 0)
 }
 
-// bufferSpec reads a buffer specifier (=name), giving the buffer it names
-// (made if need be), or nil for none.
+// bufferSpec reads a buffer specifier, =name or BUFFER name, giving the
+// buffer it names, or nil for none. A buffer not yet made is a new one
+// from Lookup, which the command keeps once it has been read whole
+// (session.keep), so that a command refused makes none (testdata/edt167's
+// B01).
 func (s *session) bufferSpec(sc *scanner) (*buffer.Buffer, *cmdError) {
 	sc.blanks()
-	if sc.peek() != '=' {
+	save := sc.pos
+
+	switch {
+	case sc.peek() == '=':
+		sc.pos++
+
+	case isLetter(sc.peek()):
+		// BUFFER is a whole word (unconfirmed: whether it may be
+		// shortened).
+		if w, ok := sc.commandWord(); !ok || w != "BUFFER" {
+			sc.pos = save
+
+			return nil, nil
+		}
+
+		sc.blanks()
+
+	default:
 		return nil, nil
 	}
 
-	sc.pos++
-	start := sc.pos
+	name, err := bufferName(sc)
+	if err != nil {
+		return nil, err
+	}
 
-	for sc.pos < len(sc.text) && (isLetter(sc.text[sc.pos]) || isDigit(sc.text[sc.pos]) ||
-		sc.text[sc.pos] == '$' || sc.text[sc.pos] == '_') {
+	return s.buffers.Lookup(name), nil
+}
+
+// bufferName reads a buffer's name: a letter, then letters, digits, and
+// "_" (B01: =9Z, =_Z, and = alone are "Invalid buffer name", the caret
+// where the name should start; =A$B ends the name at the "$"). EDT took a
+// name of 42 characters; how long one may be is unconfirmed, and govax
+// takes any.
+func bufferName(sc *scanner) (string, *cmdError) {
+	start := sc.pos
+	if !isLetter(sc.peek()) {
+		return "", &cmdError{msg: errBufferName, pos: start}
+	}
+
+	for sc.pos < len(sc.text) {
+		c := sc.text[sc.pos]
+		if !isLetter(c) && !isDigit(c) && c != '_' {
+			break
+		}
+
 		sc.pos++
 	}
 
-	if sc.pos == start {
-		return nil, &cmdError{msg: errUnexpected, pos: start}
-	}
-
-	return s.buffers.Find(sc.text[start:sc.pos]), nil
+	return strings.ToUpper(sc.text[start:sc.pos]), nil
 }
 
 // qualifier is one of a command's qualifiers, as given: its name, where
@@ -344,7 +395,9 @@ var qualifierLeast = map[string]int{
 }
 
 // qualifiers reads a command's qualifiers, each one of names, named by its
-// shortening of at least qualifierLeast's letters.
+// shortening of at least qualifierLeast's letters. One that names a
+// qualifier of another command is "Invalid option for that command"
+// (F01's FIND /STAY; unconfirmed for the other commands and qualifiers).
 func qualifiers(sc *scanner, names ...string) ([]qualifier, *cmdError) {
 	var quals []qualifier
 
@@ -367,6 +420,10 @@ func qualifiers(sc *scanner, names ...string) ([]qualifier, *cmdError) {
 		}
 
 		if len(matched) != 1 {
+			if len(matched) == 0 && knownQualifier(word) {
+				return nil, &cmdError{msg: errNotHere, bare: true}
+			}
+
 			return nil, &cmdError{msg: errOption, pos: start}
 		}
 
@@ -386,6 +443,20 @@ func qualifiers(sc *scanner, names ...string) ([]qualifier, *cmdError) {
 
 		quals = append(quals, q)
 	}
+}
+
+// knownQualifier reports whether word names one of line mode's
+// qualifiers.
+func knownQualifier(word string) bool {
+	n := 0
+
+	for name, least := range qualifierLeast {
+		if abbreviates(word, name, least) {
+			n++
+		}
+	}
+
+	return n == 1
 }
 
 // typeCommand is TYPE, and the implied TYPE: the range's lines shown, the
@@ -442,6 +513,8 @@ func (s *session) typeCommand(sc *scanner) (bool, *cmdError) {
 		}
 	}
 
+	b = s.buffers.Keep(b)
+
 	if !stay {
 		s.selectBuffer(b)
 		b.SetCurrent(r.first)
@@ -464,14 +537,14 @@ func (s *session) typeCommand(sc *scanner) (bool, *cmdError) {
 	return false, nil
 }
 
-// selectBuffer makes b the current buffer, the one it replaces kept for
-// LAST (ranges.go's lastLine).
-func (s *session) selectBuffer(b *buffer.Buffer) {
-	if cur := s.buffers.Current(); cur != b {
+// selectBuffer makes b the current buffer, made if it was new
+// (bufferSpec), the one it replaces kept for LAST (ranges.go's lastLine).
+func (s *session) selectBuffer(b *buffer.Buffer) *buffer.Buffer {
+	if cur := s.buffers.Current(); cur.Name() != b.Name() {
 		s.previous = cur.Name()
 	}
 
-	s.buffers.Select(b.Name())
+	return s.buffers.Select(b)
 }
 
 // insertPrompt is the insert state's prompt, after its CR: the blanks of
@@ -519,7 +592,7 @@ func (s *session) insertCommand(sc *scanner) (bool, *cmdError) {
 		return false, err
 	}
 
-	s.selectBuffer(b)
+	b = s.selectBuffer(b)
 	b.SetCurrent(r.first)
 
 	if !oneLine {
@@ -648,8 +721,8 @@ func (s *session) quitCommand(sc *scanner) (bool, *cmdError) {
 	return true, nil
 }
 
-// setParameter reads SET's or SHOW's parameter: SUMMARY or NOSUMMARY
-// (Phase 167 has the rest), "" with an error for any other.
+// setParameter reads SET's or SHOW's parameter: SUMMARY or NOSUMMARY, and
+// SHOW's BUFFER (subtask 8 has the rest), "" with an error for any other.
 func setParameter(sc *scanner, show bool) (string, *cmdError) {
 	sc.blanks()
 	start := sc.pos
@@ -660,6 +733,8 @@ func setParameter(sc *scanner, show bool) (string, *cmdError) {
 		return "SUMMARY", nil
 	case !show && abbreviates(word, "NOSUMMARY", 4):
 		return "NOSUMMARY", nil
+	case show && abbreviates(word, "BUFFER", 2):
+		return "BUFFER", nil
 	}
 
 	return "", &cmdError{msg: errParameter, pos: start}
@@ -681,14 +756,21 @@ func (s *session) setCommand(sc *scanner) (bool, *cmdError) {
 	return false, nil
 }
 
-// showCommand is SHOW SUMMARY (A.5's X03).
+// showCommand is SHOW SUMMARY (A.5's X03) and SHOW BUFFER.
 func (s *session) showCommand(sc *scanner) (bool, *cmdError) {
-	if _, err := setParameter(sc, true); err != nil {
+	param, err := setParameter(sc, true)
+	if err != nil {
 		return false, err
 	}
 
 	if err := sc.expectEnd(); err != nil {
 		return false, err
+	}
+
+	if param == "BUFFER" {
+		s.showBuffers()
+
+		return false, nil
 	}
 
 	if s.summary {

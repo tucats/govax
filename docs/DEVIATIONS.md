@@ -3613,7 +3613,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     isn't a range keyword, and a line starting with a character
     that starts nothing, are "Unexpected characters after end of command"; BEFORE at
     the first line shows nothing *(Resolved in Phase 167: it shows that line)*; `/STAY` with a buffer leaves the current buffer as
-    it was; a string is found on the current line from its start; `/BRIEF` counts a
+    it was; a string is found on the current line from its start *(Resolved in Phase
+    167 after a FIND: the search begins after FIND's match, F01; after other commands
+    still unconfirmed)*; `/BRIEF` counts a
     tab as one character; a line is broken at the width in a procedure too; a
     procedure's insert state ends at the input's end.
   - **DCL's prompt after EDT** (subtask 6): VMS's DCL prompt begins with CR LF, so
@@ -3628,7 +3630,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
 
 ### [Phase 167] EDT's line mode
 
-- **Where**: `internal/edt` (`ranges.go`, `line.go`); `internal/dclcmd/edt.go`. The
+- **Where**: `internal/edt` (`ranges.go`, `line.go`, `buffers.go`);
+  `internal/dclcmd/edt.go`. The
   phase is `docs/planning/PHASE-167 - EDT line mode.md`; its probe ran on VMS 7.1
   (`testdata/edt167`), and `internal/edt`'s transcripts hold line mode to it.
 - **What**: rules the probe didn't settle, chosen and unconfirmed:
@@ -3642,4 +3645,11 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     where VMS's stopped in the middle of one. EDT's output waits at the driver's
     output queue (its water marks, 4 KB and 1 KB, govax's) as an image's does, so up
     to a queue's worth of lines still scrolls after the Ctrl/C.
+  - **Buffers** (subtask 3): `BUFFER name` takes only the whole word BUFFER; a name
+    may be any length (VMS took 42 characters); `= name`, a blank after the `=`, is
+    "Invalid buffer name"; a buffer named by a TYPE `/STAY` is made; after CLEAR of the
+    buffer LAST would name, LAST is the current line; "Invalid option for that
+    command" (no caret) for any qualifier a command doesn't take, as FIND `/STAY`;
+    only FIND leaves its match for the next command's string search to begin after
+    (any other command's next search begins at the current line's start).
 - **Status**: open.

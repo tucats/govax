@@ -124,6 +124,12 @@ type session struct {
 	// of buffer, "" before the first: LAST's (ranges.go).
 	previous string
 
+	// The search state (ranges.go's lookAfter): found is where the
+	// command's last string search found its string, match the place a
+	// FIND kept for the next command, after the place this command's
+	// searches begin after.
+	found, match, after place
+
 	// summary is SET [NO]SUMMARY: whether EXIT and WRITE show the file
 	// they wrote and its count of lines.
 	summary bool

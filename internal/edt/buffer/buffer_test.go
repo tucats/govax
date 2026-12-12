@@ -466,18 +466,47 @@ func TestSet(t *testing.T) {
 		t.Error("EXTRA before it was named")
 	}
 
-	x := s.Select("extra")
-	if x.Name() != "EXTRA" || s.Current() != x || s.Find("Extra") != x {
+	// Lookup makes a buffer the set doesn't have until it is kept.
+	looked := s.Lookup("extra")
+	if s.Get("extra") != nil || s.Lookup("EXTRA") == looked {
+		t.Error("EXTRA kept by Lookup")
+	}
+
+	x := s.Select(looked)
+	if x != looked || x.Name() != "EXTRA" || s.Current() != x || s.Find("Extra") != x ||
+		s.Keep(New("EXTRA")) != x {
 		t.Error("EXTRA after it was named")
 	}
 
-	var names []string
-	for _, b := range s.All() {
-		names = append(names, b.Name())
+	s.Find("other")
+
+	names := func() []string {
+		var names []string
+		for _, b := range s.All() {
+			names = append(names, b.Name())
+		}
+
+		return names
 	}
 
-	if !slices.Equal(names, []string{"MAIN", "PASTE", "EXTRA"}) {
-		t.Errorf("buffers %v", names)
+	if got := names(); !slices.Equal(got, []string{"MAIN", "PASTE", "EXTRA", "OTHER"}) {
+		t.Errorf("buffers %v", got)
+	}
+
+	// Remove: MAIN and PASTE emptied, kept; another taken out, MAIN
+	// current again if it was current.
+	s.Get(Paste).Append(Line{Num: Whole(1), Text: "x"})
+
+	if !s.Remove("paste") || s.Get(Paste).Len() != 0 {
+		t.Error("PASTE not emptied")
+	}
+
+	if !s.Remove("extra") || s.Current() != s.Get(Main) || s.Remove("nosuch") {
+		t.Error("EXTRA's removal")
+	}
+
+	if got := names(); !slices.Equal(got, []string{"MAIN", "PASTE", "OTHER"}) {
+		t.Errorf("buffers after Remove %v", got)
 	}
 }
 

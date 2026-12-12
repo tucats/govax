@@ -90,9 +90,9 @@ func (b *Buffer) readAll() {
 	}
 }
 
-// clamp is i as an index of the buffer: 0 for a negative i, the end for
+// Clamp is i as an index of the buffer: 0 for a negative i, the end for
 // an i past it, reading the input to know where the end is.
-func (b *Buffer) clamp(i int) int {
+func (b *Buffer) Clamp(i int) int {
 	if i < 0 {
 		return 0
 	}
@@ -122,7 +122,7 @@ func (b *Buffer) Line(i int) (Line, bool) {
 
 // Lines is a copy of lines from up to, not including, to.
 func (b *Buffer) Lines(from, to int) []Line {
-	from, to = b.clamp(from), b.clamp(to)
+	from, to = b.Clamp(from), b.Clamp(to)
 	if from >= to {
 		return nil
 	}
@@ -149,7 +149,7 @@ func (b *Buffer) Current() int { return b.cur }
 func (b *Buffer) AtEnd() bool { return !b.ensure(b.cur) }
 
 // SetCurrent makes line i the current line, the end if i is past it.
-func (b *Buffer) SetCurrent(i int) { b.cur = b.clamp(i) }
+func (b *Buffer) SetCurrent(i int) { b.cur = b.Clamp(i) }
 
 // Insert puts lines of texts before line at (at the end, after the last
 // line), numbered as INSERT numbers them, and reports the first one's
@@ -167,7 +167,7 @@ func (b *Buffer) Insert(at int, texts []string) (int, error) {
 // insertLines puts lines before line at, numbering them for their place,
 // and reports the first one's index.
 func (b *Buffer) insertLines(at int, lines []Line) (int, error) {
-	at = b.clamp(at)
+	at = b.Clamp(at)
 	if len(lines) == 0 {
 		return at, nil
 	}
@@ -218,7 +218,7 @@ func (b *Buffer) Append(lines ...Line) {
 // The current line stays where it was, or, if it was removed, becomes the
 // line after those removed.
 func (b *Buffer) Delete(from, to int) []Line {
-	from, to = b.clamp(from), b.clamp(to)
+	from, to = b.Clamp(from), b.Clamp(to)
 	if from >= to {
 		return nil
 	}
@@ -247,10 +247,10 @@ func (b *Buffer) Clear() {
 // may be b), numbered for their new place, and reports the first copy's
 // index in dst. A place inside the range itself is ErrOverlap.
 func (b *Buffer) CopyTo(from, to int, dst *Buffer, at int) (int, error) {
-	from, to = b.clamp(from), b.clamp(to)
+	from, to = b.Clamp(from), b.Clamp(to)
 
 	if dst == b {
-		at = b.clamp(at)
+		at = b.Clamp(at)
 		if at > from && at < to {
 			return at, ErrOverlap
 		}
@@ -264,8 +264,8 @@ func (b *Buffer) CopyTo(from, to int, dst *Buffer, at int) (int, error) {
 // dst. A place inside the range itself is ErrOverlap. A move that fails
 // for want of line numbers moves nothing.
 func (b *Buffer) MoveTo(from, to int, dst *Buffer, at int) (int, error) {
-	from, to = b.clamp(from), b.clamp(to)
-	at = dst.clamp(at)
+	from, to = b.Clamp(from), b.Clamp(to)
+	at = dst.Clamp(at)
 
 	if from >= to {
 		return at, nil

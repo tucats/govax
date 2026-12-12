@@ -55,7 +55,9 @@
 // Phase 167 has the rest of line mode; its subtask 2 gives the range
 // specifier every form (ranges.go: a range is a list of lines, shared by
 // every command) and the command line its null command and its tables of
-// least letters.
+// least letters. Subtask 3 gives it its buffers (buffers.go): =name and
+// BUFFER name in every command, FIND, CLEAR, and SHOW BUFFER, and the
+// first part of the search state, FIND's match kept for the next search.
 //
 // # Files
 //
