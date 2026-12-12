@@ -1,6 +1,6 @@
 # Phase 168 — EDT: nokeypad commands and hardcopy change mode
 
-**Status:** planned 2026-12-11; subtasks 1 to 8 done 2026-12-11 (`edt168d.script`, a short fourth part, waits for its run); subtask 9 next.
+**Status:** planned 2026-12-11; subtasks 1 to 9 done 2026-12-11 (`edt168d.script`, a short fourth part, waits for its run); subtask 10 next.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -123,7 +123,7 @@ nothing visible in hardcopy change mode and are finished in Phase 169.
    - BELL, DEFK's key read, REF, TOP, SHL, SHR, HELP, XLATE.
    - SHOW KEY under HCPY (Decision 8); lazy reading in change mode.
    - Tests: E01 to E03, X01.
-9. **The oracle.** `TestEDT168Oracle` replays the three scripts as
+9. **The oracle.** (done 2026-12-11) `TestEDT168Oracle` replays the three scripts as
    `TestEDT167Oracle` does, through `runEDTOracle`, DATE's text
    normalized. The cases govax doesn't match are listed with their
    reasons.
@@ -1170,3 +1170,17 @@ meanwhile, its questions marked unconfirmed.
     and holds Y03 whole.
   - `change_test.go` covers DEFK's and HELP's key reads with type-ahead
     and CHANGE at a VT100 and a VT52.
+- Subtask 9 done: `multitest`'s `TestEDT168Oracle` types the three
+  scripts at govax's driven console and compares case by case
+  (`runEDTOracle`). DATE's text is normalized by the oracles' time
+  pattern, its hundredths now optional. DUMP and SET
+  TERMINAL/DEVICE_TYPE steps are left out, as in edt167's oracle. The
+  cases listed as differing: the setup (S01, S03, S04), X01 (DEFK's
+  key read), Y06 (HELP's pages), and Y04 (from its CUTW on). Every
+  other case matches VMS.
+  - Two fixes it found. The nokeypad QUIT writes a CR after `<ESC>>`,
+    and alone at a hardcopy terminal: VMS's DCL prompt followed one,
+    and govax's DCL writes none at a line's start. SET
+    TERMINAL/DEVICE_TYPE=LA36 keeps a VT100's characteristics, so
+    `edtTerminalKind` goes by the type's name first, and E03's LA36
+    starts EDT hardcopy, as on VMS.

@@ -189,7 +189,7 @@ var edt166Normal = []struct {
 	re   *regexp.Regexp
 	with string
 }{
-	{regexp.MustCompile(`\d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d`), "<time>"},
+	{regexp.MustCompile(`\d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d(\.\d\d)?`), "<time>"},
 	{regexp.MustCompile(`File ID \(\d+,\d+,\d+\)`), "File ID (<fid>)"},
 	{regexp.MustCompile(`(?m)^\S+::\S+ +\d\d:\d\d:\d\d .*$`), "<ctrl/t>"},
 }

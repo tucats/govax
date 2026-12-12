@@ -131,9 +131,15 @@ func (c *Context) edtTerminalKind() string {
 		return ""
 	}
 
-	switch terminalTypeName(s.Type) {
-	case "VT52", "VT55":
+	// The type decides where it names one: SET TERMINAL/DEVICE_TYPE=LA36
+	// leaves the characteristics a VT100 had (testdata/edt168's E03).
+	switch name := terminalTypeName(s.Type); {
+	case name == "VT52" || name == "VT55":
 		return "VT52"
+	case strings.HasPrefix(name, "VT"):
+		return "VT100"
+	case name != "" && name != "UNKNOWN":
+		return "Hardcopy"
 	}
 
 	if s.Extended&vmsdef.Symbols["TT2$M_ANSICRT"] != 0 {

@@ -256,13 +256,20 @@ func exVerb(s *session, _ *nkCommand) *nkError {
 }
 
 // quitVerb is the nokeypad QUIT: EDT ends at once, the rest of the line
-// ignored, no file written (X02's QUIT/SAVE). At a VT100 it writes only
-// the keypad's numeric mode (`<ESC>>`, no CR before it); at a hardcopy
-// terminal, nothing (E03's LA36).
+// ignored, no file written (X02's QUIT/SAVE). At a VT100 it writes the
+// keypad's numeric mode (`<ESC>>`, no CR before it) and a CR; at a
+// hardcopy terminal, the CR (E03's LA36). VMS's DCL wrote its NUL and
+// `$ ` after that CR; whether the CR is EDT's or DCL's isn't seen, and
+// govax's DCL writes none at a line's start.
 func quitVerb(s *session, _ *nkCommand) *nkError {
-	if s.term.Interactive() && s.startKind != hardcopyKind {
+	if s.term.Interactive() {
 		s.lead = ""
-		s.term.Write("\x1b>")
+
+		if s.startKind != hardcopyKind {
+			s.term.Write("\x1b>")
+		}
+
+		s.term.Write("\r")
 	}
 
 	s.nk.leave = changeEnded

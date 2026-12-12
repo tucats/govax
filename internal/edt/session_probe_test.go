@@ -50,8 +50,9 @@ func (p *probeTerminal) Write(text string) {
 func (p *probeTerminal) Interactive() bool         { return true }
 func (p *probeTerminal) Size() (width, height int) { return 80, 24 }
 
-// dclPrompt is what DCL writes after EDT ends: its prompt.
-const dclPrompt = "\r\x00$ "
+// dclPrompt is what DCL writes after EDT ends: its prompt, a NUL (the
+// terminal's fill) and "$ ".
+const dclPrompt = "\x00$ "
 
 // probeSessionKnown is the steps whose output is known to differ from
 // VMS's, by case, from a statement on: why, and the statement from
