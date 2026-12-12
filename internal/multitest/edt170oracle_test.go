@@ -72,7 +72,6 @@ func edt170Unskipped(steps []edt166Step) []edt166Step {
 // the subtask: the oracle reports their differences and doesn't fail.
 // Each subtask takes its cases out.
 var edt170Pending = map[string]string{
-	"edt170d H01": "HELP, subtask 8",
 }
 
 // edt170Theirs are the cases whose pictures differ from VMS's for a
@@ -120,6 +119,108 @@ func edt170Cut(shots []edt169Shot) []edt169Shot {
 	}
 
 	return shots
+}
+
+// The lines at the foot of a HELP page (H01), which the cursor follows.
+var edt170HelpFooter = []string{
+	"To return to the keypad diagram, press the return key",
+	"To exit from HELP, press the spacebar",
+	"For help on any other keypad key, press the key",
+}
+
+// edt170HelpMask is H01's pictures with what govax writes in its own
+// words taken out (Decision 9): in the diagram, the control keys' list
+// (columns 1 to 43 of rows 7 to 18); a page, all but its title row, with
+// a line saying whether the foot's three lines end it, the cursor after
+// them. The diagram's boxes, labels, and renditions, the pages' titles,
+// and the foot are VMS's and compared.
+func edt170HelpMask(shots []edt169Shot) []edt169Shot {
+	out := make([]edt169Shot, len(shots))
+
+	for i, shot := range shots {
+		out[i] = edt169Shot{after: shot.after, picture: edt170HelpMaskPicture(shot.picture)}
+	}
+
+	return out
+}
+
+// edt170HelpMaskPicture masks one picture (edt170HelpMask); any other
+// picture is kept.
+func edt170HelpMaskPicture(pic []string) []string {
+	if len(pic) < 2 || strings.Contains(pic[0], "scrolling region") || !strings.Contains(pic[0], "keypad application") {
+		return pic
+	}
+
+	rowText := func(line string) (int, []rune, bool) {
+		var n int
+		if _, err := fmt.Sscanf(line, "# %d |", &n); err != nil {
+			return 0, nil, false
+		}
+
+		i := strings.Index(line, "|")
+		body := []rune(strings.TrimSuffix(line[i+1:], "|"))
+
+		return n, body, true
+	}
+
+	if strings.Contains(pic[1], "┌") {
+		masked := make([]string, len(pic))
+		copy(masked, pic)
+
+		for i, line := range pic {
+			n, body, ok := rowText(line)
+			if !ok || n < 7 || n > 18 {
+				continue
+			}
+
+			for c := 0; c < 43 && c < len(body); c++ {
+				body[c] = ' '
+			}
+
+			masked[i] = line[:strings.Index(line, "|")+1] + string(body) + "|"
+		}
+
+		return masked
+	}
+
+	// A page: its title row and its renditions, and its foot.
+	var (
+		title  []string
+		rows   = map[int]string{}
+		lastNB int
+	)
+
+	for _, line := range pic[1:] {
+		if n, body, ok := rowText(line); ok {
+			text := strings.TrimRight(string(body), " ")
+			rows[n] = text
+
+			if text != "" {
+				lastNB = n
+			}
+
+			if n == 2 {
+				title = append(title, line)
+			}
+		} else if strings.Contains(line, "row 2,") {
+			title = append(title, line)
+		}
+	}
+
+	foot := "foot: missing"
+
+	if lastNB >= 3 && rows[lastNB-2] == edt170HelpFooter[0] && rows[lastNB-1] == edt170HelpFooter[1] &&
+		rows[lastNB] == edt170HelpFooter[2] &&
+		strings.Contains(pic[0], fmt.Sprintf("cursor %d,%d,", lastNB, len(edt170HelpFooter[2])+1)) {
+		foot = "foot: as VMS's"
+	}
+
+	head := pic[0]
+	if i, j := strings.Index(head, ", cursor "), strings.Index(head, ", keypad"); i >= 0 && j > i {
+		head = head[:i] + head[j:]
+	}
+
+	return append(append([]string{head}, title...), foot)
 }
 
 // TestEDT170Oracle runs the probe's scripts at govax and compares.
@@ -202,6 +303,10 @@ func TestEDT170Oracle(t *testing.T) {
 			w, g := want[id], got[id]
 			if key == "edt170c K03" {
 				w, g = edt170Cut(w), edt170Cut(g)
+			}
+
+			if key == "edt170d H01" {
+				w, g = edt170HelpMask(w), edt170HelpMask(g)
 			}
 
 			diff, which := edt169Compare(w, g)

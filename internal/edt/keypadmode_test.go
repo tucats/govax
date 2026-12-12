@@ -109,3 +109,77 @@ func TestDEFK(t *testing.T) {
 		t.Errorf("SHOW KEY CONTROL P: no 2C. in\n%s", term.vt.Picture())
 	}
 }
+
+// TestHelpPageTitles is the HELP pages' titles (keypadhelp.go): a keypad
+// key's function and label, then its GOLD function's; ENTER's alone; a
+// control key's and its GOLD letter's (edt170d's H01).
+func TestHelpPageTitles(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct {
+		name   string
+		titles []string
+	}{
+		{"7", []string{"PAGE - (7)", "COMMAND - (GOLD 7)"}},
+		{"20", []string{"GOLD - (PF1)"}},
+		{"21", []string{"ENTER", "SUBS - (GOLD ENTER)"}},
+		{"16", []string{"SELECT - (.)", "RESET - (GOLD .)"}},
+		{"12", []string{"UP-ARROW"}},
+		{"DELETE", []string{"DELETE"}},
+		{"CONTROL A", []string{"TAB COMPUTE - (CTRL/A)"}},
+		{"GOLD A", []string{"TAB COMPUTE - (GOLD A)"}},
+		{"CONTROL K", []string{"DEFINE KEY - (CTRL/K)"}},
+		{"CONTROL H", []string{"BACKSPACE"}},
+		{"GOLD K", nil},
+		{"GOLD X", nil},
+	} {
+		pages, ok := helpPageOf(c.name)
+		if ok != (c.titles != nil) {
+			t.Errorf("%s: a page %v, want %v", c.name, ok, c.titles != nil)
+
+			continue
+		}
+
+		var titles []string
+		for _, p := range pages {
+			titles = append(titles, p.title)
+		}
+
+		if strings.Join(titles, "|") != strings.Join(c.titles, "|") {
+			t.Errorf("%s: %q, want %q", c.name, titles, c.titles)
+		}
+	}
+}
+
+// TestKeypadHelp is HELP's keys (edt170d's H01): PF2 draws the diagram,
+// a key its page, RETURN the diagram again, a character its GOLD form's
+// page, and the space bar the screen as it was.
+func TestKeypadHelp(t *testing.T) {
+	t.Parallel()
+
+	const (
+		kpHelp = "\x1bOQ" // PF2
+		kp7    = "\x1bOw"
+	)
+
+	term := newKeyTerm(80, 24, "CHANGE\r")
+	term.items = append(term.items,
+		kpHelp,
+		expect(t, term, "the diagram", 24, 1, map[int]string{
+			1:  keypadDiagram[0],
+			20: keypadDiagram[19],
+		}, "row 2, columns 45-52"),
+		kp7,
+		expect(t, term, "PAGE's page", 16, 48, map[int]string{2: "PAGE - (7)", 8: "COMMAND - (GOLD 7)", 16: helpFooter[2]},
+			"row 2, columns 1-10"),
+		"\r",
+		expect(t, term, "the diagram again", 24, 1, map[int]string{1: keypadDiagram[0]}),
+		"a",
+		expect(t, term, "GOLD A's page", 10, 48, map[int]string{2: "TAB COMPUTE - (GOLD A)"}),
+		" ",
+		expect(t, term, "the screen again", 1, 1, map[int]string{1: "Alpha line one", 7: "[EOB]"}),
+		"\x1a", "QUIT\r",
+	)
+
+	screenRun(t, shortLines, term)
+}

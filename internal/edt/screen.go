@@ -77,6 +77,10 @@ type screen struct {
 	region int
 	rev    bool
 
+	// lazyRegion says the scrolling region stays as it is (the whole
+	// page) until a scroll needs the window's: after HELP (keypadhelp.go).
+	lazyRegion bool
+
 	// The window: the buffer it shows, its top (a mark on the top row's
 	// line, and which row of it), TOP's hold, and SHL's shift.
 	buf   *buffer.Buffer
@@ -662,7 +666,7 @@ func (sc *screen) enter(keypad bool) {
 		out.WriteString(columnsSequence(sc.cols))
 	}
 
-	sc.region = sc.wantRegion()
+	sc.region, sc.lazyRegion = sc.wantRegion(), false
 	out.WriteString(sc.regionSequence(sc.region) + csi("H"))
 
 	if keypad {
@@ -739,7 +743,7 @@ func (sc *screen) blank() {
 // region either, so the next draw clears it and draws it all (REF).
 func (sc *screen) forget() {
 	sc.shown = nil
-	sc.region = -1
+	sc.region, sc.lazyRegion = -1, false
 }
 
 // draw makes the terminal show text and the window, with a bell first
@@ -761,7 +765,7 @@ func (sc *screen) draw(text screenText, bell bool) {
 		sc.blank()
 	}
 
-	if r := sc.wantRegion(); r != sc.region {
+	if r := sc.wantRegion(); r != sc.region && !sc.lazyRegion {
 		out.WriteString(sc.regionSequence(r))
 		sc.region = r
 	}
@@ -850,6 +854,10 @@ func (sc *screen) drawRow(out *strings.Builder, r int, want []cell) {
 // scrolled in are blank, and drawRow fills them.
 func (sc *screen) scrollRegion(out *strings.Builder, want [][]cell) {
 	n := sc.region
+	if sc.lazyRegion {
+		n = sc.wantRegion()
+	}
+
 	if n < 2 {
 		return
 	}
@@ -885,6 +893,12 @@ func (sc *screen) scrollRegion(out *strings.Builder, want [][]cell) {
 
 	if best == 0 {
 		return
+	}
+
+	if sc.lazyRegion {
+		// The scroll needs the window's region now.
+		out.WriteString(sc.regionSequence(n))
+		sc.region, sc.lazyRegion = n, false
 	}
 
 	sc.rendition(out, false)
