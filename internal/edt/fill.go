@@ -270,9 +270,15 @@ func (f *filler) fillParagraph(first, last int) []buffer.Line {
 	for _, w := range words {
 		switch {
 		case !have:
+			// After a full line, the blanks before the next word less
+			// one stay, as its line's indent (edt168b's F01: at 30
+			// columns, `It jumps!` filled a line and `  Over` began the
+			// next as ` Over`).
 			line, have = w.text, true
 			if len(made) == 0 {
 				line = indent + line
+			} else if w.sep != "" {
+				line = w.sep[1:] + line
 			}
 
 		case columns(w.text) > f.width:

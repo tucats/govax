@@ -1,6 +1,6 @@
 # Phase 168 — EDT: nokeypad commands and hardcopy change mode
 
-**Status:** planned 2026-12-11; subtasks 1 to 6 done 2026-12-11 (`edt168d.script`, a short fourth part, waits for its run); subtask 7 next.
+**Status:** planned 2026-12-11; subtasks 1 to 7 done 2026-12-11 (`edt168d.script`, a short fourth part, waits for its run); subtask 8 next.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -104,7 +104,7 @@ nothing visible in hardcopy change mode and are finished in Phase 169.
    - S and SN (counts, signs, strings left out, an empty search string,
      not found), CLSS.
    - Tests: S01, B01, B02.
-7. **Tabs and FILL.**
+7. **Tabs and FILL.** (done 2026-12-11)
    - TAB (NOTAB's tab characters, SET TAB's indent at column 0).
    - TC's display column and its error; TD and TI with counts.
    - The tab level in Settings and in SHOW TAB.
@@ -1116,3 +1116,21 @@ meanwhile, its questions marked unconfirmed.
     an EXT message.
   - `TestCutAppendNumbers` follows Y04's later steps (APPEND, CUT into
     a buffer with lines, PASTE at `[EOB]`) on its own.
+- Subtask 7 done: tabs and FILL (`tabs.go`).
+  - TAB: a tab character under NOTAB; under SET TAB, at a line's start,
+    the level times the size as tabs, then blanks, elsewhere a tab. A
+    count repeats it (unconfirmed under SET TAB).
+  - TC, TD, TI over `Settings.TabLevel`, which starts at 1, and SHOW
+    TAB shows it now (it always said level 1). Under NOTAB they do
+    nothing.
+  - TADJ and FILL act on the whole lines the entity touches, an end at
+    a line's start left out (`entityLines`), and leave the cursor at
+    the start of the line after them: the run showed TADJ does too
+    (`TADJ-L` from `[EOB]` shifted the last line and stayed at
+    `[EOB]`), not where the entity goes, as the survey had it. TADJ's
+    minus is the shift's, its entity going its own way.
+  - FILL found a rule line mode's filler lacked: after a line filled to
+    the width, the blanks before the next word less one stay as that
+    line's indent (F01's ` Over`). `fill.go` has it now; edt167's
+    oracles still pass.
+  - `probe_test.go` replays T01 and F01, every line number with them.

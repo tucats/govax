@@ -90,6 +90,8 @@ func init() {
 		"SEL":  selVerb, "DESEL": deselVerb, "TGSEL": tgselVerb, "SSEL": sselVerb,
 		"CUT": cutVerb(false), "APPEND": cutVerb(true), "PASTE": pasteVerb, "KS": ksVerb,
 		"S": substituteVerb, "SN": snVerb,
+		"TAB": tabVerb, "TC": tcVerb, "TD": tabLevelVerb(-1), "TI": tabLevelVerb(1),
+		"TADJ": tadjVerb, "FILL": fillVerb,
 		"UNDC": undeleteVerb(delChar), "UNDW": undeleteVerb(delWord), "UNDL": undeleteVerb(delLine),
 	}
 }

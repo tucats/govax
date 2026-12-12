@@ -51,6 +51,12 @@ type Settings struct {
 	// Tab is SET TAB's size, 0 for NOTAB (fill.go's TAB ADJUST).
 	Tab int
 
+	// TabLevel is the tab level change mode's TAB indents to, in Tab's
+	// steps: TC, TD, and TI set it, and SHOW TAB shows it. It starts at
+	// 1 (edt168b's T01: TAB at a line's start under SET TAB 4 before any
+	// TC put in four blanks).
+	TabLevel int
+
 	Terminal terminalSettings
 
 	// TextEnd and TextPage are SET TEXT's: what shows the buffer's end,
@@ -122,6 +128,7 @@ func defaultSettings(width, height int) Settings {
 		Repeat:    true,
 		Screen:    width,
 		Summary:   true,
+		TabLevel:  1,
 		Terminal:  terminalSettings{Kind: "VT100", Scroll: true},
 		TextEnd:   "[EOB]",
 		TextPage:  "\f",
@@ -862,7 +869,7 @@ func (s *session) tabShown() string {
 		return "notab"
 	}
 
-	return "tab size " + strconv.Itoa(s.set.Tab) + "; tab level 1"
+	return "tab size " + strconv.Itoa(s.set.Tab) + "; tab level " + strconv.Itoa(s.set.TabLevel)
 }
 
 // helpCommand is HELP [topic]: until Phase 171 gives EDT its help

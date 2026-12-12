@@ -364,6 +364,8 @@ func TestProbeMovement(t *testing.T) {
 		{"B02", second["B02"], nil},
 		{"Y04", third["Y04"], until(459, "BR 3C CUTW cut all of Bravo (edt168d's Z01)")},
 		{"Y05", third["Y05"], nil},
+		{"T01", second["T01"], nil},
+		{"F01", second["F01"], nil},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
