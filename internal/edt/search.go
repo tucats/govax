@@ -165,7 +165,7 @@ func (m searchMode) matchAt(text, want string, at int) bool {
 // from, by the session's matching, -1 for none.
 func (s *session) index(text, want string, from int) int {
 	for at := max(from, 0); at+len(want) <= len(text); at++ {
-		if s.searching.mode.matchAt(text, want, at) {
+		if s.set.Search.mode.matchAt(text, want, at) {
 			return at
 		}
 	}
@@ -176,7 +176,7 @@ func (s *session) index(text, want string, from int) int {
 // lastIndex is the column of want's last place in text, -1 for none.
 func (s *session) lastIndex(text, want string) int {
 	for at := len(text) - len(want); at >= 0; at-- {
-		if s.searching.mode.matchAt(text, want, at) {
+		if s.set.Search.mode.matchAt(text, want, at) {
 			return at
 		}
 	}
@@ -264,7 +264,7 @@ func (s *session) setSearch(sc *scanner) *cmdError {
 		return err
 	}
 
-	sw.set(&s.searching)
+	sw.set(&s.set.Search)
 
 	return nil
 }

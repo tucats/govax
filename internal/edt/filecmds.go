@@ -208,7 +208,7 @@ func (s *session) printCommand(sc *scanner) (bool, *cmdError) {
 			req.Lines = append(req.Lines, "\f", "", "")
 		}
 
-		req.Lines = append(req.Lines, printedLine(l))
+		req.Lines = append(req.Lines, s.printedLine(l))
 	}
 
 	if _, err := s.files.Write(req); err != nil {
@@ -218,11 +218,15 @@ func (s *session) printCommand(sc *scanner) (bool, *cmdError) {
 	return false, nil
 }
 
-// printedLine is a line as PRINT writes it: as TYPE shows it, its tabs
-// taken to the stops, but not broken at the screen's width (unconfirmed:
-// the probe's lines had no tabs).
-func printedLine(l buffer.Line) string {
-	return expandTabs(l.Num.Column() + l.Text)
+// printedLine is a line as PRINT writes it: as TYPE shows it, with its
+// number, its tabs taken to the stops, and its symbols, but not broken
+// at the screen's width (unconfirmed: the probe's lines had no tabs or
+// symbols, and whether SET NONUMBERS or SET CASE change PRINT's lines
+// wasn't tried; they don't here).
+func (s *session) printedLine(l buffer.Line) string {
+	num := l.Num.Column()
+
+	return num + s.symbols(l.Text, len(num))
 }
 
 // resequenceCommand is RESEQUENCE [=buffer] [range] [/SEQUENCE[:i[:n]]]:

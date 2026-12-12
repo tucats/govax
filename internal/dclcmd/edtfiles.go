@@ -367,3 +367,31 @@ func (f *edtFiles) Include(spec, def string) ([]string, error) {
 
 	return lines, nil
 }
+
+// Locate finds the help library SET HELP names (testdata/edt167b's G02):
+// spec, what it leaves out taken from def (SYS$HELP:.HLB), on a volume.
+// It returns the library's full name, or, if there's none, the name it
+// looked for, with ";" and no version, in an edt.IncludeError. Where VMS
+// showed SYS$HELP translated (SYS$COMMON:[SYSHLP]), govax shows the name
+// as parsed (unconfirmed).
+func (f *edtFiles) Locate(spec, def string) (string, error) {
+	s := f.c.ContainerSession
+
+	p, _, err := s.Parse(spec, def, "", true, false)
+	if err != nil {
+		return spec, &edt.IncludeError{Name: spec}
+	}
+
+	name := p.Device + p.Directory + p.Name + p.Type + p.Version
+
+	found, err := s.Search(name)
+	if err != nil || len(found) == 0 {
+		if p.Version == "" {
+			name += ";"
+		}
+
+		return name, &edt.IncludeError{Missing: true, Name: name}
+	}
+
+	return found[0], nil
+}

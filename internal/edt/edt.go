@@ -81,6 +81,9 @@ type Options struct {
 	// ReadOnly is /READ_ONLY: /NOJOURNAL and /NOOUTPUT together.
 	ReadOnly bool
 
+	// Version is govax's version, which SHOW VERSION shows.
+	Version string
+
 	// Files reads and writes the session's files. With none, MAIN starts
 	// empty and nothing is shown of it (the frame's own tests).
 	Files FileSystem
@@ -96,12 +99,19 @@ const (
 // Run is an EDT session: it reads commands from t until one ends it, and
 // returns the status EDT leaves in $STATUS.
 func Run(t Terminal, opts Options) uint32 {
-	s := &session{term: t, opts: opts, files: opts.Files, buffers: buffer.NewSet(), summary: true,
-		wrap: noWrap}
+	width, height := t.Size()
+	if width <= 0 {
+		width = 80
+	}
+
+	s := &session{term: t, opts: opts, files: opts.Files, buffers: buffer.NewSet(),
+		set: defaultSettings(width, height), startScreen: width}
 
 	if t.Interactive() {
 		s.lead = leadCR
 	}
+
+	s.findHelp()
 
 	if status, ok := s.start(); !ok {
 		return status
@@ -133,18 +143,17 @@ type session struct {
 
 	// searchString is the last string a command searched for, and
 	// replacement the last SUBSTITUTE's s2: what SUBSTITUTE and NEXT take
-	// when theirs are left out. searching is SET SEARCH's (search.go).
+	// when theirs are left out (search.go).
 	searchString, replacement string
-	searching                 searchSettings
 
-	// summary is SET [NO]SUMMARY: whether EXIT and WRITE show the file
-	// they wrote and its count of lines.
-	summary bool
+	// set is the settings SET sets (settings.go); startScreen is SET
+	// SCREEN's width when the session began, which leaving puts back.
+	set         Settings
+	startScreen int
 
-	// wrap is SET WRAP's width, noWrap after SET NOWRAP; screen is SET
-	// SCREEN's width, 0 for the terminal's; tabSize is SET TAB's, 0 for
-	// NOTAB (fill.go).
-	wrap, screen, tabSize int
+	// keys are DEFINE KEY's definitions, by the key's name (keys.go).
+	keys map[string]string
+
 
 	// lead is what goes before EDT's next output, or its next prompt, at
 	// a terminal (output.go): a CR after a line read, CR LF after a read

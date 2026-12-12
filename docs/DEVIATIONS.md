@@ -3694,6 +3694,24 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     filled first line to last as one span; after TAB ADJUST the range's first line
     is current, and the buffer it names is made current; SET TAB takes up to 255,
     as SET WRAP does, and SET WRAP or SET TAB above it is "Numeric value illegal"
-    alone; NOWRAP is taken from NOW (subtask 8 settles the SET words' shortest
-    forms).
+    alone.
+  - **SET, SHOW, and the display** (subtask 8): the shortest forms Z02 didn't try
+    (AU, EN, PR, RE, TEX, a NO word's three letters but NOTA and NOTR, VER for
+    VERSION; the entity names W, S, PAR, PAG; the prompt names only whole; SET
+    TERMINAL's and SET CASE's words) are chosen; SET PROMPT is kept and shown, but
+    line mode still prompts with "*" and the insert state's blanks; SET ENTITY's
+    string is kept as typed (`<CR>` typed is four characters); SET CURSOR with top
+    and bottom equal is "Numeric value illegal", and SET LINES's most is the page
+    less two; SET MODE CHANGE stays in line mode; SHOW KEY knows only the default
+    definitions G01 and the manual's examples show (Phase 170 has the table), and
+    DEFINE KEY CONTROL C and CONTROL Y are taken and forgotten; DEFINE MACRO only
+    checks its name (Phase 171); HELP says what SET HELP says of a library it can't
+    open, the library SYS$HELP:EDTHELP.HLB until Phase 171 provides it; SET HELP's
+    missing library is named as parsed, SYS$HELP not translated (VMS showed
+    SYS$COMMON:[SYSHLP]); a long line breaks with CR LF CR at the terminal's own
+    width and at 132, with CR LF at any other SET SCREEN width; Appendix A's 207 and
+    221, printed `<I'>` and `<Y'>`, are taken as `<I">` and `<Y">`, its 162 as `<C/>`,
+    its XB4 as `<XB4>`; PRINT writes symbols, with the numbers whatever SET NUMBERS
+    says; leaving EDT puts the terminal's width back whenever SET SCREEN left
+    another.
 - **Status**: open.

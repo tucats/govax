@@ -98,7 +98,7 @@ func (s *session) clearCommand(sc *scanner) (bool, *cmdError) {
 // bufferColumns is the stop SHOW BUFFER's columns are padded to.
 const bufferColumns = 8
 
-// showBuffers is SHOW BUFFER: a row for each buffer, the newest first and
+// buffersShown is SHOW BUFFER's text: a row for each buffer, the newest first and
 // MAIN and PASTE last, each "=" for the current one (else a blank), the
 // name, and its count of lines, each padded to the next multiple of eight
 // columns, then "lines". An empty buffer's count is "No"; MAIN's, while
@@ -107,7 +107,7 @@ const bufferColumns = 8
 //	=NOTES  2       lines
 //	 MAIN   4*      lines
 //	 PASTE  No      lines
-func (s *session) showBuffers() {
+func (s *session) buffersShown() string {
 	all := s.buffers.All()
 
 	var order []*buffer.Buffer
@@ -142,7 +142,7 @@ func (s *session) showBuffers() {
 		out.WriteString(padColumns(mark+b.Name()) + padColumns(count) + "lines\n")
 	}
 
-	s.write(out.String())
+	return out.String()
 }
 
 // padColumns is text with blanks to the next multiple of bufferColumns

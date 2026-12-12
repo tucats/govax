@@ -344,7 +344,7 @@ func (s *session) writeFile(spec string, lines []buffer.Line, seq Sequence, keep
 		return false
 	}
 
-	if s.summary {
+	if s.set.Summary {
 		s.write(name + " " + lineCount(len(lines)) + "\n")
 	}
 

@@ -28,6 +28,9 @@ var edt167FilesProcedure = []string{
 	"PRINT PART.LIS 2 THRU 4",
 	"SHOW BUFFER",
 	"TYPE BEGIN THRU 1",
+	"SET HELP MYHELP",
+	"SET HELP DUA1:[EXP]MINE",
+	"SHOW HELP",
 	"QUIT",
 	`$ WRITE SYS$OUTPUT F$FILE("PART.TXT","RFM")," ",F$FILE("PART.TXT","RAT")," ",F$FILE("PART.TXT","MRS")`,
 	`$ WRITE SYS$OUTPUT F$FILE("SEQW.TXT","RFM")," ",F$FILE("SEQW.TXT","FSZ")," ",F$FILE("SEQW.TXT","MRS")`,
@@ -86,6 +89,9 @@ File name:P*.TXT
     0.73    Lecture at eleven
     0.74    Lunch seminar at noon
     1       Calendar for Tuesday
+Help file could not be opened
+File name:SYS$HELP:[EXP]MYHELP.HLB;
+Help file name: DUA1:[EXP]MINE.HLB;1
 VAR CR 255
 VFC 2 255
 VAR 255 1
@@ -126,7 +132,8 @@ STM CR 255
 // TestEDT167Files runs edt167FilesProcedure: WRITE's files and their
 // attributes, /SEQUENCE's numbers read back, INCLUDE's names (a type or a
 // name from the input's, "*" alone the input's field) and its three
-// errors, PRINT's file, a print file's VFC control dropped (a batch log),
+// errors, SET HELP's library looked for (SYS$HELP, which has no
+// translation here, taken as a device), PRINT's file, a print file's VFC control dropped (a batch log),
 // and stream files kept by EXIT.
 func TestEDT167Files(t *testing.T) {
 	if testproc.Isolate(t) {
@@ -138,6 +145,7 @@ func TestEDT167Files(t *testing.T) {
 	s.WriteFile("DUA1:[EXP]LIST.TXT", "Calendar for Tuesday", "Staff meeting at nine, Glen Room",
 		"Lecture at eleven", "Lunch seminar at noon")
 	s.WriteFile("DUA1:[EXP]LIST.DAT", "a DAT line")
+	s.WriteFile("DUA1:[EXP]MINE.HLB", "a library SET HELP finds")
 	s.WriteFile("DUA1:[EXP]LOG.FDL", "FILE", "ORGANIZATION sequential", "RECORD", "FORMAT vfc",
 		"CONTROL_FIELD_SIZE 2", "CARRIAGE_CONTROL print")
 	s.WriteFile("DUA1:[EXP]SLF.FDL", "FILE", "ORGANIZATION sequential", "RECORD", "FORMAT stream_lf",

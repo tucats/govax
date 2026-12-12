@@ -42,6 +42,10 @@ var substLines = []string{
 	"April 19 and April 19 again.",
 }
 
+// searchSymbols are the 8-bit letters of searchLines as line mode shows
+// them, by Appendix A's symbols (testdata/edt167b's Y01, after H01).
+var searchSymbols = strings.NewReplacer("\xfc", `<u">`, "\xdc", `<U">`, "\xf3", "<o'>", "\xe8", "<e`>")
+
 // shownOf is lines ns of text as line mode shows them (numbered 1, 2,
 // ...), after the read's CR; 0 is [EOB].
 func shownOf(text []string, ns ...int) string {
@@ -56,7 +60,7 @@ func shownOf(text []string, ns ...int) string {
 			continue
 		}
 
-		fmt.Fprintf(&b, "%5d       %s\n", n, text[n-1])
+		fmt.Fprintf(&b, "%5d       %s\n", n, searchSymbols.Replace(text[n-1]))
 	}
 
 	return b.String()

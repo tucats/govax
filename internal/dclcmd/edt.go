@@ -100,6 +100,7 @@ func (c *Context) EditEDT(req EDTRequest) error {
 		Output:   req.Output,
 		NoCreate: req.NoCreate,
 		ReadOnly: req.ReadOnly,
+		Version:  BuildVersion,
 		Files:    files,
 	})
 

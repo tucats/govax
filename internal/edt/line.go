@@ -175,12 +175,12 @@ var lineCommands = []lineCommand{
 	{"CHANGE", 1, nil},
 	{"CLEAR", 2, (*session).clearCommand},
 	{"COPY", 2, (*session).copyCommand},
-	{"DEFINE", 3, nil},
+	{"DEFINE", 3, (*session).defineCommand},
 	{"DELETE", 1, (*session).deleteCommand},
 	{"EXIT", 2, (*session).exitCommand},
 	{"FILL", 3, (*session).fillCommand},
 	{"FIND", 1, (*session).findCommand},
-	{"HELP", 1, nil},
+	{"HELP", 1, (*session).helpCommand},
 	{"INCLUDE", 3, (*session).includeCommand},
 	{"INSERT", 1, (*session).insertCommand},
 	{"MOVE", 1, (*session).moveCommand},
@@ -556,8 +556,14 @@ func (s *session) selectBuffer(b *buffer.Buffer) *buffer.Buffer {
 
 // insertPrompt is the insert state's prompt, after its CR: the blanks of
 // a line number's twelve columns, so that the text typed starts where a
-// line's text is shown.
-var insertPrompt = strings.Repeat(" ", buffer.NumberColumns)
+// line's text is shown; none with SET NONUMBERS (testdata/edt167b's G02).
+func (s *session) insertPrompt() string {
+	if !s.set.Numbers {
+		return ""
+	}
+
+	return strings.Repeat(" ", buffer.NumberColumns)
+}
 
 // insertCommand is INSERT: lines put above the range's first line (the
 // current line with no range), which becomes the current line. "INSERT
@@ -622,7 +628,7 @@ func (s *session) insertCommand(sc *scanner) (bool, *cmdError) {
 // the input's end; stopped says EDT was ended meanwhile.
 func (s *session) insertState() (texts []string, stopped bool) {
 	for {
-		in := s.read(insertPrompt)
+		in := s.read(s.insertPrompt())
 
 		switch in.Kind {
 		case InputLine:
@@ -708,100 +714,3 @@ func (s *session) quitCommand(sc *scanner) (bool, *cmdError) {
 	return true, nil
 }
 
-// setParameter reads SET's or SHOW's parameter: SUMMARY or NOSUMMARY, and
-// SHOW's BUFFER (subtask 8 has the rest), "" with an error for any other.
-func setParameter(sc *scanner, show bool) (string, *cmdError) {
-	sc.blanks()
-	start := sc.pos
-	word := sc.word()
-
-	switch {
-	case abbreviates(word, "SUMMARY", 2):
-		return "SUMMARY", nil
-	case !show && abbreviates(word, "NOSUMMARY", 4):
-		return "NOSUMMARY", nil
-	case show && abbreviates(word, "BUFFER", 2):
-		return "BUFFER", nil
-	case abbreviates(word, "SEARCH", 2):
-		return "SEARCH", nil
-	case abbreviates(word, "WRAP", 1):
-		return "WRAP", nil
-	case !show && abbreviates(word, "NOWRAP", 3):
-		return "NOWRAP", nil
-	case abbreviates(word, "TAB", 2):
-		return "TAB", nil
-	case !show && abbreviates(word, "NOTAB", 4):
-		return "NOTAB", nil
-	}
-
-	return "", &cmdError{msg: errParameter, pos: start}
-}
-
-// setCommand is SET [NO]SUMMARY.
-func (s *session) setCommand(sc *scanner) (bool, *cmdError) {
-	param, err := setParameter(sc, false)
-	if err != nil {
-		return false, err
-	}
-
-	switch param {
-	case "SEARCH":
-		return false, s.setSearch(sc)
-	case "WRAP", "TAB":
-		return false, s.setWidth(sc, param)
-	}
-
-	if err := sc.expectEnd(); err != nil {
-		return false, err
-	}
-
-	switch param {
-	case "NOWRAP":
-		s.wrap = noWrap
-	case "NOTAB":
-		s.tabSize = 0
-	default:
-		s.summary = param == "SUMMARY"
-	}
-
-	return false, nil
-}
-
-// showCommand is SHOW SUMMARY (A.5's X03) and SHOW BUFFER.
-func (s *session) showCommand(sc *scanner) (bool, *cmdError) {
-	param, err := setParameter(sc, true)
-	if err != nil {
-		return false, err
-	}
-
-	if err := sc.expectEnd(); err != nil {
-		return false, err
-	}
-
-	switch param {
-	case "BUFFER":
-		s.showBuffers()
-
-		return false, nil
-	case "SEARCH":
-		s.write(s.searching.shown() + "\n")
-
-		return false, nil
-	case "WRAP":
-		s.write(s.wrapShown() + "\n")
-
-		return false, nil
-	case "TAB":
-		s.write(s.tabShown() + "\n")
-
-		return false, nil
-	}
-
-	if s.summary {
-		s.write("summary\n")
-	} else {
-		s.write("nosummary\n")
-	}
-
-	return false, nil
-}

@@ -1,6 +1,6 @@
 # Phase 167 — EDT: line mode
 
-**Status:** planned 2026-12-11; begun 2026-12-11 (subtasks 1 to 7 done
+**Status:** planned 2026-12-11; begun 2026-12-11 (subtasks 1 to 8 done
 2026-12-11).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
@@ -90,7 +90,7 @@ missing (it says so), and the help (Phase 171).
    stored with its bounds and messages, every SHOW text; DEFINE KEY
    stored, DEFINE's errors; HELP's message until Phase 171; Appendix
    A's symbols, EIGHTBIT, SET CASE's flags, SET TEXT, SET NONUMBERS,
-   SET SCREEN's width and bytes.
+   SET SCREEN's width and bytes. (done 2026-12-11)
 9. **The oracle**: `edt167`'s three captures replayed by multitest
    (`TestEDT167Oracle`, as `TestEDT166Oracle`); the engine's own tests.
 10. **Documents**: USERS-GUIDE.md's line-mode section, `doc.go`, the
@@ -620,8 +620,8 @@ tables), subtask 3 (buffers: FIND, CLEAR, SHOW BUFFER), subtask 4 (numbering,
 COPY, MOVE, DELETE, REPLACE, `/QUERY`), and subtask 5 (SET and SHOW
 SEARCH, SUBSTITUTE, SUBSTITUTE NEXT), and subtask 6 (WRITE, INCLUDE,
 PRINT, RESEQUENCE, a batch log's and stream files), and subtask 7 (FILL
-and TAB ADJUST, with SET and SHOW WRAP and TAB); subtask 8 (SET, SHOW,
-and the display) is next.
+and TAB ADJUST, with SET and SHOW WRAP and TAB), and subtask 8 (SET,
+SHOW, DEFINE KEY, and the display); subtask 9 (the oracle) is next.
 
 For the author to try (subtask 2), again after the fix of 2026-12-11
 (the progress log): at a govax terminal, `EDIT/EDT` a file of some
@@ -844,3 +844,30 @@ start it again.
   table was written), `TestFillCommand` L01's commands and messages,
   `TestTabAdjust` A01 (SET NONUMBERS's TYPE waits for subtask 8). The
   unconfirmed rules are in DEVIATIONS.md.
+- Subtask 8 done. New file `internal/edt/settings.go`: the `Settings`
+  value (Decision 5) holds every setting, `summary`, `searching`, and
+  subtask 7's `wrap`, `screen`, `tabSize` moved into it; `setWords` is the
+  one table of SET's and SHOW's words, with the fewest letters Z02 showed
+  (W WRAP, C CURSOR, V VERIFY, VE VERSION, P PROMPT, K KEY, NON
+  NONUMBERS), flag words generated from `flagWords`. Every G01 SHOW text
+  and G02 SET with its bounds and messages: CURSOR ("':' required",
+  "Numeric value illegal"), LINES pulling CURSOR in, SCREEN 1 to 255 with
+  ESC [H and ESC [?3l or ESC [?3h, ENTITY's strings (a doubled quote for
+  itself), HELP checked through a new `HelpLocator` (`dclcmd`'s
+  `edtFiles.Locate`), TERMINAL, TEXT, WORD, PARAGRAPH, MODE, CASE.
+  `keys.go`: DEFINE KEY kept, SHOW KEY (G01's defaults and the manual's
+  examples until Phase 170), DEFINE's errors. HELP says the library can't
+  be opened until Phase 171. SHOW VERSION is Decision 13's, govax's version
+  from `dclcmd.BuildVersion`.
+- The display (`output.go`): Appendix A's 256 symbols (`mcsSymbols`, from
+  the EDT Reference Manual's Table A-1, and `mcsGraphics` for SET TERMINAL
+  EIGHTBIT's raw letters), SET CASE's quotes, SET NONUMBERS (no number, the
+  insert prompt its CR alone), SET TEXT END for `[EOB]`, long lines broken
+  at SET SCREEN's width (CR LF CR at the terminal's own width, CR LF at
+  40), the terminal's width put back on leaving after SET SCREEN changed
+  it (Z02's QUIT). PRINT writes symbols too.
+- Tests: `settings_test.go` replays G01, G02, K01, Y01, and Z02's SET and
+  SHOW words, Appendix A's table at its edges, and the NONUMBERS insert
+  prompt; `search_test.go`'s 8-bit letters are now shown as their
+  symbols; multitest's `TestEDT167Files` adds SET HELP of a missing and of
+  an existing library. The unconfirmed rules are in DEVIATIONS.md.

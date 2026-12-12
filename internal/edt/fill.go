@@ -33,14 +33,10 @@ func columns(text string) int {
 }
 
 // screenWidth is the width EDT takes the screen to be: SET SCREEN's,
-// else the terminal's, else 80.
+// which starts as the terminal's (80 if it has none).
 func (s *session) screenWidth() int {
-	if s.screen > 0 {
-		return s.screen
-	}
-
-	if w, _ := s.term.Size(); w > 0 {
-		return w
+	if s.set.Screen > 0 {
+		return s.set.Screen
 	}
 
 	return 80
@@ -50,8 +46,8 @@ func (s *session) screenWidth() int {
 // the screen's width less one (L01: 79 at 80 columns, 29 at SET SCREEN
 // 30).
 func (s *session) fillWidth() int {
-	if s.wrap != noWrap {
-		return s.wrap
+	if s.set.Wrap != noWrap {
+		return s.set.Wrap
 	}
 
 	return s.screenWidth() - 1
@@ -337,7 +333,7 @@ func (s *session) tabCommand(sc *scanner) (bool, *cmdError) {
 		return false, err
 	}
 
-	if s.tabSize == 0 {
+	if s.set.Tab == 0 {
 		return false, nil
 	}
 
@@ -346,7 +342,7 @@ func (s *session) tabCommand(sc *scanner) (bool, *cmdError) {
 	lines := r.existing()
 	for _, i := range lines {
 		line, _ := b.Line(i)
-		b.SetText(i, adjustIndent(line.Text, n*s.tabSize))
+		b.SetText(i, adjustIndent(line.Text, n*s.set.Tab))
 	}
 
 	// The current line: the range's first (unconfirmed; A01 adjusts one
@@ -392,55 +388,4 @@ func adjustIndent(text string, shift int) string {
 	indent := max(0, columns(text[:len(text)-len(rest)])+shift)
 
 	return strings.Repeat("\t", indent/tabStop) + strings.Repeat(" ", indent%tabStop) + rest
-}
-
-// errIllegal is a number out of a setting's bounds, said alone.
-const errIllegal = "Numeric value illegal"
-
-// maxWidth is the largest SET WRAP or SET TAB value (unconfirmed for
-// TAB; WRAP's is the phase doc's G02).
-const maxWidth = 255
-
-// setWidth is SET WRAP n and SET TAB n (SET TAB 0 is NOTAB: A01's SHOW
-// TAB after it is "notab").
-func (s *session) setWidth(sc *scanner, param string) *cmdError {
-	n, err := count(sc)
-	if err != nil {
-		return err
-	}
-
-	if err := sc.expectEnd(); err != nil {
-		return err
-	}
-
-	if n > maxWidth {
-		return &cmdError{msg: errIllegal, bare: true}
-	}
-
-	if param == "WRAP" {
-		s.wrap = n
-	} else {
-		s.tabSize = n
-	}
-
-	return nil
-}
-
-// wrapShown is SHOW WRAP's text: the width, or "nowrap" (L01).
-func (s *session) wrapShown() string {
-	if s.wrap == noWrap {
-		return "nowrap"
-	}
-
-	return strconv.Itoa(s.wrap)
-}
-
-// tabShown is SHOW TAB's text (A01): "notab", or the size and the tab
-// level, which only the screen modes' keys change.
-func (s *session) tabShown() string {
-	if s.tabSize == 0 {
-		return "notab"
-	}
-
-	return "tab size " + strconv.Itoa(s.tabSize) + "; tab level 1"
 }
