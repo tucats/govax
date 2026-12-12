@@ -1,0 +1,172 @@
+# Phase 173 — profile roots
+
+**Status:** planned 2026-12-12, from the author's request below.
+
+The author's request (2026-12-12): the system container, the queue
+manager's files, and the authorization file all live in `~/.govax`, so
+two govax systems one user runs collide there, whatever profile each
+uses. Let each profile (`--profile`) select a *root* for its system: a
+new configuration key, `vax.root`, names a host directory that holds the
+default system container, the queue file, SYSUAF, and anything else that
+had `~/.govax` as its home (gopackages keeps the profiles themselves in
+`~/.govax`, and they stay there). A profile with no `vax.root` uses
+`~/.govax/PROFILE_root/` (the profile's name, then `_root`), or the
+equivalent under the user's home directory on Windows, which govax makes
+if it isn't there: the default profile's root is
+`~/.govax/default_root/`. On the first run after this is built, if govax
+makes the default profile's root and the queue file, SYSUAF, and the
+system container are in `~/.govax`, they are moved into the root. Each
+time govax makes a root it says so as it starts:
+
+```text
+%GOVAX-I-ROOT, host root directory is "/Users/me/.govax/default_root"
+```
+
+Usually `vax.root` isn't set and every profile's root is
+`~/.govax/PROFILE_root/`; the key is for storing a system elsewhere.
+Document it in USERS-GUIDE.md and VAX-VMS-INTERNALS.md, following the
+style guide. The author added that a new profile then makes a test
+system with no danger to the default system's disk and settings, which
+the documents should say, and which Claude's own ad-hoc runs may use in
+place of scratch areas.
+
+## Goal
+
+Each profile a system of its own: `govax --profile test` boots a fresh
+system volume, authorization file, and queue file in
+`~/.govax/test_root/`, and nothing it does reaches the default
+profile's. An existing user's files move once, untouched, into
+`~/.govax/default_root/`.
+
+## Survey (2026-12-12)
+
+What lives in `~/.govax` today, and who names it:
+
+| File | Default named by | Its key |
+|---|---|---|
+| `govax-system.dsk` (and `.old`, `--system-initialize`'s) | `dclcmd.DefaultSystemFile` | `vax.default.system.file` |
+| `sysuaf.json` (and `.lock`) | `uaf.DefaultPath` | `vax.authorization.file` |
+| `qman.json` (and `.lock`, `.manager`) | `jobqueue.DefaultPath` | `vax.queue.file` |
+| `ssh_host_ed25519_key` (and `.pub`) | `cmd/govax/listener.go`'s `defaultHostKeyFile` | `vax.multiuser.hostkey` |
+| `history.txt`, `debug_history.txt`, `asm_history.txt` | `cmd/govax/stats.go`'s `historyFilePath` | none |
+| `govax.json`, the profiles | gopackages (`settings.ProfileDirectory`) | — |
+
+Every one of them is resolved in `cmd/govax` (`run` and the helpers it
+calls), before the console boots: `ensureAuthorizationFile`,
+`ensureQueueFile`, `systemVolume`, `hostKeyFile`, `historyFilePath`.
+Every subcommand but `config` and `script --command` goes through `run`.
+`dclcmd.MountSystemVolume` falls back to `DefaultSystemFile` when given
+no file, but only `cmd/govax` calls it without one.
+
+gopackages' `settings.ProfileName` is the active profile's name
+(`default` unless `--profile` names another), set before govax's action
+runs; `settings.ProfileDirectory` is `.govax`.
+
+Other host places govax uses, and why they stay as they are:
+
+- **The printers' queue directories** default to the host's temporary
+  directory, `govax-lpaN-queue` (Phase 161, Decision 4), shared by every
+  govax on the host. A file's name there is its queue's and its own,
+  with `_2`, `_3` added if one is already there (Decision 6), so two
+  systems don't overwrite each other's files, but each sees the other's
+  failed prints. Left alone, and raised with the author (question 1).
+- **EDIT/HOST's scratch files** are in `vax.editor.scratch` or the
+  temporary directory, each with a name of its own: no collision.
+- **The default volume** (`vax.default.volume.file`) has no default;
+  a profile that names one names its own.
+- **The page file** is a file on the system volume, so it is per root
+  already.
+- **Test processes** (`internal/testproc`) and multitest use temporary
+  directories of their own.
+
+## Decisions
+
+**Decision 1 — what the root holds.** The defaults of everything in the
+survey's table but the profiles: the system container, the
+authorization file, the queue file, the SSH host key, and the prompt
+histories kept on the host. A key that names a file (`vax.queue.file`,
+...) still wins over the root, and its meaning is unchanged: a leading
+`~/` the home directory, a relative path from the working directory.
+The lock files beside each file follow it, since they are made beside
+it.
+
+**Decision 2 — where the root is.** `vax.root` if set: a leading `~/` is
+the home directory, and a relative path is from the profile directory
+(`~/.govax`), so the root doesn't move with the working directory.
+Otherwise `~/.govax/PROFILE_root`, with any character in the profile's
+name other than a letter, a digit, `-`, `_`, and `.` made `_`, so a
+profile's name can't reach another directory. On a host whose file
+names ignore case (macOS, Windows), profiles `Test` and `test` share a
+root; that is the host's rule, not govax's.
+
+**Decision 3 — made when needed.** Each start (every subcommand that
+boots a system) makes the root if it isn't there, with its parents,
+mode 0700 (it holds the password hashes), and says so with
+`%GOVAX-I-ROOT`, the root's full host path in double quotes as the
+style guide names a host file. A root that can't be made, or a file
+where the directory should be, stops govax with `%GOVAX-F-ROOTFAIL` and
+the reason. govax makes the root even when every key names its own
+file, since the histories are there.
+
+**Decision 4 — the move.** When govax makes the *default* profile's
+root (wherever `vax.root` puts it), each of the survey's files that the
+profile took by default — its key not set — and that is in `~/.govax`
+is moved into the root, with `%GOVAX-I-ROOTMOVED` for each. Only the
+default profile: before this phase every profile used these files, and
+the default profile is the one whose system they are. Another profile
+starts with a new system. A move is a rename, or a copy and a delete
+when the root is on another file system. One that fails is
+`%GOVAX-W-ROOTNOTMOVED` with RMS's reason, and govax goes on, the file
+left where it was (the root's own made new, as for a new user).
+`govax-system.dsk.old` moves with its container. The lock files beside
+the moved files (`sysuaf.json.lock`, `qman.json.lock`,
+`qman.json.manager`) are empty and are deleted, not moved.
+
+**Decision 5 — not while an older govax runs.** A govax built before
+this phase may be running on those files. Before it moves anything,
+govax tries the locks such a session holds: the system container's
+(`hostlock`, Phase 87 Decision 7) and the queue manager's
+(`qman.json.manager`). If either is held, it makes no root and stops
+with `%GOVAX-F-ROOTBUSY`, so the move happens whole on a later start.
+Two new govax sessions starting at once take a lock of their own,
+`~/.govax/root.lock`, around making a root and the move, so one makes
+it and the other finds it made. (On Windows `hostlock` locks nothing;
+the check is Unix's.)
+
+**Decision 6 — tests.** `cmd/govax`'s TestMain names a root of its own
+(`rootOverride`, beside its `authorizationFile` and `queueFile`), so no
+test makes or moves anything in the author's `~/.govax`; a child run as
+govax (`asGovax`) takes its home directory as its root, so two runs
+that share a home share their histories, as now. The root's rules are
+tested as functions over directories a test makes.
+
+## Questions for the author
+
+1. Should the printers' default queue directories
+   (`$TMPDIR/govax-lpaN-queue`) move under the root too, or carry the
+   profile's name, so that two systems' failed prints don't share a
+   directory? Left as they are in this phase.
+2. Should a relative path in the file keys (`vax.queue.file`,
+   `vax.default.volume.file`, ...) be from the root, rather than from the
+   working directory as now? It would make a profile's own files easy to
+   keep together, but changes the meaning of a setting someone has.
+   Left as it is.
+
+## Subtasks
+
+1. The plan: this document and PLAN.md's row (done 2026-12-12).
+2. `vax.root`: the root found and made, `%GOVAX-I-ROOT` and
+   `%GOVAX-F-ROOTFAIL`; the defaults of the system container, the
+   authorization file, the queue file, the host key, and the histories
+   in it; the key in `configKeys` and HELP CONFIGURATION KEYS; tests.
+3. The move: the default profile's files moved from `~/.govax`
+   (Decisions 4 and 5), `ROOTMOVED`, `ROOTNOTMOVED`, `ROOTBUSY`; tests.
+4. The documents: USERS-GUIDE.md (configuration, the system volume,
+   looking after the data, test systems with a profile of their own),
+   VAX-VMS-INTERNALS.md, the help files, CLAUDE.md, and PLAN.md's
+   summary.
+
+## Progress log
+
+- **2026-12-12** — Planned from the author's request and the survey;
+  subtask 1 done.
