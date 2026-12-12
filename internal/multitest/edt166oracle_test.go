@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -27,9 +28,10 @@ import (
 // they ran.
 var edt166Scripts = []string{"edt166", "edt166b", "edt166c"}
 
-// edt166Theirs are the cases whose output differs from VMS's for want of
-// what a later phase builds, or of what isn't EDT's, with the reason; the
-// oracle reports them and doesn't fail. Every other case must match.
+// edt166Theirs are the cases whose output differs from VMS's for a
+// reason, with the reason: what isn't EDT's, or a choice of govax's. The
+// oracle reports them and doesn't fail; every other case must match, and
+// a case listed must still differ (staleText).
 var edt166Theirs = map[string]string{
 	"edt166 S01": "the VAX's own setup (its terminal's speed, INSTALL LIST, no SYS$LOGIN on the console)",
 
@@ -324,6 +326,10 @@ func runEDTOracle(t *testing.T, o edtOracle) {
 		reported []string
 	)
 
+	// differing is every case that differs, so a case o.theirs lists that
+	// now matches VMS is caught (staleText).
+	differing := map[string]bool{}
+
 	for _, name := range o.scripts {
 		vax, err := os.ReadFile(filepath.Join(o.dir, "vax", name+".capture"))
 		if err != nil {
@@ -352,6 +358,10 @@ func runEDTOracle(t *testing.T, o edtOracle) {
 				_ = os.WriteFile(filepath.Join(dir, key+".govax"), []byte(g), 0o644)
 			}
 
+			if diff != "" {
+				differing[key] = true
+			}
+
 			switch {
 			case diff == "":
 			case o.theirs[key] != "":
@@ -375,6 +385,49 @@ func runEDTOracle(t *testing.T, o edtOracle) {
 	for _, f := range failed {
 		t.Errorf("differs from VMS: %s", f)
 	}
+
+	staleText(t, o.theirs, differing)
+}
+
+// staleText fails the test for each case theirs lists as differing for a
+// reason that matches VMS now: the list is to be kept honest, a case
+// coming off it once a later change makes it match.
+func staleText(t *testing.T, theirs map[string]string, differing map[string]bool) {
+	t.Helper()
+
+	for key := range theirs {
+		if !differing[key] {
+			t.Errorf("%s matches VMS: take it off the oracle's list of cases that differ", key)
+		}
+	}
+}
+
+// stalePictures is staleText for the lists of pictures that differ
+// (edt169Theirs): each picture listed must still differ, and a case
+// listed under 0 must still differ somewhere. differing is, by case that
+// differs, 0 and the pictures that differ (differingPictures).
+func stalePictures(t *testing.T, theirs map[string]map[int]string, differing map[string][]int) {
+	t.Helper()
+
+	for key, reasons := range theirs {
+		for n := range reasons {
+			if slices.Contains(differing[key], n) {
+				continue
+			}
+
+			if n == 0 {
+				t.Errorf("%s matches VMS: take it off the oracle's list of cases that differ", key)
+			} else {
+				t.Errorf("%s's picture %d matches VMS: take it off the oracle's list of pictures that differ", key, n)
+			}
+		}
+	}
+}
+
+// differingPictures is a case's entry in stalePictures' differing: 0,
+// for the case, and the pictures edt169Compare found differing.
+func differingPictures(which []int) []int {
+	return append([]int{0}, which...)
 }
 
 // edt166Compare is how govax's case differs from VMS's, "" if it

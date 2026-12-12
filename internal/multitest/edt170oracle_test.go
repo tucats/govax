@@ -262,6 +262,9 @@ func TestEDT170Oracle(t *testing.T) {
 	// matches VMS is caught and taken off the list.
 	differing := map[string]bool{}
 
+	// pictures is the pictures of each case that differs (stalePictures).
+	pictures := map[string][]int{}
+
 	note := func(key, diff, why string) {
 		if diff != "" {
 			differing[key] = true
@@ -311,6 +314,10 @@ func TestEDT170Oracle(t *testing.T) {
 			}
 
 			diff, which := edt169Compare(w, g)
+			if diff != "" {
+				pictures[key] = differingPictures(which)
+			}
+
 			if diff != "" && dump != "" {
 				_ = os.WriteFile(filepath.Join(dump, key+".vms"), []byte(edt169Join(w)), 0o644)
 				_ = os.WriteFile(filepath.Join(dump, key+".govax"), []byte(edt169Join(g)), 0o644)
@@ -339,6 +346,8 @@ func TestEDT170Oracle(t *testing.T) {
 			t.Errorf("%s matches VMS: take it off edt170Pending", key)
 		}
 	}
+
+	stalePictures(t, edt170Theirs, pictures)
 }
 
 // edt170Why is the reason a case's pictures differ, as edt169Why gives it

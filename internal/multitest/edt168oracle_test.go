@@ -18,15 +18,11 @@ import (
 // edt168Scripts are the probe's scripts, in the order they ran.
 var edt168Scripts = []string{"edt168", "edt168b", "edt168c", "edt168d"}
 
-// edt168Theirs are the cases whose output differs from VMS's for want of
-// what a later phase builds, or of what isn't EDT's, with the reason.
+// edt168Theirs are the cases whose output differs from VMS's for a
+// reason that isn't EDT's fault (the VAX's setup, HELP's text in govax's
+// own words), with the reason.
 var edt168Theirs = map[string]string{
 	"edt168 S01":  "the VAX's own setup (its directory left from a run before)",
-	"edt168b S03": "the VAX's own setup (its directory left from a run before)",
-	"edt168c S04": "the VAX's own setup (its directory left from a run before)",
-	"edt168d S05": "the VAX's own setup (its directory left from a run before)",
-
-	"edt168b X01": "DEFK's key read: a line read, echoed, stands in until Phase 169's key reads (Decision 9)",
 	"edt168c Y06": "HELP's diagram and pages are EDTHELP.HLB's text, govax's own words (Phase 166's Decision 11)",
 	"edt168d Z06": "HELP's diagram and pages are EDTHELP.HLB's text, govax's own words (Phase 166's Decision 11)",
 }

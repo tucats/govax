@@ -292,6 +292,10 @@ func TestEDT171Oracle(t *testing.T) {
 
 	differing := map[string]bool{}
 
+	// pictures is the pictures of each screen case that differs
+	// (stalePictures).
+	pictures := map[string][]int{}
+
 	note := func(key, diff, why string) {
 		if diff != "" {
 			differing[key] = true
@@ -329,6 +333,10 @@ func TestEDT171Oracle(t *testing.T) {
 				}
 
 				diff, which := edt169Compare(w, g)
+				if diff != "" {
+					pictures[key] = differingPictures(which)
+				}
+
 				if diff != "" && dump != "" {
 					_ = os.WriteFile(filepath.Join(dump, key+".vms"), []byte(edt169Join(w)), 0o644)
 					_ = os.WriteFile(filepath.Join(dump, key+".govax"), []byte(edt169Join(g)), 0o644)
@@ -377,6 +385,9 @@ func TestEDT171Oracle(t *testing.T) {
 			t.Errorf("%s matches VMS: take it off edt171Pending", key)
 		}
 	}
+
+	staleText(t, edt171Theirs, differing)
+	stalePictures(t, edt171PicturesTheirs, pictures)
 }
 
 // edt171Why is the reason a screen case's pictures differ, as edt169Why

@@ -65,9 +65,6 @@ var edt169Theirs = map[string]map[int]string{
 	// which the probe's VT100 hasn't; govax never uses them (Decision 9).
 	"edt169b D01": {11: vt102, 12: vt102, 13: vt102},
 
-	// Keypad mode is Phase 170's.
-	"edt169b K01": {0: "keypad mode (Phase 170)"},
-
 	// VMS's driver wrapped EXT TYPE's long line by its own column count,
 	// the escape sequences before it counted; govax writes the screen
 	// unformatted, as IO$M_NOFORMAT.
@@ -339,6 +336,9 @@ func TestEDT169Oracle(t *testing.T) {
 
 	var failed, reported []string
 
+	// differing is the pictures of each case that differs (stalePictures).
+	differing := map[string][]int{}
+
 	for _, name := range edt169Scripts {
 		vax, err := os.ReadFile(filepath.Join(dir, "vax", name+".capture"))
 		if err != nil {
@@ -355,6 +355,8 @@ func TestEDT169Oracle(t *testing.T) {
 			if diff == "" {
 				continue
 			}
+
+			differing[key] = differingPictures(which)
 
 			if dump := os.Getenv("GOVAX_EDT169_DUMP"); dump != "" {
 				_ = os.WriteFile(filepath.Join(dump, key+".vms"), []byte(edt169Join(want[id])), 0o644)
@@ -380,6 +382,8 @@ func TestEDT169Oracle(t *testing.T) {
 	for _, f := range failed {
 		t.Errorf("differs from VMS: %s", f)
 	}
+
+	stalePictures(t, edt169Theirs, differing)
 }
 
 // edt169Why is the reason a case's pictures differ, "" unless every

@@ -1,6 +1,6 @@
 # Phase 172 — EDT: the milestone and close-out
 
-**Status:** in progress (subtask 1 done 2026-12-12).
+**Status:** in progress (subtasks 1 and 2 done 2026-12-12).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -174,7 +174,7 @@ keeps the command's format and qualifiers and points to section 13.
 
 1. **The survey** (A, B). (done 2026-12-12)
 2. **The oracles' lists** (A.2): the stale entries off, each oracle
-   failing when a listed case matches, the reasons reworded.
+   failing when a listed case matches, the reasons reworded. (done 2026-12-12)
 3. **Fixes the survey found**: the piped console's stray CRs; SET
    PROMPT for line mode, the insert state, `/QUERY`, and hardcopy change
    mode (A.3).
@@ -206,8 +206,9 @@ keeps the command's format and qualifiers and points to section 13.
 
 ## Where things stand
 
-Subtask 1 is done: the survey, its decisions, and the subtasks
-rewritten. Subtask 2 is next. Subtasks 10 and 11 need the author: two
+Subtasks 1 and 2 are done: the survey, its decisions, and the subtasks
+rewritten; the oracles' lists of cases that differ checked for stale
+entries. Subtask 3 is next. Subtasks 10 and 11 need the author: two
 runs on the simh VAX, and the hands-on check.
 
 ## Progress log
@@ -227,3 +228,11 @@ runs on the simh VAX, and the hands-on check.
   milestone restated as scripts and tests (A.5); the chapter's place
   (A.6). Subtasks rewritten as 1 to 11. The piped console's stray CRs reproduced: `\r\n\r` before
   EDT's first line.
+- Subtask 2, the oracles' lists: `staleText` and `stalePictures`
+  (`edt166oracle_test.go`) fail an oracle for each case, or picture, its
+  list gives as differing for a reason that now matches VMS, as the
+  pending lists already did. They found five: the two A.2 named
+  (`edt168b X01`, `edt169b K01`) and edt168's S03, S04, and S05, "the
+  VAX's own setup", which match now (the reason, a directory left from
+  an earlier run, was the first run's alone). All five are off the lists; the lists' comments no
+  longer speak of a later phase.

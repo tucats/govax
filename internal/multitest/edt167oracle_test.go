@@ -16,8 +16,8 @@ import (
 // edt167Scripts are the probe's scripts, in the order they ran.
 var edt167Scripts = []string{"edt167", "edt167b", "edt167c"}
 
-// edt167Theirs are the cases whose output differs from VMS's for want of
-// what a later phase builds, or of what isn't EDT's, with the reason.
+// edt167Theirs are the cases whose output differs from VMS's for a
+// reason, with the reason, as edt166Theirs.
 var edt167Theirs = map[string]string{
 	"edt167 N01":  "a Ctrl/C in a long TYPE stops after the line being shown (DEVIATIONS.md)",
 	"edt167b V01": "a batch job's log: the oracle's system runs no queue manager (TestEDT167Files reads a log)",
