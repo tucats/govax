@@ -239,6 +239,12 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	c := console.New(consoleOut)
 	c.AuthorizationFile = uafPath
 	c.QueueFile = queuePath
+	// The profile's root, from which the commands take a relative path a
+	// key gives, and its name, which the printers' queue directories
+	// carry (docs/planning/PHASE-173 - profile roots.md, Decisions 7
+	// and 8).
+	c.HostRoot = hostRoot
+	c.Profile = profileFileName(settings.ProfileName)
 	// The printers' commands run through the host's shell: govax's own
 	// choice to make, so that a console a test makes prints nothing.
 	c.PrintRunner = hostprint.ShellRunner{}
@@ -401,8 +407,13 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 
 	// The configured default volume, if any, is mounted and made the
 	// default device and directory (internal/dclcmd/defvolume.go).
+	defaultVolume := strings.TrimSpace(settings.Get("vax.default.volume.file"))
+	if path, err := fromRoot(defaultVolume); err == nil {
+		defaultVolume = path
+	}
+
 	c.Commands().MountDefaultVolume(dclcmd.DefaultVolume{
-		File:      settings.Get("vax.default.volume.file"),
+		File:      defaultVolume,
 		Label:     settings.Get("vax.default.volume.label"),
 		Device:    settings.Get("vax.default.volume.device"),
 		Type:      settings.Get("vax.default.volume.type"),
@@ -464,7 +475,12 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 			}
 		} else {
 			// See if the host file exists. If it does not, there is no error.
-			// But if it does, run it as a host command procedure.
+			// But if it does, run it as a host command procedure. A
+			// relative name is from the profile's root.
+			if path, err := fromRoot(startup); err == nil {
+				startup = path
+			}
+
 			if _, err := os.Stat(startup); err == nil {
 				if err := c.RunHostProcedure(startup, d.Dispatch); err != nil && !vmserrors.MessageInhibited(err) {
 					fmt.Fprintln(out, "%"+err.Error())

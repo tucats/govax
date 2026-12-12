@@ -128,14 +128,27 @@ type Printer struct {
 	GOOS string
 }
 
+// Place is where a govax system keeps its host files
+// (docs/planning/PHASE-173 - profile roots.md): the profile's root, from
+// which a relative queue directory is taken, and the profile's name, safe
+// as a part of a file's name, which a default queue directory carries so
+// that two profiles' printers never share one. The zero Place (a test's
+// console) takes a relative directory from the working directory and
+// names the default directories for no profile.
+type Place struct {
+	Root    string
+	Profile string
+}
+
 // Resolve is printer device's settings from get: each its own key's, the
-// default key's, or the platform's default.
-func Resolve(device string, get Settings) (Printer, error) {
-	return resolve(device, get, runtime.GOOS)
+// default key's, or the platform's default, its queue directory placed
+// by place.
+func Resolve(device string, get Settings, place Place) (Printer, error) {
+	return resolve(device, get, place, runtime.GOOS)
 }
 
 // resolve is Resolve for the operating system goos.
-func resolve(device string, get Settings, goos string) (Printer, error) {
+func resolve(device string, get Settings, place Place, goos string) (Printer, error) {
 	unit, ok := Unit(device)
 	if !ok {
 		return Printer{}, fmt.Errorf("%s is not a printer", device)
@@ -154,10 +167,10 @@ func resolve(device string, get Settings, goos string) (Printer, error) {
 
 	dir := get.value(unit, FieldQueue)
 	if dir == "" {
-		dir = filepath.Join(os.TempDir(), fmt.Sprintf("govax-lpa%d-queue", unit))
+		dir = filepath.Join(os.TempDir(), DefaultQueueName(place.Profile, unit))
 	}
 
-	dir, err := absolute(dir)
+	dir, err := absolute(dir, place.Root)
 	if err != nil {
 		return Printer{}, err
 	}
@@ -178,10 +191,21 @@ func defaultCommand(goos string) string {
 	return "lp %FILE%"
 }
 
+// DefaultQueueName is the name of printer unit's default queue
+// directory, in the host's temporary directory, for profile:
+// govax-PROFILE-lpaN-queue, or govax-lpaN-queue for no profile.
+func DefaultQueueName(profile string, unit int) string {
+	if profile == "" {
+		return fmt.Sprintf("govax-lpa%d-queue", unit)
+	}
+
+	return fmt.Sprintf("govax-%s-lpa%d-queue", profile, unit)
+}
+
 // absolute is a queue directory's absolute path: a leading "~/" is the
-// user's home directory, and a relative path is from govax's working
-// directory.
-func absolute(dir string) (string, error) {
+// user's home directory, and a relative path is from root, the profile's
+// root, or, with no root, from govax's working directory.
+func absolute(dir, root string) (string, error) {
 	if rest, ok := strings.CutPrefix(dir, "~/"); ok {
 		home, err := os.UserHomeDir()
 		if err != nil {
@@ -189,6 +213,8 @@ func absolute(dir string) (string, error) {
 		}
 
 		dir = filepath.Join(home, rest)
+	} else if root != "" && !filepath.IsAbs(dir) {
+		dir = filepath.Join(root, dir)
 	}
 
 	return filepath.Abs(dir)

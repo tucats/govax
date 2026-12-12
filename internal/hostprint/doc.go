@@ -21,8 +21,9 @@
 // and each falls back to the same key of vax.printer.default, so that one
 // set of keys configures every printer alike and a printer's own keys
 // fine-tune it. A setting that neither key gives is the platform's
-// default: the directory govax-lpaN-queue in the host's temporary
-// directory, the command "lp %FILE%" (on Windows, a PowerShell pipeline
+// default: the directory govax-PROFILE-lpaN-queue in the host's
+// temporary directory, named for the profile (Place) so that two
+// profiles' printers never share one, the command "lp %FILE%" (on Windows, a PowerShell pipeline
 // to Out-Printer), and the banner the symbiont makes itself. The keys are
 // read each time a file is printed (Resolve), so a change takes effect
 // with the next file.

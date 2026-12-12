@@ -221,3 +221,33 @@ func TestMatchWild(t *testing.T) {
 		}
 	}
 }
+
+// TestFromRoot: a configured host path's "~/" is the home directory, a
+// relative path is from the root (or, with none, left as it is), and an
+// absolute path is itself.
+func TestFromRoot(t *testing.T) {
+	t.Parallel()
+
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Skip("no home directory")
+	}
+
+	root := filepath.Join(string(filepath.Separator)+"r", "test_root")
+	abs := filepath.Join(string(filepath.Separator)+"vax", "q.json")
+
+	for _, tc := range []struct{ root, path, want string }{
+		{root, "qman.json", filepath.Join(root, "qman.json")},
+		{root, "disks/work.dsk", filepath.Join(root, "disks", "work.dsk")},
+		{root, abs, abs},
+		{root, "~/vax/work.dsk", filepath.Join(home, "vax", "work.dsk")},
+		{root, "~", home},
+		{root, "", ""},
+		{"", "qman.json", "qman.json"},
+	} {
+		got, err := FromRoot(tc.root, tc.path)
+		if err != nil || got != tc.want {
+			t.Errorf("FromRoot(%q, %q) = %q, %v; want %q", tc.root, tc.path, got, err, tc.want)
+		}
+	}
+}

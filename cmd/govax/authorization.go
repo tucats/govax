@@ -106,7 +106,8 @@ var authorizationFile string
 
 // ensureAuthorizationFile returns the authorization file's host path
 // (authorizationFile, else vax.authorization.file, "~/" the home
-// directory, else sysuaf.json in the profile's root), making the file with
+// directory and a relative path from the profile's root, else
+// sysuaf.json in the root), making the file with
 // uaf.Default's accounts if it isn't there (docs/planning/PHASE-95 -
 // authentication.md, Decision 2). A file that exists but can't be read
 // is an error naming the file and the line.
@@ -120,7 +121,7 @@ func ensureAuthorizationFile() (string, error) {
 		path = defaultAuthorizationFile()
 	}
 
-	path, err := uaf.ExpandHome(path)
+	path, err := fromRoot(path)
 	if err != nil {
 		return "", err
 	}

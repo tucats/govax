@@ -13,6 +13,7 @@ import (
 	"unicode"
 
 	"github.com/tucats/gopackages/app-cli/settings"
+	"github.com/tucats/govax/internal/hfs"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -57,9 +58,15 @@ func editorCommand() string {
 	return defaultEditorCommand
 }
 
-// editorScratch is the configured directory for the editor's files.
-func editorScratch() string {
+// editorScratch is the configured directory for the editor's files, "~/"
+// the home directory and a relative path from the profile's root, or the
+// host's temporary directory.
+func (c *Context) editorScratch() string {
 	if scratch := strings.TrimSpace(settings.Get(EditorScratchSetting)); scratch != "" {
+		if path, err := hfs.FromRoot(c.HostRoot, scratch); err == nil {
+			return path
+		}
+
 		return scratch
 	}
 
@@ -212,7 +219,7 @@ func checkScratch(path string) error {
 func (c *Context) ShowEditor() error {
 	c.Printf("  Default editor:     %s%s\n", DefaultEditor(), defaultNote(EditorDefaultSetting))
 	c.Printf("  Editor command:     %s%s\n", editorCommand(), defaultNote(EditorCommandSetting))
-	c.Printf("  Scratch directory:  %s%s\n", editorScratch(), defaultNote(EditorScratchSetting))
+	c.Printf("  Scratch directory:  %s%s\n", c.editorScratch(), defaultNote(EditorScratchSetting))
 
 	return nil
 }
@@ -247,7 +254,7 @@ func (c *Context) Edit(name string, readonly bool) error {
 		return c.editFailure(err, name)
 	}
 
-	scratch := editorScratch()
+	scratch := c.editorScratch()
 	if err := checkScratch(scratch); err != nil {
 		return vmserrors.Wrap(vmserrors.EDIT_SCRATCH, rms.ExplainOwn(err, true), scratch)
 	}

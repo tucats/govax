@@ -291,3 +291,27 @@ func caseBlind(dir string) bool {
 
 	return errA == nil && errB == nil && os.SameFile(a, b)
 }
+
+// FromRoot is a host path a configuration key gives, as govax uses it
+// (docs/planning/PHASE-173 - profile roots.md, Decision 8): a leading
+// "~/" (or a path that is just "~") is the user's home directory, a
+// relative path is from root, the profile's root directory, and an
+// absolute path is itself. With root "" (a test's console, which has
+// no root), a relative path is left as it is: from the working
+// directory.
+func FromRoot(root, path string) (string, error) {
+	if path == "~" || strings.HasPrefix(path, "~/") {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", err
+		}
+
+		return filepath.Join(home, strings.TrimPrefix(path[1:], "/")), nil
+	}
+
+	if root == "" || path == "" || filepath.IsAbs(path) {
+		return path, nil
+	}
+
+	return filepath.Join(root, path), nil
+}

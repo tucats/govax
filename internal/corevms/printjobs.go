@@ -62,6 +62,10 @@ type PrintHost struct {
 	Settings hostprint.Settings
 	Runner   hostprint.Runner
 	GOOS     string
+
+	// Place is the profile's root and name, which place the queue
+	// directories (docs/planning/PHASE-173 - profile roots.md).
+	Place hostprint.Place
 }
 
 // hostFile is one host file of a print job: the VMS file it prints,
@@ -143,7 +147,7 @@ func (sys *System) startPrintJob(d *jobqueue.Database, q *jobqueue.Queue, j *job
 		return ssNoSuchDev
 	}
 
-	hp, err := hostprint.Resolve(q.Printer, sys.PrintHost.Settings)
+	hp, err := hostprint.Resolve(q.Printer, sys.PrintHost.Settings, sys.PrintHost.Place)
 	if err != nil {
 		sys.printFailed(j, "", hostprint.Result{Status: 127, ErrorLine: err.Error()})
 

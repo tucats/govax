@@ -74,7 +74,7 @@ func TestResolve(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		p, err := resolve(c.device, get, "linux")
+		p, err := resolve(c.device, get, Place{}, "linux")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -84,13 +84,13 @@ func TestResolve(t *testing.T) {
 		}
 	}
 
-	if _, err := resolve("DUA0", get, "linux"); err == nil {
+	if _, err := resolve("DUA0", get, Place{}, "linux"); err == nil {
 		t.Error("DUA0 resolved as a printer")
 	}
 }
 
-// TestResolveDefaults: with no keys, the platform's command, no banner,
-// and govax-lpaN-queue in the temporary directory.
+// TestResolveDefaults: with no keys and no profile, the platform's
+// command, no banner, and govax-lpaN-queue in the temporary directory.
 func TestResolveDefaults(t *testing.T) {
 	t.Parallel()
 
@@ -99,7 +99,7 @@ func TestResolveDefaults(t *testing.T) {
 		"linux":   "lp %FILE%",
 		"windows": `Get-Content -Path "%FILE%" | Out-Printer`,
 	} {
-		p, err := resolve("LPA3", nil, goos)
+		p, err := resolve("LPA3", nil, Place{}, goos)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -115,8 +115,8 @@ func TestResolveDefaults(t *testing.T) {
 	}
 }
 
-// TestResolveDirectory: a relative queue directory is from the working
-// directory, and a leading ~/ is the home directory.
+// TestResolveDirectory: with no root, a relative queue directory is from
+// the working directory, and a leading ~/ is the home directory.
 func TestResolveDirectory(t *testing.T) {
 	t.Parallel()
 
@@ -134,7 +134,7 @@ func TestResolveDirectory(t *testing.T) {
 		"spool/lpa0":   filepath.Join(wd, "spool", "lpa0"),
 		"~/govax/spool": filepath.Join(home, "govax", "spool"),
 	} {
-		p, err := resolve("LPA0", settingsOf(map[string]string{"vax.printer.lpa0.queue": dir}), "linux")
+		p, err := resolve("LPA0", settingsOf(map[string]string{"vax.printer.lpa0.queue": dir}), Place{}, "linux")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -142,6 +142,34 @@ func TestResolveDirectory(t *testing.T) {
 		if p.Directory != want {
 			t.Errorf("%q: %s, want %s", dir, p.Directory, want)
 		}
+	}
+}
+
+// TestResolvePlace: a profile's default queue directory carries its
+// name, and a relative directory is from its root.
+func TestResolvePlace(t *testing.T) {
+	t.Parallel()
+
+	root := filepath.Join(t.TempDir(), "test_root")
+	place := Place{Root: root, Profile: "test"}
+
+	p, err := resolve("LPA2", nil, place, "linux")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want, _ := filepath.Abs(filepath.Join(os.TempDir(), "govax-test-lpa2-queue"))
+	if p.Directory != want {
+		t.Errorf("default: %s, want %s", p.Directory, want)
+	}
+
+	p, err = resolve("LPA0", settingsOf(map[string]string{"vax.printer.lpa0.queue": "spool/lpa0"}), place, "linux")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := filepath.Join(root, "spool", "lpa0"); p.Directory != want {
+		t.Errorf("relative: %s, want %s", p.Directory, want)
 	}
 }
 

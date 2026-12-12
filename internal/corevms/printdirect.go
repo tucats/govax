@@ -138,7 +138,7 @@ func (sys *System) printDirect(d *iodev.Device, name string, control symbiont.Co
 		return
 	}
 
-	hp, err := hostprint.Resolve(d.Name, sys.PrintHost.Settings)
+	hp, err := hostprint.Resolve(d.Name, sys.PrintHost.Settings, sys.PrintHost.Place)
 	if err != nil {
 		sys.directFailed("", hostprint.Result{Status: 127, ErrorLine: err.Error()})
 

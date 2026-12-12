@@ -45,6 +45,12 @@ type Context struct {
 	Paths       *respath.Resolver
 	HostLibrary string
 
+	// HostRoot is the profile's root directory (docs/planning/PHASE-173 -
+	// profile roots.md), from which a relative host path a configuration
+	// key gives is taken (vax.editor.scratch); "" takes it from the
+	// working directory.
+	HostRoot string
+
 	// ShimLinks are the routines govax's shims stand in for, which LINK
 	// takes as symbols (GovaxSymbols).
 	ShimLinks []corevms.ShimLink

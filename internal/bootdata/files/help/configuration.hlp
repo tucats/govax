@@ -50,7 +50,9 @@
                "/home/me/.govax/default_root"
 
        A key below that names a file of its own takes precedence over
-       the root directory for that file.
+       the root directory for that file.  In a key that names a host
+       file or directory, a leading ~/ is your home directory, and a
+       relative path is from the root directory.
 
        vax.root                      The host path of the root
                                      directory.  A leading ~/ is your
@@ -106,10 +108,8 @@
        recover from a system volume that no longer works.
 
        vax.default.system.file       The host path of the container, or
-                                     none.  A leading ~/ is your home
-                                     directory.  Default
-                                     govax-system.dsk in the root
-                                     directory.
+                                     none.  Default govax-system.dsk in
+                                     the root directory.
 
        vax.default.system.device     The device on which it is mounted.
                                      A device with no unit number (DUA)
@@ -134,9 +134,9 @@
        wrong.  Only you can read and write the file (mode 0600).
 
        vax.authorization.file        The host path of the file.  A
-                                     leading ~/ is your home directory.
-                                     Default sysuaf.json in the root
-                                     directory.
+                                     relative path is from the root
+                                     directory.  Default sysuaf.json in
+                                     the root directory.
 
        vax.default.user              The default username with which to
                                      log in to govax.  The default is
@@ -158,9 +158,9 @@
        Only you can read and write the file (mode 0600).
 
        vax.queue.file                The host path of the file.  A
-                                     leading ~/ is your home directory.
-                                     Default qman.json in the root
-                                     directory.
+                                     relative path is from the root
+                                     directory.  Default qman.json in
+                                     the root directory.
 
        vax.queue.autostart           TRUE (the default) restores each
                                      queue, when govax starts the queue
@@ -197,11 +197,12 @@
                                      govax creates it, readable only by
                                      you, when it first prints a file.
                                      A leading ~/ is your home
-                                     directory, and a relative path
-                                     starts in the working directory of
-                                     govax.  Default: govax-lpaN-queue
-                                     in the temporary directory of the
-                                     host.
+                                     directory, and a relative path is
+                                     from the root directory.  Default:
+                                     govax-PROFILE-lpaN-queue in the
+                                     temporary directory of the host,
+                                     where PROFILE is the name of the
+                                     profile.
 
        vax.printer.lpaN.command
        vax.printer.default.command   The host command that prints a
@@ -287,8 +288,9 @@
        to host files.
 
        vax.default.volume.file       The host path of the container.  A
-                                     leading ~/ is your home directory.
-                                     Unset: no default volume.
+                                     relative path is from the root
+                                     directory.  Unset: no default
+                                     volume.
 
        vax.default.volume.label      The volume label that a new
                                      container receives.  When set, the
@@ -333,7 +335,9 @@
        vax.startup.procedure         The name of a DCL command procedure
                                      that runs automatically during
                                      startup, as SYSTEM, before the
-                                     --user account logs in.  If the
+                                     --user account logs in.  The
+                                     relative name of a host file is
+                                     from the root directory.  If the
                                      procedure does not exist, or the
                                      name is empty, no error occurs.
 
@@ -391,8 +395,10 @@
 
        vax.editor.scratch            The host directory in which
                                      EDIT/HOST works.  SET EDITOR/SCRATCH
-                                     changes it.  Default: the temporary
-                                     directory of the host.
+                                     changes it.  A relative path is
+                                     from the root directory.  Default:
+                                     the temporary directory of the
+                                     host.
 
        vax.language                  The language of the user, as
                                      LIB$GET_USERS_LANGUAGE returns it

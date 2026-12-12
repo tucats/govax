@@ -78,6 +78,16 @@ type Machine struct {
 	// hostprint.Recorder, or a shell running a command that copies).
 	PrintRunner hostprint.Runner
 
+	// HostRoot is the profile's root directory, from which a relative
+	// host path a configuration key gives is taken, and Profile the
+	// profile's name, safe as a part of a file's name, which the
+	// printers' default queue directories carry (docs/planning/PHASE-173
+	// - profile roots.md): cmd/govax's. "" for each (a test's console)
+	// takes a relative path from the working directory and names the
+	// queue directories for no profile.
+	HostRoot string
+	Profile  string
+
 	Engine *cpu.Engine
 	CPU    *registers.CPU
 	Mem    *vm.Memory
@@ -495,7 +505,8 @@ func (m *Machine) newRTL() *corevms.Environment {
 	sys.SetSysgen(sysgenSettings(m.paging))
 	sys.HostRequiresSYSPRV = settings.GetBool(corevms.HostSYSPRVSetting)
 	sys.FConfigRequiresSYSPRV = settings.GetBool(corevms.FConfigSYSPRVSetting)
-	sys.PrintHost = corevms.PrintHost{Settings: settings.Get, Runner: m.PrintRunner}
+	sys.PrintHost = corevms.PrintHost{Settings: settings.Get, Runner: m.PrintRunner,
+		Place: hostprint.Place{Root: m.HostRoot, Profile: m.Profile}}
 	vmserrors.ShowCause(settings.GetBool(vmserrors.CauseSetting))
 	sys.SetAuthorizationFile(m.AuthorizationFile)
 	// The queue manager is the session's, kept across the Systems an

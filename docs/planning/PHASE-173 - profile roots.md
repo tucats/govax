@@ -188,7 +188,8 @@ the working directory, as a shell's are, and so are the search paths
    (Decisions 4 and 5), `ROOTMOVED`, `ROOTNOTMOVED`, `ROOTBUSY`; tests
    (done 2026-12-12).
 4. Relative paths from the root, and the printers' queue directories
-   named for the profile (Decisions 7 and 8, the author's answers).
+   named for the profile (Decisions 7 and 8, the author's answers)
+   (done 2026-12-12).
 5. The documents: USERS-GUIDE.md (configuration, the system volume,
    looking after the data, test systems with a profile of their own),
    VAX-VMS-INTERNALS.md, the help files, CLAUDE.md, and PLAN.md's
@@ -224,3 +225,17 @@ the working directory, as a shell's are, and so are the search paths
   directory holding an old-style `.govax` (a container, SYSUAF, its lock
   file, a history): the first start said ROOT and three ROOTMOVED and
   ran on the moved files; the second said nothing.
+- **2026-12-12** — Subtask 4: `hfs.FromRoot` is the one rule for a host
+  path a key gives ("~/" the home directory, a relative path from the
+  root, none from the working directory when there is no root, as for
+  a test's console). `cmd/govax` takes each of its keys' paths through
+  it (`fromRoot`): the authorization and queue files, the host key, the
+  system container (`--system-file` still from the working directory,
+  and `none` still none), the default volume, and a host startup
+  procedure (which had no "~/" before). The machine carries the root
+  and the profile's name (`HostRoot`, `Profile`) to the printers
+  (`hostprint.Place`, in `corevms.PrintHost`) and to dclcmd's Context
+  (`vax.editor.scratch`). A printer's default queue directory is
+  `hostprint.DefaultQueueName`: `govax-PROFILE-lpaN-queue`, or the old
+  name with no profile. The profile's name in a file's name is made
+  safe by `profileFileName`, which `rootName` now uses too.

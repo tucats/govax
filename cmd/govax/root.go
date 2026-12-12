@@ -11,6 +11,7 @@ import (
 
 	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/dclcmd"
+	"github.com/tucats/govax/internal/hfs"
 	"github.com/tucats/govax/internal/hostlock"
 	"github.com/tucats/govax/internal/jobqueue"
 	"github.com/tucats/govax/internal/rms"
@@ -75,21 +76,9 @@ func profileDirectory() (string, error) {
 }
 
 // rootName is the default root's name for profile: the profile's name,
-// each character other than a letter, a digit, "-", "_", or "." made
-// "_" so that the name can't reach another directory, then "_root".
+// made safe as a file's name (profileFileName), then "_root".
 func rootName(profile string) string {
-	var b strings.Builder
-
-	for _, r := range profile {
-		switch {
-		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '-', r == '_', r == '.':
-			b.WriteRune(r)
-		default:
-			b.WriteByte('_')
-		}
-	}
-
-	return b.String() + rootSuffix
+	return profileFileName(profile) + rootSuffix
 }
 
 // rootPath is the root for profile given vax.root's value (setting) and
@@ -244,6 +233,31 @@ func startupFailure(out io.Writer, err error) error {
 	return vmserrors.InhibitMessage(err)
 }
 
+// fromRoot is a host path a configuration key gives, as govax uses it
+// (Decision 8): "~/" the home directory, and a relative path from this
+// run's root.
+func fromRoot(path string) (string, error) {
+	return hfs.FromRoot(hostRoot, path)
+}
+
+// profileFileName is the profile's name as a part of a host file's name:
+// each character other than a letter, a digit, "-", "_", or "." made
+// "_", so that the name can't reach another directory.
+func profileFileName(profile string) string {
+	var b strings.Builder
+
+	for _, r := range profile {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '-', r == '_', r == '.':
+			b.WriteRune(r)
+		default:
+			b.WriteByte('_')
+		}
+	}
+
+	return b.String()
+}
+
 // inRoot is the host path of the file name in this run's root.
 func inRoot(name string) string {
 	return filepath.Join(hostRoot, name)
@@ -254,4 +268,3 @@ func defaultSystemFile() string        { return inRoot(dclcmd.SystemFileName) }
 func defaultAuthorizationFile() string { return inRoot(uaf.DefaultName) }
 func defaultQueueFile() string         { return inRoot(jobqueue.DefaultName) }
 func defaultHostKey() string           { return inRoot(hostKeyName) }
-

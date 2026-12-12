@@ -5,7 +5,6 @@ import (
 
 	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/jobqueue"
-	"github.com/tucats/govax/internal/uaf"
 )
 
 // queueFile, when set, is the queue database's path in place of
@@ -14,8 +13,8 @@ import (
 var queueFile string
 
 // ensureQueueFile returns the queue database's host path (queueFile, else
-// vax.queue.file, "~/" the home directory, else qman.json in the
-// profile's root), checking the file if it is there and making its
+// vax.queue.file, "~/" the home directory and a relative path from the
+// profile's root, else qman.json in the root), checking the file if it is there and making its
 // directory if not
 // (docs/planning/PHASE-98 - batch queues.md, Decision 3). A missing file
 // is an empty database, written the first time a queue is made; one that
@@ -31,7 +30,7 @@ func ensureQueueFile() (string, error) {
 		path = defaultQueueFile()
 	}
 
-	path, err := uaf.ExpandHome(path)
+	path, err := fromRoot(path)
 	if err != nil {
 		return "", err
 	}

@@ -28,14 +28,15 @@ import (
 const defaultListenAddress = "127.0.0.1"
 
 // hostKeyFile is the host key's file: vax.multiuser.hostkey, or its
-// default in the profile's root, with ~ expanded.
+// default in the profile's root, "~/" the home directory and a relative
+// path from the root.
 func hostKeyFile() (string, error) {
 	path := strings.TrimSpace(settings.Get(hostKeyKey))
 	if path == "" {
 		path = defaultHostKey()
 	}
 
-	return uaf.ExpandHome(path)
+	return fromRoot(path)
 }
 
 // listenAddress is where the listener listens: --multiuser's address if

@@ -17,6 +17,7 @@ func (c *Console) cmd() *dclcmd.Context {
 		Devices:          c.Devices,
 		Paths:            c.Paths,
 		HostLibrary:      c.HostLibrary,
+		HostRoot:         c.HostRoot,
 		ShimLinks:        machine.ShimTable,
 		ScreenSize:       c.screenSize(),
 		Verbose:          c.CommandVerbose(),

@@ -187,7 +187,9 @@ type systemFlags struct {
 
 // systemVolume is the system volume to mount: each option given, else
 // its vax.default.system.* setting, else its default (the container in
-// the profile's root, MountSystemVolume's device and type).
+// the profile's root, MountSystemVolume's device and type). The
+// option's file is from the working directory, as a shell's are, and the
+// setting's from the root (fromRoot).
 func systemVolume() dclcmd.SystemVolume {
 	pick := func(option, key string) string {
 		if strings.TrimSpace(option) != "" {
@@ -197,8 +199,17 @@ func systemVolume() dclcmd.SystemVolume {
 		return settings.Get(key)
 	}
 
-	file := pick(systemOptions.file, "vax.default.system.file")
-	if strings.TrimSpace(file) == "" {
+	file := strings.TrimSpace(systemOptions.file)
+	if file == "" {
+		file = strings.TrimSpace(settings.Get("vax.default.system.file"))
+		if file != "" && !strings.EqualFold(file, dclcmd.NoSystemVolume) {
+			if path, err := fromRoot(file); err == nil {
+				file = path
+			}
+		}
+	}
+
+	if file == "" {
 		file = defaultSystemFile()
 	}
 
