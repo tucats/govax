@@ -634,7 +634,8 @@ reasons. What is left, for later phases or a later probe:
 - **The unconfirmed rules** are in DEVIATIONS.md's "[Phase 167] EDT's
   line mode", each a candidate for a later probe.
 
-For the author to try, at a govax terminal: `EDIT/EDT` a file of some
+The author tried these on 2026-12-11, and all three worked as
+described. For the author to try, at a govax terminal: `EDIT/EDT` a file of some
 thousands of lines, `TYPE WHOLE`, and Ctrl/C while it scrolls. EDT
 should stop within a screenful or so, the driver's Cancel shown, then
 "Aborted by CTRL/C" and the `*` prompt; `TYPE .` should show the
@@ -916,3 +917,6 @@ there.
   `/READ_ONLY` is `**Readonly**` (`TestShowFilesOutput`). `edt166Theirs`
   lists no Phase 167 case now.
 - The phase is done.
+- The author's hands-on test (2026-12-11): Ctrl/C in a long `TYPE
+  WHOLE`, Ctrl/S and Ctrl/Q during one, and USERS-GUIDE.md's EDT
+  example typed as written all behaved as described.
