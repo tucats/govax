@@ -41,8 +41,10 @@ ignores `*.out`.
 
 - **Waits.** EDT's line-mode prompt is matched by `<CR>*` and DCL's by
   `<NUL>$ `, as in Phases 166 and 167. Hardcopy change mode's prompt is
-  SET PROMPT's HCCHANGE default, `<CR><LF>C*`, matched by `<LF>C*`. No
-  file holds `C*`.
+  SET PROMPT's HCCHANGE default, `<CR><LF>C*`. EDT ends each line with
+  LF and then CR, so the prompt arrives as LF, CR, `C*` and is matched
+  by `<CR>C*`. (The first try waited for `<LF>C*` and timed out at every
+  prompt.) No file holds `C*`.
 - **Unknown answers.** The insert state (I and R), the prompt form
   (`?'text'`), XLATE, and any command whose answer isn't known are
   followed by `WAIT QUIET`.
