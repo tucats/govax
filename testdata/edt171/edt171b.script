@@ -1,0 +1,577 @@
+! edt171b.script: Phase 171's EDT probe, its second part, against EDT
+! on the simh VAX (testdata/edt171/README.md). The journal: its name and
+! directory, its attributes and records, when it is written, and when
+! EXIT, QUIT, /SAVE, three Ctrl/Z, Ctrl/Y, /NOJOURNAL, /READ_ONLY, and
+! /NOOUTPUT keep or delete it. Then /RECOVER: a line-mode session and a
+! keypad session replayed, the session going on into the same journal, a
+! journal under another name, a journal QUIT/SAVE kept, a startup file
+! during recovery, the input changed since, and /RECOVER's errors. It
+! uses LETTER.TXT, A.EDT, and B.EDT, which edt171.script made, so it
+! runs after it.
+!
+! Run it against simh's VAX, from the repository root:
+!
+!     govax script --command "vax <your simh .ini>" \
+!         --output edt171b.out testdata/edt171/edt171b.script
+!
+! At the INTERACT, boot VMS (or find it at DCL), log in as SYSTEM, and at
+! the "$ " prompt press Ctrl/\. Then copy the capture to
+! testdata/edt171/vax/edt171b.capture.
+!
+! A session ends abnormally here by Ctrl/Y and then DCL's EXIT, which
+! runs the image down (testdata/edt166's C04 and B11): the journal is
+! left as a lost line would leave it. Each case's files are versions 1
+! of copies made from LETTER.TXT, so no case depends on another's edits
+! but where it says so. Keypad mode has no prompt, so each key or group
+! of keys there is followed by WAIT QUIET 1 and a SCREEN. A failed WAIT
+! doesn't end the run.
+SET KEYDELAY 50
+SET TIMEOUT 20
+SET FAILURE CONTINUE
+INTERACT "Boot VMS (or find it at DCL), log in as SYSTEM, then at the $ prompt"
+
+NOTE "CASE S03 the terminal and the directory; the files"
+TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+WAIT "<NUL>$ "
+TYPE "SET CONTROL=Y"
+WAIT "<NUL>$ "
+TYPE "SET NOCONTROL=T"
+WAIT "<NUL>$ "
+TYPE "SET DEFAULT SYS$SYSDEVICE:[EDT171]"
+WAIT "<NUL>$ "
+TYPE "DELETE/NOLOG *.JOU;*,EDTINI.EDT;*,[.SUB]*.JOU;*"
+WAIT "<NUL>$ "
+TYPE "COPY LETTER.TXT;1 [.SUB]OTHER.TXT;1"
+WAIT "<NUL>$ "
+TYPE "COPY LETTER.TXT;1 NOTYPE.;1"
+WAIT "<NUL>$ "
+TYPE "CREATE ATTR.COM"
+SLEEP 0.5
+TYPE "$ F = P1"
+TYPE "$ WRITE SYS$OUTPUT F, "" ORG="", F$FILE(F,""ORG""), "" RFM="", F$FILE(F,""RFM""), "" RAT="", F$FILE(F,""RAT"")"
+TYPE "$ WRITE SYS$OUTPUT F, "" MRS="", F$FILE(F,""MRS""), "" LRL="", F$FILE(F,""LRL""), "" FSZ="", F$FILE(F,""FSZ""), "" EOF="", F$FILE(F,""EOF"")"
+SLEEP 1
+KEY CTRL/Z
+WAIT "<NUL>$ "
+TYPE "DIRECTORY"
+WAIT "<NUL>$ "
+
+NOTE "CASE J01 the journal while a session runs: its name, size, and attributes as commands are typed; QUIT deletes it"
+TYPE "COPY LETTER.TXT;1 J01.TXT;1"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT J01.TXT;1"
+WAIT "<CR>*"
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "DIRECTORY/SIZE=ALL/DATE=(CREATED,MODIFIED) *.JOU"
+WAIT "<NUL>$ "
+TYPE "@ATTR J01.JOU"
+WAIT "<NUL>$ "
+TYPE "CONTINUE"
+WAIT QUIET 2
+TYPE "INSERT;a line typed in J01"
+WAIT "<CR>*"
+TYPE "TYPE WHOLE"
+WAIT "<CR>*"
+TYPE "SUBSTITUTE/fourth/fifth/ WHOLE"
+WAIT "<CR>*"
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "DIRECTORY/SIZE=ALL/DATE=(CREATED,MODIFIED) *.JOU"
+WAIT "<NUL>$ "
+TYPE "CONTINUE"
+WAIT QUIET 2
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY *.JOU"
+WAIT "<NUL>$ "
+
+NOTE "CASE J02 EXIT deletes it; EXIT/SAVE and QUIT/SAVE keep it; three Ctrl/Z keep it"
+TYPE "COPY LETTER.TXT;1 J02.TXT;1"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT J02.TXT;1"
+WAIT "<CR>*"
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY *.JOU"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT J02.TXT;1"
+WAIT "<CR>*"
+TYPE "INSERT;kept by EXIT/SAVE"
+WAIT "<CR>*"
+TYPE "EXIT/SAVE"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY/SIZE=ALL *.JOU"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT J02.TXT;1"
+WAIT "<CR>*"
+TYPE "QUIT/SAVE"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY/SIZE=ALL *.JOU"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT J02.TXT;1"
+WAIT "<CR>*"
+KEY CTRL/Z
+WAIT QUIET 2
+KEY CTRL/Z
+WAIT QUIET 2
+KEY CTRL/Z
+WAIT QUIET 3
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY/SIZE=ALL *.JOU"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT J02.TXT;1"
+WAIT "<CR>*"
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY/SIZE=ALL *.JOU"
+WAIT "<NUL>$ "
+TYPE "DELETE/NOLOG *.JOU;*"
+WAIT "<NUL>$ "
+
+NOTE "CASE J03 the journal's name and directory: another directory, no type, /JOURNAL's forms"
+TYPE "EDIT/EDT [.SUB]OTHER.TXT;1"
+WAIT "<CR>*"
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "DIRECTORY [EDT171...]*.JOU"
+WAIT "<NUL>$ "
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT NOTYPE."
+WAIT "<CR>*"
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "DIRECTORY [EDT171...]*.JOU"
+WAIT "<NUL>$ "
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/JOURNAL=SAVE J01.TXT;1"
+WAIT "<CR>*"
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "DIRECTORY [EDT171...]*.*;*/EXCLUDE=(*.TXT,*.EDT,*.COM,*.DIR,*.MAC,NOTYPE.)"
+WAIT "<NUL>$ "
+TYPE "CONTINUE"
+WAIT QUIET 2
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY [EDT171...]*.*;*/EXCLUDE=(*.TXT,*.EDT,*.COM,*.DIR,*.MAC,NOTYPE.)"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/JOURNAL=SAVE.XYZ J01.TXT;1"
+WAIT "<CR>*"
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/JOURNAL=[.SUB] J01.TXT;1"
+WAIT "<CR>*"
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/JOURNAL J01.TXT;1"
+WAIT "<CR>*"
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/JOURNAL=.XJ [.SUB]OTHER.TXT;1"
+WAIT "<CR>*"
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY [EDT171...]*.*;*/EXCLUDE=(*.TXT,*.EDT,*.COM,*.DIR,*.MAC,NOTYPE.)"
+WAIT "<NUL>$ "
+TYPE "DELETE/NOLOG [EDT171...]*.JOU;*,SAVE.*;*,*.XJ;*,[.SUB]*.XJ;*"
+WAIT "<NUL>$ "
+
+NOTE "CASE J04 /NOJOURNAL, /READ_ONLY, /NOOUTPUT; a second session while a journal is there"
+TYPE "EDIT/EDT/NOJOURNAL J01.TXT;1"
+WAIT "<CR>*"
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "DIRECTORY *.JOU"
+WAIT "<NUL>$ "
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/READ_ONLY J01.TXT;1"
+WAIT "<CR>*"
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "DIRECTORY *.JOU"
+WAIT "<NUL>$ "
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/NOOUTPUT J01.TXT;1"
+WAIT "<CR>*"
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "DIRECTORY *.JOU"
+WAIT "<NUL>$ "
+TYPE "CONTINUE"
+WAIT QUIET 2
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY *.JOU"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT J01.TXT;1"
+WAIT "<CR>*"
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY *.JOU"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT J01.TXT;1"
+WAIT "<CR>*"
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY *.JOU"
+WAIT "<NUL>$ "
+TYPE "DELETE/NOLOG *.JOU;*"
+WAIT "<NUL>$ "
+
+NOTE "CASE J05 a line-mode session's journal: kept by Ctrl/Y and EXIT; its records"
+TYPE "COPY LETTER.TXT;1 R01.TXT;1"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT R01.TXT;1"
+WAIT "<CR>*"
+TYPE "TYPE WHOLE"
+WAIT "<CR>*"
+TYPE "INSERT 2;inserted above line 2"
+WAIT "<CR>*"
+TYPE "SUBSTITUTE/Friday/Thursday/ WHOLE"
+WAIT "<CR>*"
+TYPE "DELETE 4"
+WAIT "<CR>*"
+TYPE "INSERT END"
+WAIT QUIET 1
+TYPE "Yours truly,"
+WAIT QUIET 1
+TYPE "J. Smith"
+WAIT QUIET 1
+KEY CTRL/Z
+WAIT "<CR>*"
+TYPE "SET WRAP 58"
+WAIT "<CR>*"
+TYPE "DEFINE KEY GOLD P AS ""PAR."""
+WAIT "<CR>*"
+TYPE ""
+WAIT "<CR>*"
+TYPE "FIND =NOTES"
+WAIT "<CR>*"
+TYPE "INSERT;a note"
+WAIT "<CR>*"
+TYPE "FIND =MAIN"
+WAIT "<CR>*"
+TYPE "TYPE WHOLE"
+WAIT "<CR>*"
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY/SIZE=ALL R01.*"
+WAIT "<NUL>$ "
+TYPE "@ATTR R01.JOU"
+WAIT "<NUL>$ "
+TYPE "COPY R01.JOU R01.SAV"
+WAIT "<NUL>$ "
+TYPE "DUMP/RECORD R01.JOU"
+WAIT "<NUL>$ "
+
+NOTE "CASE R01 /RECOVER of the line-mode session: the replay, then the session going on into the same journal; EXIT"
+TYPE "EDIT/EDT/RECOVER R01.TXT;1"
+WAIT "<CR>*" TIMEOUT 40
+WAIT QUIET 3
+TYPE "TYPE WHOLE"
+WAIT "<CR>*"
+TYPE "SHOW WRAP"
+WAIT "<CR>*"
+TYPE "SHOW KEY GOLD P"
+WAIT "<CR>*"
+TYPE "SHOW BUFFER"
+WAIT "<CR>*"
+TYPE "INSERT;typed after the recovery"
+WAIT "<CR>*"
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "DIRECTORY/SIZE=ALL R01.*"
+WAIT "<NUL>$ "
+TYPE "CONTINUE"
+WAIT QUIET 2
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY/SIZE=ALL R01.*"
+WAIT "<NUL>$ "
+TYPE "TYPE R01.TXT"
+WAIT "<NUL>$ "
+
+NOTE "CASE R02 /RECOVER twice: a recovered session stopped again, recovered again"
+TYPE "COPY R01.SAV R01.JOU"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/RECOVER R01.TXT;1"
+WAIT "<CR>*" TIMEOUT 40
+WAIT QUIET 3
+TYPE "INSERT 1;typed in the first recovery"
+WAIT "<CR>*"
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY/SIZE=ALL R01.*"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/RECOVER R01.TXT;1"
+WAIT "<CR>*" TIMEOUT 40
+WAIT QUIET 3
+TYPE "TYPE WHOLE"
+WAIT "<CR>*"
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY/SIZE=ALL R01.*"
+WAIT "<NUL>$ "
+
+NOTE "CASE R03 /RECOVER with no journal; /RECOVER with /NOJOURNAL and /READ_ONLY"
+TYPE "EDIT/EDT/RECOVER J01.TXT;1"
+WAIT QUIET 3
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "SHOW SYMBOL $STATUS"
+WAIT "<NUL>$ "
+TYPE "COPY R01.SAV R01.JOU"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/RECOVER/NOJOURNAL R01.TXT;1"
+WAIT QUIET 3
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "SHOW SYMBOL $STATUS"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/RECOVER/READ_ONLY R01.TXT;1"
+WAIT QUIET 3
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "SHOW SYMBOL $STATUS"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY R01.*"
+WAIT "<NUL>$ "
+
+NOTE "CASE R04 /RECOVER/JOURNAL: a journal under another name; another file's journal"
+TYPE "COPY LETTER.TXT;1 R04.TXT;1"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/JOURNAL=MINE.XJ R04.TXT;1"
+WAIT "<CR>*"
+TYPE "INSERT 1;in R04 with the journal MINE.XJ"
+WAIT "<CR>*"
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/RECOVER R04.TXT;1"
+WAIT QUIET 3
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/RECOVER/JOURNAL=MINE.XJ R04.TXT;1"
+WAIT "<CR>*" TIMEOUT 40
+WAIT QUIET 3
+TYPE "TYPE WHOLE"
+WAIT "<CR>*"
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY *.XJ"
+WAIT "<NUL>$ "
+TYPE "COPY R01.SAV J01.JOU"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/RECOVER J01.TXT;1"
+WAIT "<CR>*" TIMEOUT 40
+WAIT QUIET 3
+TYPE "TYPE WHOLE"
+WAIT "<CR>*"
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "SHOW SYMBOL $STATUS"
+WAIT "<NUL>$ "
+TYPE "DELETE/NOLOG *.JOU;*,*.XJ;*"
+WAIT "<NUL>$ "
+
+NOTE "CASE R05 /RECOVER of a journal QUIT/SAVE kept, and of one three Ctrl/Z kept"
+TYPE "COPY LETTER.TXT;1 R05.TXT;1"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT R05.TXT;1"
+WAIT "<CR>*"
+TYPE "INSERT 1;before QUIT/SAVE"
+WAIT "<CR>*"
+TYPE "QUIT/SAVE"
+WAIT "<NUL>$ "
+TYPE "DUMP/RECORD R05.JOU"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/RECOVER R05.TXT;1"
+WAIT QUIET 5
+SCREEN
+TYPE "TYPE WHOLE"
+WAIT QUIET 2
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY R05.*"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT R05.TXT;1"
+WAIT "<CR>*"
+TYPE "INSERT 1;before three Ctrl/Z"
+WAIT "<CR>*"
+KEY CTRL/Z
+WAIT QUIET 2
+KEY CTRL/Z
+WAIT QUIET 2
+KEY CTRL/Z
+WAIT QUIET 3
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "DUMP/RECORD R05.JOU"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/RECOVER R05.TXT;1"
+WAIT QUIET 5
+SCREEN
+TYPE "TYPE WHOLE"
+WAIT QUIET 2
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY R05.*"
+WAIT "<NUL>$ "
+TYPE "DELETE/NOLOG R05.JOU;*"
+WAIT "<NUL>$ "
+
+NOTE "CASE R06 a keypad session lost and recovered: the screen as it replays, and the mode it ends in"
+TYPE "COPY LETTER.TXT;1 R06.TXT;1"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT R06.TXT;1"
+WAIT "<CR>*"
+TYPE "CHANGE"
+WAIT QUIET 2
+SCREEN
+KEY DOWN DOWN
+WAIT QUIET 1
+SEND "Typed in keypad mode. "
+WAIT QUIET 1
+KEY KP1
+WAIT QUIET 1
+KEY KPMINUS
+WAIT QUIET 1
+KEY KP0
+WAIT QUIET 1
+SEND "A new line from KP0."
+WAIT QUIET 1
+KEY PF1 KP7
+WAIT QUIET 1
+SEND "SET WRAP 59"
+KEY ENTER
+WAIT QUIET 2
+KEY UP
+WAIT QUIET 1
+SCREEN
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY/SIZE=ALL R06.*"
+WAIT "<NUL>$ "
+TYPE "DUMP/RECORD R06.JOU"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/RECOVER R06.TXT;1"
+WAIT QUIET 5
+SCREEN
+SEND "And more."
+WAIT QUIET 1
+SCREEN
+KEY CTRL/Z
+WAIT QUIET 2
+TYPE "SHOW WRAP"
+WAIT "<CR>*"
+TYPE "TYPE WHOLE"
+WAIT "<CR>*"
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY R06.*"
+WAIT "<NUL>$ "
+
+NOTE "CASE R07 a startup file during recovery: is it run again?"
+TYPE "COPY LETTER.TXT;1 R07.TXT;1"
+WAIT "<NUL>$ "
+TYPE "CREATE EDTINI.EDT"
+SLEEP 0.5
+TYPE "SET WRAP 33"
+TYPE "INSERT;a line from EDTINI.EDT"
+TYPE "SHOW COMMAND"
+SLEEP 1
+KEY CTRL/Z
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT R07.TXT;1"
+WAIT "<CR>*"
+TYPE "SET WRAP 34"
+WAIT "<CR>*"
+TYPE "INSERT;typed in R07"
+WAIT "<CR>*"
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "DUMP/RECORD R07.JOU"
+WAIT "<NUL>$ "
+TYPE "COPY R07.JOU R07.SAV"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/RECOVER R07.TXT;1"
+WAIT "<CR>*" TIMEOUT 40
+WAIT QUIET 3
+TYPE "TYPE WHOLE"
+WAIT "<CR>*"
+TYPE "SHOW WRAP"
+WAIT "<CR>*"
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "COPY R07.SAV R07.JOU"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/RECOVER/NOCOMMAND R07.TXT;1"
+WAIT "<CR>*" TIMEOUT 40
+WAIT QUIET 3
+TYPE "TYPE WHOLE"
+WAIT "<CR>*"
+TYPE "SHOW WRAP"
+WAIT "<CR>*"
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "DELETE/NOLOG EDTINI.EDT;*,R07.JOU;*"
+WAIT "<NUL>$ "
+
+NOTE "CASE R08 /RECOVER after the input changed: line 4 of the journal's session is gone"
+TYPE "COPY LETTER.TXT;1 R08.TXT;1"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT R08.TXT;1"
+WAIT "<CR>*"
+TYPE "SUBSTITUTE/Friday/Monday/ 4"
+WAIT "<CR>*"
+TYPE "INSERT 4;above the fourth line"
+WAIT "<CR>*"
+KEY CTRL/Y
+WAIT "<NUL>$ "
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "CREATE R08.TXT"
+SLEEP 0.5
+TYPE "A shorter file."
+TYPE "Two lines."
+SLEEP 1
+KEY CTRL/Z
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/RECOVER R08.TXT"
+WAIT "<CR>*" TIMEOUT 40
+WAIT QUIET 3
+TYPE "TYPE WHOLE"
+WAIT "<CR>*"
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "SHOW SYMBOL $STATUS"
+WAIT "<NUL>$ "
+
+NOTE "CASE X02 what is left: the directory"
+TYPE "DIRECTORY/SIZE=ALL"
+WAIT "<NUL>$ "
