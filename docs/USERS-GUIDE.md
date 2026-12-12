@@ -3928,7 +3928,9 @@ DIRECTORY [file-spec[,...]]   (or file-spec+file-spec)
 
 Lists the files on a volume in the VMS format. With no file
 specification, DIRECTORY lists every version of every file in the
-default directory. The wildcards `*` and `%` work in every field, and
+default directory. A name without a version (`X.TXT`) lists every
+version, and one with an empty version (`X.TXT;`) only the newest.
+The wildcards `*` and `%` work in every field, and
 `[...]` searches a directory tree. `/SECURITY` displays the owner,
 protection, and access control list of each file, and `/ACL` displays
 only the access control list. If you have neither read nor control

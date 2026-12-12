@@ -146,6 +146,40 @@ func TestSession_directoryWildcardFilter(t *testing.T) {
 	}
 }
 
+// TestSession_directoryVersions holds DIRECTORY's versions to VMS 7.3's
+// (the author's session, 2026-12-12): a name without a version lists every
+// version, as ;* does, but a version given as nothing, X.TXT;, is the
+// newest alone, and ;-1 the one before it.
+func TestSession_directoryVersions(t *testing.T) {
+	s, vol := newDirectoryTestSession(t)
+	for range 3 {
+		createTestFile(t, vol, "X.TXT", "x")
+	}
+
+	if err := s.SetDefault("DUA0:"); err != nil {
+		t.Fatalf("SetDefault: %v", err)
+	}
+
+	all := "X.TXT;3             X.TXT;2             X.TXT;1             \n\nTotal of 3 files.\n"
+
+	for _, tc := range []struct{ spec, want string }{
+		{"X.TXT", all},
+		{"X.TXT;*", all},
+		{"X.TXT;", "X.TXT;3             \n\nTotal of 1 file.\n"},
+		{"X.TXT;0", "X.TXT;3             \n\nTotal of 1 file.\n"},
+		{"X.TXT;-1", "X.TXT;2             \n\nTotal of 1 file.\n"},
+	} {
+		out, _, err := s.Directory(tc.spec, DirectoryOptions{})
+		if err != nil {
+			t.Fatalf("Directory(%s): %v", tc.spec, err)
+		}
+
+		if want := "\nDirectory DUA0:[000000]\n\n" + tc.want; out != want {
+			t.Errorf("Directory(%s) = %q, want %q", tc.spec, out, want)
+		}
+	}
+}
+
 // TestSession_directoryEmptyIsNotAnError confirms a DIRECTORY that matches
 // nothing at all (a name/type pattern nothing on the volume — including its
 // own reserved files — can match) lists nothing and reports found false,

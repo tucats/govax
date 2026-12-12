@@ -17,7 +17,8 @@
    from the first specification are taken from the default device and
    directory (see SET DEFAULT), and parts omitted from a later one are
    taken from the one before it.  An omitted version, however, means
-   every version.  With no filespec, DIRECTORY lists *.*;*, every
+   every version, while a version given as nothing (X.TXT;) means the
+   newest alone.  With no filespec, DIRECTORY lists *.*;*, every
    version of every file in the default directory.
 
 2 Description

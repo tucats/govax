@@ -180,9 +180,12 @@ func (s *Session) Directory(specText string, opts DirectoryOptions) (string, boo
 	for _, text := range TemporaryDefaults(SplitSpecList(specText)) {
 		err := s.eachSpec(text, func(vol *volume.Volume, r resolvedSpec) error {
 			// A name without a version lists every version, as VMS 7.3's
-			// DIRECTORY did (testdata/dcl50's round 4).
+			// DIRECTORY did (testdata/dcl50's round 4). A version given as
+			// nothing, X.TXT;, is the newest alone, as ;0 is: VMS 7.3's
+			// DIRECTORY X.TXT; listed X.TXT;3 of three (the author's
+			// session, 2026-12-12). NAM$M_EXP_VER tells the two apart.
 			spec := r.Spec
-			if spec.Version == "" {
+			if spec.Version == "" && r.name.FNB&fnbExpVer == 0 {
 				spec.Version = "*"
 			}
 
