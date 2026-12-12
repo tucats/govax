@@ -15,7 +15,7 @@ and `testdata/edt167` cover line mode, `testdata/edt168` hardcopy change
 mode, and `testdata/edt169` nokeypad mode on the screen, whose layout,
 scrolling, and ways in and out keypad mode shares.
 
-Everything is typed by three terminal scripts (`internal/termscript`).
+Everything is typed by four terminal scripts (`internal/termscript`).
 `govax script --command` runs them against the simh VAX's console as
 SYSTEM (Phase 165, Decision 12). The scripts make their files
 themselves, with CREATE and a small command procedure, in
@@ -26,13 +26,14 @@ Nothing is copied to the VAX.
 | ---- | ------------- |
 | `edt170.script` | The first part: SHOW KEY for every preset key, DEFINE KEY's refusals, the moving keys, the deleting and undeleting keys, typed text and the inserting keys, SPECINS, SET WRAP as text is typed |
 | `edt170b.script` | The second part: the select range and its keys, CHNGCASE's chart, GOLD's repeat counts and GOLD minus, SET NOREPEAT, FIND, FNDNXT, SUBS, COMMAND |
-| `edt170c.script` | The third part: Ctrl/K, keys DEFINE KEY defined in use, HELP, the tab keys, refreshing, Ctrl/C, keys with no definition, Ctrl/T, GOLD Z |
+| `edt170c.script` | The third part: Ctrl/K, keys DEFINE KEY defined in use, HELP, the tab keys, refreshing, Ctrl/C, keys with no definition, Ctrl/T, GOLD Z. Its run stopped in K03 (see below) |
+| `edt170d.script` | The fourth part: what the third's run lost, with no Ctrl/E |
 
 The captures go in `vax/` once the author has run the scripts.
 
 ## Running it
 
-From the repository root, with the simh VAX's `.ini`, run the three in
+From the repository root, with the simh VAX's `.ini`, run them in
 order:
 
 ```sh
@@ -42,12 +43,14 @@ govax script --command "vax <your simh .ini>" \
     --output edt170b.out testdata/edt170/edt170b.script
 govax script --command "vax <your simh .ini>" \
     --output edt170c.out testdata/edt170/edt170c.script
+govax script --command "vax <your simh .ini>" \
+    --output edt170d.out testdata/edt170/edt170d.script
 ```
 
 At each INTERACT, boot VMS (or find it at DCL), log in as SYSTEM, and
 press Ctrl/\ at the `$ ` prompt. Then copy each `.out` to
-`testdata/edt170/vax/` as `edt170.capture`, `edt170b.capture`, and
-`edt170c.capture`. Git ignores `*.out`. The later scripts use the files
+`testdata/edt170/vax/` as `edt170.capture`, `edt170b.capture`,
+`edt170c.capture`, and `edt170d.capture`. Git ignores `*.out`. The later scripts use the files
 the first made, and each sets the directory itself, so VMS may be booted
 again between them.
 
@@ -79,6 +82,19 @@ to wait for, so each step waits a second for the screen to be quiet.
   for the key in question has taken its picture. Ctrl/O, Ctrl/Q,
   Ctrl/S, and Ctrl/Y are never typed in keypad mode, since the terminal
   driver acts on them.
+- **Ctrl/E is simh's.** It is simh's WRU character, the key that stops
+  the simulation, so it never reaches VMS. edt170c's K03 typed it at
+  Ctrl/K's prompt (script line 271): simh stopped and gave its `sim>`
+  prompt, every key after it went to simh, and the QUIT typed after the
+  next failed wait ended simh, leaving the host's terminal in EDT's
+  modes (keypad application, scrolling region 1 to 22). Its capture is
+  kept as run. K03's pictures up to that key are good; the rest of the
+  script's 184 failures are that one stop. `edt170d.script` runs what was
+  lost with no Ctrl/E: K04 is K03 from that key on, Ctrl/A (preset `TC.`)
+  being the preset control key redefined, and T01 uses GOLD E (also
+  `TI.`). VMS was halted without a shutdown, so boot it again before the
+  fourth part. Its S05 deletes any journal the stopped session left
+  (SHORT.JOU).
 - **Failed waits.** A failed WAIT is recorded in the capture and
   doesn't end the run. The risk of one is greatest at the end of P01
   (if COMMAND's SET NOKEYPAD doesn't switch modes at once) and in Z03 (if
@@ -142,6 +158,17 @@ unchanged.
 | Z02 | Ctrl/T with DCL's SET CONTROL=T |
 | Z03 | GOLD Z out of keypad mode; SHOW MODE |
 | X03 | The directory |
+
+The run of `edt170c.script` stopped at K03's Ctrl/E, so its cases from
+there on have no pictures. They are in `edt170d.script`:
+
+| Case | What it shows |
+| ---- | ------------- |
+| S05 | The terminal and the directory; any journal deleted |
+| K04 | K03 from its Ctrl/E on: Ctrl/A (a preset control key) defined through Ctrl/K as `ZZZ.`, a definition that fails, and used; Ctrl/F defined with RETURN in it; ENTER as the key; Ctrl/U in the definition; Ctrl/G defined, Ctrl/U, Ctrl/G used; SHOW KEY after one |
+| E01, H01, Z01 to Z03 | As in `edt170c.script` |
+| T01 | As in `edt170c.script`, GOLD E (`TI.`) in place of Ctrl/E |
+| X04 | The directory |
 
 ## What the run changes on the VAX
 

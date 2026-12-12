@@ -687,8 +687,11 @@ holds the files MKFILES.COM made and P01's SAVE.TXT.
 
 Subtask 1 is under way: the survey is written, and the first two of
 `testdata/edt170`'s three captures are read ("The first part", "The
-second part"). The third is being run on the simh VAX; reading it and
-rewriting subtasks 2 to 10 finishes the subtask. Open from the second
+second part"). The third's run stopped in K03, when its Ctrl/E (simh's
+WRU character) stopped the simulation; `edt170d.script`, a fourth part
+with no Ctrl/E, runs what it lost. Reading the third's K03 and the
+fourth's capture, then rewriting subtasks 2 to 10, finishes the
+subtask. Open from the second
 part: whether `^M` in a search string matches a line's end, whether a
 string cancelled at FIND's prompt is kept, and SHOW BUFFER's count of a
 buffer ending in a terminator against govax's.
@@ -729,3 +732,12 @@ buffer ending in a terminator against govax's.
   typed text and on DEL L, SET NOREPEAT), FIND's prompt and what ends
   it, SUBS, and COMMAND as EXT with one line of output on row 24 and
   more scrolled with "Press return to continue".
+- The author ran `edt170c.script`: `vax/edt170c.capture`, 184 failed
+  waits, all from one stop. K03 typed Ctrl/E at Ctrl/K's prompt (script
+  line 271). Ctrl/E is simh's WRU character: simh stopped the VAX and
+  gave `sim>`, the keys after went to simh, and the QUIT after the next
+  failed wait ended simh, leaving the host's terminal in EDT's modes.
+  K03's pictures before the key are good. Wrote `edt170d.script` (K04,
+  K03 from that key on with Ctrl/A for Ctrl/E; E01, H01, T01 with GOLD
+  E for Ctrl/E, Z01 to Z03; 487 statements, 128 screens; it parses) and
+  the README's note on Ctrl/E. The capture is kept as run.
