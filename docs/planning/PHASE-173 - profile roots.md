@@ -1,6 +1,8 @@
 # Phase 173 — profile roots
 
-**Status:** planned 2026-12-12, from the author's request below.
+**Status:** planned 2026-12-12, from the author's request below; done
+2026-12-12 (build 1.2-1595), ahead of Phase 172. The author's
+hands-on checks are listed at the end.
 
 The author's request (2026-12-12): the system container, the queue
 manager's files, and the authorization file all live in `~/.govax`, so
@@ -193,7 +195,7 @@ the working directory, as a shell's are, and so are the search paths
 5. The documents: USERS-GUIDE.md (configuration, the system volume,
    looking after the data, test systems with a profile of their own),
    VAX-VMS-INTERNALS.md, the help files, CLAUDE.md, and PLAN.md's
-   summary.
+   summary (done 2026-12-12).
 
 ## Progress log
 
@@ -239,3 +241,52 @@ the working directory, as a shell's are, and so are the search paths
   `hostprint.DefaultQueueName`: `govax-PROFILE-lpaN-queue`, or the old
   name with no profile. The profile's name in a file's name is made
   safe by `profileFileName`, which `rootName` now uses too.
+- **2026-12-12** — Subtask 5: USERS-GUIDE.md's chapter 4 has "The root
+  directory of a profile", with "A test system" (the author's addition:
+  a new profile is a safe, separate system) and "Files from an earlier
+  govax"; the key tables say a relative path is from the root and give
+  the new defaults, and every example and passage that named a file in
+  `~/.govax` names it in the root. The first-start example under "The
+  root directory of a profile" is build 1.2-1595's output (the path
+  `/Users/me`). VAX-VMS-INTERNALS.md's 11.1 describes the root, its
+  lock, the move, and how the machine carries it (and now names
+  `configKeys`, not the long-gone `validConfigs`); its SYSUAF and queue
+  file passages point there. README.md, DEVIATIONS.md's SYSUAF entry,
+  CLAUDE.md, and PLAN.md follow. RELEASE.md's mention of
+  `~/.govax/govax-system.dsk` is the earlier release's, and stays.
+
+## Where things stand
+
+The phase is done. Left for later, none of it needed now:
+
+- `govax config remove PROFILE` deletes a profile but not its root
+  (gopackages removes the profile, and govax isn't called); the guide
+  says to delete the directory by hand. A govax `config remove` wrapper
+  could offer to.
+- On Windows `hostlock` locks nothing, so Decision 5's checks (another
+  session on the old files, two starts at once) are Unix's alone; and a
+  file open in an older session can't be renamed there, which is
+  ROOTNOTMOVED, the file left where it was.
+- A move across file systems (a `vax.root` on another disk for the
+  default profile) copies the container whole, so a sparse container
+  takes its full size there.
+
+## Hands-on checks by the author
+
+1. With no govax running, start the new build once with the default
+   profile (`govax`): ROOT, then a ROOTMOVED for each of your files in
+   `~/.govax` (the container, its `.old`, `sysuaf.json`, `qman.json`,
+   the host key and its `.pub`, the three histories); your volume,
+   accounts, queues, and history are all there; `~/.govax` keeps only
+   `govax.json` and `root.lock`.
+2. Start it again: no ROOT, no ROOTMOVED.
+3. With an older govax running on the old files, start the new one
+   first (on a copy of `~/.govax` if you'd rather): ROOTBUSY, nothing
+   made or moved.
+4. `govax --profile scratch`: a new system in `~/.govax/scratch_root`;
+   `govax config remove scratch` and delete the directory.
+5. `govax --multiuser 2222` once moved: the same host key fingerprint
+   as before, so no SSH client warns.
+6. Print a file on LPA0: with no queue key set: the queue directory is
+   `$TMPDIR/govax-default-lpa0-queue`.
+

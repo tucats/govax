@@ -194,12 +194,15 @@ Linux, and Windows.
 ### Your first session
 
 Type `govax` with no arguments to get the console prompt. The first
-time you do this, govax creates its system volume:
+time you do this, govax creates its root directory, which holds the
+files of your govax system (see [The root directory of a
+profile](#the-root-directory-of-a-profile)), and its system volume:
 
 ```text
 $ govax
+%GOVAX-I-ROOT, host root directory is "/Users/me/.govax/default_root"
 govax 1.2-1075
-%MOUNT-I-CREATED, container /Users/me/.govax/govax-system.dsk created as an RD54 volume labeled GOVAXSYS
+%MOUNT-I-CREATED, container /Users/me/.govax/default_root/govax-system.dsk created as an RD54 volume labeled GOVAXSYS
 %MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
 %SYSTEM-S-INIT, Kernel initialized
 
@@ -276,7 +279,7 @@ editing](#line-editing)). The up and down arrows recall earlier
 commands, and the `RECALL` command lists and recalls them by number or
 by their first characters (see [section 6.11](#611-recalling-commands)).
 govax saves the last 500 commands between sessions in
-`~/.govax/history.txt`. The debugger's `DBG>` prompt and the assembler's
+`history.txt` in the root directory (`~/.govax/default_root`). The debugger's `DBG>` prompt and the assembler's
 `ASM>` prompt each recall their own commands, which are saved in
 `debug_history.txt` and `asm_history.txt` in the same directory. The
 console of a multiuser system keeps its history in the same files. A
@@ -489,12 +492,13 @@ The port is where users' SSH clients connect:
 
 ```text
 $ govax --multiuser 2222
+%GOVAX-I-ROOT, host root directory is "/Users/me/.govax/default_root"
 govax 1.2-1439
-%MOUNT-I-CREATED, container /Users/me/.govax/govax-system.dsk created as an RD54 volume labeled GOVAXSYS
+%MOUNT-I-CREATED, container /Users/me/.govax/default_root/govax-system.dsk created as an RD54 volume labeled GOVAXSYS
 %MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
 %SYSTEM-S-INIT, Kernel initialized
 
-%GOVAX-I-HOSTKEYMADE, a new SSH host key was made in /Users/me/.govax/ssh_host_ed25519_key
+%GOVAX-I-HOSTKEYMADE, a new SSH host key was made in /Users/me/.govax/default_root/ssh_host_ed25519_key
 %GOVAX-I-LISTENING, listening for SSH logins at 127.0.0.1:2222
 -GOVAX-I-HOSTKEY, host key SHA256:ITB5tl8Q72izaUdUhALdRyeg3XRQmF5dAqF/dDuB6M8
 %GOVAX-W-NOREMOTE, no remote logins are permitted until remote accounts have passwords
@@ -555,7 +559,7 @@ Send your users the host key's fingerprint, the `SHA256:...` line that
 govax displays when it starts. The first time a user connects, the SSH
 client displays the fingerprint and asks whether to trust it. A user
 who checks it against yours knows that they reached your system. The
-key is kept in `~/.govax/ssh_host_ed25519_key`; keep the file private,
+key is kept in `ssh_host_ed25519_key` in the root directory; keep the file private,
 and keep it when you upgrade or move govax, or every client warns its
 user that the key has changed. [Logging in with an SSH
 client](#logging-in-with-an-ssh-client) describes what users see.
@@ -764,14 +768,15 @@ also shuts down cleanly when the console's terminal window is closed
 
 #### 9. Looking after the data
 
-Everything that the system keeps is in host files:
+Everything that the system keeps is in host files, most of them in
+its root directory, `~/.govax/default_root`:
 
 - the containers of the volumes: the system volume,
-  `~/.govax/govax-system.dsk`, and those of the default volume and of
-  the volumes that you mount;
-- the authorization file, `~/.govax/sysuaf.json`, which holds the
-  accounts and their passwords' hashes;
-- the queue file, `~/.govax/qman.json`, and the host key.
+  `govax-system.dsk`, and those of the default volume and of the
+  volumes that you mount;
+- the authorization file, `sysuaf.json`, which holds the accounts and
+  their passwords' hashes;
+- the queue file, `qman.json`, and the host key.
 
 The simplest backup is a copy of these files while govax isn't
 running. To back up users' files while the system runs, use BACKUP at
@@ -949,7 +954,7 @@ Global options precede the subcommand or command.
 | --- | --- |
 | `--mount DEV=FILE`, `-m` | Mount the container `FILE` read-only on device `DEV`. The mount happens after the system volume is mounted and before anything else. A device name with no unit number (`DUA`) selects the first unit on that controller that has nothing mounted on it. This option can be repeated. |
 | `--mount-write DEV=FILE` | Mount the container for reading and writing. This option can be repeated. |
-| `--system-file FILE` | Use `FILE` as the system volume's container for this run, instead of the one named by `vax.default.system.file` (by default, `~/.govax/govax-system.dsk`). The value `none` starts govax with no system volume, using its built-in files. |
+| `--system-file FILE` | Use `FILE` as the system volume's container for this run, instead of the one named by `vax.default.system.file` (by default, `govax-system.dsk` in the root directory of the profile). A relative path is from the current directory. The value `none` starts govax with no system volume, using its built-in files. |
 | `--system-device DEV` | Mount the system volume on device `DEV` (by default, `DUA0`). |
 | `--user NAME`, `-u` | Log process 1 in to the account `NAME` instead of SYSTEM ([Accounts and logging in](#accounts-and-logging-in)). govax doesn't ask for the account's password. With `--multiuser`, the account must be authorized SYSPRV or SETPRV. |
 | `--multiuser [ADDRESS:]PORT` | Run a multiuser system instead of a console. `PORT` is the TCP port where users will connect, and `0` runs the system with the console alone. See [A multiuser system](#a-multiuser-system). |
@@ -2267,6 +2272,93 @@ govax config remove test                           delete the "test" profile
 If you don't specify `--profile`, govax uses the profile named
 `default`.
 
+### The root directory of a profile
+
+Each profile is a separate govax system. Its files are in its *root
+directory*, a host directory that holds the system volume, the
+authorization file, the queue file, the SSH host key, and the command
+histories. Unless you set `vax.root`, a profile's root directory is
+`~/.govax/PROFILE_root`, where `PROFILE` is the name of the profile.
+For example, the root directory of the default profile is
+`~/.govax/default_root`. (On Windows, `~` is your user profile
+directory.)
+
+The first time govax starts with a profile, it creates the root
+directory and reports where it is:
+
+```text
+$ govax --profile test
+%GOVAX-I-ROOT, host root directory is "/Users/me/.govax/test_root"
+govax 1.2-1595
+%MOUNT-I-CREATED, container /Users/me/.govax/test_root/govax-system.dsk created as an RD54 volume labeled GOVAXSYS
+%MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
+%SYSTEM-S-INIT, Kernel initialized
+
+$
+```
+
+To keep a system somewhere else, such as on a larger disk, set
+`vax.root` before the first start of the profile:
+
+```sh
+govax --profile big config set vax.root=/Volumes/Data/govax
+```
+
+A key that names a file of its own, such as `vax.authorization.file`,
+takes precedence over the root directory for that file. In a key that
+names a host file or directory, a leading `~/` stands for your home
+directory, and a relative path is from the root directory. For
+example, `vax.default.volume.file=work.dsk` keeps the default volume
+in the root directory with the other files of the profile.
+
+`govax config remove` deletes a profile but not its root directory.
+Delete the directory yourself when you no longer need the system.
+
+#### A test system
+
+Because each profile has its own system, a new profile is a safe place
+to try something. The test system has its own system volume, accounts,
+and queues, and nothing that you do in it changes the default profile's
+system or settings:
+
+```sh
+govax --profile scratch                 start a new, empty system
+govax config remove scratch             delete the profile when you're done
+rm -r ~/.govax/scratch_root             and delete its files
+```
+
+A test system starts with the SYSTEM and DEFAULT accounts, as a new
+govax does, and copies none of the settings of the default profile. Set
+the keys that it needs with `govax --profile scratch config set`.
+
+#### Files from an earlier govax
+
+Before govax had root directories, it kept these files directly in
+`~/.govax`. The first time a newer govax starts with the default
+profile, it creates `~/.govax/default_root` and moves the files there,
+reporting each one:
+
+```text
+%GOVAX-I-ROOT, host root directory is "/Users/me/.govax/default_root"
+%GOVAX-I-ROOTMOVED, moved "govax-system.dsk" from "/Users/me/.govax"
+%GOVAX-I-ROOTMOVED, moved "sysuaf.json" from "/Users/me/.govax"
+%GOVAX-I-ROOTMOVED, moved "qman.json" from "/Users/me/.govax"
+```
+
+It moves only the files that the default profile used by default: a
+file that one of its keys names stays where it is. Other profiles
+start with new systems. If another govax session is still using the
+files, govax stops without moving anything, and you can start it again
+when the other session has ended:
+
+```text
+%GOVAX-F-ROOTBUSY, another govax session is using "/Users/me/.govax" - end it first
+```
+
+If a file can't be moved, govax reports it with `%GOVAX-W-ROOTNOTMOVED`
+and the reason, leaves it where it is, and starts with a new file in
+the root directory. Move the file yourself while govax isn't running.
+
 ### Reading the configuration from DCL
 
 The lexical function `F$CONFIG`, which is unique to govax, reads a
@@ -2297,28 +2389,35 @@ $ WRITE SYS$OUTPUT F$CONFIG("vax.library")
 
 ### Configuration keys
 
+#### Root directory
+
+| Key | Meaning | Default |
+| --- | --- | --- |
+| `vax.root` | The root directory of the profile ([The root directory of a profile](#the-root-directory-of-a-profile)), which holds its system volume, authorization file, queue file, SSH host key, and command histories. A leading `~/` stands for your home directory, and a relative path is from `~/.govax`. | `~/.govax/PROFILE_root` |
+
 #### System volume
 
 | Key | Meaning | Default |
 | --- | --- | --- |
-| `vax.default.system.file` | The container for the system volume ([The system volume](#the-system-volume)), or `none` for no system volume. A leading `~/` stands for your home directory. | `~/.govax/govax-system.dsk` |
+| `vax.default.system.file` | The container for the system volume ([The system volume](#the-system-volume)), or `none` for no system volume. A relative path is from the root directory. | `govax-system.dsk` in the root directory |
 | `vax.default.system.device` | The device the system volume is mounted on. A device name with no unit number (`DUA`) selects the first unit on that controller that has nothing mounted on it. | `DUA0` |
 | `vax.default.system.type` | The disk type, which determines the size of a new container ([Disk types](#disk-types)). | `RD54` |
 
 The `--system-file` and `--system-device` options override these keys
-for one run.
+for one run. A relative path in `--system-file` is from the current
+directory, as in any other option.
 
 #### The default volume
 
 | Key | Meaning | Default |
 | --- | --- | --- |
-| `vax.default.volume.file` | A container to mount at startup and use as the default device. A leading `~/` stands for your home directory. If the container doesn't exist, govax creates and initializes it and creates the default directory in it. | none |
+| `vax.default.volume.file` | A container to mount at startup and use as the default device. A relative path is from the root directory. If the container doesn't exist, govax creates and initializes it and creates the default directory in it. | none |
 | `vax.default.volume.label` | The label given to a new container. When this key is set, an existing container is used only if its label matches. | `WORK` |
 | `vax.default.volume.device` | The device the volume is mounted on. A device name with no unit number selects the first unit on that controller that has nothing mounted on it. (Before govax had a system volume, the default was `DUA0:`. A configuration that names `DUA0:` now gets `%MOUNT-W-NODEFAULT`, because the system volume occupies that device.) | `DUA`, which resolves to `DUA1:` |
 | `vax.default.volume.type` | The disk type, which determines the size of a new container (`RX50`, `RD54`, `RA81`, ...; see [Disk types](#disk-types)). | `RD54` (311,200 blocks) |
 | `vax.default.volume.directory` | The default directory, which is created in a new container. When this key is set, the directory is also the SYSTEM account's home directory, in place of `SYS$SYSROOT:[SYSMGR]`. | `[WORK]` |
-| `vax.authorization.file` | The authorization file, which is the govax equivalent of SYSUAF. It is a JSON host file of accounts and identifiers. govax creates it, with the SYSTEM and DEFAULT accounts, the first time it starts. A leading `~/` stands for your home directory. | `~/.govax/sysuaf.json` |
-| `vax.queue.file` | The queue database, a JSON host file that holds the queues, their jobs, and the forms. govax creates it when the first queue is created, and saves a file an earlier govax wrote in the current format. If the file exists but govax can't read it, govax stops at startup. A leading `~/` stands for your home directory. | `~/.govax/qman.json` |
+| `vax.authorization.file` | The authorization file, which is the govax equivalent of SYSUAF. It is a JSON host file of accounts and identifiers. govax creates it, with the SYSTEM and DEFAULT accounts, the first time it starts. A relative path is from the root directory. | `sysuaf.json` in the root directory |
+| `vax.queue.file` | The queue database, a JSON host file that holds the queues, their jobs, and the forms. govax creates it when the first queue is created, and saves a file an earlier govax wrote in the current format. If the file exists but govax can't read it, govax stops at startup. A relative path is from the root directory. | `qman.json` in the root directory |
 | `vax.queue.autostart` | When govax starts the queue manager in a session, `true` brings each queue back as the last session left it (a started queue is started again); `false` brings every queue back stopped, as VMS's queues come back after a reboot. | `true` |
 
 If the default volume can't be used, govax reports the reason and
@@ -2351,16 +2450,16 @@ A container that can't be written is mounted read-only.
 
 | Key | Meaning | Default |
 | --- | --- | --- |
-| `vax.startup.procedure` | A DCL procedure to run after STARTUP.COM each time govax starts. It can be a volume file (`DUA1:[WORK]LOGIN.COM`) or a host file. If the file doesn't exist, govax continues without it. | none |
+| `vax.startup.procedure` | A DCL procedure to run after STARTUP.COM each time govax starts. It can be a volume file (`DUA1:[WORK]LOGIN.COM`) or a host file, whose relative path is from the root directory. If the file doesn't exist, govax continues without it. | none |
 | `vax.console.prompt` | The console's prompt string. `SET PROMPT/PERMANENT` changes the prompt and saves it in this key; it requires `SYSPRV`. | `$ ` |
 | `vax.console.lines` | The screen height that `TYPE/PAGE` uses when it can't get the height from the terminal. | 24 |
 | `vax.console.exit` | Whether `EXIT` at the console prompt, with no procedure running, ends govax. When false, only `LOGOUT` ends govax. | true |
-| `vax.console.history` | Whether the command histories for the prompts are kept in each account's login directory (`SYS$LOGIN:GOVAX$HISTORY_DCL.DAT`, `_DEBUG.DAT`, `_ASM.DAT`, readable only by the account) instead of in host files in `~/.govax`. See [Your first session](#your-first-session) for details. | false |
+| `vax.console.history` | Whether the command histories for the prompts are kept in each account's login directory (`SYS$LOGIN:GOVAX$HISTORY_DCL.DAT`, `_DEBUG.DAT`, `_ASM.DAT`, readable only by the account) instead of in host files in the root directory. See [Your first session](#your-first-session) for details. | false |
 | `vax.disassemble.symbolic` | Whether the debugger displays instructions with symbolic names by default. | true |
 | `vax.language` | The user's language, as returned by `LIB$GET_USERS_LANGUAGE` when `SYS$LANGUAGE` isn't defined. | the host's locale |
 | `vax.editor.default` | `EDT` or `HOST`, in any case: the editor that `EDIT` runs without `/EDT` or `/HOST`. `SET EDITOR/DEFAULT` changes it. | `HOST` |
 | `vax.editor.command` | The host command that `EDIT/HOST` runs. `%file` in the command stands for the file name; if `%file` is absent, the file name is appended. `SET EDITOR` changes the command and saves it in this key. | `vi %file` |
-| `vax.editor.scratch` | The host directory that `EDIT/HOST` works in. `SET EDITOR` changes the directory and saves it in this key. | the host's temporary directory |
+| `vax.editor.scratch` | The host directory that `EDIT/HOST` works in. A relative path is from the root directory. `SET EDITOR` changes the directory and saves it in this key. | the host's temporary directory |
 
 A login procedure is a good place to define your symbols and logical
 names:
@@ -2392,7 +2491,7 @@ govax starts. govax reads the keys each time it prints a file
 
 | Key | Meaning | Default |
 | --- | --- | --- |
-| `vax.printer.lpaN.queue` | The host directory in which the printer's files wait to print. govax creates it, readable only by you. A leading `~/` stands for your home directory. | `govax-lpaN-queue` in the host's temporary directory |
+| `vax.printer.lpaN.queue` | The host directory in which the printer's files wait to print. govax creates it, readable only by you. A relative path is from the root directory. | `govax-PROFILE-lpaN-queue` in the host's temporary directory, where `PROFILE` is the name of the profile |
 | `vax.printer.lpaN.command` | The host command that prints a file, run in the queue directory by `/bin/sh` (PowerShell on Windows). `%FILE%` stands for the host file's path, quoted for the shell; without `%FILE%`, the path is placed last. | `lp %FILE%`; on Windows, `Get-Content -Path "%FILE%" \| Out-Printer` |
 | `vax.printer.lpaN.banner` | The banner line on the flag and trailer pages, up to 100 characters. | `govax - OpenVMS VAX Version` and the version |
 
@@ -2406,7 +2505,7 @@ these keys. Its clock always follows the host's time, regardless of
 | --- | --- | --- |
 | `vax.multiuser.maxusers` | The largest number of users who can be logged in at once, not counting the console: a number from 1 to 254. At startup govax checks that the S0 region can hold a session for each of them and for the console (see [Making room for users](#making-room-for-users)). | 8 |
 | `vax.multiuser.address` | The network address where users connect, when `--multiuser` specifies only a port: an IP address or a host name. | 127.0.0.1 (this computer only) |
-| `vax.multiuser.hostkey` | The host file that holds the SSH host key of the system. | `~/.govax/ssh_host_ed25519_key` |
+| `vax.multiuser.hostkey` | The host file that holds the SSH host key of the system. | `ssh_host_ed25519_key` in the root directory |
 | `vax.multiuser.idle` | The number of minutes that a session can be idle before its connection is closed and its processes are deleted. A session is idle while a read waits at its terminal and no key is typed; a running program is never idle. The console is never closed. 0 means no limit. | 0 |
 
 The rules for failed logins are the `vax.sysgen.lgi_*` keys (see
@@ -3024,8 +3123,8 @@ privileges as a user other than SYSTEM. An account is a username with a
 UIC, privileges, quotas, a home directory, and an optional password.
 Accounts are stored in the **authorization file**, which is the govax
 equivalent of SYSUAF.DAT. It is a JSON file on the host,
-`~/.govax/sysuaf.json` unless `vax.authorization.file` names another
-file. The first time govax starts, it creates the file with two
+`sysuaf.json` in the root directory of the profile unless
+`vax.authorization.file` names another file. The first time govax starts, it creates the file with two
 accounts: SYSTEM, with UIC `[1,4]` and every privilege, which is the
 account process 1 has always used; and DEFAULT, the template record
 from which new accounts are copied. The file is readable JSON, but use
@@ -3554,8 +3653,8 @@ except to create a RAM disk.
 ### The system volume
 
 govax keeps its system files on a separate Files-11 volume called the
-*system volume*. The volume is a container, `~/.govax/govax-system.dsk`
-unless you choose another file. It is labeled `GOVAXSYS` and is mounted
+*system volume*. The volume is a container, `govax-system.dsk` in the
+root directory of the profile, unless you choose another file. It is labeled `GOVAXSYS` and is mounted
 on `DUA0:` every time govax starts, before any other volume. On the
 first start, govax creates the volume from the files built into the
 executable, which takes a fraction of a second. The container is a
@@ -3758,7 +3857,7 @@ second session that starts while the first is running mounts the volume
 read-only:
 
 ```text
-%MOUNT-I-SYSREADONLY, system volume /Users/me/.govax/govax-system.dsk in use by another govax session, mounted read-only
+%MOUNT-I-SYSREADONLY, system volume /Users/me/.govax/default_root/govax-system.dsk in use by another govax session, mounted read-only
 %MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
 ```
 
@@ -7428,7 +7527,8 @@ SET RESTART_VALUE=string                  (in a job)
 #### The queue manager and the queue database
 
 Queues and their jobs are stored in the *queue database*, a host file
-(named by `vax.queue.file`; the default is `~/.govax/qman.json`). They
+(named by `vax.queue.file`; the default is `qman.json` in the root
+directory of the profile). They
 therefore persist from one govax session to the next, as VMS queues
 persist across reboots.
 

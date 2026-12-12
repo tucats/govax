@@ -3419,7 +3419,8 @@ pre-expiry, history), the account's expiration, and the last logins. The
 records and the rights
 identifiers (each a `uaf.Identifier` with its holders, by UIC, as VMS's
 rights database keeps them) are a `uaf.File`, kept on the host as JSON
-(`~/.govax/sysuaf.json`, or `vax.authorization.file`). `uaf.Load` reads it
+(`sysuaf.json` in the profile's root, section 11.1, or
+`vax.authorization.file`). `uaf.Load` reads it
 whole, refusing a field it doesn't know with the line; `uaf.Update` changes
 it under a host lock, writing a temporary file and renaming it, so two
 sessions sharing the file don't lose each other's changes. A password is an
@@ -3520,8 +3521,8 @@ which `$GETQUI`'s `QUI$_CHARACTERISTICS` returns as a 128-bit mask). A
 queue is a batch queue, a printer queue on its printer, or a generic
 printer queue; a print job keeps its form and print options, and each of
 its files its own (copies, pages, header, flag pages). The database is
-saved as JSON (`vax.queue.file`,
-`~/.govax/qman.json`; its format's version is 2, and a version 1 file,
+saved as JSON (`vax.queue.file`, or
+`qman.json` in the profile's root; its format's version is 2, and a version 1 file,
 which had batch queues alone, is read as version 2) and changed only through `Update`, which takes a
 host lock, reads the file, applies a change, and writes it back, so two
 sessions on one file never lose each other's work. Its rules are two
@@ -6867,11 +6868,31 @@ machine; making the volume the first time adds about 190 ms.
 `app-cli` package, which reads the options (`cmd/govax/grammar.go`), the
 subcommand (`console` unless another is named), and the configuration
 profile, a set of `vax.*` settings in `~/.govax/govax.json` (`--profile`
-picks one). Every setting govax reads is listed in `validConfigs`, and
+picks one). Every setting govax reads is listed in `configKeys` (`cmd/govax/audit.go`), and
 `auditConfig` warns of a setting in the profile that isn't, which is
 usually a misspelling. A subcommand other than `console` becomes a console
 command: `govax run hello.exe` is the console's `RUN "hello.exe"`, left as
 the *one-shot command* for step 9.
+
+Each profile is a system of its own, whose host files are in the
+profile's *root*: `vax.root`, or `~/.govax/PROFILE_root`
+(`cmd/govax/root.go`). `run`'s first step, `ensureRoot`, finds it and
+makes it if it isn't there, under a lock in `~/.govax` so that two
+sessions starting at once don't both make it, and says so
+(`%GOVAX-I-ROOT`). The root holds the defaults of the system volume's
+container, the authorization file, the queue file, the SSH host key,
+and the prompt histories (`dclcmd.SystemFileName`, `uaf.DefaultName`,
+`jobqueue.DefaultName`, ...); a key that names one of them elsewhere
+wins, and a relative path in such a key is from the root
+(`hfs.FromRoot`). The machine carries the root and the profile's name
+(`Machine.HostRoot`, `Profile`) to what reads a key's path later: the
+printers, whose default queue directories carry the profile's name
+(`hostprint.Place`), and EDIT/HOST's scratch directory. When it makes the
+default profile's root, `ensureRoot` moves into it the files a govax
+before roots kept in `~/.govax` itself (`cmd/govax/rootmove.go`), unless
+a running govax still holds the system container's or the queue
+manager's lock, when it stops before it makes anything
+(`%GOVAX-F-ROOTBUSY`).
 
 `run` then makes the console (`console.New`), which is two things over one
 machine: a `machine.Machine` (`NewMachine`, `machine/machine.go`) and DCL's
@@ -6895,7 +6916,7 @@ volume's mount, which comes next, is Go code that needs none.
 ### 11.2 The system volume
 
 The system volume is govax's system disk: an ODS-2 volume in a container
-file, by default `~/.govax/govax-system.dsk`, mounted on `DUA0:` with the
+file, by default `govax-system.dsk` in the profile's root, mounted on `DUA0:` with the
 label `GOVAXSYS` every time govax starts. It holds what VMS's system disk
 holds for the same purposes, in the same directories, as files a user can
 read, edit, and rebuild with DCL's own commands

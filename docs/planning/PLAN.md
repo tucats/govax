@@ -217,7 +217,7 @@ questions, and a progress log extended as that phase is worked.
 | 165 | [PHASE-165 - terminal scripts](PHASE-165%20-%20terminal%20scripts.md) | Terminal scripts: `govax --script FILE [--script-output FILE]` types a script at a virtual VT100 console and captures every byte in a readable, lossless notation; WAIT for text, for the screen, or for the session to want input, with timeouts; EXPECT checks; SAY and PAUSE for the operator; `internal/vtscreen` (a VT100 screen model and key encoder, from DEC's VT100 User Guide) and `internal/termscript` (the grammar and engine), driven by Go tests through multitest; groundwork for EDIT/EDT — done 2026-12-11 |
 | 166 | [PHASE-166 - EDT plan and core](PHASE-166%20-%20EDT%20plan%20and%20core.md) | The EDT program's plan (Phases 166–172) and its core: EDIT/EDT running `internal/edt` in place of `SYS$SYSTEM:EDT.EXE`, EDIT/HOST and `vax.editor.default`; the buffer model (`internal/edt/buffer`); files in and out through RMS (EXIT's new version, its summary, the files' formats and sequence numbers); line mode's frame (the parser, ranges, TYPE and the implied TYPE, INSERT, EXIT, QUIT) with VMS's bytes at a terminal; held to a probe of VMS 7.1 (`testdata/edt166`, `TestEDT166Oracle`) — planned 2026-12-11; done 2026-12-11 |
 | 167 | [PHASE-167 - EDT line mode](PHASE-167%20-%20EDT%20line%20mode.md) | EDT's line mode whole: the range specifier in every form (a range a list of lines), buffers (`=name`, FIND, CLEAR, SHOW BUFFER, LAST), COPY, MOVE, DELETE, REPLACE, RESEQUENCE and FILL's line numbers, `/QUERY` and `/DUPLICATE`, SET SEARCH's five matchings, SUBSTITUTE and NEXT, WRITE, INCLUDE, PRINT, FILL, TAB ADJUST, every SET and SHOW word, DEFINE KEY, Appendix A's symbols; held to a three-part probe of VMS 7.1 (`testdata/edt167`, `TestEDT167Oracle`: 41 of 45 cases match) — planned 2026-12-11; done 2026-12-11 |
-| 173 | [PHASE-173 - profile roots](PHASE-173%20-%20profile%20roots.md) | Profile roots: `vax.root`, a host directory per profile (by default `~/.govax/PROFILE_root/`) holding its system container, authorization file, queue file, SSH host key, and prompt histories, so two systems one user runs don't collide; the default profile's files moved there from `~/.govax` on the first start — planned 2026-12-12 |
+| 173 | [PHASE-173 - profile roots](PHASE-173%20-%20profile%20roots.md) | Profile roots: `vax.root`, a host directory per profile (by default `~/.govax/PROFILE_root/`) holding its system container, authorization file, queue file, SSH host key, and prompt histories, so two systems one user runs don't collide; the default profile's files moved there from `~/.govax` on the first start; a relative path in a key from the root; the printers' default queue directories named for the profile — planned and done 2026-12-12, ahead of Phase 172 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -2704,6 +2704,20 @@ The phases:
   (done 2026-12-12).
 - **172** — [the milestone and
   close-out](PHASE-172%20-%20EDT%20milestone.md).
+
+## Profile roots (Phase 173, done 2026-12-12)
+
+[Phase 173](PHASE-173%20-%20profile%20roots.md), at the author's
+request, makes each configuration profile a system of its own. A
+profile's host files (the system container, the authorization file,
+the queue file, the SSH host key, and the prompt histories) are in its
+root, `vax.root` or `~/.govax/PROFILE_root`, made on the profile's first
+start with `%GOVAX-I-ROOT`; a relative path in a key is from the root,
+and the printers' default queue directories carry the profile's name.
+The default profile's first start moves the files a govax before roots
+kept in `~/.govax` into `~/.govax/default_root`, unless an older govax
+still runs on them (`%GOVAX-F-ROOTBUSY`). A new profile is therefore a
+safe test system, which USERS-GUIDE.md now says.
 
 ## Candidate phases
 

@@ -52,6 +52,10 @@ Phase 170 (keypad mode: the key table, GOLD and counts, prompts and
 COMMAND, Ctrl/K, the keypad HELP) the same day, and Phase 171 (startup
 files, macros, the journal and `/RECOVER`, HELP and EDTHELP.HLB) the
 same day; Phase 172 (the milestone and close-out) is next.
+Phase 173 (profile roots: `vax.root`, each profile's system in a host
+directory of its own, `~/.govax/PROFILE_root` by default, the default
+profile's files moved there from `~/.govax`) was done 2026-12-12, ahead
+of Phase 172.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
@@ -363,6 +367,15 @@ this is the map.
 `configKeys`, with its kind (and a validator where the reader parses the
 value), and documented under `HELP CONFIGURATION KEYS`
 (`internal/bootdata/files/help/configuration.hlp`; `TestConfigKeysHaveHelp`).
+Each profile is a system of its own (Phase 173): its host files (the
+system container, SYSUAF, the queue file, the host key, the histories)
+are in its root, `vax.root` or `~/.govax/PROFILE_root`
+(`cmd/govax/root.go`), and a relative path a key gives is from the root
+(`hfs.FromRoot`; the machine carries `HostRoot` and `Profile`).
+`cmd/govax`'s TestMain gives its tests a temporary root
+(`rootOverride`). For an ad-hoc run, a fresh `--profile` (or `HOME` a
+scratch directory) is a whole separate system; never the author's
+default profile.
 
 ## Bug-fixing policy while porting
 

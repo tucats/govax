@@ -44,7 +44,9 @@ the binary then reports version 0.0-0, has no build timestamp to report,
 and is larger.
 
 That's the whole installation. The first time it runs, govax makes itself
-a system disk in `~/.govax`.
+a system disk in `~/.govax/default_root`. Each configuration profile
+(`govax --profile NAME`) is a system of its own, in
+`~/.govax/NAME_root`, so a new profile is a safe place to experiment.
 
 Now create a file called `hello.for`, with the statements starting in
 column 7, as nature intended:

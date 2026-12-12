@@ -2029,7 +2029,7 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   `docs/planning/PHASE-95 - authentication.md`, A.5 and the log.
 - **What**: AUTHORIZE, the login, and the login procedures are held to `testdata/uaf95`'s three rounds on VMS 7.1.
   What differs, by design or unconfirmed:
-  - **The file**: SYSUAF.DAT and RIGHTSLIST.DAT are one JSON host file, `~/.govax/sysuaf.json`, outside the volumes;
+  - **The file**: SYSUAF.DAT and RIGHTSLIST.DAT are one JSON host file, `sysuaf.json` in the profile's root, outside the volumes;
     its protection is SYSUAF.DAT's, applied in Go. A new file's SYSTEM record is govax's process 1's (every
     privilege, govax's quotas, no password), not 7.1's; its UIC identifier is made, where 7.1's CREATE/RIGHTS made
     none.
