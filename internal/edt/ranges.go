@@ -332,10 +332,11 @@ func (s *session) allClause(sc *scanner, r lineList) (lineList, bool, *cmdError)
 	}
 
 	want := quoted(sc)
+	s.searchString = want
 	kept := r.lines[:0:0]
 
 	for _, i := range r.lines {
-		if l, ok := r.buf.Line(i); ok && holds(l.Text, want) {
+		if l, ok := r.buf.Line(i); ok && s.holds(l.Text, want) {
 			kept = append(kept, i)
 		}
 	}
@@ -543,10 +544,14 @@ func (s *session) lookAfter() {
 // forwards from the line FIND last found a string in begins after that
 // match (lookAfter).
 func (s *session) search(b *buffer.Buffer, want string, from int, back bool) (int, *cmdError) {
+	// The string becomes the search string, which SUBSTITUTE and NEXT
+	// take when theirs is left out (testdata/edt167b's U01).
+	s.searchString = want
+
 	if back {
 		for i := b.Clamp(from) - 1; i >= 0; i-- {
 			l, _ := b.Line(i)
-			if col := lastIndexFold(l.Text, want); col >= 0 {
+			if col := s.lastIndex(l.Text, want); col >= 0 {
 				s.found = place{buf: b, line: i, col: col}
 
 				return i, nil
@@ -568,8 +573,8 @@ func (s *session) search(b *buffer.Buffer, want string, from int, back bool) (in
 		}
 
 		if col <= len(l.Text) {
-			if at := indexFold(l.Text[col:], want); at >= 0 {
-				s.found = place{buf: b, line: i, col: col + at}
+			if at := s.index(l.Text, want, col); at >= 0 {
+				s.found = place{buf: b, line: i, col: at}
 
 				return i, nil
 			}
@@ -579,36 +584,4 @@ func (s *session) search(b *buffer.Buffer, want string, from int, back bool) (in
 	}
 
 	return 0, &cmdError{msg: errNotFound, current: true}
-}
-
-// holds reports whether text holds want as SET SEARCH GENERAL finds it,
-// case ignored (subtask 5 has the rest of SET SEARCH).
-func holds(text, want string) bool {
-	return indexFold(text, want) >= 0
-}
-
-// indexFold is the index of want's first place in text, ASCII letters'
-// case ignored, -1 for none. Each byte is folded alone, so indices in the
-// folded text are the text's own.
-func indexFold(text, want string) int {
-	return strings.Index(lowerASCII(text), lowerASCII(want))
-}
-
-// lastIndexFold is indexFold's last place.
-func lastIndexFold(text, want string) int {
-	return strings.LastIndex(lowerASCII(text), lowerASCII(want))
-}
-
-// lowerASCII is text with its ASCII capitals made small, its other bytes
-// as they are.
-func lowerASCII(text string) string {
-	out := []byte(text)
-
-	for i, c := range out {
-		if c >= 'A' && c <= 'Z' {
-			out[i] = c + 'a' - 'A'
-		}
-	}
-
-	return string(out)
 }

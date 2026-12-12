@@ -184,14 +184,14 @@ var lineCommands = []lineCommand{
 	{"INCLUDE", 3, nil},
 	{"INSERT", 1, (*session).insertCommand},
 	{"MOVE", 1, (*session).moveCommand},
-	{"NEXT", 1, nil},
+	{"NEXT", 1, (*session).nextCommand},
 	{"PRINT", 1, nil},
 	{"QUIT", 4, (*session).quitCommand},
 	{"REPLACE", 1, (*session).replaceCommand},
 	{"RESEQUENCE", 3, nil},
 	{"SET", 2, (*session).setCommand},
 	{"SHOW", 2, (*session).showCommand},
-	{"SUBSTITUTE", 1, nil},
+	{"SUBSTITUTE", 1, (*session).substituteCommand},
 	{"TAB", 2, nil},
 	{"TYPE", 1, (*session).typeCommand},
 	{"WRITE", 2, nil},
@@ -728,6 +728,8 @@ func setParameter(sc *scanner, show bool) (string, *cmdError) {
 		return "NOSUMMARY", nil
 	case show && abbreviates(word, "BUFFER", 2):
 		return "BUFFER", nil
+	case abbreviates(word, "SEARCH", 2):
+		return "SEARCH", nil
 	}
 
 	return "", &cmdError{msg: errParameter, pos: start}
@@ -738,6 +740,10 @@ func (s *session) setCommand(sc *scanner) (bool, *cmdError) {
 	param, err := setParameter(sc, false)
 	if err != nil {
 		return false, err
+	}
+
+	if param == "SEARCH" {
+		return false, s.setSearch(sc)
 	}
 
 	if err := sc.expectEnd(); err != nil {
@@ -760,8 +766,13 @@ func (s *session) showCommand(sc *scanner) (bool, *cmdError) {
 		return false, err
 	}
 
-	if param == "BUFFER" {
+	switch param {
+	case "BUFFER":
 		s.showBuffers()
+
+		return false, nil
+	case "SEARCH":
+		s.write(s.searching.shown() + "\n")
 
 		return false, nil
 	}

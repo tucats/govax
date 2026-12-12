@@ -156,48 +156,56 @@ func parseAnswer(text string) answer {
 	return answerNone
 }
 
-// query is /QUERY: each of b's lines shown and a "?" read, the lines
-// answered Y (and with A, the rest) kept. Q ends the asking, keeping what
-// was kept. Any other answer, an empty line, or Ctrl/Z is "Please answer
-// Y(es), N(o), Q(uit), or A(ll)" and the "?" again (C02). stopped says
-// EDT was ended meanwhile (a Ctrl/Y and not CONTINUE).
+// ask reads an answer to /QUERY's "?": Y, N, A, or Q. Any other answer,
+// an empty line, or Ctrl/Z is "Please answer Y(es), N(o), Q(uit), or
+// A(ll)" and the "?" again (C02). stopped says EDT was ended meanwhile (a
+// Ctrl/Y and not CONTINUE).
+func (s *session) ask() (ans answer, stopped bool) {
+	for {
+		in := s.read(queryPrompt)
+
+		ans = answerNone
+
+		switch in.Kind {
+		case InputStopped:
+			return answerNone, true
+		case InputLine:
+			ans = parseAnswer(in.Text)
+		case InputEnd:
+			// A procedure's end is Q's (unconfirmed), lest the asking
+			// never end.
+			if !s.term.Interactive() {
+				ans = answerQuit
+			}
+		}
+
+		if ans != answerNone {
+			return ans, false
+		}
+
+		s.write(errAnswer + "\n")
+	}
+}
+
+// query is /QUERY for COPY, MOVE, and DELETE: each of b's lines shown and
+// asked of, the lines answered Y (and with A, the rest) kept. Q ends the
+// asking, keeping what was kept.
 func (s *session) query(b *buffer.Buffer, lines []int) (kept []int, stopped bool) {
 	for n, i := range lines {
 		s.showLine(b, i, 0)
 
-		for {
-			in := s.read(queryPrompt)
+		ans, stop := s.ask()
+		if stop {
+			return nil, true
+		}
 
-			ans := answerNone
-
-			switch in.Kind {
-			case InputStopped:
-				return nil, true
-			case InputLine:
-				ans = parseAnswer(in.Text)
-			case InputEnd:
-				// A procedure's end is Q's (unconfirmed), lest the
-				// asking never end.
-				if !s.term.Interactive() {
-					ans = answerQuit
-				}
-			}
-
-			switch ans {
-			case answerYes:
-				kept = append(kept, i)
-			case answerNo:
-			case answerAll:
-				return append(kept, lines[n:]...), false
-			case answerQuit:
-				return kept, false
-			default:
-				s.write(errAnswer + "\n")
-
-				continue
-			}
-
-			break
+		switch ans {
+		case answerYes:
+			kept = append(kept, i)
+		case answerAll:
+			return append(kept, lines[n:]...), false
+		case answerQuit:
+			return kept, false
 		}
 	}
 

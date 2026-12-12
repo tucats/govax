@@ -130,6 +130,12 @@ type session struct {
 	// searches begin after.
 	found, match, after place
 
+	// searchString is the last string a command searched for, and
+	// replacement the last SUBSTITUTE's s2: what SUBSTITUTE and NEXT take
+	// when theirs are left out. searching is SET SEARCH's (search.go).
+	searchString, replacement string
+	searching                 searchSettings
+
 	// summary is SET [NO]SUMMARY: whether EXIT and WRITE show the file
 	// they wrote and its count of lines.
 	summary bool

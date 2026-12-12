@@ -1,6 +1,6 @@
 # Phase 167 — EDT: line mode
 
-**Status:** planned 2026-12-11; begun 2026-12-11 (subtasks 1 to 4 done
+**Status:** planned 2026-12-11; begun 2026-12-11 (subtasks 1 to 5 done
 2026-12-11).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
@@ -79,6 +79,7 @@ missing (it says so), and the help (Phase 171).
    state; SET and SHOW SEARCH's five matchings over the Multinational
    set, BOUNDED kept; SUBSTITUTE with omitted strings, delimiters,
    `/BRIEF`, `/NOTYPE`, `/QUERY`; SUBSTITUTE NEXT and NEXT.
+   (done 2026-12-11)
 6. **Files** (Decision 6): WRITE and `/SEQUENCE`'s bytes (X01) on WRITE
    and EXIT; INCLUDE (wildcards as X05 shows) and its errors; PRINT's
    pages; RESEQUENCE (X04) and its refusal; a batch log and stream
@@ -615,9 +616,9 @@ waits). It answers what the first run left open:
 Subtask 1 is done: the three runs' findings and the decisions are
 above, and subtasks 2 to 10 are rewritten from them. Subtask 2 is done
 (ranges as lists of lines, the command line, the command and qualifier
-tables), subtask 3 (buffers: FIND, CLEAR, SHOW BUFFER), and subtask 4
-(numbering, COPY, MOVE, DELETE, REPLACE, `/QUERY`); subtask 5 (search
-and substitution) is next.
+tables), subtask 3 (buffers: FIND, CLEAR, SHOW BUFFER), subtask 4 (numbering,
+COPY, MOVE, DELETE, REPLACE, `/QUERY`), and subtask 5 (SET and SHOW
+SEARCH, SUBSTITUTE, SUBSTITUTE NEXT); subtask 6 (files) is next.
 
 For the author to try (subtask 2), again after the fix of 2026-12-11
 (the progress log): at a govax terminal, `EDIT/EDT` a file of some
@@ -764,7 +765,29 @@ start it again.
   SHOW BUFFER's count of lines read is VMS's (P01's `11*`, N01's
   `1370*`).
 - Tests: `copy_test.go` replays N01 (but its Ctrl/C'd TYPE WHOLE, which
-  reads the whole file), N02, C01, C02, M01 (but its `N`, NEXT, subtask
-  5's), D01, P01, and X02; `buffer`'s tests cover the numbering up and
+  reads the whole file), N02, C01, C02, M01, D01, P01, and X02; `buffer`'s tests cover the numbering up and
   `DeleteLines`. The unconfirmed rules are in DEVIATIONS.md's Phase 167
   entry.
+- Subtask 5 done. New file `internal/edt/search.go`: the search state
+  in the session (the search string, SUBSTITUTE's replacement, and
+  `searchSettings`: the matching, BEGIN or END, BOUNDED, kept and shown
+  but changing nothing in line mode), the five matchings byte by byte
+  over the Multinational set (`lowerMCS` for case, `baseLetter` for the
+  marks, Appendix A's letters), which every string search now uses (the
+  ranges' `index`, `lastIndex`, `holds`); SET SEARCH, one word to a
+  command, with H01's errors; SHOW SEARCH with VMS's "diacriticical".
+- SUBSTITUTE: the delimiters and their errors, s1 left out the search
+  string (which a string in the same command's range has just set, U01's
+  `"e."`), s2 left out deleting, the first match in the current line
+  with no range, every match in each line with one (the range's first
+  line then current), the lines shown once each, `/BRIEF`, `/NOTYPE`,
+  and the count. `/QUERY` asks of each match, the line shown again after
+  each answer and the next match's line when it is another; A replaces
+  the rest, each line shown once (U02). SUBSTITUTE NEXT and NEXT (S
+  NEXT, S N, N): the next match from the current line, after the last
+  NEXT's replacement there, the line shown and current; nothing found
+  silent with `[EOB]` current; no range. `copy.go`'s `ask` is the one
+  `/QUERY` answer reader.
+- Tests: `search_test.go` replays H01, U01, U02, and U03 (8-bit letters
+  shown as bytes until subtask 8 gives Appendix A's symbols); M01's `N`
+  is back in `TestMove`. The unconfirmed rules are in DEVIATIONS.md.

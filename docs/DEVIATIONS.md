@@ -3665,4 +3665,16 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     the new lines before the line after the last; where lines are numbered up past
     lines with equal numbers (RESEQUENCE `/SEQUENCE:0:0`), every equal line after is
     numbered up.
+  - **Search and substitution** (subtask 5): SET SEARCH's words are taken by any
+    shortening that names one alone (GEN and EX were tried; CI and DI are words of
+    their own), INSENSITIVE by any shortening; removing the marks, Ø is O and ÿ y,
+    while Æ, Œ, and ß stay letters of their own; every string a range searches for
+    (ALL's too) becomes the search string, and so does SUBSTITUTE's given s1; an
+    unclosed s2 runs to the line's end, a `;` in it included; a letter after
+    SUBSTITUTE and a blank, unless it is NEXT, is "String delimiter must be
+    non-alphanumeric"; SUBSTITUTE with no range looks from the line's start, not
+    after a FIND's match; `/QUERY`'s N goes on after the whole match, and
+    `/NOTYPE` doesn't hide the lines shown while asking; NEXT with nothing ever
+    searched for does nothing, the current line kept; besides FIND, only SUBSTITUTE
+    NEXT leaves a place for the next search to begin after.
 - **Status**: open.

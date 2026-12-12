@@ -184,7 +184,8 @@ func TestCopyQuery(t *testing.T) {
 }
 
 // TestMove is testdata/edt167's M01: MOVE's reports, other buffers, the
-// current line, ranges of numbers naming no lines, and its errors.
+// current line, ranges of numbers naming no lines, and its errors (and
+// NEXT with nothing to look for, silent).
 func TestMove(t *testing.T) {
 	t.Parallel()
 
@@ -224,6 +225,8 @@ func TestMove(t *testing.T) {
 		typed("TYPE WHOLE", after),
 		typed("MOVE 1 THRU 4 TO END /QUERY", said("No lines moved")),
 		typed("Y", caret(0, errUnrecognized)),
+		typed("N", ""),
+		typed("A", caret(0, errUnrecognized)),
 		typed("TYPE WHOLE", after),
 		typed("MOVE 1 TO", said("No lines moved")),
 		typed("MOVE", caret(4, errRange)),
