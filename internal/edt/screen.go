@@ -60,6 +60,11 @@ type screen struct {
 	on      bool
 	pending strings.Builder
 
+	// cancelled says a Ctrl/C was read since the screen began: leaving
+	// EDT then begins with CR LF, not CR (edt169b's M01, edt169c's C05),
+	// as line mode's output does after a read a Ctrl/C cancelled.
+	cancelled bool
+
 	// cols and rows are the terminal's size: its columns (80 or 132 under
 	// DECCOLM, otherwise its own) and its page. width is the text's: SET
 	// SCREEN's, at most cols.
@@ -336,6 +341,19 @@ func (sc *screen) settle() {
 	sc.scroll(top, cur)
 }
 
+// settleHeld applies the scrolling rule after a command while TOP holds
+// the window: a move within it keeps it, and one past its bottom row or
+// above it scrolls it and ends the hold (Decision 4). Without the hold the
+// window waits for the line's end (settle).
+func (sc *screen) settleHeld() {
+	if !sc.hold || sc.s.buffers.Current() != sc.buf {
+		return
+	}
+
+	cur, _ := sc.cursorAt()
+	sc.scroll(sc.topRow(), cur)
+}
+
 // scroll applies the scrolling rule and its limits to a window whose top
 // is top, the cursor on cur, and makes the result the window. TOP's hold
 // ends when the window moves.
@@ -605,7 +623,7 @@ func (sc *screen) enter(keypad bool) {
 	}
 
 	out.WriteString(csi("J"))
-	sc.s.term.Write(out.String())
+	sc.write(out.String())
 
 	sc.rev = false
 	sc.blank()
@@ -643,9 +661,21 @@ func (sc *screen) resize() {
 		return
 	}
 
-	sc.s.term.Write(sc.regionSequence(0) + columnsSequence(sc.cols))
+	sc.write(sc.regionSequence(0) + columnsSequence(sc.cols))
 	sc.region = 0
 	sc.blank()
+}
+
+// write writes text to the terminal unformatted, if the terminal can
+// (RawWriter): the screen moves the cursor itself.
+func (sc *screen) write(text string) {
+	if rw, ok := sc.s.term.(RawWriter); ok {
+		rw.WriteRaw(text)
+
+		return
+	}
+
+	sc.s.term.Write(text)
 }
 
 // blank notes that the terminal shows nothing.
@@ -695,7 +725,7 @@ func (sc *screen) draw(text screenText, bell bool) {
 
 	sc.rendition(&out, false)
 	out.WriteString(at(cursor.row, cursor.col))
-	sc.s.term.Write(out.String())
+	sc.write(out.String())
 }
 
 // rendition sets the terminal's rendition to reverse video or none.

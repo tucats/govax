@@ -229,6 +229,12 @@ type CommandIO struct {
 	// or Ctrl/S stops it, the other processes running, so that a Ctrl/C
 	// typed as a long output scrolls comes while the command still writes.
 	WriteTerminal func(text string)
+
+	// WriteTerminalRaw is WriteTerminal unformatted, as IO$M_NOFORMAT:
+	// the driver neither wraps a row at the width nor expands a tab
+	// (EDT's screen, whose escape sequences move the cursor). Nil where
+	// WriteTerminal is all there is.
+	WriteTerminalRaw func(text string)
 }
 
 // offload runs work as an offloaded computation (Offload): what it reads

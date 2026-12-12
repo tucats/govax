@@ -221,6 +221,19 @@ func (t *edtTerminal) Write(text string) {
 	fmt.Fprint(t.c.Out, text)
 }
 
+// WriteRaw writes EDT's screen unformatted (edt.RawWriter): the driver's
+// column doesn't follow the screen's cursor moves, so its wrapping at the
+// width would break the screen's rows.
+func (t *edtTerminal) WriteRaw(text string) {
+	if io := t.c.CommandIO; io != nil && io.WriteTerminalRaw != nil && t.Interactive() {
+		io.WriteTerminalRaw(text)
+
+		return
+	}
+
+	t.Write(text)
+}
+
 // Interrupted reports whether a Ctrl/C was typed while EDT was busy
 // (edt.Interrupter): a long TYPE stops at it.
 func (t *edtTerminal) Interrupted() bool {

@@ -61,7 +61,7 @@ func (s *session) screenMode(cmds string) bool {
 	}
 
 	sc := s.scr
-	sc.on = true
+	sc.on, sc.cancelled = true, false
 	s.nk.inChange = true
 
 	defer func() {
@@ -164,7 +164,7 @@ func (s *session) typeScreenLine(text *screenText) typedLine {
 		case InputCancelled:
 			// The driver has echoed Cancel; EDT notes it and reads on
 			// (edt169c's C05).
-			cancelled = true
+			cancelled, sc.cancelled = true, true
 
 			continue
 		case InputResumed:
@@ -418,7 +418,7 @@ func (s *session) showOutput(cmd string, lines []string) bool {
 	}
 
 	out.WriteString(msgPressReturn)
-	s.term.Write(out.String())
+	sc.write(out.String())
 
 	// The next draw clears the page and draws it all.
 	sc.rev = true
@@ -438,7 +438,7 @@ func (s *session) showOutput(cmd string, lines []string) bool {
 func (s *session) exitScreen(text screenText, leave changeLeave) bool {
 	sc := s.scr
 	sc.draw(text, false)
-	s.term.Write(sc.regionSequence(0) + csi("m") + at(sc.rows-1, 0) + "\n")
+	sc.write(sc.regionSequence(0) + csi("m") + at(sc.rows-1, 0) + "\n")
 	sc.region, sc.rev, sc.on = 0, false, false
 	s.lead = ""
 
@@ -448,7 +448,12 @@ func (s *session) exitScreen(text screenText, leave changeLeave) bool {
 		return false
 	}
 
-	s.leave("\r")
+	lead := leadCR
+	if sc.cancelled {
+		lead = leadCancelled
+	}
+
+	s.leave(lead)
 
 	return true
 }
@@ -477,7 +482,7 @@ func (s *session) screenInsert(cmd string) (screenText, bool, bool) {
 		case InputStopped, InputEnd:
 			return screenText{}, false, true
 		case InputCancelled:
-			cancelled = true
+			cancelled, sc.cancelled = true, true
 
 			continue
 		case InputResumed:

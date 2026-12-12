@@ -58,6 +58,15 @@ type Terminal interface {
 	Size() (width, height int)
 }
 
+// RawWriter is a Terminal that can write unformatted, as a VMS write
+// with IO$M_NOFORMAT: the screen's writes, whose escape sequences move
+// the cursor where the terminal driver's column doesn't follow, so that
+// its wrapping at the width would break the screen's rows. A Terminal
+// that isn't one has its Write used.
+type RawWriter interface {
+	WriteRaw(text string)
+}
+
 // KeyReader is a Terminal that can read a key at a time, as the screen
 // reads (docs/planning/PHASE-169 - EDT screen.md, Decision 8): a
 // terminal govax drives. Without one, a key read is a line's first

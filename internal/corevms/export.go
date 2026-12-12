@@ -224,6 +224,17 @@ func (env *Environment) StringSize(addr uint32) (uint32, bool) {
 // ends s with a newline.
 func (env *Environment) WriteOutput(s string) { env.writeConsole(s) }
 
+// WriteOutputRaw writes s to the process's terminal unformatted, as a
+// write with IO$M_NOFORMAT is: no CR added before a LF, no tabs made
+// spaces, no row wrapped at the width. A screen's writes need it: they
+// move the cursor with escape sequences, which the driver's column
+// doesn't follow (EDT's screen, docs/planning/PHASE-169 - EDT screen.md).
+func (env *Environment) WriteOutputRaw(s string) {
+	if env.terminal != nil {
+		env.terminal.writeRaw(s)
+	}
+}
+
 // ReadInputLine reads a line of at most maxLen bytes from SYS$INPUT, as
 // LIB$GET_INPUT does. When SYS$INPUT leads to a process-permanent file
 // that isn't the terminal, the line is its stream's next record, with no
@@ -345,7 +356,6 @@ func (env *Environment) TerminalReadReady() bool {
 
 	return i == 0 && lineReady(env.consoleReader(), src, term.queue[0].spec.maxLen, lineEnd)
 }
-
 
 // ClearPendingWait forgets the wait a read that returned ErrWait began,
 // for a caller that waits for it itself and runs no instructions (process

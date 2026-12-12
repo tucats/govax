@@ -158,13 +158,22 @@ func (s *session) direction(way, entSign, cmdSign int) int {
 }
 
 // nkLine runs a command line's commands until the first error, which it
-// returns. On a screen, the window is settled after each command, as
-// VMS's EDT moves it (screen.go; testdata/edt169's W07: after TOP held
-// line 40 at the top, BR 40L scrolled to the buffer's top and then down,
-// leaving line 41 on SET CURSOR's bottom row).
+// returns. On a screen, the window is settled once the line is done, as
+// VMS's EDT moves it (screen.go, Decision 2; testdata/edt169c's C02: BR
+// 14L, the window from line 2, left it there, the cursor on row 14, where
+// a window settled after BR would have gone to the buffer's top; W08's
+// ADV BR 35L PAGE TOP the same). While TOP holds the window, though, each
+// command's move is held to it at once (settleHeld): W07's BR 40L TOP,
+// typed with line 40 held at the top, left line 41 on row 15, BR's move
+// above the window having ended the hold and scrolled to the top.
 func (s *session) nkLine(text string) *nkError {
 	s.nk.text = text
 	r := newNKReader(text, s.readBuf)
+
+	if s.scr != nil {
+		s.scr.noteCursor()
+		defer s.scr.settle()
+	}
 
 	for {
 		cmd, err := r.next()
@@ -172,14 +181,10 @@ func (s *session) nkLine(text string) *nkError {
 			return err
 		}
 
-		if s.scr != nil {
-			s.scr.noteCursor()
-		}
-
 		err = s.nkRun(cmd)
 
 		if s.scr != nil {
-			s.scr.settle()
+			s.scr.settleHeld()
 		}
 
 		if err != nil {
@@ -288,18 +293,40 @@ func pastEnd(dir int) *nkError {
 }
 
 // verticalTarget is V: n lines on at the column the run of V began at.
+// In hardcopy change mode the column is the character's place in its
+// line; on the screen it is the column the line shows it in, whole,
+// tabs and symbols taking their width (testdata/edt169b's L02: DOWN from
+// a 170-character line's 82nd character landed on T10's 1, in column 82
+// of the line of tabs).
 func (s *session) verticalTarget(w walker, p pos, n, dir int) (pos, *nkError) {
 	if !s.nk.vrun {
 		s.nk.vcol, s.nk.vrun = p.col, true
+
+		if s.onScreen() {
+			t, _ := w.text(p.line)
+			s.nk.vcol = len(s.symbols(t[:min(p.col, len(t))], 0))
+		}
 	}
 
 	for range n {
 		var ok bool
 
+		col := s.nk.vcol
+
+		if s.onScreen() {
+			next := p.line + 1
+			if dir < 0 {
+				next = p.line - 1
+			}
+
+			t, _ := w.text(next)
+			col = s.atColumn(t, col)
+		}
+
 		if dir < 0 {
-			p, ok = verticalBack(w, p, s.nk.vcol)
+			p, ok = verticalBack(w, p, col)
 		} else {
-			p, ok = verticalFwd(w, p, s.nk.vcol)
+			p, ok = verticalFwd(w, p, col)
 		}
 
 		if !ok {
@@ -308,6 +335,22 @@ func (s *session) verticalTarget(w walker, p pos, n, dir int) (pos, *nkError) {
 	}
 
 	return p, nil
+}
+
+// atColumn is the character of text that the screen shows in column col
+// of the whole line (from 0), a tab or a symbol when col falls within it
+// (unconfirmed), or text's end when the line is shorter.
+func (s *session) atColumn(text string, col int) int {
+	shown := 0
+
+	for i := range len(text) {
+		shown += len(s.symbols(text[i:i+1], shown))
+		if shown > col {
+			return i
+		}
+	}
+
+	return len(text)
 }
 
 // passOver changes the case of the letters between p and q, the cursor's

@@ -1,6 +1,6 @@
 # Phase 169 — EDT: the screen
 
-**Status:** begun 2026-12-12. Subtasks 1 to 7 are done, and the
+**Status:** begun 2026-12-12. Subtasks 1 to 8 are done, and the
 probe's three parts have been run and read.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
@@ -113,7 +113,7 @@ while other processes run.
      state (C05, Decision 14); any key at "Press return to continue"
      (C04).
    - Ctrl/Y and CONTINUE leaving DCL's lines until REF.
-8. **The oracle.**
+8. **The oracle.** (done 2026-12-12)
    - `TestEDT169Oracle`: the three scripts typed at govax, compared
      case by case by their screens' pictures (the cursor, the rows,
      the reverse runs), as Decision 7 of Phase 166 has it.
@@ -762,13 +762,19 @@ The phase goes on without it, what it would settle marked unconfirmed.
 2. **The window is a span of the buffer's screen rows.** A line is one
    row when truncated, and as many as its wrapped parts under
    NOTRUNCATE.
-   - After each command, and after each key in the insert state: a
+   - After each command line, and after each key in the insert state: a
      cursor row below SET CURSOR's bottom moves the window down until it
      is on the bottom; one above the top moves it up until it is on the
-     top. *(Each command, not each command line: W07's `BR 40L TOP`,
-     typed with TOP holding line 40 at the top, left line 41 on row 15,
-     which BR's scroll to the top and then 40L's down give, and a rule
-     after the whole line wouldn't. Found writing subtask 4.)*
+     top. While TOP's hold lasts, the rule is applied after each command
+     instead, so a move above the window ends the hold and scrolls at
+     once. *(Subtask 4 made it each command, from W07's `BR 40L TOP`
+     alone, typed with TOP holding line 40 at the top, which left line
+     41 on row 15. The oracle (subtask 8) showed C02's `BR 14L` and
+     W08's `ADV BR 35L PAGE TOP` keeping the window where a rule after
+     BR would have moved it, so the rule is after the line again, and
+     W07's two `BR nL TOP` lines, both typed under the hold, are what
+     the hold's rule per command gives. Unconfirmed beyond these five
+     lines.)*
    - Then the limits: the window's top no higher than the buffer's
      first row, and `[EOB]` no higher than the window's last row (the
      window full whenever the buffer can fill it).
@@ -815,6 +821,10 @@ The phase goes on without it, what it would settle marked unconfirmed.
    - The arrows act at once when the line is empty. In a line being
      typed, an arrow ends the line as RETURN does, without its own
      move (C06).
+   - On the screen, V's column (UP's and DOWN's) is the column the
+     whole line shows the character in, tabs and symbols taking their
+     width (L02's DOWN onto T10's 1). *(Found by the oracle, subtask
+     8.)*
    - A message replaces the message row with BEL first, unless SET
      QUIET. The command stays on its row until the next key.
 7. **The insert state** (I, R) takes keys into the text at the cursor.
@@ -908,8 +918,10 @@ LINES pulls SET CURSOR in as VMS does (7:7), and a terminal resized
 under EDT gets a window of its new page. Subtask 7, EXT's output,
 Ctrl/C, Ctrl/Y, and refresh, is done; govax's driver's Cancel notice
 at a key read differs from VMS's in the rows before EDT's redraw
-(unconfirmed, for subtask 9's DEVIATIONS.md). Subtask 8, the oracle,
-is next.
+(unconfirmed, for subtask 9's DEVIATIONS.md). Subtask 8, the oracle, is
+done: 16 of the 26 cases match VMS in every picture, and the rest
+differ only where the oracle says why. Subtask 9, the documents and a
+hands-on check, is next.
 
 ## Progress log
 
@@ -1182,3 +1194,50 @@ is next.
     screen script adds Ctrl/C in a typed line and at an empty one, EXT
     TYPE WHOLE and a key at "Press return to continue", and Ctrl/Y,
     CONTINUE, and REF, at a session's terminal and the driven console.
+- Subtask 8 done: the oracle.
+  - `TestEDT169Oracle` (multitest, `edt169oracle_test.go`) types the
+    three scripts at the driven console, a key when the terminal reads,
+    keeps their SCREENs, and compares each case's pictures with VMS's
+    in order (the header with the cursor, modes, and region; every row;
+    every reverse video run). A picture at DCL's prompt is compared as
+    VMS's prompt, beginning with CR LF, would have left it.
+    `GOVAX_EDT169_DUMP` writes both sides of a differing case. The run
+    takes a second.
+  - Found and fixed on the way:
+    - **The driver wrapped EDT's screen.** EDT's writes went through
+      the terminal driver's formatting, whose column doesn't follow
+      `ESC [nH`, so it broke rows at what it took for column 80. VMS's
+      EDT ends each row it draws with CR LF; govax's addresses each row
+      instead, so its screen is written unformatted, as IO$M_NOFORMAT:
+      `edt.RawWriter`, `dclcmd.CommandIO.WriteTerminalRaw`, and
+      corevms's `Environment.WriteOutputRaw`. Line mode is still
+      formatted.
+    - **The window's rule is per line again** (Decision 2, revised:
+      per command only under TOP's hold). C02 and W08.
+    - **V's column on the screen** is the shown column of the whole
+      line (Decision 6). L02.
+    - **Leaving after a Ctrl/C**: a QUIT or EXT EXIT from a screen a
+      Ctrl/C was read on begins with CR LF, not CR, as line mode's
+      output does after a cancelled read (M01's and C05's last
+      pictures; `screen.cancelled`). After EX the same is unconfirmed,
+      and govax writes CR.
+  - 16 cases match in every picture: W01 to W08, L01 to L03, R01, I01,
+    T01, C02, C06. The other 10 differ only in the pictures the oracle
+    lists (`edt169Theirs`): the driver's Cancel and Interrupt notices
+    and VMS's rows a row off after them (M01 28; C05 4, 7 to 12; E01 9
+    to 11); SHOW BUFFER's count of lines read, VMS reading further
+    ahead on the screen (X02, C03, C04: 44 for a window of 22, by a rule
+    the run doesn't show); SET TERMINAL EDIT's VT102 insert and delete
+    line on the probe's VT100 (D01 11 to 13); keypad mode (K01, Phase
+    170); VMS's driver wrapping EXT TYPE's long line by its own column
+    count (C01 22); C07's `-L` (6, 7, and the QUIT after).
+  - `internal/edt`'s replay: the scripts need DCL to make their files
+    and the oracle runs them in a second, so a second replay of every
+    picture through `Run` would repeat it. `screenmode_test.go`'s tests
+    take the cases' screens through `Run` by hand instead.
+  - Other sizes: `TestScreenSizesRun` and `TestScreenSizes` (132 × 50,
+    100 × 30, worked from Decision 12), and multitest's
+    `TestEDTScreenSizes` at a govax terminal resized by SET SIZE: a
+    132-column line whole, the command and message rows 49 and 50, SET
+    CURSOR 16:32, and at 100 × 30, 9:18 and rows 29 and 30.
+  - testdata/edt169's README has the oracle's section.

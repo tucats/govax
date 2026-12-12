@@ -319,3 +319,72 @@ func TestEDTScreenConsole(t *testing.T) {
 		t.Fatalf("%v\n%s", r.Failures, r.Capture)
 	}
 }
+
+// screenSizesScript is the screen at other sizes (Decision 12): at 132 by
+// 50 the window is 48 rows, SET CURSOR 16:32, the command and message rows
+// 49 and 50, and 132 columns wide; at 100 by 30, 28 rows, 9:18, and 100
+// columns, a width with no DECCOLM.
+const screenSizesScript = `
+	WAIT INPUT
+	SET SIZE 132 50
+	TYPE "EDIT/EDT LETTER.TXT"
+	WAIT INPUT
+	TYPE "SET NOKEYPAD"
+	WAIT INPUT
+	TYPE "CHANGE"
+	WAIT INPUT
+	TYPE "I"
+	WAIT INPUT
+	SEND "a line of text that runs past the eightieth column of the screen, as a screen 132 wide shows whole"
+	WAIT INPUT
+	KEY CTRL/Z
+	WAIT INPUT
+	EXPECT SCREEN "as a screen 132 wide shows whole" ROW 1
+	EXPECT SCREEN "[EOB]" ROW 2
+	TYPE "XYZ"
+	WAIT INPUT
+	EXPECT SCREEN "XYZ" ROW 49
+	EXPECT SCREEN "Invalid subcommand" ROW 50
+	EXPECT CURSOR 1 99
+	TYPE "EXT SHOW CURSOR"
+	WAIT INPUT
+	EXPECT SCREEN "16:32" ROW 50
+	TYPE "QUIT"
+	WAIT INPUT
+	EXPECT CURSOR 50 3
+	SET SIZE 100 30
+	TYPE "EDIT/EDT LETTER.TXT"
+	WAIT INPUT
+	TYPE "SET NOKEYPAD"
+	WAIT INPUT
+	TYPE "CHANGE"
+	WAIT INPUT
+	TYPE "EXT SHOW CURSOR"
+	WAIT INPUT
+	EXPECT SCREEN "9:18" ROW 30
+	EXPECT SCREEN "EXT SHOW CURSOR" ROW 29
+	EXPECT SCREEN "[EOB]" ROW 1
+	TYPE "QUIT"
+	WAIT INPUT
+	EXPECT CURSOR 30 3
+	TYPE "LOGOUT"
+	WAIT END
+`
+
+// TestEDTScreenSizes is the sizes' script at a user's terminal.
+func TestEDTScreenSizes(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{Homes: true, Accounts: []corevms.UserAccount{alice}})
+
+	l, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if r := l.RunScript(screenSizesScript); !r.OK() {
+		t.Fatalf("%v\n%s", r.Failures, r.Capture)
+	}
+}

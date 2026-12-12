@@ -73,6 +73,14 @@ func (c *Interpreter) CommandIO() *dclcmd.CommandIO {
 			env.WriteOutput(strings.ReplaceAll(text, "\n", "\r\n"))
 			c.awaitCommandOutput(env)
 		},
+		WriteTerminalRaw: func(text string) {
+			if cli := c.subCLI; cli != nil {
+				_ = cli.flush()
+			}
+
+			env.WriteOutputRaw(strings.ReplaceAll(text, "\n", "\r\n"))
+			c.awaitCommandOutput(env)
+		},
 	}
 }
 

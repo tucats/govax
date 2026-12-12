@@ -222,6 +222,21 @@ func (t *Terminal) write(s string) {
 	_, _ = io.WriteString(t.out, s)
 }
 
+// writeRaw writes s unformatted (IO$M_NOFORMAT): at a driven terminal past
+// the driver's formatting, elsewhere as write does, a host terminal
+// formatting nothing itself.
+func (t *Terminal) writeRaw(s string) {
+	if t.drv == nil {
+		t.write(s)
+
+		return
+	}
+
+	if s != "" {
+		t.drv.write([]byte(s), writeOpts{noFormat: true}, true)
+	}
+}
+
 // consoleDevice is the console terminal's device name unless the System
 // is given another (SetConsoleDevice): "TTA0".
 var consoleDevice = strings.TrimSuffix(nominalTerminal, ":")

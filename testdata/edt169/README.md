@@ -164,8 +164,32 @@ enabled.
 
 ## The oracle
 
-Not yet written (subtask 8). As for edt168, `internal/multitest`'s
-oracle will type the scripts at govax's driven console and compare case
-by case, here by the screens' pictures. `internal/edt`'s own tests will
-replay the screens through `Run` with a fake terminal feeding a
-vtscreen.
+`internal/multitest`'s `TestEDT169Oracle` types the three scripts at
+govax's driven console, each key when the terminal reads, takes the
+same pictures (`SCREEN`), and compares each case's pictures with VMS's
+in order: the cursor, the keypad and cursor key modes and the
+scrolling region, every row, and the reverse video runs. The bytes
+between pictures aren't compared, since govax draws a screen its own
+way (Phase 166's Decision 7). A picture at DCL's prompt is compared as
+VMS's prompt, which begins with CR LF, would have left it, a row
+lower. `GOVAX_EDT169_DUMP=dir` writes both sides of each case that
+differs to `dir`.
+
+16 of the 26 cases match in every picture. The other 10 differ only in
+the pictures the oracle lists, with the reasons:
+
+- the driver's Cancel and Interrupt notices (M01, C05, E01) and VMS's
+  echo and redraw a row off after them (C05);
+- SHOW BUFFER's count of the lines read, VMS's EDT reading further
+  ahead on the screen (X02, C03, C04);
+- SET TERMINAL EDIT, where VMS drew with a VT102's insert and delete
+  line, which the probe's VT100 hasn't (D01);
+- keypad mode, Phase 170's (K01);
+- VMS's driver wrapping EXT TYPE's long line by its own column count
+  (C01);
+- C07's `-L` within a wrapped line, which scrolled three rows where the
+  rule scrolls one.
+
+`internal/edt`'s `screenmode_test.go` takes the cases' screens through
+`Run` at a terminal that reads keys into a vtscreen, worked by hand from
+the captures (W01, W05, W06, L03, M01, X02, I01, C01, C04, C05, C06).
