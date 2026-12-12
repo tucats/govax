@@ -1127,3 +1127,9 @@ Unconfirmed in subtask 7:
   showed. RETURN at the `Command:` prompt goes into the command as `^M`,
   and the typed command is in reverse video, both as on VMS (edt170b's
   P01 and F01, edt171c's H06).
+- The author's other hands-on checks at a real terminal, each as
+  expected: a macro run from COMMAND under SET VERIFY (its line on the
+  command row, cleared, no "Press return to continue"); a keypad session
+  lost by Ctrl/Y and STOP and recovered with `/RECOVER`; and PF2 with
+  `SET HELP SYS$HELP:HELPLIB`, `No help available for that key` on
+  row 1.
