@@ -1,6 +1,6 @@
 # Phase 169 — EDT: the screen
 
-**Status:** begun 2026-12-12. Subtasks 1 to 5 are done, and the
+**Status:** begun 2026-12-12. Subtasks 1 to 6 are done, and the
 probe's three parts have been run and read.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
@@ -96,7 +96,8 @@ while other processes run.
    - EX, QUIT, EXT EXIT, and CHANGE again.
    - TOP, SHL, SHR, REF made real.
    - The window kept between EX and CHANGE as VMS keeps it (Decision 2).
-6. **The screen's settings at any size** (Decisions 3, 12).
+6. **The screen's settings at any size** (Decisions 3, 12). (done
+   2026-12-12)
    - SET LINES' pull on SET CURSOR, fixed (7:14 to 7:7).
    - SET LINES, SET CURSOR, SET SCREEN (and DECCOLM's rule), SET
      TRUNCATE, SET TEXT, SET TERMINAL SCROLL, EDIT, and EIGHTBIT, each
@@ -436,7 +437,8 @@ it.
     became 7:9 at 10 lines and 7:7 at 8, and stayed 7:7 at 22. This is
     the manual's `7:7`, and Phase 167's G02 (0:21 to 0:9) fits it too.
   - govax's `setLines` makes the top one less than the bottom (6:7),
-    which is wrong. With 7:7 the cursor is held on row 8.
+    which is wrong. With 7:7 the cursor is held on row 8. *(Fixed in
+    subtask 6.)*
   - SET LINES 23 is "Numeric value illegal". So is SET CURSOR 5:22.
   - SET LINES 1 sets no region (`ESC [;1r` is no region to a VT100). The
     cursor is on row 1, each L scrolling.
@@ -900,7 +902,10 @@ W07). Subtask 5, nokeypad mode on the screen, is done: CHANGE at a
 VT100 under SET NOKEYPAD is the screen, at govax's terminals and in
 `Run`'s tests. EXT's longer output and Ctrl/C are subtask 7's; until
 then "Press return to continue" is shown plainly, and a Ctrl/C read is
-dropped. Subtask 6, the screen's settings at any size, is next.
+dropped. Subtask 6, the screen's settings at any size, is done: SET
+LINES pulls SET CURSOR in as VMS does (7:7), and a terminal resized
+under EDT gets a window of its new page. Subtask 7, EXT's output,
+Ctrl/C, Ctrl/Y, and refresh, is next.
 
 ## Progress log
 
@@ -1096,3 +1101,37 @@ dropped. Subtask 6, the screen's settings at any size, is next.
     `TestEDTScreenConsole` type a session at a govax terminal and the
     driven console (CHANGE, I, text, Ctrl/Z, an error, EX, QUIT) and
     check the screen.
+- Subtask 6 done: the screen's settings at any size.
+  - SET LINES pulls SET CURSOR in as W06 showed: the bottom to the
+    lines less one, the top to the bottom (`setLines`; it made the top
+    one less than the bottom). 7:14 is 7:9 at 10 lines and 7:7 at 8,
+    kept at 22, the cursor then held on row 8. SET CURSOR typed with
+    the top equal to the bottom stays "Numeric value illegal" (the
+    manual's rule; the run tried no such case).
+  - The settings given with EXT on the screen redraw it by the screen's
+    differences after the command line: SET LINES and SET CURSOR
+    (the scrolling rule applied at once, the region and the rows below
+    a shorter window), SET SCREEN (DECCOLM at an 80- or 132-column
+    terminal, lines cut at the width), SET TRUNCATE, SET TEXT, SET
+    TERMINAL SCROLL and EIGHTBIT. SET TERMINAL EDIT changes nothing
+    drawn (Decision 9). SET KEYPAD and SET TERMINAL VT52 or HCPY given
+    with EXT take effect at the next CHANGE (govax's choice,
+    unconfirmed: the run gave neither on the screen).
+  - SET WRAP in the insert state was subtask 5's (`wrapInsert`).
+  - Sizes: the window is SET LINES, at most the page less two, and SET
+    CURSOR's bounds are pulled in to the window shown (`bounds`). A
+    terminal resized under EDT (termscript's SET SIZE, a host window)
+    is measured before each draw and before each command line: a page
+    of another length moves the command and message rows to its last
+    two, the scrolling rule applied to the window at once, and the
+    terminal's region sent again (`forget` now forgets the region too).
+    VMS's EDT reads the page once; this is govax's choice
+    (unconfirmed). SET CURSOR's default and SET LINES' most scale with
+    the page from Phase 167; SECT's scaling is Phase 170's.
+  - Tests: `TestScreenLines` (W06's every SET LINES step: 7:9, 7:7, the
+    hold on row 8, SET LINES 23 and SET CURSOR 5:22 illegal, one line
+    with no region, 22 again), `TestScreenSettings` (L03's SET SCREEN
+    132, 40, 100, 80 and the columns each gives, NOTRUNCATE, SET TEXT
+    END, EIGHTBIT, NOSCROLL and SCROLL, QUIT at 132 putting 80 columns
+    back), `TestScreenResized` (24 rows to 12 to 30, at 80 and 100
+    columns).

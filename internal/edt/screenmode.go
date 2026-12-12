@@ -86,10 +86,12 @@ func (s *session) screenMode(cmds string) bool {
 	}
 
 	for {
-		sc.resize()
 		sc.draw(text, bell)
 
 		in := s.typeScreenLine(&text)
+
+		// The commands run in the window as the terminal is now.
+		sc.resize()
 
 		switch {
 		case in.stop:

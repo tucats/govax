@@ -417,3 +417,164 @@ func TestScreenSizesRun(t *testing.T) {
 		}
 	}
 }
+
+// TestScreenLines is W06's SET LINES given with EXT: the window and its
+// region shrink, SET CURSOR pulled in (7:14 to 7:9 at 10 lines, 7:7 at 8,
+// and kept at 22), the cursor held on row 8 by 7:7, the bounds
+// "Numeric value illegal", and one line with no region, its cursor
+// still at the window's top when the window grows again.
+func TestScreenLines(t *testing.T) {
+	t.Parallel()
+
+	term := newKeyTerm(80, 24)
+
+	region := func(what string, want int) func() {
+		return func() {
+			if top, bottom := term.vt.Margins(); top != 1 || bottom != want {
+				t.Errorf("%s: region %d-%d, want 1-%d", what, top, bottom, want)
+			}
+		}
+	}
+
+	term.items = []any{
+		"SET NOKEYPAD\r", "CHANGE\r",
+		"EXT SET LINES 10\r",
+		expect(t, term, "SET LINES 10", 1, 1, map[int]string{10: "Line 10 of NUM.TXT, a numbered line", 11: "", 22: ""}),
+		region("SET LINES 10", 10),
+		"5L\r", "L\r", "L\r",
+		expect(t, term, "row 8", 8, 1, map[int]string{1: "Line 01 of NUM.TXT, a numbered line"}),
+		"EXT SHOW CURSOR\r",
+		expect(t, term, "7:9", 8, 1, map[int]string{24: "7:9"}),
+		"\r", "EXT SET LINES 8\r",
+		expect(t, term, "SET LINES 8", 8, 1, map[int]string{8: "Line 08 of NUM.TXT, a numbered line", 9: "", 10: ""}),
+		region("SET LINES 8", 8),
+		"EXT SHOW CURSOR\r",
+		expect(t, term, "7:7", 8, 1, map[int]string{24: "7:7"}),
+		"\r", "EXT SET LINES 22\r", "EXT SHOW CURSOR\r",
+		expect(t, term, "7:7 kept", 8, 1, map[int]string{22: "Line 22 of NUM.TXT, a numbered line", 24: "7:7"}),
+		"\r", "BR 14L\r", "L\r",
+		expect(t, term, "held on row 8", 8, 1, map[int]string{1: "Line 09 of NUM.TXT, a numbered line"}),
+		"EXT SET LINES 23\r",
+		expect(t, term, "SET LINES 23", 8, 1, map[int]string{24: "Numeric value illegal"}),
+		"\r", "EXT SET CURSOR 5:22\r",
+		expect(t, term, "SET CURSOR 5:22", 8, 1, map[int]string{24: "Numeric value illegal"}),
+		"\r", "EXT SET LINES 1\r",
+		expect(t, term, "SET LINES 1", 1, 1, map[int]string{1: "Line 16 of NUM.TXT, a numbered line", 2: ""}),
+		region("SET LINES 1", 24),
+		"L\r", "L\r",
+		expect(t, term, "L at one line", 1, 1, map[int]string{1: "Line 18 of NUM.TXT, a numbered line"}),
+		"EXT SET LINES 22\r",
+		expect(t, term, "SET LINES 22", 1, 1, map[int]string{1: "Line 18 of NUM.TXT, a numbered line", 22: "Line 39 of NUM.TXT, a numbered line"}),
+		region("SET LINES 22", 22),
+		"QUIT\r",
+	}
+
+	screenRun(t, numLines(), term)
+}
+
+// TestScreenSettings is L03's SET SCREEN and the other settings given
+// with EXT, each redrawing the window: 132 columns by DECCOLM, 40 cut at
+// 40 on 80 columns, 100 cut at 100 on 132, 80 again; NOTRUNCATE's
+// wrapped rows; SET TEXT END; EIGHTBIT; NOSCROLL's region; and QUIT after
+// CHANGE at 132 setting 80 columns again.
+func TestScreenSettings(t *testing.T) {
+	t.Parallel()
+
+	term := newKeyTerm(80, 24)
+
+	columns := func(what string, want int) func() {
+		return func() {
+			if c, _ := term.vt.Size(); c != want {
+				t.Errorf("%s: %d columns, want %d", what, c, want)
+			}
+		}
+	}
+
+	region := func(what string, want int) func() {
+		return func() {
+			if _, bottom := term.vt.Margins(); bottom != want {
+				t.Errorf("%s: region to %d, want %d", what, bottom, want)
+			}
+		}
+	}
+
+	term.items = []any{
+		"SET NOKEYPAD\r", "CHANGE\r",
+		"EXT SET SCREEN 132\r",
+		columns("SET SCREEN 132", 132),
+		expect(t, term, "SET SCREEN 132", 1, 1, map[int]string{5: ruler[:100], 6: ruler[:131] + "◆"}),
+		"5L EL\r",
+		expect(t, term, "5L EL", 6, 132, nil),
+		"EXT SET SCREEN 40\r", "BR\r",
+		columns("SET SCREEN 40", 80),
+		expect(t, term, "SET SCREEN 40", 1, 1, map[int]string{2: ruler[:39] + "◆"}),
+		"EXT SET SCREEN 100\r", "BR\r",
+		columns("SET SCREEN 100", 132),
+		expect(t, term, "SET SCREEN 100", 1, 1, map[int]string{5: ruler[:100], 6: ruler[:99] + "◆"}),
+		"EXT SET SCREEN 80\r", "BR\r",
+		columns("SET SCREEN 80", 80),
+		expect(t, term, "SET SCREEN 80", 1, 1, map[int]string{4: ruler[:79] + "◆"}),
+		"EXT SET NOTRUNCATE\r",
+		expect(t, term, "NOTRUNCATE", 1, 1, map[int]string{4: ruler[:80], 5: "◆ 1"}),
+		"EXT SET TRUNCATE\r", "EXT SET TEXT END \"The end\"\r", "ER\r",
+		expect(t, term, "SET TEXT END", 14, 1, map[int]string{13: "Last short line", 14: "The end"}),
+		"BR\r", "EXT SET TERMINAL EIGHTBIT\r",
+		expect(t, term, "EIGHTBIT", 1, 1, map[int]string{8: "Esc<ESC>ff<FF>e8üdel<DEL>end"}),
+		"EXT SET TERMINAL NOSCROLL\r",
+		region("NOSCROLL", 24),
+		"EXT SET TERMINAL SCROLL\r",
+		region("SCROLL", 22),
+		"EXT SET SCREEN 132\r", "QUIT\r",
+	}
+
+	screenRun(t, longFile, term)
+
+	if out := term.out.String(); !strings.HasSuffix(out, "\x1b[;r\x1b[24H\r\n\x1b[H\x1b[?3l\r\x1b>") {
+		t.Errorf("QUIT at 132 didn't set 80 columns: %q", out[max(0, len(out)-80):])
+	}
+}
+
+// TestScreenResized: a terminal whose page changes under EDT. The window
+// is at most the page less two, SET CURSOR pulled in to it, and the
+// command and message rows the page's last two (govax's choice; VMS's
+// EDT reads the page once).
+func TestScreenResized(t *testing.T) {
+	t.Parallel()
+
+	term := newKeyTerm(80, 24)
+
+	resize := func(cols, rows int) func() {
+		return func() {
+			term.width, term.height = cols, rows
+			term.vt.Resize(cols, rows)
+		}
+	}
+
+	term.items = []any{
+		"SET NOKEYPAD\r", "CHANGE\r", "30L\r",
+		expect(t, term, "30L", 15, 1, map[int]string{1: "Line 17 of NUM.TXT, a numbered line"}),
+		resize(80, 12),
+		"L\r",
+		expect(t, term, "12 rows", 10, 1, map[int]string{1: "Line 23 of NUM.TXT, a numbered line", 11: ""}),
+		"XYZ\r",
+		expect(t, term, "12 rows' message", 10, 1, map[int]string{11: "XYZ", 12: "Invalid subcommand"}),
+		func() {
+			if _, bottom := term.vt.Margins(); bottom != 10 {
+				t.Errorf("12 rows: region to %d, want 10", bottom)
+			}
+		},
+		resize(100, 30),
+		"L\r",
+		expect(t, term, "30 rows", 11, 1, map[int]string{1: "Line 23 of NUM.TXT, a numbered line", 22: "Line 44 of NUM.TXT, a numbered line", 23: ""}),
+		"XYZ\r",
+		expect(t, term, "30 rows' message", 11, 1, map[int]string{29: "XYZ", 30: "Invalid subcommand"}),
+		func() {
+			if _, bottom := term.vt.Margins(); bottom != 22 {
+				t.Errorf("30 rows: region to %d, want 22", bottom)
+			}
+		},
+		"QUIT\r",
+	}
+
+	screenRun(t, numLines(), term)
+}

@@ -458,8 +458,12 @@ func (s *session) setLines(sc *scanner) *cmdError {
 		return err
 	}
 
+	// SET CURSOR is pulled in, never pushed out (testdata/edt169's W06):
+	// its bottom to the window's last line, its top to the bottom, so
+	// 7:14 is 7:9 at 10 lines and 7:7 at 8, and stays 7:7 at 22. The top
+	// equal to the bottom holds the cursor on that row.
 	s.set.CursorBottom = min(s.set.CursorBottom, s.set.Lines-1)
-	s.set.CursorTop = min(s.set.CursorTop, max(0, s.set.CursorBottom-1))
+	s.set.CursorTop = min(s.set.CursorTop, s.set.CursorBottom)
 
 	return nil
 }

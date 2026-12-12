@@ -301,7 +301,8 @@ func (sc *screen) center() {
 	}
 
 	cur, _ := sc.cursorAt()
-	sc.setTop(sc.limit(sc.up(cur, sc.s.set.CursorTop)))
+	first, _ := sc.bounds()
+	sc.setTop(sc.limit(sc.up(cur, first)))
 	sc.hold = false
 }
 
@@ -327,7 +328,7 @@ func (sc *screen) settle() {
 	top := sc.topRow()
 	cur, _ := sc.cursorAt()
 
-	if sc.noted && sc.buf.Grown() > sc.grown0 && sc.row0 > sc.s.set.CursorTop {
+	if first, _ := sc.bounds(); sc.noted && sc.buf.Grown() > sc.grown0 && sc.row0 > first {
 		top = sc.up(cur, sc.row0)
 	}
 
@@ -339,15 +340,15 @@ func (sc *screen) settle() {
 // is top, the cursor on cur, and makes the result the window. TOP's hold
 // ends when the window moves.
 func (sc *screen) scroll(top, cur rowRef) {
-	set := sc.s.set
+	first, last := sc.bounds()
 	was := sc.topRow()
 	d := sc.dist(top, cur, sc.lines())
 
 	switch {
-	case d > set.CursorBottom:
-		top = sc.up(cur, set.CursorBottom)
-	case d < 0, d < set.CursorTop && !sc.hold:
-		top = sc.up(cur, set.CursorTop)
+	case d > last:
+		top = sc.up(cur, last)
+	case d < 0, d < first && !sc.hold:
+		top = sc.up(cur, first)
 	}
 
 	top = sc.limit(top)
@@ -357,6 +358,16 @@ func (sc *screen) scroll(top, cur rowRef) {
 	}
 
 	sc.setTop(top)
+}
+
+// bounds are SET CURSOR's top and bottom rows (from 0), pulled in as SET
+// LINES pulls them when the window is fewer rows than SET LINES: a
+// terminal whose page shrank under EDT (govax's choice; VMS's EDT reads
+// the page once).
+func (sc *screen) bounds() (top, bottom int) {
+	bottom = min(sc.s.set.CursorBottom, sc.lines()-1)
+
+	return min(sc.s.set.CursorTop, bottom), bottom
 }
 
 // limit is top moved up, if need be, so that [EOB] is no higher than the
@@ -605,13 +616,20 @@ func columnsSequence(cols int) string {
 	return csi("H") + csi("?3l")
 }
 
-// resize takes a new SET SCREEN width (Decision 12). At a terminal that
-// switches columns by DECCOLM, when they change, the region is made the
-// whole page and DECCOLM sent, which clears the screen (L03); the next
-// draw draws it all.
+// resize takes a new SET SCREEN width (Decision 12), or a terminal whose
+// size changed under EDT. At a terminal that switches columns by DECCOLM,
+// when they change, the region is made the whole page and DECCOLM sent,
+// which clears the screen (L03); the next draw draws it all. A page of
+// another length is a window of another height, the scrolling rule
+// applied to it at once.
 func (sc *screen) resize() {
 	if !sc.measure() {
 		return
+	}
+
+	if sc.buf != nil {
+		cur, _ := sc.cursorAt()
+		sc.scroll(sc.topRow(), cur)
 	}
 
 	tw, _ := sc.s.term.Size()
@@ -634,13 +652,18 @@ func (sc *screen) blank() {
 	}
 }
 
-// forget notes that what the terminal shows isn't known, so the next
-// draw clears it and draws it all (REF).
-func (sc *screen) forget() { sc.shown = nil }
+// forget notes that what the terminal shows isn't known, its scrolling
+// region either, so the next draw clears it and draws it all (REF).
+func (sc *screen) forget() {
+	sc.shown = nil
+	sc.region = -1
+}
 
 // draw makes the terminal show text and the window, with a bell first
 // if bell is set.
 func (sc *screen) draw(text screenText, bell bool) {
+	sc.resize()
+
 	want, cursor := sc.frame(text)
 
 	var out strings.Builder
