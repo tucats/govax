@@ -70,7 +70,7 @@ Rewritten 2026-12-12 from the probe's run (Decisions 1 to 11).
 4. **GOLD, counts, and waiting definitions** (Decisions 3, 4): GOLD
    forms, the count on row 24 and its editing, minus, GOLD GOLD, SET
    NOREPEAT, counts on typed text, definitions without a period,
-   RESET.
+   RESET. (done 2026-12-12)
 5. **Prompts and COMMAND** (Decisions 6, 7): `?'text'`, FIND's prompt
    and the keys that end it, GOLD S's two prompts, COMMAND's output. (done 2026-12-12)
 6. **The select range** (Decision 8): SR's fallback to the search
@@ -895,12 +895,10 @@ stop left, which it deleted; X04's shows the files as made.
 
 ## Where things stand
 
-Subtasks 1 to 3 and 5 are done: the probe and its decisions, the key
-table with the oracle, the keypad loop, and prompts with COMMAND (taken
-before subtask 4, whose cases reach prompts early). Subtask 4 (GOLD,
-counts, and waiting definitions) is next: G01 and E01 now match VMS,
-so what is left of it is checking Decision 3's rules the cases don't
-reach.
+Subtasks 1 to 5 are done: the probe and its decisions, the key table
+with the oracle, the keypad loop, GOLD with counts and waiting
+definitions, and prompts with COMMAND (5 before 4, whose cases reach
+prompts early). Subtask 6 (the select range's fallback, F02) is next.
 
 Open, and logged as unconfirmed where a subtask chooses:
 
@@ -909,8 +907,12 @@ Open, and logged as unconfirmed where a subtask chooses:
 - SHOW BUFFER's count of a buffer ending in a terminator, against
   govax's (R02).
 - What GOLD and RESET do inside a longer definition (K02 showed them
-  taken), and a key defined as ADV ending FIND's prompt (E01).
-- Typed text while a definition waits.
+  taken; govax's "Invalid subcommand", subtask 4), and a key defined as
+  ADV ending FIND's prompt (E01; govax's sets the direction, subtask 5).
+- Typed text while a definition waits (govax's goes in, the definition
+  still waiting; subtask 4).
+- Ctrl/C at a prompt (govax's cancels the key, as Ctrl/U does), and the
+  prompts after one a keypad key ended (govax's are asked; subtask 5).
 
 ## Progress log
 
@@ -1024,3 +1026,11 @@ Open, and logged as unconfirmed where a subtask chooses:
     whole; E01 and Z01 but for listed pictures (E01's QUIT, the CR
     missing again). Pending: F02 (SR's fallback, subtask 6), K03 and
     K04 (Ctrl/K, subtask 7), H01 (HELP, subtask 8).
+- Subtask 4. G01 and E01 match VMS whole with subtask 3's `kpState`
+  and subtask 5's prompts, so it is the rest of Decisions 3 and 4,
+  held by `keypadmode_test.go`'s `TestKeypadDefinitions`: GOLD inside
+  a longer definition is "Invalid subcommand" after the commands before
+  it ran (unconfirmed); a character typed while a definition waits goes
+  in, the definition still waiting (unconfirmed); RESET forgets a
+  waiting definition; Ctrl/U cancels a count, clearing row 24; GOLD
+  `-` goes back one, the direction kept.
