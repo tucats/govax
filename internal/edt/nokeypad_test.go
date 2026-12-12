@@ -217,6 +217,10 @@ func TestNKReader(t *testing.T) {
 		{`'it''s'`, []string{`"it"`, `"s"`}, ""},
 		{`"a""b"`, []string{`"a"`, `"b"`}, ""},
 		{`"x"BACK`, []string{`"x"BACK`}, ""},
+		// A count before a signed entity (keypad mode's GOLD 10 DOWN).
+		{"10+V", []string{"+10V"}, ""},
+		{"3-C", []string{"-3C"}, ""},
+		{"3+", nil, nkErrSubcommand},
 		// FIND's preset quotes with NULs (testdata/edt170's K01).
 		{"\x00x y\x00", []string{`"x y"`}, ""},
 		{"\x00\x00", []string{`""`}, ""},

@@ -268,6 +268,23 @@ func (r *nkReader) command() (*nkCommand, *nkError) {
 
 	cmd.count = count
 
+	if c := r.peek(); count >= 0 && (c == '+' || c == '-') {
+		// A count before a signed entity is the entity's: keypad mode puts
+		// a GOLD count before a key's definition, so GOLD 10 DOWN is
+		// 10+V (testdata/edt170's G01; unconfirmed at the C* prompt).
+		sign := r.signs()
+
+		word := r.longest(nkEntityWords)
+		if word == "" {
+			return nil, &nkError{nkErrSubcommand}
+		}
+
+		cmd.ent = nkEntity{sign: sign, count: count, name: word}
+		cmd.sign, cmd.count = 0, -1
+
+		return cmd, nil
+	}
+
 	switch c := r.peek(); {
 	case c == '(':
 		// A sign before a group is ignored (P01's -2(C) went forward).

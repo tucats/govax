@@ -68,7 +68,7 @@ func (s *session) changeCommand(sc *scanner) (bool, *cmdError) {
 	}
 
 	screen := !s.hardcopy()
-	if screen && !s.nk.inChange && (s.set.Terminal.Kind != "VT100" || s.set.Keypad) {
+	if screen && !s.nk.inChange && s.set.Terminal.Kind != "VT100" {
 		return false, errNotDone
 	}
 

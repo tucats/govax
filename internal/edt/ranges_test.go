@@ -221,6 +221,7 @@ func TestCommandLine(t *testing.T) {
 		typed("R /ZZZ", caret(3, errOption)),
 		typed("WR /ZZZ", caret(4, errOption)),
 		typed("C /ZZZ", caret(3, errOption)),
+		typed("SET TERMINAL VT52", ""),
 		typed("TYPE 2; C", "\r"+listShown(2)+strings.Repeat(" ", 9)+"^\n"+errUnrecognized+"\n"),
 		typed("QUIT /ZZZ", caret(6, errOption)),
 		typed("QUIT", "\r\n"+reset),

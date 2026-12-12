@@ -14,8 +14,10 @@ type keyPress struct {
 	// a character typed or a sequence that is no key of EDT's.
 	name string
 
-	// char is the character typed, when name is "" and the key is one.
-	char byte
+	// char is the character typed, and typed says there is one: a
+	// printing character (or TAB's, when CONTROL I has no definition)
+	// that goes into the text in place of a definition.
+	char  byte
 	typed bool
 
 	// keypad says the key is on the keypad or an arrow: one that sends

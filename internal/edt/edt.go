@@ -208,8 +208,10 @@ type session struct {
 	// stays, which "^" at a nokeypad line's end takes (nokeypad.go).
 	readBuf []byte
 
-	// nk is the nokeypad engine's state (nkrun.go).
+	// nk is the nokeypad engine's state (nkrun.go), and kp keypad mode's
+	// between keys (keypadmode.go).
 	nk nkState
+	kp kpState
 
 	// scr is the screen while a screen mode runs (screen.go), nil
 	// otherwise.

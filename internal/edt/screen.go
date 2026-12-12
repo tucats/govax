@@ -427,8 +427,11 @@ func (sc *screen) shiftBy(columns int) {
 type screenText struct {
 	cmd, msg string
 
-	// atCommand puts the cursor after the command, as while it is typed.
+	// atCommand puts the cursor after the command, as while it is typed,
+	// and atMessage after the message, as while a count is (keypad
+	// mode's GOLD digits).
 	atCommand bool
+	atMessage bool
 
 	// plain shows the message in normal video: a line TYPE wrote (X02's
 	// EXT TYPE 5), where a message is otherwise in reverse.
@@ -477,7 +480,11 @@ func (sc *screen) frame(text screenText) ([][]cell, rowCol) {
 
 		if text.msg != "" {
 			rows[msgRow] = blankCells(sc.cols)
-			sc.putText(rows, msgRow, text.msg, !text.plain)
+			msgEnd := sc.putText(rows, msgRow, text.msg, !text.plain)
+
+			if text.atMessage {
+				cursor = msgEnd
+			}
 		}
 
 		if text.atCommand {

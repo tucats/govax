@@ -72,25 +72,35 @@ func edt170Unskipped(steps []edt166Step) []edt166Step {
 // the subtask: the oracle reports their differences and doesn't fail.
 // Each subtask takes its cases out.
 var edt170Pending = map[string]string{
-	"edt170 M01": "keypad mode, subtask 3", "edt170 M02": "keypad mode, subtask 3",
-	"edt170 M03": "keypad mode, subtask 3", "edt170 D01": "keypad mode, subtask 3",
-	"edt170 I01": "keypad mode, subtask 3", "edt170 I02": "keypad mode, subtask 3",
-	"edt170b R01": "keypad mode, subtask 3", "edt170b R02": "keypad mode, subtask 3",
-	"edt170b C01": "keypad mode, subtask 3", "edt170b G01": "keypad mode, subtask 3",
-	"edt170b F01": "keypad mode, subtask 3", "edt170b F02": "keypad mode, subtask 3",
-	"edt170b P01": "keypad mode, subtask 3",
-	"edt170b X02": "P01's SAVE.TXT, subtask 3", "edt170c S04": "P01's SAVE.TXT, subtask 3",
-	"edt170c K03": "keypad mode, subtask 3",
-	"edt170d S05": "P01's SAVE.TXT, subtask 3", "edt170d K04": "keypad mode, subtask 3",
-	"edt170d E01": "keypad mode, subtask 3", "edt170d H01": "keypad mode, subtask 3",
-	"edt170d T01": "keypad mode, subtask 3", "edt170d Z01": "keypad mode, subtask 3",
-	"edt170d Z02": "keypad mode, subtask 3", "edt170d Z03": "keypad mode, subtask 3",
-	"edt170d X04": "P01's SAVE.TXT, subtask 3",
+	"edt170b R02": "COMMAND, subtask 5", "edt170b C01": "FIND, subtask 5",
+	"edt170b G01": "COMMAND, subtask 5", "edt170b F01": "FIND, subtask 5",
+	"edt170b F02": "FIND, subtask 5", "edt170b P01": "COMMAND, subtask 5",
+	"edt170b X02": "P01's SAVE.TXT, subtask 5", "edt170c S04": "P01's SAVE.TXT, subtask 5",
+	"edt170c K03": "Ctrl/K, subtask 7",
+	"edt170d S05": "P01's SAVE.TXT, subtask 5", "edt170d K04": "Ctrl/K, subtask 7",
+	"edt170d E01": "prompts, subtask 5", "edt170d H01": "HELP, subtask 8",
+	"edt170d T01": "COMMAND, subtask 5", "edt170d Z01": "COMMAND, subtask 5",
+	"edt170d X04": "P01's SAVE.TXT, subtask 5",
 }
 
 // edt170Theirs are the cases whose pictures differ from VMS's for a
 // reason, with the reason, by picture (0 for any), as edt169Theirs.
-var edt170Theirs = map[string]map[int]string{}
+var edt170Theirs = map[string]map[int]string{
+	// After Ctrl/Z, VMS's line mode prompt came as LF and * with no CR
+	// (its driver's count of the columns, escape sequences counted), and
+	// QUIT then left the page a row further up than govax's.
+	"edt170 I01":  {12: noPromptCR, 49: noPromptCR},
+	"edt170 I02":  {16: noPromptCR},
+	"edt170d Z01": {14: cancelNotice, 15: cancelRedraw, 21: noPromptCR},
+	"edt170d Z02": {2: ctrlTLine, 3: ctrlTLine, 5: noPromptCR},
+}
+
+// Reasons edt170Theirs gives more than once.
+const (
+	noPromptCR   = "VMS's line mode prompt after Ctrl/Z came without its CR, the page then a row further up (the driver's column count)"
+	cancelRedraw = "VMS redrew from where it believed the cursor was, a row off after the Cancel notice (Phase 169's Decision 14)"
+	ctrlTLine    = "the driver's Ctrl/T line: VMS's over the cursor's row, govax's on a row of its own, its values the system's (DEVIATIONS.md)"
+)
 
 // edt170Convert is a probe script as edt169Convert makes it, edt170c's
 // cut at its stop: Ctrl/U then cancels Ctrl/K's prompt, and Ctrl/Z and

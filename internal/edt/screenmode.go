@@ -52,9 +52,22 @@ const msgPressReturn = "Press return to continue "
 // onScreen reports whether a screen mode is running.
 func (s *session) onScreen() bool { return s.scr != nil && s.scr.on }
 
-// screenMode is nokeypad mode on the screen: CHANGE's commands run
-// first, then each command line typed, until EX goes back to line mode
-// (false) or a command ends the session (true).
+// screenEnd is how a screen mode's loop ended: EDT ended, back to line
+// mode, or SET KEYPAD or NOKEYPAD changed, for the other mode's loop.
+type screenEnd int
+
+const (
+	screenEnded screenEnd = iota
+	screenToLine
+	screenSwitched
+)
+
+// screenMode is change mode on the screen, keypad mode under SET KEYPAD
+// (keypadmode.go) and nokeypad mode under SET NOKEYPAD: CHANGE's commands
+// run first, then the mode's loop, until it goes back to line mode
+// (false) or ends the session (true). A command that changes SET KEYPAD
+// goes to the other mode's loop, the keypad's mode set and the screen
+// drawn again (testdata/edt170's P01).
 func (s *session) screenMode(cmds string) bool {
 	if s.scr == nil {
 		s.scr = newScreen(s)
@@ -69,7 +82,7 @@ func (s *session) screenMode(cmds string) bool {
 		s.nk.inChange = false
 	}()
 
-	sc.enter(false)
+	sc.enter(s.set.Keypad)
 	sc.center()
 
 	var text screenText
@@ -86,6 +99,53 @@ func (s *session) screenMode(cmds string) bool {
 	}
 
 	for {
+		keypad := s.set.Keypad
+
+		var end screenEnd
+		if keypad {
+			end = s.keypadLoop(text, bell)
+		} else {
+			end = s.nokeypadLoop(text, bell)
+		}
+
+		switch end {
+		case screenEnded:
+			return true
+		case screenToLine:
+			return false
+		}
+
+		// The keypad's mode for the other loop, and the screen drawn again
+		// whole, the rows below the window clear.
+		if s.set.Keypad {
+			sc.write("\x1b=")
+		} else {
+			sc.write("\x1b>")
+		}
+
+		sc.forget()
+
+		text, bell = screenText{}, false
+	}
+}
+
+// screenLeave leaves the screen as a command ended the loop (exitScreen),
+// and gives the loop's end.
+func (s *session) screenLeave(text screenText, leave changeLeave) screenEnd {
+	if s.exitScreen(text, leave) {
+		return screenEnded
+	}
+
+	return screenToLine
+}
+
+// nokeypadLoop is nokeypad mode's loop: each command line typed and run,
+// until one ends the loop. text and bell are what the rows show, and
+// whether to ring, as it begins.
+func (s *session) nokeypadLoop(text screenText, bell bool) screenEnd {
+	sc := s.scr
+
+	for {
 		sc.draw(text, bell)
 
 		in := s.typeScreenLine(&text)
@@ -95,7 +155,7 @@ func (s *session) screenMode(cmds string) bool {
 
 		switch {
 		case in.stop:
-			return true
+			return screenEnded
 		case in.arrow != "":
 			text, bell = screenText{}, false
 
@@ -127,7 +187,11 @@ func (s *session) screenMode(cmds string) bool {
 
 		text, bell, leave = s.screenLine(in.line, shownKeys(in.line))
 		if leave != changeStay {
-			return s.exitScreen(text, leave)
+			return s.screenLeave(text, leave)
+		}
+
+		if s.set.Keypad {
+			return screenSwitched
 		}
 	}
 }
@@ -438,6 +502,12 @@ func (s *session) showOutput(cmd string, lines []string) bool {
 func (s *session) exitScreen(text screenText, leave changeLeave) bool {
 	sc := s.scr
 	sc.draw(text, false)
+
+	if s.set.Keypad {
+		// The keypad back to its numeric mode (edt170's Ctrl/Z).
+		sc.write("\x1b>")
+	}
+
 	sc.write(sc.regionSequence(0) + csi("m") + at(sc.rows-1, 0) + "\n")
 	sc.region, sc.rev, sc.on = 0, false, false
 	s.lead = ""

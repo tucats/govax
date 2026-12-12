@@ -434,12 +434,12 @@ func TestScreenVerbs(t *testing.T) {
 	screenRun(t, numLines(), term)
 }
 
-// TestScreenNotAtVT100: CHANGE under SET KEYPAD (Phase 170's) and at a
-// VT52 is "Unrecognized command" still.
+// TestScreenNotAtVT100: CHANGE at a VT52 is "Unrecognized command" still,
+// under SET KEYPAD and NOKEYPAD.
 func TestScreenNotAtVT100(t *testing.T) {
 	t.Parallel()
 
-	for _, set := range []string{"", "SET NOKEYPAD\rSET TERMINAL VT52\r"} {
+	for _, set := range []string{"SET TERMINAL VT52\r", "SET NOKEYPAD\rSET TERMINAL VT52\r"} {
 		term := newKeyTerm(80, 24, set+"CHANGE\r", "QUIT\r")
 		screenRun(t, shortLines, term)
 

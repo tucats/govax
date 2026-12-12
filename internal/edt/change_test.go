@@ -33,13 +33,13 @@ func TestChangeKeys(t *testing.T) {
 	})
 }
 
-// TestChangeAtVT100 is CHANGE at a VT100 or a VT52, where it is the
-// screen's (Phase 169): "Unrecognized command" until then, as it was.
+// TestChangeAtVT100 is CHANGE at a VT52, whose screen govax hasn't:
+// "Unrecognized command" (at a VT100 it is the screen's, Phases 169 and
+// 170).
 func TestChangeAtVT100(t *testing.T) {
 	t.Parallel()
 
 	runTranscript(t, letterLines, "\r    1       Dear Pat,\n", []step{
-		typed("CHANGE", "\r ^\nUnrecognized command\n"),
 		typed("SET TERMINAL VT52", ""),
 		typed("CHANGE", "\r ^\nUnrecognized command\n"),
 		typed("SET TERMINAL HCPY", ""),

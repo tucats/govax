@@ -66,7 +66,7 @@ Rewritten 2026-12-12 from the probe's run (Decisions 1 to 11).
    under SET KEYPAD at a VT100; a key read, decoded, and its definition
    run; typed text with SET WRAP; messages; auto-repeat's bytes; REF;
    Ctrl/C; leaving by Ctrl/Z, GOLD Z, and QUIT; SET NOKEYPAD and SET
-   KEYPAD switching modes.
+   KEYPAD switching modes. (done 2026-12-12)
 4. **GOLD, counts, and waiting definitions** (Decisions 3, 4): GOLD
    forms, the count on row 24 and its editing, minus, GOLD GOLD, SET
    NOREPEAT, counts on typed text, definitions without a period,
@@ -895,8 +895,10 @@ stop left, which it deleted; X04's shows the files as made.
 
 ## Where things stand
 
-Subtasks 1 and 2 are done: the probe and its decisions, and the key
-table with the oracle. Subtask 3 (the keypad loop) is next.
+Subtasks 1 to 3 are done: the probe and its decisions, the key table
+with the oracle, and the keypad loop. Subtask 4 (GOLD, counts, and
+waiting definitions) is next; the loop has its first forms, and G01
+matches VMS to its COMMAND.
 
 Open, and logged as unconfirmed where a subtask chooses:
 
@@ -973,3 +975,25 @@ Open, and logged as unconfirmed where a subtask chooses:
   S05; K01 and K02 match VMS by their text, S02's DIRECTORY/SIZE and
   SET TERMINAL's sequence are left out (not EDT's), and the keypad
   cases are pending. It takes 19 seconds.
+- Subtask 3. The keypad loop (`keypadmode.go`): `screenMode` runs
+  CHANGE's commands, then `keypadLoop` or `nokeypadLoop` as SET KEYPAD
+  has it, switching between them (ESC = or ESC >) when a command
+  changes it. A key is read, decoded, and its definition run through
+  `screenLine` as a nokeypad command line is; a typed character goes
+  into the text, SET WRAP breaking the line at the last blank before
+  the cursor once its width passes the wrap column; auto-repeat's
+  bytes (ESC [ ? 8 l, ESC [ ? 8 h) go around a keypad key's work;
+  after Ctrl/C the next key is thrown away with "CTRL/C ignored".
+  The loop's first GOLD and counts are in (`kpState`): GOLD and a
+  digit or minus starts a count shown on row 24 in reverse, DELETE and
+  Ctrl/U edit it, SET NOREPEAT rings the bell; a definition without a
+  period waits for the next key's; RESET deselects and forgets them.
+  CHANGE at a VT100 is no longer refused under SET KEYPAD. The engine
+  reads a count before a signed entity (`10+V`, G01's GOLD 10 DOWN).
+  `TestEDT170Oracle` now takes 3.6 seconds: M01 to M03, D01, R01, Z03,
+  and G01 to its COMMAND match VMS; I01, I02, Z01, and Z02 do but for
+  pictures listed with their reasons (the CR missing from VMS's line
+  mode prompt after Ctrl/Z, the driver's Cancel notice, and its Ctrl/T
+  line, a DEVIATIONS.md entry at the phase's end); the rest are
+  pending on the subtask that finishes each (prompts and COMMAND are
+  most of them).
