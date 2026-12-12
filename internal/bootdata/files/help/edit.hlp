@@ -21,14 +21,9 @@
    One file.  A list of files is not allowed.
 
 2 Qualifiers
-/EDT
 
-   Runs EDT, the VMS editor, at the terminal.  See the subtopic /EDT.
-
-/HOST
-
-   Runs an editor on the host with a copy of the file.  See the subtopic
-   /HOST.
+   /EDT and /HOST choose the editor; each is a subtopic of its own, with
+   its qualifiers.
 
 /READ_ONLY
 
