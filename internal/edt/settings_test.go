@@ -189,7 +189,8 @@ func TestSetEach(t *testing.T) {
 }
 
 // TestDefineKey is testdata/edt167b's K01: DEFINE KEY kept and shown by
-// SHOW KEY, CONTROL C and CONTROL Y taken, and DEFINE's errors.
+// SHOW KEY, CONTROL C and CONTROL Y taken and kept (testdata/edt170's
+// K02), and DEFINE's errors.
 func TestDefineKey(t *testing.T) {
 	t.Parallel()
 
@@ -202,6 +203,7 @@ func TestDefineKey(t *testing.T) {
 		typed("SHOW KEY CONTROL N", said("?'Nokeypad: '.")),
 		typed(`DEFINE KEY CONTROL C AS "X."`, ""),
 		typed(`DEFINE KEY CONTROL Y AS "X."`, ""),
+		typed("SHOW KEY CONTROL Y", said("X.")),
 		typed(`DEFINE KEY GOLD 5 AS "X."`, ""),
 		typed(`DEFINE KEY FUNCTION 24 AS "BL."`, ""),
 		typed("SHOW KEY FUNCTION 24", said("BL.")),

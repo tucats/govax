@@ -217,6 +217,10 @@ func TestNKReader(t *testing.T) {
 		{`'it''s'`, []string{`"it"`, `"s"`}, ""},
 		{`"a""b"`, []string{`"a"`, `"b"`}, ""},
 		{`"x"BACK`, []string{`"x"BACK`}, ""},
+		// FIND's preset quotes with NULs (testdata/edt170's K01).
+		{"\x00x y\x00", []string{`"x y"`}, ""},
+		{"\x00\x00", []string{`""`}, ""},
+		{"\x00x\x00ADV", []string{`"x"ADV`}, ""},
 		{`"x"ADV C`, []string{`"x"ADV`, "C"}, ""},
 		{`"x" BACK`, []string{`"x"`, "BACK"}, ""},
 		{`"x"BL`, []string{`"x"`, "BL"}, ""},

@@ -59,14 +59,14 @@ Rewritten 2026-12-12 from the probe's run (Decisions 1 to 11).
 2. **The key table** (Decision 2): K01's presets whole, the linked
    keys, GOLD letters in capitals, CONTROL C and Y kept, GOLD `!`, the
    NUL quote (the engine and SHOW KEY), SECT's scaling, `^M` as a line
-   break; the VT100's keys decoded to EDT's. Held to edt170's K01 and
-   K02 in line mode.
-3. **The keypad loop and the oracle** (Decisions 1, 5, 7, 11): CHANGE
+   break; the VT100's keys decoded to EDT's. `TestEDT170Oracle` over
+   the four scripts (moved here from subtask 3), holding K01 and K02 by
+   their text, the keypad cases listed as pending. (done 2026-12-12)
+3. **The keypad loop** (Decisions 1, 5, 7): CHANGE
    under SET KEYPAD at a VT100; a key read, decoded, and its definition
    run; typed text with SET WRAP; messages; auto-repeat's bytes; REF;
    Ctrl/C; leaving by Ctrl/Z, GOLD Z, and QUIT; SET NOKEYPAD and SET
-   KEYPAD switching modes. `TestEDT170Oracle` over the four scripts,
-   the cases later subtasks finish listed as pending.
+   KEYPAD switching modes.
 4. **GOLD, counts, and waiting definitions** (Decisions 3, 4): GOLD
    forms, the count on row 24 and its editing, minus, GOLD GOLD, SET
    NOREPEAT, counts on typed text, definitions without a period,
@@ -895,9 +895,8 @@ stop left, which it deleted; X04's shows the files as made.
 
 ## Where things stand
 
-Subtask 1 is done: the survey, the probe's four captures read, the
-decisions, and subtasks 2 to 11 rewritten. Subtask 2 (the key table) is
-next.
+Subtasks 1 and 2 are done: the probe and its decisions, and the key
+table with the oracle. Subtask 3 (the keypad loop) is next.
 
 Open, and logged as unconfirmed where a subtask chooses:
 
@@ -962,3 +961,15 @@ Open, and logged as unconfirmed where a subtask chooses:
   Ctrl/T, and GOLD Z. Wrote the decisions and rewrote subtasks 2 to 11
   (the oracle comes with the loop, so later subtasks are measured by
   it). Subtask 1 done.
+- Subtask 2. The key table (`keys.go`) is K01's whole, with FIND's
+  NULs, SECT's scaled count (`keyDefinition`, `sectDefinition`), and
+  SHOW KEY showing a control character as `^x`. `keyName` takes CONTROL
+  and `@ [ \ ] ^ _`, GOLD and a quoted character, and refuses an
+  unquoted `!`; DEFINE KEY keeps CONTROL C and Y. The engine reads a NUL
+  as a quote (`atQuote`), and `^M` is a line break. `keypad.go` decodes
+  a VT100's keys to EDT's names (`decodeKey`, `goldName`). Tests:
+  `keys_test.go`. `TestEDT170Oracle` (multitest) types the four
+  scripts, edt170c's to its Ctrl/E and then an empty SHORT.JOU made for
+  S05; K01 and K02 match VMS by their text, S02's DIRECTORY/SIZE and
+  SET TERMINAL's sequence are left out (not EDT's), and the keypad
+  cases are pending. It takes 19 seconds.

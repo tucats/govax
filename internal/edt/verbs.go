@@ -329,8 +329,19 @@ func (s *session) insertText(text string) *nkError {
 }
 
 // circumflexVerb is ^c: the control character, count times (I01's 3^A).
+// ^M is a line break, as RETURN is (testdata/edt170's I01: Ctrl/M, whose
+// preset is ^M., split the line; OPEN LINE's (^M-C) needs it so).
 func circumflexVerb(s *session, c *nkCommand) *nkError {
-	return s.insertText(strings.Repeat(string([]byte{c.code}), max(c.count, 1)))
+	if c.code != '\r' {
+		return s.insertText(strings.Repeat(string([]byte{c.code}), max(c.count, 1)))
+	}
+
+	for range max(c.count, 1) {
+		w, p := s.cursor()
+		s.placeCursor(w, w.insertSplit(p, []string{"", ""}))
+	}
+
+	return nil
 }
 
 // ascVerb is nASC: code n, none being NUL (I01's ASC is ^@), 256 and

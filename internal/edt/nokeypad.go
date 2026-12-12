@@ -284,7 +284,7 @@ func (r *nkReader) command() (*nkCommand, *nkError) {
 
 		return cmd, nil
 
-	case c == '"' || c == '\'':
+	case r.atQuote():
 		cmd.ent = nkEntity{sign: cmd.sign, count: cmd.count, isString: true, str: r.quoted()}
 		cmd.sign, cmd.count = 0, -1
 
@@ -414,6 +414,19 @@ func (r *nkReader) group() ([]nkCommand, *nkError) {
 	}
 }
 
+// atQuote reports whether a string's opening quote is at the reader: ',
+// ", or a NUL, which FIND's preset quotes its prompt's answer with
+// (testdata/edt170's K01, the phase doc's Decision 2).
+func (r *nkReader) atQuote() bool {
+	if r.atEnd() {
+		return false
+	}
+
+	c := r.peek()
+
+	return c == '"' || c == '\'' || c == 0
+}
+
 // quoted reads a string in quotes, at its opening quote: the text to the
 // same quote again, or to the line's end if it isn't closed. A quote
 // doubled is no escape: 'it”s' is 'it' and then 's' (M07).
@@ -526,7 +539,7 @@ func (r *nkReader) entity() (*nkEntity, *nkError) {
 
 	ent.count = count
 
-	if c := r.peek(); c == '"' || c == '\'' {
+	if r.atQuote() {
 		ent.isString = true
 		ent.str = r.quoted()
 
