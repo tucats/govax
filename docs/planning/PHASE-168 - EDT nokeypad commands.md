@@ -1,6 +1,6 @@
 # Phase 168 — EDT: nokeypad commands and hardcopy change mode
 
-**Status:** planned 2026-12-11; subtasks 1 to 4 done 2026-12-11 (`edt168d.script`, a short fourth part, waits for its run); subtask 5 next.
+**Status:** planned 2026-12-11; subtasks 1 to 5 done 2026-12-11 (`edt168d.script`, a short fourth part, waits for its run); subtask 6 next.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -87,7 +87,7 @@ nothing visible in hardcopy change mode and are finished in Phase 169.
      range.
    - Splitting and joining lines at a column, numbered by Decision 6.
    - Tests: D01, I01, R01, C01, C02.
-5. **The delete buffers.**
+5. **The delete buffers.** (done 2026-12-11)
    - The character, word, and line buffers, filled by D and R by their
      entity.
    - The terminator stored as `<CR>` and put back as a break.
@@ -1075,3 +1075,11 @@ meanwhile, its questions marked unconfirmed.
     `probe_test.go` compares wrapped lines and EXT's frame, and replays
     D01, U01, I01, R01, C01, and C02, which all match VMS. Ctrl/Z leaves
     change mode in the replay as EX does; its ` Exit ` is subtask 8's.
+- Subtask 5 done: the delete buffers, written with subtask 4's verbs
+  (`fillDeleted`, `undeleteVerb`) and replayed in U01, D01, and R01.
+  `verbs_test.go`'s `TestDeleteBuffers` walks the manual's rules in one
+  session: nothing deleted puts nothing back, a count keeps the last
+  piece, `D"one"` fills no buffer, a terminator goes back as a break,
+  UNDL's count, and the lines' numbers after each split and paste. The
+  replay compares the cursor's line, not EXT TYPE's numbers; subtask
+  9's oracle compares the whole output.
