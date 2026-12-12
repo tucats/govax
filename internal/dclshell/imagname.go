@@ -36,7 +36,7 @@ var vmsImageOf = map[string]string{
 	"DELETE_ENTRY":               "QUEMAN",
 	"DELETE_QUEUE":               "QUEMAN",
 	"DIFFERENCES":                "DIFF",
-	"EDIT":                       "TPU", // EVE, VMS's default editor; govax's bare EDIT is the host's by default (editImage)
+	"EDIT":                       "TPU", // EVE, VMS's default editor: a bare EDIT that runs the host editor (vax.editor.default HOST; pseudoImage)
 	"EDIT_EDT":                   "EDT", // installed, as VMS 7.1's was (testdata/edt166's S01)
 	"EDIT_HOST":                  "TPU",
 	"EDIT_SUM":                   "SUMSLP",

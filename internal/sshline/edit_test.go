@@ -79,7 +79,7 @@ func TestSSHEdit(t *testing.T) {
 	c.send(t, "SET PROCESS/PRIVILEGES=SYSPRV\r")
 	ss.run(c, c.has("$ ", 2))
 
-	c.send(t, "EDIT NOTE.TXT\r")
+	c.send(t, "EDIT/HOST NOTE.TXT\r")
 	ss.run(c, c.has("EDITOR TERM=vt100 SIZE=24 80", 1))
 
 	// The editor waits for its line: the machine runs BOB's command.
@@ -111,7 +111,7 @@ func TestSSHEditRefused(t *testing.T) {
 
 	// BOB has no SYSPRV: the host's gate.
 	b := ss.login("bob")
-	b.send(t, "EDIT NOTE.TXT\r")
+	b.send(t, "EDIT/HOST NOTE.TXT\r")
 	ss.run(b, b.has("$ ", 2))
 
 	if !strings.Contains(b.text(), "%SYSTEM-F-NOPRIV") || strings.Contains(b.text(), "EDITOR") {
@@ -153,7 +153,7 @@ func TestSSHEditNoPTY(t *testing.T) {
 	c := d.c
 
 	// A script's session has no terminal for the editor.
-	c.send(t, "SET PROCESS/PRIVILEGES=SYSPRV\nEDIT NOTE.TXT\n")
+	c.send(t, "SET PROCESS/PRIVILEGES=SYSPRV\nEDIT/HOST NOTE.TXT\n")
 	ss.run(c, c.has("$ ", 3))
 
 	if !strings.Contains(c.text(), "%GOVAX-E-NOTREMOTE, EDIT is not available on a remote terminal") {
@@ -173,7 +173,7 @@ func TestSSHEditHangUp(t *testing.T) {
 	c.send(t, "SET PROCESS/PRIVILEGES=SYSPRV\r")
 	ss.run(c, c.has("$ ", 2))
 
-	c.send(t, "EDIT NOTE.TXT\r")
+	c.send(t, "EDIT/HOST NOTE.TXT\r")
 	ss.run(c, c.has("EDITOR TERM=", 1))
 
 	// The connection goes while the editor waits: the session is

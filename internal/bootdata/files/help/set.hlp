@@ -476,7 +476,7 @@
       /DEFAULT=HOST
 
    The editor that EDIT runs without /EDT or /HOST: EDT, the VMS editor,
-   or the host editor.  The default is HOST, and "" restores it.
+   or the host editor.  The default is EDT, and "" restores it.
 
 /SCRATCH
 
@@ -496,9 +496,9 @@
 
      Makes EDIT/HOST run Visual Studio Code, working in /tmp.
 
-   3.$ SET EDITOR/DEFAULT=EDT
+   3.$ SET EDITOR/DEFAULT=HOST
 
-     Makes EDIT run EDT, as EDIT/EDT does.
+     Makes EDIT run the host editor, as EDIT/HOST does.
 
 2 FILE
 

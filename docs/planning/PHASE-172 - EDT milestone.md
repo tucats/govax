@@ -1,6 +1,6 @@
 # Phase 172 — EDT: the milestone and close-out
 
-**Status:** in progress (subtasks 1 to 6 done 2026-12-12).
+**Status:** in progress (subtasks 1 to 7 done 2026-12-12).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -189,7 +189,7 @@ keeps the command's format and qualifiers and points to section 13.
 7. **EDT as the default editor** (Phase 166, Decision 14): the default
    of `vax.editor.default` becomes `EDT`; its help, SHOW EDITOR,
    USERS-GUIDE.md, and the tests that relied on a bare EDIT running the
-   host editor change with it.
+   host editor change with it. (done 2026-12-12)
 8. **USERS-GUIDE.md's EDT chapter** (A.6): the modes, the commands, the
    keypad with the Mac's keyboard recipe and ENTER's mapping, RETURN at a
    prompt, the sizes, the journal, and EDIT's two editors side by side.
@@ -211,7 +211,8 @@ Subtasks 1 to 3 are done: the survey, its decisions, and the subtasks
 rewritten; the oracles' lists of cases that differ checked for stale
 entries; SET PROMPT's strings used; the milestone's scripts written and
 run at govax; the probe of the unconfirmed rules written and run at
-govax; milestones 4 and 5 held by tests. Subtask 7 is next. Subtasks 10 and 11 need the author: two
+govax; milestones 4 and 5 held by tests; EDT the default editor.
+Subtask 8 is next. Subtasks 10 and 11 need the author: two
 runs on the simh VAX, and the hands-on check.
 
 ## Progress log
@@ -303,3 +304,21 @@ runs on the simh VAX, and the hands-on check.
   row drawn whole. My first expectation of the files missed that text
   typed at `[EOB]` is a line of its own (edt170's I01), so RETURN there
   leaves an empty line: govax was right, the expectation is fixed.
+- Subtask 7, EDT the default editor: `dclcmd`'s `defaultEditor` is
+  `EditorEDT`, so a bare EDIT runs EDT and WHAT and `$GETJPI` show
+  `EDT` for it (`imagname_test.go`). HELP EDIT, HELP SET EDITOR (its
+  third example now `SET EDITOR/DEFAULT=HOST`), HELP CONFIGURATION KEYS,
+  and USERS-GUIDE.md's key table, EDIT entry, and host-program section
+  say so; the tests of the host editor (`internal/console/edit_test.go`,
+  multitest's `host_test.go`, sshline's `edit_test.go` and
+  `security_test.go`) give `EDIT/HOST`, and `TestEditChoosesEditor`
+  checks EDT by default and the host editor's IVQUAL once SET
+  EDITOR/DEFAULT=HOST chose it. **A fact for the author**: Decision 14
+  calls EDT "VMS's default", but the DCL Dictionary's EDIT/TPU (DCLI-222)
+  says EVE (TPU) is the OpenVMS default editor; a VMS user gets EDT from
+  a bare EDIT through `EDIT :== EDIT/EDT`, which the User's Manual shows.
+  The change is made as decided (EDT is the VMS editor govax has); the
+  guide says "as on VMS when `EDIT` is defined as `EDIT/EDT`".
+  `TestWhat159ImageTableOracle` now checks the probe's EDIT/EDT (EDT,
+  installed, as VMS 7.1 ran it) and passes over its EDIT/TPU, which
+  govax hasn't: parsed without `/TPU`, it is a bare EDIT, now EDT.

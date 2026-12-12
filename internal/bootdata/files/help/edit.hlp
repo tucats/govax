@@ -3,8 +3,7 @@
    Edits a file.  EDIT/EDT runs EDT, the VMS editor.  EDIT/HOST runs an
    editor on the host with a copy of the file, a govax extension.  EDIT
    without /EDT or /HOST runs the editor that SET EDITOR/DEFAULT chose
-   (the configuration key vax.editor.default): by default, the host
-   editor.
+   (the configuration key vax.editor.default): by default, EDT.
 
    Format
 

@@ -22,8 +22,8 @@ import (
 // JPI$_IMAGNAME had one (uninstalledImages).
 //
 // A command VMS couldn't run (FORTRAN and PLI: no compiler on the probe's
-// VAX) proves nothing and is passed over, as is EDIT/EDT, which govax
-// hasn't (its EDIT, the host's editor, is taken to be EVE's TPU).
+// VAX) proves nothing and is passed over, as is EDIT/TPU, which govax
+// hasn't (parsed without /TPU it would be a bare EDIT, EDT by default).
 func TestWhat159ImageTableOracle(t *testing.T) {
 	t.Parallel()
 
@@ -67,7 +67,7 @@ func TestWhat159ImageTableOracle(t *testing.T) {
 		}
 	}
 
-	unproven := map[string]bool{"FORTRAN": true, "PLI": true, "START": true, "END": true, "EDIT_EDT": true}
+	unproven := map[string]bool{"FORTRAN": true, "PLI": true, "START": true, "END": true, "EDIT_TPU": true}
 	qualifier := regexp.MustCompile(`/[A-Z_]+(=\S*)?`)
 	g := loadEvaxGrammar(t)
 

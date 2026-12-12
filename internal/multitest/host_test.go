@@ -13,7 +13,7 @@ import (
 // terminal (docs/planning/PHASE-146 - commands in Go.md, Decision 6), and
 // the name each refusal at a remote terminal gives.
 var remoteRefusals = []struct{ command, name string }{
-	{"EDIT ONE.TXT", "EDIT"},
+	{"EDIT/HOST ONE.TXT", "EDIT"},
 	{"SPAWN/HOST true", "SPAWN/HOST"},
 	{"SPAWN/HOST/NOWAIT true", "SPAWN/HOST"},
 }
@@ -87,7 +87,7 @@ func TestMultiuserHostGate(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	op.Type("SET PROCESS/PRIVILEGES=NOSYSPRV", "SPAWN/HOST true", "EDIT LOGIN.COM", `WRITE SYS$OUTPUT "STILL HERE"`, "LOGOUT")
+	op.Type("SET PROCESS/PRIVILEGES=NOSYSPRV", "SPAWN/HOST true", "EDIT/HOST LOGIN.COM", `WRITE SYS$OUTPUT "STILL HERE"`, "LOGOUT")
 
 	if err := s.Run(); err != nil {
 		t.Fatalf("%v\n%s", err, op.Transcript())
@@ -95,7 +95,7 @@ func TestMultiuserHostGate(t *testing.T) {
 
 	got := op.Transcript()
 
-	for _, command := range []string{"SPAWN/HOST true", "EDIT LOGIN.COM"} {
+	for _, command := range []string{"SPAWN/HOST true", "EDIT/HOST LOGIN.COM"} {
 		_, after, ok := strings.Cut(got, "$ "+command+"\n")
 		if !ok || !strings.HasPrefix(after, "%SYSTEM-F-NOPRIV") {
 			t.Errorf("%s: want SYSTEM-F-NOPRIV after it in:\n%s", command, got)

@@ -135,10 +135,10 @@ func TestEditKeepsRecordLayout(t *testing.T) {
 			editLoad(t, d, "OUT.DAT", "ONE\nTWO TWO\n", tc.qualifiers)
 
 			buf.Reset()
-			shareFindRun(t, d, "EDIT OUT.DAT")
+			shareFindRun(t, d, "EDIT/HOST OUT.DAT")
 
 			if out := buf.String(); !strings.Contains(out, "EDIT-S-CREATED, DUA1:[000000]OUT.DAT;2 created, 3 lines") {
-				t.Errorf("EDIT said %q", out)
+				t.Errorf("EDIT/HOST said %q", out)
 			}
 
 			if got := editRecords(t, c, "OUT.DAT;2"); strings.Join(got, "|") != strings.Join(tc.want, "|") {
@@ -176,14 +176,14 @@ func TestEditFixedLines(t *testing.T) {
 	t.Run("the editor doesn't see the padding", func(t *testing.T) {
 		useEditor(t, `grep -q ' $' "$1" && exit 7; exit 0`)
 
-		if err := d.Dispatch("EDIT F.FOR"); err != nil {
+		if err := d.Dispatch("EDIT/HOST F.FOR"); err != nil {
 			t.Errorf("EDIT: %v", err)
 		}
 	})
 
 	t.Run("blanks past the record go", func(t *testing.T) {
 		useEditor(t, `printf '0123456789     \n' > "$1"`)
-		shareFindRun(t, d, "EDIT F.FOR")
+		shareFindRun(t, d, "EDIT/HOST F.FOR")
 
 		if got := editRecords(t, c, "F.FOR"); len(got) != 1 || got[0] != "0123456789" {
 			t.Errorf("records %q", got)
@@ -195,9 +195,9 @@ func TestEditFixedLines(t *testing.T) {
 	t.Run("text past the record is an error", func(t *testing.T) {
 		useEditor(t, `printf 'FINE\n0123456789X\n' > "$1"`)
 
-		err := d.Dispatch("EDIT F.FOR")
+		err := d.Dispatch("EDIT/HOST F.FOR")
 		if err == nil {
-			t.Fatal("EDIT succeeded")
+			t.Fatal("EDIT/HOST succeeded")
 		}
 
 		for _, want := range []string{"EDIT-E-TOOLONG, line 2 is 11 characters long", "whose records hold 10", "-EDIT-I-KEPT"} {
@@ -246,7 +246,7 @@ func TestEditLeavesFileAlone(t *testing.T) {
 			useEditor(t, tc.script)
 			buf.Reset()
 
-			err := d.Dispatch("EDIT F.TXT")
+			err := d.Dispatch("EDIT/HOST F.TXT")
 
 			if tc.fails == "" {
 				if err != nil {
@@ -254,7 +254,7 @@ func TestEditLeavesFileAlone(t *testing.T) {
 				}
 
 				if !strings.Contains(buf.String(), "EDIT-I-NOCHANGE") {
-					t.Errorf("EDIT said %q", buf.String())
+					t.Errorf("EDIT/HOST said %q", buf.String())
 				}
 			} else if err == nil || !strings.Contains(err.Error(), tc.fails) {
 				t.Errorf("EDIT: %v, want %s", err, tc.fails)
@@ -274,7 +274,7 @@ func TestEditLeavesFileAlone(t *testing.T) {
 	t.Run("an editor that isn't there", func(t *testing.T) {
 		settings.Set(dclcmd.EditorCommandSetting, "no-such-editor-at-all")
 
-		err := d.Dispatch("EDIT F.TXT")
+		err := d.Dispatch("EDIT/HOST F.TXT")
 		if err == nil || !strings.Contains(err.Error(), "EDIT-E-EDITOR") {
 			t.Errorf("EDIT: %v", err)
 		}
@@ -287,7 +287,7 @@ func TestEditLeavesFileAlone(t *testing.T) {
 	t.Run("writing and then failing keeps the text", func(t *testing.T) {
 		useEditor(t, `echo CHANGED > "$1"; exit 1`)
 
-		err := d.Dispatch("EDIT F.TXT")
+		err := d.Dispatch("EDIT/HOST F.TXT")
 		if err == nil || !strings.Contains(err.Error(), "-EDIT-I-KEPT") {
 			t.Fatalf("EDIT: %v", err)
 		}
@@ -299,7 +299,7 @@ func TestEditLeavesFileAlone(t *testing.T) {
 
 	t.Run("writing the same text is writing", func(t *testing.T) {
 		useEditor(t, `sleep 0.01; cp "$1" "$1.new"; mv "$1.new" "$1"`)
-		shareFindRun(t, d, "EDIT F.TXT")
+		shareFindRun(t, d, "EDIT/HOST F.TXT")
 
 		if got := editVersions(t, c, "F.TXT"); got != 2 {
 			t.Errorf("%d versions", got)
@@ -317,10 +317,10 @@ func TestEditNewFile(t *testing.T) {
 
 	// The editor has no file to start with, as vi would show for a new one.
 	useEditor(t, `test -e "$1" && exit 5; exit 0`)
-	shareFindRun(t, d, "EDIT NEW.TXT")
+	shareFindRun(t, d, "EDIT/HOST NEW.TXT")
 
 	if !strings.Contains(buf.String(), "DUA1:[000000]NEW.TXT not created") {
-		t.Errorf("EDIT said %q", buf.String())
+		t.Errorf("EDIT/HOST said %q", buf.String())
 	}
 
 	if got := editVersions(t, c, "NEW.TXT"); got != 0 {
@@ -329,10 +329,10 @@ func TestEditNewFile(t *testing.T) {
 
 	useEditor(t, `echo HELLO > "$1"`)
 	buf.Reset()
-	shareFindRun(t, d, "EDIT NEW.TXT")
+	shareFindRun(t, d, "EDIT/HOST NEW.TXT")
 
 	if !strings.Contains(buf.String(), "NEW.TXT;1 created, 1 line\n") {
-		t.Errorf("EDIT said %q", buf.String())
+		t.Errorf("EDIT/HOST said %q", buf.String())
 	}
 
 	buf.Reset()
@@ -360,21 +360,21 @@ func TestEditScratchName(t *testing.T) {
 	writeHostFile(t, script, `echo "ARGS $*"`+"\n")
 
 	settings.Set(dclcmd.EditorCommandSetting, `sh `+script+` --before "two words" +%file+ --after`)
-	shareFindRun(t, d, "EDIT LOGIN.COM")
+	shareFindRun(t, d, "EDIT/HOST LOGIN.COM")
 
 	out := buf.String()
 	if !strings.Contains(out, "ARGS --before two words +"+scratch+"/govax-edit-") ||
 		!strings.Contains(out, "/login.com+ --after") {
-		t.Errorf("EDIT said %q", out)
+		t.Errorf("EDIT/HOST said %q", out)
 	}
 
 	// Without %file, the file goes last.
 	buf.Reset()
 	settings.Set(dclcmd.EditorCommandSetting, "sh "+script+" --first")
-	shareFindRun(t, d, "EDIT LOGIN.COM")
+	shareFindRun(t, d, "EDIT/HOST LOGIN.COM")
 
 	if !strings.Contains(buf.String(), "ARGS --first "+scratch) {
-		t.Errorf("EDIT said %q", buf.String())
+		t.Errorf("EDIT/HOST said %q", buf.String())
 	}
 }
 
@@ -396,21 +396,21 @@ func TestEditRefused(t *testing.T) {
 	shareFindRun(t, d, "CREATE/DIRECTORY [SUB]")
 
 	cases := []struct{ name, command, says string }{
-		{"a wildcard", "EDIT *.TXT", "AMBIGUOUS"},
-		{"a wildcard matching nothing", "EDIT *.NONE", "not found"},
-		{"a version that isn't there", "EDIT A.TXT;9", "not found"},
-		{"a directory that isn't there", "EDIT [NOPE]A.TXT", ""},
-		{"a directory", "EDIT SUB.DIR", "it is a directory"},
-		{"undefined records", "EDIT UNDEF.DAT", "its records are undefined"},
-		{"a null byte", "EDIT BIN.DAT", "record 1 holds a null byte"},
-		{"a line feed", "EDIT BIN2.DAT", "record 1 holds a line feed"},
+		{"a wildcard", "EDIT/HOST *.TXT", "AMBIGUOUS"},
+		{"a wildcard matching nothing", "EDIT/HOST *.NONE", "not found"},
+		{"a version that isn't there", "EDIT/HOST A.TXT;9", "not found"},
+		{"a directory that isn't there", "EDIT/HOST [NOPE]A.TXT", ""},
+		{"a directory", "EDIT/HOST SUB.DIR", "it is a directory"},
+		{"undefined records", "EDIT/HOST UNDEF.DAT", "its records are undefined"},
+		{"a null byte", "EDIT/HOST BIN.DAT", "record 1 holds a null byte"},
+		{"a line feed", "EDIT/HOST BIN2.DAT", "record 1 holds a line feed"},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			err := d.Dispatch(tc.command)
 			if err == nil {
-				t.Fatal("EDIT succeeded")
+				t.Fatal("EDIT/HOST succeeded")
 			}
 
 			if !strings.Contains(strings.ToLower(err.Error()), strings.ToLower(tc.says)) {
@@ -451,7 +451,7 @@ func TestEditReadOnlyVolume(t *testing.T) {
 	}
 
 	for _, name := range []string{"DUA3:[000000]A.TXT", "DUA3:[000000]NEW.TXT"} {
-		err := d.Dispatch("EDIT " + name)
+		err := d.Dispatch("EDIT/HOST " + name)
 		if err == nil || !strings.Contains(err.Error(), "EDIT-E-READONLY") {
 			t.Errorf("EDIT %s: %v", name, err)
 		}
@@ -484,7 +484,7 @@ func TestEditKeepsProtection(t *testing.T) {
 	}
 
 	useEditor(t, `echo TWO >> "$1"`)
-	shareFindRun(t, d, "EDIT A.TXT")
+	shareFindRun(t, d, "EDIT/HOST A.TXT")
 	buf.Reset()
 	shareFindRun(t, d, "DIRECTORY/FULL A.TXT;2")
 
@@ -520,7 +520,7 @@ func TestEditHostFile(t *testing.T) {
 	}
 
 	if !strings.Contains(buf.String(), "created, 2 lines") {
-		t.Errorf("EDIT said %q", buf.String())
+		t.Errorf("EDIT/HOST said %q", buf.String())
 	}
 }
 
@@ -589,7 +589,7 @@ func TestEditInSubprocess(t *testing.T) {
 
 	editLoad(t, d, "A.TXT", "ONE\n", "/RECORD_FORMAT=VARIABLE")
 	useEditor(t, `echo TWO >> "$1"`)
-	shareFindRun(t, d, "SPAWN EDIT A.TXT")
+	shareFindRun(t, d, "SPAWN EDIT/HOST A.TXT")
 
 	if got := editRecords(t, c, "A.TXT"); strings.Join(got, "|") != "ONE|TWO" {
 		t.Errorf("records %q", got)
@@ -606,7 +606,7 @@ func TestEditMessagesSayItOnce(t *testing.T) {
 	editLoad(t, d, "A.TXT", "ONE\n", "/RECORD_FORMAT=VARIABLE")
 	useEditor(t, `exit 4`)
 
-	err := d.Dispatch("EDIT A.TXT")
+	err := d.Dispatch("EDIT/HOST A.TXT")
 	if err == nil || strings.Count(err.Error(), "exit status 4") != 1 {
 		t.Errorf("EDIT: %v", err)
 	}

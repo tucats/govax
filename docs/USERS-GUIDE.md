@@ -2066,8 +2066,8 @@ host's terminal. A user at any other terminal can't see or type to that
 program, so `SPAWN/HOST` is refused at every terminal except the
 console, whatever the privileges of the user.
 
-`EDIT` runs the editor at the user's own terminal. At the console, that
-is the host's terminal. For a user logged in with an SSH client, govax
+`EDIT/HOST` runs the host editor at the user's own terminal. At the
+console, that is the host's terminal. For a user logged in with an SSH client, govax
 starts the editor on a pseudo-terminal of the host's and connects it to
 the SSH session: what the user types goes to the editor, and what the
 editor displays goes to the user's window. The editor gets the window's
@@ -2077,17 +2077,18 @@ If the connection is lost while the editor runs, the editor receives
 SIGHUP (and is killed 2 seconds later if it is still running), and the
 file is not changed.
 
-`EDIT` is refused at a session that has no terminal, such as one
+`EDIT/HOST` is refused at a session that has no terminal, such as one
 started with `ssh -T`, and at every remote session on Windows, which
 has no pseudo-terminals that govax can use:
 
 ```text
-$ EDIT NOTES.TXT
+$ EDIT/HOST NOTES.TXT
 %GOVAX-E-NOTREMOTE, EDIT is not available on a remote terminal
 ```
 
-While `EDIT` or a `SPAWN/HOST` program that waits is running, the
-other sessions go on running.
+While `EDIT/HOST` or a `SPAWN/HOST` program that waits is running, the
+other sessions go on running. EDT, which runs inside govax, needs
+neither a host terminal nor `SYSPRV`.
 
 A program started with `SPAWN/HOST/NOWAIT` belongs to the session that
 started it. Its output appears at that session's next command or
@@ -2495,7 +2496,7 @@ A container that can't be written is mounted read-only.
 | `vax.console.history` | Whether the command histories for the prompts are kept in each account's login directory (`SYS$LOGIN:GOVAX$HISTORY_DCL.DAT`, `_DEBUG.DAT`, `_ASM.DAT`, readable only by the account) instead of in host files in the root directory. See [Your first session](#your-first-session) for details. | false |
 | `vax.disassemble.symbolic` | Whether the debugger displays instructions with symbolic names by default. | true |
 | `vax.language` | The user's language, as returned by `LIB$GET_USERS_LANGUAGE` when `SYS$LANGUAGE` isn't defined. | the host's locale |
-| `vax.editor.default` | `EDT` or `HOST`, in any case: the editor that `EDIT` runs without `/EDT` or `/HOST`. `SET EDITOR/DEFAULT` changes it. | `HOST` |
+| `vax.editor.default` | `EDT` or `HOST`, in any case: the editor that `EDIT` runs without `/EDT` or `/HOST`. `SET EDITOR/DEFAULT` changes it. | `EDT` |
 | `vax.editor.command` | The host command that `EDIT/HOST` runs. `%file` in the command stands for the file name; if `%file` is absent, the file name is appended. `SET EDITOR` changes the command and saves it in this key. | `vi %file` |
 | `vax.editor.scratch` | The host directory that `EDIT/HOST` works in. A relative path is from the root directory. `SET EDITOR` changes the directory and saves it in this key. | the host's temporary directory |
 
@@ -4253,8 +4254,8 @@ terminal and in a command procedure, where it reads its commands from
 the procedure's lines. `EDIT/HOST` edits the file with an editor on the
 host, as described below. `EDIT` without `/EDT` or `/HOST` runs the
 editor that `SET EDITOR/DEFAULT` chose (the configuration key
-`vax.editor.default`), by default the host editor; when that is the
-host editor, it accepts `/READ_ONLY` alone of EDT's qualifiers, and
+`vax.editor.default`), by default EDT, as on VMS when `EDIT` is
+defined as `EDIT/EDT`; when that is the host editor, it accepts `/READ_ONLY` alone of EDT's qualifiers, and
 receives `%DCL-W-IVQUAL` for the others. `/READONLY`, the old name of
 `/READ_ONLY`, is still accepted.
 
@@ -4919,7 +4920,7 @@ logged in with an SSH client that gave the session a terminal (see
 
 ```text
 $ SET EDITOR/COMMAND="vim -n %file"
-$ EDIT HELLO.FOR
+$ EDIT/HOST HELLO.FOR
 %EDIT-S-CREATED, DUA1:[WORK]HELLO.FOR;2 created, 12 lines
 ```
 

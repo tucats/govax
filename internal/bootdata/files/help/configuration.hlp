@@ -402,7 +402,7 @@
        vax.editor.default            EDT or HOST (in any case): the
                                      editor that EDIT runs without /EDT
                                      or /HOST.  SET EDITOR/DEFAULT changes
-                                     it.  Default HOST.
+                                     it.  Default EDT.
 
        vax.editor.scratch            The host directory in which
                                      EDIT/HOST works.  SET EDITOR/SCRATCH

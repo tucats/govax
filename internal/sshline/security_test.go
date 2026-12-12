@@ -65,7 +65,7 @@ func TestSSHUnprivileged(t *testing.T) {
 		// Host files, host programs, and containers: the host's gate.
 		{`TYPE "/etc/hosts"`, rmsPriv},
 		{`SPAWN/HOST ls`, "%GOVAX-E-NOTREMOTE, SPAWN/HOST is not available on a remote terminal"},
-		{`EDIT X.TXT`, noPriv},
+		{`EDIT/HOST X.TXT`, noPriv},
 		{`MOUNT DUA3: "/tmp/govax-probe.dsk"`, noPriv},
 		{`INITIALIZE/CONTAINER "/tmp/govax-probe.dsk" /DEVICE=RX50 PROBE`, noPriv},
 		{`SET DEFAULT "/tmp"`, "%GOVAX-E-HOSTDEF"},

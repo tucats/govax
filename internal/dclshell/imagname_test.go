@@ -29,7 +29,7 @@ func TestPseudoImage(t *testing.T) {
 		"SET_COMMAND":      "CDU",
 		"EDIT_EDT":         "EDT",
 		"EDIT_HOST":        "TPU",
-		"EDIT":             "TPU", // with vax.editor.default unset, HOST
+		"EDIT":             "EDT", // with vax.editor.default unset, EDT
 	} {
 		if got := pseudoImage(active); got != want {
 			t.Errorf("pseudoImage(%q) = %q, want %q", active, got, want)

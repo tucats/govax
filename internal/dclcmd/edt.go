@@ -29,8 +29,9 @@ const (
 )
 
 // defaultEditor is the editor a bare EDIT runs with nothing configured:
-// the host's, until EDT is complete (Phase 172 makes it EDT, VMS's).
-const defaultEditor = EditorHost
+// EDT (docs/planning/PHASE-166 - EDT plan and core.md, Decision 14, done
+// in Phase 172).
+const defaultEditor = EditorEDT
 
 // ParseEditorDefault reads a value of EditorDefaultSetting, for the
 // configuration's audit and SET EDITOR/DEFAULT: EDT or HOST, in any case,

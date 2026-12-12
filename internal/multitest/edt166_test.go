@@ -224,10 +224,10 @@ func TestEDTInProcedure(t *testing.T) {
 	}
 }
 
-// TestEditChoosesEditor: a bare EDIT runs the host editor by default,
-// which refuses EDT's qualifiers but /READ_ONLY, and EDT once SET
-// EDITOR/DEFAULT names it; SHOW EDITOR says which; EDIT/EDT/RECOVER with
-// no journal is EDT's OPENIN. SET EDITOR is the operator's on a
+// TestEditChoosesEditor: a bare EDIT runs EDT by default (Phase 172), and
+// the host editor once SET EDITOR/DEFAULT names it, which refuses EDT's
+// qualifiers but /READ_ONLY; SHOW EDITOR says which; EDIT/EDT/RECOVER
+// with no journal is EDT's OPENIN. SET EDITOR is the operator's on a
 // multiuser system (TestSystemMode), so the console gives it.
 func TestEditChoosesEditor(t *testing.T) {
 	if testproc.Isolate(t) {
@@ -243,14 +243,15 @@ func TestEditChoosesEditor(t *testing.T) {
 
 	r := l.RunScript(`
 		WAIT INPUT
+		TYPE "SHOW EDITOR"
+		WAIT "Default editor:     EDT (the default)"
+		WAIT INPUT
 		TYPE "EDIT/OUTPUT=X.TXT LETTER.TXT"
-		WAIT "IVQUAL"
+		WAIT INPUT
+		TYPE "QUIT"
 		WAIT INPUT
 		TYPE "EDIT/EDT/RECOVER LETTER.TXT"
 		WAIT "OPENIN"
-		WAIT INPUT
-		TYPE "SHOW EDITOR"
-		WAIT "Default editor:     HOST (the default)"
 		WAIT INPUT
 	`)
 	if !r.OK() {
@@ -260,7 +261,9 @@ func TestEditChoosesEditor(t *testing.T) {
 	out := decodeCapture(t, r.Capture)
 
 	for _, want := range []string{
-		"%DCL-W-IVQUAL, unrecognized qualifier - check validity, spelling, and placement\r\n \\OUTPUT\\",
+		// EDT, by default: its start on a new file, its prompt, and QUIT
+		// taken.
+		"EDIT/OUTPUT=X.TXT LETTER.TXT\r\n\rInput file does not exist\r\n[EOB]\r\n\r*QUIT",
 		"%EDT-F-OPENIN, error opening DUA1:[ALICE]LETTER.JOU; as input\r\n-RMS-E-FNF, file not found",
 	} {
 		if !strings.Contains(out, want) {
@@ -273,17 +276,16 @@ func TestEditChoosesEditor(t *testing.T) {
 		t.Errorf("SET EDITOR/DEFAULT=EDX said %q", got)
 	}
 
-	if got := s.Dispatch("SET EDITOR/DEFAULT=edt"); got != "" {
-		t.Errorf("SET EDITOR/DEFAULT=edt said %q", got)
+	if got := s.Dispatch("SET EDITOR/DEFAULT=host"); got != "" {
+		t.Errorf("SET EDITOR/DEFAULT=host said %q", got)
 	}
 
 	r = l.RunScript(`
 		TYPE "SHOW EDITOR"
-		WAIT "Default editor:     EDT"
+		WAIT "Default editor:     HOST"
 		WAIT INPUT
 		TYPE "EDIT/OUTPUT=X.TXT LETTER.TXT"
-		WAIT INPUT
-		TYPE "QUIT"
+		WAIT "IVQUAL"
 		WAIT INPUT
 		TYPE "LOGOUT"
 		WAIT END
@@ -292,11 +294,10 @@ func TestEditChoosesEditor(t *testing.T) {
 		t.Fatalf("%v\n%s", r.Failures, r.Capture)
 	}
 
-	// EDT, by default now: its start on a new file, its prompt, and QUIT
-	// taken.
+	// The host editor refuses EDT's qualifiers.
 	if out := decodeCapture(t, r.Capture); !strings.Contains(out,
-		"EDIT/OUTPUT=X.TXT LETTER.TXT\r\n\rInput file does not exist\r\n[EOB]\r\n\r*QUIT") {
-		t.Errorf("EDIT didn't run EDT:\n%s", r.Capture)
+		"%DCL-W-IVQUAL, unrecognized qualifier - check validity, spelling, and placement\r\n \\OUTPUT\\") {
+		t.Errorf("EDIT/OUTPUT under HOST:\n%s", r.Capture)
 	}
 }
 
