@@ -1,6 +1,6 @@
 # Phase 167 — EDT: line mode
 
-**Status:** planned 2026-12-11; begun 2026-12-11 (subtasks 1 to 3 done
+**Status:** planned 2026-12-11; begun 2026-12-11 (subtasks 1 to 4 done
 2026-12-11).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
@@ -74,6 +74,7 @@ missing (it says so), and the help (Phase 171).
    without `ErrNoRoom`; COPY, MOVE (X02), DELETE, REPLACE (both forms,
    and nothing deleted), `/DUPLICATE`, `/QUERY` with its prompt,
    answers, and complaint; each report and the line shown after.
+   (done 2026-12-11)
 5. **Search and substitution** (Decision 4): the session's search
    state; SET and SHOW SEARCH's five matchings over the Multinational
    set, BOUNDED kept; SUBSTITUTE with omitted strings, delimiters,
@@ -614,8 +615,9 @@ waits). It answers what the first run left open:
 Subtask 1 is done: the three runs' findings and the decisions are
 above, and subtasks 2 to 10 are rewritten from them. Subtask 2 is done
 (ranges as lists of lines, the command line, the command and qualifier
-tables), and subtask 3 (buffers: FIND, CLEAR, SHOW BUFFER); subtask 4
-(numbering, COPY, MOVE, DELETE, REPLACE) is next.
+tables), subtask 3 (buffers: FIND, CLEAR, SHOW BUFFER), and subtask 4
+(numbering, COPY, MOVE, DELETE, REPLACE, `/QUERY`); subtask 5 (search
+and substitution) is next.
 
 For the author to try (subtask 2), again after the fix of 2026-12-11
 (the progress log): at a govax terminal, `EDIT/EDT` a file of some
@@ -738,3 +740,31 @@ start it again.
   keep a match) are in DEVIATIONS.md's Phase 167 entry; Phase 166's
   entry marks its "string found from the line's start" resolved for
   FIND.
+- Subtask 4 done. `buffer.Numbering` never fails: where no step down to
+  0.00001 fits, the new lines take 0.00001 steps, and `Insert` numbers
+  the lines after them up as far as they must go (`numberUp`), N01's
+  numbers exactly; `ErrNoRoom`, `CopyTo`, `MoveTo`, and `ErrOverlap` are
+  gone (COPY into its own range is allowed, C01; MOVE into it a no-op,
+  X02). `DeleteLines` removes a range's lines that aren't a span.
+  `Insert` and `Split` return no error.
+- New file `internal/edt/copy.go`: COPY and MOVE (`transfer`: the source,
+  `[=b] [range]`, the current line with neither, the buffer with a
+  buffer alone; TO and its target, a range's first line or a buffer's
+  current line, "Error in range specification" with no TO; the target
+  made the current line, its buffer current), `/DUPLICATE` and its "No
+  times", DELETE and REPLACE (`removeRange`: the line after the range
+  current and shown, the range's first when nothing went; DELETE at
+  `[EOB]` says "1 line deleted"; REPLACE with nothing deleted leaves the
+  text after `;` as the next command), and `/QUERY` (`query`: the line,
+  `?`, Y, N, A, Q, the complaint).
+- Two range rules the captures showed: a range running backwards (`2
+  THRU 4` with no 2 or 3 and the 4 the line before 4.1) is no lines for
+  every command but TYPE (M01, D01), and a `THRU n` end is found by
+  reading on to the first line numbered above n (`buffer.After`), so
+  SHOW BUFFER's count of lines read is VMS's (P01's `11*`, N01's
+  `1370*`).
+- Tests: `copy_test.go` replays N01 (but its Ctrl/C'd TYPE WHOLE, which
+  reads the whole file), N02, C01, C02, M01 (but its `N`, NEXT, subtask
+  5's), D01, P01, and X02; `buffer`'s tests cover the numbering up and
+  `DeleteLines`. The unconfirmed rules are in DEVIATIONS.md's Phase 167
+  entry.

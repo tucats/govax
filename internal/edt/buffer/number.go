@@ -1,7 +1,6 @@
 package buffer
 
 import (
-	"errors"
 	"strconv"
 	"strings"
 )
@@ -11,8 +10,8 @@ import (
 // as a float, whose 0.1 isn't exact) by holding the number as a count of
 // FractionDigits-th parts of 1: 2.11 is 211000.
 //
-// How many fraction digits VMS's EDT keeps is unconfirmed; five allows
-// INSERT's steps down to 0.00001 (the phase doc's subtask 3).
+// EDT keeps five fraction digits: INSERT's steps go down to 0.00001
+// (testdata/edt167's N01).
 type Number int64
 
 // FractionDigits is how many decimal places a Number holds.
@@ -23,11 +22,6 @@ const One Number = 100000
 
 // Smallest is the smallest step between two line numbers, 0.00001.
 const Smallest Number = 1
-
-// ErrNoRoom says no line numbers are left between two lines for the lines
-// to go between them, even at the smallest step. What VMS's EDT does then
-// is unconfirmed.
-var ErrNoRoom = errors.New("no line numbers left between the lines")
 
 // Whole is the line number n.
 func Whole(n int) Number { return Number(n) * One }
@@ -138,42 +132,42 @@ func (n Number) Column() string {
 }
 
 // Numbering gives the numbers for count lines going between a line
-// numbered prev and one numbered next, as INSERT numbers them (A.5): the
-// numbers after prev in the largest step of 1, 0.1, 0.01, ... that keeps
-// them all below next. With no line before, prev is 0; with no line
-// after (hasNext false), the step is 1. Past 0.01 the smaller steps are
-// unconfirmed, and so are numbers that start from a prev with more
-// places than the step (2.15 and then 2.25).
-func Numbering(prev, next Number, hasNext bool, count int) ([]Number, error) {
+// numbered prev and one numbered next, as INSERT numbers them (A.5,
+// testdata/edt167's N01 and N02): the numbers after prev in the largest
+// step of 1, 0.1, 0.01, ... that keeps them all below next, counted on
+// from prev itself (after 2.11, lines before 3 are 2.21 and 2.31). With
+// no line before, prev is 0; with no line after (hasNext false), the step
+// is 1. When not even a step of 0.00001 fits, the lines still take that
+// step, and reach or pass next: the buffer then numbers the lines after
+// them up (Buffer.Insert), as EDT does, with no message.
+func Numbering(prev, next Number, hasNext bool, count int) []Number {
 	if count <= 0 {
-		return nil, nil
+		return nil
 	}
 
-	step, err := chooseStep(prev, next, hasNext, count)
-	if err != nil {
-		return nil, err
-	}
+	step := chooseStep(prev, next, hasNext, count)
 
 	nums := make([]Number, count)
 	for i := range nums {
 		nums[i] = prev + Number(i+1)*step
 	}
 
-	return nums, nil
+	return nums
 }
 
 // chooseStep is Numbering's step: the largest power of ten, from 1 down to
-// Smallest, that fits count lines between prev and next.
-func chooseStep(prev, next Number, hasNext bool, count int) (Number, error) {
+// Smallest, that fits count lines between prev and next, Smallest if none
+// does.
+func chooseStep(prev, next Number, hasNext bool, count int) Number {
 	if !hasNext {
-		return One, nil
+		return One
 	}
 
 	for step := One; step >= Smallest; step /= 10 {
 		if prev+Number(count)*step < next {
-			return step, nil
+			return step
 		}
 	}
 
-	return 0, ErrNoRoom
+	return Smallest
 }

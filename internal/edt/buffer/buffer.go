@@ -1,6 +1,6 @@
 package buffer
 
-import "errors"
+import "sort"
 
 // Line is one line of a buffer: its EDT line number and its text, the
 // bytes of a record in the DEC Multinational Character Set.
@@ -16,10 +16,6 @@ type Line struct {
 // read. The file layer numbers the lines it gives (1, 2, 3, or a file's
 // sequence numbers).
 type Source func() (Line, bool)
-
-// ErrOverlap says a range was to be moved or copied to a place inside
-// itself. What VMS's EDT says then is Phase 167's probe's.
-var ErrOverlap = errors.New("destination is inside the range")
 
 // Buffer is one of EDT's text buffers: its lines, in order of their
 // numbers, and its current line.
@@ -142,6 +138,20 @@ func (b *Buffer) AtOrAfter(n Number) int {
 	return len(b.lines)
 }
 
+// After is the index of the first line numbered above n, the end if
+// there is none. A range's end, 2 THRU n, is the line before it: EDT
+// reads on to the line after the last numbered n or less, as SHOW
+// BUFFER's count of lines read shows (testdata/edt167's N01 and P01).
+func (b *Buffer) After(n Number) int {
+	for i := 0; b.ensure(i); i++ {
+		if b.lines[i].Num > n {
+			return i
+		}
+	}
+
+	return len(b.lines)
+}
+
 // Current is the current line's index; the end ([EOB]) is Len().
 func (b *Buffer) Current() int { return b.cur }
 
@@ -155,31 +165,15 @@ func (b *Buffer) SetCurrent(i int) { b.cur = b.Clamp(i) }
 // line), numbered as INSERT numbers them, and reports the first one's
 // index. The current line stays the line it was (A.5: the line inserted
 // before).
-func (b *Buffer) Insert(at int, texts []string) (int, error) {
-	lines := make([]Line, len(texts))
-	for i, t := range texts {
-		lines[i].Text = t
-	}
-
-	return b.insertLines(at, lines)
-}
-
-// insertLines puts lines before line at, numbering them for their place,
-// and reports the first one's index.
-func (b *Buffer) insertLines(at int, lines []Line) (int, error) {
+func (b *Buffer) Insert(at int, texts []string) int {
 	at = b.Clamp(at)
-	if len(lines) == 0 {
-		return at, nil
+	if len(texts) == 0 {
+		return at
 	}
 
-	nums, err := b.numbersAt(at, len(lines))
-	if err != nil {
-		return at, err
-	}
-
-	added := make([]Line, len(lines))
-	for i, l := range lines {
-		added[i] = Line{Num: nums[i], Text: l.Text}
+	added := make([]Line, len(texts))
+	for i, num := range b.numbersAt(at, len(texts)) {
+		added[i] = Line{Num: num, Text: texts[i]}
 	}
 
 	b.lines = append(b.lines[:at], append(added, b.lines[at:]...)...)
@@ -188,12 +182,14 @@ func (b *Buffer) insertLines(at int, lines []Line) (int, error) {
 		b.cur += len(added)
 	}
 
-	return at, nil
+	b.numberUp(at + len(added))
+
+	return at
 }
 
 // numbersAt numbers count lines going before line at, whose index is
 // already in the buffer or its end.
-func (b *Buffer) numbersAt(at, count int) ([]Number, error) {
+func (b *Buffer) numbersAt(at, count int) []Number {
 	var prev Number
 	if at > 0 {
 		prev = b.lines[at-1].Num
@@ -204,6 +200,24 @@ func (b *Buffer) numbersAt(at, count int) ([]Number, error) {
 	}
 
 	return Numbering(prev, 0, false, count)
+}
+
+// numberUp gives line i, and the lines after it as far as needed, the
+// number after the line before's where theirs isn't above it: where no
+// numbers were left for lines put between two others, EDT numbers the
+// lines after them up by 0.00001 (testdata/edt167's N01: three lines put
+// before 4.00112, after 4.00111, are 4.00112 to 4.00114, and 4.00112 and
+// 4.00113 become 4.00115 and 4.00116). It reads the input only as far as
+// a line it moves needs.
+func (b *Buffer) numberUp(i int) {
+	for ; i > 0 && b.ensure(i); i++ {
+		want := b.lines[i-1].Num + Smallest
+		if b.lines[i].Num >= want {
+			return
+		}
+
+		b.lines[i].Num = want
+	}
 }
 
 // Append adds lines at the end of the buffer with the numbers they have,
@@ -236,67 +250,35 @@ func (b *Buffer) Delete(from, to int) []Line {
 	return removed
 }
 
+// DeleteLines removes the lines indices names, in any order (a range's
+// lines need not be a span: ALL's, AND's), and returns them in the
+// buffer's order. The current line stays where it was, or, if it was
+// removed, becomes the line after it.
+func (b *Buffer) DeleteLines(indices []int) []Line {
+	sorted := append([]int(nil), indices...)
+	sort.Sort(sort.Reverse(sort.IntSlice(sorted)))
+
+	var removed []Line
+
+	last := -1
+
+	for _, i := range sorted {
+		if i == last || !b.ensure(i) {
+			continue
+		}
+
+		last = i
+		removed = append(b.Delete(i, i+1), removed...)
+	}
+
+	return removed
+}
+
 // Clear empties the buffer, its input included, the current line the end.
 func (b *Buffer) Clear() {
 	b.lines = nil
 	b.source = nil
 	b.cur = 0
-}
-
-// CopyTo puts a copy of lines from up to to before line at of dst (which
-// may be b), numbered for their new place, and reports the first copy's
-// index in dst. A place inside the range itself is ErrOverlap.
-func (b *Buffer) CopyTo(from, to int, dst *Buffer, at int) (int, error) {
-	from, to = b.Clamp(from), b.Clamp(to)
-
-	if dst == b {
-		at = b.Clamp(at)
-		if at > from && at < to {
-			return at, ErrOverlap
-		}
-	}
-
-	return dst.insertLines(at, b.Lines(from, to))
-}
-
-// MoveTo moves lines from up to to before line at of dst (which may be
-// b), numbered for their new place, and reports the first one's index in
-// dst. A place inside the range itself is ErrOverlap. A move that fails
-// for want of line numbers moves nothing.
-func (b *Buffer) MoveTo(from, to int, dst *Buffer, at int) (int, error) {
-	from, to = b.Clamp(from), b.Clamp(to)
-	at = dst.Clamp(at)
-
-	if from >= to {
-		return at, nil
-	}
-
-	if dst == b {
-		if at > from && at < to {
-			return at, ErrOverlap
-		}
-
-		if at == from || at == to {
-			// The lines are where they are going.
-			return from, nil
-		}
-	}
-
-	// Kept to put back if the lines can't be numbered in their new place.
-	lines, cur := append([]Line(nil), b.lines...), b.cur
-
-	moved := b.Delete(from, to)
-
-	if dst == b && at > from {
-		at -= to - from
-	}
-
-	first, err := dst.insertLines(at, moved)
-	if err != nil {
-		b.lines, b.cur = lines, cur
-	}
-
-	return first, err
 }
 
 // SetText replaces line i's text, keeping its number.
@@ -340,21 +322,16 @@ func (b *Buffer) DeleteText(i, col, n int) string {
 // the text before col, and a new line after it, numbered as INSERT would
 // number it, takes the rest. The current line, if it was i, stays i.
 // Which part keeps the number is unconfirmed (Phase 168's probe).
-func (b *Buffer) Split(i, col int) error {
+func (b *Buffer) Split(i, col int) {
 	if !b.ensure(i) {
-		return nil
+		return
 	}
 
 	t := b.lines[i].Text
 	col = column(col, len(t))
 
-	if _, err := b.insertLines(i+1, []Line{{Text: t[col:]}}); err != nil {
-		return err
-	}
-
+	b.Insert(i+1, []string{t[col:]})
 	b.lines[i].Text = t[:col]
-
-	return nil
 }
 
 // Join appends line i+1's text to line i's and removes line i+1; line i

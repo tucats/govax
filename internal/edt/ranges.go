@@ -261,8 +261,11 @@ func (s *session) rangeItem(sc *scanner, b *buffer.Buffer) (lineList, bool, *cmd
 			return lineList{}, false, err
 		}
 
-		// A range backwards is its first line (TYPE 5 THRU 2).
+		// A range backwards is its first line for TYPE (TYPE 5 THRU 2),
+		// and no lines for the others (testdata/edt167's M01: MOVE 2
+		// THRU 4 TO 3 with neither 2 nor 3, the 4 the line before 4.1).
 		r.lines = spanOf(first, max(last, first))
+		r.missing = last < first
 
 	case "FOR":
 		n, err := count(sc)
@@ -406,14 +409,21 @@ func (s *session) line(sc *scanner, b *buffer.Buffer, from int, asEnd bool) (int
 			return 0, false, &cmdError{msg: errUnexpected, pos: start}
 		}
 
+		if asEnd {
+			// The last line numbered n or less; before the buffer's
+			// first line, the range runs backwards (D01's DELETE 1 THRU
+			// 3 with 6 the first line).
+			if i = b.After(n) - 1; i < 0 {
+				return -1, false, nil
+			}
+
+			break
+		}
+
 		i = b.AtOrAfter(n)
 
 		l, found := b.Line(i)
 		number = !found || l.Num != n
-
-		if asEnd && number {
-			i--
-		}
 
 	case c == '.':
 		sc.pos++

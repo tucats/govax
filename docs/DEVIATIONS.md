@@ -3652,4 +3652,17 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     command" (no caret) for any qualifier a command doesn't take, as FIND `/STAY`;
     only FIND leaves its match for the next command's string search to begin after
     (any other command's next search begins at the current line's start).
+  - **Copying, moving, and deleting** (subtask 4): TO is a whole word; COPY
+    `/DUPLICATE:n` of several lines puts the range n times in a row, and `/DUPLICATE:1`
+    adds no "1 times"; after a COPY or MOVE of no lines the target is still the
+    current line, in its buffer; MOVE's and REPLACE's "String was not found" are said
+    as COPY's (alone) and DELETE's (with the current line); `/QUERY` takes any
+    shortening of YES, NO, ALL, and QUIT, a Ctrl/C is another answer it can't take,
+    and a procedure's end is Q; a range running backwards (`5 THRU 2`, both lines
+    there) is no lines for every command but TYPE, as one of numbers naming no lines
+    is; REPLACE with no range at `[EOB]` deletes nothing ("No lines deleted", where
+    DELETE says "1 line deleted"); a REPLACE of a range not a span (ALL, AND) puts
+    the new lines before the line after the last; where lines are numbered up past
+    lines with equal numbers (RESEQUENCE `/SEQUENCE:0:0`), every equal line after is
+    numbered up.
 - **Status**: open.

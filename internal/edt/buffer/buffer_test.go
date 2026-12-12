@@ -1,7 +1,6 @@
 package buffer
 
 import (
-	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -111,10 +110,7 @@ func TestNumbering(t *testing.T) {
 				next = num(t, tt.next)
 			}
 
-			nums, err := Numbering(num(t, tt.prev), next, tt.next != "", tt.count)
-			if err != nil {
-				t.Fatal(err)
-			}
+			nums := Numbering(num(t, tt.prev), next, tt.next != "", tt.count)
 
 			got := make([]string, len(nums))
 			for i, n := range nums {
@@ -127,8 +123,9 @@ func TestNumbering(t *testing.T) {
 		})
 	}
 
-	if _, err := Numbering(num(t, "1"), num(t, "1.00001"), true, 1); !errors.Is(err, ErrNoRoom) {
-		t.Errorf("no room: err %v, want ErrNoRoom", err)
+	// No room: the smallest step, past next (N01).
+	if got := Numbering(num(t, "1"), num(t, "1.00001"), true, 2); len(got) != 2 || got[1].String() != "1.00002" {
+		t.Errorf("no room: %v", got)
 	}
 }
 
@@ -227,10 +224,7 @@ func TestInsert(t *testing.T) {
 			b := filled()
 			b.SetCurrent(tt.cur)
 
-			first, err := b.Insert(tt.at, tt.texts)
-			if err != nil {
-				t.Fatal(err)
-			}
+			first := b.Insert(tt.at, tt.texts)
 
 			if got := numbers(b); got != tt.want {
 				t.Errorf("lines %s, want %s", got, tt.want)
@@ -260,9 +254,7 @@ func TestInsertAgain(t *testing.T) {
 	}
 
 	for _, s := range steps {
-		if _, err := b.Insert(s.at, []string{"x"}); err != nil {
-			t.Fatal(err)
-		}
+		b.Insert(s.at, []string{"x"})
 
 		if got := numbers(b); !strings.HasPrefix(got, s.want) {
 			t.Errorf("lines %s, want %s ...", got, s.want)
@@ -270,17 +262,31 @@ func TestInsertAgain(t *testing.T) {
 	}
 }
 
+// TestInsertNoRoom is testdata/edt167's N01: lines put where no step
+// fits take 0.00001 steps, and the lines after are numbered up as far as
+// they must be.
 func TestInsertNoRoom(t *testing.T) {
 	t.Parallel()
 
 	b := New(Main)
-	b.Append(Line{Num: Whole(1), Text: "a"}, Line{Num: Whole(1) + Smallest, Text: "b"})
-
-	if _, err := b.Insert(1, []string{"x"}); !errors.Is(err, ErrNoRoom) {
-		t.Errorf("err %v, want ErrNoRoom", err)
+	for _, n := range []string{"4.0011", "4.00111", "4.00112", "4.00113", "4.0012", "4.0013"} {
+		b.Append(Line{Num: num(t, n), Text: "o"})
 	}
 
-	if got := numbers(b); got != "1:a 1.00001:b" {
+	b.Insert(2, []string{"x", "y", "z"})
+
+	want := "4.0011:o 4.00111:o 4.00112:x 4.00113:y 4.00114:z 4.00115:o 4.00116:o 4.0012:o 4.0013:o"
+	if got := numbers(b); got != want {
+		t.Errorf("lines %s\nwant  %s", got, want)
+	}
+
+	// A run reaching the next line moves it too.
+	b = New(Main)
+	b.Append(Line{Num: Whole(1), Text: "a"}, Line{Num: Whole(1) + Smallest, Text: "b"},
+		Line{Num: Whole(1) + 2*Smallest, Text: "c"}, Line{Num: Whole(2), Text: "d"})
+	b.Insert(1, []string{"x"})
+
+	if got := numbers(b); got != "1:a 1.00001:x 1.00002:b 1.00003:c 2:d" {
 		t.Errorf("lines %s", got)
 	}
 }
@@ -333,80 +339,20 @@ func TestDelete(t *testing.T) {
 	}
 }
 
-func TestCopyAndMove(t *testing.T) {
+// TestDeleteLines removes lines not in a span, the current line becoming
+// the line after one removed.
+func TestDeleteLines(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name     string
-		move     bool
-		from, to int
-		other    bool // to PASTE rather than within MAIN
-		at       int
-		main     string
-		paste    string
-		err      error
-	}{
-		{name: "copy to paste", from: 1, to: 3, other: true, main: "1:a 2:b 3:c 4:d 5:e", paste: "1:b 2:c"},
-		{name: "move to paste", move: true, from: 1, to: 3, other: true, main: "1:a 4:d 5:e", paste: "1:b 2:c"},
-		{name: "copy down", from: 0, to: 2, at: 3, main: "1:a 2:b 3:c 3.1:a 3.2:b 4:d 5:e"},
-		{name: "copy up", from: 3, to: 5, at: 0, main: "0.1:d 0.2:e 1:a 2:b 3:c 4:d 5:e"},
-		{name: "copy to the end", from: 0, to: 1, at: 99, main: "1:a 2:b 3:c 4:d 5:e 6:a"},
-		{name: "move down", move: true, from: 0, to: 2, at: 4, main: "3:c 4:d 4.1:a 4.2:b 5:e"},
-		{name: "move up", move: true, from: 3, to: 5, at: 1, main: "1:a 1.1:d 1.2:e 2:b 3:c"},
-		{name: "move to the end", move: true, from: 0, to: 1, at: 99, main: "2:b 3:c 4:d 5:e 6:a"},
-		{name: "move in place", move: true, from: 1, to: 3, at: 3, main: "1:a 2:b 3:c 4:d 5:e"},
-		{name: "copy into itself", from: 1, to: 4, at: 2, main: "1:a 2:b 3:c 4:d 5:e", err: ErrOverlap},
-		{name: "move into itself", move: true, from: 1, to: 4, at: 2, main: "1:a 2:b 3:c 4:d 5:e", err: ErrOverlap},
+	b := filled()
+	b.SetCurrent(1)
+
+	removed := b.DeleteLines([]int{3, 1, 3})
+	if len(removed) != 2 || removed[0].Text != "b" || removed[1].Text != "d" {
+		t.Errorf("removed %v", removed)
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			set := NewSet()
-			main := set.Current()
-			given := 0
-			main.SetSource(source(&given, "a", "b", "c", "d", "e"))
-
-			dst := main
-			if tt.other {
-				dst = set.Get(Paste)
-			}
-
-			op := main.CopyTo
-			if tt.move {
-				op = main.MoveTo
-			}
-
-			if _, err := op(tt.from, tt.to, dst, tt.at); !errors.Is(err, tt.err) {
-				t.Fatalf("err %v, want %v", err, tt.err)
-			}
-
-			if got := numbers(main); got != tt.main {
-				t.Errorf("MAIN %s, want %s", got, tt.main)
-			}
-
-			if got := numbers(set.Get(Paste)); got != tt.paste {
-				t.Errorf("PASTE %s, want %s", got, tt.paste)
-			}
-		})
-	}
-}
-
-// TestMoveNoRoom: a move whose lines can't be numbered moves nothing.
-func TestMoveNoRoom(t *testing.T) {
-	t.Parallel()
-
-	b := New(Main)
-	b.Append(Line{Num: Whole(1), Text: "a"}, Line{Num: Whole(1) + Smallest, Text: "b"},
-		Line{Num: Whole(2), Text: "c"})
-	b.SetCurrent(2)
-
-	if _, err := b.MoveTo(2, 3, b, 1); !errors.Is(err, ErrNoRoom) {
-		t.Fatalf("err %v, want ErrNoRoom", err)
-	}
-
-	if got := numbers(b); got != "1:a 1.00001:b 2:c" || b.Current() != 2 {
+	if got := numbers(b); got != "1:a 3:c 5:e" || b.Current() != 1 {
 		t.Errorf("lines %s, current %d", got, b.Current())
 	}
 }
@@ -438,9 +384,7 @@ func TestText(t *testing.T) {
 	// Split line 1 after "Dear", then join it again.
 	b.SetCurrent(2)
 
-	if err := b.Split(0, 4); err != nil {
-		t.Fatal(err)
-	}
+	b.Split(0, 4)
 
 	if got := numbers(b); got != "1:Dear 1.1: Pat 2:b 3:c 4:d 5:e" || b.Current() != 3 {
 		t.Errorf("split: %s, current %d", got, b.Current())

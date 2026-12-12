@@ -1,7 +1,6 @@
 package edt
 
 import (
-	"errors"
 	"strconv"
 	"strings"
 
@@ -37,10 +36,6 @@ const (
 	// errNotHere is a qualifier EDT knows given to a command that doesn't
 	// take it (testdata/edt167's F01: FIND /STAY), said with no caret.
 	errNotHere = "Invalid option for that command"
-
-	// errNoRoom is INSERT's when no line numbers are left between two
-	// lines (govax's text, unconfirmed).
-	errNoRoom = "No room for the lines inserted"
 )
 
 // cmdError is a command EDT can't take: its reason, and the index in the
@@ -179,20 +174,20 @@ type lineCommand struct {
 var lineCommands = []lineCommand{
 	{"CHANGE", 1, nil},
 	{"CLEAR", 2, (*session).clearCommand},
-	{"COPY", 2, nil},
+	{"COPY", 2, (*session).copyCommand},
 	{"DEFINE", 3, nil},
-	{"DELETE", 1, nil},
+	{"DELETE", 1, (*session).deleteCommand},
 	{"EXIT", 2, (*session).exitCommand},
 	{"FILL", 3, nil},
 	{"FIND", 1, (*session).findCommand},
 	{"HELP", 1, nil},
 	{"INCLUDE", 3, nil},
 	{"INSERT", 1, (*session).insertCommand},
-	{"MOVE", 1, nil},
+	{"MOVE", 1, (*session).moveCommand},
 	{"NEXT", 1, nil},
 	{"PRINT", 1, nil},
 	{"QUIT", 4, (*session).quitCommand},
-	{"REPLACE", 1, nil},
+	{"REPLACE", 1, (*session).replaceCommand},
 	{"RESEQUENCE", 3, nil},
 	{"SET", 2, (*session).setCommand},
 	{"SHOW", 2, (*session).showCommand},
@@ -604,9 +599,7 @@ func (s *session) insertCommand(sc *scanner) (bool, *cmdError) {
 		}
 	}
 
-	if _, err := b.Insert(b.Current(), texts); errors.Is(err, buffer.ErrNoRoom) {
-		s.write(errNoRoom + "\n")
-	}
+	b.Insert(b.Current(), texts)
 
 	s.showLine(b, b.Current(), 0)
 
