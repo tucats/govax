@@ -1120,3 +1120,10 @@ Unconfirmed in subtask 7:
   - CLAUDE.md: Phase 171 done, Phase 172 next; `internal/edt`'s entry
     names the phase's files and `TestEDT171Oracle`. PLAN.md: 171 done.
   - Subtask 8 done, and the phase with it.
+- The author's hands-on check of HELP from keypad mode's COMMAND, at a
+  real terminal: GOLD 7, `HELP JOURNAL`, and ENTER scrolled the help up
+  in normal video, `Press return to continue` in reverse video, and
+  RETURN drew the screen again as it was before GOLD 7, as VMS's H06
+  showed. RETURN at the `Command:` prompt goes into the command as `^M`,
+  and the typed command is in reverse video, both as on VMS (edt170b's
+  P01 and F01, edt171c's H06).
