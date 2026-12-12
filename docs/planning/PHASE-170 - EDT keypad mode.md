@@ -1,8 +1,7 @@
 # Phase 170 — EDT: keypad mode
 
-**Status:** planned 2026-12-11; subtasks 1 to 11 done 2026-12-12. The
-author's hands-on check at Terminal.app and iTerm2 ("Where things
-stand") is still to run.
+**Status:** done 2026-12-12 (subtasks 1 to 11, and the author's
+hands-on check at Terminal.app).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -55,7 +54,7 @@ Rewritten 2026-12-12 from the probe's run (Decisions 1 to 11).
    24 × 80 on the simh VAX): each function's screen and cursor, the
    CHNGCASE chart's rows, GOLD counts and GOLD minus, SUBS's steps,
    Ctrl/K's dialogue, SHOW KEY's texts for the presets, SPECINS, the
-   prompts, and the HELP screens' layout (not their text, Decision 11).
+   prompts, and the HELP screens' layout (not their text, Decision 11ddd).
    Rewrite subtasks 2 to 10. (done 2026-12-12)
 2. **The key table** (Decision 2): K01's presets whole, the linked
    keys, GOLD letters in capitals, CONTROL C and Y kept, GOLD `!`, the
@@ -88,8 +87,8 @@ Rewritten 2026-12-12 from the probe's run (Decisions 1 to 11).
 11. **Documents and a hands-on check**: USERS-GUIDE.md's keypad section
     with the Mac's keyboard recipe (Phase 165's follow-up), doc.go,
     CLAUDE.md, and a checklist for the author at Terminal.app and
-    iTerm2. (done 2026-12-12; the author's run of the checklist is to
-    come)
+    iTerm2. (done 2026-12-12; the author's check at Terminal.app the
+    same day)
 
 ## The survey (subtask 1, 2026-12-12)
 
@@ -899,10 +898,13 @@ stop left, which it deleted; X04's shows the files as made.
 
 ## Where things stand
 
-Subtasks 1 to 11 are done: every case of the probe matches VMS or
-differs only where a reason is listed (`TestEDT170Oracle`), and the
-documents are written. What is left is the author's hands-on check at a
-real terminal, which no test reaches:
+The phase is done: every case of the probe matches VMS or differs only
+where a reason is listed (`TestEDT170Oracle`), the documents are
+written, and the author's hands-on check at Terminal.app passed
+(2026-12-12, the progress log). iTerm2 and an SSH client weren't
+reported on; their keypad codes are a terminal program's, not
+govax's, and Phase 172's milestone can take them. The checklist, as
+run:
 
 **The author's checklist** (Terminal.app first, then iTerm2):
 
@@ -945,8 +947,9 @@ real terminal, which no test reaches:
     (its mapping under Keys, Key Mappings, Send Escape Sequence `OP` to
     `OS`), and, if convenient, from an SSH client.
 
-Send what each step showed, especially anything that differs from what
-is written here; the log takes the result.
+The open items below are rules no probe case reached; govax's choices
+are logged as unconfirmed (DEVIATIONS.md's Phase 170 entry), for a
+later probe round (Phase 172) to settle.
 
 Open, and logged as unconfirmed where a subtask chooses:
 
@@ -1156,3 +1159,9 @@ Open, and logged as unconfirmed where a subtask chooses:
   DEFK and HELP had their screens, is gone. CLAUDE.md and PLAN.md have
   the phase done (PLAN.md's 168 marked done too). "Where things stand"
   has the author's checklist, which is the phase's one open item.
+- The author's hands-on check at Terminal.app, with its keypad mapping
+  (Clear, `=`, `/`, `*` sending `ESC O P` to `ESC O S`): the mapping
+  still works under EDT; F1 to F4 work as PF1 to PF4; HELP's diagram
+  draws with the line-drawing glyphs; holding a key repeats (the
+  auto-repeat bytes around a key's work leave the keyboard's repeat
+  working). Phase done.
