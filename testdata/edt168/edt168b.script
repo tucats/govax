@@ -15,11 +15,25 @@
 ! then copy edt168b.out to testdata/edt168/vax/edt168b.capture. The
 ! waits are edt168.script's (its header). EXT TYPE WHOLE shows the
 ! buffer after a change; the line shown after each command shows the
-! cursor.
+! cursor. S03 sets the directory, since VMS may have been booted again.
+! I or R with nothing after them on the line (the insert state's form
+! on a screen) are followed by a line ending in ^Z, and then by Ctrl/Z,
+! which at C* returns to line mode (edt168's E02): CHANGE after it puts
+! EDT back in change mode whichever mode it is in.
 SET KEYDELAY 50
 SET TIMEOUT 20
 SET FAILURE CONTINUE
 INTERACT "Boot VMS, log in as SYSTEM, then at the $ prompt"
+
+NOTE "CASE S03 the terminal and the directory"
+TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+WAIT "<NUL>$ "
+TYPE "SET CONTROL=(T,Y)"
+WAIT "<NUL>$ "
+TYPE "SET DEFAULT SYS$SYSDEVICE:[EDT168]"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY"
+WAIT "<NUL>$ "
 
 NOTE "CASE D01 D with each entity: the line after, the buffer after"
 TYPE "EDIT/EDT TEXT.TXT;1"
@@ -236,14 +250,16 @@ TYPE "Ief^Z3C"
 WAIT "<CR>C*"
 TYPE "I"
 WAIT QUIET 2
-TYPE "inserted line one"
+TYPE "line one^Z"
 WAIT QUIET 2
-TYPE "inserted line two"
+TYPE "I"
 WAIT QUIET 2
-TYPE "partial"
+TYPE "line two"
 WAIT QUIET 2
 KEY CTRL/Z
-WAIT "<CR>C*"
+WAIT QUIET 2
+TYPE "CHANGE"
+WAIT QUIET 2
 TYPE "EXT TYPE WHOLE"
 WAIT "<CR>C*"
 TYPE "BR"
@@ -298,28 +314,28 @@ TYPE "SET TERMINAL HCPY"
 WAIT "<CR>*"
 TYPE "CHANGE"
 WAIT "<CR>C*"
+TYPE "RWReplaced^Z"
+WAIT "<CR>C*"
+TYPE "L RLNew Bravo^Z"
+WAIT "<CR>C*"
+TYPE "R""three""^Z"
+WAIT "<CR>C*"
+TYPE "-R3CXYZ^Z"
+WAIT "<CR>C*"
+TYPE "EXT TYPE WHOLE"
+WAIT "<CR>C*"
 TYPE "RW"
 WAIT QUIET 2
-TYPE "Replaced"
+TYPE "two^Z"
+WAIT QUIET 2
+TYPE "RW"
+WAIT QUIET 2
+TYPE "more"
 WAIT QUIET 2
 KEY CTRL/Z
-WAIT "<CR>C*"
-TYPE "L RL"
 WAIT QUIET 2
-TYPE "New Bravo"
+TYPE "CHANGE"
 WAIT QUIET 2
-KEY CTRL/Z
-WAIT "<CR>C*"
-TYPE "R""three"""
-WAIT QUIET 2
-KEY CTRL/Z
-WAIT "<CR>C*"
-TYPE "-R3C"
-WAIT QUIET 2
-TYPE "XYZ"
-WAIT QUIET 2
-KEY CTRL/Z
-WAIT "<CR>C*"
 TYPE "EXT TYPE WHOLE"
 WAIT "<CR>C*"
 TYPE "UNDW"

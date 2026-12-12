@@ -18,6 +18,7 @@ The first script empties that directory. Nothing is copied to the VAX.
 | File | What it holds |
 | ---- | ------------- |
 | `edt168.script` | The first half: into and out of hardcopy change mode, every entity's movement, the command line's parser |
+| `vax/edt168.capture` | The first half's capture (2026-12-11) |
 | `edt168b.script` | The second half: the verbs (D and undelete, I, R, ASC, `^c`, DATE, case, select ranges, CUT, APPEND, PASTE, KS, S, SN, the tab commands, FILL, EXT) |
 
 ## Running it
@@ -98,10 +99,11 @@ at the end of S02 shows them on VMS too).
 
 | Case | What it shows |
 | ---- | ------------- |
+| S03 | The terminal and the directory (VMS may have been booted again since the first half) |
 | D01 | D with each entity (C both ways, W, BW, EW, L, EL, BL, NL, a string both ways, SEN, PAR, ER, BR), the cursor after each, the buffer after; D in an empty buffer |
 | U01 | UNDC, UNDW, UNDL with nothing deleted; after a forward and a backward delete (the cursor after each); counts; a line terminator in each buffer (DC at a line's end, DW at a line's end, DEL, DBL) |
-| I01 | I's one-line form (`^Z` to end it; a leading blank; empty; `^M` inside; a repeat and a count; commands after it), its insert state ended by Ctrl/Z; `^c` (letters, `[`, `?`, lowercase, `^` alone); ASC (none, 7, 13, 32, 65, 255, 256, a repeat); DATE in a line and at its end |
-| R01 | R with W, L, a string, and `-3C`; an empty replacement; R's effect on the delete buffers |
+| I01 | I's one-line form (`^Z` to end it; a leading blank; empty; `^M` inside; a repeat and a count; commands after it), I alone with the text on the next line ending in `^Z`, and with Ctrl/Z (back to line mode at `C*`, then CHANGE); `^c` (letters, `[`, `?`, lowercase, `^` alone); ASC (none, 7, 13, 32, 65, 255, 256, a repeat); DATE in a line and at its end |
+| R01 | R's one-line form with W, L, a string, and `-3C`, and an empty replacement; R alone with the text on the next line, and with Ctrl/Z; R's effect on the delete buffers |
 | C01 | CHGC, CHGL, CHGU with entities, counts, and signs; DUPC, DLWC, DMOV over moves, a string search |
 | C02 | CHGCSR, CHGLSR, CHGUSR with no select range: CHNGCASE's chart (on the search string after a search, with CLSS, forward and backward with and without a count, SET SEARCH END) |
 | S01 | SEL, DESEL, TGSEL; a second SEL; SR with no range; EXT TYPE SELECT with a range of whole lines and none; a range set backward; SSEL with a string, `""`, a sign, not found, none, unclosed, a blank before; SEL inside a line command |
