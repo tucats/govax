@@ -1,0 +1,411 @@
+package multitest_test
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"testing"
+
+	"github.com/tucats/govax/internal/multitest"
+	"github.com/tucats/govax/internal/termscript"
+	"github.com/tucats/govax/internal/testproc"
+)
+
+// The EDT program's milestone (docs/planning/PHASE-172 - EDT
+// milestone.md, Part A.5). testdata/edt172/edt172.script is one keypad
+// session (K01) and one line mode session (L01) on a FORTRAN source file.
+// TestEDT172Milestone types its keys at govax's driven console, each when
+// the terminal reads, as the probes' oracles do, and checks the files the
+// two sessions leave (edt172Sorted, edt172New), worked out by hand from
+// the keys.
+//
+// Once the author has run the script on the simh VAX (its README), its
+// capture, vax/edt172.capture, holds govax to VMS as TestEDT170Oracle
+// does: K01 by its pictures, the rest by their text. Until then the test
+// checks govax's run alone.
+//
+// GOVAX_EDT172_DUMP names a directory to write govax's capture to, as
+// govax.capture, and both sides of each case that differs, as
+// <case>.vms and <case>.govax.
+
+// edt172Text are the cases held to VMS by their text; K01 is held by its
+// pictures (its line mode and DCL steps at the end are in the pictures
+// too).
+var edt172Text = map[string]bool{"S01": true, "S02": true, "L01": true}
+
+// edt172Skip are the steps the text comparison leaves out, as edt170Skip.
+var edt172Skip = map[string]edtSkip{
+	"*": {[]string{`TYPE "SET TERMINAL/DEVICE_TYPE`, `TYPE "DIRECTORY"`},
+		"SET TERMINAL's sequence on the VAX, and the directory's listing (its device), aren't EDT's"},
+}
+
+// edt172Theirs are the cases that differ from VMS's for a reason, with
+// the reason, as edt166Theirs; edt172PicturesTheirs the pictures, as
+// edt170Theirs.
+var (
+	edt172Theirs         = map[string]string{}
+	edt172PicturesTheirs = map[string]map[int]string{}
+)
+
+// TestEDT172Milestone runs the milestone's script at govax.
+func TestEDT172Milestone(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	dir := filepath.Join("..", "..", "testdata", "edt172")
+
+	src, err := os.ReadFile(filepath.Join(dir, "edt172.script"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	s := multitest.New(t, multitest.Options{DrivenConsole: true, SystemVolume: true})
+
+	r := s.RunScript("SET FAILURE CONTINUE\n" + edt169Convert("edt172", string(src)))
+	if !r.OK() {
+		t.Errorf("%v", r.Failures)
+	}
+
+	dump := os.Getenv("GOVAX_EDT172_DUMP")
+	if dump != "" {
+		_ = os.WriteFile(filepath.Join(dump, "govax.capture"), []byte(r.Capture), 0o644)
+	}
+
+	// The files the sessions left, as the script's TYPE commands show
+	// them.
+	for _, f := range []struct{ name, want string }{
+		{"SORT.FOR;2", edt172Sorted}, {"SORT.NEW", edt172New}, {"PART.FOR", edt172Part}, {"SORT.LIS", edt172Listing},
+	} {
+		if got := edt172Typed(t, r.Capture, f.name); got != f.want {
+			t.Errorf("%s:\n%s\nwant\n%s", f.name, got, f.want)
+		}
+	}
+
+	vax, err := os.ReadFile(filepath.Join(dir, "vax", "edt172.capture"))
+	if os.IsNotExist(err) {
+		t.Log("no capture from the VAX yet: govax's run checked alone")
+
+		return
+	} else if err != nil {
+		t.Fatal(err)
+	}
+
+	edt172Compare(t, string(vax), edt166Parts(r.Capture)["edt172"], dump)
+}
+
+// edt172Typed is what DCL's TYPE of name wrote in the capture: the lines
+// after the command's echo, up to DCL's next prompt, each ended by "\n".
+func edt172Typed(t *testing.T, capture, name string) string {
+	t.Helper()
+
+	statement := `TYPE "TYPE ` + name + `"`
+
+	var part []string
+
+	in := false
+
+	for _, line := range strings.Split(capture, "\n") {
+		switch {
+		case strings.HasPrefix(line, "# ") && strings.HasSuffix(line, statement):
+			in = true
+		case in && strings.HasPrefix(line, "# "):
+			if len(part) > 0 {
+				in = false
+			}
+		case in && (strings.HasPrefix(line, "|") || strings.HasPrefix(line, ":")):
+			part = append(part, line)
+		}
+	}
+
+	raw, err := termscript.DecodeCapture(strings.Join(part, "\n") + "\n")
+	if err != nil {
+		t.Fatalf("the capture of TYPE %s: %v", name, err)
+	}
+
+	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
+	_, text, _ = strings.Cut(text, "TYPE "+name+"\n")
+
+	return strings.TrimSuffix(text, "$ ")
+}
+
+// edt172Compare holds govax's part of the capture to VMS's, case by case.
+func edt172Compare(t *testing.T, vax, govax, dump string) {
+	t.Helper()
+
+	o := edtOracle{skip: edt172Skip}
+	wantText, order := edt166Split(t, vax)
+	gotText, _ := edt166Split(t, govax)
+	want, _ := edt169Shots(vax)
+	got, _ := edt169Shots(govax)
+
+	var failed, reported []string
+
+	differing := map[string]bool{}
+	pictures := map[string][]int{}
+
+	note := func(key, diff, why string) {
+		switch {
+		case diff == "":
+			return
+		case why != "":
+			reported = append(reported, fmt.Sprintf("%s (%s):\n%s", key, why, diff))
+		default:
+			failed = append(failed, key+":\n"+diff)
+		}
+
+		differing[key] = true
+	}
+
+	for _, id := range order {
+		if edt172Text[id] {
+			w, g := o.skipped("*", wantText[id]), o.skipped("*", gotText[id])
+			diff := edt166Compare(w, g)
+
+			if diff != "" && dump != "" {
+				wj, _ := edt166Join(w)
+				gj, _ := edt166Join(g)
+				_ = os.WriteFile(filepath.Join(dump, id+".vms"), []byte(wj), 0o644)
+				_ = os.WriteFile(filepath.Join(dump, id+".govax"), []byte(gj), 0o644)
+			}
+
+			note(id, diff, edt172Theirs[id])
+
+			continue
+		}
+
+		w, g := edt172HelpMask(want[id]), edt172HelpMask(got[id])
+		diff, which := edt169Compare(w, g)
+
+		if diff != "" {
+			pictures[id] = differingPictures(which)
+
+			if dump != "" {
+				_ = os.WriteFile(filepath.Join(dump, id+".vms"), []byte(edt169Join(w)), 0o644)
+				_ = os.WriteFile(filepath.Join(dump, id+".govax"), []byte(edt169Join(g)), 0o644)
+			}
+		}
+
+		note(id, diff, edt172Why(id, which, len(w) == len(g)))
+	}
+
+	sort.Strings(reported)
+
+	for _, r := range reported {
+		t.Logf("differs, as expected: %s", r)
+	}
+
+	for _, f := range failed {
+		t.Errorf("differs from VMS: %s", f)
+	}
+
+	staleText(t, edt172Theirs, differing)
+	stalePictures(t, edt172PicturesTheirs, pictures)
+}
+
+// edt172HelpMask is a case's pictures with the keypad diagram's text in
+// govax's own words masked (edt170HelpMaskPicture), in the pictures taken
+// after the HELP key alone.
+func edt172HelpMask(shots []edt169Shot) []edt169Shot {
+	out := make([]edt169Shot, len(shots))
+
+	for i, shot := range shots {
+		out[i] = shot
+
+		if shot.after == "KEY PF2" {
+			out[i].picture = edt170HelpMaskPicture(shot.picture)
+		}
+	}
+
+	return out
+}
+
+// edt172Why is the reason a case's pictures differ, as edt169Why gives
+// it from edt172PicturesTheirs.
+func edt172Why(key string, which []int, sameCount bool) string {
+	reasons := edt172PicturesTheirs[key]
+	if reasons == nil {
+		return ""
+	}
+
+	if why, ok := reasons[0]; ok {
+		return why
+	}
+
+	if !sameCount {
+		return ""
+	}
+
+	var whys []string
+
+	for _, n := range which {
+		why, ok := reasons[n]
+		if !ok {
+			return ""
+		}
+
+		whys = append(whys, fmt.Sprintf("%d: %s", n, why))
+	}
+
+	return strings.Join(whys, "; ")
+}
+
+// The files the milestone's sessions leave, as DCL's TYPE shows them,
+// each followed through the script's keys by hand (the phase doc's
+// progress log, subtask 4): K01's SORT.FOR;2, and L01's SORT.NEW,
+// PART.FOR (its WRITE), and SORT.LIS (its PRINT). The rules that the
+// earlier probes held to VMS decide the details: FILL's line break and
+// the blank it leaves at a line's end, TAB ADJUST's tabs.
+var (
+	edt172Sorted = strings.Join([]string{
+		"      PROGRAM SORT C     Added in keypad mode ",
+		"      INTEGER N, I, J, Typed text\t",
+		"      PARAMETER (N = 10)",
+		"      INTEGER ITEMS(N)",
+		"      DATA ITEMS /42, 7, 19, 3, 88, 51, 26, 64, 15, 30/",
+		"C",
+		"C     Sort the ITEMS into ascending order",
+		"      DO 20 I = 1, N - 1",
+		"         DO 10 J = I + 1, N",
+		"            IF (ITEMS(J) .LT. ITEMS(I)) THEN",
+		"               T = ITEMS(I)",
+		"               ITEMS(I) = ITEMS(J)",
+		"               ITEMS(J) = T",
+		"            END IF",
+		"   10    CONTINUE",
+		"   20 CONTINUE",
+		"C",
+		"C     Print the sorted ITEMS",
+		"      PRINT *, 'Sorted:'",
+		"      DO 30 I = 1, N",
+		"         PRINT *, ITEMS(I)",
+		"   30 CONTINUE",
+		"      END",
+		"\f",
+		"C     SWAP - exchanges two integers",
+		"      SUBROUTINE SWAP (A, B)",
+		"      INTEGER A, B, T",
+		"      T = A",
+		"      A = B",
+		"      B = T",
+		"      RETURN",
+		"      END",
+		"C",
+		"C     TOTAL - the sum of a ITEMS",
+		"      INTEGER FUNCTION TOTAL (ITEMS, N)",
+		"      INTEGER N, ITEMS(N), I",
+		"      TOTAL = 0",
+		"      DO 40 I = 1, N",
+		"         TOTAL = TOTAL + ITEMS(I)",
+		"   40 CONTINUE",
+		"      RETURN",
+		"      END",
+		"C     A small program for the EDT milestone",
+		"ITEMSC     SORT.FOR - sorts a ITEMS of numbers",
+		"",
+		"",
+	}, "\n")
+
+	edt172New = strings.Join([]string{
+		"C     a comment of some length, to be filled with the next line",
+		"C     SORT.FOR - sorts a TABLE of numbers C     A program for the EDT",
+		"milestone, line mode ",
+		"C     Inserted by line mode",
+		"      INTEGER N, I, J, T",
+		"      PARAMETER (N = 10)",
+		"      INTEGER TABLE(N)",
+		"      DATA TABLE /42, 7, 19, 3, 88, 51, 26, 64, 15, 30/",
+		"C",
+		"C     Sort the TABLE into ascending order",
+		"      DO 20 I = 1, N - 1",
+		"         DO 10 J = I + 1, N",
+		"            IF (TABLE(J) .LT. TABLE(I)) THEN",
+		"\t\t\t       T = TABLE(I)",
+		"\t\t\t       TABLE(I) = TABLE(J)",
+		"\t\t\t       TABLE(J) = T",
+		"\t\t\t    END IF",
+		"   10    CONTINUE",
+		"   20 CONTINUE",
+		"C",
+		"C     Print the sorted TABLE",
+		"      PRINT *, 'Sorted:'",
+		"      DO 30 I = 1, N",
+		"         PRINT *, TABLE(I)",
+		"   30 CONTINUE",
+		"      END",
+		"C",
+		"C     Sort the TABLE into ascending order",
+		"C     SWAP - exchanges two integers",
+		"      SUBROUTINE SWAP (A, B)",
+		"      INTEGER A, B, T",
+		"      T = A",
+		"      A = B",
+		"      B = T",
+		"      RETURN",
+		"      END",
+		"      INTEGER FUNCTION TOTAL (LIST, N)",
+		"      INTEGER N, LIST(N), I",
+		"      TOTAL = 0",
+		"      DO 40 I = 1, N",
+		"         TOTAL = TOTAL + LIST(I)",
+		"   40 CONTINUE",
+		"      RETURN",
+		"      END",
+		"C",
+		"C     TOTAL - the sum of a list",
+		"",
+	}, "\n")
+
+	edt172Part = strings.Join([]string{
+		"milestone, line mode ",
+		"C     Inserted by line mode",
+		"      INTEGER N, I, J, T",
+		"      PARAMETER (N = 10)",
+		"",
+	}, "\n")
+
+	edt172Listing = strings.Join([]string{
+		"\f",
+		"",
+		"",
+		"    1.2     milestone, line mode ",
+		"    3       C     Inserted by line mode",
+		"    4             INTEGER N, I, J, T",
+		"    5             PARAMETER (N = 10)",
+		"",
+	}, "\n")
+)
+
+// TestEDT172Sizes is the milestone's keypad session at 132 by 50 and at
+// 100 by 30 (testdata/edt172/edt172s.script), its EXPECT lines worked out
+// by hand from Phase 169's scaling rules: the script's failures are the
+// test's. Each session leaves the file K01 leaves at 24 by 80.
+func TestEDT172Sizes(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	src, err := os.ReadFile(filepath.Join("..", "..", "testdata", "edt172", "edt172s.script"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	s := multitest.New(t, multitest.Options{DrivenConsole: true, SystemVolume: true})
+
+	r := s.RunScript(string(src))
+	if !r.OK() {
+		t.Errorf("%v", r.Failures)
+	}
+
+	if dump := os.Getenv("GOVAX_EDT172_DUMP"); dump != "" {
+		_ = os.WriteFile(filepath.Join(dump, "sizes.capture"), []byte(r.Capture), 0o644)
+	}
+
+	for _, name := range []string{"SORT.FOR;2", "SORT.FOR;3"} {
+		if got := edt172Typed(t, r.Capture, name); got != edt172Sorted {
+			t.Errorf("%s:\n%s\nwant\n%s", name, got, edt172Sorted)
+		}
+	}
+}

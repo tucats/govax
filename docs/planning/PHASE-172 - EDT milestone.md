@@ -1,6 +1,6 @@
 # Phase 172 — EDT: the milestone and close-out
 
-**Status:** in progress (subtasks 1 to 3 done 2026-12-12).
+**Status:** in progress (subtasks 1 to 4 done 2026-12-12).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -181,7 +181,7 @@ keeps the command's format and qualifiers and points to section 13.
 4. **The milestone scripts** (`testdata/edt172`): `edt172.script` (K01
    and L01) with its README, run against govax by
    `TestEDT172Milestone`; `edt172s.script` at 132 × 50 and 100 × 30 with
-   hand-worked screens, held by `TestEDT172Sizes`.
+   hand-worked screens, held by `TestEDT172Sizes`. (done 2026-12-12)
 5. **The probe of the unconfirmed rules**: `edt172p.script` (A.4), tried
    against govax, ready for the simh VAX.
 6. **Recovery and concurrency** (milestones 4 and 5).
@@ -208,7 +208,8 @@ keeps the command's format and qualifiers and points to section 13.
 
 Subtasks 1 to 3 are done: the survey, its decisions, and the subtasks
 rewritten; the oracles' lists of cases that differ checked for stale
-entries; SET PROMPT's strings used. Subtask 4 is next. Subtasks 10 and 11 need the author: two
+entries; SET PROMPT's strings used; the milestone's scripts written and
+run at govax. Subtask 5 is next. Subtasks 10 and 11 need the author: two
 runs on the simh VAX, and the hands-on check.
 
 ## Progress log
@@ -248,3 +249,28 @@ runs on the simh VAX, and the hands-on check.
   manual settles one of Phase 167's unconfirmed rules: the prompt
   types can't be abbreviated, as govax had them. DEVIATIONS.md has a
   Phase 172 entry for the rules chosen.
+- Subtask 4, the milestone scripts (`testdata/edt172`, its README).
+  `edt172.script`: S01 and S02 make SORT.FOR (44 lines of FORTRAN, a
+  form feed at line 26) with a DCL procedure; K01 is the keypad session
+  (every keypad function but the tab keys, GOLD 10 LINE and GOLD 35
+  SPECINS, a line cut and pasted, a word cut and SUBS'd, FIND and FNDNXT,
+  Ctrl/K defining Ctrl/B, GOLD COMMAND's `S/LIST/ITEMS/ WHOLE`, HELP,
+  EXIT), a picture after each step; L01 is a line mode session with
+  every Part III command but HELP and CHANGE (the other probes hold
+  those). `TestEDT172Milestone` types it at govax and checks the four
+  files the sessions leave. I followed each through the keys by hand:
+  the FIND for LIST found line 1's "list" first (a GENERAL search), so
+  ITEMS went there, and APPEND moved line 1 into PASTE, both as EDT
+  should; the rest is as the keys say. The details the earlier probes
+  settled (FILL's numbering and trailing blank, TAB ADJUST's tabs) are
+  taken as govax gives them. Once `vax/edt172.capture` is there, the
+  test holds K01's pictures and the rest's text to VMS.
+  `edt172s.script`: K01's keys at 132 × 50 and 100 × 30, with 45
+  `EXPECT` lines worked out from Phase 169's Decision 12 (its header
+  says how); `TestEDT172Sizes`. The run caught one slip in my working
+  (BOTTOM after the CUT: the lines had moved up one), fixed in the
+  script, not in govax. The first draft of L01 called a macro while its
+  own buffer was current, so its `TYPE 1` reset the macro's place and it
+  ran forever: Phase 171's unconfirmed rule (a macro reads on from its
+  buffer's current line) at work, not a fault; the script now calls it
+  from MAIN.

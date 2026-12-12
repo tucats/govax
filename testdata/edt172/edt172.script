@@ -1,0 +1,491 @@
+! edt172.script: Phase 172's milestone session, against EDT on the simh
+! VAX (testdata/edt172/README.md). K01 edits a FORTRAN source file in
+! keypad mode at 24 x 80, with every keypad function, GOLD repeat counts,
+! a select range cut and pasted, FIND and FNDNXT, SUBS, a key defined
+! with Ctrl/K, a line mode command through GOLD COMMAND, and EXIT. L01
+! is a line mode session using every line mode command.
+!
+! Run it against simh's VAX, from the repository root:
+!
+!     govax script --command "vax <your simh .ini>" \
+!         --output edt172.out testdata/edt172/edt172.script
+!
+! At the INTERACT, boot VMS (or find it at DCL), log in as SYSTEM, and at
+! the "$ " prompt press Ctrl/\. Then copy the capture to
+! testdata/edt172/vax/edt172.capture.
+!
+! Each case is a NOTE "CASE Xnn ..."; the oracle splits the capture at
+! them. Keys are typed 50 ms apart. Line mode's prompt is waited for as
+! a CR and "*", DCL's as a NUL and "$ ". Keypad mode has no prompt, so
+! each key or group of keys is followed by WAIT QUIET 1 and a SCREEN.
+! The script types no Ctrl/E (simh's WRU character). A failed WAIT
+! doesn't end the run.
+SET KEYDELAY 50
+SET TIMEOUT 20
+SET FAILURE CONTINUE
+INTERACT "Boot VMS (or find it at DCL), log in as SYSTEM, then at the $ prompt"
+
+NOTE "CASE S01 the terminal and the directory"
+TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+WAIT "<NUL>$ "
+TYPE "SET CONTROL=Y"
+WAIT "<NUL>$ "
+TYPE "SET NOCONTROL=T"
+WAIT "<NUL>$ "
+TYPE "CREATE/DIRECTORY SYS$SYSDEVICE:[EDT172]"
+WAIT "<NUL>$ "
+TYPE "SET DEFAULT SYS$SYSDEVICE:[EDT172]"
+WAIT "<NUL>$ "
+TYPE "DELETE SYS$SYSDEVICE:[EDT172]*.*;*"
+WAIT "<NUL>$ "
+
+NOTE "CASE S02 the file: SORT.FOR, 44 lines, a form feed at line 26"
+TYPE "CREATE MKSRC.COM"
+SLEEP 0.5
+TYPE "$ FF = "" """
+TYPE "$ FF[0,8] = 12"
+TYPE "$ OPEN/WRITE F SORT.FOR"
+TYPE "$ WRITE F ""C     SORT.FOR - sorts a list of numbers"""
+TYPE "$ WRITE F ""C     A small program for the EDT milestone"""
+TYPE "$ WRITE F ""      PROGRAM SORT"""
+TYPE "$ WRITE F ""      INTEGER N, I, J, T"""
+TYPE "$ WRITE F ""      PARAMETER (N = 10)"""
+TYPE "$ WRITE F ""      INTEGER LIST(N)"""
+TYPE "$ WRITE F ""      DATA LIST /42, 7, 19, 3, 88, 51, 26, 64, 15, 30/"""
+TYPE "$ WRITE F ""C"""
+TYPE "$ WRITE F ""C     Sort the list into ascending order"""
+TYPE "$ WRITE F ""      DO 20 I = 1, N - 1"""
+TYPE "$ WRITE F ""         DO 10 J = I + 1, N"""
+TYPE "$ WRITE F ""            IF (LIST(J) .LT. LIST(I)) THEN"""
+TYPE "$ WRITE F ""               T = LIST(I)"""
+TYPE "$ WRITE F ""               LIST(I) = LIST(J)"""
+TYPE "$ WRITE F ""               LIST(J) = T"""
+TYPE "$ WRITE F ""            END IF"""
+TYPE "$ WRITE F ""   10    CONTINUE"""
+TYPE "$ WRITE F ""   20 CONTINUE"""
+TYPE "$ WRITE F ""C"""
+TYPE "$ WRITE F ""C     Print the sorted list"""
+TYPE "$ WRITE F ""      PRINT *, 'Sorted:'"""
+TYPE "$ WRITE F ""      DO 30 I = 1, N"""
+TYPE "$ WRITE F ""         PRINT *, LIST(I)"""
+TYPE "$ WRITE F ""   30 CONTINUE"""
+TYPE "$ WRITE F ""      END"""
+TYPE "$ WRITE F FF"
+TYPE "$ WRITE F ""C     SWAP - exchanges two integers"""
+TYPE "$ WRITE F ""      SUBROUTINE SWAP (A, B)"""
+TYPE "$ WRITE F ""      INTEGER A, B, T"""
+TYPE "$ WRITE F ""      T = A"""
+TYPE "$ WRITE F ""      A = B"""
+TYPE "$ WRITE F ""      B = T"""
+TYPE "$ WRITE F ""      RETURN"""
+TYPE "$ WRITE F ""      END"""
+TYPE "$ WRITE F ""C"""
+TYPE "$ WRITE F ""C     TOTAL - the sum of a list"""
+TYPE "$ WRITE F ""      INTEGER FUNCTION TOTAL (LIST, N)"""
+TYPE "$ WRITE F ""      INTEGER N, LIST(N), I"""
+TYPE "$ WRITE F ""      TOTAL = 0"""
+TYPE "$ WRITE F ""      DO 40 I = 1, N"""
+TYPE "$ WRITE F ""         TOTAL = TOTAL + LIST(I)"""
+TYPE "$ WRITE F ""   40 CONTINUE"""
+TYPE "$ WRITE F ""      RETURN"""
+TYPE "$ WRITE F ""      END"""
+TYPE "$ CLOSE F"
+SLEEP 1
+KEY CTRL/Z
+WAIT "<NUL>$ "
+TYPE "@MKSRC"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY"
+WAIT "<NUL>$ "
+
+NOTE "CASE K01 the keypad session on SORT.FOR"
+TYPE "EDIT/EDT SORT.FOR;1"
+WAIT "<CR>*"
+TYPE "CHANGE"
+WAIT QUIET 2
+SCREEN
+! PAGE, to the next page's form feed (line 26)
+KEY KP7
+WAIT QUIET 1
+SCREEN
+! BACKUP, PAGE: back to the top
+KEY KP5 KP7
+WAIT QUIET 1
+SCREEN
+! ADVANCE, LINE: line 2
+KEY KP4 KP0
+WAIT QUIET 1
+SCREEN
+! WORD twice
+KEY KP1 KP1
+WAIT QUIET 1
+SCREEN
+! CHAR
+KEY KP3
+WAIT QUIET 1
+SCREEN
+! EOL
+KEY KP2
+WAIT QUIET 1
+SCREEN
+! BACKUP, LINE: the line's start
+KEY KP5 KP0
+WAIT QUIET 1
+SCREEN
+! ADVANCE; GOLD 10 LINE
+KEY KP4 PF1
+SEND "10"
+KEY KP0
+WAIT QUIET 1
+SCREEN
+! SECT
+KEY KP8
+WAIT QUIET 1
+SCREEN
+! BOTTOM
+KEY PF1 KP4
+WAIT QUIET 1
+SCREEN
+! TOP
+KEY PF1 KP5
+WAIT QUIET 1
+SCREEN
+! the arrows: line 5, PARAMETER
+KEY DOWN*4 RIGHT*6
+WAIT QUIET 1
+SCREEN
+KEY UP LEFT
+WAIT QUIET 1
+SCREEN
+! FIND LIST(J), then FNDNXT twice
+KEY PF1 PF3
+WAIT QUIET 1
+SEND "LIST(J)"
+WAIT QUIET 1
+SCREEN
+KEY ENTER
+WAIT QUIET 1
+SCREEN
+KEY PF3
+WAIT QUIET 1
+SCREEN
+KEY PF3
+WAIT QUIET 1
+SCREEN
+! TOP, LINE, SELECT, LINE: line 2 selected
+KEY PF1 KP5 KP0 KPPERIOD KP0
+WAIT QUIET 1
+SCREEN
+! CUT
+KEY KP6
+WAIT QUIET 1
+SCREEN
+! BOTTOM, PASTE: line 2 at the end
+KEY PF1 KP4 PF1 KP6
+WAIT QUIET 1
+SCREEN
+! FIND LIST, ITEMS typed before it, selected backwards and cut
+KEY PF1 KP5 PF1 PF3
+WAIT QUIET 1
+SEND "LIST"
+KEY ENTER
+WAIT QUIET 1
+SCREEN
+SEND "ITEMS"
+WAIT QUIET 1
+SCREEN
+! SELECT, five characters back
+KEY KPPERIOD LEFT*5
+WAIT QUIET 1
+SCREEN
+! CUT: PASTE holds ITEMS
+KEY KP6
+WAIT QUIET 1
+SCREEN
+! SUBS: this LIST is ITEMS, and the next LIST found
+KEY PF1 ENTER
+WAIT QUIET 1
+SCREEN
+! SUBS again
+KEY PF1 ENTER
+WAIT QUIET 1
+SCREEN
+! Ctrl/K: CTRL/B defined as 3C.
+KEY CTRL/K
+WAIT QUIET 1
+SCREEN
+KEY CTRL/B
+WAIT QUIET 1
+SCREEN
+SEND "3C."
+WAIT QUIET 1
+SCREEN
+KEY ENTER
+WAIT QUIET 1
+SCREEN
+! CTRL/B used
+KEY CTRL/B
+WAIT QUIET 1
+SCREEN
+! COMMAND: a line mode command, the rest of LIST made ITEMS
+KEY PF1 KP7
+WAIT QUIET 1
+SEND "S/LIST/ITEMS/ WHOLE"
+WAIT QUIET 1
+SCREEN
+KEY ENTER
+WAIT QUIET 1
+SCREEN
+! REFRESH (Ctrl/W)
+KEY CTRL/W
+WAIT QUIET 1
+SCREEN
+! TOP, line 3
+KEY PF1 KP5 DOWN*2
+WAIT QUIET 1
+SCREEN
+! DEL L
+KEY PF4
+WAIT QUIET 1
+SCREEN
+! UND L
+KEY PF1 PF4
+WAIT QUIET 1
+SCREEN
+! DEL W
+KEY KPMINUS
+WAIT QUIET 1
+SCREEN
+! UND W
+KEY PF1 KPMINUS
+WAIT QUIET 1
+SCREEN
+! DEL C
+KEY KPCOMMA
+WAIT QUIET 1
+SCREEN
+! UND C
+KEY PF1 KPCOMMA
+WAIT QUIET 1
+SCREEN
+! DEL EOL
+KEY PF1 KP2
+WAIT QUIET 1
+SCREEN
+! UND L
+KEY PF1 PF4
+WAIT QUIET 1
+SCREEN
+! OPEN LINE
+KEY PF1 KP0
+WAIT QUIET 1
+SCREEN
+SEND "C     Added in keypad mode"
+WAIT QUIET 1
+SCREEN
+! LINE, CHNGCASE
+KEY KP0 PF1 KP1
+WAIT QUIET 1
+SCREEN
+! SPECINS: GOLD 35 GOLD SPECINS, a #
+KEY PF1
+SEND "35"
+KEY PF1 KP3
+WAIT QUIET 1
+SCREEN
+! DELETE
+KEY DELETE
+WAIT QUIET 1
+SCREEN
+! TOP, SELECT, LINE: line 1 selected
+KEY PF1 KP5 KPPERIOD KP0
+WAIT QUIET 1
+SCREEN
+! APPEND: line 1 added to PASTE
+KEY KP9
+WAIT QUIET 1
+SCREEN
+! BOTTOM, PASTE
+KEY PF1 KP4 PF1 KP6
+WAIT QUIET 1
+SCREEN
+! UP, SELECT, EOL
+KEY UP KPPERIOD KP2
+WAIT QUIET 1
+SCREEN
+! REPLACE: the line's text replaced by PASTE
+KEY PF1 KP9
+WAIT QUIET 1
+SCREEN
+! TOP, SELECT two lines
+KEY PF1 KP5 KPPERIOD KP0 KP0
+WAIT QUIET 1
+SCREEN
+! FILL
+KEY PF1 KP8
+WAIT QUIET 1
+SCREEN
+! SELECT, WORD, RESET
+KEY KPPERIOD KP1 PF1 KPPERIOD
+WAIT QUIET 1
+SCREEN
+! EOL, BACKSPACE: the line's start
+KEY KP2 BACKSPACE
+WAIT QUIET 1
+SCREEN
+! EOL, LINEFEED: DEL BW
+KEY KP2 LINEFEED
+WAIT QUIET 1
+SCREEN
+! Ctrl/U: DEL BL
+KEY CTRL/U
+WAIT QUIET 1
+SCREEN
+! UND L
+KEY PF1 PF4
+WAIT QUIET 1
+SCREEN
+SEND "Typed text"
+WAIT QUIET 1
+SCREEN
+! TAB, RETURN, DELETE
+KEY TAB RETURN DELETE
+WAIT QUIET 1
+SCREEN
+! HELP
+KEY PF2
+WAIT QUIET 1
+SCREEN
+KEY SPACE
+WAIT QUIET 1
+SCREEN
+! BOTTOM
+KEY PF1 KP4
+WAIT QUIET 1
+SCREEN
+KEY CTRL/Z
+WAIT "<CR>*"
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "TYPE SORT.FOR;2"
+WAIT "<NUL>$ "
+
+NOTE "CASE L01 the line mode session on SORT.FOR"
+TYPE "EDIT/EDT SORT.FOR;1"
+WAIT "<CR>*"
+TYPE "TYPE 1 THRU 3"
+WAIT "<CR>*"
+TYPE ""
+WAIT "<CR>*"
+TYPE "%WHOLE"
+WAIT "<CR>*"
+TYPE "TYPE 'LIST(J)'"
+WAIT "<CR>*"
+TYPE "TYPE -'PROGRAM'"
+WAIT "<CR>*"
+TYPE "FIND 'SWAP'"
+WAIT "<CR>*"
+TYPE "TYPE ."
+WAIT "<CR>*"
+TYPE "INSERT 3;C     Inserted by line mode"
+WAIT "<CR>*"
+TYPE "TYPE 2 THRU 4"
+WAIT "<CR>*"
+TYPE "DELETE 3"
+WAIT "<CR>*"
+TYPE "REPLACE 2;C     A program for the EDT milestone, line mode"
+WAIT "<CR>*"
+TYPE "COPY 8 THRU 9 TO 26"
+WAIT "<CR>*"
+TYPE "MOVE 35 THRU 36 TO END"
+WAIT "<CR>*"
+TYPE "TYPE 24 THRU 28"
+WAIT "<CR>*"
+TYPE "SUBSTITUTE/LIST/TABLE/ 1 THRU 25"
+WAIT "<CR>*"
+TYPE "SUBSTITUTE NEXT"
+WAIT "<CR>*"
+TYPE "TYPE 6"
+WAIT "<CR>*"
+TYPE "DELETE 26 THRU 27 /QUERY"
+WAIT QUIET 2
+TYPE "Y"
+WAIT QUIET 2
+TYPE "N"
+WAIT QUIET 2
+TYPE "SET SEARCH EXACT"
+WAIT "<CR>*"
+TYPE "TYPE 'program'"
+WAIT "<CR>*"
+TYPE "SET SEARCH GENERAL"
+WAIT "<CR>*"
+TYPE "SHOW SEARCH"
+WAIT "<CR>*"
+TYPE "RESEQUENCE"
+WAIT "<CR>*"
+TYPE "TYPE 1 THRU 3"
+WAIT "<CR>*"
+TYPE "INSERT 1;C     a comment of some length, to be filled with the next line"
+WAIT "<CR>*"
+TYPE "FILL 1 THRU 2"
+WAIT "<CR>*"
+TYPE "TYPE 1 THRU 3"
+WAIT "<CR>*"
+TYPE "SET TAB 4"
+WAIT "<CR>*"
+TYPE "TAB ADJUST 4 13 THRU 16"
+WAIT "<CR>*"
+TYPE "TYPE 13 THRU 16"
+WAIT "<CR>*"
+TYPE "WRITE PART.FOR 1 THRU 5"
+WAIT "<CR>*"
+TYPE "INCLUDE PART.FOR =SCRATCH"
+WAIT "<CR>*"
+TYPE "TYPE =SCRATCH WHOLE"
+WAIT "<CR>*"
+TYPE "SHOW BUFFER"
+WAIT "<CR>*"
+TYPE "CLEAR SCRATCH"
+WAIT "<CR>*"
+TYPE "PRINT SORT.LIS 1 THRU 5"
+WAIT "<CR>*"
+TYPE "SET WRAP 60"
+WAIT "<CR>*"
+TYPE "SHOW WRAP"
+WAIT "<CR>*"
+TYPE "DEFINE KEY GOLD Z AS ""EX."""
+WAIT "<CR>*"
+TYPE "SHOW KEY GOLD Z"
+WAIT "<CR>*"
+TYPE "INSERT =MAC;TYPE 1"
+WAIT "<CR>*"
+TYPE "DEFINE MACRO MAC"
+WAIT "<CR>*"
+TYPE "=MAIN"
+WAIT "<CR>*"
+TYPE "MAC"
+WAIT "<CR>*"
+TYPE "TYPE BEGIN"
+WAIT "<CR>*"
+TYPE "SET NONUMBERS"
+WAIT "<CR>*"
+TYPE "TYPE 1 THRU 2"
+WAIT "<CR>*"
+TYPE "SET NUMBERS"
+WAIT "<CR>*"
+TYPE "SHOW SCREEN"
+WAIT "<CR>*"
+TYPE "SHOW CURSOR"
+WAIT "<CR>*"
+TYPE "SHOW ENTITY WORD"
+WAIT "<CR>*"
+TYPE "TYPE END"
+WAIT "<CR>*"
+TYPE "EXIT SORT.NEW"
+WAIT "<NUL>$ "
+TYPE "TYPE SORT.NEW"
+WAIT "<NUL>$ "
+TYPE "TYPE PART.FOR"
+WAIT "<NUL>$ "
+TYPE "TYPE SORT.LIS"
+WAIT "<NUL>$ "
