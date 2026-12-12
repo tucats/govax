@@ -1,6 +1,6 @@
 # Phase 171 — EDT: startup files, macros, the journal, and HELP
 
-**Status:** planned 2026-12-11; subtask 1 done 2026-12-12.
+**Status:** planned 2026-12-11; subtasks 1 and 2 done 2026-12-12.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -58,7 +58,7 @@ Rewritten 2026-12-12 from the probe's run (Decisions 1 to 12).
    and the journal are opened, blank lines and comments, errors going
    on, a bare INSERT, CHANGE refused, SET MODE CHANGE starting change
    mode, QUIT and EXIT; SET COMMAND as a transfer; SHOW COMMAND's names;
-   SET VERIFY's echo.
+   SET VERIFY's echo. (done 2026-12-12)
 3. **Macros** (Decision 5): DEFINE MACRO making its buffer, a macro's
    name looked up before the commands, in full and in any case; its
    lines read as it runs; errors going on; a bare INSERT; CLEAR ending
@@ -307,7 +307,10 @@ settles:
   before its output; SET VERIFY itself isn't written (it wasn't on
   yet), SET NOVERIFY is, and the commands after it aren't. A blank line
   isn't written but is run: it moved to line 2 and showed it, as RETURN
-  at the prompt does (C16 asks again). Verification stays on into the
+  at the prompt does (C16 asks again). *(Corrected in subtask 2: the
+  empty line before line 2 is the blank line written, and the empty line
+  before the start's line is the file's end; see the fourth part's
+  C16.)* Verification stays on into the
   session (SHOW VERIFY `verify` after VER.EDT, which ended with SET
   VERIFY). A macro's lines are written as they run.
 - **When the startup file runs**: after the input is opened (SHOW BUFFER
@@ -392,7 +395,12 @@ nothing. What it settles:
 - **Blank lines** (C16) in a startup file are RETURN: each moves to the
   next line and shows it, whether or not SET VERIFY is on, and are never
   verified. After the file the start shows the current line again (line
-  3 shown twice).
+  3 shown twice). *(Corrected in subtask 2: under SET VERIFY each blank
+  line is written, as an empty line, before the line it shows, and the
+  file's end is written as one more, before the start's line: BLANK2's
+  output is `SET WRAP 74`, an empty line, line 2, `TYPE .`, line 2, an
+  empty line, line 3, an empty line, line 3; C07's empty lines are the
+  same two.)*
 - **A macro that calls itself** (M11) ends EDT with `%X1000043C`,
   `%SYSTEM-F-OPCDEC` (reserved opcode fault, its message inhibited):
   VMS's EDT overflows and faults. The journal (`LETTER.JOU;1`, 1 block)
@@ -564,14 +572,22 @@ here only for its topic names and layout (Phase 166's Decision 11).
    closed and the named one read in its place (`SYS$DISK:[].EDT` for
    what it leaves out); a missing one is passed over silently and the
    current file goes on. A file naming itself loops as VMS's does, until
-   Ctrl/Y (C14). At the prompt SET COMMAND stores its name and reads
-   nothing. **SHOW COMMAND** in a startup file writes the name of the
+   Ctrl/Y (C14). *(Refined in subtask 2: govax's EDT runs in DCL's own
+   process, where a loop that reads nothing would never see the Ctrl/Y,
+   so a session's startup files stop after 64 transfers with govax's
+   `%EDT-E-CMDLOOP, too many SET COMMAND transfers, the startup file
+   ended`, and the session goes on; unconfirmed by nature.)* At the
+   prompt SET COMMAND stores its name and reads nothing; with no file it
+   is `Invalid string` (C09), there too (unconfirmed at the prompt). **SHOW COMMAND** in a startup file writes the name of the
    file being read, as it was opened (`EDTSYS`, `EDTINI`, `B`,
    `[.SUB]C`, `EDTINI.EDT`, a full name as typed); at the prompt, an
    empty line, or the name a SET COMMAND at the prompt stored.
 4. **SET VERIFY** writes each command a startup file or a macro runs,
    as it is in the file (comments too, blank lines not), before its
-   output; it stays on into the session.
+   output; it stays on into the session. *(Refined in subtask 2 from C07
+   and C16: a blank line is written too, as an empty line, and so is the
+   file's end; every line read is written, a bare INSERT's text
+   included, unconfirmed.)*
 5. **Macros** (C13, M01 to M11). DEFINE MACRO name takes a buffer name
    (`Invalid buffer name` otherwise, MAIN and PASTE included, `DEFINE
    MAC` its abbreviation) and makes the buffer if there is none. A
@@ -643,7 +659,27 @@ Subtask 1 is done: the survey, the probe's four parts run on the simh
 VAX and read (`vax/edt171.capture`, `edt171d.capture`,
 `edt171b.capture`, `edt171c.capture`), Decisions 1 to 10, and subtasks 2
 to 8 rewritten, the author's answers on Decisions 5 and 6 recorded.
-Subtask 2, the startup files, is next.
+Subtask 2, the startup files, is done (`internal/edt/startup.go`), held
+to the capture's C01 to C13, C15, and C16 byte for byte by
+`TestStartupProbe`. Subtask 3, the macros, is next; C13's MEMO run is
+its first case (`startupKnown`).
+
+Unconfirmed in subtask 2, and listed in DEVIATIONS.md:
+
+- a `/COMMAND` file that is there but can't be read says `Command file
+  could not be opened` (INCLUDE's word), then its name, RMS's reason,
+  and EDITORABO;
+- a missing input under `/NOCREATE` ends EDT before the startup file;
+- EXIT in a startup file ends EDT as QUIT does, once the start is shown;
+- a startup file's command whose error shows no caret (a string not
+  found) still shows the current line, as at the prompt;
+- an error under SET VERIFY shows the command twice: written as read,
+  then above its caret;
+- SET MODE CHANGE in a procedure leaves EDT in line mode;
+- the start after a startup file shows the current buffer's current
+  line, whichever buffer the file left current;
+- `!` begins a comment at the prompt and in EXT's commands as it does in
+  a startup file.
 
 ## Progress log
 
@@ -709,3 +745,49 @@ Subtask 2, the startup files, is next.
   macro that calls itself fails gracefully); Decision 6 stands (govax's
   journal flushed at each wait, and VMS journals accepted, the forms
   being the same). Phase 166's Decision 8 is refined accordingly.
+- Subtask 2, the startup files.
+  - `internal/edt/startup.go`: the search (Decision 1), `/COMMAND`'s
+    file or EDTSYS (default `SYS$LIBRARY:.EDT`) then EDTINI (default
+    `SYS$DISK:[].EDT`), a missing `/COMMAND` file's four lines and
+    `StatusEditorAborted` (`%X008580A4`, beside `StatusInputMissing` in
+    `internal/edt`, where EDT's VMS statuses are: `vmsdef` holds only
+    what VMS's definition files gave, and VMS's have no EDT symbols). A
+    startup file is a `lineSource` that `session.read` reads in place of
+    the terminal, so a bare INSERT takes the rest of the file as its
+    text; SET VERIFY writes each line read, and the file's end as an
+    empty line. SET COMMAND in the file replaces the source (a transfer,
+    stopped after 64: Decision 3 refined); SHOW COMMAND shows the
+    source's name.
+  - The session's start split (`files.go`): `openInput` before the
+    startup file, `showStart` after it ("Input file does not exist" and
+    the current line). A startup file's QUIT or EXIT writes its line end,
+    then the start is shown, then the leaving sequence (C12). SET MODE
+    CHANGE in the file starts the session with CHANGE (C11); CHANGE in
+    the file says `Change mode can be entered only from a terminal`.
+  - In a startup file INSERT, REPLACE, and DELETE show no current line
+    (`showCurrent`; C10, C13, and the recovery replays of edt171b show
+    the same), and an error with a caret shows the command first, after
+    a blank, its words in capitals as the scanner read them (C09, C10:
+    `REPLACE 2;LINE 2 replaced by INS.EDT`; `scanner.word` now makes
+    them capitals in the line). `!` begins a comment (C07, C13).
+  - `FileSystem.Command`, and dclcmd's `edtFiles.Command` over RMS,
+    sharing INCLUDE's reading (`readLines`): RMS's name rules translate
+    the logical names EDTSYS and EDTINI, and a process's SYS$LIBRARY.
+  - Found and fixed: DCL's `CommandIO.WriteTerminal` made every LF a CR
+    LF, so EDT's CR after a read and then an empty line (QUIT's, an empty
+    SHOW) went out as CR CR LF, where VMS's driver sends CR LF: no
+    capture of VMS's EDT has a CR alone before a line's end.
+    `dclshell`'s `lineEnds` puts a CR before an LF only when a CR isn't
+    the byte before it, across writes, as the driver does; the replay
+    harness's terminal (`probeTerminal`) does the same. The oracles,
+    which fold runs of CRs, didn't see it.
+  - Tests: `TestStartupProbe` replays the capture's startup cases,
+    session by session, through `Run` (the files from the scripts'
+    CREATEs, the DCL commands between sessions done on them); C11's
+    screen is checked for entering and leaving only (its bytes are
+    Phase 169's, held by picture). `startup_test.go` has the search's
+    order, the missing file, the transfer limit, and the forms the probe
+    didn't try. multitest's `TestEDTStartupFiles` runs the search through
+    DCL and RMS (logical names, a process's SYS$LIBRARY, `[.SUB]`,
+    `$STATUS`), and `TestEDTStartupBytes` a driven terminal's bytes.
+  - Subtask 2 done.

@@ -194,8 +194,8 @@ var setWords = func() []setWord {
 		{"CASE", 2, (*session).setCase, func(s *session, _ *scanner) (string, *cmdError) {
 			return [...]string{"None", "Upper", "Lower"}[s.set.Case], nil
 		}},
-		{"COMMAND", 3, (*session).setCommandFile, func(*session, *scanner) (string, *cmdError) {
-			return "", nil
+		{"COMMAND", 3, (*session).setCommandFile, func(s *session, _ *scanner) (string, *cmdError) {
+			return s.commandShown(), nil
 		}},
 		{"CURSOR", 1, (*session).setCursor, func(s *session, _ *scanner) (string, *cmdError) {
 			return strconv.Itoa(s.set.CursorTop) + ":" + strconv.Itoa(s.set.CursorBottom), nil
@@ -397,12 +397,29 @@ func (s *session) setCase(sc *scanner) *cmdError {
 	return nil
 }
 
-// setCommandFile is SET COMMAND file: kept for SHOW and the startup
-// files, silent in a session (G02).
+// setCommandFile is SET COMMAND file. In a startup file it is a transfer
+// to that file (startup.go's commandTransfer; testdata/edt171's C08); at
+// the prompt it keeps the name for SHOW COMMAND and reads nothing (G02,
+// C08). With no file it is "Invalid string", said alone (C09).
 func (s *session) setCommandFile(sc *scanner) *cmdError {
-	s.set.Command = fileSpec(sc)
+	spec := fileSpec(sc)
+	if spec == "" {
+		return &cmdError{msg: errBadString, bare: true}
+	}
 
-	return sc.expectEnd()
+	if err := sc.expectEnd(); err != nil {
+		return err
+	}
+
+	if s.inStartup() {
+		s.commandTransfer(spec)
+
+		return nil
+	}
+
+	s.set.Command = spec
+
+	return nil
 }
 
 // setCursor is SET CURSOR top:bottom: lines from 0 to SET LINES less one,

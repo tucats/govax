@@ -28,13 +28,19 @@ type FileSystem interface {
 	// leaves out taken from def, the input's name (a field that is "*"
 	// alone too). A file it can't read is an *IncludeError.
 	Include(spec, def string) ([]string, error)
+
+	// Command reads the lines of a startup file (startup.go), named spec,
+	// what it leaves out taken from def (SYS$DISK:[].EDT, or
+	// SYS$LIBRARY:.EDT for EDTSYS), a logical name translated as RMS
+	// translates one. A file it can't read is an *IncludeError.
+	Command(spec, def string) ([]string, error)
 }
 
-// IncludeError is a file INCLUDE couldn't read (testdata/edt167b's W01,
-// edt167c's X05): Missing says it isn't there, EDT's "Include file does
-// not exist", rather than "Include file could not be opened"; Name is the
-// file as shown after "File name:", and Text RMS's reasons, as
-// CreateError's.
+// IncludeError is a file INCLUDE or a startup file couldn't read
+// (testdata/edt167b's W01, edt167c's X05, edt171's C03): Missing says it
+// isn't there, EDT's "Include file does not exist", rather than "Include
+// file could not be opened"; Name is the file as shown after "File
+// name:", and Text RMS's reasons, as CreateError's.
 type IncludeError struct {
 	Missing bool
 	Name    string
@@ -142,10 +148,11 @@ const StatusInputMissing uint32 = 0x00858148
 // maxSequence is the largest sequence number a file holds: a word.
 const maxSequence = 0xFFFF
 
-// start reads the input into MAIN and shows its first line, as EDT does
-// when a session starts (A.5's E01 to E03). It reports false, with the
-// status to leave, when EDT ends there.
-func (s *session) start() (uint32, bool) {
+// openInput reads the input into MAIN, as EDT does when a session starts
+// (A.5's E01 to E03), before the startup file runs. It reports false, with
+// the status to leave, when EDT ends there: an input it can't read, or one
+// that isn't there under /NOCREATE.
+func (s *session) openInput() (uint32, bool) {
 	// With no files (the frame's own tests) there is nothing to read.
 	if s.files == nil {
 		return 0, true
@@ -166,24 +173,42 @@ func (s *session) start() (uint32, bool) {
 
 	s.input = in
 
-	switch {
-	case in.Missing && s.opts.NoCreate:
+	if in.Missing && s.opts.NoCreate {
 		s.write(msgInputMissing + "\n" + msgInpFilNexLine + "\n")
 
 		return StatusInputMissing, false
-
-	case in.Missing:
-		s.write(msgInputMissing + "\n")
-
-	case in.NotText:
-		s.write(msgNotText + "\n")
 	}
 
-	main := s.buffers.Get(buffer.Main)
-	main.SetSource(inputSource(in))
-	s.showLine(main, 0, 0)
+	s.buffers.Get(buffer.Main).SetSource(inputSource(in))
 
 	return 0, true
+}
+
+// showStart is what a session shows when it starts, after the startup
+// file's output (testdata/edt171's C07, C10): what is wrong with the input,
+// then the current line, the one the startup file left (MAIN's first, if
+// it moved nowhere).
+func (s *session) showStart() {
+	if s.files == nil {
+		return
+	}
+
+	s.showInputState()
+
+	b := s.buffers.Current()
+	s.showLine(b, b.Current(), 0)
+}
+
+// showInputState says that the input isn't there, or hasn't standard text
+// format.
+func (s *session) showInputState() {
+	switch {
+	case s.input == nil:
+	case s.input.Missing:
+		s.write(msgInputMissing + "\n")
+	case s.input.NotText:
+		s.write(msgNotText + "\n")
+	}
 }
 
 // inputSource gives the input's lines to MAIN as they are needed, numbered

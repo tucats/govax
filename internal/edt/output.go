@@ -64,6 +64,14 @@ func (s *session) leave(text string) {
 		return
 	}
 
+	// A startup file's QUIT or EXIT writes its text now, and the leaving
+	// sequence once the start is shown (testdata/edt171's C12).
+	if s.inStartup() {
+		s.write(text)
+
+		return
+	}
+
 	// A hardcopy terminal has no modes to put back (unconfirmed).
 	if s.startKind == hardcopyKind {
 		s.write(text)

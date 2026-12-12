@@ -98,12 +98,22 @@ func (sc *scanner) peek() byte {
 	return sc.text[sc.pos]
 }
 
-// at reports whether the next characters, after blanks, end the command:
-// the line's end or a ";".
+// ended reports whether the next characters, after blanks, end the
+// command: the line's end, a ";", or a "!", which begins a comment to the
+// line's end (the manual's 1.6; testdata/edt171's C13: FIND =MEMO, then
+// blanks and "!Moves to the macro buffer.").
 func (sc *scanner) ended() bool {
 	sc.blanks()
 
-	return sc.pos >= len(sc.text) || sc.text[sc.pos] == ';'
+	return sc.pos >= len(sc.text) || sc.text[sc.pos] == ';' || sc.text[sc.pos] == '!'
+}
+
+// commentNext reports whether the next character, after blanks, begins a
+// comment.
+func (sc *scanner) commentNext() bool {
+	sc.blanks()
+
+	return sc.peek() == '!'
 }
 
 // expectEnd is an error unless the command ends here.
@@ -125,14 +135,20 @@ func (sc *scanner) commandWord() (string, bool) {
 	return w, !isDigit(c) && c != '_'
 }
 
-// word reads the letters at the scanner, in capitals.
+// word reads the letters at the scanner, in capitals. They are made
+// capitals in the line too, as VMS's EDT makes them where it reads a
+// word: a command a startup file gives is shown so above an error's caret
+// (testdata/edt171's C10, "REPLACE 2;LINE 2 replaced by INS.EDT").
 func (sc *scanner) word() string {
 	start := sc.pos
 	for sc.pos < len(sc.text) && isLetter(sc.text[sc.pos]) {
 		sc.pos++
 	}
 
-	return strings.ToUpper(sc.text[start:sc.pos])
+	w := strings.ToUpper(sc.text[start:sc.pos])
+	sc.text = sc.text[:start] + w + sc.text[sc.pos:]
+
+	return w
 }
 
 // digits reads the digits at the scanner.
@@ -215,10 +231,16 @@ func (s *session) commandLineAt(text string, start int) bool {
 		return false
 	}
 
+	// A line that is a comment does nothing (C07: "! a comment line" in a
+	// startup file moved to no other line).
+	if sc.commentNext() {
+		return false
+	}
+
 	for {
 		done, err := s.command(sc)
 		if err != nil {
-			s.refuse(err)
+			s.refuse(err, sc.text)
 
 			return false
 		}
@@ -227,8 +249,7 @@ func (s *session) commandLineAt(text string, start int) bool {
 			return true
 		}
 
-		sc.blanks()
-		if sc.pos >= len(text) {
+		if sc.commentNext() || sc.pos >= len(sc.text) {
 			return false
 		}
 
@@ -236,14 +257,17 @@ func (s *session) commandLineAt(text string, start int) bool {
 
 		// A ";" at the line's end ends it (TYPE 7; shows 7 once).
 		sc.blanks()
-		if sc.pos >= len(text) {
+		if sc.pos >= len(sc.text) {
 			return false
 		}
 	}
 }
 
-// refuse says why a command can't be taken.
-func (s *session) refuse(err *cmdError) {
+// refuse says why a command can't be taken; text is the command's line,
+// which a caret is shown under. In a startup file, where no one typed it,
+// the line goes first, after a blank where the prompt would be
+// (testdata/edt171's C09: " FROBNICATE", then the caret).
+func (s *session) refuse(err *cmdError, text string) {
 	// Run by change mode's EXT, a message said without a caret comes
 	// after a BEL (testdata/edt168b's S01: EXT TYPE SELECT).
 	bell := ""
@@ -266,6 +290,10 @@ func (s *session) refuse(err *cmdError) {
 		return
 	}
 
+	if s.inStartup() {
+		s.write(" " + text + "\n")
+	}
+
 	s.write(strings.Repeat(" ", err.pos+1) + "^\n" + err.msg + "\n")
 }
 
@@ -284,6 +312,10 @@ func (s *session) command(sc *scanner) (bool, *cmdError) {
 		// An empty command before a ";" is Return alone.
 		s.nextLine()
 
+		return false, nil
+
+	case c == '!':
+		// A comment after a ";" (TYPE 1; !why) is no command.
 		return false, nil
 
 	case isLetter(c):
@@ -645,7 +677,7 @@ func (s *session) insertCommand(sc *scanner) (bool, *cmdError) {
 
 	b.Insert(b.Current(), texts)
 
-	s.showLine(b, b.Current(), 0)
+	s.showCurrent(b, b.Current())
 
 	return false, nil
 }

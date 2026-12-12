@@ -383,7 +383,7 @@ func (s *session) deleteCommand(sc *scanner) (bool, *cmdError) {
 	}
 
 	s.write(report(n, "deleted") + "\n")
-	s.showLine(b, after, 0)
+	s.showCurrent(b, after)
 
 	return false, nil
 }
@@ -465,7 +465,7 @@ func (s *session) replaceCommand(sc *scanner) (bool, *cmdError) {
 	}
 
 	b.Insert(after, texts)
-	s.showLine(b, b.Current(), 0)
+	s.showCurrent(b, b.Current())
 
 	return false, nil
 }

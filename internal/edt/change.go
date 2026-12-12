@@ -64,6 +64,14 @@ const hardcopyKind = "Hardcopy"
 // At a VT52 change mode isn't govax's, and CHANGE is "Unrecognized
 // command".
 func (s *session) changeCommand(sc *scanner) (bool, *cmdError) {
+	// A startup file can't enter change mode: EDT says so and the file
+	// goes on (testdata/edt171's C11; SET MODE CHANGE does it instead).
+	if s.inStartup() {
+		s.write(msgChangeNotHere + "\n")
+
+		return false, nil
+	}
+
 	if _, err := qualifiers(sc); err != nil {
 		return false, err
 	}

@@ -3592,7 +3592,7 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **No journal** (Decision 19): EDT writes none until Phase 171. `/JOURNAL`,
     `/NOJOURNAL`, and QUIT's and EXIT's `/SAVE` are accepted and do nothing;
     `/RECOVER` is refused with `%EDT-E-NORECOVER` (govax's message). `/COMMAND` reads
-    no startup file until Phase 171.
+    no startup file until Phase 171. *(Startup files resolved in Phase 171.)*
   - **The command** (subtask 2): a bare EDIT that runs the host editor refuses EDT's
     qualifiers but `/READ_ONLY` with `%DCL-W-IVQUAL`; the " Cancel " echo is kept for
     a Ctrl/C a Go command takes; the end of a procedure's lines ends EDT as QUIT does.
@@ -3856,4 +3856,35 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     at the end of what they put back (G01 showed UND L).
   - **termscript's EDT key names** are a mode (SET KEYNAMES EDT), since FIND,
     HELP, and SELECT are also the LK201's keys.
+- **Status**: open.
+
+### [Phase 171] EDT's startup files, macros, journal, and HELP
+
+- **Where**: `internal/edt` (`startup.go`, `files.go`, `line.go`, `settings.go`,
+  `change.go`); `internal/dclcmd/edtfiles.go`; `internal/dclshell/commandio.go`. The
+  phase is `docs/planning/PHASE-171 - EDT startup macros journal help.md`; its probe
+  ran on VMS 7.1 (`testdata/edt171`, four captures), held by `internal/edt`'s
+  `TestStartupProbe` (the startup cases, byte for byte) and multitest's
+  `TestEDTStartupFiles` and `TestEDTStartupBytes`.
+- **What**: differences from VMS 7.1's EDT, and rules chosen and unconfirmed:
+  - **A SET COMMAND loop** (subtask 2, Decision 3): VMS's EDT reads a startup file
+    that names itself with SET COMMAND again until Ctrl/Y (C14). govax's EDT runs
+    in DCL's process, where a loop that reads nothing never sees the Ctrl/Y, so a
+    session's startup files stop after 64 transfers, with govax's
+    `%EDT-E-CMDLOOP, too many SET COMMAND transfers, the startup file ended`.
+  - **Startup files' rules no probe case reached** (subtask 2), chosen: a
+    `/COMMAND` file that is there but can't be read is `Command file could not be
+    opened` (INCLUDE's word) with its name, RMS's reason, and EDITORABO; a missing
+    input under `/NOCREATE` ends EDT before the startup file; EXIT in a startup
+    file ends EDT as QUIT does, once the start is shown; an error with no caret
+    (a string not found) shows the current line, as at the prompt; an error under
+    SET VERIFY shows its command twice (as read, and above the caret); SET VERIFY
+    writes a bare INSERT's text lines as it reads them; SET MODE CHANGE in a
+    procedure leaves EDT in line mode; the start shows the current buffer's
+    current line, whichever buffer the file left current; SET COMMAND with no
+    file is `Invalid string` at the prompt too; the default of EDTSYS's name
+    alone is `SYS$LIBRARY:.EDT` (no file named so in another directory was
+    tried).
+  - **`!` comments** begin at a `!` outside a string at the prompt and in EXT's
+    commands, as in a startup file (the manual and C13 show them only there).
 - **Status**: open.

@@ -336,8 +336,46 @@ func (f *edtFiles) Include(spec, def string) ([]string, error) {
 		loc, err = s.Locate(name, false)
 	}
 
+	return f.readLines(name, loc, err, f.host)
+}
+
+// Command reads a startup file's lines (testdata/edt171's C01 to C08):
+// spec, what it leaves out taken from def (SYS$DISK:[].EDT, or
+// SYS$LIBRARY:.EDT for EDTSYS). RMS's name rules translate a logical name
+// (EDTINI defined as B is B.EDT in the default directory). A wildcard is
+// RMS$_FNM, as INCLUDE's; a file that isn't there is an edt.IncludeError
+// that says so.
+func (f *edtFiles) Command(spec, def string) ([]string, error) {
+	s := f.c.ContainerSession
+
+	p, _, err := s.Parse(spec, def, "", true, false)
 	if err != nil {
-		return nil, &edt.IncludeError{Name: name, Text: f.reasons(err, name, f.host)}
+		return nil, &edt.IncludeError{Name: spec, Text: f.reasons(err, spec, false)}
+	}
+
+	if strings.ContainsAny(p.String(), "*%") {
+		return nil, &edt.IncludeError{Name: spec, Text: f.reasons(&rms.NameError{Spec: spec, Status: rmsFNM}, spec, false)}
+	}
+
+	name := p.Device + p.Directory + p.Name + p.Type + p.Version
+	if p.Version == "" {
+		name += ";"
+	}
+
+	loc, err := s.Locate(name, false)
+
+	return f.readLines(name, loc, err, false)
+}
+
+// readLines reads the lines of the file name, found at loc, for INCLUDE
+// and the startup files: a file that isn't there an edt.IncludeError with
+// Missing set; a directory that isn't, or any other failure, one without.
+// err is Locate's, if it failed, host whether name was a host file's.
+func (f *edtFiles) readLines(name string, loc rms.FileLocation, err error, host bool) ([]string, error) {
+	s := f.c.ContainerSession
+
+	if err != nil {
+		return nil, &edt.IncludeError{Name: name, Text: f.reasons(err, name, host)}
 	}
 
 	in, err := s.ReadEDTInput(loc)

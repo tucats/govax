@@ -49,9 +49,21 @@ func (c *Interpreter) CommandIO() *dclcmd.CommandIO {
 		return nil
 	}
 
+	// out keeps the command's writes' line ends as the terminal driver
+	// makes them, across writes.
+	out := &lineEnds{}
+
 	return &dclcmd.CommandIO{
-		ReadLine:        c.readCommandIO,
-		ReadKey:         c.readCommandKey,
+		ReadLine: func(prompt string, maxLen int) (string, dclcmd.LineRead) {
+			out.afterCR = false
+
+			return c.readCommandIO(prompt, maxLen)
+		},
+		ReadKey: func() (string, dclcmd.LineRead) {
+			out.afterCR = false
+
+			return c.readCommandKey()
+		},
 		KeyReads:        env.KeyReads,
 		InputIsTerminal: env.InputIsTerminal,
 		TakeCtrlC: func(on bool) {
@@ -70,7 +82,7 @@ func (c *Interpreter) CommandIO() *dclcmd.CommandIO {
 				_ = cli.flush()
 			}
 
-			env.WriteOutput(strings.ReplaceAll(text, "\n", "\r\n"))
+			env.WriteOutput(out.crlf(text))
 			c.awaitCommandOutput(env)
 		},
 		WriteTerminalRaw: func(text string) {
@@ -82,6 +94,37 @@ func (c *Interpreter) CommandIO() *dclcmd.CommandIO {
 			c.awaitCommandOutput(env)
 		},
 	}
+}
+
+// lineEnds makes a command's "\n" a CR LF as VMS's terminal driver makes
+// a line feed one: a CR goes before an LF unless a CR is the byte before
+// it, in the same write or at the end of the last (EDT's CR after a read,
+// then an empty line, is CR LF, not CR CR LF; testdata/edt171's C12 and
+// every capture of VMS's EDT, none of which has a CR alone before a
+// line's end). A read starts it afresh.
+type lineEnds struct {
+	afterCR bool
+}
+
+// crlf is text with its line ends made CR LF.
+func (l *lineEnds) crlf(text string) string {
+	if text == "" {
+		return text
+	}
+
+	var b strings.Builder
+
+	for i := 0; i < len(text); i++ {
+		c := text[i]
+		if c == '\n' && !l.afterCR {
+			b.WriteByte('\r')
+		}
+
+		b.WriteByte(c)
+		l.afterCR = c == '\r'
+	}
+
+	return b.String()
 }
 
 // awaitCommandOutput holds a command's terminal output back as the driver

@@ -17,8 +17,13 @@ type fakeFiles struct {
 	err     error
 	writes  []WriteRequest
 
-	// includes are the files Include reads, by the name given.
-	includes map[string][]string
+	// includes are the files Include reads, by the name given, and
+	// commands the startup files Command reads, by the name and default
+	// given ("EDTINI SYS$DISK:[].EDT"); commandsRead are the names Command
+	// was asked for, in order.
+	includes     map[string][]string
+	commands     map[string][]string
+	commandsRead []string
 }
 
 func (f *fakeFiles) Open(spec string) (*InputFile, error) {
@@ -35,6 +40,16 @@ func (f *fakeFiles) Include(spec, def string) ([]string, error) {
 	}
 
 	return nil, &IncludeError{Missing: true, Name: spec + ";", Text: "%RMS-E-FNF, file not found"}
+}
+
+func (f *fakeFiles) Command(spec, def string) ([]string, error) {
+	f.commandsRead = append(f.commandsRead, spec)
+
+	if lines, ok := f.commands[spec+" "+def]; ok {
+		return lines, nil
+	}
+
+	return nil, &IncludeError{Missing: true, Name: spec, Text: "%RMS-E-FNF, file not found"}
 }
 
 func (f *fakeFiles) Write(req WriteRequest) (string, error) {

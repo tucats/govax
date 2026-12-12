@@ -57,7 +57,15 @@ type probeStep struct {
 func readProbe(t *testing.T, name string) map[string][]probeStep {
 	t.Helper()
 
-	data, err := os.ReadFile(filepath.Join("..", "..", "testdata", "edt168", "vax", name))
+	return readProbeIn(t, "edt168", name)
+}
+
+// readProbeIn reads a capture of testdata/<probe>/vax into its cases'
+// steps.
+func readProbeIn(t *testing.T, probe, name string) map[string][]probeStep {
+	t.Helper()
+
+	data, err := os.ReadFile(filepath.Join("..", "..", "testdata", probe, "vax", name))
 	if err != nil {
 		t.Fatal(err)
 	}

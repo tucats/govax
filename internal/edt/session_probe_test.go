@@ -105,8 +105,16 @@ func (p *probeTerminal) ReadLine(prompt string) Input {
 	return Input{Kind: InputLine, Text: st.typed}
 }
 
+// Write writes text as VMS's terminal driver does: a CR before each LF
+// that doesn't follow one, in this write or at the end of the last.
 func (p *probeTerminal) Write(text string) {
-	p.out.WriteString(strings.ReplaceAll(text, "\n", "\r\n"))
+	for i := 0; i < len(text); i++ {
+		if text[i] == '\n' && !strings.HasSuffix(p.out.String(), "\r") {
+			p.out.WriteByte('\r')
+		}
+
+		p.out.WriteByte(text[i])
+	}
 }
 
 func (p *probeTerminal) Interactive() bool         { return true }

@@ -158,9 +158,36 @@ func Run(t Terminal, opts Options) uint32 {
 
 	s.findHelp()
 
-	if status, ok := s.start(); !ok {
+	if status, ok := s.openInput(); !ok {
 		return status
 	}
+
+	if status, ok := s.startup(); !ok {
+		return status
+	}
+
+	// A startup file's QUIT or EXIT ends EDT once the start is shown
+	// (testdata/edt171's C12).
+	if s.ended {
+		s.showStart()
+		s.leave("")
+
+		return StatusSuccess
+	}
+
+	// SET MODE CHANGE in the startup file starts the session in change
+	// mode (C11); in a procedure, in line mode (unconfirmed).
+	if s.set.Mode == "Change" && t.Interactive() {
+		s.showInputState()
+
+		if s.commandLine("CHANGE") {
+			return StatusSuccess
+		}
+
+		return s.lineMode()
+	}
+
+	s.showStart()
 
 	return s.lineMode()
 }
@@ -226,6 +253,15 @@ type session struct {
 	// for a command, so that "CTRL/C ignored" is said when the command
 	// is done (Decision 18).
 	cancelled bool
+
+	// src is the startup file being read in place of the terminal, nil
+	// otherwise (startup.go); transfers counts its SET COMMAND transfers.
+	src       *lineSource
+	transfers int
+
+	// ended says a startup file's QUIT or EXIT ended the session: its
+	// leaving sequence waits until the start is shown (output.go's leave).
+	ended bool
 }
 
 // linePrompt is line mode's prompt, after its CR (output.go).
@@ -288,6 +324,10 @@ func (s *session) lineMode() uint32 {
 // verification is shown by DCL, as it shows every data line an image
 // reads.
 func (s *session) read(prompt string) Input {
+	if s.src != nil {
+		return s.readSource()
+	}
+
 	lead := s.lead
 	if lead == "" {
 		lead = leadCR
