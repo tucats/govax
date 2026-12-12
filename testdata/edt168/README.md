@@ -1,0 +1,121 @@
+# edt168 — EDT's nokeypad commands, in hardcopy change mode
+
+The probe for `docs/planning/PHASE-168 - EDT nokeypad commands.md`,
+subtask 1: what VMS's EDT does with each command of the manual's Part IV
+(the nokeypad language). It runs in hardcopy change mode (SET TERMINAL
+HCPY, then CHANGE), where EDT prints the current line with the cursor's
+character in brackets at a `C*` prompt. That lets a log of lines show
+where the cursor is after every command. Its logs are the oracle for
+Phase 168 (subtask 9). Phases 166 and 167's probes, `testdata/edt166` and
+`testdata/edt167`, are the oracle for line mode.
+
+Everything is typed by two terminal scripts (`internal/termscript`),
+which `govax script --command` runs against the simh VAX's console (Phase
+165, Decision 12) as SYSTEM. The scripts make their files themselves
+with CREATE and a small command procedure, in `SYS$SYSDEVICE:[EDT168]`.
+The first script empties that directory. Nothing is copied to the VAX.
+
+| File | What it holds |
+| ---- | ------------- |
+| `edt168.script` | The first half: into and out of hardcopy change mode, every entity's movement, the command line's parser |
+| `edt168b.script` | The second half: the verbs (D and undelete, I, R, ASC, `^c`, DATE, case, select ranges, CUT, APPEND, PASTE, KS, S, SN, the tab commands, FILL, EXT) |
+
+## Running it
+
+From the repository root, with the simh VAX's `.ini`, run the first
+half and then the second:
+
+```sh
+govax script --command "vax <your simh .ini>" \
+    --output edt168.out testdata/edt168/edt168.script
+govax script --command "vax <your simh .ini>" \
+    --output edt168b.out testdata/edt168/edt168b.script
+```
+
+At each INTERACT, boot VMS (or, the second time, find it at DCL), log in
+as SYSTEM, and press Ctrl/\ at the `$ ` prompt. Then copy each `.out` to
+`testdata/edt168/vax/` as `edt168.capture` and `edt168b.capture`. Git
+ignores `*.out`.
+
+## Waits and safety keys
+
+- **Waits.** EDT's line-mode prompt is matched by `<CR>*` and DCL's by
+  `<NUL>$ `, as in Phases 166 and 167. Hardcopy change mode's prompt is
+  SET PROMPT's HCCHANGE default, `<CR><LF>C*`, matched by `<LF>C*`. No
+  file holds `C*`.
+- **Unknown answers.** The insert state (I and R), the prompt form
+  (`?'text'`), XLATE, and any command whose answer isn't known are
+  followed by `WAIT QUIET`.
+- **Every session** starts on a file's version 1 with SET TERMINAL HCPY
+  and CHANGE, and ends with the nokeypad QUIT, so every case begins from
+  the same text.
+- **Not knowing which mode EDT is in.** EX would be EXIT if EDT were in
+  line mode, so EX is never typed unless EDT is known to be in change
+  mode. Where the mode isn't known (after a CHANGE that may fail, and
+  after Ctrl/Z at `C*`), the script types CHANGE first. In line mode
+  CHANGE enters change mode; in change mode it is an error. Either way
+  EDT is then in change mode, and EX returns it to line mode safely.
+- **Failed waits.** A failed WAIT is recorded in the capture and
+  doesn't end the run.
+
+## The files
+
+| File | Made by | What it holds |
+| ---- | ------- | ------------- |
+| `LIST.TXT` | CREATE (S02) | Six lines of different lengths, the fifth empty |
+| `CASE.TXT` | CREATE (S02) | The manual's case examples: "Maynard, MA", "albuquerque", "The United States of America", mixed case |
+| `TABS.TXT` | CREATE (S02) | The manual's four "This is the ... line of text." lines |
+| `TEXT.TXT` | `MKTEXT.COM` (S02) | Sentences ending in `.`, `!`, `?`, with one and two blanks after; punctuation and hyphens; paragraphs split by an empty line, a line of three blanks, and two empty lines; a tab; "Mr. Smith"; a form feed alone on a line; a second page |
+
+`MKTEXT.COM` makes the tab and the form feed with DCL's bit-field
+assignment (`T[0,8] = 9`), so the terminal never has to send them. It
+was run on govax, and TEXT.TXT's records were as intended (a DUMP/RECORD
+at the end of S02 shows them on VMS too).
+
+## The cases
+
+`edt168.script`:
+
+| Case | What it shows |
+| ---- | ------------- |
+| S01, S02 | The terminal (VT100, 80 × 24), the directory, the files |
+| E01 | Into hardcopy change mode and out: SHOW TERMINAL and SHOW MODE after SET TERMINAL HCPY; CHANGE alone, with a line number, a string, END, a buffer (new, then MAIN), nokeypad commands after `;` (with and without a range, no blank before `;`); the cursor and the line shown on entering; EX and the current line after it; CHANGE with a line or string that isn't there and with a qualifier; `C` and `CHA` |
+| E02 | Ctrl/Z at `C*`; SET NOKEYPAD and CHANGE; SHOW PROMPT HCCHANGE; EXT with line commands (SHOW, TYPE, FIND, several with `;`, `CHANGE ;2C` at the end), EXT alone, EXT with a bad command, lowercase; QUIT `/SAVE` |
+| E03 | EDIT/EDT on an LA36: EDT's terminal type, SHOW SCREEN, and CHANGE going to hardcopy change mode by itself |
+| M01 | C, L, BL, EL, NL with counts and signs: across line terminators, at the buffer's top and `[EOB]`, an empty line, counts past the ends |
+| M02 | V: the column kept across short and empty lines, `[EOB]`; ADV, BACK, a sign that overrides the direction for one command, `"string"BACK` and `ADV` |
+| M03 | W, BW, EW over punctuation, hyphens, a tab, and line ends, both ways; from inside a word; SET WORD NODELIMITER; SET ENTITY WORD |
+| M04 | SEN, BSEN, ESEN with `.`, `!`, `?`, two blanks, "Mr. Smith", a sentence over two lines; SET ENTITY SENTENCE |
+| M05 | PAR, BPAR, EPAR with an empty line, a line of blanks, and two empty lines; SET PARAGRAPH WPS; SET ENTITY PARAGRAPH |
+| M06 | PAGE, BPAGE, EPAGE at a form feed; SET ENTITY PAGE |
+| M07 | BR, ER (with a count); strings both ways, in single quotes, `""` for the search string again, not found; SET SEARCH EXACT, END, BEGIN; a count before a string; commands after a string; a string not closed, with a leading blank, with a doubled quote |
+| P01 | The command line: several commands with and without blanks, signs (`+-`, `--`), counts (0, leading zeros, 32767, 32768, 99999), repeats (nested, with blanks, unbalanced, empty, signed), the final `.`, `;`, lowercase, unknown words, `=` and buffers where none is taken, a verb with no entity, a count alone, `S` and `SN` with no search string |
+| P02 | The prompt form `?'text'` (an entity, a count's entity, a verb's entity, nothing typed, double quotes); GOLD and RESET typed as commands |
+
+`edt168b.script`:
+
+| Case | What it shows |
+| ---- | ------------- |
+| D01 | D with each entity (C both ways, W, BW, EW, L, EL, BL, NL, a string both ways, SEN, PAR, ER, BR), the cursor after each, the buffer after; D in an empty buffer |
+| U01 | UNDC, UNDW, UNDL with nothing deleted; after a forward and a backward delete (the cursor after each); counts; a line terminator in each buffer (DC at a line's end, DW at a line's end, DEL, DBL) |
+| I01 | I's one-line form (`^Z` to end it; a leading blank; empty; `^M` inside; a repeat and a count; commands after it), its insert state ended by Ctrl/Z; `^c` (letters, `[`, `?`, lowercase, `^` alone); ASC (none, 7, 13, 32, 65, 255, 256, a repeat); DATE in a line and at its end |
+| R01 | R with W, L, a string, and `-3C`; an empty replacement; R's effect on the delete buffers |
+| C01 | CHGC, CHGL, CHGU with entities, counts, and signs; DUPC, DLWC, DMOV over moves, a string search |
+| C02 | CHGCSR, CHGLSR, CHGUSR with no select range: CHNGCASE's chart (on the search string after a search, with CLSS, forward and backward with and without a count, SET SEARCH END) |
+| S01 | SEL, DESEL, TGSEL; a second SEL; SR with no range; EXT TYPE SELECT with a range of whole lines and none; a range set backward; SSEL with a string, `""`, a sign, not found, none, unclosed, a blank before; SEL inside a line command |
+| B01 | CUT and PASTE (lines, words, counts); CUT, APPEND, PASTE with a named buffer; PASTE of a buffer not there, with a blank before `=`, of the current buffer; PASTEKS both ways; KS alone; a line terminator cut alone; a partial line appended; CUT into the current buffer; SHOW BUFFER after each |
+| B02 | S with both strings, counts, signs, not found; SN; `S///`, either string left out, S alone; other delimiters (`*`, `!`, a letter, a digit), not closed; after CLSS; SUBS's definition `CUTSR=DELETE PASTEKS""` |
+| T01 | TAB, TC, TD, TI, TADJ under SET NOTAB and SET TAB 4; TC at a column that is a multiple and one that isn't; SHOW TAB's level; TADJ's level and entity counts and signs; TD past zero |
+| F01 | FILL with L, a count, PAR, SEN, SR without and with a range, W and C; SET WRAP 30 |
+| X01 | BELL, DEFK, HELP, REF, TOP, SHL, SHR, KS, CLSS in hardcopy change mode; XLATE at a terminal |
+| X02 | The directory (no file EDT wrote) |
+
+## What the run changes on the VAX
+
+The run makes `SYS$SYSDEVICE:[EDT168]` and its files, which the next run
+empties. It leaves the terminal at VT100, 80 × 24 (E03 sets it to LA36
+for a moment), with Ctrl/T and Ctrl/Y enabled.
+
+## The oracle
+
+(Subtask 9.)
