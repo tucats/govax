@@ -1,6 +1,6 @@
 # Phase 168 — EDT: nokeypad commands and hardcopy change mode
 
-**Status:** planned 2026-12-11; subtask 1 done 2026-12-11 (`edt168d.script`, a short fourth part, waits for its run); subtask 2 next.
+**Status:** planned 2026-12-11; subtasks 1 and 2 done 2026-12-11 (`edt168d.script`, a short fourth part, waits for its run); subtask 3 next.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -52,7 +52,7 @@ nothing visible in hardcopy change mode and are finished in Phase 169.
    mode on the simh VAX, where the cursor shows as text). (done
    2026-12-11; `edt168d.script`, a fourth part, waits for its run)
 2. **The parser** (Decision 3): a reader that gives one command at a
-   time.
+   time. (done 2026-12-11)
    - The command's parts: the sign (the last one wins), the count (0 to
      32767, else "Numeric value illegal"), the verb, the entity's sign
      and count, and `=buffer` on CUT, APPEND, and PASTE.
@@ -1013,3 +1013,15 @@ meanwhile, its questions marked unconfirmed.
 - `BR 3C CUTW` cut a whole word, which nothing explains. Wrote
   `edt168d.script` (S05, Z01 to Z06; 237 statements) to ask that and the
   rest again; the phase doesn't wait for it.
+- Subtask 2 done: `nokeypad.go`'s `nkReader` gives a line's commands one
+  at a time (sign, count, verb or entity by the longest word, the
+  entity's sign and count, `=buffer`, strings, I's text to `^Z`, S's
+  delimiters, `^c`, repeat groups read whole, EXT's and QUIT's rest of
+  the line), with P01's and P02's errors. The session keeps the read
+  buffer (Decision 11), which `^` at a line's end reads.
+  `TestNKReader` holds P01, P02, and every other case's command forms.
+  - A top-level `)` ends the line (P01's `3C)`; what follows it is
+    unconfirmed). An error inside a repeat group stops the group before
+    any of it runs (unconfirmed). A bad name after `=` is "Invalid
+    subcommand" (unconfirmed). GOLD, RESET, and `?'text'` are refused
+    here; Phase 170 reads them in key definitions.

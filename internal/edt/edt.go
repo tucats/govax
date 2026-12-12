@@ -154,6 +154,10 @@ type session struct {
 	// keys are DEFINE KEY's definitions, by the key's name (keys.go).
 	keys map[string]string
 
+	// readBuf is the terminal's read buffer: each line read is written
+	// over its start, and what an earlier, longer line left after it
+	// stays, which "^" at a nokeypad line's end takes (nokeypad.go).
+	readBuf []byte
 
 	// lead is what goes before EDT's next output, or its next prompt, at
 	// a terminal (output.go): a CR after a line read, CR LF after a read
@@ -235,6 +239,10 @@ func (s *session) read(prompt string) Input {
 
 	in := s.term.ReadLine(lead + prompt)
 
+	if in.Kind == InputLine {
+		s.noteRead(in.Text)
+	}
+
 	if !s.term.Interactive() {
 		return in
 	}
@@ -247,4 +255,13 @@ func (s *session) read(prompt string) Input {
 	}
 
 	return in
+}
+
+// noteRead writes a line read over the start of the read buffer.
+func (s *session) noteRead(text string) {
+	if len(text) > len(s.readBuf) {
+		s.readBuf = append(s.readBuf, make([]byte, len(text)-len(s.readBuf))...)
+	}
+
+	copy(s.readBuf, text)
 }
