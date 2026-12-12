@@ -1,7 +1,9 @@
 # Phase 173 — profile roots
 
 **Status:** planned 2026-12-12, from the author's request below; done
-2026-12-12 (build 1.2-1595), ahead of Phase 172. The author's
+2026-12-12 (build 1.2-1595), ahead of Phase 172; subtask 6, a root
+deleted with its profile, added and done the same day (build
+1.2-1596). The author's
 hands-on checks are listed at the end.
 
 The author's request (2026-12-12): the system container, the queue
