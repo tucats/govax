@@ -1,6 +1,6 @@
 # Phase 167 — EDT: line mode
 
-**Status:** planned 2026-12-11; begun 2026-12-11 (subtasks 1 to 6 done
+**Status:** planned 2026-12-11; begun 2026-12-11 (subtasks 1 to 7 done
 2026-12-11).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
@@ -85,7 +85,7 @@ missing (it says so), and the help (Phase 171).
    pages; RESEQUENCE (X04) and its refusal; a batch log and stream
    files read and written back. (done 2026-12-11)
 7. **Formatting**: FILL with SET WRAP and the screen's width, its
-   numbers (X06); TAB ADJUST with SET TAB.
+   numbers (X06); TAB ADJUST with SET TAB. (done 2026-12-11)
 8. **SET, SHOW, and the display** (Decisions 5 and 7): every SET word
    stored with its bounds and messages, every SHOW text; DEFINE KEY
    stored, DEFINE's errors; HELP's message until Phase 171; Appendix
@@ -619,8 +619,9 @@ above, and subtasks 2 to 10 are rewritten from them. Subtask 2 is done
 tables), subtask 3 (buffers: FIND, CLEAR, SHOW BUFFER), subtask 4 (numbering,
 COPY, MOVE, DELETE, REPLACE, `/QUERY`), and subtask 5 (SET and SHOW
 SEARCH, SUBSTITUTE, SUBSTITUTE NEXT), and subtask 6 (WRITE, INCLUDE,
-PRINT, RESEQUENCE, a batch log's and stream files); subtask 7 (FILL and
-TAB ADJUST) is next.
+PRINT, RESEQUENCE, a batch log's and stream files), and subtask 7 (FILL
+and TAB ADJUST, with SET and SHOW WRAP and TAB); subtask 8 (SET, SHOW,
+and the display) is next.
 
 For the author to try (subtask 2), again after the fix of 2026-12-11
 (the progress log): at a govax terminal, `EDIT/EDT` a file of some
@@ -817,3 +818,29 @@ start it again.
   X04; multitest's `TestEDT167Files` runs WRITE, INCLUDE (its names and
   three errors), PRINT, a print-file log, and the three stream formats
   through DCL and RMS, and checks the files' attributes.
+- Subtask 7 done. New file `internal/edt/fill.go`: FILL, TAB ADJUST, and
+  SET and SHOW WRAP and TAB (the session's `wrap`, `screen`, `tabSize`;
+  `screen` waits for subtask 8's SET SCREEN). FILL's width is SET WRAP's
+  or the screen's less one; its text follows L01 (paragraphs, words at
+  blanks only, a tab's columns, the trailing blanks, the indent). Its
+  numbers were the puzzle the X06 table left: a simulation of candidate
+  rules against all thirteen fills seen (L01's six and X06's seven) found
+  one that fits every one, with no "unchanged line kept" rule:
+  - each line made is numbered prev + the largest power of ten that leaves
+    room for one more line at that step before the next line
+    (`buffer.FillNumber`: prev + 2*step at most next);
+  - the next line is the first old line not yet removed, an old line being
+    removed once a word from a line after it is read, all of them at the
+    paragraph's end (else the line after the paragraph);
+  - a line goes out when the word after it doesn't fit, but at once when it
+    is exactly the width wide, and a word wider than the width goes out on
+    its own line as soon as it is read. The "lines kept" of the second fill
+    and L01's third paragraph fall out of this.
+  `buffer.Replace` puts a paragraph's lines in place of the old ones.
+  TAB ADJUST moves each line's indent, in columns, by n times SET TAB,
+  not below 0, written as tabs then blanks.
+- Tests: `fill_test.go`'s `TestFillCases` replays all thirteen fills on the
+  buffer (their texts checked against the captures' TYPE WHOLE before the
+  table was written), `TestFillCommand` L01's commands and messages,
+  `TestTabAdjust` A01 (SET NONUMBERS's TYPE waits for subtask 8). The
+  unconfirmed rules are in DEVIATIONS.md.

@@ -3686,4 +3686,14 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     numbers are, and `/SEQUENCE`'s values for WRITE and EXIT are whole numbers (a
     fraction dropped); a range of lines out of order (AND, commas) is resequenced
     first to last.
+  - **Formatting** (subtask 7): FILL's numbering rule (`buffer.FillNumber` and
+    `fillParagraph`'s removal of old lines) fits all thirteen fills seen, but where
+    no step leaves room for another line it falls back to INSERT's numbering; FILL
+    drops a later line's leading blanks and a line's trailing ones before joining
+    them, and a line of tabs is no blank line; a range not a span (ALL, AND) is
+    filled first line to last as one span; after TAB ADJUST the range's first line
+    is current, and the buffer it names is made current; SET TAB takes up to 255,
+    as SET WRAP does, and SET WRAP or SET TAB above it is "Numeric value illegal"
+    alone; NOWRAP is taken from NOW (subtask 8 settles the SET words' shortest
+    forms).
 - **Status**: open.

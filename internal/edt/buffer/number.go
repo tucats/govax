@@ -171,3 +171,26 @@ func chooseStep(prev, next Number, hasNext bool, count int) Number {
 
 	return Smallest
 }
+
+// FillNumber is the number FILL gives a line it makes after a line
+// numbered prev and before one numbered next (hasNext false: before the
+// end): prev plus the largest power of ten, from 1 down to Smallest,
+// that leaves room for one more line at that step (prev + 2*step at most
+// next). Thirteen fills on VMS fit this rule and no other tried
+// (testdata/edt167's L01 and X06): 1 to 6 filled at 40 columns become
+// 0.1, 0.2, 1.2, 2.2, 2.3, 3.3, 4.3. Where no step leaves that room, it
+// is INSERT's number (Numbering), which numberUp may push lines past
+// (unconfirmed).
+func FillNumber(prev, next Number, hasNext bool) Number {
+	if !hasNext {
+		return prev + One
+	}
+
+	for step := One; step >= Smallest; step /= 10 {
+		if prev+2*step <= next {
+			return prev + step
+		}
+	}
+
+	return Numbering(prev, next, true, 1)[0]
+}

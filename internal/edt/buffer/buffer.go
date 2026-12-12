@@ -274,6 +274,27 @@ func (b *Buffer) DeleteLines(indices []int) []Line {
 	return removed
 }
 
+// Replace puts lines, with the numbers they have, in place of lines from
+// up to, not including, to (FILL's paragraph), and numbers the lines after
+// them up where theirs aren't above the last one's. The current line
+// becomes the line after those put in when it was among those replaced.
+func (b *Buffer) Replace(from, to int, lines []Line) {
+	from, to = b.Clamp(from), b.Clamp(to)
+	to = max(from, to)
+
+	rest := append(append([]Line(nil), lines...), b.lines[to:]...)
+	b.lines = append(b.lines[:from], rest...)
+
+	switch {
+	case b.cur >= to:
+		b.cur += len(lines) - (to - from)
+	case b.cur >= from:
+		b.cur = from + len(lines)
+	}
+
+	b.numberUp(from + len(lines))
+}
+
 // Clear empties the buffer, its input included, the current line the end.
 func (b *Buffer) Clear() {
 	b.lines = nil

@@ -96,7 +96,8 @@ const (
 // Run is an EDT session: it reads commands from t until one ends it, and
 // returns the status EDT leaves in $STATUS.
 func Run(t Terminal, opts Options) uint32 {
-	s := &session{term: t, opts: opts, files: opts.Files, buffers: buffer.NewSet(), summary: true}
+	s := &session{term: t, opts: opts, files: opts.Files, buffers: buffer.NewSet(), summary: true,
+		wrap: noWrap}
 
 	if t.Interactive() {
 		s.lead = leadCR
@@ -139,6 +140,11 @@ type session struct {
 	// summary is SET [NO]SUMMARY: whether EXIT and WRITE show the file
 	// they wrote and its count of lines.
 	summary bool
+
+	// wrap is SET WRAP's width, noWrap after SET NOWRAP; screen is SET
+	// SCREEN's width, 0 for the terminal's; tabSize is SET TAB's, 0 for
+	// NOTAB (fill.go).
+	wrap, screen, tabSize int
 
 	// lead is what goes before EDT's next output, or its next prompt, at
 	// a terminal (output.go): a CR after a line read, CR LF after a read

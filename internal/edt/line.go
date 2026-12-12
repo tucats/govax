@@ -178,7 +178,7 @@ var lineCommands = []lineCommand{
 	{"DEFINE", 3, nil},
 	{"DELETE", 1, (*session).deleteCommand},
 	{"EXIT", 2, (*session).exitCommand},
-	{"FILL", 3, nil},
+	{"FILL", 3, (*session).fillCommand},
 	{"FIND", 1, (*session).findCommand},
 	{"HELP", 1, nil},
 	{"INCLUDE", 3, (*session).includeCommand},
@@ -192,7 +192,7 @@ var lineCommands = []lineCommand{
 	{"SET", 2, (*session).setCommand},
 	{"SHOW", 2, (*session).showCommand},
 	{"SUBSTITUTE", 1, (*session).substituteCommand},
-	{"TAB", 2, nil},
+	{"TAB", 2, (*session).tabCommand},
 	{"TYPE", 1, (*session).typeCommand},
 	{"WRITE", 2, (*session).writeCommand},
 }
@@ -724,6 +724,14 @@ func setParameter(sc *scanner, show bool) (string, *cmdError) {
 		return "BUFFER", nil
 	case abbreviates(word, "SEARCH", 2):
 		return "SEARCH", nil
+	case abbreviates(word, "WRAP", 1):
+		return "WRAP", nil
+	case !show && abbreviates(word, "NOWRAP", 3):
+		return "NOWRAP", nil
+	case abbreviates(word, "TAB", 2):
+		return "TAB", nil
+	case !show && abbreviates(word, "NOTAB", 4):
+		return "NOTAB", nil
 	}
 
 	return "", &cmdError{msg: errParameter, pos: start}
@@ -736,15 +744,25 @@ func (s *session) setCommand(sc *scanner) (bool, *cmdError) {
 		return false, err
 	}
 
-	if param == "SEARCH" {
+	switch param {
+	case "SEARCH":
 		return false, s.setSearch(sc)
+	case "WRAP", "TAB":
+		return false, s.setWidth(sc, param)
 	}
 
 	if err := sc.expectEnd(); err != nil {
 		return false, err
 	}
 
-	s.summary = param == "SUMMARY"
+	switch param {
+	case "NOWRAP":
+		s.wrap = noWrap
+	case "NOTAB":
+		s.tabSize = 0
+	default:
+		s.summary = param == "SUMMARY"
+	}
 
 	return false, nil
 }
@@ -767,6 +785,14 @@ func (s *session) showCommand(sc *scanner) (bool, *cmdError) {
 		return false, nil
 	case "SEARCH":
 		s.write(s.searching.shown() + "\n")
+
+		return false, nil
+	case "WRAP":
+		s.write(s.wrapShown() + "\n")
+
+		return false, nil
+	case "TAB":
+		s.write(s.tabShown() + "\n")
 
 		return false, nil
 	}
