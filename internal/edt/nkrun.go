@@ -25,11 +25,23 @@ type nkState struct {
 	// found is where the last string search found its string.
 	found foundString
 
+	// sel is the select range's mark in selBuf, if selOK (SEL).
+	sel    pos
+	selBuf *buffer.Buffer
+	selOK  bool
+
+	// deleted are the character, word, and line delete buffers.
+	deleted [3]deletedText
+
 	// left is where the cursor was when change mode last went back to
 	// line mode, and leftOK says it did.
 	left   *buffer.Buffer
 	leftAt int
 	leftOK bool
+
+	// endSeen says a line mode range has reached the buffer's end since
+	// then, which sends the cursor to its line's start.
+	endSeen bool
 
 	// caseMode is DLWC's or DUPC's change of the letters later moves pass
 	// over, caseKeep after DMOV.
@@ -66,6 +78,12 @@ func init() {
 		"DLWC": func(s *session, _ *nkCommand) *nkError { s.nk.caseMode = caseToLower; return nil },
 		"DUPC": func(s *session, _ *nkCommand) *nkError { s.nk.caseMode = caseToUpper; return nil },
 		"DMOV": func(s *session, _ *nkCommand) *nkError { s.nk.caseMode = caseKeep; return nil },
+
+		"D": deleteVerb, "R": deleteVerb,
+		"I": insertVerb, "^": circumflexVerb, "ASC": ascVerb, "DATE": dateVerb,
+		"CHGC": caseVerb(caseToggle), "CHGL": caseVerb(caseToLower), "CHGU": caseVerb(caseToUpper),
+		"CLSS": clssVerb,
+		"UNDC": undeleteVerb(delChar), "UNDW": undeleteVerb(delWord), "UNDL": undeleteVerb(delLine),
 	}
 }
 
@@ -400,9 +418,11 @@ func (s *session) fromLineMode(run func()) {
 	b := s.buffers.Current()
 	line := b.Current()
 
+	s.nk.endSeen = false
+
 	run()
 
-	if nb := s.buffers.Current(); nb != b || nb.Current() != line {
+	if nb := s.buffers.Current(); nb != b || nb.Current() != line || s.nk.endSeen {
 		s.nk.col = 0
 	}
 }
@@ -412,6 +432,7 @@ func (s *session) fromLineMode(run func()) {
 func (s *session) nkLeave() {
 	b := s.buffers.Current()
 	s.nk.left, s.nk.leftAt, s.nk.leftOK = b, b.Current(), true
+	s.nk.endSeen = false
 }
 
 // nkEnter is CHANGE with no range: the cursor keeps its column if line
@@ -421,10 +442,9 @@ func (s *session) nkLeave() {
 func (s *session) nkEnter() {
 	b := s.buffers.Current()
 
-	if !s.nk.leftOK || s.nk.left != b || s.nk.leftAt != b.Current() {
+	if !s.nk.leftOK || s.nk.left != b || s.nk.leftAt != b.Current() || s.nk.endSeen {
 		s.nk.col = 0
 	}
 
 	s.nk.leftOK = false
 }
-

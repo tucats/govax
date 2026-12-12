@@ -1,6 +1,10 @@
 package edt
 
-import "github.com/tucats/govax/internal/edt/buffer"
+import (
+	"time"
+
+	"github.com/tucats/govax/internal/edt/buffer"
+)
 
 // InputKind says how a Terminal's read ended (the package's doc).
 type InputKind int
@@ -83,6 +87,9 @@ type Options struct {
 
 	// Version is govax's version, which SHOW VERSION shows.
 	Version string
+
+	// Now is the session's clock, which DATE reads; time.Now if nil.
+	Now func() time.Time
 
 	// Files reads and writes the session's files. With none, MAIN starts
 	// empty and nothing is shown of it (the frame's own tests).

@@ -1,6 +1,7 @@
 package edt
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -106,6 +107,24 @@ func spanOf(from, to int) []int {
 // none: the command ends, or a qualifier or a word no range has (COPY's
 // TO) comes next.
 func (s *session) rangeSpec(sc *scanner, b *buffer.Buffer) (lineList, bool, *cmdError) {
+	r, ok, err := s.rangeList(sc, b)
+
+	// A range reaching the buffer's end costs change mode its column
+	// (edt168b: EXT TYPE WHOLE left the cursor at its line's start, EXT
+	// TYPE 1 THRU 2 on its column).
+	// Line, not Len, asks, so as to read no more of the input than the
+	// range did.
+	if ok && err == nil && len(r.lines) > 0 {
+		if _, there := r.buf.Line(slices.Max(r.lines)); !there {
+			s.nk.endSeen = true
+		}
+	}
+
+	return r, ok, err
+}
+
+// rangeList is rangeSpec's range, read.
+func (s *session) rangeList(sc *scanner, b *buffer.Buffer) (lineList, bool, *cmdError) {
 	if sc.ended() || sc.peek() == '/' {
 		return lineList{}, false, nil
 	}

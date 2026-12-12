@@ -1,6 +1,6 @@
 # Phase 168 — EDT: nokeypad commands and hardcopy change mode
 
-**Status:** planned 2026-12-11; subtasks 1 to 3 done 2026-12-11 (`edt168d.script`, a short fourth part, waits for its run); subtask 4 next.
+**Status:** planned 2026-12-11; subtasks 1 to 4 done 2026-12-11 (`edt168d.script`, a short fourth part, waits for its run); subtask 5 next.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -79,7 +79,7 @@ nothing visible in hardcopy change mode and are finished in Phase 169.
      it reached.
    - DLWC, DUPC, DMOV's change of the letters passed over.
    - The cursor across line mode (Y03).
-4. **The editing verbs** on the buffer model.
+4. **The editing verbs** on the buffer model. (done 2026-12-11)
    - D with every entity, the cursor after it.
    - I and the circumflex (Y06's `^` alone), ASC, DATE (Decision 10).
    - R as D (Decision 7).
@@ -898,6 +898,9 @@ its answers are folded in when the author runs it.
    - The current line line mode sees is the cursor's line.
    - Back from line mode (EX then CHANGE, or EXT), the column is kept if
      the current line is still the cursor's line, else it is 0 (Y03).
+     A line mode range that reached the buffer's end sends it to 0 too:
+     EXT TYPE WHOLE did, on the same line, where EXT TYPE 1 THRU 2 kept
+     it (edt168b's U01, I01, R01).
    - CHANGE with a range starts its first line, column 0; `=MAIN` is
      the whole buffer, so its first line.
 3. **Run as read.** A command line is read one command at a time and
@@ -926,7 +929,8 @@ its answers are folded in when the author runs it.
      At `[EOB]`, the last partial line is numbered after the last, where
      VMS left the number unset (DEVIATIONS.md).
    - D across a terminator keeps the first line's number (edt168b's
-     `1 ...line oneBravo`); an undelete that splits a line keeps the
+     `1 ...line oneBravo`), unless it began at a line's start: then the
+     line it ends in keeps its own (DL of line 1 left `2 Bravo`); an undelete that splits a line keeps the
      first part's number and numbers the rest as INSERT would after it
      (unconfirmed beyond edt168b's case; Z04 asks).
 7. **R is D in hardcopy change mode**, filling the delete buffers. I
@@ -1053,3 +1057,21 @@ meanwhile, its questions marked unconfirmed.
     not display columns; EL from the last terminator goes to `[EOB]`;
     under SET SEARCH END a forward search begins one past the cursor as
     under BEGIN, and a backward one finds a match ending before it.
+- Subtask 4 done: the editing verbs (`verbs.go`).
+  - D and R (R is D here, Decision 7), I, `^c`, ASC, DATE, CHGC, CHGL,
+    CHGU, and CHNGCASE's chart for SR with no select range; the
+    undeletes and CLSS, which C02 needs, with them. A count repeats the
+    verb one entity at a time.
+  - `deleteRange`, `insertSplit`, `insertLines`, and `insertAtEnd` split
+    and join lines by Decision 6. The run showed one rule more: a
+    delete from a line's start keeps the number of the line it ends in
+    (U01's DL of line 1 left `2 Bravo`).
+  - A line mode range that reaches the buffer's end costs change mode
+    its column (Decision 2): EXT TYPE WHOLE put the cursor at its line's
+    start, EXT TYPE 1 THRU 2 kept it (unconfirmed beyond TYPE; a guess
+    at why, not a rule VMS states). The check asks the buffer for the
+    range's last line, not its length, so it reads no more of the input.
+  - `cursorShown` breaks the shown line at the terminal's width;
+    `probe_test.go` compares wrapped lines and EXT's frame, and replays
+    D01, U01, I01, R01, C01, and C02, which all match VMS. Ctrl/Z leaves
+    change mode in the replay as EX does; its ` Exit ` is subtask 8's.

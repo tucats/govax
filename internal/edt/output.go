@@ -290,3 +290,28 @@ func (s *session) cursorText(w walker, p pos) string {
 
 	return out.String()
 }
+
+// cursorShown is cursorText broken at the terminal's width, a line's end
+// at each break: the width the terminal had when EDT began, whatever SET
+// SCREEN says, the brackets counted (edt168c's Y07: a line of 83 broke
+// after 80 at SET SCREEN 40, and the cursor in column 79 split its
+// brackets).
+func (s *session) cursorShown(w walker, p pos) string {
+	text := s.cursorText(w, p)
+
+	width := s.startScreen
+	if width <= 0 {
+		width = 80
+	}
+
+	var out strings.Builder
+
+	for len(text) > width {
+		out.WriteString(text[:width] + "\n")
+		text = text[width:]
+	}
+
+	out.WriteString(text)
+
+	return out.String()
+}

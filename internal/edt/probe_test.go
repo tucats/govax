@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tucats/govax/internal/edt/buffer"
 	"github.com/tucats/govax/internal/termscript"
@@ -138,29 +139,45 @@ func readProbe(t *testing.T, name string) map[string][]probeStep {
 }
 
 // probeShown is what a change-mode command's output says: the message
-// before the line, "" for none, and the line, the frame's CRs and LFs
-// taken off. EXT's output before the line is left out.
-func probeShown(out string) (msg, line string) {
+// before the line, "" for none, and the line, its breaks as "\n", the
+// frame's CRs taken off. EXT's output, up to the frame's empty line, is
+// left out.
+func probeShown(out string, ext bool) (msg, line string) {
 	pieces := strings.Split(out, "\r\n")
 	if len(pieces) < 3 {
 		return "", "?" + out
 	}
 
 	middle := pieces[1 : len(pieces)-1]
-	first := strings.TrimPrefix(middle[0], "\r")
 
-	if m, ok := strings.CutPrefix(first, "\a"); ok && len(middle) > 1 {
-		return m, strings.TrimPrefix(middle[len(middle)-1], "\r")
+	if ext {
+		for i := len(middle) - 1; i >= 0; i-- {
+			if middle[i] == "" {
+				middle = middle[i+1:]
+
+				break
+			}
+		}
 	}
 
-	return "", strings.TrimPrefix(middle[len(middle)-1], "\r")
+	middle[0] = strings.TrimPrefix(middle[0], "\r")
+
+	if m, ok := strings.CutPrefix(middle[0], "\a"); ok && len(middle) > 1 {
+		msg, middle = m, middle[1:]
+	}
+
+	return msg, strings.Join(middle, "\n")
 }
+
+// probeNow is the time DATE gave in edt168b's I01.
+var probeNow = time.Date(2026, 12, 11, 21, 12, 13, 0, time.Local)
 
 // probeSession is a session over a probe file, as EDIT/EDT starts it.
 func probeSession(file string) *session {
 	s := &session{
 		term: &fakeTerminal{interactive: true}, buffers: buffer.NewSet(),
 		set: defaultSettings(80, 24), startScreen: 80,
+		opts: Options{Now: func() time.Time { return probeNow }},
 	}
 
 	main := s.buffers.Current()
@@ -213,7 +230,7 @@ func replayProbe(t *testing.T, name string, steps []probeStep, skip map[int]stri
 
 			continue
 
-		case typed == "EX":
+		case typed == "EX" || typed == "<CTRL/Z>":
 			s.nkLeave()
 
 			change = false
@@ -228,22 +245,29 @@ func replayProbe(t *testing.T, name string, steps []probeStep, skip map[int]stri
 			s.noteRead(typed)
 
 			if err := s.nkLine(typed); err != nil {
-				msg, line := probeShown(st.out)
+				msg, line := probeShown(st.out, false)
 				w, p := s.cursor()
 
-				if err.msg != msg || s.cursorText(w, p) != line {
-					t.Errorf("%s %d %q: %q, %q; want %q, %q", name, st.stmt, typed, err.msg, s.cursorText(w, p), msg, line)
+				if err.msg != msg || s.cursorShown(w, p) != line {
+					t.Errorf("%s %d %q: %q, %q; want %q, %q", name, st.stmt, typed, err.msg, s.cursorShown(w, p), msg, line)
 				}
 
 				continue
 			}
 		}
 
-		msg, line := probeShown(st.out)
+		msg, line := probeShown(st.out, strings.HasPrefix(typed, "EXT "))
 		w, p := s.cursor()
 
-		if msg != "" || s.cursorText(w, p) != line {
-			t.Errorf("%s %d %q: %q, %q; want %q, %q", name, st.stmt, typed, "", s.cursorText(w, p), msg, line)
+		if os.Getenv("PROBEDUMP") == name {
+			for i := range w.b.Len() {
+				l, _ := w.b.Line(i)
+				t.Logf("%d %s %q", st.stmt, l.Num, l.Text)
+			}
+		}
+
+		if msg != "" || s.cursorShown(w, p) != line {
+			t.Errorf("%s %d %q: %q, %q; want %q, %q", name, st.stmt, typed, "", s.cursorShown(w, p), msg, line)
 		}
 	}
 }
@@ -255,6 +279,7 @@ func TestProbeMovement(t *testing.T) {
 	t.Parallel()
 
 	first := readProbe(t, "edt168.capture")
+	second := readProbe(t, "edt168b.capture")
 	third := readProbe(t, "edt168c.capture")
 
 	for _, c := range []struct {
@@ -274,6 +299,12 @@ func TestProbeMovement(t *testing.T) {
 		{"Y01", third["Y01"], nil},
 		{"Y02", third["Y02"], nil},
 		{"Y03", third["Y03"], until(415, "CHANGE with a range, subtask 8")},
+		{"D01", second["D01"], nil},
+		{"U01", second["U01"], nil},
+		{"I01", second["I01"], nil},
+		{"R01", second["R01"], nil},
+		{"C01", second["C01"], nil},
+		{"C02", second["C02"], nil},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -296,7 +327,6 @@ func until(n int, reason string) map[int]string {
 
 	return skip
 }
-
 
 // TestCaseOnMove is DUPC, DLWC, and DMOV (edt168b's C01): the letters a
 // later move passes over changed, a terminator alone changing nothing.

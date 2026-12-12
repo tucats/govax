@@ -242,7 +242,7 @@ func endLineBack(w walker, p pos) (pos, bool) {
 }
 
 // bufferTop and bufferEnd are BR and ER, which never err.
-func bufferTop(walker, pos) (pos, bool)   { return top, true }
+func bufferTop(walker, pos) (pos, bool)     { return top, true }
 func bufferEnd(w walker, _ pos) (pos, bool) { return w.end(), true }
 
 // Words. SET ENTITY WORD's characters end a word; a blank is passed over,
