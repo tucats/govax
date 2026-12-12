@@ -736,6 +736,12 @@ documents, is done, and with it the phase: USERS-GUIDE.md has EDT's
 startup files, macros, journal files and recovery, and help, with
 examples run on govax. Phase 172, the milestone and close-out, is next.
 
+For Phase 172's documents (the author, 2026-12-12): USERS-GUIDE.md's
+keypad section should say that RETURN at a prompt (`Command:`, `Search
+for:`) goes into the answer as `^M`, and that only ENTER (or another
+keypad key) ends it, as on VMS. Beside the PF1 to PF4 mappings for a
+Mac, it should give ENTER's, `\033OM`, for a keyboard with no keypad.
+
 Unconfirmed in subtask 2, and listed in DEVIATIONS.md:
 
 - a `/COMMAND` file that is there but can't be read says `Command file
