@@ -1,0 +1,2944 @@
+# script testdata/edt171/edt171c.script started
+# 25 SET KEYDELAY 50
+# 26 SET TIMEOUT 20
+# 27 SET FAILURE CONTINUE
+# 28 INTERACT "Boot VMS (or find it at DCL), log in as SYSTEM, then at the $ prompt"
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax.conf-2> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 12-DEC-2026 14:06:10.27
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 14:06:12.88  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 14:06:12.88  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 14:06:12.88  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;91<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 14:06:12.88  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;91
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 14:06:13.05  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 14:06:13.05  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 14:06:13.05  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 14:06:13.05  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 14:06:13.28  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 14:06:18.63  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 14:06:18.67  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               12-DEC-2026 14:06:18.67
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 12-DEC-2026 14:06:18.74
+|
+|   Accounting information:
+|   Buffered I/O count:            1517         Peak working set size:     793
+|   Direct I/O count:               621         Peak page file size:      5017
+|   Page faults:                   9211         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.64   Elapsed time:     0 00:00:08.48<CR><BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+| <CR>Username: system
+| <CR>Password:<SP>
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Saturday, 12-DEC-2026 13:58
+:     Last non-interactive login on Friday, 11-DEC-2026 18:35<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+| <NUL>$<SP>
+| <NUL>$<SP>
+: <NUL>$<SP>
+# the operator handed the keyboard back
+# 30 NOTE "CASE S04 the terminal and the directory; the help library's topics"
+# 31 TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+| SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24
+: <ESC>[?3l<ESC>><CR><NUL>$<SP>
+# 32 WAIT "<NUL>$ "
+# 33 TYPE "SET CONTROL=Y"
+| SET CONTROL=Y
+: <CR><NUL>$<SP>
+# 34 WAIT "<NUL>$ "
+# 35 TYPE "SET NOCONTROL=T"
+| SET NOCONTROL=T
+: <CR><NUL>$<SP>
+# 36 WAIT "<NUL>$ "
+# 37 TYPE "SET DEFAULT SYS$SYSDEVICE:[EDT171]"
+| SET DEFAULT SYS$SYSDEVICE:[EDT171]
+: <CR><NUL>$<SP>
+# 38 WAIT "<NUL>$ "
+# 39 TYPE "DELETE/NOLOG *.JOU;*,EDTINI.EDT;*"
+| DELETE/NOLOG *.JOU;*,EDTINI.EDT;*
+| <CR>%DELETE-W-SEARCHFAIL, error searching for SYS$SYSDEVICE:[EDT171]*.JOU;*
+| -RMS-E-FNF, file not found
+| %DELETE-W-SEARCHFAIL, error searching for SYS$SYSDEVICE:[EDT171]EDTINI.EDT;*
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 40 WAIT "<NUL>$ "
+# 41 TYPE "LIBRARY/LIST/HELP SYS$HELP:EDTHELP.HLB"
+| LIBRARY/LIST/HELP SYS$HELP:EDTHELP.HLB
+| <CR>Directory of HELP library SYS$COMMON:[SYSHLP]EDTHELP.HLB;1 on 12-DEC-2026 14:06:
+| 38
+| Creation date:  24-NOV-1996 20:51:39      Creator:  Librarian T09-20
+| Revision date:  24-NOV-1996 20:51:39      Library format:   3.0
+| Number of modules:     25                 Max. key length:  15
+| Other entries:          0                 Preallocated index blocks:      1
+| Recoverable deleted blocks:      0        Total index blocks used:        1
+| Max. Number history records:      20      Library history records:        0
+| Library is in DCX data reduced format
+|
+| CHANGE
+| CLEAR
+| COPY
+| DEFINE
+| DELETE
+| EXIT
+| FILL
+| FIND
+| HELP
+| INCLUDE
+| INSERT
+| JOURNAL
+| KEYPAD
+| MOVE
+| PRINT
+| QUIT
+| RANGE
+| REPLACE
+| RESEQUENCE
+| SET
+| SHOW
+| SUBSTITUTE
+| TAB
+| TYPE
+| WRITE
+: <CR><NUL>$<SP>
+# 42 WAIT "<NUL>$ "
+# 44 NOTE "CASE H01 HELP alone"
+# 45 TYPE "EDIT/EDT LETTER.TXT;1"
+| EDIT/EDT LETTER.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 46 WAIT "<CR>*"
+# 47 TYPE "HELP"
+| HELP
+|
+| HELP
+|
+| You can get help on a topic by typing:
+| <SP>
+|     HELP topic subtopic subsubtopic...
+| <SP>
+| A topic can have one of the following forms:
+| <SP>
+|     1. An alphanumeric string (e.g. a command name, option, etc.)
+|     2. The match-all or wildcard symbol (*)
+| <SP>
+| Examples: HELP SUBSTITUTE NEXT
+|           HELP CHANGE SUBCOMMAND
+|           HELP CH
+| <SP>
+| If a topic is abbreviated, HELP displays the text for all topics that
+| match the abbreviation.
+|
+|
+| Additional information available:
+|
+| CHANGE     CLEAR      COPY       DEFINE     DELETE     EXIT       FILL
+| FIND       HELP       INCLUDE    INSERT     JOURNAL    KEYPAD     MOVE
+| PRINT      QUIT       RANGE      REPLACE    RESEQUENCE SET        SHOW
+| SUBSTITUTE TAB        TYPE       WRITE
+|
+: <CR>*
+# 48 WAIT QUIET 3
+# 49 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |                                                                                |
+#    2 |    HELP topic subtopic subsubtopic...                                          |
+#    3 |                                                                                |
+#    4 |A topic can have one of the following forms:                                    |
+#    5 |                                                                                |
+#    6 |    1. An alphanumeric string (e.g. a command name, option, etc.)               |
+#    7 |    2. The match-all or wildcard symbol (*)                                     |
+#    8 |                                                                                |
+#    9 |Examples: HELP SUBSTITUTE NEXT                                                  |
+#   10 |          HELP CHANGE SUBCOMMAND                                                |
+#   11 |          HELP CH                                                               |
+#   12 |                                                                                |
+#   13 |If a topic is abbreviated, HELP displays the text for all topics that           |
+#   14 |match the abbreviation.                                                         |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |Additional information available:                                               |
+#   18 |                                                                                |
+#   19 |CHANGE     CLEAR      COPY       DEFINE     DELETE     EXIT       FILL          |
+#   20 |FIND       HELP       INCLUDE    INSERT     JOURNAL    KEYPAD     MOVE          |
+#   21 |PRINT      QUIT       RANGE      REPLACE    RESEQUENCE SET        SHOW          |
+#   22 |SUBSTITUTE TAB        TYPE       WRITE                                          |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 50 TYPE ""
+|
+| <CR>    2       Thank you for your letter of the fourth.
+: <CR>*
+# 51 WAIT QUIET 3
+# 52 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |                                                                                |
+#    2 |A topic can have one of the following forms:                                    |
+#    3 |                                                                                |
+#    4 |    1. An alphanumeric string (e.g. a command name, option, etc.)               |
+#    5 |    2. The match-all or wildcard symbol (*)                                     |
+#    6 |                                                                                |
+#    7 |Examples: HELP SUBSTITUTE NEXT                                                  |
+#    8 |          HELP CHANGE SUBCOMMAND                                                |
+#    9 |          HELP CH                                                               |
+#   10 |                                                                                |
+#   11 |If a topic is abbreviated, HELP displays the text for all topics that           |
+#   12 |match the abbreviation.                                                         |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |Additional information available:                                               |
+#   16 |                                                                                |
+#   17 |CHANGE     CLEAR      COPY       DEFINE     DELETE     EXIT       FILL          |
+#   18 |FIND       HELP       INCLUDE    INSERT     JOURNAL    KEYPAD     MOVE          |
+#   19 |PRINT      QUIT       RANGE      REPLACE    RESEQUENCE SET        SHOW          |
+#   20 |SUBSTITUTE TAB        TYPE       WRITE                                          |
+#   21 |                                                                                |
+#   22 |*                                                                               |
+#   23 |    2       Thank you for your letter of the fourth.                            |
+#   24 |*                                                                               |
+# 53 TYPE ""
+|
+| <CR>    3       The shipment left Maynard on Tuesday.
+: <CR>*
+# 54 WAIT QUIET 2
+# 55 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |                                                                                |
+#    2 |    1. An alphanumeric string (e.g. a command name, option, etc.)               |
+#    3 |    2. The match-all or wildcard symbol (*)                                     |
+#    4 |                                                                                |
+#    5 |Examples: HELP SUBSTITUTE NEXT                                                  |
+#    6 |          HELP CHANGE SUBCOMMAND                                                |
+#    7 |          HELP CH                                                               |
+#    8 |                                                                                |
+#    9 |If a topic is abbreviated, HELP displays the text for all topics that           |
+#   10 |match the abbreviation.                                                         |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |Additional information available:                                               |
+#   14 |                                                                                |
+#   15 |CHANGE     CLEAR      COPY       DEFINE     DELETE     EXIT       FILL          |
+#   16 |FIND       HELP       INCLUDE    INSERT     JOURNAL    KEYPAD     MOVE          |
+#   17 |PRINT      QUIT       RANGE      REPLACE    RESEQUENCE SET        SHOW          |
+#   18 |SUBSTITUTE TAB        TYPE       WRITE                                          |
+#   19 |                                                                                |
+#   20 |*                                                                               |
+#   21 |    2       Thank you for your letter of the fourth.                            |
+#   22 |*                                                                               |
+#   23 |    3       The shipment left Maynard on Tuesday.                               |
+#   24 |*                                                                               |
+# 57 NOTE "CASE H02 the manual's examples: JOURNAL, CHANGE HARDCOPY, DEFINE KEY VT100, RESEQUENCE /SEQUENCE, CHANGE SUBCOMMANDS, CHANGE SUBCOMMANDS TADJ, EXIT /SAVE"
+# 58 TYPE "HELP JOURNAL"
+| HELP JOURNAL
+|
+| JOURNAL
+|
+| EDT saves all input from the terminal during an editing session in a
+| file called the journal file.   The journal file is deleted when you
+| exit the editor with an EXIT or QUIT command (without the /SAVE option).
+| If the editor is left involuntarily, the journal file is saved.
+| <SP>
+| The journal file can be used to redo all the operations of an editing
+| session. The edited file is thereby recreated.  Type the same command
+| line used previously with the addition of the /RECOVER qualifier.  All
+| input files used in the original session must be available under the
+| same names as when they were first read.
+| <SP>
+| Unless explicitly overridden by the /JOURNAL qualifier on the command
+| line, the journal file will have the same name as the output file,
+| except that the file type will be JOU and the file will be written in
+| the current default directory.
+|
+: <CR>*
+# 59 WAIT QUIET 3
+# 60 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |    2       Thank you for your letter of the fourth.                            |
+#    2 |*                                                                               |
+#    3 |    3       The shipment left Maynard on Tuesday.                               |
+#    4 |*HELP JOURNAL                                                                   |
+#    5 |                                                                                |
+#    6 |JOURNAL                                                                         |
+#    7 |                                                                                |
+#    8 |EDT saves all input from the terminal during an editing session in a            |
+#    9 |file called the journal file.   The journal file is deleted when you            |
+#   10 |exit the editor with an EXIT or QUIT command (without the /SAVE option).        |
+#   11 |If the editor is left involuntarily, the journal file is saved.                 |
+#   12 |                                                                                |
+#   13 |The journal file can be used to redo all the operations of an editing           |
+#   14 |session. The edited file is thereby recreated.  Type the same command           |
+#   15 |line used previously with the addition of the /RECOVER qualifier.  All          |
+#   16 |input files used in the original session must be available under the            |
+#   17 |same names as when they were first read.                                        |
+#   18 |                                                                                |
+#   19 |Unless explicitly overridden by the /JOURNAL qualifier on the command           |
+#   20 |line, the journal file will have the same name as the output file,              |
+#   21 |except that the file type will be JOU and the file will be written in           |
+#   22 |the current default directory.                                                  |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 61 TYPE ""
+|
+| <CR>    4       It should reach you by Friday.
+: <CR>*
+# 62 WAIT QUIET 2
+# 63 TYPE "HELP CHANGE HARDCOPY"
+| HELP CHANGE HARDCOPY
+|
+| CHANGE
+|
+| HARDCOPY
+|
+| On a hardcopy terminal, change mode operates this way:
+| <SP>
+| When you enter change mode, EDT displays the current line on the
+| terminal. The cursor position is marked by bracketing the character on
+| which the cursor is positioned.  EDT will then prompt with the
+| characters:
+| <SP>
+|     C*
+| <SP>
+| In response, you type a series of nokeypad mode commands terminated by
+| pressing return.  EDT will execute the commands and type the current
+| line.
+|
+: <CR>*
+# 64 WAIT QUIET 3
+# 65 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |the current default directory.                                                  |
+#    2 |                                                                                |
+#    3 |*                                                                               |
+#    4 |    4       It should reach you by Friday.                                      |
+#    5 |*HELP CHANGE HARDCOPY                                                           |
+#    6 |                                                                                |
+#    7 |CHANGE                                                                          |
+#    8 |                                                                                |
+#    9 |HARDCOPY                                                                        |
+#   10 |                                                                                |
+#   11 |On a hardcopy terminal, change mode operates this way:                          |
+#   12 |                                                                                |
+#   13 |When you enter change mode, EDT displays the current line on the                |
+#   14 |terminal. The cursor position is marked by bracketing the character on          |
+#   15 |which the cursor is positioned.  EDT will then prompt with the                  |
+#   16 |characters:                                                                     |
+#   17 |                                                                                |
+#   18 |    C*                                                                          |
+#   19 |                                                                                |
+#   20 |In response, you type a series of nokeypad mode commands terminated by          |
+#   21 |pressing return.  EDT will execute the commands and type the current            |
+#   22 |line.                                                                           |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 66 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 67 WAIT QUIET 2
+# 68 TYPE "HELP DEFINE KEY VT100"
+| HELP DEFINE KEY VT100
+|
+| DEFINE
+|
+| KEY
+|
+| VT100
+|
+| +-------+-------+-------+-------+       +-------+-------+-------+-------+
+| |       |       |       |       |       |       |       |       |       |
+| |   12  |   13  |   15  |   14  |       |  20   |   10  |   11  |   17  |
+| |       |       |       |       |       |       |       |       |       |
+| +-------+-------+-------+-------+       +-------+-------+-------+-------+
+|                                         |       |       |       |       |
+| The diagram to the right shows the      |   7   |   8   |   9   |   18  |
+| numbers of the keypad keys on VT100     |       |       |       |       |
+| terminals for use in the DEFINE KEY     +-------+-------+-------+-------+
+| command.  Above are the numbers for     |       |       |       |       |
+| the arrow keys, for terminals that      |   4   |   5   |   6   |   19  |
+| do not have function keys.              |       |       |       |       |
+|                                         +-------+-------+-------+-------+
+|                                         |       |       |       |       |
+|                                         |   1   |   2   |   3   |       |
+|                                         |       |       |       |       |
+|                                         +-------+-------+-------+   21  |
+|                                         |               |       |       |
+|                                         |       0       |   16  |       |
+|                                         |               |       |       |
+|                                         +---------------+-------+-------+
+|
+: <CR>*
+# 69 WAIT QUIET 3
+# 70 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |                                                                                |
+#    2 |+-------+-------+-------+-------+       +-------+-------+-------+-------+       |
+#    3 ||       |       |       |       |       |       |       |       |       |       |
+#    4 ||   12  |   13  |   15  |   14  |       |  20   |   10  |   11  |   17  |       |
+#    5 ||       |       |       |       |       |       |       |       |       |       |
+#    6 |+-------+-------+-------+-------+       +-------+-------+-------+-------+       |
+#    7 |                                        |       |       |       |       |       |
+#    8 |The diagram to the right shows the      |   7   |   8   |   9   |   18  |       |
+#    9 |numbers of the keypad keys on VT100     |       |       |       |       |       |
+#   10 |terminals for use in the DEFINE KEY     +-------+-------+-------+-------+       |
+#   11 |command.  Above are the numbers for     |       |       |       |       |       |
+#   12 |the arrow keys, for terminals that      |   4   |   5   |   6   |   19  |       |
+#   13 |do not have function keys.              |       |       |       |       |       |
+#   14 |                                        +-------+-------+-------+-------+       |
+#   15 |                                        |       |       |       |       |       |
+#   16 |                                        |   1   |   2   |   3   |       |       |
+#   17 |                                        |       |       |       |       |       |
+#   18 |                                        +-------+-------+-------+   21  |       |
+#   19 |                                        |               |       |       |       |
+#   20 |                                        |       0       |   16  |       |       |
+#   21 |                                        |               |       |       |       |
+#   22 |                                        +---------------+-------+-------+       |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 71 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 72 WAIT QUIET 2
+# 73 TYPE "HELP RESEQUENCE /SEQUENCE"
+| HELP RESEQUENCE /SEQUENCE
+|
+| RESEQUENCE
+|
+| /SEQUENCE
+|
+| The SEQUENCE (abbreviated /SEQ) qualifier specifies the sequence of
+| numbers to be assigned.  The init parameter specifies the initial
+| number, and incr specifies the number by which the lines are
+| incremented.  If you do not use the SEQUENCE qualifier, init and incr
+| both default to 1.
+| <SP>
+| The maximum allowable line number is 2814749767.  If, during
+| resequencing, a line number plus 'incr' would exceed this value, that
+| line and all remaining lines will be numbered 2814749767.  You should
+| correct this immediately by resequencing with a different 'init' and/or
+| smaller 'incr'.
+|
+: <CR>*
+# 74 WAIT QUIET 3
+# 75 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |                                        |               |       |       |       |
+#    2 |                                        +---------------+-------+-------+       |
+#    3 |                                                                                |
+#    4 |*                                                                               |
+#    5 |[EOB]                                                                           |
+#    6 |*HELP RESEQUENCE /SEQUENCE                                                      |
+#    7 |                                                                                |
+#    8 |RESEQUENCE                                                                      |
+#    9 |                                                                                |
+#   10 |/SEQUENCE                                                                       |
+#   11 |                                                                                |
+#   12 |The SEQUENCE (abbreviated /SEQ) qualifier specifies the sequence of             |
+#   13 |numbers to be assigned.  The init parameter specifies the initial               |
+#   14 |number, and incr specifies the number by which the lines are                    |
+#   15 |incremented.  If you do not use the SEQUENCE qualifier, init and incr           |
+#   16 |both default to 1.                                                              |
+#   17 |                                                                                |
+#   18 |The maximum allowable line number is 2814749767.  If, during                    |
+#   19 |resequencing, a line number plus 'incr' would exceed this value, that           |
+#   20 |line and all remaining lines will be numbered 2814749767.  You should           |
+#   21 |correct this immediately by resequencing with a different 'init' and/or         |
+#   22 |smaller 'incr'.                                                                 |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 76 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 77 WAIT QUIET 2
+# 78 TYPE "HELP CHANGE SUBCOMMANDS"
+| HELP CHANGE SUBCOMMANDS
+|
+| CHANGE
+|
+| SUBCOMMANDS
+|
+| When EDT is in change mode and SET NOKEYPAD is in effect or your
+| terminal is set to HARDCOPY, EDT accepts a distinct set of commands
+| called the nokeypad mode commands.  You may concatenate a string of
+| these commands with or without spaces separating them.
+| <SP>
+| Nokeypad commands take one of the following forms, depending on the
+| particular command:
+| <SP>
+|     1.  command
+|     2.  [+|-][count]command
+|     3.  [+|-][count][command][+|-][count][+|-]entity[=buffer]
+| <SP>
+| Whenever a sign can appear in more than one place, the last sign
+| specified determines the direction.
+|
+|
+| Additional information available:
+|
+| ADV        APPEND     ASC        BACK       BELL       CHGC       CHGL
+| CHGU       CLSS       CUT        D          DATE       DEFK       DESEL
+| DLWC       DMOV       DUPC       EX         EXT        FILL       HELP
+| I          KS         MOVE       PASTE      QUIT       R          REF
+| S          SEL        SHIFT      SSEL       SN         TAB        TADJ
+| TC         TD         TGSEL      TI         TOP        UNDELETE   XLATE
+| ()         ^
+|
+: <CR>*
+# 79 WAIT QUIET 3
+# 80 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |these commands with or without spaces separating them.                          |
+#    2 |                                                                                |
+#    3 |Nokeypad commands take one of the following forms, depending on the             |
+#    4 |particular command:                                                             |
+#    5 |                                                                                |
+#    6 |    1.  command                                                                 |
+#    7 |    2.  [+|-][count]command                                                     |
+#    8 |    3.  [+|-][count][command][+|-][count][+|-]entity[=buffer]                   |
+#    9 |                                                                                |
+#   10 |Whenever a sign can appear in more than one place, the last sign                |
+#   11 |specified determines the direction.                                             |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |Additional information available:                                               |
+#   15 |                                                                                |
+#   16 |ADV        APPEND     ASC        BACK       BELL       CHGC       CHGL          |
+#   17 |CHGU       CLSS       CUT        D          DATE       DEFK       DESEL         |
+#   18 |DLWC       DMOV       DUPC       EX         EXT        FILL       HELP          |
+#   19 |I          KS         MOVE       PASTE      QUIT       R          REF           |
+#   20 |S          SEL        SHIFT      SSEL       SN         TAB        TADJ          |
+#   21 |TC         TD         TGSEL      TI         TOP        UNDELETE   XLATE         |
+#   22 |()         ^                                                                    |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 81 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 82 WAIT QUIET 3
+# 83 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |Nokeypad commands take one of the following forms, depending on the             |
+#    2 |particular command:                                                             |
+#    3 |                                                                                |
+#    4 |    1.  command                                                                 |
+#    5 |    2.  [+|-][count]command                                                     |
+#    6 |    3.  [+|-][count][command][+|-][count][+|-]entity[=buffer]                   |
+#    7 |                                                                                |
+#    8 |Whenever a sign can appear in more than one place, the last sign                |
+#    9 |specified determines the direction.                                             |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |Additional information available:                                               |
+#   13 |                                                                                |
+#   14 |ADV        APPEND     ASC        BACK       BELL       CHGC       CHGL          |
+#   15 |CHGU       CLSS       CUT        D          DATE       DEFK       DESEL         |
+#   16 |DLWC       DMOV       DUPC       EX         EXT        FILL       HELP          |
+#   17 |I          KS         MOVE       PASTE      QUIT       R          REF           |
+#   18 |S          SEL        SHIFT      SSEL       SN         TAB        TADJ          |
+#   19 |TC         TD         TGSEL      TI         TOP        UNDELETE   XLATE         |
+#   20 |()         ^                                                                    |
+#   21 |                                                                                |
+#   22 |*                                                                               |
+#   23 |[EOB]                                                                           |
+#   24 |*                                                                               |
+# 84 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 85 WAIT QUIET 2
+# 86 TYPE "HELP CHANGE SUBCOMMANDS TADJ"
+| HELP CHANGE SUBCOMMANDS TADJ
+|
+| CHANGE
+|
+| SUBCOMMANDS
+|
+| TADJ
+|
+| The TADJ command adjusts the tab level for the specified range of text.
+| The SET TAB value determines the tab size. The tab level is adjusted by
+| the value of count; it is incremented for a positive count and
+| decremented for a negative count.  A count not preceded by + or - is
+| assumed positive.  The TADJ tab setting is the product of the tab size
+| and the count.
+| <SP>
+| Format: [+|-][count]TADJ[+|-][count]entity
+| <SP>
+| Note that the + or - that precedes the first count is not used to modify
+| the direction of entity selection.  Its function in this command differs
+| in this way from all other nokeypad commands that use a similar format.
+|
+: <CR>*
+# 87 WAIT QUIET 3
+# 88 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |*                                                                               |
+#    2 |[EOB]                                                                           |
+#    3 |*HELP CHANGE SUBCOMMANDS TADJ                                                   |
+#    4 |                                                                                |
+#    5 |CHANGE                                                                          |
+#    6 |                                                                                |
+#    7 |SUBCOMMANDS                                                                     |
+#    8 |                                                                                |
+#    9 |TADJ                                                                            |
+#   10 |                                                                                |
+#   11 |The TADJ command adjusts the tab level for the specified range of text.         |
+#   12 |The SET TAB value determines the tab size. The tab level is adjusted by         |
+#   13 |the value of count; it is incremented for a positive count and                  |
+#   14 |decremented for a negative count.  A count not preceded by + or - is            |
+#   15 |assumed positive.  The TADJ tab setting is the product of the tab size          |
+#   16 |and the count.                                                                  |
+#   17 |                                                                                |
+#   18 |Format: [+|-][count]TADJ[+|-][count]entity                                      |
+#   19 |                                                                                |
+#   20 |Note that the + or - that precedes the first count is not used to modify        |
+#   21 |the direction of entity selection.  Its function in this command differs        |
+#   22 |in this way from all other nokeypad commands that use a similar format.         |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 89 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 90 WAIT QUIET 2
+# 91 TYPE "HELP EXIT /SAVE"
+| HELP EXIT /SAVE
+|
+| EXIT
+|
+| /SAVE
+|
+| When you use the /SAVE qualifier, the journal file is saved.  The
+| journal file is called 'name.JOU', where name is the output file name
+| from the command line. For information about the journal facility, see
+| HELP JOURNAL.
+|
+: <CR>*
+# 92 WAIT QUIET 3
+# 93 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |decremented for a negative count.  A count not preceded by + or - is            |
+#    2 |assumed positive.  The TADJ tab setting is the product of the tab size          |
+#    3 |and the count.                                                                  |
+#    4 |                                                                                |
+#    5 |Format: [+|-][count]TADJ[+|-][count]entity                                      |
+#    6 |                                                                                |
+#    7 |Note that the + or - that precedes the first count is not used to modify        |
+#    8 |the direction of entity selection.  Its function in this command differs        |
+#    9 |in this way from all other nokeypad commands that use a similar format.         |
+#   10 |                                                                                |
+#   11 |*                                                                               |
+#   12 |[EOB]                                                                           |
+#   13 |*HELP EXIT /SAVE                                                                |
+#   14 |                                                                                |
+#   15 |EXIT                                                                            |
+#   16 |                                                                                |
+#   17 |/SAVE                                                                           |
+#   18 |                                                                                |
+#   19 |When you use the /SAVE qualifier, the journal file is saved.  The               |
+#   20 |journal file is called 'name.JOU', where name is the output file name           |
+#   21 |from the command line. For information about the journal facility, see          |
+#   22 |HELP JOURNAL.                                                                   |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 94 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 95 WAIT QUIET 2
+# 97 NOTE "CASE H03 a topic with subtopics: CHANGE, DEFINE, SET, SHOW; a long one"
+# 98 TYPE "HELP CHANGE"
+| HELP CHANGE
+|
+| CHANGE
+|
+| The CHANGE command puts EDT in change mode.  Use change mode to edit at
+| the character level rather than the line level.
+| <SP>
+| Format: CHANGE [range] [;nokeypad command(s)]
+| <SP>
+| The optional range specifies the cursor position when you enter change
+| mode.  If you omit range, the current position is used.
+| <SP>
+| There are three submodes of change mode.  Which submode you use depends
+| on the type of terminal you are using and whether or not you wish to use
+| the auxiliary (numeric) keypad for editing commands.  These modes are:
+| <SP>
+|     1.  Hardcopy mode
+|     2.  Keypad mode
+|     3.  Nokeypad mode
+| <SP>
+| If the CHANGE command contains a semicolon (;) it may be followed by
+| nokeypad commands.  If the last nokeypad command is EX, EDT returns to
+| line mode for the next command line.  This is the only form of the
+| CHANGE command that may be used in a startup command file or macro.
+|
+|
+| Additional information available:
+|
+| ENTITIES   HARDCOPY   KEYPAD     NOKEYPAD   SUBCOMMANDS
+|
+: <CR>*
+# 99 WAIT QUIET 3
+# 100 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |Format: CHANGE [range] [;nokeypad command(s)]                                   |
+#    2 |                                                                                |
+#    3 |The optional range specifies the cursor position when you enter change          |
+#    4 |mode.  If you omit range, the current position is used.                         |
+#    5 |                                                                                |
+#    6 |There are three submodes of change mode.  Which submode you use depends         |
+#    7 |on the type of terminal you are using and whether or not you wish to use        |
+#    8 |the auxiliary (numeric) keypad for editing commands.  These modes are:          |
+#    9 |                                                                                |
+#   10 |    1.  Hardcopy mode                                                           |
+#   11 |    2.  Keypad mode                                                             |
+#   12 |    3.  Nokeypad mode                                                           |
+#   13 |                                                                                |
+#   14 |If the CHANGE command contains a semicolon (;) it may be followed by            |
+#   15 |nokeypad commands.  If the last nokeypad command is EX, EDT returns to          |
+#   16 |line mode for the next command line.  This is the only form of the              |
+#   17 |CHANGE command that may be used in a startup command file or macro.             |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |Additional information available:                                               |
+#   21 |                                                                                |
+#   22 |ENTITIES   HARDCOPY   KEYPAD     NOKEYPAD   SUBCOMMANDS                         |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 101 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 102 WAIT QUIET 3
+# 103 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |The optional range specifies the cursor position when you enter change          |
+#    2 |mode.  If you omit range, the current position is used.                         |
+#    3 |                                                                                |
+#    4 |There are three submodes of change mode.  Which submode you use depends         |
+#    5 |on the type of terminal you are using and whether or not you wish to use        |
+#    6 |the auxiliary (numeric) keypad for editing commands.  These modes are:          |
+#    7 |                                                                                |
+#    8 |    1.  Hardcopy mode                                                           |
+#    9 |    2.  Keypad mode                                                             |
+#   10 |    3.  Nokeypad mode                                                           |
+#   11 |                                                                                |
+#   12 |If the CHANGE command contains a semicolon (;) it may be followed by            |
+#   13 |nokeypad commands.  If the last nokeypad command is EX, EDT returns to          |
+#   14 |line mode for the next command line.  This is the only form of the              |
+#   15 |CHANGE command that may be used in a startup command file or macro.             |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |Additional information available:                                               |
+#   19 |                                                                                |
+#   20 |ENTITIES   HARDCOPY   KEYPAD     NOKEYPAD   SUBCOMMANDS                         |
+#   21 |                                                                                |
+#   22 |*                                                                               |
+#   23 |[EOB]                                                                           |
+#   24 |*                                                                               |
+# 104 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 105 WAIT QUIET 2
+# 106 TYPE "HELP DEFINE"
+| HELP DEFINE
+|
+| DEFINE
+|
+| The DEFINE command (abbreviated DEF) defines either editing keys for
+| keypad mode or macros for line mode.
+|
+|
+| Additional information available:
+|
+| KEY        MACRO
+|
+: <CR>*
+# 107 WAIT QUIET 3
+# 108 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |CHANGE command that may be used in a startup command file or macro.             |
+#    2 |                                                                                |
+#    3 |                                                                                |
+#    4 |Additional information available:                                               |
+#    5 |                                                                                |
+#    6 |ENTITIES   HARDCOPY   KEYPAD     NOKEYPAD   SUBCOMMANDS                         |
+#    7 |                                                                                |
+#    8 |*                                                                               |
+#    9 |[EOB]                                                                           |
+#   10 |*                                                                               |
+#   11 |[EOB]                                                                           |
+#   12 |*HELP DEFINE                                                                    |
+#   13 |                                                                                |
+#   14 |DEFINE                                                                          |
+#   15 |                                                                                |
+#   16 |The DEFINE command (abbreviated DEF) defines either editing keys for            |
+#   17 |keypad mode or macros for line mode.                                            |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |Additional information available:                                               |
+#   21 |                                                                                |
+#   22 |KEY        MACRO                                                                |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 109 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 110 WAIT QUIET 2
+# 111 TYPE "HELP SET"
+| HELP SET
+|
+| SET
+|
+| The SET (abbreviated SE) command sets options that control other editor
+| operations. Once set, these options are in effect throughout the rest of
+| the edit session or until changed by the SET command.
+|
+|
+| Additional information available:
+|
+| AUTOREPEAT CASE       COMMAND    CURSOR     ENTITY     FNF        HELP
+| KEYPAD     LINES      MODE       NUMBERS    PARAGRAPH  PROMPT     QUIET
+| REPEAT     SCREEN     SEARCH     SUMMARY    TAB        TERMINAL   TEXT
+| TRUNCATE   VERIFY     WORD       WRAP
+|
+: <CR>*
+# 112 WAIT QUIET 3
+# 113 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |                                                                                |
+#    2 |Additional information available:                                               |
+#    3 |                                                                                |
+#    4 |KEY        MACRO                                                                |
+#    5 |                                                                                |
+#    6 |*                                                                               |
+#    7 |[EOB]                                                                           |
+#    8 |*HELP SET                                                                       |
+#    9 |                                                                                |
+#   10 |SET                                                                             |
+#   11 |                                                                                |
+#   12 |The SET (abbreviated SE) command sets options that control other editor         |
+#   13 |operations. Once set, these options are in effect throughout the rest of        |
+#   14 |the edit session or until changed by the SET command.                           |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |Additional information available:                                               |
+#   18 |                                                                                |
+#   19 |AUTOREPEAT CASE       COMMAND    CURSOR     ENTITY     FNF        HELP          |
+#   20 |KEYPAD     LINES      MODE       NUMBERS    PARAGRAPH  PROMPT     QUIET         |
+#   21 |REPEAT     SCREEN     SEARCH     SUMMARY    TAB        TERMINAL   TEXT          |
+#   22 |TRUNCATE   VERIFY     WORD       WRAP                                           |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 114 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 115 WAIT QUIET 3
+# 116 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |                                                                                |
+#    2 |KEY        MACRO                                                                |
+#    3 |                                                                                |
+#    4 |*                                                                               |
+#    5 |[EOB]                                                                           |
+#    6 |*HELP SET                                                                       |
+#    7 |                                                                                |
+#    8 |SET                                                                             |
+#    9 |                                                                                |
+#   10 |The SET (abbreviated SE) command sets options that control other editor         |
+#   11 |operations. Once set, these options are in effect throughout the rest of        |
+#   12 |the edit session or until changed by the SET command.                           |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |Additional information available:                                               |
+#   16 |                                                                                |
+#   17 |AUTOREPEAT CASE       COMMAND    CURSOR     ENTITY     FNF        HELP          |
+#   18 |KEYPAD     LINES      MODE       NUMBERS    PARAGRAPH  PROMPT     QUIET         |
+#   19 |REPEAT     SCREEN     SEARCH     SUMMARY    TAB        TERMINAL   TEXT          |
+#   20 |TRUNCATE   VERIFY     WORD       WRAP                                           |
+#   21 |                                                                                |
+#   22 |*                                                                               |
+#   23 |[EOB]                                                                           |
+#   24 |*                                                                               |
+# 117 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 118 WAIT QUIET 2
+# 119 TYPE "HELP SHOW"
+| HELP SHOW
+|
+| SHOW
+|
+| Format: SHOW parameter
+| <SP>
+| The SHOW (abbreviated SH) command displays selected information on the
+| current state of the editor.  Parameter is one of the additional topics
+| listed below.
+|
+|
+| Additional information available:
+|
+| AUTOREPEAT BUFFER     CASE       COMMAND    CURSOR     ENTITY     FILES
+| FNF        HELP       KEY        KEYPAD     LINES      MODE       NUMBERS
+| PARAGRAPH  PROMPT     QUIET      REPEAT     SCREEN     SEARCH     SUMMARY
+| TAB        TERMINAL   TEXT       TRUNCATE   VERIFY     VERSION    WORD
+| WRAP
+|
+: <CR>*
+# 120 WAIT QUIET 3
+# 121 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |*                                                                               |
+#    2 |[EOB]                                                                           |
+#    3 |*                                                                               |
+#    4 |[EOB]                                                                           |
+#    5 |*HELP SHOW                                                                      |
+#    6 |                                                                                |
+#    7 |SHOW                                                                            |
+#    8 |                                                                                |
+#    9 |Format: SHOW parameter                                                          |
+#   10 |                                                                                |
+#   11 |The SHOW (abbreviated SH) command displays selected information on the          |
+#   12 |current state of the editor.  Parameter is one of the additional topics         |
+#   13 |listed below.                                                                   |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |Additional information available:                                               |
+#   17 |                                                                                |
+#   18 |AUTOREPEAT BUFFER     CASE       COMMAND    CURSOR     ENTITY     FILES         |
+#   19 |FNF        HELP       KEY        KEYPAD     LINES      MODE       NUMBERS       |
+#   20 |PARAGRAPH  PROMPT     QUIET      REPEAT     SCREEN     SEARCH     SUMMARY       |
+#   21 |TAB        TERMINAL   TEXT       TRUNCATE   VERIFY     VERSION    WORD          |
+#   22 |WRAP                                                                            |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 122 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 123 WAIT QUIET 2
+# 124 TYPE "HELP KEYPAD"
+| HELP KEYPAD
+|
+| KEYPAD
+|
+| Enter the keypad editor through the CHANGE command with the keypad
+| option set (see SET KEYPAD command).  See HELP CHANGE KEYPAD for more
+| information.
+|
+|
+| Additional information available:
+|
+| VT100      VT52
+|
+: <CR>*
+# 125 WAIT QUIET 3
+# 126 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |Additional information available:                                               |
+#    2 |                                                                                |
+#    3 |AUTOREPEAT BUFFER     CASE       COMMAND    CURSOR     ENTITY     FILES         |
+#    4 |FNF        HELP       KEY        KEYPAD     LINES      MODE       NUMBERS       |
+#    5 |PARAGRAPH  PROMPT     QUIET      REPEAT     SCREEN     SEARCH     SUMMARY       |
+#    6 |TAB        TERMINAL   TEXT       TRUNCATE   VERIFY     VERSION    WORD          |
+#    7 |WRAP                                                                            |
+#    8 |                                                                                |
+#    9 |*                                                                               |
+#   10 |[EOB]                                                                           |
+#   11 |*HELP KEYPAD                                                                    |
+#   12 |                                                                                |
+#   13 |KEYPAD                                                                          |
+#   14 |                                                                                |
+#   15 |Enter the keypad editor through the CHANGE command with the keypad              |
+#   16 |option set (see SET KEYPAD command).  See HELP CHANGE KEYPAD for more           |
+#   17 |information.                                                                    |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |Additional information available:                                               |
+#   21 |                                                                                |
+#   22 |VT100      VT52                                                                 |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 127 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 128 WAIT QUIET 3
+# 129 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |AUTOREPEAT BUFFER     CASE       COMMAND    CURSOR     ENTITY     FILES         |
+#    2 |FNF        HELP       KEY        KEYPAD     LINES      MODE       NUMBERS       |
+#    3 |PARAGRAPH  PROMPT     QUIET      REPEAT     SCREEN     SEARCH     SUMMARY       |
+#    4 |TAB        TERMINAL   TEXT       TRUNCATE   VERIFY     VERSION    WORD          |
+#    5 |WRAP                                                                            |
+#    6 |                                                                                |
+#    7 |*                                                                               |
+#    8 |[EOB]                                                                           |
+#    9 |*HELP KEYPAD                                                                    |
+#   10 |                                                                                |
+#   11 |KEYPAD                                                                          |
+#   12 |                                                                                |
+#   13 |Enter the keypad editor through the CHANGE command with the keypad              |
+#   14 |option set (see SET KEYPAD command).  See HELP CHANGE KEYPAD for more           |
+#   15 |information.                                                                    |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |Additional information available:                                               |
+#   19 |                                                                                |
+#   20 |VT100      VT52                                                                 |
+#   21 |                                                                                |
+#   22 |*                                                                               |
+#   23 |[EOB]                                                                           |
+#   24 |*                                                                               |
+# 130 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 131 WAIT QUIET 2
+# 133 NOTE "CASE H04 abbreviations, case, wildcards, and topics it lacks"
+# 134 TYPE "HELP JOU"
+| HELP JOU
+|
+| JOURNAL
+|
+| EDT saves all input from the terminal during an editing session in a
+| file called the journal file.   The journal file is deleted when you
+| exit the editor with an EXIT or QUIT command (without the /SAVE option).
+| If the editor is left involuntarily, the journal file is saved.
+| <SP>
+| The journal file can be used to redo all the operations of an editing
+| session. The edited file is thereby recreated.  Type the same command
+| line used previously with the addition of the /RECOVER qualifier.  All
+| input files used in the original session must be available under the
+| same names as when they were first read.
+| <SP>
+| Unless explicitly overridden by the /JOURNAL qualifier on the command
+| line, the journal file will have the same name as the output file,
+| except that the file type will be JOU and the file will be written in
+| the current default directory.
+|
+: <CR>*
+# 135 WAIT QUIET 3
+# 136 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 137 WAIT QUIET 2
+# 138 TYPE "help journal"
+| help journal
+|
+| JOURNAL
+|
+| EDT saves all input from the terminal during an editing session in a
+| file called the journal file.   The journal file is deleted when you
+| exit the editor with an EXIT or QUIT command (without the /SAVE option).
+| If the editor is left involuntarily, the journal file is saved.
+| <SP>
+| The journal file can be used to redo all the operations of an editing
+| session. The edited file is thereby recreated.  Type the same command
+| line used previously with the addition of the /RECOVER qualifier.  All
+| input files used in the original session must be available under the
+| same names as when they were first read.
+| <SP>
+| Unless explicitly overridden by the /JOURNAL qualifier on the command
+| line, the journal file will have the same name as the output file,
+| except that the file type will be JOU and the file will be written in
+| the current default directory.
+|
+: <CR>*
+# 139 WAIT QUIET 3
+# 140 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 141 WAIT QUIET 2
+# 142 TYPE "HELP CH SUB TADJ"
+| HELP CH SUB TADJ
+|
+| CHANGE
+|
+| SUBCOMMANDS
+|
+| TADJ
+|
+| The TADJ command adjusts the tab level for the specified range of text.
+| The SET TAB value determines the tab size. The tab level is adjusted by
+| the value of count; it is incremented for a positive count and
+| decremented for a negative count.  A count not preceded by + or - is
+| assumed positive.  The TADJ tab setting is the product of the tab size
+| and the count.
+| <SP>
+| Format: [+|-][count]TADJ[+|-][count]entity
+| <SP>
+| Note that the + or - that precedes the first count is not used to modify
+| the direction of entity selection.  Its function in this command differs
+| in this way from all other nokeypad commands that use a similar format.
+|
+: <CR>*
+# 143 WAIT QUIET 3
+# 144 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 145 WAIT QUIET 2
+# 146 TYPE "HELP S"
+| HELP S
+|
+| SET
+|
+| The SET (abbreviated SE) command sets options that control other editor
+| operations. Once set, these options are in effect throughout the rest of
+| the edit session or until changed by the SET command.
+|
+|
+| Additional information available:
+|
+| AUTOREPEAT CASE       COMMAND    CURSOR     ENTITY     FNF        HELP
+| KEYPAD     LINES      MODE       NUMBERS    PARAGRAPH  PROMPT     QUIET
+| REPEAT     SCREEN     SEARCH     SUMMARY    TAB        TERMINAL   TEXT
+| TRUNCATE   VERIFY     WORD       WRAP
+|
+|
+| SHOW
+|
+| Format: SHOW parameter
+| <SP>
+| The SHOW (abbreviated SH) command displays selected information on the
+| current state of the editor.  Parameter is one of the additional topics
+| listed below.
+|
+|
+| Additional information available:
+|
+| AUTOREPEAT BUFFER     CASE       COMMAND    CURSOR     ENTITY     FILES
+| FNF        HELP       KEY        KEYPAD     LINES      MODE       NUMBERS
+| PARAGRAPH  PROMPT     QUIET      REPEAT     SCREEN     SEARCH     SUMMARY
+| TAB        TERMINAL   TEXT       TRUNCATE   VERIFY     VERSION    WORD
+| WRAP
+|
+|
+| SUBSTITUTE
+|
+| The SUBSTITUTE (abbreviated S) command replaces occurrences of one
+| string of characters with another string.
+| <SP>
+| Format: SUBSTITUTE/string-1/string-2/ [range] [/BRIEF[:n]] [/QUERY] [/NOTYPE]
+| <SP>
+| Any nonalphanumeric character except % can be used as string delimiters.
+| <SP>
+| All occurrences of string-1 within the specified range are replaced with
+| string-2.  If you do not specify range, a single occurrence in the
+| current line is substituted.  The line in which the substitution
+| occurred is typed after each substitution.
+|
+|
+| Additional information available:
+|
+| /BRIEF[:n] /NOTYPE    NEXT       /QUERY
+|
+: <CR>*
+# 147 WAIT QUIET 3
+# 148 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |TAB        TERMINAL   TEXT       TRUNCATE   VERIFY     VERSION    WORD          |
+#    2 |WRAP                                                                            |
+#    3 |                                                                                |
+#    4 |                                                                                |
+#    5 |SUBSTITUTE                                                                      |
+#    6 |                                                                                |
+#    7 |The SUBSTITUTE (abbreviated S) command replaces occurrences of one              |
+#    8 |string of characters with another string.                                       |
+#    9 |                                                                                |
+#   10 |Format: SUBSTITUTE/string-1/string-2/ [range] [/BRIEF[:n]] [/QUERY] [/NOTYPE]   |
+#   11 |                                                                                |
+#   12 |Any nonalphanumeric character except % can be used as string delimiters.        |
+#   13 |                                                                                |
+#   14 |All occurrences of string-1 within the specified range are replaced with        |
+#   15 |string-2.  If you do not specify range, a single occurrence in the              |
+#   16 |current line is substituted.  The line in which the substitution                |
+#   17 |occurred is typed after each substitution.                                      |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |Additional information available:                                               |
+#   21 |                                                                                |
+#   22 |/BRIEF[:n] /NOTYPE    NEXT       /QUERY                                         |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 149 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 150 WAIT QUIET 2
+# 151 TYPE "HELP SET W*"
+| HELP SET W*
+|
+| SET
+|
+| WORD
+|
+| Format: SET WORD [NO]DELIMITER
+| <SP>
+| The SET WORD (abbreviated SE W) command enables you to specify that the
+| word delimiters be considered words by themselves (NODELIMITER), or
+| considered as part of the word they delimit (DELIMITER).  The default is
+| DELIMITER.
+| <SP>
+|
+|
+| SET
+|
+| WRAP
+|
+| Format: SET [NO]WRAP n
+| <SP>
+| The SET WRAP (abbreviated SE W) command enables word wrapping and
+| specifies the right margin.  Word wrapping is a feature of EDT that
+| automatically insert carriage returns when the text you are typing
+| exceeds the right margin.  Word wrapping is in effect in change mode
+| only and only if you have used the SET WRAP command.
+| <SP>
+| The SET WRAP command also sets the right margin for the nokeypad mode
+| FILL commmand.
+| <SP>
+| SET NOWRAP (abbreviated SE NOW) disables the word wrapping feature.
+|
+: <CR>*
+# 152 WAIT QUIET 3
+# 153 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |word delimiters be considered words by themselves (NODELIMITER), or             |
+#    2 |considered as part of the word they delimit (DELIMITER).  The default is        |
+#    3 |DELIMITER.                                                                      |
+#    4 |                                                                                |
+#    5 |                                                                                |
+#    6 |                                                                                |
+#    7 |SET                                                                             |
+#    8 |                                                                                |
+#    9 |WRAP                                                                            |
+#   10 |                                                                                |
+#   11 |Format: SET [NO]WRAP n                                                          |
+#   12 |                                                                                |
+#   13 |The SET WRAP (abbreviated SE W) command enables word wrapping and               |
+#   14 |specifies the right margin.  Word wrapping is a feature of EDT that             |
+#   15 |automatically insert carriage returns when the text you are typing              |
+#   16 |exceeds the right margin.  Word wrapping is in effect in change mode            |
+#   17 |only and only if you have used the SET WRAP command.                            |
+#   18 |                                                                                |
+#   19 |The SET WRAP command also sets the right margin for the nokeypad mode           |
+#   20 |FILL commmand.                                                                  |
+#   21 |                                                                                |
+#   22 |SET NOWRAP (abbreviated SE NOW) disables the word wrapping feature.             |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 154 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 155 WAIT QUIET 2
+# 156 TYPE "HELP *"
+| HELP *
+|
+| CHANGE
+|
+| The CHANGE command puts EDT in change mode.  Use change mode to edit at
+| the character level rather than the line level.
+| <SP>
+| Format: CHANGE [range] [;nokeypad command(s)]
+| <SP>
+| The optional range specifies the cursor position when you enter change
+| mode.  If you omit range, the current position is used.
+| <SP>
+| There are three submodes of change mode.  Which submode you use depends
+| on the type of terminal you are using and whether or not you wish to use
+| the auxiliary (numeric) keypad for editing commands.  These modes are:
+| <SP>
+|     1.  Hardcopy mode
+|     2.  Keypad mode
+|     3.  Nokeypad mode
+| <SP>
+| If the CHANGE command contains a semicolon (;) it may be followed by
+| nokeypad commands.  If the last nokeypad command is EX, EDT returns to
+| line mode for the next command line.  This is the only form of the
+| CHANGE command that may be used in a startup command file or macro.
+|
+|
+| Additional information available:
+|
+| ENTITIES   HARDCOPY   KEYPAD     NOKEYPAD   SUBCOMMANDS
+|
+|
+| CLEAR
+|
+| The CLEAR (abbreviated CL) command deletes a buffer.
+| <SP>
+| Format: CLEAR buffer
+| <SP>
+| The buffer no longer appears on the list printed by SHOW BUFFER.  If the
+| buffer was a macro, it is no longer a macro.  If the buffer contained any
+| text, that text is deleted.  If that buffer was the current buffer, the
+| current buffer becomes MAIN.  There are two exceptions to these rules: the
+| buffers PASTE and MAIN.  The CLEAR command does not delete these buffers but
+| just deletes their text.  Note that the argument is a buffer name, not a range
+| specification:  CLEAR PASTE is valid, while CLEAR =PASTE and CLEAR BUFFER
+| PASTE are not.
+|
+|
+| COPY
+|
+| The COPY (abbreviated CO) command copies text from one location to
+| another within a buffer or between buffers.  When text is copied, the
+| source text remains intact.
+| <SP>
+| Format: COPY [range-1] TO [range-2] [/QUERY] [/DUPLICATE:n]
+| <SP>
+| The lines specified by range-1 are copied above the first line specified
+| by range-2.  Either range defaults to the current line. Either range may
+| include a buffer specification.
+| <SP>
+| If the destination is not the current buffer, put the name of the
+| receiving buffer immediately after TO (=buffer). Give the full name of
+| the buffer.  To copy text from an external file, see INCLUDE.
+|
+|
+| Additional information available:
+|
+| /DUPLICATE /QUERY
+|
+|
+| DEFINE
+|
+| The DEFINE command (abbreviated DEF) defines either editing keys for
+| keypad mode or macros for line mode.
+|
+|
+| Additional information available:
+|
+| KEY        MACRO
+|
+|
+| DELETE
+|
+| The DELETE (abbreviated D) command deletes the lines specified by the range.
+| <SP>
+| Format: DELETE [range] [/QUERY]
+| <SP>
+| If you do not specify the range, the default is the current line.
+|
+|
+| Additional information available:
+|
+| /QUERY
+|
+|
+| EXIT
+|
+| The EXIT (abbreviated EX) command terminates all action in the editor
+| and saves a copy of the MAIN text buffer in the output file.
+| <SP>
+| Format: EXIT [file-spec] [/SEQUENCE:[init:incr]] [/SAVE]
+| <SP>
+| If you omit the file specification, the output file name from the
+| command line that invoked EDT is used.  If no output file name has been
+| specified, and if /READ_ONLY and /NOOUTPUT have not been specified, then
+| the input file name is used.
+|
+|
+| Additional information available:
+|
+| /SAVE      /SEQUENCE
+|
+|
+| FILL
+|
+| The FILL (abbreviated FIL) command reformats a block of text so that
+| there are as many full words on a line as possible without exceeding the
+| right margin.
+| <SP>
+| Format: FILL [range]
+| <SP>
+| The lines in the range must be contiguous.  If you omit the range, the
+| select range is assumed.
+| <SP>
+| The right margin can be set by the SET WRAP command.  If the margin has
+| not been set, the default is the terminal width minus 1.
+|
+|
+| FIND
+|
+| The FIND (abbreviated F) command places the cursor at the first line
+| specified by range.
+| <SP>
+| Format: FIND [range]
+| <SP>
+| The located line is not displayed.  To find and display a line, use the
+| TYPE command.
+| <SP>
+| Ex: F=X.   Returns EDT to buffer X, to the line EDT was on when you last
+|            left buffer X.  Note the dot (.) after the buffer name.  This
+|            specifies the line that EDT was on when you last left buffer
+|            X.
+|
+|
+| HELP
+|
+| You can get help on a topic by typing:
+| <SP>
+|     HELP topic subtopic subsubtopic...
+| <SP>
+| A topic can have one of the following forms:
+| <SP>
+|     1. An alphanumeric string (e.g. a command name, option, etc.)
+|     2. The match-all or wildcard symbol (*)
+| <SP>
+| Examples: HELP SUBSTITUTE NEXT
+|           HELP CHANGE SUBCOMMAND
+|           HELP CH
+| <SP>
+| If a topic is abbreviated, HELP displays the text for all topics that
+| match the abbreviation.
+|
+|
+| INCLUDE
+|
+| The INCLUDE (abbreviated INC) command copies external files into text
+| buffers.
+| <SP>
+| Format: INCLUDE file-spec [range]
+| <SP>
+| The specified file is copied to the location before the first line of
+| the range. Note that range specifies the position to which the file will
+| be copied; it does not restrict the portion of the file which will be
+| included.  To include part of a file, first INCLUDE the file into a
+| buffer; then COPY the desired portion of the included text into the
+| appropriate buffer.
+|
+|
+| INSERT
+|
+| The INSERT (abbreviated I) command inserts new text into a text
+| buffer.
+| <SP>
+| Format: INSERT [range] ;line to be inserted
+|     Or: INSERT [range]
+|         text to be inserted
+|         ^Z
+| <SP>
+| The new text is inserted above the first line specified by range.  If
+| you omit range, new text is inserted above the current line.
+| <SP>
+| If you choose the first form of the INSERT command, the text on the line
+| following the semicolon is inserted and the editor does not enter insert
+| mode.  This is the only form of the INSERT command that should be used
+| in a startup command file or macro.
+| <SP>
+| If you choose the second form, EDT enters insert mode.  In insert mode,
+| you can enter as many lines of text as you wish, terminating each line
+| by pressing return.  Terminate insert mode by pressing CTRL/Z.
+| <SP>
+| The line following the last line inserted becomes the current line.
+|
+|
+| JOURNAL
+|
+| EDT saves all input from the terminal during an editing session in a
+| file called the journal file.   The journal file is deleted when you
+| exit the editor with an EXIT or QUIT command (without the /SAVE option).
+| If the editor is left involuntarily, the journal file is saved.
+| <SP>
+| The journal file can be used to redo all the operations of an editing
+| session. The edited file is thereby recreated.  Type the same command
+| line used previously with the addition of the /RECOVER qualifier.  All
+| input files used in the original session must be available under the
+| same names as when they were first read.
+| <SP>
+| Unless explicitly overridden by the /JOURNAL qualifier on the command
+| line, the journal file will have the same name as the output file,
+| except that the file type will be JOU and the file will be written in
+| the current default directory.
+|
+|
+| KEYPAD
+|
+| Enter the keypad editor through the CHANGE command with the keypad
+| option set (see SET KEYPAD command).  See HELP CHANGE KEYPAD for more
+| information.
+|
+|
+| Additional information available:
+|
+| VT100      VT52
+|
+|
+| MOVE
+|
+| The MOVE (abbreviated M) command moves text from one location to
+| another, deleting it from the original location.
+| <SP>
+| Format: MOVE [range-1] TO [range-2] [/QUERY]
+| <SP>
+| The lines specified by range-1 are moved to a location immediately
+| above the first line specified by range-2.  The lines are deleted from
+| the original location.  If you omit either of the range specifications,
+| the current line is used.  The first line of range-2 becomes the new
+| current line.  To move lines of text without deleting them from  the
+| original location, see the COPY command.
+|
+|
+| Additional information available:
+|
+| /QUERY
+|
+|
+| PRINT
+|
+| The PRINT (abbreviated P) command creates a listing file with the
+| specified file name.
+| <SP>
+| Format: PRINT file-spec [range]
+| <SP>
+| The lines selected by range are written to a listing format file with
+| page headers.  If the NUMBERS option is set (see SET NUMBERS), the EDT
+| line numbers will appear on the listing.  If you omit range, the entire
+| current buffer is printed.  Print does not alter the current line.  Use
+| PRINT only to create a listing.  If you wish to create a file, use the
+| WRITE command.
+|
+|
+| QUIT
+|
+| The QUIT command exits the editor without saving the contents of the
+| MAIN buffer.
+| <SP>
+| Format: QUIT [/SAVE]
+| <SP>
+| Use the QUIT command only if you have made no changes to the buffer you
+| are editing or if you have decided you do not wish to save the changes
+| you have made.  All edits will be discarded when you QUIT from the
+| editor.
+|
+|
+| Additional information available:
+|
+| /SAVE
+|
+|
+| RANGE
+|
+| Range specifications select the exact lines of text on which the line
+| editing command will operate.
+| <SP>
+| There are several general classes of range specifications:
+| <SP>
+|     1.  Single line ranges specify a single line of text.
+|     2.  Multiple line ranges specify blocks of text, such as an entire buffer
+|         or all lines from the current line to the end of the buffer.
+|     3.  Compound ranges combine single line ranges with operators to specify
+|         multiple lines of text.
+|     4.  Noncontiguous ranges specify multiple lines that are not necessarily
+|         adjacent to one another.
+|
+|
+| Additional information available:
+|
+| ALL        AND        BEGIN      BEFORE     BUFFER     DOT        END
+| FOR        LAST       MINUS      NUMBER     ORIGINAL   PLUS       REST
+| SELECT     STRING     THRU       WHOLE
+|
+|
+| REPLACE
+|
+| The REPLACE (abbreviated R) command deletes the specified range of lines
+| and then places EDT in INSERT mode.
+| <SP>
+| Format: REPLACE [range] ;text to insert
+|     Or: REPLACE [range]
+|         text to insert
+|         ^Z
+| <SP>
+| When you do not specify a range, replace deletes the current line and
+| inserts the new text at that location.
+| <SP>
+| If you use the first form of the REPLACE command, EDT inserts the text
+| in the command line following the semicolon and the editor does not
+| enter insert mode.  This is the only form of the REPLACE command that
+| should be used in startup command files and macros.
+| <SP>
+| If you use the second form, EDT enters insert mode.  In insert mode you
+| can enter as many lines of text as you wish, terminating each line with
+| a carriage return.  You terminate insert mode by pressing CTRL/Z.
+| <SP>
+| The line following the last line inserted becomes the current line.
+|
+|
+| RESEQUENCE
+|
+| The RESEQUENCE (abbreviated RES) command assigns new line numbers to a
+| range of lines.
+| <SP>
+| Format: RESEQUENCE [range] [/SEQUENCE:init:incr]
+| <SP>
+| The specified range of lines must be contiguous. When you do not specify
+| a range, all lines in the  current buffer are resequenced.  If the new
+| numbers assigned would cause duplicate or nonsequential line numbers,
+| EDT will either disallow the command or renumber lines beyond the
+| specified range.
+| <SP>
+| Note that the total count of lines resequenced (which is displayed upon
+| completion of the command), may differ from the number of lines
+| originally specified in the range, due to the possibility of extra
+| renumbering.
+|
+|
+| Additional information available:
+|
+| /SEQUENCE
+|
+|
+| SET
+|
+| The SET (abbreviated SE) command sets options that control other editor
+| operations. Once set, these options are in effect throughout the rest of
+| the edit session or until changed by the SET command.
+|
+|
+| Additional information available:
+|
+| AUTOREPEAT CASE       COMMAND    CURSOR     ENTITY     FNF        HELP
+| KEYPAD     LINES      MODE       NUMBERS    PARAGRAPH  PROMPT     QUIET
+| REPEAT     SCREEN     SEARCH     SUMMARY    TAB        TERMINAL   TEXT
+| TRUNCATE   VERIFY     WORD       WRAP
+|
+|
+| SHOW
+|
+| Format: SHOW parameter
+| <SP>
+| The SHOW (abbreviated SH) command displays selected information on the
+| current state of the editor.  Parameter is one of the additional topics
+| listed below.
+|
+|
+| Additional information available:
+|
+| AUTOREPEAT BUFFER     CASE       COMMAND    CURSOR     ENTITY     FILES
+| FNF        HELP       KEY        KEYPAD     LINES      MODE       NUMBERS
+| PARAGRAPH  PROMPT     QUIET      REPEAT     SCREEN     SEARCH     SUMMARY
+| TAB        TERMINAL   TEXT       TRUNCATE   VERIFY     VERSION    WORD
+| WRAP
+|
+|
+| SUBSTITUTE
+|
+| The SUBSTITUTE (abbreviated S) command replaces occurrences of one
+| string of characters with another string.
+| <SP>
+| Format: SUBSTITUTE/string-1/string-2/ [range] [/BRIEF[:n]] [/QUERY] [/NOTYPE]
+| <SP>
+| Any nonalphanumeric character except % can be used as string delimiters.
+| <SP>
+| All occurrences of string-1 within the specified range are replaced with
+| string-2.  If you do not specify range, a single occurrence in the
+| current line is substituted.  The line in which the substitution
+| occurred is typed after each substitution.
+|
+|
+| Additional information available:
+|
+| /BRIEF[:n] /NOTYPE    NEXT       /QUERY
+|
+|
+| TAB
+|
+| The TAB ADJUST (abbreviated TA A) command shifts each of a range of
+| lines a specified number of logical tab stops.
+| <SP>
+| Format: TAB ADJUST [-] n [range]
+| <SP>
+| where n is the number of tab stops to shift.  You must use the SET TAB
+| command to set the logical tab size in order for this command  to work.
+| If you omit range, the select range is assumed.  If a minus sign (-)
+| precedes the count n, the text shifts to the left.  Otherwise, it shifts
+| to the right.
+|
+|
+| TYPE
+|
+| The TYPE (abbreviated T) command displays the specified range of lines
+| on the terminal.
+| <SP>
+| Format: TYPE [range] [/BRIEF[:n]] [/STAY]
+| <SP>
+| The first line in the specified range becomes the current line.
+| <SP>
+| If the range specification starts with a nonalphabetic character, the
+| keyword TYPE may be omitted completely.
+|
+|
+| Additional information available:
+|
+| /BRIEF     /STAY
+|
+|
+| WRITE
+|
+| The WRITE (abbreviated WR) command creates a file from a specified range
+| of lines.
+| <SP>
+| Format: WRITE file-spec [range] [/SEQUENCE[:init:incr]]
+| <SP>
+| When you specify a range, the text contained in that range becomes the
+| file. When you do not specify a range, the contents of the current text
+| buffer becomes the new file.  The cursor position is not affected by the
+| WRITE command.
+|
+|
+| Additional information available:
+|
+| /SEQUENCE
+|
+: <CR>*
+# 157 WAIT QUIET 3
+# 158 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |                                                                                |
+#    2 |Additional information available:                                               |
+#    3 |                                                                                |
+#    4 |/BRIEF     /STAY                                                                |
+#    5 |                                                                                |
+#    6 |                                                                                |
+#    7 |WRITE                                                                           |
+#    8 |                                                                                |
+#    9 |The WRITE (abbreviated WR) command creates a file from a specified range        |
+#   10 |of lines.                                                                       |
+#   11 |                                                                                |
+#   12 |Format: WRITE file-spec [range] [/SEQUENCE[:init:incr]]                         |
+#   13 |                                                                                |
+#   14 |When you specify a range, the text contained in that range becomes the          |
+#   15 |file. When you do not specify a range, the contents of the current text         |
+#   16 |buffer becomes the new file.  The cursor position is not affected by the        |
+#   17 |WRITE command.                                                                  |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |Additional information available:                                               |
+#   21 |                                                                                |
+#   22 |/SEQUENCE                                                                       |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 159 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 160 WAIT QUIET 3
+# 161 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |                                                                                |
+#    2 |/BRIEF     /STAY                                                                |
+#    3 |                                                                                |
+#    4 |                                                                                |
+#    5 |WRITE                                                                           |
+#    6 |                                                                                |
+#    7 |The WRITE (abbreviated WR) command creates a file from a specified range        |
+#    8 |of lines.                                                                       |
+#    9 |                                                                                |
+#   10 |Format: WRITE file-spec [range] [/SEQUENCE[:init:incr]]                         |
+#   11 |                                                                                |
+#   12 |When you specify a range, the text contained in that range becomes the          |
+#   13 |file. When you do not specify a range, the contents of the current text         |
+#   14 |buffer becomes the new file.  The cursor position is not affected by the        |
+#   15 |WRITE command.                                                                  |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |Additional information available:                                               |
+#   19 |                                                                                |
+#   20 |/SEQUENCE                                                                       |
+#   21 |                                                                                |
+#   22 |*                                                                               |
+#   23 |[EOB]                                                                           |
+#   24 |*                                                                               |
+# 162 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 163 WAIT QUIET 2
+# 164 TYPE "HELP ZZZ"
+| HELP ZZZ
+| <CR>Sorry, no documentation on ZZZ
+|
+|
+| Additional information available:
+|
+| CHANGE     CLEAR      COPY       DEFINE     DELETE     EXIT       FILL
+| FIND       HELP       INCLUDE    INSERT     JOURNAL    KEYPAD     MOVE
+| PRINT      QUIT       RANGE      REPLACE    RESEQUENCE SET        SHOW
+| SUBSTITUTE TAB        TYPE       WRITE
+|
+: <CR>*
+# 165 WAIT QUIET 3
+# 166 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |buffer becomes the new file.  The cursor position is not affected by the        |
+#    2 |WRITE command.                                                                  |
+#    3 |                                                                                |
+#    4 |                                                                                |
+#    5 |Additional information available:                                               |
+#    6 |                                                                                |
+#    7 |/SEQUENCE                                                                       |
+#    8 |                                                                                |
+#    9 |*                                                                               |
+#   10 |[EOB]                                                                           |
+#   11 |*                                                                               |
+#   12 |[EOB]                                                                           |
+#   13 |*HELP ZZZ                                                                       |
+#   14 |Sorry, no documentation on ZZZ                                                  |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |Additional information available:                                               |
+#   18 |                                                                                |
+#   19 |CHANGE     CLEAR      COPY       DEFINE     DELETE     EXIT       FILL          |
+#   20 |FIND       HELP       INCLUDE    INSERT     JOURNAL    KEYPAD     MOVE          |
+#   21 |PRINT      QUIT       RANGE      REPLACE    RESEQUENCE SET        SHOW          |
+#   22 |SUBSTITUTE TAB        TYPE       WRITE                                          |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 167 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 168 WAIT QUIET 2
+# 169 TYPE "HELP CHANGE ZZZ"
+| HELP CHANGE ZZZ
+|
+| CHANGE
+| Sorry, no documentation on CHANGE ZZZ
+|
+|
+| Additional information available:
+|
+| ENTITIES   HARDCOPY   KEYPAD     NOKEYPAD   SUBCOMMANDS
+|
+: <CR>*
+# 170 WAIT QUIET 3
+# 171 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |*HELP ZZZ                                                                       |
+#    2 |Sorry, no documentation on ZZZ                                                  |
+#    3 |                                                                                |
+#    4 |                                                                                |
+#    5 |Additional information available:                                               |
+#    6 |                                                                                |
+#    7 |CHANGE     CLEAR      COPY       DEFINE     DELETE     EXIT       FILL          |
+#    8 |FIND       HELP       INCLUDE    INSERT     JOURNAL    KEYPAD     MOVE          |
+#    9 |PRINT      QUIT       RANGE      REPLACE    RESEQUENCE SET        SHOW          |
+#   10 |SUBSTITUTE TAB        TYPE       WRITE                                          |
+#   11 |                                                                                |
+#   12 |*                                                                               |
+#   13 |[EOB]                                                                           |
+#   14 |*HELP CHANGE ZZZ                                                                |
+#   15 |                                                                                |
+#   16 |CHANGE                                                                          |
+#   17 |Sorry, no documentation on CHANGE ZZZ                                           |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |Additional information available:                                               |
+#   21 |                                                                                |
+#   22 |ENTITIES   HARDCOPY   KEYPAD     NOKEYPAD   SUBCOMMANDS                         |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 172 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 173 WAIT QUIET 2
+# 174 TYPE "HELP DEFINE KEY ZZZ"
+| HELP DEFINE KEY ZZZ
+|
+| DEFINE
+|
+| KEY
+| Sorry, no documentation on DEFINE KEY ZZZ
+|
+|
+| Additional information available:
+|
+| KEY-NAME   STRING     EXAMPLES   VT52       VT100      FUNCTION-KEYS
+|
+: <CR>*
+# 175 WAIT QUIET 3
+# 176 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |                                                                                |
+#    2 |CHANGE                                                                          |
+#    3 |Sorry, no documentation on CHANGE ZZZ                                           |
+#    4 |                                                                                |
+#    5 |                                                                                |
+#    6 |Additional information available:                                               |
+#    7 |                                                                                |
+#    8 |ENTITIES   HARDCOPY   KEYPAD     NOKEYPAD   SUBCOMMANDS                         |
+#    9 |                                                                                |
+#   10 |*                                                                               |
+#   11 |[EOB]                                                                           |
+#   12 |*HELP DEFINE KEY ZZZ                                                            |
+#   13 |                                                                                |
+#   14 |DEFINE                                                                          |
+#   15 |                                                                                |
+#   16 |KEY                                                                             |
+#   17 |Sorry, no documentation on DEFINE KEY ZZZ                                       |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |Additional information available:                                               |
+#   21 |                                                                                |
+#   22 |KEY-NAME   STRING     EXAMPLES   VT52       VT100      FUNCTION-KEYS            |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 177 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 178 WAIT QUIET 2
+# 179 TYPE "HELP JOURNAL ZZZ"
+| HELP JOURNAL ZZZ
+|
+| JOURNAL
+| Sorry, no documentation on JOURNAL ZZZ
+|
+: <CR>*
+# 180 WAIT QUIET 3
+# 181 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |ENTITIES   HARDCOPY   KEYPAD     NOKEYPAD   SUBCOMMANDS                         |
+#    2 |                                                                                |
+#    3 |*                                                                               |
+#    4 |[EOB]                                                                           |
+#    5 |*HELP DEFINE KEY ZZZ                                                            |
+#    6 |                                                                                |
+#    7 |DEFINE                                                                          |
+#    8 |                                                                                |
+#    9 |KEY                                                                             |
+#   10 |Sorry, no documentation on DEFINE KEY ZZZ                                       |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |Additional information available:                                               |
+#   14 |                                                                                |
+#   15 |KEY-NAME   STRING     EXAMPLES   VT52       VT100      FUNCTION-KEYS            |
+#   16 |                                                                                |
+#   17 |*                                                                               |
+#   18 |[EOB]                                                                           |
+#   19 |*HELP JOURNAL ZZZ                                                               |
+#   20 |                                                                                |
+#   21 |JOURNAL                                                                         |
+#   22 |Sorry, no documentation on JOURNAL ZZZ                                          |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 182 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 183 WAIT QUIET 2
+# 184 TYPE "HELP/JOURNAL"
+| HELP/JOURNAL
+| <CR>Sorry, no documentation on /JOURNAL
+|
+|
+| Additional information available:
+|
+| CHANGE     CLEAR      COPY       DEFINE     DELETE     EXIT       FILL
+| FIND       HELP       INCLUDE    INSERT     JOURNAL    KEYPAD     MOVE
+| PRINT      QUIT       RANGE      REPLACE    RESEQUENCE SET        SHOW
+| SUBSTITUTE TAB        TYPE       WRITE
+|
+: <CR>*
+# 185 WAIT QUIET 3
+# 186 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 187 WAIT QUIET 2
+# 188 TYPE "HELP JOURNAL;TYPE 1"
+| HELP JOURNAL;TYPE 1
+|
+| JOURNAL
+|
+| EDT saves all input from the terminal during an editing session in a
+| file called the journal file.   The journal file is deleted when you
+| exit the editor with an EXIT or QUIT command (without the /SAVE option).
+| If the editor is left involuntarily, the journal file is saved.
+| <SP>
+| The journal file can be used to redo all the operations of an editing
+| session. The edited file is thereby recreated.  Type the same command
+| line used previously with the addition of the /RECOVER qualifier.  All
+| input files used in the original session must be available under the
+| same names as when they were first read.
+| <SP>
+| Unless explicitly overridden by the /JOURNAL qualifier on the command
+| line, the journal file will have the same name as the output file,
+| except that the file type will be JOU and the file will be written in
+| the current default directory.
+|
+|     1       Dear Mr. Cortland,
+: <CR>*
+# 189 WAIT QUIET 3
+# 190 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |*                                                                               |
+#    2 |[EOB]                                                                           |
+#    3 |*HELP JOURNAL;TYPE 1                                                            |
+#    4 |                                                                                |
+#    5 |JOURNAL                                                                         |
+#    6 |                                                                                |
+#    7 |EDT saves all input from the terminal during an editing session in a            |
+#    8 |file called the journal file.   The journal file is deleted when you            |
+#    9 |exit the editor with an EXIT or QUIT command (without the /SAVE option).        |
+#   10 |If the editor is left involuntarily, the journal file is saved.                 |
+#   11 |                                                                                |
+#   12 |The journal file can be used to redo all the operations of an editing           |
+#   13 |session. The edited file is thereby recreated.  Type the same command           |
+#   14 |line used previously with the addition of the /RECOVER qualifier.  All          |
+#   15 |input files used in the original session must be available under the            |
+#   16 |same names as when they were first read.                                        |
+#   17 |                                                                                |
+#   18 |Unless explicitly overridden by the /JOURNAL qualifier on the command           |
+#   19 |line, the journal file will have the same name as the output file,              |
+#   20 |except that the file type will be JOU and the file will be written in           |
+#   21 |the current default directory.                                                  |
+#   22 |                                                                                |
+#   23 |    1       Dear Mr. Cortland,                                                  |
+#   24 |*                                                                               |
+# 191 TYPE ""
+|
+| <CR>    2       Thank you for your letter of the fourth.
+: <CR>*
+# 192 WAIT QUIET 2
+# 194 NOTE "CASE H05 SHOW HELP and SET HELP: EDTHELP, none, DCL's library and its HELP, a missing one, back"
+# 195 TYPE "SHOW HELP"
+| SHOW HELP
+| <CR>Help file name: SYS$COMMON:[SYSHLP]EDTHELP.HLB;1
+: <CR>*
+# 196 WAIT "<CR>*"
+# 197 TYPE "SET HELP SYS$HELP:HELPLIB"
+| SET HELP SYS$HELP:HELPLIB
+: <CR>*
+# 198 WAIT "<CR>*"
+# 199 TYPE "SHOW HELP"
+| SHOW HELP
+| <CR>Help file name: SYS$COMMON:[SYSHLP]HELPLIB.HLB;1
+: <CR>*
+# 200 WAIT "<CR>*"
+# 201 TYPE "HELP"
+| HELP
+|
+| HELP
+|
+|  The   HELP   command   invokes   the  HELP  Facility  to  display
+|  information about a command or topic.  In response to the "Topic?"
+|  prompt, you can:
+|
+|     o Type  the  name of the command  or topic for which you need help.
+|
+|     o Type  INSTRUCTIONS  for more detailed  instructions on how to use
+|       HELP.
+|
+|     o Type  HINTS  if you are not  sure of the  name  of the command or
+|       topic for which you need help.
+|
+|     o Type HELP/MESSAGE for help with the HELP/MESSAGE command.
+|
+|     o Type a question mark (?) to redisplay the most recently requested
+|       text.
+|
+|     o Press the Return key one or more times to exit from HELP.
+|
+|  You  can  abbreviate any  topic name, although ambiguous abbreviations
+|  result in all matches being displayed.
+|
+|
+| Additional information available:
+|
+| :=         =          @          ACCOUNTING ALLOCATE   ANALYZE    APPEND
+| ASSIGN     ATTACH     AUTHORIZE  AUTOGEN    BACKUP     CALL       CANCEL
+| CLOSE      CONNECT    CONTINUE   CONVERT    COPY       CREATE     DCL_Tips
+| DEALLOCATE DEASSIGN   DEBUG      DECK       DECnet-Plus
+| DECthreads DEFINE     DELETE     DEPOSIT    DIFFERENCES           DIRECTORY
+| DISABLE    DISCONNECT DISMOUNT   DSR        DUMP       EDIT       ENABLE
+| ENDSUBROUTINE         EOD        EOJ        Errors     EXAMINE    EXCHANGE
+| EXIT       FDL        FONT       GENCAT     GOSUB      GOTO       HELP
+| Hints      ICONV      IF         INITIALIZE INQUIRE    INSTALL
+| Instructions          JOB        LANCP      LATCP      Lexicals   LIBRARY
+| LICENSE    Line_editing          LINK       LMCP       LOCALE     LOGIN
+| LOGOUT     MACRO      MAIL       MERGE      MESSAGE    MONITOR    MOUNT
+| NCP        NCS        ON         OPEN       PASSWORD   PATCH      PHONE
+| PIPE       PRINT      PRODUCT    PSWRAP     PURGE      Queues     READ
+| RECALL     RECOVER    RENAME     REPLY      REQUEST    RETURN     RMS
+| RTL_Routines          RUN        RUNOFF     SEARCH     SET        SHOW
+| SORT       SPAWN      START      STOP       SUBMIT     SUBROUTINE
+| Symbol_Assign         SYNCHRONIZE           SYSGEN     SYSMAN
+| System_Services       Sys_Files  TFF        TYPE       UNLOCK
+| V71_Features          VIEW       WAIT       WRITE
+|
+: <CR>*
+# 202 WAIT QUIET 3
+# 203 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |Additional information available:                                               |
+#    2 |                                                                                |
+#    3 |:=         =          @          ACCOUNTING ALLOCATE   ANALYZE    APPEND        |
+#    4 |ASSIGN     ATTACH     AUTHORIZE  AUTOGEN    BACKUP     CALL       CANCEL        |
+#    5 |CLOSE      CONNECT    CONTINUE   CONVERT    COPY       CREATE     DCL_Tips      |
+#    6 |DEALLOCATE DEASSIGN   DEBUG      DECK       DECnet-Plus                         |
+#    7 |DECthreads DEFINE     DELETE     DEPOSIT    DIFFERENCES           DIRECTORY     |
+#    8 |DISABLE    DISCONNECT DISMOUNT   DSR        DUMP       EDIT       ENABLE        |
+#    9 |ENDSUBROUTINE         EOD        EOJ        Errors     EXAMINE    EXCHANGE      |
+#   10 |EXIT       FDL        FONT       GENCAT     GOSUB      GOTO       HELP          |
+#   11 |Hints      ICONV      IF         INITIALIZE INQUIRE    INSTALL                  |
+#   12 |Instructions          JOB        LANCP      LATCP      Lexicals   LIBRARY       |
+#   13 |LICENSE    Line_editing          LINK       LMCP       LOCALE     LOGIN         |
+#   14 |LOGOUT     MACRO      MAIL       MERGE      MESSAGE    MONITOR    MOUNT         |
+#   15 |NCP        NCS        ON         OPEN       PASSWORD   PATCH      PHONE         |
+#   16 |PIPE       PRINT      PRODUCT    PSWRAP     PURGE      Queues     READ          |
+#   17 |RECALL     RECOVER    RENAME     REPLY      REQUEST    RETURN     RMS           |
+#   18 |RTL_Routines          RUN        RUNOFF     SEARCH     SET        SHOW          |
+#   19 |SORT       SPAWN      START      STOP       SUBMIT     SUBROUTINE               |
+#   20 |Symbol_Assign         SYNCHRONIZE           SYSGEN     SYSMAN                   |
+#   21 |System_Services       Sys_Files  TFF        TYPE       UNLOCK                   |
+#   22 |V71_Features          VIEW       WAIT       WRITE                               |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 204 TYPE ""
+|
+| <CR>    3       The shipment left Maynard on Tuesday.
+: <CR>*
+# 205 WAIT QUIET 3
+# 206 TYPE ""
+|
+| <CR>    4       It should reach you by Friday.
+: <CR>*
+# 207 WAIT QUIET 2
+# 208 TYPE "HELP JOURNAL"
+| HELP JOURNAL
+| <CR>Sorry, no documentation on JOURNAL
+|
+|
+| Additional information available:
+|
+| :=         =          @          ACCOUNTING ALLOCATE   ANALYZE    APPEND
+| ASSIGN     ATTACH     AUTHORIZE  AUTOGEN    BACKUP     CALL       CANCEL
+| CLOSE      CONNECT    CONTINUE   CONVERT    COPY       CREATE     DCL_Tips
+| DEALLOCATE DEASSIGN   DEBUG      DECK       DECnet-Plus           DECthreads
+| DEFINE     DELETE     DEPOSIT    DIFFERENCES           DIRECTORY  DISABLE
+| DISCONNECT DISMOUNT   DSR        DUMP       EDIT       ENABLE
+| ENDSUBROUTINE         EOD        EOJ        Errors     EXAMINE    EXCHANGE
+| EXIT       FDL        FONT       GENCAT     GOSUB      GOTO       HELP
+| Hints      ICONV      IF         INITIALIZE INQUIRE    INSTALL
+| Instructions          JOB        LANCP      LATCP      Lexicals   LIBRARY
+| LICENSE    Line_editing          LINK       LMCP       LOCALE     LOGIN
+| LOGOUT     MACRO      MAIL       MERGE      MESSAGE    MONITOR    MOUNT
+| NCP        NCS        ON         OPEN       PASSWORD   PATCH      PHONE
+| PIPE       PRINT      PRODUCT    PSWRAP     PURGE      Queues     READ
+| RECALL     RECOVER    RENAME     REPLY      REQUEST    RETURN     RMS
+| RTL_Routines          RUN        RUNOFF     SEARCH     SET        SHOW
+| SORT       SPAWN      START      STOP       SUBMIT     SUBROUTINE
+| Symbol_Assign         SYNCHRONIZE           SYSGEN     SYSMAN
+| System_Services       Sys_Files  TFF        TYPE       UNLOCK
+| V71_Features          VIEW       WAIT       WRITE
+|
+: <CR>*
+# 209 WAIT QUIET 3
+# 210 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |Additional information available:                                               |
+#    2 |                                                                                |
+#    3 |:=         =          @          ACCOUNTING ALLOCATE   ANALYZE    APPEND        |
+#    4 |ASSIGN     ATTACH     AUTHORIZE  AUTOGEN    BACKUP     CALL       CANCEL        |
+#    5 |CLOSE      CONNECT    CONTINUE   CONVERT    COPY       CREATE     DCL_Tips      |
+#    6 |DEALLOCATE DEASSIGN   DEBUG      DECK       DECnet-Plus           DECthreads    |
+#    7 |DEFINE     DELETE     DEPOSIT    DIFFERENCES           DIRECTORY  DISABLE       |
+#    8 |DISCONNECT DISMOUNT   DSR        DUMP       EDIT       ENABLE                   |
+#    9 |ENDSUBROUTINE         EOD        EOJ        Errors     EXAMINE    EXCHANGE      |
+#   10 |EXIT       FDL        FONT       GENCAT     GOSUB      GOTO       HELP          |
+#   11 |Hints      ICONV      IF         INITIALIZE INQUIRE    INSTALL                  |
+#   12 |Instructions          JOB        LANCP      LATCP      Lexicals   LIBRARY       |
+#   13 |LICENSE    Line_editing          LINK       LMCP       LOCALE     LOGIN         |
+#   14 |LOGOUT     MACRO      MAIL       MERGE      MESSAGE    MONITOR    MOUNT         |
+#   15 |NCP        NCS        ON         OPEN       PASSWORD   PATCH      PHONE         |
+#   16 |PIPE       PRINT      PRODUCT    PSWRAP     PURGE      Queues     READ          |
+#   17 |RECALL     RECOVER    RENAME     REPLY      REQUEST    RETURN     RMS           |
+#   18 |RTL_Routines          RUN        RUNOFF     SEARCH     SET        SHOW          |
+#   19 |SORT       SPAWN      START      STOP       SUBMIT     SUBROUTINE               |
+#   20 |Symbol_Assign         SYNCHRONIZE           SYSGEN     SYSMAN                   |
+#   21 |System_Services       Sys_Files  TFF        TYPE       UNLOCK                   |
+#   22 |V71_Features          VIEW       WAIT       WRITE                               |
+#   23 |                                                                                |
+#   24 |*                                                                               |
+# 211 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 212 WAIT QUIET 2
+# 213 TYPE "SET HELP"
+| SET HELP
+: <CR>*
+# 214 WAIT "<CR>*"
+# 215 TYPE "SHOW HELP"
+| SHOW HELP
+| <CR>Help file name: SYS$COMMON:[SYSHLP]EDTHELP.HLB;1
+: <CR>*
+# 216 WAIT "<CR>*"
+# 217 TYPE "SET HELP NOSUCH"
+| SET HELP NOSUCH
+| <CR>Help file could not be opened
+| File name:SYS$COMMON:[SYSHLP]NOSUCH.HLB;
+: <CR>*
+# 218 WAIT "<CR>*"
+# 219 TYPE "SHOW HELP"
+| SHOW HELP
+| <CR>Help file name: SYS$COMMON:[SYSHLP]EDTHELP.HLB;1
+: <CR>*
+# 220 WAIT "<CR>*"
+# 221 TYPE "SET HELP EDTHELP"
+| SET HELP EDTHELP
+: <CR>*
+# 222 WAIT "<CR>*"
+# 223 TYPE "SHOW HELP"
+| SHOW HELP
+| <CR>Help file name: SYS$COMMON:[SYSHLP]EDTHELP.HLB;1
+: <CR>*
+# 224 WAIT "<CR>*"
+# 225 TYPE "SET HELP SYS$HELP:EDTHELP.HLB;"
+| SET HELP SYS$HELP:EDTHELP.HLB;
+: <CR>*
+# 226 WAIT "<CR>*"
+# 227 TYPE "SHOW HELP"
+| SHOW HELP
+| <CR>Help file name: SYS$COMMON:[SYSHLP]EDTHELP.HLB;1
+: <CR>*
+# 228 WAIT "<CR>*"
+# 229 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 230 WAIT "<NUL>$ "
+# 232 NOTE "CASE H06 HELP from keypad mode's COMMAND and nokeypad's EXT"
+# 233 TYPE "EDIT/EDT LETTER.TXT;1"
+| EDIT/EDT LETTER.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 234 WAIT "<CR>*"
+# 235 TYPE "CHANGE"
+| CHANGE
+: <ESC>\<ESC><LT><ESC>[?6l<ESC>[m<ESC>)0<ESC>[4l
+: <ESC>[H<ESC>[?3l
+: <ESC>[;22r
+: <ESC>[H<ESC>=
+| <ESC>[JDear Mr. Cortland,
+| Thank you for your letter of the fourth.
+| The shipment left Maynard on Tuesday.
+| It should reach you by Friday.
+: [EOB]
+: <ESC>[H
+# 236 WAIT QUIET 2
+# 237 SCREEN
+# SCREEN 80x24, cursor 1,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Dear Mr. Cortland,                                                              |
+#    2 |Thank you for your letter of the fourth.                                        |
+#    3 |The shipment left Maynard on Tuesday.                                           |
+#    4 |It should reach you by Friday.                                                  |
+#    5 |[EOB]                                                                           |
+#    6 |                                                                                |
+#    7 |                                                                                |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 238 KEY PF1 KP7
+: <ESC>[?8l<ESC>[7m
+: <ESC>[23H
+: <ESC>[KCommand:<SP>
+# 239 WAIT QUIET 1
+# 240 SEND "HELP JOURNAL"
+: <ESC>[?8hHELP JOURNA
+# 241 KEY ENTER
+: L<ESC>[?8l
+: <ESC>[23H
+: <ESC>[;24r
+| <ESC>[24H<ESC>[m
+| JOURNAL
+|
+| EDT saves all input from the terminal during an editing session in a
+| file called the journal file.   The journal file is deleted when you
+| exit the editor with an EXIT or QUIT command (without the /SAVE option).
+| If the editor is left involuntarily, the journal file is saved.
+| <SP>
+| The journal file can be used to redo all the operations of an editing
+| session. The edited file is thereby recreated.  Type the same command
+| line used previously with the addition of the /RECOVER qualifier.  All
+| input files used in the original session must be available under the
+| same names as when they were first read.
+| <SP>
+| Unless explicitly overridden by the /JOURNAL qualifier on the command
+| line, the journal file will have the same name as the output file,
+| except that the file type will be JOU and the file will be written in
+| the current default directory.
+|
+: <ESC>[7mPress return to continue<SP>
+# 242 WAIT QUIET 3
+# 243 SCREEN
+# SCREEN 80x24, cursor 24,26, keypad application, cursor keys normal
+#    1 |                                                                                |
+#    2 |                                                                                |
+#    3 |                                                                                |
+#    4 |Command: HELP JOURNAL                                                           |
+#    5 |                                                                                |
+#    6 |JOURNAL                                                                         |
+#    7 |                                                                                |
+#    8 |EDT saves all input from the terminal during an editing session in a            |
+#    9 |file called the journal file.   The journal file is deleted when you            |
+#   10 |exit the editor with an EXIT or QUIT command (without the /SAVE option).        |
+#   11 |If the editor is left involuntarily, the journal file is saved.                 |
+#   12 |                                                                                |
+#   13 |The journal file can be used to redo all the operations of an editing           |
+#   14 |session. The edited file is thereby recreated.  Type the same command           |
+#   15 |line used previously with the addition of the /RECOVER qualifier.  All          |
+#   16 |input files used in the original session must be available under the            |
+#   17 |same names as when they were first read.                                        |
+#   18 |                                                                                |
+#   19 |Unless explicitly overridden by the /JOURNAL qualifier on the command           |
+#   20 |line, the journal file will have the same name as the output file,              |
+#   21 |except that the file type will be JOU and the file will be written in           |
+#   22 |the current default directory.                                                  |
+#   23 |                                                                                |
+#   24 |Press return to continue                                                        |
+#      reverse: row 4, columns 1-21
+#      reverse: row 24, columns 1-25
+# 244 KEY RETURN
+: <ESC>[m
+: <ESC>[;22r
+| <ESC>[JDear Mr. Cortland,
+| Thank you for your letter of the fourth.
+| The shipment left Maynard on Tuesday.
+| It should reach you by Friday.
+: [EOB]
+: <ESC>[H<ESC>[?8h
+# 245 WAIT QUIET 2
+# 246 SCREEN
+# SCREEN 80x24, cursor 1,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Dear Mr. Cortland,                                                              |
+#    2 |Thank you for your letter of the fourth.                                        |
+#    3 |The shipment left Maynard on Tuesday.                                           |
+#    4 |It should reach you by Friday.                                                  |
+#    5 |[EOB]                                                                           |
+#    6 |                                                                                |
+#    7 |                                                                                |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 247 KEY PF1 KP7
+: <ESC>[?8l<ESC>[7m
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[22A
+: <ESC>[23H
+: <ESC>[KCommand:<SP>
+# 248 WAIT QUIET 1
+# 249 SEND "HELP"
+: <ESC>[?8hHEL
+# 250 KEY ENTER
+: P<ESC>[?8l
+: <ESC>[23H
+: <ESC>[;24r
+| <ESC>[24H<ESC>[m
+| HELP
+|
+| You can get help on a topic by typing:
+| <SP>
+|     HELP topic subtopic subsubtopic...
+| <SP>
+| A topic can have one of the following forms:
+| <SP>
+|     1. An alphanumeric string (e.g. a command name, option, etc.)
+|     2. The match-all or wildcard symbol (*)
+| <SP>
+| Examples: HELP SUBSTITUTE NEXT
+|           HELP CHANGE SUBCOMMAND
+|           HELP CH
+| <SP>
+| If a topic is abbreviated, HELP displays the text for all topics that
+| match the abbreviation.
+|
+|
+| Additional information available:
+|
+| CHANGE     CLEAR      COPY       DEFINE     DELETE     EXIT       FILL
+| FIND       HELP       INCLUDE    INSERT     JOURNAL    KEYPAD     MOVE
+| PRINT      QUIT       RANGE      REPLACE    RESEQUENCE SET        SHOW
+| SUBSTITUTE TAB        TYPE       WRITE
+|
+: <ESC>[7mPress return to continue<SP>
+# 251 WAIT QUIET 3
+# 252 SCREEN
+# SCREEN 80x24, cursor 24,26, keypad application, cursor keys normal
+#    1 |                                                                                |
+#    2 |    HELP topic subtopic subsubtopic...                                          |
+#    3 |                                                                                |
+#    4 |A topic can have one of the following forms:                                    |
+#    5 |                                                                                |
+#    6 |    1. An alphanumeric string (e.g. a command name, option, etc.)               |
+#    7 |    2. The match-all or wildcard symbol (*)                                     |
+#    8 |                                                                                |
+#    9 |Examples: HELP SUBSTITUTE NEXT                                                  |
+#   10 |          HELP CHANGE SUBCOMMAND                                                |
+#   11 |          HELP CH                                                               |
+#   12 |                                                                                |
+#   13 |If a topic is abbreviated, HELP displays the text for all topics that           |
+#   14 |match the abbreviation.                                                         |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |Additional information available:                                               |
+#   18 |                                                                                |
+#   19 |CHANGE     CLEAR      COPY       DEFINE     DELETE     EXIT       FILL          |
+#   20 |FIND       HELP       INCLUDE    INSERT     JOURNAL    KEYPAD     MOVE          |
+#   21 |PRINT      QUIT       RANGE      REPLACE    RESEQUENCE SET        SHOW          |
+#   22 |SUBSTITUTE TAB        TYPE       WRITE                                          |
+#   23 |                                                                                |
+#   24 |Press return to continue                                                        |
+#      reverse: row 24, columns 1-25
+# 253 KEY RETURN
+: <ESC>[m
+: <ESC>[;22r
+| <ESC>[JDear Mr. Cortland,
+| Thank you for your letter of the fourth.
+| The shipment left Maynard on Tuesday.
+| It should reach you by Friday.
+: [EOB]
+: <ESC>[H<ESC>[?8h
+# 254 WAIT QUIET 2
+# 255 SCREEN
+# SCREEN 80x24, cursor 1,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Dear Mr. Cortland,                                                              |
+#    2 |Thank you for your letter of the fourth.                                        |
+#    3 |The shipment left Maynard on Tuesday.                                           |
+#    4 |It should reach you by Friday.                                                  |
+#    5 |[EOB]                                                                           |
+#    6 |                                                                                |
+#    7 |                                                                                |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 256 KEY RETURN
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[22A
+: <ESC>M<LF>
+# 257 WAIT QUIET 2
+# 258 SCREEN
+# SCREEN 80x24, cursor 2,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |                                                                                |
+#    2 |Dear Mr. Cortland,                                                              |
+#    3 |Thank you for your letter of the fourth.                                        |
+#    4 |The shipment left Maynard on Tuesday.                                           |
+#    5 |It should reach you by Friday.                                                  |
+#    6 |[EOB]                                                                           |
+#    7 |                                                                                |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 259 KEY CTRL/Z
+: <ESC>>
+: <ESC>[;24r
+: <ESC>[24H<LF>
+: <CR>*
+# 260 WAIT "<CR>*"
+# 261 TYPE "SET NOKEYPAD"
+| SET NOKEYPAD
+: <CR>*
+# 262 WAIT "<CR>*"
+# 263 TYPE "CHANGE"
+| CHANGE
+: <ESC>\<ESC><LT><ESC>[?6l<ESC>[m<ESC>)0<ESC>[4l
+: <ESC>[H<ESC>[?3l
+: <ESC>[;22r
+: <ESC>[H<ESC>>
+: <ESC>[J<LF>
+| Dear Mr. Cortland,
+| Thank you for your letter of the fourth.
+| The shipment left Maynard on Tuesday.
+| It should reach you by Friday.
+: [EOB]
+: <ESC>[2H
+# 264 WAIT QUIET 2
+# 265 TYPE "EXT HELP JOURNAL"
+: <ESC>[7m
+: <ESC>[23HEXT HELP JOURNAL
+: <ESC>[;24r
+| <ESC>[24H<ESC>[m
+| JOURNAL
+|
+| EDT saves all input from the terminal during an editing session in a
+| file called the journal file.   The journal file is deleted when you
+| exit the editor with an EXIT or QUIT command (without the /SAVE option).
+| If the editor is left involuntarily, the journal file is saved.
+| <SP>
+| The journal file can be used to redo all the operations of an editing
+| session. The edited file is thereby recreated.  Type the same command
+| line used previously with the addition of the /RECOVER qualifier.  All
+| input files used in the original session must be available under the
+| same names as when they were first read.
+| <SP>
+| Unless explicitly overridden by the /JOURNAL qualifier on the command
+| line, the journal file will have the same name as the output file,
+| except that the file type will be JOU and the file will be written in
+| the current default directory.
+|
+: <ESC>[7mPress return to continue<SP>
+# 266 WAIT QUIET 3
+# 267 SCREEN
+# SCREEN 80x24, cursor 24,26, keypad numeric, cursor keys normal
+#    1 |                                                                                |
+#    2 |                                                                                |
+#    3 |                                                                                |
+#    4 |EXT HELP JOURNAL                                                                |
+#    5 |                                                                                |
+#    6 |JOURNAL                                                                         |
+#    7 |                                                                                |
+#    8 |EDT saves all input from the terminal during an editing session in a            |
+#    9 |file called the journal file.   The journal file is deleted when you            |
+#   10 |exit the editor with an EXIT or QUIT command (without the /SAVE option).        |
+#   11 |If the editor is left involuntarily, the journal file is saved.                 |
+#   12 |                                                                                |
+#   13 |The journal file can be used to redo all the operations of an editing           |
+#   14 |session. The edited file is thereby recreated.  Type the same command           |
+#   15 |line used previously with the addition of the /RECOVER qualifier.  All          |
+#   16 |input files used in the original session must be available under the            |
+#   17 |same names as when they were first read.                                        |
+#   18 |                                                                                |
+#   19 |Unless explicitly overridden by the /JOURNAL qualifier on the command           |
+#   20 |line, the journal file will have the same name as the output file,              |
+#   21 |except that the file type will be JOU and the file will be written in           |
+#   22 |the current default directory.                                                  |
+#   23 |                                                                                |
+#   24 |Press return to continue                                                        |
+#      reverse: row 4, columns 1-16
+#      reverse: row 24, columns 1-25
+# 268 KEY RETURN
+: <ESC>[m
+: <ESC>[;22r
+: <ESC>[J<LF>
+| Dear Mr. Cortland,
+| Thank you for your letter of the fourth.
+| The shipment left Maynard on Tuesday.
+| It should reach you by Friday.
+: [EOB]
+: <ESC>[2H
+# 269 WAIT QUIET 2
+# 270 SCREEN
+# SCREEN 80x24, cursor 2,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |                                                                                |
+#    2 |Dear Mr. Cortland,                                                              |
+#    3 |Thank you for your letter of the fourth.                                        |
+#    4 |The shipment left Maynard on Tuesday.                                           |
+#    5 |It should reach you by Friday.                                                  |
+#    6 |[EOB]                                                                           |
+#    7 |                                                                                |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 271 TYPE "EX"
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[21A<ESC>[7m
+: <ESC>[23HEX
+: <ESC>[;24r<ESC>[m
+: <ESC>[24H<LF>
+: <CR>*
+# 272 WAIT "<CR>*"
+# 273 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 274 WAIT "<NUL>$ "
+# 276 NOTE "CASE H07 the keypad's HELP key with another help library"
+# 277 TYPE "EDIT/EDT LETTER.TXT;1"
+| EDIT/EDT LETTER.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 278 WAIT "<CR>*"
+# 279 TYPE "SET HELP SYS$HELP:HELPLIB"
+| SET HELP SYS$HELP:HELPLIB
+: <CR>*
+# 280 WAIT "<CR>*"
+# 281 TYPE "CHANGE"
+| CHANGE
+: <ESC>\<ESC><LT><ESC>[?6l<ESC>[m<ESC>)0<ESC>[4l
+: <ESC>[H<ESC>[?3l
+: <ESC>[;22r
+: <ESC>[H<ESC>=
+| <ESC>[JDear Mr. Cortland,
+| Thank you for your letter of the fourth.
+| The shipment left Maynard on Tuesday.
+| It should reach you by Friday.
+: [EOB]
+: <ESC>[H
+# 282 WAIT QUIET 2
+# 283 KEY PF2
+: <ESC>[?8l
+| <ESC>[;24rNo help available for that key
+# 284 WAIT QUIET 2
+# 285 SCREEN
+# SCREEN 80x24, cursor 2,1, keypad application, cursor keys normal
+#    1 |No help available for that key                                                  |
+#    2 |Thank you for your letter of the fourth.                                        |
+#    3 |The shipment left Maynard on Tuesday.                                           |
+#    4 |It should reach you by Friday.                                                  |
+#    5 |[EOB]                                                                           |
+#    6 |                                                                                |
+#    7 |                                                                                |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 286 KEY KP4
+: <SI><ESC>[m
+: <ESC>[H
+| <ESC>[JNo help available for that key
+|
+| To return to the keypad diagram, press the return key
+| To exit from HELP, press the spacebar
+: For help on any other keypad key, press the key
+# 287 WAIT QUIET 2
+# 288 SCREEN
+# SCREEN 80x24, cursor 5,48, keypad application, cursor keys normal
+#    1 |No help available for that key                                                  |
+#    2 |                                                                                |
+#    3 |To return to the keypad diagram, press the return key                           |
+#    4 |To exit from HELP, press the spacebar                                           |
+#    5 |For help on any other keypad key, press the key                                 |
+#    6 |                                                                                |
+#    7 |                                                                                |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 289 SEND " "
+: <SI><ESC>[m
+: <ESC>[H
+: <ESC>[J<SI><ESC>[m
+| <ESC>[JDear Mr. Cortland,
+| Thank you for your letter of the fourth.
+| The shipment left Maynard on Tuesday.
+| It should reach you by Friday.
+: [EOB]
+: <ESC>[H<ESC>[?8h
+# 290 WAIT QUIET 2
+# 291 SCREEN
+# SCREEN 80x24, cursor 1,1, keypad application, cursor keys normal
+#    1 |Dear Mr. Cortland,                                                              |
+#    2 |Thank you for your letter of the fourth.                                        |
+#    3 |The shipment left Maynard on Tuesday.                                           |
+#    4 |It should reach you by Friday.                                                  |
+#    5 |[EOB]                                                                           |
+#    6 |                                                                                |
+#    7 |                                                                                |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 292 KEY CTRL/Z
+: <ESC>>
+: <ESC>[24H<LF>
+: <CR>*
+# 293 WAIT QUIET 2
+# 294 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 295 WAIT "<NUL>$ "
+# 297 NOTE "CASE H08 HELP in a procedure: SYS$INPUT not a terminal"
+# 298 TYPE "CREATE HELPPROC.COM"
+: CREATE HELPPROC.COM
+# 299 SLEEP 0.5
+|
+# 300 TYPE "$ EDIT/EDT LETTER.TXT;1"
+: $ EDIT/EDT LETTER.TXT;1
+# 301 TYPE "HELP JOURNAL"
+|
+: HELP JOURNAL
+# 302 TYPE "HELP ZZZ"
+|
+: HELP ZZZ
+# 303 TYPE "QUIT"
+|
+: QUIT
+# 304 TYPE "$ EXIT"
+|
+: $ EXIT
+# 305 SLEEP 1
+|
+# 306 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 307 WAIT "<NUL>$ "
+# 308 TYPE "@HELPPROC"
+| @HELPPROC
+| <CR>    1       Dear Mr. Cortland,
+|
+| JOURNAL
+|
+| EDT saves all input from the terminal during an editing session in a
+| file called the journal file.   The journal file is deleted when you
+| exit the editor with an EXIT or QUIT command (without the /SAVE option).
+| If the editor is left involuntarily, the journal file is saved.
+| <SP>
+| The journal file can be used to redo all the operations of an editing
+| session. The edited file is thereby recreated.  Type the same command
+| line used previously with the addition of the /RECOVER qualifier.  All
+| input files used in the original session must be available under the
+| same names as when they were first read.
+| <SP>
+| Unless explicitly overridden by the /JOURNAL qualifier on the command
+| line, the journal file will have the same name as the output file,
+| except that the file type will be JOU and the file will be written in
+| the current default directory.
+|
+| Sorry, no documentation on ZZZ
+|
+|
+| Additional information available:
+|
+| CHANGE     CLEAR      COPY       DEFINE     DELETE     EXIT       FILL
+| FIND       HELP       INCLUDE    INSERT     JOURNAL    KEYPAD     MOVE
+| PRINT      QUIT       RANGE      REPLACE    RESEQUENCE SET        SHOW
+| SUBSTITUTE TAB        TYPE       WRITE
+|
+|
+: <CR><NUL>$<SP>
+# 309 WAIT "<NUL>$ "
+# script testdata/edt171/edt171c.script ended, 0 failures

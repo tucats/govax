@@ -1,7 +1,6 @@
 # Phase 171 — EDT: startup files, macros, the journal, and HELP
 
-**Status:** planned 2026-12-11; subtask 1 begun 2026-12-12 (the survey
-and the probe written, waiting for the probe's run).
+**Status:** planned 2026-12-11; subtask 1 done 2026-12-12.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -45,27 +44,51 @@ EDT's own library.
 
 ## Subtasks (as now seen)
 
-1. **The survey and its probe** (`testdata/edt171`): the startup order
-   with each file present or missing, SET VERIFY's output, a macro's
-   behavior and errors, the journal's name and when it is deleted or
-   kept, `/RECOVER`'s screen as it replays, `/RECOVER` with no journal,
-   HELP's topic list and prompts (layout only). Settle the journal's
-   format with the author if Decision 8 changed. Rewrite subtasks 2 to
-   8.
-2. **Startup files**: the search order, SET COMMAND, SET VERIFY, SHOW
-   COMMAND, the rules for what a startup file may contain.
-3. **Macros**: DEFINE MACRO, running one, CLEAR.
-4. **The journal**: written as keys and lines are read, flushed at each
-   wait, kept or deleted by the rules above; a test that hangs a
-   session's line up partway.
-5. **`/RECOVER`**: the replay, then the session going on; the errors.
-6. **HELP**: EDTHELP.HLB's sources and its `go generate` step (with a
-   `TestCommittedImage`-style check), line mode's HELP, SET and SHOW
-   HELP, and the keypad key help.
-7. **The oracle**: `edt171`'s logs replayed; the recovery test.
-8. **Documents**: USERS-GUIDE.md's sections, doc.go, the system
-   volume's `SYS$LIBRARY:EDTSYS.EDT` (absent by default, as on VMS, or
-   a sample: the survey decides).
+Rewritten 2026-12-12 from the probe's run (Decisions 1 to 12).
+
+1. **The survey and its probe** (`testdata/edt171`, four scripts on the
+   simh VAX): the startup order with each file present or missing, SHOW
+   COMMAND, SET COMMAND, SET VERIFY, errors and odd commands in a
+   startup file, the macros' rules, the journal's name, form, and life,
+   `/RECOVER`'s replay in line and keypad mode and its errors, and
+   HELP's topics and layout. Rewrite subtasks 2 to 8. (done 2026-12-12)
+2. **Startup files** (Decisions 1 to 4): the search order and its
+   messages (`Command file does not exist`, EDITORABO's value in
+   `vmsdef`), a startup file read as line-mode commands after the input
+   and the journal are opened, blank lines and comments, errors going
+   on, a bare INSERT, CHANGE refused, SET MODE CHANGE starting change
+   mode, QUIT and EXIT; SET COMMAND as a transfer; SHOW COMMAND's names;
+   SET VERIFY's echo.
+3. **Macros** (Decision 5): DEFINE MACRO making its buffer, a macro's
+   name looked up before the commands, in full and in any case; its
+   lines read as it runs; errors going on; a bare INSERT; CLEAR ending
+   it; the depth limit.
+4. **The journal** (Decision 6): the FileSystem's journal (create,
+   append, flush, close, delete); the lines and keys EDT reads written as
+   records, flushed at each wait for input; kept or deleted by the
+   rules; a lost session's journal kept (hang-up, Ctrl/Y and an image,
+   STOP), with a multitest test that hangs a line up partway.
+5. **`/RECOVER`** (Decision 7): dclcmd's refusal (Phase 166's Decision
+   19) gone; the startup file, the replay with its echo in line mode
+   and on the screen, a last ending record skipped, the redraw, the
+   session journaling on into the same file; no journal's message;
+   `/NOJOURNAL` and `/READ_ONLY`.
+6. **HELP** (Decisions 8 to 10): EDTHELP.HLB's sources in
+   `bootdata/files/edthelp` (VMS's topic tree, govax's words) and its
+   `HelpLibraries` entry with mkhelp's check, on the system volume as
+   `SYS$HELP:EDTHELP.HLB`; line mode's HELP through `internal/help` in
+   EDT's layout; HELP from COMMAND and EXT; the keypad's HELP reading
+   its diagram and pages from the library, and "No help available for
+   that key" from one without them.
+7. **The oracle**: `TestEDT171Oracle` over the four captures, HELP's
+   cases held by their layout (the names, the lists, the blank lines,
+   the prompts), not VMS's text; C14's 58,000 lines cut to a few passes;
+   the recovery test.
+8. **Documents**: USERS-GUIDE.md's EDT sections (startup files, macros,
+   the journal and `/RECOVER`, HELP), doc.go, VAX-VMS-INTERNALS.md if
+   a mechanism it describes moves, DEVIATIONS.md's unconfirmed rules and
+   Phase 166's Decision 19 resolved, CLAUDE.md and PLAN.md at the end.
+   No `SYS$LIBRARY:EDTSYS.EDT` is shipped: the simh VAX has none (S01).
 
 ## The survey (subtask 1, 2026-12-12)
 
@@ -452,12 +475,173 @@ settles:
     saying nothing, the INSERT 4 going in at `[EOB]`). `$STATUS` after
     a recovered session's QUIT is `%X00000001`.
 
+### The third part: `edt171c.capture`
+
+`edt171c.script`, no failed waits. HELP's text is VMS's and is read
+here only for its topic names and layout (Phase 166's Decision 11).
+
+- **EDTHELP.HLB** (S04, `LIBRARY/LIST/HELP`): 25 modules, CHANGE, CLEAR,
+  COPY, DEFINE, DELETE, EXIT, FILL, FIND, HELP, INCLUDE, INSERT,
+  JOURNAL, KEYPAD, MOVE, PRINT, QUIT, RANGE, REPLACE, RESEQUENCE, SET,
+  SHOW, SUBSTITUTE, TAB, TYPE, WRITE. Their subtopics, as the run listed
+  them (in the library's order, not sorted): CHANGE: ENTITIES,
+  HARDCOPY, KEYPAD, NOKEYPAD, SUBCOMMANDS (SUBCOMMANDS: ADV, APPEND,
+  ASC, BACK, BELL, CHGC, CHGL, CHGU, CLSS, CUT, D, DATE, DEFK, DESEL,
+  DLWC, DMOV, DUPC, EX, EXT, FILL, HELP, I, KS, MOVE, PASTE, QUIT, R,
+  REF, S, SEL, SHIFT, SSEL, SN, TAB, TADJ, TC, TD, TGSEL, TI, TOP,
+  UNDELETE, XLATE, `()`, `^`); COPY /DUPLICATE /QUERY; DEFINE KEY (KEY-NAME,
+  STRING, EXAMPLES, VT52, VT100, FUNCTION-KEYS) and MACRO; DELETE
+  /QUERY; EXIT /SAVE /SEQUENCE; KEYPAD VT100, VT52; MOVE /QUERY; QUIT
+  /SAVE; RANGE ALL, AND, BEGIN, BEFORE, BUFFER, DOT, END, FOR, LAST,
+  MINUS, NUMBER, ORIGINAL, PLUS, REST, SELECT, STRING, THRU, WHOLE;
+  RESEQUENCE /SEQUENCE; SET's and SHOW's settings, one each (SHOW adds
+  BUFFER, FILES, KEY, VERSION); SUBSTITUTE `/BRIEF[:n]`, /NOTYPE, NEXT,
+  /QUERY; TYPE
+  /BRIEF /STAY; WRITE /SEQUENCE.
+- **Line mode's HELP** (H01 to H05, H08) never prompts and never pauses:
+  it writes the whole answer and the `*` prompt follows. The layout is
+  the help librarian's, with nothing indented: after the echoed command
+  an empty line, then each level's name on a line of its own with an
+  empty line after it, then the text as the library has it, then, for
+  a topic with subtopics, two empty lines, `Additional information
+  available:`, an empty line, the names in columns of 11 (a longer name
+  taking two), and an empty line. A request matching nothing gives
+  `Sorry, no documentation on ZZZ` (the words matched so far shown as
+  levels first: `CHANGE`, then `Sorry, no documentation on CHANGE
+  ZZZ`), then the list where it stopped. Abbreviations match (`HELP JOU`,
+  `HELP CH SUB TADJ`), case doesn't matter, an ambiguous word shows
+  every match (`HELP S`: SET, SHOW, SUBSTITUTE), and `*` is a wildcard
+  (`HELP SET W*`, `HELP *`). `HELP/JOURNAL` is a topic named
+  `/JOURNAL`, and `;` ends HELP's words: `HELP JOURNAL;TYPE 1` shows the
+  topic and then line 1.
+- **SET HELP** (H05) to DCL's HELPLIB works, HELP then reading it (its
+  own text, with VMS's indentation as stored); SET HELP alone and SET
+  HELP EDTHELP go back to EDTHELP; a missing library says `Help file
+  could not be opened` and `File name:` and the full name it tried
+  (`SYS$COMMON:[SYSHLP]NOSUCH.HLB;`), the old library kept. SHOW HELP
+  gives the full name with `;1`.
+- **On the screen** (H06): HELP from keypad mode's COMMAND or nokeypad's
+  EXT writes the same lines from row 24 upwards with the full scrolling
+  region, then `Press return to continue` in reverse video; RETURN
+  redraws the window and the session goes on.
+- **The keypad's HELP key reads the library** (H07): with DCL's HELPLIB
+  as SET HELP's, PF2 wrote `No help available for that key` on row 1
+  (no diagram), and KP4 a page of that message and the three lines
+  saying how to go on; the space bar left HELP. So the diagram and the
+  keys' pages are EDTHELP.HLB's text (under KEYPAD, VT100 presumably),
+  not EDT's code.
+- **In a procedure** (H08) HELP writes the same lines, no prompt.
+
+## Decisions
+
+1. **The startup file's search** (C01 to C06, C03, C17). `/NOCOMMAND`:
+   none. `/COMMAND=file`: that file, with `SYS$DISK:[].EDT` for what it
+   leaves out; missing, `Command file does not exist`, `File
+   name:` and the name as typed, the RMS error, and `%EDT-F-EDITORABO,
+   Editor aborted`, EDT ending with `$STATUS` `%X008580A4` (the journal
+   already made and left). Otherwise EDT opens the name `EDTSYS` with
+   the default `SYS$LIBRARY:.EDT` (so `SYS$LIBRARY:EDTSYS.EDT`, or the
+   file the logical name EDTSYS names); if there is none, the name
+   `EDTINI` with the default `SYS$DISK:[].EDT`; if there is none,
+   nothing. A missing EDTINI file ends the search. RMS's name rules do
+   this, a logical name included, so govax opens the names as VMS does
+   (the default for EDTSYS's name alone is unconfirmed: no file in
+   `[EDT171.LIB]` named as EDTSYS was tried). govax ships no
+   `SYS$LIBRARY:EDTSYS.EDT`.
+2. **Reading a startup file** (C07 to C13, C16). After the input is
+   opened and the journal made, before the start is shown, each line is
+   a line-mode command, read as at the prompt with no prompt: errors are
+   shown as there and the file goes on; a blank line is RETURN (moving
+   to the next line and showing it); `!` lines are comments; a bare
+   INSERT takes the rest of the file as its text; CHANGE says `Change
+   mode can be entered only from a terminal`; SET MODE CHANGE starts the
+   session in change mode once the file is done; QUIT (and EXIT,
+   unconfirmed) ends EDT there, `$STATUS` success and the journal
+   deleted. Then the start shows the current line the file left. Nothing
+   a startup file runs is journaled; `/RECOVER` runs it again (Decision
+   7).
+3. **SET COMMAND** in a startup file is a transfer: the current file is
+   closed and the named one read in its place (`SYS$DISK:[].EDT` for
+   what it leaves out); a missing one is passed over silently and the
+   current file goes on. A file naming itself loops as VMS's does, until
+   Ctrl/Y (C14). At the prompt SET COMMAND stores its name and reads
+   nothing. **SHOW COMMAND** in a startup file writes the name of the
+   file being read, as it was opened (`EDTSYS`, `EDTINI`, `B`,
+   `[.SUB]C`, `EDTINI.EDT`, a full name as typed); at the prompt, an
+   empty line, or the name a SET COMMAND at the prompt stored.
+4. **SET VERIFY** writes each command a startup file or a macro runs,
+   as it is in the file (comments too, blank lines not), before its
+   output; it stays on into the session.
+5. **Macros** (C13, M01 to M11). DEFINE MACRO name takes a buffer name
+   (`Invalid buffer name` otherwise, MAIN and PASTE included, `DEFINE
+   MAC` its abbreviation) and makes the buffer if there is none. A
+   command word that is a macro's name in full, in any case, runs it,
+   before the command table: a macro named TYPE takes TYPE's place, but
+   `T` and `TY` are still TYPE. A word after the name is "Unexpected
+   characters after end of command"; `;` runs the next command. The
+   macro's lines are read one at a time from its buffer's first, as it
+   runs (an edit to the buffer, even by the macro itself, is seen),
+   each a line-mode command in the current buffer and line; an error is
+   shown and the macro goes on; a bare INSERT takes the rest of its
+   lines as text. CLEAR of its buffer ends the macro. VMS's EDT faults
+   on a macro that calls itself (M11's `%SYSTEM-F-OPCDEC`); govax stops
+   at a depth of 64 macros with govax's own message,
+   `%EDT-E-MACRODEPTH, Macros nested too deeply` (unconfirmed by
+   nature), and goes on at the prompt.
+6. **The journal** (Phase 166's Decision 8 refined; J01 to J05, R05,
+   R06, C17). VMS's own form: a sequential file, `RFM=VAR RAT=CR
+   MRS=255`, its records the lines EDT read as text, exactly as typed
+   (the insert state's lines, prompts' answers, an empty record for
+   RETURN, `^Z` where Ctrl/Z ended the insert state; a Ctrl/Z at the `*`
+   prompt not written); in the screen modes the keys' bytes, escape
+   sequences raw, in records of at most 20 bytes. Where VMS holds keys
+   back, govax writes what it has read and flushes it at each wait for
+   input, so a lost session loses nothing; its screen records are cut
+   there, so their lengths are govax's (unconfirmed by nature). The
+   name is the input's name with `.JOU` in the default directory,
+   `/JOURNAL=spec` taking what it leaves out from that; it is made when
+   the session starts, a new version each time. EXIT and QUIT delete
+   the session's own version; `/SAVE`, three Ctrl/Z, a missing
+   `/COMMAND` file, and any other end (a hang-up, Ctrl/Y and an image,
+   STOP) keep it; `/NOJOURNAL` and `/READ_ONLY` make none, `/NOOUTPUT`
+   one. Being VMS's form, a VMS line-mode journal replays too, so
+   Decision 8's refusal of VMS journals is dropped.
+7. **`/RECOVER`** (R01 to R08). The journal (named as Decision 6 has
+   it) is opened first; missing, `%EDT-F-OPENIN, error opening <full
+   name> as input` and the RMS error, EDT ending (`$STATUS` Phase 166's
+   OPENIN, `%X1085109C`, unconfirmed here). The startup file runs
+   unless `/NOCOMMAND`. Then each record is replayed: in line mode
+   written (as SET VERIFY writes) and run, its output shown; in the
+   screen modes the keys run on the screen as typed. A record that
+   would end the session (QUIT/SAVE, EXIT) is not run. After a screen
+   replay EDT leaves the screen and enters it again, drawn whole. Then
+   the start (the current line, or the screen) and the session goes on,
+   journaling into the same file (records added); EXIT or QUIT deletes
+   it. With `/NOJOURNAL` or `/READ_ONLY` the replay runs and nothing is
+   written. No check ties a journal to its input or its text.
+8. **EDTHELP.HLB** has VMS's 25 modules and the subtopic tree the run
+   showed (names only), each topic's text written in govax's words from
+   the manual (Phase 166's Decision 11), built as the other libraries
+   are, and put on the system volume as `SYS$HELP:EDTHELP.HLB`.
+9. **Line mode's HELP** is `internal/help`'s Lookup and Render with
+   EDT's layout (no indentation, no prompting; the empty lines and the
+   lists as the run showed), the rest of the line its words up to `;`.
+   On the screen its lines go through Phase 170's output path with
+   "Press return to continue". SET HELP may name any help library.
+10. **The keypad's HELP** takes its diagram and pages from the library:
+    Phase 170's texts in `keypadhelp.go` move into EDTHELP.HLB's
+    KEYPAD VT100 topics (their names govax's, unconfirmed), drawn as
+    Phase 170 draws them; a library without them gives `No help
+    available for that key` as H07 showed.
+
 ## Where things stand
 
-Subtask 1 is begun: the survey is written, the probe's first, fourth,
-and second parts have run (`vax/edt171.capture`, `vax/edt171d.capture`,
-`vax/edt171b.capture`, read above), and `edt171c.script` is running. Once their captures are in
-`vax/`, subtask 1 writes the decisions and rewrites subtasks 2 to 8.
+Subtask 1 is done: the survey, the probe's four parts run on the simh
+VAX and read (`vax/edt171.capture`, `edt171d.capture`,
+`edt171b.capture`, `edt171c.capture`), Decisions 1 to 10, and subtasks 2
+to 8 rewritten. Subtask 2, the startup files, is next. Questions for the
+author: Decision 5's depth limit and its message (VMS's EDT faults), and
+Decision 6's dropping of Decision 8's refusal of VMS journals.
 
 ## Progress log
 
@@ -513,3 +697,9 @@ and second parts have run (`vax/edt171.capture`, `vax/edt171d.capture`,
   EXIT or QUIT; `/RECOVER` runs the startup file, writes each record as
   it replays it, skips a last QUIT/SAVE, redraws the screen at the end
   of a keypad replay, and journals on into the same file.
+- The author ran `edt171c.script`: `vax/edt171c.capture`, no failed
+  waits. Read it and wrote "The third part": EDTHELP.HLB's 25 topics and
+  their subtopics, HELP's unprompted layout, SET HELP to another
+  library, HELP on the screen, and the keypad's HELP reading its
+  diagram and pages from the library.
+- Wrote Decisions 1 to 10 and rewrote subtasks 2 to 8. Subtask 1 done.
