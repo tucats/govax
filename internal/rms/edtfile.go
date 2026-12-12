@@ -411,3 +411,20 @@ func (j *EDTJournal) Delete() error {
 
 	return j.s.deleteVersion(j.Name)
 }
+
+// AppendEDTJournal opens the journal at loc, a full name with its version,
+// to add records at its end: a recovered session journals on into the file
+// it replayed (testdata/edt171b's R02).
+func (s *Session) AppendEDTJournal(loc FileLocation) (*EDTJournal, error) {
+	f, err := s.OpenDCLFile(loc, DCLAccess{Append: true, ShareRead: true})
+	if err != nil {
+		return nil, err
+	}
+
+	j := &EDTJournal{Name: f.Name, s: s, file: f}
+	if loc.Host {
+		j.Name = loc.Name
+	}
+
+	return j, nil
+}

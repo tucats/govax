@@ -270,3 +270,78 @@ func TestEDTJournal(t *testing.T) {
 		t.Errorf("SAVE.JOU: %q", got)
 	}
 }
+
+// TestEDTRecover is EDIT/EDT/RECOVER through RMS (subtask 5; testdata/
+// edt171b's R01 to R04): a session lost to a hang-up, replayed, lost
+// again, and replayed with its new record after the old (the same
+// journal, no new version), then QUIT deleting it; /RECOVER with no
+// journal (OPENIN, its status); /RECOVER/NOJOURNAL replaying and keeping
+// the journal.
+func TestEDTRecover(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{Homes: true, Accounts: []corevms.UserAccount{alice}})
+	s.WriteFile("DUA1:[ALICE]LETTER.TXT", "Dear Pat,", "The meeting", "Regards")
+
+	session := func(lines ...string) *multitest.Line {
+		t.Helper()
+
+		l, err := s.Login("ALICE")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		l.Type(lines...)
+
+		if err := s.Run(); err != nil {
+			t.Fatal(err)
+		}
+
+		return l
+	}
+
+	// The first session, lost.
+	a := session("EDIT/EDT LETTER.TXT", "INSERT 2;inserted above line 2", "SUBSTITUTE/meeting/party/ WHOLE")
+	a.HangUp()
+
+	// Recovered, a record added, lost again.
+	b := session("EDIT/EDT/RECOVER LETTER.TXT", "DELETE 1")
+
+	want := "EDIT/EDT/RECOVER LETTER.TXT\nINSERT 2;inserted above line 2\n" +
+		"SUBSTITUTE/meeting/party/ WHOLE\n    2       The party\n    1       Dear Pat,\n*DELETE 1\n1 line deleted\n    1.1     inserted above line 2\n*"
+	if got := b.Transcript(); !strings.HasSuffix(got, want) {
+		t.Errorf("the first recovery:\n%q\nwant it to end\n%q", got, want)
+	}
+
+	b.HangUp()
+
+	if err := s.Run(); err != nil {
+		t.Fatal(err)
+	}
+
+	// Recovered again: both sessions' records, then QUIT deletes it.
+	c := session("EDIT/EDT/RECOVER LETTER.TXT", "TYPE WHOLE", "QUIT",
+		"EDIT/EDT/RECOVER LETTER.TXT", `WRITE SYS$OUTPUT $STATUS`,
+		"EDIT/EDT LETTER.TXT", "INSERT 1;kept", "QUIT/SAVE",
+		"EDIT/EDT/RECOVER/NOJOURNAL LETTER.TXT", "QUIT", "LOGOUT")
+
+	out := c.Transcript()
+
+	for _, want := range []string{
+		"INSERT 2;inserted above line 2\nSUBSTITUTE/meeting/party/ WHOLE\n    2       The party\nDELETE 1\n1 line deleted\n" +
+			"    1.1     inserted above line 2\n*TYPE WHOLE\n    1.1     inserted above line 2\n    2       The party\n    3       Regards\n[EOB]\n",
+		"%EDT-F-OPENIN, error opening DUA1:[ALICE]LETTER.JOU; as input\n-RMS-E-FNF, file not found\n$ WRITE SYS$OUTPUT $STATUS\n%X1085109C\n",
+		"EDIT/EDT/RECOVER/NOJOURNAL LETTER.TXT\nINSERT 1;kept\nQUIT/SAVE\n\n    1       Dear Pat,\n*QUIT",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no\n%q\nin the transcript:\n%s", want, out)
+		}
+	}
+
+	// /NOJOURNAL kept the QUIT/SAVE's journal, the one version.
+	if got := s.Dispatch("DIRECTORY/NOHEADING/NOTRAILING DUA1:[ALICE]*.JOU"); got != "DUA1:[ALICE]LETTER.JOU;1\n" {
+		t.Errorf("the journals left: %q", got)
+	}
+}

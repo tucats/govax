@@ -226,8 +226,8 @@ func TestEDTInProcedure(t *testing.T) {
 
 // TestEditChoosesEditor: a bare EDIT runs the host editor by default,
 // which refuses EDT's qualifiers but /READ_ONLY, and EDT once SET
-// EDITOR/DEFAULT names it; SHOW EDITOR says which; /RECOVER is refused
-// while EDT writes no journal. SET EDITOR is the operator's on a
+// EDITOR/DEFAULT names it; SHOW EDITOR says which; EDIT/EDT/RECOVER with
+// no journal is EDT's OPENIN. SET EDITOR is the operator's on a
 // multiuser system (TestSystemMode), so the console gives it.
 func TestEditChoosesEditor(t *testing.T) {
 	if testproc.Isolate(t) {
@@ -247,7 +247,7 @@ func TestEditChoosesEditor(t *testing.T) {
 		WAIT "IVQUAL"
 		WAIT INPUT
 		TYPE "EDIT/EDT/RECOVER LETTER.TXT"
-		WAIT "NORECOVER"
+		WAIT "OPENIN"
 		WAIT INPUT
 		TYPE "SHOW EDITOR"
 		WAIT "Default editor:     HOST (the default)"
@@ -261,7 +261,7 @@ func TestEditChoosesEditor(t *testing.T) {
 
 	for _, want := range []string{
 		"%DCL-W-IVQUAL, unrecognized qualifier - check validity, spelling, and placement\r\n \\OUTPUT\\",
-		"%EDT-E-NORECOVER, journal recovery is not supported",
+		"%EDT-F-OPENIN, error opening DUA1:[ALICE]LETTER.JOU; as input\r\n-RMS-E-FNF, file not found",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %q in the capture:\n%s", want, r.Capture)

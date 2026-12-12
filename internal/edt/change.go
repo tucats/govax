@@ -66,8 +66,8 @@ const hardcopyKind = "Hardcopy"
 func (s *session) changeCommand(sc *scanner) (bool, *cmdError) {
 	// A startup file can't enter change mode: EDT says so and the file
 	// goes on (testdata/edt171's C11; SET MODE CHANGE does it instead). A
-	// macro can't either (unconfirmed).
-	if s.fromSource() {
+	// macro can't either (unconfirmed). A journal's replay can (R06).
+	if s.src != nil {
 		s.write(msgChangeNotHere + "\n")
 
 		return false, nil
@@ -377,6 +377,12 @@ func xlateVerb(*session, *nkCommand) *nkError { return &nkError{nkErrSubcommand}
 // (X01: DEFK took HELP's H, and ELP ran as commands), what follows the
 // key left typed ahead (readAhead). ok is false if the read gave no key.
 func (s *session) readKey(prompt string) (key string, ok bool) {
+	if s.replay != nil {
+		if in, more := s.replayKey(); more {
+			return in.Text, true
+		}
+	}
+
 	if kr, isKR := s.term.(KeyReader); isKR && kr.KeyReads() && s.nk.ahead == nil {
 		s.term.Write(prompt)
 

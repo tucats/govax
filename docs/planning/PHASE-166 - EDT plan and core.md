@@ -664,7 +664,8 @@ B11 again with no failure. What they settle of A.5:
     `/JOURNAL` and `/NOJOURNAL` are accepted and do nothing, `/SAVE` is
     accepted, and `/RECOVER` is refused with govax's own message
     (`%EDT-E-NORECOVER`, unconfirmed text) until Phase 171. Logged in
-    DEVIATIONS.md, resolved there.
+    DEVIATIONS.md, resolved there. *(Resolved in Phase 171: the journal
+    is written and `/RECOVER` replays it; NORECOVER is gone.)*
 
 # Part C — The phases
 

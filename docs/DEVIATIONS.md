@@ -3592,7 +3592,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **No journal** (Decision 19): EDT writes none until Phase 171. `/JOURNAL`,
     `/NOJOURNAL`, and QUIT's and EXIT's `/SAVE` are accepted and do nothing;
     `/RECOVER` is refused with `%EDT-E-NORECOVER` (govax's message). `/COMMAND` reads
-    no startup file until Phase 171. *(Startup files resolved in Phase 171.)*
+    no startup file until Phase 171. *(Resolved in Phase 171: startup files, the
+    journal, and `/RECOVER`.)*
   - **The command** (subtask 2): a bare EDIT that runs the host editor refuses EDT's
     qualifiers but `/READ_ONLY` with `%DCL-W-IVQUAL`; the " Cancel " echo is kept for
     a Ctrl/C a Go command takes; the end of a procedure's lines ends EDT as QUIT does.
@@ -3888,7 +3889,7 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     commands, as in a startup file (the manual and C13 show them only there).
   - **A macro that calls itself** (subtask 3, Decision 5): VMS's EDT faults
     (`%SYSTEM-F-OPCDEC`, M11) and ends. govax's runs macros at most 64 deep, then
-    says `%EDT-E-MACRODEPTH, Macros nested too deeply` (govax's), stops every macro
+    says `%EDT-E-MACRODEPTH, macros nested too deeply` (govax's), stops every macro
     running and the rest of the line, and goes on at the prompt.
   - **Macros' rules no probe case reached** (subtask 3), chosen: CHANGE in a
     macro says `Change mode can be entered only from a terminal`; CLEAR MAIN and
@@ -3904,4 +3905,12 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     can't be made is `%EDT-F-OPENOUT` with RMS's reasons, and EDT ends; a record that
     can't be written later is passed over; a journal beside a host default directory
     is a host file.
+  - **`/RECOVER`'s rules no probe case reached** (subtask 5), chosen: a replayed
+    EXIT, like QUIT (R05), is written with an empty line after it and not done;
+    SUBSTITUTE's count isn't shown for a startup file's or a macro's SUBSTITUTE
+    either, as a replay's isn't (R01, R08); at the end of a replay on the screen EDT
+    leaves the screen as EX does and enters it again (VMS's bytes differ, its
+    picture the same: R06); a journal's key cut inside an escape sequence is joined
+    to the next record's bytes; `$STATUS` after a missing journal's OPENIN is
+    `%X1085109C`, the input's OPENIN (R03's was hidden).
 - **Status**: open.

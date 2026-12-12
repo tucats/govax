@@ -7,7 +7,6 @@ import (
 	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/edt"
 	"github.com/tucats/govax/internal/vmsdef"
-	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // This file is EDIT/EDT, VMS's EDT editor, which govax runs as a Go package
@@ -76,12 +75,6 @@ const edtMaxLine = 1024
 // EDT's own messages are its output; the command fails only where EDT
 // would fail to start.
 func (c *Context) EditEDT(req EDTRequest) error {
-	// The journal is written (Phase 171's subtask 4), but not yet
-	// replayed (subtask 5; Phase 166's Decision 19).
-	if req.Recover {
-		return vmserrors.New(vmserrors.EDT_NORECOVER)
-	}
-
 	term := &edtTerminal{c: c}
 
 	if io := c.CommandIO; io != nil && io.TakeCtrlC != nil {
@@ -101,6 +94,7 @@ func (c *Context) EditEDT(req EDTRequest) error {
 		Output:   req.Output,
 		NoCreate: req.NoCreate,
 		ReadOnly: req.ReadOnly,
+		Recover:  req.Recover,
 		Version:  BuildVersion,
 		Files:    files,
 		Terminal: c.edtTerminalKind(),

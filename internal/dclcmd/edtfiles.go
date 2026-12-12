@@ -120,7 +120,12 @@ func (f *edtFiles) missingName(spec string, loc rms.FileLocation) string {
 
 // openIn is EDT's OPENIN for spec, which err kept EDT from reading.
 func (f *edtFiles) openIn(err error, spec string) error {
-	if f.host {
+	return f.openInAt(err, spec, f.host)
+}
+
+// openInAt is openIn for spec, a host file's name if host.
+func (f *edtFiles) openInAt(err error, spec string, host bool) error {
+	if host {
 		err = hostOpenFailure(f.c, err, spec)
 	} else {
 		err = f.c.fileMessage(edtPrefix, "OPENIN", err, spec, "")
@@ -449,15 +454,7 @@ const journalType = ".JOU"
 func (f *edtFiles) CreateJournal(spec, input string) (edt.Journal, error) {
 	s := f.c.ContainerSession
 
-	def := journalType
-	if name := f.inputName(input); name != "" {
-		def = name + journalType
-	}
-
-	target := spec
-	if target == "" {
-		target = def
-	}
+	target, def := f.journalName(spec, input)
 
 	loc, err := s.LocateOutput(target, false)
 	if err != nil {
@@ -492,6 +489,82 @@ func (f *edtFiles) CreateJournal(spec, input string) (edt.Journal, error) {
 	}
 
 	return j, nil
+}
+
+// journalName is the journal's name as spec gives it ("" for none), and
+// what it leaves out (the input's name with the type .JOU).
+func (f *edtFiles) journalName(spec, input string) (target, def string) {
+	def = journalType
+	if name := f.inputName(input); name != "" {
+		def = name + journalType
+	}
+
+	target = spec
+	if target == "" {
+		target = def
+	}
+
+	return target, def
+}
+
+// OpenJournal reads the journal /RECOVER replays (edt.Recoverer), named
+// as CreateJournal names one, its highest version, and with write opens
+// it to add the recovered session's records. One that isn't there is
+// EDT's OPENIN, its name without a version (testdata/edt171b's R03):
+//
+//	%EDT-F-OPENIN, error opening SYS$SYSDEVICE:[EDT171]J01.JOU; as input
+//	-RMS-E-FNF, file not found
+func (f *edtFiles) OpenJournal(spec, input string, write bool) ([]string, edt.Journal, error) {
+	s := f.c.ContainerSession
+
+	target, def := f.journalName(spec, input)
+
+	loc, err := s.Locate(target, false)
+	if err != nil {
+		return nil, nil, f.openInAt(err, target, false)
+	}
+
+	if !loc.Host {
+		p, _, err := s.Parse(target, def, "", true, false)
+		if err != nil {
+			return nil, nil, f.openInAt(err, target, false)
+		}
+
+		loc.Name = p.Device + p.Directory + p.Name + p.Type + p.Version
+		if p.Version == "" {
+			loc.Name += ";"
+		}
+	} else if filepath.Ext(loc.Name) == "" {
+		loc.Name += journalType
+	}
+
+	in, err := s.ReadEDTInput(loc)
+	if err != nil {
+		var notFound *rms.NotFoundError
+		if errors.As(err, &notFound) {
+			err = s.NotFound(loc.Name)
+		}
+
+		return nil, nil, f.openInAt(err, loc.Name, loc.Host)
+	}
+
+	records := make([]string, len(in.Lines))
+	for i, l := range in.Lines {
+		records[i] = string(l)
+	}
+
+	if !write {
+		return records, nil, nil
+	}
+
+	at := rms.FileLocation{Name: in.Name, Host: in.Host}
+
+	j, err := s.AppendEDTJournal(at)
+	if err != nil {
+		return nil, nil, f.openInAt(err, in.Name, in.Host)
+	}
+
+	return records, j, nil
 }
 
 // inputName is the name field of the input's name, input: a volume

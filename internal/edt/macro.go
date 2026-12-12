@@ -28,7 +28,7 @@ package edt
 const maxMacroDepth = 64
 
 // msgMacroDepth is govax's message for a macro run past maxMacroDepth.
-const msgMacroDepth = "%EDT-E-MACRODEPTH, Macros nested too deeply"
+const msgMacroDepth = "%EDT-E-MACRODEPTH, macros nested too deeply"
 
 // defineMacro is DEFINE MACRO name (M02, M04): the name a buffer name,
 // the buffer made if there is none, and the name a command. MAIN and

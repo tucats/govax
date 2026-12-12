@@ -108,6 +108,10 @@ type Options struct {
 	// ReadOnly is /READ_ONLY: /NOJOURNAL and /NOOUTPUT together.
 	ReadOnly bool
 
+	// Recover is /RECOVER: the journal a lost session left replayed
+	// before the session goes on (recover.go).
+	Recover bool
+
 	// Version is govax's version, which SHOW VERSION shows.
 	Version string
 
@@ -163,8 +167,14 @@ func Run(t Terminal, opts Options) uint32 {
 	}
 
 	// The journal is made before the startup file runs, and kept or
-	// deleted as the session ends (journal.go).
-	if status, ok := s.openJournal(); !ok {
+	// deleted as the session ends (journal.go); /RECOVER opens the one a
+	// lost session left, to replay after the startup file (recover.go).
+	open := s.openJournal
+	if opts.Recover {
+		open = s.openRecovery
+	}
+
+	if status, ok := open(); !ok {
 		return status
 	}
 
@@ -184,14 +194,25 @@ func Run(t Terminal, opts Options) uint32 {
 	}
 
 	// SET MODE CHANGE in the startup file starts the session in change
-	// mode (C11); in a procedure, in line mode (unconfirmed).
+	// mode (C11); in a procedure, in line mode (unconfirmed). A replay's
+	// keys go to it.
 	if s.set.Mode == "Change" && t.Interactive() {
 		s.showInputState()
 
-		if s.commandLine("CHANGE") {
+		if s.commandLine("CHANGE") || s.replayJournal() {
 			return StatusSuccess
 		}
 
+		return s.lineMode()
+	}
+
+	if s.replayJournal() {
+		return StatusSuccess
+	}
+
+	// A replay that ended on the screen gave back to line mode at its
+	// prompt.
+	if s.replayScreened {
 		return s.lineMode()
 	}
 
@@ -288,6 +309,11 @@ type session struct {
 	// that it is deleted.
 	journal     Journal
 	dropJournal bool
+
+	// replay is the journal /RECOVER replays, nil once it is all read
+	// (recover.go); replayScreened says it ended on the screen.
+	replay         *replay
+	replayScreened bool
 }
 
 // linePrompt is line mode's prompt, after its CR (output.go).
@@ -352,6 +378,12 @@ func (s *session) lineMode() uint32 {
 func (s *session) read(prompt string) Input {
 	if s.src != nil {
 		return s.readSource()
+	}
+
+	if s.replay != nil {
+		if in, ok := s.readReplay(); ok {
+			return in
+		}
 	}
 
 	lead := s.lead

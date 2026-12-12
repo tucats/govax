@@ -293,7 +293,8 @@ func (s *session) refuse(err *cmdError, text string) {
 		return
 	}
 
-	if s.fromSource() && !s.set.Verify {
+	// A replay wrote the line as it read it (recover.go).
+	if s.src != nil && !s.set.Verify {
 		s.write(" " + text + "\n")
 	}
 

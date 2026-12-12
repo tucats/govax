@@ -312,6 +312,12 @@ func shownKeys(line string) string {
 // line in turn, an escape sequence whole, then RETURN for its end. Each
 // key is journaled as it is read (journal.go).
 func (s *session) screenKey() Input {
+	if s.replay != nil {
+		if in, ok := s.replayKey(); ok {
+			return in
+		}
+	}
+
 	in := s.nextScreenKey()
 	s.journalKey(in)
 

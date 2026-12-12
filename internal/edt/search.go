@@ -407,7 +407,11 @@ func (s *session) substituteCommand(sc *scanner) (bool, *cmdError) {
 		}
 	}
 
-	s.write(substitutionCount(count) + "\n")
+	// A startup file's, a macro's, or a replay's SUBSTITUTE gives no count
+	// (testdata/edt171b's R01 and R08; unconfirmed for the first two).
+	if !s.fromSource() {
+		s.write(substitutionCount(count) + "\n")
+	}
 
 	return false, nil
 }

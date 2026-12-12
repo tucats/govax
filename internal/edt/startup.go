@@ -264,8 +264,8 @@ func (s *session) startupSource() *lineSource {
 func (s *session) inStartup() bool { return s.startupSource() != nil }
 
 // fromSource reports whether the command being done was read from a
-// startup file or a macro rather than typed.
-func (s *session) fromSource() bool { return s.src != nil }
+// startup file, a macro, or a journal replayed, rather than typed.
+func (s *session) fromSource() bool { return s.src != nil || s.replay != nil }
 
 // showCurrent shows line i of b as the current line a command leaves
 // (INSERT, REPLACE, DELETE): at the prompt only. A startup file's and a

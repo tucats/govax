@@ -129,9 +129,10 @@ func (s *session) journalLine(in Input) {
 }
 
 // journalEnd writes the Ctrl/Z that ended the insert state, when it was
-// typed rather than a startup file's or a macro's end.
+// typed rather than a startup file's or a macro's end, or a replayed
+// journal's "^Z".
 func (s *session) journalEnd() {
-	if s.src == nil {
+	if !s.fromSource() {
 		s.journalRecord(journalCtrlZ)
 	}
 }

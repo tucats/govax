@@ -122,8 +122,13 @@
       /COMMAND[=filespec]
       /NOCOMMAND
 
-   Names the startup file of line mode commands, with the default type
-   .EDT.  In this version of govax, EDT reads no startup file.
+   Names the startup file, a file of line mode commands that EDT runs
+   before the session begins.  The default file type is .EDT.  If you
+   omit /COMMAND, EDT runs the file that the logical name EDTSYS names
+   (by default, SYS$LIBRARY:EDTSYS.EDT).  If that file does not exist,
+   EDT runs the file that the logical name EDTINI names (by default,
+   EDTINI.EDT in your default directory).  /NOCOMMAND runs no startup
+   file.
 
 /CREATE
 
@@ -138,8 +143,13 @@
       /JOURNAL[=filespec] (default)
       /NOJOURNAL
 
-   Names the journal file, with the default type .JOU.  In this version
-   of govax, EDT writes no journal.
+   Names the journal file, which records everything that you type in
+   the session.  By default, the journal has the name of the input file
+   and the type .JOU, and is in your default directory.  EXIT and QUIT
+   delete the journal.  EXIT/SAVE and QUIT/SAVE keep it, and so does a
+   session that ends in any other way, such as a lost line or Ctrl/Y
+   followed by another command.  You can then replay the journal with
+   /RECOVER.  /NOJOURNAL writes no journal.
 
 /OUTPUT
 
@@ -162,8 +172,10 @@
       /NORECOVER (default)
 
    Replays the journal of an editing session that ended without EXIT or
-   QUIT.  In this version of govax, EDT writes no journal, and /RECOVER
-   receives %EDT-E-NORECOVER.
+   QUIT.  EDT repeats the commands of the lost session on the input
+   file, then continues the session, and records the new work in the
+   same journal.  If the lost session used /JOURNAL, specify the same
+   /JOURNAL with /RECOVER.
 
 3 Examples
 

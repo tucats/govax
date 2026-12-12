@@ -4262,9 +4262,10 @@ the command, and EDT displays `Aborted by CTRL/C`.
 Ctrl/Y interrupts EDT as it interrupts a program: `CONTINUE` resumes
 it. Three Ctrl/Z in a row at the `*` prompt end EDT, as `QUIT` does.
 In a command procedure, EDT reads its commands, and the lines that
-`INSERT` inserts, from the procedure's lines after the command. EDT doesn't yet write a journal, so
-`/RECOVER` receives `%EDT-E-NORECOVER`, and `/COMMAND` reads no
-startup file.
+`INSERT` inserts, from the procedure's lines after the command. EDT
+records each session in a journal file, which has the name of the input
+file and the type `.JOU`. The `/RECOVER` qualifier replays the journal of
+a session that was lost.
 
 ###### Hardcopy change mode
 

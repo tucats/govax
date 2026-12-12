@@ -1,6 +1,6 @@
 # Phase 171 — EDT: startup files, macros, the journal, and HELP
 
-**Status:** planned 2026-12-11; subtasks 1 to 4 done 2026-12-12.
+**Status:** planned 2026-12-11; subtasks 1 to 5 done 2026-12-12.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -73,7 +73,7 @@ Rewritten 2026-12-12 from the probe's run (Decisions 1 to 12).
    19) gone; the startup file, the replay with its echo in line mode
    and on the screen, a last ending record skipped, the redraw, the
    session journaling on into the same file; no journal's message;
-   `/NOJOURNAL` and `/READ_ONLY`.
+   `/NOJOURNAL` and `/READ_ONLY`. (done 2026-12-12)
 6. **HELP** (Decisions 8 to 10): EDTHELP.HLB's sources in
    `bootdata/files/edthelp` (VMS's topic tree, govax's words) and its
    `HelpLibraries` entry with mkhelp's check, on the system volume as
@@ -603,7 +603,7 @@ here only for its topic names and layout (Phase 166's Decision 11).
    lines as text. CLEAR of its buffer ends the macro. VMS's EDT faults
    on a macro that calls itself (M11's `%SYSTEM-F-OPCDEC`); govax stops
    at a depth of 64 macros with govax's own message,
-   `%EDT-E-MACRODEPTH, Macros nested too deeply` (unconfirmed by
+   `%EDT-E-MACRODEPTH, macros nested too deeply` (unconfirmed by
    nature), and goes on at the prompt (the author, 2026-12-12: a macro
    that calls itself fails gracefully rather than as VMS's does).
    *(Refined in subtask 3 from M06: a macro reads its buffer through the
@@ -656,6 +656,15 @@ here only for its topic names and layout (Phase 166's Decision 11).
    journaling into the same file (records added); EXIT or QUIT deletes
    it. With `/NOJOURNAL` or `/READ_ONLY` the replay runs and nothing is
    written. No check ties a journal to its input or its text.
+   *(Refined in subtask 5: a replay's commands are done as a startup
+   file's are, quietly: no current line after INSERT, REPLACE, or DELETE,
+   and no SUBSTITUTE count (R01, whose SUBSTITUTE showed its line and no
+   "1 substitution", and R08, whose SUBSTITUTE on a line 4 no longer
+   there, the range's next line [EOB], said nothing). The ending record
+   is written with QUIT's empty line after it (R05's `QUIT/SAVE` and an
+   empty line). No empty line ends the replay, as SET VERIFY's end has.
+   A replay that ends on the screen gives back to line mode with no
+   start shown (R06's Ctrl/Z, then `*`).)*
 8. **EDTHELP.HLB** has VMS's 25 modules and the subtopic tree the run
    showed (names only), each topic's text written in govax's words from
    the manual (Phase 166's Decision 11), built as the other libraries
@@ -684,7 +693,9 @@ C13's MEMO, M01 to M06, and M09 the same way; M07 and M10 (from COMMAND
 and EXT) are the oracle's (subtask 7). Subtask 4, the journal, is done
 (`journal.go`, `rms.EDTJournal`, `edtFiles.CreateJournal`); multitest's
 `TestEDTJournal` writes one through RMS and hangs the line up. Subtask 5,
-`/RECOVER`, is next.
+`/RECOVER`, is done (`recover.go`, `edtFiles.OpenJournal`); multitest's
+`TestEDTRecover` loses a session twice and replays it. Subtask 6, HELP,
+is next.
 
 Unconfirmed in subtask 2, and listed in DEVIATIONS.md:
 
@@ -722,6 +733,15 @@ Unconfirmed in subtask 4:
   can't be written later is passed over in silence;
 - a journal beside a default directory on the host is a host file of
   text lines.
+
+Unconfirmed in subtask 5:
+
+- a replayed EXIT is written, with an empty line, and not done, as R05's
+  QUIT/SAVE;
+- SUBSTITUTE's count isn't shown in a startup file or a macro either;
+- at a screen replay's end EDT leaves the screen as EX does, then enters
+  it again (R06's picture, not its bytes);
+- `$STATUS` after a missing journal is the input's OPENIN, `%X1085109C`.
 
 ## Progress log
 
@@ -850,7 +870,7 @@ Unconfirmed in subtask 4:
     unconfirmed rules), and the end is verified as an empty line (M06,
     M09).
   - The depth limit: 64 macros running one inside another, then
-    `%EDT-E-MACRODEPTH, Macros nested too deeply`; every macro running
+    `%EDT-E-MACRODEPTH, macros nested too deeply`; every macro running
     stops, and the rest of the line that ran them (`macroStop`).
   - Tests: `TestStartupProbe` now replays C13 whole, M01 to M06, and M09
     byte for byte (INCLUDE reads the scripts' MNH.MAC). `macro_test.go`
@@ -892,3 +912,37 @@ Unconfirmed in subtask 4:
     attributes, EXIT deleting its own version, `/JOURNAL=SAVE` with
     QUIT/SAVE, `/NOJOURNAL`).
   - Subtask 4 done.
+- Subtask 5, `/RECOVER` (`internal/edt/recover.go`).
+  - `Options.Recover`; dclcmd's NORECOVER refusal and its message
+    (`vmserrors/codes_edt.go`) are gone, Phase 166's Decision 19 marked
+    resolved. `Recoverer` (a `Journaler` with `OpenJournal(spec, input,
+    write)`) reads the journal, its highest version, and opens it to
+    append unless `/NOJOURNAL` or `/READ_ONLY`; a missing one is OPENIN
+    with RMS's FNF, its name with ";" (R03). `rms.AppendEDTJournal`
+    opens the version read with `/APPEND`'s access.
+  - The replay (`replay`): line mode's reads take a record whole,
+    written as read ("^Z" the insert state's end); the screen's take
+    keys, the records one stream, an escape sequence cut between two
+    joined. It runs after the startup file (R07), its lines through
+    `commandLine`; an EXIT or QUIT record is written with an empty line
+    and skipped (R05). `fromSource` now counts a replay (quiet current
+    lines, no SUBSTITUTE count); CHANGE's refusal and an error's echo
+    look at `s.src` alone, since a replay may enter the screen and has
+    written its line. When the records run out on the screen
+    (`endReplay`), EDT leaves the screen and enters it again, drawn
+    whole, and reads the terminal; no start is shown after that.
+  - Replayed records aren't journaled again; what is typed after is
+    appended to the same file (R02).
+  - Help: EDIT's `/COMMAND`, `/JOURNAL`, and `/RECOVER` say what they do
+    now; USERS-GUIDE.md's sentence about NORECOVER replaced (its EDT
+    sections are subtask 8's).
+  - Tests: `recover_test.go` (R01's replay worked over the letter,
+    QUIT/SAVE skipped, the journal appended and deleted by QUIT; no
+    journal; `/NOJOURNAL` and `/READ_ONLY`; the startup file first; an
+    empty journal; the keys' stream; R06's screen handing over to the
+    terminal); multitest's `TestEDTRecover` (a session hung up, replayed,
+    hung up again, replayed with both sessions' records, QUIT deleting
+    it; OPENIN and its `$STATUS`; `/RECOVER/NOJOURNAL`);
+    `TestEditChoosesEditor` now sees OPENIN for `/RECOVER` with no
+    journal.
+  - Subtask 5 done.
