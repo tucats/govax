@@ -213,9 +213,10 @@
 
    Starts the queue manager, which maintains the queues and runs their
    jobs.  The queue database is a host file (the configuration key
-   vax.queue.file, by default ~/.govax/qman.json), which the first start
-   creates.  The manager runs in one govax session at a time.  Another
-   session can display the queues but not change them.  Once started,
+   vax.queue.file, by default qman.json in the root directory of the
+   profile), which the first start creates.  The manager runs in one
+   govax session at a time.  Another session can display the queues but
+   not change them.  Once started,
    the manager starts again with each session until you enter
    STOP/QUEUE/MANAGER.  START/QUEUE/MANAGER requires the OPER and SYSNAM
    privileges (%JBC-E-NOPRIV).

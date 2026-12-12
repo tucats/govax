@@ -13,10 +13,10 @@ import (
 	"github.com/tucats/govax/internal/hostlock"
 )
 
-// DefaultPath is the file's place when vax.authorization.file names
-// none: beside the system volume, in the profile directory. A leading
-// "~/" is the user's home directory (ExpandHome).
-const DefaultPath = "~/.govax/sysuaf.json"
+// DefaultName is the file's name when vax.authorization.file names
+// none: cmd/govax keeps it in the profile's root, beside the system
+// volume (docs/planning/PHASE-173 - profile roots.md).
+const DefaultName = "sysuaf.json"
 
 // fileMode is the host file's mode: only its owner may read or write
 // it, since it holds password hashes.

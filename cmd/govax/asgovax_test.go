@@ -10,7 +10,8 @@ import (
 // asGovaxVariable, set in a process's environment, makes the test binary
 // govax itself (TestMain): the variable's value is govax's arguments, a
 // JSON array of strings. The authorization and queue files are
-// still the temporary ones TestMain makes, and there is no system volume.
+// still the temporary ones TestMain makes, there is no system volume,
+// and the root is the home directory.
 const asGovaxVariable = "GOVAX_TEST_AS_GOVAX"
 
 // asGovax returns a command that runs this test binary as govax with

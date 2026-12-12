@@ -69,7 +69,8 @@ Other host places govax uses, and why they stay as they are:
   govax on the host. A file's name there is its queue's and its own,
   with `_2`, `_3` added if one is already there (Decision 6), so two
   systems don't overwrite each other's files, but each sees the other's
-  failed prints. Left alone, and raised with the author (question 1).
+  failed prints. Raised with the author (question 1): each default
+  directory carries the profile's name (Decision 7).
 - **EDIT/HOST's scratch files** are in `vax.editor.scratch` or the
   temporary directory, each with a name of its own: no collision.
 - **The default volume** (`vax.default.volume.file`) has no default;
@@ -88,7 +89,8 @@ histories kept on the host. A key that names a file (`vax.queue.file`,
 ...) still wins over the root, and its meaning is unchanged: a leading
 `~/` the home directory, a relative path from the working directory.
 The lock files beside each file follow it, since they are made beside
-it.
+it. *(Changed by the author's answer to question 2: a relative path is
+from the root; Decision 8.)*
 
 **Decision 2 — where the root is.** `vax.root` if set: a leading `~/` is
 the home directory, and a relative path is from the profile directory
@@ -140,17 +142,39 @@ govax (`asGovax`) takes its home directory as its root, so two runs
 that share a home share their histories, as now. The root's rules are
 tested as functions over directories a test makes.
 
+**Decision 7 — the printers' queue directories** (the author's answer
+to question 1). A printer's default queue directory carries the
+profile's name, `govax-PROFILE-lpaN-queue` in the host's temporary
+directory (`govax-default-lpa0-queue` for the default profile's LPA0:),
+the name made safe as a root's is (Decision 2), so two profiles' print
+files never meet. They stay in the temporary directory, not the root.
+
+**Decision 8 — relative paths from the root** (the author's answer to
+question 2: there are few enough installations that the change is
+worth its incompatibility). A relative host path in a configuration key
+that names a file or directory of the system's is from the root rather
+than the working directory, so a profile's own files stay together:
+`vax.default.system.file`, `vax.authorization.file`, `vax.queue.file`,
+`vax.multiuser.hostkey`, `vax.default.volume.file`,
+`vax.printer.lpaN.queue` and `vax.printer.default.queue`,
+`vax.editor.scratch`, and `vax.startup.procedure` when it names a host
+file. A leading `~/` is still the home directory. The command line's
+paths (`--system-file`, `--mount`, a subcommand's files) are still from
+the working directory, as a shell's are, and so are the search paths
+`vax.path` and `vax.library`, which find a user's files.
+
 ## Questions for the author
 
 1. Should the printers' default queue directories
    (`$TMPDIR/govax-lpaN-queue`) move under the root too, or carry the
    profile's name, so that two systems' failed prints don't share a
-   directory? Left as they are in this phase.
+   directory? *(Answered 2026-12-12: carry the profile's name, staying
+   in the temporary directory; Decision 7.)*
 2. Should a relative path in the file keys (`vax.queue.file`,
    `vax.default.volume.file`, ...) be from the root, rather than from the
    working directory as now? It would make a profile's own files easy to
    keep together, but changes the meaning of a setting someone has.
-   Left as it is.
+   *(Answered 2026-12-12: from the root; Decision 8.)*
 
 ## Subtasks
 
@@ -158,10 +182,13 @@ tested as functions over directories a test makes.
 2. `vax.root`: the root found and made, `%GOVAX-I-ROOT` and
    `%GOVAX-F-ROOTFAIL`; the defaults of the system container, the
    authorization file, the queue file, the host key, and the histories
-   in it; the key in `configKeys` and HELP CONFIGURATION KEYS; tests.
+   in it; the key in `configKeys` and HELP CONFIGURATION KEYS; tests
+   (done 2026-12-12).
 3. The move: the default profile's files moved from `~/.govax`
    (Decisions 4 and 5), `ROOTMOVED`, `ROOTNOTMOVED`, `ROOTBUSY`; tests.
-4. The documents: USERS-GUIDE.md (configuration, the system volume,
+4. Relative paths from the root, and the printers' queue directories
+   named for the profile (Decisions 7 and 8, the author's answers).
+5. The documents: USERS-GUIDE.md (configuration, the system volume,
    looking after the data, test systems with a profile of their own),
    VAX-VMS-INTERNALS.md, the help files, CLAUDE.md, and PLAN.md's
    summary.
@@ -170,3 +197,16 @@ tested as functions over directories a test makes.
 
 - **2026-12-12** — Planned from the author's request and the survey;
   subtask 1 done.
+- **2026-12-12** — Subtask 2: `cmd/govax/root.go` finds the root
+  (`rootPath`), makes it under a lock in the profile directory
+  (`makeRoot`, `root.lock`), and records it (`hostRoot`); `run` calls
+  `ensureRoot` before the authorization file. The defaults became names
+  (`dclcmd.SystemFileName`, `uaf.DefaultName`, `jobqueue.DefaultName`)
+  that `cmd/govax` puts in the root; `MountSystemVolume` with no file is
+  now NOSYSVOL ("no container is named"), since only `cmd/govax` relied
+  on the old default. The five messages are in `vmserrors`'s table.
+  `cmd/govax`'s TestMain gives the tests a temporary root, and a child
+  run as govax its home directory. A run with `HOME` a scratch directory
+  and `--profile alpha` made `alpha_root` with its container and SYSUAF,
+  and said ROOT once. The author answered both questions the same day;
+  the answers are Decisions 7 and 8 and a new subtask 4.

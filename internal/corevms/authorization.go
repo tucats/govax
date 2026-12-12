@@ -15,7 +15,7 @@ import (
 // and identifiers internal/uaf keeps. A System reads it whenever it needs
 // to know about an account or an identifier (users.go, rights.go).
 //
-// cmd/govax names a host file (~/.govax/sysuaf.json, or
+// cmd/govax names a host file (sysuaf.json in the profile's root, or
 // vax.authorization.file's), which every System of the session reads, so
 // what AUTHORIZE writes is there for the next VMINIT and the next session
 // too. With no file named (the tests, mostly) the System keeps one in

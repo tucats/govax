@@ -13,10 +13,10 @@ import (
 	"github.com/tucats/govax/internal/hostlock"
 )
 
-// DefaultPath is the file's place when vax.queue.file names none: beside
-// the authorization file, in the profile directory (Decision 3). A
-// leading "~/" is the user's home directory.
-const DefaultPath = "~/.govax/qman.json"
+// DefaultName is the file's name when vax.queue.file names none:
+// cmd/govax keeps it in the profile's root, beside the authorization file
+// (Decision 3; docs/planning/PHASE-173 - profile roots.md).
+const DefaultName = "qman.json"
 
 // fileMode is the host file's mode: only its owner may read or write it,
 // as the authorization file's.

@@ -3,8 +3,6 @@ package main
 import (
 	"fmt"
 	"io"
-	"os"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
@@ -284,15 +282,15 @@ func formatLargeNumber(v int64) string {
 // other than such a test leave it.
 var historyHostFile string
 
-// historyFilePath returns a per-user location for the host's command
-// history files, used where the account's login directory isn't on a
-// govax volume (historyStoreFor), or "" (no host files) if the home
-// directory can't be determined.
+// historyFilePath returns the host's file for the console's command
+// history, in the profile's root, used where the account's login
+// directory isn't on a govax volume (historyStoreFor); the other prompts'
+// files are beside it (modeHistory). It is "" (no host files) before
+// ensureRoot has found the root.
 func historyFilePath() string {
-	home, err := os.UserHomeDir()
-	if err != nil {
+	if hostRoot == "" {
 		return ""
 	}
 
-	return filepath.Join(home, ".govax", "history.txt")
+	return inRoot(consoleHistoryName)
 }

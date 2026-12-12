@@ -40,6 +40,10 @@ var configKeys = func() []settings.Key {
 		debugKey("devices"), debugKey("process"), debugKey("rms"), debugKey("protection"),
 		debugKey("privileges"), debugKey("userstep"),
 
+		// The profile's root (docs/planning/PHASE-173 - profile
+		// roots.md): root.go reads it.
+		{Name: rootKey},
+
 		{Name: "vax.hardware.clock", Kind: settings.Bool},
 		{Name: "vax.library"},
 		{Name: "vax.path"},

@@ -16,8 +16,9 @@
 // # What govax keeps
 //
 // govax keeps both in one host file of its own format, JSON, so a person
-// can read it and, carefully, edit it: by default ~/.govax/sysuaf.json,
-// or the file vax.authorization.file names. A File is the whole of it:
+// can read it and, carefully, edit it: by default sysuaf.json in
+// the profile's root (~/.govax/default_root/sysuaf.json for the default
+// profile), or the file vax.authorization.file names. A File is the whole of it:
 // its accounts (Record) and its identifiers (Identifier), each identifier
 // with its holders (Holder). A holder is a UIC, as RIGHTSLIST.DAT's holder
 // records are: every account with the UIC holds the identifier (HeldBy).

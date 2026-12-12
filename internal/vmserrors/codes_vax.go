@@ -191,6 +191,14 @@ const (
 	vaxScriptFail
 	vaxScriptOpt
 	vaxScriptEnd
+
+	// A profile's root directory (docs/planning/PHASE-173 - profile
+	// roots.md).
+	vaxRoot
+	vaxRootFail
+	vaxRootMoved
+	vaxRootNotMoved
+	vaxRootBusy
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -460,6 +468,18 @@ const (
 	GOVAX_SCRIPTFAIL   = GOVAXFacility<<FacilityPosition | vaxScriptFail<<MessagePosition | StatusError
 	GOVAX_SCRIPTOPT    = GOVAXFacility<<FacilityPosition | vaxScriptOpt<<MessagePosition | StatusSevere
 	GOVAX_SCRIPTEND    = GOVAXFacility<<FacilityPosition | vaxScriptEnd<<MessagePosition | StatusInfo
+
+	// A profile's root directory (docs/planning/PHASE-173 - profile
+	// roots.md): GOVAX_ROOT is a root govax has just made; GOVAX_ROOTFAIL
+	// one it couldn't make, which stops it; GOVAX_ROOTMOVED a file moved
+	// into the default profile's new root from the profile directory, and
+	// GOVAX_ROOTNOTMOVED one that couldn't be; GOVAX_ROOTBUSY those files
+	// in use by an older govax, which stops it before anything moves.
+	GOVAX_ROOT         = GOVAXFacility<<FacilityPosition | vaxRoot<<MessagePosition | StatusInfo
+	GOVAX_ROOTFAIL     = GOVAXFacility<<FacilityPosition | vaxRootFail<<MessagePosition | StatusSevere
+	GOVAX_ROOTMOVED    = GOVAXFacility<<FacilityPosition | vaxRootMoved<<MessagePosition | StatusInfo
+	GOVAX_ROOTNOTMOVED = GOVAXFacility<<FacilityPosition | vaxRootNotMoved<<MessagePosition | StatusWarning
+	GOVAX_ROOTBUSY     = GOVAXFacility<<FacilityPosition | vaxRootBusy<<MessagePosition | StatusSevere
 )
 
 func init() {
@@ -594,4 +614,9 @@ func init() {
 	DefineMessage(GOVAX_SCRIPTFAIL, GOVAXFacility, "SCRIPTFAIL", "script !S failed at line !UL")
 	DefineMessage(GOVAX_SCRIPTOPT, GOVAXFacility, "SCRIPTOPT", "--script cannot be used with !S")
 	DefineMessage(GOVAX_SCRIPTEND, GOVAXFacility, "SCRIPTEND", "script !S ended, !S")
+	DefineMessage(GOVAX_ROOT, GOVAXFacility, "ROOT", "host root directory is !S")
+	DefineMessage(GOVAX_ROOTFAIL, GOVAXFacility, "ROOTFAIL", "host root directory !S can't be made")
+	DefineMessage(GOVAX_ROOTMOVED, GOVAXFacility, "ROOTMOVED", "moved !S from !S")
+	DefineMessage(GOVAX_ROOTNOTMOVED, GOVAXFacility, "ROOTNOTMOVED", "!S was not moved from !S")
+	DefineMessage(GOVAX_ROOTBUSY, GOVAXFacility, "ROOTBUSY", "another govax session is using !S - end it first")
 }

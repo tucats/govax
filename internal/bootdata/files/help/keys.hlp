@@ -126,10 +126,10 @@
    its commands, the debugger's DBG> prompt and the assembler's ASM>
    prompt recall theirs, and a program's read recalls the last line that
    it read.  At the console, the lines of the prompts are kept between
-   sessions.  They are kept in host files in ~/.govax or, if the
-   configuration key vax.console.history is true, in the login directory
-   of the account (SYS$LOGIN:GOVAX$HISTORY_DCL.DAT and two similar
-   files).  At the $ prompt, RECALL also lists, recalls, or erases them
+   sessions.  They are kept in host files in the root directory of the
+   profile (see HELP CONFIGURATION KEYS) or, if the configuration key
+   vax.console.history is true, in the login directory of the account
+   (SYS$LOGIN:GOVAX$HISTORY_DCL.DAT and two similar files).  At the $ prompt, RECALL also lists, recalls, or erases them
    (see RECALL).  A session that logs in over SSH keeps its commands for
    that session only, as VMS does.
 

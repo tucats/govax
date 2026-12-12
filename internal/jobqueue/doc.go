@@ -25,7 +25,8 @@
 //
 // govax keeps the same facts in one host file of its own format, JSON,
 // as it keeps the authorization file (internal/uaf): by default
-// ~/.govax/qman.json, or the file vax.queue.file names. A Database is the
+// qman.json in the profile's root (~/.govax/default_root/qman.json for
+// the default profile), or the file vax.queue.file names. A Database is the
 // whole of it: the manager's state (Manager), the queues (Queue), the
 // jobs (Job), and the counters that number entries and order
 // submissions. Load reads a file whole and checks it, naming the line of

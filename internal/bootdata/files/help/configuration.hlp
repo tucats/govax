@@ -37,6 +37,30 @@
    These are the configuration settings that govax reads.  HELP CONFIG
    describes how to set them.
 
+   The root directory
+
+       Each profile has a root directory on the host that holds its
+       govax system: the system volume, the authorization file, the
+       queue file, the SSH host key, and the command histories.  Two
+       profiles therefore have two separate systems, and a new profile
+       starts with a new system.  The first time govax starts with a
+       profile, it creates the root directory and reports it:
+
+           %GOVAX-I-ROOT, host root directory is
+               "/home/me/.govax/default_root"
+
+       A key below that names a file of its own takes precedence over
+       the root directory for that file.
+
+       vax.root                      The host path of the root
+                                     directory.  A leading ~/ is your
+                                     home directory, and a relative path
+                                     is from ~/.govax.  Default
+                                     ~/.govax/PROFILE_root, where
+                                     PROFILE is the name of the profile
+                                     (~/.govax/default_root for the
+                                     default profile).
+
    The system volume
 
        govax mounts a system volume, labeled GOVAXSYS, every time it
@@ -46,7 +70,8 @@
        procedures that rebuild them.  The first time, govax creates it
        from the files built into govax:
 
-           %MOUNT-I-CREATED, container /home/me/.govax/govax-system.dsk
+           %MOUNT-I-CREATED, container
+               /home/me/.govax/default_root/govax-system.dsk
                created as an RD54 volume labeled GOVAXSYS
            %MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
 
@@ -83,7 +108,8 @@
        vax.default.system.file       The host path of the container, or
                                      none.  A leading ~/ is your home
                                      directory.  Default
-                                     ~/.govax/govax-system.dsk.
+                                     govax-system.dsk in the root
+                                     directory.
 
        vax.default.system.device     The device on which it is mounted.
                                      A device with no unit number (DUA)
@@ -109,7 +135,8 @@
 
        vax.authorization.file        The host path of the file.  A
                                      leading ~/ is your home directory.
-                                     Default ~/.govax/sysuaf.json.
+                                     Default sysuaf.json in the root
+                                     directory.
 
        vax.default.user              The default username with which to
                                      log in to govax.  The default is
@@ -132,7 +159,8 @@
 
        vax.queue.file                The host path of the file.  A
                                      leading ~/ is your home directory.
-                                     Default ~/.govax/qman.json.
+                                     Default qman.json in the root
+                                     directory.
 
        vax.queue.autostart           TRUE (the default) restores each
                                      queue, when govax starts the queue
@@ -224,7 +252,8 @@
 
        vax.multiuser.hostkey         The host file that holds the SSH
                                      host key of the system.  Default
-                                     ~/.govax/ssh_host_ed25519_key.
+                                     ssh_host_ed25519_key in the root
+                                     directory.
 
        vax.multiuser.idle            The number of minutes that the
                                      session of a user can be idle before
@@ -336,8 +365,9 @@
                                      the account alone, when that
                                      directory is on a govax volume.
                                      When false or not specified, they
-                                     are kept in host files in ~/.govax
-                                     (history.txt, debug_history.txt,
+                                     are kept in host files in the root
+                                     directory (history.txt,
+                                     debug_history.txt,
                                      asm_history.txt).  The first session
                                      of SYSTEM with this key true starts
                                      from those host files.

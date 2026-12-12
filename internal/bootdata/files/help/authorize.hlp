@@ -2,7 +2,8 @@
 
    Creates and changes the accounts in the govax authorization file, the
    equivalent of the VMS SYSUAF.DAT.  In govax, this file is a JSON file
-   on the host, ~/.govax/sysuaf.json, unless the configuration key
+   on the host, sysuaf.json in the root directory of the profile (see
+   HELP CONFIGURATION KEYS), unless the configuration key
    vax.authorization.file specifies another file.  AUTHORIZE alone
    prompts with UAF> for commands until EXIT or Ctrl/Z.  If you specify
    a command on the command line, AUTHORIZE runs only that command.

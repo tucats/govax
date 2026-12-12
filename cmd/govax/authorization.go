@@ -105,8 +105,8 @@ func checkConsoleAccount(r uaf.Record) error {
 var authorizationFile string
 
 // ensureAuthorizationFile returns the authorization file's host path
-// (authorizationFile, else vax.authorization.file, else
-// ~/.govax/sysuaf.json, "~/" the home directory), making the file with
+// (authorizationFile, else vax.authorization.file, "~/" the home
+// directory, else sysuaf.json in the profile's root), making the file with
 // uaf.Default's accounts if it isn't there (docs/planning/PHASE-95 -
 // authentication.md, Decision 2). A file that exists but can't be read
 // is an error naming the file and the line.
@@ -117,7 +117,7 @@ func ensureAuthorizationFile() (string, error) {
 	}
 
 	if path == "" {
-		path = uaf.DefaultPath
+		path = defaultAuthorizationFile()
 	}
 
 	path, err := uaf.ExpandHome(path)

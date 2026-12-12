@@ -197,6 +197,12 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		consoleOut = out
 	}
 
+	// The profile's root (root.go), which holds the files below unless
+	// the configuration names others, made the first time.
+	if err := ensureRoot(out); err != nil {
+		return err
+	}
+
 	// The authorization file, made the first time with the SYSTEM and
 	// DEFAULT accounts (docs/planning/PHASE-95 - authentication.md). One
 	// govax can't read stops it here, rather than starting as SYSTEM with
@@ -604,7 +610,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 // consoleHistoryStore is where process 1's prompt histories are kept for
 // username (history.go): the host's files, or, with vax.console.history
 // true, the account's volume if its login directory is on one
-// (historyvol.go). The host's files are ~/.govax's in real use (in nil),
+// (historyvol.go). The host's files are the profile's root's in real use (in nil),
 // a test's own (historyHostFile) when it asks; a test's script otherwise
 // keeps none, so that its files never change a test's volume.
 func consoleHistoryStore(c *console.Console, username string, in io.Reader) historyStore {

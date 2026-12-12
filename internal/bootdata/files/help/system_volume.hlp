@@ -2,8 +2,9 @@
 
    govax keeps its own files on a separate ODS-2 volume, the system
    volume.  By default, the system volume is the container
-   ~/.govax/govax-system.dsk, labeled GOVAXSYS, and govax mounts it on
-   DUA0: every time it starts (see STARTUP).  The first time govax
+   govax-system.dsk in the root directory of the profile (see HELP
+   CONFIGURATION KEYS), labeled GOVAXSYS, and govax mounts it on DUA0:
+   every time it starts (see STARTUP).  The first time govax
    starts, it creates the volume from the files built into govax.
 
 2 Contents

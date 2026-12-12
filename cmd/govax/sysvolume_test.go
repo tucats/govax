@@ -14,8 +14,10 @@ import (
 
 // TestMain starts every test in this package with no system volume
 // (docs/planning/PHASE-87 - system volume.md): run would otherwise mount, and the
-// first time make, the user's own ~/.govax/govax-system.dsk, or one a
-// profile's vax.default.system.file names. A test of the system volume
+// first time make, the one in the user's own profile root, or one a
+// profile's vax.default.system.file names. Nor does it find or make a
+// profile root (docs/planning/PHASE-173 - profile roots.md): its root is
+// a temporary directory (rootOverride). A test of the system volume
 // sets systemOptions itself (withSystemVolume). Nor do they use the
 // user's authorization file (docs/planning/PHASE-95 - authentication.md):
 // each run of the package's tests has a temporary one.
@@ -29,6 +31,8 @@ func TestMain(m *testing.M) {
 
 	authorizationFile = filepath.Join(dir, "sysuaf.json")
 	queueFile = filepath.Join(dir, "qman.json")
+	rootOverride = dir
+	hostRoot = dir
 
 	// Run as govax itself, for a test that needs govax in a process of
 	// its own (asGovax).
@@ -39,6 +43,11 @@ func TestMain(m *testing.M) {
 		}
 
 		os.Args = append([]string{"govax"}, list...)
+
+		// Its root is its home directory (asGovaxAt's), so that two runs
+		// that share a home share their histories.
+		rootOverride = os.Getenv("HOME")
+		hostRoot = rootOverride
 
 		main()
 		_ = os.RemoveAll(dir)

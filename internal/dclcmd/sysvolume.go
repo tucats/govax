@@ -23,10 +23,11 @@ import (
 // warning, after which govax starts from its built-in files as it did
 // before there was a system volume.
 
-// DefaultSystemFile is the system volume's container when the
-// configuration and the command line name none: one per user, beside
-// govax's other files in the profile directory (Decision 0).
-const DefaultSystemFile = "~/.govax/govax-system.dsk"
+// SystemFileName is the system volume's container's name when the
+// configuration and the command line name none: cmd/govax keeps it in
+// the profile's root, beside govax's other files (Decision 0;
+// docs/planning/PHASE-173 - profile roots.md).
+const SystemFileName = "govax-system.dsk"
 
 // NoSystemVolume, as the container's name, starts govax with no system
 // volume at all (--system-file none).
@@ -35,9 +36,10 @@ const NoSystemVolume = "none"
 // SystemVolume describes the system volume MountSystemVolume mounts. Each
 // field may be empty, taking its default.
 type SystemVolume struct {
-	// File is the container's host path: DefaultSystemFile if empty, no
-	// volume if NoSystemVolume. A leading "~/" is the user's home
-	// directory.
+	// File is the container's host path, or NoSystemVolume for no
+	// volume. A leading "~/" is the user's home directory. It must be
+	// given: cmd/govax gives SystemFileName in the profile's root when
+	// nothing else names one.
 	File string
 
 	// Device is the device it is mounted on, sysvol.DefaultDevice (DUA0)
@@ -89,7 +91,7 @@ type SystemVolumeResult struct {
 func (c *Context) MountSystemVolume(v SystemVolume) SystemVolumeResult {
 	file := strings.TrimSpace(v.File)
 	if file == "" {
-		file = DefaultSystemFile
+		return c.noSystemVolume(file, vmserrors.Reason("no container is named"))
 	}
 
 	if strings.EqualFold(file, NoSystemVolume) {

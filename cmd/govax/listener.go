@@ -22,20 +22,17 @@ import (
 // file, read afresh at each try), the logins (posted to the machine), the
 // announcement, and the break-in rules (the System's LGI_ parameters).
 
-// defaultHostKeyFile is vax.multiuser.hostkey's default.
-const defaultHostKeyFile = "~/.govax/ssh_host_ed25519_key"
-
 // defaultListenAddress is vax.multiuser.address's default: the loopback,
 // so that only this computer's own users can connect until the operator
 // opens it (Phase 141's review, question 1).
 const defaultListenAddress = "127.0.0.1"
 
 // hostKeyFile is the host key's file: vax.multiuser.hostkey, or its
-// default, with ~ expanded.
+// default in the profile's root, with ~ expanded.
 func hostKeyFile() (string, error) {
 	path := strings.TrimSpace(settings.Get(hostKeyKey))
 	if path == "" {
-		path = defaultHostKeyFile
+		path = defaultHostKey()
 	}
 
 	return uaf.ExpandHome(path)

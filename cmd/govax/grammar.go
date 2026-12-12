@@ -186,8 +186,8 @@ type systemFlags struct {
 }
 
 // systemVolume is the system volume to mount: each option given, else
-// its vax.default.system.* setting, else (empty) MountSystemVolume's
-// default.
+// its vax.default.system.* setting, else its default (the container in
+// the profile's root, MountSystemVolume's device and type).
 func systemVolume() dclcmd.SystemVolume {
 	pick := func(option, key string) string {
 		if strings.TrimSpace(option) != "" {
@@ -197,8 +197,13 @@ func systemVolume() dclcmd.SystemVolume {
 		return settings.Get(key)
 	}
 
+	file := pick(systemOptions.file, "vax.default.system.file")
+	if strings.TrimSpace(file) == "" {
+		file = defaultSystemFile()
+	}
+
 	return dclcmd.SystemVolume{
-		File:       pick(systemOptions.file, "vax.default.system.file"),
+		File:       file,
 		Device:     pick(systemOptions.device, "vax.default.system.device"),
 		Type:       settings.Get("vax.default.system.type"),
 		Initialize: systemOptions.initialize,
@@ -279,7 +284,7 @@ var grammar = []cli.Option{
 	scriptOutputOption,
 	{
 		LongName:             "system-file",
-		Description:          "The system volume's container, or none (default ~/.govax/govax-system.dsk)",
+		Description:          "The system volume's container, or none (default govax-system.dsk in the profile's root)",
 		ParameterDescription: "file",
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
