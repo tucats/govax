@@ -40,10 +40,16 @@
    procedure or a batch job, where it reads its commands from the lines
    of the procedure.
 
-   In this version of govax, EDT has every line mode command.  CHANGE
-   starts hardcopy change mode at a hardcopy terminal, or after SET
-   TERMINAL HCPY; at a VT100 or VT52 it starts EDT's screen, which is
-   not yet available:
+   CHANGE enters change mode.  At a VT100 it is a screen: keypad mode,
+   where the keys of the keypad edit (PF2 shows a diagram of them), or,
+   after SET NOKEYPAD, nokeypad mode, where you type nokeypad commands
+   at the foot of the screen.  At a hardcopy terminal, or after SET
+   TERMINAL HCPY, it is hardcopy change mode, a line of nokeypad
+   commands at a time.  Ctrl/Z returns from keypad mode to line mode,
+   and EX from nokeypad mode.  HELP, at EDT's * prompt, describes EDT's
+   commands and keys.
+
+   The line mode commands are:
 
      TYPE [range]           Displays lines with their numbers.  A range
                             alone is a TYPE; an empty line displays the
@@ -68,14 +74,14 @@
      FILL [range]           Fills lines into paragraphs.
      TAB ADJUST n [range]   Moves lines n tab stops.
      CHANGE [range][;commands]
-                            Enters hardcopy change mode: after each
-                            line of nokeypad commands (D, I, S, CUT,
-                            PASTE, W, L, ...), shows the current line,
-                            the cursor's character in brackets, and
-                            prompts C*.  EX returns to line mode.
+                            Enters change mode at the range's first
+                            line, and runs the nokeypad commands after
+                            the semicolon.
      SET, SHOW              EDT's settings, and SHOW BUFFER.
-     DEFINE KEY, DEFINE MACRO
-                            Kept for EDT's screen.
+     DEFINE KEY             Gives a key a definition for keypad mode.
+     DEFINE MACRO name      Makes a buffer's lines a command, run by
+                            typing the buffer's name.
+     HELP [topic]           Displays help on EDT.
      EXIT [filespec]        Writes the file, and ends EDT.
      QUIT [/SAVE]           Ends EDT without writing the file.
 
@@ -114,6 +120,15 @@
    prompts, CONTINUE resumes EDT, and EXIT, STOP, or a command that runs
    a program ends it.  Three Ctrl/Z in a row at the * prompt end EDT, as
    QUIT does.
+
+   EDT's screen is the size of the terminal, and follows the window
+   when it is resized: the window is the page less two lines.  On a Mac,
+   F1 to F4 are PF1 to PF4.  The keypad's top row (Clear, =, /, and *)
+   can be mapped in the terminal program to send PF1 to PF4 (ESC O P to
+   ESC O S), and a key on a keyboard without a keypad to send ENTER
+   (ESC O M), which ends the answer to a prompt such as "Search for:".
+   The chapter "The EDT editor" of docs/USERS-GUIDE.md, in the source
+   repository, has the details.
 
 3 Qualifiers
 /COMMAND

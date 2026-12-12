@@ -1,6 +1,6 @@
 # Phase 172 — EDT: the milestone and close-out
 
-**Status:** in progress (subtasks 1 to 7 done 2026-12-12).
+**Status:** in progress (subtasks 1 to 8 done 2026-12-12).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -193,7 +193,7 @@ keeps the command's format and qualifiers and points to section 13.
 8. **USERS-GUIDE.md's EDT chapter** (A.6): the modes, the commands, the
    keypad with the Mac's keyboard recipe and ENTER's mapping, RETURN at a
    prompt, the sizes, the journal, and EDIT's two editors side by side.
-   HELP EDIT updated.
+   HELP EDIT updated. (done 2026-12-12)
 9. **The developers' documents**: VAX-VMS-INTERNALS.md (how a Go
    utility reads a terminal key by key), DEVIATIONS.md's EDT entries
    gathered, PLAN.md's summary of the program, CLAUDE.md's map.
@@ -207,12 +207,12 @@ keeps the command's format and qualifiers and points to section 13.
 
 ## Where things stand
 
-Subtasks 1 to 3 are done: the survey, its decisions, and the subtasks
+Subtasks 1 to 8 are done: the survey, its decisions, and the subtasks
 rewritten; the oracles' lists of cases that differ checked for stale
 entries; SET PROMPT's strings used; the milestone's scripts written and
 run at govax; the probe of the unconfirmed rules written and run at
-govax; milestones 4 and 5 held by tests; EDT the default editor.
-Subtask 8 is next. Subtasks 10 and 11 need the author: two
+govax; milestones 4 and 5 held by tests; EDT the default editor;
+USERS-GUIDE.md's chapter 13, "The EDT editor". Subtask 9 is next. Subtasks 10 and 11 need the author: two
 runs on the simh VAX, and the hands-on check.
 
 ## Progress log
@@ -322,3 +322,21 @@ runs on the simh VAX, and the hands-on check.
   `TestWhat159ImageTableOracle` now checks the probe's EDIT/EDT (EDT,
   installed, as VMS 7.1 ran it) and passes over its EDIT/TPU, which
   govax hasn't: parsed without `/TPU`, it is a bare EDIT, now EDT.
+- Subtask 8, the chapter: USERS-GUIDE.md's EDT text moved from
+  section 6's EDIT into a chapter of its own, "13. The EDT editor",
+  between the debugger and the internals, now 14 and 15 (the contents,
+  14.1 to 14.5, and the seven references to them renumbered). EDIT's
+  entry keeps the command's formats, `/RECOVER` added, and points to the
+  chapter. New in the chapter: "Starting and ending EDT" (the format,
+  a table of the qualifiers, the files written, Ctrl/C and Ctrl/Y),
+  "The keypad on a Mac" (the top row's mapping in Terminal.app and
+  iTerm2, ENTER's `\033OM` for a keyboard with no keypad, and every
+  keypad key's sequence), RETURN at a keypad prompt going into the
+  answer as `^M`, "The size of the screen" (80 × 24, 100 × 30, and
+  132 × 50 in a table, a resize taken at the next draw, SECT's scaling
+  noted as govax's), and "EDT and the host editor" (SHOW EDITOR run at
+  govax, the two compared in a table, VMS's EVE default and the
+  `EDIT :== EDIT/EDT` symbol). The text that said EDT was "being built
+  in stages" is gone. HELP EDIT's /EDT topic no longer says the screen
+  isn't available: it names the modes, DEFINE KEY, DEFINE MACRO, and
+  HELP, and its description gives the screen's size and the Mac's keys.

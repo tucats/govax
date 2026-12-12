@@ -32,8 +32,9 @@ your system.
 10. [The librarian](#10-the-librarian)
 11. [Running programs](#11-running-programs)
 12. [The debugger](#12-the-debugger)
-13. [Internals](#13-internals)
-14. [Appendices](#14-appendices)
+13. [The EDT editor](#13-the-edt-editor)
+14. [Internals](#14-internals)
+15. [Appendices](#15-appendices)
 
 FORTRAN and PL/I are each documented in a separate manual: the
 [govax FORTRAN User's Manual](FORTRAN-MANUAL.md) and the
@@ -2578,7 +2579,7 @@ decimal or in hexadecimal with a `%X` prefix.
 
 The defaults suit most programs. A program that needs more than about
 8 MB of P0 space needs a larger `vax.memory.p0` (and, without paging,
-more physical memory). Section 13 explains the regions.
+more physical memory). Section 14 explains the regions.
 
 #### RAM disk settings
 
@@ -2606,7 +2607,7 @@ displays a warning at startup and uses the default.
 
 The `vax.sysgen.*` keys are the govax equivalents of SYSGEN parameters,
 and each is named after the VMS parameter it represents. Counts are in
-pages. Most of these keys matter only when paging is on. Section 13
+pages. Most of these keys matter only when paging is on. Section 14
 explains what they control. In the table, "(govax only)" marks a key
 that has no VMS counterpart.
 
@@ -4240,664 +4241,26 @@ DUA0:[WORK.SRC]HELLO.MAR;1
 #### EDIT
 
 ```text
-EDIT/EDT [/[NO]OUTPUT[=file-spec]] [/[NO]CREATE] [/READ_ONLY] [/[NO]JOURNAL[=file-spec]]
-         [/[NO]COMMAND[=file-spec]] [file-spec]
+EDIT/EDT [/[NO]COMMAND[=file-spec]] [/[NO]CREATE] [/[NO]JOURNAL[=file-spec]]
+         [/[NO]OUTPUT[=file-spec]] [/READ_ONLY] [/RECOVER] [file-spec]
 EDIT/HOST [/READ_ONLY] file-spec
-EDIT file-spec
+EDIT [qualifiers] file-spec
 SET EDITOR [/DEFAULT=EDT|HOST] [/COMMAND="host command"] [/SCRATCH="host directory"]
 SHOW EDITOR
 ```
 
-Edits a file. `EDIT/EDT` runs EDT, the VMS editor, described under
-[EDT](#edt) below. It needs no access to the host, so it runs at any
-terminal and in a command procedure, where it reads its commands from
-the procedure's lines. `EDIT/HOST` edits the file with an editor on the
-host, as described below. `EDIT` without `/EDT` or `/HOST` runs the
-editor that `SET EDITOR/DEFAULT` chose (the configuration key
-`vax.editor.default`), by default EDT, as on VMS when `EDIT` is
-defined as `EDIT/EDT`; when that is the host editor, it accepts `/READ_ONLY` alone of EDT's qualifiers, and
-receives `%DCL-W-IVQUAL` for the others. `/READONLY`, the old name of
-`/READ_ONLY`, is still accepted.
-
-##### EDT
-
-govax's EDT is being built in stages, VMS 7.1's EDT V3.12 its model.
-EDT starts in line mode: it shows the first line of the file, and reads
-commands at its `*` prompt. `CHANGE` enters change mode. At a VT100 it
-is a screen: [keypad mode](#keypad-mode), the default, where the
-keypad's keys edit, or after `SET NOKEYPAD` [nokeypad mode on the
-screen](#nokeypad-mode-on-the-screen), where the nokeypad commands
-(below) are typed at the screen's foot. At a hardcopy terminal, or
-after `SET TERMINAL HCPY`, it is hardcopy change mode, the nokeypad
-commands a line at a time. Change mode at a VT52 is not yet available;
-there `CHANGE` answers `Unrecognized command`.
-
-A command acts on a range of lines, in a buffer. A range is one of:
-
-| Range | Lines |
-| --- | --- |
-| `.` | The current line (the default for most commands). |
-| `3`, `2.1` | The line with that number. |
-| `"text"`, `-"text"` | The next line containing `text`, searching forward, or backward with `-`. |
-| `BEGIN`, `END` | The first line; the end of the buffer, `[EOB]`. |
-| `+n`, `-n` | `n` lines after or before the current line. |
-| `FIRST`, `LAST` | The first line; the line that was current in the buffer you last left. |
-| `WHOLE`, `REST`, `BEFORE` | The whole buffer; the current line to the end; the lines above it. |
-| `SELECT` | The lines of the select range that change mode's `SEL` or `SSEL` set. |
-| r1 `THRU` r2, r1`:`r2 | The lines from r1 to r2. |
-| r `FOR` n, r `#` n | `n` lines starting at r. |
-| `ALL "text"` [`IN` r] | The lines of r (the whole buffer by default) containing `text`. |
-| r1 `AND` r2, r1`,` r2 | The lines of both. |
-
-A range can be prefixed with a buffer, `=name`. EDT starts with the
-buffers `MAIN`, which holds the file, and `PASTE`; naming any other
-buffer creates it. These commands are available, each with the fewest
-letters it can be shortened to in capitals:
-
-| Command | What it does |
-| --- | --- |
-| `T`YPE [range] | Displays lines, each with its line number. `/BRIEF[:n]` shows the first `n` characters (10 by default); `/STAY` leaves the current line where it was. A range alone is a `TYPE`; an empty line displays the next line. |
-| `I`NSERT [range] [`;`text] | Inserts the line `text`, or the lines you type until Ctrl/Z, above the range's first line. |
-| `R`EPLACE [range] [`;`text] | Deletes the range and inserts in its place. |
-| `D`ELETE [range] | Deletes lines. |
-| `CO`PY range `TO` range | Copies lines above the target's first line. `/DUPLICATE:n` copies them `n` times. |
-| `M`OVE range `TO` range | Moves lines. |
-| `F`IND range | Makes the range's first line current, displaying nothing. `FIND =name` goes to a buffer. |
-| `S`UBSTITUTE`/`s1`/`s2`/` [range] | Replaces `s1` with `s2` in each line of the range, displaying each line changed. Any character not a letter or digit can be the delimiter. `/BRIEF` and `/NOTYPE` change what is displayed. |
-| `S`UBSTITUTE `N`EXT [`/`s1`/`s2`/`], `N`EXT | Replaces the next occurrence after the last. |
-| `RES`EQUENCE [range] | Renumbers lines; `/SEQUENCE:start:step` chooses the numbers. |
-| `CL`EAR name | Deletes a buffer; `MAIN` and `PASTE` are emptied instead. |
-| `INC`LUDE file-spec [range] | Inserts the lines of a file above the range's first line. |
-| `WR`ITE file-spec [range] | Writes lines to a file, the whole buffer by default. `/SEQUENCE` writes each line's number before it. |
-| `P`RINT file-spec [range] | Writes lines to a file as `TYPE` displays them, for printing, the whole buffer by default. |
-| `FIL`L [range] | Fills lines into paragraphs as wide as `SET WRAP`, or the screen less one. |
-| `TA`B `A`DJUST n [range] | Moves lines n tab stops right, or left with `-n`. |
-| `C`HANGE [range] [`;`commands] | Enters hardcopy change mode at the range's first line, or where change mode last left the cursor, and runs the nokeypad commands after `;`. |
-| `SE`T, `SH`OW | Settings: below. |
-| `DEF`INE `K`EY | Gives a key a definition for keypad mode (see [Keypad mode](#keypad-mode)). |
-| `DEF`INE `M`ACRO name | Makes a buffer's lines a command (see [EDT macros](#edt-macros)). |
-| `H`ELP [topic ...] | Displays help on EDT's commands (see [EDT help](#edt-help)). |
-| `EX`IT [file-spec] | Writes `MAIN` to the file and ends EDT. `/SEQUENCE` writes the line numbers. |
-| `QUIT` [`/SAVE`] | Ends EDT without writing the file. |
-
-`COPY`, `DELETE`, `MOVE`, and `SUBSTITUTE` accept `/QUERY`: EDT
-displays each line and asks `?`, to which you answer `Y`es, `N`o,
-`A`ll (the rest without asking), or `Q`uit. A string is searched for
-by `SET SEARCH`'s rules: `GENERAL` (the default) ignores case and
-accents, `EXACT` doesn't, `CASE INSENSITIVE` ignores only case,
-`DIACRITICAL INSENSITIVE` ignores only accents, and in `WPS` a small
-letter you type matches either case, and a capital only a capital. `SHOW` displays any setting,
-and `SHOW BUFFER` lists the buffers. The other settings are
-`[NO]NUMBERS`, `[NO]SUMMARY` (whether `EXIT` displays the file's name
-and count of lines), `WRAP`, `TAB`, `CASE UPPER|LOWER|NONE` (marks
-capital or small letters with `'`), `TEXT END|PAGE`, `SCREEN` (the
-width), `TERMINAL`, `ENTITY`, `CURSOR`, `LINES`, `PROMPT`, `MODE`,
-`HELP` (the help library), `COMMAND` (the startup file), `[NO]VERIFY`
-(whether the commands of a startup file and a macro are displayed), and
-the screen modes' `[NO]AUTOREPEAT`, `[NO]FNF`, `[NO]KEYPAD`,
-`[NO]QUIET`, `[NO]REPEAT`, and `[NO]TRUNCATE`. Control characters and 8-bit characters are displayed as
-symbols such as `<TAB>`, `<ESC>`, and `<A'>`, unless `SET TERMINAL
-EIGHTBIT` is in effect, for 8-bit letters.
-
-EDT numbers lines 1, 2, 3, and so on. A line inserted between two lines
-gets a number between theirs (4.1, 4.2), and `RESEQUENCE` or reading
-the file again renumbers them. Several commands can be given on one
-line, separated by `;`. A command EDT can't carry out displays the
-command with a caret below where it failed, and then the error.
-
-```text
-$ EDIT/EDT MEMO.TXT
-    1       Dear Pat,
-*MOVE 2 TO END
-1 line moved
-*SUBSTITUTE/Tuesday/Wednesday/ WHOLE
-    3       The meeting is on Wednesday,
-1 substitution
-*INSERT "Regards";Please bring the report.
-    5       Regards, Lee
-*TYPE WHOLE
-    1       Dear Pat,
-    3       The meeting is on Wednesday,
-    4       at ten in the morning.
-    4.1     Please bring the report.
-    5       Regards, Lee
-[EOB]
-*RESEQUENCE WHOLE
-5 lines resequenced
-*COPY "report" TO =NOTES
-1 line copied
-*SHOW BUFFER
-=NOTES  1       lines
- MAIN   5       lines
- PASTE  No      lines
-*TYPE =MAIN WHOLE
-    1       Dear Pat,
-    2       The meeting is on Wednesday,
-    3       at ten in the morning.
-    4       Please bring the report.
-    5       Regards, Lee
-[EOB]
-*EXIT
-DUA1:[WORK]MEMO.TXT;2 5 lines
-$
-```
-
-`EXIT` writes a new version of the input file, or the file that
-`/OUTPUT` or `EXIT`'s file-spec names, what that leaves out taken from
-the input's name. The file has variable-length records with
-carriage-return carriage control, unless the input had fixed-length
-records, which `EXIT` keeps. If `EDIT/EDT` names no file, it prompts
-for one (`_File:`). A file that doesn't exist is created when you
-exit: EDT starts with `Input file does not exist`, unless
-`/NOCREATE` is given, in which case EDT ends. `/READ_ONLY` and
-`/NOOUTPUT` write no file on `EXIT`, which then requires a file-spec.
-For a file that isn't standard text, EDT displays `Input file does not
-have standard text file format`: it reads a file of fixed-length
-records, and starts empty for a relative or indexed file. If the file
-can't be written, EDT displays the reason and keeps running, so that
-your changes can be written elsewhere.
-`$STATUS` after `EXIT` or `QUIT` is `%X00000001`.
-
-Ctrl/C cancels the line being read, and EDT displays `CTRL/C ignored`;
-during a long command, such as a `TYPE WHOLE` of a large file, it stops
-the command, and EDT displays `Aborted by CTRL/C`.
-Ctrl/Y interrupts EDT as it interrupts a program: `CONTINUE` resumes
-it. Three Ctrl/Z in a row at the `*` prompt end EDT, as `QUIT` does.
-In a command procedure, EDT reads its commands, and the lines that
-`INSERT` inserts, from the procedure's lines after the command. EDT
-runs a startup file of commands when it starts (see [EDT startup
-files](#edt-startup-files)). It records each session in a journal file,
-and the `/RECOVER` qualifier replays the journal file of a session that
-was lost (see [EDT journal files and
-recovery](#edt-journal-files-and-recovery)).
-
-###### Hardcopy change mode
-
-In hardcopy change mode EDT shows the current line after each command
-line, the character the cursor is on in brackets: `[<CR>]` is the end of
-the line, and `[EOB]` the end of the buffer. It prompts `C*`. A command
-line holds any number of nokeypad commands, with or without blanks
-between them, run in turn; the first that fails stops the line, and EDT
-rings the bell and displays the error above the line. An empty line
-shows the line again.
-
-A command is a verb and, for most verbs, an entity: what the command
-acts on, from the cursor to where the entity ends. A count before an
-entity repeats it, and a sign gives its direction: `3W` is three words
-forward, `-L` a line back. An entity alone moves the cursor. Without a
-sign, an entity goes the way `ADV` or `BACK` last set, forward at
-first. A count before a verb repeats the verb, and parentheses repeat a
-group of commands: `2(DW L)`.
-
-| Entity | What it is |
-| --- | --- |
-| `C` | A character. |
-| `W`, `BW`, `EW` | A word; back to a word's start; forward to the next. |
-| `L`, `BL`, `EL`, `NL` | A line; back to the line's start; to its end; to the next line's start. |
-| `SEN`, `BSEN`, `ESEN` | A sentence (`SET ENTITY SENTENCE`); its start; its end. |
-| `PAR`, `BPAR`, `EPAR` | A paragraph (two line ends in a row, or `SET ENTITY PARAGRAPH`). |
-| `PAGE`, `BPAGE`, `EPAGE` | A page (a form feed, or `SET ENTITY PAGE`). |
-| `BR`, `ER` | The buffer's start; its end. |
-| `V` | The same column of the next or previous line. |
-| `"text"`, `'text'` | The next place `text` is found (`SET SEARCH` decides how); `""` searches again. |
-| `SR` | The select range. |
-
-| Verb | What it does |
-| --- | --- |
-| `D`entity, `R`entity | Deletes. A character, word, or line deleted is kept for `UNDC`, `UNDW`, `UNDL`. `DW` from inside a word deletes the whole word, as `CUTW` cuts it; `DEW` deletes from the cursor. |
-| `I`text`^Z` | Inserts text before the cursor; `^Z` ends it, or the end of the line. |
-| `^`c, n`ASC` | Inserts the control character Ctrl/c, or the character of code n. |
-| `DATE` | Inserts the date and time. |
-| `UNDC`, `UNDW`, `UNDL` | Puts back the last character, word, or line deleted. |
-| `SEL`, `DESEL`, `TGSEL`, `SSEL"text"` | Starts the select range at the cursor; cancels it; either; selects the text found. |
-| `CUT`entity[`=`buffer], `APPEND`entity[`=`buffer] | Moves the text to a buffer (`PASTE` unless named), replacing its text or adding to it. |
-| `PASTE`[`=`buffer] | Inserts a buffer's text before the cursor. `KS` then moves onto the text's last character (first, going back). |
-| `S/`s1`/`s2`/`, `SN` | Replaces the next `s1` with `s2`; `SN` does it again. Any character not a letter can be the delimiter. |
-| `CHGC`, `CHGL`, `CHGU`entity | Changes the case of letters: inverts it, or makes them small or capitals. |
-| `DLWC`, `DUPC`, `DMOV` | Makes the cursor's later moves change the case of what they pass over, or not. |
-| `FILL`entity | Fills the entity's lines to `SET WRAP`'s width. |
-| `TAB`, `TADJ`entity | Inserts a tab, or an indent at a line's start under `SET TAB`; moves lines' indent. `TC`, `TD`, `TI` set the indent level. |
-| `ADV`, `BACK`, `CLSS`, `BELL` | Sets the direction; forgets the search string; rings the bell. |
-| `EXT` commands | Runs line mode commands, then shows the line. |
-| `EX`, Ctrl/Z | Returns to line mode. |
-| `QUIT` | Ends EDT without writing the file. |
-
-`REF`, `TOP`, `SHL`, and `SHR` change only a screen, and `XLATE`
-passes text to a calling program, which EDT run from DCL hasn't. `DEFK`
-asks for a key to define, and `HELP` shows the keypad's help, as Ctrl/K
-and PF2 do in [keypad mode](#keypad-mode). In hardcopy change mode, no
-key can be defined. There, `HELP` displays a diagram of the keypad, and
-then the help for each key that you press, until you press the space
-bar.
-
-```text
-$ EDIT/EDT MEMO.TXT
-    1       Dear Pat,
-*SET TERMINAL HCPY
-*CHANGE
-[D]ear Pat,
-C*L CUTL
-[T]he meeting is on Tuesday,
-C*S/Tuesday/Wednesday/
-The meeting is on Wednesday[,]
-C*EL I at ten in the morning^Z
-The meeting is on Wednesday, at ten in the morning[<CR>]
-C*W 3W
-in the second [f]loor room.
-C*-2W DW
-in [s]econd floor room.
-C*L PASTE
-[R]egards, Lee
-C*EXT TYPE WHOLE
-    1       Dear Pat,
-    3       The meeting is on Wednesday, at ten in the morning
-    4       in second floor room.
-    4.1     Please bring the report.
-    5       Regards, Lee
-[EOB]
-
-[D]ear Pat,
-C*EX
-*EXIT
-DUA1:[WORK]MEMO.TXT;2 5 lines
-$
-```
-
-###### Nokeypad mode on the screen
-
-At a VT100, after `SET NOKEYPAD`, `CHANGE` clears the screen and shows
-the buffer in a window: the top rows of the page, as many as `SET
-LINES` says (the page less two, 22 on a 24-line terminal). The cursor
-is on the current line, which `CHANGE` puts on `SET CURSOR`'s top row.
-The page's last two rows are the command row and the message row.
-
-Commands are typed on the command row in reverse video, and run when
-RETURN is pressed. The same nokeypad commands as hardcopy change mode
-are accepted, and a line holds any number of them. DELETE erases the
-last character typed, and Ctrl/U the whole line. Any other control
-character goes into the line, shown as `^` and its letter, so Ctrl/Z
-doesn't return to line mode here; `EX` does. The arrow keys move the
-cursor at once when nothing has been typed. UP and DOWN keep the
-column the cursor started in. A command that fails rings the bell
-and displays its error on the message row, which the next key clears
-(`SET QUIET` drops the bell).
-
-After this command line, `2L S/Tuesday/Wednesday/` and then `EL`
-typed, the screen of a short memo is:
-
-```text
-Dear Pat,
-
-The meeting is on Wednesday,
-in the second floor room.
-
-Regards, Lee
-[EOB]
-   (rows 8 to 22 empty)
-EL
-```
-
-The window moves as the cursor does. When the cursor goes below `SET
-CURSOR`'s bottom row (row 15 of 22, by default) the window scrolls down
-to keep it there, and above its top row (row 8) the window scrolls up.
-Near the buffer's ends the window stops: it never starts above the
-buffer's first line, and `[EOB]` is never above its last row. `SET CURSOR
-top:bottom` sets the two rows, counted from 0, and `SET LINES n` the
-window's height (it pulls `SET CURSOR`'s rows in to fit). `TOP` puts
-the current line at the window's top, when the lines below it fill the
-window, and keeps it there while the cursor moves within the window. `SHL` and `SHR` shift the view 8 columns left
-or right, and `REF` draws the screen again.
-
-A line wider than the screen shows its first columns and a diamond (◆)
-in the last one. Under `SET NOTRUNCATE` a long line goes on to the rows
-below, each beginning with the diamond. `SET SCREEN 132` at a terminal
-80 or 132 columns wide switches it to 132 columns.
-
-`I` or `R` alone, without `^Z`, starts the insert state: `I` stays on
-the command row, and each key typed goes into the text at the cursor.
-RETURN splits the line, DELETE erases the character before the cursor,
-and TAB inserts a tab. Ctrl/Z ends the insert state. Under `SET WRAP
-n`, a line the insert left longer than `n` columns is broken after its
-last blank before the cursor.
-
-`EXT` runs line mode commands. One line of what they display goes on
-the message row. More lines scroll up the whole screen, then `Press
-return to continue` waits for any key, and the window is drawn again.
-
-Ctrl/C while a line is being typed stops it: EDT displays `Aborted by
-CTRL/C` when RETURN is pressed, and doesn't run the line. At an empty
-command line, the next key is ignored and EDT displays `CTRL/C ignored`.
-In the insert state, the keys go on into the text. After Ctrl/Y and
-`CONTINUE`, DCL's lines stay on the screen until `REF`.
-
-`EX` returns to line mode, the current line the cursor's line. `QUIT`
-ends EDT without writing the file, and `EXT EXIT` writes it and ends
-EDT. The screen keeps the terminal's size: at 132 by 50 the window is 48
-rows and `SET CURSOR` 16:32.
-
-###### Keypad mode
-
-At a VT100, `CHANGE` shows the same screen as nokeypad mode, and the
-keypad edits: each key does what EDT's keypad diagram shows, the upper
-name alone and the lower one after GOLD (PF1). PF2, HELP, draws the
-diagram:
-
-```text
-┌────────┬────────┬────────┬────────┐      ┌────────┬────────┬────────┬────────┐
-│   ^    │  DOWN  │        │        │      │        │        │ FNDNXT │ DEL L  │
-│   │    │   │    │ <────  │  ────> │      │  GOLD  │  HELP  │        │        │
-│   │    │   │    │  LEFT  │  RIGHT │      │        │        │  FIND  │ UND L  │
-│   UP   │   v    │        │        │      ├────────┼────────┼────────┼────────┤
-└────────┴────────┴────────┴────────┘      │  PAGE  │  SECT  │ APPEND │ DEL W  │
-DELETE      Erase the character before     │        │        │        │        │
-LINEFEED    Erase back to a word's start   │ COMMAND│  FILL  │ REPLACE│ UND W  │
-BACKSPACE   Go to the line's start         ├────────┼────────┼────────┼────────┤
-CTRL/A      Set the tab level here         │ ADVANCE│ BACKUP │  CUT   │ DEL C  │
-CTRL/D      One tab level less             │        │        │        │        │
-CTRL/E      One tab level more             │ BOTTOM │  TOP   │ PASTE  │ UND C  │
-CTRL/K      Give a key a definition        ├────────┼────────┼────────┼────────┤
-CTRL/R      Draw the screen again          │  WORD  │  EOL   │  CHAR  │        │
-CTRL/T      Indent the select range        │        │        │        │ ENTER  │
-CTRL/U      Erase back to the line's start │CHNGCASE│ DEL EOL│ SPECINS│        │
-CTRL/W      Draw the screen again          ├────────┴────────┼────────┤        │
-CTRL/Z      Go to line mode                │      LINE       │ SELECT │        │
-                                           │                 │        │  SUBS  │
-Press a key for help on that key.          │    OPEN LINE    │ RESET  │        │
-To exit, press the spacebar.               └─────────────────┴────────┴────────┘
-```
-
-(On the screen the lower names, and GOLD's whole box, are in reverse
-video.) A key then shows its page: what it and its GOLD function do.
-RETURN shows the diagram again, and the space bar goes back to the text.
-
-What you type on the main keyboard goes into the text at the cursor.
-RETURN breaks the line, DELETE erases the character before the cursor,
-and under `SET WRAP n` a line is broken at its last blank as you type
-past column n. ADVANCE and BACKUP set the direction that WORD, LINE,
-CHAR, EOL, PAGE, SECT, and FNDNXT move in.
-
-GOLD and digits typed on the main keyboard make a count, shown at the
-screen's foot, for the next key: GOLD 5 LINE moves five lines, GOLD 3
-DEL L deletes three lines, and GOLD 60 `.` puts in 60 periods. GOLD `-`
-does the next key once the other way. DELETE edits the count and Ctrl/U
-cancels it. (`SET NOREPEAT` turns counts off.)
-
-FIND (GOLD FNDNXT) asks for a string on the screen's second last row.
-ENTER searches in the present direction, and ADVANCE or BACKUP in
-theirs; FNDNXT then finds the next one. After GOLD PF3 and `Tuesday`
-the screen of the memo above is:
-
-```text
-Dear Pat,
-
-The meeting is on Tuesday,
-in the second floor room.
-
-Regards, Lee
-[EOB]
-   (rows 8 to 22 empty)
-Search for: Tuesday
-```
-
-SELECT starts a select range at the cursor, shown in reverse video as
-the cursor moves; CUT then moves it into the PASTE buffer, APPEND adds
-it there, REPLACE puts PASTE in its place, CHNGCASE changes its case,
-and FILL fills it. With no select range, these act on the string FIND
-just found, when the cursor is still on it. PASTE puts the buffer in
-at the cursor, and SUBS replaces the found string with it and finds the
-next. RESET (GOLD SELECT) cancels a select range, a count, or a key
-waiting for the next one. DEL C, DEL W, DEL L, and DEL EOL keep what
-they delete for UND C, UND W, and UND L.
-
-COMMAND (GOLD PAGE) asks for a line mode command, run when ENTER is
-pressed; one line of what it shows goes on the screen's last row, more
-scroll up with `Press return to continue`. `SET NOKEYPAD` there goes
-to nokeypad mode, and `EXT SET KEYPAD` comes back.
-
-A key's definition is a string of nokeypad commands: SHOW KEY shows
-it (`SHOW KEY 7` is `PAGETOP.`, `SHOW KEY GOLD 7` is `EXT ?'Command:
-'.`). DEFINE KEY gives a key a new one, and so does Ctrl/K: it asks
-for the key, then for the definition, typed on the last row and ended
-by ENTER. A keypad key pressed while typing the definition puts in its
-own. A definition ending in `.` runs at once; without the period it
-waits, and the next key's definition is added to it. `?'text'` in a
-definition asks for text there (FIND's definition asks `?'Search for:
-'`).
-
-```text
-*DEFINE KEY CONTROL B AS "W D+C."
-*CHANGE
-```
-
-Ctrl/B then moves a word and deletes the character there. Ctrl/Z (or
-GOLD Z) returns to line mode, and Ctrl/R and Ctrl/W draw the screen
-again. After Ctrl/C the next key is ignored, and EDT displays `CTRL/C
-ignored`.
-
-On a Mac, the keypad's lower four rows (7 to 0, `-`, `+`, `.`, ENTER)
-send what a VT100's do, `+` being the VT100's comma key (DEL C). F1 to
-F4 send PF1 to PF4. The keypad's top row (Clear, `=`, `/`, `*`), where a
-VT100 has PF1 to PF4, sends nothing or the main keyboard's characters,
-so to use it as PF1 to PF4, map it in the terminal program:
-
-- **Terminal.app**: Settings, Profiles, your profile, Keyboard; add a
-  key for each of keypad Clear, `=`, `/`, and `*`, with the action Send
-  Text, `\033OP`, `\033OQ`, `\033OR`, and `\033OS`.
-- **iTerm2**: Settings, Profiles, your profile, Keys, Key Mappings; add
-  the same four keys with the action Send Escape Sequence, `OP`, `OQ`,
-  `OR`, and `OS`.
-
-The main keyboard's `=`, `/`, and `*` are unchanged by the mapping. The
-same holds for an SSH session to govax, whose keys are the client
-terminal's.
-
-###### EDT startup files
-
-When EDT starts, it runs a startup file of line mode commands before it
-displays the first line. EDT looks for the file in the following order,
-and runs only the first file that it finds:
-
-1. The file that `/COMMAND=file-spec` names. The default file type is
-   `.EDT`, and the default directory is your default directory. If the
-   file doesn't exist, EDT displays `Command file does not exist` and
-   ends. `/NOCOMMAND` runs no startup file.
-2. `SYS$LIBRARY:EDTSYS.EDT`, a startup file for every user of the
-   system, or the file that the logical name `EDTSYS` names. govax
-   supplies no EDTSYS.EDT.
-3. `EDTINI.EDT` in your default directory, or the file that the logical
-   name `EDTINI` names.
-
-EDT reads each line of the file as a line mode command, as if you typed
-it at the `*` prompt:
-
-- A line that starts with `!` is a comment.
-- An empty line moves to the next line and displays it, as RETURN does
-  at the prompt.
-- A command that fails displays its error, and the file continues.
-- `INSERT` with no text inserts the rest of the file's lines.
-- `SET MODE CHANGE` starts the session in change mode when the file
-  ends. `CHANGE` itself displays `Change mode can be entered only from a
-  terminal`.
-- `QUIT` ends EDT.
-
-`SET COMMAND file-spec` in a startup file stops reading that file and
-reads the named file in its place. If the named file doesn't exist, EDT
-ignores the command. At the `*` prompt, `SET COMMAND` only records the
-name. `SHOW COMMAND` displays the name of the startup file as EDT
-opened it. A file that names itself in `SET COMMAND` would run forever,
-so govax stops after 64 transfers with `%EDT-E-CMDLOOP, too many SET
-COMMAND transfers, the startup file ended`.
-
-`SET VERIFY` displays each command of a startup file or a macro as EDT
-reads it, before the output of the command. EDT records none of a
-startup file's commands in the journal file.
-
-This EDTINI.EDT sets the wrap and tab settings, and defines a macro
-(see [EDT macros](#edt-macros)):
-
-```text
-! My settings for EDT
-SET WRAP 72
-SET TAB 4
-FIND =SIGN
-INSERT;INSERT END;Regards, Lee
-DEFINE MACRO SIGN
-FIND =MAIN
-```
-
-```text
-$ EDIT/EDT MEMO.TXT
-    1       Dear Pat,
-*SHOW WRAP
-72
-*SHOW BUFFER
- SIGN   1       lines
-=MAIN   1*      lines
- PASTE  No      lines
-*QUIT
-$
-```
-
-###### EDT macros
-
-A macro is a buffer whose lines are line mode commands. `DEFINE MACRO
-name` makes the buffer `name` a macro, and creates the buffer if it
-doesn't exist. To run the macro, type its name in full at the `*`
-prompt, in either case. EDT reads the lines of the buffer one at a time,
-from the first, and runs each one in the current buffer at the current
-line. A command that fails displays its error, and the macro continues.
-
-You can also run a macro from another macro, from keypad mode's COMMAND
-key, and with nokeypad mode's `EXT` command. A macro's name comes before
-EDT's own command names: a macro named `TYPE` runs when you type
-`TYPE`, but `T` and `TY` are still the TYPE command. `CLEAR name`
-deletes the buffer, and the macro with it. Macros can run each other 64
-deep. A macro that runs itself stops there with `%EDT-E-MACRODEPTH,
-macros nested too deeply`, and EDT returns to the `*` prompt.
-
-With the EDTINI.EDT above, the macro SIGN inserts a closing line at the
-end of the buffer:
-
-```text
-$ EDIT/EDT MEMO.TXT
-    1       Dear Pat,
-*SIGN
-*TYPE WHOLE
-    1       Dear Pat,
-    2       The meeting is on Tuesday,
-    3       at ten in the morning.
-    4       Regards, Lee
-[EOB]
-*TYPE =SIGN WHOLE
-    1       INSERT END;Regards, Lee
-[EOB]
-*SET VERIFY
-*SIGN
-INSERT END;Regards, Lee
-
-*QUIT
-$
-```
-
-###### EDT journal files and recovery
-
-EDT records what you type in a journal file while you edit. The journal
-file has the name of the input file and the file type `.JOU`, and EDT
-creates it in your default directory, a new version for each session.
-`/JOURNAL=file-spec` chooses another name. `/NOJOURNAL` and
-`/READ_ONLY` write no journal file.
-
-`EXIT` and `QUIT` delete the journal file of the session. `EXIT/SAVE`
-and `QUIT/SAVE` keep it, and so do three Ctrl/Z at the `*` prompt. If
-the session ends in any other way, for example when the line is lost or
-when you stop EDT after Ctrl/Y, the journal file stays.
-
-To recover the session, type the EDIT command again and add `/RECOVER`.
-EDT runs the startup file, and then replays the journal file against
-the input file:
-
-- In line mode, EDT displays each command as it replays it, with the
-  output of the command.
-- A session in the screen modes is replayed on the screen, and EDT then
-  draws the screen again.
-- A replayed `QUIT/SAVE` or `EXIT` isn't carried out.
-
-When the replay ends, you continue editing, and EDT adds to the same
-journal file. If there is no journal file, EDT displays
-`%EDT-F-OPENIN` and ends. EDT doesn't check that the journal file
-belongs to the input file, so the input file must be unchanged since
-the session that was lost.
-
-```text
-$ EDIT/EDT MEMO.TXT
-    1       Dear Pat,
-*SUBSTITUTE/Tuesday/Wednesday/ WHOLE
-    2       The meeting is on Wednesday,
-1 substitution
-*SIGN
-*
- Interrupt
-
-$ STOP
-$ DIRECTORY *.JOU
-
-Directory SYS$SYSDEVICE:[WORK]
-
-MEMO.JOU;1
-
-Total of 1 file.
-$ EDIT/EDT/RECOVER MEMO.TXT
-SUBSTITUTE/Tuesday/Wednesday/ WHOLE
-    2       The meeting is on Wednesday,
-SIGN
-[EOB]
-*EXIT
-SYS$SYSDEVICE:[WORK]MEMO.TXT;2 4 lines
-$
-```
-
-The journal file is a text file, with a record for each line that you
-typed, so you can read it and edit it. In the screen modes, each key is
-a record of its own. EDT also replays a line mode journal file that the
-VMS EDT wrote.
-
-###### EDT help
-
-`HELP` displays help on EDT's commands, from the help library
-`SYS$HELP:EDTHELP.HLB`. `HELP` alone describes HELP and lists the
-topics. `HELP topic subtopic` narrows the help to a subtopic. You can
-abbreviate a topic, and `*` matches every topic at its level. A `;`
-ends the topics, so that another command can follow. `SET HELP
-file-spec` chooses another help library, `SET HELP` alone returns to
-EDTHELP.HLB, and `SHOW HELP` displays the name of the library. The
-topics are those of the VMS EDT, and the text is govax's own.
-
-```text
-*HELP SET WRAP
-
-SET
-
-WRAP
-
-Breaks lines as you type in keypad and nokeypad modes.
-
-    SET WRAP n
-    SET NOWRAP
-
-When a word that you type goes past column n, EDT moves it to a new
-line. FILL fills lines to n columns. SET NOWRAP, the default, breaks no
-lines.
-
-*
-```
-
-In the screen modes, HELP's lines scroll up from the foot of the
-screen, and `Press return to continue` waits for a key. In keypad mode,
-PF2 displays the keypad diagram and the help for each key (see [Keypad
-mode](#keypad-mode)). The diagram and the help for the keys are the
-`KEYPAD VT100` topic of the help library. In hardcopy change mode,
-`HELP` displays the diagram of the `KEYPAD VT52` topic. With a library
-that has no keypad topic, PF2 displays `No help available for that key`.
+Edits a file. `EDIT/EDT` runs EDT, the VMS editor, which [chapter
+13](#13-the-edt-editor) describes. It needs no access to the host, so
+it runs at any terminal and in a command procedure, where it reads its
+commands from the procedure's lines. `EDIT/HOST` edits the file with an
+editor on the host, as described below. `EDIT` without `/EDT` or
+`/HOST` runs the editor that `SET EDITOR/DEFAULT` chose (the
+configuration key `vax.editor.default`), by default EDT, as on VMS when
+`EDIT` is defined as `EDIT/EDT`. When the host editor is the default, a
+bare `EDIT` accepts `/READ_ONLY` alone of EDT's qualifiers, and
+displays `%DCL-W-IVQUAL` for the others. [EDT and the host
+editor](#edt-and-the-host-editor) compares the two. `/READONLY`, the old
+name of `/READ_ONLY`, is still accepted.
 
 ##### EDIT/HOST
 
@@ -7531,7 +6894,7 @@ WAIT delta-time                  ! WAIT 00:00:05
 Suspends the process for the specified time. Other processes run in the
 meantime. Ctrl/C or Ctrl/Y ends the wait. The system time advances by
 the length of the wait under either of the govax clock modes (see Time
-in section 13.2).
+in section 14.2).
 
 ### 6.7 Batch queues
 
@@ -7846,7 +7209,7 @@ to change how the machine is configured.
 | Command | Purpose |
 | --- | --- |
 | `INITIALIZE/VAX pages` | Set the size of physical memory to `pages` 512-byte pages and clear the machine. The count is interpreted in the console radix, which is hexadecimal by default; write `^D16384` for a decimal value. |
-| `INITIALIZE/MEMORY [/P0=n] [/P1=n] [/S0=n] [/KSP=n] [/ESP=n] [/SSP=n] [/ISP=n] [/[NO]PAGING]` | Build the page tables for the address regions and turn memory management on (section 13). |
+| `INITIALIZE/MEMORY [/P0=n] [/P1=n] [/S0=n] [/KSP=n] [/ESP=n] [/SSP=n] [/ISP=n] [/[NO]PAGING]` | Build the page tables for the address regions and turn memory management on (section 14). |
 | `DEBUG` | Start the debugger on the machine in its current state (section 12). `DEBUG/SYSTEM`, or `SYSDEBUG`, starts the machine debugger. |
 | `SET WORKING_SET [/LIMIT=n] [/QUOTA=n] [/EXTENT=n]` | Change the working set values of your process. |
 | `SET QUANTUM n` | Set the number of instructions between clock ticks in instruction-count mode. |
@@ -10466,7 +9829,7 @@ image activator:
 
 With paging off, the pages of the image are copied into memory. With
 paging on, the pages are *mapped* from the image file and are read in
-as they are referenced, as on VMS (section 13).
+as they are referenced, as on VMS (section 14).
 
 When the image exits, its exit handlers run, its user-mode logical
 names and its locks are deleted, and its address space (P0, and the P1
@@ -10897,7 +10260,7 @@ additional processes, which run concurrently with it:
 Processes communicate through mailboxes, common event flags, global
 sections, the lock manager, and shared files, as on VMS. `SHOW SYSTEM`
 lists the processes, `STOP` deletes a process, and the debugger's `SET
-PROCESS` command lets you examine one. Section 13 describes how
+PROCESS` command lets you examine one. Section 14 describes how
 processes are scheduled.
 
 ### Privileges
@@ -11572,7 +10935,777 @@ line for each level that HELP must move up.
 
 ---
 
-## 13. Internals
+## 13. The EDT editor
+
+EDT is the text editor of VMS, and the editor that `EDIT` runs unless
+you choose another. govax's EDT follows the EDT of VMS 7.1 (V3.12). EDT
+runs inside govax and needs no access to the host. You can use it at the
+console, at any terminal of a multiuser system, in an SSH session, and
+in a command procedure or a batch job, where EDT reads its commands
+from the lines that follow the `EDIT` command.
+
+EDT starts in line mode: it displays the first line of the file, and
+reads commands at its `*` prompt. The `CHANGE` command enters change
+mode, whose form depends on the terminal:
+
+- At a VT100, change mode is a screen. In [keypad mode](#keypad-mode),
+  the default, the keys of the keypad edit the text. After `SET
+  NOKEYPAD`, in [nokeypad mode on the screen](#nokeypad-mode-on-the-screen),
+  you type nokeypad commands at the foot of the screen.
+- At a hardcopy terminal, or after `SET TERMINAL HCPY`, change mode is
+  [hardcopy change mode](#hardcopy-change-mode), which reads a line of
+  nokeypad commands at a time.
+- At a VT52, govax has no change mode, and `CHANGE` displays
+  `Unrecognized command`.
+
+This chapter describes how to start and end EDT, line mode, the three
+forms of change mode, the keypad of a Mac, the size of the screen,
+startup files, macros, journal files, and help. The last section
+compares EDT with the host editor that `EDIT/HOST` runs (see
+[EDIT](#edit)).
+
+### Starting and ending EDT
+
+```text
+EDIT/EDT [/[NO]COMMAND[=file-spec]] [/[NO]CREATE] [/[NO]JOURNAL[=file-spec]]
+         [/[NO]OUTPUT[=file-spec]] [/READ_ONLY] [/RECOVER] [file-spec]
+EDIT [qualifiers] [file-spec]
+```
+
+`EDIT` without `/EDT` runs EDT, unless `SET EDITOR/DEFAULT=HOST` has
+chosen the host editor (see [EDT and the host
+editor](#edt-and-the-host-editor)). If you name no file, EDT prompts for
+one (`_File:`).
+
+| Qualifier | What it does |
+| --- | --- |
+| `/COMMAND=file-spec`, `/NOCOMMAND` | Runs the startup file that you name, or no startup file (see [EDT startup files](#edt-startup-files)). |
+| `/CREATE`, `/NOCREATE` | If the file doesn't exist, `/CREATE` (the default) starts EDT with an empty buffer, and `/NOCREATE` ends EDT. |
+| `/JOURNAL=file-spec`, `/NOJOURNAL` | Names the journal file, or writes no journal file (see [EDT journal files and recovery](#edt-journal-files-and-recovery)). |
+| `/OUTPUT=file-spec`, `/NOOUTPUT` | Names the file that `EXIT` writes, or writes no file. |
+| `/READ_ONLY` | Writes no journal file, and no file on `EXIT`. |
+| `/RECOVER` | Replays the journal file of a session that was lost. |
+
+`EXIT` writes a new version of the input file, or the file that
+`/OUTPUT` or `EXIT`'s file-spec names, what that leaves out taken from
+the input's name. The file has variable-length records with
+carriage-return carriage control, unless the input had fixed-length
+records, which `EXIT` keeps. A file that doesn't exist is created when
+you exit: EDT starts with `Input file does not exist`, unless
+`/NOCREATE` is given, in which case EDT ends. `/READ_ONLY` and
+`/NOOUTPUT` write no file on `EXIT`, which then requires a file-spec.
+For a file that isn't standard text, EDT displays `Input file does not
+have standard text file format`: it reads a file of fixed-length
+records, and starts empty for a relative or indexed file. If the file
+can't be written, EDT displays the reason and keeps running, so that
+your changes can be written elsewhere.
+`$STATUS` after `EXIT` or `QUIT` is `%X00000001`.
+
+Ctrl/C cancels the line being read, and EDT displays `CTRL/C ignored`;
+during a long command, such as a `TYPE WHOLE` of a large file, it stops
+the command, and EDT displays `Aborted by CTRL/C`.
+Ctrl/Y interrupts EDT as it interrupts a program: `CONTINUE` resumes
+it. Three Ctrl/Z in a row at the `*` prompt end EDT, as `QUIT` does.
+In a command procedure, EDT reads its commands, and the lines that
+`INSERT` inserts, from the procedure's lines after the command. EDT
+runs a startup file of commands when it starts (see [EDT startup
+files](#edt-startup-files)). It records each session in a journal file,
+and the `/RECOVER` qualifier replays the journal file of a session that
+was lost (see [EDT journal files and
+recovery](#edt-journal-files-and-recovery)).
+
+### Line mode
+
+A command acts on a range of lines, in a buffer. A range is one of:
+
+| Range | Lines |
+| --- | --- |
+| `.` | The current line (the default for most commands). |
+| `3`, `2.1` | The line with that number. |
+| `"text"`, `-"text"` | The next line containing `text`, searching forward, or backward with `-`. |
+| `BEGIN`, `END` | The first line; the end of the buffer, `[EOB]`. |
+| `+n`, `-n` | `n` lines after or before the current line. |
+| `FIRST`, `LAST` | The first line; the line that was current in the buffer you last left. |
+| `WHOLE`, `REST`, `BEFORE` | The whole buffer; the current line to the end; the lines above it. |
+| `SELECT` | The lines of the select range that change mode's `SEL` or `SSEL` set. |
+| r1 `THRU` r2, r1`:`r2 | The lines from r1 to r2. |
+| r `FOR` n, r `#` n | `n` lines starting at r. |
+| `ALL "text"` [`IN` r] | The lines of r (the whole buffer by default) containing `text`. |
+| r1 `AND` r2, r1`,` r2 | The lines of both. |
+
+A range can be prefixed with a buffer, `=name`. EDT starts with the
+buffers `MAIN`, which holds the file, and `PASTE`; naming any other
+buffer creates it. These commands are available, each with the fewest
+letters it can be shortened to in capitals:
+
+| Command | What it does |
+| --- | --- |
+| `T`YPE [range] | Displays lines, each with its line number. `/BRIEF[:n]` shows the first `n` characters (10 by default); `/STAY` leaves the current line where it was. A range alone is a `TYPE`; an empty line displays the next line. |
+| `I`NSERT [range] [`;`text] | Inserts the line `text`, or the lines you type until Ctrl/Z, above the range's first line. |
+| `R`EPLACE [range] [`;`text] | Deletes the range and inserts in its place. |
+| `D`ELETE [range] | Deletes lines. |
+| `CO`PY range `TO` range | Copies lines above the target's first line. `/DUPLICATE:n` copies them `n` times. |
+| `M`OVE range `TO` range | Moves lines. |
+| `F`IND range | Makes the range's first line current, displaying nothing. `FIND =name` goes to a buffer. |
+| `S`UBSTITUTE`/`s1`/`s2`/` [range] | Replaces `s1` with `s2` in each line of the range, displaying each line changed. Any character not a letter or digit can be the delimiter. `/BRIEF` and `/NOTYPE` change what is displayed. |
+| `S`UBSTITUTE `N`EXT [`/`s1`/`s2`/`], `N`EXT | Replaces the next occurrence after the last. |
+| `RES`EQUENCE [range] | Renumbers lines; `/SEQUENCE:start:step` chooses the numbers. |
+| `CL`EAR name | Deletes a buffer; `MAIN` and `PASTE` are emptied instead. |
+| `INC`LUDE file-spec [range] | Inserts the lines of a file above the range's first line. |
+| `WR`ITE file-spec [range] | Writes lines to a file, the whole buffer by default. `/SEQUENCE` writes each line's number before it. |
+| `P`RINT file-spec [range] | Writes lines to a file as `TYPE` displays them, for printing, the whole buffer by default. |
+| `FIL`L [range] | Fills lines into paragraphs as wide as `SET WRAP`, or the screen less one. |
+| `TA`B `A`DJUST n [range] | Moves lines n tab stops right, or left with `-n`. |
+| `C`HANGE [range] [`;`commands] | Enters hardcopy change mode at the range's first line, or where change mode last left the cursor, and runs the nokeypad commands after `;`. |
+| `SE`T, `SH`OW | Settings: below. |
+| `DEF`INE `K`EY | Gives a key a definition for keypad mode (see [Keypad mode](#keypad-mode)). |
+| `DEF`INE `M`ACRO name | Makes a buffer's lines a command (see [EDT macros](#edt-macros)). |
+| `H`ELP [topic ...] | Displays help on EDT's commands (see [EDT help](#edt-help)). |
+| `EX`IT [file-spec] | Writes `MAIN` to the file and ends EDT. `/SEQUENCE` writes the line numbers. |
+| `QUIT` [`/SAVE`] | Ends EDT without writing the file. |
+
+`COPY`, `DELETE`, `MOVE`, and `SUBSTITUTE` accept `/QUERY`: EDT
+displays each line and asks `?`, to which you answer `Y`es, `N`o,
+`A`ll (the rest without asking), or `Q`uit. A string is searched for
+by `SET SEARCH`'s rules: `GENERAL` (the default) ignores case and
+accents, `EXACT` doesn't, `CASE INSENSITIVE` ignores only case,
+`DIACRITICAL INSENSITIVE` ignores only accents, and in `WPS` a small
+letter you type matches either case, and a capital only a capital. `SHOW` displays any setting,
+and `SHOW BUFFER` lists the buffers. The other settings are
+`[NO]NUMBERS`, `[NO]SUMMARY` (whether `EXIT` displays the file's name
+and count of lines), `WRAP`, `TAB`, `CASE UPPER|LOWER|NONE` (marks
+capital or small letters with `'`), `TEXT END|PAGE`, `SCREEN` (the
+width), `TERMINAL`, `ENTITY`, `CURSOR`, `LINES`, `PROMPT`, `MODE`,
+`HELP` (the help library), `COMMAND` (the startup file), `[NO]VERIFY`
+(whether the commands of a startup file and a macro are displayed), and
+the screen modes' `[NO]AUTOREPEAT`, `[NO]FNF`, `[NO]KEYPAD`,
+`[NO]QUIET`, `[NO]REPEAT`, and `[NO]TRUNCATE`. Control characters and 8-bit characters are displayed as
+symbols such as `<TAB>`, `<ESC>`, and `<A'>`, unless `SET TERMINAL
+EIGHTBIT` is in effect, for 8-bit letters.
+
+EDT numbers lines 1, 2, 3, and so on. A line inserted between two lines
+gets a number between theirs (4.1, 4.2), and `RESEQUENCE` or reading
+the file again renumbers them. Several commands can be given on one
+line, separated by `;`. A command EDT can't carry out displays the
+command with a caret below where it failed, and then the error.
+
+```text
+$ EDIT/EDT MEMO.TXT
+    1       Dear Pat,
+*MOVE 2 TO END
+1 line moved
+*SUBSTITUTE/Tuesday/Wednesday/ WHOLE
+    3       The meeting is on Wednesday,
+1 substitution
+*INSERT "Regards";Please bring the report.
+    5       Regards, Lee
+*TYPE WHOLE
+    1       Dear Pat,
+    3       The meeting is on Wednesday,
+    4       at ten in the morning.
+    4.1     Please bring the report.
+    5       Regards, Lee
+[EOB]
+*RESEQUENCE WHOLE
+5 lines resequenced
+*COPY "report" TO =NOTES
+1 line copied
+*SHOW BUFFER
+=NOTES  1       lines
+ MAIN   5       lines
+ PASTE  No      lines
+*TYPE =MAIN WHOLE
+    1       Dear Pat,
+    2       The meeting is on Wednesday,
+    3       at ten in the morning.
+    4       Please bring the report.
+    5       Regards, Lee
+[EOB]
+*EXIT
+DUA1:[WORK]MEMO.TXT;2 5 lines
+$
+```
+
+### Hardcopy change mode
+
+In hardcopy change mode EDT shows the current line after each command
+line, the character the cursor is on in brackets: `[<CR>]` is the end of
+the line, and `[EOB]` the end of the buffer. It prompts `C*`. A command
+line holds any number of nokeypad commands, with or without blanks
+between them, run in turn; the first that fails stops the line, and EDT
+rings the bell and displays the error above the line. An empty line
+shows the line again.
+
+A command is a verb and, for most verbs, an entity: what the command
+acts on, from the cursor to where the entity ends. A count before an
+entity repeats it, and a sign gives its direction: `3W` is three words
+forward, `-L` a line back. An entity alone moves the cursor. Without a
+sign, an entity goes the way `ADV` or `BACK` last set, forward at
+first. A count before a verb repeats the verb, and parentheses repeat a
+group of commands: `2(DW L)`.
+
+| Entity | What it is |
+| --- | --- |
+| `C` | A character. |
+| `W`, `BW`, `EW` | A word; back to a word's start; forward to the next. |
+| `L`, `BL`, `EL`, `NL` | A line; back to the line's start; to its end; to the next line's start. |
+| `SEN`, `BSEN`, `ESEN` | A sentence (`SET ENTITY SENTENCE`); its start; its end. |
+| `PAR`, `BPAR`, `EPAR` | A paragraph (two line ends in a row, or `SET ENTITY PARAGRAPH`). |
+| `PAGE`, `BPAGE`, `EPAGE` | A page (a form feed, or `SET ENTITY PAGE`). |
+| `BR`, `ER` | The buffer's start; its end. |
+| `V` | The same column of the next or previous line. |
+| `"text"`, `'text'` | The next place `text` is found (`SET SEARCH` decides how); `""` searches again. |
+| `SR` | The select range. |
+
+| Verb | What it does |
+| --- | --- |
+| `D`entity, `R`entity | Deletes. A character, word, or line deleted is kept for `UNDC`, `UNDW`, `UNDL`. `DW` from inside a word deletes the whole word, as `CUTW` cuts it; `DEW` deletes from the cursor. |
+| `I`text`^Z` | Inserts text before the cursor; `^Z` ends it, or the end of the line. |
+| `^`c, n`ASC` | Inserts the control character Ctrl/c, or the character of code n. |
+| `DATE` | Inserts the date and time. |
+| `UNDC`, `UNDW`, `UNDL` | Puts back the last character, word, or line deleted. |
+| `SEL`, `DESEL`, `TGSEL`, `SSEL"text"` | Starts the select range at the cursor; cancels it; either; selects the text found. |
+| `CUT`entity[`=`buffer], `APPEND`entity[`=`buffer] | Moves the text to a buffer (`PASTE` unless named), replacing its text or adding to it. |
+| `PASTE`[`=`buffer] | Inserts a buffer's text before the cursor. `KS` then moves onto the text's last character (first, going back). |
+| `S/`s1`/`s2`/`, `SN` | Replaces the next `s1` with `s2`; `SN` does it again. Any character not a letter can be the delimiter. |
+| `CHGC`, `CHGL`, `CHGU`entity | Changes the case of letters: inverts it, or makes them small or capitals. |
+| `DLWC`, `DUPC`, `DMOV` | Makes the cursor's later moves change the case of what they pass over, or not. |
+| `FILL`entity | Fills the entity's lines to `SET WRAP`'s width. |
+| `TAB`, `TADJ`entity | Inserts a tab, or an indent at a line's start under `SET TAB`; moves lines' indent. `TC`, `TD`, `TI` set the indent level. |
+| `ADV`, `BACK`, `CLSS`, `BELL` | Sets the direction; forgets the search string; rings the bell. |
+| `EXT` commands | Runs line mode commands, then shows the line. |
+| `EX`, Ctrl/Z | Returns to line mode. |
+| `QUIT` | Ends EDT without writing the file. |
+
+`REF`, `TOP`, `SHL`, and `SHR` change only a screen, and `XLATE`
+passes text to a calling program, which EDT run from DCL hasn't. `DEFK`
+asks for a key to define, and `HELP` shows the keypad's help, as Ctrl/K
+and PF2 do in [keypad mode](#keypad-mode). In hardcopy change mode, no
+key can be defined. There, `HELP` displays a diagram of the keypad, and
+then the help for each key that you press, until you press the space
+bar.
+
+```text
+$ EDIT/EDT MEMO.TXT
+    1       Dear Pat,
+*SET TERMINAL HCPY
+*CHANGE
+[D]ear Pat,
+C*L CUTL
+[T]he meeting is on Tuesday,
+C*S/Tuesday/Wednesday/
+The meeting is on Wednesday[,]
+C*EL I at ten in the morning^Z
+The meeting is on Wednesday, at ten in the morning[<CR>]
+C*W 3W
+in the second [f]loor room.
+C*-2W DW
+in [s]econd floor room.
+C*L PASTE
+[R]egards, Lee
+C*EXT TYPE WHOLE
+    1       Dear Pat,
+    3       The meeting is on Wednesday, at ten in the morning
+    4       in second floor room.
+    4.1     Please bring the report.
+    5       Regards, Lee
+[EOB]
+
+[D]ear Pat,
+C*EX
+*EXIT
+DUA1:[WORK]MEMO.TXT;2 5 lines
+$
+```
+
+### Nokeypad mode on the screen
+
+At a VT100, after `SET NOKEYPAD`, `CHANGE` clears the screen and shows
+the buffer in a window: the top rows of the page, as many as `SET
+LINES` says (the page less two, 22 on a 24-line terminal). The cursor
+is on the current line, which `CHANGE` puts on `SET CURSOR`'s top row.
+The page's last two rows are the command row and the message row.
+
+Commands are typed on the command row in reverse video, and run when
+RETURN is pressed. The same nokeypad commands as hardcopy change mode
+are accepted, and a line holds any number of them. DELETE erases the
+last character typed, and Ctrl/U the whole line. Any other control
+character goes into the line, shown as `^` and its letter, so Ctrl/Z
+doesn't return to line mode here; `EX` does. The arrow keys move the
+cursor at once when nothing has been typed. UP and DOWN keep the
+column the cursor started in. A command that fails rings the bell
+and displays its error on the message row, which the next key clears
+(`SET QUIET` drops the bell).
+
+After this command line, `2L S/Tuesday/Wednesday/` and then `EL`
+typed, the screen of a short memo is:
+
+```text
+Dear Pat,
+
+The meeting is on Wednesday,
+in the second floor room.
+
+Regards, Lee
+[EOB]
+   (rows 8 to 22 empty)
+EL
+```
+
+The window moves as the cursor does. When the cursor goes below `SET
+CURSOR`'s bottom row (row 15 of 22, by default) the window scrolls down
+to keep it there, and above its top row (row 8) the window scrolls up.
+Near the buffer's ends the window stops: it never starts above the
+buffer's first line, and `[EOB]` is never above its last row. `SET CURSOR
+top:bottom` sets the two rows, counted from 0, and `SET LINES n` the
+window's height (it pulls `SET CURSOR`'s rows in to fit). `TOP` puts
+the current line at the window's top, when the lines below it fill the
+window, and keeps it there while the cursor moves within the window. `SHL` and `SHR` shift the view 8 columns left
+or right, and `REF` draws the screen again.
+
+A line wider than the screen shows its first columns and a diamond (◆)
+in the last one. Under `SET NOTRUNCATE` a long line goes on to the rows
+below, each beginning with the diamond. `SET SCREEN 132` at a terminal
+80 or 132 columns wide switches it to 132 columns.
+
+`I` or `R` alone, without `^Z`, starts the insert state: `I` stays on
+the command row, and each key typed goes into the text at the cursor.
+RETURN splits the line, DELETE erases the character before the cursor,
+and TAB inserts a tab. Ctrl/Z ends the insert state. Under `SET WRAP
+n`, a line the insert left longer than `n` columns is broken after its
+last blank before the cursor.
+
+`EXT` runs line mode commands. One line of what they display goes on
+the message row. More lines scroll up the whole screen, then `Press
+return to continue` waits for any key, and the window is drawn again.
+
+Ctrl/C while a line is being typed stops it: EDT displays `Aborted by
+CTRL/C` when RETURN is pressed, and doesn't run the line. At an empty
+command line, the next key is ignored and EDT displays `CTRL/C ignored`.
+In the insert state, the keys go on into the text. After Ctrl/Y and
+`CONTINUE`, DCL's lines stay on the screen until `REF`.
+
+`EX` returns to line mode, the current line the cursor's line. `QUIT`
+ends EDT without writing the file, and `EXT EXIT` writes it and ends
+EDT. The screen keeps the terminal's size: at 132 by 50 the window is 48
+rows and `SET CURSOR` 16:32.
+
+### Keypad mode
+
+At a VT100, `CHANGE` shows the same screen as nokeypad mode, and the
+keypad edits: each key does what EDT's keypad diagram shows, the upper
+name alone and the lower one after GOLD (PF1). PF2, HELP, draws the
+diagram:
+
+```text
+┌────────┬────────┬────────┬────────┐      ┌────────┬────────┬────────┬────────┐
+│   ^    │  DOWN  │        │        │      │        │        │ FNDNXT │ DEL L  │
+│   │    │   │    │ <────  │  ────> │      │  GOLD  │  HELP  │        │        │
+│   │    │   │    │  LEFT  │  RIGHT │      │        │        │  FIND  │ UND L  │
+│   UP   │   v    │        │        │      ├────────┼────────┼────────┼────────┤
+└────────┴────────┴────────┴────────┘      │  PAGE  │  SECT  │ APPEND │ DEL W  │
+DELETE      Erase the character before     │        │        │        │        │
+LINEFEED    Erase back to a word's start   │ COMMAND│  FILL  │ REPLACE│ UND W  │
+BACKSPACE   Go to the line's start         ├────────┼────────┼────────┼────────┤
+CTRL/A      Set the tab level here         │ ADVANCE│ BACKUP │  CUT   │ DEL C  │
+CTRL/D      One tab level less             │        │        │        │        │
+CTRL/E      One tab level more             │ BOTTOM │  TOP   │ PASTE  │ UND C  │
+CTRL/K      Give a key a definition        ├────────┼────────┼────────┼────────┤
+CTRL/R      Draw the screen again          │  WORD  │  EOL   │  CHAR  │        │
+CTRL/T      Indent the select range        │        │        │        │ ENTER  │
+CTRL/U      Erase back to the line's start │CHNGCASE│ DEL EOL│ SPECINS│        │
+CTRL/W      Draw the screen again          ├────────┴────────┼────────┤        │
+CTRL/Z      Go to line mode                │      LINE       │ SELECT │        │
+                                           │                 │        │  SUBS  │
+Press a key for help on that key.          │    OPEN LINE    │ RESET  │        │
+To exit, press the spacebar.               └─────────────────┴────────┴────────┘
+```
+
+(On the screen the lower names, and GOLD's whole box, are in reverse
+video.) A key then shows its page: what it and its GOLD function do.
+RETURN shows the diagram again, and the space bar goes back to the text.
+
+What you type on the main keyboard goes into the text at the cursor.
+RETURN breaks the line, DELETE erases the character before the cursor,
+and under `SET WRAP n` a line is broken at its last blank as you type
+past column n. ADVANCE and BACKUP set the direction that WORD, LINE,
+CHAR, EOL, PAGE, SECT, and FNDNXT move in.
+
+GOLD and digits typed on the main keyboard make a count, shown at the
+screen's foot, for the next key: GOLD 5 LINE moves five lines, GOLD 3
+DEL L deletes three lines, and GOLD 60 `.` puts in 60 periods. GOLD `-`
+does the next key once the other way. DELETE edits the count and Ctrl/U
+cancels it. (`SET NOREPEAT` turns counts off.)
+
+FIND (GOLD FNDNXT) asks for a string on the screen's second last row.
+ENTER searches in the present direction, and ADVANCE or BACKUP in
+theirs; FNDNXT then finds the next one. After GOLD PF3 and `Tuesday`
+the screen of the memo above is:
+
+```text
+Dear Pat,
+
+The meeting is on Tuesday,
+in the second floor room.
+
+Regards, Lee
+[EOB]
+   (rows 8 to 22 empty)
+Search for: Tuesday
+```
+
+SELECT starts a select range at the cursor, shown in reverse video as
+the cursor moves; CUT then moves it into the PASTE buffer, APPEND adds
+it there, REPLACE puts PASTE in its place, CHNGCASE changes its case,
+and FILL fills it. With no select range, these act on the string FIND
+just found, when the cursor is still on it. PASTE puts the buffer in
+at the cursor, and SUBS replaces the found string with it and finds the
+next. RESET (GOLD SELECT) cancels a select range, a count, or a key
+waiting for the next one. DEL C, DEL W, DEL L, and DEL EOL keep what
+they delete for UND C, UND W, and UND L.
+
+COMMAND (GOLD PAGE) asks for a line mode command, run when ENTER is
+pressed; one line of what it shows goes on the screen's last row, more
+scroll up with `Press return to continue`. `SET NOKEYPAD` there goes
+to nokeypad mode, and `EXT SET KEYPAD` comes back.
+
+At these prompts, RETURN doesn't end the answer: it goes into the
+answer, shown as `^M`, as on VMS. ENTER ends the answer, and so does
+any other key of the keypad, which is then not carried out (ADVANCE and
+BACKUP after `Search for:` set the direction of the search first).
+DELETE erases the last character of the answer, and Ctrl/U cancels the
+key.
+
+A key's definition is a string of nokeypad commands: SHOW KEY shows
+it (`SHOW KEY 7` is `PAGETOP.`, `SHOW KEY GOLD 7` is `EXT ?'Command:
+'.`). DEFINE KEY gives a key a new one, and so does Ctrl/K: it asks
+for the key, then for the definition, typed on the last row and ended
+by ENTER. A keypad key pressed while typing the definition puts in its
+own. A definition ending in `.` runs at once; without the period it
+waits, and the next key's definition is added to it. `?'text'` in a
+definition asks for text there (FIND's definition asks `?'Search for:
+'`).
+
+```text
+*DEFINE KEY CONTROL B AS "W D+C."
+*CHANGE
+```
+
+Ctrl/B then moves a word and deletes the character there. Ctrl/Z (or
+GOLD Z) returns to line mode, and Ctrl/R and Ctrl/W draw the screen
+again. After Ctrl/C the next key is ignored, and EDT displays `CTRL/C
+ignored`.
+
+### The keypad on a Mac
+
+EDT's keypad is the keypad of a VT100, which sends a sequence of its
+own for each key while EDT is in keypad mode. On a Mac keyboard with a
+numeric keypad, the keypad's lower four rows (7 to 0, `-`, `+`, `.`,
+and ENTER) send what a VT100's keys do, `+` being the VT100's comma
+key (DEL C). F1 to F4 send PF1 to PF4. The top row of the keypad
+(Clear, `=`, `/`, and `*`), where a VT100 has PF1 to PF4, sends
+nothing or the main keyboard's characters. To use that row as PF1 to
+PF4, map its keys in the terminal program:
+
+- **Terminal.app**: Settings, Profiles, your profile, Keyboard; add a
+  key for each of keypad Clear, `=`, `/`, and `*`, with the action Send
+  Text, `\033OP`, `\033OQ`, `\033OR`, and `\033OS`.
+- **iTerm2**: Settings, Profiles, your profile, Keys, Key Mappings; add
+  the same four keys with the action Send Escape Sequence, `OP`, `OQ`,
+  `OR`, and `OS`.
+
+The main keyboard's `=`, `/`, and `*` are unchanged by the mapping. The
+same holds for an SSH session to govax, whose keys are those of the
+client's terminal.
+
+A keyboard with no keypad, such as a laptop's, needs at least ENTER,
+which ends the answer to FIND's `Search for:`, COMMAND's `Command:`,
+and the other prompts in keypad mode. RETURN can't do it, because
+RETURN goes into the answer. Map a key that you don't otherwise use to
+send `\033OM` (in iTerm2, the escape sequence `OM`). The table gives
+the sequence of each keypad key, for mapping any others that you want:
+
+| VT100 key | Function | Sequence |
+| --- | --- | --- |
+| PF1, PF2, PF3, PF4 | GOLD, HELP, FNDNXT, DEL L | `\033OP`, `\033OQ`, `\033OR`, `\033OS` |
+| 7, 8, 9, `-` | PAGE, SECT, APPEND, DEL W | `\033Ow`, `\033Ox`, `\033Oy`, `\033Om` |
+| 4, 5, 6, `,` | ADVANCE, BACKUP, CUT, DEL C | `\033Ot`, `\033Ou`, `\033Ov`, `\033Ol` |
+| 1, 2, 3 | WORD, EOL, CHAR | `\033Oq`, `\033Or`, `\033Os` |
+| 0, `.`, ENTER | LINE, SELECT, ENTER | `\033Op`, `\033On`, `\033OM` |
+
+Without a keypad, you can still edit on the screen in nokeypad mode
+(`SET NOKEYPAD`), whose commands you type on the main keyboard.
+
+### The size of the screen
+
+EDT's screen is the size of the terminal: at the console, the host's
+window; in an SSH session, the client's window; or the width and page
+length that `SET TERMINAL/WIDTH` and `/PAGE` set. When you resize the
+window while EDT runs, EDT uses the new size the next time it draws the
+screen, after the next key that you press (Ctrl/W draws the screen at
+once). Everything that depends on the number of lines grows with the
+screen:
+
+| Terminal | Window | `SET CURSOR` | SECT moves | `SHOW SCREEN` |
+| --- | --- | --- | --- | --- |
+| 80 by 24 | 22 lines | 7:14 | 16 lines | 80 |
+| 100 by 30 | 28 lines | 9:18 | 20 lines | 100 |
+| 132 by 50 | 48 lines | 16:32 | 34 lines | 132 |
+
+The window is the page less two lines, and `SET CURSOR`'s rows are a
+third and two thirds of the way down it. SECT moves 16 lines for every
+22 lines of the page less two, whatever `SET LINES` says. (VMS's EDT
+moves 16 lines at any size.) At a terminal 80 or 132 columns wide, `SET
+SCREEN 132` switches it to 132 columns and `SET SCREEN 80` back. At a
+terminal of another width, the screen is as wide as the smaller of `SET
+SCREEN`'s width and the terminal's.
+
+### EDT startup files
+
+When EDT starts, it runs a startup file of line mode commands before it
+displays the first line. EDT looks for the file in the following order,
+and runs only the first file that it finds:
+
+1. The file that `/COMMAND=file-spec` names. The default file type is
+   `.EDT`, and the default directory is your default directory. If the
+   file doesn't exist, EDT displays `Command file does not exist` and
+   ends. `/NOCOMMAND` runs no startup file.
+2. `SYS$LIBRARY:EDTSYS.EDT`, a startup file for every user of the
+   system, or the file that the logical name `EDTSYS` names. govax
+   supplies no EDTSYS.EDT.
+3. `EDTINI.EDT` in your default directory, or the file that the logical
+   name `EDTINI` names.
+
+EDT reads each line of the file as a line mode command, as if you typed
+it at the `*` prompt:
+
+- A line that starts with `!` is a comment.
+- An empty line moves to the next line and displays it, as RETURN does
+  at the prompt.
+- A command that fails displays its error, and the file continues.
+- `INSERT` with no text inserts the rest of the file's lines.
+- `SET MODE CHANGE` starts the session in change mode when the file
+  ends. `CHANGE` itself displays `Change mode can be entered only from a
+  terminal`.
+- `QUIT` ends EDT.
+
+`SET COMMAND file-spec` in a startup file stops reading that file and
+reads the named file in its place. If the named file doesn't exist, EDT
+ignores the command. At the `*` prompt, `SET COMMAND` only records the
+name. `SHOW COMMAND` displays the name of the startup file as EDT
+opened it. A file that names itself in `SET COMMAND` would run forever,
+so govax stops after 64 transfers with `%EDT-E-CMDLOOP, too many SET
+COMMAND transfers, the startup file ended`.
+
+`SET VERIFY` displays each command of a startup file or a macro as EDT
+reads it, before the output of the command. EDT records none of a
+startup file's commands in the journal file.
+
+This EDTINI.EDT sets the wrap and tab settings, and defines a macro
+(see [EDT macros](#edt-macros)):
+
+```text
+! My settings for EDT
+SET WRAP 72
+SET TAB 4
+FIND =SIGN
+INSERT;INSERT END;Regards, Lee
+DEFINE MACRO SIGN
+FIND =MAIN
+```
+
+```text
+$ EDIT/EDT MEMO.TXT
+    1       Dear Pat,
+*SHOW WRAP
+72
+*SHOW BUFFER
+ SIGN   1       lines
+=MAIN   1*      lines
+ PASTE  No      lines
+*QUIT
+$
+```
+
+### EDT macros
+
+A macro is a buffer whose lines are line mode commands. `DEFINE MACRO
+name` makes the buffer `name` a macro, and creates the buffer if it
+doesn't exist. To run the macro, type its name in full at the `*`
+prompt, in either case. EDT reads the lines of the buffer one at a time,
+from the first, and runs each one in the current buffer at the current
+line. A command that fails displays its error, and the macro continues.
+
+You can also run a macro from another macro, from keypad mode's COMMAND
+key, and with nokeypad mode's `EXT` command. A macro's name comes before
+EDT's own command names: a macro named `TYPE` runs when you type
+`TYPE`, but `T` and `TY` are still the TYPE command. `CLEAR name`
+deletes the buffer, and the macro with it. Macros can run each other 64
+deep. A macro that runs itself stops there with `%EDT-E-MACRODEPTH,
+macros nested too deeply`, and EDT returns to the `*` prompt.
+
+With the EDTINI.EDT above, the macro SIGN inserts a closing line at the
+end of the buffer:
+
+```text
+$ EDIT/EDT MEMO.TXT
+    1       Dear Pat,
+*SIGN
+*TYPE WHOLE
+    1       Dear Pat,
+    2       The meeting is on Tuesday,
+    3       at ten in the morning.
+    4       Regards, Lee
+[EOB]
+*TYPE =SIGN WHOLE
+    1       INSERT END;Regards, Lee
+[EOB]
+*SET VERIFY
+*SIGN
+INSERT END;Regards, Lee
+
+*QUIT
+$
+```
+
+### EDT journal files and recovery
+
+EDT records what you type in a journal file while you edit. The journal
+file has the name of the input file and the file type `.JOU`, and EDT
+creates it in your default directory, a new version for each session.
+`/JOURNAL=file-spec` chooses another name. `/NOJOURNAL` and
+`/READ_ONLY` write no journal file.
+
+`EXIT` and `QUIT` delete the journal file of the session. `EXIT/SAVE`
+and `QUIT/SAVE` keep it, and so do three Ctrl/Z at the `*` prompt. If
+the session ends in any other way, for example when the line is lost or
+when you stop EDT after Ctrl/Y, the journal file stays.
+
+To recover the session, type the EDIT command again and add `/RECOVER`.
+EDT runs the startup file, and then replays the journal file against
+the input file:
+
+- In line mode, EDT displays each command as it replays it, with the
+  output of the command.
+- A session in the screen modes is replayed on the screen, and EDT then
+  draws the screen again.
+- A replayed `QUIT/SAVE` or `EXIT` isn't carried out.
+
+When the replay ends, you continue editing, and EDT adds to the same
+journal file. If there is no journal file, EDT displays
+`%EDT-F-OPENIN` and ends. EDT doesn't check that the journal file
+belongs to the input file, so the input file must be unchanged since
+the session that was lost.
+
+```text
+$ EDIT/EDT MEMO.TXT
+    1       Dear Pat,
+*SUBSTITUTE/Tuesday/Wednesday/ WHOLE
+    2       The meeting is on Wednesday,
+1 substitution
+*SIGN
+*
+ Interrupt
+
+$ STOP
+$ DIRECTORY *.JOU
+
+Directory SYS$SYSDEVICE:[WORK]
+
+MEMO.JOU;1
+
+Total of 1 file.
+$ EDIT/EDT/RECOVER MEMO.TXT
+SUBSTITUTE/Tuesday/Wednesday/ WHOLE
+    2       The meeting is on Wednesday,
+SIGN
+[EOB]
+*EXIT
+SYS$SYSDEVICE:[WORK]MEMO.TXT;2 4 lines
+$
+```
+
+The journal file is a text file, with a record for each line that you
+typed, so you can read it and edit it. In the screen modes, each key is
+a record of its own. EDT also replays a line mode journal file that the
+VMS EDT wrote.
+
+### EDT help
+
+`HELP` displays help on EDT's commands, from the help library
+`SYS$HELP:EDTHELP.HLB`. `HELP` alone describes HELP and lists the
+topics. `HELP topic subtopic` narrows the help to a subtopic. You can
+abbreviate a topic, and `*` matches every topic at its level. A `;`
+ends the topics, so that another command can follow. `SET HELP
+file-spec` chooses another help library, `SET HELP` alone returns to
+EDTHELP.HLB, and `SHOW HELP` displays the name of the library. The
+topics are those of the VMS EDT, and the text is govax's own.
+
+```text
+*HELP SET WRAP
+
+SET
+
+WRAP
+
+Breaks lines as you type in keypad and nokeypad modes.
+
+    SET WRAP n
+    SET NOWRAP
+
+When a word that you type goes past column n, EDT moves it to a new
+line. FILL fills lines to n columns. SET NOWRAP, the default, breaks no
+lines.
+
+*
+```
+
+In the screen modes, HELP's lines scroll up from the foot of the
+screen, and `Press return to continue` waits for a key. In keypad mode,
+PF2 displays the keypad diagram and the help for each key (see [Keypad
+mode](#keypad-mode)). The diagram and the help for the keys are the
+`KEYPAD VT100` topic of the help library. In hardcopy change mode,
+`HELP` displays the diagram of the `KEYPAD VT52` topic. With a library
+that has no keypad topic, PF2 displays `No help available for that key`.
+
+### EDT and the host editor
+
+`EDIT` has two editors: EDT, described in this chapter, and the host
+editor, a program on the host such as vi, that `EDIT/HOST` runs on a
+copy of the file (see [EDIT/HOST](#edithost)). `EDIT/EDT` and
+`EDIT/HOST` choose one. A bare `EDIT` runs the one that `SET
+EDITOR/DEFAULT` chose, EDT unless you change it. On VMS, `EDIT` runs
+EVE unless a symbol (`EDIT :== EDIT/EDT`) makes it EDT; govax has no
+EVE, so EDT is its default. `SHOW EDITOR` displays the choice:
+
+```text
+$ SHOW EDITOR
+  Default editor:     EDT (the default)
+  Editor command:     vi %file (the default)
+  Scratch directory:  /tmp/ (the default)
+$ SET EDITOR/DEFAULT=HOST
+$ SHOW EDITOR
+  Default editor:     HOST
+  Editor command:     vi %file (the default)
+  Scratch directory:  /tmp/ (the default)
+```
+
+The two differ in these ways:
+
+| | EDT | The host editor |
+| --- | --- | --- |
+| Where it runs | Inside govax, at any terminal, and in a command procedure or a batch job. | On the host, at the console or in an SSH session that has a terminal. |
+| Privileges | Only access to the file. | Also `SYSPRV`, when `vax.sysprv.host` is true. |
+| The file | Read and written as records, through RMS. A new version has variable-length records, or fixed-length records if the input had them. | Copied to a scratch directory as lines of text. A new version keeps the record format, attributes, protection, and owner. |
+| Other files | Reads a file of fixed-length records. Starts empty for a relative or indexed file. | Rejects a file that isn't lines of text (`%EDIT-E-NOTTEXT`). |
+| A lost session | The journal file keeps it, and `/RECOVER` replays it. | The file is unchanged. |
+| Qualifiers | `/COMMAND`, `/CREATE`, `/JOURNAL`, `/OUTPUT`, `/READ_ONLY`, `/RECOVER`. | `/READ_ONLY`. |
+
+When the host editor is the default, a bare `EDIT` accepts only
+`/READ_ONLY` of EDT's qualifiers, and displays `%DCL-W-IVQUAL` for the
+others.
+
+## 14. Internals
 
 This section explains how govax works internally: how it emulates the
 VAX processor, how the VMS services are built around the processor, and
@@ -11586,7 +11719,7 @@ The section relies on two references: DIGITAL's *VAX Architecture
 Reference Manual* for the processor, and *VAX/VMS Internals and Data
 Structures* by Kenah and Bate for the operation of VMS.
 
-### 13.1 The overall design
+### 14.1 The overall design
 
 govax is a single Go program with the following internal structure:
 
@@ -11640,7 +11773,7 @@ repository describes each package. The most important ones are:
 | `internal/backup` | BACKUP save sets. |
 | `internal/debugger` | The debugger. |
 
-### 13.2 The processor
+### 14.2 The processor
 
 #### Registers and the PSL
 
@@ -11830,7 +11963,7 @@ the codes that a program can use. A program built on VMS never contains
 `XFC`. govax places the instruction only in memory that it manages (the
 system service vector and the shims).
 
-### 13.3 Virtual memory
+### 14.3 Virtual memory
 
 #### The address space
 
@@ -12004,7 +12137,7 @@ The `vax.memory.*` settings (section 4) set the sizes of the regions
 and the stacks. `docs/MODE-STACKS.md` describes the layout of the
 stacks.
 
-### 13.4 Processes and scheduling
+### 14.4 Processes and scheduling
 
 #### Process context
 
@@ -12111,7 +12244,7 @@ supported:
   and record locking, with one shared file control block for each open
   file.
 
-### 13.5 Paging
+### 14.5 Paging
 
 With paging on, govax manages memory as VMS does. Each process has a
 *working set* of pages in memory. Pages that are removed from a working
@@ -12353,7 +12486,7 @@ must read the pages back from the page file. `govax --stats` reports:
 
 ---
 
-## 14. Appendices
+## 15. Appendices
 
 ### Appendix A: System services
 
@@ -12711,7 +12844,7 @@ elsewhere in this guide:
 - With paging on, there is no swapping and there are no paging wait
   states. The minimum working set of a process is smaller than on VMS
   because of differences in the process and system memory layouts
-  (section 13.5).
+  (section 14.5).
 - BACKUP works only with save sets of files. It doesn't support image,
   physical, or incremental operations, tapes, or copying files to
   files. It can read a save set that is stored as 512-byte records,
