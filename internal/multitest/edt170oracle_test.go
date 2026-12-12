@@ -70,9 +70,10 @@ func edt170Unskipped(steps []edt166Step) []edt166Step {
 
 // edt170Pending are the cases a later subtask of the phase finishes, by
 // the subtask: the oracle reports their differences and doesn't fail.
-// Each subtask takes its cases out.
-var edt170Pending = map[string]string{
-}
+// Each subtask took its cases out, and a pending case that matches VMS
+// fails the test, so the list stays honest. The phase left it empty: a
+// later phase's probe cases can wait here the same way.
+var edt170Pending = map[string]string{}
 
 // edt170Theirs are the cases whose pictures differ from VMS's for a
 // reason, with the reason, by picture (0 for any), as edt169Theirs.

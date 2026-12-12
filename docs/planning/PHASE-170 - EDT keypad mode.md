@@ -83,7 +83,7 @@ Rewritten 2026-12-12 from the probe's run (Decisions 1 to 11).
    (`KEY FNDNXT`, `KEY GOLD FIND`), so scripts read as the manual's
    examples do. (done 2026-12-12)
 10. **The oracle held**: every picture VMS's, or listed with its
-    reason.
+    reason. (done 2026-12-12)
 11. **Documents and a hands-on check**: USERS-GUIDE.md's keypad section
     with the Mac's keyboard recipe (Phase 165's follow-up), doc.go,
     CLAUDE.md, and a checklist for the author at Terminal.app and
@@ -902,8 +902,9 @@ with the oracle, the keypad loop, GOLD with counts and waiting
 definitions, prompts with COMMAND (5 before 4, whose cases reach
 prompts early), the select range's fallback, Ctrl/K, and the keypad
 HELP: every case of the probe matches VMS or differs only where a
-reason is listed. termscript has EDT's key names. Subtask 10 (the
-oracle held) is next.
+reason is listed, and DEVIATIONS.md has the phase's entry. termscript
+has EDT's key names. Subtask 11 (documents and the author's hands-on
+check) is next.
 
 Open, and logged as unconfirmed where a subtask chooses:
 
@@ -1092,3 +1093,13 @@ Open, and logged as unconfirmed where a subtask chooses:
   VT100 fails with "SET KEYNAMES EDT first". `GOLD PAGE` works either
   way under EDT (GOLD is PF1). USERS-GUIDE.md's statement table has
   it. `TestEDTKeyNames`; `TestKeywords` and `TestParseErrors` updated.
+- Subtask 10. `TestEDT170Oracle` holds all four captures: every case
+  matches VMS, but for pictures listed in `edt170Theirs` with their
+  reasons (the CR missing from VMS's line mode prompt after Ctrl/Z, the
+  driver's Cancel notice and its Ctrl/T line) and H01's own words
+  masked; `edt170Pending` is empty, and a pending case that matches
+  fails the test. It runs in about a second. DEVIATIONS.md's Phase 170
+  entry has the differences and the rules chosen; Phase 169's bullets
+  on DEFK's and HELP's rows and on SET KEYPAD are marked resolved. The
+  EDT packages, termscript, vtscreen, multitest, dclcmd, cmd/govax, and
+  the console suite pass.

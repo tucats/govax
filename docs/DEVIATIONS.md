@@ -3802,8 +3802,11 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **The command line**: an escape sequence other than an arrow's (a keypad
     key's) does nothing there; any key, Ctrl/C and Ctrl/Y too, ends "Press
     return to continue". DEFK's and HELP's prompts go on the message row.
+    *(Resolved in Phase 170: DEFK and HELP on the screen are Ctrl/K's dialogue
+    and the keypad diagram, as VMS's.)*
   - **Settings given with EXT**: SET KEYPAD, and SET TERMINAL VT52 or HCPY, take
-    effect at the next CHANGE. SET CURSOR typed with its top equal to its bottom
+    effect at the next CHANGE. *(SET KEYPAD and NOKEYPAD resolved in Phase 170:
+    they switch the screen's mode at once, as P01 showed.)* SET CURSOR typed with its top equal to its bottom
     is refused, as the manual says, though SET LINES can pull it to 7:7.
   - **Leaving**: after a Ctrl/C read on the screen, QUIT's and EXT EXIT's leaving
     begins with CR LF (M01, C05); after EX govax writes CR (unconfirmed).
@@ -3811,4 +3814,46 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     rows, SET CURSOR pulled in), where VMS's EDT reads the page once. At a
     terminal neither 80 nor 132 columns wide EDT sends no DECCOLM, and the screen
     is the narrower of SET SCREEN and the terminal (Decision 12).
+- **Status**: open.
+
+### [Phase 170] EDT's keypad mode
+
+- **Where**: `internal/edt` (`keypadmode.go`, `keypad.go`, `keys.go`,
+  `prompts.go`, `defk.go`, `keypadhelp.go`); `internal/termscript/edtkeys.go`. The
+  phase is `docs/planning/PHASE-170 - EDT keypad mode.md`; its probe ran on VMS 7.1
+  (`testdata/edt170`, four captures), held by multitest's `TestEDT170Oracle`,
+  which lists the pictures that differ and why.
+- **What**: differences from VMS 7.1's EDT, and rules chosen and unconfirmed:
+  - **Line mode's prompt after Ctrl/Z**: VMS's came as LF and `*` with no CR (its
+    driver's count of the columns, escape sequences counted, said the cursor was
+    at the left edge), and QUIT then left VMS's page a row further up than
+    govax's, whose prompt has its CR (I01, I02, Z01, Z02, E01).
+  - **The driver's Ctrl/T line** (SET CONTROL=T) at EDT's key read: VMS's was
+    written over the cursor's row after a CR, govax's goes on a row of its own;
+    its values are each system's own (Z02). The Cancel notice is Phase 169's.
+  - **HELP**: the keypad diagram, the pages' titles, and their layout are VMS's;
+    the control keys' list and every page's text are govax's own words, from the
+    EDT Reference Manual's descriptions, not VMS's help. The titles of the
+    control keys other than CTRL/A (the manual's names), of the minus, comma, and
+    period keys' pages, and what a key with no page does (nothing) are
+    unconfirmed. After HELP the scrolling region stays the whole page until a
+    scroll needs it, as VMS's pictures show; when VMS sets it again is
+    unconfirmed.
+  - **Rules no probe case reached**, chosen: GOLD or RESET inside a longer
+    definition is "Invalid subcommand" after the commands before it ran; a
+    character typed while a definition waits goes in, the definition still
+    waiting; Ctrl/C at a prompt or at either of Ctrl/K's requests cancels the
+    key, as Ctrl/U does; prompts after one a keypad key ended are still asked;
+    a key DEFINE KEY made ADV or BACK, ending a prompt, sets the direction;
+    in Ctrl/K's definition, GOLD ENTER puts in SUBS's definition, and GOLD
+    DELETE or GOLD and a character put in the character. Ctrl/X does Ctrl/U's
+    work (D01); a CONTROL X DEFINE KEY has defined runs its own definition.
+  - **SR with no select range** is the search string when the cursor is where
+    the last search left it, for every verb that takes SR (CHNGCASE's chart and
+    SUBS showed it; the others unconfirmed). FNDNXT with no search string finds
+    the empty string at the cursor's line's end (F01, at a line's start; other
+    places unconfirmed). UND C, W, and L settle the window as if the cursor were
+    at the end of what they put back (G01 showed UND L).
+  - **termscript's EDT key names** are a mode (SET KEYNAMES EDT), since FIND,
+    HELP, and SELECT are also the LK201's keys.
 - **Status**: open.
