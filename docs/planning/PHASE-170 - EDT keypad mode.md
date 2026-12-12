@@ -355,12 +355,185 @@ run is to settle these questions, for subtasks 2 to 10:
 
 The phase waits for the run before rewriting subtasks 2 to 10.
 
+## The probe's run (2026-12-12)
+
+### The first part: `edt170.capture`
+
+The author ran `edt170.script` on the simh VAX (VMS 7.1, EDT V3.12-03).
+The capture is `testdata/edt170/vax/edt170.capture`. Its three failed
+waits (lines 1017, 1140, 1196) lost nothing: each was the `<CR>*`
+after Ctrl/Z, which came as `LF *` with no CR, and the QUIT typed after
+the timeout worked (see "Leaving" below). Rows and columns are counted
+from 1, as the pictures count them.
+
+- **The presets** (K01). SHOW KEY gives, for the keypad:
+
+  | Key | Definition | With GOLD |
+  | --- | ---------- | --------- |
+  | 0 LINE | `L.` | `(^M-C).` |
+  | 1 WORD | `W.` | `CHGCSR.` |
+  | 2 EOL | `EL.` | `D+EL.` |
+  | 3 CHAR | `C.` | `ASC.` |
+  | 4 ADVANCE | `ADV.` | `ER.` |
+  | 5 BACKUP | `BACK.` | `BR.` |
+  | 6 CUT | `CUTSR.` | `PASTE.` |
+  | 7 PAGE | `PAGETOP.` | `EXT ?'Command: '.` |
+  | 8 SECT | `(16L).` | `FILLSR.` |
+  | 9 APPEND | `APPENDSR.` | `CUTSR=DELETE PASTE.` |
+  | 10 HELP | `HELP.` | `HELP.` |
+  | 11 FNDNXT | `"".` | `^@?'Search for: '^@.` |
+  | 12 UP | `-V.` | No definition |
+  | 13 DOWN | `+V.` | No definition |
+  | 14 RIGHT | `+C.` | No definition |
+  | 15 LEFT | `-C.` | No definition |
+  | 16 SELECT | `SEL.` | `RESET` |
+  | 17 DEL L | `D+NL.` | `UNDL.` |
+  | 18 DEL W | `DEW.` | `UNDW.` |
+  | 19 DEL C | `D+C.` | `UNDC.` |
+  | 20 GOLD | `GOLD` | `GOLD` |
+  | 21 ENTER | `.` | `(CUTSR=DELETE PASTEKS"").` |
+
+  - Every definition but GOLD and RESET ends with a period; the
+    manual's LEFT, OPEN LINE, SUBS, and FILL without one were misprints.
+    SECT and SUBS are in parentheses, for counts. FNDNXT is the empty
+    string, a search for the last one. SPECINS is `ASC.`, a count being
+    its code. TOP and BOTTOM are BR and ER.
+  - Key 22 is "That key is not definable", the caret past the
+    command's end.
+  - CONTROL: A `TC.`, D `TD.`, E `TI.`, H `BL.`, I `TAB.`, J `DBW.`, K
+    `DEFK.`, L `^L.`, M `^M.`, R `REF.`, T `TADJSR.`, U `DBL.`, W
+    `REF.`, Z `EX.`. The rest (B, C, F, G, N to Q, S, V to Y) have none.
+  - GOLD and a letter: A, D, E, R, T, U, W, Z as their CONTROL forms,
+    the rest none. GOLD `a` is GOLD A: the letter's case doesn't
+    count. No GOLD CONTROL key, no GOLD and punctuation, no GOLD
+    DELETE. DELETE is `D-C.`.
+  - FUNCTION (the LK201's, out of scope): 1 FIND, 2 `PASTE.`, 3
+    `CUTSR.`, 4 `SEL.`, 5 `(-16L).`, 6 `(+16L).`, 24 `BL.`, 25 `DBW.`,
+    28 `HELP.`, 29 `.`.
+  - SHOW KEYPAD `keypad`, REPEAT `repeat`, AUTOREPEAT `autorepeat`,
+    PROMPT KEYPAD empty, WRAP `nowrap`, SEARCH `general begin
+    unbounded`.
+  - FIND's `^@` is two printing characters in SHOW KEY's line. Whether
+    the definition holds a NUL that SHOW KEY shows so, or a caret and
+    an at sign, the capture can't tell. edt170b's F01 shows how FIND
+    behaves, which is what matters.
+- **DEFINE KEY refuses none of the manual's keys** (K02). CONTROL C, O,
+  P, Q, S, X, Y, and `[`, GOLD `-`, and GOLD CONTROL C and Y are all
+  taken, and SHOW KEY shows each definition. (govax drops CONTROL C and
+  Y, Phase 167's choice, unconfirmed then.) Whether such a key can be
+  pressed is the terminal driver's matter. Also:
+  - RESET and GOLD are taken inside a longer definition (`SEL RESET`,
+    `W GOLD`) and shown as given. An empty definition is taken and shown
+    as an empty line.
+  - GOLD `!` unquoted is "That key is not definable", the caret under
+    the `!`, in DEFINE KEY and SHOW KEY alike. GOLD `"!"` is the key
+    `!`.
+  - Key 20 (GOLD) and GOLD 20 can be defined. The linked keys are kept
+    under their CONTROL names (CONTROL H, I, J, M).
+- **Moves** (M01 to M03). Each matched the manual:
+  - WORD, CHAR, EOL, and LINE go by the direction. EOL backward goes to
+    the previous line's end, and LINE backward to the line's start,
+    then the previous one's. BACKSPACE goes to the line's start, or the
+    previous line's start if already there.
+  - RIGHT on a terminator goes to the next line's start. LEFT at a
+    start goes to the previous terminator.
+  - DOWN and UP keep column 20 across a 9-character line (the cursor on
+    its terminator) and an empty one, back to 20 on a long line. A LEFT
+    between them reset the column to the cursor's.
+  - CHAR or WORD at `[EOB]`: BEL and "Advance past bottom of buffer"
+    on row 24 in reverse video, the cursor kept. BACKUP CHAR or LINE at
+    the top: "Backup past top of buffer". The next key clears rows 23
+    and 24 (`ESC [23H ESC [J`).
+  - SECT went 1, 17, 33, 49 (each on row 15), then to `[EOB]` with
+    "Advance past bottom of buffer", as nokeypad's D past the end did.
+    Backward it went 61, 45, 29, 13 (row 8), then to the top with
+    "Backup past top of buffer". The window follows Phase 169's rule.
+  - PAGE (PAGETOP) put line 12's form feed at the window's top, the
+    cursor after it (1,5). Line 40's form feed went to row 15: TOP
+    didn't move it, too few lines following. Then `[EOB]`, with no
+    message. Backward: line 40, line 12 (at the top), then the buffer's
+    start, again with no message.
+  - FILL with no select range: "No select range active".
+- **Deletes** (D01). Each matched the manual:
+  - DEL C, DEL W, and DEL L keep the cursor where it was. DELETE and
+    LINEFEED leave it where the text closed up.
+  - UND C, UND W, and UND L put the cursor on the restored text after
+    DEL C, DEL W, DEL L, and DEL EOL, and after it after DELETE,
+    LINEFEED, and Ctrl/U.
+  - DEL W on a line's last word leaves the terminator. LINEFEED on a
+    blank deletes the word before it, leaving two blanks. LINEFEED at a
+    word's start deletes the word before and its blank. LINEFEED at a
+    line's start joins the line to the one before, and UND W splits it
+    again.
+  - DEL EOL on a terminator joined the next line, here an empty one.
+    UND L restored only the terminator.
+  - Ctrl/U inside a line deleted to its start. At a line's start it
+    deleted the line above. Ctrl/X did what Ctrl/U does.
+- **Typed text and the inserting keys** (I01).
+  - Text goes in at the cursor, and the rest of the line is rewritten
+    after each key.
+  - RETURN inside a line splits it, the cursor on the moved character.
+    At a line's start RETURN makes an empty line above. At a line's end
+    it makes one below, with the cursor on it.
+  - DELETE at a line's start joins it to the line before.
+  - OPEN LINE inside a line splits it with the cursor on the new
+    terminator. At a line's start it makes an empty line with the
+    cursor on it.
+  - TAB with SET NOTAB inserts a tab, on an empty line and before a
+    line's text alike.
+  - Ctrl/L inserts a form feed, `<FF>`.
+  - **Ctrl/M (`^M.`) splits the line** as RETURN does, though its page
+    says it inserts a CR. So `^M` in a definition is a line break (as
+    OPEN LINE's `(^M-C).` needs). govax's `^c` inserts a CR byte for
+    `^M`, which this changes. What `^M` does typed at hardcopy change
+    mode's `C*` is unconfirmed.
+  - Text typed at `[EOB]` makes a line before it. Text typed past column
+    80 shows the diamond in column 80, the cursor there.
+- **GOLD and SPECINS** (I01).
+  - GOLD sends `ESC [?8l` (auto-repeat off) and draws nothing.
+  - Each digit after GOLD is echoed on row 24 from column 1, in
+    reverse video, with the terminal's cursor after it. DELETE erases
+    the last digit.
+  - A second GOLD draws nothing. Then CHAR, as SPECINS, inserted the
+    code (13 as `<CR>`, 252 as `<u">`), cleared rows 23 and 24, and put
+    the cursor after the character. A code of 300 is BEL and "Invalid
+    character code".
+  - GOLD 12 and CHAR (no second GOLD) moved the cursor 12 characters:
+    the count is shown for any key.
+- **SET WRAP in keypad mode** (I02, SET WRAP 30). A character typed in
+  a column past the wrap column breaks the line, as the typing goes:
+  - The break is after the last blank before the cursor, and the text
+    after the break goes to a new line with the cursor. The blank stays
+    on the first line.
+  - `aaa ... ggg ` then `hhh`: the `h` in column 31 moved `hhh` to the
+    next line (cursor 8,4). Line 7 kept 30 columns (`ggg h` and `hh`
+    were in 29 and 30).
+  - 40 letters with no blank weren't broken. A blank typed in column 41
+    broke after itself, the next letters starting a new line.
+  - Inside a line, `QQQ` and ` RR ` typed from column 10 didn't break
+    it, though the line grew past 30, because the cursor stayed before
+    column 30. Typed on, the `S` that reached column 31 broke the line
+    after `RR `, the rest of the old line going with it.
+  - So the rule is the cursor's column, not the line's length. It
+    differs from nokeypad's insert state, which breaks once at the
+    insert's end (Phase 169's Decision 7).
+- **Auto-repeat.** Each keypad key and arrow is drawn between `ESC
+  [?8l` and `ESC [?8h`, as edt169's K01 showed. Control keys (BACKSPACE,
+  Ctrl/U) and typed text aren't.
+- **Leaving.** Ctrl/Z sends `ESC >` and leaves as EX does, line mode's
+  prompt on row 24. Its CR is missing after some keys (I01's last
+  DELETE, a long typed line, I02's typing): `LF *` rather than `LF CR
+  *`. That is the terminal driver dropping the prompt's CR when it
+  believes the cursor is in column 1, by its own count of what was
+  written, which escape sequences confuse (unconfirmed, as Phase 169's
+  Cancel notices were). The screen is the same either way.
+
 ## Where things stand
 
-Subtask 1 is under way: the survey is written and `testdata/edt170`'s
-three scripts are ready for the author to run on the simh VAX. Their
-captures go in `testdata/edt170/vax/`; reading them finishes the
-subtask.
+Subtask 1 is under way: the survey is written, and the first of
+`testdata/edt170`'s three captures is read ("The first part"). The
+second and third are being run on the simh VAX; reading them and
+rewriting subtasks 2 to 10 finishes the subtask.
 
 ## Progress log
 
@@ -382,3 +555,11 @@ subtask.
     (11 cases), `edt170b.script` (9), and `edt170c.script` (9), with its
     README. All three parse.
   - Waiting for the author's run on the simh VAX.
+- The author ran `edt170.script`: `vax/edt170.capture`, three failed
+  waits, all the CR missing from line mode's prompt after Ctrl/Z, which
+  cost nothing. Read it and wrote "The first part": every preset's
+  definition, DEFINE KEY refusing none of the manual's keys (govax's
+  dropping of CONTROL C and Y to go), GOLD `!` unquoted refused, the
+  moves, deletes, and undeletes as the manual has them, Ctrl/M as a
+  line break, the GOLD count on row 24, SPECINS, and SET WRAP breaking
+  as text is typed past the wrap column.
