@@ -185,6 +185,25 @@ remove can be done again. Files other keys name outside the root are
 kept. The printers' queue directories, in the temporary directory, are
 left to the host's cleaning.
 
+**Decision 10 — a profile copied from another** (the author's request,
+2026-12-12). `govax -p NEW config copy OLD` gives NEW a copy of OLD's
+settings, so a new profile can start from a curated one. It is
+gopackages' (`settings.CopyProfile`, `config copy`, v0.1.8): the active
+profile's items are replaced by a copy of OLD's, its name and
+description kept, nothing but the settings copied; a profile with
+settings of its own is replaced only with `--force` (so a slip of `-p`
+can't overwrite a curated profile), and a profile can't be copied onto
+itself. An application's `CopyHook` (`OnCopyProfile`, the author's
+choice of design) sees the items first and returns those to store.
+govax's leaves out `vax.root` (the two would be one system) and a key
+naming one of the system's own files (`vax.default.system.file`,
+`vax.authorization.file`, `vax.queue.file`, `vax.multiuser.hostkey`,
+`vax.default.volume.file`) by an absolute path or one from `~/`, which
+the copy would share; each with `%GOVAX-I-NOTCOPIED`. A relative path is
+copied, since it is from the new root; `none` too. Keys naming things
+two systems may share (a printer's queue directory, the editor's
+scratch directory, a startup procedure, `vax.path`) are copied.
+
 ## Questions for the author
 
 1. Should the printers' default queue directories
@@ -220,6 +239,10 @@ left to the host's cleaning.
    gopackages, tagged v0.1.7 and pushed; govax on it, with
    `cmd/govax/rootdelete.go`, ROOTDELETED, ROOTKEPT, ROOTNOTDEL; tests;
    the documents (done 2026-12-12).
+7. A profile copied from another (Decision 10): `config copy` and its
+   hook in gopackages, tagged v0.1.8 and pushed; govax on it, with
+   `cmd/govax/rootcopy.go` and NOTCOPIED; tests; the documents (done
+   2026-12-12).
 
 ## Progress log
 
@@ -291,6 +314,20 @@ left to the host's cleaning.
 
 - **2026-12-12** — The author's hands-on check of the new build (the
   checks at the end of this document): it all worked as described.
+
+- **2026-12-12** — Subtask 7, at the author's request: gopackages'
+  `settings.CopyProfile` and `config copy NAME [--force]`, with
+  `OnCopyProfile` (`copy_test.go` there; the first draft of the test
+  wrote a key with `Set`, which also makes it a session-wide override
+  that `Exists` sees, so the test reads the profile's own `Items`);
+  committed as "config: copy, a profile's settings from another, with a
+  hook", tagged v0.1.8, pushed. govax is on v0.1.8, and `main`
+  registers `copyProfileSettings`. Checked by hand with `HOME` a
+  scratch directory: a default profile with a prompt, a quantum,
+  `vax.root`, and `~/work.dsk` copied to `testing` with two NOTCOPIED
+  (the root and the work volume) and the other two keys; a second copy
+  refused without `--force` and done with it; a copy onto itself and of
+  a missing profile refused with gopackages' messages.
 
 ## Where things stand
 

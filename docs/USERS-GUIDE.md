@@ -2266,6 +2266,7 @@ govax --profile test config set vax.quantum=50     set a key in "test"
 govax --profile test                               run govax with "test"
 govax config list                                  list the profiles
 govax --profile test config set-description "For the test suite"
+govax --profile test config copy default           copy the settings of "default" into "test"
 govax config remove test                           delete the "test" profile
 ```
 
@@ -2346,8 +2347,27 @@ govax config remove scratch             delete it and its files when you're done
 ```
 
 A test system starts with the SYSTEM and DEFAULT accounts, as a new
-govax does, and copies none of the settings of the default profile. Set
-the keys that it needs with `govax --profile scratch config set`.
+govax does. A new profile has no settings. To start it with the
+settings of a profile that you have already set up, copy them:
+
+```text
+$ govax --profile testing config copy default
+%GOVAX-I-NOTCOPIED, vax.default.volume.file not copied, so that the profiles don't share "~/work.dsk"
+Configuration default copied to testing
+```
+
+`config copy` replaces the settings of the active profile (the one
+`--profile` names) with those of the named profile. It copies only the
+settings, never the files of the other profile's system. It leaves out
+`vax.root`, and any key that names one of the system's own files (the
+system volume, the authorization file, the queue file, the SSH host
+key, or the default volume) by an absolute path or a path from `~/`,
+because the copy would then share that file with the original. It
+reports each key that it leaves out, and you can set it yourself if you
+do want the two systems to share the file. A relative path is copied,
+because it is from the new profile's root directory. If the active
+profile already has settings, `config copy` refuses to replace them
+unless you add `--force`.
 
 #### Files from an earlier govax
 

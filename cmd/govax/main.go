@@ -83,6 +83,10 @@ func main() {
 	// the root is in its default place (rootdelete.go).
 	govaxApp.OnDeleteProfile(deleteProfileRoot(os.Stdout))
 
+	// "govax config copy NAME" leaves out what would make two profiles
+	// share a system (rootcopy.go).
+	govaxApp.OnCopyProfile(copyProfileSettings(os.Stdout))
+
 	govaxApp.Action = consoleCmd
 
 	err := govaxApp.Run(grammar, os.Args)

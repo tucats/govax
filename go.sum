@@ -4,6 +4,8 @@ github.com/tucats/gopackages v0.1.6 h1:jZTyJ+0XH/jrjhL5YlbvVqr85PTVk/zoq9VVKeuJj
 github.com/tucats/gopackages v0.1.6/go.mod h1:H32TWAvZl6BNJoMYpLZzGlf+8mK3O3SuaYIf0JFbQsY=
 github.com/tucats/gopackages v0.1.7 h1:m2wO1lV2Tfu3Y7KunQDDeWxNaeJtb96Ge442tOVd7/4=
 github.com/tucats/gopackages v0.1.7/go.mod h1:H32TWAvZl6BNJoMYpLZzGlf+8mK3O3SuaYIf0JFbQsY=
+github.com/tucats/gopackages v0.1.8 h1:D/zTw+xJwsdFQ99Eq0KwZue5nnaE1RFJotRRz8gp2+k=
+github.com/tucats/gopackages v0.1.8/go.mod h1:H32TWAvZl6BNJoMYpLZzGlf+8mK3O3SuaYIf0JFbQsY=
 github.com/tucats/ods2 v0.1.36 h1:efzN3LLvGzhdSMmaodHF72y9oiS5mR7wGLKvpQiAoEQ=
 github.com/tucats/ods2 v0.1.36/go.mod h1:8gg/Z6UrtuxomU1KlQNam+nB47KGEdfy5QkizQWqUxU=
 github.com/tucats/ods2 v0.1.37 h1:8Lej+W9IXBfSPt3WXH8kX5witoSJnEXZ+BGXmCMyAO0=

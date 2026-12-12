@@ -11,6 +11,13 @@
        govax config delete KEY         Remove a setting, so its default
                                        applies again.
        govax config list               List the profiles.
+       govax config copy NAME          Replace the settings of this
+                                       profile with a copy of those of
+                                       profile NAME (--force if it has
+                                       settings already).  vax.root and
+                                       keys that would make the two
+                                       systems share a file are left
+                                       out.
        govax config remove NAME        Delete a profile, and its root
                                        directory if that is in its
                                        default place (HELP CONFIG

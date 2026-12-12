@@ -6897,7 +6897,11 @@ manager's lock, when it stops before it makes anything
 with the profile's settings before `govax config remove` deletes the
 profile. It deletes a root in its default place, unless a session holds
 its locks, keeps one that `vax.root` names, and stops the delete if it
-fails (`cmd/govax/rootdelete.go`).
+fails (`cmd/govax/rootdelete.go`). Likewise `govax config copy`, which
+copies one profile's settings into another, calls `copyProfileSettings`
+(`OnCopyProfile`), which leaves out `vax.root` and a key that names one
+of the system's files by a path that doesn't depend on the root, so that
+the copy is a system of its own (`cmd/govax/rootcopy.go`).
 
 `run` then makes the console (`console.New`), which is two things over one
 machine: a `machine.Machine` (`NewMachine`, `machine/machine.go`) and DCL's

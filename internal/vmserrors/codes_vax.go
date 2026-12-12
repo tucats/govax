@@ -202,6 +202,7 @@ const (
 	vaxRootDeleted
 	vaxRootKept
 	vaxRootNotDel
+	vaxNotCopied
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -491,6 +492,10 @@ const (
 	GOVAX_ROOTDELETED = GOVAXFacility<<FacilityPosition | vaxRootDeleted<<MessagePosition | StatusInfo
 	GOVAX_ROOTKEPT    = GOVAXFacility<<FacilityPosition | vaxRootKept<<MessagePosition | StatusInfo
 	GOVAX_ROOTNOTDEL  = GOVAXFacility<<FacilityPosition | vaxRootNotDel<<MessagePosition | StatusError
+
+	// A key "govax config copy" leaves out, so that the two profiles
+	// don't share a root or a file of the system's.
+	GOVAX_NOTCOPIED = GOVAXFacility<<FacilityPosition | vaxNotCopied<<MessagePosition | StatusInfo
 )
 
 func init() {
@@ -633,4 +638,5 @@ func init() {
 	DefineMessage(GOVAX_ROOTDELETED, GOVAXFacility, "ROOTDELETED", "host root directory !S deleted")
 	DefineMessage(GOVAX_ROOTKEPT, GOVAXFacility, "ROOTKEPT", "host root directory !S kept, since vax.root names it")
 	DefineMessage(GOVAX_ROOTNOTDEL, GOVAXFacility, "ROOTNOTDEL", "host root directory !S was not deleted")
+	DefineMessage(GOVAX_NOTCOPIED, GOVAXFacility, "NOTCOPIED", "!S not copied, so that the profiles don't share !S")
 }
