@@ -1,0 +1,808 @@
+# script testdata/edt171/edt171d.script started
+# 23 SET KEYDELAY 50
+# 24 SET TIMEOUT 20
+# 25 SET FAILURE CONTINUE
+# 26 INTERACT "Boot VMS (or find it at DCL), log in as SYSTEM, then at the $ prompt"
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax.conf-2> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 12-DEC-2026 13:54:00.32
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:54:02.93  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:54:02.93  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:54:02.93  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;89<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:54:02.93  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;89
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:54:03.12  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:54:03.12  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:54:03.12  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:54:03.12  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:54:03.33  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:54:08.67  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:54:08.71  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               12-DEC-2026 13:54:08.71
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 12-DEC-2026 13:54:08.78
+|
+|   Accounting information:
+|   Buffered I/O count:            1517         Peak working set size:     785
+|   Direct I/O count:               624         Peak page file size:      5017
+|   Page faults:                   8376         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.62   Elapsed time:     0 00:00:08.47<CR><BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+| <CR>Username: system
+| <CR>Password:<SP>
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Saturday, 12-DEC-2026 13:40
+:     Last non-interactive login on Friday, 11-DEC-2026 18:35<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+| <NUL>$<SP>
+| <NUL>$<SP>
+: <NUL>$<SP>
+# the operator handed the keyboard back
+# 28 NOTE "CASE S05 the terminal and the directory; the journals edt171's run left"
+# 29 TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+| SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24
+: <ESC>[?3l<ESC>><CR><NUL>$<SP>
+# 30 WAIT "<NUL>$ "
+# 31 TYPE "SET CONTROL=Y"
+| SET CONTROL=Y
+: <CR><NUL>$<SP>
+# 32 WAIT "<NUL>$ "
+# 33 TYPE "SET NOCONTROL=T"
+| SET NOCONTROL=T
+: <CR><NUL>$<SP>
+# 34 WAIT "<NUL>$ "
+# 35 TYPE "SET DEFAULT SYS$SYSDEVICE:[EDT171]"
+| SET DEFAULT SYS$SYSDEVICE:[EDT171]
+: <CR><NUL>$<SP>
+# 36 WAIT "<NUL>$ "
+# 37 TYPE "DIRECTORY/SIZE=ALL *.JOU"
+| DIRECTORY/SIZE=ALL *.JOU
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| LETTER.JOU;3               1/3     <SP>
+| LETTER.JOU;2               0/3     <SP>
+| LETTER.JOU;1               0/3     <SP>
+|
+| Total of 3 files, 1/9 blocks.
+: <CR><NUL>$<SP>
+# 38 WAIT "<NUL>$ "
+# 39 TYPE "DELETE/NOLOG *.JOU;*"
+| DELETE/NOLOG *.JOU;*
+: <CR><NUL>$<SP>
+# 40 WAIT "<NUL>$ "
+# 41 TYPE "CREATE BLANK.EDT"
+: CREATE BLANK.EDT
+# 42 SLEEP 0.5
+|
+# 43 TYPE "SET WRAP 73"
+: SET WRAP 73
+# 44 TYPE ""
+# 45 TYPE ""
+# 46 TYPE "SHOW WRAP"
+|
+|
+|
+: SHOW WRAP
+# 47 SLEEP 1
+|
+# 48 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 49 WAIT "<NUL>$ "
+# 50 TYPE "CREATE BLANK2.EDT"
+: CREATE BLANK2.EDT
+# 51 SLEEP 0.5
+|
+# 52 TYPE "SET VERIFY"
+: SET VERIFY
+# 53 TYPE "SET WRAP 74"
+|
+: SET WRAP 74
+# 54 TYPE ""
+# 55 TYPE "TYPE ."
+|
+|
+: TYPE .
+# 56 TYPE ""
+# 57 SLEEP 1
+|
+|
+# 58 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 59 WAIT "<NUL>$ "
+# 61 NOTE "CASE M09 edt171's M06 again: INCLUDE a macro, DEFINE MACRO, back to MAIN, run it; SET VERIFY with it"
+# 62 TYPE "EDIT/EDT/NOCOMMAND LETTER.TXT;1"
+| EDIT/EDT/NOCOMMAND LETTER.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 63 WAIT "<CR>*"
+# 64 TYPE "INCLUDE MNH.MAC =MNH"
+| INCLUDE MNH.MAC =MNH
+: <CR>*
+# 65 WAIT "<CR>*"
+# 66 TYPE "DEFINE MACRO MNH"
+| DEFINE MACRO MNH
+: <CR>*
+# 67 WAIT "<CR>*"
+# 68 TYPE "FIND =MAIN"
+| FIND =MAIN
+: <CR>*
+# 69 WAIT "<CR>*"
+# 70 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR> MNH    1       lines
+| =MAIN   1*      lines
+|  PASTE  No      lines
+: <CR>*
+# 71 WAIT "<CR>*"
+# 72 TYPE "MNH"
+| MNH
+: <CR>*
+# 73 WAIT "<CR>*"
+# 74 TYPE "SET VERIFY"
+| SET VERIFY
+: <CR>*
+# 75 WAIT "<CR>*"
+# 76 TYPE "MNH"
+| MNH
+| <CR>INSERT ;Merrimack, NH 03054
+|
+: <CR>*
+# 77 WAIT "<CR>*"
+# 78 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.1     Merrimack, NH 03054
+|     0.2     Merrimack, NH 03054
+|     1       Dear Mr. Cortland,
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       It should reach you by Friday.
+| [EOB]
+: <CR>*
+# 79 WAIT "<CR>*"
+# 80 TYPE "TYPE BUFFER MNH"
+| TYPE BUFFER MNH
+| <CR>    1       INSERT ;Merrimack, NH 03054
+| [EOB]
+: <CR>*
+# 81 WAIT "<CR>*"
+# 82 TYPE "SET NOVERIFY"
+| SET NOVERIFY
+: <CR>*
+# 83 WAIT "<CR>*"
+# 84 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 85 WAIT "<NUL>$ "
+# 87 NOTE "CASE M10 edt171's M07 again: the macro from keypad mode's COMMAND and nokeypad's EXT, from MAIN"
+# 88 TYPE "EDIT/EDT/NOCOMMAND LETTER.TXT;1"
+| EDIT/EDT/NOCOMMAND LETTER.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 89 WAIT "<CR>*"
+# 90 TYPE "INCLUDE MNH.MAC =MNH"
+| INCLUDE MNH.MAC =MNH
+: <CR>*
+# 91 WAIT "<CR>*"
+# 92 TYPE "DEFINE MACRO MNH"
+| DEFINE MACRO MNH
+: <CR>*
+# 93 WAIT "<CR>*"
+# 94 TYPE "FIND =MAIN"
+| FIND =MAIN
+: <CR>*
+# 95 WAIT "<CR>*"
+# 96 TYPE "CHANGE"
+| CHANGE
+: <ESC>\<ESC><LT><ESC>[?6l<ESC>[m<ESC>)0<ESC>[4l
+: <ESC>[H<ESC>[?3l
+: <ESC>[;22r
+: <ESC>[H<ESC>=
+| <ESC>[JDear Mr. Cortland,
+| Thank you for your letter of the fourth.
+| The shipment left Maynard on Tuesday.
+| It should reach you by Friday.
+: [EOB]
+: <ESC>[H
+# 97 WAIT QUIET 2
+# 98 SCREEN
+# SCREEN 80x24, cursor 1,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Dear Mr. Cortland,                                                              |
+#    2 |Thank you for your letter of the fourth.                                        |
+#    3 |The shipment left Maynard on Tuesday.                                           |
+#    4 |It should reach you by Friday.                                                  |
+#    5 |[EOB]                                                                           |
+#    6 |                                                                                |
+#    7 |                                                                                |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 99 KEY PF1 KP7
+: <ESC>[?8l<ESC>[7m
+: <ESC>[23H
+: <ESC>[KCommand:<SP>
+# 100 WAIT QUIET 1
+# 101 SEND "MNH"
+: <ESC>[?8hMNH
+# 102 WAIT QUIET 1
+# 103 KEY ENTER
+: <ESC>[?8l
+: <ESC>[23H
+: <ESC>[;24r
+: <ESC>[24H<ESC>[m
+: <ESC>[;22r
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[22A
+| <ESC>MMerrimack, NH 03054
+: <ESC>[?8h
+# 104 WAIT QUIET 2
+# 105 SCREEN
+# SCREEN 80x24, cursor 2,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Merrimack, NH 03054                                                             |
+#    2 |Dear Mr. Cortland,                                                              |
+#    3 |Thank you for your letter of the fourth.                                        |
+#    4 |The shipment left Maynard on Tuesday.                                           |
+#    5 |It should reach you by Friday.                                                  |
+#    6 |[EOB]                                                                           |
+#    7 |                                                                                |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 106 KEY PF1 KP7
+: <ESC>[?8l<ESC>[7m
+: <ESC>[23H
+: <ESC>[KCommand:<SP>
+# 107 WAIT QUIET 1
+# 108 SEND "SET VERIFY"
+: <ESC>[?8hSET VERIF
+# 109 KEY ENTER
+: Y<ESC>[?8l
+: <ESC>[23H
+: <ESC>[;24r
+: <ESC>[24H<ESC>[m
+: <ESC>[;22r
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[21A<ESC>[?8h
+# 110 WAIT QUIET 2
+# 111 KEY PF1 KP7
+: <ESC>[?8l<ESC>[7m
+: <ESC>[23H
+: <ESC>[KCommand:<SP>
+# 112 WAIT QUIET 1
+# 113 SEND "MNH"
+: <ESC>[?8hMNH
+# 114 WAIT QUIET 1
+# 115 KEY ENTER
+: <ESC>[?8l
+| <ESC>[23H<CR>INSERT ;Merrimack, NH 03054
+: <CR>
+: <ESC>[;24r
+: <ESC>[24H<ESC>[m
+: <ESC>[;22r
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[21A
+: <ESC>[2;22r<LF>
+: <ESC>MMerrimack, NH 03054
+: <ESC>[;22r
+: <ESC>[2B<ESC>[?8h
+# 116 WAIT QUIET 2
+# 117 SCREEN
+# SCREEN 80x24, cursor 3,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Merrimack, NH 03054                                                             |
+#    2 |Merrimack, NH 03054                                                             |
+#    3 |Dear Mr. Cortland,                                                              |
+#    4 |Thank you for your letter of the fourth.                                        |
+#    5 |The shipment left Maynard on Tuesday.                                           |
+#    6 |It should reach you by Friday.                                                  |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 118 KEY RETURN
+: <ESC>[3;22r
+: <ESC>[2B
+: <ESC>M
+: <ESC>[;22r
+: <ESC>[3B
+# 119 WAIT QUIET 2
+# 120 SCREEN
+# SCREEN 80x24, cursor 4,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Merrimack, NH 03054                                                             |
+#    2 |Merrimack, NH 03054                                                             |
+#    3 |                                                                                |
+#    4 |Dear Mr. Cortland,                                                              |
+#    5 |Thank you for your letter of the fourth.                                        |
+#    6 |The shipment left Maynard on Tuesday.                                           |
+#    7 |It should reach you by Friday.                                                  |
+#    8 |[EOB]                                                                           |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 121 KEY CTRL/Z
+: <ESC>>
+: <ESC>[;24r
+: <ESC>[24H<LF>
+|
+: *
+# 122 WAIT "<CR>*"
+# FAILED at line 122: "<CR>*" not seen within 20 seconds
+# 123 TYPE "SET NOVERIFY"
+| SET NOVERIFY
+: <CR>*
+# 124 WAIT "<CR>*"
+# 125 TYPE "SET NOKEYPAD"
+| SET NOKEYPAD
+: <CR>*
+# 126 WAIT "<CR>*"
+# 127 TYPE "CHANGE"
+| CHANGE
+: <ESC>\<ESC><LT><ESC>[?6l<ESC>[m<ESC>)0<ESC>[4l
+: <ESC>[H<ESC>[?3l
+: <ESC>[;22r
+: <ESC>[H<ESC>>
+| <ESC>[JMerrimack, NH 03054
+: Merrimack, NH 03054
+| <ESC>[4HDear Mr. Cortland,
+| Thank you for your letter of the fourth.
+| The shipment left Maynard on Tuesday.
+| It should reach you by Friday.
+: [EOB]
+: <ESC>[4H
+# 128 WAIT QUIET 2
+# 129 SCREEN
+# SCREEN 80x24, cursor 4,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Merrimack, NH 03054                                                             |
+#    2 |Merrimack, NH 03054                                                             |
+#    3 |                                                                                |
+#    4 |Dear Mr. Cortland,                                                              |
+#    5 |Thank you for your letter of the fourth.                                        |
+#    6 |The shipment left Maynard on Tuesday.                                           |
+#    7 |It should reach you by Friday.                                                  |
+#    8 |[EOB]                                                                           |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 130 TYPE "EXT MNH"
+: <ESC>[7m
+: <ESC>[23HEXT MNH
+: <ESC>[;24r
+: <ESC>[24H<ESC>[m
+: <ESC>[;22r
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[19A
+: <ESC>[4;22r
+: <ESC>[3B
+: <ESC>MMerrimack, NH 03054
+: <ESC>[;22r
+: <ESC>[4B
+# 131 WAIT QUIET 2
+# 132 SCREEN
+# SCREEN 80x24, cursor 5,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Merrimack, NH 03054                                                             |
+#    2 |Merrimack, NH 03054                                                             |
+#    3 |                                                                                |
+#    4 |Merrimack, NH 03054                                                             |
+#    5 |Dear Mr. Cortland,                                                              |
+#    6 |Thank you for your letter of the fourth.                                        |
+#    7 |The shipment left Maynard on Tuesday.                                           |
+#    8 |It should reach you by Friday.                                                  |
+#    9 |[EOB]                                                                           |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 133 KEY RETURN
+: <ESC>[7m<ESC>[m
+# 134 WAIT QUIET 2
+# 135 SCREEN
+# SCREEN 80x24, cursor 5,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Merrimack, NH 03054                                                             |
+#    2 |Merrimack, NH 03054                                                             |
+#    3 |                                                                                |
+#    4 |Merrimack, NH 03054                                                             |
+#    5 |Dear Mr. Cortland,                                                              |
+#    6 |Thank you for your letter of the fourth.                                        |
+#    7 |The shipment left Maynard on Tuesday.                                           |
+#    8 |It should reach you by Friday.                                                  |
+#    9 |[EOB]                                                                           |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 136 TYPE "EX"
+: <ESC>[7m
+: <ESC>[23HEX
+: <ESC>[;24r<ESC>[m
+: <ESC>[24H<LF>
+: <CR>*
+# 137 WAIT "<CR>*"
+# 138 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.1     Merrimack, NH 03054
+|     0.2     Merrimack, NH 03054
+|     0.3    <SP>
+|     0.4     Merrimack, NH 03054
+|     1       Dear Mr. Cortland,
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       It should reach you by Friday.
+| [EOB]
+: <CR>*
+# 139 WAIT "<CR>*"
+# 140 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 141 WAIT "<NUL>$ "
+# 143 NOTE "CASE C15 the status a startup file's QUIT and a missing /COMMAND file leave"
+# 144 TYPE "WRITE SYS$OUTPUT F$MESSAGE(%X00038090)"
+| WRITE SYS$OUTPUT F$MESSAGE(%X00038090)
+| <CR>%CLI-W-IVVERB, unrecognized command verb - check validity and spelling
+: <CR><NUL>$<SP>
+# 145 WAIT "<NUL>$ "
+# 146 TYPE "EDIT/EDT/COMMAND=QUIT LETTER.TXT;1"
+| EDIT/EDT/COMMAND=QUIT LETTER.TXT;1
+|
+|     1       Dear Mr. Cortland,
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 147 WAIT "<NUL>$ "
+# 148 TYPE "WRITE SYS$OUTPUT $STATUS, "" "", F$MESSAGE($STATUS)"
+| WRITE SYS$OUTPUT $STATUS, " ", F$MESSAGE($STATUS)
+| <CR>%X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 149 WAIT "<NUL>$ "
+# 150 TYPE "DIRECTORY *.JOU"
+| DIRECTORY *.JOU
+| <CR>%DIRECT-W-NOFILES, no files found
+: <CR><NUL>$<SP>
+# 151 WAIT "<NUL>$ "
+# 152 TYPE "DELETE/NOLOG *.JOU;*"
+| DELETE/NOLOG *.JOU;*
+| <CR>%DELETE-W-SEARCHFAIL, error searching for SYS$SYSDEVICE:[EDT171]*.JOU;*
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 153 WAIT "<NUL>$ "
+# 155 NOTE "CASE C16 blank lines in a startup file"
+# 156 TYPE "EDIT/EDT/COMMAND=BLANK LETTER.TXT;1"
+| EDIT/EDT/COMMAND=BLANK LETTER.TXT;1
+| <CR>    2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+| 73
+|     3       The shipment left Maynard on Tuesday.
+: <CR>*
+# 157 WAIT "<CR>*"
+# 158 TYPE "TYPE ."
+| TYPE .
+| <CR>    3       The shipment left Maynard on Tuesday.
+: <CR>*
+# 159 WAIT "<CR>*"
+# 160 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 161 WAIT "<NUL>$ "
+# 162 TYPE "EDIT/EDT/COMMAND=BLANK2 LETTER.TXT;1"
+| EDIT/EDT/COMMAND=BLANK2 LETTER.TXT;1
+| <CR>SET WRAP 74
+|
+|     2       Thank you for your letter of the fourth.
+| TYPE .
+|     2       Thank you for your letter of the fourth.
+|
+|     3       The shipment left Maynard on Tuesday.
+|
+|     3       The shipment left Maynard on Tuesday.
+: <CR>*
+# 163 WAIT "<CR>*"
+# 164 TYPE "TYPE ."
+| TYPE .
+| <CR>    3       The shipment left Maynard on Tuesday.
+: <CR>*
+# 165 WAIT "<CR>*"
+# 166 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 167 WAIT "<NUL>$ "
+# 169 NOTE "CASE M11 edt171's M08 again: a macro that calls itself, then $STATUS and the journal"
+# 170 TYPE "EDIT/EDT/NOCOMMAND LETTER.TXT;1"
+| EDIT/EDT/NOCOMMAND LETTER.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 171 WAIT "<CR>*"
+# 172 TYPE "FIND =LOOP"
+| FIND =LOOP
+: <CR>*
+# 173 WAIT "<CR>*"
+# 174 TYPE "INSERT;INSERT;a line from LOOP"
+| INSERT;INSERT;a line from LOOP
+| <CR>[EOB]
+: <CR>*
+# 175 WAIT "<CR>*"
+# 176 TYPE "INSERT;LOOP"
+| INSERT;LOOP
+| <CR>[EOB]
+: <CR>*
+# 177 WAIT "<CR>*"
+# 178 TYPE "DEFINE MACRO LOOP"
+| DEFINE MACRO LOOP
+: <CR>*
+# 179 WAIT "<CR>*"
+# 180 TYPE "FIND =MAIN"
+| FIND =MAIN
+: <CR>*
+# 181 WAIT "<CR>*"
+# 182 TYPE "LOOP"
+| LOOP
+# 183 WAIT QUIET 5
+# 184 TYPE "WRITE SYS$OUTPUT $STATUS, "" "", F$MESSAGE($STATUS)"
+| <CR><NUL>$ WRITE SYS$OUTPUT $STATUS, " ", F$MESSAGE($STATUS)
+| <CR>%X1000043C %SYSTEM-F-OPCDEC, opcode reserved to Digital fault at PC=!XL, PSL=!XL
+: <CR><NUL>$<SP>
+# 185 WAIT QUIET 3
+# 186 TYPE "DIRECTORY/SIZE=ALL *.JOU"
+| DIRECTORY/SIZE=ALL *.JOU
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| LETTER.JOU;1               1/3     <SP>
+|
+| Total of 1 file, 1/3 blocks.
+: <CR><NUL>$<SP>
+# 187 WAIT QUIET 3
+# 188 TYPE "QUIT"
+| QUIT
+| <CR>%DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \QUIT\
+: <CR><NUL>$<SP>
+# 189 WAIT QUIET 3
+# 190 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 191 WAIT QUIET 3
+# 192 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 193 WAIT "<NUL>$ "
+# 194 TYPE "DELETE/NOLOG *.JOU;*"
+| DELETE/NOLOG *.JOU;*
+: <CR><NUL>$<SP>
+# 195 WAIT "<NUL>$ "
+# 196 TYPE "DIRECTORY"
+| DIRECTORY
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| A.EDT;1             B.EDT;1             BLANK.EDT;1         BLANK2.EDT;1      <SP>
+| CHAIN.EDT;1         CHAIN2.EDT;1        CHG.EDT;1           EDTINI.EDT;1      <SP>
+| ERR.EDT;1           INS.EDT;1           LETTER.TXT;1        LIB.DIR;1         <SP>
+| MEMO.EDT;1          MNH.MAC;1           MODE.EDT;1          QUIT.EDT;1        <SP>
+| SELF.EDT;1          SUB.DIR;1           VER.EDT;1          <SP>
+|
+| Total of 19 files.
+: <CR><NUL>$<SP>
+# 197 WAIT "<NUL>$ "
+# script testdata/edt171/edt171d.script ended, 1 failure

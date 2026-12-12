@@ -245,8 +245,10 @@ settles:
     `B.EDT`, `[.SUB]C`, a full name with a version). A missing one ends
     EDT before the input is read: `Command file does not exist`,
     `File name:NOSUCH` (no blank after the colon), `%RMS-E-FNF, file not
-    found`, `%EDT-F-EDITORABO, Editor aborted`; `$STATUS` `%X00038090`
-    (its message is C15's question). `/COMMAND` alone is the default
+    found`, `%EDT-F-EDITORABO, Editor aborted`. (The `$STATUS` the run
+    showed, `%X00038090`, is DCL's `%CLI-W-IVVERB`, from the QUIT the
+    script typed at DCL afterwards; edt171b's C17 asks again.) `/COMMAND`
+    alone is the default
     search; `/COMMAND=B/NOCOMMAND` reads none.
   - EDTSYS: the logical name as `B` found nothing (its default is
     `SYS$LIBRARY:.EDT`, unconfirmed: no `[EDT171.LIB]B.EDT` was tried) and
@@ -307,8 +309,9 @@ settles:
   CHANGE in a startup file says `Change mode can be entered only from a
   terminal` and goes on in line mode.
 - **QUIT in a startup file** (C12) ends EDT after the first line is
-  shown, with `$STATUS` `%X00038090`, leaving the journal (LETTER.JOU),
-  and nothing after it runs.
+  shown, and nothing after it runs. (C12's `$STATUS` was DCL's, as in
+  C03; C12's LETTER.JOU may have been an earlier case's: edt171d's C15
+  found `%X00000001` and no journal, and edt171b's C17 checks again.)
 - **Macros** (C13, M01 to M05):
   - A macro's name is a command only in full (`SINC`, `SIN`
     "Unrecognized command"), in any case (`sincy`); a word after it
@@ -346,12 +349,39 @@ settles:
   - A macro that calls itself (M08) ended EDT at once with no output,
     leaving the journal (M11 asks `$STATUS`).
 
+### The fourth part: `edt171d.capture`
+
+`edt171d.script`, run second. One failed wait (line 122), Ctrl/Z in
+keypad mode answered by `<LF>*` with no CR (Phase 170's finding), lost
+nothing. What it settles:
+
+- **A macro from MAIN** (M09): INCLUDE's buffer was current in M06, not
+  the macro's fault. Run from MAIN, MNH inserts its line above the
+  current one and says nothing; under SET VERIFY its line `INSERT
+  ;Merrimack, NH 03054` is written first.
+- **From keypad mode's COMMAND** (M10) the macro runs and its insert
+  shows on the screen; with SET VERIFY on, the verified line is written
+  on row 23, the command row, and cleared with it. From nokeypad's EXT
+  it runs with no "Press return to continue" (none is needed when there
+  is no output), and the RETURN after it was a nokeypad empty command.
+- **A startup file's QUIT** (C15) leaves `%X00000001`, and no journal.
+  `%X00038090` is `%CLI-W-IVVERB`: the first part's status was DCL's.
+- **Blank lines** (C16) in a startup file are RETURN: each moves to the
+  next line and shows it, whether or not SET VERIFY is on, and are never
+  verified. After the file the start shows the current line again (line
+  3 shown twice).
+- **A macro that calls itself** (M11) ends EDT with `%X1000043C`,
+  `%SYSTEM-F-OPCDEC` (reserved opcode fault, its message inhibited):
+  VMS's EDT overflows and faults. The journal (`LETTER.JOU;1`, 1 block)
+  is left. govax will not fault: a depth limit with a message of its
+  own, to be decided (unconfirmed by nature).
+
 ## Where things stand
 
-Subtask 1 is begun: the survey is written, the probe's first part has
-run (`vax/edt171.capture`, read above), and `edt171d.script` (the first
-part's lost cases and two questions it raised) is to run next, then
-`edt171b.script` and `edt171c.script`. Once their captures are in
+Subtask 1 is begun: the survey is written, the probe's first and
+fourth parts have run (`vax/edt171.capture`, `vax/edt171d.capture`, read
+above), and `edt171b.script` (with C17, added after the fourth part's
+run) and `edt171c.script` are to run next. Once their captures are in
 `vax/`, subtask 1 writes the decisions and rewrites subtasks 2 to 8.
 
 ## Progress log
@@ -391,3 +421,11 @@ part's lost cases and two questions it raised) is to run next, then
   and a RETURN after EXT's "Press return to continue"; `$STATUS`
   `%X00038090`'s message; blank lines in a startup file; M08 again with
   its `$STATUS`. It runs before `edt171b.script`.
+- The author ran `edt171d.script`: `vax/edt171d.capture`, one failed
+  wait that lost nothing. Read it and wrote "The fourth part": macros
+  from MAIN, COMMAND, and EXT; a startup file's QUIT leaves success and
+  no journal; blank lines as RETURN; a self-calling macro faults VMS's
+  EDT (OPCDEC). The first part's `%X00038090` was DCL's IVVERB, from the
+  script's own QUIT at DCL; corrected in "The first part", and
+  `edt171b.script` gained C17 to ask `$STATUS` after a missing
+  `/COMMAND` file again (550 statements, parses).

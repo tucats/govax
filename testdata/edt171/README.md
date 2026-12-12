@@ -111,6 +111,12 @@ but M06 and M07:
   message, leaving a journal. edt171d's M11 runs it again for
   `$STATUS`.
 
+## The fourth part's run (2026-12-12)
+
+`vax/edt171d.capture` has one failed wait (line 122): after Ctrl/Z in
+keypad mode VMS sends `<LF>*`, with no CR, as edt170's runs found, and
+the next command went in anyway. Nothing was lost.
+
 ## The files
 
 `edt171.script`'s S02 makes them all but EDTINI.EDT, which C02 copies
@@ -189,6 +195,7 @@ WRAP to its own number, so SHOW WRAP says which ran.
 | Case | What it does |
 | ---- | ------------ |
 | S03 | The terminal, the directory, old journals deleted; `[.SUB]OTHER.TXT`, `NOTYPE.`, ATTR.COM |
+| C17 | `$STATUS` and the journal after a missing `/COMMAND` file and after a startup file's QUIT (added after edt171d's run: the first part's `%X00038090` was DCL's IVVERB, from the QUIT the script typed at DCL) |
 | J01 | The journal while a session runs: DIRECTORY/SIZE and its attributes at the start and after a few commands; QUIT deletes it |
 | J02 | EXIT deletes it; EXIT/SAVE, QUIT/SAVE, and three Ctrl/Z keep it, each a new version; a session with old versions there, ended by QUIT |
 | J03 | The journal of a file in another directory, of a file with no type; `/JOURNAL=SAVE`, `=SAVE.XYZ`, `=[.SUB]`, `/JOURNAL` alone, `=.XJ` |
