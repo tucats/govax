@@ -3700,7 +3700,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     (AU, EN, PR, RE, TEX, a NO word's three letters but NOTA and NOTR, VER for
     VERSION; the entity names W, S, PAR, PAG; the prompt names only whole; SET
     TERMINAL's and SET CASE's words) are chosen; SET PROMPT is kept and shown, but
-    line mode still prompts with "*" and the insert state's blanks; SET ENTITY's
+    line mode still prompts with "*" and the insert state's blanks *(Resolved in
+    Phase 172: line mode, the insert state, `/QUERY`, and hardcopy change mode use
+    SET PROMPT's strings; see that phase's entry)*; SET ENTITY's
     string is kept as typed (`<CR>` typed is four characters); SET CURSOR with top
     and bottom equal is "Numeric value illegal", and SET LINES's most is the page
     less two; SET MODE CHANGE stays in line mode; SHOW KEY knows only the default
@@ -3944,3 +3946,21 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     semicolon too. Whether a verb DCL knows runs with a semicolon after it
     (`SHOW;TIME`) is unconfirmed; govax parses it as before.
 - **Status**: open.
+
+### [Phase 172] EDT's milestone and close-out
+
+- **Where**: `internal/edt` (`settings.go`); the oracles in `internal/multitest`.
+  The phase is `docs/planning/PHASE-172 - EDT milestone.md`; its probe of the rules
+  below is `testdata/edt172`'s `edt172p.script`.
+- **What**: rules chosen and unconfirmed:
+  - **SET PROMPT** (subtask 3): LINE, INSERT, INSERTN, QUERY, and HCCHANGE are
+    the prompts of line mode, the insert state, `/QUERY`, and hardcopy change mode.
+    Each is written after the read's CR, a CR LF at the string's start dropped
+    (the manual: a string without the pair gets it at its beginning), so a string
+    with the pair and one without give the same bytes. A string is kept as typed
+    (`<CR>` typed is four characters, as SET ENTITY's). The caret under an error
+    still counts the prompt as one column. The insert prompt isn't changed for
+    large line numbers (the manual says it is, without the rule). KEYPAD's and
+    NOKEYPAD's prompts are kept and shown, not used: the manual warns that a
+    prompt moving the cursor confuses the screen.
+- **Status**: open, for the probe's run.

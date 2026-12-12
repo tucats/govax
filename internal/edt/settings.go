@@ -3,6 +3,8 @@ package edt
 import (
 	"strconv"
 	"strings"
+
+	"github.com/tucats/govax/internal/edt/buffer"
 )
 
 // This file is SET and SHOW (the phase doc's Decision 5, from
@@ -92,8 +94,8 @@ type terminalSettings struct {
 // The entities, in Settings.Entities' order.
 var entityNames = []string{"WORD", "SENTENCE", "PARAGRAPH", "PAGE"}
 
-// The prompts SET PROMPT and SHOW PROMPT name, each a whole word
-// (unconfirmed: whether they may be shortened).
+// The prompts SET PROMPT and SHOW PROMPT name, each a whole word: the
+// manual says they cannot be abbreviated.
 var promptNames = []string{"LINE", "INSERT", "INSERTN", "QUERY", "KEYPAD", "NOKEYPAD", "HCCHANGE"}
 
 // defaultHelp is EDT's own help library, named so when the file can't be
@@ -119,7 +121,7 @@ func defaultSettings(width, height int) Settings {
 		Numbers:      true,
 		Prompts: map[string]string{
 			"LINE":     "\r\n*",
-			"INSERT":   "\r\n" + strings.Repeat(" ", 12),
+			"INSERT":   "\r\n" + strings.Repeat(" ", buffer.NumberColumns),
 			"INSERTN":  "\r\n",
 			"QUERY":    "\r\n?",
 			"KEYPAD":   "",
@@ -721,8 +723,13 @@ func promptName(sc *scanner) (string, *cmdError) {
 	return "", &cmdError{msg: errParameter, pos: at}
 }
 
-// setPrompt is SET PROMPT name "string": kept and shown (unconfirmed:
-// line mode goes on prompting with "*" and the insert state's blanks).
+// setPrompt is SET PROMPT name "string", which the manual (EDT-197) gives
+// for EDT's testing: the prompt read with in line mode (LINE), the insert
+// state (INSERT, or INSERTN under SET NONUMBERS), /QUERY (QUERY), and
+// hardcopy change mode (HCCHANGE), each written by prompt. KEYPAD's and
+// NOKEYPAD's are kept and shown, not used: the manual warns that a prompt
+// moving the cursor confuses the screen, and their defaults are empty
+// (govax's choice, DEVIATIONS.md).
 func (s *session) setPrompt(sc *scanner) *cmdError {
 	name, err := promptName(sc)
 	if err != nil {
@@ -741,6 +748,16 @@ func (s *session) setPrompt(sc *scanner) *cmdError {
 	s.set.Prompts[name] = text
 
 	return nil
+}
+
+// prompt is the prompt named name as a read writes it, after the read's
+// lead. Each default begins with CR LF (G01's SHOW PROMPT), and the
+// manual says a string given without the pair gets it at its beginning:
+// line mode's lead (output.go), a CR, stands for the pair, so the prompt
+// is the string after it, with it or without (unconfirmed: the bytes of a
+// prompt SET PROMPT gave are the probe's, testdata/edt172's P01).
+func (s *session) prompt(name string) string {
+	return strings.TrimPrefix(s.set.Prompts[name], "\r\n")
 }
 
 // showPrompt is SHOW PROMPT name.

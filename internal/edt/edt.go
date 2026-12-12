@@ -320,7 +320,7 @@ type session struct {
 	replayScreened bool
 }
 
-// linePrompt is line mode's prompt, after its CR (output.go).
+// linePrompt is line mode's default prompt, after its CR (output.go).
 const linePrompt = "*"
 
 // exitCount is how many Ctrl/Z in a row at the prompt end EDT, as
@@ -333,7 +333,7 @@ func (s *session) lineMode() uint32 {
 	ends := 0
 
 	for {
-		in := s.read(linePrompt)
+		in := s.read(s.prompt("LINE"))
 
 		switch in.Kind {
 		case InputStopped:

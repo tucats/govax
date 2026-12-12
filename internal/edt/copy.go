@@ -31,9 +31,6 @@ const (
 	errAnswer = "Please answer Y(es), N(o), Q(uit), or A(ll)"
 )
 
-// queryPrompt is /QUERY's prompt, after its CR (C02).
-const queryPrompt = "?"
-
 // report is a command's count of lines: "1 line copied", "3 lines
 // moved", "No lines deleted".
 func report(n int, verb string) string {
@@ -162,7 +159,7 @@ func parseAnswer(text string) answer {
 // Ctrl/Y and not CONTINUE).
 func (s *session) ask() (ans answer, stopped bool) {
 	for {
-		in := s.read(queryPrompt)
+		in := s.read(s.prompt("QUERY"))
 
 		ans = answerNone
 

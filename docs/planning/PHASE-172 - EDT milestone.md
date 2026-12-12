@@ -1,6 +1,6 @@
 # Phase 172 — EDT: the milestone and close-out
 
-**Status:** in progress (subtasks 1 and 2 done 2026-12-12).
+**Status:** in progress (subtasks 1 to 3 done 2026-12-12).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -34,7 +34,7 @@ and the author's requests for this phase, and settled each item below.
 
 | Item | Where from | Decision |
 | ---- | ---------- | -------- |
-| The piped console (`govax console < file`): EDT's first output starts with stray CRs | 166 | **Fixed here** (subtask 3). Seen again: the start writes `\r\n\r` before the first line, later outputs are clean |
+| The piped console (`govax console < file`): EDT's first output starts with stray CRs | 166 | **Not EDT's** (subtask 3): the `\r\n\r` is the kernel's start, after `Kernel initialized`, with or without EDT; console tests rely on it. No change |
 | DCL's prompt without VMS's CR LF before it | 166 (DEVIATIONS.md) | **A deviation** of DCL's, kept: every DCL oracle would move. Not EDT's |
 | SET PROMPT kept and shown, line mode still prompting `*` | 167 | **Done here** for LINE, INSERT, INSERTN, QUERY, and HCCHANGE (subtask 3), from the manual's rules (A.3); KEYPAD's and NOKEYPAD's stay kept and shown (the manual: "not recommended", the screen "confused" by them). The probe (subtask 5) checks the bytes |
 | Ctrl/C in a long TYPE stops after the line, VMS's in the middle of one | 167 | **A deviation**, kept (an image's output is cut by the driver; a Go command's lines are whole) |
@@ -177,7 +177,7 @@ keeps the command's format and qualifiers and points to section 13.
    failing when a listed case matches, the reasons reworded. (done 2026-12-12)
 3. **Fixes the survey found**: the piped console's stray CRs; SET
    PROMPT for line mode, the insert state, `/QUERY`, and hardcopy change
-   mode (A.3).
+   mode (A.3). (done 2026-12-12)
 4. **The milestone scripts** (`testdata/edt172`): `edt172.script` (K01
    and L01) with its README, run against govax by
    `TestEDT172Milestone`; `edt172s.script` at 132 × 50 and 100 × 30 with
@@ -206,9 +206,9 @@ keeps the command's format and qualifiers and points to section 13.
 
 ## Where things stand
 
-Subtasks 1 and 2 are done: the survey, its decisions, and the subtasks
+Subtasks 1 to 3 are done: the survey, its decisions, and the subtasks
 rewritten; the oracles' lists of cases that differ checked for stale
-entries. Subtask 3 is next. Subtasks 10 and 11 need the author: two
+entries; SET PROMPT's strings used. Subtask 4 is next. Subtasks 10 and 11 need the author: two
 runs on the simh VAX, and the hands-on check.
 
 ## Progress log
@@ -236,3 +236,15 @@ runs on the simh VAX, and the hands-on check.
   VAX's own setup", which match now (the reason, a directory left from
   an earlier run, was the first run's alone). All five are off the lists; the lists' comments no
   longer speak of a later phase.
+- Subtask 3, the survey's fixes. **The piped console**: the stray
+  `\r\n\r` comes after `Kernel initialized` whatever the input, EDT
+  or not (`printf 'SHOW TIME\n' | govax console` shows it too); it is
+  the kernel's start, and `internal/console`'s tests cut their output at
+  it. Not EDT's, so nothing changed. **SET PROMPT** (A.3): `prompt` in
+  `settings.go` gives the prompt a read writes after its CR, the string
+  less a leading CR LF; line mode (LINE), the insert state (INSERT,
+  INSERTN), `/QUERY` (QUERY), and hardcopy change mode (HCCHANGE) read
+  with it. `TestSetPromptUsed`. EDTHELP.HLB's SET PROMPT says so. The
+  manual settles one of Phase 167's unconfirmed rules: the prompt
+  types can't be abbreviated, as govax had them. DEVIATIONS.md has a
+  Phase 172 entry for the rules chosen.

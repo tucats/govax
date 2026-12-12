@@ -147,9 +147,13 @@ Specifies the text of a prompt.
 
     SET PROMPT name "string"
 
-The names are LINE, INSERT, INSERTN, QUERY, KEYPAD, NOKEYPAD, and
-HCCHANGE. SHOW PROMPT name displays a prompt. govax records the new
-text, and continues to display the default prompts.
+The names are LINE (the line mode prompt), INSERT (the insert state's
+prompt), INSERTN (the insert state's prompt under SET NONUMBERS), QUERY
+(the /QUERY prompt), HCCHANGE (the hardcopy change mode prompt), KEYPAD,
+and NOKEYPAD. The names cannot be abbreviated. SHOW PROMPT name
+displays a prompt. EDT begins each prompt on a new line, whether or not
+the string begins with <CR><LF>. govax records the KEYPAD and NOKEYPAD
+prompts but does not display them.
 
 2 QUIET
 

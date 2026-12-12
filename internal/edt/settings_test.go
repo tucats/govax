@@ -1,6 +1,7 @@
 package edt
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -417,5 +418,39 @@ func TestShowFilesOutput(t *testing.T) {
 		if len(tr.outs) < 2 || tr.outs[1] != want {
 			t.Errorf("%s: %q, want %q", c.name, tr.outs, want)
 		}
+	}
+}
+
+// TestSetPromptUsed is SET PROMPT's strings as line mode's prompts (the
+// manual's EDT-197; the bytes unconfirmed, testdata/edt172's P01): the
+// LINE prompt, INSERTN's under SET NONUMBERS, and INSERT's, each written
+// after the read's CR, with the CR LF a default begins with or without.
+func TestSetPromptUsed(t *testing.T) {
+	t.Parallel()
+
+	term := &fakeTerminal{interactive: true, reads: []Input{
+		line(`SET PROMPT LINE "!!!"`),
+		line("SET NONUMBERS"),
+		line(`SET PROMPT INSERTN "+"`),
+		line("INSERT"),
+		line("a"),
+		{Kind: InputEnd},
+		line("SET NUMBERS"),
+		line(`SET PROMPT INSERT "{"`),
+		line("INSERT"),
+		{Kind: InputEnd},
+		line(`SHOW PROMPT LINE`),
+		line("QUIT"),
+	}}
+
+	Run(term, Options{Input: "LETTER.TXT"})
+
+	want := []string{"\r*", "\r!!!", "\r!!!", "\r!!!", "\r+", "\r+", "\r!!!", "\r!!!", "\r!!!", "\r{", "\r!!!", "\r!!!"}
+	if !slices.Equal(term.prompts, want) {
+		t.Errorf("prompts %q,\nwant %q", term.prompts, want)
+	}
+
+	if out := term.out.String(); !strings.Contains(out, "\r!!!\n") {
+		t.Errorf("SHOW PROMPT LINE's output %q, want !!! alone", out)
 	}
 }

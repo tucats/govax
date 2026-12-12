@@ -622,15 +622,16 @@ func (s *session) selectBuffer(b *buffer.Buffer) *buffer.Buffer {
 	return s.buffers.Select(b)
 }
 
-// insertPrompt is the insert state's prompt, after its CR: the blanks of
-// a line number's twelve columns, so that the text typed starts where a
-// line's text is shown; none with SET NONUMBERS (testdata/edt167b's G02).
+// insertPrompt is the insert state's prompt, after its CR: by default the
+// blanks of a line number's twelve columns, so that the text typed starts
+// where a line's text is shown, and none with SET NONUMBERS
+// (testdata/edt167b's G02): SET PROMPT's INSERT and INSERTN.
 func (s *session) insertPrompt() string {
 	if !s.set.Numbers {
-		return ""
+		return s.prompt("INSERTN")
 	}
 
-	return strings.Repeat(" ", buffer.NumberColumns)
+	return s.prompt("INSERT")
 }
 
 // insertCommand is INSERT: lines put above the range's first line (the

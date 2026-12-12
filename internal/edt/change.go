@@ -13,10 +13,6 @@ import "github.com/tucats/govax/internal/edt/buffer"
 // after its CR. A message goes before the line: BEL, its text, a line's
 // end. EXT's line mode output goes first, then an empty line.
 
-// changePrompt is change mode's prompt at a hardcopy terminal, after its
-// CR (SHOW PROMPT HCCHANGE's "<CR><LF>C*": the LF ends the line before).
-const changePrompt = "C*"
-
 // msgPressKey is DEFK's request (X01); a key it can't define is SHOW
 // KEY's errNotDefinable.
 const msgPressKey = "Press the key you wish to define"
@@ -181,7 +177,7 @@ func (s *session) changeMode(cmds string) bool {
 			return true
 		}
 
-		in := s.readAhead(changePrompt)
+		in := s.readAhead(s.prompt("HCCHANGE"))
 
 		switch in.Kind {
 		case InputStopped:
