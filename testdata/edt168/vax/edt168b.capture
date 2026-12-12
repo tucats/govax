@@ -1,0 +1,2920 @@
+# script testdata/edt168/edt168b.script started
+# 23 SET KEYDELAY 50
+# 24 SET TIMEOUT 20
+# 25 SET FAILURE CONTINUE
+# 26 INTERACT "Boot VMS, log in as SYSTEM, then at the $ prompt"
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax.conf-2> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 11-DEC-2026 21:11:03.67
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:11:06.29  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:11:06.29  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:11:06.29  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;77<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:11:06.29  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;77
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:11:06.45  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:11:06.45  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:11:06.45  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:11:06.45  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:11:06.67  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:11:12.00  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:11:12.04  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               11-DEC-2026 21:11:12.04
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 11-DEC-2026 21:11:12.11
+|
+|   Accounting information:
+|   Buffered I/O count:            1517         Peak working set size:     800
+|   Direct I/O count:               624         Peak page file size:      5017
+|   Page faults:                   9559         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.62   Elapsed time:     0 00:00:08.46<CR><BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+| <CR>Username: system
+| <CR>Password:<SP>
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Friday, 11-DEC-2026 21:07
+:     Last non-interactive login on Friday, 11-DEC-2026 18:35<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+| <NUL>$<SP>
+| <NUL>$<SP>
+: <NUL>$<SP>
+# the operator handed the keyboard back
+# 28 NOTE "CASE S03 the terminal and the directory"
+# 29 TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+| SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24
+: <ESC>[?3l<ESC>><CR><NUL>$<SP>
+# 30 WAIT "<NUL>$ "
+# 31 TYPE "SET CONTROL=(T,Y)"
+| SET CONTROL=(T,Y)
+: <CR><NUL>$<SP>
+# 32 WAIT "<NUL>$ "
+# 33 TYPE "SET DEFAULT SYS$SYSDEVICE:[EDT168]"
+| SET DEFAULT SYS$SYSDEVICE:[EDT168]
+: <CR><NUL>$<SP>
+# 34 WAIT "<NUL>$ "
+# 35 TYPE "DIRECTORY"
+| DIRECTORY
+|
+| Directory SYS$SYSDEVICE:[EDT168]
+|
+| CASE.TXT;1          LIST.TXT;1          MKTEXT.COM;1        TABS.TXT;1        <SP>
+| TEXT.TXT;1         <SP>
+|
+| Total of 5 files.
+: <CR><NUL>$<SP>
+# 36 WAIT "<NUL>$ "
+# 38 NOTE "CASE D01 D with each entity: the line after, the buffer after"
+# 39 TYPE "EDIT/EDT TEXT.TXT;1"
+| EDIT/EDT TEXT.TXT;1
+| <CR>    1       The quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>*
+# 40 WAIT "<CR>*"
+# 41 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 42 WAIT "<CR>*"
+# 43 TYPE "CHANGE"
+| CHANGE
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 44 WAIT "<CR>C*"
+# 45 TYPE "DC"
+| DC
+| <CR>[h]e quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 46 WAIT "<CR>C*"
+# 47 TYPE "-DC"
+| -DC
+| <CR><BEL>Backup past top of buffer
+| [h]e quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 48 WAIT "<CR>C*"
+# 49 TYPE "D-C"
+| D-C
+| <CR><BEL>Backup past top of buffer
+| [h]e quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 50 WAIT "<CR>C*"
+# 51 TYPE "3DC"
+| 3DC
+| <CR>[q]uick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 52 WAIT "<CR>C*"
+# 53 TYPE "W"
+| W
+| <CR>quick [b]rown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 54 WAIT "<CR>C*"
+# 55 TYPE "DW"
+| DW
+| <CR>quick [f]ox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 56 WAIT "<CR>C*"
+# 57 TYPE "DBW"
+| DBW
+| <CR>[f]ox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 58 WAIT "<CR>C*"
+# 59 TYPE "3C"
+| 3C
+| <CR>fox[.] It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 60 WAIT "<CR>C*"
+# 61 TYPE "DEW"
+| DEW
+| <CR>fox[I]t jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 62 WAIT "<CR>C*"
+# 63 TYPE "-DW"
+| -DW
+| <CR><BEL>Backup past top of buffer
+| [f]oxIt jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 64 WAIT "<CR>C*"
+# 65 TYPE "D2W"
+| D2W
+| <CR>[O]ver the lazy dog? Yes.
+: <CR>C*
+# 66 WAIT "<CR>C*"
+# 67 TYPE "EXT TYPE 1"
+| EXT TYPE 1
+| <CR>    1       Over the lazy dog? Yes.
+|
+| [O]ver the lazy dog? Yes.
+: <CR>C*
+# 68 WAIT "<CR>C*"
+# 69 TYPE "L"
+| L
+| <CR>[S]econd line, with words-and-hyphens; and (parens) here.
+: <CR>C*
+# 70 WAIT "<CR>C*"
+# 71 TYPE "5C"
+| 5C
+| <CR>Secon[d] line, with words-and-hyphens; and (parens) here.
+: <CR>C*
+# 72 WAIT "<CR>C*"
+# 73 TYPE "DEL"
+| DEL
+| <CR>Secon[<LT>CR>]
+: <CR>C*
+# 74 WAIT "<CR>C*"
+# 75 TYPE "DBL"
+| DBL
+| <CR>[<LT>CR>]
+: <CR>C*
+# 76 WAIT "<CR>C*"
+# 77 TYPE "DL"
+| DL
+| <CR>[<LT>CR>]
+: <CR>C*
+# 78 WAIT "<CR>C*"
+# 79 TYPE "DNL"
+| DNL
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 80 WAIT "<CR>C*"
+# 81 TYPE "-DL"
+| -DL
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 82 WAIT "<CR>C*"
+# 83 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    4       A new paragraph starts here.  It has two
+|     5       lines and ends.
+|     6         <SP>
+|     7       Third       paragraph, with a tab. Mr. Smith
+|     8       went home.
+|     9      <SP>
+|    10      <SP>
+|    11       Fourth paragraph after two empty lines.
+|    12       <LT>FF>
+|    13       Page two begins here. PAGE marker
+|    14       Last line of page two
+| [EOB]
+|
+| [A] new paragraph starts here.  It has two
+: <CR>C*
+# 84 WAIT "<CR>C*"
+# 85 TYPE "BR"
+| BR
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 86 WAIT "<CR>C*"
+# 87 TYPE "D""lazy"""
+| D"lazy"
+| <CR><BEL>String was not found
+| [A] new paragraph starts here.  It has two
+: <CR>C*
+# 88 WAIT "<CR>C*"
+# 89 TYPE "D-""fox"""
+| D-"fox"
+| <CR><BEL>String was not found
+| [A] new paragraph starts here.  It has two
+: <CR>C*
+# 90 WAIT "<CR>C*"
+# 91 TYPE """Yes"""
+| "Yes"
+| <CR><BEL>String was not found
+| [A] new paragraph starts here.  It has two
+: <CR>C*
+# 92 WAIT "<CR>C*"
+# 93 TYPE "DSEN"
+| DSEN
+| <CR>[I]t has two
+: <CR>C*
+# 94 WAIT "<CR>C*"
+# 95 TYPE "-DSEN"
+| -DSEN
+| <CR><BEL>Backup past top of buffer
+| [I]t has two
+: <CR>C*
+# 96 WAIT "<CR>C*"
+# 97 TYPE "DPAR"
+| DPAR
+| <CR>[<LT>CR>]
+: <CR>C*
+# 98 WAIT "<CR>C*"
+# 99 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>   10      <SP>
+|    11       Fourth paragraph after two empty lines.
+|    12       <LT>FF>
+|    13       Page two begins here. PAGE marker
+|    14       Last line of page two
+| [EOB]
+|
+| [<LT>CR>]
+: <CR>C*
+# 100 WAIT "<CR>C*"
+# 101 TYPE "BR"
+| BR
+| <CR>[<LT>CR>]
+: <CR>C*
+# 102 WAIT "<CR>C*"
+# 103 TYPE "L"
+| L
+| <CR>[F]ourth paragraph after two empty lines.
+: <CR>C*
+# 104 WAIT "<CR>C*"
+# 105 TYPE "DER"
+| DER
+| <CR>[EOB]
+: <CR>C*
+# 106 WAIT "<CR>C*"
+# 107 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>   10      <SP>
+| [EOB]
+|
+| [<LT>CR>]
+: <CR>C*
+# 108 WAIT "<CR>C*"
+# 109 TYPE "DBR"
+| DBR
+| <CR>[<LT>CR>]
+: <CR>C*
+# 110 WAIT "<CR>C*"
+# 111 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>   10      <SP>
+| [EOB]
+|
+| [<LT>CR>]
+: <CR>C*
+# 112 WAIT "<CR>C*"
+# 113 TYPE "DC"
+| DC
+| <CR>[EOB]
+: <CR>C*
+# 114 WAIT "<CR>C*"
+# 115 TYPE "DL"
+| DL
+| <CR><BEL>Advance past bottom of buffer
+| [EOB]
+: <CR>C*
+# 116 WAIT "<CR>C*"
+# 117 TYPE "-DC"
+| -DC
+| <CR><BEL>Backup past top of buffer
+| [EOB]
+: <CR>C*
+# 118 WAIT "<CR>C*"
+# 119 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 120 WAIT "<NUL>$ "
+# 122 NOTE "CASE U01 UNDC, UNDW, UNDL: the cursor after, counts, the line terminator, nothing deleted"
+# 123 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 124 WAIT "<CR>*"
+# 125 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 126 WAIT "<CR>*"
+# 127 TYPE "CHANGE"
+| CHANGE
+| <CR>[A]lpha line one
+: <CR>C*
+# 128 WAIT "<CR>C*"
+# 129 TYPE "UNDC"
+| UNDC
+| <CR>[A]lpha line one
+: <CR>C*
+# 130 WAIT "<CR>C*"
+# 131 TYPE "UNDW"
+| UNDW
+| <CR>[A]lpha line one
+: <CR>C*
+# 132 WAIT "<CR>C*"
+# 133 TYPE "UNDL"
+| UNDL
+| <CR>[A]lpha line one
+: <CR>C*
+# 134 WAIT "<CR>C*"
+# 135 TYPE "DC"
+| DC
+| <CR>[l]pha line one
+: <CR>C*
+# 136 WAIT "<CR>C*"
+# 137 TYPE "UNDC"
+| UNDC
+| <CR>[A]lpha line one
+: <CR>C*
+# 138 WAIT "<CR>C*"
+# 139 TYPE "-DC"
+| -DC
+| <CR><BEL>Backup past top of buffer
+| [A]lpha line one
+: <CR>C*
+# 140 WAIT "<CR>C*"
+# 141 TYPE "UNDC"
+| UNDC
+| <CR>[A]Alpha line one
+: <CR>C*
+# 142 WAIT "<CR>C*"
+# 143 TYPE "3UNDC"
+| 3UNDC
+| <CR>[A]AAAAlpha line one
+: <CR>C*
+# 144 WAIT "<CR>C*"
+# 145 TYPE "BL"
+| BL
+| <CR><BEL>Backup past top of buffer
+| [A]AAAAlpha line one
+: <CR>C*
+# 146 WAIT "<CR>C*"
+# 147 TYPE "DW"
+| DW
+| <CR>[l]ine one
+: <CR>C*
+# 148 WAIT "<CR>C*"
+# 149 TYPE "UNDW"
+| UNDW
+| <CR>[A]AAAAlpha line one
+: <CR>C*
+# 150 WAIT "<CR>C*"
+# 151 TYPE "-DW"
+| -DW
+| <CR><BEL>Backup past top of buffer
+| [A]AAAAlpha line one
+: <CR>C*
+# 152 WAIT "<CR>C*"
+# 153 TYPE "UNDW"
+| UNDW
+| <CR>[A]AAAAlpha AAAAAlpha line one
+: <CR>C*
+# 154 WAIT "<CR>C*"
+# 155 TYPE "2UNDW"
+| 2UNDW
+| <CR>[A]AAAAlpha AAAAAlpha AAAAAlpha AAAAAlpha line one
+: <CR>C*
+# 156 WAIT "<CR>C*"
+# 157 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       AAAAAlpha AAAAAlpha AAAAAlpha AAAAAlpha line one
+|     2       Bravo
+|     3       Charlie line three is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [A]AAAAlpha AAAAAlpha AAAAAlpha AAAAAlpha line one
+: <CR>C*
+# 158 WAIT "<CR>C*"
+# 159 TYPE "BR"
+| BR
+| <CR>[A]AAAAlpha AAAAAlpha AAAAAlpha AAAAAlpha line one
+: <CR>C*
+# 160 WAIT "<CR>C*"
+# 161 TYPE "DL"
+| DL
+| <CR>[B]ravo
+: <CR>C*
+# 162 WAIT "<CR>C*"
+# 163 TYPE "UNDL"
+| UNDL
+| <CR>[A]AAAAlpha AAAAAlpha AAAAAlpha AAAAAlpha line one
+: <CR>C*
+# 164 WAIT "<CR>C*"
+# 165 TYPE "L"
+| L
+| <CR>[B]ravo
+: <CR>C*
+# 166 WAIT "<CR>C*"
+# 167 TYPE "-DL"
+| -DL
+| <CR>[B]ravo
+: <CR>C*
+# 168 WAIT "<CR>C*"
+# 169 TYPE "UNDL"
+| UNDL
+| <CR>[B]ravo
+: <CR>C*
+# 170 WAIT "<CR>C*"
+# 171 TYPE "EL"
+| EL
+| <CR>Bravo[<LT>CR>]
+: <CR>C*
+# 172 WAIT "<CR>C*"
+# 173 TYPE "DC"
+| DC
+| <CR>Bravo[C]harlie line three is the longest
+: <CR>C*
+# 174 WAIT "<CR>C*"
+# 175 TYPE "UNDC"
+| UNDC
+| <CR>Bravo[<LT>CR>]
+: <CR>C*
+# 176 WAIT "<CR>C*"
+# 177 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       AAAAAlpha AAAAAlpha AAAAAlpha AAAAAlpha line one
+|     2       Bravo
+|     3       Charlie line three is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [A]AAAAlpha AAAAAlpha AAAAAlpha AAAAAlpha line one
+: <CR>C*
+# 178 WAIT "<CR>C*"
+# 179 TYPE "BR"
+| BR
+| <CR>[A]AAAAlpha AAAAAlpha AAAAAlpha AAAAAlpha line one
+: <CR>C*
+# 180 WAIT "<CR>C*"
+# 181 TYPE "EL"
+| EL
+| <CR>AAAAAlpha AAAAAlpha AAAAAlpha AAAAAlpha line one[<LT>CR>]
+: <CR>C*
+# 182 WAIT "<CR>C*"
+# 183 TYPE "DW"
+| DW
+| <CR>AAAAAlpha AAAAAlpha AAAAAlpha AAAAAlpha line one[B]ravo
+: <CR>C*
+# 184 WAIT "<CR>C*"
+# 185 TYPE "EXT TYPE 1 THRU 2"
+| EXT TYPE 1 THRU 2
+| <CR>    1       AAAAAlpha AAAAAlpha AAAAAlpha AAAAAlpha line oneBravo
+|
+| AAAAAlpha AAAAAlpha AAAAAlpha AAAAAlpha line one[B]ravo
+: <CR>C*
+# 186 WAIT "<CR>C*"
+# 187 TYPE "UNDW"
+| UNDW
+| <CR>AAAAAlpha AAAAAlpha AAAAAlpha AAAAAlpha line one[<LT>CR>]
+: <CR>C*
+# 188 WAIT "<CR>C*"
+# 189 TYPE "EXT TYPE 1 THRU 2"
+| EXT TYPE 1 THRU 2
+| <CR>    1       AAAAAlpha AAAAAlpha AAAAAlpha AAAAAlpha line one
+|     2       Bravo
+|
+| AAAAAlpha AAAAAlpha AAAAAlpha AAAAAlpha line one[<LT>CR>]
+: <CR>C*
+# 190 WAIT "<CR>C*"
+# 191 TYPE "BR"
+| BR
+| <CR>[A]AAAAlpha AAAAAlpha AAAAAlpha AAAAAlpha line one
+: <CR>C*
+# 192 WAIT "<CR>C*"
+# 193 TYPE "5C"
+| 5C
+| <CR>AAAAA[l]pha AAAAAlpha AAAAAlpha AAAAAlpha line one
+: <CR>C*
+# 194 WAIT "<CR>C*"
+# 195 TYPE "DEL"
+| DEL
+| <CR>AAAAA[<LT>CR>]
+: <CR>C*
+# 196 WAIT "<CR>C*"
+# 197 TYPE "L"
+| L
+| <CR>[B]ravo
+: <CR>C*
+# 198 WAIT "<CR>C*"
+# 199 TYPE "UNDL"
+| UNDL
+| <CR>[l]pha AAAAAlpha AAAAAlpha AAAAAlpha line oneBravo
+: <CR>C*
+# 200 WAIT "<CR>C*"
+# 201 TYPE "BL"
+| BL
+| <CR>[A]AAAA
+: <CR>C*
+# 202 WAIT "<CR>C*"
+# 203 TYPE "DBL"
+| DBL
+| <CR><BEL>Backup past top of buffer
+| [A]AAAA
+: <CR>C*
+# 204 WAIT "<CR>C*"
+# 205 TYPE "EL"
+| EL
+| <CR>AAAAA[<LT>CR>]
+: <CR>C*
+# 206 WAIT "<CR>C*"
+# 207 TYPE "UNDL"
+| UNDL
+| <CR>AAAAA[l]pha AAAAAlpha AAAAAlpha AAAAAlpha line one
+: <CR>C*
+# 208 WAIT "<CR>C*"
+# 209 TYPE "2UNDL"
+| 2UNDL
+| <CR>AAAAA[l]pha AAAAAlpha AAAAAlpha AAAAAlpha line onelpha AAAAAlpha AAAAAlpha AAAAA
+| lpha line onelpha AAAAAlpha AAAAAlpha AAAAAlpha line one
+: <CR>C*
+# 210 WAIT "<CR>C*"
+# 211 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       AAAAAlpha AAAAAlpha AAAAAlpha AAAAAlpha line onelpha AAAAAlpha AAAAA
+| <CR>lpha AAAAAlpha line onelpha AAAAAlpha AAAAAlpha AAAAAlpha line one
+|     2       lpha AAAAAlpha AAAAAlpha AAAAAlpha line oneBravo
+|     3       Charlie line three is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [A]AAAAlpha AAAAAlpha AAAAAlpha AAAAAlpha line onelpha AAAAAlpha AAAAAlpha AAAAA
+| lpha line onelpha AAAAAlpha AAAAAlpha AAAAAlpha line one
+: <CR>C*
+# 212 WAIT "<CR>C*"
+# 213 TYPE "ER"
+| ER
+| <CR>[EOB]
+: <CR>C*
+# 214 WAIT "<CR>C*"
+# 215 TYPE "DC"
+| DC
+| <CR><BEL>Advance past bottom of buffer
+| [EOB]
+: <CR>C*
+# 216 WAIT "<CR>C*"
+# 217 TYPE "-DC"
+| -DC
+| <CR>Echo final line[<LT>CR>]
+: <CR>C*
+# 218 WAIT "<CR>C*"
+# 219 TYPE "UNDC"
+| UNDC
+| <CR>[<LT>CR>]
+: <CR>C*
+# 220 WAIT "<CR>C*"
+# 221 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       AAAAAlpha AAAAAlpha AAAAAlpha AAAAAlpha line onelpha AAAAAlpha AAAAA
+| <CR>lpha AAAAAlpha line onelpha AAAAAlpha AAAAAlpha AAAAAlpha line one
+|     2       lpha AAAAAlpha AAAAAlpha AAAAAlpha line oneBravo
+|     3       Charlie line three is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+|     7      <SP>
+| [EOB]
+|
+| [A]AAAAlpha AAAAAlpha AAAAAlpha AAAAAlpha line onelpha AAAAAlpha AAAAAlpha AAAAA
+| lpha line onelpha AAAAAlpha AAAAAlpha AAAAAlpha line one
+: <CR>C*
+# 222 WAIT "<CR>C*"
+# 223 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 224 WAIT "<NUL>$ "
+# 226 NOTE "CASE I01 I in both forms, the circumflex, ASC, DATE"
+# 227 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 228 WAIT "<CR>*"
+# 229 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 230 WAIT "<CR>*"
+# 231 TYPE "CHANGE"
+| CHANGE
+| <CR>[A]lpha line one
+: <CR>C*
+# 232 WAIT "<CR>C*"
+# 233 TYPE "IFirst^Z"
+| IFirst^Z
+| <CR>First[A]lpha line one
+: <CR>C*
+# 234 WAIT "<CR>C*"
+# 235 TYPE "I second^Z"
+| I second^Z
+| <CR>First second[A]lpha line one
+: <CR>C*
+# 236 WAIT "<CR>C*"
+# 237 TYPE "I^Z"
+| I^Z
+| <CR>First second[A]lpha line one
+: <CR>C*
+# 238 WAIT "<CR>C*"
+# 239 TYPE "L3CIx^My^Z"
+| L3CIx^My^Z
+| <CR>Brax^My[v]o
+: <CR>C*
+# 240 WAIT "<CR>C*"
+# 241 TYPE "EXT TYPE 1 THRU 3"
+| EXT TYPE 1 THRU 3
+| <CR>    1       First secondAlpha line one
+|     2       Brax^Myvo
+|     3       Charlie line three is the longest
+|
+| [F]irst secondAlpha line one
+: <CR>C*
+# 242 WAIT "<CR>C*"
+# 243 TYPE "BR"
+| BR
+| <CR>[F]irst secondAlpha line one
+: <CR>C*
+# 244 WAIT "<CR>C*"
+# 245 TYPE "2(Iab^Z)"
+| 2(Iab^Z)
+| <CR>abab[F]irst secondAlpha line one
+: <CR>C*
+# 246 WAIT "<CR>C*"
+# 247 TYPE "3Icd^Z"
+| 3Icd^Z
+| <CR>ababcdcdcd[F]irst secondAlpha line one
+: <CR>C*
+# 248 WAIT "<CR>C*"
+# 249 TYPE "Ief^Z3C"
+| Ief^Z3C
+| <CR>ababcdcdcdefFir[s]t secondAlpha line one
+: <CR>C*
+# 250 WAIT "<CR>C*"
+# 251 TYPE "I"
+| I
+| <CR>ababcdcdcdefFir[s]t secondAlpha line one
+: <CR>C*
+# 252 WAIT QUIET 2
+# 253 TYPE "line one^Z"
+| line one^Z
+| <CR>ne one[B]rax^Myvo
+: <CR>C*
+# 254 WAIT QUIET 2
+# 255 TYPE "I"
+| I
+| <CR>ne one[B]rax^Myvo
+: <CR>C*
+# 256 WAIT QUIET 2
+# 257 TYPE "line two"
+| line two
+| <CR>ne two[C]harlie line three is the longest
+: <CR>C*
+# 258 WAIT QUIET 2
+# 259 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR>*
+# 260 WAIT QUIET 2
+# 261 TYPE "CHANGE"
+| CHANGE
+| <CR>ne two[C]harlie line three is the longest
+: <CR>C*
+# 262 WAIT QUIET 2
+# 263 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       ababcdcdcdefFirst secondAlpha line one
+|     2       ne oneBrax^Myvo
+|     3       ne twoCharlie line three is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [a]babcdcdcdefFirst secondAlpha line one
+: <CR>C*
+# 264 WAIT "<CR>C*"
+# 265 TYPE "BR"
+| BR
+| <CR>[a]babcdcdcdefFirst secondAlpha line one
+: <CR>C*
+# 266 WAIT "<CR>C*"
+# 267 TYPE "^G"
+| ^G
+| <CR>^G[a]babcdcdcdefFirst secondAlpha line one
+: <CR>C*
+# 268 WAIT "<CR>C*"
+# 269 TYPE "3^A"
+| 3^A
+| <CR>^G^A^A^A[a]babcdcdcdefFirst secondAlpha line one
+: <CR>C*
+# 270 WAIT "<CR>C*"
+# 271 TYPE "^["
+| ^[
+| <CR>^G^A^A^A<LT>ESC>[a]babcdcdcdefFirst secondAlpha line one
+: <CR>C*
+# 272 WAIT "<CR>C*"
+# 273 TYPE "^?"
+| ^?
+| <CR>^G^A^A^A<LT>ESC><LT>XFF>[a]babcdcdcdefFirst secondAlpha line one
+: <CR>C*
+# 274 WAIT "<CR>C*"
+# 275 TYPE "^z"
+| ^z
+| <CR>^G^A^A^A<LT>ESC><LT>XFF>^Z[a]babcdcdcdefFirst secondAlpha line one
+: <CR>C*
+# 276 WAIT "<CR>C*"
+# 277 TYPE "^"
+| ^
+| <CR>^G^A^A^A<LT>ESC><LT>XFF>^Z^Z[a]babcdcdcdefFirst secondAlpha line one
+: <CR>C*
+# 278 WAIT "<CR>C*"
+# 279 TYPE "EXT TYPE 1"
+| EXT TYPE 1
+| <CR>    1       ^G^A^A^A<LT>ESC><LT>XFF>^Z^ZababcdcdcdefFirst secondAlpha line one
+|
+| ^G^A^A^A<LT>ESC><LT>XFF>^Z^Z[a]babcdcdcdefFirst secondAlpha line one
+: <CR>C*
+# 280 WAIT "<CR>C*"
+# 281 TYPE "7ASC"
+| 7ASC
+| <CR>^G^A^A^A<LT>ESC><LT>XFF>^Z^Z^G[a]babcdcdcdefFirst secondAlpha line one
+: <CR>C*
+# 282 WAIT "<CR>C*"
+# 283 TYPE "65ASC"
+| 65ASC
+| <CR>^G^A^A^A<LT>ESC><LT>XFF>^Z^Z^GA[a]babcdcdcdefFirst secondAlpha line one
+: <CR>C*
+# 284 WAIT "<CR>C*"
+# 285 TYPE "ASC"
+| ASC
+| <CR>^G^A^A^A<LT>ESC><LT>XFF>^Z^Z^GA^@[a]babcdcdcdefFirst secondAlpha line one
+: <CR>C*
+# 286 WAIT "<CR>C*"
+# 287 TYPE "255ASC"
+| 255ASC
+| <CR>^G^A^A^A<LT>ESC><LT>XFF>^Z^Z^GA^@<LT>XFF>[a]babcdcdcdefFirst secondAlpha line one
+: <CR>C*
+# 288 WAIT "<CR>C*"
+# 289 TYPE "256ASC"
+| 256ASC
+| <CR><BEL>Invalid character code
+| ^G^A^A^A<LT>ESC><LT>XFF>^Z^Z^GA^@<LT>XFF>[a]babcdcdcdefFirst secondAlpha line one
+: <CR>C*
+# 290 WAIT "<CR>C*"
+# 291 TYPE "2(66ASC)"
+| 2(66ASC)
+| <CR>^G^A^A^A<LT>ESC><LT>XFF>^Z^Z^GA^@<LT>XFF>BB[a]babcdcdcdefFirst secondAlpha line one
+: <CR>C*
+# 292 WAIT "<CR>C*"
+# 293 TYPE "32ASC"
+| 32ASC
+| <CR>^G^A^A^A<LT>ESC><LT>XFF>^Z^Z^GA^@<LT>XFF>BB [a]babcdcdcdefFirst secondAlpha line one
+: <CR>C*
+# 294 WAIT "<CR>C*"
+# 295 TYPE "13ASC"
+| 13ASC
+| <CR>^G^A^A^A<LT>ESC><LT>XFF>^Z^Z^GA^@<LT>XFF>BB <LT>CR>[a]babcdcdcdefFirst secondAlpha line one
+: <CR>C*
+# 296 WAIT "<CR>C*"
+# 297 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       ^G^A^A^A<LT>ESC><LT>XFF>^Z^Z^GA^@<LT>XFF>BB <LT>CR>ababcdcdcdefFirst secondAlpha
+| <CR> line one
+|     2       ne oneBrax^Myvo
+|     3       ne twoCharlie line three is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [^G]^A^A^A<LT>ESC><LT>XFF>^Z^Z^GA^@<LT>XFF>BB <LT>CR>ababcdcdcdefFirst secondAlpha line one
+: <CR>C*
+# 298 WAIT "<CR>C*"
+# 299 TYPE "BR"
+| BR
+| <CR>[^G]^A^A^A<LT>ESC><LT>XFF>^Z^Z^GA^@<LT>XFF>BB <LT>CR>ababcdcdcdefFirst secondAlpha line one
+: <CR>C*
+# 300 WAIT "<CR>C*"
+# 301 TYPE "DATE"
+| DATE
+| <CR> 11-DEC-2026 21:12:13 [^G]^A^A^A<LT>ESC><LT>XFF>^Z^Z^GA^@<LT>XFF>BB <LT>CR>ababcdcdcdefFirst
+|  secondAlpha line one
+: <CR>C*
+# 302 WAIT "<CR>C*"
+# 303 TYPE "EL"
+| EL
+| <CR> 11-DEC-2026 21:12:13 ^G^A^A^A<LT>ESC><LT>XFF>^Z^Z^GA^@<LT>XFF>BB <LT>CR>ababcdcdcdefFirst s
+| econdAlpha line one[<LT>CR>]
+: <CR>C*
+# 304 WAIT "<CR>C*"
+# 305 TYPE "DATE"
+| DATE
+| <CR> 11-DEC-2026 21:12:13 ^G^A^A^A<LT>ESC><LT>XFF>^Z^Z^GA^@<LT>XFF>BB <LT>CR>ababcdcdcdefFirst s
+| econdAlpha line one 11-DEC-2026 21:12:13 [<LT>CR>]
+: <CR>C*
+# 306 WAIT "<CR>C*"
+# 307 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 308 WAIT "<NUL>$ "
+# 310 NOTE "CASE R01 R: an entity replaced by the insert state"
+# 311 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 312 WAIT "<CR>*"
+# 313 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 314 WAIT "<CR>*"
+# 315 TYPE "CHANGE"
+| CHANGE
+| <CR>[A]lpha line one
+: <CR>C*
+# 316 WAIT "<CR>C*"
+# 317 TYPE "RWReplaced^Z"
+| RWReplaced^Z
+| <CR><BEL>Invalid entity
+| [l]ine one
+: <CR>C*
+# 318 WAIT "<CR>C*"
+# 319 TYPE "L RLNew Bravo^Z"
+| L RLNew Bravo^Z
+| <CR><BEL>Invalid subcommand
+| [C]harlie line three is the longest
+: <CR>C*
+# 320 WAIT "<CR>C*"
+# 321 TYPE "R""three""^Z"
+| R"three"^Z
+| <CR>^Z[t]hree is the longest
+: <CR>C*
+# 322 WAIT "<CR>C*"
+# 323 TYPE "-R3CXYZ^Z"
+| -R3CXYZ^Z
+| <CR><BEL>Invalid subcommand
+| line on[t]hree is the longest
+: <CR>C*
+# 324 WAIT "<CR>C*"
+# 325 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       line onthree is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [l]ine onthree is the longest
+: <CR>C*
+# 326 WAIT "<CR>C*"
+# 327 TYPE "RW"
+| RW
+| <CR>[o]nthree is the longest
+: <CR>C*
+# 328 WAIT QUIET 2
+# 329 TYPE "two^Z"
+| two^Z
+| <CR><BEL>Invalid subcommand
+| [o]nthree is the longest
+: <CR>C*
+# 330 WAIT QUIET 2
+# 331 TYPE "RW"
+| RW
+| <CR>[i]s the longest
+: <CR>C*
+# 332 WAIT QUIET 2
+# 333 TYPE "more"
+| more
+| <CR><BEL>Invalid subcommand
+| [i]s the longest
+: <CR>C*
+# 334 WAIT QUIET 2
+# 335 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR>*
+# 336 WAIT QUIET 2
+# 337 TYPE "CHANGE"
+| CHANGE
+| <CR>[i]s the longest
+: <CR>C*
+# 338 WAIT QUIET 2
+# 339 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [i]s the longest
+: <CR>C*
+# 340 WAIT "<CR>C*"
+# 341 TYPE "UNDW"
+| UNDW
+| <CR>[o]nthree is the longest
+: <CR>C*
+# 342 WAIT "<CR>C*"
+# 343 TYPE "UNDL"
+| UNDL
+| <CR>[B]ravo
+: <CR>C*
+# 344 WAIT "<CR>C*"
+# 345 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 346 WAIT "<NUL>$ "
+# 348 NOTE "CASE C01 CHGC, CHGL, CHGU with entities and counts; DLWC, DUPC, DMOV"
+# 349 TYPE "EDIT/EDT CASE.TXT;1"
+| EDIT/EDT CASE.TXT;1
+| <CR>    1       Maynard, MA
+: <CR>*
+# 350 WAIT "<CR>*"
+# 351 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 352 WAIT "<CR>*"
+# 353 TYPE "CHANGE"
+| CHANGE
+| <CR>[M]aynard, MA
+: <CR>C*
+# 354 WAIT "<CR>C*"
+# 355 TYPE "CHGCC"
+| CHGCC
+| <CR>m[a]ynard, MA
+: <CR>C*
+# 356 WAIT "<CR>C*"
+# 357 TYPE "CHGCW"
+| CHGCW
+| <CR>mAYNARD, [M]A
+: <CR>C*
+# 358 WAIT "<CR>C*"
+# 359 TYPE "-CHGCW"
+| -CHGCW
+| <CR>[M]aynard, MA
+: <CR>C*
+# 360 WAIT "<CR>C*"
+# 361 TYPE "BL"
+| BL
+| <CR><BEL>Backup past top of buffer
+| [M]aynard, MA
+: <CR>C*
+# 362 WAIT "<CR>C*"
+# 363 TYPE "CHGC3C"
+| CHGC3C
+| <CR>mAY[n]ard, MA
+: <CR>C*
+# 364 WAIT "<CR>C*"
+# 365 TYPE "BL"
+| BL
+| <CR>[m]AYnard, MA
+: <CR>C*
+# 366 WAIT "<CR>C*"
+# 367 TYPE "3CHGCC"
+| 3CHGCC
+| <CR>May[n]ard, MA
+: <CR>C*
+# 368 WAIT "<CR>C*"
+# 369 TYPE "BL"
+| BL
+| <CR>[M]aynard, MA
+: <CR>C*
+# 370 WAIT "<CR>C*"
+# 371 TYPE "CHGUL"
+| CHGUL
+| <CR>[M]ixed Case Words here
+: <CR>C*
+# 372 WAIT "<CR>C*"
+# 373 TYPE "CHGLL"
+| CHGLL
+| <CR>[i]n albuquerque, new mexico
+: <CR>C*
+# 374 WAIT "<CR>C*"
+# 375 TYPE "L"
+| L
+| <CR>[T]he United States of America
+: <CR>C*
+# 376 WAIT "<CR>C*"
+# 377 TYPE "CHGU2W"
+| CHGU2W
+| <CR>THE UNITED [S]tates of America
+: <CR>C*
+# 378 WAIT "<CR>C*"
+# 379 TYPE "CHGL-W"
+| CHGL-W
+| <CR>THE [u]nited States of America
+: <CR>C*
+# 380 WAIT "<CR>C*"
+# 381 TYPE "CHGCEL"
+| CHGCEL
+| <CR>THE UNITED sTATES OF aMERICA[<LT>CR>]
+: <CR>C*
+# 382 WAIT "<CR>C*"
+# 383 TYPE "CHGC-BL"
+| CHGC-BL
+| <CR>[t]he united States of America
+: <CR>C*
+# 384 WAIT "<CR>C*"
+# 385 TYPE "EXT TYPE 1 THRU 2"
+| EXT TYPE 1 THRU 2
+| <CR>    1       MAYNARD, MA
+|     2       mixed case words here
+|
+| [M]AYNARD, MA
+: <CR>C*
+# 386 WAIT "<CR>C*"
+# 387 TYPE "DUPC"
+| DUPC
+| <CR>[M]AYNARD, MA
+: <CR>C*
+# 388 WAIT "<CR>C*"
+# 389 TYPE "W"
+| W
+| <CR>MAYNARD, [M]A
+: <CR>C*
+# 390 WAIT "<CR>C*"
+# 391 TYPE "W"
+| W
+| <CR>MAYNARD, MA[<LT>CR>]
+: <CR>C*
+# 392 WAIT "<CR>C*"
+# 393 TYPE "L"
+| L
+| <CR>[m]ixed case words here
+: <CR>C*
+# 394 WAIT "<CR>C*"
+# 395 TYPE "-W"
+| -W
+| <CR>MAYNARD, MA[<LT>CR>]
+: <CR>C*
+# 396 WAIT "<CR>C*"
+# 397 TYPE "DLWC"
+| DLWC
+| <CR>MAYNARD, MA[<LT>CR>]
+: <CR>C*
+# 398 WAIT "<CR>C*"
+# 399 TYPE "W"
+| W
+| <CR>[m]ixed case words here
+: <CR>C*
+# 400 WAIT "<CR>C*"
+# 401 TYPE "-L"
+| -L
+| <CR>[m]aynard, ma
+: <CR>C*
+# 402 WAIT "<CR>C*"
+# 403 TYPE "DMOV"
+| DMOV
+| <CR>[m]aynard, ma
+: <CR>C*
+# 404 WAIT "<CR>C*"
+# 405 TYPE "L"
+| L
+| <CR>[m]ixed case words here
+: <CR>C*
+# 406 WAIT "<CR>C*"
+# 407 TYPE "W"
+| W
+| <CR>mixed [c]ase words here
+: <CR>C*
+# 408 WAIT "<CR>C*"
+# 409 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       maynard, ma
+|     2       mixed case words here
+|     3       in albuquerque, new mexico
+|     4       the united States of America
+|     5       lowercase UPPERCASE MiXeD
+| [EOB]
+|
+| [m]aynard, ma
+: <CR>C*
+# 410 WAIT "<CR>C*"
+# 411 TYPE "DUPC"
+| DUPC
+| <CR>[m]aynard, ma
+: <CR>C*
+# 412 WAIT "<CR>C*"
+# 413 TYPE """States"""
+| "States"
+| <CR>THE UNITED [S]tates of America
+: <CR>C*
+# 414 WAIT "<CR>C*"
+# 415 TYPE "DMOV"
+| DMOV
+| <CR>THE UNITED [S]tates of America
+: <CR>C*
+# 416 WAIT "<CR>C*"
+# 417 TYPE "EXT TYPE 4"
+| EXT TYPE 4
+| <CR>    4       THE UNITED States of America
+|
+| THE UNITED [S]tates of America
+: <CR>C*
+# 418 WAIT "<CR>C*"
+# 419 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 420 WAIT "<NUL>$ "
+# 422 NOTE "CASE C02 CHGCSR with no select range: CHNGCASE's chart (search string, direction, count)"
+# 423 TYPE "EDIT/EDT CASE.TXT;1"
+| EDIT/EDT CASE.TXT;1
+| <CR>    1       Maynard, MA
+: <CR>*
+# 424 WAIT "<CR>*"
+# 425 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 426 WAIT "<CR>*"
+# 427 TYPE "CHANGE"
+| CHANGE
+| <CR>[M]aynard, MA
+: <CR>C*
+# 428 WAIT "<CR>C*"
+# 429 TYPE """albu"""
+| "albu"
+| <CR>in [a]lbuquerque, new mexico
+: <CR>C*
+# 430 WAIT "<CR>C*"
+# 431 TYPE "CHGCSR"
+| CHGCSR
+| <CR>in ALBU[q]uerque, new mexico
+: <CR>C*
+# 432 WAIT "<CR>C*"
+# 433 TYPE "EXT TYPE 3"
+| EXT TYPE 3
+| <CR>    3       in ALBUquerque, new mexico
+|
+| in ALBU[q]uerque, new mexico
+: <CR>C*
+# 434 WAIT "<CR>C*"
+# 435 TYPE "BR"
+| BR
+| <CR>[M]aynard, MA
+: <CR>C*
+# 436 WAIT "<CR>C*"
+# 437 TYPE """albu"""
+| "albu"
+| <CR>in [A]LBUquerque, new mexico
+: <CR>C*
+# 438 WAIT "<CR>C*"
+# 439 TYPE "CLSS"
+| CLSS
+| <CR>in [A]LBUquerque, new mexico
+: <CR>C*
+# 440 WAIT "<CR>C*"
+# 441 TYPE "CHGCSR"
+| CHGCSR
+| <CR>in a[L]BUquerque, new mexico
+: <CR>C*
+# 442 WAIT "<CR>C*"
+# 443 TYPE "EXT TYPE 3"
+| EXT TYPE 3
+| <CR>    3       in aLBUquerque, new mexico
+|
+| in a[L]BUquerque, new mexico
+: <CR>C*
+# 444 WAIT "<CR>C*"
+# 445 TYPE "BR"
+| BR
+| <CR>[M]aynard, MA
+: <CR>C*
+# 446 WAIT "<CR>C*"
+# 447 TYPE "L"
+| L
+| <CR>[M]ixed Case Words here
+: <CR>C*
+# 448 WAIT "<CR>C*"
+# 449 TYPE "CHGCSR"
+| CHGCSR
+| <CR>m[i]xed Case Words here
+: <CR>C*
+# 450 WAIT "<CR>C*"
+# 451 TYPE "CHGCSR"
+| CHGCSR
+| <CR>mI[x]ed Case Words here
+: <CR>C*
+# 452 WAIT "<CR>C*"
+# 453 TYPE "3CHGCSR"
+| 3CHGCSR
+| <CR>mIXED[ ]Case Words here
+: <CR>C*
+# 454 WAIT "<CR>C*"
+# 455 TYPE "EXT TYPE 2"
+| EXT TYPE 2
+| <CR>    2       mIXED Case Words here
+|
+| mIXED[ ]Case Words here
+: <CR>C*
+# 456 WAIT "<CR>C*"
+# 457 TYPE "BACK"
+| BACK
+| <CR>mIXED[ ]Case Words here
+: <CR>C*
+# 458 WAIT "<CR>C*"
+# 459 TYPE "CHGCSR"
+| CHGCSR
+| <CR>mIXE[d] Case Words here
+: <CR>C*
+# 460 WAIT "<CR>C*"
+# 461 TYPE "CHGCSR"
+| CHGCSR
+| <CR>mIX[e]d Case Words here
+: <CR>C*
+# 462 WAIT "<CR>C*"
+# 463 TYPE "3CHGCSR"
+| 3CHGCSR
+| <CR>[M]ixed Case Words here
+: <CR>C*
+# 464 WAIT "<CR>C*"
+# 465 TYPE "ADV"
+| ADV
+| <CR>[M]ixed Case Words here
+: <CR>C*
+# 466 WAIT "<CR>C*"
+# 467 TYPE "EXT TYPE 2"
+| EXT TYPE 2
+| <CR>    2       Mixed Case Words here
+|
+| [M]ixed Case Words here
+: <CR>C*
+# 468 WAIT "<CR>C*"
+# 469 TYPE "EXT SET SEARCH END"
+| EXT SET SEARCH END
+|
+| [M]ixed Case Words here
+: <CR>C*
+# 470 WAIT "<CR>C*"
+# 471 TYPE "BR"
+| BR
+| <CR>[M]aynard, MA
+: <CR>C*
+# 472 WAIT "<CR>C*"
+# 473 TYPE """new"""
+| "new"
+| <CR>in aLBUquerque, new[ ]mexico
+: <CR>C*
+# 474 WAIT "<CR>C*"
+# 475 TYPE "CHGCSR"
+| CHGCSR
+| <CR>in aLBUquerque, [N]EW mexico
+: <CR>C*
+# 476 WAIT "<CR>C*"
+# 477 TYPE "EXT TYPE 3"
+| EXT TYPE 3
+| <CR>    3       in aLBUquerque, NEW mexico
+|
+| in aLBUquerque, [N]EW mexico
+: <CR>C*
+# 478 WAIT "<CR>C*"
+# 479 TYPE "EXT SET SEARCH BEGIN"
+| EXT SET SEARCH BEGIN
+|
+| in aLBUquerque, [N]EW mexico
+: <CR>C*
+# 480 WAIT "<CR>C*"
+# 481 TYPE "BR"
+| BR
+| <CR>[M]aynard, MA
+: <CR>C*
+# 482 WAIT "<CR>C*"
+# 483 TYPE """Words"""
+| "Words"
+| <CR>Mixed Case [W]ords here
+: <CR>C*
+# 484 WAIT "<CR>C*"
+# 485 TYPE "3C"
+| 3C
+| <CR>Mixed Case Wor[d]s here
+: <CR>C*
+# 486 WAIT "<CR>C*"
+# 487 TYPE "CHGCSR"
+| CHGCSR
+| <CR>Mixed Case WorD[s] here
+: <CR>C*
+# 488 WAIT "<CR>C*"
+# 489 TYPE "EXT TYPE 2"
+| EXT TYPE 2
+| <CR>    2       Mixed Case WorDs here
+|
+| Mixed Case WorD[s] here
+: <CR>C*
+# 490 WAIT "<CR>C*"
+# 491 TYPE "CHGLSR"
+| CHGLSR
+| <CR>Mixed Case WorDs[ ]here
+: <CR>C*
+# 492 WAIT "<CR>C*"
+# 493 TYPE "CHGUSR"
+| CHGUSR
+| <CR>Mixed Case WorDs [h]ere
+: <CR>C*
+# 494 WAIT "<CR>C*"
+# 495 TYPE "BR"
+| BR
+| <CR>[M]aynard, MA
+: <CR>C*
+# 496 WAIT "<CR>C*"
+# 497 TYPE """MiXeD"""
+| "MiXeD"
+| <CR>[M]ixed Case WorDs here
+: <CR>C*
+# 498 WAIT "<CR>C*"
+# 499 TYPE "CHGLSR"
+| CHGLSR
+| <CR>mixed[ ]Case WorDs here
+: <CR>C*
+# 500 WAIT "<CR>C*"
+# 501 TYPE "EXT TYPE 5"
+| EXT TYPE 5
+| <CR>    5       lowercase UPPERCASE MiXeD
+|
+| [l]owercase UPPERCASE MiXeD
+: <CR>C*
+# 502 WAIT "<CR>C*"
+# 503 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 504 WAIT "<NUL>$ "
+# 506 NOTE "CASE S01 select ranges: SEL, DESEL, TGSEL, SSEL, SR with no range, EXT TYPE SELECT"
+# 507 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 508 WAIT "<CR>*"
+# 509 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 510 WAIT "<CR>*"
+# 511 TYPE "CHANGE"
+| CHANGE
+| <CR>[A]lpha line one
+: <CR>C*
+# 512 WAIT "<CR>C*"
+# 513 TYPE "SEL"
+| SEL
+| <CR>[A]lpha line one
+: <CR>C*
+# 514 WAIT "<CR>C*"
+# 515 TYPE "W"
+| W
+| <CR>Alpha [l]ine one
+: <CR>C*
+# 516 WAIT "<CR>C*"
+# 517 TYPE "CHGUSR"
+| CHGUSR
+| <CR>ALPHA [l]ine one
+: <CR>C*
+# 518 WAIT "<CR>C*"
+# 519 TYPE "EXT TYPE 1"
+| EXT TYPE 1
+| <CR>    1       ALPHA line one
+|
+| ALPHA [l]ine one
+: <CR>C*
+# 520 WAIT "<CR>C*"
+# 521 TYPE "SEL"
+| SEL
+| <CR>ALPHA [l]ine one
+: <CR>C*
+# 522 WAIT "<CR>C*"
+# 523 TYPE "SEL"
+| SEL
+| <CR><BEL>Select range is already active
+| ALPHA [l]ine one
+: <CR>C*
+# 524 WAIT "<CR>C*"
+# 525 TYPE "DESEL"
+| DESEL
+| <CR>ALPHA [l]ine one
+: <CR>C*
+# 526 WAIT "<CR>C*"
+# 527 TYPE "DESEL"
+| DESEL
+| <CR>ALPHA [l]ine one
+: <CR>C*
+# 528 WAIT "<CR>C*"
+# 529 TYPE "DSR"
+| DSR
+| <CR><BEL>No select range active
+| ALPHA [l]ine one
+: <CR>C*
+# 530 WAIT "<CR>C*"
+# 531 TYPE "CUTSR"
+| CUTSR
+| <CR><BEL>No select range active
+| ALPHA [l]ine one
+: <CR>C*
+# 532 WAIT "<CR>C*"
+# 533 TYPE "BR"
+| BR
+| <CR>[A]LPHA line one
+: <CR>C*
+# 534 WAIT "<CR>C*"
+# 535 TYPE "SEL"
+| SEL
+| <CR>[A]LPHA line one
+: <CR>C*
+# 536 WAIT "<CR>C*"
+# 537 TYPE "2L"
+| 2L
+| <CR>[C]harlie line three is the longest
+: <CR>C*
+# 538 WAIT "<CR>C*"
+# 539 TYPE "EXT TYPE SELECT"
+| EXT TYPE SELECT
+| <CR>    1       ALPHA line one
+|     2       Bravo
+|
+| [A]LPHA line one
+: <CR>C*
+# 540 WAIT "<CR>C*"
+# 541 TYPE "DESEL"
+| DESEL
+| <CR>[A]LPHA line one
+: <CR>C*
+# 542 WAIT "<CR>C*"
+# 543 TYPE "EXT TYPE SELECT"
+| EXT TYPE SELECT
+| <CR><BEL>No select range active
+|     1       ALPHA line one
+|
+| [A]LPHA line one
+: <CR>C*
+# 544 WAIT "<CR>C*"
+# 545 TYPE "BR"
+| BR
+| <CR>[A]LPHA line one
+: <CR>C*
+# 546 WAIT "<CR>C*"
+# 547 TYPE "TGSEL"
+| TGSEL
+| <CR>[A]LPHA line one
+: <CR>C*
+# 548 WAIT "<CR>C*"
+# 549 TYPE "L"
+| L
+| <CR>[B]ravo
+: <CR>C*
+# 550 WAIT "<CR>C*"
+# 551 TYPE "TGSEL"
+| TGSEL
+| <CR>[B]ravo
+: <CR>C*
+# 552 WAIT "<CR>C*"
+# 553 TYPE "TGSEL"
+| TGSEL
+| <CR>[B]ravo
+: <CR>C*
+# 554 WAIT "<CR>C*"
+# 555 TYPE "EL"
+| EL
+| <CR>Bravo[<LT>CR>]
+: <CR>C*
+# 556 WAIT "<CR>C*"
+# 557 TYPE "DSR"
+| DSR
+| <CR>[<LT>CR>]
+: <CR>C*
+# 558 WAIT "<CR>C*"
+# 559 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       ALPHA line one
+|     2      <SP>
+|     3       Charlie line three is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [A]LPHA line one
+: <CR>C*
+# 560 WAIT "<CR>C*"
+# 561 TYPE "BR"
+| BR
+| <CR>[A]LPHA line one
+: <CR>C*
+# 562 WAIT "<CR>C*"
+# 563 TYPE "L"
+| L
+| <CR>[<LT>CR>]
+: <CR>C*
+# 564 WAIT "<CR>C*"
+# 565 TYPE "EL"
+| EL
+| <CR>Charlie line three is the longest[<LT>CR>]
+: <CR>C*
+# 566 WAIT "<CR>C*"
+# 567 TYPE "SEL"
+| SEL
+| <CR>Charlie line three is the longest[<LT>CR>]
+: <CR>C*
+# 568 WAIT "<CR>C*"
+# 569 TYPE "-BL"
+| -BL
+| <CR>[C]harlie line three is the longest
+: <CR>C*
+# 570 WAIT "<CR>C*"
+# 571 TYPE "-L"
+| -L
+| <CR>[<LT>CR>]
+: <CR>C*
+# 572 WAIT "<CR>C*"
+# 573 TYPE "DSR"
+| DSR
+| <CR>[<LT>CR>]
+: <CR>C*
+# 574 WAIT "<CR>C*"
+# 575 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       ALPHA line one
+|     3      <SP>
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [A]LPHA line one
+: <CR>C*
+# 576 WAIT "<CR>C*"
+# 577 TYPE "BR"
+| BR
+| <CR>[A]LPHA line one
+: <CR>C*
+# 578 WAIT "<CR>C*"
+# 579 TYPE "SSEL""line"""
+| SSEL"line"
+| <CR>ALPHA line[ ]one
+: <CR>C*
+# 580 WAIT "<CR>C*"
+# 581 TYPE "CHGUSR"
+| CHGUSR
+| <CR>ALPHA LINE[ ]one
+: <CR>C*
+# 582 WAIT "<CR>C*"
+# 583 TYPE "SSEL"""""
+| SSEL""
+| <CR>Echo final line[<LT>CR>]
+: <CR>C*
+# 584 WAIT "<CR>C*"
+# 585 TYPE "DSR"
+| DSR
+| <CR>Echo final [<LT>CR>]
+: <CR>C*
+# 586 WAIT "<CR>C*"
+# 587 TYPE "-SSEL""line"""
+| -SSEL"line"
+| <CR>ALPHA [L]INE one
+: <CR>C*
+# 588 WAIT "<CR>C*"
+# 589 TYPE "SSEL""zebra"""
+| SSEL"zebra"
+| <CR><BEL>String was not found
+| ALPHA [L]INE one
+: <CR>C*
+# 590 WAIT "<CR>C*"
+# 591 TYPE "SSEL"
+| SSEL
+| <CR><BEL>Invalid entity
+| ALPHA [L]INE one
+: <CR>C*
+# 592 WAIT "<CR>C*"
+# 593 TYPE "SSEL"""
+| SSEL"
+| <CR><BEL>String was not found
+| ALPHA [L]INE one
+: <CR>C*
+# 594 WAIT "<CR>C*"
+# 595 TYPE "SSEL 'line'"
+| SSEL 'line'
+| <CR><BEL>Invalid entity
+| ALPHA [L]INE one
+: <CR>C*
+# 596 WAIT "<CR>C*"
+# 597 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       ALPHA LINE one
+|     3      <SP>
+|     4       Delta
+|     5      <SP>
+|     6       Echo final<SP>
+| [EOB]
+|
+| [A]LPHA LINE one
+: <CR>C*
+# 598 WAIT "<CR>C*"
+# 599 TYPE "BR"
+| BR
+| <CR>[A]LPHA LINE one
+: <CR>C*
+# 600 WAIT "<CR>C*"
+# 601 TYPE "SEL"
+| SEL
+| <CR><BEL>Select range is already active
+| [A]LPHA LINE one
+: <CR>C*
+# 602 WAIT "<CR>C*"
+# 603 TYPE "L"
+| L
+| <CR>[<LT>CR>]
+: <CR>C*
+# 604 WAIT "<CR>C*"
+# 605 TYPE "SEL L"
+| SEL L
+| <CR><BEL>Select range is already active
+| [<LT>CR>]
+: <CR>C*
+# 606 WAIT "<CR>C*"
+# 607 TYPE "ER"
+| ER
+| <CR>[EOB]
+: <CR>C*
+# 608 WAIT "<CR>C*"
+# 609 TYPE "DSR"
+| DSR
+| <CR>ALPHA LINE[<LT>CR>]
+: <CR>C*
+# 610 WAIT "<CR>C*"
+# 611 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       ALPHA LINE
+| [EOB]
+|
+| [A]LPHA LINE
+: <CR>C*
+# 612 WAIT "<CR>C*"
+# 613 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 614 WAIT "<NUL>$ "
+# 616 NOTE "CASE B01 CUT, APPEND, PASTE with buffers; KS; partial lines"
+# 617 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 618 WAIT "<CR>*"
+# 619 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 620 WAIT "<CR>*"
+# 621 TYPE "CHANGE"
+| CHANGE
+| <CR>[A]lpha line one
+: <CR>C*
+# 622 WAIT "<CR>C*"
+# 623 TYPE "CUTL"
+| CUTL
+| <CR>[B]ravo
+: <CR>C*
+# 624 WAIT "<CR>C*"
+# 625 TYPE "EXT SHOW BUFFER"
+| EXT SHOW BUFFER
+| <CR>=MAIN   1*      lines
+|  PASTE  2       lines
+|
+| [B]ravo
+: <CR>C*
+# 626 WAIT "<CR>C*"
+# 627 TYPE "L"
+| L
+| <CR>[C]harlie line three is the longest
+: <CR>C*
+# 628 WAIT "<CR>C*"
+# 629 TYPE "PASTE"
+| PASTE
+| <CR>[C]harlie line three is the longest
+: <CR>C*
+# 630 WAIT "<CR>C*"
+# 631 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    2       Bravo
+|     2.1     Alpha line one
+|     3       Charlie line three is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [B]ravo
+: <CR>C*
+# 632 WAIT "<CR>C*"
+# 633 TYPE "BR"
+| BR
+| <CR>[B]ravo
+: <CR>C*
+# 634 WAIT "<CR>C*"
+# 635 TYPE "CUT2W"
+| CUT2W
+| <CR>[A]lpha line one
+: <CR>C*
+# 636 WAIT "<CR>C*"
+# 637 TYPE "PASTE"
+| PASTE
+| <CR>[A]lpha line one
+: <CR>C*
+# 638 WAIT "<CR>C*"
+# 639 TYPE "PASTE"
+| PASTE
+| <CR>[A]lpha line one
+: <CR>C*
+# 640 WAIT "<CR>C*"
+# 641 TYPE "3PASTE"
+| 3PASTE
+| <CR>[A]lpha line one
+: <CR>C*
+# 642 WAIT "<CR>C*"
+# 643 TYPE "EXT TYPE 1"
+| EXT TYPE 1
+| <CR>    1       Bravo
+|
+| [B]ravo
+: <CR>C*
+# 644 WAIT "<CR>C*"
+# 645 TYPE "BR"
+| BR
+| <CR>[B]ravo
+: <CR>C*
+# 646 WAIT "<CR>C*"
+# 647 TYPE "L"
+| L
+| <CR>[B]ravo
+: <CR>C*
+# 648 WAIT "<CR>C*"
+# 649 TYPE "CUTL=SAVE"
+| CUTL=SAVE
+| <CR>[B]ravo
+: <CR>C*
+# 650 WAIT "<CR>C*"
+# 651 TYPE "APPENDL=SAVE"
+| APPENDL=SAVE
+| <CR>[B]ravo
+: <CR>C*
+# 652 WAIT "<CR>C*"
+# 653 TYPE "APPEND2W=SAVE"
+| APPEND2W=SAVE
+| <CR>[B]ravo
+: <CR>C*
+# 654 WAIT "<CR>C*"
+# 655 TYPE "EXT TYPE =SAVE WHOLE"
+| EXT TYPE =SAVE WHOLE
+| <CR>    1       Bravo
+|     3       Bravo
+|     5       Bravo
+|     6      <SP>
+| [EOB]
+|
+| [B]ravo
+: <CR>C*
+# 656 WAIT "<CR>C*"
+# 657 TYPE "EXT FIND =MAIN"
+| EXT FIND =MAIN
+|
+| [B]ravo
+: <CR>C*
+# 658 WAIT "<CR>C*"
+# 659 TYPE "ER"
+| ER
+| <CR>[EOB]
+: <CR>C*
+# 660 WAIT "<CR>C*"
+# 661 TYPE "PASTE=SAVE"
+| PASTE=SAVE
+| <CR>[EOB]
+: <CR>C*
+# 662 WAIT "<CR>C*"
+# 663 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       Bravo
+|     1.4     Bravo
+|     2.1     Alpha line one
+|     3       Charlie line three is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+|     7       Bravo
+|     8       Bravo
+|     9       Bravo
+| [EOB]
+|
+| [B]ravo
+: <CR>C*
+# 664 WAIT "<CR>C*"
+# 665 TYPE "BR"
+| BR
+| <CR>[B]ravo
+: <CR>C*
+# 666 WAIT "<CR>C*"
+# 667 TYPE "PASTE=NONE"
+| PASTE=NONE
+| <CR>[B]ravo
+: <CR>C*
+# 668 WAIT "<CR>C*"
+# 669 TYPE "EXT SHOW BUFFER"
+| EXT SHOW BUFFER
+| <CR> NONE   No      lines
+|  SAVE   4       lines
+| =MAIN   10      lines
+|  PASTE  2       lines
+|
+| [B]ravo
+: <CR>C*
+# 670 WAIT "<CR>C*"
+# 671 TYPE "PASTE =SAVE"
+| PASTE =SAVE
+| <CR><BEL>Invalid subcommand
+| [B]ravo
+: <CR>C*
+# 672 WAIT "<CR>C*"
+# 673 TYPE "PASTE=MAIN"
+| PASTE=MAIN
+| <CR><BEL>Attempt to PASTE current buffer
+| [B]ravo
+: <CR>C*
+# 674 WAIT "<CR>C*"
+# 675 TYPE "BR"
+| BR
+| <CR>[B]ravo
+: <CR>C*
+# 676 WAIT "<CR>C*"
+# 677 TYPE "3C"
+| 3C
+| <CR>Bra[v]o
+: <CR>C*
+# 678 WAIT "<CR>C*"
+# 679 TYPE "CUT3C"
+| CUT3C
+| <CR>Bra[B]ravo
+: <CR>C*
+# 680 WAIT "<CR>C*"
+# 681 TYPE "PASTEKS"
+| PASTEKS
+| <CR>Bravo[<LT>CR>]
+: <CR>C*
+# 682 WAIT "<CR>C*"
+# 683 TYPE "BACK"
+| BACK
+| <CR>Bravo[<LT>CR>]
+: <CR>C*
+# 684 WAIT "<CR>C*"
+# 685 TYPE "PASTEKS"
+| PASTEKS
+| <CR>Brav[o]vo
+: <CR>C*
+# 686 WAIT "<CR>C*"
+# 687 TYPE "ADV"
+| ADV
+| <CR>Brav[o]vo
+: <CR>C*
+# 688 WAIT "<CR>C*"
+# 689 TYPE "KS"
+| KS
+| <CR>Bra[v]ovo
+: <CR>C*
+# 690 WAIT "<CR>C*"
+# 691 TYPE "EXT TYPE 1"
+| EXT TYPE 1
+| <CR>    1.4     Bravo
+|
+| [B]ravo
+: <CR>C*
+# 692 WAIT "<CR>C*"
+# 693 TYPE "BR"
+| BR
+| <CR>[B]ravovo
+: <CR>C*
+# 694 WAIT "<CR>C*"
+# 695 TYPE "EL"
+| EL
+| <CR>Bravovo[<LT>CR>]
+: <CR>C*
+# 696 WAIT "<CR>C*"
+# 697 TYPE "CUTC"
+| CUTC
+| <CR>Bravovo[<LT>CR>]
+: <CR>C*
+# 698 WAIT "<CR>C*"
+# 699 TYPE "EXT TYPE =PASTE WHOLE"
+| EXT TYPE =PASTE WHOLE
+| <CR>    0.001  <SP>
+|     0.002  <SP>
+| [EOB]
+|
+| [<LT>CR>]
+: <CR>C*
+# 700 WAIT "<CR>C*"
+# 701 TYPE "EXT FIND =MAIN"
+| EXT FIND =MAIN
+|
+| [B]ravovo
+: <CR>C*
+# 702 WAIT "<CR>C*"
+# 703 TYPE "PASTE"
+| PASTE
+| <CR>[B]ravovo
+: <CR>C*
+# 704 WAIT "<CR>C*"
+# 705 TYPE "BR"
+| BR
+| <CR>[<LT>CR>]
+: <CR>C*
+# 706 WAIT "<CR>C*"
+# 707 TYPE "CUTEL"
+| CUTEL
+| <CR>[<LT>CR>]
+: <CR>C*
+# 708 WAIT "<CR>C*"
+# 709 TYPE "BL"
+| BL
+| <CR><BEL>Backup past top of buffer
+| [<LT>CR>]
+: <CR>C*
+# 710 WAIT "<CR>C*"
+# 711 TYPE "APPEND3C"
+| APPEND3C
+| <CR>[a]vo
+: <CR>C*
+# 712 WAIT "<CR>C*"
+# 713 TYPE "EXT TYPE =PASTE WHOLE"
+| EXT TYPE =PASTE WHOLE
+| <CR>    0.0001 <SP>
+|     1.0002  Bravovo
+|     2.0002  Br
+| [EOB]
+|
+| [<LT>CR>]
+: <CR>C*
+# 714 WAIT "<CR>C*"
+# 715 TYPE "EXT FIND =MAIN"
+| EXT FIND =MAIN
+|
+| [a]vo
+: <CR>C*
+# 716 WAIT "<CR>C*"
+# 717 TYPE "CUT=MAIN"
+| CUT=MAIN
+| <CR><BEL>Invalid entity
+| [a]vo
+: <CR>C*
+# 718 WAIT "<CR>C*"
+# 719 TYPE "CUTL=MAIN"
+| CUTL=MAIN
+| <CR><BEL>Attempt to CUT or APPEND to current buffer
+| [a]vo
+: <CR>C*
+# 720 WAIT "<CR>C*"
+# 721 TYPE "CUTER"
+| CUTER
+| <CR>[EOB]
+: <CR>C*
+# 722 WAIT "<CR>C*"
+# 723 TYPE "EXT SHOW BUFFER"
+| EXT SHOW BUFFER
+| <CR> NONE   No      lines
+|  SAVE   4       lines
+| =MAIN   No      lines
+|  PASTE  11      lines
+|
+| [EOB]
+: <CR>C*
+# 724 WAIT "<CR>C*"
+# 725 TYPE "PASTE"
+| PASTE
+| <CR>[EOB]
+: <CR>C*
+# 726 WAIT "<CR>C*"
+# 727 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       avo
+|     2       Bravo
+|     3       Alpha line one
+|     4       Charlie line three is the longest
+|     5       Delta
+|     6      <SP>
+|     7       Echo final line
+|     8       Bravo
+|     9       Bravo
+|    10       Bravo
+| [EOB]
+|
+| [a]vo
+: <CR>C*
+# 728 WAIT "<CR>C*"
+# 729 TYPE "EXT TYPE =PASTE WHOLE"
+| EXT TYPE =PASTE WHOLE
+| <CR>    0.00001 avo
+|     0.00002 Bravo
+|     0.00003 Alpha line one
+|     0.00004 Charlie line three is the longest
+|     0.00005 Delta
+|     0.00006<SP>
+|     0.00007 Echo final line
+|     0.00008 Bravo
+|     0.00009 Bravo
+|     0.0001  Bravo
+|     0.00011<SP>
+| [EOB]
+|
+| [a]vo
+: <CR>C*
+# 730 WAIT "<CR>C*"
+# 731 TYPE "EXT FIND =MAIN"
+| EXT FIND =MAIN
+|
+| [a]vo
+: <CR>C*
+# 732 WAIT "<CR>C*"
+# 733 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 734 WAIT "<NUL>$ "
+# 736 NOTE "CASE B02 S and SN: strings left out, counts and signs, not found; SUBS's definition"
+# 737 TYPE "EDIT/EDT TEXT.TXT;1"
+| EDIT/EDT TEXT.TXT;1
+| <CR>    1       The quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>*
+# 738 WAIT "<CR>*"
+# 739 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 740 WAIT "<CR>*"
+# 741 TYPE "CHANGE"
+| CHANGE
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 742 WAIT "<CR>C*"
+# 743 TYPE "S/quick/slow/"
+| S/quick/slow/
+| <CR>The slow[ ]brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 744 WAIT "<CR>C*"
+# 745 TYPE "S/o/0/"
+| S/o/0/
+| <CR>The slow br0[w]n fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 746 WAIT "<CR>C*"
+# 747 TYPE "2S/o/0/"
+| 2S/o/0/
+| <CR>The slow br0wn f0x. It jumps!  0[v]er the lazy dog? Yes.
+: <CR>C*
+# 748 WAIT "<CR>C*"
+# 749 TYPE "-S/0/O/"
+| -S/0/O/
+| <CR>The slow br0wn f0x. It jumps!  [O]ver the lazy dog? Yes.
+: <CR>C*
+# 750 WAIT "<CR>C*"
+# 751 TYPE "SN"
+| SN
+| <CR><BEL>String was not found
+| The slow br0wn f0x. It jumps!  [O]ver the lazy dog? Yes.
+: <CR>C*
+# 752 WAIT "<CR>C*"
+# 753 TYPE "-SN"
+| -SN
+| <CR>The slow br0wn f[O]x. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 754 WAIT "<CR>C*"
+# 755 TYPE "3SN"
+| 3SN
+| <CR><BEL>String was not found
+| The slow br0wn f[O]x. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 756 WAIT "<CR>C*"
+# 757 TYPE "EXT TYPE 1"
+| EXT TYPE 1
+| <CR>    1       The slow br0wn fOx. It jumps!  Over the lazy dog? Yes.
+|
+| The slow br0wn f[O]x. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 758 WAIT "<CR>C*"
+# 759 TYPE "BR"
+| BR
+| <CR>[T]he slow br0wn fOx. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 760 WAIT "<CR>C*"
+# 761 TYPE "S/zebra/z/"
+| S/zebra/z/
+| <CR><BEL>String was not found
+| [T]he slow br0wn fOx. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 762 WAIT "<CR>C*"
+# 763 TYPE "9S/e/E/"
+| 9S/e/E/
+| <CR>SEcond linE, with words-and-hyphEns; and (parEns) hE[r]e.
+: <CR>C*
+# 764 WAIT "<CR>C*"
+# 765 TYPE "EXT TYPE 1 THRU 3"
+| EXT TYPE 1 THRU 3
+| <CR>    1       ThE slow br0wn fOx. It jumps!  OvEr thE lazy dog? YEs.
+|     2       SEcond linE, with words-and-hyphEns; and (parEns) hEre.
+|     3      <SP>
+|
+| [T]hE slow br0wn fOx. It jumps!  OvEr thE lazy dog? YEs.
+: <CR>C*
+# 766 WAIT "<CR>C*"
+# 767 TYPE "BR"
+| BR
+| <CR>[T]hE slow br0wn fOx. It jumps!  OvEr thE lazy dog? YEs.
+: <CR>C*
+# 768 WAIT "<CR>C*"
+# 769 TYPE "S///"
+| S///
+| <CR>Th[ ]slow br0wn fOx. It jumps!  OvEr thE lazy dog? YEs.
+: <CR>C*
+# 770 WAIT "<CR>C*"
+# 771 TYPE "S/paragraph//"
+| S/paragraph//
+| <CR>A new [ ]starts here.  It has two
+: <CR>C*
+# 772 WAIT "<CR>C*"
+# 773 TYPE "S//PARA/"
+| S//PARA/
+| <CR>Third   PARA[,] with a tab. Mr. Smith
+: <CR>C*
+# 774 WAIT "<CR>C*"
+# 775 TYPE "S"
+| S
+| <CR>Fourth [ ]after two empty lines.
+: <CR>C*
+# 776 WAIT "<CR>C*"
+# 777 TYPE "SN"
+| SN
+| <CR><BEL>String was not found
+| Fourth [ ]after two empty lines.
+: <CR>C*
+# 778 WAIT "<CR>C*"
+# 779 TYPE "EXT TYPE 4 THRU 7"
+| EXT TYPE 4 THRU 7
+| <CR>    4       A new  starts here.  It has two
+|     5       lines and ends.
+|     6         <SP>
+|     7       Third       PARA, with a tab. Mr. Smith
+|
+| [A] new  starts here.  It has two
+: <CR>C*
+# 780 WAIT "<CR>C*"
+# 781 TYPE "BR"
+| BR
+| <CR>[T]h slow br0wn fOx. It jumps!  OvEr thE lazy dog? YEs.
+: <CR>C*
+# 782 WAIT "<CR>C*"
+# 783 TYPE "S*two*2*"
+| S*two*2*
+| <CR>A new  starts here.  It has 2[<LT>CR>]
+: <CR>C*
+# 784 WAIT "<CR>C*"
+# 785 TYPE "S!and!&!"
+| S!and!&!
+| <CR>lines &[ ]ends.
+: <CR>C*
+# 786 WAIT "<CR>C*"
+# 787 TYPE "Sapb"
+| Sapb
+| <CR><BEL>Invalid subcommand
+| lines &[ ]ends.
+: <CR>C*
+# 788 WAIT "<CR>C*"
+# 789 TYPE "S/x/y"
+| S/x/y
+| <CR><BEL>String was not found
+| lines &[ ]ends.
+: <CR>C*
+# 790 WAIT "<CR>C*"
+# 791 TYPE "S/x"
+| S/x
+| <CR><BEL>String was not found
+| lines &[ ]ends.
+: <CR>C*
+# 792 WAIT "<CR>C*"
+# 793 TYPE "S1x1y1"
+| S1x1y1
+| <CR><BEL>String was not found
+| lines &[ ]ends.
+: <CR>C*
+# 794 WAIT "<CR>C*"
+# 795 TYPE "CLSS"
+| CLSS
+| <CR>lines &[ ]ends.
+: <CR>C*
+# 796 WAIT "<CR>C*"
+# 797 TYPE "S//new/"
+| S//new/
+| <CR>lines & ends.new[<LT>CR>]
+: <CR>C*
+# 798 WAIT "<CR>C*"
+# 799 TYPE "EXT TYPE 1"
+| EXT TYPE 1
+| <CR>    1       Th slow br0wn fOx. It jumps!  OvEr thE lazy dog? YEs.
+|
+| [T]h slow br0wn fOx. It jumps!  OvEr thE lazy dog? YEs.
+: <CR>C*
+# 800 WAIT "<CR>C*"
+# 801 TYPE "BR"
+| BR
+| <CR>[T]h slow br0wn fOx. It jumps!  OvEr thE lazy dog? YEs.
+: <CR>C*
+# 802 WAIT "<CR>C*"
+# 803 TYPE """brown"""
+| "brown"
+| <CR><BEL>String was not found
+| [T]h slow br0wn fOx. It jumps!  OvEr thE lazy dog? YEs.
+: <CR>C*
+# 804 WAIT "<CR>C*"
+# 805 TYPE "CUTSR=DELETE PASTEKS"""""
+| CUTSR=DELETE PASTEKS""
+| <CR><BEL>No select range active
+| [T]h slow br0wn fOx. It jumps!  OvEr thE lazy dog? YEs.
+: <CR>C*
+# 806 WAIT "<CR>C*"
+# 807 TYPE "EXT TYPE 1"
+| EXT TYPE 1
+| <CR>    1       Th slow br0wn fOx. It jumps!  OvEr thE lazy dog? YEs.
+|
+| [T]h slow br0wn fOx. It jumps!  OvEr thE lazy dog? YEs.
+: <CR>C*
+# 808 WAIT "<CR>C*"
+# 809 TYPE "EXT SHOW BUFFER"
+| EXT SHOW BUFFER
+| <CR> DELETE No      lines
+| =MAIN   14      lines
+|  PASTE  No      lines
+|
+| [T]h slow br0wn fOx. It jumps!  OvEr thE lazy dog? YEs.
+: <CR>C*
+# 810 WAIT "<CR>C*"
+# 811 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 812 WAIT "<NUL>$ "
+# 814 NOTE "CASE T01 TAB, TC, TD, TI, TADJ, with and without SET TAB"
+# 815 TYPE "EDIT/EDT TABS.TXT;1"
+| EDIT/EDT TABS.TXT;1
+| <CR>    1       This is the first line of text.
+: <CR>*
+# 816 WAIT "<CR>*"
+# 817 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 818 WAIT "<CR>*"
+# 819 TYPE "CHANGE"
+| CHANGE
+| <CR>[T]his is the first line of text.
+: <CR>C*
+# 820 WAIT "<CR>C*"
+# 821 TYPE "TAB"
+| TAB
+| <CR>        [T]his is the first line of text.
+: <CR>C*
+# 822 WAIT "<CR>C*"
+# 823 TYPE "L"
+| L
+| <CR>[T]his is the second line of text.
+: <CR>C*
+# 824 WAIT "<CR>C*"
+# 825 TYPE "2TAB"
+| 2TAB
+| <CR>                [T]his is the second line of text.
+: <CR>C*
+# 826 WAIT "<CR>C*"
+# 827 TYPE "L"
+| L
+| <CR>[T]his is the third line of text.
+: <CR>C*
+# 828 WAIT "<CR>C*"
+# 829 TYPE "5C"
+| 5C
+| <CR>This [i]s the third line of text.
+: <CR>C*
+# 830 WAIT "<CR>C*"
+# 831 TYPE "TAB"
+| TAB
+| <CR>This    [i]s the third line of text.
+: <CR>C*
+# 832 WAIT "<CR>C*"
+# 833 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1           This is the first line of text.
+|     2                   This is the second line of text.
+|     3       This        is the third line of text.
+|     4       This is the fourth line of text.
+| [EOB]
+|
+| [       ]This is the first line of text.
+: <CR>C*
+# 834 WAIT "<CR>C*"
+# 835 TYPE "TC"
+| TC
+| <CR>[       ]This is the first line of text.
+: <CR>C*
+# 836 WAIT "<CR>C*"
+# 837 TYPE "TD"
+| TD
+| <CR>[       ]This is the first line of text.
+: <CR>C*
+# 838 WAIT "<CR>C*"
+# 839 TYPE "TI"
+| TI
+| <CR>[       ]This is the first line of text.
+: <CR>C*
+# 840 WAIT "<CR>C*"
+# 841 TYPE "TADJL"
+| TADJL
+| <CR>[       ]       This is the second line of text.
+: <CR>C*
+# 842 WAIT "<CR>C*"
+# 843 TYPE "EXT SHOW TAB"
+| EXT SHOW TAB
+| <CR>notab
+|
+| [       ]       This is the second line of text.
+: <CR>C*
+# 844 WAIT "<CR>C*"
+# 845 TYPE "EXT SET TAB 4"
+| EXT SET TAB 4
+|
+| [       ]       This is the second line of text.
+: <CR>C*
+# 846 WAIT "<CR>C*"
+# 847 TYPE "BR"
+| BR
+| <CR>[       ]This is the first line of text.
+: <CR>C*
+# 848 WAIT "<CR>C*"
+# 849 TYPE "TAB"
+| TAB
+| <CR>    [   ]This is the first line of text.
+: <CR>C*
+# 850 WAIT "<CR>C*"
+# 851 TYPE "L"
+| L
+| <CR>[       ]       This is the second line of text.
+: <CR>C*
+# 852 WAIT "<CR>C*"
+# 853 TYPE "4C"
+| 4C
+| <CR>                Th[i]s is the second line of text.
+: <CR>C*
+# 854 WAIT "<CR>C*"
+# 855 TYPE "TC"
+| TC
+| <CR><BEL>Could not align tabs with cursor
+|                 Th[i]s is the second line of text.
+: <CR>C*
+# 856 WAIT "<CR>C*"
+# 857 TYPE "6C"
+| 6C
+| <CR>                This is [t]he second line of text.
+: <CR>C*
+# 858 WAIT "<CR>C*"
+# 859 TYPE "TC"
+| TC
+| <CR>                This is [t]he second line of text.
+: <CR>C*
+# 860 WAIT "<CR>C*"
+# 861 TYPE "EXT SHOW TAB"
+| EXT SHOW TAB
+| <CR>tab size 4; tab level 6
+|
+|                 This is [t]he second line of text.
+: <CR>C*
+# 862 WAIT "<CR>C*"
+# 863 TYPE "BR"
+| BR
+| <CR>[ ]     This is the first line of text.
+: <CR>C*
+# 864 WAIT "<CR>C*"
+# 865 TYPE "TAB"
+| TAB
+| <CR>                        [ ]     This is the first line of text.
+: <CR>C*
+# 866 WAIT "<CR>C*"
+# 867 TYPE "L"
+| L
+| <CR>[       ]       This is the second line of text.
+: <CR>C*
+# 868 WAIT "<CR>C*"
+# 869 TYPE "TD"
+| TD
+| <CR>[       ]       This is the second line of text.
+: <CR>C*
+# 870 WAIT "<CR>C*"
+# 871 TYPE "TAB"
+| TAB
+| <CR>                    [   ]       This is the second line of text.
+: <CR>C*
+# 872 WAIT "<CR>C*"
+# 873 TYPE "L"
+| L
+| <CR>[T]his  is the third line of text.
+: <CR>C*
+# 874 WAIT "<CR>C*"
+# 875 TYPE "TI"
+| TI
+| <CR>[T]his  is the third line of text.
+: <CR>C*
+# 876 WAIT "<CR>C*"
+# 877 TYPE "3TI"
+| 3TI
+| <CR>[T]his  is the third line of text.
+: <CR>C*
+# 878 WAIT "<CR>C*"
+# 879 TYPE "TAB"
+| TAB
+| <CR>                                    [T]his      is the third line of text.
+: <CR>C*
+# 880 WAIT "<CR>C*"
+# 881 TYPE "EXT SHOW TAB"
+| EXT SHOW TAB
+| <CR>tab size 4; tab level 9
+|
+|                                     [T]his      is the third line of text.
+: <CR>C*
+# 882 WAIT "<CR>C*"
+# 883 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1                                   This is the first line of text.
+|     2                                   This is the second line of text.
+|     3                                       This        is the third line of tex
+| <CR>t.
+|     4       This is the fourth line of text.
+| [EOB]
+|
+| [       ]                       This is the first line of text.
+: <CR>C*
+# 884 WAIT "<CR>C*"
+# 885 TYPE "BR"
+| BR
+| <CR>[       ]                       This is the first line of text.
+: <CR>C*
+# 886 WAIT "<CR>C*"
+# 887 TYPE "TADJL"
+| TADJL
+| <CR>[       ]                       This is the second line of text.
+: <CR>C*
+# 888 WAIT "<CR>C*"
+# 889 TYPE "L"
+| L
+| <CR>[       ]                           This        is the third line of text.
+: <CR>C*
+# 890 WAIT "<CR>C*"
+# 891 TYPE "2TADJL"
+| 2TADJL
+| <CR>[T]his is the fourth line of text.
+: <CR>C*
+# 892 WAIT "<CR>C*"
+# 893 TYPE "L"
+| L
+| <CR>[EOB]
+: <CR>C*
+# 894 WAIT "<CR>C*"
+# 895 TYPE "TADJ2L"
+| TADJ2L
+| <CR><BEL>Advance past bottom of buffer
+| [EOB]
+: <CR>C*
+# 896 WAIT "<CR>C*"
+# 897 TYPE "-TADJ3L"
+| -TADJ3L
+| <CR><BEL>Advance past bottom of buffer
+| [EOB]
+: <CR>C*
+# 898 WAIT "<CR>C*"
+# 899 TYPE "BR"
+| BR
+| <CR>[       ]                           This is the first line of text.
+: <CR>C*
+# 900 WAIT "<CR>C*"
+# 901 TYPE "-9TADJ4L"
+| -9TADJ4L
+| <CR>[EOB]
+: <CR>C*
+# 902 WAIT "<CR>C*"
+# 903 TYPE "TADJ-L"
+| TADJ-L
+| <CR>[EOB]
+: <CR>C*
+# 904 WAIT "<CR>C*"
+# 905 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       This is the first line of text.
+|     2       This is the second line of text.
+|     3           This    is the third line of text.
+|     4           This is the fourth line of text.
+| [EOB]
+|
+| [T]his is the first line of text.
+: <CR>C*
+# 906 WAIT "<CR>C*"
+# 907 TYPE "9TD"
+| 9TD
+| <CR>[T]his is the first line of text.
+: <CR>C*
+# 908 WAIT "<CR>C*"
+# 909 TYPE "EXT SHOW TAB"
+| EXT SHOW TAB
+| <CR>tab size 4; tab level 0
+|
+| [T]his is the first line of text.
+: <CR>C*
+# 910 WAIT "<CR>C*"
+# 911 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 912 WAIT "<NUL>$ "
+# 914 NOTE "CASE F01 FILL with entities and SET WRAP"
+# 915 TYPE "EDIT/EDT TEXT.TXT;1"
+| EDIT/EDT TEXT.TXT;1
+| <CR>    1       The quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>*
+# 916 WAIT "<CR>*"
+# 917 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 918 WAIT "<CR>*"
+# 919 TYPE "CHANGE"
+| CHANGE
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 920 WAIT "<CR>C*"
+# 921 TYPE "EXT SET WRAP 30"
+| EXT SET WRAP 30
+|
+| [T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 922 WAIT "<CR>C*"
+# 923 TYPE "FILLL"
+| FILLL
+| <CR>[S]econd line, with words-and-hyphens; and (parens) here.
+: <CR>C*
+# 924 WAIT "<CR>C*"
+# 925 TYPE "FILL2L"
+| FILL2L
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 926 WAIT "<CR>C*"
+# 927 TYPE "EXT TYPE 1 THRU 5"
+| EXT TYPE 1 THRU 5
+| <CR>    1.4     (parens) here.<SP>
+|     3      <SP>
+|     4       A new paragraph starts here.  It has two
+|     5       lines and ends.
+|
+| [(]parens) here.<SP>
+: <CR>C*
+# 928 WAIT "<CR>C*"
+# 929 TYPE "BR"
+| BR
+| <CR>[T]he quick brown fox. It jumps!
+: <CR>C*
+# 930 WAIT "<CR>C*"
+# 931 TYPE "PAR"
+| PAR
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 932 WAIT "<CR>C*"
+# 933 TYPE "FILLPAR"
+| FILLPAR
+| <CR>[<LT>CR>]
+: <CR>C*
+# 934 WAIT "<CR>C*"
+# 935 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    0.1     The quick brown fox. It jumps!
+|     0.2      Over the lazy dog? Yes.<SP>
+|     0.3     Second line, with
+|     0.4     words-and-hyphens; and
+|     1.4     (parens) here.<SP>
+|     3      <SP>
+|     3.1     A new paragraph starts here.<SP>
+|     4.1     It has two lines and ends.<SP>
+|     6         <SP>
+|     6.1     Third       paragraph, with a tab.
+|     7.1     Mr. Smith went home.<SP>
+|     9      <SP>
+|    10      <SP>
+|    11       Fourth paragraph after two empty lines.
+|    12       <LT>FF>
+|    13       Page two begins here. PAGE marker
+|    14       Last line of page two
+| [EOB]
+|
+| [T]he quick brown fox. It jumps!
+: <CR>C*
+# 936 WAIT "<CR>C*"
+# 937 TYPE "BR"
+| BR
+| <CR>[T]he quick brown fox. It jumps!
+: <CR>C*
+# 938 WAIT "<CR>C*"
+# 939 TYPE "FILLSEN"
+| FILLSEN
+| <CR>[ ]Over the lazy dog? Yes.<SP>
+: <CR>C*
+# 940 WAIT "<CR>C*"
+# 941 TYPE "FILLSR"
+| FILLSR
+| <CR><BEL>No select range active
+| [ ]Over the lazy dog? Yes.<SP>
+: <CR>C*
+# 942 WAIT "<CR>C*"
+# 943 TYPE "SEL"
+| SEL
+| <CR>[ ]Over the lazy dog? Yes.<SP>
+: <CR>C*
+# 944 WAIT "<CR>C*"
+# 945 TYPE "2L"
+| 2L
+| <CR>[w]ords-and-hyphens; and
+: <CR>C*
+# 946 WAIT "<CR>C*"
+# 947 TYPE "FILLSR"
+| FILLSR
+| <CR>[w]ords-and-hyphens; and
+: <CR>C*
+# 948 WAIT "<CR>C*"
+# 949 TYPE "FILLW"
+| FILLW
+| <CR>[(]parens) here.<SP>
+: <CR>C*
+# 950 WAIT "<CR>C*"
+# 951 TYPE "FILLC"
+| FILLC
+| <CR>[<LT>CR>]
+: <CR>C*
+# 952 WAIT "<CR>C*"
+# 953 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    0.01    The quick brown fox. It jumps!
+|     0.11     Over the lazy dog? Yes.
+|     0.21    Second line, with<SP>
+|     0.31    words-and-hyphens; and<SP>
+|     1.31    (parens) here.<SP>
+|     3      <SP>
+|     3.1     A new paragraph starts here.<SP>
+|     4.1     It has two lines and ends.<SP>
+|     6         <SP>
+|     6.1     Third       paragraph, with a tab.
+|     7.1     Mr. Smith went home.<SP>
+|     9      <SP>
+|    10      <SP>
+|    11       Fourth paragraph after two empty lines.
+|    12       <LT>FF>
+|    13       Page two begins here. PAGE marker
+|    14       Last line of page two
+| [EOB]
+|
+| [T]he quick brown fox. It jumps!
+: <CR>C*
+# 954 WAIT "<CR>C*"
+# 955 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 956 WAIT "<NUL>$ "
+# 958 NOTE "CASE X01 verbs with nothing to show here: BELL, DEFK, HELP, REF, TOP, SHL, SHR; XLATE"
+# 959 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 960 WAIT "<CR>*"
+# 961 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 962 WAIT "<CR>*"
+# 963 TYPE "CHANGE"
+| CHANGE
+| <CR>[A]lpha line one
+: <CR>C*
+# 964 WAIT "<CR>C*"
+# 965 TYPE "BELL"
+| BELL
+| <CR><BEL>
+| [A]lpha line one
+: <CR>C*
+# 966 WAIT "<CR>C*"
+# 967 TYPE "DEFK"
+| DEFK
+| <CR>Press the key you wish to define
+: <CR>
+# 968 WAIT "<CR>C*"
+# FAILED at line 968: "<CR>C*" not seen within 20 seconds
+# 969 TYPE "HELP"
+: <LF>
+| <BEL>That key is not definable
+| [A]lpha line one
+: <CR>C*
+# 970 WAIT "<CR>C*"
+: ELP
+# 971 TYPE "REF"
+|
+| <CR><BEL>Invalid subcommand
+| Alpha line one[<LT>CR>]
+: <CR>C*
+# 972 WAIT "<CR>C*"
+: REF
+# 973 TYPE "TOP"
+|
+| <CR>Alpha line one[<LT>CR>]
+: <CR>C*
+# 974 WAIT "<CR>C*"
+: TOP
+# 975 TYPE "SHL"
+|
+| <CR>Alpha line one[<LT>CR>]
+: <CR>C*
+# 976 WAIT "<CR>C*"
+: SHL
+# 977 TYPE "2SHL"
+|
+| <CR>Alpha line one[<LT>CR>]
+: <CR>C*
+# 978 WAIT "<CR>C*"
+: 2SHL
+# 979 TYPE "SHR"
+|
+| <CR>Alpha line one[<LT>CR>]
+: <CR>C*
+# 980 WAIT "<CR>C*"
+: SHR
+# 981 TYPE "SHR"
+|
+| <CR>Alpha line one[<LT>CR>]
+: <CR>C*
+# 982 WAIT "<CR>C*"
+: SHR
+# 983 TYPE "L"
+|
+| <CR>Alpha line one[<LT>CR>]
+: <CR>C*
+# 984 WAIT "<CR>C*"
+: L
+# 985 TYPE "XLATEdir^Z"
+|
+| <CR>[B]ravo
+| <CR>C*XLATEdir^Z
+| <CR><BEL>Invalid subcommand
+| [B]ravo
+: <CR>C*
+# 986 WAIT QUIET 2
+# 987 TYPE ""
+|
+| <CR>[B]ravo
+: <CR>C*
+# 988 WAIT "<CR>C*"
+# 989 TYPE "KS"
+| KS
+| <CR>Alpha line one[<LT>CR>]
+: <CR>C*
+# 990 WAIT "<CR>C*"
+# 991 TYPE "CLSS"
+| CLSS
+| <CR>Alpha line one[<LT>CR>]
+: <CR>C*
+# 992 WAIT "<CR>C*"
+# 993 TYPE "EXT SHOW BUFFER"
+| EXT SHOW BUFFER
+| <CR>=MAIN   2*      lines
+|  PASTE  No      lines
+|
+| Alpha line one[<LT>CR>]
+: <CR>C*
+# 994 WAIT "<CR>C*"
+# 995 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 996 WAIT "<NUL>$ "
+# 998 NOTE "CASE X02 the directory"
+# 999 TYPE "DIRECTORY"
+| DIRECTORY
+|
+| Directory SYS$SYSDEVICE:[EDT168]
+|
+| CASE.TXT;1          LIST.TXT;1          MKTEXT.COM;1        TABS.TXT;1        <SP>
+| TEXT.TXT;1         <SP>
+|
+| Total of 5 files.
+: <CR><NUL>$<SP>
+# 1000 WAIT "<NUL>$ "
+# script testdata/edt168/edt168b.script ended, 1 failure

@@ -20,6 +20,8 @@ The first script empties that directory. Nothing is copied to the VAX.
 | `edt168.script` | The first half: into and out of hardcopy change mode, every entity's movement, the command line's parser |
 | `vax/edt168.capture` | The first half's capture (2026-12-11) |
 | `edt168b.script` | The second half: the verbs (D and undelete, I, R, ASC, `^c`, DATE, case, select ranges, CUT, APPEND, PASTE, KS, S, SN, the tab commands, FILL, EXT) |
+| `edt168c.script` | A short third part: what the first two left open (the B and E entities' directions, the cursor across modes, CUT, APPEND, and PASTE's line numbers, KS, `^` alone, HELP, the line shown under SET TEXT, SET SCREEN, and EIGHTBIT) |
+| `vax/edt168b.capture` | The second half's capture (2026-12-11) |
 
 ## Running it
 
@@ -31,11 +33,18 @@ govax script --command "vax <your simh .ini>" \
     --output edt168.out testdata/edt168/edt168.script
 govax script --command "vax <your simh .ini>" \
     --output edt168b.out testdata/edt168/edt168b.script
+govax script --command "vax <your simh .ini>" \
+    --output edt168c.out testdata/edt168/edt168c.script
 ```
+
+`edt168b.script` and `edt168c.script` use the files the first made,
+and each sets the directory itself, so VMS may be booted again between
+them.
 
 At each INTERACT, boot VMS (or, the second time, find it at DCL), log in
 as SYSTEM, and press Ctrl/\ at the `$ ` prompt. Then copy each `.out` to
-`testdata/edt168/vax/` as `edt168.capture` and `edt168b.capture`. Git
+`testdata/edt168/vax/` as `edt168.capture`, `edt168b.capture`, and
+`edt168c.capture`. Git
 ignores `*.out`.
 
 ## Waits and safety keys
@@ -113,6 +122,37 @@ at the end of S02 shows them on VMS too).
 | F01 | FILL with L, a count, PAR, SEN, SR without and with a range, W and C; SET WRAP 30 |
 | X01 | BELL, DEFK, HELP, REF, TOP, SHL, SHR, KS, CLSS in hardcopy change mode; XLATE at a terminal |
 | X02 | The directory (no file EDT wrote) |
+
+`edt168c.script`:
+
+| Case | What it shows |
+| ---- | ------------- |
+| S04 | The terminal and the directory |
+| Y01 | Every entity from `A new pa[r]agraph` with ADV, `-`, BACK, and BACK with `+`, each one command line from the same place |
+| Y02 | The B and E entities from line 4's start and from its terminator, the same four ways; W, EW, BW, SEN, PAR from a blank between sentences |
+| Y03 | The cursor after EX and CHANGE, after line mode's TYPE and FIND, after EXT TYPE, SHOW, FIND, and INSERT, and after `=MAIN` and `=MAIN .` |
+| Y04 | The line numbers in MAIN, PASTE, and NEW after each CUT, APPEND, and PASTE |
+| Y05 | PASTE, PASTEKS forward and backward, and KS alone both ways on LIST.TXT's first line; PASTE with a count |
+| Y06 | `^` alone (first, after C, after `^A`), HELP and `3HELP` (each followed by Return, as HELP may read a key), R alone, RW then I, XLATE alone and with text |
+| Y07 | SET TEXT END in the line shown; code 252 and a tab under the cursor with EIGHTBIT and NOEIGHTBIT; a line of 83 characters at SET SCREEN 80 and 40 with the cursor near the break |
+
+## The run
+
+The author ran `edt168.script` and `edt168b.script` on 2026-12-11 (VMS
+7.1, EDT V3.12-03). What they show is the phase doc's "The probe's
+run".
+
+- **First tries.** The first try of each found a fault in the script:
+  - the change-mode waits were `<LF>C*`, though EDT writes LF and then
+    CR;
+  - `edt168b.script` set no directory after VMS was booted again, and
+    typed text after I and R alone, which start no insert state in
+    hardcopy change mode.
+- **The captures** are of the second tries. `edt168.capture` has no
+  failed wait. `edt168b.capture` has one, at X01's DEFK, which read the
+  next line's H as the key to define. That shifted the rest of X01 by
+  one line, so each output there belongs to the command before.
+- **The third part.** `edt168c.script` waits for its run.
 
 ## What the run changes on the VAX
 
