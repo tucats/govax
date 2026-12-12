@@ -150,10 +150,10 @@ func TestEDTStartupFiles(t *testing.T) {
 }
 
 // TestEDTStartupBytes is what a driven terminal gets from a startup file's
-// output and QUIT (testdata/edt171's C07 and C12), byte for byte: the CR
-// after the command's echo, the file's lines, an error's command and
-// caret, an empty line as CR LF alone (no CR before it), the first line,
-// and the leaving sequence.
+// output and QUIT (testdata/edt171's C07, C09, and C12), byte for byte:
+// the CR after the command's echo, the file's lines verified, an error's
+// command in capitals and its caret, an empty line as CR LF alone (no CR
+// before it), the first line, and the leaving sequence.
 func TestEDTStartupBytes(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -163,7 +163,7 @@ func TestEDTStartupBytes(t *testing.T) {
 	s.Dispatch("CREATE/DIRECTORY DUA1:[EXP]")
 	s.WriteFile("DUA1:[EXP]LETTER.TXT", "Dear Pat,", "The meeting", "Regards")
 	s.WriteFile("DUA1:[EXP]Q.EDT", "SET WRAP 72", "QUIT", "SET TAB 8")
-	s.WriteFile("DUA1:[EXP]V.EDT", "SET VERIFY", "SHOW COMMAND", "", "frobnicate")
+	s.WriteFile("DUA1:[EXP]V.EDT", "SET VERIFY", "SHOW COMMAND", "", "SET NOVERIFY", "frobnicate")
 
 	r := s.RunScript(`
 		WAIT INPUT
@@ -183,7 +183,7 @@ func TestEDTStartupBytes(t *testing.T) {
 		{
 			`TYPE "EDIT/EDT/COMMAND=V LETTER.TXT"`,
 			"EDIT/EDT/COMMAND=V LETTER.TXT\r\n\rSHOW COMMAND\r\nV\r\n\r\n    2       The meeting\r\n" +
-				"frobnicate\r\n FROBNICATE\r\n ^\r\nUnrecognized command\r\n\r\n    2       The meeting\r\n\r*",
+				"SET NOVERIFY\r\n FROBNICATE\r\n ^\r\nUnrecognized command\r\n    2       The meeting\r\n\r*",
 		},
 		{`TYPE "QUIT"`, "QUIT\r\n\r\n\x1b[m\x1b)B\x1b[;r\x1b[24H\r\x1b>$ "},
 		{

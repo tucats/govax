@@ -62,19 +62,30 @@ const StatusEditorAborted uint32 = 0x008580A4
 // the Ctrl/Y, so it stops (govax's rule, unconfirmed by nature).
 const maxTransfers = 64
 
-// lineSource is a file of line-mode commands that EDT reads in place of
-// the terminal: a startup file.
+// lineSource is where EDT reads line-mode commands in place of the
+// terminal: a startup file, or a macro's buffer (macro.go). Sources stack:
+// a macro run from a startup file reads its buffer, and then the file goes
+// on.
 type lineSource struct {
-	// name is the file as it was named (/COMMAND's file, EDTSYS, EDTINI,
-	// SET COMMAND's file), which SHOW COMMAND shows while it is read.
+	// name is a startup file as it was named (/COMMAND's file, EDTSYS,
+	// EDTINI, SET COMMAND's file), which SHOW COMMAND shows while it is
+	// read, or a macro's name.
 	name string
 
+	// lines and next are a startup file's lines and the next to read.
 	lines []string
 	next  int
+
+	// macro is a macro's buffer, read through its current line, nil for
+	// a startup file.
+	macro *buffer.Buffer
 
 	// ended says its end has been read once: a second read of it writes
 	// nothing under SET VERIFY.
 	ended bool
+
+	// under is the source this one was read from, nil for the terminal.
+	under *lineSource
 }
 
 // startup runs the session's startup file, if there is one. It reports
@@ -137,9 +148,10 @@ func (s *session) commandFileError(spec string, err error) {
 // end or a command that ends the session (QUIT, EXIT), which it notes in
 // s.ended.
 func (s *session) runStartup(name string, lines []string) {
-	s.src = &lineSource{name: name, lines: lines}
+	src := &lineSource{name: name, lines: lines, under: s.src}
+	s.src = src
 
-	defer func() { s.src = nil }()
+	defer func() { s.src = src.under }()
 
 	for {
 		in := s.read("")
@@ -155,13 +167,15 @@ func (s *session) runStartup(name string, lines []string) {
 	}
 }
 
-// readSource is a read while a startup file is read: its next line, or
-// InputEnd at its end. Under SET VERIFY each line is written as it is read,
-// a blank one as an empty line, and so is the file's end (C07, C16).
+// readSource is a read while a startup file or a macro is read: its next
+// line, or InputEnd at its end. Under SET VERIFY each line is written as it
+// is read, a blank one as an empty line, and so is the end (C07, C16, and
+// M06's and M09's macros).
 func (s *session) readSource() Input {
 	src := s.src
 
-	if src.next >= len(src.lines) {
+	text, ok := s.nextSourceLine(src)
+	if !ok {
 		if !src.ended && s.set.Verify {
 			s.write("\n")
 		}
@@ -171,9 +185,6 @@ func (s *session) readSource() Input {
 		return Input{Kind: InputEnd}
 	}
 
-	text := src.lines[src.next]
-	src.next++
-
 	if s.set.Verify {
 		s.write(text + "\n")
 	}
@@ -181,6 +192,25 @@ func (s *session) readSource() Input {
 	s.noteRead(text)
 
 	return Input{Kind: InputLine, Text: text}
+}
+
+// nextSourceLine is the next line of src, false at its end.
+func (s *session) nextSourceLine(src *lineSource) (string, bool) {
+	if src.ended {
+		return "", false
+	}
+
+	if src.macro != nil {
+		return s.nextMacroLine(src)
+	}
+
+	if src.next >= len(src.lines) {
+		return "", false
+	}
+
+	src.next++
+
+	return src.lines[src.next-1], true
 }
 
 // commandTransfer is SET COMMAND file in a startup file (C08): the named file,
@@ -193,37 +223,56 @@ func (s *session) commandTransfer(spec string) {
 		return
 	}
 
+	src := s.startupSource()
+
 	s.transfers++
 	if s.transfers > maxTransfers {
 		s.write(msgTransferLimit + "\n")
 
-		*s.src = lineSource{name: s.src.name, ended: true}
+		src.lines, src.ended = nil, true
 
 		return
 	}
 
-	*s.src = lineSource{name: spec, lines: lines}
+	src.name, src.lines, src.next, src.ended = spec, lines, 0, false
 }
 
 // commandShown is SHOW COMMAND's text: in a startup file, its name as it
 // was opened (C02 to C08: EDTINI, EDTSYS, B, [.SUB]C); otherwise the file
 // a SET COMMAND at the prompt named, or nothing.
 func (s *session) commandShown() string {
-	if s.src != nil {
-		return s.src.name
+	if src := s.startupSource(); src != nil {
+		return src.name
 	}
 
 	return s.set.Command
 }
 
+// startupSource is the startup file being read, under any macros it
+// runs, or nil.
+func (s *session) startupSource() *lineSource {
+	for src := s.src; src != nil; src = src.under {
+		if src.macro == nil {
+			return src
+		}
+	}
+
+	return nil
+}
+
 // inStartup reports whether EDT is reading a startup file.
-func (s *session) inStartup() bool { return s.src != nil }
+func (s *session) inStartup() bool { return s.startupSource() != nil }
+
+// fromSource reports whether the command being done was read from a
+// startup file or a macro rather than typed.
+func (s *session) fromSource() bool { return s.src != nil }
 
 // showCurrent shows line i of b as the current line a command leaves
-// (INSERT, REPLACE, DELETE): at the prompt only. A startup file's commands
-// leave it unshown (C10's INSERT and REPLACE, C13's MEMO).
+// (INSERT, REPLACE, DELETE): at the prompt only. A startup file's and a
+// macro's commands leave it unshown (C10's INSERT and REPLACE, C13's MEMO,
+// M01's SINCY, M04's BAD).
 func (s *session) showCurrent(b *buffer.Buffer, i int) {
-	if s.inStartup() {
+	if s.fromSource() {
 		return
 	}
 

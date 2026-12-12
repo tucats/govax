@@ -3877,8 +3877,7 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     opened` (INCLUDE's word) with its name, RMS's reason, and EDITORABO; a missing
     input under `/NOCREATE` ends EDT before the startup file; EXIT in a startup
     file ends EDT as QUIT does, once the start is shown; an error with no caret
-    (a string not found) shows the current line, as at the prompt; an error under
-    SET VERIFY shows its command twice (as read, and above the caret); SET VERIFY
+    (a string not found) shows the current line, as at the prompt; SET VERIFY
     writes a bare INSERT's text lines as it reads them; SET MODE CHANGE in a
     procedure leaves EDT in line mode; the start shows the current buffer's
     current line, whichever buffer the file left current; SET COMMAND with no
@@ -3887,4 +3886,12 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     tried).
   - **`!` comments** begin at a `!` outside a string at the prompt and in EXT's
     commands, as in a startup file (the manual and C13 show them only there).
+  - **A macro that calls itself** (subtask 3, Decision 5): VMS's EDT faults
+    (`%SYSTEM-F-OPCDEC`, M11) and ends. govax's runs macros at most 64 deep, then
+    says `%EDT-E-MACRODEPTH, Macros nested too deeply` (govax's), stops every macro
+    running and the rest of the line, and goes on at the prompt.
+  - **Macros' rules no probe case reached** (subtask 3), chosen: CHANGE in a
+    macro says `Change mode can be entered only from a terminal`; CLEAR MAIN and
+    CLEAR PASTE delete a macro of that name; a macro whose buffer is changed as it
+    runs reads on from its buffer's current line wherever the change left it.
 - **Status**: open.

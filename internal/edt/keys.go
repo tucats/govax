@@ -225,13 +225,7 @@ func (s *session) defineCommand(sc *scanner) (bool, *cmdError) {
 	case w != "" && abbreviates(w, "KEY", 1):
 		return false, s.defineKey(sc)
 	case w != "" && abbreviates(w, "MACRO", 1):
-		sc.blanks()
-
-		if _, err := bufferName(sc); err != nil {
-			return false, err
-		}
-
-		return false, sc.expectEnd()
+		return false, s.defineMacro(sc)
 	}
 
 	return false, &cmdError{msg: errDefine, pos: at}

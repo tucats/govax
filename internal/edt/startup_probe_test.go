@@ -10,8 +10,9 @@ import (
 	"time"
 )
 
-// This file replays testdata/edt171's startup-file cases (docs/planning/
-// PHASE-171 - EDT startup macros journal help.md, subtask 2) through Run,
+// This file replays testdata/edt171's startup-file and macro cases
+// (docs/planning/PHASE-171 - EDT startup macros journal help.md, subtasks
+// 2 and 3) through Run,
 // every session of each case, and compares every byte EDT writes with
 // VMS's. The files are the ones the probe's scripts make with CREATE, and
 // the DCL commands between the sessions (COPY, RENAME, DEFINE, DEASSIGN)
@@ -21,19 +22,22 @@ import (
 var startupCases = map[string][]string{
 	"edt171.capture": {
 		"C01", "C02", "C03", "C04", "C05", "C06", "C07", "C08", "C09", "C10",
-		"C11", "C12", "C13",
+		"C11", "C12", "C13", "M01", "M02", "M03", "M04", "M05", "M06",
 	},
-	"edt171d.capture": {"C15", "C16"},
+	"edt171d.capture": {"C15", "C16", "M09"},
 }
+
+// M07 and M10 (a macro from keypad mode's COMMAND and nokeypad's EXT) are
+// typed with keypad keys and SEND, which this replay doesn't type: the
+// oracle, multitest's TestEDT171Oracle, holds them. M11's macro that calls
+// itself faulted VMS's EDT; govax's stops it (TestMacroDepth).
 
 // startupKnown is, by case, the statement from which the rest of the case
 // isn't compared, and why.
 var startupKnown = map[string]struct {
 	from int
 	why  string
-}{
-	"C13": {557, "running a macro is subtask 3's"},
-}
+}{}
 
 // startupScreen are the steps whose output is the screen's, by statement:
 // the screen is drawn by Phase 169's code, whose bytes differ from VMS's
@@ -45,7 +49,7 @@ var startupScreen = map[int]string{
 	522: "\x1b[;24r",
 }
 
-// TestStartupProbe replays the startup-file cases of edt171's captures.
+// TestStartupProbe replays the startup-file and macro cases of edt171's captures.
 func TestStartupProbe(t *testing.T) {
 	t.Parallel()
 
@@ -292,7 +296,12 @@ func (f *probeDirFiles) Write(WriteRequest) (string, error) {
 }
 
 func (f *probeDirFiles) Include(spec, _ string) ([]string, error) {
-	return nil, &IncludeError{Missing: true, Name: spec, Text: "%RMS-E-FNF, file not found"}
+	lines, ok := f.dir.files[f.dir.name(spec)]
+	if !ok {
+		return nil, &IncludeError{Missing: true, Name: spec, Text: "%RMS-E-FNF, file not found"}
+	}
+
+	return slices.Clone(lines), nil
 }
 
 // Command finds a startup file: a logical name translated, the name's

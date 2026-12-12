@@ -249,7 +249,8 @@ func (s *session) commandLineAt(text string, start int) bool {
 			return true
 		}
 
-		if sc.commentNext() || sc.pos >= len(sc.text) {
+		// A macro stopped too deep stops the rest of the line too.
+		if s.macroStop() || sc.commentNext() || sc.pos >= len(sc.text) {
 			return false
 		}
 
@@ -264,9 +265,11 @@ func (s *session) commandLineAt(text string, start int) bool {
 }
 
 // refuse says why a command can't be taken; text is the command's line,
-// which a caret is shown under. In a startup file, where no one typed it,
-// the line goes first, after a blank where the prompt would be
-// (testdata/edt171's C09: " FROBNICATE", then the caret).
+// which a caret is shown under. In a startup file or a macro, where no one
+// typed it, the line goes first, after a blank where the prompt would be
+// (testdata/edt171's C09 and M04: " FROBNICATE", then the caret), unless
+// SET VERIFY has written it already (M06: the caret under the line
+// verified).
 func (s *session) refuse(err *cmdError, text string) {
 	// Run by change mode's EXT, a message said without a caret comes
 	// after a BEL (testdata/edt168b's S01: EXT TYPE SELECT).
@@ -290,7 +293,7 @@ func (s *session) refuse(err *cmdError, text string) {
 		return
 	}
 
-	if s.inStartup() {
+	if s.fromSource() && !s.set.Verify {
 		s.write(" " + text + "\n")
 	}
 
@@ -319,6 +322,16 @@ func (s *session) command(sc *scanner) (bool, *cmdError) {
 		return false, nil
 
 	case isLetter(c):
+		// A macro's name in full, in any case, before the commands
+		// (macro.go): one named TYPE is run by TYPE, not by T.
+		if name, ok := s.macroAt(sc); ok {
+			if err := sc.expectEnd(); err != nil {
+				return false, err
+			}
+
+			return s.runMacro(name), nil
+		}
+
 		word, ok := sc.commandWord()
 
 		for _, cmd := range lineCommands {

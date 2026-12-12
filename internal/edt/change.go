@@ -65,8 +65,9 @@ const hardcopyKind = "Hardcopy"
 // command".
 func (s *session) changeCommand(sc *scanner) (bool, *cmdError) {
 	// A startup file can't enter change mode: EDT says so and the file
-	// goes on (testdata/edt171's C11; SET MODE CHANGE does it instead).
-	if s.inStartup() {
+	// goes on (testdata/edt171's C11; SET MODE CHANGE does it instead). A
+	// macro can't either (unconfirmed).
+	if s.fromSource() {
 		s.write(msgChangeNotHere + "\n")
 
 		return false, nil

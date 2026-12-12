@@ -254,10 +254,22 @@ type session struct {
 	// is done (Decision 18).
 	cancelled bool
 
-	// src is the startup file being read in place of the terminal, nil
-	// otherwise (startup.go); transfers counts its SET COMMAND transfers.
+	// src is the startup file or macro being read in place of the
+	// terminal, nil otherwise (startup.go); transfers counts the startup
+	// files' SET COMMAND transfers.
 	src       *lineSource
 	transfers int
+
+	// macros are DEFINE MACRO's names (macro.go); macroDepth is how many
+	// macros run now, one inside another, and macroAbort says one went
+	// too deep, which ends them all.
+	macros     map[string]bool
+	macroDepth int
+	macroAbort bool
+
+	// macroStopped says the macros a command ran were stopped too deep,
+	// so the rest of its line isn't done.
+	macroStopped bool
 
 	// ended says a startup file's QUIT or EXIT ended the session: its
 	// leaving sequence waits until the start is shown (output.go's leave).

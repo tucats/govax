@@ -1,6 +1,6 @@
 # Phase 171 — EDT: startup files, macros, the journal, and HELP
 
-**Status:** planned 2026-12-11; subtasks 1 and 2 done 2026-12-12.
+**Status:** planned 2026-12-11; subtasks 1 to 3 done 2026-12-12.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -62,7 +62,7 @@ Rewritten 2026-12-12 from the probe's run (Decisions 1 to 12).
 3. **Macros** (Decision 5): DEFINE MACRO making its buffer, a macro's
    name looked up before the commands, in full and in any case; its
    lines read as it runs; errors going on; a bare INSERT; CLEAR ending
-   it; the depth limit.
+   it; the depth limit. (done 2026-12-12)
 4. **The journal** (Decision 6): the FileSystem's journal (create,
    append, flush, close, delete); the lines and keys EDT reads written as
    records, flushed at each wait for input; kept or deleted by the
@@ -605,6 +605,14 @@ here only for its topic names and layout (Phase 166's Decision 11).
    `%EDT-E-MACRODEPTH, Macros nested too deeply` (unconfirmed by
    nature), and goes on at the prompt (the author, 2026-12-12: a macro
    that calls itself fails gracefully rather than as VMS's does).
+   *(Refined in subtask 3 from M06: a macro reads its buffer through the
+   buffer's own current line, set to the first line when it starts and
+   moved past each line as it is read. Run in its own buffer, MNH's
+   INSERT went above the line it was to read next, so the first run read
+   nothing more and the second read the line the first had put in. The
+   limit stops every macro running and the rest of the line that ran
+   them. Under SET VERIFY an error's line isn't shown again above the
+   caret: M06's caret came under the verified line.)*
 6. **The journal** (Phase 166's Decision 8 refined; J01 to J05, R05,
    R06, C17). VMS's own form: a sequential file, `RFM=VAR RAT=CR
    MRS=255`, its records the lines EDT read as text, exactly as typed
@@ -661,8 +669,9 @@ VAX and read (`vax/edt171.capture`, `edt171d.capture`,
 to 8 rewritten, the author's answers on Decisions 5 and 6 recorded.
 Subtask 2, the startup files, is done (`internal/edt/startup.go`), held
 to the capture's C01 to C13, C15, and C16 byte for byte by
-`TestStartupProbe`. Subtask 3, the macros, is next; C13's MEMO run is
-its first case (`startupKnown`).
+`TestStartupProbe`. Subtask 3, the macros, is done (`macro.go`), held to
+C13's MEMO, M01 to M06, and M09 the same way; M07 and M10 (from COMMAND
+and EXT) are the oracle's (subtask 7). Subtask 4, the journal, is next.
 
 Unconfirmed in subtask 2, and listed in DEVIATIONS.md:
 
@@ -673,13 +682,21 @@ Unconfirmed in subtask 2, and listed in DEVIATIONS.md:
 - EXIT in a startup file ends EDT as QUIT does, once the start is shown;
 - a startup file's command whose error shows no caret (a string not
   found) still shows the current line, as at the prompt;
-- an error under SET VERIFY shows the command twice: written as read,
-  then above its caret;
 - SET MODE CHANGE in a procedure leaves EDT in line mode;
 - the start after a startup file shows the current buffer's current
   line, whichever buffer the file left current;
 - `!` begins a comment at the prompt and in EXT's commands as it does in
   a startup file.
+
+Unconfirmed in subtask 3:
+
+- CHANGE in a macro says `Change mode can be entered only from a
+  terminal`, as in a startup file;
+- CLEAR MAIN or CLEAR PASTE, which empty the buffer, delete a macro of
+  that name too;
+- a macro whose buffer is changed while it runs reads on from its
+  current line, wherever the change left it (only M06's INSERT was
+  seen).
 
 ## Progress log
 
@@ -791,3 +808,28 @@ Unconfirmed in subtask 2, and listed in DEVIATIONS.md:
     DCL and RMS (logical names, a process's SYS$LIBRARY, `[.SUB]`,
     `$STATUS`), and `TestEDTStartupBytes` a driven terminal's bytes.
   - Subtask 2 done.
+- Subtask 3, the macros (`internal/edt/macro.go`).
+  - DEFINE MACRO takes a buffer name (MAIN and PASTE too: M04), makes
+    the buffer if there is none, and makes the name a command. Line
+    mode's dispatch looks a whole buffer name up among the macros before
+    its command table, so a macro named TYPE is run by TYPE but not by T
+    or TY (M03), and NEW3 is one word. CLEAR deletes the macro with its
+    buffer.
+  - A macro is a `lineSource` like a startup file, read through its
+    buffer's current line (Decision 5 refined from M06). Sources now
+    stack: a macro run from a startup file reads its buffer, then the
+    file goes on; SHOW COMMAND names the startup file under the macros,
+    SET COMMAND transfers it. INSERT, REPLACE, and DELETE show no current
+    line in a macro (M01, M04), an error shows its command (M04) unless
+    SET VERIFY wrote it already (M06, which settles one of subtask 2's
+    unconfirmed rules), and the end is verified as an empty line (M06,
+    M09).
+  - The depth limit: 64 macros running one inside another, then
+    `%EDT-E-MACRODEPTH, Macros nested too deeply`; every macro running
+    stops, and the rest of the line that ran them (`macroStop`).
+  - Tests: `TestStartupProbe` now replays C13 whole, M01 to M06, and M09
+    byte for byte (INCLUDE reads the scripts' MNH.MAC). `macro_test.go`
+    has the depth limit and the forms the probe didn't reach.
+    multitest's `TestEDTStartupBytes` turns verification off before its
+    error, so that the echo it holds is still shown.
+  - Subtask 3 done.
