@@ -579,6 +579,9 @@ B11 again with no failure. What they settle of A.5:
    and flushed at each wait for input. `/RECOVER` replays only govax's
    journals; a VMS journal is refused. Its file name and the
    `/SAVE`, `/NOJOURNAL`, and `/READ_ONLY` rules are VMS's.
+   *(Refined in Phase 171, Decision 6: VMS's journal proved to be the
+   same text records, so govax writes that form and accepts VMS's
+   journals.)*
 9. **Characters**: lines are bytes in the DEC Multinational Character
    Set. EDT's display symbols (`<FF>`, `^G`, `<ESC>`, `<X80>`, and the
    rest, Appendix A) are used on the screen and in line mode;
