@@ -1,7 +1,8 @@
 # Phase 169 — EDT: the screen
 
 **Status:** done 2026-12-12, all nine subtasks; the author's hands-on
-check ("Where things stand") is to be logged when run.
+check ("Where things stand") passed in full the same day, at the
+single-user console and over SSH.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -914,8 +915,9 @@ Follow-ups:
   without TOP's hold), SHOW BUFFER's read-ahead, and the driver's rule
   for a notice's CR or CR LF.
 
-**The author's hands-on check** (at a real terminal; log the result
-here):
+**The author's hands-on check** (at a real terminal). *Run 2026-12-12:
+every item passed, at the single-user console and at an SSH session to
+multiuser govax.*
 
 1. At an 80 × 24 terminal window, at the single-user console: `EDIT/EDT`
    a file of 40 lines or more, `SET NOKEYPAD`, `CHANGE`. The window fills
@@ -1281,5 +1283,6 @@ here):
   - DEVIATIONS.md: a "[Phase 169] EDT's screen" entry, and the Phase
     168 entry's items Phase 169 resolved marked so (key reads, CHANGE
     at a VT100 under SET NOKEYPAD, V's column on the screen).
-  - The author's checklist is in "Where things stand", to be logged
-    when run.
+  - The author's checklist is in "Where things stand".
+- The author's hands-on check: all eleven items passed, at the
+  single-user console and logged in over SSH. Nothing to fix.
