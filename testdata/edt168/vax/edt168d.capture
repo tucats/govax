@@ -1,0 +1,977 @@
+# script testdata/edt168/edt168d.script started
+# 17 SET KEYDELAY 50
+# 18 SET TIMEOUT 20
+# 19 SET FAILURE CONTINUE
+# 20 INTERACT "Boot VMS, log in as SYSTEM, then at the $ prompt"
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax.conf-2> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 12-DEC-2026 06:18:36.71
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 06:18:39.32  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 06:18:39.32  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 06:18:39.32  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;79<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 06:18:39.32  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;79
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 06:18:39.37  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 06:18:39.37  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 06:18:39.37  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 06:18:39.37  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 06:18:39.44  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 06:18:44.40  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 06:18:44.43  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               12-DEC-2026 06:18:44.43
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 12-DEC-2026 06:18:44.51
+|
+|   Accounting information:
+|   Buffered I/O count:            1517         Peak working set size:     523
+|   Direct I/O count:               621         Peak page file size:      5017
+|   Page faults:                  10452         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.25   Elapsed time:     0 00:00:07.81<CR><BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+| <CR>Username: system
+| <CR>Password:<SP>
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Friday, 11-DEC-2026 21:27
+:     Last non-interactive login on Friday, 11-DEC-2026 18:35<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+| <NUL>$<SP>
+| <NUL>$<SP>
+: <NUL>$<SP>
+# the operator handed the keyboard back
+# 22 NOTE "CASE S05 the terminal and the directory"
+# 23 TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+| SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24
+: <ESC>[?3l<ESC>><CR><NUL>$<SP>
+# 24 WAIT "<NUL>$ "
+# 25 TYPE "SET CONTROL=(T,Y)"
+| SET CONTROL=(T,Y)
+: <CR><NUL>$<SP>
+# 26 WAIT "<NUL>$ "
+# 27 TYPE "SET DEFAULT SYS$SYSDEVICE:[EDT168]"
+| SET DEFAULT SYS$SYSDEVICE:[EDT168]
+: <CR><NUL>$<SP>
+# 28 WAIT "<NUL>$ "
+# 30 NOTE "CASE Z01 CUTW and DW from inside a word, on a line from the file and on a pasted line"
+# 31 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 32 WAIT "<CR>*"
+# 33 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 34 WAIT "<CR>*"
+# 35 TYPE "CHANGE"
+| CHANGE
+| <CR>[A]lpha line one
+: <CR>C*
+# 36 WAIT "<CR>C*"
+# 37 TYPE "BR L 3C CUTW"
+| BR L 3C CUTW
+| <CR>[<LT>CR>]
+: <CR>C*
+# 38 WAIT "<CR>C*"
+# 39 TYPE "EXT TYPE =PASTE WHOLE"
+| EXT TYPE =PASTE WHOLE
+| <CR>    1       Bravo
+| [EOB]
+|
+| [B]ravo
+: <CR>C*
+# 40 WAIT "<CR>C*"
+# 41 TYPE "EXT FIND =MAIN"
+| EXT FIND =MAIN
+|
+| [A]lpha line one
+: <CR>C*
+# 42 WAIT "<CR>C*"
+# 43 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       Alpha line one
+|     2      <SP>
+|     3       Charlie line three is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [A]lpha line one
+: <CR>C*
+# 44 WAIT "<CR>C*"
+# 45 TYPE "BR 2L 3C DW"
+| BR 2L 3C DW
+| <CR>[l]ine three is the longest
+: <CR>C*
+# 46 WAIT "<CR>C*"
+# 47 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       Alpha line one
+|     2      <SP>
+|     3       line three is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [A]lpha line one
+: <CR>C*
+# 48 WAIT "<CR>C*"
+# 49 TYPE "BR 2L 2C DEW"
+| BR 2L 2C DEW
+| <CR>li[t]hree is the longest
+: <CR>C*
+# 50 WAIT "<CR>C*"
+# 51 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       Alpha line one
+|     2      <SP>
+|     3       lithree is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [A]lpha line one
+: <CR>C*
+# 52 WAIT "<CR>C*"
+# 53 TYPE "BR L CUTL"
+| BR L CUTL
+| <CR>[l]ithree is the longest
+: <CR>C*
+# 54 WAIT "<CR>C*"
+# 55 TYPE "BR 2L PASTE"
+| BR 2L PASTE
+| <CR>[D]elta
+: <CR>C*
+# 56 WAIT "<CR>C*"
+# 57 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       Alpha line one
+|     3       lithree is the longest
+|     3.1    <SP>
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [A]lpha line one
+: <CR>C*
+# 58 WAIT "<CR>C*"
+# 59 TYPE "BR 2L 3C CUTW"
+| BR 2L 3C CUTW
+| <CR>[<LT>CR>]
+: <CR>C*
+# 60 WAIT "<CR>C*"
+# 61 TYPE "EXT TYPE =PASTE WHOLE"
+| EXT TYPE =PASTE WHOLE
+| <CR>    0.01    Delta
+| [EOB]
+|
+| [D]elta
+: <CR>C*
+# 62 WAIT "<CR>C*"
+# 63 TYPE "EXT FIND =MAIN"
+| EXT FIND =MAIN
+|
+| [A]lpha line one
+: <CR>C*
+# 64 WAIT "<CR>C*"
+# 65 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       Alpha line one
+|     3       lithree is the longest
+|     3.1    <SP>
+|     4      <SP>
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [A]lpha line one
+: <CR>C*
+# 66 WAIT "<CR>C*"
+# 67 TYPE "BR 2L 2C -CUTW"
+| BR 2L 2C -CUTW
+| <CR>[<LT>CR>]
+: <CR>C*
+# 68 WAIT "<CR>C*"
+# 69 TYPE "EXT TYPE =PASTE WHOLE"
+| EXT TYPE =PASTE WHOLE
+| <CR>    0.001  <SP>
+|     0.002  <SP>
+| [EOB]
+|
+| [<LT>CR>]
+: <CR>C*
+# 70 WAIT "<CR>C*"
+# 71 TYPE "EXT FIND =MAIN"
+| EXT FIND =MAIN
+|
+| [A]lpha line one
+: <CR>C*
+# 72 WAIT "<CR>C*"
+# 73 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       Alpha line one
+|     3       lithree is the longest
+|     3.1    <SP>
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [A]lpha line one
+: <CR>C*
+# 74 WAIT "<CR>C*"
+# 75 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 76 WAIT "<NUL>$ "
+# 78 NOTE "CASE Z02 Y04's path again up to its CUTW"
+# 79 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 80 WAIT "<CR>*"
+# 81 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 82 WAIT "<CR>*"
+# 83 TYPE "CHANGE"
+| CHANGE
+| <CR>[A]lpha line one
+: <CR>C*
+# 84 WAIT "<CR>C*"
+# 85 TYPE "L CUTL"
+| L CUTL
+| <CR>[C]harlie line three is the longest
+: <CR>C*
+# 86 WAIT "<CR>C*"
+# 87 TYPE "BR 2L PASTE"
+| BR 2L PASTE
+| <CR>[D]elta
+: <CR>C*
+# 88 WAIT "<CR>C*"
+# 89 TYPE "BR CUT2L"
+| BR CUT2L
+| <CR>[B]ravo
+: <CR>C*
+# 90 WAIT "<CR>C*"
+# 91 TYPE "BR"
+| BR
+| <CR>[B]ravo
+: <CR>C*
+# 92 WAIT "<CR>C*"
+# 93 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    3.1     Bravo
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [B]ravo
+: <CR>C*
+# 94 WAIT "<CR>C*"
+# 95 TYPE "BR 3C"
+| BR 3C
+| <CR>Bra[v]o
+: <CR>C*
+# 96 WAIT "<CR>C*"
+# 97 TYPE "CUTW"
+| CUTW
+| <CR>[<LT>CR>]
+: <CR>C*
+# 98 WAIT "<CR>C*"
+# 99 TYPE "EXT TYPE =PASTE WHOLE"
+| EXT TYPE =PASTE WHOLE
+| <CR>    0.01    Bravo
+| [EOB]
+|
+| [B]ravo
+: <CR>C*
+# 100 WAIT "<CR>C*"
+# 101 TYPE "EXT FIND =MAIN"
+| EXT FIND =MAIN
+|
+| [<LT>CR>]
+: <CR>C*
+# 102 WAIT "<CR>C*"
+# 103 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    3.1    <SP>
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [<LT>CR>]
+: <CR>C*
+# 104 WAIT "<CR>C*"
+# 105 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 106 WAIT "<NUL>$ "
+# 108 NOTE "CASE Z03 KS after a PASTE of a line break, both ways; PASTE KS with a blank"
+# 109 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 110 WAIT "<CR>*"
+# 111 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 112 WAIT "<CR>*"
+# 113 TYPE "CHANGE"
+| CHANGE
+| <CR>[A]lpha line one
+: <CR>C*
+# 114 WAIT "<CR>C*"
+# 115 TYPE "BR L 3C CUT3C"
+| BR L 3C CUT3C
+| <CR>Bra[C]harlie line three is the longest
+: <CR>C*
+# 116 WAIT "<CR>C*"
+# 117 TYPE "PASTEKS"
+| PASTEKS
+| <CR>Bravo[<LT>CR>]
+: <CR>C*
+# 118 WAIT "<CR>C*"
+# 119 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       Alpha line one
+|     1.1     Bravo
+|     2       Charlie line three is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [A]lpha line one
+: <CR>C*
+# 120 WAIT "<CR>C*"
+# 121 TYPE "BR L 3C CUT3C"
+| BR L 3C CUT3C
+| <CR>Bra[C]harlie line three is the longest
+: <CR>C*
+# 122 WAIT "<CR>C*"
+# 123 TYPE "BACK PASTEKS"
+| BACK PASTEKS
+| <CR>Br[a]vo
+: <CR>C*
+# 124 WAIT "<CR>C*"
+# 125 TYPE "ADV"
+| ADV
+| <CR>Br[a]vo
+: <CR>C*
+# 126 WAIT "<CR>C*"
+# 127 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       Alpha line one
+|     1.01    Bravo
+|     1.1     Charlie line three is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [A]lpha line one
+: <CR>C*
+# 128 WAIT "<CR>C*"
+# 129 TYPE "BR CUT2L"
+| BR CUT2L
+| <CR>[C]harlie line three is the longest
+: <CR>C*
+# 130 WAIT "<CR>C*"
+# 131 TYPE "BR L PASTEKS"
+| BR L PASTEKS
+| <CR>Bravo[<LT>CR>]
+: <CR>C*
+# 132 WAIT "<CR>C*"
+# 133 TYPE "BR L BACK PASTEKS"
+| BR L BACK PASTEKS
+| <CR>Charlie line three is the longest[<LT>CR>]
+: <CR>C*
+# 134 WAIT "<CR>C*"
+# 135 TYPE "ADV"
+| ADV
+| <CR>Charlie line three is the longest[<LT>CR>]
+: <CR>C*
+# 136 WAIT "<CR>C*"
+# 137 TYPE "BR 3C CUT2C"
+| BR 3C CUT2C
+| <CR>Cha[i]e line three is the longest
+: <CR>C*
+# 138 WAIT "<CR>C*"
+# 139 TYPE "PASTE KS"
+| PASTE KS
+| <CR>Char[l]ie line three is the longest
+: <CR>C*
+# 140 WAIT "<CR>C*"
+# 141 TYPE "BACK PASTE KS"
+| BACK PASTE KS
+| <CR>Char[r]llie line three is the longest
+: <CR>C*
+# 142 WAIT "<CR>C*"
+# 143 TYPE "ADV"
+| ADV
+| <CR>Char[r]llie line three is the longest
+: <CR>C*
+# 144 WAIT "<CR>C*"
+# 145 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1.1     Charrllie line three is the longest
+|     1.11    Alpha line one
+|     1.12    Bravo
+|     1.2     Alpha line one
+|     1.3     Bravo
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [C]harrllie line three is the longest
+: <CR>C*
+# 146 WAIT "<CR>C*"
+# 147 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 148 WAIT "<NUL>$ "
+# 150 NOTE "CASE Z04 the line numbers when UNDL, UNDC, UNDW, and PASTE split a line; PASTE at [EOB]"
+# 151 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 152 WAIT "<CR>*"
+# 153 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 154 WAIT "<CR>*"
+# 155 TYPE "CHANGE"
+| CHANGE
+| <CR>[A]lpha line one
+: <CR>C*
+# 156 WAIT "<CR>C*"
+# 157 TYPE "BR L DL"
+| BR L DL
+| <CR>[C]harlie line three is the longest
+: <CR>C*
+# 158 WAIT "<CR>C*"
+# 159 TYPE "BR 3C UNDL"
+| BR 3C UNDL
+| <CR>Alp[B]ravo
+: <CR>C*
+# 160 WAIT "<CR>C*"
+# 161 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       AlpBravo
+|     2       ha line one
+|     3       Charlie line three is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [A]lpBravo
+: <CR>C*
+# 162 WAIT "<CR>C*"
+# 163 TYPE "BR EL DC"
+| BR EL DC
+| <CR>AlpBravo[h]a line one
+: <CR>C*
+# 164 WAIT "<CR>C*"
+# 165 TYPE "BR 5C UNDC"
+| BR 5C UNDC
+| <CR>AlpBr[<LT>CR>]
+: <CR>C*
+# 166 WAIT "<CR>C*"
+# 167 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       AlpBr
+|     2       avoha line one
+|     3       Charlie line three is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [A]lpBr
+: <CR>C*
+# 168 WAIT "<CR>C*"
+# 169 TYPE "BR 2L EL DW"
+| BR 2L EL DW
+| <CR>Charlie line three is the longest[D]elta
+: <CR>C*
+# 170 WAIT "<CR>C*"
+# 171 TYPE "BR 2L 2C UNDW"
+| BR 2L 2C UNDW
+| <CR>Ch[<LT>CR>]
+: <CR>C*
+# 172 WAIT "<CR>C*"
+# 173 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       AlpBr
+|     2       avoha line one
+|     3       Ch
+|     4       arlie line three is the longestDelta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [A]lpBr
+: <CR>C*
+# 174 WAIT "<CR>C*"
+# 175 TYPE "BR L CUT2L"
+| BR L CUT2L
+| <CR>[a]rlie line three is the longestDelta
+: <CR>C*
+# 176 WAIT "<CR>C*"
+# 177 TYPE "ER PASTE"
+| ER PASTE
+| <CR>[EOB]
+: <CR>C*
+# 178 WAIT "<CR>C*"
+# 179 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       AlpBr
+|     4       arlie line three is the longestDelta
+|     5      <SP>
+|     6       Echo final line
+|     7       avoha line one
+|     8       Ch
+| [EOB]
+|
+| [A]lpBr
+: <CR>C*
+# 180 WAIT "<CR>C*"
+# 181 TYPE "BR 2C PASTE"
+| BR 2C PASTE
+| <CR>[p]Br
+: <CR>C*
+# 182 WAIT "<CR>C*"
+# 183 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    0.1     Alavoha line one
+|     0.2     Ch
+|     1       pBr
+|     4       arlie line three is the longestDelta
+|     5      <SP>
+|     6       Echo final line
+|     7       avoha line one
+|     8       Ch
+| [EOB]
+|
+| [A]lavoha line one
+: <CR>C*
+# 184 WAIT "<CR>C*"
+# 185 TYPE "BR 3C CUT2C"
+| BR 3C CUT2C
+| <CR>Ala[h]a line one
+: <CR>C*
+# 186 WAIT "<CR>C*"
+# 187 TYPE "ER PASTE"
+| ER PASTE
+| <CR>vo[<LT>CR>]
+: <CR>C*
+# 188 WAIT "<CR>C*"
+# 189 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    0.1     Alaha line one
+|     0.2     Ch
+|     1       pBr
+|     4       arlie line three is the longestDelta
+|     5      <SP>
+|     6       Echo final line
+|     7       avoha line one
+|     8       Ch
+|     0.00002 vo
+| [EOB]
+|
+| [A]laha line one
+: <CR>C*
+# 190 WAIT "<CR>C*"
+# 191 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 192 WAIT "<NUL>$ "
+# 194 NOTE "CASE Z05 the circumflex past anything typed before"
+# 195 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 196 WAIT "<CR>*"
+# 197 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 198 WAIT "<CR>*"
+# 199 TYPE "CHANGE"
+| CHANGE
+| <CR>[A]lpha line one
+: <CR>C*
+# 200 WAIT "<CR>C*"
+# 201 TYPE "                                        ^"
+|                                         ^
+| <CR><LT>A`>[A]lpha line one
+: <CR>C*
+# 202 WAIT "<CR>C*"
+# 203 TYPE "EXT TYPE 1"
+| EXT TYPE 1
+| <CR>    1       <LT>A`>Alpha line one
+|
+| <LT>A`>[A]lpha line one
+: <CR>C*
+# 204 WAIT "<CR>C*"
+# 205 TYPE "C                                        ^"
+| C                                        ^
+| <CR><LT>A`>A<LT>A`>[l]pha line one
+: <CR>C*
+# 206 WAIT "<CR>C*"
+# 207 TYPE "EXT TYPE 1"
+| EXT TYPE 1
+| <CR>    1       <LT>A`>A<LT>A`>lpha line one
+|
+| <LT>A`>A<LT>A`>[l]pha line one
+: <CR>C*
+# 208 WAIT "<CR>C*"
+# 209 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 210 WAIT "<NUL>$ "
+# 212 NOTE "CASE Z06 HELP left with the space bar; R"
+# 213 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 214 WAIT "<CR>*"
+# 215 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 216 WAIT "<CR>*"
+# 217 TYPE "CHANGE"
+| CHANGE
+| <CR>[A]lpha line one
+: <CR>C*
+# 218 WAIT "<CR>C*"
+# 219 TYPE "HELP"
+| HELP
+|
+| <ESC>H<ESC>J                                        +--------+--------+--------+--------+
+|                                         |        |        | DEL L  |   UP   |
+| DELETE     Delete character             |  GOLD  |  HELP  |        |        |
+| LINEFEED   Delete to beginning of word  |        |        | UND L  |REPLACE |
+| BACKSPACE  Backup to beginning of line  +--------+--------+--------+--------+
+|                                         |  PAGE  | FNDNXT | DEL W  |  DOWN  |
+| CTRL/A     Compute tab level            |        |        |        |        |
+| CTRL/D     Decrease tab level           |COMMAND |  FIND  | UND W  |  SECT  |
+| CTRL/E     Increase tab level           +--------+--------+--------+--------+
+| CTRL/F     Fill text                    |ADVANCE | BACKUP | DEL C  | RIGHT  |
+| CTRL/K     Define key                   |        |        |        |        |
+| CTRL/R     Refresh screen               | BOTTOM |  TOP   | UND C  |SPECINS |
+| CTRL/T     Adjust tabs                  +--------+--------+--------+--------+
+| CTRL/U     Delete to beginning of line  |  WORD  |  EOL   |  CUT   |  LEFT  |
+| CTRL/W     Refresh screen               |        |        |        |        |
+| CTRL/Z     Exit to line mode            |CHNGCASE|DEL EOL | PASTE  | APPEND |
+|                                         +--------+--------+--------+--------+
+|                                         |      LINE       | SELECT | ENTER  |
+|                                         |                 |        |        |
+|                                         |    OPEN LINE    | RESET  |  SUBS  |
+| *** For help on a key, press the key.   +-----------------+--------+--------+
+| *** To exit, press the spacebar.
+: <CR>
+# 220 WAIT QUIET 2
+# 221 KEY SPACE
+: <LF>
+| <SI><ESC>G<ESC>H<SI><ESC>G
+| [A]lpha line one
+: <CR>C*
+# 222 WAIT QUIET 2
+# 223 TYPE ""
+|
+| <CR>[A]lpha line one
+: <CR>C*
+# 224 WAIT "<CR>C*"
+# 225 TYPE "3HELP"
+| 3HELP
+|
+| <ESC>H<ESC>J                                        +--------+--------+--------+--------+
+|                                         |        |        | DEL L  |   UP   |
+| DELETE     Delete character             |  GOLD  |  HELP  |        |        |
+| LINEFEED   Delete to beginning of word  |        |        | UND L  |REPLACE |
+| BACKSPACE  Backup to beginning of line  +--------+--------+--------+--------+
+|                                         |  PAGE  | FNDNXT | DEL W  |  DOWN  |
+| CTRL/A     Compute tab level            |        |        |        |        |
+| CTRL/D     Decrease tab level           |COMMAND |  FIND  | UND W  |  SECT  |
+| CTRL/E     Increase tab level           +--------+--------+--------+--------+
+| CTRL/F     Fill text                    |ADVANCE | BACKUP | DEL C  | RIGHT  |
+| CTRL/K     Define key                   |        |        |        |        |
+| CTRL/R     Refresh screen               | BOTTOM |  TOP   | UND C  |SPECINS |
+| CTRL/T     Adjust tabs                  +--------+--------+--------+--------+
+| CTRL/U     Delete to beginning of line  |  WORD  |  EOL   |  CUT   |  LEFT  |
+| CTRL/W     Refresh screen               |        |        |        |        |
+| CTRL/Z     Exit to line mode            |CHNGCASE|DEL EOL | PASTE  | APPEND |
+|                                         +--------+--------+--------+--------+
+|                                         |      LINE       | SELECT | ENTER  |
+|                                         |                 |        |        |
+|                                         |    OPEN LINE    | RESET  |  SUBS  |
+| *** For help on a key, press the key.   +-----------------+--------+--------+
+| *** To exit, press the spacebar.
+: <CR>
+# 226 WAIT QUIET 2
+# 227 KEY SPACE
+: <LF>
+| <SI><ESC>G<ESC>H<SI><ESC>G
+| [A]lpha line one
+: <CR>C*
+# 228 WAIT QUIET 2
+# 229 TYPE ""
+|
+| <CR>[A]lpha line one
+: <CR>C*
+# 230 WAIT "<CR>C*"
+# 231 TYPE "HELP"
+| HELP
+|
+| <ESC>H<ESC>J                                        +--------+--------+--------+--------+
+|                                         |        |        | DEL L  |   UP   |
+| DELETE     Delete character             |  GOLD  |  HELP  |        |        |
+| LINEFEED   Delete to beginning of word  |        |        | UND L  |REPLACE |
+| BACKSPACE  Backup to beginning of line  +--------+--------+--------+--------+
+|                                         |  PAGE  | FNDNXT | DEL W  |  DOWN  |
+| CTRL/A     Compute tab level            |        |        |        |        |
+| CTRL/D     Decrease tab level           |COMMAND |  FIND  | UND W  |  SECT  |
+| CTRL/E     Increase tab level           +--------+--------+--------+--------+
+| CTRL/F     Fill text                    |ADVANCE | BACKUP | DEL C  | RIGHT  |
+| CTRL/K     Define key                   |        |        |        |        |
+| CTRL/R     Refresh screen               | BOTTOM |  TOP   | UND C  |SPECINS |
+| CTRL/T     Adjust tabs                  +--------+--------+--------+--------+
+| CTRL/U     Delete to beginning of line  |  WORD  |  EOL   |  CUT   |  LEFT  |
+| CTRL/W     Refresh screen               |        |        |        |        |
+| CTRL/Z     Exit to line mode            |CHNGCASE|DEL EOL | PASTE  | APPEND |
+|                                         +--------+--------+--------+--------+
+|                                         |      LINE       | SELECT | ENTER  |
+|                                         |                 |        |        |
+|                                         |    OPEN LINE    | RESET  |  SUBS  |
+| *** For help on a key, press the key.   +-----------------+--------+--------+
+| *** To exit, press the spacebar.
+: <CR>
+# 232 WAIT QUIET 2
+# 233 TYPE "A"
+: <LF>
+| <SI><ESC>G<ESC>H
+| TAB COMPUTE  (GOLD A)
+| -----------
+| Sets the indentation level count to the value obtained from dividing the
+| current cursor column position by the SET TAB number.  If the cursor position
+| is not a multiple of the SET TAB number, an error results.  You must have a SET
+| TAB value in effect to use GOLD A.
+|
+|
+| To return to the keypad diagram, press the return key
+| To exit from HELP, press the spacebar
+| For help on any other keypad key, press the key
+| <SI><ESC>G<ESC>H
+| <ESC>H<ESC>J                                        +--------+--------+--------+--------+
+|                                         |        |        | DEL L  |   UP   |
+| DELETE     Delete character             |  GOLD  |  HELP  |        |        |
+| LINEFEED   Delete to beginning of word  |        |        | UND L  |REPLACE |
+| BACKSPACE  Backup to beginning of line  +--------+--------+--------+--------+
+|                                         |  PAGE  | FNDNXT | DEL W  |  DOWN  |
+| CTRL/A     Compute tab level            |        |        |        |        |
+| CTRL/D     Decrease tab level           |COMMAND |  FIND  | UND W  |  SECT  |
+| CTRL/E     Increase tab level           +--------+--------+--------+--------+
+| CTRL/F     Fill text                    |ADVANCE | BACKUP | DEL C  | RIGHT  |
+| CTRL/K     Define key                   |        |        |        |        |
+| CTRL/R     Refresh screen               | BOTTOM |  TOP   | UND C  |SPECINS |
+| CTRL/T     Adjust tabs                  +--------+--------+--------+--------+
+| CTRL/U     Delete to beginning of line  |  WORD  |  EOL   |  CUT   |  LEFT  |
+| CTRL/W     Refresh screen               |        |        |        |        |
+| CTRL/Z     Exit to line mode            |CHNGCASE|DEL EOL | PASTE  | APPEND |
+|                                         +--------+--------+--------+--------+
+|                                         |      LINE       | SELECT | ENTER  |
+|                                         |                 |        |        |
+|                                         |    OPEN LINE    | RESET  |  SUBS  |
+| *** For help on a key, press the key.   +-----------------+--------+--------+
+| *** To exit, press the spacebar.
+: <CR>
+# 234 WAIT QUIET 2
+# 235 KEY SPACE
+: <LF>
+| <SI><ESC>G<ESC>H<SI><ESC>G
+| [A]lpha line one
+: <CR>C*
+# 236 WAIT QUIET 2
+# 237 TYPE ""
+|
+| <CR>[A]lpha line one
+: <CR>C*
+# 238 WAIT "<CR>C*"
+# 239 TYPE "R"
+| R
+| <CR><BEL>Invalid entity
+| [A]lpha line one
+: <CR>C*
+# 240 WAIT "<CR>C*"
+# 241 TYPE "RW"
+| RW
+| <CR>[l]ine one
+: <CR>C*
+# 242 WAIT "<CR>C*"
+# 243 TYPE "EXT TYPE 1"
+| EXT TYPE 1
+| <CR>    1       line one
+|
+| [l]ine one
+: <CR>C*
+# 244 WAIT "<CR>C*"
+# 245 TYPE "RWIabc^Z"
+| RWIabc^Z
+| <CR>abc[o]ne
+: <CR>C*
+# 246 WAIT "<CR>C*"
+# 247 TYPE "EXT TYPE 1"
+| EXT TYPE 1
+| <CR>    1       abcone
+|
+| abc[o]ne
+: <CR>C*
+# 248 WAIT "<CR>C*"
+# 249 TYPE "UNDW"
+| UNDW
+| <CR>abc[l]ine one
+: <CR>C*
+# 250 WAIT "<CR>C*"
+# 251 TYPE "EXT TYPE 1"
+| EXT TYPE 1
+| <CR>    1       abcline one
+|
+| abc[l]ine one
+: <CR>C*
+# 252 WAIT "<CR>C*"
+# 253 TYPE "3R"
+| 3R
+| <CR><BEL>Invalid entity
+| abc[l]ine one
+: <CR>C*
+# 254 WAIT "<CR>C*"
+# 255 TYPE "RIx^Z"
+| RIx^Z
+| <CR><BEL>Invalid entity
+| abc[l]ine one
+: <CR>C*
+# 256 WAIT "<CR>C*"
+# 257 TYPE "EXT TYPE 1"
+| EXT TYPE 1
+| <CR>    1       abcline one
+|
+| abc[l]ine one
+: <CR>C*
+# 258 WAIT "<CR>C*"
+# 259 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 260 WAIT "<NUL>$ "
+# script testdata/edt168/edt168d.script ended, 0 failures

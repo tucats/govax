@@ -739,4 +739,3 @@ func (s *session) quitCommand(sc *scanner) (bool, *cmdError) {
 // what it can check: command says "Unrecognized command" at its word, as
 // for a word that is no command.
 var errNotDone = &cmdError{msg: errUnrecognized}
-

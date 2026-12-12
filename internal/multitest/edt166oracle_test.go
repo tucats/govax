@@ -263,6 +263,11 @@ type edtOracle struct {
 	skip    map[string]edtSkip
 	recover map[string]string
 	dump    string
+
+	// unset is, by case, a line number VMS's output shows that VMS left
+	// unset (memory it hadn't written), and what govax shows in its place:
+	// VMS's is replaced before the case is compared.
+	unset map[string][2]string
 }
 
 // edtSkip is steps a case is compared without, on both sides: those whose
@@ -342,6 +347,12 @@ func runEDTOracle(t *testing.T, o edtOracle) {
 		for _, id := range order {
 			key := name + " " + id
 			wantSteps, gotSteps := o.skipped(key, want[id]), o.skipped(key, got[id])
+
+			if u, ok := o.unset[key]; ok {
+				for i := range wantSteps {
+					wantSteps[i].output = strings.ReplaceAll(wantSteps[i].output, u[0], u[1])
+				}
+			}
 			diff := edt166Compare(wantSteps, gotSteps)
 
 			if dir := os.Getenv(o.dump); dir != "" && diff != "" {

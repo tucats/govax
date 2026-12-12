@@ -88,7 +88,7 @@ func cutVerb(add bool) nkVerb {
 			one.ent.count = max(c.ent.count, 1) * c.count
 		}
 
-		w, from, to, at, err := s.verbRange(&one)
+		w, from, to, at, err := s.takeRange(&one)
 		if err != nil {
 			if err.msg != errNoSelect {
 				s.placeCursor(w, at)
@@ -187,12 +187,19 @@ func pasteVerb(s *session, c *nkCommand) *nkError {
 }
 
 // pasteLength is how far KS goes back after a backward PASTE of pieces:
-// a character each, a break two (Decision 14; edt168b's BACK PASTEKS of
-// `vo` and a break went back four).
+// a character each and a break each, and one more if there is a break
+// (Decision 14). BACK PASTEKS went back two for `ha` (Y05), four for `vo`
+// and a break (edt168b, edt168d's Z03), and 22 for two lines of 19
+// characters (Z03), onto the terminator before the text. Whether the one
+// more is for any break or for ending in one is unconfirmed.
 func pasteLength(pieces []string) int {
-	n := 2 * (len(pieces) - 1)
+	n := len(pieces) - 1
 	for _, p := range pieces {
 		n += len(p)
+	}
+
+	if len(pieces) > 1 {
+		n++
 	}
 
 	return n
@@ -202,8 +209,9 @@ func pasteLength(pieces []string) int {
 // the last character a PASTE just put in (Y05's PASTEKS, `Alph[a]`), or
 // one back anywhere else (`BR L KS` reached the first line's
 // terminator). Backward, it moves back as far as the last PASTE's text
-// reaches, a break counting two: right after the PASTE, onto its first
-// character (`Alp[h]a`); elsewhere just as far (Y05's BACK KS went two
+// reaches (pasteLength): right after a PASTE with no break, onto its
+// first character (`Alp[h]a`), with one, onto the character before;
+// elsewhere just as far (Y05's BACK KS went two
 // back, the last PASTE's `ha`). With no PASTE before, it moves back one
 // (unconfirmed).
 func ksVerb(s *session, c *nkCommand) *nkError {

@@ -3727,29 +3727,27 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
 - **Where**: `internal/edt` (`nokeypad.go`, `nkrun.go`, `verbs.go`, `select.go`,
   `tabs.go`, `change.go`); `internal/dclcmd/edt.go`. The phase is
   `docs/planning/PHASE-168 - EDT nokeypad commands.md`; its probe ran on VMS 7.1
-  (`testdata/edt168`, three captures), held by `internal/edt`'s `TestProbeSessions`
-  and multitest's `TestEDT168Oracle`. A fourth script, `edt168d.script`, waits for
-  its run and asks about most of what follows.
+  (`testdata/edt168`, four captures), held by `internal/edt`'s `TestProbeSessions`
+  and multitest's `TestEDT168Oracle`.
 - **What**: differences from VMS 7.1's EDT, and rules chosen and unconfirmed:
-  - **PASTE at `[EOB]`** (Y04): the paste's last, partial line is numbered after
-    the buffer's last line. VMS left that line's number unset (the run showed a
-    number like 1159131213.58095, from whatever was in memory), which govax doesn't
-    copy; `TestEDT168Oracle` lists Y04 as differing from the CUTW before it.
-  - **CUTW from inside a word** (Y04): `BR 3C CUTW` on VMS cut all of `Bravo`, not
-    the `vo` from the cursor, which nothing in the manual explains; govax cuts from
-    the cursor, as DEW and DW do. edt168d's Z01 and Z02 ask again.
+  - **PASTE at `[EOB]`** (Y04, Z04): the paste's last, partial line is numbered
+    after the buffer's last line. VMS left that line's number unset (the runs
+    showed 1159131213.58095 and 0.00002, from whatever was in memory), which govax
+    doesn't copy; both tests put govax's number in place of VMS's and compare the
+    rest.
   - **DEFK and HELP read a line, not a key**, until Phase 169 gives EDT key reads:
     the line's first character is the key, an empty line Return, and the rest is
     typed ahead for the next `C*` prompt. HELP's pages are line mode HELP's message
-    until Phase 171 gives it the help library. X01 and Y06 are listed as differing.
+    until Phase 171 gives it the help library, nor does leaving HELP write VMS's
+    sequence (`<SI><ESC>G<ESC>H`). X01, Y06, and Z06 are listed as differing.
   - **CHANGE at a VT100 or VT52** is "Unrecognized command" until Phase 169 gives
     the screen; only hardcopy change mode runs.
-  - **Line numbers**: an undelete or PASTE that splits a line keeps the first
-    part's number and numbers the rest as INSERT would after it (seen once, in
-    edt168b); edt168d's Z04 asks.
-  - **KS** with no PASTE before moves back one; after a PASTE that ends in a break,
-    the break counts two (Z03 asks).
-  - **`^` past anything read** takes a NUL (Z05 asks).
+  - **Words**: D, R, CUT, and APPEND with W going forward from the blanks after a
+    word start at the cursor (from inside a word they take the whole word, Z01);
+    backward from inside a word they take from the word's start to the cursor.
+  - **KS** with no PASTE before moves back one; the one more it goes back after a
+    PASTE with a break is for any break, not only one at the end (Z03 can't tell).
+  - **`^c`** for a digit or sign is c less 64, as for `?` and a NUL (Z05).
   - **The parser**: what follows a top-level `)` is ignored; an error inside a
     repeat group stops it before any of it runs; a bad name after `=` is "Invalid
     subcommand".

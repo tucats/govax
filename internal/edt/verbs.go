@@ -198,6 +198,41 @@ func (s *session) verbRange(c *nkCommand) (w walker, from, to, target pos, err *
 	return w, p, target, target, err
 }
 
+// takeRange is verbRange for the verbs that take text out (D, R, CUT,
+// and APPEND): W going forward from inside a word takes the whole word.
+// CUTW from `Bra[v]o` cut `Bravo`, DW from `Cha[r]lie line` left
+// `[l]ine` (edt168d's Z01, Z02; edt168c's Y04). EW starts at the cursor
+// (`li[n]e three` DEW left `li[t]hree`), and so does CHGCW (edt168b's
+// C01: `m[A]ynard` became `mAYNARD`).
+func (s *session) takeRange(c *nkCommand) (w walker, from, to, target pos, err *nkError) {
+	w, from, to, target, err = s.verbRange(c)
+
+	if c.ent.name == "W" && to == target {
+		from = wordStart(w, from)
+	}
+
+	return w, from, to, target, err
+}
+
+// wordStart is the start of the word p is inside: p itself unless p and
+// the character before it are both a word's letters. From the blanks
+// after a word, or a word's first letter, it is p (unconfirmed for the
+// blanks: no case cut from them).
+func wordStart(w walker, p pos) pos {
+	if w.class(p) != wordText {
+		return p
+	}
+
+	for {
+		q, ok := w.prev(p)
+		if !ok || w.class(q) != wordText {
+			return p
+		}
+
+		p = q
+	}
+}
+
 // repeats is how many times a verb's command runs: its count times its
 // entity's (C01: 3CHGCC and CHGC3C do the same).
 func repeats(c *nkCommand) int {
@@ -230,7 +265,7 @@ func single(c *nkCommand) *nkCommand {
 // -DW from `fox[I]t`).
 func deleteVerb(s *session, c *nkCommand) *nkError {
 	for range repeats(c) {
-		w, from, to, target, err := s.verbRange(single(c))
+		w, from, to, target, err := s.takeRange(single(c))
 		if err != nil {
 			if err.msg != errNoSelect {
 				s.placeCursor(w, target)
@@ -446,8 +481,11 @@ func joinPieces(a, b []string) []string {
 // the cursor count times, a terminator as a line break (U01). After a
 // forward delete the cursor is on the first character put back; after a
 // backward one, after the text. With nothing deleted they do nothing. A
-// line buffer's text goes back as whole lines (insertLines), the others'
-// as typed (insertSplit).
+// line buffer's text at a line's start goes back as whole lines
+// (insertLines); inside a line, and the others' anywhere, as typed
+// (insertSplit), the line keeping its number for its first part (edt168d's
+// Z04: UNDL at `Alp[h]a line one`, line 1, made `1 AlpBravo` and `2 ha
+// line one`).
 func undeleteVerb(which int) nkVerb {
 	return func(s *session, c *nkCommand) *nkError {
 		d := s.nk.deleted[which]
@@ -463,7 +501,7 @@ func undeleteVerb(which int) nkVerb {
 		w, p := s.cursor()
 
 		var end pos
-		if which == delLine {
+		if which == delLine && p.col == 0 {
 			end = w.insertLines(p, text, len(text)-1)
 		} else {
 			end = w.insertSplit(p, text)

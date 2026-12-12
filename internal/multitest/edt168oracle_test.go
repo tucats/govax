@@ -16,8 +16,7 @@ import (
 // captures; this holds the whole system's: DCL, the files, the terminal.
 
 // edt168Scripts are the probe's scripts, in the order they ran.
-// edt168d's waits for its run.
-var edt168Scripts = []string{"edt168", "edt168b", "edt168c"}
+var edt168Scripts = []string{"edt168", "edt168b", "edt168c", "edt168d"}
 
 // edt168Theirs are the cases whose output differs from VMS's for want of
 // what a later phase builds, or of what isn't EDT's, with the reason.
@@ -25,11 +24,19 @@ var edt168Theirs = map[string]string{
 	"edt168 S01":  "the VAX's own setup (its directory left from a run before)",
 	"edt168b S03": "the VAX's own setup (its directory left from a run before)",
 	"edt168c S04": "the VAX's own setup (its directory left from a run before)",
+	"edt168d S05": "the VAX's own setup (its directory left from a run before)",
 
 	"edt168b X01": "DEFK's key read: a line read, echoed, stands in until Phase 169's key reads (Decision 9)",
 	"edt168c Y06": "HELP's pages are EDT's help library's, Phase 171's (Decision 12)",
-	"edt168c Y04": "BR 3C CUTW cut all of Bravo on VMS, unexplained (edt168d's Z01 asks); " +
-		"after it, PASTE at [EOB] left a line's number unset (DEVIATIONS.md)",
+	"edt168d Z06": "HELP's keypad diagram and pages are EDT's help library's, Phase 171's (Decision 12)",
+}
+
+// edt168Unset are the line numbers VMS left unset on a PASTE's last,
+// partial line at [EOB] (DEVIATIONS.md), and govax's for that line, as
+// TYPE shows them.
+var edt168Unset = map[string][2]string{
+	"edt168c Y04": {"1159131213.58095 ", "    8       "},
+	"edt168d Z04": {"    0.00002 ", "    9       "},
 }
 
 // edt168Skip are the steps the oracle compares cases without: what isn't
@@ -50,6 +57,7 @@ func TestEDT168Oracle(t *testing.T) {
 		scripts: edt168Scripts,
 		theirs:  edt168Theirs,
 		skip:    edt168Skip,
+		unset:   edt168Unset,
 		dump:    "GOVAX_EDT168_DUMP",
 	})
 }

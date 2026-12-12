@@ -433,10 +433,12 @@ func (r *nkReader) quoted() string {
 	return s
 }
 
-// circumflex reads ^c's character, after the "^": the control character
-// of the next byte's low five bits, "?" being code 255 (I01: ^G, ^[ for
-// ESC, ^z as ^Z, ^? as <XFF>). At the line's end the byte is the one
-// after the line in the read buffer (Y06), a NUL past it (unconfirmed).
+// circumflex reads ^c's character, after the "^": the next byte, a small
+// letter made a capital, less 64, wrapping past zero (I01: ^G, ^[ for
+// ESC, ^z as ^Z, ^? as <XFF>, which is "?" less 64). At the line's end
+// the byte is the one after the line in the read buffer (Y06), a NUL past
+// it, so <XC0> (edt168d's Z05, twice). A digit or other sign less 64
+// is unconfirmed.
 func (r *nkReader) circumflex() byte {
 	var c byte
 
@@ -448,11 +450,11 @@ func (r *nkReader) circumflex() byte {
 		c = r.stale[r.pos]
 	}
 
-	if c == '?' {
-		return 0xFF
+	if c >= 'a' && c <= 'z' {
+		c -= 'a' - 'A'
 	}
 
-	return c & 0x1F
+	return c - 0x40
 }
 
 // operands reads what a verb takes after its name.

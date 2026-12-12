@@ -880,8 +880,45 @@ a word (Z01) and Y04's path again (Z02); KS after a paste that ends in a
 break, and `PASTE KS` with a blank (Z03); the numbers when UNDL, UNDC,
 UNDW, and PASTE split a line, and PASTE at `[EOB]` again (Z04); `^` past
 anything typed (Z05); HELP left by the space bar, and R (Z06). The phase
-goes on without it: what it would settle is marked unconfirmed, and
-its answers are folded in when the author runs it.
+went on without it, what it would settle marked unconfirmed.
+
+### The fourth run (2026-12-12)
+
+The author ran `edt168d.script` on 2026-12-12; no wait failed. Every
+case answers its question:
+
+- **Z01, Z02: D and CUT take a whole word.** `BR L 3C CUTW` from
+  `Bra[v]o` cut `Bravo` and left the line empty, on the line read from
+  the file and on a pasted one (`De[l]ta` cut `Delta`), and Z02 cut it
+  again with the move and the cut on separate lines. `3C DW` from
+  `Cha[r]lie line` left `[l]ine three`. `2C DEW` from `li[n]e three`
+  left `li[t]hree`, from the cursor, as D01's DEW did, and edt168b's
+  CHGCW from `m[A]ynard` kept the `m`. So W going forward, for the
+  verbs that take text out, starts at the word's first letter; EW, and
+  W for the other verbs, start at the cursor. `-CUTW` from an empty
+  line's start cut the terminator before it, two empty lines in PASTE.
+- **Z03: KS backward.** BACK PASTEKS of `vo` and a break went back
+  four, onto the `a` before the text, as edt168b's; of two whole lines
+  (19 characters and two breaks) it went back 22, onto the terminator
+  before the text, not the 23 that counting each break two gives. With
+  Y05's `ha` (two), the distance is the text's length, a break one,
+  and one more when the text has a break. `PASTE KS` with a blank is
+  PASTEKS.
+- **Z04: the numbers of a split line.** UNDL at `Alp[h]a line one`
+  (line 1) made `1 AlpBravo` and `2 ha line one`: inside a line, UNDL is
+  numbered as UNDC and UNDW (`1 AlpBr`, `2 avoha line one`; `3 Ch`,
+  `4 arlie ...`), the line keeping its number for its first part. PASTE
+  at `Al[p]Br` (line 1) of two lines made `0.1 Alavoha line one`, `0.2
+  Ch`, `1 pBr`: PASTE's rule holds, the line keeping its number for its
+  last part. PASTE of `vo` at `[EOB]` showed `0.00002 vo`, another
+  number VMS left unset.
+- **Z05: `^` past what was read** inserted `<A`>`, code 192, at column
+  41 and again at 42: NUL less 64. `^?` is 255 and `^z` 26 by the same
+  rule, a small letter made a capital first.
+- **Z06: HELP and R.** Each HELP showed the keypad diagram and was left
+  by the space bar, `3HELP` once; leaving it wrote `<LF><SI><ESC>G<ESC>H
+  <SI><ESC>G<CR><LF>` before the line. HELP then `A` showed GOLD A's
+  page. R, RW, `RWIabc^Z`, UNDW, `3R`, and `RIx^Z` all matched govax.
 
 ## Decisions (from the run)
 
@@ -907,7 +944,10 @@ its answers are folded in when the author runs it.
    each runs before the next is read. A repeat group is read whole (to
    its `)`) first. The first error stops the line: BEL, the message,
    then the line shown.
-4. **Movement errs at the end it reaches.** An entity that runs past
+4. **Movement errs at the end it reaches.** (A W rule added from the
+   fourth run: D, R, CUT, and APPEND with W going forward from inside a
+   word take the whole word, edt168d's Z01; other verbs, and EW, start
+   at the cursor.) An entity that runs past
    either end leaves the cursor at that end and errs. A verb whose
    entity errs changes nothing, but the cursor still moves (D01's
    `-DW`).
@@ -933,9 +973,10 @@ its answers are folded in when the author runs it.
      VMS left the number unset (DEVIATIONS.md).
    - D across a terminator keeps the first line's number (edt168b's
      `1 ...line oneBravo`), unless it began at a line's start: then the
-     line it ends in keeps its own (DL of line 1 left `2 Bravo`); an undelete that splits a line keeps the
-     first part's number and numbers the rest as INSERT would after it
-     (unconfirmed beyond edt168b's case; Z04 asks).
+     line it ends in keeps its own (DL of line 1 left `2 Bravo`).
+   - UNDC, UNDW, and UNDL inside a line keep the line's number for its
+     first part and number the rest as INSERT would after it (Z04); UNDL
+     at a line's start puts whole lines before, as U01.
 7. **R is D in hardcopy change mode**, filling the delete buffers. I
    inserts its line's text to `^Z` or the end, and nothing alone. Phase
    169 gives both their insert state on the screen.
@@ -957,33 +998,34 @@ its answers are folded in when the author runs it.
 11. **The read buffer.** The session keeps the bytes of the terminal's
     command reads (line mode's and change mode's), each read writing
     over the start. `^` at a line's end takes the byte after the line,
-    as VMS's EDT does; past anything ever read it is a NUL
-    (unconfirmed).
+    as VMS's EDT does; past anything ever read it is a NUL. `^c` is c,
+    a small letter made a capital, less 64, wrapping: so `^` past the
+    read is code 192 (Z05).
 12. **HELP in change mode** reads keys as VMS's does, until the space
     bar: Return, a letter, and any other key each get their page.
     Until Phase 171 gives it the help library, its pages are line mode
-    HELP's message, and the oracle leaves Y06 out after HELP.
+    HELP's message, and the oracle leaves Y06 out after HELP. (Z06:
+    the space bar ends it, and govax's line read takes it as the key.)
 13. **XLATE** is "Invalid subcommand" at a terminal, with or without
     text (there is no calling program).
 14. **KS** going forward moves back one character: after a PASTE, onto
     the pasted text's last character. Going back, it moves back as far
-    as the last PASTE's text is long, a break counting two: after the
-    PASTE, onto its first character; anywhere else just as far (Y05's
-    BACK KS went back two, the last PASTE being `ha`). With no PASTE
-    before, one (unconfirmed; Z03 asks about breaks).
+    as the last PASTE's text is long, a break counting one, and one more
+    when the text has a break: after the PASTE, onto its first
+    character, or with a break the one before; anywhere else just as
+    far (Y05's BACK KS went back two, the last PASTE being `ha`; Z03's
+    two lines, 22). With no PASTE before, one (unconfirmed). Whether
+    the one more is for any break or for ending in one is unconfirmed.
 
 ## Where things stand
 
-The phase is done: every subtask, 2026-12-11. EDT's nokeypad language
-runs in hardcopy change mode, and every EDT case of the three captures
-matches VMS byte for byte but three (X01's DEFK key read, Y06's HELP
-pages, and Y04 from its CUTW on; DEVIATIONS.md). What's left:
+The phase is done: every subtask, 2026-12-11, and the fourth run's
+answers folded in on 2026-12-12. EDT's nokeypad language runs in
+hardcopy change mode, and every EDT case of the four captures matches
+VMS byte for byte but three: X01's DEFK key read, and HELP's pages in
+Y06 and Z06. Y04 and Z04 match but for a line number VMS left unset
+(DEVIATIONS.md). What's left:
 
-- `edt168d.script` (CUTW from inside a word, KS after a break, the
-  numbers of a split line, `^` past what was read, HELP and R) waits
-  for the author's run; its answers are to be folded in, the
-  unconfirmed points in DEVIATIONS.md's Phase 168 entry settled or
-  kept.
 - Phase 169: the screen, change mode at a VT100 and VT52 (CHANGE there
   is "Unrecognized command" until then), and key reads for DEFK and
   HELP.
@@ -1203,3 +1245,24 @@ pages, and Y04 from its CUTW on; DEVIATIONS.md). What's left:
   loop; CLAUDE.md's map names edt168 and its oracles; DEVIATIONS.md has
   a Phase 168 entry (PASTE at `[EOB]`'s number, Y04's CUTW, DEFK and
   HELP's line reads, and the unconfirmed rules). Phase 168 is done.
+
+### 2026-12-12
+
+- The author ran `edt168d.script` (no failed wait); "The fourth run"
+  has what it shows. Its answers folded in:
+  - D, R, CUT, and APPEND with W going forward from inside a word take
+    the whole word (`takeRange`; Z01, Z02), which also makes Y04's CUTW
+    match. CHGCW and DEW stay at the cursor (C01, D01).
+  - UNDL inside a line is numbered as UNDC and UNDW, the line keeping
+    its number for its first part (Z04).
+  - KS backward goes back the paste's length, a break one, and one more
+    when it has a break (`pasteLength`; Z03).
+  - `^c` is c, a small letter made a capital, less 64, wrapping, so `^`
+    past the read gives code 192 (Z05); `^?` and `^z` come out as before.
+  - Decisions 4, 6, 11, 12, and 14 revised.
+- `TestProbeSessions` and `TestEDT168Oracle` replay edt168d too. The
+  KEY SPACE steps are a key read without echo. Both tests put govax's
+  number in place of the one VMS left unset on a PASTE's last line at
+  `[EOB]` (Y04, Z04) and compare the rest, so Y04 is held whole now.
+  Every case matches but X01, Y06, and Z06 (HELP's pages and its
+  leaving sequence, Phase 171's).

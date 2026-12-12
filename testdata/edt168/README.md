@@ -173,7 +173,8 @@ run".
   lines after it (Return, `3HELP`, `R`, `RW`, `RWIabc^Z`) were help
   keys until the blank in `EXT TYPE 1` ended it. The oracle leaves Y06
   out from HELP on.
-- **The fourth part**, `edt168d.script`, waits for its run.
+- **The fourth part** ran on 2026-12-12. `edt168d.capture` has no
+  failed wait: each HELP was left with the space bar.
 
 ## What the run changes on the VAX
 
@@ -183,4 +184,16 @@ for a moment), with Ctrl/T and Ctrl/Y enabled.
 
 ## The oracle
 
-(Subtask 9.)
+Two tests replay the captures:
+
+- `internal/edt`'s `TestProbeSessions` runs each case's EDT session
+  through `Run` and compares every byte EDT writes, step by step.
+- `internal/multitest`'s `TestEDT168Oracle` types the four scripts at
+  govax's driven console and compares case by case: DCL, the files, and
+  the terminal too. It leaves out DUMP and SET TERMINAL/DEVICE_TYPE
+  steps, which aren't EDT's.
+
+Both list the cases that differ, with the reasons: DEFK's key read
+(X01), HELP's pages (Y06, Z06), and the setup cases. Y04 and Z04 show a
+PASTE's last line at `[EOB]` with a number VMS left unset; both tests
+put govax's number in its place and compare the rest.

@@ -4294,7 +4294,7 @@ group of commands: `2(DW L)`.
 
 | Verb | What it does |
 | --- | --- |
-| `D`entity, `R`entity | Deletes. A character, word, or line deleted is kept for `UNDC`, `UNDW`, `UNDL`. |
+| `D`entity, `R`entity | Deletes. A character, word, or line deleted is kept for `UNDC`, `UNDW`, `UNDL`. `DW` from inside a word deletes the whole word, as `CUTW` cuts it; `DEW` deletes from the cursor. |
 | `I`text`^Z` | Inserts text before the cursor; `^Z` ends it, or the end of the line. |
 | `^`c, n`ASC` | Inserts the control character Ctrl/c, or the character of code n. |
 | `DATE` | Inserts the date and time. |

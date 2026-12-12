@@ -31,7 +31,8 @@ type nkState struct {
 	selOK  bool
 
 	// ksBack is how far KS goes back going backward: the last PASTE's
-	// text's length, a break counting two (ksVerb).
+	// text's length, a break one, and one more if it has a break
+	// (pasteLength).
 	ksBack int
 
 	// deleted are the character, word, and line delete buffers.

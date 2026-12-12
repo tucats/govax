@@ -38,6 +38,11 @@ func (p *probeTerminal) ReadLine(prompt string) Input {
 		return Input{Kind: InputEnd}
 	}
 
+	if st.typed == "<SPACE>" {
+		// A key read: EDT reads it without echo.
+		return Input{Kind: InputLine, Text: " "}
+	}
+
 	p.out.WriteString(st.typed + "\r\n")
 
 	return Input{Kind: InputLine, Text: st.typed}
@@ -63,9 +68,24 @@ var probeSessionKnown = map[string][]struct {
 }{
 	"X01": {{967, 967, "DEFK reads a key; until Phase 169 a line read stands in, echoed"}},
 	"Y06": {{573, 573, "HELP's pages are EDT's help library's, Phase 171's (Decision 12)"}},
-	"Y04": {
-		{459, 459, "BR 3C CUTW cut all of Bravo, unexplained (edt168d's Z01)"},
+	"Z06": {
+		{219, 0, "HELP's keypad diagram is EDT's help library's, Phase 171's (Decision 12)"},
+		{221, 0, "leaving HELP's screen"},
+		{225, 0, "HELP's keypad diagram"},
+		{227, 0, "leaving HELP's screen"},
+		{231, 0, "HELP's keypad diagram"},
+		{233, 0, "HELP's page for a key"},
+		{235, 0, "leaving HELP's screen"},
 	},
+}
+
+// probeSessionUnset is, by case, the line number VMS left unset on a
+// PASTE's last, partial line at [EOB] (memory it hadn't written:
+// DEVIATIONS.md), and the number govax gives that line in its place, as
+// TYPE shows each. The rest of the case is compared as it is.
+var probeSessionUnset = map[string][2]string{
+	"Y04": {"1159131213.58095 ", "    8       "},
+	"Z04": {"    0.00002 ", "    9       "},
 }
 
 // TestProbeSessions replays each case of the probe's captures through
@@ -74,7 +94,7 @@ var probeSessionKnown = map[string][]struct {
 func TestProbeSessions(t *testing.T) {
 	t.Parallel()
 
-	for _, capture := range []string{"edt168.capture", "edt168b.capture", "edt168c.capture"} {
+	for _, capture := range []string{"edt168.capture", "edt168b.capture", "edt168c.capture", "edt168d.capture"} {
 		cases := readProbe(t, capture)
 
 		names := make([]string, 0, len(cases))
@@ -151,6 +171,10 @@ func replaySession(t *testing.T, name string, steps []probeStep) {
 		}
 
 		want := st.out
+		if u, ok := probeSessionUnset[name]; ok {
+			want = strings.ReplaceAll(want, u[0], u[1])
+		}
+
 		if k == 0 {
 			want = strings.TrimPrefix(want, st.typed+"\r\n")
 		}

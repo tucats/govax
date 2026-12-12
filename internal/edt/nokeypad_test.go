@@ -245,7 +245,8 @@ func TestNKReader(t *testing.T) {
 		{"^z", []string{"^{26}"}, ""},
 		{"^[", []string{"^{27}"}, ""},
 		{"^?", []string{"^{255}"}, ""},
-		{"^", []string{"^{0}"}, ""},
+		// Past anything read, a NUL less 64 (edt168d's Z05).
+		{"^", []string{"^{192}"}, ""},
 
 		// S.
 		{"S/quick/slow/", []string{"S{quick|slow|3}"}, ""},
@@ -319,7 +320,7 @@ func TestNKCircumflexStale(t *testing.T) {
 		// edt168b: ^z, then ^ alone.
 		{"^", "^z", []string{"^{26}"}},
 		{"^", "^?", []string{"^{255}"}},
-		{"^", "^", []string{"^{0}"}},
+		{"^", "^", []string{"^{192}"}},
 	}
 
 	for _, tt := range tests {
