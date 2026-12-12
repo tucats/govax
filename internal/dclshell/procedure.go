@@ -1007,6 +1007,12 @@ func (c *Interpreter) Exit(status *uint32) error {
 			return c.Quit()
 		}
 
+		// EXIT with no status leaves $STATUS as it was (DCL Dictionary,
+		// EXIT: "the current value of $STATUS is used").
+		if status == nil {
+			c.keepStatus()
+		}
+
 		return nil
 	}
 

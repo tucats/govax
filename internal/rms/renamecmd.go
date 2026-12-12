@@ -388,6 +388,17 @@ func (s *Session) renameTarget(src renameSource, output string, opts RenameOptio
 		related.Type = ""
 	}
 
+	// A relative directory in the output ("[.LIB]", "[-]", "[]") applies
+	// to the process default directory, not the old file's: "RMS uses the
+	// default directory with relative directory references" (Guide to
+	// OpenVMS File Applications, 6.3). VMS 7.1 renamed [.LIB]EDTSYS.EDT
+	// to [.LIB]EDTSYS1.EDT in [.LIB] (testdata/edt171's C06).
+	if f, sts := scanName(output); sts == 0 && f.Dir != "" {
+		if d, ok := scanDir(dirBody(f.Dir)); ok && d.Relative {
+			related.Dirs = s.Default.Dirs
+		}
+	}
+
 	names, sts := expandNames(s.Logicals, filespec.Spec{}, nameInputs{Primary: output, ThroughPermanent: true, Against: related})
 	if sts != 0 {
 		return filespec.Spec{}, parsedName{}, sts

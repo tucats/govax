@@ -170,13 +170,14 @@ func (s *session) runStartup(name string, lines []string) {
 // readSource is a read while a startup file or a macro is read: its next
 // line, or InputEnd at its end. Under SET VERIFY each line is written as it
 // is read, a blank one as an empty line, and so is the end (C07, C16, and
-// M06's and M09's macros).
+// M06's and M09's macros). On the screen a line is written on the command
+// row instead, where the next drawing clears it, and the end isn't (M10).
 func (s *session) readSource() Input {
 	src := s.src
 
 	text, ok := s.nextSourceLine(src)
 	if !ok {
-		if !src.ended && s.set.Verify {
+		if !src.ended && s.set.Verify && !s.onScreen() {
 			s.write("\n")
 		}
 
@@ -185,7 +186,11 @@ func (s *session) readSource() Input {
 		return Input{Kind: InputEnd}
 	}
 
-	if s.set.Verify {
+	switch {
+	case !s.set.Verify:
+	case s.onScreen():
+		s.scr.verifyLine(text)
+	default:
 		s.write(text + "\n")
 	}
 

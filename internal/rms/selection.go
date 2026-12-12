@@ -269,7 +269,9 @@ func (p OwnerPattern) Matches(uic uint32) bool {
 // to exclude a specific version"). A specification with no directory
 // matches files in any directory, as VMS V7.1's BACKUP did
 // (testdata/backup69: /EXCLUDE=*.DAT left out [B69.SUB1]MEDIUM.DAT); a
-// device is ignored.
+// device is ignored. A type given as a period alone ("NOTYPE.") is an
+// empty type, not an omitted one: VMS 7.1's DIRECTORY/EXCLUDE=NOTYPE.
+// listed NOTYPE.JOU (testdata/edt171b's J03).
 type NamePattern struct {
 	// dirs are the directory's components, each possibly wild, with
 	// Ellipsis for "..."; anyDir is a specification with no
@@ -312,9 +314,13 @@ func ParseNamePatternIn(text string, base []string) NamePattern {
 	}
 
 	name, version, _ := strings.Cut(text, ";")
-	name, typ, _ := strings.Cut(name, ".")
+	name, typ, dotted := strings.Cut(name, ".")
 
 	p.name, p.typ, p.version = orStar(name), orStar(typ), orStar(version)
+
+	if dotted && typ == "" {
+		p.typ = ""
+	}
 
 	// The latest version, -n, or 0: every version.
 	if strings.HasPrefix(p.version, "-") || p.version == "0" {

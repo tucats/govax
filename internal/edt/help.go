@@ -90,6 +90,12 @@ func (s *session) helpCommand(sc *scanner) (bool, *cmdError) {
 		displays = []help.Display{{Kind: help.ShowSorry, Sorry: strings.ToUpper(strings.Join(words, " "))}}
 	}
 
+	// On the screen, HELP's lines are in normal video, as TYPE's are,
+	// not the command row's reverse (testdata/edt171c's H06: ESC [m).
+	if s.onScreen() {
+		s.write(plainOutput)
+	}
+
 	s.write(helpText(displays, s.screenWidth()))
 
 	return false, nil

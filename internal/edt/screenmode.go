@@ -473,7 +473,7 @@ func plainLine(line string) (string, bool) {
 // the window is drawn again. It reports whether the read ended EDT.
 func (s *session) showOutput(cmd string, lines []string) bool {
 	sc := s.scr
-	sc.draw(screenText{cmd: cmd}, false)
+	sc.drawCommand(screenText{cmd: cmd})
 
 	var out strings.Builder
 
@@ -512,6 +512,31 @@ func (s *session) showOutput(cmd string, lines []string) bool {
 	in := s.screenKey()
 
 	return in.Kind == InputStopped || in.Kind == InputEnd
+}
+
+// verifyLine writes a line SET VERIFY shows as a macro runs on the screen
+// (testdata/edt171's M10): on the command row from its first column, in
+// the row's reverse video, a CR after it, as VMS writes it. It isn't
+// line mode's output, so no "Press return to continue" follows it; the
+// next drawing of the screen clears it.
+func (sc *screen) verifyLine(text string) {
+	row := sc.rows - 2
+
+	var out strings.Builder
+
+	out.WriteString(at(row, 0))
+	sc.rendition(&out, true)
+	out.WriteString(text + "\r")
+	sc.write(out.String())
+
+	if sc.shown == nil || len(sc.shown) != sc.rows {
+		return
+	}
+
+	// The row now holds the text over what was there.
+	for i := range min(len(text), sc.cols) {
+		sc.shown[row][i] = cell{ch: text[i], rev: true}
+	}
 }
 
 // exitScreen leaves the screen (E01, W01): the command and its message

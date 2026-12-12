@@ -92,6 +92,12 @@ func CommandError(err error) error {
 
 	verb, _ := ve.Arguments[1].(string)
 
+	// A semicolon ends the word VMS shows: INSERT;A was IVVERB with
+	// \INSERT\ (VMS 7.1: testdata/edt171b's J01). Whether a verb DCL
+	// knows runs with a semicolon after it is unconfirmed, so only the
+	// segment is cut.
+	verb, _, _ = strings.Cut(verb, ";")
+
 	switch ve.Status {
 	case vmserrors.CLI_UNRECOGNIZED:
 		return vmserrors.NewSegment(vmserrors.CLI_IVVERB, verb)

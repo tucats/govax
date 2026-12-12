@@ -749,9 +749,30 @@ func (sc *screen) forget() {
 // draw makes the terminal show text and the window, with a bell first
 // if bell is set.
 func (sc *screen) draw(text screenText, bell bool) {
+	sc.drawFrame(text, bell, false)
+}
+
+// drawCommand draws the command and message rows as draw does, and
+// leaves the window as it stands: what EDT shows before line mode's
+// output of more than a line, the window drawn again only after it
+// (testdata/edt171's M07, whose macro's insert VMS didn't show before
+// EXT's output).
+func (sc *screen) drawCommand(text screenText) {
+	sc.drawFrame(text, false, true)
+}
+
+// drawFrame is draw, the window's rows kept as shown when keepWindow is
+// set.
+func (sc *screen) drawFrame(text screenText, bell, keepWindow bool) {
 	sc.resize()
 
 	want, cursor := sc.frame(text)
+
+	if keepWindow && sc.shown != nil && len(sc.shown) == sc.rows {
+		for r := range sc.rows - 2 {
+			want[r] = sc.shown[r]
+		}
+	}
 
 	var out strings.Builder
 

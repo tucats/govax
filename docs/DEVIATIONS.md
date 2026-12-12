@@ -3875,7 +3875,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   phase is `docs/planning/PHASE-171 - EDT startup macros journal help.md`; its probe
   ran on VMS 7.1 (`testdata/edt171`, four captures), held by `internal/edt`'s
   `TestStartupProbe` (the startup cases, byte for byte) and multitest's
-  `TestEDTStartupFiles` and `TestEDTStartupBytes`.
+  `TestEDTStartupFiles`, `TestEDTStartupBytes`, and `TestEDT171Oracle` (every
+  case, HELP's by their layout).
 - **What**: differences from VMS 7.1's EDT, and rules chosen and unconfirmed:
   - **A SET COMMAND loop** (subtask 2, Decision 3): VMS's EDT reads a startup file
     that names itself with SET COMMAND again until Ctrl/Y (C14). govax's EDT runs
@@ -3934,4 +3935,12 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     diagram writes the message in its place; a keypad key's two parts in hardcopy
     have two empty lines between them; HELP words with a comma in the first are
     `Sorry, no documentation on` them.
+  - **The screen's output rules no probe case reached** (subtask 7), chosen:
+    several lines SET VERIFY writes as a macro runs on the screen each overwrite
+    the command row, as M10's one did; a COMMAND's output in keypad mode leaves
+    the window as it stood until RETURN, as EXT's did in nokeypad mode (M07).
+  - **A verb and a semicolon** (subtask 7): VMS 7.1's DCL showed `INSERT;A` as
+    IVVERB with `\INSERT\` (edt171b's J01), and govax's segment stops at the
+    semicolon too. Whether a verb DCL knows runs with a semicolon after it
+    (`SHOW;TIME`) is unconfirmed; govax parses it as before.
 - **Status**: open.

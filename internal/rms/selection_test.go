@@ -18,7 +18,8 @@ import (
 
 // TestNamePattern: /EXCLUDE's specifications against files' names: a
 // directory given or not (none is any directory), wildcards, an omitted
-// type or version, and the versions that mean every version.
+// type or version, an empty type ("NOTYPE."), and the versions that mean
+// every version.
 func TestNamePattern(t *testing.T) {
 	cases := []struct {
 		pattern string
@@ -43,6 +44,9 @@ func TestNamePattern(t *testing.T) {
 		{"X.TXT;-1", []string{"A"}, "X.TXT;1", true},
 		{"X.TXT;0", []string{"A"}, "X.TXT;7", true},
 		{"X.TXT;", []string{"A"}, "X.TXT;7", true},
+		{"NOTYPE.", []string{"A"}, "NOTYPE.JOU;1", false},
+		{"NOTYPE.", []string{"A"}, "NOTYPE.;1", true},
+		{"*.", []string{"A"}, "X.TXT;1", false},
 	}
 
 	for _, tc := range cases {
@@ -413,6 +417,38 @@ func TestRenameSelected(t *testing.T) {
 	results = s.Rename([]string{"DUA0:[A]*.*;*"}, "DUA0:[B]", RenameOptions{Selection: FileSelection{Since: 1000}})
 	if len(results) != 1 || results[0].Status != rmsFileNotFound || results[0].Stage != RenameSearching {
 		t.Errorf("nothing selected: %+v", results)
+	}
+}
+
+// TestRenameRelativeOutput: a relative directory in RENAME's output
+// applies to the default directory, not the old file's (VMS 7.1:
+// testdata/edt171's C06, RENAME [.LIB]EDTSYS.EDT [.LIB]EDTSYS1.EDT); a
+// missing directory is still the old file's.
+func TestRenameRelativeOutput(t *testing.T) {
+	s, _ := newSelectionTestSession(t)
+
+	if _, err := s.CreateDirectory("DUA0:[A.SUB]", CreateDirectoryOptions{}); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := s.CreateRecordFile(FileLocation{Name: "DUA0:[A.SUB]R.TXT"}, TextRecords, [][]byte{[]byte("x")}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := s.SetDefault("DUA0:[A]"); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, tc := range []struct{ in, out, want string }{
+		{"[.SUB]R.TXT", "[.SUB]S.TXT", "DUA0:[A.SUB]S.TXT;1"},
+		{"[.SUB]S.TXT", "T.TXT", "DUA0:[A.SUB]T.TXT;1"},
+		{"[.SUB]T.TXT", "[]U.TXT", "DUA0:[A]U.TXT;1"},
+		{"U.TXT", "[-.B]V.TXT", "DUA0:[B]V.TXT;1"},
+	} {
+		results := s.Rename([]string{tc.in}, tc.out, RenameOptions{NewVersion: true})
+		if len(results) != 1 || !results[0].OK() || results[0].New != tc.want {
+			t.Errorf("RENAME %s %s: %+v, want %s", tc.in, tc.out, results, tc.want)
+		}
 	}
 }
 

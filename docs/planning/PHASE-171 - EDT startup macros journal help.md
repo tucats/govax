@@ -1,6 +1,6 @@
 # Phase 171 — EDT: startup files, macros, the journal, and HELP
 
-**Status:** planned 2026-12-11; subtasks 1 to 6 done 2026-12-12.
+**Status:** planned 2026-12-11; subtasks 1 to 7 done 2026-12-12.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -84,7 +84,7 @@ Rewritten 2026-12-12 from the probe's run (Decisions 1 to 12).
 7. **The oracle**: `TestEDT171Oracle` over the four captures, HELP's
    cases held by their layout (the names, the lists, the blank lines,
    the prompts), not VMS's text; C14's 58,000 lines cut to a few passes;
-   the recovery test.
+   the recovery test. (done 2026-12-12)
 8. **Documents**: USERS-GUIDE.md's EDT sections (startup files, macros,
    the journal and `/RECOVER`, HELP), doc.go, VAX-VMS-INTERNALS.md if
    a mechanism it describes moves, DEVIATIONS.md's unconfirmed rules and
@@ -722,7 +722,16 @@ and EXT) are the oracle's (subtask 7). Subtask 4, the journal, is done
 is done (`internal/bootdata/files/edthelp`, `help.go`, `keypadhelp.go`,
 `edtFiles.OpenHelp`): HELP's layout is held by `TestHelpLayout` to
 H01 to H04's form, and `TestEDT167Oracle` now compares Z01's `H /ZZZ`
-with VMS's byte for byte. Subtask 7, the oracle, is next.
+with VMS's byte for byte. Subtask 7, the oracle, is done:
+multitest's `TestEDT171Oracle` replays the four scripts and holds every
+case to VMS, the line-mode ones by their text, the screen's by their
+pictures, and HELP's by their layout. Six cases differ for a reason
+it gives (C11, C14, M08, M11, X01, R06). The oracle found six faults,
+fixed in the subtask: EXT's output on the screen, SET VERIFY on the
+screen, HELP's video on the screen, RENAME's relative output directory,
+DIRECTORY's `/EXCLUDE` of an empty type, and DCL's IVVERB segment, as
+well as EXIT's `$STATUS` and facility 133's name. Subtask 8, the
+documents, is next.
 
 Unconfirmed in subtask 2, and listed in DEVIATIONS.md:
 
@@ -783,6 +792,15 @@ Unconfirmed in subtask 6:
   one part);
 - HELP's words with a comma in the first are `Sorry, no documentation
   on` them (DCL's HELP refuses them as LBR's INVKEY).
+
+Unconfirmed in subtask 7:
+
+- a verb DCL knows, followed by a semicolon (`SHOW;TIME`), is parsed as
+  govax parsed it before: only IVVERB's segment stops at the semicolon;
+- several lines that SET VERIFY writes while a macro runs on the screen
+  each overwrite the command row, as M10's one line did;
+- EXT's output in nokeypad mode leaves the window as it was until
+  RETURN (M07), and so does a COMMAND's output in keypad mode.
 
 ## Progress log
 
@@ -1017,3 +1035,67 @@ Unconfirmed in subtask 6:
     and `probeSessionKnown`'s Y06 and Z06 reasons say the text is
     govax's.
   - Subtask 6 done.
+- Subtask 7, the oracle.
+  - `internal/multitest/edt171oracle_test.go`'s `TestEDT171Oracle` types
+    the four scripts in the order they ran (edt171, edt171d, edt171b,
+    edt171c), each key when the terminal reads, and holds each case to
+    VMS's capture. Cases at DCL and line mode are held by their text, as
+    `TestEDT167Oracle` holds edt167's. The screen's cases (C11, M07,
+    M10, R06, H06, H07) are held by their pictures, as
+    `TestEDT170Oracle` holds edt170's. R05 is compared as text: its
+    pictures held DUMP's layout, which is skipped.
+  - HELP's cases (H01 to H05, H08) are held by their layout
+    (`edt171Layout`): a line that is a name (upper case, not indented,
+    not a sentence), an empty line, a prompt, `Additional information
+    available:`, or a `Sorry` is kept, and each run of other lines is
+    one `<text>`. H06's pictures at "Press return to continue" keep
+    their header, their last row, their name rows, and whether the help
+    lines are in normal video (`edt171HelpScreen`). H05's HELP in DCL's
+    HELPLIB is skipped, its topics each system's own. S04's
+    LIBRARY/LIST is compared without its header, so the 25 modules'
+    names are held to VMS's.
+  - C14's 58,000 SELF lines are cut to three in VMS's capture and
+    govax's (`edt171Cut`), the case's steps joined, since the run goes
+    on through the keys typed during it.
+  - The console's EXIT at command level 0 would end the session where
+    the scripts type it after Ctrl/Y (J01, J03, C14, M08), so the
+    oracle sets `vax.console.exit` false, as VMS's EXIT does nothing
+    there.
+  - Fixed, as the oracle found them:
+    - **EXT's output on the screen** (M07): VMS writes line mode's output
+      of more than a line over the window as it stood, and draws the
+      window again only after RETURN; govax drew the macro's insert
+      first. `screen.drawCommand` draws only the command and message
+      rows before `showOutput`.
+    - **SET VERIFY on the screen** (M10): VMS writes a macro's verified
+      line on the command row with a CR, where the next drawing clears
+      it, with no "Press return to continue"; govax kept it as output,
+      so RETURN was taken by the pause and not inserted. `readSource`
+      calls `screen.verifyLine` on the screen and writes no empty line
+      at the macro's end there.
+    - **HELP on the screen** (H06): VMS's HELP lines are in normal
+      video, as TYPE's are (`ESC [m`), with the command alone in
+      reverse; `helpCommand` writes `plainOutput` first on the screen.
+    - **RENAME's relative output directory** (C06): `RENAME
+      [.LIB]EDTSYS.EDT [.LIB]EDTSYS1.EDT` renamed into
+      `[EDT171.LIB.LIB]` and failed (DNF). A relative directory in the
+      output applies to the process default directory (Guide to OpenVMS
+      File Applications, 6.3), not the old file's; `rms.renameTarget`
+      now uses the default's directory then. `TestRenameRelativeOutput`.
+    - **DIRECTORY's `/EXCLUDE` of an empty type** (J03): `NOTYPE.` left
+      out NOTYPE.JOU; VMS's listed it. `rms.ParseNamePatternIn` keeps a
+      type given as a period alone empty. `TestNamePattern`'s new cases.
+    - **IVVERB's segment** (J01): `INSERT;A` at DCL was `\INSERT;A\`,
+      VMS's `\INSERT\`; `dcl.CommandError` cuts the verb at a semicolon.
+      `TestCommandErrorVerb`.
+    - **EXIT's `$STATUS`** at command level 0 when it doesn't end govax
+      (`vax.console.exit` false) was success; it keeps `$STATUS` now, as
+      the DCL Dictionary has it (C14's `%X00000001`).
+    - **Facility 133** is EDT: `F$MESSAGE(%X008580A4)` was
+      `%NONAME-F-NOMSG`, VMS's `%EDT-F-NOMSG` (C17).
+  - Expected differences (`edt171Theirs`, `edt171PicturesTheirs`): C11's
+    prompt after Ctrl/Z without its CR (as edt170's); C14, M08, and M11,
+    the loops govax ends itself (Decisions 3 and 5); X01's journals the
+    VAX's lost sessions left; R06's cursor a row higher after the
+    replay, govax's journal holding the last key, UP (Decision 6).
+  - Subtask 7 done.

@@ -298,6 +298,7 @@ var otherFacilities = map[uint32]string{
 	119:          "SET",
 	120:          "SHOW",
 	121:          "DIRECT",
+	133:          "EDT", // testdata/edt171b's C17: %EDT-F-NOMSG, %X008580A4
 	134:          "LIBRAR",
 	144:          "RENAME",
 	146:          "DIRECT",

@@ -236,8 +236,22 @@ WRAP to its own number, so SHOW WRAP says which ran.
 
 ## The oracle
 
-Once the captures are in `vax/`, Phase 171's subtask 7 replays them
-(`TestEDT171Oracle` in `internal/multitest`, as Phases 166 to 170 do).
-HELP's text in `edt171c.capture` is VMS's: the oracle compares only its
-layout (where the lines, prompts, and pauses fall), and EDTHELP.HLB's
-text is written in govax's own words (Phase 166's Decision 11).
+`TestEDT171Oracle` in `internal/multitest` replays the four scripts in
+the order they ran, each key typed when the terminal reads, and holds
+each case to its capture, as Phases 166 to 170 do:
+
+- The cases at DCL and line mode are held by their text. DUMP, SET
+  TERMINAL, DIRECTORY/SIZE, and S01's listings of the system's own
+  files aren't EDT's, so they are skipped.
+- The cases on the screen (C11, M07, M10, R06, H06, H07) are held by
+  their pictures.
+- HELP's text in `edt171c.capture` is VMS's, and EDTHELP.HLB's text is
+  govax's own (Phase 166's Decision 11). So the oracle compares only
+  HELP's layout: where the names, the lists, the empty lines, and the
+  prompts fall, with each run of text as a single mark.
+- C14's run of SELF lines is cut to three.
+- The console's EXIT at DCL's command level 0 is made to do nothing,
+  as VMS's does, since the scripts type it after Ctrl/Y.
+
+The cases that differ for a reason are listed in the test, with the
+reason.
