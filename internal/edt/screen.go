@@ -91,6 +91,11 @@ type screen struct {
 	row0   int
 	grown0 int
 
+	// errRow is the command row a verb leaves with its error, in place of
+	// the command line's: DEFK's request with "That key is not
+	// definable" (defk.go).
+	errRow string
+
 	// putEnd is where text a command put in ended, when the command left
 	// the cursor before it (UND's, afterPut): settle's rule for lines put
 	// in reads the window from there.
@@ -510,13 +515,18 @@ func (sc *screen) frame(text screenText) ([][]cell, rowCol) {
 		cmdRow, msgRow := sc.rows-2, sc.rows-1
 		end := sc.putText(rows, cmdRow, text.cmd, true)
 
-		if text.msg != "" {
+		switch {
+		case text.msg != "":
 			rows[msgRow] = blankCells(sc.cols)
 			msgEnd := sc.putText(rows, msgRow, text.msg, !text.plain)
 
 			if text.atMessage {
 				cursor = msgEnd
 			}
+		case text.atMessage:
+			// An empty message row being typed on (DEFK's definition
+			// emptied by RESET: K03).
+			cursor = rowCol{msgRow, 0}
 		}
 
 		if text.atCommand {

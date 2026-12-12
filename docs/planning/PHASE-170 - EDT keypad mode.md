@@ -76,7 +76,7 @@ Rewritten 2026-12-12 from the probe's run (Decisions 1 to 11).
 6. **The select range** (Decision 8): SR's fallback to the search
    string, the messages, REPLACE and the DELETE buffer, SHOW BUFFER's
    counts. (done 2026-12-12)
-7. **Ctrl/K** (Decision 10).
+7. **Ctrl/K** (Decision 10). (done 2026-12-12)
 8. **The keypad HELP** (Decision 9): the diagram, the pages, and the
    keys between them.
 9. **termscript's EDT key names**: GOLD and the functions by name
@@ -898,8 +898,8 @@ stop left, which it deleted; X04's shows the files as made.
 Subtasks 1 to 6 are done: the probe and its decisions, the key table
 with the oracle, the keypad loop, GOLD with counts and waiting
 definitions, prompts with COMMAND (5 before 4, whose cases reach
-prompts early), and the select range's fallback. Subtask 7 (Ctrl/K,
-K03 and K04) is next.
+prompts early), the select range's fallback, and Ctrl/K. Subtask 8
+(the keypad HELP, H01) is next.
 
 Open, and logged as unconfirmed where a subtask chooses:
 
@@ -1044,3 +1044,19 @@ Open, and logged as unconfirmed where a subtask chooses:
   the DELETE buffer, SHOW BUFFER's counts) matched already.
   `TestSRSearchString` holds D SR (unconfirmed), under BEGIN and END.
   Pending now: K03 and K04 (Ctrl/K) and H01 (HELP).
+- Subtask 7. DEFK on the screen is Ctrl/K's dialogue (`defk.go`,
+  `defkScreen`): "Press the key you wish to define" on row 23, the key
+  read (GOLD by a key whose definition is GOLD; a character alone or
+  GOLD and a digit "That key is not definable", the request left on
+  row 23 by the screen's `errRow`), then "Now enter the definition
+  terminated by ENTER", the definition echoed on row 24, the cursor
+  there from the first key (`frame` puts it at column 1 of an empty
+  message row being typed on); a keypad key's definition goes in
+  without its period, RESET empties it, DELETE erases, Ctrl/U cancels
+  at either request, ENTER ends it. Hardcopy change mode keeps Phase
+  168's DEFK. The engine ends I's text at a Ctrl/Z character as well as
+  at `^Z` typed (K03's `IDr. ` and Ctrl/Z). Unconfirmed: ENTER after
+  GOLD, GOLD DELETE, and GOLD and a character in the definition (govax:
+  GOLD ENTER's definition goes in, the others the character), and
+  Ctrl/C at either request (cancels). K03 and K04 match VMS
+  (`TestDEFK` in `keypadmode_test.go`); only H01 is pending.

@@ -240,6 +240,8 @@ func TestNKReader(t *testing.T) {
 		{"Ix^My^Z", []string{"I{x^My}"}, ""},
 		{"I second^Z", []string{"I{ second}"}, ""},
 		{"I^Z", []string{"I{}"}, ""},
+		{"IDr. \x1a", []string{"I{Dr. }"}, ""},
+		{"Iab\x1a3C", []string{"I{ab}", "3C"}, ""},
 		{"I", []string{"I{}"}, ""},
 		{"Ief^Z3C", []string{"I{ef}", "3C"}, ""},
 		{"3Icd^Z", []string{"3I{cd}"}, ""},

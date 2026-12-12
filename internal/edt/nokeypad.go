@@ -510,16 +510,21 @@ func (r *nkReader) operands(cmd *nkCommand, syn nkSyntax) *nkError {
 	case synText:
 		// I's text runs to ^Z, which may be followed by more commands, or
 		// to the line's end; a "^" before anything else is text (I01's
-		// Ix^My^Z inserted x^My).
+		// Ix^My^Z inserted x^My). A Ctrl/Z character ends it too (edt170c's
+		// K03: Ctrl/K's `IDr. ` and Ctrl/Z).
 		rest := r.text[r.pos:]
 
-		end := strings.Index(strings.ToUpper(rest), "^Z")
+		end, n := strings.Index(strings.ToUpper(rest), "^Z"), 2
+		if z := strings.IndexByte(rest, 0x1A); z >= 0 && (end < 0 || z < end) {
+			end, n = z, 1
+		}
+
 		if end < 0 {
 			cmd.text, cmd.open = rest, true
 			r.pos = len(r.text)
 		} else {
 			cmd.text = rest[:end]
-			r.pos += end + 2
+			r.pos += end + n
 		}
 
 	case synRest:

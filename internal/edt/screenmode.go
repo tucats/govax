@@ -361,6 +361,7 @@ func (s *session) screenLine(line, shown string) (screenText, bool, changeLeave)
 	sc := s.scr
 	s.noteRead(line)
 	s.nk.leave, s.nk.extRan, s.nk.inserting = changeStay, false, false
+	sc.errRow = ""
 
 	err := s.nkLine(line)
 	out := sc.takeOutput()
@@ -382,6 +383,10 @@ func (s *session) screenLine(line, shown string) (screenText, bool, changeLeave)
 
 	switch {
 	case err != nil && err != errStop:
+		if sc.errRow != "" {
+			shown, sc.errRow = sc.errRow, ""
+		}
+
 		return screenText{cmd: shown, msg: err.msg}, !s.set.Quiet, changeStay
 	case s.nk.inserting:
 		text, bell, ended := s.screenInsert(shown)

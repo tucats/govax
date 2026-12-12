@@ -1,6 +1,9 @@
 package edt
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // Keypad mode's definitions (docs/planning/PHASE-170 - EDT keypad
 // mode.md, Decisions 3 and 4) where testdata/edt170's cases don't reach:
@@ -54,4 +57,55 @@ func TestKeypadDefinitions(t *testing.T) {
 	)
 
 	screenRun(t, shortLines, term)
+}
+
+// TestDEFK is Ctrl/K's dialogue (defk.go; edt170c's K03): its two
+// requests, the definition echoed on row 24, a keypad key's definition
+// put in without its period, RESET emptying it, Ctrl/U cancelling, a
+// key that can't be defined, and the key then used.
+func TestDEFK(t *testing.T) {
+	t.Parallel()
+
+	const (
+		ctrlK   = "\x0b"
+		ctrlP   = "\x10"
+		kpEnter = "\x1bOM"
+		kpDelL  = "\x1bOS" // PF4, D+NL
+	)
+
+	term := newKeyTerm(80, 24, "CHANGE\r")
+	term.items = append(term.items,
+		ctrlK,
+		expect(t, term, "the first request", 23, 33, map[int]string{23: msgPressKey}, "row 23, columns 1-32"),
+		ctrlP,
+		expect(t, term, "the second request", 23, 45, map[int]string{23: msgEnterDefinition}, "row 23, columns 1-44"),
+		kpWord, kpDelL,
+		expect(t, term, "keypad keys", 24, 6, map[int]string{24: "WD+NL"}, "row 24, columns 1-5"),
+		kpGold, kpSelect,
+		expect(t, term, "RESET", 24, 1, map[int]string{24: ""}),
+		"2C.",
+		expect(t, term, "typed", 24, 4, map[int]string{24: "2C."}),
+		kpEnter,
+		expect(t, term, "defined", 1, 1, map[int]string{23: "", 24: ""}),
+		ctrlP,
+		expect(t, term, "used", 1, 3, nil),
+		// Ctrl/U cancels the definition: Ctrl/P is still 2C.
+		ctrlK, ctrlP, "C.", keyCtrlU,
+		expect(t, term, "cancelled", 1, 3, map[int]string{23: "", 24: ""}),
+		ctrlP,
+		expect(t, term, "still 2C", 1, 5, nil),
+		// A character alone can't be defined: the request stays on row
+		// 23, the cursor back in the text.
+		ctrlK, "x",
+		expect(t, term, "not definable", 1, 5, map[int]string{23: msgPressKey, 24: errNotDefinable}),
+		ctrlK, kpGold, "5",
+		expect(t, term, "GOLD 5", 1, 5, map[int]string{23: msgPressKey, 24: errNotDefinable}),
+		"\x1a", "SHOW KEY CONTROL P\r", "QUIT\r",
+	)
+
+	screenRun(t, shortLines, term)
+
+	if !strings.Contains(term.vt.Picture(), "2C.") {
+		t.Errorf("SHOW KEY CONTROL P: no 2C. in\n%s", term.vt.Picture())
+	}
 }

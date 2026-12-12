@@ -419,10 +419,14 @@ func (s *session) readKey(prompt string) (key string, ok bool) {
 }
 
 // defkVerb is DEFK: "Press the key you wish to define", then a key read.
-// Defining keys is Phase 170's; every key a line read gives is "That key
-// is not definable" for now (X01's H; unconfirmed for Return and the
-// control keys).
+// On the screen it is Ctrl/K's dialogue (defk.go). In hardcopy change
+// mode every key a line read gives is "That key is not definable" (X01's
+// H; unconfirmed for Return and the control keys).
 func defkVerb(s *session, _ *nkCommand) *nkError {
+	if s.onScreen() {
+		return s.defkScreen()
+	}
+
 	s.write(msgPressKey + "\n")
 
 	if _, ok := s.readKey(""); !ok {
