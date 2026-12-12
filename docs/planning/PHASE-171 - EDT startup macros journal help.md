@@ -587,7 +587,8 @@ here only for its topic names and layout (Phase 166's Decision 11).
    on a macro that calls itself (M11's `%SYSTEM-F-OPCDEC`); govax stops
    at a depth of 64 macros with govax's own message,
    `%EDT-E-MACRODEPTH, Macros nested too deeply` (unconfirmed by
-   nature), and goes on at the prompt.
+   nature), and goes on at the prompt (the author, 2026-12-12: a macro
+   that calls itself fails gracefully rather than as VMS's does).
 6. **The journal** (Phase 166's Decision 8 refined; J01 to J05, R05,
    R06, C17). VMS's own form: a sequential file, `RFM=VAR RAT=CR
    MRS=255`, its records the lines EDT read as text, exactly as typed
@@ -605,7 +606,9 @@ here only for its topic names and layout (Phase 166's Decision 11).
    `/COMMAND` file, and any other end (a hang-up, Ctrl/Y and an image,
    STOP) keep it; `/NOJOURNAL` and `/READ_ONLY` make none, `/NOOUTPUT`
    one. Being VMS's form, a VMS line-mode journal replays too, so
-   Decision 8's refusal of VMS journals is dropped.
+   Decision 8's refusal of VMS journals is dropped (the author,
+   2026-12-12: govax's journal, more likely complete, is a welcome
+   difference, and VMS's journals are accepted since the forms match).
 7. **`/RECOVER`** (R01 to R08). The journal (named as Decision 6 has
    it) is opened first; missing, `%EDT-F-OPENIN, error opening <full
    name> as input` and the RMS error, EDT ending (`$STATUS` Phase 166's
@@ -639,9 +642,8 @@ here only for its topic names and layout (Phase 166's Decision 11).
 Subtask 1 is done: the survey, the probe's four parts run on the simh
 VAX and read (`vax/edt171.capture`, `edt171d.capture`,
 `edt171b.capture`, `edt171c.capture`), Decisions 1 to 10, and subtasks 2
-to 8 rewritten. Subtask 2, the startup files, is next. Questions for the
-author: Decision 5's depth limit and its message (VMS's EDT faults), and
-Decision 6's dropping of Decision 8's refusal of VMS journals.
+to 8 rewritten, the author's answers on Decisions 5 and 6 recorded.
+Subtask 2, the startup files, is next.
 
 ## Progress log
 
@@ -703,3 +705,7 @@ Decision 6's dropping of Decision 8's refusal of VMS journals.
   library, HELP on the screen, and the keypad's HELP reading its
   diagram and pages from the library.
 - Wrote Decisions 1 to 10 and rewrote subtasks 2 to 8. Subtask 1 done.
+- The author's answers: Decision 5's depth limit and message stand (a
+  macro that calls itself fails gracefully); Decision 6 stands (govax's
+  journal flushed at each wait, and VMS journals accepted, the forms
+  being the same). Phase 166's Decision 8 is refined accordingly.
