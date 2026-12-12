@@ -528,12 +528,170 @@ from 1, as the pictures count them.
   written, which escape sequences confuse (unconfirmed, as Phase 169's
   Cancel notices were). The screen is the same either way.
 
+### The second part: `edt170b.capture`
+
+The author ran `edt170b.script` next: `testdata/edt170/vax/edt170b.capture`,
+with no failed waits. Every case ended in QUIT, so X02's directory
+holds the files MKFILES.COM made and P01's SAVE.TXT.
+
+- **The select range** (R01).
+  - SELECT draws nothing. The range is drawn in reverse video as the
+    cursor moves, the text only, not the terminators. EDT leaves the
+    terminal in reverse video between keys while a range is active, so
+    a message given then is reverse too.
+  - SELECT with a range active: BEL and "Select range is already
+    active". RESET (GOLD SELECT) ends the range, redrawing its text
+    plain.
+  - CUT takes the range to PASTE, the cursor where the range began.
+    PASTE puts PASTE's text in before the cursor, the cursor after it
+    (two lines pasted at a line's start left the cursor on the old
+    line's start). APPEND adds the range to PASTE's end.
+  - CUT and APPEND with no range and no search string: BEL and "No
+    select range active".
+- **REPLACE and FILL** (R02).
+  - REPLACE (`CUTSR=DELETE PASTE.`) cut a selected line to the buffer
+    DELETE and put PASTE's `The ` in its place, the cursor after it.
+  - SHOW BUFFER then listed ` DELETE 2       lines`, `=MAIN   10
+    lines`, ` PASTE  1       lines`. DELETE held one whole line (`Short
+    one` and its terminator) and was counted as two: a buffer's text
+    ending in a terminator counts the empty line after it. PASTE's `The
+    ` was one. Pasting such a text puts in no empty line (R01's PASTE).
+    The order, newest first and then MAIN and PASTE, is govax's
+    already; the count is to be checked against govax's.
+  - FILL of a four-line range under SET NOWRAP joined it into lines up
+    to 77 characters (the next word would have reached 88), the cursor
+    after the range, at `[EOB]`.
+- **CHNGCASE** (C01). Its chart held:
+  - With no range, it inverts the character at the cursor going
+    forward (`M` to `m`, the cursor one on), or the one before it going
+    backward (a blank, so nothing showed, the cursor one back).
+  - On a range it inverts each letter (`maynard,` to `MAYNARD,`), the
+    cursor staying at the range's end, the range ended.
+  - GOLD 3 inverts three characters going forward (` MA` to ` ma`, the
+    cursor three on); under BACKUP, the three before the cursor, the
+    cursor three back.
+  - With no range and the cursor on the search string, the string is
+    the range. Under SET SEARCH BEGIN (the cursor at the string's
+    start) `back` became `BACK`, the cursor after it. Under SET SEARCH
+    END (the cursor after the string's end, FNDNXT having left it
+    there), `back` became `BACK` and the cursor went to the string's
+    start. So the cursor goes to the string's other end.
+  - GOLD `-2` (the main keyboard's minus) inverted the two characters
+    before the cursor, the cursor two back: a minus in a count reverses
+    the direction for that key.
+- **Repeat counts** (G01, on NUM.TXT).
+  - GOLD and digits: each digit on row 24 from column 1 in reverse
+    video. DELETE erases the last digit. The count goes to the next key
+    not a digit: GOLD 5 LINE went five lines, GOLD 10 DOWN ten.
+  - GOLD `-` LINE went back one line, GOLD `-3` LINE three. The
+    direction after it was still ADVANCE.
+  - Ctrl/U after a count cancels it, clearing row 24, and deletes
+    nothing.
+  - GOLD GOLD is GOLD: GOLD GOLD 7 gave COMMAND's prompt.
+  - A count of 40000: BEL and "Numeric value illegal", the key not
+    done.
+  - GOLD 3 GOLD 7 (COMMAND with a count): the prompt once, and SHOW KEY
+    7's line once.
+  - GOLD and a letter with no definition (`x`), and GOLD UP: nothing,
+    no BEL.
+  - A count with a typed character inserts it that many times: GOLD 60
+    `.` put in 60 periods (the line then past column 80, the diamond in
+    column 80). GOLD 4 `ab` put in `aaaab`: the count is for the first
+    character only.
+  - GOLD 3 RETURN made three line breaks, the cursor on the third's
+    new line.
+  - GOLD 3 DEL L deleted three lines' worth, the cursor kept. UND L
+    then restored only the last of them, the cursor on its start: each
+    repetition's delete replaces the last.
+  - Under SET NOREPEAT, GOLD and a digit is BEL, the digit lost (GOLD 5
+    then LINE went a line; GOLD `65` gave BEL, then `5` typed as text).
+    GOLD SPECINS with no count inserted a NUL, shown `^@`. SHOW REPEAT
+    gave `norepeat`.
+- **FIND and FNDNXT** (F01, on WORDS.TXT).
+  - FNDNXT with no search string yet moved to line 1's end: the empty
+    string, found at the line's end (as B02's SUBS found it).
+  - SUBS (GOLD ENTER) with no search string: BEL and "No select range
+    active".
+  - FIND (GOLD FNDNXT) writes `Search for: ` on row 23 in reverse video,
+    the typed string echoed after it in reverse. DELETE erases a
+    character (BS, `ESC [K`).
+  - ENTER ends the prompt and searches in the present direction. ADVANCE
+    and BACKUP end it, set the direction, and search that way (`LINE`
+    with BACKUP went back from column 62 to 45 on line 7, then `line`
+    with ADVANCE forward again). The search ignored case (SET SEARCH
+    GENERAL) and starts past the cursor.
+  - Another key ends the prompt and searches in the present direction,
+    and isn't done: `the` ended by DOWN found `the` on line 9, the cursor
+    there and not a line below. (WORD ending `dog` couldn't show it: the
+    string wasn't found.)
+  - Found, row 23 is cleared. Not found: BEL and "String was not found"
+    on row 24, the cursor kept, and row 23 kept until the next key.
+  - Ctrl/U cancels the prompt, rows 23 and 24 cleared. After `xyz` not
+    found, `ab` cancelled, FNDNXT gave "String was not found", so the
+    search string was no longer `line`: a string not found is kept as the
+    search string. Whether `ab` was kept too the run can't tell (both
+    were missing past the cursor).
+  - RETURN is a character in the string, echoed `^M`. `MA^M`, searched
+    forward from line 7, wasn't found, but `MA` is only on line 2, so
+    whether `^M` matches a line's end the run can't tell (unconfirmed).
+  - An empty answer keeps the search string: ENTER at once found the
+    next `the` (9,18), and FNDNXT the one after (10,1).
+  - Ctrl/U outside a prompt is DBL, as the first part found.
+- **SUBS** (F02).
+  - With the cursor on the search string (`languge`) and `language` in
+    PASTE, GOLD ENTER replaced it and went to the next (8,32): the
+    string cut to DELETE, PASTE put in, KS back onto PASTE's last
+    character, then `""`.
+  - The second GOLD ENTER replaced the last one and gave BEL and
+    "String was not found", the cursor on the replacement's last
+    character (8,39). A third: "No select range active", since the
+    cursor wasn't on the string.
+  - FIND `line` then CHAR (the cursor inside the string, one past its
+    start) and GOLD ENTER: "No select range active". So "on the search
+    string" means where the search left the cursor, its start under SET
+    SEARCH BEGIN.
+- **COMMAND** (P01, on SHORT.TXT). GOLD 7 is `EXT ?'Command: '.`, and it
+  behaves so:
+  - `Command: ` on row 23 in reverse video, auto-repeat on while typing
+    (`ESC [?8h`), the text echoed in reverse.
+  - ENTER ends it. RETURN is a character, echoed `^M`: `TYPE 2^M` then
+    ENTER was "Unexpected characters after end of command".
+  - Ctrl/U cancels it, rows 23 and 24 cleared.
+  - An error's caret counts the `EXT ` before the command (as M03's EXT
+    did): `XYZ` had five blanks before the caret, `TYPE 2^M` eleven.
+  - One line of output (SHOW KEY 7's `PAGETOP.`, WRITE's
+    `SYS$SYSDEVICE:[EDT170]SAVE.TXT;1 6 lines`): the scrolling region
+    set to the whole screen, the line on row 24 in reverse video, the
+    command left on row 23, the region set back, and the cursor back in
+    the text. The next key clears rows 23 and 24.
+  - More than one line (SHOW BUFFER's two or three, an error's caret
+    and message): the whole screen scrolls up as each line goes on row
+    24, then `Press return to continue ` in reverse video, the cursor
+    after it. Then RETURN or Ctrl/W (the key isn't done) clears the
+    screen and redraws it, the window as before, with no setup
+    sequence.
+  - Ctrl/W after one line of output clears rows 23 and 24 and refreshes
+    with the whole setup sequence, as CHANGE's entry writes.
+  - An empty command is line mode's: the next line, typed on row 24
+    (`    2       Bravo`), the cursor going to it.
+  - SET NOKEYPAD: `ESC >`, the screen redrawn, and nokeypad mode goes
+    on there (`2L` typed and run). Its `EXT SET KEYPAD` came back:
+    `ESC =`, the screen redrawn, keypad mode again.
+  - CHANGE at the prompt did nothing: no message, rows 23 and 24
+    cleared. (govax's CHANGE under SET KEYPAD is "Unrecognized command"
+    until this phase.)
+  - QUIT left EDT at once: `ESC >`, the region reset, and DCL's prompt,
+    with no `*` line.
+
 ## Where things stand
 
-Subtask 1 is under way: the survey is written, and the first of
-`testdata/edt170`'s three captures is read ("The first part"). The
-second and third are being run on the simh VAX; reading them and
-rewriting subtasks 2 to 10 finishes the subtask.
+Subtask 1 is under way: the survey is written, and the first two of
+`testdata/edt170`'s three captures are read ("The first part", "The
+second part"). The third is being run on the simh VAX; reading it and
+rewriting subtasks 2 to 10 finishes the subtask. Open from the second
+part: whether `^M` in a search string matches a line's end, whether a
+string cancelled at FIND's prompt is kept, and SHOW BUFFER's count of a
+buffer ending in a terminator against govax's.
 
 ## Progress log
 
@@ -563,3 +721,11 @@ rewriting subtasks 2 to 10 finishes the subtask.
   moves, deletes, and undeletes as the manual has them, Ctrl/M as a
   line break, the GOLD count on row 24, SPECINS, and SET WRAP breaking
   as text is typed past the wrap column.
+- The author ran `edt170b.script`: `vax/edt170b.capture`, no failed
+  waits. Read it and wrote "The second part": the select range drawn
+  in reverse, REPLACE and the DELETE buffer, CHNGCASE's chart with the
+  search string as its range (the cursor to the string's other end),
+  repeat counts (a minus sign, Ctrl/U, GOLD GOLD, 40000, a count on
+  typed text and on DEL L, SET NOREPEAT), FIND's prompt and what ends
+  it, SUBS, and COMMAND as EXT with one line of output on row 24 and
+  more scrolled with "Press return to continue".
