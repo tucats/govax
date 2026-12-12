@@ -1,6 +1,6 @@
 # Phase 172 — EDT: the milestone and close-out
 
-**Status:** planned 2026-12-11; not started.
+**Status:** in progress (subtask 1 done 2026-12-12).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -21,40 +21,194 @@ The program's milestone (Phase 166, Goal) is met and shown, the
 remaining differences from VMS are either fixed or listed, and the
 documents describe EDT for its users and its developers.
 
-## Subtasks (as now seen)
+## Part A — The survey (subtask 1, 2026-12-12)
 
-1. **The survey of what remains**: the earlier phases' follow-up lists,
-   the deviations logged as unconfirmed, and the author's answers to
-   any open question; a decision on each item (this phase, a later
-   phase, or a deviation). Rewrite subtasks 2 to 8.
-2. **The milestone scripts** (`testdata/edt172`): the keypad session of
-   milestone 1 against govax and the simh VAX; the same session at
-   132 × 50 and 100 × 30 with hand-worked screens; the line-mode
-   session of milestone 3.
-3. **The probe round**: the earlier probes run again against the
-   finished EDT, and any new differences fixed or logged.
-4. **Concurrency**: two users editing over SSH while a third runs
-   commands (milestone 5), on multitest's lines; the recovery after a
-   hung-up line (milestone 4).
-5. **USERS-GUIDE.md's EDT chapter**: the modes, the commands, the
-   keypad with the Mac's keyboard recipe (Phase 165's follow-up), the
-   sizes, the journal, and EDIT's two editors side by side. HELP EDIT
-   updated.
-6. **The developers' documents**: VAX-VMS-INTERNALS.md (how a Go utility
-   reads a terminal key by key), DEVIATIONS.md, PLAN.md's summary of
-   the program, CLAUDE.md's map.
+The program stands at the end of Phase 171, with Phase 173 (profile
+roots) done in between. Every EDT oracle passes
+(`TestEDT166Oracle` to `TestEDT171Oracle`), each case of the probes
+matching VMS 7.1 or listed with its reason. The survey gathered the
+earlier phases' "Where things stand", DEVIATIONS.md's six EDT entries,
+and the author's requests for this phase, and settled each item below.
+
+### A.1 The earlier phases' follow-ups
+
+| Item | Where from | Decision |
+| ---- | ---------- | -------- |
+| The piped console (`govax console < file`): EDT's first output starts with stray CRs | 166 | **Fixed here** (subtask 3). Seen again: the start writes `\r\n\r` before the first line, later outputs are clean |
+| DCL's prompt without VMS's CR LF before it | 166 (DEVIATIONS.md) | **A deviation** of DCL's, kept: every DCL oracle would move. Not EDT's |
+| SET PROMPT kept and shown, line mode still prompting `*` | 167 | **Done here** for LINE, INSERT, INSERTN, QUERY, and HCCHANGE (subtask 3), from the manual's rules (A.3); KEYPAD's and NOKEYPAD's stay kept and shown (the manual: "not recommended", the screen "confused" by them). The probe (subtask 5) checks the bytes |
+| Ctrl/C in a long TYPE stops after the line, VMS's in the middle of one | 167 | **A deviation**, kept (an image's output is cut by the driver; a Go command's lines are whole) |
+| The unconfirmed rules of 166 to 171 | DEVIATIONS.md | **The probe round** (subtask 5) takes the ones a short script can settle (A.4); the rest stay listed |
+| The window's rule beyond five lines, C07's `-L` | 169 | Probe round: a few cases (A.4) |
+| SHOW BUFFER's read-ahead on the screen (44 lines for a window of 22) | 169 | Probe round (A.4) |
+| The driver's Cancel and Interrupt notices' CR or CR LF | 169 | Probe round (A.4); a fix is the driver's, so only if the rule is plain |
+| VMS's line mode prompt after Ctrl/Z as LF `*` with no CR (the driver's column count) | 170, 171 | **A deviation**, kept: it is VMS's driver counting escape sequences as columns, which govax's driver doesn't copy |
+| iTerm2 and an SSH client's keypad codes | 170 | **The author's hands-on check** (subtask 11) |
+| USERS-GUIDE.md's keyboard recipe (F1 to F4, the top row mapped in the terminal program) | 165 | **Subtask 8** |
+| RETURN at `Command:` and `Search for:` is `^M`; only ENTER (or a keypad key) ends the prompt; ENTER's mapping `\033OM` | 171 (the author) | **Subtask 8** |
+| A bare EDIT runs EDT | 166, Decision 14 | **Subtask 7** |
+
+### A.2 The oracles' lists
+
+Run again on 2026-12-12, all six oracles pass. Two cases their lists
+give as differing now match VMS, and nothing caught it, because a
+listed case that matches isn't checked:
+
+- `edt168b X01`, "DEFK's key read ... until Phase 169's key reads":
+  Phase 169 made it match (that phase's log says so).
+- `edt169b K01`, "keypad mode (Phase 170)": Phase 170 made it match.
+
+Subtask 2 takes them off, makes each oracle fail when a case its
+"theirs" lists names matches VMS (as the pending lists already do), and
+rewords the reasons that still name a phase as the one to come. The
+rest of the lists are reasons that stay: the VAX's own setup, DUMP's
+layout and the files' allocation, the batch log the oracle's system has
+no queue manager for, HELP's text in govax's words (Decision 11), and
+the deviations above.
+
+### A.3 SET PROMPT, from the manual
+
+The manual's SET PROMPT (EDT–197): the prompt types can't be
+shortened; the default prompts are `<CR><LF>*` (LINE),
+`<CR><LF>` and twelve `x`s, the line number's columns (INSERT),
+`<CR><LF>` (INSERTN, under SET NONUMBERS), `<CR><LF>?` (QUERY),
+`<CR><LF>C*` (HCCHANGE), and empty strings for KEYPAD and NOKEYPAD; "if a
+`<CR><LF>` pair is not included in the new string for any prompt that
+has those characters in the default prompt, these characters will be
+inserted at the beginning of the new string"; and "the insert prompt is
+modified if the line numbers near the point of insertion become large".
+
+govax's line mode writes each default as its lead (CR) and the rest, so
+the rule taken (unconfirmed until the probe's P01): a prompt's string
+with a leading CR LF is written as the lead and the string after the
+pair; one without is written the same way, the pair being inserted
+(the same bytes). The insert prompt's twelve columns stay the line
+number's, whatever INSERT's string; only a string that differs from the
+default replaces them. KEYPAD and NOKEYPAD are kept and shown, not used
+(their use "not recommended": DEVIATIONS.md).
+
+### A.4 The probe round
+
+`testdata/edt172/edt172p.script`, for the author's run on the simh VAX,
+takes these unconfirmed rules, each a case:
+
+- P01: SET PROMPT LINE, INSERT, INSERTN, QUERY, and HCCHANGE, with and
+  without a leading `<CR><LF>` (A.3).
+- P02: INSERT's numbers past 0.01, and between 2.1 and 2.11; numbers
+  after a line with more places than the step (166).
+- P03: a range moved or copied into itself (166); `+n` at a range's end
+  (`TYPE 2 THRU +2` from line 4: from the current line or the range's
+  first, 167); BEFORE at the first line with DELETE (167).
+- P04: SET SEARCH's and SET TERMINAL's shortest forms; SET PROMPT's
+  names shortened (167).
+- P05: `^M` in a search string at FIND's prompt (170, F01); a string
+  cancelled with Ctrl/U at FIND's prompt kept or not (170).
+- P06: GOLD and RESET inside a longer definition (170, K02); a
+  character typed while a definition waits (170).
+- P07: SHOW BUFFER on the screen in a buffer of 200 lines, after the
+  window moves in steps (169's read-ahead).
+- P08: the window's rule: BR, then `-L` and `+L` near the window's
+  ends, a wrapped line's `-L` (169, C07).
+- P09: `!` comments at the prompt (171); CLEAR of a buffer that is a
+  macro (171); CHANGE in a macro (171).
+- P10: Ctrl/C at an empty key read and with a line typed, on the screen
+  (169's Cancel notice).
+
+The answers are folded in by subtask 10: a rule VMS shows differently is
+fixed, a rule it confirms comes off DEVIATIONS.md.
+
+### A.5 The milestone, as the plan states it
+
+1. **Keypad session at 24 × 80, matched to VMS.** `edt172.script` is
+   new: one session using every keypad function, GOLD counts, a select
+   range cut and pasted, FIND and FNDNXT, SUBS, a Ctrl/K definition,
+   GOLD COMMAND, and EXIT, a SCREEN after each step. It is run against
+   govax by multitest's `TestEDT172Milestone` and against the simh VAX
+   by the author; subtask 10 holds govax's pictures to VMS's.
+2. **The same at 132 × 50 and 100 × 30.** `edt172s.script`: the same
+   keys at each size, with `EXPECT SCREEN` and `EXPECT CURSOR` lines
+   worked out by hand from Phase 169's Decision 12 (the window the page
+   less two rows, SET CURSOR's thirds, the command and message rows the
+   last two), not copied from a run. govax only.
+3. **A line-mode session of every Part III command.** The probes
+   edt166 and edt167 already hold every Part III command to VMS's
+   output line for line (A.2's few exceptions, each with its reason);
+   `edt172.script`'s second case, L01, is one session using them all
+   on one file, for VMS's output and the oracle.
+4. **Recovery after a hang-up.** A keypad session over the journal,
+   hung up partway, recovered with `EDIT/EDT/RECOVER`, the rest typed,
+   EXIT; the file compared with the same session's run uninterrupted
+   (subtask 6).
+5. **Two users editing over SSH, a third not held up.** An
+   `internal/sshline` test: two SSH sessions in EDT's keypad mode
+   typing, a third running DCL commands, whose replies come within a
+   bound (subtask 6).
+6. **The author's comfort at a real terminal**: subtask 11.
+
+### A.6 Placing the EDT chapter
+
+USERS-GUIDE.md has EDT as a subsection of section 6's EDIT (about 650
+lines, under `#### EDIT`, `##### EDT`, and six `######` headings). The
+plan asks for a chapter: it becomes section 13, "The EDT editor",
+between the debugger and the internals, which become 14 and 15. Seven
+references in the guide name sections 13 and 14, and no other document
+links to them by number; each is renumbered. EDIT's entry in section 6
+keeps the command's format and qualifiers and points to section 13.
+
+## Part B — Decisions
+
+1. **The probe round is one more script** (A.4), not a rerun of the old
+   ones on the VAX: the old captures are VMS's answers already, and the
+   oracles replay them against the finished EDT (A.2).
+2. **The milestone's VMS run is one capture**, `edt172.script` (the
+   keypad session K01 and the line-mode session L01), so the author runs
+   two scripts in all (with `edt172p.script`).
+3. **SET PROMPT** as A.3.
+4. **The chapter** as A.6.
+5. **Milestone 5 runs over real SSH** (`internal/sshline`'s test
+   client), not multitest's lines, since the milestone says SSH; the
+   bound for the third user is generous (2 s a command), the point being
+   that EDT's waits don't hold the CPU.
+
+## Subtasks
+
+1. **The survey** (A, B). (done 2026-12-12)
+2. **The oracles' lists** (A.2): the stale entries off, each oracle
+   failing when a listed case matches, the reasons reworded.
+3. **Fixes the survey found**: the piped console's stray CRs; SET
+   PROMPT for line mode, the insert state, `/QUERY`, and hardcopy change
+   mode (A.3).
+4. **The milestone scripts** (`testdata/edt172`): `edt172.script` (K01
+   and L01) with its README, run against govax by
+   `TestEDT172Milestone`; `edt172s.script` at 132 × 50 and 100 × 30 with
+   hand-worked screens, held by `TestEDT172Sizes`.
+5. **The probe of the unconfirmed rules**: `edt172p.script` (A.4), tried
+   against govax, ready for the simh VAX.
+6. **Recovery and concurrency** (milestones 4 and 5).
 7. **EDT as the default editor** (Phase 166, Decision 14): the default
-   of `vax.editor.default` becomes `EDT`, so a bare EDIT runs EDT as on
-   VMS; `HOST` still chooses the host editor, and EDIT/HOST and
-   EDIT/EDT are unchanged. Its help, SHOW EDITOR, USERS-GUIDE.md, and
-   the tests that relied on a bare EDIT running the host editor change
-   with it.
-8. **The author's hands-on check**: real files edited at a real
-   terminal, at more than one size; the results logged.
+   of `vax.editor.default` becomes `EDT`; its help, SHOW EDITOR,
+   USERS-GUIDE.md, and the tests that relied on a bare EDIT running the
+   host editor change with it.
+8. **USERS-GUIDE.md's EDT chapter** (A.6): the modes, the commands, the
+   keypad with the Mac's keyboard recipe and ENTER's mapping, RETURN at a
+   prompt, the sizes, the journal, and EDIT's two editors side by side.
+   HELP EDIT updated.
+9. **The developers' documents**: VAX-VMS-INTERNALS.md (how a Go
+   utility reads a terminal key by key), DEVIATIONS.md's EDT entries
+   gathered, PLAN.md's summary of the program, CLAUDE.md's map.
+10. **The VMS runs folded in** (needs the author's two runs on the simh
+    VAX): `TestEDT172Milestone` compared with `vax/edt172.capture`,
+    `edt172p`'s answers fixed or confirmed, DEVIATIONS.md brought up to
+    date.
+11. **The author's hands-on check**: real files edited at a real
+    terminal, at more than one size, in Terminal.app, iTerm2, and an SSH
+    client; the results logged.
 
 ## Where things stand
 
-Not started.
+Subtask 1 is done: the survey, its decisions, and the subtasks
+rewritten. Subtask 2 is next. Subtasks 10 and 11 need the author: two
+runs on the simh VAX, and the hands-on check.
 
 ## Progress log
 
@@ -63,3 +217,13 @@ Not started.
 - Planned with the program (Phase 166's doc).
 - After the author's review of Phase 166: subtask 7, the change of
   `vax.editor.default`'s default to `EDT`.
+
+### 2026-12-12
+
+- Subtask 1, the survey (Part A): the follow-ups of Phases 165 to 171
+  gathered and each settled (A.1); the six oracles run again, all
+  passing, two of their "theirs" entries found stale (A.2); SET PROMPT
+  read in the manual (A.3); the probe round's cases chosen (A.4); the
+  milestone restated as scripts and tests (A.5); the chapter's place
+  (A.6). Subtasks rewritten as 1 to 11. The piped console's stray CRs reproduced: `\r\n\r` before
+  EDT's first line.
