@@ -1,7 +1,6 @@
 # Phase 167 — EDT: line mode
 
-**Status:** planned 2026-12-11; begun 2026-12-11 (subtasks 1 to 9 done
-2026-12-11).
+**Status:** planned 2026-12-11; done 2026-12-11.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -95,7 +94,7 @@ missing (it says so), and the help (Phase 171).
    (`TestEDT167Oracle`, as `TestEDT166Oracle`); the engine's own tests.
    (done 2026-12-11)
 10. **Documents**: USERS-GUIDE.md's line-mode section, `doc.go`, the
-    README's run.
+    README's run. (done 2026-12-11)
 
 ## The survey (subtask 1, 2026-12-11)
 
@@ -615,25 +614,33 @@ waits). It answers what the first run left open:
 
 ## Where things stand
 
-Subtask 1 is done: the three runs' findings and the decisions are
-above, and subtasks 2 to 10 are rewritten from them. Subtask 2 is done
-(ranges as lists of lines, the command line, the command and qualifier
-tables), subtask 3 (buffers: FIND, CLEAR, SHOW BUFFER), subtask 4 (numbering,
-COPY, MOVE, DELETE, REPLACE, `/QUERY`), and subtask 5 (SET and SHOW
-SEARCH, SUBSTITUTE, SUBSTITUTE NEXT), and subtask 6 (WRITE, INCLUDE,
-PRINT, RESEQUENCE, a batch log's and stream files), and subtask 7 (FILL
-and TAB ADJUST, with SET and SHOW WRAP and TAB), and subtask 8 (SET,
-SHOW, DEFINE KEY, and the display), and subtask 9 (the oracle:
-`TestEDT167Oracle` replays all three captures); subtask 10 (the
-documents) is next.
+The phase is done (2026-12-11): line mode has every command of the
+manual's Part III but CHANGE, and `TestEDT167Oracle` holds 41 of
+`testdata/edt167`'s 45 cases to VMS's, the other four listed with their
+reasons. What is left, for later phases or a later probe:
 
-For the author to try (subtask 2), again after the fix of 2026-12-11
-(the progress log): at a govax terminal, `EDIT/EDT` a file of some
+- **CHANGE** says "Unrecognized command" until Phase 169 gives the
+  screen (and Phase 168 hardcopy change mode); SET MODE CHANGE stays in
+  line mode until then.
+- **HELP** says its library can't be opened, and SHOW KEY knows only
+  the default definitions G01 and the manual show, until Phases 171 and
+  170; DEFINE MACRO checks its name only (Phase 171); the journal is
+  Phase 171's (edt166's oracle still lists its cases).
+- **SET PROMPT** is kept and shown, but line mode's prompts are still
+  the defaults (DEVIATIONS.md).
+- **Ctrl/C in a long TYPE** stops after the line being shown, where VMS
+  stopped in the middle of one (N01, the one case of edt167's that
+  differs for EDT's own sake).
+- **The unconfirmed rules** are in DEVIATIONS.md's "[Phase 167] EDT's
+  line mode", each a candidate for a later probe.
+
+For the author to try, at a govax terminal: `EDIT/EDT` a file of some
 thousands of lines, `TYPE WHOLE`, and Ctrl/C while it scrolls. EDT
 should stop within a screenful or so, the driver's Cancel shown, then
 "Aborted by CTRL/C" and the `*` prompt; `TYPE .` should show the
 range's first line. Ctrl/S during the TYPE should stop it, and Ctrl/Q
-start it again.
+start it again. Then USERS-GUIDE.md's EDT example, typed as it is
+there.
 
 ## Progress log
 
@@ -897,3 +904,15 @@ start it again.
   8-bit letters; multitest's `TestEDT167Files` adds `INCLUDE S*.TXT;*`
   and SET HELP of a library found. The unconfirmed rules are in
   DEVIATIONS.md.
+- Subtask 10 done. USERS-GUIDE.md's EDT section now covers line mode:
+  the range forms, every command with its least letters, `/QUERY`, SET
+  SEARCH, the settings, and a new example run on govax (a terminal
+  script at a scratch directory). `doc.go` names each file's commands;
+  `testdata/edt167`'s README its oracle; PLAN.md's index and EDT
+  section, and CLAUDE.md, Phase 167's end.
+- Writing the oracle's account found edt166's Phase 167 cases matching
+  now but three: V01 is SHOW VERSION (Decision 13), Q05 the journal, and
+  B03 a bug, fixed: SHOW FILES's output file under `/NOOUTPUT` or
+  `/READ_ONLY` is `**Readonly**` (`TestShowFilesOutput`). `edt166Theirs`
+  lists no Phase 167 case now.
+- The phase is done.

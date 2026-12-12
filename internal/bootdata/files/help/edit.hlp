@@ -41,27 +41,45 @@
    procedure or a batch job, where it reads its commands from the lines
    of the procedure.
 
-   In this version of govax, EDT has these line mode commands, and
-   answers the others with "Unrecognized command":
+   In this version of govax, EDT has every line mode command but
+   CHANGE, which starts its screen and is not yet available:
 
-     TYPE [range]           Displays lines with their numbers.  /BRIEF
-                            shows the first 10 characters of each line
-                            (/BRIEF:n, the first n); /STAY leaves the
-                            current line where it was.
-     range                  The same as TYPE range.  An empty line
-                            displays the next line.
-     INSERT [range];text    Inserts one line above the range.
-     INSERT [range]         Inserts the lines typed, until Ctrl/Z.
+     TYPE [range]           Displays lines with their numbers.  A range
+                            alone is a TYPE; an empty line displays the
+                            next line.
+     INSERT [range][;text]  Inserts text, or the lines typed until
+                            Ctrl/Z, above the range.
+     REPLACE [range][;text] Deletes the range and inserts in its place.
+     DELETE [range]         Deletes lines.
+     COPY range TO range    Copies lines; /DUPLICATE:n, n times.
+     MOVE range TO range    Moves lines.
+     FIND range             Makes a line current; FIND =name goes to a
+                            buffer.
+     SUBSTITUTE/s1/s2/ [range]
+                            Replaces s1 by s2.  SUBSTITUTE NEXT (or
+                            NEXT) replaces the next one.
+     RESEQUENCE [range]     Renumbers lines.
+     CLEAR name             Deletes a buffer (empties MAIN or PASTE).
+     INCLUDE filespec [range]
+                            Inserts a file's lines.
+     WRITE filespec [range] Writes lines to a file.
+     PRINT filespec [range] Writes lines as TYPE shows them.
+     FILL [range]           Fills lines into paragraphs.
+     TAB ADJUST n [range]   Moves lines n tab stops.
+     SET, SHOW              EDT's settings, and SHOW BUFFER.
+     DEFINE KEY, DEFINE MACRO
+                            Kept for EDT's screen.
      EXIT [filespec]        Writes the file, and ends EDT.
      QUIT [/SAVE]           Ends EDT without writing the file.
-     SET [NO]SUMMARY        Whether EXIT shows the file's name and
-     SHOW SUMMARY           its number of lines.
 
-   A range is a line number (3, or 2.1), . (the current line), BEGIN,
-   END, +n or -n lines from the current line, a string in quotes
-   (searched for forward, or backward as -"text"), two of these joined
-   by THRU or :, WHOLE, REST, or BEFORE.  Commands can be shortened (T
-   for TYPE), and several given on one line, separated by ;.
+   COPY, DELETE, MOVE, and SUBSTITUTE take /QUERY, which asks of each
+   line.  A range is a line number (3, or 2.1), . (the current line),
+   BEGIN, END, FIRST, LAST, +n or -n lines from the current line, a
+   string in quotes (searched for forward, or backward as -"text"), two
+   of these joined by THRU or :, r FOR n, WHOLE, REST, BEFORE, ALL
+   "text" [IN range], or ranges joined by AND or a comma, each
+   optionally after a buffer's name (=name).  Commands can be shortened
+   (T for TYPE), and several given on one line, separated by ;.
 
    Format
 

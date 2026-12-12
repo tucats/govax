@@ -52,12 +52,19 @@
 // probe: internal/multitest's TestEDT166Oracle types the probe's keys at
 // govax and compares what EDT shows with what VMS's did, case by case;
 // this package's tests hold line mode's bytes to the probe's exactly.
-// Phase 167 has the rest of line mode; its subtask 2 gives the range
-// specifier every form (ranges.go: a range is a list of lines, shared by
-// every command) and the command line its null command and its tables of
-// least letters. Subtask 3 gives it its buffers (buffers.go): =name and
-// BUFFER name in every command, FIND, CLEAR, and SHOW BUFFER, and the
-// first part of the search state, FIND's match kept for the next search.
+// Phase 167 gives line mode the rest of its commands, a file each:
+// ranges.go has the range specifier in every form, a range being a list
+// of lines every command shares, and line.go the command line, its null
+// command, and its tables of least letters; buffers.go has =name and
+// BUFFER name, FIND, CLEAR, and SHOW BUFFER; copy.go COPY, MOVE, DELETE,
+// REPLACE, RESEQUENCE, and /QUERY's questions; search.go SET SEARCH's
+// matchings, the search state, SUBSTITUTE, and SUBSTITUTE NEXT;
+// filecmds.go WRITE, INCLUDE, and PRINT; fill.go FILL and TAB ADJUST;
+// settings.go every SET and SHOW word, held in one Settings value, and
+// HELP's message; keys.go DEFINE KEY and SHOW KEY; output.go the display,
+// with Appendix A's symbols for control and 8-bit codes. CHANGE, which
+// starts the screen modes, is Phase 169's. internal/multitest's
+// TestEDT167Oracle holds line mode to testdata/edt167's captures.
 //
 // # Files
 //

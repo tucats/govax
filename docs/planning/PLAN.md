@@ -216,6 +216,7 @@ questions, and a progress log extended as that phase is worked.
 | 164 | [PHASE-164 - disk quotas](PHASE-164%20-%20disk%20quotas.md) | Disk quotas as VMS keeps them: `[000000]QUOTA.SYS` in VMS's format, each owner's blocks charged in ods2's write paths and held to its quota and overdraft (`SS$_EXDISKQUOTA`), MOUNT `/QUOTA` and `/NOQUOTA`, SHOW QUOTA, the `IO$_ACPCONTROL` quota functions, ANALYZE/DISK_STRUCTURE's INCQUOTA, and SYSMAN with its DISKQUOTA commands; held to a probe of VMS 7.1 (`testdata/dq164`) — planned 2026-12-11; done 2026-12-11 |
 | 165 | [PHASE-165 - terminal scripts](PHASE-165%20-%20terminal%20scripts.md) | Terminal scripts: `govax --script FILE [--script-output FILE]` types a script at a virtual VT100 console and captures every byte in a readable, lossless notation; WAIT for text, for the screen, or for the session to want input, with timeouts; EXPECT checks; SAY and PAUSE for the operator; `internal/vtscreen` (a VT100 screen model and key encoder, from DEC's VT100 User Guide) and `internal/termscript` (the grammar and engine), driven by Go tests through multitest; groundwork for EDIT/EDT — done 2026-12-11 |
 | 166 | [PHASE-166 - EDT plan and core](PHASE-166%20-%20EDT%20plan%20and%20core.md) | The EDT program's plan (Phases 166–172) and its core: EDIT/EDT running `internal/edt` in place of `SYS$SYSTEM:EDT.EXE`, EDIT/HOST and `vax.editor.default`; the buffer model (`internal/edt/buffer`); files in and out through RMS (EXIT's new version, its summary, the files' formats and sequence numbers); line mode's frame (the parser, ranges, TYPE and the implied TYPE, INSERT, EXIT, QUIT) with VMS's bytes at a terminal; held to a probe of VMS 7.1 (`testdata/edt166`, `TestEDT166Oracle`) — planned 2026-12-11; done 2026-12-11 |
+| 167 | [PHASE-167 - EDT line mode](PHASE-167%20-%20EDT%20line%20mode.md) | EDT's line mode whole: the range specifier in every form (a range a list of lines), buffers (`=name`, FIND, CLEAR, SHOW BUFFER, LAST), COPY, MOVE, DELETE, REPLACE, RESEQUENCE and FILL's line numbers, `/QUERY` and `/DUPLICATE`, SET SEARCH's five matchings, SUBSTITUTE and NEXT, WRITE, INCLUDE, PRINT, FILL, TAB ADJUST, every SET and SHOW word, DEFINE KEY, Appendix A's symbols; held to a three-part probe of VMS 7.1 (`testdata/edt167`, `TestEDT167Oracle`: 41 of 45 cases match) — planned 2026-12-11; done 2026-12-11 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -2674,11 +2675,23 @@ sequence). The probe's three runs (`testdata/edt166`) are its oracle:
 26 cases match, the rest Phase 167's commands, the journal, or not
 EDT's.
 
+Phase 167 (done 2026-12-11) completes line mode: every command of the
+manual's Part III but CHANGE (Phase 169's), the range specifier in every
+form, buffers and LAST, the line numbers COPY, MOVE, INSERT, and FILL
+give (FILL's rule found from thirteen captured fills), `/QUERY`, SET
+SEARCH's matchings over the Multinational set, the files WRITE, INCLUDE,
+and PRINT make and read, every SET and SHOW word with its bounds and
+messages, and the display's symbols for control and 8-bit codes. Its
+probe ran in three parts (`testdata/edt167`); `TestEDT167Oracle` holds 41
+of its 45 cases to VMS's (the rest a Ctrl/C's timing and a batch log the
+oracle's system can't run), and edt166's Phase 167 cases now match too.
+
 The phases:
 
 - **166** — the plan; EDIT/EDT; the buffer model; files in and out;
   line mode's frame (done 2026-12-11).
-- **167** — [line mode](PHASE-167%20-%20EDT%20line%20mode.md).
+- **167** — [line mode](PHASE-167%20-%20EDT%20line%20mode.md) (done
+  2026-12-11).
 - **168** — [nokeypad commands and hardcopy change
   mode](PHASE-168%20-%20EDT%20nokeypad%20commands.md).
 - **169** — [the screen](PHASE-169%20-%20EDT%20screen.md), at any size.

@@ -33,15 +33,8 @@ var edt166Scripts = []string{"edt166", "edt166b", "edt166c"}
 var edt166Theirs = map[string]string{
 	"edt166 S01": "the VAX's own setup (its terminal's speed, INSTALL LIST, no SYS$LOGIN on the console)",
 
-	// Phase 167's commands: SUBSTITUTE (S alone is its "Invalid
-	// string"), DELETE, WRITE, SHOW.
-	"edt166 C01":  "S is SUBSTITUTE's (Phase 167)",
-	"edt166 Q05":  "DELETE's /NOLOG at EDT's prompt (Phase 167), and the journal",
-	"edt166 W01":  "WRITE (Phase 167)",
-	"edt166c B11": "WRITE (Phase 167)",
-	"edt166 V01":  "SHOW (Phase 167)",
-	"edt166b B03": "SHOW FILES (Phase 167)",
-	"edt166b B09": "SHOW BUFFER, and SHOW TEXT's caret (Phase 167)",
+	// SHOW VERSION is govax's own (Phase 166's Decision 13).
+	"edt166 V01": "SHOW VERSION is govax's (Decision 13)",
 
 	// The journal (Phase 171): LETTER.JOU in DIRECTORY's listings, and
 	// F$SEARCH's.
@@ -53,12 +46,13 @@ var edt166Theirs = map[string]string{
 	"edt166 Q01":  "the journal (Phase 171)",
 	"edt166 Q02":  "the journal (Phase 171)",
 	"edt166 Q03":  "the journal (Phase 171)",
+	"edt166 Q05":  "the journal (Phase 171)",
 	"edt166b B01": "the journal (Phase 171)",
 	"edt166b B04": "the journal (Phase 171)",
 	"edt166b B05": "the journal (Phase 171)",
 	"edt166b B06": "the journal (Phase 171)",
 	"edt166c C00": "the journal (Phase 171)",
-	"edt166 Z01":  "the journal (Phase 171), WRITE's files (Phase 167), IDX.DAT's size",
+	"edt166 Z01":  "the journal (Phase 171), IDX.DAT's size",
 
 	// Not EDT's: DUMP's layout (its form feed, its columns at 80) and a
 	// file's allocation (3 blocks on the VAX, the volume's cluster), and

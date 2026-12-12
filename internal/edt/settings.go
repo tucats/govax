@@ -545,7 +545,13 @@ func settingString(sc *scanner) (string, *cmdError) {
 // command named them (G01).
 func (s *session) showFiles(*scanner) (string, *cmdError) {
 	out := s.opts.Input
-	if s.opts.Output.Given && !s.opts.Output.Negated && s.opts.Output.Spec != "" {
+
+	switch {
+	case s.opts.ReadOnly || s.opts.Output.Negated:
+		// /NOOUTPUT or /READ_ONLY: EXIT writes no file unless it names
+		// one (testdata/edt166b's B03).
+		out = "**Readonly**"
+	case s.opts.Output.Given && s.opts.Output.Spec != "":
 		out = s.opts.Output.Spec
 	}
 

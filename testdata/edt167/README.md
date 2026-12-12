@@ -151,6 +151,18 @@ batch job's entry, gone when it ends. The terminal is left at VT100,
 
 ## The oracle
 
-To come with Phase 167's subtask 9, as `TestEDT166Oracle` replays
-edt166: the scripts' keys typed at govax's console, the captures split
-at the `CASE` notes and compared case by case.
+`TestEDT167Oracle` (`internal/multitest/edt167oracle_test.go`) replays
+the three scripts as `TestEDT166Oracle` replays edt166's, with the same
+code (`runEDTOracle`): the scripts' keys typed at govax's console when
+its terminal reads, the WAITs and SLEEPs dropped, and the captures split
+at the `CASE` notes and compared case by case with the same
+normalizations. Every case is held to VMS's but those listed in the
+test's `edt167Theirs` with their reasons, which are reported without
+failing: N01 (Ctrl/C in a long TYPE stops after the line being shown,
+DEVIATIONS.md), and V01, Z03, and X07, which read a batch job's log, the
+oracle's system running no queue manager (`TestEDT167Files` reads a log
+instead). The test's `edt167Skip` names the steps not typed, with why:
+DUMP and SET TERMINAL/DEVICE_TYPE in every case (not EDT's), SHOW
+VERSION (govax's own) and SHOW HELP and SET HELP (SYS$HELP's translation) in G01,
+G02, and Z02, and HELP in Z01 (its library is Phase 171's).
+`GOVAX_EDT167_DUMP=dir` writes both sides of each case that differs.

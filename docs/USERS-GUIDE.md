@@ -4121,49 +4121,114 @@ receives `%DCL-W-IVQUAL` for the others. `/READONLY`, the old name of
 
 govax's EDT is being built in stages, VMS 7.1's EDT V3.12 its model.
 In this version, EDT works in line mode: it shows the first line of the
-file, and reads commands at its `*` prompt. These commands are
-available:
+file, and reads commands at its `*` prompt. Its screen, its keypad, and
+the `CHANGE` command that starts them are not yet available; `CHANGE`
+answers `Unrecognized command`.
+
+A command acts on a range of lines, in a buffer. A range is one of:
+
+| Range | Lines |
+| --- | --- |
+| `.` | The current line (the default for most commands). |
+| `3`, `2.1` | The line with that number. |
+| `"text"`, `-"text"` | The next line containing `text`, searching forward, or backward with `-`. |
+| `BEGIN`, `END` | The first line; the end of the buffer, `[EOB]`. |
+| `+n`, `-n` | `n` lines after or before the current line. |
+| `FIRST`, `LAST` | The first line; the line that was current in the buffer you last left. |
+| `WHOLE`, `REST`, `BEFORE` | The whole buffer; the current line to the end; the lines above it. |
+| `SELECT` | The select range (set in the screen modes, not yet available). |
+| r1 `THRU` r2, r1`:`r2 | The lines from r1 to r2. |
+| r `FOR` n, r `#` n | `n` lines starting at r. |
+| `ALL "text"` [`IN` r] | The lines of r (the whole buffer by default) containing `text`. |
+| r1 `AND` r2, r1`,` r2 | The lines of both. |
+
+A range can be prefixed with a buffer, `=name`. EDT starts with the
+buffers `MAIN`, which holds the file, and `PASTE`; naming any other
+buffer creates it. These commands are available, each with the fewest
+letters it can be shortened to in capitals:
 
 | Command | What it does |
 | --- | --- |
-| `TYPE` [range] | Displays lines, each with its line number. `/BRIEF[:n]` shows only the first `n` characters (10 by default); `/STAY` leaves the current line where it was. |
-| range | The same as `TYPE` range. An empty line displays the next line. |
-| `INSERT` [range]`;`text | Inserts the line `text` above the range's first line. |
-| `INSERT` [range] | Inserts the lines you type above the range's first line, until Ctrl/Z. |
-| `EXIT` [file-spec] | Writes the file and ends EDT. |
+| `T`YPE [range] | Displays lines, each with its line number. `/BRIEF[:n]` shows the first `n` characters (10 by default); `/STAY` leaves the current line where it was. A range alone is a `TYPE`; an empty line displays the next line. |
+| `I`NSERT [range] [`;`text] | Inserts the line `text`, or the lines you type until Ctrl/Z, above the range's first line. |
+| `R`EPLACE [range] [`;`text] | Deletes the range and inserts in its place. |
+| `D`ELETE [range] | Deletes lines. |
+| `CO`PY range `TO` range | Copies lines above the target's first line. `/DUPLICATE:n` copies them `n` times. |
+| `M`OVE range `TO` range | Moves lines. |
+| `F`IND range | Makes the range's first line current, displaying nothing. `FIND =name` goes to a buffer. |
+| `S`UBSTITUTE`/`s1`/`s2`/` [range] | Replaces `s1` with `s2` in each line of the range, displaying each line changed. Any character not a letter or digit can be the delimiter. `/BRIEF` and `/NOTYPE` change what is displayed. |
+| `S`UBSTITUTE `N`EXT [`/`s1`/`s2`/`], `N`EXT | Replaces the next occurrence after the last. |
+| `RES`EQUENCE [range] | Renumbers lines; `/SEQUENCE:start:step` chooses the numbers. |
+| `CL`EAR name | Deletes a buffer; `MAIN` and `PASTE` are emptied instead. |
+| `INC`LUDE file-spec [range] | Inserts the lines of a file above the range's first line. |
+| `WR`ITE file-spec [range] | Writes lines to a file, the whole buffer by default. `/SEQUENCE` writes each line's number before it. |
+| `P`RINT file-spec [range] | Writes lines to a file as `TYPE` displays them, for printing, the whole buffer by default. |
+| `FIL`L [range] | Fills lines into paragraphs as wide as `SET WRAP`, or the screen less one. |
+| `TA`B `A`DJUST n [range] | Moves lines n tab stops right, or left with `-n`. |
+| `SE`T, `SH`OW | Settings: below. |
+| `DEF`INE `K`EY, `DEF`INE `M`ACRO | Kept for the screen modes. |
+| `H`ELP | Not yet available: displays a message. |
+| `EX`IT [file-spec] | Writes `MAIN` to the file and ends EDT. `/SEQUENCE` writes the line numbers. |
 | `QUIT` [`/SAVE`] | Ends EDT without writing the file. |
-| `SET` [`NO`]`SUMMARY`, `SHOW SUMMARY` | Whether `EXIT` displays the file's name and its count of lines. |
 
-A range is a line number (such as `3` or `2.1`), `.` (the current
-line), `BEGIN`, `END`, `+n` or `-n` lines from the current line, a
-string in quotes (searched for forward, or backward as `-"text"`, case
-ignored), two of these joined by `THRU` or `:`, `WHOLE`, `REST` (the
-current line to the end), or `BEFORE` (the lines above the current
-line). EDT numbers lines 1, 2, 3, and so on. A line inserted between
-two lines gets a number between theirs (2.1, 2.2), and the file is
-renumbered when it is next read. Several commands can be given on one
-line, separated by `;`. Commands can be shortened (`T` for `TYPE`, `EX`
-for `EXIT`). EDT's other line mode commands, its screen, and its keypad
-are not yet available; EDT answers them with `Unrecognized command`.
+`COPY`, `DELETE`, `MOVE`, and `SUBSTITUTE` accept `/QUERY`: EDT
+displays each line and asks `?`, to which you answer `Y`es, `N`o,
+`A`ll (the rest without asking), or `Q`uit. A string is searched for
+by `SET SEARCH`'s rules: `GENERAL` (the default) ignores case and
+accents, `EXACT` doesn't, `CASE INSENSITIVE` ignores only case,
+`DIACRITICAL INSENSITIVE` ignores only accents, and in `WPS` a small
+letter you type matches either case, and a capital only a capital. `SHOW` displays any setting,
+and `SHOW BUFFER` lists the buffers. The other settings are
+`[NO]NUMBERS`, `[NO]SUMMARY` (whether `EXIT` displays the file's name
+and count of lines), `WRAP`, `TAB`, `CASE UPPER|LOWER|NONE` (marks
+capital or small letters with `'`), `TEXT END|PAGE`, `SCREEN` (the
+width), `TERMINAL`, `ENTITY`, `CURSOR`, `LINES`, `PROMPT`, `MODE`,
+`HELP`, and the screen modes' `[NO]AUTOREPEAT`, `[NO]FNF`,
+`[NO]KEYPAD`, `[NO]QUIET`, `[NO]REPEAT`, `[NO]TRUNCATE`, and
+`[NO]VERIFY`. Control characters and 8-bit characters are displayed as
+symbols such as `<TAB>`, `<ESC>`, and `<A'>`, unless `SET TERMINAL
+EIGHTBIT` is in effect, for 8-bit letters.
+
+EDT numbers lines 1, 2, 3, and so on. A line inserted between two lines
+gets a number between theirs (4.1, 4.2), and `RESEQUENCE` or reading
+the file again renumbers them. Several commands can be given on one
+line, separated by `;`. A command EDT can't carry out displays the
+command with a caret below where it failed, and then the error.
 
 ```text
 $ EDIT/EDT MEMO.TXT
     1       Dear Pat,
+*MOVE 2 TO END
+1 line moved
+*SUBSTITUTE/Tuesday/Wednesday/ WHOLE
+    3       The meeting is on Wednesday,
+1 substitution
+*INSERT "Regards";Please bring the report.
+    5       Regards, Lee
 *TYPE WHOLE
     1       Dear Pat,
-    2       The meeting is on Tuesday.
-    3       Regards, Lee
+    3       The meeting is on Wednesday,
+    4       at ten in the morning.
+    4.1     Please bring the report.
+    5       Regards, Lee
 [EOB]
-*INSERT 3
-            Please bring the report.
-             Exit
-    3       Regards, Lee
-*TYPE 2 THRU 4
-    2       The meeting is on Tuesday.
-    2.1     Please bring the report.
-    3       Regards, Lee
+*RESEQUENCE WHOLE
+5 lines resequenced
+*COPY "report" TO =NOTES
+1 line copied
+*SHOW BUFFER
+=NOTES  1       lines
+ MAIN   5       lines
+ PASTE  No      lines
+*TYPE =MAIN WHOLE
+    1       Dear Pat,
+    2       The meeting is on Wednesday,
+    3       at ten in the morning.
+    4       Please bring the report.
+    5       Regards, Lee
+[EOB]
 *EXIT
-DUA1:[WORK]MEMO.TXT;2 4 lines
+DUA1:[WORK]MEMO.TXT;2 5 lines
 $
 ```
 
@@ -4183,7 +4248,9 @@ can't be written, EDT displays the reason and keeps running, so that
 your changes can be written elsewhere.
 `$STATUS` after `EXIT` or `QUIT` is `%X00000001`.
 
-Ctrl/C cancels the line being read, and EDT displays `CTRL/C ignored`.
+Ctrl/C cancels the line being read, and EDT displays `CTRL/C ignored`;
+during a long command, such as a `TYPE WHOLE` of a large file, it stops
+the command, and EDT displays `Aborted by CTRL/C`.
 Ctrl/Y interrupts EDT as it interrupts a program: `CONTINUE` resumes
 it. Three Ctrl/Z in a row at the `*` prompt end EDT, as `QUIT` does.
 In a command procedure, EDT reads its commands, and the lines that

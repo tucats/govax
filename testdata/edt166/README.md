@@ -129,7 +129,7 @@ each case whole: NULs dropped, each run of CRs and LFs holding an LF made
 one, a newline before DCL's `$ ` dropped, and dates, file IDs, and
 Ctrl/T's line read as any. Line mode's own bytes are held exactly by
 `internal/edt`'s tests and `TestEDTLineModeBytes`. The cases that differ
-for want of a later phase (WRITE, SHOW, SUBSTITUTE, the journal) or of
-what isn't EDT's (DUMP's layout, the VAX's setup) are listed in the
+for want of a later phase (the journal), by design (SHOW VERSION), or
+of what isn't EDT's (DUMP's layout, the VAX's setup) are listed in the
 test's `edt166Theirs` with their reasons, and reported without failing.
 `GOVAX_EDT166_DUMP=dir` writes both sides of each case that differs.

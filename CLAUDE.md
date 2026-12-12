@@ -44,8 +44,9 @@ a VT100 screen model, captures, groundwork for EDIT/EDT; done 2026-12-11).
 The EDT program, Phases 166–172 (EDIT/EDT as a Go package, `internal/edt`),
 was planned 2026-12-11; Phase 166's doc has the plan and decisions.
 Phase 166 (the core: EDIT/EDT, the buffer model, files in and out, line
-mode's frame with TYPE, INSERT, EXIT, and QUIT) was done 2026-12-11;
-Phase 167 (line mode) is next.
+mode's frame with TYPE, INSERT, EXIT, and QUIT) was done 2026-12-11,
+and Phase 167 (line mode, every command but CHANGE) the same day;
+Phase 168 (nokeypad commands and hardcopy change mode) is next.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
@@ -257,7 +258,8 @@ this is the map.
   writes through a `Terminal` and a `FileSystem` its caller gives it
   (`dclcmd/edt.go`, `dclcmd/edtfiles.go` over `rms/edtfile.go`).
   `internal/edt/buffer` is its buffer model (buffers, lines, EDT's line
-  numbers). Held to `testdata/edt166` by multitest's `TestEDT166Oracle`.
+  numbers). Held to `testdata/edt166` and `testdata/edt167` by
+  multitest's `TestEDT166Oracle` and `TestEDT167Oracle`.
 - `internal/hostpty` — a host program on a host pseudo-terminal (macOS, Linux; Phase
   147): EDIT's editor for an SSH session, which sshline's line relays. A leaf.
 - `internal/ttline` — the terminal driver's line editing, a leaf: keys in, the edited

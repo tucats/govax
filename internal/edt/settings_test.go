@@ -390,3 +390,31 @@ func TestSymbols(t *testing.T) {
 		}
 	}
 }
+
+// TestShowFilesOutput is testdata/edt166b's B03: SHOW FILES's output file
+// is "**Readonly**" under /NOOUTPUT or /READ_ONLY, and /OUTPUT's file as
+// typed when it names one.
+func TestShowFilesOutput(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct {
+		name string
+		opts Options
+		want string
+	}{
+		{"NOOUTPUT", Options{Output: FileOption{Given: true, Negated: true}}, "**Readonly**"},
+		{"READ_ONLY", Options{ReadOnly: true}, "**Readonly**"},
+		{"OUTPUT", Options{Output: FileOption{Given: true, Spec: "OUT3.TXT"}}, "OUT3.TXT"},
+		{"none", Options{}, "LETTER.TXT;1"},
+	} {
+		tr := &transcript{reads: []Input{line("SHOW FILES"), line("QUIT")}}
+		c.opts.Input = "LETTER.TXT;1"
+		c.opts.Files = &fakeFiles{in: letter()}
+		Run(tr, c.opts)
+
+		want := "\rInput  File: LETTER.TXT;1\nOutput File: " + c.want + "\n"
+		if len(tr.outs) < 2 || tr.outs[1] != want {
+			t.Errorf("%s: %q, want %q", c.name, tr.outs, want)
+		}
+	}
+}
