@@ -278,6 +278,32 @@ KEY DOWN*2 KP7 PF1 CTRL/Z RETURN
 	}
 }
 
+// TestEDTKeyNames checks SET KEYNAMES EDT: EDT's keypad functions by
+// name, a GOLD function as PF1 and its key, a repeat, and FIND and HELP
+// as the LK201's keys again under SET KEYNAMES VT100. An EDT-only name
+// under VT100 fails with a hint.
+func TestEDTKeyNames(t *testing.T) {
+	t.Parallel()
+
+	// The program has put the keypad in application mode.
+	term := newFake("\x1b=", false)
+
+	r := runScript(t, term, Options{}, `SET KEYNAMES EDT
+KEY FNDNXT FIND GOLD PAGE COMMAND DEL-L*2 OPEN-LINE ENTER
+SET KEYNAMES VT100
+KEY FIND HELP
+KEY FNDNXT
+`)
+
+	wantFailures(t, r, Failure{Line: 5, Reason: "FNDNXT is EDT's name for a key; SET KEYNAMES EDT first"})
+
+	want := "\x1bOR" + "\x1bOP\x1bOR" + "\x1bOP\x1bOw" + "\x1bOP\x1bOw" + "\x1bOS\x1bOS" + "\x1bOP\x1bOp" + "\x1bOM" +
+		"\x1b[1~\x1b[28~"
+	if got := term.typed(); got != want {
+		t.Errorf("typed %q, want %q", got, want)
+	}
+}
+
 // TestBreak checks KEY BREAK on a Terminal with a BREAK and on one
 // without.
 func TestBreak(t *testing.T) {

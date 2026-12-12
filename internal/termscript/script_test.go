@@ -172,16 +172,16 @@ func TestParseErrors(t *testing.T) {
 		{`EXPECT CURSOR 3`, "EXPECT CURSOR needs a whole number from 1"},
 		{`EXPECT CURSOR 3 "1"`, "EXPECT CURSOR needs a whole number from 1, not a string"},
 		{`KEY`, "KEY needs a key name"},
-		{`KEY GOLD`, `"GOLD" is not a key name`},
+		{`KEY GOLDEN`, `"GOLDEN" is not a key name`},
 		{`KEY DOWN*0`, `"0" is not a repeat count`},
 		{`KEY DOWN*1001`, "DOWN*1001 repeats a key more than 1000 times"},
 		{`KEY "abc"`, "KEY takes key names, not a string (use SEND for text)"},
 		{`SLEEP 1.`, `SLEEP needs a number, not "1."`},
 		{`CAPTURE`, "CAPTURE must be followed by OFF or ON"},
-		{`SET`, "SET must be followed by FAILURE, KEYDELAY, SIZE or TIMEOUT"},
+		{`SET`, "SET must be followed by FAILURE, KEYDELAY, KEYNAMES, SIZE or TIMEOUT"},
 		{`SET FAILURE`, "SET FAILURE must be followed by CONTINUE or STOP"},
 		{`SET FAILURE MAYBE`, "SET FAILURE must be followed by CONTINUE or STOP"},
-		{`SET "x"`, "SET must be followed by FAILURE, KEYDELAY, SIZE or TIMEOUT"},
+		{`SET "x"`, "SET must be followed by FAILURE, KEYDELAY, KEYNAMES, SIZE or TIMEOUT"},
 	}
 
 	for _, c := range cases {
@@ -220,14 +220,14 @@ func TestParseLineEnds(t *testing.T) {
 }
 
 // TestKeywords checks the statement table's keywords against Decision 2's
-// list.
+// list, with Phase 170's SET KEYNAMES.
 func TestKeywords(t *testing.T) {
 	t.Parallel()
 
 	want := []string{
 		"CAPTURE OFF", "CAPTURE ON", "EXIT", "EXPECT", "EXPECT CURSOR", "EXPECT SCREEN",
 		"HANGUP", "INTERACT", "KEY", "NOTE", "PAUSE", "SAY", "SCREEN", "SEND", "SET FAILURE CONTINUE",
-		"SET FAILURE STOP", "SET KEYDELAY", "SET SIZE", "SET TIMEOUT", "SLEEP", "TYPE", "WAIT",
+		"SET FAILURE STOP", "SET KEYDELAY", "SET KEYNAMES EDT", "SET KEYNAMES VT100", "SET SIZE", "SET TIMEOUT", "SLEEP", "TYPE", "WAIT",
 		"WAIT END", "WAIT INPUT", "WAIT MATCH", "WAIT QUIET", "WAIT SCREEN",
 	}
 

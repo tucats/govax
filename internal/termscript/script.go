@@ -154,6 +154,16 @@ var statements = []*stmtDef{
 
 		return nil
 	}},
+	{words: []string{"SET", "KEYNAMES", "EDT"}, run: func(s *Session, _ *Statement) error {
+		s.SetEDTKeyNames(true)
+
+		return nil
+	}},
+	{words: []string{"SET", "KEYNAMES", "VT100"}, run: func(s *Session, _ *Statement) error {
+		s.SetEDTKeyNames(false)
+
+		return nil
+	}},
 	{words: []string{"SET", "SIZE"}, args: []argKind{argCount, argCount}, run: func(s *Session, st *Statement) error {
 		return s.SetSize(int(st.Numbers[0]), int(st.Numbers[1]))
 	}},
@@ -566,7 +576,7 @@ func (st *Statement) readKeys(name string, toks []lexeme) error {
 			return err
 		}
 
-		if !vtscreen.IsKey(key) {
+		if !vtscreen.IsKey(key) && !isEDTKey(key) {
 			return fmt.Errorf("%q is not a key name", strings.ToUpper(key))
 		}
 

@@ -1268,6 +1268,7 @@ The statements:
 | `CAPTURE OFF`, `CAPTURE ON` | Leaves the output between them out of the capture, noting how many bytes were left out |
 | `SET TIMEOUT secs` | The timeout of every WAIT after it that doesn't give its own (at first, 30 seconds) |
 | `SET KEYDELAY ms` | The time between two keys that one statement types (at first 0, all at once; an escape sequence is always sent whole) |
+| `SET KEYNAMES EDT`, `SET KEYNAMES VT100` | Whether KEY also takes EDT's names for the keypad's functions (at first, VT100: only the keys' own names). Under EDT, `KEY FNDNXT` is PF3, a GOLD function is GOLD and its key (`KEY FIND` is PF1 PF3, `KEY COMMAND` PF1 KP7), and a name the EDT manual writes with a blank has a hyphen (`DEL-L`, `OPEN-LINE`). FIND, HELP, and SELECT are then EDT's, not the LK201's keys |
 | `SET SIZE columns rows` | Makes the screen that size, as when a terminal window is resized: the session's terminal takes the new width and page (SHOW TERMINAL shows them), and what is on the screen and fits stays. At first the screen is 80 by 24. A terminal that can't be resized fails the statement |
 | `SET FAILURE STOP`, `SET FAILURE CONTINUE` | Whether a failed WAIT or EXPECT ends the script (at first, STOP). Either way, govax's exit status is 1 |
 | `HANGUP` | Hangs up the console's line |

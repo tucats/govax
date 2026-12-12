@@ -81,7 +81,7 @@ Rewritten 2026-12-12 from the probe's run (Decisions 1 to 11).
    keys between them. (done 2026-12-12)
 9. **termscript's EDT key names**: GOLD and the functions by name
    (`KEY FNDNXT`, `KEY GOLD FIND`), so scripts read as the manual's
-   examples do.
+   examples do. (done 2026-12-12)
 10. **The oracle held**: every picture VMS's, or listed with its
     reason.
 11. **Documents and a hands-on check**: USERS-GUIDE.md's keypad section
@@ -902,7 +902,8 @@ with the oracle, the keypad loop, GOLD with counts and waiting
 definitions, prompts with COMMAND (5 before 4, whose cases reach
 prompts early), the select range's fallback, Ctrl/K, and the keypad
 HELP: every case of the probe matches VMS or differs only where a
-reason is listed. Subtask 9 (termscript's EDT key names) is next.
+reason is listed. termscript has EDT's key names. Subtask 10 (the
+oracle held) is next.
 
 Open, and logged as unconfirmed where a subtask chooses:
 
@@ -1081,3 +1082,13 @@ Open, and logged as unconfirmed where a subtask chooses:
   but for its title row and whether VMS's foot ends it, the cursor
   after; H01 matches. `TestHelpPageTitles`, `TestKeypadHelp`. The
   pending list is empty.
+- Subtask 9. termscript's `SET KEYNAMES EDT` (and `VT100`, the
+  default): KEY then takes EDT's keypad functions by name
+  (`edtkeys.go`): the unshifted ones their keys (`FNDNXT` PF3), the GOLD
+  ones PF1 and their key (`FIND` PF1 PF3, `COMMAND` PF1 KP7), names the
+  manual writes with a blank hyphenated (`DEL-L`, `OPEN-LINE`). It is a
+  mode because FIND, HELP, and SELECT are also the LK201's keys, which
+  vtscreen's encoder (a VT100's keyboard) keeps; an EDT name under
+  VT100 fails with "SET KEYNAMES EDT first". `GOLD PAGE` works either
+  way under EDT (GOLD is PF1). USERS-GUIDE.md's statement table has
+  it. `TestEDTKeyNames`; `TestKeywords` and `TestParseErrors` updated.

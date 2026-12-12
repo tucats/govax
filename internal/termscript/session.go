@@ -142,6 +142,10 @@ type Session struct {
 	keyDelay    time.Duration
 	failureStop bool
 
+	// edtKeyNames says KEY takes EDT's names for the keypad's functions
+	// (SET KEYNAMES EDT, edtkeys.go).
+	edtKeyNames bool
+
 	failures []Failure
 	stopped  bool
 
@@ -414,33 +418,62 @@ func (s *Session) Key(keys ...KeyPress) error {
 
 	for _, k := range keys {
 		for range max(k.Count, 1) {
-			code, err := s.screen.Key(k.Name)
-
-			switch {
-			case errors.Is(err, vtscreen.ErrBreak):
-				if err := s.feed(codes); err != nil {
+			for _, name := range s.keyNames(k.Name) {
+				if err := s.keyCode(name, &codes); err != nil {
 					return err
 				}
-
-				codes = nil
-
-				b, ok := s.term.(Breaker)
-				if !ok {
-					return s.fail("the terminal has no BREAK")
-				}
-
-				b.Break()
-
-			case err != nil:
-				return s.fail(err.Error())
-
-			default:
-				codes = append(codes, code)
 			}
 		}
 	}
 
 	return s.feed(codes)
+}
+
+// keyCode adds the named VT100 key's code to codes, as the screen's
+// modes have it now. BREAK feeds the codes so far, empties them, and
+// breaks the line. An EDT name under SET KEYNAMES VT100 says so.
+func (s *Session) keyCode(name string, codes *[][]byte) error {
+	code, err := s.screen.Key(name)
+
+	switch {
+	case errors.Is(err, vtscreen.ErrBreak):
+		if err := s.feed(*codes); err != nil {
+			return err
+		}
+
+		*codes = nil
+
+		b, ok := s.term.(Breaker)
+		if !ok {
+			return s.fail("the terminal has no BREAK")
+		}
+
+		b.Break()
+
+	case err != nil && isEDTKey(name):
+		return s.fail(fmt.Sprintf("%s is EDT's name for a key; SET KEYNAMES EDT first", name))
+
+	case err != nil:
+		return s.fail(err.Error())
+
+	default:
+		*codes = append(*codes, code)
+	}
+
+	return nil
+}
+
+// SetEDTKeyNames makes KEY take EDT's names for the keypad's functions,
+// or not: SET KEYNAMES EDT and SET KEYNAMES VT100 (edtkeys.go).
+func (s *Session) SetEDTKeyNames(on bool) {
+	s.begin(func() string {
+		if on {
+			return "SET KEYNAMES EDT"
+		}
+
+		return "SET KEYNAMES VT100"
+	})
+	s.edtKeyNames = on
 }
 
 // feed types keys at the line, with the key delay between them, after
