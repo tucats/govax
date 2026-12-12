@@ -1,7 +1,7 @@
 # Phase 170 — EDT: keypad mode
 
-**Status:** planned 2026-12-11; subtask 1 begun 2026-12-12 (the survey
-written and the probe's scripts ready; waiting for the author's run).
+**Status:** planned 2026-12-11; subtask 1 done 2026-12-12 (the survey,
+the probe's run, and the subtasks rewritten).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -48,33 +48,46 @@ and the LK201's extra keys are out of scope (the author).
 
 ## Subtasks (as now seen)
 
+Rewritten 2026-12-12 from the probe's run (Decisions 1 to 11).
+
 1. **The survey and its probe** (`testdata/edt170`, keypad mode at
    24 × 80 on the simh VAX): each function's screen and cursor, the
    CHNGCASE chart's rows, GOLD counts and GOLD minus, SUBS's steps,
    Ctrl/K's dialogue, SHOW KEY's texts for the presets, SPECINS, the
    prompts, and the HELP screens' layout (not their text, Decision 11).
-   Rewrite subtasks 2 to 10.
-2. **The key table**: keys by name and number, the presets as nokeypad
-   strings, the linked keys, the keys that can't be defined.
-3. **GOLD and the pending command**: the alternate functions, repeat
-   counts, GOLD minus, typed text, and the definition that waits for
-   the next key.
-4. **The functions' special cases** that a nokeypad string alone does
-   not give (the CHNGCASE chart, ENTER, RESET, the vertical column),
-   each against the probe's screens.
-5. **Definitions**: DEFINE KEY, Ctrl/K's dialogue, DEFK, SHOW KEY.
-6. **Prompts**: FIND, COMMAND (line-mode commands from keypad mode, with
-   "Press return to continue"), SPECINS.
-7. **The keypad HELP**: the diagram for the terminal's width, the key
-   help screens (text from Phase 171's library; until then, the
-   manual's one-line function list).
-8. **termscript's EDT key names**: GOLD, the functions by name (`KEY
-   FNDNXT`, `KEY GOLD FIND`), a GOLD count, so scripts read as the
-   manual's examples do.
-9. **The oracle**: `edt170`'s scripts against govax, screen for screen.
-10. **Documents and a hands-on check**: USERS-GUIDE.md's keypad section
-    with the Mac's keyboard recipe (Phase 165's follow-up), doc.go, and
-    a checklist for the author at Terminal.app and iTerm2.
+   Rewrite subtasks 2 to 10. (done 2026-12-12)
+2. **The key table** (Decision 2): K01's presets whole, the linked
+   keys, GOLD letters in capitals, CONTROL C and Y kept, GOLD `!`, the
+   NUL quote (the engine and SHOW KEY), SECT's scaling, `^M` as a line
+   break; the VT100's keys decoded to EDT's. Held to edt170's K01 and
+   K02 in line mode.
+3. **The keypad loop and the oracle** (Decisions 1, 5, 7, 11): CHANGE
+   under SET KEYPAD at a VT100; a key read, decoded, and its definition
+   run; typed text with SET WRAP; messages; auto-repeat's bytes; REF;
+   Ctrl/C; leaving by Ctrl/Z, GOLD Z, and QUIT; SET NOKEYPAD and SET
+   KEYPAD switching modes. `TestEDT170Oracle` over the four scripts,
+   the cases later subtasks finish listed as pending.
+4. **GOLD, counts, and waiting definitions** (Decisions 3, 4): GOLD
+   forms, the count on row 24 and its editing, minus, GOLD GOLD, SET
+   NOREPEAT, counts on typed text, definitions without a period,
+   RESET.
+5. **Prompts and COMMAND** (Decisions 6, 7): `?'text'`, FIND's prompt
+   and the keys that end it, GOLD S's two prompts, COMMAND's output.
+6. **The select range** (Decision 8): SR's fallback to the search
+   string, the messages, REPLACE and the DELETE buffer, SHOW BUFFER's
+   counts.
+7. **Ctrl/K** (Decision 10).
+8. **The keypad HELP** (Decision 9): the diagram, the pages, and the
+   keys between them.
+9. **termscript's EDT key names**: GOLD and the functions by name
+   (`KEY FNDNXT`, `KEY GOLD FIND`), so scripts read as the manual's
+   examples do.
+10. **The oracle held**: every picture VMS's, or listed with its
+    reason.
+11. **Documents and a hands-on check**: USERS-GUIDE.md's keypad section
+    with the Mac's keyboard recipe (Phase 165's follow-up), doc.go,
+    CLAUDE.md, and a checklist for the author at Terminal.app and
+    iTerm2.
 
 ## The survey (subtask 1, 2026-12-12)
 
@@ -683,18 +696,218 @@ holds the files MKFILES.COM made and P01's SAVE.TXT.
   - QUIT left EDT at once: `ESC >`, the region reset, and DCL's prompt,
     with no `*` line.
 
+### The third and fourth parts: `edt170c.capture`, `edt170d.capture`
+
+`edt170c.script`'s run stopped in K03, at its Ctrl/E (simh's WRU
+character, script line 271). Its pictures before that key are good; the
+rest of its 184 failures are that one stop. `edt170d.script` ran what
+was lost: K04 (K03 from the Ctrl/E on, Ctrl/A for it), then E01, H01,
+T01 (GOLD E for Ctrl/E), and Z01 to Z03. Its three failed waits are the
+missing CR after Ctrl/Z again. S05's directory showed the SHORT.JOU the
+stop left, which it deleted; X04's shows the files as made.
+
+- **Ctrl/K** (K03, K04).
+  - `Press the key you wish to define` on row 23 in reverse video, the
+    cursor after it. The key pressed: `Now enter the definition
+    terminated by ENTER` in its place, the cursor after it. The
+    definition is echoed on row 24 in reverse video. ENTER ends it,
+    rows 23 and 24 cleared; Ctrl/U cancels it at either prompt.
+  - Typed in the definition: characters as themselves; a control key
+    as `^` and its letter, and kept as that character (Ctrl/Z's `^Z`
+    in `IDr. ^Z.`, RETURN's `^M`); DELETE erases the last character. A
+    keypad key puts in its definition without the period (WORD `W`,
+    then DEL L `D+NL`, making `WD+NL`, no blank between). RESET (GOLD
+    SELECT) empties the definition so far.
+  - Keys taken as the key to define: Ctrl/P, GOLD D, Ctrl/N, DELETE,
+    GOLD 7, GOLD DELETE, HELP, Ctrl/K itself, GOLD `-`, GOLD `x`,
+    BACKSPACE (kept as CONTROL H: Ctrl/H then did `EL.`), Ctrl/B, Ctrl/A
+    (a preset's key), Ctrl/F, ENTER, Ctrl/G. A main keyboard character
+    alone (`x`) or GOLD and a digit (GOLD `5`, a count's start) is BEL
+    and "That key is not definable" on row 24, the prompt left on row 23
+    until the next key, which is then a key as usual.
+  - In use: Ctrl/P `2C.` moved two. GOLD D `IDr. ^Z.` put in `Dr. `.
+    Ctrl/N `?'Nokeypad command: '.` prompted on row 23, and `3C` moved
+    three. SHOW KEY gave each as typed (`2C.`, `EL.`, `?'Nokeypad
+    command: '.`).
+  - A definition with no period waits: Ctrl/B `+D` drew nothing, and
+    WORD then deleted the line's terminator (`+DW`, the cursor on it).
+    Ctrl/F `W^M` drew nothing; COMMAND then prompted, and its answer's
+    ENTER gave "Invalid subcommand", the cursor a word on and SHOW KEY
+    not run: the prompt's answer goes in before anything runs, then `W`
+    ran and the CR was no command.
+  - Ctrl/A as `ZZZ.`: BEL and "Invalid subcommand". Ctrl/G, its
+    definition cancelled by Ctrl/U, then did nothing at all.
+- **Keys DEFINE KEY defined** (E01, on WORDS.TXT).
+  - GOLD P `2DL.` deleted two lines. Key 8 `+D` waited, and WORD made it
+    `+DW`.
+  - Ctrl/V `(+V D-C I|^Z).` put `|` for the line's last character a
+    line down. GOLD 3 Ctrl/V did it three times: the count goes before
+    the definition, `3(...)`.
+  - GOLD 3 Ctrl/B `W D+C.` went three words and deleted one character:
+    the count is put before the text, `3W D+C`, so it is W's alone.
+  - GOLD S `S/?'Find: '/?' Substitute: '/.`: `Find: ` on row 23, then,
+    after ENTER, ` Substitute: ` after the first answer on the same row;
+    `line` and `paragraph` made the substitution, rows 23 and 24 then
+    cleared.
+  - DEL L defined as `GOLD` was GOLD: it and PAGE gave COMMAND's prompt.
+    GOLD DEL L was still UND L (the GOLD form is its own key), putting
+    back the last line `2DL` had deleted.
+  - Ctrl/G `RESET` ended a select range, redrawing its text plain.
+  - GOLD 3 `?'Enter nokeypad command: '.` prompted; `2W` went two
+    words.
+  - At FIND's prompt Ctrl/N was a character (`^N`), not ended the
+    prompt. The redefined DEL L (GOLD) then ended it: "String was not
+    found" for `line^N`, the key not done, so PAGE that followed was
+    PAGE ("Advance past bottom of buffer" at `[EOB]`) and COMMAND's text
+    went into the buffer as typed.
+- **HELP** (H01).
+  - HELP (PF2) clears the screen, the region the whole page, and draws
+    the diagram: the arrows' four boxes on rows 1 to 6 (columns 1 to 37)
+    and the keypad's on rows 1 to 21 (columns 44 to 80), in the VT100's
+    line drawing set; each box's three label rows, the upper function on
+    the first or second and the GOLD function on the third, GOLD's in
+    reverse video. Rows 7 to 18 list the control keys (DELETE,
+    LINEFEED, BACKSPACE, CTRL/A, D, E, K, R, T, U, W, Z), each name in
+    columns 1 to 12 and its function from column 13. Rows 20 and 21 are
+    `Press a key for help on that key.` and `To exit, press the
+    spacebar.`, in bold. The cursor ends at 24,1.
+  - A key pressed clears the screen and shows its page: its name, ` - `,
+    and the key in parentheses on row 2 in reverse video (`PAGE - (7)`,
+    `GOLD - (PF1)`, `TAB COMPUTE - (CTRL/A)`, `UP-ARROW`, `ENTER`,
+    `DELETE`); a blank row; the text; for a keypad key with a GOLD
+    function, two blank rows and the GOLD function's own title and text
+    (`COMMAND - (GOLD 7)`, `SUBS - (GOLD ENTER)`); two blank rows; then
+    `To return to the keypad diagram, press the return key`, `To exit
+    from HELP, press the spacebar`, `For help on any other keypad key,
+    press the key`, the cursor after the last. A character shows its
+    GOLD form's page (`A` gave `TAB COMPUTE - (GOLD A)`).
+  - RETURN draws the diagram again; ENTER and DELETE show their pages;
+    the space bar leaves, the screen drawn again as it was. GOLD HELP is
+    HELP.
+  - The pages' text is VMS's help (Phase 166's Decision 11 has govax
+    write its own); the layout is what matters here.
+- **The tab keys** (T01, on OUTLINE.TXT).
+  - Ctrl/A under SET NOTAB did nothing, with no message. Under SET TAB
+    4, Ctrl/A at column 5 set the level to 1, at column 6 gave BEL and
+    "Could not align tabs with cursor".
+  - TAB at a line's start indented it to the level (four columns at
+    level 1, eight after GOLD E), none at level 0 (two Ctrl/D from 2).
+    SHOW TAB: `tab size 4; tab level 1`.
+  - Ctrl/T over two whole lines added a level to each, GOLD `-` Ctrl/T
+    took one off, GOLD 2 Ctrl/T added two, and GOLD T is Ctrl/T. A
+    range ending inside a line adjusted that line too, the cursor going
+    to the next line's start. TAB inside a line's indentation put in a
+    tab, to column 9.
+- **Other keys** (Z01).
+  - Ctrl/R, Ctrl/W, GOLD R, and GOLD W each drew the whole screen
+    again, from the setup sequence on.
+  - Ctrl/B, Ctrl/N, Ctrl/V, and Ctrl/F with no definition, GOLD `*`,
+    GOLD Ctrl/B, and ENTER alone did nothing and wrote nothing (GOLD's
+    keys only their auto-repeat bytes).
+  - Ctrl/C: the driver's ` Cancel ` notice; the next key (LINE) was not
+    done, EDT drew the screen again and gave BEL and "CTRL/C ignored",
+    as in nokeypad mode (Phase 169).
+  - Under SET NOAUTOREPEAT, DOWN was sent with no `ESC [?8l` and `ESC
+    [?8h`, and COMMAND's prompt had none either.
+- **Ctrl/T with DCL's SET CONTROL=T** (Z02): the driver's status line
+  (`SIMVAX::SYSTEM 09:51:09 EDT CPU=... PF=... IO=... MEM=...`), written
+  over the screen; EDT drew nothing after it until Ctrl/W.
+- **GOLD Z** (Z03) is EX: `ESC >`, the region the whole page, line
+  mode's prompt on row 24. SHOW MODE then gave `Line`.
+
+## Decisions
+
+1. **Keypad mode is a second loop over Phase 169's screen**
+   (`keypadmode.go`). It reads a key at a time, decodes the VT100's
+   bytes to EDT's key, and runs the key's definition, a nokeypad
+   command string, through the engine (`nkLine`). Typed text goes in at
+   the cursor. The screen, its window rules, the select range's
+   reverse video, and the command and message rows are Phase 169's.
+   Only the pictures are VMS's, not the bytes (Phase 169's Decision 9),
+   but the auto-repeat bytes around a keypad key are written, as VMS's
+   EDT writes them (they matter to a real terminal).
+2. **The key table** (`keys.go`) is K01's, whole: the keypad, the
+   arrows, ENTER, DELETE, every CONTROL key and GOLD letter with a
+   definition, and the FUNCTION keys, by name as DEFINE KEY names them.
+   BACKSPACE, TAB, LINEFEED, and RETURN are CONTROL H, I, J, and M. A
+   GOLD letter is kept in capitals. CONTROL C and Y are kept like any
+   other (K02). GOLD `!` unquoted is "That key is not definable"; GOLD
+   `"!"` is the key `!`. SECT's `(16L).` scales with the window (Phase
+   169's Decision 12). FIND's quote is a NUL, which SHOW KEY shows as
+   `^@`, and the engine takes a NUL as a quote. The LK201's FUNCTION
+   keys are kept and shown, but no VT100 key sends them.
+3. **Running a definition.** A definition ending in a period runs
+   at once, with what waits before it: a definition with no period
+   waits, and the next key's definition is put after it (`+D` then `W`
+   is `+DW`). A count is put before the key's definition, as typed
+   (`3`, `-`, `-3`): `3W D+C` is W's count alone, `3(...)` the group's.
+   Its prompts (`?'text'`) are asked, in order, before any of it runs.
+   GOLD alone and RESET alone are keypad words: GOLD shifts the next
+   key, and RESET ends the select range, a waiting definition, and a
+   count. Inside a longer definition GOLD and RESET are kept and shown,
+   but running them is "Invalid subcommand" (unconfirmed: K02 showed
+   them taken, not used).
+4. **GOLD and counts.** GOLD's next key is its GOLD form; a GOLD form
+   with no definition does nothing. After GOLD, digits and a minus make
+   a count (under SET REPEAT), echoed on row 24 from column 1 in
+   reverse video. DELETE erases its last character, Ctrl/U cancels it.
+   The count goes to the next key that isn't a digit, unshifted, unless
+   it is GOLD, which shifts the key after it (GOLD 3 GOLD 7). GOLD GOLD
+   is GOLD. Under SET NOREPEAT, GOLD and a digit is BEL, the digit
+   lost. A count on a typed character puts it in that many times (the
+   first character only). Over 32,767, the engine's "Numeric value
+   illegal".
+5. **Typed text** goes in at the cursor. SET WRAP breaks as a character
+   is typed past the wrap column (the first part's I02), not at an
+   insert's end as nokeypad's insert state does.
+6. **Prompts.** `?'text'` writes its text on row 23 in reverse video,
+   after any earlier prompt's answer on that row; the answer is echoed
+   after it. A character or control key typed goes in the answer, a
+   control key shown `^x`; DELETE erases; Ctrl/U cancels the key. ENTER
+   ends the answer. So does any keypad key or arrow, which is then not
+   done; ADVANCE and BACKUP (keys 4 and 5) also set the direction for
+   the search, as `"x"ADV` and `"x"BACK` do (unconfirmed for a key
+   defined as ADV, which E01 couldn't show). The answer goes into the
+   definition in the prompt's place. Row 23 is cleared when the key's
+   commands run, unless they end in an error: then it stays, with the
+   message on row 24.
+7. **COMMAND's output** is Phase 169's for EXT, with `Command: ` and
+   the answer as the command row: one line on row 24, more scrolled
+   with "Press return to continue". Its caret counts the `EXT `.
+   CHANGE there does nothing. SET NOKEYPAD there goes to nokeypad mode,
+   whose EXT SET KEYPAD comes back, each drawing the screen again.
+8. **The select range's fallback.** SR with no select range is the
+   search string when the cursor is where the last search left it (its
+   start under SET SEARCH BEGIN, its end under END), for every verb
+   that takes SR: CHGCSR as Phase 168's chart, and CUTSR (SUBS) as F02
+   showed; the rest unconfirmed. Otherwise "No select range active".
+9. **HELP** draws VMS's diagram and the pages' layout (H01). The
+   diagram's labels are the keys' function names. The control keys'
+   list and the pages' text are govax's own words, written from the
+   manual (Phase 166's Decision 11): the oracle lists H01's pictures as
+   differing for that reason.
+10. **Ctrl/K** is DEFK (Decision 3's rules for the keys), its two
+    prompts, and the definition typed on row 24 (K03, K04).
+11. **The oracle** is `TestEDT170Oracle` over the four scripts, as
+    `TestEDT169Oracle` holds edt169's: each picture held to VMS's, the
+    pictures that differ for a reason listed with it. edt170c's cases
+    from the Ctrl/E on have no pictures.
+
 ## Where things stand
 
-Subtask 1 is under way: the survey is written, and the first two of
-`testdata/edt170`'s three captures are read ("The first part", "The
-second part"). The third's run stopped in K03, when its Ctrl/E (simh's
-WRU character) stopped the simulation; `edt170d.script`, a fourth part
-with no Ctrl/E, runs what it lost. Reading the third's K03 and the
-fourth's capture, then rewriting subtasks 2 to 10, finishes the
-subtask. Open from the second
-part: whether `^M` in a search string matches a line's end, whether a
-string cancelled at FIND's prompt is kept, and SHOW BUFFER's count of a
-buffer ending in a terminator against govax's.
+Subtask 1 is done: the survey, the probe's four captures read, the
+decisions, and subtasks 2 to 11 rewritten. Subtask 2 (the key table) is
+next.
+
+Open, and logged as unconfirmed where a subtask chooses:
+
+- Whether `^M` in a search string matches a line's end (F01).
+- Whether a string cancelled at FIND's prompt is kept (F01).
+- SHOW BUFFER's count of a buffer ending in a terminator, against
+  govax's (R02).
+- What GOLD and RESET do inside a longer definition (K02 showed them
+  taken), and a key defined as ADV ending FIND's prompt (E01).
+- Typed text while a definition waits.
 
 ## Progress log
 
@@ -741,3 +954,11 @@ buffer ending in a terminator against govax's.
   K03 from that key on with Ctrl/A for Ctrl/E; E01, H01, T01 with GOLD
   E for Ctrl/E, Z01 to Z03; 487 statements, 128 screens; it parses) and
   the README's note on Ctrl/E. The capture is kept as run.
+- The author ran `edt170d.script`: `vax/edt170d.capture`, three failed
+  waits (the CR after Ctrl/Z). Read it and edt170c's K03 before its
+  stop, and wrote "The third and fourth parts": Ctrl/K's dialogue,
+  definitions waiting and with counts, prompts in definitions, HELP's
+  diagram and pages, the tab keys, refreshes, undefined keys, Ctrl/C,
+  Ctrl/T, and GOLD Z. Wrote the decisions and rewrote subtasks 2 to 11
+  (the oracle comes with the loop, so later subtasks are measured by
+  it). Subtask 1 done.
