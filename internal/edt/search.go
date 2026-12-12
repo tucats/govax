@@ -98,6 +98,12 @@ func lowerMCS(c byte) byte {
 // isCapital reports whether c is a capital letter (lowerMCS changes it).
 func isCapital(c byte) bool { return lowerMCS(c) != c }
 
+// isSmall reports whether c is a small letter that has a capital: a to z,
+// and the Multinational set's from 0xE0 to 0xFD (ß, 0xDF, has none).
+func isSmall(c byte) bool {
+	return c >= 'a' && c <= 'z' || c >= 0xE0 && c <= 0xFD && c != 0xF0
+}
+
 // baseLetter is each code with its diacritical mark taken off: the
 // Multinational letters with marks as the letter Appendix A's symbol
 // names (<u"> is u, <O/> is O, <y"> is y). Æ, Œ, and ß, letters of their

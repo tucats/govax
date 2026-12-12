@@ -59,6 +59,10 @@ func (s *session) fillWidth() int {
 // (L01's FILL and FILL SELECT: "No select range active"). A buffer
 // named alone is the whole buffer, and FILL goes to it.
 func (s *session) fillCommand(sc *scanner) (bool, *cmdError) {
+	if _, err := qualifiers(sc); err != nil {
+		return false, err
+	}
+
 	r, err := s.formatRange(sc)
 	if err != nil {
 		return false, err

@@ -1,6 +1,6 @@
 # Phase 167 — EDT: line mode
 
-**Status:** planned 2026-12-11; begun 2026-12-11 (subtasks 1 to 8 done
+**Status:** planned 2026-12-11; begun 2026-12-11 (subtasks 1 to 9 done
 2026-12-11).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
@@ -93,6 +93,7 @@ missing (it says so), and the help (Phase 171).
    SET SCREEN's width and bytes. (done 2026-12-11)
 9. **The oracle**: `edt167`'s three captures replayed by multitest
    (`TestEDT167Oracle`, as `TestEDT166Oracle`); the engine's own tests.
+   (done 2026-12-11)
 10. **Documents**: USERS-GUIDE.md's line-mode section, `doc.go`, the
     README's run.
 
@@ -474,7 +475,8 @@ unknown word "Invalid parameter for SET or SHOW"; SHOW ENTITY alone
   EIGHTBIT the letters are sent as they are, the rest still symbols. A
   form feed alone on a line shows `<FF>`.
 - **SET CASE UPPER** puts `'` before each ASCII capital, LOWER before
-  each ASCII small letter, 8-bit letters never. **SET NONUMBERS**: no
+  each ASCII small letter. *(Corrected by subtask 9's oracle: Y01's
+  `'F<U">'R` shows UPPER marks the 8-bit capitals too.)* **SET NONUMBERS**: no
   number, the text from column 1, the insert prompt CR alone. **SET
   TEXT END** replaces `[EOB]` (`-- end --`).
 - **Long lines**: at SET SCREEN 40 a line breaks at 40 columns, the
@@ -527,8 +529,8 @@ waits). It answers what the first run left open:
   `FIND 2` it is 2, after `COPY 1 TO 4` it is 4; in OTHER after `FIND
   =OTHER` it is MAIN's 6 (and TYPE goes back to MAIN). After `FIND
   =MAIN` from MAIN, MAIN's first line, as `FIND =MAIN` (without `.`)
-  goes to the top. *(Unconfirmed: whether FIND =MAIN from MAIN counts
-  as a change; it fits either way.)* LAST is a whole range: `LAST THRU
+  goes to the top. *(Settled by subtask 9's oracle: FIND =MAIN from MAIN
+  counts as a change of buffer; the replay of X03 needs it.)* LAST is a whole range: `LAST THRU
   7` is "Unexpected characters after end of command".
 - **X04, RESEQUENCE `/SEQUENCE`** takes any numbers, fractions and
   repeats included: `:0:0` numbers every line 0, `:1:0` every line 1,
@@ -621,7 +623,9 @@ COPY, MOVE, DELETE, REPLACE, `/QUERY`), and subtask 5 (SET and SHOW
 SEARCH, SUBSTITUTE, SUBSTITUTE NEXT), and subtask 6 (WRITE, INCLUDE,
 PRINT, RESEQUENCE, a batch log's and stream files), and subtask 7 (FILL
 and TAB ADJUST, with SET and SHOW WRAP and TAB), and subtask 8 (SET,
-SHOW, DEFINE KEY, and the display); subtask 9 (the oracle) is next.
+SHOW, DEFINE KEY, and the display), and subtask 9 (the oracle:
+`TestEDT167Oracle` replays all three captures); subtask 10 (the
+documents) is next.
 
 For the author to try (subtask 2), again after the fix of 2026-12-11
 (the progress log): at a govax terminal, `EDIT/EDT` a file of some
@@ -871,3 +875,25 @@ start it again.
   prompt; `search_test.go`'s 8-bit letters are now shown as their
   symbols; multitest's `TestEDT167Files` adds SET HELP of a missing and of
   an existing library. The unconfirmed rules are in DEVIATIONS.md.
+- Subtask 9 done. `TestEDT166Oracle`'s replay became `runEDTOracle`
+  (`edt166oracle_test.go`), shared with the new `TestEDT167Oracle`
+  (`edt167oracle_test.go`), which replays every case of
+  `edt167a`, `edt167b`, and `edt167c`. Its `theirs` are N01, V01, Z03,
+  and X07 (the session's file names, the batch job's and timing's
+  differences); a new `skip` table names steps not replayed, each with
+  why: DUMP and SET TERMINAL/DEVICE_TYPE's DCL steps in every case, SHOW
+  VERSION and SHOW HELP (Decision 13, and SYS$HELP's translation) in
+  G01, G02, and Z02, and HELP in Z01 (Phase 171).
+- What the replay found, fixed: SET CASE UPPER marks 8-bit capitals too
+  (Y01; LOWER's 8-bit small letters, by the same rule, unconfirmed); a
+  qualifier before a command's specifiers (`FILL/NOTYPE`, `INSERT/QUERY`,
+  `WRITE/SEQ name`) is read first, as VMS does, for FILL, INSERT,
+  INCLUDE, PRINT, REPLACE, and WRITE; CHANGE reads its qualifiers before
+  saying it can't be done; FIND `=name` naming the current buffer counts
+  as a change for LAST (X03); a version of `*` is part of a file name
+  (X05's `INCLUDE S*.TXT;*`).
+- Tests: `ranges_test.go`'s `TestRangeLastFind` (X03) and leading
+  qualifiers in `TestCommandLine`; `settings_test.go`'s CASE lines with
+  8-bit letters; multitest's `TestEDT167Files` adds `INCLUDE S*.TXT;*`
+  and SET HELP of a library found. The unconfirmed rules are in
+  DEVIATIONS.md.

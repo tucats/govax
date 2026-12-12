@@ -25,6 +25,7 @@ var edt167FilesProcedure = []string{
 	"INCLUDE [NOSUCHDIR]X.TXT",
 	"INCLUDE *.TXT",
 	"INCLUDE P*.TXT =W1",
+	"INCLUDE S*.TXT;* =W1",
 	"PRINT PART.LIS 2 THRU 4",
 	"SHOW BUFFER",
 	"TYPE BEGIN THRU 1",
@@ -74,6 +75,9 @@ File name:DUA1:[NOSUCHDIR]X.TXT;
 -SYSTEM-W-NOSUCHFILE, no such file
 Include file could not be opened
 File name:P*.TXT
+%RMS-F-FNM, error in file name
+Include file could not be opened
+File name:S*.TXT;*
 %RMS-F-FNM, error in file name
 =MAIN   15      lines
  PASTE  No      lines

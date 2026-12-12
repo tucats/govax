@@ -162,9 +162,37 @@ func TestRangeLast(t *testing.T) {
 	})
 }
 
+// TestRangeLastFind is testdata/edt167c's X03 as typed: FIND to another
+// buffer, TYPE LAST going back, and FIND =MAIN from MAIN, which counts as
+// a change of buffer (LAST is then MAIN's first line).
+func TestRangeLastFind(t *testing.T) {
+	t.Parallel()
+
+	sh := func(ns ...int) string { return "\r" + listShown(ns...) }
+
+	runTranscript(t, listLines, sh(1), []step{
+		typed("TYPE LAST", sh(1)),
+		typed("TYPE 3 THRU 5", sh(3, 4, 5)),
+		typed("TYPE LAST", sh(3)),
+		typed("TYPE 8", sh(8)),
+		typed("FIND 2", ""),
+		typed("TYPE LAST", sh(2)),
+		typed("TYPE 6", sh(6)),
+		typed("FIND =OTHER", ""),
+		typed("INSERT;other text", sh(0)),
+		typed("TYPE LAST", sh(6)),
+		typed("FIND =MAIN", ""),
+		typed("TYPE LAST", sh(1)),
+		typed("TYPE 9", sh(9)),
+		typed("COPY 1 TO 4", said("1 line copied")),
+		typed("TYPE LAST", sh(4)),
+	})
+}
+
 // TestCommandLine is testdata/edt167's Z01 and Z02: the null command, a
 // ";" at either end, words that run into digits, lowercase after blanks,
-// the commands not yet done, and the qualifiers' shortest forms.
+// the commands not yet done, the qualifiers' shortest forms, and a
+// qualifier given before a command's other parameters read first.
 func TestCommandLine(t *testing.T) {
 	t.Parallel()
 
@@ -186,6 +214,14 @@ func TestCommandLine(t *testing.T) {
 		typed("TYPE 4 /ST", sh(4)),
 		typed("TYPE .", sh(1)),
 		typed("SE SUMMARY", ""),
+		typed("FIL /ZZZ", caret(5, errOption)),
+		typed("I /ZZZ", caret(3, errOption)),
+		typed("INC /ZZZ", caret(5, errOption)),
+		typed("P /ZZZ", caret(3, errOption)),
+		typed("R /ZZZ", caret(3, errOption)),
+		typed("WR /ZZZ", caret(4, errOption)),
+		typed("C /ZZZ", caret(3, errOption)),
+		typed("TYPE 2; C", "\r"+listShown(2)+strings.Repeat(" ", 9)+"^\n"+errUnrecognized+"\n"),
 		typed("QUIT /ZZZ", caret(6, errOption)),
 		typed("QUIT", "\r\n"+reset),
 	})

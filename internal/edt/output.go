@@ -117,16 +117,17 @@ func (s *session) showLine(b *buffer.Buffer, i, brief int) {
 const wideScreen = 132
 
 // displayed is a line's text as TYPE shows it, its first character in
-// column col (from 0): with SET CASE UPPER a quote before each ASCII
-// capital, with LOWER before each ASCII small letter (8-bit letters never:
-// testdata/edt167b's G02 and Y01), then its symbols.
+// column col (from 0): with SET CASE UPPER a quote before each capital,
+// the Multinational set's too (testdata/edt167b's Y01: 'F'<U">'R), with
+// LOWER before each small letter (G02; unconfirmed for the 8-bit ones),
+// then its symbols.
 func (s *session) displayed(text string, col int) string {
 	if s.set.Case != caseNone {
 		var marked strings.Builder
 
 		for i := 0; i < len(text); i++ {
 			c := text[i]
-			if (s.set.Case == caseUpper && c >= 'A' && c <= 'Z') || (s.set.Case == caseLower && c >= 'a' && c <= 'z') {
+			if (s.set.Case == caseUpper && isCapital(c)) || (s.set.Case == caseLower && isSmall(c)) {
 				marked.WriteByte('\'')
 			}
 

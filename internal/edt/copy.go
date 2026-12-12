@@ -429,6 +429,10 @@ func (s *session) removeRange(r lineList, asking bool) (*buffer.Buffer, int, int
 // "Unrecognized command" at "at"), as on VMS. REPLACE takes no
 // qualifiers.
 func (s *session) replaceCommand(sc *scanner) (bool, *cmdError) {
+	if _, err := qualifiers(sc); err != nil {
+		return false, err
+	}
+
 	r, _, err := s.sourceRange(sc)
 	if err != nil {
 		return false, err

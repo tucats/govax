@@ -3714,4 +3714,10 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     its XB4 as `<XB4>`; PRINT writes symbols, with the numbers whatever SET NUMBERS
     says; leaving EDT puts the terminal's width back whenever SET SCREEN left
     another.
+  - **The oracle** (subtask 9): SET CASE LOWER marks 8-bit small letters as UPPER
+    marks 8-bit capitals (Y01 showed only UPPER's); a qualifier may come before a
+    command's specifiers for every command that takes one (FILL, INSERT, INCLUDE,
+    PRINT, REPLACE, and WRITE were tried or chosen); `TestEDT167Oracle` doesn't
+    replay SHOW VERSION, SHOW HELP's translated library, HELP, DUMP, or SET
+    TERMINAL/DEVICE_TYPE (its `skip` table says why for each).
 - **Status**: open.

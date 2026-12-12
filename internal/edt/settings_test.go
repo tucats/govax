@@ -282,6 +282,9 @@ func TestDisplay(t *testing.T) {
 		typed("TYPE END-1", said("   27       'Mixed 'Case 'Text")),
 		typed("SET CASE LOWER", ""),
 		typed("TYPE END-1", said("   27       M'i'x'e'd C'a's'e T'e'x't")),
+		typed("TYPE 19", said("   19       C'o'd'e 252: 'x'<u\">'y")),
+		typed("SET CASE UPPER", ""),
+		typed("TYPE 17 THRU 18", "\r"+row("17", "'Code 193: x'<A'>y")+row("18", "'Code 215: x'<OE>y")),
 	})
 }
 

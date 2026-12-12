@@ -172,7 +172,7 @@ type lineCommand struct {
 // lineCommands are line mode's commands. No two share a shortening: a word
 // names the one command it abbreviates.
 var lineCommands = []lineCommand{
-	{"CHANGE", 1, nil},
+	{"CHANGE", 1, (*session).changeCommand},
 	{"CLEAR", 2, (*session).clearCommand},
 	{"COPY", 2, (*session).copyCommand},
 	{"DEFINE", 3, (*session).defineCommand},
@@ -280,7 +280,12 @@ func (s *session) command(sc *scanner) (bool, *cmdError) {
 
 		for _, cmd := range lineCommands {
 			if ok && cmd.run != nil && abbreviates(word, cmd.name, cmd.least) {
-				return cmd.run(s, sc)
+				done, err := cmd.run(s, sc)
+				if err == errNotDone {
+					err = &cmdError{msg: errUnrecognized, pos: start}
+				}
+
+				return done, err
 			}
 		}
 
@@ -572,6 +577,10 @@ func (s *session) insertPrompt() string {
 // together when the insert state ends (twelve between 4 and 5 are 4.01 to
 // 4.12), and the current line is shown.
 func (s *session) insertCommand(sc *scanner) (bool, *cmdError) {
+	if _, err := qualifiers(sc); err != nil {
+		return false, err
+	}
+
 	named, err := s.bufferSpec(sc)
 	if err != nil {
 		return false, err
@@ -667,7 +676,8 @@ func (s *session) exitCommand(sc *scanner) (bool, *cmdError) {
 }
 
 // fileSpec reads a file specification: the characters up to a blank, a
-// "/", or a ";" that isn't a version's, or a quoted host path whole.
+// "/", or a ";" that isn't a version's (a version is digits or "*":
+// testdata/edt167c's X05, INCLUDE S*.TXT;*), or a quoted host path whole.
 func fileSpec(sc *scanner) string {
 	sc.blanks()
 	start := sc.pos
@@ -689,7 +699,7 @@ func fileSpec(sc *scanner) string {
 			break
 		}
 
-		if c == ';' && (sc.pos+1 >= len(sc.text) || !isDigit(sc.text[sc.pos+1])) {
+		if c == ';' && (sc.pos+1 >= len(sc.text) || !isDigit(sc.text[sc.pos+1]) && sc.text[sc.pos+1] != '*') {
 			break
 		}
 
@@ -714,3 +724,19 @@ func (s *session) quitCommand(sc *scanner) (bool, *cmdError) {
 	return true, nil
 }
 
+// errNotDone is what a command not yet done returns once it has read
+// what it can check: command says "Unrecognized command" at its word, as
+// for a word that is no command.
+var errNotDone = &cmdError{msg: errUnrecognized}
+
+// changeCommand is CHANGE, the screen modes' way in (Phases 168 and 169):
+// for now only its qualifiers are read, any being "Unrecognized command
+// option" as on VMS (testdata/edt167b's Z01: C /ZZZ), and CHANGE is
+// otherwise not done.
+func (s *session) changeCommand(sc *scanner) (bool, *cmdError) {
+	if _, err := qualifiers(sc); err != nil {
+		return false, err
+	}
+
+	return false, errNotDone
+}

@@ -88,12 +88,12 @@ var edt166Statement = regexp.MustCompile(`^# (\d+) (TYPE|KEY|NOTE|WAIT|SLEEP|INT
 
 // edt166Convert is a probe script with its keys typed when the terminal
 // reads: each TYPE and KEY after a WAIT INPUT, its NOTEs kept, the rest
-// (its pacing, its WAITs, the INTERACT) dropped.
-func edt166Convert(name, src string) string {
+// (its pacing, its WAITs, the INTERACT) dropped; recover is typed first.
+func edt166Convert(name, src, recover string) string {
 	var out strings.Builder
 
 	out.WriteString("NOTE \"SCRIPT " + name + "\"\n")
-	out.WriteString(edt166Recover[name])
+	out.WriteString(recover)
 
 	for _, line := range strings.Split(src, "\n") {
 		word, _, _ := strings.Cut(strings.TrimSpace(line), " ")
@@ -248,22 +248,80 @@ func TestEDT166Oracle(t *testing.T) {
 		return
 	}
 
+	runEDTOracle(t, edtOracle{
+		dir:     filepath.Join("..", "..", "testdata", "edt166"),
+		scripts: edt166Scripts,
+		theirs:  edt166Theirs,
+		recover: edt166Recover,
+		dump:    "GOVAX_EDT166_DUMP",
+	})
+}
+
+// edtOracle is an EDT probe's oracle: its directory, its scripts in the
+// order they ran, the cases that differ for a reason (theirs), the steps
+// left out of a case's comparison (skip), the keys typed before a script
+// (recover), and the environment variable naming a directory to write both
+// sides of each case that differs to.
+type edtOracle struct {
+	dir     string
+	scripts []string
+	theirs  map[string]string
+	skip    map[string]edtSkip
+	recover map[string]string
+	dump    string
+}
+
+// edtSkip is steps a case is compared without, on both sides: those whose
+// statement begins with one of statements (TYPE "DUMP), with the reason.
+// Under the key "*" they are left out of every case.
+type edtSkip struct {
+	statements []string
+	why        string
+}
+
+// skipped is a case's steps without those o.skip leaves out of case key.
+func (o edtOracle) skipped(key string, steps []edt166Step) []edt166Step {
+	var kept []edt166Step
+
+	for _, st := range steps {
+		drop := false
+
+		for _, k := range []string{"*", key} {
+			for _, prefix := range o.skip[k].statements {
+				if strings.HasPrefix(st.statement, prefix) {
+					drop = true
+				}
+			}
+		}
+
+		if !drop {
+			kept = append(kept, st)
+		}
+	}
+
+	return kept
+}
+
+// runEDTOracle types an EDT probe's scripts at a driven console, one
+// after another on one system, and holds each case's output to the
+// VAX's capture of it.
+func runEDTOracle(t *testing.T, o edtOracle) {
+	t.Helper()
+
 	s := multitest.New(t, multitest.Options{DrivenConsole: true, SystemVolume: true})
 
-	dir := filepath.Join("..", "..", "testdata", "edt166")
-
-	// The three scripts are typed as one, as the console's session ends
-	// with a script: each begins with a NOTE naming it, where its part of
-	// the capture begins.
+	// The scripts are typed as one, as the console's session ends with a
+	// script: each begins with a NOTE naming it, where its part of the
+	// capture begins.
 	script := "SET FAILURE CONTINUE\n"
 
-	for _, name := range edt166Scripts {
-		src, err := os.ReadFile(filepath.Join(dir, name+".script"))
+	for _, name := range o.scripts {
+		src, err := os.ReadFile(filepath.Join(o.dir, name+".script"))
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		script += edt166Convert(name, string(src))
+		script += edt166Convert(name, string(src), o.recover[name])
 	}
 
 	r := s.RunScript(script)
@@ -278,8 +336,8 @@ func TestEDT166Oracle(t *testing.T) {
 		reported []string
 	)
 
-	for _, name := range edt166Scripts {
-		vax, err := os.ReadFile(filepath.Join(dir, "vax", name+".capture"))
+	for _, name := range o.scripts {
+		vax, err := os.ReadFile(filepath.Join(o.dir, "vax", name+".capture"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -289,20 +347,21 @@ func TestEDT166Oracle(t *testing.T) {
 
 		for _, id := range order {
 			key := name + " " + id
-			diff := edt166Compare(want[id], got[id])
+			wantSteps, gotSteps := o.skipped(key, want[id]), o.skipped(key, got[id])
+			diff := edt166Compare(wantSteps, gotSteps)
 
-			if dir := os.Getenv("GOVAX_EDT166_DUMP"); dir != "" && diff != "" {
+			if dir := os.Getenv(o.dump); dir != "" && diff != "" {
 				// Both sides of a case that differs, whole, for a diff.
-				w, _ := edt166Join(want[id])
-				g, _ := edt166Join(got[id])
+				w, _ := edt166Join(wantSteps)
+				g, _ := edt166Join(gotSteps)
 				_ = os.WriteFile(filepath.Join(dir, key+".vms"), []byte(w), 0o644)
 				_ = os.WriteFile(filepath.Join(dir, key+".govax"), []byte(g), 0o644)
 			}
 
 			switch {
 			case diff == "":
-			case edt166Theirs[key] != "":
-				reported = append(reported, fmt.Sprintf("%s (%s):\n%s", key, edt166Theirs[key], diff))
+			case o.theirs[key] != "":
+				reported = append(reported, fmt.Sprintf("%s (%s):\n%s", key, o.theirs[key], diff))
 			default:
 				failed = append(failed, key+":\n"+diff)
 			}
@@ -313,6 +372,10 @@ func TestEDT166Oracle(t *testing.T) {
 
 	for _, r := range reported {
 		t.Logf("differs, as expected: %s", r)
+	}
+
+	for key, sk := range o.skip {
+		t.Logf("compared without %q in %s: %s", sk.statements, key, sk.why)
 	}
 
 	for _, f := range failed {

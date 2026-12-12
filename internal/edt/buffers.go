@@ -55,6 +55,13 @@ func (s *session) findCommand(sc *scanner) (bool, *cmdError) {
 		return false, nil
 	}
 
+	// FIND naming a buffer is a change of buffer even to the current one:
+	// LAST is then that buffer's line (testdata/edt167c's X03: FIND =MAIN
+	// from MAIN, then TYPE LAST, is MAIN's first line).
+	if named != nil {
+		s.previous = s.buffers.Current().Name()
+	}
+
 	b = s.selectBuffer(b)
 	b.SetCurrent(first)
 

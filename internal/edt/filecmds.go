@@ -74,6 +74,11 @@ func linesOf(b *buffer.Buffer, indices []int) []buffer.Line {
 // attributes, and the summary as EXIT's ("... 3 lines", "... No lines").
 // EDT stays in its buffer, at its line (W01).
 func (s *session) writeCommand(sc *scanner) (bool, *cmdError) {
+	lead, err := qualifiers(sc, "SEQUENCE")
+	if err != nil {
+		return false, err
+	}
+
 	spec, err := requiredSpec(sc)
 	if err != nil {
 		return false, err
@@ -94,7 +99,7 @@ func (s *session) writeCommand(sc *scanner) (bool, *cmdError) {
 	}
 
 	b := s.buffers.Keep(r.buf)
-	s.writeFile(spec, linesOf(b, r.existing()), sequenceOf(quals), nil)
+	s.writeFile(spec, linesOf(b, r.existing()), sequenceOf(append(lead, quals...)), nil)
 
 	return false, nil
 }
@@ -107,6 +112,10 @@ func (s *session) writeCommand(sc *scanner) (bool, *cmdError) {
 // not be opened", "File name:" and the file, and RMS's reasons, no buffer
 // made (W01, X05).
 func (s *session) includeCommand(sc *scanner) (bool, *cmdError) {
+	if _, err := qualifiers(sc); err != nil {
+		return false, err
+	}
+
 	spec, err := requiredSpec(sc)
 	if err != nil {
 		return false, err
@@ -182,6 +191,10 @@ func (s *session) includeError(err error) {
 // empty ones before every 60 lines (W03). It says nothing; EDT stays in
 // its buffer.
 func (s *session) printCommand(sc *scanner) (bool, *cmdError) {
+	if _, err := qualifiers(sc); err != nil {
+		return false, err
+	}
+
 	spec, err := requiredSpec(sc)
 	if err != nil {
 		return false, err
