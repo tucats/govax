@@ -17,7 +17,7 @@ Ctrl/Z, and Ctrl/Y keep it; edt167's G02 saw SET COMMAND, SET HELP, and
 SHOW HELP at the prompt), `testdata/edt169` and `testdata/edt170` for the
 screen modes.
 
-Everything is typed by three terminal scripts (`internal/termscript`).
+Everything is typed by four terminal scripts (`internal/termscript`).
 `govax script --command` runs them against the simh VAX's console as
 SYSTEM (Phase 165, Decision 12). The scripts make their files
 themselves, with CREATE, in `SYS$SYSDEVICE:[EDT171]` and its
@@ -30,17 +30,21 @@ first. Nothing is copied to the VAX, and nothing is written outside
 | `edt171.script` | The first part: the startup files and the macros |
 | `edt171b.script` | The second part: the journal and `/RECOVER` |
 | `edt171c.script` | The third part: HELP, SET HELP, SHOW HELP |
+| `edt171d.script` | The fourth part, run second: what the first part's run lost or raised (M09, M10, M11, C15, C16) |
 
 The captures go in `vax/` once the author has run the scripts.
 
 ## Running it
 
 From the repository root, with the simh VAX's `.ini`, run them in
-order:
+this order (the fourth part was written after the first part's run, and
+goes second):
 
 ```sh
 govax script --command "vax <your simh .ini>" \
     --output edt171.out testdata/edt171/edt171.script
+govax script --command "vax <your simh .ini>" \
+    --output edt171d.out testdata/edt171/edt171d.script
 govax script --command "vax <your simh .ini>" \
     --output edt171b.out testdata/edt171/edt171b.script
 govax script --command "vax <your simh .ini>" \
@@ -49,8 +53,8 @@ govax script --command "vax <your simh .ini>" \
 
 At each INTERACT, boot VMS (or find it at DCL), log in as SYSTEM, and
 press Ctrl/\ at the `$ ` prompt. Then copy each `.out` to
-`testdata/edt171/vax/` as `edt171.capture`, `edt171b.capture`, and
-`edt171c.capture`. Git ignores `*.out`. The later scripts use the files
+`testdata/edt171/vax/` as `edt171.capture`, `edt171d.capture`,
+`edt171b.capture`, and `edt171c.capture`. Git ignores `*.out`. The later scripts use the files
 the first made, and each sets the directory itself, so VMS may be booted
 again between them.
 
@@ -87,6 +91,26 @@ again between them.
 - **Failed waits.** A failed WAIT is recorded in the capture and doesn't
   end the run.
 
+## The first part's run (2026-12-12)
+
+`vax/edt171.capture` has eleven failed waits, none of which lost a case
+but M06 and M07:
+
+- **C03** (lines 306, 308): a missing `/COMMAND` file ends EDT ("Command
+  file does not exist", `%EDT-F-EDITORABO`), so the waits for `*` after
+  it failed. A finding, not a fault.
+- **M06 and M07** (852, 854): `INCLUDE MNH.MAC =MNH` makes MNH the
+  current buffer, so MNH ran in its own buffer and edited itself; and
+  after EXT's "Press return to continue" the `E` of `EX` was taken as
+  the key to go on, leaving nokeypad mode. edt171d's M09 and M10 run
+  them again with FIND =MAIN first and a RETURN after EXT.
+- **C14** (860 to 865): a startup file naming itself loops with no
+  limit, `SELF` shown about 58,000 times in 90 seconds (most of the
+  capture's 61,000 lines), until Ctrl/Y and EXIT. A finding.
+- **M08** (887): the macro that calls itself ended EDT at once, with no
+  message, leaving a journal. edt171d's M11 runs it again for
+  `$STATUS`.
+
 ## The files
 
 `edt171.script`'s S02 makes them all but EDTINI.EDT, which C02 copies
@@ -113,6 +137,8 @@ WRAP to its own number, so SHOW WRAP says which ran.
 | `[.LIB]EDTSYS2.EDT` | SET WRAP 67, SHOW COMMAND, SET COMMAND EDTINI.EDT, SHOW WRAP; C06 renames it EDTSYS.EDT |
 | `SELF.EDT` | SHOW COMMAND, SET COMMAND SELF |
 | `ATTR.COM` | edt167's: a file's ORG, RFM, RAT, MRS, LRL, FSZ, EOF (edt171b's S03) |
+| `BLANK.EDT` | edt171d's: SET WRAP 73, two blank lines, SHOW WRAP |
+| `BLANK2.EDT` | edt171d's: SET VERIFY, SET WRAP 74, a blank line, TYPE ., a blank line |
 | `HELPPROC.COM` | EDIT/EDT with HELP from a procedure (edt171c's H08) |
 
 ## The cases
@@ -146,6 +172,17 @@ WRAP to its own number, so SHOW WRAP says which ran.
 | C14 | A startup file that names itself in SET COMMAND |
 | M08 | A macro that calls itself |
 | X01 | The directory and the logical names left |
+
+`edt171d.script`:
+
+| Case | What it does |
+| ---- | ------------ |
+| S05 | The terminal and the directory; the journals the first part left, then deleted; BLANK.EDT and BLANK2.EDT |
+| M09 | M06 again from MAIN: INCLUDE MNH.MAC =MNH, DEFINE MACRO, FIND =MAIN, run, SET VERIFY, run |
+| M10 | M07 again from MAIN: the macro from COMMAND, with SET VERIFY too; from EXT, with RETURN after |
+| C15 | `%X00038090`'s message; a startup file's QUIT, `$STATUS` and the journal |
+| C16 | Blank lines in a startup file, with and without SET VERIFY |
+| M11 | M08 again: the macro that calls itself, then `$STATUS`, its message, and the journal |
 
 `edt171b.script`:
 

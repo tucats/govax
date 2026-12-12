@@ -228,12 +228,131 @@ questions, for subtasks 2 to 8:
 
 The phase waits for the run before rewriting subtasks 2 to 8.
 
+## The probe's run (2026-12-12)
+
+### The first part: `edt171.capture`
+
+The author ran `edt171.script` on the simh VAX. The capture is
+`testdata/edt171/vax/edt171.capture`; its eleven failed waits are listed
+in the probe's README (C03's and C14's are findings; M06's and M07's
+were the script's faults, run again by `edt171d.script`, written after
+this run; M08's is a finding, its `$STATUS` asked again). What it
+settles:
+
+- **The order** (C01 to C06). EDT opens the names `EDTSYS` and `EDTINI`,
+  so a logical name of that name redirects the file:
+  - `/COMMAND=file` takes type `.EDT` and the default directory (`B`,
+    `B.EDT`, `[.SUB]C`, a full name with a version). A missing one ends
+    EDT before the input is read: `Command file does not exist`,
+    `File name:NOSUCH` (no blank after the colon), `%RMS-E-FNF, file not
+    found`, `%EDT-F-EDITORABO, Editor aborted`; `$STATUS` `%X00038090`
+    (its message is C15's question). `/COMMAND` alone is the default
+    search; `/COMMAND=B/NOCOMMAND` reads none.
+  - EDTSYS: the logical name as `B` found nothing (its default is
+    `SYS$LIBRARY:.EDT`, unconfirmed: no `[EDT171.LIB]B.EDT` was tried) and
+    EDT went on to EDTINI.EDT; as a full name it was read, and EDTINI.EDT
+    wasn't; as a missing full name EDT went on to EDTINI.EDT. So a
+    missing EDTSYS file falls through.
+  - `SYS$LIBRARY:EDTSYS.EDT` with SYS$LIBRARY a process logical name was
+    read (shown as `EDTSYS`), and EDTINI.EDT wasn't, unless it ended with
+    `SET COMMAND EDTINI.EDT`; then both, EDTINI.EDT under its name as
+    the SET COMMAND gave it. With EDTINI defined, `SET COMMAND
+    EDTINI.EDT` still read `EDTINI.EDT` (WRAP 60, not B's 61): the
+    logical name `EDTINI` doesn't translate `EDTINI.EDT`, a name with a
+    type.
+  - EDTINI: the logical name as `B` read B.EDT in the default directory,
+    as a full name that file; as a missing file, nothing, with EDTINI.EDT
+    there: a missing EDTINI file is the end of the search.
+  - No file at all: the defaults, and SHOW COMMAND at the prompt shows an
+    empty line.
+- **SHOW COMMAND** in a startup file writes the name as EDT opened it,
+  at once: `EDTINI`, `EDTSYS`, `B`, `B.EDT`, `[.SUB]C`, the full name as
+  typed, `EDTINI.EDT` (as SET COMMAND named it), `VER`. At the prompt,
+  after a startup file, it shows an empty line; after SET COMMAND B at
+  the prompt it shows `B` (SET COMMAND there stores the name and runs
+  nothing: WRAP stayed `nowrap`).
+- **SET COMMAND** (C08): a missing file is ignored silently; a found one
+  is read, and the file that named it does *not* go on: CHAIN.EDT's
+  SET WRAP 50 and SHOW WRAP after `SET COMMAND CHAIN2` never ran. So SET
+  COMMAND is a transfer, as the manual's SHOW COMMAND example has it,
+  not a call. A file naming itself (C14) loops with no limit, each pass
+  a SHOW COMMAND, until Ctrl/Y.
+- **SET VERIFY** (C07, C08, M06): each command is written as read, as it
+  is in the file (lower case kept), comments too (`! a comment line`),
+  before its output; SET VERIFY itself isn't written (it wasn't on
+  yet), SET NOVERIFY is, and the commands after it aren't. A blank line
+  isn't written but is run: it moved to line 2 and showed it, as RETURN
+  at the prompt does (C16 asks again). Verification stays on into the
+  session (SHOW VERIFY `verify` after VER.EDT, which ended with SET
+  VERIFY). A macro's lines are written as they run.
+- **When the startup file runs**: after the input is opened (SHOW BUFFER
+  in it gave `=MAIN   2*      lines`, TYPE 1 showed line 1), before the
+  first line is shown. What the start shows comes after the file's
+  output, and it is the line the file left current: line 1 after VER.EDT
+  (its TYPE 1), line 3 after INS.EDT (its REPLACE 2), `[EOB]` after
+  ERR.EDT (its TYPE 99); on a new file, "Input file does not exist" and
+  `[EOB]`.
+- **Errors in a startup file** (C09) are shown as at the prompt (the
+  command upper-cased under its caret, the message) and the file goes
+  on: `Unrecognized command`, `Numeric value illegal` (SET WRAP 999),
+  `[EOB]` (TYPE 99), `Invalid string` (SET COMMAND with no file).
+  `$STATUS` after QUIT is `%X00000001`.
+- **INSERT and REPLACE** (C10): the one-line forms work, saying what
+  they say at the prompt (`1 line deleted` for REPLACE; on a new file
+  `No lines deleted`, and then the REPLACE's text read as a command:
+  `Unrecognized command`). A bare INSERT takes the file's following
+  lines as text to its end (SHOW WRAP became a line).
+- **SET MODE CHANGE** (C11) starts the session in keypad mode on the
+  screen, after the file; the startup's SET TAB after it still ran.
+  CHANGE in a startup file says `Change mode can be entered only from a
+  terminal` and goes on in line mode.
+- **QUIT in a startup file** (C12) ends EDT after the first line is
+  shown, with `$STATUS` `%X00038090`, leaving the journal (LETTER.JOU),
+  and nothing after it runs.
+- **Macros** (C13, M01 to M05):
+  - A macro's name is a command only in full (`SINC`, `SIN`
+    "Unrecognized command"), in any case (`sincy`); a word after it
+    `Unexpected characters after end of command`; `;` after it runs the
+    next command. Running one says nothing; its commands' outputs show
+    (none for INSERT;). It runs in the current buffer, at the current
+    line.
+  - DEFINE MACRO makes its buffer if there is none (`FORM   No
+    lines`); an empty macro does nothing; defined again, nothing
+    changes. Names: `9X` and `=NEW2` "Invalid buffer name" with the
+    caret at the name, a word after "Unexpected characters after end of
+    command"; MAIN, PASTE, and a 42-letter name are taken; `DEFINE MAC`
+    is DEFINE MACRO.
+  - A macro named TYPE takes TYPE's place in full: `TYPE` runs the
+    macro; `TYPE 1` and `TYPE WHOLE` say "Unexpected characters after
+    end of command"; `T 1` and `TY` are still TYPE. `CLEAR TYPE` deletes
+    the buffer and the macro, and TYPE is TYPE again. CLEAR of a macro's
+    buffer deletes the macro (BAD then "Unrecognized command"; FIND =BAD
+    makes an empty buffer, no macro).
+  - An error in a macro (M04) is shown as at the prompt and the macro
+    goes on (the line after it ran).
+  - A macro may change buffers (OUTER's FIND =MAIN) and go on reading
+    its own lines, and call another macro. Its buffer is read as it runs:
+    edited after DEFINE MACRO, the new text runs (M05); MNH run in its
+    own buffer (M06, M07) ran the line its INSERT had just put there,
+    as a command. A bare INSERT in a macro took the macro's following
+    lines as text to its end (SET WRAP 55 became a line).
+  - In a startup file (C13) the manual's MEMO example works as the
+    manual has it, its `!` after a command a comment only outside an
+    INSERT's text: `INSERT; INSERT;   !Blank line` inserts `!Blank
+    line` into the macro, so MEMO's "blank lines" hold the comment.
+  - From keypad mode's COMMAND (M07) a macro runs and the screen shows
+    its insert; from nokeypad's EXT a failing line shows with
+    "Press return to continue" (M10 again from MAIN).
+  - A macro that calls itself (M08) ended EDT at once with no output,
+    leaving the journal (M11 asks `$STATUS`).
+
 ## Where things stand
 
-Subtask 1 is begun: the survey is written and the probe,
-`testdata/edt171`, is ready to run on the simh VAX. Once its captures
-are in `vax/`, subtask 1 reads them, writes the decisions, and rewrites
-subtasks 2 to 8.
+Subtask 1 is begun: the survey is written, the probe's first part has
+run (`vax/edt171.capture`, read above), and `edt171d.script` (the first
+part's lost cases and two questions it raised) is to run next, then
+`edt171b.script` and `edt171c.script`. Once their captures are in
+`vax/`, subtask 1 writes the decisions and rewrites subtasks 2 to 8.
 
 ## Progress log
 
@@ -257,3 +376,18 @@ subtasks 2 to 8.
     (25 cases), `edt171b.script` (15), and `edt171c.script` (9), with
     its README. All three parse.
   - Waiting for the author's run on the simh VAX.
+- The author ran `edt171.script`: `vax/edt171.capture`, eleven failed
+  waits (the README lists them). Read it and wrote "The first part": the
+  search order (EDT opens the names EDTSYS and EDTINI; a missing EDTSYS
+  file falls through, a missing EDTINI file ends the search, a missing
+  `/COMMAND` file ends EDT), SHOW COMMAND's names, SET COMMAND as a
+  transfer with no limit on a loop, SET VERIFY's echo, a blank line as
+  RETURN, errors going on, INSERT and REPLACE, SET MODE CHANGE, QUIT,
+  and the macros' rules (full names only, TYPE replaced, CLEAR, a
+  buffer read as it runs, a self-calling macro ending EDT).
+- Wrote `edt171d.script` (S05, M09, M10, C15, C16, M11; 169
+  statements, parses): M06 and M07 again with MAIN current (INCLUDE
+  =buffer makes the buffer current, so the macro had edited itself)
+  and a RETURN after EXT's "Press return to continue"; `$STATUS`
+  `%X00038090`'s message; blank lines in a startup file; M08 again with
+  its `$STATUS`. It runs before `edt171b.script`.

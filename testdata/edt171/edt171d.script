@@ -1,0 +1,197 @@
+! edt171d.script: Phase 171's EDT probe, its fourth part
+! (testdata/edt171/README.md): what edt171.script's run lost or raised.
+! Its M06 and M07 ran the macro MNH with MNH the current buffer (INCLUDE
+! =MNH makes the buffer current), so the macro edited itself; M09 and
+! M10 are those cases with FIND =MAIN first, and M10 types RETURN after
+! EXT's "Press return to continue" (M07's EX lost its E to it). M11 is
+! M08 again with $STATUS and its message after EDT ends. C15 asks what
+! $STATUS %X00038090 is (after a startup file's QUIT and a missing
+! /COMMAND file), and C16 what blank lines in a startup file do (C07's
+! blank line moved to line 2). It uses the files edt171.script made, so
+! it runs after it, and before edt171b.script.
+!
+! Run it against simh's VAX, from the repository root:
+!
+!     govax script --command "vax <your simh .ini>" \
+!         --output edt171d.out testdata/edt171/edt171d.script
+!
+! At the INTERACT, boot VMS (or find it at DCL), log in as SYSTEM, and at
+! the "$ " prompt press Ctrl/\. Then copy the capture to
+! testdata/edt171/vax/edt171d.capture.
+!
+! Waits are edt171.script's. A failed WAIT doesn't end the run.
+SET KEYDELAY 50
+SET TIMEOUT 20
+SET FAILURE CONTINUE
+INTERACT "Boot VMS (or find it at DCL), log in as SYSTEM, then at the $ prompt"
+
+NOTE "CASE S05 the terminal and the directory; the journals edt171's run left"
+TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+WAIT "<NUL>$ "
+TYPE "SET CONTROL=Y"
+WAIT "<NUL>$ "
+TYPE "SET NOCONTROL=T"
+WAIT "<NUL>$ "
+TYPE "SET DEFAULT SYS$SYSDEVICE:[EDT171]"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY/SIZE=ALL *.JOU"
+WAIT "<NUL>$ "
+TYPE "DELETE/NOLOG *.JOU;*"
+WAIT "<NUL>$ "
+TYPE "CREATE BLANK.EDT"
+SLEEP 0.5
+TYPE "SET WRAP 73"
+TYPE ""
+TYPE ""
+TYPE "SHOW WRAP"
+SLEEP 1
+KEY CTRL/Z
+WAIT "<NUL>$ "
+TYPE "CREATE BLANK2.EDT"
+SLEEP 0.5
+TYPE "SET VERIFY"
+TYPE "SET WRAP 74"
+TYPE ""
+TYPE "TYPE ."
+TYPE ""
+SLEEP 1
+KEY CTRL/Z
+WAIT "<NUL>$ "
+
+NOTE "CASE M09 edt171's M06 again: INCLUDE a macro, DEFINE MACRO, back to MAIN, run it; SET VERIFY with it"
+TYPE "EDIT/EDT/NOCOMMAND LETTER.TXT;1"
+WAIT "<CR>*"
+TYPE "INCLUDE MNH.MAC =MNH"
+WAIT "<CR>*"
+TYPE "DEFINE MACRO MNH"
+WAIT "<CR>*"
+TYPE "FIND =MAIN"
+WAIT "<CR>*"
+TYPE "SHOW BUFFER"
+WAIT "<CR>*"
+TYPE "MNH"
+WAIT "<CR>*"
+TYPE "SET VERIFY"
+WAIT "<CR>*"
+TYPE "MNH"
+WAIT "<CR>*"
+TYPE "TYPE WHOLE"
+WAIT "<CR>*"
+TYPE "TYPE BUFFER MNH"
+WAIT "<CR>*"
+TYPE "SET NOVERIFY"
+WAIT "<CR>*"
+TYPE "QUIT"
+WAIT "<NUL>$ "
+
+NOTE "CASE M10 edt171's M07 again: the macro from keypad mode's COMMAND and nokeypad's EXT, from MAIN"
+TYPE "EDIT/EDT/NOCOMMAND LETTER.TXT;1"
+WAIT "<CR>*"
+TYPE "INCLUDE MNH.MAC =MNH"
+WAIT "<CR>*"
+TYPE "DEFINE MACRO MNH"
+WAIT "<CR>*"
+TYPE "FIND =MAIN"
+WAIT "<CR>*"
+TYPE "CHANGE"
+WAIT QUIET 2
+SCREEN
+KEY PF1 KP7
+WAIT QUIET 1
+SEND "MNH"
+WAIT QUIET 1
+KEY ENTER
+WAIT QUIET 2
+SCREEN
+KEY PF1 KP7
+WAIT QUIET 1
+SEND "SET VERIFY"
+KEY ENTER
+WAIT QUIET 2
+KEY PF1 KP7
+WAIT QUIET 1
+SEND "MNH"
+WAIT QUIET 1
+KEY ENTER
+WAIT QUIET 2
+SCREEN
+KEY RETURN
+WAIT QUIET 2
+SCREEN
+KEY CTRL/Z
+WAIT "<CR>*"
+TYPE "SET NOVERIFY"
+WAIT "<CR>*"
+TYPE "SET NOKEYPAD"
+WAIT "<CR>*"
+TYPE "CHANGE"
+WAIT QUIET 2
+SCREEN
+TYPE "EXT MNH"
+WAIT QUIET 2
+SCREEN
+KEY RETURN
+WAIT QUIET 2
+SCREEN
+TYPE "EX"
+WAIT "<CR>*"
+TYPE "TYPE WHOLE"
+WAIT "<CR>*"
+TYPE "QUIT"
+WAIT "<NUL>$ "
+
+NOTE "CASE C15 the status a startup file's QUIT and a missing /COMMAND file leave"
+TYPE "WRITE SYS$OUTPUT F$MESSAGE(%X00038090)"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/COMMAND=QUIT LETTER.TXT;1"
+WAIT "<NUL>$ "
+TYPE "WRITE SYS$OUTPUT $STATUS, "" "", F$MESSAGE($STATUS)"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY *.JOU"
+WAIT "<NUL>$ "
+TYPE "DELETE/NOLOG *.JOU;*"
+WAIT "<NUL>$ "
+
+NOTE "CASE C16 blank lines in a startup file"
+TYPE "EDIT/EDT/COMMAND=BLANK LETTER.TXT;1"
+WAIT "<CR>*"
+TYPE "TYPE ."
+WAIT "<CR>*"
+TYPE "QUIT"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT/COMMAND=BLANK2 LETTER.TXT;1"
+WAIT "<CR>*"
+TYPE "TYPE ."
+WAIT "<CR>*"
+TYPE "QUIT"
+WAIT "<NUL>$ "
+
+NOTE "CASE M11 edt171's M08 again: a macro that calls itself, then $STATUS and the journal"
+TYPE "EDIT/EDT/NOCOMMAND LETTER.TXT;1"
+WAIT "<CR>*"
+TYPE "FIND =LOOP"
+WAIT "<CR>*"
+TYPE "INSERT;INSERT;a line from LOOP"
+WAIT "<CR>*"
+TYPE "INSERT;LOOP"
+WAIT "<CR>*"
+TYPE "DEFINE MACRO LOOP"
+WAIT "<CR>*"
+TYPE "FIND =MAIN"
+WAIT "<CR>*"
+TYPE "LOOP"
+WAIT QUIET 5
+TYPE "WRITE SYS$OUTPUT $STATUS, "" "", F$MESSAGE($STATUS)"
+WAIT QUIET 3
+TYPE "DIRECTORY/SIZE=ALL *.JOU"
+WAIT QUIET 3
+TYPE "QUIT"
+WAIT QUIET 3
+KEY CTRL/Y
+WAIT QUIET 3
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "DELETE/NOLOG *.JOU;*"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY"
+WAIT "<NUL>$ "
