@@ -1,0 +1,29 @@
+1 TYPE
+
+Displays lines. The first line becomes the current line.
+
+    TYPE [=buffer] [range]
+
+Examples: TYPE
+          TYPE WHOLE
+          TYPE 10:20
+          TYPE ALL "error"
+
+If you omit the range, TYPE displays the current line. If you name a
+buffer without a range, TYPE displays the whole buffer. A command that
+is only a range types the range: "10:20" is TYPE 10:20. To type a range
+that starts with a word, such as WHOLE, put a percent sign before it:
+%WHOLE. Press CTRL/C to stop a long display.
+
+2 /BRIEF
+
+Displays only the first characters of each line: 10 characters, or the
+number that you specify.
+
+    TYPE range /BRIEF[:n]
+
+2 /STAY
+
+Keeps the current line where it is.
+
+    TYPE range /STAY

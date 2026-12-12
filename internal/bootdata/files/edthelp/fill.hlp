@@ -1,0 +1,16 @@
+1 FILL
+
+Rearranges the words of lines so that each line is as full as the width
+allows.
+
+    FILL [=buffer] range
+
+Examples: FILL WHOLE
+          FILL 10 THRU 25
+
+The width is the SET WRAP value when SET WRAP is on. Otherwise it is
+one less than the SET SCREEN width. An empty line, or a line of
+spaces, separates paragraphs, and FILL fills each paragraph on its own.
+FILL displays nothing. If you name a buffer without a range, FILL fills
+the whole buffer. In line mode you must specify a range, because SELECT
+is a range of keypad mode.

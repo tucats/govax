@@ -1,0 +1,13 @@
+1 TAB
+
+Changes the indentation of lines.
+
+    TAB ADJUST [-]n [=buffer] range
+
+Examples: TAB ADJUST 2 WHOLE
+          TAB ADJUST -1 10:20
+
+TAB ADJUST moves the start of each line n tab levels to the right, or
+to the left when n is negative. A tab level is the SET TAB value. EDT
+writes the new indentation with tabs and then spaces. Indentation can't
+go below column 0. If SET TAB is off, TAB ADJUST does nothing.

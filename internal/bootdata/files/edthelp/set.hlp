@@ -1,0 +1,296 @@
+1 SET
+
+Changes a setting of EDT. Each setting stays until you change it or
+the session ends. To set the same things at the start of every
+session, put SET commands in a startup file, such as EDTINI.EDT. SHOW
+displays a setting.
+
+    SET setting [value]
+
+2 AUTOREPEAT
+
+Controls the auto-repeat of the terminal keys in keypad mode.
+
+    SET [NO]AUTOREPEAT
+
+With SET AUTOREPEAT, the default, EDT turns auto-repeat off while it
+works on a keypad key or an arrow, so that keys don't pile up, and
+then turns it on again. SET NOAUTOREPEAT leaves auto-repeat alone.
+
+2 CASE
+
+Marks the letters of one case when line mode displays lines.
+
+    SET CASE UPPER
+    SET CASE LOWER
+    SET CASE NONE
+
+SET CASE UPPER puts an apostrophe before each uppercase letter that
+TYPE displays, and SET CASE LOWER puts one before each lowercase
+letter. Use it on a terminal that displays only one case. SET CASE
+NONE, the default, marks no letters.
+
+2 COMMAND
+
+Runs a file of EDT commands.
+
+    SET COMMAND file
+
+In a startup file, SET COMMAND continues with the commands of the other
+file, and doesn't return to the first file. At the * prompt, SET
+COMMAND only records the name, which SHOW COMMAND displays.
+
+2 CURSOR
+
+Specifies where the cursor stays on the screen when EDT scrolls.
+
+    SET CURSOR top:bottom
+
+EDT scrolls the screen to keep the cursor between the line top and the
+line bottom, counting the first line of the screen as 0. The top must
+be less than the bottom, and the bottom less than the SET LINES value.
+At 24 lines, the default is 7:14.
+
+2 ENTITY
+
+Specifies the delimiters of an entity of the keypad and nokeypad modes.
+
+    SET ENTITY WORD "characters"
+    SET ENTITY SENTENCE "characters"
+    SET ENTITY PARAGRAPH "string"
+    SET ENTITY PAGE "string"
+
+A word or a sentence ends at any one of its characters. A paragraph or
+a page ends at its whole string. The defaults are the following:
+
+    WORD        space, tab, line feed, vertical tab, form feed, return
+    SENTENCE    .!?
+    PARAGRAPH   an empty line
+    PAGE        a form feed
+
+The new delimiters replace the old ones. To add a delimiter, type the
+old ones too.
+
+2 FNF
+
+Controls the message for an input file that doesn't exist.
+
+    SET [NO]FNF
+
+With SET FNF, the default, EDT reports "Input file does not exist"
+when it starts a session for a new file. Put SET NOFNF in a startup
+file to omit the message.
+
+2 HELP
+
+Specifies the help library that HELP reads.
+
+    SET HELP [file]
+
+The default is SYS$HELP:EDTHELP.HLB, and the default file type is HLB.
+If the library can't be opened, EDT reports it and keeps the library
+that it had. SET HELP alone returns to the default library.
+
+2 KEYPAD
+
+Chooses keypad mode or nokeypad mode for CHANGE.
+
+    SET [NO]KEYPAD
+
+With SET KEYPAD, the default, CHANGE enters keypad mode. With SET
+NOKEYPAD, it enters nokeypad mode, where you type nokeypad commands.
+
+2 LINES
+
+Specifies how many lines of the screen EDT uses in keypad and
+nokeypad modes.
+
+    SET LINES n
+
+The number is from 1 to 2 less than the lines of the terminal. The
+default is 22 on a 24-line terminal. If SET CURSOR doesn't fit, EDT
+reduces its values.
+
+2 MODE
+
+Chooses the mode that EDT starts in.
+
+    SET MODE CHANGE
+    SET MODE LINE
+
+Put SET MODE CHANGE in a startup file to start each session in change
+mode. At the * prompt, SET MODE only records the mode.
+
+2 NUMBERS
+
+Controls the line numbers that line mode displays.
+
+    SET [NO]NUMBERS
+
+With SET NUMBERS, the default, TYPE displays the number of each line.
+With SET NONUMBERS, it displays only the text.
+
+2 PARAGRAPH
+
+Controls the paragraph moves of keypad mode.
+
+    SET PARAGRAPH [NO]WPS
+
+A paragraph ends at an empty line. With SET PARAGRAPH NOWPS, the
+default, a paragraph move stops after the first empty line. With SET
+PARAGRAPH WPS, it skips any further empty lines, and stops at the
+start of the next text.
+
+2 PROMPT
+
+Specifies the text of a prompt.
+
+    SET PROMPT name "string"
+
+The names are LINE, INSERT, INSERTN, QUERY, KEYPAD, NOKEYPAD, and
+HCCHANGE. SHOW PROMPT name displays a prompt. govax records the new
+text, and continues to display the default prompts.
+
+2 QUIET
+
+Controls the bell.
+
+    SET [NO]QUIET
+
+With SET QUIET, EDT doesn't ring the bell when it reports an error in
+keypad or nokeypad mode. SET NOQUIET is the default.
+
+2 REPEAT
+
+Controls the counts of keypad mode.
+
+    SET [NO]REPEAT
+
+With SET REPEAT, the default, GOLD and a number typed on the main
+keyboard repeat the next key that many times. With SET NOREPEAT, GOLD
+and a digit ring the bell, and EDT ignores the digit.
+
+2 SCREEN
+
+Specifies the width of the screen.
+
+    SET SCREEN width
+
+The width is from 1 to 255. At a VT100, EDT sets the terminal to 80
+columns for a width up to 80, and to 132 columns for a wider one. Line
+mode wraps lines longer than the width.
+
+2 SEARCH
+
+Controls how EDT matches strings, and where a search leaves the cursor.
+
+    SET SEARCH GENERAL
+    SET SEARCH EXACT
+    SET SEARCH WPS
+    SET SEARCH CASE INSENSITIVE
+    SET SEARCH DIACRITICAL INSENSITIVE
+    SET SEARCH BEGIN
+    SET SEARCH END
+    SET SEARCH BOUNDED
+    SET SEARCH UNBOUNDED
+
+GENERAL, the default, ignores case and diacritical marks. EXACT
+matches both. WPS matches an uppercase letter in the search string only
+to an uppercase letter. CASE INSENSITIVE ignores only case, and
+DIACRITICAL INSENSITIVE ignores only diacritical marks.
+
+BEGIN, the default, leaves the cursor at the start of the string that
+EDT finds in keypad and nokeypad modes, and END leaves it after the
+string. govax records BOUNDED and UNBOUNDED, the default, for SHOW
+SEARCH, and searches the whole buffer with either one. Type one word
+with each SET SEARCH command.
+
+2 SUMMARY
+
+Controls the report that EXIT and WRITE display.
+
+    SET [NO]SUMMARY
+
+With SET SUMMARY, the default, EXIT and WRITE report the name of the
+file and the number of lines that they wrote.
+
+2 TAB
+
+Specifies the size of a tab level.
+
+    SET TAB n
+    SET NOTAB
+
+The size is the number of columns that TAB ADJUST moves a line, and
+that the TAB key indents at the start of a line in keypad mode. SET
+NOTAB, the default, turns tab levels off. The tab stops of the terminal
+stay every 8 columns.
+
+2 TERMINAL
+
+Specifies the kind of terminal, and what it can do.
+
+    SET TERMINAL VT100
+    SET TERMINAL VT52
+    SET TERMINAL HCPY
+    SET TERMINAL [NO]SCROLL
+    SET TERMINAL [NO]EIGHTBIT
+    SET TERMINAL [NO]EDIT
+
+EDT finds the kind of terminal when it starts. With SET TERMINAL HCPY,
+CHANGE enters hardcopy change mode, which displays the current line
+with the cursor in brackets. govax does not support change mode on a
+VT52. SCROLL indicates that the terminal has scrolling regions.
+EIGHTBIT indicates that it displays 8-bit characters.
+
+2 TEXT
+
+Specifies the text that marks the end of a buffer or a page break in
+keypad and nokeypad modes.
+
+    SET TEXT END "string"
+    SET TEXT PAGE "string"
+
+The defaults are [EOB] for the end, and a form feed for a page break.
+
+2 TRUNCATE
+
+Controls how keypad and nokeypad modes display long lines.
+
+    SET [NO]TRUNCATE
+
+With SET TRUNCATE, the default, EDT displays the part of a long line
+that fits, and a diamond in the last column. With SET NOTRUNCATE, it
+continues the line on the next lines of the screen.
+
+2 VERIFY
+
+Displays each command of a startup file or a macro as EDT runs it.
+
+    SET [NO]VERIFY
+
+SET NOVERIFY is the default.
+
+2 WORD
+
+Controls whether the delimiters of a word are words of their own.
+
+    SET WORD DELIMITER
+    SET WORD NODELIMITER
+
+With SET WORD DELIMITER, the default, each delimiter of a word except
+the space is a word of its own, so that a word move stops at the end
+of a line. With SET WORD NODELIMITER, the delimiters still end words,
+but a word move skips them as it skips spaces. SET ENTITY WORD
+specifies the delimiters.
+
+2 WRAP
+
+Breaks lines as you type in keypad and nokeypad modes.
+
+    SET WRAP n
+    SET NOWRAP
+
+When a word that you type goes past column n, EDT moves it to a new
+line. FILL fills lines to n columns. SET NOWRAP, the default, breaks no
+lines.

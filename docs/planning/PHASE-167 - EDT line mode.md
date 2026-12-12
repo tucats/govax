@@ -891,7 +891,9 @@ there.
   differences); a new `skip` table names steps not replayed, each with
   why: DUMP and SET TERMINAL/DEVICE_TYPE's DCL steps in every case, SHOW
   VERSION and SHOW HELP (Decision 13, and SYS$HELP's translation) in
-  G01, G02, and Z02, and HELP in Z01 (Phase 171).
+  G01, G02, and Z02, and HELP in Z01 (Phase 171). *(Resolved in Phase 171
+  for Z01's HELP, now compared; SHOW HELP stays out, the VAX's library
+  being in its SYS$COMMON.)*
 - What the replay found, fixed: SET CASE UPPER marks 8-bit capitals too
   (Y01; LOWER's 8-bit small letters, by the same rule, unconfirmed); a
   qualifier before a command's specifiers (`FILL/NOTYPE`, `INSERT/QUERY`,

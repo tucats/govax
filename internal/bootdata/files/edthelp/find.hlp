@@ -1,0 +1,14 @@
+1 FIND
+
+Moves to the first line of a range, which becomes the current line.
+FIND displays nothing.
+
+    FIND [=buffer] [range]
+
+Examples: FIND 25
+          FIND "Dear"
+          FIND =NOTES
+
+FIND =buffer moves to another buffer. If the buffer doesn't exist,
+EDT creates it. If a string isn't found, EDT reports it and the
+current line stays the same.

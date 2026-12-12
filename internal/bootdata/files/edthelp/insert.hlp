@@ -1,0 +1,14 @@
+1 INSERT
+
+Inserts lines before the first line of a range.
+
+    INSERT [=buffer] [range] [;text]
+
+Examples: INSERT
+          INSERT 10;A new tenth line
+          INSERT END
+
+If you omit the range, INSERT inserts before the current line. With
+;text, INSERT inserts that one line. Without it, EDT enters the insert
+state: type the lines, and then press CTRL/Z to end. EDT numbers the
+new lines between the line before and the line after them.

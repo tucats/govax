@@ -4321,9 +4321,10 @@ group of commands: `2(DW L)`.
 `REF`, `TOP`, `SHL`, and `SHR` change only a screen, and `XLATE`
 passes text to a calling program, which EDT run from DCL hasn't. `DEFK`
 asks for a key to define, and `HELP` shows the keypad's help, as Ctrl/K
-and PF2 do in [keypad mode](#keypad-mode). In hardcopy change mode no
-key can be defined there, and `HELP` reads keys until the space bar,
-displaying line mode `HELP`'s message.
+and PF2 do in [keypad mode](#keypad-mode). In hardcopy change mode, no
+key can be defined. There, `HELP` displays a diagram of the keypad, and
+then the help for each key that you press, until you press the space
+bar.
 
 ```text
 $ EDIT/EDT MEMO.TXT

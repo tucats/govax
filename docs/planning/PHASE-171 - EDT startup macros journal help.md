@@ -1,6 +1,6 @@
 # Phase 171 — EDT: startup files, macros, the journal, and HELP
 
-**Status:** planned 2026-12-11; subtasks 1 to 5 done 2026-12-12.
+**Status:** planned 2026-12-11; subtasks 1 to 6 done 2026-12-12.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -80,7 +80,7 @@ Rewritten 2026-12-12 from the probe's run (Decisions 1 to 12).
    `SYS$HELP:EDTHELP.HLB`; line mode's HELP through `internal/help` in
    EDT's layout; HELP from COMMAND and EXT; the keypad's HELP reading
    its diagram and pages from the library, and "No help available for
-   that key" from one without them.
+   that key" from one without them. (done 2026-12-12)
 7. **The oracle**: `TestEDT171Oracle` over the four captures, HELP's
    cases held by their layout (the names, the lists, the blank lines,
    the prompts), not VMS's text; C14's 58,000 lines cut to a few passes;
@@ -669,16 +669,40 @@ here only for its topic names and layout (Phase 166's Decision 11).
    showed (names only), each topic's text written in govax's words from
    the manual (Phase 166's Decision 11), built as the other libraries
    are, and put on the system volume as `SYS$HELP:EDTHELP.HLB`.
+   *(Refined in subtask 6: the sources are a file for each topic in
+   `internal/bootdata/files/edthelp`, written to `docs/planning/
+   STYLE-GUIDE.md`, built into `edthelp.hlb` by `go generate`, and
+   installed with their sources in `[SYSTEM.SYSHLP.SOURCES.EDT]`, which
+   BUILDHELP.COM rebuilds. A key line's text starts after an empty line,
+   which HELP doesn't show. SUBSTITUTE's `/BRIEF[:n]` keeps the brackets
+   as VMS's key does.)*
 9. **Line mode's HELP** is `internal/help`'s Lookup and Render with
    EDT's layout (no indentation, no prompting; the empty lines and the
    lists as the run showed), the rest of the line its words up to `;`.
    On the screen its lines go through Phase 170's output path with
    "Press return to continue". SET HELP may name any help library.
+   *(Refined in subtask 6: HELP's layout is `help.go`'s `helpText`
+   over `help.Lookup`'s displays, its columns `help.Columns`. SET HELP
+   with no file goes back to EDTHELP.HLB (H05). The FileSystem opens
+   the library (`HelpReader`); dclcmd's falls back to the embedded copy
+   for EDTHELP.HLB alone.)*
 10. **The keypad's HELP** takes its diagram and pages from the library:
     Phase 170's texts in `keypadhelp.go` move into EDTHELP.HLB's
     KEYPAD VT100 topics (their names govax's, unconfirmed), drawn as
     Phase 170 draws them; a library without them gives `No help
-    available for that key` as H07 showed.
+    available for that key` as H07 showed. *(Refined in subtask 6:
+    KEYPAD VT100's text holds the diagram in `+`, `-`, and `|`, which
+    `boxRows` draws in the line drawing set; its subtopics are the keys'
+    pages (PF1 to PF4, KP0 to KP9, MINUS, COMMA, PERIOD, ENTER, UP,
+    DOWN, LEFT, RIGHT, DELETE, BACKSPACE, TAB, LINEFEED, RETURN, CTRL-A
+    and the other control keys), a title being a line with no small
+    letters. A GOLD letter's page is its control key's, `(CTRL/x)` in
+    the title made `(GOLD x)`. KEYPAD VT52 holds the diagram that
+    hardcopy change mode's HELP writes as it is, its pages laid out as
+    Z06's: `FUNCTION  (KEY)`, dashes under the function, the text, the
+    three lines at the foot. A digit or a minus sign is `That key is not
+    definable` (Y06's 3), and a key with no page `No help available for
+    that key`, on the screen as in hardcopy.)*
 
 ## Where things stand
 
@@ -695,7 +719,10 @@ and EXT) are the oracle's (subtask 7). Subtask 4, the journal, is done
 `TestEDTJournal` writes one through RMS and hangs the line up. Subtask 5,
 `/RECOVER`, is done (`recover.go`, `edtFiles.OpenJournal`); multitest's
 `TestEDTRecover` loses a session twice and replays it. Subtask 6, HELP,
-is next.
+is done (`internal/bootdata/files/edthelp`, `help.go`, `keypadhelp.go`,
+`edtFiles.OpenHelp`): HELP's layout is held by `TestHelpLayout` to
+H01 to H04's form, and `TestEDT167Oracle` now compares Z01's `H /ZZZ`
+with VMS's byte for byte. Subtask 7, the oracle, is next.
 
 Unconfirmed in subtask 2, and listed in DEVIATIONS.md:
 
@@ -742,6 +769,20 @@ Unconfirmed in subtask 5:
 - at a screen replay's end EDT leaves the screen as EX does, then enters
   it again (R06's picture, not its bytes);
 - `$STATUS` after a missing journal is the input's OPENIN, `%X1085109C`.
+
+Unconfirmed in subtask 6:
+
+- a character with no page, on the screen, is `No help available for
+  that key` as in hardcopy change mode (Y06), and a typed digit or minus
+  sign `That key is not definable`; RETURN with no diagram writes the
+  message again;
+- hardcopy change mode's HELP with a library that has no diagram writes
+  the message in the diagram's place;
+- a keypad key's two parts are laid out in hardcopy change mode with two
+  empty lines between them, as on the screen (Z06 showed only GOLD A's
+  one part);
+- HELP's words with a comma in the first are `Sorry, no documentation
+  on` them (DCL's HELP refuses them as LBR's INVKEY).
 
 ## Progress log
 
@@ -946,3 +987,33 @@ Unconfirmed in subtask 5:
     `TestEditChoosesEditor` now sees OPENIN for `/RECOVER` with no
     journal.
   - Subtask 5 done.
+- Subtask 6, HELP.
+  - EDTHELP.HLB: 25 topic files in `internal/bootdata/files/edthelp`,
+    VMS's topic tree (edt171c's LIBRARY/LIST and H02 to H04) in govax's
+    words from the EDT Reference Manual and govax's own code comments,
+    written to `docs/planning/STYLE-GUIDE.md` (the author's reminder).
+    Facts checked against the code changed several first drafts (CLEAR
+    of the current buffer, a macro's errors, FILL's width, SET WORD's
+    default, SET SEARCH BOUNDED kept but not used). `bootdata`'s
+    `EDTHelpLibrary`, `sysvol`'s SysHlp entry and sources directory, and
+    BUILDHELP.COM's line.
+  - `help.Columns` exports the list's columns. `help.go`: HELP's words to
+    a `;`, `help.Lookup` with the instructions, and EDT's layout
+    (`helpText`), leading empty lines of a topic's text dropped;
+    `HelpReader` on the FileSystem, `edtFiles.OpenHelp` falling back to
+    the embedded copy for the standard library. SET HELP alone goes back
+    to EDTHELP.HLB (H05), `helpStandard` tracking which library is EDT's.
+  - `keypadhelp.go`: Phase 170's page tables moved into KEYPAD VT100's
+    subtopics; `keypadHelpOf`, `diagramRows`, `boxRows`, and `page` read
+    them; `helpNoDiagram` and `helpNote` are H07's message screens;
+    `hardcopyHelp` and `hardcopyPage` replace hardcopy HELP's old
+    message with Y06's and Z06's layout.
+  - Tests: `help_test.go` (the layout over a small library, the missing
+    library, the built-in library's topics and every key's page, the
+    diagram's boxes against Phase 170's, H07's screens, H06's HELP from
+    COMMAND); `change_test.go`'s hardcopy HELP; `keypadmode_test.go` over
+    the library. The edt167 oracle's skips of SHOW HELP now say why (the
+    VAX's SYS$COMMON), and Z01's HELP is compared; the edt168 oracle's
+    and `probeSessionKnown`'s Y06 and Z06 reasons say the text is
+    govax's.
+  - Subtask 6 done.

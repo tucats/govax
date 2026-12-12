@@ -1,0 +1,197 @@
+1 SHOW
+
+Displays a setting of EDT or other information.
+
+    SHOW word
+
+SET changes most of the settings that SHOW displays.
+
+2 AUTOREPEAT
+
+Displays whether SET AUTOREPEAT is on: autorepeat or noautorepeat.
+
+    SHOW AUTOREPEAT
+
+2 BUFFER
+
+Displays the buffers and the number of lines in each. An equal sign
+marks the current buffer. An asterisk after the number of lines of MAIN
+means that EDT hasn't read the whole input file yet.
+
+    SHOW BUFFER
+
+2 CASE
+
+Displays the SET CASE setting: None, Upper, or Lower.
+
+    SHOW CASE
+
+2 COMMAND
+
+Displays the name of the startup file that EDT read, or the file
+that SET COMMAND named last.
+
+    SHOW COMMAND
+
+2 CURSOR
+
+Displays the SET CURSOR lines, as top:bottom.
+
+    SHOW CURSOR
+
+2 ENTITY
+
+Displays the delimiters of an entity.
+
+    SHOW ENTITY WORD
+    SHOW ENTITY SENTENCE
+    SHOW ENTITY PARAGRAPH
+    SHOW ENTITY PAGE
+
+2 FILES
+
+Displays the names of the input file and the output file.
+
+    SHOW FILES
+
+2 FNF
+
+Displays whether SET FNF is on: fnf or nofnf.
+
+    SHOW FNF
+
+2 HELP
+
+Displays the name of the help library that HELP reads.
+
+    SHOW HELP
+
+2 KEY
+
+Displays the definition of a key for keypad mode.
+
+    SHOW KEY [GOLD] key-name
+
+Example: SHOW KEY GOLD 7
+
+The key names are those of DEFINE KEY. EDT reports "No definition" for
+a key that has none.
+
+2 KEYPAD
+
+Displays whether SET KEYPAD is on: keypad or nokeypad.
+
+    SHOW KEYPAD
+
+2 LINES
+
+Displays the number of lines that keypad and nokeypad modes use.
+
+    SHOW LINES
+
+2 MODE
+
+Displays the SET MODE setting: Line or Change.
+
+    SHOW MODE
+
+2 NUMBERS
+
+Displays whether SET NUMBERS is on: numbers or nonumbers.
+
+    SHOW NUMBERS
+
+2 PARAGRAPH
+
+Displays the SET PARAGRAPH setting: wps or nowps.
+
+    SHOW PARAGRAPH
+
+2 PROMPT
+
+Displays the text of a prompt.
+
+    SHOW PROMPT name
+
+The names are those of SET PROMPT.
+
+2 QUIET
+
+Displays whether SET QUIET is on: quiet or noquiet.
+
+    SHOW QUIET
+
+2 REPEAT
+
+Displays whether SET REPEAT is on: repeat or norepeat.
+
+    SHOW REPEAT
+
+2 SCREEN
+
+Displays the width of the screen.
+
+    SHOW SCREEN
+
+2 SEARCH
+
+Displays the SET SEARCH settings: the matching, BEGIN or END, and
+BOUNDED or UNBOUNDED.
+
+    SHOW SEARCH
+
+2 SUMMARY
+
+Displays whether SET SUMMARY is on: summary or nosummary.
+
+    SHOW SUMMARY
+
+2 TAB
+
+Displays the SET TAB size and the tab level, or notab.
+
+    SHOW TAB
+
+2 TERMINAL
+
+Displays the SET TERMINAL settings: the kind of terminal, and
+whether it can scroll, display 8-bit characters, and edit.
+
+    SHOW TERMINAL
+
+2 TEXT
+
+Displays the text that marks the end of a buffer or a page break.
+
+    SHOW TEXT END
+    SHOW TEXT PAGE
+
+2 TRUNCATE
+
+Displays whether SET TRUNCATE is on: truncate or notruncate.
+
+    SHOW TRUNCATE
+
+2 VERIFY
+
+Displays whether SET VERIFY is on: verify or noverify.
+
+    SHOW VERIFY
+
+2 VERSION
+
+Displays the version of EDT. govax displays its own version.
+
+    SHOW VERSION
+
+2 WORD
+
+Displays the SET WORD setting: delimiter or nodelimiter.
+
+    SHOW WORD
+
+2 WRAP
+
+Displays the SET WRAP column, or nowrap.
+
+    SHOW WRAP

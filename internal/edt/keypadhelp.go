@@ -3,57 +3,202 @@ package edt
 import (
 	"strings"
 	"unicode/utf8"
+
+	"github.com/tucats/govax/internal/help"
 )
 
-// This file is HELP on the screen, the keypad's help (docs/planning/
-// PHASE-170 - EDT keypad mode.md, Decision 9; testdata/edt170d's H01).
+// This file is the keypad's HELP: the HELP key (PF2) and nokeypad HELP
+// on the screen (docs/planning/PHASE-170 - EDT keypad mode.md, Decision
+// 9; testdata/edt170d's H01), and nokeypad HELP in hardcopy change mode
+// (testdata/edt168c's Y06, edt168d's Z06). The diagram and the keys'
+// pages come from the help library that SET HELP names
+// (docs/planning/PHASE-171 - EDT startup macros journal help.md,
+// Decision 10): its topic KEYPAD VT100 holds the VT100 diagram, drawn
+// with +, -, and |, and a subtopic for each key; KEYPAD VT52 holds the
+// diagram hardcopy change mode shows. The names of the keys' subtopics
+// (PF1, KP7, MINUS, CTRL-A, ...) are govax's own.
 //
 //   - HELP clears the screen, makes the scrolling region the whole page,
-//     and draws the keypad diagram: the arrows' boxes at the top left,
-//     the keypad's at the right, each box with its key's function and,
-//     in reverse video, its GOLD function, drawn in the VT100's line
+//     and draws the diagram: the arrows' boxes at the top left, the
+//     keypad's at the right, each box with its key's function and, in
+//     reverse video, its GOLD function, drawn in the VT100's line
 //     drawing set; the control keys listed down the left; and two lines
 //     in bold saying what to do. The cursor waits at the foot.
-//   - A key then shows its page: its function and the key in parentheses
-//     on row 2 in reverse video, then what it does; for a keypad key,
-//     its GOLD function's title and text after it; then three lines
-//     saying how to go on, the cursor after the last. A character shows
-//     its GOLD form's page (GOLD A's for A). A key with no page does
-//     nothing (unconfirmed).
+//   - A key then shows its page: each part's title on its row in reverse
+//     video, the first on row 2, then its text; then three lines saying
+//     how to go on, the cursor after the last. A character shows its GOLD
+//     form's page (GOLD A's for A, which the page for CTRL/A describes).
+//     A digit or a minus sign is "That key is not definable", and a key
+//     with no page "No help available for that key", each on row 1 with
+//     the three lines after it (testdata/edt171c's H07).
 //   - RETURN draws the diagram again, the space bar leaves HELP, the
 //     screen drawn again as it was.
+//   - With a library that has no diagram (SET HELP SYS$HELP:HELPLIB,
+//     H07), HELP writes "No help available for that key" on row 1 over
+//     the text, and every key's page is that message.
 //
-// The diagram and the pages' titles and layout are VMS's (H01). The
-// control keys' list and the pages' text are govax's own words, written
-// from the EDT Reference Manual's descriptions (Phase 166's Decision
-// 11), not VMS's help text; Phase 171's help library may take them over.
-// In hardcopy change mode HELP stays line mode's message (helpVerb).
+// The diagram's layout and the pages' titles and layout are VMS's (H01).
+// The control keys' list and the pages' text are govax's own words, in
+// the library's sources (internal/bootdata/files/edthelp/keypad.hlp).
+//
+// In hardcopy change mode HELP writes the VT52 diagram as it is, and each
+// page as VMS's hardcopy pages are laid out: the title as "FUNCTION
+// (KEY)", a row of dashes under the function, the text, and the same
+// three lines.
 
-// keypadDiagram is the diagram's rows, VMS's layout (H01's picture 2),
-// the control keys' list (columns 1 to 43 of rows 7 to 18) in govax's
-// words. Box characters are drawn in the line drawing set.
-var keypadDiagram = []string{
-	"┌────────┬────────┬────────┬────────┐      ┌────────┬────────┬────────┬────────┐",
-	"│   ^    │  DOWN  │        │        │      │        │        │ FNDNXT │ DEL L  │",
-	"│   │    │   │    │ <────  │  ────> │      │  GOLD  │  HELP  │        │        │",
-	"│   │    │   │    │  LEFT  │  RIGHT │      │        │        │  FIND  │ UND L  │",
-	"│   UP   │   v    │        │        │      ├────────┼────────┼────────┼────────┤",
-	"└────────┴────────┴────────┴────────┘      │  PAGE  │  SECT  │ APPEND │ DEL W  │",
-	"DELETE      Erase the character before     │        │        │        │        │",
-	"LINEFEED    Erase back to a word's start   │ COMMAND│  FILL  │ REPLACE│ UND W  │",
-	"BACKSPACE   Go to the line's start         ├────────┼────────┼────────┼────────┤",
-	"CTRL/A      Set the tab level here         │ ADVANCE│ BACKUP │  CUT   │ DEL C  │",
-	"CTRL/D      One tab level less             │        │        │        │        │",
-	"CTRL/E      One tab level more             │ BOTTOM │  TOP   │ PASTE  │ UND C  │",
-	"CTRL/K      Give a key a definition        ├────────┼────────┼────────┼────────┤",
-	"CTRL/R      Draw the screen again          │  WORD  │  EOL   │  CHAR  │        │",
-	"CTRL/T      Indent the select range        │        │        │        │ ENTER  │",
-	"CTRL/U      Erase back to the line's start │CHNGCASE│ DEL EOL│ SPECINS│        │",
-	"CTRL/W      Draw the screen again          ├────────┴────────┼────────┤        │",
-	"CTRL/Z      Go to line mode                │      LINE       │ SELECT │        │",
-	"                                           │                 │        │  SUBS  │",
-	"Press a key for help on that key.          │    OPEN LINE    │ RESET  │        │",
-	"To exit, press the spacebar.               └─────────────────┴────────┴────────┘",
+// The keypad HELP's messages (H07, Y06).
+const msgNoKeyHelp = "No help available for that key"
+
+// keypadHelpTopic is the library's topic that holds the keypad's help.
+const keypadHelpTopic = "KEYPAD"
+
+// helpTopicNames are the keys' subtopics, by EDT's key name.
+var helpTopicNames = map[string]string{
+	"20": "PF1", "10": "PF2", "11": "PF3", "17": "PF4",
+	"7": "KP7", "8": "KP8", "9": "KP9", "18": "MINUS",
+	"4": "KP4", "5": "KP5", "6": "KP6", "19": "COMMA",
+	"1": "KP1", "2": "KP2", "3": "KP3", "21": "ENTER",
+	"0": "KP0", "16": "PERIOD",
+	"12": "UP", "13": "DOWN", "14": "RIGHT", "15": "LEFT",
+	"DELETE":    "DELETE",
+	"CONTROL H": "BACKSPACE", "CONTROL I": "TAB", "CONTROL J": "LINEFEED", "CONTROL M": "RETURN",
+}
+
+// goldLetters are the letters whose GOLD form does what the control key
+// of the letter does (EDT's preset definitions): their pages are the
+// control key's, the title naming GOLD and the letter.
+const goldLetters = "ADERTUWZ"
+
+// keyHelp is the keypad's help as a library holds it: the diagram's
+// rows (nil if the library has none) and the topic of the keys' pages.
+type keyHelp struct {
+	diagram []string
+	keys    *help.Topic
+}
+
+// keypadHelpOf reads the keypad's help from SET HELP's library: the
+// diagram from KEYPAD's subtopic diagramKind, the keys' pages from KEYPAD
+// VT100's subtopics.
+func (s *session) keypadHelpOf(diagramKind string) keyHelp {
+	lib, err := s.helpLibrary()
+	if err != nil {
+		return keyHelp{}
+	}
+
+	var top *help.Topic
+
+	for _, name := range lib.Names() {
+		if strings.EqualFold(name, keypadHelpTopic) {
+			top = lib.Module(name)
+		}
+	}
+
+	if top == nil {
+		return keyHelp{}
+	}
+
+	var kh keyHelp
+
+	for _, t := range top.Subtopics {
+		if strings.EqualFold(t.Key, diagramKind) {
+			kh.diagram = diagramRows(t.Text)
+		}
+
+		if strings.EqualFold(t.Key, "VT100") {
+			kh.keys = t
+		}
+	}
+
+	return kh
+}
+
+// diagramRows is the diagram in a topic's text: the lines from the first
+// one that draws a box's edge ("+-") to the next empty line.
+func diagramRows(text []string) []string {
+	for i, line := range text {
+		if !strings.Contains(line, "+-") {
+			continue
+		}
+
+		end := i
+		for end < len(text) && strings.TrimSpace(text[end]) != "" {
+			end++
+		}
+
+		return text[i:end]
+	}
+
+	return nil
+}
+
+// boxRows is the diagram's rows with its +, -, and | drawn as boxes: a
+// - or a | is a line, a + the corner or junction its neighbours call for.
+func boxRows(rows []string) []string {
+	grid := make([][]rune, len(rows))
+	for i, r := range rows {
+		grid[i] = []rune(r)
+	}
+
+	at := func(r, c int) rune {
+		if r < 0 || r >= len(grid) || c < 0 || c >= len(grid[r]) {
+			return ' '
+		}
+
+		return grid[r][c]
+	}
+
+	vertical := func(c rune) bool { return c == '|' || c == '+' }
+	horizontal := func(c rune) bool { return c == '-' || c == '+' }
+
+	out := make([]string, len(rows))
+
+	for r, row := range grid {
+		var b strings.Builder
+
+		for c, ch := range row {
+			switch ch {
+			case '|':
+				ch = '│'
+			case '-':
+				ch = '─'
+			case '+':
+				ch = junction(vertical(at(r-1, c)), vertical(at(r+1, c)), horizontal(at(r, c-1)), horizontal(at(r, c+1)))
+			}
+
+			b.WriteRune(ch)
+		}
+
+		out[r] = b.String()
+	}
+
+	return out
+}
+
+// junction is the box character that joins lines going up, down, left,
+// and right as given.
+func junction(up, down, left, right bool) rune {
+	switch {
+	case up && down && left && right:
+		return '┼'
+	case down && left && right:
+		return '┬'
+	case up && left && right:
+		return '┴'
+	case up && down && right:
+		return '├'
+	case up && down && left:
+		return '┤'
+	case down && right:
+		return '┌'
+	case down && left:
+		return '┐'
+	case up && right:
+		return '└'
+	case up && left:
+		return '┘'
+	}
+
+	return '+'
 }
 
 // diagramSpan is a run of a diagram row's columns (from 1) in a
@@ -90,246 +235,128 @@ var helpFooter = []string{
 	"For help on any other keypad key, press the key",
 }
 
-// helpPage is a key's page: its title and its text.
+// helpPage is a part of a key's page: its title and its text.
 type helpPage struct {
 	title string
 	text  []string
 }
 
-// keypadPage is a keypad key's: its function and its label, and its GOLD
-// function's.
-type keypadPage struct {
-	fn, label string
-	text      []string
-	goldFn    string
-	goldText  []string
-}
+// page is the page for the key named name: its parts, and whether the
+// library has one. A character's page is its GOLD form's.
+func (kh keyHelp) page(name string) ([]helpPage, bool) {
+	topic, gold := helpTopicNames[name], ""
 
-// keypadPages are the keypad keys' pages, by EDT's key name. The
-// functions are the diagram's; ENTER's title is the key alone (H01).
-var keypadPages = map[string]keypadPage{
-	"20": {fn: "GOLD", label: "PF1", text: []string{
-		"Makes the next key do its second function, the one shown in reverse",
-		"video in the diagram. GOLD followed by digits on the main keyboard is a",
-		"count for the next key; DELETE and CTRL/U edit or cancel the count.",
-		"GOLD with a main keyboard key gives the functions listed for GOLD A,",
-		"GOLD D, and so on: press the character's key to see them.",
-	}},
-	"10": {fn: "HELP", label: "PF2", text: []string{
-		"Shows the keypad diagram and lets you ask about any key.",
-	}},
-	"11": {fn: "FNDNXT", label: "PF3", text: []string{
-		"Looks for the search string again, in the present direction.",
-	}, goldFn: "FIND", goldText: []string{
-		"Asks for a string to look for. End it with ENTER to search in the",
-		"present direction, or with ADVANCE or BACKUP to search that way. An",
-		"empty answer looks for the last string again.",
-	}},
-	"17": {fn: "DEL L", label: "PF4", text: []string{
-		"Erases from the cursor to the start of the next line, line end and",
-		"all, and keeps what it erased for UND L.",
-	}, goldFn: "UND L", goldText: []string{
-		"Puts back what DEL L last erased, at the cursor.",
-	}},
-	"7": {fn: "PAGE", label: "7", text: []string{
-		"Moves to the next page break (a form feed, unless SET ENTITY PAGE",
-		"names another string) in the present direction.",
-	}, goldFn: "COMMAND", goldText: []string{
-		"Asks for a line mode command and runs it without leaving the",
-		"screen. End the command with ENTER.",
-	}},
-	"8": {fn: "SECT", label: "8", text: []string{
-		"Moves a screenful of lines (16 at 24 rows) in the present direction.",
-	}, goldFn: "FILL", goldText: []string{
-		"Refills the lines of the select range to the wrap column.",
-	}},
-	"9": {fn: "APPEND", label: "9", text: []string{
-		"Takes the select range out of the text and adds it to the end of",
-		"the PASTE buffer.",
-	}, goldFn: "REPLACE", goldText: []string{
-		"Erases the select range and puts the PASTE buffer in its place.",
-	}},
-	"18": {fn: "DEL W", label: "-", text: []string{
-		"Erases from the cursor to the start of the next word, and keeps what",
-		"it erased for UND W.",
-	}, goldFn: "UND W", goldText: []string{
-		"Puts back what DEL W or LINEFEED last erased, at the cursor.",
-	}},
-	"4": {fn: "ADVANCE", label: "4", text: []string{
-		"Makes the direction forward, toward the end of the buffer.",
-	}, goldFn: "BOTTOM", goldText: []string{
-		"Moves to the end of the buffer.",
-	}},
-	"5": {fn: "BACKUP", label: "5", text: []string{
-		"Makes the direction backward, toward the start of the buffer.",
-	}, goldFn: "TOP", goldText: []string{
-		"Moves to the start of the buffer.",
-	}},
-	"6": {fn: "CUT", label: "6", text: []string{
-		"Takes the select range out of the text and puts it in the PASTE",
-		"buffer in place of what was there.",
-	}, goldFn: "PASTE", goldText: []string{
-		"Puts the PASTE buffer's text in at the cursor.",
-	}},
-	"19": {fn: "DEL C", label: ",", text: []string{
-		"Erases the character at the cursor, and keeps it for UND C.",
-	}, goldFn: "UND C", goldText: []string{
-		"Puts back the character DEL C or DELETE last erased, at the cursor.",
-	}},
-	"1": {fn: "WORD", label: "1", text: []string{
-		"Moves to the next word's start in the present direction.",
-	}, goldFn: "CHNGCASE", goldText: []string{
-		"Changes capitals to small letters and small letters to capitals: in",
-		"the select range, in the search string when the cursor is on it, or",
-		"else in the character at the cursor.",
-	}},
-	"2": {fn: "EOL", label: "2", text: []string{
-		"Moves to the end of the line, in the present direction.",
-	}, goldFn: "DEL EOL", goldText: []string{
-		"Erases from the cursor to the end of the line, and keeps what it",
-		"erased for UND L.",
-	}},
-	"3": {fn: "CHAR", label: "3", text: []string{
-		"Moves one character in the present direction.",
-	}, goldFn: "SPECINS", goldText: []string{
-		"Puts in the character whose code is the count typed after GOLD:",
-		"GOLD, the code's digits, GOLD, then SPECINS.",
-	}},
-	"21": {fn: "ENTER", text: []string{
-		"Ends what a prompt asks for: a string for FIND, a command for",
-		"COMMAND, a definition for CTRL/K.",
-	}, goldFn: "SUBS", goldText: []string{
-		"Replaces the search string at the cursor with the PASTE buffer and",
-		"looks for the next one. A count makes that many replacements.",
-	}},
-	"0": {fn: "LINE", label: "0", text: []string{
-		"Moves to the next line's start in the present direction.",
-	}, goldFn: "OPEN LINE", goldText: []string{
-		"Breaks the line at the cursor, the cursor staying where it is.",
-	}},
-	"16": {fn: "SELECT", label: ".", text: []string{
-		"Marks the cursor's place as one end of a select range; the cursor",
-		"is the other. CUT, APPEND, and other keys then act on the range.",
-	}, goldFn: "RESET", goldText: []string{
-		"Ends the select range, a count, and a definition waiting for the",
-		"next key, and makes the direction forward.",
-	}},
-}
-
-// otherPages are the other keys' pages: the arrows, DELETE, the linked
-// keys, and the control keys with a function, by EDT's key name; a GOLD
-// letter's page is its control key's, its title naming GOLD and the
-// letter (H01's GOLD A).
-var otherPages = map[string]helpPage{
-	"12": {title: "UP-ARROW", text: []string{"Moves to the line above, the cursor kept in its column where it can be."}},
-	"13": {title: "DOWN-ARROW", text: []string{"Moves to the line below, the cursor kept in its column where it can be."}},
-	"14": {title: "RIGHT-ARROW", text: []string{"Moves one character to the right."}},
-	"15": {title: "LEFT-ARROW", text: []string{"Moves one character to the left."}},
-	"DELETE": {title: "DELETE", text: []string{
-		"Erases the character before the cursor, and keeps it for UND C.",
-	}},
-	"CONTROL H": {title: "BACKSPACE", text: []string{
-		"Moves to the start of the line, or to the previous line's start when",
-		"the cursor is there already. CTRL/H is the same key.",
-	}},
-	"CONTROL I": {title: "TAB", text: []string{
-		"Puts in a tab, or at a line's start the indentation of the tab level",
-		"when SET TAB is on. CTRL/I is the same key.",
-	}},
-	"CONTROL J": {title: "LINEFEED", text: []string{
-		"Erases back to the start of the word before the cursor, and keeps",
-		"what it erased for UND W. CTRL/J is the same key.",
-	}},
-	"CONTROL M": {title: "RETURN", text: []string{
-		"Breaks the line at the cursor, the cursor going to the new line.",
-		"CTRL/M is the same key.",
-	}},
-}
-
-// controlPages are the control keys' pages, by letter: their function
-// (VMS's TAB COMPUTE for CTRL/A, H01; the others the manual's names,
-// unconfirmed) and text. CTRL/A, D, E, R, T, U, W, and Z have GOLD
-// letters that do the same.
-var controlPages = map[byte]keypadPage{
-	'A': {fn: "TAB COMPUTE", text: []string{
-		"Sets the tab level from the cursor's column, which must be a multiple",
-		"of SET TAB's width.",
-	}},
-	'D': {fn: "TAB DECREASE", text: []string{"Makes the tab level one less."}},
-	'E': {fn: "TAB INCREASE", text: []string{"Makes the tab level one more."}},
-	'K': {fn: "DEFINE KEY", text: []string{
-		"Asks for a key, then for its definition, ended by ENTER. A keypad",
-		"key pressed then puts its own definition in.",
-	}},
-	'L': {fn: "FORM FEED", text: []string{"Puts in a form feed, a page break."}},
-	'R': {fn: "REFRESH", text: []string{"Draws the screen again."}},
-	'T': {fn: "TAB ADJUST", text: []string{
-		"Moves the lines of the select range by tab levels: a level each, or",
-		"the count typed after GOLD, a minus sign taking levels away.",
-	}},
-	'U': {fn: "DELETE TO LINE START", text: []string{
-		"Erases from the cursor back to the line's start, and keeps what it",
-		"erased for UND L.",
-	}},
-	'W': {fn: "REFRESH", text: []string{"Draws the screen again."}},
-	'Z': {fn: "EXIT", text: []string{"Leaves the screen for line mode's prompt."}},
-}
-
-// helpPageOf is the page for the key named name, with any GOLD section
-// after it, and whether there is one.
-func helpPageOf(name string) ([]helpPage, bool) {
-	if p, ok := keypadPages[name]; ok {
-		title := p.fn
-		if p.label != "" {
-			title += " - (" + p.label + ")"
-		}
-
-		pages := []helpPage{{title: title, text: p.text}}
-
-		if p.goldFn != "" {
-			label := p.label
-			if label == "" {
-				label = p.fn
+	if topic == "" {
+		for _, prefix := range []string{"CONTROL ", "GOLD "} {
+			letter, ok := strings.CutPrefix(name, prefix)
+			if !ok || len(letter) != 1 || letter[0] < 'A' || letter[0] > 'Z' {
+				continue
 			}
 
-			pages = append(pages, helpPage{title: p.goldFn + " - (GOLD " + label + ")", text: p.goldText})
-		}
+			if prefix == "GOLD " {
+				if !strings.Contains(goldLetters, letter) {
+					return nil, false
+				}
 
-		return pages, true
+				gold = letter
+			}
+
+			topic = "CTRL-" + letter
+		}
 	}
 
-	if p, ok := otherPages[name]; ok {
-		return []helpPage{p}, true
+	if topic == "" || kh.keys == nil {
+		return nil, false
 	}
 
-	for _, prefix := range []string{"CONTROL ", "GOLD "} {
-		letter, ok := strings.CutPrefix(name, prefix)
-		if !ok || len(letter) != 1 {
-			continue
-		}
+	for _, t := range kh.keys.Subtopics {
+		if strings.EqualFold(t.Key, topic) {
+			pages := pageParts(t.Text)
+			if gold != "" {
+				for i := range pages {
+					pages[i].title = strings.ReplaceAll(pages[i].title, "(CTRL/"+gold+")", "(GOLD "+gold+")")
+				}
+			}
 
-		p, ok := controlPages[letter[0]]
-		if !ok || prefix == "GOLD " && !strings.Contains("ADERTUWZ", letter) {
-			continue
+			return pages, len(pages) > 0
 		}
-
-		label := "CTRL/" + letter
-		if prefix == "GOLD " {
-			label = "GOLD " + letter
-		}
-
-		return []helpPage{{title: p.fn + " - (" + label + ")", text: p.text}}, true
 	}
 
 	return nil, false
+}
+
+// pageParts splits a key's text into its parts: a title is a line with no
+// small letters (FNDNXT - (PF3)), its text the lines after it, less the
+// empty lines at either end.
+func pageParts(text []string) []helpPage {
+	var pages []helpPage
+
+	for _, line := range text {
+		if strings.TrimSpace(line) != "" && strings.ToUpper(line) == line {
+			pages = append(pages, helpPage{title: strings.TrimSpace(line)})
+
+			continue
+		}
+
+		if len(pages) == 0 {
+			continue
+		}
+
+		p := &pages[len(pages)-1]
+		if len(p.text) > 0 || strings.TrimSpace(line) != "" {
+			p.text = append(p.text, line)
+		}
+	}
+
+	for i := range pages {
+		t := pages[i].text
+		for len(t) > 0 && strings.TrimSpace(t[len(t)-1]) == "" {
+			t = t[:len(t)-1]
+		}
+
+		pages[i].text = t
+	}
+
+	return pages
+}
+
+// helpKeyName is the name of the key HELP was given: a character is its
+// GOLD form (GOLD A for A).
+func helpKeyName(text string) string {
+	k := decodeKey(text)
+	if k.typed {
+		return goldName(k)
+	}
+
+	return k.name
+}
+
+// notDefinable reports whether a key HELP was given is a GOLD form no key
+// definition can have: GOLD and a digit, or a minus sign, which begin a
+// count (the manual's DEFINE KEY; Y06's 3).
+func notDefinable(name string) bool {
+	c, ok := strings.CutPrefix(name, "GOLD ")
+
+	return ok && len(c) == 1 && (isDigit(c[0]) || c[0] == '-')
 }
 
 // keypadHelp is HELP on the screen: the diagram, then a key at a time
 // until the space bar (the file's comment).
 func (s *session) keypadHelp() {
 	sc := s.scr
+	kh := s.keypadHelpOf("VT100")
 
-	sc.write(sc.helpDiagram())
+	diagram := func() {
+		if kh.diagram == nil {
+			sc.write(sc.helpNoDiagram())
+
+			return
+		}
+
+		sc.write(sc.helpDiagram(boxRows(kh.diagram)))
+	}
+
+	diagram()
 
 	for {
 		in := s.screenKey()
@@ -349,20 +376,22 @@ func (s *session) keypadHelp() {
 
 			return
 		case keyReturn:
-			sc.write(sc.helpDiagram())
+			diagram()
 
 			continue
 		}
 
-		k := decodeKey(in.Text)
+		name := helpKeyName(in.Text)
 
-		name := k.name
-		if k.typed {
-			name = goldName(k)
-		}
+		pages, ok := kh.page(name)
 
-		if pages, ok := helpPageOf(name); ok {
+		switch {
+		case ok:
 			sc.write(sc.helpScreen(pages))
+		case notDefinable(name):
+			sc.write(sc.helpNote(errNotDefinable))
+		default:
+			sc.write(sc.helpNote(msgNoKeyHelp))
 		}
 	}
 }
@@ -384,13 +413,40 @@ func (sc *screen) helpClear() string {
 	return csi("m") + sc.regionSequence(0) + csi("H") + csi("J")
 }
 
-// helpDiagram is the diagram's bytes, the cursor left at the foot.
-func (sc *screen) helpDiagram() string {
+// helpNoDiagram is HELP's bytes when the library has no diagram: the
+// region the whole page, and the message on row 1 over the text, the
+// cursor on row 2 (H07).
+func (sc *screen) helpNoDiagram() string {
+	sc.region = 0
+
+	return sc.regionSequence(0) + at(0, 0) + msgNoKeyHelp + at(1, 0)
+}
+
+// helpNote is a page that is a message: the message on row 1, then an
+// empty row and the lines at the foot, the cursor after the last (H07).
+func (sc *screen) helpNote(msg string) string {
+	var out strings.Builder
+
+	out.WriteString(sc.helpClear())
+	out.WriteString(at(0, 0) + msg)
+
+	for i, t := range helpFooter {
+		out.WriteString(at(2+i, 0) + t)
+	}
+
+	out.WriteString(at(1+len(helpFooter), len(helpFooter[len(helpFooter)-1])))
+
+	return out.String()
+}
+
+// helpDiagram is the diagram's bytes, rows drawn in box characters, the
+// cursor left at the foot.
+func (sc *screen) helpDiagram(rows []string) string {
 	var out strings.Builder
 
 	out.WriteString(sc.helpClear())
 
-	for i, row := range keypadDiagram {
+	for i, row := range rows {
 		out.WriteString(at(i, 0))
 
 		graphics, rendition := false, ""
@@ -500,6 +556,116 @@ func (sc *screen) helpScreen(pages []helpPage) string {
 
 	last := min(row-1, sc.rows-1)
 	out.WriteString(at(last, len(helpFooter[len(helpFooter)-1])))
+
+	return out.String()
+}
+
+// The sequences that start each part of hardcopy HELP (Y06, Z06): the
+// VT52's cursor home and erase to the screen's end before the diagram,
+// and shift in, the bell, and cursor home before a page. VMS's EDT wrote
+// them at any terminal.
+const (
+	hardcopyClear = "\x1bH\x1bJ"
+	hardcopyReset = "\x0f\x1bG\x1bH"
+)
+
+// hardcopyHelp is HELP in hardcopy change mode (Y06, Z06): the VT52
+// diagram as the library holds it, then a key at a time, each key's page
+// laid out as hardcopyPage lays it out, until the space bar. RETURN
+// writes the diagram again. With no diagram in the library, the message
+// that there is no help stands in its place (unconfirmed: no probe set
+// another library in hardcopy change mode).
+func (s *session) hardcopyHelp() {
+	kh := s.keypadHelpOf("VT52")
+
+	diagram := func() string {
+		text := msgNoKeyHelp
+		if kh.diagram != nil {
+			text = strings.Join(kh.diagram, "\n")
+		}
+
+		// The diagram's last line ends with a return and no line feed,
+		// which the next part begins with.
+		return "\n" + hardcopyClear + text + "\n\r"
+	}
+
+	s.write(diagram())
+
+	// open says the last part ended with its bare return.
+	open := true
+
+	for {
+		key, ok := s.readKey("")
+		if !ok {
+			return
+		}
+
+		lead := ""
+		if open {
+			lead = "\n"
+		}
+
+		switch key {
+		case " ":
+			s.write(lead + hardcopyReset + "\x0f\x1bG" + "\n")
+
+			return
+		case keyReturn:
+			s.write(lead + hardcopyReset + diagram())
+			open = true
+
+			continue
+		}
+
+		name := helpKeyName(key)
+
+		var page string
+
+		if pages, found := kh.page(name); found {
+			page = hardcopyPage(pages)
+		} else {
+			msg := msgNoKeyHelp
+			if notDefinable(name) {
+				msg = errNotDefinable
+			}
+
+			page = msg + "\n\n" + strings.Join(helpFooter, "\n") + "\n"
+		}
+
+		s.write(lead + hardcopyReset + page)
+		open = false
+	}
+}
+
+// hardcopyPage is a key's page as hardcopy HELP writes it (Z06): after
+// an empty line, each part's title as "FUNCTION  (KEY)", dashes under the
+// function, and the text, two empty lines between parts and before the
+// lines at the foot.
+func hardcopyPage(pages []helpPage) string {
+	var out strings.Builder
+
+	out.WriteString("\n")
+
+	for i, p := range pages {
+		if i > 0 {
+			out.WriteString("\n\n")
+		}
+
+		fn, key, found := strings.Cut(p.title, " - (")
+
+		title := fn
+		if found {
+			title += "  (" + key
+		}
+
+		out.WriteString(title + "\n" + strings.Repeat("-", len(fn)) + "\n")
+
+		for _, t := range p.text {
+			out.WriteString(t + "\n")
+		}
+	}
+
+	out.WriteString("\n\n" + strings.Join(helpFooter, "\n") + "\n")
 
 	return out.String()
 }

@@ -1,0 +1,30 @@
+1 EXIT
+
+Ends the session and writes the MAIN buffer to a new file.
+
+    EXIT [file] [/SAVE] [/SEQUENCE[:initial[:increment]]]
+
+Examples: EXIT
+          EXIT LETTER2.TXT
+          EXIT/SAVE
+
+If you omit the file, EXIT writes the file that the EDIT command named
+as its output: the input file, with a new version number, unless you
+used the /OUTPUT qualifier. EXIT reports the name of the file and the
+number of lines in it. If you used the /READ_ONLY qualifier, you must
+name a file.
+
+EXIT deletes the journal file unless you add /SAVE.
+
+2 /SAVE
+
+Keeps the journal file. Without /SAVE, EXIT deletes it.
+
+2 /SEQUENCE
+
+Writes a line number at the start of each record of the file.
+
+    EXIT /SEQUENCE[:initial[:increment]]
+
+Without values, EXIT writes the line numbers that EDT shows. With
+values, EDT numbers the lines from the initial number by the increment.

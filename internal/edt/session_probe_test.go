@@ -131,9 +131,9 @@ var probeSessionKnown = map[string][]struct {
 	stmt, from int
 	why        string
 }{
-	"Y06": {{573, 573, "HELP's pages are EDT's help library's, Phase 171's (Decision 12)"}},
+	"Y06": {{573, 573, "HELP's diagram and pages are EDTHELP.HLB's text, govax's own words (Phase 166's Decision 11)"}},
 	"Z06": {
-		{219, 0, "HELP's keypad diagram is EDT's help library's, Phase 171's (Decision 12)"},
+		{219, 0, "HELP's keypad diagram is EDTHELP.HLB's, its control keys' list in govax's own words (Phase 166's Decision 11)"},
 		{221, 0, "leaving HELP's screen"},
 		{225, 0, "HELP's keypad diagram"},
 		{227, 0, "leaving HELP's screen"},

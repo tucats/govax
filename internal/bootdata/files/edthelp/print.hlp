@@ -1,0 +1,12 @@
+1 PRINT
+
+Writes lines to a new file, as TYPE displays them, ready to print.
+
+    PRINT file [=buffer] [range]
+
+Example: PRINT LISTING.LIS WHOLE
+
+Each line of the file starts with the line number. A form feed and two
+empty lines start each page of 60 lines. If you omit the range, PRINT
+writes the whole buffer. PRINT doesn't print the file. To print it,
+leave EDT and use the DCL command PRINT.

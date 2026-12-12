@@ -1,0 +1,13 @@
+1 QUIT
+
+Ends the session without writing a file.
+
+    QUIT [/SAVE]
+
+QUIT deletes the journal file unless you add /SAVE. To end the session
+and keep your changes, use EXIT.
+
+2 /SAVE
+
+Keeps the journal file. You can then recover the session with
+EDIT/EDT/RECOVER.

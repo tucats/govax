@@ -116,6 +116,8 @@ func TestDEFK(t *testing.T) {
 func TestHelpPageTitles(t *testing.T) {
 	t.Parallel()
 
+	kh := testKeyHelp()
+
 	for _, c := range []struct {
 		name   string
 		titles []string
@@ -133,7 +135,7 @@ func TestHelpPageTitles(t *testing.T) {
 		{"GOLD K", nil},
 		{"GOLD X", nil},
 	} {
-		pages, ok := helpPageOf(c.name)
+		pages, ok := kh.page(c.name)
 		if ok != (c.titles != nil) {
 			t.Errorf("%s: a page %v, want %v", c.name, ok, c.titles != nil)
 
@@ -162,18 +164,20 @@ func TestKeypadHelp(t *testing.T) {
 		kp7    = "\x1bOw"
 	)
 
+	diagram := boxRows(testKeyHelp().diagram)
+
 	term := newKeyTerm(80, 24, "CHANGE\r")
 	term.items = append(term.items,
 		kpHelp,
 		expect(t, term, "the diagram", 24, 1, map[int]string{
-			1:  keypadDiagram[0],
-			20: keypadDiagram[19],
+			1:  diagram[0],
+			20: diagram[19],
 		}, "row 2, columns 45-52"),
 		kp7,
-		expect(t, term, "PAGE's page", 16, 48, map[int]string{2: "PAGE - (7)", 8: "COMMAND - (GOLD 7)", 16: helpFooter[2]},
+		expect(t, term, "PAGE's page", 17, 48, map[int]string{2: "PAGE - (7)", 9: "COMMAND - (GOLD 7)", 17: helpFooter[2]},
 			"row 2, columns 1-10"),
 		"\r",
-		expect(t, term, "the diagram again", 24, 1, map[int]string{1: keypadDiagram[0]}),
+		expect(t, term, "the diagram again", 24, 1, map[int]string{1: diagram[0]}),
 		"a",
 		expect(t, term, "GOLD A's page", 10, 48, map[int]string{2: "TAB COMPUTE - (GOLD A)"}),
 		" ",
@@ -182,4 +186,15 @@ func TestKeypadHelp(t *testing.T) {
 	)
 
 	screenRun(t, shortLines, term)
+}
+
+// testKeyHelp is the keypad's help as EDTHELP.HLB's built-in copy holds
+// it.
+func testKeyHelp() keyHelp { return testKeyHelpOf("VT100") }
+
+// testKeyHelpOf is testKeyHelp with the diagram of kind (VT100, VT52).
+func testKeyHelpOf(kind string) keyHelp {
+	s := &session{files: &fakeFiles{}}
+
+	return s.keypadHelpOf(kind)
 }

@@ -102,10 +102,14 @@ func checkEDTKeyReads(t *testing.T, r *termscript.Result) {
 		t.Errorf(`after TYPE "a": %q echoes the key`, got)
 	}
 
-	// HELP's line mode message for each key but the space bar: when HELP
-	// starts, then for a and for Return.
-	if n := strings.Count(out, "Help file could not be opened"); n != 3 {
-		t.Errorf("HELP's message written %d times, want 3:\n%s", n, r.Capture)
+	// HELP's keypad diagram when it starts and for Return, and GOLD A's
+	// page for a (EDTHELP.HLB, Phase 171).
+	if n := strings.Count(out, "Press a key for help on that key."); n != 2 {
+		t.Errorf("HELP's diagram written %d times, want 2:\n%s", n, r.Capture)
+	}
+
+	if n := strings.Count(out, "TAB COMPUTE  (GOLD A)"); n != 1 {
+		t.Errorf("GOLD A's page written %d times, want 1:\n%s", n, r.Capture)
 	}
 }
 

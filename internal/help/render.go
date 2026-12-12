@@ -152,6 +152,11 @@ func (d Display) lines(width int) []Line {
 	return append(out, Line{Flags: last, Level: level})
 }
 
+// Columns is a list of topics laid out in columns as HELP lists them,
+// with no indentation, for a screen width columns wide: EDT's HELP, which
+// lists its topics from column 1 (testdata/edt171's H01).
+func Columns(list []Entry, width int) []string { return listLines(list, 0, width) }
+
 // indent is n steps of 2 blanks.
 func indent(n int) string { return strings.Repeat("  ", n) }
 

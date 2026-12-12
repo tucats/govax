@@ -1,0 +1,26 @@
+1 COPY
+
+Copies lines to another place. The lines that you copy stay where they
+are.
+
+    COPY [=buffer] [range-1] TO [=buffer] [range-2]
+
+Examples: COPY 10:20 TO 50
+          COPY =NOTES WHOLE TO END
+          COPY . TO =SAVE
+
+EDT inserts the copies before the first line of range-2. If you omit
+range-1, COPY copies the current line. If you omit range-2, COPY
+inserts the copies before the current line. COPY reports how many lines
+it copied. When range-2 is in another buffer, EDT moves to that buffer.
+
+2 /DUPLICATE
+
+Copies the lines the number of times that you specify.
+
+    COPY range-1 TO range-2 /DUPLICATE:n
+
+2 /QUERY
+
+Asks you about each line before COPY copies it. Answer Y to copy the
+line, N to skip it, A to copy it and every line after it, or Q to stop.

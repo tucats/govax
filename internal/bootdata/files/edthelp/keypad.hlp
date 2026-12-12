@@ -1,0 +1,397 @@
+1 KEYPAD
+
+Keypad mode is the change mode that CHANGE enters at a VT100, unless
+SET NOKEYPAD is in effect. You edit with the keys of the keypad, the
+arrows, and the control keys. In keypad mode, press PF2 for the keypad
+diagram, and then press a key for help on that key. Press the space
+bar to return to the text.
+
+2 VT100
+
+The keypad of a VT100, as the HELP key (PF2) displays it. The function
+of a key is above the line in its box. GOLD and the key perform the
+function below the line.
+
++--------+--------+--------+--------+      +--------+--------+--------+--------+
+|   ^    |  DOWN  |        |        |      |        |        | FNDNXT | DEL L  |
+|   |    |   |    | <----  |  ----> |      |  GOLD  |  HELP  |        |        |
+|   |    |   |    |  LEFT  |  RIGHT |      |        |        |  FIND  | UND L  |
+|   UP   |   v    |        |        |      +--------+--------+--------+--------+
++--------+--------+--------+--------+      |  PAGE  |  SECT  | APPEND | DEL W  |
+DELETE      Erase the character before     |        |        |        |        |
+LINEFEED    Erase to the start of a word   | COMMAND|  FILL  | REPLACE| UND W  |
+BACKSPACE   Move to the start of the line  +--------+--------+--------+--------+
+CTRL/A      Set the tab level here         | ADVANCE| BACKUP |  CUT   | DEL C  |
+CTRL/D      Decrease the tab level         |        |        |        |        |
+CTRL/E      Increase the tab level         | BOTTOM |  TOP   | PASTE  | UND C  |
+CTRL/K      Define a key                   +--------+--------+--------+--------+
+CTRL/R      Display the screen again       |  WORD  |  EOL   |  CHAR  |        |
+CTRL/T      Indent the select range        |        |        |        | ENTER  |
+CTRL/U      Erase to the start of the line |CHNGCASE| DEL EOL| SPECINS|        |
+CTRL/W      Display the screen again       +--------+--------+--------+        |
+CTRL/Z      Return to line mode            |      LINE       | SELECT |        |
+                                           |                 |        |  SUBS  |
+Press a key for help on that key.          |    OPEN LINE    | RESET  |        |
+To exit, press the spacebar.               +-----------------+--------+--------+
+
+Each subtopic describes a key. HELP KEYPAD VT100 PF3, for example,
+describes PF3.
+
+3 PF1
+
+GOLD - (PF1)
+
+Selects the second function of the next key, which the diagram
+shows below the line in the box of the key. After GOLD, digits typed on
+the main keyboard are a count, which repeats the next key. DELETE and
+CTRL/U correct or cancel the count. GOLD and a letter perform the
+functions of GOLD A, GOLD D, and the other letters: press a letter key
+to see them.
+
+3 PF2
+
+HELP - (PF2)
+
+Displays the keypad diagram. Press a key for help on that key.
+
+3 PF3
+
+FNDNXT - (PF3)
+
+Searches for the search string again, in the current direction.
+
+FIND - (GOLD PF3)
+
+Prompts for a string to search for. To search in the current
+direction, end the string with ENTER. To search forward or backward,
+end it with ADVANCE or BACKUP. An empty string searches for the last
+string again.
+
+3 PF4
+
+DEL L - (PF4)
+
+Deletes the text from the cursor to the start of the next line,
+including the end of the line. UND L restores it.
+
+UND L - (GOLD PF4)
+
+Inserts the text that DEL L, DEL EOL, or CTRL/U deleted last, at the
+cursor.
+
+3 KP7
+
+PAGE - (7)
+
+Moves the cursor to the next page boundary in the current direction.
+A page boundary is a form feed, unless SET ENTITY PAGE specifies
+another string.
+
+COMMAND - (GOLD 7)
+
+Prompts for a line mode command, and runs it without leaving the
+screen. End the command with ENTER.
+
+3 KP8
+
+SECT - (8)
+
+Moves the cursor 16 lines in the current direction.
+
+FILL - (GOLD 8)
+
+Fills the lines of the select range to the wrap width.
+
+3 KP9
+
+APPEND - (9)
+
+Deletes the select range and adds its text to the end of the PASTE
+buffer.
+
+REPLACE - (GOLD 9)
+
+Deletes the select range and inserts the text of the PASTE buffer in
+its place.
+
+3 MINUS
+
+DEL W - (-)
+
+Deletes the text from the cursor to the start of the next word. UND W
+restores it.
+
+UND W - (GOLD -)
+
+Inserts the text that DEL W or LINEFEED deleted last, at the cursor.
+
+3 KP4
+
+ADVANCE - (4)
+
+Sets the direction to forward, toward the end of the buffer.
+
+BOTTOM - (GOLD 4)
+
+Moves the cursor to the end of the buffer.
+
+3 KP5
+
+BACKUP - (5)
+
+Sets the direction to backward, toward the start of the buffer.
+
+TOP - (GOLD 5)
+
+Moves the cursor to the start of the buffer.
+
+3 KP6
+
+CUT - (6)
+
+Deletes the select range and puts its text in the PASTE buffer, in
+place of the text that was there.
+
+PASTE - (GOLD 6)
+
+Inserts the text of the PASTE buffer at the cursor.
+
+3 COMMA
+
+DEL C - (,)
+
+Deletes the character at the cursor. UND C restores it.
+
+UND C - (GOLD ,)
+
+Inserts the character that DEL C or DELETE deleted last, at the
+cursor.
+
+3 KP1
+
+WORD - (1)
+
+Moves the cursor to the start of the next word in the current
+direction.
+
+CHNGCASE - (GOLD 1)
+
+Changes uppercase letters to lowercase and lowercase letters to
+uppercase. It changes the select range if there is one, the search
+string if the cursor is on it, and otherwise the character at the
+cursor.
+
+3 KP2
+
+EOL - (2)
+
+Moves the cursor to the end of the line, in the current direction.
+
+DEL EOL - (GOLD 2)
+
+Deletes the text from the cursor to the end of the line. UND L
+restores it.
+
+3 KP3
+
+CHAR - (3)
+
+Moves the cursor one character in the current direction.
+
+SPECINS - (GOLD 3)
+
+Inserts the character that has the code that you type as a count.
+Press GOLD, type the code on the main keyboard, and then press GOLD
+and SPECINS.
+
+3 ENTER
+
+ENTER
+
+Ends the text that a prompt asks for: a string for FIND, a command
+for COMMAND, or a definition for CTRL/K.
+
+SUBS - (GOLD ENTER)
+
+Replaces the search string at the cursor with the text of the PASTE
+buffer, and then searches for the next one. A count specifies that many
+replacements.
+
+3 KP0
+
+LINE - (0)
+
+Moves the cursor to the start of the next line in the current
+direction.
+
+OPEN LINE - (GOLD 0)
+
+Breaks the line at the cursor. The cursor stays where it is.
+
+3 PERIOD
+
+SELECT - (.)
+
+Marks the position of the cursor as one end of a select range. The
+cursor is the other end. CUT, APPEND, and other keys then work on the
+range.
+
+RESET - (GOLD .)
+
+Ends the select range, a count, and a definition that waits for its
+next key, and sets the direction to forward.
+
+3 UP
+
+UP-ARROW
+
+Moves the cursor to the line above. The cursor keeps its column if
+the line is long enough.
+
+3 DOWN
+
+DOWN-ARROW
+
+Moves the cursor to the line below. The cursor keeps its column if
+the line is long enough.
+
+3 RIGHT
+
+RIGHT-ARROW
+
+Moves the cursor one character to the right.
+
+3 LEFT
+
+LEFT-ARROW
+
+Moves the cursor one character to the left.
+
+3 DELETE
+
+DELETE
+
+Deletes the character before the cursor. UND C restores it.
+
+3 BACKSPACE
+
+BACKSPACE
+
+Moves the cursor to the start of the line, or to the start of the
+line before when the cursor is there already. CTRL/H is the same key.
+
+3 TAB
+
+TAB
+
+Inserts a tab. At the start of a line under SET TAB, it inserts the
+indentation of the tab level instead. CTRL/I is the same key.
+
+3 LINEFEED
+
+LINEFEED
+
+Deletes the text from the cursor back to the start of the word before
+it. UND W restores it. CTRL/J is the same key.
+
+3 RETURN
+
+RETURN
+
+Breaks the line at the cursor, and moves the cursor to the new line.
+CTRL/M is the same key.
+
+3 CTRL-A
+
+TAB COMPUTE - (CTRL/A)
+
+Sets the tab level from the column of the cursor. The column must be
+a multiple of the SET TAB size. GOLD A is the same.
+
+3 CTRL-D
+
+TAB DECREASE - (CTRL/D)
+
+Decreases the tab level by one. GOLD D is the same.
+
+3 CTRL-E
+
+TAB INCREASE - (CTRL/E)
+
+Increases the tab level by one. GOLD E is the same.
+
+3 CTRL-K
+
+DEFINE KEY - (CTRL/K)
+
+Prompts for a key, and then for its definition, which you end with
+ENTER. A keypad key that you press at the prompt inserts its own
+definition.
+
+3 CTRL-L
+
+FORM FEED - (CTRL/L)
+
+Inserts a form feed, which is a page boundary.
+
+3 CTRL-R
+
+REFRESH - (CTRL/R)
+
+Displays the screen again. GOLD R is the same.
+
+3 CTRL-T
+
+TAB ADJUST - (CTRL/T)
+
+Moves the lines of the select range by tab levels: one level, or the
+count that you type after GOLD. A minus sign in the count moves the
+lines to the left. GOLD T is the same.
+
+3 CTRL-U
+
+DELETE TO LINE START - (CTRL/U)
+
+Deletes the text from the cursor back to the start of the line. UND L
+restores it. GOLD U is the same.
+
+3 CTRL-W
+
+REFRESH - (CTRL/W)
+
+Displays the screen again. GOLD W is the same.
+
+3 CTRL-Z
+
+EXIT - (CTRL/Z)
+
+Returns to line mode. GOLD Z is the same.
+
+2 VT52
+
+govax does not support keypad mode on a VT52. HELP in hardcopy change
+mode displays the keypad of a VT52, and describes each key as the VT100
+subtopics do:
+
+                                         +--------+--------+--------+--------+
+                                         |        |        | DEL L  |   UP   |
+DELETE     Erase the character before    |  GOLD  |  HELP  |        |        |
+LINEFEED   Erase to the start of a word  |        |        | UND L  |REPLACE |
+BACKSPACE  Move to the start of the line +--------+--------+--------+--------+
+                                         |  PAGE  | FNDNXT | DEL W  |  DOWN  |
+CTRL/A     Set the tab level here        |        |        |        |        |
+CTRL/D     Decrease the tab level        |COMMAND |  FIND  | UND W  |  SECT  |
+CTRL/E     Increase the tab level        +--------+--------+--------+--------+
+CTRL/K     Define a key                  |ADVANCE | BACKUP | DEL C  | RIGHT  |
+CTRL/R     Display the screen again      |        |        |        |        |
+CTRL/T     Indent the select range       | BOTTOM |  TOP   | UND C  |SPECINS |
+CTRL/U     Erase to the start of a line  +--------+--------+--------+--------+
+CTRL/W     Display the screen again      |  WORD  |  EOL   |  CUT   |  LEFT  |
+CTRL/Z     Return to line mode           |        |        |        |        |
+                                         |CHNGCASE|DEL EOL | PASTE  | APPEND |
+                                         +--------+--------+--------+--------+
+                                         |      LINE       | SELECT | ENTER  |
+                                         |                 |        |        |
+                                         |    OPEN LINE    | RESET  |  SUBS  |
+Press a key for help on that key.        +-----------------+--------+--------+
+To exit, press the spacebar.

@@ -1,0 +1,21 @@
+1 JOURNAL
+
+EDT records what you type in a journal file while you edit. If the
+session ends before you leave EDT, for example because the line is
+lost, the journal file stays. EXIT and QUIT delete the journal file,
+unless you add the /SAVE qualifier.
+
+To recover the session, type the EDIT command that you typed before,
+and add the /RECOVER qualifier:
+
+    $ EDIT/EDT/RECOVER LETTER.TXT
+
+EDT reads the input file again, and then runs the commands and keys
+from the journal file. The files that the session read must still have
+the names and contents that they had. When the replay ends, you
+continue editing, and EDT adds to the same journal file.
+
+The journal file has the name of the input file and the file type JOU,
+in your default directory. To choose another name, use the /JOURNAL
+qualifier. To edit without a journal file, use /NOJOURNAL. A session
+started with /READ_ONLY writes no journal file.

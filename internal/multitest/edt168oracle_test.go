@@ -27,8 +27,8 @@ var edt168Theirs = map[string]string{
 	"edt168d S05": "the VAX's own setup (its directory left from a run before)",
 
 	"edt168b X01": "DEFK's key read: a line read, echoed, stands in until Phase 169's key reads (Decision 9)",
-	"edt168c Y06": "HELP's pages are EDT's help library's, Phase 171's (Decision 12)",
-	"edt168d Z06": "HELP's keypad diagram and pages are EDT's help library's, Phase 171's (Decision 12)",
+	"edt168c Y06": "HELP's diagram and pages are EDTHELP.HLB's text, govax's own words (Phase 166's Decision 11)",
+	"edt168d Z06": "HELP's diagram and pages are EDTHELP.HLB's text, govax's own words (Phase 166's Decision 11)",
 }
 
 // edt168Unset are the line numbers VMS left unset on a PASTE's last,

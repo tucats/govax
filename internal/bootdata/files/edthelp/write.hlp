@@ -1,0 +1,21 @@
+1 WRITE
+
+Writes lines to a new file. EDT continues in the same buffer.
+
+    WRITE file [=buffer] [range]
+
+Examples: WRITE PART1.TXT 1:100
+          WRITE NOTES.TXT =NOTES
+
+If you omit the range, WRITE writes the whole buffer. WRITE reports
+the name of the file and the number of lines in it. The current line
+stays the same.
+
+2 /SEQUENCE
+
+Writes a line number at the start of each record of the file.
+
+    WRITE file range /SEQUENCE[:initial[:increment]]
+
+Without values, WRITE writes the line numbers that EDT shows. With
+values, EDT numbers the lines from the initial number by the increment.

@@ -5,7 +5,9 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/tucats/govax/internal/bootdata"
 	"github.com/tucats/govax/internal/edt"
+	"github.com/tucats/govax/internal/help"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -437,6 +439,23 @@ func (f *edtFiles) Locate(spec, def string) (string, error) {
 	}
 
 	return found[0], nil
+}
+
+// OpenHelp opens EDT's help library (edt.HelpReader): the file name
+// names, SET HELP's. EDT's own library, SYS$HELP:EDTHELP.HLB, falls back
+// to govax's embedded copy when the file can't be read, as the other
+// utilities' libraries do (OpenHelpLibrary).
+func (f *edtFiles) OpenHelp(name string, standard bool) (help.Library, error) {
+	if standard {
+		return f.c.OpenHelpLibrary(name, bootdata.EDTHelpLibrary)
+	}
+
+	l, err := f.c.openHelpLibrary(name)
+	if err != nil {
+		return nil, err
+	}
+
+	return l.lib, nil
 }
 
 // journalType is a journal's type: its name is the input's name with it,

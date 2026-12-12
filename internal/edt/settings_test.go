@@ -7,8 +7,8 @@ import (
 
 // TestShowAtStart is testdata/edt167b's G01: every SHOW at a session's
 // start, and SHOW's errors. SHOW FILES names the command's file (here
-// LETTER.TXT), SHOW HELP the library EDT looks for until Phase 171 gives
-// it, and SHOW VERSION govax's own text (Phase 166's Decision 13).
+// LETTER.TXT), SHOW HELP the library's default name (the fake files find
+// no library file), and SHOW VERSION govax's own text (Phase 166's Decision 13).
 func TestShowAtStart(t *testing.T) {
 	t.Parallel()
 
@@ -63,7 +63,6 @@ func TestShowAtStart(t *testing.T) {
 		{"SHOW WRAP", said("nowrap")},
 		{"SHOW", caret(4, errParameter)},
 		{"SHOW NOSUCH", caret(5, errParameter)},
-		{"HELP", said(msgHelpMissing + "\n" + msgFileName + "SYS$HELP:EDTHELP.HLB")},
 	} {
 		steps = append(steps, typed(c.cmd, c.want))
 	}

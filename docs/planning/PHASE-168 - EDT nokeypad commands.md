@@ -1007,6 +1007,9 @@ case answers its question:
     Until Phase 171 gives it the help library, its pages are line mode
     HELP's message, and the oracle leaves Y06 out after HELP. (Z06:
     the space bar ends it, and govax's line read takes it as the key.)
+    *(Resolved in Phase 171: the pages are EDTHELP.HLB's, laid out as
+    Y06's and Z06's; the oracle still leaves Y06 and Z06 out, their text
+    being govax's.)*
 13. **XLATE** is "Invalid subcommand" at a terminal, with or without
     text (there is no calling program).
 14. **KS** going forward moves back one character: after a PASTE, onto
@@ -1033,7 +1036,7 @@ Y06 and Z06. Y04 and Z04 match but for a line number VMS left unset
   HELP *(key reads resolved in Phase 169, subtask 2)*.
 - Phase 170: key definitions (DEFK defines nothing yet; SHOW KEY's
   table). Phase 171: the help library for HELP's pages, and the
-  journal.
+  journal. *(Resolved in Phase 171.)*
 
 ## Progress log
 

@@ -63,8 +63,8 @@
 // REPLACE, RESEQUENCE, and /QUERY's questions; search.go SET SEARCH's
 // matchings, the search state, SUBSTITUTE, and SUBSTITUTE NEXT;
 // filecmds.go WRITE, INCLUDE, and PRINT; fill.go FILL and TAB ADJUST;
-// settings.go every SET and SHOW word, held in one Settings value, and
-// HELP's message; keys.go DEFINE KEY and SHOW KEY; output.go the display,
+// settings.go every SET and SHOW word, held in one Settings value;
+// help.go HELP, over the help library SET HELP names; keys.go DEFINE KEY and SHOW KEY; output.go the display,
 // with Appendix A's symbols for control and 8-bit codes.
 // internal/multitest's TestEDT167Oracle holds line mode to
 // testdata/edt167's captures.
@@ -132,8 +132,9 @@
 //   - prompts.go asks a definition's ?'text' prompts (FIND's "Search
 //     for:", COMMAND's "Command:") on the command row before it runs;
 //   - defk.go is Ctrl/K's dialogue (DEFK on the screen), and
-//     keypadhelp.go HELP's keypad diagram and pages, their text govax's
-//     own words.
+//     keypadhelp.go HELP's keypad diagram and pages, read from the help
+//     library (EDTHELP.HLB's KEYPAD topic), their text govax's own
+//     words.
 //
 // internal/multitest's TestEDT170Oracle holds the screens to
 // testdata/edt170's pictures; keypadmode_test.go and keys_test.go test

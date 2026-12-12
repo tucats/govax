@@ -1,0 +1,139 @@
+1 DEFINE
+
+Defines a key for keypad mode, or a buffer as a macro.
+
+2 KEY
+
+Assigns a definition to a key for keypad mode. The definition is a
+string of nokeypad commands that EDT runs when you press the key.
+
+    DEFINE KEY [GOLD] key-name AS "string"
+
+Examples: DEFINE KEY 7 AS "+PAR."
+          DEFINE KEY CONTROL E AS "EXT EXIT."
+          DEFINE KEY GOLD P AS "CUTSR PASTE."
+
+In keypad mode, you can also define a key with CTRL/K. SHOW KEY
+displays the definition of a key.
+
+3 KEY-NAME
+
+A key name is one of the following:
+
+    - A number that identifies a key of the keypad or an arrow. See
+      the VT100 subtopic.
+    - CONTROL and a letter, such as CONTROL E for CTRL/E.
+    - DELETE, for the DELETE key.
+    - FUNCTION and a number, for a function key. See the
+      FUNCTION-KEYS subtopic.
+    - After GOLD, any character except a digit or the minus sign,
+      such as GOLD P.
+
+Type the words GOLD, CONTROL, DELETE, and FUNCTION in full. To define
+BACKSPACE, LINEFEED, or TAB, define CONTROL H, CONTROL J, or
+CONTROL I. You can't define CTRL/C. The operating system uses some
+control keys, such as CTRL/O, CTRL/Q, CTRL/S, and CTRL/Y, so
+definitions of those keys have no effect.
+
+3 STRING
+
+The definition is a string of nokeypad commands in quotes. Separate
+the commands with spaces, but don't put a space inside a command.
+
+End the definition with a period to run it when you press the key.
+Without the period, EDT waits for you to press more keys, and runs the
+definition and those keys when you press ENTER. For example, a key
+defined as "+D" deletes the entity of the next key that you press.
+
+Put several commands in parentheses to repeat them all when you type a
+count with GOLD: "(+V D-C I|^Z)." Without the parentheses, a count
+repeats only the first command.
+
+To have the key prompt you, put ?'text' in the definition. EDT
+displays the text, and runs what you type as the rest of the
+definition.
+
+3 EXAMPLES
+
+To move to the next paragraph with keypad key 7:
+
+    DEFINE KEY 7 AS "+PAR."
+
+To leave EDT in one step with CTRL/E:
+
+    DEFINE KEY CONTROL E AS "EXT EXIT."
+
+To delete the select range and paste it back, keeping a copy in the PASTE
+buffer, with GOLD P:
+
+    DEFINE KEY GOLD P AS "CUTSR PASTE."
+
+To type nokeypad commands at a prompt with GOLD 3:
+
+    DEFINE KEY GOLD 3 AS "?'Nokeypad command: '."
+
+3 VT52
+
+govax does not support keypad mode on a VT52. The VT100 subtopic lists
+the numbers of the keys.
+
+3 VT100
+
+The keys of a VT100 keypad and its arrows have these numbers:
+
++-------+-------+-------+-------+       +-------+-------+-------+-------+
+|       |       |       |       |       |       |       |       |       |
+|   12  |   13  |   15  |   14  |       |  20   |   10  |   11  |   17  |
+|  UP   | DOWN  | LEFT  | RIGHT |       |  PF1  |  PF2  |  PF3  |  PF4  |
++-------+-------+-------+-------+       +-------+-------+-------+-------+
+                                        |       |       |       |       |
+Use the number of a key as its name.    |   7   |   8   |   9   |   18  |
+To define keypad key 7, for example,    |       |       |       |   -   |
+type:                                   +-------+-------+-------+-------+
+                                        |       |       |       |       |
+    DEFINE KEY 7 AS "string"            |   4   |   5   |   6   |   19  |
+                                        |       |       |       |   ,   |
+Put GOLD before the number to define    +-------+-------+-------+-------+
+the key that you press after GOLD:      |       |       |       |       |
+                                        |   1   |   2   |   3   |       |
+    DEFINE KEY GOLD 7 AS "string"       |       |       |       |       |
+                                        +-------+-------+-------+   21  |
+                                        |               |       | ENTER |
+                                        |       0       |  16   |       |
+                                        |               |   .   |       |
+                                        +---------------+-------+-------+
+
+3 FUNCTION-KEYS
+
+The keys of an LK201 keyboard that a VT100 doesn't have are function
+keys: F6 to F20 on the top row, and the six editing keys above the
+arrows. EDT names them FUNCTION and a number from 1 to 99. govax reads
+the keys of a VT100 only, so the definition of a function key has no
+effect.
+
+2 MACRO
+
+Defines a buffer as a macro. To run the macro, type its name as a line mode
+command. EDT runs each line of the buffer as a line mode command.
+
+    DEFINE MACRO name
+
+Example:
+
+    *DEFINE MACRO TIDY
+    *INSERT =TIDY
+    SET WRAP 65
+    FILL WHOLE
+    ^Z
+    *FIND =MAIN
+    *TIDY
+
+The name of the macro is the name of its buffer. You can define the
+macro before or after you put its commands in the buffer. To run a
+macro, type its name in full. If a macro has the name of a line mode
+command, the full name runs the macro, and an abbreviation still runs
+the command.
+
+If a command in a macro fails, EDT displays the error and continues
+with the next command. A macro can run another macro, but it can't
+enter change mode. CLEAR deletes the macro and its buffer.

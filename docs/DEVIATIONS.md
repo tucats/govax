@@ -3709,7 +3709,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     checks its name (Phase 171); HELP says what SET HELP says of a library it can't
     open, the library SYS$HELP:EDTHELP.HLB until Phase 171 provides it; SET HELP's
     missing library is named as parsed, SYS$HELP not translated (VMS showed
-    SYS$COMMON:[SYSHLP]); a long line breaks with CR LF CR at the terminal's own
+    SYS$COMMON:[SYSHLP]) *(Resolved in Phase 171: DEFINE MACRO makes macros, HELP
+    reads EDTHELP.HLB, and SET HELP names a library by its full name; the VAX's
+    SYS$COMMON is its own system root's)*; a long line breaks with CR LF CR at the terminal's own
     width and at 132, with CR LF at any other SET SCREEN width; Appendix A's 207 and
     221, printed `<I'>` and `<Y'>`, are taken as `<I">` and `<Y">`, its 162 as `<C/>`,
     its XB4 as `<XB4>`; PRINT writes symbols, with the numbers whatever SET NUMBERS
@@ -3720,7 +3722,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     command's specifiers for every command that takes one (FILL, INSERT, INCLUDE,
     PRINT, REPLACE, and WRITE were tried or chosen); `TestEDT167Oracle` doesn't
     replay SHOW VERSION, SHOW HELP's translated library, HELP, DUMP, or SET
-    TERMINAL/DEVICE_TYPE (its `skip` table says why for each).
+    TERMINAL/DEVICE_TYPE (its `skip` table says why for each). *(Resolved in Phase
+    171 for HELP: Z01's `H /ZZZ` is compared.)*
 - **Status**: open.
 
 ### [Phase 168] EDT's nokeypad commands and hardcopy change mode
@@ -3742,6 +3745,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     they read a key.)* HELP's pages are line mode HELP's message
     until Phase 171 gives it the help library, nor does leaving HELP write VMS's
     sequence (`<SI><ESC>G<ESC>H`). X01, Y06, and Z06 are listed as differing.
+    *(Resolved in Phase 171: hardcopy HELP writes the VT52 diagram and the keys'
+    pages in Y06's and Z06's layout, with VMS's sequences; their text is govax's,
+    so Y06 and Z06 still differ.)*
   - **CHANGE at a VT100 or VT52** is "Unrecognized command" until Phase 169 gives
     the screen; only hardcopy change mode runs. *(Resolved in Phase 169 for a VT100
     under SET NOKEYPAD; keypad mode is Phase 170's, and a VT52 is still refused.)*
@@ -3837,7 +3843,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     EDT Reference Manual's descriptions, not VMS's help. The titles of the
     control keys other than CTRL/A (the manual's names), of the minus, comma, and
     period keys' pages, and what a key with no page does (nothing) are
-    unconfirmed. After HELP the scrolling region stays the whole page until a
+    unconfirmed. *(Phase 171: the pages and the diagram are EDTHELP.HLB's KEYPAD
+    topic, and a key with no page is `No help available for that key`, as in
+    hardcopy change mode; see that phase's entry.)* After HELP the scrolling region stays the whole page until a
     scroll needs it, as VMS's pictures show; when VMS sets it again is
     unconfirmed.
   - **Rules no probe case reached**, chosen: GOLD or RESET inside a longer
@@ -3862,7 +3870,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
 ### [Phase 171] EDT's startup files, macros, journal, and HELP
 
 - **Where**: `internal/edt` (`startup.go`, `files.go`, `line.go`, `settings.go`,
-  `change.go`); `internal/dclcmd/edtfiles.go`; `internal/dclshell/commandio.go`. The
+  `change.go`, `help.go`, `keypadhelp.go`); `internal/dclcmd/edtfiles.go`;
+  `internal/dclshell/commandio.go`; `internal/bootdata/files/edthelp`. The
   phase is `docs/planning/PHASE-171 - EDT startup macros journal help.md`; its probe
   ran on VMS 7.1 (`testdata/edt171`, four captures), held by `internal/edt`'s
   `TestStartupProbe` (the startup cases, byte for byte) and multitest's
@@ -3913,4 +3922,16 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     picture the same: R06); a journal's key cut inside an escape sequence is joined
     to the next record's bytes; `$STATUS` after a missing journal's OPENIN is
     `%X1085109C`, the input's OPENIN (R03's was hidden).
+  - **EDTHELP.HLB's text** (subtask 6, Decisions 8 and 10): the topics and their
+    tree are VMS's (edt171c's LIBRARY/LIST and H02 to H04); the text is govax's own,
+    from the EDT Reference Manual, so HELP's output differs from VMS's in its words
+    and its number of lines. The keys' subtopics under KEYPAD VT100 (PF1, KP7,
+    CTRL-A, ...) are govax's; VMS's KEYPAD VT100 lists no subtopics.
+  - **HELP's rules no probe case reached** (subtask 6), chosen: on the screen, a
+    character with no page is `No help available for that key` (hardcopy's, Y06),
+    and a typed digit or minus sign `That key is not definable`; RETURN with no
+    diagram writes the message again; hardcopy HELP with a library that has no
+    diagram writes the message in its place; a keypad key's two parts in hardcopy
+    have two empty lines between them; HELP words with a comma in the first are
+    `Sorry, no documentation on` them.
 - **Status**: open.

@@ -28,7 +28,10 @@ import (
 // authentication.md, Decision 10), and so does SYSMAN's, SYSMANHELP.HLB
 // (docs/planning/PHASE-164 - disk quotas.md, Decision 6). DISKQUOTA's,
 // DISKQUOTAHELP.HLB, has one module, HELP, its commands topics below it
-// (Decision 14).
+// (Decision 14). EDT's, EDTHELP.HLB, has a module for each of its line mode
+// commands and topics, as VMS's has (docs/planning/PHASE-171 - EDT startup
+// macros journal help.md, Decision 8), its keypad diagrams and the keys'
+// pages under KEYPAD (Decision 10).
 const (
 	HelpLibrary            = "helplib.hlb"
 	HelpSourceDir          = "help"
@@ -40,6 +43,8 @@ const (
 	SysmanHelpSourceDir    = "sysmanhelp"
 	DiskquotaHelpLibrary   = "diskquotahelp.hlb"
 	DiskquotaHelpSourceDir = "diskquotahelp"
+	EDTHelpLibrary         = "edthelp.hlb"
+	EDTHelpSourceDir       = "edthelp"
 	helpSourceType         = ".hlp"
 	debugHelpLibraryName   = "DBG$HELP.HLB"
 )
@@ -64,6 +69,7 @@ var HelpLibraries = map[string]string{
 
 	SysmanHelpLibrary:    SysmanHelpSourceDir,
 	DiskquotaHelpLibrary: DiskquotaHelpSourceDir,
+	EDTHelpLibrary:       EDTHelpSourceDir,
 }
 
 // helpTime is the help libraries' creation, revision, and insertion time,

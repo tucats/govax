@@ -227,6 +227,10 @@ type session struct {
 	opts  Options
 	files FileSystem
 
+	// helpStandard says SET HELP's library is EDT's own,
+	// SYS$HELP:EDTHELP.HLB (help.go's HelpReader).
+	helpStandard bool
+
 	// input is the file read into MAIN, nil with no FileSystem.
 	input *InputFile
 

@@ -213,8 +213,8 @@ func (s *session) sectDefinition() string {
 // defineCommand is DEFINE KEY key AS "definition" and DEFINE MACRO name
 // (K01). A key's definition is kept for SHOW KEY and the keypad, every
 // key the manual says can't be defined included (testdata/edt170's K02:
-// CONTROL C, Y, and the rest were each taken and shown). DEFINE MACRO,
-// until Phase 171 gives macros, only checks its name.
+// CONTROL C, Y, and the rest were each taken and shown). DEFINE MACRO is
+// macro.go's.
 func (s *session) defineCommand(sc *scanner) (bool, *cmdError) {
 	sc.blanks()
 	at := sc.pos

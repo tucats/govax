@@ -12,8 +12,10 @@ $!  SYS$SYSROOT:[SYSHLP.SOURCES.AUTHORIZE]AUTHORIZE.HLP, a module for each of it
 $!  commands. SYS$HELP:SYSMANHELP.HLB, SYSMAN's HELP, is built the same way
 $!  from SYS$SYSROOT:[SYSHLP.SOURCES.SYSMAN]SYSMAN.HLP, and
 $!  SYS$HELP:DISKQUOTAHELP.HLB, DISKQUOTA's, from
-$!  SYS$SYSROOT:[SYSHLP.SOURCES.DISKQUOTA]DISKQUOTA.HLP. Each build is a new
-$!  version of the library.
+$!  SYS$SYSROOT:[SYSHLP.SOURCES.DISKQUOTA]DISKQUOTA.HLP.
+$!  SYS$HELP:EDTHELP.HLB, EDT's HELP, is built from the help files in
+$!  SYS$SYSROOT:[SYSHLP.SOURCES.EDT], a file for each topic. Each build is a
+$!  new version of the library.
 $!
 $!  To change govax's help, edit a help file and run this procedure. To
 $!  add help of your own, LIBRARY/HELP/INSERT a module into HELPLIB.HLB,
@@ -31,6 +33,7 @@ $ library/create/help dbg$help.hlb [.sources.debug]*.hlp
 $ library/create/help uafhelp.hlb [.sources.authorize]*.hlp
 $ library/create/help sysmanhelp.hlb [.sources.sysman]*.hlp
 $ library/create/help diskquotahelp.hlb [.sources.diskquota]*.hlp
+$ library/create/help edthelp.hlb [.sources.edt]*.hlp
 $ set default 'saved_default'
 $ write sys$output "The help libraries are built in SYS$HELP"
 $ exit

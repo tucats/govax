@@ -96,8 +96,9 @@ var entityNames = []string{"WORD", "SENTENCE", "PARAGRAPH", "PAGE"}
 // (unconfirmed: whether they may be shortened).
 var promptNames = []string{"LINE", "INSERT", "INSERTN", "QUERY", "KEYPAD", "NOKEYPAD", "HCCHANGE"}
 
-// defaultHelp is the help library EDT names when SYS$HELP:EDTHELP.HLB
-// can't be found (Phase 171 provides it).
+// defaultHelp is EDT's own help library, named so when the file can't be
+// found (a FileSystem with no HelpLocator, or a system without it); a
+// HelpReader may then open a copy of its own.
 const defaultHelp = "SYS$HELP:EDTHELP.HLB"
 
 // defaultSettings is the settings at a session's start, at a terminal of
@@ -586,8 +587,8 @@ func (s *session) showFiles(*scanner) (string, *cmdError) {
 	return "Input  File: " + s.opts.Input + "\nOutput File: " + out, nil
 }
 
-// HelpLocator is a FileSystem that can find a help library: SET HELP's
-// (and, from Phase 171, HELP's). Locate gives the library's full name, or
+// HelpLocator is a FileSystem that can find a help library: SET HELP's,
+// which HELP and the keypad's HELP read (help.go). Locate gives the library's full name, or
 // an IncludeError whose Name is the name it looked for.
 type HelpLocator interface {
 	Locate(spec, def string) (string, error)
@@ -598,7 +599,9 @@ const helpDefault = "SYS$HELP:.HLB"
 
 // setHelp is SET HELP file: the library must exist; if it doesn't, "Help
 // file could not be opened" and its name, the library kept (G02). SET
-// HELP with no file keeps the library too.
+// HELP with no file goes back to EDT's own library (testdata/edt171c's
+// H05: SET HELP after SET HELP SYS$HELP:HELPLIB, and SHOW HELP showed
+// EDTHELP.HLB again).
 func (s *session) setHelp(sc *scanner) *cmdError {
 	spec := fileSpec(sc)
 
@@ -607,6 +610,8 @@ func (s *session) setHelp(sc *scanner) *cmdError {
 	}
 
 	if spec == "" {
+		s.findHelp()
+
 		return nil
 	}
 
@@ -618,8 +623,17 @@ func (s *session) setHelp(sc *scanner) *cmdError {
 	}
 
 	s.set.Help = name
+	s.helpStandard = s.isDefaultHelp(name)
 
 	return nil
+}
+
+// isDefaultHelp reports whether name, a library SET HELP found, is EDT's
+// own library: SYS$HELP:EDTHELP.HLB's full name.
+func (s *session) isDefaultHelp(name string) bool {
+	def, err := s.locateHelp(defaultHelp)
+
+	return err == nil && strings.EqualFold(def, name)
 }
 
 // locateHelp finds a help library, giving its full name; when it can't,
@@ -896,25 +910,12 @@ func (s *session) tabShown() string {
 	return "tab size " + strconv.Itoa(s.set.Tab) + "; tab level " + strconv.Itoa(s.set.TabLevel)
 }
 
-// helpCommand is HELP [topic]: until Phase 171 gives EDT its help
-// library, what EDT says when its library can't be opened, as SET HELP
-// does (unconfirmed for HELP).
-func (s *session) helpCommand(sc *scanner) (bool, *cmdError) {
-	sc.pos = len(sc.text)
-	s.helpMessage()
-
-	return false, nil
-}
-
-// helpMessage is what HELP says with no help library: that it is missing,
-// and its name.
-func (s *session) helpMessage() {
-	s.write(msgHelpMissing + "\n" + msgFileName + s.set.Help + "\n")
-}
-
-// findHelp makes SET HELP's library at a session's start
-// SYS$HELP:EDTHELP.HLB's full name, if it is there.
+// findHelp makes SET HELP's library EDT's own, SYS$HELP:EDTHELP.HLB, by
+// its full name if it is there: at a session's start, and for SET HELP
+// with no file.
 func (s *session) findHelp() {
+	s.set.Help, s.helpStandard = defaultHelp, true
+
 	if name, err := s.locateHelp(defaultHelp); err == nil {
 		s.set.Help = name
 	}

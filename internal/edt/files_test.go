@@ -1,11 +1,17 @@
 package edt
 
 import (
+	"errors"
+	"io/fs"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 
+	"github.com/tucats/govax/internal/bootdata"
 	"github.com/tucats/govax/internal/edt/buffer"
+	"github.com/tucats/govax/internal/help"
+	"github.com/tucats/govax/internal/lbr"
 )
 
 // fakeFiles is a FileSystem with one input, which keeps the requests to
@@ -24,6 +30,44 @@ type fakeFiles struct {
 	includes     map[string][]string
 	commands     map[string][]string
 	commandsRead []string
+
+	// help is the library OpenHelp opens, EDTHELP.HLB's built-in copy
+	// if nil; noHelp says it opens none.
+	help   help.Library
+	noHelp bool
+}
+
+// OpenHelp is HelpReader's: f.help, or EDTHELP.HLB.
+func (f *fakeFiles) OpenHelp(string, bool) (help.Library, error) {
+	switch {
+	case f.noHelp:
+		return nil, errors.New("no help library")
+	case f.help != nil:
+		return f.help, nil
+	}
+
+	return edtHelpLibrary()
+}
+
+// edtHelp is EDTHELP.HLB's built-in copy, read once.
+var edtHelp = sync.OnceValues(func() (*lbr.Library, error) {
+	data, err := fs.ReadFile(bootdata.FS, bootdata.EDTHelpLibrary)
+	if err != nil {
+		return nil, err
+	}
+
+	return lbr.Open(data)
+})
+
+// edtHelpLibrary opens EDTHELP.HLB's built-in copy afresh: a Library keeps
+// the modules it has parsed, and the tests run in parallel.
+func edtHelpLibrary() (help.Library, error) {
+	l, err := edtHelp()
+	if err != nil {
+		return nil, err
+	}
+
+	return help.NewLBRLibrary(l), nil
 }
 
 func (f *fakeFiles) Open(spec string) (*InputFile, error) {

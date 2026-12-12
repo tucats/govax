@@ -1,0 +1,22 @@
+1 HELP
+
+To display help on a topic, type HELP and the topic. To narrow the
+help to part of a topic, add a subtopic, and then a subtopic of that:
+
+    HELP topic subtopic subsubtopic...
+
+Each topic is one of the following:
+
+    - A name, such as a command, a qualifier, or a setting.
+    - The wildcard symbol (*), which matches every topic at its level.
+
+Examples: HELP SUBSTITUTE NEXT
+          HELP SET WRAP
+          HELP CH
+
+You can abbreviate a topic. HELP then displays every topic that the
+abbreviation matches. HELP alone displays this text and the list of
+topics. SET HELP chooses the help library that HELP reads, and SHOW
+HELP displays its name.
+
+In keypad mode, press PF2 for help on the keys of the keypad.

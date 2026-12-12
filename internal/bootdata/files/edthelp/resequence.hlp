@@ -1,0 +1,21 @@
+1 RESEQUENCE
+
+Assigns new line numbers to lines.
+
+    RESEQUENCE [=buffer] [range] [/SEQUENCE[:initial[:increment]]]
+
+Examples: RESEQUENCE
+          RESEQUENCE 10:20 /SEQUENCE:100:10
+
+If you omit the range, RESEQUENCE numbers the whole buffer from 1 by 1.
+The new numbers must stay above the number of the line before the
+range, and below the number of the line after it. If they don't,
+RESEQUENCE reports an error and changes nothing.
+
+2 /SEQUENCE
+
+Specifies the first number and the increment.
+
+    RESEQUENCE range /SEQUENCE[:initial[:increment]]
+
+The initial number and the increment are 1 unless you specify them.

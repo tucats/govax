@@ -1,0 +1,46 @@
+1 SUBSTITUTE
+
+Replaces one string with another.
+
+    SUBSTITUTE/string-1/string-2/ [=buffer] [range]
+
+Examples: SUBSTITUTE/teh/the/
+          SUBSTITUTE/Smith/Smythe/ WHOLE
+          S"/usr/"/home/" REST
+
+In place of the slash, you can use any character except a letter, a
+digit, or a percent sign as the delimiter. If you omit the range, SUBSTITUTE
+replaces the first match in the current line. With a range, it replaces
+every match in each line of the range. SUBSTITUTE displays each line
+that it changes, and then reports the number of substitutions. SET
+SEARCH controls how strings match.
+
+2 /BRIEF[:n]
+
+Displays only the first characters of each line that SUBSTITUTE
+changes: 10 characters, or the number that you specify.
+
+    SUBSTITUTE/string-1/string-2/ range /BRIEF[:n]
+
+2 /NOTYPE
+
+Displays no changed lines. SUBSTITUTE still reports the number of
+substitutions.
+
+2 NEXT
+
+Replaces the next match after the last one.
+
+    SUBSTITUTE NEXT [/string-1/string-2/]
+
+SUBSTITUTE NEXT searches from the place after the last replacement in
+the current line, and then in the lines after it. It displays the
+changed line, which becomes the current line. If you omit the strings,
+it uses the strings of the last SUBSTITUTE command. You can abbreviate
+SUBSTITUTE NEXT to S N, or to N.
+
+2 /QUERY
+
+Asks you about each match before SUBSTITUTE replaces it. Answer Y to
+replace it, N to skip it, A to replace it and every match after it, or
+Q to stop.

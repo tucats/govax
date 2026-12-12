@@ -1,0 +1,19 @@
+1 MOVE
+
+Moves lines to another place.
+
+    MOVE [=buffer] [range-1] TO [=buffer] [range-2]
+
+Examples: MOVE 10:20 TO END
+          MOVE . TO =SAVE
+
+MOVE deletes the lines from range-1 and inserts them before the first
+line of range-2. If you omit range-1, MOVE moves the current line. If
+you omit range-2, MOVE inserts the lines before the current line. MOVE
+reports how many lines it moved. When range-2 is in another buffer, EDT
+moves to that buffer.
+
+2 /QUERY
+
+Asks you about each line before MOVE moves it. Answer Y to move the
+line, N to skip it, A to move it and every line after it, or Q to stop.

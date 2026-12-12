@@ -1,0 +1,13 @@
+1 REPLACE
+
+Deletes lines and inserts new lines in their place.
+
+    REPLACE [=buffer] [range] [;text]
+
+Examples: REPLACE 3;Derry, NH 03038
+          REPLACE 7:9
+
+If you omit the range, REPLACE replaces the current line. With ;text,
+REPLACE inserts that one line. Without it, EDT enters the insert state:
+type the new lines, and then press CTRL/Z to end. REPLACE reports how
+many lines it deleted, and then displays the line after the new lines.

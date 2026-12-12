@@ -10,12 +10,15 @@ import (
 // character is the key, Return an empty line, and what follows it is
 // typed ahead, shown after the next C* prompt as the driver echoes it and
 // run (testdata/edt168b's X01, where DEFK took HELP's H and ELP ran).
-// HELP reads keys until the space bar, each other key its page, for now
-// line mode HELP's message.
+// HELP reads keys until the space bar: the VT52 diagram first and for
+// Return, each other key its page (edt168c's Y06, edt168d's Z06).
 func TestChangeKeys(t *testing.T) {
 	t.Parallel()
 
-	help := "\r\n" + msgHelpMissing + "\n" + msgFileName + defaultHelp + "\n"
+	kh := testKeyHelpOf("VT52")
+	diagram := "\n" + hardcopyClear + strings.Join(kh.diagram, "\n") + "\n\r"
+	goldA, _ := kh.page("GOLD A")
+	leave := hardcopyReset + "\x0f\x1bG\n"
 
 	runTranscript(t, letterLines, "\r    1       Dear Pat,\n", []step{
 		typed("SET TERMINAL HCPY", ""),
@@ -24,13 +27,32 @@ func TestChangeKeys(t *testing.T) {
 		typed("HL", "\r\n\a"+errNotDefinable+"\n[D]ear Pat,\n\rC*L\n\r[T]he meeting is on Tuesday afternoon\n"),
 		typed("DEFK", "\r"+msgPressKey+"\n"),
 		typed("", "\r\n\a"+errNotDefinable+"\n[T]he meeting is on Tuesday afternoon\n"),
-		typed("HELP", help),
-		typed("a L", help+"[T]he meeting is on Tuesday afternoon\n\rC*L\n\r[i]n the second floor room.\n"),
-		typed("HELP", help),
-		typed("", help),
-		typed(" ", "\r[i]n the second floor room.\n"),
+		typed("HELP", "\r"+diagram),
+		typed("a L", "\r\n"+hardcopyReset+hardcopyPage(goldA)+leave+
+			"[T]he meeting is on Tuesday afternoon\n\rC*L\n\r[i]n the second floor room.\n"),
+		typed("HELP", "\r"+diagram),
+		typed("", "\r\n"+hardcopyReset+diagram),
+		typed("3", "\r\n"+hardcopyReset+errNotDefinable+"\n\n"+strings.Join(helpFooter, "\n")+"\n"),
+		typed(" ", "\r"+leave+"[i]n the second floor room.\n"),
 		typed("EX", ""),
 	})
+}
+
+// TestHardcopyPage is a key's page in hardcopy change mode, as Z06 laid
+// out GOLD A's: the title with two blanks before the key, dashes under
+// the function, the text, two empty lines, and the lines at the foot.
+func TestHardcopyPage(t *testing.T) {
+	t.Parallel()
+
+	got := hardcopyPage([]helpPage{{title: "TAB COMPUTE - (GOLD A)", text: []string{"Sets the tab level."}}})
+	want := "\nTAB COMPUTE  (GOLD A)\n-----------\nSets the tab level.\n\n\n" +
+		"To return to the keypad diagram, press the return key\n" +
+		"To exit from HELP, press the spacebar\n" +
+		"For help on any other keypad key, press the key\n"
+
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
 }
 
 // TestChangeAtVT100 is CHANGE at a VT52, whose screen govax hasn't:
@@ -96,7 +118,8 @@ func TestChangeKeyReads(t *testing.T) {
 	}{
 		{msgPressKey, 2},
 		{errNotDefinable, 1},
-		{msgHelpMissing, 3},
+		{hardcopyClear, 2},
+		{"TAB COMPUTE  (GOLD A)", 1},
 		{"CTRL/C ignored", 1},
 	} {
 		if got := strings.Count(out, want.text); got != want.n {

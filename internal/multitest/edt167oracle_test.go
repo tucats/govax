@@ -32,14 +32,17 @@ var edt167Skip = map[string]edtSkip{
 	"*": {[]string{`TYPE "DUMP`, `TYPE "SET TERMINAL/DEVICE_TYPE`},
 		"DUMP's layout and the files' allocation, and SET TERMINAL's sequence on the VAX, aren't EDT's"},
 	"edt167b G01": {[]string{`TYPE "SHOW HELP"`, `TYPE "SHOW VERSION"`},
-		"SHOW VERSION is govax's (Phase 166's Decision 13); EDTHELP.HLB is Phase 171's"},
-	"edt167b G02": {[]string{`TYPE "SHOW HELP"`, `TYPE "SET HELP MYHELP"`},
-		"EDTHELP.HLB is Phase 171's; SYS$HELP is shown untranslated (DEVIATIONS.md)"},
-	"edt167b Z01": {[]string{`TYPE "H /ZZZ"`, `TYPE "HE /ZZZ"`},
-		"HELP's library is Phase 171's"},
+		"SHOW VERSION is govax's (Phase 166's Decision 13); " + edt167SysCommon},
+	"edt167b G02": {[]string{`TYPE "SHOW HELP"`, `TYPE "SET HELP MYHELP"`}, edt167SysCommon},
 	"edt167b Z02": {[]string{`TYPE "SHOW VE"`, `TYPE "SHOW VERS"`, `TYPE "SHOW H"`},
-		"SHOW VERSION is govax's (Phase 166's Decision 13); EDTHELP.HLB is Phase 171's"},
+		"SHOW VERSION is govax's (Phase 166's Decision 13); " + edt167SysCommon},
 }
+
+// edt167SysCommon is why SHOW HELP isn't compared: the VAX found
+// EDTHELP.HLB in SYS$COMMON:[SYSHLP], SYS$SYSROOT being a search list of
+// SYS$SPECIFIC and SYS$COMMON, while govax's SYS$SYSROOT is one
+// directory tree, so the library's name differs in that word alone.
+const edt167SysCommon = "the system root's directories aren't EDT's (SYS$COMMON on the VAX, SYS$SYSROOT at govax)"
 
 // TestEDT167Oracle runs the probe's scripts at govax and compares.
 func TestEDT167Oracle(t *testing.T) {

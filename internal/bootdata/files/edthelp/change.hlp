@@ -1,0 +1,366 @@
+1 CHANGE
+
+Leaves line mode for change mode, where you edit with the cursor.
+
+    CHANGE [=buffer] [range] [;nokeypad-commands]
+
+Examples: CHANGE
+          CHANGE 25
+          CHANGE "Dear" ;3W
+
+The cursor starts at the first line of the range, or after the string
+for a string range. Without a range, it starts at the current line.
+Nokeypad commands after a semicolon run once the cursor is in place.
+
+The change mode that CHANGE enters depends on the terminal and on SET
+KEYPAD. At a VT100, CHANGE enters keypad mode, or nokeypad mode under
+SET NOKEYPAD. Under SET TERMINAL HCPY, it enters hardcopy change mode.
+To return to line mode, press CTRL/Z in keypad mode, or type EX in
+nokeypad mode.
+
+2 ENTITIES
+
+An entity is a unit of text that nokeypad commands move over and work
+on. A count before it repeats it, and a sign specifies the direction:
++3W is three words forward. Without a sign, the current direction
+applies.
+
+    C       a character
+    W       a word, to the start of the next word
+    BW, EW  to the start or the end of a word
+    L       a line, to the start of the next line
+    BL, EL  to the start or the end of a line
+    NL      to the start of the next line
+    SEN     a sentence (BSEN and ESEN for the start and the end)
+    PAR     a paragraph (BPAR and EPAR)
+    PAGE    a page (BPAGE and EPAGE)
+    BR, ER  the start or the end of the buffer
+    SR      the select range
+    V       a line up or down, keeping the column
+    "text"  a string, to the place where EDT finds it
+
+SET ENTITY specifies what ends a word, a sentence, a paragraph, and a
+page.
+
+2 HARDCOPY
+
+Hardcopy change mode is change mode on a terminal that can't edit a
+screen, or under SET TERMINAL HCPY. EDT displays the current line with
+the character at the cursor in brackets, and prompts C* for nokeypad
+commands:
+
+    C*3W
+    The shipment [l]eft Maynard on Tuesday.
+
+Type EX to return to line mode.
+
+2 KEYPAD
+
+Keypad mode is the default change mode at a VT100. EDT displays the
+text on the screen, and you edit with the keys of the keypad, the
+arrows, and the control keys. Press PF2 for a diagram of the keypad
+and help on each key. Press CTRL/Z to return to line mode. SET
+NOKEYPAD selects nokeypad mode for CHANGE instead.
+
+2 NOKEYPAD
+
+Nokeypad mode displays the text on the screen, as keypad mode does, but
+you edit by typing nokeypad commands at the bottom of the screen. Press
+RETURN to run the commands that you typed. Type EX to return to line
+mode. SET NOKEYPAD selects nokeypad mode for CHANGE, and SET KEYPAD
+returns to keypad mode.
+
+2 SUBCOMMANDS
+
+The commands of nokeypad mode and hardcopy change mode, and of the
+definitions of keys. Most of them work on an entity:
+
+    [+|-][count]command[+|-][count]entity
+
+Examples: 3W          moves 3 words
+          D+2L        deletes 2 lines forward
+          CHGU-W      changes the word before the cursor to uppercase
+          I Hello^Z   inserts Hello
+
+Type several commands on one line, with or without spaces between
+them. Don't put a space inside a command.
+
+3 ADV
+
+Sets the direction to forward, toward the end of the buffer.
+
+3 APPEND
+
+Deletes an entity and adds its text to the end of a buffer.
+
+    APPEND[+|-][count]entity[=buffer]
+
+The buffer is PASTE unless you name another.
+
+3 ASC
+
+Inserts the character that has a code from 0 to 255, before the
+cursor.
+
+    [code]ASC
+
+Example: 12ASC inserts a form feed. ASC alone inserts a null character.
+
+3 BACK
+
+Sets the direction to backward, toward the start of the buffer.
+
+3 BELL
+
+Rings the bell of the terminal.
+
+3 CHGC
+
+Changes uppercase letters to lowercase, and lowercase to uppercase,
+from the cursor to the end of an entity.
+
+    CHGC[+|-][count]entity
+
+3 CHGL
+
+Changes the letters from the cursor to the end of an entity to
+lowercase.
+
+    CHGL[+|-][count]entity
+
+3 CHGU
+
+Changes the letters from the cursor to the end of an entity to
+uppercase.
+
+    CHGU[+|-][count]entity
+
+3 CLSS
+
+Clears the search string.
+
+3 CUT
+
+Deletes an entity and puts its text in a buffer, in place of the text
+that was there.
+
+    CUT[+|-][count]entity[=buffer]
+
+The buffer is PASTE unless you name another. CUTSR deletes the select
+range.
+
+3 D
+
+Deletes the text from the cursor to the end of an entity.
+
+    D[+|-][count]entity
+
+Examples: DW, D3L, D-C, DEL
+
+UNDC, UNDW, and UNDL restore the last character, word, or line that
+you deleted.
+
+3 DATE
+
+Inserts the date and the time before the cursor.
+
+3 DEFK
+
+Asks you to press a key, and then asks for its definition. DEFK does
+what DEFINE KEY does, with the key pressed instead of named.
+
+3 DESEL
+
+Ends the select range.
+
+3 DLWC
+
+Changes each uppercase letter that the cursor moves over to lowercase,
+until DMOV or DUPC.
+
+3 DMOV
+
+Stops the case changes of DLWC and DUPC.
+
+3 DUPC
+
+Changes each lowercase letter that the cursor moves over to uppercase,
+until DMOV or DLWC.
+
+3 EX
+
+Returns to line mode. The line of the cursor becomes the current line.
+
+3 EXT
+
+Runs line mode commands without leaving change mode.
+
+    EXT line-mode-commands
+
+Examples: EXT SET SEARCH EXACT
+          EXT EXIT
+
+Separate several line mode commands with semicolons.
+
+3 FILL
+
+Fills the lines that an entity covers to the wrap width, as the FILL
+line mode command does.
+
+    FILL[+|-][count]entity
+
+Example: FILLSR
+
+3 HELP
+
+Displays the keypad diagram. Press a key for help on that key, and
+press the space bar to return.
+
+3 I
+
+Inserts text before the cursor.
+
+    I text^Z
+
+Type ^Z, the circumflex and Z, or press CTRL/Z, to end the text. In
+nokeypad mode, I without ^Z continues the insert until you press
+CTRL/Z.
+
+3 KS
+
+Changes where PASTE leaves the cursor. Type it right after PASTE, as
+PASTEKS. Going forward, the cursor ends on the last character of the
+text. Going backward, it ends on the first character.
+
+3 MOVE
+
+An entity alone moves the cursor. It is the move command.
+
+    [+|-][count]entity
+
+Examples: L, 3W, -4C, "text", BR
+
+3 PASTE
+
+Inserts the text of a buffer before the cursor.
+
+    PASTE[=buffer]
+
+The buffer is PASTE unless you name another.
+
+3 QUIT
+
+Ends the session without writing a file, as the QUIT line mode command
+does.
+
+    QUIT [/SAVE]
+
+3 R
+
+Deletes an entity and then inserts text in its place.
+
+    R[+|-][count]entity text^Z
+
+Example: RW new^Z
+
+3 REF
+
+Clears the screen and displays it again.
+
+3 S
+
+Replaces a string with another at the next place where EDT finds it.
+
+    S/string-1/string-2/
+
+Example: S/teh/the/
+
+3 SEL
+
+Starts a select range at the cursor. Move the cursor to its other end.
+
+3 SHIFT
+
+Shifts the screen 8 columns to the left or the right, to show long
+lines.
+
+    [count]SHL
+    [count]SHR
+
+3 SSEL
+
+Finds a string and sets the select range to it.
+
+    SSEL"string"
+
+3 SN
+
+Repeats the last S command at the next place.
+
+3 TAB
+
+Inserts the indentation of the tab level at the start of a line, or a
+tab character elsewhere. Without SET TAB, TAB inserts a tab character.
+
+3 TADJ
+
+Moves the lines that an entity covers by tab levels: one level, or the
+count. A minus sign before the count moves them to the left. Without
+SET TAB, TADJ only moves the cursor.
+
+    [-][count]TADJ[count]entity
+
+Example: 2TADJSR moves the lines of the select range 2 levels right.
+
+3 TC
+
+Sets the tab level from the column of the cursor. The column must be a
+multiple of the SET TAB size.
+
+3 TD
+
+Decreases the tab level by one.
+
+3 TGSEL
+
+Ends the select range if there is one, or starts one at the cursor.
+
+3 TI
+
+Increases the tab level by one.
+
+3 TOP
+
+Moves the line of the cursor to the top of the screen.
+
+3 UNDELETE
+
+Restores the text that the last delete of its kind removed, before the
+cursor.
+
+    UNDC    the last character deleted
+    UNDW    the last word deleted
+    UNDL    the last line deleted
+
+3 XLATE
+
+Passes text to a program that calls EDT. EDT run by the EDIT command
+has no such program, so govax reports XLATE as an invalid subcommand.
+
+3 ()
+
+Parentheses group commands to repeat them together.
+
+    count(commands)
+
+Example: 3(I*^Z L) puts an asterisk at the start of 3 lines.
+
+3 ^
+
+The circumflex and a character insert the control character, before
+the cursor.
+
+    ^character
+
+Example: ^G inserts CTRL/G, the bell character. In a key definition,
+^Z ends text that I or R inserts.

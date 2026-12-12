@@ -1,0 +1,172 @@
+1 RANGE
+
+A range names the lines that a line mode command works on. It can be
+one line, several lines in a row, or a list of lines. Most commands
+accept a buffer before the range, as in TYPE =NOTES 1:5. When you omit
+the range, most commands use the current line.
+
+Some forms of a range:
+
+    .              the current line
+    25             line 25
+    "text"         the next line that contains text
+    BEGIN, END     the first line, or the end of the buffer
+    10:20          lines 10 through 20
+    10 FOR 5       5 lines, starting at line 10
+    WHOLE          every line of the buffer
+    REST, BEFORE   the lines from the current line on, or before it
+    ALL "text"     every line that contains text
+    1,5,9          lines 1, 5, and 9
+
+2 ALL
+
+Names the lines of a range that contain a string.
+
+    [range] ALL "string"
+
+Example: TYPE BEGIN:50 ALL "error"
+
+If you omit the range, ALL searches the whole buffer.
+
+2 AND
+
+Names the lines of each range, in the order that you type them.
+
+    range AND range
+    range,range
+
+Examples: DELETE 3 AND 7 AND 10
+          TYPE 1,5,9
+
+2 BEGIN
+
+Names the first line of the buffer.
+
+Example: INSERT BEGIN
+
+2 BEFORE
+
+Names every line before the current line.
+
+Example: DELETE BEFORE
+
+2 BUFFER
+
+Names a buffer, before the range or in place of it.
+
+    =buffer [range]
+
+Example: TYPE =NOTES 1:5
+
+When you name a buffer without a range, most commands use the whole
+buffer. FIND =buffer moves to the buffer, and creates it if it doesn't
+exist. A buffer name starts with a letter, and can contain letters,
+digits, and the underscore.
+
+2 DOT
+
+A period names the current line.
+
+Example: COPY . TO END
+
+2 END
+
+Names the end of the buffer, the place after the last line. TYPE
+displays it as [EOB].
+
+Example: INSERT END
+
+2 FOR
+
+Names a number of lines, starting with the first line of a range.
+
+    range FOR n
+    range # n
+
+Example: TYPE 10 FOR 5
+
+2 LAST
+
+Names the line that was current before you last moved to another
+buffer.
+
+Example: FIND LAST
+
+2 MINUS
+
+Names the line a number of lines above another.
+
+    [range]-n
+    [range]-"string"
+
+Examples: TYPE -3
+          TYPE "Lunch"-1
+
+A minus sign alone names the line above the current line. A minus sign
+before a string searches backward from the current line.
+
+2 NUMBER
+
+A number names the line with that number, such as 25 or 25.1. If no
+line has the number, TYPE displays the next line, and the other
+commands do nothing.
+
+Example: TYPE 25
+
+2 ORIGINAL
+
+ORIGINAL line numbers were a feature of early versions of EDT. EDT
+reports that it no longer supports them.
+
+2 PLUS
+
+Names the line a number of lines below another.
+
+    [range]+n
+
+Examples: TYPE +3
+          WRITE PART.TXT . THRU +10
+
+A plus sign alone names the line below the current line.
+
+2 REST
+
+Names the lines from the current line to the end of the buffer.
+
+Example: TYPE REST
+
+2 SELECT
+
+Names the select range of keypad or nokeypad mode. In line mode there
+is no select range.
+
+2 STRING
+
+A string in quotes names the next line, from the current line on, that
+contains the string. Use double or single quotes.
+
+    "string"
+    'string'
+    -"string"
+
+Examples: TYPE "Dear"
+          DELETE -'draft'
+
+A minus sign before the string searches backward. SET SEARCH controls
+how strings match.
+
+2 THRU
+
+Names the lines from the first line of one range through the first line
+of another.
+
+    range THRU range
+    range:range
+
+Example: DELETE 25 THRU END
+
+2 WHOLE
+
+Names every line of the buffer.
+
+Example: TYPE WHOLE

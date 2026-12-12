@@ -1,0 +1,20 @@
+1 DELETE
+
+Deletes lines.
+
+    DELETE [=buffer] [range]
+
+Examples: DELETE
+          DELETE 5:10
+          DELETE ALL "DRAFT"
+
+If you omit the range, DELETE deletes the current line. DELETE reports
+how many lines it deleted, and then displays the line after them, which
+becomes the current line. When the range is in another buffer, EDT
+moves to that buffer.
+
+2 /QUERY
+
+Asks you about each line before DELETE deletes it. Answer Y to delete
+the line, N to keep it, A to delete it and every line after it, or Q
+to stop.

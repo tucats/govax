@@ -444,9 +444,8 @@ func defkVerb(s *session, _ *nkCommand) *nkError {
 
 // helpVerb is HELP: the keypad's help, read key by key until the space
 // bar (Decision 12; edt168c's Y06): Return shows the keypad's diagram, any
-// other key its page. On the screen it is the diagram and its pages
-// (keypadhelp.go); in hardcopy change mode, until Phase 171 gives it
-// EDT's help library, each is line mode HELP's message.
+// other key its page. On the screen it is the diagram and its pages drawn
+// (keypadhelp.go's keypadHelp); in hardcopy change mode, hardcopyHelp.
 func helpVerb(s *session, _ *nkCommand) *nkError {
 	if s.onScreen() {
 		s.keypadHelp()
@@ -454,13 +453,7 @@ func helpVerb(s *session, _ *nkCommand) *nkError {
 		return nil
 	}
 
-	for {
-		s.write("\n")
-		s.helpMessage()
+	s.hardcopyHelp()
 
-		key, ok := s.readKey("")
-		if !ok || key == " " {
-			return nil
-		}
-	}
+	return nil
 }
