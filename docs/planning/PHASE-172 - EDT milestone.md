@@ -1,6 +1,6 @@
 # Phase 172 — EDT: the milestone and close-out
 
-**Status:** in progress (subtasks 1 to 5 done 2026-12-12).
+**Status:** in progress (subtasks 1 to 6 done 2026-12-12).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -167,8 +167,9 @@ keeps the command's format and qualifiers and points to section 13.
 4. **The chapter** as A.6.
 5. **Milestone 5 runs over real SSH** (`internal/sshline`'s test
    client), not multitest's lines, since the milestone says SSH; the
-   bound for the third user is generous (2 s a command), the point being
-   that EDT's waits don't hold the CPU.
+   bound for the third user is generous (5 s a command, in the host's
+   time, so that a loaded host running the whole suite doesn't fail it),
+   the point being that EDT's waits don't hold the CPU.
 
 ## Subtasks
 
@@ -184,7 +185,7 @@ keeps the command's format and qualifiers and points to section 13.
    hand-worked screens, held by `TestEDT172Sizes`. (done 2026-12-12)
 5. **The probe of the unconfirmed rules**: `edt172p.script` (A.4), tried
    against govax, ready for the simh VAX. (done 2026-12-12)
-6. **Recovery and concurrency** (milestones 4 and 5).
+6. **Recovery and concurrency** (milestones 4 and 5). (done 2026-12-12)
 7. **EDT as the default editor** (Phase 166, Decision 14): the default
    of `vax.editor.default` becomes `EDT`; its help, SHOW EDITOR,
    USERS-GUIDE.md, and the tests that relied on a bare EDIT running the
@@ -210,7 +211,7 @@ Subtasks 1 to 3 are done: the survey, its decisions, and the subtasks
 rewritten; the oracles' lists of cases that differ checked for stale
 entries; SET PROMPT's strings used; the milestone's scripts written and
 run at govax; the probe of the unconfirmed rules written and run at
-govax. Subtask 6 is next. Subtasks 10 and 11 need the author: two
+govax; milestones 4 and 5 held by tests. Subtask 7 is next. Subtasks 10 and 11 need the author: two
 runs on the simh VAX, and the hands-on check.
 
 ## Progress log
@@ -283,3 +284,22 @@ runs on the simh VAX, and the hands-on check.
   of a macro's buffer ending the macro; SET SEARCH's `E` refused as
   ambiguous). With `vax/edt172p.capture` the test compares each case,
   S01 to P04 and P09 by their text, the screen cases by their pictures.
+- Subtask 6, recovery and concurrency. **Milestone 4**: multitest's
+  `TestEDT172Recover` types a keypad session on SORT.FOR's first 18
+  lines (GOLD 3 LINE, two lines cut and pasted at the end, a line typed
+  at the top, FIND, DEL L, DEL EOL and text, GOLD COMMAND's
+  `S/LIST/ITEMS/ WHOLE`, Ctrl/W) once whole under `/NOJOURNAL`, EXIT to
+  WHOLE.FOR; then the first half again, the line hung up, and
+  `EDIT/EDT/RECOVER` replaying the journal before the second half is
+  typed, EXIT to RECOVERED.FOR. The two files are the same, the keys'
+  work is in them, and EXIT deleted the journal. **Milestone 5**:
+  sshline's `TestSSHTwoEditors`: ALICE and BOB, SSH clients, in EDT's
+  keypad mode, and CAROL at DCL; five rounds, each sending a line of
+  text, LINE, and Ctrl/W to both editors and a `WRITE SYS$OUTPUT` to
+  CAROL at once. CAROL's reply came in well under the bound each
+  round (the whole test takes under a second), and each editor's EXIT
+  wrote the file its keys make. Ctrl/W is there because the screen
+  draws a typed character at a time, so the words show whole only in a
+  row drawn whole. My first expectation of the files missed that text
+  typed at `[EOB]` is a line of its own (edt170's I01), so RETURN there
+  leaves an empty line: govax was right, the expectation is fixed.
