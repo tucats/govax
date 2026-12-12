@@ -23,7 +23,7 @@ Nothing is copied to the VAX.
 | ---- | ------------- |
 | `edt169.script` | The first half: the first screen and the bytes going in and out; scrolling; the arrow keys and V; SET CURSOR and SET LINES; TOP and PAGE TOP |
 | `edt169b.script` | The second half: long lines (truncated and wrapped), SHL and SHR, SET SCREEN, the select range, the command line and its messages, EXT's output, the insert state, deletes, SET TEXT, keypad mode's way in and out, Ctrl/Y |
-| `vax/edt169.capture` | The first half's capture (not yet run) |
+| `vax/edt169.capture` | The first half's capture (2026-12-12) |
 | `vax/edt169b.capture` | The second half's capture (not yet run) |
 
 ## Running it

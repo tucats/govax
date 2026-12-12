@@ -301,12 +301,125 @@ The scaling rules (Decision 6's TOP, PAGETOP, SET CURSOR's default, and
 whether SECT scales) are to be written from the run's answers to
 questions 2, 4, and 5, with subtasks 2 to 9 rewritten after them.
 
+## The probe's run (2026-12-12)
+
+The author ran `edt169.script` on the simh VAX (VMS 7.1, EDT V3.12-03).
+The capture is `testdata/edt169/vax/edt169.capture`, and it has no
+failed wait. Rows below are counted from 1, as the pictures count them.
+The cursor's line in the window is counted from 0, as SET CURSOR counts
+it.
+
+### The first half: the layout, scrolling, SET CURSOR, SET LINES, TOP
+
+- **The layout** (W01). The window is rows 1 to 22, which are also the
+  scrolling region (`ESC [;22r`). The command line is row 23, and
+  messages are on row 24. Both are in reverse video, and both are empty
+  while EDT waits for a command.
+- **The command line.**
+  - EDT echoes each key itself, in reverse video on row 23 (`ESC [7m
+    ESC [23H` and the key).
+  - RETURN clears rows 23 and 24 (`ESC [23H ESC [J`) before the
+    command runs.
+  - A message goes on row 24 in reverse video, and the command line is
+    left as typed: "Advance past bottom of buffer", "Backup past top of
+    buffer", and "Numeric value illegal" from EXT. The next command
+    clears both rows.
+- **One line of EXT's output** goes on row 24 like a message, with no
+  "Press return to continue": `7:14` after EXT SHOW CURSOR (W06). The
+  RETURN typed after it was an empty command line, which only cleared
+  rows 23 and 24.
+- **Going in.** CHANGE sends `ESC \ ESC < ESC [?6l ESC [m ESC )0
+  ESC [4l`, then `ESC [H ESC [?3l` (80 columns), `ESC [;22r`, `ESC [H
+  ESC >` (the keypad numeric), and `ESC [J`. Then it writes the window's
+  lines, each ended by CR LF, and addresses the cursor. An empty line is
+  skipped with a cursor address (`ESC [6H`). Before CHANGE from line
+  mode, `ESC [2A ESC [J ESC [22A` clears line mode's last output (W01's
+  second CHANGE).
+- **Going out.** EX echoes `EX` on row 23. It then sets the region to
+  the whole screen (`ESC [;24r ESC [m`), goes to row 24, and sends LF,
+  which scrolls the whole screen up a line. Line mode's prompt `CR *`
+  follows on row 24. The window's text is left on the screen. QUIT does
+  the same and then sends line mode's leaving sequence (Phase 166's
+  Decision 15).
+- **Where CHANGE puts the cursor's line** (W02, W03). Its line goes on
+  row 8, the line SET CURSOR's top (7) names, unless that would put the
+  window above line 1 or `[EOB]` above row 22:
+  - line 30 had line 23 at the top, and CHANGE 12 had line 5;
+  - CHANGE 58 had line 40 at the top, with the cursor on row 19 and
+    `[EOB]` on row 22;
+  - CHANGE END had `[EOB]` on row 22;
+  - a short file, or an empty buffer, starts at row 1.
+  A string range puts the cursor after the string (`CHANGE "Line 45"`
+  at column 8).
+- **Scrolling** (W04, W05, W06). After each command line, if the
+  cursor's line is below SET CURSOR's bottom, the window moves down
+  until it is on that line; if above the top, up until it is on that
+  line. Two limits come after that: the window's top is never above
+  line 1, and `[EOB]` is never above the window's last row.
+  - Steps of one line and jumps of 10 and 20 alike leave the cursor on
+    row 15 going down and row 8 going up, at 7:14.
+  - With SET CURSOR 1:20, the cursor stops on rows 2 and 21; with 9:11,
+    on 10 and 12; with 0:21, on 1 and 22.
+  - EXT SET CURSOR 9:11, with the cursor on row 4 (line 5, the window
+    from line 2), moved the window to line 1 at once (the cursor on row
+    5). So the rule is applied after every command line, not only on a
+    move.
+  - Near the ends, the limits win. From line 48, `10L` reached line 58,
+    on row 19, with line 40 at the top; at line 1 the cursor can be on
+    any row above the top line.
+  - The arrows act at once, with no RETURN, and are scrolled by the
+    same rule. An arrow's error goes on row 24 with nothing on row 23.
+    UP and DOWN keep V's column (Phase 168).
+- **The bytes of a scroll.**
+  - Going down, EDT scrolls one line at a time: `ESC [22H` and LF, then
+    the new line.
+  - Going up, it scrolls with `ESC M` at row 1 and writes the line.
+  - When the new window doesn't overlap the old one (`40L` from line
+    20), it rewrites every row, each ended by `ESC [K`.
+  - The cursor is moved by relative steps (`ESC [nA`, `ESC [nB`).
+  - These bytes are recorded but needn't be matched (Decision 7).
+- **SET LINES** (W06).
+  - The region and the window shrink to that many rows, and the rows
+    below are cleared.
+  - SET CURSOR is pulled in: the bottom becomes the lines less one if it
+    was more, and the top becomes the bottom if it was more. So 7:14
+    became 7:9 at 10 lines and 7:7 at 8, and stayed 7:7 at 22. This is
+    the manual's `7:7`, and Phase 167's G02 (0:21 to 0:9) fits it too.
+  - govax's `setLines` makes the top one less than the bottom (6:7),
+    which is wrong. With 7:7 the cursor is held on row 8.
+  - SET LINES 23 is "Numeric value illegal". So is SET CURSOR 5:22.
+  - SET LINES 1 sets no region (`ESC [;1r` is no region to a VT100). The
+    cursor is on row 1, each L scrolling.
+  - Changing SET LINES applies the rule to the new window size at once.
+    Back at 22 lines, the window from line 54 moved up to line 40, so
+    that `[EOB]` was on row 22.
+- **TOP** (W07).
+  - TOP puts the cursor's line at the window's top only if the window
+    stays full, the line's number plus the lines less one at most
+    `[EOB]`'s. In NUM.TXT (60 lines, `[EOB]` 61), line 40 went to the
+    top, with `[EOB]` on row 22, and line 41 didn't move.
+  - Where it can't, TOP does nothing, and gives no message. The
+    window is then the one the line's moves gave (`BR 40L TOP` left
+    line 41 on row 15). At `[EOB]` it does nothing. Under SET LINES 5
+    the same rule holds with 4 for 21 (line 57 to the top, 58 not).
+  - The cursor keeps its column.
+  - **A line TOP put at the top stays there**: after `10L TOP` the moves
+    L, 5L, and -3L left line 11 at the top, the cursor on rows 2, 7, and
+    4. That is above SET CURSOR's top, which would otherwise have
+    scrolled the window. What ends this hold the run doesn't show.
+- **PAGE and TOP** (W08). PAGETOP is PAGE and then TOP, with TOP's rule:
+  the form feed at line 12 went to the top, and the one at line 40 (11
+  lines from the end) didn't. The manual's "more than 22 lines" is the
+  same rule. A form feed shows as `<FF>`, and the cursor after it is in
+  column 5.
+
 ## Where things stand
 
 Subtask 1 is begun. The survey is written, and the probe
-(`testdata/edt169`) is written and checked. The next step is the
-author's run of both scripts on the simh VAX. After it come the scaling
-rules, the decisions, and subtasks 2 to 9 rewritten.
+(`testdata/edt169`) is written and checked. The first half's run is
+read and written up above. The second half (`edt169b.script`) is still
+to be read. After it come the scaling rules, the decisions, and
+subtasks 2 to 9 rewritten.
 
 ## Progress log
 
@@ -329,3 +442,10 @@ rules, the decisions, and subtasks 2 to 9 rewritten.
   - Both scripts parse (582 and 847 statements). MKFILES.COM ran on
     govax and wrote NUM.TXT, PAGES.TXT, and LONG.TXT as intended.
   - Waiting for the author's run on the simh VAX.
+- The author ran `edt169.script`: `vax/edt169.capture`, no failed wait.
+  Read it, its 144 screens summarized by command, cursor, and rows.
+  Wrote "The first half" of the probe's run: the layout, the command
+  line and messages, the bytes going in and out, where CHANGE puts the
+  line, the scrolling rule and its limits, SET LINES' pull on SET
+  CURSOR (7:7, which `setLines` gets wrong), TOP's rule and its hold,
+  and PAGETOP as PAGE and TOP.
