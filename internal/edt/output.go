@@ -256,3 +256,37 @@ var mcsGraphics = func() (t [256]string) {
 
 	return t
 }()
+
+// cursorText is the cursor's line as hardcopy change mode shows it (the
+// phase doc's "The probe's run", 1, and edt168c's Y07): the line's text
+// with the cursor's character in brackets, `<CR>` in them for its
+// terminator, and SET TEXT END's text alone, with no brackets added, at
+// the buffer's end. A tab is expanded from the column the output has
+// reached, the "[" before it counted ("[" and seven blanks and "]" for a
+// tab in column 0). The line isn't broken at the width here.
+func (s *session) cursorText(w walker, p pos) string {
+	t, ok := w.text(p.line)
+	if !ok {
+		return s.symbols(s.set.TextEnd, 0)
+	}
+
+	var out strings.Builder
+
+	for i := 0; i < len(t); i++ {
+		if i == p.col {
+			out.WriteByte('[')
+		}
+
+		out.WriteString(s.symbols(t[i:i+1], out.Len()))
+
+		if i == p.col {
+			out.WriteByte(']')
+		}
+	}
+
+	if p.col >= len(t) {
+		out.WriteString("[<CR>]")
+	}
+
+	return out.String()
+}

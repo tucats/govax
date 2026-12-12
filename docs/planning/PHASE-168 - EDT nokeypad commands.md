@@ -1,6 +1,6 @@
 # Phase 168 — EDT: nokeypad commands and hardcopy change mode
 
-**Status:** planned 2026-12-11; subtasks 1 and 2 done 2026-12-11 (`edt168d.script`, a short fourth part, waits for its run); subtask 3 next.
+**Status:** planned 2026-12-11; subtasks 1 to 3 done 2026-12-11 (`edt168d.script`, a short fourth part, waits for its run); subtask 4 next.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -67,7 +67,7 @@ nothing visible in hardcopy change mode and are finished in Phase 169.
    - The prompt form and GOLD refused, but kept in the grammar for
      Phase 170's key definitions.
    - Tests: P01 and P02, command by command.
-3. **The cursor and the entities** (Decisions 2, 4, 5).
+3. **The cursor and the entities** (Decisions 2, 4, 5). (done 2026-12-11)
    - The cursor in each buffer, and the direction.
    - The entity table from M01 to M07 and Y01 and Y02: C, L, V (with
      its column kept), BL, EL, NL, W, BW, EW, SEN, BSEN, ESEN, PAR,
@@ -1025,3 +1025,31 @@ meanwhile, its questions marked unconfirmed.
     any of it runs (unconfirmed). A bad name after `=` is "Invalid
     subcommand" (unconfirmed). GOLD, RESET, and `?'text'` are refused
     here; Phase 170 reads them in key definitions.
+- Subtask 3 done.
+  - `cursor.go`: the cursor as a place (`pos`) in the stream of lines
+    and terminators, and the entity table, each row an entity's motions
+    and its way (the direction, or always forward or back). `nkrun.go`:
+    the engine's state, the verb table (ADV, BACK, DLWC, DUPC, DMOV so
+    far), the move command, counts, V's kept column, string searches,
+    the letters passed over under DLWC and DUPC, and the cursor across
+    line mode (`fromLineMode`, `nkLeave`, `nkEnter`). `output.go`'s
+    `cursorText` is the line with the bracketed cursor.
+  - `probe_test.go` replays the captures' change-mode steps against the
+    engine, the message and line after each: M01 to M07, P01 (to its S),
+    P02, Y01, Y02, and Y03 (to CHANGE with a range) all match VMS.
+  - **Backward to the top.** A backward word, sentence, or paragraph
+    motion that finds no start before the cursor goes to the top, and
+    errs only if no boundary lies at or before the cursor: `-DW` from
+    `fox[I]t` erred and DBW from `quick [f]ox` didn't (D01); BPAR from
+    column 3 of the first line erred, from the first paragraph's
+    terminator and the second's start it didn't (M05, Y02). The top
+    bounds a page, so BPAGE errs only from the top. Unconfirmed beyond
+    those cases.
+  - **`"x"BACK` and `"x"ADV`** are one command: the search goes that
+    way, and the direction is set only if the string is found (M02's and
+    M07's failed `"Delta"BACK` and `"paragraph"BACK`, after which C and
+    `""` went forward).
+  - Unconfirmed, as no case shows them: V's column counts characters,
+    not display columns; EL from the last terminator goes to `[EOB]`;
+    under SET SEARCH END a forward search begins one past the cursor as
+    under BEGIN, and a backward one finds a match ending before it.

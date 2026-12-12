@@ -1,0 +1,430 @@
+package edt
+
+import "github.com/tucats/govax/internal/edt/buffer"
+
+// This file runs the nokeypad commands nokeypad.go reads, against the
+// buffers at the cursor cursor.go keeps: the engine under hardcopy change
+// mode and, in Phase 169, the screen modes (the phase doc's Decision 1).
+// Each verb is a row of nkVerbTable; the move command, an entity alone,
+// is nkMove.
+
+// nkState is the nokeypad engine's state in a session.
+type nkState struct {
+	// back is BACK's direction; ADV, the first, is forward.
+	back bool
+
+	// col is the cursor's column in the current buffer's current line,
+	// which is the cursor's line (Decision 2).
+	col int
+
+	// vcol is V's column, kept from the first V of a run of them (vrun)
+	// and forgotten after any other command (the manual's V).
+	vcol int
+	vrun bool
+
+	// found is where the last string search found its string.
+	found foundString
+
+	// left is where the cursor was when change mode last went back to
+	// line mode, and leftOK says it did.
+	left   *buffer.Buffer
+	leftAt int
+	leftOK bool
+
+	// caseMode is DLWC's or DUPC's change of the letters later moves pass
+	// over, caseKeep after DMOV.
+	caseMode caseChange
+}
+
+// caseChange is a change of letters' case.
+type caseChange int
+
+const (
+	caseKeep caseChange = iota
+	caseToLower
+	caseToUpper
+	caseToggle
+)
+
+// The messages a motion that runs past an end gives (M01).
+const (
+	errPastBottom = "Advance past bottom of buffer"
+	errPastTop    = "Backup past top of buffer"
+)
+
+// nkVerb is a verb's run, given the command as read.
+type nkVerb func(s *session, c *nkCommand) *nkError
+
+// nkVerbTable is the verbs the engine runs, by name; a verb that isn't
+// here yet is "Invalid subcommand".
+var nkVerbTable map[string]nkVerb
+
+func init() {
+	nkVerbTable = map[string]nkVerb{
+		"ADV":  func(s *session, _ *nkCommand) *nkError { s.nk.back = false; return nil },
+		"BACK": func(s *session, _ *nkCommand) *nkError { s.nk.back = true; return nil },
+		"DLWC": func(s *session, _ *nkCommand) *nkError { s.nk.caseMode = caseToLower; return nil },
+		"DUPC": func(s *session, _ *nkCommand) *nkError { s.nk.caseMode = caseToUpper; return nil },
+		"DMOV": func(s *session, _ *nkCommand) *nkError { s.nk.caseMode = caseKeep; return nil },
+	}
+}
+
+// cursor is the current buffer's walker and the cursor in it.
+func (s *session) cursor() (walker, pos) {
+	b := s.buffers.Current()
+	w := walker{s: s, b: b}
+
+	return w, w.clamp(pos{b.Current(), s.nk.col})
+}
+
+// placeCursor puts the cursor at p in w's buffer: its line the buffer's
+// current line.
+func (s *session) placeCursor(w walker, p pos) {
+	w.b.SetCurrent(p.line)
+	s.nk.col = p.col
+}
+
+// direction is the way a command goes: the entity's own way, else its
+// sign, else the command's, else ADV's or BACK's (Y01: BACK +C goes
+// forward).
+func (s *session) direction(way, entSign, cmdSign int) int {
+	switch {
+	case way != 0:
+		return way
+	case entSign != 0:
+		return entSign
+	case cmdSign != 0:
+		return cmdSign
+	case s.nk.back:
+		return -1
+	}
+
+	return 1
+}
+
+// nkLine runs a command line's commands until the first error, which it
+// returns.
+func (s *session) nkLine(text string) *nkError {
+	r := newNKReader(text, s.readBuf)
+
+	for {
+		cmd, err := r.next()
+		if err != nil || cmd == nil {
+			return err
+		}
+
+		if err := s.nkRun(cmd); err != nil {
+			return err
+		}
+	}
+}
+
+// nkRun runs one command: a repeat group's commands count times, the move
+// command, or a verb.
+func (s *session) nkRun(c *nkCommand) *nkError {
+	if c.verb == "(" {
+		for range max(c.count, 1) {
+			for i := range c.group {
+				if err := s.nkRun(&c.group[i]); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	}
+
+	vertical := c.verb == "" && c.ent.name == "V"
+
+	var err *nkError
+
+	if c.verb == "" {
+		err = s.nkMove(c)
+	} else if run := nkVerbTable[c.verb]; run != nil {
+		err = run(s, c)
+	} else {
+		err = &nkError{nkErrSubcommand}
+	}
+
+	if !vertical {
+		s.nk.vrun = false
+	}
+
+	return err
+}
+
+// nkMove is the move command: the cursor moved by the entity, the letters
+// passed over changed under DLWC or DUPC.
+func (s *session) nkMove(c *nkCommand) *nkError {
+	w, p := s.cursor()
+
+	q, err := s.nkTarget(w, p, c.ent, c.sign)
+
+	s.passOver(w, p, q)
+	s.placeCursor(w, q)
+
+	return err
+}
+
+// nkTarget is where the entity takes the cursor from p: n of it the way
+// the command goes, stopping at an end with the error (Decision 4).
+func (s *session) nkTarget(w walker, p pos, ent nkEntity, cmdSign int) (pos, *nkError) {
+	n := ent.count
+	if n < 0 {
+		n = 1
+	}
+
+	if ent.isString {
+		dir := s.direction(ent.way, ent.sign, cmdSign)
+
+		q, err := s.stringTarget(w, p, ent.str, n, dir)
+		if err == nil && ent.way != 0 {
+			s.nk.back = ent.way < 0
+		}
+
+		return q, err
+	}
+
+	if ent.name == "V" {
+		return s.verticalTarget(w, p, n, s.direction(0, ent.sign, cmdSign))
+	}
+
+	row := entityTable[ent.name]
+	dir := s.direction(row.way, ent.sign, cmdSign)
+
+	step := row.fwd
+	if dir < 0 {
+		step = row.back
+	}
+
+	for range n {
+		q, ok := step(w, p)
+		p = q
+
+		if !ok {
+			return p, pastEnd(dir)
+		}
+	}
+
+	return p, nil
+}
+
+// pastEnd is the error of a motion that ran past the end it went to.
+func pastEnd(dir int) *nkError {
+	if dir < 0 {
+		return &nkError{errPastTop}
+	}
+
+	return &nkError{errPastBottom}
+}
+
+// verticalTarget is V: n lines on at the column the run of V began at.
+func (s *session) verticalTarget(w walker, p pos, n, dir int) (pos, *nkError) {
+	if !s.nk.vrun {
+		s.nk.vcol, s.nk.vrun = p.col, true
+	}
+
+	for range n {
+		var ok bool
+
+		if dir < 0 {
+			p, ok = verticalBack(w, p, s.nk.vcol)
+		} else {
+			p, ok = verticalFwd(w, p, s.nk.vcol)
+		}
+
+		if !ok {
+			return p, pastEnd(dir)
+		}
+	}
+
+	return p, nil
+}
+
+// passOver changes the case of the letters between p and q, the cursor's
+// move, under DLWC or DUPC (C01: -L from a line's start lowered the line
+// above; a move over only a terminator changes nothing).
+func (s *session) passOver(w walker, p, q pos) {
+	if s.nk.caseMode == caseKeep {
+		return
+	}
+
+	if q.before(p) {
+		p, q = q, p
+	}
+
+	w.changeCase(p, q, s.nk.caseMode)
+}
+
+// changeCase changes the case of the letters from p up to q.
+func (w walker) changeCase(p, q pos, how caseChange) {
+	for line := p.line; line <= q.line; line++ {
+		t, ok := w.text(line)
+		if !ok {
+			return
+		}
+
+		from, to := 0, len(t)
+		if line == p.line {
+			from = min(p.col, len(t))
+		}
+
+		if line == q.line {
+			to = min(q.col, len(t))
+		}
+
+		if from >= to {
+			continue
+		}
+
+		b := []byte(t)
+		for i := from; i < to; i++ {
+			b[i] = caseOf(b[i], how)
+		}
+
+		w.b.SetText(line, string(b))
+	}
+}
+
+// caseOf is c in the case how gives: the Multinational set's letters too.
+func caseOf(c byte, how caseChange) byte {
+	switch {
+	case how == caseToLower, how == caseToggle && isCapital(c):
+		return lowerMCS(c)
+	case how == caseToUpper, how == caseToggle && isSmall(c):
+		if isSmall(c) {
+			return c - 0x20
+		}
+	}
+
+	return c
+}
+
+// stringTarget is a string entity: the nth match on from p, the way dir
+// goes, the cursor on the match (SET SEARCH BEGIN) or after it (END). The
+// string becomes the search string, found or not; "" is the search
+// string again (M07). Short of n matches, the cursor is on the last one
+// found, with "String was not found".
+func (s *session) stringTarget(w walker, p pos, str string, n, dir int) (pos, *nkError) {
+	if str == "" {
+		str = s.searchString
+	}
+
+	s.searchString = str
+
+	if str == "" {
+		return p, &nkError{errNotFound}
+	}
+
+	at := p
+
+	for i := range n {
+		m, ok := s.findFrom(w, at, str, dir)
+		if !ok {
+			if i == 0 {
+				return p, &nkError{errNotFound}
+			}
+
+			return at, &nkError{errNotFound}
+		}
+
+		s.nk.found = foundString{buf: w.b, at: m, end: pos{m.line, m.col + len(str)}}
+
+		at = m
+		if s.set.Search.end {
+			at = s.nk.found.end
+		}
+	}
+
+	return at, nil
+}
+
+// foundString is where the last string search found its string, which
+// CHGCSR's chart reads (strings.go).
+type foundString struct {
+	buf     *buffer.Buffer
+	at, end pos
+}
+
+// findFrom finds str from p: forward, its first place starting after p
+// (M07: "o" from `[f]ox` finds `f[o]x`); backward, its last place ending
+// before p. Strings don't cross lines.
+func (s *session) findFrom(w walker, p pos, str string, dir int) (pos, bool) {
+	if dir > 0 {
+		col := p.col + 1
+
+		for line := p.line; ; line++ {
+			t, ok := w.text(line)
+			if !ok {
+				return p, false
+			}
+
+			if col <= len(t) {
+				if at := s.index(t, str, col); at >= 0 {
+					return pos{line, at}, true
+				}
+			}
+
+			col = 0
+		}
+	}
+
+	// Under BEGIN the match starts before p; under END, where the cursor
+	// is after the last match, it ends before p (unconfirmed).
+	cut := p.col - 1 + len(str)
+	if s.set.Search.end {
+		cut = p.col - 1
+	}
+
+	for line := p.line; line >= 0; line-- {
+		t, ok := w.text(line)
+		if ok {
+			if line == p.line {
+				t = t[:max(0, min(len(t), cut))]
+			}
+
+			if at := s.lastIndex(t, str); at >= 0 {
+				return pos{line, at}, true
+			}
+		}
+	}
+
+	return p, false
+}
+
+// fromLineMode runs line mode's commands from change mode (EXT, and a
+// stay in line mode between EX and CHANGE): the cursor keeps its column
+// if they leave the cursor's line current in the same buffer, and is at
+// the start of the current line otherwise (edt168c's Y03).
+func (s *session) fromLineMode(run func()) {
+	b := s.buffers.Current()
+	line := b.Current()
+
+	run()
+
+	if nb := s.buffers.Current(); nb != b || nb.Current() != line {
+		s.nk.col = 0
+	}
+}
+
+// nkLeave notes where the cursor is as change mode goes back to line
+// mode (EX, Ctrl/Z).
+func (s *session) nkLeave() {
+	b := s.buffers.Current()
+	s.nk.left, s.nk.leftAt, s.nk.leftOK = b, b.Current(), true
+}
+
+// nkEnter is CHANGE with no range: the cursor keeps its column if line
+// mode left current the line change mode left it on, and is at the
+// current line's start otherwise (Y03: EX, TYPE ., CHANGE kept it; EX,
+// FIND 5, CHANGE didn't).
+func (s *session) nkEnter() {
+	b := s.buffers.Current()
+
+	if !s.nk.leftOK || s.nk.left != b || s.nk.leftAt != b.Current() {
+		s.nk.col = 0
+	}
+
+	s.nk.leftOK = false
+}
+

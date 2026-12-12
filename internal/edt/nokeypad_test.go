@@ -53,6 +53,13 @@ func nkShown(c nkCommand) string {
 
 		if c.ent.isString {
 			b.WriteString(`"` + c.ent.str + `"`)
+
+			switch c.ent.way {
+			case 1:
+				b.WriteString("ADV")
+			case -1:
+				b.WriteString("BACK")
+			}
 		} else {
 			b.WriteString(c.ent.name)
 		}
@@ -209,7 +216,10 @@ func TestNKReader(t *testing.T) {
 		{`''`, []string{`""`}, ""},
 		{`'it''s'`, []string{`"it"`, `"s"`}, ""},
 		{`"a""b"`, []string{`"a"`, `"b"`}, ""},
-		{`"x"BACK`, []string{`"x"`, "BACK"}, ""},
+		{`"x"BACK`, []string{`"x"BACK`}, ""},
+		{`"x"ADV C`, []string{`"x"ADV`, "C"}, ""},
+		{`"x" BACK`, []string{`"x"`, "BACK"}, ""},
+		{`"x"BL`, []string{`"x"`, "BL"}, ""},
 		{`"unclosed`, []string{`"unclosed"`}, ""},
 		{`" lead"`, []string{`" lead"`}, ""},
 		{`SSEL"str"`, []string{"SSEL{str}"}, ""},

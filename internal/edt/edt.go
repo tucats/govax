@@ -159,6 +159,9 @@ type session struct {
 	// stays, which "^" at a nokeypad line's end takes (nokeypad.go).
 	readBuf []byte
 
+	// nk is the nokeypad engine's state (nkrun.go).
+	nk nkState
+
 	// lead is what goes before EDT's next output, or its next prompt, at
 	// a terminal (output.go): a CR after a line read, CR LF after a read
 	// a Ctrl/C cancelled, nothing once written.

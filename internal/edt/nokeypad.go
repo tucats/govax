@@ -143,6 +143,12 @@ type nkEntity struct {
 	// search string again ("" or '').
 	isString bool
 	str      string
+
+	// way is the direction a move to a string gives with ADV or BACK
+	// right after it ("x"BACK), 0 for none: the search goes that way,
+	// and the direction is set to it if the string is found (M02: after
+	// a failed "Delta"BACK, C still went forward).
+	way int
 }
 
 // nkCommand is one command as read.
@@ -277,6 +283,15 @@ func (r *nkReader) command() (*nkCommand, *nkError) {
 	case c == '"' || c == '\'':
 		cmd.ent = nkEntity{sign: cmd.sign, count: cmd.count, isString: true, str: r.quoted()}
 		cmd.sign, cmd.count = 0, -1
+
+		switch save := r.pos; r.longest(nkWords) {
+		case "ADV":
+			cmd.ent.way = 1
+		case "BACK":
+			cmd.ent.way = -1
+		default:
+			r.pos = save
+		}
 
 		return cmd, nil
 
