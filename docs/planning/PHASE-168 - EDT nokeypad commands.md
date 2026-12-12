@@ -1,6 +1,6 @@
 # Phase 168 — EDT: nokeypad commands and hardcopy change mode
 
-**Status:** planned 2026-12-11; subtask 1 done 2026-12-11 (`edt168c.script` waits for its run); subtask 2 next.
+**Status:** planned 2026-12-11; subtask 1 done 2026-12-11 (`edt168d.script`, a short fourth part, waits for its run); subtask 2 next.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -50,7 +50,7 @@ nothing visible in hardcopy change mode and are finished in Phase 169.
 
 1. **The survey and its probe** (`testdata/edt168`, in hardcopy change
    mode on the simh VAX, where the cursor shows as text). (done
-   2026-12-11; `edt168c.script`, the third part, waits for its run)
+   2026-12-11; `edt168d.script`, a fourth part, waits for its run)
 2. **The parser** (Decision 3): a reader that gives one command at a
    time.
    - The command's parts: the sign (the last one wins), the count (0 to
@@ -593,7 +593,8 @@ most of it.
 - **The circumflex.** `^c` inserts the control character, with a count
   (`3^A`). The letter's case doesn't matter (`^z`). `^[` is ESC, and
   `^?` is code 255 (`<XFF>`). `^` alone at the line's end inserted a
-  `^Z` after a `^z` command; `edt168c`'s Y06 asks why.
+  `^Z` after a `^z` command; `edt168c`'s Y06 asks why. *(Y06: the
+  read buffer's next byte; Decision 11.)*
 - **ASC.** `nASC` inserts code n: none is NUL (`^@`); 7 is `^G`; 13 is a
   CR character, shown `<CR>`, not a line break; 32 is a blank; 255 is
   `<XFF>`. 256 is "Invalid character code". `2(66ASC)` inserts BB.
@@ -677,6 +678,7 @@ most of it.
 - **KS.** PASTEKS forward leaves the cursor on the pasted text's last
   character. Backward it was one before the first. KS alone moved the
   cursor back one. `edt168c`'s Y05 asks both again on a plain line.
+  *(Y05: backward, the first; see "The third part".)*
 - **S/s1/s2/** replaces the next match from the cursor (forward from one
   past it). Forward, the cursor ends after the replacement. Backward
   (`-S`), it ends at the replacement's start.
@@ -737,28 +739,149 @@ most of it.
   command before.
 - **REF, TOP, SHL, `2SHL`, SHR** only show the line again.
 - **XLATE** with text (`XLATEdir^Z`) is "Invalid subcommand".
-- **HELP** wasn't seen (DEFK took it); `edt168c`'s Y06 asks.
+- **HELP** wasn't seen (DEFK took it); `edt168c`'s Y06 asks. *(Y06:
+  the keypad's help, read key by key; Decision 12.)*
 
-### The third part: `edt168c.script` (written 2026-12-11)
+### The third part: `edt168c.script` (run 2026-12-11)
 
-It runs after the first two, in the same directory:
+It ran after the first two, in the same directory, and asked about
+what they left open. Its capture is `vax/edt168c.capture`. Four waits
+failed, all in Y06: HELP shows the keypad's help and reads keys until
+the space bar, so the lines typed after it were taken as help keys
+(below). TEXT.TXT's lines, counted from 0, are `The quick...` (0),
+`Second line...` (1), an empty line (2), `A new paragraph starts here.
+It has two` (3), `lines and ends.` (4), three blanks (5), `Third` and a
+tab... (6), `went home.` (7), two empty lines (8, 9), `Fourth...` (10),
+the form feed (11), and page two (12, 13).
 
-- **Y01, Y02**: every entity from a mid-line place, with ADV, `-`,
-  BACK, and BACK with `+`; the B and E entities from a line's start
-  and from its terminator; W, EW, BW, SEN, and PAR from a blank between
-  sentences.
-- **Y03**: the cursor across EX, CHANGE, EXT FIND and TYPE, and changes
-  of buffer (`=MAIN` and `=MAIN .`).
-- **Y04**: the line numbers in MAIN, PASTE, and a named buffer after
-  each CUT, APPEND, and PASTE.
-- **Y05**: PASTEKS and KS both ways on a plain line; PASTE with a count.
-- **Y06**: the circumflex alone (first, after C, after `^A`), HELP
-  followed by Return, R alone, XLATE alone.
-- **Y07**: SET TEXT END in the line shown; an 8-bit character and a tab
-  under the cursor with EIGHTBIT and NOEIGHTBIT; a long line broken at
-  SET SCREEN 80 and 40, with the cursor near the break.
+- **Y01 and Y02: the entity table.** From (3,9), from (3,0), and from
+  (3,40), the line's terminator, each entity was tried plain, with `-`,
+  under BACK, and under BACK with `+`. Three kinds:
+  - **Follow the direction and the sign** (the sign wins: BACK `+C` goes
+    forward): C, L, V, W, SEN, PAR, PAGE, and EL. EL forward goes to the
+    current line's terminator, or the next line's from a terminator;
+    backward, to the previous line's terminator, from anywhere in the
+    line.
+  - **Always backward**: BL, BW, BSEN, BPAR, BPAGE, BR. Each goes to the
+    start of the entity the cursor is in, or the previous one's from a
+    start: BL from (3,0) went to (2,0), the empty line; BW from (3,0) to
+    (2,0), a terminator being a word; BPAR from (3,0) to the top.
+  - **Always forward**: NL, EW, ESEN, EPAR, EPAGE, ER. EW goes where W
+    goes: from (3,40), `[l]ines`.
+  - **Sentences.** SEN forward finds the next sentence end at or after
+    the cursor (`.`, `!`, `?`, then a blank or a terminator) and lands
+    past its blanks and one terminator. From (3,28), a blank after
+    `here.`, it skipped `It` and went to `ends.`'s next start, the first
+    blank of line 5. Backward, it goes to the last sentence start before
+    the cursor: from (3,28) and (3,30) both, (2,0), the empty line after
+    line 1's `here.`. BSEN from (3,9) went there too.
+  - **Paragraphs.** A paragraph starts after two terminators in a row.
+    PAR from (3,9) went to (9,0), the second empty line (lines 7 and 8's
+    terminators); BPAR and `-PAR` from inside it to (3,0); from (4,3),
+    `-PAR` went to (3,0).
+  - **Words from a blank**: from (3,28), W and EW went to `[I]t`, `-W`
+    and `-BW` to `[h]ere`.
+- **Y03: the cursor across line mode.**
+  - EX, then CHANGE with no range, left the cursor on its column. So
+    did EX, `TYPE .`, CHANGE, and the EXT forms `TYPE .`, `TYPE 1` (the
+    same line), and SHOW BUFFER.
+  - EX, FIND 5, CHANGE put it at line 5's start: a line command that
+    changes the line leaves column 0.
+  - CHANGE with a range always starts the line: `CHANGE =MAIN .` from
+    `The[ ]quick` gave `[T]he`.
+  - `FIND =MAIN` and `CHANGE =MAIN` go to MAIN's first line (the range
+    `=MAIN` is the whole buffer), not to where MAIN's cursor was.
+    `=MAIN .` is MAIN's current line. Whether each buffer keeps a column
+    isn't seen (unconfirmed).
+  - EXT FIND and TYPE of another buffer make it current, the cursor at
+    its range's first line (`EXT TYPE =PASTE WHOLE` then showed
+    `[B]ravo`, PASTE's first line); the script came back by `EXT FIND
+    =MAIN`.
+  - `EXT INSERT;other line` at `[EOB]` of an empty buffer printed
+    `[EOB]` before the frame's empty line (line mode's INSERT;text shows
+    the current line after it, as Phase 167 has it).
+- **Y04: CUT, APPEND, and PASTE's line numbers.** Line by line:
+  - CUT into an empty buffer gives 1, 2 (`Bravo` and the empty partial
+    line after it); into one with lines, numbers between 0 and the old
+    first line, the old lines then dropped (0.1, 0.2, 0.3; then 0.01).
+  - PASTE of `Bravo` and its break at Delta's start (between 3 and 4)
+    made `3.1 Bravo`; Delta kept 4.
+  - PASTE of `BravoDelta`, a break, and `Ec` into `ho| final line`
+    (line 6): `5.1 hoBravoDelta`, `6 Ec final line`. The pasted whole
+    lines go before the cursor's line, numbered between it and the line
+    before; the text before the cursor goes to the start of the first;
+    the cursor's line keeps its number, with the last partial line at
+    its start.
+  - APPEND numbers its lines after the buffer's last line (from 0.01:
+    1.01, 2.01; from 2.01: 3.01; from 0.2: 1.2, 2.2). The buffer's
+    partial last line joins the first new line, which keeps the new
+    number: `0.01 Bravo` and APPENDL of `Delta` gave `1.01 BravoDelta`,
+    `2.01` (empty).
+  - PASTE at `[EOB]`: the whole line was numbered after the last (7);
+    the partial line `Ec` became a line numbered `1159131213.58095`, the
+    number's field overflowing TYPE's column. As a 48-bit value it is
+    the bytes `0F 'a' 'l' ' ' 'l' 'i'`, a piece of `Echo final line`:
+    EDT left the field unset and read old memory. govax numbers that
+    line after the last instead (DEVIATIONS.md; the oracle lists it).
+  - **`BR 3C CUTW` cut all of `Bravo`**, not the `vo` from the cursor,
+    and left the line empty. D01's `DEW` from `fox[.]` deleted from the
+    cursor. Unexplained; `edt168d`'s Z01 and Z02 ask again.
+- **Y05: KS.** The manual's rule holds: PASTEKS forward leaves the
+  cursor on the pasted text's last character (`Alph[a]`), backward on
+  its first (`Alp[h]a`). KS not right after a PASTE moves back one
+  character either way, through a terminator (`BR L KS` gave `Alpha line
+  one[<CR>]`). edt168b's BACK PASTEKS of `vo` and a break went one
+  further back than the text's first character, as if the break counted
+  two; Z03 asks. `3PASTE` and `2PASTE` of lines number them all at once
+  (0.1, 0.2).
+- **Y06: the circumflex alone, HELP, XLATE.**
+  - **`^` at the line's end takes the next byte of the terminal's read
+    buffer**, left there by an earlier, longer read: `^` right after
+    `CHANGE` was typed at `*` inserted `^H` (`H`, CHANGE's second
+    letter); `C ^` then `^N`, and `^A ^` then `^G` (its fourth and fifth).
+    edt168b's `^` after `^z` gave `^Z`. The byte goes through `^c`'s
+    rule (its low five bits). Line mode's reads and change mode's share
+    the buffer. What is there before anything was typed that far is
+    unconfirmed (Z05 asks).
+  - **HELP** shows the keypad diagram (cleared and drawn with VT52
+    sequences: `<ESC>H<ESC>J`), "*** For help on a key, press the
+    key." and "*** To exit, press the spacebar.", then reads one key at a
+    time. Return draws the diagram again; a letter shows its GOLD key's
+    page (`E`: TAB INCREASE (GOLD E); `R`, `W`: REFRESH; `A`, `a`: TAB
+    COMPUTE; `T`: TAB ADJUST; `Z`: EXIT) or "No help available for that
+    key"; `3` is "That key is not definable". Each page ends "To return
+    to the keypad diagram, press the return key", "To exit from HELP,
+    press the spacebar", "For help on any other keypad key, press the
+    key". The space bar ends it: `<SI><ESC>G`, then the line shown and
+    `C*`. The text is EDT's help library's (Phase 171).
+  - So the script's `""`, `3HELP`, `R`, `RW`, `RWIabc^Z`, and `EXT TYPE`
+    were help keys until the blank in `EXT TYPE 1`, after which `TYPE
+    1` was a command: "Invalid subcommand". R wasn't tried (Z06 asks).
+  - UNDW with an empty word buffer showed the line, no message.
+  - **XLATE** alone, `XLATEabc`, and `XLATE^Z` are all "Invalid
+    subcommand".
+- **Y07: the line shown.**
+  - With SET TEXT END `'The End'`, the cursor at the end shows `The End`
+    with no brackets: the brackets of `[EOB]` are the default text's.
+  - Code 252 under NOEIGHTBIT shows as `<u">` (Appendix A), and a tab
+    after it is expanded from column 4: `<u">` and four blanks, then
+    `[A]lpha`. Under EIGHTBIT, the byte itself, and the tab from column
+    1. The cursor on the tab brackets its expansion: `<FC>[` six blanks
+    `]Alpha`, the `[` taking a column.
+  - The break comes at the terminal's width (80), counting the brackets,
+    not at SET SCREEN's: a line of 83 broke after 80 at SET SCREEN 40
+    too, and the cursor on column 79 split its brackets (`...F[` then
+    `G]HIJ`).
 
-It parses (626 statements).
+### The fourth part: `edt168d.script` (written 2026-12-11)
+
+237 statements, for what the third run left open: CUTW and DW from inside
+a word (Z01) and Y04's path again (Z02); KS after a paste that ends in a
+break, and `PASTE KS` with a blank (Z03); the numbers when UNDL, UNDC,
+UNDW, and PASTE split a line, and PASTE at `[EOB]` again (Z04); `^` past
+anything typed (Z05); HELP left by the space bar, and R (Z06). The phase
+goes on without it: what it would settle is marked unconfirmed, and
+its answers are folded in when the author runs it.
 
 ## Decisions (from the run)
 
@@ -770,10 +893,13 @@ It parses (626 statements).
 2. **The cursor is a place in a buffer**: a line index, and a column in
    that line's text, the column equal to the text's length being the
    terminator. `[EOB]` is the index `Len()`, column 0.
-   - Each buffer keeps its cursor, as it keeps its current line.
+   - Each buffer keeps its cursor, as it keeps its current line (its
+     column unconfirmed).
    - The current line line mode sees is the cursor's line.
-   - A line command that sets the current line puts the column at 0.
-   - What Y03 shows of `=MAIN` versus `=MAIN .` is subtask 3's.
+   - Back from line mode (EX then CHANGE, or EXT), the column is kept if
+     the current line is still the cursor's line, else it is 0 (Y03).
+   - CHANGE with a range starts its first line, column 0; `=MAIN` is
+     the whole buffer, so its first line.
 3. **Run as read.** A command line is read one command at a time and
    each runs before the next is read. A repeat group is read whole (to
    its `)`) first. The first error stops the line: BEL, the message,
@@ -784,16 +910,25 @@ It parses (626 statements).
    `-DW`).
 5. **Entities by table.** Each entity is a row: its forward motion, its
    backward motion, and whether it follows the direction and the sign.
-   The run shows that B entities (but BL's sign, unconfirmed) go back
-   and E entities but EL go forward regardless. Y01 and Y02 fill the
-   table; until then the rows hold what the run shows.
+   Y01 and Y02 settle the table: C, L, V, W, SEN, PAR, PAGE, and EL
+   follow the direction and the sign; BL, BW, BSEN, BPAR, BPAGE, and BR
+   always go back; NL, EW, ESEN, EPAR, EPAGE, and ER always go forward.
 6. **Line numbers come from the buffer model's rules.**
    - A line split by I, UNDC, UNDL, or PASTE, a line from CUT, and a
      filled line are numbered by `buffer.Numbering` (INSERT's) or
      `buffer.FillNumber` (FILL's).
    - CUT inserts before the target buffer's old lines and then drops
      them (the run's chain, above).
-   - APPEND's and PASTE's rule is subtask 6's, from Y04.
+   - APPEND numbers after the buffer's last line, its partial last line
+     joining the first new one, which keeps the new number.
+   - PASTE inserts its whole lines before the cursor's line, numbered
+     between it and the one before; the cursor's line keeps its number.
+     At `[EOB]`, the last partial line is numbered after the last, where
+     VMS left the number unset (DEVIATIONS.md).
+   - D across a terminator keeps the first line's number (edt168b's
+     `1 ...line oneBravo`); an undelete that splits a line keeps the
+     first part's number and numbers the rest as INSERT would after it
+     (unconfirmed beyond edt168b's case; Z04 asks).
 7. **R is D in hardcopy change mode**, filling the delete buffers. I
    inserts its line's text to `^Z` or the end, and nothing alone. Phase
    169 gives both their insert state on the screen.
@@ -807,14 +942,29 @@ It parses (626 statements).
 10. **DATE's text** is a blank, `$ASCTIM`'s date and time without the
     hundredths, and a blank, from the session's clock. The oracle
     replaces it with a fixed text on both sides.
+11. **The read buffer.** The session keeps the bytes of the terminal's
+    command reads (line mode's and change mode's), each read writing
+    over the start. `^` at a line's end takes the byte after the line,
+    as VMS's EDT does; past anything ever read it is a NUL
+    (unconfirmed).
+12. **HELP in change mode** reads keys as VMS's does, until the space
+    bar: Return, a letter, and any other key each get their page.
+    Until Phase 171 gives it the help library, its pages are line mode
+    HELP's message, and the oracle leaves Y06 out after HELP.
+13. **XLATE** is "Invalid subcommand" at a terminal, with or without
+    text (there is no calling program).
+14. **KS** after a PASTE puts the cursor on the pasted text's last
+    character going forward, its first going back; anywhere else it
+    moves back one character. Going back, a break in the pasted text
+    counts two, as edt168b's one case did (unconfirmed; Z03 asks).
 
 ## Where things stand
 
-Subtask 1 is done: the survey, the probe's first two runs, the
-decisions, and subtasks 2 to 10 rewritten. `edt168c.script` waits for
-the author's run. Its answers go into "The probe's run" and settle the
-entity table (subtask 3), the cursor across modes (subtasks 3 and 8),
-and APPEND's and PASTE's numbers (subtask 6).
+Subtask 1 is done: the survey, the probe's three runs, the decisions,
+and subtasks 2 to 10 rewritten. `edt168d.script` (CUTW from inside a
+word, KS after a break, the numbers of a split line, `^` past what was
+read, HELP and R) waits for the author's run; the phase goes on
+meanwhile, its questions marked unconfirmed.
 
 ## Progress log
 
@@ -851,3 +1001,15 @@ and APPEND's and PASTE's numbers (subtask 6).
   and PASTE's numbers, KS, `^` alone, HELP, and the line shown under SET
   TEXT, SET SCREEN, and EIGHTBIT. It parses (626 statements).
 - Subtask 1 done.
+- The author ran `edt168c.script`: `vax/edt168c.capture`, four failed
+  waits, all after HELP, which read the next lines as help keys until
+  the blank in `EXT TYPE 1`.
+- Read it whole and wrote "The third part": the entity table (three
+  kinds), the cursor across line mode, CUT's, APPEND's, and PASTE's
+  numbers (and VMS's unset number for a partial line pasted at
+  `[EOB]`), KS by the manual's rule, `^` alone as the read buffer's next
+  byte, HELP's key loop, XLATE, and the line shown under SET TEXT, the
+  width, and EIGHTBIT. Decisions 2, 5, and 6 revised; 11 to 14 added.
+- `BR 3C CUTW` cut a whole word, which nothing explains. Wrote
+  `edt168d.script` (S05, Z01 to Z06; 237 statements) to ask that and the
+  rest again; the phase doesn't wait for it.

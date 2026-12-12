@@ -1,0 +1,2147 @@
+# script testdata/edt168/edt168c.script started
+# 21 SET KEYDELAY 50
+# 22 SET TIMEOUT 20
+# 23 SET FAILURE CONTINUE
+# 24 INTERACT "Boot VMS, log in as SYSTEM, then at the $ prompt"
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax.conf-2> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 11-DEC-2026 21:27:20.45
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:27:23.05  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:27:23.05  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:27:23.06  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;78<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:27:23.06  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;78
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:27:23.21  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:27:23.21  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:27:23.21  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:27:23.21  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:27:23.41  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:27:28.74  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 21:27:28.78  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               11-DEC-2026 21:27:28.77
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 11-DEC-2026 21:27:28.85
+|
+|   Accounting information:
+|   Buffered I/O count:            1517         Peak working set size:     639
+|   Direct I/O count:               621         Peak page file size:      5017
+|   Page faults:                   8797         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.42   Elapsed time:     0 00:00:08.40<CR><BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+| <CR>Username: system
+| <CR>Password:<SP>
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Friday, 11-DEC-2026 21:11
+:     Last non-interactive login on Friday, 11-DEC-2026 18:35<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+| <NUL>$<SP>
+| <NUL>$<SP>
+: <NUL>$<SP>
+# the operator handed the keyboard back
+# 26 NOTE "CASE S04 the terminal and the directory"
+# 27 TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+| SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24
+: <ESC>[?3l<ESC>><CR><NUL>$<SP>
+# 28 WAIT "<NUL>$ "
+# 29 TYPE "SET CONTROL=(T,Y)"
+| SET CONTROL=(T,Y)
+: <CR><NUL>$<SP>
+# 30 WAIT "<NUL>$ "
+# 31 TYPE "SET DEFAULT SYS$SYSDEVICE:[EDT168]"
+| SET DEFAULT SYS$SYSDEVICE:[EDT168]
+: <CR><NUL>$<SP>
+# 32 WAIT "<NUL>$ "
+# 34 NOTE "CASE Y01 each entity's direction from inside a line: ADV and BACK, with and without a sign"
+# 35 TYPE "EDIT/EDT TEXT.TXT;1"
+| EDIT/EDT TEXT.TXT;1
+| <CR>    1       The quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>*
+# 36 WAIT "<CR>*"
+# 37 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 38 WAIT "<CR>*"
+# 39 TYPE "CHANGE"
+| CHANGE
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 40 WAIT "<CR>C*"
+# 41 TYPE "ADV BR 3L 9C"
+| ADV BR 3L 9C
+| <CR>A new par[a]graph starts here.  It has two
+: <CR>C*
+# 42 WAIT "<CR>C*"
+# 43 TYPE "ADV BR 3L 9C C"
+| ADV BR 3L 9C C
+| <CR>A new para[g]raph starts here.  It has two
+: <CR>C*
+# 44 WAIT "<CR>C*"
+# 45 TYPE "ADV BR 3L 9C -C"
+| ADV BR 3L 9C -C
+| <CR>A new pa[r]agraph starts here.  It has two
+: <CR>C*
+# 46 WAIT "<CR>C*"
+# 47 TYPE "ADV BR 3L 9C BACK C"
+| ADV BR 3L 9C BACK C
+| <CR>A new pa[r]agraph starts here.  It has two
+: <CR>C*
+# 48 WAIT "<CR>C*"
+# 49 TYPE "ADV BR 3L 9C BACK +C"
+| ADV BR 3L 9C BACK +C
+| <CR>A new para[g]raph starts here.  It has two
+: <CR>C*
+# 50 WAIT "<CR>C*"
+# 51 TYPE "ADV BR 3L 9C L"
+| ADV BR 3L 9C L
+| <CR>[l]ines and ends.
+: <CR>C*
+# 52 WAIT "<CR>C*"
+# 53 TYPE "ADV BR 3L 9C -L"
+| ADV BR 3L 9C -L
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 54 WAIT "<CR>C*"
+# 55 TYPE "ADV BR 3L 9C BACK L"
+| ADV BR 3L 9C BACK L
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 56 WAIT "<CR>C*"
+# 57 TYPE "ADV BR 3L 9C BACK +L"
+| ADV BR 3L 9C BACK +L
+| <CR>[l]ines and ends.
+: <CR>C*
+# 58 WAIT "<CR>C*"
+# 59 TYPE "ADV BR 3L 9C V"
+| ADV BR 3L 9C V
+| <CR>lines and[ ]ends.
+: <CR>C*
+# 60 WAIT "<CR>C*"
+# 61 TYPE "ADV BR 3L 9C -V"
+| ADV BR 3L 9C -V
+| <CR>[<LT>CR>]
+: <CR>C*
+# 62 WAIT "<CR>C*"
+# 63 TYPE "ADV BR 3L 9C BACK V"
+| ADV BR 3L 9C BACK V
+| <CR>[<LT>CR>]
+: <CR>C*
+# 64 WAIT "<CR>C*"
+# 65 TYPE "ADV BR 3L 9C BACK +V"
+| ADV BR 3L 9C BACK +V
+| <CR>lines and[ ]ends.
+: <CR>C*
+# 66 WAIT "<CR>C*"
+# 67 TYPE "ADV BR 3L 9C W"
+| ADV BR 3L 9C W
+| <CR>A new paragraph [s]tarts here.  It has two
+: <CR>C*
+# 68 WAIT "<CR>C*"
+# 69 TYPE "ADV BR 3L 9C -W"
+| ADV BR 3L 9C -W
+| <CR>A new [p]aragraph starts here.  It has two
+: <CR>C*
+# 70 WAIT "<CR>C*"
+# 71 TYPE "ADV BR 3L 9C BACK W"
+| ADV BR 3L 9C BACK W
+| <CR>A new [p]aragraph starts here.  It has two
+: <CR>C*
+# 72 WAIT "<CR>C*"
+# 73 TYPE "ADV BR 3L 9C BACK +W"
+| ADV BR 3L 9C BACK +W
+| <CR>A new paragraph [s]tarts here.  It has two
+: <CR>C*
+# 74 WAIT "<CR>C*"
+# 75 TYPE "ADV BR 3L 9C SEN"
+| ADV BR 3L 9C SEN
+| <CR>A new paragraph starts here.  [I]t has two
+: <CR>C*
+# 76 WAIT "<CR>C*"
+# 77 TYPE "ADV BR 3L 9C -SEN"
+| ADV BR 3L 9C -SEN
+| <CR>[<LT>CR>]
+: <CR>C*
+# 78 WAIT "<CR>C*"
+# 79 TYPE "ADV BR 3L 9C BACK SEN"
+| ADV BR 3L 9C BACK SEN
+| <CR>[<LT>CR>]
+: <CR>C*
+# 80 WAIT "<CR>C*"
+# 81 TYPE "ADV BR 3L 9C BACK +SEN"
+| ADV BR 3L 9C BACK +SEN
+| <CR>A new paragraph starts here.  [I]t has two
+: <CR>C*
+# 82 WAIT "<CR>C*"
+# 83 TYPE "ADV BR 3L 9C PAR"
+| ADV BR 3L 9C PAR
+| <CR>[<LT>CR>]
+: <CR>C*
+# 84 WAIT "<CR>C*"
+# 85 TYPE "ADV BR 3L 9C -PAR"
+| ADV BR 3L 9C -PAR
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 86 WAIT "<CR>C*"
+# 87 TYPE "ADV BR 3L 9C BACK PAR"
+| ADV BR 3L 9C BACK PAR
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 88 WAIT "<CR>C*"
+# 89 TYPE "ADV BR 3L 9C BACK +PAR"
+| ADV BR 3L 9C BACK +PAR
+| <CR>[<LT>CR>]
+: <CR>C*
+# 90 WAIT "<CR>C*"
+# 91 TYPE "ADV BR 3L 9C PAGE"
+| ADV BR 3L 9C PAGE
+| <CR><LT>FF>[<LT>CR>]
+: <CR>C*
+# 92 WAIT "<CR>C*"
+# 93 TYPE "ADV BR 3L 9C -PAGE"
+| ADV BR 3L 9C -PAGE
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 94 WAIT "<CR>C*"
+# 95 TYPE "ADV BR 3L 9C BACK PAGE"
+| ADV BR 3L 9C BACK PAGE
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 96 WAIT "<CR>C*"
+# 97 TYPE "ADV BR 3L 9C BACK +PAGE"
+| ADV BR 3L 9C BACK +PAGE
+| <CR><LT>FF>[<LT>CR>]
+: <CR>C*
+# 98 WAIT "<CR>C*"
+# 99 TYPE "ADV BR 3L 9C BL"
+| ADV BR 3L 9C BL
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 100 WAIT "<CR>C*"
+# 101 TYPE "ADV BR 3L 9C -BL"
+| ADV BR 3L 9C -BL
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 102 WAIT "<CR>C*"
+# 103 TYPE "ADV BR 3L 9C BACK BL"
+| ADV BR 3L 9C BACK BL
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 104 WAIT "<CR>C*"
+# 105 TYPE "ADV BR 3L 9C BACK +BL"
+| ADV BR 3L 9C BACK +BL
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 106 WAIT "<CR>C*"
+# 107 TYPE "ADV BR 3L 9C EL"
+| ADV BR 3L 9C EL
+| <CR>A new paragraph starts here.  It has two[<LT>CR>]
+: <CR>C*
+# 108 WAIT "<CR>C*"
+# 109 TYPE "ADV BR 3L 9C -EL"
+| ADV BR 3L 9C -EL
+| <CR>[<LT>CR>]
+: <CR>C*
+# 110 WAIT "<CR>C*"
+# 111 TYPE "ADV BR 3L 9C BACK EL"
+| ADV BR 3L 9C BACK EL
+| <CR>[<LT>CR>]
+: <CR>C*
+# 112 WAIT "<CR>C*"
+# 113 TYPE "ADV BR 3L 9C BACK +EL"
+| ADV BR 3L 9C BACK +EL
+| <CR>A new paragraph starts here.  It has two[<LT>CR>]
+: <CR>C*
+# 114 WAIT "<CR>C*"
+# 115 TYPE "ADV BR 3L 9C NL"
+| ADV BR 3L 9C NL
+| <CR>[l]ines and ends.
+: <CR>C*
+# 116 WAIT "<CR>C*"
+# 117 TYPE "ADV BR 3L 9C -NL"
+| ADV BR 3L 9C -NL
+| <CR>[l]ines and ends.
+: <CR>C*
+# 118 WAIT "<CR>C*"
+# 119 TYPE "ADV BR 3L 9C BACK NL"
+| ADV BR 3L 9C BACK NL
+| <CR>[l]ines and ends.
+: <CR>C*
+# 120 WAIT "<CR>C*"
+# 121 TYPE "ADV BR 3L 9C BACK +NL"
+| ADV BR 3L 9C BACK +NL
+| <CR>[l]ines and ends.
+: <CR>C*
+# 122 WAIT "<CR>C*"
+# 123 TYPE "ADV BR 3L 9C BW"
+| ADV BR 3L 9C BW
+| <CR>A new [p]aragraph starts here.  It has two
+: <CR>C*
+# 124 WAIT "<CR>C*"
+# 125 TYPE "ADV BR 3L 9C -BW"
+| ADV BR 3L 9C -BW
+| <CR>A new [p]aragraph starts here.  It has two
+: <CR>C*
+# 126 WAIT "<CR>C*"
+# 127 TYPE "ADV BR 3L 9C BACK BW"
+| ADV BR 3L 9C BACK BW
+| <CR>A new [p]aragraph starts here.  It has two
+: <CR>C*
+# 128 WAIT "<CR>C*"
+# 129 TYPE "ADV BR 3L 9C BACK +BW"
+| ADV BR 3L 9C BACK +BW
+| <CR>A new [p]aragraph starts here.  It has two
+: <CR>C*
+# 130 WAIT "<CR>C*"
+# 131 TYPE "ADV BR 3L 9C EW"
+| ADV BR 3L 9C EW
+| <CR>A new paragraph [s]tarts here.  It has two
+: <CR>C*
+# 132 WAIT "<CR>C*"
+# 133 TYPE "ADV BR 3L 9C -EW"
+| ADV BR 3L 9C -EW
+| <CR>A new paragraph [s]tarts here.  It has two
+: <CR>C*
+# 134 WAIT "<CR>C*"
+# 135 TYPE "ADV BR 3L 9C BACK EW"
+| ADV BR 3L 9C BACK EW
+| <CR>A new paragraph [s]tarts here.  It has two
+: <CR>C*
+# 136 WAIT "<CR>C*"
+# 137 TYPE "ADV BR 3L 9C BACK +EW"
+| ADV BR 3L 9C BACK +EW
+| <CR>A new paragraph [s]tarts here.  It has two
+: <CR>C*
+# 138 WAIT "<CR>C*"
+# 139 TYPE "ADV BR 3L 9C BSEN"
+| ADV BR 3L 9C BSEN
+| <CR>[<LT>CR>]
+: <CR>C*
+# 140 WAIT "<CR>C*"
+# 141 TYPE "ADV BR 3L 9C -BSEN"
+| ADV BR 3L 9C -BSEN
+| <CR>[<LT>CR>]
+: <CR>C*
+# 142 WAIT "<CR>C*"
+# 143 TYPE "ADV BR 3L 9C BACK BSEN"
+| ADV BR 3L 9C BACK BSEN
+| <CR>[<LT>CR>]
+: <CR>C*
+# 144 WAIT "<CR>C*"
+# 145 TYPE "ADV BR 3L 9C BACK +BSEN"
+| ADV BR 3L 9C BACK +BSEN
+| <CR>[<LT>CR>]
+: <CR>C*
+# 146 WAIT "<CR>C*"
+# 147 TYPE "ADV BR 3L 9C ESEN"
+| ADV BR 3L 9C ESEN
+| <CR>A new paragraph starts here[.]  It has two
+: <CR>C*
+# 148 WAIT "<CR>C*"
+# 149 TYPE "ADV BR 3L 9C -ESEN"
+| ADV BR 3L 9C -ESEN
+| <CR>A new paragraph starts here[.]  It has two
+: <CR>C*
+# 150 WAIT "<CR>C*"
+# 151 TYPE "ADV BR 3L 9C BACK ESEN"
+| ADV BR 3L 9C BACK ESEN
+| <CR>A new paragraph starts here[.]  It has two
+: <CR>C*
+# 152 WAIT "<CR>C*"
+# 153 TYPE "ADV BR 3L 9C BACK +ESEN"
+| ADV BR 3L 9C BACK +ESEN
+| <CR>A new paragraph starts here[.]  It has two
+: <CR>C*
+# 154 WAIT "<CR>C*"
+# 155 TYPE "ADV BR 3L 9C BPAR"
+| ADV BR 3L 9C BPAR
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 156 WAIT "<CR>C*"
+# 157 TYPE "ADV BR 3L 9C -BPAR"
+| ADV BR 3L 9C -BPAR
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 158 WAIT "<CR>C*"
+# 159 TYPE "ADV BR 3L 9C BACK BPAR"
+| ADV BR 3L 9C BACK BPAR
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 160 WAIT "<CR>C*"
+# 161 TYPE "ADV BR 3L 9C BACK +BPAR"
+| ADV BR 3L 9C BACK +BPAR
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 162 WAIT "<CR>C*"
+# 163 TYPE "ADV BR 3L 9C EPAR"
+| ADV BR 3L 9C EPAR
+| <CR>went home.[<LT>CR>]
+: <CR>C*
+# 164 WAIT "<CR>C*"
+# 165 TYPE "ADV BR 3L 9C -EPAR"
+| ADV BR 3L 9C -EPAR
+| <CR>went home.[<LT>CR>]
+: <CR>C*
+# 166 WAIT "<CR>C*"
+# 167 TYPE "ADV BR 3L 9C BACK EPAR"
+| ADV BR 3L 9C BACK EPAR
+| <CR>went home.[<LT>CR>]
+: <CR>C*
+# 168 WAIT "<CR>C*"
+# 169 TYPE "ADV BR 3L 9C BACK +EPAR"
+| ADV BR 3L 9C BACK +EPAR
+| <CR>went home.[<LT>CR>]
+: <CR>C*
+# 170 WAIT "<CR>C*"
+# 171 TYPE "ADV BR 3L 9C BPAGE"
+| ADV BR 3L 9C BPAGE
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 172 WAIT "<CR>C*"
+# 173 TYPE "ADV BR 3L 9C -BPAGE"
+| ADV BR 3L 9C -BPAGE
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 174 WAIT "<CR>C*"
+# 175 TYPE "ADV BR 3L 9C BACK BPAGE"
+| ADV BR 3L 9C BACK BPAGE
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 176 WAIT "<CR>C*"
+# 177 TYPE "ADV BR 3L 9C BACK +BPAGE"
+| ADV BR 3L 9C BACK +BPAGE
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 178 WAIT "<CR>C*"
+# 179 TYPE "ADV BR 3L 9C EPAGE"
+| ADV BR 3L 9C EPAGE
+| <CR>[<LT>FF>]
+: <CR>C*
+# 180 WAIT "<CR>C*"
+# 181 TYPE "ADV BR 3L 9C -EPAGE"
+| ADV BR 3L 9C -EPAGE
+| <CR>[<LT>FF>]
+: <CR>C*
+# 182 WAIT "<CR>C*"
+# 183 TYPE "ADV BR 3L 9C BACK EPAGE"
+| ADV BR 3L 9C BACK EPAGE
+| <CR>[<LT>FF>]
+: <CR>C*
+# 184 WAIT "<CR>C*"
+# 185 TYPE "ADV BR 3L 9C BACK +EPAGE"
+| ADV BR 3L 9C BACK +EPAGE
+| <CR>[<LT>FF>]
+: <CR>C*
+# 186 WAIT "<CR>C*"
+# 187 TYPE "ADV BR 3L 9C BR"
+| ADV BR 3L 9C BR
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 188 WAIT "<CR>C*"
+# 189 TYPE "ADV BR 3L 9C -BR"
+| ADV BR 3L 9C -BR
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 190 WAIT "<CR>C*"
+# 191 TYPE "ADV BR 3L 9C BACK BR"
+| ADV BR 3L 9C BACK BR
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 192 WAIT "<CR>C*"
+# 193 TYPE "ADV BR 3L 9C BACK +BR"
+| ADV BR 3L 9C BACK +BR
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 194 WAIT "<CR>C*"
+# 195 TYPE "ADV BR 3L 9C ER"
+| ADV BR 3L 9C ER
+| <CR>[EOB]
+: <CR>C*
+# 196 WAIT "<CR>C*"
+# 197 TYPE "ADV BR 3L 9C -ER"
+| ADV BR 3L 9C -ER
+| <CR>[EOB]
+: <CR>C*
+# 198 WAIT "<CR>C*"
+# 199 TYPE "ADV BR 3L 9C BACK ER"
+| ADV BR 3L 9C BACK ER
+| <CR>[EOB]
+: <CR>C*
+# 200 WAIT "<CR>C*"
+# 201 TYPE "ADV BR 3L 9C BACK +ER"
+| ADV BR 3L 9C BACK +ER
+| <CR>[EOB]
+: <CR>C*
+# 202 WAIT "<CR>C*"
+# 203 TYPE "ADV"
+| ADV
+| <CR>[EOB]
+: <CR>C*
+# 204 WAIT "<CR>C*"
+# 205 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 206 WAIT "<NUL>$ "
+# 208 NOTE "CASE Y02 the B and E entities from a line's start and from its terminator"
+# 209 TYPE "EDIT/EDT TEXT.TXT;1"
+| EDIT/EDT TEXT.TXT;1
+| <CR>    1       The quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>*
+# 210 WAIT "<CR>*"
+# 211 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 212 WAIT "<CR>*"
+# 213 TYPE "CHANGE"
+| CHANGE
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 214 WAIT "<CR>C*"
+# 215 TYPE "ADV BR 3L BL"
+| ADV BR 3L BL
+| <CR>[<LT>CR>]
+: <CR>C*
+# 216 WAIT "<CR>C*"
+# 217 TYPE "ADV BR 3L -BL"
+| ADV BR 3L -BL
+| <CR>[<LT>CR>]
+: <CR>C*
+# 218 WAIT "<CR>C*"
+# 219 TYPE "ADV BR 3L BACK BL"
+| ADV BR 3L BACK BL
+| <CR>[<LT>CR>]
+: <CR>C*
+# 220 WAIT "<CR>C*"
+# 221 TYPE "ADV BR 3L BACK +BL"
+| ADV BR 3L BACK +BL
+| <CR>[<LT>CR>]
+: <CR>C*
+# 222 WAIT "<CR>C*"
+# 223 TYPE "ADV BR 3L BW"
+| ADV BR 3L BW
+| <CR>[<LT>CR>]
+: <CR>C*
+# 224 WAIT "<CR>C*"
+# 225 TYPE "ADV BR 3L -BW"
+| ADV BR 3L -BW
+| <CR>[<LT>CR>]
+: <CR>C*
+# 226 WAIT "<CR>C*"
+# 227 TYPE "ADV BR 3L BACK BW"
+| ADV BR 3L BACK BW
+| <CR>[<LT>CR>]
+: <CR>C*
+# 228 WAIT "<CR>C*"
+# 229 TYPE "ADV BR 3L BACK +BW"
+| ADV BR 3L BACK +BW
+| <CR>[<LT>CR>]
+: <CR>C*
+# 230 WAIT "<CR>C*"
+# 231 TYPE "ADV BR 3L BSEN"
+| ADV BR 3L BSEN
+| <CR>[<LT>CR>]
+: <CR>C*
+# 232 WAIT "<CR>C*"
+# 233 TYPE "ADV BR 3L -BSEN"
+| ADV BR 3L -BSEN
+| <CR>[<LT>CR>]
+: <CR>C*
+# 234 WAIT "<CR>C*"
+# 235 TYPE "ADV BR 3L BACK BSEN"
+| ADV BR 3L BACK BSEN
+| <CR>[<LT>CR>]
+: <CR>C*
+# 236 WAIT "<CR>C*"
+# 237 TYPE "ADV BR 3L BACK +BSEN"
+| ADV BR 3L BACK +BSEN
+| <CR>[<LT>CR>]
+: <CR>C*
+# 238 WAIT "<CR>C*"
+# 239 TYPE "ADV BR 3L BPAR"
+| ADV BR 3L BPAR
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 240 WAIT "<CR>C*"
+# 241 TYPE "ADV BR 3L -BPAR"
+| ADV BR 3L -BPAR
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 242 WAIT "<CR>C*"
+# 243 TYPE "ADV BR 3L BACK BPAR"
+| ADV BR 3L BACK BPAR
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 244 WAIT "<CR>C*"
+# 245 TYPE "ADV BR 3L BACK +BPAR"
+| ADV BR 3L BACK +BPAR
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 246 WAIT "<CR>C*"
+# 247 TYPE "ADV BR 3L EL"
+| ADV BR 3L EL
+| <CR>A new paragraph starts here.  It has two[<LT>CR>]
+: <CR>C*
+# 248 WAIT "<CR>C*"
+# 249 TYPE "ADV BR 3L -EL"
+| ADV BR 3L -EL
+| <CR>[<LT>CR>]
+: <CR>C*
+# 250 WAIT "<CR>C*"
+# 251 TYPE "ADV BR 3L BACK EL"
+| ADV BR 3L BACK EL
+| <CR>[<LT>CR>]
+: <CR>C*
+# 252 WAIT "<CR>C*"
+# 253 TYPE "ADV BR 3L BACK +EL"
+| ADV BR 3L BACK +EL
+| <CR>A new paragraph starts here.  It has two[<LT>CR>]
+: <CR>C*
+# 254 WAIT "<CR>C*"
+# 255 TYPE "ADV BR 3L EW"
+| ADV BR 3L EW
+| <CR>A [n]ew paragraph starts here.  It has two
+: <CR>C*
+# 256 WAIT "<CR>C*"
+# 257 TYPE "ADV BR 3L -EW"
+| ADV BR 3L -EW
+| <CR>A [n]ew paragraph starts here.  It has two
+: <CR>C*
+# 258 WAIT "<CR>C*"
+# 259 TYPE "ADV BR 3L BACK EW"
+| ADV BR 3L BACK EW
+| <CR>A [n]ew paragraph starts here.  It has two
+: <CR>C*
+# 260 WAIT "<CR>C*"
+# 261 TYPE "ADV BR 3L BACK +EW"
+| ADV BR 3L BACK +EW
+| <CR>A [n]ew paragraph starts here.  It has two
+: <CR>C*
+# 262 WAIT "<CR>C*"
+# 263 TYPE "ADV BR 3L ESEN"
+| ADV BR 3L ESEN
+| <CR>A new paragraph starts here[.]  It has two
+: <CR>C*
+# 264 WAIT "<CR>C*"
+# 265 TYPE "ADV BR 3L -ESEN"
+| ADV BR 3L -ESEN
+| <CR>A new paragraph starts here[.]  It has two
+: <CR>C*
+# 266 WAIT "<CR>C*"
+# 267 TYPE "ADV BR 3L BACK ESEN"
+| ADV BR 3L BACK ESEN
+| <CR>A new paragraph starts here[.]  It has two
+: <CR>C*
+# 268 WAIT "<CR>C*"
+# 269 TYPE "ADV BR 3L BACK +ESEN"
+| ADV BR 3L BACK +ESEN
+| <CR>A new paragraph starts here[.]  It has two
+: <CR>C*
+# 270 WAIT "<CR>C*"
+# 271 TYPE "ADV BR 3L EPAR"
+| ADV BR 3L EPAR
+| <CR>went home.[<LT>CR>]
+: <CR>C*
+# 272 WAIT "<CR>C*"
+# 273 TYPE "ADV BR 3L -EPAR"
+| ADV BR 3L -EPAR
+| <CR>went home.[<LT>CR>]
+: <CR>C*
+# 274 WAIT "<CR>C*"
+# 275 TYPE "ADV BR 3L BACK EPAR"
+| ADV BR 3L BACK EPAR
+| <CR>went home.[<LT>CR>]
+: <CR>C*
+# 276 WAIT "<CR>C*"
+# 277 TYPE "ADV BR 3L BACK +EPAR"
+| ADV BR 3L BACK +EPAR
+| <CR>went home.[<LT>CR>]
+: <CR>C*
+# 278 WAIT "<CR>C*"
+# 279 TYPE "ADV"
+| ADV
+| <CR>went home.[<LT>CR>]
+: <CR>C*
+# 280 WAIT "<CR>C*"
+# 281 TYPE "ADV BR 3L EL EL"
+| ADV BR 3L EL EL
+| <CR>lines and ends.[<LT>CR>]
+: <CR>C*
+# 282 WAIT "<CR>C*"
+# 283 TYPE "ADV BR 3L EL -EL"
+| ADV BR 3L EL -EL
+| <CR>[<LT>CR>]
+: <CR>C*
+# 284 WAIT "<CR>C*"
+# 285 TYPE "ADV BR 3L EL BACK EL"
+| ADV BR 3L EL BACK EL
+| <CR>[<LT>CR>]
+: <CR>C*
+# 286 WAIT "<CR>C*"
+# 287 TYPE "ADV BR 3L EL BACK +EL"
+| ADV BR 3L EL BACK +EL
+| <CR>lines and ends.[<LT>CR>]
+: <CR>C*
+# 288 WAIT "<CR>C*"
+# 289 TYPE "ADV BR 3L EL EW"
+| ADV BR 3L EL EW
+| <CR>[l]ines and ends.
+: <CR>C*
+# 290 WAIT "<CR>C*"
+# 291 TYPE "ADV BR 3L EL -EW"
+| ADV BR 3L EL -EW
+| <CR>[l]ines and ends.
+: <CR>C*
+# 292 WAIT "<CR>C*"
+# 293 TYPE "ADV BR 3L EL BACK EW"
+| ADV BR 3L EL BACK EW
+| <CR>[l]ines and ends.
+: <CR>C*
+# 294 WAIT "<CR>C*"
+# 295 TYPE "ADV BR 3L EL BACK +EW"
+| ADV BR 3L EL BACK +EW
+| <CR>[l]ines and ends.
+: <CR>C*
+# 296 WAIT "<CR>C*"
+# 297 TYPE "ADV BR 3L EL ESEN"
+| ADV BR 3L EL ESEN
+| <CR>lines and ends[.]
+: <CR>C*
+# 298 WAIT "<CR>C*"
+# 299 TYPE "ADV BR 3L EL -ESEN"
+| ADV BR 3L EL -ESEN
+| <CR>lines and ends[.]
+: <CR>C*
+# 300 WAIT "<CR>C*"
+# 301 TYPE "ADV BR 3L EL BACK ESEN"
+| ADV BR 3L EL BACK ESEN
+| <CR>lines and ends[.]
+: <CR>C*
+# 302 WAIT "<CR>C*"
+# 303 TYPE "ADV BR 3L EL BACK +ESEN"
+| ADV BR 3L EL BACK +ESEN
+| <CR>lines and ends[.]
+: <CR>C*
+# 304 WAIT "<CR>C*"
+# 305 TYPE "ADV BR 3L EL EPAR"
+| ADV BR 3L EL EPAR
+| <CR>went home.[<LT>CR>]
+: <CR>C*
+# 306 WAIT "<CR>C*"
+# 307 TYPE "ADV BR 3L EL -EPAR"
+| ADV BR 3L EL -EPAR
+| <CR>went home.[<LT>CR>]
+: <CR>C*
+# 308 WAIT "<CR>C*"
+# 309 TYPE "ADV BR 3L EL BACK EPAR"
+| ADV BR 3L EL BACK EPAR
+| <CR>went home.[<LT>CR>]
+: <CR>C*
+# 310 WAIT "<CR>C*"
+# 311 TYPE "ADV BR 3L EL BACK +EPAR"
+| ADV BR 3L EL BACK +EPAR
+| <CR>went home.[<LT>CR>]
+: <CR>C*
+# 312 WAIT "<CR>C*"
+# 313 TYPE "ADV BR 3L EL BL"
+| ADV BR 3L EL BL
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 314 WAIT "<CR>C*"
+# 315 TYPE "ADV BR 3L EL -BL"
+| ADV BR 3L EL -BL
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 316 WAIT "<CR>C*"
+# 317 TYPE "ADV BR 3L EL BACK BL"
+| ADV BR 3L EL BACK BL
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 318 WAIT "<CR>C*"
+# 319 TYPE "ADV BR 3L EL BACK +BL"
+| ADV BR 3L EL BACK +BL
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 320 WAIT "<CR>C*"
+# 321 TYPE "ADV BR 3L EL BW"
+| ADV BR 3L EL BW
+| <CR>A new paragraph starts here.  It has [t]wo
+: <CR>C*
+# 322 WAIT "<CR>C*"
+# 323 TYPE "ADV BR 3L EL -BW"
+| ADV BR 3L EL -BW
+| <CR>A new paragraph starts here.  It has [t]wo
+: <CR>C*
+# 324 WAIT "<CR>C*"
+# 325 TYPE "ADV BR 3L EL BACK BW"
+| ADV BR 3L EL BACK BW
+| <CR>A new paragraph starts here.  It has [t]wo
+: <CR>C*
+# 326 WAIT "<CR>C*"
+# 327 TYPE "ADV BR 3L EL BACK +BW"
+| ADV BR 3L EL BACK +BW
+| <CR>A new paragraph starts here.  It has [t]wo
+: <CR>C*
+# 328 WAIT "<CR>C*"
+# 329 TYPE "ADV BR 3L EL W"
+| ADV BR 3L EL W
+| <CR>[l]ines and ends.
+: <CR>C*
+# 330 WAIT "<CR>C*"
+# 331 TYPE "ADV BR 3L EL -W"
+| ADV BR 3L EL -W
+| <CR>A new paragraph starts here.  It has [t]wo
+: <CR>C*
+# 332 WAIT "<CR>C*"
+# 333 TYPE "ADV BR 3L EL BACK W"
+| ADV BR 3L EL BACK W
+| <CR>A new paragraph starts here.  It has [t]wo
+: <CR>C*
+# 334 WAIT "<CR>C*"
+# 335 TYPE "ADV BR 3L EL BACK +W"
+| ADV BR 3L EL BACK +W
+| <CR>[l]ines and ends.
+: <CR>C*
+# 336 WAIT "<CR>C*"
+# 337 TYPE "ADV BR 3L EL NL"
+| ADV BR 3L EL NL
+| <CR>[l]ines and ends.
+: <CR>C*
+# 338 WAIT "<CR>C*"
+# 339 TYPE "ADV BR 3L EL -NL"
+| ADV BR 3L EL -NL
+| <CR>[l]ines and ends.
+: <CR>C*
+# 340 WAIT "<CR>C*"
+# 341 TYPE "ADV BR 3L EL BACK NL"
+| ADV BR 3L EL BACK NL
+| <CR>[l]ines and ends.
+: <CR>C*
+# 342 WAIT "<CR>C*"
+# 343 TYPE "ADV BR 3L EL BACK +NL"
+| ADV BR 3L EL BACK +NL
+| <CR>[l]ines and ends.
+: <CR>C*
+# 344 WAIT "<CR>C*"
+# 345 TYPE "ADV"
+| ADV
+| <CR>[l]ines and ends.
+: <CR>C*
+# 346 WAIT "<CR>C*"
+# 347 TYPE "ADV BR 3L 28C W"
+| ADV BR 3L 28C W
+| <CR>A new paragraph starts here.  [I]t has two
+: <CR>C*
+# 348 WAIT "<CR>C*"
+# 349 TYPE "ADV BR 3L 28C -W"
+| ADV BR 3L 28C -W
+| <CR>A new paragraph starts [h]ere.  It has two
+: <CR>C*
+# 350 WAIT "<CR>C*"
+# 351 TYPE "ADV BR 3L 28C EW"
+| ADV BR 3L 28C EW
+| <CR>A new paragraph starts here.  [I]t has two
+: <CR>C*
+# 352 WAIT "<CR>C*"
+# 353 TYPE "ADV BR 3L 28C -BW"
+| ADV BR 3L 28C -BW
+| <CR>A new paragraph starts [h]ere.  It has two
+: <CR>C*
+# 354 WAIT "<CR>C*"
+# 355 TYPE "ADV BR 3L 28C SEN"
+| ADV BR 3L 28C SEN
+| <CR>[ ] <SP>
+: <CR>C*
+# 356 WAIT "<CR>C*"
+# 357 TYPE "ADV BR 3L 28C -SEN"
+| ADV BR 3L 28C -SEN
+| <CR>[<LT>CR>]
+: <CR>C*
+# 358 WAIT "<CR>C*"
+# 359 TYPE "ADV BR 3L 30C -SEN"
+| ADV BR 3L 30C -SEN
+| <CR>[<LT>CR>]
+: <CR>C*
+# 360 WAIT "<CR>C*"
+# 361 TYPE "ADV BR 4L 3C -PAR"
+| ADV BR 4L 3C -PAR
+| <CR>[A] new paragraph starts here.  It has two
+: <CR>C*
+# 362 WAIT "<CR>C*"
+# 363 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 364 WAIT "<NUL>$ "
+# 366 NOTE "CASE Y03 the cursor across EX, CHANGE, EXT, and buffers"
+# 367 TYPE "EDIT/EDT TEXT.TXT;1"
+| EDIT/EDT TEXT.TXT;1
+| <CR>    1       The quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>*
+# 368 WAIT "<CR>*"
+# 369 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 370 WAIT "<CR>*"
+# 371 TYPE "CHANGE"
+| CHANGE
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 372 WAIT "<CR>C*"
+# 373 TYPE "3L 9C"
+| 3L 9C
+| <CR>A new par[a]graph starts here.  It has two
+: <CR>C*
+# 374 WAIT "<CR>C*"
+# 375 TYPE "EX"
+| EX
+: <CR>*
+# 376 WAIT "<CR>*"
+# 377 TYPE "CHANGE"
+| CHANGE
+| <CR>A new par[a]graph starts here.  It has two
+: <CR>C*
+# 378 WAIT "<CR>C*"
+# 379 TYPE "EX"
+| EX
+: <CR>*
+# 380 WAIT "<CR>*"
+# 381 TYPE "TYPE ."
+| TYPE .
+| <CR>    4       A new paragraph starts here.  It has two
+: <CR>*
+# 382 WAIT "<CR>*"
+# 383 TYPE "CHANGE"
+| CHANGE
+| <CR>A new par[a]graph starts here.  It has two
+: <CR>C*
+# 384 WAIT "<CR>C*"
+# 385 TYPE "9C"
+| 9C
+| <CR>A new paragraph st[a]rts here.  It has two
+: <CR>C*
+# 386 WAIT "<CR>C*"
+# 387 TYPE "EX"
+| EX
+: <CR>*
+# 388 WAIT "<CR>*"
+# 389 TYPE "FIND 5"
+| FIND 5
+: <CR>*
+# 390 WAIT "<CR>*"
+# 391 TYPE "CHANGE"
+| CHANGE
+| <CR>[l]ines and ends.
+: <CR>C*
+# 392 WAIT "<CR>C*"
+# 393 TYPE "5C"
+| 5C
+| <CR>lines[ ]and ends.
+: <CR>C*
+# 394 WAIT "<CR>C*"
+# 395 TYPE "EXT TYPE ."
+| EXT TYPE .
+| <CR>    5       lines and ends.
+|
+| lines[ ]and ends.
+: <CR>C*
+# 396 WAIT "<CR>C*"
+# 397 TYPE "5C"
+| 5C
+| <CR>lines and [e]nds.
+: <CR>C*
+# 398 WAIT "<CR>C*"
+# 399 TYPE "EXT SHOW BUFFER"
+| EXT SHOW BUFFER
+| <CR>=MAIN   5*      lines
+|  PASTE  No      lines
+|
+| lines and [e]nds.
+: <CR>C*
+# 400 WAIT "<CR>C*"
+# 401 TYPE "5C"
+| 5C
+| <CR>lines and ends.[<LT>CR>]
+: <CR>C*
+# 402 WAIT "<CR>C*"
+# 403 TYPE "EXT FIND =OTHER"
+| EXT FIND =OTHER
+|
+| [EOB]
+: <CR>C*
+# 404 WAIT "<CR>C*"
+# 405 TYPE "EXT INSERT;other line"
+| EXT INSERT;other line
+| <CR>[EOB]
+|
+| [EOB]
+: <CR>C*
+# 406 WAIT "<CR>C*"
+# 407 TYPE "EXT FIND =MAIN"
+| EXT FIND =MAIN
+|
+| [T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 408 WAIT "<CR>C*"
+# 409 TYPE "EXT FIND =OTHER"
+| EXT FIND =OTHER
+|
+| [o]ther line
+: <CR>C*
+# 410 WAIT "<CR>C*"
+# 411 TYPE "EXT FIND =MAIN ."
+| EXT FIND =MAIN .
+|
+| [T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 412 WAIT "<CR>C*"
+# 413 TYPE "3C"
+| 3C
+| <CR>The[ ]quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 414 WAIT "<CR>C*"
+# 415 TYPE "EX"
+| EX
+: <CR>*
+# 416 WAIT "<CR>*"
+# 417 TYPE "CHANGE =OTHER"
+| CHANGE =OTHER
+| <CR>[o]ther line
+: <CR>C*
+# 418 WAIT "<CR>C*"
+# 419 TYPE "EX"
+| EX
+: <CR>*
+# 420 WAIT "<CR>*"
+# 421 TYPE "CHANGE =MAIN"
+| CHANGE =MAIN
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 422 WAIT "<CR>C*"
+# 423 TYPE "EX"
+| EX
+: <CR>*
+# 424 WAIT "<CR>*"
+# 425 TYPE "FIND =OTHER"
+| FIND =OTHER
+: <CR>*
+# 426 WAIT "<CR>*"
+# 427 TYPE "CHANGE =MAIN ."
+| CHANGE =MAIN .
+| <CR>[T]he quick brown fox. It jumps!  Over the lazy dog? Yes.
+: <CR>C*
+# 428 WAIT "<CR>C*"
+# 429 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 430 WAIT "<NUL>$ "
+# 432 NOTE "CASE Y04 CUT, APPEND, PASTE: the line numbers in each buffer"
+# 433 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 434 WAIT "<CR>*"
+# 435 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 436 WAIT "<CR>*"
+# 437 TYPE "CHANGE"
+| CHANGE
+| <CR>[A]lpha line one
+: <CR>C*
+# 438 WAIT "<CR>C*"
+# 439 TYPE "L CUTL"
+| L CUTL
+| <CR>[C]harlie line three is the longest
+: <CR>C*
+# 440 WAIT "<CR>C*"
+# 441 TYPE "EXT TYPE =PASTE WHOLE"
+| EXT TYPE =PASTE WHOLE
+| <CR>    1       Bravo
+|     2      <SP>
+| [EOB]
+|
+| [B]ravo
+: <CR>C*
+# 442 WAIT "<CR>C*"
+# 443 TYPE "EXT FIND =MAIN"
+| EXT FIND =MAIN
+|
+| [A]lpha line one
+: <CR>C*
+# 444 WAIT "<CR>C*"
+# 445 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       Alpha line one
+|     3       Charlie line three is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [A]lpha line one
+: <CR>C*
+# 446 WAIT "<CR>C*"
+# 447 TYPE "BR 2L PASTE"
+| BR 2L PASTE
+| <CR>[D]elta
+: <CR>C*
+# 448 WAIT "<CR>C*"
+# 449 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    1       Alpha line one
+|     3       Charlie line three is the longest
+|     3.1     Bravo
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [A]lpha line one
+: <CR>C*
+# 450 WAIT "<CR>C*"
+# 451 TYPE "BR CUT2L"
+| BR CUT2L
+| <CR>[B]ravo
+: <CR>C*
+# 452 WAIT "<CR>C*"
+# 453 TYPE "EXT TYPE =PASTE WHOLE"
+| EXT TYPE =PASTE WHOLE
+| <CR>    0.1     Alpha line one
+|     0.2     Charlie line three is the longest
+|     0.3    <SP>
+| [EOB]
+|
+| [A]lpha line one
+: <CR>C*
+# 454 WAIT "<CR>C*"
+# 455 TYPE "EXT FIND =MAIN"
+| EXT FIND =MAIN
+|
+| [B]ravo
+: <CR>C*
+# 456 WAIT "<CR>C*"
+# 457 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    3.1     Bravo
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [B]ravo
+: <CR>C*
+# 458 WAIT "<CR>C*"
+# 459 TYPE "BR 3C CUTW"
+| BR 3C CUTW
+| <CR>[<LT>CR>]
+: <CR>C*
+# 460 WAIT "<CR>C*"
+# 461 TYPE "EXT TYPE =PASTE WHOLE"
+| EXT TYPE =PASTE WHOLE
+| <CR>    0.01    Bravo
+| [EOB]
+|
+| [B]ravo
+: <CR>C*
+# 462 WAIT "<CR>C*"
+# 463 TYPE "EXT FIND =MAIN"
+| EXT FIND =MAIN
+|
+| [<LT>CR>]
+: <CR>C*
+# 464 WAIT "<CR>C*"
+# 465 TYPE "BR L APPENDL"
+| BR L APPENDL
+| <CR>[<LT>CR>]
+: <CR>C*
+# 466 WAIT "<CR>C*"
+# 467 TYPE "EXT TYPE =PASTE WHOLE"
+| EXT TYPE =PASTE WHOLE
+| <CR>    1.01    BravoDelta
+|     2.01   <SP>
+| [EOB]
+|
+| [B]ravoDelta
+: <CR>C*
+# 468 WAIT "<CR>C*"
+# 469 TYPE "EXT FIND =MAIN"
+| EXT FIND =MAIN
+|
+| [<LT>CR>]
+: <CR>C*
+# 470 WAIT "<CR>C*"
+# 471 TYPE "BR 2C APPEND2C"
+| BR 2C APPEND2C
+| <CR>[h]o final line
+: <CR>C*
+# 472 WAIT "<CR>C*"
+# 473 TYPE "EXT TYPE =PASTE WHOLE"
+| EXT TYPE =PASTE WHOLE
+| <CR>    1.01    BravoDelta
+|     3.01    Ec
+| [EOB]
+|
+| [B]ravoDelta
+: <CR>C*
+# 474 WAIT "<CR>C*"
+# 475 TYPE "EXT FIND =MAIN"
+| EXT FIND =MAIN
+|
+| [<LT>CR>]
+: <CR>C*
+# 476 WAIT "<CR>C*"
+# 477 TYPE "ER PASTE"
+| ER PASTE
+| <CR>Ec[<LT>CR>]
+: <CR>C*
+# 478 WAIT "<CR>C*"
+# 479 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    3.1    <SP>
+|     5      <SP>
+|     6       ho final line
+|     7       BravoDelta
+| 1159131213.58095 Ec
+| [EOB]
+|
+| [<LT>CR>]
+: <CR>C*
+# 480 WAIT "<CR>C*"
+# 481 TYPE "BR L 3C PASTE"
+| BR L 3C PASTE
+| <CR>Ec[ ]final line
+: <CR>C*
+# 482 WAIT "<CR>C*"
+# 483 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    3.1    <SP>
+|     5      <SP>
+|     5.1     hoBravoDelta
+|     6       Ec final line
+|     7       BravoDelta
+| 1159131213.58095 Ec
+| [EOB]
+|
+| [<LT>CR>]
+: <CR>C*
+# 484 WAIT "<CR>C*"
+# 485 TYPE "BR CUTL=NEW"
+| BR CUTL=NEW
+| <CR>[<LT>CR>]
+: <CR>C*
+# 486 WAIT "<CR>C*"
+# 487 TYPE "EXT TYPE =NEW WHOLE"
+| EXT TYPE =NEW WHOLE
+| <CR>    1      <SP>
+|     2      <SP>
+| [EOB]
+|
+| [<LT>CR>]
+: <CR>C*
+# 488 WAIT "<CR>C*"
+# 489 TYPE "EXT FIND =MAIN"
+| EXT FIND =MAIN
+|
+| [<LT>CR>]
+: <CR>C*
+# 490 WAIT "<CR>C*"
+# 491 TYPE "BR CUTL=NEW"
+| BR CUTL=NEW
+| <CR>[h]oBravoDelta
+: <CR>C*
+# 492 WAIT "<CR>C*"
+# 493 TYPE "EXT TYPE =NEW WHOLE"
+| EXT TYPE =NEW WHOLE
+| <CR>    0.1    <SP>
+|     0.2    <SP>
+| [EOB]
+|
+| [<LT>CR>]
+: <CR>C*
+# 494 WAIT "<CR>C*"
+# 495 TYPE "EXT FIND =MAIN"
+| EXT FIND =MAIN
+|
+| [h]oBravoDelta
+: <CR>C*
+# 496 WAIT "<CR>C*"
+# 497 TYPE "BR APPENDL=NEW"
+| BR APPENDL=NEW
+| <CR>[E]c final line
+: <CR>C*
+# 498 WAIT "<CR>C*"
+# 499 TYPE "EXT TYPE =NEW WHOLE"
+| EXT TYPE =NEW WHOLE
+| <CR>    0.1    <SP>
+|     1.2     hoBravoDelta
+|     2.2    <SP>
+| [EOB]
+|
+| [<LT>CR>]
+: <CR>C*
+# 500 WAIT "<CR>C*"
+# 501 TYPE "EXT FIND =MAIN"
+| EXT FIND =MAIN
+|
+| [E]c final line
+: <CR>C*
+# 502 WAIT "<CR>C*"
+# 503 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    6       Ec final line
+|     7       BravoDelta
+| 1159131213.58095 Ec
+| [EOB]
+|
+| [E]c final line
+: <CR>C*
+# 504 WAIT "<CR>C*"
+# 505 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 506 WAIT "<NUL>$ "
+# 508 NOTE "CASE Y05 PASTEKS and KS both ways; PASTE with a count"
+# 509 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 510 WAIT "<CR>*"
+# 511 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 512 WAIT "<CR>*"
+# 513 TYPE "CHANGE"
+| CHANGE
+| <CR>[A]lpha line one
+: <CR>C*
+# 514 WAIT "<CR>C*"
+# 515 TYPE "3C CUT2C"
+| 3C CUT2C
+| <CR>Alp[ ]line one
+: <CR>C*
+# 516 WAIT "<CR>C*"
+# 517 TYPE "PASTE"
+| PASTE
+| <CR>Alpha[ ]line one
+: <CR>C*
+# 518 WAIT "<CR>C*"
+# 519 TYPE "EXT TYPE 1"
+| EXT TYPE 1
+| <CR>    1       Alpha line one
+|
+| Alpha[ ]line one
+: <CR>C*
+# 520 WAIT "<CR>C*"
+# 521 TYPE "BR 3C CUT2C"
+| BR 3C CUT2C
+| <CR>Alp[ ]line one
+: <CR>C*
+# 522 WAIT "<CR>C*"
+# 523 TYPE "PASTEKS"
+| PASTEKS
+| <CR>Alph[a] line one
+: <CR>C*
+# 524 WAIT "<CR>C*"
+# 525 TYPE "EXT TYPE 1"
+| EXT TYPE 1
+| <CR>    1       Alpha line one
+|
+| Alph[a] line one
+: <CR>C*
+# 526 WAIT "<CR>C*"
+# 527 TYPE "BR 3C CUT2C"
+| BR 3C CUT2C
+| <CR>Alp[ ]line one
+: <CR>C*
+# 528 WAIT "<CR>C*"
+# 529 TYPE "BACK PASTEKS"
+| BACK PASTEKS
+| <CR>Alp[h]a line one
+: <CR>C*
+# 530 WAIT "<CR>C*"
+# 531 TYPE "ADV"
+| ADV
+| <CR>Alp[h]a line one
+: <CR>C*
+# 532 WAIT "<CR>C*"
+# 533 TYPE "EXT TYPE 1"
+| EXT TYPE 1
+| <CR>    1       Alpha line one
+|
+| Alp[h]a line one
+: <CR>C*
+# 534 WAIT "<CR>C*"
+# 535 TYPE "BR 5C KS"
+| BR 5C KS
+| <CR>Alph[a] line one
+: <CR>C*
+# 536 WAIT "<CR>C*"
+# 537 TYPE "BACK KS"
+| BACK KS
+| <CR>Al[p]ha line one
+: <CR>C*
+# 538 WAIT "<CR>C*"
+# 539 TYPE "ADV"
+| ADV
+| <CR>Al[p]ha line one
+: <CR>C*
+# 540 WAIT "<CR>C*"
+# 541 TYPE "BR L KS"
+| BR L KS
+| <CR>Alpha line one[<LT>CR>]
+: <CR>C*
+# 542 WAIT "<CR>C*"
+# 543 TYPE "BR 3C CUT2C"
+| BR 3C CUT2C
+| <CR>Alp[ ]line one
+: <CR>C*
+# 544 WAIT "<CR>C*"
+# 545 TYPE "3PASTE"
+| 3PASTE
+| <CR>Alphahaha[ ]line one
+: <CR>C*
+# 546 WAIT "<CR>C*"
+# 547 TYPE "EXT TYPE 1"
+| EXT TYPE 1
+| <CR>    1       Alphahaha line one
+|
+| Alphahaha[ ]line one
+: <CR>C*
+# 548 WAIT "<CR>C*"
+# 549 TYPE "BR 2L CUTL"
+| BR 2L CUTL
+| <CR>[D]elta
+: <CR>C*
+# 550 WAIT "<CR>C*"
+# 551 TYPE "BR 2PASTE"
+| BR 2PASTE
+| <CR>[A]lphahaha line one
+: <CR>C*
+# 552 WAIT "<CR>C*"
+# 553 TYPE "EXT TYPE WHOLE"
+| EXT TYPE WHOLE
+| <CR>    0.1     Charlie line three is the longest
+|     0.2     Charlie line three is the longest
+|     1       Alphahaha line one
+|     2       Bravo
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+|
+| [C]harlie line three is the longest
+: <CR>C*
+# 554 WAIT "<CR>C*"
+# 555 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 556 WAIT "<NUL>$ "
+# 558 NOTE "CASE Y06 the circumflex alone, HELP, R, XLATE"
+# 559 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 560 WAIT "<CR>*"
+# 561 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 562 WAIT "<CR>*"
+# 563 TYPE "CHANGE"
+| CHANGE
+| <CR>[A]lpha line one
+: <CR>C*
+# 564 WAIT "<CR>C*"
+# 565 TYPE "^"
+| ^
+| <CR>^H[A]lpha line one
+: <CR>C*
+# 566 WAIT "<CR>C*"
+# 567 TYPE "C ^"
+| C ^
+| <CR>^HA^N[l]pha line one
+: <CR>C*
+# 568 WAIT "<CR>C*"
+# 569 TYPE "^A ^"
+| ^A ^
+| <CR>^HA^N^A^G[l]pha line one
+: <CR>C*
+# 570 WAIT "<CR>C*"
+# 571 TYPE "EXT TYPE 1"
+| EXT TYPE 1
+| <CR>    1       ^HA^N^A^Glpha line one
+|
+| ^HA^N^A^G[l]pha line one
+: <CR>C*
+# 572 WAIT "<CR>C*"
+# 573 TYPE "HELP"
+| HELP
+|
+| <ESC>H<ESC>J                                        +--------+--------+--------+--------+
+|                                         |        |        | DEL L  |   UP   |
+| DELETE     Delete character             |  GOLD  |  HELP  |        |        |
+| LINEFEED   Delete to beginning of word  |        |        | UND L  |REPLACE |
+| BACKSPACE  Backup to beginning of line  +--------+--------+--------+--------+
+|                                         |  PAGE  | FNDNXT | DEL W  |  DOWN  |
+| CTRL/A     Compute tab level            |        |        |        |        |
+| CTRL/D     Decrease tab level           |COMMAND |  FIND  | UND W  |  SECT  |
+| CTRL/E     Increase tab level           +--------+--------+--------+--------+
+| CTRL/F     Fill text                    |ADVANCE | BACKUP | DEL C  | RIGHT  |
+| CTRL/K     Define key                   |        |        |        |        |
+| CTRL/R     Refresh screen               | BOTTOM |  TOP   | UND C  |SPECINS |
+| CTRL/T     Adjust tabs                  +--------+--------+--------+--------+
+| CTRL/U     Delete to beginning of line  |  WORD  |  EOL   |  CUT   |  LEFT  |
+| CTRL/W     Refresh screen               |        |        |        |        |
+| CTRL/Z     Exit to line mode            |CHNGCASE|DEL EOL | PASTE  | APPEND |
+|                                         +--------+--------+--------+--------+
+|                                         |      LINE       | SELECT | ENTER  |
+|                                         |                 |        |        |
+|                                         |    OPEN LINE    | RESET  |  SUBS  |
+| *** For help on a key, press the key.   +-----------------+--------+--------+
+| *** To exit, press the spacebar.
+: <CR>
+# 574 WAIT QUIET 2
+# 575 TYPE ""
+: <LF>
+| <SI><ESC>G<ESC>H
+| <ESC>H<ESC>J                                        +--------+--------+--------+--------+
+|                                         |        |        | DEL L  |   UP   |
+| DELETE     Delete character             |  GOLD  |  HELP  |        |        |
+| LINEFEED   Delete to beginning of word  |        |        | UND L  |REPLACE |
+| BACKSPACE  Backup to beginning of line  +--------+--------+--------+--------+
+|                                         |  PAGE  | FNDNXT | DEL W  |  DOWN  |
+| CTRL/A     Compute tab level            |        |        |        |        |
+| CTRL/D     Decrease tab level           |COMMAND |  FIND  | UND W  |  SECT  |
+| CTRL/E     Increase tab level           +--------+--------+--------+--------+
+| CTRL/F     Fill text                    |ADVANCE | BACKUP | DEL C  | RIGHT  |
+| CTRL/K     Define key                   |        |        |        |        |
+| CTRL/R     Refresh screen               | BOTTOM |  TOP   | UND C  |SPECINS |
+| CTRL/T     Adjust tabs                  +--------+--------+--------+--------+
+| CTRL/U     Delete to beginning of line  |  WORD  |  EOL   |  CUT   |  LEFT  |
+| CTRL/W     Refresh screen               |        |        |        |        |
+| CTRL/Z     Exit to line mode            |CHNGCASE|DEL EOL | PASTE  | APPEND |
+|                                         +--------+--------+--------+--------+
+|                                         |      LINE       | SELECT | ENTER  |
+|                                         |                 |        |        |
+|                                         |    OPEN LINE    | RESET  |  SUBS  |
+| *** For help on a key, press the key.   +-----------------+--------+--------+
+| *** To exit, press the spacebar.
+: <CR>
+# 576 WAIT QUIET 2
+# 577 TYPE "3HELP"
+: <LF>
+| <SI><ESC>G<ESC>HThat key is not definable
+|
+| To return to the keypad diagram, press the return key
+| To exit from HELP, press the spacebar
+| For help on any other keypad key, press the key
+| <SI><ESC>G<ESC>HNo help available for that key
+|
+| To return to the keypad diagram, press the return key
+| To exit from HELP, press the spacebar
+| For help on any other keypad key, press the key
+| <SI><ESC>G<ESC>H
+| TAB INCREASE  (GOLD E)
+| ------------
+| Used to increase the indentation level counter.  You must have a SET TAB value
+| in effect to use GOLD E.
+|
+|
+| To return to the keypad diagram, press the return key
+| To exit from HELP, press the spacebar
+| For help on any other keypad key, press the key
+| <SI><ESC>G<ESC>HNo help available for that key
+|
+| To return to the keypad diagram, press the return key
+| To exit from HELP, press the spacebar
+| For help on any other keypad key, press the key
+| <SI><ESC>G<ESC>HNo help available for that key
+|
+| To return to the keypad diagram, press the return key
+| To exit from HELP, press the spacebar
+| For help on any other keypad key, press the key
+| <SI><ESC>G<ESC>H
+| <ESC>H<ESC>J                                        +--------+--------+--------+--------+
+|                                         |        |        | DEL L  |   UP   |
+| DELETE     Delete character             |  GOLD  |  HELP  |        |        |
+| LINEFEED   Delete to beginning of word  |        |        | UND L  |REPLACE |
+| BACKSPACE  Backup to beginning of line  +--------+--------+--------+--------+
+|                                         |  PAGE  | FNDNXT | DEL W  |  DOWN  |
+| CTRL/A     Compute tab level            |        |        |        |        |
+| CTRL/D     Decrease tab level           |COMMAND |  FIND  | UND W  |  SECT  |
+| CTRL/E     Increase tab level           +--------+--------+--------+--------+
+| CTRL/F     Fill text                    |ADVANCE | BACKUP | DEL C  | RIGHT  |
+| CTRL/K     Define key                   |        |        |        |        |
+| CTRL/R     Refresh screen               | BOTTOM |  TOP   | UND C  |SPECINS |
+| CTRL/T     Adjust tabs                  +--------+--------+--------+--------+
+| CTRL/U     Delete to beginning of line  |  WORD  |  EOL   |  CUT   |  LEFT  |
+| CTRL/W     Refresh screen               |        |        |        |        |
+| CTRL/Z     Exit to line mode            |CHNGCASE|DEL EOL | PASTE  | APPEND |
+|                                         +--------+--------+--------+--------+
+|                                         |      LINE       | SELECT | ENTER  |
+|                                         |                 |        |        |
+|                                         |    OPEN LINE    | RESET  |  SUBS  |
+| *** For help on a key, press the key.   +-----------------+--------+--------+
+| *** To exit, press the spacebar.
+: <CR>
+# 578 WAIT QUIET 2
+# 579 TYPE ""
+: <LF>
+| <SI><ESC>G<ESC>H
+| <ESC>H<ESC>J                                        +--------+--------+--------+--------+
+|                                         |        |        | DEL L  |   UP   |
+| DELETE     Delete character             |  GOLD  |  HELP  |        |        |
+| LINEFEED   Delete to beginning of word  |        |        | UND L  |REPLACE |
+| BACKSPACE  Backup to beginning of line  +--------+--------+--------+--------+
+|                                         |  PAGE  | FNDNXT | DEL W  |  DOWN  |
+| CTRL/A     Compute tab level            |        |        |        |        |
+| CTRL/D     Decrease tab level           |COMMAND |  FIND  | UND W  |  SECT  |
+| CTRL/E     Increase tab level           +--------+--------+--------+--------+
+| CTRL/F     Fill text                    |ADVANCE | BACKUP | DEL C  | RIGHT  |
+| CTRL/K     Define key                   |        |        |        |        |
+| CTRL/R     Refresh screen               | BOTTOM |  TOP   | UND C  |SPECINS |
+| CTRL/T     Adjust tabs                  +--------+--------+--------+--------+
+| CTRL/U     Delete to beginning of line  |  WORD  |  EOL   |  CUT   |  LEFT  |
+| CTRL/W     Refresh screen               |        |        |        |        |
+| CTRL/Z     Exit to line mode            |CHNGCASE|DEL EOL | PASTE  | APPEND |
+|                                         +--------+--------+--------+--------+
+|                                         |      LINE       | SELECT | ENTER  |
+|                                         |                 |        |        |
+|                                         |    OPEN LINE    | RESET  |  SUBS  |
+| *** For help on a key, press the key.   +-----------------+--------+--------+
+| *** To exit, press the spacebar.
+: <CR>
+# 580 WAIT QUIET 2
+# 581 TYPE ""
+: <LF>
+| <SI><ESC>G<ESC>H
+| <ESC>H<ESC>J                                        +--------+--------+--------+--------+
+|                                         |        |        | DEL L  |   UP   |
+| DELETE     Delete character             |  GOLD  |  HELP  |        |        |
+| LINEFEED   Delete to beginning of word  |        |        | UND L  |REPLACE |
+| BACKSPACE  Backup to beginning of line  +--------+--------+--------+--------+
+|                                         |  PAGE  | FNDNXT | DEL W  |  DOWN  |
+| CTRL/A     Compute tab level            |        |        |        |        |
+| CTRL/D     Decrease tab level           |COMMAND |  FIND  | UND W  |  SECT  |
+| CTRL/E     Increase tab level           +--------+--------+--------+--------+
+| CTRL/F     Fill text                    |ADVANCE | BACKUP | DEL C  | RIGHT  |
+| CTRL/K     Define key                   |        |        |        |        |
+| CTRL/R     Refresh screen               | BOTTOM |  TOP   | UND C  |SPECINS |
+| CTRL/T     Adjust tabs                  +--------+--------+--------+--------+
+| CTRL/U     Delete to beginning of line  |  WORD  |  EOL   |  CUT   |  LEFT  |
+| CTRL/W     Refresh screen               |        |        |        |        |
+| CTRL/Z     Exit to line mode            |CHNGCASE|DEL EOL | PASTE  | APPEND |
+|                                         +--------+--------+--------+--------+
+|                                         |      LINE       | SELECT | ENTER  |
+|                                         |                 |        |        |
+|                                         |    OPEN LINE    | RESET  |  SUBS  |
+| *** For help on a key, press the key.   +-----------------+--------+--------+
+| *** To exit, press the spacebar.
+: <CR>
+# 582 WAIT "<CR>C*"
+# FAILED at line 582: "<CR>C*" not seen within 20 seconds
+# 583 TYPE "R"
+: <LF>
+| <SI><ESC>G<ESC>H
+| REFRESH   (GOLD R)
+| -------
+| Refreshes the screen display.  The screen becomes blank and then the characters
+| in the buffer reappear, minus extraneous characters, such as system messages.
+| The cursor remains in the same location.
+|
+|
+| To return to the keypad diagram, press the return key
+| To exit from HELP, press the spacebar
+| For help on any other keypad key, press the key
+| <SI><ESC>G<ESC>H
+| <ESC>H<ESC>J                                        +--------+--------+--------+--------+
+|                                         |        |        | DEL L  |   UP   |
+| DELETE     Delete character             |  GOLD  |  HELP  |        |        |
+| LINEFEED   Delete to beginning of word  |        |        | UND L  |REPLACE |
+| BACKSPACE  Backup to beginning of line  +--------+--------+--------+--------+
+|                                         |  PAGE  | FNDNXT | DEL W  |  DOWN  |
+| CTRL/A     Compute tab level            |        |        |        |        |
+| CTRL/D     Decrease tab level           |COMMAND |  FIND  | UND W  |  SECT  |
+| CTRL/E     Increase tab level           +--------+--------+--------+--------+
+| CTRL/F     Fill text                    |ADVANCE | BACKUP | DEL C  | RIGHT  |
+| CTRL/K     Define key                   |        |        |        |        |
+| CTRL/R     Refresh screen               | BOTTOM |  TOP   | UND C  |SPECINS |
+| CTRL/T     Adjust tabs                  +--------+--------+--------+--------+
+| CTRL/U     Delete to beginning of line  |  WORD  |  EOL   |  CUT   |  LEFT  |
+| CTRL/W     Refresh screen               |        |        |        |        |
+| CTRL/Z     Exit to line mode            |CHNGCASE|DEL EOL | PASTE  | APPEND |
+|                                         +--------+--------+--------+--------+
+|                                         |      LINE       | SELECT | ENTER  |
+|                                         |                 |        |        |
+|                                         |    OPEN LINE    | RESET  |  SUBS  |
+| *** For help on a key, press the key.   +-----------------+--------+--------+
+| *** To exit, press the spacebar.
+: <CR>
+# 584 WAIT "<CR>C*"
+# FAILED at line 584: "<CR>C*" not seen within 20 seconds
+# 585 TYPE "RW"
+: <LF>
+| <SI><ESC>G<ESC>H
+| REFRESH   (GOLD R)
+| -------
+| Refreshes the screen display.  The screen becomes blank and then the characters
+| in the buffer reappear, minus extraneous characters, such as system messages.
+| The cursor remains in the same location.
+|
+|
+| To return to the keypad diagram, press the return key
+| To exit from HELP, press the spacebar
+| For help on any other keypad key, press the key
+| <SI><ESC>G<ESC>H
+| REFRESH   (GOLD W)
+| -------
+| Refreshes the screen display.  The screen becomes blank and then the characters
+| in the buffer reappear, minus extraneous characters, such as system messages.
+| The cursor remains in the same location.
+|
+|
+| To return to the keypad diagram, press the return key
+| To exit from HELP, press the spacebar
+| For help on any other keypad key, press the key
+| <SI><ESC>G<ESC>H
+| <ESC>H<ESC>J                                        +--------+--------+--------+--------+
+|                                         |        |        | DEL L  |   UP   |
+| DELETE     Delete character             |  GOLD  |  HELP  |        |        |
+| LINEFEED   Delete to beginning of word  |        |        | UND L  |REPLACE |
+| BACKSPACE  Backup to beginning of line  +--------+--------+--------+--------+
+|                                         |  PAGE  | FNDNXT | DEL W  |  DOWN  |
+| CTRL/A     Compute tab level            |        |        |        |        |
+| CTRL/D     Decrease tab level           |COMMAND |  FIND  | UND W  |  SECT  |
+| CTRL/E     Increase tab level           +--------+--------+--------+--------+
+| CTRL/F     Fill text                    |ADVANCE | BACKUP | DEL C  | RIGHT  |
+| CTRL/K     Define key                   |        |        |        |        |
+| CTRL/R     Refresh screen               | BOTTOM |  TOP   | UND C  |SPECINS |
+| CTRL/T     Adjust tabs                  +--------+--------+--------+--------+
+| CTRL/U     Delete to beginning of line  |  WORD  |  EOL   |  CUT   |  LEFT  |
+| CTRL/W     Refresh screen               |        |        |        |        |
+| CTRL/Z     Exit to line mode            |CHNGCASE|DEL EOL | PASTE  | APPEND |
+|                                         +--------+--------+--------+--------+
+|                                         |      LINE       | SELECT | ENTER  |
+|                                         |                 |        |        |
+|                                         |    OPEN LINE    | RESET  |  SUBS  |
+| *** For help on a key, press the key.   +-----------------+--------+--------+
+| *** To exit, press the spacebar.
+: <CR>
+# 586 WAIT "<CR>C*"
+# FAILED at line 586: "<CR>C*" not seen within 20 seconds
+# 587 TYPE "RWIabc^Z"
+: <LF>
+| <SI><ESC>G<ESC>H
+| REFRESH   (GOLD R)
+| -------
+| Refreshes the screen display.  The screen becomes blank and then the characters
+| in the buffer reappear, minus extraneous characters, such as system messages.
+| The cursor remains in the same location.
+|
+|
+| To return to the keypad diagram, press the return key
+| To exit from HELP, press the spacebar
+| For help on any other keypad key, press the key
+| <SI><ESC>G<ESC>H
+| REFRESH   (GOLD W)
+| -------
+| Refreshes the screen display.  The screen becomes blank and then the characters
+| in the buffer reappear, minus extraneous characters, such as system messages.
+| The cursor remains in the same location.
+|
+|
+| To return to the keypad diagram, press the return key
+| To exit from HELP, press the spacebar
+| For help on any other keypad key, press the key
+| <SI><ESC>G<ESC>HNo help available for that key
+|
+| To return to the keypad diagram, press the return key
+| To exit from HELP, press the spacebar
+| For help on any other keypad key, press the key
+| <SI><ESC>G<ESC>H
+| TAB COMPUTE  (GOLD A)
+| -----------
+| Sets the indentation level count to the value obtained from dividing the
+| current cursor column position by the SET TAB number.  If the cursor position
+| is not a multiple of the SET TAB number, an error results.  You must have a SET
+| TAB value in effect to use GOLD A.
+|
+|
+| To return to the keypad diagram, press the return key
+| To exit from HELP, press the spacebar
+| For help on any other keypad key, press the key
+| <SI><ESC>G<ESC>HNo help available for that key
+|
+| To return to the keypad diagram, press the return key
+| To exit from HELP, press the spacebar
+| For help on any other keypad key, press the key
+| <SI><ESC>G<ESC>HNo help available for that key
+|
+| To return to the keypad diagram, press the return key
+| To exit from HELP, press the spacebar
+| For help on any other keypad key, press the key
+| <SI><ESC>G<ESC>HNo help available for that key
+|
+| To return to the keypad diagram, press the return key
+| To exit from HELP, press the spacebar
+| For help on any other keypad key, press the key
+| <SI><ESC>G<ESC>H
+| EXIT  (GOLD Z)
+| ----
+| Shifts EDT to line editing.
+| <SP>
+|
+|
+| To return to the keypad diagram, press the return key
+| To exit from HELP, press the spacebar
+| For help on any other keypad key, press the key
+| <SI><ESC>G<ESC>H
+| <ESC>H<ESC>J                                        +--------+--------+--------+--------+
+|                                         |        |        | DEL L  |   UP   |
+| DELETE     Delete character             |  GOLD  |  HELP  |        |        |
+| LINEFEED   Delete to beginning of word  |        |        | UND L  |REPLACE |
+| BACKSPACE  Backup to beginning of line  +--------+--------+--------+--------+
+|                                         |  PAGE  | FNDNXT | DEL W  |  DOWN  |
+| CTRL/A     Compute tab level            |        |        |        |        |
+| CTRL/D     Decrease tab level           |COMMAND |  FIND  | UND W  |  SECT  |
+| CTRL/E     Increase tab level           +--------+--------+--------+--------+
+| CTRL/F     Fill text                    |ADVANCE | BACKUP | DEL C  | RIGHT  |
+| CTRL/K     Define key                   |        |        |        |        |
+| CTRL/R     Refresh screen               | BOTTOM |  TOP   | UND C  |SPECINS |
+| CTRL/T     Adjust tabs                  +--------+--------+--------+--------+
+| CTRL/U     Delete to beginning of line  |  WORD  |  EOL   |  CUT   |  LEFT  |
+| CTRL/W     Refresh screen               |        |        |        |        |
+| CTRL/Z     Exit to line mode            |CHNGCASE|DEL EOL | PASTE  | APPEND |
+|                                         +--------+--------+--------+--------+
+|                                         |      LINE       | SELECT | ENTER  |
+|                                         |                 |        |        |
+|                                         |    OPEN LINE    | RESET  |  SUBS  |
+| *** For help on a key, press the key.   +-----------------+--------+--------+
+| *** To exit, press the spacebar.
+: <CR>
+# 588 WAIT "<CR>C*"
+# FAILED at line 588: "<CR>C*" not seen within 20 seconds
+# 589 TYPE "EXT TYPE 1"
+: <LF>
+| <SI><ESC>G<ESC>H
+| TAB INCREASE  (GOLD E)
+| ------------
+| Used to increase the indentation level counter.  You must have a SET TAB value
+| in effect to use GOLD E.
+|
+|
+| To return to the keypad diagram, press the return key
+| To exit from HELP, press the spacebar
+| For help on any other keypad key, press the key
+| <SI><ESC>G<ESC>HNo help available for that key
+|
+| To return to the keypad diagram, press the return key
+| To exit from HELP, press the spacebar
+| For help on any other keypad key, press the key
+| <SI><ESC>G<ESC>H
+| TAB ADJUST  (GOLD T)
+| ----------
+| Adjusts the tab level of the select range.  The key is used as follows:
+| <SP>
+|     1.  Create a select range of the text you wish to adjust.
+|     2.  Enter a level count using the GOLD key.  To decrease the tab
+|         indentation level, precede the count with a minus sign.  The default
+|         level count is 1.
+|     3.  Use the tab adjust key.
+| <SP>
+| The effect of GOLD T is to increase or decrease the indentation level of the
+| select range by the number of tabs indicated by the level count.  You must have
+| a SET TAB value in effect to use GOLD T.
+|
+|
+| To return to the keypad diagram, press the return key
+| To exit from HELP, press the spacebar
+| For help on any other keypad key, press the key
+| <SI><ESC>G<ESC>H<SI><ESC>G
+| ^HA^N^A^G[l]pha line one
+: <CR>C*
+# 590 WAIT "<CR>C*"
+: TYPE 1
+# 591 TYPE "UNDW"
+|
+| <CR><BEL>Invalid subcommand
+| ^HA^N^A^G[l]pha line one
+: <CR>C*
+# 592 WAIT "<CR>C*"
+: UNDW
+# 593 TYPE "XLATE"
+|
+| <CR>^HA^N^A^G[l]pha line one
+: <CR>C*
+# 594 WAIT "<CR>C*"
+: XLATE
+# 595 TYPE "XLATEabc"
+|
+| <CR><BEL>Invalid subcommand
+| ^HA^N^A^G[l]pha line one
+: <CR>C*
+# 596 WAIT "<CR>C*"
+: XLATEabc
+# 597 TYPE "XLATE^Z"
+|
+| <CR><BEL>Invalid subcommand
+| ^HA^N^A^G[l]pha line one
+: <CR>C*
+# 598 WAIT "<CR>C*"
+: XLATE^Z
+# 599 TYPE "EXT TYPE 1"
+|
+| <CR><BEL>Invalid subcommand
+| ^HA^N^A^G[l]pha line one
+: <CR>C*
+# 600 WAIT "<CR>C*"
+: EXT TYPE 1
+# 601 TYPE "QUIT"
+|
+| <CR>    1       ^HA^N^A^Glpha line one
+|
+| ^HA^N^A^G[l]pha line one
+| <CR>C*QUIT
+: <ESC>><CR><NUL>$<SP>
+# 602 WAIT "<NUL>$ "
+# 604 NOTE "CASE Y07 the line shown: SET TEXT END, SET SCREEN, EIGHTBIT, a tab under the cursor, a long line"
+# 605 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 606 WAIT "<CR>*"
+# 607 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR>*
+# 608 WAIT "<CR>*"
+# 609 TYPE "CHANGE"
+| CHANGE
+| <CR>[A]lpha line one
+: <CR>C*
+# 610 WAIT "<CR>C*"
+# 611 TYPE "EXT SET TEXT END 'The End'"
+| EXT SET TEXT END 'The End'
+|
+| [A]lpha line one
+: <CR>C*
+# 612 WAIT "<CR>C*"
+# 613 TYPE "ER"
+| ER
+| <CR>The End
+: <CR>C*
+# 614 WAIT "<CR>C*"
+# 615 TYPE "-C"
+| -C
+| <CR>Echo final line[<LT>CR>]
+: <CR>C*
+# 616 WAIT "<CR>C*"
+# 617 TYPE "BR 252ASC 9ASC"
+| BR 252ASC 9ASC
+| <CR><LT>u">    [A]lpha line one
+: <CR>C*
+# 618 WAIT "<CR>C*"
+# 619 TYPE "EXT SET TERMINAL EIGHTBIT"
+| EXT SET TERMINAL EIGHTBIT
+|
+| <xFC>       [A]lpha line one
+: <CR>C*
+# 620 WAIT "<CR>C*"
+# 621 TYPE "BR"
+| BR
+| <CR>[<xFC>]     Alpha line one
+: <CR>C*
+# 622 WAIT "<CR>C*"
+# 623 TYPE "C"
+| C
+| <CR><xFC>[      ]Alpha line one
+: <CR>C*
+# 624 WAIT "<CR>C*"
+# 625 TYPE "C"
+| C
+| <CR><xFC>       [A]lpha line one
+: <CR>C*
+# 626 WAIT "<CR>C*"
+# 627 TYPE "EXT SET TERMINAL NOEIGHTBIT"
+| EXT SET TERMINAL NOEIGHTBIT
+|
+| <LT>u">    [A]lpha line one
+: <CR>C*
+# 628 WAIT "<CR>C*"
+# 629 TYPE "BR"
+| BR
+| <CR>[<LT>u">]  Alpha line one
+: <CR>C*
+# 630 WAIT "<CR>C*"
+# 631 TYPE "2L EL 5(IABCDEFGHIJ^Z)"
+| 2L EL 5(IABCDEFGHIJ^Z)
+| <CR>Charlie line three is the longestABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFG
+| HIJ[<LT>CR>]
+: <CR>C*
+# 632 WAIT "<CR>C*"
+# 633 TYPE "BR 2L 44C"
+| BR 2L 44C
+| <CR>Charlie line three is the longestABCDEFGHIJA[B]CDEFGHIJABCDEFGHIJABCDEFGHIJABCDE
+| FGHIJ
+: <CR>C*
+# 634 WAIT "<CR>C*"
+# 635 TYPE "40C"
+| 40C
+| <CR>[D]elta
+: <CR>C*
+# 636 WAIT "<CR>C*"
+# 637 TYPE "EXT SET SCREEN 40"
+| EXT SET SCREEN 40
+|
+| [D]elta
+: <CR>C*
+# 638 WAIT "<CR>C*"
+# 639 TYPE "BR 2L 39C"
+| BR 2L 39C
+| <CR>Charlie line three is the longestABCDEF[G]HIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDE
+| FGHIJ
+: <CR>C*
+# 640 WAIT "<CR>C*"
+# 641 TYPE "C"
+| C
+| <CR>Charlie line three is the longestABCDEFG[H]IJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDE
+| FGHIJ
+: <CR>C*
+# 642 WAIT "<CR>C*"
+# 643 TYPE "30C"
+| 30C
+| <CR>Charlie line three is the longestABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFG[H]IJABCDE
+| FGHIJ
+: <CR>C*
+# 644 WAIT "<CR>C*"
+# 645 TYPE "EXT SET SCREEN 80"
+| EXT SET SCREEN 80
+|
+| Charlie line three is the longestABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFG[H]IJABCDE
+| FGHIJ
+: <CR>C*
+# 646 WAIT "<CR>C*"
+# 647 TYPE "BR 2L 79C"
+| BR 2L 79C
+| <CR>Charlie line three is the longestABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEF[
+| G]HIJ
+: <CR>C*
+# 648 WAIT "<CR>C*"
+# 649 TYPE "C"
+| C
+| <CR>Charlie line three is the longestABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFG
+| [H]IJ
+: <CR>C*
+# 650 WAIT "<CR>C*"
+# 651 TYPE "C"
+| C
+| <CR>Charlie line three is the longestABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFG
+| H[I]J
+: <CR>C*
+# 652 WAIT "<CR>C*"
+# 653 TYPE "QUIT"
+| QUIT
+: <ESC>><CR><NUL>$<SP>
+# 654 WAIT "<NUL>$ "
+# script testdata/edt168/edt168c.script ended, 4 failures

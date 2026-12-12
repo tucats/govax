@@ -22,6 +22,8 @@ The first script empties that directory. Nothing is copied to the VAX.
 | `edt168b.script` | The second half: the verbs (D and undelete, I, R, ASC, `^c`, DATE, case, select ranges, CUT, APPEND, PASTE, KS, S, SN, the tab commands, FILL, EXT) |
 | `edt168c.script` | A short third part: what the first two left open (the B and E entities' directions, the cursor across modes, CUT, APPEND, and PASTE's line numbers, KS, `^` alone, HELP, the line shown under SET TEXT, SET SCREEN, and EIGHTBIT) |
 | `vax/edt168b.capture` | The second half's capture (2026-12-11) |
+| `vax/edt168c.capture` | The third part's capture (2026-12-11) |
+| `edt168d.script` | A short fourth part: what the third left open (CUTW and DW from inside a word, KS after a paste ending in a break, the numbers of a split line and of a PASTE at `[EOB]`, `^` past anything typed, HELP left with the space bar, R) |
 
 ## Running it
 
@@ -35,16 +37,18 @@ govax script --command "vax <your simh .ini>" \
     --output edt168b.out testdata/edt168/edt168b.script
 govax script --command "vax <your simh .ini>" \
     --output edt168c.out testdata/edt168/edt168c.script
+govax script --command "vax <your simh .ini>" \
+    --output edt168d.out testdata/edt168/edt168d.script
 ```
 
-`edt168b.script` and `edt168c.script` use the files the first made,
+The later scripts use the files the first made,
 and each sets the directory itself, so VMS may be booted again between
 them.
 
 At each INTERACT, boot VMS (or, the second time, find it at DCL), log in
 as SYSTEM, and press Ctrl/\ at the `$ ` prompt. Then copy each `.out` to
-`testdata/edt168/vax/` as `edt168.capture`, `edt168b.capture`, and
-`edt168c.capture`. Git
+`testdata/edt168/vax/` as `edt168.capture`, `edt168b.capture`,
+`edt168c.capture`, and `edt168d.capture`. Git
 ignores `*.out`.
 
 ## Waits and safety keys
@@ -136,6 +140,18 @@ at the end of S02 shows them on VMS too).
 | Y06 | `^` alone (first, after C, after `^A`), HELP and `3HELP` (each followed by Return, as HELP may read a key), R alone, RW then I, XLATE alone and with text |
 | Y07 | SET TEXT END in the line shown; code 252 and a tab under the cursor with EIGHTBIT and NOEIGHTBIT; a line of 83 characters at SET SCREEN 80 and 40 with the cursor near the break |
 
+`edt168d.script`:
+
+| Case | What it shows |
+| ---- | ------------- |
+| S05 | The terminal and the directory |
+| Z01 | CUTW, DW, DEW, and `-CUTW` from inside a word, on a line from the file and on a pasted one, with the buffers after |
+| Z02 | Y04's path again to its `BR 3C CUTW`, the move and the cut on separate lines |
+| Z03 | PASTEKS and BACK PASTEKS of text ending in a break, and of a whole line; `PASTE KS` with a blank |
+| Z04 | The line numbers after UNDL, UNDC, and UNDW split a line mid-way, and after PASTE at `[EOB]` and mid-line |
+| Z05 | `^` at column 41, past anything typed before |
+| Z06 | HELP, `3HELP`, and HELP then `A`, each left with the space bar; R, RW, `RWIabc^Z`, `3R`, `RIx^Z` |
+
 ## The run
 
 The author ran `edt168.script` and `edt168b.script` on 2026-12-11 (VMS
@@ -152,7 +168,12 @@ run".
   failed wait. `edt168b.capture` has one, at X01's DEFK, which read the
   next line's H as the key to define. That shifted the rest of X01 by
   one line, so each output there belongs to the command before.
-- **The third part.** `edt168c.script` waits for its run.
+- **The third part** ran the same day. `edt168c.capture` has four
+  failed waits, all in Y06: HELP reads keys until the space bar, so the
+  lines after it (Return, `3HELP`, `R`, `RW`, `RWIabc^Z`) were help
+  keys until the blank in `EXT TYPE 1` ended it. The oracle leaves Y06
+  out from HELP on.
+- **The fourth part**, `edt168d.script`, waits for its run.
 
 ## What the run changes on the VAX
 
