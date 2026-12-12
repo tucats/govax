@@ -289,6 +289,9 @@ left to the host's cleaning.
   gopackages' "Configuration scratch deleted"; `big`, with `vax.root`
   set, kept with ROOTKEPT.
 
+- **2026-12-12** — The author's hands-on check of the new build (the
+  checks at the end of this document): it all worked as described.
+
 ## Where things stand
 
 The phase is done. Left for later, none of it needed now:
@@ -304,6 +307,8 @@ The phase is done. Left for later, none of it needed now:
   takes its full size there.
 
 ## Hands-on checks by the author
+
+*(Done by the author 2026-12-12: all worked as described.)*
 
 1. With no govax running, start the new build once with the default
    profile (`govax`): ROOT, then a ROOTMOVED for each of your files in
