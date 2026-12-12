@@ -169,8 +169,10 @@ type nkCommand struct {
 	// buf is the buffer named after "=", "" for none (CUT, APPEND, PASTE).
 	buf string
 
-	// text is I's text, EXT's line, and SSEL's string.
+	// text is I's text, EXT's line, and SSEL's string; at is where EXT's
+	// line begins in the command line.
 	text string
+	at   int
 
 	// S's delimited strings: s1 and s2, and parts, how many of the three
 	// delimiters were there (0 for S alone).
@@ -488,7 +490,7 @@ func (r *nkReader) operands(cmd *nkCommand, syn nkSyntax) *nkError {
 
 	case synRest:
 		r.blanks()
-		cmd.text = r.text[r.pos:]
+		cmd.text, cmd.at = r.text[r.pos:], r.pos
 		r.pos = len(r.text)
 
 	case synString:

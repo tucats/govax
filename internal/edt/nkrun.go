@@ -47,6 +47,26 @@ type nkState struct {
 	// then, which sends the cursor to its line's start.
 	endSeen bool
 
+	// inChange says hardcopy change mode's loop is running, and inEXT
+	// that an EXT's line mode commands are (change.go).
+	inChange, inEXT bool
+
+	// text is the command line being run, which EXT's line mode
+	// commands are read from; leave is how it ended the loop, and
+	// extRan says an EXT ran in it.
+	text   string
+	leave  changeLeave
+	extRan bool
+
+	// settle, while EXT's line mode commands run, gives the cursor its
+	// column after them, and settled says it has (fromLineMode).
+	settle  func()
+	settled bool
+
+	// ahead is what DEFK's or HELP's key read left of its line, typed
+	// ahead for the next read (readAhead), nil for nothing.
+	ahead *string
+
 	// caseMode is DLWC's or DUPC's change of the letters later moves pass
 	// over, caseKeep after DMOV.
 	caseMode caseChange
@@ -92,6 +112,9 @@ func init() {
 		"S": substituteVerb, "SN": snVerb,
 		"TAB": tabVerb, "TC": tcVerb, "TD": tabLevelVerb(-1), "TI": tabLevelVerb(1),
 		"TADJ": tadjVerb, "FILL": fillVerb,
+		"EX": exVerb, "QUIT": quitVerb, "EXT": extVerb, "BELL": bellVerb,
+		"DEFK": defkVerb, "HELP": helpVerb, "XLATE": xlateVerb,
+		"REF": screenVerb, "TOP": screenVerb, "SHL": screenVerb, "SHR": screenVerb,
 		"UNDC": undeleteVerb(delChar), "UNDW": undeleteVerb(delWord), "UNDL": undeleteVerb(delLine),
 	}
 }
@@ -132,6 +155,7 @@ func (s *session) direction(way, entSign, cmdSign int) int {
 // nkLine runs a command line's commands until the first error, which it
 // returns.
 func (s *session) nkLine(text string) *nkError {
+	s.nk.text = text
 	r := newNKReader(text, s.readBuf)
 
 	for {
@@ -423,17 +447,42 @@ func (s *session) findFrom(w walker, p pos, str string, dir int) (pos, bool) {
 // stay in line mode between EX and CHANGE): the cursor keeps its column
 // if they leave the cursor's line current in the same buffer, and is at
 // the start of the current line otherwise (edt168c's Y03).
+//
+// A CHANGE among them settles the cursor itself before its own commands
+// run (settleCursor; E02's `EXT FIND 2;CHANGE ;2C`).
 func (s *session) fromLineMode(run func()) {
 	b := s.buffers.Current()
 	line := b.Current()
 
-	s.nk.endSeen = false
+	s.nk.endSeen, s.nk.settled = false, false
+	s.nk.settle = func() {
+		if nb := s.buffers.Current(); nb != b || nb.Current() != line || s.nk.endSeen {
+			s.nk.col = 0
+		}
+
+		s.nk.settled = true
+	}
 
 	run()
 
-	if nb := s.buffers.Current(); nb != b || nb.Current() != line || s.nk.endSeen {
-		s.nk.col = 0
+	if !s.nk.settled {
+		s.nk.settle()
 	}
+
+	s.nk.settle = nil
+}
+
+// settleCursor gives the cursor its column after line mode's commands
+// so far, if EXT's are running (fromLineMode), and reports whether they
+// are.
+func (s *session) settleCursor() bool {
+	if s.nk.settle == nil {
+		return false
+	}
+
+	s.nk.settle()
+
+	return true
 }
 
 // nkLeave notes where the cursor is as change mode goes back to line

@@ -720,13 +720,15 @@ func (s *session) showPrompt(sc *scanner) (string, *cmdError) {
 
 // setScreen is SET SCREEN n, 1 to 255 (G02). At a terminal it sets the
 // VT100's width, 80 columns up to 80 and 132 above, the cursor at the
-// top: ESC [H and ESC [?3l or ESC [?3h, then a line's end.
+// top: ESC [H and ESC [?3l or ESC [?3h, then a line's end. Under SET
+// TERMINAL HCPY it writes nothing (testdata/edt168c's Y07, from change
+// mode's EXT; unconfirmed in line mode).
 func (s *session) setScreen(sc *scanner) *cmdError {
 	if err := s.setNumber(sc, &s.set.Screen, 1, maxWidth); err != nil {
 		return err
 	}
 
-	if s.term.Interactive() {
+	if s.term.Interactive() && !s.hardcopy() {
 		s.write(screenWidthSequence(s.set.Screen) + "\n")
 	}
 
@@ -877,10 +879,15 @@ func (s *session) tabShown() string {
 // does (unconfirmed for HELP).
 func (s *session) helpCommand(sc *scanner) (bool, *cmdError) {
 	sc.pos = len(sc.text)
-
-	s.write(msgHelpMissing + "\n" + msgFileName + s.set.Help + "\n")
+	s.helpMessage()
 
 	return false, nil
+}
+
+// helpMessage is what HELP says with no help library: that it is missing,
+// and its name.
+func (s *session) helpMessage() {
+	s.write(msgHelpMissing + "\n" + msgFileName + s.set.Help + "\n")
 }
 
 // findHelp makes SET HELP's library at a session's start

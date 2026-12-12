@@ -54,6 +54,13 @@ func (s *session) leave(text string) {
 		return
 	}
 
+	// A hardcopy terminal has no modes to put back (unconfirmed).
+	if s.startKind == hardcopyKind {
+		s.write(text)
+
+		return
+	}
+
 	_, height := s.term.Size()
 
 	// A SET SCREEN width other than the terminal's is put back, after a

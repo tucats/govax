@@ -91,6 +91,12 @@ type Options struct {
 	// Now is the session's clock, which DATE reads; time.Now if nil.
 	Now func() time.Time
 
+	// Terminal is the kind of terminal EDT starts at, as SHOW TERMINAL
+	// names it: "VT100" (or "" for it), "VT52", or "Hardcopy" for any
+	// other (testdata/edt168's E03: an LA36 starts as "Hardcopy,
+	// noscroll", and CHANGE is hardcopy change mode).
+	Terminal string
+
 	// Files reads and writes the session's files. With none, MAIN starts
 	// empty and nothing is shown of it (the frame's own tests).
 	Files FileSystem
@@ -113,6 +119,15 @@ func Run(t Terminal, opts Options) uint32 {
 
 	s := &session{term: t, opts: opts, files: opts.Files, buffers: buffer.NewSet(),
 		set: defaultSettings(width, height), startScreen: width}
+
+	switch opts.Terminal {
+	case hardcopyKind:
+		s.set.Terminal.Kind, s.set.Terminal.Scroll = hardcopyKind, false
+	case "VT52":
+		s.set.Terminal.Kind = "VT52"
+	}
+
+	s.startKind = s.set.Terminal.Kind
 
 	if t.Interactive() {
 		s.lead = leadCR
@@ -157,6 +172,10 @@ type session struct {
 	// SCREEN's width when the session began, which leaving puts back.
 	set         Settings
 	startScreen int
+
+	// startKind is the kind of terminal EDT started at (Options.Terminal),
+	// whatever SET TERMINAL says since.
+	startKind string
 
 	// keys are DEFINE KEY's definitions, by the key's name (keys.go).
 	keys map[string]string

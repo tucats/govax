@@ -199,8 +199,12 @@ var lineCommands = []lineCommand{
 
 // commandLine does a line's commands, reporting whether one ended the
 // session.
-func (s *session) commandLine(text string) bool {
-	sc := &scanner{text: text}
+func (s *session) commandLine(text string) bool { return s.commandLineAt(text, 0) }
+
+// commandLineAt is commandLine for the commands in text from start on:
+// EXT's, whose errors' carets count the text before them.
+func (s *session) commandLineAt(text string, start int) bool {
+	sc := &scanner{text: text, pos: start}
 
 	sc.blanks()
 
@@ -240,14 +244,21 @@ func (s *session) commandLine(text string) bool {
 
 // refuse says why a command can't be taken.
 func (s *session) refuse(err *cmdError) {
+	// Run by change mode's EXT, a message said without a caret comes
+	// after a BEL (testdata/edt168b's S01: EXT TYPE SELECT).
+	bell := ""
+	if s.nk.inEXT {
+		bell = "\a"
+	}
+
 	if err.bare {
-		s.write(err.msg + "\n")
+		s.write(bell + err.msg + "\n")
 
 		return
 	}
 
 	if err.current {
-		s.write(err.msg + "\n")
+		s.write(bell + err.msg + "\n")
 
 		b := s.buffers.Current()
 		s.showLine(b, b.Current(), 0)
@@ -729,14 +740,3 @@ func (s *session) quitCommand(sc *scanner) (bool, *cmdError) {
 // for a word that is no command.
 var errNotDone = &cmdError{msg: errUnrecognized}
 
-// changeCommand is CHANGE, the screen modes' way in (Phases 168 and 169):
-// for now only its qualifiers are read, any being "Unrecognized command
-// option" as on VMS (testdata/edt167b's Z01: C /ZZZ), and CHANGE is
-// otherwise not done.
-func (s *session) changeCommand(sc *scanner) (bool, *cmdError) {
-	if _, err := qualifiers(sc); err != nil {
-		return false, err
-	}
-
-	return false, errNotDone
-}

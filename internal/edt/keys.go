@@ -126,7 +126,9 @@ func (s *session) showKey(sc *scanner) (string, *cmdError) {
 		return s.symbols(def, 0), nil
 	}
 
-	if def, ok := defaultKeys[name]; ok {
+	// A hardcopy terminal has no keypad, and none of its definitions
+	// (Decision 8: SHOW KEY GOLD 7 after SET TERMINAL HCPY).
+	if def, ok := defaultKeys[name]; ok && !s.hardcopy() {
 		return def, nil
 	}
 

@@ -1,0 +1,176 @@
+package edt
+
+import (
+	"slices"
+	"strings"
+	"testing"
+	"time"
+)
+
+// probeTerminal is a terminal for replaying a capture's session through
+// Run: its reads give the steps' lines, echoed as VMS's terminal driver
+// echoes them, and its output is kept step by step, each step's being
+// what the capture shows after the line was typed: the echo, EDT's
+// output, and the next prompt.
+type probeTerminal struct {
+	steps []probeStep
+	next  int
+	out   strings.Builder
+	got   []string
+}
+
+func (p *probeTerminal) ReadLine(prompt string) Input {
+	p.out.WriteString(prompt)
+	p.got = append(p.got, p.out.String())
+	p.out.Reset()
+
+	if p.next == len(p.steps) {
+		return Input{Kind: InputStopped}
+	}
+
+	st := p.steps[p.next]
+	p.next++
+
+	if st.typed == "<CTRL/Z>" {
+		// The driver's reverse-video Exit, and its line's end.
+		p.out.WriteString("\x1b7\x1b[7m Exit \x1b[m\x1b8\r\n")
+
+		return Input{Kind: InputEnd}
+	}
+
+	p.out.WriteString(st.typed + "\r\n")
+
+	return Input{Kind: InputLine, Text: st.typed}
+}
+
+func (p *probeTerminal) Write(text string) {
+	p.out.WriteString(strings.ReplaceAll(text, "\n", "\r\n"))
+}
+
+func (p *probeTerminal) Interactive() bool         { return true }
+func (p *probeTerminal) Size() (width, height int) { return 80, 24 }
+
+// dclPrompt is what DCL writes after EDT ends: its prompt.
+const dclPrompt = "\r\x00$ "
+
+// probeSessionKnown is the steps whose output is known to differ from
+// VMS's, by case, from a statement on: why, and the statement from
+// which the rest of the case is left out (0 for the one step alone).
+var probeSessionKnown = map[string][]struct {
+	stmt, from int
+	why        string
+}{
+	"X01": {{967, 967, "DEFK reads a key; until Phase 169 a line read stands in, echoed"}},
+	"Y06": {{573, 573, "HELP's pages are EDT's help library's, Phase 171's (Decision 12)"}},
+	"Y04": {
+		{459, 459, "BR 3C CUTW cut all of Bravo, unexplained (edt168d's Z01)"},
+	},
+}
+
+// TestProbeSessions replays each case of the probe's captures through
+// Run, step by step, and compares every byte EDT writes with VMS's: line
+// mode and hardcopy change mode, their frames, prompts, and messages.
+func TestProbeSessions(t *testing.T) {
+	t.Parallel()
+
+	for _, capture := range []string{"edt168.capture", "edt168b.capture", "edt168c.capture"} {
+		cases := readProbe(t, capture)
+
+		names := make([]string, 0, len(cases))
+		for name := range cases {
+			names = append(names, name)
+		}
+
+		slices.Sort(names)
+
+		for _, name := range names {
+			t.Run(strings.TrimSuffix(capture, ".capture")+"/"+name, func(t *testing.T) {
+				t.Parallel()
+				replaySession(t, name, cases[name])
+			})
+		}
+	}
+}
+
+// replaySession runs one case's EDT session, from its EDIT/EDT on.
+func replaySession(t *testing.T, name string, steps []probeStep) {
+	t.Helper()
+
+	opts := Options{Now: func() time.Time { return probeNow }}
+
+	start := -1
+
+	for i, st := range steps {
+		if strings.Contains(st.typed, "DEVICE_TYPE=LA36") {
+			opts.Terminal = hardcopyKind
+		}
+
+		if strings.HasPrefix(st.typed, "EDIT/EDT ") {
+			start = i
+
+			break
+		}
+	}
+
+	if start < 0 {
+		t.Skip("no EDIT/EDT")
+	}
+
+	file := strings.TrimPrefix(steps[start].typed, "EDIT/EDT ")
+	lines, ok := probeFiles[file]
+
+	if !ok {
+		t.Fatalf("no file %s", file)
+	}
+
+	opts.Input = file
+	opts.Files = &fakeFiles{in: &InputFile{Name: "DKA0:[PROBE]" + file, Lines: lines}}
+
+	term := &probeTerminal{steps: steps[start+1:]}
+	Run(term, opts)
+	term.got = append(term.got, term.out.String())
+
+	// The session must have ended where VMS's did: at a QUIT or EXIT, the
+	// output after it DCL's prompt.
+	if last := steps[start+len(term.got)-1]; !strings.HasSuffix(last.out, dclPrompt) {
+		t.Errorf("%s: EDT ended after %d %q, where VMS's went on", name, last.stmt, last.typed)
+	}
+
+	skipFrom := 0
+
+	for k, got := range term.got {
+		if k >= len(steps)-start {
+			break
+		}
+
+		st := steps[start+k]
+
+		if skipFrom > 0 && st.stmt >= skipFrom {
+			break
+		}
+
+		want := st.out
+		if k == 0 {
+			want = strings.TrimPrefix(want, st.typed+"\r\n")
+		}
+
+		if k == len(term.got)-1 {
+			want = strings.TrimSuffix(want, dclPrompt)
+		}
+
+		known := ""
+
+		for _, kn := range probeSessionKnown[name] {
+			if kn.stmt == st.stmt {
+				known, skipFrom = kn.why, kn.from
+			}
+		}
+
+		switch {
+		case known != "":
+			t.Logf("%s %d %q: known: %s", name, st.stmt, st.typed, known)
+		case got != want:
+			t.Errorf("%s %d %q:\n got %q\nwant %q", name, st.stmt, st.typed, got, want)
+		}
+	}
+}

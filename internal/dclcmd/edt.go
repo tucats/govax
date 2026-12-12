@@ -6,6 +6,7 @@ import (
 
 	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/edt"
+	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -102,6 +103,7 @@ func (c *Context) EditEDT(req EDTRequest) error {
 		ReadOnly: req.ReadOnly,
 		Version:  BuildVersion,
 		Files:    files,
+		Terminal: c.edtTerminalKind(),
 	})
 
 	// EDT's status is $STATUS, as VMS's EDT leaves it (Decision 17), also
@@ -111,6 +113,34 @@ func (c *Context) EditEDT(req EDTRequest) error {
 	}
 
 	return nil
+}
+
+// edtTerminalKind is the kind of terminal EDT starts at, as its SHOW
+// TERMINAL names it: "VT52" for a VT52 or VT55, "VT100" for an ANSI CRT,
+// and "Hardcopy" for any other, where CHANGE is hardcopy change mode
+// (testdata/edt168's E03: an LA36). It is "" (a VT100) where SYS$INPUT
+// isn't a terminal or its type can't be had.
+func (c *Context) edtTerminalKind() string {
+	io := c.CommandIO
+	if c.RTL == nil || io == nil || io.InputIsTerminal == nil || !io.InputIsTerminal() {
+		return ""
+	}
+
+	s, st := c.RTL.TerminalSettings("SYS$COMMAND")
+	if st != 0 {
+		return ""
+	}
+
+	switch terminalTypeName(s.Type) {
+	case "VT52", "VT55":
+		return "VT52"
+	}
+
+	if s.Extended&vmsdef.Symbols["TT2$M_ANSICRT"] != 0 {
+		return "VT100"
+	}
+
+	return "Hardcopy"
 }
 
 // edtTerminal is EDT's Terminal (edt.Terminal) at the DCL running the

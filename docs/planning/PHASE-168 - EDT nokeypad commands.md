@@ -1,6 +1,6 @@
 # Phase 168 — EDT: nokeypad commands and hardcopy change mode
 
-**Status:** planned 2026-12-11; subtasks 1 to 7 done 2026-12-11 (`edt168d.script`, a short fourth part, waits for its run); subtask 8 next.
+**Status:** planned 2026-12-11; subtasks 1 to 8 done 2026-12-11 (`edt168d.script`, a short fourth part, waits for its run); subtask 9 next.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -112,7 +112,7 @@ nothing visible in hardcopy change mode and are finished in Phase 169.
    - FILL with any entity over `fill.go`'s filler, the cursor after,
      the numbers by `FillNumber`.
    - Tests: T01, F01.
-8. **Hardcopy change mode.**
+8. **Hardcopy change mode.** (done 2026-12-11)
    - CHANGE in line mode: range, buffer, `;commands`, the cursor; HCPY
      as the default terminal for one that isn't a VT100 or VT52.
    - The `C*` loop with line mode's frame, and the line shown: the
@@ -945,7 +945,12 @@ its answers are folded in when the author runs it.
    back as the defaults or as they were).
 9. **DEFK reads a key** in hardcopy change mode, as on VMS: a read of
    one character at the terminal, "That key is not definable" for a
-   plain key. Defining one is Phase 170's.
+   plain key. Defining one is Phase 170's. Until Phase 169 gives the
+   terminal key reads, DEFK and HELP read a line and take its
+   characters as keys, Return its end, the rest typed ahead for the
+   next C* read, shown after the prompt as the driver echoes it: what
+   VMS did with the probe's typed-ahead lines (X01's DEFK took HELP's H,
+   and `C*ELP` followed).
 10. **DATE's text** is a blank, `$ASCTIM`'s date and time without the
     hundredths, and a blank, from the session's clock. The oracle
     replaces it with a fixed text on both sides.
@@ -1134,3 +1139,34 @@ meanwhile, its questions marked unconfirmed.
     line's indent (F01's ` Over`). `fill.go` has it now; edt167's
     oracles still pass.
   - `probe_test.go` replays T01 and F01, every line number with them.
+- Subtask 8 done: hardcopy change mode (`change.go`).
+  - CHANGE in line mode: its range (a line's start, a string just after
+    the match, a buffer alone its first line), `;commands`, and the
+    loop at `C*`, in line mode's frame. At a VT100 or VT52 it is still
+    "Unrecognized command" until Phase 169's screen. Run by EXT, CHANGE
+    moves and runs its commands in place (`settleCursor` gives the
+    cursor its column after the line commands before them).
+  - EX and Ctrl/Z back to line mode; the nokeypad QUIT's lone `<ESC>>`,
+    nothing at a hardcopy terminal; EXT's output, then an empty line
+    with no CR before it if EXT wrote nothing (E02's `EXT FIND 4`); an
+    EXT error's caret counting the `EXT ` (`commandLineAt`); a message
+    line mode says without a caret coming after a BEL under EXT (S01).
+  - BELL, DEFK, HELP (Decision 9's interim key reads; HELP's pages line
+    mode HELP's message until Phase 171), REF, TOP, SHL, SHR, XLATE.
+  - SHOW KEY under HCPY says "No definition" for a preset key
+    (Decision 8). SET SCREEN under HCPY writes no VT100 sequence (Y07;
+    unconfirmed in line mode).
+  - `Options.Terminal`: EDIT/EDT gives EDT its terminal's kind
+    (`dclcmd`'s `edtTerminalKind`: a VT52 or VT55 is VT52, an ANSI CRT
+    VT100, any other Hardcopy), so an LA36 starts as `Hardcopy,
+    noscroll` (E03). Leaving EDT at a hardcopy terminal writes no VT100
+    sequence (unconfirmed).
+  - `session_probe_test.go`'s `TestProbeSessions` replays every EDT
+    case of the three captures through `Run`, at a terminal that echoes
+    as VMS's driver does, and compares every byte of every step: all
+    match but three, listed with their reasons (DEFK's key read, HELP's
+    pages, and Y04's CUTW). It checks each session ends where VMS's did.
+    It replaces subtask 3's cursor-only replay (`TestProbeMovement`),
+    and holds Y03 whole.
+  - `change_test.go` covers DEFK's and HELP's key reads with type-ahead
+    and CHANGE at a VT100 and a VT52.
