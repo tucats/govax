@@ -7,7 +7,7 @@ import (
 
 // This file reads the nokeypad command language (the EDT Reference
 // Manual's Part IV): the commands typed at hardcopy change mode's C*
-// prompt, and the strings a keypad key's definition holds (Phase 170).
+// prompt, and the strings a keypad key's definition holds (keypadmode.go).
 // A line is read one command at a time, each command run before the next
 // is read (the phase doc's Decision 3), so that a line stops at its first
 // error with the commands before it done: "3C ZZZ" moves three
@@ -69,7 +69,7 @@ const (
 // nkVerbs are the nokeypad verbs, with what each takes. GOLD, RESET, and
 // the prompt form ?'text' are words of a key's definition only, refused
 // at the C* prompt (P02: GOLD is "Invalid subcommand", RESET is R with
-// the entity "ESET"); Phase 170 reads them in definitions.
+// the entity "ESET"); keypad mode reads them in definitions.
 var nkVerbs = map[string]nkSyntax{
 	"ADV": synNone, "APPEND": synEntityBuffer, "ASC": synNone,
 	"BACK": synNone, "BELL": synNone,

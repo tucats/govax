@@ -6,8 +6,9 @@ import (
 )
 
 // This file is DEFINE KEY and SHOW KEY in line mode (testdata/edt167b's
-// G01 and K01): the definitions are kept, for the keypad mode (Phase 170)
-// to use, and shown.
+// G01 and K01), and the key table: the definitions keypad mode
+// (keypadmode.go) runs, the presets and those DEFINE KEY and Ctrl/K
+// (defk.go) give.
 
 // The messages of DEFINE and SHOW KEY.
 const (

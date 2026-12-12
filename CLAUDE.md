@@ -46,9 +46,11 @@ was planned 2026-12-11; Phase 166's doc has the plan and decisions.
 Phase 166 (the core: EDIT/EDT, the buffer model, files in and out, line
 mode's frame with TYPE, INSERT, EXIT, and QUIT) was done 2026-12-11,
 Phase 167 (line mode, every command but CHANGE) the same day, and
-Phase 168 (nokeypad commands and hardcopy change mode) the same day, and
-Phase 169 (the screen: nokeypad mode at a VT100) on 2026-12-12; Phase
-170 (keypad mode) is next.
+Phase 168 (nokeypad commands and hardcopy change mode) the same day,
+Phase 169 (the screen: nokeypad mode at a VT100) on 2026-12-12, and
+Phase 170 (keypad mode: the key table, GOLD and counts, prompts and
+COMMAND, Ctrl/K, the keypad HELP) the same day; Phase 171 (startup
+files, macros, the journal, HELP) is next.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
@@ -269,7 +271,9 @@ this is the map.
   `TestEDT167Oracle`, and `TestEDT168Oracle`; `internal/edt`'s
   `TestProbeSessions` replays edt168's captures through `Run` byte for
   byte. The screen (`screen.go`, `screenmode.go`) is held to
-  `testdata/edt169`'s pictures by `TestEDT169Oracle`.
+  `testdata/edt169`'s pictures by `TestEDT169Oracle`, and keypad mode
+  (`keys.go`, `keypad.go`, `keypadmode.go`, `prompts.go`, `defk.go`,
+  `keypadhelp.go`) to `testdata/edt170`'s by `TestEDT170Oracle`.
 - `internal/hostpty` — a host program on a host pseudo-terminal (macOS, Linux; Phase
   147): EDIT's editor for an SSH session, which sshline's line relays. A leaf.
 - `internal/ttline` — the terminal driver's line editing, a leaf: keys in, the edited
@@ -342,7 +346,8 @@ this is the map.
   statement table), and the engine (`Session` over a `Terminal`;
   `corevms.ScriptTerminal` is a govax line's, whose WAIT INPUT is a read armed,
   output drained, and the system idle; `HostTerminal` is a host program's on a
-  pseudo-terminal, for `govax script --command`). Imports only vtscreen and hostpty. `govax --script`
+  pseudo-terminal, for `govax script --command`); `SET KEYNAMES EDT` lets KEY
+  name EDT's keypad functions (`edtkeys.go`, Phase 170). Imports only vtscreen and hostpty. `govax --script`
   (`cmd/govax/script.go`) and multitest drive it; examples in `testdata/script165`.
 
 **Configuration.** Settings come from `tucats/gopackages`' `app-cli/settings`

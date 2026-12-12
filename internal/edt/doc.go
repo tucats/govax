@@ -97,7 +97,7 @@
 // holds the whole system to them.
 //
 // Phase 169 gives nokeypad mode its screen, which CHANGE starts at a
-// VT100 under SET NOKEYPAD (keypad mode, the default, is Phase 170's):
+// VT100 under SET NOKEYPAD (keypad mode, the default, is below):
 //
 //   - screen.go is the screen manager: the window over the buffer's
 //     screen rows (its top a buffer.Mark), the rules that move it after
@@ -116,6 +116,28 @@
 // internal/multitest's TestEDT169Oracle holds the screens to
 // testdata/edt169's pictures; screenmode_test.go takes the probe's cases
 // through Run.
+//
+// Phase 170 gives the screen keypad mode, CHANGE's at a VT100 under SET
+// KEYPAD, the default; SET KEYPAD and NOKEYPAD switch between the two
+// loops at once (screenMode):
+//
+//   - keys.go is the key table: every preset definition, by the names
+//     DEFINE KEY uses (keypad keys by number, GOLD forms, CONTROL keys,
+//     DELETE), a definition being a nokeypad command string; keypad.go
+//     decodes a VT100's bytes into those names;
+//   - keypadmode.go is the loop: a key read, its definition run through
+//     the engine as a nokeypad command line is, typed text put in with
+//     SET WRAP's break, GOLD and its counts on the message row, a
+//     definition with no period waiting for the next key's, RESET;
+//   - prompts.go asks a definition's ?'text' prompts (FIND's "Search
+//     for:", COMMAND's "Command:") on the command row before it runs;
+//   - defk.go is Ctrl/K's dialogue (DEFK on the screen), and
+//     keypadhelp.go HELP's keypad diagram and pages, their text govax's
+//     own words.
+//
+// internal/multitest's TestEDT170Oracle holds the screens to
+// testdata/edt170's pictures; keypadmode_test.go and keys_test.go test
+// the parts.
 //
 // # Files
 //

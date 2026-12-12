@@ -1,7 +1,8 @@
 # Phase 170 — EDT: keypad mode
 
-**Status:** planned 2026-12-11; subtask 1 done 2026-12-12 (the survey,
-the probe's run, and the subtasks rewritten).
+**Status:** planned 2026-12-11; subtasks 1 to 11 done 2026-12-12. The
+author's hands-on check at Terminal.app and iTerm2 ("Where things
+stand") is still to run.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -87,7 +88,8 @@ Rewritten 2026-12-12 from the probe's run (Decisions 1 to 11).
 11. **Documents and a hands-on check**: USERS-GUIDE.md's keypad section
     with the Mac's keyboard recipe (Phase 165's follow-up), doc.go,
     CLAUDE.md, and a checklist for the author at Terminal.app and
-    iTerm2.
+    iTerm2. (done 2026-12-12; the author's run of the checklist is to
+    come)
 
 ## The survey (subtask 1, 2026-12-12)
 
@@ -897,14 +899,54 @@ stop left, which it deleted; X04's shows the files as made.
 
 ## Where things stand
 
-Subtasks 1 to 6 are done: the probe and its decisions, the key table
-with the oracle, the keypad loop, GOLD with counts and waiting
-definitions, prompts with COMMAND (5 before 4, whose cases reach
-prompts early), the select range's fallback, Ctrl/K, and the keypad
-HELP: every case of the probe matches VMS or differs only where a
-reason is listed, and DEVIATIONS.md has the phase's entry. termscript
-has EDT's key names. Subtask 11 (documents and the author's hands-on
-check) is next.
+Subtasks 1 to 11 are done: every case of the probe matches VMS or
+differs only where a reason is listed (`TestEDT170Oracle`), and the
+documents are written. What is left is the author's hands-on check at a
+real terminal, which no test reaches:
+
+**The author's checklist** (Terminal.app first, then iTerm2):
+
+1. Build govax (`go build ./cmd/govax`), start it, and log in. Make a
+   file of a few lines (`CREATE MEMO.TXT`, some lines, Ctrl/Z), then
+   `EDIT/EDT MEMO.TXT` and `CHANGE`. The screen should be the file with
+   `[EOB]` under it, the cursor on the first line.
+2. **The keypad's lower rows** with no mapping: KP0 (LINE) moves down a
+   line, KP1 (WORD) a word, KP3 (CHAR) a character, KP2 (EOL) to the
+   line's end, KP5 (BACKUP) then KP0 goes up, KP4 (ADVANCE) down again.
+   The arrows move. Keypad `+` deletes a character (DEL C), keypad `-`
+   to the next word (DEL W). Note any key that types a digit instead.
+3. **F1 to F4** as PF1 to PF4. macOS may take F1 to F4 for brightness
+   and the like: if so, hold fn, or turn on "Use F1, F2, etc. keys as
+   standard function keys" in the Keyboard settings. PF2 (F2) should
+   draw the keypad diagram in boxes; note if the boxes show as letters
+   (`lqqk`) instead of lines. The space bar goes back.
+4. **The top row's mapping** (USERS-GUIDE.md's keypad section): map
+   keypad Clear, `=`, `/`, `*` to `\033OP` to `\033OS`, and check they
+   are GOLD, HELP, FNDNXT, and DEL L, and that the main keyboard's `=`,
+   `/`, `*` still type themselves into the text.
+5. **GOLD and a count**: PF1, `3`, then KP0. `3` shows at the bottom
+   left in reverse while you type it; the cursor goes down three lines.
+6. **FIND**: PF1 PF3, type a word that is in the file, ENTER. The
+   cursor goes to it; PF3 finds the next.
+7. **Select, cut, paste**: KP `.` (SELECT), KP1 twice (the words go
+   reverse), KP6 (CUT), move elsewhere, PF1 KP6 (PASTE).
+8. **COMMAND**: PF1 KP7, `SHOW KEY 7`, ENTER: `PAGETOP.` at the
+   bottom. Any key clears it.
+9. **Ctrl/K**: Ctrl/K, Ctrl/B, `2C.`, ENTER; then Ctrl/B moves two
+   characters.
+10. **HELP's pages**: PF2, KP7 (PAGE's page with COMMAND's under it),
+    RETURN (the diagram), `a` (GOLD A's page), space (the text again).
+11. **Holding a key**: hold DOWN, then KP1: each should repeat as the
+    keyboard repeats (EDT turns auto-repeat off around each key's work
+    and back on after, as VMS's does; note if holding stops repeating).
+12. **Typing**: type a few words and RETURN; DELETE erases; `EXT SET
+    WRAP 20` by COMMAND, then type a long line, which breaks as you go.
+13. Ctrl/Z to line mode, `EXIT`. Then steps 2 to 12 again in iTerm2
+    (its mapping under Keys, Key Mappings, Send Escape Sequence `OP` to
+    `OS`), and, if convenient, from an SSH client.
+
+Send what each step showed, especially anything that differs from what
+is written here; the log takes the result.
 
 Open, and logged as unconfirmed where a subtask chooses:
 
@@ -1103,3 +1145,14 @@ Open, and logged as unconfirmed where a subtask chooses:
   on DEFK's and HELP's rows and on SET KEYPAD are marked resolved. The
   EDT packages, termscript, vtscreen, multitest, dclcmd, cmd/govax, and
   the console suite pass.
+- Subtask 11. USERS-GUIDE.md's EDT section: the intro (keypad mode the
+  default at a VT100), DEFK and HELP, and a "Keypad mode" part with the
+  diagram (govax's HELP screen), typing, GOLD and counts, FIND (a
+  screen from govax), the select range, COMMAND, key definitions and
+  Ctrl/K, and the Mac's keyboard recipe (F1 to F4; the keypad's top row
+  mapped in Terminal.app or iTerm2), Phase 165's follow-up. `doc.go`
+  has keypad mode's files, and the code's comments no longer say
+  "Phase 170's"; `readKey`'s screen branch, which nothing reached once
+  DEFK and HELP had their screens, is gone. CLAUDE.md and PLAN.md have
+  the phase done (PLAN.md's 168 marked done too). "Where things stand"
+  has the author's checklist, which is the phase's one open item.

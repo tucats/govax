@@ -2693,10 +2693,11 @@ The phases:
 - **167** — [line mode](PHASE-167%20-%20EDT%20line%20mode.md) (done
   2026-12-11).
 - **168** — [nokeypad commands and hardcopy change
-  mode](PHASE-168%20-%20EDT%20nokeypad%20commands.md).
+  mode](PHASE-168%20-%20EDT%20nokeypad%20commands.md) (done 2026-12-11).
 - **169** — [the screen](PHASE-169%20-%20EDT%20screen.md), at any size
   (done 2026-12-12).
-- **170** — [keypad mode](PHASE-170%20-%20EDT%20keypad%20mode.md).
+- **170** — [keypad mode](PHASE-170%20-%20EDT%20keypad%20mode.md)
+  (done 2026-12-12).
 - **171** — [startup files, macros, the journal, and
   HELP](PHASE-171%20-%20EDT%20startup%20macros%20journal%20help.md).
 - **172** — [the milestone and

@@ -4123,13 +4123,14 @@ receives `%DCL-W-IVQUAL` for the others. `/READONLY`, the old name of
 
 govax's EDT is being built in stages, VMS 7.1's EDT V3.12 its model.
 EDT starts in line mode: it shows the first line of the file, and reads
-commands at its `*` prompt. `CHANGE` enters change mode, where the
-nokeypad commands edit by character, word, and line (below). At a
-VT100 after `SET NOKEYPAD`, change mode is a screen: [nokeypad mode on
-the screen](#nokeypad-mode-on-the-screen). At a hardcopy terminal, or
-after `SET TERMINAL HCPY`, it is hardcopy change mode, a line at a time.
-Keypad mode, the default at a VT100, and change mode at a VT52 are not
-yet available; there `CHANGE` answers `Unrecognized command`.
+commands at its `*` prompt. `CHANGE` enters change mode. At a VT100 it
+is a screen: [keypad mode](#keypad-mode), the default, where the
+keypad's keys edit, or after `SET NOKEYPAD` [nokeypad mode on the
+screen](#nokeypad-mode-on-the-screen), where the nokeypad commands
+(below) are typed at the screen's foot. At a hardcopy terminal, or
+after `SET TERMINAL HCPY`, it is hardcopy change mode, the nokeypad
+commands a line at a time. Change mode at a VT52 is not yet available;
+there `CHANGE` answers `Unrecognized command`.
 
 A command acts on a range of lines, in a buffer. A range is one of:
 
@@ -4318,9 +4319,10 @@ group of commands: `2(DW L)`.
 
 `REF`, `TOP`, `SHL`, and `SHR` change only a screen, and `XLATE`
 passes text to a calling program, which EDT run from DCL hasn't. `DEFK`
-asks for a key to define: until the keypad is available, no key can be
-defined. `HELP` reads keys until the space bar, and displays line mode
-`HELP`'s message.
+asks for a key to define, and `HELP` shows the keypad's help, as Ctrl/K
+and PF2 do in [keypad mode](#keypad-mode). In hardcopy change mode no
+key can be defined there, and `HELP` reads keys until the space bar,
+displaying line mode `HELP`'s message.
 
 ```text
 $ EDIT/EDT MEMO.TXT
@@ -4426,6 +4428,122 @@ In the insert state, the keys go on into the text. After Ctrl/Y and
 ends EDT without writing the file, and `EXT EXIT` writes it and ends
 EDT. The screen keeps the terminal's size: at 132 by 50 the window is 48
 rows and `SET CURSOR` 16:32.
+
+###### Keypad mode
+
+At a VT100, `CHANGE` shows the same screen as nokeypad mode, and the
+keypad edits: each key does what EDT's keypad diagram shows, the upper
+name alone and the lower one after GOLD (PF1). PF2, HELP, draws the
+diagram:
+
+```text
+┌────────┬────────┬────────┬────────┐      ┌────────┬────────┬────────┬────────┐
+│   ^    │  DOWN  │        │        │      │        │        │ FNDNXT │ DEL L  │
+│   │    │   │    │ <────  │  ────> │      │  GOLD  │  HELP  │        │        │
+│   │    │   │    │  LEFT  │  RIGHT │      │        │        │  FIND  │ UND L  │
+│   UP   │   v    │        │        │      ├────────┼────────┼────────┼────────┤
+└────────┴────────┴────────┴────────┘      │  PAGE  │  SECT  │ APPEND │ DEL W  │
+DELETE      Erase the character before     │        │        │        │        │
+LINEFEED    Erase back to a word's start   │ COMMAND│  FILL  │ REPLACE│ UND W  │
+BACKSPACE   Go to the line's start         ├────────┼────────┼────────┼────────┤
+CTRL/A      Set the tab level here         │ ADVANCE│ BACKUP │  CUT   │ DEL C  │
+CTRL/D      One tab level less             │        │        │        │        │
+CTRL/E      One tab level more             │ BOTTOM │  TOP   │ PASTE  │ UND C  │
+CTRL/K      Give a key a definition        ├────────┼────────┼────────┼────────┤
+CTRL/R      Draw the screen again          │  WORD  │  EOL   │  CHAR  │        │
+CTRL/T      Indent the select range        │        │        │        │ ENTER  │
+CTRL/U      Erase back to the line's start │CHNGCASE│ DEL EOL│ SPECINS│        │
+CTRL/W      Draw the screen again          ├────────┴────────┼────────┤        │
+CTRL/Z      Go to line mode                │      LINE       │ SELECT │        │
+                                           │                 │        │  SUBS  │
+Press a key for help on that key.          │    OPEN LINE    │ RESET  │        │
+To exit, press the spacebar.               └─────────────────┴────────┴────────┘
+```
+
+(On the screen the lower names, and GOLD's whole box, are in reverse
+video.) A key then shows its page: what it and its GOLD function do.
+RETURN shows the diagram again, and the space bar goes back to the text.
+
+What you type on the main keyboard goes into the text at the cursor.
+RETURN breaks the line, DELETE erases the character before the cursor,
+and under `SET WRAP n` a line is broken at its last blank as you type
+past column n. ADVANCE and BACKUP set the direction that WORD, LINE,
+CHAR, EOL, PAGE, SECT, and FNDNXT move in.
+
+GOLD and digits typed on the main keyboard make a count, shown at the
+screen's foot, for the next key: GOLD 5 LINE moves five lines, GOLD 3
+DEL L deletes three lines, and GOLD 60 `.` puts in 60 periods. GOLD `-`
+does the next key once the other way. DELETE edits the count and Ctrl/U
+cancels it. (`SET NOREPEAT` turns counts off.)
+
+FIND (GOLD FNDNXT) asks for a string on the screen's second last row.
+ENTER searches in the present direction, and ADVANCE or BACKUP in
+theirs; FNDNXT then finds the next one. After GOLD PF3 and `Tuesday`
+the screen of the memo above is:
+
+```text
+Dear Pat,
+
+The meeting is on Tuesday,
+in the second floor room.
+
+Regards, Lee
+[EOB]
+   (rows 8 to 22 empty)
+Search for: Tuesday
+```
+
+SELECT starts a select range at the cursor, shown in reverse video as
+the cursor moves; CUT then moves it into the PASTE buffer, APPEND adds
+it there, REPLACE puts PASTE in its place, CHNGCASE changes its case,
+and FILL fills it. With no select range, these act on the string FIND
+just found, when the cursor is still on it. PASTE puts the buffer in
+at the cursor, and SUBS replaces the found string with it and finds the
+next. RESET (GOLD SELECT) cancels a select range, a count, or a key
+waiting for the next one. DEL C, DEL W, DEL L, and DEL EOL keep what
+they delete for UND C, UND W, and UND L.
+
+COMMAND (GOLD PAGE) asks for a line mode command, run when ENTER is
+pressed; one line of what it shows goes on the screen's last row, more
+scroll up with `Press return to continue`. `SET NOKEYPAD` there goes
+to nokeypad mode, and `EXT SET KEYPAD` comes back.
+
+A key's definition is a string of nokeypad commands: SHOW KEY shows
+it (`SHOW KEY 7` is `PAGETOP.`, `SHOW KEY GOLD 7` is `EXT ?'Command:
+'.`). DEFINE KEY gives a key a new one, and so does Ctrl/K: it asks
+for the key, then for the definition, typed on the last row and ended
+by ENTER. A keypad key pressed while typing the definition puts in its
+own. A definition ending in `.` runs at once; without the period it
+waits, and the next key's definition is added to it. `?'text'` in a
+definition asks for text there (FIND's definition asks `?'Search for:
+'`).
+
+```text
+*DEFINE KEY CONTROL B AS "W D+C."
+*CHANGE
+```
+
+Ctrl/B then moves a word and deletes the character there. Ctrl/Z (or
+GOLD Z) returns to line mode, and Ctrl/R and Ctrl/W draw the screen
+again. After Ctrl/C the next key is ignored, and EDT displays `CTRL/C
+ignored`.
+
+On a Mac, the keypad's lower four rows (7 to 0, `-`, `+`, `.`, ENTER)
+send what a VT100's do, `+` being the VT100's comma key (DEL C). F1 to
+F4 send PF1 to PF4. The keypad's top row (Clear, `=`, `/`, `*`), where a
+VT100 has PF1 to PF4, sends nothing or the main keyboard's characters,
+so to use it as PF1 to PF4, map it in the terminal program:
+
+- **Terminal.app**: Settings, Profiles, your profile, Keyboard; add a
+  key for each of keypad Clear, `=`, `/`, and `*`, with the action Send
+  Text, `\033OP`, `\033OQ`, `\033OR`, and `\033OS`.
+- **iTerm2**: Settings, Profiles, your profile, Keys, Key Mappings; add
+  the same four keys with the action Send Escape Sequence, `OP`, `OQ`,
+  `OR`, and `OS`.
+
+The main keyboard's `=`, `/`, and `*` are unchanged by the mapping. The
+same holds for an SSH session to govax, whose keys are the client
+terminal's.
 
 ##### EDIT/HOST
 

@@ -59,9 +59,10 @@ const hardcopyKind = "Hardcopy"
 //   - Run by EXT, in change mode already, it moves and runs its commands
 //     there (E02's `EXT FIND 2;CHANGE ;2C`).
 //
-// At a VT100 under SET NOKEYPAD CHANGE is nokeypad mode on the screen
-// (screenmode.go). Keypad mode is Phase 170's and VT52's isn't govax's:
-// until then each is "Unrecognized command".
+// At a VT100 CHANGE is the screen (screenmode.go): keypad mode under SET
+// KEYPAD, the default (keypadmode.go), nokeypad mode under SET NOKEYPAD.
+// At a VT52 change mode isn't govax's, and CHANGE is "Unrecognized
+// command".
 func (s *session) changeCommand(sc *scanner) (bool, *cmdError) {
 	if _, err := qualifiers(sc); err != nil {
 		return false, err
@@ -357,30 +358,13 @@ func shiftVerb(way int) nkVerb {
 // text (X01, Y06; Decision 13).
 func xlateVerb(*session, *nkCommand) *nkError { return &nkError{nkErrSubcommand} }
 
-// readKey reads one key for DEFK and HELP: at a terminal that reads
+// readKey reads one key for DEFK and HELP in hardcopy change mode (on
+// the screen they are defk.go's and keypadhelp.go's): at a terminal that reads
 // keys (KeyReader), the key; otherwise a line is read and its characters
 // are the keys, Return the line's end, as VMS takes keys typed ahead
 // (X01: DEFK took HELP's H, and ELP ran as commands), what follows the
 // key left typed ahead (readAhead). ok is false if the read gave no key.
 func (s *session) readKey(prompt string) (key string, ok bool) {
-	if s.onScreen() {
-		// What DEFK or HELP wrote goes on the message row first
-		// (unconfirmed: keypad mode's, Phase 170).
-		text := screenText{}
-		if out := s.scr.takeOutput(); len(out.lines) > 0 {
-			text.msg = out.lines[len(out.lines)-1]
-		}
-
-		s.scr.draw(text, false)
-
-		in := s.screenKey()
-		if in.Kind == InputCancelled {
-			s.cancelled = true
-		}
-
-		return in.Text, in.Kind == InputLine
-	}
-
 	if kr, isKR := s.term.(KeyReader); isKR && kr.KeyReads() && s.nk.ahead == nil {
 		s.term.Write(prompt)
 
