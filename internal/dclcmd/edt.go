@@ -169,6 +169,11 @@ func (t *edtTerminal) ReadLine(prompt string) edt.Input {
 
 	line, how := io.ReadLine(prompt, edtMaxLine)
 
+	return edtInput(line, how)
+}
+
+// edtInput is a CommandIO read's text and how it ended as EDT's Input.
+func edtInput(text string, how LineRead) edt.Input {
 	switch how {
 	case LineReadEnd:
 		return edt.Input{Kind: edt.InputEnd}
@@ -180,7 +185,28 @@ func (t *edtTerminal) ReadLine(prompt string) edt.Input {
 		return edt.Input{Kind: edt.InputStopped}
 	}
 
-	return edt.Input{Kind: edt.InputLine, Text: line}
+	return edt.Input{Kind: edt.InputLine, Text: text}
+}
+
+// ReadKey reads one key at the terminal (edt.KeyReader), through the
+// CommandIO's ReadKey; ends as ReadLine's.
+func (t *edtTerminal) ReadKey() edt.Input {
+	io := t.c.CommandIO
+	if io == nil || io.ReadKey == nil {
+		return edt.Input{Kind: edt.InputEnd}
+	}
+
+	key, how := io.ReadKey()
+
+	return edtInput(key, how)
+}
+
+// KeyReads reports whether EDT's terminal reads a key at a time: SYS$INPUT
+// is the terminal, and govax drives it.
+func (t *edtTerminal) KeyReads() bool {
+	io := t.c.CommandIO
+
+	return t.Interactive() && io.ReadKey != nil && io.KeyReads != nil && io.KeyReads()
 }
 
 // Write writes EDT's output: at a terminal, straight to it, as EDT's

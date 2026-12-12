@@ -257,7 +257,9 @@ this is the map.
 - `internal/edt` — EDT, the editor EDIT/EDT runs (Phases 166–172):
   plain Go, knowing nothing of the machine, DCL, or RMS; it reads and
   writes through a `Terminal` and a `FileSystem` its caller gives it
-  (`dclcmd/edt.go`, `dclcmd/edtfiles.go` over `rms/edtfile.go`).
+  (`dclcmd/edt.go`, `dclcmd/edtfiles.go` over `rms/edtfile.go`). At a
+  driven terminal the Terminal is a `KeyReader` too: one key at a time,
+  unechoed (corevms's `ReadTerminalKey`, ttline's `Params.Key`, Phase 169).
   `internal/edt/buffer` is its buffer model (buffers, lines, EDT's line
   numbers). Held to `testdata/edt166`, `testdata/edt167`, and
   `testdata/edt168` by multitest's `TestEDT166Oracle`,

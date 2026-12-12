@@ -315,12 +315,24 @@ func screenVerb(*session, *nkCommand) *nkError { return nil }
 // text (X01, Y06; Decision 13).
 func xlateVerb(*session, *nkCommand) *nkError { return &nkError{nkErrSubcommand} }
 
-// readKey reads one key for DEFK and HELP. Until Phase 169 gives the
-// terminal key reads, a line is read and its characters are the keys,
-// Return the line's end, as VMS took the probe's typed-ahead lines (X01:
-// DEFK took HELP's H, and ELP ran as commands): what follows the key is
-// left typed ahead (readAhead). ok is false if the read gave no line.
-func (s *session) readKey(prompt string) (key byte, ok bool) {
+// readKey reads one key for DEFK and HELP: at a terminal that reads
+// keys (KeyReader), the key; otherwise a line is read and its characters
+// are the keys, Return the line's end, as VMS takes keys typed ahead
+// (X01: DEFK took HELP's H, and ELP ran as commands), what follows the
+// key left typed ahead (readAhead). ok is false if the read gave no key.
+func (s *session) readKey(prompt string) (key string, ok bool) {
+	if kr, isKR := s.term.(KeyReader); isKR && kr.KeyReads() && s.nk.ahead == nil {
+		s.term.Write(prompt)
+
+		in := kr.ReadKey()
+		if in.Kind == InputCancelled {
+			s.lead = leadCancelled
+			s.cancelled = true
+		}
+
+		return in.Text, in.Kind == InputLine
+	}
+
 	var text string
 
 	if s.nk.ahead != nil {
@@ -328,14 +340,14 @@ func (s *session) readKey(prompt string) (key byte, ok bool) {
 	} else {
 		in := s.read(prompt)
 		if in.Kind != InputLine {
-			return 0, false
+			return "", false
 		}
 
 		text = in.Text
 	}
 
 	if text == "" {
-		return '\r', true
+		return "\r", true
 	}
 
 	rest := text[1:]
@@ -343,7 +355,7 @@ func (s *session) readKey(prompt string) (key byte, ok bool) {
 		s.nk.ahead = &rest
 	}
 
-	return text[0], true
+	return text[:1], true
 }
 
 // defkVerb is DEFK: "Press the key you wish to define", then a key read.
@@ -372,7 +384,7 @@ func helpVerb(s *session, _ *nkCommand) *nkError {
 		s.helpMessage()
 
 		key, ok := s.readKey("")
-		if !ok || key == ' ' {
+		if !ok || key == " " {
 			return nil
 		}
 	}

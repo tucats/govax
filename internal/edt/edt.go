@@ -58,6 +58,20 @@ type Terminal interface {
 	Size() (width, height int)
 }
 
+// KeyReader is a Terminal that can read a key at a time, as the screen
+// reads (docs/planning/PHASE-169 - EDT screen.md, Decision 8): a
+// terminal govax drives. Without one, a key read is a line's first
+// character, the rest of the line left typed ahead (readKey).
+type KeyReader interface {
+	// ReadKey reads one key, unechoed: an InputLine whose Text is the
+	// key's bytes (a character, a control character, or a whole escape
+	// sequence), or how the read ended without one, as ReadLine's.
+	ReadKey() Input
+
+	// KeyReads reports whether the terminal reads keys now.
+	KeyReads() bool
+}
+
 // FileOption is one of the command's qualifiers that names a file or is
 // negated: /COMMAND, /JOURNAL, /OUTPUT.
 type FileOption struct {

@@ -51,6 +51,8 @@ func (c *Interpreter) CommandIO() *dclcmd.CommandIO {
 
 	return &dclcmd.CommandIO{
 		ReadLine:        c.readCommandIO,
+		ReadKey:         c.readCommandKey,
+		KeyReads:        env.KeyReads,
 		InputIsTerminal: env.InputIsTerminal,
 		TakeCtrlC: func(on bool) {
 			if t := env.Terminal(); t != nil {
@@ -135,11 +137,45 @@ func (c *Interpreter) readCommandIO(prompt string, maxLen int) (string, dclcmd.L
 	)
 
 	if cli := c.subCLI; cli != nil {
-		line, how = c.readSessionCommandIO(cli, prompt, maxLen)
+		line, how = c.readSessionCommandIO(cli, func() (string, bool, error) {
+			return cli.env.ReadInputLine(prompt, maxLen)
+		})
 	} else {
 		line, how = c.readConsoleCommandIO(prompt, maxLen)
 	}
 
+	return c.commandReadResult(line, how)
+}
+
+// readCommandKey is CommandIO's ReadKey: one key at the terminal
+// (corevms's ReadTerminalKey), read as readCommandIO reads a line, the
+// other processes running while it waits, until the key, a Ctrl/C the
+// command takes, a Ctrl/Y, or a hang-up. A terminal that reads no keys
+// gives the input's end.
+func (c *Interpreter) readCommandKey() (string, dclcmd.LineRead) {
+	env := c.currentEnvironment()
+	if env == nil || !env.KeyReads() {
+		return "", dclcmd.LineReadEnd
+	}
+
+	var (
+		key string
+		how commandRead
+	)
+
+	if cli := c.subCLI; cli != nil {
+		key, how = c.readSessionCommandIO(cli, cli.env.ReadTerminalKey)
+	} else {
+		key, how = c.readConsoleCommandKey()
+	}
+
+	return c.commandReadResult(key, how)
+}
+
+// commandReadResult is how a CommandIO read ended as dclcmd has it: text,
+// the input's end, a Ctrl/C, a hang-up, or a Ctrl/Y, which DCL acts on
+// now, the command paused in its read.
+func (c *Interpreter) commandReadResult(line string, how commandRead) (string, dclcmd.LineRead) {
 	switch how {
 	case commandReadText:
 		return line, dclcmd.LineReadText
@@ -159,11 +195,12 @@ func (c *Interpreter) readCommandIO(prompt string, maxLen int) (string, dclcmd.L
 	return "", dclcmd.LineReadStopped
 }
 
-// readSessionCommandIO is readCommandIO for a session's or a subprocess's
-// DCL: its process reads, handing the CPU back while no line has come, as
-// readInput does, until a line, a Ctrl/C the command takes, a Ctrl/Y, or a
-// hang-up.
-func (c *Interpreter) readSessionCommandIO(cli *subprocessCLI, prompt string, maxLen int) (string, commandRead) {
+// readSessionCommandIO is readCommandIO and readCommandKey for a
+// session's or a subprocess's DCL: its process reads (read, a line read
+// or a key read, which returns corevms.ErrWait while it must wait),
+// handing the CPU back while nothing has come, as readInput does, until
+// the line or key, a Ctrl/C the command takes, a Ctrl/Y, or a hang-up.
+func (c *Interpreter) readSessionCommandIO(cli *subprocessCLI, read func() (string, bool, error)) (string, commandRead) {
 	cli.drain()
 
 	env := cli.env
@@ -171,7 +208,7 @@ func (c *Interpreter) readSessionCommandIO(cli *subprocessCLI, prompt string, ma
 	cancelled := func() bool { return t != nil && t.CancelPending() }
 
 	for {
-		line, ok, err := env.ReadInputLine(prompt, maxLen)
+		line, ok, err := read()
 
 		switch {
 		case err == nil && ok:
@@ -231,21 +268,43 @@ func (c *Interpreter) readConsoleCommandIO(prompt string, maxLen int) (string, c
 	cancelled := func() bool { return t != nil && t.CancelPending() }
 
 	line, ok, interrupted := c.readDrivenUntil(prompt, corevms.TerminalReadOptions{}, false, cancelled)
+	how := c.consoleCommandRead(ok, interrupted)
 
-	switch {
-	case interrupted && t != nil && t.TakeCancel():
-		return "", commandReadCancelled
-	case interrupted && c.attentionPending():
-		return "", commandReadInterrupt
-	case interrupted, !ok && c.TerminalHungUp():
-		return "", commandReadHungUp
-	case !ok:
-		return "", commandReadEnd
-	}
-
-	if len(line) > maxLen {
+	if how == commandReadText && len(line) > maxLen {
 		line = line[:maxLen]
 	}
 
-	return line, commandReadText
+	return line, how
+}
+
+// readConsoleCommandKey is readCommandKey for process 1's DCL at a driven
+// console: the key read through the driver, waited for as
+// readConsoleCommandIO waits for a line.
+func (c *Interpreter) readConsoleCommandKey() (string, commandRead) {
+	env := c.RTL
+	t := env.Terminal()
+	cancelled := func() bool { return t != nil && t.CancelPending() }
+
+	key, ok, interrupted := c.readDrivenWith(env.ReadTerminalKey, false, cancelled)
+
+	return key, c.consoleCommandRead(ok, interrupted)
+}
+
+// consoleCommandRead is how process 1's read of its driven console for a
+// command ended, from readDrivenUntil's ok and interrupted.
+func (c *Interpreter) consoleCommandRead(ok, interrupted bool) commandRead {
+	t := c.RTL.Terminal()
+
+	switch {
+	case interrupted && t != nil && t.TakeCancel():
+		return commandReadCancelled
+	case interrupted && c.attentionPending():
+		return commandReadInterrupt
+	case interrupted, !ok && c.TerminalHungUp():
+		return commandReadHungUp
+	case !ok:
+		return commandReadEnd
+	}
+
+	return commandReadText
 }

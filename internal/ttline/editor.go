@@ -82,6 +82,15 @@ type Params struct {
 	// Initial is text the line starts with, the cursor after it: a
 	// command that DCL's RECALL put back.
 	Initial string
+
+	// Key is a read of one key, a screen editor's (EDT's): the first
+	// key typed ends it, whatever the terminators and MaxLen. A
+	// character (a UTF-8 character whole) ends it Full, as the line's
+	// one character; a control character, DEL among them, is its
+	// terminator; an escape sequence is its terminator whole, or ends it
+	// BadEscape. Nothing is filtered or edited, and Key echoes nothing
+	// itself: the caller asks for NoEcho as well.
+	Key bool
 }
 
 // Reason is why a line ended.
@@ -179,7 +188,7 @@ func New(p Params) (*Editor, []byte) {
 		e.set = DefaultSet()
 	}
 
-	e.editing = p.Editing && !p.NoEcho && !p.NoFilter && !p.PassAll
+	e.editing = p.Editing && !p.NoEcho && !p.NoFilter && !p.PassAll && !p.Key
 	e.startCol = e.columnAfter(p.Column, p.Prompt)
 	e.out = append(e.out, p.Prompt...)
 
@@ -279,7 +288,7 @@ func (e *Editor) key(b byte) {
 			seq := slices.Clone(e.esc.seq)
 			e.esc.reset()
 
-			if e.p.Escape {
+			if e.p.Escape || e.p.Key {
 				e.finish(seq, BadEscape)
 
 				return
@@ -365,6 +374,12 @@ func utf8Length(b byte) int {
 // single handles a key that is one byte, neither in an escape sequence
 // nor part of a UTF-8 character.
 func (e *Editor) single(b byte) {
+	if e.p.Key && isControl(b) {
+		e.finish([]byte{b}, Terminated)
+
+		return
+	}
+
 	if e.editing {
 		switch {
 		case editingKeys[b]:
@@ -482,6 +497,12 @@ func (e *Editor) edit(b byte) {
 
 // sequence handles a complete escape sequence.
 func (e *Editor) sequence(seq []byte) {
+	if e.p.Key {
+		e.finish(seq, Terminated)
+
+		return
+	}
+
 	body, known := body(seq)
 
 	// F6 and F10 are keys of their own, Ctrl/C and Ctrl/Z, unless the
@@ -570,6 +591,13 @@ func (e *Editor) sequence(seq []byte) {
 // at the cursor: inserted, or over the character there in overstrike
 // mode. The line ends when it is full.
 func (e *Editor) data(c []byte) {
+	if e.p.Key {
+		e.line = append(e.line, c...)
+		e.finish(nil, Full)
+
+		return
+	}
+
 	if e.p.Upcase && len(c) == 1 && c[0] >= 'a' && c[0] <= 'z' {
 		c = []byte{c[0] - ('a' - 'A')}
 	}
@@ -1000,7 +1028,7 @@ func (e *Editor) fit(text []byte) []byte {
 // line, any other character as itself (the probe: Ctrl/A, Ctrl/D, and DEL
 // ending lines were echoed so), an escape sequence not at all.
 func (e *Editor) finish(terminator []byte, reason Reason) {
-	if reason == Terminated && len(terminator) > 1 && e.p.MaxLen > 0 {
+	if reason == Terminated && len(terminator) > 1 && e.p.MaxLen > 0 && !e.p.Key {
 		if room := e.p.MaxLen - len(e.line); len(terminator) > room {
 			terminator, reason = terminator[:max(room, 0)], PartEscape
 		}

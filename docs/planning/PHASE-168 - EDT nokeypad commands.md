@@ -991,7 +991,8 @@ case answers its question:
    characters as keys, Return its end, the rest typed ahead for the
    next C* read, shown after the prompt as the driver echoes it: what
    VMS did with the probe's typed-ahead lines (X01's DEFK took HELP's H,
-   and `C*ELP` followed).
+   and `C*ELP` followed). *(Resolved in Phase 169: a driven terminal
+   reads keys; the line read stands in only where none can.)*
 10. **DATE's text** is a blank, `$ASCTIM`'s date and time without the
     hundredths, and a blank, from the session's clock. The oracle
     replaces it with a fixed text on both sides.
@@ -1022,13 +1023,14 @@ case answers its question:
 The phase is done: every subtask, 2026-12-11, and the fourth run's
 answers folded in on 2026-12-12. EDT's nokeypad language runs in
 hardcopy change mode, and every EDT case of the four captures matches
-VMS byte for byte but three: X01's DEFK key read, and HELP's pages in
+VMS byte for byte but three: X01's DEFK key read *(Resolved in Phase
+169: X01 matches from DEFK on, compared joined)*, and HELP's pages in
 Y06 and Z06. Y04 and Z04 match but for a line number VMS left unset
 (DEVIATIONS.md). What's left:
 
 - Phase 169: the screen, change mode at a VT100 and VT52 (CHANGE there
   is "Unrecognized command" until then), and key reads for DEFK and
-  HELP.
+  HELP *(key reads resolved in Phase 169, subtask 2)*.
 - Phase 170: key definitions (DEFK defines nothing yet; SHOW KEY's
   table). Phase 171: the help library for HELP's pages, and the
   journal.

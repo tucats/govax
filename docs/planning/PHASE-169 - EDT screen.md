@@ -1,7 +1,8 @@
 # Phase 169 — EDT: the screen
 
-**Status:** begun 2026-12-12. Subtask 1 is done; `edt169c.script`, a
-third part of its probe, waits for its run on the simh VAX.
+**Status:** begun 2026-12-12. Subtasks 1 and 2 are done;
+`edt169c.script`, a third part of its probe, has been run and waits to
+be read.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -47,12 +48,14 @@ while other processes run.
 1. **The survey and its probe** (`testdata/edt169`, nokeypad mode at
    24 × 80 on the simh VAX). (done 2026-12-12; `edt169c.script`, a
    third part, waits for its run)
-2. **Key reads** (Decision 8).
+2. **Key reads** (Decision 8). (done 2026-12-12)
    - The Terminal's `ReadKey`: one key, no echo, with escape sequences
      (CSI and SS3, the arrows and the keypad) assembled into a key.
    - At a session's terminal and at the console, through corevms's Go
      read path given the `$QIO` path's options (no echo, no filter,
-     escape, one character).
+     escape, one character). As done, the one key is ttline's own
+     `Params.Key`, not a one-character buffer, which would cut an
+     escape sequence short (SS$_PARTESCAPE).
    - The CPU given to others while it waits.
    - Ctrl/C cancels the read with the driver's ` Cancel ` echo, and
      Ctrl/Y interrupts it as a line read is interrupted (Decisions 5
@@ -723,8 +726,8 @@ The phase goes on without it, what it would settle marked unconfirmed.
     - SECT: the keypad's `16L.` becomes `nL.`, n being 16 × the
       window's lines / 22, rounded down (16 at 22, 20 at 28, 34 at 48),
       from the terminal's page and not SET LINES (the manual: SET LINES
-      doesn't change SECT). This is Phase 170's key table. **The author
-      to confirm**: scaling SECT, or keeping VMS's 16 at every size;
+      doesn't change SECT). This is Phase 170's key table. The author
+      chose scaling over VMS's 16 at every size (2026-12-12);
     - SET SCREEN: at a terminal whose width is 80 or 132, a width above
       80 sends `ESC [?3h` and one of 80 or less `ESC [?3l`, as on VMS.
       At a terminal of any other width, EDT sends no DECCOLM, and the
@@ -746,8 +749,10 @@ The phase goes on without it, what it would settle marked unconfirmed.
 Subtask 1 is done: the survey, the probe's two parts read, the
 decisions above, and subtasks 2 to 9 rewritten. `edt169c.script`, a
 third part for what the two left open, waits for its run; the phase
-goes on without it. One decision is the author's to confirm: whether
-SECT scales with the page (Decision 12). Subtask 2, key reads, is next.
+goes on without it. SECT scales with the page (Decision 12, the
+author's choice). Subtask 2, key reads, is done: EDT's Terminal may be
+a `KeyReader`, which a driven terminal is. The third part's capture,
+`vax/edt169c.capture`, is next, then subtask 3.
 
 ## Progress log
 
@@ -793,3 +798,38 @@ SECT scales with the page (Decision 12). Subtask 2, key reads, is next.
   screens) for what the run left open. It parses. The phase doesn't
   wait for it.
 - Subtask 1 done.
+- SECT scales with the page: `nL.` with n = 16 × window lines / 22,
+  rounded down, the window from the terminal's page, not SET LINES
+  (the author's choice; Decision 12).
+- Subtask 2 done: key reads.
+  - ttline's `Params.Key`: the first key ends the read, a character as
+    the line's one character (a UTF-8 character whole), a control
+    character (DEL among them) as its terminator, an escape sequence
+    as its terminator whole (MaxLen doesn't cut it) or BadEscape.
+    Nothing is edited or filtered, whatever the terminal's line editing.
+  - corevms's `ReadTerminalKey` and `KeyReads` (`keyread.go`): a
+    synchronous read in the terminal's queue, as a line read is, with
+    no echo, no filter, and escape; the driver keeps its result as a
+    `$QIO` read's (`take`, `hasResult`), not in the cooked lines, so a
+    Ctrl/Z is a key, not the input's end. `TerminalReadReady` knows it.
+    A line read of the process's left in the queue gives way to it.
+  - dclshell: `CommandIO.ReadKey` and `KeyReads`. The session path
+    (`readSessionCommandIO`) and the console's (`readDrivenWith`) take
+    the read to make, so key reads wait, cancel, and interrupt as line
+    reads do: the CPU handed back or lent, Ctrl/C's ` Cancel `, Ctrl/Y's
+    level and CONTINUE, a hang-up.
+  - edt: the optional `KeyReader` (`ReadKey`, `KeyReads`); dclcmd's
+    `edtTerminal` is one. DEFK's and HELP's `readKey` reads a key there,
+    and keeps the line read standing in for keys elsewhere.
+  - Tests: ttline's `TestKeyReads`; corevms's `TestKeyRead*` (a
+    virtual line: keys typed ahead, escape sequences, Ctrl/Z, a line
+    read before and after, a hang-up, Ctrl/C, the scheduler off);
+    edt's `TestChangeKeyReads`; multitest's `TestEDTKeyReadsSession`
+    and `TestEDTKeyReadsConsole` (Up whole and unechoed, DEFK taking
+    HELP's H with ELP typed ahead as on VMS, HELP's keys, Ctrl/C,
+    Ctrl/Y and CONTINUE).
+  - `TestProbeSessions`' terminal reads keys too, and X01 is no longer
+    a known difference: from DEFK on its output is VMS's byte for byte,
+    compared joined (`probeSessionJoined`), as the probe typed each line
+    there while EDT still worked on the one before and the capture's
+    steps split the output elsewhere.

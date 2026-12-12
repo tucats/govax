@@ -199,6 +199,16 @@ type CommandIO struct {
 	// no prompt written.
 	ReadLine func(prompt string, maxLen int) (line string, how LineRead)
 
+	// ReadKey reads one key at the terminal, as a screen editor reads
+	// (EDT's screen): unechoed, its bytes a character, a control
+	// character, or a whole escape sequence. How it ends is as ReadLine's;
+	// a terminal that reads no keys (KeyReads) gives LineReadEnd.
+	ReadKey func() (key string, how LineRead)
+
+	// KeyReads reports whether the terminal reads a key at a time
+	// (ReadKey): whether govax drives it.
+	KeyReads func() bool
+
 	// InputIsTerminal reports whether SYS$INPUT is the terminal.
 	InputIsTerminal func() bool
 

@@ -132,6 +132,15 @@ func (c *Interpreter) readDriven(text string, opts corevms.TerminalReadOptions, 
 // and interrupted true, when stop (if not nil) reports true: a Ctrl/C a
 // command takes (commandio.go).
 func (c *Interpreter) readDrivenUntil(text string, opts corevms.TerminalReadOptions, prompt bool, stop func() bool) (line string, ok, interrupted bool) {
+	return c.readDrivenWith(func() (string, bool, error) {
+		return c.RTL.ReadCommandLineWith(text, maxTerminalLine, opts)
+	}, prompt, stop)
+}
+
+// readDrivenWith is readDrivenUntil with read for the read it makes: a
+// line read, or a key read (commandio.go's readConsoleCommandKey), which
+// returns corevms.ErrWait while it must wait.
+func (c *Interpreter) readDrivenWith(read func() (string, bool, error), prompt bool, stop func() bool) (line string, ok, interrupted bool) {
 	env := c.RTL
 	armed := false
 
@@ -143,7 +152,7 @@ func (c *Interpreter) readDrivenUntil(text string, opts corevms.TerminalReadOpti
 	env.TerminalDone()
 
 	for {
-		line, ok, err := env.ReadCommandLineWith(text, maxTerminalLine, opts)
+		line, ok, err := read()
 		if err == nil {
 			return line, ok, false
 		}

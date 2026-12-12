@@ -553,3 +553,42 @@ func TestLefts(t *testing.T) {
 		}
 	}
 }
+
+// A key read (Params.Key) ends at the first key: a character as the
+// line's one character, a control character or an escape sequence as
+// its terminator, with nothing echoed, edited, or filtered, whatever the
+// terminal's line editing.
+func TestKeyReads(t *testing.T) {
+	t.Parallel()
+
+	key := with(func(p *Params) { p.Prompt, p.NoEcho, p.Key = nil, true, true })
+	full := func(c string) *Result { return &Result{Line: []byte(c), Reason: Full} }
+
+	cases := []keyCase{
+		{name: "a letter", p: key, keys: "a", result: full("a")},
+		{name: "lowercase is kept", p: with(func(p *Params) { *p = key; p.Upcase = true }), keys: "a", result: full("a")},
+		{name: "a UTF-8 character whole", p: key, keys: "é", result: full("é")},
+		{name: "Return", p: key, keys: "\r", result: ended("", "\r")},
+		{name: "DEL", p: key, keys: "\x7f", result: ended("", "\x7f")},
+		{name: "Ctrl/U", p: key, keys: "\x15", result: ended("", "\x15")},
+		{name: "Ctrl/A, an editing key", p: key, keys: "\x01", result: ended("", "\x01")},
+		{name: "Tab", p: key, keys: "\t", result: ended("", "\t")},
+		{name: "Ctrl/Z", p: key, keys: "\x1a", result: ended("", "\x1a")},
+		{name: "an arrow", p: key, keys: "\x1b[A", result: ended("", "\x1b[A")},
+		{name: "a keypad key", p: key, keys: "\x1bOP", result: ended("", "\x1bOP")},
+		{name: "F6 is a sequence", p: key, keys: "\x1b[17~", result: ended("", "\x1b[17~")},
+		{name: "a bad sequence", p: key, keys: "\x1b[\r",
+			result: &Result{Terminator: []byte("\x1b[\r"), Reason: BadEscape}},
+		{name: "MaxLen doesn't cut a sequence", p: with(func(p *Params) { *p = key; p.MaxLen = 1 }), keys: "\x1b[A",
+			result: ended("", "\x1b[A")},
+		{name: "a terminator set doesn't matter", p: with(func(p *Params) { *p = key; p.Terminators = &Set{} }),
+			keys: "\r", result: ended("", "\r")},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			runCase(t, c)
+		})
+	}
+}

@@ -175,6 +175,11 @@ type readSpec struct {
 
 	// initial is the text the line starts with: a command RECALL put back.
 	initial string
+
+	// key is a read of one key (ReadTerminalKey): a line read whose
+	// result is kept as a $QIO read's is (take), so that the key's
+	// escape sequence comes whole.
+	key bool
 }
 
 // drivenResult is a $QIO read's finished line: the editor's result, and
@@ -480,7 +485,7 @@ func (d *drivenState) finish(res ttline.Result) bool {
 		d.last = string(res.Line)
 	}
 
-	if spec.qio {
+	if spec.qio || spec.key {
 		dr := &drivenResult{res: res}
 		if d.overrunRead {
 			dr.status = ssDataOverun
@@ -550,7 +555,7 @@ func (d *drivenState) start(r *terminalRead, spec readSpec, echoPrompt bool) boo
 	// Every read turns Ctrl/O off (table 5.1).
 	d.discard = false
 
-	if !spec.qio && d.eofNext {
+	if !spec.qio && !spec.key && d.eofNext {
 		d.eofNext = false
 		d.emit([]byte(spec.prompt), writeOpts{})
 		d.echo([]byte(d.exitEcho()))
@@ -643,6 +648,7 @@ func (d *drivenState) params(spec readSpec) ttline.Params {
 		CLIRecall:   spec.ownRecall,
 		ANSI:        c.ansi,
 		Initial:     spec.initial,
+		Key:         spec.key,
 	}
 }
 
@@ -682,6 +688,15 @@ func (d *drivenState) take(r *terminalRead) (drivenResult, bool) {
 	}
 
 	return drivenResult{}, false
+}
+
+// hasResult reports whether take has r's finished line, or the line has
+// hung up: whether r may be taken without waiting.
+func (d *drivenState) hasResult(r *terminalRead) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	return d.resultFor == r && d.result != nil || d.hung
 }
 
 // takeKeyed reports whether a key has gone to r's editor since the last

@@ -339,8 +339,13 @@ func (env *Environment) TerminalReadReady() bool {
 		return true
 	}
 
+	if r := term.queue[0]; i == 0 && r.spec.key && term.drv != nil {
+		return term.drv.hasResult(r)
+	}
+
 	return i == 0 && lineReady(env.consoleReader(), src, term.queue[0].spec.maxLen, lineEnd)
 }
+
 
 // ClearPendingWait forgets the wait a read that returned ErrWait began,
 // for a caller that waits for it itself and runs no instructions (process

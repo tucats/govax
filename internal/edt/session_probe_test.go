@@ -12,15 +12,72 @@ import (
 // echoes them, and its output is kept step by step, each step's being
 // what the capture shows after the line was typed: the echo, EDT's
 // output, and the next prompt.
+//
+// It reads keys as a driven terminal does (KeyReader): a key read takes
+// a step's line's first character, unechoed, and leaves the rest typed
+// ahead, which the next line read echoes after its prompt and gets, as
+// VMS's driver did (X01: DEFK took HELP's H, and ELP ran).
 type probeTerminal struct {
 	steps []probeStep
 	next  int
 	out   strings.Builder
 	got   []string
+	ahead *string
+}
+
+func (p *probeTerminal) KeyReads() bool { return true }
+
+func (p *probeTerminal) ReadKey() Input {
+	if p.ahead != nil {
+		key, rest := (*p.ahead)[:1], (*p.ahead)[1:]
+
+		p.ahead = nil
+		if rest != "" {
+			p.ahead = &rest
+		}
+
+		return Input{Kind: InputLine, Text: key}
+	}
+
+	p.got = append(p.got, p.out.String())
+	p.out.Reset()
+
+	if p.next == len(p.steps) {
+		return Input{Kind: InputStopped}
+	}
+
+	st := p.steps[p.next]
+	p.next++
+
+	switch st.typed {
+	case "<SPACE>":
+		return Input{Kind: InputLine, Text: " "}
+	case "":
+		return Input{Kind: InputLine, Text: "\r"}
+	case "<CTRL/Z>":
+		return Input{Kind: InputLine, Text: "\x1a"}
+	}
+
+	if rest := st.typed[1:] + "\r"; true {
+		p.ahead = &rest
+	}
+
+	return Input{Kind: InputLine, Text: st.typed[:1]}
 }
 
 func (p *probeTerminal) ReadLine(prompt string) Input {
 	p.out.WriteString(prompt)
+
+	if p.ahead != nil {
+		// What a key read left typed ahead: the line's rest, its Return
+		// at the end.
+		text := strings.TrimSuffix(*p.ahead, "\r")
+		p.ahead = nil
+		p.out.WriteString(text + "\r\n")
+
+		return Input{Kind: InputLine, Text: text}
+	}
+
 	p.got = append(p.got, p.out.String())
 	p.out.Reset()
 
@@ -66,7 +123,6 @@ var probeSessionKnown = map[string][]struct {
 	stmt, from int
 	why        string
 }{
-	"X01": {{967, 967, "DEFK reads a key; until Phase 169 a line read stands in, echoed"}},
 	"Y06": {{573, 573, "HELP's pages are EDT's help library's, Phase 171's (Decision 12)"}},
 	"Z06": {
 		{219, 0, "HELP's keypad diagram is EDT's help library's, Phase 171's (Decision 12)"},
@@ -77,6 +133,16 @@ var probeSessionKnown = map[string][]struct {
 		{233, 0, "HELP's page for a key"},
 		{235, 0, "leaving HELP's screen"},
 	},
+}
+
+// probeSessionJoined is, by case, the statement from which the rest of
+// the case's output is compared as one, not step by step: where the probe
+// typed its lines ahead of EDT, so that the capture's steps split VMS's
+// output elsewhere than the replay's do. In X01 DEFK's key read took
+// HELP's H, ELP was left typed ahead, and each line after was typed while
+// EDT still worked on the one before.
+var probeSessionJoined = map[string]int{
+	"X01": 967,
 }
 
 // probeSessionUnset is, by case, the line number VMS left unset on a
@@ -158,6 +224,15 @@ func replaySession(t *testing.T, name string, steps []probeStep) {
 	}
 
 	skipFrom := 0
+	joinFrom := probeSessionJoined[name]
+
+	var joinedGot, joinedWant strings.Builder
+
+	defer func() {
+		if joinedGot.String() != joinedWant.String() {
+			t.Errorf("%s from %d, joined:\n got %q\nwant %q", name, joinFrom, joinedGot.String(), joinedWant.String())
+		}
+	}()
 
 	for k, got := range term.got {
 		if k >= len(steps)-start {
@@ -192,6 +267,9 @@ func replaySession(t *testing.T, name string, steps []probeStep) {
 		}
 
 		switch {
+		case joinFrom > 0 && st.stmt >= joinFrom && known == "":
+			joinedGot.WriteString(got)
+			joinedWant.WriteString(want)
 		case known != "":
 			t.Logf("%s %d %q: known: %s", name, st.stmt, st.typed, known)
 		case got != want:
