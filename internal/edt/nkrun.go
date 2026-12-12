@@ -416,7 +416,9 @@ func caseOf(c byte, how caseChange) byte {
 // goes, the cursor on the match (SET SEARCH BEGIN) or after it (END). The
 // string becomes the search string, found or not; "" is the search
 // string again (M07). Short of n matches, the cursor is on the last one
-// found, with "String was not found".
+// found, with "String was not found". With no search string at all, the
+// empty string is found at p's line's end, as S finds it (edt170b's F01:
+// FNDNXT before any search; unconfirmed beyond it).
 func (s *session) stringTarget(w walker, p pos, str string, n, dir int) (pos, *nkError) {
 	if str == "" {
 		str = s.searchString
@@ -425,7 +427,12 @@ func (s *session) stringTarget(w walker, p pos, str string, n, dir int) (pos, *n
 	s.searchString = str
 
 	if str == "" {
-		return p, &nkError{errNotFound}
+		t, ok := w.text(p.line)
+		if !ok {
+			return p, &nkError{errNotFound}
+		}
+
+		return pos{p.line, len(t)}, nil
 	}
 
 	at := p

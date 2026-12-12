@@ -72,15 +72,9 @@ func edt170Unskipped(steps []edt166Step) []edt166Step {
 // the subtask: the oracle reports their differences and doesn't fail.
 // Each subtask takes its cases out.
 var edt170Pending = map[string]string{
-	"edt170b R02": "COMMAND, subtask 5", "edt170b C01": "FIND, subtask 5",
-	"edt170b G01": "COMMAND, subtask 5", "edt170b F01": "FIND, subtask 5",
-	"edt170b F02": "FIND, subtask 5", "edt170b P01": "COMMAND, subtask 5",
-	"edt170b X02": "P01's SAVE.TXT, subtask 5", "edt170c S04": "P01's SAVE.TXT, subtask 5",
-	"edt170c K03": "Ctrl/K, subtask 7",
-	"edt170d S05": "P01's SAVE.TXT, subtask 5", "edt170d K04": "Ctrl/K, subtask 7",
-	"edt170d E01": "prompts, subtask 5", "edt170d H01": "HELP, subtask 8",
-	"edt170d T01": "COMMAND, subtask 5", "edt170d Z01": "COMMAND, subtask 5",
-	"edt170d X04": "P01's SAVE.TXT, subtask 5",
+	"edt170b F02": "SR's fallback, subtask 6",
+	"edt170c K03": "Ctrl/K, subtask 7", "edt170d K04": "Ctrl/K, subtask 7",
+	"edt170d H01": "HELP, subtask 8",
 }
 
 // edt170Theirs are the cases whose pictures differ from VMS's for a
@@ -93,6 +87,7 @@ var edt170Theirs = map[string]map[int]string{
 	"edt170 I02":  {16: noPromptCR},
 	"edt170d Z01": {14: cancelNotice, 15: cancelRedraw, 21: noPromptCR},
 	"edt170d Z02": {2: ctrlTLine, 3: ctrlTLine, 5: noPromptCR},
+	"edt170d E01": {29: noPromptCR},
 }
 
 // Reasons edt170Theirs gives more than once.
@@ -163,7 +158,15 @@ func TestEDT170Oracle(t *testing.T) {
 
 	var failed, reported, pending []string
 
+	// differing is every case that differs, so a pending case that now
+	// matches VMS is caught and taken off the list.
+	differing := map[string]bool{}
+
 	note := func(key, diff, why string) {
+		if diff != "" {
+			differing[key] = true
+		}
+
 		switch {
 		case diff == "":
 		case why != "":
@@ -225,6 +228,12 @@ func TestEDT170Oracle(t *testing.T) {
 
 	for _, f := range failed {
 		t.Errorf("differs from VMS: %s", f)
+	}
+
+	for key := range edt170Pending {
+		if !differing[key] {
+			t.Errorf("%s matches VMS: take it off edt170Pending", key)
+		}
 	}
 }
 

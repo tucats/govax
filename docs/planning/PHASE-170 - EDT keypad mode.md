@@ -72,7 +72,7 @@ Rewritten 2026-12-12 from the probe's run (Decisions 1 to 11).
    NOREPEAT, counts on typed text, definitions without a period,
    RESET.
 5. **Prompts and COMMAND** (Decisions 6, 7): `?'text'`, FIND's prompt
-   and the keys that end it, GOLD S's two prompts, COMMAND's output.
+   and the keys that end it, GOLD S's two prompts, COMMAND's output. (done 2026-12-12)
 6. **The select range** (Decision 8): SR's fallback to the search
    string, the messages, REPLACE and the DELETE buffer, SHOW BUFFER's
    counts.
@@ -895,10 +895,12 @@ stop left, which it deleted; X04's shows the files as made.
 
 ## Where things stand
 
-Subtasks 1 to 3 are done: the probe and its decisions, the key table
-with the oracle, and the keypad loop. Subtask 4 (GOLD, counts, and
-waiting definitions) is next; the loop has its first forms, and G01
-matches VMS to its COMMAND.
+Subtasks 1 to 3 and 5 are done: the probe and its decisions, the key
+table with the oracle, the keypad loop, and prompts with COMMAND (taken
+before subtask 4, whose cases reach prompts early). Subtask 4 (GOLD,
+counts, and waiting definitions) is next: G01 and E01 now match VMS,
+so what is left of it is checking Decision 3's rules the cases don't
+reach.
 
 Open, and logged as unconfirmed where a subtask chooses:
 
@@ -997,3 +999,28 @@ Open, and logged as unconfirmed where a subtask chooses:
   line, a DEVIATIONS.md entry at the phase's end); the rest are
   pending on the subtask that finishes each (prompts and COMMAND are
   most of them).
+- Subtask 5, taken before subtask 4: G01's and E01's count and waiting
+  cases reach COMMAND and `?'text'` early, so the oracle couldn't
+  measure subtask 4 without prompts. `prompts.go`: a definition's
+  `?'text'` prompts (`promptAt`, `askPrompts`, `readAnswer`) are asked
+  in turn before any of it runs, each on the command row in reverse
+  after the earlier answers, the answer echoed with a control key as
+  `^x`; DELETE erases, Ctrl/U cancels the key, ENTER ends the answer,
+  and any other keypad key or arrow ends it without being done, a key
+  whose definition is ADV or BACK setting the direction first.
+  Auto-repeat goes back on while an answer is typed. The command row
+  (the prompts and answers) is what `screenLine` shows with an error or
+  a line of output, so COMMAND is Phase 169's EXT on the screen.
+  Unconfirmed: Ctrl/C at a prompt cancels the key as Ctrl/U does, and
+  prompts after one a keypad key ended are still asked.
+  - With no search string at all, `""` finds the empty string at the
+    cursor's line's end, as S already did (F01's FNDNXT first thing).
+  - UND (C, W, L) settles the window as if the cursor were at the end
+    of the text put back, then puts the cursor back at its start
+    (`afterPut`): G01's UND L after GOLD 3 DEL L had VMS's window a row
+    further up.
+  - `TestEDT170Oracle` now fails a pending case that matches VMS.
+    Matching now: R02, C01, F01, P01, X02, S04, S05, T01, and G01
+    whole; E01 and Z01 but for listed pictures (E01's QUIT, the CR
+    missing again). Pending: F02 (SR's fallback, subtask 6), K03 and
+    K04 (Ctrl/K, subtask 7), H01 (HELP, subtask 8).

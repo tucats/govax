@@ -90,6 +90,12 @@ type screen struct {
 	noted  bool
 	row0   int
 	grown0 int
+
+	// putEnd is where text a command put in ended, when the command left
+	// the cursor before it (UND's, afterPut): settle's rule for lines put
+	// in reads the window from there.
+	putEnd   pos
+	putEnded bool
 }
 
 // newScreen is the screen for s, measured from its settings and its
@@ -278,10 +284,27 @@ func (sc *screen) cursorAt() (rowRef, int) {
 		return rowRef{}, 0
 	}
 
+	return sc.refAt(p)
+}
+
+// refAt is p's row and its column on the screen, p in the window's
+// buffer.
+func (sc *screen) refAt(p pos) (rowRef, int) {
 	lay := sc.layout(p.line, span{})
 	at := lay.at[min(p.col, len(lay.at)-1)]
 
 	return rowRef{p.line, at.row}, at.col
+}
+
+// afterPut notes that text put in ended at end, the cursor left before
+// it: the window settles as if the cursor were at end, then the cursor
+// goes back (edt170b's G01: UND L after GOLD 3 DEL L, VMS's window up a
+// row, the line put in above the cursor's row). Off the screen it does
+// nothing.
+func (s *session) afterPut(end pos) {
+	if s.onScreen() {
+		s.scr.putEnd, s.scr.putEnded = end, true
+	}
 }
 
 // The window's rules.
@@ -325,6 +348,7 @@ func (sc *screen) noteCursor() {
 // change of buffer places it as CHANGE does.
 func (sc *screen) settle() {
 	if sc.s.buffers.Current() != sc.buf {
+		sc.noted, sc.putEnded = false, false
 		sc.center()
 
 		return
@@ -333,11 +357,19 @@ func (sc *screen) settle() {
 	top := sc.topRow()
 	cur, _ := sc.cursorAt()
 
-	if first, _ := sc.bounds(); sc.noted && sc.buf.Grown() > sc.grown0 && sc.row0 > first {
-		top = sc.up(cur, sc.row0)
+	from := cur
+	if sc.putEnded {
+		// Clamped, as a later command on the line may have changed the
+		// text since.
+		w, _ := sc.s.cursor()
+		from, _ = sc.refAt(w.clamp(sc.putEnd))
 	}
 
-	sc.noted = false
+	if first, _ := sc.bounds(); sc.noted && sc.buf.Grown() > sc.grown0 && sc.row0 > first {
+		top = sc.up(from, sc.row0)
+	}
+
+	sc.noted, sc.putEnded = false, false
 	sc.scroll(top, cur)
 }
 

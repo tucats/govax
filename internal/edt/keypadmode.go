@@ -203,8 +203,24 @@ func (s *session) keypadKey(k keyPress) (screenText, bool, changeLeave) {
 	}
 
 	kp.pending = ""
+	line, shown := strings.TrimSuffix(cmd, "."), ""
 
-	return s.screenLine(strings.TrimSuffix(cmd, "."), "")
+	if hasPrompt(line) {
+		// The prompts are asked before any of the line runs (K03's
+		// Ctrl/F `W^M` then COMMAND: its answer read, then W run).
+		var how promptEnd
+
+		line, shown, how = s.askPrompts(line)
+
+		switch how {
+		case promptStopped:
+			return screenText{}, false, changeEnded
+		case promptCancelled:
+			return screenText{}, false, changeStay
+		}
+	}
+
+	return s.screenLine(line, shown)
 }
 
 // countText is the count being typed, on the message row in reverse

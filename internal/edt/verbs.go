@@ -550,6 +550,7 @@ func undeleteVerb(which int) nkVerb {
 			s.placeCursor(w, end)
 		} else {
 			s.placeCursor(w, w.clamp(p))
+			s.afterPut(end)
 		}
 
 		return nil
