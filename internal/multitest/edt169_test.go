@@ -209,3 +209,76 @@ func checkSizes(t *testing.T, r *termscript.Result) {
 		t.Errorf("no ESC [30H in EDT's leaving:\n%s", r.Capture)
 	}
 }
+
+// screenScript is nokeypad mode on the screen at a govax terminal
+// (subtask 5): CHANGE draws the window, keys typed at row 23 echo there,
+// I's insert state takes text until Ctrl/Z, EX goes back to line mode,
+// and QUIT leaves.
+const screenScript = `
+	WAIT INPUT
+	TYPE "EDIT/EDT LETTER.TXT"
+	WAIT INPUT
+	TYPE "SET NOKEYPAD"
+	WAIT INPUT
+	TYPE "CHANGE"
+	WAIT INPUT
+	EXPECT SCREEN "[EOB]" ROW 1
+	EXPECT CURSOR 1 1
+	TYPE "I"
+	WAIT INPUT
+	EXPECT SCREEN "I" ROW 23
+	SEND "Hello"
+	WAIT INPUT
+	KEY RETURN
+	WAIT INPUT
+	SEND "world"
+	WAIT INPUT
+	KEY CTRL/Z
+	WAIT INPUT
+	EXPECT SCREEN "Hello" ROW 1
+	EXPECT SCREEN "world" ROW 2
+	EXPECT SCREEN "[EOB]" ROW 3
+	EXPECT CURSOR 2 6
+	TYPE "XYZ"
+	WAIT INPUT
+	EXPECT SCREEN "Invalid subcommand" ROW 24
+	TYPE "EX"
+	WAIT INPUT
+	EXPECT SCREEN "*" ROW 24
+	TYPE "QUIT"
+	WAIT INPUT
+	EXPECT CURSOR 24 3
+	TYPE "LOGOUT"
+	WAIT END
+`
+
+// TestEDTScreenSession is the screen script at a user's terminal.
+func TestEDTScreenSession(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{Homes: true, Accounts: []corevms.UserAccount{alice}})
+
+	l, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if r := l.RunScript(screenScript); !r.OK() {
+		t.Fatalf("%v\n%s", r.Failures, r.Capture)
+	}
+}
+
+// TestEDTScreenConsole is the screen script at the driven console.
+func TestEDTScreenConsole(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{DrivenConsole: true, Homes: true})
+
+	if r := s.RunScript(screenScript); !r.OK() {
+		t.Fatalf("%v\n%s", r.Failures, r.Capture)
+	}
+}

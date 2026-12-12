@@ -170,9 +170,11 @@ type nkCommand struct {
 	buf string
 
 	// text is I's text, EXT's line, and SSEL's string; at is where EXT's
-	// line begins in the command line.
+	// line begins in the command line. open says I's text ran to the
+	// line's end, with no ^Z.
 	text string
 	at   int
+	open bool
 
 	// S's delimited strings: s1 and s2, and parts, how many of the three
 	// delimiters were there (0 for S alone).
@@ -483,7 +485,7 @@ func (r *nkReader) operands(cmd *nkCommand, syn nkSyntax) *nkError {
 
 		end := strings.Index(strings.ToUpper(rest), "^Z")
 		if end < 0 {
-			cmd.text = rest
+			cmd.text, cmd.open = rest, true
 			r.pos = len(r.text)
 		} else {
 			cmd.text = rest[:end]

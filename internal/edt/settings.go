@@ -728,7 +728,8 @@ func (s *session) setScreen(sc *scanner) *cmdError {
 		return err
 	}
 
-	if s.term.Interactive() && !s.hardcopy() {
+	// On the screen, the screen sets the width as it draws (resize).
+	if s.term.Interactive() && !s.hardcopy() && !s.onScreen() {
 		s.write(screenWidthSequence(s.set.Screen) + "\n")
 	}
 

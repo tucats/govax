@@ -34,8 +34,17 @@ const (
 // tabStop is the columns between the screen's tab stops.
 const tabStop = 8
 
-// write writes text, after the lead the last read left.
+// write writes text, after the lead the last read left. On the screen
+// it is kept for the screen to show after the command line
+// (screenmode.go).
 func (s *session) write(text string) {
+	if s.onScreen() {
+		s.scr.pending.WriteString(text)
+		s.lead = ""
+
+		return
+	}
+
 	if s.lead != "" {
 		s.term.Write(s.lead)
 		s.lead = ""
@@ -50,7 +59,8 @@ func (s *session) write(text string) {
 // changed it, and the numeric keypad (VMS's ESC [24H at 24 lines). In a
 // procedure it writes nothing.
 func (s *session) leave(text string) {
-	if !s.term.Interactive() {
+	// On the screen, the screen leaves first (screenmode.go's exitScreen).
+	if !s.term.Interactive() || s.onScreen() {
 		return
 	}
 

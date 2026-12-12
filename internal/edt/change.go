@@ -59,14 +59,16 @@ const hardcopyKind = "Hardcopy"
 //   - Run by EXT, in change mode already, it moves and runs its commands
 //     there (E02's `EXT FIND 2;CHANGE ;2C`).
 //
-// At a VT100 or VT52 CHANGE is the screen's, which Phase 169 does: until
-// then it is "Unrecognized command".
+// At a VT100 under SET NOKEYPAD CHANGE is nokeypad mode on the screen
+// (screenmode.go). Keypad mode is Phase 170's and VT52's isn't govax's:
+// until then each is "Unrecognized command".
 func (s *session) changeCommand(sc *scanner) (bool, *cmdError) {
 	if _, err := qualifiers(sc); err != nil {
 		return false, err
 	}
 
-	if !s.hardcopy() {
+	screen := !s.hardcopy()
+	if screen && !s.nk.inChange && (s.set.Terminal.Kind != "VT100" || s.set.Keypad) {
 		return false, errNotDone
 	}
 
@@ -110,6 +112,10 @@ func (s *session) changeCommand(sc *scanner) (bool, *cmdError) {
 
 	if s.nk.inChange {
 		return false, s.changeEXT(cmds)
+	}
+
+	if screen {
+		return s.screenMode(cmds), nil
 	}
 
 	return s.changeMode(cmds), nil
@@ -262,7 +268,7 @@ func exVerb(s *session, _ *nkCommand) *nkError {
 // `$ ` after that CR; whether the CR is EDT's or DCL's isn't seen, and
 // govax's DCL writes none at a line's start.
 func quitVerb(s *session, _ *nkCommand) *nkError {
-	if s.term.Interactive() {
+	if s.term.Interactive() && !s.onScreen() {
 		s.lead = ""
 
 		if s.startKind != hardcopyKind {
@@ -299,16 +305,52 @@ func extVerb(s *session, c *nkCommand) *nkError {
 }
 
 // bellVerb is BELL: a BEL on a line of its own before the cursor's line
-// (X01).
+// (X01); on the screen, the bell alone (M01).
 func bellVerb(s *session, _ *nkCommand) *nkError {
+	if s.onScreen() {
+		s.scr.pending.WriteString("\a")
+
+		return nil
+	}
+
 	s.write("\a\n")
 
 	return nil
 }
 
-// screenVerb is REF, TOP, SHL, and SHR, which only change a screen:
-// at a hardcopy terminal the line is shown again (X01).
-func screenVerb(*session, *nkCommand) *nkError { return nil }
+// REF, TOP, SHL, and SHR only change a screen: at a hardcopy terminal the
+// line is shown again (X01).
+
+// refVerb is REF: the screen cleared and drawn again (screen.go).
+func refVerb(s *session, _ *nkCommand) *nkError {
+	if s.onScreen() {
+		s.scr.forget()
+	}
+
+	return nil
+}
+
+// topVerb is TOP: the cursor's line at the window's top (screen.go's
+// topLine).
+func topVerb(s *session, _ *nkCommand) *nkError {
+	if s.onScreen() {
+		s.scr.topLine()
+	}
+
+	return nil
+}
+
+// shiftVerb is SHL (way 1) and SHR (-1): the view shifted eight columns
+// a count (L01).
+func shiftVerb(way int) nkVerb {
+	return func(s *session, c *nkCommand) *nkError {
+		if s.onScreen() {
+			s.scr.shiftBy(way * tabStop * max(c.count, 1))
+		}
+
+		return nil
+	}
+}
 
 // xlateVerb is XLATE, which passes its text to a calling program: EDT
 // run from DCL has none, and it is "Invalid subcommand" with or without
@@ -321,6 +363,24 @@ func xlateVerb(*session, *nkCommand) *nkError { return &nkError{nkErrSubcommand}
 // (X01: DEFK took HELP's H, and ELP ran as commands), what follows the
 // key left typed ahead (readAhead). ok is false if the read gave no key.
 func (s *session) readKey(prompt string) (key string, ok bool) {
+	if s.onScreen() {
+		// What DEFK or HELP wrote goes on the message row first
+		// (unconfirmed: keypad mode's, Phase 170).
+		text := screenText{}
+		if out := s.scr.takeOutput(); len(out.lines) > 0 {
+			text.msg = out.lines[len(out.lines)-1]
+		}
+
+		s.scr.draw(text, false)
+
+		in := s.screenKey()
+		if in.Kind == InputCancelled {
+			s.cancelled = true
+		}
+
+		return in.Text, in.Kind == InputLine
+	}
+
 	if kr, isKR := s.term.(KeyReader); isKR && kr.KeyReads() && s.nk.ahead == nil {
 		s.term.Write(prompt)
 

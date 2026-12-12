@@ -1,6 +1,6 @@
 # Phase 169 — EDT: the screen
 
-**Status:** begun 2026-12-12. Subtasks 1 to 4 are done, and the
+**Status:** begun 2026-12-12. Subtasks 1 to 5 are done, and the
 probe's three parts have been run and read.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
@@ -82,7 +82,8 @@ while other processes run.
      window moved less than its height and SET TERMINAL SCROLL is on.
    - Tests against vtscreen after every change, at 80 × 24, 132 × 50,
      and 100 × 30. (done 2026-12-12)
-5. **Nokeypad mode on the screen** (Decisions 6, 7, 10).
+5. **Nokeypad mode on the screen** (Decisions 6, 7, 10). (done
+   2026-12-12)
    - CHANGE at a VT100: the loop, the command line read key by key
      with EDT's echo on the command row, DELETE, Ctrl/U, other
      control keys put in the line as `^x`, the row below when it is
@@ -895,7 +896,11 @@ EXT, a scroll down), and C07's `-L` within a wrapped line, which
 scrolled three rows where the rule scrolls one. Subtask 3, termscript's
 `SET SIZE`, is done. Subtask 4, the screen manager, is done: the
 window's rule applies after each command (Decision 2, refined from
-W07). Subtask 5, nokeypad mode on the screen, is next.
+W07). Subtask 5, nokeypad mode on the screen, is done: CHANGE at a
+VT100 under SET NOKEYPAD is the screen, at govax's terminals and in
+`Run`'s tests. EXT's longer output and Ctrl/C are subtask 7's; until
+then "Press return to continue" is shown plainly, and a Ctrl/C read is
+dropped. Subtask 6, the screen's settings at any size, is next.
 
 ## Progress log
 
@@ -1045,3 +1050,49 @@ W07). Subtask 5, nokeypad mode on the screen, is next.
     moves, messages, a long command, NOTRUNCATE, and REF at 80 × 24,
     132 × 50, and 100 × 30, SET CURSOR scaled to 16:32 and 9:18.
     `buffer`'s `TestMarks`.
+- Subtask 5 done: nokeypad mode on the screen (`screenmode.go`).
+  - CHANGE at a VT100 under SET NOKEYPAD (and not under SET KEYPAD,
+    which is Phase 170's, nor at a VT52) runs the screen: the going-in
+    bytes, the window centered (Decision 2's CHANGE), the commands
+    given with CHANGE run, then a loop that draws and reads a command
+    line key by key. Hardcopy change mode is unchanged.
+  - The command row (`typeScreenLine`): EDT's echo in reverse video on
+    the command row, running on to the message row when longer than a
+    row; DELETE, Ctrl/U (back to the text), other control keys put in
+    the line and echoed `^x`; the first key clears the last command and
+    its message; an empty line clears them; an arrow at an empty line
+    runs at once (its message on the message row alone), and in a
+    typed line ends it unmoved (C06).
+  - A command line's run (`screenLine`): its output taken from the
+    session's writes, which go to the screen's pending text while it is
+    on (`write`, `leave`, and SET SCREEN's width sequence held back);
+    an error is the message row's, with BEL unless SET QUIET, the
+    command kept on its row; one line of output is a message; more is
+    shown with "Press return to continue" (subtask 7 makes it VMS's).
+  - The window settled after each command of a line (subtask 4's
+    `nkLine`) and after each key of the insert state.
+  - The insert state (`screenInsert`): I or R alone (with no ^Z) leaves
+    the command on its row and takes keys into the text: RETURN splits,
+    DELETE is `-DC` (joining at a line's start), TAB and other control
+    keys and escape sequences are inserted as characters, Ctrl/Z ends
+    it and clears the row, and SET WRAP then breaks the line after the
+    last blank before the cursor when the cursor is past the wrap
+    column (C01, `wrapInsert`). I with ^Z inserts and wraps at once.
+    R deletes the select range first.
+  - TOP, SHL and SHR (8 columns times the count), REF, and BELL (BEL on
+    the screen) made real.
+  - Leaving: EX back to line mode (the region the whole page, the
+    cursor to the last row, LF, then the `*` prompt), QUIT and EXT
+    EXIT/QUIT by the leaving sequence, the window centered again at the
+    next CHANGE.
+  - Tests (`screenmode_test.go`, `Run` at a terminal reading keys into
+    a vtscreen): W01's in and out (the going-in bytes twice, EX's
+    screen, QUIT's bytes); M01's command row (echo, DELETE, Ctrl/U,
+    errors and bells, SET QUIET, BELL, `3C)`, a line of 89 keys,
+    Ctrl/W); the arrows (W05, C06); I01's insert state; C01's SET WRAP;
+    X02's EXT (one line, more, any key redraws, `EXT FIND =PASTE`);
+    TOP, SHL, SHR, REF; CHANGE under SET KEYPAD and at a VT52; 132 × 50
+    and 100 × 30. multitest's `TestEDTScreenSession` and
+    `TestEDTScreenConsole` type a session at a govax terminal and the
+    driven console (CHANGE, I, text, Ctrl/Z, an error, EX, QUIT) and
+    check the screen.

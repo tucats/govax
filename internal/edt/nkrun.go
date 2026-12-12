@@ -71,6 +71,10 @@ type nkState struct {
 	// caseMode is DLWC's or DUPC's change of the letters later moves pass
 	// over, caseKeep after DMOV.
 	caseMode caseChange
+
+	// inserting says a command line on the screen ended in the insert
+	// state, which I with no ^Z and R start (screenmode.go).
+	inserting bool
 }
 
 // caseChange is a change of letters' case.
@@ -104,7 +108,7 @@ func init() {
 		"DUPC": func(s *session, _ *nkCommand) *nkError { s.nk.caseMode = caseToUpper; return nil },
 		"DMOV": func(s *session, _ *nkCommand) *nkError { s.nk.caseMode = caseKeep; return nil },
 
-		"D": deleteVerb, "R": deleteVerb,
+		"D": deleteVerb, "R": replaceVerb,
 		"I": insertVerb, "^": circumflexVerb, "ASC": ascVerb, "DATE": dateVerb,
 		"CHGC": caseVerb(caseToggle), "CHGL": caseVerb(caseToLower), "CHGU": caseVerb(caseToUpper),
 		"CLSS": clssVerb,
@@ -115,7 +119,7 @@ func init() {
 		"TADJ": tadjVerb, "FILL": fillVerb,
 		"EX": exVerb, "QUIT": quitVerb, "EXT": extVerb, "BELL": bellVerb,
 		"DEFK": defkVerb, "HELP": helpVerb, "XLATE": xlateVerb,
-		"REF": screenVerb, "TOP": screenVerb, "SHL": screenVerb, "SHR": screenVerb,
+		"REF": refVerb, "TOP": topVerb, "SHL": shiftVerb(1), "SHR": shiftVerb(-1),
 		"UNDC": undeleteVerb(delChar), "UNDW": undeleteVerb(delWord), "UNDL": undeleteVerb(delLine),
 	}
 }

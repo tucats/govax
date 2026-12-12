@@ -283,9 +283,37 @@ func deleteVerb(s *session, c *nkCommand) *nkError {
 }
 
 // insertVerb is I: its text before the cursor, which stays on its
-// character, count times (I01). I alone inserts nothing (Decision 7).
+// character, count times (I01). I alone inserts nothing (Decision 7). On
+// the screen, I's text with no ^Z goes on in the insert state, and one
+// with its ^Z ends with SET WRAP's break (screenmode.go).
 func insertVerb(s *session, c *nkCommand) *nkError {
-	return s.insertText(strings.Repeat(c.text, max(c.count, 1)))
+	err := s.insertText(strings.Repeat(c.text, max(c.count, 1)))
+	if err != nil || !s.onScreen() {
+		return err
+	}
+
+	if c.open {
+		s.nk.inserting = true
+
+		return errStop
+	}
+
+	s.wrapInsert()
+
+	return nil
+}
+
+// replaceVerb is R: D, and on the screen the insert state after it, the
+// rest of the line not read (unconfirmed: I01's BR RW ended its line).
+// In hardcopy change mode it is D alone (Phase 168's Decision 7).
+func replaceVerb(s *session, c *nkCommand) *nkError {
+	if err := deleteVerb(s, c); err != nil || !s.onScreen() {
+		return err
+	}
+
+	s.nk.inserting = true
+
+	return errStop
 }
 
 // insertText puts text, with no terminator in it, before the cursor.

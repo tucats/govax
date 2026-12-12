@@ -54,6 +54,12 @@ func (r rowRef) before(q rowRef) bool {
 type screen struct {
 	s *session
 
+	// on says a screen mode is running (screenmode.go), and pending is
+	// what line mode has written since the last command line, shown as
+	// its message or its output.
+	on      bool
+	pending strings.Builder
+
 	// cols and rows are the terminal's size: its columns (80 or 132 under
 	// DECCOLM, otherwise its own) and its page. width is the text's: SET
 	// SCREEN's, at most cols.
