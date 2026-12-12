@@ -411,6 +411,10 @@ type screenText struct {
 
 	// atCommand puts the cursor after the command, as while it is typed.
 	atCommand bool
+
+	// plain shows the message in normal video: a line TYPE wrote (X02's
+	// EXT TYPE 5), where a message is otherwise in reverse.
+	plain bool
 }
 
 // frame is what the screen should show: each row's cells, and the
@@ -451,11 +455,11 @@ func (sc *screen) frame(text screenText) ([][]cell, rowCol) {
 
 	if sc.rows >= 3 {
 		cmdRow, msgRow := sc.rows-2, sc.rows-1
-		end := sc.putText(rows, cmdRow, text.cmd)
+		end := sc.putText(rows, cmdRow, text.cmd, true)
 
 		if text.msg != "" {
 			rows[msgRow] = blankCells(sc.cols)
-			sc.putText(rows, msgRow, text.msg)
+			sc.putText(rows, msgRow, text.msg, !text.plain)
 		}
 
 		if text.atCommand {
@@ -466,10 +470,10 @@ func (sc *screen) frame(text screenText) ([][]cell, rowCol) {
 	return rows, cursor
 }
 
-// putText writes text in reverse video from the start of row, going on
-// to the rows below it when it is longer than a row, and reports where
-// it ends (the last column, at the screen's foot).
-func (sc *screen) putText(rows [][]cell, row int, text string) rowCol {
+// putText writes text from the start of row, in reverse video if rev is
+// set, going on to the rows below it when it is longer than a row, and
+// reports where it ends (the last column, at the screen's foot).
+func (sc *screen) putText(rows [][]cell, row int, text string, rev bool) rowCol {
 	col := 0
 
 	for i := 0; i < len(text); i++ {
@@ -481,7 +485,7 @@ func (sc *screen) putText(rows [][]cell, row int, text string) rowCol {
 			row, col = row+1, 0
 		}
 
-		rows[row][col] = cell{ch: text[i], rev: true}
+		rows[row][col] = cell{ch: text[i], rev: rev}
 		col++
 	}
 

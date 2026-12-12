@@ -543,6 +543,12 @@ func (s *session) typeCommand(sc *scanner) (bool, *cmdError) {
 		b.SetCurrent(r.first)
 	}
 
+	// On the screen, TYPE's lines are in normal video, not the command
+	// row's reverse (testdata/edt169b's X02: EXT TYPE's ESC [m).
+	if s.onScreen() {
+		s.write(plainOutput)
+	}
+
 	if len(r.lines) == 0 {
 		s.showLine(b, b.Len(), 0)
 	}

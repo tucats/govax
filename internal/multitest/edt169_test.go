@@ -212,8 +212,10 @@ func checkSizes(t *testing.T, r *termscript.Result) {
 
 // screenScript is nokeypad mode on the screen at a govax terminal
 // (subtask 5): CHANGE draws the window, keys typed at row 23 echo there,
-// I's insert state takes text until Ctrl/Z, EX goes back to line mode,
-// and QUIT leaves.
+// I's insert state takes text until Ctrl/Z, a Ctrl/C stops a typed line
+// and throws away the key after one at an empty line (subtask 7), EXT's
+// longer output waits for a key, Ctrl/Y and CONTINUE leave DCL's lines
+// until REF, EX goes back to line mode, and QUIT leaves.
 const screenScript = `
 	WAIT INPUT
 	TYPE "EDIT/EDT LETTER.TXT"
@@ -242,6 +244,41 @@ const screenScript = `
 	TYPE "XYZ"
 	WAIT INPUT
 	EXPECT SCREEN "Invalid subcommand" ROW 24
+	SEND "4C"
+	WAIT INPUT
+	KEY CTRL/C
+	WAIT INPUT
+	SEND "L"
+	WAIT INPUT
+	KEY RETURN
+	WAIT INPUT
+	EXPECT CURSOR 2 6
+	EXPECT SCREEN "world" ROW 2
+	KEY CTRL/C
+	WAIT INPUT
+	SEND "L"
+	WAIT INPUT
+	EXPECT SCREEN "CTRL/C ignored" ROW 24
+	EXPECT CURSOR 2 6
+	KEY RETURN
+	WAIT INPUT
+	TYPE "EXT TYPE WHOLE"
+	WAIT INPUT
+	EXPECT SCREEN "Press return to continue" ROW 24
+	KEY SPACE
+	WAIT INPUT
+	EXPECT SCREEN "Hello" ROW 1
+	EXPECT CURSOR 1 1
+	KEY CTRL/Y
+	WAIT "$ "
+	WAIT INPUT
+	TYPE "CONTINUE"
+	WAIT INPUT
+	TYPE "REF"
+	WAIT INPUT
+	EXPECT SCREEN "Hello" ROW 1
+	EXPECT SCREEN "world" ROW 2
+	EXPECT CURSOR 1 1
 	TYPE "EX"
 	WAIT INPUT
 	EXPECT SCREEN "*" ROW 24

@@ -13,14 +13,23 @@ import (
 
 // keyTerm is a terminal that reads keys, its output going to a
 // vtscreen. Its items are keys (a string is split into its keys, an
-// escape sequence whole) and checks, a check running when a read reaches
-// it, so it sees the screen as it was when the keys before it were done.
-// A line read takes keys to a RETURN, echoing them as the driver would.
+// escape sequence whole), reads that end otherwise (an Input: ctrlC's
+// and ctrlY's), and checks, a check running when a read reaches it, so
+// it sees the screen as it was when the keys before it were done. A line
+// read takes keys to a RETURN, echoing them as the driver would.
 type keyTerm struct {
 	*vtTerminal
 	items []any
-	keys  []string
+	keys  []Input
 }
+
+// ctrlC is a key read a Ctrl/C cancelled, the driver's Cancel written on
+// the row below as VMS's driver writes it (edt169c's C05); ctrlY is one a
+// Ctrl/Y interrupted, DCL's CONTINUE having resumed EDT.
+var (
+	ctrlC = Input{Kind: InputCancelled}
+	ctrlY = Input{Kind: InputResumed}
+)
 
 // newKeyTerm is a key-reading terminal width by height.
 func newKeyTerm(width, height int, items ...any) *keyTerm {
@@ -34,11 +43,11 @@ func (k *keyTerm) Write(text string) {
 	k.vtTerminal.Write(strings.ReplaceAll(text, "\n", "\r\n"))
 }
 
-// next is the next key, running the checks before it; false at the end.
-func (k *keyTerm) next() (string, bool) {
+// next is the next key or read's end, running the checks before it.
+func (k *keyTerm) next() Input {
 	for len(k.keys) == 0 {
 		if len(k.items) == 0 {
-			return "", false
+			return Input{Kind: InputStopped}
 		}
 
 		item := k.items[0]
@@ -47,28 +56,30 @@ func (k *keyTerm) next() (string, bool) {
 		switch v := item.(type) {
 		case func():
 			v()
+		case Input:
+			k.keys = append(k.keys, v)
 		case string:
 			for v != "" {
 				n := keyLength(v)
-				k.keys = append(k.keys, v[:n])
+				k.keys = append(k.keys, Input{Kind: InputLine, Text: v[:n]})
 				v = v[n:]
 			}
 		}
 	}
 
-	key := k.keys[0]
+	in := k.keys[0]
 	k.keys = k.keys[1:]
 
-	return key, true
+	return in
 }
 
 func (k *keyTerm) ReadKey() Input {
-	key, ok := k.next()
-	if !ok {
-		return Input{Kind: InputStopped}
+	in := k.next()
+	if in.Kind == InputCancelled {
+		_, _ = k.vt.Write([]byte("\r\n\x1b7\x1b[7m Cancel \x1b[m\x1b8\r\n"))
 	}
 
-	return Input{Kind: InputLine, Text: key}
+	return in
 }
 
 func (k *keyTerm) ReadLine(prompt string) Input {
@@ -77,18 +88,18 @@ func (k *keyTerm) ReadLine(prompt string) Input {
 	var line strings.Builder
 
 	for {
-		key, ok := k.next()
-		if !ok {
-			return Input{Kind: InputStopped}
+		in := k.next()
+		if in.Kind != InputLine {
+			return in
 		}
 
-		if key == keyReturn {
+		if in.Text == keyReturn {
 			k.Write(line.String() + "\r\n")
 
 			return Input{Kind: InputLine, Text: line.String()}
 		}
 
-		line.WriteString(key)
+		line.WriteString(in.Text)
 	}
 }
 
@@ -324,26 +335,76 @@ func TestScreenWrapInsert(t *testing.T) {
 	screenRun(t, shortLines, term)
 }
 
-// TestScreenEXT is X02: one line of EXT's output on row 24 with no
-// "Press return to continue"; more, then the prompt, and any key redraws
-// the window; EXT FIND =PASTE shows the PASTE buffer.
+// reverses is a check that the screen's reverse video runs are exactly
+// want ("row 23, columns 1-10").
+func reverses(t *testing.T, term *keyTerm, what string, want ...string) func() {
+	return func() {
+		t.Helper()
+
+		var got []string
+
+		for _, l := range strings.Split(term.vt.Picture(), "\n") {
+			if _, run, ok := strings.Cut(l, "reverse: "); ok {
+				got = append(got, run)
+			}
+		}
+
+		if strings.Join(got, "; ") != strings.Join(want, "; ") {
+			t.Errorf("%s: reverse video %q, want %q", what, got, want)
+		}
+	}
+}
+
+// TestScreenEXT is X02 and C04: one line of EXT's output on row 24 with
+// no "Press return to continue", in reverse video unless TYPE's; none
+// clearing the rows at once; more scrolled up the page from row 24, the
+// command with it, in the command row's reverse video until TYPE's lines,
+// then "Press return to continue " in reverse, and any key thrown away
+// and the window drawn again; EXT FIND showing another buffer.
 func TestScreenEXT(t *testing.T) {
 	t.Parallel()
 
 	term := newKeyTerm(80, 24, "SET NOKEYPAD\r", "CHANGE\r")
 	term.items = append(term.items,
-		"EXT SHOW SCREEN\r",
-		expect(t, term, "one line", 1, 1, map[int]string{23: "EXT SHOW SCREEN", 24: "80"}),
-		"EXT TYPE WHOLE\r",
-		expect(t, term, "more", 24, 26, map[int]string{23: "[EOB]", 24: "Press return to continue"}),
+		"EXT SHOW BUFFER\r",
+		expect(t, term, "SHOW BUFFER", 24, 26, map[int]string{21: "EXT SHOW BUFFER", 24: "Press return to continue"}),
+		reverses(t, term, "SHOW BUFFER", "row 21, columns 1-15", "row 22, columns 1-21", "row 23, columns 1-21", "row 24, columns 1-25"),
+		"\r",
+		expect(t, term, "redrawn", 1, 1, map[int]string{1: "Line 01 of NUM.TXT, a numbered line", 22: "Line 22 of NUM.TXT, a numbered line"}),
+		reverses(t, term, "redrawn"),
+		"EXT TYPE 1:30\r",
+		expect(t, term, "TYPE 1:30", 24, 26, map[int]string{23: "   30       Line 30 of NUM.TXT, a numbered line"}),
+		reverses(t, term, "TYPE 1:30", "row 24, columns 1-25"),
+		"\r", "EXT TYPE 5\r",
+		expect(t, term, "TYPE 5", 5, 1, map[int]string{23: "EXT TYPE 5", 24: "    5       Line 05 of NUM.TXT, a numbered line"}),
+		reverses(t, term, "TYPE 5", "row 23, columns 1-10"),
+		"\r", "EXT SET TAB 4\r",
+		expect(t, term, "no output", 5, 1, map[int]string{23: "", 24: ""}),
+		"EXT FOO\r",
+		expect(t, term, "an error", 24, 26, map[int]string{21: "EXT FOO", 23: "Unrecognized command"}),
+		reverses(t, term, "an error", "row 21, columns 1-7", "row 22, columns 1-6", "row 23, columns 1-20", "row 24, columns 1-25"),
+		"\r", "EXT SHOW SCREEN\r",
+		expect(t, term, "SHOW SCREEN", 5, 1, map[int]string{23: "EXT SHOW SCREEN", 24: "80"}),
+		reverses(t, term, "SHOW SCREEN", "row 23, columns 1-15", "row 24, columns 1-2"),
 		"L",
-		expect(t, term, "redrawn", 1, 1, map[int]string{1: "Alpha line one", 7: "[EOB]", 23: "", 24: ""}),
-		"EXT FIND =PASTE\r",
+		expect(t, term, "the next key", 23, 2, map[int]string{23: "L", 24: ""}),
+		"\r", "EXT FIND =PASTE\r",
 		expect(t, term, "PASTE", 1, 1, map[int]string{1: "[EOB]", 2: ""}),
+		"EXT FIND =MAIN\r",
+		expect(t, term, "MAIN", 1, 1, map[int]string{1: "Line 01 of NUM.TXT, a numbered line"}),
+		"EXT TYPE 10; SHOW BUFFER\r",
+		reverses(t, term, "TYPE and SHOW", "row 20, columns 1-24", "row 24, columns 1-25"),
+		// C04: L, DOWN, and Ctrl/Z each end it, thrown away.
+		"L",
+		expect(t, term, "L thrown away", 10, 1, map[int]string{23: "", 24: ""}),
+		"\r", "EXT SHOW BUFFER\r", "\x1b[B",
+		expect(t, term, "DOWN thrown away", 10, 1, nil),
+		"EXT SHOW BUFFER\r", keyCtrlZ,
+		expect(t, term, "Ctrl/Z thrown away", 10, 1, map[int]string{23: ""}),
 		"EXT QUIT\r",
 	)
 
-	if got := screenRun(t, shortLines, term); got != StatusSuccess {
+	if got := screenRun(t, numLines(), term); got != StatusSuccess {
 		t.Errorf("status %d", got)
 	}
 
@@ -577,4 +638,80 @@ func TestScreenResized(t *testing.T) {
 	}
 
 	screenRun(t, numLines(), term)
+}
+
+// TestScreenCtrlC is C05 (Decision 14), the window from line 17, the
+// cursor on row 15: a Ctrl/C in a typed line stops it being run, EDT
+// redrawing over the driver's Cancel, ringing, and clearing its message
+// at once; at an empty line the next key is thrown away and "CTRL/C
+// ignored" stays until the next; in the insert state keys go on into the
+// text, and Ctrl/Z ends it with "CTRL/C ignored".
+func TestScreenCtrlC(t *testing.T) {
+	t.Parallel()
+
+	term := newKeyTerm(80, 24)
+
+	bells := func(want int) func() {
+		return func() {
+			if got := term.vt.Bells(); got != want {
+				t.Errorf("%d bells, want %d", got, want)
+			}
+		}
+	}
+
+	term.items = []any{
+		"SET NOKEYPAD\r", "CHANGE\r", "30L 5C\r",
+		expect(t, term, "30L 5C", 15, 6, map[int]string{15: "Line 31 of NUM.TXT, a numbered line"}),
+		"4C", ctrlC, "L",
+		expect(t, term, "a key after the Ctrl/C", 23, 4, map[int]string{23: "4CL"}),
+		"\r",
+		expect(t, term, "aborted", 15, 6, map[int]string{
+			15: "Line 31 of NUM.TXT, a numbered line", 16: "Line 32 of NUM.TXT, a numbered line", 23: "", 24: "",
+		}),
+		noReverse(t, term, "aborted"),
+		bells(1),
+		"3L\r",
+		expect(t, term, "3L", 15, 1, map[int]string{15: "Line 34 of NUM.TXT, a numbered line"}),
+		ctrlC, "L",
+		expect(t, term, "ignored", 15, 1, map[int]string{
+			15: "Line 34 of NUM.TXT, a numbered line", 16: "Line 35", 24: "CTRL/C ignored",
+		}, "row 24, columns 1-14"),
+		bells(2),
+		"\r",
+		expect(t, term, "an empty line after it", 15, 1, map[int]string{15: "Line 34 of NUM.TXT, a numbered line", 24: ""}),
+		"I\r", "abc", ctrlC, "def",
+		expect(t, term, "inserting after it", 15, 7, map[int]string{15: "abcdefLine 34 of NUM.TXT, a numbered line", 23: "I"}),
+		keyCtrlZ,
+		expect(t, term, "Ctrl/Z", 15, 7, map[int]string{
+			14: "Line 33 of NUM.TXT, a numbered line", 15: "abcdefLine 34 of NUM.TXT, a numbered line",
+			16: "Line 35", 23: "", 24: "CTRL/C ignored",
+		}, "row 24, columns 1-14"),
+		bells(3),
+		"L\r",
+		expect(t, term, "L", 15, 1, map[int]string{14: "abcdefLine 34 of NUM.TXT, a numbered line", 15: "Line 35", 24: ""}),
+		"EXT SET QUIET\r", ctrlC, "L",
+		bells(3),
+		"QUIT\r",
+	}
+
+	screenRun(t, numLines(), term)
+}
+
+// TestScreenCtrlY is E01's Ctrl/Y and CONTINUE: EDT draws nothing again,
+// so DCL's lines stay on the screen until REF.
+func TestScreenCtrlY(t *testing.T) {
+	t.Parallel()
+
+	term := newKeyTerm(80, 24)
+	term.items = []any{
+		"SET NOKEYPAD\r", "CHANGE\r", "2L\r",
+		func() { _, _ = term.vt.Write([]byte("\x1b7\x1b[7m Interrupt \x1b[m\x1b8\r\n\r\n$ CONTINUE\r\n")) },
+		ctrlY, "L\r",
+		expect(t, term, "after CONTINUE", 4, 1, map[int]string{3: " Interrupt e three is the longest", 5: "$ CONTINUE"}),
+		"REF\r",
+		expect(t, term, "REF", 4, 1, map[int]string{3: "Charlie line three is the longest", 5: ""}),
+		"QUIT\r",
+	}
+
+	screenRun(t, shortLines, term)
 }

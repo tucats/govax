@@ -104,6 +104,19 @@ func (s *session) screenMode(cmds string) bool {
 			}
 
 			continue
+		case in.cancel != "":
+			// After a Ctrl/C EDT draws the whole screen again over the
+			// driver's Cancel and rings (Decision 14).
+			sc.forget()
+
+			text, bell = screenText{msg: in.cancel}, !s.set.Quiet
+			if in.cancel == errAborted {
+				// "Aborted by CTRL/C" is cleared at once.
+				sc.draw(text, bell)
+				text, bell = screenText{}, false
+			}
+
+			continue
 		case in.line == "":
 			text, bell = screenText{}, false
 
@@ -121,12 +134,16 @@ func (s *session) screenMode(cmds string) bool {
 
 // typedLine is what typeScreenLine read: a command line (RETURN's, or an
 // arrow's in a line being typed), an arrow's command at an empty line,
-// or a read that ended EDT.
+// the message for a line a Ctrl/C cancelled, or a read that ended EDT.
 type typedLine struct {
-	line  string
-	arrow string
-	stop  bool
+	line   string
+	arrow  string
+	cancel string
+	stop   bool
 }
+
+// msgIgnored is what EDT says after a Ctrl/C that cancelled nothing.
+const msgIgnored = "CTRL/C ignored"
 
 // typeScreenLine reads a command line on the command row, a key at a time
 // (the file's comment). text is what the command and message rows show
@@ -136,7 +153,7 @@ func (s *session) typeScreenLine(text *screenText) typedLine {
 
 	var line []byte
 
-	typing := false
+	typing, cancelled := false, false
 
 	for {
 		in := s.screenKey()
@@ -144,19 +161,38 @@ func (s *session) typeScreenLine(text *screenText) typedLine {
 		switch in.Kind {
 		case InputStopped, InputEnd:
 			return typedLine{stop: true}
-		case InputCancelled, InputResumed:
+		case InputCancelled:
+			// The driver has echoed Cancel; EDT notes it and reads on
+			// (edt169c's C05).
+			cancelled = true
+
+			continue
+		case InputResumed:
+			// Ctrl/Y and CONTINUE: EDT draws nothing again, DCL's lines
+			// staying on the screen until REF (E01).
 			continue
 		}
 
 		key := in.Text
 
+		// After a Ctrl/C at an empty line, the next key is thrown away.
+		if cancelled && len(line) == 0 {
+			return typedLine{cancel: msgIgnored}
+		}
+
 		if text.cmd != "" || text.msg != "" {
 			*text = screenText{}
 		}
 
+		// A line a Ctrl/C was typed in isn't run at its end.
+		ended := typedLine{line: string(line)}
+		if cancelled {
+			ended = typedLine{cancel: errAborted}
+		}
+
 		if cmd, ok := arrowCommands[key]; ok {
 			if len(line) > 0 {
-				return typedLine{line: string(line)}
+				return ended
 			}
 
 			return typedLine{arrow: cmd}
@@ -164,7 +200,7 @@ func (s *session) typeScreenLine(text *screenText) typedLine {
 
 		switch {
 		case key == keyReturn:
-			return typedLine{line: string(line)}
+			return ended
 		case key == keyDelete:
 			if len(line) > 0 {
 				line = line[:len(line)-1]
@@ -268,7 +304,7 @@ func (s *session) screenLine(line, shown string) (screenText, bool, changeLeave)
 	if s.nk.leave != changeStay {
 		text := screenText{cmd: shown}
 		if len(out.lines) > 0 {
-			text.msg = out.lines[len(out.lines)-1]
+			text.msg, text.plain = plainLine(out.lines[len(out.lines)-1])
 		}
 
 		return text, false, s.nk.leave
@@ -284,13 +320,17 @@ func (s *session) screenLine(line, shown string) (screenText, bool, changeLeave)
 	case err != nil && err != errStop:
 		return screenText{cmd: shown, msg: err.msg}, !s.set.Quiet, changeStay
 	case s.nk.inserting:
-		if s.screenInsert(shown) {
+		text, bell, ended := s.screenInsert(shown)
+		if ended {
 			return screenText{}, false, changeEnded
 		}
 
-		return screenText{}, false, changeStay
+		return text, bell, changeStay
 	case len(out.lines) == 1:
-		return screenText{cmd: shown, msg: out.lines[0]}, out.bell, changeStay
+		text := screenText{cmd: shown}
+		text.msg, text.plain = plainLine(out.lines[0])
+
+		return text, out.bell, changeStay
 	}
 
 	return screenText{}, out.bell, changeStay
@@ -327,6 +367,21 @@ func (sc *screen) takeOutput() screenOutput {
 	return out
 }
 
+// plainOutput is what TYPE writes on the screen before its lines: the
+// rendition normal, where EXT's output is otherwise in the command row's
+// reverse video (X02).
+const plainOutput = "\x1b[m"
+
+// plainLine is a line of output as a message: its text, and whether it
+// is in normal video (TYPE's).
+func plainLine(line string) (string, bool) {
+	if !strings.Contains(line, plainOutput) {
+		return line, false
+	}
+
+	return strings.ReplaceAll(line, plainOutput, ""), true
+}
+
 // showOutput shows line mode's output of more than a line (Decision 13):
 // the scrolling region the whole page, the lines scrolled up from its
 // foot after the command, in the command row's reverse video, then
@@ -338,18 +393,38 @@ func (s *session) showOutput(cmd string, lines []string) bool {
 
 	var out strings.Builder
 
+	// The first line on the message row, each line's end scrolling the
+	// whole page up a row, the command with it (X02's bytes).
 	out.WriteString(sc.regionSequence(0) + at(sc.rows-1, 0) + csi("7m"))
 
-	for _, l := range lines {
-		out.WriteString("\n" + l)
+	rev := true
+
+	for i, l := range lines {
+		if i > 0 {
+			out.WriteString("\n")
+		}
+
+		if strings.Contains(l, plainOutput) {
+			rev = false
+		}
+
+		out.WriteString(l)
 	}
 
-	out.WriteString("\n" + msgPressReturn + csi("m"))
+	out.WriteString("\n")
+
+	if !rev {
+		out.WriteString(csi("7m"))
+	}
+
+	out.WriteString(msgPressReturn)
 	s.term.Write(out.String())
 
-	sc.region, sc.rev = 0, false
+	// The next draw clears the page and draws it all.
+	sc.rev = true
 	sc.forget()
 
+	// Any key ends it, and is thrown away (C04).
 	in := s.screenKey()
 
 	return in.Kind == InputStopped || in.Kind == InputEnd
@@ -383,11 +458,15 @@ func (s *session) exitScreen(text screenText, leave changeLeave) bool {
 // its row. RETURN splits the line, DELETE erases the character before
 // the cursor (joining the line to the one before at its start), and any
 // other key, an escape sequence's characters included, is inserted.
-// Ctrl/Z ends it, with SET WRAP's break (wrapInsert). It reports whether
-// a read ended EDT.
-func (s *session) screenInsert(cmd string) bool {
+// Ctrl/Z ends it, with SET WRAP's break (wrapInsert). It gives what the
+// command and message rows show after it, whether to ring, and whether
+// a read ended EDT. A Ctrl/C doesn't stop it: keys go on into the text,
+// and at its end EDT draws the screen again, rings, and says "CTRL/C
+// ignored" (edt169c's C05).
+func (s *session) screenInsert(cmd string) (screenText, bool, bool) {
 	sc := s.scr
 	text := screenText{cmd: cmd}
+	cancelled := false
 
 	for {
 		sc.draw(text, false)
@@ -396,8 +475,12 @@ func (s *session) screenInsert(cmd string) bool {
 
 		switch in.Kind {
 		case InputStopped, InputEnd:
-			return true
-		case InputCancelled, InputResumed:
+			return screenText{}, false, true
+		case InputCancelled:
+			cancelled = true
+
+			continue
+		case InputResumed:
 			continue
 		}
 
@@ -409,7 +492,13 @@ func (s *session) screenInsert(cmd string) bool {
 			s.wrapInsert()
 			sc.settle()
 
-			return false
+			if cancelled {
+				sc.forget()
+
+				return screenText{msg: msgIgnored}, !s.set.Quiet, false
+			}
+
+			return screenText{}, false, false
 		case keyReturn:
 			w, p := s.cursor()
 			s.placeCursor(w, w.insertSplit(p, []string{"", ""}))

@@ -1,6 +1,6 @@
 # Phase 169 — EDT: the screen
 
-**Status:** begun 2026-12-12. Subtasks 1 to 6 are done, and the
+**Status:** begun 2026-12-12. Subtasks 1 to 7 are done, and the
 probe's three parts have been run and read.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
@@ -104,7 +104,8 @@ while other processes run.
      redrawing the screen as VMS does when given in nokeypad mode.
    - SET WRAP in the insert state (C01, Decision 7).
    - The scaling rules at other page lengths.
-7. **EXT, Ctrl/C, Ctrl/Y, and refresh** (Decisions 6, 13, 14).
+7. **EXT, Ctrl/C, Ctrl/Y, and refresh** (Decisions 6, 13, 14). (done
+   2026-12-12)
    - EXT's one line on the message row; more lines scrolled up the
      whole screen, then "Press return to continue", then the window
      redrawn.
@@ -905,7 +906,10 @@ then "Press return to continue" is shown plainly, and a Ctrl/C read is
 dropped. Subtask 6, the screen's settings at any size, is done: SET
 LINES pulls SET CURSOR in as VMS does (7:7), and a terminal resized
 under EDT gets a window of its new page. Subtask 7, EXT's output,
-Ctrl/C, Ctrl/Y, and refresh, is next.
+Ctrl/C, Ctrl/Y, and refresh, is done; govax's driver's Cancel notice
+at a key read differs from VMS's in the rows before EDT's redraw
+(unconfirmed, for subtask 9's DEVIATIONS.md). Subtask 8, the oracle,
+is next.
 
 ## Progress log
 
@@ -1135,3 +1139,46 @@ Ctrl/C, Ctrl/Y, and refresh, is next.
     END, EIGHTBIT, NOSCROLL and SCROLL, QUIT at 132 putting 80 columns
     back), `TestScreenResized` (24 rows to 12 to 30, at 80 and 100
     columns).
+- Subtask 7 done: EXT's output, Ctrl/C, Ctrl/Y, and refresh.
+  - EXT's output (Decision 13, X02): none clears the command and
+    message rows at once (`EXT SET TAB 4`, `EXT FIND =PASTE`); one line
+    is the message row's, with no "Press return to continue", ringing
+    only if it rang (an error's BEL); two or more are written from the
+    message row, each line's end scrolling the whole page up with the
+    command, then "Press return to continue " (`showOutput`).
+  - Their rendition is the command row's reverse video until TYPE's
+    lines, which on the screen begin with `ESC [m` (`typeCommand`
+    writes `plainOutput`); "Press return to continue " is in reverse
+    video, `ESC [7m` written again before it when TYPE's lines turned
+    it off. One line of TYPE's is a message in normal video
+    (`screenText.plain`). Every reverse video run of X02's screens is
+    matched (`TestScreenEXT`'s `reverses`).
+  - Any key at "Press return to continue" ends it and is thrown away
+    (C04's L, DOWN, Ctrl/Z), and the page is drawn again; a Ctrl/C or
+    Ctrl/Y read there ends it too (govax's choice, unconfirmed).
+  - Ctrl/C (Decision 14, C05): EDT notes it and reads on. In a typed
+    line, keys go on into it, and at its RETURN (or an arrow ending it)
+    the line isn't run: the page is drawn again over the driver's
+    Cancel, BEL, "Aborted by CTRL/C", cleared at once. At an empty line
+    the next key is thrown away and the page drawn again with BEL and
+    "CTRL/C ignored", which stays until the next key. In the insert
+    state the keys go on into the text, and Ctrl/Z ends it with the
+    page drawn again, BEL, and "CTRL/C ignored". SET QUIET drops the
+    BEL. govax draws every key where EDT believes the cursor is, so
+    VMS's junk rows between the Ctrl/C and the redraw aren't copied
+    (C05's screens 365 to 378).
+  - The driver's Cancel notice at EDT's key read: VMS's was CR (a line
+    typed) or CR LF (an empty line), `ESC 7 ESC [7m Cancel ESC [m ESC
+    8`, then CR LF. govax's is CR LF or CR by its cursor's column, and
+    a blank row after (corevms's `notice`, from DCL's records). Only
+    the rows before EDT's redraw differ; which rule VMS's driver
+    follows the run doesn't show (unconfirmed, for DEVIATIONS.md).
+  - Ctrl/Y and CONTINUE (E01): the read resumed, EDT draws nothing, and
+    DCL's rows stay until REF, which `forget`s and draws the page.
+  - Tests: `TestScreenEXT` (X02 step by step, every reverse run; C04),
+    `TestScreenCtrlC` (C05's three cases, the bells, SET QUIET),
+    `TestScreenCtrlY`; the key-reading test terminal writes the driver's
+    Cancel on the screen, so the redraw has to cover it. multitest's
+    screen script adds Ctrl/C in a typed line and at an empty one, EXT
+    TYPE WHOLE and a key at "Press return to continue", and Ctrl/Y,
+    CONTINUE, and REF, at a session's terminal and the driven console.
