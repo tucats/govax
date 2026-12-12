@@ -1,6 +1,6 @@
 # Phase 169 — EDT: the screen
 
-**Status:** begun 2026-12-12. Subtasks 1 and 2 are done, and the
+**Status:** begun 2026-12-12. Subtasks 1 to 3 are done, and the
 probe's three parts have been run and read.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
@@ -61,7 +61,7 @@ while other processes run.
      and 18 of Phase 166).
    - DEFK's and HELP's `readKey` moved to it.
    - Tested with a virtual line.
-3. **termscript's sizes** (Decision 11).
+3. **termscript's sizes** (Decision 11). (done 2026-12-12)
    - `SET SIZE columns rows`: the screen model resized, and the
      Terminal's line too where it can be (a govax line's width and
      page; a host pseudo-terminal's window size).
@@ -890,7 +890,7 @@ read ("The third part's run"), and Decisions 2, 4, 6, 7, 13, and 14
 updated from it. What stays unconfirmed: what ends TOP's hold (REF,
 EXT, a scroll down), and C07's `-L` within a wrapped line, which
 scrolled three rows where the rule scrolls one. Subtask 3, termscript's
-sizes, is next.
+`SET SIZE`, is done. Subtask 4, the screen manager, is next.
 
 ## Progress log
 
@@ -981,3 +981,23 @@ sizes, is next.
   2, 4, 6, 7, 13, and 14 updated, and the second half's pointers to
   edt169c marked. The second half's note that Ctrl/C moved the cursor
   to 1,1 was a misreading: it was there already.
+- Subtask 3 done: termscript's sizes.
+  - `SET SIZE columns rows` (`Session.SetSize`): the Terminal told
+    first, if it is a `Resizer`, then the screen model resized
+    (vtscreen's new `Resize`: what fits stays, the region the whole
+    screen, the cursor kept on it, RIS going back to the new size, and
+    DECCOLM's mode set at 132). A Terminal that isn't one fails the
+    statement, the size kept.
+  - `corevms.ScriptTerminal.Resize`: the virtual line's size, which
+    now also wakes the machine and is taken once (`TakeResize`), so the
+    terminal's width and page follow as at an SSH client's window
+    change (`serviceResizes`). `HostTerminal.Resize`: the
+    pseudo-terminal's window size (SIGWINCH to the program).
+  - Tests: vtscreen's `TestResize`; termscript's `TestSetSize` (132 ×
+    50 and 100 × 30, a Terminal that can't be resized, one that
+    refuses) and `TestHostTerminalSize` (`stty size`); multitest's
+    `TestScriptSizesSession` and `TestScriptSizesConsole` (F$GETDVI's
+    DEVBUFSIZ and TT_PAGE, EDT's SHOW SCREEN at 100, and EDT's
+    leaving sequence addressing row 30). corevms's `TestVirtualLine`
+    counts the resize's wake-up.
+  - USERS-GUIDE.md's statement table has SET SIZE.

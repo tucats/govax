@@ -85,3 +85,25 @@ WAIT END TIMEOUT 10
 		t.Errorf("the program's end: %v, want a signal", err)
 	}
 }
+
+// TestHostTerminalSize: SET SIZE sets the pseudo-terminal's window, which
+// the program reads (stty size: rows, then columns).
+func TestHostTerminalSize(t *testing.T) {
+	t.Parallel()
+
+	term := startHost(t, `echo ready; read x; stty size; read y; stty size`)
+
+	r := runScript(t, term, Options{}, `WAIT "ready" TIMEOUT 10
+SET SIZE 132 50
+TYPE "a"
+WAIT "50 132" TIMEOUT 10
+SET SIZE 100 30
+TYPE "b"
+WAIT "30 100" TIMEOUT 10
+WAIT END TIMEOUT 10
+`)
+
+	if !r.OK() {
+		t.Fatalf("%v\n%s", r.Failures, r.Capture)
+	}
+}

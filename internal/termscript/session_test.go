@@ -2,6 +2,7 @@ package termscript
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -630,4 +631,54 @@ WAIT "welcome"
 
 	none := runScript(t, newFake("$ ", true), Options{Operator: &fakeOperator{}}, `INTERACT "log in"`)
 	wantFailures(t, none, Failure{Line: 1, Reason: "no operator at a keyboard to hand it to"})
+}
+
+// TestSetSize: SET SIZE tells a Resizer and resizes the screen model, at
+// 132 × 50 and 100 × 30; a Terminal that isn't one, or refuses, fails it.
+func TestSetSize(t *testing.T) {
+	t.Parallel()
+
+	term := &sizeTerm{fakeTerm: newFake("hi", true,
+		cue{on: "A", send: "\x1b[50;132HZ", waiting: true},
+		cue{on: "B", send: "\x1b[30;100HY\x1b[30;101HX", waiting: true})}
+
+	r := runScript(t, term, Options{}, `SET SIZE 132 50
+TYPE "A"
+WAIT INPUT
+EXPECT CURSOR 50 132
+SET SIZE 100 30
+TYPE "B"
+WAIT INPUT
+EXPECT CURSOR 30 100
+`)
+	wantFailures(t, r)
+
+	if want := [][2]int{{132, 50}, {100, 30}}; !slices.Equal(term.sizes, want) {
+		t.Errorf("sizes %v, want %v", term.sizes, want)
+	}
+
+	if c, rows := r.Screen.Size(); c != 100 || rows != 30 {
+		t.Errorf("screen %d x %d", c, rows)
+	}
+
+	// A cursor address past the edge is held at it: X overwrote Y.
+	if got := r.Screen.Row(30); !strings.HasSuffix(got, "X") || strings.Contains(got, "Y") {
+		t.Errorf("row 30 %q", got)
+	}
+
+	if got := strings.TrimRight(r.Screen.Row(1), " "); got != "hi" {
+		t.Errorf("row 1 %q, the text before the resizes", got)
+	}
+
+	// A Terminal that can't be resized fails SET SIZE, the size kept.
+	r = runScript(t, newFake("", true), Options{}, "SET FAILURE CONTINUE\nSET SIZE 132 50\n")
+	wantFailures(t, r, Failure{Line: 2, Reason: "this terminal can't be resized"})
+
+	if c, rows := r.Screen.Size(); c != 80 || rows != 24 {
+		t.Errorf("screen %d x %d after a failed SET SIZE", c, rows)
+	}
+
+	refusing := &sizeTerm{fakeTerm: newFake("", true), refuse: errors.New("no window")}
+	r = runScript(t, refusing, Options{}, "SET SIZE 100 30\n")
+	wantFailures(t, r, Failure{Line: 1, Reason: "the terminal can't be resized, no window"})
 }

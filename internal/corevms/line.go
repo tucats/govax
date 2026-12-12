@@ -163,6 +163,7 @@ type VirtualLine struct {
 	rows     int
 	termType string
 	wake     func()
+	resized  bool // Resize was called since the last TakeResize
 
 	// notify, if set, is called after output is written or the line hangs
 	// up (SetNotify): a script engine's signal (ScriptTerminal).
@@ -216,11 +217,31 @@ func (l *VirtualLine) TakeOutput() string {
 	return s
 }
 
-// Resize says the far end's terminal is now columns wide and rows long.
+// Resize says the far end's terminal is now columns wide and rows long,
+// as an SSH client's window-change does: the machine gives the terminal
+// its new width and page (TakeResize), and the wake-up is called so it
+// does so at once.
 func (l *VirtualLine) Resize(columns, rows int) {
 	l.mu.Lock()
 	l.columns, l.rows = columns, rows
+	l.resized = true
+	wake := l.wake
 	l.mu.Unlock()
+
+	if wake != nil {
+		wake()
+	}
+}
+
+// TakeResize reports whether Resize has been called since the last call.
+func (l *VirtualLine) TakeResize() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	r := l.resized
+	l.resized = false
+
+	return r
 }
 
 // Read takes the keys fed and not yet read, waiting for some if none

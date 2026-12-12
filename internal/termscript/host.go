@@ -134,6 +134,12 @@ func (t *HostTerminal) HangUp() {
 	t.pty.HangUp(hangUpGrace, t.done)
 }
 
+// Resize sets the pseudo-terminal's window size (a script's SET SIZE):
+// the program is sent SIGWINCH, as at a terminal window's resize.
+func (t *HostTerminal) Resize(columns, rows int) error {
+	return t.pty.SetSize(columns, rows)
+}
+
 // Done returns a channel closed when the program has ended.
 func (t *HostTerminal) Done() <-chan struct{} { return t.done }
 

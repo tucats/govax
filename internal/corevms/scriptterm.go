@@ -148,5 +148,17 @@ func (s *ScriptTerminal) End() {
 	s.signal()
 }
 
+// Resize says the far end's screen is now columns wide and rows long (a
+// script's SET SIZE): the line reports the new size, and its terminal
+// takes it as its width and page, as at an SSH client's window-change:
+// the machine does so at its next look at its terminals (serviceResizes),
+// or when a program asks the terminal's size.
+func (s *ScriptTerminal) Resize(columns, rows int) error {
+	s.line.Resize(columns, rows)
+	s.signal()
+
+	return nil
+}
+
 // HangUp hangs the line up, as a modem's drop would.
 func (s *ScriptTerminal) HangUp() { s.line.HangUp() }

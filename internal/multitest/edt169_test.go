@@ -137,3 +137,75 @@ func TestEDTKeyReadsConsole(t *testing.T) {
 
 	checkEDTKeyReads(t, s.RunScript(edtKeyReadsScript))
 }
+
+// sizesScript resizes the terminal (termscript's SET SIZE, subtask 3):
+// the terminal's width and page follow, and so does EDT's screen, which
+// SHOW SCREEN shows in line mode.
+const sizesScript = `
+	WAIT INPUT
+	SET SIZE 132 50
+	TYPE "WRITE SYS$OUTPUT F$GETDVI(""TT"",""DEVBUFSIZ""), ""x"", F$GETDVI(""TT"",""TT_PAGE"")"
+	WAIT "132x50"
+	WAIT INPUT
+	SET SIZE 100 30
+	TYPE "WRITE SYS$OUTPUT F$GETDVI(""TT"",""DEVBUFSIZ""), ""x"", F$GETDVI(""TT"",""TT_PAGE"")"
+	WAIT "100x30"
+	WAIT INPUT
+	TYPE "EDIT/EDT LETTER.TXT"
+	WAIT INPUT
+	TYPE "SHOW SCREEN"
+	WAIT "100"
+	WAIT INPUT
+	TYPE "QUIT"
+	WAIT INPUT
+	EXPECT CURSOR 30 3
+	TYPE "LOGOUT"
+	WAIT END
+`
+
+// TestScriptSizesSession is sizesScript at a user's terminal.
+func TestScriptSizesSession(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{Homes: true, Accounts: []corevms.UserAccount{alice}})
+
+	l, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	checkSizes(t, l.RunScript(sizesScript))
+}
+
+// TestScriptSizesConsole is sizesScript at single-user govax's driven
+// console.
+func TestScriptSizesConsole(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{DrivenConsole: true, Homes: true})
+
+	checkSizes(t, s.RunScript(sizesScript))
+}
+
+// checkSizes checks sizesScript's run: nothing failed, the screen model
+// ended at 100 × 30, and EDT's leaving sequence addressed row 30, the
+// terminal's last.
+func checkSizes(t *testing.T, r *termscript.Result) {
+	t.Helper()
+
+	if !r.OK() {
+		t.Fatalf("%v\n%s", r.Failures, r.Capture)
+	}
+
+	if c, rows := r.Screen.Size(); c != 100 || rows != 30 {
+		t.Errorf("screen %d x %d", c, rows)
+	}
+
+	if out := decodeCapture(t, r.Capture); !strings.Contains(out, "\x1b[30H") {
+		t.Errorf("no ESC [30H in EDT's leaving:\n%s", r.Capture)
+	}
+}

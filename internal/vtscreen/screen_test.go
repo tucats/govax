@@ -333,11 +333,11 @@ func TestCharacterSets(t *testing.T) {
 	cases := []struct{ out, want string }{
 		{"\x1b(0lqk\r\nx x\r\nmqj", "┌─┐\n│ │\n└─┘"},
 		{"\x1b(0_`afgjklmnopqrstuvwxyz{|}~", " ◆▒°±┘┐┌└┼⎺⎻─⎼⎽├┤┴┬│≤≥π≠£·"},
-		{"\x1b(0ABC^\x1b(BAB", "ABC^AB"},  // only 137 to 176 octal change
-		{"\x1b(A#3\x1b(B#", "£3#"},        // the UK set's one difference
+		{"\x1b(0ABC^\x1b(BAB", "ABC^AB"},   // only 137 to 176 octal change
+		{"\x1b(A#3\x1b(B#", "£3#"},         // the UK set's one difference
 		{"\x1b)0aq\x0eaq\x0faq", "aq▒─aq"}, // G1 by SO, G0 again by SI
-		{"\x1b(1q\x1b(2q", "q─"},          // the alternate ROM sets
-		{"\x1b(Zq", "q"},                  // an unknown set changes nothing
+		{"\x1b(1q\x1b(2q", "q─"},           // the alternate ROM sets
+		{"\x1b(Zq", "q"},                   // an unknown set changes nothing
 	}
 
 	for _, c := range cases {
@@ -660,4 +660,46 @@ func TestEightBit(t *testing.T) {
 
 	s = run(10, 3, "\xe9t\xe9")
 	wantText(t, s, "été", "", "")
+}
+
+// TestResize: a script's SET SIZE. What fits stays, the margins become
+// the whole screen, and the cursor is kept on the screen.
+func TestResize(t *testing.T) {
+	t.Parallel()
+
+	s := run(10, 4, "ab\r\ncd\r\nef\x1b[2;3r\x1b[4;9H")
+	s.Resize(5, 2)
+
+	if c, r := s.Size(); c != 5 || r != 2 {
+		t.Errorf("size %d x %d", c, r)
+	}
+
+	wantText(t, s, "ab", "cd")
+	wantCursor(t, s, 2, 5)
+
+	if top, bottom := s.Margins(); top != 1 || bottom != 2 {
+		t.Errorf("margins %d-%d", top, bottom)
+	}
+
+	// Larger again: the new cells are blank, and the last column takes
+	// characters.
+	s.Resize(132, 50)
+	wantText(t, s, append([]string{"ab", "cd"}, make([]string, 48)...)...)
+
+	if !s.Modes().Columns132 {
+		t.Error("132 columns not DECCOLM's")
+	}
+
+	_, _ = s.Write([]byte("\x1b[50;132HZ"))
+
+	if s.Cell(50, 132).Rune != 'Z' {
+		t.Errorf("cell 50,132 is %q", s.Cell(50, 132).Rune)
+	}
+
+	// RIS keeps the new size.
+	_, _ = s.Write([]byte("\x1bc"))
+
+	if c, r := s.Size(); c != 132 || r != 50 {
+		t.Errorf("size %d x %d after RIS", c, r)
+	}
 }

@@ -154,6 +154,9 @@ var statements = []*stmtDef{
 
 		return nil
 	}},
+	{words: []string{"SET", "SIZE"}, args: []argKind{argCount, argCount}, run: func(s *Session, st *Statement) error {
+		return s.SetSize(int(st.Numbers[0]), int(st.Numbers[1]))
+	}},
 	{words: []string{"SET", "FAILURE", "STOP"}, run: func(s *Session, _ *Statement) error {
 		s.SetFailureStop(true)
 

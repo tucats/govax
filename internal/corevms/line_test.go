@@ -49,6 +49,11 @@ func TestVirtualLine(t *testing.T) {
 		t.Errorf("size %dx%d, type %q; want 132x48, vt100", c, r, l.Type())
 	}
 
+	// A resize wakes the machine, which takes it once.
+	if wakes != 3 || !l.TakeResize() || l.TakeResize() {
+		t.Errorf("wakes %d after the resize, or not taken once; want 3", wakes)
+	}
+
 	// A read waiting for a key ends at the hang-up.
 	got := make(chan error)
 
@@ -65,8 +70,8 @@ func TestVirtualLine(t *testing.T) {
 
 	l.Feed("lost")
 
-	if !l.HungUp() || !l.Ready() || wakes != 4 {
-		t.Errorf("hung up %v, ready %v, wakes %d; want true, true, 4", l.HungUp(), l.Ready(), wakes)
+	if !l.HungUp() || !l.Ready() || wakes != 5 {
+		t.Errorf("hung up %v, ready %v, wakes %d; want true, true, 5", l.HungUp(), l.Ready(), wakes)
 	}
 
 	if n, err := l.Read(buf); n != 0 || !errors.Is(err, io.EOF) {

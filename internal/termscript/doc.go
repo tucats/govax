@@ -100,8 +100,11 @@
 // program on a pseudo-terminal; the tests here use a fake (fake_test.go).
 // A Terminal that can't tell when the session waits for input answers
 // false, and says so as an InputKnower, so WAIT INPUT fails at once and
-// its scripts wait for text or WAIT QUIET. An Operator that is an
-// Interactor can take the keyboard for INTERACT.
+// its scripts wait for text or WAIT QUIET. A Terminal that is a Resizer
+// takes SET SIZE (a govax line's width and page, a pseudo-terminal's
+// window), and the screen model is resized with it; one that isn't fails
+// the statement. An Operator that is an Interactor can take the keyboard
+// for INTERACT.
 //
 // # Adding a statement
 //

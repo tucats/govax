@@ -149,6 +149,47 @@ func (s *Screen) setColumns(columns int) {
 	s.pendingWrap = false
 }
 
+// Resize makes the screen columns by rows, as a terminal emulator's
+// window does when it is made larger or smaller (a VT100 can't be: a
+// script's SET SIZE). What fits stays where it is, the rest is lost, and
+// new cells are blank. The scrolling region becomes the whole screen,
+// the cursor and DECSC's saved cursor are kept inside it, and RIS goes
+// back to this size. DECCOLM's mode says whether the width is 132.
+func (s *Screen) Resize(columns, rows int) {
+	columns = max(columns, 2)
+	rows = max(rows, 2)
+
+	grid := make([][]Cell, rows)
+	size := make([]LineSize, rows)
+
+	for r := range grid {
+		grid[r] = blankRow(columns)
+
+		if r < s.rows {
+			copy(grid[r], s.grid[r])
+			size[r] = s.size[r]
+		}
+	}
+
+	s.grid, s.size = grid, size
+	s.cols, s.rows, s.initialCols = columns, rows, columns
+	s.modes.Columns132 = columns == 132
+
+	if len(s.tabs) < columns {
+		s.tabs = append(s.tabs, make([]bool, columns-len(s.tabs))...)
+	}
+
+	s.top, s.bottom = 0, rows-1
+	s.cur.row = min(s.cur.row, rows-1)
+	s.cur.col = min(s.cur.col, columns-1)
+	s.pendingWrap = false
+
+	if s.saved != nil {
+		s.saved.row = min(s.saved.row, rows-1)
+		s.saved.col = min(s.saved.col, columns-1)
+	}
+}
+
 // blankRow is a row of n blank cells.
 func blankRow(n int) []Cell {
 	row := make([]Cell, n)

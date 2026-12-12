@@ -981,6 +981,32 @@ func (s *Session) SetKeyDelay(d time.Duration) {
 	s.keyDelay = d
 }
 
+// SetSize makes the screen columns wide and rows long: SET SIZE. The
+// Terminal is told first (a Resizer), so that the program behind it
+// sees the new size; the screen model then takes it, keeping what fits.
+// A Terminal that can't be resized fails the statement, the size kept.
+func (s *Session) SetSize(columns, rows int) error {
+	s.begin(func() string { return fmt.Sprintf("SET SIZE %d %d", columns, rows) })
+
+	if columns < 2 || rows < 2 {
+		return s.fail(fmt.Sprintf("a screen of %d by %d is too small", columns, rows))
+	}
+
+	r, ok := s.term.(Resizer)
+	if !ok {
+		return s.fail("this terminal can't be resized")
+	}
+
+	if err := r.Resize(columns, rows); err != nil {
+		return s.fail("the terminal can't be resized, " + err.Error())
+	}
+
+	s.opts.Columns, s.opts.Rows = columns, rows
+	s.screen.Resize(columns, rows)
+
+	return nil
+}
+
 // SetFailureStop sets whether a failure ends the script: SET FAILURE
 // STOP and SET FAILURE CONTINUE.
 func (s *Session) SetFailureStop(stop bool) {

@@ -50,3 +50,11 @@ type Breaker interface {
 type InputKnower interface {
 	KnowsInput() bool
 }
+
+// A Resizer is a Terminal whose far end's screen can change size: SET
+// SIZE tells it the new size, as a terminal emulator's window tells the
+// host when it is resized. A Terminal that isn't one fails SET SIZE.
+type Resizer interface {
+	// Resize says the screen is now columns wide and rows long.
+	Resize(columns, rows int) error
+}

@@ -162,3 +162,24 @@ func (o *fakeOperator) Pause(text string) bool {
 }
 
 func (o *fakeOperator) Fail(f Failure) { o.failed = append(o.failed, f) }
+
+// sizeTerm is a fakeTerm whose screen can be resized (a Resizer). refuse,
+// when set, is the error Resize gives.
+type sizeTerm struct {
+	*fakeTerm
+	sizes  [][2]int
+	refuse error
+}
+
+func (r *sizeTerm) Resize(columns, rows int) error {
+	if r.refuse != nil {
+		return r.refuse
+	}
+
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	r.sizes = append(r.sizes, [2]int{columns, rows})
+
+	return nil
+}

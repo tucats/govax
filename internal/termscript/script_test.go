@@ -38,6 +38,7 @@ CAPTURE OFF
 CAPTURE ON
 SET TIMEOUT 45
 SET KEYDELAY 20
+SET SIZE 132 50
 SET FAILURE CONTINUE
 SET FAILURE STOP
 HANGUP
@@ -83,10 +84,11 @@ EXIT
 		{24, "CAPTURE ON", "", nil, nil, nil},
 		{25, "SET TIMEOUT", "", nil, []float64{45}, nil},
 		{26, "SET KEYDELAY", "", nil, []float64{20}, nil},
-		{27, "SET FAILURE CONTINUE", "", nil, nil, nil},
-		{28, "SET FAILURE STOP", "", nil, nil, nil},
-		{29, "HANGUP", "", nil, nil, nil},
-		{30, "EXIT", "", nil, nil, nil},
+		{27, "SET SIZE", "", nil, []float64{132, 50}, nil},
+		{28, "SET FAILURE CONTINUE", "", nil, nil, nil},
+		{29, "SET FAILURE STOP", "", nil, nil, nil},
+		{30, "HANGUP", "", nil, nil, nil},
+		{31, "EXIT", "", nil, nil, nil},
 	}
 
 	if len(sc.Statements) != len(wants) {
@@ -176,10 +178,10 @@ func TestParseErrors(t *testing.T) {
 		{`KEY "abc"`, "KEY takes key names, not a string (use SEND for text)"},
 		{`SLEEP 1.`, `SLEEP needs a number, not "1."`},
 		{`CAPTURE`, "CAPTURE must be followed by OFF or ON"},
-		{`SET`, "SET must be followed by FAILURE, KEYDELAY or TIMEOUT"},
+		{`SET`, "SET must be followed by FAILURE, KEYDELAY, SIZE or TIMEOUT"},
 		{`SET FAILURE`, "SET FAILURE must be followed by CONTINUE or STOP"},
 		{`SET FAILURE MAYBE`, "SET FAILURE must be followed by CONTINUE or STOP"},
-		{`SET "x"`, "SET must be followed by FAILURE, KEYDELAY or TIMEOUT"},
+		{`SET "x"`, "SET must be followed by FAILURE, KEYDELAY, SIZE or TIMEOUT"},
 	}
 
 	for _, c := range cases {
@@ -225,7 +227,7 @@ func TestKeywords(t *testing.T) {
 	want := []string{
 		"CAPTURE OFF", "CAPTURE ON", "EXIT", "EXPECT", "EXPECT CURSOR", "EXPECT SCREEN",
 		"HANGUP", "INTERACT", "KEY", "NOTE", "PAUSE", "SAY", "SCREEN", "SEND", "SET FAILURE CONTINUE",
-		"SET FAILURE STOP", "SET KEYDELAY", "SET TIMEOUT", "SLEEP", "TYPE", "WAIT",
+		"SET FAILURE STOP", "SET KEYDELAY", "SET SIZE", "SET TIMEOUT", "SLEEP", "TYPE", "WAIT",
 		"WAIT END", "WAIT INPUT", "WAIT MATCH", "WAIT QUIET", "WAIT SCREEN",
 	}
 
