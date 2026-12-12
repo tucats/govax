@@ -1,7 +1,7 @@
 # Phase 169 — EDT: the screen
 
-**Status:** begun 2026-12-12. Subtask 1's probe (`testdata/edt169`)
-waits for its run on the simh VAX.
+**Status:** begun 2026-12-12. Subtask 1 is done; `edt169c.script`, a
+third part of its probe, waits for its run on the simh VAX.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -42,37 +42,82 @@ while other processes run.
   (the survey decides whether SECT scales), each equal to VMS's at 24
   lines.
 
-## Subtasks (as now seen)
+## Subtasks (rewritten from the run, 2026-12-12)
 
 1. **The survey and its probe** (`testdata/edt169`, nokeypad mode at
-   24 × 80 on the simh VAX): the first screen, scrolling at the cursor
-   bounds, long lines both ways, the select range, the command line and
-   messages, REF, TOP, SHL, SHR, SET SCREEN 132, and what EDT sends on
-   entering and leaving the screen. Write the scaling rules. Rewrite
-   subtasks 2 to 9.
-2. **Key reads**: a read of one key without echo at a session's
-   terminal and at the console, escape sequences assembled into keys,
-   the CPU given to others while it waits, Ctrl/C as EDT's, and the
-   terminal's application keypad set and reset. Tested with a virtual
-   line.
-3. **termscript's sizes**: a script sets the terminal's width and page
-   (`SET SIZE`, or a `--script` option; the survey decides), so the
-   screen model and the terminal agree; tests at 132 × 50 and 100 × 30.
-4. **The screen manager**: the picture of the window from the buffer
-   model, and the sequences that bring the terminal's screen to it,
-   checked against vtscreen after every operation.
-5. **Nokeypad mode on the screen**: the command line, its editing, and
-   the loop; EX back to line mode.
-6. **The screen's settings at any size**, with the scaling rules.
-7. **Messages, prompts, and refresh**: errors on the message line, the
-   bell, "Press return to continue" after a line-mode command's output,
-   REF and Ctrl/W.
-8. **The oracle**: `edt169`'s scripts run against govax, `EXPECT
-   SCREEN` against the VAX's screens; screens at other sizes worked by
-   hand.
-9. **Documents and a hands-on check**: USERS-GUIDE.md, doc.go, and a
-   checklist for the author at a real terminal (sizes, a resize between
-   sessions, 132 columns).
+   24 × 80 on the simh VAX). (done 2026-12-12; `edt169c.script`, a
+   third part, waits for its run)
+2. **Key reads** (Decision 8).
+   - The Terminal's `ReadKey`: one key, no echo, with escape sequences
+     (CSI and SS3, the arrows and the keypad) assembled into a key.
+   - At a session's terminal and at the console, through corevms's Go
+     read path given the `$QIO` path's options (no echo, no filter,
+     escape, one character).
+   - The CPU given to others while it waits.
+   - Ctrl/C cancels the read with the driver's ` Cancel ` echo, and
+     Ctrl/Y interrupts it as a line read is interrupted (Decisions 5
+     and 18 of Phase 166).
+   - DEFK's and HELP's `readKey` moved to it.
+   - Tested with a virtual line.
+3. **termscript's sizes** (Decision 11).
+   - `SET SIZE columns rows`: the screen model resized, and the
+     Terminal's line too where it can be (a govax line's width and
+     page; a host pseudo-terminal's window size).
+   - Tests at 132 × 50 and 100 × 30.
+4. **The screen manager** (Decisions 1 to 5, 9): a package-level type
+   in `internal/edt`, plain Go, holding what the terminal shows.
+   - The window: its top as a row of the buffer's rows, SET LINES and
+     SET CURSOR, TOP's hold, and the scrolling rule with its limits.
+   - The rows of a line: truncated with the diamond, or wrapped with
+     `◆ `; tabs by the row's columns; Appendix A's symbols under
+     EIGHTBIT and NOEIGHTBIT; SET TEXT's `[EOB]` and `<FF>`; SHL's
+     shift; the cursor's place (the clamp at the last column).
+   - The select range's reverse video.
+   - Going in and out: the sequences of Decision 9.
+   - Drawing: a picture of what the screen should show, compared with
+     what it shows, and the rows that differ rewritten; a scroll by
+     the region (LF at the window's foot, `ESC M` at its top) where the
+     window moved less than its height and SET TERMINAL SCROLL is on.
+   - Tests against vtscreen after every change, at 80 × 24, 132 × 50,
+     and 100 × 30.
+5. **Nokeypad mode on the screen** (Decisions 6, 7, 10).
+   - CHANGE at a VT100: the loop, the command line read key by key
+     with EDT's echo on the command row, DELETE, Ctrl/U, other
+     control keys put in the line as `^x`, the row below when it is
+     long.
+   - The arrows acting at once.
+   - Messages on the message row, with BEL unless SET QUIET.
+   - The insert state of I and R on the screen: keys into the text,
+     RETURN splitting, DELETE, TAB, control keys inserted, Ctrl/Z
+     ending it, `I` on the command row while it lasts.
+   - EX, QUIT, EXT EXIT, and CHANGE again.
+   - TOP, SHL, SHR, REF made real.
+   - The window kept between EX and CHANGE as VMS keeps it (Decision 2).
+6. **The screen's settings at any size** (Decisions 3, 12).
+   - SET LINES' pull on SET CURSOR, fixed (7:14 to 7:7).
+   - SET LINES, SET CURSOR, SET SCREEN (and DECCOLM's rule), SET
+     TRUNCATE, SET TEXT, SET TERMINAL SCROLL, EDIT, and EIGHTBIT, each
+     redrawing the screen as VMS does when given in nokeypad mode.
+   - SET WRAP in the insert state, from `edt169c`'s C01.
+   - The scaling rules at other page lengths.
+7. **EXT, Ctrl/C, Ctrl/Y, and refresh** (Decisions 6, 13, 14).
+   - EXT's one line on the message row; more lines scrolled up the
+     whole screen, then "Press return to continue", then the window
+     redrawn.
+   - Ctrl/C's abort, by `edt169c`'s C05.
+   - Ctrl/Y and CONTINUE leaving DCL's lines until REF.
+8. **The oracle.**
+   - `TestEDT169Oracle`: the three scripts typed at govax, compared
+     case by case by their screens' pictures (the cursor, the rows,
+     the reverse runs), as Decision 7 of Phase 166 has it.
+   - `internal/edt`'s screen tests replaying the same screens through
+     `Run` with a fake terminal feeding a vtscreen.
+   - The cases govax doesn't match listed with their reasons.
+   - Screens at 132 × 50 and 100 × 30 worked by hand from Decision 12.
+9. **Documents and a hands-on check**: USERS-GUIDE.md's nokeypad
+   screen, doc.go, CLAUDE.md's map, DEVIATIONS.md for what stays
+   unconfirmed, and a checklist for the author at a real terminal
+   (sizes, a resize between sessions, 132 columns).
 
 ## The survey (subtask 1, 2026-12-12)
 
@@ -413,13 +458,296 @@ it.
   same rule. A form feed shows as `<FF>`, and the cursor after it is in
   column 5.
 
+### The second half: lines, the select range, the command line, EXT, inserts
+
+`vax/edt169b.capture` has one failed wait, at I01's second QUIT. The
+generator gave that session two QUITs, the first typed in the insert
+state as text. The case still shows a 13-line insert, and the rest of
+the run is unaffected.
+
+- **Truncated lines** (L01).
+  - A line no longer than the width shows whole: 80 characters fill the
+    row. A longer one shows width − 1 characters and the diamond, sent
+    as `SO` `` ` `` `SI` (G1 is the special graphics set, `ESC )0` on
+    going in).
+  - The cursor never leaves the screen. Anywhere past the last column
+    (on the 81st character, the 170th, or the terminator of an
+    80-character line) it is on the last column. The view doesn't
+    scroll sideways.
+  - A tab goes to the next 8-column stop, and the cursor on it is on
+    its first column. Appendix A's symbols take their width (`<ESC>`,
+    `<FF>`, `<DEL>`, `<u">` for 252), and the cursor on one is on its
+    first column. Under EIGHTBIT, 252 is `ü` (one column), and the
+    line is redrawn when the setting changes.
+- **SHL and SHR** (L01). Each shifts every line's display by 8 columns
+  times the count, and the shifts add up. SHR stops at 0, a count past
+  it ignored. A shifted line is cut by the same rule from its shifted
+  start (the diamond when more remains than the width). A cursor left
+  of the view is on column 1. The whole window is rewritten.
+- **SET NOTRUNCATE** (L02).
+  - A line's first row holds the width's characters. Each row after
+    it is `◆ ` and then width − 2 more: 81 characters take two rows
+    (`◆ 1`), 158 exactly two, 159 three, 250 four.
+  - A tab goes to the 8-column stop of its own row, `◆ ` counted
+    (`◆ T10   end`).
+  - The cursor is on its character's row and column. A terminator
+    that would fall past the last column is on the last column.
+  - UP and DOWN keep the column within the whole line (DOWN from the
+    82nd character landed in `T10` on the tab line's second row).
+- **Scrolling counts rows.** Under NOTRUNCATE the window's top and
+  SET CURSOR's lines are screen rows, and the scrolling rule is the
+  first half's: EL on the 250-character line, its last row on row 17,
+  scrolled the window two rows (the cursor on row 15). EL on the next
+  line didn't scroll, because `[EOB]` was already on row 22. Whether
+  the window can start on a wrapped part of a line is `edt169c`'s C07.
+- **SET SCREEN in nokeypad mode** (L03).
+  - SET SCREEN 132 sets the region to the whole screen, sends `ESC [H
+    ESC [?3h`, and redraws everything.
+  - SET SCREEN 100 does the same, on a 132-column screen with lines
+    cut at 100.
+  - SET SCREEN 40 gives 80 columns with lines cut at 40.
+  - SET SCREEN 80 goes back to 80.
+  - SHOW SCREEN shows the width on the message row.
+  - QUIT after CHANGE at 132 (line mode's SET SCREEN 132) adds
+    `ESC [H ESC [?3l` to the leaving sequence, the terminal's own 80
+    columns. The screen is cleared by it.
+- **The select range** (R01). The characters from the select mark up to
+  the cursor (not including the cursor's) are in reverse video, both
+  ways. Line terminators, empty lines, and `[EOB]` are never shown
+  reversed. A range past the last column reverses through the
+  diamond's column. A range scrolled off the top stays reversed on what
+  is still shown.
+- **The command line** (M01).
+  - While a command is typed the cursor is on row 23 after it, and
+    DELETE erases the last key.
+  - Ctrl/U erases the whole line, the cursor going back to the text.
+  - Ctrl/W and Ctrl/Z are put in the line as `^W` and `^Z`, so the
+    line fails ("Invalid subcommand"). Neither refreshes nor ends
+    anything here, and REF is the only refresh in nokeypad mode.
+  - A line longer than the width goes on to row 24. When it fails, the
+    message overwrites row 24.
+  - An empty line does nothing.
+  - `3C)` runs `3C` with no message (Phase 168's top-level `)`), and
+    `40000L` is "Numeric value illegal".
+- **The bell.**
+  - Each message comes after BEL, then `ESC [24H ESC [K` and the text
+    in reverse video.
+  - Under SET QUIET there is no BEL.
+  - BELL rings in both (`BEL` after its echo).
+- **Ctrl/C** (M01). With `4C` typed, Ctrl/C wrote the terminal
+  driver's echo (` Cancel ` in reverse video, between `ESC 7` and
+  `ESC 8`).
+  - The `L` typed next was echoed by the driver and not run.
+  - EDT then redrew the whole window, rang, wrote "Aborted by CTRL/C"
+    on row 24, and cleared rows 23 and 24 at once.
+  - The cursor went from the first line's column 6 to 1,1. Whether that
+    is the buffer's top, the window's, or the line's start is
+    `edt169c`'s C05.
+- **EXT's output** (X02, W06).
+  - One line goes on row 24 like a message, and no RETURN is asked for:
+    `EXT TYPE 5`, SHOW SCREEN's `80`, SHOW CURSOR's `7:14`. Its rows
+    are cleared by the next key.
+  - Two or more lines (SHOW BUFFER's, TYPE 1:30's, an error's caret and
+    message, `TYPE 10; SHOW BUFFER`) make EDT set the region to the
+    whole screen. The output then scrolls up from row 24, the command
+    line with it, as line mode writes it. Then comes "Press return to
+    continue" on row 24, and RETURN redraws the window.
+  - The window after it is the one before, unless the EXT moved the
+    cursor (TYPE sets the current line, and `CHANGE ;5L` moved it five
+    lines).
+  - EXT FIND =PASTE shows the PASTE buffer (`[EOB]` alone), and =MAIN
+    MAIN again.
+- **The insert state** (I01).
+  - `I` and RETURN leave `I` in reverse video on row 23 and put the
+    cursor back in the text. Each key typed goes into the text at once.
+    EDT rewrites the rest of the line after the key, since the terminal
+    is NOEDIT.
+  - RETURN splits the line, DELETE erases the character before the
+    cursor, and TAB inserts a tab.
+  - Ctrl/U is inserted (`^U` shown).
+  - Ctrl/Z ends the state and clears row 23. `Iabc^Z` inserts with no
+    insert state, and `BR RW` deletes the word and enters it, `BR RW`
+    left on row 23.
+  - Typing past the last column shows the diamond, the cursor staying
+    on the last column.
+- **Inserted lines keep the cursor's row** (I01, D01).
+  - Thirteen lines inserted at row 13 of a full window scrolled the rows
+    above it up (`ESC [;13r` and LF at row 13), the cursor staying on
+    row 13.
+  - PASTE of ten lines at row 15 moved the window's top from line 11 to
+    line 21.
+  - In a short buffer (`[EOB]` on row 7), RETURN pushed the lines below
+    down, as the `[EOB]` limit requires.
+  - Lines deleted (D5L, CUT10L) are filled from below, the cursor
+    keeping its row. Near the end, `[EOB]` rises and the window moves
+    up to keep it on row 22.
+  - `edt169c`'s C02 asks the rule near the window's top and below SET
+    CURSOR's bottom.
+- **SET WRAP in the insert state** (I01). With SET WRAP 30, nothing
+  wrapped as text was typed past column 30. At Ctrl/Z the line was
+  broken after the blank that ended the text typed (column 51), the
+  rest (`Short line one`) on a new line, the cursor at its start. What
+  rule that is, `edt169c`'s C01 asks.
+- **D past the end** (D01). `ER -3L D5L` deleted the last three lines
+  and then said "Advance past bottom of buffer", and UNDL put back the
+  last one. govax's engine already does the same.
+- **SET TERMINAL EDIT, NOSCROLL** (D01) change the bytes only: EDIT
+  uses insert and delete line, and NOSCROLL sets no region and rewrites
+  the rows. The screens are the same.
+- **SET TEXT** (T01) changes `[EOB]` and `<FF>` on the screen at once.
+- **Keypad mode's way in and out** (K01), for Phase 170.
+  - Going in is nokeypad's, but `ESC =` (the application keypad) for
+    `ESC >`. The cursor keys stay normal.
+  - DOWN sent `ESC [?8l`, LF, and `ESC [?8h` (auto-repeat off around
+    the move).
+  - Ctrl/Z sent `ESC >` and left as EX does.
+- **Leaving** (E01).
+  - EXT EXIT writes the file's summary on row 24 in reverse video, then
+    leaves as QUIT does.
+  - EX, line mode's TYPE WHOLE, and CHANGE put the cursor at the
+    buffer's first line, column 1 (Phase 168's Decision 2: TYPE WHOLE
+    reached the end).
+- **Ctrl/Y and CONTINUE** (E01).
+  - Ctrl/Y wrote the driver's ` Interrupt ` echo in reverse video over
+    row 3, and DCL's prompt followed on row 5. CONTINUE was echoed after
+    it.
+  - EDT redrew nothing: its next command moved the cursor relative to
+    where it thought it was, and the junk stayed until REF cleared it.
+
+### The third part: `edt169c.script` (written 2026-12-12)
+
+469 statements, 139 screens, for what the first two left open:
+
+- C01: SET WRAP in the insert state, with text ending with a blank and
+  without, a short insert, the one-line form, an insert at a line's
+  end, and SET NOWRAP.
+- C02: lines inserted and deleted near the window's top, between SET
+  CURSOR's lines, below them, and at `[EOB]`, and PASTE at each.
+- C03: what ends TOP's hold: moves past the bottom line and above the
+  window, a delete, an EXT, REF.
+- C04: keys other than RETURN at "Press return to continue".
+- C05: Ctrl/C away from the buffer's top, at an empty command line, and
+  in the insert state.
+- C06: the arrows while a command is typed, and in the insert state.
+- C07: a window whose top would fall on a wrapped part of a line.
+
+The phase goes on without it, what it would settle marked unconfirmed.
+
+## Decisions (from the run)
+
+1. **The layout.** At a page of P lines, the window is rows 1 to SET
+   LINES (P − 2 at most), the scrolling region the same. The command
+   row is P − 1 and the message row P, whatever SET LINES is (W06's
+   SHOW CURSOR at 10 lines was on rows 23 and 24). Both are in reverse
+   video and empty while EDT waits.
+2. **The window is a span of the buffer's screen rows.** A line is one
+   row when truncated, and as many as its wrapped parts under
+   NOTRUNCATE.
+   - After each command line, and after each key in the insert state:
+     a cursor row below SET CURSOR's bottom moves the window down until
+     it is on the bottom; one above the top moves it up until it is on
+     the top.
+   - Then the limits: the window's top no higher than the buffer's
+     first row, and `[EOB]` no higher than the window's last row (the
+     window full whenever the buffer can fill it).
+   - Inserted lines keep the cursor's row, the rows above scrolling up
+     (the limits still holding). Deleted lines are filled from below.
+   - CHANGE puts the cursor on SET CURSOR's top row, with the limits.
+   - A window starting on a wrapped part of a line is allowed until
+     C07 says otherwise (unconfirmed).
+3. **SET LINES pulls SET CURSOR in**: the bottom becomes min(bottom,
+   lines − 1), and the top becomes min(top, bottom). It never pushes
+   them out. SET LINES and SET CURSOR apply the scrolling rule at once.
+4. **TOP** puts the cursor's line at the window's top when the window
+   stays full, and otherwise does nothing, silently.
+   - PAGETOP is PAGE and TOP.
+   - After TOP, the top bound is suspended: moves within the window
+     don't scroll it up. A move past the bottom row scrolls as usual
+     and ends the hold. That is govax's guess until C03 (unconfirmed).
+5. **A line's rows.**
+   - Truncated: whole when no longer than the width, otherwise
+     width − 1 columns and the diamond. Shifted by SHL's columns
+     first.
+   - Wrapped (NOTRUNCATE): the width's columns, then `◆ ` and
+     width − 2 columns per row.
+   - Tabs are laid out by the row's columns. Appendix A's symbols are
+     drawn whole.
+   - The cursor is on its character's first column, clamped to the
+     last column, and to column 1 left of a shifted view.
+   - The select range is in reverse video over its characters, through
+     the diamond's column when it goes past it.
+6. **The command line** is read key by key and echoed by EDT on the
+   command row.
+   - DELETE erases the last key, and Ctrl/U erases the whole line.
+   - Any other control key goes in the line as `^x`, so Ctrl/W and
+     Ctrl/Z are not commands there.
+   - The arrows act at once when the line is empty (in a line being
+     typed: C06, unconfirmed).
+   - A message replaces the message row with BEL first, unless SET
+     QUIET. The command stays on its row until the next key.
+7. **The insert state** (I, R) takes keys into the text at the cursor.
+   - RETURN splits the line, DELETE erases back (Phase 168's joining
+     at a line's start), and TAB inserts a tab.
+   - Other control keys are inserted, and Ctrl/Z ends it.
+   - SET WRAP's rule waits for C01; until then govax doesn't wrap in
+     nokeypad mode (unconfirmed).
+8. **Key reads.** EDT reads one key at a time without the driver's echo.
+   Escape sequences are assembled into keys. The driver's ` Cancel `
+   and ` Interrupt ` echoes stay the driver's.
+9. **The bytes.** Going in and going out are VMS's sequences, byte for
+   byte (cheap, and a real terminal shows them):
+   - in: `ESC \ ESC < ESC [?6l ESC [m ESC )0 ESC [4l ESC [H`, DECCOLM,
+     the region, `ESC [H`, `ESC >` (nokeypad) or `ESC =` (keypad),
+     `ESC [J`;
+   - out: the command echoed, the region the whole screen, the cursor
+     to the last row (`ESC [24H` at 24 lines) and LF, then line mode's
+     prompt, or the leaving sequence with DECCOLM back to the
+     terminal's width when it changed.
+   Between them only the screens are matched (Phase 166's Decision 7).
+   govax draws the rows that differ and scrolls with the region when
+   SET TERMINAL SCROLL is on and the window moved less than its
+   height. It doesn't use a VT102's insert and delete line (SET
+   TERMINAL EDIT is kept and shown, and changes nothing drawn).
+10. **The command row's echoes and the messages** are VMS's texts, from
+    Phases 166 to 168. One line of EXT's output is a message.
+11. **termscript's size is a statement**, `SET SIZE columns rows`, so
+    that a script carries its size to any runner. A runner whose
+    Terminal can't be resized fails the statement.
+12. **The scaling rules** (Phase 166's Decision 6), each VMS's at 24
+    lines:
+    - the window: the page less two lines; SET LINES 1 to that;
+    - SET CURSOR's default: a third and two thirds of the window, as
+      Phase 167 made it (7:14 at 22, 9:18 at 28, 16:32 at 48);
+    - TOP and PAGETOP: no number of their own. "The window stays full"
+      is already the window's size, so they scale by themselves;
+    - SECT: the keypad's `16L.` becomes `nL.`, n being 16 × the
+      window's lines / 22, rounded down (16 at 22, 20 at 28, 34 at 48),
+      from the terminal's page and not SET LINES (the manual: SET LINES
+      doesn't change SECT). This is Phase 170's key table. **The author
+      to confirm**: scaling SECT, or keeping VMS's 16 at every size;
+    - SET SCREEN: at a terminal whose width is 80 or 132, a width above
+      80 sends `ESC [?3h` and one of 80 or less `ESC [?3l`, as on VMS.
+      At a terminal of any other width, EDT sends no DECCOLM, and the
+      screen's width is the smaller of SET SCREEN's and the terminal's
+      (govax's choice: the terminal can't show more).
+13. **EXT's output**: one line is a message; two or more scroll the
+    whole screen as line mode's output, then "Press return to
+    continue" waits (for RETURN; other keys are C04's), and the window
+    is redrawn.
+14. **Ctrl/C and Ctrl/Y.** Ctrl/C cancels the command read, with the
+    driver's echo. The next command line is not run, and EDT redraws,
+    rings, and shows "Aborted by CTRL/C" for a moment. Where the cursor
+    goes waits for C05; govax leaves it where it was until then
+    (unconfirmed). After Ctrl/Y and CONTINUE, EDT redraws nothing until
+    REF, as VMS.
+
 ## Where things stand
 
-Subtask 1 is begun. The survey is written, and the probe
-(`testdata/edt169`) is written and checked. The first half's run is
-read and written up above. The second half (`edt169b.script`) is still
-to be read. After it come the scaling rules, the decisions, and
-subtasks 2 to 9 rewritten.
+Subtask 1 is done: the survey, the probe's two parts read, the
+decisions above, and subtasks 2 to 9 rewritten. `edt169c.script`, a
+third part for what the two left open, waits for its run; the phase
+goes on without it. One decision is the author's to confirm: whether
+SECT scales with the page (Decision 12). Subtask 2, key reads, is next.
 
 ## Progress log
 
@@ -449,3 +777,19 @@ subtasks 2 to 9 rewritten.
   line, the scrolling rule and its limits, SET LINES' pull on SET
   CURSOR (7:7, which `setLines` gets wrong), TOP's rule and its hold,
   and PAGETOP as PAGE and TOP.
+- The author ran `edt169b.script`: `vax/edt169b.capture`, one failed
+  wait. The generator gave I01's second session two QUITs, the first
+  typed as text in the insert state. Read it, and wrote "The second
+  half": long lines both ways, SHL and SHR, SET SCREEN, the select
+  range, the command line, the bell, Ctrl/C, EXT's output and "Press
+  return to continue", the insert state, inserted and deleted lines,
+  SET TEXT, keypad mode's way in and out, leaving, Ctrl/Y.
+  - ER -3L D5L's delete past the end was tried on govax's engine (a
+    host file in hardcopy change mode): it deletes to the end and errs,
+    as VMS did.
+- Wrote 14 decisions (the scaling rules in Decision 12, SECT's for the
+  author to confirm) and subtasks 2 to 9 rewritten.
+- Wrote `edt169c.script` (S04, C01 to C07, X04; 469 statements, 139
+  screens) for what the run left open. It parses. The phase doesn't
+  wait for it.
+- Subtask 1 done.

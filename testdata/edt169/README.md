@@ -24,7 +24,9 @@ Nothing is copied to the VAX.
 | `edt169.script` | The first half: the first screen and the bytes going in and out; scrolling; the arrow keys and V; SET CURSOR and SET LINES; TOP and PAGE TOP |
 | `edt169b.script` | The second half: long lines (truncated and wrapped), SHL and SHR, SET SCREEN, the select range, the command line and its messages, EXT's output, the insert state, deletes, SET TEXT, keypad mode's way in and out, Ctrl/Y |
 | `vax/edt169.capture` | The first half's capture (2026-12-12) |
-| `vax/edt169b.capture` | The second half's capture (not yet run) |
+| `vax/edt169b.capture` | The second half's capture (2026-12-12) |
+| `edt169c.script` | A short third part: what the first two left open (SET WRAP in the insert state, inserted and deleted lines and the window, what ends TOP's hold, "Press return to continue" with other keys, Ctrl/C away from the top, the arrows in a command line and in the insert state, a window starting on a wrapped part of a line) |
+| `vax/edt169c.capture` | The third part's capture (not yet run) |
 
 ## Running it
 
@@ -36,12 +38,16 @@ govax script --command "vax <your simh .ini>" \
     --output edt169.out testdata/edt169/edt169.script
 govax script --command "vax <your simh .ini>" \
     --output edt169b.out testdata/edt169/edt169b.script
+govax script --command "vax <your simh .ini>" \
+    --output edt169c.out testdata/edt169/edt169c.script
 ```
 
 At each INTERACT, boot VMS (or, the second time, find it at DCL), log in
 as SYSTEM, and press Ctrl/\ at the `$ ` prompt. Then copy each `.out` to
-`testdata/edt169/vax/` as `edt169.capture` and `edt169b.capture`. Git
-ignores `*.out`.
+`testdata/edt169/vax/` as `edt169.capture`, `edt169b.capture`, and
+`edt169c.capture`. Git ignores `*.out`. The later scripts use the files
+the first made, and each sets the directory itself, so VMS may be booted
+again between them.
 
 L03 (in the second half) switches the terminal to 132 columns
 (`ESC [?3h`) and back. The operator's own terminal, which watches the
@@ -121,6 +127,32 @@ on govax, and the three files' records were as intended.
 | K01 | Keypad mode's first screen (CHANGE with SET KEYPAD), Down, Ctrl/Z to line mode, SHOW MODE |
 | E01 | EX then line mode's TYPE WHOLE then CHANGE (the screen redrawn?); EXT EXIT from the screen; Ctrl/Y on the screen, CONTINUE, then a command and REF |
 | X03 | The directory |
+
+`edt169c.script`:
+
+| Case | What it shows |
+| ---- | ------------- |
+| S04 | The terminal and the directory |
+| C01 | SET WRAP 30 in the insert state: text past column 30 ending with a blank and without, a short insert, the one-line form, an insert at a line's end; then SET NOWRAP |
+| C02 | Lines inserted at rows 4, 11, and 15 of a full window; PASTE of three lines after a cut in the middle, at row 3, and at row 15; D3L at rows 15 and 3; lines inserted at `[EOB]`; D5L near the end |
+| C03 | TOP's hold after `10L TOP`: moves to and past SET CURSOR's bottom line and back; a move above the window; D and DL; an EXT with "Press return to continue"; REF |
+| C04 | "Press return to continue" answered with `L`, SPACE, DOWN, and Ctrl/Z, each followed by RETURN |
+| C05 | Ctrl/C with keys typed, the window away from the top; Ctrl/C at an empty command line; Ctrl/C in the insert state |
+| C06 | DOWN after `2` is typed, LEFT after `EL`; LEFT, DOWN, and UP in the insert state |
+| C07 | SET NOTRUNCATE and SET LINES 10: a move that would put a wrapped part of a line at the window's top |
+| X04 | The directory |
+
+## The run
+
+The author ran `edt169.script` and `edt169b.script` on 2026-12-12 (VMS
+7.1, EDT V3.12-03). What they show is the phase doc's "The probe's
+run".
+
+- `edt169.capture` has no failed wait.
+- `edt169b.capture` has one, at I01's second QUIT. The generator gave
+  that session two QUITs, so the first was typed as text in the insert
+  state, before the twelve lines. The case shows thirteen inserted
+  lines rather than twelve. Everything after it is unaffected.
 
 ## What the run changes on the VAX
 
