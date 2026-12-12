@@ -353,3 +353,61 @@ func IsEDTWriteError(err error) (*EDTWriteError, bool) {
 
 	return w, ok
 }
+
+// EDTJournal is an EDT session's journal, open to write
+// (internal/edt/journal.go): a sequential file of variable-length records
+// with carriage-return carriage control and a longest record of 255, as
+// VMS 7.1's EDT made one (testdata/edt171b's J01: RFM=VAR RAT=CR
+// MRS=255). Each record goes to the disk as it is written, so that a
+// session lost leaves every record it wrote; others may read it the while.
+type EDTJournal struct {
+	// Name is the journal's full specification, with its version.
+	Name string
+
+	s    *Session
+	file *DCLFile
+}
+
+// CreateEDTJournal makes an empty journal at loc, a new version.
+func (s *Session) CreateEDTJournal(loc FileLocation) (*EDTJournal, error) {
+	f, err := s.OpenDCLFile(loc, DCLAccess{Write: true, ShareRead: true, Variable: true, MaxRecord: edtLongestRecord})
+	if err != nil {
+		return nil, err
+	}
+
+	j := &EDTJournal{Name: f.Name, s: s, file: f}
+	if loc.Host {
+		j.Name = loc.Name
+	}
+
+	return j, nil
+}
+
+// Append writes record at the journal's end and puts it on the disk.
+func (j *EDTJournal) Append(record []byte) error {
+	if sts := j.file.Put(record); sts != rmsNormal {
+		return newDCLFileError(j.Name, sts)
+	}
+
+	if j.file.handle != nil {
+		return j.file.handle.flushWriter()
+	}
+
+	return nil
+}
+
+// Close closes the journal, keeping it.
+func (j *EDTJournal) Close() error { return j.file.Close() }
+
+// Delete closes the journal and deletes it: this version only.
+func (j *EDTJournal) Delete() error {
+	if err := j.file.Close(); err != nil {
+		return err
+	}
+
+	if j.file.host != nil {
+		return j.s.HostContext().Delete(j.Name)
+	}
+
+	return j.s.deleteVersion(j.Name)
+}

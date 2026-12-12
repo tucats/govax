@@ -68,6 +68,10 @@ type DCLAccess struct {
 	// unconfirmed, the blocks used VMS 7.1's, testdata/tb70).
 	Variable bool
 
+	// MaxRecord, if not 0, is a Variable file's longest record (MRS), as
+	// EDT's journal says 255 (edtfile.go).
+	MaxRecord uint16
+
 	// Command says the open is DCL's OPEN command's, whose writes extend a
 	// sequential file by RMS's auto extend size (sequentialExtendSize);
 	// another open's grow by just what each write needs (VMS 7.1 gave an
@@ -83,7 +87,7 @@ type DCLAccess struct {
 // (Variable).
 func (a DCLAccess) recordAttributes() ondisk.RecAttr {
 	if a.Variable {
-		return ondisk.RecAttr{Format: ondisk.RecordFormatVariable, Attributes: ondisk.AttrImpliedCC}
+		return ondisk.RecAttr{Format: ondisk.RecordFormatVariable, Attributes: ondisk.AttrImpliedCC, MaxRecordSize: a.MaxRecord}
 	}
 
 	return ondisk.RecAttr{Format: ondisk.RecordFormatVFC, Attributes: dclRatPrint, VfcSize: dclVFCSize}

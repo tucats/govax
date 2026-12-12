@@ -309,8 +309,17 @@ func shownKeys(line string) string {
 
 // screenKey reads a key: at a terminal that reads keys, the key; at one
 // that reads lines (a command procedure, a test), each character of a
-// line in turn, an escape sequence whole, then RETURN for its end.
+// line in turn, an escape sequence whole, then RETURN for its end. Each
+// key is journaled as it is read (journal.go).
 func (s *session) screenKey() Input {
+	in := s.nextScreenKey()
+	s.journalKey(in)
+
+	return in
+}
+
+// nextScreenKey is screenKey's read.
+func (s *session) nextScreenKey() Input {
 	if kr, ok := s.term.(KeyReader); ok && kr.KeyReads() && s.nk.ahead == nil {
 		return kr.ReadKey()
 	}

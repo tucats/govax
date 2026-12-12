@@ -36,23 +36,12 @@ var edt166Theirs = map[string]string{
 	// SHOW VERSION is govax's own (Phase 166's Decision 13).
 	"edt166 V01": "SHOW VERSION is govax's (Decision 13)",
 
-	// The journal (Phase 171): LETTER.JOU in DIRECTORY's listings, and
-	// F$SEARCH's.
-	"edt166 C03":  "the journal (Phase 171)",
-	"edt166 C04":  "the journal (Phase 171)",
-	"edt166 I02":  "the journal (Phase 171)",
-	"edt166 X01":  "the journal (Phase 171)",
-	"edt166 X02":  "the journal (Phase 171)",
-	"edt166 Q01":  "the journal (Phase 171)",
-	"edt166 Q02":  "the journal (Phase 171)",
-	"edt166 Q03":  "the journal (Phase 171)",
-	"edt166 Q05":  "the journal (Phase 171)",
-	"edt166b B01": "the journal (Phase 171)",
-	"edt166b B04": "the journal (Phase 171)",
-	"edt166b B05": "the journal (Phase 171)",
-	"edt166b B06": "the journal (Phase 171)",
-	"edt166c C00": "the journal (Phase 171)",
-	"edt166 Z01":  "the journal (Phase 171), IDX.DAT's size",
+	// CREATE/FDL's indexed file's size, in DIRECTORY's listing.
+	"edt166 Z01": "IDX.DAT's size, not EDT's",
+
+	// The VAX's spoiled B11 left a journal behind, which C00's DELETE
+	// found; govax's B11 left none.
+	"edt166c C00": "edt166b B11's journal, spoiled on the VAX",
 
 	// Not EDT's: DUMP's layout (its form feed, its columns at 80) and a
 	// file's allocation (3 blocks on the VAX, the volume's cluster), and

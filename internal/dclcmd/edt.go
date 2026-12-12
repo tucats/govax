@@ -76,8 +76,8 @@ const edtMaxLine = 1024
 // EDT's own messages are its output; the command fails only where EDT
 // would fail to start.
 func (c *Context) EditEDT(req EDTRequest) error {
-	// No journal is written before Phase 171, and so none recovered
-	// (Decision 19).
+	// The journal is written (Phase 171's subtask 4), but not yet
+	// replayed (subtask 5; Phase 166's Decision 19).
 	if req.Recover {
 		return vmserrors.New(vmserrors.EDT_NORECOVER)
 	}

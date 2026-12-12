@@ -161,6 +161,10 @@ func TestEDTKeysConsole(t *testing.T) {
 		return
 	}
 
+	// The console's default directory is the host's working directory,
+	// where the lost sessions' journals are left.
+	t.Chdir(t.TempDir())
+
 	s := multitest.New(t, multitest.Options{DrivenConsole: true, Homes: true})
 
 	checkEDTKeys(t, s.RunScript(edtKeysScript))

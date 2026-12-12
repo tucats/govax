@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/multitest"
 	"github.com/tucats/govax/internal/testproc"
 )
@@ -194,5 +195,78 @@ func TestEDTStartupBytes(t *testing.T) {
 		if got := decodeCapture(t, afterStatement(r.Capture, c.statement)); got != c.want {
 			t.Errorf("after %s:\n got %q\nwant %q", c.statement, got, c.want)
 		}
+	}
+}
+
+// TestEDTJournal is EDT's journal through RMS (subtask 4; testdata/edt171b's
+// J01 to J05): a session's lines written as they are typed, the insert
+// state's Ctrl/Z as "^Z", the file VMS's (RFM=VAR RAT=CR MRS=255) in the
+// default directory, kept when the line hangs up partway; then a second
+// session's EXIT deleting its own version only, and QUIT/SAVE keeping
+// another.
+func TestEDTJournal(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{Homes: true, Accounts: []corevms.UserAccount{alice}})
+	s.Dispatch("CREATE/DIRECTORY DUA1:[ALICE.SUB]")
+	s.WriteFile("DUA1:[ALICE.SUB]LETTER.TXT", "Dear Pat,", "The meeting", "Regards")
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("EDIT/EDT [.SUB]LETTER.TXT", "TYPE WHOLE", "INSERT 2;inserted above line 2",
+		"INSERT END", "Yours truly,", "\x1a", "SET WRAP 58", "")
+
+	if err := s.Run(); err != nil {
+		t.Fatal(err)
+	}
+
+	a.HangUp()
+
+	if err := s.Run(); err != nil {
+		t.Fatal(err)
+	}
+
+	// The journal is in ALICE's default directory, not the input's.
+	const journal = "DUA1:[ALICE]LETTER.JOU"
+
+	got := s.Dispatch("TYPE " + journal)
+	want := "TYPE WHOLE\nINSERT 2;inserted above line 2\nINSERT END\nYours truly,\n^Z\nSET WRAP 58\n\n"
+
+	if got != want {
+		t.Errorf("the journal:\n%q\nwant\n%q", got, want)
+	}
+
+	got = s.Dispatch(`WRITE SYS$OUTPUT F$FILE("` + journal + `","ORG")," ",F$FILE("` + journal +
+		`","RFM")," ",F$FILE("` + journal + `","RAT")," ",F$FILE("` + journal + `","MRS")`)
+	if want := "SEQ VAR CR 255\n"; got != want {
+		t.Errorf("its attributes %q, want %q", got, want)
+	}
+
+	// A second session makes ;2; its EXIT deletes ;2 alone. A third's
+	// QUIT/SAVE keeps its ;2.
+	b, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	b.Type("EDIT/EDT [.SUB]LETTER.TXT", "EXIT", "EDIT/EDT/JOURNAL=SAVE [.SUB]LETTER.TXT", "QUIT/SAVE",
+		"EDIT/EDT/NOJOURNAL [.SUB]LETTER.TXT", "QUIT", "LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatal(err)
+	}
+
+	got = s.Dispatch("DIRECTORY/NOHEADING/NOTRAILING DUA1:[ALICE]*.JOU")
+	if want := "DUA1:[ALICE]LETTER.JOU;1\nDUA1:[ALICE]SAVE.JOU;1\n"; got != want {
+		t.Errorf("the journals left:\n%s\nwant\n%s", got, want)
+	}
+
+	if got := s.Dispatch("TYPE DUA1:[ALICE]SAVE.JOU"); got != "QUIT/SAVE\n" {
+		t.Errorf("SAVE.JOU: %q", got)
 	}
 }

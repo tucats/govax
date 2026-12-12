@@ -3894,4 +3894,14 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     macro says `Change mode can be entered only from a terminal`; CLEAR MAIN and
     CLEAR PASTE delete a macro of that name; a macro whose buffer is changed as it
     runs reads on from its buffer's current line wherever the change left it.
+  - **The journal's screen records** (subtask 4, Decision 6): VMS's EDT gathers the
+    screen's keys into records of 20 bytes and holds back the rest, so that a lost
+    session's last keys aren't in its journal (edt171b's R06). govax writes each key
+    as a record of its own as it is read, losing nothing; its records' lengths are
+    govax's.
+  - **The journal's rules no probe case reached** (subtask 4), chosen: a read
+    Ctrl/C cancelled, or Ctrl/Y interrupted, is an empty record; a journal that
+    can't be made is `%EDT-F-OPENOUT` with RMS's reasons, and EDT ends; a record that
+    can't be written later is passed over; a journal beside a host default directory
+    is a host file.
 - **Status**: open.

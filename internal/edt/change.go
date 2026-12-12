@@ -276,7 +276,9 @@ func exVerb(s *session, _ *nkCommand) *nkError {
 // keypad's numeric mode (`<ESC>>`, no CR before it) and a CR; at a
 // hardcopy terminal, the CR (E03's LA36). VMS's DCL wrote its NUL and
 // `$ ` after that CR; whether the CR is EDT's or DCL's isn't seen, and
-// govax's DCL writes none at a line's start.
+// govax's DCL writes none at a line's start. The journal is deleted, as
+// line mode's QUIT deletes it, /SAVE or not (testdata/edt168's runs left
+// none).
 func quitVerb(s *session, _ *nkCommand) *nkError {
 	if s.term.Interactive() && !s.onScreen() {
 		s.lead = ""
@@ -289,6 +291,7 @@ func quitVerb(s *session, _ *nkCommand) *nkError {
 	}
 
 	s.nk.leave = changeEnded
+	s.dropJournal = true
 
 	return errStop
 }
@@ -378,6 +381,8 @@ func (s *session) readKey(prompt string) (key string, ok bool) {
 		s.term.Write(prompt)
 
 		in := kr.ReadKey()
+		s.journalKey(in)
+
 		if in.Kind == InputCancelled {
 			s.lead = leadCancelled
 			s.cancelled = true

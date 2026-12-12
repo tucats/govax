@@ -162,6 +162,14 @@ func Run(t Terminal, opts Options) uint32 {
 		return status
 	}
 
+	// The journal is made before the startup file runs, and kept or
+	// deleted as the session ends (journal.go).
+	if status, ok := s.openJournal(); !ok {
+		return status
+	}
+
+	defer s.closeJournal()
+
 	if status, ok := s.startup(); !ok {
 		return status
 	}
@@ -274,6 +282,12 @@ type session struct {
 	// ended says a startup file's QUIT or EXIT ended the session: its
 	// leaving sequence waits until the start is shown (output.go's leave).
 	ended bool
+
+	// journal is the session's journal, nil with none (journal.go);
+	// dropJournal says EXIT or QUIT without /SAVE ended the session, so
+	// that it is deleted.
+	journal     Journal
+	dropJournal bool
 }
 
 // linePrompt is line mode's prompt, after its CR (output.go).
@@ -352,6 +366,8 @@ func (s *session) read(prompt string) Input {
 	if in.Kind == InputLine {
 		s.noteRead(in.Text)
 	}
+
+	s.journalLine(in)
 
 	if !s.term.Interactive() {
 		return in

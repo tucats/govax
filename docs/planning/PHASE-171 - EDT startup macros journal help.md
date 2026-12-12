@@ -1,6 +1,6 @@
 # Phase 171 — EDT: startup files, macros, the journal, and HELP
 
-**Status:** planned 2026-12-11; subtasks 1 to 3 done 2026-12-12.
+**Status:** planned 2026-12-11; subtasks 1 to 4 done 2026-12-12.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -67,7 +67,8 @@ Rewritten 2026-12-12 from the probe's run (Decisions 1 to 12).
    append, flush, close, delete); the lines and keys EDT reads written as
    records, flushed at each wait for input; kept or deleted by the
    rules; a lost session's journal kept (hang-up, Ctrl/Y and an image,
-   STOP), with a multitest test that hangs a line up partway.
+   STOP), with a multitest test that hangs a line up partway. (done
+   2026-12-12)
 5. **`/RECOVER`** (Decision 7): dclcmd's refusal (Phase 166's Decision
    19) gone; the startup file, the replay with its echo in line mode
    and on the screen, a last ending record skipped, the redraw, the
@@ -633,6 +634,15 @@ here only for its topic names and layout (Phase 166's Decision 11).
    Decision 8's refusal of VMS journals is dropped (the author,
    2026-12-12: govax's journal, more likely complete, is a welcome
    difference, and VMS's journals are accepted since the forms match).
+   *(Refined in subtask 4: each key the screen reads is a record of its
+   own, written as it is read, an escape sequence whole; a reader joins
+   the records back into one stream of keys. A read Ctrl/C cancelled or
+   Ctrl/Y interrupted is an empty record, as EDT takes it as an empty
+   line. The nokeypad QUIT deletes the journal as line mode's QUIT does
+   (edt168's runs, all ended by it, left none). A journal that can't be
+   made is `%EDT-F-OPENOUT` and its RMS error, and EDT ends; a write that
+   fails later is not said. Where the default directory is on the host,
+   the journal is a host file there.)*
 7. **`/RECOVER`** (R01 to R08). The journal (named as Decision 6 has
    it) is opened first; missing, `%EDT-F-OPENIN, error opening <full
    name> as input` and the RMS error, EDT ending (`$STATUS` Phase 166's
@@ -671,7 +681,10 @@ Subtask 2, the startup files, is done (`internal/edt/startup.go`), held
 to the capture's C01 to C13, C15, and C16 byte for byte by
 `TestStartupProbe`. Subtask 3, the macros, is done (`macro.go`), held to
 C13's MEMO, M01 to M06, and M09 the same way; M07 and M10 (from COMMAND
-and EXT) are the oracle's (subtask 7). Subtask 4, the journal, is next.
+and EXT) are the oracle's (subtask 7). Subtask 4, the journal, is done
+(`journal.go`, `rms.EDTJournal`, `edtFiles.CreateJournal`); multitest's
+`TestEDTJournal` writes one through RMS and hangs the line up. Subtask 5,
+`/RECOVER`, is next.
 
 Unconfirmed in subtask 2, and listed in DEVIATIONS.md:
 
@@ -697,6 +710,18 @@ Unconfirmed in subtask 3:
 - a macro whose buffer is changed while it runs reads on from its
   current line, wherever the change left it (only M06's INSERT was
   seen).
+
+Unconfirmed in subtask 4:
+
+- the screen's keys are journaled one record a key, as read (VMS's
+  records are 20 bytes, the last keys held back: unconfirmed by nature);
+- a read Ctrl/C cancelled, or Ctrl/Y interrupted before CONTINUE, is an
+  empty record;
+- a journal that can't be made is `%EDT-F-OPENOUT, error opening ... as
+  output` with RMS's reasons, and EDT ends with its status; a record that
+  can't be written later is passed over in silence;
+- a journal beside a default directory on the host is a host file of
+  text lines.
 
 ## Progress log
 
@@ -833,3 +858,37 @@ Unconfirmed in subtask 3:
     multitest's `TestEDTStartupBytes` turns verification off before its
     error, so that the echo it holds is still shown.
   - Subtask 3 done.
+- Subtask 4, the journal (`internal/edt/journal.go`).
+  - `Journaler`, an optional FileSystem interface, makes the journal
+    (`CreateJournal(spec, input)`), a `Journal` it appends to, closes,
+    or deletes. `Run` makes it after the input is read and before the
+    startup file, and closes it as the session ends: deleted after EXIT
+    or QUIT without /SAVE (`dropJournal`), and after the nokeypad QUIT,
+    kept otherwise (three Ctrl/Z, a missing `/COMMAND` file, a lost
+    session). `/NOJOURNAL` and `/READ_ONLY` make none.
+  - What is written: `session.read`'s lines from the terminal (never a
+    startup file's or a macro's), an empty record for a cancelled read;
+    the insert state's Ctrl/Z as `^Z`; the screen's keys (`screenKey`,
+    and the key reads of hardcopy change mode's DEFK and HELP) as their
+    bytes, a record each.
+  - `rms.EDTJournal` (`edtfile.go`): the file made by `OpenDCLFile` as
+    VAR, CR, MRS=255 (`DCLAccess.MaxRecord`, new), shared for reading,
+    each record put and flushed. `dclcmd`'s `CreateJournal` names it as
+    J03 showed: the input's name with `.JOU`, in the default directory,
+    `/JOURNAL=spec` taking what it leaves out from that; a host default
+    directory gets a host file.
+  - The earlier oracles: edt166's thirteen cases set aside for the
+    journal now match VMS (its LETTER.JOU in DIRECTORY's listings and
+    F$SEARCH's); Z01 and edt166c's C00 stay aside for reasons of their
+    own (IDX.DAT's size; the VAX's spoiled B11's journal). edt168's
+    sessions, ended by the nokeypad QUIT, leave none, as VMS's left none.
+    `TestEDTKeysConsole`, whose console's default directory is the
+    host's working directory, now runs in a temporary one, since its lost
+    sessions leave journals.
+  - Tests: `journal_test.go` (J05's records, the ends that keep or
+    delete, the name asked for, a journal that can't be made, the
+    screen's keys); multitest's `TestEDTJournal` (a session through RMS,
+    the line hung up at the prompt, the journal's records and
+    attributes, EXIT deleting its own version, `/JOURNAL=SAVE` with
+    QUIT/SAVE, `/NOJOURNAL`).
+  - Subtask 4 done.

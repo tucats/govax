@@ -433,3 +433,96 @@ func (f *edtFiles) Locate(spec, def string) (string, error) {
 
 	return found[0], nil
 }
+
+// journalType is a journal's type: its name is the input's name with it,
+// in the default directory whatever the input's (testdata/edt171b's J03:
+// [.SUB]OTHER.TXT's journal is OTHER.JOU).
+const journalType = ".JOU"
+
+// CreateJournal makes the session's journal (edt.Journaler): spec,
+// /JOURNAL's file, "" for none, what it leaves out taken from the input's
+// name with the type .JOU in the default directory (/JOURNAL=SAVE is
+// SAVE.JOU, =[.SUB] [.SUB]name.JOU, =.XJ name.XJ: J03), a new version. A
+// default directory on the host gets a host file. A journal that can't be
+// made is EDT's OPENOUT, which ends EDT (unconfirmed: no probe case made
+// one fail).
+func (f *edtFiles) CreateJournal(spec, input string) (edt.Journal, error) {
+	s := f.c.ContainerSession
+
+	def := journalType
+	if name := f.inputName(input); name != "" {
+		def = name + journalType
+	}
+
+	target := spec
+	if target == "" {
+		target = def
+	}
+
+	loc, err := s.LocateOutput(target, false)
+	if err != nil {
+		return nil, f.openOut(err, target, def)
+	}
+
+	if loc.Host {
+		if filepath.Ext(loc.Name) == "" {
+			loc.Name += journalType
+		}
+	} else {
+		p, _, err := s.Parse(target, def, "", true, false)
+		if err != nil {
+			return nil, f.openOut(err, target, def)
+		}
+
+		name := p.Device + p.Directory + p.Name + p.Type
+		if p.Version != ";" {
+			name += p.Version
+		}
+
+		if strings.ContainsAny(name, "*%") {
+			return nil, f.openOut(&rms.NameError{Spec: target, Status: rmsFNM}, target, "")
+		}
+
+		loc.Name = name
+	}
+
+	j, err := s.CreateEDTJournal(loc)
+	if err != nil {
+		return nil, f.openOut(err, loc.Name, "")
+	}
+
+	return j, nil
+}
+
+// inputName is the name field of the input's name, input: a volume
+// file's NAME, a host file's base name without its type.
+func (f *edtFiles) inputName(input string) string {
+	if f.host {
+		base := filepath.Base(input)
+
+		return strings.TrimSuffix(base, filepath.Ext(base))
+	}
+
+	p, _, err := f.c.ContainerSession.Parse(input, "", "", true, false)
+	if err != nil {
+		return ""
+	}
+
+	return p.Name
+}
+
+// openOut is EDT's OPENOUT for spec (with the default name dna), which
+// err kept EDT from making:
+//
+//	%EDT-F-OPENOUT, error opening SYS$SYSDEVICE:[NOSUCH]J01.JOU; as output
+//	-RMS-E-DNF, directory not found
+func (f *edtFiles) openOut(err error, spec, dna string) error {
+	err = f.c.fileMessage(edtPrefix, "OPENOUT", err, spec, dna)
+
+	var cond vmserrors.ConditionError
+	if errors.As(err, &cond) {
+		return &edt.OpenError{Text: "%" + cond.Text, Status: cond.Status}
+	}
+
+	return &edt.OpenError{Text: err.Error(), Status: conditionOf(err, rmsWLD)}
+}

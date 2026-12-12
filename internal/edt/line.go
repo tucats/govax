@@ -707,6 +707,8 @@ func (s *session) insertState() (texts []string, stopped bool) {
 		case InputCancelled, InputResumed:
 			texts = append(texts, "")
 		case InputEnd:
+			s.journalEnd()
+
 			return texts, false
 		case InputStopped:
 			return nil, true
@@ -732,6 +734,7 @@ func (s *session) exitCommand(sc *scanner) (bool, *cmdError) {
 		return false, nil
 	}
 
+	s.dropJournal = !hasQualifier(quals, "SAVE")
 	s.leave("")
 
 	return true, nil
@@ -773,13 +776,16 @@ func fileSpec(sc *scanner) string {
 
 // quitCommand is QUIT [/SAVE]: EDT ends, writing nothing (A.5's E01).
 func (s *session) quitCommand(sc *scanner) (bool, *cmdError) {
-	if _, err := qualifiers(sc, "SAVE"); err != nil {
+	quals, err := qualifiers(sc, "SAVE")
+	if err != nil {
 		return false, err
 	}
 
 	if err := sc.expectEnd(); err != nil {
 		return false, err
 	}
+
+	s.dropJournal = !hasQualifier(quals, "SAVE")
 
 	s.leave("\n")
 
