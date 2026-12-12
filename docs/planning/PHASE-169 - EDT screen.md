@@ -1,8 +1,7 @@
 # Phase 169 — EDT: the screen
 
-**Status:** begun 2026-12-12. Subtasks 1 and 2 are done;
-`edt169c.script`, a third part of its probe, has been run and waits to
-be read.
+**Status:** begun 2026-12-12. Subtasks 1 and 2 are done, and the
+probe's three parts have been run and read.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -46,8 +45,8 @@ while other processes run.
 ## Subtasks (rewritten from the run, 2026-12-12)
 
 1. **The survey and its probe** (`testdata/edt169`, nokeypad mode at
-   24 × 80 on the simh VAX). (done 2026-12-12; `edt169c.script`, a
-   third part, waits for its run)
+   24 × 80 on the simh VAX). (done 2026-12-12; the third part read the
+   same day)
 2. **Key reads** (Decision 8). (done 2026-12-12)
    - The Terminal's `ReadKey`: one key, no echo, with escape sequences
      (CSI and SS3, the arrows and the keypad) assembled into a key.
@@ -101,13 +100,15 @@ while other processes run.
    - SET LINES, SET CURSOR, SET SCREEN (and DECCOLM's rule), SET
      TRUNCATE, SET TEXT, SET TERMINAL SCROLL, EDIT, and EIGHTBIT, each
      redrawing the screen as VMS does when given in nokeypad mode.
-   - SET WRAP in the insert state, from `edt169c`'s C01.
+   - SET WRAP in the insert state (C01, Decision 7).
    - The scaling rules at other page lengths.
 7. **EXT, Ctrl/C, Ctrl/Y, and refresh** (Decisions 6, 13, 14).
    - EXT's one line on the message row; more lines scrolled up the
      whole screen, then "Press return to continue", then the window
      redrawn.
-   - Ctrl/C's abort, by `edt169c`'s C05.
+   - Ctrl/C in a command line, at an empty one, and in the insert
+     state (C05, Decision 14); any key at "Press return to continue"
+     (C04).
    - Ctrl/Y and CONTINUE leaving DCL's lines until REF.
 8. **The oracle.**
    - `TestEDT169Oracle`: the three scripts typed at govax, compared
@@ -503,6 +504,7 @@ the run is unaffected.
   scrolled the window two rows (the cursor on row 15). EL on the next
   line didn't scroll, because `[EOB]` was already on row 22. Whether
   the window can start on a wrapped part of a line is `edt169c`'s C07.
+  *(C07: it can.)*
 - **SET SCREEN in nokeypad mode** (L03).
   - SET SCREEN 132 sets the region to the whole screen, sends `ESC [H
     ESC [?3h`, and redraws everything.
@@ -545,7 +547,9 @@ the run is unaffected.
     on row 24, and cleared rows 23 and 24 at once.
   - The cursor went from the first line's column 6 to 1,1. Whether that
     is the buffer's top, the window's, or the line's start is
-    `edt169c`'s C05.
+    `edt169c`'s C05. *(Misread: the cursor was at 1,1 before the
+    Ctrl/C, put there by the error before it. C05: it stays where it
+    was.)*
 - **EXT's output** (X02, W06).
   - One line goes on row 24 like a message, and no RETURN is asked for:
     `EXT TYPE 5`, SHOW SCREEN's `80`, SHOW CURSOR's `7:14`. Its rows
@@ -585,12 +589,14 @@ the run is unaffected.
     keeping its row. Near the end, `[EOB]` rises and the window moves
     up to keep it on row 22.
   - `edt169c`'s C02 asks the rule near the window's top and below SET
-    CURSOR's bottom.
+    CURSOR's bottom. *(C02: an insert keeps the cursor's row only below
+    SET CURSOR's top line; see the third part.)*
 - **SET WRAP in the insert state** (I01). With SET WRAP 30, nothing
   wrapped as text was typed past column 30. At Ctrl/Z the line was
   broken after the blank that ended the text typed (column 51), the
   rest (`Short line one`) on a new line, the cursor at its start. What
-  rule that is, `edt169c`'s C01 asks.
+  rule that is, `edt169c`'s C01 asks. *(C01: one break at the insert's
+  end; see the third part.)*
 - **D past the end** (D01). `ER -3L D5L` deleted the last three lines
   and then said "Advance past bottom of buffer", and UNDL put back the
   last one. govax's engine already does the same.
@@ -636,6 +642,112 @@ the run is unaffected.
 
 The phase goes on without it, what it would settle marked unconfirmed.
 
+### The third part's run (2026-12-12)
+
+`vax/edt169c.capture` has no failed wait.
+
+- **SET WRAP in the insert state** (C01, SET WRAP 30). Nothing wraps
+  while text is typed: the screen showed 40 characters on one row. At
+  the insert's end (Ctrl/Z, or `^Z` in the one-line form) EDT looks
+  once at the cursor. If its column is past the wrap column, the line
+  is broken after the last blank before the cursor, and the cursor
+  goes with the text after the break.
+  - Text ending with a blank (`aaa ... jjj `, cursor at column 41):
+    the break is after that blank, which stays at the end of the first
+    line. The rest of the old line (`Alpha line one`) starts the next.
+  - Text ending without one (`kkk ... qqq rrr`, cursor at 32): the
+    break is after `qqq `, and `rrrAlpha line one` is the next line,
+    the cursor after `rrr` (3,4).
+  - A short insert (`short `, cursor at 10) isn't broken.
+  - The one-line form `Isss ... zzz ^Z` does the same.
+  - At a line's end (` one ... seven `, cursor at 77): the break after
+    the last blank leaves an empty line after it (1.21 in TYPE WHOLE),
+    the cursor on it.
+  - SET NOWRAP: no break (`nowrap ... hhh `, cursor at 40).
+- **Inserted lines and the window** (C02, SET CURSOR 7:14, rows 8 to
+  15).
+  - An insert on a row below SET CURSOR's top row keeps the cursor's
+    row, the rows above scrolling up: rows 11 and 14 (typed) and 15
+    (PASTE of three lines).
+  - On the top row or above it, the window stays and the rows below
+    are pushed down: row 4 (typed, the cursor to row 5), row 8 and row
+    3 (PASTE, the cursor to rows 11 and 6).
+  - Then the scrolling rule and its limits, as after any command. At
+    `[EOB]` (row 22, the window from line 40), two lines typed left the
+    cursor on row 21 on the new empty line, `[EOB]` on row 22: the
+    rule put the cursor on row 15, and the limit pulled it back.
+  - Deletes (CUT3L, D3L at rows 12 and 3, D5L near the end) fill from
+    below, the cursor keeping its row, as the second half showed.
+- **TOP's hold** (C03).
+  - `10L TOP`, then `13L`, `L`, `L`: the cursor reached row 15, and
+    the next L scrolled as usual (line 12 at the top).
+  - A move above the window (`-L` from line 11 at the top) scrolls as
+    usual, the cursor on row 8.
+  - Neither an error (`3L D`, "Invalid entity", which still moved the
+    cursor) nor a delete (DL) ends the hold: after them `-L` put the
+    cursor on row 3, the window not moving.
+  - The script's EXT and REF steps were each followed by a move above
+    the window, which scrolls anyway. Whether they, or a scroll
+    downward, end the hold is still not shown.
+- **"Press return to continue"** (C04). Any key ends it: `L`, SPACE,
+  DOWN, and Ctrl/Z each redrew the window and were thrown away (the
+  cursor didn't move, and EDT stayed in nokeypad mode). The RETURN
+  after each was an empty command line.
+  - EXT's output is written in the command row's reverse video unless
+    it sets its own: SHOW BUFFER's lines were reversed, and TYPE's
+    lines begin with `ESC [m`. "Press return to continue " (with its
+    blank) is in reverse video.
+- **Ctrl/C** (C05, the window from line 17, the cursor on row 15).
+  Ctrl/C doesn't end EDT's key read. The driver echoes ` Cancel `
+  from where the terminal's cursor is, and EDT notes it and reads on.
+  The echo was CR, then `ESC 7 ESC [7m Cancel ESC [m ESC 8`, then CR
+  LF, with `4C` echoed on row 23; at the empty command line and in the
+  insert state it began with CR LF instead of CR. Which the VMS driver
+  sends depends on where it thinks the cursor is (unconfirmed:
+  subtask 7 checks govax's driver against these bytes).
+  - With `4C` typed: the next key, `L`, was echoed after the notice as
+    part of the command line, with no cursor address. RETURN ended the
+    line, which wasn't run. EDT redrew the window, rang, wrote "Aborted
+    by CTRL/C" on row 24, and cleared rows 23 and 24 at once. The
+    cursor stayed where it was (15,6).
+  - At an empty command line: the next key (`L`) wasn't echoed or run.
+    EDT redrew the window, rang, and wrote "CTRL/C ignored" on row 24.
+    The RETURN after it was an empty command line, which cleared it.
+  - In the insert state: the keys after it (`def`) went on into the
+    text, echoed where the terminal's cursor was (two rows down, past
+    the notice), so the screen was wrong until Ctrl/Z ended the insert.
+    Then EDT redrew the window, rang, and wrote "CTRL/C ignored", which
+    stayed until the next key.
+  - EDT's redraws after a Ctrl/C address the cursor relatively from
+    where it believes the cursor is (`ESC [14A`); the screen comes out
+    right because the window's rows are all rewritten.
+- **The arrows** (C06).
+  - In a command line being typed, an arrow ends the line as RETURN
+    does, without making its own move: `2` then DOWN gave "Invalid
+    subcommand" (as `2` alone does), and `EL` then LEFT left the cursor
+    at the line's end.
+  - In the insert state, an arrow's escape sequence goes into the
+    text as its characters: `ab`, LEFT, `c`, DOWN, `d`, UP made `Alpha
+    line oneab<ESC>[Dc<ESC>[Bd<ESC>[A`, as TYPE WHOLE showed.
+- **NOTRUNCATE and the window's top** (C07, SET LINES 10, so SET
+  CURSOR 7:9, rows 8 to 10).
+  - `BR 8L` put line 9's first row on row 10, and the window's top on
+    line 4's second row (`◆ 1`). The window may start on a wrapped
+    part of a line.
+  - EL on line 9 (four rows) scrolled until its last row was on row 10,
+    as the second half showed.
+  - `-L` then went to line 9's start, three rows up, on row 7. The rule
+    would scroll one row, the cursor on row 8. EDT scrolled three
+    (`ESC M` three times), so the cursor stayed on row 10, line 9's
+    start where `BR 8L` had put it. "A move within a line keeps the
+    cursor's row" doesn't explain it: L02's EL went down within one
+    line by the rule (line 9's start on row 14, its end put on row 15,
+    not kept on 14). No rule from the run covers both; this one screen
+    is unexplained.
+  - Further `-L` moves followed the rule (row 9, then row 7 to row 8,
+    the window up a row).
+  - `EXT SET LINES 22` filled the rows below, the window's top kept.
+
 ## Decisions (from the run)
 
 1. **The layout.** At a page of P lines, the window is rows 1 to SET
@@ -653,11 +765,18 @@ The phase goes on without it, what it would settle marked unconfirmed.
    - Then the limits: the window's top no higher than the buffer's
      first row, and `[EOB]` no higher than the window's last row (the
      window full whenever the buffer can fill it).
-   - Inserted lines keep the cursor's row, the rows above scrolling up
-     (the limits still holding). Deleted lines are filled from below.
+   - Inserted lines (typed or pasted) keep the cursor's row, the rows
+     above scrolling up, when the cursor is below SET CURSOR's top row;
+     on that row or above it the window stays and the rows below are
+     pushed down (C02). The scrolling rule and its limits then apply.
+     Deleted lines are filled from below.
    - CHANGE puts the cursor on SET CURSOR's top row, with the limits.
-   - A window starting on a wrapped part of a line is allowed until
-     C07 says otherwise (unconfirmed).
+   - A window may start on a wrapped part of a line (C07).
+   - C07's `-L` from a 4-row line's end to its start scrolled the
+     window three rows, not the rule's one. No rule from the run
+     explains it (L02's EL within a line followed the rule). govax
+     follows the rule there, and the oracle lists that screen
+     (unconfirmed).
 3. **SET LINES pulls SET CURSOR in**: the bottom becomes min(bottom,
    lines − 1), and the top becomes min(top, bottom). It never pushes
    them out. SET LINES and SET CURSOR apply the scrolling rule at once.
@@ -665,8 +784,10 @@ The phase goes on without it, what it would settle marked unconfirmed.
    stays full, and otherwise does nothing, silently.
    - PAGETOP is PAGE and TOP.
    - After TOP, the top bound is suspended: moves within the window
-     don't scroll it up. A move past the bottom row scrolls as usual
-     and ends the hold. That is govax's guess until C03 (unconfirmed).
+     don't scroll it up. Errors and deletes keep the hold (C03). Moves
+     past the bottom row or above the window scroll as usual. govax
+     ends the hold whenever the window moves, and keeps it through REF
+     and EXT's redraws (unconfirmed: C03 doesn't show either).
 5. **A line's rows.**
    - Truncated: whole when no longer than the width, otherwise
      width − 1 columns and the diamond. Shifted by SHL's columns
@@ -684,16 +805,19 @@ The phase goes on without it, what it would settle marked unconfirmed.
    - DELETE erases the last key, and Ctrl/U erases the whole line.
    - Any other control key goes in the line as `^x`, so Ctrl/W and
      Ctrl/Z are not commands there.
-   - The arrows act at once when the line is empty (in a line being
-     typed: C06, unconfirmed).
+   - The arrows act at once when the line is empty. In a line being
+     typed, an arrow ends the line as RETURN does, without its own
+     move (C06).
    - A message replaces the message row with BEL first, unless SET
      QUIET. The command stays on its row until the next key.
 7. **The insert state** (I, R) takes keys into the text at the cursor.
    - RETURN splits the line, DELETE erases back (Phase 168's joining
      at a line's start), and TAB inserts a tab.
-   - Other control keys are inserted, and Ctrl/Z ends it.
-   - SET WRAP's rule waits for C01; until then govax doesn't wrap in
-     nokeypad mode (unconfirmed).
+   - Other control keys are inserted, and Ctrl/Z ends it. An escape
+     sequence (an arrow) is inserted as its characters (C06).
+   - SET WRAP: nothing wraps while typing. When the insert ends, if
+     the cursor's column is past the wrap column, the line is broken
+     after the last blank before the cursor (C01).
 8. **Key reads.** EDT reads one key at a time without the driver's echo.
    Escape sequences are assembled into keys. The driver's ` Cancel `
    and ` Interrupt ` echoes stay the driver's.
@@ -735,14 +859,24 @@ The phase goes on without it, what it would settle marked unconfirmed.
       (govax's choice: the terminal can't show more).
 13. **EXT's output**: one line is a message; two or more scroll the
     whole screen as line mode's output, then "Press return to
-    continue" waits (for RETURN; other keys are C04's), and the window
-    is redrawn.
-14. **Ctrl/C and Ctrl/Y.** Ctrl/C cancels the command read, with the
-    driver's echo. The next command line is not run, and EDT redraws,
-    rings, and shows "Aborted by CTRL/C" for a moment. Where the cursor
-    goes waits for C05; govax leaves it where it was until then
-    (unconfirmed). After Ctrl/Y and CONTINUE, EDT redraws nothing until
-    REF, as VMS.
+    continue" waits. Any key ends it and is thrown away (C04), and the
+    window is redrawn. The output keeps the command row's reverse video
+    unless it sets its own (TYPE's lines reset it), and "Press return
+    to continue " is in reverse video.
+14. **Ctrl/C and Ctrl/Y.** Ctrl/C is echoed ` Cancel ` by the driver,
+    and EDT notes it and reads on (C05). The cursor stays where it was.
+    - In a command line being typed, the line isn't run at its RETURN:
+      EDT redraws, rings, and shows "Aborted by CTRL/C", cleared at
+      once.
+    - At an empty command line, the next key is thrown away: EDT
+      redraws, rings, and shows "CTRL/C ignored".
+    - In the insert state, keys go on into the text. At Ctrl/Z, EDT
+      redraws, rings, and shows "CTRL/C ignored".
+    - govax echoes what EDT echoes where EDT believes the cursor is,
+      and so doesn't copy VMS's junk rows between the Ctrl/C and the
+      redraw. The oracle lists those screens; the screens after the
+      redraw are compared (Phase 166's Decision 7).
+    After Ctrl/Y and CONTINUE, EDT redraws nothing until REF, as VMS.
 
 ## Where things stand
 
@@ -751,8 +885,12 @@ decisions above, and subtasks 2 to 9 rewritten. `edt169c.script`, a
 third part for what the two left open, waits for its run; the phase
 goes on without it. SECT scales with the page (Decision 12, the
 author's choice). Subtask 2, key reads, is done: EDT's Terminal may be
-a `KeyReader`, which a driven terminal is. The third part's capture,
-`vax/edt169c.capture`, is next, then subtask 3.
+a `KeyReader`, which a driven terminal is. The third part's capture is
+read ("The third part's run"), and Decisions 2, 4, 6, 7, 13, and 14
+updated from it. What stays unconfirmed: what ends TOP's hold (REF,
+EXT, a scroll down), and C07's `-L` within a wrapped line, which
+scrolled three rows where the rule scrolls one. Subtask 3, termscript's
+sizes, is next.
 
 ## Progress log
 
@@ -833,3 +971,13 @@ a `KeyReader`, which a driven terminal is. The third part's capture,
     compared joined (`probeSessionJoined`), as the probe typed each line
     there while EDT still worked on the one before and the capture's
     steps split the output elsewhere.
+- The author ran `edt169c.script`: `vax/edt169c.capture`, no failed
+  wait. Read it, and wrote "The third part's run": SET WRAP's one break
+  at the insert's end, inserts keeping the cursor's row only below SET
+  CURSOR's top row, TOP's hold kept through errors and deletes, any key
+  at "Press return to continue", Ctrl/C noted and read past, the
+  arrows ending a command line and inserted as text in the insert
+  state, and a window starting on a wrapped part of a line. Decisions
+  2, 4, 6, 7, 13, and 14 updated, and the second half's pointers to
+  edt169c marked. The second half's note that Ctrl/C moved the cursor
+  to 1,1 was a misreading: it was there already.

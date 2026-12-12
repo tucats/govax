@@ -26,7 +26,7 @@ Nothing is copied to the VAX.
 | `vax/edt169.capture` | The first half's capture (2026-12-12) |
 | `vax/edt169b.capture` | The second half's capture (2026-12-12) |
 | `edt169c.script` | A short third part: what the first two left open (SET WRAP in the insert state, inserted and deleted lines and the window, what ends TOP's hold, "Press return to continue" with other keys, Ctrl/C away from the top, the arrows in a command line and in the insert state, a window starting on a wrapped part of a line) |
-| `vax/edt169c.capture` | The third part's capture (not yet run) |
+| `vax/edt169c.capture` | The third part's capture (2026-12-12) |
 
 ## Running it
 
@@ -144,15 +144,17 @@ on govax, and the three files' records were as intended.
 
 ## The run
 
-The author ran `edt169.script` and `edt169b.script` on 2026-12-12 (VMS
-7.1, EDT V3.12-03). What they show is the phase doc's "The probe's
-run".
+The author ran the three scripts on 2026-12-12 (VMS 7.1, EDT
+V3.12-03). What they show is the phase doc's "The probe's run".
 
 - `edt169.capture` has no failed wait.
 - `edt169b.capture` has one, at I01's second QUIT. The generator gave
   that session two QUITs, so the first was typed as text in the insert
   state, before the twelve lines. The case shows thirteen inserted
   lines rather than twelve. Everything after it is unaffected.
+- `edt169c.capture` has no failed wait. C03's EXT and REF steps were
+  followed by a move above the window, which scrolls in any case, so
+  they don't show whether either ends TOP's hold.
 
 ## What the run changes on the VAX
 
