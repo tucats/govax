@@ -17,9 +17,7 @@ const (
 func TestKeypadDefinitions(t *testing.T) {
 	t.Parallel()
 
-	var term *keyTerm
-
-	term = newKeyTerm(80, 24,
+	term := newKeyTerm(80, 24,
 		`DEFINE KEY CONTROL B AS "W GOLD."`+"\r",
 		`DEFINE KEY CONTROL F AS "+D"`+"\r",
 		"CHANGE\r")

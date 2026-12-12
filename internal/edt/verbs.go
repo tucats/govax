@@ -175,6 +175,14 @@ func (s *session) verbRange(c *nkCommand) (w walker, from, to, target pos, err *
 	w, p := s.cursor()
 
 	if c.ent.name == "SR" {
+		if f, ok := s.foundAtCursor(w, p); ok && !s.nk.selOK {
+			// No select range: the search string, the cursor where the
+			// last search left it (edt170b's F02: SUBS's CUTSR).
+			s.nk.found = foundString{}
+
+			return w, f.at, f.end, p, nil
+		}
+
 		if !s.nk.selOK || s.nk.selBuf != w.b {
 			return w, p, p, p, &nkError{errNoSelect}
 		}
@@ -411,6 +419,25 @@ func caseVerb(how caseChange) nkVerb {
 	}
 }
 
+// foundAtCursor is the string the last search found, when the cursor is
+// where that search left it: on its start under SET SEARCH BEGIN, after
+// its end under END (Decision 8 of docs/planning/PHASE-170 - EDT keypad
+// mode.md). SR with no select range is that string: CHNGCASE's chart
+// (C02) and SUBS (edt170b's F02) show it; for the other verbs that take
+// SR it is unconfirmed.
+func (s *session) foundAtCursor(w walker, p pos) (foundString, bool) {
+	f := s.nk.found
+	if f.buf != w.b || s.searchString == "" {
+		return foundString{}, false
+	}
+
+	if s.set.Search.end && p == f.end || !s.set.Search.end && p == f.at {
+		return f, true
+	}
+
+	return foundString{}, false
+}
+
 // caseChart is CHGCSR, CHGLSR, and CHGUSR with no select range (the
 // manual's CHNGCASE chart, C02): the search string if the cursor is on it
 // just after a search (SET SEARCH BEGIN, the cursor then after it) or
@@ -419,24 +446,19 @@ func caseVerb(how caseChange) nkVerb {
 // them) or to its left backward (the cursor on the leftmost).
 func (s *session) caseChart(c *nkCommand, how caseChange) *nkError {
 	w, p := s.cursor()
-	f := s.nk.found
 
-	if f.buf == w.b && s.searchString != "" {
-		switch {
-		case !s.set.Search.end && p == f.at:
-			w.changeCase(f.at, f.end, how)
-			s.placeCursor(w, f.end)
-			s.nk.found = foundString{}
+	if f, ok := s.foundAtCursor(w, p); ok {
+		// The cursor goes to the string's other end.
+		w.changeCase(f.at, f.end, how)
+		s.nk.found = foundString{}
 
-			return nil
-
-		case s.set.Search.end && p == f.end:
-			w.changeCase(f.at, f.end, how)
+		if s.set.Search.end {
 			s.placeCursor(w, f.at)
-			s.nk.found = foundString{}
-
-			return nil
+		} else {
+			s.placeCursor(w, f.end)
 		}
+
+		return nil
 	}
 
 	n := max(c.count, 1)

@@ -112,3 +112,41 @@ func bufferLines(b *buffer.Buffer) string {
 
 	return strings.Join(lines, "|")
 }
+
+// TestSRSearchString is SR with no select range (Decision 8 of
+// docs/planning/PHASE-170 - EDT keypad mode.md): the search string when
+// the cursor is where the last search left it, its start under SET SEARCH
+// BEGIN, after it under END; otherwise "No select range active". D SR is
+// unconfirmed (SUBS's CUTSR and CHNGCASE's chart showed it).
+func TestSRSearchString(t *testing.T) {
+	t.Parallel()
+
+	s := probeSession("LIST.TXT;1")
+	s.nkEnter()
+
+	for _, step := range []struct{ cmds, want, err string }{
+		{`"line"`, "Alpha [l]ine one", ""},
+		{"DSR", "Alpha [ ]one", ""},
+		// The string is gone: SR is no longer it.
+		{"DSR", "Alpha [ ]one", errNoSelect},
+		{`"line" C DSR`, "Charlie l[i]ne three is the longest", errNoSelect},
+		{`EXT SET SEARCH END`, "Charlie l[i]ne three is the longest", ""},
+		{`BR "one" DSR`, "Alpha  [<CR>]", ""},
+	} {
+		err := s.nkLine(step.cmds)
+
+		got := ""
+		if err != nil {
+			got = err.msg
+		}
+
+		if got != step.err {
+			t.Errorf("%q: error %q, want %q", step.cmds, got, step.err)
+		}
+
+		w, p := s.cursor()
+		if text := s.cursorText(w, p); text != step.want {
+			t.Errorf("%q: %q, want %q", step.cmds, text, step.want)
+		}
+	}
+}

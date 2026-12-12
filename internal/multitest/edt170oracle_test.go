@@ -72,7 +72,6 @@ func edt170Unskipped(steps []edt166Step) []edt166Step {
 // the subtask: the oracle reports their differences and doesn't fail.
 // Each subtask takes its cases out.
 var edt170Pending = map[string]string{
-	"edt170b F02": "SR's fallback, subtask 6",
 	"edt170c K03": "Ctrl/K, subtask 7", "edt170d K04": "Ctrl/K, subtask 7",
 	"edt170d H01": "HELP, subtask 8",
 }

@@ -75,7 +75,7 @@ Rewritten 2026-12-12 from the probe's run (Decisions 1 to 11).
    and the keys that end it, GOLD S's two prompts, COMMAND's output. (done 2026-12-12)
 6. **The select range** (Decision 8): SR's fallback to the search
    string, the messages, REPLACE and the DELETE buffer, SHOW BUFFER's
-   counts.
+   counts. (done 2026-12-12)
 7. **Ctrl/K** (Decision 10).
 8. **The keypad HELP** (Decision 9): the diagram, the pages, and the
    keys between them.
@@ -895,17 +895,18 @@ stop left, which it deleted; X04's shows the files as made.
 
 ## Where things stand
 
-Subtasks 1 to 5 are done: the probe and its decisions, the key table
+Subtasks 1 to 6 are done: the probe and its decisions, the key table
 with the oracle, the keypad loop, GOLD with counts and waiting
-definitions, and prompts with COMMAND (5 before 4, whose cases reach
-prompts early). Subtask 6 (the select range's fallback, F02) is next.
+definitions, prompts with COMMAND (5 before 4, whose cases reach
+prompts early), and the select range's fallback. Subtask 7 (Ctrl/K,
+K03 and K04) is next.
 
 Open, and logged as unconfirmed where a subtask chooses:
 
 - Whether `^M` in a search string matches a line's end (F01).
 - Whether a string cancelled at FIND's prompt is kept (F01).
 - SHOW BUFFER's count of a buffer ending in a terminator, against
-  govax's (R02).
+  govax's (R02). *(Settled in subtask 5: R02 matches VMS.)*
 - What GOLD and RESET do inside a longer definition (K02 showed them
   taken; govax's "Invalid subcommand", subtask 4), and a key defined as
   ADV ending FIND's prompt (E01; govax's sets the direction, subtask 5).
@@ -1034,3 +1035,12 @@ Open, and logged as unconfirmed where a subtask chooses:
   in, the definition still waiting (unconfirmed); RESET forgets a
   waiting definition; Ctrl/U cancels a count, clearing row 24; GOLD
   `-` goes back one, the direction kept.
+- Subtask 6. SR with no select range is the search string when the
+  cursor is where the last search left it (`foundAtCursor`, Decision
+  8), in `verbRange` for every verb that takes SR and in CHNGCASE's
+  chart, which now shares it; the string, once taken, is no longer
+  found. F02 (SUBS, its second giving "String was not found" and its
+  third "No select range active") matches VMS. R01 and R02 (REPLACE,
+  the DELETE buffer, SHOW BUFFER's counts) matched already.
+  `TestSRSearchString` holds D SR (unconfirmed), under BEGIN and END.
+  Pending now: K03 and K04 (Ctrl/K) and H01 (HELP).
