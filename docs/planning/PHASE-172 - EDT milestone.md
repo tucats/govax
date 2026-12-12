@@ -1,6 +1,6 @@
 # Phase 172 — EDT: the milestone and close-out
 
-**Status:** in progress (subtasks 1 to 4 done 2026-12-12).
+**Status:** in progress (subtasks 1 to 5 done 2026-12-12).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -183,7 +183,7 @@ keeps the command's format and qualifiers and points to section 13.
    `TestEDT172Milestone`; `edt172s.script` at 132 × 50 and 100 × 30 with
    hand-worked screens, held by `TestEDT172Sizes`. (done 2026-12-12)
 5. **The probe of the unconfirmed rules**: `edt172p.script` (A.4), tried
-   against govax, ready for the simh VAX.
+   against govax, ready for the simh VAX. (done 2026-12-12)
 6. **Recovery and concurrency** (milestones 4 and 5).
 7. **EDT as the default editor** (Phase 166, Decision 14): the default
    of `vax.editor.default` becomes `EDT`; its help, SHOW EDITOR,
@@ -209,7 +209,8 @@ keeps the command's format and qualifiers and points to section 13.
 Subtasks 1 to 3 are done: the survey, its decisions, and the subtasks
 rewritten; the oracles' lists of cases that differ checked for stale
 entries; SET PROMPT's strings used; the milestone's scripts written and
-run at govax. Subtask 5 is next. Subtasks 10 and 11 need the author: two
+run at govax; the probe of the unconfirmed rules written and run at
+govax. Subtask 6 is next. Subtasks 10 and 11 need the author: two
 runs on the simh VAX, and the hands-on check.
 
 ## Progress log
@@ -274,3 +275,11 @@ runs on the simh VAX, and the hands-on check.
   ran forever: Phase 171's unconfirmed rule (a macro reads on from its
   buffer's current line) at work, not a fault; the script now calls it
   from MAIN.
+- Subtask 5, the probe (`edt172p.script`, A.4's ten cases and S01,
+  which makes SHORT.TXT and a BIG.TXT of 200 lines, its line 100 over
+  300 characters). `TestEDT172Probe` types it at govax: no failed wait,
+  and govax's answers read as its rules say (P02's numbers 1.91 after
+  1.9, 1.991 after 1.99, 2.25 after 2.15 with a step of 1; P09's CLEAR
+  of a macro's buffer ending the macro; SET SEARCH's `E` refused as
+  ambiguous). With `vax/edt172p.capture` the test compares each case,
+  S01 to P04 and P09 by their text, the screen cases by their pictures.

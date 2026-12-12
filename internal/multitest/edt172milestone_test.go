@@ -93,7 +93,18 @@ func TestEDT172Milestone(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	edt172Compare(t, string(vax), edt166Parts(r.Capture)["edt172"], dump)
+	edt172Compare(t, string(vax), edt166Parts(r.Capture)["edt172"], dump, edt172Cases{
+		text: edt172Text, theirs: edt172Theirs, pictures: edt172PicturesTheirs,
+	})
+}
+
+// edt172Cases is how a capture's cases are compared: those held by their
+// text, the rest by their pictures, and those that differ for a reason
+// (theirs by text, pictures by picture).
+type edt172Cases struct {
+	text     map[string]bool
+	theirs   map[string]string
+	pictures map[string]map[int]string
 }
 
 // edt172Typed is what DCL's TYPE of name wrote in the capture: the lines
@@ -132,7 +143,7 @@ func edt172Typed(t *testing.T, capture, name string) string {
 }
 
 // edt172Compare holds govax's part of the capture to VMS's, case by case.
-func edt172Compare(t *testing.T, vax, govax, dump string) {
+func edt172Compare(t *testing.T, vax, govax, dump string, c edt172Cases) {
 	t.Helper()
 
 	o := edtOracle{skip: edt172Skip}
@@ -160,7 +171,7 @@ func edt172Compare(t *testing.T, vax, govax, dump string) {
 	}
 
 	for _, id := range order {
-		if edt172Text[id] {
+		if c.text[id] {
 			w, g := o.skipped("*", wantText[id]), o.skipped("*", gotText[id])
 			diff := edt166Compare(w, g)
 
@@ -171,7 +182,7 @@ func edt172Compare(t *testing.T, vax, govax, dump string) {
 				_ = os.WriteFile(filepath.Join(dump, id+".govax"), []byte(gj), 0o644)
 			}
 
-			note(id, diff, edt172Theirs[id])
+			note(id, diff, c.theirs[id])
 
 			continue
 		}
@@ -188,7 +199,7 @@ func edt172Compare(t *testing.T, vax, govax, dump string) {
 			}
 		}
 
-		note(id, diff, edt172Why(id, which, len(w) == len(g)))
+		note(id, diff, edt172Why(c.pictures, id, which, len(w) == len(g)))
 	}
 
 	sort.Strings(reported)
@@ -201,8 +212,8 @@ func edt172Compare(t *testing.T, vax, govax, dump string) {
 		t.Errorf("differs from VMS: %s", f)
 	}
 
-	staleText(t, edt172Theirs, differing)
-	stalePictures(t, edt172PicturesTheirs, pictures)
+	staleText(t, c.theirs, differing)
+	stalePictures(t, c.pictures, pictures)
 }
 
 // edt172HelpMask is a case's pictures with the keypad diagram's text in
@@ -223,9 +234,9 @@ func edt172HelpMask(shots []edt169Shot) []edt169Shot {
 }
 
 // edt172Why is the reason a case's pictures differ, as edt169Why gives
-// it from edt172PicturesTheirs.
-func edt172Why(key string, which []int, sameCount bool) string {
-	reasons := edt172PicturesTheirs[key]
+// it from theirs.
+func edt172Why(theirs map[string]map[int]string, key string, which []int, sameCount bool) string {
+	reasons := theirs[key]
 	if reasons == nil {
 		return ""
 	}
@@ -408,4 +419,59 @@ func TestEDT172Sizes(t *testing.T) {
 			t.Errorf("%s:\n%s\nwant\n%s", name, got, edt172Sorted)
 		}
 	}
+}
+
+// The probe's cases held by their text: those at DCL and line mode
+// (P01's hardcopy change mode included); the rest are on the screen.
+var edt172pText = map[string]bool{
+	"S01": true, "P01": true, "P02": true, "P03": true, "P04": true, "P09": true,
+}
+
+// edt172pTheirs and edt172pPicturesTheirs are the probe's cases that
+// differ from VMS's for a reason, as edt172Theirs.
+var (
+	edt172pTheirs         = map[string]string{}
+	edt172pPicturesTheirs = map[string]map[int]string{}
+)
+
+// TestEDT172Probe types the probe of the unconfirmed rules
+// (testdata/edt172/edt172p.script, the phase doc's Part A.4) at govax.
+// Once vax/edt172p.capture is there, it holds each case to VMS: S01,
+// P01 to P04, and P09 by their text, the others by their pictures.
+func TestEDT172Probe(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	dir := filepath.Join("..", "..", "testdata", "edt172")
+
+	src, err := os.ReadFile(filepath.Join(dir, "edt172p.script"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	s := multitest.New(t, multitest.Options{DrivenConsole: true, SystemVolume: true})
+
+	r := s.RunScript("SET FAILURE CONTINUE\n" + edt169Convert("edt172p", string(src)))
+	if !r.OK() {
+		t.Errorf("%v", r.Failures)
+	}
+
+	dump := os.Getenv("GOVAX_EDT172_DUMP")
+	if dump != "" {
+		_ = os.WriteFile(filepath.Join(dump, "probe.capture"), []byte(r.Capture), 0o644)
+	}
+
+	vax, err := os.ReadFile(filepath.Join(dir, "vax", "edt172p.capture"))
+	if os.IsNotExist(err) {
+		t.Log("no capture from the VAX yet: govax's run checked alone")
+
+		return
+	} else if err != nil {
+		t.Fatal(err)
+	}
+
+	edt172Compare(t, string(vax), edt166Parts(r.Capture)["edt172p"], dump, edt172Cases{
+		text: edt172pText, theirs: edt172pTheirs, pictures: edt172pPicturesTheirs,
+	})
 }
