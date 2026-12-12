@@ -78,7 +78,7 @@ Rewritten 2026-12-12 from the probe's run (Decisions 1 to 11).
    counts. (done 2026-12-12)
 7. **Ctrl/K** (Decision 10). (done 2026-12-12)
 8. **The keypad HELP** (Decision 9): the diagram, the pages, and the
-   keys between them.
+   keys between them. (done 2026-12-12)
 9. **termscript's EDT key names**: GOLD and the functions by name
    (`KEY FNDNXT`, `KEY GOLD FIND`), so scripts read as the manual's
    examples do.
@@ -885,7 +885,9 @@ stop left, which it deleted; X04's shows the files as made.
    diagram's labels are the keys' function names. The control keys'
    list and the pages' text are govax's own words, written from the
    manual (Phase 166's Decision 11): the oracle lists H01's pictures as
-   differing for that reason.
+   differing for that reason. *(Revised in subtask 8: the oracle masks
+   what govax writes in its own words, the list's columns and a page's
+   text, and compares the rest: the diagram, the titles, the foot.)*
 10. **Ctrl/K** is DEFK (Decision 3's rules for the keys), its two
     prompts, and the definition typed on row 24 (K03, K04).
 11. **The oracle** is `TestEDT170Oracle` over the four scripts, as
@@ -898,8 +900,9 @@ stop left, which it deleted; X04's shows the files as made.
 Subtasks 1 to 6 are done: the probe and its decisions, the key table
 with the oracle, the keypad loop, GOLD with counts and waiting
 definitions, prompts with COMMAND (5 before 4, whose cases reach
-prompts early), the select range's fallback, and Ctrl/K. Subtask 8
-(the keypad HELP, H01) is next.
+prompts early), the select range's fallback, Ctrl/K, and the keypad
+HELP: every case of the probe matches VMS or differs only where a
+reason is listed. Subtask 9 (termscript's EDT key names) is next.
 
 Open, and logged as unconfirmed where a subtask chooses:
 
@@ -1060,3 +1063,21 @@ Open, and logged as unconfirmed where a subtask chooses:
   GOLD ENTER's definition goes in, the others the character), and
   Ctrl/C at either request (cancels). K03 and K04 match VMS
   (`TestDEFK` in `keypadmode_test.go`); only H01 is pending.
+- Subtask 8. HELP on the screen (`keypadhelp.go`, `keypadHelp`): the
+  diagram, VMS's layout and renditions in the line drawing set (SO and
+  SI, G1 being the set since the screen's setup), the control keys'
+  list in govax's words; a key's page (`helpPageOf`): its function and
+  label in reverse on row 2, its text, a keypad key's GOLD function's
+  title and text, and VMS's three lines at the foot, the cursor after
+  them; a character shows its GOLD form's page; RETURN the diagram, the
+  space bar the screen again. After HELP the scrolling region stays the
+  whole page until a scroll needs the window's (`lazyRegion`: VMS's
+  pictures after the space bar have none). The pages' text is govax's,
+  from the manual's descriptions; the control keys' titles other than
+  TAB COMPUTE are the manual's names (unconfirmed), as are the labels
+  of the minus, comma, and period keys. HELP in hardcopy change mode
+  is still line mode's message. `TestEDT170Oracle` masks H01's
+  pictures (`edt170HelpMask`): the diagram's list columns, and a page
+  but for its title row and whether VMS's foot ends it, the cursor
+  after; H01 matches. `TestHelpPageTitles`, `TestKeypadHelp`. The
+  pending list is empty.
