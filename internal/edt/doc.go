@@ -92,6 +92,11 @@
 //     cursor's character in brackets.
 //
 // CHANGE at a VT100 or VT52 starts the screen modes, Phase 169's.
+// screen.go is the screen manager: the window over the buffer's screen
+// rows (its top a buffer.Mark), the rules that move it after each
+// command, the frame with the command and message rows, and drawing by
+// the rows that differ; screenrows.go lays a line out as the screen shows
+// it, truncated with the diamond or wrapped.
 // This package's TestProbeSessions replays testdata/edt168's captures
 // through Run, byte for byte, and internal/multitest's TestEDT168Oracle
 // holds the whole system to them.

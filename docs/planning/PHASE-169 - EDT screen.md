@@ -1,6 +1,6 @@
 # Phase 169 — EDT: the screen
 
-**Status:** begun 2026-12-12. Subtasks 1 to 3 are done, and the
+**Status:** begun 2026-12-12. Subtasks 1 to 4 are done, and the
 probe's three parts have been run and read.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
@@ -81,7 +81,7 @@ while other processes run.
      the region (LF at the window's foot, `ESC M` at its top) where the
      window moved less than its height and SET TERMINAL SCROLL is on.
    - Tests against vtscreen after every change, at 80 × 24, 132 × 50,
-     and 100 × 30.
+     and 100 × 30. (done 2026-12-12)
 5. **Nokeypad mode on the screen** (Decisions 6, 7, 10).
    - CHANGE at a VT100: the loop, the command line read key by key
      with EDT's echo on the command row, DELETE, Ctrl/U, other
@@ -758,10 +758,13 @@ The phase goes on without it, what it would settle marked unconfirmed.
 2. **The window is a span of the buffer's screen rows.** A line is one
    row when truncated, and as many as its wrapped parts under
    NOTRUNCATE.
-   - After each command line, and after each key in the insert state:
-     a cursor row below SET CURSOR's bottom moves the window down until
-     it is on the bottom; one above the top moves it up until it is on
-     the top.
+   - After each command, and after each key in the insert state: a
+     cursor row below SET CURSOR's bottom moves the window down until it
+     is on the bottom; one above the top moves it up until it is on the
+     top. *(Each command, not each command line: W07's `BR 40L TOP`,
+     typed with TOP holding line 40 at the top, left line 41 on row 15,
+     which BR's scroll to the top and then 40L's down give, and a rule
+     after the whole line wouldn't. Found writing subtask 4.)*
    - Then the limits: the window's top no higher than the buffer's
      first row, and `[EOB]` no higher than the window's last row (the
      window full whenever the buffer can fill it).
@@ -890,7 +893,9 @@ read ("The third part's run"), and Decisions 2, 4, 6, 7, 13, and 14
 updated from it. What stays unconfirmed: what ends TOP's hold (REF,
 EXT, a scroll down), and C07's `-L` within a wrapped line, which
 scrolled three rows where the rule scrolls one. Subtask 3, termscript's
-`SET SIZE`, is done. Subtask 4, the screen manager, is next.
+`SET SIZE`, is done. Subtask 4, the screen manager, is done: the
+window's rule applies after each command (Decision 2, refined from
+W07). Subtask 5, nokeypad mode on the screen, is next.
 
 ## Progress log
 
@@ -1001,3 +1006,42 @@ scrolled three rows where the rule scrolls one. Subtask 3, termscript's
     leaving sequence addressing row 30). corevms's `TestVirtualLine`
     counts the resize's wake-up.
   - USERS-GUIDE.md's statement table has SET SIZE.
+- Subtask 4 done: the screen manager (`screen.go`, `screenrows.go`).
+  - A line's rows (`layoutLine`): truncated, shifted by SHL's columns,
+    the diamond when more remains than the width, a symbol or tab the
+    left edge cuts as blanks (L01's `    end`), and by govax's choice one
+    the diamond cuts too; or wrapped under NOTRUNCATE, `◆ ` and width −
+    2 columns a row, a tab to its own row's stop (L02's `◆ T10   end`).
+    Each byte's row and column, the cursor clamped to the last column
+    and to column 1 left of the view. Form feeds as SET TEXT PAGE's
+    text, [EOB] as SET TEXT END's, never shifted. The select range's
+    characters reversed, never a terminator, and the diamond when the
+    range goes past it.
+  - The window: its top a buffer mark (`buffer.Mark`, new: it keeps to
+    its line through inserts and deletes) and a row of its line, so
+    a window can start on a wrapped part (C07). `center` (CHANGE's),
+    `settle` (the rule for lines put in, by `buffer.Grown`, also new;
+    the scrolling rule; the limits), TOP (`topLine`) and its hold,
+    SHL's and SHR's shift.
+  - **Decision 2 refined**: the rule applies after each command, not
+    each command line (`nkLine` settles the window after each). W07's
+    `BR 40L TOP`, typed while TOP held line 40 at the top, left line 41
+    on row 15: BR scrolled to the buffer's top and 40L down again. With
+    the rule after the whole line the window wouldn't have moved.
+  - The frame (the window, blank rows below a short SET LINES, the
+    command and message rows in reverse video, the cursor) and drawing:
+    the going-in sequence of Decision 9, DECCOLM at a terminal 80 or
+    132 wide only (`resize` for SET SCREEN), the region the window's
+    rows under SCROLL and none for one row, then each row rewritten from
+    its first difference, after a scroll of the region by the rows that
+    leave most already shown (LF at its foot, `ESC M` at its top). REF's
+    `forget` clears and draws it all.
+  - Tests (`screen_test.go`, every draw checked against the frame
+    painted afresh on a vtscreen of its own): L01's truncated lines and
+    cursor, EIGHTBIT; SHL and SHR; L02's wrapped lines; R01's select
+    range; W02, W04, W06, and W07's windows (every W07 step, SET LINES 5
+    included, as VMS showed it); C02's inserts and deletes; SET SCREEN's
+    widths (L03) and a terminal 100 wide; the going-in bytes; and
+    moves, messages, a long command, NOTRUNCATE, and REF at 80 × 24,
+    132 × 50, and 100 × 30, SET CURSOR scaled to 16:32 and 9:18.
+    `buffer`'s `TestMarks`.

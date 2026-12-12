@@ -30,6 +30,62 @@ type Buffer struct {
 	lines  []Line
 	cur    int
 	source Source
+	marks  []*Mark
+
+	// grown is how many lines have been put in less those taken out,
+	// since the buffer was made, not counting those read from its input.
+	grown int
+}
+
+// Grown is how many lines have been put in the buffer less those taken
+// out since it was made, not counting lines read from its input: the
+// screen compares it before and after a command to see whether lines
+// were inserted.
+func (b *Buffer) Grown() int { return b.grown }
+
+// A Mark is a place in a buffer that keeps to its line as lines are put
+// in and taken out: the screen's window keeps its top line with one
+// (internal/edt's screen.go). Line is the line's index, Len() for the
+// end. Lines put in before the marked line move it down; lines put in
+// at it go above it, the mark staying on the first of them; when the
+// marked line is taken out, the mark goes to the line after those taken.
+type Mark struct {
+	Line int
+}
+
+// NewMark is a mark at line i, which the buffer keeps until DropMark.
+func (b *Buffer) NewMark(i int) *Mark {
+	m := &Mark{Line: b.Clamp(i)}
+	b.marks = append(b.marks, m)
+
+	return m
+}
+
+// DropMark stops the buffer keeping m.
+func (b *Buffer) DropMark(m *Mark) {
+	for i, k := range b.marks {
+		if k == m {
+			b.marks = append(b.marks[:i], b.marks[i+1:]...)
+
+			return
+		}
+	}
+}
+
+// moveMarks keeps the marks to their lines when the lines from up to,
+// not including, to are replaced by n others (an insert when from equals
+// to, a delete when n is 0).
+func (b *Buffer) moveMarks(from, to, n int) {
+	b.grown += n - (to - from)
+
+	for _, m := range b.marks {
+		switch {
+		case m.Line >= to && (to > from || m.Line > from):
+			m.Line += n - (to - from)
+		case m.Line >= from && m.Line < to:
+			m.Line = from
+		}
+	}
 }
 
 // New is an empty buffer named name, as Set names it.
@@ -177,6 +233,7 @@ func (b *Buffer) Insert(at int, texts []string) int {
 	}
 
 	b.lines = append(b.lines[:at], append(added, b.lines[at:]...)...)
+	b.moveMarks(at, at, len(added))
 
 	if b.cur >= at {
 		b.cur += len(added)
@@ -239,6 +296,7 @@ func (b *Buffer) Delete(from, to int) []Line {
 
 	removed := append([]Line(nil), b.lines[from:to]...)
 	b.lines = append(b.lines[:from], b.lines[to:]...)
+	b.moveMarks(from, to, 0)
 
 	switch {
 	case b.cur >= to:
@@ -284,6 +342,7 @@ func (b *Buffer) Replace(from, to int, lines []Line) {
 
 	rest := append(append([]Line(nil), lines...), b.lines[to:]...)
 	b.lines = append(b.lines[:from], rest...)
+	b.moveMarks(from, to, len(lines))
 
 	switch {
 	case b.cur >= to:
@@ -297,9 +356,14 @@ func (b *Buffer) Replace(from, to int, lines []Line) {
 
 // Clear empties the buffer, its input included, the current line the end.
 func (b *Buffer) Clear() {
+	b.grown -= len(b.lines)
 	b.lines = nil
 	b.source = nil
 	b.cur = 0
+
+	for _, m := range b.marks {
+		m.Line = 0
+	}
 }
 
 // SetNumber gives line i the number n: RESEQUENCE's, which may make

@@ -154,7 +154,10 @@ func (s *session) direction(way, entSign, cmdSign int) int {
 }
 
 // nkLine runs a command line's commands until the first error, which it
-// returns.
+// returns. On a screen, the window is settled after each command, as
+// VMS's EDT moves it (screen.go; testdata/edt169's W07: after TOP held
+// line 40 at the top, BR 40L scrolled to the buffer's top and then down,
+// leaving line 41 on SET CURSOR's bottom row).
 func (s *session) nkLine(text string) *nkError {
 	s.nk.text = text
 	r := newNKReader(text, s.readBuf)
@@ -165,7 +168,17 @@ func (s *session) nkLine(text string) *nkError {
 			return err
 		}
 
-		if err := s.nkRun(cmd); err != nil {
+		if s.scr != nil {
+			s.scr.noteCursor()
+		}
+
+		err = s.nkRun(cmd)
+
+		if s.scr != nil {
+			s.scr.settle()
+		}
+
+		if err != nil {
 			return err
 		}
 	}

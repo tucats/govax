@@ -202,6 +202,10 @@ type session struct {
 	// nk is the nokeypad engine's state (nkrun.go).
 	nk nkState
 
+	// scr is the screen while a screen mode runs (screen.go), nil
+	// otherwise.
+	scr *screen
+
 	// lead is what goes before EDT's next output, or its next prompt, at
 	// a terminal (output.go): a CR after a line read, CR LF after a read
 	// a Ctrl/C cancelled, nothing once written.

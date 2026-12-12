@@ -465,3 +465,55 @@ func TestClear(t *testing.T) {
 		t.Errorf("after Clear: %d lines, complete %v", b.Len(), b.Complete())
 	}
 }
+
+// TestMarks: a mark keeps to its line as lines go in and out before it,
+// stays on the first of lines put in at it, and goes to the line after
+// those taken out with it.
+func TestMarks(t *testing.T) {
+	t.Parallel()
+
+	b := filled() // 1 to 5
+	m := b.NewMark(2)
+	other := b.NewMark(4)
+
+	check := func(what string, want int) {
+		t.Helper()
+
+		if m.Line != want {
+			t.Errorf("%s: mark at %d, want %d", what, m.Line, want)
+		}
+	}
+
+	b.Insert(0, []string{"a", "b"})
+	check("two put in before", 4)
+
+	b.Insert(4, []string{"c"})
+	check("one put in at it", 4)
+
+	b.Insert(5, []string{"d"})
+	check("one put in after", 4)
+
+	b.Delete(0, 1)
+	check("one taken out before", 3)
+
+	b.Delete(2, 5)
+	check("taken out with it", 2)
+
+	b.Split(2, 0)
+	check("its line split", 2)
+
+	// Its line joined to the one before is taken out.
+	b.Join(1)
+	check("its line joined to the one before", 2)
+
+	b.Replace(0, 1, []Line{{Text: "x"}, {Text: "y"}})
+	check("a line before replaced by two", 3)
+
+	b.DropMark(other)
+	b.Clear()
+	check("cleared", 0)
+
+	if len(b.marks) != 1 {
+		t.Errorf("%d marks kept, want 1", len(b.marks))
+	}
+}
