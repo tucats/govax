@@ -2699,7 +2699,8 @@ The phases:
 - **170** — [keypad mode](PHASE-170%20-%20EDT%20keypad%20mode.md)
   (done 2026-12-12).
 - **171** — [startup files, macros, the journal, and
-  HELP](PHASE-171%20-%20EDT%20startup%20macros%20journal%20help.md).
+  HELP](PHASE-171%20-%20EDT%20startup%20macros%20journal%20help.md)
+  (done 2026-12-12).
 - **172** — [the milestone and
   close-out](PHASE-172%20-%20EDT%20milestone.md).
 

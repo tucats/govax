@@ -140,6 +140,27 @@
 // testdata/edt170's pictures; keypadmode_test.go and keys_test.go test
 // the parts.
 //
+// Phase 171 gives EDT what it reads besides the terminal and the input:
+//
+//   - startup.go finds and runs the startup file (/COMMAND, EDTSYS, then
+//     EDTINI), its lines read as commands through a lineSource that
+//     stands in for the terminal; SET COMMAND transfers to another file,
+//     and SET VERIFY writes each line as it is read (on the screen, on
+//     the command row);
+//   - macro.go is DEFINE MACRO and running a macro, a lineSource over
+//     its buffer, read through the buffer's current line, 64 deep at
+//     most;
+//   - journal.go writes the journal, VMS's form: a record for each line
+//     line mode reads, and for each key the screen reads; recover.go
+//     replays one for /RECOVER, after the startup file;
+//   - help.go is line mode's HELP over the library that the FileSystem
+//     opens (a HelpReader), in EDT's layout, and keypadhelp.go reads the
+//     keypad's diagram and pages from the same library.
+//
+// internal/multitest's TestEDT171Oracle holds the four probe parts of
+// testdata/edt171 to VMS (HELP by its layout, its text govax's own),
+// and TestEDTJournal and TestEDTRecover lose a session and recover it.
+//
 // # Files
 //
 // The FileSystem is RMS's, in internal/dclcmd/edtfiles.go and

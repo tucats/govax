@@ -4174,8 +4174,9 @@ letters it can be shortened to in capitals:
 | `TA`B `A`DJUST n [range] | Moves lines n tab stops right, or left with `-n`. |
 | `C`HANGE [range] [`;`commands] | Enters hardcopy change mode at the range's first line, or where change mode last left the cursor, and runs the nokeypad commands after `;`. |
 | `SE`T, `SH`OW | Settings: below. |
-| `DEF`INE `K`EY, `DEF`INE `M`ACRO | Kept for the screen modes. |
-| `H`ELP | Not yet available: displays a message. |
+| `DEF`INE `K`EY | Gives a key a definition for keypad mode (see [Keypad mode](#keypad-mode)). |
+| `DEF`INE `M`ACRO name | Makes a buffer's lines a command (see [EDT macros](#edt-macros)). |
+| `H`ELP [topic ...] | Displays help on EDT's commands (see [EDT help](#edt-help)). |
 | `EX`IT [file-spec] | Writes `MAIN` to the file and ends EDT. `/SEQUENCE` writes the line numbers. |
 | `QUIT` [`/SAVE`] | Ends EDT without writing the file. |
 
@@ -4191,9 +4192,10 @@ and `SHOW BUFFER` lists the buffers. The other settings are
 and count of lines), `WRAP`, `TAB`, `CASE UPPER|LOWER|NONE` (marks
 capital or small letters with `'`), `TEXT END|PAGE`, `SCREEN` (the
 width), `TERMINAL`, `ENTITY`, `CURSOR`, `LINES`, `PROMPT`, `MODE`,
-`HELP`, and the screen modes' `[NO]AUTOREPEAT`, `[NO]FNF`,
-`[NO]KEYPAD`, `[NO]QUIET`, `[NO]REPEAT`, `[NO]TRUNCATE`, and
-`[NO]VERIFY`. Control characters and 8-bit characters are displayed as
+`HELP` (the help library), `COMMAND` (the startup file), `[NO]VERIFY`
+(whether the commands of a startup file and a macro are displayed), and
+the screen modes' `[NO]AUTOREPEAT`, `[NO]FNF`, `[NO]KEYPAD`,
+`[NO]QUIET`, `[NO]REPEAT`, and `[NO]TRUNCATE`. Control characters and 8-bit characters are displayed as
 symbols such as `<TAB>`, `<ESC>`, and `<A'>`, unless `SET TERMINAL
 EIGHTBIT` is in effect, for 8-bit letters.
 
@@ -4263,9 +4265,11 @@ Ctrl/Y interrupts EDT as it interrupts a program: `CONTINUE` resumes
 it. Three Ctrl/Z in a row at the `*` prompt end EDT, as `QUIT` does.
 In a command procedure, EDT reads its commands, and the lines that
 `INSERT` inserts, from the procedure's lines after the command. EDT
-records each session in a journal file, which has the name of the input
-file and the type `.JOU`. The `/RECOVER` qualifier replays the journal of
-a session that was lost.
+runs a startup file of commands when it starts (see [EDT startup
+files](#edt-startup-files)). It records each session in a journal file,
+and the `/RECOVER` qualifier replays the journal file of a session that
+was lost (see [EDT journal files and
+recovery](#edt-journal-files-and-recovery)).
 
 ###### Hardcopy change mode
 
@@ -4546,6 +4550,214 @@ so to use it as PF1 to PF4, map it in the terminal program:
 The main keyboard's `=`, `/`, and `*` are unchanged by the mapping. The
 same holds for an SSH session to govax, whose keys are the client
 terminal's.
+
+###### EDT startup files
+
+When EDT starts, it runs a startup file of line mode commands before it
+displays the first line. EDT looks for the file in the following order,
+and runs only the first file that it finds:
+
+1. The file that `/COMMAND=file-spec` names. The default file type is
+   `.EDT`, and the default directory is your default directory. If the
+   file doesn't exist, EDT displays `Command file does not exist` and
+   ends. `/NOCOMMAND` runs no startup file.
+2. `SYS$LIBRARY:EDTSYS.EDT`, a startup file for every user of the
+   system, or the file that the logical name `EDTSYS` names. govax
+   supplies no EDTSYS.EDT.
+3. `EDTINI.EDT` in your default directory, or the file that the logical
+   name `EDTINI` names.
+
+EDT reads each line of the file as a line mode command, as if you typed
+it at the `*` prompt:
+
+- A line that starts with `!` is a comment.
+- An empty line moves to the next line and displays it, as RETURN does
+  at the prompt.
+- A command that fails displays its error, and the file continues.
+- `INSERT` with no text inserts the rest of the file's lines.
+- `SET MODE CHANGE` starts the session in change mode when the file
+  ends. `CHANGE` itself displays `Change mode can be entered only from a
+  terminal`.
+- `QUIT` ends EDT.
+
+`SET COMMAND file-spec` in a startup file stops reading that file and
+reads the named file in its place. If the named file doesn't exist, EDT
+ignores the command. At the `*` prompt, `SET COMMAND` only records the
+name. `SHOW COMMAND` displays the name of the startup file as EDT
+opened it. A file that names itself in `SET COMMAND` would run forever,
+so govax stops after 64 transfers with `%EDT-E-CMDLOOP, too many SET
+COMMAND transfers, the startup file ended`.
+
+`SET VERIFY` displays each command of a startup file or a macro as EDT
+reads it, before the output of the command. EDT records none of a
+startup file's commands in the journal file.
+
+This EDTINI.EDT sets the wrap and tab settings, and defines a macro
+(see [EDT macros](#edt-macros)):
+
+```text
+! My settings for EDT
+SET WRAP 72
+SET TAB 4
+FIND =SIGN
+INSERT;INSERT END;Regards, Lee
+DEFINE MACRO SIGN
+FIND =MAIN
+```
+
+```text
+$ EDIT/EDT MEMO.TXT
+    1       Dear Pat,
+*SHOW WRAP
+72
+*SHOW BUFFER
+ SIGN   1       lines
+=MAIN   1*      lines
+ PASTE  No      lines
+*QUIT
+$
+```
+
+###### EDT macros
+
+A macro is a buffer whose lines are line mode commands. `DEFINE MACRO
+name` makes the buffer `name` a macro, and creates the buffer if it
+doesn't exist. To run the macro, type its name in full at the `*`
+prompt, in either case. EDT reads the lines of the buffer one at a time,
+from the first, and runs each one in the current buffer at the current
+line. A command that fails displays its error, and the macro continues.
+
+You can also run a macro from another macro, from keypad mode's COMMAND
+key, and with nokeypad mode's `EXT` command. A macro's name comes before
+EDT's own command names: a macro named `TYPE` runs when you type
+`TYPE`, but `T` and `TY` are still the TYPE command. `CLEAR name`
+deletes the buffer, and the macro with it. Macros can run each other 64
+deep. A macro that runs itself stops there with `%EDT-E-MACRODEPTH,
+macros nested too deeply`, and EDT returns to the `*` prompt.
+
+With the EDTINI.EDT above, the macro SIGN inserts a closing line at the
+end of the buffer:
+
+```text
+$ EDIT/EDT MEMO.TXT
+    1       Dear Pat,
+*SIGN
+*TYPE WHOLE
+    1       Dear Pat,
+    2       The meeting is on Tuesday,
+    3       at ten in the morning.
+    4       Regards, Lee
+[EOB]
+*TYPE =SIGN WHOLE
+    1       INSERT END;Regards, Lee
+[EOB]
+*SET VERIFY
+*SIGN
+INSERT END;Regards, Lee
+
+*QUIT
+$
+```
+
+###### EDT journal files and recovery
+
+EDT records what you type in a journal file while you edit. The journal
+file has the name of the input file and the file type `.JOU`, and EDT
+creates it in your default directory, a new version for each session.
+`/JOURNAL=file-spec` chooses another name. `/NOJOURNAL` and
+`/READ_ONLY` write no journal file.
+
+`EXIT` and `QUIT` delete the journal file of the session. `EXIT/SAVE`
+and `QUIT/SAVE` keep it, and so do three Ctrl/Z at the `*` prompt. If
+the session ends in any other way, for example when the line is lost or
+when you stop EDT after Ctrl/Y, the journal file stays.
+
+To recover the session, type the EDIT command again and add `/RECOVER`.
+EDT runs the startup file, and then replays the journal file against
+the input file:
+
+- In line mode, EDT displays each command as it replays it, with the
+  output of the command.
+- A session in the screen modes is replayed on the screen, and EDT then
+  draws the screen again.
+- A replayed `QUIT/SAVE` or `EXIT` isn't carried out.
+
+When the replay ends, you continue editing, and EDT adds to the same
+journal file. If there is no journal file, EDT displays
+`%EDT-F-OPENIN` and ends. EDT doesn't check that the journal file
+belongs to the input file, so the input file must be unchanged since
+the session that was lost.
+
+```text
+$ EDIT/EDT MEMO.TXT
+    1       Dear Pat,
+*SUBSTITUTE/Tuesday/Wednesday/ WHOLE
+    2       The meeting is on Wednesday,
+1 substitution
+*SIGN
+*
+ Interrupt
+
+$ STOP
+$ DIRECTORY *.JOU
+
+Directory SYS$SYSDEVICE:[WORK]
+
+MEMO.JOU;1
+
+Total of 1 file.
+$ EDIT/EDT/RECOVER MEMO.TXT
+SUBSTITUTE/Tuesday/Wednesday/ WHOLE
+    2       The meeting is on Wednesday,
+SIGN
+[EOB]
+*EXIT
+SYS$SYSDEVICE:[WORK]MEMO.TXT;2 4 lines
+$
+```
+
+The journal file is a text file, with a record for each line that you
+typed, so you can read it and edit it. In the screen modes, each key is
+a record of its own. EDT also replays a line mode journal file that the
+VMS EDT wrote.
+
+###### EDT help
+
+`HELP` displays help on EDT's commands, from the help library
+`SYS$HELP:EDTHELP.HLB`. `HELP` alone describes HELP and lists the
+topics. `HELP topic subtopic` narrows the help to a subtopic. You can
+abbreviate a topic, and `*` matches every topic at its level. A `;`
+ends the topics, so that another command can follow. `SET HELP
+file-spec` chooses another help library, `SET HELP` alone returns to
+EDTHELP.HLB, and `SHOW HELP` displays the name of the library. The
+topics are those of the VMS EDT, and the text is govax's own.
+
+```text
+*HELP SET WRAP
+
+SET
+
+WRAP
+
+Breaks lines as you type in keypad and nokeypad modes.
+
+    SET WRAP n
+    SET NOWRAP
+
+When a word that you type goes past column n, EDT moves it to a new
+line. FILL fills lines to n columns. SET NOWRAP, the default, breaks no
+lines.
+
+*
+```
+
+In the screen modes, HELP's lines scroll up from the foot of the
+screen, and `Press return to continue` waits for a key. In keypad mode,
+PF2 displays the keypad diagram and the help for each key (see [Keypad
+mode](#keypad-mode)). The diagram and the help for the keys are the
+`KEYPAD VT100` topic of the help library. In hardcopy change mode,
+`HELP` displays the diagram of the `KEYPAD VT52` topic. With a library
+that has no keypad topic, PF2 displays `No help available for that key`.
 
 ##### EDIT/HOST
 

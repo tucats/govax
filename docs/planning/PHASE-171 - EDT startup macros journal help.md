@@ -1,6 +1,6 @@
 # Phase 171 — EDT: startup files, macros, the journal, and HELP
 
-**Status:** planned 2026-12-11; subtasks 1 to 7 done 2026-12-12.
+**Status:** planned 2026-12-11; done 2026-12-12.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -90,6 +90,7 @@ Rewritten 2026-12-12 from the probe's run (Decisions 1 to 12).
    a mechanism it describes moves, DEVIATIONS.md's unconfirmed rules and
    Phase 166's Decision 19 resolved, CLAUDE.md and PLAN.md at the end.
    No `SYS$LIBRARY:EDTSYS.EDT` is shipped: the simh VAX has none (S01).
+   (done 2026-12-12)
 
 ## The survey (subtask 1, 2026-12-12)
 
@@ -731,7 +732,9 @@ fixed in the subtask: EXT's output on the screen, SET VERIFY on the
 screen, HELP's video on the screen, RENAME's relative output directory,
 DIRECTORY's `/EXCLUDE` of an empty type, and DCL's IVVERB segment, as
 well as EXIT's `$STATUS` and facility 133's name. Subtask 8, the
-documents, is next.
+documents, is done, and with it the phase: USERS-GUIDE.md has EDT's
+startup files, macros, journal files and recovery, and help, with
+examples run on govax. Phase 172, the milestone and close-out, is next.
 
 Unconfirmed in subtask 2, and listed in DEVIATIONS.md:
 
@@ -1099,3 +1102,21 @@ Unconfirmed in subtask 7:
     VAX's lost sessions left; R06's cursor a row higher after the
     replay, govax's journal holding the last key, UP (Decision 6).
   - Subtask 7 done.
+- Subtask 8, the documents.
+  - USERS-GUIDE.md's EDT section: the command table's DEFINE KEY,
+    DEFINE MACRO, and HELP rows (the last two had said "kept" and "not
+    yet available"); the settings list's COMMAND and `[NO]VERIFY` (not a
+    screen setting); and four new sections, "EDT startup files", "EDT
+    macros", "EDT journal files and recovery", and "EDT help", written
+    to `docs/planning/STYLE-GUIDE.md`. Their examples (an EDTINI.EDT
+    that defines a macro, SET VERIFY, a session lost by Ctrl/Y and STOP
+    and recovered, HELP SET WRAP) were run on govax at a driven console
+    and copied from its output, the escape sequences left out.
+  - `internal/edt/doc.go` describes `startup.go`, `macro.go`,
+    `journal.go`, `recover.go`, `help.go`, and the oracle.
+    VAX-VMS-INTERNALS.md describes nothing this phase moved. DEVIATIONS.md
+    already had Phase 166's Decision 19 resolved (subtask 5) and the
+    phase's unconfirmed rules (subtasks 2 to 7).
+  - CLAUDE.md: Phase 171 done, Phase 172 next; `internal/edt`'s entry
+    names the phase's files and `TestEDT171Oracle`. PLAN.md: 171 done.
+  - Subtask 8 done, and the phase with it.
