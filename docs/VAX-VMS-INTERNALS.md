@@ -4728,7 +4728,12 @@ stops the machine. Writes are formatted as they are queued: a newline
 becomes CR LF, a tab becomes spaces to the next stop, and a character
 past the width starts a new row with WRAP, unless the write has
 `IO$M_NOFORMAT` or the terminal is PASTHRU. The cursor's column is kept
-across writes and echo, so that a read's prompt knows where it starts.
+across writes and echo, so that a read's prompt knows where it starts. It
+counts characters, not cursor moves: an escape sequence takes no column,
+but one that moves the cursor (`ESC [5;1H`) isn't followed. A full-screen
+program that addresses its rows therefore writes them unformatted, as
+EDT's screen does (`Environment.WriteOutputRaw`), or the driver would
+wrap a row where it believes column 80 is.
 Once a read has a key in its line, a write waits until the read ends, as
 the Internals book has it (section 19.4), unless it breaks through
 (`IO$M_BREAKTHRU`) or the read echoes nothing. Who waits depends on the

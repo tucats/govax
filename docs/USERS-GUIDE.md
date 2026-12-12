@@ -4121,12 +4121,14 @@ receives `%DCL-W-IVQUAL` for the others. `/READONLY`, the old name of
 ##### EDT
 
 govax's EDT is being built in stages, VMS 7.1's EDT V3.12 its model.
-In this version, EDT works in line mode: it shows the first line of the
-file, and reads commands at its `*` prompt. At a hardcopy terminal, or
-after `SET TERMINAL HCPY`, `CHANGE` enters hardcopy change mode, where
-the nokeypad commands edit by character, word, and line (below). Its
-screen and its keypad, which `CHANGE` starts at a VT100 or VT52, are
-not yet available; there `CHANGE` answers `Unrecognized command`.
+EDT starts in line mode: it shows the first line of the file, and reads
+commands at its `*` prompt. `CHANGE` enters change mode, where the
+nokeypad commands edit by character, word, and line (below). At a
+VT100 after `SET NOKEYPAD`, change mode is a screen: [nokeypad mode on
+the screen](#nokeypad-mode-on-the-screen). At a hardcopy terminal, or
+after `SET TERMINAL HCPY`, it is hardcopy change mode, a line at a time.
+Keypad mode, the default at a VT100, and change mode at a VT52 are not
+yet available; there `CHANGE` answers `Unrecognized command`.
 
 A command acts on a range of lines, in a buffer. A range is one of:
 
@@ -4316,9 +4318,8 @@ group of commands: `2(DW L)`.
 `REF`, `TOP`, `SHL`, and `SHR` change only a screen, and `XLATE`
 passes text to a calling program, which EDT run from DCL hasn't. `DEFK`
 asks for a key to define: until the keypad is available, no key can be
-defined, and the key is read as a line's first character. `HELP` reads
-keys the same way, until the space bar, and displays line mode `HELP`'s
-message.
+defined. `HELP` reads keys until the space bar, and displays line mode
+`HELP`'s message.
 
 ```text
 $ EDIT/EDT MEMO.TXT
@@ -4352,6 +4353,78 @@ C*EX
 DUA1:[WORK]MEMO.TXT;2 5 lines
 $
 ```
+
+###### Nokeypad mode on the screen
+
+At a VT100, after `SET NOKEYPAD`, `CHANGE` clears the screen and shows
+the buffer in a window: the top rows of the page, as many as `SET
+LINES` says (the page less two, 22 on a 24-line terminal). The cursor
+is on the current line, which `CHANGE` puts on `SET CURSOR`'s top row.
+The page's last two rows are the command row and the message row.
+
+Commands are typed on the command row in reverse video, and run when
+RETURN is pressed. The same nokeypad commands as hardcopy change mode
+are accepted, and a line holds any number of them. DELETE erases the
+last character typed, and Ctrl/U the whole line. Any other control
+character goes into the line, shown as `^` and its letter, so Ctrl/Z
+doesn't return to line mode here; `EX` does. The arrow keys move the
+cursor at once when nothing has been typed. UP and DOWN keep the
+column the cursor started in. A command that fails rings the bell
+and displays its error on the message row, which the next key clears
+(`SET QUIET` drops the bell).
+
+After this command line, `2L S/Tuesday/Wednesday/` and then `EL`
+typed, the screen of a short memo is:
+
+```text
+Dear Pat,
+
+The meeting is on Wednesday,
+in the second floor room.
+
+Regards, Lee
+[EOB]
+   (rows 8 to 22 empty)
+EL
+```
+
+The window moves as the cursor does. When the cursor goes below `SET
+CURSOR`'s bottom row (row 15 of 22, by default) the window scrolls down
+to keep it there, and above its top row (row 8) the window scrolls up.
+Near the buffer's ends the window stops: it never starts above the
+buffer's first line, and `[EOB]` is never above its last row. `SET CURSOR
+top:bottom` sets the two rows, counted from 0, and `SET LINES n` the
+window's height (it pulls `SET CURSOR`'s rows in to fit). `TOP` puts
+the current line at the window's top, when the lines below it fill the
+window, and keeps it there while the cursor moves within the window. `SHL` and `SHR` shift the view 8 columns left
+or right, and `REF` draws the screen again.
+
+A line wider than the screen shows its first columns and a diamond (◆)
+in the last one. Under `SET NOTRUNCATE` a long line goes on to the rows
+below, each beginning with the diamond. `SET SCREEN 132` at a terminal
+80 or 132 columns wide switches it to 132 columns.
+
+`I` or `R` alone, without `^Z`, starts the insert state: `I` stays on
+the command row, and each key typed goes into the text at the cursor.
+RETURN splits the line, DELETE erases the character before the cursor,
+and TAB inserts a tab. Ctrl/Z ends the insert state. Under `SET WRAP
+n`, a line the insert left longer than `n` columns is broken after its
+last blank before the cursor.
+
+`EXT` runs line mode commands. One line of what they display goes on
+the message row. More lines scroll up the whole screen, then `Press
+return to continue` waits for any key, and the window is drawn again.
+
+Ctrl/C while a line is being typed stops it: EDT displays `Aborted by
+CTRL/C` when RETURN is pressed, and doesn't run the line. At an empty
+command line, the next key is ignored and EDT displays `CTRL/C ignored`.
+In the insert state, the keys go on into the text. After Ctrl/Y and
+`CONTINUE`, DCL's lines stay on the screen until `REF`.
+
+`EX` returns to line mode, the current line the cursor's line. `QUIT`
+ends EDT without writing the file, and `EXT EXIT` writes it and ends
+EDT. The screen keeps the terminal's size: at 132 by 50 the window is 48
+rows and `SET CURSOR` 16:32.
 
 ##### EDIT/HOST
 

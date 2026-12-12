@@ -27,7 +27,8 @@
 //
 // A Terminal reads a line after a prompt (ReadLine) and writes EDT's
 // output as it is (Write), line mode's CRs and escape sequences included
-// (output.go has its rules). At a terminal the
+// (output.go has its rules). At a terminal that can, it reads a key at a
+// time (KeyReader), and writes the screen unformatted (RawWriter). At a terminal the
 // prompt is written and the line typed is read; in a command procedure
 // the line is the procedure's next one, and no prompt is written. A read
 // can end five ways (InputKind): a line; the input's end (Ctrl/Z at a
@@ -91,15 +92,30 @@
 //     DEFK, HELP); output.go's cursorText shows the line with the
 //     cursor's character in brackets.
 //
-// CHANGE at a VT100 or VT52 starts the screen modes, Phase 169's.
-// screen.go is the screen manager: the window over the buffer's screen
-// rows (its top a buffer.Mark), the rules that move it after each
-// command, the frame with the command and message rows, and drawing by
-// the rows that differ; screenrows.go lays a line out as the screen shows
-// it, truncated with the diamond or wrapped.
 // This package's TestProbeSessions replays testdata/edt168's captures
 // through Run, byte for byte, and internal/multitest's TestEDT168Oracle
 // holds the whole system to them.
+//
+// Phase 169 gives nokeypad mode its screen, which CHANGE starts at a
+// VT100 under SET NOKEYPAD (keypad mode, the default, is Phase 170's):
+//
+//   - screen.go is the screen manager: the window over the buffer's
+//     screen rows (its top a buffer.Mark), the rules that move it after
+//     each command line (and after each command while TOP holds it), the
+//     frame with the command and message rows, and drawing by the rows
+//     that differ, written unformatted where the Terminal is a RawWriter;
+//     screenrows.go lays a line out as the screen shows it, truncated
+//     with the diamond or wrapped;
+//   - screenmode.go is the loop: the command line read a key at a time
+//     from a KeyReader and echoed on the command row, the arrows, the
+//     insert state of I and R, EXT's output and "Press return to
+//     continue", Ctrl/C and Ctrl/Y, and the ways out (EX, QUIT, EXT
+//     EXIT). Line mode's output during a command line is kept by write
+//     and shown as the message row or a page of output.
+//
+// internal/multitest's TestEDT169Oracle holds the screens to
+// testdata/edt169's pictures; screenmode_test.go takes the probe's cases
+// through Run.
 //
 // # Files
 //

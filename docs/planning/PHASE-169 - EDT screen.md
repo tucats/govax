@@ -1,7 +1,7 @@
 # Phase 169 — EDT: the screen
 
-**Status:** begun 2026-12-12. Subtasks 1 to 8 are done, and the
-probe's three parts have been run and read.
+**Status:** done 2026-12-12, all nine subtasks; the author's hands-on
+check ("Where things stand") is to be logged when run.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -124,7 +124,7 @@ while other processes run.
 9. **Documents and a hands-on check**: USERS-GUIDE.md's nokeypad
    screen, doc.go, CLAUDE.md's map, DEVIATIONS.md for what stays
    unconfirmed, and a checklist for the author at a real terminal
-   (sizes, a resize between sessions, 132 columns).
+   (sizes, a resize between sessions, 132 columns). (done 2026-12-12)
 
 ## The survey (subtask 1, 2026-12-12)
 
@@ -897,31 +897,55 @@ The phase goes on without it, what it would settle marked unconfirmed.
 
 ## Where things stand
 
-Subtask 1 is done: the survey, the probe's two parts read, the
-decisions above, and subtasks 2 to 9 rewritten. `edt169c.script`, a
-third part for what the two left open, waits for its run; the phase
-goes on without it. SECT scales with the page (Decision 12, the
-author's choice). Subtask 2, key reads, is done: EDT's Terminal may be
-a `KeyReader`, which a driven terminal is. The third part's capture is
-read ("The third part's run"), and Decisions 2, 4, 6, 7, 13, and 14
-updated from it. What stays unconfirmed: what ends TOP's hold (REF,
-EXT, a scroll down), and C07's `-L` within a wrapped line, which
-scrolled three rows where the rule scrolls one. Subtask 3, termscript's
-`SET SIZE`, is done. Subtask 4, the screen manager, is done: the
-window's rule applies after each command (Decision 2, refined from
-W07). Subtask 5, nokeypad mode on the screen, is done: CHANGE at a
-VT100 under SET NOKEYPAD is the screen, at govax's terminals and in
-`Run`'s tests. EXT's longer output and Ctrl/C are subtask 7's; until
-then "Press return to continue" is shown plainly, and a Ctrl/C read is
-dropped. Subtask 6, the screen's settings at any size, is done: SET
-LINES pulls SET CURSOR in as VMS does (7:7), and a terminal resized
-under EDT gets a window of its new page. Subtask 7, EXT's output,
-Ctrl/C, Ctrl/Y, and refresh, is done; govax's driver's Cancel notice
-at a key read differs from VMS's in the rows before EDT's redraw
-(unconfirmed, for subtask 9's DEVIATIONS.md). Subtask 8, the oracle, is
-done: 16 of the 26 cases match VMS in every picture, and the rest
-differ only where the oracle says why. Subtask 9, the documents and a
-hands-on check, is next.
+The phase is done: CHANGE at a VT100 under SET NOKEYPAD is VMS's
+nokeypad screen, at any terminal size, held to the probe's pictures by
+`TestEDT169Oracle` (16 of 26 cases match in every picture; the rest
+differ only where the oracle lists why). What stays different or
+unconfirmed is DEVIATIONS.md's "[Phase 169] EDT's screen": the window's
+rule beyond the five lines that show it and C07's `-L`, what ends TOP's
+hold, SHOW BUFFER's read-ahead, the driver's Cancel and Interrupt
+notices, and govax's choices for what the run didn't try.
+
+Follow-ups:
+
+- Phase 170 (keypad mode) uses the screen as it stands, and scales
+  SECT (Decision 12).
+- A probe could settle the window's rule (lines with BR under and
+  without TOP's hold), SHOW BUFFER's read-ahead, and the driver's rule
+  for a notice's CR or CR LF.
+
+**The author's hands-on check** (at a real terminal; log the result
+here):
+
+1. At an 80 × 24 terminal window, at the single-user console: `EDIT/EDT`
+   a file of 40 lines or more, `SET NOKEYPAD`, `CHANGE`. The window fills
+   rows 1 to 22, rows 23 and 24 are empty, and the cursor is on line 1.
+2. Type `30L` and RETURN: the command echoes in reverse video on row 23,
+   and line 31 lands on row 15. Type `XYZ`: the bell, and "Invalid
+   subcommand" on row 24, cleared by the next key. Try DELETE and Ctrl/U
+   on a typed line, and the arrow keys.
+3. `I`, RETURN, some text, RETURN, TAB, DELETE, Ctrl/Z: the text goes in
+   as typed, `I` stays on row 23 until Ctrl/Z.
+4. `EXT SHOW BUFFER`: two lines, "Press return to continue", any key
+   draws the window again.
+5. Type `4C`, Ctrl/C, then RETURN: "Aborted by CTRL/C" flashes and the
+   line isn't run. Ctrl/Y, then `CONTINUE`: DCL's lines stay until `REF`.
+6. `EX` (back to `*`), `CHANGE`, then `QUIT`: DCL's prompt on the last
+   row, the terminal's keypad and modes as they were (type at DCL, use
+   the arrows for recall).
+7. Resize the window to about 100 × 30 between sessions, `EDIT/EDT`
+   again: `SHOW SCREEN` shows 100, and on the screen the window is 28
+   rows, `EXT SHOW CURSOR` 9:18.
+8. Resize during a session: the window follows, the command row on the
+   page's next to last row.
+9. 132 columns: at an 80-column window, `EXT SET SCREEN 132` on the
+   screen (the terminal must allow DECCOLM; in xterm, "Allow 80/132
+   column switching"), a long line shown to column 132, then `EXT SET
+   SCREEN 80` and `QUIT`. The terminal is back at 80 columns.
+10. The same at an SSH session's terminal (multiuser govax).
+11. A long line: the diamond (◆) in column 80; `EXT SET NOTRUNCATE`
+    wraps it with `◆ ` at each row's start. This needs the terminal's
+    DEC special graphics; a terminal without them shows a backquote.
 
 ## Progress log
 
@@ -1241,3 +1265,21 @@ hands-on check, is next.
     132-column line whole, the command and message rows 49 and 50, SET
     CURSOR 16:32, and at 100 × 30, 9:18 and rows 29 and 30.
   - testdata/edt169's README has the oracle's section.
+- Subtask 9 done: the documents.
+  - USERS-GUIDE.md: EDT's introduction says what CHANGE is where, and a
+    new section, "Nokeypad mode on the screen", covers the window, the
+    command row, the scrolling rules and SET CURSOR, SET LINES, TOP,
+    SHL, SHR, REF, long lines, SET SCREEN 132, the insert state and SET
+    WRAP, EXT's output, Ctrl/C and Ctrl/Y, and the ways out, with a
+    screen from a run (`2L S/Tuesday/Wednesday/`, then `EL` typed).
+    DEFK's and HELP's paragraph no longer says they read a line.
+  - doc.go: the Terminal's KeyReader and RawWriter, and Phase 169's
+    files. CLAUDE.md: the phase done, Phase 170 next; the map's EDT entry
+    names RawWriter and the oracle. PLAN.md: 169 done.
+    VAX-VMS-INTERNALS.md: the output queue's column doesn't follow
+    cursor moves, so a full-screen program writes unformatted.
+  - DEVIATIONS.md: a "[Phase 169] EDT's screen" entry, and the Phase
+    168 entry's items Phase 169 resolved marked so (key reads, CHANGE
+    at a VT100 under SET NOKEYPAD, V's column on the screen).
+  - The author's checklist is in "Where things stand", to be logged
+    when run.

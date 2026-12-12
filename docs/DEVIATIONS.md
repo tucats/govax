@@ -3737,11 +3737,13 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     rest.
   - **DEFK and HELP read a line, not a key**, until Phase 169 gives EDT key reads:
     the line's first character is the key, an empty line Return, and the rest is
-    typed ahead for the next `C*` prompt. HELP's pages are line mode HELP's message
+    typed ahead for the next `C*` prompt. *(Resolved in Phase 169: at a terminal
+    they read a key.)* HELP's pages are line mode HELP's message
     until Phase 171 gives it the help library, nor does leaving HELP write VMS's
     sequence (`<SI><ESC>G<ESC>H`). X01, Y06, and Z06 are listed as differing.
   - **CHANGE at a VT100 or VT52** is "Unrecognized command" until Phase 169 gives
-    the screen; only hardcopy change mode runs.
+    the screen; only hardcopy change mode runs. *(Resolved in Phase 169 for a VT100
+    under SET NOKEYPAD; keypad mode is Phase 170's, and a VT52 is still refused.)*
   - **Words**: D, R, CUT, and APPEND with W going forward from the blanks after a
     word start at the cursor (from inside a word they take the whole word, Z01);
     backward from inside a word they take from the word's start to the cursor.
@@ -3751,7 +3753,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **The parser**: what follows a top-level `)` is ignored; an error inside a
     repeat group stops it before any of it runs; a bad name after `=` is "Invalid
     subcommand".
-  - **Entities**: V's column counts characters, not display columns; EL from the
+  - **Entities**: V's column counts characters, not display columns *(on the
+    screen, Phase 169 made it the shown column, from its L02; hardcopy change mode
+    still counts characters)*; EL from the
     last terminator goes to `[EOB]`; BPAGE errs only from the top.
   - **The column back from line mode** is lost when a line mode range reached the
     buffer's end (seen for TYPE only); each buffer keeps its own column.
@@ -3761,4 +3765,50 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     repeats it; SET SCREEN under HCPY writes no sequence in line mode either, and
     leaving EDT at a hardcopy terminal writes none; SHOW KEY's preset keys come
     back with SET TERMINAL VT100 as the defaults.
+- **Status**: open.
+
+### [Phase 169] EDT's screen
+
+- **Where**: `internal/edt` (`screen.go`, `screenrows.go`, `screenmode.go`);
+  `internal/dclcmd/edt.go`; corevms's key reads and `WriteOutputRaw`. The phase is
+  `docs/planning/PHASE-169 - EDT screen.md`; its probe ran on VMS 7.1
+  (`testdata/edt169`, three captures of screen pictures), held by multitest's
+  `TestEDT169Oracle`, which lists the cases that differ.
+- **What**: differences from VMS 7.1's EDT, and rules chosen and unconfirmed:
+  - **The window's rule** (Decision 2) is applied after each command line, and
+    after each command while TOP's hold lasts: what five lines of the probe show,
+    two of them typed under the hold. C07's `-L` within a wrapped line scrolled
+    three rows where the rule scrolls one, which no rule from the run explains.
+    What ends TOP's hold beyond a move past the window (REF, EXT, a scroll down)
+    is unconfirmed: govax ends it whenever the window moves.
+  - **SHOW BUFFER's count of lines read**: on the screen VMS's EDT reads further
+    ahead than govax (44 lines for a window of 22), by a rule the run doesn't
+    show.
+  - **The driver's Cancel and Interrupt notices** at EDT's key read: VMS's began
+    with CR or CR LF by a rule the run doesn't show (CR with a line typed, CR LF
+    at an empty one), and ended with CR LF. govax's driver begins by its cursor's
+    column and leaves a blank row after. Only the rows before EDT's redraw differ,
+    and govax doesn't copy VMS's rows a row off after them (Decision 14).
+  - **Drawing**: govax draws the rows that differ, and scrolls with the region;
+    it never uses a VT102's insert and delete line, so SET TERMINAL EDIT changes
+    nothing drawn (VMS used them, on the probe's VT100 too). The screen is
+    written unformatted (`IO$M_NOFORMAT`); VMS's EDT ends its rows with CR LF
+    instead, and its driver wrapped a long line of EXT's output by its own count
+    of the columns, escape sequences counted, where govax's isn't wrapped.
+  - **Lines**: a symbol (`<ESC>`) the diamond or the left edge cuts is blanks;
+    a symbol is broken across a wrapped line's rows; SHL and SHR don't shift
+    lines under NOTRUNCATE. On the screen V's column within a tab or a symbol
+    lands on that character.
+  - **The command line**: an escape sequence other than an arrow's (a keypad
+    key's) does nothing there; any key, Ctrl/C and Ctrl/Y too, ends "Press
+    return to continue". DEFK's and HELP's prompts go on the message row.
+  - **Settings given with EXT**: SET KEYPAD, and SET TERMINAL VT52 or HCPY, take
+    effect at the next CHANGE. SET CURSOR typed with its top equal to its bottom
+    is refused, as the manual says, though SET LINES can pull it to 7:7.
+  - **Leaving**: after a Ctrl/C read on the screen, QUIT's and EXT EXIT's leaving
+    begins with CR LF (M01, C05); after EX govax writes CR (unconfirmed).
+  - **Sizes**: the window follows a terminal resized under EDT (the page less two
+    rows, SET CURSOR pulled in), where VMS's EDT reads the page once. At a
+    terminal neither 80 nor 132 columns wide EDT sends no DECCOLM, and the screen
+    is the narrower of SET SCREEN and the terminal (Decision 12).
 - **Status**: open.

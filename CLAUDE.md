@@ -46,8 +46,9 @@ was planned 2026-12-11; Phase 166's doc has the plan and decisions.
 Phase 166 (the core: EDIT/EDT, the buffer model, files in and out, line
 mode's frame with TYPE, INSERT, EXIT, and QUIT) was done 2026-12-11,
 Phase 167 (line mode, every command but CHANGE) the same day, and
-Phase 168 (nokeypad commands and hardcopy change mode) the same day;
-Phase 169 (the screen) is next.
+Phase 168 (nokeypad commands and hardcopy change mode) the same day, and
+Phase 169 (the screen: nokeypad mode at a VT100) on 2026-12-12; Phase
+170 (keypad mode) is next.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
@@ -259,13 +260,16 @@ this is the map.
   writes through a `Terminal` and a `FileSystem` its caller gives it
   (`dclcmd/edt.go`, `dclcmd/edtfiles.go` over `rms/edtfile.go`). At a
   driven terminal the Terminal is a `KeyReader` too: one key at a time,
-  unechoed (corevms's `ReadTerminalKey`, ttline's `Params.Key`, Phase 169).
+  unechoed (corevms's `ReadTerminalKey`, ttline's `Params.Key`, Phase 169),
+  and a `RawWriter`, the screen written unformatted (`IO$M_NOFORMAT`,
+  `CommandIO.WriteTerminalRaw`, corevms's `WriteOutputRaw`).
   `internal/edt/buffer` is its buffer model (buffers, lines, EDT's line
   numbers). Held to `testdata/edt166`, `testdata/edt167`, and
   `testdata/edt168` by multitest's `TestEDT166Oracle`,
   `TestEDT167Oracle`, and `TestEDT168Oracle`; `internal/edt`'s
   `TestProbeSessions` replays edt168's captures through `Run` byte for
-  byte.
+  byte. The screen (`screen.go`, `screenmode.go`) is held to
+  `testdata/edt169`'s pictures by `TestEDT169Oracle`.
 - `internal/hostpty` — a host program on a host pseudo-terminal (macOS, Linux; Phase
   147): EDIT's editor for an SSH session, which sshline's line relays. A leaf.
 - `internal/ttline` — the terminal driver's line editing, a leaf: keys in, the edited
