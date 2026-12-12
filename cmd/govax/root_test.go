@@ -69,7 +69,7 @@ func TestMakeRoot(t *testing.T) {
 	root := filepath.Join(dir, "deep", "test_root")
 
 	var out bytes.Buffer
-	if err := makeRoot(&out, root, profileDir); err != nil {
+	if err := makeRoot(&out, root, profileDir, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -89,7 +89,7 @@ func TestMakeRoot(t *testing.T) {
 
 	out.Reset()
 
-	if err := makeRoot(&out, root, profileDir); err != nil || out.Len() != 0 {
+	if err := makeRoot(&out, root, profileDir, nil); err != nil || out.Len() != 0 {
 		t.Errorf("second start: %v, said %q", err, out.String())
 	}
 
@@ -98,7 +98,7 @@ func TestMakeRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	err = makeRoot(&out, file, profileDir)
+	err = makeRoot(&out, file, profileDir, nil)
 	if err == nil {
 		t.Fatal("a file as the root was taken")
 	}
@@ -124,5 +124,26 @@ func TestStartupFailure(t *testing.T) {
 
 	if !strings.HasPrefix(out.String(), `%GOVAX-F-ROOTFAIL, host root directory "/x/y_root" can't be made`) {
 		t.Errorf("shown %q", out.String())
+	}
+}
+
+// TestRootFailureHostError: a host error under ROOTFAIL is RMS's
+// condition, never Go's text.
+func TestRootFailureHostError(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "f"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	err := makeRoot(&bytes.Buffer{}, filepath.Join(dir, "f", "x_root"), filepath.Join(dir, "p"), nil)
+	if err == nil {
+		t.Fatal("a root under a file was made")
+	}
+
+	text := err.Error()
+	if !strings.Contains(text, "\n-RMS-") || strings.Contains(text, "not a directory:") {
+		t.Errorf("said %s", text)
 	}
 }

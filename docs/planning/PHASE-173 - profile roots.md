@@ -185,7 +185,8 @@ the working directory, as a shell's are, and so are the search paths
    in it; the key in `configKeys` and HELP CONFIGURATION KEYS; tests
    (done 2026-12-12).
 3. The move: the default profile's files moved from `~/.govax`
-   (Decisions 4 and 5), `ROOTMOVED`, `ROOTNOTMOVED`, `ROOTBUSY`; tests.
+   (Decisions 4 and 5), `ROOTMOVED`, `ROOTNOTMOVED`, `ROOTBUSY`; tests
+   (done 2026-12-12).
 4. Relative paths from the root, and the printers' queue directories
    named for the profile (Decisions 7 and 8, the author's answers).
 5. The documents: USERS-GUIDE.md (configuration, the system volume,
@@ -210,3 +211,16 @@ the working directory, as a shell's are, and so are the search paths
   and `--profile alpha` made `alpha_root` with its container and SYSUAF,
   and said ROOT once. The author answered both questions the same day;
   the answers are Decisions 7 and 8 and a new subtask 4.
+- **2026-12-12** — Subtask 3: `cmd/govax/rootmove.go`. `rootFiles` is
+  the survey's table; `rootSource.files` takes those the default profile
+  took by default and that are in `~/.govax`, `hold` tries the system
+  container's and the queue manager's locks (ROOTBUSY, and no root,
+  when either is held), and `move` renames each (a copy and a delete
+  when the rename fails, as across file systems), deleting its empty
+  lock files. A first draft's ROOTNOTMOVED showed Go's text in a
+  `-GOVAX-I-REASON` line (`rms.ExplainOwn` turns a host error RMS has no
+  condition for into a Reason); `rms.Explain` gives RMS's condition, and
+  `rootFailure` does the same. Checked by hand with `HOME` a scratch
+  directory holding an old-style `.govax` (a container, SYSUAF, its lock
+  file, a history): the first start said ROOT and three ROOTMOVED and
+  ran on the moved files; the second said nothing.

@@ -34,6 +34,10 @@ import (
 // rootKey is the configuration key that names a profile's root.
 const rootKey = "vax.root"
 
+// defaultProfileName is the default profile's name, gopackages' when
+// --profile names none.
+const defaultProfileName = "default"
+
 // rootSuffix follows the profile's name in a root's default name.
 const rootSuffix = "_root"
 
@@ -135,7 +139,14 @@ func ensureRoot(out io.Writer) error {
 		return startupFailure(out, vmserrors.Wrap(vmserrors.GOVAX_ROOTFAIL, err, rms.QuoteHost(settings.Get(rootKey))))
 	}
 
-	if err := makeRoot(out, path, profileDir); err != nil {
+	// The default profile's new root takes the system that was in the
+	// profile directory before there were roots (rootmove.go).
+	var from *rootSource
+	if settings.ProfileName == defaultProfileName {
+		from = &rootSource{dir: profileDir, setting: settings.Get}
+	}
+
+	if err := makeRoot(out, path, profileDir, from); err != nil {
 		return startupFailure(out, err)
 	}
 
@@ -146,8 +157,10 @@ func ensureRoot(out io.Writer) error {
 
 // makeRoot makes the root at path, unless a directory is there already,
 // and announces it on out. profileDir is the profile directory, where
-// the lock that keeps two starts from both making it is.
-func makeRoot(out io.Writer, path, profileDir string) error {
+// the lock that keeps two starts from both making it is. from, if not
+// nil, is where the new root's files come from: they are moved into it,
+// unless a running govax holds them, when no root is made (ROOTBUSY).
+func makeRoot(out io.Writer, path, profileDir string, from *rootSource) error {
 	if made, err := rootExists(path); made || err != nil {
 		return err
 	}
@@ -169,11 +182,28 @@ func makeRoot(out io.Writer, path, profileDir string) error {
 		return err
 	}
 
+	var files []rootFile
+
+	if from != nil {
+		files = from.files()
+
+		held, err := from.hold(files)
+		if err != nil {
+			return err
+		}
+
+		defer closeLocks(held)
+	}
+
 	if err := os.MkdirAll(path, rootDirMode); err != nil {
 		return rootFailure(path, err)
 	}
 
 	fmt.Fprintln(out, "%"+vmserrors.New(vmserrors.GOVAX_ROOT, rms.QuoteHost(path)).Error())
+
+	if from != nil {
+		from.move(out, path, files)
+	}
 
 	return nil
 }
@@ -198,7 +228,12 @@ func rootExists(path string) (bool, error) {
 // rootFailure is GOVAX-F-ROOTFAIL for the root at path, with why on its
 // second line: a Reason as it is, a host error as RMS's condition.
 func rootFailure(path string, why error) error {
-	return vmserrors.Wrap(vmserrors.GOVAX_ROOTFAIL, rms.ExplainOwn(why, true), rms.QuoteHost(path))
+	var reason vmserrors.Reason
+	if !errors.As(why, &reason) {
+		why = rms.Explain(why, true)
+	}
+
+	return vmserrors.Wrap(vmserrors.GOVAX_ROOTFAIL, why, rms.QuoteHost(path))
 }
 
 // startupFailure shows err, a message that stops govax as it starts, on
