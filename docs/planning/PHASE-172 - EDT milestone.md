@@ -7,7 +7,9 @@ plan, survey, and decisions are in
 [Phase 166](PHASE-166%20-%20EDT%20plan%20and%20core.md); this doc
 refines that plan's entry for Phase 172. Where the two differ, this doc
 wins, and its progress log says why. The program's "Rules for every
-commit" apply to every subtask here.
+commit" apply to every subtask here. Be sure to consult the
+[Style Guide](docs/planning/STYLE-GUIDE.md) when writing the user-facing
+documentation.
 
 Subtask 1 is a survey. It takes the program as it stands, gathers every
 earlier phase's "Where things stand", and rewrites the subtasks before
