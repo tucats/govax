@@ -2311,8 +2311,27 @@ directory, and a relative path is from the root directory. For
 example, `vax.default.volume.file=work.dsk` keeps the default volume
 in the root directory with the other files of the profile.
 
-`govax config remove` deletes a profile but not its root directory.
-Delete the directory yourself when you no longer need the system.
+`govax config remove` deletes a profile and, if the root directory is
+in its default place, the root directory with everything in it: the
+system volume, the accounts, the queues, and the histories. A file
+that another key names outside the root directory is kept. A root
+directory that `vax.root` names is kept, because it is a place that
+you chose:
+
+```text
+$ govax config remove scratch
+%GOVAX-I-ROOTDELETED, host root directory "/Users/me/.govax/scratch_root" deleted
+Configuration scratch deleted
+$ govax config remove big
+%GOVAX-I-ROOTKEPT, host root directory "/Volumes/Data/govax" kept, since vax.root names it
+Configuration big deleted
+```
+
+If a govax session is still running with the profile, nothing is
+deleted (`%GOVAX-F-ROOTBUSY`). If the root directory can't be deleted
+(`%GOVAX-E-ROOTNOTDEL`, with the reason), the profile isn't deleted
+either, so that you can remove it again once you have fixed the
+problem.
 
 #### A test system
 
@@ -2323,8 +2342,7 @@ system or settings:
 
 ```sh
 govax --profile scratch                 start a new, empty system
-govax config remove scratch             delete the profile when you're done
-rm -r ~/.govax/scratch_root             and delete its files
+govax config remove scratch             delete it and its files when you're done
 ```
 
 A test system starts with the SYSTEM and DEFAULT accounts, as a new

@@ -54,8 +54,9 @@ files, macros, the journal and `/RECOVER`, HELP and EDTHELP.HLB) the
 same day; Phase 172 (the milestone and close-out) is next.
 Phase 173 (profile roots: `vax.root`, each profile's system in a host
 directory of its own, `~/.govax/PROFILE_root` by default, the default
-profile's files moved there from `~/.govax`) was done 2026-12-12, ahead
-of Phase 172.
+profile's files moved there from `~/.govax`, `config remove` deleting a
+default root through gopackages v0.1.7's delete hook) was done
+2026-12-12, ahead of Phase 172.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).

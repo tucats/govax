@@ -199,6 +199,9 @@ const (
 	vaxRootMoved
 	vaxRootNotMoved
 	vaxRootBusy
+	vaxRootDeleted
+	vaxRootKept
+	vaxRootNotDel
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -480,6 +483,14 @@ const (
 	GOVAX_ROOTMOVED    = GOVAXFacility<<FacilityPosition | vaxRootMoved<<MessagePosition | StatusInfo
 	GOVAX_ROOTNOTMOVED = GOVAXFacility<<FacilityPosition | vaxRootNotMoved<<MessagePosition | StatusWarning
 	GOVAX_ROOTBUSY     = GOVAXFacility<<FacilityPosition | vaxRootBusy<<MessagePosition | StatusSevere
+
+	// A profile's root when "govax config remove" deletes the profile:
+	// GOVAX_ROOTDELETED is the root deleted with it, GOVAX_ROOTKEPT one
+	// vax.root names, which is kept, and GOVAX_ROOTNOTDEL one that
+	// couldn't be deleted, which stops the profile's delete.
+	GOVAX_ROOTDELETED = GOVAXFacility<<FacilityPosition | vaxRootDeleted<<MessagePosition | StatusInfo
+	GOVAX_ROOTKEPT    = GOVAXFacility<<FacilityPosition | vaxRootKept<<MessagePosition | StatusInfo
+	GOVAX_ROOTNOTDEL  = GOVAXFacility<<FacilityPosition | vaxRootNotDel<<MessagePosition | StatusError
 )
 
 func init() {
@@ -619,4 +630,7 @@ func init() {
 	DefineMessage(GOVAX_ROOTMOVED, GOVAXFacility, "ROOTMOVED", "moved !S from !S")
 	DefineMessage(GOVAX_ROOTNOTMOVED, GOVAXFacility, "ROOTNOTMOVED", "!S was not moved from !S")
 	DefineMessage(GOVAX_ROOTBUSY, GOVAXFacility, "ROOTBUSY", "another govax session is using !S - end it first")
+	DefineMessage(GOVAX_ROOTDELETED, GOVAXFacility, "ROOTDELETED", "host root directory !S deleted")
+	DefineMessage(GOVAX_ROOTKEPT, GOVAXFacility, "ROOTKEPT", "host root directory !S kept, since vax.root names it")
+	DefineMessage(GOVAX_ROOTNOTDEL, GOVAXFacility, "ROOTNOTDEL", "host root directory !S was not deleted")
 }

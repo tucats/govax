@@ -11,6 +11,10 @@
        govax config delete KEY         Remove a setting, so its default
                                        applies again.
        govax config list               List the profiles.
+       govax config remove NAME        Delete a profile, and its root
+                                       directory if that is in its
+                                       default place (HELP CONFIG
+                                       KEYS).
 
    The global option --profile NAME (placed before the verb) selects a
    profile other than the default one, for example:

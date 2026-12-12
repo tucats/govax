@@ -79,6 +79,10 @@ func main() {
 	govaxApp.SetCopyright("(C) Copyright Tom Cole 2026")
 	govaxApp.SetProfileDirectory(".govax")
 
+	// "govax config remove NAME" deletes the profile's root with it, if
+	// the root is in its default place (rootdelete.go).
+	govaxApp.OnDeleteProfile(deleteProfileRoot(os.Stdout))
+
 	govaxApp.Action = consoleCmd
 
 	err := govaxApp.Run(grammar, os.Args)

@@ -6892,7 +6892,12 @@ default profile's root, `ensureRoot` moves into it the files a govax
 before roots kept in `~/.govax` itself (`cmd/govax/rootmove.go`), unless
 a running govax still holds the system container's or the queue
 manager's lock, when it stops before it makes anything
-(`%GOVAX-F-ROOTBUSY`).
+(`%GOVAX-F-ROOTBUSY`). A root goes with its profile: `main` registers
+`deleteProfileRoot` with gopackages (`OnDeleteProfile`), which calls it
+with the profile's settings before `govax config remove` deletes the
+profile. It deletes a root in its default place, unless a session holds
+its locks, keeps one that `vax.root` names, and stops the delete if it
+fails (`cmd/govax/rootdelete.go`).
 
 `run` then makes the console (`console.New`), which is two things over one
 machine: a `machine.Machine` (`NewMachine`, `machine/machine.go`) and DCL's

@@ -165,6 +165,24 @@ paths (`--system-file`, `--mount`, a subcommand's files) are still from
 the working directory, as a shell's are, and so are the search paths
 `vax.path` and `vax.library`, which find a user's files.
 
+**Decision 9 — a root goes with its profile** (the author's request
+after the phase was done, 2026-12-12). `govax config remove NAME` is
+gopackages' command, so gopackages gains a hook an application
+registers (`settings.OnDeleteProfile`, `app.App.OnDeleteProfile`,
+v0.1.7): `DeleteProfile` calls it with the profile's name and a copy of
+its items before it deletes the profile, its lock not held, and an
+error from it stops the delete. govax's hook deletes the profile's root
+if it is in its default place (`vax.root` not set), with
+`%GOVAX-I-ROOTDELETED`; keeps a root `vax.root` names, which is a place
+the user chose and may hold other things (`%GOVAX-I-ROOTKEPT`); refuses
+while a session holds the root's system container or queue manager
+lock, wherever the profile's keys put them (`%GOVAX-F-ROOTBUSY`), under
+`root.lock` so that no start makes it meanwhile; and stops the delete
+with `%GOVAX-E-ROOTNOTDEL` if the root can't be deleted, so that the
+remove can be done again. Files other keys name outside the root are
+kept. The printers' queue directories, in the temporary directory, are
+left to the host's cleaning.
+
 ## Questions for the author
 
 1. Should the printers' default queue directories
@@ -196,6 +214,10 @@ the working directory, as a shell's are, and so are the search paths
    looking after the data, test systems with a profile of their own),
    VAX-VMS-INTERNALS.md, the help files, CLAUDE.md, and PLAN.md's
    summary (done 2026-12-12).
+6. A root deleted with its profile (Decision 9): the hook in
+   gopackages, tagged v0.1.7 and pushed; govax on it, with
+   `cmd/govax/rootdelete.go`, ROOTDELETED, ROOTKEPT, ROOTNOTDEL; tests;
+   the documents (done 2026-12-12).
 
 ## Progress log
 
@@ -255,14 +277,22 @@ the working directory, as a shell's are, and so are the search paths
   CLAUDE.md, and PLAN.md follow. RELEASE.md's mention of
   `~/.govax/govax-system.dsk` is the earlier release's, and stays.
 
+- **2026-12-12** — Subtask 6, at the author's request after the phase
+  was done: gopackages' `settings.DeleteProfile` calls a registered
+  `DeleteHook` first (`delete_test.go` there; committed as "settings: a
+  hook an application registers for a profile's delete", tagged v0.1.7,
+  pushed with the author's leave); govax is on v0.1.7, and `main`
+  registers `deleteProfileRoot`. Checked by hand with `HOME` a scratch
+  directory: `scratch`'s root deleted with ROOTDELETED before
+  gopackages' "Configuration scratch deleted"; `big`, with `vax.root`
+  set, kept with ROOTKEPT.
+
 ## Where things stand
 
 The phase is done. Left for later, none of it needed now:
 
-- `govax config remove PROFILE` deletes a profile but not its root
-  (gopackages removes the profile, and govax isn't called); the guide
-  says to delete the directory by hand. A govax `config remove` wrapper
-  could offer to.
+- ~~`govax config remove PROFILE` deletes a profile but not its root.~~
+  *(Done in subtask 6: Decision 9.)*
 - On Windows `hostlock` locks nothing, so Decision 5's checks (another
   session on the old files, two starts at once) are Unix's alone; and a
   file open in an older session can't be renamed there, which is
@@ -284,7 +314,9 @@ The phase is done. Left for later, none of it needed now:
    first (on a copy of `~/.govax` if you'd rather): ROOTBUSY, nothing
    made or moved.
 4. `govax --profile scratch`: a new system in `~/.govax/scratch_root`;
-   `govax config remove scratch` and delete the directory.
+   `govax config remove scratch` deletes the profile and the directory
+   (ROOTDELETED); with that session still running, ROOTBUSY and
+   nothing deleted.
 5. `govax --multiuser 2222` once moved: the same host key fingerprint
    as before, so no SSH client warns.
 6. Print a file on LPA0: with no queue key set: the queue directory is
