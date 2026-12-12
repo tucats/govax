@@ -3639,7 +3639,7 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     after `TYPE ALL` finding nothing the current line is the range's first, as when it
     finds lines; `/SA` is the shortest `/SAVE`.
   - **Ctrl/C in a long TYPE** (subtask 2): EDT stops after the line it is showing,
-    where VMS's stopped in the middle of one, and a Ctrl/C is seen only once the
-    terminal's driver has noted it, which a TYPE that is quick in Go may finish
-    before.
+    where VMS's stopped in the middle of one. EDT's output waits at the driver's
+    output queue (its water marks, 4 KB and 1 KB, govax's) as an image's does, so up
+    to a queue's worth of lines still scrolls after the Ctrl/C.
 - **Status**: open.

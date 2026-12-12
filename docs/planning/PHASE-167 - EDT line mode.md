@@ -616,12 +616,13 @@ above, and subtasks 2 to 10 are rewritten from them. Subtask 2 is done
 (ranges as lists of lines, the command line, the command and qualifier
 tables); subtask 3 (buffers) is next.
 
-For the author to try (subtask 2): at a govax terminal, `EDIT/EDT` a
-file of some thousands of lines, `TYPE WHOLE`, and Ctrl/C while it
-scrolls. EDT should stop, the driver's Cancel shown, then "Aborted by
-CTRL/C" and the `*` prompt; `TYPE .` should show the range's first
-line. A TYPE that ends before the Ctrl/C is seen is govax's deviation
-(DEVIATIONS.md, Phase 167), not a failure.
+For the author to try (subtask 2), again after the fix of 2026-12-11
+(the progress log): at a govax terminal, `EDIT/EDT` a file of some
+thousands of lines, `TYPE WHOLE`, and Ctrl/C while it scrolls. EDT
+should stop within a screenful or so, the driver's Cancel shown, then
+"Aborted by CTRL/C" and the `*` prompt; `TYPE .` should show the
+range's first line. Ctrl/S during the TYPE should stop it, and Ctrl/Q
+start it again.
 
 ## Progress log
 
@@ -685,3 +686,20 @@ line. A TYPE that ends before the Ctrl/C is seen is govax's deviation
   by TYPE until FIND is done), Z01's and Z02's command-line cases, and
   an aborted TYPE; Phase 166's transcripts and `TestEDT166Oracle` are
   unchanged.
+- The author's try of the Ctrl/C (176,900 lines, `TYPE WHOLE`): every
+  line came out, and the Ctrl/C was taken only at the next `*` prompt,
+  as "CTRL/C ignored". EDT's writes went into the driven terminal's
+  output queue without waiting (`CommandIO.WriteTerminal`), so the
+  whole TYPE was queued at once and done before the Ctrl/C; the screen
+  was only draining the queue. Fixed in `dclshell`'s CommandIO:
+  `awaitCommandOutput` makes each write wait, as an image's synchronous
+  write does, while the queue is above its high-water mark or Ctrl/S
+  stops it, the other processes running (a session's DCL waits in the
+  scheduler, process 1's lends the CPU and polls the System), and ends
+  the wait for a Ctrl/C the command takes, a Ctrl/Y, or a hang-up. The
+  System's look while EDT waits offers the Ctrl/C, which EDT's next
+  `Interrupted` takes. multitest's `TestEDTTypeAbortedSession` and
+  `TestEDTTypeAbortedConsole` hold the output with Ctrl/S, type Ctrl/C,
+  and check that TYPE stopped with "Aborted by CTRL/C" and the range's
+  first line current; both fail without the fix. DEVIATIONS.md's entry
+  corrected. Waiting for the author's second try.

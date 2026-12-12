@@ -214,7 +214,10 @@ type CommandIO struct {
 	// WriteTerminal writes text to the terminal as it is, each "\n" a CR
 	// LF, after what DCL has written: for a command that writes what
 	// isn't whole lines (EDT's CRs and escape sequences), which the
-	// command's output, a record per line, would hold back.
+	// command's output, a record per line, would hold back. Like an
+	// image's write it waits while the terminal's output queue is full
+	// or Ctrl/S stops it, the other processes running, so that a Ctrl/C
+	// typed as a long output scrolls comes while the command still writes.
 	WriteTerminal func(text string)
 }
 

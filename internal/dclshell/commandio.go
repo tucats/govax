@@ -69,7 +69,60 @@ func (c *Interpreter) CommandIO() *dclcmd.CommandIO {
 			}
 
 			env.WriteOutput(strings.ReplaceAll(text, "\n", "\r\n"))
+			c.awaitCommandOutput(env)
 		},
+	}
+}
+
+// awaitCommandOutput holds a command's terminal output back as the driver
+// holds an image's: while the terminal's output queue is above its
+// high-water mark, or Ctrl/S stops it, the command waits, the other
+// processes running, until the line has taken it (outq.go's water
+// marks). Without the wait a command that writes much (EDT's TYPE WHOLE)
+// would queue it all at once, and a Ctrl/C typed as it scrolls would come
+// after the command was done. The wait ends early for a Ctrl/C the
+// command takes (CommandIO.Cancelled sees it), a Ctrl/Y, or a hang-up.
+func (c *Interpreter) awaitCommandOutput(env *corevms.Environment) {
+	t := env.Terminal()
+	if t == nil {
+		return
+	}
+
+	free := func() bool { return !t.OutputHeld() || t.CancelPending() }
+
+	if cli := c.subCLI; cli != nil {
+		over := func() bool { return free() || cli.interrupted || cli.hungUp() }
+		for !over() {
+			cli.handBack(cliYield{kind: yieldTimer, over: over})
+		}
+
+		return
+	}
+
+	// Process 1 at a driven console: the System looks at its terminals
+	// (a Ctrl/C is offered, the queue's drain wakes it), and the CPU is
+	// lent to the other processes meanwhile, as awaitDriven does.
+	sys := env.System
+
+	for {
+		sys.PollEvents()
+
+		if free() || c.attentionPending() || !c.Running() {
+			return
+		}
+
+		if c.canLend() {
+			ran, stopped := c.lendCPU(func() bool { return free() || c.attentionPending() }, 0)
+			if ran && !stopped {
+				continue
+			}
+		}
+
+		if e := c.machine.Engine; e != nil {
+			c.RTL.HostIdle(e, sys.IdleWait)
+		} else {
+			sys.IdleWait()
+		}
 	}
 }
 
