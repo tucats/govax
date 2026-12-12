@@ -217,6 +217,11 @@ questions, and a progress log extended as that phase is worked.
 | 165 | [PHASE-165 - terminal scripts](PHASE-165%20-%20terminal%20scripts.md) | Terminal scripts: `govax --script FILE [--script-output FILE]` types a script at a virtual VT100 console and captures every byte in a readable, lossless notation; WAIT for text, for the screen, or for the session to want input, with timeouts; EXPECT checks; SAY and PAUSE for the operator; `internal/vtscreen` (a VT100 screen model and key encoder, from DEC's VT100 User Guide) and `internal/termscript` (the grammar and engine), driven by Go tests through multitest; groundwork for EDIT/EDT — done 2026-12-11 |
 | 166 | [PHASE-166 - EDT plan and core](PHASE-166%20-%20EDT%20plan%20and%20core.md) | The EDT program's plan (Phases 166–172) and its core: EDIT/EDT running `internal/edt` in place of `SYS$SYSTEM:EDT.EXE`, EDIT/HOST and `vax.editor.default`; the buffer model (`internal/edt/buffer`); files in and out through RMS (EXIT's new version, its summary, the files' formats and sequence numbers); line mode's frame (the parser, ranges, TYPE and the implied TYPE, INSERT, EXIT, QUIT) with VMS's bytes at a terminal; held to a probe of VMS 7.1 (`testdata/edt166`, `TestEDT166Oracle`) — planned 2026-12-11; done 2026-12-11 |
 | 167 | [PHASE-167 - EDT line mode](PHASE-167%20-%20EDT%20line%20mode.md) | EDT's line mode whole: the range specifier in every form (a range a list of lines), buffers (`=name`, FIND, CLEAR, SHOW BUFFER, LAST), COPY, MOVE, DELETE, REPLACE, RESEQUENCE and FILL's line numbers, `/QUERY` and `/DUPLICATE`, SET SEARCH's five matchings, SUBSTITUTE and NEXT, WRITE, INCLUDE, PRINT, FILL, TAB ADJUST, every SET and SHOW word, DEFINE KEY, Appendix A's symbols; held to a three-part probe of VMS 7.1 (`testdata/edt167`, `TestEDT167Oracle`: 41 of 45 cases match) — planned 2026-12-11; done 2026-12-11 |
+| 168 | [PHASE-168 - EDT nokeypad commands](PHASE-168%20-%20EDT%20nokeypad%20commands.md) | EDT's nokeypad command language: every verb, entity, count, sign, string, and buffer specifier, run against the buffer with a cursor, tested through hardcopy change mode (`C*`, the cursor's character in brackets); held to a four-part probe of VMS 7.1 (`testdata/edt168`, `TestProbeSessions` byte for byte, `TestEDT168Oracle`) — done 2026-12-11 |
+| 169 | [PHASE-169 - EDT screen](PHASE-169%20-%20EDT%20screen.md) | EDT's screen in nokeypad mode at a VT100, at the terminal's size: the window, the command and message rows, scrolling by SET CURSOR, the select range, long lines, SET SCREEN 132; keys read one at a time without echo (corevms's `ReadTerminalKey`) and the screen written unformatted while other processes run; held to a probe's pictures (`testdata/edt169`, `TestEDT169Oracle`) — done 2026-12-12 |
+| 170 | [PHASE-170 - EDT keypad mode](PHASE-170%20-%20EDT%20keypad%20mode.md) | EDT's keypad mode: the VT100 keypad's preset definitions, GOLD and counts, FIND's and COMMAND's prompts, DEFINE KEY and Ctrl/K, the keypad diagram and the keys' help; termscript's `SET KEYNAMES EDT`; held to a four-part probe (`testdata/edt170`, `TestEDT170Oracle`) — done 2026-12-12 |
+| 171 | [PHASE-171 - EDT startup macros journal help](PHASE-171%20-%20EDT%20startup%20macros%20journal%20help.md) | EDT's session set up and kept: startup files in the Dictionary's order (`/COMMAND`, EDTSYS, EDTINI), macros, the journal and `/RECOVER`, HELP from `SYS$HELP:EDTHELP.HLB` (govax's text in VMS's topics); held to a four-part probe (`testdata/edt171`, `TestEDT171Oracle`) — done 2026-12-12 |
+| 172 | [PHASE-172 - EDT milestone](PHASE-172%20-%20EDT%20milestone.md) | The EDT program's milestone and close-out: the earlier phases' follow-ups settled, SET PROMPT's strings used, the milestone's sessions (`testdata/edt172`, `TestEDT172Milestone`, `TestEDT172Sizes`, `TestEDT172Recover`, sshline's `TestSSHTwoEditors`), a probe round of the unconfirmed rules, EDT the default editor, USERS-GUIDE.md's chapter 13 — in progress (the VMS runs and the author's check remain) |
 | 173 | [PHASE-173 - profile roots](PHASE-173%20-%20profile%20roots.md) | Profile roots: `vax.root`, a host directory per profile (by default `~/.govax/PROFILE_root/`) holding its system container, authorization file, queue file, SSH host key, and prompt histories, so two systems one user runs don't collide; the default profile's files moved there from `~/.govax` on the first start; a relative path in a key from the root; the printers' default queue directories named for the profile; `govax config remove` deleting a root in its default place (a gopackages v0.1.7 hook); `govax -p NEW config copy OLD`, a profile's settings from another without what would share a system (v0.1.8) — planned and done 2026-12-12, ahead of Phase 172 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
@@ -2656,8 +2661,8 @@ VT100's, mapped in the terminal program, a recipe for the EDT phase).
 The EDT program adds EDIT/EDT, an emulation of VMS's EDT editor, as a Go
 package (`internal/edt`) run in place of `SYS$SYSTEM:EDT.EXE`, at any
 terminal and at the terminal's size. EDIT/EDT and EDIT/HOST choose the
-editor, and `vax.editor.default` chooses for a bare EDIT (`HOST` until
-Phase 172 makes it `EDT`). Its plan,
+editor, and `vax.editor.default` chooses for a bare EDIT (`EDT` since
+Phase 172; `HOST` before). Its plan,
 survey, and decisions are in [PHASE-166 - EDT plan and
 core](PHASE-166%20-%20EDT%20plan%20and%20core.md); each phase has its
 own doc and begins with a survey.
@@ -2686,6 +2691,34 @@ messages, and the display's symbols for control and 8-bit codes. Its
 probe ran in three parts (`testdata/edt167`); `TestEDT167Oracle` holds 41
 of its 45 cases to VMS's (the rest a Ctrl/C's timing and a batch log the
 oracle's system can't run), and edt166's Phase 167 cases now match too.
+
+Phase 168 (done 2026-12-11) runs the nokeypad command language, the
+engine under both screen modes (a keypad key is a nokeypad string),
+through hardcopy change mode, its four probe runs replayed byte for
+byte. Phase 169 (done 2026-12-12) puts the buffer on the screen in
+nokeypad mode at a VT100, at the terminal's size: keys are read one at
+a time without echo, as a VAX program's `$QIO` reads them, while other
+processes run, and the screen is written unformatted; the window's
+height, SET CURSOR, and SECT scale with the page (Decision 12). Phase
+170 (done 2026-12-12) is keypad mode: the VT100 keypad's preset
+definitions, GOLD and counts, the prompts, DEFINE KEY and Ctrl/K, and
+the keypad's help. Phase 171 (done 2026-12-12) adds startup files,
+macros, a journal of each session that `/RECOVER` replays, and HELP
+from EDTHELP.HLB, whose topics are VMS's and whose text is govax's.
+Each phase's probe ran on VMS 7.1 and its oracle lists, with reasons,
+the cases that differ.
+
+Phase 172 (in progress) closes the program. The earlier phases'
+follow-ups were settled (A.1): SET PROMPT's strings are now used, and
+the oracles' lists of differing cases are checked for stale entries.
+The milestone's sessions, a FORTRAN source edited in keypad mode and in
+line mode, run at govax at 80 by 24, 132 by 50, and 100 by 30
+(`TestEDT172Milestone`, `TestEDT172Sizes`); a session lost by a
+hang-up is recovered to the same file (`TestEDT172Recover`); two users
+edit over SSH while a third works (`TestSSHTwoEditors`). A bare EDIT
+runs EDT, and USERS-GUIDE.md has EDT as chapter 13. The milestone's
+script and a probe round of the unconfirmed rules (`edt172p.script`)
+await a run on the simh VAX, and the author's check at real terminals.
 
 The phases:
 

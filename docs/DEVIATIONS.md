@@ -3626,8 +3626,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     newline before `$ `.
   - The cases of the probe that are later phases' (WRITE, SHOW, SUBSTITUTE, DELETE,
     the journal) are listed in `TestEDT166Oracle`'s `edt166Theirs`.
-- **Status**: open. Phase 167's probe takes up the line mode items; Phase 171 the
-  journal and startup files.
+- **Status**: open. Phase 167's probe took up line mode's items and Phase 171 the
+  journal; Phase 172's probe round (`edt172p.script`, P02 and P03) takes up the buffer
+  model's.
 
 ### [Phase 167] EDT's line mode
 
@@ -3949,10 +3950,12 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
 
 ### [Phase 172] EDT's milestone and close-out
 
-- **Where**: `internal/edt` (`settings.go`); the oracles in `internal/multitest`.
-  The phase is `docs/planning/PHASE-172 - EDT milestone.md`; its probe of the rules
-  below is `testdata/edt172`'s `edt172p.script`.
-- **What**: rules chosen and unconfirmed:
+- **Where**: `internal/edt` (`settings.go`, `screen.go`, `keys.go`);
+  `internal/dclcmd/edt.go`; the oracles in `internal/multitest`. The phase is
+  `docs/planning/PHASE-172 - EDT milestone.md`; its probe of the rules below is
+  `testdata/edt172`'s `edt172p.script`.
+- **What**: the EDT program's open items, gathered (the entries of Phases 166 to 171
+  above have the detail), and the phase's own rules:
   - **SET PROMPT** (subtask 3): LINE, INSERT, INSERTN, QUERY, and HCCHANGE are
     the prompts of line mode, the insert state, `/QUERY`, and hardcopy change mode.
     Each is written after the read's CR, a CR LF at the string's start dropped
@@ -3963,4 +3966,29 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     large line numbers (the manual says it is, without the rule). KEYPAD's and
     NOKEYPAD's prompts are kept and shown, not used: the manual warns that a
     prompt moving the cursor confuses the screen.
-- **Status**: open, for the probe's run.
+  - **SECT scales with the screen** (Phase 169's Decision 12, the author's
+    choice): it moves 16 lines for every 22 of the window (20 at 30 lines, 34 at
+    50), where VMS's EDT moves 16 at any size. A choice, kept.
+  - **A bare EDIT runs EDT** (subtask 7): on VMS a bare EDIT runs EVE (TPU), the
+    DCL Dictionary's default, and EDT only through a symbol (`EDIT :== EDIT/EDT`);
+    govax has no EVE. A choice, kept; `SET EDITOR/DEFAULT=HOST` gives the host
+    editor.
+  - **Deviations kept** (A.1), each in its phase's entry: DCL's prompt without
+    VMS's CR LF before it (166; DCL's, not EDT's); Ctrl/C in a long TYPE stopping
+    after a whole line (167); line mode's prompt after Ctrl/Z with its CR (170);
+    the journal's screen records a key each (171); a SET COMMAND loop and a macro
+    calling itself stopped at 64 (171); EDTHELP.HLB's text govax's own (171).
+  - **The probe round** (A.4): `edt172p.script` takes the unconfirmed rules a
+    short script can settle: SET PROMPT's bytes (P01, above); INSERT's numbers
+    past 0.01 and after a line with more places (P02, 166); a range moved into
+    itself, `+n` at a range's end, and BEFORE at the first line with DELETE
+    (P03, 166 and 167); SET SEARCH's, SET TERMINAL's, and SET PROMPT's shortest
+    forms (P04, 167); `^M` in FIND's string and a string Ctrl/U cancelled (P05,
+    170); GOLD and RESET inside a longer definition, a character typed while a
+    definition waits (P06, 170); SHOW BUFFER's read-ahead on the screen (P07,
+    169); the window's rule near its ends and C07's `-L` (P08, 169); `!`
+    comments at the prompt, CLEAR of a macro's buffer, and CHANGE in a macro
+    (P09, 171); the Cancel notice's CR or CR LF (P10, 169). The rest of the
+    phases' unconfirmed rules stay listed in their entries.
+- **Status**: open, for the probe's run on VMS 7.1 (the phase's subtask 10): a
+  rule VMS shows differently is fixed, and one it confirms comes off this file.

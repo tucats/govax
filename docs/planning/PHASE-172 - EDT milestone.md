@@ -1,6 +1,6 @@
 # Phase 172 — EDT: the milestone and close-out
 
-**Status:** in progress (subtasks 1 to 8 done 2026-12-12).
+**Status:** in progress (subtasks 1 to 9 done 2026-12-12).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -197,6 +197,7 @@ keeps the command's format and qualifiers and points to section 13.
 9. **The developers' documents**: VAX-VMS-INTERNALS.md (how a Go
    utility reads a terminal key by key), DEVIATIONS.md's EDT entries
    gathered, PLAN.md's summary of the program, CLAUDE.md's map.
+   (done 2026-12-12)
 10. **The VMS runs folded in** (needs the author's two runs on the simh
     VAX): `TestEDT172Milestone` compared with `vax/edt172.capture`,
     `edt172p`'s answers fixed or confirmed, DEVIATIONS.md brought up to
@@ -207,12 +208,13 @@ keeps the command's format and qualifiers and points to section 13.
 
 ## Where things stand
 
-Subtasks 1 to 8 are done: the survey, its decisions, and the subtasks
+Subtasks 1 to 9 are done: the survey, its decisions, and the subtasks
 rewritten; the oracles' lists of cases that differ checked for stale
 entries; SET PROMPT's strings used; the milestone's scripts written and
 run at govax; the probe of the unconfirmed rules written and run at
 govax; milestones 4 and 5 held by tests; EDT the default editor;
-USERS-GUIDE.md's chapter 13, "The EDT editor". Subtask 9 is next. Subtasks 10 and 11 need the author: two
+USERS-GUIDE.md's chapter 13, "The EDT editor"; the developers'
+documents. Subtask 10 is next, and needs the author's runs. Subtasks 10 and 11 need the author: two
 runs on the simh VAX, and the hands-on check.
 
 ## Progress log
@@ -340,3 +342,18 @@ runs on the simh VAX, and the hands-on check.
   in stages" is gone. HELP EDIT's /EDT topic no longer says the screen
   isn't available: it names the modes, DEFINE KEY, DEFINE MACRO, and
   HELP, and its description gives the screen's size and the Mac's keys.
+- Subtask 9, the developers' documents. VAX-VMS-INTERNALS.md's 8.5 has
+  "A Go program at a driven terminal: EDT": the `CommandIO` a Go command
+  gets, a line read, a key read (`ReadTerminalKey`, `ttline`'s
+  `Params.Key`, the key as its bytes, the driver's keys, EDT's Ctrl/C
+  echoed Cancel), `ErrWait` and the interpreter handing the CPU back,
+  the unformatted screen, a host-edited console's line taken as keys,
+  and the size measured at each draw; 8.9 notes that EDT is Go, not an
+  image. DEVIATIONS.md's Phase 172 entry gathers the program's open
+  items: SET PROMPT, SECT's scaling and the EDT default (both choices,
+  kept), the deviations kept, and the probe round's cases P01 to P10
+  with the entries each takes up; Phase 166's status names the probe.
+  PLAN.md's index has rows 168 to 172, and its EDT section summaries of
+  Phases 168 to 172 (172 in progress). CLAUDE.md: the phase's status,
+  the milestone's tests in `internal/edt`'s entry, and EDT in
+  USERS-GUIDE.md's description.

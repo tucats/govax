@@ -4765,6 +4765,64 @@ made 80 by 24. SET TERMINAL/INQUIRE makes it again: govax is the
 terminal driver, so instead of sending the terminal an escape sequence
 and reading its reply, it asks the line, which knows its window's size.
 
+#### A Go program at a driven terminal: EDT
+
+EDT, the editor, isn't a VAX image. It is Go (`internal/edt`), run by
+the EDIT command on the goroutine of the process's command interpreter
+(7.11), and it knows nothing of the machine, DCL, or RMS: the command
+(`dclcmd/edt.go`) gives it a `Terminal` and a `FileSystem`. Yet a user
+at a terminal sees what VMS's EDT does, key by key, so its terminal has
+to behave as the terminal driver behaves for a VAX program. The
+interpreter gives such a command a `dclcmd.CommandIO`
+(`dclshell/commandio.go`), whose functions go through the process's
+terminal, its queue of reads, and its output queue, like any program's
+I/O.
+
+**Lines.** In line mode EDT reads a line at its `*` prompt, as
+LIB$GET_INPUT reads one: a synchronous read in the terminal's queue,
+armed when its turn comes, the editor (`ttline`) echoing and editing
+what is typed.
+
+**Keys.** On the screen, VMS's EDT reads one key at a time, with no
+echo, nothing filtered, and an escape sequence taken whole.
+`Environment.ReadTerminalKey` (`corevms/keyread.go`) is such a read. It
+joins the terminal's queue as a line read does, and when it is armed,
+its parameters ask the editor for one key (`ttline.Params.Key`): the
+first key typed ends the read, a character as the line's one
+character, a control character (DEL among them) as its terminator, and
+an escape sequence as a terminator whole. The key comes back as its
+bytes, so EDT matches `ESC O P` (PF1) as it would match `a`. Ctrl/C,
+Ctrl/Y, Ctrl/O, Ctrl/S, Ctrl/Q, and Ctrl/T stay the driver's, as for
+any read. EDT takes Ctrl/C for itself (`Terminal.SetCommandCtrlC`), and
+the driver then echoes ` Cancel ` instead of ` Interrupt `, as VMS's
+driver did for EDT.
+
+A key that hasn't been typed yet can't hold the CPU. The read returns
+`ErrWait`, and the interpreter's goroutine hands the CPU back to the
+engine (`readSessionCommandIO`), as a VAX program's read would wait in
+the scheduler, until the key is there (`TerminalReadReady`), a Ctrl/Y,
+a Ctrl/C that EDT took, or a hang-up. Meanwhile the other processes
+run. A Ctrl/Y pauses EDT in its read, DCL takes the terminal, and
+`CONTINUE` goes back to the read.
+
+**Writes.** EDT's screen moves the cursor with escape sequences, which
+the driver's column doesn't follow. If its rows were formatted, the
+driver would wrap a row where it believes column 80 is, so the screen
+is written unformatted (`Environment.WriteOutputRaw`), as a write with
+`IO$M_NOFORMAT` is. Line mode's output is formatted as other output
+is, a newline becoming CR LF.
+
+**Only a driven terminal reads keys.** `Environment.KeyReads` is true
+only for a terminal that govax drives. At a host-edited console (a
+pipe, a file), EDT has no keys to read. It then reads a line and takes
+the line's first character as the key, the rest left typed ahead.
+
+**The size.** The screen is as large as the terminal's width and page
+length in its device record, and a line that reports a new size (a
+resized window, an SSH client's window-change request) sets them again
+(see Characteristics above). EDT measures the terminal each time it
+draws the screen, so it follows a resize at the next key.
+
 #### The null device
 
 `NLA0:` (`corevms/nulldriver.go`) is VMS's bit bucket. A read is
@@ -5025,6 +5083,10 @@ this, and SPAWN/HOST's host programs, to processes holding SYSPRV
   session's, does all of these as VMS does.
 - **The console terminal's receive interrupt is never raised**; the
   registers work, polled.
+- **EDT is Go, not an image.** It reads keys and writes its screen
+  through the terminal's queues as a VAX program would (8.5), but no VAX
+  code runs. While it runs, WHAT and `F$GETJPI` name the image VMS ran
+  for it, EDT (7.11).
 
 ## 9. RMS and ODS-2
 
