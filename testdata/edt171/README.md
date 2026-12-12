@@ -117,6 +117,15 @@ but M06 and M07:
 keypad mode VMS sends `<LF>*`, with no CR, as edt170's runs found, and
 the next command went in anyway. Nothing was lost.
 
+## The second part's run (2026-12-12)
+
+`vax/edt171b.capture` has three failed waits (lines 89, 91, 93), all
+J01's: the DIRECTORY and `@ATTR` typed at DCL after Ctrl/Y run an image,
+which runs EDT down (edt166's C04), so J01's CONTINUE found no EDT and
+the commands after it went to DCL. The same holds for the CONTINUE in
+R01 and J03, where nothing was waiting on it. Only J01's question (the
+journal's size as a session goes on) was lost.
+
 ## The files
 
 `edt171.script`'s S02 makes them all but EDTINI.EDT, which C02 copies

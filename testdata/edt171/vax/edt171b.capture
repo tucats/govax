@@ -1,0 +1,2505 @@
+# script testdata/edt171/edt171b.script started
+# 28 SET KEYDELAY 50
+# 29 SET TIMEOUT 20
+# 30 SET FAILURE CONTINUE
+# 31 INTERACT "Boot VMS (or find it at DCL), log in as SYSTEM, then at the $ prompt"
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax.conf-2> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 12-DEC-2026 13:58:26.02
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:58:28.63  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:58:28.63  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:58:28.63  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;90<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:58:28.63  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;90
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:58:28.80  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:58:28.80  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:58:28.80  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:58:28.80  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:58:29.01  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:58:34.35  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 13:58:34.39  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               12-DEC-2026 13:58:34.39
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 12-DEC-2026 13:58:34.46
+|
+|   Accounting information:
+|   Buffered I/O count:            1517         Peak working set size:     630
+|   Direct I/O count:               624         Peak page file size:      5017
+|   Page faults:                  10051         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.16   Elapsed time:     0 00:00:08.47<CR><BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+| <CR>Username: system
+| <CR>Password:<SP>
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Saturday, 12-DEC-2026 13:54
+:     Last non-interactive login on Friday, 11-DEC-2026 18:35<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+| <NUL>$<SP>
+| <NUL>$<SP>
+: <NUL>$<SP>
+# the operator handed the keyboard back
+# 33 NOTE "CASE S03 the terminal and the directory; the files"
+# 34 TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+| SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24
+: <ESC>[?3l<ESC>><CR><NUL>$<SP>
+# 35 WAIT "<NUL>$ "
+# 36 TYPE "SET CONTROL=Y"
+| SET CONTROL=Y
+: <CR><NUL>$<SP>
+# 37 WAIT "<NUL>$ "
+# 38 TYPE "SET NOCONTROL=T"
+| SET NOCONTROL=T
+: <CR><NUL>$<SP>
+# 39 WAIT "<NUL>$ "
+# 40 TYPE "SET DEFAULT SYS$SYSDEVICE:[EDT171]"
+| SET DEFAULT SYS$SYSDEVICE:[EDT171]
+: <CR><NUL>$<SP>
+# 41 WAIT "<NUL>$ "
+# 42 TYPE "DELETE/NOLOG *.JOU;*,EDTINI.EDT;*,[.SUB]*.JOU;*"
+| DELETE/NOLOG *.JOU;*,EDTINI.EDT;*,[.SUB]*.JOU;*
+| <CR>%DELETE-W-SEARCHFAIL, error searching for SYS$SYSDEVICE:[EDT171]*.JOU;*
+| -RMS-E-FNF, file not found
+| %DELETE-W-SEARCHFAIL, error searching for SYS$SYSDEVICE:[EDT171.SUB]*.JOU;*
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 43 WAIT "<NUL>$ "
+# 44 TYPE "COPY LETTER.TXT;1 [.SUB]OTHER.TXT;1"
+| COPY LETTER.TXT;1 [.SUB]OTHER.TXT;1
+: <CR><NUL>$<SP>
+# 45 WAIT "<NUL>$ "
+# 46 TYPE "COPY LETTER.TXT;1 NOTYPE.;1"
+| COPY LETTER.TXT;1 NOTYPE.;1
+: <CR><NUL>$<SP>
+# 47 WAIT "<NUL>$ "
+# 48 TYPE "CREATE ATTR.COM"
+: CREATE ATTR.COM
+# 49 SLEEP 0.5
+|
+# 50 TYPE "$ F = P1"
+: $ F = P1
+# 51 TYPE "$ WRITE SYS$OUTPUT F, "" ORG="", F$FILE(F,""ORG""), "" RFM="", F$FILE(F,""RFM""), "" RAT="", F$FILE(F,""RAT"")"
+|
+| $ WRITE SYS$OUTPUT F, " ORG=", F$FILE(F,"ORG"), " RFM=", F$FILE(F,"RFM"), " RAT=
+: ", F$FILE(F,"RAT")
+# 52 TYPE "$ WRITE SYS$OUTPUT F, "" MRS="", F$FILE(F,""MRS""), "" LRL="", F$FILE(F,""LRL""), "" FSZ="", F$FILE(F,""FSZ""), "" EOF="", F$FILE(F,""EOF"")"
+|
+| $ WRITE SYS$OUTPUT F, " MRS=", F$FILE(F,"MRS"), " LRL=", F$FILE(F,"LRL"), " FSZ=
+: ", F$FILE(F,"FSZ"), " EOF=", F$FILE(F,"EOF")
+# 53 SLEEP 1
+|
+# 54 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 55 WAIT "<NUL>$ "
+# 56 TYPE "DIRECTORY"
+| DIRECTORY
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| A.EDT;1             ATTR.COM;1          B.EDT;1             BLANK.EDT;1       <SP>
+| BLANK2.EDT;1        CHAIN.EDT;1         CHAIN2.EDT;1        CHG.EDT;1         <SP>
+| ERR.EDT;1           INS.EDT;1           LETTER.TXT;1        LIB.DIR;1         <SP>
+| MEMO.EDT;1          MNH.MAC;1           MODE.EDT;1          NOTYPE.;1         <SP>
+| QUIT.EDT;1          SELF.EDT;1          SUB.DIR;1           VER.EDT;1         <SP>
+|
+| Total of 20 files.
+: <CR><NUL>$<SP>
+# 57 WAIT "<NUL>$ "
+# 59 NOTE "CASE C17 the status a missing /COMMAND file leaves, and the journal; a startup file's QUIT and the journal"
+# 60 TYPE "EDIT/EDT/COMMAND=NOSUCH J01.TXT"
+| EDIT/EDT/COMMAND=NOSUCH J01.TXT
+| <CR>Command file does not exist
+| File name:NOSUCH
+| %RMS-E-FNF, file not found
+| %EDT-F-EDITORABO, Editor aborted
+: <CR><NUL>$<SP>
+# 61 WAIT "<NUL>$ "
+# 62 TYPE "WRITE SYS$OUTPUT $STATUS, "" "", F$MESSAGE($STATUS)"
+| WRITE SYS$OUTPUT $STATUS, " ", F$MESSAGE($STATUS)
+| <CR>%X008580A4 %EDT-F-NOMSG, Message number 008580A4
+: <CR><NUL>$<SP>
+# 63 WAIT "<NUL>$ "
+# 64 TYPE "DIRECTORY *.JOU"
+| DIRECTORY *.JOU
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| J01.JOU;1          <SP>
+|
+| Total of 1 file.
+: <CR><NUL>$<SP>
+# 65 WAIT "<NUL>$ "
+# 66 TYPE "EDIT/EDT/COMMAND=QUIT LETTER.TXT;1"
+| EDIT/EDT/COMMAND=QUIT LETTER.TXT;1
+|
+|     1       Dear Mr. Cortland,
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 67 WAIT "<NUL>$ "
+# 68 TYPE "WRITE SYS$OUTPUT $STATUS, "" "", F$MESSAGE($STATUS)"
+| WRITE SYS$OUTPUT $STATUS, " ", F$MESSAGE($STATUS)
+| <CR>%X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 69 WAIT "<NUL>$ "
+# 70 TYPE "DIRECTORY *.JOU"
+| DIRECTORY *.JOU
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| J01.JOU;1          <SP>
+|
+| Total of 1 file.
+: <CR><NUL>$<SP>
+# 71 WAIT "<NUL>$ "
+# 72 TYPE "DELETE/NOLOG *.JOU;*"
+| DELETE/NOLOG *.JOU;*
+: <CR><NUL>$<SP>
+# 73 WAIT "<NUL>$ "
+# 75 NOTE "CASE J01 the journal while a session runs: its name, size, and attributes as commands are typed; QUIT deletes it"
+# 76 TYPE "COPY LETTER.TXT;1 J01.TXT;1"
+| COPY LETTER.TXT;1 J01.TXT;1
+: <CR><NUL>$<SP>
+# 77 WAIT "<NUL>$ "
+# 78 TYPE "EDIT/EDT J01.TXT;1"
+| EDIT/EDT J01.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 79 WAIT "<CR>*"
+# 80 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 81 WAIT "<NUL>$ "
+# 82 TYPE "DIRECTORY/SIZE=ALL/DATE=(CREATED,MODIFIED) *.JOU"
+| DIRECTORY/SIZE=ALL/DATE=(CREATED,MODIFIED) *.JOU
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| J01.JOU;1                  0/3        12-DEC-2026 13:59:35.33  12-DEC-2026 13:59
+| :37.77
+|
+| Total of 1 file, 0/3 blocks.
+: <CR><NUL>$<SP>
+# 83 WAIT "<NUL>$ "
+# 84 TYPE "@ATTR J01.JOU"
+| @ATTR J01.JOU
+| <CR>J01.JOU ORG=SEQ RFM=VAR RAT=CR
+| J01.JOU MRS=255 LRL=0 FSZ=0 EOF=0
+: <CR><NUL>$<SP>
+# 85 WAIT "<NUL>$ "
+# 86 TYPE "CONTINUE"
+| CONTINUE
+: <CR><NUL>$<SP>
+# 87 WAIT QUIET 2
+# 88 TYPE "INSERT;a line typed in J01"
+| INSERT;a line typed in J01
+| <CR>%DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \INSERT\
+: <CR><NUL>$<SP>
+# 89 WAIT "<CR>*"
+# FAILED at line 89: "<CR>*" not seen within 20 seconds
+# 90 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>%TYPE-W-SEARCHFAIL, error searching for SYS$SYSDEVICE:[EDT171]WHOLE.LIS;
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 91 WAIT "<CR>*"
+# FAILED at line 91: "<CR>*" not seen within 20 seconds
+# 92 TYPE "SUBSTITUTE/fourth/fifth/ WHOLE"
+| SUBSTITUTE/fourth/fifth/ WHOLE
+| <CR>%DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \SUBSTITUTE\
+: <CR><NUL>$<SP>
+# 93 WAIT "<CR>*"
+# FAILED at line 93: "<CR>*" not seen within 20 seconds
+# 94 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 95 WAIT "<NUL>$ "
+# 96 TYPE "DIRECTORY/SIZE=ALL/DATE=(CREATED,MODIFIED) *.JOU"
+| DIRECTORY/SIZE=ALL/DATE=(CREATED,MODIFIED) *.JOU
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| J01.JOU;1                  0/3        12-DEC-2026 13:59:35.33  12-DEC-2026 13:59
+| :37.77
+|
+| Total of 1 file, 0/3 blocks.
+: <CR><NUL>$<SP>
+# 97 WAIT "<NUL>$ "
+# 98 TYPE "CONTINUE"
+| CONTINUE
+: <CR><NUL>$<SP>
+# 99 WAIT QUIET 2
+# 100 TYPE "QUIT"
+| QUIT
+| <CR>%DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \QUIT\
+: <CR><NUL>$<SP>
+# 101 WAIT "<NUL>$ "
+# 102 TYPE "DIRECTORY *.JOU"
+| DIRECTORY *.JOU
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| J01.JOU;1          <SP>
+|
+| Total of 1 file.
+: <CR><NUL>$<SP>
+# 103 WAIT "<NUL>$ "
+# 105 NOTE "CASE J02 EXIT deletes it; EXIT/SAVE and QUIT/SAVE keep it; three Ctrl/Z keep it"
+# 106 TYPE "COPY LETTER.TXT;1 J02.TXT;1"
+| COPY LETTER.TXT;1 J02.TXT;1
+: <CR><NUL>$<SP>
+# 107 WAIT "<NUL>$ "
+# 108 TYPE "EDIT/EDT J02.TXT;1"
+| EDIT/EDT J02.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 109 WAIT "<CR>*"
+# 110 TYPE "EXIT"
+| EXIT
+| <CR>SYS$SYSDEVICE:[EDT171]J02.TXT;2 4 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 111 WAIT "<NUL>$ "
+# 112 TYPE "DIRECTORY *.JOU"
+| DIRECTORY *.JOU
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| J01.JOU;1          <SP>
+|
+| Total of 1 file.
+: <CR><NUL>$<SP>
+# 113 WAIT "<NUL>$ "
+# 114 TYPE "EDIT/EDT J02.TXT;1"
+| EDIT/EDT J02.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 115 WAIT "<CR>*"
+# 116 TYPE "INSERT;kept by EXIT/SAVE"
+| INSERT;kept by EXIT/SAVE
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 117 WAIT "<CR>*"
+# 118 TYPE "EXIT/SAVE"
+| EXIT/SAVE
+| <CR>SYS$SYSDEVICE:[EDT171]J02.TXT;3 5 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 119 WAIT "<NUL>$ "
+# 120 TYPE "DIRECTORY/SIZE=ALL *.JOU"
+| DIRECTORY/SIZE=ALL *.JOU
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| J01.JOU;1                  0/3     <SP>
+| J02.JOU;1                  1/3     <SP>
+|
+| Total of 2 files, 1/6 blocks.
+: <CR><NUL>$<SP>
+# 121 WAIT "<NUL>$ "
+# 122 TYPE "EDIT/EDT J02.TXT;1"
+| EDIT/EDT J02.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 123 WAIT "<CR>*"
+# 124 TYPE "QUIT/SAVE"
+| QUIT/SAVE
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 125 WAIT "<NUL>$ "
+# 126 TYPE "DIRECTORY/SIZE=ALL *.JOU"
+| DIRECTORY/SIZE=ALL *.JOU
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| J01.JOU;1                  0/3     <SP>
+| J02.JOU;2                  1/3     <SP>
+| J02.JOU;1                  1/3     <SP>
+|
+| Total of 3 files, 2/9 blocks.
+: <CR><NUL>$<SP>
+# 127 WAIT "<NUL>$ "
+# 128 TYPE "EDIT/EDT J02.TXT;1"
+| EDIT/EDT J02.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 129 WAIT "<CR>*"
+# 130 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR>*
+# 131 WAIT QUIET 2
+# 132 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR>*
+# 133 WAIT QUIET 2
+# 134 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 135 WAIT QUIET 3
+# 136 TYPE "QUIT"
+| QUIT
+| <CR>%DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \QUIT\
+: <CR><NUL>$<SP>
+# 137 WAIT "<NUL>$ "
+# 138 TYPE "DIRECTORY/SIZE=ALL *.JOU"
+| DIRECTORY/SIZE=ALL *.JOU
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| J01.JOU;1                  0/3     <SP>
+| J02.JOU;3                  0/3     <SP>
+| J02.JOU;2                  1/3     <SP>
+| J02.JOU;1                  1/3     <SP>
+|
+| Total of 4 files, 2/12 blocks.
+: <CR><NUL>$<SP>
+# 139 WAIT "<NUL>$ "
+# 140 TYPE "EDIT/EDT J02.TXT;1"
+| EDIT/EDT J02.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 141 WAIT "<CR>*"
+# 142 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 143 WAIT "<NUL>$ "
+# 144 TYPE "DIRECTORY/SIZE=ALL *.JOU"
+| DIRECTORY/SIZE=ALL *.JOU
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| J01.JOU;1                  0/3     <SP>
+| J02.JOU;3                  0/3     <SP>
+| J02.JOU;2                  1/3     <SP>
+| J02.JOU;1                  1/3     <SP>
+|
+| Total of 4 files, 2/12 blocks.
+: <CR><NUL>$<SP>
+# 145 WAIT "<NUL>$ "
+# 146 TYPE "DELETE/NOLOG *.JOU;*"
+| DELETE/NOLOG *.JOU;*
+: <CR><NUL>$<SP>
+# 147 WAIT "<NUL>$ "
+# 149 NOTE "CASE J03 the journal's name and directory: another directory, no type, /JOURNAL's forms"
+# 150 TYPE "EDIT/EDT [.SUB]OTHER.TXT;1"
+| EDIT/EDT [.SUB]OTHER.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 151 WAIT "<CR>*"
+# 152 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 153 WAIT "<NUL>$ "
+# 154 TYPE "DIRECTORY [EDT171...]*.JOU"
+| DIRECTORY [EDT171...]*.JOU
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| OTHER.JOU;1        <SP>
+|
+| Total of 1 file.
+: <CR><NUL>$<SP>
+# 155 WAIT "<NUL>$ "
+# 156 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 157 WAIT "<NUL>$ "
+# 158 TYPE "EDIT/EDT NOTYPE."
+| EDIT/EDT NOTYPE.
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 159 WAIT "<CR>*"
+# 160 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 161 WAIT "<NUL>$ "
+# 162 TYPE "DIRECTORY [EDT171...]*.JOU"
+| DIRECTORY [EDT171...]*.JOU
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| NOTYPE.JOU;1        OTHER.JOU;1        <SP>
+|
+| Total of 2 files.
+: <CR><NUL>$<SP>
+# 163 WAIT "<NUL>$ "
+# 164 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 165 WAIT "<NUL>$ "
+# 166 TYPE "EDIT/EDT/JOURNAL=SAVE J01.TXT;1"
+| EDIT/EDT/JOURNAL=SAVE J01.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 167 WAIT "<CR>*"
+# 168 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 169 WAIT "<NUL>$ "
+# 170 TYPE "DIRECTORY [EDT171...]*.*;*/EXCLUDE=(*.TXT,*.EDT,*.COM,*.DIR,*.MAC,NOTYPE.)"
+| DIRECTORY [EDT171...]*.*;*/EXCLUDE=(*.TXT,*.EDT,*.COM,*.DIR,*.MAC,NOTYPE.)
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| NOTYPE.JOU;1        OTHER.JOU;1         SAVE.JOU;1         <SP>
+|
+| Total of 3 files.
+: <CR><NUL>$<SP>
+# 171 WAIT "<NUL>$ "
+# 172 TYPE "CONTINUE"
+| CONTINUE
+: <CR><NUL>$<SP>
+# 173 WAIT QUIET 2
+# 174 TYPE "QUIT"
+| QUIT
+| <CR>%DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \QUIT\
+: <CR><NUL>$<SP>
+# 175 WAIT "<NUL>$ "
+# 176 TYPE "DIRECTORY [EDT171...]*.*;*/EXCLUDE=(*.TXT,*.EDT,*.COM,*.DIR,*.MAC,NOTYPE.)"
+| DIRECTORY [EDT171...]*.*;*/EXCLUDE=(*.TXT,*.EDT,*.COM,*.DIR,*.MAC,NOTYPE.)
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| NOTYPE.JOU;1        OTHER.JOU;1         SAVE.JOU;1         <SP>
+|
+| Total of 3 files.
+: <CR><NUL>$<SP>
+# 177 WAIT "<NUL>$ "
+# 178 TYPE "EDIT/EDT/JOURNAL=SAVE.XYZ J01.TXT;1"
+| EDIT/EDT/JOURNAL=SAVE.XYZ J01.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 179 WAIT "<CR>*"
+# 180 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 181 WAIT "<NUL>$ "
+# 182 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 183 WAIT "<NUL>$ "
+# 184 TYPE "EDIT/EDT/JOURNAL=[.SUB] J01.TXT;1"
+| EDIT/EDT/JOURNAL=[.SUB] J01.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 185 WAIT "<CR>*"
+# 186 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 187 WAIT "<NUL>$ "
+# 188 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 189 WAIT "<NUL>$ "
+# 190 TYPE "EDIT/EDT/JOURNAL J01.TXT;1"
+| EDIT/EDT/JOURNAL J01.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 191 WAIT "<CR>*"
+# 192 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 193 WAIT "<NUL>$ "
+# 194 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 195 WAIT "<NUL>$ "
+# 196 TYPE "EDIT/EDT/JOURNAL=.XJ [.SUB]OTHER.TXT;1"
+| EDIT/EDT/JOURNAL=.XJ [.SUB]OTHER.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 197 WAIT "<CR>*"
+# 198 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 199 WAIT "<NUL>$ "
+# 200 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 201 WAIT "<NUL>$ "
+# 202 TYPE "DIRECTORY [EDT171...]*.*;*/EXCLUDE=(*.TXT,*.EDT,*.COM,*.DIR,*.MAC,NOTYPE.)"
+| DIRECTORY [EDT171...]*.*;*/EXCLUDE=(*.TXT,*.EDT,*.COM,*.DIR,*.MAC,NOTYPE.)
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| J01.JOU;1           NOTYPE.JOU;1        OTHER.JOU;1         OTHER.XJ;1        <SP>
+| SAVE.JOU;1          SAVE.XYZ;1         <SP>
+|
+| Total of 6 files.
+|
+| Directory SYS$SYSDEVICE:[EDT171.SUB]
+|
+| J01.JOU;1          <SP>
+|
+| Total of 1 file.
+|
+| Grand total of 2 directories, 7 files.
+: <CR><NUL>$<SP>
+# 203 WAIT "<NUL>$ "
+# 204 TYPE "DELETE/NOLOG [EDT171...]*.JOU;*,SAVE.*;*,*.XJ;*,[.SUB]*.XJ;*"
+| DELETE/NOLOG [EDT171...]*.JOU;*,SAVE.*;*,*.XJ;*,[.SUB]*.XJ;*
+| <CR>%DELETE-W-SEARCHFAIL, error searching for SYS$SYSDEVICE:[EDT171.SUB]*.XJ;*
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 205 WAIT "<NUL>$ "
+# 207 NOTE "CASE J04 /NOJOURNAL, /READ_ONLY, /NOOUTPUT; a second session while a journal is there"
+# 208 TYPE "EDIT/EDT/NOJOURNAL J01.TXT;1"
+| EDIT/EDT/NOJOURNAL J01.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 209 WAIT "<CR>*"
+# 210 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 211 WAIT "<NUL>$ "
+# 212 TYPE "DIRECTORY *.JOU"
+| DIRECTORY *.JOU
+| <CR>%DIRECT-W-NOFILES, no files found
+: <CR><NUL>$<SP>
+# 213 WAIT "<NUL>$ "
+# 214 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 215 WAIT "<NUL>$ "
+# 216 TYPE "EDIT/EDT/READ_ONLY J01.TXT;1"
+| EDIT/EDT/READ_ONLY J01.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 217 WAIT "<CR>*"
+# 218 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 219 WAIT "<NUL>$ "
+# 220 TYPE "DIRECTORY *.JOU"
+| DIRECTORY *.JOU
+| <CR>%DIRECT-W-NOFILES, no files found
+: <CR><NUL>$<SP>
+# 221 WAIT "<NUL>$ "
+# 222 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 223 WAIT "<NUL>$ "
+# 224 TYPE "EDIT/EDT/NOOUTPUT J01.TXT;1"
+| EDIT/EDT/NOOUTPUT J01.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 225 WAIT "<CR>*"
+# 226 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 227 WAIT "<NUL>$ "
+# 228 TYPE "DIRECTORY *.JOU"
+| DIRECTORY *.JOU
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| J01.JOU;1          <SP>
+|
+| Total of 1 file.
+: <CR><NUL>$<SP>
+# 229 WAIT "<NUL>$ "
+# 230 TYPE "CONTINUE"
+| CONTINUE
+: <CR><NUL>$<SP>
+# 231 WAIT QUIET 2
+# 232 TYPE "QUIT"
+| QUIT
+| <CR>%DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \QUIT\
+: <CR><NUL>$<SP>
+# 233 WAIT "<NUL>$ "
+# 234 TYPE "DIRECTORY *.JOU"
+| DIRECTORY *.JOU
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| J01.JOU;1          <SP>
+|
+| Total of 1 file.
+: <CR><NUL>$<SP>
+# 235 WAIT "<NUL>$ "
+# 236 TYPE "EDIT/EDT J01.TXT;1"
+| EDIT/EDT J01.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 237 WAIT "<CR>*"
+# 238 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 239 WAIT "<NUL>$ "
+# 240 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 241 WAIT "<NUL>$ "
+# 242 TYPE "DIRECTORY *.JOU"
+| DIRECTORY *.JOU
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| J01.JOU;2           J01.JOU;1          <SP>
+|
+| Total of 2 files.
+: <CR><NUL>$<SP>
+# 243 WAIT "<NUL>$ "
+# 244 TYPE "EDIT/EDT J01.TXT;1"
+| EDIT/EDT J01.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 245 WAIT "<CR>*"
+# 246 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 247 WAIT "<NUL>$ "
+# 248 TYPE "DIRECTORY *.JOU"
+| DIRECTORY *.JOU
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| J01.JOU;2           J01.JOU;1          <SP>
+|
+| Total of 2 files.
+: <CR><NUL>$<SP>
+# 249 WAIT "<NUL>$ "
+# 250 TYPE "DELETE/NOLOG *.JOU;*"
+| DELETE/NOLOG *.JOU;*
+: <CR><NUL>$<SP>
+# 251 WAIT "<NUL>$ "
+# 253 NOTE "CASE J05 a line-mode session's journal: kept by Ctrl/Y and EXIT; its records"
+# 254 TYPE "COPY LETTER.TXT;1 R01.TXT;1"
+| COPY LETTER.TXT;1 R01.TXT;1
+: <CR><NUL>$<SP>
+# 255 WAIT "<NUL>$ "
+# 256 TYPE "EDIT/EDT R01.TXT;1"
+| EDIT/EDT R01.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 257 WAIT "<CR>*"
+# 258 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       Dear Mr. Cortland,
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       It should reach you by Friday.
+| [EOB]
+: <CR>*
+# 259 WAIT "<CR>*"
+# 260 TYPE "INSERT 2;inserted above line 2"
+| INSERT 2;inserted above line 2
+| <CR>    2       Thank you for your letter of the fourth.
+: <CR>*
+# 261 WAIT "<CR>*"
+# 262 TYPE "SUBSTITUTE/Friday/Thursday/ WHOLE"
+| SUBSTITUTE/Friday/Thursday/ WHOLE
+| <CR>    4       It should reach you by Thursday.
+| 1 substitution
+: <CR>*
+# 263 WAIT "<CR>*"
+# 264 TYPE "DELETE 4"
+| DELETE 4
+| <CR>1 line deleted
+| [EOB]
+: <CR>*
+# 265 WAIT "<CR>*"
+# 266 TYPE "INSERT END"
+| INSERT END
+: <CR>           <SP>
+# 267 WAIT QUIET 1
+# 268 TYPE "Yours truly,"
+| Yours truly,
+: <CR>           <SP>
+# 269 WAIT QUIET 1
+# 270 TYPE "J. Smith"
+| J. Smith
+: <CR>           <SP>
+# 271 WAIT QUIET 1
+# 272 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>[EOB]
+: <CR>*
+# 273 WAIT "<CR>*"
+# 274 TYPE "SET WRAP 58"
+| SET WRAP 58
+: <CR>*
+# 275 WAIT "<CR>*"
+# 276 TYPE "DEFINE KEY GOLD P AS ""PAR."""
+| DEFINE KEY GOLD P AS "PAR."
+: <CR>*
+# 277 WAIT "<CR>*"
+# 278 TYPE ""
+|
+| <CR>[EOB]
+: <CR>*
+# 279 WAIT "<CR>*"
+# 280 TYPE "FIND =NOTES"
+| FIND =NOTES
+: <CR>*
+# 281 WAIT "<CR>*"
+# 282 TYPE "INSERT;a note"
+| INSERT;a note
+| <CR>[EOB]
+: <CR>*
+# 283 WAIT "<CR>*"
+# 284 TYPE "FIND =MAIN"
+| FIND =MAIN
+: <CR>*
+# 285 WAIT "<CR>*"
+# 286 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       Dear Mr. Cortland,
+|     1.1     inserted above line 2
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       Yours truly,
+|     5       J. Smith
+| [EOB]
+: <CR>*
+# 287 WAIT "<CR>*"
+# 288 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 289 WAIT "<NUL>$ "
+# 290 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 291 WAIT "<NUL>$ "
+# 292 TYPE "DIRECTORY/SIZE=ALL R01.*"
+| DIRECTORY/SIZE=ALL R01.*
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| R01.JOU;1                  1/3     <SP>
+| R01.TXT;1                  1/3     <SP>
+|
+| Total of 2 files, 2/6 blocks.
+: <CR><NUL>$<SP>
+# 293 WAIT "<NUL>$ "
+# 294 TYPE "@ATTR R01.JOU"
+| @ATTR R01.JOU
+| <CR>R01.JOU ORG=SEQ RFM=VAR RAT=CR
+| R01.JOU MRS=255 LRL=33 FSZ=0 EOF=1
+: <CR><NUL>$<SP>
+# 295 WAIT "<NUL>$ "
+# 296 TYPE "COPY R01.JOU R01.SAV"
+| COPY R01.JOU R01.SAV
+: <CR><NUL>$<SP>
+# 297 WAIT "<NUL>$ "
+# 298 TYPE "DUMP/RECORD R01.JOU"
+| DUMP/RECORD R01.JOU
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+: <LF>
+|
+| Dump of file SYS$SYSDEVICE:[EDT171]R01.JOU;1 on 12-DEC-2026 14:02:18.20
+| File ID (1888,17041,0)   End of file block 1 / Allocated 3
+|
+| Record number 1 (00000001), 10 (000A) bytes, RFA(0001,0000,0000)
+|
+|               454C 4F485720 45505954 TYPE WHOLE...... 000000
+|
+| Record number 2 (00000002), 30 (001E) bytes, RFA(0001,0000,000C)
+|
+|  65747265 736E693B 32205452 45534E49 INSERT 2;inserte 000000
+|      3220 656E696C 2065766F 62612064 d above line 2.. 000010
+|
+| Record number 3 (00000003), 33 (0021) bytes, RFA(0001,0000,002C)
+|
+|  61646972 462F4554 55544954 53425553 SUBSTITUTE/Frida 000000
+|  4C4F4857 202F7961 64737275 68542F79 y/Thursday/ WHOL 000010
+|                                   45 E............... 000020
+|
+| Record number 4 (00000004), 8 (0008) bytes, RFA(0001,0000,0050)
+|
+|                    34204554 454C4544 DELETE 4........ 000000
+|
+| Record number 5 (00000005), 10 (000A) bytes, RFA(0001,0000,005A)
+|
+|               444E 45205452 45534E49 INSERT END...... 000000
+|
+| Record number 6 (00000006), 12 (000C) bytes, RFA(0001,0000,0066)
+|
+|           2C796C75 72742073 72756F59 Yours truly,.... 000000
+|
+| Record number 7 (00000007), 8 (0008) bytes, RFA(0001,0000,0074)
+|
+|                    6874696D 53202E4A J. Smith........ 000000
+|
+| Record number 8 (00000008), 2 (0002) bytes, RFA(0001,0000,007E)
+|
+|                                 5A5E ^Z.............. 000000
+|
+| Record number 9 (00000009), 11 (000B) bytes, RFA(0001,0000,0082)
+|
+|             383520 50415257 20544553 SET WRAP 58..... 000000
+|
+| Record number 10 (0000000A), 27 (001B) bytes, RFA(0001,0000,0090)
+|
+|  20444C4F 47205945 4B20454E 49464544 DEFINE KEY GOLD  000000
+|             222E52 41502220 53412050 P AS "PAR."..... 000010
+|
+| Record number 11 (0000000B), 0 (0000) bytes, RFA(0001,0000,00AE)
+|
+|
+| Record number 12 (0000000C), 11 (000B) bytes, RFA(0001,0000,00B0)
+|
+|             534554 4F4E3D20 444E4946 FIND =NOTES..... 000000
+|
+| Record number 13 (0000000D), 13 (000D) bytes, RFA(0001,0000,00BE)
+|
+|        65 746F6E20 613B5452 45534E49 INSERT;a note... 000000
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+|
+| Dump of file SYS$SYSDEVICE:[EDT171]R01.JOU;1 on 12-DEC-2026 14:02:18.20
+| File ID (1888,17041,0)   End of file block 1 / Allocated 3
+|
+| Record number 14 (0000000E), 10 (000A) bytes, RFA(0001,0000,00CE)
+|
+|               4E49 414D3D20 444E4946 FIND =MAIN...... 000000
+|
+| Record number 15 (0000000F), 10 (000A) bytes, RFA(0001,0000,00DA)
+|
+|               454C 4F485720 45505954 TYPE WHOLE...... 000000
+: <CR><NUL>$<SP>
+# 299 WAIT "<NUL>$ "
+# 301 NOTE "CASE R01 /RECOVER of the line-mode session: the replay, then the session going on into the same journal; EXIT"
+# 302 TYPE "EDIT/EDT/RECOVER R01.TXT;1"
+| EDIT/EDT/RECOVER R01.TXT;1
+| <CR>TYPE WHOLE
+|     1       Dear Mr. Cortland,
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       It should reach you by Friday.
+| [EOB]
+| INSERT 2;inserted above line 2
+| SUBSTITUTE/Friday/Thursday/ WHOLE
+|     4       It should reach you by Thursday.
+| DELETE 4
+| 1 line deleted
+| INSERT END
+| Yours truly,
+| J. Smith
+| ^Z
+| SET WRAP 58
+| DEFINE KEY GOLD P AS "PAR."
+|
+| [EOB]
+| FIND =NOTES
+| INSERT;a note
+| FIND =MAIN
+| TYPE WHOLE
+|     1       Dear Mr. Cortland,
+|     1.1     inserted above line 2
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       Yours truly,
+|     5       J. Smith
+| [EOB]
+|     1       Dear Mr. Cortland,
+: <CR>*
+# 303 WAIT "<CR>*" TIMEOUT 40
+# 304 WAIT QUIET 3
+# 305 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       Dear Mr. Cortland,
+|     1.1     inserted above line 2
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       Yours truly,
+|     5       J. Smith
+| [EOB]
+: <CR>*
+# 306 WAIT "<CR>*"
+# 307 TYPE "SHOW WRAP"
+| SHOW WRAP
+| <CR>58
+: <CR>*
+# 308 WAIT "<CR>*"
+# 309 TYPE "SHOW KEY GOLD P"
+| SHOW KEY GOLD P
+| <CR>PAR.
+: <CR>*
+# 310 WAIT "<CR>*"
+# 311 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR> NOTES  1       lines
+| =MAIN   6       lines
+|  PASTE  No      lines
+: <CR>*
+# 312 WAIT "<CR>*"
+# 313 TYPE "INSERT;typed after the recovery"
+| INSERT;typed after the recovery
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 314 WAIT "<CR>*"
+# 315 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 316 WAIT "<NUL>$ "
+# 317 TYPE "DIRECTORY/SIZE=ALL R01.*"
+| DIRECTORY/SIZE=ALL R01.*
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| R01.JOU;1                  1/3     <SP>
+| R01.SAV;1                  1/3     <SP>
+| R01.TXT;1                  1/3     <SP>
+|
+| Total of 3 files, 3/9 blocks.
+: <CR><NUL>$<SP>
+# 318 WAIT "<NUL>$ "
+# 319 TYPE "CONTINUE"
+| CONTINUE
+: <CR><NUL>$<SP>
+# 320 WAIT QUIET 2
+# 321 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 322 WAIT "<NUL>$ "
+# 323 TYPE "DIRECTORY/SIZE=ALL R01.*"
+| DIRECTORY/SIZE=ALL R01.*
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| R01.JOU;1                  1/3     <SP>
+| R01.SAV;1                  1/3     <SP>
+| R01.TXT;1                  1/3     <SP>
+|
+| Total of 3 files, 3/9 blocks.
+: <CR><NUL>$<SP>
+# 324 WAIT "<NUL>$ "
+# 325 TYPE "TYPE R01.TXT"
+| TYPE R01.TXT
+| <CR>Dear Mr. Cortland,
+| Thank you for your letter of the fourth.
+| The shipment left Maynard on Tuesday.
+| It should reach you by Friday.
+: <CR><NUL>$<SP>
+# 326 WAIT "<NUL>$ "
+# 328 NOTE "CASE R02 /RECOVER twice: a recovered session stopped again, recovered again"
+# 329 TYPE "COPY R01.SAV R01.JOU"
+| COPY R01.SAV R01.JOU
+: <CR><NUL>$<SP>
+# 330 WAIT "<NUL>$ "
+# 331 TYPE "EDIT/EDT/RECOVER R01.TXT;1"
+| EDIT/EDT/RECOVER R01.TXT;1
+| <CR>TYPE WHOLE
+|     1       Dear Mr. Cortland,
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       It should reach you by Friday.
+| [EOB]
+| INSERT 2;inserted above line 2
+| SUBSTITUTE/Friday/Thursday/ WHOLE
+|     4       It should reach you by Thursday.
+| DELETE 4
+| 1 line deleted
+| INSERT END
+| Yours truly,
+| J. Smith
+| ^Z
+| SET WRAP 58
+| DEFINE KEY GOLD P AS "PAR."
+|
+| [EOB]
+| FIND =NOTES
+| INSERT;a note
+| FIND =MAIN
+| TYPE WHOLE
+|     1       Dear Mr. Cortland,
+|     1.1     inserted above line 2
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       Yours truly,
+|     5       J. Smith
+| [EOB]
+|     1       Dear Mr. Cortland,
+: <CR>*
+# 332 WAIT "<CR>*" TIMEOUT 40
+# 333 WAIT QUIET 3
+# 334 TYPE "INSERT 1;typed in the first recovery"
+| INSERT 1;typed in the first recovery
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 335 WAIT "<CR>*"
+# 336 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 337 WAIT "<NUL>$ "
+# 338 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 339 WAIT "<NUL>$ "
+# 340 TYPE "DIRECTORY/SIZE=ALL R01.*"
+| DIRECTORY/SIZE=ALL R01.*
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| R01.JOU;2                  1/3     <SP>
+| R01.JOU;1                  1/3     <SP>
+| R01.SAV;1                  1/3     <SP>
+| R01.TXT;1                  1/3     <SP>
+|
+| Total of 4 files, 4/12 blocks.
+: <CR><NUL>$<SP>
+# 341 WAIT "<NUL>$ "
+# 342 TYPE "EDIT/EDT/RECOVER R01.TXT;1"
+| EDIT/EDT/RECOVER R01.TXT;1
+| <CR>TYPE WHOLE
+|     1       Dear Mr. Cortland,
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       It should reach you by Friday.
+| [EOB]
+| INSERT 2;inserted above line 2
+| SUBSTITUTE/Friday/Thursday/ WHOLE
+|     4       It should reach you by Thursday.
+| DELETE 4
+| 1 line deleted
+| INSERT END
+| Yours truly,
+| J. Smith
+| ^Z
+| SET WRAP 58
+| DEFINE KEY GOLD P AS "PAR."
+|
+| [EOB]
+| FIND =NOTES
+| INSERT;a note
+| FIND =MAIN
+| TYPE WHOLE
+|     1       Dear Mr. Cortland,
+|     1.1     inserted above line 2
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       Yours truly,
+|     5       J. Smith
+| [EOB]
+| INSERT 1;typed in the first recovery
+|     1       Dear Mr. Cortland,
+: <CR>*
+# 343 WAIT "<CR>*" TIMEOUT 40
+# 344 WAIT QUIET 3
+# 345 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.1     typed in the first recovery
+|     1       Dear Mr. Cortland,
+|     1.1     inserted above line 2
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       Yours truly,
+|     5       J. Smith
+| [EOB]
+: <CR>*
+# 346 WAIT "<CR>*"
+# 347 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 348 WAIT "<NUL>$ "
+# 349 TYPE "DIRECTORY/SIZE=ALL R01.*"
+| DIRECTORY/SIZE=ALL R01.*
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| R01.JOU;1                  1/3     <SP>
+| R01.SAV;1                  1/3     <SP>
+| R01.TXT;1                  1/3     <SP>
+|
+| Total of 3 files, 3/9 blocks.
+: <CR><NUL>$<SP>
+# 350 WAIT "<NUL>$ "
+# 352 NOTE "CASE R03 /RECOVER with no journal; /RECOVER with /NOJOURNAL and /READ_ONLY"
+# 353 TYPE "EDIT/EDT/RECOVER J01.TXT;1"
+| EDIT/EDT/RECOVER J01.TXT;1
+| <CR>%EDT-F-OPENIN, error opening SYS$SYSDEVICE:[EDT171]J01.JOU; as input
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 354 WAIT QUIET 3
+# 355 TYPE "QUIT"
+| QUIT
+| <CR>%DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \QUIT\
+: <CR><NUL>$<SP>
+# 356 WAIT "<NUL>$ "
+# 357 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00038090"
+: <CR><NUL>$<SP>
+# 358 WAIT "<NUL>$ "
+# 359 TYPE "COPY R01.SAV R01.JOU"
+| COPY R01.SAV R01.JOU
+: <CR><NUL>$<SP>
+# 360 WAIT "<NUL>$ "
+# 361 TYPE "EDIT/EDT/RECOVER/NOJOURNAL R01.TXT;1"
+| EDIT/EDT/RECOVER/NOJOURNAL R01.TXT;1
+| <CR>TYPE WHOLE
+|     1       Dear Mr. Cortland,
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       It should reach you by Friday.
+| [EOB]
+| INSERT 2;inserted above line 2
+| SUBSTITUTE/Friday/Thursday/ WHOLE
+|     4       It should reach you by Thursday.
+| DELETE 4
+| 1 line deleted
+| INSERT END
+| Yours truly,
+| J. Smith
+| ^Z
+| SET WRAP 58
+| DEFINE KEY GOLD P AS "PAR."
+|
+| [EOB]
+| FIND =NOTES
+| INSERT;a note
+| FIND =MAIN
+| TYPE WHOLE
+|     1       Dear Mr. Cortland,
+|     1.1     inserted above line 2
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       Yours truly,
+|     5       J. Smith
+| [EOB]
+|     1       Dear Mr. Cortland,
+: <CR>*
+# 362 WAIT QUIET 3
+# 363 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 364 WAIT "<NUL>$ "
+# 365 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 366 WAIT "<NUL>$ "
+# 367 TYPE "EDIT/EDT/RECOVER/READ_ONLY R01.TXT;1"
+| EDIT/EDT/RECOVER/READ_ONLY R01.TXT;1
+| <CR>TYPE WHOLE
+|     1       Dear Mr. Cortland,
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       It should reach you by Friday.
+| [EOB]
+| INSERT 2;inserted above line 2
+| SUBSTITUTE/Friday/Thursday/ WHOLE
+|     4       It should reach you by Thursday.
+| DELETE 4
+| 1 line deleted
+| INSERT END
+| Yours truly,
+| J. Smith
+| ^Z
+| SET WRAP 58
+| DEFINE KEY GOLD P AS "PAR."
+|
+| [EOB]
+| FIND =NOTES
+| INSERT;a note
+| FIND =MAIN
+| TYPE WHOLE
+|     1       Dear Mr. Cortland,
+|     1.1     inserted above line 2
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       Yours truly,
+|     5       J. Smith
+| [EOB]
+|     1       Dear Mr. Cortland,
+: <CR>*
+# 368 WAIT QUIET 3
+# 369 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 370 WAIT "<NUL>$ "
+# 371 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 372 WAIT "<NUL>$ "
+# 373 TYPE "DIRECTORY R01.*"
+| DIRECTORY R01.*
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| R01.JOU;2           R01.JOU;1           R01.SAV;1           R01.TXT;1         <SP>
+|
+| Total of 4 files.
+: <CR><NUL>$<SP>
+# 374 WAIT "<NUL>$ "
+# 376 NOTE "CASE R04 /RECOVER/JOURNAL: a journal under another name; another file's journal"
+# 377 TYPE "COPY LETTER.TXT;1 R04.TXT;1"
+| COPY LETTER.TXT;1 R04.TXT;1
+: <CR><NUL>$<SP>
+# 378 WAIT "<NUL>$ "
+# 379 TYPE "EDIT/EDT/JOURNAL=MINE.XJ R04.TXT;1"
+| EDIT/EDT/JOURNAL=MINE.XJ R04.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 380 WAIT "<CR>*"
+# 381 TYPE "INSERT 1;in R04 with the journal MINE.XJ"
+| INSERT 1;in R04 with the journal MINE.XJ
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 382 WAIT "<CR>*"
+# 383 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 384 WAIT "<NUL>$ "
+# 385 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 386 WAIT "<NUL>$ "
+# 387 TYPE "EDIT/EDT/RECOVER R04.TXT;1"
+| EDIT/EDT/RECOVER R04.TXT;1
+| <CR>%EDT-F-OPENIN, error opening SYS$SYSDEVICE:[EDT171]R04.JOU; as input
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 388 WAIT QUIET 3
+# 389 TYPE "QUIT"
+| QUIT
+| <CR>%DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \QUIT\
+: <CR><NUL>$<SP>
+# 390 WAIT "<NUL>$ "
+# 391 TYPE "EDIT/EDT/RECOVER/JOURNAL=MINE.XJ R04.TXT;1"
+| EDIT/EDT/RECOVER/JOURNAL=MINE.XJ R04.TXT;1
+| <CR>INSERT 1;in R04 with the journal MINE.XJ
+|     1       Dear Mr. Cortland,
+: <CR>*
+# 392 WAIT "<CR>*" TIMEOUT 40
+# 393 WAIT QUIET 3
+# 394 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.1     in R04 with the journal MINE.XJ
+|     1       Dear Mr. Cortland,
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       It should reach you by Friday.
+| [EOB]
+: <CR>*
+# 395 WAIT "<CR>*"
+# 396 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 397 WAIT "<NUL>$ "
+# 398 TYPE "DIRECTORY *.XJ"
+| DIRECTORY *.XJ
+| <CR>%DIRECT-W-NOFILES, no files found
+: <CR><NUL>$<SP>
+# 399 WAIT "<NUL>$ "
+# 400 TYPE "COPY R01.SAV J01.JOU"
+| COPY R01.SAV J01.JOU
+: <CR><NUL>$<SP>
+# 401 WAIT "<NUL>$ "
+# 402 TYPE "EDIT/EDT/RECOVER J01.TXT;1"
+| EDIT/EDT/RECOVER J01.TXT;1
+| <CR>TYPE WHOLE
+|     1       Dear Mr. Cortland,
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       It should reach you by Friday.
+| [EOB]
+| INSERT 2;inserted above line 2
+| SUBSTITUTE/Friday/Thursday/ WHOLE
+|     4       It should reach you by Thursday.
+| DELETE 4
+| 1 line deleted
+| INSERT END
+| Yours truly,
+| J. Smith
+| ^Z
+| SET WRAP 58
+| DEFINE KEY GOLD P AS "PAR."
+|
+| [EOB]
+| FIND =NOTES
+| INSERT;a note
+| FIND =MAIN
+| TYPE WHOLE
+|     1       Dear Mr. Cortland,
+|     1.1     inserted above line 2
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       Yours truly,
+|     5       J. Smith
+| [EOB]
+|     1       Dear Mr. Cortland,
+: <CR>*
+# 403 WAIT "<CR>*" TIMEOUT 40
+# 404 WAIT QUIET 3
+# 405 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       Dear Mr. Cortland,
+|     1.1     inserted above line 2
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       Yours truly,
+|     5       J. Smith
+| [EOB]
+: <CR>*
+# 406 WAIT "<CR>*"
+# 407 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 408 WAIT "<NUL>$ "
+# 409 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 410 WAIT "<NUL>$ "
+# 411 TYPE "DELETE/NOLOG *.JOU;*,*.XJ;*"
+| DELETE/NOLOG *.JOU;*,*.XJ;*
+| <CR>%DELETE-W-SEARCHFAIL, error searching for SYS$SYSDEVICE:[EDT171]*.XJ;*
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 412 WAIT "<NUL>$ "
+# 414 NOTE "CASE R05 /RECOVER of a journal QUIT/SAVE kept, and of one three Ctrl/Z kept"
+# 415 TYPE "COPY LETTER.TXT;1 R05.TXT;1"
+| COPY LETTER.TXT;1 R05.TXT;1
+: <CR><NUL>$<SP>
+# 416 WAIT "<NUL>$ "
+# 417 TYPE "EDIT/EDT R05.TXT;1"
+| EDIT/EDT R05.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 418 WAIT "<CR>*"
+# 419 TYPE "INSERT 1;before QUIT/SAVE"
+| INSERT 1;before QUIT/SAVE
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 420 WAIT "<CR>*"
+# 421 TYPE "QUIT/SAVE"
+| QUIT/SAVE
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 422 WAIT "<NUL>$ "
+# 423 TYPE "DUMP/RECORD R05.JOU"
+| DUMP/RECORD R05.JOU
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+|
+| Dump of file SYS$SYSDEVICE:[EDT171]R05.JOU;1 on 12-DEC-2026 14:03:36.18
+| File ID (1892,21089,0)   End of file block 1 / Allocated 3
+|
+| Record number 1 (00000001), 25 (0019) bytes, RFA(0001,0000,0000)
+|
+|  2065726F 6665623B 31205452 45534E49 INSERT 1;before  000000
+|                 45 5641532F 54495551 QUIT/SAVE....... 000010
+|
+| Record number 2 (00000002), 9 (0009) bytes, RFA(0001,0000,001C)
+|
+|                 45 5641532F 54495551 QUIT/SAVE....... 000000
+: <CR><NUL>$<SP>
+# 424 WAIT "<NUL>$ "
+# 425 TYPE "EDIT/EDT/RECOVER R05.TXT;1"
+| EDIT/EDT/RECOVER R05.TXT;1
+| <CR>INSERT 1;before QUIT/SAVE
+| QUIT/SAVE
+|
+|     1       Dear Mr. Cortland,
+: <CR>*
+# 426 WAIT QUIET 5
+# 427 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |                                                                                |
+#    2 |                                                                                |
+#    3 |                                                                                |
+#    4 |                                                                                |
+#    5 |                                                                                |
+#    6 |                                                                                |
+#    7 |                                                                                |
+#    8 |Dump of file SYS$SYSDEVICE:[EDT171]R05.JOU;1 on 12-DEC-2026 14:03:36.18         |
+#    9 |File ID (1892,21089,0)   End of file block 1 / Allocated 3                      |
+#   10 |                                                                                |
+#   11 |Record number 1 (00000001), 25 (0019) bytes, RFA(0001,0000,0000)                |
+#   12 |                                                                                |
+#   13 | 2065726F 6665623B 31205452 45534E49 INSERT 1;before  000000                    |
+#   14 |                45 5641532F 54495551 QUIT/SAVE....... 000010                    |
+#   15 |                                                                                |
+#   16 |Record number 2 (00000002), 9 (0009) bytes, RFA(0001,0000,001C)                 |
+#   17 |                                                                                |
+#   18 |                45 5641532F 54495551 QUIT/SAVE....... 000000                    |
+#   19 |$ EDIT/EDT/RECOVER R05.TXT;1                                                    |
+#   20 |INSERT 1;before QUIT/SAVE                                                       |
+#   21 |QUIT/SAVE                                                                       |
+#   22 |                                                                                |
+#   23 |    1       Dear Mr. Cortland,                                                  |
+#   24 |*                                                                               |
+# 428 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.1     before QUIT/SAVE
+|     1       Dear Mr. Cortland,
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       It should reach you by Friday.
+| [EOB]
+: <CR>*
+# 429 WAIT QUIET 2
+# 430 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 431 WAIT "<NUL>$ "
+# 432 TYPE "DIRECTORY R05.*"
+| DIRECTORY R05.*
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| R05.TXT;1          <SP>
+|
+| Total of 1 file.
+: <CR><NUL>$<SP>
+# 433 WAIT "<NUL>$ "
+# 434 TYPE "EDIT/EDT R05.TXT;1"
+| EDIT/EDT R05.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 435 WAIT "<CR>*"
+# 436 TYPE "INSERT 1;before three Ctrl/Z"
+| INSERT 1;before three Ctrl/Z
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 437 WAIT "<CR>*"
+# 438 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR>*
+# 439 WAIT QUIET 2
+# 440 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR>*
+# 441 WAIT QUIET 2
+# 442 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 443 WAIT QUIET 3
+# 444 TYPE "QUIT"
+| QUIT
+| <CR>%DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \QUIT\
+: <CR><NUL>$<SP>
+# 445 WAIT "<NUL>$ "
+# 446 TYPE "DUMP/RECORD R05.JOU"
+| DUMP/RECORD R05.JOU
+|
+|
+| Dump of file SYS$SYSDEVICE:[EDT171]R05.JOU;1 on 12-DEC-2026 14:03:56.58
+| File ID (1892,21090,0)   End of file block 1 / Allocated 3
+|
+| Record number 1 (00000001), 28 (001C) bytes, RFA(0001,0000,0000)
+|
+|  2065726F 6665623B 31205452 45534E49 INSERT 1;before  000000
+|           5A2F6C72 74432065 65726874 three Ctrl/Z.... 000010
+: <CR><NUL>$<SP>
+# 447 WAIT "<NUL>$ "
+# 448 TYPE "EDIT/EDT/RECOVER R05.TXT;1"
+| EDIT/EDT/RECOVER R05.TXT;1
+| <CR>INSERT 1;before three Ctrl/Z
+|     1       Dear Mr. Cortland,
+: <CR>*
+# 449 WAIT QUIET 5
+# 450 SCREEN
+# SCREEN 80x24, cursor 24,2, keypad numeric, cursor keys normal
+#    1 |*INSERT 1;before three Ctrl/Z                                                   |
+#    2 |    1       Dear Mr. Cortland,                                                  |
+#    3 |* Exit                                                                          |
+#    4 |* Exit                                                                          |
+#    5 |* Exit                                                                          |
+#    6 |                                                                                |
+#    7 |                                                                                |
+#    8 |$ QUIT                                                                          |
+#    9 |%DCL-W-IVVERB, unrecognized command verb - check validity and spelling          |
+#   10 | \QUIT\                                                                         |
+#   11 |$ DUMP/RECORD R05.JOU                                                           |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |Dump of file SYS$SYSDEVICE:[EDT171]R05.JOU;1 on 12-DEC-2026 14:03:56.58         |
+#   15 |File ID (1892,21090,0)   End of file block 1 / Allocated 3                      |
+#   16 |                                                                                |
+#   17 |Record number 1 (00000001), 28 (001C) bytes, RFA(0001,0000,0000)                |
+#   18 |                                                                                |
+#   19 | 2065726F 6665623B 31205452 45534E49 INSERT 1;before  000000                    |
+#   20 |          5A2F6C72 74432065 65726874 three Ctrl/Z.... 000010                    |
+#   21 |$ EDIT/EDT/RECOVER R05.TXT;1                                                    |
+#   22 |INSERT 1;before three Ctrl/Z                                                    |
+#   23 |    1       Dear Mr. Cortland,                                                  |
+#   24 |*                                                                               |
+#      reverse: row 3, columns 2-7
+#      reverse: row 4, columns 2-7
+#      reverse: row 5, columns 2-7
+# 451 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.1     before three Ctrl/Z
+|     1       Dear Mr. Cortland,
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       It should reach you by Friday.
+| [EOB]
+: <CR>*
+# 452 WAIT QUIET 2
+# 453 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 454 WAIT "<NUL>$ "
+# 455 TYPE "DIRECTORY R05.*"
+| DIRECTORY R05.*
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| R05.TXT;1          <SP>
+|
+| Total of 1 file.
+: <CR><NUL>$<SP>
+# 456 WAIT "<NUL>$ "
+# 457 TYPE "DELETE/NOLOG R05.JOU;*"
+| DELETE/NOLOG R05.JOU;*
+| <CR>%DELETE-W-SEARCHFAIL, error searching for SYS$SYSDEVICE:[EDT171]R05.JOU;*
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 458 WAIT "<NUL>$ "
+# 460 NOTE "CASE R06 a keypad session lost and recovered: the screen as it replays, and the mode it ends in"
+# 461 TYPE "COPY LETTER.TXT;1 R06.TXT;1"
+| COPY LETTER.TXT;1 R06.TXT;1
+: <CR><NUL>$<SP>
+# 462 WAIT "<NUL>$ "
+# 463 TYPE "EDIT/EDT R06.TXT;1"
+| EDIT/EDT R06.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 464 WAIT "<CR>*"
+# 465 TYPE "CHANGE"
+| CHANGE
+: <ESC>\<ESC><LT><ESC>[?6l<ESC>[m<ESC>)0<ESC>[4l
+: <ESC>[H<ESC>[?3l
+: <ESC>[;22r
+: <ESC>[H<ESC>=
+| <ESC>[JDear Mr. Cortland,
+| Thank you for your letter of the fourth.
+| The shipment left Maynard on Tuesday.
+| It should reach you by Friday.
+: [EOB]
+: <ESC>[H
+# 466 WAIT QUIET 2
+# 467 SCREEN
+# SCREEN 80x24, cursor 1,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Dear Mr. Cortland,                                                              |
+#    2 |Thank you for your letter of the fourth.                                        |
+#    3 |The shipment left Maynard on Tuesday.                                           |
+#    4 |It should reach you by Friday.                                                  |
+#    5 |[EOB]                                                                           |
+#    6 |                                                                                |
+#    7 |                                                                                |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 468 KEY DOWN DOWN
+: <ESC>[?8l<LF>
+: <ESC>[?8h<ESC>[?8l<LF>
+: <ESC>[?8h
+# 469 WAIT QUIET 1
+# 470 SEND "Typed in keypad mode. "
+: TThe shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37DyThe shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37DpThe shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37DeThe shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37DdThe shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37D The shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37DiThe shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37DnThe shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37D The shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37DkThe shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37DeThe shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37DyThe shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37DpThe shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37DaThe shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37DdThe shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37D The shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37DmThe shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37DoThe shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37DdThe shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37DeThe shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37D.The shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37D The shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37D
+# 471 WAIT QUIET 1
+# 472 KEY KP1
+: <ESC>[?8l
+: <ESC>[4C<ESC>[?8h
+# 473 WAIT QUIET 1
+# 474 KEY KPMINUS
+: <ESC>[?8lleft Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[24D<ESC>[?8h
+# 475 WAIT QUIET 1
+# 476 KEY KP0
+| <ESC>[?8l
+: <ESC>[?8h
+# 477 WAIT QUIET 1
+# 478 SEND "A new line from KP0."
+: AIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30D It should reach you by Friday.
+: <ESC>[K
+: <ESC>[30DnIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30DeIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30DwIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30D It should reach you by Friday.
+: <ESC>[K
+: <ESC>[30DlIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30DiIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30DnIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30DeIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30D It should reach you by Friday.
+: <ESC>[K
+: <ESC>[30DfIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30DrIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30DoIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30DmIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30D It should reach you by Friday.
+: <ESC>[K
+: <ESC>[30DKIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30DPIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30D0It should reach you by Friday.
+: <ESC>[K
+: <ESC>[30D.It should reach you by Friday.
+: <ESC>[K
+: <ESC>[30D
+# 479 WAIT QUIET 1
+# 480 KEY PF1 KP7
+: <ESC>[?8l<ESC>[7m
+: <ESC>[23H
+: <ESC>[KCommand:<SP>
+# 481 WAIT QUIET 1
+# 482 SEND "SET WRAP 59"
+: <ESC>[?8hSET WRAP 5
+# 483 KEY ENTER
+: 9<ESC>[?8l
+: <ESC>[23H
+: <ESC>[;24r
+: <ESC>[24H<ESC>[m
+: <ESC>[;22r
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[4;21H<ESC>[?8h
+# 484 WAIT QUIET 2
+# 485 KEY UP
+: <ESC>[?8l
+: <ESC>[A<ESC>[?8h
+# 486 WAIT QUIET 1
+# 487 SCREEN
+# SCREEN 80x24, cursor 3,21, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Dear Mr. Cortland,                                                              |
+#    2 |Thank you for your letter of the fourth.                                        |
+#    3 |Typed in keypad mode. The left Maynard on Tuesday.                              |
+#    4 |A new line from KP0.It should reach you by Friday.                              |
+#    5 |[EOB]                                                                           |
+#    6 |                                                                                |
+#    7 |                                                                                |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 488 KEY CTRL/Y
+: <CR>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 489 WAIT "<NUL>$ "
+# 490 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 491 WAIT "<NUL>$ "
+# 492 TYPE "DIRECTORY/SIZE=ALL R06.*"
+| DIRECTORY/SIZE=ALL R06.*
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| R06.JOU;1                  1/3     <SP>
+| R06.TXT;1                  1/3     <SP>
+|
+| Total of 2 files, 2/6 blocks.
+: <CR><NUL>$<SP>
+# 493 WAIT "<NUL>$ "
+# 494 TYPE "DUMP/RECORD R06.JOU"
+| DUMP/RECORD R06.JOU
+|
+|
+| Dump of file SYS$SYSDEVICE:[EDT171]R06.JOU;1 on 12-DEC-2026 14:04:27.43
+| File ID (1894,21088,0)   End of file block 1 / Allocated 3
+|
+| Record number 1 (00000001), 6 (0006) bytes, RFA(0001,0000,0000)
+|
+|                        4547 4E414843 CHANGE.......... 000000
+|
+| Record number 2 (00000002), 20 (0014) bytes, RFA(0001,0000,0008)
+|
+|  6B206E69 20646570 7954425B 1B425B1B .[B.[BTyped in k 000000
+|                             61707965 eypa............ 000010
+|
+| Record number 3 (00000003), 20 (0014) bytes, RFA(0001,0000,001E)
+|
+|  4F1B6D4F 1B714F1B 202E6564 6F6D2064 d mode. .Oq.Om.O 000000
+|                             6E204170 pA n............ 000010
+|
+| Record number 4 (00000004), 37 (0025) bytes, RFA(0001,0000,0034)
+|
+|  30504B20 6D6F7266 20656E69 6C207765 ew line from KP0 000000
+|  20504152 57205445 53774F1B 504F1B2E ..OP.OwSET WRAP  000010
+|                          4D 4F1B3935 59.OM........... 000020
+: <CR><NUL>$<SP>
+# 495 WAIT "<NUL>$ "
+# 496 TYPE "EDIT/EDT/RECOVER R06.TXT;1"
+| EDIT/EDT/RECOVER R06.TXT;1
+: <CR>CHANGE<CR><ESC>\<ESC><LT><ESC>[?6l<ESC>[m<ESC>)0<ESC>[4l
+: <ESC>[H<ESC>[?3l
+: <ESC>[;22r
+: <ESC>[H<ESC>=
+| <ESC>[JDear Mr. Cortland,
+| Thank you for your letter of the fourth.
+| The shipment left Maynard on Tuesday.
+| It should reach you by Friday.
+: [EOB]
+: <ESC>[H
+: <ESC>[2BTyped inThe shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37D keypad moThe shipment left Maynard on Tuesday.
+: <ESC>[K
+: <ESC>[37Dde. The left Maynard on Tuesday.
+| <ESC>[K
+: A nIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30Dew line frIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30D<ESC>[7m
+: <ESC>[23H
+: <ESC>[KCommand: SET WRAP 59
+: <ESC>[23H
+: <ESC>[;24r
+: <ESC>[24H<ESC>[m
+: <ESC>[;22r
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[4;14H<ESC>>
+: <ESC>[;24r
+: <ESC>[24H<LF>
+: <ESC>\<ESC><LT><ESC>[?6l<ESC>[m<ESC>)0<ESC>[4l
+: <ESC>[H<ESC>[?3l
+: <ESC>[;22r
+: <ESC>[H<ESC>=
+| <ESC>[JDear Mr. Cortland,
+| Thank you for your letter of the fourth.
+| Typed in keypad mode. The left Maynard on Tuesday.
+| A new line from KP0.It should reach you by Friday.
+: [EOB]
+: <ESC>[4;21H
+# 497 WAIT QUIET 5
+# 498 SCREEN
+# SCREEN 80x24, cursor 4,21, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Dear Mr. Cortland,                                                              |
+#    2 |Thank you for your letter of the fourth.                                        |
+#    3 |Typed in keypad mode. The left Maynard on Tuesday.                              |
+#    4 |A new line from KP0.It should reach you by Friday.                              |
+#    5 |[EOB]                                                                           |
+#    6 |                                                                                |
+#    7 |                                                                                |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 499 SEND "And more."
+: AIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30DnIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30DdIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30D It should reach you by Friday.
+: <ESC>[K
+: <ESC>[30DmIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30DoIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30DrIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30DeIt should reach you by Friday.
+: <ESC>[K
+: <ESC>[30D.It should reach you by Friday.
+: <ESC>[K
+: <ESC>[30D
+# 500 WAIT QUIET 1
+# 501 SCREEN
+# SCREEN 80x24, cursor 4,30, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Dear Mr. Cortland,                                                              |
+#    2 |Thank you for your letter of the fourth.                                        |
+#    3 |Typed in keypad mode. The left Maynard on Tuesday.                              |
+#    4 |A new line from KP0.And more.It should reach you by Friday.                     |
+#    5 |[EOB]                                                                           |
+#    6 |                                                                                |
+#    7 |                                                                                |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 502 KEY CTRL/Z
+: <ESC>>
+: <ESC>[;24r
+: <ESC>[24H<LF>
+|
+: *
+# 503 WAIT QUIET 2
+# 504 TYPE "SHOW WRAP"
+| SHOW WRAP
+| <CR>59
+: <CR>*
+# 505 WAIT "<CR>*"
+# 506 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       Dear Mr. Cortland,
+|     2       Thank you for your letter of the fourth.
+|     3       Typed in keypad mode. The left Maynard on Tuesday.
+|     4       A new line from KP0.And more.It should reach you by Friday.
+| [EOB]
+: <CR>*
+# 507 WAIT "<CR>*"
+# 508 TYPE "EXIT"
+| EXIT
+| <CR>SYS$SYSDEVICE:[EDT171]R06.TXT;2 4 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 509 WAIT "<NUL>$ "
+# 510 TYPE "DIRECTORY R06.*"
+| DIRECTORY R06.*
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| R06.TXT;2           R06.TXT;1          <SP>
+|
+| Total of 2 files.
+: <CR><NUL>$<SP>
+# 511 WAIT "<NUL>$ "
+# 513 NOTE "CASE R07 a startup file during recovery: is it run again?"
+# 514 TYPE "COPY LETTER.TXT;1 R07.TXT;1"
+| COPY LETTER.TXT;1 R07.TXT;1
+: <CR><NUL>$<SP>
+# 515 WAIT "<NUL>$ "
+# 516 TYPE "CREATE EDTINI.EDT"
+: CREATE EDTINI.EDT
+# 517 SLEEP 0.5
+|
+# 518 TYPE "SET WRAP 33"
+: SET WRAP 33
+# 519 TYPE "INSERT;a line from EDTINI.EDT"
+|
+: INSERT;a line from EDTINI.EDT
+# 520 TYPE "SHOW COMMAND"
+|
+: SHOW COMMAND
+# 521 SLEEP 1
+|
+# 522 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 523 WAIT "<NUL>$ "
+# 524 TYPE "EDIT/EDT R07.TXT;1"
+| EDIT/EDT R07.TXT;1
+| <CR>EDTINI
+|     1       Dear Mr. Cortland,
+: <CR>*
+# 525 WAIT "<CR>*"
+# 526 TYPE "SET WRAP 34"
+| SET WRAP 34
+: <CR>*
+# 527 WAIT "<CR>*"
+# 528 TYPE "INSERT;typed in R07"
+| INSERT;typed in R07
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 529 WAIT "<CR>*"
+# 530 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 531 WAIT "<NUL>$ "
+# 532 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 533 WAIT "<NUL>$ "
+# 534 TYPE "DUMP/RECORD R07.JOU"
+| DUMP/RECORD R07.JOU
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+: <LF>
+|
+| Dump of file SYS$SYSDEVICE:[EDT171]R07.JOU;1 on 12-DEC-2026 14:04:49.16
+| File ID (1897,21085,0)   End of file block 1 / Allocated 3
+|
+| Record number 1 (00000001), 11 (000B) bytes, RFA(0001,0000,0000)
+|
+|             343320 50415257 20544553 SET WRAP 34..... 000000
+|
+| Record number 2 (00000002), 19 (0013) bytes, RFA(0001,0000,000E)
+|
+|  206E6920 64657079 743B5452 45534E49 INSERT;typed in  000000
+|                               373052 R07............. 000010
+: <CR><NUL>$<SP>
+# 535 WAIT "<NUL>$ "
+# 536 TYPE "COPY R07.JOU R07.SAV"
+| COPY R07.JOU R07.SAV
+: <CR><NUL>$<SP>
+# 537 WAIT "<NUL>$ "
+# 538 TYPE "EDIT/EDT/RECOVER R07.TXT;1"
+| EDIT/EDT/RECOVER R07.TXT;1
+| <CR>EDTINI
+| SET WRAP 34
+| INSERT;typed in R07
+|     1       Dear Mr. Cortland,
+: <CR>*
+# 539 WAIT "<CR>*" TIMEOUT 40
+# 540 WAIT QUIET 3
+# 541 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.1     a line from EDTINI.EDT
+|     0.2     typed in R07
+|     1       Dear Mr. Cortland,
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       It should reach you by Friday.
+| [EOB]
+: <CR>*
+# 542 WAIT "<CR>*"
+# 543 TYPE "SHOW WRAP"
+| SHOW WRAP
+| <CR>34
+: <CR>*
+# 544 WAIT "<CR>*"
+# 545 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 546 WAIT "<NUL>$ "
+# 547 TYPE "COPY R07.SAV R07.JOU"
+| COPY R07.SAV R07.JOU
+: <CR><NUL>$<SP>
+# 548 WAIT "<NUL>$ "
+# 549 TYPE "EDIT/EDT/RECOVER/NOCOMMAND R07.TXT;1"
+| EDIT/EDT/RECOVER/NOCOMMAND R07.TXT;1
+| <CR>SET WRAP 34
+| INSERT;typed in R07
+|     1       Dear Mr. Cortland,
+: <CR>*
+# 550 WAIT "<CR>*" TIMEOUT 40
+# 551 WAIT QUIET 3
+# 552 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.1     typed in R07
+|     1       Dear Mr. Cortland,
+|     2       Thank you for your letter of the fourth.
+|     3       The shipment left Maynard on Tuesday.
+|     4       It should reach you by Friday.
+| [EOB]
+: <CR>*
+# 553 WAIT "<CR>*"
+# 554 TYPE "SHOW WRAP"
+| SHOW WRAP
+| <CR>34
+: <CR>*
+# 555 WAIT "<CR>*"
+# 556 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 557 WAIT "<NUL>$ "
+# 558 TYPE "DELETE/NOLOG EDTINI.EDT;*,R07.JOU;*"
+| DELETE/NOLOG EDTINI.EDT;*,R07.JOU;*
+| <CR>%DELETE-W-SEARCHFAIL, error searching for SYS$SYSDEVICE:[EDT171]R07.JOU;*
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 559 WAIT "<NUL>$ "
+# 561 NOTE "CASE R08 /RECOVER after the input changed: line 4 of the journal's session is gone"
+# 562 TYPE "COPY LETTER.TXT;1 R08.TXT;1"
+| COPY LETTER.TXT;1 R08.TXT;1
+: <CR><NUL>$<SP>
+# 563 WAIT "<NUL>$ "
+# 564 TYPE "EDIT/EDT R08.TXT;1"
+| EDIT/EDT R08.TXT;1
+| <CR>    1       Dear Mr. Cortland,
+: <CR>*
+# 565 WAIT "<CR>*"
+# 566 TYPE "SUBSTITUTE/Friday/Monday/ 4"
+| SUBSTITUTE/Friday/Monday/ 4
+| <CR>    4       It should reach you by Monday.
+| 1 substitution
+: <CR>*
+# 567 WAIT "<CR>*"
+# 568 TYPE "INSERT 4;above the fourth line"
+| INSERT 4;above the fourth line
+| <CR>    4       It should reach you by Monday.
+: <CR>*
+# 569 WAIT "<CR>*"
+# 570 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 571 WAIT "<NUL>$ "
+# 572 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 573 WAIT "<NUL>$ "
+# 574 TYPE "CREATE R08.TXT"
+: CREATE R08.TXT
+# 575 SLEEP 0.5
+|
+# 576 TYPE "A shorter file."
+: A shorter file.
+# 577 TYPE "Two lines."
+|
+: Two lines.
+# 578 SLEEP 1
+|
+# 579 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 580 WAIT "<NUL>$ "
+# 581 TYPE "EDIT/EDT/RECOVER R08.TXT"
+| EDIT/EDT/RECOVER R08.TXT
+| <CR>SUBSTITUTE/Friday/Monday/ 4
+| INSERT 4;above the fourth line
+| [EOB]
+: <CR>*
+# 582 WAIT "<CR>*" TIMEOUT 40
+# 583 WAIT QUIET 3
+# 584 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       A shorter file.
+|     2       Two lines.
+|     3       above the fourth line
+| [EOB]
+: <CR>*
+# 585 WAIT "<CR>*"
+# 586 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 587 WAIT "<NUL>$ "
+# 588 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 589 WAIT "<NUL>$ "
+# 591 NOTE "CASE X02 what is left: the directory"
+# 592 TYPE "DIRECTORY/SIZE=ALL"
+| DIRECTORY/SIZE=ALL
+|
+| Directory SYS$SYSDEVICE:[EDT171]
+|
+| A.EDT;1                    1/3     <SP>
+| ATTR.COM;1                 1/3     <SP>
+| B.EDT;1                    1/3     <SP>
+| BLANK.EDT;1                1/3     <SP>
+| BLANK2.EDT;1               1/3     <SP>
+| CHAIN.EDT;1                1/3     <SP>
+| CHAIN2.EDT;1               1/3     <SP>
+| CHG.EDT;1                  1/3     <SP>
+| ERR.EDT;1                  1/3     <SP>
+| INS.EDT;1                  1/3     <SP>
+| J01.TXT;1                  1/3     <SP>
+| J02.TXT;3                  1/3     <SP>
+| J02.TXT;2                  1/3     <SP>
+| J02.TXT;1                  1/3     <SP>
+| LETTER.TXT;1               1/3     <SP>
+| LIB.DIR;1                  1/3     <SP>
+| MEMO.EDT;1                 1/3     <SP>
+| MNH.MAC;1                  1/3     <SP>
+| MODE.EDT;1                 1/3     <SP>
+| NOTYPE.;1                  1/3     <SP>
+| QUIT.EDT;1                 1/3     <SP>
+| R01.SAV;1                  1/3     <SP>
+| R01.TXT;1                  1/3     <SP>
+| R04.TXT;1                  1/3     <SP>
+| R05.TXT;1                  1/3     <SP>
+| R06.TXT;2                  1/3     <SP>
+| R06.TXT;1                  1/3     <SP>
+| R07.SAV;1                  1/3     <SP>
+| R07.TXT;1                  1/3     <SP>
+| R08.TXT;2                  1/3     <SP>
+| R08.TXT;1                  1/3     <SP>
+| SELF.EDT;1                 1/3     <SP>
+| SUB.DIR;1                  1/3     <SP>
+| VER.EDT;1                  1/3     <SP>
+|
+| Total of 34 files, 34/102 blocks.
+: <CR><NUL>$<SP>
+# 593 WAIT "<NUL>$ "
+# script testdata/edt171/edt171b.script ended, 3 failures

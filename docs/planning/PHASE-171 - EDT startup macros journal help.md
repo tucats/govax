@@ -376,12 +376,87 @@ nothing. What it settles:
   is left. govax will not fault: a depth limit with a message of its
   own, to be decided (unconfirmed by nature).
 
+### The second part: `edt171b.capture`
+
+`edt171b.script`, with C17. Its three failed waits (lines 89 to 93)
+were the script's: J01's DIRECTORY and `@ATTR` after Ctrl/Y run an
+image, which runs EDT down (edt166's C04), so its CONTINUE found no EDT
+and its commands went to DCL. J01's question, the journal's size as a
+session goes on, was lost; R06 answers most of it. Every `CONTINUE`
+after such a command in R01 and J03 was the same, harmless. The run
+settles:
+
+- **The journal's file** is sequential, `RFM=VAR RAT=CR MRS=255`,
+  created empty when the session starts (`0/3` blocks, `EOF=0`), before
+  the startup file runs: C17's missing `/COMMAND` file left `J01.JOU`
+  behind. Its status there is `%X008580A4` (`%EDT-F-NOMSG`: EDT's
+  EDITORABO, facility 133, its text not in the system's messages).
+- **Its records are the lines EDT read, as text**, one record each,
+  exactly as typed (J05): `TYPE WHOLE`, `INSERT 2;inserted above line
+  2`, the insert state's lines (`Yours truly,`), the Ctrl/Z that ended
+  the insert state as the two characters `^Z`, an empty line for
+  RETURN, `QUIT/SAVE` itself (R05). Ctrl/Z at the `*` prompt isn't
+  written (three of them left only the INSERT before them), and nothing
+  a startup file runs is (R07). In the screen modes the record is the
+  keys' bytes, escape sequences raw (`ESC [B`, `ESC O q`), cut into
+  records of 20 bytes, and a prompt's answer joins the record it falls
+  in (R06's record 4, 37 bytes, holds the end of the typed text, KP0's
+  keys, `ESC O P ESC O w`, `SET WRAP 59`, and ENTER's `ESC O M`). The
+  last keys before the loss weren't written (R06's UP): VMS writes the
+  screen's keys in 20-byte pieces and a line at once. Decision 8's
+  text records are VMS's own form, so a user can edit a saved journal
+  as the manual says.
+- **Its name and place** (J03): the input's name and `.JOU` in the
+  *default* directory, whatever the input's directory (`[.SUB]OTHER.TXT`
+  gave `OTHER.JOU` in `[EDT171]`); `NOTYPE.` gave `NOTYPE.JOU`.
+  `/JOURNAL=SAVE` gave `SAVE.JOU`, `=SAVE.XYZ` kept its type, `=[.SUB]`
+  `[.SUB]J01.JOU`, `/JOURNAL` alone the default, `=.XJ` `OTHER.XJ` in the
+  default directory. Each session makes a new version (J04: `;2` beside a
+  lost `;1`).
+- **Kept or deleted** (J02, J04, C17): EXIT and QUIT delete the
+  session's own version only, older ones stay; EXIT/SAVE, QUIT/SAVE,
+  three Ctrl/Z, a lost session (Ctrl/Y and an image), and a missing
+  `/COMMAND` file keep it; a startup file's QUIT deletes it (C17, as
+  edt171d's C15). `/NOJOURNAL` and `/READ_ONLY` make none; `/NOOUTPUT`
+  does.
+- **`/RECOVER`** (R01 to R08):
+  - Before the replay the startup file runs again (R07: `EDTINI`, its
+    one-line INSERT made again), unless `/NOCOMMAND`; nothing about the
+    start (the first line) is shown yet.
+  - Line mode: each record is written as it is replayed, as SET VERIFY
+    writes a command, then its output (`4       It should reach you by
+    Thursday.`, `1 line deleted`, `[EOB]`); the insert state's lines and
+    `^Z` are written as read. Then the current line is shown, and the
+    `*` prompt. A last record that ended the session (QUIT/SAVE) isn't
+    run: R05's recovery stopped at the prompt.
+  - The screen modes (R06): `CHANGE` is written, then the keys are
+    replayed on the screen as typed (the screen drawn as it goes, the
+    COMMAND prompt and its answer too); at the end EDT leaves the screen
+    (`ESC >`, the full scrolling region, line 24) and enters it again,
+    drawn whole, the cursor where the last journaled key left it, in
+    keypad mode, the session going on there.
+  - The session goes on into the same journal: no new version (R01);
+    a recovered session lost again holds its old records and the new
+    ones (R02, a second `/RECOVER` replaying both); EXIT or QUIT then
+    deletes it (R02, R04's `MINE.XJ`).
+  - No journal (R03, R04 without `/JOURNAL`): `%EDT-F-OPENIN, error
+    opening SYS$SYSDEVICE:[EDT171]J01.JOU; as input` and `-RMS-E-FNF,
+    file not found`, and EDT ends (its `$STATUS` hidden by the script's
+    QUIT at DCL: unconfirmed, Phase 166's OPENIN `%X1085109C` taken).
+    `/RECOVER/JOURNAL=MINE.XJ` reads that file.
+  - `/RECOVER/NOJOURNAL` and `/RECOVER/READ_ONLY` replay the journal and
+    write none after (the journal kept).
+  - Nothing ties a journal to its file (R04: R01's journal copied to
+    `J01.JOU` replayed into J01.TXT) or to the text it was made on (R08:
+    replayed into a shorter file, the SUBSTITUTE on a missing line 4
+    saying nothing, the INSERT 4 going in at `[EOB]`). `$STATUS` after
+    a recovered session's QUIT is `%X00000001`.
+
 ## Where things stand
 
-Subtask 1 is begun: the survey is written, the probe's first and
-fourth parts have run (`vax/edt171.capture`, `vax/edt171d.capture`, read
-above), and `edt171b.script` (with C17, added after the fourth part's
-run) and `edt171c.script` are to run next. Once their captures are in
+Subtask 1 is begun: the survey is written, the probe's first, fourth,
+and second parts have run (`vax/edt171.capture`, `vax/edt171d.capture`,
+`vax/edt171b.capture`, read above), and `edt171c.script` is running. Once their captures are in
 `vax/`, subtask 1 writes the decisions and rewrites subtasks 2 to 8.
 
 ## Progress log
@@ -429,3 +504,12 @@ run) and `edt171c.script` are to run next. Once their captures are in
   script's own QUIT at DCL; corrected in "The first part", and
   `edt171b.script` gained C17 to ask `$STATUS` after a missing
   `/COMMAND` file again (550 statements, parses).
+- The author ran `edt171b.script`: `vax/edt171b.capture`, three failed
+  waits, all J01's (a DIRECTORY after Ctrl/Y runs EDT down, so
+  CONTINUE had nothing to continue). Read it and wrote "The second
+  part": the journal is VMS's text records of the lines read (the screen
+  modes' keys raw, in 20-byte records), created empty at the start, in
+  the default directory, a version per session, deleted only by its own
+  EXIT or QUIT; `/RECOVER` runs the startup file, writes each record as
+  it replays it, skips a last QUIT/SAVE, redraws the screen at the end
+  of a keypad replay, and journals on into the same file.
