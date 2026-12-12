@@ -16,6 +16,9 @@ type fakeFiles struct {
 	name    string
 	err     error
 	writes  []WriteRequest
+
+	// includes are the files Include reads, by the name given.
+	includes map[string][]string
 }
 
 func (f *fakeFiles) Open(spec string) (*InputFile, error) {
@@ -24,6 +27,14 @@ func (f *fakeFiles) Open(spec string) (*InputFile, error) {
 	}
 
 	return f.in, nil
+}
+
+func (f *fakeFiles) Include(spec, def string) ([]string, error) {
+	if lines, ok := f.includes[spec]; ok {
+		return lines, nil
+	}
+
+	return nil, &IncludeError{Missing: true, Name: spec + ";", Text: "%RMS-E-FNF, file not found"}
 }
 
 func (f *fakeFiles) Write(req WriteRequest) (string, error) {
@@ -346,9 +357,8 @@ func TestExit(t *testing.T) {
 	}
 }
 
-// TestSequenceNumbers: /SEQUENCE with no values makes the lines' numbers
-// whole, each above the one before (the manual's "adjusted to whole
-// numbers"; govax's rule), and stops at a word's 65535.
+// TestSequenceNumbers is testdata/edt167c's X01: /SEQUENCE with no values
+// drops the lines' fractions, and every number stops at a word's 65535.
 func TestSequenceNumbers(t *testing.T) {
 	t.Parallel()
 
@@ -376,10 +386,12 @@ func TestSequenceNumbers(t *testing.T) {
 		want  []int
 	}{
 		{Sequence{Given: true}, lines("100", "101", "110"), []int{100, 101, 110}},
-		{Sequence{Given: true}, lines("2", "2.1", "2.2", "3", "10"), []int{2, 3, 4, 5, 10}},
-		{Sequence{Given: true}, lines("0.1", "0.2", "1"), []int{1, 2, 3}},
+		{Sequence{Given: true}, lines("2", "2.1", "2.2", "3", "10"), []int{2, 2, 2, 3, 10}},
+		{Sequence{Given: true}, lines("0.1", "0.2", "1", "70000"), []int{0, 0, 1, 65535}},
 		{Sequence{Given: true, Initial: 10, HasInitial: true, Increment: 5, HasIncrement: true}, lines("1", "2"), []int{10, 15}},
-		{Sequence{Given: true, Initial: 65535, HasInitial: true}, lines("1", "2"), []int{65535, 65535}},
+		{Sequence{Given: true, Initial: 7, HasInitial: true}, lines("1", "2", "3"), []int{7, 8, 9}},
+		{Sequence{Given: true, Initial: 0, HasInitial: true, Increment: 0, HasIncrement: true}, lines("1", "2"), []int{0, 0}},
+		{Sequence{Given: true, Initial: 65534, HasInitial: true, Increment: 1, HasIncrement: true}, lines("1", "2", "3"), []int{65534, 65535, 65535}},
 	}
 
 	for _, tt := range tests {

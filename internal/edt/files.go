@@ -23,7 +23,25 @@ type FileSystem interface {
 	// file that can't be made is a *CreateError; one whose records can't
 	// all be written, a *WriteError.
 	Write(req WriteRequest) (string, error)
+
+	// Include reads the lines of the file INCLUDE names, spec, what it
+	// leaves out taken from def, the input's name (a field that is "*"
+	// alone too). A file it can't read is an *IncludeError.
+	Include(spec, def string) ([]string, error)
 }
+
+// IncludeError is a file INCLUDE couldn't read (testdata/edt167b's W01,
+// edt167c's X05): Missing says it isn't there, EDT's "Include file does
+// not exist", rather than "Include file could not be opened"; Name is the
+// file as shown after "File name:", and Text RMS's reasons, as
+// CreateError's.
+type IncludeError struct {
+	Missing bool
+	Name    string
+	Text    string
+}
+
+func (e *IncludeError) Error() string { return e.Name + ": " + e.Text }
 
 // InputFile is the file a session edits, as the FileSystem read it.
 type InputFile struct {
@@ -113,6 +131,8 @@ const (
 	msgNothingWrote  = "No output file written"
 	msgFileName      = "File name:"
 	msgInpFilNexLine = "%EDT-W-INPFILNEX, Input file does not exist"
+	msgNoInclude     = "Include file does not exist"
+	msgIncludeFailed = "Include file could not be opened"
 )
 
 // StatusInputMissing is $STATUS after /NOCREATE found no input file:
@@ -221,38 +241,50 @@ type Sequence struct {
 	HasInitial, HasIncrement bool
 }
 
-// numbers are the sequence numbers /SEQUENCE gives lines: from its initial
-// value by its increment (1 unless given), or with no values the lines'
-// own numbers, a number with a fraction made whole (the manual's
-// /SEQUENCE: "adjusted to whole numbers"): the next whole number above
-// the line before's, if the line's own whole part isn't (govax's rule,
-// unconfirmed). A number past a word's 65535 is 65535 (unconfirmed).
+// sequenceOf is the /SEQUENCE among quals, Given false if there is none.
+func sequenceOf(quals []qualifier) Sequence {
+	var seq Sequence
+
+	for _, q := range quals {
+		if q.name != "SEQUENCE" {
+			continue
+		}
+
+		seq.Given = true
+
+		if len(q.values) > 0 {
+			seq.Initial, seq.HasInitial = q.values[0], true
+		}
+
+		if len(q.values) > 1 {
+			seq.Increment, seq.HasIncrement = q.values[1], true
+		}
+	}
+
+	return seq
+}
+
+// numbers are the sequence numbers /SEQUENCE gives lines, as words
+// (testdata/edt167c's X01): from its initial value by its increment (1
+// unless given; :10:5 is 10, 15, 20, :7 is 7, 8, 9, :0:0 is 0 for every
+// line), or with no values each line's own number, its fraction dropped
+// (2.1 and 2.2 are both 2). A number past a word's 65535 is 65535.
 func (q Sequence) numbers(lines []buffer.Line) []int {
 	nums := make([]int, len(lines))
 
-	if q.HasInitial {
-		step := 1
-		if q.HasIncrement {
-			step = q.Increment
-		}
-
-		for i := range lines {
-			nums[i] = min(q.Initial+i*step, maxSequence)
-		}
-
-		return nums
-	}
-
-	prev := 0
-
 	for i, l := range lines {
-		n := int(l.Num.WholePart())
-		if n <= prev {
-			n = prev + 1
+		n := int(min(l.Num.WholePart(), maxSequence))
+
+		if q.HasInitial {
+			step := 1
+			if q.HasIncrement {
+				step = q.Increment
+			}
+
+			n = min(q.Initial+i*step, maxSequence)
 		}
 
-		nums[i] = min(n, maxSequence)
-		prev = n
+		nums[i] = n
 	}
 
 	return nums

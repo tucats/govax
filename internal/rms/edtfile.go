@@ -19,12 +19,15 @@ import (
 //   - EDT reads a sequential file's records as its lines. A VFC record's
 //     control bytes are not part of its line; when there are two of them
 //     they are the line's sequence number, a word, low byte first, as
-//     EXIT /SEQUENCE writes it. A fixed-length file is read, but EDT warns
+//     EXIT /SEQUENCE writes it, unless the file is a print file, whose
+//     control is carriage control. A fixed-length file is read, but EDT warns
 //     that it is not standard text; a relative or indexed file has the
 //     warning and nothing is read.
 //   - EXIT writes a file like its input: a fixed-length input's records
 //     stay fixed, of the same size, and a line of another length fails,
-//     with RMS$_RSZ. Anything else, and every file WRITE makes, has EDT's
+//     with RMS$_RSZ; a stream file stays one, of its stream format
+//     (testdata/edt167b's V01). Anything else, a batch job's log among
+//     them, and every file WRITE makes, has EDT's
 //     own attributes: variable-length records, carriage-return carriage
 //     control, and a longest record of 255; with sequence numbers, VFC
 //     records with a 2-byte control field.
@@ -58,11 +61,17 @@ type EDTInput struct {
 }
 
 // EDTFormat is the record format of a file EDT writes: EDT's own (the
-// zero value), or a fixed-length input's, kept by EXIT.
+// zero value), or a fixed-length or stream input's, kept by EXIT.
 type EDTFormat struct {
 	// FixedSize is the record size of fixed-length records, 0 for EDT's
 	// variable-length ones.
 	FixedSize int
+
+	// Stream is a stream input's record format (STREAM, STREAM_LF,
+	// STREAM_CR), which EXIT keeps, with carriage-return carriage
+	// control and a longest record of 255 (testdata/edt167b's V01);
+	// RecordFormatUndefined for none.
+	Stream ondisk.RecordFormat
 
 	// Attributes are the fixed-length input's record attributes
 	// (carriage control).
@@ -178,10 +187,20 @@ func readEDTRecords(f *volume.File, name string) (*EDTInput, error) {
 		in.Format = EDTFormat{FixedSize: int(attr.MaxRecordSize), Attributes: attr.Attributes}
 	}
 
+	switch format {
+	case ondisk.RecordFormatStreamCRLF, ondisk.RecordFormatStreamLF, ondisk.RecordFormatStreamCR:
+		in.Format = EDTFormat{Stream: format}
+	}
+
 	size := 0
 	if format == ondisk.RecordFormatVFC {
 		size = int(attr.VfcSize)
 	}
+
+	// A print file's control field (a batch job's log, 01 8D before each
+	// record) is its carriage control, not a sequence number: EDT drops
+	// it (testdata/edt167c's X01).
+	numbered := size == 2 && attr.Attributes&ondisk.AttrPrintCC == 0
 
 	for _, rec := range records {
 		control := rec[:min(size, len(rec))]
@@ -193,7 +212,7 @@ func readEDTRecords(f *volume.File, name string) (*EDTInput, error) {
 
 		in.Lines = append(in.Lines, rec)
 
-		if size == 2 {
+		if numbered {
 			var seq uint16
 			if len(control) == 2 {
 				seq = uint16(control[0]) | uint16(control[1])<<8
@@ -280,6 +299,15 @@ func edtRecords(out EDTOutput) ([][]byte, ondisk.RecAttr) {
 			Attributes:    out.Format.Attributes,
 			RecordSize:    uint16(size),
 			MaxRecordSize: uint16(size),
+		}
+	}
+
+	if stream := out.Format.Stream; stream != ondisk.RecordFormatUndefined && out.Sequence == nil {
+		return records, ondisk.RecAttr{
+			Format:        stream,
+			Attributes:    ratCarriageReturn,
+			RecordSize:    uint16(min(longest, 0xFFFF)),
+			MaxRecordSize: uint16(min(max(longest, edtLongestRecord), 0xFFFF)),
 		}
 	}
 

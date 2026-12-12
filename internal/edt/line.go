@@ -181,20 +181,20 @@ var lineCommands = []lineCommand{
 	{"FILL", 3, nil},
 	{"FIND", 1, (*session).findCommand},
 	{"HELP", 1, nil},
-	{"INCLUDE", 3, nil},
+	{"INCLUDE", 3, (*session).includeCommand},
 	{"INSERT", 1, (*session).insertCommand},
 	{"MOVE", 1, (*session).moveCommand},
 	{"NEXT", 1, (*session).nextCommand},
-	{"PRINT", 1, nil},
+	{"PRINT", 1, (*session).printCommand},
 	{"QUIT", 4, (*session).quitCommand},
 	{"REPLACE", 1, (*session).replaceCommand},
-	{"RESEQUENCE", 3, nil},
+	{"RESEQUENCE", 3, (*session).resequenceCommand},
 	{"SET", 2, (*session).setCommand},
 	{"SHOW", 2, (*session).showCommand},
 	{"SUBSTITUTE", 1, (*session).substituteCommand},
 	{"TAB", 2, nil},
 	{"TYPE", 1, (*session).typeCommand},
-	{"WRITE", 2, nil},
+	{"WRITE", 2, (*session).writeCommand},
 }
 
 // commandLine does a line's commands, reporting whether one ended the
@@ -369,11 +369,14 @@ func bufferName(sc *scanner) (string, *cmdError) {
 	return strings.ToUpper(sc.text[start:sc.pos]), nil
 }
 
-// qualifier is one of a command's qualifiers, as given: its name, where
-// it was, and its values (/BRIEF:4, /SEQUENCE:100:10).
+// qualifier is one of a command's qualifiers, as given: its name, and its
+// values (/BRIEF:4, /SEQUENCE:100:10), each as a whole number and as
+// typed (RESEQUENCE /SEQUENCE:0.5:0.25 takes fractions; testdata/edt167c's
+// X04).
 type qualifier struct {
 	name   string
 	values []int
+	texts  []string
 }
 
 // qualifierLeast is the fewest letters that name each of line mode's
@@ -428,12 +431,21 @@ func qualifiers(sc *scanner, names ...string) ([]qualifier, *cmdError) {
 			sc.pos++
 			at := sc.pos
 
-			n, err := strconv.Atoi(sc.digits())
-			if err != nil {
+			whole := sc.digits()
+			text := whole
+
+			if sc.peek() == '.' {
+				sc.pos++
+				text += "." + sc.digits()
+			}
+
+			if text == "" || text == "." {
 				return nil, &cmdError{msg: errUnexpected, pos: at}
 			}
 
+			n, _ := strconv.Atoi(whole)
 			q.values = append(q.values, n)
+			q.texts = append(q.texts, text)
 		}
 
 		quals = append(quals, q)
@@ -639,25 +651,7 @@ func (s *session) exitCommand(sc *scanner) (bool, *cmdError) {
 		return false, err
 	}
 
-	var seq Sequence
-
-	for _, q := range quals {
-		if q.name != "SEQUENCE" {
-			continue
-		}
-
-		seq.Given = true
-
-		if len(q.values) > 0 {
-			seq.Initial, seq.HasInitial = q.values[0], true
-		}
-
-		if len(q.values) > 1 {
-			seq.Increment, seq.HasIncrement = q.values[1], true
-		}
-	}
-
-	if !s.exit(spec, seq) {
+	if !s.exit(spec, sequenceOf(quals)) {
 		return false, nil
 	}
 

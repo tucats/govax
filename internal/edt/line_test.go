@@ -78,12 +78,19 @@ var longLines = []string{
 func runTranscript(t *testing.T, lines []string, start string, steps []step) {
 	t.Helper()
 
+	files := &fakeFiles{in: &InputFile{Name: "DUA1:[EDT]LETTER.TXT;1", Lines: lines}, name: "DUA1:[EDT]LETTER.TXT;2"}
+	runTranscriptFiles(t, files, start, steps)
+}
+
+// runTranscriptFiles is runTranscript over files.
+func runTranscriptFiles(t *testing.T, files *fakeFiles, start string, steps []step) {
+	t.Helper()
+
 	tr := &transcript{}
 	for _, st := range steps {
 		tr.reads = append(tr.reads, st.in)
 	}
 
-	files := &fakeFiles{in: &InputFile{Name: "DUA1:[EDT]LETTER.TXT;1", Lines: lines}, name: "DUA1:[EDT]LETTER.TXT;2"}
 	Run(tr, Options{Input: "LETTER.TXT", Files: files})
 
 	if len(tr.outs) == 0 || tr.outs[0] != start {

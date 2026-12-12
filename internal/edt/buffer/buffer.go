@@ -281,6 +281,14 @@ func (b *Buffer) Clear() {
 	b.cur = 0
 }
 
+// SetNumber gives line i the number n: RESEQUENCE's, which may make
+// numbers equal or out of order (testdata/edt167c's X04).
+func (b *Buffer) SetNumber(i int, n Number) {
+	if b.ensure(i) {
+		b.lines[i].Num = n
+	}
+}
+
 // SetText replaces line i's text, keeping its number.
 func (b *Buffer) SetText(i int, text string) {
 	if b.ensure(i) {

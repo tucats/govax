@@ -3677,4 +3677,13 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     `/NOTYPE` doesn't hide the lines shown while asking; NEXT with nothing ever
     searched for does nothing, the current line kept; besides FIND, only SUBSTITUTE
     NEXT leaves a place for the next search to begin after.
+  - **Files** (subtask 6): WRITE, INCLUDE, and PRINT take what their file leaves out
+    from the input's name (PRINT's type too: VMS's default for it wasn't seen);
+    INCLUDE takes no qualifiers, and a buffer it names that is new is made only once
+    the file is read; PRINT expands tabs as TYPE does but doesn't break long lines,
+    writes nothing for no lines, and says what EXIT says when its file can't be
+    made; RESEQUENCE's fractions in `/SEQUENCE` are read to five places as line
+    numbers are, and `/SEQUENCE`'s values for WRITE and EXIT are whole numbers (a
+    fraction dropped); a range of lines out of order (AND, commas) is resequenced
+    first to last.
 - **Status**: open.

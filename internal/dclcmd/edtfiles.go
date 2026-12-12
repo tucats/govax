@@ -7,6 +7,7 @@ import (
 
 	"github.com/tucats/govax/internal/edt"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -275,4 +276,94 @@ func (f *edtFiles) reasons(err error, spec string, host bool) string {
 	}
 
 	return "%" + strings.TrimPrefix(conditionLines(cond), "-")
+}
+
+// rmsFNM is RMS$_FNM, "error in file name": INCLUDE's for a wildcard
+// (testdata/edt167c's X05).
+var rmsFNM = vmsdef.Symbols["RMS$_FNM"]
+
+// Include reads the lines of the file INCLUDE names (testdata/edt167b's
+// W01, edt167c's X05): spec, its name or type left out taken from def,
+// the input's name (INCLUDE PART is PART.TXT, INCLUDE .DAT is LIST.DAT),
+// and a field that is "*" alone too (INCLUDE *.TXT is LIST.TXT). Any
+// other wildcard is RMS$_FNM, the name shown as typed. A file that isn't
+// there is EDT's "does not exist", its name shown with ";" and no
+// version; a directory that isn't, "could not be opened".
+func (f *edtFiles) Include(spec, def string) ([]string, error) {
+	s := f.c.ContainerSession
+	def, _ = rms.SplitVersion(def)
+
+	name := spec
+
+	if !f.host || !rms.BareName(spec) {
+		p, _, err := s.Parse(spec, def, "", true, false)
+		if err != nil {
+			return nil, &edt.IncludeError{Name: spec, Text: f.reasons(err, spec, f.host)}
+		}
+
+		if d, _, err := s.Parse(def, "", "", true, false); err == nil {
+			if p.Name == "*" {
+				p.Name = d.Name
+			}
+
+			if p.Type == ".*" {
+				p.Type = d.Type
+			}
+		}
+
+		if strings.ContainsAny(p.String(), "*%") {
+			return nil, &edt.IncludeError{Name: spec, Text: f.reasons(&rms.NameError{Spec: spec, Status: rmsFNM}, spec, false)}
+		}
+
+		name = p.Device + p.Directory + p.Name + p.Type + p.Version
+		if p.Version == "" {
+			name += ";"
+		}
+	}
+
+	var (
+		loc rms.FileLocation
+		err error
+	)
+
+	if f.host && rms.BareName(spec) {
+		if filepath.Ext(name) == "" {
+			name += filepath.Ext(def)
+		}
+
+		loc, err = s.LocateRelated(name, false, rms.FileLocation{Host: true, Name: def})
+	} else {
+		loc, err = s.Locate(name, false)
+	}
+
+	if err != nil {
+		return nil, &edt.IncludeError{Name: name, Text: f.reasons(err, name, f.host)}
+	}
+
+	in, err := s.ReadEDTInput(loc)
+	if err != nil {
+		var notFound *rms.NotFoundError
+
+		switch {
+		case loc.Host && !hostExists(s, loc.Name) && hostExists(s, filepath.Dir(loc.Name)):
+			return nil, &edt.IncludeError{Missing: true, Name: loc.Name, Text: f.reasons(err, loc.Name, true)}
+
+		case errors.As(err, &notFound):
+			missing := s.NotFound(name)
+			if missing.Status == rmsFileNotFound {
+				return nil, &edt.IncludeError{Missing: true, Name: name, Text: f.reasons(missing, name, false)}
+			}
+
+			return nil, &edt.IncludeError{Name: name, Text: f.reasons(missing, name, false)}
+		}
+
+		return nil, &edt.IncludeError{Name: name, Text: f.reasons(err, name, loc.Host)}
+	}
+
+	lines := make([]string, len(in.Lines))
+	for i, l := range in.Lines {
+		lines[i] = string(l)
+	}
+
+	return lines, nil
 }

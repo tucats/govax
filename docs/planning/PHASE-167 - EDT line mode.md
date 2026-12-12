@@ -1,6 +1,6 @@
 # Phase 167 — EDT: line mode
 
-**Status:** planned 2026-12-11; begun 2026-12-11 (subtasks 1 to 5 done
+**Status:** planned 2026-12-11; begun 2026-12-11 (subtasks 1 to 6 done
 2026-12-11).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
@@ -83,7 +83,7 @@ missing (it says so), and the help (Phase 171).
 6. **Files** (Decision 6): WRITE and `/SEQUENCE`'s bytes (X01) on WRITE
    and EXIT; INCLUDE (wildcards as X05 shows) and its errors; PRINT's
    pages; RESEQUENCE (X04) and its refusal; a batch log and stream
-   files read and written back.
+   files read and written back. (done 2026-12-11)
 7. **Formatting**: FILL with SET WRAP and the screen's width, its
    numbers (X06); TAB ADJUST with SET TAB.
 8. **SET, SHOW, and the display** (Decisions 5 and 7): every SET word
@@ -618,7 +618,9 @@ above, and subtasks 2 to 10 are rewritten from them. Subtask 2 is done
 (ranges as lists of lines, the command line, the command and qualifier
 tables), subtask 3 (buffers: FIND, CLEAR, SHOW BUFFER), subtask 4 (numbering,
 COPY, MOVE, DELETE, REPLACE, `/QUERY`), and subtask 5 (SET and SHOW
-SEARCH, SUBSTITUTE, SUBSTITUTE NEXT); subtask 6 (files) is next.
+SEARCH, SUBSTITUTE, SUBSTITUTE NEXT), and subtask 6 (WRITE, INCLUDE,
+PRINT, RESEQUENCE, a batch log's and stream files); subtask 7 (FILL and
+TAB ADJUST) is next.
 
 For the author to try (subtask 2), again after the fix of 2026-12-11
 (the progress log): at a govax terminal, `EDIT/EDT` a file of some
@@ -791,3 +793,27 @@ start it again.
 - Tests: `search_test.go` replays H01, U01, U02, and U03 (8-bit letters
   shown as bytes until subtask 8 gives Appendix A's symbols); M01's `N`
   is back in `TestMove`. The unconfirmed rules are in DEVIATIONS.md.
+- Subtask 6 done. New file `internal/edt/filecmds.go`: WRITE (the range
+  or whole buffer, `/SEQUENCE`, EXIT's summary, EDT staying where it
+  was), INCLUDE (above the range's line, numbered as INSERT's, the
+  current line kept, a buffer named made current only once the file is
+  read; its two messages, "File name:", and RMS's reasons), PRINT (pages
+  of 60 lines, each after a form feed record and two empty ones, the
+  lines as TYPE shows them), and RESEQUENCE (1 by 1 unless given, any
+  numbers including fractions, zeros, and repeats; numbers that wouldn't
+  fit between the lines around the range refused, with or without
+  `/SEQUENCE`). Qualifier values may have fractions (`qualifier.texts`).
+  `/SEQUENCE` for WRITE and EXIT is X01's: each line's whole part with no
+  values, capped at 65535 (`Sequence.numbers`, Phase 166's "next whole
+  number above" rule gone).
+- `FileSystem.Include` and `IncludeError`; `dclcmd`'s `edtFiles.Include`
+  takes a name or type from the input's, a `*` field alone as the
+  input's, any other wildcard RMS$_FNM with the name as typed, and tells
+  a missing file (FNF) from a missing directory (DNF). `rms/edtfile.go`:
+  a print file's 2-byte VFC control (a batch log's) is carriage control,
+  not a sequence number; a stream file's format (STREAM, STREAM_LF,
+  STREAM_CR) is kept by EXIT with CR carriage control and MRS 255.
+- Tests: `filecmds_test.go` replays W01, W02, W03, X01's numbers, and
+  X04; multitest's `TestEDT167Files` runs WRITE, INCLUDE (its names and
+  three errors), PRINT, a print-file log, and the three stream formats
+  through DCL and RMS, and checks the files' attributes.
