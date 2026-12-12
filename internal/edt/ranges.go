@@ -218,7 +218,7 @@ func (s *session) rangeItem(sc *scanner, b *buffer.Buffer) (lineList, bool, *cmd
 			return s.lastLine(), true, nil
 
 		case "SELECT":
-			return lineList{}, false, &cmdError{msg: errNoSelect, current: true}
+			return s.selectRange(b)
 
 		case "ORIGINAL":
 			sc.blanks()
@@ -603,4 +603,31 @@ func (s *session) search(b *buffer.Buffer, want string, from int, back bool) (in
 	}
 
 	return 0, &cmdError{msg: errNotFound, current: true}
+}
+
+// selectRange is the range SELECT: the lines change mode's select range
+// touches in b, from its first line to its last, the current line
+// becoming the first (edt168b's S01: from the top to the start of line
+// 3, EXT TYPE SELECT typed lines 1 and 2). A range ending at a line's
+// start leaves that line out (unconfirmed beyond S01). With none, "No
+// select range active" (Phase 167's R01). The range stays active
+// (unconfirmed).
+func (s *session) selectRange(b *buffer.Buffer) (lineList, bool, *cmdError) {
+	if !s.nk.selOK || s.nk.selBuf != b {
+		return lineList{}, false, &cmdError{msg: errNoSelect, current: true}
+	}
+
+	w, p := s.cursor()
+	from, to := w.clamp(s.nk.sel), p
+
+	if to.before(from) {
+		from, to = to, from
+	}
+
+	last := to.line
+	if to.col == 0 && last > from.line {
+		last--
+	}
+
+	return lineList{buf: b, lines: spanOf(from.line, last), first: from.line}, true, nil
 }

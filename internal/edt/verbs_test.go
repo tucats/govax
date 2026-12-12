@@ -3,6 +3,8 @@ package edt
 import (
 	"strings"
 	"testing"
+
+	"github.com/tucats/govax/internal/edt/buffer"
 )
 
 // TestDeleteBuffers walks the delete buffers' rules (the manual's D and
@@ -64,4 +66,49 @@ func firstNumbers(w walker, n int) string {
 	}
 
 	return out.String()
+}
+
+// TestCutAppendNumbers follows edt168c's Y04 past the CUTW it can't
+// replay (edt168d's Z01): CUT numbers its lines before the buffer's old
+// first line and drops the old ones; APPEND numbers after the last line,
+// the old partial last line joining the first new one, which keeps the
+// new number; PASTE at [EOB] numbers after the last line, where VMS left
+// the partial line's number unset (Decision 6).
+func TestCutAppendNumbers(t *testing.T) {
+	t.Parallel()
+
+	s := probeSession("LIST.TXT;1")
+	s.nkEnter()
+
+	for _, step := range []struct{ cmds, buf, want string }{
+		{"L CUTEL", "PASTE", "1 Bravo"},
+		{"L APPENDL", "PASTE", "2 BravoCharlie line three is the longest|3 "},
+		{"BR APPEND2C", "PASTE", "2 BravoCharlie line three is the longest|4 Al"},
+		{"ER PASTE", "MAIN", "1 pha line one|2 |4 Delta|5 |6 Echo final line|7 BravoCharlie line three is the longest|8 Al"},
+		{"BR L CUTL=NEW", "NEW", "1 |2 "},
+		{"BR CUTL=NEW", "NEW", "0.1 pha line one|0.2 "},
+		{"APPENDL=NEW", "NEW", "0.1 pha line one|1.2 Delta|2.2 "},
+		{"BR APPENDNL=NEW", "NEW", "0.1 pha line one|1.2 Delta|3.2 |4.2 "},
+	} {
+		if err := s.nkLine(step.cmds); err != nil {
+			t.Fatalf("%q: %s", step.cmds, err.msg)
+		}
+
+		if got := bufferLines(s.buffers.Get(step.buf)); got != step.want {
+			t.Errorf("%q: %s is %q, want %q", step.cmds, step.buf, got, step.want)
+		}
+	}
+}
+
+// bufferLines is b's lines, each its number, a blank, and its text, with
+// "|" between them.
+func bufferLines(b *buffer.Buffer) string {
+	var lines []string
+
+	for i := range b.Len() {
+		l, _ := b.Line(i)
+		lines = append(lines, l.Num.String()+" "+l.Text)
+	}
+
+	return strings.Join(lines, "|")
 }

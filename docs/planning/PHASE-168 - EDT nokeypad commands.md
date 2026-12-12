@@ -1,6 +1,6 @@
 # Phase 168 — EDT: nokeypad commands and hardcopy change mode
 
-**Status:** planned 2026-12-11; subtasks 1 to 5 done 2026-12-11 (`edt168d.script`, a short fourth part, waits for its run); subtask 6 next.
+**Status:** planned 2026-12-11; subtasks 1 to 6 done 2026-12-11 (`edt168d.script`, a short fourth part, waits for its run); subtask 7 next.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -94,7 +94,7 @@ nothing visible in hardcopy change mode and are finished in Phase 169.
    - UNDC, UNDW, UNDL with counts, the cursor by the last delete's
      direction.
    - Tests: U01, and D01's buffers.
-6. **Select ranges and buffers.**
+6. **Select ranges and buffers.** (done 2026-12-11)
    - SEL, DESEL, TGSEL, SSEL (both ways, `""`), SR in every verb, the
      range's end after a verb, and EXT TYPE SELECT.
    - CUT, APPEND, PASTE with buffers, made when named, and their
@@ -925,7 +925,10 @@ its answers are folded in when the author runs it.
    - APPEND numbers after the buffer's last line, its partial last line
      joining the first new one, which keeps the new number.
    - PASTE inserts its whole lines before the cursor's line, numbered
-     between it and the one before; the cursor's line keeps its number.
+     between it and the one before as one block of all its pieces, the
+     partial last one counted (B01: PASTE of `Bravo` and a break between
+     1 and 2.1 gave 1.1); the cursor's line keeps its number. UNDL
+     counts only its whole lines (U01: between 0 and 2, 1).
      At `[EOB]`, the last partial line is numbered after the last, where
      VMS left the number unset (DEVIATIONS.md).
    - D across a terminator keeps the first line's number (edt168b's
@@ -957,10 +960,12 @@ its answers are folded in when the author runs it.
     HELP's message, and the oracle leaves Y06 out after HELP.
 13. **XLATE** is "Invalid subcommand" at a terminal, with or without
     text (there is no calling program).
-14. **KS** after a PASTE puts the cursor on the pasted text's last
-    character going forward, its first going back; anywhere else it
-    moves back one character. Going back, a break in the pasted text
-    counts two, as edt168b's one case did (unconfirmed; Z03 asks).
+14. **KS** going forward moves back one character: after a PASTE, onto
+    the pasted text's last character. Going back, it moves back as far
+    as the last PASTE's text is long, a break counting two: after the
+    PASTE, onto its first character; anywhere else just as far (Y05's
+    BACK KS went back two, the last PASTE being `ha`). With no PASTE
+    before, one (unconfirmed; Z03 asks about breaks).
 
 ## Where things stand
 
@@ -1083,3 +1088,31 @@ meanwhile, its questions marked unconfirmed.
   UNDL's count, and the lines' numbers after each split and paste. The
   replay compares the cursor's line, not EXT TYPE's numbers; subtask
   9's oracle compares the whole output.
+- Subtask 6 done: select ranges and buffers (`select.go`).
+  - SEL, DESEL, TGSEL, SSEL (the mark at the string's start going
+    forward, its end going back), SR in D, R, CHGC, CHGL, CHGU, CUT, and
+    APPEND, and line mode's SELECT range (`selectRange`: the lines the
+    range touches, one ending at a line's start left out; the range
+    stays active, unconfirmed).
+  - CUT, APPEND, and PASTE with buffers, made when named even if the
+    command fails, and their messages. A buffer's lines are the text's
+    pieces: the terminator CUT adds is what makes the last a line.
+  - The numbering rules, settled by the replay: PASTE numbers its
+    pieces as one block, the partial last counted (Decision 6). APPEND
+    and CUT as Decision 6 had them. KS (Decision 14, revised: BACK KS
+    goes back the last PASTE's length anywhere).
+  - S and SN: s1 left out is the search string, s2 left out deletes; S
+    alone deletes the search string; with no search string the empty
+    string is found at the line's end (B02, unconfirmed beyond it).
+    Each search starts one past the cursor, a count's repeats too
+    (unconfirmed).
+  - `probe_test.go` replays S01, B01, B02, Y04 (to `BR 3C CUTW`, which
+    waits for edt168d's Z01), and Y05, and P01 whole. It now compares
+    each EXT command's line mode output with VMS's too, so every TYPE's
+    line numbers are checked; MAIN reads its lines as needed, as a
+    session's does, so SHOW BUFFER's counts match. Five EXT outputs are
+    subtask 8's (`probeLineKnown`): SHOW KEY under HCPY, the caret of an
+    EXT error, which counts the `EXT ` VMS echoed, and the bell before
+    an EXT message.
+  - `TestCutAppendNumbers` follows Y04's later steps (APPEND, CUT into
+    a buffer with lines, PASTE at `[EOB]`) on its own.

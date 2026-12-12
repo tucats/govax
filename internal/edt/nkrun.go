@@ -30,6 +30,10 @@ type nkState struct {
 	selBuf *buffer.Buffer
 	selOK  bool
 
+	// ksBack is how far KS goes back going backward: the last PASTE's
+	// text's length, a break counting two (ksVerb).
+	ksBack int
+
 	// deleted are the character, word, and line delete buffers.
 	deleted [3]deletedText
 
@@ -83,6 +87,9 @@ func init() {
 		"I": insertVerb, "^": circumflexVerb, "ASC": ascVerb, "DATE": dateVerb,
 		"CHGC": caseVerb(caseToggle), "CHGL": caseVerb(caseToLower), "CHGU": caseVerb(caseToUpper),
 		"CLSS": clssVerb,
+		"SEL":  selVerb, "DESEL": deselVerb, "TGSEL": tgselVerb, "SSEL": sselVerb,
+		"CUT": cutVerb(false), "APPEND": cutVerb(true), "PASTE": pasteVerb, "KS": ksVerb,
+		"S": substituteVerb, "SN": snVerb,
 		"UNDC": undeleteVerb(delChar), "UNDW": undeleteVerb(delWord), "UNDL": undeleteVerb(delLine),
 	}
 }

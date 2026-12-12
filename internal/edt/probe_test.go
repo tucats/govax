@@ -1,6 +1,7 @@
 package edt
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -138,6 +139,38 @@ func readProbe(t *testing.T, name string) map[string][]probeStep {
 	return cases
 }
 
+// probeLineKnown is the EXT commands whose line mode output is known to
+// differ from VMS's, and why.
+var probeLineKnown = map[string]string{
+	"P02 1180": "SHOW KEY under HCPY, subtask 8",
+	"M03 644":  "EXT's caret counts the EXT, subtask 8",
+	"M04 752":  "EXT's caret counts the EXT, subtask 8",
+	"M06 896":  "EXT's caret counts the EXT, subtask 8",
+	"S01 543":  "EXT's messages ring the bell, subtask 8",
+}
+
+// probeLineOutput is what an EXT command's line mode command wrote, in
+// its output: after the echo, up to the frame's empty line before the
+// cursor's line, each line ended by "\n", the CRs taken off.
+func probeLineOutput(out string) string {
+	pieces := strings.Split(strings.ReplaceAll(out, "\r", ""), "\n")
+	if len(pieces) < 3 {
+		return "?" + out
+	}
+
+	end := len(pieces) - 2
+	for end > 0 && pieces[end] != "" {
+		end--
+	}
+
+	var b strings.Builder
+	for _, p := range pieces[1:end] {
+		b.WriteString(p + "\n")
+	}
+
+	return b.String()
+}
+
 // probeShown is what a change-mode command's output says: the message
 // before the line, "" for none, and the line, its breaks as "\n", the
 // frame's CRs taken off. EXT's output, up to the frame's empty line, is
@@ -180,10 +213,21 @@ func probeSession(file string) *session {
 		opts: Options{Now: func() time.Time { return probeNow }},
 	}
 
+	// MAIN reads its lines as they are needed, as a session's does, so
+	// SHOW BUFFER's count of lines read matches VMS's; EDIT/EDT has read
+	// the first, to show it.
+	lines, i := probeFiles[file], 0
 	main := s.buffers.Current()
-	for i, t := range probeFiles[file] {
-		main.Append(buffer.Line{Num: buffer.Whole(i + 1), Text: t})
-	}
+	main.SetSource(func() (buffer.Line, bool) {
+		if i == len(lines) {
+			return buffer.Line{}, false
+		}
+
+		i++
+
+		return buffer.Line{Num: buffer.Whole(i), Text: lines[i-1]}, true
+	})
+	main.Line(0)
 
 	return s
 }
@@ -238,8 +282,18 @@ func replayProbe(t *testing.T, name string, steps []probeStep, skip map[int]stri
 			continue
 
 		case strings.HasPrefix(typed, "EXT "):
+			ft := s.term.(*fakeTerminal)
+			ft.out.Reset()
+
 			s.noteRead(typed)
 			s.fromLineMode(func() { s.commandLine(strings.TrimPrefix(typed, "EXT ")) })
+
+			got, want := strings.ReplaceAll(ft.out.String(), "\r", ""), probeLineOutput(st.out)
+			if why, known := probeLineKnown[fmt.Sprintf("%s %d", name, st.stmt)]; known {
+				t.Logf("%s %d %q: known: %s", name, st.stmt, typed, why)
+			} else if got != want {
+				t.Errorf("%s %d %q: line mode wrote %q; want %q", name, st.stmt, typed, got, want)
+			}
 
 		default:
 			s.noteRead(typed)
@@ -294,7 +348,7 @@ func TestProbeMovement(t *testing.T) {
 		{"M05", first["M05"], nil},
 		{"M06", first["M06"], nil},
 		{"M07", first["M07"], nil},
-		{"P01", first["P01"], until(1136, "S and SN, subtask 6")},
+		{"P01", first["P01"], nil},
 		{"P02", first["P02"], nil},
 		{"Y01", third["Y01"], nil},
 		{"Y02", third["Y02"], nil},
@@ -305,6 +359,11 @@ func TestProbeMovement(t *testing.T) {
 		{"R01", second["R01"], nil},
 		{"C01", second["C01"], nil},
 		{"C02", second["C02"], nil},
+		{"S01", second["S01"], nil},
+		{"B01", second["B01"], nil},
+		{"B02", second["B02"], nil},
+		{"Y04", third["Y04"], until(459, "BR 3C CUTW cut all of Bravo (edt168d's Z01)")},
+		{"Y05", third["Y05"], nil},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()

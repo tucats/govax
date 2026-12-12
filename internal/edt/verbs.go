@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/tucats/govax/internal/edt/buffer"
 )
 
 // This file is the nokeypad verbs that change text (the phase doc's
@@ -106,9 +108,11 @@ func (w walker) insertSplit(p pos, pieces []string) pos {
 // line before, the text before p joining the first of them; p's line
 // keeps its number, the last, partial piece joining its start (Y04: PASTE
 // into `ho| final line`, line 6, made `5.1 hoBravoDelta` and `6 Ec final
-// line`; U01: UNDL of a line at Bravo's start made it 1, Bravo 2). It
-// gives the place after the text.
-func (w walker) insertLines(p pos, pieces []string) pos {
+// line`; U01: UNDL of a line at Bravo's start made it 1, Bravo 2). The
+// numbers are the first of count lines' numbered as a block: UNDL counts
+// its whole lines, PASTE every piece (pasteVerb). It gives the place
+// after the text.
+func (w walker) insertLines(p pos, pieces []string, count int) pos {
 	t, ok := w.text(p.line)
 	if !ok {
 		return w.insertAtEnd(pieces)
@@ -124,6 +128,19 @@ func (w walker) insertLines(p pos, pieces []string) pos {
 
 	w.b.SetText(p.line, pieces[last]+t[p.col:])
 	w.b.Insert(p.line, before)
+
+	if count > len(before) {
+		var prev buffer.Number
+		if p.line > 0 {
+			l, _ := w.b.Line(p.line - 1)
+			prev = l.Num
+		}
+
+		next, _ := w.b.Line(p.line + len(before))
+		for i, n := range buffer.Numbering(prev, next.Num, true, count)[:len(before)] {
+			w.b.SetNumber(p.line+i, n)
+		}
+	}
 
 	return pos{p.line + last, len(pieces[last])}
 }
@@ -447,7 +464,7 @@ func undeleteVerb(which int) nkVerb {
 
 		var end pos
 		if which == delLine {
-			end = w.insertLines(p, text)
+			end = w.insertLines(p, text, len(text)-1)
 		} else {
 			end = w.insertSplit(p, text)
 		}
