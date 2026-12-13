@@ -111,10 +111,89 @@ func TestMultiuserKeys(t *testing.T) {
 		{idleKey, "30", true},
 		{idleKey, "-5", false},
 		{idleKey, "an hour", false},
+		{portKey, "2222", true},
+		{portKey, "0", true},
+		{portKey, "65535", true},
+		{portKey, "65536", false},
+		{portKey, "-1", false},
+		{portKey, "0.0.0.0:2222", false},
+		{headlessKey, "true", true},
+		{headlessKey, "false", true},
+		{headlessKey, "maybe", false},
 	} {
 		err := settings.Check(tc.key, tc.value)
 		if (err == nil) != tc.ok {
 			t.Errorf("%s=%q: %v; want ok %v", tc.key, tc.value, err, tc.ok)
+		}
+	}
+}
+
+// TestMultiuserFromConfig: vax.multiuser.port and vax.multiuser.headless
+// are defaults for a run started as a system; what the command line gives
+// wins, and a one-shot run ignores them.
+func TestMultiuserFromConfig(t *testing.T) {
+	t.Parallel()
+
+	cmdline := func(port int) multiuserOptions { return multiuserOptions{set: true, port: port} }
+	headlessFlag := func(m multiuserOptions, on bool) multiuserOptions {
+		m.headless, m.headlessGiven = on, true
+
+		return m
+	}
+
+	for _, tc := range []struct {
+		name     string
+		in       multiuserOptions
+		port     string
+		headless bool
+		oneShot  bool
+		want     multiuserOptions
+		wantErr  string
+	}{
+		{name: "no keys", want: multiuserOptions{}},
+		{name: "port", port: "2222", want: multiuserOptions{set: true, port: 2222, fromConfig: true}},
+		{name: "port, spaces", port: " 2222 ", want: multiuserOptions{set: true, port: 2222, fromConfig: true}},
+		{name: "port 0", port: "0", want: multiuserOptions{set: true, fromConfig: true}},
+		{
+			name: "port and headless", port: "2222", headless: true,
+			want: multiuserOptions{set: true, port: 2222, headless: true, fromConfig: true},
+		},
+		{name: "port 0 and headless", port: "0", headless: true, want: multiuserOptions{set: true, fromConfig: true}},
+		{name: "headless alone", headless: true, want: multiuserOptions{}},
+		{name: "--multiuser wins", in: cmdline(3333), port: "2222", want: cmdline(3333)},
+		{
+			name: "--multiuser with an address wins", in: multiuserOptions{set: true, host: "0.0.0.0", port: 3333}, port: "2222",
+			want: multiuserOptions{set: true, host: "0.0.0.0", port: 3333},
+		},
+		{
+			name: "--multiuser and the headless key", in: cmdline(3333), headless: true,
+			want: multiuserOptions{set: true, port: 3333, headless: true},
+		},
+		{name: "--multiuser 0 for the console", in: cmdline(0), port: "2222", headless: true, want: cmdline(0)},
+		{
+			name: "--headless=false wins", in: headlessFlag(multiuserOptions{}, false), port: "2222", headless: true,
+			want: multiuserOptions{set: true, port: 2222, headlessGiven: true, fromConfig: true},
+		},
+		{
+			name: "--headless with the port key", in: headlessFlag(multiuserOptions{}, true), port: "2222",
+			want: multiuserOptions{set: true, port: 2222, headless: true, headlessGiven: true, fromConfig: true},
+		},
+		{name: "one-shot", port: "2222", headless: true, oneShot: true, want: multiuserOptions{}},
+		{name: "bad port", port: "lots", wantErr: `vax.multiuser.port is "lots"`},
+		{name: "port too big", port: "70000", wantErr: "from 0 to 65535"},
+		{name: "bad port, --multiuser given", in: cmdline(3333), port: "lots", want: cmdline(3333)},
+	} {
+		got, err := multiuserFromConfig(tc.in, tc.port, tc.headless, tc.oneShot)
+
+		switch {
+		case tc.wantErr != "":
+			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+				t.Errorf("%s: %v; want an error naming %q", tc.name, err, tc.wantErr)
+			}
+		case err != nil:
+			t.Errorf("%s: %v", tc.name, err)
+		case got != tc.want:
+			t.Errorf("%s: %+v; want %+v", tc.name, got, tc.want)
 		}
 	}
 }

@@ -110,8 +110,8 @@ type pliFlags struct {
 	noObject bool   // --no-object
 	macro    string // --macro: write the MACRO file too, of this name
 	noMacro  bool   // --no-macro
-	variant string // --variant: /VARIANT's value
-	gFloat  bool   // --g-float: /G_FLOAT
+	variant  string // --variant: /VARIANT's value
+	gFloat   bool   // --g-float: /G_FLOAT
 
 	optimize   bool // --optimize: /OPTIMIZE
 	noOptimize bool // --no-optimize: /NOOPTIMIZE
@@ -1342,6 +1342,17 @@ func setPaths(c *cli.Context) error {
 func consoleCmd(c *cli.Context) error {
 	paths = loadConfigPaths(paths)
 	args := c.FindGlobal().Parameters
+
+	// A profile can make govax a multiuser system, headless or not, with
+	// no options (multiuser.go).
+	oneShot := len(args) > 0 || scriptOptions.file != "" || instructionLimit != 0 || timeLimit != 0
+
+	m, err := multiuserFromConfig(multiuser, settings.Get(portKey), settings.GetBool(headlessKey), oneShot)
+	if err != nil {
+		return err
+	}
+
+	multiuser = m
 
 	return run(paths, instructionLimit, timeLimit, os.Stdout, nil, args)
 }

@@ -178,6 +178,12 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 
 	if err := checkMultiuser(multiuser.set, multiuser.headless, multiuser.port, instructionLimit, timeLimit, args,
 		in == nil && term.IsTerminal(int(os.Stdin.Fd()))); err != nil {
+		// A system that the profile made a multiuser one names the key,
+		// since the command line had no --multiuser.
+		if multiuser.fromConfig {
+			return fmt.Errorf("%s is %d: %w", portKey, multiuser.port, err)
+		}
+
 		return err
 	}
 

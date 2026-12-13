@@ -33,6 +33,12 @@ const (
 	addressKey  = "vax.multiuser.address"
 	hostKeyKey  = "vax.multiuser.hostkey"
 	idleKey     = "vax.multiuser.idle"
+
+	// The keys that make a profile start a multiuser system with no
+	// options: a profile for a server ("govax --profile server").
+	// multiuserFromConfig reads them.
+	portKey     = "vax.multiuser.port"
+	headlessKey = "vax.multiuser.headless"
 )
 
 // defaultMaxUsers is vax.multiuser.maxusers's default: the users besides
@@ -45,14 +51,23 @@ const maxMaxUsers = 254
 // multiuserConsoleDevice is a multiuser system's console terminal.
 const multiuserConsoleDevice = "OPA0"
 
-// multiuser is --multiuser's value, when it was given, and --headless.
-var multiuser struct {
+// multiuserOptions is --multiuser's value, when it was given, and
+// --headless, as the command line and the profile's keys set them.
+type multiuserOptions struct {
 	set  bool
 	host string // the address to listen on, "" for vax.multiuser.address's
 	port int    // 0 for the console alone
 
-	headless bool // no console session (headless.go)
+	headless      bool // no console session (headless.go)
+	headlessGiven bool // --headless was on the command line, true or false
+
+	// fromConfig is true when vax.multiuser.port, not --multiuser, made
+	// the system a multiuser one, so that a refusal can name the key.
+	fromConfig bool
 }
+
+// multiuser is the run's multiuserOptions.
+var multiuser multiuserOptions
 
 // headlessOption is --headless's entry in the grammar.
 var headlessOption = cli.Option{
@@ -61,6 +76,7 @@ var headlessOption = cli.Option{
 	OptionType:  cli.BooleanType,
 	Action: func(c *cli.Context) error {
 		multiuser.headless = c.Boolean("headless")
+		multiuser.headlessGiven = true
 
 		return nil
 	},
@@ -140,10 +156,54 @@ func checkHost(host string) error {
 	return nil
 }
 
+// multiuserFromConfig returns m with the profile's defaults applied, for
+// a run that the command line leaves to them. portValue is
+// vax.multiuser.port's value, "" when it isn't set, and headless is
+// vax.multiuser.headless's. What the command line gives wins:
+//
+//   - With no --multiuser, a port in vax.multiuser.port makes the system a
+//     multiuser one listening there, at vax.multiuser.address.
+//   - With no --headless, vax.multiuser.headless true makes a multiuser
+//     system headless, unless its port is 0: a headless system with no
+//     port would have no users, and --multiuser 0 is how an operator
+//     reaches a server profile's system at its console.
+//
+// The keys are only defaults for govax started as a system: with a
+// command or a subcommand, a script, or a run limit (oneShot), the
+// command line has asked for a single run, and m is returned unchanged.
+func multiuserFromConfig(m multiuserOptions, portValue string, headless, oneShot bool) (multiuserOptions, error) {
+	if oneShot {
+		return m, nil
+	}
+
+	if portValue = strings.TrimSpace(portValue); portValue != "" && !m.set {
+		port, err := strconv.Atoi(portValue)
+		if err != nil || port < 0 || port > 65535 {
+			return m, fmt.Errorf("%s is %q: the port must be a number from 0 to 65535", portKey, portValue)
+		}
+
+		m.set, m.host, m.port, m.fromConfig = true, "", port, true
+	}
+
+	if headless && m.set && m.port != 0 && !m.headlessGiven {
+		m.headless = true
+	}
+
+	return m, nil
+}
+
 // multiuserKeys are the multiuser system's configuration keys, for
 // configKeys.
 func multiuserKeys() []settings.Key {
 	return []settings.Key{
+		{Name: portKey, Kind: settings.Int, Validate: func(value string) error {
+			if n, err := strconv.Atoi(strings.TrimSpace(value)); err != nil || n < 0 || n > 65535 {
+				return errors.New("must be a port number from 0 to 65535")
+			}
+
+			return nil
+		}},
+		{Name: headlessKey, Kind: settings.Bool},
 		{Name: maxUsersKey, Kind: settings.Int, Validate: func(value string) error {
 			if n, err := strconv.Atoi(strings.TrimSpace(value)); err != nil || n < 1 || n > maxMaxUsers {
 				return fmt.Errorf("must be a number from 1 to %d", maxMaxUsers)

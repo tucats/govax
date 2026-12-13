@@ -243,6 +243,12 @@ scratch directory, a startup procedure, `vax.path`) are copied.
    hook in gopackages, tagged v0.1.8 and pushed; govax on it, with
    `cmd/govax/rootcopy.go` and NOTCOPIED; tests; the documents (done
    2026-12-12).
+8. A server profile, at the author's request: `vax.multiuser.port` and
+   `vax.multiuser.headless`, defaults for `--multiuser` and
+   `--headless`, so that `govax --profile server` starts a server
+   (`multiuserFromConfig` in `cmd/govax/multiuser.go`); tests; HELP
+   CONFIGURATION KEYS, HELP GOVAX MULTIUSER, and USERS-GUIDE.md's "A
+   server profile" (done 2026-12-12).
 
 ## Progress log
 
@@ -328,6 +334,27 @@ scratch directory, a startup procedure, `vax.path`) are copied.
   (the root and the work volume) and the other two keys; a second copy
   refused without `--force` and done with it; a copy onto itself and of
   a missing profile refused with gopackages' messages.
+
+- **2026-12-12** — Subtask 8, at the author's request: two keys that
+  let a profile be a server. `vax.multiuser.port` (0 to 65535), when
+  the command line has no `--multiuser`, starts a multiuser system
+  listening there at `vax.multiuser.address`; `vax.multiuser.headless`
+  true makes a multiuser system headless when the command line has no
+  `--headless` (`--headless=false`, which gopackages' boolean options
+  accept, overrides it). Choices the request left open: the keys apply
+  only to `consoleCmd`'s run, and not with a command or a subcommand,
+  `--script`, or a run limit, which ask for a single run; the headless
+  key is ignored for port 0, so `--multiuser 0` reaches a server
+  profile's system at its console, for maintenance with no listener;
+  a refusal of a system the key made names it (`vax.multiuser.port is
+  2222: --multiuser needs a terminal: ...`); a bad port in a profile
+  edited by hand stops govax rather than being ignored. `config copy`
+  copies the keys: two profiles on one port is a listener's error, not
+  a shared system. Checked by hand with `HOME` a scratch directory: a
+  `server` profile with both keys started headless with no options,
+  logged its listener, and shut down on SIGTERM; `--headless=false`
+  with standard input not a terminal was refused, naming the key; a
+  DCL command on the command line ran single-user.
 
 ## Where things stand
 

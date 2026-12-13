@@ -244,6 +244,24 @@
        The clock of a multiuser system is always the host clock.  See
        HELP GOVAX MULTIUSER.  A multiuser system reads these settings:
 
+       vax.multiuser.port            The port at which a multiuser system
+                                     listens when govax is started with
+                                     no --multiuser, from 0 to 65535 (0
+                                     for the console alone).  When it is
+                                     set, govax starts a multiuser system
+                                     as if --multiuser PORT were given.
+                                     Not set by default.  It is ignored
+                                     with a command or a subcommand,
+                                     with --script, and with a run limit.
+
+       vax.multiuser.headless        true or false: run a multiuser
+                                     system with no console session, as
+                                     if --headless were given.  Default
+                                     false.  It is ignored for port 0
+                                     and when the command line gives
+                                     --headless (--headless=false runs
+                                     the console session).
+
        vax.multiuser.maxusers        The largest number of users logged
                                      in at once, not counting the
                                      console: a number from 1 to 254.

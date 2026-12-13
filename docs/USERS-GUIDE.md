@@ -767,6 +767,10 @@ it with a single SIGTERM, which shuts it down in the same way. govax
 also shuts down cleanly when the console's terminal window is closed
 (SIGHUP).
 
+To start the system with no options, give it a profile of its own that
+sets `vax.multiuser.port` and `vax.multiuser.headless` (see [A server
+profile](#a-server-profile)). Then `govax --profile server` starts it.
+
 #### 9. Looking after the data
 
 Everything that the system keeps is in host files, most of them in
@@ -958,8 +962,8 @@ Global options precede the subcommand or command.
 | `--system-file FILE` | Use `FILE` as the system volume's container for this run, instead of the one named by `vax.default.system.file` (by default, `govax-system.dsk` in the root directory of the profile). A relative path is from the current directory. The value `none` starts govax with no system volume, using its built-in files. |
 | `--system-device DEV` | Mount the system volume on device `DEV` (by default, `DUA0`). |
 | `--user NAME`, `-u` | Log process 1 in to the account `NAME` instead of SYSTEM ([Accounts and logging in](#accounts-and-logging-in)). govax doesn't ask for the account's password. With `--multiuser`, the account must be authorized SYSPRV or SETPRV. |
-| `--multiuser [ADDRESS:]PORT` | Run a multiuser system instead of a console. `PORT` is the TCP port where users will connect, and `0` runs the system with the console alone. See [A multiuser system](#a-multiuser-system). |
-| `--headless` | With `--multiuser`, run the system with no console session, for a server started in the background. See [A system with no console](#a-system-with-no-console). |
+| `--multiuser [ADDRESS:]PORT` | Run a multiuser system instead of a console. `PORT` is the TCP port where users will connect, and `0` runs the system with the console alone. See [A multiuser system](#a-multiuser-system). The `vax.multiuser.port` configuration key can supply the port (see [A server profile](#a-server-profile)). |
+| `--headless` | With `--multiuser`, run the system with no console session, for a server started in the background. See [A system with no console](#a-system-with-no-console). The `vax.multiuser.headless` configuration key can supply it, and `--headless=false` overrides the key. |
 | `--script FILE` | Run the terminal script `FILE` at the console: govax boots as usual, but the console is a virtual VT100 that the script types at, and everything the console is sent is written to a capture. govax exits with status 0 if every wait and check in the script was met, and 1 otherwise. `--script` can't be used with `--multiuser` or with a command. See [Scripted sessions](#scripted-sessions). |
 | `--script-output FILE` | With `--script`, write the capture to `FILE`. By default it is the script's name with the type `.out`. |
 | `--system-initialize` | Re-create the system volume from the current built-in files. |
@@ -1464,7 +1468,9 @@ govax [global-options] --multiuser [ADDRESS:]PORT [--headless]
 ```
 
 With `--multiuser`, govax runs as a system rather than as a console.
-This section is the reference for such a system. To set one up for the
+A profile can supply this option and `--headless` (see [A server
+profile](#a-server-profile)). This section is the reference for such a
+system. To set one up for the
 first time, follow [Running a multiuser
 system](#running-a-multiuser-system) in section 2, which takes you
 through the steps in order. A multiuser govax starts as usual: it mounts the system volume and the `--mount`
@@ -1710,6 +1716,59 @@ govax exit immediately, with status 1.
 
 What the shutdown would display at the console, such as
 `%GOVAX-I-JOBSENDED` and the output of SYSHUTDWN.COM, appears in the log.
+
+#### A server profile
+
+Two configuration keys let a profile start a multiuser system with no
+options on the command line, so that a command such as `govax --profile
+server` starts a server:
+
+- `vax.multiuser.port` is the port where users connect. When it is set
+  and the command line has no `--multiuser`, govax starts a multiuser
+  system as if you had given `--multiuser PORT`. The system listens at
+  the address that `vax.multiuser.address` specifies.
+- `vax.multiuser.headless`, when it is true, runs the multiuser system
+  with no console session, as if you had given `--headless`.
+
+For example, the following commands set up a profile named `server` for
+a system that has no console and accepts SSH logins from the network at
+port 2222, and then start it in the background:
+
+```text
+$ govax --profile server config set vax.multiuser.port=2222
+Configuration key vax.multiuser.port written
+$ govax --profile server config set vax.multiuser.address=0.0.0.0
+Configuration key vax.multiuser.address written
+$ govax --profile server config set vax.multiuser.headless=true
+Configuration key vax.multiuser.headless written
+$ nohup govax --profile server > govax.log &
+```
+
+The profile is a separate system, with its own root directory (see [The
+root directory of a profile](#the-root-directory-of-a-profile)). Set up
+its accounts and passwords as for any multiuser system (see [Running a
+multiuser system](#running-a-multiuser-system)).
+
+Options on the command line take precedence over the keys:
+
+- `--multiuser [ADDRESS:]PORT` replaces the port and the address.
+- `--headless=false` runs the system with a console session, at the
+  terminal where you start govax.
+- `--multiuser 0` runs the system with the console alone. govax ignores
+  `vax.multiuser.headless` for port 0, so `govax --profile server
+  --multiuser 0` gives you the console of the system while no user can
+  log in, for example for maintenance.
+
+govax ignores both keys when the command line asks for a single run:
+with a DCL command or a subcommand, with `--script`, and with
+`--instruction-limit` or `--time-limit`.
+
+When the profile starts a multiuser system that govax refuses (see [A
+multiuser system](#a-multiuser-system)), the message names the key:
+
+```text
+govax: vax.multiuser.port is 2222: --multiuser needs a terminal: standard input isn't one (for a system with no console, give --headless)
+```
 
 #### Logging in with an SSH client
 
@@ -2543,6 +2602,8 @@ these keys. Its clock always follows the host's time, regardless of
 
 | Key | Meaning | Default |
 | --- | --- | --- |
+| `vax.multiuser.port` | The port where users connect when the command line has no `--multiuser`: a number from 0 to 65535. When it is set, govax starts a multiuser system as if `--multiuser PORT` were given, except with a DCL command, a subcommand, `--script`, or a run limit (see [A server profile](#a-server-profile)). | Not set (govax starts a console) |
+| `vax.multiuser.headless` | Whether a multiuser system runs with no console session, as if `--headless` were given: true or false. Ignored for port 0 and when the command line gives `--headless`. | false |
 | `vax.multiuser.maxusers` | The largest number of users who can be logged in at once, not counting the console: a number from 1 to 254. At startup govax checks that the S0 region can hold a session for each of them and for the console (see [Making room for users](#making-room-for-users)). | 8 |
 | `vax.multiuser.address` | The network address where users connect, when `--multiuser` specifies only a port: an IP address or a host name. | 127.0.0.1 (this computer only) |
 | `vax.multiuser.hostkey` | The host file that holds the SSH host key of the system. | `ssh_host_ed25519_key` in the root directory |

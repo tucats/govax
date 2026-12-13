@@ -51,6 +51,13 @@
    logins and failures, and SIGTERM shuts the system down.  On a system
    with a console, LOGOUT at the console shuts the system down.
 
+   A profile can start a multiuser system with no options: set
+   vax.multiuser.port to the port, and vax.multiuser.headless to true
+   for a system with no console.  For example, after "govax --profile
+   server config set vax.multiuser.port=2222", the command "govax
+   --profile server" starts the system.  What the command line gives
+   wins, and "--multiuser 0" reaches the system at its console.
+
    For step-by-step instructions on setting up a system for other users
    (the SYSTEM password, the listener, accounts, startup and shutdown,
    watching and managing users, backups, and security), see "Running a
