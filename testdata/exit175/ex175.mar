@@ -1,0 +1,258 @@
+	.TITLE	EX175	Phase 175's exit probe: how DEC C's exit ends an image
+	.IDENT	/V1.0/
+;
+; Phase 175's exit probe (testdata/exit175/README.md). EX175 calls one
+; of DECC$SHR's exit routines with a status, to show what VMS's C
+; run-time library does with it: the status it gives SYS$EXIT, and what
+; runs on the way out. Run it as a foreign command:
+;
+;   EX routine value [options]
+;
+; routine is one letter:
+;
+;   E  DECC$EXIT, C's exit(value)
+;   P  DECC$__POSIX_EXIT, exit(value) compiled with _POSIX_EXIT
+;   U  DECC$_EXIT, C's _exit(value)
+;   Q  DECC$__POSIX__EXIT, _exit(value) with _POSIX_EXIT
+;   R  no C routine: the main routine returns value, for comparison
+;
+; value is hexadecimal. options are letters, in any order:
+;
+;   I  call DECC$CRTL_INIT first, as a program whose main routine isn't
+;      C's must before it uses the C library
+;   A  register two routines with DECC$ATEXIT (atexit), ATEXIT1 first
+;
+; EX175 always declares an exit handler ($DCLEXH) first. Its lines:
+;
+;   CALL name value             before the routine is called
+;   INIT R0 value               after DECC$CRTL_INIT
+;   ATEXIT R0 value             after each DECC$ATEXIT
+;   ATEXIT1, ATEXIT2            from the atexit routines, as they run
+;   EXITHANDLER status value    from the exit handler: the status the
+;                               image's exit was given
+;   RETURNED R0 value           if the routine returned
+;
+	$SSDEF
+
+	.PSECT	EX_DATA,NOEXE,WRT,LONG
+
+CMDBUF:	.BLKB	80			; the foreign command's text
+CMDD:	.WORD	80
+	.BYTE	14,1
+	.ADDRESS CMDBUF
+CMDLEN:	.WORD	0
+
+ROUTINE: .LONG	0			; the routine's letter
+VALUE:	.LONG	0			; the status to give it
+OPT_I:	.LONG	0			; I given
+OPT_A:	.LONG	0			; A given
+
+; The exit handler's control block: a link, the handler, one argument
+; (the address of the longword the final status is stored in).
+EXH:	.LONG	0
+	.ADDRESS EXITH
+	.LONG	1
+	.ADDRESS EXSTAT
+EXSTAT:	.LONG	0
+
+OUTBUF:	.BLKB	132			; a line, as $FAO makes it
+OUTD:	.WORD	132
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+OUTLEN:	.WORD	0
+LINED:	.WORD	0			; the line written
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+
+NAME_E:	.ASCIC	/DECC$EXIT/
+NAME_P:	.ASCIC	/DECC$__POSIX_EXIT/
+NAME_U:	.ASCIC	/DECC$_EXIT/
+NAME_Q:	.ASCIC	/DECC$__POSIX__EXIT/
+NAME_R:	.ASCIC	/RETURN/
+
+	.MACRO	TEXT	LABEL,STRING
+	.SAVE_PSECT
+	.PSECT	EX_TEXT,NOEXE,NOWRT,LONG
+LABEL:	.ASCID	\STRING\
+	.RESTORE_PSECT
+	.ENDM	TEXT
+
+	TEXT	F_CALL,	<CALL !AC !XL>
+	TEXT	F_INIT,	<INIT R0 !XL>
+	TEXT	F_ATX,	<ATEXIT R0 !XL>
+	TEXT	F_A1,	<ATEXIT1>
+	TEXT	F_A2,	<ATEXIT2>
+	TEXT	F_EXH,	<EXITHANDLER status !XL>
+	TEXT	F_RET,	<RETURNED R0 !XL>
+	TEXT	F_USE,	<USAGE: EX routine value [I][A]>
+
+	.PSECT	EX_CODE,EXE,NOWRT,LONG
+
+	.ENTRY	EX175,^M<R2,R3,R4,R5>
+	PUSHAW	CMDLEN			; the command's text
+	CLRL	-(SP)
+	PUSHAQ	CMDD
+	CALLS	#3,G^LIB$GET_FOREIGN
+	MOVAB	CMDBUF,R2		; R2 walks the text
+	MOVZWL	CMDLEN,R3		; R3 counts what's left
+	BSBW	SKIPSP
+	TSTL	R3
+	BEQL	25$
+	MOVZBL	(R2)+,ROUTINE		; the routine's letter
+	DECL	R3
+	BSBW	SKIPSP
+	MOVL	R2,R4			; the value's first digit
+10$:	TSTL	R3			; up to a space or the end
+	BEQL	20$
+	CMPB	(R2),#^A/ /
+	BEQL	20$
+	INCL	R2
+	DECL	R3
+	BRB	10$
+20$:	SUBL3	R4,R2,R5		; the value's length
+	BEQL	25$
+	PUSHAL	VALUE
+	PUSHL	R4
+	PUSHL	R5
+	CALLS	#3,G^LIB$CVT_HTB
+	BLBS	R0,30$
+25$:	BRW	USAGE			; USAGE is too far for a byte branch
+30$:	TSTL	R3			; the options
+	BEQL	50$
+	MOVZBL	(R2)+,R0
+	DECL	R3
+	CMPB	R0,#^A/I/
+	BNEQ	40$
+	MOVL	#1,OPT_I
+40$:	CMPB	R0,#^A/A/
+	BNEQ	30$
+	MOVL	#1,OPT_A
+	BRB	30$
+
+50$:	PUSHAB	EXH			; the exit handler, always
+	CALLS	#1,G^SYS$DCLEXH
+
+	BLBC	OPT_I,60$
+	CALLS	#0,G^DECC$CRTL_INIT
+	MOVL	R0,R1
+	MOVAQ	F_INIT,R0
+	BSBW	SAY
+
+60$:	BLBC	OPT_A,70$
+	PUSHAB	ATEXIT1
+	CALLS	#1,G^DECC$ATEXIT
+	MOVL	R0,R1
+	MOVAQ	F_ATX,R0
+	BSBW	SAY
+	PUSHAB	ATEXIT2
+	CALLS	#1,G^DECC$ATEXIT
+	MOVL	R0,R1
+	MOVAQ	F_ATX,R0
+	BSBW	SAY
+
+70$:	CMPB	ROUTINE,#^A/E/
+	BNEQ	80$
+	MOVAB	NAME_E,R1
+	BSBW	SAYCALL
+	PUSHL	VALUE
+	CALLS	#1,G^DECC$EXIT
+	BRW	RETURNED
+80$:	CMPB	ROUTINE,#^A/P/
+	BNEQ	90$
+	MOVAB	NAME_P,R1
+	BSBW	SAYCALL
+	PUSHL	VALUE
+	CALLS	#1,G^DECC$__POSIX_EXIT
+	BRW	RETURNED
+90$:	CMPB	ROUTINE,#^A/U/
+	BNEQ	100$
+	MOVAB	NAME_U,R1
+	BSBW	SAYCALL
+	PUSHL	VALUE
+	CALLS	#1,G^DECC$_EXIT
+	BRW	RETURNED
+100$:	CMPB	ROUTINE,#^A/Q/
+	BNEQ	110$
+	MOVAB	NAME_Q,R1
+	BSBW	SAYCALL
+	PUSHL	VALUE
+	CALLS	#1,G^DECC$__POSIX__EXIT
+	BRW	RETURNED
+110$:	CMPB	ROUTINE,#^A/R/
+	BNEQ	USAGE
+	MOVAB	NAME_R,R1
+	BSBW	SAYCALL
+	MOVL	VALUE,R0		; the main routine's status
+	RET
+
+RETURNED:				; the routine came back
+	MOVL	R0,R1
+	MOVAQ	F_RET,R0
+	BSBW	SAY
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+USAGE:	MOVAQ	F_USE,R0
+	BSBW	SAY
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; SAYCALL writes "CALL name value": R1 the name's counted string.
+;
+SAYCALL:
+	MOVL	VALUE,R2
+	MOVAQ	F_CALL,R0
+	BSBW	SAY
+	RSB
+
+;
+; SAY writes one line: R0 the $FAO control string's descriptor, R1 and
+; R2 its arguments. R0 to R2 aren't kept.
+;
+SAY:	PUSHL	R2
+	PUSHL	R1
+	PUSHAQ	OUTD
+	PUSHAW	OUTLEN
+	PUSHL	R0
+	CALLS	#5,G^SYS$FAO
+	MOVW	OUTLEN,LINED
+	PUSHAQ	LINED
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RSB
+
+;
+; SKIPSP moves R2 past spaces, counting R3 down.
+;
+SKIPSP:	TSTL	R3
+	BEQL	10$
+	CMPB	(R2),#^A/ /
+	BNEQ	10$
+	INCL	R2
+	DECL	R3
+	BRB	SKIPSP
+10$:	RSB
+
+;
+; The atexit routines, called with no arguments.
+;
+	.ENTRY	ATEXIT1,^M<R2>
+	MOVAQ	F_A1,R0
+	BSBW	SAY
+	RET
+
+	.ENTRY	ATEXIT2,^M<R2>
+	MOVAQ	F_A2,R0
+	BSBW	SAY
+	RET
+
+;
+; The exit handler: its argument is the address of the final status.
+;
+	.ENTRY	EXITH,^M<R2>
+	MOVL	@4(AP),R1
+	MOVAQ	F_EXH,R0
+	BSBW	SAY
+	RET
+
+	.END	EX175

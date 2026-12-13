@@ -977,7 +977,15 @@ B.13.
     PCs, SHOW CALLS, SHOW IMAGE, LIB$FIND_IMAGE_SYMBOL's distances,
     ANALYZE/IMAGE, DIRECTORY, and INSTALL LIST of the files.
     *(done 2026-12-13)*
-13. **Documentation.**
+13. **DECC$EXIT, settled by a probe** (added 2026-12-13, at the
+    author's request). The exit probe (`testdata/exit175`) asks VMS 7.1
+    what DECC$EXIT, DECC$__POSIX_EXIT, DECC$_EXIT, and DECC$__POSIX__EXIT
+    give SYS$EXIT for each status, whether exit needs DECC$CRTL_INIT,
+    and the order of atexit routines and exit handlers on the way out.
+    Then DECC$EXIT (and what else the probe shows is practical in
+    govax's minimal C library: DECC$_EXIT, DECC$ATEXIT, the POSIX forms)
+    ends the image as VMS's does, held to the probe by an oracle.
+14. **Documentation.**
     - VAX-VMS-INTERNALS.md's account of how a program reaches a run-time
       library.
     - USERS-GUIDE.md: SYS$SHARE's and SYS$SOURCES' contents, LINK, RUN,
@@ -985,7 +993,7 @@ B.13.
     - Each Go package's `doc.go`.
     - CLAUDE.md's architecture map.
     - DEVIATIONS.md (the images run only on govax; the page counts).
-14. **Close-out.**
+15. **Close-out.**
     - The speed compared with subtask 1's baseline.
     - The whole suite.
     - PLAN.md's summary; the candidate note marked done.
@@ -1592,10 +1600,33 @@ B.13.
     - Where two GST names share an entry, the table's first is shown.
   - `go test ./...` passes.
 
+- **Subtask 13, begun: the exit probe.** At the author's request,
+  DECC$EXIT is to end the image as VMS's does, as correctly as govax's
+  minimal C library allows, settled by a probe. `testdata/exit175`
+  (README, `ex175.mar`, `exit175.com`, `genscript.py` and its
+  `exit175.script`, `exchange.cmd`, `copyout.cmd`) calls VMS 7.1's own
+  DECC$SHR as a black box. EX175 declares an exit handler, which writes
+  the status the image's exit was given, then calls one of the four exit
+  entries with a status. Options call DECC$CRTL_INIT first, and register
+  two atexit routines. The 35 cases cover:
+  - exit's mapping of 0, 1, 2 to 4, SS$_ABORT, 255, 256, `%X10000001`,
+    `%X10000002`, RMS$_FNF, and -1, with and without DECC$CRTL_INIT;
+  - the POSIX exit's, for C$_EXITn;
+  - `_exit`'s, and whether it runs atexit routines;
+  - the order of the atexit routines and the exit handler;
+  - the main routine's own return, for comparison.
+
+  The dry run on govax assembled, linked, and ran every path: today
+  DECC$EXIT returns and the image ends with SS$_NORMAL, and DECC$ATEXIT,
+  DECC$CRTL_INIT, and the POSIX entries signal NOTIMPL. The subtasks
+  after it were renumbered: documentation is 14, close-out 15.
+
 ## Where things stand
 
-- **Next, subtask 13:** the documentation.
-- **A follow-up: DECC$EXIT** returns rather than ending the image
+- **Next, subtask 13:** the exit probe, `testdata/exit175`, written
+  and dry-run on govax, for the author to run on the simh VAX; then
+  DECC$EXIT by its answers. Then subtask 14, the documentation.
+- **For subtask 13: DECC$EXIT** returns rather than ending the image
   (subtask 11). The author's notes (2026-12-13, from a secondary
   summary, not a DIGITAL manual) give the framework for it. In order,
   exit(status):
@@ -1631,10 +1662,12 @@ B.13.
     the errno and signal conditions. Its vector has DECC$__POSIX_EXIT
     beside DECC$EXIT, so the C$_EXITn form may be that entry's alone.
     Which value EXIT_FAILURE has, and what DECC$EXIT does with 1 to 255,
-    can be settled by a black-box probe on the simh VAX: a MACRO program
-    that calls VMS's DECC$EXIT (and DECC$__POSIX_EXIT) with 0, 1, 2,
-    255, 256, and `%X10000002`, each in its own run, and shows $STATUS.
-- **For subtask 14, or later:** the four FORRTL goldens hold absolute
+    is the exit probe's to settle (subtask 13).
+  - **A smaller point:** a NOTIMPL entry of DECC$SHR is named "routine
+    at DECC$SHR+^X518", not DECC$ATEXIT: `rtlKeyRoutine` names a key
+    from govax's tables, which lack the C library's unimplemented
+    entries. The image's own GST has the name.
+- **For subtask 15, or later:** the four FORRTL goldens hold absolute
   addresses inside FORRTL and the libraries ahead of it, so they were
   rewritten again in subtask 12. Masking them by image and offset, as
   `TestRTL175Oracle` does, would save rewriting them each time a library

@@ -1,0 +1,236 @@
+# exit175.script - Phase 175's exit probe, typed by testdata/tt143/ttprobe.py:
+# what VMS 7.1's DEC C run-time library does with exit's status, and
+# what runs on the way out. Written by genscript.py; see README.md.
+#
+# Before Ctrl/\ starts it: logged in at the console, the exchange
+# volume mounted, EXIT175.COM run, at the "$ " prompt in EXIT175_DIR.
+
+CASE S00 the starting point
+SEND "\r"
+WAIT "$ "
+SEND "MK\r"
+WAIT "ENDMARK" 60
+SEND "WRITE SYS$OUTPUT F$GETSYI(\"VERSION\"), \" \", F$GETSYI(\"NODENAME\")\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+SEND "SHOW DEFAULT\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE E00 EX E 0: exit(0)
+SEND "EX E 0\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE E01 EX E 1: exit(1): EXIT_FAILURE's value under _POSIX_EXIT, SS$_NORMAL's otherwise
+SEND "EX E 1\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE E02 EX E 2: exit(2)
+SEND "EX E 2\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE E03 EX E 3: exit(3)
+SEND "EX E 3\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE E04 EX E 4: exit(4)
+SEND "EX E 4\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE E05 EX E 2C: exit(SS$_ABORT)
+SEND "EX E 2C\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE E06 EX E FF: exit(255)
+SEND "EX E FF\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE E07 EX E 100: exit(256)
+SEND "EX E 100\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE E08 EX E 10000001: exit(%X10000001)
+SEND "EX E 10000001\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE E09 EX E 10000002: exit(%X10000002), EXIT_FAILURE's value without _POSIX_EXIT
+SEND "EX E 10000002\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE E10 EX E 18292: exit(RMS$_FNF)
+SEND "EX E 18292\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE E11 EX E FFFFFFFF: exit(-1)
+SEND "EX E FFFFFFFF\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE E20 EX E 0 I: exit(0) after DECC$CRTL_INIT
+SEND "EX E 0 I\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE E21 EX E 1 I: exit(1) after DECC$CRTL_INIT
+SEND "EX E 1 I\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE E22 EX E 2 I: exit(2) after DECC$CRTL_INIT
+SEND "EX E 2 I\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE E23 EX E 10000002 I: exit(%X10000002) after DECC$CRTL_INIT
+SEND "EX E 10000002 I\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE P00 EX P 0: POSIX exit(0)
+SEND "EX P 0\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE P01 EX P 1: POSIX exit(1)
+SEND "EX P 1\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE P02 EX P 2: POSIX exit(2)
+SEND "EX P 2\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE P03 EX P FF: POSIX exit(255)
+SEND "EX P FF\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE P04 EX P 100: POSIX exit(256)
+SEND "EX P 100\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE P05 EX P 10000002: POSIX exit(%X10000002)
+SEND "EX P 10000002\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE P06 EX P 1 I: POSIX exit(1) after DECC$CRTL_INIT
+SEND "EX P 1 I\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE U00 EX U 0: _exit(0)
+SEND "EX U 0\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE U01 EX U 1: _exit(1)
+SEND "EX U 1\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE U02 EX U 2: _exit(2)
+SEND "EX U 2\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE U03 EX U 2 IA: _exit(2) with two atexit routines: are they run?
+SEND "EX U 2 IA\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE Q00 EX Q 1: POSIX _exit(1)
+SEND "EX Q 1\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE Q01 EX Q 2: POSIX _exit(2)
+SEND "EX Q 2\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE A00 EX E 0 A: exit(0) with two atexit routines, no DECC$CRTL_INIT
+SEND "EX E 0 A\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE A01 EX E 2 IA: exit(2) with two atexit routines, after DECC$CRTL_INIT
+SEND "EX E 2 IA\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE A02 EX R 1 IA: the main routine returns: are the atexit routines run?
+SEND "EX R 1 IA\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE R00 EX R 0: the main routine returns 0
+SEND "EX R 0\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE R01 EX R 2: the main routine returns 2
+SEND "EX R 2\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE R02 EX R 10000002: the main routine returns %X10000002
+SEND "EX R 10000002\r"
+SEND "ST\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE Z99 the end
+SEND "SET DEFAULT SYS$LOGIN\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+SEND "DEASSIGN EXIT175_DIR\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
