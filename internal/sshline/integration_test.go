@@ -231,14 +231,17 @@ func TestSSHIdleAndKeepAlive(t *testing.T) {
 		return
 	}
 
-	// Keep-alives every 20 ms: a client that answers them is never lost.
-	ss := newSSHSystem(t, multitest.Options{}, sshline.Config{KeepAliveInterval: 20 * time.Millisecond, KeepAliveMax: 2})
+	// Keep-alives every 100 ms: a client that answers them is never
+	// lost. Three may go unanswered, so that a test client stalled
+	// under the whole suite's load isn't dropped (two at 20 ms were too
+	// few: EOF, twice in full runs).
+	ss := newSSHSystem(t, multitest.Options{}, sshline.Config{KeepAliveInterval: 100 * time.Millisecond, KeepAliveMax: 3})
 
 	c := ss.login("alice")
 
 	// With no idle limit, a session at its prompt outlasts many
 	// keep-alives' intervals.
-	deadline := time.Now().Add(300 * time.Millisecond)
+	deadline := time.Now().Add(time.Second)
 	ss.run(c, func() bool { return time.Now().After(deadline) })
 
 	c.send(t, "WRITE SYS$OUTPUT \"still here\"\r")
