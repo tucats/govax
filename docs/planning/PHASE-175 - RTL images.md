@@ -2,8 +2,11 @@
 
 **Status:** planned 2026-12-13, from the author's request below. Part A
 (a first survey), Part B (proposed decisions), the open questions, and
-Part C (subtasks) were written 2026-12-13, for the author's review before
-any work starts. Subtask 1 finishes the survey and writes the probe.
+Part C (subtasks) were written 2026-12-13. The author agreed to every
+recommended answer the same day, and suspended for this phase the rule
+against reading VMS's images directly. Subtask 1 is under way: the
+images read (A.6) and the probe written (`testdata/rtl175`), for the
+author to run on the simh VAX.
 
 "Where things stand", after the progress log, will be the follow-up
 list.
@@ -37,6 +40,18 @@ What the author added the same day, while the plan was being written:
   access, etc.) get the same treatment in this phase, since you will have
   worked out the pattern for them and it should be straightforward to add
   the whole suite of emulated RTLs."
+- After the plan's review, the author agreed to every recommended answer
+  to Q.1 to Q.6, and suspended a rule for this phase: "I am okay, for
+  this phase, with suspending the rules about being able to look at the
+  local copies of VMS RTL libraries in local container images. If the
+  probe is essentially creating an indirect level of access to these
+  images (by examining them on the VMS system, or writing things linked
+  against them) then we can save some time and effort by using the copies
+  of those images we already have." The images were read for their
+  structure only: header, sections, GST, and each vector slot's form,
+  not their code (A.6). The clean-room hook, which guards the directory
+  of licensed definition files, wasn't needed: the VMS 7.1 system disk
+  at hand has every library.
 
 This phase is PLAN.md's candidate phase "The RTLs as images in
 SYS$SHARE" (discussed 2026-12-09, at Phase 159).
@@ -54,7 +69,7 @@ SYS$SHARE, linked by govax's MACRO and LINK from MACRO-32 sources:
 | LBRSHR.EXE | `internal/lbrrtl` | VMS 7.3's |
 | SECURESHR.EXE (and SECURESHRP.EXE) | `internal/securertl` | VMS 7.1's map and the shims' rows |
 | HFSRTL.EXE | `internal/hfsrtl` | govax's own vector |
-| DECC$SHR.EXE, CMA$TIS_SHR.EXE (Q.1) | `corevms.CRTLLinks`, kernel.asm | kernel.asm's rows only |
+| DECC$SHR.EXE, CMA$TIS_SHR.EXE | `corevms.CRTLLinks`, kernel.asm | VMS 7.1's images (A.6) |
 
 The images are built by `go generate` and committed, as FTNRTL, PLIGRTL,
 and DCLSHR are. They are built into govax for a run with no system
@@ -241,6 +256,10 @@ The debugger names it by the nearest universal symbol, or
 
 ### A.5 Still to survey (subtask 1)
 
+Items 1 to 3 were answered from the images themselves (A.6), and item 4
+is the probe in `testdata/rtl175`, written and dry-run on govax
+2026-12-13. Items 5 to 8 are govax's side.
+
 1. **The images' structure.** Read structure only, from VMS 7.3's image
    files (the ones `internal/vmsdef/gen` reads) and from ANALYZE/IMAGE of
    VMS 7.1's on the simh VAX:
@@ -303,6 +322,87 @@ The debugger names it by the nearest universal symbol, or
 8. **A speed baseline:** the console suite's time and a call-heavy
    program's instructions per second (docs/PERFORMANCE.md).
 
+### A.6 What the images showed (2026-12-13)
+
+The libraries were copied with govax's COPY/HOST/BINARY from the VMS 7.1
+system disk (`testdata/disks/rq0-ra92.dsk`, `[VMS$COMMON.SYSLIB]`, all
+dated 10-DEC-1996) to the session's scratch directory, never the tree.
+They were read with govax's ANALYZE/IMAGE (`govax analyze --image`) and a
+throwaway scanner over `vmsimage` and `obj` that listed each GST symbol
+and classified each 8-byte slot of the vector region:
+
+- **C:** an entry mask, then `JMP` (relative or absolute);
+- **J:** a `JMP` alone;
+- **B:** a `BRW`;
+- **Z:** zeros;
+- **D:** anything else (data).
+
+The scanner read nothing past a slot's first bytes.
+
+| Image | Ident | Sections | GST | Vector | Uses |
+| --- | --- | --- | --- | --- | --- |
+| LIBRTL | 1,14 LEQUAL | 264 shared PIC pages; 15 demand-zero writable | 305 relocatable: 246 entry points, 59 plain | `^X0`–`^X2FF` three 256-byte tables; then 245 C and 44 J slots to `^XC00`, every one named | none |
+| LIBRTL2 | 1,12 | 66 shared; a writable page; a fixup page | 17: 6 entry points, 11 tables | 6 C entries at `^X0`–`^X28`; 26 unnamed C spares at `^X30`–`^XF8`; tables at `^X100`–`^XB00` | LIBRTL |
+| MTHRTL | 129,`^X800D` | 337 shared; a fixup page | 404: 260 entry points | 260 C and 142 J, `^X0`–`^XC88`, no gaps | LIBRTL |
+| LBRSHR | 2,9 | 4 sections, a fixup page | 29 relocatable (27 entry points, 2 data), **48 absolute** (the `LBR$_` values) | **5-byte entries**, an entry mask then `BRW`, at `^X0`, `^X5`, ... `^X8C`; LBR$GL_CONTROL and LBR$GL_RMSSTV, longwords at `^X200` and `^X204` in a writable page | LIBRTL |
+| SECURESHR | 1,2 | 6 sections, a fixup page | 38: 23 entry points, 15 plain | 38 C, `^X0`–`^X128`, no gaps | SECURESHRP, LIBRTL |
+| SECURESHRP | 1,1, protected | 8 protected sections | 19 entry points, `SYS$$` names | 19 entries, not in C form (inner-mode dispatch) | none |
+| DECC$SHR | 2,1, INISHR | 10 sections (1,024 pages of code) | 1,411: 1,168 entry points, 140 other relocatable, **103 absolute** (`C$_` values) | 1,022 C, 2 J (DECC$MAIN, DECC$MAIN_ARGS), data and spares to `^X30B0` | MTHRTL, LIBRTL, CMA$TIS_SHR |
+| CMA$TIS_SHR | 1,5 | 4 sections, a fixup page | 61: 60 entry points, 1 data | 72 C (13 unnamed spares), 7 zero slots | LIBRTL |
+
+What this settles or changes:
+
+- **VMS 7.1's vectors are VMS 7.3's.** LIBRTL, LIBRTL2, MTHRTL, and
+  LBRSHR have the same names at the same offsets, and the same idents,
+  as `vmsdef.ImageSymbols` captured from 7.3. LIB$GET_LOGICAL at `^XC08`
+  is govax's own. So an image linked on either VMS runs against
+  govax's (A.5 item 2).
+- **MTHRTL.EXE is a file,** a copy of UVMTHRTL.EXE (same ident, same
+  contents), not a logical name. VMTHRTL.EXE, the vector-processor
+  version, is a different library that uses MTHRTL (A.5 item 3). govax
+  ships MTHRTL.EXE; UVMTHRTL and VMTHRTL stay among the libraries it
+  only stands for.
+- **The vector's form is the library's own.** Most libraries use 8-byte
+  `.MASK`/`JMP` slots, but LBRSHR packs 5-byte mask-and-`BRW` entries,
+  LIBRTL starts with three tables, and LIBRTL2 starts with entries and
+  then tables. B.2 now follows each library's form, offset by offset.
+- **Spare slots exist** (LIBRTL2's 26, CMA$TIS_SHR's 13): CALL-form
+  entries that no symbol names. govax's are NOTIMPL entries in the same
+  places.
+- **The GSTs carry more than routines.** Some C-form slots are plain
+  symbols in the GST, not entry points: FOR$CNV_IN_I and OTS$DIV_PK_SHORT
+  in LIBRTL, 15 of SECURESHR's. LBRSHR's and DECC$SHR's GSTs define
+  their condition values as absolute symbols, so a program linked against
+  the image finds `LBR$_NORMAL` there. govax's GSTs keep each symbol's
+  kind, and the absolute ones.
+- **Universal data symbols are in writable sections:**
+  - LBRSHR's LBR$GL_CONTROL and LBR$GL_RMSSTV;
+  - DECC$SHR's 140, among them the ctype tables' pointers that
+    kernel.asm stands for today;
+  - CMA$TIS_SHR's CMA$DECC$G_REENTRANCY.
+
+  A program addresses them directly, so they need their offsets and
+  pages in govax's images too (B.8 revised).
+- **SECURESHR holds services.** On VMS 7.1 SYS$GETUAI, SYS$SETUAI, the
+  rights-database services (SYS$ADD_HOLDER ... SYS$REM_IDENT), the
+  proxy and intrusion services, and SYS$PERSONA_* are SECURESHR entries,
+  not P1-vector services. A program VMS linked reaches them through
+  SECURESHR. govax's LINK finds no SYS$GETUAI at all (the dry run), and
+  govax has no `$GETUAI` yet.
+- **DECC$SHR's whole vector is known,** so Q.1's condition holds: every
+  offset gets an entry, NOTIMPL where govax has nothing. VMS's DECC$SHR
+  initializes itself at activation (INISHR); govax's needs no such
+  routine unless a native routine wants one.
+- **VMS's libraries have no debug symbol table,** as A.4 expected (no
+  DST; LNKDEBUG clear), and LIBRTL's first transfer address is the
+  leftover `^XCD4` FORTRAN-INTERNALS.md describes.
+
+The dry run of the probe on govax (`testdata/rtl175/README.md`) showed
+one thing the image alone won't change: **a condition a Go shim raises
+has its caller's PC and frame.** TB175's access violation in LIB$MOVC3
+is at a PC inside TB175, the handler at depth 0, where VMS's will be
+inside LIBRTL at depth 1. B.12 is the decision this needs.
+
 ## Part B — decisions (proposed, for the author's review)
 
 - **B.1 The images and where they live.**
@@ -318,17 +418,20 @@ The debugger names it by the nearest universal symbol, or
   - Each image leaves `runtimeLibraries` and `ShimTable`'s emulated set,
     so the locator finds a file, a logical name first as for any image.
     DEFINE LIBRTL to another file still works, VMS's own included.
-- **B.2 The vector.** One entry per offset, in the form the survey finds
-  for it:
+- **B.2 The vector.** One entry per offset, in the library's own form
+  (A.6):
   - a CALL routine: `.TRANSFER name; .MASK name; JMP L^name+2`, as
     FTN_VECTOR.MAR writes it;
+  - LBRSHR's 5-byte entries: `.MASK name; BRW name+2`;
   - a JSB routine: `JMP L^name`, padded to its slot;
-  - a data entry: its table, at its offset.
+  - a table: its bytes, at its offset;
+  - a spare slot VMS leaves unnamed: a NOTIMPL entry.
 
-  An offset VMS leaves unnamed holds what the survey finds there.
-  govax's own entries follow VMS's last. The vector is a cluster of its
-  own, first, so it starts the image. Offsets never change; a new entry
-  goes at the end.
+  Each symbol keeps its GST kind (an entry point, or a plain symbol),
+  and an image whose GST defines absolute symbols (LBRSHR's `LBR$_`,
+  DECC$SHR's `C$_`) defines them too. govax's own entries follow VMS's
+  last. The vector is a cluster of its own, first, so it starts the
+  image. Offsets never change; a new entry goes at the end.
 - **B.3 The routine behind an entry.** For a routine in Go, a short
   routine in the image body:
   - a CALL routine: `.ENTRY name,^M<>; MOVL #key,R0; XFC #XFC$RTLSHIM;
@@ -360,10 +463,11 @@ The debugger names it by the nearest universal symbol, or
   symbols only, matching VMS. The traceback's columns stay blank; the
   PCs are the library's.
 - **B.6 Ident and match control.**
-  - VMS's libraries keep VMS's ident: LIBRTL 1,14; LIBRTL2 1,12; MTHRTL
-    129,`^X800D`; LBRSHR 2,9; SECURESHR 1,2; all LEQUAL. So an image
-    linked on VMS runs on govax's library, and one linked on govax names
-    the ident it names today.
+  - VMS's libraries keep VMS's ident, the same on 7.1 and 7.3 (A.6):
+    LIBRTL 1,14; LIBRTL2 1,12; MTHRTL 129,`^X800D`; LBRSHR 2,9;
+    SECURESHR 1,2; SECURESHRP 1,1; DECC$SHR 2,1; CMA$TIS_SHR 1,5; all
+    LEQUAL. So an image linked on VMS runs on govax's library, and one
+    linked on govax names the ident it names today.
   - CLAUDE.md's "raise an RTL's GSMATCH minor id with each new entry"
     doesn't apply to these; govax's own entries past VMS's vector stay
     the existing exception (DEVIATIONS.md).
@@ -397,9 +501,12 @@ The debugger names it by the nearest universal symbol, or
     - each table is the Go table's bytes.
 - **B.8 Writable data.** LIBRTL's per-image state (event flag and LUN
   pools, the timers' block) stays in Go (`Environment.ImageData`), as do
-  the other libraries'. The images have no writable section until a
-  native routine needs one, or the survey shows a VMS image's writable
-  section is part of what a program sees.
+  the other libraries'. A universal data symbol a program can address is
+  part of what it sees (A.6): LBRSHR's LBR$GL_CONTROL and LBR$GL_RMSSTV,
+  DECC$SHR's data, CMA$TIS_SHR's CMA$DECC$G_REENTRANCY. Each has its
+  offset in a writable section of govax's image, with the contents govax
+  gives it today (kernel.asm's ctype tables) or zeros, and Go reads and
+  writes it there when a routine needs it.
 - **B.9 LINK reads the file.** Once the locator finds a file, LINK
   reads its GST and header, as VMS's LINK reads VMS's.
   `vmsdef.ImageSymbols` stays for the images still emulated, and as the
@@ -414,8 +521,33 @@ The debugger names it by the nearest universal symbol, or
 - **B.11 One library end to end first.** LIBRTL goes all the way first:
   sources, image, activation, LINK, the test fallout. The pattern is then
   proven before the others follow, each a subtask of its own.
+- **B.12 A shim's condition is raised in its own frame.** A Go routine
+  that signals, or that faults on an argument as VMS's routine's own
+  instruction would, raises the condition with the PC of its stub's XFC,
+  in the library's pages, and its frame the stub's call frame, one below
+  its caller's (depth 1 from the caller's handler). Today's shims raise
+  it at the caller's return address, in the caller's frame (the dry
+  run). The probe's T and D cases settle the exact PC VMS reports (the
+  faulting instruction's, for an access violation inside LIB$MOVC3;
+  LIB$SIGNAL's caller's, for a condition a routine signals), and
+  `TestRTL175Oracle` holds govax to it. Phase 53's Decision 5 ("as VMS's
+  routine's own instruction would fault") is then true of the PC as well
+  as the condition.
+- **B.13 SECURESHR's services.** SECURESHR.EXE has all 38 of VMS 7.1's
+  entries. The four the shims carry out go to Go. An entry whose service
+  govax has as a system service is VAX code that calls it through the P1
+  vector. The rest are NOTIMPL. SECURESHRP.EXE has its 19 entries, all
+  NOTIMPL, at ident 1,1, and SECURESHR uses it, so LINK lists it as
+  VMS's LINK does. Whether govax gains `$GETUAI` and `$SETUAI` is a
+  follow-up, not this phase's.
 
 ## Open questions for the author
+
+*Answered 2026-12-13:* the author agreed to every recommendation below.
+Q.3's bound was then widened by the author's suspension of the rule for
+this phase (structure read from the images directly, A.6). Q.1's
+condition holds (A.6), so DECC$SHR and CMA$TIS_SHR are in scope. Q.4 is
+B.13.
 
 - **Q.1 DECC$SHR and CMA$TIS_SHR?** govax carries about 35 C library
   routines in Go and 8 in kernel.asm (DECC$MAIN, reached by JSB, among
@@ -455,7 +587,9 @@ The debugger names it by the nearest universal symbol, or
 1. **The survey and the probe.** Write A.5's items 1–3 and 5–8 into Part
    A. Write the probe (A.5 item 4) as `testdata/rtl175`, with its README
    and a ttprobe.py script, for the author to run on the simh VAX. Revise
-   Part B by what the survey found.
+   Part B by what the survey found. *Items 1–3 done from the images
+   (A.6), and the probe written and dry-run on govax, 2026-12-13; items
+   5–8 to do.*
 2. **The probe's answers.** Fold the VMS run into Part A (A.7, what the
    probe settled) and Part B, and confirm the plan with the author.
 3. **Dispatch by key.** `XFC$RTLSHIM` and `XFC$RTLJSB` in `cpu/xfc.go`,
@@ -481,9 +615,9 @@ The debugger names it by the nearest universal symbol, or
 8. **LBRSHR.EXE.**
 9. **SECURESHR.EXE and SECURESHRP.EXE** (Q.4).
 10. **HFSRTL.EXE,** govax's own ident (B.6).
-11. **DECC$SHR.EXE and CMA$TIS_SHR.EXE,** if Q.1 includes them, with
-    kernel.asm's routines moved into them. Otherwise the follow-up is
-    written.
+11. **DECC$SHR.EXE and CMA$TIS_SHR.EXE,** with kernel.asm's routines
+    moved into them (DECC$MAIN a JSB entry), their data symbols in
+    writable sections (B.8), and every other entry NOTIMPL.
 12. **The traceback, debugger, and image views,** held to the probe by
     an oracle (`TestRTL175Oracle`): the blank traceback rows with library
     PCs, SHOW CALLS, SHOW IMAGE, LIB$FIND_IMAGE_SYMBOL's distances,
@@ -517,8 +651,33 @@ The debugger names it by the nearest universal symbol, or
   every emulated library in scope). Part A's first pass, Part B's
   proposals, the open questions, and Part C written for review. No code
   changed.
+- The author agreed to every recommended answer, and suspended for this
+  phase the rule against reading VMS's images directly.
+- **Subtask 1 (in progress):**
+  - **The images.** The ten library files were copied off the VMS 7.1
+    system disk into the session's scratch directory, outside the tree,
+    with COPY/HOST/BINARY. They were read with govax's ANALYZE/IMAGE and
+    a throwaway scanner, not committed. A.6 has what they showed.
+  - **What that changed in Part B:** each library's own vector form
+    (LBRSHR's 5-byte entries), the GSTs' symbol kinds and absolute
+    symbols, and the data symbols (B.2, B.6, B.8). It also added
+    SECURESHR's services (B.13).
+  - **The probe.** `testdata/rtl175` was written: TB175.MAR, RTL175.COM,
+    genscript.py and its script, exchange.cmd, copyout.cmd, README.md.
+    TB175 assembled, linked, and ran on govax, every part. RTL175.COM
+    and the debugger sessions D01 and D03 ran through govax's console on
+    a scratch copy of the exchange volume.
+  - **What the dry run showed:** a Go shim's condition has its caller's
+    PC and frame, hence B.12. The libraries aren't images to govax's
+    debugger (SHOW IMAGE, SET IMAGE). SHOW CALLS in a routine LIB$CALLG
+    called stops at its own frame.
 
 ## Where things stand
 
-- Waiting for the author's answers to Q.1 to Q.6 and agreement on Part
-  C before subtask 1 starts.
+- **The probe** (`testdata/rtl175`) is ready for the author to run on
+  the simh VAX (its README's "Running it").
+- **Still to do in subtask 1:** A.5's items 5 to 8 (the inventory of the
+  emulated branch, the P0 spike, the system volume, the speed baseline).
+- **For subtask 12:** govax's debugger SHOW CALLS, in a routine that
+  LIB$CALLG (kernel.asm's, in S0) called, shows only that routine's
+  frame (the dry run's D03). Check it once LIB$CALLG is in LIBRTL.EXE.

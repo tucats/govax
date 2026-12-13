@@ -1,0 +1,291 @@
+	.TITLE	TB175	Phase 175's probe: conditions inside the run-time libraries
+	.IDENT	/V1.0/
+;
+; Phase 175's probe (testdata/rtl175/README.md). TB175 raises a condition
+; inside a routine of one of VMS's run-time libraries, so that the
+; traceback, a condition handler, and the debugger show how VMS reports a
+; frame there. Run it as a foreign command with one letter, the part:
+;
+;   A  LIB$MOVC3 given a source in page 0: an access violation inside LIBRTL
+;   B  MTH$SQRT of -1.0: MTHRTL signals MTH$_SQUROONEG itself
+;   C  MTH$SQRT_R3 of -1.0, reached by JSB: the same from a JSB routine
+;   D  STR$COPY_DX to a descriptor of class 99: STR$_ILLSTRCLA, signaled
+;   E  LIB$CALLG of a routine that faults: a frame of LIBRTL's between two
+;      of the program's
+;   G  LBR$INI_CONTROL told to store the index in page 0, inside LBRSHR
+;   H  DECC$STRLEN of an address in page 0, inside DECC$SHR
+;   M  no condition: only the lines every part starts with
+;
+; Every part starts by writing, one a line,
+;
+;   ADDR name address        each library routine's address, as the image
+;                            activator fixed up its .ADDRESS cell
+;   FREP0VA address          the first free address in P0 ($GETJPI)
+;   FIS image name status value   LIB$FIND_IMAGE_SYMBOL's answers
+;   FP address               the main routine's frame
+;
+; then runs its part. The main routine's condition handler writes each
+; condition it is called with,
+;
+;   HANDLER signal n words: w1 w2 ...   the signal array (n, then its words)
+;   HANDLER mechanism frame f depth d   the mechanism array's frame and depth
+;
+; and resignals it, so the traceback handler shows it too. A part that
+; returns writes
+;
+;   PART x returned R0 value
+;
+	$JPIDEF
+	$SSDEF
+
+	.PSECT	TB_DATA,NOEXE,WRT,LONG
+
+CMDBUF:	.BLKB	80			; the foreign command's argument
+CMDD:	.WORD	80
+	.BYTE	14,1
+	.ADDRESS CMDBUF
+CMDLEN:	.WORD	0
+PART:	.LONG	0			; its first letter
+
+; The library routines' addresses (.ADDRESS cells), and their names.
+ADDRS:	.ADDRESS LIB$PUT_OUTPUT
+	.ADDRESS LIB$GET_VM
+	.ADDRESS LIB$MOVC3
+	.ADDRESS LIB$CALLG
+	.ADDRESS LIB$SIGNAL
+	.ADDRESS STR$COPY_DX
+	.ADDRESS MTH$SQRT
+	.ADDRESS MTH$SQRT_R3
+	.ADDRESS LBR$INI_CONTROL
+	.ADDRESS SYS$FORMAT_ACL
+	.ADDRESS SYS$GETUAI
+	.ADDRESS DECC$STRLEN
+	.ADDRESS CMA$TIS_ERRNO_GET_ADDR
+NADDRS = <.-ADDRS>/4
+NAMES:	.ADDRESS N1,N2,N3,N4,N5,N6,N7,N8,N9,N10,N11,N12,N13
+N1:	.ASCID	/LIB$PUT_OUTPUT/
+N2:	.ASCID	/LIB$GET_VM/
+N3:	.ASCID	/LIB$MOVC3/
+N4:	.ASCID	/LIB$CALLG/
+N5:	.ASCID	/LIB$SIGNAL/
+N6:	.ASCID	/STR$COPY_DX/
+N7:	.ASCID	/MTH$SQRT/
+N8:	.ASCID	/MTH$SQRT_R3/
+N9:	.ASCID	/LBR$INI_CONTROL/
+N10:	.ASCID	/SYS$FORMAT_ACL/
+N11:	.ASCID	/SYS$GETUAI/
+N12:	.ASCID	/DECC$STRLEN/
+N13:	.ASCID	/CMA$TIS_ERRNO_GET_ADDR/
+
+; LIB$FIND_IMAGE_SYMBOL's questions: an image and a symbol, by pairs.
+FISQ:	.ADDRESS I_LIBRTL,N1
+	.ADDRESS I_LIBRTL,N2
+	.ADDRESS I_MTHRTL,N7
+	.ADDRESS I_LBRSHR,N9
+NFISQ = <.-FISQ>/8
+I_LIBRTL: .ASCID /LIBRTL/
+I_MTHRTL: .ASCID /MTHRTL/
+I_LBRSHR: .ASCID /LBRSHR/
+FISVAL:	.LONG	0
+HANDLR:	.ADDRESS LIB$SIG_TO_RET
+
+JPI:	.WORD	4,JPI$_FREP0VA
+	.ADDRESS FREP0
+	.LONG	0
+	.LONG	0
+FREP0:	.LONG	0
+
+; The parts' arguments.
+LEN4:	.WORD	4
+DEST:	.BLKB	16
+MINUS1:	.F_FLOATING -1.0
+SRCD:	.ASCID	/TB175/
+BADD:	.WORD	16			; a descriptor of class 99
+	.BYTE	14,99
+	.ADDRESS DEST
+ARGL:	.LONG	0			; LIB$CALLG's argument list: none
+LBRREAD: .LONG	1			; LBR$C_READ
+LBROBJ:	.LONG	1			; LBR$C_TYP_OBJ
+
+; Output.
+OUTD:	.WORD	132
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+OUTBUF:	.BLKB	132
+OUTLEN:	.WORD	0
+LINED:	.WORD	0
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+PRM:	.BLKL	12
+
+F_ADDR:	.ASCID	/ADDR !AS !XL/
+F_FREP:	.ASCID	/FREP0VA !XL/
+F_FIS:	.ASCID	/FIS !AS !AS status !XL value !XL/
+F_FP:	.ASCID	/FP !XL/
+F_PART:	.ASCID	/PART !AF returned R0 !XL/
+F_NONE:	.ASCID	/PART !AF is not a part: A B C D E G H M/
+F_SIG:	.ASCID	/HANDLER signal !UL words:!#(9XL)/
+F_MECH:	.ASCID	/HANDLER mechanism frame !XL depth !SL/
+
+	.PSECT	TB_CODE,EXE,NOWRT,LONG
+
+	.ENTRY	TB175,^M<R2,R3,R4,R5,R6>
+	MOVAB	HANDLER,(FP)		; the main routine's condition handler
+	PUSHAW	CMDLEN
+	CLRL	-(SP)
+	PUSHAQ	CMDD
+	CALLS	#3,G^LIB$GET_FOREIGN
+	MOVB	CMDBUF,PART
+	TSTW	CMDLEN
+	BNEQ	5$
+	MOVB	#^A/M/,PART
+5$:	BICB2	#^X20,PART		; the letter in uppercase
+
+	CLRL	R6			; ADDR lines
+10$:	MOVL	NAMES[R6],PRM
+	MOVL	ADDRS[R6],PRM+4
+	MOVAQ	F_ADDR,R1
+	BSBW	SAY
+	AOBLSS	#NADDRS,R6,10$
+
+	$GETJPIW_S ITMLST=JPI		; FREP0VA
+	MOVL	FREP0,PRM
+	MOVAQ	F_FREP,R1
+	BSBW	SAY
+
+	CLRL	R6			; FIS lines
+20$:	CLRL	FISVAL
+	MOVL	FISQ[R6],R2		; the image ...
+	MOVL	FISQ+4[R6],R3		; ... and the symbol
+	INCL	R6
+	PUSHL	R3
+	PUSHL	R2
+	CALLS	#2,FIND
+	MOVL	R2,PRM
+	MOVL	R3,PRM+4
+	MOVL	R0,PRM+8
+	MOVL	FISVAL,PRM+12
+	MOVAQ	F_FIS,R1
+	BSBW	SAY
+	INCL	R6
+	CMPL	R6,#NFISQ*2
+	BLSS	20$
+
+	MOVL	FP,PRM			; FP
+	MOVAQ	F_FP,R1
+	BSBW	SAY
+
+	CASEB	PART,#^A/A/,#^A/H/-^A/A/
+30$:	.WORD	PART_A-30$
+	.WORD	PART_B-30$
+	.WORD	PART_C-30$
+	.WORD	PART_D-30$
+	.WORD	PART_E-30$
+	.WORD	NONE-30$
+	.WORD	PART_G-30$
+	.WORD	PART_H-30$
+	CMPB	PART,#^A/M/
+	BNEQ	NONE
+	CLRL	R0
+	BRW	RETURNED
+
+NONE:	MOVL	#1,PRM
+	MOVAB	PART,PRM+4
+	MOVAQ	F_NONE,R1
+	BSBW	SAY
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+PART_A:	PUSHAB	DEST			; LIB$MOVC3(4, page 0, DEST)
+	PUSHL	#^X10
+	PUSHAW	LEN4
+	CALLS	#3,G^LIB$MOVC3
+	BRW	RETURNED
+
+PART_B:	PUSHAF	MINUS1			; MTH$SQRT(-1.0)
+	CALLS	#1,G^MTH$SQRT
+	BRW	RETURNED
+
+PART_C:	MOVF	MINUS1,R0		; MTH$SQRT_R3, R0 = -1.0
+	JSB	G^MTH$SQRT_R3
+	BRW	RETURNED
+
+PART_D:	PUSHAQ	SRCD			; STR$COPY_DX(class 99, "TB175")
+	PUSHAQ	BADD
+	CALLS	#2,G^STR$COPY_DX
+	BRW	RETURNED
+
+PART_E:	PUSHAB	FAULT			; LIB$CALLG(no arguments, FAULT)
+	PUSHAL	ARGL
+	CALLS	#2,G^LIB$CALLG
+	BRW	RETURNED
+
+PART_G:	PUSHAL	LBROBJ			; LBR$INI_CONTROL(page 0, READ, OBJ)
+	PUSHAL	LBRREAD
+	PUSHL	#^X10
+	CALLS	#3,G^LBR$INI_CONTROL
+	BRW	RETURNED
+
+PART_H:	PUSHL	#^X10			; DECC$STRLEN(page 0)
+	CALLS	#1,G^DECC$STRLEN
+	BRW	RETURNED
+
+RETURNED:
+	MOVL	#1,PRM
+	MOVAB	PART,PRM+4
+	MOVL	R0,PRM+8
+	MOVAQ	F_PART,R1
+	BSBW	SAY
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+; FIND(image, symbol): LIB$FIND_IMAGE_SYMBOL's status for the two
+; descriptors, the value in FISVAL. A condition it signals comes back
+; as the status (LIB$SIG_TO_RET).
+	.ENTRY	FIND,^M<>
+	MOVL	HANDLR,(FP)
+	PUSHAL	FISVAL
+	PUSHL	8(AP)
+	PUSHL	4(AP)
+	CALLS	#3,G^LIB$FIND_IMAGE_SYMBOL
+	RET
+
+; FAULT: reads a longword in page 0, which no one may read.
+	.ENTRY	FAULT,^M<>
+	MOVL	@#^X10,R0
+	RET
+
+; HANDLER: writes the signal array and the mechanism array's frame and
+; depth, then resignals. An unwind is let pass.
+	.ENTRY	HANDLER,^M<R2,R3,R4,R5,R6>
+	MOVL	4(AP),R2		; the signal array
+	MOVL	8(AP),R3		; the mechanism array
+	CMPL	4(R2),#SS$_UNWIND
+	BEQL	90$
+	MOVL	(R2),R4			; its count
+	CMPL	R4,#10
+	BLEQ	10$
+	MOVL	#10,R4			; ten words at most
+10$:	MOVL	(R2),PRM
+	MOVL	R4,PRM+4
+	CLRL	R5
+20$:	MOVL	4(R2)[R5],PRM+8[R5]
+	AOBLSS	R4,R5,20$
+	MOVAQ	F_SIG,R1
+	BSBW	SAY
+	MOVL	4(R3),PRM		; CHF$L_MCH_FRAME
+	MOVL	8(R3),PRM+4		; CHF$L_MCH_DEPTH
+	MOVAQ	F_MECH,R1
+	BSBW	SAY
+90$:	MOVL	#SS$_RESIGNAL,R0
+	RET
+
+; SAY: the line the FAO control string at R1 makes of PRM, written with
+; LIB$PUT_OUTPUT. Uses R0 and R1.
+SAY:	$FAOL_S	CTRSTR=(R1),OUTLEN=OUTLEN,OUTBUF=OUTD,PRMLST=PRM
+	MOVW	OUTLEN,LINED
+	PUSHAQ	LINED
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RSB
+
+	.END	TB175
