@@ -63,11 +63,22 @@ func (env *Environment) putRecordFile(out *processOutput, record string) bool {
 // openRecordFile returns out's file, opening it at its end or creating it
 // the first time, or when out's name has come to name another (the one before
 // is closed); nil when the name isn't defined in the process table, names
-// a device that holds no files, or the file can't be made; nil too when
+// a device that holds no files, or the file can't be made (a process
+// with no terminal opens the undefined name itself); nil too when
 // the name leads to a process-permanent file, open or closed, which is
 // never the image's.
 func (env *Environment) openRecordFile(out *processOutput) *outputFile {
 	spec := env.processName(out.name)
+
+	// A process with no terminal and the name not defined (RUN (Process)
+	// given no /OUTPUT) opens the name itself as a file: VMS 7.1's
+	// LIB$PUT_OUTPUT made SYS$OUTPUT. in the default directory, and the
+	// processes after it wrote there too (docs/planning/PHASE-174 - RUN
+	// process.md, A.7, 1).
+	if spec == "" && env.noTerminal {
+		spec = out.name + "."
+	}
+
 	if spec == "" || env.Session == nil || isPermanentString(env.processValue(out.name)) {
 		return nil
 	}

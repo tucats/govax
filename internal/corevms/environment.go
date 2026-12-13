@@ -171,6 +171,11 @@ type Environment struct {
 	// owner's.
 	terminal *Terminal
 
+	// noTerminal says the process was made with no terminal at all
+	// (CreateRequest's NoTerminal): no terminal device is its own, not
+	// even the console's that a terminal in no table stands for.
+	noTerminal bool
+
 	// imageData is the data an RTL package keeps for the running image
 	// (ImageData): what LIBRTL.EXE keeps in the image's own P0 space on
 	// VMS, so ImageRundown forgets it.

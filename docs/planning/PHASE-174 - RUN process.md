@@ -753,7 +753,7 @@ These were the plan until the probe answered A.6. Subtask 3
    a `CreateRequest` (Decisions 1 to 4), one path for process 1 and CLI
    processes, `%RUN-S-PROC_ID` and `%RUN-F-CREPRC`, the flags and their
    privileges. Tests in `dclshell` (DETINFO assembled and run under
-   govax, its report held to VMS's for the subprocess cases).
+   govax, its report held to VMS's for the subprocess cases). (done 2026-12-12)
 5. **Detached processes**: `/DETACHED` and `/UIC`, no terminal
    (Decision 9), MAXDETACH (Decision 10), the quota rule's privileges,
    `/TRUSTED`, `/ON`, `/DUMP`, and the single-user exit's notice
@@ -914,6 +914,57 @@ These were the plan until the probe answered A.6. Subtask 3
     - Whether a second LIB$PUT_OUTPUT to an undefined SYS$OUTPUT opens
       the first one's file.
     - JPI$_BYTLM's 384 (512 for LOGINOUT) under the quota given.
+
+- Subtask 4 done (2026-12-12): RUN (Process) for subprocesses.
+  - `console.dcl`'s RUN has every RUN (Process) qualifier. Any of them
+    sends RUN to `dclshell`'s `RunProcess` (`runprocess.go`), which builds
+    a `CreateRequest` and calls the DCL process's `CreateProcess`, one
+    path for process 1 and every CLI process.
+  - `CreateRequest` gained `NoTerminal` (a process with no terminal at
+    all, `ownTerminalDevice` giving none) and `LogicalStreams` (the SYS$
+    names plain logical names, executive mode, TT the input's, nothing
+    opened, `startup.go`'s `defineStreamNames`, SYS$DISK moved to
+    executive mode). RUN sets both. A program's `$CREPRC` and LIB$SPAWN
+    still open process-permanent files, as before: whether VMS's
+    `$CREPRC` of an image does what RUN's does is likely (the
+    Internals book's step 12) but left for a later phase, since every
+    `$CREPRC` test writes to its creator's terminal.
+  - A process with no terminal and SYS$OUTPUT undefined writes to
+    `SYS$OUTPUT.` in its default directory (`outfile.go`), opened at its
+    end when it exists, as `openRecordFile` opens any output file: so a
+    second process writes after the first, the likelier reading of T02's
+    RMS-E-PRV (unconfirmed).
+  - `$CREPRC` refuses a baspri above 31 with SS$_BADPARAM (Decision 3).
+    It no longer takes the low five bits.
+  - A created process has its creator's `LastLogin` (so JPI$_MAXDETACH).
+  - `$GETJPI` answers JPI$_STS (RES, INQUAN, PHDRES, and bit 20 always,
+    with PSWAPM, SSFEXCU, SSRWAIT, and NOACNT as the process has them)
+    and JPI$_STS2 (`%X10` for PRC$M_TCB). The progress log's question
+    about JPI$_MAXDETACH's code: vmsdef's tables, generated from VMS
+    7.3's definition files, have codes for MAXDETACH, MAXJOBS, SHRFILLM,
+    and LAST_LOGIN_I and _N, so those moved to `jpiItemsByName`. LOGIN_
+    FAILURES, LOGIN_FLAGS, and UAF_FLAGS have none and stay named only.
+  - `vmsdef` has the RUN facility (192), RUN$_CREPRC (`%X00C0801C`), and
+    RUN$_PARSEFAIL (`%X00C08014`, govax's number), and GOVAX-I-DETACHED.
+  - `/NODETACHED` is VMS's `%DCL-W-NOTNEG` with its echo line. The grammar
+    takes `/DETACHED` as negatable and RUN refuses the negation, through
+    `dcl.Result.Typed`. Making every govax grammar's refusal NOTNEG broke
+    the `dcl` package's tests of govax's own NONEGATE, so it waits.
+  - DCL's segment of a delta time with a field that isn't a number is the
+    text without its last two characters, which fits round 2's `X` and
+    `AB:CD` and this probe's `XYZ` (`\0 X\`).
+  - `/SCHEDULE` reads DCL's absolute times and day words, and a
+    combination time is `%DCL-W-VALREQ`, as VMS 7.1 showed.
+  - SHOW SYSTEM marks a subprocess's line with `S` in a last column, as
+    VMS 7.1 did (usr144's log and R09).
+  - HELP RUN has a Process topic and every qualifier.
+  - Tests: `dclshell`'s `TestRun174Subprocesses` assembles DETINFO and
+    TICK under govax and holds DETINFO's reports from RUN subprocesses
+    (S03, S04, D07M, D20, S30) to VMS's, the PIDs, the current priority
+    (VMS's was a step higher, boosted by I/O), and the pooled quotas and
+    job table names (the creator's account) masked. S29's quotas are
+    held to the creator's. `TestRun174Messages` has RUN's refusals and
+    `$STATUS`.
 
 ## Where things stand
 

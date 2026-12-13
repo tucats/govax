@@ -121,24 +121,82 @@ var jpiItemsByName = map[string]func(env *Environment) itemValue{
 	"JPI$_CREPRC_FLAGS": func(env *Environment) itemValue { return itemLong(env.Process.CreateFlags) },
 	"JPI$_TMBU":         func(env *Environment) itemValue { return itemLong(env.Process.TerminationMailbox) },
 	"JPI$_LOGINTIM":     func(env *Environment) itemValue { return itemQuad(env.Process.LoginTime) },
+	"JPI$_STS":          func(env *Environment) itemValue { return itemLong(env.statusFlags()) },
+	"JPI$_STS2":         func(env *Environment) itemValue { return itemLong(env.statusFlags2()) },
+
+	// The account's facts a login gave the process (login.go's
+	// LastLogin), whose codes VMS 7.3's $JPIDEF has.
+	"JPI$_LAST_LOGIN_I": func(env *Environment) itemValue { return itemQuad(env.Process.LastLogin.Interactive) },
+	"JPI$_LAST_LOGIN_N": func(env *Environment) itemValue { return itemQuad(env.Process.LastLogin.NonInteractive) },
+	"JPI$_MAXDETACH":    func(env *Environment) itemValue { return itemLong(env.Process.LastLogin.MaxDetach) },
+	"JPI$_MAXJOBS":      func(env *Environment) itemValue { return itemLong(env.Process.LastLogin.MaxJobs) },
+	"JPI$_SHRFILLM":     func(env *Environment) itemValue { return itemLong(env.Process.LastLogin.SharedFiles) },
+}
+
+// The bits of JPI$_STS (the PCB's status longword) govax sets: those VMS
+// 7.1 showed (docs/planning/PHASE-174 - RUN
+// process.md, A.7, 3). Every process it showed had RES, INQUAN, PHDRES,
+// and bit 20 (stsAlways); RUN's flags set the others.
+const (
+	stsAlways  = 0x00140009
+	stsPSWAPM  = 0x00000010
+	stsSSFEXCU = 0x00000200
+	stsSSRWAIT = 0x00000400
+	stsNOACNT  = 0x00008000
+
+	// sts2TCB is JPI$_STS2's bit for a process made trusted
+	// (PRC$M_TCB, RUN/TRUSTED): VMS 7.1 showed %X10.
+	sts2TCB = 0x00000010
+)
+
+// prcTCB is PRC$M_TCB, $CREPRC's trusted flag.
+var prcTCB = vmsdef.Symbols["PRC$M_TCB"]
+
+// statusFlags is JPI$_STS: stsAlways, and the bits for swapping
+// disabled, user-mode system service failure exceptions, resource wait
+// disabled, and accounting disabled. (Which other bits VMS sets, and
+// when, is unconfirmed: the probe's processes all ran, none hibernated.)
+func (env *Environment) statusFlags() uint32 {
+	p := env.Process
+	sts := uint32(stsAlways)
+
+	for _, b := range []struct {
+		on  bool
+		bit uint32
+	}{
+		{p.SwappingDisabled, stsPSWAPM},
+		{p.failureExceptions[registers.User], stsSSFEXCU},
+		{p.ResourceWaitDisabled, stsSSRWAIT},
+		{p.CreateFlags&prcNOACNT != 0, stsNOACNT},
+	} {
+		if b.on {
+			sts |= b.bit
+		}
+	}
+
+	return sts
+}
+
+// statusFlags2 is JPI$_STS2: the trusted bit alone.
+func (env *Environment) statusFlags2() uint32 {
+	if env.Process.CreateFlags&prcTCB != 0 {
+		return sts2TCB
+	}
+
+	return 0
 }
 
 // jpiNamedItems are $GETJPI items govax answers by name but not yet by
-// code: the account's facts a login gives the process (login.go's
+// code: account facts a login gives the process (login.go's
 // LastLogin), which F$GETJPI answered for every account in Phase 95's
-// probe. Their $JPIDEF codes are in no source govax may read (no
-// manual gives them, and no probe has defined them), so $GETJPI still
-// gives SS$_BADPARAM for them; F$GETJPI reaches them by name
-// (JPIItem). A probe round assembling $JPIDEF GLOBAL on VMS would let
-// them join jpiItemsByName.
+// probe. VMS 7.3's $JPIDEF, which vmsdef's tables were made from, has
+// no codes for these three (they came later), so $GETJPI gives
+// SS$_BADPARAM for them; F$GETJPI reaches them by name (JPIItem). The
+// rest of Phase 95's named items have codes, and are in jpiItemsByName
+// (Phase 174, whose DETINFO asks for JPI$_MAXDETACH).
 var jpiNamedItems = map[string]func(env *Environment) itemValue{
-	"JPI$_LAST_LOGIN_I":   func(env *Environment) itemValue { return itemQuad(env.Process.LastLogin.Interactive) },
-	"JPI$_LAST_LOGIN_N":   func(env *Environment) itemValue { return itemQuad(env.Process.LastLogin.NonInteractive) },
 	"JPI$_LOGIN_FAILURES": func(*Environment) itemValue { return itemLong(0) },
 	"JPI$_LOGIN_FLAGS":    func(*Environment) itemValue { return itemLong(0) },
-	"JPI$_MAXDETACH":      func(env *Environment) itemValue { return itemLong(env.Process.LastLogin.MaxDetach) },
-	"JPI$_MAXJOBS":        func(env *Environment) itemValue { return itemLong(env.Process.LastLogin.MaxJobs) },
-	"JPI$_SHRFILLM":       func(env *Environment) itemValue { return itemLong(env.Process.LastLogin.SharedFiles) },
 	"JPI$_UAF_FLAGS":      func(env *Environment) itemValue { return itemLong(env.Process.LastLogin.UAFFlags) },
 }
 

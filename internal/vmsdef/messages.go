@@ -309,6 +309,7 @@ var otherFacilities = map[uint32]string{
 	178:          "CONV",
 	180:          "FDL",
 	191:          "PRINT",
+	RunFacility:  "RUN",
 	193:          "SUBMIT",
 	205:          "DUMP",
 	215:          "SEARCH",
@@ -381,7 +382,30 @@ var observedMessages = map[uint32]Message{
 	// docs/planning/PHASE-161 - print queues.md, A.4: DEFINE/FORM of a
 	// name that isn't one.
 	QuemanInvForNam & messageKeyMask: {Facility: "QUEMAN", Ident: "INVFORNAM", Text: "'!AS' is an invalid form name", FAOCount: 1},
+
+	// docs/planning/PHASE-174 - RUN process.md, A.7 and Decision 14: RUN
+	// (Process)'s two failures.
+	RunCreprc & messageKeyMask:    {Facility: "RUN", Ident: "CREPRC", Text: "process creation failed"},
+	RunParseFail & messageKeyMask: {Facility: "RUN", Ident: "PARSEFAIL", Text: "error parsing !AS", FAOCount: 1},
 }
+
+// RunFacility is the facility of RUN (Process)'s messages, 192, as VMS
+// 7.1 left RUN$_CREPRC in $STATUS (docs/planning/PHASE-174 - RUN
+// process.md, A.7).
+const RunFacility = 0xC0
+
+// RunCreprc is RUN-F-CREPRC, "process creation failed", RUN (Process)'s
+// failure when $CREPRC refuses, its status on the line after: VMS 7.1's
+// $STATUS after it was %X10C0801C, RUN's own message 3, severe, with
+// the message's bit, which a command adds (the phase doc's A.7).
+// RunParseFail is RUN-F-PARSEFAIL, "error parsing !AS", an image that
+// isn't there or a wildcard, refused before any process is made: VMS
+// 7.1 showed its text but not its value, and govax gives it RUN's
+// message 2 (unconfirmed).
+const (
+	RunCreprc    = RunFacility<<16 | 1<<15 | 3<<3 | 4
+	RunParseFail = RunFacility<<16 | 1<<15 | 2<<3 | 4
+)
 
 // QuemanInvForNam is QUEMAN-F-INVFORNAM, DEFINE/FORM's refusal of a form
 // name that isn't one, as VMS 7.1 left it in $STATUS (testdata/prt161's
@@ -438,6 +462,13 @@ const (
 	GovaxExitStatus = GovaxFacility<<16 | 1<<15 | 7<<3 | 3
 )
 
+// GovaxDetached is GOVAX-I-DETACHED, "!UL detached process!%S stopped":
+// a single-user console's LOGOUT, which ends govax, says how many
+// detached processes end with it (docs/planning/PHASE-174 - RUN
+// process.md, Decision 15). On VMS they would outlive the logout.
+// Message 8, informational.
+const GovaxDetached = GovaxFacility<<16 | 1<<15 | 8<<3 | 3
+
 // Messages VMS 7.1's utilities showed whose condition values aren't in
 // VMS's definition files (testdata/sel139, docs/planning/PHASE-139 -
 // file selection qualifiers.md's Parts B and C). Round 2 showed the
@@ -486,6 +517,7 @@ var govaxMessages = map[uint32]Message{
 	GovaxExitStatus & messageKeyMask:     {Facility: "GOVAX", Ident: "EXITSTATUS", Text: "the command's exit status was !UL", FAOCount: 1},
 	GovaxPrintJob & messageKeyMask:       {Facility: "GOVAX", Ident: "PRINTJOB", Text: "job !AS (queue !AS, entry !UL) not printed", FAOCount: 3},
 	GovaxHostFile & messageKeyMask:       {Facility: "GOVAX", Ident: "HOSTFILE", Text: "host file !AS kept", FAOCount: 1},
+	GovaxDetached & messageKeyMask:       {Facility: "GOVAX", Ident: "DETACHED", Text: "!UL detached process!%S stopped", FAOCount: 1},
 }
 
 // FacilityName is facility fac's name as a message shows it: the system

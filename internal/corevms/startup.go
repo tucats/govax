@@ -104,8 +104,18 @@ func (sys *System) startProcess(e *cpu.Engine, env *Environment) error {
 // empty image name is no file at all: RMS$_FNF. (What VMS does with
 // $CREPRC's image omitted is unconfirmed.)
 func (env *Environment) prepareImage(st *ProcessStartup) (uint32, error) {
-	// The SYS$ names' values are opened as process-permanent files
-	// (ppfstart.go).
+	// RUN (Process)'s image gets its SYS$ names as plain logical names
+	// (defineStreamNames); a command interpreter, and any process
+	// LIB$SPAWN or a program's $CREPRC made, has its values opened as
+	// process-permanent files (ppfstart.go).
+	if st.LogicalStreams && st.CLI == nil && !isLoginout(st.Image) {
+		if err := env.defineStreamNames(st.Input, st.Output, st.Error); err != nil {
+			return 0, err
+		}
+
+		return env.activateStartupImage(st)
+	}
+
 	if err := env.openProcessFiles(st.Input, st.Output, st.Error, lnm.AttrTerminal, env.openStartupEntry); err != nil {
 		return 0, err
 	}
@@ -135,9 +145,18 @@ func (env *Environment) prepareImage(st *ProcessStartup) (uint32, error) {
 		return 0, err
 	}
 
-	switch {
-	case st.CLI != nil || isLoginout(st.Image):
+	if st.CLI != nil || isLoginout(st.Image) {
 		return env.startInterpreter(st.CLI)
+	}
+
+	return env.activateStartupImage(st)
+}
+
+// activateStartupImage is prepareImage's last step for an image: the
+// console activates it, with a call to $HIBER first for a process made
+// to hibernate (PRC$M_HIBER).
+func (env *Environment) activateStartupImage(st *ProcessStartup) (uint32, error) {
+	switch {
 	case st.Image == "":
 		return 0, vmserrors.New(rmsFNF)
 	case env.ActivateImage == nil:
@@ -147,6 +166,42 @@ func (env *Environment) prepareImage(st *ProcessStartup) (uint32, error) {
 	hibernate := env.Process.CreateFlags&prcHIBER != 0
 
 	return env.ActivateImage(env, st.Image, hibernate)
+}
+
+// defineStreamNames defines SYS$INPUT, SYS$OUTPUT, and SYS$ERROR in the
+// process's own table, executive mode, as the strings input, output, and
+// errorOutput, each only if given, and TT as input's string: what VMS
+// 7.1's RUN (Process) gave an image (docs/planning/PHASE-174 - RUN
+// process.md, A.7, 1: "NL:", "D01.LOG", with no attributes). Nothing is
+// opened and SYS$COMMAND isn't defined: a program's first write to
+// SYS$OUTPUT opens the name through RMS (outfile.go), so a file appears
+// only when something is written to it.
+func (env *Environment) defineStreamNames(input, output, errorOutput string) error {
+	// SYS$DISK, the creator's, is executive mode's too, as VMS 7.1's
+	// process had it (A.7, 2), where a LIB$SPAWN subprocess's is DCL's,
+	// in supervisor mode (testdata/ppf71).
+	if e, err := env.Logicals.Translate(lnm.ProcessTableName, sysDiskName, lnm.User, 0); err == nil && e.Mode != lnm.Executive {
+		_, _ = env.Logicals.DeleteExact(lnm.ProcessTableName, sysDiskName, e.Mode)
+
+		if _, err := env.Logicals.Define(lnm.ProcessTableName, sysDiskName, lnm.Executive, 0, e.Equivalences); err != nil {
+			return err
+		}
+	}
+
+	for _, n := range []struct{ name, value string }{
+		{"SYS$INPUT", input}, {"SYS$OUTPUT", output}, {"SYS$ERROR", errorOutput}, {"TT", input},
+	} {
+		if n.value == "" {
+			continue
+		}
+
+		if _, err := env.Logicals.Define(lnm.ProcessTableName, n.name, lnm.Executive, 0,
+			[]lnm.Equivalence{{Value: n.value}}); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // prcHIBER is PRC$M_HIBER: the new process hibernates before its image

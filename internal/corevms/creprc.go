@@ -102,6 +102,11 @@ type ProcessStartup struct {
 	// SYS$OUTPUT writes to as well, when LIB$SPAWN gave it none of its
 	// own in a command procedure with an /OUTPUT file (spawnDefault).
 	SharedOutput *rms.PermanentEntry
+
+	// LogicalStreams says the SYS$ names are plain logical names, their
+	// values the strings as given, nothing opened (CreateRequest's
+	// LogicalStreams).
+	LogicalStreams bool
 }
 
 // QuotaItem is one entry of $CREPRC's quota list: a PQL$_ code and the
@@ -143,6 +148,24 @@ type CreateRequest struct {
 	// the terminal's owner. nil: the creator's terminal, as before, and a
 	// process with no terminal device of its own.
 	terminal *Terminal
+
+	// NoTerminal makes a process with no terminal at all, whatever its
+	// creator's: RUN (Process)'s, subprocess or detached, which VMS
+	// starts with no TT and no tie to its creator's line
+	// (docs/planning/PHASE-174 - RUN process.md, Decision 9). Its
+	// creator's hang-up, logout, and Ctrl/Y don't reach it, and what it
+	// writes to no stream goes nowhere.
+	NoTerminal bool
+
+	// LogicalStreams makes Input, Output, and Error plain logical names
+	// in the process's table, executive mode, each the string as given,
+	// with TT the input's, and nothing opened: a stream not given isn't
+	// defined (the phase doc's Decision 4, as VMS 7.1's $CREPRC of an
+	// image did). A program's write opens the name through RMS, as any
+	// file. Without it, govax opens each as a process-permanent file, as
+	// LOGINOUT does (ppfstart.go). LOGINOUT's processes open them
+	// whatever this says.
+	LogicalStreams bool
 }
 
 // serviceSysCreprc is SYS$CREPRC. It reads the arguments (SS$_ACCVIO for
@@ -292,6 +315,7 @@ func (env *Environment) canWriteLongword(addr uint32) bool {
 //
 //   - SS$_UNSUPPORTED: the vax.process.scheduler setting is off.
 //   - SS$_IVSTSFLG: Flags has a reserved bit set.
+//   - SS$_BADPARAM: BasePriority is above 31.
 //   - SS$_IVLOGNAM: Name is longer than 15 characters, or a string
 //     longer than 255.
 //   - SS$_IVQUOTAL: a quota code $PQLDEF doesn't define.
@@ -339,6 +363,14 @@ func (env *Environment) CreateProcess(req CreateRequest) (*Environment, uint32) 
 		}
 	}
 
+	// A base priority above 31 is refused rather than cut to its low five
+	// bits: VMS 7.1 crashed on one, and govax's rule is the author's
+	// (docs/planning/PHASE-174 - RUN process.md, Decision 3; a deliberate
+	// difference, docs/DEVIATIONS.md).
+	if req.BasePriority > maxPriority {
+		return nil, ssBadParam
+	}
+
 	creator := env.Process
 	detached := req.UIC != 0 || req.Flags&prcDETACH != 0
 
@@ -360,8 +392,8 @@ func (env *Environment) CreateProcess(req CreateRequest) (*Environment, uint32) 
 		return nil, ssDuplNam
 	}
 
-	// With DETACH, a detached process's quotas are what it asks for;
-	// anything else is held to its creator's.
+	// With DETACH or CMKRNL, a detached process's quotas are what it asks
+	// for; anything else is held to its creator's.
 	independent := detached && (req.jobController || env.holdsPrivilege(ruleCreprcIndependent))
 
 	quotas, cpuDeducted, st := resolveQuotas(&env.Sysgen, creator, req.Quotas, detached, independent)
@@ -377,10 +409,15 @@ func (env *Environment) CreateProcess(req CreateRequest) (*Environment, uint32) 
 		err   error
 	)
 
+	terminal := env.terminal
+	if req.NoTerminal {
+		terminal = nil
+	}
+
 	if detached {
-		child, err = env.newDetachedProcess(req.terminal)
+		child, err = env.newDetachedProcess(req.terminal, req.NoTerminal)
 	} else {
-		child, err = newSubprocessOn(env, env.terminal)
+		child, err = newSubprocessOn(env, terminal)
 	}
 
 	if err != nil {
@@ -423,6 +460,13 @@ func (env *Environment) CreateProcess(req CreateRequest) (*Environment, uint32) 
 		p.Terminal = t.device + ":"
 		t.owner = p.Job
 	}
+
+	child.noTerminal = req.NoTerminal && req.terminal == nil
+
+	// The account's facts a login gave the creator are the new process's
+	// too: VMS 7.1's LOGINOUT process without /AUTHORIZE had its
+	// creator's JPI$_MAXDETACH (the phase doc's A.7, T05N).
+	p.LastLogin = creator.LastLogin
 	p.TerminationMailbox = req.TerminationMailbox
 	p.ResourceWaitDisabled = req.Flags&prcSSRWAIT != 0
 	p.SwappingDisabled = req.Flags&prcPSWAPM != 0
@@ -463,10 +507,10 @@ func (env *Environment) CreateProcess(req CreateRequest) (*Environment, uint32) 
 
 	p.AuthorizedPrivileges, p.ProcessPrivileges, p.CurrentPrivileges = privileges, privileges, privileges
 
-	// The base priority: baspri's low five bits, as $SETPRI takes them,
-	// no higher than the creator's own without ALTPRI. (An omitted
-	// baspri is 0, the lowest.)
-	pri := req.BasePriority & maxPriority
+	// The base priority: baspri (0 to 31, checked above), no higher than
+	// the creator's own without ALTPRI. (An omitted baspri is 0, the
+	// lowest.)
+	pri := req.BasePriority
 	if pri > creator.BasePriority && !env.holdsPrivilege(ruleCreprcHigherPriority) {
 		pri = creator.BasePriority
 	}
@@ -479,7 +523,8 @@ func (env *Environment) CreateProcess(req CreateRequest) (*Environment, uint32) 
 		env.requestReschedule()
 	}
 
-	child.Startup = &ProcessStartup{Image: req.Image, Input: req.Input, Output: req.Output, Error: req.Error}
+	child.Startup = &ProcessStartup{Image: req.Image, Input: req.Input, Output: req.Output, Error: req.Error,
+		LogicalStreams: req.LogicalStreams}
 
 	return child, ssNormal
 }
@@ -525,10 +570,11 @@ func (env *Environment) checkCreatePrivileges(req CreateRequest, uic uint32, det
 // newDetachedProcess adds a new detached process to the process table:
 // the master process of a new job, with no owner, and env's user name
 // and account (it has no logical names yet; CreateProcess gives it its
-// view once its memory is built), on terminal, or on env's terminal if
-// nil. SS$_NOSLOT if the table is full.
-func (env *Environment) newDetachedProcess(terminal *Terminal) (*Environment, error) {
-	if terminal == nil {
+// view once its memory is built), on terminal, or, if nil, on env's
+// terminal, unless none says it has none. SS$_NOSLOT if the table is
+// full.
+func (env *Environment) newDetachedProcess(terminal *Terminal, none bool) (*Environment, error) {
+	if terminal == nil && !none {
 		terminal = env.terminal
 	}
 
@@ -624,7 +670,8 @@ func (env *Environment) ProcessS0Pages() uint32 {
 
 // inheritDefaults gives child, a new process, its creator env's default
 // device and directory: env's SYS$DISK, if its process table has one, in
-// child's process table at the same access mode, and a copy of env's RMS
+// child's process table at the same access mode (RUN (Process)'s image
+// moves it to executive mode, defineStreamNames), and a copy of env's RMS
 // session, with its default directory. VMS hands both to a new process
 // in the block $CREPRC builds for it (the process quota block), so the
 // new process starts where its creator was when it was created, and

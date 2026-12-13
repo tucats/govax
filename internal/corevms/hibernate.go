@@ -176,8 +176,35 @@ func serviceSysCanwak(env *Environment, argv []uint32) (uint32, error) {
 		return st, nil
 	}
 
+	return env.CancelWakeups(target), nil
+}
+
+// ScheduleWakeup is $SCHDWK for target from Go, as env's process asks:
+// a wakeup at expiry (a VMS time; one already past wakes at the next
+// check), repeating every repeat ticks if repeat isn't 0 (10ms at
+// least). SS$_NOPRIV if env may not affect target (mayAffect). RUN
+// (Process)'s /DELAY, /SCHEDULE, and /INTERVAL schedule their wakeups
+// so (docs/planning/PHASE-174 - RUN process.md, Decision 7).
+func (env *Environment) ScheduleWakeup(target *Environment, expiry, repeat uint64) uint32 {
 	if st := env.mayAffect(target); st != 0 {
-		return st, nil
+		return st
+	}
+
+	if repeat != 0 {
+		repeat = max(repeat, minWakeRepeat)
+	}
+
+	target.timers = append(target.timers, &timerRequest{expiry: expiry, wake: true, repeat: repeat})
+
+	return ssNormal
+}
+
+// CancelWakeups is $CANWAK for target from Go, as env's process asks:
+// every wakeup scheduled for it is removed, a pending one left pending.
+// SS$_NOPRIV if env may not affect target. CANCEL's (Decision 8).
+func (env *Environment) CancelWakeups(target *Environment) uint32 {
+	if st := env.mayAffect(target); st != 0 {
+		return st
 	}
 
 	remaining := target.timers[:0]
@@ -190,7 +217,7 @@ func serviceSysCanwak(env *Environment, argv []uint32) (uint32, error) {
 
 	target.timers = remaining
 
-	return ssNormal, nil
+	return ssNormal
 }
 
 func registerHibernateServices(t *ServiceTable) {

@@ -116,6 +116,7 @@ var managedPrivileges = map[string]string{
 	"internal/corevms/getjpi.go:jpiItemsByName":             "JPI$_CURPRIV returns the mask",
 	"internal/corevms/uicprot.go:Credentials":               "the protection rule's credentials carry the privileges that override protection",
 	"internal/dclcmd/privileges.go:processPrivilegesReport": "SHOW PROCESS/PRIVILEGES shows the mask",
+	"internal/dclshell/runprocess.go:runRequest":            "RUN (Process) asks $CREPRC for the creator's mask, as DCL does",
 }
 
 // TestEveryServiceHasPrivilegeRules holds the table to Decision 2: every

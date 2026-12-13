@@ -7,6 +7,11 @@
 
      RUN filespec
 
+   With any of the qualifiers of RUN (Process), from /ACCOUNTING on,
+   RUN creates a process to run the image instead (see Process).
+
+     RUN [/qualifier...] filespec
+
 2 Parameter
 
  filespec
@@ -93,10 +98,91 @@
    The SHOW IMAGE command of the debugger lists the images and the files
    that they came from.
 
+2 Process
+
+   RUN with any of the qualifiers /ACCOUNTING, /AST_LIMIT, /AUTHORIZE,
+   /BUFFER_LIMIT, /DELAY, /DETACHED, /DUMP, /ENQUEUE_LIMIT, /ERROR,
+   /EXTENT, /FILE_LIMIT, /INPUT, /INTERVAL, /IO_BUFFERED, /IO_DIRECT,
+   /JOB_TABLE_QUOTA, /MAILBOX, /MAXIMUM_WORKING_SET, /ON, /OUTPUT,
+   /PAGE_FILE, /PRIORITY, /PRIVILEGES, /PROCESS_NAME, /QUEUE_LIMIT,
+   /RESOURCE_WAIT, /SCHEDULE, /SERVICE_FAILURE, /SUBPROCESS_LIMIT,
+   /SWAPPING, /TIME_LIMIT, /TRUSTED, /UIC, or /WORKING_SET creates a
+   process to run the image, as the $CREPRC system service does, and
+   returns at once:
+
+     $ RUN/PROCESS_NAME=WORKER/OUTPUT=WORKER.LOG WORKER
+     %RUN-S-PROC_ID, identification of created process is 00000110
+
+   With /DETACHED or /UIC, the process is detached: it is the master of
+   a job of its own, and it continues after the process that created it
+   ends.  Otherwise it is a subprocess, part of the job of its creator,
+   and it is deleted with its creator.  The process has no terminal.
+   It is deleted when its image ends, unless it was created to wait for
+   wakeups (/DELAY, /SCHEDULE, /INTERVAL).  STOP deletes it at any time.
+
+   The new process has the user name, UIC, default device and
+   directory, current privileges, and base priority of its creator,
+   unless the qualifiers specify otherwise.  /INPUT, /OUTPUT, and /ERROR
+   define SYS$INPUT, SYS$OUTPUT, and SYS$ERROR in the new process.
+   They are logical names, and nothing is opened until the image writes
+   to one, so a file appears only when something is written to it.  An
+   image that writes to SYS$OUTPUT when /OUTPUT was not given writes to
+   the file SYS$OUTPUT. in its default directory.
+
+   A detached process created by a user without the DETACH (or CMKRNL)
+   privilege counts against the MAXDETACH limit of the user in the
+   authorization file (0 is no limit).  Its quotas are the PQL_D
+   system parameters, raised to the PQL_M minimums, and they cannot
+   exceed the quotas of the creator.  With DETACH, the qualifiers set
+   the quotas of a detached process freely.  The pooled quotas of a
+   subprocess are those of its job, so the quota qualifiers that set
+   them have no effect on a subprocess.
+
+   RUN/DETACHED SYS$SYSTEM:LOGINOUT/INPUT=file.COM/OUTPUT=file.LOG runs
+   a command procedure in a detached process (see /AUTHORIZE).
+
+   RUN checks the image before it creates the process.  An image that
+   does not exist causes %RUN-F-PARSEFAIL.  When $CREPRC refuses the
+   process, RUN displays %RUN-F-CREPRC, process creation failed, with
+   the reason on the next line.
+
 2 Qualifiers
+/ACCOUNTING
+
+      /ACCOUNTING (default)
+      /NOACCOUNTING
+
+   /NOACCOUNTING creates the process with accounting disabled.  Requires
+   the ACNT privilege.
+
+/AST_LIMIT
+
+      /AST_LIMIT=quota
+
+   The most asynchronous system traps the process can have outstanding.
+
+/AUTHORIZE
+
+      /AUTHORIZE
+      /NOAUTHORIZE (default)
+
+   Applies only when the image is SYS$SYSTEM:LOGINOUT.  With /AUTHORIZE,
+   the process logs in with the record of your user name in the
+   authorization file: its quotas, privileges, priority, default
+   directory, and login procedures, as a batch job does.  The quota
+   qualifiers are then ignored.  With /NOAUTHORIZE, the process has the
+   quotas that RUN gives, your privileges and default directory, and no
+   login procedures run.
+
 /BREAK
 
    The same as /DEBUG.
+
+/BUFFER_LIMIT
+
+      /BUFFER_LIMIT=quota
+
+   The byte count quota (BYTLM) of a detached process.
 
 /DEBUG
 
@@ -110,12 +196,58 @@
    linked /NOTRACEBACK has no symbols for the debugger, and runs without
    it.
 
+/DELAY
+
+      /DELAY=delta-time
+
+   Creates the process to hibernate, and wakes it after the delta time.
+   Each time the process is woken, its image runs.  When the image
+   returns a success status, the process hibernates again, until the
+   next wakeup or STOP.
+
+/DETACHED
+
+   Creates a detached process.
+
+/DUMP
+
+      /DUMP
+      /NODUMP (default)
+
+   Records that an image dump was requested (PRC$M_IMGDMP).  govax has
+   no process dumps, so none is written.
+
+/ENQUEUE_LIMIT
+
+      /ENQUEUE_LIMIT=quota
+
+   The most locks that the process can hold (ENQLM).
+
+/ERROR
+
+      /ERROR=file-spec
+
+   The equivalence name of SYS$ERROR in the new process.  Ignored when
+   the image is SYS$SYSTEM:LOGINOUT.
+
 /EXECUTE
 
       /[NO]EXECUTE
 
    /NOEXECUTE loads the image, and its shareable images, without
    running it.
+
+/EXTENT
+
+      /EXTENT=quota
+
+   The largest working set the process can have (WSEXTENT).
+
+/FILE_LIMIT
+
+      /FILE_LIMIT=quota
+
+   The most files a detached process can have open (FILLM).
 
 /HOST
 
@@ -132,9 +264,174 @@
    VMS always runs them.  The default is /INIT.  /NOINIT omits them,
    which is useful when you test a run-time library.
 
+/INPUT
+
+      /INPUT=file-spec
+
+   The equivalence name of SYS$INPUT (and TT) in the new process.
+
+/INTERVAL
+
+      /INTERVAL=delta-time
+
+   Creates the process to hibernate, and wakes it at once (or after
+   /DELAY, or at the /SCHEDULE time), and then at each interval.  Each
+   wakeup calls the image again, without activating it again, so the
+   image keeps its own memory.  CANCEL stops the wakeups.
+
+/IO_BUFFERED
+
+      /IO_BUFFERED=quota
+
+   The most buffered I/O requests the process can have outstanding
+   (BIOLM).
+
+/IO_DIRECT
+
+      /IO_DIRECT=quota
+
+   The most direct I/O requests the process can have outstanding
+   (DIOLM).
+
+/JOB_TABLE_QUOTA
+
+      /JOB_TABLE_QUOTA=quota
+
+   The quota of the job logical name table of a detached process.
+
+/MAILBOX
+
+      /MAILBOX=unit
+
+   The unit number of a mailbox that receives the termination message
+   of the process when it is deleted.
+
+/MAXIMUM_WORKING_SET
+
+      /MAXIMUM_WORKING_SET=quota
+
+   The working set quota (WSQUOTA) of the process.
+
+/ON
+
+      /ON=node
+
+   The node on which to create the process.  govax is a node in no
+   cluster, so every node is unknown, as on a VMS system without a
+   cluster: %RUN-F-CREPRC with -SYSTEM-F-NOSUCHNODE.
+
+/OUTPUT
+
+      /OUTPUT=file-spec
+
+   The equivalence name of SYS$OUTPUT in the new process.
+
+/PAGE_FILE
+
+      /PAGE_FILE=quota
+
+   The paging file quota (PGFLQUOTA) of a detached process, in pages.
+
+/PRIORITY
+
+      /PRIORITY=n
+
+   The base priority of the process, from 0 to 31.  A priority above
+   your own requires the ALTPRI privilege, and without it the priority
+   is lowered to yours.  The default is your base priority.
+
+/PRIVILEGES
+
+      /PRIVILEGES=(privilege[,...])
+
+   The privileges of the process.  The list starts from your current
+   privileges, unless it names NOSAME.  Each privilege named is added,
+   and each named with NO is removed.  SAME names your current
+   privileges, and ALL every privilege.  Privileges that you do not
+   have are given only if you have the SETPRV privilege.
+
+/PROCESS_NAME
+
+      /PROCESS_NAME=name
+
+   The name of the process, 1 to 15 characters, unique within its UIC
+   group.
+
+/QUEUE_LIMIT
+
+      /QUEUE_LIMIT=quota
+
+   The timer queue entry quota (TQELM) of a detached process.
+
+/RESOURCE_WAIT
+
+      /RESOURCE_WAIT (default)
+      /NORESOURCE_WAIT
+
+   /NORESOURCE_WAIT creates the process with resource wait mode
+   disabled.
+
+/SCHEDULE
+
+      /SCHEDULE=absolute-time
+
+   Creates the process to hibernate, and wakes it at the time, an
+   absolute time or a word such as TOMORROW.
+
+/SERVICE_FAILURE
+
+      /SERVICE_FAILURE
+      /NOSERVICE_FAILURE (default)
+
+   /SERVICE_FAILURE creates the process with system service failure
+   exceptions enabled for user mode.
+
 /STEP
 
    The same as /DEBUG.
+
+/SUBPROCESS_LIMIT
+
+      /SUBPROCESS_LIMIT=quota
+
+   The most subprocesses a detached process can have (PRCLM).
+
+/SWAPPING
+
+      /SWAPPING (default)
+      /NOSWAPPING
+
+   /NOSWAPPING creates the process with swapping disabled.  Requires the
+   PSWAPM privilege.
+
+/TIME_LIMIT
+
+      /TIME_LIMIT=delta-time
+
+   The CPU time the process can use.  A subprocess takes it from the
+   limit of its creator, and gives it back when it is deleted.
+
+/TRUSTED
+
+      /TRUSTED
+      /NOTRUSTED (default)
+
+   Creates a trusted process (PRC$M_TCB).  Requires the DETACH
+   privilege.
+
+/UIC
+
+      /UIC=uic
+
+   Creates a detached process with the UIC, [group,member] or an
+   identifier.  A UIC other than your own requires the DETACH (or
+   CMKRNL) privilege.  The process keeps your user name.
+
+/WORKING_SET
+
+      /WORKING_SET=quota
+
+   The default working set size (WSDEFAULT) of the process.
 
 2 Examples
 
@@ -149,3 +446,13 @@
    3.$ RUN "hello.exe"/HOST
 
      Runs a host file.
+
+   4.$ RUN/DETACHED/PROCESS_NAME=SERVER/OUTPUT=SERVER.LOG SERVER
+
+     Starts SERVER.EXE in a detached process, which writes to SERVER.LOG
+     and continues after you log out.
+
+   5.$ RUN/INTERVAL=0:05/PROCESS_NAME=TICKER TICKER
+
+     Runs TICKER.EXE in a subprocess every five minutes, until CANCEL
+     TICKER or STOP TICKER.

@@ -235,8 +235,9 @@ func convertDateTime(token string, opts *ParseOptions) (string, error) {
 // R06; a rule that fits those six, unconfirmed beyond them): cut at a
 // misplaced "." ("1:2.5" is \0 1:2\); whole for a field out of range (a
 // day count over 9,999, an hour over 23: \10000 0\, \1 25:00\); and for
-// a field that isn't a number, without its last field ("AB:CD" is \0
-// AB:\, "X" \0\).
+// a field that isn't a number, without its last two characters ("AB:CD"
+// is \0 AB:\, "X" \0\, and "XYZ" \0 X\, RUN/DELAY=XYZ in
+// docs/planning/PHASE-174 - RUN process.md, A.7, 7).
 func convertDeltaTime(token string) (string, error) {
 	fail := func(segment string) error {
 		return vmserrors.NewSegment(vmserrors.CLI_IVDTIME, strings.TrimRight(segment, " "))
@@ -272,11 +273,7 @@ func convertDeltaTime(token string) (string, error) {
 	}
 
 	if !numeric {
-		if i := strings.LastIndexAny(whole, ": ."); i >= 0 {
-			return "", fail(whole[:i+1])
-		}
-
-		return "", fail(whole)
+		return "", fail(whole[:max(0, len(whole)-2)])
 	}
 
 	limits := []int{23, 59, 59}

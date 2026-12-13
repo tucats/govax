@@ -228,7 +228,7 @@ func systemLine(pid uint32, name, state string, pri int, io uint32, cpu uint64, 
 }
 
 // SystemReport is SHOW SYSTEM's display, a line per process, in PID
-// order (its I/O column the process's buffered and direct I/O counts
+// order, a subprocess's marked S (its I/O column the process's buffered and direct I/O counts
 // together, iocount.go; its page faults, JPI$_PAGEFLTS; its pages, those
 // in its working set, PPGCNT and GPGCNT together, accounting.go), after
 // the title (naming system and node) and the column headings.
@@ -239,8 +239,16 @@ func (sys *System) SystemReport(system, node string) []string {
 		state, pri := sys.processState(env)
 		io := env.Process.BufferedIO + env.Process.DirectIO
 		process, global := sys.residentPages(env)
-		lines = append(lines, systemLine(env.Process.PID, env.Process.Name, state, pri, io, sys.CPUTime(env),
-			int(env.Process.PageFaults), process+global))
+		line := systemLine(env.Process.PID, env.Process.Name, state, pri, io, sys.CPUTime(env),
+			int(env.Process.PageFaults), process+global)
+
+		// A subprocess has an S in a last column, as VMS 7.1 showed one
+		// (testdata/usr144's log, testdata/run174's R09).
+		if env.Process.Owner != 0 {
+			line += "  S"
+		}
+
+		lines = append(lines, line)
 	}
 
 	return lines

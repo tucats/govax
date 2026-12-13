@@ -163,6 +163,17 @@ func (r *Result) Negated(name string) bool {
 	return ok && v.negated
 }
 
+// Typed returns the named qualifier as the line typed it ("NODET" for
+// /NODETACHED given so), "" if absent: what a command's own refusal of
+// it names, as DCL's would.
+func (r *Result) Typed(name string) string {
+	if v, ok := r.values[upcase(name)]; ok {
+		return strings.ToUpper(v.typed)
+	}
+
+	return ""
+}
+
 // String returns the string value of the named parameter or qualifier
 // (matching DCLgetstring); "" if absent or the value is a keyword/integer.
 func (r *Result) String(name string) string {

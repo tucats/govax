@@ -94,6 +94,14 @@ func runOptions(r *dcl.Result, defaultRunInits bool) machine.RunOptions {
 
 // runCommand implements RUN (Console.Run): activates a VMS image.
 func (d *Dispatcher) runCommand(r *dcl.Result) error {
+	// RUN (Process): a process is created to run the image
+	// (docs/planning/PHASE-174 - RUN process.md).
+	if dclshell.IsRunProcess(r) {
+		d.Console.runCommandLine = ""
+
+		return d.Console.Interpreter.RunProcess(r)
+	}
+
 	opts := runOptions(r, d.Console.DefaultRunInits())
 
 	// The one-shot command's RUN gives its image the rest of govax's

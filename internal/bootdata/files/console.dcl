@@ -2533,6 +2533,12 @@ grammar console
     ! it under the debugger, stopped at its first instruction, and /NODEBUG
     ! doesn't (with neither, an image linked /DEBUG starts the debugger);
     ! /NOEXECUTE loads without running.
+    !
+    ! Any of RUN (Process)'s qualifiers, from /ACCOUNTING on, makes RUN
+    ! create a process to run the image instead (docs/planning/PHASE-174 -
+    ! RUN process.md; internal/dclshell/runprocess.go): detached with
+    ! /DETACHED or /UIC, a subprocess otherwise. /DEBUG is then taken and
+    ! ignored, as VMS 7.1 took it.
     verb run
         parameter   file                -
                     /type=$file               -
@@ -2545,6 +2551,40 @@ grammar console
         qualifier   step/alias=debug
         qualifier   break/alias=debug
         qualifier   execute
+        qualifier   accounting
+        qualifier   ast_limit/nonegatable          /type=$integer
+        qualifier   authorize
+        qualifier   buffer_limit/nonegatable       /type=$integer
+        qualifier   delay/nonegatable              /type=$deltatime
+        qualifier   detached
+        qualifier   dump
+        qualifier   enqueue_limit/nonegatable      /type=$integer
+        qualifier   error/nonegatable              /type=$string
+        qualifier   extent/nonegatable             /type=$integer
+        qualifier   file_limit/nonegatable         /type=$integer
+        qualifier   input/nonegatable              /type=$string
+        qualifier   interval/nonegatable           /type=$deltatime
+        qualifier   io_buffered/nonegatable        /type=$integer
+        qualifier   io_direct/nonegatable          /type=$integer
+        qualifier   job_table_quota/nonegatable    /type=$integer
+        qualifier   mailbox/nonegatable            /type=$integer
+        qualifier   maximum_working_set/nonegatable /type=$integer
+        qualifier   on/nonegatable                 /type=$string
+        qualifier   output/nonegatable             /type=$string
+        qualifier   page_file/nonegatable          /type=$integer
+        qualifier   priority/nonegatable           /type=$integer
+        qualifier   privileges/nonegatable         /type=$any/list
+        qualifier   process_name/nonegatable       /type=$string
+        qualifier   queue_limit/nonegatable        /type=$integer
+        qualifier   resource_wait
+        qualifier   schedule/nonegatable           /type=$string
+        qualifier   service_failure
+        qualifier   subprocess_limit/nonegatable   /type=$integer
+        qualifier   swapping
+        qualifier   time_limit/nonegatable         /type=$deltatime
+        qualifier   trusted
+        qualifier   uic/nonegatable                /type=$uic
+        qualifier   working_set/nonegatable        /type=$integer
     verb r/alias=run
 
     ! SPAWN [command] makes a subprocess running the subprocess CLI, as

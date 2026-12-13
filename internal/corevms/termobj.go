@@ -700,6 +700,10 @@ func (env *Environment) ownTerminalDevice() string {
 		return t.device
 	}
 
+	if env.noTerminal {
+		return ""
+	}
+
 	return env.System.ConsoleDevice()
 }
 
