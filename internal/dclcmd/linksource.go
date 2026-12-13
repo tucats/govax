@@ -14,6 +14,7 @@ import (
 	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/link"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/rtlimage"
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
@@ -76,16 +77,7 @@ func GovaxSymbols(shims []corevms.ShimLink) *link.TableSource {
 	src := &link.TableSource{Symbols: map[string]link.Definition{}, Images: map[string]link.SharedImage{}}
 
 	for name, i := range mergedImages() {
-		src.Images[name] = link.SharedImage{
-			Name: name, Pages: i.Pages, MajorID: i.MajorID, MinorID: i.MinorID, Match: link.Match(i.Match),
-			Symbols: i.Symbols, Psects: i.Psects, Sections: i.Sections, Uses: vmsdef.ImageUses[name],
-		}
-
-		for _, sec := range vmsdef.SharedImageSections[name] {
-			img := src.Images[name]
-			img.Layout = append(img.Layout, link.SharedSection{Offset: sec.Offset, Pages: sec.Pages, Flags: sec.Flags})
-			src.Images[name] = img
-		}
+		src.Images[name] = capturedImage(name, i)
 	}
 
 	for name, s := range vmsdef.ImageSymbols {
@@ -118,6 +110,23 @@ func GovaxSymbols(shims []corevms.ShimLink) *link.TableSource {
 	return src
 }
 
+// capturedImage describes the shareable image name as VMS's own image's
+// header described it, i: its first section's pages, its ident and match
+// control, its counts, the images it uses, and its sections' layout where
+// govax knows it (vmsdef.SharedImageSections).
+func capturedImage(name string, i vmsdef.SharedImage) link.SharedImage {
+	img := link.SharedImage{
+		Name: name, Pages: i.Pages, MajorID: i.MajorID, MinorID: i.MinorID, Match: link.Match(i.Match),
+		Symbols: i.Symbols, Psects: i.Psects, Sections: i.Sections, Uses: vmsdef.ImageUses[name],
+	}
+
+	for _, sec := range vmsdef.SharedImageSections[name] {
+		img.Layout = append(img.Layout, link.SharedSection{Offset: sec.Offset, Pages: sec.Pages, Flags: sec.Flags})
+	}
+
+	return img
+}
+
 // mergedImages are the shareable images govax knows the headers of: those
 // gen captured (vmsdef.SharedImages) and those kept by hand from VMS's
 // output (vmsdef.KnownImages).
@@ -137,8 +146,12 @@ func (c *Context) LinkSources(sysLib bool) ([]link.SymbolSource, error) {
 		return c.openSharedImage(image.Name, govax)
 	})
 
+	tables := &rtlFileSource{tables: govax, open: func(lib string) (link.SymbolSource, error) {
+		return c.openSharedImage(lib, govax)
+	}}
+
 	if !sysLib {
-		return slices.Concat([]link.SymbolSource{clirtnSource{}}, builtins, []link.SymbolSource{govax, libinitSource{}}), nil
+		return slices.Concat([]link.SymbolSource{clirtnSource{}}, builtins, []link.SymbolSource{tables, libinitSource{}}), nil
 	}
 
 	sources := []link.SymbolSource{clirtnSource{}}
@@ -173,7 +186,98 @@ func (c *Context) LinkSources(sysLib bool) ([]link.SymbolSource, error) {
 
 	sources = append(sources, builtins...)
 
-	return append(sources, govax, libinitSource{}), nil
+	return append(sources, tables, libinitSource{}), nil
+}
+
+// rtlFileSource is govax's own tables as LINK's source of last resort,
+// and, for a name they don't define, the files of VMS's run-time
+// libraries govax has images of (internal/rtlimage: LIBRTL, ...), each
+// the file the image activator would find (SYS$SHARE's, or the copy built
+// into govax). The tables hold VMS's own images' symbols, which govax's
+// images define at the same offsets (rtlimage/build's
+// TestLibrariesMatchGovax), so every routine VMS's library has resolves
+// as it did before govax had the files, the image described as VMS's
+// LINK saw VMS's (asVMSImage). Only an entry that isn't VMS's, one a user
+// added to a library's sources and rebuilt it with, comes from a file
+// (docs/planning/PHASE-175 - RTL images.md, B.9). Each file is read the
+// first time a name the tables lack is looked up.
+type rtlFileSource struct {
+	tables *link.TableSource
+	open   func(lib string) (link.SymbolSource, error)
+	files  map[string]link.SymbolSource
+	used   map[string]bool
+}
+
+// Lookup implements link.SymbolSource.
+func (r *rtlFileSource) Lookup(name string) (link.Definition, bool, error) {
+	if d, ok, err := r.tables.Lookup(name); ok || err != nil {
+		return d, ok, err
+	}
+
+	for _, lib := range rtlimage.Libraries {
+		src, err := r.file(lib.Name)
+		if err != nil {
+			return link.Definition{}, false, err
+		}
+
+		if d, ok, err := src.Lookup(name); ok || err != nil {
+			r.used[lib.Name] = r.used[lib.Name] || ok
+
+			return d, ok, err
+		}
+	}
+
+	return link.Definition{}, false, nil
+}
+
+// file returns the symbols of library lib's file, read once.
+func (r *rtlFileSource) file(lib string) (link.SymbolSource, error) {
+	if src, ok := r.files[lib]; ok {
+		return src, nil
+	}
+
+	src, err := r.open(lib)
+	if err != nil {
+		return nil, err
+	}
+
+	if r.files == nil {
+		r.files, r.used = map[string]link.SymbolSource{}, map[string]bool{}
+	}
+
+	r.files[lib] = src
+
+	return src, nil
+}
+
+// Image implements link.SymbolSource: the tables' description of an
+// image, which for each of these libraries is VMS's.
+func (r *rtlFileSource) Image(name string) (link.SharedImage, bool) {
+	if img, ok := r.tables.Image(name); ok {
+		return img, true
+	}
+
+	if src, ok := r.files[name]; ok {
+		return src.Image(name)
+	}
+
+	return link.SharedImage{}, false
+}
+
+// Files implements link.FileCounter: each library file a symbol came
+// from.
+func (r *rtlFileSource) Files() int {
+	n := 0
+
+	for lib, used := range r.used {
+		if used {
+			if fc, ok := r.files[lib].(link.FileCounter); ok {
+				n += fc.Files()
+			}
+		}
+	}
+
+	return n
 }
 
 // BuiltinSources returns LINK's symbol sources for a link made with no
@@ -395,8 +499,47 @@ func sharedImageSource(data []byte, file, image string) (link.SymbolSource, erro
 	}
 
 	src.File = file
+	asVMSImage(src, image)
 
 	return src, nil
+}
+
+// asVMSImage makes src, the file of image, one of VMS's run-time
+// libraries govax has an image of (internal/rtlimage: LIBRTL, ...), the
+// image VMS's LINK saw: its symbols are the file's, but its description
+// is VMS's own image's, as govax captured it (capturedImage), and each of
+// VMS's symbols takes its place in VMS's global symbol table
+// (vmsdef.ImageSymbols' Order), which orders a program's fixup cells for
+// it (internal/link's orderCells).
+//
+// govax's image has VMS's transfer vector and symbols, but its own size,
+// sections, and table order. An image govax links is then the one VMS's
+// LINK makes, byte for byte: it names the library with VMS's page count,
+// so it runs on VMS against VMS's library as on govax against govax's
+// (whose activator doesn't rely on the page count of an image that isn't
+// based), and a link that places the library itself (BASE=) lays out
+// VMS's sections, within which govax's smaller image is mapped
+// (docs/planning/PHASE-175 - RTL images.md, B.9). A symbol only the file
+// has, an entry a user added to the library's sources, keeps the file's
+// place. VMS's own file, copied into SYS$SHARE, is already all of this.
+func asVMSImage(src *link.TableSource, image string) {
+	if _, ok := rtlimage.Find(image); !ok {
+		return
+	}
+
+	captured, ok := mergedImages()[image]
+	if !ok {
+		return
+	}
+
+	src.Images[image] = capturedImage(image, captured)
+
+	for name, d := range src.Symbols {
+		if sym, ok := vmsdef.ImageSymbols[name]; ok && sym.Image == image && sym.Order != 0 {
+			d.Order = sym.Order
+			src.Symbols[name] = d
+		}
+	}
 }
 
 // shimImage is a shareable image whose file LINK can't find: govax's own

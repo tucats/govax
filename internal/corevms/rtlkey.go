@@ -113,6 +113,8 @@ var errNoMissingRoutine = errors.New("corevms: no routine for a run-time library
 // library with no CALL routine bound runs the table's missing routine,
 // which signals NOTIMPL; a key of no library isn't handled.
 func (env *Environment) RTLShim(key uint32) (uint32, bool, error) {
+	defer env.enterLibrary()()
+
 	if call := env.returningShimCall(); call != nil {
 		r0, err := env.resumeShimCall(call, env.cpu.GPR(registers.R0))
 
@@ -147,6 +149,8 @@ func (env *Environment) RTLShim(key uint32) (uint32, bool, error) {
 // RTLJSBShim implements cpu.SystemServices' XFC$RTLJSB: JSBShim for the
 // JSB routine key names, or the table's missing JSB routine.
 func (env *Environment) RTLJSBShim(key uint32) (bool, error) {
+	defer env.enterLibrary()()
+
 	if code, ok := env.shims.KeyCode(key); ok {
 		if _, ok := env.shims.LookupJSB(code); ok {
 			return env.JSBShim(code)
@@ -162,4 +166,14 @@ func (env *Environment) RTLJSBShim(key uint32) (bool, error) {
 	}
 
 	return env.runJSB(env.shims.missingJSB(key))
+}
+
+// enterLibrary marks a routine its library's image reached as running
+// (Environment.inLibrary), and returns the function that puts the mark
+// back as it was, for a defer.
+func (env *Environment) enterLibrary() func() {
+	was := env.inLibrary
+	env.inLibrary = true
+
+	return func() { env.inLibrary = was }
 }

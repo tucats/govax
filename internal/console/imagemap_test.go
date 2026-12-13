@@ -251,8 +251,10 @@ func TestMappedImage(t *testing.T) {
 		t.Fatalf("the image's ISDs: demand-zero %v, read-only %v, fixup %v; want each", sawDZRO, sawRO, sawFixup)
 	}
 
+	sections += sharedImageSections(c.ImageState(nil).ICBList, main)
+
 	if got := env.ProcessSections(); got != sections {
-		t.Errorf("%d process sections, want the image's %d", got, sections)
+		t.Errorf("%d process sections, want the images' %d", got, sections)
 	}
 
 	if err := c.Mounts.Dismount("DUA0"); err == nil {
@@ -278,6 +280,28 @@ func TestMappedImage(t *testing.T) {
 	if err := c.Mounts.Dismount("DUA0"); err != nil {
 		t.Errorf("Dismount after the image: %v", err)
 	}
+}
+
+// sharedImageSections counts the process sections of the shareable
+// images on icbs besides main, as the main image's are counted: each
+// section mapped from a file, not demand-zero nor a global section's.
+// LIBRTL is one such image (docs/planning/PHASE-175 - RTL images.md).
+func sharedImageSections(icbs []*machine.ICB, main *machine.ICB) int {
+	n := 0
+
+	for _, icb := range icbs {
+		if icb == main {
+			continue
+		}
+
+		for _, isd := range icb.ISDList {
+			if isd.Flags>>24 != mapISDUsrStack && isd.Flags&(mapISDGBL|mapISDDZRO) == 0 {
+				n++
+			}
+		}
+	}
+
+	return n
 }
 
 // TestMappedImageOutput: the mapped image's fixups worked: its G^ call

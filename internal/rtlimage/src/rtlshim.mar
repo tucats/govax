@@ -47,6 +47,11 @@
 ;	$RTL_DATA name,off	a table at this offset: the label; the
 ;				bytes follow it
 ;	$RTL_FILL off		zeros up to this offset
+;	$RTL_ALIAS name,off	another name for the entry at this offset,
+;				a plain symbol (no bytes; the entry
+;				follows it)
+;	$RTL_ENTRY_ALIAS name,off another name for it, an entry point
+;				(the module of stubs has its routine)
 ;
 ; The routines
 ; ------------
@@ -139,6 +144,20 @@ RTL$$VECTOR:				; the vector's start, offset 0
 	$RTL_AT	OFFSET
 NAME::					; the options file's UNIVERSAL= names it
 	.ENDM	$RTL_DATA
+
+	; VMS gives some entries two names: FOR$CNV_IN_I is OTS$CVT_TI_L's
+	; older one. A plain symbol is a label (the options file's
+	; UNIVERSAL= names it); an entry point is a second .TRANSFER, whose
+	; symbol the linker moves here as it does the entry's own.
+	.MACRO	$RTL_ALIAS	NAME,OFFSET
+	$RTL_AT	OFFSET
+NAME::
+	.ENDM	$RTL_ALIAS
+
+	.MACRO	$RTL_ENTRY_ALIAS	NAME,OFFSET
+	$RTL_AT	OFFSET
+	.TRANSFER NAME
+	.ENDM	$RTL_ENTRY_ALIAS
 
 	.MACRO	$RTL_FILL	OFFSET
 	.BLKB	^X'OFFSET-<.-RTL$$VECTOR>

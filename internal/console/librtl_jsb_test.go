@@ -22,8 +22,11 @@ func jsbProgram(handler string) string {
 
 // TestLibrtlMissingJSBEntry: an image that JSBs to a JSB entry govax
 // lacks links and runs; the call signals SS$_UNSUPPORTED with the
-// routine's name, raised in the caller's frame, which the traceback
-// handler shows with its dump, the JSB's return address in START; the condition being an error, the JSB returns, its R0
+// routine's name, raised in the caller's frame (a JSB routine has none of
+// its own) at a PC in LIBRTL (docs/planning/PHASE-175 - RTL images.md,
+// B.12). The traceback handler shows it with its dump: the library's PC,
+// and then the frame's return, out of the image, so START isn't a row of
+// its own. The condition being an error, the JSB returns, its R0
 // SS$_UNSUPPORTED, with the stack and the other registers as they were.
 func TestLibrtlMissingJSBEntry(t *testing.T) {
 	t.Parallel()
@@ -37,8 +40,8 @@ func TestLibrtlMissingJSBEntry(t *testing.T) {
 		"-GOVAX-E-NOTIMPL, routine OTS$CVTDP_R9 is not implemented in govax\n" +
 		"%TRACE-E-TRACEBACK, symbolic stack dump follows\n" +
 		"module name     routine name                     line       rel PC    abs PC\r\n\n" +
-		".MAIN.          START                                      0000000E  0000020E\n"
-	if out != want {
+		"(library)\n"
+	if out = maskLibraryRows(out); out != want {
 		t.Errorf("output %q, want %q", out, want)
 	}
 }

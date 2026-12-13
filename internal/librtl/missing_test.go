@@ -62,8 +62,8 @@ func TestMissing(t *testing.T) {
 		switch {
 		case dataEntry(name) != (l.Data != nil):
 			t.Errorf("%s: data %v, want %v", name, l.Data != nil, dataEntry(name))
-		case jsbEntry.MatchString(name) != l.JSB:
-			t.Errorf("%s: JSB %v, want %v", name, l.JSB, jsbEntry.MatchString(name))
+		case isJSBEntry(name) != l.JSB:
+			t.Errorf("%s: JSB %v, want %v", name, l.JSB, isJSBEntry(name))
 		}
 	}
 

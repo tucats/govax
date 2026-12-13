@@ -130,8 +130,10 @@ func checkChildMapped(t *testing.T, c *console.Console, env *corevms.Environment
 		}
 	}
 
+	sections += sharedImageSections(c.ImageState(env).ICBList, main)
+
 	if got := env.ProcessSections(); got != sections {
-		t.Errorf("PID %08X has %d process sections, want the image's %d", env.Process.PID, got, sections)
+		t.Errorf("PID %08X has %d process sections, want the images' %d", env.Process.PID, got, sections)
 	}
 
 	if got := c.ProcessOne().ProcessSections(); got != 0 {

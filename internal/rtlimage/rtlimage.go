@@ -63,7 +63,9 @@ func (lib Library) BuildProcedure() string { return "build" + strings.ToLower(li
 
 // Libraries are the images, in the order they're built. A library joins
 // the list when its sources and image are committed.
-var Libraries = []Library{}
+var Libraries = []Library{
+	{Name: "LIBRTL", Prefix: "lib"},
+}
 
 // SourceDir is the directory of the MACRO sources in Files, and
 // MacroSource the source of the macros they use (RTLSHIM.MAR on the

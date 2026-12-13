@@ -42,6 +42,18 @@ var ssUnsupported = vmsdef.Symbols["SS$_UNSUPPORTED"]
 // (LIB$SCOPY_DXDX6).
 var jsbEntry = regexp.MustCompile(`(R[0-9]+|DX6|DD6)$`)
 
+// jsbNames are LIBRTL's JSB entry points whose names don't follow
+// jsbEntry's rule: OTS$$CVT_MUL, an internal step of the conversion
+// routines, whose slot in VMS's vector is a JMP alone and whose symbol is
+// a plain one, not an entry point (docs/planning/PHASE-175 - RTL
+// images.md, subtask 5).
+var jsbNames = map[string]bool{"OTS$$CVT_MUL": true}
+
+// isJSBEntry reports whether name is a JSB entry point of LIBRTL's.
+func isJSBEntry(name string) bool {
+	return jsbEntry.MatchString(name) || jsbNames[name]
+}
+
 // dataEntry reports whether name is one of LIBRTL's data tables rather
 // than a routine (LIB$AB_UPCASE and its kind), which a stub mustn't stand
 // in for: Tables has them.
@@ -69,7 +81,7 @@ func rank(name string) int {
 // from missingCodeBase. Its Fn signals that the routine is missing
 // (notImplemented).
 func Missing() []Routine {
-	names := missingEntries(func(name string) bool { return !jsbEntry.MatchString(name) })
+	names := missingEntries(func(name string) bool { return !isJSBEntry(name) })
 	missing := make([]Routine, len(names))
 
 	for i, name := range names {
@@ -87,7 +99,7 @@ func Missing() []Routine {
 // routine has none of its own), and if a handler continues it returns
 // with R0 SS$_UNSUPPORTED.
 func MissingJSB() []JSBRoutine {
-	names := missingEntries(jsbEntry.MatchString)
+	names := missingEntries(isJSBEntry)
 	missing := make([]JSBRoutine, len(names))
 
 	for i, name := range names {

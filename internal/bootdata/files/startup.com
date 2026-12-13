@@ -181,11 +181,14 @@ $!
 $! The shareable images govax supplies in SYS$SHARE are installed, as
 $! VMS's startup installs its own: an image installed with privileges
 $! may use only installed shareable images (WHAT, in SYS$EXAMPLES, uses
-$! PLIGRTL). A site's own shareable image is the site's to install, in
-$! SYSTARTUP_VMS.COM.
+$! PLIGRTL and LIBRTL). VMS's run-time libraries come first, with the
+$! qualifiers VMS's startup gives each. A site's own shareable image is
+$! the site's to install, in SYSTARTUP_VMS.COM.
 $!
 $ if system_volume
 $ then
+$    if f$search("SYS$SHARE:LIBRTL.EXE") .nes. "" then -
+        install add sys$share:librtl/open/header_resident/shared
 $    if f$search("SYS$SHARE:FTNRTL.EXE") .nes. "" then -
         install add sys$share:ftnrtl/open/shared/header_resident
 $    if f$search("SYS$SHARE:PLIGRTL.EXE") .nes. "" then -

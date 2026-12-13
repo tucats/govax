@@ -43,16 +43,17 @@ func (env *Environment) Signal(argv []uint32, stop bool) (uint32, error) {
 		return 0, err
 	}
 
-	return env.signal(kind, argv, r0)
+	return env.signal(kind, argv, r0, false)
 }
 
 // SignalFailure signals the condition argv describes, as Signal does, for
 // a routine that fails by signaling rather than by returning a status: an
 // access violation in its own code, say, which on VMS is the hardware's
 // exception. If a handler continues the condition, the routine returns
-// status (in R0) to its caller.
+// status (in R0) to its caller. A routine its library's image reached
+// raises the condition in the library (signal).
 func (env *Environment) SignalFailure(argv []uint32, status uint32) (uint32, error) {
-	return env.signal(kindSignal, argv, status)
+	return env.signal(kindSignal, argv, status, true)
 }
 
 // CallerPC returns the address the running shim's call returns to: the

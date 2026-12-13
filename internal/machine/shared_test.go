@@ -57,14 +57,16 @@ func TestSharedImageReference(t *testing.T) {
 			}
 		}
 
-		// The cell holds the shim's stub, which the console's table names.
+		// The cell holds LIB$PUT_OUTPUT's entry in LIBRTL.EXE's transfer
+		// vector, which the shareable images' symbolizer names by
+		// LIBRTL's own global symbol table.
 		target, err := c.loadLong(cell)
 		if err != nil {
 			t.Fatalf("%s: reading the cell: %v", image, err)
 		}
 
-		if name, ok := c.Symbols.EntryAt(target); !ok || name != "LIB$PUT_OUTPUT" {
-			t.Errorf("%s: the cell holds %08X, named %q (%v), want LIB$PUT_OUTPUT's stub", image, target, name, ok)
+		if name, ok := (sharedSymbolizer{m: c, radix: 16}).Symbolize(target); !ok || name != "LIB$PUT_OUTPUT" {
+			t.Errorf("%s: the cell holds %08X, named %q (%v), want LIB$PUT_OUTPUT's vector entry", image, target, name, ok)
 		}
 	}
 }

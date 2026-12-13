@@ -207,6 +207,14 @@ type Environment struct {
 	jsbCall bool
 	jsbSP   uint32
 
+	// inLibrary is set while a routine runs that its library's image
+	// reached, through the image's stub and XFC$RTLSHIM or XFC$RTLJSB
+	// (RTLShim, RTLJSBShim), rather than through govax's own stubs in
+	// system space: a condition the routine raises as its own failure is
+	// then raised in the library (signal; docs/planning/PHASE-175 - RTL
+	// images.md, B.12).
+	inLibrary bool
+
 	// openFiles/nextFID back exe_open/close/read/write's raw file-descriptor
 	// shims (file.go) — a synthetic descriptor space (starting past the
 	// conventional 0/1/2 stdin/stdout/stderr numbers, matching a real

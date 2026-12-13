@@ -1,0 +1,20 @@
+	.TITLE	LIB_CALLG - LIB$CALLG, in VAX code
+	.IDENT	/V1.0/
+;
+; LIB$CALLG argument-list, user-procedure
+;
+; Calls user-procedure (by value) with the argument list at
+; argument-list (by reference), and returns with the R0 and R1 the called
+; routine left: the empty entry mask saves nothing, so RET restores
+; neither. Its whole job is a transfer of control, so it is the CALLG
+; instruction itself, not Go code: the called routine's frame is the one
+; CALLG makes, its caller LIB$CALLG's, as on VMS.
+;
+	$RTL_LIBRARY	1
+	$RTL_CODE
+
+	.ENTRY	LIB$CALLG,^M<>
+	CALLG	@4(AP),@8(AP)		; the argument list, the routine
+	RET
+
+	.END

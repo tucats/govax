@@ -3,6 +3,7 @@ package console
 import (
 	"bytes"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -41,11 +42,32 @@ func runMacroProgram(t *testing.T, source string) (uint32, string) {
 	return r0, after
 }
 
+// libraryRow is a traceback row of a PC in a shareable image linked
+// without traceback, a run-time library's: blank module and routine
+// columns, and the PC as both rel PC and abs PC.
+var libraryRow = regexp.MustCompile(`(?m)^ {59}([0-9A-F]{8})  ([0-9A-F]{8})$`)
+
+// maskLibraryRows replaces each of out's libraryRow lines whose two PCs
+// agree with "(library)": where LIBRTL is, and so its PCs, depends on
+// its image's size.
+func maskLibraryRows(out string) string {
+	return libraryRow.ReplaceAllStringFunc(out, func(row string) string {
+		m := libraryRow.FindStringSubmatch(row)
+		if m[1] != m[2] {
+			return row
+		}
+
+		return "(library)"
+	})
+}
+
 // TestLibrtlMissingRoutine: an image calling LIB$$GET_VM_POINTERS, an
-// entry internal to VMS's LIBRTL that govax doesn't have, links and runs; the call signals SS$_UNSUPPORTED with
-// the routine's name, which the traceback handler shows with its dump
-// (the image was linked with traceback), and, the condition being an
-// error rather than a severe one, returns SS$_UNSUPPORTED.
+// entry internal to VMS's LIBRTL that govax doesn't have, links and runs;
+// the call signals SS$_UNSUPPORTED with the routine's name, raised in
+// LIBRTL (its stub's frame, at its PC: docs/planning/PHASE-175 - RTL
+// images.md, B.12), which the traceback handler shows with its dump (the
+// image was linked with traceback), and, the condition being an error
+// rather than a severe one, returns SS$_UNSUPPORTED.
 func TestLibrtlMissingRoutine(t *testing.T) {
 	t.Parallel()
 	r0, out := runMacroProgram(t, "\t.PSECT\tCODE,NOWRT,EXE\n"+
@@ -59,8 +81,9 @@ func TestLibrtlMissingRoutine(t *testing.T) {
 		"-GOVAX-E-NOTIMPL, routine LIB$$GET_VM_POINTERS is not implemented in govax\n" +
 		"%TRACE-E-TRACEBACK, symbolic stack dump follows\n" +
 		"module name     routine name                     line       rel PC    abs PC\r\n\n" +
+		"(library)\n" +
 		".MAIN.          START                                      00000009  00000209\n"
-	if out != want {
+	if out = maskLibraryRows(out); out != want {
 		t.Errorf("output %q, want %q", out, want)
 	}
 }
@@ -134,6 +157,38 @@ func TestLibrtlAccessViolationContinued(t *testing.T) {
 
 	if r0 != 0xC {
 		t.Errorf("R0 = %#x, want SS$_ACCVIO (0xC)", r0)
+	}
+
+	if out != "" {
+		t.Errorf("output %q, want none: the handler took the condition", out)
+	}
+}
+
+// TestLibrtlConditionInLibrary: LIB$ADAWI's access violation is raised in
+// LIBRTL, as VMS's routine's own instruction raises it
+// (docs/planning/PHASE-175 - RTL images.md, B.12). START's handler sees
+// it at depth 1, the stub's frame being depth 0, and the signal array's
+// PC is in LIBRTL's pages: within 64 KB of LIB$AB_ASC_EBC, the table at
+// the image's offset 0. The program ends with the depth, or 99 if the PC
+// is elsewhere.
+func TestLibrtlConditionInLibrary(t *testing.T) {
+	t.Parallel()
+	r0, out := runMacroProgram(t, "\t.PSECT\tDATA,NOEXE,WRT,LONG\n"+
+		"SIGPC:\t.LONG\t0\nDEPTH:\t.LONG\t-1\n"+
+		"\t.PSECT\tCODE,NOWRT,EXE\n"+
+		"\t.ENTRY\tHANDLER,^M<>\n"+
+		"\tMOVL\t4(AP),R0\n\tMOVL\t(R0),R1\n\tMOVL\t-4(R0)[R1],SIGPC\n"+ // the signal array's PC
+		"\tMOVL\t8(AP),R0\n\tMOVL\t8(R0),DEPTH\n"+ // the mechanism array's depth
+		"\tMOVL\t#1,R0\n\tRET\n"+ // SS$_CONTINUE
+		"\t.ENTRY\tSTART,^M<R2>\n\tMOVAB\tHANDLER,(FP)\n"+
+		"\tPUSHL\t#0\n\tPUSHL\t#0\n\tPUSHL\t#^X20000000\n"+
+		"\tCALLS\t#3,G^LIB$ADAWI\n"+
+		"\tMOVAB\tG^LIB$AB_ASC_EBC,R1\n\tSUBL3\tR1,SIGPC,R2\n"+
+		"\tCMPL\tR2,#^X10000\n\tBGEQU\t10$\n\tMOVL\tDEPTH,R0\n\tRET\n"+
+		"10$:\tMOVL\t#99,R0\n\tRET\n\t.END\tSTART\n")
+
+	if r0 != 1 {
+		t.Errorf("R0 = %d, want depth 1 with the PC in LIBRTL (99: the PC is elsewhere)", int32(r0))
 	}
 
 	if out != "" {

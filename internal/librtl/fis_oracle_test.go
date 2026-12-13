@@ -8,6 +8,7 @@ import (
 
 	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/console/consoletest"
+	"github.com/tucats/govax/internal/rtlimage"
 	"github.com/tucats/govax/internal/testproc"
 	"github.com/tucats/govax/internal/vmsdef"
 )
@@ -26,12 +27,15 @@ import (
 //   - The file specifications in LIB$_ACTIMAGE's message name VMS's
 //     device and system root, SIMVAX$DUA0: and [SYS0.SYSCOMMON.], where
 //     govax's are _DUA0: and [SYSTEM.], and round 2's directory, [L158B].
-//   - The census's offsets: govax's LIBRTL is its shims, with no transfer
-//     vector in memory, so the distance from LIB$GET_VM to another entry
-//     isn't VMS's (D.6). Each census line is held to whether VMS found the
-//     name, and a name not found to VMS's line itself, but for govax's own
-//     entries (vmsdef.GovaxImageSymbols: LIB$GET_LOGICAL, D.10), which
-//     govax finds and VMS 7.1 didn't.
+//   - The census's offsets, for a library govax only stands for: with no
+//     transfer vector in memory, the distance from LIB$GET_VM to another
+//     entry isn't VMS's (D.6), so such a census line is held to whether
+//     VMS found the name, and a name not found to VMS's line itself. A
+//     library govax has an image of (internal/rtlimage: LIBRTL, since
+//     docs/planning/PHASE-175 - RTL images.md) has VMS's vector, so its
+//     lines are held to VMS's exactly, but for govax's own entries
+//     (vmsdef.GovaxImageSymbols: LIB$GET_LOGICAL, D.10), which govax finds
+//     and VMS 7.1 didn't.
 //   - F03's first argument, the init coroutine, lies in the LIB$INITIALIZE
 //     module, whose code is govax's own (V.37): it is at another offset
 //     and starts another entry mask. Its value is held to govax's layout.
@@ -173,26 +177,37 @@ func findImageSymbolOracle(t *testing.T) {
 
 	// The images it activated are on the process's image list, as SHOW
 	// IMAGES and the debugger see it, in the order they were activated:
-	// L158J (F03), L158K (F04), and L158S, which L158K needs, shared by
-	// F07's call for it.
+	// LIBRTL, which LIB158F itself was linked against, then L158J (F03),
+	// L158K (F04), and L158S, which L158K needs, shared by F07's call for
+	// it.
 	var names []string
 	for _, icb := range s.Console.ImageState(nil).ICBList[1:] {
 		names = append(names, icb.Name)
 	}
 
-	if got := strings.Join(names, " "); got != "L158J L158K L158S" {
-		t.Errorf("LIB158F's shareable images are %q, want %q", got, "L158J L158K L158S")
+	if got, want := strings.Join(names, " "), "LIBRTL L158J L158K L158S"; got != want {
+		t.Errorf("LIB158F's shareable images are %q, want %q", got, want)
 	}
 }
 
 // firstArgument is F03's line naming the init coroutine: its offset from
-// LIB$FIND_IMAGE_SYMBOL, an address in govax's S0 shims, is a number of no
-// meaning.
+// LIB$FIND_IMAGE_SYMBOL's entry in LIBRTL is a number of no meaning, the
+// coroutine being in L158J's LIB$INITIALIZE module.
 var firstArgument = regexp.MustCompile(`(LIB\$FIND_IMAGE_SYMBOL)-?\d+$`)
 
 // signalString is a result line whose signal's third longword is a
 // string descriptor on the stack: LIB$_ACTIMAGE's.
 var signalString = regexp.MustCompile(`(sig=4 001512BA 00000001 )[0-9A-F]{8}`)
+
+// hasVector reports whether census line w ("C image name at offset") is
+// of a library govax has an image of, whose transfer vector is VMS's, and
+// not govax's own entry there ("at (govax's own entry)").
+func hasVector(w string) bool {
+	fields := strings.Fields(w)
+	_, image := rtlimage.Find(fields[1])
+
+	return image && !strings.HasSuffix(w, "(govax's own entry)")
+}
 
 // compare holds program's output, got, to VMS's, want, line for line, after
 // masking a signal's stack address. A census line ("C image name ...") is
@@ -210,7 +225,7 @@ func compare(t *testing.T, program string, got, want []string) {
 			w = signalString.ReplaceAllString(want[i], "${1}########")
 		}
 
-		if strings.HasPrefix(w, "C ") && strings.Contains(w, " at ") {
+		if strings.HasPrefix(w, "C ") && strings.Contains(w, " at ") && !hasVector(w) {
 			if name, _, ok := strings.Cut(w, " at "); ok && strings.HasPrefix(g, name+" at ") {
 				continue
 			}

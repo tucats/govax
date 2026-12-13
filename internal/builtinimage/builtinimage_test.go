@@ -9,6 +9,7 @@ import (
 	"github.com/tucats/govax/internal/ftnrtl"
 	"github.com/tucats/govax/internal/link"
 	"github.com/tucats/govax/internal/plirtl"
+	"github.com/tucats/govax/internal/rtlimage"
 )
 
 // TestFind checks that each library is found by its name in any case, and
@@ -17,11 +18,13 @@ func TestFind(t *testing.T) {
 	ftn, _ := ftnrtl.Image(ftnrtl.Name)
 	pli, _ := plirtl.Image(plirtl.Name)
 	shr, _ := dclshr.Image(dclshr.Name)
+	lib, _ := rtlimage.Image("LIBRTL")
 
 	for name, want := range map[string][]byte{
 		"FTNRTL": ftn, "ftnrtl": ftn, " FtnRtl ": ftn,
 		"PLIGRTL": pli, "pligrtl": pli,
 		"DCLSHR": shr, "dclshr": shr,
+		"LIBRTL": lib, "librtl": lib,
 	} {
 		got, ok := Find(name)
 		if !ok || !bytes.Equal(got, want) {
@@ -29,7 +32,7 @@ func TestFind(t *testing.T) {
 		}
 	}
 
-	for _, name := range []string{"LIBRTL", "PLIRTL", "GOVAX$PLIRTL", "FCALC", "TYPE", ""} {
+	for _, name := range []string{"FORRTL", "PLIRTL", "GOVAX$PLIRTL", "FCALC", "TYPE", ""} {
 		if _, ok := Find(name); ok {
 			t.Errorf("Find(%q) found an image", name)
 		}

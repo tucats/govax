@@ -1,0 +1,31 @@
+! LIBRTL.OPT - the options that link LIBRTL.EXE, govax's general-purpose
+! run-time library (LIB$, STR$, OTS$, CVT$). BUILDLIBRTL.COM links it with
+!
+!	$ LINK/SHAREABLE=LIBRTL/NOSYSLIB/NOTRACEBACK LIBRTL/OPTIONS
+!
+! The transfer vector is a cluster of its own, first, so that it starts
+! the image. GSMATCH and IDENTIFICATION are VMS 7.3's own for LIBRTL.EXE,
+! so an image linked on VMS runs against this library and one linked here
+! names what VMS's LINK would: never change them. The UNIVERSAL= lines
+! name the vector's symbols that aren't entry points (the tables, and the
+! second names $RTL_ALIAS gives).
+CLUSTER=LIBRTL_VECTOR,,,LIB_VECTOR.OBJ
+LIB_SHIMS.OBJ
+LIB_CALLG.OBJ
+GSMATCH=LEQUAL,1,14
+IDENTIFICATION="V06-001"
+UNIVERSAL=LIB$AB_ASC_EBC
+UNIVERSAL=LIB$AB_EBC_ASC
+UNIVERSAL=LIB$AB_UPCASE
+UNIVERSAL=FOR$CNV_IN_I
+UNIVERSAL=FOR$CNV_IN_L
+UNIVERSAL=FOR$CNV_IN_O
+UNIVERSAL=FOR$CNV_IN_Z
+UNIVERSAL=FOR$CNV_IN_DEFG
+UNIVERSAL=COB$CVTDP_R9
+UNIVERSAL=COB$CVTFP_R9
+UNIVERSAL=COB$CVTPD_R9
+UNIVERSAL=COB$CVTPF_R9
+UNIVERSAL=COB$CVTRDP_R9
+UNIVERSAL=COB$CVTRFP_R9
+UNIVERSAL=OTS$DIV_PK_SHORT

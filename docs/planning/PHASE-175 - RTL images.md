@@ -7,7 +7,9 @@ recommended answer the same day, and suspended for this phase the rule
 against reading VMS's images directly. Subtask 1 (the survey and the
 probe) was done the same day: the images read (A.6), the probe run on
 the simh VAX (`testdata/rtl175`), and govax's side surveyed (A.7).
-Subtask 2 folded the probe's answers into A.8 and Part B.
+Subtask 2 folded the probe's answers into A.8 and Part B. Subtasks 3
+and 4 (dispatch by key, and the shared pieces) were done the same day,
+and subtask 5 (LIBRTL.EXE end to end), which revised B.9.
 
 "Where things stand", after the progress log, will be the follow-up
 list.
@@ -789,6 +791,35 @@ What the table settles:
   source `rtlbuild`'s committed links use, so FTNRTL.EXE and the other
   committed images don't change. Each oracle's list of differing cases
   records the map differences of A.3.
+
+  *Revised in subtask 5 (2026-12-13), in VMS's favour.* For a library
+  govax has an image of, LINK takes the image's description from VMS's
+  own image, as govax captured it (`vmsdef`): its page count, sections,
+  and GST order. It resolves each of VMS's symbols from govax's tables,
+  which hold the same offsets as the file (`TestLibrariesMatchGovax`).
+  Only a name the tables lack, an entry a site added to the sources,
+  comes from the file (`dclcmd`'s `rtlFileSource`). Where LINK reads
+  the file itself, through IMAGELIB.OLB, the description is replaced
+  the same way (`asVMSImage`). Why:
+  - **The images LINK writes stay VMS's.** An image linked on govax is
+    the one VMS's LINK makes, byte for byte, so it names LIBRTL with
+    VMS's 264 pages and runs on VMS against VMS's library. WHAT, built
+    to run on VMS 7.1, depends on that.
+  - **No accepted differences are needed.** Reading the header made
+    every link oracle differ at the page count. EXE1, which places
+    LIBRTL with BASE=, differed in its whole layout.
+  - **The image list keeps its order.** LINK orders a program's
+    shareable images by the source each came from. A separate source
+    for LIBRTL put it ahead of the images the tables supply, and
+    changed DCLSHR's and TYPE's images, which BUILDDCLSHR must
+    reproduce.
+  - **The GST order isn't ours to match.** VMS's interleaves entry
+    points and plain symbols in an order govax's linker doesn't make,
+    and a program's fixup cells follow it.
+
+  govax's activator doesn't rely on the page count of an image that
+  isn't based. A based link (EXE1) lays out VMS's sections, and govax's
+  smaller image is mapped at their address.
 - **B.10 The S0 stubs stay for the console.** The console's assembler
   programs and kernel.asm call routines through the console's own
   symbols. Those stubs stay; no RUN image reaches them for a library
@@ -924,6 +955,8 @@ B.13.
      known-image rule.
    - The test fallout A.5's spike measured, settled: expected outputs
      updated, VMS oracles' differing cases listed with reasons.
+   *(done 2026-12-13; B.9 revised, B.12 done for every library with an
+   image)*
 6. **LIBRTL2.EXE.** The same pattern, at its 17 offsets.
 7. **MTHRTL.EXE,** with its 153 JSB entries.
 8. **LBRSHR.EXE.**
@@ -1104,9 +1137,77 @@ B.13.
   - **A flake:** `TestConsoleTerminalKeys` timed out once in the
     full-suite run and passed alone (1.7 s).
 
+- **Subtask 5, LIBRTL.EXE end to end.**
+  - **The sources** (`internal/rtlimage`), written once by a one-off
+    generator, not kept:
+    - `src/lib_vector.mar`: the three tables' bytes, then 290 entries
+      to `^XC08` (LIB$GET_LOGICAL, govax's own, last).
+    - `src/lib_shims.mar`: a line per Go routine or missing one.
+    - `src/lib_callg.mar`: LIB$CALLG in VAX code.
+    - `librtl.opt` (VMS's GSMATCH 1,14 and ident V06-001) and
+      `buildlibrtl.com`.
+
+    The generator read the GST kinds from VMS 7.1's LIBRTL.EXE
+    (structure, under the phase's suspension). VMS gives thirteen
+    entries a second name: twelve plain symbols, and COB$CNVOUT an
+    entry point beside OTS$CNVOUT. RTLSHIM.MAR gained `$RTL_ALIAS` and
+    `$RTL_ENTRY_ALIAS` for them, and the alias that is an entry point
+    gets its own stub, with the same key. govax's GST now has VMS's 305
+    symbols, each of VMS's kind, plus LIB$GET_LOGICAL. The image is
+    15,872 bytes.
+  - **A bug the GST showed:** VMS's OTS$$CVT_MUL is a JSB entry (a
+    `JMP` slot, a plain symbol), but librtl's name rule made it a CALL
+    one. `librtl.isJSBEntry` now lists it.
+  - **Activation.** `machine.Emulated` is false for a library
+    `rtlimage` has, and LIBRTL left `runtimeLibraries`. The locator then
+    finds SYS$SHARE:LIBRTL.EXE (sysvol's copy) or the copy built into
+    govax. STARTUP.COM installs it first, `/OPEN/HEADER_RESIDENT/SHARED`,
+    so WHAT, installed with privileges, may use it.
+  - **LINK** (B.9, revised above): `rtlFileSource` wraps govax's tables
+    and `asVMSImage` describes the file as VMS's. Every link oracle,
+    and the committed images, are unchanged.
+  - **B.12, the condition in the library.** `Environment.inLibrary` is
+    set while XFC$RTLSHIM or XFC$RTLJSB runs a routine. SignalFailure (a
+    routine's own failure, never LIB$SIGNAL's condition) then raises
+    the condition at the stub's XFC:
+    - a CALL entry in the stub's frame, so the caller's handler sees
+      depth 1;
+    - a JSB entry in its caller's frame.
+
+    `TestLibrtlConditionInLibrary` checks LIB$ADAWI's access violation:
+    depth 1, the PC in LIBRTL. MTH$'s two frames are subtask 7's.
+  - **The test fallout:**
+    - LIB$FIND_IMAGE_SYMBOL's census (lib158) is held to VMS's exactly
+      for LIBRTL, distances included, as the vector is now VMS's.
+      LIB158F's image list starts with LIBRTL.
+    - The mapped-image tests count the libraries' sections too.
+    - The two missing-routine tracebacks start with a blank row at a
+      LIBRTL PC. In the JSB case START's row is gone: the condition is
+      in START's frame, at the library's PC, as on VMS.
+    - The four goldens of runs on VMS's FORRTL.EXE (for83e, for83g,
+      nml80e, for114x) were rewritten with their `_WRITE` variables.
+      Every change is an address that moved up by LIBRTL's pages, or a
+      traceback PC now in LIBRTL rather than the S0 stubs. They move
+      again whenever an image ahead of FORRTL changes size.
+    - Tests of the locator, LINK's sources, and builtinimage name
+      FORRTL where they meant "a library govax stands for".
+  - **`TestSystemLIBRTL`**, on a system volume:
+    - LIBRTL comes from SYS$SHARE;
+    - BUILDLIBRTL makes version 2, the committed image but for its
+      times, and installs it in version 1's place;
+    - a routine a site adds (LIB$SITE_HELLO, VAX code at `^XC10`) is
+      built in, found by LINK in the file, and called.
+  - `go test ./...` passes.
+
 ## Where things stand
 
-- **Next, subtask 5:** LIBRTL.EXE end to end.
+- **Next, subtask 6:** LIBRTL2.EXE.
+- **For subtask 12:** `sharedName` still answers from govax's tables,
+  not the loaded image's GST. They agree for LIBRTL, but an alias is
+  named by govax's name (OTS$CVTDP_R9), not VMS's GST's.
+- **For subtask 12 or 14:** the four FORRTL goldens hold absolute
+  addresses inside FORRTL. Masking them by their offset in FORRTL would
+  save rewriting them each time a library ahead of it changes size.
 - **For subtask 12:** govax's debugger SHOW CALLS, in a routine that
   LIB$CALLG (kernel.asm's, in S0) called, shows only that routine's
   frame (the dry run's D03). Check it once LIB$CALLG is in LIBRTL.EXE.

@@ -9,6 +9,7 @@ import (
 	"github.com/tucats/govax/internal/builtinimage"
 	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/rtlimage"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -42,9 +43,15 @@ func (m *Machine) FindShareableImage(name string) (rms.FoundImage, error) {
 
 // Emulated reports whether govax stands for the shareable image name:
 // some entry of ShimTable is in it, or it is one of VMS's run-time
-// libraries (runtimeLibraries).
+// libraries (runtimeLibraries). A library govax has an image of
+// (internal/rtlimage) isn't: the locator finds its file, in SYS$SHARE or
+// built into govax, as it finds any other.
 func Emulated(name string) bool {
-	name = strings.ToUpper(name)
+	name = strings.ToUpper(strings.TrimSpace(name))
+
+	if _, ok := rtlimage.Find(name); ok {
+		return false
+	}
 
 	if runtimeLibraries[name] {
 		return true
@@ -60,8 +67,8 @@ func Emulated(name string) bool {
 }
 
 // runtimeLibraries are VMS's run-time libraries, the shareable images in
-// SYS$SHARE that DIGITAL's compilers' programs use: govax stands for each
-// as it does for LIBRTL, its routines that no shim stands for resolving
+// SYS$SHARE that DIGITAL's compilers' programs use, that govax has no
+// image of: govax stands for each, its routines that no shim stands for resolving
 // to a stub that signals NOTIMPL (resolveFixupTarget). A DEC C program names MTHRTL
 // and CMA$TIS_SHR whether or not it calls them (testdata/exe's
 // simple.exe), so a missing file of one of these can't stop activation
@@ -70,7 +77,7 @@ func Emulated(name string) bool {
 var runtimeLibraries = map[string]bool{
 	"BASRTL": true, "BASRTL2": true, "CMA$RTL": true, "CMA$OPEN_RTL": true,
 	"CMA$TIS_SHR": true, "COBRTL": true, "DECC$SHR": true, "DPML$SHR": true,
-	"FORRTL": true, "FORRTL2": true, "LIBRTL": true, "LIBRTL2": true,
+	"FORRTL": true, "FORRTL2": true, "LIBRTL2": true,
 	"MTHRTL": true, "PASRTL": true, "PLIRTL": true, "UVMTHRTL": true,
 	"VAXCRTL": true, "VAXCRTLG": true, "VMTHRTL": true,
 	// SECURESHR's protected image, which a program VMS 7.1's LINK linked

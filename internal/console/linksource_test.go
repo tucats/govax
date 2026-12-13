@@ -251,9 +251,11 @@ func TestLink_libraryDirectory(t *testing.T) {
 	}
 }
 
-// TestLink_libraryMissingImage has IMAGELIB.OLB but no shareable images.
-// LIB$PUT_OUTPUT's offset comes from its shim; a routine in an image with
-// no file and no shim is an error naming the image.
+// TestLink_libraryMissingImage has IMAGELIB.OLB but no shareable images
+// in the host directory. LIB$PUT_OUTPUT comes from LIBRTL.EXE built into
+// govax, described as VMS's LINK saw VMS's, so the image is /NOSYSLIB's; a
+// routine in an image with no file and no shim is an error naming the
+// image.
 func TestLink_libraryMissingImage(t *testing.T) {
 	if testproc.Isolate(t) {
 		return

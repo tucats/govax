@@ -71,6 +71,10 @@ const (
 	frameSavedRegs = 20
 )
 
+// xfcLength is the length of an XFC instruction with its selector byte,
+// as the libraries' stubs write it (RTLSHIM.MAR's .BYTE ^XFC,selector).
+const xfcLength = 2
+
 // signal starts dispatching the condition described by argv, the
 // argument list of a LIB$SIGNAL or LIB$STOP call, whose stub is running.
 // It returns 0 for R0: the XFC handler stores that before execution goes
@@ -83,7 +87,20 @@ const (
 // is r0: what the call returns if a handler continues the condition, for
 // LIB$SIGNAL the caller's own R0 (Signal), and for a routine that signals
 // its own failure its status.
-func (env *Environment) signal(kind signalKind, argv []uint32, r0 uint32) (uint32, error) {
+//
+// failure says the routine signals its own failure (SignalFailure), as
+// VMS's routine's own instruction would fault. When its library's image
+// reached it (Environment.inLibrary), the condition is raised in the
+// library, as VMS raises it in its own library's code
+// (docs/planning/PHASE-175 - RTL images.md, B.12): the signal array's PC
+// is the stub's XFC, and a routine called with CALLS or CALLG has its
+// stub's frame for the condition's, one below its caller's, so the
+// caller's handler sees depth 1. A routine reached by JSB has no frame:
+// the condition is its caller's frame's, at depth 0, the PC still the
+// library's. LIB$SIGNAL's own condition, and a failure of a routine
+// reached through govax's stubs in system space, are the caller's, as
+// above.
+func (env *Environment) signal(kind signalKind, argv []uint32, r0 uint32, failure bool) (uint32, error) {
 	c := env.cpu
 	name := "LIB$SIGNAL"
 
@@ -116,6 +133,16 @@ func (env *Environment) signal(kind signalKind, argv []uint32, r0 uint32) (uint3
 	}
 
 	psl := c.PSL()&^0xFFFF | registers.PSL(maskPSW&0xFFFF)
+	conditionSP := env.spAfterReturn(fp, maskPSW, resumeSP)
+
+	inLibrary := failure && env.inLibrary
+	if inLibrary {
+		// The condition happened at the stub's XFC, two bytes before
+		// the instruction PC points to (the stub's RET or RSB), with
+		// the stack as it is there.
+		returnPC, psl, conditionSP = c.GPR(registers.PC)-xfcLength, c.PSL(), c.GPR(registers.SP)
+	}
+
 	sig = append(sig, returnPC, uint32(psl))
 
 	d := &conditionDispatch{
@@ -124,7 +151,7 @@ func (env *Environment) signal(kind signalKind, argv []uint32, r0 uint32) (uint3
 		resumeFP:    fp,
 		resumePC:    c.GPR(registers.PC),
 		resumePSL:   c.PSL(),
-		conditionSP: env.spAfterReturn(fp, maskPSW, resumeSP),
+		conditionSP: conditionSP,
 	}
 
 	if !env.startDispatch(d, sig, r0, c.GPR(registers.R1)) {
@@ -141,7 +168,7 @@ func (env *Environment) signal(kind signalKind, argv []uint32, r0 uint32) (uint3
 	// earlier condition happened in, and call it for its own condition
 	// until the stack ran out.
 	d.startFP, d.fp = callerFP, callerFP
-	if !env.jsbCall && returnPC == srchandlerAddr {
+	if !env.jsbCall && (inLibrary || returnPC == srchandlerAddr) {
 		d.startFP, d.fp = fp, fp
 	}
 

@@ -13,7 +13,7 @@
  a7=00000000
  a8=05FA8052
  a9=00000000
- a10=00008292
+ a10=00009E92
  a11=03C00000
 %FOR-F-FLOCONFAI, floating point conversion failed
   unit 10  file DUA1:[000000]X1.DAT;1
@@ -34,7 +34,7 @@
  a7=00000000
  a8=05FA8032
  a9=00000000
- a10=00008292
+ a10=00009E92
  a11=03C00000
 %FOR-F-FLOCONFAI, floating point conversion failed
   unit 10  file DUA1:[000000]X1.DAT;2
@@ -51,7 +51,7 @@
  a5=0000091C
  a6=0001827A
  a7=00000000
- a8=00008292
+ a8=00009E92
  a9=03C00000
 %FOR-F-ENDDURREA, end-of-file during read
   unit 10  file DUA1:[000000]X1.DAT;2
@@ -72,7 +72,7 @@
  a7=00000000
  a8=05FA804A
  a9=00000000
- a10=00008292
+ a10=00009E92
  a11=03C00000
 %FOR-F-FLOCONFAI, floating point conversion failed
   unit 10  file DUA1:[000000]X1.DAT;3
@@ -95,7 +95,7 @@
  a7=00000000
  a8=05FA8032
  a9=00000000
- a10=00008292
+ a10=00009E92
  a11=03C00000
 %FOR-F-FLOCONFAI, floating point conversion failed
   unit 10  file DUA1:[000000]X1.DAT;4
@@ -119,7 +119,7 @@
  a7=00000000
  a8=05FA8052
  a9=00000000
- a10=00008292
+ a10=00009E92
  a11=03C00000
 %FOR-F-FLOCONFAI, floating point conversion failed
   unit 10  file DUA1:[000000]X1.DAT;5

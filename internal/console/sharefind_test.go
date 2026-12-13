@@ -112,8 +112,10 @@ func shareFindRunMain(t *testing.T, d *Dispatcher, c *Console, buf *bytes.Buffer
 			file = icb.Spec.Name
 		}
 
-		if icb.Name == "LIBRTL" {
-			t.Error("LIBRTL was loaded from a file; its shims stand for it")
+		// No volume here has LIBRTL.EXE, so it is the copy built into
+		// govax (docs/planning/PHASE-175 - RTL images.md).
+		if icb.Name == "LIBRTL" && icb.Spec.Name != rms.BuiltinSpec("LIBRTL") {
+			t.Errorf("LIBRTL was loaded from %s, want the copy built into govax", icb.Spec.Name)
 		}
 	}
 
@@ -208,27 +210,36 @@ func TestFindShareableImageAtRun(t *testing.T) {
 	}
 }
 
-// TestFindShareableImageEmulated: govax's shims stand for LIBRTL (and
-// for VMS's other run-time libraries) unless a logical name of its name
-// is defined (question 1's answer); a user's image that is nowhere is
-// an ImageNotFoundError with the specification RMS tried.
+// TestFindShareableImageEmulated: govax's shims stand for VMS's run-time
+// libraries it has no image of (FORRTL) unless a logical name of its name
+// is defined (question 1's answer); a library govax has an image of
+// (LIBRTL, docs/planning/PHASE-175 - RTL images.md) is found as a file,
+// here the copy built into govax, as no volume has one; a user's image
+// that is nowhere is an ImageNotFoundError with the specification RMS
+// tried.
 func TestFindShareableImageEmulated(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
 	}
 	d, c, _ := shareFindConsole(t, false)
 
-	for _, name := range []string{"LIBRTL", "librtl", "MTHRTL", "DECC$SHR"} {
+	for _, name := range []string{"FORRTL", "forrtl", "PASRTL"} {
 		if found, err := c.FindShareableImage(name); err != nil || !found.Emulated {
 			t.Errorf("%s: %+v, %v; want govax's shims", name, found, err)
 		}
 	}
 
-	shareFindRun(t, d, "DEFINE LIBRTL DUA1:[000000]SHR1.EXE")
+	for _, name := range []string{"LIBRTL", "librtl"} {
+		if found, err := c.FindShareableImage(name); err != nil || found.Emulated || found.Builtin == nil {
+			t.Errorf("%s: %v, %v; want the image built into govax", name, found.Location, err)
+		}
+	}
 
-	found, err := c.FindShareableImage("LIBRTL")
+	shareFindRun(t, d, "DEFINE FORRTL DUA1:[000000]SHR1.EXE")
+
+	found, err := c.FindShareableImage("FORRTL")
 	if err != nil || found.Emulated || found.Location.Name != "DUA1:[000000]SHR1.EXE;1" {
-		t.Errorf("LIBRTL with its logical name: %+v, %v", found, err)
+		t.Errorf("FORRTL with its logical name: %v, %v", found.Location, err)
 	}
 
 	_, err = c.FindShareableImage("NOSUCH")
@@ -267,7 +278,9 @@ func absPath(t *testing.T, path string) string {
 
 // TestLinkImageLocator: LINK finds a shareable image as RUN does, but
 // reads a file even for an image govax's shims stand for, and is told
-// when there's none (openSharedImage then uses govax's own tables).
+// when there's none (openSharedImage then uses govax's own tables). A
+// library govax has an image of, LIBRTL, is the copy built into govax
+// when no volume has one.
 func TestLinkImageLocator(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -285,13 +298,17 @@ func TestLinkImageLocator(t *testing.T) {
 	}
 
 	var notFound *rms.ImageNotFoundError
-	if _, err := locator.Find("LIBRTL"); !errors.As(err, &notFound) || notFound.Spec != "DUA2:[SYSLIB]LIBRTL.EXE;" {
-		t.Errorf("LIBRTL: %v, want its file not found", err)
+	if _, err := locator.Find("FORRTL"); !errors.As(err, &notFound) || notFound.Spec != "DUA2:[SYSLIB]FORRTL.EXE;" {
+		t.Errorf("FORRTL: %v, want its file not found", err)
+	}
+
+	if found, err := locator.Find("LIBRTL"); err != nil || found.Builtin == nil {
+		t.Errorf("LIBRTL: %v, %v; want the image built into govax", found.Location, err)
 	}
 
 	shareFindRun(t, d, "DEFINE LIBRTL DUA2:[SYSLIB]SHR1.EXE")
 
 	if found, err := locator.Find("LIBRTL"); err != nil || found.Location.Name != "DUA2:[SYSLIB]SHR1.EXE;1" {
-		t.Errorf("LIBRTL through its logical name: %+v, %v", found, err)
+		t.Errorf("LIBRTL through its logical name: %v, %v", found.Location, err)
 	}
 }
