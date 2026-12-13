@@ -1,7 +1,8 @@
 # Phase 177 — connections
 
 **Status:** planned 2026-12-13 (subtask 1, this doc), from Phase 176's
-Part D outline. Part B's decisions await the author's confirmation.
+Part D outline. The author confirmed Part B the same day, Decisions 3,
+5, 10, and 11 as recommended (the progress log).
 "Where things stand", after the progress log, is the follow-up list.
 
 Phase 176 made the script language; Phase 177 makes the way a script
@@ -180,8 +181,8 @@ doesn't exist yet):
 
 ## Part B — decisions
 
-Recommendations, for the author's confirmation; the ones that most
-shape the phase are marked **(to confirm)**.
+Recommendations; the four that most shape the phase were put to the
+author and are marked confirmed.
 
 **1. A connection is a file of the script language** (Part D's item 1).
 `NAME.connection` holds one block:
@@ -248,7 +249,7 @@ when nothing is configured: its transport is the person's shell
 INTERACT ("connect to VMS as you like, then press Ctrl/\ at
 `Username:`"), its DISCONNECT an INTERACT ("leave VMS as you like, then
 press Ctrl/\"). So a run with no configuration behaves as today's
-probes do, with the person at both ends. **(to confirm)**
+probes do, with the person at both ends. **(Confirmed 2026-12-13.)**
 
 **4. `--command` stays**, as an ad-hoc connection: TRANSPORT COMMAND
 with no CONNECT or DISCONNECT, the script starting at once and the
@@ -273,7 +274,7 @@ account the run's LOGINs name. With no terminal to ask at (standard
 input not a terminal), a run that logs in is refused before it starts:
 `%GOVAX-F-SCRIPTSEL`-like, "the run logs in as SYSTEM and no one is at
 a terminal to give its password". No environment variable, no file, no
-option carries a password. **(to confirm)**
+option carries a password. **(Confirmed 2026-12-13.)**
 
 **6. A password is typed only by a login dialog.** `TYPE PASSWORD
 account` types the account's password and a Return, and is allowed only
@@ -328,15 +329,14 @@ the records alone (every `<NUL>$ ` and its context, every output line's
 start), written as the terminal driver's, and every expected output
 that changes updated in the same subtask. The entry in DEVIATIONS.md
 moves to DEVIATIONS-RESOLVED.md, and Phase 166's "DCL's prompt after
-EDT" normalizing goes. **(to confirm: the change touches many expected
-outputs)**
+EDT" normalizing goes. **(Confirmed 2026-12-13.)**
 
 **11. The author's simh connection shuts VMS down** with SYSMAN's
 `SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0` (A.4), not SHUTDOWN.COM's
 dialog, and then leaves simh as the probe shows it must (Ctrl/E if the
 VAX doesn't halt, `EXIT` at `sim>`, simh's end waited for). Phase 176
 noted it does this at each run's end unless the author would rather
-not. **(to confirm)**
+not. **(Confirmed 2026-12-13.)**
 
 **12. Several terminals stay a candidate** (A.7).
 
@@ -395,12 +395,18 @@ not. **(to confirm)**
   the two unconfirmed prompts, LOGIN ending the scripts' opening, the
   author's simh shutting down) are Decisions 10, 7, and 11 and A.6.
 
+- The author's answers (2026-12-13): Decision 3, the `manual`
+  connection (the person's shell) as the default; Decision 5,
+  passwords asked at the run's start and a run that logs in refused
+  with no terminal; Decision 10, the prompt fixed in this phase;
+  Decision 11, the simh connection shutting down with SYSMAN's SHUTDOWN
+  NODE. All as recommended.
+
 ## Where things stand
 
-- Next: the author's answers on Part B (Decisions 3, 5, 10, and 11 are
-  marked), then subtask 2, the probe, which needs the author at the
-  simh VAX. Subtasks 3 (the prompt) and 4 (credentials) don't depend on
-  the probe and can come first if the author would rather.
+- Next: subtask 2, the probe, which needs the author at the simh VAX.
+  Subtasks 3 (the prompt) and 4 (credentials) don't depend on the probe
+  and can come first if the author would rather.
 - Candidates noted, not planned: several terminals in one script; LOGIN
   of a second account at govax's console from a script; a telnet client
   inside govax; a password store between runs (the keychain).
