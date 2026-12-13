@@ -1,0 +1,524 @@
+# Phase 175 — the run-time libraries as images in SYS$SHARE
+
+**Status:** planned 2026-12-13, from the author's request below. Part A
+(a first survey), Part B (proposed decisions), the open questions, and
+Part C (subtasks) were written 2026-12-13, for the author's review before
+any work starts. Subtask 1 finishes the survey and writes the probe.
+
+"Where things stand", after the progress log, will be the follow-up
+list.
+
+The author's request (2026-12-13): build a "real" LIBRTL.EXE and
+MTHRTL.EXE that live in SYS$SHARE: and can be linked against. These are
+real VMS shareable images, but each entry point's implementation uses an
+XFC to jump back into the Go code that implements it. An exception raised
+in a library routine, even in the Go code, is reported as being in
+LIBRTL (or MTHRTL). Over time some routines may move from Go to native
+VAX code, at the source level of these libraries. Don't start on the
+implementation until the plan is agreed; subtask 1 may be a fuller
+survey, with a probe of the simh VAX or a look at the RTL files of the
+VMS system disk at hand.
+
+What the author added the same day, while the plan was being written:
+
+- "If the 'real' VMS doesn't provide any module or routine data in the
+  default shareable images for LIBRTL and MTHRTL, then we don't have to
+  either -- the goal is to look as much like VMS as practical."
+- "The size of the resulting RTL images does not have to match VMS's
+  size since ours will initially be much smaller having only essentially
+  shim code. It will grow over time as more things are migrated to be
+  'VAX native' but that is a future phase."
+- "Ideally, the sources for the RTLs would be somewhere in the examples
+  or sources directories, and could be rebuilt by the user. They might
+  include a macro that defines shims, so the library initially is mostly
+  shims but the user can see the structure. We'd modify that source over
+  time as more of the RTL migrates to VAX native code in the future."
+- "I would love it to have all the emulated libraries (LBRSHR, host file
+  access, etc.) get the same treatment in this phase, since you will have
+  worked out the pattern for them and it should be straightforward to add
+  the whole suite of emulated RTLs."
+
+This phase is PLAN.md's candidate phase "The RTLs as images in
+SYS$SHARE" (discussed 2026-12-09, at Phase 159).
+
+## Goal
+
+Each run-time library govax carries out in Go is a shareable image in
+SYS$SHARE, linked by govax's MACRO and LINK from MACRO-32 sources:
+
+| Image | Its routines in Go | Its offsets from |
+| --- | --- | --- |
+| LIBRTL.EXE | `internal/librtl` | VMS 7.3's vector (`vmsdef.ImageSymbols`) |
+| LIBRTL2.EXE | `internal/librtl` | VMS 7.3's |
+| MTHRTL.EXE | `internal/mthrtl` | VMS 7.3's |
+| LBRSHR.EXE | `internal/lbrrtl` | VMS 7.3's |
+| SECURESHR.EXE (and SECURESHRP.EXE) | `internal/securertl` | VMS 7.1's map and the shims' rows |
+| HFSRTL.EXE | `internal/hfsrtl` | govax's own vector |
+| DECC$SHR.EXE, CMA$TIS_SHR.EXE (Q.1) | `corevms.CRTLLinks`, kernel.asm | kernel.asm's rows only |
+
+The images are built by `go generate` and committed, as FTNRTL, PLIGRTL,
+and DCLSHR are. They are built into govax for a run with no system
+volume, installed by STARTUP.COM, and shipped with their sources in
+SYS$SOURCES with a build procedure each, so a user can read and rebuild
+them.
+
+Each transfer vector entry is at the library's fixed offset. Behind an
+entry is either a short VAX routine whose XFC runs the Go code that
+carries the routine out today, written with a shim macro the sources
+share, or the routine in VAX code (LIB$CALLG, and DECC$SHR's routines
+in kernel.asm).
+
+A program's references to these libraries resolve to the images, mapped
+in its P0 space as VMS maps them, not to stubs in a system-space page.
+So:
+
+- a condition raised in a library routine, by its own instruction or by
+  its Go code, has a PC in the library's pages;
+- the traceback, SHOW CALLS, and SHOW IMAGE show it as VMS shows a frame
+  in VMS's library;
+- LINK, LIB$FIND_IMAGE_SYMBOL, DIRECTORY, ANALYZE/IMAGE, and INSTALL see
+  a file;
+- a routine moves from Go to VAX code by editing the library's source,
+  with no change to a program linked against it.
+
+The libraries govax only *stands for* (BASRTL, COBRTL, FORRTL, PASRTL,
+PLIRTL, VAXCRTL, DPML$SHR, CMA$RTL, UVMTHRTL, VMTHRTL, ...) have no
+routines in govax to put behind a vector. They stay as they are: a
+reference to one resolves to a stub that signals NOTIMPL
+(`machine/unresolved.go`). So does the console's pseudo-image EVAX
+(EXE$INPUT).
+
+## Part A — the survey (first pass, 2026-12-13)
+
+### A.1 How a program reaches an emulated library today
+
+- **No file.** The libraries in `machine`'s `runtimeLibraries` and in
+  `ShimTable` are *emulated* (`machine.Emulated`).
+  `rms.ImageLocator.Find` returns `Emulated: true` for one before it
+  looks at any volume, unless a logical name defines the image's name.
+  So a LIBRTL.EXE placed in SYS$SHARE is never activated today; a
+  logical name is the only way to run VMS's own LIBRTL
+  (FORTRAN-INTERNALS.md: "VMS's LIBRTL runs").
+- **Stubs in S0.** `machine.EnsureShims` writes one 12-byte stub per
+  routine in a system-space page and its S0 overflow:
+  - a CALL routine's stub is `.WORD 0; MOVL I^#code,R0; XFC #XFC$SHIM; RET`;
+  - a JSB routine's is `PUSHL I^#code; XFC #XFC$JSBSHIM; RSB`;
+  - LIB$SIGNAL's and LIB$STOP's (`CallerR0Stub`) push R0 first.
+
+  It also copies each data entry (LIB$AB_UPCASE and the other tables)
+  into S0, and resolves a code-0 row to its kernel.asm routine (LIB$CALLG
+  at LIBRTL's `^X810`; DECC$MAIN, DECC$EXIT, DECC$STRLEN, and others;
+  CMA$TIS_ERRNO_GET_ADDR). Each gets the symbol `SHIM$<image>_<offset>`.
+  The activator's fixup of a G^ cell for an image plus an offset lands
+  on that symbol.
+- **Codes.** A shim code is a `corevms.ShimTable` key:
+  - LIBRTL's routines count up from 1, its missing routines from 1000
+    (CALL) and 2000 (JSB);
+  - EXE$TRACEBACK is 3000;
+  - MTHRTL's base is 4000, LBRRTL's 5000, SECURERTL's 6000, and HFSRTL's
+    7000, each code its base plus the entry's offset;
+  - the C library's (`CRTLLinks`) are small numbers that kernel.asm's
+    `.shim` table shares.
+
+  No file records a code today; only Go knows them.
+- **XFC.** `cpu/xfc.go`: `XFC$SHIM` (`^X7D`) and `XFC$JSBSHIM` (`^X05`)
+  look the code up in the process's shim table and run the Go function
+  with the argument list, or with the registers for a JSB shim. A shim
+  that calls back into the program runs on a goroutine of its own
+  (`callsBack`, `Environment.Callback`), and one may end with a tail
+  call (`CallRequest.Tail`). XFC doesn't check where its PC is, so an
+  XFC in P0 user code works as one in S0 does. The cost is unchanged:
+  any program can already run `XFC #XFC$SHIM` with any code.
+- **A vector already exists once.** A link with `BASE=` that placed
+  LIBRTL (testdata/link68's EXE1) gets a synthesized transfer vector
+  (`machine.placeEmulated`): demand-zero pages with an entry mask and a
+  `JMP` to the S0 stub at each routine's offset, and each table's
+  contents.
+- **LINK** (`dclcmd/linksource.go`) takes a library's symbols from
+  IMAGELIB.OLB plus the image file's GST, if VMS's libraries are at hand.
+  Otherwise it uses govax's tables: `vmsdef.ImageSymbols` and
+  `vmsdef.SharedImages`, captured from VMS 7.3's LIBRTL, LIBRTL2,
+  MTHRTL, LBRSHR, and CRFSHR; `vmsdef.KnownImages` (SECURESHR and
+  SECURESHRP, from VMS 7.1's map); and the shim rows for an image not
+  captured (DECC$SHR, HFSRTL: by name only, any ident). The committed
+  RTL builds (`internal/rtlbuild`) link `/NOSYSLIB` against those
+  tables.
+- **Traceback** (`machine.go`'s `sys.TraceName`) already leaves a PC in
+  S0 or in a secondary image unnamed, as VMS 7.1's traceback leaves a
+  frame in its run-time libraries unnamed. In testdata/for80's VMS log,
+  FORRTL's and LIBRTL's frames show only their PCs:
+
+  ```
+                                                             0002AC92  0002AC92
+                                                             0002AB8F  0002AB8F
+  FOR80E          PART_A                                     00000025  00000425
+  ```
+
+  A Go shim's condition today has a PC in S0 (`8000xxxx`), which no VMS
+  frame in a library ever has.
+- **The debugger** names an address in a shareable image without
+  symbols `SHARE$name+offset` (`sharedSymbolizer`, after VMS's
+  `SHARE$MTHRTL+3000` in testdata/legacy72's log), and names a SHIM$
+  stub by its routine.
+- **LIB$FIND_IMAGE_SYMBOL** of an emulated image (`imagesymbol.go`)
+  returns each routine's stub address. Phase 158 marked as unconfirmed
+  that the distances between symbols aren't VMS's.
+- **Installed images.** STARTUP.COM installs SYS$SHARE:FTNRTL, PLIGRTL,
+  and DCLSHR `/OPEN/SHARED/HEADER_RESIDENT`. A privileged main image may
+  use only known images; `findShareable` counts emulated and built-in
+  images as known (Phase 159, V.9).
+- **Sources on the system volume.** SYS$SOURCES (`[SYSTEM.SOURCES]`)
+  already holds FTNRTL's, PLIGRTL's, the kernel's, and STARLET's
+  sources. BUILDFTN.COM rebuilds FTNRTL.EXE from them into SYS$SHARE,
+  where RUN and LINK find it before the built-in copy.
+
+### A.2 What VMS's images are (from the tables govax holds)
+
+| Image | Pages | Ident | Match | Universal symbols | JSB-style names |
+| --- | --- | --- | --- | --- | --- |
+| LIBRTL | 264 | 1, 14 | LEQUAL | 305, offsets 0 to `^XC00` | about 40 (`_Rn`, `DXDX6`) |
+| LIBRTL2 | 66 | 1, 12 | LEQUAL | 17 | |
+| MTHRTL | 337 | 129, `^X800D` | LEQUAL | 404 names for 402 entries | 153 (`_Rn`) |
+| LBRSHR | 1 | 2, 9 | LEQUAL | 77 | |
+| SECURESHR | 2 (6 sections) | 1, 2 | LEQUAL | the shims' rows only | |
+| SECURESHRP | protected, 8 sections | | | (none known) | |
+
+- LIBRTL's GST defines no `LIB$_` condition values; they come from
+  STARLET. So the GST is routines and data only. Whether LBRSHR's
+  `LBR$_` values are in its GST is a survey question (A.5).
+- A data table can sit inside the vector's range: LIB$AB_ASC_EBC is at
+  LIBRTL's offset 0, and LIBRTL2's tables are at `^X100` to `^XA00`. The
+  vector isn't a plain run of 8-byte slots, so each offset's form (CALL,
+  JSB, data, unused) is a survey question.
+- govax adds one entry past VMS's last, LIB$GET_LOGICAL at LIBRTL's
+  `^XC08` (`vmsdef.GovaxImageSymbols`; DEVIATIONS.md).
+- Of LIBRTL's and LIBRTL2's entries, 49 have no Go routine (Phase 158);
+  a call to one signals `GOVAX-E-NOTIMPL`.
+- govax knows SECURESHR's offsets only for the routines its shims carry
+  out, and DECC$SHR's and CMA$TIS_SHR's only for kernel.asm's rows. VMS
+  7.3's whole vector for each isn't captured (Q.1, Q.6).
+
+### A.3 What changes, and the risks
+
+- **P0 layout.** The libraries' pages join every image's P0 space,
+  after the main image, in VMS 7.1's order (testdata/link68's R1: the
+  list's last image first). Each address above them moves by their size:
+  the heap, `$EXPREG`, LIB$GET_VM's blocks, JPI$_FREP0VA. The new
+  addresses match neither VMS's (264 and 337 pages of VMS's own) nor
+  today's (none). Oracles that compare such addresses with VMS's logs,
+  and govax's own expected outputs, move. This is the main risk, as the
+  candidate note said. Subtask 1 measures it before any image exists
+  (A.5 item 6).
+- **LINK's maps.** With a file to read, LINK writes the file's ident and
+  page count into the images it links. The ident is VMS's (B.6); the
+  page count is ours. A map that lists a library's pages, or an oracle
+  that compares one with VMS's, differs there. By the author's
+  clarification this is an accepted difference, listed with its reason.
+- **Images linked on VMS** name each library with VMS's ident and page
+  count. The activator maps the file it finds, so only the ident check
+  (LEQUAL against our ident) has to pass. Subtask 1 checks that nothing
+  in the activator relies on the linked page count for an image that
+  isn't based.
+- **Our images run only on govax.** On a real VAX, an XFC whose
+  selector has no microcode behind it faults (`SS$_OPCCUS`). A govax
+  LIBRTL.EXE copied to a VMS system would break every program, so the
+  documentation, and each build procedure's header, must say so.
+- **Speed.** A call costs one more instruction, the vector's `JMP`. RUN
+  maps two to four more images for most programs. Subtask 1 takes a
+  baseline.
+
+### A.4 The traceback, by the author's rule
+
+VMS's libraries are linked without traceback or debug records (to be
+confirmed by ANALYZE/IMAGE, A.5), and VMS's traceback shows their
+frames with blank module and routine columns. govax's will be the same:
+no DST, a GST of universal symbols only, and blank columns in the
+traceback. The PC is what reports the frame as the library's: it falls
+inside the library's own P0 pages, where VMS's would. A Go shim's
+condition carries the PC of the stub's XFC, which is in the library.
+The debugger names it by the nearest universal symbol, or
+`SHARE$LIBRTL+offset`, as it names VMS's.
+
+### A.5 Still to survey (subtask 1)
+
+1. **The images' structure.** Read structure only, from VMS 7.3's image
+   files (the ones `internal/vmsdef/gen` reads) and from ANALYZE/IMAGE of
+   VMS 7.1's on the simh VAX:
+   - the header (ident, match control, flags such as whether it was
+     linked with traceback, the INISHR flag);
+   - the image sections (how many, which are shared, writable, or
+     demand-zero, which protected);
+   - the GST and its order;
+   - each vector offset's form (`.MASK` and `JMP`, `JMP` alone, data,
+     or unused).
+
+   Never read the routines' code, by the rule that keeps VMS's FORRTL a
+   black box. Do this for every image of the Goal's table: SECURESHR,
+   SECURESHRP, DECC$SHR, and CMA$TIS_SHR too, where a file is at hand
+   (on the simh VAX if not among 7.3's).
+2. **VMS 7.1 against 7.3.** Compare the vectors and idents, so that an
+   image linked on the simh VAX runs against ours, and one linked
+   against ours runs there where it does today.
+3. **MTHRTL's file on VAX VMS 7.x:** MTHRTL.EXE itself, or a logical
+   name over UVMTHRTL or VMTHRTL; what SHOW IMAGE names.
+4. **The probe** (`testdata/rtl175`, scripted with ttprobe.py), on the
+   simh VAX:
+   - the traceback of a fault inside a LIB$ routine (LIB$MOVC3 given a
+     bad address);
+   - the traceback of a condition a routine signals itself (MTH$SQRT
+     of a negative number, MTH$_SQUROONEG);
+   - the traceback of a JSB routine's fault (an `MTH$..._R4` routine);
+   - the traceback of an error in an LBR$ routine;
+   - the PC and the condition's PC in the signal array, from a handler;
+   - the debugger's SHOW CALLS, EXAMINE/INSTRUCTION at the PC, and SHOW
+     IMAGE at a breakpoint inside a LIB$ call, with and without SET
+     IMAGE LIBRTL;
+   - where VMS 7.1 maps LIBRTL, MTHRTL, LBRSHR, and SECURESHR (and
+     SECURESHRP) for a program linked against them, and in what order;
+   - LIB$FIND_IMAGE_SYMBOL's values for two LIBRTL routines, whose
+     distance VMS's vector fixes;
+   - INSTALL LIST of the libraries.
+5. **govax's emulated branch, inventoried.** Everything that treats
+   these libraries as emulated, and what each becomes:
+   - `Emulated` and `runtimeLibraries`;
+   - `placeEmulated` (a based library);
+   - `sharedName`, `imagesymbol.go`'s emulated branch;
+   - LINK's `GovaxSymbols` and `vmsdef.KnownImages`;
+   - kernel.asm's `.shim` rows (the first table's, codes 1 to 40; the
+     code-0 rows);
+   - the console's own S0 stubs, which the interactive assembler's
+     programs call by name;
+   - the copying loader (no paging) beside the mapping one;
+   - Phase 159's known-image exception;
+   - tests that name `SHIM$` symbols.
+6. **The P0 spike** (throwaway, not committed). Make the activator
+   reserve, say, 16 pages for each library a program names, where the
+   images will go, and run the whole suite. The failing tests are the
+   fallout to plan for: VMS oracles whose addresses come nearer to or
+   further from VMS's, and govax's own expected outputs.
+7. **The system volume.** How a new file reaches an existing system
+   volume (FTNRTL.EXE's path through `sysvol`'s manifest), and what
+   happens when SYS$SHARE already holds a library file that isn't
+   govax's (Q.5).
+8. **A speed baseline:** the console suite's time and a call-heavy
+   program's instructions per second (docs/PERFORMANCE.md).
+
+## Part B — decisions (proposed, for the author's review)
+
+- **B.1 The images and where they live.**
+  - One package, `internal/rtlimage`, a leaf importing nothing of govax.
+    It holds every library's sources (`src/`), options files, and
+    images, the `go generate` build (`build/`, `mkrtl`), and a
+    `TestCommittedImage` for each image.
+  - `builtinimage.Images` gains a row per image, so a run with no system
+    volume still has them; `embedzip` gets a target.
+  - `sysvol` installs the images in SYS$LIBRARY (SYS$SHARE) with FTNRTL,
+    and STARTUP.COM installs each `/OPEN/SHARED/HEADER_RESIDENT`
+    (SECURESHRP `/PROTECTED`, if the survey says VMS installs it so).
+  - Each image leaves `runtimeLibraries` and `ShimTable`'s emulated set,
+    so the locator finds a file, a logical name first as for any image.
+    DEFINE LIBRTL to another file still works, VMS's own included.
+- **B.2 The vector.** One entry per offset, in the form the survey finds
+  for it:
+  - a CALL routine: `.TRANSFER name; .MASK name; JMP L^name+2`, as
+    FTN_VECTOR.MAR writes it;
+  - a JSB routine: `JMP L^name`, padded to its slot;
+  - a data entry: its table, at its offset.
+
+  An offset VMS leaves unnamed holds what the survey finds there.
+  govax's own entries follow VMS's last. The vector is a cluster of its
+  own, first, so it starts the image. Offsets never change; a new entry
+  goes at the end.
+- **B.3 The routine behind an entry.** For a routine in Go, a short
+  routine in the image body:
+  - a CALL routine: `.ENTRY name,^M<>; MOVL #key,R0; XFC #XFC$RTLSHIM;
+    RET`;
+  - a JSB routine: `PUSHL #key; XFC #XFC$RTLJSB; RSB`;
+  - LIB$SIGNAL and LIB$STOP push R0 first, as `CallerR0Stub` does.
+
+  The vector's `JMP` adds no call frame, so every frame rule holds as
+  today: LIB$ESTABLISH and LIB$REVERT on the caller's frame, LIB$SIGNAL's
+  PC, a callback's frames. For a routine in VAX code, the routine itself
+  is in the image. LIB$CALLG moves from kernel.asm into LIBRTL's source
+  in this phase, and DECC$SHR's kernel.asm routines into DECC$SHR's if
+  Q.1 includes it.
+- **B.4 What the XFC carries (Q.2).** The key is the entry's identity,
+  not a Go table index: the image's number (a constant govax defines per
+  library) in the high word, the vector offset in the low word. Two new
+  selectors, `XFC$RTLSHIM` and `XFC$RTLJSB`, look the key up in a
+  registry built from each package's `Links()` by library and offset,
+  then run the same dispatch as `XFC$SHIM` (shim table, callbacks, tail
+  calls). A key with no Go routine signals NOTIMPL, so the missing
+  routines need no codes. MTHRTL's, LBRRTL's, SECURERTL's, and HFSRTL's
+  codes are already base plus offset, so the key only makes that the
+  rule for all of them. The committed images then depend only on what
+  can never change (the offsets), and the Go codes stay free. The
+  alternative, the candidate note's: freeze today's codes in the images,
+  append-only, as HFSRTL's are.
+- **B.5 The traceback and debugger** (A.4): no traceback or debug
+  records (`/NOTRACEBACK`, no `/DEBUG`), and a GST of the universal
+  symbols only, matching VMS. The traceback's columns stay blank; the
+  PCs are the library's.
+- **B.6 Ident and match control.**
+  - VMS's libraries keep VMS's ident: LIBRTL 1,14; LIBRTL2 1,12; MTHRTL
+    129,`^X800D`; LBRSHR 2,9; SECURESHR 1,2; all LEQUAL. So an image
+    linked on VMS runs on govax's library, and one linked on govax names
+    the ident it names today.
+  - CLAUDE.md's "raise an RTL's GSMATCH minor id with each new entry"
+    doesn't apply to these; govax's own entries past VMS's vector stay
+    the existing exception (DEVIATIONS.md).
+  - HFSRTL is govax's own: its ident starts at 1,1 LEQUAL, and its minor
+    rises with each new entry, as FTNRTL's does.
+- **B.7 The sources, as the user sees them.** They ship in SYS$SOURCES,
+  beside FTNRTL's, and are the truth: written once in this phase
+  (possibly by a one-off generator that is not kept), then edited by
+  hand.
+  - `RTLSHIM.MAR` is a macro library source, built into
+    `SYS$SOURCES:RTLSHIM.MLB` by the build procedures with
+    LIBRARY/MACRO. It defines `$RTL_VECTOR` (a vector entry, by form),
+    `$RTL_SHIM` (a CALL routine carried out in Go), `$RTL_JSB_SHIM`, and
+    `$RTL_SHIM_R0`. Its comments explain what the XFC does, so a reader
+    sees how a library is mostly shims and what replacing one means.
+  - Each library has a few modules, named with its prefix as FTNRTL's
+    are (`LIB_VECTOR.MAR`, `LIB_SHIMS.MAR`, `LIB_TABLES.MAR`,
+    `LIB_CALLG.MAR`; `MTH_VECTOR.MAR`, `MTH_SHIMS.MAR`; `LBR_...`,
+    `SEC_...`, `HFS_...`). It also has an options file and a build
+    procedure (`BUILDLIBRTL.COM`, `BUILDMTHRTL.COM`, ...) whose header
+    says how to move a routine to VAX code, and that the image runs only
+    on govax.
+  - A shim is one line, `$RTL_SHIM LIB$GET_VM`. Moving a routine to VAX
+    code means replacing that line with the routine, deleting its Go
+    row, and rebuilding.
+  - Tests hold the sources to the Go side:
+    - every offset is in the vector, in its form;
+    - every entry has a shim or a native routine, not both;
+    - every Go routine has a shim, so none is left orphaned when one
+      moves to VAX code;
+    - each table is the Go table's bytes.
+- **B.8 Writable data.** LIBRTL's per-image state (event flag and LUN
+  pools, the timers' block) stays in Go (`Environment.ImageData`), as do
+  the other libraries'. The images have no writable section until a
+  native routine needs one, or the survey shows a VMS image's writable
+  section is part of what a program sees.
+- **B.9 LINK reads the file.** Once the locator finds a file, LINK
+  reads its GST and header, as VMS's LINK reads VMS's.
+  `vmsdef.ImageSymbols` stays for the images still emulated, and as the
+  source `rtlbuild`'s committed links use, so FTNRTL.EXE and the other
+  committed images don't change. Each oracle's list of differing cases
+  records the map differences of A.3.
+- **B.10 The S0 stubs stay for the console.** The console's assembler
+  programs and kernel.asm call routines through the console's own
+  symbols. Those stubs stay; no RUN image reaches them for a library
+  that has a file. `placeEmulated` and `unresolved.go` stay for the
+  libraries govax only stands for.
+- **B.11 One library end to end first.** LIBRTL goes all the way first:
+  sources, image, activation, LINK, the test fallout. The pattern is then
+  proven before the others follow, each a subtask of its own.
+
+## Open questions for the author
+
+- **Q.1 DECC$SHR and CMA$TIS_SHR?** govax carries about 35 C library
+  routines in Go and 8 in kernel.asm (DECC$MAIN, reached by JSB, among
+  them), at the offsets kernel.asm gives. VMS's whole DECC$SHR vector
+  (past `^X309C`) isn't captured, so an image would hold only the
+  offsets govax knows. An image linked on VMS that calls an offset we
+  don't hold would then fault in our vector, where today it gets
+  NOTIMPL. *Recommended:* include them if subtask 1 can capture VMS's
+  vectors (from 7.3's files or the simh VAX's ANALYZE/IMAGE), so every
+  offset gets an entry, NOTIMPL where govax has nothing. Otherwise leave
+  them emulated, with a follow-up.
+- **Q.2 The XFC key.** B.4's (image, offset) key with two new XFC
+  selectors, or today's shim codes frozen into the images?
+  *Recommended: the key.*
+- **Q.3 The bound on reading VMS's images.** A.5's item 1 reads only
+  structure from VMS 7.3's files and the simh VAX's ANALYZE/IMAGE
+  output: header, sections, GST, and each vector slot's form, never a
+  routine's code. *Is that the line you want?*
+- **Q.4 SECURESHRP.** Images VMS's LINK made name SECURESHRP in their
+  list. *Recommended:* a minimal protected image of that name with no
+  entries, so the name resolves to a file and nothing stays emulated for
+  SECURESHR's family, unless the survey shows a program reaches
+  something in it.
+- **Q.5 A SYS$SHARE that already has one of VMS's own files.** On a
+  system volume where someone copied VMS's own LIBRTL.EXE (say) into
+  SYS$SHARE, should `sysvol` leave it (VMS's then runs, as a logical name
+  would make it) or replace it? *Recommended: leave a file that isn't
+  govax's, and say so once at startup.* Subtask 1 checks what `sysvol`
+  does today.
+- **Q.6 The phase's size.** Six to eight images make this a large phase
+  (fourteen subtasks below). It stays one phase, as asked, with LIBRTL
+  done end to end first (B.11). *Is that order right, or would you
+  rather see MTHRTL follow LIBRTL before the smaller libraries?*
+
+## Part C — subtasks
+
+1. **The survey and the probe.** Write A.5's items 1–3 and 5–8 into Part
+   A. Write the probe (A.5 item 4) as `testdata/rtl175`, with its README
+   and a ttprobe.py script, for the author to run on the simh VAX. Revise
+   Part B by what the survey found.
+2. **The probe's answers.** Fold the VMS run into Part A (A.7, what the
+   probe settled) and Part B, and confirm the plan with the author.
+3. **Dispatch by key.** `XFC$RTLSHIM` and `XFC$RTLJSB` in `cpu/xfc.go`,
+   the registry by library and offset, and the NOTIMPL default, with Go
+   tests at the instruction level (no image yet).
+4. **The shared pieces.**
+   - `internal/rtlimage`: its build, embedding, and `TestCommittedImage`
+     harness.
+   - `RTLSHIM.MAR` and its macro library.
+   - The consistency-test harness (B.7), written once for every library.
+   - The `builtinimage`, `embedzip`, and `sysvol` plumbing.
+5. **LIBRTL.EXE, end to end.**
+   - Its sources, options file, image, and build procedure.
+   - LIB$CALLG moved from kernel.asm.
+   - LIBRTL out of the emulated set; STARTUP.COM's INSTALL line.
+   - LINK reading the file (B.9).
+   - The copying and mapping loaders, `imagesymbol.go`, and the
+     known-image rule.
+   - The test fallout A.5's spike measured, settled: expected outputs
+     updated, VMS oracles' differing cases listed with reasons.
+6. **LIBRTL2.EXE.** The same pattern, at its 17 offsets.
+7. **MTHRTL.EXE,** with its 153 JSB entries.
+8. **LBRSHR.EXE.**
+9. **SECURESHR.EXE and SECURESHRP.EXE** (Q.4).
+10. **HFSRTL.EXE,** govax's own ident (B.6).
+11. **DECC$SHR.EXE and CMA$TIS_SHR.EXE,** if Q.1 includes them, with
+    kernel.asm's routines moved into them. Otherwise the follow-up is
+    written.
+12. **The traceback, debugger, and image views,** held to the probe by
+    an oracle (`TestRTL175Oracle`): the blank traceback rows with library
+    PCs, SHOW CALLS, SHOW IMAGE, LIB$FIND_IMAGE_SYMBOL's distances,
+    ANALYZE/IMAGE, DIRECTORY, and INSTALL LIST of the files.
+13. **Documentation.**
+    - VAX-VMS-INTERNALS.md's account of how a program reaches a run-time
+      library.
+    - USERS-GUIDE.md: SYS$SHARE's and SYS$SOURCES' contents, LINK, RUN,
+      and a library rebuilt with its procedure.
+    - Each Go package's `doc.go`.
+    - CLAUDE.md's architecture map.
+    - DEVIATIONS.md (the images run only on govax; the page counts).
+14. **Close-out.**
+    - The speed compared with subtask 1's baseline.
+    - The whole suite.
+    - PLAN.md's summary; the candidate note marked done.
+    - The author's hands-on checklist:
+      - a program faulting in LIB$ and MTH$ routines at a terminal;
+      - the debugger in a LIB$ call;
+      - LIBRTL rebuilt with one routine moved to VAX code, through
+        BUILDLIBRTL.COM;
+      - an image linked on the simh VAX run on govax.
+
+## Progress log
+
+### 2026-12-13
+
+- The phase planned, from the author's request and the four messages
+  added while it was written (traceback columns as VMS's; the images'
+  size their own; sources in SYS$SOURCES with a shim macro, rebuildable;
+  every emulated library in scope). Part A's first pass, Part B's
+  proposals, the open questions, and Part C written for review. No code
+  changed.
+
+## Where things stand
+
+- Waiting for the author's answers to Q.1 to Q.6 and agreement on Part
+  C before subtask 1 starts.
