@@ -3,10 +3,12 @@
 **Status:** planned 2026-12-13, from the author's request below. Part A
 (the survey), Part B (decisions), and Part C (subtasks) written
 2026-12-13. The decisions marked **(to confirm)** wait for the author.
-This doc plans a program of two phases: Phase 176, the language, and
-Phase 177, a probe's lifecycle (targets, a clean shutdown, `govax
-probe`). Phase 177's subtasks are outlined here (Part D), and its own
-doc will be written when it starts.
+This doc plans a program of three phases: Phase 176, the language;
+Phase 177, connections (how a script reaches a VMS and leaves it,
+logging in and out with credentials held only in memory); and Phase
+178, running probes (`govax probe`, files to and from VMS, runs one
+after another, ttprobe.py retired). Phases 177 and 178 are outlined
+here (Part D), each to get its own doc when it starts.
 "Where things stand", after the progress log, is the follow-up list.
 
 The author's request (2026-12-13): review what govax's terminal scripts
@@ -32,6 +34,21 @@ effectively*. That guidance applies to the whole program: every
 construct, and the built-in library, is documented for a person
 writing their first script, not only for the next phase.
 
+The author added (2026-12-13), on reaching VMS: in this development
+environment VMS probes run on simh, which means booting VMS and shutting
+it down for each run, since its VMS isn't licensed for more than one
+login. A future developer may have a licensed VMS that allows logins,
+or a real VAX to reach by telnet. The design should not hard-code
+solutions that presume simh: *how you connect to VMS* and *how you
+disconnect from VMS* should be configurable, or left to the person at
+the start and end of a run. A developer should be able to configure
+this once so that automated scripts can run one after another. A
+mechanism where the script engine asks for a credential is acceptable,
+with the promise that it is held only in memory (ideally encrypted),
+only for as long as the engine runs, so that a script can log out and
+log in again as SYSTEM, or as another account, as it needs. Decision 17
+and Part D are written from this.
+
 ## Goal
 
 A script can say what it means once and use it everywhere. A probe's
@@ -48,17 +65,24 @@ loaded, so the whole script is still checked before anything boots, and
 can say what to do if its text doesn't come (`WAIT … ELSE …`), or branch
 on which of several texts came first (`WAIT FIRST`). A **`SYNC`**
 statement means "the output of the keys just typed is complete" on any
-terminal: `WAIT INPUT` on govax, and the prompt's text on simh. A probe
+terminal: `WAIT INPUT` on govax, and the prompt's text on a real VMS, however it is reached. A probe
 script written for VMS can then run on govax unchanged, and the oracles
 no longer need to rewrite it (`edt166Convert`).
 
-Phase 177 then gives a script a **target** (govax or simh), with the keys
-it must never type (simh's Ctrl/E), a `SHUTDOWN` statement that leaves
-the target cleanly (VMS shut down, simh told to exit), a `CLEANUP` block
-that runs even after a failure or Ctrl/C, and `govax probe DIR`, which
-runs a whole probe: the exchange volume built, simh started with it
-attached, the script, the shutdown, and the files copied back. With
-those, ttprobe.py is retired, and one tool drives both govax and VMS.
+A script never says how VMS is reached. Phase 177 adds **connections**:
+a developer's own description, written once, of how to reach a VMS and
+how to leave it. On the author's machine that means simh booted and VMS
+shut down; elsewhere it might be `telnet` to a real VAX and a LOGOUT, or
+it might be left to the person at both ends. A script says `LOGIN
+SYSTEM` and `LOGOUT`. The engine asks for each account's password once,
+at the start of a run, holds it encrypted in memory until it exits, and
+never writes it anywhere. A `CLEANUP` block runs even after a failure or
+Ctrl/C, and the connection's way of leaving runs last. Phase 178 then
+adds `govax probe DIR …`, which runs whole probes one after another
+through the configured connection: files sent to VMS and brought back
+by whatever means the connection has, the script, and the
+disconnection. With those, ttprobe.py is retired, and one tool drives
+govax and any VMS.
 
 ## Part A — the survey (2026-12-13)
 
@@ -241,14 +265,16 @@ whichever text comes first, and a declared recovery.
 
 ## Part B — decisions
 
-**1. Two phases.** Phase 176 is the language: blocks, cases,
+**1. Three phases.** Phase 176 is the language: blocks, cases,
 procedures, includes, expansion, the run-time constructs, case
 selection, `SYNC`, the lint, the built-in library, the documentation,
-and a corpus of scripts as tests. Phase 177 is a probe's lifecycle:
-targets, `SHUTDOWN`, `CLEANUP` on signals, simh's commands, `govax
-probe`, and ttprobe.py's retirement (Part D). Phase 176 is useful
-alone: the EDT style of probe and every govax test gain from it before
-simh's side changes.
+and a corpus of scripts as tests. Phase 177 is connections: how a script
+reaches a VMS and leaves it, `LOGIN` and `LOGOUT` with credentials held
+in memory, `CLEANUP` at every end (Part D). Phase 178 is running probes:
+`govax probe`, files to and from VMS, runs one after another, and
+ttprobe.py's retirement (Part D). Phase 176 is useful alone: the EDT
+style of probe and every govax test gain from it before anything about
+reaching VMS changes.
 
 **2. Two times: loading and running.** A construct either shapes the
 script before it runs or acts while it runs, and the documentation says
@@ -362,7 +388,8 @@ example.
 [TIMEOUT secs]` means "the output of the keys just typed is complete,
 and the session is waiting at its prompt". On a terminal that knows
 when the session waits for input (govax's), it is `WAIT INPUT` and the
-text isn't looked for; on one that doesn't (simh's), it is `WAIT
+text isn't looked for; on one that doesn't (any VMS reached through a
+host program, Decision 17), it is `WAIT
 "text"`. `SYNC QUIET secs` is the same with `WAIT QUIET` for the second
 kind. The library's procedures synchronize with `SYNC`, so a script
 written against VMS runs on govax unchanged and makes a repeatable
@@ -409,7 +436,8 @@ loading), and `WAIT MATCH "re" INTO name` (when running, the groups as
 `<$name>`, `<$name.2>`, …; `<$1>` to `<$9>` stay). A name used but
 never set is an error when loading. `IF` tests, when loading, a
 parameter or a variable against a string (`IF "<$confirm>" NE ""`), or
-the target (`IF TARGET GOVAX`, Phase 177). `REPEAT n` and `FOR v IN
+the target, which is `GOVAX` or `VMS` and nothing finer (`IF TARGET
+GOVAX`; a script can't ask how VMS was reached, Decision 17). `REPEAT n` and `FOR v IN
 "a" "b" …` take literal counts and lists. There is no arithmetic, no
 `WHILE`, and no `IF` at run time beyond `WAIT FIRST` and `ELSE`: A.7
 found no need for them, and a test that needs them is a Go test using
@@ -420,7 +448,8 @@ flow control limited to this)**
 file of procedures (and only procedures, so an include changes nothing
 by being read). It is looked for in the including file's directory,
 then in govax's built-in library, embedded in termscript: `dcl.inc`,
-`edt.inc`, and `utility.inc` in Phase 176, `simh.inc` in Phase 177. Its
+`edt.inc`, and `utility.inc` in Phase 176, `vms.inc` (LOGIN and
+LOGOUT's dialogs) and the example connections in Phase 177. Its
 files are listed by `govax script --check --library`, and each can be
 copied out to read or adapt. The library follows the repository's
 embedding rule (`embed_files.go`, `embed_zip.go`, an entry in
@@ -451,7 +480,9 @@ reports, with lines, besides syntax errors:
 - a line `TYPE` or `TYPE FILE` types that would wrap at the screen's
   size;
 - a procedure defined and never called, a case id used twice;
-- in Phase 177, a key the target forbids (simh's Ctrl/E).
+- in Phase 177, a key the connection forbids (simh's Ctrl/E, in the
+  connection the author uses), and a password-bearing name used where
+  it could be shown (Part D, Phase 177's item 3).
 
 `--expand` prints the expanded script, `--procedures` and `--library`
 list what can be called. A warning doesn't stop a run; a syntax error
@@ -496,7 +527,20 @@ Moving the section to a chapter renumbers the chapters after it. Phase
 updated, since the material has outgrown a section. termscript's doc.go
 gains the expander, the run-time control flow, and how to add a
 statement, a block, or a library procedure. VAX-VMS-INTERNALS.md's 12.4
-is rewritten at the end of Phase 177, when there is one driver.
+is rewritten at the end of Phase 178, when there is one driver.
+
+**17. A script doesn't know how VMS is reached** (the author's note,
+2026-12-13). Nothing in the language presumes simh. A script talks to
+"the session" and may say `LOGIN account` and `LOGOUT` (Phase 177); how
+the session is opened and closed, what keys must never be typed at it,
+and how files reach it belong to a *connection* that each developer
+configures for their own machine (Part D). Phase 176 keeps the words
+`LOGIN`, `LOGOUT`, `CONNECTION`, `CONNECT`, `DISCONNECT`, and `CLEANUP`
+out of the procedure namespace for that, and its built-in library holds
+nothing specific to simh. A probe that needs something only some
+connections have, such as two logins at once, says so (`REQUIRES LOGINS
+2`, Phase 177), and a run through a connection that lacks it is refused
+before it starts, not failed partway.
 
 ## Part C — Phase 176's subtasks
 
@@ -550,54 +594,147 @@ is rewritten at the end of Phase 177, when there is one driver.
     in the subtask.
 12. **The close-out.**
 
-## Part D — Phase 177, outlined
+## Part D — Phases 177 and 178, outlined
 
-Phase 177's doc will survey simh's side (VMS 7.1's SHUTDOWN.COM dialog
-and what simh does at `sim>` EXIT and on SIGHUP, with a probe where the
-manuals and the runs so far don't settle it) and plan in full. Its
-outline:
+Each phase's own doc will survey and plan in full. The outlines follow
+Decision 17: the language and the probes are the same everywhere, and
+what differs between one developer's VMS and another's is in a
+connection.
 
-1. **Targets.** `TARGET GOVAX` or `TARGET SIMH` (the runner gives the
-   default: `--script` is govax, `script --command` is a host program
-   with no target unless the script names one). A target gives the keys
-   it forbids (simh's WRU character, Ctrl/E, unless a `SIMH` statement
-   types it), the lint's check of them, and `IF TARGET` (Decision 9).
-2. **`SIMH "command" …`**: Ctrl/E, the commands at `sim>`, `continue`,
-   and back in step, the one way a script types WRU (probelib's
-   `simh()`).
-3. **`CLEANUP … END CLEANUP`**, run at every end: a normal end, a
-   failure that stops the script, `WATCH … STOP`, Ctrl/C, SIGTERM, and
-   SIGHUP. The host terminal reset at the end (keypad and cursor modes,
-   the scrolling region) whatever the session left (A.6, 1).
-4. **`SHUTDOWN`**: on govax, LOGOUT and govax's own end (volumes already
-   dismounted at exit); on simh, the exchange volume dismounted, VMS's
-   SHUTDOWN.COM run with its questions answered, its completion waited
-   for, Ctrl/E, `EXIT` at `sim>`, and simh's end waited for. The hang-up
-   stays as a last resort after a timeout. A full VMS shutdown at the end
-   of every simh run is the default, since ending simh with VMS running
-   leaves the system disk mounted. **(to confirm)**
-5. **`govax probe DIR`**: a probe's manifest (`probe.toml` or a small
-   DCL-like file, to be chosen) names the exchange volume's files, the
-   simh `.ini` to include, the script, and what to copy back. govax
-   builds the volume, writes a temporary `.ini` that includes the
-   author's and attaches it, runs simh under the script, shuts down, and
-   copies the files back: one command and one log in place of README
-   steps 1 to 6. The login password is typed by the person at an
-   `INTERACT`, never stored in a file. **(to confirm: the password only
-   at an INTERACT)**
-6. **ttprobe's records.** A reader for ttprobe's `.raw` logs that gives
-   them as cases, so the oracles reading them (`TestRUN174Oracle`,
-   `TestRTL175Oracle`, ...) can move to one form; and a converter from a
-   ttprobe script to the new style, as `TestTT143Script` converted tt143.
-7. **The milestone.** A ttprobe probe (rtl175 or exit175, each about
-   200 statements) rewritten in the new style and run end to end with
-   `govax probe` on the simh VAX, with a clean shutdown, its oracle
-   replaying the same script on govax; msg157's table of cases rewritten
+### Phase 177 — connections
+
+1. **A connection** is a file in the script language: a `CONNECTION
+   name … END CONNECTION` block that says how to reach one VMS. It
+   holds:
+   - **the transport**: govax itself, or a host program on a
+     pseudo-terminal (`COMMAND "vax /path/vax.ini"`, `COMMAND "telnet
+     vax.example.com"`, a serial line through `cu`). Phase 165's
+     HostTerminal already carries any of these; a telnet client inside
+     govax is a candidate, not planned;
+   - **`CONNECT … END CONNECT`**: the statements from the transport's
+     start to a `Username:` prompt (for simh, at `sim>`, boot, and wait
+     for the login prompt; for telnet, wait for it);
+   - **`DISCONNECT … END DISCONNECT`**: the statements that leave VMS
+     cleanly, from wherever the session stands (for the author's simh:
+     DISMOUNT what the run mounted, VMS's SHUTDOWN.COM with its
+     questions answered, its completion waited for, Ctrl/E, `EXIT` at
+     `sim>`, simh's end waited for; for a real VAX by telnet: LOGOUT and
+     the transport's end). Only after DISCONNECT fails, or times out,
+     is the transport hung up;
+   - **what it permits and forbids**: keys never to be typed (simh's WRU
+     character, Ctrl/E, which only the connection's own statements may
+     type), how many logins at once (`LOGINS 1` on an unlicensed VMS),
+     and the file exchanges it has (Phase 178);
+   - **its accounts**: the account names a run may log in as (`ACCOUNT
+     SYSTEM`, `ACCOUNT TESTER`), never their passwords.
+
+   A connection that leaves either end to the person is a connection
+   too: `CONNECT` or `DISCONNECT` holding an `INTERACT` ("connect as you
+   like, then press Ctrl/\ at `Username:`"). The built-in `manual`
+   connection is both, and is what a run uses when nothing is
+   configured.
+2. **Configured once, by each developer.** A developer's connections
+   are their own files, outside the repository (they name host paths,
+   hosts, and accounts), in a directory beside the profile's other host
+   files (`connections` in the profile's root, Phase 173). A
+   configuration key names the default connection, and `--connection
+   NAME` chooses another for one run; both keys go in `configKeys` and
+   `HELP CONFIGURATION KEYS`. The built-in library has commented
+   examples to copy: `simh` (the author's way, every step explained),
+   `telnet`, and `manual`.
+3. **Credentials, held only in memory.** Before a run starts, the
+   engine reads which accounts the run's scripts log in to (`LOGIN`
+   statements, after expansion) and asks the person, once each, for
+   their passwords, with echo off. So a run of several scripts, or of
+   several probes (Phase 178), asks everything at its start and then
+   runs unattended. Each password is:
+   - held encrypted in memory, under a key made at random when govax
+     starts (AES-GCM from Go's `crypto/rand`), decrypted only while it
+     is typed, and the plain bytes cleared after (as far as Go allows:
+     the doc says plainly that a garbage-collected language can't promise
+     no copy is ever left);
+   - never written: not to the capture (which notes the statement and
+     its account, and holds only VMS's output, in which a password isn't
+     echoed), not to `--expand`'s output, the operator's view, a failure
+     message, or a WAIT MATCH capture. The lint refuses a script that
+     could show it (a password used in SAY, NOTE, or a string);
+   - forgotten when govax exits. Nothing is kept between runs: no file,
+     no environment variable. A store in the operating system's keychain,
+     for runs with no one present, is a candidate, not planned.
+
+   On govax as the target, the accounts' passwords are the test
+   system's, given by the test's options; nothing is asked.
+4. **`LOGIN account` and `LOGOUT`** are statements, so a script can log
+   out and in again as SYSTEM or as another account as it needs. Their
+   dialogs (a Return to wake the line, `Username:`, `Password:`, the
+   prompt; LOGOUT's message) are procedures in the built-in `vms.inc`,
+   which a connection may replace where its VMS differs (a console that
+   needs a Return before `Username:`, a site's login banner). A script
+   that logs in while the connection permits one login at a time logs
+   out first.
+5. **`REQUIRES`.** A script says what it needs that only some
+   connections have (`REQUIRES LOGINS 2`, `REQUIRES EXCHANGE CONTAINER`),
+   and a run through a connection without it is refused before it
+   starts, with a message naming the need. A licensed VMS can then run
+   the multiuser probes that the author's simh can't.
+6. **`CLEANUP … END CLEANUP`** in a script runs at every end: a normal
+   end, a failure that stops the script, `WATCH … STOP`, Ctrl/C,
+   SIGTERM, and SIGHUP. Then the connection's DISCONNECT runs. The host
+   terminal is reset at the very end (keypad and cursor modes, the
+   scrolling region) whatever the session left (A.6, 1).
+7. **The survey's probe.** The author's `simh` connection rests on
+   VMS 7.1's SHUTDOWN.COM dialog, how simh ends at `sim>` EXIT, and what
+   it does on SIGHUP. The phase doc settles these from the manuals and
+   a short probe, run through the `manual` connection.
+8. **Several terminals in one script** (`TERMINAL name`, a second
+   session through the same connection, for multiuser probes on a
+   connection with `LOGINS` above 1, and for govax's multiuser tests
+   from the command line) is planned in the phase doc if it fits, and
+   otherwise stays a candidate.
+
+### Phase 178 — running probes
+
+1. **`govax probe DIR …`** runs each probe in turn through the
+   configured connection: connect, send the probe's files, log in, run
+   its script, bring its files back, log out, disconnect. A probe's
+   manifest in its directory (a small file, its form to be chosen) names
+   its files, its script, and what to bring back. It names no host, no
+   simulator, and no account's password. One prompt for passwords at
+   the start serves every probe in the run (Phase 177's item 3).
+   `--keep-connected` runs several probes in one connection where the
+   connection allows it (a licensed VMS doesn't need booting each
+   time); the author's simh connection boots and shuts down for each.
+2. **File exchanges**, a connection's choice, behind one interface:
+   - **container**: govax builds a container volume with the files, and
+     the connection's own statements attach it (simh's `attach`,
+     through `sim>`), mount it, and afterwards detach it, for govax to
+     copy the results out. This is today's way, automated;
+   - **typed**: each text file typed into VMS through the terminal (CREATE
+     and its lines, Ctrl/Z) and each result brought back by TYPE from
+     the capture. It works over any terminal, a real VAX by telnet
+     included, but only for text; binaries (an image, a map) need
+     another way, so a probe that brings back binaries says `REQUIRES
+     EXCHANGE CONTAINER` until there is one;
+   - **FTP or Kermit** to a networked VAX: candidates, not planned.
+3. **ttprobe's records.** A reader for ttprobe's `.raw` logs that gives
+   them as cases, so the oracles that read them (`TestRUN174Oracle`,
+   `TestRTL175Oracle`, ...) move to one form; and a converter from a
+   ttprobe script to the new style, as `TestTT143Script` converted
+   tt143.
+4. **The milestone.** A ttprobe probe (rtl175 or exit175, each about 200
+   statements) rewritten in the new style and run by `govax probe`
+   through the author's simh connection, booted, run, shut down
+   cleanly, and its files brought back with no step by hand but the
+   password prompt; its oracle replaying the same script on govax; and
+   the same probe run through the `manual` connection, to show the
+   connection is the only difference. msg157's table of cases rewritten
    with `FOR` as the data-driven example. ttprobe.py is then retired:
    kept for the records it made, used for no new probe.
-8. **Documentation and close-out**: VAX-VMS-INTERNALS.md's 12.4
-   rewritten for one driver, the user's guide's chapter on probes and
-   targets, and the author's check on the simh VAX.
+5. **Documentation and close-out**: VAX-VMS-INTERNALS.md's 12.4
+   rewritten for one driver and connections; the user's guide's chapter
+   on probes, connections, and credentials, with how to write a
+   connection for one's own VMS; the author's check through their simh
+   connection.
 
 ## Progress log
 
@@ -614,15 +751,32 @@ outline:
   settings) is mine, as the author asked, under the author's guidance
   that it be documented for the next person to write scripts; that
   guidance is Decision 16.
+- The author's note on reaching VMS (the request's last paragraph):
+  nothing is to presume simh; connecting and disconnecting are
+  configured by each developer or left to the person; runs one after
+  another once configured; a credential asked for and held only in
+  memory, encrypted, so a script can log out and in again. Written as
+  Decision 17 and a new Part D. The program became three phases: 177,
+  connections (a connection's transport, CONNECT and DISCONNECT, what it
+  permits and forbids, its accounts; credentials; LOGIN and LOGOUT;
+  REQUIRES; CLEANUP), and 178, running probes (`govax probe`, file
+  exchanges, ttprobe's records, the milestone). Decisions 1, 7, 9, 10,
+  and 13 lost their mentions of simh. Part D's old item 5 (the password
+  only at an INTERACT) is settled by the note: asked at the start of a
+  run, held encrypted in memory until govax exits (Phase 177's item 3).
+  Its old item 4 (a full VMS shutdown at every simh run's end) became a
+  property of the author's `simh` connection, not of the tool.
 
 ## Where things stand
 
 - The decisions marked **(to confirm)** wait for the author: 7 (SYNC
   doesn't look for its text on govax), 8 (recovery first, then the
-  keyboard), 9 (how far flow control goes), and Part D's 4 (a full VMS
-  shutdown at every simh run's end) and 5 (the password only at an
-  INTERACT).
-- Candidates noted, not planned: several terminals in one script
-  (`TERMINAL TTA1`, for govax's multiuser tests from the command line;
-  the simh VAX permits one login); scripting a multiuser system's logins
-  from the command line (Phase 165's candidate).
+  keyboard), and 9 (how far flow control goes). The author's own simh
+  connection (Phase 177) shuts VMS down fully at each run's end unless
+  the author would rather it didn't.
+- Candidates noted, not planned: a telnet client inside govax (a host
+  `telnet` serves meanwhile); the operating system's keychain for
+  passwords in runs with no one present; FTP or Kermit as file
+  exchanges; scripting a multiuser system's logins from the command
+  line (Phase 165's candidate). Several terminals in one script is
+  Phase 177's item 8, planned there if it fits.
