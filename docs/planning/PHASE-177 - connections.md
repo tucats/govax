@@ -352,7 +352,7 @@ not. **(Confirmed 2026-12-13.)**
    records, the terminal driver's prompt and record writes, every
    expected output, chapter 14's quotations and its Appendix C line,
    DEVIATIONS.md's entry resolved.
-4. **Credentials** (Decision 5; `internal/credential`): the store, the
+4. **Credentials** (Decision 5; `internal/credential`; done 2026-12-13): the store, the
    asking with echo off, the refusal with no terminal; tests (sealing,
    clearing, a wrong key, Use's buffer cleared).
 5. **Connections** (Decisions 1–4): the CONNECTION block parsed and
@@ -496,9 +496,45 @@ not. **(Confirmed 2026-12-13.)**
     NULs, DBG>'s eight, and four unconfirmed choices) is DEVIATIONS.md's
     new "[Phase 177] DCL's prompt and records at a terminal" entry.
 
+- Subtask 4, credentials (done 2026-12-13): `internal/credential`, a
+  leaf, as Decision 5 has it.
+  - **The store**: `New` makes a 32-byte key from `crypto/rand` and an
+    AES-256-GCM cipher from it, the key cleared once expanded; `Put`
+    seals a password under a new random nonce with the account's name
+    as GCM's additional data (so one account's sealed password can't be
+    opened as another's) and clears the bytes it was given, even when
+    it fails; `Use` opens one into a buffer, calls its function with the
+    store's lock let go (a dialog may use the store again), and clears
+    the buffer when the function returns or panics; `Forget` clears the
+    sealed bytes and drops the cipher. Account names are compared as
+    VMS's user names are, in capitals.
+  - **Asking**: `Ask(store, connection, accounts, terminal)` asks
+    `Password for SYSTEM on simh: ` once for each account not held, in
+    the order given, unechoed (`Operator`, the host terminal through
+    `golang.org/x/term`'s `ReadPassword`), and ends each prompt's line
+    itself, since the Return wasn't echoed. With no terminal it asks
+    nothing and gives a `*NoTerminalError`: "the run logs in as SYSTEM
+    and no one is at a terminal to give its password" (the accounts
+    listed as prose when there are several). The end of input (Ctrl/D)
+    ends the asking with an error; an empty answer is taken as given.
+  - The doc says what the encryption is for (a password plain in a core
+    dump or swap file) and what it isn't (a reader of the live
+    process's memory), and that Go can't promise no copy is left.
+  - **Tests**: sealing (the plain text nowhere in the sealed bytes, a new
+    nonce each time), `Put`'s clearing, `Use`'s buffer cleared after a
+    return and a panic, a wrong key, another account, a changed byte, a
+    short box, not held, `Forget`, the asking (order, duplicates, held
+    accounts skipped, answers cleared), the refusal, the end of input,
+    and `TestLeaf`; all under `-race`.
+  - Not yet wired: the loader collecting LOGIN's accounts, the asking
+    before a run, and the refusal's `%GOVAX-F-` message are subtask 6's,
+    with LOGIN; CLAUDE.md's map has the package now, ahead of subtask 9.
+
 ## Where things stand
 
-- Next: subtask 4, credentials (Decision 5, `internal/credential`).
+- Next: subtask 5, connections (Decisions 1–4): the CONNECTION block,
+  TRANSPORT COMMAND and GOVAX, the root's `connections/`,
+  `vax.script.connection`, `--connection`, the built-in connections.
 - Open from subtask 3: DEVIATIONS.md's "[Phase 177] DCL's prompt and
   records at a terminal" (recall's NULs, DBG>'s fill, four unconfirmed
   choices).

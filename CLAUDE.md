@@ -413,6 +413,12 @@ this is the map.
   chapter 14 is its manual, its tutorial's scripts `testdata/script176`
   (`TestScriptTutorial`); `testdata/scripts` is the corpus of scripts as tests
   (`TestScriptCorpus`); examples in `testdata/script165`.
+- `internal/credential` — the passwords a script's run logs in with (Phase 177,
+  Decision 5): a `Store` sealing each with AES-GCM under a random key made
+  when the run starts, `Use` opening one into a buffer cleared afterwards,
+  and `Ask`, the operator asked with echo off, refusing a run with no one
+  at a terminal (`NoTerminalError`). Nothing carries a password but the
+  terminal. A leaf (`TestLeaf`).
 
 **Configuration.** Settings come from `tucats/gopackages`' `app-cli/settings`
 (`vax.hardware.clock`, `vax.quantum`, `vax.default.volume.*`, `vax.sysgen.*`,
