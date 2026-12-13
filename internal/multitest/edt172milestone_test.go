@@ -37,8 +37,8 @@ var edt172Text = map[string]bool{"S01": true, "S02": true, "L01": true}
 
 // edt172Skip are the steps the text comparison leaves out, as edt170Skip.
 var edt172Skip = map[string]edtSkip{
-	"*": {[]string{`TYPE "SET TERMINAL/DEVICE_TYPE`, `TYPE "DIRECTORY"`},
-		"SET TERMINAL's sequence on the VAX, and the directory's listing (its device), aren't EDT's"},
+	"*": {[]string{`TYPE "SET TERMINAL/DEVICE_TYPE`, `TYPE "DIRECTORY"`, `TYPE "CREATE/DIRECTORY`, `TYPE "DELETE SYS$SYSDEVICE`},
+		"SET TERMINAL's sequence on the VAX, the directory's listing (its device), and the directory made and emptied (there already on the VAX, new at govax) aren't EDT's"},
 }
 
 // edt172Theirs are the cases that differ from VMS's for a reason, with
@@ -468,7 +468,19 @@ var edt172pText = map[string]bool{
 // differ from VMS's for a reason, as edt172Theirs.
 var (
 	edt172pTheirs         = map[string]string{}
-	edt172pPicturesTheirs = map[string]map[int]string{}
+	edt172pPicturesTheirs = map[string]map[int]string{
+		// The driver's Cancel notice: VMS's began with CR, or with CR LF
+		// once a command was typed on the screen, by no rule the cases
+		// show, and VMS then redrew a row off (Phase 169's Decision 14).
+		"P05": {15: cancelNotice},
+		"P10": {2: cancelNotice, 3: cancelRedraw, 4: cancelRedraw, 5: cancelNotice, 6: cancelRedraw},
+
+		// SHOW BUFFER's count of MAIN's lines read on the screen: VMS's
+		// 44, 44, and 64 (at lines 1, 21, and 51, windows of 22) where
+		// govax reads as the window needs (22, 22, 51); no rule fits
+		// with 111 at line 111 and 199 at the end, both govax's too.
+		"P07": {2: readAhead, 4: readAhead, 6: readAhead},
+	}
 )
 
 // TestEDT172Probe types the probe of the unconfirmed rules
@@ -501,7 +513,9 @@ func TestEDT172FormFeeds(t *testing.T) {
 
 // edt172fTheirs are the form feed probe's cases that differ from VMS's
 // for a reason, as edt172Theirs.
-var edt172fTheirs = map[string]string{}
+var edt172fTheirs = map[string]string{
+	"F01": "VMS's driver writes a form feed to a /NOFORM terminal as line feeds with one CR among them, by a rule the run doesn't settle; govax's sends the form feed, as both do under /FORM (DEVIATIONS.md). VMS's SET TERMINAL also writes ESC > (DCL's)",
+}
 
 // edt172Probe types testdata/edt172's name.script at govax, and once
 // vax/name.capture is there holds it to VMS's as c says.

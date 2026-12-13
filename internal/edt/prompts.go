@@ -15,7 +15,9 @@ import "strings"
 //     Substitute: "); the answer is echoed after it, a control character
 //     as ^ and its letter (RETURN's ^M), the cursor after it.
 //   - DELETE erases the answer's last character; Ctrl/U cancels the key,
-//     the command and message rows cleared.
+//     the command and message rows cleared. Ctrl/C cancels it too, and
+//     the next key typed is thrown away with "Aborted by CTRL/C"
+//     (testdata/edt172's P05).
 //   - ENTER ends the answer. So does any other keypad key or arrow, which
 //     is then not done; a key whose definition is ADV or BACK (ADVANCE
 //     and BACKUP, keys 4 and 5) sets the direction first, so FIND's
@@ -34,6 +36,10 @@ const (
 
 	// promptStopped: the read ended EDT (the input's end).
 	promptStopped
+
+	// promptAborted: a Ctrl/C, then the next key, which it took
+	// (testdata/edt172's P05): "Aborted by CTRL/C".
+	promptAborted
 )
 
 // promptAt finds the first prompt in def: `?` and a quoted text (either
@@ -113,6 +119,21 @@ func (s *session) askPrompts(def string) (line, row string, how promptEnd) {
 	return dir + out.String(), row, promptAnswered
 }
 
+// abortAnswer reads the key that ends an answer a Ctrl/C cut short,
+// which is thrown away.
+func (s *session) abortAnswer() promptEnd {
+	for {
+		switch in := s.screenKey(); in.Kind {
+		case InputStopped, InputEnd:
+			return promptStopped
+		case InputResumed, InputCancelled:
+			continue
+		default:
+			return promptAborted
+		}
+	}
+}
+
 // readAnswer reads a prompt's answer on the command row, row being the
 // row's text before it (the prompt's own text last). It gives the
 // answer, the name of the keypad key or arrow that ended it ("" for
@@ -141,8 +162,11 @@ func (s *session) readAnswer(row string) (answer, ended string, how promptEnd) {
 		case InputStopped, InputEnd:
 			return "", "", promptStopped
 		case InputCancelled:
-			// Ctrl/C cancels the key as Ctrl/U does (unconfirmed).
-			return "", "", promptCancelled
+			// Ctrl/C cancels the key, and the next key typed is taken
+			// by it: not put in the answer or the text, but answered
+			// with "Aborted by CTRL/C" (P05's SPACE after Ctrl/C at
+			// "Search for:"; for a keypad key next, unconfirmed).
+			return "", "", s.abortAnswer()
 		case InputResumed:
 			continue
 		}

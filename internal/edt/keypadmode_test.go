@@ -23,36 +23,38 @@ func TestKeypadDefinitions(t *testing.T) {
 	term := newKeyTerm(80, 24,
 		`DEFINE KEY CONTROL B AS "W GOLD."`+"\r",
 		`DEFINE KEY CONTROL F AS "+D"`+"\r",
+		`DEFINE KEY CONTROL G AS "+C"`+"\r",
 		"CHANGE\r")
 	term.items = append(term.items,
 		// GOLD inside a longer definition is no command: W runs, then
-		// "Invalid subcommand" (unconfirmed: K02 showed it taken).
+		// "Invalid subcommand" (testdata/edt172's P06).
 		"\x02",
 		expect(t, term, "GOLD in a definition", 1, 7, map[int]string{24: "Invalid subcommand"}),
-		// +D waits; a character typed goes in, the definition still
-		// waiting (unconfirmed); WORD then makes it +DW, which from
-		// inside a word takes the whole word (Phase 168's Z01).
+		// +D waits; WORD then makes it +DW, which from inside a word
+		// takes the whole word (Phase 168's Z01).
 		"\x06",
 		expect(t, term, "+D waiting", 1, 7, map[int]string{1: "Alpha line one", 24: ""}),
-		"x",
-		expect(t, term, "typed while waiting", 1, 8, map[int]string{1: "Alpha xline one"}),
 		kpWord,
 		expect(t, term, "+DW", 1, 7, map[int]string{1: "Alpha one"}),
+		// +C waits; a character typed runs it, then goes in
+		// (testdata/edt172's P06).
+		"\x07", "x",
+		expect(t, term, "typed while waiting", 1, 9, map[int]string{1: "Alpha oxne"}),
 		// RESET forgets a waiting definition: CHAR is then a move.
 		"\x06", kpGold, kpSelect, kpChar,
-		expect(t, term, "RESET", 1, 8, map[int]string{1: "Alpha one"}),
+		expect(t, term, "RESET", 1, 10, map[int]string{1: "Alpha oxne"}),
 		// GOLD 3 then Ctrl/U: the count cancelled, row 24 cleared.
 		kpGold, "3",
 		expect(t, term, "a count", 24, 2, map[int]string{24: "3"}, "row 24, columns 1"),
 		keyCtrlU,
-		expect(t, term, "the count cancelled", 1, 8, map[int]string{1: "Alpha one", 24: ""}),
+		expect(t, term, "the count cancelled", 1, 10, map[int]string{1: "Alpha oxne", 24: ""}),
 		kpChar,
-		expect(t, term, "CHAR after", 1, 9, nil),
+		expect(t, term, "CHAR after", 1, 11, nil),
 		// GOLD - CHAR goes back one, the direction kept.
 		kpGold, "-", kpChar,
-		expect(t, term, "GOLD - CHAR", 1, 8, nil),
+		expect(t, term, "GOLD - CHAR", 1, 10, nil),
 		kpChar,
-		expect(t, term, "CHAR again", 1, 9, nil),
+		expect(t, term, "CHAR again", 1, 11, nil),
 		"\x1a", "QUIT\r",
 	)
 

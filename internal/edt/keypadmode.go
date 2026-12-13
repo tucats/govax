@@ -161,6 +161,17 @@ func (s *session) keypadKey(k keyPress) (screenText, bool, changeLeave) {
 	if kp.gold {
 		name = goldName(k)
 	} else if k.typed {
+		// A character typed while a definition waits for more runs the
+		// definition first, then goes in (testdata/edt172's P06: "+L"
+		// waiting, then x, put x at the next line's start).
+		if line := kp.pending; line != "" {
+			kp.pending = ""
+
+			if text, bell, leave := s.screenLine(line, ""); leave != changeStay || text.msg != "" {
+				return text, bell, leave
+			}
+		}
+
 		return s.typeCharacter(k.char)
 	}
 
@@ -217,6 +228,8 @@ func (s *session) keypadKey(k keyPress) (screenText, bool, changeLeave) {
 			return screenText{}, false, changeEnded
 		case promptCancelled:
 			return screenText{}, false, changeStay
+		case promptAborted:
+			return screenText{msg: errAborted}, !s.set.Quiet, changeStay
 		}
 	}
 

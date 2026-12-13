@@ -11075,7 +11075,9 @@ and `SHOW BUFFER` lists the buffers. The other settings are
 `[NO]NUMBERS`, `[NO]SUMMARY` (whether `EXIT` displays the file's name
 and count of lines), `WRAP`, `TAB`, `CASE UPPER|LOWER|NONE` (marks
 capital or small letters with `'`), `TEXT END|PAGE`, `SCREEN` (the
-width), `TERMINAL`, `ENTITY`, `CURSOR`, `LINES`, `PROMPT`, `MODE`,
+width), `TERMINAL` (its words `VT100`, `VT52`, `HCPY`, and the rest in
+full), `ENTITY`, `CURSOR`, `LINES`, `PROMPT` (the prompts of line mode,
+the insert state, `/QUERY`, and hardcopy change mode), `MODE`,
 `HELP` (the help library), `COMMAND` (the startup file), `[NO]VERIFY`
 (whether the commands of a startup file and a macro are displayed), and
 the screen modes' `[NO]AUTOREPEAT`, `[NO]FNF`, `[NO]KEYPAD`,
@@ -11372,9 +11374,11 @@ to nokeypad mode, and `EXT SET KEYPAD` comes back.
 At these prompts, RETURN doesn't end the answer: it goes into the
 answer, shown as `^M`, as on VMS. ENTER ends the answer, and so does
 any other key of the keypad, which is then not carried out (ADVANCE and
-BACKUP after `Search for:` set the direction of the search first).
-DELETE erases the last character of the answer, and Ctrl/U cancels the
-key.
+BACKUP after `Search for:` set the direction of the search first). In
+a search string, `^M` matches the end of a line, so the string can run
+from one line onto the next. DELETE erases the last character of the
+answer, and Ctrl/U cancels the key. Ctrl/C cancels it too, and the next
+key that you press is thrown away, with `Aborted by CTRL/C`.
 
 A key's definition is a string of nokeypad commands: SHOW KEY shows
 it (`SHOW KEY 7` is `PAGETOP.`, `SHOW KEY GOLD 7` is `EXT ?'Command:
@@ -11382,7 +11386,9 @@ it (`SHOW KEY 7` is `PAGETOP.`, `SHOW KEY GOLD 7` is `EXT ?'Command:
 for the key, then for the definition, typed on the last row and ended
 by ENTER. A keypad key pressed while typing the definition puts in its
 own. A definition ending in `.` runs at once; without the period it
-waits, and the next key's definition is added to it. `?'text'` in a
+waits, and the next key's definition is added to it. A character that
+you type while a definition waits runs the definition, and then goes
+into the text. `?'text'` in a
 definition asks for text there (FIND's definition asks `?'Search for:
 '`).
 
@@ -11540,7 +11546,9 @@ You can also run a macro from another macro, from keypad mode's COMMAND
 key, and with nokeypad mode's `EXT` command. A macro's name comes before
 EDT's own command names: a macro named `TYPE` runs when you type
 `TYPE`, but `T` and `TY` are still the TYPE command. `CLEAR name`
-deletes the buffer, and the macro with it. Macros can run each other 64
+deletes the buffer, and the macro with it. `CLEAR MAIN` and `CLEAR
+PASTE` only empty the buffer, and a macro of that name stays, doing
+nothing. Macros can run each other 64
 deep. A macro that runs itself stops there with `%EDT-E-MACRODEPTH,
 macros nested too deeply`, and EDT returns to the `*` prompt.
 

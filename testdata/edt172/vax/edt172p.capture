@@ -1,0 +1,3503 @@
+# script testdata/edt172/edt172p.script started
+# 22 SET KEYDELAY 50
+# 23 SET TIMEOUT 20
+# 24 SET FAILURE CONTINUE
+# 25 INTERACT "Boot VMS (or find it at DCL), log in as SYSTEM, then at the $ prompt"
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax.conf-2> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 12-DEC-2026 21:15:35.87
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:15:38.47  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:15:38.47  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:15:38.47  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;95<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:15:38.47  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;95
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:15:38.64  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:15:38.64  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:15:38.64  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:15:38.64  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:15:38.86  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:15:44.18  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:15:44.22  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               12-DEC-2026 21:15:44.22
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 12-DEC-2026 21:15:44.29
+|
+|   Accounting information:
+|   Buffered I/O count:            1517         Peak working set size:     635
+|   Direct I/O count:               625         Peak page file size:      5017
+|   Page faults:                  10054         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.14   Elapsed time:     0 00:00:08.43<CR><BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+| <CR>Username: system
+| <CR>Password:<SP>
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Saturday, 12-DEC-2026 21:10
+:     Last non-interactive login on Friday, 11-DEC-2026 18:35<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+| <NUL>$<SP>
+| <NUL>$<SP>
+: <NUL>$<SP>
+# the operator handed the keyboard back
+# 27 NOTE "CASE S01 the terminal, the directory, and the files: SHORT.TXT, and BIG.TXT of 200 lines, line 100 long"
+# 28 TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+| SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24
+: <ESC>[?3l<ESC>><CR><NUL>$<SP>
+# 29 WAIT "<NUL>$ "
+# 30 TYPE "SET CONTROL=Y"
+| SET CONTROL=Y
+: <CR><NUL>$<SP>
+# 31 WAIT "<NUL>$ "
+# 32 TYPE "SET NOCONTROL=T"
+| SET NOCONTROL=T
+: <CR><NUL>$<SP>
+# 33 WAIT "<NUL>$ "
+# 34 TYPE "CREATE/DIRECTORY SYS$SYSDEVICE:[EDT172]"
+| CREATE/DIRECTORY SYS$SYSDEVICE:[EDT172]
+| <CR>%CREATE-I-EXISTS, SYS$SYSDEVICE:[EDT172] already exists
+: <CR><NUL>$<SP>
+# 35 WAIT "<NUL>$ "
+# 36 TYPE "SET DEFAULT SYS$SYSDEVICE:[EDT172]"
+| SET DEFAULT SYS$SYSDEVICE:[EDT172]
+: <CR><NUL>$<SP>
+# 37 WAIT "<NUL>$ "
+# 38 TYPE "DELETE SYS$SYSDEVICE:[EDT172]*.*;*"
+| DELETE SYS$SYSDEVICE:[EDT172]*.*;*
+: <CR><NUL>$<SP>
+# 39 WAIT "<NUL>$ "
+# 40 TYPE "CREATE SHORT.TXT"
+: CREATE SHORT.TXT
+# 41 SLEEP 0.5
+|
+# 42 TYPE "Alpha line one"
+: Alpha line one
+# 43 TYPE "Bravo"
+|
+: Bravo
+# 44 TYPE "Charlie line three is the longest"
+|
+: Charlie line three is the longest
+# 45 TYPE "Delta"
+|
+: Delta
+# 46 TYPE ""
+# 47 TYPE "Echo final line"
+|
+|
+: Echo final line
+# 48 SLEEP 1
+|
+# 49 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 50 WAIT "<NUL>$ "
+# 51 TYPE "CREATE MKBIG.COM"
+: CREATE MKBIG.COM
+# 52 SLEEP 0.5
+|
+# 53 TYPE "$ OPEN/WRITE F BIG.TXT"
+: $ OPEN/WRITE F BIG.TXT
+# 54 TYPE "$ I = 1"
+|
+: $ I = 1
+# 55 TYPE "$ B1:"
+|
+: $ B1:
+# 56 TYPE "$ L = ""Line "" + F$FAO(""!3ZL"",I) + "" of BIG.TXT"""
+|
+: $ L = "Line " + F$FAO("!3ZL",I) + " of BIG.TXT"
+# 57 TYPE "$ IF I .EQ. 100 THEN L = L + F$FAO(""!280*-"")"
+|
+: $ IF I .EQ. 100 THEN L = L + F$FAO("!280*-")
+# 58 TYPE "$ WRITE F L"
+|
+: $ WRITE F L
+# 59 TYPE "$ I = I + 1"
+|
+: $ I = I + 1
+# 60 TYPE "$ IF I .LE. 200 THEN GOTO B1"
+|
+: $ IF I .LE. 200 THEN GOTO B1
+# 61 TYPE "$ CLOSE F"
+|
+: $ CLOSE F
+# 62 SLEEP 1
+|
+# 63 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 64 WAIT "<NUL>$ "
+# 65 TYPE "@MKBIG"
+| @MKBIG
+| <CR>%DCL-W-TKNOVF, command element is too long - shorten
+|  \Line 100 of BIG.TXT-----------------------------------------------------------
+| --------------------------------------------------------------------------------
+| --------------------------------------------------------------------------------
+| ---------------
+: <CR><NUL>$<SP>
+# 66 WAIT "<NUL>$ "
+# 67 TYPE "DIRECTORY"
+| DIRECTORY
+|
+| Directory SYS$SYSDEVICE:[EDT172]
+|
+| BIG.TXT;1           MKBIG.COM;1         SHORT.TXT;1        <SP>
+|
+| Total of 3 files.
+: <CR><NUL>$<SP>
+# 68 WAIT "<NUL>$ "
+# 70 NOTE "CASE P01 SET PROMPT: LINE, INSERTN, INSERT, QUERY, HCCHANGE, with and without <CR><LF>; a name shortened"
+# 71 TYPE "EDIT/EDT SHORT.TXT;1"
+| EDIT/EDT SHORT.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 72 WAIT "<CR>*"
+# 73 TYPE "SET PROMPT LINE ""!!!"""
+| SET PROMPT LINE "!!!"
+: <CR>!!!
+# 74 WAIT QUIET 2
+# 75 TYPE "TYPE 2"
+| TYPE 2
+| <CR>    2       Bravo
+: <CR>!!!
+# 76 WAIT QUIET 2
+# 77 TYPE "SET PROMPT LINE ""<LT>CR><LT>LF>##"""
+| SET PROMPT LINE "<LT>CR><LT>LF>##"
+: <CR><LT>CR><LT>LF>##
+# 78 WAIT QUIET 2
+# 79 TYPE "TYPE 3"
+| TYPE 3
+| <CR>    3       Charlie line three is the longest
+: <CR><LT>CR><LT>LF>##
+# 80 WAIT QUIET 2
+# 81 TYPE "SET NONUMBERS"
+| SET NONUMBERS
+: <CR><LT>CR><LT>LF>##
+# 82 WAIT QUIET 2
+# 83 TYPE "SET PROMPT INSERTN ""+"""
+| SET PROMPT INSERTN "+"
+: <CR><LT>CR><LT>LF>##
+# 84 WAIT QUIET 2
+# 85 TYPE "INSERT"
+| INSERT
+: <CR>+
+# 86 WAIT QUIET 2
+# 87 TYPE "inserted under NONUMBERS"
+| inserted under NONUMBERS
+: <CR>+
+# 88 WAIT QUIET 2
+# 89 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>Charlie line three is the longest
+: <CR><LT>CR><LT>LF>##
+# 90 WAIT QUIET 2
+# 91 TYPE "SET NUMBERS"
+| SET NUMBERS
+: <CR><LT>CR><LT>LF>##
+# 92 WAIT QUIET 2
+# 93 TYPE "SET PROMPT INSERT ""{"""
+| SET PROMPT INSERT "{"
+: <CR><LT>CR><LT>LF>##
+# 94 WAIT QUIET 2
+# 95 TYPE "INSERT"
+| INSERT
+: <CR>{
+# 96 WAIT QUIET 2
+# 97 TYPE "inserted with numbers"
+| inserted with numbers
+: <CR>{
+# 98 WAIT QUIET 2
+# 99 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>    3       Charlie line three is the longest
+: <CR><LT>CR><LT>LF>##
+# 100 WAIT QUIET 2
+# 101 TYPE "SET PROMPT QUERY ""??"""
+| SET PROMPT QUERY "??"
+: <CR><LT>CR><LT>LF>##
+# 102 WAIT QUIET 2
+# 103 TYPE "DELETE 1 THRU 2 /QUERY"
+| DELETE 1 THRU 2 /QUERY
+| <CR>    1       Alpha line one
+: <CR>??
+# 104 WAIT QUIET 2
+# 105 TYPE "N"
+| N
+| <CR>    2       Bravo
+: <CR>??
+# 106 WAIT QUIET 2
+# 107 TYPE "N"
+| N
+| <CR>No lines deleted
+|     2.1     inserted under NONUMBERS
+: <CR><LT>CR><LT>LF>##
+# 108 WAIT QUIET 2
+# 109 TYPE "SET PROMPT HCCHANGE ""CH>"""
+| SET PROMPT HCCHANGE "CH>"
+: <CR><LT>CR><LT>LF>##
+# 110 WAIT QUIET 2
+# 111 TYPE "SET TERMINAL HCPY"
+| SET TERMINAL HCPY
+: <CR><LT>CR><LT>LF>##
+# 112 WAIT QUIET 2
+# 113 TYPE "CHANGE"
+| CHANGE
+| <CR>[i]nserted under NONUMBERS
+: <CR>CH>
+# 114 WAIT QUIET 2
+# 115 TYPE "EX"
+| EX
+: <CR><LT>CR><LT>LF>##
+# 116 WAIT QUIET 2
+# 117 TYPE "SET TERMINAL VT100"
+| SET TERMINAL VT100
+: <CR><LT>CR><LT>LF>##
+# 118 WAIT QUIET 2
+# 119 TYPE "SHOW PROMPT LINE"
+| SHOW PROMPT LINE
+| <CR><LT>CR><LT>LF><LT>CR><LT>LF>##
+: <CR><LT>CR><LT>LF>##
+# 120 WAIT QUIET 2
+# 121 TYPE "SET PROMPT LIN ""x"""
+| SET PROMPT LIN "x"
+| <CR>            ^
+| Invalid value in SET command
+: <CR><LT>CR><LT>LF>##
+# 122 WAIT QUIET 2
+# 123 TYPE "SHOW PROMPT LIN"
+| SHOW PROMPT LIN
+| <CR>             ^
+| Invalid parameter for SET or SHOW
+: <CR><LT>CR><LT>LF>##
+# 124 WAIT QUIET 2
+# 125 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 126 WAIT "<NUL>$ "
+# 128 NOTE "CASE P02 INSERT's numbers: 25 lines before line 2, then three between two of them, then after a line of more places than the step"
+# 129 TYPE "EDIT/EDT SHORT.TXT;1"
+| EDIT/EDT SHORT.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 130 WAIT "<CR>*"
+# 131 TYPE "INSERT 2;x1"
+| INSERT 2;x1
+| <CR>    2       Bravo
+: <CR>*
+# 132 WAIT "<CR>*"
+# 133 TYPE "INSERT 2;x2"
+| INSERT 2;x2
+| <CR>    2       Bravo
+: <CR>*
+# 134 WAIT "<CR>*"
+# 135 TYPE "INSERT 2;x3"
+| INSERT 2;x3
+| <CR>    2       Bravo
+: <CR>*
+# 136 WAIT "<CR>*"
+# 137 TYPE "INSERT 2;x4"
+| INSERT 2;x4
+| <CR>    2       Bravo
+: <CR>*
+# 138 WAIT "<CR>*"
+# 139 TYPE "INSERT 2;x5"
+| INSERT 2;x5
+| <CR>    2       Bravo
+: <CR>*
+# 140 WAIT "<CR>*"
+# 141 TYPE "INSERT 2;x6"
+| INSERT 2;x6
+| <CR>    2       Bravo
+: <CR>*
+# 142 WAIT "<CR>*"
+# 143 TYPE "INSERT 2;x7"
+| INSERT 2;x7
+| <CR>    2       Bravo
+: <CR>*
+# 144 WAIT "<CR>*"
+# 145 TYPE "INSERT 2;x8"
+| INSERT 2;x8
+| <CR>    2       Bravo
+: <CR>*
+# 146 WAIT "<CR>*"
+# 147 TYPE "INSERT 2;x9"
+| INSERT 2;x9
+| <CR>    2       Bravo
+: <CR>*
+# 148 WAIT "<CR>*"
+# 149 TYPE "INSERT 2;x10"
+| INSERT 2;x10
+| <CR>    2       Bravo
+: <CR>*
+# 150 WAIT "<CR>*"
+# 151 TYPE "INSERT 2;x11"
+| INSERT 2;x11
+| <CR>    2       Bravo
+: <CR>*
+# 152 WAIT "<CR>*"
+# 153 TYPE "INSERT 2;x12"
+| INSERT 2;x12
+| <CR>    2       Bravo
+: <CR>*
+# 154 WAIT "<CR>*"
+# 155 TYPE "INSERT 2;x13"
+| INSERT 2;x13
+| <CR>    2       Bravo
+: <CR>*
+# 156 WAIT "<CR>*"
+# 157 TYPE "INSERT 2;x14"
+| INSERT 2;x14
+| <CR>    2       Bravo
+: <CR>*
+# 158 WAIT "<CR>*"
+# 159 TYPE "INSERT 2;x15"
+| INSERT 2;x15
+| <CR>    2       Bravo
+: <CR>*
+# 160 WAIT "<CR>*"
+# 161 TYPE "INSERT 2;x16"
+| INSERT 2;x16
+| <CR>    2       Bravo
+: <CR>*
+# 162 WAIT "<CR>*"
+# 163 TYPE "INSERT 2;x17"
+| INSERT 2;x17
+| <CR>    2       Bravo
+: <CR>*
+# 164 WAIT "<CR>*"
+# 165 TYPE "INSERT 2;x18"
+| INSERT 2;x18
+| <CR>    2       Bravo
+: <CR>*
+# 166 WAIT "<CR>*"
+# 167 TYPE "INSERT 2;x19"
+| INSERT 2;x19
+| <CR>    2       Bravo
+: <CR>*
+# 168 WAIT "<CR>*"
+# 169 TYPE "INSERT 2;x20"
+| INSERT 2;x20
+| <CR>    2       Bravo
+: <CR>*
+# 170 WAIT "<CR>*"
+# 171 TYPE "INSERT 2;x21"
+| INSERT 2;x21
+| <CR>    2       Bravo
+: <CR>*
+# 172 WAIT "<CR>*"
+# 173 TYPE "INSERT 2;x22"
+| INSERT 2;x22
+| <CR>    2       Bravo
+: <CR>*
+# 174 WAIT "<CR>*"
+# 175 TYPE "INSERT 2;x23"
+| INSERT 2;x23
+| <CR>    2       Bravo
+: <CR>*
+# 176 WAIT "<CR>*"
+# 177 TYPE "INSERT 2;x24"
+| INSERT 2;x24
+| <CR>    2       Bravo
+: <CR>*
+# 178 WAIT "<CR>*"
+# 179 TYPE "INSERT 2;x25"
+| INSERT 2;x25
+| <CR>    2       Bravo
+: <CR>*
+# 180 WAIT "<CR>*"
+# 181 TYPE "TYPE 1 THRU 2"
+| TYPE 1 THRU 2
+| <CR>    1       Alpha line one
+|     1.1     x1
+|     1.2     x2
+|     1.3     x3
+|     1.4     x4
+|     1.5     x5
+|     1.6     x6
+|     1.7     x7
+|     1.8     x8
+|     1.9     x9
+|     1.91    x10
+|     1.92    x11
+|     1.93    x12
+|     1.94    x13
+|     1.95    x14
+|     1.96    x15
+|     1.97    x16
+|     1.98    x17
+|     1.99    x18
+|     1.991   x19
+|     1.992   x20
+|     1.993   x21
+|     1.994   x22
+|     1.995   x23
+|     1.996   x24
+|     1.997   x25
+|     2       Bravo
+: <CR>*
+# 182 WAIT "<CR>*"
+# 183 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       Alpha line one
+|     1.1     x1
+|     1.2     x2
+|     1.3     x3
+|     1.4     x4
+|     1.5     x5
+|     1.6     x6
+|     1.7     x7
+|     1.8     x8
+|     1.9     x9
+|     1.91    x10
+|     1.92    x11
+|     1.93    x12
+|     1.94    x13
+|     1.95    x14
+|     1.96    x15
+|     1.97    x16
+|     1.98    x17
+|     1.99    x18
+|     1.991   x19
+|     1.992   x20
+|     1.993   x21
+|     1.994   x22
+|     1.995   x23
+|     1.996   x24
+|     1.997   x25
+|     2       Bravo
+|     3       Charlie line three is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+: <CR>*
+# 184 WAIT "<CR>*"
+# 185 TYPE "INSERT 1.2;y1"
+| INSERT 1.2;y1
+| <CR>    1.2     x2
+: <CR>*
+# 186 WAIT "<CR>*"
+# 187 TYPE "INSERT 1.2;y2"
+| INSERT 1.2;y2
+| <CR>    1.2     x2
+: <CR>*
+# 188 WAIT "<CR>*"
+# 189 TYPE "INSERT 1.2;y3"
+| INSERT 1.2;y3
+| <CR>    1.2     x2
+: <CR>*
+# 190 WAIT "<CR>*"
+# 191 TYPE "TYPE 1.1 THRU 1.2"
+| TYPE 1.1 THRU 1.2
+| <CR>    1.1     x1
+|     1.11    y1
+|     1.12    y2
+|     1.13    y3
+|     1.2     x2
+: <CR>*
+# 192 WAIT "<CR>*"
+# 193 TYPE "RESEQUENCE WHOLE /SEQUENCE:2.15:1"
+| RESEQUENCE WHOLE /SEQUENCE:2.15:1
+| <CR>34 lines resequenced
+: <CR>*
+# 194 WAIT "<CR>*"
+# 195 TYPE "INSERT 3.15;z1"
+| INSERT 3.15;z1
+| <CR>    3.15    x1
+: <CR>*
+# 196 WAIT "<CR>*"
+# 197 TYPE "INSERT 3.15;z2"
+| INSERT 3.15;z2
+| <CR>    3.15    x1
+: <CR>*
+# 198 WAIT "<CR>*"
+# 199 TYPE "TYPE 1 THRU 4"
+| TYPE 1 THRU 4
+| <CR>    2.15    Alpha line one
+|     2.25    z1
+|     2.35    z2
+|     3.15    x1
+: <CR>*
+# 200 WAIT "<CR>*"
+# 201 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 202 WAIT "<NUL>$ "
+# 204 NOTE "CASE P03 a range copied and moved into itself; +n at a range's end; DELETE BEFORE at line 1"
+# 205 TYPE "EDIT/EDT SHORT.TXT;1"
+| EDIT/EDT SHORT.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 206 WAIT "<CR>*"
+# 207 TYPE "COPY 2 THRU 4 TO 3"
+| COPY 2 THRU 4 TO 3
+| <CR>3 lines copied
+: <CR>*
+# 208 WAIT "<CR>*"
+# 209 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       Alpha line one
+|     2       Bravo
+|     2.1     Bravo
+|     2.2     Charlie line three is the longest
+|     2.3     Delta
+|     3       Charlie line three is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+: <CR>*
+# 210 WAIT "<CR>*"
+# 211 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 212 WAIT "<NUL>$ "
+# 213 TYPE "EDIT/EDT SHORT.TXT;1"
+| EDIT/EDT SHORT.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 214 WAIT "<CR>*"
+# 215 TYPE "MOVE 2 THRU 4 TO 3"
+| MOVE 2 THRU 4 TO 3
+| <CR>3 lines moved
+: <CR>*
+# 216 WAIT "<CR>*"
+# 217 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       Alpha line one
+|     2       Bravo
+|     3       Charlie line three is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+: <CR>*
+# 218 WAIT "<CR>*"
+# 219 TYPE "TYPE 4"
+| TYPE 4
+| <CR>    4       Delta
+: <CR>*
+# 220 WAIT "<CR>*"
+# 221 TYPE "TYPE 1 THRU +1"
+| TYPE 1 THRU +1
+| <CR>    1       Alpha line one
+|     2       Bravo
+|     3       Charlie line three is the longest
+|     4       Delta
+|     5      <SP>
+: <CR>*
+# 222 WAIT "<CR>*"
+# 223 TYPE "TYPE 1"
+| TYPE 1
+| <CR>    1       Alpha line one
+: <CR>*
+# 224 WAIT "<CR>*"
+# 225 TYPE "DELETE BEFORE"
+| DELETE BEFORE
+| <CR>No lines deleted
+|     1       Alpha line one
+: <CR>*
+# 226 WAIT "<CR>*"
+# 227 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       Alpha line one
+|     2       Bravo
+|     3       Charlie line three is the longest
+|     4       Delta
+|     5      <SP>
+|     6       Echo final line
+| [EOB]
+: <CR>*
+# 228 WAIT "<CR>*"
+# 229 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 230 WAIT "<NUL>$ "
+# 232 NOTE "CASE P04 SET SEARCH's, SET TERMINAL's, and the prompts' shortest forms"
+# 233 TYPE "EDIT/EDT SHORT.TXT;1"
+| EDIT/EDT SHORT.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 234 WAIT "<CR>*"
+# 235 TYPE "SET SEARCH G"
+| SET SEARCH G
+: <CR>*
+# 236 WAIT QUIET 2
+# 237 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>general begin unbounded
+: <CR>*
+# 238 WAIT QUIET 2
+# 239 TYPE "SET SEARCH E"
+| SET SEARCH E
+: <CR>*
+# 240 WAIT QUIET 2
+# 241 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>general end unbounded
+: <CR>*
+# 242 WAIT QUIET 2
+# 243 TYPE "SET SEARCH EX"
+| SET SEARCH EX
+: <CR>*
+# 244 WAIT QUIET 2
+# 245 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>exact end unbounded
+: <CR>*
+# 246 WAIT QUIET 2
+# 247 TYPE "SET SEARCH W"
+| SET SEARCH W
+| <CR>            ^
+| Invalid value in SET command
+: <CR>*
+# 248 WAIT QUIET 2
+# 249 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>exact end unbounded
+: <CR>*
+# 250 WAIT QUIET 2
+# 251 TYPE "SET SEARCH BE"
+| SET SEARCH BE
+: <CR>*
+# 252 WAIT QUIET 2
+# 253 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>exact begin unbounded
+: <CR>*
+# 254 WAIT QUIET 2
+# 255 TYPE "SET SEARCH EN"
+| SET SEARCH EN
+: <CR>*
+# 256 WAIT QUIET 2
+# 257 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>exact end unbounded
+: <CR>*
+# 258 WAIT QUIET 2
+# 259 TYPE "SET SEARCH BO"
+| SET SEARCH BO
+: <CR>*
+# 260 WAIT QUIET 2
+# 261 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>exact end bounded
+: <CR>*
+# 262 WAIT QUIET 2
+# 263 TYPE "SET SEARCH U"
+| SET SEARCH U
+: <CR>*
+# 264 WAIT QUIET 2
+# 265 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>exact end unbounded
+: <CR>*
+# 266 WAIT QUIET 2
+# 267 TYPE "SET SEARCH CA"
+| SET SEARCH CA
+| <CR>              ^
+| Unrecognized command
+: <CR>*
+# 268 WAIT QUIET 2
+# 269 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>exact end unbounded
+: <CR>*
+# 270 WAIT QUIET 2
+# 271 TYPE "SET SEARCH D"
+| SET SEARCH D
+| <CR>            ^
+| Invalid value in SET command
+: <CR>*
+# 272 WAIT QUIET 2
+# 273 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>exact end unbounded
+: <CR>*
+# 274 WAIT QUIET 2
+# 275 TYPE "SET SEARCH DI"
+| SET SEARCH DI
+: <CR>*
+# 276 WAIT QUIET 2
+# 277 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>diacriticical insensitive end unbounded
+: <CR>*
+# 278 WAIT QUIET 2
+# 279 TYPE "SET SEARCH GE"
+| SET SEARCH GE
+: <CR>*
+# 280 WAIT QUIET 2
+# 281 TYPE "SHOW SEARCH"
+| SHOW SEARCH
+| <CR>general end unbounded
+: <CR>*
+# 282 WAIT QUIET 2
+# 283 TYPE "SET TERMINAL V"
+| SET TERMINAL V
+| <CR>              ^
+| Invalid value in SET command
+: <CR>*
+# 284 WAIT QUIET 2
+# 285 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>VT100, scroll, noeightbit, noedit
+: <CR>*
+# 286 WAIT QUIET 2
+# 287 TYPE "SET TERMINAL VT1"
+| SET TERMINAL VT1
+| <CR>              ^
+| Invalid value in SET command
+: <CR>*
+# 288 WAIT QUIET 2
+# 289 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>VT100, scroll, noeightbit, noedit
+: <CR>*
+# 290 WAIT QUIET 2
+# 291 TYPE "SET TERMINAL VT5"
+| SET TERMINAL VT5
+| <CR>              ^
+| Invalid value in SET command
+: <CR>*
+# 292 WAIT QUIET 2
+# 293 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>VT100, scroll, noeightbit, noedit
+: <CR>*
+# 294 WAIT QUIET 2
+# 295 TYPE "SET TERMINAL H"
+| SET TERMINAL H
+| <CR>              ^
+| Invalid value in SET command
+: <CR>*
+# 296 WAIT QUIET 2
+# 297 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>VT100, scroll, noeightbit, noedit
+: <CR>*
+# 298 WAIT QUIET 2
+# 299 TYPE "SET TERMINAL SC"
+| SET TERMINAL SC
+| <CR>              ^
+| Invalid value in SET command
+: <CR>*
+# 300 WAIT QUIET 2
+# 301 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>VT100, scroll, noeightbit, noedit
+: <CR>*
+# 302 WAIT QUIET 2
+# 303 TYPE "SET TERMINAL NOS"
+| SET TERMINAL NOS
+| <CR>              ^
+| Invalid value in SET command
+: <CR>*
+# 304 WAIT QUIET 2
+# 305 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>VT100, scroll, noeightbit, noedit
+: <CR>*
+# 306 WAIT QUIET 2
+# 307 TYPE "SET TERMINAL EI"
+| SET TERMINAL EI
+| <CR>              ^
+| Invalid value in SET command
+: <CR>*
+# 308 WAIT QUIET 2
+# 309 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>VT100, scroll, noeightbit, noedit
+: <CR>*
+# 310 WAIT QUIET 2
+# 311 TYPE "SET TERMINAL NOEI"
+| SET TERMINAL NOEI
+| <CR>              ^
+| Invalid value in SET command
+: <CR>*
+# 312 WAIT QUIET 2
+# 313 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>VT100, scroll, noeightbit, noedit
+: <CR>*
+# 314 WAIT QUIET 2
+# 315 TYPE "SET TERMINAL ED"
+| SET TERMINAL ED
+| <CR>              ^
+| Invalid value in SET command
+: <CR>*
+# 316 WAIT QUIET 2
+# 317 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>VT100, scroll, noeightbit, noedit
+: <CR>*
+# 318 WAIT QUIET 2
+# 319 TYPE "SET TERMINAL NOED"
+| SET TERMINAL NOED
+| <CR>              ^
+| Invalid value in SET command
+: <CR>*
+# 320 WAIT QUIET 2
+# 321 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>VT100, scroll, noeightbit, noedit
+: <CR>*
+# 322 WAIT QUIET 2
+# 323 TYPE "SET TERMINAL VT100"
+| SET TERMINAL VT100
+: <CR>*
+# 324 WAIT QUIET 2
+# 325 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>VT100, scroll, noeightbit, noedit
+: <CR>*
+# 326 WAIT QUIET 2
+# 327 TYPE "SHOW PROMPT Q"
+| SHOW PROMPT Q
+| <CR>             ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 328 WAIT QUIET 2
+# 329 TYPE "SHOW PROMPT QUERY"
+| SHOW PROMPT QUERY
+| <CR><LT>CR><LT>LF>?
+: <CR>*
+# 330 WAIT QUIET 2
+# 331 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 332 WAIT "<NUL>$ "
+# 334 NOTE "CASE P05 FIND: RETURN in the string (^M); a string cancelled with Ctrl/U and with Ctrl/C at the prompt; on SHORT.TXT"
+# 335 TYPE "EDIT/EDT SHORT.TXT;1"
+| EDIT/EDT SHORT.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 336 WAIT "<CR>*"
+# 337 TYPE "CHANGE"
+| CHANGE
+: <ESC>\<ESC><LT><ESC>[?6l<ESC>[m<ESC>)0<ESC>[4l
+: <ESC>[H<ESC>[?3l
+: <ESC>[;22r
+: <ESC>[H<ESC>=
+| <ESC>[JAlpha line one
+| Bravo
+| Charlie line three is the longest
+: Delta
+| <ESC>[6HEcho final line
+: [EOB]
+: <ESC>[H
+# 338 WAIT QUIET 2
+# 339 SCREEN
+# SCREEN 80x24, cursor 1,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 340 KEY PF1 PF3
+: <ESC>[?8l<ESC>[7m
+: <ESC>[23H
+: <ESC>[KSearch for:<SP>
+# 341 WAIT QUIET 1
+# 342 SEND "Bravo"
+: <ESC>[?8hBravo
+# 343 WAIT QUIET 1
+# 344 SCREEN
+# SCREEN 80x24, cursor 23,18, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |Search for: Bravo                                                               |
+#   24 |                                                                                |
+#      reverse: row 23, columns 1-17
+# 345 KEY RETURN
+: ^M
+# 346 WAIT QUIET 1
+# 347 SCREEN
+# SCREEN 80x24, cursor 23,20, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |Search for: Bravo^M                                                             |
+#   24 |                                                                                |
+#      reverse: row 23, columns 1-19
+# 348 SEND "Char"
+: Char
+# 349 WAIT QUIET 1
+# 350 SCREEN
+# SCREEN 80x24, cursor 23,24, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |Search for: Bravo^MChar                                                         |
+#   24 |                                                                                |
+#      reverse: row 23, columns 1-23
+# 351 KEY ENTER
+: <ESC>[?8l
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[22A<ESC>[m<LF>
+: <ESC>[?8h
+# 352 WAIT QUIET 1
+# 353 SCREEN
+# SCREEN 80x24, cursor 2,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 354 KEY PF1 KP5
+: <ESC>[?8l<ESC>[7m<ESC>[m
+: <ESC>[A<ESC>[?8h
+# 355 WAIT QUIET 1
+# 356 SCREEN
+# SCREEN 80x24, cursor 1,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 357 KEY PF1 PF3
+: <ESC>[?8l<ESC>[7m
+: <ESC>[23H
+: <ESC>[KSearch for:<SP>
+# 358 WAIT QUIET 1
+# 359 SEND "Delta"
+: <ESC>[?8hDelta
+# 360 WAIT QUIET 1
+# 361 SCREEN
+# SCREEN 80x24, cursor 23,18, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |Search for: Delta                                                               |
+#   24 |                                                                                |
+#      reverse: row 23, columns 1-17
+# 362 KEY ENTER
+: <ESC>[?8l
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[22A<ESC>[m
+: <ESC>[3B<ESC>[?8h
+# 363 WAIT QUIET 1
+# 364 SCREEN
+# SCREEN 80x24, cursor 4,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 365 KEY PF1 KP5
+: <ESC>[?8l<ESC>[7m<ESC>[m
+: <ESC>[3A<ESC>[?8h
+# 366 WAIT QUIET 1
+# 367 SCREEN
+# SCREEN 80x24, cursor 1,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 368 KEY PF1 PF3
+: <ESC>[?8l<ESC>[7m
+: <ESC>[23H
+: <ESC>[KSearch for:<SP>
+# 369 WAIT QUIET 1
+# 370 SEND "Echo"
+: <ESC>[?8hEcho
+# 371 WAIT QUIET 1
+# 372 SCREEN
+# SCREEN 80x24, cursor 23,17, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |Search for: Echo                                                                |
+#   24 |                                                                                |
+#      reverse: row 23, columns 1-16
+# 373 KEY CTRL/U
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[22A<ESC>[m
+# 374 WAIT QUIET 1
+# 375 SCREEN
+# SCREEN 80x24, cursor 1,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 376 KEY ENTER
+: <ESC>[?8l<ESC>[?8h
+# 377 WAIT QUIET 1
+# 378 SCREEN
+# SCREEN 80x24, cursor 1,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 379 KEY PF1 KP5 PF3
+: <ESC>[?8l<ESC>[7m<ESC>[m<ESC>[?8h<ESC>[?8l
+: <ESC>[3B<ESC>[?8h
+# 380 WAIT QUIET 1
+# 381 SCREEN
+# SCREEN 80x24, cursor 4,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 382 KEY PF1 PF3
+: <ESC>[?8l<ESC>[7m
+: <ESC>[23H
+: <ESC>[KSearch for:<SP>
+# 383 WAIT QUIET 1
+# 384 SEND "Alpha"
+: <ESC>[?8hAlpha
+# 385 WAIT QUIET 1
+# 386 SCREEN
+# SCREEN 80x24, cursor 23,18, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |Search for: Alpha                                                               |
+#   24 |                                                                                |
+#      reverse: row 23, columns 1-17
+# 387 KEY CTRL/C
+: <CR>
+: <ESC>7<ESC>[7m Cancel <ESC>[m
+| <ESC>8
+# 388 WAIT QUIET 1
+# 389 SCREEN
+# SCREEN 80x24, cursor 24,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 | Cancel or: Alpha                                                               |
+#   24 |                                                                                |
+#      reverse: row 23, columns 1-17
+# 390 KEY SPACE
+:  <ESC>[m
+: <ESC>[4H
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[19A
+: <ESC>[3A
+| <ESC>[JAlpha line one
+| Bravo
+| Charlie line three is the longest
+: Delta
+| <ESC>[6HEcho final line
+: [EOB]
+: <ESC>[4H<BEL>
+: <ESC>[24H
+: <ESC>[K<ESC>[7mAborted by CTRL/C
+: <ESC>[4H
+# 391 WAIT QUIET 1
+# 392 SCREEN
+# SCREEN 80x24, cursor 4,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |Aborted by CTRL/C                                                               |
+#      reverse: row 24, columns 1-17
+# 393 KEY PF1 KP5 PF3
+: <ESC>[?8l
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[19A<ESC>[m
+: <ESC>[3A<ESC>[?8h<ESC>[?8l
+: <ESC>[3B<ESC>[?8h
+# 394 WAIT QUIET 1
+# 395 SCREEN
+# SCREEN 80x24, cursor 4,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 396 KEY CTRL/Z
+: <ESC>>
+: <ESC>[;24r
+: <ESC>[24H<LF>
+|
+: *
+# 397 WAIT "<CR>*"
+# FAILED at line 397: "<CR>*" not seen within 20 seconds
+# 398 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 399 WAIT "<NUL>$ "
+# 401 NOTE "CASE P06 GOLD and RESET inside a longer definition; a character typed while a definition waits"
+# 402 TYPE "EDIT/EDT SHORT.TXT;1"
+| EDIT/EDT SHORT.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 403 WAIT "<CR>*"
+# 404 TYPE "DEFINE KEY CONTROL B AS ""+L GOLD +L."""
+| DEFINE KEY CONTROL B AS "+L GOLD +L."
+: <CR>*
+# 405 WAIT "<CR>*"
+# 406 TYPE "DEFINE KEY CONTROL N AS ""+L RESET +L."""
+| DEFINE KEY CONTROL N AS "+L RESET +L."
+: <CR>*
+# 407 WAIT "<CR>*"
+# 408 TYPE "DEFINE KEY CONTROL G AS ""+L"""
+| DEFINE KEY CONTROL G AS "+L"
+: <CR>*
+# 409 WAIT "<CR>*"
+# 410 TYPE "CHANGE"
+| CHANGE
+: <ESC>\<ESC><LT><ESC>[?6l<ESC>[m<ESC>)0<ESC>[4l
+: <ESC>[H<ESC>[?3l
+: <ESC>[;22r
+: <ESC>[H<ESC>=
+| <ESC>[JAlpha line one
+| Bravo
+| Charlie line three is the longest
+: Delta
+| <ESC>[6HEcho final line
+: [EOB]
+: <ESC>[H
+# 411 WAIT QUIET 2
+# 412 SCREEN
+# SCREEN 80x24, cursor 1,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 413 KEY CTRL/B
+: <BEL>
+: <ESC>[24H
+: <ESC>[K<ESC>[7mInvalid subcommand<ESC>[m
+: <ESC>[2H
+# 414 WAIT QUIET 1
+# 415 SCREEN
+# SCREEN 80x24, cursor 2,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |Invalid subcommand                                                              |
+#      reverse: row 24, columns 1-18
+# 416 KEY KP0
+: <ESC>[?8l
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[21A<LF>
+: <ESC>[?8h
+# 417 WAIT QUIET 1
+# 418 SCREEN
+# SCREEN 80x24, cursor 3,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 419 KEY PF1 KP5 CTRL/N
+: <ESC>[?8l<ESC>[7m<ESC>[m
+: <ESC>[2A<ESC>[?8h<BEL>
+: <ESC>[24H
+: <ESC>[K<ESC>[7mInvalid entity<ESC>[m
+: <ESC>[2H
+# 420 WAIT QUIET 1
+# 421 SCREEN
+# SCREEN 80x24, cursor 2,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |Invalid entity                                                                  |
+#      reverse: row 24, columns 1-14
+# 422 KEY KP0
+: <ESC>[?8l
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[21A<LF>
+: <ESC>[?8h
+# 423 WAIT QUIET 1
+# 424 SCREEN
+# SCREEN 80x24, cursor 3,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 425 KEY PF1 KP5 CTRL/G
+: <ESC>[?8l<ESC>[7m<ESC>[m
+: <ESC>[2A<ESC>[?8h
+# 426 WAIT QUIET 1
+# 427 SCREEN
+# SCREEN 80x24, cursor 1,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 428 SEND "x"
+: <LF>
+: xBravo
+: <ESC>[K
+: <ESC>[5D
+# 429 WAIT QUIET 1
+# 430 SCREEN
+# SCREEN 80x24, cursor 2,2, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |xBravo                                                                          |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 431 KEY KP0
+| <ESC>[?8l
+: <ESC>[?8h
+# 432 WAIT QUIET 1
+# 433 SCREEN
+# SCREEN 80x24, cursor 3,1, keypad application, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |xBravo                                                                          |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 434 KEY CTRL/Z
+: <ESC>>
+: <ESC>[;24r
+: <ESC>[24H<LF>
+: <CR>*
+# 435 WAIT "<CR>*"
+# 436 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 437 WAIT "<NUL>$ "
+# 439 NOTE "CASE P07 SHOW BUFFER on the screen in a buffer of 200 lines, the window moved in steps; nokeypad"
+# 440 TYPE "EDIT/EDT BIG.TXT;1"
+| EDIT/EDT BIG.TXT;1
+| <CR>    1       Line 001 of BIG.TXT
+: <CR>*
+# 441 WAIT "<CR>*"
+# 442 TYPE "SET NOKEYPAD"
+| SET NOKEYPAD
+: <CR>*
+# 443 WAIT "<CR>*"
+# 444 TYPE "CHANGE"
+| CHANGE
+: <ESC>\<ESC><LT><ESC>[?6l<ESC>[m<ESC>)0<ESC>[4l
+: <ESC>[H<ESC>[?3l
+: <ESC>[;22r
+: <ESC>[H<ESC>>
+| <ESC>[JLine 001 of BIG.TXT
+| Line 002 of BIG.TXT
+| Line 003 of BIG.TXT
+| Line 004 of BIG.TXT
+| Line 005 of BIG.TXT
+| Line 006 of BIG.TXT
+| Line 007 of BIG.TXT
+| Line 008 of BIG.TXT
+| Line 009 of BIG.TXT
+| Line 010 of BIG.TXT
+| Line 011 of BIG.TXT
+| Line 012 of BIG.TXT
+| Line 013 of BIG.TXT
+| Line 014 of BIG.TXT
+| Line 015 of BIG.TXT
+| Line 016 of BIG.TXT
+| Line 017 of BIG.TXT
+| Line 018 of BIG.TXT
+| Line 019 of BIG.TXT
+| Line 020 of BIG.TXT
+: Line 021 of BIG.TXT
+: <ESC>[22HLine 022 of BIG.TXT
+: <ESC>[H
+# 445 WAIT QUIET 2
+# 446 SCREEN
+# SCREEN 80x24, cursor 1,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Line 001 of BIG.TXT                                                             |
+#    2 |Line 002 of BIG.TXT                                                             |
+#    3 |Line 003 of BIG.TXT                                                             |
+#    4 |Line 004 of BIG.TXT                                                             |
+#    5 |Line 005 of BIG.TXT                                                             |
+#    6 |Line 006 of BIG.TXT                                                             |
+#    7 |Line 007 of BIG.TXT                                                             |
+#    8 |Line 008 of BIG.TXT                                                             |
+#    9 |Line 009 of BIG.TXT                                                             |
+#   10 |Line 010 of BIG.TXT                                                             |
+#   11 |Line 011 of BIG.TXT                                                             |
+#   12 |Line 012 of BIG.TXT                                                             |
+#   13 |Line 013 of BIG.TXT                                                             |
+#   14 |Line 014 of BIG.TXT                                                             |
+#   15 |Line 015 of BIG.TXT                                                             |
+#   16 |Line 016 of BIG.TXT                                                             |
+#   17 |Line 017 of BIG.TXT                                                             |
+#   18 |Line 018 of BIG.TXT                                                             |
+#   19 |Line 019 of BIG.TXT                                                             |
+#   20 |Line 020 of BIG.TXT                                                             |
+#   21 |Line 021 of BIG.TXT                                                             |
+#   22 |Line 022 of BIG.TXT                                                             |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 447 TYPE "EXT SHOW BUFFER"
+: <ESC>[7m
+: <ESC>[23HEXT SHOW BUFFER
+: <ESC>[;24r
+| <ESC>[24H=MAIN   44*     lines
+|  PASTE  No      lines
+: Press return to continue<SP>
+# 448 WAIT QUIET 1
+# 449 SCREEN
+# SCREEN 80x24, cursor 24,26, keypad numeric, cursor keys normal
+#    1 |Line 003 of BIG.TXT                                                             |
+#    2 |Line 004 of BIG.TXT                                                             |
+#    3 |Line 005 of BIG.TXT                                                             |
+#    4 |Line 006 of BIG.TXT                                                             |
+#    5 |Line 007 of BIG.TXT                                                             |
+#    6 |Line 008 of BIG.TXT                                                             |
+#    7 |Line 009 of BIG.TXT                                                             |
+#    8 |Line 010 of BIG.TXT                                                             |
+#    9 |Line 011 of BIG.TXT                                                             |
+#   10 |Line 012 of BIG.TXT                                                             |
+#   11 |Line 013 of BIG.TXT                                                             |
+#   12 |Line 014 of BIG.TXT                                                             |
+#   13 |Line 015 of BIG.TXT                                                             |
+#   14 |Line 016 of BIG.TXT                                                             |
+#   15 |Line 017 of BIG.TXT                                                             |
+#   16 |Line 018 of BIG.TXT                                                             |
+#   17 |Line 019 of BIG.TXT                                                             |
+#   18 |Line 020 of BIG.TXT                                                             |
+#   19 |Line 021 of BIG.TXT                                                             |
+#   20 |Line 022 of BIG.TXT                                                             |
+#   21 |EXT SHOW BUFFER                                                                 |
+#   22 |=MAIN   44*     lines                                                           |
+#   23 | PASTE  No      lines                                                           |
+#   24 |Press return to continue                                                        |
+#      reverse: row 21, columns 1-15
+#      reverse: row 22, columns 1-21
+#      reverse: row 23, columns 1-21
+#      reverse: row 24, columns 1-25
+# 450 KEY RETURN
+: <ESC>[m
+: <ESC>[;22r
+| <ESC>[JLine 001 of BIG.TXT
+| Line 002 of BIG.TXT
+| Line 003 of BIG.TXT
+| Line 004 of BIG.TXT
+| Line 005 of BIG.TXT
+| Line 006 of BIG.TXT
+| Line 007 of BIG.TXT
+| Line 008 of BIG.TXT
+| Line 009 of BIG.TXT
+| Line 010 of BIG.TXT
+| Line 011 of BIG.TXT
+| Line 012 of BIG.TXT
+| Line 013 of BIG.TXT
+| Line 014 of BIG.TXT
+| Line 015 of BIG.TXT
+| Line 016 of BIG.TXT
+| Line 017 of BIG.TXT
+| Line 018 of BIG.TXT
+| Line 019 of BIG.TXT
+| Line 020 of BIG.TXT
+: Line 021 of BIG.TXT
+: <ESC>[22HLine 022 of BIG.TXT
+: <ESC>[H
+# 451 WAIT QUIET 1
+# 452 SCREEN
+# SCREEN 80x24, cursor 1,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Line 001 of BIG.TXT                                                             |
+#    2 |Line 002 of BIG.TXT                                                             |
+#    3 |Line 003 of BIG.TXT                                                             |
+#    4 |Line 004 of BIG.TXT                                                             |
+#    5 |Line 005 of BIG.TXT                                                             |
+#    6 |Line 006 of BIG.TXT                                                             |
+#    7 |Line 007 of BIG.TXT                                                             |
+#    8 |Line 008 of BIG.TXT                                                             |
+#    9 |Line 009 of BIG.TXT                                                             |
+#   10 |Line 010 of BIG.TXT                                                             |
+#   11 |Line 011 of BIG.TXT                                                             |
+#   12 |Line 012 of BIG.TXT                                                             |
+#   13 |Line 013 of BIG.TXT                                                             |
+#   14 |Line 014 of BIG.TXT                                                             |
+#   15 |Line 015 of BIG.TXT                                                             |
+#   16 |Line 016 of BIG.TXT                                                             |
+#   17 |Line 017 of BIG.TXT                                                             |
+#   18 |Line 018 of BIG.TXT                                                             |
+#   19 |Line 019 of BIG.TXT                                                             |
+#   20 |Line 020 of BIG.TXT                                                             |
+#   21 |Line 021 of BIG.TXT                                                             |
+#   22 |Line 022 of BIG.TXT                                                             |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 453 TYPE "20L EXT SHOW BUFFER"
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[22A<ESC>[7m
+: <ESC>[23H20L EXT SHOW BUFFER
+: <ESC>[;24r
+| <ESC>[24H=MAIN   44*     lines
+|  PASTE  No      lines
+: Press return to continue<SP>
+# 454 WAIT QUIET 1
+# 455 SCREEN
+# SCREEN 80x24, cursor 24,26, keypad numeric, cursor keys normal
+#    1 |Line 003 of BIG.TXT                                                             |
+#    2 |Line 004 of BIG.TXT                                                             |
+#    3 |Line 005 of BIG.TXT                                                             |
+#    4 |Line 006 of BIG.TXT                                                             |
+#    5 |Line 007 of BIG.TXT                                                             |
+#    6 |Line 008 of BIG.TXT                                                             |
+#    7 |Line 009 of BIG.TXT                                                             |
+#    8 |Line 010 of BIG.TXT                                                             |
+#    9 |Line 011 of BIG.TXT                                                             |
+#   10 |Line 012 of BIG.TXT                                                             |
+#   11 |Line 013 of BIG.TXT                                                             |
+#   12 |Line 014 of BIG.TXT                                                             |
+#   13 |Line 015 of BIG.TXT                                                             |
+#   14 |Line 016 of BIG.TXT                                                             |
+#   15 |Line 017 of BIG.TXT                                                             |
+#   16 |Line 018 of BIG.TXT                                                             |
+#   17 |Line 019 of BIG.TXT                                                             |
+#   18 |Line 020 of BIG.TXT                                                             |
+#   19 |Line 021 of BIG.TXT                                                             |
+#   20 |Line 022 of BIG.TXT                                                             |
+#   21 |20L EXT SHOW BUFFER                                                             |
+#   22 |=MAIN   44*     lines                                                           |
+#   23 | PASTE  No      lines                                                           |
+#   24 |Press return to continue                                                        |
+#      reverse: row 21, columns 1-19
+#      reverse: row 22, columns 1-21
+#      reverse: row 23, columns 1-21
+#      reverse: row 24, columns 1-25
+# 456 KEY RETURN
+: <ESC>[m
+: <ESC>[;22r
+| <ESC>[JLine 001 of BIG.TXT
+| Line 002 of BIG.TXT
+| Line 003 of BIG.TXT
+| Line 004 of BIG.TXT
+| Line 005 of BIG.TXT
+| Line 006 of BIG.TXT
+| Line 007 of BIG.TXT
+| Line 008 of BIG.TXT
+| Line 009 of BIG.TXT
+| Line 010 of BIG.TXT
+| Line 011 of BIG.TXT
+| Line 012 of BIG.TXT
+| Line 013 of BIG.TXT
+| Line 014 of BIG.TXT
+| Line 015 of BIG.TXT
+| Line 016 of BIG.TXT
+| Line 017 of BIG.TXT
+| Line 018 of BIG.TXT
+| Line 019 of BIG.TXT
+| Line 020 of BIG.TXT
+: Line 021 of BIG.TXT
+: <ESC>[22HLine 022 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 023 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 024 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 025 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 026 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 027 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 028 of BIG.TXT
+: <ESC>[15H
+# 457 WAIT QUIET 1
+# 458 SCREEN
+# SCREEN 80x24, cursor 15,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Line 007 of BIG.TXT                                                             |
+#    2 |Line 008 of BIG.TXT                                                             |
+#    3 |Line 009 of BIG.TXT                                                             |
+#    4 |Line 010 of BIG.TXT                                                             |
+#    5 |Line 011 of BIG.TXT                                                             |
+#    6 |Line 012 of BIG.TXT                                                             |
+#    7 |Line 013 of BIG.TXT                                                             |
+#    8 |Line 014 of BIG.TXT                                                             |
+#    9 |Line 015 of BIG.TXT                                                             |
+#   10 |Line 016 of BIG.TXT                                                             |
+#   11 |Line 017 of BIG.TXT                                                             |
+#   12 |Line 018 of BIG.TXT                                                             |
+#   13 |Line 019 of BIG.TXT                                                             |
+#   14 |Line 020 of BIG.TXT                                                             |
+#   15 |Line 021 of BIG.TXT                                                             |
+#   16 |Line 022 of BIG.TXT                                                             |
+#   17 |Line 023 of BIG.TXT                                                             |
+#   18 |Line 024 of BIG.TXT                                                             |
+#   19 |Line 025 of BIG.TXT                                                             |
+#   20 |Line 026 of BIG.TXT                                                             |
+#   21 |Line 027 of BIG.TXT                                                             |
+#   22 |Line 028 of BIG.TXT                                                             |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 459 TYPE "30L EXT SHOW BUFFER"
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[8A<ESC>[7m
+: <ESC>[23H30L EXT SHOW BUFFER
+: <ESC>[;24r
+| <ESC>[24H=MAIN   64*     lines
+|  PASTE  No      lines
+: Press return to continue<SP>
+# 460 WAIT QUIET 1
+# 461 SCREEN
+# SCREEN 80x24, cursor 24,26, keypad numeric, cursor keys normal
+#    1 |Line 009 of BIG.TXT                                                             |
+#    2 |Line 010 of BIG.TXT                                                             |
+#    3 |Line 011 of BIG.TXT                                                             |
+#    4 |Line 012 of BIG.TXT                                                             |
+#    5 |Line 013 of BIG.TXT                                                             |
+#    6 |Line 014 of BIG.TXT                                                             |
+#    7 |Line 015 of BIG.TXT                                                             |
+#    8 |Line 016 of BIG.TXT                                                             |
+#    9 |Line 017 of BIG.TXT                                                             |
+#   10 |Line 018 of BIG.TXT                                                             |
+#   11 |Line 019 of BIG.TXT                                                             |
+#   12 |Line 020 of BIG.TXT                                                             |
+#   13 |Line 021 of BIG.TXT                                                             |
+#   14 |Line 022 of BIG.TXT                                                             |
+#   15 |Line 023 of BIG.TXT                                                             |
+#   16 |Line 024 of BIG.TXT                                                             |
+#   17 |Line 025 of BIG.TXT                                                             |
+#   18 |Line 026 of BIG.TXT                                                             |
+#   19 |Line 027 of BIG.TXT                                                             |
+#   20 |Line 028 of BIG.TXT                                                             |
+#   21 |30L EXT SHOW BUFFER                                                             |
+#   22 |=MAIN   64*     lines                                                           |
+#   23 | PASTE  No      lines                                                           |
+#   24 |Press return to continue                                                        |
+#      reverse: row 21, columns 1-19
+#      reverse: row 22, columns 1-21
+#      reverse: row 23, columns 1-21
+#      reverse: row 24, columns 1-25
+# 462 KEY RETURN
+: <ESC>[m
+: <ESC>[;22r
+| <ESC>[JLine 007 of BIG.TXT
+| Line 008 of BIG.TXT
+| Line 009 of BIG.TXT
+| Line 010 of BIG.TXT
+| Line 011 of BIG.TXT
+| Line 012 of BIG.TXT
+| Line 013 of BIG.TXT
+| Line 014 of BIG.TXT
+| Line 015 of BIG.TXT
+| Line 016 of BIG.TXT
+| Line 017 of BIG.TXT
+| Line 018 of BIG.TXT
+| Line 019 of BIG.TXT
+| Line 020 of BIG.TXT
+| Line 021 of BIG.TXT
+| Line 022 of BIG.TXT
+| Line 023 of BIG.TXT
+| Line 024 of BIG.TXT
+| Line 025 of BIG.TXT
+| Line 026 of BIG.TXT
+: Line 027 of BIG.TXT
+: <ESC>[22HLine 028 of BIG.TXT
+: <ESC>[HLine 037 of BIG.TXT
+| <ESC>[K
+: Line 038 of BIG.TXT
+| <ESC>[K
+: Line 039 of BIG.TXT
+| <ESC>[K
+: Line 040 of BIG.TXT
+| <ESC>[K
+: Line 041 of BIG.TXT
+| <ESC>[K
+: Line 042 of BIG.TXT
+| <ESC>[K
+: Line 043 of BIG.TXT
+| <ESC>[K
+: Line 044 of BIG.TXT
+| <ESC>[K
+: Line 045 of BIG.TXT
+| <ESC>[K
+: Line 046 of BIG.TXT
+| <ESC>[K
+: Line 047 of BIG.TXT
+| <ESC>[K
+: Line 048 of BIG.TXT
+| <ESC>[K
+: Line 049 of BIG.TXT
+| <ESC>[K
+: Line 050 of BIG.TXT
+| <ESC>[K
+: Line 051 of BIG.TXT
+| <ESC>[K
+: Line 052 of BIG.TXT
+| <ESC>[K
+: Line 053 of BIG.TXT
+| <ESC>[K
+: Line 054 of BIG.TXT
+| <ESC>[K
+: Line 055 of BIG.TXT
+| <ESC>[K
+: Line 056 of BIG.TXT
+| <ESC>[K
+: Line 057 of BIG.TXT
+: <ESC>[K
+: <ESC>[22HLine 058 of BIG.TXT
+: <ESC>[K
+: <ESC>[15H
+# 463 WAIT QUIET 1
+# 464 SCREEN
+# SCREEN 80x24, cursor 15,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Line 037 of BIG.TXT                                                             |
+#    2 |Line 038 of BIG.TXT                                                             |
+#    3 |Line 039 of BIG.TXT                                                             |
+#    4 |Line 040 of BIG.TXT                                                             |
+#    5 |Line 041 of BIG.TXT                                                             |
+#    6 |Line 042 of BIG.TXT                                                             |
+#    7 |Line 043 of BIG.TXT                                                             |
+#    8 |Line 044 of BIG.TXT                                                             |
+#    9 |Line 045 of BIG.TXT                                                             |
+#   10 |Line 046 of BIG.TXT                                                             |
+#   11 |Line 047 of BIG.TXT                                                             |
+#   12 |Line 048 of BIG.TXT                                                             |
+#   13 |Line 049 of BIG.TXT                                                             |
+#   14 |Line 050 of BIG.TXT                                                             |
+#   15 |Line 051 of BIG.TXT                                                             |
+#   16 |Line 052 of BIG.TXT                                                             |
+#   17 |Line 053 of BIG.TXT                                                             |
+#   18 |Line 054 of BIG.TXT                                                             |
+#   19 |Line 055 of BIG.TXT                                                             |
+#   20 |Line 056 of BIG.TXT                                                             |
+#   21 |Line 057 of BIG.TXT                                                             |
+#   22 |Line 058 of BIG.TXT                                                             |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 465 TYPE "60L EXT SHOW BUFFER"
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[8A<ESC>[7m
+: <ESC>[23H60L EXT SHOW BUFFER
+: <ESC>[;24r
+| <ESC>[24H=MAIN   111*    lines
+|  PASTE  No      lines
+: Press return to continue<SP>
+# 466 WAIT QUIET 1
+# 467 SCREEN
+# SCREEN 80x24, cursor 24,26, keypad numeric, cursor keys normal
+#    1 |Line 039 of BIG.TXT                                                             |
+#    2 |Line 040 of BIG.TXT                                                             |
+#    3 |Line 041 of BIG.TXT                                                             |
+#    4 |Line 042 of BIG.TXT                                                             |
+#    5 |Line 043 of BIG.TXT                                                             |
+#    6 |Line 044 of BIG.TXT                                                             |
+#    7 |Line 045 of BIG.TXT                                                             |
+#    8 |Line 046 of BIG.TXT                                                             |
+#    9 |Line 047 of BIG.TXT                                                             |
+#   10 |Line 048 of BIG.TXT                                                             |
+#   11 |Line 049 of BIG.TXT                                                             |
+#   12 |Line 050 of BIG.TXT                                                             |
+#   13 |Line 051 of BIG.TXT                                                             |
+#   14 |Line 052 of BIG.TXT                                                             |
+#   15 |Line 053 of BIG.TXT                                                             |
+#   16 |Line 054 of BIG.TXT                                                             |
+#   17 |Line 055 of BIG.TXT                                                             |
+#   18 |Line 056 of BIG.TXT                                                             |
+#   19 |Line 057 of BIG.TXT                                                             |
+#   20 |Line 058 of BIG.TXT                                                             |
+#   21 |60L EXT SHOW BUFFER                                                             |
+#   22 |=MAIN   111*    lines                                                           |
+#   23 | PASTE  No      lines                                                           |
+#   24 |Press return to continue                                                        |
+#      reverse: row 21, columns 1-19
+#      reverse: row 22, columns 1-21
+#      reverse: row 23, columns 1-21
+#      reverse: row 24, columns 1-25
+# 468 KEY RETURN
+: <ESC>[m
+: <ESC>[;22r
+| <ESC>[JLine 097 of BIG.TXT
+| Line 098 of BIG.TXT
+| Line 099 of BIG.TXT
+| Line 101 of BIG.TXT
+| Line 102 of BIG.TXT
+| Line 103 of BIG.TXT
+| Line 104 of BIG.TXT
+| Line 105 of BIG.TXT
+| Line 106 of BIG.TXT
+| Line 107 of BIG.TXT
+| Line 108 of BIG.TXT
+| Line 109 of BIG.TXT
+| Line 110 of BIG.TXT
+| Line 111 of BIG.TXT
+| Line 112 of BIG.TXT
+| Line 113 of BIG.TXT
+| Line 114 of BIG.TXT
+| Line 115 of BIG.TXT
+| Line 116 of BIG.TXT
+| Line 117 of BIG.TXT
+: Line 118 of BIG.TXT
+: <ESC>[22HLine 119 of BIG.TXT
+: <ESC>[15H
+# 469 WAIT QUIET 1
+# 470 SCREEN
+# SCREEN 80x24, cursor 15,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Line 097 of BIG.TXT                                                             |
+#    2 |Line 098 of BIG.TXT                                                             |
+#    3 |Line 099 of BIG.TXT                                                             |
+#    4 |Line 101 of BIG.TXT                                                             |
+#    5 |Line 102 of BIG.TXT                                                             |
+#    6 |Line 103 of BIG.TXT                                                             |
+#    7 |Line 104 of BIG.TXT                                                             |
+#    8 |Line 105 of BIG.TXT                                                             |
+#    9 |Line 106 of BIG.TXT                                                             |
+#   10 |Line 107 of BIG.TXT                                                             |
+#   11 |Line 108 of BIG.TXT                                                             |
+#   12 |Line 109 of BIG.TXT                                                             |
+#   13 |Line 110 of BIG.TXT                                                             |
+#   14 |Line 111 of BIG.TXT                                                             |
+#   15 |Line 112 of BIG.TXT                                                             |
+#   16 |Line 113 of BIG.TXT                                                             |
+#   17 |Line 114 of BIG.TXT                                                             |
+#   18 |Line 115 of BIG.TXT                                                             |
+#   19 |Line 116 of BIG.TXT                                                             |
+#   20 |Line 117 of BIG.TXT                                                             |
+#   21 |Line 118 of BIG.TXT                                                             |
+#   22 |Line 119 of BIG.TXT                                                             |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 471 TYPE "ER EXT SHOW BUFFER"
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[8A<ESC>[7m
+: <ESC>[23HER EXT SHOW BUFFER
+: <ESC>[;24r
+| <ESC>[24H=MAIN   199     lines
+|  PASTE  No      lines
+: Press return to continue<SP>
+# 472 WAIT QUIET 1
+# 473 SCREEN
+# SCREEN 80x24, cursor 24,26, keypad numeric, cursor keys normal
+#    1 |Line 099 of BIG.TXT                                                             |
+#    2 |Line 101 of BIG.TXT                                                             |
+#    3 |Line 102 of BIG.TXT                                                             |
+#    4 |Line 103 of BIG.TXT                                                             |
+#    5 |Line 104 of BIG.TXT                                                             |
+#    6 |Line 105 of BIG.TXT                                                             |
+#    7 |Line 106 of BIG.TXT                                                             |
+#    8 |Line 107 of BIG.TXT                                                             |
+#    9 |Line 108 of BIG.TXT                                                             |
+#   10 |Line 109 of BIG.TXT                                                             |
+#   11 |Line 110 of BIG.TXT                                                             |
+#   12 |Line 111 of BIG.TXT                                                             |
+#   13 |Line 112 of BIG.TXT                                                             |
+#   14 |Line 113 of BIG.TXT                                                             |
+#   15 |Line 114 of BIG.TXT                                                             |
+#   16 |Line 115 of BIG.TXT                                                             |
+#   17 |Line 116 of BIG.TXT                                                             |
+#   18 |Line 117 of BIG.TXT                                                             |
+#   19 |Line 118 of BIG.TXT                                                             |
+#   20 |Line 119 of BIG.TXT                                                             |
+#   21 |ER EXT SHOW BUFFER                                                              |
+#   22 |=MAIN   199     lines                                                           |
+#   23 | PASTE  No      lines                                                           |
+#   24 |Press return to continue                                                        |
+#      reverse: row 21, columns 1-18
+#      reverse: row 22, columns 1-21
+#      reverse: row 23, columns 1-21
+#      reverse: row 24, columns 1-25
+# 474 KEY RETURN
+: <ESC>[m
+: <ESC>[;22r
+| <ESC>[JLine 180 of BIG.TXT
+| Line 181 of BIG.TXT
+| Line 182 of BIG.TXT
+| Line 183 of BIG.TXT
+| Line 184 of BIG.TXT
+| Line 185 of BIG.TXT
+| Line 186 of BIG.TXT
+| Line 187 of BIG.TXT
+| Line 188 of BIG.TXT
+| Line 189 of BIG.TXT
+| Line 190 of BIG.TXT
+| Line 191 of BIG.TXT
+| Line 192 of BIG.TXT
+| Line 193 of BIG.TXT
+| Line 194 of BIG.TXT
+| Line 195 of BIG.TXT
+| Line 196 of BIG.TXT
+| Line 197 of BIG.TXT
+| Line 198 of BIG.TXT
+| Line 199 of BIG.TXT
+: Line 200 of BIG.TXT
+: <ESC>[22H[EOB]
+: <ESC>[22H
+# 475 WAIT QUIET 1
+# 476 SCREEN
+# SCREEN 80x24, cursor 22,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Line 180 of BIG.TXT                                                             |
+#    2 |Line 181 of BIG.TXT                                                             |
+#    3 |Line 182 of BIG.TXT                                                             |
+#    4 |Line 183 of BIG.TXT                                                             |
+#    5 |Line 184 of BIG.TXT                                                             |
+#    6 |Line 185 of BIG.TXT                                                             |
+#    7 |Line 186 of BIG.TXT                                                             |
+#    8 |Line 187 of BIG.TXT                                                             |
+#    9 |Line 188 of BIG.TXT                                                             |
+#   10 |Line 189 of BIG.TXT                                                             |
+#   11 |Line 190 of BIG.TXT                                                             |
+#   12 |Line 191 of BIG.TXT                                                             |
+#   13 |Line 192 of BIG.TXT                                                             |
+#   14 |Line 193 of BIG.TXT                                                             |
+#   15 |Line 194 of BIG.TXT                                                             |
+#   16 |Line 195 of BIG.TXT                                                             |
+#   17 |Line 196 of BIG.TXT                                                             |
+#   18 |Line 197 of BIG.TXT                                                             |
+#   19 |Line 198 of BIG.TXT                                                             |
+#   20 |Line 199 of BIG.TXT                                                             |
+#   21 |Line 200 of BIG.TXT                                                             |
+#   22 |[EOB]                                                                           |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 477 TYPE "QUIT"
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[22H<ESC>[7m
+: <ESC>[23HQUIT
+: <ESC>[;24r<ESC>[m
+: <ESC>[24H<LF>
+: <CR><ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 478 WAIT "<NUL>$ "
+# 480 NOTE "CASE P08 the window: moves near its ends, BR and ER, and -L from the end of a wrapped line; nokeypad"
+# 481 TYPE "EDIT/EDT BIG.TXT;1"
+| EDIT/EDT BIG.TXT;1
+| <CR>    1       Line 001 of BIG.TXT
+: <CR>*
+# 482 WAIT "<CR>*"
+# 483 TYPE "SET NOKEYPAD"
+| SET NOKEYPAD
+: <CR>*
+# 484 WAIT "<CR>*"
+# 485 TYPE "SET NOTRUNCATE"
+| SET NOTRUNCATE
+: <CR>*
+# 486 WAIT "<CR>*"
+# 487 TYPE "CHANGE"
+| CHANGE
+: <ESC>\<ESC><LT><ESC>[?6l<ESC>[m<ESC>)0<ESC>[4l
+: <ESC>[H<ESC>[?3l
+: <ESC>[;22r
+: <ESC>[H<ESC>>
+| <ESC>[JLine 001 of BIG.TXT
+| Line 002 of BIG.TXT
+| Line 003 of BIG.TXT
+| Line 004 of BIG.TXT
+| Line 005 of BIG.TXT
+| Line 006 of BIG.TXT
+| Line 007 of BIG.TXT
+| Line 008 of BIG.TXT
+| Line 009 of BIG.TXT
+| Line 010 of BIG.TXT
+| Line 011 of BIG.TXT
+| Line 012 of BIG.TXT
+| Line 013 of BIG.TXT
+| Line 014 of BIG.TXT
+| Line 015 of BIG.TXT
+| Line 016 of BIG.TXT
+| Line 017 of BIG.TXT
+| Line 018 of BIG.TXT
+| Line 019 of BIG.TXT
+| Line 020 of BIG.TXT
+: Line 021 of BIG.TXT
+: <ESC>[22HLine 022 of BIG.TXT
+: <ESC>[H
+# 488 WAIT QUIET 2
+# 489 SCREEN
+# SCREEN 80x24, cursor 1,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Line 001 of BIG.TXT                                                             |
+#    2 |Line 002 of BIG.TXT                                                             |
+#    3 |Line 003 of BIG.TXT                                                             |
+#    4 |Line 004 of BIG.TXT                                                             |
+#    5 |Line 005 of BIG.TXT                                                             |
+#    6 |Line 006 of BIG.TXT                                                             |
+#    7 |Line 007 of BIG.TXT                                                             |
+#    8 |Line 008 of BIG.TXT                                                             |
+#    9 |Line 009 of BIG.TXT                                                             |
+#   10 |Line 010 of BIG.TXT                                                             |
+#   11 |Line 011 of BIG.TXT                                                             |
+#   12 |Line 012 of BIG.TXT                                                             |
+#   13 |Line 013 of BIG.TXT                                                             |
+#   14 |Line 014 of BIG.TXT                                                             |
+#   15 |Line 015 of BIG.TXT                                                             |
+#   16 |Line 016 of BIG.TXT                                                             |
+#   17 |Line 017 of BIG.TXT                                                             |
+#   18 |Line 018 of BIG.TXT                                                             |
+#   19 |Line 019 of BIG.TXT                                                             |
+#   20 |Line 020 of BIG.TXT                                                             |
+#   21 |Line 021 of BIG.TXT                                                             |
+#   22 |Line 022 of BIG.TXT                                                             |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 490 TYPE "30L"
+: <ESC>[7m
+: <ESC>[23H30L
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[22A<ESC>[m
+: <ESC>[22H<LF>
+: Line 023 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 024 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 025 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 026 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 027 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 028 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 029 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 030 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 031 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 032 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 033 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 034 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 035 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 036 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 037 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 038 of BIG.TXT
+: <ESC>[15H
+# 491 WAIT QUIET 1
+# 492 SCREEN
+# SCREEN 80x24, cursor 15,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Line 017 of BIG.TXT                                                             |
+#    2 |Line 018 of BIG.TXT                                                             |
+#    3 |Line 019 of BIG.TXT                                                             |
+#    4 |Line 020 of BIG.TXT                                                             |
+#    5 |Line 021 of BIG.TXT                                                             |
+#    6 |Line 022 of BIG.TXT                                                             |
+#    7 |Line 023 of BIG.TXT                                                             |
+#    8 |Line 024 of BIG.TXT                                                             |
+#    9 |Line 025 of BIG.TXT                                                             |
+#   10 |Line 026 of BIG.TXT                                                             |
+#   11 |Line 027 of BIG.TXT                                                             |
+#   12 |Line 028 of BIG.TXT                                                             |
+#   13 |Line 029 of BIG.TXT                                                             |
+#   14 |Line 030 of BIG.TXT                                                             |
+#   15 |Line 031 of BIG.TXT                                                             |
+#   16 |Line 032 of BIG.TXT                                                             |
+#   17 |Line 033 of BIG.TXT                                                             |
+#   18 |Line 034 of BIG.TXT                                                             |
+#   19 |Line 035 of BIG.TXT                                                             |
+#   20 |Line 036 of BIG.TXT                                                             |
+#   21 |Line 037 of BIG.TXT                                                             |
+#   22 |Line 038 of BIG.TXT                                                             |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 493 TYPE "8-L"
+: <ESC>[7m
+: <ESC>[23H8-L
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[8A<ESC>[m
+: <ESC>[14A
+: <ESC>MLine 016 of BIG.TXT
+: <ESC>[8H
+# 494 WAIT QUIET 1
+# 495 SCREEN
+# SCREEN 80x24, cursor 8,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Line 016 of BIG.TXT                                                             |
+#    2 |Line 017 of BIG.TXT                                                             |
+#    3 |Line 018 of BIG.TXT                                                             |
+#    4 |Line 019 of BIG.TXT                                                             |
+#    5 |Line 020 of BIG.TXT                                                             |
+#    6 |Line 021 of BIG.TXT                                                             |
+#    7 |Line 022 of BIG.TXT                                                             |
+#    8 |Line 023 of BIG.TXT                                                             |
+#    9 |Line 024 of BIG.TXT                                                             |
+#   10 |Line 025 of BIG.TXT                                                             |
+#   11 |Line 026 of BIG.TXT                                                             |
+#   12 |Line 027 of BIG.TXT                                                             |
+#   13 |Line 028 of BIG.TXT                                                             |
+#   14 |Line 029 of BIG.TXT                                                             |
+#   15 |Line 030 of BIG.TXT                                                             |
+#   16 |Line 031 of BIG.TXT                                                             |
+#   17 |Line 032 of BIG.TXT                                                             |
+#   18 |Line 033 of BIG.TXT                                                             |
+#   19 |Line 034 of BIG.TXT                                                             |
+#   20 |Line 035 of BIG.TXT                                                             |
+#   21 |Line 036 of BIG.TXT                                                             |
+#   22 |Line 037 of BIG.TXT                                                             |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 496 TYPE "3-L"
+: <ESC>[7m
+: <ESC>[23H3-L
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[15A<ESC>[m
+: <ESC>[7A
+: <ESC>MLine 015 of BIG.TXT<CR>
+: <ESC>MLine 014 of BIG.TXT<CR>
+: <ESC>MLine 013 of BIG.TXT
+: <ESC>[8H
+# 497 WAIT QUIET 1
+# 498 SCREEN
+# SCREEN 80x24, cursor 8,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Line 013 of BIG.TXT                                                             |
+#    2 |Line 014 of BIG.TXT                                                             |
+#    3 |Line 015 of BIG.TXT                                                             |
+#    4 |Line 016 of BIG.TXT                                                             |
+#    5 |Line 017 of BIG.TXT                                                             |
+#    6 |Line 018 of BIG.TXT                                                             |
+#    7 |Line 019 of BIG.TXT                                                             |
+#    8 |Line 020 of BIG.TXT                                                             |
+#    9 |Line 021 of BIG.TXT                                                             |
+#   10 |Line 022 of BIG.TXT                                                             |
+#   11 |Line 023 of BIG.TXT                                                             |
+#   12 |Line 024 of BIG.TXT                                                             |
+#   13 |Line 025 of BIG.TXT                                                             |
+#   14 |Line 026 of BIG.TXT                                                             |
+#   15 |Line 027 of BIG.TXT                                                             |
+#   16 |Line 028 of BIG.TXT                                                             |
+#   17 |Line 029 of BIG.TXT                                                             |
+#   18 |Line 030 of BIG.TXT                                                             |
+#   19 |Line 031 of BIG.TXT                                                             |
+#   20 |Line 032 of BIG.TXT                                                             |
+#   21 |Line 033 of BIG.TXT                                                             |
+#   22 |Line 034 of BIG.TXT                                                             |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 499 TYPE "10L"
+: <ESC>[7m
+: <ESC>[23H10L
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[15A<ESC>[m
+: <ESC>[22H<LF>
+: Line 035 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 036 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 037 of BIG.TXT
+: <ESC>[15H
+# 500 WAIT QUIET 1
+# 501 SCREEN
+# SCREEN 80x24, cursor 15,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Line 016 of BIG.TXT                                                             |
+#    2 |Line 017 of BIG.TXT                                                             |
+#    3 |Line 018 of BIG.TXT                                                             |
+#    4 |Line 019 of BIG.TXT                                                             |
+#    5 |Line 020 of BIG.TXT                                                             |
+#    6 |Line 021 of BIG.TXT                                                             |
+#    7 |Line 022 of BIG.TXT                                                             |
+#    8 |Line 023 of BIG.TXT                                                             |
+#    9 |Line 024 of BIG.TXT                                                             |
+#   10 |Line 025 of BIG.TXT                                                             |
+#   11 |Line 026 of BIG.TXT                                                             |
+#   12 |Line 027 of BIG.TXT                                                             |
+#   13 |Line 028 of BIG.TXT                                                             |
+#   14 |Line 029 of BIG.TXT                                                             |
+#   15 |Line 030 of BIG.TXT                                                             |
+#   16 |Line 031 of BIG.TXT                                                             |
+#   17 |Line 032 of BIG.TXT                                                             |
+#   18 |Line 033 of BIG.TXT                                                             |
+#   19 |Line 034 of BIG.TXT                                                             |
+#   20 |Line 035 of BIG.TXT                                                             |
+#   21 |Line 036 of BIG.TXT                                                             |
+#   22 |Line 037 of BIG.TXT                                                             |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 502 TYPE "BR 20L"
+: <ESC>[7m
+: <ESC>[23HBR 20L
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[8A<ESC>[m
+: <ESC>[14A
+: <ESC>MLine 015 of BIG.TXT<CR>
+: <ESC>MLine 014 of BIG.TXT
+: <ESC>[8H
+# 503 WAIT QUIET 1
+# 504 SCREEN
+# SCREEN 80x24, cursor 8,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Line 014 of BIG.TXT                                                             |
+#    2 |Line 015 of BIG.TXT                                                             |
+#    3 |Line 016 of BIG.TXT                                                             |
+#    4 |Line 017 of BIG.TXT                                                             |
+#    5 |Line 018 of BIG.TXT                                                             |
+#    6 |Line 019 of BIG.TXT                                                             |
+#    7 |Line 020 of BIG.TXT                                                             |
+#    8 |Line 021 of BIG.TXT                                                             |
+#    9 |Line 022 of BIG.TXT                                                             |
+#   10 |Line 023 of BIG.TXT                                                             |
+#   11 |Line 024 of BIG.TXT                                                             |
+#   12 |Line 025 of BIG.TXT                                                             |
+#   13 |Line 026 of BIG.TXT                                                             |
+#   14 |Line 027 of BIG.TXT                                                             |
+#   15 |Line 028 of BIG.TXT                                                             |
+#   16 |Line 029 of BIG.TXT                                                             |
+#   17 |Line 030 of BIG.TXT                                                             |
+#   18 |Line 031 of BIG.TXT                                                             |
+#   19 |Line 032 of BIG.TXT                                                             |
+#   20 |Line 033 of BIG.TXT                                                             |
+#   21 |Line 034 of BIG.TXT                                                             |
+#   22 |Line 035 of BIG.TXT                                                             |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 505 TYPE "ER"
+: <ESC>[7m
+: <ESC>[23HER
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[15A<ESC>[m
+: <ESC>[7ALine 180 of BIG.TXT
+| <ESC>[K
+: Line 181 of BIG.TXT
+| <ESC>[K
+: Line 182 of BIG.TXT
+| <ESC>[K
+: Line 183 of BIG.TXT
+| <ESC>[K
+: Line 184 of BIG.TXT
+| <ESC>[K
+: Line 185 of BIG.TXT
+| <ESC>[K
+: Line 186 of BIG.TXT
+| <ESC>[K
+: Line 187 of BIG.TXT
+| <ESC>[K
+: Line 188 of BIG.TXT
+| <ESC>[K
+: Line 189 of BIG.TXT
+| <ESC>[K
+: Line 190 of BIG.TXT
+| <ESC>[K
+: Line 191 of BIG.TXT
+| <ESC>[K
+: Line 192 of BIG.TXT
+| <ESC>[K
+: Line 193 of BIG.TXT
+| <ESC>[K
+: Line 194 of BIG.TXT
+| <ESC>[K
+: Line 195 of BIG.TXT
+| <ESC>[K
+: Line 196 of BIG.TXT
+| <ESC>[K
+: Line 197 of BIG.TXT
+| <ESC>[K
+: Line 198 of BIG.TXT
+| <ESC>[K
+: Line 199 of BIG.TXT
+| <ESC>[K
+: Line 200 of BIG.TXT
+: <ESC>[K
+: <ESC>[22H[EOB]
+: <ESC>[K
+: <ESC>[22H
+# 506 WAIT QUIET 1
+# 507 SCREEN
+# SCREEN 80x24, cursor 22,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Line 180 of BIG.TXT                                                             |
+#    2 |Line 181 of BIG.TXT                                                             |
+#    3 |Line 182 of BIG.TXT                                                             |
+#    4 |Line 183 of BIG.TXT                                                             |
+#    5 |Line 184 of BIG.TXT                                                             |
+#    6 |Line 185 of BIG.TXT                                                             |
+#    7 |Line 186 of BIG.TXT                                                             |
+#    8 |Line 187 of BIG.TXT                                                             |
+#    9 |Line 188 of BIG.TXT                                                             |
+#   10 |Line 189 of BIG.TXT                                                             |
+#   11 |Line 190 of BIG.TXT                                                             |
+#   12 |Line 191 of BIG.TXT                                                             |
+#   13 |Line 192 of BIG.TXT                                                             |
+#   14 |Line 193 of BIG.TXT                                                             |
+#   15 |Line 194 of BIG.TXT                                                             |
+#   16 |Line 195 of BIG.TXT                                                             |
+#   17 |Line 196 of BIG.TXT                                                             |
+#   18 |Line 197 of BIG.TXT                                                             |
+#   19 |Line 198 of BIG.TXT                                                             |
+#   20 |Line 199 of BIG.TXT                                                             |
+#   21 |Line 200 of BIG.TXT                                                             |
+#   22 |[EOB]                                                                           |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 508 TYPE "BR"
+: <ESC>[7m
+: <ESC>[23HBR
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[22H<ESC>[m
+: <ESC>[21ALine 001 of BIG.TXT
+| <ESC>[K
+: Line 002 of BIG.TXT
+| <ESC>[K
+: Line 003 of BIG.TXT
+| <ESC>[K
+: Line 004 of BIG.TXT
+| <ESC>[K
+: Line 005 of BIG.TXT
+| <ESC>[K
+: Line 006 of BIG.TXT
+| <ESC>[K
+: Line 007 of BIG.TXT
+| <ESC>[K
+: Line 008 of BIG.TXT
+| <ESC>[K
+: Line 009 of BIG.TXT
+| <ESC>[K
+: Line 010 of BIG.TXT
+| <ESC>[K
+: Line 011 of BIG.TXT
+| <ESC>[K
+: Line 012 of BIG.TXT
+| <ESC>[K
+: Line 013 of BIG.TXT
+| <ESC>[K
+: Line 014 of BIG.TXT
+| <ESC>[K
+: Line 015 of BIG.TXT
+| <ESC>[K
+: Line 016 of BIG.TXT
+| <ESC>[K
+: Line 017 of BIG.TXT
+| <ESC>[K
+: Line 018 of BIG.TXT
+| <ESC>[K
+: Line 019 of BIG.TXT
+| <ESC>[K
+: Line 020 of BIG.TXT
+| <ESC>[K
+: Line 021 of BIG.TXT
+: <ESC>[K
+: <ESC>[22HLine 022 of BIG.TXT
+: <ESC>[K
+: <ESC>[H
+# 509 WAIT QUIET 1
+# 510 SCREEN
+# SCREEN 80x24, cursor 1,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Line 001 of BIG.TXT                                                             |
+#    2 |Line 002 of BIG.TXT                                                             |
+#    3 |Line 003 of BIG.TXT                                                             |
+#    4 |Line 004 of BIG.TXT                                                             |
+#    5 |Line 005 of BIG.TXT                                                             |
+#    6 |Line 006 of BIG.TXT                                                             |
+#    7 |Line 007 of BIG.TXT                                                             |
+#    8 |Line 008 of BIG.TXT                                                             |
+#    9 |Line 009 of BIG.TXT                                                             |
+#   10 |Line 010 of BIG.TXT                                                             |
+#   11 |Line 011 of BIG.TXT                                                             |
+#   12 |Line 012 of BIG.TXT                                                             |
+#   13 |Line 013 of BIG.TXT                                                             |
+#   14 |Line 014 of BIG.TXT                                                             |
+#   15 |Line 015 of BIG.TXT                                                             |
+#   16 |Line 016 of BIG.TXT                                                             |
+#   17 |Line 017 of BIG.TXT                                                             |
+#   18 |Line 018 of BIG.TXT                                                             |
+#   19 |Line 019 of BIG.TXT                                                             |
+#   20 |Line 020 of BIG.TXT                                                             |
+#   21 |Line 021 of BIG.TXT                                                             |
+#   22 |Line 022 of BIG.TXT                                                             |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 511 TYPE "BR 96L"
+: <ESC>[7m
+: <ESC>[23HBR 96L
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[22A<ESC>[mLine 083 of BIG.TXT
+| <ESC>[K
+: Line 084 of BIG.TXT
+| <ESC>[K
+: Line 085 of BIG.TXT
+| <ESC>[K
+: Line 086 of BIG.TXT
+| <ESC>[K
+: Line 087 of BIG.TXT
+| <ESC>[K
+: Line 088 of BIG.TXT
+| <ESC>[K
+: Line 089 of BIG.TXT
+| <ESC>[K
+: Line 090 of BIG.TXT
+| <ESC>[K
+: Line 091 of BIG.TXT
+| <ESC>[K
+: Line 092 of BIG.TXT
+| <ESC>[K
+: Line 093 of BIG.TXT
+| <ESC>[K
+: Line 094 of BIG.TXT
+| <ESC>[K
+: Line 095 of BIG.TXT
+| <ESC>[K
+: Line 096 of BIG.TXT
+| <ESC>[K
+: Line 097 of BIG.TXT
+| <ESC>[K
+: Line 098 of BIG.TXT
+| <ESC>[K
+: Line 099 of BIG.TXT
+| <ESC>[K
+: Line 101 of BIG.TXT
+| <ESC>[K
+: Line 102 of BIG.TXT
+| <ESC>[K
+: Line 103 of BIG.TXT
+| <ESC>[K
+: Line 104 of BIG.TXT
+: <ESC>[K
+: <ESC>[22HLine 105 of BIG.TXT
+: <ESC>[K
+: <ESC>[15H
+# 512 WAIT QUIET 1
+# 513 SCREEN
+# SCREEN 80x24, cursor 15,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Line 083 of BIG.TXT                                                             |
+#    2 |Line 084 of BIG.TXT                                                             |
+#    3 |Line 085 of BIG.TXT                                                             |
+#    4 |Line 086 of BIG.TXT                                                             |
+#    5 |Line 087 of BIG.TXT                                                             |
+#    6 |Line 088 of BIG.TXT                                                             |
+#    7 |Line 089 of BIG.TXT                                                             |
+#    8 |Line 090 of BIG.TXT                                                             |
+#    9 |Line 091 of BIG.TXT                                                             |
+#   10 |Line 092 of BIG.TXT                                                             |
+#   11 |Line 093 of BIG.TXT                                                             |
+#   12 |Line 094 of BIG.TXT                                                             |
+#   13 |Line 095 of BIG.TXT                                                             |
+#   14 |Line 096 of BIG.TXT                                                             |
+#   15 |Line 097 of BIG.TXT                                                             |
+#   16 |Line 098 of BIG.TXT                                                             |
+#   17 |Line 099 of BIG.TXT                                                             |
+#   18 |Line 101 of BIG.TXT                                                             |
+#   19 |Line 102 of BIG.TXT                                                             |
+#   20 |Line 103 of BIG.TXT                                                             |
+#   21 |Line 104 of BIG.TXT                                                             |
+#   22 |Line 105 of BIG.TXT                                                             |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 514 TYPE "3L"
+: <ESC>[7m
+: <ESC>[23H3L
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[8A<ESC>[m
+: <ESC>[22H<LF>
+: Line 106 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 107 of BIG.TXT
+: <ESC>[22H<LF>
+: Line 108 of BIG.TXT
+: <ESC>[15H
+# 515 WAIT QUIET 1
+# 516 SCREEN
+# SCREEN 80x24, cursor 15,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Line 086 of BIG.TXT                                                             |
+#    2 |Line 087 of BIG.TXT                                                             |
+#    3 |Line 088 of BIG.TXT                                                             |
+#    4 |Line 089 of BIG.TXT                                                             |
+#    5 |Line 090 of BIG.TXT                                                             |
+#    6 |Line 091 of BIG.TXT                                                             |
+#    7 |Line 092 of BIG.TXT                                                             |
+#    8 |Line 093 of BIG.TXT                                                             |
+#    9 |Line 094 of BIG.TXT                                                             |
+#   10 |Line 095 of BIG.TXT                                                             |
+#   11 |Line 096 of BIG.TXT                                                             |
+#   12 |Line 097 of BIG.TXT                                                             |
+#   13 |Line 098 of BIG.TXT                                                             |
+#   14 |Line 099 of BIG.TXT                                                             |
+#   15 |Line 101 of BIG.TXT                                                             |
+#   16 |Line 102 of BIG.TXT                                                             |
+#   17 |Line 103 of BIG.TXT                                                             |
+#   18 |Line 104 of BIG.TXT                                                             |
+#   19 |Line 105 of BIG.TXT                                                             |
+#   20 |Line 106 of BIG.TXT                                                             |
+#   21 |Line 107 of BIG.TXT                                                             |
+#   22 |Line 108 of BIG.TXT                                                             |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 517 TYPE "EL"
+: <ESC>[7m
+: <ESC>[23HEL
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[8A<ESC>[m
+: <ESC>[19C
+# 518 WAIT QUIET 1
+# 519 SCREEN
+# SCREEN 80x24, cursor 15,20, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Line 086 of BIG.TXT                                                             |
+#    2 |Line 087 of BIG.TXT                                                             |
+#    3 |Line 088 of BIG.TXT                                                             |
+#    4 |Line 089 of BIG.TXT                                                             |
+#    5 |Line 090 of BIG.TXT                                                             |
+#    6 |Line 091 of BIG.TXT                                                             |
+#    7 |Line 092 of BIG.TXT                                                             |
+#    8 |Line 093 of BIG.TXT                                                             |
+#    9 |Line 094 of BIG.TXT                                                             |
+#   10 |Line 095 of BIG.TXT                                                             |
+#   11 |Line 096 of BIG.TXT                                                             |
+#   12 |Line 097 of BIG.TXT                                                             |
+#   13 |Line 098 of BIG.TXT                                                             |
+#   14 |Line 099 of BIG.TXT                                                             |
+#   15 |Line 101 of BIG.TXT                                                             |
+#   16 |Line 102 of BIG.TXT                                                             |
+#   17 |Line 103 of BIG.TXT                                                             |
+#   18 |Line 104 of BIG.TXT                                                             |
+#   19 |Line 105 of BIG.TXT                                                             |
+#   20 |Line 106 of BIG.TXT                                                             |
+#   21 |Line 107 of BIG.TXT                                                             |
+#   22 |Line 108 of BIG.TXT                                                             |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 520 TYPE "-L"
+: <ESC>[7m
+: <ESC>[23H-L
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[15;20H<ESC>[m<CR>
+# 521 WAIT QUIET 1
+# 522 SCREEN
+# SCREEN 80x24, cursor 15,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Line 086 of BIG.TXT                                                             |
+#    2 |Line 087 of BIG.TXT                                                             |
+#    3 |Line 088 of BIG.TXT                                                             |
+#    4 |Line 089 of BIG.TXT                                                             |
+#    5 |Line 090 of BIG.TXT                                                             |
+#    6 |Line 091 of BIG.TXT                                                             |
+#    7 |Line 092 of BIG.TXT                                                             |
+#    8 |Line 093 of BIG.TXT                                                             |
+#    9 |Line 094 of BIG.TXT                                                             |
+#   10 |Line 095 of BIG.TXT                                                             |
+#   11 |Line 096 of BIG.TXT                                                             |
+#   12 |Line 097 of BIG.TXT                                                             |
+#   13 |Line 098 of BIG.TXT                                                             |
+#   14 |Line 099 of BIG.TXT                                                             |
+#   15 |Line 101 of BIG.TXT                                                             |
+#   16 |Line 102 of BIG.TXT                                                             |
+#   17 |Line 103 of BIG.TXT                                                             |
+#   18 |Line 104 of BIG.TXT                                                             |
+#   19 |Line 105 of BIG.TXT                                                             |
+#   20 |Line 106 of BIG.TXT                                                             |
+#   21 |Line 107 of BIG.TXT                                                             |
+#   22 |Line 108 of BIG.TXT                                                             |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 523 TYPE "-L"
+: <ESC>[7m
+: <ESC>[23H-L
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[8A<ESC>[m
+: <ESC>[A
+# 524 WAIT QUIET 1
+# 525 SCREEN
+# SCREEN 80x24, cursor 14,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Line 086 of BIG.TXT                                                             |
+#    2 |Line 087 of BIG.TXT                                                             |
+#    3 |Line 088 of BIG.TXT                                                             |
+#    4 |Line 089 of BIG.TXT                                                             |
+#    5 |Line 090 of BIG.TXT                                                             |
+#    6 |Line 091 of BIG.TXT                                                             |
+#    7 |Line 092 of BIG.TXT                                                             |
+#    8 |Line 093 of BIG.TXT                                                             |
+#    9 |Line 094 of BIG.TXT                                                             |
+#   10 |Line 095 of BIG.TXT                                                             |
+#   11 |Line 096 of BIG.TXT                                                             |
+#   12 |Line 097 of BIG.TXT                                                             |
+#   13 |Line 098 of BIG.TXT                                                             |
+#   14 |Line 099 of BIG.TXT                                                             |
+#   15 |Line 101 of BIG.TXT                                                             |
+#   16 |Line 102 of BIG.TXT                                                             |
+#   17 |Line 103 of BIG.TXT                                                             |
+#   18 |Line 104 of BIG.TXT                                                             |
+#   19 |Line 105 of BIG.TXT                                                             |
+#   20 |Line 106 of BIG.TXT                                                             |
+#   21 |Line 107 of BIG.TXT                                                             |
+#   22 |Line 108 of BIG.TXT                                                             |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 526 TYPE "QUIT"
+: <ESC>[7m
+: <ESC>[23HQUIT
+: <ESC>[;24r<ESC>[m
+: <ESC>[24H<LF>
+: <CR><ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 527 WAIT "<NUL>$ "
+# 529 NOTE "CASE P09 ! comments at the prompt; CLEAR of a buffer that is a macro; CLEAR PASTE of a PASTE macro; CHANGE in a macro"
+# 530 TYPE "EDIT/EDT SHORT.TXT;1"
+| EDIT/EDT SHORT.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 531 WAIT "<CR>*"
+# 532 TYPE "TYPE 1 ! a comment after a command"
+| TYPE 1 ! a comment after a command
+| <CR>    1       Alpha line one
+: <CR>*
+# 533 WAIT "<CR>*"
+# 534 TYPE "! a line that is a comment"
+| ! a line that is a comment
+: <CR>*
+# 535 WAIT "<CR>*"
+# 536 TYPE "INSERT =MX;TYPE 2"
+| INSERT =MX;TYPE 2
+| <CR>[EOB]
+: <CR>*
+# 537 WAIT "<CR>*"
+# 538 TYPE "=MAIN 1"
+| =MAIN 1
+| <CR>    1       Alpha line one
+: <CR>*
+# 539 WAIT "<CR>*"
+# 540 TYPE "DEFINE MACRO MX"
+| DEFINE MACRO MX
+: <CR>*
+# 541 WAIT "<CR>*"
+# 542 TYPE "MX"
+| MX
+| <CR>    2       Bravo
+: <CR>*
+# 543 WAIT "<CR>*"
+# 544 TYPE "CLEAR MX"
+| CLEAR MX
+: <CR>*
+# 545 WAIT "<CR>*"
+# 546 TYPE "MX"
+| MX
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 547 WAIT "<CR>*"
+# 548 TYPE "INSERT =PASTE;TYPE 3"
+| INSERT =PASTE;TYPE 3
+| <CR>[EOB]
+: <CR>*
+# 549 WAIT "<CR>*"
+# 550 TYPE "=MAIN 1"
+| =MAIN 1
+| <CR>    1       Alpha line one
+: <CR>*
+# 551 WAIT "<CR>*"
+# 552 TYPE "DEFINE MACRO PASTE"
+| DEFINE MACRO PASTE
+: <CR>*
+# 553 WAIT "<CR>*"
+# 554 TYPE "PASTE"
+| PASTE
+| <CR>    3       Charlie line three is the longest
+: <CR>*
+# 555 WAIT "<CR>*"
+# 556 TYPE "CLEAR PASTE"
+| CLEAR PASTE
+: <CR>*
+# 557 WAIT "<CR>*"
+# 558 TYPE "PASTE"
+| PASTE
+: <CR>*
+# 559 WAIT "<CR>*"
+# 560 TYPE "INSERT =MC;CHANGE"
+| INSERT =MC;CHANGE
+| <CR>[EOB]
+: <CR>*
+# 561 WAIT "<CR>*"
+# 562 TYPE "=MAIN 1"
+| =MAIN 1
+| <CR>    1       Alpha line one
+: <CR>*
+# 563 WAIT "<CR>*"
+# 564 TYPE "DEFINE MACRO MC"
+| DEFINE MACRO MC
+: <CR>*
+# 565 WAIT "<CR>*"
+# 566 TYPE "MC"
+| MC
+| <CR>Change mode can be entered only from a terminal
+: <CR>*
+# 567 WAIT QUIET 2
+# 568 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR> MC     1       lines
+| =MAIN   3*      lines
+|  PASTE  No      lines
+: <CR>*
+# 569 WAIT QUIET 2
+# 570 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 571 WAIT "<NUL>$ "
+# 573 NOTE "CASE P10 Ctrl/C on the screen at an empty command line, and with a command typed; nokeypad"
+# 574 TYPE "EDIT/EDT SHORT.TXT;1"
+| EDIT/EDT SHORT.TXT;1
+| <CR>    1       Alpha line one
+: <CR>*
+# 575 WAIT "<CR>*"
+# 576 TYPE "SET NOKEYPAD"
+| SET NOKEYPAD
+: <CR>*
+# 577 WAIT "<CR>*"
+# 578 TYPE "CHANGE"
+| CHANGE
+: <ESC>\<ESC><LT><ESC>[?6l<ESC>[m<ESC>)0<ESC>[4l
+: <ESC>[H<ESC>[?3l
+: <ESC>[;22r
+: <ESC>[H<ESC>>
+| <ESC>[JAlpha line one
+| Bravo
+| Charlie line three is the longest
+: Delta
+| <ESC>[6HEcho final line
+: [EOB]
+: <ESC>[H
+# 579 WAIT QUIET 2
+# 580 SCREEN
+# SCREEN 80x24, cursor 1,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+# 581 KEY CTRL/C
+: <CR>
+: <ESC>7<ESC>[7m Cancel <ESC>[m
+| <ESC>8
+# 582 WAIT QUIET 1
+# 583 SCREEN
+# SCREEN 80x24, cursor 2,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 | Cancel ne one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |                                                                                |
+#      reverse: row 1, columns 1-8
+# 584 KEY SPACE
+| <ESC>[JAlpha line one
+| Bravo
+| Charlie line three is the longest
+: Delta
+| <ESC>[6HEcho final line
+: [EOB]
+: <ESC>[H<BEL>
+: <ESC>[24H
+: <ESC>[K<ESC>[7mCTRL/C ignored
+: <ESC>[H
+# 585 WAIT QUIET 1
+# 586 SCREEN
+# SCREEN 80x24, cursor 1,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 | Cancel ne one                                                                  |
+#    2 |Alpha line one                                                                  |
+#    3 |Bravo                                                                           |
+#    4 |Charlie line three is the longest                                               |
+#    5 |Delta                                                                           |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |CTRL/C ignored                                                                  |
+#      reverse: row 1, columns 1-8
+#      reverse: row 24, columns 1-14
+# 587 SEND "4L"
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[22A
+: <ESC>[23H4L
+# 588 WAIT QUIET 1
+# 589 SCREEN
+# SCREEN 80x24, cursor 23,3, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 | Cancel ne one                                                                  |
+#    2 |Alpha line one                                                                  |
+#    3 |Bravo                                                                           |
+#    4 |Charlie line three is the longest                                               |
+#    5 |Delta                                                                           |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |4L                                                                              |
+#   24 |                                                                                |
+#      reverse: row 1, columns 1-8
+#      reverse: row 23, columns 1-2
+# 590 KEY CTRL/C
+|
+: <ESC>7<ESC>[7m Cancel <ESC>[m
+| <ESC>8
+# 591 WAIT QUIET 1
+# 592 SCREEN
+# SCREEN 80x24, cursor 24,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 | Cancel ne one                                                                  |
+#    2 |Alpha line one                                                                  |
+#    3 |Bravo                                                                           |
+#    4 |Charlie line three is the longest                                               |
+#    5 |Delta                                                                           |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |4L                                                                              |
+#   24 | Cancel                                                                         |
+#      reverse: row 1, columns 1-8
+#      reverse: row 23, columns 1-2
+#      reverse: row 24, columns 1-8
+# 593 KEY RETURN
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[22A<ESC>[m
+| <ESC>[JAlpha line one
+| Bravo
+| Charlie line three is the longest
+: Delta
+| <ESC>[6HEcho final line
+: [EOB]
+: <ESC>[H<BEL>
+: <ESC>[24H
+: <ESC>[K<ESC>[7mCTRL/C ignored
+: <ESC>[H
+# 594 WAIT QUIET 1
+# 595 SCREEN
+# SCREEN 80x24, cursor 1,1, keypad numeric, cursor keys normal, scrolling region 1-22
+#    1 |Alpha line one                                                                  |
+#    2 |Bravo                                                                           |
+#    3 |Charlie line three is the longest                                               |
+#    4 |Delta                                                                           |
+#    5 |                                                                                |
+#    6 |Echo final line                                                                 |
+#    7 |[EOB]                                                                           |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |CTRL/C ignored                                                                  |
+#      reverse: row 24, columns 1-14
+# 596 TYPE "QUIT"
+: <ESC>[23H
+: <ESC>[J
+: <ESC>[22A
+: <ESC>[23HQUIT
+: <ESC>[;24r<ESC>[m
+: <ESC>[24H<LF>
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 597 WAIT "<NUL>$ "
+# script testdata/edt172/edt172p.script ended, 1 failure

@@ -3601,7 +3601,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     five fraction digits as the limit, past which INSERT says "No room for the lines
     inserted" (govax's text); numbers from a line with more places than the step;
     which half of a split line keeps its number (the first; Phase 168); a range moved
-    or copied into itself.
+    or copied into itself. *(Phase 172's probe, P02 and P03: INSERT's numbers past
+    0.01 and after a line with more places, and a range moved or copied into itself,
+    confirmed as govax has them.)*
   - **Files** (subtask 4): a line longer than 255 makes the file's MRS that length;
     the new file is made as `.TMP` and renamed, so its protection is the default's,
     not the old version's; `/SEQUENCE` numbers past 65535, and numbers that don't
@@ -3638,9 +3640,10 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   (`testdata/edt167`), and `internal/edt`'s transcripts hold line mode to it.
 - **What**: rules the probe didn't settle, chosen and unconfirmed:
   - **Ranges** (subtask 2): BEFORE at the first line is that line for every command,
-    as TYPE shows it (a DELETE BEFORE there would delete it); `+n` and `-n` at a
+    as TYPE shows it (a DELETE BEFORE there would delete it) *(Resolved in Phase 172:
+    for DELETE it is no lines, "No lines deleted", P03)*; `+n` and `-n` at a
     range's end count from the current line, not the range's first (only `. THRU +2`
-    was tried, where the two are the same); LAST takes no ALL, AND, or comma after it;
+    was tried, where the two are the same) *(confirmed by Phase 172's P03)*; LAST takes no ALL, AND, or comma after it;
     after `TYPE ALL` finding nothing the current line is the range's first, as when it
     finds lines; `/SA` is the shortest `/SAVE`.
   - **Ctrl/C in a long TYPE** (subtask 2): EDT stops after the line it is showing,
@@ -3669,7 +3672,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     numbered up.
   - **Search and substitution** (subtask 5): SET SEARCH's words are taken by any
     shortening that names one alone (GEN and EX were tried; CI and DI are words of
-    their own), INSENSITIVE by any shortening; removing the marks, Ø is O and ÿ y,
+    their own) *(Resolved in Phase 172: P04 gave each word's fewest letters, E being
+    END and W and D refused)*, INSENSITIVE by any shortening; removing the marks, Ø is O and ÿ y,
     while Æ, Œ, and ß stay letters of their own; every string a range searches for
     (ALL's too) becomes the search string, and so does SUBSTITUTE's given s1; an
     unclosed s2 runs to the line's end, a `;` in it included; a letter after
@@ -3700,7 +3704,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **SET, SHOW, and the display** (subtask 8): the shortest forms Z02 didn't try
     (AU, EN, PR, RE, TEX, a NO word's three letters but NOTA and NOTR, VER for
     VERSION; the entity names W, S, PAR, PAG; the prompt names only whole; SET
-    TERMINAL's and SET CASE's words) are chosen; SET PROMPT is kept and shown, but
+    TERMINAL's and SET CASE's words) are chosen *(Phase 172's P04: the prompt names
+    whole confirmed, and SET TERMINAL's words taken only whole, every shortening
+    tried refused)*; SET PROMPT is kept and shown, but
     line mode still prompts with "*" and the insert state's blanks *(Resolved in
     Phase 172: line mode, the insert state, `/QUERY`, and hardcopy change mode use
     SET PROMPT's strings; see that phase's entry)*; SET ENTITY's
@@ -3786,17 +3792,23 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   `TestEDT169Oracle`, which lists the cases that differ.
 - **What**: differences from VMS 7.1's EDT, and rules chosen and unconfirmed:
   - **The window's rule** (Decision 2) is applied after each command line, and
-    after each command while TOP's hold lasts: what five lines of the probe show,
+    after each command while TOP's hold lasts *(Phase 172's P08, BR then `-L` and
+    `+L` near the window's ends and a wrapped line's `-L`, matched VMS)*: what five lines of the probe show,
     two of them typed under the hold. C07's `-L` within a wrapped line scrolled
     three rows where the rule scrolls one, which no rule from the run explains.
     What ends TOP's hold beyond a move past the window (REF, EXT, a scroll down)
     is unconfirmed: govax ends it whenever the window moves.
   - **SHOW BUFFER's count of lines read**: on the screen VMS's EDT reads further
     ahead than govax (44 lines for a window of 22), by a rule the run doesn't
-    show.
+    show. *(Phase 172's P07, in a buffer of 200 lines, windows of 22: VMS 44 at
+    line 1, 44 at line 21, 64 at line 51, 111 at line 111, 199 at the end; govax
+    22, 22, 51, 111, 199. No rule found; still open.)*
   - **The driver's Cancel and Interrupt notices** at EDT's key read: VMS's began
     with CR or CR LF by a rule the run doesn't show (CR with a line typed, CR LF
-    at an empty one), and ended with CR LF. govax's driver begins by its cursor's
+    at an empty one), and ended with CR LF. *(Phase 172's P05 and P10: CR at an
+    empty command line and with a FIND string typed, CR LF with a nokeypad command
+    typed; the notice itself `ESC 7`, the word in reverse video, `ESC 8`. No rule
+    found; still open.)* govax's driver begins by its cursor's
     column and leaves a blank row after. Only the rows before EDT's redraw differ,
     and govax doesn't copy VMS's rows a row off after them (Decision 14).
   - **Drawing**: govax draws the rows that differ, and scrolls with the region;
@@ -3852,10 +3864,14 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     scroll needs it, as VMS's pictures show; when VMS sets it again is
     unconfirmed.
   - **Rules no probe case reached**, chosen: GOLD or RESET inside a longer
-    definition is "Invalid subcommand" after the commands before it ran; a
-    character typed while a definition waits goes in, the definition still
-    waiting; Ctrl/C at a prompt or at either of Ctrl/K's requests cancels the
-    key, as Ctrl/U does; prompts after one a keypad key ended are still asked;
+    definition is "Invalid subcommand" after the commands before it ran
+    *(confirmed by Phase 172's P06 for GOLD; RESET's is "Invalid entity", as
+    govax's was)*; a character typed while a definition waits goes in, the
+    definition still waiting *(Resolved in Phase 172: the definition runs, then
+    the character goes in, P06)*; Ctrl/C at a prompt or at either of Ctrl/K's
+    requests cancels the key, as Ctrl/U does *(Resolved in Phase 172 for a
+    prompt: the next key is thrown away with "Aborted by CTRL/C", P05; Ctrl/K's
+    requests unconfirmed)*; prompts after one a keypad key ended are still asked;
     a key DEFINE KEY made ADV or BACK, ending a prompt, sets the direction;
     in Ctrl/K's definition, GOLD ENTER puts in SUBS's definition, and GOLD
     DELETE or GOLD and a character put in the character. Ctrl/X does Ctrl/U's
@@ -3900,13 +3916,15 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     tried).
   - **`!` comments** begin at a `!` outside a string at the prompt and in EXT's
     commands, as in a startup file (the manual and C13 show them only there).
+    *(Confirmed at the prompt by Phase 172's P09.)*
   - **A macro that calls itself** (subtask 3, Decision 5): VMS's EDT faults
     (`%SYSTEM-F-OPCDEC`, M11) and ends. govax's runs macros at most 64 deep, then
     says `%EDT-E-MACRODEPTH, macros nested too deeply` (govax's), stops every macro
     running and the rest of the line, and goes on at the prompt.
   - **Macros' rules no probe case reached** (subtask 3), chosen: CHANGE in a
-    macro says `Change mode can be entered only from a terminal`; CLEAR MAIN and
-    CLEAR PASTE delete a macro of that name; a macro whose buffer is changed as it
+    macro says `Change mode can be entered only from a terminal` *(confirmed by
+    Phase 172's P09)*; CLEAR MAIN and CLEAR PASTE delete a macro of that name
+    *(Resolved in Phase 172: they empty the buffer and the macro stays, P09)*; a macro whose buffer is changed as it
     runs reads on from its buffer's current line wherever the change left it.
   - **The journal's screen records** (subtask 4, Decision 6): VMS's EDT gathers the
     screen's keys into records of 20 bytes and holds back the rest, so that a lost
@@ -3965,7 +3983,11 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     still counts the prompt as one column. The insert prompt isn't changed for
     large line numbers (the manual says it is, without the rule). KEYPAD's and
     NOKEYPAD's prompts are kept and shown, not used: the manual warns that a
-    prompt moving the cursor confuses the screen.
+    prompt moving the cursor confuses the screen. *(P01 confirmed the prompts'
+    bytes and a string kept as typed, and showed SHOW PROMPT giving `<CR><LF>`
+    before a string SET PROMPT gave, and SET PROMPT's unknown name as "Invalid
+    value in SET command"; both fixed. A string typed with a real CR LF at its
+    start, kept without a second pair, is the manual's rule, untried.)*
   - **SECT scales with the screen** (Phase 169's Decision 12, the author's
     choice): it moves 16 lines for every 22 of the window (20 at 30 lines, 34 at
     50), where VMS's EDT moves 16 at any size. A choice, kept.
@@ -3994,10 +4016,21 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     terminal driver writes a form feed to a terminal without TT$M_MECHFORM (a
     VT100's default, SET TERMINAL/NOFORM) as line feeds, as the DCL Dictionary's
     SET TERMINAL /[NO]FORM says; govax's driver (`corevms`'s output queue) sends
-    the form feed. The number of line feeds isn't in the manuals: in L01, TYPE of a
-    file whose first record is a form feed wrote a run of line feeds, with CRs
-    among them, and no form feed. The probe `edt172f.script` is to settle the
-    rule; until then
-    `TestEDT172Milestone` compares L01 without govax's form feeds.
-- **Status**: open, for the probe's run on VMS 7.1 (the phase's subtask 10): a
-  rule VMS shows differently is fixed, and one it confirms comes off this file.
+    the form feed, as both do under /FORM. The probe `edt172f.script` (F01) wrote
+    a file of records A, FF, B, FF C, FF, FF, D and typed it: each form feed became
+    a LF, b LFs with one CR between, `a CR b`. At a page of 24, a TYPE right after
+    a prompt gave 0+3, 20+2, 20+3, 20+3, and a second TYPE 16+4, 20+2, 20+3, 20+3;
+    WRITE SYS$OUTPUT FF 20+1, and "X" FF "Y" 20+2; at a page of 10, 4+2, 4+4, 8+1,
+    8+1. No rule of the page length and the lines written fits them all, so the
+    driver is unchanged; `TestEDT172Milestone` compares L01 without govax's form
+    feeds, and `TestEDT172FormFeeds` lists F01 as differing. Open.
+  - **The probe's run** (subtask 10): P01, P03, P04, P05, P06, and P09 showed
+    rules VMS has differently, each fixed and marked in its phase's entry above
+    (SHOW PROMPT and SET PROMPT's message; DELETE BEFORE at the first line; SET
+    SEARCH's and SET TERMINAL's shortest forms; `^M` in a search string matching a
+    line's end, and the key after a Ctrl/C at a prompt; a character typed while a
+    definition waits; CLEAR PASTE of a macro). P02, P08, and parts of P03, P04, P06,
+    and P09 confirmed govax's rules. P07 (SHOW BUFFER's read-ahead) and P05's and
+    P10's Cancel notice found no rule, and stay open.
+- **Status**: open: the form feed, the read-ahead, and the Cancel notice above; the
+  rest of the phases' unconfirmed rules stay listed in their entries.

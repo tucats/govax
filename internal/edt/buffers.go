@@ -93,9 +93,13 @@ func (s *session) clearCommand(sc *scanner) (bool, *cmdError) {
 
 	s.buffers.Remove(name)
 
-	// CLEAR of a macro's buffer deletes the macro (M03, M04), MAIN's and
-	// PASTE's too, which are emptied (unconfirmed for them).
-	s.forgetMacro(name)
+	// CLEAR of a macro's buffer deletes the macro (M03, M04). MAIN and
+	// PASTE are emptied instead, and a macro of that name stays, doing
+	// nothing (testdata/edt172's P09: PASTE after CLEAR PASTE said
+	// nothing).
+	if s.buffers.Get(name) == nil {
+		s.forgetMacro(name)
+	}
 
 	// LAST can't name a buffer that is gone: it is then the current line
 	// (unconfirmed).

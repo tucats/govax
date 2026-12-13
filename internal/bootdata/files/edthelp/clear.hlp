@@ -9,4 +9,5 @@ Example: CLEAR NOTES
 Type the name of the buffer without the equal sign. If you clear MAIN or
 PASTE, the buffer stays but is empty. If you clear the buffer that you
 are in, EDT returns to MAIN. If no buffer has the name, CLEAR does
-nothing. When the buffer is a macro, CLEAR deletes the macro too.
+nothing. When the buffer is a macro, CLEAR deletes the macro too, but
+a macro named MAIN or PASTE stays, with nothing in it.

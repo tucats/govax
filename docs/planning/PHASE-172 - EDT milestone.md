@@ -1,6 +1,6 @@
 # Phase 172 — EDT: the milestone and close-out
 
-**Status:** in progress (subtasks 1 to 9 done 2026-12-12).
+**Status:** done 2026-12-12 (subtasks 1 to 11), and with it the EDT program.
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -207,24 +207,26 @@ keeps the command's format and qualifiers and points to section 13.
 10. **The VMS runs folded in** (needs the author's two runs on the simh
     VAX): `TestEDT172Milestone` compared with `vax/edt172.capture`,
     `edt172p`'s answers fixed or confirmed, DEVIATIONS.md brought up to
-    date.
+    date. (done 2026-12-12)
 11. **The author's hands-on check**: real files edited at a real
     terminal, at more than one size, in Terminal.app, iTerm2, and an SSH
-    client; the results logged.
+    client; the results logged. (done 2026-12-12)
 
 ## Where things stand
 
-Subtasks 1 to 9 are done: the survey, its decisions, and the subtasks
-rewritten; the oracles' lists of cases that differ checked for stale
-entries; SET PROMPT's strings used; the milestone's scripts written and
-run at govax; the probe of the unconfirmed rules written and run at
-govax; milestones 4 and 5 held by tests; EDT the default editor;
-USERS-GUIDE.md's chapter 13, "The EDT editor"; the developers'
-documents. Subtask 10 is under way: the milestone's run on the simh VAX is
-folded in (K01's 66 pictures, S01, S02, and L01 all VMS's but for the
-terminal driver's form feed); the probe's run is under way, and
-`edt172f.script`, the form feed's probe, follows it. Subtasks 10 and 11 need the author: two
-runs on the simh VAX, and the hands-on check.
+The phase is done, and with it the EDT program (Phases 166 to 172): EDT
+is govax's default editor, held to VMS 7.1 by seven probes' captures,
+the milestone's sessions matching VMS's screen for screen. The
+follow-ups, each in DEVIATIONS.md's Phase 172 entry:
+
+- **The form feed at a /NOFORM terminal**: VMS's driver writes line
+  feeds with one CR among them (`edt172f.script`'s F01 has the counts);
+  no rule found, so govax's driver still sends the form feed. Not EDT's.
+- **SHOW BUFFER's read-ahead on the screen** (P07's counts) and **the
+  driver's Cancel notice**, CR or CR LF first (P05, P10): no rule found.
+- The phases' rules no probe reached stay listed as unconfirmed in
+  their entries (Phases 166 to 171); a VT52's change mode and the
+  LK201's extra keys are out of scope (Phase 170).
 
 ## Progress log
 
@@ -402,3 +404,48 @@ runs on the simh VAX, and the hands-on check.
   session lost by closing the window and recovered with `/RECOVER`. Still
   to come: several SSH sessions editing while a long-running process
   works (responsiveness), after the probe's run.
+- Subtask 10, the probe's run: the author ran `edt172p.script` (started
+  before its two Ctrl/Z waits were changed, so one wait timed out, as in
+  the milestone's run) and `edt172f.script`; the captures are
+  `vax/edt172p.capture` and `vax/edt172f.capture`. `TestEDT172Probe`
+  held govax to them. VMS showed these rules differently, each fixed:
+  - P01: SET PROMPT puts CR LF before a string without it, so SHOW
+    PROMPT shows `<CR><LF>` first (the prompts' own bytes were as
+    govax's); an unknown name in SET PROMPT is "Invalid value in SET
+    command" (SHOW's stays "Invalid parameter for SET or SHOW").
+  - P03: DELETE BEFORE at the first line is "No lines deleted", the
+    first line shown (BEFORE there is no lines but for TYPE).
+  - P04: SET SEARCH's fewest letters: G, E (END), EX, BE, BO, U, CA,
+    DI; W and D refused (WP and DIA chosen as the shortest, untried).
+    SET TERMINAL's words only whole: all ten shortenings tried refused.
+  - P05: a RETURN in FIND's string (`^M`) matches a line's end, so
+    `Bravo^MChar` found Bravo with Charlie on the next line
+    (`findAcross`); after a Ctrl/C at a prompt the next key is thrown
+    away with "Aborted by CTRL/C" and the bell (`abortAnswer`).
+  - P06: a character typed while a definition waits runs the
+    definition, then goes in.
+  - P09: CLEAR PASTE (and MAIN) of a macro's buffer empties it and the
+    macro stays, running nothing.
+  Confirmed as govax had them: P02 (INSERT's numbers), P08 (the window's
+  rule near its ends, C07's `-L`), and the rest of P03 (`+n` at a
+  range's end, a range moved into itself), P04 (the prompt names
+  whole), P05 (a Ctrl/U-cancelled string not kept), P06 (GOLD's
+  "Invalid subcommand", RESET's "Invalid entity"), and P09 (`!`
+  comments, CHANGE in a macro). No rule found, listed with reasons:
+  P07's read-ahead, the Cancel notice of P05 and P10. The S01 setup's
+  CREATE/DIRECTORY and DELETE are skipped (the directory was already on
+  the VAX). F01 (`TestEDT172FormFeeds`): each form feed became `a` LFs,
+  a CR, `b` LFs; at a page of 24, 0+3, 20+2, 20+3, 20+3 for the first
+  TYPE, 16+4, 20+2, 20+3, 20+3 for the second, 20+1 for WRITE of a form
+  feed, 20+2 for "X" FF "Y"; at a page of 10, 4+2, 4+4, 8+1, 8+1; under
+  /FORM the form feed itself, as govax sends it. No rule of the page
+  length and the lines written fits, so govax's driver is unchanged and
+  F01 is listed as differing (with VMS's SET TERMINAL writing `ESC >`,
+  DCL's). USERS-GUIDE.md (keypad prompts, definitions, CLEAR of a macro,
+  SET TERMINAL and PROMPT) and EDTHELP.HLB's CLEAR and SET PROMPT follow
+  the fixes; DEVIATIONS.md marks each item where it was written.
+- Subtask 11, the last of the author's hands-on check (2026-12-12):
+  PI.MAR computing 15,000 digits of pi in an endless loop at the
+  console, while EDT ran in two SSH sessions of multiuser govax: each as
+  responsive as without the loop. Passed; subtask 11 done, and the
+  phase with it.

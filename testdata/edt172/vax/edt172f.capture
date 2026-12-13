@@ -1,0 +1,516 @@
+# script testdata/edt172/edt172f.script started
+# 18 SET KEYDELAY 50
+# 19 SET TIMEOUT 20
+# 20 SET FAILURE CONTINUE
+# 21 INTERACT "Boot VMS (or find it at DCL), log in as SYSTEM, then at the $ prompt"
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax.conf-2> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 12-DEC-2026 21:23:25.28
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:23:27.88  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:23:27.88  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:23:27.88  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;96<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:23:27.88  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;96
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:23:28.05  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:23:28.05  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:23:28.05  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:23:28.05  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:23:28.26  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:23:33.59  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  12-DEC-2026 21:23:33.63  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               12-DEC-2026 21:23:33.63
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 12-DEC-2026 21:23:33.70
+|
+|   Accounting information:
+|   Buffered I/O count:            1517         Peak working set size:     713
+|   Direct I/O count:               621         Peak page file size:      5017
+|   Page faults:                   9129         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.59   Elapsed time:     0 00:00:08.45<CR><BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+| <CR>Username: system
+| <CR>Password:<SP>
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Saturday, 12-DEC-2026 21:15
+:     Last non-interactive login on Friday, 11-DEC-2026 18:35<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+| <NUL>$<SP>
+| <NUL>$<SP>
+: <NUL>$<SP>
+# the operator handed the keyboard back
+# 23 NOTE "CASE S01 the terminal and the directory"
+# 24 TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24/NOFORM"
+| SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24/NOFORM
+: <ESC>[?3l<ESC>><CR><NUL>$<SP>
+# 25 WAIT "<NUL>$ "
+# 26 TYPE "SET NOCONTROL=T"
+| SET NOCONTROL=T
+: <CR><NUL>$<SP>
+# 27 WAIT "<NUL>$ "
+# 28 TYPE "CREATE/DIRECTORY SYS$SYSDEVICE:[EDT172]"
+| CREATE/DIRECTORY SYS$SYSDEVICE:[EDT172]
+| <CR>%CREATE-I-EXISTS, SYS$SYSDEVICE:[EDT172] already exists
+: <CR><NUL>$<SP>
+# 29 WAIT "<NUL>$ "
+# 30 TYPE "SET DEFAULT SYS$SYSDEVICE:[EDT172]"
+| SET DEFAULT SYS$SYSDEVICE:[EDT172]
+: <CR><NUL>$<SP>
+# 31 WAIT "<NUL>$ "
+# 32 TYPE "DELETE SYS$SYSDEVICE:[EDT172]FF.TXT;*"
+| DELETE SYS$SYSDEVICE:[EDT172]FF.TXT;*
+| <CR>%DELETE-W-SEARCHFAIL, error searching for SYS$SYSDEVICE:[EDT172]FF.TXT;*
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 33 WAIT "<NUL>$ "
+# 35 NOTE "CASE F01 form feeds written to a /NOFORM terminal, which the driver makes line feeds: alone in a record, at a record's start, two in a row, inside a line; at pages of 24 and 10, and under /FORM"
+# 36 TYPE "$ FF = "" """
+| $ FF = " "
+: <CR><NUL>$<SP>
+# 37 WAIT "<NUL>$ "
+# 38 TYPE "$ FF[0,8] = 12"
+| $ FF[0,8] = 12
+: <CR><NUL>$<SP>
+# 39 WAIT "<NUL>$ "
+# 40 TYPE "$ OPEN/WRITE F FF.TXT"
+| $ OPEN/WRITE F FF.TXT
+: <CR><NUL>$<SP>
+# 41 WAIT "<NUL>$ "
+# 42 TYPE "$ WRITE F ""A"""
+| $ WRITE F "A"
+: <CR><NUL>$<SP>
+# 43 WAIT "<NUL>$ "
+# 44 TYPE "$ WRITE F FF"
+| $ WRITE F FF
+: <CR><NUL>$<SP>
+# 45 WAIT "<NUL>$ "
+# 46 TYPE "$ WRITE F ""B"""
+| $ WRITE F "B"
+: <CR><NUL>$<SP>
+# 47 WAIT "<NUL>$ "
+# 48 TYPE "$ WRITE F FF+""C"""
+| $ WRITE F FF+"C"
+: <CR><NUL>$<SP>
+# 49 WAIT "<NUL>$ "
+# 50 TYPE "$ WRITE F FF"
+| $ WRITE F FF
+: <CR><NUL>$<SP>
+# 51 WAIT "<NUL>$ "
+# 52 TYPE "$ WRITE F FF"
+| $ WRITE F FF
+: <CR><NUL>$<SP>
+# 53 WAIT "<NUL>$ "
+# 54 TYPE "$ WRITE F ""D"""
+| $ WRITE F "D"
+: <CR><NUL>$<SP>
+# 55 WAIT "<NUL>$ "
+# 56 TYPE "$ CLOSE F"
+| $ CLOSE F
+: <CR><NUL>$<SP>
+# 57 WAIT "<NUL>$ "
+# 58 TYPE "TYPE FF.TXT"
+| TYPE FF.TXT
+| <CR>A
+|
+: <LF>
+: <LF>
+|
+| B
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+| C
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+|
+| D
+: <CR><NUL>$<SP>
+# 59 WAIT "<NUL>$ "
+# 60 TYPE "TYPE FF.TXT"
+| TYPE FF.TXT
+| <CR>A
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+: <LF>
+|
+| B
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+| C
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+|
+| D
+: <CR><NUL>$<SP>
+# 61 WAIT "<NUL>$ "
+# 62 TYPE "WRITE SYS$OUTPUT FF"
+| WRITE SYS$OUTPUT FF
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+|
+: <CR><NUL>$<SP>
+# 63 WAIT "<NUL>$ "
+# 64 TYPE "WRITE SYS$OUTPUT ""X"",FF,""Y"""
+| WRITE SYS$OUTPUT "X",FF,"Y"
+: <CR>X<LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+| Y
+: <CR><NUL>$<SP>
+# 65 WAIT "<NUL>$ "
+# 66 TYPE "SET TERMINAL/PAGE=10"
+| SET TERMINAL/PAGE=10
+: <ESC>><CR><NUL>$<SP>
+# 67 WAIT "<NUL>$ "
+# 68 TYPE "TYPE FF.TXT"
+| TYPE FF.TXT
+| <CR>A
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+|
+| B
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+: <LF>
+| C
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| D
+: <CR><NUL>$<SP>
+# 69 WAIT "<NUL>$ "
+# 70 TYPE "SET TERMINAL/PAGE=24/FORM"
+| SET TERMINAL/PAGE=24/FORM
+: <ESC>><CR><NUL>$<SP>
+# 71 WAIT "<NUL>$ "
+# 72 TYPE "TYPE FF.TXT"
+| TYPE FF.TXT
+| <CR>A
+| <FF>
+| B
+| <FF>C
+| <FF>
+| <FF>
+| D
+: <CR><NUL>$<SP>
+# 73 WAIT "<NUL>$ "
+# 74 TYPE "SET TERMINAL/NOFORM"
+| SET TERMINAL/NOFORM
+: <ESC>><CR><NUL>$<SP>
+# 75 WAIT "<NUL>$ "
+# script testdata/edt172/edt172f.script ended, 0 failures

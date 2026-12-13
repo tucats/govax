@@ -450,7 +450,9 @@ func TestSetPromptUsed(t *testing.T) {
 		t.Errorf("prompts %q,\nwant %q", term.prompts, want)
 	}
 
-	if out := term.out.String(); !strings.Contains(out, "\r!!!\n") {
-		t.Errorf("SHOW PROMPT LINE's output %q, want !!! alone", out)
+	// SET PROMPT puts CR LF before a string without it, as SHOW PROMPT
+	// shows (testdata/edt172's P01).
+	if out := term.out.String(); !strings.Contains(out, "\r<CR><LF>!!!\n") {
+		t.Errorf("SHOW PROMPT LINE's output %q, want <CR><LF>!!!", out)
 	}
 }

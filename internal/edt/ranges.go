@@ -54,8 +54,9 @@ type lineList struct {
 	first int
 
 	// missing says the range was a single line number that names no line
-	// (TYPE 2.5 with no line 2.5). TYPE shows the line after it; the
-	// other commands take no lines (R01's COPY 9).
+	// (TYPE 2.5 with no line 2.5), or BEFORE at the first line. TYPE
+	// shows the line after it (the first line); the other commands take
+	// no lines (R01's COPY 9, edt172's P03).
 	missing bool
 }
 
@@ -201,10 +202,13 @@ func (s *session) rangeItem(sc *scanner, b *buffer.Buffer) (lineList, bool, *cmd
 			return s.allClause(sc, r)
 
 		case "BEFORE":
-			// At the first line, BEFORE is that line (R02's %BEFORE), as
-			// -1 is (unconfirmed for the commands that change lines).
+			// At the first line, TYPE BEFORE shows that line (R02's
+			// %BEFORE), but it is no lines for the other commands:
+			// DELETE BEFORE there is "No lines deleted" (testdata/edt172's
+			// P03), as for a number naming no line.
 			last := max(cur-1, 0)
 			r.lines, r.first = spanOf(0, last), 0
+			r.missing = cur == 0
 
 			return s.allClause(sc, r)
 

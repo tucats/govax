@@ -51,11 +51,11 @@ Phase 169 (the screen: nokeypad mode at a VT100) on 2026-12-12, and
 Phase 170 (keypad mode: the key table, GOLD and counts, prompts and
 COMMAND, Ctrl/K, the keypad HELP) the same day, and Phase 171 (startup
 files, macros, the journal and `/RECOVER`, HELP and EDTHELP.HLB) the
-same day; Phase 172 (the milestone and close-out) is under way: its
-subtasks 1 to 9 were done 2026-12-12 (SET PROMPT's strings used, the
-milestone's sessions as tests, EDT the default editor, USERS-GUIDE.md's
-chapter 13 "The EDT editor"); the runs on the simh VAX and the author's
-check remain.
+same day; Phase 172 (the milestone and close-out: SET PROMPT's strings
+used, the milestone's sessions as tests and on the simh VAX, a probe
+round of the unconfirmed rules, EDT the default editor, USERS-GUIDE.md's
+chapter 13 "The EDT editor") the same day, which finished the program;
+its doc's "Where things stand" is the follow-up list.
 Phase 173 (profile roots: `vax.root`, each profile's system in a host
 directory of its own, `~/.govax/PROFILE_root` by default, the default
 profile's files moved there from `~/.govax`, `config remove` deleting a
@@ -292,9 +292,11 @@ this is the map.
   `testdata/edt171` by `TestEDT171Oracle`, HELP by its layout, since the
   text is govax's own. The milestone (`testdata/edt172`) is multitest's
   `TestEDT172Milestone` (a FORTRAN source edited in keypad and line
-  mode, the files typed afterwards checked), `TestEDT172Sizes` (the
-  same keys at 132 × 50 and 100 × 30), `TestEDT172Recover` (a hang-up
-  and `/RECOVER`), and sshline's `TestSSHTwoEditors`; each oracle's
+  mode, the files typed afterwards checked, and held to VMS's capture),
+  `TestEDT172Sizes` (the same keys at 132 × 50 and 100 × 30),
+  `TestEDT172Recover` (a hang-up and `/RECOVER`), `TestEDT172Probe` and
+  `TestEDT172FormFeeds` (the last probes), and sshline's
+  `TestSSHTwoEditors`; each oracle's
   list of differing cases is checked for stale entries.
 - `internal/hostpty` — a host program on a host pseudo-terminal (macOS, Linux; Phase
   147): EDIT's editor for an SSH session, which sshline's line relays. A leaf.

@@ -1,6 +1,10 @@
 package edt
 
-import "github.com/tucats/govax/internal/edt/buffer"
+import (
+	"strings"
+
+	"github.com/tucats/govax/internal/edt/buffer"
+)
 
 // This file runs the nokeypad commands nokeypad.go reads, against the
 // buffers at the cursor cursor.go keeps: the engine under hardcopy change
@@ -447,7 +451,7 @@ func (s *session) stringTarget(w walker, p pos, str string, n, dir int) (pos, *n
 			return at, &nkError{errNotFound}
 		}
 
-		s.nk.found = foundString{buf: w.b, at: m, end: pos{m.line, m.col + len(str)}}
+		s.nk.found = foundString{buf: w.b, at: m, end: matchEnd(m, str)}
 
 		at = m
 		if s.set.Search.end {
@@ -465,10 +469,28 @@ type foundString struct {
 	at, end pos
 }
 
+// matchEnd is where a match of str found at m ends: a CR in str is a
+// line's end, so each moves the end to the next line.
+func matchEnd(m pos, str string) pos {
+	breaks := strings.Count(str, "\r")
+	if breaks == 0 {
+		return pos{m.line, m.col + len(str)}
+	}
+
+	return pos{m.line + breaks, len(str) - strings.LastIndexByte(str, '\r') - 1}
+}
+
 // findFrom finds str from p: forward, its first place starting after p
 // (M07: "o" from `[f]ox` finds `f[o]x`); backward, its last place ending
-// before p. Strings don't cross lines.
+// before p. A string with a CR in it (RETURN typed at FIND's prompt,
+// shown ^M) matches across lines, the CR a line's end (testdata/edt172's
+// P05: "Bravo^MChar" found Bravo at the end of its line, Charlie after
+// it); any other string stays within a line.
 func (s *session) findFrom(w walker, p pos, str string, dir int) (pos, bool) {
+	if strings.Contains(str, "\r") {
+		return s.findAcross(w, p, str, dir)
+	}
+
 	if dir > 0 {
 		col := p.col + 1
 
@@ -503,6 +525,80 @@ func (s *session) findFrom(w walker, p pos, str string, dir int) (pos, bool) {
 			}
 
 			if at := s.lastIndex(t, str); at >= 0 {
+				return pos{line, at}, true
+			}
+		}
+	}
+
+	return p, false
+}
+
+// findAcross is findFrom for a string with line ends in it: at each
+// line, the line and the ones after it that the string reaches, joined
+// by CRs, are searched for a match starting in that line.
+func (s *session) findAcross(w walker, p pos, str string, dir int) (pos, bool) {
+	breaks := strings.Count(str, "\r")
+
+	// window is line's text and the next breaks lines', joined by CRs,
+	// and the length of line's own text; false past the buffer's end.
+	window := func(line int) (string, int, bool) {
+		t, ok := w.text(line)
+		if !ok {
+			return "", 0, false
+		}
+
+		joined := t
+
+		for i := 1; i <= breaks; i++ {
+			next, ok := w.text(line + i)
+			if !ok {
+				return "", 0, false
+			}
+
+			joined += "\r" + next
+		}
+
+		return joined, len(t), true
+	}
+
+	if dir > 0 {
+		col := p.col + 1
+
+		for line := p.line; ; line++ {
+			if _, ok := w.text(line); !ok {
+				return p, false
+			}
+
+			if joined, own, ok := window(line); ok && col <= own {
+				if at := s.index(joined, str, col); at >= 0 && at <= own {
+					return pos{line, at}, true
+				}
+			}
+
+			col = 0
+		}
+	}
+
+	// Backward: under BEGIN the match starts before p; under END it ends
+	// before p (unconfirmed, as for a string in a line).
+	before := func(m pos) bool {
+		q := m
+		if s.set.Search.end {
+			q = matchEnd(m, str)
+			q.col--
+		}
+
+		return q.line < p.line || q.line == p.line && q.col < p.col
+	}
+
+	for line := p.line; line >= 0; line-- {
+		joined, own, ok := window(line)
+		if !ok {
+			continue
+		}
+
+		for at := min(own, len(joined)-len(str)); at >= 0; at-- {
+			if s.set.Search.mode.matchAt(joined, str, at) && before(pos{line, at}) {
 				return pos{line, at}, true
 			}
 		}

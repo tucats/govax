@@ -707,9 +707,10 @@ func (s *session) setWordDelimiter(sc *scanner) *cmdError {
 	return nil
 }
 
-// promptName reads a prompt's name; none, or another word, is "Invalid
-// parameter for SET or SHOW" (G01's SHOW PROMPT).
-func promptName(sc *scanner) (string, *cmdError) {
+// promptName reads a prompt's name; none, or another word, is msg:
+// "Invalid parameter for SET or SHOW" for SHOW (G01's SHOW PROMPT),
+// "Invalid value in SET command" for SET (testdata/edt172's P01).
+func promptName(sc *scanner, msg string) (string, *cmdError) {
 	sc.blanks()
 	at := sc.pos
 	word := sc.word()
@@ -720,7 +721,7 @@ func promptName(sc *scanner) (string, *cmdError) {
 		}
 	}
 
-	return "", &cmdError{msg: errParameter, pos: at}
+	return "", &cmdError{msg: msg, pos: at}
 }
 
 // setPrompt is SET PROMPT name "string", which the manual (EDT-197) gives
@@ -731,7 +732,7 @@ func promptName(sc *scanner) (string, *cmdError) {
 // moving the cursor confuses the screen, and their defaults are empty
 // (govax's choice, DEVIATIONS.md).
 func (s *session) setPrompt(sc *scanner) *cmdError {
-	name, err := promptName(sc)
+	name, err := promptName(sc, errSetValue)
 	if err != nil {
 		return err
 	}
@@ -745,6 +746,13 @@ func (s *session) setPrompt(sc *scanner) *cmdError {
 		return err
 	}
 
+	// The manual: a string without CR LF at its start gets the pair
+	// there, as SHOW PROMPT then shows (P01: "<CR><LF>" before the
+	// string).
+	if !strings.HasPrefix(text, "\r\n") {
+		text = "\r\n" + text
+	}
+
 	s.set.Prompts[name] = text
 
 	return nil
@@ -754,15 +762,15 @@ func (s *session) setPrompt(sc *scanner) *cmdError {
 // lead. Each default begins with CR LF (G01's SHOW PROMPT), and the
 // manual says a string given without the pair gets it at its beginning:
 // line mode's lead (output.go), a CR, stands for the pair, so the prompt
-// is the string after it, with it or without (unconfirmed: the bytes of a
-// prompt SET PROMPT gave are the probe's, testdata/edt172's P01).
+// is the string after it (P01's prompts, and SHOW PROMPT's "<CR><LF>"
+// before a string SET PROMPT gave).
 func (s *session) prompt(name string) string {
 	return strings.TrimPrefix(s.set.Prompts[name], "\r\n")
 }
 
 // showPrompt is SHOW PROMPT name.
 func (s *session) showPrompt(sc *scanner) (string, *cmdError) {
-	name, err := promptName(sc)
+	name, err := promptName(sc, errParameter)
 	if err != nil {
 		return "", err
 	}
@@ -802,9 +810,11 @@ func screenWidthSequence(width int) string {
 var terminalWords = []string{"VT100", "VT52", "HCPY", "SCROLL", "NOSCROLL", "EIGHTBIT", "NOEIGHTBIT", "EDIT", "NOEDIT"}
 
 // setTerminal is SET TERMINAL and one of its words: the kind, or a flag
-// on or off (G02).
+// on or off (G02). Each word is taken whole: VMS refused every
+// shortening testdata/edt172's P04 tried (V, VT1, VT5, H, SC, NOS, EI,
+// NOEI, ED, NOED), so how short any may be is unknown.
 func (s *session) setTerminal(sc *scanner) *cmdError {
-	i, err := choice(sc, terminalWords, []int{4, 4, 1, 1, 3, 1, 3, 2, 4})
+	i, err := choice(sc, terminalWords, []int{5, 4, 4, 6, 8, 8, 10, 4, 6})
 	if err != nil {
 		return err
 	}

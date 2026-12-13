@@ -200,29 +200,34 @@ type searchWord struct {
 	name string
 	set  func(st *searchSettings)
 
+	// min is the fewest letters that name the word (testdata/edt172's
+	// P04: G, E for END but EX for EXACT, BE, BO, U, CA, DI; W and D
+	// refused).
+	min int
+
 	// insensitive says INSENSITIVE must follow (CASE, DIACRITICAL).
 	insensitive bool
 }
 
-// searchWords are SET SEARCH's words. A word is taken by any shortening
-// that names it alone (GEN, EX, H01; how short each may be is
-// unconfirmed), and CI and DI whole.
+// searchWords are SET SEARCH's words, each taken by any shortening of at
+// least min letters (P04; WP for WPS and DIA for DIACRITICAL, the
+// shortest not refused, are unconfirmed), and CI and DI whole.
 var searchWords = []searchWord{
-	{name: "GENERAL", set: func(st *searchSettings) { st.mode = searchGeneral }},
-	{name: "EXACT", set: func(st *searchSettings) { st.mode = searchExact }},
-	{name: "WPS", set: func(st *searchSettings) { st.mode = searchWPS }},
-	{name: "CASE", set: func(st *searchSettings) { st.mode = searchCase }, insensitive: true},
-	{name: "CI", set: func(st *searchSettings) { st.mode = searchCase }},
-	{name: "DIACRITICAL", set: func(st *searchSettings) { st.mode = searchMarks }, insensitive: true},
-	{name: "DI", set: func(st *searchSettings) { st.mode = searchMarks }},
-	{name: "BEGIN", set: func(st *searchSettings) { st.end = false }},
-	{name: "END", set: func(st *searchSettings) { st.end = true }},
-	{name: "BOUNDED", set: func(st *searchSettings) { st.bounded = true }},
-	{name: "UNBOUNDED", set: func(st *searchSettings) { st.bounded = false }},
+	{name: "GENERAL", min: 1, set: func(st *searchSettings) { st.mode = searchGeneral }},
+	{name: "EXACT", min: 2, set: func(st *searchSettings) { st.mode = searchExact }},
+	{name: "WPS", min: 2, set: func(st *searchSettings) { st.mode = searchWPS }},
+	{name: "CASE", min: 2, set: func(st *searchSettings) { st.mode = searchCase }, insensitive: true},
+	{name: "CI", min: 2, set: func(st *searchSettings) { st.mode = searchCase }},
+	{name: "DIACRITICAL", min: 3, set: func(st *searchSettings) { st.mode = searchMarks }, insensitive: true},
+	{name: "DI", min: 2, set: func(st *searchSettings) { st.mode = searchMarks }},
+	{name: "BEGIN", min: 2, set: func(st *searchSettings) { st.end = false }},
+	{name: "END", min: 1, set: func(st *searchSettings) { st.end = true }},
+	{name: "BOUNDED", min: 2, set: func(st *searchSettings) { st.bounded = true }},
+	{name: "UNBOUNDED", min: 1, set: func(st *searchSettings) { st.bounded = false }},
 }
 
 // lookupSearchWord is the word w names: itself whole, or else the one
-// word it shortens, nil for none.
+// word it shortens to at least that word's min letters, nil for none.
 func lookupSearchWord(w string) *searchWord {
 	var found *searchWord
 
@@ -232,7 +237,7 @@ func lookupSearchWord(w string) *searchWord {
 		switch {
 		case sw.name == w:
 			return sw
-		case strings.HasPrefix(sw.name, w):
+		case len(w) >= sw.min && strings.HasPrefix(sw.name, w):
 			if found != nil {
 				return nil
 			}

@@ -221,7 +221,7 @@ questions, and a progress log extended as that phase is worked.
 | 169 | [PHASE-169 - EDT screen](PHASE-169%20-%20EDT%20screen.md) | EDT's screen in nokeypad mode at a VT100, at the terminal's size: the window, the command and message rows, scrolling by SET CURSOR, the select range, long lines, SET SCREEN 132; keys read one at a time without echo (corevms's `ReadTerminalKey`) and the screen written unformatted while other processes run; held to a probe's pictures (`testdata/edt169`, `TestEDT169Oracle`) — done 2026-12-12 |
 | 170 | [PHASE-170 - EDT keypad mode](PHASE-170%20-%20EDT%20keypad%20mode.md) | EDT's keypad mode: the VT100 keypad's preset definitions, GOLD and counts, FIND's and COMMAND's prompts, DEFINE KEY and Ctrl/K, the keypad diagram and the keys' help; termscript's `SET KEYNAMES EDT`; held to a four-part probe (`testdata/edt170`, `TestEDT170Oracle`) — done 2026-12-12 |
 | 171 | [PHASE-171 - EDT startup macros journal help](PHASE-171%20-%20EDT%20startup%20macros%20journal%20help.md) | EDT's session set up and kept: startup files in the Dictionary's order (`/COMMAND`, EDTSYS, EDTINI), macros, the journal and `/RECOVER`, HELP from `SYS$HELP:EDTHELP.HLB` (govax's text in VMS's topics); held to a four-part probe (`testdata/edt171`, `TestEDT171Oracle`) — done 2026-12-12 |
-| 172 | [PHASE-172 - EDT milestone](PHASE-172%20-%20EDT%20milestone.md) | The EDT program's milestone and close-out: the earlier phases' follow-ups settled, SET PROMPT's strings used, the milestone's sessions (`testdata/edt172`, `TestEDT172Milestone`, `TestEDT172Sizes`, `TestEDT172Recover`, sshline's `TestSSHTwoEditors`), a probe round of the unconfirmed rules, EDT the default editor, USERS-GUIDE.md's chapter 13 — in progress (the VMS runs and the author's check remain) |
+| 172 | [PHASE-172 - EDT milestone](PHASE-172%20-%20EDT%20milestone.md) | The EDT program's milestone and close-out: the earlier phases' follow-ups settled, SET PROMPT's strings used, the milestone's sessions (`testdata/edt172`, `TestEDT172Milestone`, `TestEDT172Sizes`, `TestEDT172Recover`, sshline's `TestSSHTwoEditors`), a probe round of the unconfirmed rules, EDT the default editor, USERS-GUIDE.md's chapter 13; the VMS runs folded in (the milestone VMS's screen for screen, the probe's rules fixed or confirmed) and the author's check — done 2026-12-12 |
 | 173 | [PHASE-173 - profile roots](PHASE-173%20-%20profile%20roots.md) | Profile roots: `vax.root`, a host directory per profile (by default `~/.govax/PROFILE_root/`) holding its system container, authorization file, queue file, SSH host key, and prompt histories, so two systems one user runs don't collide; the default profile's files moved there from `~/.govax` on the first start; a relative path in a key from the root; the printers' default queue directories named for the profile; `govax config remove` deleting a root in its default place (a gopackages v0.1.7 hook); `govax -p NEW config copy OLD`, a profile's settings from another without what would share a system (v0.1.8) — planned and done 2026-12-12, ahead of Phase 172 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
@@ -2656,7 +2656,7 @@ VT100's, mapped in the terminal program, a recipe for the EDT phase).
   143's probe run against simh's VAX, 41 of its 44 cases VMS's bytes
   exactly (the other three timing: Ctrl/O's moment, Ctrl/T's clock).
 
-## EDT (Phases 166–172, planned 2026-12-11)
+## EDT (Phases 166–172, done 2026-12-12)
 
 The EDT program adds EDIT/EDT, an emulation of VMS's EDT editor, as a Go
 package (`internal/edt`) run in place of `SYS$SYSTEM:EDT.EXE`, at any
@@ -2708,7 +2708,7 @@ from EDTHELP.HLB, whose topics are VMS's and whose text is govax's.
 Each phase's probe ran on VMS 7.1 and its oracle lists, with reasons,
 the cases that differ.
 
-Phase 172 (in progress) closes the program. The earlier phases'
+Phase 172 (done 2026-12-12) closes the program. The earlier phases'
 follow-ups were settled (A.1): SET PROMPT's strings are now used, and
 the oracles' lists of differing cases are checked for stale entries.
 The milestone's sessions, a FORTRAN source edited in keypad mode and in
@@ -2716,9 +2716,16 @@ line mode, run at govax at 80 by 24, 132 by 50, and 100 by 30
 (`TestEDT172Milestone`, `TestEDT172Sizes`); a session lost by a
 hang-up is recovered to the same file (`TestEDT172Recover`); two users
 edit over SSH while a third works (`TestSSHTwoEditors`). A bare EDIT
-runs EDT, and USERS-GUIDE.md has EDT as chapter 13. The milestone's
-script and a probe round of the unconfirmed rules (`edt172p.script`)
-await a run on the simh VAX, and the author's check at real terminals.
+runs EDT, and USERS-GUIDE.md has EDT as chapter 13. On the simh VAX
+the milestone's keypad session matched VMS in all 66 pictures, and its
+line mode session in its text; the probe round fixed seven rules
+(SHOW PROMPT, DELETE BEFORE, SET SEARCH's and SET TERMINAL's shortest
+forms, `^M` in a search string, Ctrl/C at a prompt, a character while a
+definition waits, CLEAR PASTE of a macro) and confirmed others. A form
+feed at a /NOFORM terminal (the driver's, not EDT's), SHOW BUFFER's
+read-ahead, and the Cancel notice stay open. The author's check at real
+terminals passed, two SSH editors responsive beside a computing
+console.
 
 The phases:
 
@@ -2736,7 +2743,7 @@ The phases:
   HELP](PHASE-171%20-%20EDT%20startup%20macros%20journal%20help.md)
   (done 2026-12-12).
 - **172** — [the milestone and
-  close-out](PHASE-172%20-%20EDT%20milestone.md).
+  close-out](PHASE-172%20-%20EDT%20milestone.md) (done 2026-12-12).
 
 ## Profile roots (Phase 173, done 2026-12-12)
 
