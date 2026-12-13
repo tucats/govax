@@ -7,6 +7,7 @@ recommended answer the same day, and suspended for this phase the rule
 against reading VMS's images directly. Subtask 1 (the survey and the
 probe) was done the same day: the images read (A.6), the probe run on
 the simh VAX (`testdata/rtl175`), and govax's side surveyed (A.7).
+Subtask 2 folded the probe's answers into A.8 and Part B.
 
 "Where things stand", after the progress log, will be the follow-up
 list.
@@ -506,6 +507,151 @@ One thing that looks wrong but isn't: `--stats` gave "Process CPU Time
 instruction-count clock (`cmd/govax/clockdefault.go`), where each
 quantum tick is an emulated millisecond, so the figure is that clock's.
 
+### A.8 What the probe settled (VMS 7.1, run 2026-12-13)
+
+The author ran `testdata/rtl175` on the simh VAX. Its output is in
+`testdata/rtl175/vax`:
+
+- `rtl175.raw`, the session;
+- TB175.EXE, TB175D.EXE, TB175.MAP, and TB175.ANL.
+
+The dry run's govax figures (`testdata/rtl175/README.md`) are the
+"before".
+
+**Where the libraries are found and how they're installed** (S00, I01):
+
+- **Logical names.** Only MTHRTL has one: `"MTHRTL" [exec] =
+  "SYS$SHARE:MTHRTL.EXE" (LNM$SYSTEM_TABLE)`. LIBRTL, LIBRTL2, UVMTHRTL,
+  LBRSHR, SECURESHR, SECURESHRP, DECC$SHR, and CMA$TIS_SHR have none.
+- **Files.** All ten are in `SYS$COMMON:[SYSLIB]`, dated 10-DEC-1996.
+- **INSTALL LIST/FULL.** Each is installed `Open Hdr Shar` and is
+  `Lnkbl`, with two exceptions:
+  - SECURESHRP is also `Prot`. That confirms the column `install.go`
+    puts Prot in.
+  - CMA$TIS_SHR has no `Shar`: it is installed `/OPEN/HEADER_RESIDENT`
+    only.
+  - UVMTHRTL isn't installed (`NOKFEFND`).
+- **Global section counts.** LIBRTL 1, LIBRTL2 1, MTHRTL 1, LBRSHR 2,
+  SECURESHR 2, SECURESHRP 3, DECC$SHR 4; CMA$TIS_SHR shows no count.
+  These follow each image's own sections, so ours will show ours.
+- **Image idents.** The images' idents, as the map's Object Module
+  Synopsis shows them, are VMS's own strings:
+
+  | Library | Ident |
+  | --- | --- |
+  | LIBRTL | V06-001 |
+  | LIBRTL2 | V05-000 |
+  | MTHRTL | VMS V6-002 |
+  | LBRSHR | V09-20 |
+  | SECURESHR, SECURESHRP | X-6 |
+  | DECC$SHR | X7.1-1 |
+  | CMA$TIS_SHR | V3.13-560 |
+
+  Each was made by "Linker V11-38". All ten images set `IHD$V_PICIMG`.
+
+**P0** (T01, D01). TB175 is at 00000200–00000FFF. Each library follows
+at the page after the last, in the image's shareable image list from its
+end. That is govax's rule already (testdata/link68's R1):
+
+| Image | Base | End |
+| --- | --- | --- |
+| SECURESHRP | 00001000 | 0000F3FF |
+| SECURESHR | 0000F400 | 0001E9FF |
+| LIBRTL | 0001EA00 | 000417FF |
+| MTHRTL | 00041800 | 0006BBFF |
+| LBRSHR | 0006BC00 | 00073DFF |
+| DECC$SHR | 00073E00 | 001019FF |
+| CMA$TIS_SHR | 00101A00 | 001037FF |
+
+- **Addresses and FREP0VA.** JPI$_FREP0VA is 00103800, and under the
+  debugger DEBUG.EXE is mapped there. A G^ cell and LIB$FIND_IMAGE_SYMBOL
+  both give the vector entry, base plus offset. For example,
+  LIB$PUT_OUTPUT is 0001EE78, LIBRTL's base plus `^X478`.
+- **The list's order.** TB175.EXE's shareable image list is CMA$TIS_SHR,
+  DECC$SHR, LBRSHR, LIBRTL, MTHRTL, SECURESHR, SECURESHRP. There is one
+  GBL ISD per library: its first section, its ident, `ISD$K_MATLEQ`.
+- **Section types.** These follow each image's sections: CMA$TIS_SHR_001
+  is `PRVPIC` (writable), LBRSHR_001 is `SHRFXD`, and the rest are
+  `SHRPIC`. The map lists every section of every library.
+
+**Conditions** (T02–T08). Status is the image's exit status, VMS's and
+govax's the same.
+
+| Case | VMS 7.1: signal array; depth; traceback rows above TB175's | govax before | Status |
+| --- | --- | --- | --- |
+| T02 LIB$MOVC3, ACCVIO | `0C 0 10 000308DE 0BC00000`; 1; one blank row, 000308DE | PC 00000958 (TB175's), depth 0 | `%X1000000C` |
+| T03 MTH$SQRT(−1) | `001682A4 1 00000968 00043A08 03C00000`; 2; two blank rows, 00043A08 and 00068F28 | PC 00000968, depth 0 | `%X101682A4` |
+| T04 MTH$SQRT_R3 (JSB) | as T03, user PC 00000978; 2; the same two rows | PC 00000978, depth 0 | `%X101682A4` |
+| T05 STR$COPY_DX, class 99 | `00248054 0003D83E 03C00000`; 1; one blank row | PC 0000098E, depth 0 | `%X10248054` |
+| T06 LIB$CALLG of FAULT | `0C 0 10 00000A11 03C00000`; 2; FAULT, then one blank row, 00028918 in LIBRTL | the same depth, the row 80027DCB (S0) | `%X1000000C` |
+| T07 LBR$INI_CONTROL, a write to page 0 | `0C 4 10 000718EC 03C00004`; 2; two blank rows, 000718EC and 00070B38 | PC 000009BC, depth 0 | `%X1000000C` |
+| T08 DECC$STRLEN(page 0) | `0C 0 10 000EA22A 0BC00000`; 1; one blank row | PC 80027DB9 (S0), depth 1 | `%X1000000C` |
+
+What the table settles:
+
+- **The PC.** A fault inside a library has the faulting instruction's PC,
+  in the library's code past the vector. A signal has the PC after the
+  CALLS of LIB$SIGNAL, also in the library.
+- **The traceback rows.** Each library frame is a row with blank module
+  and routine, and its rel PC equal to its abs PC (A.4's rule). The
+  user's own row follows.
+- **The depth.** The depth is the number of library frames, which
+  differs by family:
+  - LIB$MOVC3, STR$COPY_DX, and DECC$STRLEN: one frame.
+  - MTH$: two frames, whether the routine is reached by CALLS or JSB.
+    The two inner PCs are the same for both entries, so MTH$SQRT and
+    MTH$SQRT_R3 share one error path. MTH$_SQUROONEG's one FAO argument
+    is the user's PC, the return address in TB175. govax gives it
+    already.
+  - LBR$INI_CONTROL: two frames.
+- **The PSL.** It is the library's own: FPD set (`0BC00000`) when a
+  string instruction faulted part way, and condition codes as its code
+  left them. govax models neither the same way: it never sets FPD
+  (DEVIATIONS.md, Phase 35), and its condition codes are its own
+  routines'.
+- **The mechanism frame.** It is TB175's FP in every case, 7FED5370 on
+  VMS, a P1 address of VMS's own layout.
+
+**The debugger** (D01–D03):
+
+- **SHOW IMAGE** lists every image by name, with "set", base, and end.
+  This includes the debugger's own images (DEBUG, DBGSSISHR, DBGTBKMSG,
+  VAXCMSG), then "total images: 12  bytes allocated: n". The libraries
+  start not set.
+- **An exception in a library** breaks "at SHARE$LIBRTL+11EDE" for a
+  fault. For a signal it is "preceding SHARE$MTHRTL+2208", the PC being
+  a return address. govax's debugger has both forms already
+  (`image.go`).
+- **SHOW CALLS** names a library frame by its image alone: module
+  `SHARE$LIBRTL`, routine and line blank, **rel PC 00000000**, abs PC
+  the PC.
+  - After SET IMAGE LIBRTL, the main image's frames, now not set, are
+    named the same way: `SHARE$TB175D`, rel PC 0.
+  - With MTHRTL set, a frame at a routine the GST names shows the
+    routine and a rel PC from it: `SHARE$MTHRTL  MTH$SQRT  00000002
+    00041EA2`.
+- **A library's symbols** are known only once its image is set. SET
+  BREAK MTH$SQRT is `%DEBUG-E-NOSYMBOL` until SET IMAGE MTHRTL, and then
+  "break at routine MTH$SQRT", at the vector entry plus 2, past the
+  mask. SHOW SYMBOL/ADDRESS LIB$MOVC3, with LIBRTL set, is
+  "routine LIB$MOVC3 (global)" then "address: 0001F2A8".
+- **In a routine LIB$CALLG called,** SHOW CALLS shows FAULT, then
+  LIBRTL's frame (00028918), then TB175. The dry run's govax stopped
+  after FAULT ("Where things stand").
+
+**LINK's map** (TB175.MAP):
+
+- The Object Module Synopsis lists each library as a module with its
+  ident, file, creation date, and creator.
+- The Image Section Synopsis lists every section of every library
+  (`-R`, relocatable; `P-` for SECURESHRP's protected ones), with its
+  global section name, LESS/EQUAL, and the major and minor ids.
+- A symbol a library defines is listed `-RX` at the address of the
+  program's own G^ cell in its fixup vector section. For example,
+  `LIB$MOVC3 00000C7C-RX`, in the section at 00000C00.
+
+  Subtask 5 compares govax's map of TB175 with this one.
+
 ## Part B — decisions (proposed, for the author's review)
 
 - **B.1 The images and where they live.**
@@ -515,9 +661,19 @@ quantum tick is an emulated millisecond, so the figure is that clock's.
     `TestCommittedImage` for each image.
   - `builtinimage.Images` gains a row per image, so a run with no system
     volume still has them; `embedzip` gets a target.
-  - `sysvol` installs the images in SYS$LIBRARY (SYS$SHARE) with FTNRTL,
-    and STARTUP.COM installs each `/OPEN/SHARED/HEADER_RESIDENT`
-    (SECURESHRP `/PROTECTED`, if the survey says VMS installs it so).
+  - `sysvol` installs the images in SYS$LIBRARY (SYS$SHARE) with FTNRTL.
+    STARTUP.COM installs each as VMS 7.1 does (A.8):
+    - `/OPEN/HEADER_RESIDENT/SHARED` for most;
+    - SECURESHRP adds `/PROTECTED`;
+    - CMA$TIS_SHR is `/OPEN/HEADER_RESIDENT` only.
+
+    The libraries are installed before anything installed with
+    privileges, as the known-image check now covers them (A.7).
+  - STARTUP.COM defines `MTHRTL` in LNM$SYSTEM_TABLE, in executive
+    mode, as `SYS$SHARE:MTHRTL.EXE`. This is VMS 7.1's one logical name
+    for these libraries (A.8). It must come with MTHRTL.EXE (subtask 7),
+    not before: while MTHRTL is emulated, a logical name defining it
+    sends the locator to the volumes instead.
   - Each image leaves `runtimeLibraries` and `ShimTable`'s emulated set,
     so the locator finds a file, a logical name first as for any image.
     DEFINE LIBRTL to another file still works, VMS's own included.
@@ -565,6 +721,13 @@ quantum tick is an emulated millisecond, so the figure is that clock's.
   records (`/NOTRACEBACK`, no `/DEBUG`), and a GST of the universal
   symbols only, matching VMS. The traceback's columns stay blank; the
   PCs are the library's.
+  - govax's debugger treats the libraries as VMS's does (A.8). They are
+    SHOW IMAGE's rows, not set at first. A frame in an image that isn't
+    set is `SHARE$name` with rel PC 0. A library's GST symbols are known
+    once it is set, and a frame at one is named by it.
+  - SHOW IMAGE's rows for VMS's debugger's own images (DEBUG, DBGSSISHR,
+    DBGTBKMSG, VAXCMSG) are a listed difference: govax's debugger is in
+    Go, with no images.
 - **B.6 Ident and match control.**
   - VMS's libraries keep VMS's ident, the same on 7.1 and 7.3 (A.6):
     LIBRTL 1,14; LIBRTL2 1,12; MTHRTL 129,`^X800D`; LBRSHR 2,9;
@@ -576,6 +739,13 @@ quantum tick is an emulated millisecond, so the figure is that clock's.
     the existing exception (DEVIATIONS.md).
   - HFSRTL is govax's own: its ident starts at 1,1 LEQUAL, and its minor
     rises with each new entry, as FTNRTL's does.
+  - **The image ident string** (`.IDENT`, the map's Ident column) is
+    VMS's too, so a map lists the libraries as VMS's does (A.8): LIBRTL
+    V06-001, LIBRTL2 V05-000, MTHRTL "VMS V6-002", LBRSHR V09-20,
+    SECURESHR and SECURESHRP X-6, DECC$SHR X7.1-1, CMA$TIS_SHR
+    V3.13-560. The image can still be told from VMS's by its link date
+    and its linker's ident, govax's. HFSRTL's is govax's own, V1.0
+    to start.
 - **B.7 The sources, as the user sees them.** They ship in SYS$SOURCES,
   beside FTNRTL's, and are the truth: written once in this phase
   (possibly by a one-off generator that is not kept), then edited by
@@ -624,18 +794,37 @@ quantum tick is an emulated millisecond, so the figure is that clock's.
 - **B.11 One library end to end first.** LIBRTL goes all the way first:
   sources, image, activation, LINK, the test fallout. The pattern is then
   proven before the others follow, each a subtask of its own.
-- **B.12 A shim's condition is raised in its own frame.** A Go routine
+- **B.12 A shim's condition is raised in the library.** A Go routine
   that signals, or that faults on an argument as VMS's routine's own
-  instruction would, raises the condition with the PC of its stub's XFC,
-  in the library's pages, and its frame the stub's call frame, one below
-  its caller's (depth 1 from the caller's handler). Today's shims raise
-  it at the caller's return address, in the caller's frame (the dry
-  run). The probe's T and D cases settle the exact PC VMS reports (the
-  faulting instruction's, for an access violation inside LIB$MOVC3;
-  LIB$SIGNAL's caller's, for a condition a routine signals), and
-  `TestRTL175Oracle` holds govax to it. Phase 53's Decision 5 ("as VMS's
-  routine's own instruction would fault") is then true of the PC as well
-  as the condition.
+  instruction would, raises the condition in the library's own frames,
+  with a PC in the library's pages. Today's shims raise it at the
+  caller's return address, in the caller's frame (the dry run). By A.8:
+  - **One library frame, the rule.** The condition is raised in the
+    stub's call frame, one below its caller's (depth 1 from the caller's
+    handler), with the PC of the stub's XFC. This matches VMS for
+    LIB$MOVC3, STR$COPY_DX, and DECC$STRLEN (T02, T05, T08).
+  - **MTH$, two frames.** A Go MTH$ routine's error leaves its stub by
+    a status, and the stub calls an error routine in MTHRTL's own VAX
+    code, govax's, which calls LIB$SIGNAL with the user's PC as the FAO
+    argument. That gives two library frames whether the entry was
+    reached by CALLS or JSB (T03, T04):
+    - for a CALLS entry, the stub's frame and the error routine's;
+    - for a JSB entry, which has no frame of its own, a small VAX
+      routine between them.
+
+    The one error path serves the whole MTH$ family, as VMS's does.
+  - **The exact PC isn't VMS's.** VMS's is an instruction inside its
+    routine's code; ours is in the stub. The oracle checks that the PC
+    is in the library and that the traceback row is blank with rel PC
+    equal to abs PC, not the number.
+  - **Depths VMS gets from its own internal calls are a listed
+    difference.** LBR$INI_CONTROL's fault is two frames deep on VMS
+    (T07) and one on govax. Which other LBR$ routines are two deep is
+    unconfirmed.
+
+  `TestRTL175Oracle` holds govax to this (B.14). Phase 53's Decision 5
+  ("as VMS's routine's own instruction would fault") is then true of
+  the frame as well as the condition.
 - **B.13 SECURESHR's services.** SECURESHR.EXE has all 38 of VMS 7.1's
   entries. The four the shims carry out go to Go. An entry whose service
   govax has as a system service is VAX code that calls it through the P1
@@ -643,6 +832,22 @@ quantum tick is an emulated millisecond, so the figure is that clock's.
   NOTIMPL, at ident 1,1, and SECURESHR uses it, so LINK lists it as
   VMS's LINK does. Whether govax gains `$GETUAI` and `$SETUAI` is a
   follow-up, not this phase's.
+- **B.14 The oracle, `TestRTL175Oracle`** (subtask 12), replays
+  `testdata/rtl175/vax/rtl175.raw`'s T and D cases on govax. It runs
+  them twice: with TB175 as govax's LINK links it, and with VMS's own
+  TB175.EXE (`vax/tb175.exe`), an image linked on VMS against VMS's
+  libraries, running against ours (A.3).
+  - **Compared exactly:** the condition, the FAO arguments, the depth,
+    the exit status, the number of traceback rows and which are blank,
+    and SHOW CALLS' and SHOW IMAGE's library rows by name.
+  - **Compared as relations:** a PC is in the right library's range;
+    the mechanism frame equals TB175's FP; LIB$FIND_IMAGE_SYMBOL's
+    values equal the G^ cells', and two LIBRTL routines lie the distance
+    apart their vector offsets give.
+  - **Masked:** the PSL's FPD bit and condition codes (A.8), and every
+    address that depends on the images' sizes, beyond the main image.
+  - **Listed differences, each with its reason:** LBR$INI_CONTROL's
+    depth, and VMS's debugger's own images.
 
 ## Open questions for the author
 
@@ -695,6 +900,8 @@ B.13.
    simh VAX by the author; items 5–8, A.7.)*
 2. **The probe's answers.** Fold the VMS run into Part A (A.8, what the
    probe settled) and Part B, and confirm the plan with the author.
+   *(Folded 2026-12-13: A.8; B.1, B.5, B.6, and B.12 revised; B.14
+   added. The author's confirmation pending.)*
 3. **Dispatch by key.** `XFC$RTLSHIM` and `XFC$RTLJSB` in `cpu/xfc.go`,
    the registry by library and offset, and the NOTIMPL default, with Go
    tests at the instruction level (no image yet).
@@ -792,10 +999,32 @@ B.13.
     probe driver", from the author's question about ttprobe.py and
     `govax script` (VAX-VMS-INTERNALS.md's 12.4).
 
+- **Subtask 2, the probe folded in** (A.8):
+  - VMS 7.1 maps the seven libraries a program names in govax's order
+    already, each at the page after the last.
+  - A library's fault has the faulting instruction's PC; a signal has
+    the PC after its CALLS of LIB$SIGNAL. Both are blank traceback rows,
+    and the depth is the number of library frames: one for LIB$MOVC3,
+    STR$COPY_DX, and DECC$STRLEN; two for MTH$ (CALLS or JSB) and
+    LBR$INI_CONTROL.
+  - The debugger names a frame in an image that isn't set `SHARE$name`,
+    rel PC 0, and knows a library's symbols once its image is set.
+  - Only MTHRTL has a logical name; CMA$TIS_SHR is installed without
+    `/SHARED`; SECURESHRP is `/PROTECTED`.
+  - **What changed in Part B:** STARTUP.COM's installs and MTHRTL's
+    logical name (B.1); the debugger's view (B.5); the image ident
+    strings (B.6); B.12 by family, MTH$'s errors through a VAX error
+    routine for VMS's two frames; and the oracle's rules (B.14).
+  - Checked against the images: all ten set `IHD$V_PICIMG`, so A.7's
+    first constraint matches VMS. LBRSHR's first section is `SHRFXD`,
+    but the image is PIC, and VMS 7.1 maps it at the high-water mark,
+    as `imageBase` would.
+
 ## Where things stand
 
-- **Next, subtask 2:** fold the VMS run (`testdata/rtl175/vax`) into
-  A.8 and Part B, and confirm the plan with the author.
+- **Subtask 2** waits for the author's confirmation of Part B's
+  revisions: B.1, B.5, B.6, B.12, and B.14.
+- **Next, subtask 3:** dispatch by key (`XFC$RTLSHIM`, `XFC$RTLJSB`).
 - **For subtask 12:** govax's debugger SHOW CALLS, in a routine that
   LIB$CALLG (kernel.asm's, in S0) called, shows only that routine's
   frame (the dry run's D03). Check it once LIB$CALLG is in LIBRTL.EXE.
