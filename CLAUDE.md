@@ -65,9 +65,9 @@ leaving out what would share a system through v0.1.8's copy hook) was done
 Phase 174 (RUN (Process): detached processes and RUN subprocesses,
 every qualifier, LOGINOUT `/AUTHORIZE`, the scheduling qualifiers and
 CANCEL, MAXDETACH, SHOW PROCESS/SUBPROCESSES) was planned 2026-12-12
-and implemented by 2026-12-13, held to its probe, `testdata/run174`,
-by multitest's `TestRUN174Oracle`; the author's hands-on check is its
-last subtask.
+and done 2026-12-13, held to its probe, `testdata/run174`, by
+multitest's `TestRUN174Oracle`, with the author's hands-on check; its
+doc's "Where things stand" has the follow-ups.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).

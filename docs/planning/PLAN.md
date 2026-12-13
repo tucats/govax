@@ -223,7 +223,7 @@ questions, and a progress log extended as that phase is worked.
 | 171 | [PHASE-171 - EDT startup macros journal help](PHASE-171%20-%20EDT%20startup%20macros%20journal%20help.md) | EDT's session set up and kept: startup files in the Dictionary's order (`/COMMAND`, EDTSYS, EDTINI), macros, the journal and `/RECOVER`, HELP from `SYS$HELP:EDTHELP.HLB` (govax's text in VMS's topics); held to a four-part probe (`testdata/edt171`, `TestEDT171Oracle`) — done 2026-12-12 |
 | 172 | [PHASE-172 - EDT milestone](PHASE-172%20-%20EDT%20milestone.md) | The EDT program's milestone and close-out: the earlier phases' follow-ups settled, SET PROMPT's strings used, the milestone's sessions (`testdata/edt172`, `TestEDT172Milestone`, `TestEDT172Sizes`, `TestEDT172Recover`, sshline's `TestSSHTwoEditors`), a probe round of the unconfirmed rules, EDT the default editor, USERS-GUIDE.md's chapter 13; the VMS runs folded in (the milestone VMS's screen for screen, the probe's rules fixed or confirmed) and the author's check — done 2026-12-12 |
 | 173 | [PHASE-173 - profile roots](PHASE-173%20-%20profile%20roots.md) | Profile roots: `vax.root`, a host directory per profile (by default `~/.govax/PROFILE_root/`) holding its system container, authorization file, queue file, SSH host key, and prompt histories, so two systems one user runs don't collide; the default profile's files moved there from `~/.govax` on the first start; a relative path in a key from the root; the printers' default queue directories named for the profile; `govax config remove` deleting a root in its default place (a gopackages v0.1.7 hook); `govax -p NEW config copy OLD`, a profile's settings from another without what would share a system (v0.1.8) — planned and done 2026-12-12, ahead of Phase 172 |
-| 174 | [PHASE-174 - RUN process](PHASE-174%20-%20RUN%20process.md) | RUN (Process): every qualifier, a subprocess or (with `/DETACHED` or `/UIC`) a detached process that outlives its creator, over `$CREPRC`; LOGINOUT with and without `/AUTHORIZE`; `/DELAY`, `/SCHEDULE`, `/INTERVAL` and the hibernate-and-recall loop; the CANCEL command; MAXDETACH; the single-user exit's notice; held to a probe (`testdata/run174`, `TestRUN174Oracle`) — planned 2026-12-12, the probe run and its answers in the plan the same day; implemented 2026-12-12 and 2026-12-13, the author's check pending |
+| 174 | [PHASE-174 - RUN process](PHASE-174%20-%20RUN%20process.md) | RUN (Process): every qualifier, a subprocess or (with `/DETACHED` or `/UIC`) a detached process that outlives its creator, over `$CREPRC`; LOGINOUT with and without `/AUTHORIZE`; `/DELAY`, `/SCHEDULE`, `/INTERVAL` and the hibernate-and-recall loop; the CANCEL command; MAXDETACH; the single-user exit's notice; held to a probe (`testdata/run174`, `TestRUN174Oracle`) — planned 2026-12-12, the probe run and its answers in the plan the same day; implemented 2026-12-12 and 2026-12-13, with the author's check — done 2026-12-13 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -2762,7 +2762,7 @@ safe test system, which USERS-GUIDE.md now says, and `govax config
 remove` deletes a profile's root with it when the root is in its default
 place (through a hook gopackages v0.1.7 added for it).
 
-## RUN (Process) (Phase 174, implemented 2026-12-13)
+## RUN (Process) (Phase 174, done 2026-12-13)
 
 [Phase 174](PHASE-174%20-%20RUN%20process.md), at the author's
 request, gives DCL's RUN its process form. Any of RUN (Process)'s
@@ -2792,7 +2792,11 @@ pieces are VMS's, the rest listed with their reasons (no SYSGEN, the
 VAX's own processes and accounts, the login's PQL_M working-set
 minimums, JPI$_BYTLM). The replay found that a RUN process's image was
 looked for through the job controller's session in a multiuser system;
-the image activator now uses the process's own.
+the image activator now uses the process's own. A dry run of the
+author's checklist found APPEND unable to read a host file, now fixed.
+The author's check at real terminals passed: a server started at boot,
+a user's detached job over SSH outliving the session, and `/INTERVAL`
+and CANCEL.
 
 ## Candidate phases
 

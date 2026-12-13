@@ -5,7 +5,9 @@
 2026-12-12; the author settled the scope and the single-user exit the
 same day (the progress log). The probe (subtask 2) was run on the
 author's simh VAX, and its answers (subtask 3, A.7) changed Part B, all
-2026-12-12. Implementation (subtask 4 on) waits for the author's review.
+2026-12-12. Implemented 2026-12-12 and 2026-12-13 (subtasks 4 to 9); the
+author's hands-on check passed 2026-12-13 (subtask 10). **Done
+2026-12-13.**
 "Where things stand", after the progress log, is the follow-up list.
 
 The author's request (2026-12-12): add support for RUN/DETACHED to
@@ -777,7 +779,7 @@ These were the plan until the probe answered A.6. Subtask 3
 10. **The author's hands-on check**: a checklist (a detached server
     started in SYSTARTUP_VMS.COM, a detached procedure as a user over
     SSH that outlives the session, `/INTERVAL` and CANCEL at a real
-    terminal), with the result logged.
+    terminal), with the result logged. (done 2026-12-13)
 
 ## Progress log
 
@@ -1319,9 +1321,15 @@ SYSTEM, single-user or multiuser).
     SMITH_T.TXT grows; LOGOUT, and the console's SHOW SYSTEM no longer
     lists SMITH_T (a subprocess is deleted with its job).
 
+- Subtask 10 done (2026-12-13): the author ran the checklist, A
+  (the server started at boot, single-user and multiuser), B (SMITH's
+  detached job over SSH outliving the session, MAXDETACH), and C
+  (TICK's `/INTERVAL`, CANCEL, `/DELAY`, the E name's abort, a
+  subprocess deleted with its job), at real terminals: everything
+  worked as the checklist expected. The phase is done.
+
 ## Where things stand
 
-- Subtasks 1–9 are done; subtask 10's checklist is written, and the
-  author's result is to be logged.
+- The phase is done (2026-12-13).
 - `COPY SYS$INPUT` in a procedure (subtask 6), a follow-up
   (DEVIATIONS.md's Phase 174 entry).
