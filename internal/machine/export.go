@@ -236,7 +236,12 @@ func (m *Machine) StatusText(status uint32) string {
 func (m *Machine) RoutineEntry(addr uint32) bool {
 	prog := m.debugImageAt(addr)
 	if prog == nil {
-		return false
+		// A routine of the library SET IMAGE made current, by its
+		// global symbol table: SET BREAK MTH$SQRT stops past its entry
+		// mask, "at routine MTH$SQRT" (testdata/rtl175's D02).
+		_, ok := m.libraryEntryAt(addr)
+
+		return ok
 	}
 
 	r, _, ok := prog.RoutineAt(addr)

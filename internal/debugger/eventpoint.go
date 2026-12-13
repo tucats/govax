@@ -352,7 +352,7 @@ func (d *Debugger) signalBreak() bool {
 		}
 	}
 
-	d.Machine.Printf("break on exception %s %s\n", where, d.exceptionLocation(u.PC))
+	d.Machine.Printf("break on exception %s %s\n", where, d.conditionLocation(u))
 	d.showSource(u.PC)
 
 	if bp.Temporary {

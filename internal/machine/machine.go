@@ -726,6 +726,7 @@ func (m *Machine) Evaluator() *Evaluator {
 		Symbols: m.Symbols, Radix: m.Radix, Here: m.DepositAddr, Mem: m.Mem, CPU: m.CPU,
 		FieldDots: m.FieldDots,
 		Names:     hooks.Names,
+		Hidden:    m.HiddenFromDebugger,
 		Debug:     imageNames{m: m},
 		Builtins:  hooks.Builtins,
 		Register:  hooks.Register,

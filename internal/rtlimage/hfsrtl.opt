@@ -3,13 +3,13 @@
 !
 !	$ LINK/SHAREABLE=HFSRTL/NOSYSLIB/NOTRACEBACK HFSRTL/OPTIONS
 !
-! The transfer vector is a cluster of its own, first, so that it starts
-! the image. HFSRTL is govax's own library, so its GSMATCH is govax's: a
+! The transfer vector's object is named first, so that the vector starts
+! the image's one shared section. HFSRTL is govax's own library, so its GSMATCH is govax's: a
 ! program linked against this HFSRTL runs on any HFSRTL with the same
 ! major id and a minor id at least as high. Add 1 to the minor id with
 ! each entry the vector gains (it is 1 for the vector's first 20), and
 ! never change the major id.
-CLUSTER=HFSRTL_VECTOR,,,HFS_VECTOR.OBJ
+HFS_VECTOR.OBJ
 HFS_SHIMS.OBJ
 GSMATCH=LEQUAL,1,1
 IDENTIFICATION="V1.0"

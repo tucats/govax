@@ -149,6 +149,26 @@ func TestAnalyze_volume(t *testing.T) {
 	}
 }
 
+// TestAnalyzeToSysOutput: /OUTPUT=SYS$OUTPUT shows the report at the
+// terminal, with no file made, then the count of its errors.
+func TestAnalyzeToSysOutput(t *testing.T) {
+	t.Parallel()
+	d, _, buf := newCommandDispatcher(t)
+
+	if err := d.Dispatch(`ANALYZE/OBJECT/OUTPUT=SYS$OUTPUT "` + analyzeFixtureObj + `"`); err != nil {
+		t.Fatalf("ANALYZE: %v", err)
+	}
+
+	out := buf.String()
+	if !strings.Contains(out, "The analysis uncovered NO errors.") || !strings.Contains(out, "%ANALYZE-I-ERRORS, ") {
+		t.Errorf("ANALYZE/OUTPUT=SYS$OUTPUT wrote:\n%s", out)
+	}
+
+	if strings.Index(out, "%ANALYZE-I-ERRORS, ") < strings.Index(out, "The analysis uncovered") {
+		t.Errorf("the count came before the report:\n%s", out)
+	}
+}
+
 func TestAnalyze_errors(t *testing.T) {
 	t.Parallel()
 	d, _, buf := newCommandDispatcher(t)

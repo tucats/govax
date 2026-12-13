@@ -35,6 +35,11 @@ type callRow struct {
 	hasRoutine      bool
 	pc              uint32
 	fp              uint32 // the frame this level's routine built
+
+	// share says the row names the frame by its image alone (SHARE$name),
+	// an image whose symbols aren't set (libsymbols.go): no "*", and a rel
+	// PC of 0 unless the current library's routine is named.
+	share bool
 }
 
 // String lays the row out as the debugger does: the module in 16
@@ -50,11 +55,20 @@ func (r callRow) String() string {
 	}
 
 	rel := "        "
-	if r.hasRoutine {
+
+	switch {
+	case r.hasRoutine:
 		rel = fmt.Sprintf("%08X", r.rel)
+	case r.share:
+		rel = "00000000"
 	}
 
-	return fmt.Sprintf("*%-16s%-17s%5s%15s%s%9s%08X", r.module, r.routine, line, "", rel, "", r.pc)
+	set := "*"
+	if r.share {
+		set = " "
+	}
+
+	return fmt.Sprintf("%s%-16s%-17s%5s%15s%s%9s%08X", set, r.module, r.routine, line, "", rel, "", r.pc)
 }
 
 // debugCallRow is the row for a frame executing at pc, or false when no
@@ -63,10 +77,16 @@ func (r callRow) String() string {
 // CALLG: its line is the call's, found from pc-1, while the relative PC
 // is the return address's (FAILSUB SUB1's line 7 at 00000216, which is
 // line 8's first byte).
+//
+// In a debugger session, a frame in an image whose symbols aren't set is
+// a row naming the image alone, SHARE$name (libsymbols.go): a run-time
+// library's, and after SET IMAGE names a library, the main image's.
 func (m *Machine) debugCallRow(pc uint32, caller bool) (callRow, bool) {
+	icb := m.imageAt(pc)
+
 	p := m.debugImageAt(pc)
-	if p == nil {
-		return callRow{}, false
+	if p == nil || (icb != nil && !m.imageSet(icb)) {
+		return m.shareCallRow(icb, pc)
 	}
 
 	mod, ok := p.ModuleAt(pc)
@@ -87,6 +107,24 @@ func (m *Machine) debugCallRow(pc uint32, caller bool) (callRow, bool) {
 
 	if l, ok := mod.LineAt(at); ok {
 		row.line = l.Line
+	}
+
+	return row, true
+}
+
+// shareCallRow is the row of a frame at pc in icb, an image whose
+// symbols aren't set: SHARE$name, and the current library's routine
+// whose vector entry holds pc, if any. There is none outside a debugger
+// session, or outside every image.
+func (m *Machine) shareCallRow(icb *ICB, pc uint32) (callRow, bool) {
+	if _, told := m.currentImageName(); !told || icb == nil {
+		return callRow{}, false
+	}
+
+	row := callRow{module: "SHARE$" + imageDisplayName(icb.File), pc: pc, share: true}
+
+	if name, rel, ok := m.libraryRoutineAt(icb, pc); ok {
+		row.routine, row.rel, row.hasRoutine = name, rel, true
 	}
 
 	return row, true

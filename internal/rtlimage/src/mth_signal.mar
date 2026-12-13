@@ -18,9 +18,16 @@
 ; program's: a handler of the program's sees the library's two frames
 ; above its own, as on VMS.
 ;
-; MTH$$SIGNAL_JSB is the same for a routine reached by JSB, which has
-; no frame of its own: its frame stands in for one, so the handler sees
-; two of the library's frames either way.
+; MTH$$SIGNAL_JSB condition, 1, user-pc, return-address
+;
+; The same for a routine reached by JSB, which has no frame of its own:
+; this routine's frame stands in for one, so the handler sees two of the
+; library's frames either way. The stub passes the JSB's return address
+; as a fourth argument, and this routine makes it its frame's return
+; address: the frame above the library's is then the program's, at the
+; PC it goes on at, as the traceback shows it on VMS, and RET, taking
+; the four arguments off the stack, takes the return address with them
+; and goes back to the program.
 ;
 	$RTL_LIBRARY	3
 	$RTL_CODE
@@ -30,7 +37,11 @@
 	RET				; R0:R1 as the handlers left them
 
 	.ENTRY	MTH$$SIGNAL_JSB,^M<>
-	CALLG	(AP),MTH$$SIGNAL
-	RET
+	MOVL	16(AP),16(FP)		; return to the program, past the stub
+	PUSHL	12(AP)			; user PC
+	PUSHL	8(AP)			; 1
+	PUSHL	4(AP)			; condition
+	CALLS	#3,MTH$$SIGNAL
+	RET				; R0:R1 as the handlers left them
 
 	.END

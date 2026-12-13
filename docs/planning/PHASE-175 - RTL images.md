@@ -11,7 +11,9 @@ Subtask 2 folded the probe's answers into A.8 and Part B. Subtasks 3
 and 4 (dispatch by key, and the shared pieces) were done the same day,
 and subtask 5 (LIBRTL.EXE end to end), which revised B.9, and subtasks
 6 to 11 (LIBRTL2.EXE, MTHRTL.EXE, LBRSHR.EXE, SECURESHR.EXE and
-SECURESHRP.EXE, HFSRTL.EXE, DECC$SHR.EXE and CMA$TIS_SHR.EXE).
+SECURESHRP.EXE, HFSRTL.EXE, DECC$SHR.EXE and CMA$TIS_SHR.EXE), and
+subtask 12 (the traceback, debugger, and image views, held to the probe
+by `TestRTL175Oracle`).
 
 "Where things stand", after the progress log, will be the follow-up
 list.
@@ -974,6 +976,7 @@ B.13.
     an oracle (`TestRTL175Oracle`): the blank traceback rows with library
     PCs, SHOW CALLS, SHOW IMAGE, LIB$FIND_IMAGE_SYMBOL's distances,
     ANALYZE/IMAGE, DIRECTORY, and INSTALL LIST of the files.
+    *(done 2026-12-13)*
 13. **Documentation.**
     - VAX-VMS-INTERNALS.md's account of how a program reaches a run-time
       library.
@@ -1455,20 +1458,152 @@ B.13.
     while LOOP.COM was writing"), then passed alone and with its
     package: a timing flake, nothing of this subtask's.
 
+- **Subtask 12: the traceback, debugger, and image views.**
+  `TestRTL175Oracle` (`internal/console/rtl175oracle_test.go`, package
+  `console_test`, over `consoletest.NewSystem` for the real debugger)
+  replays the probe's T01–T08, D01–D03, I01, and X01 on govax. It runs the T
+  and D cases twice: with TB175 as govax's MACRO and LINK build it, and
+  with VMS's own `vax/tb175.exe` and `tb175d.exe`, linked on VMS against
+  VMS's libraries, running against govax's.
+  - **How the outputs are compared.** The libraries' code and sizes
+    aren't VMS's, so each address is compared by what it is:
+    - in the main image, exactly;
+    - in a library's vector or data, by the library and its offset;
+    - in a library's code, by the library alone;
+    - in P1, as P1.
+
+    Any other longword (a condition value, a count) is compared exactly.
+    A PSL's FPD bit and condition codes are masked (A.8). Under the
+    debugger its trace bit is masked too: VMS's debugger steps past a
+    breakpoint's instruction with T set, so D03's ACCVIO there has
+    `PSL=03C00010`.
+
+    What the masks hide is held by relations instead:
+    - the mechanism array's frame is the main routine's FP;
+    - a blank traceback row has its rel PC equal to its abs PC;
+    - FREP0VA is the page after the last image.
+
+    A step that compares nothing would pass, so the test also checks the
+    number of steps compared.
+  - **The JSB entries' signal (T04).** The JSB stub's error path called
+    `MTH$$SIGNAL` with three arguments, so the frame above the library's
+    was the stub's. It now does `CALLS #4,ERROR`, the JSB return address
+    the fourth longword. `MTH$$SIGNAL_JSB` (`mth_signal.mar`) moves that
+    address into its own frame's saved PC, then calls `MTH$$SIGNAL` with
+    the three condition arguments. The frame above the library's is now
+    the program's, at the user PC, as on VMS: T04's two blank rows and
+    its handler's words match T03's.
+  - **A library's condition, to the debugger.** A condition a library
+    raises (from Go, inside a library) reaches the debugger at the
+    signal array's PC, in the library (`conditionDispatch.inLibrary`).
+    It is worded "at" for a hardware condition and "preceding" for any
+    other. D01's "break on exception at SHARE$LIBRTL+off" and D02's
+    "preceding SHARE$MTHRTL+off" match. An exception at a routine's
+    first instruction is "at routine NAME" (D03's FAULT).
+  - **SET IMAGE, as VMS's debugger has it** (`machine/libsymbols.go`).
+    Only the main image is set at first. SET IMAGE name makes name the
+    current image, and the main image's symbols are no longer set.
+    - A library with no debug symbols is known by its global symbol
+      table (`dbgsym.ReadGlobals`, read from its file once and kept with
+      its ICB). ReadGlobals relocates the GST's relocatable symbols to
+      where the image is loaded and keeps its constants as they are.
+    - Before SET IMAGE a library's names are unknown: SET BREAK MTH$SQRT
+      is `%DEBUG-E-NOSYMBOL`. After it, "break at routine MTH$SQRT", and
+      SHOW SYMBOL/ADDRESS gives VMS's form.
+    - The console's own names for the libraries' routines (the shims'
+      stubs, kernel.asm's routines) are hidden from a program's debugger
+      session (`Machine.HiddenFromDebugger`, the evaluator's `Hidden`).
+  - **SHOW CALLS.** A frame in an image that isn't set is a ` SHARE$NAME`
+    row, routine and line blank, rel PC 00000000
+    (`dbgcalls.go`'s `shareCallRow`). With a library set, a frame whose
+    PC is in one of its GST's entries is named by that entry, with its
+    rel PC from the entry. D02's `SHARE$MTHRTL  MTH$SQRT  00000002` and
+    D03's FAULT, LIBRTL's frame, and TB175 match. That last answers the
+    follow-up on SHOW CALLS under LIB$CALLG: LIB$CALLG is in LIBRTL.EXE
+    now, and its frame shows.
+  - **Names from the image's GST.** The disassembler's names for a
+    library's addresses, and a G^ fixup cell's name, come first from
+    the loaded image's own GST (`Machine.globalNameAt`); govax's tables
+    (`sharedName`) are the fallback. LIBRTL+958 is now COB$CVTDP_R9,
+    the first name LIBRTL's GST gives that entry, as VMS's does, not
+    OTS$CVTDP_R9 (`TestSharedImageReference`).
+  - **INSTALL LIST/FULL (I01).** Each library's name and flags match
+    VMS's. VMS's LIBRTL, LIBRTL2, and MTHRTL each have one global
+    section, where govax's had two: their options files made the vector
+    a cluster of its own, which split the shared code into two sections.
+    Naming the vector's object first in the default cluster keeps the
+    vector at the image's start in one section. HFSRTL's options file
+    does the same.
+    - Each of the four images is a page smaller.
+    - LIBRTL's code moved 0x1F0 lower within LIBRTL, and every library
+      after it one page lower.
+    - The four FORRTL goldens were rewritten. Every change was checked
+      to be one of those two shifts.
+
+    SECURESHRP's count (VMS 3, govax 1) and DECC$SHR's (VMS 4, govax 2)
+    are listed differences: govax's sections are its own layout, and a
+    program sees neither. The access and sharing counts are left out of
+    the comparison; they count the processes that ran before.
+  - **How a program's image names the libraries (X01).** VMS's
+    ANALYZE/IMAGE of TB175.EXE (`vax/tb175.anl`) and its full map list
+    every library's sections. Two of govax's ISDs differed:
+    - CMA$TIS_SHR_001 was 2 pages, VMS's 3;
+    - LBRSHR_001 was `ISD$K_SHRPIC`, VMS's `SHRFXD`.
+
+    LINK takes a library's description from VMS's image where `vmsdef`
+    has it (B.9). It had LIBRTL's and SECURESHR's section lists, not the
+    rest. `vmsdef.SharedImageSections` now has MTHRTL's, LBRSHR's,
+    CMA$TIS_SHR's, and DECC$SHR's too, from VMS's map of TB175.
+    `KnownImages` has DECC$SHR and CMA$TIS_SHR (pages, ident, symbol and
+    section counts), and `ImageUses` the images each uses.
+    - govax's TB175.EXE now has VMS's ISDs: every type, flag, page
+      count, name, and ident. The oracle's X01 check holds it there.
+    - The map's Image Section Synopsis matches VMS's line for line, and
+      its image section count is VMS's 40.
+    - FCALC.EXE and PCALC.EXE, which use LBRSHR, changed by one byte
+      each, LBRSHR_001's type. They were rebuilt.
+    - **A bug fixed on the way:** ANALYZE/IMAGE and /OBJECT
+      `/OUTPUT=SYS$OUTPUT` wrote the report to a file. It now shows the
+      report at the terminal, then the count of errors, as
+      ANALYZE/RMS_FILE does (`TestAnalyzeToSysOutput`). That /IMAGE
+      shows the count there is unconfirmed.
+  - **The listed differences** (`rtl175Differences`), each with its
+    reason:
+    - T07: LBR$INI_CONTROL is one Go routine, one frame deep, where
+      VMS's calls another of LBRSHR's routines. The depth and VMS's
+      second blank row are left out.
+    - D01–D03: the banner (govax's own), and SHOW IMAGE's rows for VMS's
+      debugger's own images and its totals line.
+    - At a break on an exception, govax is paused in the condition
+      dispatcher, where its debugger takes the break, so SHOW CALLS and
+      EXAMINE %PC there aren't compared.
+  - **What isn't replayed:**
+    - S00's DIRECTORY sizes, since the images' sizes are govax's own.
+      govax has no UVMTHRTL or VMTHRTL. Its SHOW LOGICAL answers match
+      VMS's: only MTHRTL has a name.
+    - The rest of LINK's map: its statistics count what VMS's LINK read
+      (STARLET.OLB's SYS$P1_VECTOR, DECC$SHR's lowercase names), as in
+      subtask 5.
+  - **Unconfirmed:**
+    - A frame is named by a library's entry only while its PC is within
+      the entry's 8-byte vector slot (`vectorSlot`). D02 shows rel PC 2,
+      and nothing past the vector.
+    - A SHARE$NAME+offset is measured from the image's lowest address.
+    - Where two GST names share an entry, the table's first is shown.
+  - `go test ./...` passes.
+
 ## Where things stand
 
-- **Next, subtask 12:** the traceback, debugger, and image views, held
-  to the probe by `TestRTL175Oracle`.
+- **Next, subtask 13:** the documentation.
 - **A follow-up:** DECC$EXIT returns rather than ending the image
   (subtask 11). Ending it means calling SYS$EXIT from the library, which
   is linked /NOSYSLIB; and DEC C's mapping of exit's status (0 to
   SS$_NORMAL) is to be confirmed.
-- **For subtask 12:** `sharedName` still answers from govax's tables,
-  not the loaded image's GST. They agree for LIBRTL, but an alias is
-  named by govax's name (OTS$CVTDP_R9), not VMS's GST's.
-- **For subtask 12 or 14:** the four FORRTL goldens hold absolute
-  addresses inside FORRTL. Masking them by their offset in FORRTL would
-  save rewriting them each time a library ahead of it changes size.
-- **For subtask 12:** govax's debugger SHOW CALLS, in a routine that
-  LIB$CALLG (kernel.asm's, in S0) called, shows only that routine's
-  frame (the dry run's D03). Check it once LIB$CALLG is in LIBRTL.EXE.
+- **For subtask 14, or later:** the four FORRTL goldens hold absolute
+  addresses inside FORRTL and the libraries ahead of it, so they were
+  rewritten again in subtask 12. Masking them by image and offset, as
+  `TestRTL175Oracle` does, would save rewriting them each time a library
+  changes size (a routine moved to VAX code, say).
+- *(Resolved in subtask 12:* `sharedName`'s callers answer from the
+  loaded image's GST first; SHOW CALLS under LIB$CALLG shows LIBRTL's
+  frame.)

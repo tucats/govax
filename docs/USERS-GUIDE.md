@@ -9865,6 +9865,9 @@ $ ANALYZE/OBJECT/OUTPUT ROUTINES
 %ANALYZE-I-ERRORS, DUA1:[SHR]ROUTINES.OBJ;1                               0 errors
 ```
 
+`/OUTPUT=SYS$OUTPUT` displays the report at the terminal, followed by
+the same message.
+
 A file that isn't what the command expects is reported, not refused.
 `ANALYZE/OBJECT` dumps each record of a file that isn't an object file
 as one with an invalid type code; `ANALYZE/IMAGE` says that a file

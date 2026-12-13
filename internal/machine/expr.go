@@ -104,6 +104,11 @@ type Evaluator struct {
 	// on to the usual lookup. Nil for none.
 	Names func(name string) (v uint32, ok bool)
 
+	// Hidden, if set, names the console symbols the evaluator passes
+	// over: a run-time library's routines, which a program's debugger
+	// session knows only from the library (Machine.HiddenFromDebugger).
+	Hidden func(name string) bool
+
 	// Register, when set, gives a register's contents in place of the
 	// CPU's: the debugger's, for the call level SET SCOPE chose (Phase 89).
 	// handled false leaves the register to the CPU; err is a register the
@@ -1100,7 +1105,7 @@ func (e *Evaluator) lookupSymbol(name string) (uint32, bool) {
 			}
 		}
 
-		if v, ok := e.Symbols.Get(name); ok {
+		if v, ok := e.Symbols.Get(name); ok && (e.Hidden == nil || !e.Hidden(name)) {
 			return v, true
 		}
 

@@ -3,13 +3,14 @@
 !
 !	$ LINK/SHAREABLE=LIBRTL/NOSYSLIB/NOTRACEBACK LIBRTL/OPTIONS
 !
-! The transfer vector is a cluster of its own, first, so that it starts
-! the image. GSMATCH and IDENTIFICATION are VMS 7.3's own for LIBRTL.EXE,
-! so an image linked on VMS runs against this library and one linked here
-! names what VMS's LINK would: never change them. The UNIVERSAL= lines
+! The transfer vector's object is named first, so that the vector starts
+! the image's one shared section, as VMS's does. GSMATCH and
+! IDENTIFICATION are VMS 7.3's own for LIBRTL.EXE, so an image linked on
+! VMS runs against this library and one linked here names what VMS's
+! LINK would: never change them. The UNIVERSAL= lines
 ! name the vector's symbols that aren't entry points (the tables, and the
 ! second names $RTL_ALIAS gives).
-CLUSTER=LIBRTL_VECTOR,,,LIB_VECTOR.OBJ
+LIB_VECTOR.OBJ
 LIB_SHIMS.OBJ
 LIB_CALLG.OBJ
 GSMATCH=LEQUAL,1,14

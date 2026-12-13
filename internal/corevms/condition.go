@@ -159,6 +159,11 @@ const (
 type conditionDispatch struct {
 	kind signalKind
 
+	// inLibrary says a run-time library routine carried out in Go raised
+	// the condition inside its library's image (signal's inLibrary): the
+	// signal array's PC is the library's, where the debugger stops.
+	inLibrary bool
+
 	// mode is the access mode the condition happened in, whose vectors
 	// are searched.
 	mode registers.AccessMode
@@ -1057,6 +1062,19 @@ func (env *Environment) unhandledCondition(d *conditionDispatch, cond uint32) Un
 
 	if d.kind == kindException {
 		u.PC, _ = env.mem.LoadLongword(env.cpu, d.sig+4*(d.sigCount-1))
+
+		return u
+	}
+
+	// A library routine's own failure, raised in its library, happened
+	// at the signal array's PC, in the library. One a VAX instruction
+	// would raise (SS$_ACCVIO) stands for the library's instruction
+	// faulting there, which VMS's debugger words "at" (testdata/rtl175's
+	// D01: "break on exception at SHARE$LIBRTL+11EDE"); any other is the
+	// library signaling it, "preceding".
+	if d.inLibrary {
+		u.PC, _ = env.mem.LoadLongword(env.cpu, d.sig+4*(d.sigCount-1))
+		u.Preceding = !exceptionConditions[cond&condIDMask]
 
 		return u
 	}

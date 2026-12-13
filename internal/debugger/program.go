@@ -741,7 +741,7 @@ func (d *Debugger) showSymbol(text string, address, typed bool) error {
 
 	// Nothing in the program's symbols: for a search of the whole
 	// program, try the console's table before giving up.
-	if modules == nil && c.HasSymbol(pattern) {
+	if modules == nil && c.HasSymbol(pattern) && !c.HiddenFromDebugger(pattern) {
 		return c.ShowSymbol(pattern)
 	}
 
@@ -754,14 +754,24 @@ func (d *Debugger) showSymbol(text string, address, typed bool) error {
 // modules' symbols, each marked (global), as VMS's SHOW SYMBOL does. It says how many.
 func (d *Debugger) printGlobals(pattern string, address bool) int {
 	img, ok := d.currentImage()
-	if !ok || img.Program == nil || img.Program.Globals == nil || strings.Contains(pattern, `\`) {
+	if !ok || strings.Contains(pattern, `\`) {
+		return 0
+	}
+
+	// A library with no debug symbols has its global symbol table alone.
+	prog := img.Program
+	if prog == nil {
+		prog = d.Machine.ImageGlobals(img)
+	}
+
+	if prog == nil || prog.Globals == nil {
 		return 0
 	}
 
 	matched := 0
 
-	for _, name := range img.Program.GlobalOrder {
-		s, found := img.Program.Globals.Get(name)
+	for _, name := range prog.GlobalOrder {
+		s, found := prog.Globals.Get(name)
 		if !found || !lnm.Match(strings.ToUpper(pattern), strings.ToUpper(s.Name)) {
 			continue
 		}

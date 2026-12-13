@@ -94,3 +94,88 @@ func isEntry(t obj.GSDType) bool {
 
 	return false
 }
+
+// ReadGlobals returns a Program holding only the global symbol table of
+// a shareable image with no debug symbols of its own (a run-time library
+// such as LIBRTL.EXE), its symbols placed for the image loaded at base.
+// Such an image's GST, unlike a /DEBUG image's, says which symbols are
+// relocatable (GSY$M_REL): those are addresses in the image, base added;
+// the rest (LIBRTL's LIB$_ condition values) are constants, kept as they
+// are. It is what the debugger knows of the image once SET IMAGE makes
+// it the current one: its routines and data by name, and nothing of
+// modules or lines (testdata/rtl175's D01 and D02).
+func ReadGlobals(data []byte, base uint32) (*Program, error) {
+	img, err := vmsimage.ReadImage(data)
+	if err != nil {
+		return nil, err
+	}
+
+	if img.GSTVBN == 0 {
+		return nil, fmt.Errorf("the image has no global symbol table")
+	}
+
+	p := &Program{}
+	if err := p.readGST(img, data, 0); err != nil {
+		return nil, err
+	}
+
+	mod, err := gstModule(img, data)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, s := range mod {
+		if s.Flags&obj.SymREL == 0 {
+			continue
+		}
+
+		g, ok := p.Globals.Get(s.Name)
+		if !ok {
+			continue
+		}
+
+		moved := *g
+		moved.Value += base
+		p.Globals.Set(moved)
+	}
+
+	return p, nil
+}
+
+// gstModule is the image's global symbol table's defined symbols, as
+// its GSD records give them.
+func gstModule(img *vmsimage.Image, data []byte) ([]*obj.Symbol, error) {
+	start := uint64(img.GSTVBN-1) * vmsimage.BlockSize
+
+	records, err := obj.ReadRecords(bytes.NewReader(data[start:]))
+	if err != nil {
+		return nil, err
+	}
+
+	count := int(img.GSTRecordCount())
+	if len(records) < count {
+		return nil, fmt.Errorf("global symbol table: %d records, not %d", len(records), count)
+	}
+
+	mod, err := obj.Decode(records[:count])
+	if err != nil {
+		return nil, err
+	}
+
+	var syms []*obj.Symbol
+
+	for _, r := range mod.Records {
+		gsd, ok := r.(*obj.GSD)
+		if !ok {
+			continue
+		}
+
+		for _, sub := range gsd.Subrecords {
+			if s, ok := sub.(*obj.Symbol); ok && s.Defined() {
+				syms = append(syms, s)
+			}
+		}
+	}
+
+	return syms, nil
+}

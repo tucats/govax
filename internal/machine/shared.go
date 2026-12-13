@@ -48,13 +48,64 @@ func (icb *ICB) addCell(addr uint32, image string, offset uint32) {
 // from what the cell now holds, so it's the same whether a real shareable
 // image or a shim answers the call.
 func (m *Machine) Cell(addr uint32) (string, bool) {
-	for _, icb := range m.debugImages().ICBList {
-		if cell, ok := icb.Cells[addr]; ok {
-			return sharedName(cell.Image, cell.Offset)
+	images := m.debugImages()
+
+	for _, icb := range images.ICBList {
+		cell, ok := icb.Cells[addr]
+		if !ok {
+			continue
 		}
+
+		for _, lib := range images.ICBList {
+			if lib.Name == cell.Image {
+				if name, ok := m.globalNameAt(lib, cell.Offset); ok {
+					return name, true
+				}
+			}
+		}
+
+		return sharedName(cell.Image, cell.Offset)
 	}
 
 	return "", false
+}
+
+// globalNameAt names offset in icb, a loaded run-time library, from the
+// library's own global symbol table: the first symbol there (in the
+// table's order) whose address it is, a routine's entry before any
+// other. Where two names share an entry (COB$CVTDP_R9 and OTS$CVTDP_R9),
+// the table's first is the one shown. Unconfirmed: which of two such
+// names VMS's debugger shows. false for an image with no global symbol
+// table of its own (the shims' stand-ins, a user's /DEBUG image), and
+// for an offset it names nothing at.
+func (m *Machine) globalNameAt(icb *ICB, offset uint32) (string, bool) {
+	g := m.libraryGlobals(icb)
+	if g == nil || g.Globals == nil {
+		return "", false
+	}
+
+	addr := icb.Base + offset
+	other := ""
+
+	for _, name := range g.GlobalOrder {
+		s, ok := g.Globals.Get(name)
+
+		// A constant (a LIB$_ condition value) isn't an address in the
+		// image, whatever its value.
+		if !ok || s.Value != addr || addr < imageLow(icb) || addr > icb.End {
+			continue
+		}
+
+		if s.IsEntry() {
+			return s.Name, true
+		}
+
+		if other == "" {
+			other = s.Name
+		}
+	}
+
+	return other, other != ""
 }
 
 // sharedSymbolizer is a disasm.Symbolizer for addresses in the shareable
@@ -80,6 +131,10 @@ func (s sharedSymbolizer) Symbolize(addr uint32) (string, bool) {
 			continue
 		}
 
+		if name, ok := s.m.globalNameAt(icb, addr-icb.Base); ok {
+			return name, true
+		}
+
 		if name, ok := sharedName(icb.Name, addr-icb.Base); ok {
 			return name, true
 		}
@@ -95,7 +150,8 @@ func (s sharedSymbolizer) Symbolize(addr uint32) (string, bool) {
 	return "", false
 }
 
-// sharedName names offset in the shareable image called image: the
+// sharedName names offset in the shareable image called image when the
+// image's own global symbol table isn't at hand (globalNameAt): the
 // routine a shim stands in for there (shimTable), else the universal
 // symbol VMS's image defines at that offset (vmsdef.ImageSymbols, as LINK
 // read them from the image).

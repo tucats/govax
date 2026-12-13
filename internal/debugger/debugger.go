@@ -311,6 +311,7 @@ func NewSession(front Console, g *dcl.Grammar, t Target) *Debugger {
 		Register:    d.scopeRegister,
 		Scoped:      d.scopedName,
 		Names:       d.compilerName,
+		Image:       func() string { return d.imageName },
 	})
 
 	return d

@@ -91,6 +91,11 @@ func (d *Debugger) openImage(language, module string) {
 	d.imageExited = false
 	d.pendingReturns = nil
 	d.symbolsSet = nil
+
+	// A new session starts with the main image's symbols set, as each
+	// RUN of VMS's debugger does: an earlier session's SET IMAGE is gone
+	// (testdata/rtl175's D03 follows D02's SET IMAGE MTHRTL).
+	d.imageName = ""
 }
 
 // resumeImage opens the session on an image already running, stopped
@@ -175,7 +180,7 @@ func (d *Debugger) unhandledBreak() bool {
 		where = "preceding"
 	}
 
-	d.Machine.Printf("break on unhandled exception %s %s\n", where, d.exceptionLocation(u.PC))
+	d.Machine.Printf("break on unhandled exception %s %s\n", where, d.conditionLocation(u))
 	d.showSource(u.PC)
 
 	return true
@@ -236,6 +241,19 @@ func (d *Debugger) requireProgram() error {
 	}
 
 	return nil
+}
+
+// conditionLocation is where condition u happened, as an exception break
+// words it: an exception at a routine's first instruction, the one after
+// its entry mask, is "at routine NAME", as a breakpoint there is
+// (testdata/rtl175's D03: "break on exception at routine TB175\FAULT");
+// anywhere else, exceptionLocation.
+func (d *Debugger) conditionLocation(u *machine.UnhandledException) string {
+	if !u.Preceding && u.PC >= 2 && d.Machine.RoutineEntry(u.PC-2) {
+		return "routine " + d.locationText(u.PC-2)
+	}
+
+	return d.exceptionLocation(u.PC)
 }
 
 // exceptionLocation is where a break on an exception happened. While steps

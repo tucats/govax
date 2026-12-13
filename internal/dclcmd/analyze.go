@@ -165,7 +165,10 @@ func (c *Context) analyzeFiles(opts AnalyzeOptions, inputType, outputType, title
 		failure uint32
 	)
 
-	toFile := opts.Output && !nullDevice(opts.OutputFile)
+	// /OUTPUT=SYS$OUTPUT is the terminal: the report is shown there, and
+	// the count of its errors after it, as with a file.
+	toTerminal := opts.Output && sysOutput(opts.OutputFile)
+	toFile := opts.Output && !nullDevice(opts.OutputFile) && !toTerminal
 
 	for i, name := range opts.Files {
 		var (
@@ -217,6 +220,11 @@ func (c *Context) analyzeFiles(opts AnalyzeOptions, inputType, outputType, title
 
 		if a.errors > 0 && failure == 0 {
 			failure = a.status
+		}
+
+		if toTerminal {
+			c.Printf("%s", latin1ToUTF8(report.Bytes()))
+			report.Reset()
 		}
 
 		if opts.Output {
@@ -511,6 +519,16 @@ func AnalyzeRecordTypes(selected func(qualifier string) bool) []obj.RecordType {
 
 // nullDevice reports whether name is the null device, NL: (or NLA0:, with
 // or without the "_" of a physical name).
+// sysOutput says the /OUTPUT file name is SYS$OUTPUT, the process's
+// output: ANALYZE/RMS_FILE/OUTPUT=SYS$OUTPUT shows its report at the
+// terminal on VMS (testdata/idx88's idx88c.com). That /IMAGE and /OBJECT
+// do the same, the count of errors after the report, is unconfirmed.
+func sysOutput(name string) bool {
+	name = strings.TrimSuffix(strings.TrimPrefix(strings.ToUpper(strings.TrimSpace(name)), "_"), ":")
+
+	return name == "SYS$OUTPUT"
+}
+
 func nullDevice(name string) bool {
 	switch strings.TrimPrefix(strings.ToUpper(strings.TrimSpace(name)), "_") {
 	case "NL:", "NLA0:", "NL", "NLA0":

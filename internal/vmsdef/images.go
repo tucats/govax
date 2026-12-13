@@ -59,9 +59,12 @@ type SharedImageSection struct {
 }
 
 // SharedImageSections are the image sections of shareable images in
-// SharedImages, for a link that places an image itself (LINK's BASE=,
-// docs/planning/PHASE-68 - link shareable images.md, subtask 4) and maps each
-// section through a global section ISD. They come from VMS's own output,
+// SharedImages and KnownImages, for a link that places an image itself
+// (LINK's BASE=, docs/planning/PHASE-68 - link shareable images.md,
+// subtask 4) and maps each section through a global section ISD; for the
+// type and attributes of the ISD an image linked against one names it by
+// (its first section's); and for a map's Image Section Synopsis, which
+// lists them all. They come from VMS's own output,
 // not the image files: testdata/link68/vax/exe1.ani, where VMS 7.1's LINK
 // placed LIBRTL as LIBRTL_001 (264 pages, ISD$K_SHRPIC) and LIBRTL_002
 // (15 demand-zero, writable pages, ISD$K_PRVPIC). Kept by hand, as gen
@@ -71,6 +74,39 @@ var SharedImageSections = map[string][]SharedImageSection{
 	"LIBRTL": {
 		{Offset: 0, Pages: 264, Flags: 3 << 24},
 		{Offset: 0x21000, Pages: 15, Flags: 4<<24 | 0x0C},
+	},
+	// The rest of the libraries TB175 links against, from VMS 7.1's
+	// full map of it (testdata/rtl175/vax/tb175.map): its Image Section
+	// Synopsis lists every section of each. Type 2 is ISD$K_PRVFXD, 4
+	// PRVPIC, 1 SHRFXD; P- marks DECC$SHR_009 protected, and the image's
+	// header gives it ISD$V_VECTOR too.
+	"MTHRTL": {
+		{Offset: 0, Pages: 337, Flags: 3 << 24},
+		{Offset: 0x2A200, Pages: 1, Flags: 2<<24 | isdWRT | isdCRF | isdFixupVec},
+	},
+	"LBRSHR": {
+		{Offset: 0, Pages: 1, Flags: 1 << 24},
+		{Offset: 0x200, Pages: 3, Flags: 2<<24 | isdWRT | isdCRF},
+		{Offset: 0x800, Pages: 60, Flags: 2 << 24},
+		{Offset: 0x8000, Pages: 1, Flags: 2<<24 | isdWRT | isdCRF | isdFixupVec},
+	},
+	"CMA$TIS_SHR": {
+		{Offset: 0, Pages: 3, Flags: 4<<24 | isdWRT | isdCRF},
+		{Offset: 0x600, Pages: 10, Flags: 3 << 24},
+		{Offset: 0x1A00, Pages: 1, Flags: 4<<24 | isdWRT | isdCRF},
+		{Offset: 0x1C00, Pages: 1, Flags: 2<<24 | isdWRT | isdCRF | isdFixupVec},
+	},
+	"DECC$SHR": {
+		{Offset: 0, Pages: 16, Flags: 3 << 24},
+		{Offset: 0x2000, Pages: 68, Flags: 4<<24 | isdWRT | isdCRF},
+		{Offset: 0xA800, Pages: 13, Flags: 4<<24 | isdWRT | isdCRF},
+		{Offset: 0xC200, Pages: 1024, Flags: 3 << 24},
+		{Offset: 0x8C200, Pages: 4, Flags: 4 << 24},
+		{Offset: 0x8CA00, Pages: 1, Flags: 2<<24 | isdWRT | isdCRF},
+		{Offset: 0x8CC00, Pages: 1, Flags: 3 << 24},
+		{Offset: 0x8CE00, Pages: 1, Flags: 4<<24 | isdWRT | isdCRF},
+		{Offset: 0x8D000, Pages: 1, Flags: 4<<24 | isdWRT | isdCRF | isdVector | isdProtect},
+		{Offset: 0x8D200, Pages: 5, Flags: 2<<24 | isdWRT | isdCRF | isdFixupVec},
 	},
 	// KnownImages' two, from VMS 7.1's map of SEC93.EXE
 	// (testdata/prot93/vax/round3/sec93.map): READ WRITE is ISD$V_WRT,
@@ -101,6 +137,7 @@ const (
 	isdCRF      = 1 << 1
 	isdWRT      = 1 << 3
 	isdFixupVec = 1 << 10
+	isdVector   = 1 << 17
 	isdProtect  = 1 << 18
 )
 
@@ -114,15 +151,22 @@ const (
 // (testdata/prot93/vax/round3/sec93.map) and its image (VMS93C.EXE,
 // testdata/vms93): LINK of a program that calls SECURESHR lists
 // SECURESHRP after it, which SECURESHR uses. Their symbols are the
-// shims' (internal/securertl).
+// shims' (internal/securertl). DECC$SHR and CMA$TIS_SHR are from VMS
+// 7.1's map of TB175.EXE (testdata/rtl175/vax/tb175.map), their symbol
+// counts from their global symbol tables (DECC$SHR's names its routines
+// twice, the second in lowercase, which govax's image of it doesn't).
 var KnownImages = map[string]SharedImage{
-	"SECURESHR":  {Pages: 2, MajorID: 1, MinorID: 2, Match: 2, Sections: 6},
-	"SECURESHRP": {Pages: 1, MajorID: 1, MinorID: 1, Match: 2, Sections: 8},
+	"SECURESHR":   {Pages: 2, MajorID: 1, MinorID: 2, Match: 2, Sections: 6},
+	"SECURESHRP":  {Pages: 1, MajorID: 1, MinorID: 1, Match: 2, Sections: 8},
+	"DECC$SHR":    {Pages: 16, MajorID: 2, MinorID: 1, Match: 2, Symbols: 1411, Psects: 1, Sections: 10},
+	"CMA$TIS_SHR": {Pages: 3, MajorID: 1, MinorID: 5, Match: 2, Symbols: 61, Psects: 1, Sections: 4},
 }
 
 // ImageUses names, for a shareable image in SharedImages or KnownImages,
 // the shareable images it uses itself, in its list's order; an image
 // linked against it lists them too. gen doesn't capture them.
 var ImageUses = map[string][]string{
-	"SECURESHR": {"SECURESHRP"},
+	"SECURESHR":   {"SECURESHRP"},
+	"DECC$SHR":    {"MTHRTL", "LIBRTL", "CMA$TIS_SHR"},
+	"CMA$TIS_SHR": {"LIBRTL"},
 }

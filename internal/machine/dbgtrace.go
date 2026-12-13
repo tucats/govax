@@ -52,6 +52,10 @@ func (m *Machine) symbolicLocation(pc uint32, radix int) (loc string, names cons
 // show it: symbolicLocation's name where it applies (the debugger's
 // "stepped to DBGDIS\START\%LINE 43"), else the address in 8 hex digits.
 func (m *Machine) locationText(pc uint32, radix int) string {
+	if loc, ok := m.libraryLocation(pc, radix); ok {
+		return loc
+	}
+
 	if loc, _, ok := m.symbolicLocation(pc, radix); ok {
 		return loc
 	}

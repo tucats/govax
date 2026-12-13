@@ -119,6 +119,19 @@ On the Mac, from the repository root:
 
         go run ./cmd/govax --profile tbprobe --system-file none console < testdata/rtl175/copyout.cmd
 
+## The oracle
+
+`internal/console`'s `TestRTL175Oracle` (`rtl175oracle_test.go`)
+replays `vax/rtl175.raw`'s T01–T08 and D01–D03 on govax twice: with
+TB175 as govax's MACRO and LINK build it, and with `vax/tb175.exe` and
+`vax/tb175d.exe`, VMS's images of it, running against govax's
+libraries. Addresses are compared by what they are (the main image's
+exactly; a library's vector or data by its offset; a library's code by
+the library), and what VMS shows that govax can't is listed with its
+reasons. It also holds govax's INSTALL LIST/FULL of each library to
+I01, and govax's TB175.EXE's image sections to X01's `vax/tb175.anl`.
+S00 isn't replayed: the libraries' sizes are govax's own.
+
 ## The dry run on govax (2026-12-13)
 
 TB175 assembled, linked, and ran on govax before the VMS run, every

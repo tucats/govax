@@ -4,13 +4,14 @@
 !
 !	$ LINK/SHAREABLE=MTHRTL.EXE/NOSYSLIB/NOTRACEBACK MTHRTL.OPT/OPTIONS
 !
-! The transfer vector is a cluster of its own, first, so that it starts
-! the image. GSMATCH and IDENTIFICATION are VMS 7.3's own for MTHRTL.EXE,
-! so an image linked on VMS runs against this library and one linked here
-! names what VMS's LINK would: never change them. The UNIVERSAL= lines
+! The transfer vector's object is named first, so that the vector starts
+! the image's one shared section, as VMS's does. GSMATCH and
+! IDENTIFICATION are VMS 7.3's own for MTHRTL.EXE, so an image linked on
+! VMS runs against this library and one linked here names what VMS's
+! LINK would: never change them. The UNIVERSAL= lines
 ! name the two second names $RTL_ALIAS gives. MTH_SIGNAL's CALLG of
 ! LIB$SIGNAL makes the image use LIBRTL.EXE, as VMS's does.
-CLUSTER=MTHRTL_VECTOR,,,MTH_VECTOR.OBJ
+MTH_VECTOR.OBJ
 MTH_SHIMS.OBJ
 MTH_SIGNAL.OBJ
 GSMATCH=LEQUAL,129,32781

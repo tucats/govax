@@ -252,12 +252,18 @@ NAME::	PUSHL	#<RTL$K_KEY_BASE+^X'OFFSET>
 	; ERROR is a routine of the library's whose frame stands in for one
 	; (MTH$$SIGNAL_JSB calls MTH$$SIGNAL), which gives the handler as
 	; many of the library's frames as a CALL routine's condition does.
+	; The JSB's return address, under the argument list, goes to ERROR
+	; as a fourth longword: ERROR makes it its own frame's return
+	; address, so the frame above the library's is the program's, at
+	; the PC the program goes on at, and its RET takes the address off
+	; the stack with the arguments. The RSB after the CALLS is never
+	; reached.
 	.MACRO	$RTL_JSB_SHIM_SIGNAL	NAME,OFFSET,ERROR
 NAME::	PUSHL	#<RTL$K_KEY_BASE+^X'OFFSET>
 	.BYTE	^XFC,RTL$K_XFC_JSB
 	BVS	1$
 	RSB
-1$:	CALLS	#3,ERROR
+1$:	CALLS	#4,ERROR		; the condition's 3, and the return address
 	RSB
 	.ENDM	$RTL_JSB_SHIM_SIGNAL
 

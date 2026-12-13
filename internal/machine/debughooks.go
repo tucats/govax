@@ -41,6 +41,10 @@ type DebugHooks struct {
 	// Names is the Evaluator's Names: the debugger's names for what a
 	// program's symbols don't say (a FORTRAN variable's address).
 	Names func(name string) (uint32, bool)
+
+	// Image is the image SET IMAGE made current, "" for the main image
+	// (libsymbols.go).
+	Image func() string
 }
 
 // SetDebugHooks makes h the hooks of the session that debugs env's

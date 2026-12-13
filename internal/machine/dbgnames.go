@@ -39,7 +39,9 @@ func (n imageNames) Lookup(path string) (uint32, bool) {
 		}
 	}
 
-	return 0, false
+	// The library SET IMAGE made current knows its routines and data by
+	// its global symbol table (libsymbols.go).
+	return n.m.libraryLookup(path)
 }
 
 // DataSize implements DebugData: the size of the data the symbol labels,

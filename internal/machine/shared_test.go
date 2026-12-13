@@ -68,7 +68,30 @@ func TestSharedImageReference(t *testing.T) {
 		if name, ok := (sharedSymbolizer{m: c, radix: 16}).Symbolize(target); !ok || name != "LIB$PUT_OUTPUT" {
 			t.Errorf("%s: the cell holds %08X, named %q (%v), want LIB$PUT_OUTPUT's vector entry", image, target, name, ok)
 		}
+
+		// Two names share the entry at ^X958, COB$CVTDP_R9 first in
+		// LIBRTL's GST, as in VMS's; the GST names it, not govax's
+		// tables (OTS$CVTDP_R9, the shim's name).
+		lib := libraryICB(c, "LIBRTL")
+		if lib == nil {
+			t.Fatalf("%s: LIBRTL isn't loaded", image)
+		}
+
+		if name, ok := (sharedSymbolizer{m: c, radix: 16}).Symbolize(lib.Base + 0x958); !ok || name != "COB$CVTDP_R9" {
+			t.Errorf("%s: LIBRTL+958 is named %q (%v), want COB$CVTDP_R9", image, name, ok)
+		}
 	}
+}
+
+// libraryICB is the loaded shareable image called name, or nil.
+func libraryICB(m *Machine, name string) *ICB {
+	for _, icb := range m.debugImages().ICBList {
+		if icb.Name == name {
+			return icb
+		}
+	}
+
+	return nil
 }
 
 // TestSharedName: an offset in a shareable image is named by the shim

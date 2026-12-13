@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/tucats/govax/internal/dbgsym"
 	"github.com/tucats/govax/internal/registers"
@@ -167,6 +168,12 @@ type ICB struct {
 	// LIB$FIND_IMAGE_SYMBOL can read its global symbol table
 	// (imagesymbol.go); the main image's is empty.
 	source rms.FoundImage
+
+	// globals is the global symbol table of a shareable image with no
+	// debug symbols, read for the debugger the first time it's needed
+	// (libraryGlobals; libsymbols.go).
+	globals     *dbgsym.Program
+	globalsOnce sync.Once
 
 	// Cells are the image's G^ fixup cells, by address, once imageFixup
 	// has filled them: what shareable image and transfer-vector offset

@@ -147,6 +147,7 @@ func (env *Environment) signal(kind signalKind, argv []uint32, r0 uint32, failur
 
 	d := &conditionDispatch{
 		kind:        kind,
+		inLibrary:   inLibrary,
 		resumeSP:    resumeSP,
 		resumeFP:    fp,
 		resumePC:    c.GPR(registers.PC),
