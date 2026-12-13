@@ -70,6 +70,11 @@ multitest's `TestRUN174Oracle`, with the author's hands-on check; its
 doc's "Where things stand" has the follow-ups.
 Phase 175 (the run-time libraries as images in SYS$SHARE, `internal/rtlimage`)
 was planned and carried out 2026-12-13.
+Phases 176 (the script language: cases and recovery, procedures and
+includes expanded when loaded, `SYNC`, a built-in library) and 177 (a
+probe's lifecycle: targets, a clean simh shutdown, `govax probe`,
+ttprobe.py retired) were planned 2026-12-13; Phase 176's doc has the
+survey, the decisions, and Phase 177's outline.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).

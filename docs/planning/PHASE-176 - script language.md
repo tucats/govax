@@ -1,0 +1,628 @@
+# Phase 176 — the script language
+
+**Status:** planned 2026-12-13, from the author's request below. Part A
+(the survey), Part B (decisions), and Part C (subtasks) written
+2026-12-13. The decisions marked **(to confirm)** wait for the author.
+This doc plans a program of two phases: Phase 176, the language, and
+Phase 177, a probe's lifecycle (targets, a clean shutdown, `govax
+probe`). Phase 177's subtasks are outlined here (Part D), and its own
+doc will be written when it starts.
+"Where things stand", after the progress log, is the follow-up list.
+
+The author's request (2026-12-13): review what govax's terminal scripts
+(Phase 165's `termscript`, in Go tests and through `govax --script` and
+`govax script --command`) and the older Python driver,
+`testdata/tt143/ttprobe.py`, are used for. Explore how to make the
+toolset more robust and useful for future testing: conditionals and
+other flow control, better error handling (including declaring how to
+recover from a given error state in a logical block of a script), and
+tools for shutting a test environment down cleanly. Today a script run
+against simh ends by killing simh, where a clean VMS shutdown would make
+sure everything has been written to the container disks. The aim is
+*a standardized testing infrastructure for govax from now on*: one that
+meets every present testing need and can grow to meet future ones.
+
+The author added (2026-12-13): review the existing scripts of both kinds
+to find where a more procedural language, as opposed to simple
+declarative actions, would make scripts more concise, or easier to read
+and change. And, for the form EDT's idioms take (Decision 5): the choice
+is mine, *with the guidance that whatever is chosen should be clearly
+documented so that someone other than me could build future scripts
+effectively*. That guidance applies to the whole program: every
+construct, and the built-in library, is documented for a person
+writing their first script, not only for the next phase.
+
+## Goal
+
+A script can say what it means once and use it everywhere. A probe's
+DCL step is one line, `DCL "TYPE D01.TXT"`, defined once in a library
+that ships with govax, and not three lines repeated 869 times or written
+by a Python generator. A script is made of named **cases**. When a case
+fails, the script says what happens next: a recovery block gets the
+session back to a known state, the run goes on with the next case, and a
+person is handed the keyboard only when the recovery itself fails. A
+later run can run only the cases that failed. **Procedures**, **includes**,
+**`FOR`** over a list, and **`REPEAT`** are expanded when the script is
+loaded, so the whole script is still checked before anything boots, and
+`govax script --check --expand` shows exactly what will be typed. A wait
+can say what to do if its text doesn't come (`WAIT … ELSE …`), or branch
+on which of several texts came first (`WAIT FIRST`). A **`SYNC`**
+statement means "the output of the keys just typed is complete" on any
+terminal: `WAIT INPUT` on govax, and the prompt's text on simh. A probe
+script written for VMS can then run on govax unchanged, and the oracles
+no longer need to rewrite it (`edt166Convert`).
+
+Phase 177 then gives a script a **target** (govax or simh), with the keys
+it must never type (simh's Ctrl/E), a `SHUTDOWN` statement that leaves
+the target cleanly (VMS shut down, simh told to exit), a `CLEANUP` block
+that runs even after a failure or Ctrl/C, and `govax probe DIR`, which
+runs a whole probe: the exchange volume built, simh started with it
+attached, the script, the shutdown, and the files copied back. With
+those, ttprobe.py is retired, and one tool drives both govax and VMS.
+
+## Part A — the survey (2026-12-13)
+
+### A.1 What was read
+
+- Phase 165's doc (the engine's design and its "Where things stand"),
+  `internal/termscript` (about 3,600 lines, its statement table in
+  `script.go`), `internal/vtscreen`, `cmd/govax/script.go` and
+  `hostscript.go`, `internal/multitest/script.go`, and
+  `internal/corevms/scriptterm.go`.
+- Every phase doc that ran a probe through either driver since Phase
+  143: the multiuser phases' probes, Phases 157 to 164, the EDT phases
+  166 to 172, and Phases 174 and 175. Their progress logs record each
+  run's failures and why they happened.
+- VAX-VMS-INTERNALS.md's 12.4, "Asking VMS: probes and their drivers",
+  which compares the two drivers, and PLAN.md's candidate "Terminal
+  scripts as a probe driver" (from Phase 175).
+- Every script in `testdata` (59 files), every generator that writes
+  one (11 Python files, about 2,900 lines), and the Go oracles that read
+  or rewrite scripts and captures (`internal/multitest`'s `edt16x`
+  oracles and `edt172` tests, `internal/termscript/tt143_test.go`).
+
+The counts below were made by three short Python scripts over
+`testdata/**/*.script`, a statement being a line that isn't blank or a
+comment.
+
+### A.2 The two drivers today
+
+| | ttprobe.py | termscript |
+| --- | --- | --- |
+| Scripts | 30 files, 8,688 statements | 29 files, 15,136 statements |
+| Used by | the probes of Phases 143 and 150 to 164, 174, and 175 | the EDT probes (166 to 172), Phase 165's examples |
+| How scripts are written | 11 of 30 by a Python generator (5,512 of the 8,688 statements) | all by hand |
+| Statements | `CASE`, `SEND`, `WAIT`, `WAITOR`, `WAITRE`, `SENDF`, `SLEEP` | 32 statements (Phase 165's table, `INTERACT`, `SET SIZE`, `SET KEYNAMES`) |
+| A failed wait | the run stops at that case; the person has the keyboard, puts things right, and Ctrl/\ goes on with the next case; `--start id` | `SET FAILURE STOP` ends the run; `SET FAILURE CONTINUE` notes it and goes on |
+| At the end | passes keys through until simh ends | hangs simh up (SIGHUP, then SIGKILL after 5 seconds) |
+
+Phases 174 and 175 went back to ttprobe.py although termscript existed,
+each with a `genscript.py`. VAX-VMS-INTERNALS.md's 12.4 gives the
+reasons: termscript has no way out of a failed wait but to stop or go
+on regardless, no way to start at a case, and it ends by killing simh.
+
+### A.3 Two-thirds of every script is five idioms
+
+In both drivers, 64% of the statements fall inside one of five patterns
+of two or three lines (counted without overlap):
+
+| Idiom | Times | Lines | Where |
+| --- | ---: | ---: | --- |
+| `TYPE x` / `WAIT "<CR>*"`: an EDT line-mode command | 1,841 | 2 | EDT probes |
+| `KEY …` (or `SEND`, `TYPE`) / `WAIT QUIET n` / `SCREEN`: a screen step | 1,321 | 3 | EDT probes |
+| `TYPE x` / `WAIT "<NUL>$ "`: a DCL command | 621 | 2 | EDT probes |
+| `SEND x` / `WAIT "$ "` | 1,455 | 2 | ttprobe |
+| `SEND x` / `SEND "MK\r"` / `WAIT "ENDMARK" 60` | 869 | 3 | ttprobe, generated |
+
+The waits are almost all prompts: `"<CR>*"` (1,892 waits), `"<CR>C*"`
+(1,220, hardcopy change mode's prompt), `"<NUL>$ "` (693), `"$ "` (1,787
+across both), `"ENDMARK"` (898), `"SYSMAN> "` (175). Folding each idiom
+into one line would make the corpus about 35 to 40% shorter. The
+greater gain is that the way a step is synchronized is written once. The
+first run of `edt166.script` went out of step because `WAIT "*"` was met
+by SHOW BUFFER's `*`, and the fix was to rewrite every wait in the
+script to `<CR>*` (Phase 166's log). With the idiom defined once, the
+fix is one line.
+
+### A.4 What the generators do that the scripts can't
+
+About 2,900 lines of Python exist only to write ttprobe scripts. What
+they use:
+
+- **Procedures with parameters and defaults**, in every generator:
+  `do(cmd, secs=60)`, `status(cmd)`, `sm(cmd, nudge=False)`,
+  `text_file(name, body)`, `fdl(name, blocks)`. `dq164/probelib.py` is a
+  library of 15 of them that five generators import.
+- **Loops over lists.** msg157's `three("TYPE {p}NOSUCH.TXT")` runs 34
+  commands each against a missing file, directory, and device; rtl175
+  loops over the libraries, ana163 over the qualifiers, exit175 over a
+  table of cases.
+- **Counted repetition.** dq164c nests `range(12)` around `range(10)`:
+  120 lines of `SEND "WRITE F X\r"` and `SLEEP 1`. Across the corpus,
+  440 statements are loops unrolled (a unit of one to six statements
+  repeated four or more times); `edt168.script`, written by hand, has
+  `TYPE "W"` / `WAIT "<CR>C*"` 26 times in a row.
+- **Case templates with optional parts.** ana163's `damaged(n, title,
+  confirm_no=8, repair_answers=...)` makes the cases `V{n}A`, `V{n}B`,
+  and (when `confirm_no` is given) `V{n}C`.
+- **An answer to a prompt that may come**, ttprobe's `WAITOR` (85 uses):
+  msg157 types Ctrl/Z if `$ ` hasn't come in 15 seconds; dq164's
+  `sm(..., nudge=True)` types Return if SYSMAN's prompt hasn't.
+- **simh's own commands mid-run.** `probelib.simh("attach rq1 ...")`
+  types Ctrl/E, the commands at `sim>`, and `continue`; such cases are
+  marked `NEEDS ctrl-e` (17 of them).
+- **A file typed line by line**, with checks: `io162/genscript.py` types
+  `brk162.mar` into CREATE, refusing a line that holds `$ ` (a wait
+  would meet its echo) or is over 78 columns (it would wrap).
+- **Text blocks**: CREATE's lines and Ctrl/Z (`text_file`).
+
+### A.5 Copying the language can't remove
+
+- **Rerun scripts.** The runs of eight statements that appear in more
+  than one file are almost all scripts written to run again what an
+  earlier run lost: `edt170d` repeats part of `edt170c` (428 windows of
+  eight), `dq164b` repeats `dq164` (256), and likewise `pwd153r2`,
+  `edt166c`, `edt169c`. Each was written because a run went wrong
+  partway (A.6). Running chosen cases, not procedures, removes them.
+- **Go rewriting scripts.** `edt166Convert`
+  (`multitest/edt166oracle_test.go`) turns each EDT probe script into a
+  govax script: it drops the probe's waits, pacing, and INTERACT, and
+  puts `WAIT INPUT` before every key. `edt166Recover` holds, in Go, the
+  keys a script needs first to reach the state VMS was in. Both exist
+  because a wait for VMS's prompt text and govax's deterministic `WAIT
+  INPUT` are different statements. `TestTT143Script` likewise converts
+  a ttprobe script.
+
+### A.6 What went wrong in the runs
+
+From the progress logs, each a case for Part B:
+
+1. **One stop, a cascade.** `edt170c.script`: 184 failed waits, all from
+   one key. K03 typed Ctrl/E at a prompt; Ctrl/E is simh's WRU
+   character, simh stopped the VAX, the keys after went to `sim>`, a QUIT
+   ended simh, and the Mac's terminal was left in EDT's keypad modes
+   (Phase 170's log). `edt170d.script` ran the rest again.
+2. **Out of step.** `edt166.script` went one prompt behind (A.3);
+   `edt166b.script` went out of step at B10, where Ctrl/C didn't end the
+   insert state, and spoiled B11 (Phase 166's log).
+3. **The state wasn't what the cases assumed.** `edt168b.script`'s first
+   try found no files: VMS had booted again, and nothing set the default
+   directory (Phase 168's log).
+4. **VMS crashed.** `run174`'s first run bug-checked VMS 7.1 at R07
+   (`RUN/DETACHED/PRIORITY=32`, INVEXCEPTN); the waits after it timed
+   out one by one until the person stopped it (Phase 174).
+5. **A race.** tt143's D01 and D02 depend on whether VMS's prompt comes
+   before or after the second Ctrl/O; the wait that suits one order
+   fails the other, and the script ended up with `WAIT QUIET` (Phase 165's
+   log). ttprobe's own lesson, a wait met by the echo of the command
+   just typed, recurs in its README and in io162's generator.
+6. **Script mistakes found only on the VAX.** `edt171`'s M06 and M07
+   (the script's faults), `edt168`'s first `<LF>C*` (EDT ends a line LF
+   then CR), each costing a run.
+7. **Ending.** Every termscript run against simh ends with the hang-up;
+   the docs tell the person to end with an INTERACT and shut down by
+   hand (12.4).
+
+### A.7 What the evidence doesn't ask for
+
+- **Branching at run time is rare.** Every `if` in the generators is
+  decided when the script is generated. At run time the only branches
+  are WAITOR's 85 and the races of A.6, 5.
+- **Variables are scarcely used.** WAITRE and SENDF, five times (an
+  OPCOM request number); termscript's `<$1>`, a few. Where a probe
+  needed to keep a value it kept it on the VMS side: ana163 saves the
+  terminal's width in DCL's `W0` and sets it back with `'W0'`.
+- **No arithmetic and no loop with a test.** Nothing counts, compares
+  numbers, or loops until something happens.
+- **Much of the EDT probes is their keys.** Each keypad case is a
+  sequence of its own; a procedure shortens the frame around it, not
+  the keys themselves.
+
+So most of what a procedural language would add is **abstraction
+applied as the script is loaded**: procedures, includes, `FOR` over a
+list, `REPEAT`, and choices on a procedure's parameters. At run time
+only a few things are needed: a wait with an alternative, a wait for
+whichever text comes first, and a declared recovery.
+
+### A.8 What govax has to build on
+
+- termscript's `Parse` produces a flat list of `Statement`s, each with
+  its line; `Script.Run` calls each one's method on the `Session`.
+  Expansion when loading (Decision 2) keeps that shape: the expander
+  produces the same flat list, each statement with where it came from.
+- The notation already has `<$1>` to `<$9>` for WAIT MATCH's groups;
+  `<$name>` extends it naturally.
+- The Terminal interface already says whether a terminal can know that
+  the session waits for input (`InputKnower`). `SYNC` (Decision 7)
+  rests on it.
+- multitest's `RunScript`, `Line.RunScript`, and `Drive`, and cmd/govax's
+  `--script` and `script --command`, all call `Parse` and `Run`; a new
+  `Load` (files and includes) sits beside `Parse` (source text).
+
+## Part B — decisions
+
+**1. Two phases.** Phase 176 is the language: blocks, cases,
+procedures, includes, expansion, the run-time constructs, case
+selection, `SYNC`, the lint, the built-in library, the documentation,
+and a corpus of scripts as tests. Phase 177 is a probe's lifecycle:
+targets, `SHUTDOWN`, `CLEANUP` on signals, simh's commands, `govax
+probe`, and ttprobe.py's retirement (Part D). Phase 176 is useful
+alone: the EDT style of probe and every govax test gain from it before
+simh's side changes.
+
+**2. Two times: loading and running.** A construct either shapes the
+script before it runs or acts while it runs, and the documentation says
+which for each.
+
+- **When loading:** `INCLUDE`, `PROCEDURE` and its calls, `FOR`, `REPEAT`,
+  `IF` on parameters and the target, and substituting parameters and
+  `FOR` variables. These are expanded into the flat list of statements
+  before anything boots, as Phase 165 checks a script whole before
+  running it. A syntax error anywhere, in an included file or in a
+  procedure's body at one of its calls, stops the run before the boot,
+  with the chain of lines that led to it ("line 3 of DCL in dcl.inc,
+  called from line 40").
+- **When running:** cases and their outcomes, `WAIT … ELSE`, `WAIT
+  FIRST`, `RECOVER`, `WATCH`, `SYNC`, and WAIT MATCH's captures.
+
+Expansion when loading keeps the engine a loop over statements, the
+run as repeatable as today, and lets `govax script --check --expand`
+print the script as it will run: the plainest answer to "what does this
+script type?" for a person new to it.
+
+**3. Blocks.** A block opens with its keyword and closes with `END` and
+the same keyword: `CASE … END CASE`, `PROCEDURE … END PROCEDURE`, `FOR …
+END FOR`, `REPEAT … END REPEAT`, `IF … ELSE … END IF`, `WAIT FIRST … END
+WAIT`, `SETUP … END SETUP`, `RECOVER … END RECOVER`. The keyword after
+`END` is required: the closing line says what it closes, and a missing
+`END` is reported at the block it belongs to, not at the end of the
+file. Indentation is free and conventional (four spaces), as in a DCL
+procedure.
+
+**4. Procedures.** `PROCEDURE name parameter … [qualifier=default …]`
+declares one; a call is the procedure's name used as a statement, with
+its arguments, positional then qualifiers, as the built-in statements
+take them:
+
+```
+PROCEDURE DCL command TIMEOUT=60
+    TYPE "<$command>"
+    SYNC "<NUL>$ " TIMEOUT <$TIMEOUT>
+END PROCEDURE
+
+DCL "SHOW DEFAULT"
+DCL "ANALYZE/DISK_STRUCTURE DUA1:" TIMEOUT 120
+```
+
+- A name is letters, digits, `_`, and `$`, and may not be a statement's
+  keyword (an error when loading). A call looks like a statement on
+  purpose: the idioms read as what they do. `--check --procedures`
+  lists every procedure a script can call, built-in library included,
+  with its parameters and the first line of its comment.
+- A last parameter written `name...` takes the rest of the line's
+  words, for key names: `PROCEDURE EDT_KEYS keys...` called as
+  `EDT_KEYS PF1 KP7`.
+- Arguments are substituted as text where `<$name>` appears in the body.
+  Within a string the value is quoted to fit (a quote in it doubled), so
+  `DCL "WRITE SYS$OUTPUT ""X"""` types `WRITE SYS$OUTPUT "X"`. Outside a
+  string the value stands as words.
+- Procedures may call procedures; a call that leads back to itself is
+  an error when loading (expansion must end).
+
+**5. EDT's idioms, and the other idioms, are procedures in a built-in
+library, not scoped settings.** The alternative was a setting such as
+`SET PROMPT "<CR>*"`, after which every `TYPE` waits for that prompt.
+It makes scripts shorter still, but a line's meaning then depends on a
+setting that may be hundreds of lines above, and a reader looking at
+`TYPE "QUIT"` can't tell what it waits for. A procedure's name says what
+the step is (`EDT_LINE "QUIT"`), its definition is one lookup away and
+in the library's reference, and the same mechanism serves every idiom
+and every generator, so there is one thing to learn. The library ships
+with govax (Decision 10). Its first procedures, from A.3 and A.4:
+
+| Procedure | For | What it does |
+| --- | --- | --- |
+| `DCL command [TIMEOUT]` | a DCL command | TYPE, then SYNC on DCL's prompt |
+| `DCL_STATUS command [TIMEOUT]` | a command whose status matters | DCL, then the status shown |
+| `DCL_FILE name lines...` | CREATE from the terminal | CREATE, the lines, Ctrl/Z, SYNC |
+| `EDT_LINE command` | an EDT line-mode command | TYPE, then SYNC on `<CR>*` |
+| `EDT_CHANGE keys` | hardcopy change mode | TYPE, then SYNC on `<CR>C*` |
+| `EDT_KEYS keys... [QUIET]` | a step on EDT's screen | KEY, WAIT QUIET (1 second), SCREEN |
+| `UTILITY command prompt [TIMEOUT]` | a utility's prompt (SYSMAN, AUTHORIZE, DISKQ) | TYPE, then SYNC on the prompt given |
+
+Subtask 7 settles each one against the scripts it replaces; each
+procedure's definition has a comment saying what it is for, what it
+waits for and why (for example, why `<NUL>$ ` and not `$ `), and an
+example.
+
+**6. Cases.** `CASE id "title" … END CASE` replaces `NOTE "CASE …"`.
+
+- A case's outcome is **passed**, **failed** (a wait or check failed),
+  **recovered** (it failed and the recovery brought the session back),
+  or **skipped** (not selected). The capture marks the start of each
+  case and its end with its outcome; `Result` lists the cases with
+  their outcomes; SCRIPTEND counts them.
+- **A failure inside a case** ends the case, by default, and the
+  script's `RECOVER` block runs (Decision 8), then the next case. Within
+  a case, `SET FAILURE CONTINUE` keeps the EDT probes' way: a failed wait
+  is noted and the case goes on, since on VMS a wait that fails is often
+  the finding itself. A failure outside a case follows `SET FAILURE`
+  as today.
+- **`SETUP … END SETUP`** runs once, before the first case that runs,
+  whichever cases are selected. It is where a probe's state is made
+  sure (A.6, 3): the terminal set, the directory set.
+- **Selecting cases** on the command line: `--case R01,R07,P01-P03`,
+  `--from H01`, and `--rerun FILE`, which reads an earlier capture and
+  runs the cases that didn't pass. Statements outside cases run in
+  every run, in order. multitest's API takes the same selection.
+- The existing oracles split captures at `NOTE "CASE`; they accept both
+  forms, so old VMS captures keep working.
+
+**7. `SYNC`: a step's end, on any terminal.** `SYNC "text"
+[TIMEOUT secs]` means "the output of the keys just typed is complete,
+and the session is waiting at its prompt". On a terminal that knows
+when the session waits for input (govax's), it is `WAIT INPUT` and the
+text isn't looked for; on one that doesn't (simh's), it is `WAIT
+"text"`. `SYNC QUIET secs` is the same with `WAIT QUIET` for the second
+kind. The library's procedures synchronize with `SYNC`, so a script
+written against VMS runs on govax unchanged and makes a repeatable
+capture there, and `edt166Convert` is no longer needed for scripts in
+the new style. The text isn't checked on govax because the capture is
+the check: the oracle compares the bytes. **(to confirm: SYNC on govax
+doesn't look for the text)**
+
+**8. Errors and recovery, when running.**
+
+- **`WAIT "text" … ELSE statement`**: if the wait fails, the statement
+  runs (a key, a procedure call) and the wait counts as met. This
+  replaces WAITOR: `WAIT "$ " TIMEOUT 15 ELSE KEY CTRL/Z`.
+- **`WAIT FIRST [TIMEOUT secs]`** with `WHEN "text"` arms, each with its
+  statements, and an optional `WHEN TIMEOUT` arm: waits for whichever
+  text comes first and runs that arm. This handles the race of A.6, 5:
+
+  ```
+  WAIT FIRST TIMEOUT 60
+      WHEN "<NUL>$ "
+      WHEN "Output off"
+          SYNC "<NUL>$ "
+  END WAIT
+  ```
+- **`RECOVER … END RECOVER`** declares how to get back to the state the
+  cases expect after one fails: for DCL, a Ctrl/Y and a SYNC at the
+  prompt; for EDT, a Ctrl/Z, a QUIT, and the prompt. A script has at
+  most one; a procedure library offers common ones as procedures to
+  call from it. If the recovery itself fails, or the script has none,
+  the next step is the person's keyboard when there is a person (an
+  `INTERACT`: put things right, Ctrl/\ goes on with the next case, as
+  ttprobe did), and otherwise the script stops. **(to confirm: this
+  default order, recovery first, then the keyboard)**
+- **`WATCH "text" FAIL|STOP`** watches all output from that point for a
+  text that means something has gone badly wrong (`"FATAL BUG CHECK"`, an
+  unexpected `sim>`). FAIL fails the case at once (and so recovers);
+  STOP ends the script (with the keyboard handed over first, if there
+  is a person). It is checked as output arrives, so a crash isn't found
+  only after a wait's timeout (A.6, 4).
+
+**9. Variables, and how far flow control goes.** Names come from three
+places only: a procedure's parameters, a `FOR`'s variable (both when
+loading), and `WAIT MATCH "re" INTO name` (when running, the groups as
+`<$name>`, `<$name.2>`, …; `<$1>` to `<$9>` stay). A name used but
+never set is an error when loading. `IF` tests, when loading, a
+parameter or a variable against a string (`IF "<$confirm>" NE ""`), or
+the target (`IF TARGET GOVAX`, Phase 177). `REPEAT n` and `FOR v IN
+"a" "b" …` take literal counts and lists. There is no arithmetic, no
+`WHILE`, and no `IF` at run time beyond `WAIT FIRST` and `ELSE`: A.7
+found no need for them, and a test that needs them is a Go test using
+the same engine (Phase 165's Decision 2 still holds). **(to confirm:
+flow control limited to this)**
+
+**10. Includes and the built-in library.** `INCLUDE "name.inc"` reads a
+file of procedures (and only procedures, so an include changes nothing
+by being read). It is looked for in the including file's directory,
+then in govax's built-in library, embedded in termscript: `dcl.inc`,
+`edt.inc`, and `utility.inc` in Phase 176, `simh.inc` in Phase 177. Its
+files are listed by `govax script --check --library`, and each can be
+copied out to read or adapt. The library follows the repository's
+embedding rule (`embed_files.go`, `embed_zip.go`, an entry in
+embedzip/gen's targets).
+
+**11. Typing a file.** `TYPE FILE "path"` types each line of a host
+file as `TYPE` types a line, the path from the script's directory. The
+file is read when loading, and its lines checked: none may be longer
+than the screen's width less two (it would wrap), as io162's generator
+checked. The lint (Decision 13) warns about a line that holds the text
+of the SYNC after it.
+
+**12. The capture.** Each statement that runs is noted as today. A
+statement from a procedure is noted with its call's line and its own:
+`# 40.3 TYPE "SHOW DEFAULT"`, line 3 of the procedure called at line 40;
+the call itself is noted `# 40 DCL "SHOW DEFAULT"`. `SET TRACE CALLS`
+notes only the calls, for a shorter capture to read; the default
+(`SET TRACE STATEMENTS`) keeps every key a capture holds today, which the
+EDT oracles split on. A case's start and end are `#` lines with its id,
+title, and outcome. The capture format is otherwise unchanged, and
+`DecodeCapture` still gives back the exact bytes.
+
+**13. The lint.** `govax script --check FILE` loads the script and
+reports, with lines, besides syntax errors:
+
+- a `WAIT` or `SYNC` whose text is in the keys typed just before it,
+  which the echo can meet (A.6, 5; ttprobe's README);
+- a line `TYPE` or `TYPE FILE` types that would wrap at the screen's
+  size;
+- a procedure defined and never called, a case id used twice;
+- in Phase 177, a key the target forbids (simh's Ctrl/E).
+
+`--expand` prints the expanded script, `--procedures` and `--library`
+list what can be called. A warning doesn't stop a run; a syntax error
+does.
+
+**14. Scripts as tests.** `testdata/scripts/` holds scripts with their
+expected captures (`NAME.script` and `NAME.capture`), each a regression
+test run by multitest's `TestScriptCorpus`, one isolated subtest per
+script, in shards as the compiler corpora are. Adding a test is adding
+two files and no Go. An expected capture follows the repository's rule:
+worked out or checked by hand, never copied from a run unchecked; its
+README says how each was checked.
+
+**15. The existing scripts stay as they are.** They are the record of
+what VMS was asked, and their captures are what it answered. One
+family, `testdata/edt172`, is rewritten in the new style as the worked
+example, and the rewrite is checked by expanding it and comparing the
+keys it types with the old script's, statement by statement: the same
+keys in the same order, only the synchronization differing. Its oracle
+then runs the new script without `edt166Convert`. Other probes move to
+the new style only when a later phase touches them.
+
+**16. Documentation, for the next script writer** (the author's
+guidance). USERS-GUIDE.md's "Scripted sessions" grows into a chapter of
+its own, "Terminal scripts", with:
+
+- a tutorial: a first script, a first case, a first procedure, a probe
+  script with SETUP and RECOVER, written so a person who has never seen
+  a script can follow it;
+- the language reference: every statement and block, marked "when
+  loading" or "when running";
+- the built-in library's reference: each procedure, its parameters,
+  what it waits for and why, an example;
+- "Writing a good script": the rules the runs of A.6 taught (wait for
+  something only the output holds, put state in SETUP, give each case a
+  RECOVER path, use the library's procedures instead of raw waits,
+  check with `--check` before a run on the VAX);
+- the capture's format and the oracles' use of it.
+
+Moving the section to a chapter renumbers the chapters after it. Phase
+165's subtask 11 avoided that; this program does it, with every link
+updated, since the material has outgrown a section. termscript's doc.go
+gains the expander, the run-time control flow, and how to add a
+statement, a block, or a library procedure. VAX-VMS-INTERNALS.md's 12.4
+is rewritten at the end of Phase 177, when there is one driver.
+
+## Part C — Phase 176's subtasks
+
+1. **The survey and plan** (this doc; done 2026-12-13).
+2. **Blocks and the expander** (`termscript/expand.go`). The parser
+   reads blocks (Decision 3); the expander turns `INCLUDE`, `PROCEDURE`
+   and calls, `FOR`, `REPEAT`, and `IF` into the flat list, each
+   statement carrying its chain of lines (Decision 2), with
+   substitution and quoting (Decision 4). `Load(path, options)` beside
+   `Parse(name, src)`, an include resolver the tests can give, and the
+   errors with their chains. Tests: expansion worked by hand for each
+   construct, nesting, recursion refused, every error with its chain.
+3. **Cases and selection.** `CASE`, `SETUP`, outcomes, `Result`'s cases,
+   SCRIPTEND's counts, the capture's lines for a case (Decision 12),
+   `--case`, `--from`, `--rerun` (reading a capture's outcomes), and
+   multitest's selection. The EDT oracles' splitting taught both forms.
+   Tests on the fake Terminal.
+4. **Run-time control flow.** `WAIT … ELSE`, `WAIT FIRST` and its arms,
+   `RECOVER` and the default order after it, `WATCH`, `WAIT MATCH …
+   INTO`. The engine gains jumps within the flat list. Tests on the fake
+   Terminal, including a recovery that fails, a watch met mid-wait, and
+   a race played both ways.
+5. **`SYNC` and `TYPE FILE`** (Decisions 7 and 11), on govax's
+   ScriptTerminal and HostTerminal both. A multitest test runs one script
+   at govax and checks its capture is the same over repeated runs; a
+   HostTerminal test runs it against a small host program.
+6. **The command line and the lint.** `govax script --check` with
+   `--expand`, `--procedures`, and `--library`; the warnings of Decision
+   13; the selection options on `--script` and `script --command`; the
+   new reasons for SCRIPTSYNTAX and the case counts in SCRIPTEND (the
+   style guide's "Message texts"). Tests in cmd/govax.
+7. **The built-in library** (Decision 10): `dcl.inc`, `edt.inc`,
+   `utility.inc`, embedded, each procedure commented as Decision 5
+   says. Each procedure is checked against the scripts whose idiom it
+   replaces (A.3, A.4); in particular, whether `<NUL>$ ` is as good as
+   MK and ENDMARK for a DCL step whose output holds `$ ` lines on VMS,
+   from the existing VMS captures (unconfirmed until a probe in Phase
+   177 if the captures don't settle it).
+8. **Scripts as tests** (Decision 14): `testdata/scripts/`,
+   `TestScriptCorpus`, and the first scripts: one per construct, each
+   with a capture checked by hand.
+9. **The worked example** (Decision 15): `testdata/edt172` in the new
+   style, the comparison of keys with the old scripts, its oracle
+   without `edt166Convert`.
+10. **Documentation** (Decision 16): USERS-GUIDE.md's chapter, doc.go,
+    CLAUDE.md's map, PLAN.md's summary.
+11. **The author's hands-on check.** A checklist: write a short script
+    from the tutorial alone, with a case that fails and a RECOVER;
+    `--check` it; run it with `--case` and `--rerun`; read the capture
+    and `--expand`'s output. The tutorial's gaps found there are fixed
+    in the subtask.
+12. **The close-out.**
+
+## Part D — Phase 177, outlined
+
+Phase 177's doc will survey simh's side (VMS 7.1's SHUTDOWN.COM dialog
+and what simh does at `sim>` EXIT and on SIGHUP, with a probe where the
+manuals and the runs so far don't settle it) and plan in full. Its
+outline:
+
+1. **Targets.** `TARGET GOVAX` or `TARGET SIMH` (the runner gives the
+   default: `--script` is govax, `script --command` is a host program
+   with no target unless the script names one). A target gives the keys
+   it forbids (simh's WRU character, Ctrl/E, unless a `SIMH` statement
+   types it), the lint's check of them, and `IF TARGET` (Decision 9).
+2. **`SIMH "command" …`**: Ctrl/E, the commands at `sim>`, `continue`,
+   and back in step, the one way a script types WRU (probelib's
+   `simh()`).
+3. **`CLEANUP … END CLEANUP`**, run at every end: a normal end, a
+   failure that stops the script, `WATCH … STOP`, Ctrl/C, SIGTERM, and
+   SIGHUP. The host terminal reset at the end (keypad and cursor modes,
+   the scrolling region) whatever the session left (A.6, 1).
+4. **`SHUTDOWN`**: on govax, LOGOUT and govax's own end (volumes already
+   dismounted at exit); on simh, the exchange volume dismounted, VMS's
+   SHUTDOWN.COM run with its questions answered, its completion waited
+   for, Ctrl/E, `EXIT` at `sim>`, and simh's end waited for. The hang-up
+   stays as a last resort after a timeout. A full VMS shutdown at the end
+   of every simh run is the default, since ending simh with VMS running
+   leaves the system disk mounted. **(to confirm)**
+5. **`govax probe DIR`**: a probe's manifest (`probe.toml` or a small
+   DCL-like file, to be chosen) names the exchange volume's files, the
+   simh `.ini` to include, the script, and what to copy back. govax
+   builds the volume, writes a temporary `.ini` that includes the
+   author's and attaches it, runs simh under the script, shuts down, and
+   copies the files back: one command and one log in place of README
+   steps 1 to 6. The login password is typed by the person at an
+   `INTERACT`, never stored in a file. **(to confirm: the password only
+   at an INTERACT)**
+6. **ttprobe's records.** A reader for ttprobe's `.raw` logs that gives
+   them as cases, so the oracles reading them (`TestRUN174Oracle`,
+   `TestRTL175Oracle`, ...) can move to one form; and a converter from a
+   ttprobe script to the new style, as `TestTT143Script` converted tt143.
+7. **The milestone.** A ttprobe probe (rtl175 or exit175, each about
+   200 statements) rewritten in the new style and run end to end with
+   `govax probe` on the simh VAX, with a clean shutdown, its oracle
+   replaying the same script on govax; msg157's table of cases rewritten
+   with `FOR` as the data-driven example. ttprobe.py is then retired:
+   kept for the records it made, used for no new probe.
+8. **Documentation and close-out**: VAX-VMS-INTERNALS.md's 12.4
+   rewritten for one driver, the user's guide's chapter on probes and
+   targets, and the author's check on the simh VAX.
+
+## Progress log
+
+### 2026-12-13
+
+- Planned from the author's request. The survey (Part A) counted every
+  script in `testdata` and read every generator, the oracles that
+  rewrite scripts, and the probe runs' logs since Phase 143. Its finding:
+  most of what a procedural language would add is abstraction applied
+  when the script is loaded (procedures, includes, `FOR`, `REPEAT`), plus
+  a little at run time (a wait's alternative, the first of several
+  texts, a declared recovery), not general flow control.
+- Decision 5 (EDT's idioms as library procedures rather than scoped
+  settings) is mine, as the author asked, under the author's guidance
+  that it be documented for the next person to write scripts; that
+  guidance is Decision 16.
+
+## Where things stand
+
+- The decisions marked **(to confirm)** wait for the author: 7 (SYNC
+  doesn't look for its text on govax), 8 (recovery first, then the
+  keyboard), 9 (how far flow control goes), and Part D's 4 (a full VMS
+  shutdown at every simh run's end) and 5 (the password only at an
+  INTERACT).
+- Candidates noted, not planned: several terminals in one script
+  (`TERMINAL TTA1`, for govax's multiuser tests from the command line;
+  the simh VAX permits one login); scripting a multiuser system's logins
+  from the command line (Phase 165's candidate).
