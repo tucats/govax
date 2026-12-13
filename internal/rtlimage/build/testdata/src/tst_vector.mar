@@ -1,0 +1,19 @@
+	.TITLE	TST_VECTOR - a test library's transfer vector
+	.IDENT	/V1.0/
+;
+; TSTRTL is no library of VMS's: it has one entry of each form RTLSHIM.MAR
+; makes, for internal/rtlimage/build's tests of the macros, the build, and
+; Check.
+;
+	$RTL_LIBRARY	2
+	$RTL_VECTOR
+	$RTL_DATA	TST$AB_TABLE,0000
+	.BYTE	1,2,3,4,5,6,7,8
+	$RTL_CALL	TST$ONE,0008
+	$RTL_JSB	TST$TWO_R1,0010
+	$RTL_SPARE	0018
+	$RTL_CALL	TST$NATIVE,0020
+	$RTL_CALL	TST$SIGNAL,0028
+	$RTL_FILL	0038
+	$RTL_BRW	TST$SHORT,0038
+	.END

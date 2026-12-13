@@ -26,6 +26,7 @@ import (
 	"github.com/tucats/govax/internal/ftnrtl"
 	"github.com/tucats/govax/internal/pcalc"
 	"github.com/tucats/govax/internal/plirtl"
+	"github.com/tucats/govax/internal/rtlimage"
 	"github.com/tucats/govax/internal/what"
 )
 
@@ -45,6 +46,7 @@ var targets = []target{
 	{"internal/ftnrtl", ftnrtl.Files},
 	{"internal/pcalc", pcalc.Files},
 	{"internal/plirtl", plirtl.Files},
+	{"internal/rtlimage", rtlimage.Files},
 	{"internal/what", what.Files},
 }
 

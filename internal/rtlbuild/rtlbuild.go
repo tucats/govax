@@ -34,8 +34,10 @@ import (
 
 	"github.com/tucats/govax/internal/asm"
 	"github.com/tucats/govax/internal/dclcmd"
+	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/link"
 	"github.com/tucats/govax/internal/obj"
+	"github.com/tucats/govax/internal/vmsdef"
 )
 
 // Library describes one run-time library's sources.
@@ -49,6 +51,18 @@ type Library struct {
 
 	// Time is each module's creation time and the link time.
 	Time time.Time
+
+	// MacroLibrary, if it isn't empty, is a MACRO source in SourceDir
+	// (rtlshim.mar) of macro definitions that every module may use: it
+	// is built into a macro library, as LIBRARY/CREATE/MACRO would, and
+	// searched before the system macros, as "MACRO X+RTLSHIM/LIBRARY"
+	// searches it (docs/planning/PHASE-175 - RTL images.md, B.7).
+	MacroLibrary string
+
+	// NoTraceback links the image /NOTRACEBACK, with no traceback
+	// records, as VMS's own run-time libraries are (B.5): a condition
+	// inside one shows blank module and routine columns.
+	NoTraceback bool
 }
 
 // The fixed names a build records: assembler names the language processor
@@ -66,9 +80,20 @@ func Build(fsys fs.FS, lib Library) ([]byte, error) {
 		return nil, err
 	}
 
-	macros, err := asm.SystemMacros()
+	system, err := asm.SystemMacros()
 	if err != nil {
 		return nil, err
+	}
+
+	macros := []asm.MacroLibrary{system}
+
+	if lib.MacroLibrary != "" {
+		own, err := sourceMacros(fsys, path.Join(lib.SourceDir, lib.MacroLibrary), lib.Time)
+		if err != nil {
+			return nil, err
+		}
+
+		macros = append([]asm.MacroLibrary{own}, macros...)
 	}
 
 	var modules []link.Input
@@ -90,7 +115,7 @@ func Build(fsys fs.FS, lib Library) ([]byte, error) {
 		ImageName:  lib.Name,
 		Time:       lib.Time,
 		LinkerID:   linker,
-		Traceback:  true,
+		Traceback:  !lib.NoTraceback,
 		Sources:    []link.SymbolSource{dclcmd.GovaxSymbols(nil)},
 		Ident:      options.Ident,
 		Symbols:    options.Symbols,
@@ -146,6 +171,51 @@ func readOptions(fsys fs.FS, lib Library) (*link.OptionsFile, error) {
 	return o, nil
 }
 
+// sourceMacros builds the macro library LIBRARY/CREATE/MACRO would
+// make of the MACRO source file in fsys, at time when, and returns it
+// for the assembler to search. A warning from the librarian is an
+// error: a library's own sources should draw none.
+func sourceMacros(fsys fs.FS, file string, when time.Time) (asm.MacroLibrary, error) {
+	text, err := fs.ReadFile(fsys, file)
+	if err != nil {
+		return nil, err
+	}
+
+	b, err := lbr.Create(lbr.TypeMacro)
+	if err != nil {
+		return nil, err
+	}
+
+	stamp := vmsdef.Time(when)
+	b.Created, b.Updated = stamp, stamp
+
+	lines := strings.Split(strings.TrimSuffix(strings.ReplaceAll(string(text), "\r\n", "\n"), "\n"), "\n")
+
+	entries, warns, err := b.MacroModules(lines, true)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", file, err)
+	}
+
+	if len(warns) > 0 {
+		return nil, fmt.Errorf("%s: %w", file, errors.Join(warns...))
+	}
+
+	for _, e := range entries {
+		e.Inserted = stamp
+
+		if err := b.Insert(e); err != nil {
+			return nil, fmt.Errorf("%s: %w", file, err)
+		}
+	}
+
+	l, err := lbr.Open(b.Bytes())
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", file, err)
+	}
+
+	return asm.NewMacroLibrary(l)
+}
+
 // moduleName is the source's name for an options file's object file
 // name: ftn_vector for FTN_VECTOR.OBJ.
 func moduleName(file string) string {
@@ -158,7 +228,7 @@ func moduleName(file string) string {
 
 // assemble assembles <SourceDir>/<name>.mar into an object module. A
 // warning is an error here: a library's own sources should draw none.
-func assemble(fsys fs.FS, lib Library, name string, macros asm.MacroLibrary) (*obj.Module, error) {
+func assemble(fsys fs.FS, lib Library, name string, macros []asm.MacroLibrary) (*obj.Module, error) {
 	file := path.Join(lib.SourceDir, name+".mar")
 
 	text, err := fs.ReadFile(fsys, file)
@@ -168,7 +238,7 @@ func assemble(fsys fs.FS, lib Library, name string, macros asm.MacroLibrary) (*o
 
 	a := asm.New(false)
 	a.SetDialect(asm.DialectMACRO)
-	a.SetMacroLibraries(macros)
+	a.SetMacroLibraries(macros...)
 
 	if _, err := a.Assemble(string(text)); err != nil {
 		var list *asm.Errors

@@ -1,0 +1,15 @@
+	.TITLE	TST_SHIMS - a test library's routines
+	.IDENT	/V1.0/
+	$RTL_LIBRARY	2
+	$RTL_CODE
+	$RTL_SHIM	TST$ONE,0008
+	$RTL_JSB_SHIM	TST$TWO_R1,0010
+	$RTL_SPARE_SHIM	0018
+	$RTL_SHIM_R0	TST$SIGNAL,0028
+	$RTL_SHIM	TST$SHORT,0038
+
+	; A routine in VAX code: its entry leads here, not to a stub.
+	.ENTRY	TST$NATIVE,^M<R2>
+	MOVL	#42,R0
+	RET
+	.END

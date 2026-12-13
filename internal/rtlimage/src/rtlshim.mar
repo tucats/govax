@@ -1,0 +1,186 @@
+	.TITLE	RTLSHIM - the macros of govax's run-time library images
+	.IDENT	/V1.0/
+;
+; govax's run-time library images (LIBRTL.EXE, MTHRTL.EXE, LBRSHR.EXE,
+; ...) are shareable images built from MACRO-32, as VMS's are, and they
+; sit in SYS$SHARE where VMS's sit. A program linked against VMS's
+; LIBRTL runs against govax's, because govax's has every routine at the
+; same place in its transfer vector. What differs is what is behind
+; each entry: on VMS, DIGITAL's code; in govax, mostly a stub that hands
+; the call to a routine written in Go, inside govax itself.
+;
+; NOTE: these images run only on govax. The stubs use XFC, an
+; instruction the VAX architecture leaves to each system to define, and
+; govax's meanings for it exist nowhere else. On a real VAX every stub
+; would fault, so never copy one of these images to a VMS system.
+;
+; These macros are the pieces each library is made of. Build them into
+; a macro library, then name it after each module that uses it:
+;
+;	$ LIBRARY/CREATE/MACRO RTLSHIM RTLSHIM
+;	$ MACRO LIB_VECTOR+RTLSHIM/LIBRARY
+;
+; Each library's build procedure (BUILDLIBRTL.COM, ...) does this.
+;
+; The transfer vector
+; -------------------
+;
+; A program linked against a shareable image refers to a routine by the
+; image's name and the routine's offset in the image. So each image
+; starts with a transfer vector: one small entry per routine, at an
+; offset that never changes, which jumps to the routine wherever it is
+; (FTN_VECTOR.MAR, FTNRTL's, explains this at length). Each of the
+; vector macros below takes the entry's offset, as four hex digits, and
+; checks it: an entry put in the wrong place is an assembly error, not a
+; program calling the wrong routine.
+;
+;	$RTL_VECTOR		starts the vector's program section
+;	$RTL_CALL name,off	a routine called with CALLS or CALLG: its
+;				entry mask, then a jump past the
+;				routine's own mask (8 bytes)
+;	$RTL_JSB name,off	a routine reached by JSB: a jump, padded to
+;				8 bytes
+;	$RTL_BRW name,off	LBRSHR's short form: the entry mask, then a
+;				branch (5 bytes)
+;	$RTL_SPARE off		a slot VMS leaves unnamed, whose routine
+;				signals NOTIMPL (8 bytes)
+;	$RTL_DATA name,off	a table at this offset: the label; the
+;				bytes follow it
+;	$RTL_FILL off		zeros up to this offset
+;
+; The routines
+; ------------
+;
+; A routine still carried out in Go is one line in its library's
+; module of stubs:
+;
+;	$RTL_SHIM	name,off	a CALL routine
+;	$RTL_SHIM_R0	name,off	one that needs its caller's R0
+;					(LIB$SIGNAL, LIB$STOP)
+;	$RTL_JSB_SHIM	name,off	a JSB routine
+;	$RTL_SPARE_SHIM	off		a spare slot's routine
+;
+; The stub puts a key in R0 (on the stack, for a JSB routine): the
+; library's number in the high word ($RTL_LIBRARY) and the routine's
+; vector offset in the low word. Then XFC hands control to govax, which
+; finds the Go routine by the key and runs it with the stub's caller's
+; arguments. If govax has no routine for the key, the routine signals
+; GOVAX-E-NOTIMPL naming it.
+;
+; To move a routine to VAX code, replace its $RTL_SHIM line with the
+; routine itself, a .ENTRY of the same name, and rebuild the library.
+; Its vector entry needn't change: it jumps to whatever routine has the
+; name. (The routine's Go version, in govax's sources, is then no
+; longer reached; delete it there, or a test will name it.)
+
+;
+; $RTLDEF defines the symbols the other macros use: the XFC functions
+; that reach govax's run-time library routines. govax's assembler knows
+; them as XFC$RTLSHIM and XFC$RTLJSB too; these names keep the sources
+; free of anything but MACRO-32.
+;
+	.MACRO	$RTLDEF
+RTL$K_XFC_SHIM = ^X06			; XFC$RTLSHIM: the key in R0
+RTL$K_XFC_JSB = ^X07			; XFC$RTLJSB: the key on the stack
+	.ENDM	$RTLDEF
+
+;
+; $RTL_LIBRARY number gives the module its library's number, the high
+; word of every key it makes. The numbers are govax's and never change:
+; 1 LIBRTL, 2 LIBRTL2, 3 MTHRTL, 4 LBRSHR, 5 SECURESHR, 6 SECURESHRP,
+; 7 HFSRTL, 8 DECC$SHR, 9 CMA$TIS_SHR.
+;
+	.MACRO	$RTL_LIBRARY	NUMBER
+	$RTLDEF
+RTL$K_KEY_BASE = NUMBER@16
+	.ENDM	$RTL_LIBRARY
+
+;
+; The vector's macros.
+;
+	.MACRO	$RTL_VECTOR
+	.PSECT	$$RTL_VECTOR,PIC,USR,CON,REL,LCL,SHR,EXE,RD,NOWRT,QUAD
+RTL$$VECTOR:				; the vector's start, offset 0
+	.ENDM	$RTL_VECTOR
+
+	; $RTL_AT checks that the next entry starts at offset OFFSET.
+	.MACRO	$RTL_AT		OFFSET
+	.IIF NE, <.-RTL$$VECTOR>-^X'OFFSET, .ERROR ; this entry isn't at ^X'OFFSET
+	.ENDM	$RTL_AT
+
+	.MACRO	$RTL_CALL	NAME,OFFSET
+	$RTL_AT	OFFSET
+	.TRANSFER NAME			; NAME is a universal symbol: this entry
+	.MASK	NAME			; the routine's own register mask
+	JMP	L^NAME+2		; past its mask to its first instruction
+	.ENDM	$RTL_CALL
+
+	.MACRO	$RTL_JSB	NAME,OFFSET
+	$RTL_AT	OFFSET
+	.TRANSFER NAME
+	JMP	L^NAME			; a JSB routine has no mask
+	.BYTE	1,1			; NOPs, never run, to fill the 8 bytes
+	.ENDM	$RTL_JSB
+
+	.MACRO	$RTL_BRW	NAME,OFFSET
+	$RTL_AT	OFFSET
+	.TRANSFER NAME
+	.MASK	NAME
+	BRW	NAME+2			; a word's displacement: LBRSHR's 5 bytes
+	.ENDM	$RTL_BRW
+
+	.MACRO	$RTL_SPARE	OFFSET
+	$RTL_AT	OFFSET
+	.MASK	RTL$$SPARE_'OFFSET	; no .TRANSFER: VMS names no symbol here
+	JMP	L^RTL$$SPARE_'OFFSET+2
+	.ENDM	$RTL_SPARE
+
+	.MACRO	$RTL_DATA	NAME,OFFSET
+	$RTL_AT	OFFSET
+NAME::					; the options file's UNIVERSAL= names it
+	.ENDM	$RTL_DATA
+
+	.MACRO	$RTL_FILL	OFFSET
+	.BLKB	^X'OFFSET-<.-RTL$$VECTOR>
+	.ENDM	$RTL_FILL
+
+;
+; The stubs' macros. $RTL_CODE starts the program section they go in,
+; read-only and shared by every process that maps the image.
+;
+	.MACRO	$RTL_CODE
+	.PSECT	$RTL_CODE,PIC,USR,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENDM	$RTL_CODE
+
+	.MACRO	$RTL_SHIM	NAME,OFFSET
+	.ENTRY	NAME,^M<>		; saves nothing: the routine is in Go
+	MOVL	#<RTL$K_KEY_BASE+^X'OFFSET>,R0	; the key
+	.BYTE	^XFC,RTL$K_XFC_SHIM	; XFC #XFC$RTLSHIM: run it; R0 = its result
+	RET
+	.ENDM	$RTL_SHIM
+
+	; A routine that needs its caller's R0 (LIB$SIGNAL's mechanism
+	; array shows it) finds it on the stack, pushed before the key
+	; takes R0's place; RET discards it.
+	.MACRO	$RTL_SHIM_R0	NAME,OFFSET
+	.ENTRY	NAME,^M<>
+	PUSHL	R0
+	MOVL	#<RTL$K_KEY_BASE+^X'OFFSET>,R0
+	.BYTE	^XFC,RTL$K_XFC_SHIM
+	RET
+	.ENDM	$RTL_SHIM_R0
+
+	; A JSB routine's arguments are in R0, R1, ..., so the key goes on
+	; the stack, where the XFC takes it off again: the routine sees the
+	; JSB's return address on top, as it would on VMS.
+	.MACRO	$RTL_JSB_SHIM	NAME,OFFSET
+NAME::	PUSHL	#<RTL$K_KEY_BASE+^X'OFFSET>
+	.BYTE	^XFC,RTL$K_XFC_JSB	; XFC #XFC$RTLJSB
+	RSB
+	.ENDM	$RTL_JSB_SHIM
+
+	.MACRO	$RTL_SPARE_SHIM	OFFSET
+	$RTL_SHIM	RTL$$SPARE_'OFFSET,OFFSET
+	.ENDM	$RTL_SPARE_SHIM
+
+	.END

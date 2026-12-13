@@ -21,6 +21,12 @@
 //
 // Both read this one table, so a new library is a new row here and
 // nothing else in the locator or LINK changes.
+//
+// The run-time library images VMS keeps in SYS$SHARE (LIBRTL.EXE,
+// MTHRTL.EXE, ...; internal/rtlimage, docs/planning/PHASE-175 - RTL
+// images.md) are built in too, for a run with no system volume: Find
+// gives them to the locator. LINK finds their symbols as it finds VMS's
+// (dclcmd's GovaxSymbols, or the file), not by a prefix here.
 package builtinimage
 
 import (
@@ -29,6 +35,7 @@ import (
 	"github.com/tucats/govax/internal/dclshr"
 	"github.com/tucats/govax/internal/ftnrtl"
 	"github.com/tucats/govax/internal/plirtl"
+	"github.com/tucats/govax/internal/rtlimage"
 )
 
 // Image is one shareable image built into govax.
@@ -55,8 +62,9 @@ var Images = []Image{
 }
 
 // Find returns the contents of the built-in image name (in any case), and
-// true, or false if govax carries no image of that name. It is a
-// shareable image locator's last place to look (rms.ImageLocator.Builtin).
+// true, or false if govax carries no image of that name: one of Images,
+// or a run-time library image (internal/rtlimage). It is a shareable
+// image locator's last place to look (rms.ImageLocator.Builtin).
 func Find(name string) ([]byte, bool) {
 	name = strings.TrimSpace(name)
 
@@ -66,5 +74,5 @@ func Find(name string) ([]byte, bool) {
 		}
 	}
 
-	return nil, false
+	return rtlimage.Image(name)
 }

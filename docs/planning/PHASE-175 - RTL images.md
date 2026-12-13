@@ -763,7 +763,10 @@ What the table settles:
     procedure (`BUILDLIBRTL.COM`, `BUILDMTHRTL.COM`, ...) whose header
     says how to move a routine to VAX code, and that the image runs only
     on govax.
-  - A shim is one line, `$RTL_SHIM LIB$GET_VM`. Moving a routine to VAX
+  - A shim is one line, `$RTL_SHIM LIB$GET_VM,0478`: the name and the
+    vector offset, four hex digits, which the key's low word is. Every
+    vector macro takes its offset too and checks it, so an entry in the
+    wrong place is an assembly error (subtask 4). Moving a routine to VAX
     code means replacing that line with the routine, deleting its Go
     row, and rebuilding.
   - Tests hold the sources to the Go side:
@@ -911,6 +914,7 @@ B.13.
    - `RTLSHIM.MAR` and its macro library.
    - The consistency-test harness (B.7), written once for every library.
    - The `builtinimage`, `embedzip`, and `sysvol` plumbing.
+   *(done 2026-12-13)*
 5. **LIBRTL.EXE, end to end.**
    - Its sources, options file, image, and build procedure.
    - LIB$CALLG moved from kernel.asm.
@@ -1046,10 +1050,63 @@ B.13.
     an image-style stub run on a machine, which reaches DECC$ISASCII by
     key. The whole suite passes.
 
+- **Subtask 4, the shared pieces:**
+  - **`internal/rtlimage`,** a leaf (`TestLeaf`). It holds:
+    - the `Libraries` list, empty until each library's subtask adds it;
+    - `Find`, and `Image`, which reads each image once;
+    - `Sources`;
+    - per library, `OptionsFile`, `ImageFile`, and `BuildProcedure`
+      (`build<name>.com`, BUILDLIBRTL.COM on the volume);
+    - its embedding (`embed_files.go`, `embed_zip.go`; embedzip's
+      targets).
+
+    `mkrtl` is `go generate`'s command.
+  - **`src/rtlshim.mar`, the macros:**
+    - `$RTLDEF` and `$RTL_LIBRARY`;
+    - the vector's `$RTL_VECTOR`, `$RTL_CALL`, `$RTL_JSB`, `$RTL_BRW`,
+      `$RTL_SPARE`, `$RTL_DATA`, and `$RTL_FILL`, each checking its
+      offset (`$RTL_AT`);
+    - the stubs' `$RTL_CODE`, `$RTL_SHIM`, `$RTL_SHIM_R0`,
+      `$RTL_JSB_SHIM`, and `$RTL_SPARE_SHIM`.
+
+    Offsets are written as four hex digits, so a spare's routine can be
+    named `RTL$$SPARE_0030`. The XFC is written `.BYTE ^XFC,...` with
+    the macros' own symbols, so the sources are plain MACRO-32.
+  - **`rtlbuild`** gained `MacroLibrary`, a source built into a macro
+    library with `lbr` and searched before the system macros, as
+    `MACRO X+RTLSHIM/LIBRARY` does, and `NoTraceback`. FTNRTL's and
+    PLIGRTL's images are unchanged.
+  - **`rtlimage/build`:**
+    - `Build`: /NOTRACEBACK, the macro library, a fixed time.
+    - `Check`, the B.7 harness: VMS's symbols at VMS's offsets; a stub of
+      the right kind (CALL, JSB, keeping R0) with the right key behind
+      each Go routine; VAX code behind each native one; each table's
+      bytes; and no stub with another entry's key.
+    - `expectFor`, a test helper, builds the expectation from
+      `vmsdef.ImageSymbols` and `machine.ShimTable`.
+    - `TestLibrariesMatchGovax` and `TestCommittedImages` run over
+      `Libraries`.
+    - A test library, `testdata` (TSTRTL), has one entry of each form.
+      Its tests show the image is PIC, has no traceback, and builds the
+      same twice. Check catches each kind of mistake, and a misplaced
+      entry doesn't assemble.
+  - **Plumbing:**
+    - `builtinimage.Find` falls back to `rtlimage.Image`, so the
+      locator's last resort has the libraries.
+    - LINK's prefix table is untouched (B.9 is subtask 5's).
+    - `sysvol` puts RTLSHIM.MAR in SYS$SOURCES and, per library, its
+      image in SYS$SHARE and its modules, options, and procedure in
+      SYS$SOURCES (`rtlImageFiles`).
+  - **Noted for subtask 5:** a GST's order is the linker's own; LINK
+    orders an image's fixup cells by VMS's GST order
+    (`vmsdef.ImageSymbol.Order`). When LINK reads our file, check that
+    the cells of a program linked against it come out in VMS's order.
+  - **A flake:** `TestConsoleTerminalKeys` timed out once in the
+    full-suite run and passed alone (1.7 s).
+
 ## Where things stand
 
-- **Next, subtask 4:** the shared pieces (`internal/rtlimage`,
-  RTLSHIM.MAR, the consistency tests, the plumbing).
+- **Next, subtask 5:** LIBRTL.EXE end to end.
 - **For subtask 12:** govax's debugger SHOW CALLS, in a routine that
   LIB$CALLG (kernel.asm's, in S0) called, shows only that routine's
   frame (the dry run's D03). Check it once LIB$CALLG is in LIBRTL.EXE.

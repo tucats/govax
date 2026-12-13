@@ -16,6 +16,7 @@ import (
 	"github.com/tucats/govax/internal/pcalc"
 	plisysdef "github.com/tucats/govax/internal/pli/sysdef"
 	"github.com/tucats/govax/internal/plirtl"
+	"github.com/tucats/govax/internal/rtlimage"
 	"github.com/tucats/govax/internal/what"
 )
 
@@ -37,7 +38,7 @@ const (
 	SysMgr  = "[SYSTEM.SYSMGR]"  // SYS$MANAGER: the startup procedures, the grammars
 	SysHlp  = "[SYSTEM.SYSHLP]"  // SYS$HELP: the help libraries
 	SysLib  = "[SYSTEM.SYSLIB]"  // SYS$LIBRARY and SYS$SHARE: libraries, FTNRTL.EXE, PLIGRTL.EXE
-	Sources = "[SYSTEM.SOURCES]" // SYS$SOURCES: FTNRTL's, PLIGRTL's, the kernel's, and STARLET's sources
+	Sources = "[SYSTEM.SOURCES]" // SYS$SOURCES: FTNRTL's, PLIGRTL's, the run-time library images', the kernel's, and STARLET's sources
 )
 
 // HelpSources holds HELPLIB.HLB's help files, and DebugHelpSources, below
@@ -337,7 +338,13 @@ func Files() []File {
 
 		// The procedure that builds the help libraries from their sources.
 		File{Directory: Sources, Name: "BUILDHELP.COM", Format: Text, read: boot("buildhelp.com")},
+
+		// The macros the run-time library images' sources are made of
+		// (docs/planning/PHASE-175 - RTL images.md, B.7).
+		File{Directory: Sources, Name: strings.ToUpper(rtlimage.MacroSource), Format: Text, read: rtlimageFile(path.Join(rtlimage.SourceDir, rtlimage.MacroSource))},
 	)
+
+	files = append(files, rtlImageFiles()...)
 
 	// Directory by directory, in Directories' order; within one, as above.
 	order := map[string]int{}
@@ -489,6 +496,34 @@ func dclshrExampleFiles() []string {
 // ftnrtlFile returns a reader of one of internal/ftnrtl's files.
 func ftnrtlFile(name string) func() ([]byte, error) {
 	return func() ([]byte, error) { return fs.ReadFile(ftnrtl.Files, name) }
+}
+
+// rtlImageFiles are the run-time library images' files: for each
+// library of internal/rtlimage's, its image in SYS$SHARE, and in
+// SYS$SOURCES its modules, the options that link them, and the procedure
+// that builds it (BUILDLIBRTL.COM).
+func rtlImageFiles() []File {
+	var files []File
+
+	for _, lib := range rtlimage.Libraries {
+		files = append(files, File{Directory: SysLib, Name: lib.Name + ".EXE", Format: Binary, read: rtlimageFile(lib.ImageFile())})
+
+		for _, name := range rtlimage.Sources(lib) {
+			files = append(files, File{Directory: Sources, Name: strings.ToUpper(path.Base(name)), Format: Text, read: rtlimageFile(name)})
+		}
+
+		files = append(files,
+			File{Directory: Sources, Name: lib.Name + ".OPT", Format: Text, read: rtlimageFile(lib.OptionsFile())},
+			File{Directory: Sources, Name: "BUILD" + lib.Name + ".COM", Format: Text, read: rtlimageFile(lib.BuildProcedure())},
+		)
+	}
+
+	return files
+}
+
+// rtlimageFile returns a reader of one of internal/rtlimage's files.
+func rtlimageFile(name string) func() ([]byte, error) {
+	return func() ([]byte, error) { return fs.ReadFile(rtlimage.Files, name) }
 }
 
 // plirtlFile returns a reader of one of internal/plirtl's files.
