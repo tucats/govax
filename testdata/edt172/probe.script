@@ -1,0 +1,448 @@
+! probe.script: Phase 172's probe of the rules the earlier EDT probes
+! left unconfirmed (docs/planning/PHASE-172 - EDT milestone.md, Part
+! A.4), edt172p.script in Phase 176's script language. It types the same
+! keys as edt172p.script, in the same order, and takes its pictures at
+! the same points (TestEDT172NewStyle), so vax/edt172p.capture is its
+! capture from the VAX too. milestone.script's header says how the steps
+! wait; where EDT's prompt is the probe's question (SET PROMPT), or a
+! command may not end at the "*" prompt, a step is TYPE and SYNC QUIET.
+!
+! Run it against simh's VAX, from the repository root:
+!
+!     govax script --command "vax <your simh .ini>" \
+!         --output probe.out testdata/edt172/probe.script
+!
+! At the INTERACT, boot VMS (or find it at DCL), log in as SYSTEM, and at
+! the "$ " prompt press Ctrl/\. A failed wait is noted and the case goes
+! on (SET FAILURE CONTINUE), as in milestone.script.
+INCLUDE "edt.inc"
+INCLUDE "edt172.inc"
+
+SET TIMEOUT 20
+SET FAILURE CONTINUE
+
+! At the VAX, keys go 50 ms apart: simh's console drops keys typed
+! faster. govax's terminal takes them as they come.
+IF TARGET VMS
+    SET KEYDELAY 50
+    INTERACT "Boot VMS (or find it at DCL), log in as SYSTEM, then at the $ prompt"
+    WATCH "sim> " STOP
+ELSE
+    ! govax boots: its first DCL prompt. (At the VAX, the INTERACT
+    ! hands back at the prompt, already seen, so no SYNC there.)
+    SYNC "<NUL>$ " TIMEOUT 60
+END IF
+
+CASE S01 "the terminal, the directory, and the files: SHORT.TXT, and BIG.TXT of 200 lines, line 100 long"
+    EDT172_DIRECTORY
+    ! SHORT.TXT, six lines, one of them empty, each typed when CREATE
+    ! is ready for it (dcl.inc's DCL_FILE).
+    DCL_FILE "SHORT.TXT" "Alpha line one" "Bravo" "Charlie line three is the longest" "Delta" "" "Echo final line"
+    ! MKBIG.COM, a DCL procedure that writes BIG.TXT, typed into CREATE
+    ! from mkbig.com beside this script.
+    TYPE "CREATE MKBIG.COM"
+    SYNC QUIET 1
+    TYPE FILE "mkbig.com"
+    SYNC QUIET 1
+    KEY CTRL/Z
+    SYNC "<NUL>$ "
+    DCL "@MKBIG"
+    DCL "DIRECTORY"
+END CASE
+
+CASE P01 "SET PROMPT: LINE, INSERTN, INSERT, QUERY, HCCHANGE, with and without <CR><LF>; a name shortened"
+    EDT_LINE "EDIT/EDT SHORT.TXT;1"
+    TYPE "SET PROMPT LINE ""!!!"""
+    SYNC QUIET 2
+    TYPE "TYPE 2"
+    SYNC QUIET 2
+    TYPE "SET PROMPT LINE ""<LT>CR><LT>LF>##"""
+    SYNC QUIET 2
+    TYPE "TYPE 3"
+    SYNC QUIET 2
+    TYPE "SET NONUMBERS"
+    SYNC QUIET 2
+    TYPE "SET PROMPT INSERTN ""+"""
+    SYNC QUIET 2
+    TYPE "INSERT"
+    SYNC QUIET 2
+    TYPE "inserted under NONUMBERS"
+    SYNC QUIET 2
+    KEY CTRL/Z
+    SYNC QUIET 2
+    TYPE "SET NUMBERS"
+    SYNC QUIET 2
+    TYPE "SET PROMPT INSERT ""{"""
+    SYNC QUIET 2
+    TYPE "INSERT"
+    SYNC QUIET 2
+    TYPE "inserted with numbers"
+    SYNC QUIET 2
+    KEY CTRL/Z
+    SYNC QUIET 2
+    TYPE "SET PROMPT QUERY ""??"""
+    SYNC QUIET 2
+    TYPE "DELETE 1 THRU 2 /QUERY"
+    SYNC QUIET 2
+    TYPE "N"
+    SYNC QUIET 2
+    TYPE "N"
+    SYNC QUIET 2
+    TYPE "SET PROMPT HCCHANGE ""CH>"""
+    SYNC QUIET 2
+    TYPE "SET TERMINAL HCPY"
+    SYNC QUIET 2
+    TYPE "CHANGE"
+    SYNC QUIET 2
+    TYPE "EX"
+    SYNC QUIET 2
+    TYPE "SET TERMINAL VT100"
+    SYNC QUIET 2
+    TYPE "SHOW PROMPT LINE"
+    SYNC QUIET 2
+    TYPE "SET PROMPT LIN ""x"""
+    SYNC QUIET 2
+    TYPE "SHOW PROMPT LIN"
+    SYNC QUIET 2
+    DCL "QUIT"
+END CASE
+
+CASE P02 "INSERT's numbers: 25 lines before line 2, then three between two of them, then after a line of more places than the step"
+    EDT_LINE "EDIT/EDT SHORT.TXT;1"
+    EDT_LINE "INSERT 2;x1"
+    EDT_LINE "INSERT 2;x2"
+    EDT_LINE "INSERT 2;x3"
+    EDT_LINE "INSERT 2;x4"
+    EDT_LINE "INSERT 2;x5"
+    EDT_LINE "INSERT 2;x6"
+    EDT_LINE "INSERT 2;x7"
+    EDT_LINE "INSERT 2;x8"
+    EDT_LINE "INSERT 2;x9"
+    EDT_LINE "INSERT 2;x10"
+    EDT_LINE "INSERT 2;x11"
+    EDT_LINE "INSERT 2;x12"
+    EDT_LINE "INSERT 2;x13"
+    EDT_LINE "INSERT 2;x14"
+    EDT_LINE "INSERT 2;x15"
+    EDT_LINE "INSERT 2;x16"
+    EDT_LINE "INSERT 2;x17"
+    EDT_LINE "INSERT 2;x18"
+    EDT_LINE "INSERT 2;x19"
+    EDT_LINE "INSERT 2;x20"
+    EDT_LINE "INSERT 2;x21"
+    EDT_LINE "INSERT 2;x22"
+    EDT_LINE "INSERT 2;x23"
+    EDT_LINE "INSERT 2;x24"
+    EDT_LINE "INSERT 2;x25"
+    EDT_LINE "TYPE 1 THRU 2"
+    EDT_LINE "TYPE WHOLE"
+    EDT_LINE "INSERT 1.2;y1"
+    EDT_LINE "INSERT 1.2;y2"
+    EDT_LINE "INSERT 1.2;y3"
+    EDT_LINE "TYPE 1.1 THRU 1.2"
+    EDT_LINE "RESEQUENCE WHOLE /SEQUENCE:2.15:1"
+    EDT_LINE "INSERT 3.15;z1"
+    EDT_LINE "INSERT 3.15;z2"
+    EDT_LINE "TYPE 1 THRU 4"
+    DCL "QUIT"
+END CASE
+
+CASE P03 "a range copied and moved into itself; +n at a range's end; DELETE BEFORE at line 1"
+    EDT_LINE "EDIT/EDT SHORT.TXT;1"
+    EDT_LINE "COPY 2 THRU 4 TO 3"
+    EDT_LINE "TYPE WHOLE"
+    DCL "QUIT"
+    EDT_LINE "EDIT/EDT SHORT.TXT;1"
+    EDT_LINE "MOVE 2 THRU 4 TO 3"
+    EDT_LINE "TYPE WHOLE"
+    EDT_LINE "TYPE 4"
+    EDT_LINE "TYPE 1 THRU +1"
+    EDT_LINE "TYPE 1"
+    EDT_LINE "DELETE BEFORE"
+    EDT_LINE "TYPE WHOLE"
+    DCL "QUIT"
+END CASE
+
+CASE P04 "SET SEARCH's, SET TERMINAL's, and the prompts' shortest forms"
+    EDT_LINE "EDIT/EDT SHORT.TXT;1"
+    TYPE "SET SEARCH G"
+    SYNC QUIET 2
+    TYPE "SHOW SEARCH"
+    SYNC QUIET 2
+    TYPE "SET SEARCH E"
+    SYNC QUIET 2
+    TYPE "SHOW SEARCH"
+    SYNC QUIET 2
+    TYPE "SET SEARCH EX"
+    SYNC QUIET 2
+    TYPE "SHOW SEARCH"
+    SYNC QUIET 2
+    TYPE "SET SEARCH W"
+    SYNC QUIET 2
+    TYPE "SHOW SEARCH"
+    SYNC QUIET 2
+    TYPE "SET SEARCH BE"
+    SYNC QUIET 2
+    TYPE "SHOW SEARCH"
+    SYNC QUIET 2
+    TYPE "SET SEARCH EN"
+    SYNC QUIET 2
+    TYPE "SHOW SEARCH"
+    SYNC QUIET 2
+    TYPE "SET SEARCH BO"
+    SYNC QUIET 2
+    TYPE "SHOW SEARCH"
+    SYNC QUIET 2
+    TYPE "SET SEARCH U"
+    SYNC QUIET 2
+    TYPE "SHOW SEARCH"
+    SYNC QUIET 2
+    TYPE "SET SEARCH CA"
+    SYNC QUIET 2
+    TYPE "SHOW SEARCH"
+    SYNC QUIET 2
+    TYPE "SET SEARCH D"
+    SYNC QUIET 2
+    TYPE "SHOW SEARCH"
+    SYNC QUIET 2
+    TYPE "SET SEARCH DI"
+    SYNC QUIET 2
+    TYPE "SHOW SEARCH"
+    SYNC QUIET 2
+    TYPE "SET SEARCH GE"
+    SYNC QUIET 2
+    TYPE "SHOW SEARCH"
+    SYNC QUIET 2
+    TYPE "SET TERMINAL V"
+    SYNC QUIET 2
+    TYPE "SHOW TERMINAL"
+    SYNC QUIET 2
+    TYPE "SET TERMINAL VT1"
+    SYNC QUIET 2
+    TYPE "SHOW TERMINAL"
+    SYNC QUIET 2
+    TYPE "SET TERMINAL VT5"
+    SYNC QUIET 2
+    TYPE "SHOW TERMINAL"
+    SYNC QUIET 2
+    TYPE "SET TERMINAL H"
+    SYNC QUIET 2
+    TYPE "SHOW TERMINAL"
+    SYNC QUIET 2
+    TYPE "SET TERMINAL SC"
+    SYNC QUIET 2
+    TYPE "SHOW TERMINAL"
+    SYNC QUIET 2
+    TYPE "SET TERMINAL NOS"
+    SYNC QUIET 2
+    TYPE "SHOW TERMINAL"
+    SYNC QUIET 2
+    TYPE "SET TERMINAL EI"
+    SYNC QUIET 2
+    TYPE "SHOW TERMINAL"
+    SYNC QUIET 2
+    TYPE "SET TERMINAL NOEI"
+    SYNC QUIET 2
+    TYPE "SHOW TERMINAL"
+    SYNC QUIET 2
+    TYPE "SET TERMINAL ED"
+    SYNC QUIET 2
+    TYPE "SHOW TERMINAL"
+    SYNC QUIET 2
+    TYPE "SET TERMINAL NOED"
+    SYNC QUIET 2
+    TYPE "SHOW TERMINAL"
+    SYNC QUIET 2
+    TYPE "SET TERMINAL VT100"
+    SYNC QUIET 2
+    TYPE "SHOW TERMINAL"
+    SYNC QUIET 2
+    TYPE "SHOW PROMPT Q"
+    SYNC QUIET 2
+    TYPE "SHOW PROMPT QUERY"
+    SYNC QUIET 2
+    DCL "QUIT"
+END CASE
+
+CASE P05 "FIND: RETURN in the string (^M); a string cancelled with Ctrl/U and with Ctrl/C at the prompt; on SHORT.TXT"
+    EDT_LINE "EDIT/EDT SHORT.TXT;1"
+    TYPE "CHANGE"
+    SYNC QUIET 2
+    SCREEN
+    KEY PF1 PF3
+    SYNC QUIET 1
+    SEND "Bravo"
+    SYNC QUIET 1
+    SCREEN
+    EDT_KEYS RETURN
+    SEND "Char"
+    SYNC QUIET 1
+    SCREEN
+    EDT_KEYS ENTER
+    EDT_KEYS PF1 KP5
+    KEY PF1 PF3
+    SYNC QUIET 1
+    SEND "Delta"
+    SYNC QUIET 1
+    SCREEN
+    EDT_KEYS ENTER
+    EDT_KEYS PF1 KP5
+    KEY PF1 PF3
+    SYNC QUIET 1
+    SEND "Echo"
+    SYNC QUIET 1
+    SCREEN
+    EDT_KEYS CTRL/U
+    EDT_KEYS ENTER
+    EDT_KEYS PF1 KP5 PF3
+    KEY PF1 PF3
+    SYNC QUIET 1
+    SEND "Alpha"
+    SYNC QUIET 1
+    SCREEN
+    EDT_KEYS CTRL/C
+    EDT_KEYS SPACE
+    EDT_KEYS PF1 KP5 PF3
+    KEY CTRL/Z
+    SYNC "<LF>*"
+    DCL "QUIT"
+END CASE
+
+CASE P06 "GOLD and RESET inside a longer definition; a character typed while a definition waits"
+    EDT_LINE "EDIT/EDT SHORT.TXT;1"
+    EDT_LINE "DEFINE KEY CONTROL B AS ""+L GOLD +L."""
+    EDT_LINE "DEFINE KEY CONTROL N AS ""+L RESET +L."""
+    EDT_LINE "DEFINE KEY CONTROL G AS ""+L"""
+    TYPE "CHANGE"
+    SYNC QUIET 2
+    SCREEN
+    EDT_KEYS CTRL/B
+    EDT_KEYS KP0
+    EDT_KEYS PF1 KP5 CTRL/N
+    EDT_KEYS KP0
+    EDT_KEYS PF1 KP5 CTRL/G
+    SEND "x"
+    SYNC QUIET 1
+    SCREEN
+    EDT_KEYS KP0
+    KEY CTRL/Z
+    SYNC "<LF>*"
+    DCL "QUIT"
+END CASE
+
+CASE P07 "SHOW BUFFER on the screen in a buffer of 200 lines, the window moved in steps; nokeypad"
+    EDT_LINE "EDIT/EDT BIG.TXT;1"
+    EDT_LINE "SET NOKEYPAD"
+    TYPE "CHANGE"
+    SYNC QUIET 2
+    SCREEN
+    TYPE "EXT SHOW BUFFER"
+    SYNC QUIET 1
+    SCREEN
+    EDT_KEYS RETURN
+    TYPE "20L EXT SHOW BUFFER"
+    SYNC QUIET 1
+    SCREEN
+    EDT_KEYS RETURN
+    TYPE "30L EXT SHOW BUFFER"
+    SYNC QUIET 1
+    SCREEN
+    EDT_KEYS RETURN
+    TYPE "60L EXT SHOW BUFFER"
+    SYNC QUIET 1
+    SCREEN
+    EDT_KEYS RETURN
+    TYPE "ER EXT SHOW BUFFER"
+    SYNC QUIET 1
+    SCREEN
+    EDT_KEYS RETURN
+    DCL "QUIT"
+END CASE
+
+CASE P08 "the window: moves near its ends, BR and ER, and -L from the end of a wrapped line; nokeypad"
+    EDT_LINE "EDIT/EDT BIG.TXT;1"
+    EDT_LINE "SET NOKEYPAD"
+    EDT_LINE "SET NOTRUNCATE"
+    TYPE "CHANGE"
+    SYNC QUIET 2
+    SCREEN
+    TYPE "30L"
+    SYNC QUIET 1
+    SCREEN
+    TYPE "8-L"
+    SYNC QUIET 1
+    SCREEN
+    TYPE "3-L"
+    SYNC QUIET 1
+    SCREEN
+    TYPE "10L"
+    SYNC QUIET 1
+    SCREEN
+    TYPE "BR 20L"
+    SYNC QUIET 1
+    SCREEN
+    TYPE "ER"
+    SYNC QUIET 1
+    SCREEN
+    TYPE "BR"
+    SYNC QUIET 1
+    SCREEN
+    TYPE "BR 96L"
+    SYNC QUIET 1
+    SCREEN
+    TYPE "3L"
+    SYNC QUIET 1
+    SCREEN
+    TYPE "EL"
+    SYNC QUIET 1
+    SCREEN
+    TYPE "-L"
+    SYNC QUIET 1
+    SCREEN
+    TYPE "-L"
+    SYNC QUIET 1
+    SCREEN
+    DCL "QUIT"
+END CASE
+
+CASE P09 "! comments at the prompt; CLEAR of a buffer that is a macro; CLEAR PASTE of a PASTE macro; CHANGE in a macro"
+    EDT_LINE "EDIT/EDT SHORT.TXT;1"
+    EDT_LINE "TYPE 1 ! a comment after a command"
+    EDT_LINE "! a line that is a comment"
+    EDT_LINE "INSERT =MX;TYPE 2"
+    EDT_LINE "=MAIN 1"
+    EDT_LINE "DEFINE MACRO MX"
+    EDT_LINE "MX"
+    EDT_LINE "CLEAR MX"
+    EDT_LINE "MX"
+    EDT_LINE "INSERT =PASTE;TYPE 3"
+    EDT_LINE "=MAIN 1"
+    EDT_LINE "DEFINE MACRO PASTE"
+    EDT_LINE "PASTE"
+    EDT_LINE "CLEAR PASTE"
+    EDT_LINE "PASTE"
+    EDT_LINE "INSERT =MC;CHANGE"
+    EDT_LINE "=MAIN 1"
+    EDT_LINE "DEFINE MACRO MC"
+    TYPE "MC"
+    SYNC QUIET 2
+    TYPE "SHOW BUFFER"
+    SYNC QUIET 2
+    DCL "QUIT"
+END CASE
+
+CASE P10 "Ctrl/C on the screen at an empty command line, and with a command typed; nokeypad"
+    EDT_LINE "EDIT/EDT SHORT.TXT;1"
+    EDT_LINE "SET NOKEYPAD"
+    TYPE "CHANGE"
+    SYNC QUIET 2
+    SCREEN
+    EDT_KEYS CTRL/C
+    EDT_KEYS SPACE
+    SEND "4L"
+    SYNC QUIET 1
+    SCREEN
+    EDT_KEYS CTRL/C
+    EDT_KEYS RETURN
+    DCL "QUIT"
+END CASE

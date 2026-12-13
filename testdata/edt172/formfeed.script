@@ -1,0 +1,64 @@
+! formfeed.script: Phase 172's probe of form feeds at a /NOFORM terminal
+! (docs/planning/PHASE-172 - EDT milestone.md, Part A.4's F01),
+! edt172f.script in Phase 176's script language: how many line feeds
+! VMS's terminal driver writes for a form feed, which the milestone's
+! L01 showed (TYPE of EDT's PRINT file). Not EDT's: DCL's TYPE and WRITE,
+! the driver's translation. It types the same keys as edt172f.script
+! (TestEDT172NewStyle), so vax/edt172f.capture is its capture from the
+! VAX too. Each step is dcl.inc's DCL: TYPE, then SYNC on DCL's prompt.
+!
+! Run it against simh's VAX, from the repository root:
+!
+!     govax script --command "vax <your simh .ini>" \
+!         --output formfeed.out testdata/edt172/formfeed.script
+!
+! At the INTERACT, boot VMS (or find it at DCL), log in as SYSTEM, and at
+! the "$ " prompt press Ctrl/\. A failed wait is noted and the case goes
+! on (SET FAILURE CONTINUE).
+INCLUDE "dcl.inc"
+
+SET TIMEOUT 20
+SET FAILURE CONTINUE
+
+! At the VAX, keys go 50 ms apart: simh's console drops keys typed
+! faster. govax's terminal takes them as they come.
+IF TARGET VMS
+    SET KEYDELAY 50
+    INTERACT "Boot VMS (or find it at DCL), log in as SYSTEM, then at the $ prompt"
+    WATCH "sim> " STOP
+ELSE
+    ! govax boots: its first DCL prompt. (At the VAX, the INTERACT
+    ! hands back at the prompt, already seen, so no SYNC there.)
+    SYNC "<NUL>$ " TIMEOUT 60
+END IF
+
+CASE S01 "the terminal and the directory"
+    DCL "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24/NOFORM"
+    DCL "SET NOCONTROL=T"
+    DCL "CREATE/DIRECTORY SYS$SYSDEVICE:[EDT172]"
+    DCL "SET DEFAULT SYS$SYSDEVICE:[EDT172]"
+    DCL "DELETE SYS$SYSDEVICE:[EDT172]FF.TXT;*"
+END CASE
+
+CASE F01 "form feeds written to a /NOFORM terminal, which the driver makes line feeds: alone in a record, at a record's start, two in a row, inside a line; at pages of 24 and 10, and under /FORM"
+    DCL "$ FF = "" """
+    DCL "$ FF[0,8] = 12"
+    DCL "$ OPEN/WRITE F FF.TXT"
+    DCL "$ WRITE F ""A"""
+    DCL "$ WRITE F FF"
+    DCL "$ WRITE F ""B"""
+    DCL "$ WRITE F FF+""C"""
+    DCL "$ WRITE F FF"
+    DCL "$ WRITE F FF"
+    DCL "$ WRITE F ""D"""
+    DCL "$ CLOSE F"
+    DCL "TYPE FF.TXT"
+    DCL "TYPE FF.TXT"
+    DCL "WRITE SYS$OUTPUT FF"
+    DCL "WRITE SYS$OUTPUT ""X"",FF,""Y"""
+    DCL "SET TERMINAL/PAGE=10"
+    DCL "TYPE FF.TXT"
+    DCL "SET TERMINAL/PAGE=24/FORM"
+    DCL "TYPE FF.TXT"
+    DCL "SET TERMINAL/NOFORM"
+END CASE

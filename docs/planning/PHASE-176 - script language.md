@@ -586,7 +586,7 @@ before it starts, not failed partway.
 8. **Scripts as tests** (Decision 14; `multitest/scriptcorpus_test.go`; done 2026-12-13): `testdata/scripts/`,
    `TestScriptCorpus`, and the first scripts: one per construct, each
    with a capture checked by hand.
-9. **The worked example** (Decision 15): `testdata/edt172` in the new
+9. **The worked example** (Decision 15; `testdata/edt172/milestone.script`, `probe.script`, `formfeed.script`; done 2026-12-13): `testdata/edt172` in the new
    style, the comparison of keys with the old scripts, its oracle
    without `edt166Convert`.
 10. **Documentation** (Decision 16): USERS-GUIDE.md's chapter, doc.go,
@@ -1265,11 +1265,72 @@ connection.
     fake-terminal tests cover it. That is a limit of WATCH on govax worth
     stating in the chapter (subtask 10), not a defect: a WATCH is for a
     probe's disaster, not for a capture compared byte for byte.
+- Subtask 9, the worked example (done 2026-12-13):
+  - `testdata/edt172`'s three VMS scripts in the new style:
+    `milestone.script` (edt172.script), `probe.script` (edt172p.script),
+    and `formfeed.script` (edt172f.script), with `edt172.inc` (the
+    family's `EDT172_DIRECTORY`, over the built-in dcl.inc) and the
+    procedures typed into CREATE as host files, `mksrc.com` and
+    `mkbig.com`, typed with TYPE FILE. `edt172s.script`, govax's alone
+    and written with WAIT INPUT from the start, never went through a
+    conversion and stays as it is. The old scripts stay too, as the
+    record of what VMS was asked (Decision 15).
+  - The rewrite: a converter (in the scratchpad, not kept) turned each
+    idiom into its procedure (`TYPE`/`WAIT "<NUL>$ "` to `DCL`,
+    `TYPE`/`WAIT "<CR>*"` to `EDT_LINE`, `KEY`/`WAIT QUIET n`/`SCREEN` to
+    `EDT_KEYS … [QUIET n]`, other waits to SYNC, `NOTE "CASE …"` to CASE
+    blocks), leaving anything else as it was; the headers, S01 (the
+    family procedure), and the CREATEs (TYPE FILE, DCL_FILE for
+    SHORT.TXT's six lines) were written by hand. The milestone went from
+    412 statements to 184, the probe from 565 to 408 (its many SET PROMPT
+    steps stay TYPE and SYNC QUIET, since the prompt is the question),
+    the form feed probe from 56 to 37.
+  - The check of keys, `TestEDT172NewStyle`: each pair expanded, for
+    VMS and for govax, and the statements that type (TYPE, KEY, SEND,
+    TYPE FILE's lines) or take a picture (SCREEN) compared in order:
+    261, 309, and 25, the same. A key changed on purpose is reported
+    at its statement with both labels.
+  - The oracles run the new scripts as they are, with
+    `System.RunScriptFile`: `TestEDT172Milestone`, `TestEDT172Probe`,
+    and `TestEDT172FormFeeds` no longer call `edt169Convert` (the
+    EDT 166–171 oracles still do; their scripts move when a phase
+    touches them). They hold govax to the same VAX captures, with the
+    same differences listed as before, and the milestone with none; a
+    key changed on purpose fails the milestone at picture 3.
+  - Found on the way: `edt169Convert` had been dropping every SET line,
+    so govax never typed at the probes' SET KEYDELAY 50. Run as written,
+    the milestone typed at 50 ms a key, passed multitest's 60-second
+    budget in S02, and was hung up. The key delay is simh's need (its
+    console drops keys typed faster), so the new scripts set it inside
+    `IF TARGET VMS`, with the INTERACT and a `WATCH "sim> " STOP`; at
+    govax the three oracles take 0.6 seconds each. Whether a knowing
+    terminal should ignore SET KEYDELAY altogether is a choice for the
+    chapter to state, not made here: a script that wants pacing at
+    govax (to watch it) can still have it.
+  - Found while writing subtask 10's examples: a new-style script typed
+    its first command at govax before the boot had reached DCL's prompt
+    (`edt169Convert`'s WAIT INPUT before every key had hidden it; the
+    oracles passed only because S01's first step is one they skip). So
+    each script begins `IF TARGET VMS` (INTERACT, WATCH) `ELSE` `SYNC
+    "<NUL>$ " TIMEOUT 60`: at the VAX the INTERACT hands back at a
+    prompt already seen, so a SYNC there would wait for another. This
+    is a script working around a lack (Decision 9's rule): Phase 177's
+    LOGIN should be the one statement that ends at DCL's first prompt
+    on either target, and these scripts' opening becomes it.
+  - The full suite found that subtask 5's commit had left corevms's
+    `TestNoUncheckedHostAccess` failing: TYPE FILE's `HostFile` reads a
+    host file and wasn't in `hostAccessReasons`. It is now, as
+    HostIncluder is (a host file the person running govax names, read
+    before anything boots), with multitest's `RunScriptFile`.
+  - The milestone keeps SET FAILURE CONTINUE, as the EDT probes did (a
+    failed wait at the VAX is often the finding), and so has no RECOVER;
+    its header says why. The tutorial (subtask 10) shows RECOVER.
 
 ## Where things stand
 
-- Part B is settled (2026-12-13). Subtasks 2 to 8 are done; next is
-  subtask 9, the worked example (testdata/edt172 in the new style). Phase 177 inherits the deviation
+- Part B is settled (2026-12-13). Subtasks 2 to 9 are done; next is
+  subtask 10, the documentation (USERS-GUIDE.md's chapter "Terminal
+  scripts"). Phase 177 inherits the deviation
   subtask 7 found (govax's DCL prompt has no NUL) and two unconfirmed
   prompts for its probe (after SET PROMPT, after Ctrl/Y). The author's own simh connection (Phase 177) shuts VMS down
   fully at each run's end unless the author would rather it didn't.

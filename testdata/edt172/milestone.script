@@ -1,0 +1,287 @@
+! milestone.script: Phase 172's milestone session (edt172.script) in
+! Phase 176's script language, the language's worked example
+! (docs/planning/PHASE-176 - script language.md, Decision 15). K01 edits
+! a FORTRAN source file in keypad mode at 24 x 80, with every keypad
+! function, GOLD repeat counts, a select range cut and pasted, FIND and
+! FNDNXT, SUBS, a key defined with Ctrl/K, a line mode command through
+! GOLD COMMAND, and EXIT. L01 is a line mode session using every line
+! mode command.
+!
+! It types the same keys as edt172.script, in the same order, and takes
+! its pictures at the same points (TestEDT172NewStyle holds it to that),
+! so edt172.script's capture from the VAX, vax/edt172.capture, is this
+! script's too. What differs is how each step waits, now written once,
+! in the procedures of govax's built-in library:
+!
+!   DCL "cmd"         TYPE, then SYNC on DCL's prompt "<NUL>$ "   (dcl.inc)
+!   EDT_LINE "cmd"    TYPE, then SYNC on line mode's "<CR>*"      (edt.inc)
+!   EDT_KEYS keys     KEY, SYNC QUIET 1, SCREEN                   (edt.inc)
+!
+! SYNC waits, at the VAX, for the text (or the quiet) it names; at
+! govax, which knows when the terminal is read, for the read. So this
+! script runs unchanged on both: TestEDT172Milestone runs it at govax
+! with no rewriting of its waits.
+!
+! Run it against simh's VAX, from the repository root:
+!
+!     govax script --command "vax <your simh .ini>" \
+!         --output milestone.out testdata/edt172/milestone.script
+!
+! At the INTERACT, boot VMS (or find it at DCL), log in as SYSTEM, and at
+! the "$ " prompt press Ctrl/\. As the EDT
+! probes did, a failed wait is noted and the case goes on (SET FAILURE
+! CONTINUE): on the VAX a wait that fails is often the finding. So the
+! script has no RECOVER. The WATCH stops the run if simh's own prompt
+! appears (the VAX halted), handing the keyboard over first.
+INCLUDE "edt.inc"
+INCLUDE "edt172.inc"
+
+SET TIMEOUT 20
+SET FAILURE CONTINUE
+
+! At the VAX, keys go 50 ms apart: simh's console drops keys typed
+! faster. govax's terminal takes them as they come.
+IF TARGET VMS
+    SET KEYDELAY 50
+    INTERACT "Boot VMS (or find it at DCL), log in as SYSTEM, then at the $ prompt"
+    WATCH "sim> " STOP
+ELSE
+    ! govax boots: its first DCL prompt. (At the VAX, the INTERACT
+    ! hands back at the prompt, already seen, so no SYNC there.)
+    SYNC "<NUL>$ " TIMEOUT 60
+END IF
+
+CASE S01 "the terminal and the directory"
+    EDT172_DIRECTORY
+END CASE
+
+CASE S02 "the file: SORT.FOR, 44 lines, a form feed at line 26"
+    ! MKSRC.COM, a DCL procedure that writes SORT.FOR, typed into
+    ! CREATE from mksrc.com beside this script: CREATE has a second to
+    ! start reading (on govax, until it reads), then each line goes.
+    TYPE "CREATE MKSRC.COM"
+    SYNC QUIET 1
+    TYPE FILE "mksrc.com"
+    SYNC QUIET 1
+    KEY CTRL/Z
+    SYNC "<NUL>$ "
+    DCL "@MKSRC"
+    DCL "DIRECTORY"
+END CASE
+
+CASE K01 "the keypad session on SORT.FOR"
+    EDT_LINE "EDIT/EDT SORT.FOR;1"
+    TYPE "CHANGE"
+    SYNC QUIET 2
+    SCREEN
+    ! PAGE, to the next page's form feed (line 26)
+    EDT_KEYS KP7
+    ! BACKUP, PAGE: back to the top
+    EDT_KEYS KP5 KP7
+    ! ADVANCE, LINE: line 2
+    EDT_KEYS KP4 KP0
+    ! WORD twice
+    EDT_KEYS KP1 KP1
+    ! CHAR
+    EDT_KEYS KP3
+    ! EOL
+    EDT_KEYS KP2
+    ! BACKUP, LINE: the line's start
+    EDT_KEYS KP5 KP0
+    ! ADVANCE; GOLD 10 LINE
+    KEY KP4 PF1
+    SEND "10"
+    EDT_KEYS KP0
+    ! SECT
+    EDT_KEYS KP8
+    ! BOTTOM
+    EDT_KEYS PF1 KP4
+    ! TOP
+    EDT_KEYS PF1 KP5
+    ! the arrows: line 5, PARAMETER
+    EDT_KEYS DOWN*4 RIGHT*6
+    EDT_KEYS UP LEFT
+    ! FIND LIST(J), then FNDNXT twice
+    KEY PF1 PF3
+    SYNC QUIET 1
+    SEND "LIST(J)"
+    SYNC QUIET 1
+    SCREEN
+    EDT_KEYS ENTER
+    EDT_KEYS PF3
+    EDT_KEYS PF3
+    ! TOP, LINE, SELECT, LINE: line 2 selected
+    EDT_KEYS PF1 KP5 KP0 KPPERIOD KP0
+    ! CUT
+    EDT_KEYS KP6
+    ! BOTTOM, PASTE: line 2 at the end
+    EDT_KEYS PF1 KP4 PF1 KP6
+    ! FIND LIST, ITEMS typed before it, selected backwards and cut
+    KEY PF1 KP5 PF1 PF3
+    SYNC QUIET 1
+    SEND "LIST"
+    EDT_KEYS ENTER
+    SEND "ITEMS"
+    SYNC QUIET 1
+    SCREEN
+    ! SELECT, five characters back
+    EDT_KEYS KPPERIOD LEFT*5
+    ! CUT: PASTE holds ITEMS
+    EDT_KEYS KP6
+    ! SUBS: this LIST is ITEMS, and the next LIST found
+    EDT_KEYS PF1 ENTER
+    ! SUBS again
+    EDT_KEYS PF1 ENTER
+    ! Ctrl/K: CTRL/B defined as 3C.
+    EDT_KEYS CTRL/K
+    EDT_KEYS CTRL/B
+    SEND "3C."
+    SYNC QUIET 1
+    SCREEN
+    EDT_KEYS ENTER
+    ! CTRL/B used
+    EDT_KEYS CTRL/B
+    ! COMMAND: a line mode command, the rest of LIST made ITEMS
+    KEY PF1 KP7
+    SYNC QUIET 1
+    SEND "S/LIST/ITEMS/ WHOLE"
+    SYNC QUIET 1
+    SCREEN
+    EDT_KEYS ENTER
+    ! REFRESH (Ctrl/W)
+    EDT_KEYS CTRL/W
+    ! TOP, line 3
+    EDT_KEYS PF1 KP5 DOWN*2
+    ! DEL L
+    EDT_KEYS PF4
+    ! UND L
+    EDT_KEYS PF1 PF4
+    ! DEL W
+    EDT_KEYS KPMINUS
+    ! UND W
+    EDT_KEYS PF1 KPMINUS
+    ! DEL C
+    EDT_KEYS KPCOMMA
+    ! UND C
+    EDT_KEYS PF1 KPCOMMA
+    ! DEL EOL
+    EDT_KEYS PF1 KP2
+    ! UND L
+    EDT_KEYS PF1 PF4
+    ! OPEN LINE
+    EDT_KEYS PF1 KP0
+    SEND "C     Added in keypad mode"
+    SYNC QUIET 1
+    SCREEN
+    ! LINE, CHNGCASE
+    EDT_KEYS KP0 PF1 KP1
+    ! SPECINS: GOLD 35 GOLD SPECINS, a #
+    KEY PF1
+    SEND "35"
+    EDT_KEYS PF1 KP3
+    ! DELETE
+    EDT_KEYS DELETE
+    ! TOP, SELECT, LINE: line 1 selected
+    EDT_KEYS PF1 KP5 KPPERIOD KP0
+    ! APPEND: line 1 added to PASTE
+    EDT_KEYS KP9
+    ! BOTTOM, PASTE
+    EDT_KEYS PF1 KP4 PF1 KP6
+    ! UP, SELECT, EOL
+    EDT_KEYS UP KPPERIOD KP2
+    ! REPLACE: the line's text replaced by PASTE
+    EDT_KEYS PF1 KP9
+    ! TOP, SELECT two lines
+    EDT_KEYS PF1 KP5 KPPERIOD KP0 KP0
+    ! FILL
+    EDT_KEYS PF1 KP8
+    ! SELECT, WORD, RESET
+    EDT_KEYS KPPERIOD KP1 PF1 KPPERIOD
+    ! EOL, BACKSPACE: the line's start
+    EDT_KEYS KP2 BACKSPACE
+    ! EOL, LINEFEED: DEL BW
+    EDT_KEYS KP2 LINEFEED
+    ! Ctrl/U: DEL BL
+    EDT_KEYS CTRL/U
+    ! UND L
+    EDT_KEYS PF1 PF4
+    SEND "Typed text"
+    SYNC QUIET 1
+    SCREEN
+    ! TAB, RETURN, DELETE
+    EDT_KEYS TAB RETURN DELETE
+    ! HELP
+    EDT_KEYS PF2
+    EDT_KEYS SPACE
+    ! BOTTOM
+    EDT_KEYS PF1 KP4
+    KEY CTRL/Z
+    SYNC "<LF>*"
+    DCL "EXIT"
+    DCL "TYPE SORT.FOR;2"
+END CASE
+
+CASE L01 "the line mode session on SORT.FOR"
+    EDT_LINE "EDIT/EDT SORT.FOR;1"
+    EDT_LINE "TYPE 1 THRU 3"
+    EDT_LINE ""
+    EDT_LINE "%WHOLE"
+    EDT_LINE "TYPE 'LIST(J)'"
+    EDT_LINE "TYPE -'PROGRAM'"
+    EDT_LINE "FIND 'SWAP'"
+    EDT_LINE "TYPE ."
+    EDT_LINE "INSERT 3;C     Inserted by line mode"
+    EDT_LINE "TYPE 2 THRU 4"
+    EDT_LINE "DELETE 3"
+    EDT_LINE "REPLACE 2;C     A program for the EDT milestone, line mode"
+    EDT_LINE "COPY 8 THRU 9 TO 26"
+    EDT_LINE "MOVE 35 THRU 36 TO END"
+    EDT_LINE "TYPE 24 THRU 28"
+    EDT_LINE "SUBSTITUTE/LIST/TABLE/ 1 THRU 25"
+    EDT_LINE "SUBSTITUTE NEXT"
+    EDT_LINE "TYPE 6"
+    TYPE "DELETE 26 THRU 27 /QUERY"
+    SYNC QUIET 2
+    TYPE "Y"
+    SYNC QUIET 2
+    TYPE "N"
+    SYNC QUIET 2
+    EDT_LINE "SET SEARCH EXACT"
+    EDT_LINE "TYPE 'program'"
+    EDT_LINE "SET SEARCH GENERAL"
+    EDT_LINE "SHOW SEARCH"
+    EDT_LINE "RESEQUENCE"
+    EDT_LINE "TYPE 1 THRU 3"
+    EDT_LINE "INSERT 1;C     a comment of some length, to be filled with the next line"
+    EDT_LINE "FILL 1 THRU 2"
+    EDT_LINE "TYPE 1 THRU 3"
+    EDT_LINE "SET TAB 4"
+    EDT_LINE "TAB ADJUST 4 13 THRU 16"
+    EDT_LINE "TYPE 13 THRU 16"
+    EDT_LINE "WRITE PART.FOR 1 THRU 5"
+    EDT_LINE "INCLUDE PART.FOR =SCRATCH"
+    EDT_LINE "TYPE =SCRATCH WHOLE"
+    EDT_LINE "SHOW BUFFER"
+    EDT_LINE "CLEAR SCRATCH"
+    EDT_LINE "PRINT SORT.LIS 1 THRU 5"
+    EDT_LINE "SET WRAP 60"
+    EDT_LINE "SHOW WRAP"
+    EDT_LINE "DEFINE KEY GOLD Z AS ""EX."""
+    EDT_LINE "SHOW KEY GOLD Z"
+    EDT_LINE "INSERT =MAC;TYPE 1"
+    EDT_LINE "DEFINE MACRO MAC"
+    EDT_LINE "=MAIN"
+    EDT_LINE "MAC"
+    EDT_LINE "TYPE BEGIN"
+    EDT_LINE "SET NONUMBERS"
+    EDT_LINE "TYPE 1 THRU 2"
+    EDT_LINE "SET NUMBERS"
+    EDT_LINE "SHOW SCREEN"
+    EDT_LINE "SHOW CURSOR"
+    EDT_LINE "SHOW ENTITY WORD"
+    EDT_LINE "TYPE END"
+    DCL "EXIT SORT.NEW"
+    DCL "TYPE SORT.NEW"
+    DCL "TYPE PART.FOR"
+    DCL "TYPE SORT.LIS"
+END CASE

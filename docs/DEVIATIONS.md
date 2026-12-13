@@ -4149,7 +4149,10 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   with no CR. On a terminal that knows when DCL reads (govax's `--script`,
   multitest) nothing depends on it, since SYNC there waits for the read. On one
   that doesn't (a host program reaching govax over SSH, Phase 177's connections),
-  dcl.inc's `"<NUL>$ "` would never be met on govax. The fix (the prompt's
+  dcl.inc's `"<NUL>$ "` would never be met on govax. This is Phase 166's "DCL's
+  prompt after EDT" seen whole (the CR LF before the prompt is the same bytes),
+  which Phase 172 listed as kept, since then only the EDT oracles saw it and
+  they normalize it; a blind script is a reason to reopen it. The fix (the prompt's
   NUL fill and the records' leading CR as VMS's driver writes them) changes the
   bytes every console oracle compares, so it is deferred to a phase that can
   take that on, at the latest Phase 177, before a script reaches govax blind.

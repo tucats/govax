@@ -15,11 +15,13 @@ import (
 
 // The EDT program's milestone (docs/planning/PHASE-172 - EDT
 // milestone.md, Part A.5). testdata/edt172/edt172.script is one keypad
-// session (K01) and one line mode session (L01) on a FORTRAN source file.
-// TestEDT172Milestone types its keys at govax's driven console, each when
-// the terminal reads, as the probes' oracles do, and checks the files the
-// two sessions leave (edt172Sorted, edt172New), worked out by hand from
-// the keys.
+// session (K01) and one line mode session (L01) on a FORTRAN source file;
+// milestone.script is the same session in Phase 176's script language
+// (TestEDT172NewStyle holds its keys to the old script's).
+// TestEDT172Milestone runs milestone.script at govax's driven console as
+// it is, its SYNCs waiting for the terminal's reads, and checks the files
+// the two sessions leave (edt172Sorted, edt172New), worked out by hand
+// from the keys.
 //
 // Once the author has run the script on the simh VAX (its README), its
 // capture, vax/edt172.capture, holds govax to VMS as TestEDT170Oracle
@@ -57,14 +59,13 @@ func TestEDT172Milestone(t *testing.T) {
 
 	dir := filepath.Join("..", "..", "testdata", "edt172")
 
-	src, err := os.ReadFile(filepath.Join(dir, "edt172.script"))
-	if err != nil {
-		t.Fatal(err)
-	}
-
 	s := multitest.New(t, multitest.Options{DrivenConsole: true, SystemVolume: true})
 
-	r := s.RunScript("SET FAILURE CONTINUE\n" + edt169Convert("edt172", string(src)))
+	// milestone.script, edt172.script in Phase 176's style, runs as it
+	// is: its waits are SYNCs, which at govax wait for the terminal's
+	// read, so no rewriting of its waits is needed (TestEDT172NewStyle
+	// holds its keys to edt172.script's, whose capture vax/ has).
+	r := s.RunScriptFile(filepath.Join(dir, "milestone.script"), termscript.Selection{})
 	if !r.OK() {
 		t.Errorf("%v", r.Failures)
 	}
@@ -93,7 +94,7 @@ func TestEDT172Milestone(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	edt172Compare(t, string(vax), edt166Parts(r.Capture)["edt172"], dump, edt172Cases{
+	edt172Compare(t, string(vax), r.Capture, dump, edt172Cases{
 		text: edt172Text, theirs: edt172Theirs, pictures: edt172PicturesTheirs, formFeeds: true,
 	})
 }
@@ -483,8 +484,9 @@ var (
 	}
 )
 
-// TestEDT172Probe types the probe of the unconfirmed rules
-// (testdata/edt172/edt172p.script, the phase doc's Part A.4) at govax.
+// TestEDT172Probe runs the probe of the unconfirmed rules
+// (testdata/edt172/probe.script, edt172p.script in Phase 176's style,
+// the phase doc's Part A.4) at govax.
 // Once vax/edt172p.capture is there, it holds each case to VMS: S01,
 // P01 to P04 and P09 by their text, the others by their pictures.
 func TestEDT172Probe(t *testing.T) {
@@ -492,13 +494,14 @@ func TestEDT172Probe(t *testing.T) {
 		return
 	}
 
-	edt172Probe(t, "edt172p", edt172Cases{
+	edt172Probe(t, "edt172p", "probe", edt172Cases{
 		text: edt172pText, theirs: edt172pTheirs, pictures: edt172pPicturesTheirs,
 	})
 }
 
-// TestEDT172FormFeeds types the probe of form feeds at a /NOFORM
-// terminal (testdata/edt172/edt172f.script, Part A.4's F01) at govax.
+// TestEDT172FormFeeds runs the probe of form feeds at a /NOFORM
+// terminal (testdata/edt172/formfeed.script, edt172f.script in Phase
+// 176's style, Part A.4's F01) at govax.
 // Once vax/edt172f.capture is there, it holds its cases to VMS by their
 // text.
 func TestEDT172FormFeeds(t *testing.T) {
@@ -506,7 +509,7 @@ func TestEDT172FormFeeds(t *testing.T) {
 		return
 	}
 
-	edt172Probe(t, "edt172f", edt172Cases{
+	edt172Probe(t, "edt172f", "formfeed", edt172Cases{
 		text: map[string]bool{"S01": true, "F01": true}, theirs: edt172fTheirs, pictures: map[string]map[int]string{},
 	})
 }
@@ -517,21 +520,17 @@ var edt172fTheirs = map[string]string{
 	"F01": "VMS's driver writes a form feed to a /NOFORM terminal as line feeds with one CR among them, by a rule the run doesn't settle; govax's sends the form feed, as both do under /FORM (DEVIATIONS.md). VMS's SET TERMINAL also writes ESC > (DCL's)",
 }
 
-// edt172Probe types testdata/edt172's name.script at govax, and once
-// vax/name.capture is there holds it to VMS's as c says.
-func edt172Probe(t *testing.T, name string, c edt172Cases) {
+// edt172Probe runs testdata/edt172's script.script, the probe name.script
+// in Phase 176's style, at govax as it is, and once vax/name.capture is
+// there holds it to VMS's as c says.
+func edt172Probe(t *testing.T, name, script string, c edt172Cases) {
 	t.Helper()
 
 	dir := filepath.Join("..", "..", "testdata", "edt172")
 
-	src, err := os.ReadFile(filepath.Join(dir, name+".script"))
-	if err != nil {
-		t.Fatal(err)
-	}
-
 	s := multitest.New(t, multitest.Options{DrivenConsole: true, SystemVolume: true})
 
-	r := s.RunScript("SET FAILURE CONTINUE\n" + edt169Convert(name, string(src)))
+	r := s.RunScriptFile(filepath.Join(dir, script+".script"), termscript.Selection{})
 	if !r.OK() {
 		t.Errorf("%v", r.Failures)
 	}
@@ -550,5 +549,81 @@ func edt172Probe(t *testing.T, name string, c edt172Cases) {
 		t.Fatal(err)
 	}
 
-	edt172Compare(t, string(vax), edt166Parts(r.Capture)[name], dump, c)
+	edt172Compare(t, string(vax), r.Capture, dump, c)
+}
+
+// TestEDT172NewStyle holds each of testdata/edt172's scripts in Phase
+// 176's style to the old script it rewrites (docs/planning/PHASE-176 -
+// script language.md, Decision 15): expanded, the two type the same keys
+// in the same order and take their pictures at the same points, statement
+// by statement; only how they wait differs. So the old script's capture
+// from the VAX is the new one's too.
+func TestEDT172NewStyle(t *testing.T) {
+	t.Parallel()
+
+	dir := filepath.Join("..", "..", "testdata", "edt172")
+
+	for _, pair := range []struct{ old, new string }{
+		{"edt172", "milestone"}, {"edt172p", "probe"}, {"edt172f", "formfeed"},
+	} {
+		for _, target := range []string{termscript.TargetVMS, termscript.TargetGovax} {
+			old := edt172Typing(t, filepath.Join(dir, pair.old+".script"), target)
+			new := edt172Typing(t, filepath.Join(dir, pair.new+".script"), target)
+
+			n := 0
+			for n < min(len(old), len(new)) && old[n].text == new[n].text {
+				n++
+			}
+
+			t.Logf("%s and %s (%s): %d statements typing or taking pictures", pair.old, pair.new, target, len(old))
+
+			if n < len(old) || n < len(new) {
+				at := func(sts []edt172Typed1, n int) string {
+					if n < len(sts) {
+						return sts[n].label + " " + sts[n].text
+					}
+
+					return "the end"
+				}
+
+				t.Errorf("%s and %s (%s) part at statement %d of %d and %d: %s's line %s, %s's line %s",
+					pair.old, pair.new, target, n+1, len(old), len(new), pair.old, at(old, n), pair.new, at(new, n))
+			}
+		}
+	}
+}
+
+// edt172Typed1 is a statement that types keys or takes a picture, with
+// its label.
+type edt172Typed1 struct{ label, text string }
+
+// edt172Typing is a script's statements that type keys (TYPE, KEY, SEND,
+// and each line of a TYPE FILE) or take a picture (SCREEN), expanded for
+// target, in order.
+func edt172Typing(t *testing.T, path, target string) []edt172Typed1 {
+	t.Helper()
+
+	src, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sc, err := termscript.ParseWith(path, string(src), termscript.LoadOptions{Target: target})
+	if err != nil {
+		t.Fatalf("%s: %v", path, err)
+	}
+
+	var out []edt172Typed1
+
+	for _, st := range sc.Statements {
+		word, rest, _ := strings.Cut(st.Text, " ")
+
+		switch {
+		case word == "TYPE" && strings.HasPrefix(rest, "FILE "):
+		case word == "TYPE", word == "KEY", word == "SEND", st.Text == "SCREEN":
+			out = append(out, edt172Typed1{st.Label, st.Text})
+		}
+	}
+
+	return out
 }

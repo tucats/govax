@@ -165,6 +165,8 @@ var hostAccessReasons = map[string]string{
 	"multitest/multitest.go:System.WriteFile":  "test support: a test's own file in its TempDir",
 	"multitest/script.go:CompareCapture":       "test support: a test's expected capture in testdata",
 	"termscript/include.go:HostIncluder":       "a script's INCLUDEs: host files the person running govax names, read before anything boots",
+	"termscript/typefile.go:HostFile":          "a script's TYPE FILE: a host file the person running govax names, read before anything boots",
+	"multitest/script.go:System.RunScriptFile": "test support: a script in testdata, read as --script reads one",
 	"jobqueue/file.go:Load":                    "the queue database, vax.queue.file",
 	"jobqueue/file.go:LockManager":             "the queue manager's lock beside the queue database",
 	"uaf/file.go:Load":                         "the authorization file, vax.authorization.file",
