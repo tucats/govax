@@ -135,3 +135,17 @@ changes:
   IMAGE LIBRTL is `NOSUCHIMAGE`.
 - SYS$GETUAI is undefined to govax's LINK; VMS's IMAGELIB puts it in
   SECURESHR.
+
+## The speed programs (`speed/`)
+
+Not part of the probe: Phase 175's speed baseline (its A.7, item 8),
+rerun at close-out to compare. CALLS.MAR calls LIB$MOVC3 200,000 times
+to move four bytes (a routine in Go, through its shim); LOOP.MAR does
+the same moves with MOVC3 in line. From a scratch `HOME`, with host
+paths:
+
+    govax macro $PWD/CALLS.MAR && govax link $PWD/CALLS.OBJ
+    govax --stats run $PWD/CALLS.EXE
+
+On 2026-12-13, before the images: CALLS 115 ms (1,600,020
+instructions, 13.9 million a second), LOOP 35 ms (400,020).

@@ -4,9 +4,9 @@
 (a first survey), Part B (proposed decisions), the open questions, and
 Part C (subtasks) were written 2026-12-13. The author agreed to every
 recommended answer the same day, and suspended for this phase the rule
-against reading VMS's images directly. Subtask 1 is under way: the
-images read (A.6) and the probe written (`testdata/rtl175`), for the
-author to run on the simh VAX.
+against reading VMS's images directly. Subtask 1 (the survey and the
+probe) was done the same day: the images read (A.6), the probe run on
+the simh VAX (`testdata/rtl175`), and govax's side surveyed (A.7).
 
 "Where things stand", after the progress log, will be the follow-up
 list.
@@ -258,7 +258,7 @@ The debugger names it by the nearest universal symbol, or
 
 Items 1 to 3 were answered from the images themselves (A.6), and item 4
 is the probe in `testdata/rtl175`, written and dry-run on govax
-2026-12-13. Items 5 to 8 are govax's side.
+2026-12-13. Items 5 to 8 are govax's side, answered in A.7.
 
 1. **The images' structure.** Read structure only, from VMS 7.3's image
    files (the ones `internal/vmsdef/gen` reads) and from ANALYZE/IMAGE of
@@ -402,6 +402,109 @@ one thing the image alone won't change: **a condition a Go shim raises
 has its caller's PC and frame.** TB175's access violation in LIB$MOVC3
 is at a PC inside TB175, the handler at depth 0, where VMS's will be
 inside LIBRTL at depth 1. B.12 is the decision this needs.
+
+### A.7 govax's side (items 5–8, 2026-12-13)
+
+**Item 5: the emulated branch, and what each piece becomes.** "In
+scope" means the nine libraries of the Goal's table. The others
+(BASRTL, COBRTL, FORRTL, PASRTL, PLIRTL, VAXCRTL, VAXCRTLG, DPML$SHR,
+CMA$RTL, CMA$OPEN_RTL, UVMTHRTL, VMTHRTL) keep every piece as it is.
+
+| Piece | Where | What it becomes for an in-scope library |
+| --- | --- | --- |
+| `Emulated`, `runtimeLibraries` | `machine/shareable.go` | The name leaves the list (B.1). |
+| The locator's emulated check, ahead of the volumes | `rms/shareable.go` `Find` | Not reached. The ordinary search (logical name, SYS$SHARE) finds the file, else `Builtin` finds the copy built into govax. |
+| `errEmulated` and its catchers | `image.go` (activation), `legacyshare.go` (V1 images), `imagesymbol.go` (LIB$FIND_IMAGE_SYMBOL's `foundImage{emulated}`) | Ordinary loads. Each catcher stays for the others. |
+| `placeEmulated` and `vectorEntry` | `activate.go` | A BASED link (EXE1's LIBRTL, placed by `BASE=`) maps the file at the linked address. `imageBase` already does this for a linked ISD with `isdBASED`. The synthesized vector stays for the others. |
+| `resolveFixupTarget`'s `SHIM$` lookup | `image.go` | Not reached: the library is on the ICB list, so a G^ cell resolves to its base plus offset. |
+| `unresolvedStub` | `unresolved.go` | Not reached: a vector slot with no routine is the image's own NOTIMPL entry (B.2). |
+| `sharedName` (ShimTable, then `vmsdef.ImageSymbols`) | `shared.go` | Answered first from the loaded image's own GST; the tables stay as the fallback. |
+| `GovaxSymbols` and `vmsdef.ImageSymbols` | `dclcmd/linksource.go`, `link.go`, `userlib.go`; `rtlbuild.go` | The user's LINK reads the file (B.9). `rtlbuild` keeps linking the committed images against the tables, so FTNRTL.EXE, PLIGRTL.EXE, DCLSHR.EXE, WHAT.EXE, FCALC.EXE, and PCALC.EXE don't change. |
+| `vmsdef.KnownImages` (SECURESHR, SECURESHRP) | `vmsdef/images.go` | Kept for `rtlbuild`'s links. For the user's LINK, the files' own headers take its place. |
+| kernel.asm's `.shim` rows (49: codes 1 to 40, then the code-0 natives: LIB$CALLG at `^X810`, the DECC$ natives, CMA$TIS_ERRNO_GET_ADDR) | `bootdata/files/kernel.asm` | Stay for the console (B.10). A code-0 native's VAX code is copied into its image's source: LIB$CALLG into LIBRTL's (subtask 5), the DECC$ natives into DECC$SHR's (subtask 11). |
+| The ShimLink tables (`librtl.Links`, `corevms.CRTLLinks`, the other RTLs' `Routines`) | each RTL package | The source each image's vector is written and checked from (B.7's consistency tests). Their codes stay, for the console. |
+| `EnsureShims`, the S0 stub page, SHOW of the shims | `shim.go`, `vminit.go`, `show.go` | Stay (B.10). |
+| Phase 159's exception | `shareable.go` `findShareable` | `case found.Emulated` is tested before the check that a privileged image's shareable images are known images, so WHAT.EXE (installed `/PRIVILEGED`) uses the emulated libraries freely. With files, each library must be a known image. STARTUP.COM's `INSTALL ADD`, as on VMS (I01), does that, and must come before anything installed with privileges runs. |
+| The copying loader (no paging) | `image.go`, `imagemap.go` `mapsImages` | Nothing: it loads files already. |
+| Tests that name `SHIM$` or the emulated branch | console's `sharefind_test.go`, `show_test.go`; machine's `image_test.go`, `regression_test.go`, `run_test.go`, `shim_test.go` | Revisited in subtask 5. |
+
+Two constraints follow from the activator's code:
+
+- **The images must be linked position-independent.** `imageBase`
+  maps a shareable image without `IHD$V_PICIMG` at its own addresses,
+  base 0.
+- **The linked page count isn't relied on.** For an image that isn't
+  BASED, `imageBase` ignores the linked page count, so a program linked
+  on VMS, naming VMS's 264 pages of LIBRTL_001, maps our smaller image
+  at the high-water mark. Only the ident check (`identMatches`) reads
+  the linked section. That answers A.3's "Images linked on VMS".
+
+**Item 6: the P0 spike.** A throwaway change, reverted, never committed:
+wherever activation skipped an in-scope library, the activator gave it
+16 demand-zero pages at P0's high-water mark. No ICB was made, so G^
+cells still reached the shims. `go test -count=1 ./...` ran the whole
+suite. Five tests failed, all in `internal/console`:
+
+| Test | Why it failed |
+| --- | --- |
+| `TestFor83ContinueOnFORRTL` | VMS's FORRTL.EXE run on govax (Phase 83). |
+| `TestFor83GoneOnFORRTL` | The same. |
+| `TestNML80RunsOnFORRTL` | The same, Phase 80. |
+| `TestFor114XOracle` | The same, Phase 114. |
+| `TestMappedImage` | Activation charges the writable and demand-zero pages (62, now 78). |
+
+The four FORRTL tests' expected files are govax's own runs, written with
+`FOR83E_WRITE` and its kin, not VMS's. Regenerating one showed the only
+change: r0 and r1 in the mechanism array, addresses inside FORRTL, which
+moved up by the pages put ahead of it (`0000B6D0` became `0000F6D0`).
+The fix is to rewrite those files, or mask the two values as the PC is
+masked already. `TestMappedImage`'s count gains the libraries' writable
+sections.
+
+No VMS oracle and no debugger log changed: none prints a P0 address above
+the main image. The main risk A.3 named is small. The spike doesn't
+measure what a real image adds, SHOW IMAGE's rows and the traceback's;
+those are subtask 12's.
+
+**Item 7: the system volume.** `sysvol.Files()` lists each supplied
+file. FTNRTL.EXE, PLIGRTL.EXE, and DCLSHR.EXE are `Binary` files in
+`SysLib`, `[SYSTEM.SYSLIB]`. `Refresh` runs at every start on a volume
+mounted for writing:
+
+- it writes a supplied file that is missing;
+- it updates a file govax wrote that the user hasn't changed, as a new
+  version;
+- it keeps any other file: changed, or not in the manifest at all. It
+  never writes over it, and Notify tells the user once per new govax
+  copy.
+
+So the new images reach an existing volume at its next start, with one
+row each in `files.go`, their sources in `Sources`, and an `INSTALL ADD`
+each in STARTUP.COM. A VMS LIBRTL.EXE the user copied into SYS$SHARE is
+not in the manifest: it is kept, and is what programs get. That is Q.5's
+answer, as agreed.
+
+**Item 8: a speed baseline,** to compare at close-out.
+
+- **The whole suite.** `go test -count=1 ./...` took 1 min 31 s wall
+  clock; `internal/console` took 86.7 s. This was the spike's run; the
+  spike's pages cost nothing measurable.
+- **A call-heavy program.** `testdata/rtl175/speed`'s CALLS.MAR calls
+  LIB$MOVC3, a routine in Go, 200,000 times to move four bytes:
+  - eight instructions an iteration;
+  - 115 ms over three runs (114 to 116), 13.9 million instructions a
+    second;
+  - 0.575 µs an iteration.
+- **The same moves in line.** LOOP.MAR, with MOVC3 in line: 35 ms,
+  0.175 µs an iteration.
+- **What the vector costs.** It adds one `JMP` a call, about 72 ns at
+  that rate. That is about 12% for this loop, the worst case, and less
+  for a routine that does real work.
+
+One thing that looks wrong but isn't: `--stats` gave "Process CPU Time
+26m40s" for this 115 ms run. A run that isn't interactive uses the
+instruction-count clock (`cmd/govax/clockdefault.go`), where each
+quantum tick is an emulated millisecond, so the figure is that clock's.
 
 ## Part B — decisions (proposed, for the author's review)
 
@@ -587,10 +690,10 @@ B.13.
 1. **The survey and the probe.** Write A.5's items 1–3 and 5–8 into Part
    A. Write the probe (A.5 item 4) as `testdata/rtl175`, with its README
    and a ttprobe.py script, for the author to run on the simh VAX. Revise
-   Part B by what the survey found. *Items 1–3 done from the images
-   (A.6), and the probe written and dry-run on govax, 2026-12-13; items
-   5–8 to do.*
-2. **The probe's answers.** Fold the VMS run into Part A (A.7, what the
+   Part B by what the survey found. *(done 2026-12-13: items 1–3 from
+   the images, A.6; the probe written, dry-run on govax, and run on the
+   simh VAX by the author; items 5–8, A.7.)*
+2. **The probe's answers.** Fold the VMS run into Part A (A.8, what the
    probe settled) and Part B, and confirm the plan with the author.
 3. **Dispatch by key.** `XFC$RTLSHIM` and `XFC$RTLJSB` in `cpu/xfc.go`,
    the registry by library and offset, and the NOTIMPL default, with Go
@@ -672,12 +775,27 @@ B.13.
     debugger (SHOW IMAGE, SET IMAGE). SHOW CALLS in a routine LIB$CALLG
     called stops at its own frame.
 
+- **Subtask 1, finished:**
+  - **The probe was run** on the simh VAX by the author, and its output
+    copied out to `testdata/rtl175/vax` (`rtl175.raw`, TB175.EXE,
+    TB175D.EXE, TB175.MAP, TB175.ANL). Subtask 2 reads it.
+  - **govax's side** (A.7):
+    - the emulated branch inventoried, piece by piece;
+    - the P0 spike: five tests fail, four of them govax's own FORRTL
+      goldens with two addresses each, and no VMS oracle;
+    - the system volume's path for new files;
+    - the speed baseline, whose two programs are kept in
+      `testdata/rtl175/speed`.
+  - **Two constraints from the activator:** the images must be linked
+    position-independent, and the linked page count isn't relied on.
+  - **A new candidate phase:** PLAN.md gained "Terminal scripts as a
+    probe driver", from the author's question about ttprobe.py and
+    `govax script` (VAX-VMS-INTERNALS.md's 12.4).
+
 ## Where things stand
 
-- **The probe** (`testdata/rtl175`) is ready for the author to run on
-  the simh VAX (its README's "Running it").
-- **Still to do in subtask 1:** A.5's items 5 to 8 (the inventory of the
-  emulated branch, the P0 spike, the system volume, the speed baseline).
+- **Next, subtask 2:** fold the VMS run (`testdata/rtl175/vax`) into
+  A.8 and Part B, and confirm the plan with the author.
 - **For subtask 12:** govax's debugger SHOW CALLS, in a routine that
   LIB$CALLG (kernel.asm's, in S0) called, shows only that routine's
   frame (the dry run's D03). Check it once LIB$CALLG is in LIBRTL.EXE.

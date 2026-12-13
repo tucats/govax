@@ -1,0 +1,16 @@
+        .TITLE  CALLS   a loop of LIBRTL calls, for Phase 175's speed baseline
+        .PSECT  DATA,WRT,NOEXE
+SRC:    .LONG   ^X12345678
+DST:    .LONG   0
+LEN:    .WORD   4
+        .PSECT  CODE,NOWRT,EXE
+        .ENTRY  CALLS,^M<R2>
+        MOVL    #200000,R2
+10$:    PUSHAL  DST
+        PUSHAL  SRC
+        PUSHAW  LEN
+        CALLS   #3,G^LIB$MOVC3
+        SOBGTR  R2,10$
+        MOVL    #1,R0
+        RET
+        .END    CALLS
