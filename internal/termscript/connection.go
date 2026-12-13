@@ -382,7 +382,7 @@ func readConnection(cf *ConnectionFile, block []srcLine) (*connLoad, error) {
 func checkConnBlock(word string, lines []srcLine) error {
 	for _, ln := range lines {
 		switch w := lineWord(ln.text); w {
-		case "PROCEDURE", "INCLUDE", "SETUP", "RECOVER", "CASE", "CONNECTION", "CONNECT", "DISCONNECT":
+		case "PROCEDURE", "INCLUDE", "SETUP", "RECOVER", "CLEANUP", "CASE", "CONNECTION", "CONNECT", "DISCONNECT", "REQUIRES":
 			return errAt(ln, "a %s block can't hold %s", word, w)
 		}
 	}

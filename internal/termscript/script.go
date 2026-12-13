@@ -314,6 +314,7 @@ type Script struct {
 	cases   []*span // the CASE blocks, in order (cases.go)
 	setup   *span   // the SETUP block, or nil
 	recover *span   // the RECOVER block, or nil (flow.go)
+	cleanup *span   // the CLEANUP block, or nil (ends.go)
 
 	warnings   []Warning       // what the lint found (lint.go)
 	procedures []ProcedureInfo // the procedures it can call

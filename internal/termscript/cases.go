@@ -119,6 +119,8 @@ func (x *expander) caseBlock(ln, end srcLine, header []lexeme, body []srcLine, s
 		return fail("a CASE can't be inside SETUP")
 	case x.inRecover:
 		return fail("a CASE can't be inside RECOVER")
+	case x.inCleanup:
+		return fail("a CASE can't be inside CLEANUP")
 	case x.inWait > 0:
 		return fail("a CASE can't be inside a WAIT FIRST")
 	}

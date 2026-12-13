@@ -85,10 +85,10 @@ type LoadOptions struct {
 
 // blockWords are the blocks the expander knows. A block opens with its
 // word and closes with END and the same word (Decision 3); WAIT FIRST
-// closes with END WAIT. CASE, SETUP (cases.go), RECOVER, and WAIT FIRST
-// (flow.go) stay in the expanded list, bracketed by statements that mark
+// closes with END WAIT. CASE, SETUP (cases.go), RECOVER, WAIT FIRST
+// (flow.go), and CLEANUP (ends.go) stay in the expanded list, bracketed by statements that mark
 // their parts; the others are carried out when loading.
-var blockWords = []string{"CASE", "FOR", "IF", "PROCEDURE", "RECOVER", "REPEAT", "SETUP", "WAIT"}
+var blockWords = []string{"CASE", "CLEANUP", "FOR", "IF", "PROCEDURE", "RECOVER", "REPEAT", "SETUP", "WAIT"}
 
 // reservedWords may not name a procedure: the block words, the words
 // that close or divide blocks, and the words later phases' statements
@@ -168,6 +168,10 @@ type loadError struct {
 	line    int
 	reason  string
 	context []string
+
+	// unmet says the error is a REQUIRES the run doesn't meet (ends.go),
+	// which ParseWith gives as a RequirementError.
+	unmet bool
 }
 
 func (e *loadError) Error() string { return e.reason }
@@ -193,6 +197,10 @@ type expander struct {
 	recover   *span
 	inRecover bool
 	inWait    int
+
+	// The CLEANUP block, and whether it is being expanded (ends.go).
+	cleanup   *span
+	inCleanup bool
 
 	// runVars are the names WAIT MATCH's INTO has given so far, which a
 	// later line may use as <$name> (flow.go).
@@ -283,11 +291,15 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 			reason += " (" + strings.Join(le.context, ", ") + ")"
 		}
 
+		if le.unmet {
+			return nil, &RequirementError{Script: le.file, Line: le.line, Reason: reason}
+		}
+
 		return nil, &SyntaxError{Script: le.file, Line: le.line, Reason: reason}
 	}
 
 	sc := &Script{Name: name, Statements: x.out, cases: x.cases, setup: x.setup, recover: x.recover,
-		warnings: x.lint(name), procedures: x.procedureList()}
+		cleanup: x.cleanup, warnings: x.lint(name), procedures: x.procedureList()}
 
 	sc.loggedIn, _ = x.loggedInAs()
 
@@ -478,8 +490,8 @@ func (x *expander) define(proc *procedure) error {
 }
 
 // checkBlocks checks that every block in a file is closed by its own END,
-// that ELSE is only in an IF, that PROCEDURE, INCLUDE, and SETUP stand
-// outside every block, and that no CASE is inside another. It also finds
+// that ELSE is only in an IF, that PROCEDURE, INCLUDE, SETUP, RECOVER,
+// and CLEANUP stand outside every block, and that no CASE is inside another. It also finds
 // any line the lexer can't read.
 func checkBlocks(lines []srcLine) error {
 	type open struct {
@@ -518,7 +530,7 @@ func checkBlocks(lines []srcLine) error {
 		}
 
 		switch word {
-		case "PROCEDURE", "INCLUDE", "SETUP", "RECOVER":
+		case "PROCEDURE", "INCLUDE", "SETUP", "RECOVER", "CLEANUP":
 			if len(stack) > 0 {
 				top := stack[len(stack)-1]
 
@@ -899,7 +911,7 @@ func (x *expander) expandLines(lines []srcLine, sc *scope, fr *frame) error {
 
 			continue
 
-		case "CASE", "SETUP", "RECOVER", "WAIT":
+		case "CASE", "SETUP", "RECOVER", "CLEANUP", "WAIT":
 			if word != "WAIT" && x.inConn != "" {
 				return inFrame(errAt(ln, "a connection's CONNECT and DISCONNECT can't hold a %s block", word), fr)
 			}
@@ -915,6 +927,8 @@ func (x *expander) expandLines(lines []srcLine, sc *scope, fr *frame) error {
 				err = x.setupBlock(ln, lines[end], toks, lines[i+1:end], sc, fr)
 			case "RECOVER":
 				err = x.recoverBlock(ln, lines[end], toks, lines[i+1:end], sc, fr)
+			case "CLEANUP":
+				err = x.cleanupBlock(ln, lines[end], toks, lines[i+1:end], sc, fr)
 			default:
 				err = x.waitFirstBlock(ln, lines[end], toks, lines[i+1:end], sc, fr)
 			}
@@ -955,8 +969,11 @@ func (x *expander) statementLine(ln srcLine, text string, toks []lexeme, sc *sco
 		return x.call(ln, text, toks, proc, sc, fr)
 	}
 
-	if w := firstWord(toks); w == "LOGIN" || w == "LOGOUT" {
+	switch firstWord(toks) {
+	case "LOGIN", "LOGOUT":
 		return x.loginLine(ln, text, toks, sc, fr)
+	case "REQUIRES":
+		return x.requires(ln, toks, fr)
 	}
 
 	st, err := parseLine(text)

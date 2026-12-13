@@ -600,7 +600,7 @@ func (r *runner) run(lo, hi int, m mode) control {
 		st := sts[i]
 
 		switch st.def {
-		case setupDef, recoverDef:
+		case setupDef, recoverDef, cleanupDef:
 			i = st.span.end
 
 			continue

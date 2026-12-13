@@ -366,7 +366,7 @@ not. **(Confirmed 2026-12-13.)**
    the accounts collected when loading and asked before the run, the
    session's logged-in state, LOGIN at govax's console; tests with the
    play-VAX program and at govax.
-7. **REQUIRES, CLEANUP, and every end** (Decisions 8 and 9): each end
+7. **REQUIRES, CLEANUP, and every end** (Decisions 8 and 9; done 2026-12-13): each end
    (signals included) running CLEANUP and DISCONNECT, the hang-up only
    after DISCONNECT fails, the operator's terminal reset; tests.
 8. **The worked example**: `testdata/edt172`'s scripts and
@@ -688,12 +688,55 @@ not. **(Confirmed 2026-12-13.)**
     LOGOUT ends the connection, so a run logs in once there; the
     library's simh CONNECT's waits (subtask 8 tries them).
 
+- Subtask 7, REQUIRES, CLEANUP, and every end (done 2026-12-13):
+  Decisions 8 and 9, in termscript's `ends.go`.
+  - **REQUIRES** `LOGINS n` and `TARGET VMS|GOVAX` are checked by the
+    expander against the connection's LOGINS and TARGET, or, with no
+    connection, the run's (one login; its target), and leave nothing in
+    the list. One the run can't meet is a `RequirementError`, not a
+    syntax error (the script is right, the run isn't), which cmd/govax
+    shows as `%GOVAX-F-SCRIPTREQ, script NAME's requirement at line N
+    can't be met` with the reason ("the script requires 2 logins at
+    once, and the connection simh allows 1"), before any password is
+    asked for. A run that doesn't know its target (`--check` with no
+    connection or `--target`) doesn't check REQUIRES TARGET. It stands
+    in the main script (an IF's part included), not in a procedure or a
+    connection's block; REQUIRES EXCHANGE is refused as Phase 178's.
+  - **CLEANUP** is a block like RECOVER: at most one, outside every
+    other (anywhere among the main script's lines), bracketed in the
+    list, passed over where it stands. `Session.end` runs it once the
+    statements end, however they ended (the last, a failure that stops
+    the script, WATCH … STOP, EXIT, the operator's stop), in RECOVER's
+    mode (a failure ends it, noted "the CLEANUP failed"), the script's
+    watches dropped first; then DISCONNECT. It doesn't run when CONNECT
+    failed (the statements never started) or the session has ended.
+  - **Stops**: `Options.Context` ends the statements; CLEANUP and
+    DISCONNECT then run under `Options.Abort`. In cmd/govax the first
+    Ctrl/C at the operator's keyboard, or the first SIGINT, SIGTERM, or
+    SIGHUP of `govax script`, cancels the first (`scriptRun.stop`); a
+    second cancels both, and the run hangs up. A second signal within a
+    second of the first is taken as the same one forwarded twice, as
+    govax's shutdown signals are (`sameSignal`). Before, a stop skipped
+    DISCONNECT; now only the second does. At `--script` the shutdown
+    signals still end govax as before (there's nothing for CLEANUP to
+    type at once govax has gone); Ctrl/C there has the two stages.
+  - **The operator's terminal** is reset at the end of a run it watched
+    (`<ESC>>`, `<ESC>[?1l`, `<ESC>[r`, `<ESC>[m`), before SCRIPTEND.
+  - **Tests**: termscript's `TestRequires` (16 cases), `TestCleanupLoad`,
+    `TestCleanupEnds` (the end, a failure, WATCH STOP, EXIT, a failure in
+    CLEANUP, none), `TestCleanupStops` (one stop, both, a failed
+    CONNECT, a hang-up); cmd/govax's `TestScriptRequires`,
+    `TestScriptRun_stops`, `TestScriptRun_endResets`. `TestExpandErrors`
+    knows END CLEANUP.
+
 ## Where things stand
 
-- Next: subtask 7, REQUIRES, CLEANUP, and every end (Decisions 8 and 9).
+- Next: subtask 8, the worked example (needs the author for the simh
+  run); the parts that don't (edt172's scripts and script176's probe
+  opening with LOGIN) can be done first.
 - For subtask 9: USERS-GUIDE.md's chapter 14 has none of LOGIN, LOGOUT,
-  TYPE PASSWORD, FAIL, vms.inc, or SCRIPTPWD yet (its library table
-  lacks vms.inc's rows).
+  TYPE PASSWORD, FAIL, vms.inc, SCRIPTPWD, REQUIRES, CLEANUP, SCRIPTREQ,
+  or the two-stage stop yet (its library table lacks vms.inc's rows).
 - Open from subtask 3: DEVIATIONS.md's "[Phase 177] DCL's prompt and
   records at a terminal" (recall's NULs, DBG>'s fill, four unconfirmed
   choices).

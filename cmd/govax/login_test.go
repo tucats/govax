@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
+	"context"
 	"io"
 	"os"
 	"path/filepath"
@@ -9,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/tucats/govax/internal/credential"
+	"github.com/tucats/govax/internal/termscript"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -222,5 +225,79 @@ func TestScriptLogin_console(t *testing.T) {
 		if !strings.Contains(capture, want) {
 			t.Errorf("the capture lacks %q:\n%s", want, capture)
 		}
+	}
+}
+
+// TestScriptRequires: a REQUIRES the connection can't meet refuses the
+// run before anything starts, with SCRIPTREQ and the reason.
+func TestScriptRequires(t *testing.T) {
+	path := withLoginVAX(t, "REQUIRES TARGET VMS\nREQUIRES LOGINS 2\nLOGIN SYSTEM\n")
+
+	var messages bytes.Buffer
+
+	savedMessages := scriptMessages
+	scriptMessages = &messages
+
+	t.Cleanup(func() { scriptMessages = savedMessages })
+
+	asked := passwordAnswers(t, true, "SECRET7")
+
+	err := runHostScript([]string{path}, &bytes.Buffer{})
+	if want := "%GOVAX-F-SCRIPTREQ, script " + path + "'s requirement at line 2 can't be met\n" +
+		"-GOVAX-I-REASON, the script requires 2 logins at once, and the connection playvax allows 1\n"; !vmserrors.MessageInhibited(err) || messages.String() != want {
+		t.Errorf("REQUIRES LOGINS 2: %v\n%s\nwant:\n%s", err, messages.String(), want)
+	}
+
+	if asked.Len() != 0 {
+		t.Errorf("a password was asked for: %q", asked.String())
+	}
+}
+
+// TestScriptRun_stops: the operator's first stop ends the script's
+// statements only; the second stops CLEANUP and DISCONNECT too.
+func TestScriptRun_stops(t *testing.T) {
+	t.Parallel()
+
+	r := &scriptRun{}
+	r.ctx, r.cancel = context.WithCancel(context.Background())
+	r.abort, r.cancelAbort = context.WithCancel(context.Background())
+
+	r.stop()
+
+	if r.ctx.Err() == nil || r.abort.Err() != nil {
+		t.Errorf("after one stop: %v, %v", r.ctx.Err(), r.abort.Err())
+	}
+
+	r.stop()
+
+	if r.abort.Err() == nil {
+		t.Error("after two stops, the abort isn't done")
+	}
+}
+
+// TestScriptRun_endResets: at the run's end, the operator's terminal
+// that watched the session is reset, before SCRIPTEND.
+func TestScriptRun_endResets(t *testing.T) {
+	t.Parallel()
+
+	f, err := os.Create(filepath.Join(t.TempDir(), "x.out"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var watch, report bytes.Buffer
+
+	r := &scriptRun{name: "x.script", captureFile: f, capture: bufio.NewWriter(f), watch: &watch, report: &report,
+		result: make(chan *termscript.Result, 1)}
+	r.ctx, r.cancel = context.WithCancel(context.Background())
+	r.abort, r.cancelAbort = context.WithCancel(context.Background())
+	r.result <- &termscript.Result{}
+
+	if err := r.finish(); err != nil {
+		t.Fatal(err)
+	}
+
+	if watch.String() != "\x1b>\x1b[?1l\x1b[r\x1b[m" || report.String() != "%GOVAX-I-SCRIPTEND, script x.script ended, 0 failures\n" {
+		t.Errorf("watched %q, reported %q", watch.String(), report.String())
 	}
 }

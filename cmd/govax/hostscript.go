@@ -8,6 +8,7 @@ import (
 	"os/signal"
 	"runtime"
 	"syscall"
+	"time"
 
 	"github.com/tucats/gopackages/app-cli/cli"
 	"github.com/tucats/govax/internal/termscript"
@@ -234,18 +235,35 @@ func runHostScript(params []string, hostOut io.Writer) error {
 
 	r.host = host
 
-	// An interrupt or a termination stops the script, which hangs the
-	// program up, rather than leaving it running without its terminal.
-	signals := make(chan os.Signal, 1)
+	// An interrupt, a termination, or a hang-up is the operator's stop:
+	// the first ends the script, and its CLEANUP and the connection's
+	// DISCONNECT run, which leave the program as it should be left (a
+	// simh VAX shut down, its disks closed); a second stops them too and
+	// hangs the program up. A second that comes within sameSignal of the
+	// first is the same one delivered twice, as a wrapper that forwards a
+	// signal to its process group delivers it.
+	signals := make(chan os.Signal, 2)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 
 	defer signal.Stop(signals)
 
 	go func() {
-		select {
-		case <-signals:
-			r.cancel()
-		case <-r.ctx.Done():
+		var first time.Time
+
+		for {
+			select {
+			case <-signals:
+				switch {
+				case first.IsZero():
+					first = time.Now()
+
+					r.stop()
+				case time.Since(first) >= sameSignal:
+					r.stop()
+				}
+			case <-r.abort.Done():
+				return
+			}
 		}
 	}()
 

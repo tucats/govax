@@ -325,7 +325,7 @@ func TestExpandErrors(t *testing.T) {
 		{"no END", "IF \"a\" EQ \"a\"\nNOTE \"x\"\n", nil, "", "TEST", 1,
 			"the IF block has no END IF"},
 		{"END alone", "END\n", nil, "", "TEST", 1,
-			"END must be followed by the block it ends: CASE, FOR, IF, PROCEDURE, RECOVER, REPEAT, SETUP, or WAIT"},
+			"END must be followed by the block it ends: CASE, CLEANUP, FOR, IF, PROCEDURE, RECOVER, REPEAT, SETUP, or WAIT"},
 		{"END with nothing open", "END FOR\n", nil, "", "TEST", 1,
 			"END FOR, but no FOR block is open"},
 		{"stray ELSE", "NOTE \"x\"\nELSE\n", nil, "", "TEST", 2,

@@ -82,8 +82,13 @@ type Options struct {
 
 	// Context, if set, stops the script when it is done (Ctrl/C at the
 	// operator's terminal): the statement running fails as stopped by the
-	// operator, and Run ends.
+	// operator, and the script's statements end. CLEANUP and the
+	// connection's DISCONNECT still run (ends.go).
 	Context context.Context
+
+	// Abort, if set, stops CLEANUP and DISCONNECT when it is done too:
+	// the operator's second stop, after which the run hangs up.
+	Abort context.Context
 
 	// Passwords, if set, holds the passwords TYPE PASSWORD types
 	// (login.go): the accounts Script.Passwords names.
@@ -1386,12 +1391,13 @@ func (sc *Script) Run(s *Session) *Result {
 
 	s.connection = sc.Connection
 
-	if s.connect() {
+	started := s.connect()
+	if started {
 		s.loggedIn = sc.loggedIn
 		(&runner{sc: sc, s: s}).all()
 	}
 
-	s.disconnect()
+	s.end(sc, started)
 
 	return s.Finish()
 }
@@ -1416,8 +1422,9 @@ func (s *Session) connect() bool {
 }
 
 // disconnect runs the connection's DISCONNECT block, if there is one,
-// once the script has ended, unless the session has ended or the operator
-// stopped the script. The script's watches are dropped first: what
+// once the script and its CLEANUP have ended (Session.end), unless the
+// session has ended or the operator's second stop came (s.ctx is then
+// Options.Abort). The script's watches are dropped first: what
 // DISCONNECT expects (a console's prompt, say) may be what the script
 // watched for.
 func (s *Session) disconnect() {

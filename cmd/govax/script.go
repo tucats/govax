@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/tucats/gopackages/app-cli/cli"
 	"github.com/tucats/govax/internal/console"
@@ -194,8 +195,14 @@ type scriptRun struct {
 	watch  io.Writer
 	crlf   bool // report is a raw terminal: lines end with CR LF
 
-	ctx    context.Context
-	cancel context.CancelFunc
+	// ctx stops the script's statements (the operator's first stop), and
+	// abort its CLEANUP and the connection's DISCONNECT too (the second);
+	// stops counts the stops (stop).
+	ctx         context.Context
+	cancel      context.CancelFunc
+	abort       context.Context
+	cancelAbort context.CancelFunc
+	stops       atomic.Int32
 
 	// answers has a value for each Return the operator presses (a
 	// PAUSE's answer); nil when no one can answer.
@@ -298,6 +305,7 @@ func loadScript(name, output, target string, choice caseChoice, cf *termscript.C
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
+	abort, cancelAbort := context.WithCancel(context.Background())
 
 	r := &scriptRun{
 		name:        name,
@@ -307,6 +315,8 @@ func loadScript(name, output, target string, choice caseChoice, cf *termscript.C
 		report:      hostOut,
 		ctx:         ctx,
 		cancel:      cancel,
+		abort:       abort,
+		cancelAbort: cancelAbort,
 		result:      make(chan *termscript.Result, 1),
 		passwords:   passwords,
 	}
@@ -351,6 +361,11 @@ func parseScriptText(name, src, target string, cf *termscript.ConnectionFile) (*
 		var se *termscript.SyntaxError
 		if errors.As(err, &se) {
 			return nil, scriptFailure(vmserrors.Wrap(vmserrors.GOVAX_SCRIPTSYNTAX, vmserrors.Reason(se.Reason), se.Script, se.Line))
+		}
+
+		var re *termscript.RequirementError
+		if errors.As(err, &re) {
+			return nil, scriptFailure(vmserrors.Wrap(vmserrors.GOVAX_SCRIPTREQ, vmserrors.Reason(re.Reason), re.Script, re.Line))
 		}
 
 		return nil, scriptFailure(err)
@@ -408,6 +423,7 @@ func (r *scriptRun) startWith(t termscript.Terminal) {
 		Watch:    r.watch,
 		Operator: scriptOperator{r},
 		Context:  r.ctx,
+		Abort:    r.abort,
 	}
 
 	if r.passwords != nil {
@@ -466,6 +482,7 @@ func (r *scriptRun) end() error {
 	}
 
 	r.cancel()
+	r.cancelAbort()
 
 	if r.passwords != nil {
 		r.passwords.Forget()
@@ -473,6 +490,12 @@ func (r *scriptRun) end() error {
 
 	if r.restoreInput != nil {
 		r.restoreInput()
+	}
+
+	// The operator's terminal, which watched the session, is put back
+	// in the modes a program may have left it in (Decision 9).
+	if r.watch != nil {
+		_, _ = io.WriteString(r.watch, terminalReset)
 	}
 
 	_ = r.capture.Flush()
@@ -513,8 +536,28 @@ func (r *scriptRun) say(text string) {
 	_, _ = io.WriteString(r.report, text)
 }
 
+// terminalReset puts a terminal back as a program may have left it:
+// the keypad numeric (ESC >), the cursor keys' normal mode (ESC [?1l),
+// the scrolling region the whole screen (ESC [r), and no character
+// attributes (ESC [m).
+const terminalReset = "\x1b>\x1b[?1l\x1b[r\x1b[m"
+
+// stop is the operator's stop: Ctrl/C, or a signal the run takes as one.
+// The first ends the script's statements, and its CLEANUP and the
+// connection's DISCONNECT then run; the second stops them too, and the
+// run hangs up (docs/planning/PHASE-177 - connections.md, Decision 9).
+func (r *scriptRun) stop() {
+	if r.stops.Add(1) == 1 {
+		r.cancel()
+
+		return
+	}
+
+	r.cancelAbort()
+}
+
 // readOperator reads the operator's keys when standard input is a
-// terminal, raw: Ctrl/C stops the script, Return answers a PAUSE. Other
+// terminal, raw: Ctrl/C stops the script (stop), Return answers a PAUSE. Other
 // keys are ignored; the session gets none of them.
 func (r *scriptRun) readOperator() {
 	fd := int(os.Stdin.Fd())
@@ -548,7 +591,7 @@ func (r *scriptRun) readOperator() {
 			for _, b := range buf[:n] {
 				switch b {
 				case 0x03:
-					r.cancel()
+					r.stop()
 				case '\r', '\n':
 					select {
 					case r.answers <- struct{}{}:
