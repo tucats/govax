@@ -45,6 +45,13 @@ type processOutput struct {
 
 	// file is the file the image made, kept until its rundown.
 	file *outputFile
+
+	// failure is the status of the last open of the name that failed in a
+	// process with no terminal, 0 after one that succeeded: with no
+	// terminal for the line to go to instead, LIB$PUT_OUTPUT returns it
+	// (putRecord), as VMS 7.1's did for an /OUTPUT name too long for the
+	// volume (docs/planning/PHASE-174 - RUN process.md, D06A's RMS$_FNM).
+	failure uint32
 }
 
 // putRecordFile writes record to out's file when its name translates to
@@ -97,6 +104,8 @@ func (env *Environment) openRecordFile(out *processOutput) *outputFile {
 
 	loc, err := env.Session.Locate(spec, false)
 	if err != nil {
+		env.noteOpenFailure(out, spec, err)
+
 		return nil
 	}
 
@@ -109,13 +118,25 @@ func (env *Environment) openRecordFile(out *processOutput) *outputFile {
 	}
 
 	if err != nil {
+		env.noteOpenFailure(out, spec, err)
+
 		return nil
 	}
 
 	closeOutputFile(out)
 	out.file = &outputFile{spec: spec, file: file}
+	out.failure = 0
 
 	return out.file
+}
+
+// noteOpenFailure keeps, in a process with no terminal, the status of
+// err, the failed open or creation of out's file spec, as RMS reads it
+// (rms.Session.Condition: RMS$_FNM for a bad name, RMS$_PRV, ...).
+func (env *Environment) noteOpenFailure(out *processOutput, spec string, err error) {
+	if env.noTerminal {
+		out.failure = env.Session.Condition(err, spec, "", true).Status
+	}
 }
 
 // closeOutputFile closes out's file, if it has one.

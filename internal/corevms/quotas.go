@@ -106,6 +106,9 @@ var quotasByCode = func() map[uint32]*quotaRule {
 // (cpuLimit).
 var pqlCPULM = vmsdef.Symbols["PQL$_CPULM"]
 
+// pqlWSDEFAULT is the default working set's code (resolveQuotas).
+var pqlWSDEFAULT = vmsdef.Symbols["PQL$_WSDEFAULT"]
+
 // resolveQuotas works out a new process's quotas from creator's and the
 // quota list items, by the three steps above: a value for each PQL$_
 // code, and how much CPU time to take out of the creator's limit.
@@ -142,8 +145,16 @@ func resolveQuotas(sg *Sysgen, creator *Process, items []QuotaItem, detached, in
 			continue
 		}
 
+		// A default working set given isn't held to the creator's: it is
+		// held only to the new process's own working-set quota
+		// (applyQuotas). VMS 7.1 gave DFWSCNT 1004 for /WORKING_SET=1000
+		// from a creator whose default was 512 and that lacked DETACH,
+		// detached and as a subprocess (docs/planning/PHASE-174 - RUN
+		// process.md, D27, S29, T02). One not given is still held to the
+		// creator's (unconfirmed: the probe's creator's default was the
+		// PQL default).
 		v := max(values[code], rule.min)
-		if !independent {
+		if !independent && !(code == pqlWSDEFAULT && given[code]) {
 			v = min(v, *rule.field(creator))
 		}
 

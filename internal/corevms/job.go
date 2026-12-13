@@ -217,3 +217,26 @@ func (sys *System) leaveJob(env *Environment) {
 		owner.Process.SubprocessCount--
 	}
 }
+
+// DetachedProcesses is how many detached processes a program or RUN
+// (Process) made run now for username: masters of jobs of their own that
+// are no login (not interactive, not batch), process 1 aside. MAXDETACH
+// limits them (CreateProcess); a single-user govax's end tells them
+// (username "" counts every user's).
+func (sys *System) DetachedProcesses(username string) int {
+	n := 0
+
+	for _, env := range sys.Processes() {
+		p := env.Process
+		if env.Deleted || p.Owner != 0 || p.Job == nil || p.Job.Class != JobDetached ||
+			p.Job.controller || env.isProcessOne() {
+			continue
+		}
+
+		if username == "" || p.Username == username {
+			n++
+		}
+	}
+
+	return n
+}

@@ -32,6 +32,7 @@ import (
 	"github.com/tucats/govax/internal/hostprint"
 	"github.com/tucats/govax/internal/respath"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 	"golang.org/x/term"
 )
@@ -626,8 +627,10 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	}
 
 	// Ending with batch jobs still executing, and no terminal to ask at
-	// (a one-shot command, input from a pipe), says so and ends them.
-	if c.ExecutingJobs() > 0 {
+	// (a one-shot command, input from a pipe), says so and ends them;
+	// detached processes still there are named as stopping too. The
+	// driven terminal's loop has said so already, as it ended.
+	if driven == nil || c.ExecutingJobs() > 0 {
 		confirmEnd(c, nil, out)
 	}
 
@@ -665,6 +668,8 @@ func consoleHistoryStore(c *console.Console, username string, in io.Reader) hist
 func confirmEnd(c *console.Console, ask func(question string) (string, bool), out io.Writer) bool {
 	n := c.ExecutingJobs()
 	if n == 0 {
+		detachedNotice(c, out)
+
 		return true
 	}
 
@@ -690,8 +695,19 @@ func confirmEnd(c *console.Console, ask func(question string) (string, bool), ou
 	}
 
 	fmt.Fprintln(out, "%"+vmserrors.New(vmserrors.GOVAX_JOBSENDED, requeued, ended).Error())
+	detachedNotice(c, out)
 
 	return true
+}
+
+// detachedNotice says, as govax ends, how many detached processes end
+// with it, if any (docs/planning/PHASE-174 - RUN process.md, Decision
+// 15): on VMS they would outlive the logout, so the user is told, but
+// not asked, so that a script or --script run isn't held up.
+func detachedNotice(c *console.Console, out io.Writer) {
+	if n := c.DetachedProcesses(); n > 0 {
+		fmt.Fprintln(out, "%"+vmsdef.FormatMessage(vmsdef.GovaxDetached, n))
+	}
 }
 
 // modeHistory is the history file of a prompt's mode, beside console,

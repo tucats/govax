@@ -52,6 +52,7 @@ import (
 var (
 	ssUnsupported = vmsdef.Symbols["SS$_UNSUPPORTED"]
 	ssIvQuotaL    = vmsdef.Symbols["SS$_IVQUOTAL"]
+	ssExPrcLm     = vmsdef.Symbols["SS$_EXPRCLM"]
 )
 
 // maxEquivalenceLength is the longest image, input, output, or error
@@ -321,6 +322,9 @@ func (env *Environment) canWriteLongword(addr uint32) bool {
 //   - SS$_IVQUOTAL: a quota code $PQLDEF doesn't define.
 //   - SS$_NOPRIV: the creator lacks a privilege the request needs
 //     (checkCreatePrivileges).
+//   - SS$_EXPRCLM: a detached process would be one more than the user's
+//     MAXDETACH allows (DetachedProcesses), the creator without DETACH
+//     and CMKRNL.
 //   - SS$_DUPLNAM: another process in the new process's UIC group has
 //     Name.
 //   - SS$_EXQUOTA: the job already has as many subprocesses as its
@@ -383,6 +387,15 @@ func (env *Environment) CreateProcess(req CreateRequest) (*Environment, uint32) 
 		if st := env.checkCreatePrivileges(req, uic, detached); st != 0 {
 			return nil, st
 		}
+	}
+
+	// A user's detached processes are limited to its MAXDETACH (0 for no
+	// limit), unless the creator has DETACH or CMKRNL (the phase doc's
+	// Decision 10): those alive now, not its interactive and batch jobs,
+	// nor its subprocesses (VMS 7.1, T06).
+	if detached && !req.jobController && creator.LastLogin.MaxDetach != 0 &&
+		!env.holdsPrivilege(ruleCreprcMaxDetach) && env.System.DetachedProcesses(creator.Username) >= int(creator.LastLogin.MaxDetach) {
+		return nil, ssExPrcLm
 	}
 
 	// A subprocess's name is qualified by its creator's group, a
@@ -515,9 +528,10 @@ func (env *Environment) CreateProcess(req CreateRequest) (*Environment, uint32) 
 		pri = creator.BasePriority
 	}
 
-	// The authorized priority is the creator's, or the base priority if
-	// that is higher (VMS 7.1 reported 6 for a child created at 6).
-	p.BasePriority, p.Priority, p.AuthorizedPriority = pri, pri, max(creator.AuthorizedPriority, pri)
+	// The authorized priority is the base priority: VMS 7.1 reported 6
+	// for a child created at 6, and 2 for RUN/DETACHED/PRIORITY=2 from a
+	// creator at 4 (docs/planning/PHASE-174 - RUN process.md, D14).
+	p.BasePriority, p.Priority, p.AuthorizedPriority = pri, pri, pri
 
 	if err := env.sched.SetBasePriority(handle(child), int(pri)); err == nil {
 		env.requestReschedule()
@@ -538,7 +552,10 @@ func (env *Environment) CreateProcess(req CreateRequest) (*Environment, uint32) 
 //     (PRC$M_NETWRK);
 //   - NETMBX too, for a network process;
 //   - PSWAPM to disable swapping (PRC$M_PSWAPM), and NOACNT to disable
-//     accounting (PRC$M_NOACNT).
+//     accounting (PRC$M_NOACNT);
+//   - DETACH (VMS 7.1's IMPERSONATE) for a trusted process (PRC$M_TCB),
+//     as VSI's page says and VMS 7.1 refused TESTER's /TRUSTED
+//     (docs/planning/PHASE-174 - RUN process.md, A.7, 3).
 //
 // The rules for privileges and priority beyond its own (SETPRV, ALTPRI)
 // don't refuse: what's asked for is reduced instead.
@@ -552,6 +569,7 @@ func (env *Environment) checkCreatePrivileges(req CreateRequest, uic uint32, det
 		{req.Flags&prcNETWRK != 0, ruleCreprcNetwork},
 		{req.Flags&prcPSWAPM != 0, ruleCreprcPSWAPM},
 		{req.Flags&prcNOACNT != 0, ruleCreprcNOACNT},
+		{req.Flags&prcTCB != 0, ruleCreprcTrusted},
 	}
 
 	for _, c := range checks {

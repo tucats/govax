@@ -759,7 +759,7 @@ These were the plan until the probe answered A.6. Subtask 3
    `/TRUSTED`, `/ON`, `/DUMP`, and the single-user exit's notice
    (Decision 15). Tests held to DETINFO's detached reports; a
    multitest case where a user's detached process outlives the user's
-   logout.
+   logout. (done 2026-12-12)
 6. **LOGINOUT**: `/AUTHORIZE` and `/NOAUTHORIZE` (Decision 5), held to
    the probe's logs.
 7. **Scheduling and CANCEL**: the hibernate-and-recall loop in the
@@ -966,10 +966,68 @@ These were the plan until the probe answered A.6. Subtask 3
     held to the creator's. `TestRun174Messages` has RUN's refusals and
     `$STATUS`.
 
+- Subtask 5 done (2026-12-12): detached processes.
+  - `/DETACHED` and `/UIC` already made detached processes through
+    subtask 4's path. DETINFO's reports from them match VMS 7.1's (D01,
+    D02, NONAME, D06A, D06B, D07D, D11–D16B, D17–D19, D21, D26, D27) but
+    for the keys any two systems differ in and JPI$_BYTLM (below).
+  - The privileges: `$CREPRC`'s quotas above the creator's need DETACH
+    or CMKRNL (the manuals' rule, now with CMKRNL, `ruleCreprcIndependent`).
+    MAXDETACH is checked in `CreateProcess` before the name: a detached
+    process (not the job controller's) whose creator lacks DETACH and
+    CMKRNL (`ruleCreprcMaxDetach`) fails with SS$_EXPRCLM when the user
+    has MAXDETACH live detached processes (`System.DetachedProcesses`:
+    no owner, a detached job, not process 1 or the job controller).
+    `PRC$M_TCB` needs DETACH (`ruleCreprcTrusted`; TESTER's NOPRIV).
+  - Probe rules the reports showed, now govax's:
+    - JPI$_AUTHPRI is the new process's base priority, not the higher
+      of it and the creator's: D14's `/PRIORITY=2` gave AUTHPRI 2. It
+      fits Phase 45's child at 6 as well.
+    - A default working set given (`/WORKING_SET`) isn't held to the
+      creator's without DETACH, only to the new process's working-set
+      quota: D27, S29, and T02 gave DFWSCNT 1004 for 1000. One not
+      given is still held to the creator's, which SPAWN's tests (Phase
+      63) rely on; VMS's rule there is unconfirmed, since the probe's
+      creator had the PQL default.
+    - LIB$PUT_OUTPUT in a process with no terminal returns the status
+      of a SYS$OUTPUT file it couldn't make (D06A's and D06B's
+      RMS$_FNM, a name of 59 characters, more than ODS-2's 39), where a
+      process with a terminal still writes the line there instead
+      (`outfile.go`'s `noteOpenFailure`, `recdevice.go`'s `putRecord`).
+      A.7's reading of D06A ("taken") is corrected: RUN took the name,
+      and RMS refused it.
+  - Known differences, for the oracle's list and DEVIATIONS.md:
+    - JPI$_BYTLM: VMS's is the quota less 384 (LOGINOUT's less 512);
+      govax's is the quota. The cause is unknown (perhaps the buffered
+      I/O byte count charged for the image's channels).
+    - QLOW (D28, T03): VMS's process, at PQL_M's minimums, wrote no
+      report; govax's writes one, since govax charges no FILLM or
+      BYTLM for open files.
+    - `/DUMP` writes no `DETINFO.DMP` (Decision 11).
+  - `/ON` is NOSUCHNODE for this node and another (D22, D23), and a
+    detached process's fault goes to its `/ERROR` file with the
+    traceback, byte for byte VMS's (F24, F25), with or without `/DUMP`.
+  - The single-user exit (Decision 15): `cmd/govax`'s `confirmEnd`
+    writes `%GOVAX-I-DETACHED, n detached process(es) stopped` when
+    govax ends with detached processes, after any batch jobs' notice;
+    a session read from a pipe or a one-shot command says so too.
+  - Decision 9 is RUN's: only RUN's processes get no terminal
+    (`NoTerminal`). A program's `$CREPRC` of a detached process still
+    has its creator's terminal, as before, until the later phase that
+    gives `$CREPRC` RUN's logical streams.
+  - Tests: `dclshell`'s `TestRun174Detached` (the reports),
+    `TestRun174Faults` (`/ON`, F24, F25), `TestRun174Unprivileged`
+    (T01–T06 from a creator with TMPMBX and NETMBX and MAXDETACH 2:
+    NOPRIV for another UIC, `/NOSWAPPING`, `/NOACCOUNTING`, and
+    `/TRUSTED`; the priority, privileges, and quotas lowered; EXPRCLM
+    for the third detached process and not for a subprocess; a stopped
+    one no longer counted); multitest's `TestRun174Outlives` (a
+    detached process alive after its user's logout, the subprocess
+    gone); `cmd/govax`'s `TestRun_endWithDetached`.
+
 ## Where things stand
 
-- Subtasks 1–3 are done. Implementation starts with subtask 4 (RUN
-  (Process) for subprocesses) after the author's review.
-- A.7's open items (the progress log, subtask 3), for subtasks 4–6.
-- `$GETJPI`'s JPI$_STS, STS2, and MAXDETACH under govax (the progress
-  log, 2026-12-12), for subtask 5.
+- Subtasks 1–5 are done; subtask 6 (LOGINOUT) is next.
+- A.7's open items (the progress log, subtask 3), for subtask 6.
+- JPI$_BYTLM's 384 and QLOW's missing report (subtask 5), for the
+  oracle's list and DEVIATIONS.md.

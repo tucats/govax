@@ -176,3 +176,27 @@ func endWithJobs(t *testing.T) {
 		}
 	}
 }
+
+// TestRun_endWithDetached: a single-user govax ended with a detached
+// process running says it stops it, and doesn't ask
+// (docs/planning/PHASE-174 - RUN process.md, Decision 15). The process
+// waits an hour for its wakeup, so it is there at the end.
+func TestRun_endWithDetached(t *testing.T) {
+	dir := t.TempDir()
+	withAuthorizationFile(t, filepath.Join(dir, "sysuaf.json"))
+	withSystemVolume(t, systemFlags{file: filepath.Join(dir, "govax-system.dsk")})
+
+	out, err := session(t, "RUN/DETACHED/DELAY=1:00:00/PROCESS_NAME=HOLD SYS$SYSTEM:TYPE\nLOGOUT\n")
+	if err != nil {
+		t.Fatalf("run: %v\n%s", err, out)
+	}
+
+	for _, want := range []string{
+		"%RUN-S-PROC_ID, identification of created process is ",
+		"%GOVAX-I-DETACHED, 1 detached process stopped",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in:\n%s", want, out)
+		}
+	}
+}

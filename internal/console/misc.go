@@ -213,6 +213,18 @@ func (c *Console) ExecutingJobs() int {
 	return c.RTL.System.ExecutingJobs()
 }
 
+// DetachedProcesses is how many detached processes a program or RUN
+// (Process) made are running (corevms's DetachedProcesses): a
+// single-user govax's end says it stops them (docs/planning/PHASE-174 -
+// RUN process.md, Decision 15).
+func (c *Console) DetachedProcesses() int {
+	if c.RTL == nil {
+		return 0
+	}
+
+	return c.RTL.System.DetachedProcesses("")
+}
+
 // EndBatchJobs ends the batch jobs this session runs as a system's stop
 // ends them (corevms's EndSessionJobs): requeued as restarts if /RESTART,
 // else ended with JBC$_QUERESET. It returns how many of each.

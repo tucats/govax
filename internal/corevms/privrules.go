@@ -210,7 +210,12 @@ var (
 	ruleCreprcNetwork     = newRule("$CREPRC network process", "NETMBX", "SSRM $CREPRC")
 	ruleCreprcPSWAPM      = newRule("$CREPRC PRC$M_PSWAPM", "PSWAPM", "SSRM $CREPRC; probe 220, 221")
 	ruleCreprcNOACNT      = newRule("$CREPRC PRC$M_NOACNT", "ACNT", "SSRM $CREPRC; probe 222, 223")
-	ruleCreprcIndependent = newRule("$CREPRC detached quotas of its own", "DETACH", "SSRM $CREPRC")
+	ruleCreprcIndependent = newRule("$CREPRC detached quotas of its own", "DETACH CMKRNL",
+		"SSRM $CREPRC; DCL Dictionary RUN (Process); run174 Q01, Q02", anyOf)
+	ruleCreprcMaxDetach = newRule("$CREPRC detached past the user's MAXDETACH", "DETACH CMKRNL",
+		"DCL Dictionary RUN (Process); run174 T06", anyOf)
+	ruleCreprcTrusted = newRule("$CREPRC PRC$M_TCB", "DETACH",
+		"VSI $CREPRC; run174 T04")
 	ruleCreprcPrivileges  = newRule("$CREPRC privileges beyond the creator's", "SETPRV",
 		"SSRM $CREPRC; probe 207 to 211")
 	ruleCreprcHigherPriority = newRule("$CREPRC base priority above the creator's", "ALTPRI",
@@ -394,6 +399,7 @@ var serviceRules = func() map[string][]*PrivilegeRule {
 		"SYS$CREPRC": {
 			ruleCreprcOtherUIC, ruleCreprcBatchNetwork, ruleCreprcNetwork, ruleCreprcPSWAPM,
 			ruleCreprcNOACNT, ruleCreprcIndependent, ruleCreprcPrivileges, ruleCreprcHigherPriority,
+			ruleCreprcMaxDetach, ruleCreprcTrusted,
 		},
 
 		"SYS$SETPRV": {ruleSetprvUnauthorized},

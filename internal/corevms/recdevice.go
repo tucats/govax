@@ -387,6 +387,10 @@ func (env *Environment) putRecord(out *processOutput, record string, async bool)
 	device, st := env.deviceName(out.name)
 	if st != 0 || env.isFileDevice(device) {
 		if !env.putRecordFile(out, record) {
+			if env.noTerminal && out.failure != 0 {
+				return out.failure, nil
+			}
+
 			env.writeConsole(string(env.terminalText([]byte(record), ' ')))
 			env.countIO(false)
 		}
