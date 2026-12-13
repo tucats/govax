@@ -22,13 +22,13 @@
 ! script runs unchanged on both: TestEDT172Milestone runs it at govax
 ! with no rewriting of its waits.
 !
-! Run it against simh's VAX, from the repository root:
-!
-!     govax script --command "vax <your simh .ini>" \
+! Run it against simh's VAX, from the repository root, by a connection
+! (your copy of the library's simh.connection, Phase 177):
+!     govax script --connection simh \
 !         --output milestone.out testdata/edt172/milestone.script
 !
-! At the INTERACT, boot VMS (or find it at DCL), log in as SYSTEM, and at
-! the "$ " prompt press Ctrl/\. As the EDT
+! govax asks for SYSTEM's password, the connection boots VMS, and
+! LOGIN logs in. As the EDT
 ! probes did, a failed wait is noted and the case goes on (SET FAILURE
 ! CONTINUE): on the VAX a wait that fails is often the finding. So the
 ! script has no RECOVER. The WATCH stops the run if simh's own prompt
@@ -43,12 +43,12 @@ SET FAILURE CONTINUE
 ! faster. govax's terminal takes them as they come.
 IF TARGET VMS
     SET KEYDELAY 50
-    INTERACT "Boot VMS (or find it at DCL), log in as SYSTEM, then at the $ prompt"
+END IF
+! LOGIN: at the VAX, the login (the password asked for as the run starts);
+! at govax, whose console the boot logs in, a wait for DCL's first prompt.
+LOGIN SYSTEM
+IF TARGET VMS
     WATCH "sim> " STOP
-ELSE
-    ! govax boots: its first DCL prompt. (At the VAX, the INTERACT
-    ! hands back at the prompt, already seen, so no SYNC there.)
-    SYNC "<NUL>$ " TIMEOUT 60
 END IF
 
 CASE S01 "the terminal and the directory"

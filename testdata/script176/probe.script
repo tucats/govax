@@ -6,15 +6,15 @@ INCLUDE "edt.inc"
 
 SET TIMEOUT 20
 
-! At VMS, the operator logs in, and a halted VAX stops the run. At
-! govax, the script waits for DCL's first prompt after the boot. (At
-! VMS the INTERACT hands back at a prompt already seen, so a SYNC there
-! would wait for another.)
+! LOGIN SYSTEM logs in. At VMS it types the login dialog, with the
+! password govax asked for when the run started, and a halted VAX
+! stops the run. At govax, whose console the boot logs in as SYSTEM,
+! it waits for DCL's first prompt. Either way the session is at DCL's
+! prompt after it, logged in as SYSTEM.
+!
+LOGIN SYSTEM
 IF TARGET VMS
-    INTERACT "Log in, then at the $ prompt press Ctrl/\"
     WATCH "sim> " STOP
-ELSE
-    SYNC "<NUL>$ " TIMEOUT 60
 END IF
 
 SETUP

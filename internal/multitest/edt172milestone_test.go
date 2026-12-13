@@ -601,7 +601,10 @@ type edt172Typed1 struct{ label, text string }
 
 // edt172Typing is a script's statements that type keys (TYPE, KEY, SEND,
 // and each line of a TYPE FILE) or take a picture (SCREEN), expanded for
-// target, in order.
+// target, in order. At GOVAX it is loaded as at govax's console, logged
+// in as SYSTEM. A LOGIN's statements are passed over: the login is the
+// connection's business, which the old scripts left to the operator at
+// an INTERACT (docs/planning/PHASE-177 - connections.md, subtask 8).
 func edt172Typing(t *testing.T, path, target string) []edt172Typed1 {
 	t.Helper()
 
@@ -610,15 +613,33 @@ func edt172Typing(t *testing.T, path, target string) []edt172Typed1 {
 		t.Fatal(err)
 	}
 
-	sc, err := termscript.ParseWith(path, string(src), termscript.LoadOptions{Target: target})
+	opts := termscript.LoadOptions{Target: target}
+	if target == termscript.TargetGovax {
+		opts.Console = "SYSTEM"
+	}
+
+	sc, err := termscript.ParseWith(path, string(src), opts)
 	if err != nil {
 		t.Fatalf("%s: %v", path, err)
 	}
 
-	var out []edt172Typed1
+	var (
+		out   []edt172Typed1
+		login string // the label of the LOGIN whose statements these are
+	)
 
 	for _, st := range sc.Statements {
 		word, rest, _ := strings.Cut(st.Text, " ")
+
+		if word == "LOGIN" {
+			login = st.Label + "."
+
+			continue
+		}
+
+		if login != "" && strings.HasPrefix(st.Label, login) {
+			continue
+		}
 
 		switch {
 		case word == "TYPE" && strings.HasPrefix(rest, "FILE "):

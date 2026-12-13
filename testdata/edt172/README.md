@@ -20,18 +20,25 @@ simh VAX: `edt172.capture`, `edt172p.capture`, and `edt172f.capture`.
 
 ## Running it
 
-From the repository root, with the simh VAX's `.ini`, run the scripts
-in the new style (the old ones still run, and type the same keys):
+From the repository root, by a connection to the simh VAX (your copy
+of the built-in `simh.connection`, in the `connections` directory of
+your profile's root; USERS-GUIDE.md's chapter 14), run the scripts in
+the new style:
 
 ```sh
-govax script --command "vax <your simh .ini>" \
+govax script --connection simh \
     --output milestone.out testdata/edt172/milestone.script
-govax script --command "vax <your simh .ini>" \
+govax script --connection simh \
     --output probe.out testdata/edt172/probe.script
 ```
 
-At each INTERACT, boot VMS (or find it at DCL), log in as SYSTEM, and
-press Ctrl/\ at the `$ ` prompt. Then copy each `.out` to
+govax asks for SYSTEM's password before each run; the connection boots
+VMS, the script's `LOGIN SYSTEM` logs in (Phase 177), and the
+connection shuts VMS down at the end. Without a connection of your own,
+the built-in `manual` one hands you the keyboard to reach VMS's
+`Username:` prompt and to leave it. The old scripts (`edt172.script`,
+...) are the ones the records were made by, and still run with
+`--command`, an INTERACT asking you to log in. Then copy each `.out` to
 `testdata/edt172/vax/` as `edt172.capture` and `edt172p.capture` (the
 captures keep the old scripts' names, which the oracles read). Git
 ignores `*.out`. Each script makes its own files in

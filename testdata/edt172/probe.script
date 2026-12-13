@@ -7,13 +7,13 @@
 ! wait; where EDT's prompt is the probe's question (SET PROMPT), or a
 ! command may not end at the "*" prompt, a step is TYPE and SYNC QUIET.
 !
-! Run it against simh's VAX, from the repository root:
-!
-!     govax script --command "vax <your simh .ini>" \
+! Run it against simh's VAX, from the repository root, by a connection
+! (your copy of the library's simh.connection, Phase 177):
+!     govax script --connection simh \
 !         --output probe.out testdata/edt172/probe.script
 !
-! At the INTERACT, boot VMS (or find it at DCL), log in as SYSTEM, and at
-! the "$ " prompt press Ctrl/\. A failed wait is noted and the case goes
+! govax asks for SYSTEM's password, the connection boots VMS, and
+! LOGIN logs in. A failed wait is noted and the case goes
 ! on (SET FAILURE CONTINUE), as in milestone.script.
 INCLUDE "edt.inc"
 INCLUDE "edt172.inc"
@@ -25,12 +25,12 @@ SET FAILURE CONTINUE
 ! faster. govax's terminal takes them as they come.
 IF TARGET VMS
     SET KEYDELAY 50
-    INTERACT "Boot VMS (or find it at DCL), log in as SYSTEM, then at the $ prompt"
+END IF
+! LOGIN: at the VAX, the login (the password asked for as the run starts);
+! at govax, whose console the boot logs in, a wait for DCL's first prompt.
+LOGIN SYSTEM
+IF TARGET VMS
     WATCH "sim> " STOP
-ELSE
-    ! govax boots: its first DCL prompt. (At the VAX, the INTERACT
-    ! hands back at the prompt, already seen, so no SYNC there.)
-    SYNC "<NUL>$ " TIMEOUT 60
 END IF
 
 CASE S01 "the terminal, the directory, and the files: SHORT.TXT, and BIG.TXT of 200 lines, line 100 long"

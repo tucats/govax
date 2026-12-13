@@ -12,10 +12,12 @@
 ! Here the file attaches the disks and stops at sim> without booting;
 ! CONNECT boots, answers the console's >>> prompt if it asks for the
 ! boot device, and waits for the startup's end: the SYSTEM job's
-! accounting lines. VMS's console then waits for a Return before it
-! asks for a user name, which a script's LOGIN types (vms.inc's
-! dialog). Change the paths, and the device, to yours; a configuration
-! file that boots by itself needs only the last two WAITs.
+! accounting lines (not "Username:", which the startup's audit messages
+! hold too). VMS's console then waits for a Return before it asks for
+! a user name, which a script's LOGIN types (vms.inc's dialog). Change
+! the paths, and the device, to yours; with a configuration file that
+! boots by itself, CONNECT is only its SET, its last two WAITs, and the
+! SYNC QUIET.
 !
 ! DISCONNECT logs in as SYSTEM if the session isn't (from wherever it
 ! stands: logged out, or as another account), goes back to DCL's
@@ -38,7 +40,10 @@ CONNECTION simh
     ! Ctrl/E stops the VAX at sim>: only this file may type it.
     FORBID KEY CTRL/E
 
+    ! simh's console drops keys typed faster than 50 ms apart. A delay
+    ! set here holds for the script too, until it sets another.
     CONNECT
+        SET KEYDELAY 50
         WAIT "sim> " TIMEOUT 30
         TYPE "BOOT CPU"
         WAIT FIRST TIMEOUT 600
@@ -52,6 +57,7 @@ CONNECTION simh
     END CONNECT
 
     DISCONNECT
+        SET KEYDELAY 50
         LOGIN SYSTEM
         DCL_INTERRUPT
         TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""

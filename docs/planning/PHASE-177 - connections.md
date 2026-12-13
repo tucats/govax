@@ -729,11 +729,44 @@ not. **(Confirmed 2026-12-13.)**
     `TestScriptRun_stops`, `TestScriptRun_endResets`. `TestExpandErrors`
     knows END CLEANUP.
 
+- Subtask 8, the worked example, its first part (2026-12-13; the runs
+  on the simh VAX wait for the author):
+  - **The scripts open with LOGIN**: testdata/edt172's scripts in Phase
+    176's style (`milestone.script`, `probe.script`, `formfeed.script`)
+    and script176's `probe.script` (chapter 14.4's, its quotation and
+    notes updated). Each keeps its line count, so no label moves: `SET
+    KEYDELAY 50` under IF TARGET VMS, then `LOGIN SYSTEM`, then the
+    WATCH under IF TARGET VMS; their headers and READMEs say to run them
+    by a connection (`--connection simh`, or `manual`). The Phase 172
+    scripts the records were made by (`edt172.script`, ...) stay as
+    they ran. `TestEDT172NewStyle` loads the new ones at GOVAX as at
+    govax's console, and passes over a LOGIN's statements (the old
+    scripts left the login to an INTERACT); the milestone, the probes,
+    and the tutorial run with LOGIN at govax unchanged otherwise.
+  - **The library's simh connection**: its CONNECT and DISCONNECT set a
+    50 ms key delay (simh's console drops faster keys, conn177 typed
+    with it; the delay holds for the script too), and a comment says
+    why CONNECT doesn't wait for `Username:`: the startup's audit
+    messages hold `Username:                 SYSTEM` (every record's
+    line 117 or 118), which the old CONNECT's wait would have met.
+  - **The author's connection**, drafted from the records for their
+    simh (`vax8600` with `vax.conf`, which boots by itself): CONNECT
+    is the key delay and the waits for the startup job's accounting,
+    DISCONNECT the library's. `--check` takes it with milestone.script
+    and script176's probe.
+
 ## Where things stand
 
-- Next: subtask 8, the worked example (needs the author for the simh
-  run); the parts that don't (edt172's scripts and script176's probe
-  opening with LOGIN) can be done first.
+- Next, needing the author: subtask 8's runs. The author's connection
+  file in `~/.govax/default_root/connections/simh.connection` (the
+  draft, or the library's copied and changed), then
+  `govax script --connection simh --output milestone.out
+  testdata/edt172/milestone.script` end to end (the password asked,
+  the boot, LOGIN, the cases, the shutdown, simh's EXIT), and
+  script176's `probe.script` through `manual` (`govax script
+  probe.script`: the keyboard handed over to reach `Username:` and at
+  the end). Then subtask 10, the hands-on check.
+- Subtask 9, the documentation, needs no one and goes first.
 - For subtask 9: USERS-GUIDE.md's chapter 14 has none of LOGIN, LOGOUT,
   TYPE PASSWORD, FAIL, vms.inc, SCRIPTPWD, REQUIRES, CLEANUP, SCRIPTREQ,
   or the two-stage stop yet (its library table lacks vms.inc's rows).

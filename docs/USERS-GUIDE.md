@@ -11957,15 +11957,15 @@ INCLUDE "edt.inc"
 
 SET TIMEOUT 20
 
-! At VMS, the operator logs in, and a halted VAX stops the run. At
-! govax, the script waits for DCL's first prompt after the boot. (At
-! VMS the INTERACT hands back at a prompt already seen, so a SYNC there
-! would wait for another.)
+! LOGIN SYSTEM logs in. At VMS it types the login dialog, with the
+! password govax asked for when the run started, and a halted VAX
+! stops the run. At govax, whose console the boot logs in as SYSTEM,
+! it waits for DCL's first prompt. Either way the session is at DCL's
+! prompt after it, logged in as SYSTEM.
+!
+LOGIN SYSTEM
 IF TARGET VMS
-    INTERACT "Log in, then at the $ prompt press Ctrl/\"
     WATCH "sim> " STOP
-ELSE
-    SYNC "<NUL>$ " TIMEOUT 60
 END IF
 
 SETUP
@@ -11999,12 +11999,16 @@ CASE P04 "the case after a recovery runs"
 END CASE
 ```
 
+- `LOGIN SYSTEM` puts the session at DCL's prompt, logged in as SYSTEM,
+  wherever the script runs (14.11). At VMS it types VMS's login dialog,
+  with SYSTEM's password, which govax asks you for, unechoed, before
+  the run starts and never writes anywhere; at govax's console, which
+  the boot logs in, it waits for DCL's first prompt.
 - `IF TARGET VMS` is decided when loading: at a host program the target
-  is VMS, at govax's console GOVAX. At VMS the script can't log in for
-  you, so `INTERACT` hands you the keyboard until you press Ctrl/\.
-  `WATCH "sim> " STOP` watches the output from then on for simh's own
-  prompt, which means the VAX has halted, and stops the run at once
-  rather than after every wait has timed out.
+  is VMS, at govax's console GOVAX. `WATCH "sim> " STOP` watches the
+  output from then on for simh's own prompt, which means the VAX has
+  halted, and stops the run at once rather than after every wait has
+  timed out.
 - `SETUP` runs once, just before the first case that runs, whichever
   cases are chosen: it is where the state every case needs is made.
 - `RECOVER` runs when a failure has ended a case, to bring the session
