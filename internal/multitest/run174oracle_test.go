@@ -202,9 +202,10 @@ func run174Add(r *oracleReplay, c oracleCase) {
 		r.ids = append(r.ids, "")
 		r.l.KeysWhen(r.due(len(r.ids)-1, r.waits, 0, false), r.keys(wait))
 
-		// The next keys wait for the prompt after it: the machine is idle
-		// during the WAIT, and keys typed then would be type-ahead.
-		r.waits, r.sleep = []oracleStep{{op: "WAIT", text: "\n$ "}}, 0
+		// The next keys wait for the prompt after it, as DCL writes it:
+		// the machine is idle during the WAIT, and keys typed then would
+		// be type-ahead.
+		r.waits, r.sleep = []oracleStep{{op: "WAIT", text: "\x00$ "}}, 0
 	}
 
 	r.add(part)

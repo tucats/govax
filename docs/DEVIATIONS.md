@@ -3110,7 +3110,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **Ctrl/T's MEM=** is the working set's pages, the process's own and global (SHOW SYSTEM's
     Pages; unconfirmed which of VMS's counts it is). Its time is cut to the second, its image
     the file name upper-cased. The line's redisplay of a typed line has no NUL fill after its
-    carriage return (VMS 7.1 wrote `\r\0$ `). Ctrl/T at a multiuser console works as at any
+    carriage return (VMS 7.1 wrote `\r\0$ `). *(Resolved in Phase 177: the prompt redisplayed
+    is the one written, `\r\0$ `.)* Ctrl/T at a multiuser console works as at any
     session's terminal; in single-user govax it does nothing (the host reads the keys).
     *(Resolved in Phase 152: the single-user console is driven, and Ctrl/T works there
     too.)*
@@ -4136,24 +4137,20 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **exit has no streams to flush.** govax's DECC$SHR has no stdio streams or
     vfork, so DECC$EXIT goes straight to SYS$EXIT after mapping the status.
 
-### [Phase 176] DCL's prompt and an output line's carriage return at a terminal
+### [Phase 177] DCL's prompt and records at a terminal: what is left
 
-- **Where**: the terminal driver's prompt and record output (`internal/corevms`'s
-  terminal writes, `internal/ttline`); found by `internal/termscript`'s built-in
-  library (`library/dcl.inc`), whose DCL procedure waits for `"<NUL>$ "`. The
-  phase is `docs/planning/PHASE-176 - script language.md`, subtask 7.
-- **What**: in every VMS session govax's probes recorded (`testdata/*/vax/*.raw`),
-  DCL's prompt reaches the terminal as `\r\0$ ` (after the CR LF ending the line
-  before), and a line of a command's output starts with a CR: `MK\r\n\rENDMARK\r\n\r\0$ `.
-  govax writes `$ ` after the CR LF, with no CR or NUL, and starts an output line
-  with no CR. On a terminal that knows when DCL reads (govax's `--script`,
-  multitest) nothing depends on it, since SYNC there waits for the read. On one
-  that doesn't (a host program reaching govax over SSH, Phase 177's connections),
-  dcl.inc's `"<NUL>$ "` would never be met on govax. This is Phase 166's "DCL's
-  prompt after EDT" seen whole (the CR LF before the prompt is the same bytes),
-  which Phase 172 listed as kept, since then only the EDT oracles saw it and
-  they normalize it; a blind script is a reason to reopen it. The fix (the prompt's
-  NUL fill and the records' leading CR as VMS's driver writes them) changes the
-  bytes every console oracle compares, so it is deferred to a phase that can
-  take that on, at the latest Phase 177, before a script reaches govax blind.
-  Ctrl/T's redisplay (Phase 162's entry) is the same NUL.
+- **Where**: `internal/corevms`'s driven terminal (`driven.go`'s `promptText`, `outq.go`'s
+  `format` and `cursorState`); `docs/planning/PHASE-177 - connections.md`, subtask 3, which
+  resolved the Phase 176 entry (now in DEVIATIONS-RESOLVED.md).
+- **What**: the rules govax follows were read from the probes' records; these parts differ
+  from VMS, or no record settles them:
+  - **DCL's recall** (Ctrl/B, Up) wrote `\x02\r\x1b[K\0\0\0$ ` on VMS 7.1, three NULs before
+    the prompt (testdata/tt143); govax's driver writes its stored prompt again, one NUL.
+  - **The debugger's prompt** came after CR LF and eight NULs (`\r\n\0\0\0\0\0\0\0\0DBG> `,
+    testdata/mu151); govax writes `DBG> ` as it is, with no fill.
+  - **Unconfirmed**: that a `$QIO` write without carriage control after a line read gets the
+    owed CR, as a record does (every record seen was RMS's); that INQUIRE's, READ/PROMPT's,
+    and the front end's questions are written as RMS's prompts (a CR first), as DCL's parameter
+    prompts and HELP's `Topic?` were; that DCL's continuation prompt `_$ ` has the NUL as `$ `
+    does; and the prompt after one of govax's console messages (DEBUG traces), which end with a
+    bare CR: govax writes LF, CR, and the prompt.

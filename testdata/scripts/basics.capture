@@ -1,15 +1,15 @@
 # script basics.script started
 | %SYSTEM-S-INIT, Kernel initialized
 |
-: <CR>$<SP>
+: <CR><NUL>$<SP>
 # 9 SYNC "<NUL>$ "
 # 10 SET FAILURE CONTINUE
 # 11 TYPE "WRITE SYS$OUTPUT ""HELLO, WORLD"""
 | WRITE SYS$OUTPUT "HELLO, WORLD"
-: HELLO
-# 12 WAIT "<LF>HELLO"
+: <CR>HELLO
+# 12 WAIT "<CR>HELLO"
 | , WORLD
-: $<SP>
+: <CR><NUL>$<SP>
 # 13 SYNC "<NUL>$ "
 # 14 EXPECT "HELLO, WORLD"
 # 15 EXPECT "GOODBYE"
@@ -17,12 +17,12 @@
 # 16 NOTE "a note goes in the capture"
 # 17 TYPE "X = 6 * 7"
 | X = 6 * 7
-: $<SP>
+: <CR><NUL>$<SP>
 # 18 SYNC "<NUL>$ "
 # 19 TYPE "WRITE SYS$OUTPUT X"
 | WRITE SYS$OUTPUT X
-| 42
-: $<SP>
+| <CR>42
+: <CR><NUL>$<SP>
 # 20 SYNC "<NUL>$ "
 # 21 EXPECT "42"
 # script basics.script ended, 1 failure

@@ -348,7 +348,7 @@ not. **(Confirmed 2026-12-13.)**
    the login, its README, and its record under `vax/`. Its answers go
    into Decisions 7 and 11 and dcl.inc's comments (the two unconfirmed
    prompts). Needs the author.
-3. **DCL's prompt and output lines** (Decision 10): the rules from the
+3. **DCL's prompt and output lines** (Decision 10; done 2026-12-13): the rules from the
    records, the terminal driver's prompt and record writes, every
    expected output, chapter 14's quotations and its Appendix C line,
    DEVIATIONS.md's entry resolved.
@@ -448,16 +448,60 @@ not. **(Confirmed 2026-12-13.)**
     back to DCL, `MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0`, wait
     for `SHUTDOWN COMPLETE`, wait for `sim> ` (Ctrl/E only if it doesn't
     come), `EXIT`, `Goodbye`, the end.
-  - **A hang-up kills simh at once** (V3.12-2 by hand; the probe's
-    V4.0-0 assumed alike), with no chance to close its disk files, so
+  - **A hang-up kills simh at once** (V3.12-2 by hand, and V4.0-0,
+    the probe's, seen by the author afterwards: `sim> zsh: hangup`), with no chance to close its disk files, so
     DISCONNECT is the only clean end and Decision 9's order (DISCONNECT,
     then the hang-up only if it fails) matters.
   - Ctrl/Y and Ctrl/C at DCL echo as govax already does, the NUL apart.
 
+- Subtask 3, DCL's prompt and output lines (done 2026-12-13): govax's
+  driven terminal (the console, multitest, `--script`, SSH lines; a
+  stream terminal is untouched) writes a read's prompt and the records
+  after it as the records show VMS's driver and RMS writing them.
+  - **The rules**, from the records (A.3, conn177, tt143, mu151, edt166,
+    pwd153): a prompt starts with CR when the row is at the left margin
+    (`\rSYSMAN> `, `\r_To: `, `\rTopic? `, `\rUsername: `), with CR LF
+    when it isn't (EDT's leave, `...[24H\r\x1b>` then `\r\n\0$ `), and
+    with nothing after a notice's blank row (`<ESC>8\r\n\r\n\0$ `) or
+    a CR just written (EDT's QUIT, `\x1b>\r` then `\0$ `); DCL's own
+    prompt, the command read's, has the NUL after that (`\r\0$ `); a
+    `$QIO` read's prompt, SET PASSWORD's `Old password: `, and REQUEST's
+    `REQUEST - Message? ` are written as given. A line read that Return
+    ends leaves a CR owed, paid at the head of the next write unless it
+    starts with one, so a command's first line is `\rENDMARK` and
+    `Exit\r\n\r\0$ ` follows an image's end. "At the left margin" is
+    VMS's driver column: a CR or a formatted newline closes the row, a
+    printable or a formatted escape sequence opens it, a raw LF leaves it.
+  - **The code**: `outq.go`'s `cursorState` (`open`, `crOwed`, `bare`)
+    and `format`; `driven.go`'s `promptText`, the prompt stored with its
+    CR so Ctrl/R, a broadcast's refresh, and Ctrl/T write it again as VMS
+    does; `TerminalReadOptions`' `Command` and `PlainPrompt`, which DCL
+    sets through `dclshell`'s `PromptKind` (the command level and Ctrl/Y's,
+    REQUEST's, the debugger's, the password reads).
+  - **A bug found**: the escape parser took `B` in `ESC ) B` (an
+    intermediate byte, then the final) for a printable; fixed
+    (`TestFormat`'s "intermediate character").
+  - **Tests**: `TestFormatOwedCR`, `TestDriven_promptText`,
+    `TestDriven_owedCR`; every expectation that held govax's old bytes
+    (corevms, multitest's transcripts, which now drop NULs as CRs,
+    sshline, cmd/govax's pty tests); `testdata/scripts`' and
+    `testdata/script165`'s captures, edited by hand by these rules and
+    checked against the run; the EDT oracles' stale entries (edt169c's
+    C07 picture 11, edt171's C11) gone, and Phase 166's normalizing of
+    "DCL's prompt after EDT" with them.
+  - **Docs**: USERS-GUIDE.md's chapter 14 (the quotations, `<CR>` and
+    `<NUL>` explained, 14.7, Appendix C's line gone);
+    VAX-VMS-INTERNALS.md's paragraph on a prompt's bytes; the Phase 176
+    entry moved to DEVIATIONS-RESOLVED.md. What is left (recall's three
+    NULs, DBG>'s eight, and four unconfirmed choices) is DEVIATIONS.md's
+    new "[Phase 177] DCL's prompt and records at a terminal" entry.
+
 ## Where things stand
 
-- Next: subtask 3, DCL's prompt and output lines as VMS writes them
-  (Decision 10), its rules from the records, conn177's among them.
+- Next: subtask 4, credentials (Decision 5, `internal/credential`).
+- Open from subtask 3: DEVIATIONS.md's "[Phase 177] DCL's prompt and
+  records at a terminal" (recall's NULs, DBG>'s fill, four unconfirmed
+  choices).
 - Candidates noted, not planned: several terminals in one script; LOGIN
   of a second account at govax's console from a script; a telnet client
   inside govax; a password store between runs (the keychain).

@@ -227,7 +227,7 @@ func TestRequestCancel(t *testing.T) {
 
 	a.Press("\x03")
 	a.TypeWhen(func() bool { return strings.HasSuffix(a.RawOutput(), "REQUEST - Message? ") }, "more text")
-	a.TypeWhen(func() bool { return strings.Contains(a.RawOutput(), "more text\r\n%OPCOM-S-OPRNOTIF") }, "\x03")
+	a.TypeWhen(func() bool { return strings.Contains(a.RawOutput(), "more text\r\n\r%OPCOM-S-OPRNOTIF") }, "\x03")
 	a.TypeWhen(func() bool { return strings.Count(a.RawOutput(), "REQUEST - Message? ") == 2 }, "\x1a")
 
 	if err := s.RunUntil(func() bool { return strings.Contains(a.Transcript(), "Request 1 was canceled") }); err != nil {

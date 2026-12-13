@@ -353,15 +353,24 @@ func (c *Interpreter) terminalOut() io.Writer {
 // process's terminal, as it reads its commands (subcli.go's
 // readTerminal).
 func (c *Interpreter) readTerminal(prompt string) (string, bool) {
+	return c.readTerminalAs(prompt, PromptLine)
+}
+
+// readTerminalAs is readTerminal with kind saying how a driven terminal
+// writes the prompt (PromptKind): DCL's own at the Ctrl/Y level, as it is
+// for REQUEST's question, which VMS's REQUEST asked with a $QIO's prompt
+// (testdata/opr150).
+func (c *Interpreter) readTerminalAs(prompt string, kind PromptKind) (string, bool) {
 	if cli := c.subCLI; cli != nil {
-		return cli.readTerminal(prompt)
+		return cli.readTerminalAs(prompt, kind)
 	}
 
 	// A driven console's driver writes the prompt and edits the line,
 	// with no recall but the reply's own line (drivenread.go). SET
 	// TERMINAL/NOECHO is the terminal's own characteristic there.
 	if c.consoleDriven() {
-		line, ok, _ := c.readDriven(prompt, corevms.TerminalReadOptions{}, false)
+		opts := corevms.TerminalReadOptions{Command: kind == PromptCommand, PlainPrompt: kind == PromptPlain}
+		line, ok, _ := c.readDriven(prompt, opts, false)
 
 		return line, ok
 	}

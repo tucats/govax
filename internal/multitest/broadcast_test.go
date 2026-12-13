@@ -122,7 +122,7 @@ func TestBroadcastMidLine(t *testing.T) {
 	}
 
 	raw := b.RawOutput()
-	if want := "\"half\r\n\r\nnews for all\r\n$ WRITE SYS$OUTPUT \"half"; !strings.Contains(raw, want) {
+	if want := "\"half\r\n\r\nnews for all\r\n\r\x00$ WRITE SYS$OUTPUT \"half"; !strings.Contains(raw, want) {
 		t.Errorf("BOB's terminal: want %q in %q", want, raw)
 	}
 

@@ -143,7 +143,7 @@ func TestLineRunScript(t *testing.T) {
 		t.Fatalf("%v\n%s", r.Failures, r.Capture)
 	}
 
-	if !strings.Contains(r.Capture, "| HI ALICE") || !strings.Contains(r.Capture, "logged out at") {
+	if !strings.Contains(r.Capture, "| <CR>HI ALICE") || !strings.Contains(r.Capture, "logged out at") {
 		t.Errorf("capture:\n%s", r.Capture)
 	}
 }
@@ -269,8 +269,8 @@ WAIT END
 		t.Fatal(err)
 	}
 
-	changed := strings.Replace(string(data), "| ONE", "| TWO", 1)
-	if err := termscript.CompareCapture(r.Capture, changed); err == nil || !strings.Contains(err.Error(), "- | TWO\n") {
+	changed := strings.Replace(string(data), "| <CR>ONE", "| <CR>TWO", 1)
+	if err := termscript.CompareCapture(r.Capture, changed); err == nil || !strings.Contains(err.Error(), "- | <CR>TWO\n") {
 		t.Errorf("a changed line not caught: %v", err)
 	}
 }
@@ -356,7 +356,7 @@ SYNC "<NUL>$ "
 		t.Errorf("the captures differ:\n%s\n---\n%s", captures[0], captures[1])
 	}
 
-	for _, want := range []string{`# 3.2 TYPE "beta <LT>gamma>"`, "| alpha\n| beta <LT>gamma>\n"} {
+	for _, want := range []string{`# 3.2 TYPE "beta <LT>gamma>"`, "| <CR>alpha\n| beta <LT>gamma>\n"} {
 		if !strings.Contains(captures[0], want) {
 			t.Errorf("capture lacks %q:\n%s", want, captures[0])
 		}

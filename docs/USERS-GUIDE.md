@@ -11767,12 +11767,12 @@ The capture is beside the script, as `first.out`
 lines:
 
 ```text
-: <CR>$<SP>
+: <CR><NUL>$<SP>
 # 3 SYNC "<NUL>$ " TIMEOUT 60
 # 4 TYPE "WRITE SYS$OUTPUT ""HELLO FROM A SCRIPT"""
 | WRITE SYS$OUTPUT "HELLO FROM A SCRIPT"
-| HELLO FROM A SCRIPT
-: $<SP>
+| <CR>HELLO FROM A SCRIPT
+: <CR><NUL>$<SP>
 # 5 SYNC "<NUL>$ "
 # 6 EXPECT "HELLO FROM A SCRIPT"
 # script first.script ended, 0 failures
@@ -11782,8 +11782,10 @@ Lines starting `#` are the script's: each statement with its line
 number, where it happened in the output. The others are the output:
 `|` for a line the session ended, `:` for one the capture broke (here,
 because the next statement came). `<SP>` is a space at a line's end,
-written so that an editor can't strip it. [14.9](#149-the-capture) has
-the whole format.
+written so that an editor can't strip it. `<CR>` and `<NUL>` are a
+carriage return and a NUL: DCL writes its prompt after both, and the
+first line of a command's output after a carriage return, as VMS's DCL
+does. [14.9](#149-the-capture) has the whole format.
 
 If a check fails, govax says which line and why, and its exit status
 is 1. Change the EXPECT to `"GOODBYE"` and run it again:
@@ -11838,8 +11840,8 @@ The capture marks each case's start and its end with the outcome:
 # 12 CASE A02 "a symbol that was never set"
 # 13 TYPE "SHOW SYMBOL NOSUCH"
 | SHOW SYMBOL NOSUCH
-| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
-: $<SP>
+| <CR>%DCL-W-UNDSYM, undefined symbol - check validity and spelling
+: <CR><NUL>$<SP>
 # 14 SYNC "<NUL>$ "
 # 15 EXPECT "NOSUCH = "
 # FAILED at line 15: "NOSUCH = " not in the output
@@ -12029,7 +12031,7 @@ runs:
 : <ESC>7<ESC>[7m Interrupt <ESC>[m
 | <ESC>8
 |
-: $<SP>
+: <NUL>$<SP>
 # 26.2 SYNC "<NUL>$ " TIMEOUT 60
 # 27 END RECOVER
 # 44 END CASE P03 recovered
@@ -12367,8 +12369,8 @@ Why the prompts are what they are:
   prompt.) The NUL is DCL's own: VMS puts it before a prompt SET
   PROMPT gives too, so a script that changes the prompt gives the new
   one as PROMPT with the NUL (`PROMPT "<NUL>GO> "`); a utility's prompt
-  has none. govax's own prompt has no NUL (Appendix C), which
-  doesn't matter at its console, where SYNC waits for DCL's read.
+  has none. govax writes its prompts as VMS does, at its console and
+  over SSH alike, so the same waits serve both.
 - **EDT's is `<CR>*`, not `*`.** SHOW BUFFER marks the current buffer
   with `*`, and a line of text may hold one; the prompt's `*` comes right
   after a carriage return, while a `*` that begins a line of output comes
@@ -13732,10 +13734,6 @@ elsewhere in this guide:
   files. It can read a save set that is stored as 512-byte records,
   which VMS can't. This is useful for save sets downloaded from web
   sites.
-- At a terminal, DCL's prompt isn't preceded by the carriage return
-  and NUL that VMS writes, and a line of a command's output doesn't
-  begin with a carriage return. A terminal script at govax's console
-  doesn't depend on this (section 14.7).
 - The console has commands that VMS DCL doesn't have
   (`INITIALIZE/MEMORY`, `DEBUG` without an image, ...) and lacks some
   commands that VMS has (section 7).

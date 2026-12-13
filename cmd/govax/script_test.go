@@ -102,7 +102,7 @@ WAIT END
 	}
 
 	for _, want := range []string{
-		"# 4 TYPE \"WRITE SYS$OUTPUT \"\"HELLO\"\"\"\n| WRITE SYS$OUTPUT \"HELLO\"\n| HELLO\n: $<SP>\n# 5 WAIT INPUT\n",
+		"# 4 TYPE \"WRITE SYS$OUTPUT \"\"HELLO\"\"\"\n| WRITE SYS$OUTPUT \"HELLO\"\n| <CR>HELLO\n: <CR><NUL>$<SP>\n# 5 WAIT INPUT\n",
 		"# 8 TYPE \"LOGOUT\"\n| LOGOUT\n",
 		"# script " + path + " ended, 0 failures\n",
 	} {
@@ -262,7 +262,7 @@ WAIT END
 	}
 
 	capture := readCapture(t, strings.TrimSuffix(path, ".script")+".out")
-	if !strings.Contains(capture, "| BBB\n") || strings.Contains(capture, "AAA") || !strings.Contains(capture, "# 2 CASE A skipped\n") {
+	if !strings.Contains(capture, "| <CR>BBB\n") || strings.Contains(capture, "AAA") || !strings.Contains(capture, "# 2 CASE A skipped\n") {
 		t.Errorf("capture:\n%s", capture)
 	}
 }

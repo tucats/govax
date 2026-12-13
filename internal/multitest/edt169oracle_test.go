@@ -73,9 +73,8 @@ var edt169Theirs = map[string]map[int]string{
 	// C07's -L within a wrapped line scrolled three rows, not the rule's
 	// one (Decision 2, unexplained).
 	"edt169c C07": {
-		6:  "-L within a wrapped line: VMS scrolled three rows, the rule one (Decision 2, unexplained)",
-		7:  "the window picture 6 left",
-		11: "the window picture 6 left",
+		6: "-L within a wrapped line: VMS scrolled three rows, the rule one (Decision 2, unexplained)",
+		7: "the window picture 6 left",
 	},
 }
 

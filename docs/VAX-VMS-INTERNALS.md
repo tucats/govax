@@ -3196,6 +3196,18 @@ reads of a terminal are served in the order that they were made, as the
 VMS terminal driver queues them. The prompt of a read is written when its
 turn comes. A read of one terminal never waits behind a read of another.
 
+The bytes are VMS's. A line read's prompt, as RMS writes one, comes after
+a carriage return, or after a carriage return and a line feed when VMS's
+driver would have the cursor away from the left margin. DCL's own prompt
+has a NUL after that carriage return, so the terminal sees `\r\0$ `. A
+`$QIO` read's prompt goes out as the program gave it. A line read that
+ends its row (Return, or Ctrl/Z) leaves a carriage return owed, which
+starts the next formatted write: the first line of a command's output
+reaches the terminal as `\r` and the text (`corevms/driven.go`'s
+`promptText`, `outq.go`'s `cursorState`). A script that cannot see when
+DCL reads, such as one reaching govax over SSH, can therefore wait for
+DCL's prompt by its bytes, as it would at VMS.
+
 A `$QIO` read that must wait does not make the `$QIO` wait. The read joins
 the queue, and the program continues. Before each scheduling choice, the
 scheduler looks at every terminal that has reads (`serviceTerminals`).

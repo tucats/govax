@@ -43,6 +43,7 @@ func TestFormat(t *testing.T) {
 		{"wrap", "0123456789ab", 0, wrap, "0123456789\r\nab", 2},
 		{"no wrap", "0123456789ab", 0, outFormat{width: 10}, "0123456789ab", 12},
 		{"escape sequence", "\x1b[1mab\x1b7c", 0, wrap, "\x1b[1mab\x1b7c", 3},
+		{"intermediate character", "\x1b)Bab", 0, wrap, "\x1b)Bab", 2},
 		{"UTF-8", "é€", 0, wrap, "é€", 2},
 		{"backspace", "ab\bc", 0, wrap, "ab\bc", 2},
 		{"bell", "a\ab", 0, wrap, "a\ab", 2},
@@ -60,6 +61,54 @@ func TestFormat(t *testing.T) {
 	_, st := format([]byte("ab\x1b["), cursorState{}, wrap)
 	if _, st = format([]byte("2Jc"), st, wrap); st.col != 3 {
 		t.Errorf("a split sequence: column %d, want 3", st.col)
+	}
+}
+
+// TestFormatOwedCR: the carriage return a line read's end leaves owed
+// (cursorState.crOwed) starts the next formatted write, unless that
+// starts with its own, as VMS wrote "MK\r\n\rENDMARK" and
+// "\r\n\r\nDirectory" (testdata/exit175, ana163); an unformatted write
+// leaves it owed, as SET TERMINAL's did ("\x1b[?3h\x1b>\r%DELETE").
+// Formatted, an escape sequence opens the row, as VMS's driver counts
+// it (EDT's leaving sequence); unformatted, it doesn't.
+func TestFormatOwedCR(t *testing.T) {
+	cases := []struct {
+		name, in, want string
+		f              outFormat
+		owed, open     bool
+	}{
+		{"a line", "ENDMARK\n", "\rENDMARK\r\n", outFormat{}, false, false},
+		{"a blank line first", "\nDirectory\n", "\r\nDirectory\r\n", outFormat{}, false, false},
+		{"cursor addressing first", "\x1b[5;10HMIDDLE", "\r\x1b[5;10HMIDDLE", outFormat{}, false, true},
+		{"raw escape sequences", "\x1b[?3h\x1b>", "\x1b[?3h\x1b>", outFormat{raw: true}, true, false},
+		{"its own CR", "\rX", "\rX", outFormat{}, false, true},
+		{"raw", "X", "X", outFormat{raw: true}, true, true},
+	}
+
+	for _, c := range cases {
+		out, st := format([]byte(c.in), cursorState{crOwed: true}, c.f)
+		if string(out) != c.want || st.crOwed != c.owed || st.open != c.open {
+			t.Errorf("%s: %q, owed %v, open %v; want %q, owed %v, open %v", c.name, out, st.crOwed, st.open, c.want, c.owed, c.open)
+		}
+	}
+
+	// VMS's driver's column: a carriage return closes the row, and a
+	// formatted escape sequence after it opens it again.
+	for _, c := range []struct {
+		in   string
+		f    outFormat
+		open bool
+	}{
+		{"22:21\r", outFormat{}, false},
+		{"22:21\r\x1b[c", outFormat{}, true},
+		{"\r\x1b>", outFormat{}, true},
+		{"\x1b>\r", outFormat{}, false},
+		{"\r\x1b>", outFormat{raw: true}, false},
+		{"ab\n", outFormat{raw: true}, true},
+	} {
+		if _, st := format([]byte(c.in), cursorState{}, c.f); st.open != c.open {
+			t.Errorf("%q (raw %v): open %v, want %v", c.in, c.f.raw, st.open, c.open)
+		}
 	}
 }
 
@@ -462,7 +511,7 @@ func TestOutput_twoTerminals(t *testing.T) {
 
 	<-done
 
-	if got := other.TakeOutput(); got != "> line\r\n" {
+	if got := other.TakeOutput(); got != "\r> line\r\n" {
 		t.Errorf("TTA1's output %q", got)
 	}
 

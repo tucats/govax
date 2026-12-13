@@ -1,31 +1,31 @@
 # script flow.script started
 | %SYSTEM-S-INIT, Kernel initialized
 |
-: <CR>$<SP>
+: <CR><NUL>$<SP>
 # 8 SYNC "<NUL>$ "
 # 9 TYPE "WRITE SYS$OUTPUT ""VERSION "", 6+1, ""."", 2+1"
 | WRITE SYS$OUTPUT "VERSION ", 6+1, ".", 2+1
-: VERSION 7.3
+: <CR>VERSION 7.3
 # 10 WAIT MATCH "VERSION (\d+)\.(\d+)" INTO ver
 |
-: $<SP>
+: <CR><NUL>$<SP>
 # 11 SYNC "<NUL>$ "
 # 12 TYPE "WRITE SYS$OUTPUT ""MAJOR <$ver>, MINOR <$ver.2>"""
 | WRITE SYS$OUTPUT "MAJOR 7, MINOR 3"
-| MAJOR 7, MINOR 3
-: $<SP>
+| <CR>MAJOR 7, MINOR 3
+: <CR><NUL>$<SP>
 # 13 SYNC "<NUL>$ "
 # 14 WAIT "NEVER" TIMEOUT 0.1 ELSE NOTE "NEVER didn't come, so the ELSE ran"
 # not met at line 14: "NEVER" not seen within 0.1 seconds, so its ELSE runs
 # 14 NOTE "NEVER didn't come, so the ELSE ran"
 # 15 TYPE "INQUIRE ANSWER ""SECOND"""
 | INQUIRE ANSWER "SECOND"
-: SECOND:<SP>
+: <CR>SECOND:<SP>
 # 16 WAIT FIRST TIMEOUT 10
 # 19 WHEN "SECOND: "
 # 20 TYPE "YES"
 | YES
-: $<SP>
+: <CR><NUL>$<SP>
 # 21 SYNC "<NUL>$ "
 # 23 WAIT FIRST TIMEOUT 0.1
 # not met at line 23: "THIRD" not seen within 0.1 seconds, so WHEN TIMEOUT runs

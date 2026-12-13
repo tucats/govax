@@ -96,16 +96,39 @@ func (c *Interpreter) consoleKeyRoute(key byte) bool {
 // terminal: DCL's ($ and its continuation), the debugger's, the
 // interactive assembler's, or a question of the front end's. recall is
 // the prompt's recall buffer, oldest first, and initial the line's
-// starting text (a command RECALL put back). ok is false at Ctrl/Z, and
-// when the terminal has hung up (TerminalHungUp tells which).
-func (c *Interpreter) ReadPrompt(prompt string, recall []string, initial string) (line string, ok bool) {
+// starting text (a command RECALL put back). kind says how the prompt
+// is written (corevms.TerminalReadOptions): PromptCommand for DCL's,
+// PromptPlain for the debugger's, PromptLine for any other. ok is false
+// at Ctrl/Z, and when the terminal has hung up (TerminalHungUp tells
+// which).
+func (c *Interpreter) ReadPrompt(prompt string, recall []string, initial string, kind PromptKind) (line string, ok bool) {
 	c.driven.atPrompt.Store(true)
 	defer c.driven.atPrompt.Store(false)
 
-	line, ok, _ = c.readDriven(prompt, corevms.TerminalReadOptions{Recall: recall, Initial: initial}, true)
+	opts := corevms.TerminalReadOptions{
+		Recall: recall, Initial: initial,
+		Command: kind == PromptCommand, PlainPrompt: kind == PromptPlain,
+	}
+
+	line, ok, _ = c.readDriven(prompt, opts, true)
 
 	return line, ok
 }
+
+// PromptKind is how ReadPrompt's prompt is written on a driven terminal.
+type PromptKind int
+
+const (
+	// PromptLine is a line read's prompt, after a carriage return: the
+	// interactive assembler's, a question of the front end's.
+	PromptLine PromptKind = iota
+
+	// PromptCommand is DCL's, with a NUL before it as VMS's DCL writes it.
+	PromptCommand
+
+	// PromptPlain is written as it is: the debugger's.
+	PromptPlain
+)
 
 // TerminalHungUp reports whether process 1's terminal has hung up: the
 // end of the host's input.

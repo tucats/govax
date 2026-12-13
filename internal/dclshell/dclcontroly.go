@@ -677,7 +677,7 @@ func (c *Interpreter) readControlY(prompt *controlYPrompt, level *commandLevel) 
 			ask = "_" + ask
 		}
 
-		line, ok := c.readTerminal(ask)
+		line, ok := c.readTerminalAs(ask, PromptCommand)
 		if !ok {
 			if c.machine.Engine != nil && isAttentionKey(c.machine.Engine.PendingAttention()) {
 				c.forgetAttention()

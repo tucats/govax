@@ -90,6 +90,6 @@ The run passed all six cases, the author logging in at both INTERACTs.
   8185DAD3 (BRB 8185DAD3)`, `sim> `), so no Ctrl/E was needed; `EXIT`
   at `sim>` answers `Goodbye` and simh ends.
 - **SIGHUP, by hand:** simh (V3.12-2, the `vax` on the author's path) at
-  `sim>` ended at once (`zsh: hangup vax`). The probe's own simh was
-  V4.0-0 (`VAX 8600 simulator`, started by the author's `.conf`); that
-  it ends the same way on SIGHUP is assumed, not seen.
+  `sim>` ended at once (`zsh: hangup vax`). The probe's own simh,
+  V4.0-0 (`VAX 8600 simulator`), did the same when the author ran it
+  again by hand on 2026-12-13 (`zsh: hangup .../vax8600`).

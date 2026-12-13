@@ -141,10 +141,12 @@ func edt172Typed(t *testing.T, capture, name string) string {
 		t.Fatalf("the capture of TYPE %s: %v", name, err)
 	}
 
+	// The first line comes after a CR, as the first line of a command's
+	// output does, and DCL's prompt after the last.
 	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
 	_, text, _ = strings.Cut(text, "TYPE "+name+"\n")
 
-	return strings.TrimSuffix(text, "$ ")
+	return strings.TrimSuffix(strings.TrimPrefix(text, "\r"), "\r\x00$ ")
 }
 
 // edt172Compare holds govax's part of the capture to VMS's, case by case.

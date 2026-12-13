@@ -2911,3 +2911,34 @@ widened."
   stream, RHB 0 leaving the record whole as before. The indirect `$OPEN` of an indexed (or
   relative, unconfirmed) file's entry is RMS$_ORG. `dclshr`'s `TestTypeOpenFile`, and the oracles
   under `TestTypeImageOracles`.
+
+### [Phase 176, resolved] DCL's prompt and an output line's carriage return at a terminal
+
+- **Where**: the terminal driver's prompt and record output (`internal/corevms`'s
+  terminal writes, `internal/ttline`); found by `internal/termscript`'s built-in
+  library (`library/dcl.inc`), whose DCL procedure waits for `"<NUL>$ "`. The
+  phase is `docs/planning/PHASE-176 - script language.md`, subtask 7.
+- **What**: in every VMS session govax's probes recorded (`testdata/*/vax/*.raw`),
+  DCL's prompt reaches the terminal as `\r\0$ ` (after the CR LF ending the line
+  before), and a line of a command's output starts with a CR: `MK\r\n\rENDMARK\r\n\r\0$ `.
+  govax writes `$ ` after the CR LF, with no CR or NUL, and starts an output line
+  with no CR. On a terminal that knows when DCL reads (govax's `--script`,
+  multitest) nothing depends on it, since SYNC there waits for the read. On one
+  that doesn't (a host program reaching govax over SSH, Phase 177's connections),
+  dcl.inc's `"<NUL>$ "` would never be met on govax. This is Phase 166's "DCL's
+  prompt after EDT" seen whole (the CR LF before the prompt is the same bytes),
+  which Phase 172 listed as kept, since then only the EDT oracles saw it and
+  they normalize it; a blind script is a reason to reopen it. The fix (the prompt's
+  NUL fill and the records' leading CR as VMS's driver writes them) changes the
+  bytes every console oracle compares, so it is deferred to a phase that can
+  take that on, at the latest Phase 177, before a script reaches govax blind.
+  Ctrl/T's redisplay (Phase 162's entry) is the same NUL.
+- **Status**: resolved in Phase 177, subtask 3 (`docs/planning/PHASE-177 - connections.md`).
+  A driven terminal writes a line read's prompt after a carriage return, or after CR LF when
+  VMS's driver would have the cursor away from the left margin (a CR resets its column; an
+  escape sequence in a formatted write counts as printing), and DCL's command prompt with a NUL
+  before it; a line read that ends its row owes the next formatted write a leading CR
+  (`corevms`'s `promptText` and `cursorState`). `$QIO` prompts, SET PASSWORD's and REQUEST's,
+  and the debugger's are written as they are. Every capture and byte comparison of a terminal
+  line was brought to the new bytes, and the EDT oracles' "DCL's prompt after EDT"
+  normalizing went. What is left is the Phase 177 entry in DEVIATIONS.md.

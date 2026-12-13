@@ -105,12 +105,19 @@ func startPTYCommand(t *testing.T, cmd *exec.Cmd) *ptyGovax {
 	return g
 }
 
-// text is everything govax has written, its carriage returns taken out.
+// text is everything govax has written, its carriage returns and NULs
+// taken out: a NUL is fill, which a terminal shows as nothing (DCL's
+// prompt has one, as VMS's DCL writes it).
 func (g *ptyGovax) text() string {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 
-	return strings.ReplaceAll(g.output.String(), "\r", "")
+	return ptyText(g.output.String())
+}
+
+// ptyText is out without its carriage returns and NULs (ptyGovax.text).
+func ptyText(out string) string {
+	return strings.NewReplacer("\r", "", "\x00", "").Replace(out)
 }
 
 // expect waits, 30 seconds at most, for want in what govax writes after
@@ -122,7 +129,7 @@ func (g *ptyGovax) expect(want string) {
 
 	for time.Now().Before(deadline) {
 		g.mu.Lock()
-		out := strings.ReplaceAll(g.output.String(), "\r", "")
+		out := ptyText(g.output.String())
 		g.mu.Unlock()
 
 		if g.seen <= len(out) {

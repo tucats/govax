@@ -121,7 +121,7 @@ func TestScriptTerminalWaitInput(t *testing.T) {
 		t.Errorf("output grew after WAIT INPUT held:\n%q", o.afterSettle[len(o.afterWait):])
 	}
 
-	if !strings.Contains(o.afterWait, "LINE 1000\r\n") || !strings.HasSuffix(o.afterWait, "AFTER\r\n$ ") {
+	if !strings.Contains(o.afterWait, "LINE 1000\r\n") || !strings.HasSuffix(o.afterWait, "AFTER\r\n\r\x00$ ") {
 		tail := o.afterWait[max(0, len(o.afterWait)-200):]
 		t.Errorf("when WAIT INPUT held, the output ended:\n%q", tail)
 	}

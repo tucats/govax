@@ -6,60 +6,60 @@
 # 11 SAY "A symbol, and a lexical function"
 # 12 TYPE "NAME = ""VAX"""
 | NAME = "VAX"
-: $<SP>
+: <CR><NUL>$<SP>
 # 13 WAIT INPUT
 # 14 TYPE "WRITE SYS$OUTPUT F$LENGTH(NAME), "" letters in "", NAME"
 | WRITE SYS$OUTPUT F$LENGTH(NAME), " letters in ", NAME
-: 3 letters in VAX
+: <CR>3 letters in VAX
 # 15 WAIT "3 letters in VAX"
 |
-: $<SP>
+: <CR><NUL>$<SP>
 # 16 WAIT INPUT
 # 17 SAY "Recall the assignment, and change it"
 # 18 KEY UP UP
 : <STX><CR>
-: <ESC>[K$ WRITE SYS$OUTPUT F$LENGTH(NAME), " letters in ", NAME<STX><CR>
-: <ESC>[K$ NAME = "VAX"
+: <ESC>[K<NUL>$ WRITE SYS$OUTPUT F$LENGTH(NAME), " letters in ", NAME<STX><CR>
+: <ESC>[K<NUL>$ NAME = "VAX"
 # 19 WAIT INPUT
 # 20 KEY DELETE*4
 : <BS> <BS><BS> <BS><BS> <BS><BS> <BS>
 # 21 WAIT INPUT
 # 22 TYPE "VMS"""
 | VMS"
-: $<SP>
+: <CR><NUL>$<SP>
 # 23 WAIT INPUT
 # 24 KEY UP UP
 : <STX><CR>
-: <ESC>[K$ NAME = "VMS"<STX><CR>
-: <ESC>[K$ WRITE SYS$OUTPUT F$LENGTH(NAME), " letters in ", NAME
+: <ESC>[K<NUL>$ NAME = "VMS"<STX><CR>
+: <ESC>[K<NUL>$ WRITE SYS$OUTPUT F$LENGTH(NAME), " letters in ", NAME
 # 25 WAIT INPUT
 # 26 KEY RETURN
 |
-: 3 letters in VMS
+: <CR>3 letters in VMS
 # 27 WAIT "3 letters in VMS"
 |
-: $<SP>
+: <CR><NUL>$<SP>
 # 28 WAIT INPUT
 # 29 SAY "Catch part of the output, and use it"
 # 30 TYPE "WRITE SYS$OUTPUT F$GETDVI(""TT"",""DEVNAM"")"
 | WRITE SYS$OUTPUT F$GETDVI("TT","DEVNAM")
-: _TTA0:
+: <CR>_TTA0:
 # 31 WAIT MATCH "_(TT[A-Z][0-9]+):"
 |
-: $<SP>
+: <CR><NUL>$<SP>
 # 32 WAIT INPUT
 # 33 TYPE "WRITE SYS$OUTPUT ""This terminal is <$1>"""
 | WRITE SYS$OUTPUT "This terminal is TTA0"
-| This terminal is TTA0
-: $<SP>
+| <CR>This terminal is TTA0
+: <CR><NUL>$<SP>
 # 34 WAIT INPUT
 # 35 EXPECT "This terminal is TTA0"
 # 36 SAY "A command DCL doesn't know"
 # 37 TYPE "FROBNICATE"
 | FROBNICATE
-| %DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+| <CR>%DCL-W-IVVERB, unrecognized command verb - check validity and spelling
 |  \FROBNICATE\
-: $<SP>
+: <CR><NUL>$<SP>
 # 38 WAIT INPUT
 # 39 EXPECT "%DCL-W-IVVERB"
 # 40 EXPECT SCREEN "\FROBNICATE\"

@@ -203,12 +203,14 @@ func (ss *sshSystem) dial(user, pw string, noPTY bool) (*client, error) {
 	return c, nil
 }
 
-// text is what the session has written, its returns taken out.
+// text is what the session has written, its returns and NULs taken out:
+// a NUL is fill, which a terminal shows as nothing (DCL's prompt has
+// one, as VMS's DCL writes it).
 func (c *client) text() string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	return strings.ReplaceAll(c.output.String(), "\r", "")
+	return strings.NewReplacer("\r", "", "\x00", "").Replace(c.output.String())
 }
 
 // has is a RunUntil condition: the session has written want, count

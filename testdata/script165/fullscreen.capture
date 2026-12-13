@@ -5,15 +5,15 @@
 # 111 bytes of output left out
 # 9 TYPE "MACRO ""./keypad.mar"""
 | MACRO "./keypad.mar"
-: $<SP>
+: <CR><NUL>$<SP>
 # 10 WAIT INPUT
 # 11 TYPE "LINK ""./keypad.obj"""
 | LINK "./keypad.obj"
-: $<SP>
+: <CR><NUL>$<SP>
 # 12 WAIT INPUT
 # 13 TYPE "RUN ""./keypad"""
 | RUN "./keypad"
-: <ESC>[?1h<ESC>=
+: <CR><ESC>[?1h<ESC>=
 : <ESC>[2J
 : <ESC>[1;1HKEYPAD TEST
 : <ESC>[24;1H<ESC>[7mPF4 TO EXIT<ESC>[m
@@ -68,7 +68,7 @@
 # 30 KEY PF4
 : <ESC>[r<ESC>><ESC>[?1l
 | <ESC>[24;1H
-: $<SP>
+: <CR><NUL>$<SP>
 # 31 WAIT INPUT
 # 32 EXPECT SCREEN "PF4 TO EXIT" ROW 23
 # 33 EXPECT SCREEN "$ " ROW 24

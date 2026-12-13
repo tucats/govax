@@ -1,7 +1,7 @@
 # script typefile.script started
 | %SYSTEM-S-INIT, Kernel initialized
 |
-: <CR>$<SP>
+: <CR><NUL>$<SP>
 # 8 SYNC "<NUL>$ "
 # 9 TYPE "CREATE LINES.TXT"
 | CREATE LINES.TXT
@@ -18,7 +18,7 @@
 # 12 KEY CTRL/Z
 : <ESC>7<ESC>[7m Exit <ESC>[m
 | <ESC>8
-: $<SP>
+: <CR><NUL>$<SP>
 # 13 SYNC "<NUL>$ "
 # 14 DCL_FILE "MORE.TXT" "ONE" "TWO <LT>THREE>"
 # 14.1 TYPE "CREATE MORE.TXT"
@@ -33,22 +33,22 @@
 # 14.7 KEY CTRL/Z
 : <ESC>7<ESC>[7m Exit <ESC>[m
 | <ESC>8
-: $<SP>
+: <CR><NUL>$<SP>
 # 14.8 SYNC "<NUL>$ " TIMEOUT 60
 # 15 DCL "TYPE LINES.TXT"
 # 15.1 TYPE "TYPE LINES.TXT"
 | TYPE LINES.TXT
-| alpha
+| <CR>alpha
 | beta <LT>gamma>
 |
 | last
-: $<SP>
+: <CR><NUL>$<SP>
 # 15.2 SYNC "<NUL>$ " TIMEOUT 60
 # 16 DCL "TYPE MORE.TXT"
 # 16.1 TYPE "TYPE MORE.TXT"
 | TYPE MORE.TXT
-| ONE
+| <CR>ONE
 | TWO <LT>THREE>
-: $<SP>
+: <CR><NUL>$<SP>
 # 16.2 SYNC "<NUL>$ " TIMEOUT 60
 # script typefile.script ended, 0 failures

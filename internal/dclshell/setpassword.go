@@ -233,7 +233,7 @@ func (c *Interpreter) readSecret(prompt string) (string, bool) {
 	// A driven console echoes nothing of a no-echo read, as a session's
 	// terminal doesn't (drivenread.go).
 	if c.consoleDriven() {
-		line, ok, _ := c.readDriven(prompt, corevms.TerminalReadOptions{NoEcho: true}, false)
+		line, ok, _ := c.readDriven(prompt, corevms.TerminalReadOptions{NoEcho: true, PlainPrompt: true}, false)
 		fmt.Fprintln(c.terminalOut())
 
 		return line, ok
@@ -281,7 +281,7 @@ func (cli *subprocessCLI) readSecret(prompt string) (string, bool) {
 		cli.handBack(cliYield{kind: yieldWait, err: err})
 	}
 
-	opts := corevms.TerminalReadOptions{NoEcho: true}
+	opts := corevms.TerminalReadOptions{NoEcho: true, PlainPrompt: true}
 
 	for {
 		line, ok, err := cli.env.ReadCommandLineWith(prompt, maxTerminalLine, opts)

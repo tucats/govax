@@ -80,7 +80,7 @@ func (cli *subprocessCLI) readLoginSecret(prompt string) (string, secretRead) {
 	defer func() { cli.loginRead = false }()
 
 	env := cli.env
-	opts := corevms.TerminalReadOptions{NoEcho: true}
+	opts := corevms.TerminalReadOptions{NoEcho: true, PlainPrompt: true}
 
 	for {
 		line, ok, err := env.ReadCommandLineWith(prompt, maxTerminalLine, opts)

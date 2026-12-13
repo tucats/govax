@@ -31,8 +31,8 @@ var tutorialRuns = []struct {
 		excerpt: `# 3 SYNC "<NUL>$ " TIMEOUT 60
 # 4 TYPE "WRITE SYS$OUTPUT ""HELLO FROM A SCRIPT"""
 | WRITE SYS$OUTPUT "HELLO FROM A SCRIPT"
-| HELLO FROM A SCRIPT
-: $<SP>
+| <CR>HELLO FROM A SCRIPT
+: <CR><NUL>$<SP>
 # 5 SYNC "<NUL>$ "
 # 6 EXPECT "HELLO FROM A SCRIPT"
 # script first.script ended, 0 failures
@@ -45,8 +45,8 @@ var tutorialRuns = []struct {
 		excerpt: `# 12 CASE A02 "a symbol that was never set"
 # 13 TYPE "SHOW SYMBOL NOSUCH"
 | SHOW SYMBOL NOSUCH
-| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
-: $<SP>
+| <CR>%DCL-W-UNDSYM, undefined symbol - check validity and spelling
+: <CR><NUL>$<SP>
 # 14 SYNC "<NUL>$ "
 # 15 EXPECT "NOSUCH = "
 # FAILED at line 15: "NOSUCH = " not in the output
@@ -63,8 +63,8 @@ var tutorialRuns = []struct {
 # 15.1 DCL "SHOW SYMBOL COUNT"
 # 15.1.1 TYPE "SHOW SYMBOL COUNT"
 | SHOW SYMBOL COUNT
-|   COUNT = 3   Hex = 00000003  Octal = 00000000003
-: $<SP>
+| <CR>  COUNT = 3   Hex = 00000003  Octal = 00000000003
+: <CR><NUL>$<SP>
 # 15.1.2 SYNC "<NUL>$ " TIMEOUT 60
 # 15.2 EXPECT "COUNT = 3"
 `,
@@ -85,7 +85,7 @@ var tutorialRuns = []struct {
 : <ESC>7<ESC>[7m Interrupt <ESC>[m
 | <ESC>8
 |
-: $<SP>
+: <NUL>$<SP>
 # 26.2 SYNC "<NUL>$ " TIMEOUT 60
 # 27 END RECOVER
 # 44 END CASE P03 recovered

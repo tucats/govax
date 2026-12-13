@@ -78,10 +78,6 @@ var edt171Pending = map[string]string{}
 // edt171PicturesTheirs are the screen cases whose pictures differ from
 // VMS's for a reason, by picture (0 for any), as edt170Theirs.
 var edt171PicturesTheirs = map[string]map[int]string{
-	// After Ctrl/Z, VMS's line mode prompt came as LF and * with no CR, the
-	// page then a row further up than govax's (as edt170's).
-	"edt171 C11": {2: noPromptCR},
-
 	// govax's journal holds every key read, where VMS's held the last keys
 	// back in a 20-byte record (Decision 6): the recovery replayed R06's
 	// UP too, so the cursor is a row higher, and the text typed after it

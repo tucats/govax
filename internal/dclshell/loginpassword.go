@@ -243,7 +243,7 @@ func (c *Interpreter) readConsoleSecret(prompt string) (string, secretRead) {
 		return line, secretLine
 	}
 
-	line, ok, interrupted := c.readDriven(prompt, corevms.TerminalReadOptions{NoEcho: true}, false)
+	line, ok, interrupted := c.readDriven(prompt, corevms.TerminalReadOptions{NoEcho: true, PlainPrompt: true}, false)
 
 	switch {
 	case interrupted:

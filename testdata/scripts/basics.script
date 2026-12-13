@@ -1,15 +1,15 @@
 ! basics.script: typing, waiting, and checking at govax's DCL.
 !
 ! TYPE, SYNC, WAIT, EXPECT, and NOTE, with SET FAILURE CONTINUE and a
-! check that fails on purpose. WAIT "<LF>HELLO" is met by the output's
-! line, not the echo (which has a quote before HELLO), and its note
+! check that fails on purpose. WAIT "<CR>HELLO" is met by the output's
+! line (its CR first), not the echo (a quote before HELLO), and its note
 ! stands in the capture where the text ended, mid-line. The script
 ! begins with a SYNC, so that the console's first output is in the
 ! capture before any statement's note.
 SYNC "<NUL>$ "
 SET FAILURE CONTINUE
 TYPE "WRITE SYS$OUTPUT ""HELLO, WORLD"""
-WAIT "<LF>HELLO"
+WAIT "<CR>HELLO"
 SYNC "<NUL>$ "
 EXPECT "HELLO, WORLD"
 EXPECT "GOODBYE"

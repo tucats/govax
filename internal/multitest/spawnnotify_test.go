@@ -42,7 +42,7 @@ func TestSpawnNotify(t *testing.T) {
 
 	got := a.Transcript()
 
-	if raw := a.RawOutput(); !strings.Contains(raw, "$ \r\n\a\aSubprocess ALICE_1 has completed\r\n$ ") {
+	if raw := a.RawOutput(); !strings.Contains(raw, "$ \r\n\a\aSubprocess ALICE_1 has completed\r\n\r\x00$ ") {
 		t.Errorf("the notice at an empty prompt: %q", raw)
 	}
 

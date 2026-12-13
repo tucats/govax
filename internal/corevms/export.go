@@ -267,6 +267,15 @@ type TerminalReadOptions struct {
 	// recalls nothing; Up and Down end it, as Return does (ttline). A
 	// terminal the host edits echoes as the host's driver does.
 	NoEcho bool
+
+	// Command is DCL's read of a command line: on a driven terminal its
+	// prompt is written as VMS's DCL writes one, with a NUL before it.
+	// PlainPrompt writes the prompt as it is, with no carriage return
+	// before it, as VMS writes a $QIO read's (SET PASSWORD's). Otherwise
+	// a driven terminal writes a line read's prompt after a carriage
+	// return, as RMS's prompts are written (docs/planning/PHASE-177 -
+	// connections.md, subtask 3).
+	Command, PlainPrompt bool
 }
 
 // readPermanentLine is ReadInputLine for name, SYS$INPUT or SYS$COMMAND,
@@ -298,6 +307,7 @@ func (env *Environment) readTerminalInput(prompt string, maxLen int, opts Termin
 	spec := readSpec{
 		prompt: prompt, maxLen: maxLen, recall: opts.Recall, ownRecall: opts.Recall != nil,
 		initial: opts.Initial, noEcho: opts.NoEcho,
+		command: opts.Command, plainPrompt: opts.PlainPrompt,
 	}
 	if !driven {
 		spec.prompt, spec.initial = prompt+opts.Initial, ""

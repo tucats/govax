@@ -3,6 +3,7 @@ package console
 import (
 	"strings"
 
+	"github.com/tucats/govax/internal/dclshell"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -50,7 +51,18 @@ func (c *Console) RunDriven(d *Dispatcher, h PromptHistory, confirmEnd func() bo
 			recall = []string{}
 		}
 
-		line, ok := c.ReadPrompt(prompt, recall, initial)
+		// DCL's prompt is written as VMS's DCL writes it, the debugger's
+		// as it is (dclshell.PromptKind).
+		kind := dclshell.PromptLine
+
+		switch mode {
+		case "":
+			kind = dclshell.PromptCommand
+		case "debug":
+			kind = dclshell.PromptPlain
+		}
+
+		line, ok := c.ReadPrompt(prompt, recall, initial, kind)
 		if !ok {
 			if c.TerminalHungUp() {
 				return
@@ -123,5 +135,5 @@ func (c *Console) EndOfFile(d *Dispatcher) {
 // AskDriven asks question at the console's driven terminal and returns
 // the reply; ok is false at Ctrl/Z or a hang-up.
 func (c *Console) AskDriven(question string) (reply string, ok bool) {
-	return c.ReadPrompt(question, []string{}, "")
+	return c.ReadPrompt(question, []string{}, "", dclshell.PromptLine)
 }

@@ -186,10 +186,10 @@ func TestEDTStartupBytes(t *testing.T) {
 			"EDIT/EDT/COMMAND=V LETTER.TXT\r\n\rSHOW COMMAND\r\nV\r\n\r\n    2       The meeting\r\n" +
 				"SET NOVERIFY\r\n FROBNICATE\r\n ^\r\nUnrecognized command\r\n    2       The meeting\r\n\r*",
 		},
-		{`TYPE "QUIT"`, "QUIT\r\n\r\n\x1b[m\x1b)B\x1b[;r\x1b[24H\r\x1b>$ "},
+		{`TYPE "QUIT"`, "QUIT\r\n\r\n\x1b[m\x1b)B\x1b[;r\x1b[24H\r\x1b>\r\n\x00$ "},
 		{
 			`TYPE "EDIT/EDT/COMMAND=Q LETTER.TXT"`,
-			"EDIT/EDT/COMMAND=Q LETTER.TXT\r\n\r\n    1       Dear Pat,\r\n\x1b[m\x1b)B\x1b[;r\x1b[24H\r\x1b>$ ",
+			"EDIT/EDT/COMMAND=Q LETTER.TXT\r\n\r\n    1       Dear Pat,\r\n\x1b[m\x1b)B\x1b[;r\x1b[24H\r\x1b>\r\n\x00$ ",
 		},
 	} {
 		if got := decodeCapture(t, afterStatement(r.Capture, c.statement)); got != c.want {

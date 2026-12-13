@@ -84,7 +84,7 @@ func TestReply(t *testing.T) {
 	}
 
 	// A blank row after the message, as VMS 7.1's (the opr150 probe's B09).
-	if raw := b.RawOutput(); !strings.Contains(raw, "for bob\r\n\r\n$ WRITE SYS$OUTPUT \"half") {
+	if raw := b.RawOutput(); !strings.Contains(raw, "for bob\r\n\r\n\r\x00$ WRITE SYS$OUTPUT \"half") {
 		t.Errorf("BOB's half-typed line wasn't written again after the message:\n%q", raw)
 	}
 

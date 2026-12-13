@@ -180,6 +180,53 @@ type readSpec struct {
 	// result is kept as a $QIO read's is (take), so that the key's
 	// escape sequence comes whole.
 	key bool
+
+	// command is DCL's read of a command line, whose prompt has a NUL
+	// before it (promptText); plainPrompt is a line read whose prompt is
+	// written as it is, as a $QIO read's is (SET PASSWORD's).
+	command, plainPrompt bool
+
+	// shown is set once prompt has been given its carriage control
+	// (promptText), so that a read started again doesn't get it twice.
+	shown bool
+}
+
+// promptText is the prompt spec's read writes, as VMS writes a line
+// read's: after a carriage return, or after CR LF when the row is open
+// (a character written since the last line feed), and with nothing
+// before it after a notice's blank row (Interrupt, Output off) or a
+// carriage return just written. DCL's
+// command prompt has a NUL after that: VMS's DCL writes its prompt, "$ "
+// or SET PROMPT's, as "\r\0$ ", where a utility's ("\rSYSMAN> "), a
+// parameter's ("\r_To: "), and a program's RMS prompt have none
+// (testdata/conn177's C01, and every probe's record: docs/planning/
+// PHASE-177 - connections.md, subtask 3). A $QIO read's prompt, a key
+// read's, a plain one, and one that starts with its own CR or LF are
+// written as they are. d.mu is held.
+func (d *drivenState) promptText(spec readSpec) string {
+	p := spec.prompt
+
+	if spec.shown || spec.qio || spec.key || spec.plainPrompt || p == "" || p[0] == '\r' || p[0] == '\n' {
+		return p
+	}
+
+	if spec.command {
+		p = "\x00" + p
+	}
+
+	switch {
+	case d.onMessage:
+		// A console message left the cursor at its row's start, a line
+		// feed owed (consolemsg.go).
+		return "\n\r" + p
+	case d.cursor.col != 0 || d.cursor.open:
+		return "\r\n" + p
+	case d.cursor.bare || d.cursor.afterCR:
+		// A carriage return just written serves as the prompt's own.
+		return p
+	}
+
+	return "\r" + p
 }
 
 // drivenResult is a $QIO read's finished line: the editor's result, and
@@ -460,6 +507,14 @@ func (d *drivenState) key(b byte) bool {
 // Interrupt, is Ctrl/C instead, and the line starts again. d.mu is held.
 func (d *drivenState) finish(res ttline.Result) bool {
 	r, spec := d.armed, d.spec
+
+	// A line read that ended its row (Return's CR LF, Ctrl/Z's Exit)
+	// owes the next record a carriage return (cursorState), before the
+	// writes it held go out.
+	if !spec.qio && !spec.key && !spec.noEcho && d.cursor.col == 0 && res.Reason == ttline.Terminated {
+		d.cursor.crOwed = true
+	}
+
 	d.endRead()
 
 	if res.Reason == ttline.Interrupt {
@@ -554,6 +609,11 @@ func (d *drivenState) start(r *terminalRead, spec readSpec, echoPrompt bool) boo
 
 	// Every read turns Ctrl/O off (table 5.1).
 	d.discard = false
+
+	// The prompt's carriage control (promptText) settles the carriage
+	// return a line read before it left owed.
+	spec.prompt, spec.shown = d.promptText(spec), true
+	d.cursor.crOwed = false
 
 	if !spec.qio && !spec.key && d.eofNext {
 		d.eofNext = false
@@ -872,6 +932,7 @@ func (d *drivenState) interruptEcho(key byte, quiet bool) {
 	switch {
 	case !quiet:
 		d.echo([]byte(d.interruptNotice(key)))
+		d.cursor.bare = true
 	case d.cursor.col != 0:
 		d.echo([]byte("\r\n"))
 	}

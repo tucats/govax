@@ -133,10 +133,35 @@ type heldWrite struct {
 // newline after it is a line feed alone), and how far into an escape
 // sequence the output is (escNone, escStart, escCSI), whose bytes take no
 // columns.
+//
+// It also keeps three things VMS's driver writes by (docs/planning/
+// PHASE-177 - connections.md, subtask 3):
+//
+//   - open: VMS's driver would have the cursor away from the left
+//     margin. A character that takes a column opens the row, and so does
+//     an escape sequence in a formatted write, whose characters VMS's
+//     driver counts as printing; a carriage return (a formatted newline's
+//     too) closes it, a line feed alone leaves it as it was. A line
+//     read's prompt on an open row starts with CR LF (promptText): VMS's
+//     DCL prompted after CR LF when EDT's leaving sequence ended
+//     "\r\x1b>", and after a CR alone when EDT's QUIT ended "\x1b>\r"
+//     or SET TERMINAL's unformatted "\x1b[?3l\x1b>" followed a line's
+//     end (testdata/edt166, edt168, tt143); it prompted after CR LF
+//     following LOGINOUT's "22:21\r" and SET TERMINAL/INQUIRE's
+//     formatted sequences (testdata/exit175).
+//   - crOwed: a line read has just ended its row (Return's CR LF, or
+//     Ctrl/Z's Exit), and the next formatted write starts with a carriage
+//     return: VMS's first record after a command read starts with one
+//     ("MK\r\n\rENDMARK"). An unformatted write between leaves it owed
+//     (SET TERMINAL's "\x1b[?3h\x1b>\r%DELETE").
+//   - bare: a notice (Interrupt, Output off) has just left a blank row,
+//     and a prompt after it starts with no carriage return of its own.
 type cursorState struct {
 	col     int
 	afterCR bool
 	esc     int
+
+	open, crOwed, bare bool
 }
 
 // The states of cursorState.esc.
@@ -160,14 +185,39 @@ type outFormat struct {
 func format(p []byte, st cursorState, f outFormat) ([]byte, cursorState) {
 	out := make([]byte, 0, len(p)+len(p)/8)
 
+	// The carriage return a line read's end left owed starts the next
+	// formatted write, unless it starts with its own; an unformatted one
+	// leaves it owed.
+	if st.crOwed && !f.raw && len(p) > 0 {
+		if p[0] != '\r' {
+			out = append(out, '\r')
+			st.col, st.afterCR = 0, true
+		}
+
+		st.crOwed = false
+	}
+
 	for _, b := range p {
+		st.bare = false
+
+		// VMS's driver counts an escape sequence's characters in a
+		// formatted write as printing (open), though they take no column
+		// here.
+		if !f.raw && (b == 0x1B || st.esc != escNone) {
+			st.open = true
+		}
+
 		switch {
 		case st.esc == escStart:
-			// ESC [ starts a control sequence; ESC and anything else is
-			// a sequence of two.
-			st.esc = escNone
-			if b == '[' {
+			// ESC [ starts a control sequence. Otherwise an escape
+			// sequence is ESC, any intermediate characters (space to
+			// "/"), and a final character: ESC > is two, ESC ) B three
+			// (the VT100 User Guide's escape sequences).
+			switch {
+			case b == '[':
 				st.esc = escCSI
+			case b < 0x20 || b > 0x2F:
+				st.esc = escNone
 			}
 
 			out = append(out, b)
@@ -190,11 +240,11 @@ func format(p []byte, st cursorState, f outFormat) ([]byte, cursorState) {
 			}
 
 			out = append(out, '\n')
-			st.col = 0
+			st.col, st.open = 0, false
 
 		case b == '\r':
 			out = append(out, b)
-			st.col = 0
+			st.col, st.open = 0, false
 
 		case b == '\b':
 			out = append(out, b)
@@ -236,6 +286,7 @@ func format(p []byte, st cursorState, f outFormat) ([]byte, cursorState) {
 
 			out = append(out, b)
 			st.col++
+			st.open = true
 		}
 
 		st.afterCR = b == '\r'
@@ -303,7 +354,9 @@ func (d *drivenState) echoEditor(echo []byte) {
 	}
 
 	d.queue(echo, true)
-	d.cursor = cursorState{col: d.editor.Column()}
+
+	col := d.editor.Column()
+	d.cursor = cursorState{col: col, open: col != 0}
 }
 
 // kick starts the drain if there is something to send and nothing stops
@@ -536,6 +589,7 @@ func (d *drivenState) ctrlO() {
 	d.setDiscard(!d.discard)
 
 	d.echo([]byte(d.outputEcho(d.discard)))
+	d.cursor.bare = true
 }
 
 // setStopped is Ctrl/S (on) and Ctrl/Q (off): the drain stops, or starts

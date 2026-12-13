@@ -74,7 +74,7 @@ func checkEDTKeys(t *testing.T, r *termscript.Result) {
 	for _, want := range []string{
 		" Cancel ",                                 // the driver's echo of a Ctrl/C EDT takes
 		" Interrupt ",                              // and of a Ctrl/Y
-		"\"IMAGNAME\"),,,\"NAME\")\r\nEDT\r\n",     // the image at the Ctrl/Y level
+		"\"IMAGNAME\"),,,\"NAME\")\r\n\rEDT\r\n",   // the image at the Ctrl/Y level
 		"$STATUS == \"%X00000001\"",                // after STOP at the Ctrl/Y level
 		"FROB\r\n\r ^\r\nUnrecognized command\r\n", // EDT's answer
 		"CONTINUE\r\n\r[EOB]\r\n\r*",               // CONTINUE: an empty line, nothing said
@@ -211,7 +211,7 @@ func TestEDTInProcedure(t *testing.T) {
 	run, _, _ = strings.Cut(run, "TYPE \"LOGOUT\"")
 
 	for _, want := range []string{
-		"| Input file does not exist\n| [EOB]\n|  ^\n| Unrecognized command\n| AFTER EDT\n",
+		"| <CR>Input file does not exist\n| [EOB]\n|  ^\n| Unrecognized command\n| AFTER EDT\n",
 		"| $ EDIT/EDT LETTER.TXT\n| Input file does not exist\n| [EOB]\n| BLAH\n|  ^\n| Unrecognized command\n| QUIT\n| $ SET NOVERIFY\n",
 	} {
 		if !strings.Contains(run, want) {

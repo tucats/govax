@@ -218,15 +218,14 @@ var edt166Normal = []struct {
 
 // edt166Normalize is s as the oracle compares it: its NULs (the
 // terminal's fill) dropped, each run of CRs and LFs that holds an LF made
-// one LF, as TestTT143Compare compares (DCL's own lead CRs aren't EDT's;
-// line mode's bytes are held to VMS's exactly by internal/edt's tests and
-// TestEDTLineModeBytes), a newline before DCL's "$ " dropped (VMS's
-// prompt begins with CR LF, govax's doesn't: DEVIATIONS.md), and what
-// edt166Normal reads as any replaced.
+// one LF, as TestTT143Compare compares (line mode's bytes are held to
+// VMS's exactly by internal/edt's tests and TestEDTLineModeBytes), and
+// what edt166Normal reads as any replaced. DCL's prompt is compared as it
+// is, govax writing it as VMS does (docs/planning/PHASE-177 -
+// connections.md, subtask 3).
 func edt166Normalize(s string) string {
 	s = strings.ReplaceAll(s, "\x00", "")
 	s = edt166Newlines.ReplaceAllString(s, "\n")
-	s = strings.ReplaceAll(s, "\n$ ", "$ ")
 
 	for _, n := range edt166Normal {
 		s = n.re.ReplaceAllString(s, n.with)

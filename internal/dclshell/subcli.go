@@ -986,6 +986,12 @@ func (cli *subprocessCLI) hungUp() bool {
 // terminal, handing the CPU back while no line has come; prompt is
 // written first. ok is false at its end of file.
 func (cli *subprocessCLI) readTerminal(prompt string) (string, bool) {
+	return cli.readTerminalAs(prompt, PromptLine)
+}
+
+// readTerminalAs is readTerminal with kind saying how the prompt is
+// written (PromptKind; Interpreter.readTerminalAs).
+func (cli *subprocessCLI) readTerminalAs(prompt string, kind PromptKind) (string, bool) {
 	// What the CLI wrote before goes out first, the process waiting
 	// while the terminal can't take it yet. A read loop that never goes
 	// back to the shim (a debugger session's DBG> lines) must wait here:
@@ -1001,7 +1007,11 @@ func (cli *subprocessCLI) readTerminal(prompt string) (string, bool) {
 	}
 
 	for {
-		line, ok, err := cli.env.ReadCommandLineWith(prompt, maxTerminalLine, cli.terminalOptions(false))
+		opts := cli.terminalOptions(false)
+		opts.Command = kind == PromptCommand
+		opts.PlainPrompt = opts.PlainPrompt || kind == PromptPlain
+
+		line, ok, err := cli.env.ReadCommandLineWith(prompt, maxTerminalLine, opts)
 		if err == nil {
 			return line, ok
 		}
@@ -1066,13 +1076,16 @@ func (cli *subprocessCLI) readCommand(prompt string) (string, bool, error) {
 
 // terminalOptions are a read of the terminal's options: DCL's recall
 // buffer, oldest first, and for a command line (command), the command
-// RECALL put back. While a debugger session reads the terminal (its DBG>
-// lines, HELP's responses), the recall buffer is the session's own.
+// RECALL put back and DCL's prompt (corevms.TerminalReadOptions.Command).
+// While a debugger session reads the terminal (its DBG> lines, HELP's
+// responses), the recall buffer is the session's own, and the prompt is
+// written as it is: VMS's debugger wrote DBG> after CR LF and fill, with
+// no carriage return before it (testdata/mu151).
 func (cli *subprocessCLI) terminalOptions(command bool) corevms.TerminalReadOptions {
 	if cli.inDebugSession {
 		// A slice that isn't nil, even empty: the read recalls these
 		// lines and no others (corevms.TerminalReadOptions).
-		return corevms.TerminalReadOptions{Recall: append([]string{}, cli.debugRecall.Lines()...)}
+		return corevms.TerminalReadOptions{Recall: append([]string{}, cli.debugRecall.Lines()...), PlainPrompt: true}
 	}
 
 	lines := cli.shell.RecallLines()
@@ -1084,7 +1097,7 @@ func (cli *subprocessCLI) terminalOptions(command bool) corevms.TerminalReadOpti
 
 	opts := corevms.TerminalReadOptions{Recall: recall}
 	if command {
-		opts.Initial = cli.shell.recalled
+		opts.Initial, opts.Command = cli.shell.recalled, true
 	}
 
 	return opts

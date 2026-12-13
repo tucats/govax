@@ -107,7 +107,7 @@ func (c *Interpreter) requestDialogue(q *corevms.OperatorRequest) {
 
 	c.Printf("%%OPCOM-I-RQST_PROMPT, REQUEST - Enter message or cancel request with control/Z.\n")
 
-	line, ok := c.readTerminal("REQUEST - Message? ")
+	line, ok := c.readTerminalAs("REQUEST - Message? ", PromptPlain)
 
 	switch {
 	case !ok:

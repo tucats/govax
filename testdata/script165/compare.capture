@@ -1,22 +1,22 @@
 # script TestCompareCaptureFile started
 | %SYSTEM-S-INIT, Kernel initialized
 |
-: <CR>$<SP>
+: <CR><NUL>$<SP>
 # 2 WAIT INPUT
 # 3 TYPE "WRITE SYS$OUTPUT ""ONE"""
 | WRITE SYS$OUTPUT "ONE"
-| ONE
-: $<SP>
+| <CR>ONE
+: <CR><NUL>$<SP>
 # 4 WAIT INPUT
 # 5 CAPTURE OFF
 # 6 TYPE "WRITE SYS$OUTPUT ""LEFT OUT"""
 # 7 WAIT INPUT
 # 8 CAPTURE ON
-# 41 bytes of output left out
+# 44 bytes of output left out
 # 9 SEND "WRITE SYS$OUTPUT 1+1<CR>"
 | WRITE SYS$OUTPUT 1+1
-| 2
-: $<SP>
+| <CR>2
+: <CR><NUL>$<SP>
 # 10 WAIT INPUT
 # 11 TYPE "LOGOUT"
 | LOGOUT

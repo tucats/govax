@@ -75,7 +75,7 @@ func TestSubmitNotifyMultiuser(t *testing.T) {
 		t.Errorf("a terminal with SET BROADCAST=NOQUEUE was told:\n%s", lines[3].Transcript())
 	}
 
-	if raw := lines[1].RawOutput(); !strings.Contains(raw, "$ \r\n\r\n\a\aJob QUICK "+notice+"\r\n$ ") {
+	if raw := lines[1].RawOutput(); !strings.Contains(raw, "$ \r\n\r\n\a\aJob QUICK "+notice+"\r\n\r\x00$ ") {
 		t.Errorf("the notice at an empty prompt: %q", raw)
 	}
 }

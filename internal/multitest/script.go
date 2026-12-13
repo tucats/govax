@@ -317,6 +317,15 @@ func CompareCapture(t testing.TB, got, wantFile string) {
 		t.Logf("capture:\n%s", got)
 	}
 
+	// GOVAX_DUMP_CAPTURE=dir writes the capture made to dir, under the
+	// expected one's name, to be compared with it by hand: a capture is
+	// never copied from a run unchecked (testdata/scripts/README.md).
+	if dir := os.Getenv("GOVAX_DUMP_CAPTURE"); dir != "" {
+		if err := os.WriteFile(filepath.Join(dir, filepath.Base(wantFile)), []byte(got), 0o644); err != nil {
+			t.Errorf("dumping the capture: %v", err)
+		}
+	}
+
 	if err := termscript.CompareCapture(got, strings.ReplaceAll(string(want), "\r\n", "\n")); err != nil {
 		t.Errorf("%s: %v", wantFile, err)
 	}

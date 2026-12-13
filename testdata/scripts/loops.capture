@@ -1,27 +1,27 @@
 # script loops.script started
 | %SYSTEM-S-INIT, Kernel initialized
 |
-: <CR>$<SP>
+: <CR><NUL>$<SP>
 # 4 SYNC "<NUL>$ "
 # 6 TYPE "WRITE SYS$OUTPUT ""ALPHA"""
 | WRITE SYS$OUTPUT "ALPHA"
-| ALPHA
-: $<SP>
+| <CR>ALPHA
+: <CR><NUL>$<SP>
 # 7 SYNC "<NUL>$ "
 # 6 TYPE "WRITE SYS$OUTPUT ""BETA"""
 | WRITE SYS$OUTPUT "BETA"
-| BETA
-: $<SP>
+| <CR>BETA
+: <CR><NUL>$<SP>
 # 7 SYNC "<NUL>$ "
 # 10 TYPE "WRITE SYS$OUTPUT ""AGAIN"""
 | WRITE SYS$OUTPUT "AGAIN"
-| AGAIN
-: $<SP>
+| <CR>AGAIN
+: <CR><NUL>$<SP>
 # 11 SYNC "<NUL>$ "
 # 10 TYPE "WRITE SYS$OUTPUT ""AGAIN"""
 | WRITE SYS$OUTPUT "AGAIN"
-| AGAIN
-: $<SP>
+| <CR>AGAIN
+: <CR><NUL>$<SP>
 # 11 SYNC "<NUL>$ "
 # 14 NOTE "on govax"
 # script loops.script ended, 0 failures

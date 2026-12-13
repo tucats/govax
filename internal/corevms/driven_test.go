@@ -71,7 +71,9 @@ func TestDriven_lineRead(t *testing.T) {
 		t.Fatalf("the read with nothing typed: %v, want ErrWait", err)
 	}
 
-	if got := line.TakeOutput(); got != "$ " {
+	// A line read's prompt comes after a carriage return, as VMS writes
+	// one (promptText).
+	if got := line.TakeOutput(); got != "\r$ " {
 		t.Errorf("echoed %q, want the prompt", got)
 	}
 
@@ -118,7 +120,7 @@ func TestDriven_typeAhead(t *testing.T) {
 		t.Fatalf("the first read: %q, %v, %v; want one", got, ok, err)
 	}
 
-	if got := line.TakeOutput(); got != "> one\r\n" {
+	if got := line.TakeOutput(); got != "\r> one\r\n" {
 		t.Errorf("echoed %q, want the line typed ahead after its prompt, the rest not yet", got)
 	}
 
@@ -128,7 +130,7 @@ func TestDriven_typeAhead(t *testing.T) {
 		t.Errorf("the second read: %q, %v, %v; want two", got, ok, err)
 	}
 
-	if got := line.TakeOutput(); got != "> two\r\n" {
+	if got := line.TakeOutput(); got != "\r> two\r\n" {
 		t.Errorf("echoed %q, want the rest echoed when the next read took it", got)
 	}
 }
@@ -158,7 +160,7 @@ func TestDriven_ctrlZ(t *testing.T) {
 		t.Errorf("the read after: ok %v, %v; want the end of the input", ok, err)
 	}
 
-	if got := line.TakeOutput(); got != "> "+ttline.Notice("Exit", true)+"\r\n" {
+	if got := line.TakeOutput(); got != "\r> "+ttline.Notice("Exit", true)+"\r\n" {
 		t.Errorf("echoed %q, want the prompt and Exit", got)
 	}
 }
@@ -188,7 +190,7 @@ func TestDriven_recall(t *testing.T) {
 		t.Errorf("the read with starting text: %q, %v", got, err)
 	}
 
-	if got := line.TakeOutput(); !strings.HasPrefix(got, "$ SHOW TIME") {
+	if got := line.TakeOutput(); !strings.HasPrefix(got, "\r$ SHOW TIME") {
 		t.Errorf("echoed %q, want the prompt and the starting text", got)
 	}
 
@@ -516,4 +518,79 @@ func TestDriven_race(t *testing.T) {
 	}
 
 	wg.Wait()
+}
+
+// TestDriven_promptText: a line read's prompt is written as VMS writes
+// one (docs/planning/PHASE-177 - connections.md, subtask 3): after a CR
+// on a row VMS's driver has at the left margin, after CR LF on one it
+// hasn't, after nothing following a notice's blank row or a CR just
+// written, and after LF and CR following a console message; DCL's
+// command prompt with a NUL first; a $QIO read's, a plain one, and one
+// with its own CR as they are.
+func TestDriven_promptText(t *testing.T) {
+	cases := []struct {
+		name    string
+		cursor  cursorState
+		message bool
+		spec    readSpec
+		want    string
+	}{
+		{"a closed row", cursorState{}, false, readSpec{prompt: "_To: "}, "\r_To: "},
+		{"DCL's", cursorState{}, false, readSpec{prompt: "$ ", command: true}, "\r\x00$ "},
+		{"an open row", cursorState{col: 4, open: true}, false, readSpec{prompt: "$ ", command: true}, "\r\n\x00$ "},
+		{"open at the margin", cursorState{open: true}, false, readSpec{prompt: "SYSGEN> "}, "\r\nSYSGEN> "},
+		{"after a notice", cursorState{bare: true}, false, readSpec{prompt: "$ ", command: true}, "\x00$ "},
+		{"after a CR", cursorState{afterCR: true}, false, readSpec{prompt: "$ ", command: true}, "\x00$ "},
+		{"after a console message", cursorState{afterCR: true}, true, readSpec{prompt: "$ ", command: true}, "\n\r\x00$ "},
+		{"a $QIO read's", cursorState{}, false, readSpec{prompt: "Old password: ", qio: true}, "Old password: "},
+		{"a plain one", cursorState{}, false, readSpec{prompt: "REQUEST - Message? ", plainPrompt: true}, "REQUEST - Message? "},
+		{"its own CR", cursorState{}, false, readSpec{prompt: "\r*"}, "\r*"},
+		{"none", cursorState{}, false, readSpec{}, ""},
+		{"given already", cursorState{}, false, readSpec{prompt: "\r\x00$ ", command: true, shown: true}, "\r\x00$ "},
+	}
+
+	for _, c := range cases {
+		d := &drivenState{cursor: c.cursor, onMessage: c.message}
+		if got := d.promptText(c.spec); got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+// TestDriven_owedCR: DCL's command read writes "\r\0$ "; a write after
+// the line Return ended starts with a carriage return, as the first line
+// of a command's output does on VMS ("MK\r\n\rENDMARK"), and the next
+// prompt after it starts with its own.
+func TestDriven_owedCR(t *testing.T) {
+	env, line, _, _ := drivenFixture(t)
+	p, _ := drivenReader(t, env)
+
+	read := func() (string, bool, error) {
+		text, ok, err := p.ReadCommandLineWith("$ ", 80, TerminalReadOptions{Command: true})
+		p.enterWait(errors.Is(err, ErrWait))
+
+		return text, ok, err
+	}
+
+	if _, _, err := read(); !errors.Is(err, ErrWait) {
+		t.Fatalf("the read with nothing typed: %v, want ErrWait", err)
+	}
+
+	line.Feed("MK\r")
+
+	if got, ok, err := read(); err != nil || !ok || got != "MK" {
+		t.Fatalf("the read: %q, %v, %v; want MK", got, ok, err)
+	}
+
+	if _, ok := env.terminal.drv.write([]byte("ENDMARK\n"), writeOpts{}, true); !ok {
+		t.Fatal("the write was held")
+	}
+
+	if _, _, err := read(); !errors.Is(err, ErrWait) {
+		t.Fatalf("the second read: %v, want ErrWait", err)
+	}
+
+	if got, want := line.TakeOutput(), "\r\x00$ MK\r\n\rENDMARK\r\n\r\x00$ "; got != want {
+		t.Errorf("the terminal got %q, want %q", got, want)
+	}
 }

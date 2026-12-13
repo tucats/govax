@@ -474,9 +474,10 @@ func (l *Line) HangUpWhen(when func() bool) {
 func (l *Line) PressHangUp() { l.script = append(l.script, step{press: true, hangUp: true}) }
 
 // Transcript is everything l's terminal has written so far, with its
-// carriage returns taken out.
+// carriage returns and NULs taken out: a NUL is fill, which a terminal
+// shows as nothing (DCL's prompt has one, as VMS's DCL writes it).
 func (l *Line) Transcript() string {
-	return strings.ReplaceAll(l.line.Output(), "\r", "")
+	return strings.NewReplacer("\r", "", "\x00", "").Replace(l.line.Output())
 }
 
 // RawOutput is everything l's terminal has written so far, as it was

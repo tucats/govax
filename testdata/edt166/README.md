@@ -126,8 +126,9 @@ three scripts' keys at govax's console, in order, as one script: each
 key when the terminal reads, the scripts' WAITs and SLEEPs dropped.
 It splits govax's capture and VMS's at the `CASE` notes and compares
 each case whole: NULs dropped, each run of CRs and LFs holding an LF made
-one, a newline before DCL's `$ ` dropped, and dates, file IDs, and
-Ctrl/T's line read as any. Line mode's own bytes are held exactly by
+one, and dates, file IDs, and Ctrl/T's line read as any. (Until Phase
+177, which made govax write DCL's prompt as VMS does, a newline before
+DCL's `$ ` was dropped too.) Line mode's own bytes are held exactly by
 `internal/edt`'s tests and `TestEDTLineModeBytes`. The cases that differ
 for want of a later phase (the journal), by design (SHOW VERSION), or
 of what isn't EDT's (DUMP's layout, the VAX's setup) are listed in the

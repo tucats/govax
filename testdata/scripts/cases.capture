@@ -1,43 +1,43 @@
 # script cases.script started
 | %SYSTEM-S-INIT, Kernel initialized
 |
-: <CR>$<SP>
+: <CR><NUL>$<SP>
 # 5 SYNC "<NUL>$ "
 # 7 SETUP
 # 8 TYPE "N = 0"
 | N = 0
-: $<SP>
+: <CR><NUL>$<SP>
 # 9 SYNC "<NUL>$ "
 # 10 END SETUP
 # 17 CASE C01 "a case that passes"
 # 18 TYPE "WRITE SYS$OUTPUT ""ONE"""
 | WRITE SYS$OUTPUT "ONE"
-| ONE
-: $<SP>
+| <CR>ONE
+: <CR><NUL>$<SP>
 # 19 SYNC "<NUL>$ "
 # 20 EXPECT "ONE"
 # 21 END CASE C01 passed
 # 23 CASE C02 "a case that fails, and the recovery"
 # 24 TYPE "WRITE SYS$OUTPUT ""TWO"""
 | WRITE SYS$OUTPUT "TWO"
-| TWO
-: $<SP>
+| <CR>TWO
+: <CR><NUL>$<SP>
 # 25 SYNC "<NUL>$ "
 # 26 EXPECT "THREE"
 # FAILED at line 26: "THREE" not in the output
 # 12 RECOVER
 # 13 TYPE "WRITE SYS$OUTPUT ""RECOVERING"""
 | WRITE SYS$OUTPUT "RECOVERING"
-| RECOVERING
-: $<SP>
+| <CR>RECOVERING
+: <CR><NUL>$<SP>
 # 14 SYNC "<NUL>$ "
 # 15 END RECOVER
 # 28 END CASE C02 recovered
 # 30 CASE C03 "the case after it runs"
 # 31 TYPE "WRITE SYS$OUTPUT ""FOUR"""
 | WRITE SYS$OUTPUT "FOUR"
-| FOUR
-: $<SP>
+| <CR>FOUR
+: <CR><NUL>$<SP>
 # 32 SYNC "<NUL>$ "
 # 33 END CASE C03 passed
 # script cases.script ended, 1 failure

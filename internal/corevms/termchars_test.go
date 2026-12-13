@@ -99,7 +99,7 @@ func TestChars_editing(t *testing.T) {
 	f.line.TakeOutput()
 	f.line.Feed("secret\r")
 
-	if got := read(); got != "secret" || f.line.TakeOutput() != "> " {
+	if got := read(); got != "secret" || f.line.TakeOutput() != "\r> " {
 		t.Errorf("SET TERMINAL/NOECHO: %q; want the line, only the prompt echoed", got)
 	}
 
@@ -110,10 +110,12 @@ func TestChars_editing(t *testing.T) {
 		t.Errorf("SET TERMINAL/NOLOWERCASE: %q, want ABC", got)
 	}
 
+	// The write after a read's end starts with the carriage return the
+	// read left owed (cursorState.crOwed).
 	f.line.TakeOutput()
 	f.write(t, 0, "out\n")
 
-	if got := f.line.TakeOutput(); got != "OUT\r\n" {
+	if got := f.line.TakeOutput(); got != "\rOUT\r\n" {
 		t.Errorf("SET TERMINAL/NOLOWERCASE output %q, want OUT", got)
 	}
 }

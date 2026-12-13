@@ -53,10 +53,11 @@ func TestConsoleDebugOutput(t *testing.T) {
 	pid := m[1]
 
 	// Every line feed the trace's lines end with comes after a carriage
-	// return, and every trace line starts a row.
+	// return, and every trace line starts a row, after the carriage
+	// return the command's first record gets.
 	for _, want := range []string{
-		"\n" + pid + " DEBUG(DCL): parsing \"WRITE SYS$OUTPUT \\\"HELLO\\\"\"\r",
-		"\n" + pid + " DEBUG(DCL): parsing \"SET DEBUG NODCL\"\r",
+		"\n\r" + pid + " DEBUG(DCL): parsing \"WRITE SYS$OUTPUT \\\"HELLO\\\"\"\r",
+		"\n\r" + pid + " DEBUG(DCL): parsing \"SET DEBUG NODCL\"\r",
 	} {
 		if !strings.Contains(raw, want) {
 			t.Errorf("the console's output has no %q:\n%q", want, raw)
@@ -67,13 +68,13 @@ func TestConsoleDebugOutput(t *testing.T) {
 		t.Errorf("a trace line ends with a bare line feed:\n%q", raw)
 	}
 
-	if !strings.Contains(raw, "\"SET DEBUG NODCL\"\r\n$ LOGOUT") {
+	if !strings.Contains(raw, "\"SET DEBUG NODCL\"\r\n\r\x00$ LOGOUT") {
 		t.Errorf("the prompt after the last trace line isn't on a row of its own:\n%q", raw)
 	}
 
 	// HELLO, DCL's write, goes on the row below the trace's line, and
 	// so does the next prompt.
-	if !strings.Contains(raw, "\"\"\r\nHELLO\r\n$ WRITE") {
+	if !strings.Contains(raw, "\"\"\r\nHELLO\r\n\r\x00$ WRITE") {
 		t.Errorf("the transcript has no HELLO on a row of its own:\n%q", raw)
 	}
 }

@@ -1,26 +1,26 @@
 # script procedures.script started
 | %SYSTEM-S-INIT, Kernel initialized
 |
-: <CR>$<SP>
+: <CR><NUL>$<SP>
 # 12 SYNC "<NUL>$ "
 # 13 ASSIGN "S" 1 + 2 + 3
 # 13.1 DCL "S = 1 + 2 + 3"
 # 13.1.1 TYPE "S = 1 + 2 + 3"
 | S = 1 + 2 + 3
-: $<SP>
+: <CR><NUL>$<SP>
 # 13.1.2 SYNC "<NUL>$ " TIMEOUT 60
 # 14 SHOW_VALUE "S"
 # 14.1 DCL "WRITE SYS$OUTPUT ""value: "", S"
 # 14.1.1 TYPE "WRITE SYS$OUTPUT ""value: "", S"
 | WRITE SYS$OUTPUT "value: ", S
-| value: 6
-: $<SP>
+| <CR>value: 6
+: <CR><NUL>$<SP>
 # 14.1.2 SYNC "<NUL>$ " TIMEOUT 60
 # 15 SHOW_VALUE "S" LABEL "the sum"
 # 15.1 DCL "WRITE SYS$OUTPUT ""the sum: "", S"
 # 15.1.1 TYPE "WRITE SYS$OUTPUT ""the sum: "", S"
 | WRITE SYS$OUTPUT "the sum: ", S
-| the sum: 6
-: $<SP>
+| <CR>the sum: 6
+: <CR><NUL>$<SP>
 # 15.1.2 SYNC "<NUL>$ " TIMEOUT 60
 # script procedures.script ended, 0 failures
