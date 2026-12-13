@@ -3071,10 +3071,12 @@ grammar console
                     /type=$string               -
                     /prompt="Value"
 
+    ! The text is optional: SET PROMPT with none restores the default
+    ! prompt, as the DCL Dictionary says (Phase 177's probe found govax
+    ! asking for one).
     syntax set_prompt
         parameter   text                -
-                    /type=$string               -
-                    /prompt="Prompt"
+                    /type=$string
         ! /PERMANENT, govax's own: the configuration's vax.console.prompt
         ! too, with SYSPRV (dclshell/prompt.go).
         qualifier   permanent

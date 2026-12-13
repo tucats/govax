@@ -13,8 +13,8 @@ import (
 // TestSetPrompt checks SET PROMPT="text": the process's prompt changes,
 // case and blanks kept, and the vax.console.prompt setting doesn't;
 // /PERMANENT changes the setting too, with SYSPRV, and without it is
-// %SYSTEM-F-NOPRIV, changing nothing; "" returns to the configured
-// prompt; and a name that only abbreviates PROMPT is still a symbol
+// %SYSTEM-F-NOPRIV, changing nothing; "", or no text at all, returns to
+// the configured prompt; and a name that only abbreviates PROMPT is still a symbol
 // assignment.
 func TestSetPrompt(t *testing.T) {
 	if testproc.Isolate(t) {
@@ -75,6 +75,21 @@ func TestSetPrompt(t *testing.T) {
 
 	if got := c.Prompt(); got != "perm> " {
 		t.Errorf(`Prompt() = %q after SET PROMPT="", want the configured "perm> "`, got)
+	}
+
+	// So does SET PROMPT with no text at all: "If you do not specify the
+	// string parameter with the SET PROMPT command, the default DCL prompt
+	// ( $ ) is restored" (the DCL Dictionary), with no prompt for it.
+	if err := d.Dispatch(`SET PROMPT="mine> "`); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := d.Dispatch(`SET PROMPT`); err != nil {
+		t.Fatalf(`SET PROMPT: %v`, err)
+	}
+
+	if got := c.Prompt(); got != "perm> " {
+		t.Errorf(`Prompt() = %q after SET PROMPT, want the configured "perm> "`, got)
 	}
 
 	// Without SYSPRV, /PERMANENT changes nothing.

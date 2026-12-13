@@ -343,7 +343,8 @@ not. **(Confirmed 2026-12-13.)**
 ## Part C — subtasks
 
 1. **The survey and plan** (this doc).
-2. **The probe** (A.6; `testdata/conn177`): the script, run on the simh
+2. **The probe** (A.6; `testdata/conn177`; the script ready 2026-12-13,
+   the run on the VAX pending): the script, run on the simh
    VAX by the author through `govax script --command` with INTERACT for
    the login, its README, and its record under `vax/`. Its answers go
    into Decisions 7 and 11 and dcl.inc's comments (the two unconfirmed
@@ -402,11 +403,36 @@ not. **(Confirmed 2026-12-13.)**
   Decision 11, the simh connection shutting down with SYSMAN's SHUTDOWN
   NODE. All as recommended.
 
+- Subtask 2, the probe, prepared (2026-12-13; the run on the VAX
+  pending): `testdata/conn177/probe.script` and its README. Six cases:
+  the prompt after SET PROMPT (C01), Ctrl/Y (C02), and Ctrl/C (C03);
+  LOGOUT and a login the script types as a throwaway account C177, its
+  password made up, then the operator's own login as SYSTEM at an
+  INTERACT (C04); C177 removed (C05); SYSMAN's SHUTDOWN NODE to the end,
+  the VAX halted (by itself, or Ctrl/E), and simh's EXIT (C06). simh on
+  SIGHUP is a step by hand in the README. Written in Phase 176's
+  language with dcl.inc and utility.inc, a RECOVER of DCL_INTERRUPT, and
+  the keyboard handed over when the shutdown doesn't end as expected;
+  no WATCH "sim> " STOP, since C06 ends at `sim>`.
+  - A dry run at govax first (C01 to C03, and C04's and C05's account
+    commands, the opening INTERACT replaced by a SYNC), as Phase 176's
+    A.6, 6 advises: it found two mistakes in the script (after a WAIT
+    that keeps DCL busy, SYNC QUIET can't be met on a knowing terminal,
+    so C02 and C03 SLEEP; and SET PROMPT with no text, below) and one in
+    govax. **SET PROMPT with no text asked `_Prompt:`**, where the DCL
+    Dictionary says "If you do not specify the string parameter with the
+    SET PROMPT command, the default DCL prompt ( $ ) is restored": the
+    grammar's `/prompt` on the parameter made it required. Removed, so
+    the text is optional and its absence restores the default, as `""`
+    already did (`TestSetPrompt`, which fails on the old grammar); HELP
+    SET PROMPT and USERS-GUIDE.md's table say `SET PROMPT[="text"]`.
+
 ## Where things stand
 
-- Next: subtask 2, the probe, which needs the author at the simh VAX.
-  Subtasks 3 (the prompt) and 4 (credentials) don't depend on the probe
-  and can come first if the author would rather.
+- Next: the author runs subtask 2's probe at the simh VAX
+  (`testdata/conn177/README.md` says how), and the hang-up check by
+  hand. Subtasks 3 (the prompt) and 4 (credentials) don't depend on the
+  probe and can come first meanwhile.
 - Candidates noted, not planned: several terminals in one script; LOGIN
   of a second account at govax's console from a script; a telnet client
   inside govax; a password store between runs (the keychain).

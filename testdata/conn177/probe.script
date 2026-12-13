@@ -1,0 +1,118 @@
+! probe.script: Phase 177's probe (docs/planning/PHASE-177 -
+! connections.md, A.6), run on VMS 7.1 on the simh VAX through
+! `govax script --command`. It records what a connection's dialogs rest
+! on: DCL's prompt after SET PROMPT, Ctrl/Y, and Ctrl/C (C01 to C03);
+! LOGOUT, and a login typed by the script (C04, with a throwaway
+! account C177 whose password is made up for the probe; C05 removes
+! it); and SYSMAN's SHUTDOWN NODE to the end, then simh's (C06).
+!
+! The operator logs in as SYSTEM at the start and again in C04, where
+! the script hands over the keyboard: SYSTEM's password is typed by
+! the operator and never recorded (VMS doesn't echo it).
+INCLUDE "dcl.inc"
+INCLUDE "utility.inc"
+
+SET TIMEOUT 30
+SET KEYDELAY 50
+
+INTERACT "Boot VMS, log in as SYSTEM, then at the $ prompt press Ctrl/\"
+
+SETUP
+    DCL "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+    DCL "SET DEFAULT SYS$LOGIN"
+END SETUP
+
+! A case that goes wrong ends at DCL's prompt again; if that fails too,
+! the keyboard is the operator's (Ctrl/\ goes on with the next case).
+RECOVER
+    DCL_INTERRUPT
+END RECOVER
+
+! C01: is a prompt SET PROMPT gives preceded by the NUL, as DCL's own
+! is? And the default prompt after SET PROMPT with no value? Each step
+! ends by quiet, since the prompt is the question.
+CASE C01 "the prompt after SET PROMPT"
+    TYPE "SET PROMPT=""GO> """
+    SYNC QUIET 2
+    TYPE "SHOW TIME"
+    SYNC QUIET 2
+    TYPE "SET PROMPT"
+    SYNC QUIET 2
+    DCL "SHOW DEFAULT"
+END CASE
+
+! C02: Ctrl/Y interrupting DCL's WAIT, and Ctrl/Y at an idle prompt:
+! the prompt after each. While WAIT runs DCL isn't reading, so the
+! script sleeps rather than waiting for the session.
+CASE C02 "the prompt after Ctrl/Y"
+    TYPE "WAIT 00:01:00"
+    SLEEP 2
+    KEY CTRL/Y
+    SYNC QUIET 2
+    DCL "SHOW SYMBOL $STATUS"
+    KEY CTRL/Y
+    SYNC QUIET 2
+    DCL "SHOW DEFAULT"
+END CASE
+
+! C03: Ctrl/C interrupting DCL's WAIT: its echo and the prompt after.
+CASE C03 "the prompt after Ctrl/C"
+    TYPE "WAIT 00:01:00"
+    SLEEP 2
+    KEY CTRL/C
+    SYNC QUIET 2
+    DCL "SHOW SYMBOL $STATUS"
+END CASE
+
+! C04: a throwaway account, LOGOUT, a login the script types, LOGOUT
+! again, and the operator's login as SYSTEM. The waits for Username:
+! and Password: are a login dialog's (Decision 7).
+CASE C04 "LOGOUT and a login typed by the script"
+    DCL "SET DEFAULT SYS$SYSTEM"
+    DCL "CREATE/DIRECTORY SYS$SYSDEVICE:[C177]/OWNER=[177,1]"
+    DCL "HOME = ""/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[C177]"""
+    DCL "MCR AUTHORIZE ADD C177/UIC=[177,1]'HOME'/PASSWORD=C177Q7ZK3W"
+    DCL "MCR AUTHORIZE MODIFY C177/NOPWDEXPIRED/PWDLIFETIME=NONE"
+    DCL "MCR AUTHORIZE MODIFY C177/FLAGS=NODISUSER"
+    TYPE "LOGOUT"
+    SYNC QUIET 3
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "C177"
+    WAIT "Password: "
+    TYPE "C177Q7ZK3W"
+    SYNC "<NUL>$ " TIMEOUT 60
+    DCL "SHOW DEFAULT"
+    TYPE "LOGOUT"
+    SYNC QUIET 3
+    SEND "<CR>"
+    WAIT "Username: "
+    INTERACT "Log in as SYSTEM, then at the $ prompt press Ctrl/\"
+END CASE
+
+! C05: the account and its directory removed.
+CASE C05 "the throwaway account removed"
+    DCL "SET DEFAULT SYS$SYSTEM"
+    DCL "MCR AUTHORIZE REMOVE C177"
+    DCL "SET PROTECTION=O:RWED SYS$SYSDEVICE:[000000]C177.DIR;1"
+    DCL "DELETE SYS$SYSDEVICE:[000000]C177.DIR;1"
+    DCL "SET DEFAULT SYS$LOGIN"
+END CASE
+
+! C06: SYSMAN's SHUTDOWN NODE, to the shutdown's end; then the VAX
+! halted (by itself, or by Ctrl/E if VMS waits for the console), and
+! simh's EXIT at sim>. Anything unexpected hands the keyboard over.
+CASE C06 "SHUTDOWN NODE, and simh's end"
+    UTILITY "RUN SYS$SYSTEM:SYSMAN" "SYSMAN> "
+    TYPE "SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""conn177 probe"""
+    WAIT FIRST TIMEOUT 900
+        WHEN "sim> "
+        WHEN "SHUTDOWN COMPLETE"
+            WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+        WHEN TIMEOUT
+            INTERACT "The shutdown didn't end as expected: take it to sim> by hand, then press Ctrl/\"
+    END WAIT
+    SYNC QUIET 3
+    TYPE "EXIT"
+    WAIT END TIMEOUT 30
+END CASE

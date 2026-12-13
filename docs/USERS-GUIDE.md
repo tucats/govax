@@ -7183,7 +7183,7 @@ to change how the machine is configured.
 | `SET WORKING_SET [/LIMIT=n] [/QUOTA=n] [/EXTENT=n]` | Change the working set values of your process. |
 | `SET QUANTUM n` | Set the number of instructions between clock ticks in instruction-count mode. |
 | `SET RADIX DECIMAL\|HEXADECIMAL` | Set the console radix for machine expressions (the default is hexadecimal). |
-| `SET PROMPT="text" [/PERMANENT]` | Change the prompt of your process. With `/PERMANENT`, a govax qualifier that requires `SYSPRV`, also save it in the configuration (`vax.console.prompt`), so that the console starts with it later. |
+| `SET PROMPT[="text"] [/PERMANENT]` | Change the prompt of your process (with no text, restore the default). With `/PERMANENT`, a govax qualifier that requires `SYSPRV`, also save it in the configuration (`vax.console.prompt`), so that the console starts with it later. |
 | `SET DEBUG [NO]switch` | Set the internal tracing switches. |
 | `TIME command` | Run a command and report how long it took. |
 

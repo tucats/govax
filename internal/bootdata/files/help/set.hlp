@@ -1071,12 +1071,12 @@
 
    Format
 
-     SET PROMPT="text" [/[NO]PERMANENT]
+     SET PROMPT[="text"] [/[NO]PERMANENT]
 
    Enclose the text in quotes, so that its case and any blanks (such as a
-   trailing blank) are kept.  An empty string ("") restores the prompt
-   that the process started with: the configured prompt at the console,
-   and "$ " elsewhere.
+   trailing blank) are kept.  SET PROMPT with no text, or with an empty
+   string (""), restores the prompt that the process started with: the
+   configured prompt at the console, and "$ " elsewhere.
 
 3 Qualifiers
 /PERMANENT

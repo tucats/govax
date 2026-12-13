@@ -1,0 +1,67 @@
+# conn177 — what a connection's dialogs rest on
+
+Phase 177's probe (`docs/planning/PHASE-177 - connections.md`, A.6),
+run on VMS 7.1 on the author's simh VAX. It records what the phase's
+connections and login dialogs are built on, where neither the manuals
+nor the records already in `testdata` settle it:
+
+| Case | What it asks |
+| ---- | ------------ |
+| C01 | DCL's prompt after `SET PROMPT="GO> "`, and after `SET PROMPT` with no text: is a prompt SET PROMPT gives preceded by the NUL, as DCL's own is (dcl.inc's comments list it as unconfirmed)? |
+| C02 | The prompt after Ctrl/Y interrupts DCL's `WAIT`, and after Ctrl/Y at an idle prompt; what Ctrl/Y echoes at DCL |
+| C03 | The same for Ctrl/C |
+| C04 | LOGOUT's output and what the console does after it; a login typed by the script (`Username:`, `Password:`, DCL's prompt) as the throwaway account C177; LOGOUT again; the operator's own login as SYSTEM |
+| C05 | C177 and its directory removed |
+| C06 | SYSMAN's `SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0` to the end of the shutdown; whether the VAX halts to `sim>` by itself or needs Ctrl/E; simh's `EXIT` and its end |
+
+C177's password is made up for the probe and the account is removed in
+C05. SYSTEM's password is typed by the person running the probe, at
+INTERACTs, and isn't in the record: VMS doesn't echo a password, and
+termscript doesn't record the keys typed during an INTERACT.
+
+Before the run on the VAX, cases C01 to C03 and the account commands of
+C04 and C05 were tried at govax (`govax --script`, the opening INTERACT
+replaced by a SYNC), which found two mistakes in the script and one in
+govax: SET PROMPT with no text asked for one, where the DCL Dictionary
+says it restores the default prompt.
+
+## Running it
+
+From the repository's top directory, with simh's VAX as you usually
+start it:
+
+```sh
+mkdir -p testdata/conn177/vax
+govax script --command "vax /path/to/your/vax.ini" \
+    --output testdata/conn177/vax/conn177.capture testdata/conn177/probe.script
+```
+
+1. The script hands you the keyboard at once. Boot VMS as you always do
+   (`BOOT CPU` at `sim>`, or however your `.ini` starts it), log in as
+   SYSTEM, and at the `$ ` prompt press `Ctrl+\`.
+2. The script runs C01 to C04 on its own, typing at 50 ms a key. In C04
+   it logs out, logs in as C177, logs out again, and hands you the
+   keyboard at `Username:`: log in as SYSTEM and press `Ctrl+\` at the
+   `$ ` prompt.
+3. C05 and C06 run on their own. C06 shuts VMS down, which takes a
+   minute or two, and ends simh. If the shutdown doesn't end as the
+   script expects, it hands you the keyboard: take it to `sim>` by hand
+   (Ctrl/E stops the VAX), then press `Ctrl+\`, and the script types
+   `EXIT`.
+
+If a case goes wrong, the script's RECOVER types Ctrl/Y and waits for
+DCL's prompt; if that fails too, you have the keyboard: get back to the
+`$ ` prompt and press `Ctrl+\` to go on with the next case. The run
+should take about five minutes, most of it the shutdown.
+
+Then, by hand, one more question (A.6, 4): start simh again in a
+terminal window and leave it at `sim>`; from another window, send it a
+hang-up, `kill -HUP <simh's process id>` (`pgrep vax` gives it). Note
+whether simh ends at once, and anything it writes, in the progress log
+or here.
+
+## The record
+
+`vax/conn177.capture` is termscript's capture of the run. Nothing in it
+comes from VMS's files: it is what the terminal was sent, the script's
+own text echoed, and VMS's messages.
