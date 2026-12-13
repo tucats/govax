@@ -1,0 +1,120 @@
+	.TITLE	TICK	Phase 174's probe: an image called at each wakeup
+;
+; Phase 174's probe (testdata/run174/README.md). RUN/DELAY, /SCHEDULE,
+; and /INTERVAL start TICK in a process that hibernates until its wakeup.
+; Each call appends a line to RUN174_DIR:name.TXT, name being the
+; process name (NONAME when it has none):
+;
+;   TICK name call n at hh:mm:ss.cc
+;
+; n counts the calls in TICK's own memory, so it goes on rising only if
+; the image is called again without being activated again. The first
+; call declares an exit handler, which appends
+;
+;   TICK name exit handler status %Xstatus count n
+;
+; when the image exits. A process whose name begins with E returns
+; SS$_ABORT from its third call, and one whose name begins with X calls
+; $EXIT from its third call; every other call returns SS$_NORMAL. The
+; file is opened and closed around each line, so the script can TYPE
+; it between calls.
+;
+	$JPIDEF
+
+	.PSECT	TICK_DATA,NOEXE,WRT,LONG
+
+COUNT:	.LONG	0			; the calls so far
+NAMBUF:	.BLKB	16
+NAMLEN:	.WORD	0
+NONAME:	.ASCII	/NONAME/
+NAMD:	.WORD	0
+	.BYTE	14,1
+	.ADDRESS NAMBUF
+ITEM:	.WORD	15,JPI$_PRCNAM
+	.ADDRESS NAMBUF
+	.ADDRESS NAMLEN
+	.LONG	0
+
+FAB:	$FAB	FNA=NAMBUF,DNM=<RUN174_DIR:.TXT>,FAC=PUT,FOP=CIF,-
+		RAT=CR,RFM=VAR,ORG=SEQ
+RAB:	$RAB	FAB=FAB,RBF=OUTBUF,ROP=EOF
+
+OUTD:	.WORD	132
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+OUTBUF:	.BLKB	132
+OUTLEN:	.WORD	0
+PRM:	.BLKL	4
+
+TIMD:	.WORD	32			; the time of day
+	.BYTE	14,1
+	.ADDRESS TIMBUF
+TIMBUF:	.BLKB	32
+TIMLEN:	.WORD	0
+TIMD2:	.WORD	0
+	.BYTE	14,1
+	.ADDRESS TIMBUF
+
+EXH:	.LONG	0			; the exit handler's block
+	.ADDRESS HANDLER
+	.LONG	1
+	.ADDRESS EXSTAT
+EXSTAT:	.LONG	0
+
+F_CALL:	.ASCID	/TICK !AS call !UL at !AS/
+F_EXIT:	.ASCID	/TICK !AS exit handler status !XL count !UL/
+
+	.PSECT	TICK_CODE,EXE,NOWRT,LONG
+
+	.ENTRY	TICK,^M<R2,R3,R4,R5,R6>
+	INCL	COUNT
+	CMPL	COUNT,#1
+	BNEQ	10$
+	$GETJPIW_S ITMLST=ITEM		; the first call: the name, the handler
+	MOVZWL	NAMLEN,R6
+	BNEQ	5$
+	MOVC3	#6,NONAME,NAMBUF
+	MOVL	#6,R6
+5$:	MOVW	R6,NAMD
+	MOVB	R6,FAB+FAB$B_FNS
+	$DCLEXH_S DESBLK=EXH
+10$:	$ASCTIM_S TIMLEN=TIMLEN,TIMBUF=TIMD,CVTFLG=#1
+	MOVW	TIMLEN,TIMD2
+	MOVAQ	NAMD,PRM
+	MOVL	COUNT,PRM+4
+	MOVAQ	TIMD2,PRM+8
+	MOVAQ	F_CALL,R1
+	BSBW	APPEND
+	CMPL	COUNT,#3
+	BNEQ	30$
+	CMPB	NAMBUF,#^A/E/
+	BNEQ	20$
+	MOVL	#^X2C,R0		; SS$_ABORT, an error
+	RET
+20$:	CMPB	NAMBUF,#^A/X/
+	BNEQ	30$
+	$EXIT_S	CODE=#1
+30$:	MOVL	#1,R0			; SS$_NORMAL
+	RET
+
+	.ENTRY	HANDLER,^M<R2,R3,R4,R5,R6>
+	MOVAQ	NAMD,PRM
+	MOVL	EXSTAT,PRM+4
+	MOVL	COUNT,PRM+8
+	MOVAQ	F_EXIT,R1
+	BSBW	APPEND
+	RET
+
+; APPEND: the line the FAO control string at R1 makes of PRM, added to
+; the end of the file. Uses R0 and R1.
+APPEND:	$FAOL_S	CTRSTR=(R1),OUTLEN=OUTLEN,OUTBUF=OUTD,PRMLST=PRM
+	$CREATE	FAB=FAB
+	BLBC	R0,2$
+	$CONNECT RAB=RAB
+	BLBC	R0,1$
+	MOVW	OUTLEN,RAB+RAB$W_RSZ
+	$PUT	RAB=RAB
+1$:	$CLOSE	FAB=FAB
+2$:	RSB
+
+	.END	TICK

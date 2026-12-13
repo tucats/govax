@@ -62,6 +62,10 @@ profile's files moved there from `~/.govax`, `config remove` deleting a
 default root through gopackages v0.1.7's delete hook, `config copy`
 leaving out what would share a system through v0.1.8's copy hook) was done
 2026-12-12, ahead of Phase 172.
+Phase 174 (RUN (Process): detached processes and RUN subprocesses,
+every qualifier, LOGINOUT `/AUTHORIZE`, the scheduling qualifiers and
+CANCEL, MAXDETACH) was planned 2026-12-12; its probe, `testdata/run174`,
+runs before implementation.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).

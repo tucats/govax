@@ -1,0 +1,327 @@
+	.TITLE	DETINFO	Phase 174's probe: what a created process has
+;
+; Phase 174's probe (testdata/run174/README.md). RUN (Process) starts
+; DETINFO in a detached process or a subprocess, and DETINFO writes what
+; the process has to RUN174_DIR:name.TXT, where name is its process name
+; (NONAME when it has none), one line an item:
+;
+;   DETINFO name START
+;   JPI item value          each $GETJPIW item ("st %Xstatus" if refused)
+;   LNM name table mode "equivalence"   each logical name ("st %X...")
+;   DEFDIR status "directory"           SYS$SETDDIR's answer
+;   PUTOUT status           LIB$PUT_OUTPUT of a line to SYS$OUTPUT
+;   FOREIGN status length   LIB$GET_FOREIGN, with no prompt
+;   DETINFO name END
+;
+; Each item is asked for alone, so an item VMS 7.1 lacks fails only its
+; own line. An equivalence string is written with FAO's !AF, which shows
+; each unprintable byte as a period (a process-permanent file's string
+; starts with an escape, a null, and two bytes of its IFI). A process
+; whose name begins with F touches address 0 after the report is
+; closed, an access violation for RUN/DUMP; any other returns
+; SS$_NORMAL. No line holds a dollar sign followed by a blank, so the
+; script can TYPE the files.
+;
+; It uses only system services, RMS, and LIBRTL, so it assembles and runs
+; unchanged on VMS and on govax:
+;
+;	$ MACRO DETINFO
+;	$ LINK DETINFO
+;
+	$JPIDEF
+	$LNMDEF
+
+	.MACRO	JPI	NAME,KIND
+	.WORD	JPI$_'NAME,KIND
+	.ASCIC	/NAME/
+	.ENDM	JPI
+
+	.PSECT	DET_DATA,NOEXE,WRT,LONG
+
+NAMBUF:	.BLKB	16			; the process name
+NONAME:	.ASCII	/NONAME/
+NAMD:	.WORD	0			; NAMBUF, as a descriptor
+	.BYTE	14,1
+	.ADDRESS NAMBUF
+
+FAB:	$FAB	FNA=NAMBUF,DNM=<RUN174_DIR:.TXT>,FAC=PUT,RAT=CR,RFM=VAR,ORG=SEQ
+RAB:	$RAB	FAB=FAB,RBF=OUTBUF
+
+OUTD:	.WORD	255			; a line of the report
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+OUTBUF:	.BLKB	256
+OUTLEN:	.WORD	0
+
+PRM:	.BLKL	6			; $FAOL's parameters
+
+ITEM:	.WORD	255			; one $GETJPIW item
+ITMCOD:	.WORD	0
+	.ADDRESS VALBUF
+	.ADDRESS RETLEN
+	.LONG	0
+VALBUF:	.BLKB	256
+RETLEN:	.WORD	0
+IOSB:	.QUAD	0
+
+; The $GETJPIW items: the code, how to show the answer (1 decimal, 2
+; hexadecimal, 3 text, 4 a quadword in hexadecimal), and the name.
+JPITAB:	JPI	PID,2
+	JPI	OWNER,2
+	JPI	MASTER_PID,2
+	JPI	USERNAME,3
+	JPI	ACCOUNT,3
+	JPI	UIC,2
+	JPI	MODE,1
+	JPI	JOBTYPE,1
+	JPI	TERMINAL,3
+	JPI	PRIB,1
+	JPI	PRI,1
+	JPI	AUTHPRI,1
+	JPI	AUTHPRIV,4
+	JPI	PROCPRIV,4
+	JPI	CURPRIV,4
+	JPI	STS,2
+	JPI	STS2,2
+	JPI	CREPRC_FLAGS,2
+	JPI	ASTLM,1
+	JPI	BIOLM,1
+	JPI	DIOLM,1
+	JPI	BYTLM,1
+	JPI	FILLM,1
+	JPI	ENQLM,1
+	JPI	TQLM,1
+	JPI	PRCLM,1
+	JPI	PGFLQUOTA,1
+	JPI	DFWSCNT,1
+	JPI	WSQUOTA,1
+	JPI	WSEXTENT,1
+	JPI	CPULIM,1
+	JPI	MAXDETACH,1
+	JPI	JOBPRCCNT,1
+	JPI	IMAGNAME,3
+	.WORD	0
+
+; The logical names, each translated in LNM$FILE_DEV.
+LNMTAB:	.ASCIC	/SYS$INPUT/
+	.ASCIC	/SYS$OUTPUT/
+	.ASCIC	/SYS$ERROR/
+	.ASCIC	/SYS$COMMAND/
+	.ASCIC	/TT/
+	.ASCIC	/SYS$DISK/
+	.ASCIC	/SYS$LOGIN/
+	.ASCIC	/SYS$LOGIN_DEVICE/
+	.ASCIC	/SYS$SCRATCH/
+	.BYTE	0
+
+FILEDEV: .ASCID	/LNM$FILE_DEV/
+LNMD:	.WORD	0			; the name being translated
+	.BYTE	14,1
+	.ADDRESS 0
+LNMITM:	.WORD	255,LNM$_STRING
+	.ADDRESS EQVBUF
+	.ADDRESS EQVLEN
+	.WORD	31,LNM$_TABLE
+	.ADDRESS TABBUF
+	.ADDRESS TABLEN
+	.WORD	1,LNM$_ACMODE
+	.ADDRESS ACMODE
+	.LONG	0
+	.LONG	0
+EQVBUF:	.BLKB	256
+EQVLEN:	.WORD	0
+TABBUF:	.BLKB	32
+TABLEN:	.WORD	0
+ACMODE:	.BYTE	0
+
+DIRD:	.WORD	255			; SYS$SETDDIR's answer
+	.BYTE	14,1
+	.ADDRESS DIRBUF
+DIRBUF:	.BLKB	256
+DIRLEN:	.WORD	0
+
+MSGD:	.WORD	80			; the line to SYS$OUTPUT
+	.BYTE	14,1
+	.ADDRESS MSGBUF
+MSGBUF:	.BLKB	80
+MSGLEN:	.WORD	0
+MSGD2:	.WORD	0
+	.BYTE	14,1
+	.ADDRESS MSGBUF
+
+FORD:	.WORD	255			; LIB$GET_FOREIGN's answer
+	.BYTE	14,1
+	.ADDRESS FORBUF
+FORBUF:	.BLKB	256
+FORLEN:	.WORD	0
+
+F_START: .ASCID	/DETINFO !AS START/
+F_END:	.ASCID	/DETINFO !AS END/
+F_DEC:	.ASCID	/JPI !AC !UL/
+F_HEX:	.ASCID	/JPI !AC !XL/
+F_STR:	.ASCID	/JPI !AC "!AF"/
+F_QUAD:	.ASCID	/JPI !AC !XL!XL/
+F_JERR:	.ASCID	/JPI !AC st !XL/
+F_LNM:	.ASCID	/LNM !AC !AF !UB "!AF"/
+F_LERR:	.ASCID	/LNM !AC st !XL/
+F_DIR:	.ASCID	/DEFDIR !XL "!AF"/
+F_OUT:	.ASCID	/DETINFO !AS to SYS$OUTPUT/
+F_PUT:	.ASCID	/PUTOUT !XL/
+F_FOR:	.ASCID	/FOREIGN !XL !UW/
+
+	.PSECT	DET_CODE,EXE,NOWRT,LONG
+
+	.ENTRY	DETINFO,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+
+; The process name names the report.
+	MOVW	#JPI$_PRCNAM,ITMCOD
+	BSBW	GETJPI
+	MOVZWL	RETLEN,R7
+	BLBC	R0,5$
+	TSTL	R7
+	BNEQ	10$
+5$:	MOVC3	#6,NONAME,NAMBUF
+	MOVL	#6,R7
+	BRB	20$
+10$:	MOVC3	R7,VALBUF,NAMBUF
+20$:	MOVW	R7,NAMD
+	MOVB	R7,FAB+FAB$B_FNS
+	$CREATE	FAB=FAB
+	BLBS	R0,25$
+	RET				; no report: R0 says why
+25$:	$CONNECT RAB=RAB
+	BLBS	R0,30$
+	RET
+30$:	MOVAQ	NAMD,PRM
+	MOVAQ	F_START,R1
+	BSBW	LINE
+
+; Each $GETJPIW item.
+	MOVAB	JPITAB,R6
+40$:	MOVZWL	(R6)+,R10		; the item code
+	BNEQ	41$
+	BRW	60$
+41$:	MOVZWL	(R6)+,R8		; how to show it
+	MOVL	R6,R9			; its name, a counted string
+	MOVZBL	(R6),R0
+	ADDL2	R0,R6
+	INCL	R6
+	MOVW	R10,ITMCOD
+	BSBW	GETJPI
+	MOVL	R9,PRM
+	BLBS	R0,42$
+	MOVL	R0,PRM+4
+	MOVAQ	F_JERR,R1
+	BRB	48$
+42$:	CMPL	R8,#1
+	BNEQ	43$
+	MOVL	VALBUF,PRM+4
+	MOVAQ	F_DEC,R1
+	BRB	48$
+43$:	CMPL	R8,#2
+	BNEQ	44$
+	MOVL	VALBUF,PRM+4
+	MOVAQ	F_HEX,R1
+	BRB	48$
+44$:	CMPL	R8,#3
+	BNEQ	45$
+	MOVZWL	RETLEN,PRM+4
+	MOVAB	VALBUF,PRM+8
+	MOVAQ	F_STR,R1
+	BRB	48$
+45$:	MOVL	VALBUF+4,PRM+4
+	MOVL	VALBUF,PRM+8
+	MOVAQ	F_QUAD,R1
+48$:	BSBW	LINE
+	BRW	40$
+
+; Each logical name.
+60$:	MOVAB	LNMTAB,R6
+70$:	MOVZBL	(R6),R7			; the name's length
+	BNEQ	71$
+	BRW	90$
+71$:	MOVW	R7,LNMD
+	MOVAB	1(R6),LNMD+4
+	MOVL	R6,R9
+	ADDL2	R7,R6
+	INCL	R6
+	CLRW	EQVLEN
+	CLRW	TABLEN
+	CLRB	ACMODE
+	$TRNLNM_S TABNAM=FILEDEV,LOGNAM=LNMD,ITMLST=LNMITM
+	MOVL	R9,PRM
+	BLBS	R0,72$
+	MOVL	R0,PRM+4
+	MOVAQ	F_LERR,R1
+	BRB	78$
+72$:	MOVZWL	TABLEN,PRM+4
+	MOVAB	TABBUF,PRM+8
+	MOVZBL	ACMODE,PRM+12
+	MOVZWL	EQVLEN,PRM+16
+	MOVAB	EQVBUF,PRM+20
+	MOVAQ	F_LNM,R1
+78$:	BSBW	LINE
+	BRW	70$
+
+; The default directory.
+90$:	CLRW	DIRLEN
+	PUSHAQ	DIRD
+	PUSHAW	DIRLEN
+	PUSHL	#0
+	CALLS	#3,G^SYS$SETDDIR
+	MOVL	R0,PRM
+	MOVZWL	DIRLEN,PRM+4
+	MOVAB	DIRBUF,PRM+8
+	MOVAQ	F_DIR,R1
+	BSBW	LINE
+
+; A line to SYS$OUTPUT, and what LIB$PUT_OUTPUT said.
+	MOVAQ	NAMD,PRM
+	$FAOL_S	CTRSTR=F_OUT,OUTLEN=MSGLEN,OUTBUF=MSGD,PRMLST=PRM
+	MOVW	MSGLEN,MSGD2
+	PUSHAQ	MSGD2
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	MOVL	R0,PRM
+	MOVAQ	F_PUT,R1
+	BSBW	LINE
+
+; The foreign command line, with no prompt (no CLI to ask).
+	CLRW	FORLEN
+	PUSHAW	FORLEN
+	PUSHL	#0
+	PUSHAQ	FORD
+	CALLS	#3,G^LIB$GET_FOREIGN
+	MOVL	R0,PRM
+	MOVZWL	FORLEN,PRM+4
+	MOVAQ	F_FOR,R1
+	BSBW	LINE
+
+	MOVAQ	NAMD,PRM
+	MOVAQ	F_END,R1
+	BSBW	LINE
+	$CLOSE	FAB=FAB
+	CMPB	NAMBUF,#^A/F/
+	BNEQ	95$
+	CLRL	R1
+	MOVL	(R1),R0			; an access violation (RUN/DUMP)
+95$:	MOVL	#1,R0
+	RET
+
+; GETJPI: $GETJPIW of the one item ITEM names, for this process. R0 is
+; the status (the IOSB's, if the call succeeded); VALBUF and RETLEN hold
+; the answer. Uses R0 to R5.
+GETJPI:	MOVC5	#0,(SP),#0,#256,VALBUF
+	CLRW	RETLEN
+	$GETJPIW_S ITMLST=ITEM,IOSB=IOSB
+	BLBC	R0,1$
+	MOVZWL	IOSB,R0
+1$:	RSB
+
+; LINE: the line the FAO control string at R1 makes of PRM, written to
+; the report. Uses R0 and R1.
+LINE:	$FAOL_S	CTRSTR=(R1),OUTLEN=OUTLEN,OUTBUF=OUTD,PRMLST=PRM
+	MOVW	OUTLEN,RAB+RAB$W_RSZ
+	$PUT	RAB=RAB
+	RSB
+
+	.END	DETINFO
