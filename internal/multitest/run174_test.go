@@ -2,11 +2,13 @@ package multitest_test
 
 import (
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/multitest"
+	"github.com/tucats/govax/internal/sysvol"
 	"github.com/tucats/govax/internal/testproc"
 )
 
@@ -101,5 +103,93 @@ func TestRun174OwnImage(t *testing.T) {
 	got := a.Transcript()
 	if !strings.Contains(got, "%RUN-S-PROC_ID") || !regexp.MustCompile(`(?m)^[0-9A-F]{8} ALICE_OWN +HIB `).MatchString(got) {
 		t.Errorf("ALICE_OWN isn't hibernating:\n%s", got)
+	}
+}
+
+// TestRun174StartupServer: a detached server started in the site's
+// SYSTARTUP_VMS.COM runs for as long as govax does (docs/planning/PHASE-174
+// - RUN process.md, Decision 15 and the USERS-GUIDE.md's "Starting a server
+// at boot"). The server is a command procedure under LOGINOUT, which counts
+// its passes in a system logical name, waiting a fifth of a second between
+// them. ALICE logs in after the boot, sees the count go up and the server
+// in SHOW SYSTEM, and logs out; the server is still there afterwards, the
+// startup's process, not ALICE's, its creator.
+func TestRun174StartupServer(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{
+		Accounts: []corevms.UserAccount{alice}, System: true, SystemVolume: true,
+		BootFiles: map[string][]string{
+			sysvol.SysMgr + "SERVER.COM": {
+				"$ count = 0",
+				"$ loop:",
+				"$ count = count + 1",
+				"$ define/system/nolog server_count 'count'",
+				"$ wait 0:00:00.20",
+				"$ goto loop",
+			},
+			sysvol.SysMgr + "SYSTARTUP_VMS.COM": {
+				"$ run/detached/process_name=SERVER -",
+				"      /input=sys$manager:server.com/output=nla0: -",
+				"      sys$system:loginout",
+			},
+		},
+	})
+
+	if !strings.Contains(s.Out.String(), "%RUN-S-PROC_ID, identification of created process is ") {
+		t.Fatalf("the boot's output:\n%s", s.Out.String())
+	}
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("SHOW LOGICAL SERVER_COUNT")
+	a.Type("WAIT 0:00:01")
+	a.Type("SHOW LOGICAL SERVER_COUNT")
+	a.Type("SHOW SYSTEM")
+	a.Type("LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatal(err)
+	}
+
+	got := a.Transcript()
+
+	// "SERVER_COUNT" = "n" (LNM$SYSTEM_TABLE), once before the WAIT and
+	// once after it.
+	counts := regexp.MustCompile(`"SERVER_COUNT" = "(\d+)" \(LNM\$SYSTEM_TABLE\)`).FindAllStringSubmatch(got, -1)
+	if len(counts) != 2 {
+		t.Fatalf("ALICE's session:\n%s", got)
+	}
+
+	first, _ := strconv.Atoi(counts[0][1])
+	second, _ := strconv.Atoi(counts[1][1])
+
+	if first < 1 || second <= first {
+		t.Errorf("SERVER_COUNT went from %d to %d, want it to go up:\n%s", first, second, got)
+	}
+
+	if !regexp.MustCompile(`(?m)^[0-9A-F]{8} SERVER `).MatchString(got) {
+		t.Errorf("SHOW SYSTEM has no SERVER:\n%s", got)
+	}
+
+	var server *corevms.Environment
+
+	for _, env := range s.C.RTL.Processes() {
+		if !env.Deleted && env.Process.Name == "SERVER" {
+			server = env
+		}
+	}
+
+	if server == nil {
+		t.Fatal("SERVER is gone after ALICE's logout")
+	}
+
+	if server.Process.Username != "SYSTEM" {
+		t.Errorf("SERVER's user: %q, want SYSTEM", server.Process.Username)
 	}
 }

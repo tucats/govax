@@ -26,8 +26,10 @@ package multitest
 import (
 	"bytes"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -39,6 +41,8 @@ import (
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/respath"
+	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/sysvol"
 	"github.com/tucats/govax/internal/uaf"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -99,6 +103,14 @@ type Options struct {
 	// SYSTARTUP_VMS.COM), so that SYS$SYSTEM, SYS$EXAMPLES, SYS$SYLOGIN,
 	// and the rest are there, and each login runs SYLOGIN.COM.
 	SystemVolume bool
+
+	// BootFiles, with SystemVolume, are text files written on the
+	// system volume before STARTUP.COM runs, one record a line, each
+	// keyed by its directory and name on DUA0 (sysvol.SysMgr +
+	// "SYSTARTUP_VMS.COM"). A SYSTARTUP_VMS.COM given here takes the
+	// place of the one govax seeds: the site's own startup commands,
+	// run last at boot as SYSTEM.
+	BootFiles map[string][]string
 }
 
 // System is a booted console and its Lines.
@@ -187,6 +199,17 @@ func New(t testing.TB, opts Options) *System {
 		})
 		if !r.Mounted {
 			t.Fatalf("system volume not mounted: %+v\n%s", r, out.String())
+		}
+
+		// Each file is a new version, so the highest, the one a
+		// procedure opens, is the test's.
+		for _, spec := range slices.Sorted(maps.Keys(opts.BootFiles)) {
+			text := sysvol.Canonical([]byte(strings.Join(opts.BootFiles[spec], "\n")+"\n"), sysvol.Text)
+			loc := rms.FileLocation{Name: "DUA0:" + spec}
+
+			if _, err := c.ContainerSession.CreateRecordFile(loc, rms.TextRecords, sysvol.Records(text, sysvol.Text)); err != nil {
+				t.Fatalf("%s: %v", spec, err)
+			}
 		}
 	}
 

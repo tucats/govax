@@ -1179,8 +1179,136 @@ These were the plan until the probe answered A.6. Subtask 3
     (`dclcmd`'s `printLogicalEntry`).
   - PLAN.md: the index row and a summary; CLAUDE.md's phase list.
 
+- Subtask 10 begun (2026-12-13): the author's checklist, below.
+  - First, the startup server under test: multitest's
+    `TestRun174StartupServer` boots a multiuser system whose
+    SYSTARTUP_VMS.COM runs a LOGINOUT server (a procedure counting its
+    passes in a system logical name); ALICE, logging in afterwards,
+    sees the count rise and SERVER in SHOW SYSTEM, and the server, its
+    user SYSTEM, is still there after her logout. multitest's
+    `Options.BootFiles` writes the volume's files before STARTUP.COM
+    runs.
+
+#### The author's checklist
+
+Each part runs on a profile of its own, `run174`, so the default
+profile's system isn't touched (`govax config remove` with `-p run174`
+takes it away afterwards). Note in each step what differed from what's
+expected.
+
+**A. A server started at boot.**
+
+1. `govax -p run174` (the first start makes the profile's system). At
+   the `$` prompt, `EDIT SYS$MANAGER:SERVER.COM` and enter:
+
+   ```text
+   $ count = 0
+   $ loop:
+   $ count = count + 1
+   $ define/system/nolog server_count 'count'
+   $ wait 0:00:02
+   $ goto loop
+   ```
+
+   Then `EDIT SYS$MANAGER:SYSTARTUP_VMS.COM` and add at its end:
+
+   ```text
+   $ run/detached/process_name=SERVER -
+         /input=sys$manager:server.com/output=sys$manager:server.log -
+         sys$system:loginout
+   ```
+
+   LOGOUT.
+2. `govax -p run174` again. Expected: `%RUN-S-PROC_ID, identification
+   of created process is 00000302` (or so) among the startup's lines;
+   SHOW SYSTEM lists SERVER (state LEF or HIB); `SHOW LOGICAL
+   SERVER_COUNT` twice, ten seconds apart, rises by about 5.
+3. LOGOUT. Expected: `%GOVAX-I-DETACHED, 1 detached process stopped`
+   as govax ends, without a question.
+4. `govax -p run174 --multiuser 2222`. Expected: SERVER in the
+   console's SHOW SYSTEM, and SERVER_COUNT still rising after the
+   console has sat idle for a minute (about 30 more).
+
+**B. A user's detached procedure over SSH that outlives the session**
+(on the multiuser system of A.4).
+
+5. At the console, add an account with a password (USERS-GUIDE.md's
+   "Running a multiuser system", step 3), SMITH say, and log in from
+   another window with `ssh -p 2222 smith@localhost`, choosing the new
+   password the first login asks for.
+6. As SMITH, `CREATE JOB.COM` with:
+
+   ```text
+   $ write sys$output "Job started at ", f$time()
+   $ wait 0:02:00
+   $ write sys$output "Job ended at ", f$time()
+   ```
+
+   (Ctrl/Z to end it), then
+
+   ```text
+   $ RUN/DETACHED/AUTHORIZE/PROCESS_NAME=SMITH_JOB/INPUT=JOB.COM/OUTPUT=JOB.LOG SYS$SYSTEM:LOGINOUT
+   ```
+
+   Expected: `%RUN-S-PROC_ID`; SHOW SYSTEM lists SMITH_JOB. LOGOUT,
+   and close the SSH window.
+7. Within the two minutes: the console's SHOW SYSTEM still lists
+   SMITH_JOB; log in again as SMITH over SSH and SHOW SYSTEM lists it
+   too. After the two minutes: SMITH_JOB is gone, and `TYPE JOB.LOG`
+   shows what SYLOGIN.COM and SMITH's LOGIN.COM write, if anything, then
+   both lines two minutes apart, then `SMITH job terminated at ...` and
+   the accounting report.
+8. At the console, `MCR AUTHORIZE` and `MODIFY SMITH/MAXDETACH=1`. As
+   SMITH, run the RUN of step 6 twice, the second with
+   `/PROCESS_NAME=SMITH_JOB2`. Expected: the second is `%RUN-F-CREPRC`
+   with `-SYSTEM-F-EXPRCLM, exceeded process limit`. `STOP SMITH_JOB`.
+
+**C. `/INTERVAL` and CANCEL at a real terminal** (the console, as
+SYSTEM, single-user or multiuser).
+
+9. Copy the probe's TICK and build it:
+
+   ```text
+   $ COPY "<checkout>/testdata/run174/tick.mar" TICK.MAR
+   $ MACRO TICK
+   $ LINK TICK
+   $ DEFINE/SYSTEM RUN174_DIR 'F$ENVIRONMENT("DEFAULT")'
+   ```
+
+   TICK appends `TICK name call n at hh:mm:ss.cc` to
+   `RUN174_DIR:name.TXT` at each call, n counted in its own memory.
+10. `RUN/DETACHED/INTERVAL=0:00:05/PROCESS_NAME=TICKA TICK`. Expected:
+    `TYPE TICKA.TXT` every few seconds shows call 1 at once and one
+    call more every 5 seconds, n rising by one each time (the image
+    called again, not activated again); SHOW SYSTEM shows TICKA HIB
+    between calls.
+11. `CANCEL TICKA`: nothing displayed. Fifteen seconds later TICKA.TXT
+    has no new lines and SHOW SYSTEM still shows TICKA HIB. `STOP
+    TICKA`, and it's gone.
+12. `CANCEL NOSUCH`: `%SYSTEM-W-NONEXPR, nonexistent process`. `CANCEL`
+    alone: nothing.
+13. `RUN/DETACHED/DELAY=0:00:10/PROCESS_NAME=TICKB TICK`: no TICKB.TXT
+    for ten seconds, then one call, and TICKB stays HIB. `STOP TICKB`.
+14. `RUN/DETACHED/INTERVAL=0:00:03/PROCESS_NAME=EXIT3 TICK` (a name
+    beginning with E makes the third call return SS$_ABORT): after
+    three calls EXIT3 is gone, and EXIT3.TXT's last line is `TICK
+    EXIT3 exit handler status 0000002C count 3`.
+15. Over SSH as SMITH, a subprocess (TICK.EXE copied to SMITH's
+    directory first):
+
+    ```text
+    $ DEFINE/JOB RUN174_DIR 'F$ENVIRONMENT("DEFAULT")'
+    $ RUN/INTERVAL=0:00:05/PROCESS_NAME=SMITH_T TICK
+    ```
+
+    Expected: SHOW
+    PROCESS/SUBPROCESSES shows SMITH and SMITH_T beneath it;
+    SMITH_T.TXT grows; LOGOUT, and the console's SHOW SYSTEM no longer
+    lists SMITH_T (a subprocess is deleted with its job).
+
 ## Where things stand
 
-- Subtasks 1–9 are done; subtask 10 (the author's check) is next.
+- Subtasks 1–9 are done; subtask 10's checklist is written, and the
+  author's result is to be logged.
 - `COPY SYS$INPUT` in a procedure (subtask 6), a follow-up
   (DEVIATIONS.md's Phase 174 entry).
