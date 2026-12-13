@@ -1,0 +1,406 @@
+# Phase 177 — connections
+
+**Status:** planned 2026-12-13 (subtask 1, this doc), from Phase 176's
+Part D outline. Part B's decisions await the author's confirmation.
+"Where things stand", after the progress log, is the follow-up list.
+
+Phase 176 made the script language; Phase 177 makes the way a script
+reaches a VMS, and leaves it, something each developer configures once,
+so that a script says only what it does at VMS and never how VMS is
+reached (Phase 176's Decision 17). Phase 178 then runs probes through
+it. Phase 176's doc has the program's request, its survey of the
+probes and their runs (Part A), and the outline this doc plans in full
+(Part D's "Phase 177 — connections").
+
+## Goal
+
+- A **connection**: a file in the script language naming how to reach
+  one VMS (govax itself, or a host program on a pseudo-terminal: simh,
+  telnet, a serial line), how to get from the transport's start to
+  VMS's `Username:` prompt (CONNECT), how to leave VMS cleanly from
+  wherever the session stands (DISCONNECT), the keys never to be typed
+  at it, how many logins it allows at once, and the accounts a run may
+  log in as. Each developer's connections are their own files, outside
+  the repository; the built-in library has commented examples to copy.
+- **Credentials held only in memory**: the passwords of the accounts a
+  run logs in to, asked once at its start with echo off, held
+  encrypted, typed only by a login dialog, never written anywhere, and
+  forgotten when govax exits.
+- **`LOGIN account` and `LOGOUT`** as statements, their dialogs
+  procedures a connection may replace; `REQUIRES` for what only some
+  connections have; `CLEANUP` that runs at every end, then the
+  connection's DISCONNECT, then the host terminal reset.
+- **DCL's prompt and output lines as VMS writes them** at a terminal
+  (Phase 176's deviation): the prompt's CR and NUL, an output line's
+  leading CR. A blind connection to govax (over SSH) needs it, since
+  the library's DCL steps wait for `<NUL>$ `.
+- The author's own simh connection, booting, running, and shutting VMS
+  down cleanly with no step by hand but the password prompt.
+
+## Part A — the survey (2026-12-13)
+
+### A.1 What was read
+
+- Phase 176's doc: Part A (the drivers, the idioms, what went wrong in
+  the runs), Decisions 7, 9, 10, and 17, Part D, and the follow-up list.
+- The code a connection builds on: termscript's `HostTerminal`
+  (`host.go`: a host program on a pseudo-terminal, `HangUp` as SIGHUP
+  then SIGKILL after five seconds, through `hostpty`), the `Interactor`
+  hook INTERACT uses (`session.go`), `cmd/govax/hostscript.go` (`govax
+  script --command`, which loads every host program as TARGET VMS and
+  hangs it up at the end), `cmd/govax/root.go` (Phase 173's profile
+  root, found by `ensureRoot` only on the console's path, after
+  `--script` has set the console up), and expand.go's reserved words,
+  which already keep `CONNECTION`, `CONNECT`, `DISCONNECT`, `LOGIN`,
+  `LOGOUT`, `REQUIRES`, and `CLEANUP` from procedures.
+- `internal/sshline`: a client authenticates with SSH's password, and
+  the session starts logged in. govax over SSH has no `Username:`
+  dialog; the client (`ssh`) asks `password:` on its own terminal, which
+  in a connection is the pseudo-terminal the script types at.
+- VMS's output in the records: `testdata/pwd153/vax/pwd153.raw` (122
+  `Username:` prompts, logins with passwords, LOGOUT, Ctrl/Y at the
+  login prompts) and every `testdata/*/vax/*.raw` for DCL's prompt.
+- *VMS SYSAdmin II* (the course book, SYSMAN's reference): `SHUTDOWN
+  NODE` and its qualifiers. *VMS SYSAdmin I*: SHUTDOWN.COM's "Shutdown
+  options:" prompt, in AUTOGEN's chapter. Neither prints SHUTDOWN.COM's
+  whole dialog.
+- `testdata/tt143/README.md` and `ttprobe.py`: how the probes start simh
+  today (the person boots, attaches the exchange volume at `sim>`, logs
+  in, and presses Ctrl/\), and Ctrl/E, simh's WRU character, which a
+  case may not type.
+
+### A.2 VMS's login, from the records
+
+pwd153's records give VMS 7.1's dialog at the console, OPA0:, whole
+(one line here for each line VMS ended, in termscript's notation):
+
+```text
+<CR>                                      the script's Return
+<BEL><LF><CR><LF>        Welcome to OpenVMS (TM) VAX Operating System, Version V7.1    <CR><LF>
+<CR><LF>
+<CR>Username: P153E<CR><LF>               the name echoed
+<CR>Password: <CR><LF>                    the password not echoed
+%LICENSE-I-NOLICENSE, no license is active for this software product<CR><LF>
+%LOGIN-S-LOGOPRCON, login allowed from OPA0:<CR><LF>
+        Welcome to OpenVMS (TM) VAX Operating System, Version V7.1<CR><LF>
+    Last interactive login on Monday,  7-DEC-2026 11:25<CR><LF>
+    Last non-interactive login on Monday,  7-DEC-2026 10:16<CR>
+<ESC>[c<ESC>7<ESC>[255;255H<ESC>[6n<ESC>8<ESC>>   SET TERMINAL/INQUIRE
+<CR><LF><NUL>$<SP>
+```
+
+So a login dialog is: a Return, wait for `Username: `, type the name,
+wait for `Password: `, type the password, and SYNC on DCL's prompt (the
+terminal's inquiries are answered by termscript's screen model, as in
+every probe). LOGOUT is `LOGOUT` and VMS's line `<CR>  P153E        logged
+out at  7-DEC-2026 14:14:39.81`; after it, the console waits for a Return
+before the next `Username:`. Ctrl/Y at `Username:` or `Password:` is
+`*INTERRUPT*` and ends the attempt. A password that has expired opens
+the new-password dialog (Phase 153), which a login dialog must notice
+rather than wait out: `WAIT FIRST` on DCL's prompt and `New password:`.
+
+### A.3 DCL's prompt and output lines, from the records
+
+Phase 176's subtask 7 counted 4,188 DCL prompts in the records, each
+`<NUL>$ `, and found no `$ ` that was a prompt without the NUL. The
+prompt after a command's output is `...<CR><LF><CR><NUL>$ ` (the record
+`MK<CR><LF><CR>ENDMARK<CR><LF><CR><NUL>$ `), and after the login's
+inquiries `<CR><LF><NUL>$ `; a command's output line begins with a CR.
+govax writes `$ ` with neither the CR nor the NUL, and an output line
+without its CR (DEVIATIONS.md's Phase 176 entry, Appendix C). The
+records don't hold DCL's prompt after `SET PROMPT` or after Ctrl/Y at
+DCL (the Ctrl/Y records are at the login prompts), which dcl.inc's
+comments list as unconfirmed.
+
+Where the bytes differ at govax: the driven terminal's read with a
+prompt (`corevms/ttdriver.go`'s `ttReadPrompt`, `driven.go`) and the
+terminal's record writes. What a fix changes: every capture and byte
+comparison of a terminal line (10 files in `testdata` hold `: $<SP>`;
+the multitest sessions; the EDT oracles' normalizing of "DCL's prompt
+after EDT", Phase 166) and USERS-GUIDE.md's chapter 14 quotations.
+Non-terminal input (a pipe) has no prompt and is untouched.
+
+### A.4 Shutting VMS down
+
+SYSMAN's `SHUTDOWN NODE` "invokes SYS$SYSTEM:SHUTDOWN to shut down one
+node ... You can enter the shutdown command in one command line,
+instead of executing the SHUTDOWN.COM procedure", with
+`/MINUTES_TO_SHUTDOWN=number` (0 by default), `/REASON=text`,
+`/[NO]AUTOMATIC_REBOOT` (no reboot by default), `/[NO]SPIN_DOWN_DISKS`,
+`/[NO]INVOKE_SYSHUTDOWN`; "SYSMAN does not require you to remain
+logged in to the system during the shutdown, as long as you set the
+environment to the local node" (*VMS SYSAdmin II*, 7–125). So a
+DISCONNECT can shut VMS down with one line and no questions to answer,
+where SHUTDOWN.COM's dialog (its questions not printed in the manuals
+read) would have to be confirmed question by question. What VMS 7.1
+writes as the shutdown ends, and what simh does then (the VAX halted
+at `sim>`, or VMS looping until Ctrl/E), is the probe's (A.6).
+
+### A.5 simh, from the records and the procedure
+
+From tt143's procedure and the records: simh starts at `sim>` (where
+the person attaches the exchange volume and boots), Ctrl/E stops the
+VAX and returns to `sim>` ("Simulation stopped, PC: ..." in pwd153's
+record), and `EXIT` at `sim>` ends simh. What simh does on SIGHUP (the
+hang-up every termscript run against it ends with today) isn't
+recorded; Phase 176's runs only saw that it ended within the five
+seconds or was killed.
+
+### A.6 What the probe has to settle
+
+A short probe, run on the author's simh VAX through today's `govax
+script --command` with INTERACT for the login (the `manual` connection
+doesn't exist yet):
+
+1. DCL's prompt after `SET PROMPT="GO> "` and after `SET PROMPT` back to
+   the default; after Ctrl/Y interrupting a command (`WAIT 00:01:00`);
+   after Ctrl/C there.
+2. LOGOUT's output and what the console does after it (a Return, the
+   welcome, `Username:`), and one login typed by the script with a test
+   account's password (a throwaway account the probe makes, so no real
+   password is in the record).
+3. `MCR SYSMAN` with `SET ENVIRONMENT/NODE=` the local node (or none)
+   and `SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="probe"`: its output,
+   the end of the shutdown, and whether the VAX halts to `sim>` by
+   itself; then Ctrl/E if it doesn't, and `EXIT` at `sim>` and simh's
+   end.
+4. Separately, by hand: simh at `sim>` sent SIGHUP (`kill -HUP`), and
+   whether it ends at once.
+
+### A.7 What the evidence doesn't ask for
+
+- **Several terminals in one script** (Part D's item 8). The author's
+  simh allows one login (`LOGINS 1`); the multiuser probes so far used
+  batch jobs as the second user. govax's multiuser tests are in Go
+  (multitest). Nothing waits on it.
+- **A telnet client in govax.** A host `telnet` (or `nc`) on the
+  pseudo-terminal serves a real VAX.
+- **A password store between runs.** Every run so far had someone at
+  the keyboard; the keychain stays a candidate.
+
+## Part B — decisions
+
+Recommendations, for the author's confirmation; the ones that most
+shape the phase are marked **(to confirm)**.
+
+**1. A connection is a file of the script language** (Part D's item 1).
+`NAME.connection` holds one block:
+
+```text
+! simh.connection: VMS 7.1 on the simh VAX, booted for each run.
+CONNECTION simh
+    TRANSPORT COMMAND "vax /Users/me/vax/vax.ini"
+    TARGET VMS
+    LOGINS 1
+    ACCOUNT SYSTEM
+    ACCOUNT TESTER
+    FORBID KEY CTRL/E
+    CONNECT
+        WAIT "sim> " TIMEOUT 30
+        TYPE "BOOT CPU"
+        WAIT "Username: " TIMEOUT 300
+    END CONNECT
+    DISCONNECT
+        ...
+    END DISCONNECT
+END CONNECTION
+```
+
+- `TRANSPORT GOVAX` (govax's console, booted in-process as `--script`
+  boots it: a knowing terminal) or `TRANSPORT COMMAND "…"` (a host
+  program on a pseudo-terminal, by `/bin/sh -c`: a blind one).
+- `TARGET VMS` or `TARGET GOVAX` says what `IF TARGET` tests: a
+  connection to govax over SSH is a blind terminal and TARGET GOVAX.
+  TRANSPORT GOVAX implies GOVAX; COMMAND defaults to VMS.
+- CONNECT runs from the transport's start to VMS's `Username:` (or,
+  for a transport that logs in itself, as ssh does, to DCL's prompt;
+  then `LOGGED IN` in the block says so). DISCONNECT leaves VMS from
+  wherever the session stands; only if it fails or times out is the
+  transport hung up.
+- `FORBID KEY name` (any number): a key no statement outside the
+  connection's own blocks may type, checked when loading (KEY, SEND,
+  TYPE's text) and again when typing (a value WAIT MATCH kept).
+  INTERACT's keys are the person's, and not checked.
+- `LOGINS n` (1 if not given), `ACCOUNT name` (any number; a LOGIN of
+  another account is refused when loading). `EXCHANGE …` is Phase
+  178's word, reserved now.
+- The connection's statements run in the same session as the script,
+  noted in the capture with labels that name the file
+  (`simh.connection:12`), so a capture shows the boot and the shutdown.
+
+**2. Configured once, where** (Part D's item 2). A developer's
+connections are `*.connection` in `connections/` in the profile's root
+(Phase 173), outside the repository; `vax.script.connection` names the
+default; `govax script --connection NAME FILE` chooses one for a run.
+The key goes in `configKeys` and `HELP CONFIGURATION KEYS`. `govax
+script` finds the root without making it (a run with no root has only
+the built-in connections). A name is looked for in `connections/`
+first, then in the built-in library, as an INCLUDE is.
+
+**3. The built-in connections.** In the library, each commented to be
+copied: `simh.connection` (the author's way, every step explained, its
+paths placeholders), `telnet.connection` (a real VAX: `telnet host`,
+wait for `Username:`; DISCONNECT is LOGOUT and the transport's end),
+`ssh-govax.connection` (a multiuser govax: `ssh -p PORT account@host`,
+`LOGGED IN`, TARGET GOVAX), and `manual.connection`, what a run uses
+when nothing is configured: its transport is the person's shell
+(`$SHELL`, `/bin/sh` if unset) on the pseudo-terminal, its CONNECT an
+INTERACT ("connect to VMS as you like, then press Ctrl/\ at
+`Username:`"), its DISCONNECT an INTERACT ("leave VMS as you like, then
+press Ctrl/\"). So a run with no configuration behaves as today's
+probes do, with the person at both ends. **(to confirm)**
+
+**4. `--command` stays**, as an ad-hoc connection: TRANSPORT COMMAND
+with no CONNECT or DISCONNECT, the script starting at once and the
+program hung up at the end, as today. `--command` and `--connection`
+can't be given together. `govax --script FILE` is the built-in `govax`
+connection (TRANSPORT GOVAX), unchanged.
+
+**5. Credentials** (Part D's item 3). A leaf package,
+`internal/credential`: a `Store` made with a random key (32 bytes from
+`crypto/rand`) when the run starts; `Put(account, password)` seals the
+password with AES-GCM and clears the plain bytes it was given;
+`Use(account, func(plain []byte))` opens it into a buffer, calls the
+function, and clears the buffer. Its doc says plainly that Go can't
+promise no copy is ever left (the garbage collector moves nothing on
+the heap, but a string conversion or a stack copy can't be ruled out),
+and that the encryption is against a password lying plain in a core
+dump or a swap file, not against someone who can read the process's
+memory while it runs. Before the run (after loading) govax asks, on
+the operator's terminal with echo off (`golang.org/x/term`'s
+`ReadPassword`), `Password for SYSTEM on simh: `, once for each
+account the run's LOGINs name. With no terminal to ask at (standard
+input not a terminal), a run that logs in is refused before it starts:
+`%GOVAX-F-SCRIPTSEL`-like, "the run logs in as SYSTEM and no one is at
+a terminal to give its password". No environment variable, no file, no
+option carries a password. **(to confirm)**
+
+**6. A password is typed only by a login dialog.** `TYPE PASSWORD
+account` types the account's password and a Return, and is allowed only
+in a connection file and in the library's `vms.inc`, the files that
+hold login dialogs; anywhere else it is a syntax error when loading.
+The capture notes the statement (`# 4.3 TYPE PASSWORD SYSTEM`), never
+the keys, and VMS doesn't echo at `Password:`. No statement can name a
+password's value, so none can show one (SAY, NOTE, a string, WAIT
+MATCH): the lint's refusal of Part D is true by construction. A
+password-changing probe types its test accounts' made-up passwords as
+literals, as pwd153 did.
+
+**7. `LOGIN account` and `LOGOUT`** (Part D's item 4). Both are
+carried out when loading, as procedure calls: LOGIN to `LOGIN_DIALOG
+account`, LOGOUT to `LOGOUT_DIALOG`, from `vms.inc` unless the
+connection defines its own (a console that needs no Return before
+`Username:`, a site's banner, ssh's own password prompt). The loader
+collects the accounts LOGIN names, for the passwords to ask and for the
+connection's ACCOUNT list. `vms.inc`'s LOGIN_DIALOG is A.2's: a Return,
+`Username: `, the name, `Password: `, TYPE PASSWORD, then `WAIT FIRST`
+on DCL's prompt (the login's end) or `New password:` (a failure: the
+password has expired). At run time the session knows whether it is
+logged in: a LOGIN while logged in on a `LOGINS 1` connection logs out
+first; a LOGOUT while not logged in does nothing. On TRANSPORT GOVAX
+(`--script`, multitest's driven console) the console is logged in by
+the boot: LOGIN of the console's account (SYSTEM, or `--user`'s) is a
+SYNC on its first prompt, which ends the opening Phase 176's scripts
+need (`IF TARGET VMS … INTERACT … ELSE SYNC`), and LOGIN of another
+account there is refused when loading until govax can log a second
+terminal in from a script (a candidate). LOGOUT at govax's console ends
+the session, and so govax.
+
+**8. `REQUIRES`** (Part D's item 5). `REQUIRES LOGINS n`, `REQUIRES
+TARGET VMS|GOVAX`, and (reserved for Phase 178) `REQUIRES EXCHANGE
+kind`. Checked when loading against the connection; a run that can't
+meet it is refused before anything starts, its reason naming the need
+and the connection.
+
+**9. `CLEANUP` and every end** (Part D's item 6). `CLEANUP … END
+CLEANUP`, at most one, in the main script, runs once at every end: the
+last statement, a failure that stops the script, `WATCH … STOP`, EXIT,
+Ctrl/C, SIGTERM, and SIGHUP. A failure in it ends it. Then the
+connection's DISCONNECT runs (its own timeouts; Ctrl/C during it hangs
+up at once). Then the transport is hung up if it hasn't ended, and the
+operator's terminal is reset (`<ESC>>` numeric keypad, `<ESC>[?1l`
+cursor keys, `<ESC>[r` the scrolling region, `<ESC>[m`), whatever the
+session left (Phase 176's A.6, 1).
+
+**10. DCL's prompt and output lines as VMS writes them** (A.3), in this
+phase, before a blind connection to govax: the rules worked out from
+the records alone (every `<NUL>$ ` and its context, every output line's
+start), written as the terminal driver's, and every expected output
+that changes updated in the same subtask. The entry in DEVIATIONS.md
+moves to DEVIATIONS-RESOLVED.md, and Phase 166's "DCL's prompt after
+EDT" normalizing goes. **(to confirm: the change touches many expected
+outputs)**
+
+**11. The author's simh connection shuts VMS down** with SYSMAN's
+`SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0` (A.4), not SHUTDOWN.COM's
+dialog, and then leaves simh as the probe shows it must (Ctrl/E if the
+VAX doesn't halt, `EXIT` at `sim>`, simh's end waited for). Phase 176
+noted it does this at each run's end unless the author would rather
+not. **(to confirm)**
+
+**12. Several terminals stay a candidate** (A.7).
+
+## Part C — subtasks
+
+1. **The survey and plan** (this doc).
+2. **The probe** (A.6; `testdata/conn177`): the script, run on the simh
+   VAX by the author through `govax script --command` with INTERACT for
+   the login, its README, and its record under `vax/`. Its answers go
+   into Decisions 7 and 11 and dcl.inc's comments (the two unconfirmed
+   prompts). Needs the author.
+3. **DCL's prompt and output lines** (Decision 10): the rules from the
+   records, the terminal driver's prompt and record writes, every
+   expected output, chapter 14's quotations and its Appendix C line,
+   DEVIATIONS.md's entry resolved.
+4. **Credentials** (Decision 5; `internal/credential`): the store, the
+   asking with echo off, the refusal with no terminal; tests (sealing,
+   clearing, a wrong key, Use's buffer cleared).
+5. **Connections** (Decisions 1–4): the CONNECTION block parsed and
+   loaded with a script (labels naming the file, FORBID checked when
+   loading and typing), TRANSPORT COMMAND and GOVAX, the root's
+   `connections/`, `vax.script.connection`, `--connection`, `--check`
+   with a connection and of a connection file, `--library` listing the
+   built-in ones; tests on the fake terminal and against a small host
+   program that plays a VAX console (`sim>`, `Username:`, `$ `).
+6. **LOGIN, LOGOUT, and TYPE PASSWORD** (Decisions 6 and 7): `vms.inc`,
+   the accounts collected when loading and asked before the run, the
+   session's logged-in state, LOGIN at govax's console; tests with the
+   play-VAX program and at govax.
+7. **REQUIRES, CLEANUP, and every end** (Decisions 8 and 9): each end
+   (signals included) running CLEANUP and DISCONNECT, the hang-up only
+   after DISCONNECT fails, the operator's terminal reset; tests.
+8. **The worked example**: `testdata/edt172`'s scripts and
+   `testdata/script176/probe.script` open with LOGIN; the author's simh
+   connection written from `simh.connection` and run end to end (boot,
+   probe, shutdown), and the same script through `manual`. Needs the
+   author.
+9. **Documentation**: USERS-GUIDE.md's chapter 14 (connections,
+   credentials, LOGIN and LOGOUT, REQUIRES, CLEANUP), `HELP
+   CONFIGURATION KEYS`, termscript's doc.go, CLAUDE.md's map, PLAN.md.
+10. **The author's hands-on check**: their own connection file, a run
+    that logs in and out as two accounts, a failure that stops the
+    script with CLEANUP and the shutdown following, Ctrl/C mid-run.
+11. **The close-out.**
+
+## Progress log
+
+### 2026-12-13
+
+- Subtask 1, the survey and plan (done 2026-12-13): Part A from Phase
+  176's doc, the code a connection builds on, pwd153's login records,
+  the prompt records, and the SysAdmin course books (SYSMAN's SHUTDOWN
+  NODE, which makes a shutdown one line, Decision 11); Part B's twelve
+  decisions, four marked for the author's confirmation; Part C's eleven
+  subtasks. Phase 176's follow-ups for this phase (the prompt deviation,
+  the two unconfirmed prompts, LOGIN ending the scripts' opening, the
+  author's simh shutting down) are Decisions 10, 7, and 11 and A.6.
+
+## Where things stand
+
+- Next: the author's answers on Part B (Decisions 3, 5, 10, and 11 are
+  marked), then subtask 2, the probe, which needs the author at the
+  simh VAX. Subtasks 3 (the prompt) and 4 (credentials) don't depend on
+  the probe and can come first if the author would rather.
+- Candidates noted, not planned: several terminals in one script; LOGIN
+  of a second account at govax's console from a script; a telnet client
+  inside govax; a password store between runs (the keychain).
