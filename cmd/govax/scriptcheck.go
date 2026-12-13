@@ -23,7 +23,15 @@ import (
 // each one's comment. --target says what IF TARGET tests (VMS unless it
 // says GOVAX), and --case, --from, and --rerun are checked against the
 // script's cases. --library, with no script named, lists the built-in
-// library's files and procedures, or, with a file named, writes it.
+// library's files and procedures, then its connections, or, with a file
+// named, writes it.
+//
+// --connection loads the script with that connection (connection.go), as
+// a run would: its CONNECT and DISCONNECT are checked, --expand shows
+// their statements around the script's, labelled with the file's name,
+// and the target is the connection's. A file named NAME.connection (or
+// with a directory in its name and that type) is checked alone, as a
+// connection, with a script of nothing.
 
 // checkScript is --check, reporting to hostOut.
 func checkScript(name string, hostOut io.Writer) error {
@@ -37,7 +45,40 @@ func checkScript(name string, hostOut io.Writer) error {
 		return errors.New("script: --target is GOVAX or VMS")
 	}
 
-	sc, err := parseScriptFile(name, target)
+	var cf *termscript.ConnectionFile
+
+	switch {
+	case hostScriptOptions.connection != "" && hostScriptOptions.target != "":
+		return errors.New("script: --target is for a check without --connection, whose connection says its target")
+	case hostScriptOptions.connection != "" && isConnectionFile(name):
+		return errors.New("script: a connection file is checked alone, without --connection")
+	case hostScriptOptions.connection != "":
+		var err error
+		if cf, err = findConnection(hostScriptOptions.connection); err != nil {
+			return scriptFailure(err)
+		}
+
+		target = ""
+	}
+
+	var (
+		sc  *termscript.Script
+		err error
+	)
+
+	if isConnectionFile(name) {
+		// A connection file, checked as a run would load it, with a
+		// script of nothing.
+		cf, err = readConnectionFile(name)
+		if err != nil {
+			return scriptFailure(err)
+		}
+
+		sc, err = parseScriptText("", "", "", cf)
+	} else {
+		sc, err = parseScriptFile(name, target, cf)
+	}
+
 	if err != nil {
 		return err
 	}
@@ -50,8 +91,19 @@ func checkScript(name string, hostOut io.Writer) error {
 		writeProcedures(hostOut, sc.Procedures())
 	}
 
+	statements := len(sc.Statements)
+
+	if c := sc.Connection; c != nil {
+		statements += len(c.Connect) + len(c.Disconnect)
+	}
+
 	if hostScriptOptions.expand {
-		writeExpansion(hostOut, sc.Statements)
+		sts := sc.Statements
+		if c := sc.Connection; c != nil {
+			sts = append(append(append([]*termscript.Statement(nil), c.Connect...), sts...), c.Disconnect...)
+		}
+
+		writeExpansion(hostOut, sts)
 	}
 
 	warnings := sc.Warnings()
@@ -62,9 +114,15 @@ func checkScript(name string, hostOut io.Writer) error {
 	}
 
 	fmt.Fprintln(hostOut, "%"+vmserrors.New(vmserrors.GOVAX_SCRIPTCHECKED, name,
-		counted(len(sc.Statements), "statement"), counted(len(warnings), "warning")).Error())
+		counted(statements, "statement"), counted(len(warnings), "warning")).Error())
 
 	return nil
+}
+
+// isConnectionFile says whether a file --check is given is a connection
+// file: its type is .connection.
+func isConnectionFile(name string) bool {
+	return strings.HasSuffix(strings.ToLower(name), termscript.ConnectionSuffix)
 }
 
 // writeExpansion writes each statement with its label, the labels in a
@@ -102,7 +160,7 @@ func checkLibrary(params []string, hostOut io.Writer) error {
 	case len(params) > 1:
 		return errors.New("script: --library shows one file of the library at a time")
 	case hostScriptOptions.expand || hostScriptOptions.procedures || hostScriptOptions.target != "" ||
-		hostScriptOptions.choice.given():
+		hostScriptOptions.choice.given() || hostScriptOptions.connection != "":
 		return errors.New("script: --library is used with --check alone")
 	case len(params) == 1:
 		src, ok := termscript.LibraryFile(params[0])
@@ -134,6 +192,27 @@ func checkLibrary(params []string, hostOut io.Writer) error {
 		src, _ := termscript.LibraryFile(name)
 		fmt.Fprintln(hostOut, firstComment(src))
 		writeProcedures(hostOut, sc.Procedures())
+	}
+
+	// The connections (docs/planning/PHASE-177 - connections.md, Decision
+	// 3), each loaded as a run would load it, with how it reaches VMS.
+	for _, name := range termscript.LibraryConnections() {
+		cf, _ := termscript.LibraryConnection(name)
+
+		sc, err := termscript.ParseWith("library", "", termscript.LoadOptions{Include: noIncludes, Connection: cf})
+		if err != nil {
+			return fmt.Errorf("script: the library's %s.connection doesn't load: %w", name, err)
+		}
+
+		c := sc.Connection
+		transport := "TRANSPORT " + c.Transport
+		if c.Transport == termscript.TransportCommand {
+			transport += ` "` + strings.ReplaceAll(c.Command, `"`, `""`) + `"`
+		}
+
+		fmt.Fprintln(hostOut)
+		fmt.Fprintln(hostOut, firstComment(cf.Src))
+		fmt.Fprintf(hostOut, "    %s, TARGET %s\n", transport, c.Target)
 	}
 
 	return nil

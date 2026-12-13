@@ -412,7 +412,12 @@ this is the map.
   (`hostscript.go`, `scriptcheck.go`), and multitest drive it. USERS-GUIDE.md's
   chapter 14 is its manual, its tutorial's scripts `testdata/script176`
   (`TestScriptTutorial`); `testdata/scripts` is the corpus of scripts as tests
-  (`TestScriptCorpus`); examples in `testdata/script165`.
+  (`TestScriptCorpus`); examples in `testdata/script165`. Connections
+  (`connection.go`, Phase 177): a `NAME.connection` file loaded with the
+  script (`LoadOptions.Connection`), its CONNECT and DISCONNECT run
+  around it; the built-in ones are `library/*.connection`, and
+  `cmd/govax/connection.go` finds one (`--connection`,
+  `vax.script.connection`, the root's `connections/`, the library).
 - `internal/credential` — the passwords a script's run logs in with (Phase 177,
   Decision 5): a `Store` sealing each with AES-GCM under a random key made
   when the run starts, `Use` opening one into a buffer cleared afterwards,

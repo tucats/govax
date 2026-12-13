@@ -1,0 +1,32 @@
+! ssh-govax.connection: a multiuser govax reached by SSH, from govax's built-in script library.
+!
+! A connection to copy and change: "govax script --check --library
+! ssh-govax.connection" prints it. Put your copy in the connections
+! directory of your profile's root, named for the connection, and
+! change the port, the account, and the host to the multiuser govax's
+! ("govax --multiuser 2222" listens at port 2222).
+!
+! ssh logs in itself, asking for the account's password on the
+! script's terminal, so the session starts at DCL's prompt (LOGGED
+! IN). The terminal is a pseudo-terminal, which can't tell when DCL
+! reads it: the script waits for prompts' text, as at a real VMS, but
+! IF TARGET GOVAX is true. DISCONNECT logs out, which ends ssh.
+INCLUDE "dcl.inc"
+
+CONNECTION ssh-govax
+    TRANSPORT COMMAND "ssh -p 2222 -o StrictHostKeyChecking=accept-new SYSTEM@localhost"
+    TARGET GOVAX
+    LOGGED IN
+    ACCOUNT SYSTEM
+
+    CONNECT
+        WAIT "password: " TIMEOUT 30
+        INTERACT "Give SYSTEM's password, then at DCL's prompt press Ctrl/\"
+    END CONNECT
+
+    DISCONNECT
+        DCL_INTERRUPT
+        TYPE "LOGOUT"
+        WAIT END TIMEOUT 30
+    END DISCONNECT
+END CONNECTION

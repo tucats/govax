@@ -1,0 +1,16 @@
+! govax.connection: govax itself, booted for the run, from govax's built-in script library.
+!
+! "govax --script FILE" runs a script this way, and so does "govax
+! script --connection govax FILE": govax boots in the same process,
+! its console's terminal is the script's, and the boot logs the
+! console in (as SYSTEM, or as --user names). The terminal knows when
+! DCL reads it, so SYNC and WAIT INPUT wait for that rather than for a
+! prompt's text, and a capture is the same from run to run.
+!
+! There is nothing to connect or disconnect: the run ends when the
+! script does, and govax with it.
+CONNECTION govax
+    TRANSPORT GOVAX
+    TARGET GOVAX
+    LOGGED IN
+END CONNECTION

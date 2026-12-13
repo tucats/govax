@@ -1,0 +1,30 @@
+! telnet.connection: a VAX reached by telnet, from govax's built-in script library.
+!
+! A connection to copy and change: "govax script --check --library
+! telnet.connection" prints it. Put your copy in the connections
+! directory of your profile's root, named for the connection, and
+! change the host's name to your VAX's.
+!
+! CONNECT waits for VMS's Username: prompt. DISCONNECT goes back to
+! DCL's prompt and logs out, and telnet ends when the VAX closes the
+! connection. The VAX keeps running.
+INCLUDE "dcl.inc"
+
+CONNECTION telnet
+    TRANSPORT COMMAND "telnet vax.example.com"
+    TARGET VMS
+    ACCOUNT SYSTEM
+
+    ! Ctrl/] is telnet's escape to its own prompt.
+    FORBID KEY CTRL/]
+
+    CONNECT
+        WAIT "Username: " TIMEOUT 60
+    END CONNECT
+
+    DISCONNECT
+        DCL_INTERRUPT
+        TYPE "LOGOUT"
+        WAIT END TIMEOUT 30
+    END DISCONNECT
+END CONNECTION

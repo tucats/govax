@@ -55,6 +55,11 @@ var configKeys = func() []settings.Key {
 		{Name: "vax.language"},
 		{Name: "vax.runtime.random", Kind: settings.Bool},
 		{Name: "vax.editor.command"},
+
+		// The connection `govax script` reaches VMS by when --connection
+		// names none (docs/planning/PHASE-177 - connections.md, Decision
+		// 2): cmd/govax's connection.go reads it.
+		{Name: scriptConnectionKey},
 		{Name: "vax.editor.scratch"},
 
 		// The editor a bare EDIT runs (docs/planning/PHASE-166 - EDT plan

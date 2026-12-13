@@ -94,6 +94,11 @@ type Failure struct {
 	Line   int
 	Label  string
 	Reason string
+
+	// File is the connection file a failed statement of its CONNECT or
+	// DISCONNECT block comes from, Line being a line of it; "" for the
+	// script's own statements (connection.go).
+	File string
 }
 
 func (f *Failure) Error() string {
@@ -194,6 +199,10 @@ type Session struct {
 
 	failures []Failure
 	stopped  bool
+
+	// connection is the connection the script runs by (Script.Run), nil
+	// when it has none: its forbidden keys are refused (feed).
+	connection *Connection
 
 	// stmt is the statement Run is carrying out, so that the methods can
 	// put its line and text in the capture and its failures; nil when a
@@ -333,7 +342,7 @@ func (s *Session) begin(describe func() string) {
 // it out, and otherwise as the method describes itself.
 func (s *Session) noteStatement(n int, describe func() string) {
 	if s.stmt != nil {
-		if s.traceCalls && strings.Contains(s.stmt.Label, ".") {
+		if s.traceCalls && inProcedure(s.stmt.Label) {
 			return // a statement in a procedure, under SET TRACE CALLS
 		}
 
@@ -343,11 +352,24 @@ func (s *Session) noteStatement(n int, describe func() string) {
 	}
 }
 
+// inProcedure says whether a label is a statement's in a procedure: one
+// with a dot after the connection file's name, if it has one
+// ("40.3", "simh.connection:12.3"; not "simh.connection:12").
+func inProcedure(label string) bool {
+	_, after, found := strings.Cut(label, ":")
+	if !found {
+		after = label
+	}
+
+	return strings.Contains(after, ".")
+}
+
 // fail records a failure of the statement in progress and returns it.
 func (s *Session) fail(reason string) error {
 	f := Failure{Reason: reason}
 	if s.stmt != nil {
 		f.Line, f.Label = stmtPlace(s.stmt)
+		f.File = s.stmt.Source
 	}
 
 	return s.record(f, len(s.raw))
@@ -553,6 +575,11 @@ func (s *Session) feed(keys [][]byte) error {
 		return s.fail("the session has ended")
 	}
 
+	if fk, ok := s.forbidden(keys); ok {
+		return s.fail(fmt.Sprintf("the keys hold %s, which the connection %s forbids (FORBID KEY %s)",
+			fk.Name, s.connection.Name, fk.Name))
+	}
+
 	s.mark = len(s.raw)
 	s.typedAt = len(s.raw)
 	s.lastOut = time.Now()
@@ -574,6 +601,16 @@ func (s *Session) feed(keys [][]byte) error {
 	}
 
 	return nil
+}
+
+// forbidden says which key the connection forbids, if any, keys hold.
+// The connection's own statements may type any key.
+func (s *Session) forbidden(keys [][]byte) (ForbiddenKey, bool) {
+	if s.connection == nil || s.stmt != nil && s.stmt.Source != "" {
+		return ForbiddenKey{}, false
+	}
+
+	return s.connection.forbids(bytes.Join(keys, nil))
 }
 
 // splitKeys cuts bytes into keys: an escape sequence (ESC or the 8-bit
@@ -1309,9 +1346,59 @@ func (sc *Script) Run(s *Session) *Result {
 	// statement.
 	s.event("script " + s.opts.Name + " started")
 
-	(&runner{sc: sc, s: s}).all()
+	s.connection = sc.Connection
+
+	if s.connect() {
+		(&runner{sc: sc, s: s}).all()
+	}
+
+	s.disconnect()
 
 	return s.Finish()
+}
+
+// connect runs the connection's CONNECT block, if there is one, and
+// reports whether the script may go on. Any failure in it ends it.
+func (s *Session) connect() bool {
+	c := s.connection
+	if c == nil || len(c.Connect) == 0 {
+		return true
+	}
+
+	if runList(s, c.Connect) == goOn {
+		return true
+	}
+
+	if !s.stopped {
+		s.event("the connection " + c.Name + "'s CONNECT failed, so the script's statements don't run")
+	}
+
+	return false
+}
+
+// disconnect runs the connection's DISCONNECT block, if there is one,
+// once the script has ended, unless the session has ended or the operator
+// stopped the script. The script's watches are dropped first: what
+// DISCONNECT expects (a console's prompt, say) may be what the script
+// watched for.
+func (s *Session) disconnect() {
+	c := s.connection
+	if c == nil || len(c.Disconnect) == 0 || s.ctx.Err() != nil || s.term.Ended() {
+		return
+	}
+
+	s.watches, s.pending, s.tripped = nil, nil, nil
+
+	if runList(s, c.Disconnect) != goOn && !s.stopped {
+		s.event("the connection " + c.Name + "'s DISCONNECT failed")
+	}
+}
+
+// runList runs one of a connection's lists on s, any failure ending it.
+func runList(s *Session, list []*Statement) control {
+	r := &runner{sc: &Script{Name: s.opts.Name, Statements: list}, s: s}
+
+	return r.run(0, len(list), inRecover)
 }
 
 // --- Times ---

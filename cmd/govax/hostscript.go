@@ -25,11 +25,18 @@ import (
 // pseudo-terminal: a script waits for text, for the screen, or for quiet.
 // INTERACT lets the operator type at the program (to boot simh and log
 // in, say) until Ctrl/\.
+//
+// Since Phase 177 a run reaches VMS by a connection (connection.go):
+// --connection NAME, vax.script.connection, or the built-in "manual".
+// One by TRANSPORT COMMAND runs its command on the pseudo-terminal, its
+// CONNECT before the script and its DISCONNECT after; one by TRANSPORT
+// GOVAX boots govax in this process, as --script does. --command is the
+// ad-hoc connection it always was.
 
 // hostScriptOptions are the script subcommand's options.
 var hostScriptOptions struct {
-	command, output string
-	choice          caseChoice
+	command, output, connection string
+	choice                      caseChoice
 
 	// --check and what it shows (scriptcheck.go), and --target, what IF
 	// TARGET tests there.
@@ -46,6 +53,17 @@ var hostScriptGrammar = []cli.Option{
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
 			hostScriptOptions.command, _ = c.String("command")
+
+			return nil
+		},
+	},
+	{
+		LongName:             "connection",
+		Description:          "The connection to reach VMS by: a name, looked for in the root's connections directory and govax's library, or a file",
+		ParameterDescription: "name",
+		OptionType:           cli.StringType,
+		Action: func(c *cli.Context) error {
+			hostScriptOptions.connection, _ = c.String("connection")
 
 			return nil
 		},
@@ -168,20 +186,46 @@ func runHostScript(params []string, hostOut io.Writer) error {
 		return checkScript(params[0], hostOut)
 	case hostScriptOptions.expand || hostScriptOptions.procedures || hostScriptOptions.target != "":
 		return errors.New("script: --expand, --procedures, and --target are for --check")
-	case hostScriptOptions.command == "":
-		return errors.New("script: --command is required: the host program to run")
-	case runtime.GOOS == "windows":
-		return errors.New("script: --command needs a host with pseudo-terminals (macOS or Linux)")
+	case hostScriptOptions.command != "" && hostScriptOptions.connection != "":
+		return errors.New("script: --command is a connection of its own, and can't be given with --connection")
 	}
 
-	// A host program is taken to be a real VMS (IF TARGET VMS) until
-	// Phase 177's connections say how VMS is reached.
-	r, err := loadScript(params[0], hostScriptOptions.output, termscript.TargetVMS, hostScriptOptions.choice, hostOut)
+	// --command: a host program, taken to be a real VMS (IF TARGET VMS),
+	// with no CONNECT or DISCONNECT.
+	command := hostScriptOptions.command
+	target := termscript.TargetVMS
+
+	var cf *termscript.ConnectionFile
+
+	if command == "" {
+		var (
+			conn *termscript.Connection
+			err  error
+		)
+
+		if cf, conn, err = loadConnection(connectionName(hostScriptOptions.connection)); err != nil {
+			return err
+		}
+
+		// govax itself: the console boots in this process with the
+		// script at its terminal, as --script runs one.
+		if conn.Transport == termscript.TransportGovax {
+			return runGovaxConnection(params[0], cf, hostOut)
+		}
+
+		command, target = conn.Command, "" // the connection's target
+	}
+
+	if runtime.GOOS == "windows" {
+		return errors.New("script: a host program needs a host with pseudo-terminals (macOS or Linux)")
+	}
+
+	r, err := loadScript(params[0], hostScriptOptions.output, target, hostScriptOptions.choice, cf, hostOut)
 	if err != nil {
 		return err
 	}
 
-	host, err := termscript.StartHost(exec.Command("/bin/sh", "-c", hostScriptOptions.command), scriptTerminalWidth, scriptTerminalRows)
+	host, err := termscript.StartHost(exec.Command("/bin/sh", "-c", command), scriptTerminalWidth, scriptTerminalRows)
 	if err != nil {
 		_ = r.captureFile.Close()
 
@@ -208,4 +252,18 @@ func runHostScript(params []string, hostOut io.Writer) error {
 	r.startWith(host)
 
 	return r.finish()
+}
+
+// runGovaxConnection runs the script through a connection by TRANSPORT
+// GOVAX: --script's run, the connection loaded with the script, the
+// subcommand's capture and cases its, its messages to hostOut.
+func runGovaxConnection(name string, cf *termscript.ConnectionFile, hostOut io.Writer) error {
+	saved := scriptOptions
+
+	defer func() { scriptOptions = saved }()
+
+	scriptOptions.file, scriptOptions.output = name, hostScriptOptions.output
+	scriptOptions.choice, scriptOptions.connection = hostScriptOptions.choice, cf
+
+	return run(loadConfigPaths(paths), instructionLimit, timeLimit, hostOut, nil, nil)
 }

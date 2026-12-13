@@ -857,6 +857,20 @@
                                      needs it, instead of installing it
                                      as govax starts.  Default false.
 
+   Terminal scripts
+
+       vax.script.connection         The connection that "govax script
+                                     FILE" reaches VMS by when
+                                     --connection names none: a name,
+                                     looked for as NAME.connection in
+                                     the connections directory of the
+                                     root directory and then in the
+                                     built-in library ("govax script
+                                     --check --library" lists it), or
+                                     the host path of a .connection
+                                     file.  Default manual: you connect
+                                     to VMS and leave it by hand.
+
    Debugging switches
 
        vax.debug.NAME                true or false: the initial state of

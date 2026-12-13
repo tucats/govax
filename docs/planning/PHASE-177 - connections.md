@@ -355,7 +355,7 @@ not. **(Confirmed 2026-12-13.)**
 4. **Credentials** (Decision 5; `internal/credential`; done 2026-12-13): the store, the
    asking with echo off, the refusal with no terminal; tests (sealing,
    clearing, a wrong key, Use's buffer cleared).
-5. **Connections** (Decisions 1–4): the CONNECTION block parsed and
+5. **Connections** (Decisions 1–4; done 2026-12-13): the CONNECTION block parsed and
    loaded with a script (labels naming the file, FORBID checked when
    loading and typing), TRANSPORT COMMAND and GOVAX, the root's
    `connections/`, `vax.script.connection`, `--connection`, `--check`
@@ -530,11 +530,90 @@ not. **(Confirmed 2026-12-13.)**
     before a run, and the refusal's `%GOVAX-F-` message are subtask 6's,
     with LOGIN; CLAUDE.md's map has the package now, ahead of subtask 9.
 
+- Subtask 5, connections (done 2026-12-13): Decisions 1 to 4.
+  - **The file** (termscript's `connection.go`): one CONNECTION block,
+    named as its file is (`simh.connection` holds `CONNECTION simh`; a
+    name may have `-` in it, for `ssh-govax`), with TRANSPORT GOVAX or
+    TRANSPORT COMMAND "…" (required), TARGET (VMS for a command, GOVAX
+    for govax, which may be no other), LOGINS (1 to 99, 1 by default),
+    ACCOUNTs (VMS user names, in capitals), FORBID KEYs (any name KEY
+    takes), LOGGED IN, and a CONNECT and a DISCONNECT block, each at
+    most once; EXCHANGE is refused as reserved. Outside the block, only
+    PROCEDUREs and INCLUDEs; inside CONNECT and DISCONNECT, no CASE,
+    SETUP, RECOVER, PROCEDURE, or INCLUDE, from a procedure either. A
+    script's own CONNECTION line is refused: a connection is a file of
+    its own.
+  - **Loading** (`LoadOptions.Connection`): the file first (its
+    procedures defined, callable from the script too), then CONNECT
+    expanded into a list of its own, then the script, then DISCONNECT,
+    in the order they run. Their labels name the file
+    (`simh.connection:12`, `simh.connection:12.3` in a procedure), a
+    statement's `Source` is the file, and a failure's `File`, so
+    SCRIPTFAIL names the connection's file and line. The connection's
+    TARGET is the run's unless one is given. A script statement that
+    types a forbidden key (KEY, or a TYPE or SEND whose known text holds
+    its code, in a procedure too) is a syntax error at its line; a key
+    from a match is refused when typed, as a failure; the connection's
+    own statements and INTERACT may type any key. `collect`'s body is
+    `collectLines` now, which reads the file's lines outside the block,
+    and SET TRACE CALLS's test for a procedure's statement looks past
+    the file's name (whose `.connection` has a dot).
+  - **Running** (`Script.Run`): CONNECT, the script, DISCONNECT, each of
+    the connection's lists in RECOVER's mode, so any failure ends it. A
+    failed CONNECT is noted ("the connection simh's CONNECT failed, so
+    the script's statements don't run") and the script's statements are
+    passed over; DISCONNECT runs however the script ended, the script's
+    watches dropped first, unless the session has ended or the operator
+    stopped the run (subtask 7 makes Ctrl/C run CLEANUP and DISCONNECT).
+  - **The built-in connections** (`library/*.connection`, embedded with
+    the `.inc` files; `LibraryConnections`, `LibraryConnection`):
+    `govax`, `manual` (the person's shell, `exec "${SHELL:-/bin/sh}"`,
+    and an INTERACT at each end), `simh` (Decisions 1 and 11 with the
+    probe's steps: `BOOT CPU`, a `>>>` answered with `BOOT DUA0`; then
+    DCL_INTERRUPT, `MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0`,
+    SHUTDOWN COMPLETE, `sim>` or Ctrl/E, EXIT; FORBID KEY CTRL/E),
+    `telnet` (FORBID KEY CTRL/]), and `ssh-govax` (LOGGED IN, TARGET
+    GOVAX). Until subtask 6, ssh-govax's CONNECT hands over the keyboard
+    for ssh's password, and simh's and telnet's DISCONNECT assume the
+    session is logged in.
+  - **`govax script`** (`cmd/govax/connection.go`): `--connection NAME`,
+    or `vax.script.connection` (in `configKeys` and `HELP CONFIGURATION
+    KEYS`' new "Terminal scripts", the help library rebuilt), or
+    `manual`. A name is `connections/NAME.connection` in the profile's
+    root, found without making it, then the library's; a name with a
+    directory or the type `.connection` is a host file. TRANSPORT
+    COMMAND runs on the pseudo-terminal; TRANSPORT GOVAX boots govax in
+    the process through `--script`'s run (`scriptOptions.connection`).
+    `--command` is the ad-hoc connection it was, refused with
+    `--connection`. `--check --connection` loads both, `--expand`
+    showing CONNECT and DISCONNECT around the script and the count
+    including them; `--check NAME.connection` checks a connection file
+    alone; `--target` isn't taken with `--connection`; `--library`
+    lists the connections after the files, each with its first line and
+    its TRANSPORT and TARGET.
+  - **Tests**: termscript's `TestConnectionLoad`,
+    `TestLibraryConnections`, `TestConnectionErrors` (20 refusals),
+    `TestConnectionForbidLoading`, `TestConnectionRun` (the order, a key
+    from a match refused, a failed CONNECT), `TestConnectionEnded`;
+    cmd/govax's `TestScriptConnection_runs` (a shell script playing a
+    VAX's console, `sim>` to `Username:` to `$ ` and back, by
+    `--connection` and by the key), `_failures`, `_refusals`, `_check`,
+    and `_govax` (TRANSPORT GOVAX booting govax). `TestHostScript_refusals`
+    now expects a connection nowhere where it expected `--command is
+    required`; `TestScriptCheck_library` compares the files' part.
+  - USERS-GUIDE.md: 14.5's table (`--connection`, `--library`) and a
+    paragraph in 14.11 on what runs without `--command`, until subtask
+    9's chapter.
+  - Choices, not from the plan: `--check` without `--connection` loads
+    no connection (as before), so its target is still `--target`'s; the
+    CONNECTION's name must be its file's.
+
 ## Where things stand
 
-- Next: subtask 5, connections (Decisions 1–4): the CONNECTION block,
-  TRANSPORT COMMAND and GOVAX, the root's `connections/`,
-  `vax.script.connection`, `--connection`, the built-in connections.
+- Next: subtask 6, LOGIN, LOGOUT, and TYPE PASSWORD (Decisions 6 and 7):
+  `vms.inc`, the accounts collected when loading and asked before the
+  run (`internal/credential`), the session's logged-in state, LOGIN at
+  govax's console; ssh-govax's CONNECT to TYPE PASSWORD.
 - Open from subtask 3: DEVIATIONS.md's "[Phase 177] DCL's prompt and
   records at a terminal" (recall's NULs, DBG>'s fill, four unconfirmed
   choices).

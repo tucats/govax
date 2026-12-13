@@ -295,7 +295,10 @@ func TestScriptCheck_library(t *testing.T) {
 		want.WriteString(strings.Join(procs, ""))
 	}
 
-	if buf.String() != want.String() {
+	// The connections come after the files (connection_test.go's
+	// TestScriptConnection_check).
+	got, _, _ := strings.Cut(buf.String(), "\ngovax.connection:")
+	if got != want.String() {
 		t.Errorf("--library wrote:\n%s\nwant:\n%s", buf.String(), want.String())
 	}
 

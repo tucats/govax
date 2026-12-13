@@ -61,6 +61,11 @@ type LoadOptions struct {
 	// IF TARGET needs it.
 	Target string
 
+	// Connection, if set, is the connection the run reaches VMS by
+	// (connection.go): loaded with the script, its procedures callable
+	// from it, its TARGET the run's when Target is "".
+	Connection *ConnectionFile
+
 	// ReadFile reads a TYPE FILE's file (typefile.go); nil means HostFile,
 	// a file on the host from the main script's directory.
 	ReadFile Includer
@@ -92,6 +97,11 @@ type srcLine struct {
 	file string // the file's name, as given to ParseWith or returned by the Includer
 	line int    // its number in the file, from 1
 	text string
+
+	// conn begins the label of a line of a connection's CONNECT or
+	// DISCONNECT block: the connection file's name and a colon,
+	// "simh.connection:" (connection.go); "" for any other line.
+	conn string
 }
 
 // A procedure is a PROCEDURE block, recorded in pass 1 and expanded at
@@ -189,6 +199,10 @@ type expander struct {
 
 	// called are the procedures some call has expanded, for the lint.
 	called map[string]bool
+
+	// inConn is the connection file's name while its CONNECT or
+	// DISCONNECT block is expanded, "" otherwise (connection.go).
+	inConn string
 }
 
 // ParseWith reads a script's text as Parse does, carrying out INCLUDE,
@@ -211,9 +225,38 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 		caseIDs: map[string]*span{}, runVars: map[string]bool{}, name: name, columns: opts.Columns,
 		called: map[string]bool{}}
 
-	top, err := x.collect(name, src, false)
+	var (
+		conn *connLoad
+		err  error
+	)
+
+	if opts.Connection != nil {
+		conn, err = x.loadConnection(opts.Connection)
+		if err == nil && x.opts.Target == "" {
+			x.opts.Target = conn.c.Target
+		}
+	}
+
+	var top []srcLine
+
+	if err == nil {
+		top, err = x.collect(name, src, false)
+	}
+
+	// In the order they run: the connection's CONNECT, the script, its
+	// DISCONNECT.
+	if err == nil && conn != nil {
+		conn.c.Connect, err = x.expandConnection(conn.c, conn.connect)
+	}
+
 	if err == nil {
 		err = x.expandLines(top, nil, nil)
+	}
+
+	if err == nil && conn != nil {
+		if err = checkForbidden(conn.c, name, x.out); err == nil {
+			conn.c.Disconnect, err = x.expandConnection(conn.c, conn.disconnect)
+		}
 	}
 
 	if err != nil {
@@ -230,8 +273,14 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 		return nil, &SyntaxError{Script: le.file, Line: le.line, Reason: reason}
 	}
 
-	return &Script{Name: name, Statements: x.out, cases: x.cases, setup: x.setup, recover: x.recover,
-		warnings: x.lint(name), procedures: x.procedureList()}, nil
+	sc := &Script{Name: name, Statements: x.out, cases: x.cases, setup: x.setup, recover: x.recover,
+		warnings: x.lint(name), procedures: x.procedureList()}
+
+	if conn != nil {
+		sc.Connection = conn.c
+	}
+
+	return sc, nil
 }
 
 // splitLines makes a file's text into srcLines.
@@ -284,7 +333,29 @@ func lineWord(text string) string {
 // statements and its FOR, REPEAT, and IF blocks). An included file may
 // hold only procedures and INCLUDEs.
 func (x *expander) collect(file, src string, included bool) ([]srcLine, error) {
-	lines := splitLines(file, src)
+	only := ""
+	if included {
+		only = "an included file holds"
+	}
+
+	return x.collectLines(splitLines(file, src), only)
+}
+
+// collectLines is collect over a file's lines. only, when not "", says
+// the lines may hold only procedures and INCLUDEs, and begins the error
+// that says so ("an included file holds"); a connection file's lines
+// outside its CONNECTION block are read so (connection.go). A main
+// script's CONNECTION line is refused: a connection is a file of its own.
+func (x *expander) collectLines(lines []srcLine, only string) ([]srcLine, error) {
+	included := only != ""
+
+	// Before the blocks are checked, which would find its END CONNECTION
+	// first.
+	for _, ln := range lines {
+		if lineWord(ln.text) == "CONNECTION" && !included {
+			return nil, errAt(ln, "a CONNECTION is a file of its own, NAME.connection, which a run names (govax script --connection NAME)")
+		}
+	}
 
 	if err := checkBlocks(lines); err != nil {
 		return nil, err
@@ -300,7 +371,7 @@ func (x *expander) collect(file, src string, included bool) ([]srcLine, error) {
 		case "":
 			if len(toks) > 0 {
 				if included {
-					return nil, errAt(ln, "an included file holds only PROCEDURE blocks and INCLUDEs")
+					return nil, errAt(ln, "%s only PROCEDURE blocks and INCLUDEs", only)
 				}
 
 				top = append(top, ln) // parseLine will say what's wrong
@@ -329,7 +400,7 @@ func (x *expander) collect(file, src string, included bool) ([]srcLine, error) {
 
 		default:
 			if included {
-				return nil, errAt(ln, "an included file holds only PROCEDURE blocks and INCLUDEs")
+				return nil, errAt(ln, "%s only PROCEDURE blocks and INCLUDEs", only)
 			}
 
 			if openWord(ln.text) != "" {
@@ -731,7 +802,7 @@ func quote(s string) string {
 // at line 40).
 func label(ln srcLine, fr *frame) string {
 	if fr == nil {
-		return strconv.Itoa(ln.line)
+		return ln.conn + strconv.Itoa(ln.line)
 	}
 
 	return fr.label + "." + strconv.Itoa(ln.line-fr.proc.line)
@@ -811,6 +882,10 @@ func (x *expander) expandLines(lines []srcLine, sc *scope, fr *frame) error {
 			continue
 
 		case "CASE", "SETUP", "RECOVER", "WAIT":
+			if word != "WAIT" && x.inConn != "" {
+				return inFrame(errAt(ln, "a connection's CONNECT and DISCONNECT can't hold a %s block", word), fr)
+			}
+
 			_, end := matchEnd(lines, i)
 
 			var err error
@@ -889,6 +964,7 @@ func (x *expander) emit(ln srcLine, fr *frame, st *Statement) error {
 
 	st.Line = outerLine(ln, fr)
 	st.Label = label(ln, fr)
+	st.Source = x.inConn
 	x.out = append(x.out, st)
 
 	return nil

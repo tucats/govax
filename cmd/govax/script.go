@@ -46,6 +46,11 @@ import (
 var scriptOptions struct {
 	file, output string
 	choice       caseChoice
+
+	// connection is the script subcommand's connection when it is one by
+	// TRANSPORT GOVAX (hostscript.go), which boots govax as --script
+	// does; nil for --script itself, the built-in govax connection.
+	connection *termscript.ConnectionFile
 }
 
 // A caseChoice is a script's cases as the command line chooses them:
@@ -233,7 +238,12 @@ func prepareScript(args []string, hostOut io.Writer) (*scriptRun, error) {
 		return nil, scriptFailure(vmserrors.New(vmserrors.GOVAX_SCRIPTOPT, "a command or a subcommand"))
 	}
 
-	r, err := loadScript(scriptOptions.file, scriptOptions.output, termscript.TargetGovax, scriptOptions.choice, hostOut)
+	target := termscript.TargetGovax
+	if scriptOptions.connection != nil {
+		target = "" // the connection's
+	}
+
+	r, err := loadScript(scriptOptions.file, scriptOptions.output, target, scriptOptions.choice, scriptOptions.connection, hostOut)
 	if err != nil {
 		return nil, err
 	}
@@ -248,10 +258,11 @@ func prepareScript(args []string, hostOut io.Writer) (*scriptRun, error) {
 // loadScript reads and parses the script, chooses its cases, creates its
 // capture (output, or the script's name with the type .out), and sets up
 // the operator's view. It is --script's and the script subcommand's.
-// target is what IF TARGET tests (termscript.TargetGovax or TargetVMS).
+// target is what IF TARGET tests (termscript.TargetGovax or TargetVMS,
+// or "" for the connection's), and cf the connection, nil for none.
 // hostOut is govax's standard output (or a test's writer).
-func loadScript(name, output, target string, choice caseChoice, hostOut io.Writer) (*scriptRun, error) {
-	sc, err := parseScriptFile(name, target)
+func loadScript(name, output, target string, choice caseChoice, cf *termscript.ConnectionFile, hostOut io.Writer) (*scriptRun, error) {
+	sc, err := parseScriptFile(name, target, cf)
 	if err != nil {
 		return nil, err
 	}
@@ -293,15 +304,21 @@ func loadScript(name, output, target string, choice caseChoice, hostOut io.Write
 	return r, nil
 }
 
-// parseScriptFile reads and loads a script for a run or --check, showing
-// a syntax error as SCRIPTSYNTAX with its reason.
-func parseScriptFile(name, target string) (*termscript.Script, error) {
+// parseScriptFile reads and loads a script for a run or --check, with its
+// connection cf (nil for none), showing a syntax error as SCRIPTSYNTAX
+// with its reason.
+func parseScriptFile(name, target string, cf *termscript.ConnectionFile) (*termscript.Script, error) {
 	src, err := os.ReadFile(name)
 	if err != nil {
 		return nil, scriptFailure(fmt.Errorf("the script %s can't be read", rms.QuoteHost(name)))
 	}
 
-	sc, err := termscript.ParseWith(name, string(src), termscript.LoadOptions{Target: target, Columns: scriptTerminalWidth})
+	return parseScriptText(name, string(src), target, cf)
+}
+
+// parseScriptText is parseScriptFile for a script's text.
+func parseScriptText(name, src, target string, cf *termscript.ConnectionFile) (*termscript.Script, error) {
+	sc, err := termscript.ParseWith(name, src, termscript.LoadOptions{Target: target, Columns: scriptTerminalWidth, Connection: cf})
 	if err != nil {
 		var se *termscript.SyntaxError
 		if errors.As(err, &se) {
@@ -586,7 +603,13 @@ func (o scriptOperator) Interact(text string) (<-chan []byte, bool) {
 	return ch, true
 }
 
-// Fail shows a failure as SCRIPTFAIL, its reason on a REASON line.
+// Fail shows a failure as SCRIPTFAIL, its reason on a REASON line. A
+// failure in the connection's CONNECT or DISCONNECT names its file.
 func (o scriptOperator) Fail(f termscript.Failure) {
-	o.r.say("%" + vmserrors.Wrap(vmserrors.GOVAX_SCRIPTFAIL, vmserrors.Reason(f.Reason), o.r.name, f.Line).Error())
+	name := o.r.name
+	if f.File != "" {
+		name = f.File
+	}
+
+	o.r.say("%" + vmserrors.Wrap(vmserrors.GOVAX_SCRIPTFAIL, vmserrors.Reason(f.Reason), name, f.Line).Error())
 }

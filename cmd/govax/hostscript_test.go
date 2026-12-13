@@ -103,7 +103,8 @@ INTERACT "log in"
 	}
 }
 
-// TestHostScript_refusals: no script, no command, and a syntax error.
+// TestHostScript_refusals: no script, a syntax error, and a connection
+// nowhere when there is no command.
 func TestHostScript_refusals(t *testing.T) {
 	path := withHostScript(t, "WAITT \"x\"\n", "true")
 
@@ -124,11 +125,15 @@ func TestHostScript_refusals(t *testing.T) {
 		t.Errorf("syntax: %v, %q", err, messages.String())
 	}
 
-	hostScriptOptions.command = ""
+	// With no --command, the run is by a connection (connection.go): one
+	// that isn't anywhere is refused before anything starts.
+	hostScriptOptions.command, hostScriptOptions.connection = "", "nowhere"
+	messages.Reset()
 
-	if err := runHostScript([]string{path}, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "--command is required") {
-		t.Errorf("no command: %v", err)
+	if err := runHostScript([]string{path}, &bytes.Buffer{}); !vmserrors.MessageInhibited(err) ||
+		!strings.Contains(messages.String(), "the connection nowhere isn't in") {
+		t.Errorf("no command: %v, %q", err, messages.String())
 	}
 
-	hostScriptOptions.command = saved
+	hostScriptOptions.command, hostScriptOptions.connection = saved, ""
 }

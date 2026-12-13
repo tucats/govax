@@ -393,7 +393,7 @@ var grammar = []cli.Option{
 	},
 	{
 		LongName:             "script",
-		Description:          "Run a terminal script against a host program on a pseudo-terminal (simh's VAX, say)",
+		Description:          "Run a terminal script against a VMS a connection reaches (simh's VAX, a VAX by telnet, govax)",
 		OptionType:           cli.Subcommand,
 		Action:               hostScriptCmd,
 		ParametersExpected:   -99,

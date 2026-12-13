@@ -1,0 +1,28 @@
+! manual.connection: you connect to VMS and leave it yourself,
+!                    from govax's built-in script library.
+!
+! What "govax script FILE" uses when neither --connection nor the
+! configuration key vax.script.connection names a connection. The
+! script runs your shell ($SHELL, or /bin/sh) on a pseudo-terminal and
+! hands you the keyboard: start simh, telnet to a VAX, or whatever
+! reaches your VMS, and press Ctrl/\ when VMS asks for a user name.
+! The script then types at VMS. At its end it hands you the keyboard
+! again, to leave VMS as you like (log out, shut down), and when you
+! press Ctrl/\ the shell is hung up.
+!
+! To make a run need no hands, write a connection of your own: copy
+! simh.connection or telnet.connection ("govax script --check
+! --library simh.connection" prints it) into the connections
+! directory of your profile's root, and change it to your VAX's.
+CONNECTION manual
+    TRANSPORT COMMAND "exec ""${SHELL:-/bin/sh}"""
+    TARGET VMS
+
+    CONNECT
+        INTERACT "Connect to VMS, then at its Username: prompt press Ctrl/\"
+    END CONNECT
+
+    DISCONNECT
+        INTERACT "Leave VMS as you like, then press Ctrl/\"
+    END DISCONNECT
+END CONNECTION

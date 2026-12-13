@@ -1,0 +1,58 @@
+! simh.connection: VMS on simh's VAX, booted for each run and shut down
+!                  at its end, from govax's built-in script library.
+!
+! A connection to copy and change: "govax script --check --library
+! simh.connection" prints it. Put your copy in the connections
+! directory of your profile's root (~/.govax/default_root/connections
+! for the default profile), named for the connection: simh.connection
+! is the connection simh, which "govax script --connection simh FILE"
+! uses, or every run once "govax config set vax.script.connection simh".
+!
+! TRANSPORT's command starts simh's VAX with its configuration file.
+! Here the file attaches the disks and stops at sim> without booting;
+! CONNECT boots, and answers the console's >>> prompt if it asks for
+! the boot device. Change the paths, and the device, to yours.
+!
+! DISCONNECT shuts VMS down with SYSMAN's SHUTDOWN NODE, which asks
+! nothing, and waits for the shutdown's end. simh then halts the VAX
+! by itself (sim>), or is made to with Ctrl/E, and EXIT ends simh.
+! A hang-up would kill simh at once, its disks not closed, so the run
+! ends this way whenever it can. It needs the session at DCL's prompt,
+! logged in as an account that may shut the system down (SYSTEM).
+INCLUDE "dcl.inc"
+
+CONNECTION simh
+    TRANSPORT COMMAND "/path/to/vax /path/to/vax.ini"
+    TARGET VMS
+
+    ! simh's VAX has one terminal: one login at a time.
+    LOGINS 1
+    ACCOUNT SYSTEM
+
+    ! Ctrl/E stops the VAX at sim>: only this file may type it.
+    FORBID KEY CTRL/E
+
+    CONNECT
+        WAIT "sim> " TIMEOUT 30
+        TYPE "BOOT CPU"
+        WAIT FIRST TIMEOUT 600
+            WHEN "Username: "
+            WHEN ">>> "
+                TYPE "BOOT DUA0"
+                WAIT "Username: " TIMEOUT 600
+        END WAIT
+    END CONNECT
+
+    DISCONNECT
+        DCL_INTERRUPT
+        TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+        WAIT FIRST TIMEOUT 900
+            WHEN "sim> "
+            WHEN "SHUTDOWN COMPLETE"
+                WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+        END WAIT
+        SYNC QUIET 3
+        TYPE "EXIT"
+        WAIT END TIMEOUT 30
+    END DISCONNECT
+END CONNECTION

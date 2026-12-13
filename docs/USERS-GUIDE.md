@@ -12078,12 +12078,13 @@ checking a script without running it:
 | Option | What it does |
 | ------ | ------------ |
 | `--command CMD` | The host program to run on a pseudo-terminal, by `/bin/sh -c` (14.11) |
+| `--connection NAME` | The connection to reach VMS by, when there's no `--command` (14.11); with `--check`, the script is loaded with it |
 | `--output FILE` | The capture |
 | `--case`, `--from`, `--rerun` | As `--script-case` and the like |
 | `--check` | Loads the script as a run would, and checks it, without running anything |
 | `--expand` | With `--check`, shows every statement the script will run, with its label |
 | `--procedures` | With `--check`, lists the procedures the script can call, with the first line of each one's comment |
-| `--library` | With `--check`, lists the built-in library's files and procedures; with a file named (`dcl.inc`), writes that file |
+| `--library` | With `--check`, lists the built-in library's files and procedures, then its connections; with a file named (`dcl.inc`, `simh.connection`), writes that file |
 | `--target T` | With `--check`, what IF TARGET tests: `VMS` (the default) or `GOVAX` |
 
 The exit status is 0 when every wait and check was met, and 1 otherwise,
@@ -12573,6 +12574,19 @@ ends with the program still running, govax hangs up the pseudo-terminal:
 the program gets SIGHUP, and if it hasn't ended five seconds later,
 SIGKILL. Ctrl/C (or an interrupt) stops the script the same way. `govax
 script --command` isn't available on Windows.
+
+Without `--command`, the run reaches VMS by a *connection*: a file,
+`NAME.connection`, saying how to start the program (`TRANSPORT COMMAND
+"..."`), how to get from its start to VMS's `Username:` prompt
+(`CONNECT`), and how to leave VMS (`DISCONNECT`), which run before the
+script and after it. `--connection NAME` names one; without it, the
+configuration key `vax.script.connection` does; without that, the run
+uses the built-in `manual` connection, which runs your shell and hands
+you the keyboard to connect to VMS and, at the end, to leave it. A name
+is looked for in the `connections` directory of your profile's root,
+then among the built-in connections (`govax script --check --library`
+lists them, and `--library simh.connection` prints one to copy).
+`govax script --check simh.connection` checks a connection file.
 
 ### 14.12 Scripts as tests
 

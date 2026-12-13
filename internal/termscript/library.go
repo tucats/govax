@@ -44,6 +44,38 @@ func LibraryFiles() []string {
 	return names
 }
 
+// LibraryConnections returns the names of the library's connections,
+// sorted: govax, manual, simh, ssh-govax, telnet (Decision 3).
+func LibraryConnections() []string {
+	matches, _ := fs.Glob(Library, "library/*"+ConnectionSuffix)
+
+	names := make([]string, 0, len(matches))
+	for _, m := range matches {
+		names = append(names, strings.TrimSuffix(path.Base(m), ConnectionSuffix))
+	}
+
+	slices.Sort(names)
+
+	return names
+}
+
+// LibraryConnection returns the library's connection name ("simh", or
+// "simh.connection") as a ConnectionFile, named
+// "library:simh.connection", so that its INCLUDEs look in the library.
+func LibraryConnection(name string) (*ConnectionFile, bool) {
+	file := strings.ToLower(name)
+	if !strings.HasSuffix(file, ConnectionSuffix) {
+		file += ConnectionSuffix
+	}
+
+	src, ok := LibraryFile(file)
+	if !ok {
+		return nil, false
+	}
+
+	return &ConnectionFile{Name: libraryPrefix + file, Src: src}, true
+}
+
 // LibraryFile returns a library file's text. The name is matched without
 // regard to case ("DCL.INC" is dcl.inc), as a VMS user may write it; a
 // name with a directory in it is never a library file.

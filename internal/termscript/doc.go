@@ -273,6 +273,39 @@
 // which --procedures shows, starts with the procedure's name.
 // TestLibraryProcedures holds the files to that.
 //
+// The library also holds the built-in connections, library/*.connection
+// (below): LibraryConnections lists them and LibraryConnection reads one.
+//
+// # Connections
+//
+// A connection (connection.go, docs/planning/PHASE-177 - connections.md,
+// Decisions 1 to 4) says how a run reaches a VMS and leaves it: a file,
+// NAME.connection, holding one CONNECTION block (its TRANSPORT, TARGET,
+// LOGINS, ACCOUNTs, FORBID KEYs, LOGGED IN, and CONNECT and DISCONNECT
+// blocks) and, outside it, procedures and INCLUDEs. ParseWith loads it
+// with the script when LoadOptions.Connection gives one: the file first
+// (loadConnection: its procedures defined, its block read), then
+// CONNECT's lines expanded into a list of their own, then the script,
+// then DISCONNECT's (expandConnection). Their statements' labels name the
+// file ("simh.connection:12"), set from srcLine.conn, and their Source is
+// the file, which a Failure carries as File. The connection's TARGET is
+// the run's when LoadOptions.Target is "". checkForbidden refuses a
+// script statement that types a forbidden key; Session.feed refuses one
+// whose keys came from a match, unless the statement is the connection's.
+//
+// Script.Run runs CONNECT (Session.connect), then the script, then
+// DISCONNECT (Session.disconnect), each list through a runner of its own
+// in the RECOVER mode, so any failure ends it. A failed CONNECT means the
+// script's statements don't run; DISCONNECT runs however the script
+// ended, unless the session has ended or the operator stopped the run,
+// the script's watches dropped first. The transport is the caller's:
+// cmd/govax starts a TRANSPORT COMMAND's program as a HostTerminal, and
+// boots govax for TRANSPORT GOVAX.
+//
+// To add a line a CONNECTION may hold, add a case to readConnection's
+// switch and to connectionWords, a field to Connection, and a line to
+// TestConnectionErrors.
+//
 // To add a library procedure, write it in the file of its kind, with
 // its comment, ending its step with SYNC (or SYNC QUIET) so that it
 // works on both kinds of Terminal; give it a test that runs it on the

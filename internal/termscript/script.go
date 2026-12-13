@@ -263,6 +263,11 @@ type Statement struct {
 
 	Text string // the statement as written, without its comment, its <$names> substituted
 
+	// Source is the connection file a statement of its CONNECT or
+	// DISCONNECT block comes from (connection.go), "" for the script's
+	// own statements. Line is then a line of that file.
+	Source string
+
 	def     *stmtDef
 	Strings []string           // the string arguments, as written (in the notation, not yet decoded)
 	Numbers []float64          // the number and count arguments, in order
@@ -302,13 +307,17 @@ type Script struct {
 	Name       string // the script's name, for messages: its file's name, usually
 	Statements []*Statement
 
-	cases    []*span // the CASE blocks, in order (cases.go)
-	setup    *span   // the SETUP block, or nil
-	recover  *span   // the RECOVER block, or nil (flow.go)
+	cases   []*span // the CASE blocks, in order (cases.go)
+	setup   *span   // the SETUP block, or nil
+	recover *span   // the RECOVER block, or nil (flow.go)
 
 	warnings   []Warning       // what the lint found (lint.go)
 	procedures []ProcedureInfo // the procedures it can call
-	selected []bool  // which cases run, by index; nil for all (Select)
+	selected   []bool          // which cases run, by index; nil for all (Select)
+
+	// Connection is the connection the script was loaded with
+	// (LoadOptions.Connection), nil when it was loaded without one.
+	Connection *Connection
 }
 
 // A SyntaxError is a script Parse can't read. Its text is the
