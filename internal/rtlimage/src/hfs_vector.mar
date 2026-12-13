@@ -1,0 +1,43 @@
+	.TITLE	HFS_VECTOR - HFSRTL.EXE's transfer vector
+	.IDENT	/V1.0/
+;
+; HFSRTL.EXE is govax's own host file library: the HFS$ routines with
+; which a program reads and writes files of the host computer govax runs
+; on, as RMS reads and writes the files of a VMS volume. VMS has no such
+; library, so its vector is govax's own: an 8-byte entry per routine, in
+; the order the routines were added, each in $RTL_CALL's form.
+;
+; A program linked against HFSRTL depends on these offsets, so an entry
+; never moves and is never taken out: a new routine goes at the end,
+; and HFSRTL.OPT's GSMATCH minor id rises by one with it, so that a
+; program linked against the new entry is refused by an older HFSRTL
+; rather than calling past its end.
+;
+; Each entry jumps to its routine in HFS_SHIMS.MAR, carried out in
+; govax's Go code. RTLSHIM.MAR's macros explain the forms, and
+; BUILDHFSRTL.COM how to move a routine to VAX code.
+;
+	$RTL_LIBRARY	7
+	$RTL_VECTOR
+
+	$RTL_CALL	HFS$IS_HOST_FILE,0000
+	$RTL_CALL	HFS$PARSE,0008
+	$RTL_CALL	HFS$OPEN,0010
+	$RTL_CALL	HFS$CLOSE,0018
+	$RTL_CALL	HFS$GET_RECORD,0020
+	$RTL_CALL	HFS$PUT_RECORD,0028
+	$RTL_CALL	HFS$READ,0030
+	$RTL_CALL	HFS$WRITE,0038
+	$RTL_CALL	HFS$READ_BLOCK,0040
+	$RTL_CALL	HFS$WRITE_BLOCK,0048
+	$RTL_CALL	HFS$GET_POSITION,0050
+	$RTL_CALL	HFS$SET_POSITION,0058
+	$RTL_CALL	HFS$FLUSH,0060
+	$RTL_CALL	HFS$GET_ATTRIBUTES,0068
+	$RTL_CALL	HFS$DELETE,0070
+	$RTL_CALL	HFS$RENAME,0078
+	$RTL_CALL	HFS$CREATE_DIRECTORY,0080
+	$RTL_CALL	HFS$SEARCH,0088
+	$RTL_CALL	HFS$SEARCH_END,0090
+	$RTL_CALL	HFS$GET_ERROR,0098
+	.END

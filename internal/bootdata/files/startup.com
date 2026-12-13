@@ -204,6 +204,8 @@ $    if f$search("SYS$SHARE:SECURESHRP.EXE") .nes. "" then -
         install add sys$share:secureshrp/open/header_resident/shared/protected
 $    if f$search("SYS$SHARE:SECURESHR.EXE") .nes. "" then -
         install add sys$share:secureshr/open/header_resident/shared
+$    if f$search("SYS$SHARE:HFSRTL.EXE") .nes. "" then -
+        install add sys$share:hfsrtl/open/header_resident/shared
 $    if f$search("SYS$SHARE:FTNRTL.EXE") .nes. "" then -
         install add sys$share:ftnrtl/open/shared/header_resident
 $    if f$search("SYS$SHARE:PLIGRTL.EXE") .nes. "" then -

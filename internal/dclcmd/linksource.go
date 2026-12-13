@@ -200,7 +200,8 @@ func (c *Context) LinkSources(sysLib bool) ([]link.SymbolSource, error) {
 // LINK saw VMS's (asVMSImage). Only an entry that isn't VMS's, one a user
 // added to a library's sources and rebuilt it with, comes from a file
 // (docs/planning/PHASE-175 - RTL images.md, B.9). Each file is read the
-// first time a name the tables lack is looked up.
+// first time a name the tables lack is looked up. A library with no VMS
+// image to describe it, govax's own HFSRTL, is described from its file.
 type rtlFileSource struct {
 	tables *link.TableSource
 	open   func(lib string) (link.SymbolSource, error)
@@ -251,14 +252,18 @@ func (r *rtlFileSource) file(lib string) (link.SymbolSource, error) {
 }
 
 // Image implements link.SymbolSource: the tables' description of an
-// image, which for each of these libraries is VMS's.
+// image, which for each of VMS's libraries is VMS's; otherwise, for a
+// library govax has an image of (HFSRTL), its file's: its pages, and the
+// ident and match control the library's options file gave it.
 func (r *rtlFileSource) Image(name string) (link.SharedImage, bool) {
 	if img, ok := r.tables.Image(name); ok {
 		return img, true
 	}
 
-	if src, ok := r.files[name]; ok {
-		return src.Image(name)
+	if _, ok := rtlimage.Find(name); ok {
+		if src, err := r.file(name); err == nil {
+			return src.Image(name)
+		}
 	}
 
 	return link.SharedImage{}, false
@@ -290,7 +295,19 @@ func BuiltinSources(shims []corevms.ShimLink) []link.SymbolSource {
 		return sharedImageSource(image.Bytes(), rms.BuiltinSpec(image.Name), image.Name)
 	})
 
-	return slices.Concat([]link.SymbolSource{clirtnSource{}}, builtins, []link.SymbolSource{GovaxSymbols(shims), libinitSource{}})
+	// The run-time library images' files are the copies built into
+	// govax, so a library with no VMS image to describe it (HFSRTL) is
+	// described as a link on a system volume describes it.
+	tables := &rtlFileSource{tables: GovaxSymbols(shims), open: func(lib string) (link.SymbolSource, error) {
+		data, ok := rtlimage.Image(lib)
+		if !ok {
+			return nil, fmt.Errorf("no image of %s is built into govax", lib)
+		}
+
+		return sharedImageSource(data, rms.BuiltinSpec(lib), lib)
+	}}
+
+	return slices.Concat([]link.SymbolSource{clirtnSource{}}, builtins, []link.SymbolSource{tables, libinitSource{}})
 }
 
 // builtinSources returns a builtinSource for each image built into govax

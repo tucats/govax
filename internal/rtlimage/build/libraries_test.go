@@ -8,6 +8,7 @@ import (
 	"github.com/tucats/govax/internal/machine"
 	"github.com/tucats/govax/internal/rtlimage"
 	"github.com/tucats/govax/internal/vmsdef"
+	"github.com/tucats/govax/internal/vmsimage"
 )
 
 // expectFor is what library's image must hold (B.7): every universal
@@ -98,5 +99,37 @@ func TestExpectForKnowsVMS(t *testing.T) {
 
 	if shims < 200 || natives == 0 {
 		t.Errorf("LIBRTL: %d stubs and %d native routines, want hundreds and LIB$CALLG", shims, natives)
+	}
+}
+
+// TestHFSRTLMatchControl: HFSRTL is govax's own library, whose GSMATCH
+// minor id rises by one with each entry its vector gains (HFSRTL.OPT),
+// from 1 for its first 20 (docs/planning/PHASE-175 - RTL images.md,
+// B.6). A routine added to internal/hfsrtl and the sources without the
+// minor id raised fails here.
+func TestHFSRTLMatchControl(t *testing.T) {
+	t.Parallel()
+
+	data, err := fs.ReadFile(rtlimage.Files, "hfsrtl.exe")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	img, err := vmsimage.ReadImage(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	entries := 0
+
+	for _, e := range machine.ShimTable {
+		if e.Library == "HFSRTL" {
+			entries++
+		}
+	}
+
+	major, minor := img.Ident>>24, img.Ident&0xFFFFFF
+	if want := uint32(entries - 19); major != 1 || minor != want {
+		t.Errorf("HFSRTL's ident is %d,%d; with %d entries it must be 1,%d", major, minor, entries, want)
 	}
 }

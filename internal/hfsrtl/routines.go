@@ -28,10 +28,12 @@ type entry struct {
 // entries are HFSRTL's transfer vector, in offset order: entry i is at
 // offset i*entrySize. The vector is govax's own, and only ever grows at its
 // end: an entry is never moved or removed, so a program linked against it
-// today runs on every later govax (D.3). A program linked against a later
-// govax's entry, run on an earlier one, reaches a stub the image activator
-// makes, which signals GOVAX-E-NOTIMPL (HFSRTL is one of machine's
-// runtimeLibraries).
+// today runs on every later govax (D.3). HFSRTL.EXE, built from MACRO
+// sources with the same vector (internal/rtlimage's hfs_*.mar), raises its
+// GSMATCH minor id with each new entry, so a program linked against a later
+// govax's entry, run on an earlier one, is refused at activation
+// (SS$_SHRIDMISMAT) rather than calling past the vector's end
+// (docs/planning/PHASE-175 - RTL images.md, subtask 10).
 var entries = []entry{
 	{"HFS$IS_HOST_FILE", isHostFile},
 	{"HFS$PARSE", parse},

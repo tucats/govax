@@ -10,8 +10,8 @@ the simh VAX (`testdata/rtl175`), and govax's side surveyed (A.7).
 Subtask 2 folded the probe's answers into A.8 and Part B. Subtasks 3
 and 4 (dispatch by key, and the shared pieces) were done the same day,
 and subtask 5 (LIBRTL.EXE end to end), which revised B.9, and subtasks
-6 to 9 (LIBRTL2.EXE, MTHRTL.EXE, LBRSHR.EXE, SECURESHR.EXE and
-SECURESHRP.EXE).
+6 to 10 (LIBRTL2.EXE, MTHRTL.EXE, LBRSHR.EXE, SECURESHR.EXE and
+SECURESHRP.EXE, HFSRTL.EXE).
 
 "Where things stand", after the progress log, will be the follow-up
 list.
@@ -965,7 +965,7 @@ B.13.
    *(done 2026-12-13; 142 JSB entries, as B.12 and A.6 count them)*
 8. **LBRSHR.EXE.** *(done 2026-12-13)*
 9. **SECURESHR.EXE and SECURESHRP.EXE** (Q.4). *(done 2026-12-13)*
-10. **HFSRTL.EXE,** govax's own ident (B.6).
+10. **HFSRTL.EXE,** govax's own ident (B.6). *(done 2026-12-13)*
 11. **DECC$SHR.EXE and CMA$TIS_SHR.EXE,** with kernel.asm's routines
     moved into them (DECC$MAIN a JSB entry), their data symbols in
     writable sections (B.8), and every other entry NOTIMPL.
@@ -1351,18 +1351,49 @@ B.13.
     - both build procedures rebuild their libraries.
   - `go test ./...` passes.
 
+- **Subtask 10, HFSRTL.EXE (done).**
+  - **The vector** (`src/hfs_*.mar`, library 7) is hfsrtl's 20 entries,
+    8 bytes apart, in the order they were added. The ident is govax's:
+    GSMATCH LEQUAL 1,1 and IDENTIFICATION "V1.0". The minor id rises
+    by one with each entry the vector gains, and
+    `TestHFSRTLMatchControl` holds it to the vector's length (1 for the
+    first 20).
+  - **LINK describes HFSRTL from its file.** `rtlFileSource.Image` falls
+    back to the library's file when the tables have no VMS description
+    of it. govax's own builds (`BuiltinSources`) wrap the tables the
+    same way, with the copies built into govax, so BUILDDCLSHR still
+    makes the committed images.
+    - Before, a program recorded HFSRTL as an image LINK had no header
+      of: ident 0,0, match control ALWAYS, no pages.
+    - Now it records 1,1 LEQUAL. DCLSHR.EXE and TYPE.EXE were rebuilt
+      (`go generate ./internal/dclshr`) and changed only there.
+  - **The activator** (`identMatches`): ALWAYS now takes any image,
+    whatever its own control. Before, the controls had to agree, so
+    every image linked against HFSRTL until now (0,0 ALWAYS) would be
+    refused by HFSRTL.EXE's LEQUAL. VMS's rule for ALWAYS against
+    another control was never tried, so this is unconfirmed.
+    `TestIdentMatches` holds the rules.
+  - A program linked against a later govax's new HFSRTL entry, run on
+    an earlier govax, is now refused at activation (SS$_SHRIDMISMAT).
+    Before, it reached the unresolved stub's NOTIMPL at the call.
+  - **Activation.** HFSRTL left `runtimeLibraries`, and STARTUP.COM
+    installs it last of the libraries. `TestSystemHFSRTL` runs TYPE.EXE,
+    which uses HFSRTL, against SYS$SHARE's file before and after
+    BUILDHFSRTL.
+  - `go test ./...` passes.
+
 ## Where things stand
 
-- **Next, subtask 10:** HFSRTL.EXE. Two things it needs:
-  - Until now LINK recorded HFSRTL as an image it had no header of, at
-    ident 0,0 with match control ALWAYS (DCLSHR.EXE's list shows it).
-    govax's HFSRTL.EXE is 1,1 LEQUAL (B.6), and the activator's rule
-    that match controls agree would refuse every program linked
-    against HFSRTL before. ALWAYS should take any image, which VMS
-    leaves unconfirmed (`identMatches`).
-  - LINK should describe HFSRTL from its own file, as no VMS
-    description exists to capture. TYPE.EXE and DCLSHR.EXE are then
-    rebuilt.
+- **Next, subtask 11:** DECC$SHR.EXE and CMA$TIS_SHR.EXE. DECC$SHR's
+  GST:
+  - 1,411 symbols, most entries under a second, lowercase name
+    (`decc$isalnum`);
+  - plain symbols at the first two slots, DECC$MAIN and
+    DECC$MAIN_ARGS, which are JMP slots;
+  - writable data from `^X2000` (the `decc$ga_` pointers) and on to
+    `^X30B0`;
+  - absolute values (`C$_`, `SHELL$K_`, `CC$_GFLOAT`) at small
+    offsets as well as large ones.
 - **For subtask 12:** `sharedName` still answers from govax's tables,
   not the loaded image's GST. They agree for LIBRTL, but an alias is
   named by govax's name (OTS$CVTDP_R9), not VMS's GST's.

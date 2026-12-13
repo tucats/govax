@@ -447,3 +447,41 @@ func TestSystemSECURESHR(t *testing.T) {
 		}
 	}
 }
+
+// TestSystemHFSRTL: TYPE.EXE, which uses HFSRTL, runs against
+// SYS$SHARE:HFSRTL.EXE, which STARTUP.COM installs, and BUILDHFSRTL.COM
+// makes a new version from SYS$SOURCES, the committed image but for its
+// times, which TYPE then uses.
+func TestSystemHFSRTL(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	c, run := libraryConsole(t, true)
+
+	const (
+		first  = "_DUA0:[SYSTEM.][SYSLIB]HFSRTL.EXE;1"
+		second = "_DUA0:[SYSTEM.][SYSLIB]HFSRTL.EXE;2"
+		want   = "HFSRTL is a library\n"
+	)
+
+	writeText(t, c, "[TEST]NOTE.TXT", "HFSRTL is a library")
+
+	if got := run("TYPE NOTE.TXT"); got != want {
+		t.Errorf("TYPE NOTE.TXT:\n%s\nwant:\n%s", got, want)
+	}
+
+	if spec := librarySpec(c, "HFSRTL"); spec != first {
+		t.Errorf("HFSRTL came from %q, want %q", spec, first)
+	}
+
+	rebuildLibrary(t, c, run, "HFSRTL", second)
+
+	if got := run("TYPE NOTE.TXT"); got != want {
+		t.Errorf("TYPE NOTE.TXT after the build:\n%s", got)
+	}
+
+	if spec := librarySpec(c, "HFSRTL"); spec != second {
+		t.Errorf("after the build, HFSRTL came from %q, want %q", spec, second)
+	}
+}

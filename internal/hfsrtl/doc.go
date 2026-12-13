@@ -1,11 +1,13 @@
 // Package hfsrtl is HFSRTL, govax's host file system library
 // (docs/planning/PHASE-156 - host file system library.md): the HFS$
 // routines a VAX program calls to use the files of the computer govax runs
-// on, as it calls LIBRTL's. VMS had no such library; govax stands for it
-// as it stands for LBRSHR and SECURESHR, each entry of its transfer vector
-// a stub whose XFC$SHIM code runs a Go routine here, so HFSRTL has no file:
+// on, as it calls LIBRTL's. VMS had no such library. govax's HFSRTL.EXE,
+// in SYS$SHARE, is built from MACRO sources (internal/rtlimage's
+// hfs_*.mar), each entry of its transfer vector leading to a stub whose
+// XFC runs a Go routine here (docs/planning/PHASE-175 - RTL images.md).
 // LINK resolves an HFS$ name from govax's own tables with no options file,
-// and the image activator maps nothing for it.
+// and describes the image from its file: ident 1,n, LEQUAL, n rising with
+// each entry the vector gains.
 //
 // The routines stand on internal/hfs, govax's one host file layer, and on
 // RMS's rule for which names are host files (rms.Session.Side). Each

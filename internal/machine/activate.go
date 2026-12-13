@@ -170,10 +170,18 @@ func linkedSection(icb *ICB, name string) *ISD {
 // against it. The rule fits every run of testdata/link68's R5, R6, and
 // R9: the match controls must agree, and then the linked-with one
 // decides: ALWAYS takes any ident, EQUAL the same ident, and LEQUAL the
-// same major ident and a minor one at least as high. (ALWAYS against an
-// image with another control wasn't tried: unconfirmed.)
+// same major ident and a minor one at least as high. ALWAYS takes any
+// image, whatever its own control, which wasn't tried on VMS and is
+// unconfirmed: it is what govax's LINK recorded for HFSRTL before govax
+// had an image of it (ident 0,0), and a program linked so must still
+// run against HFSRTL.EXE, which is LEQUAL (docs/planning/PHASE-175 - RTL
+// images.md, subtask 10).
 func identMatches(linked *ISD, image *ICB) bool {
 	want := int(linked.Flags&vmsimage.ISDMatchMask) >> vmsimage.ISDMatchBit
+	if want == matchAlways {
+		return true
+	}
+
 	if want != image.Match {
 		return false
 	}
@@ -181,8 +189,6 @@ func identMatches(linked *ISD, image *ICB) bool {
 	ident := linked.SectionID
 
 	switch want {
-	case matchAlways:
-		return true
 	case matchEqual:
 		return image.Ident == ident
 	case matchLEQ:

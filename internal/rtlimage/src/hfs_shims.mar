@@ -1,0 +1,39 @@
+	.TITLE	HFS_SHIMS - HFSRTL.EXE's routines carried out in Go
+	.IDENT	/V1.0/
+;
+; Every routine of HFSRTL.EXE has a line here: $RTL_SHIM makes a routine
+; a few bytes long that hands govax the entry's key (HFSRTL's number, 7,
+; and the entry's offset in the vector) with an XFC instruction, which
+; govax answers by running the Go routine and coming back with its
+; status in R0 (RTLSHIM.MAR).
+;
+; To carry a routine out in VAX code instead, delete its line here, add
+; a module with the routine (an .ENTRY of the same name) to HFSRTL.OPT
+; and BUILDHFSRTL.COM, and rebuild.
+;
+; The lines are in the vector's order.
+;
+	$RTL_LIBRARY	7
+	$RTL_CODE
+
+	$RTL_SHIM	HFS$IS_HOST_FILE,0000
+	$RTL_SHIM	HFS$PARSE,0008
+	$RTL_SHIM	HFS$OPEN,0010
+	$RTL_SHIM	HFS$CLOSE,0018
+	$RTL_SHIM	HFS$GET_RECORD,0020
+	$RTL_SHIM	HFS$PUT_RECORD,0028
+	$RTL_SHIM	HFS$READ,0030
+	$RTL_SHIM	HFS$WRITE,0038
+	$RTL_SHIM	HFS$READ_BLOCK,0040
+	$RTL_SHIM	HFS$WRITE_BLOCK,0048
+	$RTL_SHIM	HFS$GET_POSITION,0050
+	$RTL_SHIM	HFS$SET_POSITION,0058
+	$RTL_SHIM	HFS$FLUSH,0060
+	$RTL_SHIM	HFS$GET_ATTRIBUTES,0068
+	$RTL_SHIM	HFS$DELETE,0070
+	$RTL_SHIM	HFS$RENAME,0078
+	$RTL_SHIM	HFS$CREATE_DIRECTORY,0080
+	$RTL_SHIM	HFS$SEARCH,0088
+	$RTL_SHIM	HFS$SEARCH_END,0090
+	$RTL_SHIM	HFS$GET_ERROR,0098
+	.END
