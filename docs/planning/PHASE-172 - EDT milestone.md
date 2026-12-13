@@ -113,8 +113,9 @@ takes these unconfirmed rules, each a case:
   macro (171); CHANGE in a macro (171).
 - P10: Ctrl/C at an empty key read and with a line typed, on the screen
   (169's Cancel notice).
-- P11 (added after the milestone's run, subtask 10): form feeds written to
-  a /NOFORM terminal, at a page of 24 and of 10 and under /FORM: how many
+- F01, in a script of its own, `edt172f.script` (added after the
+  milestone's run, subtask 10, once `edt172p.script` was already running
+  on the VAX): form feeds written to a /NOFORM terminal, at a page of 24 and of 10 and under /FORM: how many
   line feeds VMS's terminal driver writes for each, alone in a record, at
   a record's start, two in a row, and inside a written line. Not EDT's:
   the milestone's L01 showed it (TYPE of PRINT's file).
@@ -221,8 +222,8 @@ govax; milestones 4 and 5 held by tests; EDT the default editor;
 USERS-GUIDE.md's chapter 13, "The EDT editor"; the developers'
 documents. Subtask 10 is under way: the milestone's run on the simh VAX is
 folded in (K01's 66 pictures, S01, S02, and L01 all VMS's but for the
-terminal driver's form feed); the probe's run, with P11 added for the
-form feed, is next. Subtasks 10 and 11 need the author: two
+terminal driver's form feed); the probe's run is under way, and
+`edt172f.script`, the form feed's probe, follows it. Subtasks 10 and 11 need the author: two
 runs on the simh VAX, and the hands-on check.
 
 ## Progress log
@@ -375,8 +376,8 @@ runs on the simh VAX, and the hands-on check.
   driver wrote it to the /NOFORM VT100 as line feeds (the DCL Dictionary's
   SET TERMINAL /[NO]FORM: "translated into multiple line feeds"), where
   govax's driver sends the form feed. How many line feeds isn't in the
-  manuals, and the one sample can't settle it, so the probe gets P11
-  (form feeds alone, at a record's start, two in a row, inside a line, at
+  manuals, and the one sample can't settle it, so a probe of its own,
+  `edt172f.script`, asks (form feeds alone, at a record's start, two in a row, inside a line, at
   pages of 24 and 10, and under /FORM), and until its run L01's text is
   compared with govax's form feeds taken out (`edt172FormFeeds`, which
   fails once there are none to take out). DEVIATIONS.md lists it. The
@@ -384,4 +385,9 @@ runs on the simh VAX, and the hands-on check.
   Ctrl/Z, VMS's line mode prompt comes as LF and `*` with no CR (Phase
   170's known difference), so `WAIT "<CR>*"` timed out after 20 seconds
   and the script went on; that wait is now `WAIT "<LF>*"`, in
-  `edt172p.script`'s two as well, before its run.
+  `edt172p.script`'s two as well. The author had started
+  `edt172p.script` before these changes, so the form feed's case went
+  into `edt172f.script` rather than the probe, which stays as it runs
+  (its two old waits cost 20 seconds each, nothing more).
+  `TestEDT172FormFeeds` runs it at govax, and holds it to VMS once
+  `vax/edt172f.capture` is there.

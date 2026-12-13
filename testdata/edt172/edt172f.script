@@ -1,0 +1,75 @@
+! edt172f.script: Phase 172's probe of form feeds at a /NOFORM terminal
+! (docs/planning/PHASE-172 - EDT milestone.md, Part A.4's F01): how many
+! line feeds VMS's terminal driver writes for a form feed, which the
+! milestone's L01 showed (TYPE of EDT's PRINT file). Not EDT's: DCL's
+! TYPE and WRITE, the driver's translation.
+!
+! Run it against simh's VAX, from the repository root:
+!
+!     govax script --command "vax <your simh .ini>" \
+!         --output edt172f.out testdata/edt172/edt172f.script
+!
+! At the INTERACT, boot VMS (or find it at DCL), log in as SYSTEM, and at
+! the "$ " prompt press Ctrl/\. Then copy the capture to
+! testdata/edt172/vax/edt172f.capture.
+!
+! The case is a NOTE "CASE F01 ..."; DCL's prompt is waited for as a NUL
+! and "$ ". A failed WAIT doesn't end the run.
+SET KEYDELAY 50
+SET TIMEOUT 20
+SET FAILURE CONTINUE
+INTERACT "Boot VMS (or find it at DCL), log in as SYSTEM, then at the $ prompt"
+
+NOTE "CASE S01 the terminal and the directory"
+TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24/NOFORM"
+WAIT "<NUL>$ "
+TYPE "SET NOCONTROL=T"
+WAIT "<NUL>$ "
+TYPE "CREATE/DIRECTORY SYS$SYSDEVICE:[EDT172]"
+WAIT "<NUL>$ "
+TYPE "SET DEFAULT SYS$SYSDEVICE:[EDT172]"
+WAIT "<NUL>$ "
+TYPE "DELETE SYS$SYSDEVICE:[EDT172]FF.TXT;*"
+WAIT "<NUL>$ "
+
+NOTE "CASE F01 form feeds written to a /NOFORM terminal, which the driver makes line feeds: alone in a record, at a record's start, two in a row, inside a line; at pages of 24 and 10, and under /FORM"
+TYPE "$ FF = "" """
+WAIT "<NUL>$ "
+TYPE "$ FF[0,8] = 12"
+WAIT "<NUL>$ "
+TYPE "$ OPEN/WRITE F FF.TXT"
+WAIT "<NUL>$ "
+TYPE "$ WRITE F ""A"""
+WAIT "<NUL>$ "
+TYPE "$ WRITE F FF"
+WAIT "<NUL>$ "
+TYPE "$ WRITE F ""B"""
+WAIT "<NUL>$ "
+TYPE "$ WRITE F FF+""C"""
+WAIT "<NUL>$ "
+TYPE "$ WRITE F FF"
+WAIT "<NUL>$ "
+TYPE "$ WRITE F FF"
+WAIT "<NUL>$ "
+TYPE "$ WRITE F ""D"""
+WAIT "<NUL>$ "
+TYPE "$ CLOSE F"
+WAIT "<NUL>$ "
+TYPE "TYPE FF.TXT"
+WAIT "<NUL>$ "
+TYPE "TYPE FF.TXT"
+WAIT "<NUL>$ "
+TYPE "WRITE SYS$OUTPUT FF"
+WAIT "<NUL>$ "
+TYPE "WRITE SYS$OUTPUT ""X"",FF,""Y"""
+WAIT "<NUL>$ "
+TYPE "SET TERMINAL/PAGE=10"
+WAIT "<NUL>$ "
+TYPE "TYPE FF.TXT"
+WAIT "<NUL>$ "
+TYPE "SET TERMINAL/PAGE=24/FORM"
+WAIT "<NUL>$ "
+TYPE "TYPE FF.TXT"
+WAIT "<NUL>$ "
+TYPE "SET TERMINAL/NOFORM"
+WAIT "<NUL>$ "

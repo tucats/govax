@@ -3996,7 +3996,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     SET TERMINAL /[NO]FORM says; govax's driver (`corevms`'s output queue) sends
     the form feed. The number of line feeds isn't in the manuals: in L01, TYPE of a
     file whose first record is a form feed wrote a run of line feeds, with CRs
-    among them, and no form feed. The probe's P11 is to settle the rule; until then
+    among them, and no form feed. The probe `edt172f.script` is to settle the
+    rule; until then
     `TestEDT172Milestone` compares L01 without govax's form feeds.
 - **Status**: open, for the probe's run on VMS 7.1 (the phase's subtask 10): a
   rule VMS shows differently is fixed, and one it confirms comes off this file.

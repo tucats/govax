@@ -235,7 +235,7 @@ func edt172Compare(t *testing.T, vax, govax, dump string, c edt172Cases) {
 // edt172FormFeeds is govax's steps with each form feed taken out of
 // their output, and how many there were. VMS's terminal driver writes a
 // form feed to a /NOFORM terminal (a VT100's default) as line feeds, by
-// a rule the probe's P11 is to settle; govax's sends the form feed. The
+// a rule edt172f.script is to settle; govax's sends the form feed. The
 // milestone's L01 types PRINT's file, which begins with one, so L01's
 // text is compared without them until the driver follows VMS. Not EDT's:
 // the files are the same.
@@ -461,7 +461,7 @@ func TestEDT172Sizes(t *testing.T) {
 // The probe's cases held by their text: those at DCL and line mode
 // (P01's hardcopy change mode included); the rest are on the screen.
 var edt172pText = map[string]bool{
-	"S01": true, "P01": true, "P02": true, "P03": true, "P04": true, "P09": true, "P11": true,
+	"S01": true, "P01": true, "P02": true, "P03": true, "P04": true, "P09": true,
 }
 
 // edt172pTheirs and edt172pPicturesTheirs are the probe's cases that
@@ -474,32 +474,60 @@ var (
 // TestEDT172Probe types the probe of the unconfirmed rules
 // (testdata/edt172/edt172p.script, the phase doc's Part A.4) at govax.
 // Once vax/edt172p.capture is there, it holds each case to VMS: S01,
-// P01 to P04, P09, and P11 by their text, the others by their pictures.
+// P01 to P04 and P09 by their text, the others by their pictures.
 func TestEDT172Probe(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
 	}
 
+	edt172Probe(t, "edt172p", edt172Cases{
+		text: edt172pText, theirs: edt172pTheirs, pictures: edt172pPicturesTheirs,
+	})
+}
+
+// TestEDT172FormFeeds types the probe of form feeds at a /NOFORM
+// terminal (testdata/edt172/edt172f.script, Part A.4's F01) at govax.
+// Once vax/edt172f.capture is there, it holds its cases to VMS by their
+// text.
+func TestEDT172FormFeeds(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	edt172Probe(t, "edt172f", edt172Cases{
+		text: map[string]bool{"S01": true, "F01": true}, theirs: edt172fTheirs, pictures: map[string]map[int]string{},
+	})
+}
+
+// edt172fTheirs are the form feed probe's cases that differ from VMS's
+// for a reason, as edt172Theirs.
+var edt172fTheirs = map[string]string{}
+
+// edt172Probe types testdata/edt172's name.script at govax, and once
+// vax/name.capture is there holds it to VMS's as c says.
+func edt172Probe(t *testing.T, name string, c edt172Cases) {
+	t.Helper()
+
 	dir := filepath.Join("..", "..", "testdata", "edt172")
 
-	src, err := os.ReadFile(filepath.Join(dir, "edt172p.script"))
+	src, err := os.ReadFile(filepath.Join(dir, name+".script"))
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	s := multitest.New(t, multitest.Options{DrivenConsole: true, SystemVolume: true})
 
-	r := s.RunScript("SET FAILURE CONTINUE\n" + edt169Convert("edt172p", string(src)))
+	r := s.RunScript("SET FAILURE CONTINUE\n" + edt169Convert(name, string(src)))
 	if !r.OK() {
 		t.Errorf("%v", r.Failures)
 	}
 
 	dump := os.Getenv("GOVAX_EDT172_DUMP")
 	if dump != "" {
-		_ = os.WriteFile(filepath.Join(dump, "probe.capture"), []byte(r.Capture), 0o644)
+		_ = os.WriteFile(filepath.Join(dump, name+".capture"), []byte(r.Capture), 0o644)
 	}
 
-	vax, err := os.ReadFile(filepath.Join(dir, "vax", "edt172p.capture"))
+	vax, err := os.ReadFile(filepath.Join(dir, "vax", name+".capture"))
 	if os.IsNotExist(err) {
 		t.Log("no capture from the VAX yet: govax's run checked alone")
 
@@ -508,7 +536,5 @@ func TestEDT172Probe(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	edt172Compare(t, string(vax), edt166Parts(r.Capture)["edt172p"], dump, edt172Cases{
-		text: edt172pText, theirs: edt172pTheirs, pictures: edt172pPicturesTheirs,
-	})
+	edt172Compare(t, string(vax), edt166Parts(r.Capture)[name], dump, c)
 }
