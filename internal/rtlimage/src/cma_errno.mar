@@ -1,0 +1,37 @@
+	.TITLE	CMA_ERRNO - CMA$TIS_SHR.EXE's errno routines, in VAX code
+	.IDENT	/V1.0/
+;
+; A C program's errno is the longword CMA$TIS_ERRNO_GET_ADDR returns
+; the address of (DEC C's errno.h makes errno *CMA$TIS_ERRNO_GET_ADDR()),
+; and vaxc$errno, the VMS condition value behind it, is
+; CMA$TIS_VMSERRNO_GET_ADDR's. In a program with no threads each is one
+; longword, here, private to the process. The TIS$ routines are the
+; same ones under their newer names.
+;
+	$RTL_LIBRARY	9
+
+	.PSECT	CMA$$ERRNO,PIC,USR,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
+CMA$$ERRNO:
+	.LONG	0
+CMA$$VMSERRNO:
+	.LONG	0
+
+	$RTL_CODE
+
+	.ENTRY	CMA$TIS_ERRNO_GET_ADDR,^M<>
+	MOVAL	CMA$$ERRNO,R0
+	RET
+
+	.ENTRY	CMA$TIS_VMSERRNO_GET_ADDR,^M<>
+	MOVAL	CMA$$VMSERRNO,R0
+	RET
+
+	.ENTRY	TIS$ERRNO_GET_ADDR,^M<>
+	MOVAL	CMA$$ERRNO,R0
+	RET
+
+	.ENTRY	TIS$VMSERRNO_GET_ADDR,^M<>
+	MOVAL	CMA$$VMSERRNO,R0
+	RET
+
+	.END

@@ -485,3 +485,86 @@ func TestSystemHFSRTL(t *testing.T) {
 		t.Errorf("after the build, HFSRTL came from %q, want %q", spec, second)
 	}
 }
+
+// deccCaller uses DECC$SHR's routines in VAX code (strcpy, strcat,
+// strlen), its data (the character class table DECC$$GA___CTYPET points
+// to), one in Go (DECC$DPRINTF, which LINK finds only in the file, as
+// govax's tables call it DECC$PRINTF), and CMA$TIS_SHR's errno, set and
+// read back through two calls of CMA$TIS_ERRNO_GET_ADDR.
+const deccCaller = `	.TITLE	DECCALL
+	.PSECT	DATA,NOEXE,WRT
+BUF:	.BLKB	64
+HELLO:	.ASCIZ	/HELLO, /
+WORLD:	.ASCIZ	/WORLD/
+FMT:	.ASCIZ	/%s %d %d %d/<10>
+	.PSECT	CODE,EXE,NOWRT
+	.ENTRY	START,^M<R2>
+	CALLS	#0,G^CMA$TIS_ERRNO_GET_ADDR
+	MOVL	#42,(R0)
+	CALLS	#0,G^CMA$TIS_ERRNO_GET_ADDR
+	MOVL	(R0),R2
+	PUSHAB	HELLO
+	PUSHAB	BUF
+	CALLS	#2,G^DECC$STRCPY
+	PUSHAB	WORLD
+	PUSHL	R0
+	CALLS	#2,G^DECC$STRCAT
+	PUSHL	R0
+	CALLS	#1,G^DECC$STRLEN
+	MOVL	G^DECC$$GA___CTYPET,R1
+	PUSHL	^X104(R1)
+	PUSHL	R0
+	PUSHL	R2
+	PUSHAB	BUF
+	PUSHAB	FMT
+	CALLS	#5,G^DECC$DPRINTF
+	MOVL	#1,R0
+	RET
+	.END	START
+`
+
+// TestSystemDECCSHR: a program linked against DECC$SHR and CMA$TIS_SHR
+// runs against SYS$SHARE's files, which STARTUP.COM installs
+// (CMA$TIS_SHR without /SHARED, as on VMS); and each library's build
+// procedure makes a new version from SYS$SOURCES, which the program then
+// uses. 'A''s class bits are 961 (^X3C1).
+func TestSystemDECCSHR(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	c, run := libraryConsole(t, true)
+
+	const want = "HELLO, WORLD 42 12 961\n  $STATUS == \"%X00000001\"\n"
+
+	if got := run("INSTALL LIST/FULL SYS$SHARE:CMA$TIS_SHR"); !strings.Contains(got, "CMA$TIS_SHR;1 ") || strings.Contains(got, "Shar") {
+		t.Errorf("INSTALL LIST/FULL SYS$SHARE:CMA$TIS_SHR:\n%s\nwant it installed, not /SHARED", got)
+	}
+
+	writeText(t, c, "[TEST]DECCALL.MAR", sourceLines(deccCaller)...)
+	quietly(t, run, "MACRO DECCALL", "LINK DECCALL")
+
+	if got := libraryRun(run, "DECCALL"); got != want {
+		t.Errorf("DECCALL:\n%s\nwant:\n%s", got, want)
+	}
+
+	for _, name := range []string{"DECC$SHR", "CMA$TIS_SHR"} {
+		if spec, want := librarySpec(c, name), "_DUA0:[SYSTEM.][SYSLIB]"+name+".EXE;1"; spec != want {
+			t.Errorf("%s came from %q, want %q", name, spec, want)
+		}
+	}
+
+	for _, name := range []string{"DECC$SHR", "CMA$TIS_SHR"} {
+		rebuildLibrary(t, c, run, name, "_DUA0:[SYSTEM.][SYSLIB]"+name+".EXE;2")
+	}
+
+	if got := libraryRun(run, "DECCALL"); got != want {
+		t.Errorf("DECCALL after the builds:\n%s", got)
+	}
+
+	for _, name := range []string{"DECC$SHR", "CMA$TIS_SHR"} {
+		if spec, want := librarySpec(c, name), "_DUA0:[SYSTEM.][SYSLIB]"+name+".EXE;2"; spec != want {
+			t.Errorf("after the build, %s came from %q, want %q", name, spec, want)
+		}
+	}
+}

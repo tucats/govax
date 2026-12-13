@@ -69,14 +69,13 @@ func Emulated(name string) bool {
 // runtimeLibraries are VMS's run-time libraries, the shareable images in
 // SYS$SHARE that DIGITAL's compilers' programs use, that govax has no
 // image of: govax stands for each, its routines that no shim stands for resolving
-// to a stub that signals NOTIMPL (resolveFixupTarget). A DEC C program names MTHRTL
-// and CMA$TIS_SHR whether or not it calls them (testdata/exe's
-// simple.exe), so a missing file of one of these can't stop activation
-// as a missing image of the user's does. The list is of VMS 7's
-// libraries, unconfirmed beyond the images testdata names.
+// to a stub that signals NOTIMPL (resolveFixupTarget). A program may name
+// one whether or not it calls it, so a missing file of one of these
+// can't stop activation as a missing image of the user's does. The list
+// is of VMS 7's libraries, unconfirmed beyond the images testdata names.
 var runtimeLibraries = map[string]bool{
 	"BASRTL": true, "BASRTL2": true, "CMA$RTL": true, "CMA$OPEN_RTL": true,
-	"CMA$TIS_SHR": true, "COBRTL": true, "DECC$SHR": true, "DPML$SHR": true,
+	"COBRTL": true, "DPML$SHR": true,
 	"FORRTL": true, "FORRTL2": true,
 	"PASRTL": true, "PLIRTL": true, "UVMTHRTL": true,
 	"VAXCRTL": true, "VAXCRTLG": true, "VMTHRTL": true,

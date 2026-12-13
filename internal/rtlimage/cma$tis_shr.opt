@@ -1,0 +1,15 @@
+! CMA$TIS_SHR.OPT - the options that link CMA$TIS_SHR.EXE, govax's
+! thread-independent services. BUILDCMA$TIS_SHR.COM links it with
+!
+!	$ LINK/SHAREABLE=CMA$TIS_SHR/NOSYSLIB/NOTRACEBACK CMA$TIS_SHR/OPTIONS
+!
+! The transfer vector is a cluster of its own, first, so that it starts
+! the image. GSMATCH and IDENTIFICATION are VMS 7.1's own for
+! CMA$TIS_SHR.EXE: never change them. The UNIVERSAL= line names the
+! vector's one data cell.
+CLUSTER=CMA$TIS_SHR_VECTOR,,,CMA_VECTOR.OBJ
+CMA_SHIMS.OBJ
+CMA_ERRNO.OBJ
+GSMATCH=LEQUAL,1,5
+IDENTIFICATION="V3.13-560"
+UNIVERSAL=CMA$DECC$G_REENTRANCY

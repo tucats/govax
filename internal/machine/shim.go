@@ -17,29 +17,27 @@ import (
 // LIBRTL.EXE's (internal/librtl), the C library's and govax's own
 // (corevms.CRTLLinks), MTHRTL.EXE's (internal/mthrtl), LBRSHR.EXE's
 // (internal/lbrrtl), SECURESHR.EXE's (internal/securertl), HFSRTL's
-// (internal/hfsrtl), whose stubs ensureShims writes, and the microkernel's
-// (kernelLinks), which need none.
+// (internal/hfsrtl), whose stubs ensureShims writes, and the C library's
+// in VAX code (kernelLinks), which need none.
 var ShimTable = slices.Concat(librtl.Links(), corevms.CRTLLinks, mthrtl.Links(), lbrrtl.Links(), securertl.Links(), hfsrtl.Links(), kernelLinks)
 
-// kernelLinks are the code-0 rows (corevms.ShimLink): routines
-// kernel.asm implements as native VAX code, transcribed from its second
-// `.shim` table, whose SHIM$<library>_<offset> symbols are the routines'
-// own addresses. They get no stub, which matters: decc$main, for one, is
-// a plain label reached by JSB ("the MAIN entry initialization is via JSB
-// not CALL"), not a CALLS-style .ENTRY, and so has no entry mask. A
-// stub's leading 2-byte entry mask, reached by JSB, would run as an
-// instruction: opcode 0x00 is HALT, a privileged-instruction fault
-// outside kernel mode. Offsets are hex, as kernel.asm writes them.
+// kernelLinks are the code-0 rows (corevms.ShimLink): the C library's
+// routines written in VAX code, which need no stub. DECC$SHR.EXE and
+// CMA$TIS_SHR.EXE (internal/rtlimage) have them in their sources,
+// DEC_CRTL.MAR and CMA_ERRNO.MAR, and the rows say which entries those
+// are, so that rtlimage/build's TestLibrariesMatchGovax finds VAX code
+// there and not a stub. kernel.asm keeps its own copies, for the
+// console's programs, under its second `.shim` table, whose
+// SHIM$<library>_<offset> symbols are the routines' addresses there.
+// DECC$MAIN is reached by JSB, so it has no entry mask. Offsets are hex.
 var kernelLinks = []corevms.ShimLink{
-	{Name: "DECC$MAIN", Library: "DECC$SHR", Offset: 0x0000},
+	{Name: "DECC$MAIN", Library: "DECC$SHR", Offset: 0x0000, JSB: true},
 	{Name: "DECC$EXIT", Library: "DECC$SHR", Offset: 0x0528},
 	{Name: "DECC$STRLEN", Library: "DECC$SHR", Offset: 0x06E8},
 	{Name: "DECC$STRCPY", Library: "DECC$SHR", Offset: 0x06D0},
 	{Name: "DECC$STRCAT", Library: "DECC$SHR", Offset: 0x06B0},
 	{Name: "CMA$TIS_ERRNO_GET_ADDR", Library: "CMA$TIS_SHR", Offset: 0x0038},
 	{Name: "DECC$CALLOC", Library: "DECC$SHR", Offset: 0x0520},
-	{Name: "DECC$$GL___CTYPEA", Library: "DECC$SHR", Offset: 0x3098},
-	{Name: "DECC$$GA___CTYPET", Library: "DECC$SHR", Offset: 0x309C},
 }
 
 // shimPageBytes is the space VMInit reserves for the stubs (vminit.go): one

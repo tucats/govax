@@ -206,6 +206,10 @@ $    if f$search("SYS$SHARE:SECURESHR.EXE") .nes. "" then -
         install add sys$share:secureshr/open/header_resident/shared
 $    if f$search("SYS$SHARE:HFSRTL.EXE") .nes. "" then -
         install add sys$share:hfsrtl/open/header_resident/shared
+$    if f$search("SYS$SHARE:DECC$SHR.EXE") .nes. "" then -
+        install add sys$share:decc$shr/open/header_resident/shared
+$    if f$search("SYS$SHARE:CMA$TIS_SHR.EXE") .nes. "" then -
+        install add sys$share:cma$tis_shr/open/header_resident
 $    if f$search("SYS$SHARE:FTNRTL.EXE") .nes. "" then -
         install add sys$share:ftnrtl/open/shared/header_resident
 $    if f$search("SYS$SHARE:PLIGRTL.EXE") .nes. "" then -

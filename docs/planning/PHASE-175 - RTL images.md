@@ -10,8 +10,8 @@ the simh VAX (`testdata/rtl175`), and govax's side surveyed (A.7).
 Subtask 2 folded the probe's answers into A.8 and Part B. Subtasks 3
 and 4 (dispatch by key, and the shared pieces) were done the same day,
 and subtask 5 (LIBRTL.EXE end to end), which revised B.9, and subtasks
-6 to 10 (LIBRTL2.EXE, MTHRTL.EXE, LBRSHR.EXE, SECURESHR.EXE and
-SECURESHRP.EXE, HFSRTL.EXE).
+6 to 11 (LIBRTL2.EXE, MTHRTL.EXE, LBRSHR.EXE, SECURESHR.EXE and
+SECURESHRP.EXE, HFSRTL.EXE, DECC$SHR.EXE and CMA$TIS_SHR.EXE).
 
 "Where things stand", after the progress log, will be the follow-up
 list.
@@ -969,6 +969,7 @@ B.13.
 11. **DECC$SHR.EXE and CMA$TIS_SHR.EXE,** with kernel.asm's routines
     moved into them (DECC$MAIN a JSB entry), their data symbols in
     writable sections (B.8), and every other entry NOTIMPL.
+    *(done 2026-12-13)*
 12. **The traceback, debugger, and image views,** held to the probe by
     an oracle (`TestRTL175Oracle`): the blank traceback rows with library
     PCs, SHOW CALLS, SHOW IMAGE, LIB$FIND_IMAGE_SYMBOL's distances,
@@ -1382,18 +1383,86 @@ B.13.
     BUILDHFSRTL.
   - `go test ./...` passes.
 
+- **Subtask 11, DECC$SHR.EXE and CMA$TIS_SHR.EXE (done).**
+  - **DECC$SHR's vector** (`src/dec_*.mar`, library 8) is VMS 7.1's
+    whole vector, 1,024 slots to `^X1FF8`, written from its GST:
+    - 584 CALL entries; 24 CALL-form slots VMS makes plain symbols
+      (DECC$LABS, DECC$MEMMOVE, ...), through `$RTL_CALL_PLAIN` with
+      routines named `DEC$`; DECC$MAIN and DECC$MAIN_ARGS as JSB
+      entries, plain symbols as on VMS;
+    - 424 spares: 30 among the entries and every slot from `^X13B0`.
+      VMS's all jump to one routine; govax's each signal NOTIMPL;
+    - the data on the next page, `^X2000` to `^X30B3`, each of the 45
+      cells at VMS's offset (a `$DEC_AT` check), writable and private;
+    - the 102 absolute symbols (`C$_` values, `SHELL$K_`,
+      `C$V_CTYPEDEFS`, `CC$_GFLOAT`) as universal symbols.
+
+    GSMATCH LEQUAL 2,1 and "X7.1-1" are VMS's. Every uppercase name,
+    its value, its kind, and its slot's form match VMS's GST (757
+    symbols), compared with the scratch scanner.
+  - **A difference: the lowercase names.** VMS's GST names nearly
+    every symbol twice, the second in lowercase (`decc$strcpy`, 654 of
+    them), for programs compiled /NAMES=AS_IS. govax's MACRO-32 and
+    LINK's options make every name uppercase, so govax's image lacks
+    them. A program compiled that way on VMS runs against govax's
+    image, which has the entries at the same offsets, but can't be
+    linked against it on govax.
+  - **kernel.asm's routines** are in `DEC_CRTL.MAR`, VAX code: DECC$MAIN
+    (RSB), DECC$EXIT, STRLEN, STRCPY, STRCAT, and CALLOC.
+    - strcpy and strcat now return dst, as C's do. kernel.asm's, which
+      the console's programs still use, return a length.
+    - exit still returns to its caller, as kernel.asm's did, rather
+      than ending the image: ending it needs SYS$EXIT, which the
+      library, linked /NOSYSLIB, can't name. A follow-up.
+    - The character class table follows the data, and
+      DECC$$GA___CTYPET's `.ADDRESS` points to it.
+      DECC$$GL___CTYPEA is 1. VMS sets the other pointers as a program
+      starts; govax's are zero.
+    - kernelLinks keeps the routines' code-0 rows, so that
+      `TestLibrariesMatchGovax` finds VAX code at their entries. The two
+      data rows went.
+  - **The Go routines** keep govax's names in `corevms.CRTLLinks`.
+    DECC$PRINTF and DECC$SPRINTF are at VMS's DECC$DPRINTF and
+    DECC$DSPRINTF (D_floating's printf, DEC C's default): a program
+    names either. LINK finds VMS's name in the file.
+  - **CMA$TIS_SHR's vector** (`src/cma_*.mar`, library 9) is VMS's:
+    - seven empty slots, with CMA$DECC$G_REENTRANCY at `^X14` among
+      them. So the vector psect is writable and private, as VMS's is;
+    - 60 CALL entries from `^X38`;
+    - spares to `^X2E8`.
+
+    GSMATCH LEQUAL 1,5 and "V3.13-560" are VMS's. All 61 symbols match
+    VMS's GST.
+  - **errno** is a longword in CMA$TIS_SHR's own writable psect
+    (`CMA_ERRNO.MAR`). CMA$TIS_ERRNO_GET_ADDR and TIS$ERRNO_GET_ADDR
+    return its address. CMA$TIS_VMSERRNO_GET_ADDR and
+    TIS$VMSERRNO_GET_ADDR return vaxc$errno's, the next longword.
+    kernel.asm had the first only, one cell for the whole system. The
+    other 56 routines signal NOTIMPL.
+  - **Activation.** Both left `runtimeLibraries`. STARTUP.COM installs
+    DECC$SHR /OPEN/HEADER_RESIDENT/SHARED, and CMA$TIS_SHR
+    /OPEN/HEADER_RESIDENT only, as VMS 7.1 does (B.1).
+  - **`TestSystemDECCSHR`** links a program against both and runs it
+    before and after both build procedures. The program:
+    - sets and reads back errno;
+    - calls strcpy, strcat, and strlen;
+    - reads the class table through DECC$$GA___CTYPET;
+    - prints with DECC$DPRINTF.
+
+    The test also checks that CMA$TIS_SHR isn't installed /SHARED.
+  - `go test ./...` passes. multitest's `TestScriptTerminalWaitInput`
+    failed once under the full suite's load ("WaitingForInput held
+    while LOOP.COM was writing"), then passed alone and with its
+    package: a timing flake, nothing of this subtask's.
+
 ## Where things stand
 
-- **Next, subtask 11:** DECC$SHR.EXE and CMA$TIS_SHR.EXE. DECC$SHR's
-  GST:
-  - 1,411 symbols, most entries under a second, lowercase name
-    (`decc$isalnum`);
-  - plain symbols at the first two slots, DECC$MAIN and
-    DECC$MAIN_ARGS, which are JMP slots;
-  - writable data from `^X2000` (the `decc$ga_` pointers) and on to
-    `^X30B0`;
-  - absolute values (`C$_`, `SHELL$K_`, `CC$_GFLOAT`) at small
-    offsets as well as large ones.
+- **Next, subtask 12:** the traceback, debugger, and image views, held
+  to the probe by `TestRTL175Oracle`.
+- **A follow-up:** DECC$EXIT returns rather than ending the image
+  (subtask 11). Ending it means calling SYS$EXIT from the library, which
+  is linked /NOSYSLIB; and DEC C's mapping of exit's status (0 to
+  SS$_NORMAL) is to be confirmed.
 - **For subtask 12:** `sharedName` still answers from govax's tables,
   not the loaded image's GST. They agree for LIBRTL, but an alias is
   named by govax's name (OTS$CVTDP_R9), not VMS's GST's.

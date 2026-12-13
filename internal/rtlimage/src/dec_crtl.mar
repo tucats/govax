@@ -1,0 +1,82 @@
+	.TITLE	DEC_CRTL - DECC$SHR.EXE's routines in VAX code
+	.IDENT	/V1.0/
+;
+; The C run-time library's routines simple enough to need nothing of
+; govax's Go code: each is VAX code here, as VMS's are, and runs as
+; any program's code does.
+;
+	$RTL_LIBRARY	8
+	$RTL_CODE
+
+;
+; DECC$MAIN, reached by JSB from a DEC C program's main function before
+; anything else it does, is where VMS's library readies itself (the
+; standard files, the program's arguments). govax's needs nothing
+; readied, so it returns at once.
+;
+DECC$MAIN::
+	RSB
+
+;
+; exit(status). govax's returns to its caller, which is a DEC C main
+; program's own return path, rather than ending the image.
+;
+	.ENTRY	DECC$EXIT,^M<>
+	RET
+
+;
+; strlen(s): the number of characters before s's NUL.
+;
+	.ENTRY	DECC$STRLEN,^M<>
+	MOVL	4(AP),R1		; s
+	CLRL	R0			; the count
+1$:	TSTB	(R1)+			; NUL?
+	BEQL	2$
+	INCL	R0
+	BRB	1$
+2$:	RET
+
+;
+; strcpy(dst, src): copies src, its NUL too, to dst, and returns dst.
+;
+	.ENTRY	DECC$STRCPY,^M<R2>
+	MOVL	4(AP),R0		; dst, the result
+	MOVL	R0,R2
+	MOVL	8(AP),R1		; src
+1$:	MOVB	(R1)+,(R2)+		; MOVB sets Z when the byte is NUL
+	BNEQ	1$
+	RET
+
+;
+; strcat(dst, src): copies src, its NUL too, over dst's NUL, and
+; returns dst.
+;
+	.ENTRY	DECC$STRCAT,^M<R2>
+	MOVL	4(AP),R0		; dst, the result
+	MOVL	R0,R2
+1$:	TSTB	(R2)+			; find dst's NUL
+	BNEQ	1$
+	DECL	R2			; back onto it
+	MOVL	8(AP),R1		; src
+2$:	MOVB	(R1)+,(R2)+
+	BNEQ	2$
+	RET
+
+;
+; calloc(count, size): a block of count * size bytes from malloc, set to
+; zeros, or 0 if malloc has none.
+;
+	.ENTRY	DECC$CALLOC,^M<R2,R3>
+	MULL3	4(AP),8(AP),R3		; the block's size
+	PUSHL	R3
+	CALLS	#1,L^DECC$MALLOC	; DEC_SHIMS.MAR's
+	TSTL	R0
+	BEQL	2$			; no memory: return 0
+	MOVL	R0,R2
+	TSTL	R3
+	BLEQ	2$			; nothing to clear
+1$:	CLRB	(R2)+
+	SOBGTR	R3,1$
+2$:	RET
+
+	.END
