@@ -302,6 +302,38 @@
 // cmd/govax starts a TRANSPORT COMMAND's program as a HostTerminal, and
 // boots govax for TRANSPORT GOVAX.
 //
+// # Logging in and out, and the ends of a run
+//
+// LOGIN and LOGOUT (login.go, the phase doc's subtask 6) are expanded
+// when the script loads: each is its own statement, followed by calls of
+// the login dialogs, LOGIN_DIALOG and LOGOUT_DIALOG, in a synthetic
+// frame (labels N.1 and N.2), each call followed by a statement that
+// records who is logged in. The dialogs are the library's vms.inc
+// unless the connection or the script defines both. The account the
+// session starts logged in as (Script.loggedIn) comes from the
+// connection's LOGGED IN and ACCOUNT lines, or, at govax's console, from
+// LoadOptions.Console. At run time a LOGIN of the account already
+// logged in jumps past its dialogs (Session.jump), and a LOGIN of
+// another logs out first. A connection that logs in itself takes LOGIN
+// of its account only, and its LOGOUT is LOGOUT typed and the session's
+// end waited for.
+//
+// TYPE PASSWORD types an account's password from Options.Passwords
+// (internal/credential's Store, whose passwords the operator gave when
+// the run started: Script.Passwords lists the accounts), the keys fed
+// as a secret, never copied into the capture or a Failure. Only a login
+// dialog may type one: the statement stands in the library's vms.inc
+// or in the connection file. FAIL ends a case with a reason of the
+// script's own.
+//
+// REQUIRES (ends.go, subtask 7) states what the script needs (LOGINS n,
+// TARGET VMS or GOVAX); an unmet one is a RequirementError when the
+// script loads. CLEANUP is one block at the top level that runs when
+// the script's statements end, however they ended (Session.end), before
+// DISCONNECT, unless CONNECT failed, the session ended, or the operator
+// stopped the run twice (Options.Abort: the first stop cancels the run's
+// context, and CLEANUP and DISCONNECT still run under Abort).
+//
 // To add a line a CONNECTION may hold, add a case to readConnection's
 // switch and to connectionWords, a field to Connection, and a line to
 // TestConnectionErrors.

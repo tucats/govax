@@ -374,7 +374,7 @@ not. **(Confirmed 2026-12-13.)**
    connection written from `simh.connection` and run end to end (boot,
    probe, shutdown), and the same script through `manual`. Needs the
    author.
-9. **Documentation**: USERS-GUIDE.md's chapter 14 (connections,
+9. **Documentation** (done 2026-12-13): USERS-GUIDE.md's chapter 14 (connections,
    credentials, LOGIN and LOGOUT, REQUIRES, CLEANUP), `HELP
    CONFIGURATION KEYS`, termscript's doc.go, CLAUDE.md's map, PLAN.md.
 10. **The author's hands-on check**: their own connection file, a run
@@ -755,6 +755,24 @@ not. **(Confirmed 2026-12-13.)**
     DISCONNECT the library's. `--check` takes it with milestone.script
     and script176's probe.
 
+- Subtask 9, the documentation (done 2026-12-13):
+  - **USERS-GUIDE.md's chapter 14**: 14.5 gains the SCRIPTREQ and
+    SCRIPTPWD messages and the two-stage Ctrl/C with the terminal
+    reset; 14.6 the load and run lists, TYPE PASSWORD and FAIL, a table
+    "Logging in and out, and what a script requires", and CLEANUP beside
+    SETUP and RECOVER; 14.7 vms.inc's LOGIN_DIALOG and LOGOUT_DIALOG;
+    14.10 two bullets (begin with LOGIN, clean up in CLEANUP); 14.11,
+    now "Scripting a host program, and connections", has the connection
+    file's lines, the built-in connections, passwords, logging in and
+    out, and every end.
+  - **HELP CONFIGURATION KEYS** had `vax.script.connection` from
+    subtask 5; no other help text describes scripts.
+  - **termscript's doc.go** gains "Logging in and out, and the ends of
+    a run" (login.go, ends.go, vms.inc, Options.Passwords and Abort,
+    LoadOptions.Console); **CLAUDE.md's map** names login.go, ends.go,
+    vms.inc, SCRIPTREQ, and SCRIPTPWD; PLAN.md's row records the
+    subtasks done.
+
 ## Where things stand
 
 - Next, needing the author: subtask 8's runs. The author's connection
@@ -766,10 +784,8 @@ not. **(Confirmed 2026-12-13.)**
   script176's `probe.script` through `manual` (`govax script
   probe.script`: the keyboard handed over to reach `Username:` and at
   the end). Then subtask 10, the hands-on check.
-- Subtask 9, the documentation, needs no one and goes first.
-- For subtask 9: USERS-GUIDE.md's chapter 14 has none of LOGIN, LOGOUT,
-  TYPE PASSWORD, FAIL, vms.inc, SCRIPTPWD, REQUIRES, CLEANUP, SCRIPTREQ,
-  or the two-stage stop yet (its library table lacks vms.inc's rows).
+- Subtasks 1 to 7 and 9 are done; 8's runs and 10 need the author, and
+  11, the close-out, follows them.
 - Open from subtask 3: DEVIATIONS.md's "[Phase 177] DCL's prompt and
   records at a terminal" (recall's NULs, DBG>'s fill, four unconfirmed
   choices).

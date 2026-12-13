@@ -12101,6 +12101,8 @@ terminal, only the script's messages are written:
 | `%GOVAX-I-SCRIPTEND, script F ended, N failures` | The end; for a script with cases, `-GOVAX-I-SCRIPTCASES` counts the outcomes |
 | `%GOVAX-F-SCRIPTSYNTAX, syntax error in script F at line N` | A mistake found when loading; nothing runs |
 | `%GOVAX-F-SCRIPTSEL, cases can't be chosen from script F` | `--case` names a case the script doesn't have, or `--rerun`'s capture can't be read |
+| `%GOVAX-F-SCRIPTREQ, script F's requirement at line N can't be met` | A `REQUIRES` the connection doesn't meet (14.6); nothing runs |
+| `%GOVAX-F-SCRIPTPWD, script F can't be run without its passwords` | The run logs in, and no one is at a terminal to give the passwords, or none was given (14.11); nothing runs |
 | `%GOVAX-W-SCRIPTWARN, possible error in script F at line N` | `--check` found something that may go wrong |
 | `%GOVAX-I-SCRIPTCHECKED, script F checked, N statements, W warnings` | `--check`'s summary |
 
@@ -12132,9 +12134,17 @@ $ govax script --check warn.script
 When the console's session is still going at the script's end, govax
 hangs up the line, which ends the session as a modem's drop would.
 `--script` can't be used with `--multiuser` or with a command on govax's
-command line. Press Ctrl/C to stop a script, and Return to answer a
-PAUSE. The keys you press aren't given to the session, except during an
-INTERACT.
+command line. Press Return to answer a PAUSE. The keys you press aren't
+given to the session, except during an INTERACT.
+
+Press Ctrl/C to stop a script. The first Ctrl/C ends the script's
+statements (the one running fails, "stopped by the operator"); its
+`CLEANUP` and the connection's `DISCONNECT` still run, so that what the
+script made is put away and VMS is left as it should be. A second Ctrl/C
+stops those too, and govax hangs up. At the end of a run you watched,
+govax puts your terminal back as a program may have left it: the keypad
+numeric, the cursor keys normal, the whole screen scrolling, and no
+character attributes.
 
 ### 14.6 The language
 
@@ -12154,11 +12164,13 @@ Some statements shape the script before it runs; the others act while it
 runs:
 
 - **When loading**: `INCLUDE`, `PROCEDURE` and its calls, `FOR`, `REPEAT`,
-  `IF`, and the values of parameters and FOR variables. They are carried
-  out before govax boots, into the flat list `--check --expand` shows.
+  `IF`, `REQUIRES`, and the values of parameters and FOR variables, and
+  `LOGIN` and `LOGOUT`, which become calls of their dialogs. They are
+  carried out before govax boots, into the flat list `--check --expand`
+  shows.
 - **When running**: everything else, including cases and their outcomes,
-  `RECOVER`, `WAIT … ELSE`, `WAIT FIRST`, `WATCH`, `SYNC`, and the values
-  WAIT MATCH keeps.
+  `RECOVER`, `CLEANUP`, `WAIT … ELSE`, `WAIT FIRST`, `WATCH`, `SYNC`,
+  the values WAIT MATCH keeps, and which parts of a LOGIN or LOGOUT run.
 
 #### Typing
 
@@ -12168,6 +12180,7 @@ runs:
 | `TYPE FILE "path"` | Types each line of a host file as TYPE types a line. The path is from the script's directory; the file is read when loading, and a line wider than the screen less two columns is an error. At govax's console each line is typed when the session reads |
 | `SEND "keys"` | Types the keys as they are, with no carriage return: `SEND "Y<CR>"`, `SEND "<^Z>"` |
 | `KEY name[*n] ...` | Types named keys, as a VT100 sends them in the modes the program has set: `KEY PF1 KP7`, `KEY DOWN*5`, `KEY CTRL/Z` (14.8) |
+| `TYPE PASSWORD account` | Types the account's password and a carriage return. Only a login dialog may: it is allowed only in a connection file and in the library's `vms.inc`, and is an error anywhere else. The capture notes the statement, never the keys (14.11) |
 
 #### Waiting
 
@@ -12218,6 +12231,7 @@ failure.
 | `EXPECT SCREEN "text" [ROW n]` | The text is on the screen, or on row n. A failure writes the screen's picture into the capture |
 | `EXPECT CURSOR row col` | The cursor's position, counted from 1,1 at the top left |
 | `WATCH "text" FAIL` or `STOP` | From here on, the text appearing in the output is a failure: FAIL ends the case (so RECOVER runs), STOP ends the script, handing you the keyboard first if you are there. It is checked as the output arrives, during waits and after each statement |
+| `FAIL "text"` | A failure, with the text as its reason: for a `WAIT FIRST` arm that is the wrong outcome (`WHEN "User authorization failure"`) |
 
 #### Telling, and talking to you
 
@@ -12242,9 +12256,21 @@ failure.
 | `SET FAILURE STOP`, `SET FAILURE CONTINUE` | Whether a failed wait or check ends the script, or, in a case, the case (at first, STOP). With CONTINUE it is noted and the script goes on, as a probe at VMS often wants (a wait that fails is the finding). Either way the exit status is 1 |
 | `SET TRACE CALLS`, `SET TRACE STATEMENTS` | Whether the capture notes the statements inside a procedure's call, or only the call (at first, STATEMENTS: all of them) |
 | `HANGUP` | Hangs up the line |
-| `EXIT` | Ends the script |
+| `EXIT` | Ends the script (its CLEANUP still runs) |
 
-#### Cases, SETUP, and RECOVER
+#### Logging in and out, and what a script requires
+
+| Statement | What it does |
+| --------- | ------------ |
+| `LOGIN account` | Puts the session at DCL's prompt, logged in as the account: VMS's login dialog, with the account's password, when it isn't logged in; LOGOUT first when it is logged in as another account; nothing when it is logged in as this one. At govax's console, which the boot logs in, it waits for DCL's first prompt (14.11) |
+| `LOGOUT` | Logs out, when the session is logged in |
+| `REQUIRES LOGINS n` | The run must allow n logins at once (the connection's LOGINS; one without a connection) |
+| `REQUIRES TARGET VMS` (or `GOVAX`) | The run must be at that target |
+
+A run that can't meet a REQUIRES is refused before anything starts
+(SCRIPTREQ), its reason naming the need and the connection.
+
+#### Cases, SETUP, RECOVER, and CLEANUP
 
 ```text
 CASE id "title"
@@ -12267,6 +12293,23 @@ next case), and otherwise the script stops.
 
 A case may come from a procedure or a FOR (`CASE V<$n>A`), so one
 procedure can make a family of cases, but a case can't hold another.
+
+`CLEANUP … END CLEANUP` runs once when the script ends, however it ends:
+its last statement, a failure that stops it, a `WATCH … STOP`, `EXIT`,
+or your Ctrl/C. A script has at most one, anywhere outside the other
+blocks; a failure in it ends it. It puts away what the script made, so
+that the next run starts clean:
+
+```text
+CLEANUP
+    DCL_INTERRUPT
+    DCL "DELETE [.PROBE]*.*;*"
+END CLEANUP
+```
+
+After it, the connection's DISCONNECT runs (14.11). CLEANUP doesn't run
+when the connection's CONNECT failed (the script never started), or when
+the session has ended.
 
 #### Procedures and INCLUDE
 
@@ -12318,8 +12361,9 @@ last WAIT MATCH's groups, are always there.
 
 ### 14.7 The built-in library
 
-govax ships three files of procedures for the steps nearly every script
-takes. Read one with INCLUDE; see them with `govax script --check
+govax ships four files of procedures for the steps nearly every script
+takes. Read one with INCLUDE (but `vms.inc`, which LOGIN and LOGOUT
+read themselves); see them with `govax script --check
 --library`, and one in full with `govax script --check --library
 dcl.inc` (to read it, or to copy it beside your script and change it).
 Each procedure ends its step with SYNC, so it works at both kinds of
@@ -12345,8 +12389,14 @@ DCL_FILE name lines... TIMEOUT=60 PROMPT="<NUL>$ "  (line 77 of library:dcl.inc)
 | `EDT_CHANGE commands [TIMEOUT t]` | edt.inc | TYPE, then SYNC on hardcopy change mode's prompt, `<CR>C*` |
 | `EDT_KEYS keys... [QUIET q]` | edt.inc | KEY, then `SYNC QUIET q` (1 second unless given), then SCREEN: a step on EDT's screen, which has no prompt |
 | `UTILITY command prompt [TIMEOUT t]` | utility.inc | TYPE, then SYNC on the prompt given: `UTILITY "RUN SYS$SYSTEM:SYSMAN" "SYSMAN> "` |
+| `LOGIN_DIALOG account [TIMEOUT t]` | vms.inc | LOGIN's dialog: a Return, `Username: ` and the name, `Password: ` and TYPE PASSWORD, then the NUL every DCL prompt starts with (whatever the account's LOGIN.COM makes its prompt). A refused or expired password is a failure. TIMEOUT, 120 unless given, is for the login after the password |
+| `LOGOUT_DIALOG [INTERRUPT YES]` | vms.inc | LOGOUT's dialog: `LOGOUT`, then its `logged out at` line. LOGIN runs it with INTERRUPT YES, Ctrl/Y first, to log out from wherever the session is |
 
-TIMEOUT is 60 seconds unless given. Each file's comments give examples;
+TIMEOUT is 60 seconds unless given. A copy of `vms.inc` beside your
+script isn't read in the library's place, since only the library's may
+type a password; a connection that logs in another way defines both
+LOGIN_DIALOG and LOGOUT_DIALOG itself (14.11). Each file's comments give
+examples;
 a few:
 
 ```text
@@ -12552,45 +12602,183 @@ These are what the runs of govax's probes against VMS taught:
 - **A probe at VMS: SET FAILURE CONTINUE inside its cases** when a wait
   that fails is itself the finding, and a key delay (`SET KEYDELAY 50`)
   at the simh VAX, inside `IF TARGET VMS`.
-- **One script for both.** Synchronize with SYNC (or the library), keep
-  what only VMS needs (INTERACT, the key delay) under `IF TARGET VMS`,
-  and begin at govax with a SYNC on the first prompt. Then the capture
-  from VMS can be compared with govax's run of the same script.
+- **One script for both.** Synchronize with SYNC (or the library), begin
+  with `LOGIN`, and keep what only VMS needs (the key delay, a WATCH for
+  `sim> `) under `IF TARGET VMS`. Then the capture from VMS can be
+  compared with govax's run of the same script.
+- **Clean up in CLEANUP.** What a probe makes on VMS (files, accounts,
+  logical names) is put away however the run ends, Ctrl/C included.
 
-### 14.11 Scripting a host program
+### 14.11 Scripting a host program, and connections
 
-`govax script --command CMD FILE` runs the script against a program on
-the host, on a pseudo-terminal of 80 columns by 24 rows, with the same
-statements, notation, capture, and screen:
+`govax script FILE` runs the script against a program on the host (an
+emulator such as simh, telnet to a VAX, ssh to a multiuser govax), on a
+pseudo-terminal of 80 columns by 24 rows, with the same statements,
+notation, capture, and screen. govax itself doesn't boot. A
+pseudo-terminal can't tell when the program is waiting for keys, so
+WAIT INPUT fails at once there, and SYNC waits for its text (or its
+quiet). `govax script` isn't available on Windows.
 
-```sh
-govax script --command "vax vax.ini" --output vms.out probe.script
+How the run reaches VMS, and how it leaves it, is said once, in a
+*connection*, so that a script says only what it does at VMS.
+
+#### Connections
+
+A connection is a file, `NAME.connection`, in the script language. The
+built-in `simh` connection, shortened:
+
+```text
+INCLUDE "dcl.inc"
+
+CONNECTION simh
+    TRANSPORT COMMAND "/path/to/vax /path/to/vax.ini"
+    TARGET VMS
+    LOGINS 1
+    ACCOUNT SYSTEM
+    FORBID KEY CTRL/E
+
+    CONNECT
+        SET KEYDELAY 50
+        WAIT "sim> " TIMEOUT 30
+        TYPE "BOOT CPU"
+        WAIT "Accounting information:" TIMEOUT 600
+        WAIT "Elapsed time:" TIMEOUT 30
+        SYNC QUIET 2
+    END CONNECT
+
+    DISCONNECT
+        SET KEYDELAY 50
+        LOGIN SYSTEM
+        DCL_INTERRUPT
+        TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0"
+        WAIT FIRST TIMEOUT 900
+            WHEN "sim> "
+            WHEN "SHUTDOWN COMPLETE"
+                WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+        END WAIT
+        SYNC QUIET 3
+        TYPE "EXIT"
+        WAIT END TIMEOUT 30
+    END DISCONNECT
+END CONNECTION
 ```
 
-The command is run by the host's shell (`/bin/sh -c`), so it can have
-arguments and quotes. IF TARGET is VMS. govax itself doesn't boot.
+| Line | What it says |
+| ---- | ------------ |
+| `CONNECTION name` | The connection's name, which is its file's: `simh.connection` holds `CONNECTION simh` |
+| `TRANSPORT COMMAND "cmd"` | The host program, run by `/bin/sh -c` on the pseudo-terminal |
+| `TRANSPORT GOVAX` | govax itself, booted in govax's process as `--script` boots it |
+| `TARGET VMS` or `GOVAX` | What IF TARGET tests: VMS for a command unless given, GOVAX for TRANSPORT GOVAX. ssh to a multiuser govax is TARGET GOVAX at a blind terminal |
+| `LOGINS n` | How many logins it allows at once (1 unless given), for REQUIRES LOGINS |
+| `ACCOUNT name` | An account a run may log in as; LOGIN of any other is an error when loading. With none, any account |
+| `FORBID KEY name` | A key the script may not type, such as simh's Ctrl/E, which stops the VAX: a KEY of it, or a TYPE or SEND holding it, is an error when loading, and a key a WAIT MATCH kept is refused when typed. The connection's own blocks may type it |
+| `LOGGED IN` | The transport logs in itself (ssh), so CONNECT ends at DCL's prompt |
+| `CONNECT … END CONNECT` | From the transport's start until VMS is ready for a login (or, with LOGGED IN, at DCL's prompt). It runs before the script; if it fails, the script doesn't run |
+| `DISCONNECT … END DISCONNECT` | Leaves VMS from wherever the session stands. It runs after the script, however the script ended |
 
-A pseudo-terminal can't tell when the program is waiting for keys, so
-WAIT INPUT fails at once there, and SYNC waits for its text (or its
-quiet). Use INTERACT for what the script can't type for you, such as
-booting the emulator and logging in with your password. When the script
-ends with the program still running, govax hangs up the pseudo-terminal:
-the program gets SIGHUP, and if it hasn't ended five seconds later,
-SIGKILL. Ctrl/C (or an interrupt) stops the script the same way. `govax
-script --command` isn't available on Windows.
+Outside the block a connection file holds PROCEDUREs and INCLUDEs, which
+its blocks and the script may call. Its statements are noted in the
+capture with labels that name the file (`simh.connection:12`), so the
+capture shows the boot and the leaving. Any failure in CONNECT or
+DISCONNECT ends it at once.
 
-Without `--command`, the run reaches VMS by a *connection*: a file,
-`NAME.connection`, saying how to start the program (`TRANSPORT COMMAND
-"..."`), how to get from its start to VMS's `Username:` prompt
-(`CONNECT`), and how to leave VMS (`DISCONNECT`), which run before the
-script and after it. `--connection NAME` names one; without it, the
-configuration key `vax.script.connection` does; without that, the run
-uses the built-in `manual` connection, which runs your shell and hands
-you the keyboard to connect to VMS and, at the end, to leave it. A name
-is looked for in the `connections` directory of your profile's root,
-then among the built-in connections (`govax script --check --library`
-lists them, and `--library simh.connection` prints one to copy).
-`govax script --check simh.connection` checks a connection file.
+A run's connection is `--connection NAME`; without it, the
+configuration key `vax.script.connection`; without that, the built-in
+`manual` connection. A name is looked for as `NAME.connection` in the
+`connections` directory of your profile's root
+(`~/.govax/default_root/connections` for the default profile), then
+among the built-in connections; a name with a directory in it, or
+ending `.connection`, is a host file. So your own `simh.connection` is
+the one used, and the built-in one is the example it was copied from:
+
+| Built-in | What it is |
+| -------- | ---------- |
+| `manual` | Your shell (`$SHELL`) on the pseudo-terminal. CONNECT hands you the keyboard to reach VMS (start simh, telnet, ...) until VMS asks for a user name, when you press Ctrl/\; DISCONNECT hands it to you again to leave VMS as you like |
+| `simh` | VMS on simh's VAX, booted for each run and shut down at its end (above). Copy it, and change the paths and the boot to yours; a configuration file that boots by itself needs only the waits for the startup's end |
+| `telnet` | A VAX by telnet: CONNECT waits for `Username:`, DISCONNECT logs out. VMS closes a telnet connection when its session logs out, so a script logs in once there |
+| `ssh-govax` | A multiuser govax by ssh, which logs in itself (LOGGED IN): CONNECT types the account's password at ssh's prompt |
+| `govax` | govax itself (TRANSPORT GOVAX), as `--script` runs a script |
+
+`govax script --check --library` lists them, `--check --library
+simh.connection` prints one, `govax script --check simh.connection`
+checks a connection file, and `--check --connection simh FILE` loads a
+script with one (`--expand` shows CONNECT and DISCONNECT around it).
+`--command CMD` is a connection of its own, made on the spot: the
+program, with no CONNECT or DISCONNECT, hung up at the script's end; it
+can't be given with `--connection`.
+
+#### Passwords
+
+A script never holds a password. When a run will type one (a LOGIN's
+dialog, or a connection's TYPE PASSWORD), govax asks for it before
+anything starts, once for each account, with echo off:
+
+```text
+$ govax script --connection simh probe.script
+Password for SYSTEM on simh:
+```
+
+The answer is held in govax's memory only, encrypted under a key made
+for the run, opened only while TYPE PASSWORD types it, and forgotten
+when govax exits; no option, file, or environment variable carries one,
+and the capture notes `TYPE PASSWORD SYSTEM`, never the keys (VMS doesn't
+echo at `Password:`). The encryption keeps a password from lying plain
+in a core dump or a swap file; it isn't a defense against someone who
+can read govax's memory while it runs. With no one at a terminal to ask
+(standard input isn't a terminal), a run that logs in is refused:
+
+```text
+%GOVAX-F-SCRIPTPWD, script probe.script can't be run without its passwords
+-GOVAX-I-REASON, the run logs in as SYSTEM and no one is at a terminal to give its password
+```
+
+#### Logging in and out
+
+`LOGIN account` and `LOGOUT` (14.6) are calls of the dialogs in the
+library's `vms.inc` (14.7): VMS's login, as govax's probes recorded it,
+and LOGOUT. govax keeps track of whether the session is logged in, and
+as whom, so LOGIN does only what is needed: the login when the session
+isn't logged in, LOGOUT first when it is logged in as another account
+(from wherever it is: Ctrl/Y, then LOGOUT), nothing when it is logged in
+as that account already. `--check --expand` shows every part, and the
+capture the parts that ran:
+
+```text
+# 5 LOGIN TESTER
+# 5.1 LOGOUT_DIALOG INTERRUPT YES
+...
+# 5.2 LOGIN_DIALOG TESTER
+...
+# 5.2.5 TYPE PASSWORD TESTER
+```
+
+A connection that logs in itself (LOGGED IN) is logged in from its
+start as its first ACCOUNT; govax's console, which the boot logs in, as
+SYSTEM (or `--user`'s account). There, LOGIN of that account waits for
+DCL's prompt (at govax's console, for DCL to read; at ssh, CONNECT has
+waited already), LOGIN of another account is an error when loading,
+and LOGOUT types LOGOUT and waits for the session to end, since logging
+out ends the connection (at govax's console, govax).
+
+A connection that logs in another way (a banner to answer, a console
+that needs no Return before `Username:`) defines its own procedures
+`LOGIN_DIALOG account` and `LOGOUT_DIALOG INTERRUPT=NO`, both, which
+LOGIN and LOGOUT then call instead.
+
+#### Every end
+
+However the script ends, the run ends the same way: the script's
+CLEANUP (14.6), then the connection's DISCONNECT, then, if the program
+is still running, a hang-up (the program gets SIGHUP, and SIGKILL five
+seconds later if it hasn't ended), then your terminal reset. A hang-up
+kills simh at once, its disks not closed, which is why DISCONNECT shuts
+VMS down and leaves simh with EXIT whenever it can.
+
+Ctrl/C stops the script (14.5): the first ends its statements, and
+CLEANUP and DISCONNECT run; a second stops them too, and the run hangs
+up. An interrupt, a termination, or a hang-up signal to `govax script`
+is a stop in the same way (a second within a second of the first is
+taken as the same one delivered twice).
 
 ### 14.12 Scripts as tests
 

@@ -418,6 +418,11 @@ this is the map.
   around it; the built-in ones are `library/*.connection`, and
   `cmd/govax/connection.go` finds one (`--connection`,
   `vax.script.connection`, the root's `connections/`, the library).
+  LOGIN and LOGOUT (`login.go`) expand into calls of the login dialogs,
+  `library/vms.inc`'s LOGIN_DIALOG and LOGOUT_DIALOG, whose TYPE PASSWORD
+  types from `Options.Passwords`; REQUIRES and CLEANUP are `ends.go`
+  (`RequirementError`, govax's `SCRIPTREQ`; `SCRIPTPWD` when the operator
+  gives no password).
 - `internal/credential` — the passwords a script's run logs in with (Phase 177,
   Decision 5): a `Store` sealing each with AES-GCM under a random key made
   when the run starts, `Use` opening one into a buffer cleared afterwards,
