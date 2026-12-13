@@ -2,7 +2,8 @@
 
 **Status:** planned 2026-12-13, from the author's request below. Part A
 (the survey), Part B (decisions), and Part C (subtasks) written
-2026-12-13. The decisions marked **(to confirm)** wait for the author.
+2026-12-13; the author confirmed Part B the same day, Decisions 7, 8,
+and 9 as recommended (the progress log).
 This doc plans a program of three phases: Phase 176, the language;
 Phase 177, connections (how a script reaches a VMS and leaves it,
 logging in and out with credentials held only in memory); and Phase
@@ -395,8 +396,8 @@ kind. The library's procedures synchronize with `SYNC`, so a script
 written against VMS runs on govax unchanged and makes a repeatable
 capture there, and `edt166Convert` is no longer needed for scripts in
 the new style. The text isn't checked on govax because the capture is
-the check: the oracle compares the bytes. **(to confirm: SYNC on govax
-doesn't look for the text)**
+the check: the oracle compares the bytes. *(Confirmed by the author
+2026-12-13.)*
 
 **8. Errors and recovery, when running.**
 
@@ -421,8 +422,8 @@ doesn't look for the text)**
   call from it. If the recovery itself fails, or the script has none,
   the next step is the person's keyboard when there is a person (an
   `INTERACT`: put things right, Ctrl/\ goes on with the next case, as
-  ttprobe did), and otherwise the script stops. **(to confirm: this
-  default order, recovery first, then the keyboard)**
+  ttprobe did), and otherwise the script stops. *(Confirmed by the
+  author 2026-12-13.)*
 - **`WATCH "text" FAIL|STOP`** watches all output from that point for a
   text that means something has gone badly wrong (`"FATAL BUG CHECK"`, an
   unexpected `sim>`). FAIL fails the case at once (and so recovers);
@@ -441,8 +442,11 @@ GOVAX`; a script can't ask how VMS was reached, Decision 17). `REPEAT n` and `FO
 "a" "b" …` take literal counts and lists. There is no arithmetic, no
 `WHILE`, and no `IF` at run time beyond `WAIT FIRST` and `ELSE`: A.7
 found no need for them, and a test that needs them is a Go test using
-the same engine (Phase 165's Decision 2 still holds). **(to confirm:
-flow control limited to this)**
+the same engine (Phase 165's Decision 2 still holds). *(Confirmed by
+the author 2026-12-13, who was undecided but agreed that the door stays
+open: any of these is added when a real script needs it, not one
+imagined. A script that has to work around the lack is the evidence;
+note it in the phase doc that meets it.)*
 
 **10. Includes and the built-in library.** `INCLUDE "name.inc"` reads a
 file of procedures (and only procedures, so an include changes nothing
@@ -766,14 +770,19 @@ connection.
   run, held encrypted in memory until govax exits (Phase 177's item 3).
   Its old item 4 (a full VMS shutdown at every simh run's end) became a
   property of the author's `simh` connection, not of the tool.
+- The author confirmed Decisions 7, 8, and 9 as recommended, after a
+  restatement of each with its premise: SYNC on govax is `WAIT INPUT`
+  alone, its text not looked for; after a failed case the script's
+  RECOVER runs first, then the keyboard if there is a person, otherwise
+  the script stops; flow control stays as Decision 9 limits it, more to
+  be added only on a real need. Part B is settled; Phase 176's
+  implementation can start with subtask 2.
 
 ## Where things stand
 
-- The decisions marked **(to confirm)** wait for the author: 7 (SYNC
-  doesn't look for its text on govax), 8 (recovery first, then the
-  keyboard), and 9 (how far flow control goes). The author's own simh
-  connection (Phase 177) shuts VMS down fully at each run's end unless
-  the author would rather it didn't.
+- Part B is settled (2026-12-13); next is subtask 2, blocks and the
+  expander. The author's own simh connection (Phase 177) shuts VMS down
+  fully at each run's end unless the author would rather it didn't.
 - Candidates noted, not planned: a telnet client inside govax (a host
   `telnet` serves meanwhile); the operating system's keychain for
   passwords in runs with no one present; FTP or Kermit as file
