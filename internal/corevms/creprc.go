@@ -1,6 +1,7 @@
 package corevms
 
 import (
+	"strings"
 	"errors"
 	"slices"
 
@@ -167,6 +168,16 @@ type CreateRequest struct {
 	// LOGINOUT does (ppfstart.go). LOGINOUT's processes open them
 	// whatever this says.
 	LogicalStreams bool
+
+	// Authorize, for a detached process of LOGINOUT, logs it in from the
+	// authorization file as the creator's user, as RUN/AUTHORIZE asks
+	// (PRC$M_NOUAF clear; docs/planning/PHASE-174 - RUN process.md,
+	// Decision 5): the account's quotas, privileges, priority, and
+	// home, and its login procedures, as a batch job's login has them.
+	// A relative /INPUT or /OUTPUT is the home's, LOGINOUT opening them
+	// after it has set the default (unconfirmed, the probe's L02). A
+	// program's $CREPRC of LOGINOUT doesn't set it: it starts as before.
+	Authorize bool
 }
 
 // serviceSysCreprc is SYS$CREPRC. It reads the arguments (SS$_ACCVIO for
@@ -398,6 +409,25 @@ func (env *Environment) CreateProcess(req CreateRequest) (*Environment, uint32) 
 		return nil, ssExPrcLm
 	}
 
+	// RUN/AUTHORIZE's login is LOGINOUT's look at the account, which may
+	// refuse it (a disabled account): the refusal is $CREPRC's, before
+	// any process is made (govax's choice: VMS's LOGINOUT would refuse
+	// it in the new process, which RUN doesn't see).
+	var login *Login
+
+	if req.Authorize && detached && isLoginout(req.Image) {
+		l, err := env.System.BeginLogin(creator.Username, false)
+		if err != nil {
+			if le, ok := err.(*LoginError); ok { //nolint:errorlint // BeginLogin's own
+				return nil, le.Status
+			}
+
+			return nil, ssAbort
+		}
+
+		login = l
+	}
+
 	// A subprocess's name is qualified by its creator's group, a
 	// detached process's by the group of its own UIC: either way, the
 	// new process's group.
@@ -540,7 +570,54 @@ func (env *Environment) CreateProcess(req CreateRequest) (*Environment, uint32) 
 	child.Startup = &ProcessStartup{Image: req.Image, Input: req.Input, Output: req.Output, Error: req.Error,
 		LogicalStreams: req.LogicalStreams}
 
+	if login != nil {
+		env.authorizeLogin(child, req, login)
+	}
+
 	return child, ssNormal
+}
+
+// authorizeLogin logs child, a detached LOGINOUT process RUN/AUTHORIZE
+// made, in as the account l is (CreateRequest's Authorize): LogIn gives
+// it the account's identity, privileges, priority, and quotas, its name
+// stays the one it was given, and its DCL is to set the account's home
+// and run its login procedures before it reads its input.
+func (env *Environment) authorizeLogin(child *Environment, req CreateRequest, l *Login) {
+	child.LogIn(l)
+
+	p := child.Process
+	p.Name = req.Name
+	p.CreateFlags = req.Flags
+
+	if err := env.sched.SetBasePriority(handle(child), int(p.BasePriority)); err == nil {
+		env.requestReschedule()
+	}
+
+	r := l.Record
+	home := strings.TrimSpace(r.Device)
+
+	if home != "" && !strings.HasSuffix(home, ":") {
+		home += ":"
+	}
+
+	home += strings.TrimSpace(r.Directory)
+
+	st := child.Startup
+	st.Input, st.Output, st.Error = inHome(home, st.Input), inHome(home, st.Output), inHome(home, st.Error)
+	st.CLI = &CLIStartup{Login: true, Authorized: &InteractiveLogin{
+		LGICMD: r.LGICMD, Device: r.Device, Directory: r.Directory,
+	}}
+}
+
+// inHome is spec, a stream's name, in the directory home when it names
+// no device or directory of its own; spec as it is otherwise, and when
+// it is empty.
+func inHome(home, spec string) string {
+	if spec == "" || home == "" || strings.ContainsAny(spec, ":[<") {
+		return spec
+	}
+
+	return home + spec
 }
 
 // checkCreatePrivileges returns SS$_NOPRIV if env may not create the

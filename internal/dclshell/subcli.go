@@ -278,6 +278,13 @@ type subprocessCLI struct {
 	// (dclsession.go).
 	interactive *corevms.InteractiveLogin
 
+	// authorized is the home and login procedure of a RUN/AUTHORIZE
+	// login (corevms.CLIStartup's Authorized), nil for none; loginFile
+	// is set once the CLI has run its input file as a procedure
+	// (runLoginFile).
+	authorized *corevms.InteractiveLogin
+	loginFile  bool
+
 	// input is its SYS$INPUT, opened at the first read.
 	input corevms.CommandInput
 
@@ -462,6 +469,7 @@ func (h cliHost) Start(env *corevms.Environment, start *corevms.CLIStartup) (uin
 	cli.login = start.Login
 	cli.batch = start.Batch
 	cli.interactive = start.Interactive
+	cli.authorized = start.Authorized
 
 	if cli.prompt == "" {
 		cli.prompt = "$ "
@@ -656,6 +664,17 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 
 			continue
 
+		// An input file run as a procedure ends with the report in a
+		// detached process, at its end or a LOGOUT, and in a subprocess
+		// only at a LOGOUT: VMS 7.1's RUN subprocess of LOGINOUT wrote
+		// none at its file's end (the phase 174 probe's L05), its $CREPRC
+		// subprocess one after LOGOUT (testdata/mp/probe4).
+		case cli.login && !cli.reported && cli.loginFile && (cli.env.Process.Owner == 0 || cli.logoutCommand):
+			cli.reported = true
+			cli.output = append(cli.output, cli.env.LogoutReport(false, cli.logoutForm.full(false))...)
+
+			continue
+
 		case cli.login && !cli.reported && cli.input != nil:
 			cli.reported = true
 			interactive := cli.input.Interactive()
@@ -780,7 +799,11 @@ func (cli *subprocessCLI) runInterpreter() {
 		return
 	}
 
-	for c.Running() && cli.batch == nil {
+	if cli.login && cli.batch == nil && cli.interactive == nil {
+		cli.runLoginFile()
+	}
+
+	for c.Running() && cli.batch == nil && !cli.loginFile {
 		line, ok := cli.nextCommand()
 		if !ok {
 			break

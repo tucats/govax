@@ -105,6 +105,52 @@ func (cli *subprocessCLI) runBatch() {
 	cli.status = status
 }
 
+// runLoginFile is the start of a LOGINOUT process's DCL that is neither
+// a batch job's nor an interactive login's (a $CREPRC or RUN of
+// LOGINOUT): $RESTART defined "FALSE"; for RUN/AUTHORIZE, the account's
+// home and login procedures, as a batch job's; then, when SYS$INPUT is a
+// file (corevms's LoginCommandFile), the file run as a command procedure
+// at level 0, as VMS 7.1's DCL ran it (docs/planning/PHASE-174 - RUN
+// process.md, A.7, 6): labels, GOTO, and continued lines work, and
+// F$ENVIRONMENT("DEPTH") is 0. Verify is on in a subprocess and off in a
+// detached process, as the probe's L05 and L01 showed. Its end is the
+// CLI's logout. Any other input is read a line at a time, as before.
+func (cli *subprocessCLI) runLoginFile() {
+	c := cli.c
+	sh := cli.shell
+
+	sh.dclSymbols.globals()["$RESTART"] = dclSymbol{name: "$RESTART", minLength: len("$RESTART"), value: "FALSE", global: true}
+
+	if a := cli.authorized; a != nil {
+		cli.startSession(a.Device, a.Directory, a.LGICMD, controlKeys{noY: true})
+	}
+
+	file, ok := cli.env.LoginCommandFile()
+	if !ok || !c.Running() || c.stopping {
+		return
+	}
+
+	cli.loginFile = true
+	c.Verify = cli.env.Process.Owner != 0
+
+	sh.batchBase = 1
+	exit, err := c.runProcedure(procedureCommand{file: file}, c.DispatchConsole)
+	sh.batchBase = 0
+
+	status := exit.status
+
+	if err != nil {
+		if !vmserrors.MessageInhibited(err) {
+			c.Printf("%%%s\n", err.Error())
+		}
+
+		status = errorStatus(err)
+	}
+
+	c.setStatus(status, nil)
+	cli.status = status
+}
+
 // batchFileName is a job's file as DCL opens it: its name without the
 // node a job's file is named with ("_GOVAX$DUA1:[000000]BAT98OK.COM;1"
 // is "DUA1:[000000]BAT98OK.COM;1").

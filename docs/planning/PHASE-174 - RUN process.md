@@ -761,7 +761,7 @@ These were the plan until the probe answered A.6. Subtask 3
    multitest case where a user's detached process outlives the user's
    logout. (done 2026-12-12)
 6. **LOGINOUT**: `/AUTHORIZE` and `/NOAUTHORIZE` (Decision 5), held to
-   the probe's logs.
+   the probe's logs. (done 2026-12-12)
 7. **Scheduling and CANCEL**: the hibernate-and-recall loop in the
    driver (Decision 6), `/DELAY`, `/SCHEDULE`, `/INTERVAL` (Decision
    7), the CANCEL verb (Decision 8), held to TICK's files and the
@@ -1025,9 +1025,55 @@ These were the plan until the probe answered A.6. Subtask 3
     detached process alive after its user's logout, the subprocess
     gone); `cmd/govax`'s `TestRun_endWithDetached`.
 
+- Subtask 6 done (2026-12-12): LOGINOUT.
+  - RUN finds LOGINOUT by its name (`corevms.IsLoginout`), as `$CREPRC`
+    does: govax has no LOGINOUT.EXE.
+  - A LOGINOUT process's DCL whose SYS$INPUT is a file (a
+    process-permanent file on a volume or the host;
+    `Environment.LoginCommandFile`) runs the file as a command procedure
+    at level 0 (`dclbatch.go`'s `runLoginFile`), as VMS 7.1's did: its
+    loop and continued lines worked (L01, L05). Verify is off in a
+    detached process and on in a subprocess. At the file's end a
+    detached process writes the long logout report and a subprocess
+    none; a LOGOUT writes it either way (probe4's `$CREPRC` subprocess).
+    F$ENVIRONMENT("INTERACTIVE") is FALSE there (L05, whose mode was
+    INTERACTIVE). `$RESTART` is "FALSE". The file is the executive-mode
+    SYS$INPUT itself, the procedure's entry (so an image reads the data
+    lines after its command), with no supervisor-mode SYS$INPUT, as L01
+    showed. A mailbox or NL: input is still read a line at a time.
+  - RUN's LOGINOUT has TT the input's string and SYS$DISK in executive
+    mode (`startup.go`, `sysDiskExecutive`), and `/ERROR` is ignored, its
+    SYS$ERROR the output's (L04: no L04.ERR).
+  - `/AUTHORIZE` (`CreateRequest.Authorize`, a detached LOGINOUT only):
+    `BeginLogin` of the creator's user before the process is made (a
+    refusal is `$CREPRC`'s status, govax's choice), then `LogIn`: the
+    account's quotas, privileges, priority, and rights. The process
+    keeps its name. Its DCL sets the home and runs the login procedures
+    (`CLIStartup.Authorized`, `startSession`, as a batch job's), then
+    its input. A relative `/INPUT` or `/OUTPUT` is the home's
+    (`inHome`; L02's log, unconfirmed). It needs no privilege, the user
+    being the creator's own (T05).
+  - A procedure's SYS$INPUT names the physical device: a procedure
+    reached through a logical name (`@RUN174_DIR:X`) showed
+    `_GOVAX$SYS$SYSDEVICE:`, where VMS shows the device
+    (`_SIMVAX$DUA1:`). Fixed in `dclppf.go` for every procedure.
+  - Known differences, for the oracle's list: JPI$_BYTLM (512 under the
+    quota for LOGINOUT); SHOW PROCESS/QUOTAS shows the limits where VMS
+    shows what remains (TQ 7 of 8, open files 14 of 16); `$STATUS` after
+    SHOW PROCESS is `%X00030001`, VMS's `%X10000001`; SHOW LOGICAL/JOB
+    of an empty table shows no `%SHOW-S-NOTRAN`; the job table's
+    attributes lack `no_alias`.
+  - Found, not fixed: `COPY SYS$INPUT file` in a procedure is
+    `%DCL-E-AMBIGUOUS` in govax, at any level (TYPE SYS$INPUT works).
+    A follow-up.
+  - Tests: `dclshell`'s `TestRun174Loginout` (L01, L04, L05 held to
+    VMS's logs, normalized), `TestRun174Authorize` (SYSTEM's
+    `/AUTHORIZE`: the UAF's quotas, home, job table, report),
+    `TestRun174LoginData` (data lines read from the input file).
+
 ## Where things stand
 
-- Subtasks 1–5 are done; subtask 6 (LOGINOUT) is next.
-- A.7's open items (the progress log, subtask 3), for subtask 6.
-- JPI$_BYTLM's 384 and QLOW's missing report (subtask 5), for the
-  oracle's list and DEVIATIONS.md.
+- Subtasks 1–6 are done; subtask 7 (scheduling and CANCEL) is next.
+- JPI$_BYTLM's 384 and QLOW's missing report (subtask 5), and subtask
+  6's known differences, for the oracle's list and DEVIATIONS.md.
+- `COPY SYS$INPUT` in a procedure (subtask 6), a follow-up.

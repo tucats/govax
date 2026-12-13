@@ -45,7 +45,15 @@ var environmentItems = map[string]func(c *Interpreter) dclValue{
 	"DEPTH":     func(c *Interpreter) dclValue { return dclInteger(int32(c.CommandLevel() - c.batchBase)) },
 	"MAX_DEPTH": func(c *Interpreter) dclValue { return dclInteger(MaxCommandLevels + 1) },
 
+	// INTERACTIVE is false in a job that isn't interactive, and in a
+	// LOGINOUT process's DCL running its input file: VMS 7.1's RUN
+	// subprocess of LOGINOUT, its mode INTERACTIVE, said FALSE (the
+	// phase 174 probe's L05).
 	"INTERACTIVE": func(c *Interpreter) dclValue {
+		if cli := c.subCLI; cli != nil && cli.loginFile {
+			return dclTrueFalse(false)
+		}
+
 		return dclTrueFalse(c.RTL == nil || c.RTL.JobModeName() == "INTERACTIVE")
 	},
 	"KEY_STATE": func(c *Interpreter) dclValue { return dclString("DEFAULT") },

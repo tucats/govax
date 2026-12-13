@@ -70,6 +70,12 @@ type CLIStartup struct {
 	// starts (interactive.go): the welcome and the last logins written,
 	// the home and the login procedures, then commands from the terminal.
 	Interactive *InteractiveLogin
+
+	// Authorized, when set, is the home and login procedure of a detached
+	// LOGINOUT process RUN/AUTHORIZE logged in (authorizeLogin): its DCL
+	// sets the home and runs the login procedures, as a batch job's
+	// does, then reads its input.
+	Authorized *InteractiveLogin
 }
 
 // InteractiveLogin is what an interactive login's CLI does first
@@ -97,6 +103,31 @@ func isLoginout(image string) bool {
 
 	return name == "LOGINOUT" || name == "LOGINOUT.EXE"
 }
+
+// LoginCommandFile is the file a LOGINOUT process's DCL reads its
+// commands from, when its SYS$INPUT is a process-permanent file on a
+// volume or the host, not a terminal, mailbox, or NL:: the input's name
+// as the process was given it, and true. DCL runs such a file as a
+// command procedure at level 0, its labels and GOTO working and its
+// lines continued, as VMS 7.1's DCL ran RUN/DETACHED LOGINOUT's input
+// (docs/planning/PHASE-174 - RUN process.md, A.7, 6).
+func (env *Environment) LoginCommandFile() (string, bool) {
+	if env.startupInput == "" {
+		return "", false
+	}
+
+	entry, ok := env.permanentEntry("SYS$INPUT")
+	if !ok || entry.IsTerminal() || entry.Handle().IsRecordDevice() {
+		return "", false
+	}
+
+	return env.startupInput, true
+}
+
+// IsLoginout reports whether image names LOGINOUT.EXE (isLoginout), for
+// RUN (Process), which looks for an image before creating the process
+// but has no LOGINOUT.EXE to find.
+func IsLoginout(image string) bool { return isLoginout(image) }
 
 // startInterpreter is process startup's step for a process that runs a
 // CLI (see prepareImage): the System's interpreter is started in it,

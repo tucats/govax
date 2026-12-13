@@ -156,12 +156,36 @@ func (c *Interpreter) defineProcedureNames() {
 		return
 	}
 
+	// The device is the physical one, as VMS 7.1 showed a procedure's
+	// SYS$INPUT reached through a logical name ("_SIMVAX$DUA1:" for
+	// RUN174_DIR:LOGIN174.COM, the phase 174 probe's L01 and L05).
 	device := level.source.name
-	if level.source.device != "" {
-		device = env.PermanentDevice(strings.TrimPrefix(level.source.device, "_"))
+	if dev := strings.TrimPrefix(level.source.device, "_"); dev != "" {
+		if phys, err := rms.PhysicalDevice(c.Logicals, dev); err == nil {
+			dev = phys
+		}
+
+		if node := strings.ToUpper(env.NodeName) + "$"; env.NodeName != "" && strings.HasPrefix(strings.ToUpper(dev), node) {
+			dev = dev[len(node):]
+		}
+
+		device = env.PermanentDevice(dev)
 	}
 
-	c.defineLevelName("SYS$INPUT", lnm.PermanentFileString(c.procedureInput.IFI(), device))
+	value := lnm.PermanentFileString(c.procedureInput.IFI(), device)
+
+	// A LOGINOUT process's input file, run as a procedure at level 0
+	// (runLoginFile), is the executive-mode SYS$INPUT itself: VMS 7.1's
+	// DCL showed that one alone, executive mode (the phase 174 probe's
+	// L01). It names the procedure's entry, so an image reads the data
+	// lines after its RUN, as at any level.
+	if cli := c.subCLI; cli != nil && cli.loginFile && len(c.levels) == 1 {
+		_, _ = c.Logicals.Define(lnm.ProcessTableName, "SYS$INPUT", lnm.Executive, 0,
+			[]lnm.Equivalence{{Value: value, Attrs: lnm.AttrTerminal}})
+	} else {
+		c.defineLevelName("SYS$INPUT", value)
+	}
+
 	c.procedureInput.Describe(level.source.file)
 }
 

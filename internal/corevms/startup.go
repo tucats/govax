@@ -64,6 +64,10 @@ func (sys *System) startProcess(e *cpu.Engine, env *Environment) error {
 	st := env.Startup
 	env.Startup = nil
 
+	if st != nil {
+		env.startupInput = st.Input
+	}
+
 	driver, err := env.prepareImage(st)
 	if err == nil {
 		// The CPU is in the process's context, in user mode on its user
@@ -141,7 +145,21 @@ func (env *Environment) prepareImage(st *ProcessStartup) (uint32, error) {
 		terminal = "NLA0:"
 	}
 
-	if err := env.defineTerminalName(terminal); err != nil {
+	// RUN (Process)'s LOGINOUT has TT the input's string, as given, and
+	// SYS$DISK in executive mode, as VMS 7.1's L01 had them (the phase
+	// 174 doc's A.7, 6); any other process's TT is its input's device.
+	if st.LogicalStreams && isLoginout(st.Image) {
+		if err := env.sysDiskExecutive(); err != nil {
+			return 0, err
+		}
+
+		if st.Input != "" {
+			if _, err := env.Logicals.Define(lnm.ProcessTableName, "TT", lnm.Executive, 0,
+				[]lnm.Equivalence{{Value: st.Input}}); err != nil {
+				return 0, err
+			}
+		}
+	} else if err := env.defineTerminalName(terminal); err != nil {
 		return 0, err
 	}
 
@@ -177,15 +195,8 @@ func (env *Environment) activateStartupImage(st *ProcessStartup) (uint32, error)
 // SYS$OUTPUT opens the name through RMS (outfile.go), so a file appears
 // only when something is written to it.
 func (env *Environment) defineStreamNames(input, output, errorOutput string) error {
-	// SYS$DISK, the creator's, is executive mode's too, as VMS 7.1's
-	// process had it (A.7, 2), where a LIB$SPAWN subprocess's is DCL's,
-	// in supervisor mode (testdata/ppf71).
-	if e, err := env.Logicals.Translate(lnm.ProcessTableName, sysDiskName, lnm.User, 0); err == nil && e.Mode != lnm.Executive {
-		_, _ = env.Logicals.DeleteExact(lnm.ProcessTableName, sysDiskName, e.Mode)
-
-		if _, err := env.Logicals.Define(lnm.ProcessTableName, sysDiskName, lnm.Executive, 0, e.Equivalences); err != nil {
-			return err
-		}
+	if err := env.sysDiskExecutive(); err != nil {
+		return err
 	}
 
 	for _, n := range []struct{ name, value string }{
@@ -202,6 +213,23 @@ func (env *Environment) defineStreamNames(input, output, errorOutput string) err
 	}
 
 	return nil
+}
+
+// sysDiskExecutive moves SYS$DISK, the creator's, to executive mode, as
+// VMS 7.1's RUN (Process) processes had it (the phase 174 doc's A.7, 2
+// and 6), where a LIB$SPAWN subprocess's is DCL's, in supervisor mode
+// (testdata/ppf71).
+func (env *Environment) sysDiskExecutive() error {
+	e, err := env.Logicals.Translate(lnm.ProcessTableName, sysDiskName, lnm.User, 0)
+	if err != nil || e.Mode == lnm.Executive {
+		return nil
+	}
+
+	_, _ = env.Logicals.DeleteExact(lnm.ProcessTableName, sysDiskName, e.Mode)
+
+	_, err = env.Logicals.Define(lnm.ProcessTableName, sysDiskName, lnm.Executive, 0, e.Equivalences)
+
+	return err
 }
 
 // prcHIBER is PRC$M_HIBER: the new process hibernates before its image

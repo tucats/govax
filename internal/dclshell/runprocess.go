@@ -177,6 +177,12 @@ func checkRunImage(env *corevms.Environment, image string) uint32 {
 		return libNoWild
 	}
 
+	// LOGINOUT is found by its name alone: govax's is Go, with no image
+	// on the system volume (corevms.IsLoginout).
+	if corevms.IsLoginout(image) {
+		return 0
+	}
+
 	s := env.Session
 	if s == nil {
 		return 0
@@ -288,6 +294,14 @@ func runRequest(env *corevms.Environment, r *dcl.Result) (corevms.CreateRequest,
 
 	req.Quotas = runQuotas(env, r)
 	req.Flags = runFlags(r)
+
+	// LOGINOUT's process (Decision 5, A.7, 6): /AUTHORIZE logs it in from
+	// the authorization file, and /ERROR is ignored, its SYS$ERROR its
+	// output, as VMS 7.1's L04 made no L04.ERR.
+	if corevms.IsLoginout(req.Image) {
+		req.Authorize = r.Present("AUTHORIZE") && !r.Negated("AUTHORIZE")
+		req.Error = req.Output
+	}
 
 	return req, 0, nil
 }

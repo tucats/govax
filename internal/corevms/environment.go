@@ -286,6 +286,10 @@ type Environment struct {
 	// started.
 	Startup *ProcessStartup
 
+	// startupInput is the input's name Startup gave the process, kept
+	// once it has started (LoginCommandFile).
+	startupInput string
+
 	// spawn is set for a subprocess LIB$SPAWN created: what it tells its
 	// parent when it ends; spawnWait is the subprocess a LIB$SPAWN of
 	// this process waits for (spawn.go).
