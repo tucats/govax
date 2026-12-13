@@ -85,8 +85,23 @@ WAIT END
 
 	capture := readCapture(t, strings.TrimSuffix(path, ".script")+".out")
 
+	// The capture starts with the script, and has the boot from its first
+	// byte: the banner and SAY's note both come before the first WAIT.
+	// Which of those two comes first is a race (the boot may have written
+	// its banner before the script's first statement is noted), as
+	// USERS-GUIDE.md's 14.9 says of a script that doesn't begin with a SYNC.
+	if !strings.HasPrefix(capture, "# script "+path+" started\n") {
+		t.Errorf("the capture doesn't start with the script's start")
+	}
+
+	wait := strings.Index(capture, "# 3 WAIT INPUT TIMEOUT 60\n")
+	for _, before := range []string{"# 2 SAY \"booting\"\n", "| govax "} {
+		if i := strings.Index(capture, before); i < 0 || wait < 0 || i > wait {
+			t.Errorf("the capture lacks %q before the first WAIT", before)
+		}
+	}
+
 	for _, want := range []string{
-		"# script " + path + " started\n# 2 SAY \"booting\"\n| govax ",
 		"# 4 TYPE \"WRITE SYS$OUTPUT \"\"HELLO\"\"\"\n| WRITE SYS$OUTPUT \"HELLO\"\n| HELLO\n: $<SP>\n# 5 WAIT INPUT\n",
 		"# 8 TYPE \"LOGOUT\"\n| LOGOUT\n",
 		"# script " + path + " ended, 0 failures\n",

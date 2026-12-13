@@ -76,7 +76,10 @@ includes expanded when loaded, `SYNC`, a built-in library), 177
 each developer, nothing presuming simh; LOGIN and LOGOUT with passwords
 held encrypted in memory only), and 178 (`govax probe`, file exchanges,
 ttprobe.py retired) were planned 2026-12-13; Phase 176's doc has the
-survey, the decisions, and the outlines of 177 and 178.
+survey, the decisions, and the outlines of 177 and 178. Phase 176 was
+done the same day, with USERS-GUIDE.md's chapter 14, "Terminal
+scripts"; its doc's "Where things stand" is the follow-up list, and
+Phase 177 is next.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).

@@ -225,7 +225,7 @@ questions, and a progress log extended as that phase is worked.
 | 173 | [PHASE-173 - profile roots](PHASE-173%20-%20profile%20roots.md) | Profile roots: `vax.root`, a host directory per profile (by default `~/.govax/PROFILE_root/`) holding its system container, authorization file, queue file, SSH host key, and prompt histories, so two systems one user runs don't collide; the default profile's files moved there from `~/.govax` on the first start; a relative path in a key from the root; the printers' default queue directories named for the profile; `govax config remove` deleting a root in its default place (a gopackages v0.1.7 hook); `govax -p NEW config copy OLD`, a profile's settings from another without what would share a system (v0.1.8) — planned and done 2026-12-12, ahead of Phase 172 |
 | 174 | [PHASE-174 - RUN process](PHASE-174%20-%20RUN%20process.md) | RUN (Process): every qualifier, a subprocess or (with `/DETACHED` or `/UIC`) a detached process that outlives its creator, over `$CREPRC`; LOGINOUT with and without `/AUTHORIZE`; `/DELAY`, `/SCHEDULE`, `/INTERVAL` and the hibernate-and-recall loop; the CANCEL command; MAXDETACH; the single-user exit's notice; held to a probe (`testdata/run174`, `TestRUN174Oracle`) — planned 2026-12-12, the probe run and its answers in the plan the same day; implemented 2026-12-12 and 2026-12-13, with the author's check — done 2026-12-13 |
 | 175 | [PHASE-175 - RTL images](PHASE-175%20-%20RTL%20images.md) | The run-time libraries as images in SYS$SHARE: LIBRTL, LIBRTL2, MTHRTL, LBRSHR, SECURESHR, HFSRTL, DECC$SHR, and CMA$TIS_SHR linked from MACRO-32 sources shipped in SYS$SOURCES, each entry an XFC into its Go routine through a shim macro or a VAX routine; mapped in P0 as VMS maps them, so a library routine's condition has a PC in the library — planned 2026-12-13, the author's answers the same day; subtasks 1 (the survey and the simh probe), 2 (its answers folded in), 3 (dispatch by key), 4 (the shared pieces), 5 (LIBRTL.EXE end to end), 6 (LIBRTL2.EXE), 7 (MTHRTL.EXE), 8 (LBRSHR.EXE), 9 (SECURESHR.EXE and SECURESHRP.EXE), 10 (HFSRTL.EXE), 11 (DECC$SHR.EXE and CMA$TIS_SHR.EXE), 12 (the traceback, debugger, and image views, held to the probe by `TestRTL175Oracle`), 13 (DECC$EXIT, settled by the exit probe `testdata/exit175`), 14 (the documentation), and 15 (the close-out) 2026-12-13; the author's check pending |
-| 176 | [PHASE-176 - script language](PHASE-176%20-%20script%20language.md) | The script language: cases with outcomes, SETUP and RECOVER blocks, and running chosen cases (`--case`, `--from`, `--rerun`); procedures, includes, `FOR`, `REPEAT`, and `IF` expanded when a script is loaded (`govax script --check --expand`); `WAIT … ELSE`, `WAIT FIRST`, `WATCH`; `SYNC`, a step's end on govax and simh alike; a built-in library of procedures (`dcl.inc`, `edt.inc`, `utility.inc`); the lint; `testdata/scripts` as a corpus of tests; USERS-GUIDE.md's chapter for the next script writer. Its doc also outlines Phases 177 and 178 — planned 2026-12-13 |
+| 176 | [PHASE-176 - script language](PHASE-176%20-%20script%20language.md) | The script language: cases with outcomes, SETUP and RECOVER blocks, and running chosen cases (`--case`, `--from`, `--rerun`); procedures, includes, `FOR`, `REPEAT`, and `IF` expanded when a script is loaded (`govax script --check --expand`); `WAIT … ELSE`, `WAIT FIRST`, `WATCH`; `SYNC`, a step's end on govax and simh alike; a built-in library of procedures (`dcl.inc`, `edt.inc`, `utility.inc`); the lint; `testdata/scripts` as a corpus of tests; USERS-GUIDE.md's chapter for the next script writer. Its doc also outlines Phases 177 and 178 — planned 2026-12-13; subtasks 1 (the survey and plan), 2 (blocks and the expander), 3 (cases and selection), 4 (run-time control flow), 5 (`SYNC` and `TYPE FILE`), 6 (the command line and the lint), 7 (the built-in library), 8 (scripts as tests), 9 (the worked example, `testdata/edt172`), 10 (the documentation, USERS-GUIDE.md's chapter 14), 11 (the author's check), and 12 (the close-out) done 2026-12-13 |
 | 177 | (outlined in Phase 176's doc, Part D) | Connections: how a script reaches a VMS and leaves it, configured once by each developer (govax, simh, telnet to a real VAX, or left to the person: a connection's transport, CONNECT and DISCONNECT, forbidden keys, logins permitted, accounts); `LOGIN` and `LOGOUT` with passwords asked at a run's start and held encrypted in memory only; `REQUIRES`; `CLEANUP` at every end — outlined 2026-12-13 |
 | 178 | (outlined in Phase 176's doc, Part D) | Running probes: `govax probe DIR …` through the configured connection, one after another; file exchanges (a container volume, or typed through the terminal); ttprobe's records read and its scripts converted; the milestone; ttprobe.py retired — outlined 2026-12-13 |
 
@@ -2838,6 +2838,43 @@ A call costs one instruction more than before, the vector entry's JMP:
 build before the phase (and the 115 ms baseline of the morning), at the
 same 13.5 million instructions a second.
 
+## The script language (Phase 176)
+
+[Phase 176](PHASE-176%20-%20script%20language.md), at the author's
+request, makes Phase 165's terminal scripts a language for writing
+probes and tests, from a survey of every probe script and its runs on
+the simh VAX. Some of it is carried out when a script is loaded
+(`termscript/expand.go`): INCLUDE, PROCEDURE and its calls (positional
+parameters, qualifiers with defaults, a last parameter taking the rest
+of the line), FOR, REPEAT, and IF (`IF TARGET GOVAX`/`VMS`) become a flat
+list of statements, each labelled by its chain of lines ("40.3.2"), so
+the whole script is checked before anything boots. The rest acts while
+it runs: cases with outcomes (passed, failed, recovered, skipped),
+SETUP and RECOVER blocks, and the cases chosen with `--case`, `--from`,
+and `--rerun` (`cases.go`); `WAIT … ELSE`, `WAIT FIRST`, `WATCH … FAIL`
+or `STOP`, and `WAIT MATCH … INTO` (`flow.go`); and SYNC, a step's end,
+which is WAIT INPUT at govax's console and a wait for text at a host
+program, so one script runs at both, with TYPE FILE (`typefile.go`).
+`govax script --check` loads a script without running it, with
+`--expand`, `--procedures`, and `--library`, and warns of a wait the
+echo can meet, a line too wide, and a procedure never called
+(`lint.go`).
+
+A built-in library of procedures ships embedded (`library/dcl.inc`,
+`edt.inc`, `utility.inc`); an INCLUDE looks beside the script first.
+Its DCL procedure waits for `<NUL>$ `, from the records: VMS writes DCL's
+prompt with a NUL before it, 4,188 times out of 4,188, which no `$ ` in
+other output has. govax's prompt has no NUL (and an output line no
+leading CR), a deviation deferred to Phase 177, which reaches govax
+blind. `testdata/scripts` is a corpus of scripts as tests, each with a
+capture checked by hand (`TestScriptCorpus`); `testdata/edt172`'s VMS
+scripts were rewritten in the new style (the milestone from 412
+statements to 184, its keys proved the same by `TestEDT172NewStyle`) and
+its oracles run them as written. USERS-GUIDE.md's chapter 14, "Terminal
+scripts", is the manual, its tutorial's scripts held to what it quotes
+by `TestScriptTutorial`; the author's own check of the tutorial went
+well.
+
 ## Candidate phases
 
 Ideas the author and Claude have discussed and judged worth a phase of
@@ -2877,4 +2914,4 @@ their own, not yet planned.
   probe's `.raw` and a script's capture are one kind of file. With
   those, one tool drives both govax and VMS, and a probe written for
   one runs on the other. *(Taken up as Phases 176 to 178, planned 2026-12-13;
-  Phase 176's doc.)*
+  Phase 176's doc. Phase 176 done 2026-12-13.)*

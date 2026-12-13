@@ -1,6 +1,7 @@
 # Phase 176 — the script language
 
-**Status:** planned 2026-12-13, from the author's request below. Part A
+**Status:** done 2026-12-13 (subtasks 1–12; the author's check went
+well). Planned 2026-12-13, from the author's request below. Part A
 (the survey), Part B (decisions), and Part C (subtasks) written
 2026-12-13; the author confirmed Part B the same day, Decisions 7, 8,
 and 9 as recommended (the progress log).
@@ -596,7 +597,7 @@ before it starts, not failed partway.
     `--check` it; run it with `--case` and `--rerun`; read the capture
     and `--expand`'s output. The tutorial's gaps found there are fixed
     in the subtask.
-12. **The close-out.**
+12. **The close-out** (done 2026-12-13).
 
 ## Part D — Phases 177 and 178, outlined
 
@@ -1381,18 +1382,56 @@ connection.
   and what such a reader finds is for a later phase to fix (Phase 177's
   LOGIN changes the tutorial's opening anyway).
 
+- Subtask 12, the close-out (done 2026-12-13):
+  - **The whole suite** (`go test ./...`) passed but for one test,
+    cmd/govax's `TestScript_runs`, from Phase 165: it held the capture to
+    SAY's note coming before govax's banner, but its script begins with
+    SAY, not a SYNC, so the banner may come first (the race 14.9 warns
+    of), and under the suite's load it did. The test now checks that the
+    capture starts with the script's start and that both come before the
+    first WAIT, in either order; five runs, and cmd/govax whole, pass.
+  - **PLAN.md**: the phase's summary ("The script language"), its row,
+    and the candidate note marked done. **CLAUDE.md**: Phase 176 done,
+    Phase 177 next.
+  - **Ignored test data**: none of the phase's (`testdata/scripts`,
+    `script176`, `edt172`); the one ignored file nearby,
+    `script165/fullscreen.out`, is a run's leftover.
+  - Subtask 9 left open whether a terminal that knows when the session
+    reads should ignore SET KEYDELAY. The chapter keeps it as written:
+    the key delay holds wherever it is set, and a script for both
+    targets sets it inside `IF TARGET VMS` (14.6, 14.10).
+
 ## Where things stand
 
-- Part B is settled (2026-12-13). Subtasks 2 to 11 are done, the
-  author's check among them; next is subtask 12, the close-out.
-  Phase 177 inherits the deviation
-  subtask 7 found (govax's DCL prompt has no NUL) and two unconfirmed
-  prompts for its probe (after SET PROMPT, after Ctrl/Y). The author's own simh connection (Phase 177) shuts VMS down
-  fully at each run's end unless the author would rather it didn't.
-- Candidates noted, not planned: a telnet client inside govax (a host
-  `telnet` serves meanwhile); the operating system's keychain for
+Phase 176 is done (2026-12-13), all twelve subtasks. Phase 177,
+connections, is next; Part D outlines it and 178. What Phase 176 leaves:
+
+- **For Phase 177:**
+  - The deviation subtask 7 found: govax's DCL prompt has no CR and NUL
+    before it, and an output line no leading CR (DEVIATIONS.md's Phase
+    176 entry; USERS-GUIDE.md's Appendix C). It must be fixed before a
+    script reaches govax blind, over SSH or a connection, since
+    dcl.inc's `"<NUL>$ "` is never met there.
+  - Two prompts for its probe to confirm: DCL's after SET PROMPT and
+    after Ctrl/Y (dcl.inc's comments say they are unconfirmed).
+  - LOGIN as the one statement that ends at DCL's first prompt on either
+    target, replacing the opening every script for both now has (IF
+    TARGET VMS: SET KEYDELAY, INTERACT, WATCH; ELSE SYNC), in
+    `testdata/edt172`'s scripts, `testdata/script176/probe.script`, and
+    USERS-GUIDE.md's 14.4.
+  - The author's own simh connection shuts VMS down fully at each run's
+    end unless the author would rather it didn't.
+- **Smaller follow-ups:**
+  - The EDT 166–171 oracles still convert their scripts with
+    `edt169Convert` (which drops every SET line); each moves to the new
+    style, as edt172's did, when a phase touches it.
+  - The tutorial was checked by its author's reader, who knew the
+    design (subtask 11); a reader new to scripts is the test still to
+    come.
+- **Candidates noted, not planned:** a telnet client inside govax (a
+  host `telnet` serves meanwhile); the operating system's keychain for
   passwords in runs with no one present; FTP or Kermit as file
-  exchanges; scripting a multiuser system's logins from the command
-  line (Phase 165's candidate); a lint warning for KEY with an EDT
-  key name and no SET KEYNAMES EDT before it (subtask 10). Several terminals in one script is
-  Phase 177's item 8, planned there if it fits.
+  exchanges; scripting a multiuser system's logins from the command line
+  (Phase 165's candidate); a lint warning for KEY with an EDT key name
+  and no SET KEYNAMES EDT before it (subtask 10). Several terminals in
+  one script is Phase 177's item 8, planned there if it fits.
