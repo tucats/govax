@@ -391,3 +391,14 @@ runs on the simh VAX, and the hands-on check.
   (its two old waits cost 20 seconds each, nothing more).
   `TestEDT172FormFeeds` runs it at govax, and holds it to VMS once
   `vax/edt172f.capture` is there.
+- Subtask 11, the author's hands-on check (2026-12-12), all passed so
+  far: a bare EDIT runs EDT, SHOW EDITOR shows `EDT (the default)`, and
+  SET EDITOR/DEFAULT=HOST gives vi and IVQUAL for EDT's qualifiers; real
+  files edited in keypad mode in Terminal.app, iTerm2, and an SSH client,
+  F1 to F4 as PF1 to PF4, the keypad's top row mapped as chapter 13 says,
+  and a key mapped to `\033OM` ending FIND's prompt, RETURN there shown
+  as `^M`; the window, SET CURSOR, and SECT at 80 × 24, 100 × 30, and
+  132 × 50, and a resize during a session taken at the next key; a keypad
+  session lost by closing the window and recovered with `/RECOVER`. Still
+  to come: several SSH sessions editing while a long-running process
+  works (responsiveness), after the probe's run.
