@@ -189,6 +189,8 @@ $ if system_volume
 $ then
 $    if f$search("SYS$SHARE:LIBRTL.EXE") .nes. "" then -
         install add sys$share:librtl/open/header_resident/shared
+$    if f$search("SYS$SHARE:LIBRTL2.EXE") .nes. "" then -
+        install add sys$share:librtl2/open/header_resident/shared
 $    if f$search("SYS$SHARE:FTNRTL.EXE") .nes. "" then -
         install add sys$share:ftnrtl/open/shared/header_resident
 $    if f$search("SYS$SHARE:PLIGRTL.EXE") .nes. "" then -

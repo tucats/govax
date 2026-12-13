@@ -9,7 +9,8 @@ probe) was done the same day: the images read (A.6), the probe run on
 the simh VAX (`testdata/rtl175`), and govax's side surveyed (A.7).
 Subtask 2 folded the probe's answers into A.8 and Part B. Subtasks 3
 and 4 (dispatch by key, and the shared pieces) were done the same day,
-and subtask 5 (LIBRTL.EXE end to end), which revised B.9.
+and subtask 5 (LIBRTL.EXE end to end), which revised B.9, and subtask 6
+(LIBRTL2.EXE).
 
 "Where things stand", after the progress log, will be the follow-up
 list.
@@ -958,6 +959,7 @@ B.13.
    *(done 2026-12-13; B.9 revised, B.12 done for every library with an
    image)*
 6. **LIBRTL2.EXE.** The same pattern, at its 17 offsets.
+   *(done 2026-12-13)*
 7. **MTHRTL.EXE,** with its 153 JSB entries.
 8. **LBRSHR.EXE.**
 9. **SECURESHR.EXE and SECURESHRP.EXE** (Q.4).
@@ -1198,10 +1200,39 @@ B.13.
     - a routine a site adds (LIB$SITE_HELLO, VAX code at `^XC10`) is
       built in, found by LINK in the file, and called.
   - `go test ./...` passes.
+- **Subtask 6, LIBRTL2.EXE (done).**
+  - **The vector** (`src/lib2_vector.mar`), at VMS's offsets:
+    - six routines, `$RTL_CALL`, at `^X0` to `^X28`;
+    - VMS's 26 spare entries, `^X30` to `^XF8`, each a stub that
+      signals NOTIMPL;
+    - the eleven translation tables, `$RTL_DATA`, from `^X100` to
+      `^XB13`: ten of 256 bytes, and LIB$AB_CVT_U_O of 20.
+  - **The tables' bytes.** librtl had them as names only (`missing.go`
+    skipped LIBRTL2). They are now `tables2.go`, and `librtl.Table`
+    carries a table's `Data`. They were read from VMS 7.1's LIBRTL2.EXE,
+    under the phase's suspension. That is what a probe printing each
+    table would show, and the LIB$ manual prints them too (tables LIB-8
+    and LIB-10 to LIB-20). Each was checked against the manual's OCR,
+    and `TestLIBRTL2Tables` checks how the tables agree:
+    - the reversible pair undo each other, and agree with LIB$AB_ASC_EBC;
+    - the upcase table undoes LIB$AB_LOWERCASE;
+    - the overpunch and packed tables agree with one another.
+  - **The image** is 5,120 bytes. Its GST is VMS's 17 symbols, each of
+    VMS's kind and value, and its tables are VMS's byte for byte.
+    GSMATCH and IDENTIFICATION are VMS 7.3's.
+  - **Activation.** LIBRTL2 left `runtimeLibraries`, and STARTUP.COM
+    installs it after LIBRTL. `BUILDLIBRTL2.COM` builds it again from
+    SYS$SOURCES.
+  - **`TestSystemLIBRTL2`.** A program translates a string through
+    LIB$AB_LOWERCASE, which it addresses in the library's writable
+    section. It runs against SYS$SHARE:LIBRTL2.EXE, and again after
+    BUILDLIBRTL2 makes version 2. `rebuildLibrary` is now the check
+    both libraries' build procedures share.
+  - `go test ./...` passes.
 
 ## Where things stand
 
-- **Next, subtask 6:** LIBRTL2.EXE.
+- **Next, subtask 7:** MTHRTL.EXE.
 - **For subtask 12:** `sharedName` still answers from govax's tables,
   not the loaded image's GST. They agree for LIBRTL, but an alias is
   named by govax's name (OTS$CVTDP_R9), not VMS's GST's.

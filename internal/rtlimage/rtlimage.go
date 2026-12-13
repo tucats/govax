@@ -65,6 +65,7 @@ func (lib Library) BuildProcedure() string { return "build" + strings.ToLower(li
 // the list when its sources and image are committed.
 var Libraries = []Library{
 	{Name: "LIBRTL", Prefix: "lib"},
+	{Name: "LIBRTL2", Prefix: "lib2"},
 }
 
 // SourceDir is the directory of the MACRO sources in Files, and

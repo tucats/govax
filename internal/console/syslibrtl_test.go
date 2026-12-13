@@ -44,14 +44,70 @@ const siteCaller = `	.TITLE	SITECALL
 
 // librtlSpec is the file the image activator mapped LIBRTL from for the
 // last image process 1 ran.
-func librtlSpec(c *Console) string {
+func librtlSpec(c *Console) string { return librarySpec(c, "LIBRTL") }
+
+// librarySpec is the file the image activator mapped the shareable image
+// name from for the last image process 1 ran.
+func librarySpec(c *Console, name string) string {
 	for _, icb := range c.ImageState(nil).ICBList {
-		if icb.Name == "LIBRTL" {
+		if icb.Name == name {
 			return icb.Spec.Name
 		}
 	}
 
 	return ""
+}
+
+// rebuildLibrary runs the library's build procedure from SYS$SOURCES
+// (BUILDLIBRTL.COM for LIBRTL) and checks what it did: the image it
+// made, spec, is the committed one but for its times and the linker's
+// name; it left nothing behind in SYS$SOURCES nor changed the default
+// directory; and it installed the new version in the old one's place.
+func rebuildLibrary(t *testing.T, c *Console, run func(string) string, name, spec string) {
+	t.Helper()
+
+	out := run("@SYS$SOURCES:BUILD" + name)
+	if !strings.HasSuffix(out, name+".EXE built and put in SYS$SHARE\n") {
+		t.Fatalf("BUILD%s:\n%s", name, out)
+	}
+
+	committed, _ := rtlimage.Image(name)
+	built := readVolume(t, c, spec)
+
+	if len(built) != len(committed) {
+		t.Fatalf("BUILD%s's image is %d bytes, the committed one %d", name, len(built), len(committed))
+	}
+
+	differ := 0
+
+	for i := range built {
+		if built[i] != committed[i] {
+			differ++
+		}
+	}
+
+	// The link time (8 bytes), the linker's name (up to 15), and the
+	// global symbol table's creation time account for the differences;
+	// anything more would mean the procedure builds another image.
+	if differ > 32 {
+		t.Errorf("BUILD%s's image differs from the committed one in %d bytes", name, differ)
+	}
+
+	for _, spec := range []string{"SYS$SOURCES:*.OBJ;*", "SYS$SOURCES:*.EXE;*", "SYS$SOURCES:*.MLB;*"} {
+		if names, err := c.ContainerSession.Search(spec); err == nil && len(names) > 0 {
+			t.Errorf("BUILD%s left %v", name, names)
+		}
+	}
+
+	if got := run("SHOW DEFAULT"); got != "  SYS$SYSDEVICE:[TEST]\n" {
+		t.Errorf("after BUILD%s, the default is %q", name, got)
+	}
+
+	// INSTALL LIST names the file NAME;VERSION, its type in the heading.
+	version := name + spec[strings.LastIndex(spec, ";"):]
+	if got := run("INSTALL LIST SYS$SHARE:" + name); !strings.Contains(got, version+" ") {
+		t.Errorf("INSTALL LIST after the build:\n%s\nwant %s installed", got, version)
+	}
 }
 
 // sourceText is one of LIBRTL's committed sources, as lines.
@@ -97,46 +153,7 @@ func TestSystemLIBRTL(t *testing.T) {
 		t.Errorf("LIBRTL came from %q, want %q", spec, first)
 	}
 
-	out := run("@SYS$SOURCES:BUILDLIBRTL")
-	if !strings.HasSuffix(out, "LIBRTL.EXE built and put in SYS$SHARE\n") {
-		t.Fatalf("BUILDLIBRTL:\n%s", out)
-	}
-
-	committed, _ := rtlimage.Image("LIBRTL")
-	built := readVolume(t, c, second)
-
-	if len(built) != len(committed) {
-		t.Fatalf("BUILDLIBRTL's LIBRTL is %d bytes, the committed one %d", len(built), len(committed))
-	}
-
-	differ := 0
-
-	for i := range built {
-		if built[i] != committed[i] {
-			differ++
-		}
-	}
-
-	// The link time (8 bytes), the linker's name (up to 15), and the
-	// global symbol table's creation time account for the differences;
-	// anything more would mean the procedure builds another image.
-	if differ > 32 {
-		t.Errorf("BUILDLIBRTL's LIBRTL differs from the committed one in %d bytes", differ)
-	}
-
-	for _, spec := range []string{"SYS$SOURCES:*.OBJ;*", "SYS$SOURCES:*.EXE;*", "SYS$SOURCES:*.MLB;*"} {
-		if names, err := c.ContainerSession.Search(spec); err == nil && len(names) > 0 {
-			t.Errorf("BUILDLIBRTL left %v", names)
-		}
-	}
-
-	if got := run("SHOW DEFAULT"); got != "  SYS$SYSDEVICE:[TEST]\n" {
-		t.Errorf("after BUILDLIBRTL, the default is %q", got)
-	}
-
-	if got := run("INSTALL LIST SYS$SHARE:LIBRTL"); !strings.Contains(got, "LIBRTL;2 ") {
-		t.Errorf("INSTALL LIST after the build:\n%s\nwant version 2 installed", got)
-	}
+	rebuildLibrary(t, c, run, "LIBRTL", second)
 
 	if got := libraryRun(run, "LIBCALL"); got != libCallerRun {
 		t.Errorf("LIBCALL after the build:\n%s", got)
@@ -187,5 +204,60 @@ func TestSystemLIBRTL(t *testing.T) {
 
 	if spec := librtlSpec(c); spec != third {
 		t.Errorf("SITECALL's LIBRTL came from %q, want %q", spec, third)
+	}
+}
+
+// tableCaller lowercases a string through LIBRTL2's LIB$AB_LOWERCASE, a
+// table in the library's writable section that the program addresses
+// directly, and writes it with LIB$PUT_OUTPUT.
+const tableCaller = `	.TITLE	TABCALL
+	.PSECT	DATA,NOEXE,WRT
+TEXT:	.ASCID	/LIBRTL2 SAYS HELLO/
+	.PSECT	CODE,EXE,NOWRT
+	.ENTRY	START,^M<R2,R3,R4,R5>
+	MOVQ	TEXT,R0
+	MOVTC	R0,@4+TEXT,#0,G^LIB$AB_LOWERCASE,R0,@4+TEXT
+	PUSHAQ	TEXT
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RET
+	.END	START
+`
+
+// TestSystemLIBRTL2: a program linked against LIBRTL2 reads one of its
+// tables from SYS$SHARE:LIBRTL2.EXE, and BUILDLIBRTL2.COM makes a new
+// version from SYS$SOURCES, the committed image but for its times, which
+// the program then uses.
+func TestSystemLIBRTL2(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	c, run := libraryConsole(t, true)
+
+	const (
+		first  = "_DUA0:[SYSTEM.][SYSLIB]LIBRTL2.EXE;1"
+		second = "_DUA0:[SYSTEM.][SYSLIB]LIBRTL2.EXE;2"
+		want   = "librtl2 says hello\n  $STATUS == \"%X00000001\"\n"
+	)
+
+	writeText(t, c, "[TEST]TABCALL.MAR", sourceLines(tableCaller)...)
+	quietly(t, run, "MACRO TABCALL", "LINK TABCALL")
+
+	if got := libraryRun(run, "TABCALL"); got != want {
+		t.Errorf("TABCALL:\n%s\nwant:\n%s", got, want)
+	}
+
+	if spec := librarySpec(c, "LIBRTL2"); spec != first {
+		t.Errorf("LIBRTL2 came from %q, want %q", spec, first)
+	}
+
+	rebuildLibrary(t, c, run, "LIBRTL2", second)
+
+	if got := libraryRun(run, "TABCALL"); got != want {
+		t.Errorf("TABCALL after the build:\n%s", got)
+	}
+
+	if spec := librarySpec(c, "LIBRTL2"); spec != second {
+		t.Errorf("after the build, LIBRTL2 came from %q, want %q", spec, second)
 	}
 }

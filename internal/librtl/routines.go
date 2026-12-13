@@ -476,7 +476,7 @@ func provided() []corevms.ShimLink {
 
 	for _, t := range Tables {
 		l := link(t.Name, 0)
-		l.Data = t.Data[:]
+		l.Data = t.Data
 		links = append(links, l)
 	}
 

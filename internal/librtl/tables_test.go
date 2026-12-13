@@ -122,3 +122,56 @@ func TestTraAscEbc(t *testing.T) {
 		t.Errorf("into D: length %d, %q", length, bytesAt(t, env, ptr, int(length)))
 	}
 }
+
+// TestLIBRTL2Tables: LIBRTL2's tables keep the promises their comments
+// make (tables2.go). The reversible pair are each other's inverse on all
+// 256 codes, and agree with LIB$AB_ASC_EBC on ASCII. LIB$AB_LOWERCASE
+// undoes LIB$AB_UPCASE wherever it changes a character, and changes
+// nothing else. The overpunch and packed tables agree with each other on
+// every digit and sign.
+func TestLIBRTL2Tables(t *testing.T) {
+	for c := range 256 {
+		e := asciiToEBCDICReversible[c]
+		if back := ebcdicToASCIIReversible[e]; back != byte(c) {
+			t.Errorf("reversible: %02X -> %02X -> %02X", c, e, back)
+		}
+
+		if c < 0x80 && e != asciiToEBCDIC[c] {
+			t.Errorf("reversible: ASCII %02X -> %02X, LIB$AB_ASC_EBC's %02X", c, e, asciiToEBCDIC[c])
+		}
+
+		switch u := upcase[c]; {
+		case u != byte(c) && lowercase[u] != byte(c):
+			t.Errorf("lowercase[%02X] = %02X, want %02X", u, lowercase[u], c)
+		case lowercase[c] != byte(c) && upcase[lowercase[c]] != byte(c):
+			t.Errorf("lowercase[%02X] = %02X, which upcase doesn't take back", c, lowercase[c])
+		}
+	}
+
+	for digit := range byte(10) {
+		for i, sign := range []byte{0xC, 0xD} {
+			last := digit<<4 | sign
+			over := unsignedToOverpunch[int(digit)+10*i]
+
+			if got := packedToOverpunch[last]; got != over {
+				t.Errorf("CVTPT_O[%02X] = %02X, CVT_U_O's %02X", last, got, over)
+			}
+
+			if got := overpunchToPacked[over]; got != last {
+				t.Errorf("CVTTP_O[%02X] = %02X, want %02X", over, got, last)
+			}
+
+			if got := overpunchToUnsigned[over]; got != '0'+digit {
+				t.Errorf("CVT_O_U[%02X] = %02X, want %02X", over, got, '0'+digit)
+			}
+		}
+
+		if got := packedToUnsigned[digit<<4|0xC]; got != '0'+digit {
+			t.Errorf("CVTPT_U[%02X] = %02X, want %02X", digit<<4|0xC, got, '0'+digit)
+		}
+
+		if got := unsignedToPacked['0'+digit]; got != digit<<4|0xC {
+			t.Errorf("CVTTP_U[%02X] = %02X, want %02X", '0'+digit, got, digit<<4|0xC)
+		}
+	}
+}

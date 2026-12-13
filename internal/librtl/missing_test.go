@@ -43,11 +43,6 @@ func TestMissing(t *testing.T) {
 			continue
 		}
 
-		// LIBRTL2's data tables aren't provided (Tables has only LIBRTL's).
-		if sym.Image == Library2 && dataEntry(name) {
-			continue
-		}
-
 		if offsets[place(sym.Image, sym.Value)] == "" {
 			t.Errorf("%s (offset %#x) has no stub or table", name, sym.Value)
 

@@ -77,7 +77,7 @@ func Emulated(name string) bool {
 var runtimeLibraries = map[string]bool{
 	"BASRTL": true, "BASRTL2": true, "CMA$RTL": true, "CMA$OPEN_RTL": true,
 	"CMA$TIS_SHR": true, "COBRTL": true, "DECC$SHR": true, "DPML$SHR": true,
-	"FORRTL": true, "FORRTL2": true, "LIBRTL2": true,
+	"FORRTL": true, "FORRTL2": true,
 	"MTHRTL": true, "PASRTL": true, "PLIRTL": true, "UVMTHRTL": true,
 	"VAXCRTL": true, "VAXCRTLG": true, "VMTHRTL": true,
 	// SECURESHR's protected image, which a program VMS 7.1's LINK linked

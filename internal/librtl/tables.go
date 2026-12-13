@@ -19,16 +19,27 @@ type Table struct {
 	// offset in the transfer vector is vmsdef.ImageSymbols'.
 	Name string
 
-	// Data is the table's contents.
-	Data *[256]byte
+	// Data is the table's contents: 256 bytes, but for LIB$AB_CVT_U_O's
+	// 20.
+	Data []byte
 }
 
-// Tables are LIBRTL's data tables. LIBRTL2.EXE has eleven more (the
-// manual's MOVTC entry), which govax doesn't provide.
+// Tables are LIBRTL's data tables, and LIBRTL2's eleven (tables2.go).
 var Tables = []Table{
-	{"LIB$AB_ASC_EBC", &asciiToEBCDIC},
-	{"LIB$AB_EBC_ASC", &ebcdicToASCII},
-	{"LIB$AB_UPCASE", &upcase},
+	{"LIB$AB_ASC_EBC", asciiToEBCDIC[:]},
+	{"LIB$AB_EBC_ASC", ebcdicToASCII[:]},
+	{"LIB$AB_UPCASE", upcase[:]},
+	{"LIB$AB_ASC_EBC_REV", asciiToEBCDICReversible[:]},
+	{"LIB$AB_EBC_ASC_REV", ebcdicToASCIIReversible[:]},
+	{"LIB$AB_LOWERCASE", lowercase[:]},
+	{"LIB$AB_CVT_O_U", overpunchToUnsigned[:]},
+	{"LIB$AB_CVTPT_O", packedToOverpunch[:]},
+	{"LIB$AB_CVTPT_U", packedToUnsigned[:]},
+	{"LIB$AB_CVTPT_Z", packedToZoned[:]},
+	{"LIB$AB_CVTTP_O", overpunchToPacked[:]},
+	{"LIB$AB_CVTTP_U", unsignedToPacked[:]},
+	{"LIB$AB_CVTTP_Z", zonedToPacked[:]},
+	{"LIB$AB_CVT_U_O", unsignedToOverpunch[:]},
 }
 
 // asciiToEBCDIC is LIB$AB_ASC_EBC, the 5.0 LIB$ manual's Table LIB-23
