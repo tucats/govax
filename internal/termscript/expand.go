@@ -103,6 +103,9 @@ type procedure struct {
 	rest   string    // the parameter written name... that takes the rest of the line, or ""
 	quals  []qualDef // the qualifiers, with their defaults
 	body   []srcLine
+
+	header  string // the PROCEDURE line after PROCEDURE, without its comment (lint.go)
+	summary string // the first line of the comment above it, or ""
 }
 
 // A qualDef is a procedure's qualifier, written NAME=default.
@@ -182,6 +185,9 @@ type expander struct {
 	// it (typefile.go).
 	name    string
 	columns int
+
+	// called are the procedures some call has expanded, for the lint.
+	called map[string]bool
 }
 
 // ParseWith reads a script's text as Parse does, carrying out INCLUDE,
@@ -201,7 +207,8 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 	}
 
 	x := &expander{opts: opts, procs: map[string]*procedure{}, included: map[string]bool{name: true},
-		caseIDs: map[string]*span{}, runVars: map[string]bool{}, name: name, columns: opts.Columns}
+		caseIDs: map[string]*span{}, runVars: map[string]bool{}, name: name, columns: opts.Columns,
+		called: map[string]bool{}}
 
 	top, err := x.collect(name, src, false)
 	if err == nil {
@@ -222,7 +229,8 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 		return nil, &SyntaxError{Script: le.file, Line: le.line, Reason: reason}
 	}
 
-	return &Script{Name: name, Statements: x.out, cases: x.cases, setup: x.setup, recover: x.recover}, nil
+	return &Script{Name: name, Statements: x.out, cases: x.cases, setup: x.setup, recover: x.recover,
+		warnings: x.lint(name), procedures: x.procedureList()}, nil
 }
 
 // splitLines makes a file's text into srcLines.
@@ -309,6 +317,8 @@ func (x *expander) collect(file, src string, included bool) ([]srcLine, error) {
 			if err != nil {
 				return nil, err
 			}
+
+			proc.summary = docComment(lines, i)
 
 			if err := x.define(proc); err != nil {
 				return nil, err
@@ -603,7 +613,7 @@ func readProcedure(ln srcLine, body []srcLine) (*procedure, error) {
 		return nil, errAt(ln, "%s can't name a procedure: it is a statement's keyword", name)
 	}
 
-	proc := &procedure{name: name, file: ln.file, line: ln.line, body: body}
+	proc := &procedure{name: name, file: ln.file, line: ln.line, body: body, header: strings.Join(words, " ")}
 	seen := map[string]bool{}
 
 	for _, w := range words[1:] {
@@ -1010,6 +1020,8 @@ func (x *expander) call(ln srcLine, text string, toks []lexeme, proc *procedure,
 	if err != nil {
 		return fail("%v", err)
 	}
+
+	x.called[proc.name] = true
 
 	_, noted, _ := lexLine(text)
 

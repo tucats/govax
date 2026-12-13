@@ -40,9 +40,95 @@ import (
 // govax exits with status 0 when nothing in the script failed, and 1
 // otherwise (a syntax error included, before anything boots).
 
-// scriptOptions are --script and --script-output.
+// scriptOptions are --script and --script-output, and the cases chosen:
+// --script-case, --script-from, and --script-rerun (docs/planning/
+// PHASE-176 - script language.md, Decision 6).
 var scriptOptions struct {
 	file, output string
+	choice       caseChoice
+}
+
+// A caseChoice is a script's cases as the command line chooses them:
+// --case, --from, and --rerun (the script subcommand's), or their
+// --script-... forms.
+type caseChoice struct {
+	cases, from, rerun string
+}
+
+// scriptCaseOption, scriptFromOption, and scriptRerunOption are
+// --script's choice of cases.
+var (
+	scriptCaseOption = cli.Option{
+		LongName:             "script-case",
+		Description:          "Run only these cases of --script's script: ids and ranges, such as R01,R07,P01-P03",
+		ParameterDescription: "cases",
+		OptionType:           cli.StringType,
+		Action: func(c *cli.Context) error {
+			scriptOptions.choice.cases, _ = c.String("script-case")
+
+			return nil
+		},
+	}
+	scriptFromOption = cli.Option{
+		LongName:             "script-from",
+		Description:          "Run --script's script from this case on",
+		ParameterDescription: "case",
+		OptionType:           cli.StringType,
+		Action: func(c *cli.Context) error {
+			scriptOptions.choice.from, _ = c.String("script-from")
+
+			return nil
+		},
+	}
+	scriptRerunOption = cli.Option{
+		LongName:             "script-rerun",
+		Description:          "Run the cases of --script's script that this earlier capture doesn't record as passed",
+		ParameterDescription: "capture",
+		OptionType:           cli.StringType,
+		Action: func(c *cli.Context) error {
+			scriptOptions.choice.rerun, _ = c.String("script-rerun")
+
+			return nil
+		},
+	}
+)
+
+// given says whether any case is chosen.
+func (ch caseChoice) given() bool { return ch != caseChoice{} }
+
+// selection reads the choice into a termscript.Selection: --rerun's
+// capture is read for the cases it records as passed.
+func (ch caseChoice) selection() (termscript.Selection, error) {
+	sel := termscript.Selection{Cases: ch.cases, From: ch.from}
+
+	if ch.rerun != "" {
+		data, err := os.ReadFile(ch.rerun)
+		if err != nil {
+			return sel, fmt.Errorf("the capture %s can't be read", rms.QuoteHost(ch.rerun))
+		}
+
+		sel.Passed = termscript.PassedCases(string(data))
+	}
+
+	return sel, nil
+}
+
+// choose applies the choice to sc, showing why when it can't be made.
+func (ch caseChoice) choose(name string, sc *termscript.Script) error {
+	if !ch.given() {
+		return nil
+	}
+
+	sel, err := ch.selection()
+	if err != nil {
+		return scriptFailure(err)
+	}
+
+	if err := sc.Select(sel); err != nil {
+		return scriptFailure(vmserrors.Wrap(vmserrors.GOVAX_SCRIPTSEL, vmserrors.Reason(err.Error()), name))
+	}
+
+	return nil
 }
 
 // scriptOption is --script's entry in the grammar.
@@ -130,8 +216,11 @@ type scriptRun struct {
 // (vmserrors.MessageInhibited) when the script can't be run.
 func prepareScript(args []string, hostOut io.Writer) (*scriptRun, error) {
 	if scriptOptions.file == "" {
-		if scriptOptions.output != "" {
+		switch {
+		case scriptOptions.output != "":
 			return nil, scriptFailure(errors.New("--script-output is for --script: give --script too"))
+		case scriptOptions.choice.given():
+			return nil, scriptFailure(errors.New("--script-case, --script-from, and --script-rerun are for --script: give --script too"))
 		}
 
 		return nil, nil
@@ -144,7 +233,7 @@ func prepareScript(args []string, hostOut io.Writer) (*scriptRun, error) {
 		return nil, scriptFailure(vmserrors.New(vmserrors.GOVAX_SCRIPTOPT, "a command or a subcommand"))
 	}
 
-	r, err := loadScript(scriptOptions.file, scriptOptions.output, termscript.TargetGovax, hostOut)
+	r, err := loadScript(scriptOptions.file, scriptOptions.output, termscript.TargetGovax, scriptOptions.choice, hostOut)
 	if err != nil {
 		return nil, err
 	}
@@ -156,25 +245,19 @@ func prepareScript(args []string, hostOut io.Writer) (*scriptRun, error) {
 	return r, nil
 }
 
-// loadScript reads and parses the script, creates its capture (output, or
-// the script's name with the type .out), and sets up the operator's view.
-// It is --script's and the script subcommand's. target is what IF TARGET
-// tests (termscript.TargetGovax or TargetVMS). hostOut is govax's
-// standard output (or a test's writer).
-func loadScript(name, output, target string, hostOut io.Writer) (*scriptRun, error) {
-	src, err := os.ReadFile(name)
+// loadScript reads and parses the script, chooses its cases, creates its
+// capture (output, or the script's name with the type .out), and sets up
+// the operator's view. It is --script's and the script subcommand's.
+// target is what IF TARGET tests (termscript.TargetGovax or TargetVMS).
+// hostOut is govax's standard output (or a test's writer).
+func loadScript(name, output, target string, choice caseChoice, hostOut io.Writer) (*scriptRun, error) {
+	sc, err := parseScriptFile(name, target)
 	if err != nil {
-		return nil, scriptFailure(fmt.Errorf("the script %s can't be read", rms.QuoteHost(name)))
+		return nil, err
 	}
 
-	sc, err := termscript.ParseWith(name, string(src), termscript.LoadOptions{Target: target})
-	if err != nil {
-		var se *termscript.SyntaxError
-		if errors.As(err, &se) {
-			return nil, scriptFailure(vmserrors.Wrap(vmserrors.GOVAX_SCRIPTSYNTAX, vmserrors.Reason(se.Reason), se.Script, se.Line))
-		}
-
-		return nil, scriptFailure(err)
+	if err := choice.choose(name, sc); err != nil {
+		return nil, err
 	}
 
 	if output == "" {
@@ -208,6 +291,27 @@ func loadScript(name, output, target string, hostOut io.Writer) (*scriptRun, err
 	}
 
 	return r, nil
+}
+
+// parseScriptFile reads and loads a script for a run or --check, showing
+// a syntax error as SCRIPTSYNTAX with its reason.
+func parseScriptFile(name, target string) (*termscript.Script, error) {
+	src, err := os.ReadFile(name)
+	if err != nil {
+		return nil, scriptFailure(fmt.Errorf("the script %s can't be read", rms.QuoteHost(name)))
+	}
+
+	sc, err := termscript.ParseWith(name, string(src), termscript.LoadOptions{Target: target, Columns: scriptTerminalWidth})
+	if err != nil {
+		var se *termscript.SyntaxError
+		if errors.As(err, &se) {
+			return nil, scriptFailure(vmserrors.Wrap(vmserrors.GOVAX_SCRIPTSYNTAX, vmserrors.Reason(se.Reason), se.Script, se.Line))
+		}
+
+		return nil, scriptFailure(err)
+	}
+
+	return sc, nil
 }
 
 // defaultCaptureName is --script-output's default: the script's name with
@@ -327,7 +431,14 @@ func (r *scriptRun) end() error {
 		failures = fmt.Sprintf("%d failures", n)
 	}
 
-	r.say("%" + vmserrors.New(vmserrors.GOVAX_SCRIPTEND, r.name, failures).Error())
+	end := vmserrors.New(vmserrors.GOVAX_SCRIPTEND, r.name, failures)
+
+	// A script with cases says how they went on the line after.
+	if counts := termscript.CaseCounts(res.Cases); counts != "" {
+		end = vmserrors.Wrap(vmserrors.GOVAX_SCRIPTEND, vmserrors.New(vmserrors.GOVAX_SCRIPTCASES, counts), r.name, failures)
+	}
+
+	r.say("%" + end.Error())
 
 	if !res.OK() {
 		return vmserrors.InhibitMessage(errors.New("the script failed"))

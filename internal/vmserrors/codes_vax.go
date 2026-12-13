@@ -203,6 +203,13 @@ const (
 	vaxRootKept
 	vaxRootNotDel
 	vaxNotCopied
+
+	// govax script --check, and the cases of a script (docs/planning/
+	// PHASE-176 - script language.md, subtask 6).
+	vaxScriptWarn
+	vaxScriptChecked
+	vaxScriptCases
+	vaxScriptSel
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -473,6 +480,18 @@ const (
 	GOVAX_SCRIPTOPT    = GOVAXFacility<<FacilityPosition | vaxScriptOpt<<MessagePosition | StatusSevere
 	GOVAX_SCRIPTEND    = GOVAXFacility<<FacilityPosition | vaxScriptEnd<<MessagePosition | StatusInfo
 
+	// The script language (docs/planning/PHASE-176 - script language.md,
+	// subtask 6): GOVAX_SCRIPTWARN is the lint's warning about a line of a
+	// script, its reason on a -GOVAX-I-REASON line; GOVAX_SCRIPTCHECKED
+	// the end of `govax script --check`; GOVAX_SCRIPTCASES the counts of a
+	// script's cases, on the line after SCRIPTEND; GOVAX_SCRIPTSEL a
+	// choice of cases (--case, --from) the script can't meet, its reason
+	// after it.
+	GOVAX_SCRIPTWARN    = GOVAXFacility<<FacilityPosition | vaxScriptWarn<<MessagePosition | StatusWarning
+	GOVAX_SCRIPTCHECKED = GOVAXFacility<<FacilityPosition | vaxScriptChecked<<MessagePosition | StatusInfo
+	GOVAX_SCRIPTCASES   = GOVAXFacility<<FacilityPosition | vaxScriptCases<<MessagePosition | StatusInfo
+	GOVAX_SCRIPTSEL     = GOVAXFacility<<FacilityPosition | vaxScriptSel<<MessagePosition | StatusSevere
+
 	// A profile's root directory (docs/planning/PHASE-173 - profile
 	// roots.md): GOVAX_ROOT is a root govax has just made; GOVAX_ROOTFAIL
 	// one it couldn't make, which stops it; GOVAX_ROOTMOVED a file moved
@@ -630,6 +649,10 @@ func init() {
 	DefineMessage(GOVAX_SCRIPTFAIL, GOVAXFacility, "SCRIPTFAIL", "script !S failed at line !UL")
 	DefineMessage(GOVAX_SCRIPTOPT, GOVAXFacility, "SCRIPTOPT", "--script cannot be used with !S")
 	DefineMessage(GOVAX_SCRIPTEND, GOVAXFacility, "SCRIPTEND", "script !S ended, !S")
+	DefineMessage(GOVAX_SCRIPTWARN, GOVAXFacility, "SCRIPTWARN", "possible error in script !S at line !S")
+	DefineMessage(GOVAX_SCRIPTCHECKED, GOVAXFacility, "SCRIPTCHECKED", "script !S checked, !UL statements, !S")
+	DefineMessage(GOVAX_SCRIPTCASES, GOVAXFacility, "SCRIPTCASES", "!S")
+	DefineMessage(GOVAX_SCRIPTSEL, GOVAXFacility, "SCRIPTSEL", "cases can't be chosen from script !S")
 	DefineMessage(GOVAX_ROOT, GOVAXFacility, "ROOT", "host root directory is !S")
 	DefineMessage(GOVAX_ROOTFAIL, GOVAXFacility, "ROOTFAIL", "host root directory !S can't be made")
 	DefineMessage(GOVAX_ROOTMOVED, GOVAXFacility, "ROOTMOVED", "moved !S from !S")

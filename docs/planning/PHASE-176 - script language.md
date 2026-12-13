@@ -571,7 +571,7 @@ before it starts, not failed partway.
    ScriptTerminal and HostTerminal both. A multitest test runs one script
    at govax and checks its capture is the same over repeated runs; a
    HostTerminal test runs it against a small host program.
-6. **The command line and the lint.** `govax script --check` with
+6. **The command line and the lint** (`termscript/lint.go`, `cmd/govax/scriptcheck.go`; done 2026-12-13; `--library` moved to subtask 7). `govax script --check` with
    `--expand`, `--procedures`, and `--library`; the warnings of Decision
    13; the selection options on `--script` and `script --command`; the
    new reasons for SCRIPTSYNTAX and the case counts in SCRIPTEND (the
@@ -1101,13 +1101,78 @@ connection.
     also left CREATE's file in the package directory at first; it now
     runs from a temporary directory (`t.Chdir`).
 
+- **Subtask 6, the command line and the lint.**
+  - The lint (`termscript/lint.go`) runs as ParseWith loads a script:
+    `Script.Warnings` has a label and a reason for each wait (WAIT,
+    SYNC, WAIT MATCH, a WAIT FIRST's WHEN) whose text the echo of the
+    keys typed since the last wait holds, each TYPE whose line is too
+    wide for the screen, and each procedure the main script defines and
+    never calls. `Script.Procedures` lists every procedure, an included
+    file's too, with its PROCEDURE line's words and the first line of
+    the comment just above it.
+  - `govax script --check FILE` (`cmd/govax/scriptcheck.go`) loads the
+    script and shows the warnings as `%GOVAX-W-SCRIPTWARN, possible
+    error in script !S at line !S` with a REASON line, then
+    `%GOVAX-I-SCRIPTCHECKED, script !S checked, !UL statements, !S`
+    ("2 warnings"). `--expand` writes each statement as it will run,
+    its label in a column; `--procedures` writes each procedure and the
+    first line of its comment. A syntax error is SCRIPTSYNTAX, as for a
+    run, with status 1; warnings leave the status 0.
+  - Cases chosen on the command line: the script subcommand's `--case`,
+    `--from`, and `--rerun FILE`, and `--script`'s `--script-case`,
+    `--script-from`, and `--script-rerun`, over `Script.Select` and
+    `PassedCases`. A choice the script can't meet is
+    `%GOVAX-F-SCRIPTSEL, cases can't be chosen from script !S` with
+    Select's reason; an unreadable `--rerun` capture is `govax: the
+    capture "…" can't be read`. SCRIPTEND is followed, for a script with
+    cases, by `-GOVAX-I-SCRIPTCASES, 5 cases: 3 passed, 1 failed, 1
+    skipped`.
+  - Choices the plan left open:
+    1. `--script`'s options are `--script-case` and the like, as
+       `--script-output` is, since govax's global options are many and a
+       bare `--case` would say nothing of what it is for; the subcommand's
+       are `--case`, `--from`, `--rerun`, as Decision 6 wrote them.
+    2. `--check` is the script subcommand's; it needs no `--command`.
+       `--target GOVAX` checks a script as `--script` would load it;
+       VMS is the default, as for `--command`. `--expand`,
+       `--procedures`, and `--target` without `--check` are refused.
+       `--case` and the like given with `--check` are checked against
+       the script's cases.
+    3. A warning names a statement by its label (`40.3`), and SCRIPTWARN
+       gives the label as text. The procedure check is the main
+       script's own procedures only: a library is not all called.
+    4. The echo check takes TYPE's line and SEND's keys, a Return as CR
+       LF, as the echo shows them, and a `<$...>` as nothing; a wait
+       whose text holds a `<$...>` isn't judged. KEY's keys add nothing
+       (their echo can't be known). Any wait clears the keys.
+    5. The width check of a TYPE line is a warning, not an error (TYPE
+       FILE's is an error, as Decision 11 says), since a TYPE may be
+       meant to wrap; the screen is 80 columns for `--check` and for
+       both runs (the virtual VT100 and the pseudo-terminal are 80 × 24).
+    6. SCRIPTCASES's text is CaseCounts' whole line, the capture's last.
+       SCRIPTSYNTAX's new reasons are the expander's, which name a
+       procedure's calls; some are longer than 80 columns with their
+       prefix, which the style guide's width rule allows for a message
+       shown at the host's terminal, not VMS's.
+    7. `--library` is subtask 7's, which makes the library it lists.
+  - Tests: termscript's `TestLint` (six warnings, one of which, line 6's
+    width, I had missed when working out the list, and the lint found)
+    and `TestProcedures`; cmd/govax's `TestScriptCheck` (the whole
+    output of `--check --expand --procedures`, checked by hand against
+    the rules after a run at a scratch directory, since the column
+    layout was settled then), `TestScriptCheck_refusals` (a syntax error,
+    a case not in the script, `--target`, `--expand` alone),
+    `TestHostScript_cases` (`--case`, SCRIPTCASES, and `--rerun` of a
+    first run's capture), `TestScript_cases` (`--script-case` at govax's
+    console), and the refusal of `--script-from` without `--script`.
+    Deliberate breaks (the choice ignored, the echo check silenced)
+    failed the tests expected.
+
 ## Where things stand
 
-- Part B is settled (2026-12-13). Subtasks 2 to 5 are done; next is
-  subtask 6, the command line and the lint. Subtask 6 owes the command
-  line's `--case`, `--from`, and `--rerun` (over `Script.Select` and
-  `PassedCases`) and the case counts on SCRIPTEND's line
-  (`CaseCounts`). The author's own simh connection (Phase 177) shuts VMS down
+- Part B is settled (2026-12-13). Subtasks 2 to 6 are done; next is
+  subtask 7, the built-in library, with `--check --library` (moved from
+  subtask 6). The author's own simh connection (Phase 177) shuts VMS down
   fully at each run's end unless the author would rather it didn't.
 - Candidates noted, not planned: a telnet client inside govax (a host
   `telnet` serves meanwhile); the operating system's keychain for

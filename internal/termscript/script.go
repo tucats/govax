@@ -305,6 +305,9 @@ type Script struct {
 	cases    []*span // the CASE blocks, in order (cases.go)
 	setup    *span   // the SETUP block, or nil
 	recover  *span   // the RECOVER block, or nil (flow.go)
+
+	warnings   []Warning       // what the lint found (lint.go)
+	procedures []ProcedureInfo // the procedures it can call
 	selected []bool  // which cases run, by index; nil for all (Select)
 }
 

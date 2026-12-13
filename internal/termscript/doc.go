@@ -240,4 +240,16 @@
 // statement and a TYPE for each line, labelled "12.n". On a Terminal that
 // knows, the statement and each line wait for the session to read first,
 // for the same reason SYNC does.
+//
+// # The lint
+//
+// ParseWith also looks over what it has loaded (lint.go, Decision 13),
+// for `govax script --check`: a wait whose text the echo of the keys
+// typed since the last wait holds, a line TYPE types too wide for the
+// screen (as SET SIZE leaves it), and a procedure the main script defines
+// and never calls. Script.Warnings has what it found, each with its
+// label; Script.Procedures lists what the script can call, with the first
+// line of the comment above each PROCEDURE line. A warning doesn't stop a
+// run. To add a check, add a case to lint's walk over the expanded list
+// and a line to TestLint.
 package termscript

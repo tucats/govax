@@ -209,6 +209,47 @@ func TestScript_refusals(t *testing.T) {
 	scriptOptions.file, scriptOptions.output = "", "x.out"
 
 	check(nil, "govax: --script-output is for --script: give --script too")
+
+	scriptOptions.output, scriptOptions.choice.from = "", "A01"
+
+	check(nil, "govax: --script-case, --script-from, and --script-rerun are for --script: give --script too")
+}
+
+// TestScript_cases: --script-case runs the case chosen, the other noted
+// as skipped and its command never typed, and SCRIPTEND is followed by
+// the cases' counts (docs/planning/PHASE-176 - script language.md,
+// subtask 6).
+func TestScript_cases(t *testing.T) {
+	path, _ := withScript(t, `WAIT INPUT TIMEOUT 60
+CASE A
+    TYPE "WRITE SYS$OUTPUT ""AAA"""
+    WAIT INPUT
+END CASE
+CASE B
+    TYPE "WRITE SYS$OUTPUT ""BBB"""
+    WAIT INPUT
+END CASE
+TYPE "LOGOUT"
+WAIT END
+`, "")
+
+	scriptOptions.choice.cases = "b"
+
+	var buf bytes.Buffer
+
+	if err := run(nil, 0, 0, &buf, nil, nil); err != nil {
+		t.Fatalf("run: %v\n%s", err, buf.String())
+	}
+
+	want := "%GOVAX-I-SCRIPTEND, script " + path + " ended, 0 failures\n-GOVAX-I-SCRIPTCASES, 2 cases: 1 passed, 1 skipped\n"
+	if buf.String() != want {
+		t.Errorf("the operator saw:\n%q\nwant:\n%q", buf.String(), want)
+	}
+
+	capture := readCapture(t, strings.TrimSuffix(path, ".script")+".out")
+	if !strings.Contains(capture, "| BBB\n") || strings.Contains(capture, "AAA") || !strings.Contains(capture, "# 2 CASE A skipped\n") {
+		t.Errorf("capture:\n%s", capture)
+	}
 }
 
 // TestDefaultCaptureName: the script's type is replaced by .out, or .out

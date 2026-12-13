@@ -293,6 +293,9 @@ var grammar = []cli.Option{
 	headlessOption,
 	scriptOption,
 	scriptOutputOption,
+	scriptCaseOption,
+	scriptFromOption,
+	scriptRerunOption,
 	{
 		LongName:             "system-file",
 		Description:          "The system volume's container, or none (default govax-system.dsk in the profile's root)",

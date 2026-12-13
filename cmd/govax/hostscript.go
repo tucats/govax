@@ -29,6 +29,12 @@ import (
 // hostScriptOptions are the script subcommand's options.
 var hostScriptOptions struct {
 	command, output string
+	choice          caseChoice
+
+	// --check and what it shows (scriptcheck.go), and --target, what IF
+	// TARGET tests there.
+	check, expand, procedures bool
+	target                    string
 }
 
 // hostScriptGrammar is the script subcommand's own options.
@@ -55,6 +61,80 @@ var hostScriptGrammar = []cli.Option{
 			return nil
 		},
 	},
+	{
+		LongName:             "case",
+		Description:          "Run only these cases: ids and ranges, such as R01,R07,P01-P03",
+		ParameterDescription: "cases",
+		OptionType:           cli.StringType,
+		Action: func(c *cli.Context) error {
+			hostScriptOptions.choice.cases, _ = c.String("case")
+
+			return nil
+		},
+	},
+	{
+		LongName:             "from",
+		Description:          "Run the script's cases from this one on",
+		ParameterDescription: "case",
+		OptionType:           cli.StringType,
+		Action: func(c *cli.Context) error {
+			hostScriptOptions.choice.from, _ = c.String("from")
+
+			return nil
+		},
+	},
+	{
+		LongName:             "rerun",
+		Description:          "Run the cases this earlier capture doesn't record as passed",
+		ParameterDescription: "capture",
+		OptionType:           cli.StringType,
+		Action: func(c *cli.Context) error {
+			hostScriptOptions.choice.rerun, _ = c.String("rerun")
+
+			return nil
+		},
+	},
+	{
+		LongName:    "check",
+		Description: "Check the script without running it: its syntax, and what may go wrong",
+		OptionType:  cli.BooleanType,
+		Action: func(*cli.Context) error {
+			hostScriptOptions.check = true
+
+			return nil
+		},
+	},
+	{
+		LongName:    "expand",
+		Description: "With --check, show every statement the script can run, procedures and loops expanded",
+		OptionType:  cli.BooleanType,
+		Action: func(*cli.Context) error {
+			hostScriptOptions.expand = true
+
+			return nil
+		},
+	},
+	{
+		LongName:    "procedures",
+		Description: "With --check, list the procedures the script can call",
+		OptionType:  cli.BooleanType,
+		Action: func(*cli.Context) error {
+			hostScriptOptions.procedures = true
+
+			return nil
+		},
+	},
+	{
+		LongName:             "target",
+		Description:          "With --check, what IF TARGET tests: GOVAX or VMS (the default)",
+		ParameterDescription: "target",
+		OptionType:           cli.StringType,
+		Action: func(c *cli.Context) error {
+			hostScriptOptions.target, _ = c.String("target")
+
+			return nil
+		},
+	},
 }
 
 // hostScriptCmd is the script subcommand's action.
@@ -70,6 +150,10 @@ func runHostScript(params []string, hostOut io.Writer) error {
 	switch {
 	case len(params) != 1:
 		return errors.New("script: expected one script file")
+	case hostScriptOptions.check:
+		return checkScript(params[0], hostOut)
+	case hostScriptOptions.expand || hostScriptOptions.procedures || hostScriptOptions.target != "":
+		return errors.New("script: --expand, --procedures, and --target are for --check")
 	case hostScriptOptions.command == "":
 		return errors.New("script: --command is required: the host program to run")
 	case runtime.GOOS == "windows":
@@ -78,7 +162,7 @@ func runHostScript(params []string, hostOut io.Writer) error {
 
 	// A host program is taken to be a real VMS (IF TARGET VMS) until
 	// Phase 177's connections say how VMS is reached.
-	r, err := loadScript(params[0], hostScriptOptions.output, termscript.TargetVMS, hostOut)
+	r, err := loadScript(params[0], hostScriptOptions.output, termscript.TargetVMS, hostScriptOptions.choice, hostOut)
 	if err != nil {
 		return err
 	}
