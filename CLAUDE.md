@@ -398,7 +398,7 @@ this is the map.
   `corevms.ScriptTerminal` is a govax line's, whose WAIT INPUT is a read armed,
   output drained, and the system idle; `HostTerminal` is a host program's on a
   pseudo-terminal, for `govax script --command`); `SET KEYNAMES EDT` lets KEY
-  name EDT's keypad functions (`edtkeys.go`, Phase 170). Imports only vtscreen and hostpty. `govax --script`
+  name EDT's keypad functions (`edtkeys.go`, Phase 170). Imports only vtscreen and hostpty (and embedzip, for the built-in script library, `library/*.inc`, Phase 176). `govax --script`
   (`cmd/govax/script.go`) and multitest drive it; examples in `testdata/script165`.
 
 **Configuration.** Settings come from `tucats/gopackages`' `app-cli/settings`

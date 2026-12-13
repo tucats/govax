@@ -33,8 +33,8 @@ var hostScriptOptions struct {
 
 	// --check and what it shows (scriptcheck.go), and --target, what IF
 	// TARGET tests there.
-	check, expand, procedures bool
-	target                    string
+	check, expand, procedures, library bool
+	target                             string
 }
 
 // hostScriptGrammar is the script subcommand's own options.
@@ -125,6 +125,16 @@ var hostScriptGrammar = []cli.Option{
 		},
 	},
 	{
+		LongName:    "library",
+		Description: "With --check, list govax's built-in script library, or show one of its files",
+		OptionType:  cli.BooleanType,
+		Action: func(*cli.Context) error {
+			hostScriptOptions.library = true
+
+			return nil
+		},
+	},
+	{
 		LongName:             "target",
 		Description:          "With --check, what IF TARGET tests: GOVAX or VMS (the default)",
 		ParameterDescription: "target",
@@ -148,6 +158,10 @@ func hostScriptCmd(c *cli.Context) error {
 // message has been shown, for exit status 1.
 func runHostScript(params []string, hostOut io.Writer) error {
 	switch {
+	case hostScriptOptions.library && !hostScriptOptions.check:
+		return errors.New("script: --library is for --check")
+	case hostScriptOptions.library:
+		return checkLibrary(params, hostOut)
 	case len(params) != 1:
 		return errors.New("script: expected one script file")
 	case hostScriptOptions.check:

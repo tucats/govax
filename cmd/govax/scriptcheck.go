@@ -22,7 +22,8 @@ import (
 // --procedures lists what the script can call, with the first line of
 // each one's comment. --target says what IF TARGET tests (VMS unless it
 // says GOVAX), and --case, --from, and --rerun are checked against the
-// script's cases.
+// script's cases. --library, with no script named, lists the built-in
+// library's files and procedures, or, with a file named, writes it.
 
 // checkScript is --check, reporting to hostOut.
 func checkScript(name string, hostOut io.Writer) error {
@@ -93,4 +94,65 @@ func writeProcedures(w io.Writer, procs []termscript.ProcedureInfo) {
 			fmt.Fprintf(w, "    %s\n", p.Summary)
 		}
 	}
+}
+
+// checkLibrary is --check --library (Decision 10). With no file named it
+// lists govax's built-in script library: each file, the first line of its
+// comment, and its procedures as --procedures shows them. With a file
+// named (dcl.inc) it writes the file's text, to read or to copy out and
+// adapt: a copy beside a script is the one its INCLUDE reads.
+func checkLibrary(params []string, hostOut io.Writer) error {
+	switch {
+	case len(params) > 1:
+		return errors.New("script: --library shows one file of the library at a time")
+	case hostScriptOptions.expand || hostScriptOptions.procedures || hostScriptOptions.target != "" ||
+		hostScriptOptions.choice.given():
+		return errors.New("script: --library is used with --check alone")
+	case len(params) == 1:
+		src, ok := termscript.LibraryFile(params[0])
+		if !ok {
+			return fmt.Errorf("script: %s isn't in the library, which has %s", params[0],
+				strings.Join(termscript.LibraryFiles(), ", "))
+		}
+
+		_, err := io.WriteString(hostOut, src)
+
+		return err
+	}
+
+	for i, name := range termscript.LibraryFiles() {
+		// Each file is loaded as a script that includes it, which checks
+		// it as a run would and lists its procedures. The Includer finds
+		// nothing, so that the library's own file is read, never one of
+		// the same name in the current directory.
+		sc, err := termscript.ParseWith("library", fmt.Sprintf("INCLUDE %q\n", name),
+			termscript.LoadOptions{Include: noIncludes})
+		if err != nil {
+			return fmt.Errorf("script: the library's %s doesn't load: %w", name, err)
+		}
+
+		if i > 0 {
+			fmt.Fprintln(hostOut)
+		}
+
+		src, _ := termscript.LibraryFile(name)
+		fmt.Fprintln(hostOut, firstComment(src))
+		writeProcedures(hostOut, sc.Procedures())
+	}
+
+	return nil
+}
+
+// firstComment is the text of a file's first line, a comment, without
+// its "!".
+func firstComment(src string) string {
+	line, _, _ := strings.Cut(src, "\n")
+
+	return strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "!"))
+}
+
+// noIncludes is an Includer that finds no file, leaving every INCLUDE to
+// the built-in library.
+func noIncludes(name, _ string) (string, string, error) {
+	return "", "", fmt.Errorf("the included file %s can't be read", name)
 }

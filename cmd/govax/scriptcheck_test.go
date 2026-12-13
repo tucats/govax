@@ -2,11 +2,14 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/tucats/govax/internal/termscript"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -51,7 +54,7 @@ func withCheck(t *testing.T, text string, set func()) (string, *bytes.Buffer) {
 	// What an earlier call in the same test set is cleared.
 	hostScriptOptions.choice, hostScriptOptions.target = caseChoice{}, ""
 	hostScriptOptions.expand, hostScriptOptions.procedures = false, false
-	hostScriptOptions.check = true
+	hostScriptOptions.check, hostScriptOptions.library = true, false
 
 	set()
 
@@ -227,4 +230,102 @@ func TestHostScript_cases(t *testing.T) {
 	if c := readCapture(t, capture); !strings.Contains(c, "# 7 CASE B skipped\n") || !strings.Contains(c, "# 6 END CASE A passed\n") {
 		t.Errorf("capture:\n%s", c)
 	}
+}
+
+// TestScriptCheck_library: --check --library lists each file of the
+// library, its first comment line, and its procedures as --procedures
+// shows them, never a file of the same name in the current directory;
+// with a file named, it writes the file. The refusals: more than one
+// file, one not in the library, --library without --check or with
+// another of --check's options.
+func TestScriptCheck_library(t *testing.T) {
+	t.Chdir(t.TempDir())
+
+	if err := os.WriteFile("dcl.inc", []byte("PROCEDURE MINE\nEND PROCEDURE\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	withCheck(t, "", func() { hostScriptOptions.library = true })
+
+	var buf bytes.Buffer
+	if err := runHostScript(nil, &buf); err != nil {
+		t.Fatal(err)
+	}
+
+	// The listing, from the files' own text: the first line without its
+	// "!", then each PROCEDURE line's words, by name, with its line.
+	var want strings.Builder
+
+	for i, name := range termscript.LibraryFiles() {
+		src, _ := termscript.LibraryFile(name)
+		lines := strings.Split(src, "\n")
+
+		if i > 0 {
+			want.WriteString("\n")
+		}
+
+		want.WriteString(strings.TrimPrefix(lines[0], "! ") + "\n")
+
+		var procs []string
+
+		for n, line := range lines {
+			if header, ok := strings.CutPrefix(line, "PROCEDURE "); ok {
+				summary := strings.TrimPrefix(lines[n-findCommentStart(lines, n)], "! ")
+				procs = append(procs, fmt.Sprintf("%s  (line %d of library:%s)\n    %s\n", header, n+1, name, summary))
+			}
+		}
+
+		slices.Sort(procs)
+		want.WriteString(strings.Join(procs, ""))
+	}
+
+	if buf.String() != want.String() {
+		t.Errorf("--library wrote:\n%s\nwant:\n%s", buf.String(), want.String())
+	}
+
+	if strings.Contains(buf.String(), "MINE") {
+		t.Error("--library listed the current directory's dcl.inc")
+	}
+
+	buf.Reset()
+
+	if err := runHostScript([]string{"EDT.INC"}, &buf); err != nil {
+		t.Fatal(err)
+	}
+
+	if src, _ := termscript.LibraryFile("edt.inc"); buf.String() != src {
+		t.Errorf("--library EDT.INC wrote:\n%s", buf.String())
+	}
+
+	for _, c := range []struct {
+		params []string
+		set    func()
+		want   string
+	}{
+		{[]string{"dcl.inc", "edt.inc"}, func() {}, "script: --library shows one file of the library at a time"},
+		{[]string{"vms.inc"}, func() {}, "script: vms.inc isn't in the library, which has dcl.inc, edt.inc, utility.inc"},
+		{nil, func() { hostScriptOptions.check = false }, "script: --library is for --check"},
+		{nil, func() { hostScriptOptions.expand = true }, "script: --library is used with --check alone"},
+		{nil, func() { hostScriptOptions.choice.cases = "A01" }, "script: --library is used with --check alone"},
+	} {
+		withCheck(t, "", func() {
+			hostScriptOptions.library = true
+			c.set()
+		})
+
+		if err := runHostScript(c.params, &bytes.Buffer{}); err == nil || err.Error() != c.want {
+			t.Errorf("%v: %v, want %q", c.params, err, c.want)
+		}
+	}
+}
+
+// findCommentStart returns how many lines above line n its comment's
+// first line is: the comment is the run of "!" lines just above it.
+func findCommentStart(lines []string, n int) int {
+	k := 0
+	for n-k-1 >= 0 && strings.HasPrefix(lines[n-k-1], "!") {
+		k++
+	}
+
+	return k
 }

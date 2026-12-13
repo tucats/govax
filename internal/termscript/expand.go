@@ -53,7 +53,8 @@ type Includer func(name, from string) (file, src string, err error)
 // LoadOptions are ParseWith's settings.
 type LoadOptions struct {
 	// Include reads included files; nil means HostIncluder, files on the
-	// host beside the file that includes them.
+	// host beside the file that includes them. A file it can't read is
+	// looked for in the built-in library after it (library.go).
 	Include Includer
 
 	// Target is TargetGovax, TargetVMS, or "" when the run doesn't say;
@@ -352,7 +353,7 @@ func (x *expander) include(ln srcLine, toks []lexeme) error {
 		return errAt(ln, "INCLUDE needs a file's name in quotes, and nothing after it")
 	}
 
-	file, src, err := x.opts.Include(toks[1].text, ln.file)
+	file, src, err := x.readInclude(toks[1].text, ln.file)
 	if err != nil {
 		return errAt(ln, "%v", err)
 	}

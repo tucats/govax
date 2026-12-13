@@ -4,7 +4,8 @@
 // (docs/planning/PHASE-165 - terminal scripts.md).
 //
 // It knows nothing of the console, of corevms, or of the machine: it
-// imports only vtscreen and hostpty, both leaves. cmd/govax (the --script
+// imports only vtscreen and hostpty, both leaves, and, in a release
+// build, embedzip, for its built-in library. cmd/govax (the --script
 // option) and internal/multitest (Go tests) give it a session to drive,
 // and HostTerminal is a host program on a pseudo-terminal (the script
 // subcommand).
@@ -252,4 +253,22 @@
 // line of the comment above each PROCEDURE line. A warning doesn't stop a
 // run. To add a check, add a case to lint's walk over the expanded list
 // and a line to TestLint.
+//
+// # The built-in library
+//
+// library/*.inc (library.go, Decisions 5 and 10) are procedures for the
+// steps nearly every script takes, shipped in govax: dcl.inc's DCL,
+// DCL_STATUS, DCL_FILE, and DCL_INTERRUPT; edt.inc's EDT_LINE,
+// EDT_CHANGE, and EDT_KEYS; utility.inc's UTILITY. Each synchronizes
+// with SYNC, so one script runs on govax and on VMS. An INCLUDE looks
+// for its file with the Includer first and in the library after it
+// (readInclude), so a copy of a library file beside a script is the one
+// it reads; a file from the library is named "library:dcl.inc", and an
+// INCLUDE in one looks only in the library. The files are embedded by
+// the repository's rule (embed_files.go, embed_zip.go, and an entry in
+// embedzip/gen's targets), and `govax script --check --library` lists
+// them or writes one out. Each procedure's comment says what it is for,
+// what it waits for and why, and gives an example: the first line,
+// which --procedures shows, starts with the procedure's name.
+// TestLibraryProcedures holds the files to that.
 package termscript

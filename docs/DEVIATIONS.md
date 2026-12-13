@@ -4135,3 +4135,22 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     The rule for such values is unknown; a probe of more values would show it.
   - **exit has no streams to flush.** govax's DECC$SHR has no stdio streams or
     vfork, so DECC$EXIT goes straight to SYS$EXIT after mapping the status.
+
+### [Phase 176] DCL's prompt and an output line's carriage return at a terminal
+
+- **Where**: the terminal driver's prompt and record output (`internal/corevms`'s
+  terminal writes, `internal/ttline`); found by `internal/termscript`'s built-in
+  library (`library/dcl.inc`), whose DCL procedure waits for `"<NUL>$ "`. The
+  phase is `docs/planning/PHASE-176 - script language.md`, subtask 7.
+- **What**: in every VMS session govax's probes recorded (`testdata/*/vax/*.raw`),
+  DCL's prompt reaches the terminal as `\r\0$ ` (after the CR LF ending the line
+  before), and a line of a command's output starts with a CR: `MK\r\n\rENDMARK\r\n\r\0$ `.
+  govax writes `$ ` after the CR LF, with no CR or NUL, and starts an output line
+  with no CR. On a terminal that knows when DCL reads (govax's `--script`,
+  multitest) nothing depends on it, since SYNC there waits for the read. On one
+  that doesn't (a host program reaching govax over SSH, Phase 177's connections),
+  dcl.inc's `"<NUL>$ "` would never be met on govax. The fix (the prompt's
+  NUL fill and the records' leading CR as VMS's driver writes them) changes the
+  bytes every console oracle compares, so it is deferred to a phase that can
+  take that on, at the latest Phase 177, before a script reaches govax blind.
+  Ctrl/T's redisplay (Phase 162's entry) is the same NUL.

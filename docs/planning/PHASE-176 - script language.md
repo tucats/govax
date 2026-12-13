@@ -576,7 +576,7 @@ before it starts, not failed partway.
    13; the selection options on `--script` and `script --command`; the
    new reasons for SCRIPTSYNTAX and the case counts in SCRIPTEND (the
    style guide's "Message texts"). Tests in cmd/govax.
-7. **The built-in library** (Decision 10): `dcl.inc`, `edt.inc`,
+7. **The built-in library** (Decision 10; `termscript/library.go`, `library/*.inc`; done 2026-12-13): `dcl.inc`, `edt.inc`,
    `utility.inc`, embedded, each procedure commented as Decision 5
    says. Each procedure is checked against the scripts whose idiom it
    replaces (A.3, A.4); in particular, whether `<NUL>$ ` is as good as
@@ -1167,12 +1167,79 @@ connection.
     console), and the refusal of `--script-from` without `--script`.
     Deliberate breaks (the choice ignored, the echo check silenced)
     failed the tests expected.
+- Subtask 7, the built-in library (done 2026-12-13):
+  - `internal/termscript/library/dcl.inc` (DCL, DCL_STATUS, DCL_FILE,
+    DCL_INTERRUPT), `edt.inc` (EDT_LINE, EDT_CHANGE, EDT_KEYS), and
+    `utility.inc` (UTILITY), embedded by the repository's rule
+    (`embed_files.go`, `embed_zip.go`, embedzip/gen's target
+    `termscript.Library`). Each procedure's comment opens with its name
+    and what it does (the line `--procedures` shows), then what it waits
+    for and why, its parameters, and an example.
+  - An INCLUDE looks with the Includer first, then in the library
+    (`readInclude`), so a copy beside a script wins; a library file is
+    named `library:dcl.inc` in labels' chains and messages, and an
+    INCLUDE inside one looks only in the library. A library name is
+    matched without regard to case (`INCLUDE "DCL.INC"`).
+  - `govax script --check --library` lists each file's first line and
+    its procedures as `--procedures` does (the files read from the
+    library even when the current directory has one of the same name);
+    `--check --library dcl.inc` writes the file out to read or adapt.
+    `--library` without `--check`, with another of `--check`'s options,
+    or with more than one file named is refused.
+  - **`<NUL>$ ` against MK and ENDMARK**, from the VMS records
+    (`testdata/*/vax/*.raw`): VMS writes DCL's prompt as `\r\0$ ` after
+    the CR LF ending the line before. 4,188 `$ ` follow a NUL, all
+    prompts; every `$ ` without one is output or an echo (ttprobe's
+    notes aside): a CREATE's typed lines, a procedure TYPEd, a batch log,
+    a program's output. All 855 of the records' ENDMARK lines are
+    followed by the prompt with its NUL. So `"<NUL>$ "` ends a
+    DCL step where MK and ENDMARK did, without the extra command, and
+    `"$ "` alone would not: `TestLibraryDCLBlind` plays a TYPE of a
+    procedure on a blind Terminal both ways. Settled by the records;
+    unconfirmed: whether a prompt SET PROMPT gave, or the one after
+    Ctrl/Y's `*INTERRUPT*`, has the NUL (no record holds either), both
+    noted in dcl.inc for Phase 177's probe.
+  - **govax's prompt has no NUL** (found by running the library at
+    govax's console): govax writes `$ ` with no CR or NUL, and an output
+    line with no leading CR, where VMS's lines begin with CR. Nothing
+    depends on it while SYNC waits for the read, but a blind terminal
+    reaching govax (SSH, Phase 177) would never meet `"<NUL>$ "`. Logged
+    in DEVIATIONS.md ("[Phase 176] DCL's prompt and an output line's
+    carriage return"), deferred: the fix changes every console oracle's
+    bytes. Phase 177 must settle it before a script reaches govax blind.
+  - Checked against the idioms (A.3, A.4): DCL is `TYPE x` / `WAIT
+    "<NUL>$ "` and ttprobe's `do()`; DCL_STATUS is `status()` (SHOW
+    SYMBOL $STATUS, as probelib had it); DCL_FILE is `text_file()`, a
+    line typed each time CREATE reads (SYNC QUIET 1, so a second a line
+    on VMS, where text_file slept 2 seconds in all; TYPE FILE is the way
+    for a long file); EDT_LINE and EDT_CHANGE are the `<CR>*` and
+    `<CR>C*` idioms, with Phase 166's reason for the CR; EDT_KEYS is KEY,
+    WAIT QUIET 1, SCREEN, with QUIET given for a slow step; UTILITY is
+    `sm()` without its nudge, which a script writes out with `WAIT …
+    ELSE KEY RETURN`. DCL_INTERRUPT (Ctrl/Y and the prompt) is
+    Decision 8's DCL recovery, not in Decision 5's table.
+  - Choices: PROMPT is a qualifier on each dcl.inc procedure, for a
+    script that ran SET PROMPT (whose own echo would meet the new
+    prompt, which the lint caught in my first example). EDT has no
+    start or exit procedure: `EDT_LINE "EDIT/EDT X"` starts it, and
+    `DCL "EXIT"` leaves it, since what follows is each one's prompt.
+  - Tests: termscript's `TestLibraryFiles`, `TestLibraryProcedures`
+    (each file's procedures, comments, examples, and no warnings),
+    `TestLibraryExpansion` (every procedure's call, worked by hand),
+    `TestLibraryOverride`, `TestLibraryDCLBlind`, `TestLibraryDCLKnowing`
+    (the same capture on both kinds of Terminal), `TestLibraryDCLFile`;
+    cmd/govax's `TestScriptCheck_library`. Deliberate breaks (no
+    fallback to the library; DCL's prompt `"$ "`) failed the tests
+    expected. A script of four cases using dcl.inc and edt.inc ran at
+    govax's console with every case passed (a scratch HOME), and a
+    `govax_zip` build lists the library from its archive.
 
 ## Where things stand
 
-- Part B is settled (2026-12-13). Subtasks 2 to 6 are done; next is
-  subtask 7, the built-in library, with `--check --library` (moved from
-  subtask 6). The author's own simh connection (Phase 177) shuts VMS down
+- Part B is settled (2026-12-13). Subtasks 2 to 7 are done; next is
+  subtask 8, scripts as tests. Phase 177 inherits the deviation
+  subtask 7 found (govax's DCL prompt has no NUL) and two unconfirmed
+  prompts for its probe (after SET PROMPT, after Ctrl/Y). The author's own simh connection (Phase 177) shuts VMS down
   fully at each run's end unless the author would rather it didn't.
 - Candidates noted, not planned: a telnet client inside govax (a host
   `telnet` serves meanwhile); the operating system's keychain for
