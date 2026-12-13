@@ -1595,10 +1595,45 @@ B.13.
 ## Where things stand
 
 - **Next, subtask 13:** the documentation.
-- **A follow-up:** DECC$EXIT returns rather than ending the image
-  (subtask 11). Ending it means calling SYS$EXIT from the library, which
-  is linked /NOSYSLIB; and DEC C's mapping of exit's status (0 to
-  SS$_NORMAL) is to be confirmed.
+- **A follow-up: DECC$EXIT** returns rather than ending the image
+  (subtask 11). The author's notes (2026-12-13, from a secondary
+  summary, not a DIGITAL manual) give the framework for it. In order,
+  exit(status):
+  1. runs the routines atexit() registered, last first;
+  2. flushes and closes the C streams and files, and deletes tmpfile()'s
+     files;
+  3. in a vfork() child, goes back to the parent's context instead of
+     ending;
+  4. turns status into a condition value;
+  5. calls SYS$EXIT with it, which runs the $DCLEXH handlers and ends
+     the image.
+
+  govax's DECC$SHR has none of atexit, the streams, or vfork yet (their
+  entries signal NOTIMPL), so steps 4 and 5 are what exit needs now.
+  - **Calling SYS$EXIT** works under /NOSYSLIB on govax: LINK resolves
+    a name the options leave undefined from govax's own tables, which
+    hold the P1 vector's addresses, as MTH_SIGNAL's call of LIB$SIGNAL
+    already links. A trial `CALLS #1,G^SYS$EXIT` in DEC_CRTL.MAR built
+    and passed `TestSystemDECCSHR` (reverted, pending the mapping).
+    VMS's LINK wouldn't resolve it with /NOSYSLIB: its map of TB175
+    takes SYS$P1_VECTOR from STARLET.OLB. Naming that module in
+    DECC$SHR.OPT would keep the sources buildable by VMS's rules;
+    whether govax's LINK takes STARLET/INCLUDE=SYS$P1_VECTOR is to be
+    checked.
+  - **The status mapping** in the author's notes:
+    - 0 or EXIT_SUCCESS is SS$_NORMAL;
+    - EXIT_FAILURE is `%X10000002`, an error with its message
+      inhibited;
+    - a value over 255 is passed through as a condition value;
+    - 1 to 255 are C$_EXIT1 to C$_EXIT255 (DEC C's POSIX exit).
+
+    VMS 7.1's DECC$SHR defines no C$_EXITn: its 103 absolute symbols are
+    the errno and signal conditions. Its vector has DECC$__POSIX_EXIT
+    beside DECC$EXIT, so the C$_EXITn form may be that entry's alone.
+    Which value EXIT_FAILURE has, and what DECC$EXIT does with 1 to 255,
+    can be settled by a black-box probe on the simh VAX: a MACRO program
+    that calls VMS's DECC$EXIT (and DECC$__POSIX_EXIT) with 0, 1, 2,
+    255, 256, and `%X10000002`, each in its own run, and shows $STATUS.
 - **For subtask 14, or later:** the four FORRTL goldens hold absolute
   addresses inside FORRTL and the libraries ahead of it, so they were
   rewritten again in subtask 12. Masking them by image and offset, as
