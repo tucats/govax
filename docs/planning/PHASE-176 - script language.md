@@ -557,7 +557,7 @@ before it starts, not failed partway.
    `Parse(name, src)`, an include resolver the tests can give, and the
    errors with their chains. Tests: expansion worked by hand for each
    construct, nesting, recursion refused, every error with its chain.
-3. **Cases and selection.** `CASE`, `SETUP`, outcomes, `Result`'s cases,
+3. **Cases and selection** (`termscript/cases.go`; done 2026-12-13). `CASE`, `SETUP`, outcomes, `Result`'s cases,
    SCRIPTEND's counts, the capture's lines for a case (Decision 12),
    `--case`, `--from`, `--rerun` (reading a capture's outcomes), and
    multitest's selection. The EDT oracles' splitting taught both forms.
@@ -857,10 +857,105 @@ connection.
     passes under the race detector; the whole suite passes (110
     packages), the EDT oracles and milestone among them.
 
+- **Subtask 3, cases and selection** (`termscript/cases.go`).
+  - `CASE id ["title"] … END CASE` and `SETUP … END SETUP` are blocks the
+    expander keeps: each is a statement for its first line and one for
+    its END, sharing a `span`, in the flat list Run takes. Run's loop is
+    now `runner` (cases.go): it passes over SETUP where it stands and
+    runs it before the first case that runs, notes a case not selected
+    as skipped, and decides what follows a failure in a case.
+  - `Script.Select(Selection)` chooses the cases: `Cases` ("R01,R07,
+    P01-P03"), `From`, and `Passed` (the cases an earlier run passed,
+    which `PassedCases` reads from its capture: `--rerun`). multitest's
+    `RunScriptWith`, on System and Line, takes a Selection. `Result.Cases`
+    lists every case with its outcome; the capture ends with
+    `CaseCounts`' line after the usual end.
+  - `SET TRACE CALLS` and `SET TRACE STATEMENTS` (Decision 12, left from
+    subtask 2).
+  - The EDT oracles' splitting (`edt166Split`, `edt169Shots`) reads a
+    case's start in both forms through `caseStart`, and their statement
+    patterns take a label with dots (`40.3`), for subtask 9's rewrite.
+  - Choices the decisions left open:
+    1. A case's id is letters, digits, `_`, and `$`, any of them first
+       (`V3A`, `01`); `-` and `,` are kept for selecting. It is
+       case-blind and written in capitals in the capture. The title is
+       optional.
+    2. A case id used twice is an error when loading, not a lint warning
+       as Decision 13 listed it: `--case` and `--rerun` name cases by id,
+       so two cases of one id would make either ambiguous.
+    3. A CASE may come from a procedure, FOR, REPEAT, or IF, so one
+       procedure makes a family of cases (A.4's templates: `CASE
+       V<$n>A`). A case can't hold another, nor stand in SETUP, checked
+       in the text (checkBlocks) and again as calls are expanded.
+    4. SETUP is at most one, in the main script outside every block, and
+       before the first CASE, so a reader meets it first. Its statements
+       may call procedures that make no case. It runs just before the
+       first case that runs (after any skipped cases' lines), once, and
+       not at all when no case runs. A failure in it is a failure outside
+       a case: under SET FAILURE STOP the script ends.
+    5. Besides Decision 6's four outcomes, a case the run never reached
+       (the script stopped, or EXIT ended it, first) is **not run**.
+       `--rerun` runs it, since it didn't pass.
+    6. A failure in a case under SET FAILURE STOP ends the case; its END
+       is noted with the outcome, then the keyboard is handed to the
+       operator (an INTERACT's, Ctrl/\ handing it back), and with no one
+       at a keyboard the script stops: Decision 8's order without
+       RECOVER, which subtask 4 puts first. Under SET FAILURE CONTINUE
+       the case goes on to its end, failed, with no hand-over. EXIT in a
+       case ends it with its outcome so far; the operator's stop fails
+       it. SET FAILURE stays one setting for the whole script, as before.
+    7. A Selection's parts each narrow it (a case runs when it meets them
+       all). A range runs in the script's order; an id that isn't in the
+       script, a range that runs backwards, or an empty item is an error,
+       and the last selection stands. A passed id the script doesn't have
+       is ignored.
+    8. The capture's lines: `# 12 CASE R01 "title"`, `# 20 END CASE R01
+       passed` (the END line's label, whatever line ended the case), `#
+       12 CASE R01 "title" skipped`, and for a hand-over `# case R01
+       failed: the keyboard is handed to the operator` or `# case R01
+       failed with no operator at a keyboard to put things right, so the
+       script stops`. The counts (`# 5 cases: 3 passed, 1 failed, 1
+       skipped`, only the outcomes some case had) follow the end line,
+       and only in a script with cases, so every existing capture is
+       unchanged.
+    9. Under SET TRACE CALLS a statement from a procedure (its label has
+       a dot) isn't noted; a call inside a procedure is one of its
+       statements, so it isn't either. Its failures and the cases' lines
+       are noted as ever.
+    10. A NOTE that isn't `NOTE "CASE …"` no longer starts a case in the
+        EDT oracles' splitting (before, any NOTE did). None of the EDT
+        probes' scripts has another kind.
+    11. The command line's options (`--case`, `--from`, `--rerun`) and
+        SCRIPTEND's counts are left to subtask 6, whose text lists the
+        selection options with the rest of the command line; this
+        subtask gives them `Select`, `PassedCases`, and `CaseCounts`.
+  - Tests (`cases_test.go`, 12 functions, on the fake Terminal and an
+    echoing fake DCL): the listing of SETUP, a case, and two cases a
+    procedure in a FOR makes, and `Cases`; 14 errors with their files,
+    lines, and reasons; a whole run's capture; a selected case (SETUP
+    after the skipped case's line) and none selected (no SETUP); a
+    failure with no operator (the script stops, the next case not run)
+    and with one at a keyboard (the hand-over, then the next case); SET
+    FAILURE CONTINUE in a case; a failure in SETUP; EXIT and the
+    operator's stop in a case; SET TRACE CALLS; Select's parts and
+    errors; `PassedCases` and a rerun that runs only the failed case;
+    and `CaseCounts`. multitest's `TestRunScriptCases` runs a chosen case
+    at the console, SETUP's symbol found by it and the other case's
+    command never typed. Every expected listing and capture was worked
+    out before the first run; two were wrong (each lacked the last
+    case's END CASE line, which the engine writes for every case that
+    runs) and were corrected. Deliberate breaks (selection ignored;
+    SETUP run where it stands; in multitest, the other case chosen) each
+    failed the tests expected. The EDT oracles and the milestone pass.
+
 ## Where things stand
 
-- Part B is settled (2026-12-13). Subtask 2 is done; next is subtask 3,
-  cases and selection. The author's own simh connection (Phase 177) shuts VMS down
+- Part B is settled (2026-12-13). Subtasks 2 and 3 are done; next is
+  subtask 4, run-time control flow (RECOVER goes first in
+  `afterFailure`, before the keyboard). Subtask 6 owes the command
+  line's `--case`, `--from`, and `--rerun` (over `Script.Select` and
+  `PassedCases`) and the case counts on SCRIPTEND's line
+  (`CaseCounts`). The author's own simh connection (Phase 177) shuts VMS down
   fully at each run's end unless the author would rather it didn't.
 - Candidates noted, not planned: a telnet client inside govax (a host
   `telnet` serves meanwhile); the operating system's keychain for

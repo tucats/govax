@@ -86,9 +86,9 @@ const (
 	vt102        = "SET TERMINAL EDIT: VMS used a VT102's insert and delete line, which the probe's VT100 hasn't (Decision 9)"
 )
 
-// edt169Statement matches a capture's statement line: its number, word,
+// edt169Statement matches a capture's statement line: its label, word,
 // and the rest.
-var edt169Statement = regexp.MustCompile(`^# (\d+) (TYPE|KEY|SEND|NOTE|SCREEN)\b ?(.*)$`)
+var edt169Statement = regexp.MustCompile(`^# ([\d.]+) (TYPE|KEY|SEND|NOTE|CASE|SCREEN)\b ?(.*)$`)
 
 // edt169Convert is a probe script with its keys typed, and its pictures
 // taken, when the terminal reads: each TYPE, KEY, SEND, SCREEN, and NOTE
@@ -136,12 +136,14 @@ func edt169Shots(capture string) (map[string][]edt169Shot, []string) {
 		if m := edt169Statement.FindStringSubmatch(line); m != nil {
 			inShot = false
 
-			switch m[2] {
-			case "NOTE":
-				id := strings.TrimPrefix(strings.Trim(m[3], `"`), "CASE ")
-				id, _, _ = strings.Cut(id, " ")
+			if id, ok := caseStart(m[2], m[3]); ok {
 				current = id
 				order = append(order, id)
+
+				continue
+			}
+
+			switch m[2] {
 			case "TYPE", "KEY", "SEND":
 				after = m[2] + " " + m[3]
 			}

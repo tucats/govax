@@ -178,10 +178,10 @@ func TestParseErrors(t *testing.T) {
 		{`KEY "abc"`, "KEY takes key names, not a string (use SEND for text)"},
 		{`SLEEP 1.`, `SLEEP needs a number, not "1."`},
 		{`CAPTURE`, "CAPTURE must be followed by OFF or ON"},
-		{`SET`, "SET must be followed by FAILURE, KEYDELAY, KEYNAMES, SIZE or TIMEOUT"},
+		{`SET`, "SET must be followed by FAILURE, KEYDELAY, KEYNAMES, SIZE, TIMEOUT or TRACE"},
 		{`SET FAILURE`, "SET FAILURE must be followed by CONTINUE or STOP"},
 		{`SET FAILURE MAYBE`, "SET FAILURE must be followed by CONTINUE or STOP"},
-		{`SET "x"`, "SET must be followed by FAILURE, KEYDELAY, KEYNAMES, SIZE or TIMEOUT"},
+		{`SET "x"`, "SET must be followed by FAILURE, KEYDELAY, KEYNAMES, SIZE, TIMEOUT or TRACE"},
 	}
 
 	for _, c := range cases {
@@ -227,7 +227,8 @@ func TestKeywords(t *testing.T) {
 	want := []string{
 		"CAPTURE OFF", "CAPTURE ON", "EXIT", "EXPECT", "EXPECT CURSOR", "EXPECT SCREEN",
 		"HANGUP", "INTERACT", "KEY", "NOTE", "PAUSE", "SAY", "SCREEN", "SEND", "SET FAILURE CONTINUE",
-		"SET FAILURE STOP", "SET KEYDELAY", "SET KEYNAMES EDT", "SET KEYNAMES VT100", "SET SIZE", "SET TIMEOUT", "SLEEP", "TYPE", "WAIT",
+		"SET FAILURE STOP", "SET KEYDELAY", "SET KEYNAMES EDT", "SET KEYNAMES VT100", "SET SIZE", "SET TIMEOUT",
+		"SET TRACE CALLS", "SET TRACE STATEMENTS", "SLEEP", "TYPE", "WAIT",
 		"WAIT END", "WAIT INPUT", "WAIT MATCH", "WAIT QUIET", "WAIT SCREEN",
 	}
 

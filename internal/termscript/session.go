@@ -130,6 +130,7 @@ func stmtLabel(st *Statement) string {
 type Result struct {
 	Script   string
 	Failures []Failure
+	Cases    []CaseResult     // the script's cases, in order, with their outcomes (cases.go)
 	Stopped  bool             // the operator stopped the script (also among the Failures)
 	Capture  string           // the capture's text
 	Output   []byte           // every byte the session sent
@@ -165,6 +166,14 @@ type Session struct {
 	timeout     time.Duration
 	keyDelay    time.Duration
 	failureStop bool
+
+	// traceCalls says the capture notes a call but not the statements of
+	// its procedure (SET TRACE CALLS).
+	traceCalls bool
+
+	// cases are the outcomes of the script's cases, filled in as Run
+	// reaches them.
+	cases []CaseResult
 
 	// edtKeyNames says KEY takes EDT's names for the keypad's functions
 	// (SET KEYNAMES EDT, edtkeys.go).
@@ -310,6 +319,10 @@ func (s *Session) begin(describe func() string) {
 // it out, and otherwise as the method describes itself.
 func (s *Session) noteStatement(n int, describe func() string) {
 	if s.stmt != nil {
+		if s.traceCalls && strings.Contains(s.stmt.Label, ".") {
+			return // a statement in a procedure, under SET TRACE CALLS
+		}
+
 		s.eventAt(n, stmtLabel(s.stmt)+" "+s.stmt.Text)
 	} else {
 		s.eventAt(n, describe())
@@ -931,6 +944,19 @@ func (s *Session) messageNotation(text string, show func(string)) error {
 func (s *Session) Interact(text string) error {
 	s.begin(func() string { return "INTERACT \"" + EncodeString([]byte(text)) + "\"" })
 
+	handed, err := s.interact(text, "")
+	if err == nil && !handed {
+		return s.fail("no operator at a keyboard to hand it to")
+	}
+
+	return err
+}
+
+// interact hands the keyboard to the operator, showing text, until they
+// hand it back. handing, if not "", is noted in the capture once they
+// have it. handed is false, with nothing done, when no one can take it;
+// the error is the operator's stop.
+func (s *Session) interact(text, handing string) (handed bool, err error) {
 	var keys <-chan []byte
 
 	if in, ok := s.opts.Operator.(Interactor); ok {
@@ -941,7 +967,11 @@ func (s *Session) Interact(text string) error {
 	}
 
 	if keys == nil {
-		return s.fail("no operator at a keyboard to hand it to")
+		return false, nil
+	}
+
+	if handing != "" {
+		s.event(handing)
 	}
 
 	tick := time.NewTicker(PollInterval)
@@ -959,7 +989,7 @@ func (s *Session) Interact(text string) error {
 				s.typedAt = len(s.raw)
 				s.event("the operator handed the keyboard back")
 
-				return nil
+				return true, nil
 			}
 
 			s.term.Feed(k)
@@ -969,7 +999,7 @@ func (s *Session) Interact(text string) error {
 		case <-s.ctx.Done():
 			s.Pump()
 
-			return s.stop()
+			return true, s.stop()
 		}
 	}
 }
@@ -1081,6 +1111,20 @@ func (s *Session) SetFailureStop(stop bool) {
 	s.failureStop = stop
 }
 
+// SetTraceCalls sets whether the capture notes the statements of a
+// procedure or only its call: SET TRACE CALLS and SET TRACE STATEMENTS
+// (Decision 12). A failure is noted either way, with its label.
+func (s *Session) SetTraceCalls(calls bool) {
+	s.begin(func() string {
+		if calls {
+			return "SET TRACE CALLS"
+		}
+
+		return "SET TRACE STATEMENTS"
+	})
+	s.traceCalls = calls
+}
+
 // HangUp hangs up the line: HANGUP. A session that has ended already is
 // left alone.
 func (s *Session) HangUp() {
@@ -1104,12 +1148,18 @@ func (s *Session) Finish() *Result {
 		}
 
 		s.event(EndText(s.opts.Name, len(s.failures)))
+
+		if counts := CaseCounts(s.cases); counts != "" {
+			s.event(counts)
+		}
+
 		_ = s.capture.Flush()
 	}
 
 	return &Result{
 		Script:   s.opts.Name,
 		Failures: s.failures,
+		Cases:    s.cases,
 		Stopped:  s.stopped,
 		Capture:  s.text.String(),
 		Output:   s.raw,
@@ -1129,11 +1179,17 @@ func EndText(name string, failures int) string {
 }
 
 // Run carries out the script's statements in turn on s, and returns the
-// Result. A failure ends the run unless SET FAILURE CONTINUE is in
-// effect; the operator's stop and EXIT always end it.
+// Result. Outside a case, a failure ends the run unless SET FAILURE
+// CONTINUE is in effect; in a case, it ends the case, and what follows is
+// the runner's (cases.go). The operator's stop and EXIT always end it.
 func (sc *Script) Run(s *Session) *Result {
 	if s.opts.Name == "" {
 		s.opts.Name = sc.Name
+	}
+
+	s.cases = make([]CaseResult, len(sc.cases))
+	for i, sp := range sc.cases {
+		s.cases[i] = CaseResult{Case: sp.c, Outcome: NotRun}
 	}
 
 	// The first event comes before any output is taken, so a capture
@@ -1141,25 +1197,7 @@ func (sc *Script) Run(s *Session) *Result {
 	// statement.
 	s.event("script " + s.opts.Name + " started")
 
-	for _, st := range sc.Statements {
-		if s.ctx.Err() != nil {
-			_ = s.stop()
-
-			break
-		}
-
-		s.stmt = st
-		err := st.def.run(s, st)
-		s.stmt = nil
-
-		if errors.Is(err, errExit) || errors.Is(err, errStopped) {
-			break
-		}
-
-		if err != nil && s.failureStop {
-			break
-		}
-	}
+	(&runner{sc: sc, s: s}).all()
 
 	return s.Finish()
 }

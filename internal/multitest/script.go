@@ -36,7 +36,17 @@ const scriptTimeout = 30 * time.Second
 func (s *System) RunScript(src string) *termscript.Result {
 	s.t.Helper()
 
-	sc := s.parseScript(src)
+	return s.RunScriptWith(src, termscript.Selection{})
+}
+
+// RunScriptWith is RunScript running only the cases sel chooses
+// (docs/planning/PHASE-176 - script language.md, Decision 6), as
+// --case, --from, and --rerun choose them. A selection naming a case the
+// script doesn't have fails the test at once.
+func (s *System) RunScriptWith(src string, sel termscript.Selection) *termscript.Result {
+	s.t.Helper()
+
+	sc := s.parseScript(src, sel)
 
 	return s.Drive(func(sess *termscript.Session) error {
 		sc.Run(sess)
@@ -77,7 +87,15 @@ func (s *System) Drive(steps func(*termscript.Session) error) *termscript.Result
 func (l *Line) RunScript(src string) *termscript.Result {
 	l.sys.t.Helper()
 
-	sc := l.sys.parseScript(src)
+	return l.RunScriptWith(src, termscript.Selection{})
+}
+
+// RunScriptWith is RunScript running only the cases sel chooses, as
+// System.RunScriptWith runs them.
+func (l *Line) RunScriptWith(src string, sel termscript.Selection) *termscript.Result {
+	l.sys.t.Helper()
+
+	sc := l.sys.parseScript(src, sel)
 
 	return l.Drive(func(sess *termscript.Session) error {
 		sc.Run(sess)
@@ -130,9 +148,9 @@ func (l *Line) Drive(steps func(*termscript.Session) error) *termscript.Result {
 	return <-finished
 }
 
-// parseScript parses a script for RunScript, failing the test on a
-// syntax error.
-func (s *System) parseScript(src string) *termscript.Script {
+// parseScript parses a script for RunScript and chooses its cases,
+// failing the test on a syntax error or a selection it can't make.
+func (s *System) parseScript(src string, sel termscript.Selection) *termscript.Script {
 	s.t.Helper()
 
 	sc, err := termscript.ParseWith(s.t.Name(), src, termscript.LoadOptions{Target: termscript.TargetGovax})
@@ -143,6 +161,10 @@ func (s *System) parseScript(src string) *termscript.Script {
 		}
 
 		s.t.Fatal(err)
+	}
+
+	if err := sc.Select(sel); err != nil {
+		s.t.Fatalf("multitest: %v", err)
 	}
 
 	return sc

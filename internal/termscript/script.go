@@ -177,6 +177,16 @@ var statements = []*stmtDef{
 
 		return nil
 	}},
+	{words: []string{"SET", "TRACE", "CALLS"}, run: func(s *Session, _ *Statement) error {
+		s.SetTraceCalls(true)
+
+		return nil
+	}},
+	{words: []string{"SET", "TRACE", "STATEMENTS"}, run: func(s *Session, _ *Statement) error {
+		s.SetTraceCalls(false)
+
+		return nil
+	}},
 	{words: []string{"HANGUP"}, run: func(s *Session, _ *Statement) error {
 		s.HangUp()
 
@@ -218,6 +228,8 @@ type Statement struct {
 	Numbers []float64          // the number and count arguments, in order
 	Keys    []KeyPress         // KEY's keys
 	Quals   map[string]float64 // the qualifiers given, by name in capitals
+
+	span *span // for a CASE or SETUP line, or its END, the block (cases.go)
 }
 
 // A KeyPress is one of KEY's words: a key's name and how many times it is
@@ -245,6 +257,10 @@ func (st *Statement) row() int {
 type Script struct {
 	Name       string // the script's name, for messages: its file's name, usually
 	Statements []*Statement
+
+	cases    []*span // the CASE blocks, in order (cases.go)
+	setup    *span   // the SETUP block, or nil
+	selected []bool  // which cases run, by index; nil for all (Select)
 }
 
 // A SyntaxError is a script Parse can't read. Its text is the

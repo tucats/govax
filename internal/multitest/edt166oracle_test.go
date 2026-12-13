@@ -67,9 +67,39 @@ var edt166Recover = map[string]string{
 	"edt166c": "WAIT INPUT\nKEY CTRL/Z\nWAIT INPUT\nTYPE \"QUIT\"\n",
 }
 
-// edt166Statement matches a capture's statement line: its number, word,
-// and the rest.
-var edt166Statement = regexp.MustCompile(`^# (\d+) (TYPE|KEY|NOTE|WAIT|SLEEP|INTERACT|SET|SEND)\b ?(.*)$`)
+// edt166Statement matches a capture's statement line: its label (a
+// line's number, or "40.3" for a statement in a procedure), word, and the
+// rest.
+var edt166Statement = regexp.MustCompile(`^# ([\d.]+) (TYPE|KEY|NOTE|CASE|WAIT|SLEEP|INTERACT|SET|SEND)\b ?(.*)$`)
+
+// caseStart reads a capture's statement line, its word and the rest, as
+// the start of a case, in either form (docs/planning/PHASE-176 - script
+// language.md, Decision 6): the probes' `NOTE "CASE S01 title"`, or a
+// CASE block's `CASE S01 "title"`. A case noted as skipped didn't start.
+func caseStart(word, rest string) (string, bool) {
+	switch word {
+	case "NOTE":
+		id, ok := strings.CutPrefix(strings.Trim(rest, `"`), "CASE ")
+		if !ok {
+			return "", false
+		}
+
+		id, _, _ = strings.Cut(id, " ")
+
+		return id, true
+
+	case "CASE":
+		if strings.HasSuffix(rest, " skipped") {
+			return "", false
+		}
+
+		id, _, _ := strings.Cut(rest, " ")
+
+		return id, true
+	}
+
+	return "", false
+}
 
 // edt166Convert is a probe script with its keys typed when the terminal
 // reads: each TYPE and KEY after a WAIT INPUT, its NOTEs kept, the rest
@@ -151,15 +181,16 @@ func edt166Split(t *testing.T, capture string) (map[string][]edt166Step, []strin
 			continue
 		}
 
-		switch m[2] {
-		case "NOTE":
+		if id, ok := caseStart(m[2], m[3]); ok {
 			flush()
 
-			id := strings.TrimPrefix(strings.Trim(m[3], `"`), "CASE ")
-			id, _, _ = strings.Cut(id, " ")
 			current = id
 			order = append(order, id)
 
+			continue
+		}
+
+		switch m[2] {
 		case "TYPE", "KEY":
 			flush()
 

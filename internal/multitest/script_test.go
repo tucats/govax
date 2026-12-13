@@ -41,6 +41,56 @@ func TestRunScriptConsole(t *testing.T) {
 	}
 }
 
+// TestRunScriptCases runs a script's chosen case at the console
+// (docs/planning/PHASE-176 - script language.md, Decision 6): SETUP runs
+// first, so the case finds the symbol it set; the case not chosen is
+// noted as skipped and its command never typed.
+func TestRunScriptCases(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{DrivenConsole: true})
+	r := s.RunScriptWith(`SETUP
+    WAIT INPUT
+    TYPE "X = ""SET UP"""
+END SETUP
+CASE C01 "one"
+    WAIT INPUT
+    TYPE "WRITE SYS$OUTPUT ""ONE"""
+    WAIT INPUT
+    EXPECT "ONE"
+END CASE
+CASE C02 "two"
+    WAIT INPUT
+    TYPE "WRITE SYS$OUTPUT X"
+    WAIT INPUT
+    EXPECT "SET UP"
+END CASE
+WAIT INPUT
+TYPE "LOGOUT"
+WAIT END
+`, termscript.Selection{Cases: "C02"})
+
+	if !r.OK() {
+		t.Fatalf("%v\n%s", r.Failures, r.Capture)
+	}
+
+	if len(r.Cases) != 2 || r.Cases[0].Outcome != termscript.Skipped || r.Cases[1].Outcome != termscript.Passed {
+		t.Errorf("cases %v", r.Cases)
+	}
+
+	for _, want := range []string{"# 5 CASE C01 \"one\" skipped\n# 1 SETUP\n", "# 16 END CASE C02 passed\n", "# 2 cases: 1 passed, 1 skipped\n"} {
+		if !strings.Contains(r.Capture, want) {
+			t.Errorf("capture lacks %q:\n%s", want, r.Capture)
+		}
+	}
+
+	if strings.Contains(r.Capture, "ONE") {
+		t.Errorf("the skipped case's command was typed:\n%s", r.Capture)
+	}
+}
+
 // TestRunScriptConsoleHangsUp: a script that ends with the session still
 // going hangs the console's line up, which ends the console's loop, as
 // govax's --script does; a failed WAIT is in the Result.

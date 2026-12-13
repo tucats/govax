@@ -148,4 +148,34 @@
 // A block word goes in blockWords, checkBlocks, matchEnd, and block; a
 // word a later statement will need goes in reservedWords, so that no
 // procedure can take it.
+//
+// # Cases
+//
+// A script may be made of cases (cases.go, Decision 6): CASE id "title"
+// ... END CASE, with at most one SETUP ... END SETUP before the first. A
+// CASE may come from a procedure or a FOR, so one procedure can make a
+// family of cases (CASE V<$n>A), but a case can't hold another, and SETUP
+// stands in the main script, outside every block. Unlike FOR or IF, the
+// two stay in the expanded list: each is a statement for its first line
+// and one for its END, which share a span saying where both are.
+//
+// Run's loop is the runner. It passes over SETUP where it stands and runs
+// it just before the first case that runs, so it runs once, or not at all
+// when no case is selected. A case not selected (Script.Select, from a
+// Selection: ids and ranges, a first case, and the cases an earlier
+// capture records as passed) is noted as skipped and passed over. In a
+// case, a failure under SET FAILURE STOP ends the case: its END is noted
+// with the outcome, and afterFailure hands the keyboard to the operator
+// or, with no one at one, ends the script. Under SET FAILURE CONTINUE the
+// case goes on, and ends as failed. Outside a case, SETUP included, a
+// failure follows SET FAILURE as it always has. The Result lists every
+// case with its outcome, and the capture ends with their counts
+// (CaseCounts).
+//
+// The capture notes a case as `# 12 CASE R01 "title"` and `# 20 END CASE
+// R01 passed` (or failed, recovered), and one not selected as `# 12 CASE
+// R01 "title" skipped`; PassedCases reads the END lines back for
+// --rerun. Under SET TRACE CALLS, a statement whose label has a dot (one
+// from a procedure) isn't noted, but its call, its failures, and the
+// cases' lines are.
 package termscript

@@ -61,8 +61,10 @@ type LoadOptions struct {
 }
 
 // blockWords are the blocks the expander knows. A block opens with its
-// word and closes with END and the same word (Decision 3).
-var blockWords = []string{"FOR", "IF", "PROCEDURE", "REPEAT"}
+// word and closes with END and the same word (Decision 3). CASE and
+// SETUP (cases.go) stay in the expanded list, bracketed by statements
+// that mark their ends; the others are carried out when loading.
+var blockWords = []string{"CASE", "FOR", "IF", "PROCEDURE", "REPEAT", "SETUP"}
 
 // reservedWords may not name a procedure: the block words, the words
 // that close or divide blocks, and the words later phases' statements
@@ -144,6 +146,15 @@ type expander struct {
 	procs    map[string]*procedure
 	included map[string]bool
 	out      []*Statement
+
+	// The cases and the SETUP block met so far (cases.go): the cases in
+	// order, by id, the case being expanded (nil outside one), and whether
+	// the SETUP block is being expanded.
+	cases   []*span
+	caseIDs map[string]*span
+	inCase  *span
+	setup   *span
+	inSetup bool
 }
 
 // ParseWith reads a script's text as Parse does, carrying out INCLUDE,
@@ -154,7 +165,8 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 		opts.Include = HostIncluder
 	}
 
-	x := &expander{opts: opts, procs: map[string]*procedure{}, included: map[string]bool{name: true}}
+	x := &expander{opts: opts, procs: map[string]*procedure{}, included: map[string]bool{name: true},
+		caseIDs: map[string]*span{}}
 
 	top, err := x.collect(name, src, false)
 	if err == nil {
@@ -175,7 +187,7 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 		return nil, &SyntaxError{Script: le.file, Line: le.line, Reason: reason}
 	}
 
-	return &Script{Name: name, Statements: x.out}, nil
+	return &Script{Name: name, Statements: x.out, cases: x.cases, setup: x.setup}, nil
 }
 
 // splitLines makes a file's text into srcLines.
@@ -331,8 +343,9 @@ func (x *expander) define(proc *procedure) error {
 }
 
 // checkBlocks checks that every block in a file is closed by its own END,
-// that ELSE is only in an IF, and that PROCEDURE and INCLUDE stand outside
-// every block. It also finds any line the lexer can't read.
+// that ELSE is only in an IF, that PROCEDURE, INCLUDE, and SETUP stand
+// outside every block, and that no CASE is inside another. It also finds
+// any line the lexer can't read.
 func checkBlocks(lines []srcLine) error {
 	type open struct {
 		word    string
@@ -360,16 +373,25 @@ func checkBlocks(lines []srcLine) error {
 		}
 
 		switch word {
-		case "PROCEDURE", "INCLUDE":
+		case "PROCEDURE", "INCLUDE", "SETUP":
 			if len(stack) > 0 {
 				top := stack[len(stack)-1]
 
 				return errAt(ln, "%s can't be inside a block (the %s begun at line %d)", word, top.word, top.at.line)
 			}
 
-			if word == "PROCEDURE" {
+			if word != "INCLUDE" {
 				stack = append(stack, open{word: word, at: ln})
 			}
+
+		case "CASE":
+			for _, o := range stack {
+				if o.word == "CASE" {
+					return errAt(ln, "a CASE can't be inside another (the CASE begun at line %d)", o.at.line)
+				}
+			}
+
+			stack = append(stack, open{word: word, at: ln})
 
 		case "FOR", "IF", "REPEAT":
 			stack = append(stack, open{word: word, at: ln})
@@ -437,7 +459,7 @@ func matchEnd(lines []srcLine, open int) (elseAt, end int) {
 
 	for i := open + 1; i < len(lines); i++ {
 		switch lineWord(lines[i].text) {
-		case "FOR", "IF", "PROCEDURE", "REPEAT":
+		case "CASE", "FOR", "IF", "PROCEDURE", "REPEAT", "SETUP":
 			depth++
 
 		case "ELSE":
@@ -705,6 +727,24 @@ func (x *expander) expandLines(lines []srcLine, sc *scope, fr *frame) error {
 			elseAt, end := matchEnd(lines, i)
 
 			if err := x.block(word, ln, toks, lines[i+1:end], elseAt-i-1, sc, fr); err != nil {
+				return err
+			}
+
+			i = end
+
+			continue
+
+		case "CASE", "SETUP":
+			_, end := matchEnd(lines, i)
+
+			var err error
+			if word == "CASE" {
+				err = x.caseBlock(ln, lines[end], toks, lines[i+1:end], sc, fr)
+			} else {
+				err = x.setupBlock(ln, lines[end], toks, lines[i+1:end], sc, fr)
+			}
+
+			if err != nil {
 				return err
 			}
 
