@@ -10,7 +10,7 @@ the simh VAX (`testdata/rtl175`), and govax's side surveyed (A.7).
 Subtask 2 folded the probe's answers into A.8 and Part B. Subtasks 3
 and 4 (dispatch by key, and the shared pieces) were done the same day,
 and subtask 5 (LIBRTL.EXE end to end), which revised B.9, and subtasks
-6 and 7 (LIBRTL2.EXE and MTHRTL.EXE).
+6 to 8 (LIBRTL2.EXE, MTHRTL.EXE, and LBRSHR.EXE).
 
 "Where things stand", after the progress log, will be the follow-up
 list.
@@ -962,7 +962,7 @@ B.13.
    *(done 2026-12-13)*
 7. **MTHRTL.EXE,** with its 153 JSB entries.
    *(done 2026-12-13; 142 JSB entries, as B.12 and A.6 count them)*
-8. **LBRSHR.EXE.**
+8. **LBRSHR.EXE.** *(done 2026-12-13)*
 9. **SECURESHR.EXE and SECURESHRP.EXE** (Q.4).
 10. **HFSRTL.EXE,** govax's own ident (B.6).
 11. **DECC$SHR.EXE and CMA$TIS_SHR.EXE,** with kernel.asm's routines
@@ -1286,9 +1286,42 @@ B.13.
       the library, not at the return address.
   - `go test ./...` passes.
 
+- **Subtask 8, LBRSHR.EXE (done).**
+  - **The vector** (`src/lbr_vector.mar`) is VMS's:
+    - 27 five-byte entries, an entry mask and a BRW (`$RTL_BRW`), at
+      `^X0` to `^X8C`;
+    - zeros at `^X19` and `^X55`, the two slots VMS leaves zero
+      (`$RTL_FILL`);
+    - LBR$GL_CONTROL and LBR$GL_RMSSTV, longwords of 0 at `^X200` and
+      `^X204`. They are in a writable program section of the vector's
+      cluster, so the linker starts them on the page after the vector,
+      as VMS's are;
+    - the 48 LBR$_ condition values as absolute universal symbols
+      (`LBR$_NORMAL == ^X00268001`, and a UNIVERSAL= line each).
+
+    The image is 3,584 bytes. Its GST is VMS's 77 symbols, flags
+    included, and GSMATCH (LEQUAL 2,9) and IDENTIFICATION ("V09-20") are
+    VMS's. Its sections are PIC (A.7), where VMS's are based at 0
+    (`SHRFXD`). Nothing in it calls LIBRTL, so it has no fixup section;
+    LINK describes it as VMS's anyway (B.9).
+  - **Check** reads a demand-zero section's bytes as zeros. The
+    longwords' page is all zeros, so the linker leaves it out of the
+    file.
+  - **Activation.** STARTUP.COM installs it after MTHRTL.
+    `TestSystemLBRSHR` opens and closes HELPLIB.HLB through it. The
+    program ends with LBR$_NORMAL, which LINK took from the image's
+    absolute symbols, and the test also checks BUILDLBRSHR's rebuild.
+  - VMS's two-frame fault in LBR$INI_CONTROL (T07) stays one frame
+    here, the listed difference B.12 names.
+  - `go test ./...` passes.
+
 ## Where things stand
 
-- **Next, subtask 8:** LBRSHR.EXE.
+- **Next, subtask 9:** SECURESHR.EXE and SECURESHRP.EXE. None of
+  SECURESHR's 38 services is in govax's P1 vector, so B.13's VAX code
+  calling one there has no case: four entries go to Go, and the rest
+  are NOTIMPL. Fifteen of its symbols are plain at CALL-form slots,
+  which needs a vector form of their own.
 - **For subtask 12:** `sharedName` still answers from govax's tables,
   not the loaded image's GST. They agree for LIBRTL, but an alias is
   named by govax's name (OTS$CVTDP_R9), not VMS's GST's.

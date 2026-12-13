@@ -1,0 +1,121 @@
+	.TITLE	LBR_VECTOR - LBRSHR.EXE's transfer vector
+	.IDENT	/V1.0/
+;
+; LBRSHR.EXE is govax's copy of VMS's librarian routines, the LBR$
+; routines that read and write object, macro, text, and help libraries.
+; This module is its transfer vector, the part of the image a program
+; linked against it depends on, laid out as VMS 7.3's is:
+;
+;   - ^X0 to ^X90: a 5-byte entry for each routine, its entry mask and
+;     a BRW past the routine's own mask ($RTL_BRW). LBRSHR packs its
+;     entries this way, where the other libraries' are 8 bytes. VMS
+;     leaves two slots zero, at ^X19 and ^X55, and so does this one.
+;   - ^X200 and ^X204: LBR$GL_CONTROL and LBR$GL_RMSSTV, two longwords
+;     a program may address, in a writable page of their own. govax
+;     keeps what they stand for in Go, and they hold 0; LBR$RET_RMSSTV
+;     is the way to the RMS status value.
+;   - The LBR$_ condition values, as universal symbols of the image
+;     with absolute values: a program linked against LBRSHR finds
+;     LBR$_NORMAL there, as against VMS's.
+;
+; Each entry jumps to its routine in LBR_SHIMS.MAR, still carried out
+; in govax's Go code. RTLSHIM.MAR's macros explain the forms, and
+; BUILDLBRSHR.COM how to move a routine to VAX code.
+;
+	$RTL_LIBRARY	4
+	$RTL_VECTOR
+
+	$RTL_BRW	LBR$INI_CONTROL,0000
+	$RTL_BRW	LBR$OPEN,0005
+	$RTL_BRW	LBR$CLOSE,000A
+	$RTL_BRW	LBR$LOOKUP_KEY,000F
+	$RTL_BRW	LBR$INSERT_KEY,0014
+	$RTL_FILL	001E			; zeros, as VMS leaves this slot
+	$RTL_BRW	LBR$GET_RECORD,001E
+	$RTL_BRW	LBR$PUT_RECORD,0023
+	$RTL_BRW	LBR$PUT_END,0028
+	$RTL_BRW	LBR$DELETE_KEY,002D
+	$RTL_BRW	LBR$DELETE_DATA,0032
+	$RTL_BRW	LBR$SEARCH,0037
+	$RTL_BRW	LBR$GET_INDEX,003C
+	$RTL_BRW	LBR$SET_INDEX,0041
+	$RTL_BRW	LBR$SET_MODULE,0046
+	$RTL_BRW	LBR$GET_HEADER,004B
+	$RTL_BRW	LBR$FIND,0050
+	$RTL_FILL	005A			; zeros, as VMS leaves this slot
+	$RTL_BRW	LBR$GET_HELP,005A
+	$RTL_BRW	LBR$INSERT_TIME,005F
+	$RTL_BRW	LBR$REPLACE_KEY,0064
+	$RTL_BRW	LBR$PUT_HISTORY,0069
+	$RTL_BRW	LBR$GET_HISTORY,006E
+	$RTL_BRW	LBR$OUTPUT_HELP,0073
+	$RTL_BRW	LBR$SET_LOCATE,0078
+	$RTL_BRW	LBR$SET_MOVE,007D
+	$RTL_BRW	LBR$RET_RMSSTV,0082
+	$RTL_BRW	LBR$DCX_MAP,0087
+	$RTL_BRW	LBR$FLUSH,008C
+
+;
+; The two longwords. Their program section is in the vector's cluster,
+; writable where the vector isn't, so the linker starts it on the page
+; after the vector's, ^X200.
+;
+	.PSECT	$$RTL_VECTOR_DATA,PIC,USR,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,PAGE
+LBR$GL_CONTROL::
+	.LONG	0
+LBR$GL_RMSSTV::
+	.LONG	0
+
+;
+; The condition values.
+;
+LBR$_NORMAL == ^X00268001
+LBR$_KEYINDEX == ^X00268009
+LBR$_KEYINS == ^X00268011
+LBR$_OLDLIBRARY == ^X00268019
+LBR$_NOHISTORY == ^X00268403
+LBR$_EMPTYHIST == ^X0026840B
+LBR$_HDRTRUNC == ^X00268800
+LBR$_NOUPDHIST == ^X00268808
+LBR$_NULIDX == ^X00268810
+LBR$_OLDMISMCH == ^X00268818
+LBR$_RECTRUNC == ^X00268820
+LBR$_STILLKEYS == ^X00268828
+LBR$_TYPMISMCH == ^X00268830
+LBR$_NOMTCHFOU == ^X00268838
+LBR$_ERRCLOSE == ^X00268840
+LBR$_ENDTOPIC == ^X00268848
+LBR$_ALLWRNGBLK == ^X00269002
+LBR$_DUPKEY == ^X0026900A
+LBR$_ILLCTL == ^X00269012
+LBR$_ILLCREOPT == ^X0026901A
+LBR$_ILLIDXNUM == ^X00269022
+LBR$_ILLFMT == ^X0026902A
+LBR$_ILLFUNC == ^X00269032
+LBR$_ILLOP == ^X0026903A
+LBR$_ILLTYP == ^X00269042
+LBR$_INVKEY == ^X0026904A
+LBR$_INVNAM == ^X00269052
+LBR$_INVRFA == ^X0026905A
+LBR$_KEYNOTFND == ^X00269062
+LBR$_LIBNOTOPN == ^X0026906A
+LBR$_LKPNOTDON == ^X00269072
+LBR$_LIBOPN == ^X0026907A
+LBR$_NOFILNAM == ^X00269082
+LBR$_NOHLPTXT == ^X0026908A
+LBR$_NOTHLPLIB == ^X00269092
+LBR$_RECLNG == ^X0026909A
+LBR$_REFCNTZERO == ^X002690A2
+LBR$_RFAPASTEOF == ^X002690AA
+LBR$_TOOMNYLIB == ^X002690B2
+LBR$_UPDURTRAV == ^X002690BA
+LBR$_BADPARAM == ^X002690C2
+LBR$_INTRNLERR == ^X002690CA
+LBR$_WRITEERR == ^X002690D2
+LBR$_ILLOUTROU == ^X002690DA
+LBR$_ILLOUTWID == ^X002690E2
+LBR$_ILLINROU == ^X002690EA
+LBR$_TOOMNYARG == ^X002690F2
+LBR$_USRINPERR == ^X002690FA
+
+	.END

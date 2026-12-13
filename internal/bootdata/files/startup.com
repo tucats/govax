@@ -198,6 +198,8 @@ $    if f$search("SYS$SHARE:MTHRTL.EXE") .eqs. "" then goto no_mthrtl
 $    define/system/executive_mode mthrtl sys$share:mthrtl.exe
 $    install add sys$share:mthrtl/open/header_resident/shared
 $ no_mthrtl:
+$    if f$search("SYS$SHARE:LBRSHR.EXE") .nes. "" then -
+        install add sys$share:lbrshr/open/header_resident/shared
 $    if f$search("SYS$SHARE:FTNRTL.EXE") .nes. "" then -
         install add sys$share:ftnrtl/open/shared/header_resident
 $    if f$search("SYS$SHARE:PLIGRTL.EXE") .nes. "" then -

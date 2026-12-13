@@ -1,0 +1,51 @@
+	.TITLE	LBR_SHIMS - LBRSHR.EXE's routines carried out in Go
+	.IDENT	/V1.0/
+;
+; Every routine of LBRSHR.EXE has a line here, as govax still carries
+; each out in Go: $RTL_SHIM makes a routine a few bytes long that hands
+; govax the entry's key (LBRSHR's number, 4, and the entry's offset in
+; the vector) with an XFC instruction, which govax answers by running
+; the Go routine and coming back with its status in R0 (RTLSHIM.MAR).
+;
+; A routine govax has no Go code for (LBR$INSERT_TIME, LBR$DCX_MAP) is
+; here too: the XFC then signals LIB$_NOTIMPL from inside the library,
+; as a call of any routine govax lacks does.
+;
+; To carry a routine out in VAX code instead, delete its line here, add
+; a module with the routine (an .ENTRY of the same name) to LBRSHR.OPT
+; and BUILDLBRSHR.COM, and rebuild. The vector's entry for it needs no
+; change, but its BRW reaches only 32K bytes: keep the module near.
+;
+; The lines are in the vector's order.
+;
+	$RTL_LIBRARY	4
+	$RTL_CODE
+
+	$RTL_SHIM	LBR$INI_CONTROL,0000
+	$RTL_SHIM	LBR$OPEN,0005
+	$RTL_SHIM	LBR$CLOSE,000A
+	$RTL_SHIM	LBR$LOOKUP_KEY,000F
+	$RTL_SHIM	LBR$INSERT_KEY,0014
+	$RTL_SHIM	LBR$GET_RECORD,001E
+	$RTL_SHIM	LBR$PUT_RECORD,0023
+	$RTL_SHIM	LBR$PUT_END,0028
+	$RTL_SHIM	LBR$DELETE_KEY,002D
+	$RTL_SHIM	LBR$DELETE_DATA,0032
+	$RTL_SHIM	LBR$SEARCH,0037
+	$RTL_SHIM	LBR$GET_INDEX,003C
+	$RTL_SHIM	LBR$SET_INDEX,0041
+	$RTL_SHIM	LBR$SET_MODULE,0046
+	$RTL_SHIM	LBR$GET_HEADER,004B
+	$RTL_SHIM	LBR$FIND,0050
+	$RTL_SHIM	LBR$GET_HELP,005A
+	$RTL_SHIM	LBR$INSERT_TIME,005F
+	$RTL_SHIM	LBR$REPLACE_KEY,0064
+	$RTL_SHIM	LBR$PUT_HISTORY,0069
+	$RTL_SHIM	LBR$GET_HISTORY,006E
+	$RTL_SHIM	LBR$OUTPUT_HELP,0073
+	$RTL_SHIM	LBR$SET_LOCATE,0078
+	$RTL_SHIM	LBR$SET_MOVE,007D
+	$RTL_SHIM	LBR$RET_RMSSTV,0082
+	$RTL_SHIM	LBR$DCX_MAP,0087
+	$RTL_SHIM	LBR$FLUSH,008C
+	.END

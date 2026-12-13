@@ -323,3 +323,75 @@ func TestSystemMTHRTL(t *testing.T) {
 		t.Errorf("after the build, MTHRTL came from %q, want %q", spec, second)
 	}
 }
+
+// lbrCaller opens SYS$HELP:HELPLIB.HLB for reading with LBR$INI_CONTROL
+// and LBR$OPEN, closes it with LBR$CLOSE, and ends with LBR$_NORMAL, a
+// value LINK takes from LBRSHR's absolute symbols; or with the first
+// failing routine's status.
+const lbrCaller = `	.TITLE	LBRCALL
+	.PSECT	DATA,NOEXE,WRT,LONG
+INDEX:	.LONG	0
+READ:	.LONG	1
+TYPE:	.LONG	0
+NAME:	.ASCID	/SYS$HELP:HELPLIB.HLB/
+	.PSECT	CODE,EXE,NOWRT
+	.ENTRY	START,^M<>
+	PUSHAL	TYPE
+	PUSHAL	READ
+	PUSHAL	INDEX
+	CALLS	#3,G^LBR$INI_CONTROL
+	BLBC	R0,10$
+	PUSHAQ	NAME
+	PUSHAL	INDEX
+	CALLS	#2,G^LBR$OPEN
+	BLBC	R0,10$
+	PUSHAL	INDEX
+	CALLS	#1,G^LBR$CLOSE
+	BLBC	R0,10$
+	MOVL	#LBR$_NORMAL,R0
+10$:	RET
+	.END	START
+`
+
+// TestSystemLBRSHR: a program linked against LBRSHR runs against
+// SYS$SHARE:LBRSHR.EXE, which STARTUP.COM installs, and
+// BUILDLBRSHR.COM makes a new version from SYS$SOURCES, the committed
+// image but for its times, which the program then uses.
+func TestSystemLBRSHR(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	c, run := libraryConsole(t, true)
+
+	const (
+		first  = "_DUA0:[SYSTEM.][SYSLIB]LBRSHR.EXE;1"
+		second = "_DUA0:[SYSTEM.][SYSLIB]LBRSHR.EXE;2"
+		want   = "  $STATUS == \"%X00268001\"\n"
+	)
+
+	if got := run("INSTALL LIST SYS$SHARE:LBRSHR"); !strings.Contains(got, "LBRSHR;1 ") {
+		t.Errorf("INSTALL LIST SYS$SHARE:LBRSHR:\n%s", got)
+	}
+
+	writeText(t, c, "[TEST]LBRCALL.MAR", sourceLines(lbrCaller)...)
+	quietly(t, run, "MACRO LBRCALL", "LINK LBRCALL")
+
+	if got := libraryRun(run, "LBRCALL"); got != want {
+		t.Errorf("LBRCALL:\n%s\nwant:\n%s", got, want)
+	}
+
+	if spec := librarySpec(c, "LBRSHR"); spec != first {
+		t.Errorf("LBRSHR came from %q, want %q", spec, first)
+	}
+
+	rebuildLibrary(t, c, run, "LBRSHR", second)
+
+	if got := libraryRun(run, "LBRCALL"); got != want {
+		t.Errorf("LBRCALL after the build:\n%s", got)
+	}
+
+	if spec := librarySpec(c, "LBRSHR"); spec != second {
+		t.Errorf("after the build, LBRSHR came from %q, want %q", spec, second)
+	}
+}

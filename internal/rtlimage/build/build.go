@@ -245,6 +245,25 @@ func (r reader) target(offset uint32) (uint32, bool, bool) {
 	return 0, false, false
 }
 
+// dataAt returns the n bytes at offset: the file's, or zeros where a
+// demand-zero section holds them (LBRSHR's two longwords, all zeros,
+// whose page the linker leaves out of the file), or nil if no section
+// does.
+func (r reader) dataAt(offset uint32, n int) []byte {
+	if b := r.img.At(r.data, offset, n); b != nil {
+		return b
+	}
+
+	for _, d := range r.img.ISDs {
+		start, end := d.Address(), d.Address()+uint32(d.Pages)*vmsimage.BlockSize
+		if d.Flags&vmsimage.ISDFlagDZRO != 0 && offset >= start && uint64(offset)+uint64(n) <= uint64(end) {
+			return make([]byte, n)
+		}
+	}
+
+	return nil
+}
+
 // stubAt returns the stub behind the vector entry at offset, and true,
 // or false if the entry leads to something else (a native routine).
 func (r reader) stubAt(offset uint32) (stub, bool) {
@@ -287,7 +306,7 @@ func (r reader) checkEntry(e Entry, number uint32, signals bool) []error {
 	where := fmt.Sprintf("%s (^X%X)", e.Name, e.Offset)
 
 	if e.Data != nil {
-		got := r.img.At(r.data, e.Offset, len(e.Data))
+		got := r.dataAt(e.Offset, len(e.Data))
 		if !slices.Equal(got, e.Data) {
 			return []error{fmt.Errorf("%s: the table's bytes aren't govax's", where)}
 		}
