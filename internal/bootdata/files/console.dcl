@@ -1827,6 +1827,17 @@ grammar console
     ! an abbreviation (S is STEP, D is DEPOSIT). An $expression is a
     ! console expression, evaluated by the handler (expr.go).
     !
+    ! CANCEL cancels the wakeups scheduled for a process ($CANWAK), RUN
+    ! (Process)'s /DELAY, /SCHEDULE, and /INTERVAL among them
+    ! (docs/planning/PHASE-174 - RUN process.md, Decision 8): by name, or
+    ! by its hexadecimal PID with /IDENTIFICATION, the current process
+    ! with neither. The debugger's CANCEL commands are debug.dcl's.
+    verb cancel
+        qualifier   identification      -
+                    /type=$string
+        parameter   process_name        -
+                    /type=$string
+
     ! STOP deletes a process (and its subprocesses): by name, or by its
     ! hexadecimal PID with /IDENTIFICATION, as SHOW PROCESS names one.
     ! With neither, it ends every command procedure (docs/PHASE-50,

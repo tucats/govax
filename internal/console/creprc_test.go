@@ -446,7 +446,10 @@ func TestCreprc_startup(t *testing.T) {
 }
 
 // TestCreprc_startupHibernates: PRC$M_HIBER makes the new process
-// hibernate before its image runs, until process 1 wakes it.
+// hibernate before its image runs, until process 1 wakes it; the image's
+// success status (3) then sends it back to hibernate, not to its end, as
+// VMS's image startup recalls such a process's image at each wakeup
+// (docs/planning/PHASE-174 - RUN process.md, Decision 6).
 func TestCreprc_startupHibernates(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -483,10 +486,12 @@ done:	brb	done
 
 	setLongword(t, c, one, dataAddr+4, child.Process.PID)
 
-	runUntil(t, c, 100000, func() bool { return child.Deleted })
+	runUntil(t, c, 100000, func() bool {
+		return strings.Contains(out.String(), "Hello from the child") && stateOf(child) == sched.StateHIB
+	})
 
-	if !strings.Contains(out.String(), "Hello from the child") || child.Process.ExitStatus != 3 {
-		t.Errorf("after $WAKE: output %q, status %08X", out.String(), child.Process.ExitStatus)
+	if child.Deleted || strings.Count(out.String(), "Hello from the child") != 1 {
+		t.Errorf("after $WAKE: output %q, deleted %v", out.String(), child.Deleted)
 	}
 }
 

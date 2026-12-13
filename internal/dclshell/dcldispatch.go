@@ -493,6 +493,7 @@ func (c *Interpreter) BindDCL(g *dcl.Grammar) {
 	})
 	g.Bind("SHOW_TIME", func(r *dcl.Result) error { return c.showTime() })
 	g.Bind("STOP", c.stopCommand)
+	g.Bind("CANCEL", c.cancelCommand)
 	g.Bind("IF", c.ifCommand)
 	g.Bind("SPAWN", func(r *dcl.Result) error {
 		return c.Spawn(SpawnOptions{

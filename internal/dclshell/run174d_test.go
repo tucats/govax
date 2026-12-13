@@ -114,6 +114,7 @@ func TestRun174Faults(t *testing.T) {
 	for _, name := range []string{"F24", "F25"} {
 		dump := map[string]string{"F24": "/DUMP", "F25": ""}[name]
 		s.Run("RUN/DETACHED" + dump + "/PROCESS_NAME=" + name + "/OUTPUT=" + name + ".LOG/ERROR=" + name + ".ERR DETINFO")
+		run174Wait(t, s, name)
 
 		for _, ext := range []string{".LOG", ".ERR"} {
 			// The traceback's heading is one record with a CR LF in it, on
@@ -132,19 +133,46 @@ func TestRun174Faults(t *testing.T) {
 // /TRUSTED refused with NOPRIV; quotas, a priority, and privileges above
 // the creator's lowered to its own without a word; and MAXDETACH's limit
 // of live detached processes (EXPRCLM), which subprocesses don't count
-// against and a stopped process no longer counts against.
+// against and a stopped process no longer counts against; and CANCEL of
+// another UIC's process refused.
 func TestRun174Unprivileged(t *testing.T) {
 	t.Parallel()
 
 	s := run174System(t)
-	s.Quietly("SET DEFAULT DUA0:[RUN174]", "SET PROCESS/PRIVILEGES=(NOALL,TMPMBX,NETMBX)")
+	s.Quietly("SET DEFAULT DUA0:[RUN174]")
+
+	// Another UIC's process, for T07's CANCEL, made while the creator
+	// still has its privileges.
+	other := s.Run("RUN/DETACHED/UIC=[200,201]/DELAY=1:00:00/PROCESS_NAME=OTHER TICK")
+
+	s.Quietly("SET PROCESS/PRIVILEGES=(NOALL,TMPMBX,NETMBX)")
+
+	const created = "%RUN-S-PROC_ID, identification of created process is "
+
+	// T07: CANCEL of another UIC's process without GROUP or WORLD is
+	// NOPRIV by its PID, and NONEXPR by its name, which is looked up in
+	// the caller's group (RUN174T.LOG's $STATUS %X00000024, %X000008E8).
+	pid := strings.TrimSpace(strings.TrimPrefix(other, created))
+	for _, c := range []struct{ command, want, status string }{
+		{"CANCEL/IDENTIFICATION=" + pid, "%SYSTEM-F-NOPRIV, insufficient privilege or object protection violation\n", "%X00000024"},
+		{"CANCEL OTHER", "%SYSTEM-W-NONEXPR, nonexistent process\n", "%X000008E8"},
+	} {
+		if got := s.Run(c.command); got != c.want {
+			t.Errorf("%s: %q, want %q", c.command, got, c.want)
+		}
+
+		if got := s.Run("SHOW SYMBOL $STATUS"); got != "  $STATUS == \""+c.status+"\"\n" {
+			t.Errorf("%s: %s", c.command, got)
+		}
+	}
+
+	// OTHER is SYSTEM's, and would count against MAXDETACH below.
+	s.Quietly("SET PROCESS/PRIVILEGES=ALL", "STOP/IDENTIFICATION="+pid, "SET PROCESS/PRIVILEGES=(NOALL,TMPMBX,NETMBX)")
 	s.Console.RTL.Process.LastLogin.MaxDetach = 2
 
 	const noPriv = "%RUN-F-CREPRC, process creation failed\n-SYSTEM-F-NOPRIV, insufficient privilege or object protection violation\n"
 
 	const exPrcLm = "%RUN-F-CREPRC, process creation failed\n-SYSTEM-F-EXPRCLM, exceeded process limit\n"
-
-	const created = "%RUN-S-PROC_ID, identification of created process is "
 
 	for _, c := range []struct{ command, want string }{
 		{"RUN/DETACHED/UIC=[300,1]/PROCESS_NAME=T01 DETINFO", noPriv},
@@ -179,6 +207,8 @@ func TestRun174Unprivileged(t *testing.T) {
 		"T02":  {"JPI PRIB 4\n", "JPI AUTHPRI 4\n", "JPI AUTHPRIV 0000000000108000\n", "JPI CURPRIV 0000000000108000\n", "JPI CREPRC_FLAGS 00000240\n", "JPI ASTLM " + astlm + "\n", "JPI DFWSCNT 1004\n", "JPI MAXDETACH 2\n"},
 		"T04P": {"JPI PRIB 4\n", "JPI AUTHPRIV 0000000000108000\n", "JPI CREPRC_FLAGS 00000040\n"},
 	} {
+		run174Wait(t, s, name)
+
 		report := s.Run("TYPE " + name + ".TXT")
 		for _, w := range want {
 			if !strings.Contains(report, w) {

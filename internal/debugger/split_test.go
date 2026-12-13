@@ -197,21 +197,23 @@ func TestGrammarSplit(t *testing.T) {
 		{"SET BASE 200", debuggerOnly},
 
 		// CLEAR and CANCEL: the debugger's, CLEAR a synonym of CANCEL. The
-		// console has no CLEAR.
+		// console has no CLEAR. Its CANCEL is DCL's (Phase 174), of a
+		// process's wakeups, whose one parameter is a process name: a
+		// debugger CANCEL of one word parses there too, as a name.
 		{"CLEAR STRINGS", debuggerOnly},
-		{"CANCEL STRINGS", debuggerOnly},
+		{"CANCEL STRINGS", both},
 		{"CLEAR SYMBOL/ALL", debuggerOnly}, // the machine's symbol table; DCL's is DELETE/SYMBOL
 		{"CANCEL SYMBOL A", debuggerOnly},
 		{"CLEAR SYM/ALL", debuggerOnly},
 		{"SHOW SYM A", both},
 		{"CLEAR MEMORY", neither},
-		{"CANCEL MEMORY", neither},
+		{"CANCEL MEMORY", consoleOnly},
 		{"CANCEL BREAK/ALL", debuggerOnly},
 		{"CANCEL TRACE/ALL", debuggerOnly},
 		{"CANCEL WATCH/ALL", debuggerOnly},
-		{"CANCEL TB", debuggerOnly},
+		{"CANCEL TB", both},
 		{"CANCEL INTERRUPT/ALL", debuggerOnly},
-		{"CANCEL RADIX", debuggerOnly},
+		{"CANCEL RADIX", both},
 		{"CLEAR TB", debuggerOnly},
 		{"CLEAR BREAK/ALL", debuggerOnly},
 

@@ -2,6 +2,7 @@ package dclshell_test
 
 import (
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -46,6 +47,26 @@ func run174System(t *testing.T) *consoletest.System {
 	return s
 }
 
+// run174Wait waits, a tenth of a second at a time, for the process name
+// to be gone, so that what it writes is all there: in a single-user
+// system process 1 lends it the CPU after each command, but a busy host
+// may end the loan before the process ends.
+func run174Wait(t *testing.T, s *consoletest.System, name string) {
+	t.Helper()
+
+	listed := regexp.MustCompile(`(?m)^[0-9A-F]{8} ` + regexp.QuoteMeta(name) + ` `)
+
+	for range 200 {
+		if !listed.MatchString(s.Run("SHOW SYSTEM")) {
+			return
+		}
+
+		s.Run("WAIT 0:00:00.10")
+	}
+
+	t.Fatalf("%s is still there after 20 seconds:\n%s", name, s.Run("SHOW SYSTEM"))
+}
+
 // run174Report reads a DETINFO report, name.TXT, from the system's
 // [RUN174], and VMS's from testdata/run174/vax/files, and compares them
 // line by line, each line keyed by its first two words ("JPI PID", "LNM
@@ -54,6 +75,8 @@ func run174System(t *testing.T) *consoletest.System {
 // in masked with a value is compared to that value instead.
 func run174Report(t *testing.T, s *consoletest.System, name string, masked map[string]string) {
 	t.Helper()
+
+	run174Wait(t, s, name)
 
 	got := strings.Split(strings.TrimRight(s.Run("TYPE "+name+".TXT"), "\n"), "\n")
 	want := strings.Split(strings.TrimRight(run174Repo(t, "vax/files/"+name+".TXT"), "\n"), "\n")
@@ -192,6 +215,8 @@ func TestRun174Subprocesses(t *testing.T) {
 	// A quota above the creator's is held to it (Q04's S29): the
 	// creator's own ASTLM, not 900.
 	s.Run("RUN/PROCESS_NAME=S29/AST_LIMIT=900/IO_BUFFERED=900/IO_DIRECT=900 DETINFO")
+
+	run174Wait(t, s, "S29")
 
 	report := s.Run("TYPE S29.TXT")
 

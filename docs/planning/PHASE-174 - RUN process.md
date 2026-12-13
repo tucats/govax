@@ -765,7 +765,7 @@ These were the plan until the probe answered A.6. Subtask 3
 7. **Scheduling and CANCEL**: the hibernate-and-recall loop in the
    driver (Decision 6), `/DELAY`, `/SCHEDULE`, `/INTERVAL` (Decision
    7), the CANCEL verb (Decision 8), held to TICK's files and the
-   probe's log.
+   probe's log. (done 2026-12-12)
 8. **The oracle**: the probe's raw log replayed case by case
    (`TestRUN174Oracle`, the multitest pattern of earlier phases), with
    each differing case listed with its reason, and the list checked
@@ -1071,9 +1071,46 @@ These were the plan until the probe answered A.6. Subtask 3
     `/AUTHORIZE`: the UAF's quotas, home, job table, report),
     `TestRun174LoginData` (data lines read from the input file).
 
+- Subtask 7 done (2026-12-12): scheduling and CANCEL.
+  - The hibernate-and-recall loop (Decision 6) is `machine/run.go`'s
+    `recallLoop`, after the image's first call in the driver of a
+    process made with PRC$M_HIBER: `BLBC R0` out to the driver's `$EXIT`
+    (a failure status ends the process, its exit handlers run), else
+    `$HIBER`, `CLRL R0`, the main program's call again, and back. The
+    image's LIB$INITIALIZE runs once, and its static data stays from
+    call to call, so TICK's count goes on (I02's calls 1, 2, 3, ...).
+    It holds for a program's `$CREPRC` with PRC$M_HIBER too:
+    `TestCreprc_startupHibernates` now expects the child back in HIB
+    after its wake and its line, not deleted.
+  - `/DELAY`, `/SCHEDULE`, and `/INTERVAL` were subtask 4's
+    `runWakeup` and `ScheduleWakeup`; with the loop they give VMS's
+    behavior: A01 one call then HIB; I02 a call at once and one each
+    interval; E03's SS$_ABORT and X04's `$EXIT` at the third call end
+    the process, the exit handler writing status `%X2C` and 1, and
+    nothing written to E03's streams; S05A's `/SCHEDULE` of now one
+    call; I06, a subprocess, its calls after the delay; H08B's
+    `/INTERVAL=0` one call.
+  - CANCEL is a console verb (`console.dcl`, `runprocess.go`'s
+    `cancelCommand`): by name in the caller's group or by
+    `/IDENTIFICATION`, the current process with neither, through
+    STOP's `stopTarget` (NONEXPR, NOPRIV) and `CancelWakeups`. A success
+    says nothing and leaves `$STATUS` 1, and a `node::` name is NONEXPR.
+    HELP CANCEL is new. The debugger's CANCEL commands are debug.dcl's.
+    At the `$` prompt a debugger CANCEL of one word (CANCEL TB) now
+    parses as a process name (`debugger`'s `TestGrammarSplit`).
+  - Tests: `dclshell`'s `TestRun174Scheduling` (A01, I02, E03, X04,
+    S05A, I06, H08B at 1-second intervals, the gaps checked, CANCEL's
+    end of the calls, the process left HIB, CANCEL's words and
+    `$STATUS`); `TestRun174Unprivileged` gains T07 (CANCEL of another
+    UIC's process: NOPRIV by PID, NONEXPR by name).
+  - The tests now wait for a process to be gone before reading what it
+    wrote (`run174Wait`): under a loaded host, process 1's loan of the
+    CPU after a command can end before the process does, and L05's log
+    was once read half written.
+
 ## Where things stand
 
-- Subtasks 1–6 are done; subtask 7 (scheduling and CANCEL) is next.
+- Subtasks 1–7 are done; subtask 8 (the oracle) is next.
 - JPI$_BYTLM's 384 and QLOW's missing report (subtask 5), and subtask
   6's known differences, for the oracle's list and DEVIATIONS.md.
 - `COPY SYS$INPUT` in a procedure (subtask 6), a follow-up.

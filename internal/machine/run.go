@@ -349,6 +349,34 @@ func initTransfers(icb *ICB, shareable bool) []uint32 {
 // clearR0 is CLRL R0.
 var clearR0 = []byte{0xD4, 0x50}
 
+// recallLoop is the driver's loop for a process made to hibernate
+// (PRC$M_HIBER), after the image's first call: while the main program,
+// at addr, returns a success status (the low bit of R0 set), the process
+// hibernates again (a call of the SYS$HIBER stub at hiber) and, once
+// woken, calls the main program again, as VMS's image startup does for
+// such a process (VAX/VMS Internals and Data Structures, 21.1.3.2, and
+// the phase 174 probe's A01, I02: the image's LIB$INITIALIZE once, its
+// static data kept from call to call). A failure status falls out of the
+// loop to the driver's $EXIT, which ends the process with it, its exit
+// handlers run (E03). So:
+//
+//	LOOP: BLBC  R0, OUT
+//	      CALLS #0, @#SYS$HIBER
+//	      CLRL  R0
+//	      CALLS #0, @#main
+//	      BRB   LOOP
+//	OUT:  ...
+func recallLoop(hiber, addr uint32) []byte {
+	body := EncodeCalls(0, hiber)
+	body = append(body, clearR0...)
+	body = append(body, EncodeCalls(0, addr)...)
+	body = append(body, 0x11, byte(int8(-(3 + len(body) + 2)))) // BRB LOOP
+
+	// BLBC R0, OUT: the displacement is from the next instruction, over
+	// the body.
+	return append([]byte{0xE9, 0x50, byte(len(body))}, body...)
+}
+
 // BuildImageInitDriver writes a small procedure in p's driver page (for
 // process 1, at CONSOLE$SCRATCH+8; see ImageProcess.driver) (an
 // empty entry mask, a MOVL of the traceback handler into its frame for
@@ -399,6 +427,10 @@ func (p *ImageProcess) buildDriver(main *ICB, runInits, hibernate bool) (uint32,
 		code = append(code, 0x6D)
 	}
 
+	// recall is the hibernate-and-recall loop of a process made to
+	// hibernate (recallLoop), after the first call of the image.
+	var recall []byte
+
 	if hibernate {
 		hiber, ok := p.p1Stub("SYS$HIBER")
 		if !ok {
@@ -406,6 +438,7 @@ func (p *ImageProcess) buildDriver(main *ICB, runInits, hibernate bool) (uint32,
 		}
 
 		code = append(code, EncodeCalls(0, hiber)...)
+		recall = recallLoop(hiber, addr)
 	}
 
 	// Each image's LIB$INITIALIZE (initTransfers), the shareable images'
@@ -478,6 +511,8 @@ func (p *ImageProcess) buildDriver(main *ICB, runInits, hibernate bool) (uint32,
 		afterCode += len(clearR0) + len(EncodeCalls(0, addr))
 	}
 
+	afterCode += len(recall)
+
 	if _, ok := p.p1Stub("SYS$EXIT"); ok {
 		afterCode += 2 + len(EncodeCalls(1, 0))
 	}
@@ -503,6 +538,8 @@ func (p *ImageProcess) buildDriver(main *ICB, runInits, hibernate bool) (uint32,
 		code = append(code, clearR0...)
 		code = append(code, EncodeCalls(0, addr)...)
 	}
+
+	code = append(code, recall...)
 
 	// VMS's image activator calls $EXIT with whatever main returned, so
 	// the image's exit handlers run (docs/planning/PHASE-26.md subtask 19). $EXIT

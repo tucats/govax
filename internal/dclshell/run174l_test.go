@@ -78,6 +78,8 @@ func TestRun174Loginout(t *testing.T) {
 			t.Errorf("%s:\n%s", c.command, out)
 		}
 
+		run174Wait(t, s, c.name)
+
 		log := s.Run("TYPE " + c.name + ".LOG")
 		got := run174LoginLines(log, c.last)
 		want := run174LoginLines(run174Repo(t, "vax/files/"+c.name+".LOG"), c.last)
@@ -126,6 +128,8 @@ func TestRun174Authorize(t *testing.T) {
 		t.Fatalf("RUN/AUTHORIZE:\n%s", out)
 	}
 
+	run174Wait(t, s, "L02")
+
 	if got := s.Run("DIRECTORY/NOHEADING/NOTRAILING L02.LOG"); !strings.Contains(got, "NOFILES") {
 		t.Errorf("L02.LOG in [RUN174]: %q", got)
 	}
@@ -159,6 +163,8 @@ func TestRun174LoginData(t *testing.T) {
 	if out := s.Run("RUN/DETACHED/PROCESS_NAME=DATA SYS$SYSTEM:LOGINOUT/INPUT=DATA174.COM/OUTPUT=DATA174.LOG"); !strings.HasPrefix(out, "%RUN-S-PROC_ID, ") {
 		t.Fatalf("RUN:\n%s", out)
 	}
+
+	run174Wait(t, s, "DATA")
 
 	if got := s.Run("TYPE DATA174.LOG"); !strings.HasPrefix(got, "first line\nsecond line\nDATA174 DONE\n") {
 		t.Errorf("DATA174.LOG:\n%s", got)

@@ -499,3 +499,43 @@ func (c *Interpreter) runWakeup(env *corevms.Environment, r *dcl.Result) (runWak
 
 	return w, nil
 }
+
+// cancelCommand is CANCEL: $CANWAK of the process named, by name (in the
+// caller's UIC group, as STOP looks one up) or by /IDENTIFICATION's
+// hexadecimal PID, or of the current process with neither
+// (docs/planning/PHASE-174 - RUN process.md, Decision 8). Every wakeup
+// scheduled for it is removed, a process hibernating stays so, and a
+// success says nothing, as VMS 7.1's CANCEL did even for a process with
+// no wakeups (A.7, 8). A name that isn't the caller's group's is
+// %SYSTEM-W-NONEXPR, a process the caller may not affect
+// %SYSTEM-F-NOPRIV, and a node:: name NONEXPR for any node, govax's own
+// too, as on VMS 7.1 with no cluster.
+func (c *Interpreter) cancelCommand(r *dcl.Result) error {
+	if err := c.machine.RequireInit(); err != nil {
+		return err
+	}
+
+	name, pid := r.String("PROCESS_NAME"), r.String("IDENTIFICATION")
+
+	target := c.RTL
+
+	switch {
+	case pid == "" && strings.Contains(name, "::"):
+		return vmserrors.New(vmserrors.SS_NONEXPR)
+	case name != "" || pid != "":
+		env, err := c.stopTarget(name, pid)
+		if err != nil {
+			return err
+		}
+
+		target = env
+	}
+
+	if st := c.RTL.CancelWakeups(target); st != ssNormal {
+		return vmserrors.New(st)
+	}
+
+	c.SetCommandStatus(ssNormal, nil)
+
+	return nil
+}

@@ -117,6 +117,7 @@ var dclOwnCommands = map[string]bool{
 	"SHOW_VERSION":      true,
 	"SPAWN":             true,
 	"STOP":              true,
+	"CANCEL":            true,
 	"SUBROUTINE":        true,
 	"THEN":              true,
 	"WAIT":              true,

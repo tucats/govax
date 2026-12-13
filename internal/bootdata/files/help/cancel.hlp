@@ -1,0 +1,57 @@
+1 CANCEL
+
+   Cancels the wakeup requests scheduled for a process: those that
+   RUN/DELAY, RUN/SCHEDULE, and RUN/INTERVAL made, and those that a
+   program made with the $SCHDWK system service.
+
+   Format
+
+     CANCEL [[node::]process-name]
+
+2 Parameter
+
+ process-name
+
+   The process whose wakeups are canceled, as SHOW SYSTEM lists it.  A
+   process that you identify by name must be in your own UIC group.  If
+   you omit the name, and do not specify /IDENTIFICATION, CANCEL cancels
+   the wakeups of the current process.  A node name is accepted, but
+   govax is not in a cluster, so any node, including its own, gives
+   %SYSTEM-W-NONEXPR.
+
+2 Description
+
+   CANCEL calls the $CANWAK system service.  A process that RUN
+   scheduled with /INTERVAL is called no more: it stays hibernating
+   until it is woken, or until STOP deletes it.  A wakeup that has
+   already come is not taken back.
+
+   A successful CANCEL displays nothing, whether the process had wakeups
+   or not.  A process name that is not in your group is
+   %SYSTEM-W-NONEXPR, nonexistent process.  For a process with another
+   UIC, you need the GROUP privilege if it is in your group, and the
+   WORLD privilege if it is not (%SYSTEM-F-NOPRIV).
+
+   The debugger's CANCEL commands are separate; see HELP DEBUG.
+
+2 Qualifiers
+/IDENTIFICATION
+
+      /IDENTIFICATION=pid
+
+   Identifies the process by its process ID, in hexadecimal, as SHOW
+   SYSTEM lists it.  The ID takes precedence over a process name.
+
+2 Examples
+
+   1.$ RUN/DETACHED/INTERVAL=0:01:00/PROCESS_NAME=TICKER TICK
+     %RUN-S-PROC_ID, identification of created process is 00000305
+     $ CANCEL TICKER
+
+     TICKER runs TICK at once and every minute after that, until
+     CANCEL stops the calls.  TICKER stays hibernating; STOP TICKER
+     deletes it.
+
+   2.$ CANCEL/IDENTIFICATION=00000305
+
+     Cancels the wakeups of process 00000305.
