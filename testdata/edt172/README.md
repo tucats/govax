@@ -64,6 +64,14 @@ simh's WRU character (it stopped `edt170c.script`).
 - `TestEDT172Probe` runs `probe.script` at govax; with
   `vax/edt172p.capture` present, it holds each case to VMS by its text,
   or by its pictures for the cases on the screen.
+- `vax/milestone.capture` is `milestone.script` run end to end by the
+  author's simh connection (2026-12-13, Phase 177's subtask 8): the
+  boot, `LOGIN SYSTEM`, the four cases passed, the shutdown, simh's
+  `EXIT`. No test reads it. Its cases' output is `edt172.capture`'s but
+  for `[EDT172]` already existing, where the capture's line breaks fall
+  (timing), and the line feeds a form feed in SORT.FOR's TYPE becomes:
+  the terminal driver fills to the page's end, and the line on the page
+  differed (the first run's line 1, this one's line 22).
 - `TestEDT172NewStyle` expands each new-style script and its old one
   and holds the statements that type keys or take pictures to be the
   same, in the same order: 261 for the milestone, 309 for the probe,

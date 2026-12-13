@@ -1,0 +1,277 @@
+# script testdata/script176/probe.script started
+# manual.connection:22 INTERACT "Connect to VMS, then at its Username: prompt press Ctrl/\"
+| <SP>
+: <ESC>[1m<ESC>[7m%<ESC>[27m<ESC>[1m<ESC>[0m                                                                             <SP>
+:  <CR> <CR><ESC>]7;file://BabyGrand/Users/tom/go/src/github.com/tucats/govax<BEL><CR><ESC>[0m<ESC>[27m<ESC>[24m
+: <ESC>[Jtom@BabyGrand govax %<SP>
+| <ESC>[K<ESC>[?2004hb<BS>bootvax<ESC>[?2004l<CR>
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax.conf-2> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 13-DEC-2026 18:55:39.46
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 18:55:42.07  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 18:55:42.07  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 18:55:42.09  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;106<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 18:55:42.09  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;106
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 18:55:42.24  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 18:55:42.24  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 18:55:42.24  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 18:55:42.24  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 18:55:42.46  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 18:55:47.79  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 18:55:47.83  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               13-DEC-2026 18:55:47.83
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 13-DEC-2026 18:55:47.91
+|
+|   Accounting information:
+|   Buffered I/O count:            1517         Peak working set size:     662
+|   Direct I/O count:               621         Peak page file size:      5017
+|   Page faults:                   9682         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.22   Elapsed time:     0 00:00:08.45<CR><BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# the operator handed the keyboard back
+# 7 SET TIMEOUT 20
+# 15 LOGIN SYSTEM
+# 15.2 LOGIN_DIALOG SYSTEM
+# 15.2.1 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 15.2.2 WAIT "Username: " TIMEOUT 60
+# 15.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# 15.2.4 WAIT "Password: " TIMEOUT 30
+# 15.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Sunday, 13-DEC-2026 18:50
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# 15.2.6 WAIT FIRST TIMEOUT 120
+: $
+# 15.2.7 WHEN "<NUL>"
+: <SP>
+# 17 WATCH "sim> " STOP
+# 20 SETUP
+# 21 DCL "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+# 21.1 TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+| SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24
+: <ESC>[?3l<ESC>><CR><NUL>$<SP>
+# 21.2 SYNC "<NUL>$ " TIMEOUT 60
+# 22 DCL_FILE "NOTES.TXT" "first line" "second line"
+# 22.1 TYPE "CREATE NOTES.TXT"
+| CREATE NOTES.TXT
+# 22.3 SYNC QUIET 1
+# 22.4 TYPE "first line"
+| first line
+# 22.3 SYNC QUIET 1
+# 22.4 TYPE "second line"
+| second line
+# 22.6 SYNC QUIET 1
+# 22.7 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 22.8 SYNC "<NUL>$ " TIMEOUT 60
+# 23 END SETUP
+# 29 CASE P01 "TYPE of a file of two lines"
+# 30 DCL "TYPE NOTES.TXT"
+# 30.1 TYPE "TYPE NOTES.TXT"
+| TYPE NOTES.TXT
+| <CR>first line
+| second line
+: <CR><NUL>$<SP>
+# 30.2 SYNC "<NUL>$ " TIMEOUT 60
+# 31 EXPECT "second line"
+# 32 END CASE P01 passed
+# 34 CASE P02 "EDT's line mode: the file's lines numbered"
+# 35 EDT_LINE "EDIT/EDT NOTES.TXT"
+# 35.1 TYPE "EDIT/EDT NOTES.TXT"
+| EDIT/EDT NOTES.TXT
+| <CR>    1       first line
+: <CR>*
+# 35.2 SYNC "<CR>*" TIMEOUT 60
+# 36 EDT_LINE "TYPE WHOLE"
+# 36.1 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       first line
+|     2       second line
+| [EOB]
+: <CR>*
+# 36.2 SYNC "<CR>*" TIMEOUT 60
+# 37 EXPECT "2       second line"
+# 38 DCL "QUIT"
+# 38.1 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 38.2 SYNC "<NUL>$ " TIMEOUT 60
+# 39 END CASE P02 passed
+# 41 CASE P03 "a wait that fails, and the recovery"
+# 42 TYPE "WAIT 00:01:00"
+| WAIT 00:01:00
+# 43 SYNC "<NUL>$ " TIMEOUT 2
+# FAILED at line 43: "<NUL>$ " not seen within 2 seconds
+# 25 RECOVER
+# 26 DCL_INTERRUPT
+# 26.1 KEY CTRL/Y
+: <CR>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 26.2 SYNC "<NUL>$ " TIMEOUT 60
+# 27 END RECOVER
+# 44 END CASE P03 recovered
+# 46 CASE P04 "the case after a recovery runs"
+# 47 DCL "SHOW SYMBOL $STATUS"
+# 47.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 47.2 SYNC "<NUL>$ " TIMEOUT 60
+# 48 END CASE P04 passed
+# manual.connection:26 INTERACT "Leave VMS as you like, then press Ctrl/\"
+|
+| <CR><NUL>$ mcr sysman shutdown node
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   18:56:52<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| Standalone<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 18:56:52.53  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          Audit server shutting down
+| Event time:               13-DEC-2026 18:56:52.53
+| PID:                      00000110       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 18:56:52.64  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+| <HT>SYSTEM SHUTDOWN COMPLETE - use console to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 8185DAD3 (BRB 8185DAD3)
+: sim><SP>
+# the operator handed the keyboard back
+# script testdata/script176/probe.script ended, 1 failure
+# 4 cases: 3 passed, 1 recovered

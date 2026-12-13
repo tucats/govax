@@ -28,6 +28,13 @@ own, or `govax script probe.script` by the built-in `manual` one, which
 hands you the keyboard to reach VMS's `Username:` prompt; govax asks
 for SYSTEM's password first, and `LOGIN SYSTEM` logs in.
 
+`vax/probe.capture` is such a run (2026-12-13, Phase 177's subtask 8),
+by the `manual` connection at the author's simh VAX: the author reached
+`Username:` by hand, the script logged in, its four cases ended as the
+chapter says (3 passed, P03 recovered: its failure is the case's
+point), and the author shut VMS down at DISCONNECT's INTERACT. No test
+reads it; it is the record that the probe runs at VMS as written.
+
 ## The checks
 
 `internal/multitest`'s `TestScriptTutorial` runs the four scripts at a

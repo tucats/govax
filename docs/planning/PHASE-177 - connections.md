@@ -369,7 +369,7 @@ not. **(Confirmed 2026-12-13.)**
 7. **REQUIRES, CLEANUP, and every end** (Decisions 8 and 9; done 2026-12-13): each end
    (signals included) running CLEANUP and DISCONNECT, the hang-up only
    after DISCONNECT fails, the operator's terminal reset; tests.
-8. **The worked example**: `testdata/edt172`'s scripts and
+8. **The worked example** (done 2026-12-13): `testdata/edt172`'s scripts and
    `testdata/script176/probe.script` open with LOGIN; the author's simh
    connection written from `simh.connection` and run end to end (boot,
    probe, shutdown), and the same script through `manual`. Needs the
@@ -773,19 +773,42 @@ not. **(Confirmed 2026-12-13.)**
     vms.inc, SCRIPTREQ, and SCRIPTPWD; PLAN.md's row records the
     subtasks done.
 
+- Subtask 8, the worked example, its runs (done 2026-12-13; run by the
+  author on their simh VAX, with the draft connection unchanged in
+  `~/.govax/default_root/connections/simh.connection`):
+  - **`milestone.script` end to end** by `--connection simh`: SYSTEM's
+    password asked, the boot to the startup's accounting lines, `LOGIN
+    SYSTEM` (the dialog's Return, `Username:`, `Password:`, the login's
+    terminal queries, the `<NUL>` of DCL's first prompt), the four
+    cases passed, then DISCONNECT: its LOGIN noted "logged in as SYSTEM
+    already", Ctrl/Y, SYSMAN's SHUTDOWN NODE, `SHUTDOWN COMPLETE`,
+    `sim>` with no Ctrl/E needed, `EXIT` and simh's `Goodbye`, the
+    session's end. 0 failures. Kept as
+    `testdata/edt172/vax/milestone.capture`, read by no test.
+  - **Its cases against the Phase 172 record** (`edt172.capture`,
+    made by the old script with an INTERACT login): the same output
+    but for three things, none govax's: `[EDT172]` existing from an
+    earlier run (CREATE's EXISTS, no DELETE SEARCHFAIL); where the
+    capture's line breaks fall (timing); and S02's TYPE of SORT.FOR,
+    whose form feed the terminal driver fills to the page's end with
+    line feeds, 23 in the first run and 2 in this one, the cursor on
+    the page's line 1 then and line 22 now (the line feeds since the
+    session's start, 505 and 502, modulo 24).
+  - **script176's `probe.script` through `manual`**: the author reached
+    `Username:` at the INTERACT, the script logged in, SETUP, P01, P02,
+    and P04 passed and P03 recovered (its wait fails by design: 1
+    failure, as 14.4 shows), and at DISCONNECT's INTERACT the author
+    shut VMS down by hand to `sim>`; the run then ended. Kept as
+    `testdata/script176/vax/probe.capture`, read by no test.
+  - Neither capture holds a password: each notes `TYPE PASSWORD
+    SYSTEM`, and VMS doesn't echo at `Password:`.
+
 ## Where things stand
 
-- Next, needing the author: subtask 8's runs. The author's connection
-  file in `~/.govax/default_root/connections/simh.connection` (the
-  draft, or the library's copied and changed), then
-  `govax script --connection simh --output milestone.out
-  testdata/edt172/milestone.script` end to end (the password asked,
-  the boot, LOGIN, the cases, the shutdown, simh's EXIT), and
-  script176's `probe.script` through `manual` (`govax script
-  probe.script`: the keyboard handed over to reach `Username:` and at
-  the end). Then subtask 10, the hands-on check.
-- Subtasks 1 to 7 and 9 are done; 8's runs and 10 need the author, and
-  11, the close-out, follows them.
+- Next, needing the author: subtask 10, the hands-on check (their
+  connection file, logging in and out as two accounts, a failure with
+  CLEANUP and the shutdown after it, Ctrl/C once and twice mid-run).
+  Subtask 11, the close-out, follows it.
 - Open from subtask 3: DEVIATIONS.md's "[Phase 177] DCL's prompt and
   records at a terminal" (recall's NULs, DBG>'s fill, four unconfirmed
   choices).
