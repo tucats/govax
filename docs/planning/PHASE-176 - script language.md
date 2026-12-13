@@ -567,7 +567,7 @@ before it starts, not failed partway.
    INTO`. The engine gains jumps within the flat list. Tests on the fake
    Terminal, including a recovery that fails, a watch met mid-wait, and
    a race played both ways.
-5. **`SYNC` and `TYPE FILE`** (Decisions 7 and 11), on govax's
+5. **`SYNC` and `TYPE FILE`** (Decisions 7 and 11; `termscript/typefile.go`; done 2026-12-13), on govax's
    ScriptTerminal and HostTerminal both. A multitest test runs one script
    at govax and checks its capture is the same over repeated runs; a
    HostTerminal test runs it against a small host program.
@@ -1050,11 +1050,61 @@ connection.
     failed the tests expected. Five runs under `-race` pass; multitest
     (the EDT oracles and the milestone) and cmd/govax pass.
 
+- **Subtask 5, `SYNC` and `TYPE FILE`.**
+  - `SYNC "text" [TIMEOUT n]` and `SYNC QUIET n [TIMEOUT n]` are rows of
+    the table (`Session.Sync`, `Session.SyncQuiet`), and take ELSE. A
+    Terminal that knows (not an InputKnower, or one answering true) makes
+    them WAIT INPUT; HostTerminal makes them WAIT "text" and WAIT QUIET.
+    The capture notes them as written.
+  - `TYPE FILE "path"` is expanded when loading (`typefile.go`): the file
+    read through `LoadOptions.ReadFile` (`HostFile` by default), its lines
+    checked, and laid out as the TYPE FILE statement and a TYPE for each
+    line, labelled `12.1`, `12.2`, … (line n of the file typed at line
+    12; `40.3.2` from a procedure), each line in the notation (`<` as
+    `<LT>`, a tab as `<HT>`). `LoadOptions.Columns` gives the width.
+  - Choices the decisions left open:
+    1. On govax, SYNC moves the mark to the end of the output once the
+       session waits, so a WAIT after it looks where it would on VMS,
+       past the prompt the SYNC there waited for.
+    2. On a Terminal that knows, TYPE FILE's statement and each of its
+       lines are typed once the session reads (WAIT INPUT first, noted
+       once, where it was met). The first try typed the lines at once, as
+       Decision 11's "as TYPE types a line" reads: multitest's two runs
+       then differed, each line's note falling before or after the echo
+       of the keys before it as the machine's goroutines ran. On a
+       Terminal that can't know, the lines go one after another, with
+       SET KEYDELAY between keys, as io162's generator typed them. A
+       script still needs a SYNC QUIET after a TYPE FILE before the key
+       that ends the input (CREATE has no prompt to wait for).
+    3. The width a line may have is the screen's less two, the screen's
+       width being `LoadOptions.Columns` (80 by default) as the SET SIZE
+       statements before the TYPE FILE, in the expanded order, leave it.
+       A tab counts to the next multiple of 8. A file with no lines (empty,
+       or one line end) is an error; a CR LF file reads as LF; a last line
+       without a line end is typed.
+    4. The path is from the main script's directory, wherever the TYPE
+       FILE stands (a procedure in an included file too), since the
+       person running the script names the file. The path is a string in
+       the notation, but `<$name>` (a parameter) is its only use.
+  - Tests: `sync_test.go` (6 functions): SYNC and SYNC QUIET on a
+    Terminal that knows (the text not looked for, the mark moved) and on
+    one that doesn't (`blindTerm`), each capture worked out; TYPE FILE's
+    listing, in a procedure and with CR LF, and what it types; its five
+    errors and SET SIZE's effect; HostFile from the script's directory.
+    `TestHostSync` runs SYNC, SYNC QUIET, and TYPE FILE against a small
+    `/bin/sh` program on a pseudo-terminal. multitest's
+    `TestSyncTypeFile` types a host file into CREATE at the console twice,
+    each on a fresh system, and checks the captures are the same (ten
+    runs pass) and hold the lines typed and typed back. The termscript
+    tests' captures were worked out before the first run and passed as
+    written; multitest's comparison found the race of choice 2. The test
+    also left CREATE's file in the package directory at first; it now
+    runs from a temporary directory (`t.Chdir`).
+
 ## Where things stand
 
-- Part B is settled (2026-12-13). Subtasks 2, 3, and 4 are done; next
-  is subtask 5, `SYNC` and `TYPE FILE` (SYNC takes ELSE, as the waits
-  do: its row gets `orElse`). Subtask 6 owes the command
+- Part B is settled (2026-12-13). Subtasks 2 to 5 are done; next is
+  subtask 6, the command line and the lint. Subtask 6 owes the command
   line's `--case`, `--from`, and `--rerun` (over `Script.Select` and
   `PassedCases`) and the case counts on SCRIPTEND's line
   (`CaseCounts`). The author's own simh connection (Phase 177) shuts VMS down

@@ -726,7 +726,11 @@ func (s *Session) wait(describe func() string, timeout time.Duration, done func(
 // WaitFor waits for text in the output after the mark: WAIT "text". The
 // match moves the mark to its end.
 func (s *Session) WaitFor(text string, timeout time.Duration) error {
-	describe := func() string { return "WAIT \"" + EncodeString([]byte(text)) + "\"" }
+	return s.waitFor(func() string { return "WAIT \"" + EncodeString([]byte(text)) + "\"" }, text, timeout)
+}
+
+// waitFor is WAIT "text"'s wait, described as describe says.
+func (s *Session) waitFor(describe func() string, text string, timeout time.Duration) error {
 	quoted := "\"" + EncodeString([]byte(text)) + "\""
 
 	return s.wait(describe, timeout, func() bool {
@@ -822,21 +826,78 @@ func (s *Session) WaitScreen(text string, row int, timeout time.Duration) error 
 func (s *Session) WaitInput(timeout time.Duration) error {
 	// A Terminal that says it can't know (a host program's pseudo-
 	// terminal) fails at once, not at the timeout.
-	if k, ok := s.term.(InputKnower); ok && !k.KnowsInput() {
+	if !s.knowsInput() {
 		s.begin(func() string { return "WAIT INPUT" })
 
 		return s.fail("this terminal can't tell when the session waits for input: wait for text, or use WAIT QUIET")
 	}
 
-	return s.wait(func() string { return "WAIT INPUT" }, timeout, s.term.WaitingForInput,
-		"the session was not waiting for input", "the session ended")
+	return s.waitInput(func() string { return "WAIT INPUT" }, timeout)
+}
+
+// waitInput is WAIT INPUT's wait, described as describe says.
+func (s *Session) waitInput(describe func() string, timeout time.Duration) error {
+	return s.wait(describe, timeout, s.term.WaitingForInput, "the session was not waiting for input", "the session ended")
+}
+
+// knowsInput says whether the Terminal can tell when the session waits
+// for input: one that isn't an InputKnower is taken to know.
+func (s *Session) knowsInput() bool {
+	k, ok := s.term.(InputKnower)
+
+	return !ok || k.KnowsInput()
 }
 
 // WaitQuiet waits until nothing has been sent for quiet, counted from the
 // later of the last output and the last keys typed: WAIT QUIET.
 func (s *Session) WaitQuiet(quiet, timeout time.Duration) error {
-	return s.wait(func() string { return "WAIT QUIET " + secondsNumber(quiet) }, timeout, func() bool { return time.Since(s.lastOut) >= quiet },
+	return s.waitQuiet(func() string { return "WAIT QUIET " + secondsNumber(quiet) }, quiet, timeout)
+}
+
+// waitQuiet is WAIT QUIET's wait, described as describe says.
+func (s *Session) waitQuiet(describe func() string, quiet, timeout time.Duration) error {
+	return s.wait(describe, timeout, func() bool { return time.Since(s.lastOut) >= quiet },
 		"the output did not stop for "+secondsText(quiet), "")
+}
+
+// Sync waits for the end of a step, the session at its prompt (Decision
+// 7): SYNC "text". On a Terminal that knows when the session waits for
+// input, it is WAIT INPUT, the text not looked for, and the mark then
+// moves to the end of the output, as a wait for the prompt would move it
+// past the prompt. On one that can't know, it is WAIT "text".
+func (s *Session) Sync(text string, timeout time.Duration) error {
+	describe := func() string { return "SYNC \"" + EncodeString([]byte(text)) + "\"" }
+
+	if !s.knowsInput() {
+		return s.waitFor(describe, text, timeout)
+	}
+
+	return s.syncInput(describe, timeout)
+}
+
+// SyncQuiet is Sync for a step whose end has no text to wait for: SYNC
+// QUIET. On a Terminal that knows, it is WAIT INPUT; on one that can't
+// know, WAIT QUIET.
+func (s *Session) SyncQuiet(quiet, timeout time.Duration) error {
+	describe := func() string { return "SYNC QUIET " + secondsNumber(quiet) }
+
+	if !s.knowsInput() {
+		return s.waitQuiet(describe, quiet, timeout)
+	}
+
+	return s.syncInput(describe, timeout)
+}
+
+// syncInput is SYNC's wait on a Terminal that knows: WAIT INPUT, then the
+// mark at the end of the output.
+func (s *Session) syncInput(describe func() string, timeout time.Duration) error {
+	if err := s.waitInput(describe, timeout); err != nil {
+		return err
+	}
+
+	s.mark = len(s.raw)
+
+	return nil
 }
 
 // WaitEnd waits until the session ends: WAIT END.

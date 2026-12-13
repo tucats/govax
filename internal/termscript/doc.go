@@ -220,4 +220,24 @@
 // The runner's mode says what a failure ends: at the top, SET FAILURE
 // decides; in a case, it ends the case under SET FAILURE STOP; in
 // RECOVER, it always ends the recovery.
+//
+// # One script for govax and for VMS
+//
+// SYNC "text" (Decision 7) says a step's output is complete and the
+// session is at its prompt. A Terminal that knows when the session waits
+// for input (an InputKnower answering true, or any Terminal that isn't
+// one: govax's) makes it WAIT INPUT, the text not looked for, and moves
+// the mark to the end of the output; one that can't know (HostTerminal)
+// makes it WAIT "text". SYNC QUIET n is WAIT INPUT or WAIT QUIET n. So a
+// script written against VMS runs on govax and makes a repeatable
+// capture there; the capture, which an oracle compares byte for byte, is
+// the check of the text.
+//
+// TYPE FILE "path" (typefile.go, Decision 11) is read when loading (a
+// LoadOptions.ReadFile, HostFile by default, from the main script's
+// directory), each line checked against the screen's width less two (as
+// SET SIZE statements before it leave it), and laid out as its own
+// statement and a TYPE for each line, labelled "12.n". On a Terminal that
+// knows, the statement and each line wait for the session to read first,
+// for the same reason SYNC does.
 package termscript

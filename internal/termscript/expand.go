@@ -59,6 +59,15 @@ type LoadOptions struct {
 	// Target is TargetGovax, TargetVMS, or "" when the run doesn't say;
 	// IF TARGET needs it.
 	Target string
+
+	// ReadFile reads a TYPE FILE's file (typefile.go); nil means HostFile,
+	// a file on the host from the main script's directory.
+	ReadFile Includer
+
+	// Columns is the screen's width the run starts with (80 when zero),
+	// for TYPE FILE's check of its lines; a SET SIZE in the script changes
+	// it for the lines after.
+	Columns int
 }
 
 // blockWords are the blocks the expander knows. A block opens with its
@@ -167,6 +176,12 @@ type expander struct {
 	// runVars are the names WAIT MATCH's INTO has given so far, which a
 	// later line may use as <$name> (flow.go).
 	runVars map[string]bool
+
+	// name is the main script's name, which TYPE FILE's files are found
+	// from, and columns the screen's width as the statements so far leave
+	// it (typefile.go).
+	name    string
+	columns int
 }
 
 // ParseWith reads a script's text as Parse does, carrying out INCLUDE,
@@ -177,8 +192,16 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 		opts.Include = HostIncluder
 	}
 
+	if opts.ReadFile == nil {
+		opts.ReadFile = HostFile
+	}
+
+	if opts.Columns == 0 {
+		opts.Columns = 80
+	}
+
 	x := &expander{opts: opts, procs: map[string]*procedure{}, included: map[string]bool{name: true},
-		caseIDs: map[string]*span{}, runVars: map[string]bool{}}
+		caseIDs: map[string]*span{}, runVars: map[string]bool{}, name: name, columns: opts.Columns}
 
 	top, err := x.collect(name, src, false)
 	if err == nil {
@@ -835,6 +858,13 @@ func (x *expander) statementLine(ln srcLine, text string, toks []lexeme, sc *sco
 
 	if err := x.intoName(ln, st, sc, fr); err != nil {
 		return err
+	}
+
+	switch {
+	case st.def == typeFileDef:
+		return x.typeFile(ln, st, fr)
+	case slices.Equal(st.def.words, []string{"SET", "SIZE"}):
+		x.columns = int(st.Numbers[0]) // for the TYPE FILEs after it
 	}
 
 	return x.emit(ln, fr, st)

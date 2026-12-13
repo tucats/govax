@@ -103,6 +103,18 @@ var statements = []*stmtDef{
 	{words: []string{"WAIT", "QUIET"}, args: []argKind{argNumber}, quals: timeoutQual, orElse: true, run: func(s *Session, st *Statement) error {
 		return s.WaitQuiet(seconds(st.Numbers[0]), st.timeout(s))
 	}},
+	{words: []string{"SYNC"}, args: []argKind{argString}, quals: timeoutQual, orElse: true, run: func(s *Session, st *Statement) error {
+		text, err := s.decode(st.Strings[0])
+		if err != nil {
+			return err
+		}
+
+		return s.Sync(string(text), st.timeout(s))
+	}},
+	{words: []string{"SYNC", "QUIET"}, args: []argKind{argNumber}, quals: timeoutQual, orElse: true, run: func(s *Session, st *Statement) error {
+		return s.SyncQuiet(seconds(st.Numbers[0]), st.timeout(s))
+	}},
+	typeFileDef,
 	{words: []string{"WAIT", "END"}, quals: timeoutQual, orElse: true, run: func(s *Session, st *Statement) error {
 		return s.WaitEnd(st.timeout(s))
 	}},

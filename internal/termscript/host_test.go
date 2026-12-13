@@ -1,7 +1,9 @@
 package termscript
 
 import (
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -105,5 +107,41 @@ WAIT END TIMEOUT 10
 
 	if !r.OK() {
 		t.Fatalf("%v\n%s", r.Failures, r.Capture)
+	}
+}
+
+// TestHostSync: on a host program, which can't say when it waits for
+// input, SYNC waits for its text and SYNC QUIET for quiet; TYPE FILE
+// types a file's lines, nothing waited for between them.
+func TestHostSync(t *testing.T) {
+	t.Parallel()
+
+	term := startHost(t, `printf '$ '; while read x; do [ "$x" = END ] && break; echo "got $x"; printf '$ '; done; echo done`)
+
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "lines.txt"), []byte("alpha\nbeta\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	sc, err := ParseWith(filepath.Join(dir, "probe.script"), `SYNC "$ " TIMEOUT 10
+TYPE FILE "lines.txt"
+SYNC QUIET 0.3 TIMEOUT 10
+TYPE "END"
+SYNC "done" TIMEOUT 10
+WAIT END TIMEOUT 10
+`, LoadOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	r := sc.Run(NewSession(term, Options{}))
+	if !r.OK() {
+		t.Fatalf("%v\n%s", r.Failures, r.Capture)
+	}
+
+	for _, want := range []string{"got alpha", "got beta"} {
+		if !strings.Contains(string(r.Output), want) {
+			t.Errorf("no %q in the output:\n%s", want, r.Capture)
+		}
 	}
 }

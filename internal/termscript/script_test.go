@@ -220,7 +220,7 @@ func TestParseLineEnds(t *testing.T) {
 }
 
 // TestKeywords checks the statement table's keywords against Decision 2's
-// list, with Phase 170's SET KEYNAMES and Phase 176's WATCH.
+// list, with Phase 170's SET KEYNAMES and Phase 176's WATCH, SYNC, and TYPE FILE.
 func TestKeywords(t *testing.T) {
 	t.Parallel()
 
@@ -228,7 +228,7 @@ func TestKeywords(t *testing.T) {
 		"CAPTURE OFF", "CAPTURE ON", "EXIT", "EXPECT", "EXPECT CURSOR", "EXPECT SCREEN",
 		"HANGUP", "INTERACT", "KEY", "NOTE", "PAUSE", "SAY", "SCREEN", "SEND", "SET FAILURE CONTINUE",
 		"SET FAILURE STOP", "SET KEYDELAY", "SET KEYNAMES EDT", "SET KEYNAMES VT100", "SET SIZE", "SET TIMEOUT",
-		"SET TRACE CALLS", "SET TRACE STATEMENTS", "SLEEP", "TYPE", "WAIT",
+		"SET TRACE CALLS", "SET TRACE STATEMENTS", "SLEEP", "SYNC", "SYNC QUIET", "TYPE", "TYPE FILE", "WAIT",
 		"WAIT END", "WAIT INPUT", "WAIT MATCH", "WAIT QUIET", "WAIT SCREEN", "WATCH",
 	}
 

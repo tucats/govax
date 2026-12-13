@@ -308,3 +308,57 @@ func TestKeypadScript(t *testing.T) {
 		t.Fatalf("%v\n%s", r.Failures, r.Capture)
 	}
 }
+
+// TestSyncTypeFile runs a script written for any VMS (SYNC on DCL's
+// prompt, a host file typed into CREATE with TYPE FILE) at govax twice,
+// each on a fresh system, and checks the captures are the same: on govax
+// SYNC is WAIT INPUT, and each line of a TYPE FILE is typed when CREATE
+// reads (docs/planning/PHASE-176 - script language.md, Decisions 7 and
+// 11).
+func TestSyncTypeFile(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	// CREATE at the console writes a host file in the directory govax
+	// runs in.
+	t.Chdir(t.TempDir())
+
+	file := filepath.Join(t.TempDir(), "lines.txt")
+	if err := os.WriteFile(file, []byte("alpha\nbeta <gamma>\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	src := `SYNC "<NUL>$ "
+TYPE "CREATE T.TXT"
+TYPE FILE "` + file + `"
+SYNC QUIET 1
+KEY CTRL/Z
+SYNC "<NUL>$ "
+TYPE "TYPE T.TXT"
+SYNC "<NUL>$ "
+`
+
+	var captures []string
+
+	for range 2 {
+		s := multitest.New(t, multitest.Options{DrivenConsole: true})
+
+		r := s.RunScript(src)
+		if !r.OK() {
+			t.Fatalf("%v\n%s", r.Failures, r.Capture)
+		}
+
+		captures = append(captures, r.Capture)
+	}
+
+	if captures[0] != captures[1] {
+		t.Errorf("the captures differ:\n%s\n---\n%s", captures[0], captures[1])
+	}
+
+	for _, want := range []string{`# 3.2 TYPE "beta <LT>gamma>"`, "| alpha\n| beta <LT>gamma>\n"} {
+		if !strings.Contains(captures[0], want) {
+			t.Errorf("capture lacks %q:\n%s", want, captures[0])
+		}
+	}
+}
