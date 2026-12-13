@@ -16,7 +16,7 @@ import (
 func TestLibraryFiles(t *testing.T) {
 	t.Parallel()
 
-	if got, want := LibraryFiles(), []string{"dcl.inc", "edt.inc", "utility.inc"}; !slices.Equal(got, want) {
+	if got, want := LibraryFiles(), []string{"dcl.inc", "edt.inc", "utility.inc", "vms.inc"}; !slices.Equal(got, want) {
 		t.Errorf("LibraryFiles() = %v, want %v", got, want)
 	}
 
@@ -31,7 +31,7 @@ func TestLibraryFiles(t *testing.T) {
 }
 
 // TestLibraryProcedures: each file loads, defines the procedures Decision
-// 5 names (and DCL_INTERRUPT, for RECOVER), and comments each with a
+// 5 names (and DCL_INTERRUPT, for RECOVER, and Phase 177's login dialogs), and comments each with a
 // first line that starts with its name and with an example.
 func TestLibraryProcedures(t *testing.T) {
 	t.Parallel()
@@ -49,6 +49,7 @@ func TestLibraryProcedures(t *testing.T) {
 			"EDT_LINE command TIMEOUT=60",
 		},
 		"utility.inc": {"UTILITY command prompt TIMEOUT=60"},
+		"vms.inc":     {"LOGIN_DIALOG account TIMEOUT=120", "LOGOUT_DIALOG INTERRUPT=NO"},
 	}
 
 	for _, file := range LibraryFiles() {

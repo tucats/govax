@@ -10,15 +10,21 @@
 !
 ! TRANSPORT's command starts simh's VAX with its configuration file.
 ! Here the file attaches the disks and stops at sim> without booting;
-! CONNECT boots, and answers the console's >>> prompt if it asks for
-! the boot device. Change the paths, and the device, to yours.
+! CONNECT boots, answers the console's >>> prompt if it asks for the
+! boot device, and waits for the startup's end: the SYSTEM job's
+! accounting lines. VMS's console then waits for a Return before it
+! asks for a user name, which a script's LOGIN types (vms.inc's
+! dialog). Change the paths, and the device, to yours; a configuration
+! file that boots by itself needs only the last two WAITs.
 !
-! DISCONNECT shuts VMS down with SYSMAN's SHUTDOWN NODE, which asks
-! nothing, and waits for the shutdown's end. simh then halts the VAX
-! by itself (sim>), or is made to with Ctrl/E, and EXIT ends simh.
-! A hang-up would kill simh at once, its disks not closed, so the run
-! ends this way whenever it can. It needs the session at DCL's prompt,
-! logged in as an account that may shut the system down (SYSTEM).
+! DISCONNECT logs in as SYSTEM if the session isn't (from wherever it
+! stands: logged out, or as another account), goes back to DCL's
+! prompt, and shuts VMS down with SYSMAN's SHUTDOWN NODE, which asks
+! nothing, then waits for the shutdown's end. simh then halts the VAX
+! by itself (sim>), or is made to with Ctrl/E, and EXIT ends simh. A
+! hang-up would kill simh at once, its disks not closed, so the run
+! ends this way whenever it can. SYSTEM's password is asked for, when
+! the run starts, for this LOGIN too.
 INCLUDE "dcl.inc"
 
 CONNECTION simh
@@ -36,14 +42,17 @@ CONNECTION simh
         WAIT "sim> " TIMEOUT 30
         TYPE "BOOT CPU"
         WAIT FIRST TIMEOUT 600
-            WHEN "Username: "
+            WHEN "Accounting information:"
             WHEN ">>> "
                 TYPE "BOOT DUA0"
-                WAIT "Username: " TIMEOUT 600
+                WAIT "Accounting information:" TIMEOUT 600
         END WAIT
+        WAIT "Elapsed time:" TIMEOUT 30
+        SYNC QUIET 2
     END CONNECT
 
     DISCONNECT
+        LOGIN SYSTEM
         DCL_INTERRUPT
         TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
         WAIT FIRST TIMEOUT 900

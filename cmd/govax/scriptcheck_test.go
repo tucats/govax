@@ -322,7 +322,7 @@ func TestScriptCheck_library(t *testing.T) {
 		want   string
 	}{
 		{[]string{"dcl.inc", "edt.inc"}, func() {}, "script: --library shows one file of the library at a time"},
-		{[]string{"vms.inc"}, func() {}, "script: vms.inc isn't in the library, which has dcl.inc, edt.inc, utility.inc"},
+		{[]string{"nosuch.inc"}, func() {}, "script: nosuch.inc isn't in the library, which has dcl.inc, edt.inc, utility.inc, vms.inc"},
 		{nil, func() { hostScriptOptions.check = false }, "script: --library is for --check"},
 		{nil, func() { hostScriptOptions.expand = true }, "script: --library is used with --check alone"},
 		{nil, func() { hostScriptOptions.choice.cases = "A01" }, "script: --library is used with --check alone"},

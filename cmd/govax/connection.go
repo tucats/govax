@@ -9,8 +9,10 @@ import (
 	"strings"
 
 	"github.com/tucats/gopackages/app-cli/settings"
+	"github.com/tucats/govax/internal/credential"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/termscript"
+	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // A run's connection (docs/planning/PHASE-177 - connections.md,
@@ -144,4 +146,43 @@ func loadConnection(name string) (*termscript.ConnectionFile, *termscript.Connec
 	}
 
 	return cf, sc.Connection, nil
+}
+
+// passwordTerminal is where a run's passwords are asked for: the host
+// terminal, standard input with its echo off and the prompts on standard
+// error, so they stay out of anything standard output is piped to. A test
+// gives its own.
+var passwordTerminal = func() credential.Terminal { return credential.Operator(os.Stdin, os.Stderr) }
+
+// askPasswords asks for the passwords the script's login dialogs type
+// (Script.Passwords), once each, before the run (docs/planning/PHASE-177
+// - connections.md, Decision 5), and returns the store holding them; nil,
+// with nothing asked, when the script types none. With no one at a
+// terminal, or the asking ended (Ctrl/D), the run is refused:
+// SCRIPTPWD, with the reason.
+func askPasswords(name string, sc *termscript.Script) (*credential.Store, error) {
+	accounts := sc.Passwords()
+	if len(accounts) == 0 {
+		return nil, nil
+	}
+
+	where := "VMS"
+	if sc.Connection != nil {
+		where = sc.Connection.Name
+	}
+
+	store, err := credential.New()
+	if err == nil {
+		err = credential.Ask(store, where, accounts, passwordTerminal())
+	}
+
+	if err != nil {
+		if store != nil {
+			store.Forget()
+		}
+
+		return nil, scriptFailure(vmserrors.Wrap(vmserrors.GOVAX_SCRIPTPWD, vmserrors.Reason(err.Error()), name))
+	}
+
+	return store, nil
 }

@@ -628,6 +628,10 @@ func (r *runner) run(lo, hi int, m mode) control {
 		case c != goOn:
 			return c
 
+		case st.login != nil && s.jump >= 0:
+			i = s.jump - 1 // a LOGIN's or LOGOUT's parts that don't run (login.go)
+			s.jump = -1
+
 		case st.orElse != nil:
 			i = st.orElse.end - 1 // the wait was met: its ELSE doesn't run
 

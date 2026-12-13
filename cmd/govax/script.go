@@ -15,6 +15,7 @@ import (
 	"github.com/tucats/gopackages/app-cli/cli"
 	"github.com/tucats/govax/internal/console"
 	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/credential"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/termscript"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -208,6 +209,11 @@ type scriptRun struct {
 	restoreInput func()
 	result       chan *termscript.Result
 
+	// passwords holds the passwords the script's login dialogs type,
+	// asked for before the run (docs/planning/PHASE-177 - connections.md,
+	// Decision 5); nil when it types none.
+	passwords *credential.Store
+
 	// finished and finishErr make finish's work happen once: run calls it
 	// at the session's end, and a deferred call covers an early return.
 	finished  sync.Once
@@ -271,12 +277,23 @@ func loadScript(name, output, target string, choice caseChoice, cf *termscript.C
 		return nil, err
 	}
 
+	// The passwords are asked for before anything starts, so a run no one
+	// can give them to is refused with nothing done.
+	passwords, err := askPasswords(name, sc)
+	if err != nil {
+		return nil, err
+	}
+
 	if output == "" {
 		output = defaultCaptureName(name)
 	}
 
 	f, err := os.Create(output)
 	if err != nil {
+		if passwords != nil {
+			passwords.Forget()
+		}
+
 		return nil, scriptFailure(fmt.Errorf("the capture %s can't be written", rms.QuoteHost(output)))
 	}
 
@@ -291,6 +308,7 @@ func loadScript(name, output, target string, choice caseChoice, cf *termscript.C
 		ctx:         ctx,
 		cancel:      cancel,
 		result:      make(chan *termscript.Result, 1),
+		passwords:   passwords,
 	}
 
 	// At a terminal the operator watches the session, and the messages
@@ -316,9 +334,19 @@ func parseScriptFile(name, target string, cf *termscript.ConnectionFile) (*terms
 	return parseScriptText(name, string(src), target, cf)
 }
 
-// parseScriptText is parseScriptFile for a script's text.
+// parseScriptText is parseScriptFile for a script's text. A run at
+// govax's console (target GOVAX with no connection, or a connection,
+// which uses it only if it is by TRANSPORT GOVAX) has the console's
+// account, which LOGIN finds logged in (docs/planning/PHASE-177 -
+// connections.md, Decision 7).
 func parseScriptText(name, src, target string, cf *termscript.ConnectionFile) (*termscript.Script, error) {
-	sc, err := termscript.ParseWith(name, src, termscript.LoadOptions{Target: target, Columns: scriptTerminalWidth, Connection: cf})
+	console := ""
+	if cf != nil || target == termscript.TargetGovax {
+		console = loginAccount()
+	}
+
+	sc, err := termscript.ParseWith(name, src, termscript.LoadOptions{Target: target, Columns: scriptTerminalWidth,
+		Connection: cf, Console: console})
 	if err != nil {
 		var se *termscript.SyntaxError
 		if errors.As(err, &se) {
@@ -372,7 +400,7 @@ func (r *scriptRun) start() { r.startWith(r.term) }
 func (r *scriptRun) startWith(t termscript.Terminal) {
 	r.readOperator()
 
-	sess := termscript.NewSession(t, termscript.Options{
+	opts := termscript.Options{
 		Name:     r.name,
 		Columns:  scriptTerminalWidth,
 		Rows:     scriptTerminalRows,
@@ -380,7 +408,13 @@ func (r *scriptRun) startWith(t termscript.Terminal) {
 		Watch:    r.watch,
 		Operator: scriptOperator{r},
 		Context:  r.ctx,
-	})
+	}
+
+	if r.passwords != nil {
+		opts.Passwords = r.passwords
+	}
+
+	sess := termscript.NewSession(t, opts)
 
 	go func() {
 		res := r.script.Run(sess)
@@ -432,6 +466,10 @@ func (r *scriptRun) end() error {
 	}
 
 	r.cancel()
+
+	if r.passwords != nil {
+		r.passwords.Forget()
+	}
 
 	if r.restoreInput != nil {
 		r.restoreInput()

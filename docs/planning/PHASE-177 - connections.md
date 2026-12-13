@@ -362,7 +362,7 @@ not. **(Confirmed 2026-12-13.)**
    with a connection and of a connection file, `--library` listing the
    built-in ones; tests on the fake terminal and against a small host
    program that plays a VAX console (`sim>`, `Username:`, `$ `).
-6. **LOGIN, LOGOUT, and TYPE PASSWORD** (Decisions 6 and 7): `vms.inc`,
+6. **LOGIN, LOGOUT, and TYPE PASSWORD** (Decisions 6 and 7; done 2026-12-13): `vms.inc`,
    the accounts collected when loading and asked before the run, the
    session's logged-in state, LOGIN at govax's console; tests with the
    play-VAX program and at govax.
@@ -608,12 +608,92 @@ not. **(Confirmed 2026-12-13.)**
     no connection (as before), so its target is still `--target`'s; the
     CONNECTION's name must be its file's.
 
+- The author's leave (2026-12-13): the rest of the phase run through
+  without stopping, a commit after each subtask, until its end or until
+  the author's input or hands are needed (subtasks 8 and 10).
+
+- Subtask 6, LOGIN, LOGOUT, and TYPE PASSWORD (done 2026-12-13):
+  Decisions 6 and 7, in termscript's `login.go` and the library's
+  `vms.inc`.
+  - **Loading**: LOGIN and LOGOUT are carried out by the expander, each
+    as a statement and its parts, calls in a frame of the statement's
+    own: `12 LOGIN TESTER`, `12.1 LOGOUT_DIALOG INTERRUPT YES` (run
+    when logged in as another account), `12.2 LOGIN_DIALOG TESTER`
+    (unless logged in as TESTER already), each part followed by a
+    statement noted nowhere that records the new state (`! logged in as
+    TESTER` in `--expand`), so a dialog that fails leaves the state as
+    it was. At the run the LOGIN or LOGOUT statement says which parts
+    run (`Session.jump`, which the runner follows). The dialogs are
+    vms.inc's, read from the library when a LOGIN or LOGOUT needs them,
+    unless the connection (or the script) defines both; one alone is
+    refused. An account a connection's ACCOUNT lines don't name is
+    refused (a connection with none takes any).
+  - **vms.inc**: LOGIN_DIALOG is conn177's: a Return, `Username: `, the
+    name, `Password: `, TYPE PASSWORD, then WAIT FIRST on `<NUL>` (the
+    NUL every DCL prompt starts with, whatever a LOGIN.COM's SET PROMPT
+    makes the rest), `User authorization failure`, or `New password:`,
+    the last two a FAIL. LOGOUT_DIALOG types LOGOUT and waits for
+    `logged out at`, with INTERRUPT YES a Ctrl/Y first. A local
+    vms.inc isn't read in the library's place, since TYPE PASSWORD may
+    stand only in the library's and in the connection file itself (not
+    a file it includes): a syntax error anywhere else.
+  - **A connection that logs in itself** (LOGGED IN; govax's console):
+    the session is logged in from its start as the console's account
+    (`LoadOptions.Console`, which cmd/govax gives as `--user`'s, and
+    multitest as SYSTEM or the Line's user) or the connection's first
+    ACCOUNT (refused, if it names none). LOGIN of that account is a SYNC
+    at a knowing terminal and nothing at a blind one (CONNECT has
+    waited for the prompt); another account is refused when loading;
+    LOGOUT types LOGOUT and waits for the end, with no dialog, since
+    govax's console writes LOGOUT's line only as govax exits, after the
+    session has ended.
+  - **TYPE PASSWORD** (`typePasswordDef`) types the password from
+    `Options.Passwords` (termscript's `Passwords` interface, which
+    credential's Store meets) and a Return, the copy the session makes
+    cleared after typing, and not checked against FORBID KEY (the
+    password isn't the script's to choose). The capture notes the
+    statement only. `Script.Passwords` lists the accounts every TYPE
+    PASSWORD in the run names (CONNECT's and DISCONNECT's too), and
+    cmd/govax's `askPasswords` asks for them before anything starts,
+    on standard error, the run refused with `%GOVAX-F-SCRIPTPWD,
+    script NAME can't be run without its passwords` and the reason
+    (no one at a terminal; Ctrl/D). The store is forgotten at the end.
+  - **FAIL "reason"**, a statement not in the plan: a failure with its
+    text, for a WAIT FIRST's arm that is the wrong outcome (the
+    dialog's refused password).
+  - **The built-in connections**: ssh-govax's CONNECT types the password
+    and waits for DCL's prompt; simh's DISCONNECT begins with `LOGIN
+    SYSTEM` (the shutdown needs SYSTEM, from wherever the session
+    stands), and its CONNECT waits for the startup's end (the SYSTEM
+    job's `Accounting information:` and `Elapsed time:`, then quiet),
+    since VMS's console asks for a user name only after a Return
+    (edt172's record), which LOGIN's dialog types; telnet's DISCONNECT
+    is DCL_INTERRUPT, LOGOUT, and the end.
+  - **Tests**: termscript's `TestLoginExpand`, `TestLoginLoggedIn`,
+    `TestLoginErrors` (11 refusals), `TestLoginRun` (a fake VMS: LOGIN,
+    the same account again, another account with Ctrl/Y first, LOGOUT
+    twice; the passwords typed and nowhere in the capture),
+    `TestLoginFailures`, `TestLoginConsole`, `TestFail`; cmd/govax's
+    `TestScriptLogin_runs` (a shell script playing VMS's login on a
+    pseudo-terminal, the password asked once though the script and
+    DISCONNECT both log in, typed unechoed), `_refusals`, and
+    `_console` (`--script` at govax's console). `TestKeywords`,
+    `TestLibraryFiles`, `TestLibraryProcedures`, and
+    `TestScriptCheck_library` know vms.inc, FAIL, and TYPE PASSWORD.
+  - Choices, not from the plan (unconfirmed where VMS would say):
+    LOGIN of the account already logged in does nothing (Decision 7's
+    "logs out first" is for another account), and a LOGIN of another
+    account logs out first whatever LOGINS says, a script having one
+    terminal; the logout before it types Ctrl/Y first; on telnet a
+    LOGOUT ends the connection, so a run logs in once there; the
+    library's simh CONNECT's waits (subtask 8 tries them).
+
 ## Where things stand
 
-- Next: subtask 6, LOGIN, LOGOUT, and TYPE PASSWORD (Decisions 6 and 7):
-  `vms.inc`, the accounts collected when loading and asked before the
-  run (`internal/credential`), the session's logged-in state, LOGIN at
-  govax's console; ssh-govax's CONNECT to TYPE PASSWORD.
+- Next: subtask 7, REQUIRES, CLEANUP, and every end (Decisions 8 and 9).
+- For subtask 9: USERS-GUIDE.md's chapter 14 has none of LOGIN, LOGOUT,
+  TYPE PASSWORD, FAIL, vms.inc, or SCRIPTPWD yet (its library table
+  lacks vms.inc's rows).
 - Open from subtask 3: DEVIATIONS.md's "[Phase 177] DCL's prompt and
   records at a terminal" (recall's NULs, DBG>'s fill, four unconfirmed
   choices).

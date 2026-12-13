@@ -34,6 +34,7 @@ const (
 	argKeys                  // one or more key names, each with an optional *n
 	argWord                  // one of the row's choices, a word: WATCH's FAIL or STOP
 	argName                  // a name (letters, digits, _, and $), for a qualifier: WAIT MATCH's INTO
+	argUser                  // a VMS user name, in capitals in Words: TYPE PASSWORD's account
 )
 
 // stmtDef is one row of the statement table.
@@ -236,6 +237,8 @@ var statements = []*stmtDef{
 
 		return errExit
 	}},
+	typePasswordDef,
+	failDef,
 }
 
 // The qualifier sets the table shares.
@@ -276,7 +279,8 @@ type Statement struct {
 	Quals   map[string]float64 // the qualifiers given, by name in capitals
 	Names   map[string]string  // the qualifiers whose value is a name (INTO), the name in capitals
 
-	span   *span   // for a CASE, SETUP, or RECOVER line, or its END, the block (cases.go, flow.go)
+	span   *span      // for a CASE, SETUP, or RECOVER line, or its END, the block (cases.go, flow.go)
+	login  *loginPart // for a LOGIN or LOGOUT, its parts (login.go)
 	orElse *span   // for a wait with ELSE, the ELSE's statements, which follow it (flow.go)
 	choice *choice // for a WAIT FIRST, its arms (flow.go)
 }
@@ -318,7 +322,18 @@ type Script struct {
 	// Connection is the connection the script was loaded with
 	// (LoadOptions.Connection), nil when it was loaded without one.
 	Connection *Connection
+
+	// loggedIn is the account the session is logged in as when the
+	// script's statements start, "" when a LOGIN logs in (login.go); and
+	// passwords the accounts whose passwords TYPE PASSWORD types.
+	loggedIn  string
+	passwords []string
 }
+
+// Passwords are the accounts whose passwords the run types (TYPE
+// PASSWORD, in a login dialog or a connection's block), in the order they
+// come: the passwords to ask for before it starts (Decision 5).
+func (sc *Script) Passwords() []string { return slices.Clone(sc.passwords) }
 
 // A SyntaxError is a script Parse can't read. Its text is the
 // SCRIPTSYNTAX message's: "syntax error in script NAME at line N", and
@@ -629,6 +644,13 @@ func (st *Statement) readArg(def *stmtDef, kind argKind, tok lexeme) error {
 
 		st.Words = append(st.Words, word)
 
+	case argUser:
+		if tok.string || !isUserName(tok.text) {
+			return fmt.Errorf("%s needs a VMS user name, 1 to 12 letters, digits, _, and $, not %s", name, describe(tok))
+		}
+
+		st.Words = append(st.Words, strings.ToUpper(tok.text))
+
 	case argString, argRegexp:
 		if !tok.string {
 			return fmt.Errorf("%s needs a string in quotes, not %q", name, tok.text)
@@ -732,6 +754,8 @@ func kindName(kind argKind) string {
 		return "a whole number from 1"
 	case argName:
 		return "a name"
+	case argUser:
+		return "a VMS user name"
 	default:
 		return "a key name"
 	}

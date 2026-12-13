@@ -5,9 +5,13 @@
 ! directory of your profile's root, named for the connection, and
 ! change the host's name to your VAX's.
 !
-! CONNECT waits for VMS's Username: prompt. DISCONNECT goes back to
-! DCL's prompt and logs out, and telnet ends when the VAX closes the
-! connection. The VAX keeps running.
+! CONNECT waits for VMS's Username: prompt; a script's LOGIN then logs
+! in (vms.inc's dialog), with the password govax asks you for when the
+! run starts. VMS closes a telnet connection when its session logs out,
+! so a script logs in once here: its LOGOUT, or a LOGIN of another
+! account, ends the connection. DISCONNECT goes back to DCL's prompt
+! and logs out, and telnet ends when the VAX closes the connection.
+! The VAX keeps running.
 INCLUDE "dcl.inc"
 
 CONNECTION telnet
@@ -24,7 +28,7 @@ CONNECTION telnet
 
     DISCONNECT
         DCL_INTERRUPT
-        TYPE "LOGOUT"
+        LOGOUT
         WAIT END TIMEOUT 30
     END DISCONNECT
 END CONNECTION

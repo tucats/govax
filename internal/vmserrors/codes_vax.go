@@ -210,6 +210,10 @@ const (
 	vaxScriptChecked
 	vaxScriptCases
 	vaxScriptSel
+
+	// A script's passwords (docs/planning/PHASE-177 - connections.md,
+	// Decision 5).
+	vaxScriptPwd
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -492,6 +496,12 @@ const (
 	GOVAX_SCRIPTCASES   = GOVAXFacility<<FacilityPosition | vaxScriptCases<<MessagePosition | StatusInfo
 	GOVAX_SCRIPTSEL     = GOVAXFacility<<FacilityPosition | vaxScriptSel<<MessagePosition | StatusSevere
 
+	// GOVAX_SCRIPTPWD is a run whose login dialogs type passwords that
+	// can't be asked for: no one at a terminal, or the asking ended
+	// (docs/planning/PHASE-177 - connections.md, Decision 5); its reason
+	// is on a -GOVAX-I-REASON line.
+	GOVAX_SCRIPTPWD = GOVAXFacility<<FacilityPosition | vaxScriptPwd<<MessagePosition | StatusSevere
+
 	// A profile's root directory (docs/planning/PHASE-173 - profile
 	// roots.md): GOVAX_ROOT is a root govax has just made; GOVAX_ROOTFAIL
 	// one it couldn't make, which stops it; GOVAX_ROOTMOVED a file moved
@@ -653,6 +663,7 @@ func init() {
 	DefineMessage(GOVAX_SCRIPTCHECKED, GOVAXFacility, "SCRIPTCHECKED", "script !S checked, !S, !S")
 	DefineMessage(GOVAX_SCRIPTCASES, GOVAXFacility, "SCRIPTCASES", "!S")
 	DefineMessage(GOVAX_SCRIPTSEL, GOVAXFacility, "SCRIPTSEL", "cases can't be chosen from script !S")
+	DefineMessage(GOVAX_SCRIPTPWD, GOVAXFacility, "SCRIPTPWD", "script !S can't be run without its passwords")
 	DefineMessage(GOVAX_ROOT, GOVAXFacility, "ROOT", "host root directory is !S")
 	DefineMessage(GOVAX_ROOTFAIL, GOVAXFacility, "ROOTFAIL", "host root directory !S can't be made")
 	DefineMessage(GOVAX_ROOTMOVED, GOVAXFacility, "ROOTMOVED", "moved !S from !S")

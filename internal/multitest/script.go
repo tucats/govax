@@ -81,7 +81,7 @@ func (s *System) RunScriptFile(path string, sel termscript.Selection) *termscrip
 		s.t.Fatal(err)
 	}
 
-	sc := s.parseNamed(path, string(src), sel)
+	sc := s.parseNamed(path, string(src), sel, "")
 
 	return s.drive(filepath.Base(path), func(sess *termscript.Session) error {
 		sc.Run(sess)
@@ -126,7 +126,7 @@ func (l *Line) RunScript(src string) *termscript.Result {
 func (l *Line) RunScriptWith(src string, sel termscript.Selection) *termscript.Result {
 	l.sys.t.Helper()
 
-	sc := l.sys.parseScript(src, sel)
+	sc := l.sys.parseNamed(l.sys.t.Name(), src, sel, l.account())
 
 	return l.Drive(func(sess *termscript.Session) error {
 		sc.Run(sess)
@@ -184,15 +184,22 @@ func (l *Line) Drive(steps func(*termscript.Session) error) *termscript.Result {
 func (s *System) parseScript(src string, sel termscript.Selection) *termscript.Script {
 	s.t.Helper()
 
-	return s.parseNamed(s.t.Name(), src, sel)
+	return s.parseNamed(s.t.Name(), src, sel, "")
 }
 
 // parseNamed is parseScript for a script named name: a host file's path,
-// beside which its INCLUDEs and TYPE FILEs are found.
-func (s *System) parseNamed(name, src string, sel termscript.Selection) *termscript.Script {
+// beside which its INCLUDEs and TYPE FILEs are found. account is the
+// account logged in at the terminal it runs at, which LOGIN finds logged
+// in (docs/planning/PHASE-177 - connections.md, Decision 7): "" for the
+// console's, SYSTEM.
+func (s *System) parseNamed(name, src string, sel termscript.Selection, account string) *termscript.Script {
 	s.t.Helper()
 
-	sc, err := termscript.ParseWith(name, src, termscript.LoadOptions{Target: termscript.TargetGovax})
+	if account == "" {
+		account = "SYSTEM"
+	}
+
+	sc, err := termscript.ParseWith(name, src, termscript.LoadOptions{Target: termscript.TargetGovax, Console: account})
 	if err != nil {
 		var se *termscript.SyntaxError
 		if errors.As(err, &se) {
@@ -329,4 +336,13 @@ func CompareCapture(t testing.TB, got, wantFile string) {
 	if err := termscript.CompareCapture(got, strings.ReplaceAll(string(want), "\r\n", "\n")); err != nil {
 		t.Errorf("%s: %v", wantFile, err)
 	}
+}
+
+// account is the account logged in on l, SYSTEM if no process is.
+func (l *Line) account() string {
+	if l.Env != nil && l.Env.Process != nil && l.Env.Process.Username != "" {
+		return l.Env.Process.Username
+	}
+
+	return "SYSTEM"
 }

@@ -84,6 +84,10 @@ type Options struct {
 	// operator's terminal): the statement running fails as stopped by the
 	// operator, and Run ends.
 	Context context.Context
+
+	// Passwords, if set, holds the passwords TYPE PASSWORD types
+	// (login.go): the accounts Script.Passwords names.
+	Passwords Passwords
 }
 
 // A Failure is a WAIT or EXPECT that wasn't met, or a statement that
@@ -204,6 +208,12 @@ type Session struct {
 	// when it has none: its forbidden keys are refused (feed).
 	connection *Connection
 
+	// loggedIn is the account the session is logged in as, "" when it
+	// isn't (login.go); jump, when not -1, is the index a LOGIN or LOGOUT
+	// statement has the runner go on at, past its parts that don't run.
+	loggedIn string
+	jump     int
+
 	// stmt is the statement Run is carrying out, so that the methods can
 	// put its line and text in the capture and its failures; nil when a
 	// Go test calls the methods directly.
@@ -236,6 +246,7 @@ func NewSession(term Terminal, opts Options) *Session {
 		timeout:     DefaultTimeout,
 		failureStop: true,
 		vars:        map[string][][]byte{},
+		jump:        -1,
 	}
 
 	var w io.Writer = &s.text
@@ -580,12 +591,23 @@ func (s *Session) feed(keys [][]byte) error {
 			fk.Name, s.connection.Name, fk.Name))
 	}
 
+	return s.feedKeys(keys, false)
+}
+
+// feedKeys types keys that feed has checked. With secret, the joined
+// copy it makes is cleared once typed (feedSecret).
+func (s *Session) feedKeys(keys [][]byte, secret bool) error {
 	s.mark = len(s.raw)
 	s.typedAt = len(s.raw)
 	s.lastOut = time.Now()
 
 	if s.keyDelay == 0 {
-		s.term.Feed(bytes.Join(keys, nil))
+		joined := bytes.Join(keys, nil)
+		s.term.Feed(joined)
+
+		if secret {
+			clear(joined)
+		}
 
 		return nil
 	}
@@ -601,6 +623,22 @@ func (s *Session) feed(keys [][]byte) error {
 	}
 
 	return nil
+}
+
+// feedSecret types a password and a Return (TYPE PASSWORD, login.go):
+// as feed types keys, but not checked against the connection's forbidden
+// keys (the password isn't the script's to choose), and with the copy it
+// makes cleared. The keys are slices of plain, which the caller clears.
+func (s *Session) feedSecret(plain []byte) error {
+	s.Pump()
+
+	if s.term.Ended() {
+		return s.fail("the session has ended")
+	}
+
+	ret, _ := s.screen.Key("RETURN")
+
+	return s.feedKeys(append(splitKeys(plain), ret), true)
 }
 
 // forbidden says which key the connection forbids, if any, keys hold.
@@ -1349,6 +1387,7 @@ func (sc *Script) Run(s *Session) *Result {
 	s.connection = sc.Connection
 
 	if s.connect() {
+		s.loggedIn = sc.loggedIn
 		(&runner{sc: sc, s: s}).all()
 	}
 

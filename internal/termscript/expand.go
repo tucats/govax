@@ -66,6 +66,13 @@ type LoadOptions struct {
 	// from it, its TARGET the run's when Target is "".
 	Connection *ConnectionFile
 
+	// Console is the account govax's console is logged in as, for a run
+	// at govax's console (--script, multitest, TRANSPORT GOVAX): a LOGIN
+	// of it is a SYNC on DCL's prompt (login.go). With no Connection, a
+	// Console says the run is at govax's console; "" with a TRANSPORT
+	// GOVAX connection means SYSTEM.
+	Console string
+
 	// ReadFile reads a TYPE FILE's file (typefile.go); nil means HostFile,
 	// a file on the host from the main script's directory.
 	ReadFile Includer
@@ -201,8 +208,10 @@ type expander struct {
 	called map[string]bool
 
 	// inConn is the connection file's name while its CONNECT or
-	// DISCONNECT block is expanded, "" otherwise (connection.go).
+	// DISCONNECT block is expanded, "" otherwise (connection.go); conn
+	// is the connection, nil for none.
 	inConn string
+	conn   *Connection
 }
 
 // ParseWith reads a script's text as Parse does, carrying out INCLUDE,
@@ -232,8 +241,12 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 
 	if opts.Connection != nil {
 		conn, err = x.loadConnection(opts.Connection)
-		if err == nil && x.opts.Target == "" {
-			x.opts.Target = conn.c.Target
+		if err == nil {
+			x.conn = conn.c
+
+			if x.opts.Target == "" {
+				x.opts.Target = conn.c.Target
+			}
 		}
 	}
 
@@ -276,8 +289,13 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 	sc := &Script{Name: name, Statements: x.out, cases: x.cases, setup: x.setup, recover: x.recover,
 		warnings: x.lint(name), procedures: x.procedureList()}
 
+	sc.loggedIn, _ = x.loggedInAs()
+
 	if conn != nil {
 		sc.Connection = conn.c
+		sc.passwords = passwordAccounts(conn.c.Connect, x.out, conn.c.Disconnect)
+	} else {
+		sc.passwords = passwordAccounts(x.out)
 	}
 
 	return sc, nil
@@ -937,9 +955,23 @@ func (x *expander) statementLine(ln srcLine, text string, toks []lexeme, sc *sco
 		return x.call(ln, text, toks, proc, sc, fr)
 	}
 
+	if w := firstWord(toks); w == "LOGIN" || w == "LOGOUT" {
+		return x.loginLine(ln, text, toks, sc, fr)
+	}
+
 	st, err := parseLine(text)
 	if err != nil {
 		return inFrame(errAt(ln, "%v", err), fr)
+	}
+
+	if st.def == typePasswordDef {
+		if !x.mayTypePassword(ln) {
+			return inFrame(errAt(ln, "TYPE PASSWORD types a password, and only a login dialog may: it stands in a connection file or in govax's library's %s", vmsInc), fr)
+		}
+
+		if err := x.checkAccount(st.Words[0]); err != nil {
+			return inFrame(errAt(ln, "%v", err), fr)
+		}
 	}
 
 	if err := x.intoName(ln, st, sc, fr); err != nil {

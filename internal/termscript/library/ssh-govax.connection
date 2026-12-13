@@ -6,11 +6,14 @@
 ! change the port, the account, and the host to the multiuser govax's
 ! ("govax --multiuser 2222" listens at port 2222).
 !
-! ssh logs in itself, asking for the account's password on the
-! script's terminal, so the session starts at DCL's prompt (LOGGED
-! IN). The terminal is a pseudo-terminal, which can't tell when DCL
-! reads it: the script waits for prompts' text, as at a real VMS, but
-! IF TARGET GOVAX is true. DISCONNECT logs out, which ends ssh.
+! ssh logs in itself (LOGGED IN): CONNECT answers its password prompt
+! with the account's password, which govax asks you for, unechoed, when
+! the run starts, and waits for DCL's prompt. The session is then
+! logged in as the first ACCOUNT, and a script's "LOGIN SYSTEM" does
+! nothing more; it can't log in as another account here, and its LOGOUT
+! ends ssh. The terminal is a pseudo-terminal, which can't tell when
+! DCL reads it: the script waits for prompts' text, as at a real VMS,
+! but IF TARGET GOVAX is true. DISCONNECT logs out, which ends ssh.
 INCLUDE "dcl.inc"
 
 CONNECTION ssh-govax
@@ -21,7 +24,8 @@ CONNECTION ssh-govax
 
     CONNECT
         WAIT "password: " TIMEOUT 30
-        INTERACT "Give SYSTEM's password, then at DCL's prompt press Ctrl/\"
+        TYPE PASSWORD SYSTEM
+        WAIT "<NUL>$ " TIMEOUT 60
     END CONNECT
 
     DISCONNECT
