@@ -38,6 +38,11 @@
 ;	$RTL_CALL name,off	a routine called with CALLS or CALLG: its
 ;				entry mask, then a jump past the
 ;				routine's own mask (8 bytes)
+;	$RTL_CALL_PLAIN name,off,routine
+;				$RTL_CALL's form, but name is a plain
+;				symbol, not an entry point, as some of
+;				SECURESHR's are; routine is the routine's
+;				own name
 ;	$RTL_JSB name,off	a routine reached by JSB: a jump, padded to
 ;				8 bytes
 ;	$RTL_BRW name,off	LBRSHR's short form: the entry mask, then a
@@ -135,6 +140,17 @@ RTL$$VECTOR:				; the vector's start, offset 0
 	.MASK	NAME			; the routine's own register mask
 	JMP	L^NAME+2		; past its mask to its first instruction
 	.ENDM	$RTL_CALL
+
+	; VMS's global symbol table makes some CALL-form entries plain
+	; symbols (SECURESHR's SYS$GETUAI). A .TRANSFER would make NAME an
+	; entry point, so NAME is a label here instead (the options file's
+	; UNIVERSAL= names it), and the routine has a name of its own.
+	.MACRO	$RTL_CALL_PLAIN	NAME,OFFSET,ROUTINE
+	$RTL_AT	OFFSET
+NAME::
+	.MASK	ROUTINE
+	JMP	L^ROUTINE+2
+	.ENDM	$RTL_CALL_PLAIN
 
 	.MACRO	$RTL_JSB	NAME,OFFSET
 	$RTL_AT	OFFSET

@@ -1,0 +1,13 @@
+! SECURESHRP.OPT - the options that link SECURESHRP.EXE, the protected
+! image SECURESHR uses on VMS. BUILDSECURESHRP.COM links it with
+!
+!	$ LINK/SHAREABLE=SECURESHRP/NOSYSLIB/NOTRACEBACK SECURESHRP/OPTIONS
+!
+! PROTECT=YES protects the clusters after it, so both modules are in
+! the one cluster, the vector first: every image section is protected,
+! as VMS's are. GSMATCH and IDENTIFICATION are VMS 7.1's own for
+! SECURESHRP.EXE: never change them.
+PROTECT=YES
+CLUSTER=SECURESHRP_VECTOR,,,SECP_VECTOR.OBJ,SECP_SHIMS.OBJ
+GSMATCH=LEQUAL,1,1
+IDENTIFICATION="X-6"

@@ -8,9 +8,11 @@
 // SYS$CHECK_ACCESS as it calls any system service, with CALLS or CALLG,
 // but LINK finds them in SECURESHR (through IMAGELIB on VMS, through
 // govax's own tables here), so the program's image names SECURESHR and an
-// offset in its transfer vector. govax stands for the image as it does for
-// LIBRTL (internal/librtl) and LBRSHR (internal/lbrrtl): each entry is a
-// stub whose XFC$SHIM code runs a Go routine.
+// offset in its transfer vector. govax's SECURESHR.EXE, in SYS$SHARE, has
+// VMS 7.1's 38 entries, built from MACRO sources (internal/rtlimage's
+// sec_*.mar): behind each is a stub whose XFC runs a routine here, or
+// signals NOTIMPL for the 34 services govax lacks (docs/planning/PHASE-175
+// - RTL images.md).
 //
 //   - $PARSE_ACL turns an ACE's text into its bytes, and $FORMAT_ACL its
 //     bytes into text, by internal/security's grammar (acetext.go), which
@@ -22,7 +24,7 @@
 //     device, by the user's account (corevms.UserAccount) and $CHKPRO's
 //     item list (checkaccess.go).
 //
-// VMS 7.1 also linked SECURESHRP, a protected image SECURESHR uses; govax
-// stands for it too (machine's runtimeLibraries), so an image VMS's LINK
-// made activates.
+// VMS 7.1 also linked SECURESHRP, a protected image SECURESHR uses, so
+// govax has a SECURESHRP.EXE too, whose 19 entries all signal NOTIMPL: an
+// image VMS's LINK made, which names both, activates.
 package securertl

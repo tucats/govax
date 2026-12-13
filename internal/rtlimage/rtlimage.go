@@ -73,6 +73,8 @@ var Libraries = []Library{
 	{Name: "LIBRTL2", Prefix: "lib2"},
 	{Name: "MTHRTL", Prefix: "mth", Signals: true},
 	{Name: "LBRSHR", Prefix: "lbr"},
+	{Name: "SECURESHRP", Prefix: "secp"},
+	{Name: "SECURESHR", Prefix: "sec"},
 }
 
 // SourceDir is the directory of the MACRO sources in Files, and

@@ -1,0 +1,36 @@
+	.TITLE	SECP_VECTOR - SECURESHRP.EXE's transfer vector
+	.IDENT	/V1.0/
+;
+; SECURESHRP.EXE is the protected image VMS's SECURESHR.EXE uses: on
+; VMS, its routines (SYS$$GETUAI, ...) run the security services in an
+; inner access mode, which an image installed /PROTECTED may enter.
+; govax carries none of them out, so each of its 19 entries, at VMS
+; 7.1's offsets, leads to a routine that signals LIB$_NOTIMPL
+; (SECP_SHIMS.MAR). The image exists so that a program VMS's LINK
+; linked against SECURESHR, whose list of shareable images names
+; SECURESHRP too, finds it, as it finds VMS's. Its sections are
+; protected, as VMS's are (SECURESHRP.OPT's PROTECT=YES).
+;
+	$RTL_LIBRARY	6
+	$RTL_VECTOR
+
+	$RTL_CALL	SYS$$ADD_HOLDER,0000
+	$RTL_CALL	SYS$$ADD_IDENT,0008
+	$RTL_CALL	SYS$$CREATE_RDB,0010
+	$RTL_CALL	SYS$$FIND_HELD,0018
+	$RTL_CALL	SYS$$FIND_HOLDER,0020
+	$RTL_CALL	SYS$$MOD_HOLDER,0028
+	$RTL_CALL	SYS$$MOD_IDENT,0030
+	$RTL_CALL	SYS$$REM_HOLDER,0038
+	$RTL_CALL	SYS$$REM_IDENT,0040
+	$RTL_CALL	SYS$$CHANGE_ACL,0048
+	$RTL_CALL	SYS$$CHANGE_CLASS,0050
+	$RTL_CALL	SYS$$CHECK_ACCESS,0058
+	$RTL_CALL	SYS$$GETUAI,0060
+	$RTL_CALL	SYS$$SETUAI,0068
+	$RTL_CALL	SYS$$CREATE_USER_PROFILE,0070
+	$RTL_CALL	SYS$$SEND_SECSRV_MESSAGE,0078
+	$RTL_CALL	SYS$$PERSONA_CREATE,0080
+	$RTL_CALL	SYS$$PERSONA_DELETE,0088
+	$RTL_CALL	SYS$$PERSONA_ASSUME,0090
+	.END

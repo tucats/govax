@@ -395,3 +395,55 @@ func TestSystemLBRSHR(t *testing.T) {
 		t.Errorf("after the build, LBRSHR came from %q, want %q", spec, second)
 	}
 }
+
+// uaiCaller calls SYS$GETUAI, which LINK finds only in SECURESHR.EXE's
+// file (govax's tables lack it, and govax has no $GETUAI): its routine
+// signals LIB$_NOTIMPL, and the program ends with the condition.
+const uaiCaller = `	.TITLE	UAICALL
+	.PSECT	CODE,EXE,NOWRT
+	.ENTRY	START,^M<>
+	CALLS	#0,G^SYS$GETUAI
+	RET
+	.END	START
+`
+
+// TestSystemSECURESHR: a program linked against SECURESHR runs against
+// SYS$SHARE:SECURESHR.EXE and SECURESHRP.EXE, which STARTUP.COM
+// installs (SECURESHRP /PROTECTED, as on VMS); LINK finds SYS$GETUAI in
+// the file; and each library's build procedure makes a new version from
+// SYS$SOURCES.
+func TestSystemSECURESHR(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	c, run := libraryConsole(t, true)
+
+	if got := run("INSTALL LIST/FULL SYS$SHARE:SECURESHRP"); !strings.Contains(got, "SECURESHRP;1 ") || !strings.Contains(got, "Prot") {
+		t.Errorf("INSTALL LIST/FULL SYS$SHARE:SECURESHRP:\n%s\nwant it installed /PROTECTED", got)
+	}
+
+	writeText(t, c, "[TEST]UAICALL.MAR", sourceLines(uaiCaller)...)
+	quietly(t, run, "MACRO UAICALL", "LINK UAICALL")
+
+	if got := libraryRun(run, "UAICALL"); !strings.Contains(got, "NOTIMPL") || !strings.Contains(got, "SYS$GETUAI") {
+		t.Errorf("UAICALL:\n%s\nwant SYS$GETUAI's NOTIMPL", got)
+	}
+
+	for _, name := range []string{"SECURESHR", "SECURESHRP"} {
+		if spec, want := librarySpec(c, name), "_DUA0:[SYSTEM.][SYSLIB]"+name+".EXE;1"; spec != want {
+			t.Errorf("%s came from %q, want %q", name, spec, want)
+		}
+	}
+
+	rebuildLibrary(t, c, run, "SECURESHRP", "_DUA0:[SYSTEM.][SYSLIB]SECURESHRP.EXE;2")
+	rebuildLibrary(t, c, run, "SECURESHR", "_DUA0:[SYSTEM.][SYSLIB]SECURESHR.EXE;2")
+
+	libraryRun(run, "UAICALL")
+
+	for _, name := range []string{"SECURESHR", "SECURESHRP"} {
+		if spec, want := librarySpec(c, name), "_DUA0:[SYSTEM.][SYSLIB]"+name+".EXE;2"; spec != want {
+			t.Errorf("after the builds, %s came from %q, want %q", name, spec, want)
+		}
+	}
+}

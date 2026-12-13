@@ -10,7 +10,8 @@ the simh VAX (`testdata/rtl175`), and govax's side surveyed (A.7).
 Subtask 2 folded the probe's answers into A.8 and Part B. Subtasks 3
 and 4 (dispatch by key, and the shared pieces) were done the same day,
 and subtask 5 (LIBRTL.EXE end to end), which revised B.9, and subtasks
-6 to 8 (LIBRTL2.EXE, MTHRTL.EXE, and LBRSHR.EXE).
+6 to 9 (LIBRTL2.EXE, MTHRTL.EXE, LBRSHR.EXE, SECURESHR.EXE and
+SECURESHRP.EXE).
 
 "Where things stand", after the progress log, will be the follow-up
 list.
@@ -963,7 +964,7 @@ B.13.
 7. **MTHRTL.EXE,** with its 153 JSB entries.
    *(done 2026-12-13; 142 JSB entries, as B.12 and A.6 count them)*
 8. **LBRSHR.EXE.** *(done 2026-12-13)*
-9. **SECURESHR.EXE and SECURESHRP.EXE** (Q.4).
+9. **SECURESHR.EXE and SECURESHRP.EXE** (Q.4). *(done 2026-12-13)*
 10. **HFSRTL.EXE,** govax's own ident (B.6).
 11. **DECC$SHR.EXE and CMA$TIS_SHR.EXE,** with kernel.asm's routines
     moved into them (DECC$MAIN a JSB entry), their data symbols in
@@ -1315,13 +1316,53 @@ B.13.
     here, the listed difference B.12 names.
   - `go test ./...` passes.
 
+- **Subtask 9, SECURESHR.EXE and SECURESHRP.EXE (done).**
+  - **SECURESHR** (`src/sec_*.mar`, library 5) has VMS 7.1's 38
+    entries, `^X0` to `^X128`. VMS's GST makes 15 of them plain symbols
+    at CALL-form slots: the rights database services, $CHANGE_CLASS,
+    $CHECK_ACCESS, $GETUAI, $SETUAI, $CREATE_USER_PROFILE, and
+    $SEND_SECSRV_MESSAGE, which on VMS SECURESHRP carries out.
+    - RTLSHIM's new `$RTL_CALL_PLAIN name,off,routine` gives each its
+      kind: a label (UNIVERSAL=), not a `.TRANSFER`, and the routine
+      behind it named SEC$ for the service.
+    - GSMATCH LEQUAL 1,2 and IDENTIFICATION "X-6", VMS's.
+  - **SECURESHRP** (`src/secp_*.mar`, library 6) has its 19 entries,
+    all NOTIMPL, LEQUAL 1,1, "X-6". PROTECT=YES precedes the one
+    cluster that holds both modules, so every section is protected, as
+    VMS's are; the stubs in the default cluster weren't, at first.
+    STARTUP.COM installs it `/PROTECTED`, then SECURESHR.
+  - Both GSTs are VMS's exactly. B.13's "VAX code calling the service
+    through the P1 vector" has no case: none of the 38 services is in
+    govax's P1 vector.
+  - **securertl** lists all 38 entries, the 34 govax lacks with no
+    routine, so a call names its service in the NOTIMPL message rather
+    than `SECURESHR+^X80`. LINK now finds SYS$GETUAI and the rest in
+    SECURESHR, as VMS's LINK does, where it said the symbol was
+    undefined before.
+  - **A difference:** govax's SECURESHR doesn't use SECURESHRP, since
+    nothing in it calls SECURESHRP, where VMS's names it among its
+    images. A program's link lists SECURESHRP after SECURESHR anyway
+    (`vmsdef.ImageUses`), so only ANALYZE/IMAGE of SECURESHR.EXE shows
+    it.
+  - **`TestSystemSECURESHR`** checks:
+    - SECURESHRP is installed protected;
+    - a program calling SYS$GETUAI links, runs against both files, and
+      gets SYS$GETUAI's NOTIMPL;
+    - both build procedures rebuild their libraries.
+  - `go test ./...` passes.
+
 ## Where things stand
 
-- **Next, subtask 9:** SECURESHR.EXE and SECURESHRP.EXE. None of
-  SECURESHR's 38 services is in govax's P1 vector, so B.13's VAX code
-  calling one there has no case: four entries go to Go, and the rest
-  are NOTIMPL. Fifteen of its symbols are plain at CALL-form slots,
-  which needs a vector form of their own.
+- **Next, subtask 10:** HFSRTL.EXE. Two things it needs:
+  - Until now LINK recorded HFSRTL as an image it had no header of, at
+    ident 0,0 with match control ALWAYS (DCLSHR.EXE's list shows it).
+    govax's HFSRTL.EXE is 1,1 LEQUAL (B.6), and the activator's rule
+    that match controls agree would refuse every program linked
+    against HFSRTL before. ALWAYS should take any image, which VMS
+    leaves unconfirmed (`identMatches`).
+  - LINK should describe HFSRTL from its own file, as no VMS
+    description exists to capture. TYPE.EXE and DCLSHR.EXE are then
+    rebuilt.
 - **For subtask 12:** `sharedName` still answers from govax's tables,
   not the loaded image's GST. They agree for LIBRTL, but an alias is
   named by govax's name (OTS$CVTDP_R9), not VMS's GST's.

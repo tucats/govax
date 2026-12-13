@@ -67,7 +67,7 @@ func TestMacrosDefined(t *testing.T) {
 	text := string(data)
 
 	for _, name := range []string{
-		"$RTLDEF", "$RTL_LIBRARY", "$RTL_VECTOR", "$RTL_AT", "$RTL_CALL", "$RTL_JSB", "$RTL_BRW",
+		"$RTLDEF", "$RTL_LIBRARY", "$RTL_VECTOR", "$RTL_AT", "$RTL_CALL", "$RTL_CALL_PLAIN", "$RTL_JSB", "$RTL_BRW",
 		"$RTL_SPARE", "$RTL_DATA", "$RTL_ALIAS", "$RTL_ENTRY_ALIAS", "$RTL_FILL", "$RTL_CODE", "$RTL_SHIM", "$RTL_SHIM_R0",
 		"$RTL_JSB_SHIM", "$RTL_SPARE_SHIM", "$RTL_SHIM_SIGNAL", "$RTL_JSB_SHIM_SIGNAL",
 	} {

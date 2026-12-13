@@ -80,10 +80,6 @@ var runtimeLibraries = map[string]bool{
 	"FORRTL": true, "FORRTL2": true,
 	"PASRTL": true, "PLIRTL": true, "UVMTHRTL": true,
 	"VAXCRTL": true, "VAXCRTLG": true, "VMTHRTL": true,
-	// SECURESHR's protected image, which a program VMS 7.1's LINK linked
-	// against SECURESHR names too (testdata/prot93/vax/round3's map);
-	// securertl stands for both.
-	"SECURESHRP": true,
 	// govax's own host file system library (internal/hfsrtl): a program
 	// linked against a later govax's HFSRTL, calling an entry this one
 	// lacks, gets the unresolved stub's NOTIMPL at that call.
