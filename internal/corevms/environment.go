@@ -215,6 +215,11 @@ type Environment struct {
 	// images.md, B.12).
 	inLibrary bool
 
+	// stubCondition is a condition the running routine left for its
+	// stub to raise (SignalFromStub), set until RTLShim or RTLJSBShim
+	// hands it to the stub.
+	stubCondition *stubCondition
+
 	// openFiles/nextFID back exe_open/close/read/write's raw file-descriptor
 	// shims (file.go) — a synthetic descriptor space (starting past the
 	// conventional 0/1/2 stdin/stdout/stderr numbers, matching a real
@@ -643,7 +648,10 @@ func (env *Environment) runJSB(fn JSBShimFunc) (bool, error) {
 
 	env.jsbCall = false
 
-	if len(env.Process.conditions) == conditions {
+	// A routine that raised a condition, or left one for its stub
+	// (SignalFromStub), set the registers it means the handlers to see
+	// in the CPU itself.
+	if len(env.Process.conditions) == conditions && env.stubCondition == nil {
 		for i, r := range regs {
 			env.cpu.SetGPR(registers.Reg(i), r)
 		}

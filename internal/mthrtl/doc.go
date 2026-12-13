@@ -12,9 +12,17 @@
 // linked against one version of the image still finds its routines in the
 // next. A program's image names a routine by its entry's offset. MTHRTL.EXE
 // has 402 entries of 8 bytes each, under 404 names (vmsdef.ImageSymbols,
-// captured from VMS 7.1's image), and govax stands for the image: each
-// entry has a stub in system space, whose XFC instruction runs a routine
-// here, as LIBRTL's do (internal/librtl).
+// captured from VMS 7.1's image). govax's MTHRTL.EXE, in SYS$SHARE, has
+// the same vector, built from MACRO sources (internal/rtlimage's
+// mth_*.mar): behind each entry is a stub whose XFC instruction runs a
+// routine here, with a key naming the entry (docs/planning/PHASE-175 -
+// RTL images.md). The console's own programs reach the same routines
+// through stubs in system space, by shim code.
+//
+// A routine's own condition (MTH$_SQUROONEG, ...) is raised by the image's
+// VAX code, as VMS's is: the routine leaves it for its stub
+// (condition.go), which calls MTHRTL's error routine, MTH$$SIGNAL, which
+// calls LIB$SIGNAL.
 //
 // An entry is reached in one of two ways, and a stub must match:
 //

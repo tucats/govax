@@ -9,8 +9,8 @@ probe) was done the same day: the images read (A.6), the probe run on
 the simh VAX (`testdata/rtl175`), and govax's side surveyed (A.7).
 Subtask 2 folded the probe's answers into A.8 and Part B. Subtasks 3
 and 4 (dispatch by key, and the shared pieces) were done the same day,
-and subtask 5 (LIBRTL.EXE end to end), which revised B.9, and subtask 6
-(LIBRTL2.EXE).
+and subtask 5 (LIBRTL.EXE end to end), which revised B.9, and subtasks
+6 and 7 (LIBRTL2.EXE and MTHRTL.EXE).
 
 "Where things stand", after the progress log, will be the follow-up
 list.
@@ -961,6 +961,7 @@ B.13.
 6. **LIBRTL2.EXE.** The same pattern, at its 17 offsets.
    *(done 2026-12-13)*
 7. **MTHRTL.EXE,** with its 153 JSB entries.
+   *(done 2026-12-13; 142 JSB entries, as B.12 and A.6 count them)*
 8. **LBRSHR.EXE.**
 9. **SECURESHR.EXE and SECURESHRP.EXE** (Q.4).
 10. **HFSRTL.EXE,** govax's own ident (B.6).
@@ -1230,9 +1231,64 @@ B.13.
     both libraries' build procedures share.
   - `go test ./...` passes.
 
+- **Subtask 7, MTHRTL.EXE (done).**
+  - **The vector** (`src/mth_vector.mar`) is VMS's 402 entries, `^X0`
+    to `^XC88`, generated once from VMS 7.1's GST and slot forms (the
+    phase's suspension):
+    - 260 CALL entries and 142 JSB ones. The JSB ones are exactly the
+      `MTH$..._Rn` names mthrtl's rule picks; the eleven `OTS$..._R3`
+      names are CALL entries.
+    - Two second names, MTH$IINT and MTH$JINT, are plain symbols
+      (`$RTL_ALIAS`).
+
+    The image is 22,528 bytes. Its GST is VMS's 404 symbols, each of
+    VMS's kind and offset, and GSMATCH (LEQUAL 129,32781) and
+    IDENTIFICATION ("VMS V6-002") are VMS's. Like VMS's, it uses LIBRTL
+    and has a fixup section for it.
+  - **B.12's two frames.** MTHRTL raises its own conditions in its VAX
+    code, as VMS's does:
+    - Each stub has an error path (RTLSHIM's new `$RTL_SHIM_SIGNAL`
+      and `$RTL_JSB_SHIM_SIGNAL`, through `MTH_SHIMS.MAR`'s `$MTH_SHIM`
+      and `$MTH_JSB_SHIM`).
+    - A Go routine with a condition calls corevms's `SignalFromStub`.
+      When the stub follows its XFC with a BVS, the condition is left
+      for the stub: the XFC returns with V set, the argument list
+      (condition, 1, user PC) pushed, and R0:R1 the result a
+      continuing handler gives (the reserved operand, or 0.0).
+    - The stub then calls `MTH$$SIGNAL` (`MTH_SIGNAL.MAR`), which
+      calls LIB$SIGNAL. A JSB stub calls `MTH$$SIGNAL_JSB` first,
+      whose frame stands in for the one a JSB routine lacks.
+    - The handler sees depth 2 either way, the PC in MTHRTL after the
+      CALLG, as VMS's T03 and T04 show.
+    - Called from one of the console's stubs in S0, which has no BVS,
+      `SignalFromStub` signals as before.
+    - The exceptions an instruction would take (SS$_ROPRAND, SS$_ACCVIO,
+      the floating and integer traps) keep subtask 5's one-frame rule.
+
+    `TestMthrtlConditionInLibrary` checks MTH$SQRT and MTH$SQRT_R3 of
+    -1.0: depth 2, the PC in MTHRTL, the user PC, and R0 ^X8000 after
+    a continue. `build.Check` holds every MTHRTL stub to the error-path
+    form (`Library.Signals`), and every other library's to the plain one
+    (`TestCheckFindsErrorPaths`).
+  - **Activation.** MTHRTL left `runtimeLibraries`. STARTUP.COM defines
+    `MTHRTL` (system table, executive mode) as `SYS$SHARE:MTHRTL.EXE`,
+    as VMS 7.1 does, and installs it.
+  - **BUILDMTHRTL.COM** names its files `MTHRTL.EXE` and `MTHRTL.OPT`
+    with their types. A bare `MTHRTL` is the logical name, on VMS too:
+    LINK read the image as its options file. `TestSystemMTHRTL` checks
+    the logical name, the program run against the file, and the
+    rebuilt version 2.
+  - **The fallout:**
+    - The PL/I corpus's mathneg and powund tracebacks start with
+      MTHRTL's two blank rows, as VMS's T03 does. Their `.out` files
+      were changed by hand.
+    - mthrtl's `TestHelpersFromAProgram` now finds the signal PC in
+      the library, not at the return address.
+  - `go test ./...` passes.
+
 ## Where things stand
 
-- **Next, subtask 7:** MTHRTL.EXE.
+- **Next, subtask 8:** LBRSHR.EXE.
 - **For subtask 12:** `sharedName` still answers from govax's tables,
   not the loaded image's GST. They agree for LIBRTL, but an alias is
   named by govax's name (OTS$CVTDP_R9), not VMS's GST's.

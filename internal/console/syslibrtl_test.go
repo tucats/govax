@@ -261,3 +261,65 @@ func TestSystemLIBRTL2(t *testing.T) {
 		t.Errorf("after the build, LIBRTL2 came from %q, want %q", spec, second)
 	}
 }
+
+// sqrtCaller takes MTH$SQRT of 4.0 and ends with 1 if it is 2.0, or 3
+// (an error status, but one with no message) if not.
+const sqrtCaller = `	.TITLE	SQRTCALL
+	.PSECT	DATA,NOEXE,WRT
+FOUR:	.FLOAT	4.0
+	.PSECT	CODE,EXE,NOWRT
+	.ENTRY	START,^M<>
+	PUSHAF	FOUR
+	CALLS	#1,G^MTH$SQRT
+	CMPF	R0,#2.0
+	BNEQ	10$
+	MOVL	#1,R0
+	RET
+10$:	MOVL	#^X10000002,R0
+	RET
+	.END	START
+`
+
+// TestSystemMTHRTL: STARTUP.COM defines MTHRTL as SYS$SHARE:MTHRTL.EXE,
+// as VMS does, and installs it; a program linked against MTHRTL runs
+// against that file; and BUILDMTHRTL.COM makes a new version from
+// SYS$SOURCES, the committed image but for its times, which the logical
+// name then finds.
+func TestSystemMTHRTL(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	c, run := libraryConsole(t, true)
+
+	const (
+		first  = "_DUA0:[SYSTEM.][SYSLIB]MTHRTL.EXE;1"
+		second = "_DUA0:[SYSTEM.][SYSLIB]MTHRTL.EXE;2"
+		want   = "  $STATUS == \"%X00000001\"\n"
+	)
+
+	if got := run("SHOW LOGICAL MTHRTL"); !strings.Contains(got, `"MTHRTL" = "SYS$SHARE:MTHRTL.EXE" (LNM$SYSTEM_TABLE)`) {
+		t.Errorf("SHOW LOGICAL MTHRTL:\n%s", got)
+	}
+
+	writeText(t, c, "[TEST]SQRTCALL.MAR", sourceLines(sqrtCaller)...)
+	quietly(t, run, "MACRO SQRTCALL", "LINK SQRTCALL")
+
+	if got := libraryRun(run, "SQRTCALL"); got != want {
+		t.Errorf("SQRTCALL:\n%s\nwant:\n%s", got, want)
+	}
+
+	if spec := librarySpec(c, "MTHRTL"); spec != first {
+		t.Errorf("MTHRTL came from %q, want %q", spec, first)
+	}
+
+	rebuildLibrary(t, c, run, "MTHRTL", second)
+
+	if got := libraryRun(run, "SQRTCALL"); got != want {
+		t.Errorf("SQRTCALL after the build:\n%s", got)
+	}
+
+	if spec := librarySpec(c, "MTHRTL"); spec != second {
+		t.Errorf("after the build, MTHRTL came from %q, want %q", spec, second)
+	}
+}

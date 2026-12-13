@@ -170,6 +170,51 @@ func TestCheckFindsAStubWithAnotherKey(t *testing.T) {
 	}
 }
 
+// TestCheckFindsErrorPaths: Check tells a stub with an error path
+// ($RTL_SHIM_SIGNAL, $RTL_JSB_SHIM_SIGNAL) from one without, and holds
+// each to whether its library raises its routines' conditions.
+func TestCheckFindsErrorPaths(t *testing.T) {
+	t.Parallel()
+
+	image, err := Build(tstFiles(t, func(name, text string) string {
+		if name != "src/tst_shims.mar" {
+			return text
+		}
+
+		text = strings.Replace(text, "$RTL_SHIM	TST$ONE,0008", "$RTL_SHIM_SIGNAL	TST$ONE,0008,TST$ERROR", 1)
+		text = strings.Replace(text, "$RTL_JSB_SHIM	TST$TWO_R1,0010", "$RTL_JSB_SHIM_SIGNAL	TST$TWO_R1,0010,TST$ERROR", 1)
+
+		return strings.Replace(text, "\t.END", "\t.ENTRY\tTST$ERROR,^M<>\n\tRET\n\t.END", 1)
+	}), tstLibrary)
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+
+	errorText := func(signals bool) string {
+		want := tstExpect
+		want.Signals = signals
+
+		var text []string
+		for _, err := range Check(image, want) {
+			text = append(text, err.Error())
+		}
+
+		return strings.Join(text, "\n")
+	}
+
+	got := errorText(false)
+	for _, want := range []string{"TST$ONE (^X8): an error path true, want false", "TST$TWO_R1 (^X10): an error path true, want false"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("without Signals, Check said %q, want %q", got, want)
+		}
+	}
+
+	if got := errorText(true); strings.Contains(got, "TST$ONE") || strings.Contains(got, "TST$TWO_R1") ||
+		!strings.Contains(got, "TST$SHORT (^X38): an error path false, want true") {
+		t.Errorf("with Signals, Check said %q", got)
+	}
+}
+
 // TestBuildRefusesAMisplacedEntry: a vector entry at another offset than
 // its line says is an assembly error, so no image is built.
 func TestBuildRefusesAMisplacedEntry(t *testing.T) {

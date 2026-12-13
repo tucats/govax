@@ -183,7 +183,10 @@ $! VMS's startup installs its own: an image installed with privileges
 $! may use only installed shareable images (WHAT, in SYS$EXAMPLES, uses
 $! PLIGRTL and LIBRTL). VMS's run-time libraries come first, with the
 $! qualifiers VMS's startup gives each. A site's own shareable image is
-$! the site's to install, in SYSTARTUP_VMS.COM.
+$! the site's to install, in SYSTARTUP_VMS.COM. MTHRTL alone has a
+$! logical name too, as on VMS, where MTHRTL.EXE is the scalar copy of
+$! the library (UVMTHRTL.EXE) and a vector processor's system may define
+$! MTHRTL as VMTHRTL instead.
 $!
 $ if system_volume
 $ then
@@ -191,6 +194,10 @@ $    if f$search("SYS$SHARE:LIBRTL.EXE") .nes. "" then -
         install add sys$share:librtl/open/header_resident/shared
 $    if f$search("SYS$SHARE:LIBRTL2.EXE") .nes. "" then -
         install add sys$share:librtl2/open/header_resident/shared
+$    if f$search("SYS$SHARE:MTHRTL.EXE") .eqs. "" then goto no_mthrtl
+$    define/system/executive_mode mthrtl sys$share:mthrtl.exe
+$    install add sys$share:mthrtl/open/header_resident/shared
+$ no_mthrtl:
 $    if f$search("SYS$SHARE:FTNRTL.EXE") .nes. "" then -
         install add sys$share:ftnrtl/open/shared/header_resident
 $    if f$search("SYS$SHARE:PLIGRTL.EXE") .nes. "" then -

@@ -64,6 +64,9 @@
 ;					(LIB$SIGNAL, LIB$STOP)
 ;	$RTL_JSB_SHIM	name,off	a JSB routine
 ;	$RTL_SPARE_SHIM	off		a spare slot's routine
+;	$RTL_SHIM_SIGNAL name,off,error	a CALL routine whose
+;					conditions the library raises
+;	$RTL_JSB_SHIM_SIGNAL name,off,error	the same, reached by JSB
 ;
 ; The stub puts a key in R0 (on the stack, for a JSB routine): the
 ; library's number in the high word ($RTL_LIBRARY) and the routine's
@@ -71,6 +74,19 @@
 ; finds the Go routine by the key and runs it with the stub's caller's
 ; arguments. If govax has no routine for the key, the routine signals
 ; GOVAX-E-NOTIMPL naming it.
+;
+; A library may raise its routines' own conditions in its VAX code, as
+; MTHRTL does: MTH$SQRT of a negative number signals MTH$_SQUROONEG from
+; an error routine of the library's, which calls LIB$SIGNAL, so a
+; handler sees the library's frames above its own, as on VMS. Such a
+; library's stubs are $RTL_SHIM_SIGNAL's and $RTL_JSB_SHIM_SIGNAL's,
+; which name its error routine. govax returns from the XFC with V clear,
+; or, when the routine has a condition to raise, with V set, the
+; condition's three arguments pushed (the condition value, 1, and the
+; "user PC", where the stub's caller goes on), and R0 and R1 what a
+; handler that continues gives the caller. The stub then calls the error
+; routine with those arguments, and returns with the R0 and R1 the error
+; routine left.
 ;
 ; To move a routine to VAX code, replace its $RTL_SHIM line with the
 ; routine itself, a .ENTRY of the same name, and rebuild the library.
@@ -201,5 +217,32 @@ NAME::	PUSHL	#<RTL$K_KEY_BASE+^X'OFFSET>
 	.MACRO	$RTL_SPARE_SHIM	OFFSET
 	$RTL_SHIM	RTL$$SPARE_'OFFSET,OFFSET
 	.ENDM	$RTL_SPARE_SHIM
+
+	; A routine whose conditions its library raises (MTHRTL's): when
+	; govax sets V, the condition's argument list is on the stack, and
+	; the stub calls the library's error routine with it. CALLS takes
+	; the list off again as the error routine returns.
+	.MACRO	$RTL_SHIM_SIGNAL	NAME,OFFSET,ERROR
+	.ENTRY	NAME,^M<>
+	MOVL	#<RTL$K_KEY_BASE+^X'OFFSET>,R0
+	.BYTE	^XFC,RTL$K_XFC_SHIM
+	BVS	1$			; V: the routine has a condition
+	RET
+1$:	CALLS	#3,ERROR		; raise it; R0:R1 as a handler leaves them
+	RET
+	.ENDM	$RTL_SHIM_SIGNAL
+
+	; The same for a routine reached by JSB. It has no call frame, so
+	; ERROR is a routine of the library's whose frame stands in for one
+	; (MTH$$SIGNAL_JSB calls MTH$$SIGNAL), which gives the handler as
+	; many of the library's frames as a CALL routine's condition does.
+	.MACRO	$RTL_JSB_SHIM_SIGNAL	NAME,OFFSET,ERROR
+NAME::	PUSHL	#<RTL$K_KEY_BASE+^X'OFFSET>
+	.BYTE	^XFC,RTL$K_XFC_JSB
+	BVS	1$
+	RSB
+1$:	CALLS	#3,ERROR
+	RSB
+	.ENDM	$RTL_JSB_SHIM_SIGNAL
 
 	.END

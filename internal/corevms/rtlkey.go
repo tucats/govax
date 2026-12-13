@@ -123,7 +123,12 @@ func (env *Environment) RTLShim(key uint32) (uint32, bool, error) {
 
 	if code, ok := env.shims.KeyCode(key); ok {
 		if _, ok := env.shims.Lookup(code); ok {
-			return env.Shim(code)
+			r0, handled, err := env.Shim(code)
+			if err == nil {
+				r0, err = env.handToStub(r0)
+			}
+
+			return r0, handled, err
 		}
 	}
 
@@ -153,7 +158,12 @@ func (env *Environment) RTLJSBShim(key uint32) (bool, error) {
 
 	if code, ok := env.shims.KeyCode(key); ok {
 		if _, ok := env.shims.LookupJSB(code); ok {
-			return env.JSBShim(code)
+			handled, err := env.JSBShim(code)
+			if err == nil {
+				_, err = env.handToStub(env.cpu.GPR(registers.R0))
+			}
+
+			return handled, err
 		}
 	}
 
@@ -176,4 +186,106 @@ func (env *Environment) enterLibrary() func() {
 	env.inLibrary = true
 
 	return func() { env.inLibrary = was }
+}
+
+// A library can raise its routines' conditions in its own VAX code,
+// rather than have govax raise them where the routine is. MTHRTL does,
+// as VMS's does: a condition of its own (MTH$_SQUROONEG, a square root
+// of a negative number) is raised by an error routine of the library's,
+// which calls LIB$SIGNAL, so the caller's handler sees two library
+// frames whether the routine was reached by CALLS or by JSB
+// (docs/planning/PHASE-175 - RTL images.md, B.12). Such a library's stub
+// follows its XFC with a BVS to its error path:
+//
+//	.ENTRY  MTH$SQRT,^M<>
+//	MOVL    #key,R0
+//	XFC     #XFC$RTLSHIM
+//	BVS     10$             ; the routine left a condition
+//	RET
+//	10$: CALLS #3,MTH$$SIGNAL ; the condition's argument list is pushed
+//	RET
+//
+// The routine calls SignalFromStub instead of SignalFailure. When its
+// stub has the BVS, the XFC returns with V set, the condition's signal
+// arguments pushed on the stack (the argument list LIB$SIGNAL is to be
+// called with), and R0 and R1 the values a handler that continues gives
+// the caller. On every other return V is clear.
+
+// stubCondition is a condition a routine left for its stub to raise: the
+// signal arguments, and the R0 and R1 a handler that continues gives.
+type stubCondition struct {
+	argv   []uint32
+	r0, r1 uint32
+}
+
+// bvs is the opcode of BVS, which the stub of a library that raises its
+// routines' conditions has right after its XFC.
+const bvs = 0x1D
+
+// SignalFromStub signals the condition argv describes (the condition
+// value, then its message's arguments), as SignalFailure does, with r0
+// and the CPU's R1 the registers a handler that continues gives the
+// routine's caller. But when the routine was reached through a stub
+// that raises the condition itself (its XFC followed by BVS), it leaves
+// the condition for the stub instead, and returns r0.
+func (env *Environment) SignalFromStub(argv []uint32, r0 uint32) (uint32, error) {
+	if !env.inLibrary || !env.stubRaises() {
+		return env.SignalFailure(argv, r0)
+	}
+
+	env.stubCondition = &stubCondition{
+		argv: slices.Clone(argv),
+		r0:   r0,
+		r1:   env.cpu.GPR(registers.R1),
+	}
+
+	return r0, nil
+}
+
+// stubRaises reports whether the instruction after the running XFC (at
+// PC, the XFC done) is a BVS: whether the stub raises a condition its
+// routine leaves.
+func (env *Environment) stubRaises() bool {
+	op, err := env.mem.LoadByte(env.cpu, env.cpu.GPR(registers.PC))
+
+	return err == nil && op == bvs
+}
+
+// handToStub finishes a routine its library's stub reached: when the
+// routine left a condition (SignalFromStub), its arguments go on the
+// stack, last first, R1 gets the value a handler that continues gives,
+// and V is set; the returned R0 is that value's R0. Otherwise r0 is
+// returned as it is, V cleared for a stub that tests it.
+func (env *Environment) handToStub(r0 uint32) (uint32, error) {
+	pending := env.stubCondition
+	env.stubCondition = nil
+
+	// Only a stub that tests V is told by it: any other's routine keeps
+	// the condition codes it left.
+	if pending == nil && !env.stubRaises() {
+		return r0, nil
+	}
+
+	psl := env.cpu.PSL()
+	psl.SetV(pending != nil)
+	env.cpu.SetPSL(psl)
+
+	if pending == nil {
+		return r0, nil
+	}
+
+	sp := env.cpu.GPR(registers.SP)
+
+	for i := len(pending.argv) - 1; i >= 0; i-- {
+		sp -= 4
+		if err := env.mem.StoreLongword(env.cpu, sp, pending.argv[i]); err != nil {
+			return r0, err
+		}
+	}
+
+	env.cpu.SetGPR(registers.SP, sp)
+	env.cpu.SetGPR(registers.R0, pending.r0)
+	env.cpu.SetGPR(registers.R1, pending.r1)
+
+	return pending.r0, nil
 }

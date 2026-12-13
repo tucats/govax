@@ -293,13 +293,18 @@ func TestHelpersFromAProgram(t *testing.T) {
 		quiet    = "n=0 c=00000000 u=00000000 p=00000000"
 	)
 
-	signaled := fmt.Sprintf("n=5 c=%08X u=00000000 p=00000000", condition)
+	// A condition is raised inside MTHRTL.EXE (docs/planning/PHASE-175 -
+	// RTL images.md, B.12), so its PC isn't the return address: p, the PC
+	// less the return address, is only checked not to be 0 (atReturn).
+	signaled := fmt.Sprintf("n=5 c=%08X u=00000000 p=", condition)
+
+	const atReturn = "p=00000000"
 
 	// Each want is the start of the line's registers, and of what the
 	// handler saw. The reserved operand comes back as R0 ^X8000, R1 0.
 	wants := []struct{ registers, handler string }{
 		{"00008000 00000000", signaled},
-		{"00008000 00000000", "n=3 c=00000454 u=00000000 p=00000000"}, // SS$_ROPRAND: no FAO arguments
+		{"00008000 00000000", "n=3 c=00000454 u=00000000 p="}, // SS$_ROPRAND: no FAO arguments
 		{"0000000C", "n=5 c=0000000C"},                                // SS$_ACCVIO, continuing returns it
 		{"000040C0 00000000", quiet},
 		{h15, quiet},
@@ -320,6 +325,10 @@ func TestHelpersFromAProgram(t *testing.T) {
 
 		if !strings.HasPrefix(registers, want.registers) || !strings.HasPrefix(handler, want.handler) {
 			t.Errorf("step %d:\n  got %s\n want %s ... %s", i+1, lines[i], want.registers, want.handler)
+		}
+
+		if strings.HasSuffix(want.handler, "p=") && strings.HasSuffix(handler, atReturn) {
+			t.Errorf("step %d: the condition's PC is the return address, not in MTHRTL: %s", i+1, lines[i])
 		}
 	}
 }

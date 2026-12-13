@@ -86,6 +86,11 @@ type Expect struct {
 
 	// Entries are govax's routines and tables in the library.
 	Entries []Entry
+
+	// Signals says the library raises its routines' conditions in its own
+	// code (MTHRTL), so every stub must have an error path; otherwise
+	// none may.
+	Signals bool
 }
 
 // Check checks image against want and returns what's wrong, nothing if
@@ -123,7 +128,7 @@ func Check(image []byte, want Expect) []error {
 	r := reader{img: img, data: image}
 
 	for _, e := range want.Entries {
-		errs = append(errs, r.checkEntry(e, want.Number)...)
+		errs = append(errs, r.checkEntry(e, want.Number, want.Signals)...)
 	}
 
 	// Every entry the GST names: a stub's key must be its own.
@@ -175,16 +180,26 @@ type stub struct {
 	key    uint32
 	jsb    bool
 	keepR0 bool
+
+	// signals marks a stub with an error path, which raises the
+	// condition its routine reports ($RTL_SHIM_SIGNAL's).
+	signals bool
 }
 
 // The stubs' bytes, from RTLSHIM.MAR: a CALL routine's after its entry
 // mask, MOVL I^#key,R0 (D0 8F key 50), XFC #6, RET; one keeping R0
 // first pushes it (DD 50); a JSB routine's PUSHL I^#key (DD 8F key),
 // XFC #7, RSB.
+//
+// A stub with an error path ($RTL_SHIM_SIGNAL, $RTL_JSB_SHIM_SIGNAL) has
+// BVS .+1 (1D 01) between the XFC and its RET or RSB, then its CALLS of
+// the error routine.
 var (
-	callStub = []byte{0xD0, 0x8F, 0, 0, 0, 0, 0x50, 0xFC, 0x06, 0x04}
-	r0Stub   = append([]byte{0xDD, 0x50}, callStub...)
-	jsbStub  = []byte{0xDD, 0x8F, 0, 0, 0, 0, 0xFC, 0x07, 0x05}
+	callStub    = []byte{0xD0, 0x8F, 0, 0, 0, 0, 0x50, 0xFC, 0x06, 0x04}
+	r0Stub      = append([]byte{0xDD, 0x50}, callStub...)
+	jsbStub     = []byte{0xDD, 0x8F, 0, 0, 0, 0, 0xFC, 0x07, 0x05}
+	callSigStub = []byte{0xD0, 0x8F, 0, 0, 0, 0, 0x50, 0xFC, 0x06, 0x1D, 0x01, 0x04, 0xFB, 0x03}
+	jsbSigStub  = []byte{0xDD, 0x8F, 0, 0, 0, 0, 0xFC, 0x07, 0x1D, 0x01, 0x05, 0xFB, 0x03}
 )
 
 // matches reports whether b starts with pattern, the key's four bytes
@@ -238,15 +253,23 @@ func (r reader) stubAt(offset uint32) (stub, bool) {
 		return stub{}, false
 	}
 
-	b := r.img.At(r.data, at, len(r0Stub))
+	b := r.img.At(r.data, at, len(callSigStub))
 	if b == nil {
 		return stub{}, false
 	}
 
 	if jsb {
+		if key, ok := matches(b, jsbSigStub, 2); ok {
+			return stub{key: key, jsb: true, signals: true}, true
+		}
+
 		key, ok := matches(b, jsbStub, 2)
 
 		return stub{key: key, jsb: true}, ok
+	}
+
+	if key, ok := matches(b, callSigStub, 2); ok {
+		return stub{key: key, signals: true}, true
 	}
 
 	if key, ok := matches(b, callStub, 2); ok {
@@ -258,8 +281,9 @@ func (r reader) stubAt(offset uint32) (stub, bool) {
 	return stub{key: key, keepR0: true}, ok
 }
 
-// checkEntry checks the entry e of library number in the image.
-func (r reader) checkEntry(e Entry, number uint32) []error {
+// checkEntry checks the entry e of library number in the image; signals
+// is whether its stub must have an error path (Expect.Signals).
+func (r reader) checkEntry(e Entry, number uint32, signals bool) []error {
 	where := fmt.Sprintf("%s (^X%X)", e.Name, e.Offset)
 
 	if e.Data != nil {
@@ -290,6 +314,8 @@ func (r reader) checkEntry(e Entry, number uint32) []error {
 		return []error{fmt.Errorf("%s: JSB entry %v, want %v", where, st.jsb, e.JSB)}
 	case st.keepR0 != e.KeepR0:
 		return []error{fmt.Errorf("%s: keeps R0 %v, want %v", where, st.keepR0, e.KeepR0)}
+	case st.signals != signals:
+		return []error{fmt.Errorf("%s: an error path %v, want %v", where, st.signals, signals)}
 	}
 
 	return nil

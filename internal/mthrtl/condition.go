@@ -27,6 +27,15 @@ import (
 //
 // The argument list's shape, and the user PC, are the manual's, and VMS 7.1's
 // (testdata/mth77).
+//
+// Reached through MTHRTL.EXE, the library's own conditions are raised in
+// its VAX code, as VMS's are: the routine leaves the condition for its stub
+// (corevms's SignalFromStub), and the stub calls the library's error
+// routine, MTH$$SIGNAL, which calls LIB$SIGNAL. A handler then finds two of
+// the library's frames above its own, whether the routine was reached by
+// CALLS or by JSB (docs/planning/PHASE-175 - RTL images.md, B.12). The
+// exceptions an instruction would take in the routine (signalTrap, fail)
+// stay govax's, raised at the stub's XFC.
 
 // reservedR0 is the reserved operand's first longword, in any format: the
 // sign bit set (bit 15 of the first word) and everything else clear. The
@@ -44,7 +53,9 @@ func signalCondition(env *corevms.Environment, condition uint32) (uint32, error)
 		return 0, err
 	}
 
-	return signalReserved(env, []uint32{condition, 1, pc})
+	env.CPU().SetGPR(registers.R1, 0)
+
+	return env.SignalFromStub([]uint32{condition, 1, pc}, reservedR0)
 }
 
 // signalReserved signals the condition argv describes, with the reserved
@@ -73,7 +84,7 @@ func signalKeepingR1(env *corevms.Environment, condition, r0 uint32) (uint32, er
 		return 0, err
 	}
 
-	return env.SignalFailure([]uint32{condition, 1, pc}, r0)
+	return env.SignalFromStub([]uint32{condition, 1, pc}, r0)
 }
 
 // trapError is a function's failure as the exception a floating instruction takes
@@ -91,10 +102,12 @@ func (t trapError) Unwrap() error { return t.cause }
 
 // The exceptions. Floating overflow, divide by zero, and underflow are the fault
 // forms, the _F names, the ones this emulator's CPU takes for its floating
-// instructions. The two integer exceptions are traps. VMS's PC would be inside
-// MTHRTL, and a handler that continued from a fault there would run the instruction
-// again; here, as for SS$_ROPRAND, the PC is the routine's return address and
-// continuing returns to its caller (the phase doc's Decision 8).
+// instructions. The two integer exceptions are traps. VMS's PC is inside MTHRTL,
+// at the instruction that faulted, and a handler that continued from a fault there
+// would run the instruction again. Here, as for SS$_ROPRAND, the PC is the stub's
+// XFC, in MTHRTL.EXE, in the stub's frame (the routine's return address, in the
+// caller's frame, when one of the console's stubs in system space reached it), and
+// continuing returns to the caller (Phase 77's Decision 8; Phase 175's B.12).
 var (
 	ssFltOvf = vmsdef.Symbols["SS$_FLTOVF_F"]
 	ssFltDiv = vmsdef.Symbols["SS$_FLTDIV_F"]
@@ -150,10 +163,11 @@ func signalTrap(env *corevms.Environment, trap trapError) (uint32, error) {
 // fault the hardware's own floating instructions take on one, and a memory
 // error as SS$_ACCVIO. Any other error is returned for the XFC to report.
 //
-// VMS's PC in these signals would be inside MTHRTL, where the routine's
-// instruction faulted; here it's the routine's return address (the phase
-// doc's Decision 8). No program can depend on an address inside the
-// library.
+// VMS's PC in these signals is inside MTHRTL, where the routine's
+// instruction faulted; here it's the stub's XFC, also inside MTHRTL.EXE
+// (Phase 175's B.12; the routine's return address when one of the
+// console's stubs in system space reached it, Phase 77's Decision 8). No
+// program can depend on an exact address inside the library.
 func fail(env *corevms.Environment, err error) (uint32, error) {
 	if errors.Is(err, vaxfloat.ErrReserved) {
 		return signalReserved(env, []uint32{ssRopRand})

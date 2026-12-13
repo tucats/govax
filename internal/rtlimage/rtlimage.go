@@ -49,6 +49,11 @@ type Library struct {
 	// Prefix starts the names of the library's source modules (lib for
 	// lib_vector.mar).
 	Prefix string
+
+	// Signals says the library raises its routines' own conditions in its
+	// VAX code, as MTHRTL does: each stub has an error path that calls
+	// the library's error routine (RTLSHIM.MAR's $RTL_SHIM_SIGNAL).
+	Signals bool
 }
 
 // OptionsFile is lib's LINK options file in Files (librtl.opt).
@@ -66,6 +71,7 @@ func (lib Library) BuildProcedure() string { return "build" + strings.ToLower(li
 var Libraries = []Library{
 	{Name: "LIBRTL", Prefix: "lib"},
 	{Name: "LIBRTL2", Prefix: "lib2"},
+	{Name: "MTHRTL", Prefix: "mth", Signals: true},
 }
 
 // SourceDir is the directory of the MACRO sources in Files, and

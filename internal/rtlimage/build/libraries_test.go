@@ -19,6 +19,12 @@ func expectFor(library string) Expect {
 	key, _ := corevms.RTLKey(library, 0)
 	want := Expect{Number: key >> 16, Symbols: map[string]uint32{}}
 
+	for _, lib := range rtlimage.Libraries {
+		if lib.Name == library {
+			want.Signals = lib.Signals
+		}
+	}
+
 	for name, sym := range vmsdef.ImageSymbols {
 		if sym.Image == library {
 			want.Symbols[name] = sym.Value

@@ -1,0 +1,36 @@
+	.TITLE	MTH_SIGNAL - raising MTHRTL.EXE's conditions
+	.IDENT	/V1.0/
+;
+; MTH$$SIGNAL condition, 1, user-pc
+;
+; Signals one of the library's conditions with LIB$SIGNAL: condition
+; (MTH$_SQUROONEG, MTH$_FLOOVEMAT, ...), whose message has one FAO
+; argument, the "user PC", the address in the program where the
+; failing routine's caller goes on. A stub in MTH_SHIMS.MAR calls it
+; when its Go routine reports a condition, with R0 and R1 already the
+; result a handler that continues gives the caller (the reserved
+; operand, or 0.0 for an underflow). LIB$SIGNAL's mechanism array shows
+; them, so a handler can correct them, and LIB$SIGNAL returns them; the
+; empty entry mask means RET keeps them, and the stub returns them.
+;
+; The condition is raised in this routine's frame, at the return
+; address of its CALLG, with the stub's frame between it and the
+; program's: a handler of the program's sees the library's two frames
+; above its own, as on VMS.
+;
+; MTH$$SIGNAL_JSB is the same for a routine reached by JSB, which has
+; no frame of its own: its frame stands in for one, so the handler sees
+; two of the library's frames either way.
+;
+	$RTL_LIBRARY	3
+	$RTL_CODE
+
+	.ENTRY	MTH$$SIGNAL,^M<>
+	CALLG	(AP),G^LIB$SIGNAL	; condition, 1, user PC
+	RET				; R0:R1 as the handlers left them
+
+	.ENTRY	MTH$$SIGNAL_JSB,^M<>
+	CALLG	(AP),MTH$$SIGNAL
+	RET
+
+	.END

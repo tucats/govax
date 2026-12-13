@@ -195,3 +195,54 @@ func TestLibrtlConditionInLibrary(t *testing.T) {
 		t.Errorf("output %q, want none: the handler took the condition", out)
 	}
 }
+
+// TestMthrtlConditionInLibrary: MTH$SQRT of -1.0 signals MTH$_SQUROONEG
+// from MTHRTL's own error routine, as VMS's does (docs/planning/PHASE-175
+// - RTL images.md, B.12; testdata/rtl175's T03 and T04): START's handler
+// sees it at depth 2, below the error routine's frame and the stub's (or
+// MTH$$SIGNAL_JSB's, for the JSB entry, which has none), with the signal
+// array's PC in MTHRTL's pages and its one FAO argument the user PC, the
+// call's return address. The handler continues, and the routine returns
+// the reserved operand, R0 ^X8000. The program ends with the depth, or
+// with 91 (the PC isn't in MTHRTL), 92 (the user PC is wrong), or 93 (R0
+// isn't the reserved operand).
+func TestMthrtlConditionInLibrary(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct{ name, call string }{
+		{"CALL", "\tPUSHAF\tMINUS1\n\tCALLS\t#1,G^MTH$SQRT\n"},
+		{"JSB", "\tMOVF\tMINUS1,R0\n\tJSB\tG^MTH$SQRT_R3\n"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			r0, out := runMacroProgram(t, "\t.PSECT\tDATA,NOEXE,WRT,LONG\n"+
+				"MINUS1:\t.FLOAT\t-1.0\nSIGPC:\t.LONG\t0\nUSERPC:\t.LONG\t0\nDEPTH:\t.LONG\t-1\n"+
+				"\t.PSECT\tCODE,NOWRT,EXE\n"+
+				"\t.ENTRY\tHANDLER,^M<>\n"+
+				"\tMOVL\t4(AP),R0\n\tMOVL\t(R0),R1\n\tMOVL\t-4(R0)[R1],SIGPC\n"+ // the signal array's PC
+				"\tMOVL\t12(R0),USERPC\n"+ // the FAO argument
+				"\tMOVL\t8(AP),R0\n\tMOVL\t8(R0),DEPTH\n"+ // the mechanism array's depth
+				"\tMOVL\t#1,R0\n\tRET\n"+ // SS$_CONTINUE
+				"\t.ENTRY\tSTART,^M<R2>\n\tMOVAB\tHANDLER,(FP)\n"+
+				tc.call+
+				"BACK:\tCMPL\tR0,#^X8000\n\tBNEQ\t30$\n"+
+				"\tMOVAB\tG^MTH$ACOS,R1\n\tSUBL3\tR1,SIGPC,R2\n"+ // MTH$ACOS: the image's offset 0
+				"\tCMPL\tR2,#^X10000\n\tBGEQU\t10$\n"+
+				"\tMOVAB\tBACK,R1\n\tCMPL\tR1,USERPC\n\tBNEQ\t20$\n"+
+				"\tMOVL\tDEPTH,R0\n\tRET\n"+
+				"10$:\tMOVL\t#91,R0\n\tRET\n"+
+				"20$:\tMOVL\t#92,R0\n\tRET\n"+
+				"30$:\tMOVL\t#93,R0\n\tRET\n\t.END\tSTART\n")
+
+			if r0 != 2 {
+				t.Errorf("R0 = %d, want depth 2 (91: the PC isn't in MTHRTL; 92: the user PC; 93: R0)", int32(r0))
+			}
+
+			if out != "" {
+				t.Errorf("output %q, want none: the handler took the condition", out)
+			}
+		})
+	}
+}
