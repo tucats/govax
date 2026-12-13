@@ -71,9 +71,10 @@ to run as they would under VMS:
   (strings, descriptors, conversions, dates and times, memory zones,
   condition handling, file searches, the CLI routines, `LIB$SPAWN`) and
   the whole mathematics library, `MTH$`, with its `OTS$` power routines.
-  These routines are written in Go inside the emulator, but VAX code
-  calls them exactly as it calls the real LIBRTL, through `G^` external
-  entry points.
+  The libraries are shareable images in `SYS$SHARE` with VMS's transfer
+  vectors, so VAX code calls them exactly as it calls the real LIBRTL,
+  through `G^` external entry points, but most of their routines are
+  written in Go inside the emulator.
 - **Processes.** Several VMS processes can run at once, as subprocesses
   or detached processes, scheduled by the VMS priority rules. The
   synchronization features between processes are fully supported,
@@ -436,8 +437,10 @@ Each time govax starts, it performs these steps:
      exists),
    - defines the terminal `TTA0:` and the null device `NLA0:`,
    - installs the shareable images that govax supplies in `SYS$SHARE`
-     (`FTNRTL`, `PLIGRTL`, `DCLSHR`) with `INSTALL ADD /OPEN/SHARED
-     /HEADER_RESIDENT`, as VMS's startup installs its own, so that an
+     (the run-time libraries `LIBRTL`, `LIBRTL2`, `MTHRTL`, `LBRSHR`,
+     `SECURESHR`, `SECURESHRP`, `HFSRTL`, `DECC$SHR`, and `CMA$TIS_SHR`,
+     and `FTNRTL`, `PLIGRTL`, and `DCLSHR`) with `INSTALL ADD
+     /OPEN/SHARED/HEADER_RESIDENT`, as VMS's startup installs its own, so that an
      image installed with privileges can use them,
    - and finally runs `SYS$MANAGER:SYSTARTUP_VMS.COM`, which is the
      place for your site-specific startup commands.
@@ -3769,8 +3772,8 @@ sparse host file and occupies only the space that its files use.
 | `[SYSTEM.SYSEXE]` | `SYS$SYSTEM` | `FCALC.EXE`, the calculator (see [FCALC](#fcalc-a-calculator)), and `PCALC.EXE`, the same program written in PL/I. `TYPE.EXE`, the TYPE command (see [TYPE](#type)). `WHAT.EXE`, the WHAT command (see [WHAT](#what-who-is-running-what)). `PAGEFILE.SYS`, the page file, when paging is on. |
 | `[SYSTEM.SYSMGR]` | `SYS$MANAGER` | `STARTUP.COM`, `SYSTARTUP_VMS.COM`, `SYLOGIN.COM`, `SYSHUTDWN.COM`, and `ADDUSER.COM`. `CONSOLE.DCL` and `DEBUG.DCL`, the command grammars for the console and the debugger. |
 | `[SYSTEM.SYSHLP]` | `SYS$HELP` | `HELPLIB.HLB`, `DBG$HELP.HLB`, and `UAFHELP.HLB`, the help libraries for DCL, the debugger, and AUTHORIZE. The help source files are in `[.SOURCES]` (the debugger's `DEBUG.HLP` and `SYSDEBUG.HLP` in `[.SOURCES.DEBUG]`, and AUTHORIZE's `AUTHORIZE.HLP` in `[.SOURCES.AUTHORIZE]`). `[.EXAMPLES]`, which is `SYS$EXAMPLES`, holds WHAT's source, command definition, help, build procedure, and `WHAT.TXT`, which explains how to turn it on. `[.EXAMPLES.FCALC]` holds the Fortran 90 sources for fcalc and `BUILDFCALC.COM`. `[.EXAMPLES.PCALC]` holds the PL/I sources and include files for PCALC and `BUILDPCALC.COM`. `[.EXAMPLES.CLI]` holds LEDGER, a PL/I example of SET COMMAND and the CLI$ routines, with its command definition files and a `README.TXT` that builds and runs it. `[.EXAMPLES.DCLSHR]` holds the PL/I sources of `TYPE.EXE` and `DCLSHR.EXE`, `BUILDDCLSHR.COM`, `MYTYPE.CLD`, and a `README.TXT` on changing TYPE. |
-| `[SYSTEM.SYSLIB]` | `SYS$LIBRARY`, `SYS$SHARE` | `STARLET.MLB`, the system macro library. `FORSYSDEF.TLB`, the FORTRAN definition modules. `PLIGSYSDEF.TLB`, the PL/I definition modules. `FTNRTL.EXE`, the FORTRAN run-time library. `PLIGRTL.EXE`, the PL/I run-time library. `DCLSHR.EXE`, routines for DCL commands written as programs, which TYPE uses. |
-| `[SYSTEM.SOURCES]` | `SYS$SOURCES` | `KERNEL.ASM` and `SSDEF.ASM`, the microkernel. The FTNRTL sources (`FTN_*.MAR`, `FTNRTL.OPT`) and `BUILDFTN.COM`. The PLIGRTL sources (`PLIRTL_*.MAR`, `PLIGRTL.OPT`) and `BUILDPLIGRTL.COM`. `STARLET.MAR`, `STARLETDEF.MAR`, and `BUILDSTARLET.COM`. `BUILDHELP.COM`, which rebuilds the help libraries. |
+| `[SYSTEM.SYSLIB]` | `SYS$LIBRARY`, `SYS$SHARE` | `STARLET.MLB`, the system macro library. `FORSYSDEF.TLB`, the FORTRAN definition modules. `PLIGSYSDEF.TLB`, the PL/I definition modules. `LIBRTL.EXE`, `LIBRTL2.EXE`, `MTHRTL.EXE`, `LBRSHR.EXE`, `SECURESHR.EXE`, `SECURESHRP.EXE`, `DECC$SHR.EXE`, and `CMA$TIS_SHR.EXE`, the run-time libraries, and `HFSRTL.EXE`, the host file library (see [Rebuilding a run-time library](#rebuilding-a-run-time-library)). `FTNRTL.EXE`, the FORTRAN run-time library. `PLIGRTL.EXE`, the PL/I run-time library. `DCLSHR.EXE`, routines for DCL commands written as programs, which TYPE uses. |
+| `[SYSTEM.SOURCES]` | `SYS$SOURCES` | `KERNEL.ASM` and `SSDEF.ASM`, the microkernel. The FTNRTL sources (`FTN_*.MAR`, `FTNRTL.OPT`) and `BUILDFTN.COM`. The PLIGRTL sources (`PLIRTL_*.MAR`, `PLIGRTL.OPT`) and `BUILDPLIGRTL.COM`. `STARLET.MAR`, `STARLETDEF.MAR`, and `BUILDSTARLET.COM`. The run-time libraries' sources: `RTLSHIM.MAR`, the macros they are built from, and for each library its modules (`LIB_*.MAR` for LIBRTL, `MTH_*.MAR` for MTHRTL, ...), its options file (`LIBRTL.OPT`), and its build procedure (`BUILDLIBRTL.COM`). `BUILDHELP.COM`, which rebuilds the help libraries. |
 | `[SYSTEM]` | `SYS$SYSROOT:[000000]` | `GOVAX$FILES.DAT`, the list of files that govax supplied. `GOVAX$UPDATE.LOG`, the log of the updates made at each start. |
 
 When govax mounts the volume, it defines `SYS$SYSDEVICE` (the volume's
@@ -3796,7 +3799,8 @@ logical names, in preference to the copies built into govax:
 
 - `MACRO` reads the macro library in `SYS$LIBRARY`.
 - `FORTRAN` reads `FORSYSDEF.TLB`.
-- `LINK` and `RUN` read `FTNRTL.EXE` in `SYS$SHARE`.
+- `LINK` and `RUN` read `FTNRTL.EXE`, `LIBRTL.EXE`, and the other
+  run-time libraries in `SYS$SHARE`.
 - The console and the debugger read their command grammars.
 - HELP and the debugger's HELP read their help libraries in `SYS$HELP`.
 - STARTUP.COM reads the kernel source.
@@ -3947,6 +3951,37 @@ rebuilds `PLIGRTL.EXE`, the PL/I run-time library, in the same way.
 [Appendix E](#appendix-e-customizing-the-system-from-source) has more
 information. It also covers the help libraries, fcalc, and how to
 change the copies built into govax itself.
+
+#### Rebuilding a run-time library
+
+The run-time libraries in `SYS$SHARE` (LIBRTL, LIBRTL2, MTHRTL, LBRSHR,
+SECURESHR, SECURESHRP, HFSRTL, DECC$SHR, and CMA$TIS_SHR) are built by
+govax's own `MACRO` and `LINK` from sources in `SYS$SOURCES`, and each
+has a procedure that rebuilds it:
+
+```text
+$ @SYS$SOURCES:BUILDLIBRTL
+LIBRTL.EXE built and put in SYS$SHARE
+```
+
+Each library has VMS's transfer vector: its routines at the offsets
+VMS's library has them, under the same `GSMATCH`. A program linked on
+VMS against VMS's LIBRTL runs against govax's, and a program linked
+on govax runs against either. Behind each entry, most routines are a
+three-instruction stub whose `XFC` instruction passes the call to
+govax's Go code, so these images run only on govax. A few routines are
+VAX code, such as `LIB$CALLG` (`LIB_CALLG.MAR`) and the C library's
+`exit`, `atexit`, and string routines (`DEC_CRTL.MAR`).
+
+To move a routine to VAX code, delete its line from the library's
+stubs module (`LIB_SHIMS.MAR` for LIBRTL), write the routine in a
+module of its own, add the module to the build procedure and the
+options file, and run the procedure. The comments at the start of
+each `BUILDname.COM` give the steps. Never move an entry of the
+library's vector module or change its `GSMATCH`, because programs
+depend on both. With `CMKRNL`, the procedure installs the new version
+in place of the old one; without it, ask the system manager to. To
+go back to govax's library, delete the versions you made.
 
 The microkernel needs no build step. STARTUP.COM assembles
 `SYS$SOURCES:KERNEL.ASM` each time govax starts, so an edited kernel
@@ -9068,9 +9103,10 @@ architecture and of VMS:
 
 Tracing through a system service or run-time library call differs from
 VMS. The VMS routines are VAX code, so a traced program sees each of
-their instructions (about 15 for a LIBRTL routine). The govax routines
-are Go code behind a stub of three instructions, so the program sees
-only those three. A service's vector entry produces three trace faults
+their instructions (about 15 for a LIBRTL routine). Most govax routines
+are Go code behind the library's vector entry and a stub, so the
+program sees only four: the vector entry's `JMP`, and the stub's
+`MOVL`, `XFC`, and `RET`. A service's vector entry produces three trace faults
 on both systems, but at different offsets (`SYS$GETTIM+4` on govax and
 `+6` on VMS, where the `CHMK` instruction is four bytes long).
 `docs/DEVIATIONS.md` has the details.
@@ -9998,24 +10034,26 @@ image activator:
    linked against.
 2. **Locates each shareable image**, and then the images that those
    images use. For each image, govax tries the following in order:
-   1. If the image is one that govax provides (LIBRTL, LIBRTL2, MTHRTL,
-      the C run-time library, and the other system images), govax uses
-      its internal routines. The exception is when you have defined a
-      logical name with the same name as the image (`DEFINE LIBRTL
-      DUA1:[X]LIBRTL.EXE`), which directs govax to use that file
+   1. If the image is one of VMS's run-time libraries that govax has
+      no image of (FORRTL, BASRTL, VAXCRTL, and the others), govax
+      uses its internal routines. The exception is when you have
+      defined a logical name with the same name as the image (`DEFINE
+      FORRTL DUA1:[X]FORRTL.EXE`), which directs govax to use that file
       instead.
    2. Otherwise, the image name is parsed with the default
       specification `SYS$SHARE:.EXE`, as on VMS. A logical name with
       the same name as the image is used if it exists; if not,
       `SYS$SHARE` is searched (each element of a search list in turn).
       STARTUP.COM defines `SYS$SHARE` as `[SYSTEM.SYSLIB]` on the
-      system volume, which is where `FTNRTL.EXE` is located. To keep
+      system volume, which is where `LIBRTL.EXE`, `MTHRTL.EXE`, the
+      other run-time libraries, and `FTNRTL.EXE` are located. To keep
       your shareable images on another volume, define `SYS$SHARE` as a
       search list in `SYSTARTUP_VMS.COM`.
    3. Otherwise, govax looks on the host: first in the `vax.library`
       directory, and then for the name as given.
    4. Finally, govax uses an image that is built into the executable
-      (`FTNRTL.EXE`, when no copy of it was found).
+      (`LIBRTL.EXE`, `FTNRTL.EXE`, and the others, when no copy of the
+      image was found).
 
    For an image installed with privileges, only executive-mode and
    kernel-mode logical names count in rules 1 and 2, rule 3 is
@@ -10031,7 +10069,8 @@ image activator:
 
 3. **Checks the ident of each shareable image** against the `GSMATCH`
    values of the program (`%SYSTEM-F-SHRIDMISMAT` if they don't match).
-   The internal library routines in govax always match.
+   govax's libraries have VMS's idents, so a program linked on VMS
+   matches them.
 4. **Places the images** in the P0 space of the process. The program
    is placed at its base address, and each shareable image follows it
    (or is placed at its own base address, if it was linked with one).
@@ -10067,13 +10106,19 @@ through fixed addresses:
   service. The service reads its arguments from the program's argument
   list and returns a status in R0, exactly as the VMS service does.
 - **Run-time library routines** (`LIB$`, `STR$`, ...) are called
-  through the transfer vector of the shareable image. govax places a
-  small *shim* at each entry. The shim is a stub that uses `XFC` in the
-  same way to pass the call to the Go routine. A few routines are
-  implemented in VAX code in the govax microkernel instead.
+  through the transfer vector of the shareable image, as on VMS: govax's
+  `LIBRTL.EXE`, `MTHRTL.EXE`, and the others are images in `SYS$SHARE`
+  with VMS's vectors. Behind most entries is a small *shim*, a stub
+  that uses `XFC` in the same way to pass the call to the Go routine. A
+  few routines are VAX code in the image instead.
 
 None of this is visible to the program, which links and makes calls as
-it does on VMS. The debugger's `SHOW SHIM` command lists the shims.
+it does on VMS. A condition that a library routine raises, such as an
+access violation on an argument it can't read, is reported in the
+library, as VMS reports it: the traceback shows a row for the library
+with blank module and routine names. The debugger's `SHOW SHIM` command
+lists the routines that govax carries out in Go, with the stubs that
+the console's own programs call them through.
 
 RMS opens only volume files. A program reaches host files, which VMS
 doesn't have, through govax's own host file library, HFSRTL, whose
@@ -10604,9 +10649,9 @@ be installed too, or the image doesn't run:
 -SYSTEM-F-PRIVINSTALL, shareable images must be installed to run privileged image
 ```
 
-STARTUP.COM installs the shareable images that govax supplies, and the
-libraries govax provides internally (LIBRTL, MTHRTL, and the others)
-count as installed. Install your own shareable images in
+STARTUP.COM installs the shareable images that govax supplies (LIBRTL,
+MTHRTL, and the others), and the libraries govax stands for without an
+image (FORRTL, BASRTL, and the others) count as installed. Install your own shareable images in
 `SYSTARTUP_VMS.COM`. `HELP INSTALL` has the details.
 
 **Tracing privilege checks.** `SET DEBUG PRIVILEGES` (or

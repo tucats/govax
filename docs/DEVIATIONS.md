@@ -4093,3 +4093,45 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     `%DCL-E-AMBIGUOUS` at any level (TYPE SYS$INPUT works); a follow-up.
 - **Status**: open: the items above. `/ON` (every node NOSUCHNODE, as on VMS 7.1
   without a cluster) and CANCEL's messages are VMS's.
+
+### [Phase 175] The run-time libraries as images
+
+- **Where**: `internal/rtlimage` (the images, their sources, and build
+  procedures); `internal/corevms/rtlkey.go`, `signal.go`;
+  `internal/machine/rtlkeys.go`, `shared.go`; `internal/vmsdef/images.go`.
+  The phase is `docs/planning/PHASE-175 - RTL images.md`; its probes ran on VMS
+  7.1 (`testdata/rtl175`, `testdata/exit175`), and the oracle tests are
+  console's `TestRTL175Oracle` and `TestExit175Oracle`, each run against
+  govax's build and VMS's images, their differing pieces listed with reasons.
+- **What**: LIBRTL, LIBRTL2, MTHRTL, LBRSHR, SECURESHR, SECURESHRP, HFSRTL,
+  DECC$SHR, and CMA$TIS_SHR are images in SYS$SHARE with VMS's transfer vectors
+  and GSMATCH; these differ from VMS, or are unconfirmed, or are govax's choices.
+  - **The images run only on govax.** Most entries are a stub whose XFC
+    (`XFC$RTLSHIM`, `XFC$RTLJSB`) hands the call to Go; a VAX reserves XFC to
+    customers, so on VMS each would fault. Copied to VMS, the images aren't
+    usable there.
+  - **Their sizes and sections are govax's own**: a stub is smaller than VMS's
+    routine, so each image has fewer pages. LINK records VMS's description of
+    each library (pages, sections, ident; `vmsdef.KnownImages`,
+    `SharedImageSections`) in the images it links, so an image linked on govax
+    matches one linked on VMS (TB175's ISDs, X01). INSTALL LIST/FULL's global
+    section count differs for SECURESHRP and DECC$SHR (I01).
+  - **One frame where VMS's routine had several.** A condition a Go routine
+    raises is in its library, at the stub's XFC, one frame below the caller;
+    VMS's LBR$INI_CONTROL calls another of LBRSHR's routines first, so its
+    fault is two frames deep, with a second blank traceback row (T07).
+  - **Tracing** a call sees four instructions in the library (the vector's
+    JMP, the stub's MOVL, XFC, and RET), not VMS's routine's.
+  - **At a debugger break on an exception**, govax's debugger takes the break
+    in the condition dispatcher, so SHOW CALLS and EXAMINE %PC there differ
+    from VMS's (D01–D03).
+  - **A frame is named by a library entry** only while its PC is within the
+    entry's 8-byte vector slot: unconfirmed beyond D02's rel PC 2.
+  - **SYS$EXIT and SYS$DCLEXH** resolve, in DECC$SHR's /NOSYSLIB link, from
+    govax LINK's own tables; VMS's LINK would need STARLET.OLB's P1 vector
+    module named.
+  - **DCL's `$STATUS` after an exit status of -1** is `FFFFFFFF` on govax;
+    VMS 7.1's DCL set `%X00038004`, %CLI-F-NOMSG (`testdata/exit175`'s E11).
+    The rule for such values is unknown; a probe of more values would show it.
+  - **exit has no streams to flush.** govax's DECC$SHR has no stdio streams or
+    vfork, so DECC$EXIT goes straight to SYS$EXIT after mapping the status.

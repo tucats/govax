@@ -987,7 +987,7 @@ B.13.
     govax's minimal C library: DECC$_EXIT, DECC$ATEXIT, the POSIX forms)
     ends the image as VMS's does, held to the probe by an oracle.
     *(done 2026-12-13)*
-14. **Documentation.**
+14. **Documentation.** *(done 2026-12-13)*
     - VAX-VMS-INTERNALS.md's account of how a program reaches a run-time
       library.
     - USERS-GUIDE.md: SYS$SHARE's and SYS$SOURCES' contents, LINK, RUN,
@@ -1678,9 +1678,34 @@ B.13.
     handler now loads the routine's address first.
   - `go test ./...` passes.
 
+- **Subtask 14, the documentation** (done 2026-12-13):
+  - VAX-VMS-INTERNALS.md: 10.5 rewritten for the libraries as images
+    (the vector and the stub, the key, the four kinds of stub, the
+    routines in VAX code, where a condition is, the console's stubs and
+    their codes, the libraries govax stands for without an image); 2.3's
+    introduction and package table (`rtlimage`); 10.1's XFC table (06
+    and 07); 10.6's callback rule (a stub's key or code); 10.10's
+    bullets; 11.10's locator list, fixups, driver step, and
+    LIB$FIND_IMAGE_SYMBOL; 11.11's bullets; the source map.
+  - USERS-GUIDE.md: the overview's run-time library bullet; STARTUP's
+    installs; SYS$SHARE's and SYS$SOURCES' contents; a new "Rebuilding
+    a run-time library" section (BUILDLIBRTL.COM, moving a routine to
+    VAX code); tracing's four instructions; the activator's locator
+    rules and idents; how a program reaches the library, a library
+    condition's traceback row, and SHOW SHIM; installed images.
+  - `machine` and `corevms` doc.go (rtlimage's own was written in
+    subtask 4; cpu's selectors are documented in `xfc.go`, and HELP XFC
+    has 06 and 07 since subtask 3).
+  - CLAUDE.md: `internal/rtlimage` in the map, with its oracles, in the
+    `go generate` list, and the phase in the overview.
+  - DEVIATIONS.md: a Phase 175 entry (the images run only on govax; the
+    sizes govax's own while LINK records VMS's; one frame for VMS's
+    several; tracing; the debugger at an exception; the vector slot
+    rule; SYS$EXIT's resolution; E11's $STATUS; exit without streams).
+
 ## Where things stand
 
-- **Next, subtask 14:** the documentation.
+- **Next, subtask 15:** the close-out.
 - **A follow-up: DCL's $STATUS for some exit statuses.** After an image
   exited with -1, VMS 7.1's DCL set `$STATUS` to `%X00038004`
   (%CLI-F-NOMSG) and showed no message; govax's keeps `FFFFFFFF`

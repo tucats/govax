@@ -416,13 +416,16 @@ section 10 how a call crosses them.
 
 ### 2.3 The run-time libraries
 
-VMS's run-time libraries are shareable images of VAX code. govax writes
-most of them in Go instead: a program linked against LIBRTL.EXE calls a
-routine through LIBRTL's transfer vector as it would on VMS, and finds
-there a twelve-byte stub that hands the call to Go (section 10).
+VMS's run-time libraries are shareable images of VAX code. govax's are
+shareable images too, in `SYS$SHARE`, with VMS's transfer vectors
+(`rtlimage`), but most of their routines are Go: a program linked against
+LIBRTL.EXE calls a routine through LIBRTL's transfer vector as it would
+on VMS, and finds there a stub whose XFC hands the call to Go (section
+10.5).
 
 | Package | What it is |
 | --- | --- |
+| `rtlimage` | The library images themselves: each one's MACRO-32 sources (its transfer vector and stubs), options file, and build procedure, which ship in `SYS$SOURCES`, and the images built from them, which ship in `SYS$SHARE`. |
 | `librtl` | LIBRTL.EXE's LIB$ and STR$ routines, and the C library routines a program may call. |
 | `mthrtl` | MTHRTL.EXE, the mathematics library; its functions' arithmetic, which the PL/I compiler also folds constants with, is `mthrtl/mthfn`. |
 | `lbrrtl` | LBRSHR.EXE, the librarian's routines. |
@@ -6253,11 +6256,13 @@ selector says:
 | Selector | Name | What it does |
 | --- | --- | --- |
 | `01`–`04` | `XFC$CONSOLE_WRITE`, `_READ`, `_CMD`, `_PUT` | the console's I/O (section 8.6) |
-| `05` | `XFC$JSBSHIM` | a run-time library routine reached by JSB (10.5) |
+| `05` | `XFC$JSBSHIM` | a run-time library routine reached by JSB, from the console's stubs (10.5) |
+| `06` | `XFC$RTLSHIM` | a run-time library image's routine, by the key in R0 (10.5) |
+| `07` | `XFC$RTLJSB` | the same for a routine reached by JSB, the key on the stack (10.5) |
 | `78` | `XFC$QUIT_EMULATION` | end govax (kernel mode only) |
 | `7A` | `XFC$P1VECTOR` | a system service (10.2) |
 | `7B`, `7C` | `XFC$HALT_SILENT`, `XFC$HALT` | halt the CPU, quietly or with a message |
-| `7D` | `XFC$SHIM` | a run-time library routine reached by CALLS or CALLG (10.5) |
+| `7D` | `XFC$SHIM` | a run-time library routine reached by CALLS or CALLG, from the console's stubs (10.5) |
 | `7E`, `7F` | `XFC$VMW`, `XFC$VMR` | translate the address in R0 for writing or reading, into R0, PSL<V> set if it can't be |
 
 Any other selector is the customer-reserved fault, as the architecture
@@ -6478,56 +6483,116 @@ runs each command's image this way (section 7.11).
 
 VMS's run-time libraries are shareable images of VAX code: LIBRTL.EXE
 (the LIB$ and STR$ routines), MTHRTL.EXE (mathematics), LBRSHR.EXE (the
-librarian's routines), the C library, and the rest. govax adds one of its
-own, HFSRTL, the host file library, built the same way. A program linked
-against one calls its routines through the image's *transfer vector*, a
-table of entry points at fixed offsets from the image's start.
+librarian's routines), DECC$SHR.EXE (the C library), and the rest. A
+program linked against one calls its routines through the image's
+*transfer vector*, a table of entry points at fixed offsets from the
+image's start, so a later version of the library, its routines moved
+about, still runs the programs linked against an earlier one.
 
-govax writes most of them in Go instead. Each routine is a *shim*: a Go
-function of the service's shape (`corevms.ShimFunc`), registered under a
-number, its *code*, and reached through a stub, a twelve-byte procedure in
-system space (`corevms/shimlink.go`):
+govax's libraries are shareable images too, in `SYS$SHARE` where VMS's
+are: LIBRTL, LIBRTL2, MTHRTL, LBRSHR, SECURESHR and SECURESHRP, HFSRTL
+(govax's own host file library), DECC$SHR, and CMA$TIS_SHR. govax's own
+MACRO and LINK build them from MACRO-32 sources, which ship in
+`SYS$SOURCES` with a build procedure for each (`internal/rtlimage`), and
+`STARTUP.COM` installs them as VMS's startup installs VMS's. Each one's
+transfer vector is VMS's: the same routines at the same offsets, under
+the same GSMATCH. So an image linked on VMS against VMS's libraries runs
+against govax's, and one linked on govax names them as VMS's LINK would.
+What lies behind each entry is different: most routines are Go.
+
+**The vector and the stub.** A routine's entry in the vector has VMS's
+form, the routine's register mask and then a jump past the routine's own
+mask, eight bytes in all:
 
 ```text
-LIB$GET_EF:     entry mask ^M<>        ; 00 00
-80028BFA:       MOVL     I^#00000072,R0  ; D0 8F 72 00 00 00 50
-80028C01:       XFC      #7D           ; FC 7D
-80028C03:       RET                    ; 04
+        .MASK   LIB$GET_EF              ; the routine's entry mask
+        JMP     L^LIB$GET_EF+2          ; on to its first instruction
 ```
 
-The stub puts its code in R0, and `XFC$SHIM` runs the shim registered
-under it, with the caller's argument list at AP; the shim's status comes
-back in R0, and RET returns to the caller. The dispatch,
-`Environment.Shim`, is `SystemService`'s with a code in place of an
-address, and a shim can wait, call, or exit as a service can.
+For a routine in Go, what it jumps to is a *stub*, made by one line of
+the library's source, `$RTL_SHIM LIB$GET_EF,03B0`
+(`src/rtlshim.mar`, the macros every library is built from):
 
-**Where a stub is.** `ShimTable` (`machine/shim.go`) is every routine
-govax provides, as `corevms.ShimLink`s: a name, the library, the offset
-in its transfer vector, and the code. At the first RUN, `EnsureShims`
-writes a stub for each: the first 42 into the page INITIALIZE/MEMORY set
-aside for them (section 5.5), the rest into pages from the S0 pool, so
-every process reaches a stub at the same address. Each stub's address is
-also a symbol, `SHIM$<library>_<offset>` (`LIB$GET_EF`'s is
-`SHIM$LIBRTL_000003B0`).
+```text
+        .ENTRY  LIB$GET_EF,^M<>
+        MOVL    #^X000103B0,R0          ; the key: library 1, offset ^X3B0
+        XFC     #XFC$RTLSHIM            ; ^X06: run the routine
+        RET                             ; R0 is its status
+```
+
+The *key* is the library's number in its high word (1 LIBRTL, 2 LIBRTL2,
+3 MTHRTL, 4 LBRSHR, 5 SECURESHR, 6 SECURESHRP, 7 HFSRTL, 8 DECC$SHR, 9
+CMA$TIS_SHR) and the routine's vector offset in its low word.
+`XFC$RTLSHIM` runs the Go function bound to the key
+(`corevms/rtlkey.go`; `machine/rtlkeys.go` binds every routine in
+`machine.ShimTable` to its key), with the caller's argument list at AP;
+the function's status comes back in R0, and RET returns to the caller.
+The dispatch is `SystemService`'s with a key in place of an address, so
+a routine can wait, call, or exit as a service can. A key no function
+has, such as a routine govax hasn't written, runs one that signals
+`SS$_UNSUPPORTED` and `GOVAX-E-NOTIMPL` with the routine's name.
+
+**Three other kinds of stub.** A routine reached by JSB has its arguments
+in R0, R1, ..., so its stub pushes the key, and `XFC$RTLJSB` (`07`) pops
+it; the Go function (a `corevms.JSBShimFunc`) works on R0 to R7 in place,
+and the stub returns by RSB. LIB$SIGNAL and LIB$STOP need their caller's
+R0, which a handler sees in the mechanism array, so their stub pushes R0
+before it loads the key. And MTHRTL raises its routines' conditions in
+its own VAX code, as VMS's does: when MTH$SQRT's function finds a
+negative argument, the XFC returns with PSL<V> set and the condition's
+arguments pushed, and the stub calls the library's error routine,
+`MTH$$SIGNAL`, which calls LIB$SIGNAL. A handler then sees MTHRTL's two
+frames above the program's, as on VMS.
+
+**Routines in VAX code.** A few routines are VAX code in the image, as
+all of VMS's are: LIB$CALLG (`LIB_CALLG.MAR`), whose whole job is a
+transfer of control; the C library's DECC$MAIN, strlen, strcpy, strcat,
+calloc, exit, `_exit`, atexit, and the POSIX exits (`DEC_CRTL.MAR`); and
+CMA$TIS_SHR's errno cells. To move another routine to VAX code, a user
+deletes its line from the library's stubs module (`LIB_SHIMS.MAR`),
+writes the routine in a module of its own, and runs the library's build
+procedure (`BUILDLIBRTL.COM` gives the steps): the vector entry jumps to
+whatever routine has the name.
 
 **How a program finds it.** LINK turned the program's `CALLS
 #1,G^LIB$GET_EF` into a call through a longword in the image's fixup
-section, holding the routine's offset in LIBRTL's transfer vector. When
-the image is activated, the image activator (`imageFixup`,
-`machine/image.go`) writes the routine's address into that longword: the
-loaded image's base plus the offset, if a real LIBRTL.EXE was loaded, or
-else the `SHIM$LIBRTL_<offset>` stub. The program's code never changes.
-An image linked against a *based* library, one LINK placed at a fixed
-address, gets demand-zero pages there holding a transfer vector of its
-own, each entry an entry mask and a jump to the routine's stub
-(`placeEmulated`, `machine/activate.go`).
+section, holding the routine's offset in LIBRTL's transfer vector. The
+image activator maps LIBRTL into P0 after the program, as VMS's does,
+and writes LIBRTL's base plus the offset into that longword
+(`imageFixup`, `machine/image.go`). The program's code never changes, and
+`LIB$FIND_IMAGE_SYMBOL` gives the same address.
 
-**Codes.** The codes say whose a routine is:
+**Where a condition is.** A routine in Go that meets a failure of its
+own, an argument it can't reach or a string of a class it doesn't know,
+raises the condition inside its library, as VMS's routine's own
+instruction would (`corevms/signal.go`). The signal array's PC is the
+stub's XFC, and for a routine called by CALLS or CALLG the condition's
+frame is the stub's, one below the caller's. So the caller's handler sees
+depth 1, and the traceback shows a row for the library with its module
+and routine blank and its rel PC equal to its abs PC, as VMS shows a
+library linked without traceback. A JSB routine has no frame: its
+condition is its caller's frame's, with the library's PC. An argument
+the routine can't reach is the hardware's `SS$_ACCVIO`, with the
+translation fault's own reason mask and address (`librtl.memoryFault`);
+if a handler continues, the routine returns `SS$_ACCVIO`. A service, as
+10.3 said, returns it instead. (`testdata/rtl175` holds all of this to
+VMS 7.1's own reports.)
+
+**The console's stubs.** The console's own programs, the interactive
+assembler's and the microkernel's, call the routines through stubs in
+system space instead, twelve-byte procedures written at the first RUN
+(`EnsureShims`, `machine/shim.go`): each loads the routine's *code*, its
+number in `ShimTable`, into R0, and `XFC$SHIM` (`7D`) runs it, or pushes
+it for `XFC$JSBSHIM` (`05`). Each stub's address is a console symbol,
+`SHIM$<library>_<offset>` (`LIB$GET_EF`'s is `SHIM$LIBRTL_000003B0`). A
+program's debugger session doesn't see these names: VMS's debugger
+knows a library's names only from the library, once `SET IMAGE` sets it.
+The codes say whose a routine is:
 
 | Codes | Routines |
 | --- | --- |
 | 1 to about 150 | LIBRTL's and LIBRTL2's routines (`librtl.Routines`), the C library's and govax's own (`corevms.CRTLLinks`); 64 is DCL's `EXE$CLI_COMMAND`, the subprocess CLI's stub (section 7.11) |
-| 1000, 2000 on | every LIBRTL entry govax lacks, CALL and JSB: a stub that signals `SS$_UNSUPPORTED` and `GOVAX-E-NOTIMPL` with its name (`librtl/missing.go`) |
+| 1000, 2000 on | every LIBRTL entry govax lacks, CALL and JSB: a stub that signals NOTIMPL with its name (`librtl/missing.go`) |
 | 3000 | the traceback handler, `EXE$TRACEBACK` (10.7) |
 | 4000 on | MTHRTL's, 4000 plus the entry's offset over 8 (`internal/mthrtl`) |
 | 5000 on | LBRSHR's, 5000 plus the entry's offset (`internal/lbrrtl`) |
@@ -6535,35 +6600,25 @@ own, each entry an entry mask and a jump to the routine's stub
 | 7000 on | HFSRTL's, 7000 plus the entry's offset (`internal/hfsrtl`) |
 | 10000 on | a routine of a library govax stands for that no table has, made on first use when an image's fixup names it, which signals NOTIMPL with the library and offset (`machine/unresolved.go`) |
 
-**Three other kinds of stub.** A routine reached by JSB has its arguments
-in R0, R1, ..., so R0 can't carry its code: its stub pushes the code,
-`XFC$JSBSHIM` pops it, and the shim (a `corevms.JSBShimFunc`) works on R0
-to R7 in place, returning by RSB. LIB$SIGNAL and LIB$STOP need their
-caller's R0, which a handler sees in the mechanism array: their stub
-pushes R0 before it loads the code (`CallerR0Stub`). And a handful of
-routines whose whole job is a transfer of control are VAX code in the
-microkernel (`LIB$CALLG`, `DECC$STRCPY`, and a few more): code 0, no stub,
-the `SHIM$` symbol the routine's own address. EXE$ASTRET, the AST exit
-(section 7.7), takes a stub's slot after the table's last.
+EXE$ASTRET, the AST exit (section 7.7), takes a stub's slot after the
+table's last.
 
-**Not every library is Go.** The image locator (section 11) finds govax's
-own libraries unless a logical name of the library's name is defined, so a
-real VMS LIBRTL.EXE or FORRTL.EXE can be run in their place; such a
-library's own calls to LIBRTL land on the shims all the same. FTNRTL.EXE,
-the FORTRAN run-time library, is VAX code govax carries: MACRO-32 sources
-assembled and linked by govax's own MACRO and LINK (`internal/ftnrtl`),
-found by the locator last, and calling LIBRTL's and MTHRTL's shims and
-the services as any program does. PLIGRTL.EXE, the PL/I run-time library
-(`internal/plirtl`), is the same kind of library.
+**Libraries govax stands for.** VMS has run-time libraries govax has no
+image of, FORRTL, VAXCRTL, BASRTL, and the rest (`runtimeLibraries`,
+`machine/shareable.go`). A program linked against one finds no file: the
+activator gives each fixup the console's stub, if govax has the routine,
+or a NOTIMPL stub; an image linked against a *based* one, which LINK
+placed at a fixed address, gets demand-zero pages there holding a
+transfer vector of its own (`placeEmulated`, `machine/activate.go`). A
+logical name of the library's name, defined to a real VMS image, is used
+instead.
 
-**Access violations.** A LIB$ routine on VMS is VAX code, so an argument it
-can't reach faults in its own instruction, and the program's handlers see
-the hardware's `SS$_ACCVIO`. A shim does the same through
-`librtl.memoryFault`: the access violation is signaled with the translation
-fault's own reason mask and address, and if a handler continues, the
-routine returns `SS$_ACCVIO`. A service, as 10.3 said, returns it instead.
-An argument list a shim can't read is an access violation at the stub's
-XFC.
+**FTNRTL and PLIGRTL.** FTNRTL.EXE, the FORTRAN run-time library, is VAX
+code govax carries: MACRO-32 sources assembled and linked by govax's own
+MACRO and LINK (`internal/ftnrtl`), found by the image locator last, and
+calling LIBRTL's and MTHRTL's routines and the services as any program
+does. PLIGRTL.EXE, the PL/I run-time library (`internal/plirtl`), is the
+same kind of library.
 
 ### 10.6 When a library routine calls the program
 
@@ -6586,8 +6641,8 @@ request or its result. Only one of the two runs at a time, so the machine
 stays deterministic and nothing needs a lock. The callback's argument
 list goes on the stack below SP, in the stub's frame.
 
-A shim's XFC chooses its routine by R0, which the callback has just set to
-its own result, so the dispatch first looks for a routine waiting for a
+A stub's XFC chooses its routine by R0 (its key, or a console stub's
+code), which the callback has just set to its own result, so the dispatch first looks for a routine waiting for a
 callback whose stub frame this is: FP, SP, PC, and mode the same as when
 the callback was made. Nothing else can execute that XFC with that frame;
 a callback that calls the same routine again does so through a new frame.
@@ -6917,8 +6972,13 @@ returns it to `CLI$DISPATCH`'s caller.
   `SS$_IVSSRQ`, govax's choice where the manual says only that the service
   is for user and supervisor modes.
 - **Most run-time library routines are Go**, so a program can't step into
-  them, and a signal from one is raised at its stub's PC, in its caller's
-  frame for a JSB routine. A real library can be named instead (10.5).
+  them past the stub's XFC. A condition one raises is in the library, at
+  the stub's XFC, with one library frame where VMS's routine may have
+  had several (LBR$INI_CONTROL: VMS's two, govax's one). A real library
+  can be named instead (10.5).
+- **The library images run only on govax.** Their stubs are XFCs, which
+  a VAX reserves to customers, so on VMS each would fault. Their vectors
+  and GSMATCH are VMS's, but their sizes and sections are their own.
 - **Only the caller's mode's exit handlers run** at `$EXIT`: govax's
   images have no supervisor- or executive-mode ones.
 - **A missing service or routine signals** `SS$_UNSUPPORTED` with
@@ -7451,7 +7511,9 @@ disks, whose blocks were never anywhere else.
    pages a user-mode program could not write (the header, before the
    sections' protection is set), so the machine switches to kernel mode and
    its stack for it, and back afterward.
-3. **Writes the shim stubs**, the first time (`EnsureShims`; section 10.5).
+3. **Writes the console's stubs**, the first time (`EnsureShims`; section
+   10.5), for the console's own programs and the libraries govax stands
+   for.
 4. **Activates the image** (`ImageProcess.ActivateImage`), below.
 5. **Builds the IMAGE$INIT driver** (`buildDriver`), below.
 6. **Calls the driver**, under the debugger if the image was linked
@@ -7465,19 +7527,21 @@ for through the resolver. A shareable image is found by the image
 activator's rules (`machine.ImageLocator` over `rms.ImageLocator`,
 `rms/shareable.go`), in this order:
 
-1. If govax stands for the image (LIBRTL, MTHRTL, LBRSHR, DECC$SHR, or any
-   other of VMS's run-time libraries: `machine.Emulated`), it has no file,
-   and its routines are the shims, unless a logical name of the image's
-   name is defined.
+1. If govax stands for the image, one of VMS's run-time libraries it
+   has no image of (FORRTL, VAXCRTL, BASRTL, and the rest:
+   `machine.Emulated`), it has no file, and its routines are the
+   console's stubs, unless a logical name of the image's name is defined.
+   LIBRTL, MTHRTL, and govax's other library images are files in
+   `SYS$SHARE`, found by the next rule.
 2. `$PARSE`'s rules on the name with the default `SYS$SHARE:.EXE`, each
    element of a search list in turn.
 3. A host file: in the host library directory (`vax.library`), then as
    given.
 4. An image built into govax: `FTNRTL.EXE` or `PLIGRTL.EXE`.
 
-So `DEFINE LIBRTL dua1:[mylib]librtl.exe` runs a program on a real
-LIBRTL, and a user's own `FTNRTL.EXE` on SYS$SHARE comes before the built-in
-one. An image found nowhere is `ACTIMAGE` and `IMAGEFNF`; a run-time library
+So `DEFINE LIBRTL dua1:[mylib]librtl.exe` runs a program on another
+LIBRTL, one rebuilt with a routine in VAX code, say, and a user's own
+`FTNRTL.EXE` on SYS$SHARE comes before the built-in one. An image found nowhere is `ACTIMAGE` and `IMAGEFNF`; a run-time library
 of VMS's that no shim stands for doesn't stop the activation, its routines
 each a stub that signals NOTIMPL (section 10.5).
 
@@ -7504,8 +7568,9 @@ mismatch being `SHRIDMISMAT`.
 **Fixing it up.** Once every image is loaded, `imageFixup` resolves each
 image's fixups: each G^ cell, which the linker left holding an offset into
 a shareable image, gets an address, the image's base plus the offset if
-it's loaded, the shim stub `SHIM$image_offset` if govax stands for it, or a
-NOTIMPL stub; and each `.ADDRESS` cell is rebased by its image's base. Only
+it's loaded (a library image's vector entry, for LIBRTL), the console's
+stub `SHIM$image_offset` if govax stands for the image, or a NOTIMPL
+stub; and each `.ADDRESS` cell is rebased by its image's base. Only
 then does each section get its protection (`setImageProtection`), as VMS's
 image activator changes a section's protection after its fixups, and the
 process's `JPI$_IMAGNAME` become the image's file.
@@ -7603,8 +7668,9 @@ second call only looks the symbol up, and a logical name for a file already
 active activates a second copy, as VMS 7.1 does. The symbol's value comes
 from the image's global symbol table, read with LINK's own reader
 (`link.ReadShareableImage`): a relocatable symbol is the image's base plus
-its offset, a constant its value. For an image govax stands for, the value
-is where a `G^` reference to the routine resolves, its shim stub. Before
+its offset, a constant its value, so LIBRTL's routine gives its entry in
+LIBRTL's transfer vector, as on VMS. For an image govax stands for, the
+value is where a `G^` reference to the routine resolves, its stub. Before
 it returns, the routine calls each new image's initialization routine, as
 RUN's driver calls a shareable image's, through a callback (section 10.6).
 
@@ -7631,9 +7697,13 @@ RUN's driver calls a shareable image's, through a callback (section 10.6).
   the system volume, and LOGINOUT is Go (section 7.15).
 - **One system root.** `SYS$SYSROOT`, `SYS$COMMON`, and `SYS$SPECIFIC` are
   the same root, `[SYSTEM.]`.
-- **No installed images.** A shareable image is mapped privately into each
-  process that uses it, never shared as global sections, and VMS's run-time
-  libraries are govax's shims unless a logical name names a real one.
+- **Installed images aren't shared.** INSTALL keeps a known file list,
+  whose privileges count, but a shareable image is mapped privately into
+  each process that uses it, never shared as global sections.
+- **The run-time libraries are govax's own images.** Their vectors are
+  VMS's, but most routines behind them are Go, reached by XFC (10.5), so
+  they run only on govax. A logical name may name another image, VMS's
+  own among them.
 - **The system volume's refresh**, which keeps a user's changes while
   bringing govax's files up to date, is govax's own.
 - **The copying loader** (paging off) writes an image's header into P0
@@ -7642,9 +7712,10 @@ RUN's driver calls a shareable image's, through a callback (section 10.6).
   laid out differently from VMS's, so the init coroutine its routines get
   is at another offset. A main image's routines get no CLI coroutine,
   image header, or image file information: 0 for each.
-- **A run-time library has no transfer vector in memory** unless the link
-  placed the image. `LIB$FIND_IMAGE_SYMBOL` gives a routine's stub, so the
-  distance between two of LIBRTL's routines isn't VMS's.
+- **A library govax stands for has no transfer vector in memory** unless
+  the link placed the image (FORRTL, VAXCRTL, and the others it has no
+  image of). `LIB$FIND_IMAGE_SYMBOL` gives such a routine's stub, so the
+  distance between two of its routines isn't VMS's.
 
 ## 12. A map of the source
 
@@ -7774,7 +7845,9 @@ doesn't cover.
 | `corevms/vmstime.go` | `$GETTIM`, a short service to read whole |
 | `corevms/changemode.go` | `$DCLCMH` and failure exceptions |
 | `corevms/callback.go` | calling VAX code from Go |
-| `corevms/shim.go`, `corevms/shimlink.go`, `machine/shim.go` | the shims and their stubs |
+| `corevms/shim.go`, `corevms/shimlink.go`, `machine/shim.go` | the shims and the console's stubs |
+| `rtlimage/src/rtlshim.mar`, `rtlimage/src/lib_vector.mar`, `rtlimage/src/lib_shims.mar` | the library images' macros, and LIBRTL's transfer vector and stubs |
+| `corevms/rtlkey.go`, `machine/rtlkeys.go` | a library image's keys and the routines bound to them |
 | `librtl/routines.go`, `mthrtl/routines.go`, `lbrrtl/` | the run-time libraries' tables |
 | `ftnrtl/mar/`, `plirtl/mar/` | FTNRTL and PLIGRTL, libraries in VAX code |
 | `corevms/condition.go`, `corevms/signal.go`, `corevms/unwind.go` | conditions: the search, signals, unwinds |

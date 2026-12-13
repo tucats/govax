@@ -68,6 +68,8 @@ CANCEL, MAXDETACH, SHOW PROCESS/SUBPROCESSES) was planned 2026-12-12
 and done 2026-12-13, held to its probe, `testdata/run174`, by
 multitest's `TestRUN174Oracle`, with the author's hands-on check; its
 doc's "Where things stand" has the follow-ups.
+Phase 175 (the run-time libraries as images in SYS$SHARE, `internal/rtlimage`)
+was planned and carried out 2026-12-13.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
@@ -158,7 +160,7 @@ one as `planning/PHASE-nn - topic.md`.
 - Compiler tests belong in the compiler's own packages or `internal/dclcmd` where
   possible; the console suite is the slow path.
 - Committed images are rebuilt by `go generate`: `./internal/ftnrtl`,
-  `./internal/plirtl`, `./internal/fcalc`, `./internal/pcalc`, `./internal/dclshr`, `./internal/what`,
+  `./internal/plirtl`, `./internal/fcalc`, `./internal/pcalc`, `./internal/dclshr`, `./internal/what`, `./internal/rtlimage`,
   `./internal/bootdata` (starlet.mlb, help libraries); each has a `TestCommittedImage`-style check. Raise an RTL's GSMATCH
   minor id with each new entry.
 - Release builds (`tools/build`, `cmd/govax/build.sh`) are stripped (`-s -w
@@ -226,6 +228,18 @@ this is the map.
   `hfs`, Phase 156). MTHRTL's
   functions' arithmetic is `internal/mthrtl/mthfn`, a leaf the PL/I compiler folds
   constants with.
+- `internal/rtlimage` — the run-time libraries as images in SYS$SHARE (Phase
+  175): LIBRTL, LIBRTL2, MTHRTL, LBRSHR, SECURESHR(P), HFSRTL, DECC$SHR,
+  CMA$TIS_SHR, each with VMS's transfer vector and GSMATCH, built by `go
+  generate` from MACRO-32 sources (`src/rtlshim.mar`'s macros) that ship in
+  SYS$SOURCES with a BUILDname.COM. Most entries are a stub whose XFC
+  (`XFC$RTLSHIM` 06, `XFC$RTLJSB` 07) passes a key, library<<16|offset,
+  to the Go routine (`corevms/rtlkey.go`, `machine/rtlkeys.go`); a
+  condition one raises is in the library (`corevms/signal.go`). A few
+  routines are VAX code (`lib_callg.mar`, `dec_crtl.mar`: exit, atexit).
+  LINK takes each library's description from `vmsdef/images.go`. Held to
+  `testdata/rtl175` by `TestRTL175Oracle` and to `testdata/exit175` by
+  `TestExit175Oracle` (both console).
 - `internal/rms` — RMS over real ODS-2 volumes (`ods2`) and host files: name
   processing, $PARSE/$SEARCH, sequential, relative, and indexed files, sharing and
   record locks, the mount table, the host/volume decision (`Session.Locate`), and the

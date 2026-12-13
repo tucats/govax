@@ -17,4 +17,14 @@
 // Ctrl/Y, the subprocess CLI) is reached through Hooks, which
 // internal/console sets. NewMachine gives a machine hooks of its own, so
 // it works, and is tested, without a console.
+//
+// The run-time libraries a program links against (LIBRTL.EXE, MTHRTL.EXE,
+// and the others internal/rtlimage builds) are images in SYS$SHARE, loaded
+// as any shareable image is. Their stubs reach Go by a key, the library's
+// number and the routine's vector offset (docs/planning/PHASE-175 - RTL
+// images.md): rtlkeys.go binds every routine of ShimTable to its key, and
+// names a key no routine has from the image's own global symbols, for its
+// NOTIMPL message. The shim stubs in S0 (shim.go) remain for the console's
+// own programs and for VMS's libraries govax has no image of
+// (runtimeLibraries, shareable.go).
 package machine
