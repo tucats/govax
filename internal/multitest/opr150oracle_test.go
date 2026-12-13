@@ -192,6 +192,12 @@ type oracleReplay struct {
 	// after "LSPIN STARTED") be typed while a program computes, when
 	// the machine is never idle: the mu151 replay's.
 	busyKeys bool
+
+	// armed holds a SEND's keys until the console's terminal has a read
+	// posted too, so that none goes as type-ahead while a command's
+	// output drains with the machine idle: the run174 replay's, under a
+	// loaded host.
+	armed bool
 }
 
 // newOracleReplay starts a replay at l, after what l has written so far.
@@ -285,6 +291,10 @@ func (r *oracleReplay) busy(send oracleStep) bool {
 func (r *oracleReplay) due(k int, waits []oracleStep, sleep time.Duration, busy bool) func() bool {
 	return func() bool {
 		if !busy && !r.idle() {
+			return false
+		}
+
+		if r.armed && !busy && !r.l.Terminal().ReadArmed() {
 			return false
 		}
 

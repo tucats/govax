@@ -769,7 +769,7 @@ These were the plan until the probe answered A.6. Subtask 3
 8. **The oracle**: the probe's raw log replayed case by case
    (`TestRUN174Oracle`, the multitest pattern of earlier phases), with
    each differing case listed with its reason, and the list checked
-   for stale entries.
+   for stale entries. (done 2026-12-12)
 9. **Docs**: USERS-GUIDE.md (RUN (Process), CANCEL, a server in
    SYSTARTUP_VMS.COM, the "no RUN/DETACH" lines removed), HELP RUN and
    HELP CANCEL, VAX-VMS-INTERNALS.md (detached processes, the hibernate
@@ -1108,9 +1108,55 @@ These were the plan until the probe answered A.6. Subtask 3
     CPU after a command can end before the process does, and L05's log
     was once read half written.
 
+- Subtask 8 done (2026-12-12): the oracle.
+  - multitest's `TestRUN174Oracle` (`run174oracle_test.go`) types the
+    probe's script at a multiuser govax's console, set up as the VAX
+    was (RUN174.COM run from `DUA1:[SYSTEM]`, TESTER [200,201] with
+    TMPMBX and NETMBX, SYS$BATCH started, the node SIMVAX), and holds
+    each SEND's piece to `vax/run174.raw`'s, all 39 cases, in about 23
+    seconds. 390 of the 445 pieces are VMS's; the 49 that differ are
+    listed with their reasons, and a listed piece that matches now is
+    an error. Six more are timing (`run174Timing`, not compared): how
+    many calls I02, TOUT, and TSUB had made when TYPE looked.
+  - The scheduling cases run at a fifth of the probe's times (RUN's
+    intervals and delays, the batch job's WAITs), and their SLEEPs are
+    DCL WAITs typed at the console, uncompared: the system loop's clock
+    counts instructions and jumps to the next timer whenever every
+    process waits, so a SLEEP waited out at an idle prompt took the
+    clock through every timer to come and woke HOLD half an hour early;
+    during a WAIT the clock follows the host's. The replay's keys wait
+    for the terminal's read too (`oracleReplay.armed`): under a loaded
+    host a command's output could still be draining with the machine
+    idle.
+  - Found and fixed:
+    - A RUN process's image named without a directory wasn't found in
+      a multiuser system: the image activator looked through process
+      1's session, the job controller's, not the new process's
+      (`machine`'s `ImageProcess.mainSession`). Single-user govax hid
+      it, process 1 being the user. Every RUN (Process) of DETINFO in
+      the replay was deleted at its start; multitest's
+      `TestRun174OwnImage` holds it.
+    - SHOW PROCESS/SUBPROCESSES, the job's process tree (corevms's
+      `SubprocessReport`, HELP SHOW PROCESS): R09, H05, Z99.
+    - SHOW PROCESS's User Identifier names the UIC as the rights
+      database does ([SYSTEM]; [200,1] with no identifier), looked up
+      in the viewer's view: VMS showed HOLD's as [SYSTEM], govax [1,4].
+    - A job table's directory entry has NO_ALIAS (L05's SHOW
+      LOGICAL/FULL).
+  - The differences, beyond those of subtasks 5 and 6: no SYSGEN (S00);
+    SET MESSAGE (R10, DEVIATIONS.md's Phase 26 entry); VMS's audit
+    alarm for the UAF's change (T00); and VMS's login gave TESTER
+    PQL_M's working-set minimums (WSQUOTA 1024, WSEXTENT 16400,
+    WSDEFAULT 512) where its account had less, where govax's login
+    gives the account's values (T01's reports), for DEVIATIONS.md. The
+    rest are the VAX's: its system processes, SYSTEM's home and
+    quotas, the rights identifier PROT93 for group 200, TESTER's
+    record.
+
 ## Where things stand
 
-- Subtasks 1–7 are done; subtask 8 (the oracle) is next.
-- JPI$_BYTLM's 384 and QLOW's missing report (subtask 5), and subtask
-  6's known differences, for the oracle's list and DEVIATIONS.md.
+- Subtasks 1–8 are done; subtask 9 (the docs) is next.
+- For DEVIATIONS.md: JPI$_BYTLM's 384 and QLOW's missing report
+  (subtask 5), subtask 6's known differences, and subtask 8's login
+  working-set minimums.
 - `COPY SYS$INPUT` in a procedure (subtask 6), a follow-up.

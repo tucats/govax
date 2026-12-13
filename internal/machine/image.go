@@ -406,7 +406,7 @@ func (p *ImageProcess) loadImage(fn string, flag uint32, linked *ISD) (*ICB, err
 	)
 
 	if flag == icbMain {
-		data, spec, err = p.m.readImage(fn, true)
+		data, spec, err = p.m.readImageIn(p.mainSession(), fn, true)
 	} else if found, err = p.findShareable(fn); err == nil {
 		data, spec, err = p.readShareable(found)
 	}
@@ -942,6 +942,12 @@ func (m *Machine) ReadImage(fn string, main bool) ([]byte, error) {
 // readImage is ReadImage, also returning where the image was found
 // (imageSpec).
 func (m *Machine) readImage(fn string, main bool) ([]byte, imageSpec, error) {
+	return m.readImageIn(m.Hooks.Session(), fn, main)
+}
+
+// readImageIn is readImage with a main image found through s, the
+// session of the process it goes into (ImageProcess.mainSession).
+func (m *Machine) readImageIn(s *rms.Session, fn string, main bool) ([]byte, imageSpec, error) {
 	if !main {
 		p := m.images()
 
@@ -953,7 +959,7 @@ func (m *Machine) readImage(fn string, main bool) ([]byte, imageSpec, error) {
 		return p.readShareable(found)
 	}
 
-	if s := m.Hooks.Session(); main && s != nil {
+	if main && s != nil {
 		loc, err := s.Locate(fn, m.runHost)
 		if err != nil {
 			return nil, imageSpec{}, err

@@ -360,6 +360,28 @@
    rights database (GRANT/IDENTIFIER in AUTHORIZE).  VMS also lists
    "System rights", its SYS$NODE_ identifier, which govax does not have.
 
+/SUBPROCESSES
+
+      /SUBPROCESSES
+
+   Displays, in place of the details of the process, how many processes
+   its job has and the job's tree of processes: the master process, then
+   each subprocess indented under the process that created it, in the
+   order they were created.  The process shown is marked (*).  A detached
+   process is a job of its own, so it is not in its creator's tree.
+
+     $ RUN/DELAY=0:30:00/PROCESS_NAME=SUBH TICK
+     %RUN-S-PROC_ID, identification of created process is 0000020E
+     $ SHOW PROCESS/SUBPROCESSES
+
+     12-DEC-2026 14:05:31.27   User: SYSTEM           Process ID:   00000202
+                               Node: GOVAX            Process name: "SYSTEM"
+
+     There are 2 processes in this job:
+
+       SYSTEM (*)
+         SUBH
+
 2 PROTECTION
 
    Displays the default file protection of the current process.  This is

@@ -54,12 +54,12 @@ func (c *Context) ShowProcess(name, pid string, show ProcessSections) error {
 		return vmserrors.New(vmserrors.SS_NOPRIV)
 	}
 
-	lines := env.ProcessReport(hostNode(), env != c.RTL)
-	if !show.Privileges && !show.Rights && !show.Quotas {
+	lines := env.ProcessReport(c.RTL, hostNode(), env != c.RTL)
+	if !show.Privileges && !show.Rights && !show.Quotas && !show.Subprocesses {
 		lines = append(lines, c.allocatedDevices(env)...)
 	}
 
-	if show.Privileges || show.Rights || show.Quotas {
+	if show.Privileges || show.Rights || show.Quotas || show.Subprocesses {
 		lines = lines[:processHeadingLines:processHeadingLines]
 
 		if show.Quotas {
@@ -71,6 +71,10 @@ func (c *Context) ShowProcess(name, pid string, show ProcessSections) error {
 			lines = append(lines, processPrivilegesReport(env)...)
 		case show.Rights:
 			lines = append(lines, processRightsReport(env)...)
+		}
+
+		if show.Subprocesses {
+			lines = append(append(lines, ""), env.SubprocessReport()...)
 		}
 	}
 
@@ -129,9 +133,10 @@ func (c *Context) allocatedDevices(env *corevms.Environment) []string {
 // rights alone), and /QUOTAS (what is left of each quota). With none of
 // them the report is the process's details. With more than one, each
 // section is shown once, the quotas first, as VMS's /ALL orders them
-// (unconfirmed: the probe ran each qualifier alone).
+// (unconfirmed: the probe ran each qualifier alone). /SUBPROCESSES (the
+// job's process tree, corevms's SubprocessReport) comes last.
 type ProcessSections struct {
-	Privileges, Rights, Quotas bool
+	Privileges, Rights, Quotas, Subprocesses bool
 }
 
 // findProcess is the process SHOW PROCESS and SET PROCESS name: the one

@@ -469,9 +469,10 @@ grammar console
         syntax          show_default
 
         ! SHOW SYSTEM and SHOW PROCESS [name] [/IDENTIFICATION=pid]
-        ! [/PRIVILEGES] [/RIGHTS] [/QUOTAS] (docs/PHASE-44.md, subtask 10;
-        ! /RIGHTS and /QUOTAS docs/planning/PHASE-95 - authentication.md);
-        ! internal/dclcmd/showsys.go.
+        ! [/PRIVILEGES] [/RIGHTS] [/QUOTAS] [/SUBPROCESSES] (docs/PHASE-44.md,
+        ! subtask 10; /RIGHTS and /QUOTAS docs/planning/PHASE-95 -
+        ! authentication.md; /SUBPROCESSES docs/planning/PHASE-174 - RUN
+        ! process.md); internal/dclcmd/showsys.go.
         syntax          show_system
         syntax          show_process
             qualifier   identification      -
@@ -481,6 +482,7 @@ grammar console
             qualifier   privileges
             qualifier   rights
             qualifier   quotas
+            qualifier   subprocesses
         ! SHOW USERS [username] (docs/planning/PHASE-144 - interactive
         ! processes.md, Decision 14): each user's processes by kind, or
         ! with /FULL each process; internal/dclcmd/showusers.go. /NODE

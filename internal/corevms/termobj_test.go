@@ -302,7 +302,7 @@ func TestTerminal_consoleName(t *testing.T) {
 		t.Errorf("JPI$_TERMINAL %q; want OPA0:", a.readString(it.buf, n))
 	}
 
-	if report := strings.Join(env.ProcessReport("GOVAX", false), "\n"); !strings.Contains(report, "Terminal:           OPA0:") {
+	if report := strings.Join(env.ProcessReport(env, "GOVAX", false), "\n"); !strings.Contains(report, "Terminal:           OPA0:") {
 		t.Errorf("SHOW PROCESS has no Terminal: OPA0:\n%s", report)
 	}
 

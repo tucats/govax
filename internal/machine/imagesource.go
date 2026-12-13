@@ -31,6 +31,12 @@ func (m *Machine) OpenImage(fn string, main bool) ([]byte, corevms.PageSource, e
 
 // openImage is OpenImage, also returning where the image was found.
 func (m *Machine) openImage(fn string, main bool) ([]byte, corevms.PageSource, imageSpec, error) {
+	return m.openImageIn(m.Hooks.Session(), fn, main)
+}
+
+// openImageIn is openImage with a main image found through s, the
+// session of the process it goes into (ImageProcess.mainSession).
+func (m *Machine) openImageIn(s *rms.Session, fn string, main bool) ([]byte, corevms.PageSource, imageSpec, error) {
 	if !main {
 		p := m.images()
 
@@ -42,7 +48,7 @@ func (m *Machine) openImage(fn string, main bool) ([]byte, corevms.PageSource, i
 		return p.openShareable(found)
 	}
 
-	if s := m.Hooks.Session(); main && s != nil {
+	if main && s != nil {
 		loc, err := s.Locate(fn, m.runHost)
 		if err != nil {
 			return nil, nil, imageSpec{}, err

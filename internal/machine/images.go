@@ -3,6 +3,8 @@ package machine
 import (
 	"encoding/binary"
 
+	"github.com/tucats/govax/internal/rms"
+
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/vm"
 )
@@ -93,6 +95,24 @@ func (p *ImageProcess) process() *corevms.Environment {
 	}
 
 	return p.env
+}
+
+// mainSession is the RMS session p's main image is found through, by its
+// process's default directory: a process of its own's (a subprocess's
+// DCL, or a process $CREPRC made to run an image), and process 1's the
+// console's (Hooks.Session). In a multiuser govax, process 1 is the job
+// controller, whose default is not the creator's: RUN/DETACHED DETINFO
+// from a user's terminal is the user's [RUN174]DETINFO.EXE, as the new
+// process's own session has it.
+//
+// It is not session, which takes process 1's own session for process 1:
+// the console's RUN finds its image through DCL's.
+func (p *ImageProcess) mainSession() *rms.Session {
+	if p.env != nil && p.env.Session != nil {
+		return p.env.Session
+	}
+
+	return p.m.Hooks.Session()
 }
 
 // space returns the address space p's process's memory is reached

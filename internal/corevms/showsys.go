@@ -3,6 +3,8 @@ package corevms
 import (
 	"fmt"
 	"io"
+	"sort"
+	"strings"
 
 	"github.com/tucats/govax/internal/sched"
 )
@@ -266,13 +268,17 @@ func (sys *System) SystemReport(system, node string) []string {
 //	Base priority:      4
 //	Default file spec:  Not available
 //
-// The UIC is shown numerically ([group,member], octal): govax has no
-// rights database to name it. A process with no terminal (one $CREPRC
+// The UIC is shown by its identifier's name, as an ACE writes it
+// ([SYSTEM] for [1,4], security.IdentifierText), in octal when it has
+// none ([200,1]), as VMS 7.1 showed a detached process's
+// (testdata/run174's R09) and testdata/priv94's holders; viewer, the
+// process asking, looks the name up (its view of the rights database,
+// not env's, which names env's UIC by env's username). A process with no terminal (one $CREPRC
 // made) shows none. Another process's default directory is "Not
 // available" (other true); the process's own is its default (unconfirmed:
 // the probe showed only other processes). node is the node to name, as for
 // SystemReport.
-func (env *Environment) ProcessReport(node string, other bool) []string {
+func (env *Environment) ProcessReport(viewer *Environment, node string, other bool) []string {
 	date, _ := formatVMSTime(env.Clock(), false)
 	p := env.Process
 
@@ -290,8 +296,81 @@ func (env *Environment) ProcessReport(node string, other bool) []string {
 		fmt.Sprintf("%26sNode: %-16s Process name: %q", "", node, p.Name),
 		"",
 		fmt.Sprintf("Terminal:           %s", p.Terminal),
-		fmt.Sprintf("User Identifier:    [%o,%o]", p.UIC>>16, p.UIC&0xFFFF),
+		fmt.Sprintf("User Identifier:    %s", viewer.OwnerText(p.UIC)),
 		fmt.Sprintf("Base priority:      %d", p.BasePriority),
 		fmt.Sprintf("Default file spec:  %s", defaultSpec),
 	}
+}
+
+// SubprocessReport is what SHOW PROCESS/SUBPROCESSES shows after the
+// report's heading: how many processes env's job has, and the job's
+// process tree, its master first, each subprocess under its creator,
+// indented two more columns a level, in the order they were made, with
+// env marked "(*)". VMS 7.1 showed (testdata/run174's H05):
+//
+//	There are 4 processes in this job:
+//
+//	  SYSTEM (*)
+//	    SUBH
+//	    S05A
+//	    S05C
+//
+// (each count line ends with a blank). How a subprocess's own
+// subprocesses are indented, and which process the mark goes with when
+// SHOW PROCESS names another, are unconfirmed: the probe's jobs had one
+// level, and the mark was the process's own.
+func (env *Environment) SubprocessReport() []string {
+	master := env.JobMaster()
+	children := map[uint32][]*Environment{}
+
+	var root *Environment
+
+	count := 0
+
+	for _, p := range env.System.Processes() {
+		if p.Deleted || p.JobMaster() != master {
+			continue
+		}
+
+		count++
+
+		if p.Process.PID == master {
+			root = p
+
+			continue
+		}
+
+		// Each creator's subprocesses are sorted by PID below, the order
+		// they were made in.
+		children[p.Process.Owner] = append(children[p.Process.Owner], p)
+	}
+
+	lines := []string{fmt.Sprintf("There are %d processes in this job: ", count), ""}
+	if count == 1 {
+		lines[0] = "There is 1 process in this job: "
+	}
+
+	var walk func(p *Environment, depth int)
+
+	walk = func(p *Environment, depth int) {
+		line := strings.Repeat(" ", 2+2*depth) + p.Process.Name
+		if p == env {
+			line += " (*)"
+		}
+
+		lines = append(lines, line)
+
+		kids := children[p.Process.PID]
+		sort.Slice(kids, func(i, j int) bool { return kids[i].Process.PID < kids[j].Process.PID })
+
+		for _, k := range kids {
+			walk(k, depth+1)
+		}
+	}
+
+	if root != nil {
+		walk(root, 0)
+	}
+
+	return lines
 }

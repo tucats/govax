@@ -213,9 +213,10 @@ func (d *Dispatcher) bindGrammar() {
 	})
 	g.Bind("SHOW_PROCESS", func(r *dcl.Result) error {
 		return d.Console.cmd().ShowProcess(r.String("PROCESS_NAME"), r.String("IDENTIFICATION"), dclcmd.ProcessSections{
-			Privileges: r.Present("PRIVILEGES"),
-			Rights:     r.Present("RIGHTS"),
-			Quotas:     r.Present("QUOTAS"),
+			Privileges:   r.Present("PRIVILEGES"),
+			Rights:       r.Present("RIGHTS"),
+			Quotas:       r.Present("QUOTAS"),
+			Subprocesses: r.Present("SUBPROCESSES"),
 		})
 	})
 

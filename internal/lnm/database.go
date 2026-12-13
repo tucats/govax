@@ -201,13 +201,16 @@ const jobTablePrefix = "LNM$JOB_"
 // long as its job), owned by owner, the job's UIC, and returns its name,
 // LNM$JOB_xxxxxxxx. The number stands for the job information block's
 // address that VMS uses; govax's are 80000100, 80000200, and so on (a
-// choice, not VMS's).
+// choice, not VMS's). Its directory entry has NO_ALIAS, as VMS 7.1's
+// did (SHOW LOGICAL/FULL showed "[kernel,no_alias,table]",
+// testdata/run174's L05): no outer-mode name can hide it.
 func (db *Database) NewJobTable(owner uint32) string {
 	db.shared.nextJob++
 
 	name := fmt.Sprintf("%s%08X", jobTablePrefix, 0x80000000+db.shared.nextJob<<8)
 	t := db.newPermanentTable(name, db.SystemDirectory)
 	t.Owner, t.Protection = owner, OwnerProtection
+	t.catalog.Attrs |= AttrNoAlias
 
 	return name
 }

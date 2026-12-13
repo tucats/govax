@@ -55,7 +55,7 @@ func (p *ImageProcess) imageMap(fn string, flag uint32, linked *ISD) (*ICB, erro
 	)
 
 	if flag == icbMain {
-		data, src, spec, err = p.m.openImage(fn, true)
+		data, src, spec, err = p.m.openImageIn(p.mainSession(), fn, true)
 	} else if found, err = p.findShareable(fn); err == nil {
 		data, src, spec, err = p.openShareable(found)
 	}

@@ -1,6 +1,7 @@
 package multitest_test
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -67,5 +68,38 @@ func TestRun174Outlives(t *testing.T) {
 
 	if n := s.C.DetachedProcesses(); n != 1 {
 		t.Errorf("DetachedProcesses: %d, want 1", n)
+	}
+}
+
+// TestRun174OwnImage: RUN/DETACHED of an image in the user's own default
+// directory, named without one, starts in a multiuser system
+// (docs/planning/PHASE-174 - RUN process.md, subtask 8). The new process
+// finds its image through its own session, from the default directory
+// it inherited, not through process 1's: in a multiuser govax process 1
+// is the job controller, whose default directory isn't the user's, and
+// the process was deleted at its start ("unable to activate").
+func TestRun174OwnImage(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{Accounts: []corevms.UserAccount{alice}, System: true, SystemVolume: true, Homes: true})
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("COPY SYS$SYSTEM:TYPE.EXE []MYTYPE.EXE",
+		"RUN/DETACHED/DELAY=1:00:00/PROCESS_NAME=ALICE_OWN MYTYPE",
+		"SHOW SYSTEM")
+
+	if err := s.Run(); err != nil {
+		t.Fatal(err)
+	}
+
+	got := a.Transcript()
+	if !strings.Contains(got, "%RUN-S-PROC_ID") || !regexp.MustCompile(`(?m)^[0-9A-F]{8} ALICE_OWN +HIB `).MatchString(got) {
+		t.Errorf("ALICE_OWN isn't hibernating:\n%s", got)
 	}
 }
