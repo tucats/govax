@@ -518,13 +518,16 @@ func (d logicalDisplay) printLogicalEntry(prefix string, e *lnm.Entry, showMode,
 	fmt.Fprintf(&b, "%s%q", prefix, e.Name)
 
 	if showMode {
+		// The name's own attributes come before "table": VMS 7.1 showed
+		// a job table's entry as [kernel,no_alias,table]
+		// (testdata/run174's L05).
 		tags := []string{e.Mode.String()}
-		if e.IsTable() {
-			tags = append(tags, "table")
-		}
-
 		if showAttrs {
 			tags = append(tags, nameAttrTags(e.Attrs)...)
+		}
+
+		if e.IsTable() {
+			tags = append(tags, "table")
 		}
 
 		fmt.Fprintf(&b, " [%s]", strings.Join(tags, ","))
@@ -555,8 +558,9 @@ func (d logicalDisplay) printLogicalEntry(prefix string, e *lnm.Entry, showMode,
 // nameAttrTags are SHOW LOGICAL/FULL's words for a name's own
 // attributes, after its mode: "[super,confine]" for a name DCL's OPEN
 // defined, as VMS 7.3 showed it (testdata/dcl50's F1). Without /FULL only
-// the mode shows (VMS 7.1, testdata/ppf71: "[super]"). Where no_alias
-// goes among them is unconfirmed.
+// the mode shows (VMS 7.1, testdata/ppf71: "[super]"). no_alias comes
+// before a table's "table" (testdata/run174's L05); its place beside
+// confine is unconfirmed.
 func nameAttrTags(attrs uint32) []string {
 	var tags []string
 

@@ -773,7 +773,7 @@ These were the plan until the probe answered A.6. Subtask 3
 9. **Docs**: USERS-GUIDE.md (RUN (Process), CANCEL, a server in
    SYSTARTUP_VMS.COM, the "no RUN/DETACH" lines removed), HELP RUN and
    HELP CANCEL, VAX-VMS-INTERNALS.md (detached processes, the hibernate
-   loop), DEVIATIONS.md, PLAN.md's summary, CLAUDE.md.
+   loop), DEVIATIONS.md, PLAN.md's summary, CLAUDE.md. (done 2026-12-13)
 10. **The author's hands-on check**: a checklist (a detached server
     started in SYSTARTUP_VMS.COM, a detached procedure as a user over
     SSH that outlives the session, `/INTERVAL` and CANCEL at a real
@@ -1153,10 +1153,34 @@ These were the plan until the probe answered A.6. Subtask 3
     quotas, the rights identifier PROT93 for group 200, TESTER's
     record.
 
+### 2026-12-13
+
+- Subtask 9 done (2026-12-13): the docs.
+  - USERS-GUIDE.md: RUN (Process) in 6.6 (subprocesses and detached
+    processes, the qualifiers by group, LOGINOUT with and without
+    `/AUTHORIZE`, the scheduling qualifiers, with a TICKER example run
+    on govax), "Starting a server at boot" (SYSTARTUP_VMS.COM and a
+    LOGINOUT server with its logout report), CANCEL, SHOW
+    PROCESS/SUBPROCESSES; the lists of what govax doesn't do lose
+    RUN/DETACH (and ANALYZE/DISK_STRUCTURE, done in Phase 163).
+  - HELP RUN and HELP CANCEL (subtasks 4 and 7) checked against the
+    code; HELP SHOW PROCESS has `/SUBPROCESSES` (subtask 8).
+  - VAX-VMS-INTERNALS.md: RUN (Process), detached processes and
+    MAXDETACH, the image found through the process's own session, the
+    hibernate-and-recall loop in the driver.
+  - DEVIATIONS.md: a Phase 174 entry (priority above 31, `/DUMP`'s
+    missing dump, JPI$_BYTLM, FILLM and BYTLM uncharged and QLOW, the
+    login's PQL_M minimums, `$STATUS` after RUN, SET MESSAGE, a
+    program's `$CREPRC` terminal, the unconfirmed rules, `COPY
+    SYS$INPUT`'s AMBIGUOUS); Phase 51's NO_ALIAS item marked resolved
+    in part.
+  - Found and fixed: SHOW LOGICAL/FULL put NO_ALIAS after TABLE in a
+    directory entry's attributes; VMS showed `[kernel,no_alias,table]`
+    (`dclcmd`'s `printLogicalEntry`).
+  - PLAN.md: the index row and a summary; CLAUDE.md's phase list.
+
 ## Where things stand
 
-- Subtasks 1–8 are done; subtask 9 (the docs) is next.
-- For DEVIATIONS.md: JPI$_BYTLM's 384 and QLOW's missing report
-  (subtask 5), subtask 6's known differences, and subtask 8's login
-  working-set minimums.
-- `COPY SYS$INPUT` in a procedure (subtask 6), a follow-up.
+- Subtasks 1–9 are done; subtask 10 (the author's check) is next.
+- `COPY SYS$INPUT` in a procedure (subtask 6), a follow-up
+  (DEVIATIONS.md's Phase 174 entry).

@@ -1534,7 +1534,10 @@ choices no fixture has confirmed yet.
   - (Settled by round 6.) SHOW LOGICAL indents every name it looks up
     three blanks (`   "OUT" ...`), not only a process-permanent file's;
     govax now does. `no_alias`'s place among a name's attributes is
-    unconfirmed.
+    unconfirmed. *(Resolved in Phase 174, in part: before a table's
+    `table`, `[kernel,no_alias,table]` for a job table, as VMS 7.1's
+    SHOW LOGICAL/FULL showed in `testdata/run174`'s L05; its place
+    beside `confine` is still unconfirmed.)*
   - A host file's logical name is equated to its path.
   - DEASSIGN's %X00000001 is taken as $DELLNM's SS$_NORMAL (it could be
     DEASSIGN leaving the OPEN's); DEFINE's status is unchanged. (Phase
@@ -4034,3 +4037,59 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     P10's Cancel notice found no rule, and stay open.
 - **Status**: open: the form feed, the read-ahead, and the Cancel notice above; the
   rest of the phases' unconfirmed rules stay listed in their entries.
+
+### [Phase 174] RUN (Process)
+
+- **Where**: `internal/dclshell/runprocess.go`; `internal/corevms/creprc.go`,
+  `quotas.go`, `startup.go`, `login.go`; `internal/machine/run.go` (the
+  hibernate-and-recall loop). The phase is `docs/planning/PHASE-174 - RUN
+  process.md`; its probe ran on VMS 7.1 (`testdata/run174`), and the oracle tests
+  are `dclshell`'s `TestRun174*` (DETINFO's reports, LOGINOUT's logs, TICK's
+  calls) and multitest's `TestRUN174Oracle` (the whole log, its differing pieces
+  listed with their reasons).
+- **What**: RUN (Process), CANCEL, LOGINOUT with and without `/AUTHORIZE`, and the
+  scheduling qualifiers follow the probe; these differ from VMS, or are
+  unconfirmed, or are govax's choices.
+  - **A priority above 31** is `%RUN-F-CREPRC` with `-SYSTEM-F-BADPARAM`, from
+    `$CREPRC`, for DCL and a program alike, and no process is made. VMS 7.1
+    bug-checked on `RUN/DETACHED/PRIORITY=32` (INVEXCEPTN in RUNDET.EXE,
+    `vax/run174-crash.raw`), so there is nothing to copy: govax's choice.
+  - **`/DUMP`** sets `PRC$M_IMGDMP`, shown as VMS shows it, and writes no dump:
+    VMS writes `image.DMP` in the default directory (P07's `DETINFO.DMP`, 397
+    blocks), and govax has no ANALYZE/PROCESS_DUMP to read one with.
+  - **JPI$_BYTLM** in a RUN process is the quota as given; VMS's was 384 less
+    (LOGINOUT's 512 less), perhaps the byte count charged for the image's own
+    channels or buffers. The cause is unknown, so govax doesn't copy the
+    number.
+  - **FILLM and BYTLM aren't charged for open files**, so a process RUN gives
+    PQL_M's minimums (`QLOW`, D28 and T03) opens its report file and writes it;
+    VMS's couldn't, and wrote nothing. SHOW PROCESS/QUOTAS shows the whole limit
+    of each quota govax doesn't charge (the byte count, timer queue entries,
+    open files), where VMS shows what remains (L01's TQ 7 of 8, open files 14 of
+    16).
+  - **The login's working set**: VMS 7.1's login gave TESTER PQL_M's working-set
+    minimums (WSQUOTA 1024, WSEXTENT 16400, WSDEFAULT 512) where its account had
+    less (512, 1024, 256), as `$CREPRC` raises a quota below PQL_M; govax's login
+    (`Sysgen.LoginQuotas`) gives the account's values. Seen in the batch job and
+    the processes it made (the oracle's T01 pieces). Open: changing it changes
+    every login's working set where an account is below the minimums.
+  - **The current priority**: a new process's JPI$_PRI is its base priority; VMS's
+    DETINFO saw one more, from its I/O boost while it ran (7.10 of
+    VAX-VMS-INTERNALS.md: govax gives a new process no boost).
+  - **`$STATUS` after SHOW PROCESS** in LOGINOUT's procedure is DCL's `%X00030001`;
+    VMS's was `%X10000001` (the Phase 26 entry's govax commands that are images on
+    VMS). SHOW LOGICAL/JOB of an empty job table shows no `%SHOW-S-NOTRAN`.
+  - **SET MESSAGE** isn't there (the Phase 26 entry), so R08.COM's SET
+    MESSAGE/NOFACILITY is IVKEYW and RUN's messages are shown whole.
+  - **A program's `$CREPRC`** of a detached process still gives it its creator's
+    terminal; only RUN's processes have none (Decision 9), until `$CREPRC` gets
+    RUN's logical streams.
+  - **Unconfirmed**: PARSEFAIL's value (govax gives RUN's message 2,
+    `%X00C08014`); a relative `/OUTPUT` with `/AUTHORIZE` opened in the account's
+    home (L02); which process SHOW PROCESS/SUBPROCESSES marks `(*)` when it names
+    another, and how a subprocess's own subprocesses are indented (the probe's
+    jobs had one level); a `$SCHDWK` failure after the process is made.
+  - **Found, not fixed**: `COPY SYS$INPUT file` in a command procedure is
+    `%DCL-E-AMBIGUOUS` at any level (TYPE SYS$INPUT works); a follow-up.
+- **Status**: open: the items above. `/ON` (every node NOSUCHNODE, as on VMS 7.1
+  without a cluster) and CANCEL's messages are VMS's.

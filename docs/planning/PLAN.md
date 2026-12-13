@@ -223,7 +223,7 @@ questions, and a progress log extended as that phase is worked.
 | 171 | [PHASE-171 - EDT startup macros journal help](PHASE-171%20-%20EDT%20startup%20macros%20journal%20help.md) | EDT's session set up and kept: startup files in the Dictionary's order (`/COMMAND`, EDTSYS, EDTINI), macros, the journal and `/RECOVER`, HELP from `SYS$HELP:EDTHELP.HLB` (govax's text in VMS's topics); held to a four-part probe (`testdata/edt171`, `TestEDT171Oracle`) — done 2026-12-12 |
 | 172 | [PHASE-172 - EDT milestone](PHASE-172%20-%20EDT%20milestone.md) | The EDT program's milestone and close-out: the earlier phases' follow-ups settled, SET PROMPT's strings used, the milestone's sessions (`testdata/edt172`, `TestEDT172Milestone`, `TestEDT172Sizes`, `TestEDT172Recover`, sshline's `TestSSHTwoEditors`), a probe round of the unconfirmed rules, EDT the default editor, USERS-GUIDE.md's chapter 13; the VMS runs folded in (the milestone VMS's screen for screen, the probe's rules fixed or confirmed) and the author's check — done 2026-12-12 |
 | 173 | [PHASE-173 - profile roots](PHASE-173%20-%20profile%20roots.md) | Profile roots: `vax.root`, a host directory per profile (by default `~/.govax/PROFILE_root/`) holding its system container, authorization file, queue file, SSH host key, and prompt histories, so two systems one user runs don't collide; the default profile's files moved there from `~/.govax` on the first start; a relative path in a key from the root; the printers' default queue directories named for the profile; `govax config remove` deleting a root in its default place (a gopackages v0.1.7 hook); `govax -p NEW config copy OLD`, a profile's settings from another without what would share a system (v0.1.8) — planned and done 2026-12-12, ahead of Phase 172 |
-| 174 | [PHASE-174 - RUN process](PHASE-174%20-%20RUN%20process.md) | RUN (Process): every qualifier, a subprocess or (with `/DETACHED` or `/UIC`) a detached process that outlives its creator, over `$CREPRC`; LOGINOUT with and without `/AUTHORIZE`; `/DELAY`, `/SCHEDULE`, `/INTERVAL` and the hibernate-and-recall loop; the CANCEL command; MAXDETACH; the single-user exit's notice; held to a probe (`testdata/run174`) — planned 2026-12-12; the probe run and its answers in the plan the same day |
+| 174 | [PHASE-174 - RUN process](PHASE-174%20-%20RUN%20process.md) | RUN (Process): every qualifier, a subprocess or (with `/DETACHED` or `/UIC`) a detached process that outlives its creator, over `$CREPRC`; LOGINOUT with and without `/AUTHORIZE`; `/DELAY`, `/SCHEDULE`, `/INTERVAL` and the hibernate-and-recall loop; the CANCEL command; MAXDETACH; the single-user exit's notice; held to a probe (`testdata/run174`, `TestRUN174Oracle`) — planned 2026-12-12, the probe run and its answers in the plan the same day; implemented 2026-12-12 and 2026-12-13, the author's check pending |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -2761,6 +2761,38 @@ still runs on them (`%GOVAX-F-ROOTBUSY`). A new profile is therefore a
 safe test system, which USERS-GUIDE.md now says, and `govax config
 remove` deletes a profile's root with it when the root is in its default
 place (through a hook gopackages v0.1.7 added for it).
+
+## RUN (Process) (Phase 174, implemented 2026-12-13)
+
+[Phase 174](PHASE-174%20-%20RUN%20process.md), at the author's
+request, gives DCL's RUN its process form. Any of RUN (Process)'s
+qualifiers makes RUN create a process over `$CREPRC` and show
+`%RUN-S-PROC_ID`. The process is a subprocess of the creator's job, or
+with `/DETACHED` or `/UIC` a detached process: the master of a job of
+its own, with no terminal, that outlives its creator, its number held
+to the authorization file's MAXDETACH. Every qualifier is carried out:
+the streams as logical names, the name, UIC, privileges, priority,
+quotas under VMS's pooled and deductible rules, and the status flags
+with their privileges. `RUN/DETACHED SYS$SYSTEM:LOGINOUT` runs a
+command procedure as a batch-like job, with the user's authorization
+(`/AUTHORIZE`: the account's quotas, LOGIN.COM, the logout report) or
+without it. `/DELAY`, `/SCHEDULE`, and `/INTERVAL` make a process that
+hibernates until its wakeups come; at each one the image is called
+again without being activated again (the Internals book's
+hibernate-and-recall loop), until the new CANCEL command cancels the
+wakeups. SHOW PROCESS gained `/SUBPROCESSES`. A detached server started
+in SYSTARTUP_VMS.COM runs for as long as govax does, and govax's
+single-user exit tells of the detached processes it stops.
+
+The probe (`testdata/run174`, 39 cases at the simh VAX's console and in
+a TESTER batch job) settled the streams, identities, quotas, RUN's
+messages, LOGINOUT, the scheduling, CANCEL, and MAXDETACH before the
+work began. Multitest's `TestRUN174Oracle` replays it: 390 of its 445
+pieces are VMS's, the rest listed with their reasons (no SYSGEN, the
+VAX's own processes and accounts, the login's PQL_M working-set
+minimums, JPI$_BYTLM). The replay found that a RUN process's image was
+looked for through the job controller's session in a multiuser system;
+the image activator now uses the process's own.
 
 ## Candidate phases
 

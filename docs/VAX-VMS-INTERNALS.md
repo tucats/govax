@@ -2860,8 +2860,9 @@ which is VMS's order too. `CreateProcess`:
 1. checks the request: the status flags, the name's and strings' lengths,
    the quota list's codes, the privileges some requests need (DETACH or
    CMKRNL for a detached process with another UIC, or a batch or network
-   one; NETMBX, PSWAPM, NOACNT), and that no process of the new one's UIC
-   group has its name;
+   one; NETMBX, PSWAPM, NOACNT), that a creator without DETACH has fewer
+   detached processes alive than its account's MAXDETACH (SS$_EXPRCLM),
+   and that no process of the new one's UIC group has its name;
 2. works out its quotas (`resolveQuotas`, `corevms/quotas.go`): a
    subprocess's are held to its creator's, and the CPU time it gets is
    taken out of its creator's limit; a detached process created with the
@@ -2890,10 +2891,56 @@ space, its stacks), it opens the SYS$ names as process-permanent files
 (section 8), has the machine activate the image in the process's P0 and
 build its IMAGE$INIT driver (as RUN does; section 11), and calls the
 driver in user mode on the process's user stack, on a frame whose return
-address is the console's sentinel, `FFFFDEAF`. A process whose image
+address is the console's sentinel, `FFFFDEAF`. The image is found through
+the new process's own RMS session, from the default directory it took
+from its creator (`ImageProcess.mainSession`), not process 1's: in a
+multiuser system process 1 is the job controller, whose default directory
+is no user's. A process whose image
 can't be activated (it doesn't exist, say) is deleted at once with that
 failure's status, which its creator learns only from the termination
 message, as on VMS: `$CREPRC` has already succeeded.
+
+**RUN (Process)** (`dclshell/runprocess.go`) is DCL's way to `$CREPRC`.
+With any of its process qualifiers, DCL's RUN builds a `CreateRequest`
+from them (the streams, the name, the UIC, the priority, the privileges,
+a quota list, the status flags) and calls `CreateProcess` in its own
+process, as VMS's DCL calls the service; then it schedules the
+process's wakeups with `$SCHDWK` (`ScheduleWakeup`) when it was asked
+for `/DELAY`, `/SCHEDULE`, or `/INTERVAL`. Two things differ from a
+program's `$CREPRC`. RUN's process gets no terminal and no
+process-permanent files: `startProcess` defines `/INPUT`, `/OUTPUT`, and
+`/ERROR` as plain logical names in its process table, executive mode, and
+nothing is opened until the image writes, when RMS opens the name as any
+file (`LogicalStreams`, `defineStreamNames`). And `SYS$SYSTEM:LOGINOUT`
+names no image (govax's LOGINOUT is Go): its process runs DCL, which
+reads the `/INPUT` file as a command procedure at level 0, writes to the
+`/OUTPUT` file, and logs out at the file's end, after the login
+procedures if RUN said `/AUTHORIZE` (`LogIn` with the creator's
+authorization record, as a batch job logs in).
+
+**Detached processes.** A process `$CREPRC` makes with a UIC or
+`PRC$M_DETACH` is the master of a job of its own (7.2), with no owner.
+Nothing ties it to its creator after `$CREPRC` returns: its creator's
+logout, hang-up, or deletion deletes the creator's subprocesses (the
+tree from its leaves up, below) but not it. It lasts until its image
+ends, STOP or `$DELPRC`, or the system shuts down. A single-user govax,
+whose end is process 1's logout, stops any that are left and says how
+many; a multiuser govax's users' detached processes go on after they log
+out (7.18).
+
+**The hibernate-and-recall loop.** A process made with `PRC$M_HIBER`
+starts by hibernating: its IMAGE$INIT driver calls `$HIBER` before the
+image (11.10). When it is woken, the driver calls the main routine; when
+the routine returns a success status, the driver calls `$HIBER` again,
+then the main routine again, and so on, without activating the image a
+second time (VAX/VMS Internals and Data Structures, the process creation
+chapter's step 22). The image's static data keeps what the last call left
+there, and its LIB$INITIALIZE routines ran once. A failure status ends
+the loop with `$EXIT`, which runs the image's exit handlers and deletes
+the process, as does a `$EXIT` from inside a call. This is how RUN's
+`/INTERVAL` calls an image each interval: `$SCHDWK`'s repeating wakeup,
+the timer queue (7.8), and this loop. CANCEL is `$CANWAK`, which empties
+the queue, and the process is left hibernating.
 
 **Deletion** (`corevms/delete.go`). A process that runs an image ends
 when the image does: its `$EXIT`, or its return to the sentinel. Then
@@ -7496,7 +7543,11 @@ VMS 7.1 calls them. `LIB$INITIALIZE` (govax's own module, `internal/bootdata/fil
 which LINK takes when there is no STARLET.OLB) calls each listed routine,
 then the list's next entry, the main routine, and returns its status, so a
 main image with one isn't called again. Without one, the driver calls the
-main routine itself. Then `$EXIT` with what it returned. A shareable image has no main routine, whatever its transfer addresses, and isn't run:
+main routine itself. Then `$EXIT` with what it returned. For a process
+made to hibernate (`PRC$M_HIBER`), the driver calls `$HIBER` before the
+image, and after the first call adds the recall loop (`recallLoop`): a
+failure status branches to the `$EXIT`; otherwise `$HIBER`, `CLRL R0`,
+the main routine's call again, and back (7.10). A shareable image has no main routine, whatever its transfer addresses, and isn't run:
 DCL's `NOTFR`, and what its activation made goes. `RUN/NOEXECUTE` stops
 before the call.
 

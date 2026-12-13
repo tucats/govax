@@ -149,7 +149,7 @@ matches the output on govax byte for byte.
   ([6.12 Printing](#612-printing)). There is no networking (DECnet or
   TCP/IP), and no cluster.
 - **Some VMS features are missing or simplified.** For example, there
-  is no `RUN/DETACH`, and there is no swapping. Where govax knowingly
+  is no swapping, and no process dumps. Where govax knowingly
   differs from VMS, this guide says so, and `docs/DEVIATIONS.md` keeps
   the detailed list.
 
@@ -466,7 +466,8 @@ You can change the memory sizes that STARTUP.COM uses with
 configuration settings (see [Memory](#memory)), so you rarely need to
 edit STARTUP.COM itself. Put your own commands in SYSTARTUP_VMS.COM or
 in the procedure named by the `vax.startup.procedure` configuration
-key.
+key. A server that should run whenever govax does is started there as a
+detached process ([Starting a server at boot](#starting-a-server-at-boot)).
 
 If you need to debug startup, you can run govax in a stripped-down
 mode. With no system volume (`--system-file none`), govax runs its
@@ -6014,7 +6015,144 @@ Runs an image. The default file type is `.EXE`.
 - `/NOEXECUTE` loads the image without running it.
 
 `$STATUS` is set to the exit status of the image. See [11. Running
-programs](#11-running-programs).
+programs](#11-running-programs). With any of the qualifiers in the next
+section, RUN starts the image in a new process instead.
+
+#### RUN (Process): detached processes and subprocesses
+
+```text
+RUN [/DETACHED] [/PROCESS_NAME=name] [/INPUT=file] [/OUTPUT=file] [/ERROR=file]
+    [/DELAY=delta-time | /SCHEDULE=time] [/INTERVAL=delta-time]
+    [/UIC=uic] [/PRIORITY=n] [/PRIVILEGES=(privilege[,...])]
+    [/AUTHORIZE] [quota and flag qualifiers] image
+```
+
+With any of these qualifiers, RUN creates a process to run the image,
+as the `$CREPRC` system service does, displays its process ID, and
+returns at once. HELP RUN Process lists every qualifier.
+
+- With `/DETACHED` or `/UIC`, the process is **detached**: it is a job
+  of its own, and it goes on running after you log out. Without them it
+  is a **subprocess** in your job, and it is deleted when your process
+  is.
+- The process has no terminal. `/INPUT`, `/OUTPUT`, and `/ERROR` define
+  `SYS$INPUT`, `SYS$OUTPUT`, and `SYS$ERROR` in it as logical names.
+  Nothing is opened until the image uses one, so an output file appears
+  only when something is written to it. An image that writes to
+  `SYS$OUTPUT` without `/OUTPUT` writes to the file `SYS$OUTPUT.` in its
+  default directory.
+- The process has your user name, UIC, default directory, current
+  privileges, and base priority unless the qualifiers say otherwise. A
+  higher priority needs ALTPRI, another UIC needs DETACH, and privileges
+  you aren't authorized for need SETPRV. A priority above 31 is
+  refused (`-SYSTEM-F-BADPARAM`).
+- The process ends when its image ends, or when `STOP` deletes it.
+- Without the DETACH privilege, the number of detached processes you
+  may have at once is the MAXDETACH limit of your account in the
+  authorization file (0 means no limit), and a detached process's
+  quotas can't exceed your own.
+
+`/DELAY`, `/SCHEDULE`, and `/INTERVAL` create the process to hibernate
+and schedule wakeups for it. Each wakeup calls the image's main routine
+again, without activating the image again, so its memory keeps what the
+last call left there. When a call returns a success status, the process
+hibernates until the next wakeup; a failure status or `$EXIT` ends it.
+`/INTERVAL` alone calls the image at once and then every interval.
+`CANCEL` stops the wakeups, and `STOP` deletes the process.
+
+Here TICKER is a small MACRO program that counts its calls in its own
+memory and writes a line each time:
+
+```text
+$ RUN/DETACHED/INTERVAL=0:00:02/PROCESS_NAME=TICKER/OUTPUT=TICKER.LOG TICKER
+%RUN-S-PROC_ID, identification of created process is 00000302
+$ WAIT 0:00:05
+$ SHOW SYSTEM
+GOVAX 1.2-1607  on node BabyGrand  12-DEC-2026 23:56:17.27  Uptime  0 00:00:05
+  Pid    Process Name    State  Pri      I/O       CPU       Page flts  Pages
+00000301 SYSTEM          CUR      6        1   0 00:00:00.02        10      7
+00000302 TICKER          HIB      4        0   0 00:00:00.17         4     10
+$ CANCEL TICKER
+$ STOP TICKER
+$ TYPE TICKER.LOG
+Call 1 at 23:56:12.05
+Call 2 at 23:56:14.05
+Call 3 at 23:56:16.05
+```
+
+To run a command procedure in a process of its own, run
+`SYS$SYSTEM:LOGINOUT` with the procedure as its input. Its DCL runs
+the procedure, writes its output and a logout report to `/OUTPUT`, and
+logs out at the procedure's end:
+
+```text
+$ RUN/DETACHED/PROCESS_NAME=SERVER/INPUT=SERVER.COM/OUTPUT=SERVER.LOG SYS$SYSTEM:LOGINOUT
+%RUN-S-PROC_ID, identification of created process is 00000302
+$ TYPE SERVER.LOG
+Server pass 1 at 12-DEC-2026 23:56:30.77
+Server pass 2 at 12-DEC-2026 23:56:32.78
+Server pass 3 at 12-DEC-2026 23:56:34.78
+  SYSTEM       job terminated at 12-DEC-2026 23:56:34.79
+
+  Accounting information:
+  Buffered I/O count:               0         Peak working set size:       7
+  Direct I/O count:                 1         Peak page file size:         0
+  Page faults:                      1         Mounted volumes:             0
+  Charged CPU time:           0 00:00:00.09   Elapsed time:     0 00:00:04.01
+```
+
+Without `/AUTHORIZE`, the process has the quotas RUN gives, your
+privileges and default directory, and no login procedure runs. With
+`/AUTHORIZE`, it logs in with your account's record, as a batch job
+does: its quotas, privileges, priority, and home directory, and
+`SYS$SYLOGIN` and your login procedure run first.
+
+When a single-user govax ends while detached processes are running, it
+stops them and says so (`%GOVAX-I-DETACHED, 1 detached process
+stopped`). In a multiuser govax, a user's detached processes go on
+after the user logs out, until they end or the system shuts down.
+
+`docs/DEVIATIONS.md` lists where RUN (Process) differs from VMS 7.1:
+`/DUMP` writes no dump, `/ON` knows no node (as on a VMS system without
+a cluster), and `F$GETJPI`'s `BYTLM` in the new process is the quota as
+given.
+
+#### Starting a server at boot
+
+Because a detached process outlives the session that created it,
+`SYS$MANAGER:SYSTARTUP_VMS.COM` is the place to start one that should
+run whenever govax does
+([STARTUP.COM and SYSTARTUP_VMS.COM](#startupcom-and-systartup_vmscom)).
+STARTUP.COM runs as SYSTEM with every privilege, so the process can be
+given another UIC and its own quotas:
+
+```text
+$ ! Start the nightly cleanup server, which reads its commands from
+$ ! CLEANUP.COM and hibernates between runs.
+$ RUN/DETACHED/PROCESS_NAME=CLEANUP -
+      /INPUT=SYS$MANAGER:CLEANUP.COM/OUTPUT=SYS$MANAGER:CLEANUP.LOG -
+      SYS$SYSTEM:LOGINOUT
+```
+
+An image that should run on a schedule can be started the same way with
+`/INTERVAL` or `/SCHEDULE`. A single-user govax stops the process when
+it ends; in a multiuser govax it runs until SHUTDOWN.
+
+#### CANCEL
+
+```text
+CANCEL [process-name] [/IDENTIFICATION=pid]
+```
+
+Cancels the wakeups scheduled for a process: those that `RUN/DELAY`,
+`/SCHEDULE`, and `/INTERVAL` scheduled, and those that a program
+scheduled with `$SCHDWK`. The process is not called again, and it stays
+hibernating until it is woken or deleted. With neither a name nor
+`/IDENTIFICATION`, CANCEL cancels the wakeups of your own process. A
+successful CANCEL displays nothing, even when the process had no
+wakeups. As with STOP, a process name is looked up only in your UIC
+group (`%SYSTEM-W-NONEXPR` otherwise), and a process with another UIC
+needs GROUP or WORLD (`%SYSTEM-F-NOPRIV`).
 
 #### Foreign commands and MCR
 
@@ -6393,6 +6531,7 @@ group.
 ```text
 SHOW SYSTEM
 SHOW PROCESS [process-name] [/IDENTIFICATION=pid] [/PRIVILEGES] [/RIGHTS] [/QUOTAS]
+             [/SUBPROCESSES]
 ```
 
 `SHOW SYSTEM` lists the processes with their states, priorities, CPU
@@ -6404,8 +6543,13 @@ another process with `SHOW PROCESS` requires GROUP or WORLD, as `STOP`
 does. `F$GETJPI` and `F$PID` follow the same rule; `F$PID` skips any
 process that you aren't allowed to see.
 
-`/PRIVILEGES` (described below with SET PROCESS), `/RIGHTS`, and
-`/QUOTAS` each replace the body of the report that follows the heading:
+`/PRIVILEGES` (described below with SET PROCESS), `/RIGHTS`,
+`/QUOTAS`, and `/SUBPROCESSES` each replace the body of the report that
+follows the heading:
+
+- `/SUBPROCESSES` displays how many processes the job has and its tree
+  of processes: the master process, then each subprocess indented under
+  the process that created it, the process shown marked `(*)`.
 
 - `/RIGHTS` displays the identifiers that the process holds: those
   granted at login (INTERACTIVE and LOCAL at the console, INTERACTIVE
@@ -8238,10 +8382,10 @@ differences:
 - govax has commands and DCL features that VMS does not: the commands
   in section 6.10 that examine and modify the state of the machine, the
   `TIME` command, and the `F$CONFIG` lexical function.
-- VMS has commands that govax does not, including `RUN/DETACH`, `SET FILE` (except for
+- VMS has commands that govax does not, including `SET FILE` (except for
   `/PROTECTION`, `/OWNER_UIC`, and `/EXPIRATION_DATE`), `SORT`,
-  `ANALYZE/DISK`, and the layered-product compilers such as C and
-  Pascal.
+  `SET MESSAGE`, `ANALYZE/PROCESS_DUMP`, and the layered-product
+  compilers such as C and Pascal.
 - `F$MODE()` returns `INTERACTIVE` or, in a batch job, `BATCH`. There
   is no network mode.
 - In govax, `@` can read a command procedure from a host file as well
@@ -9758,6 +9902,11 @@ that it uses, and starts it at its transfer address. When the image
 exits, `$STATUS` is set to its exit status, which is either the value
 of R0 that its main routine returned or the status that it passed to
 `$EXIT`. If the status indicates a failure, its message is displayed.
+
+With `/DETACHED`, `/PROCESS_NAME`, `/OUTPUT`, `/INTERVAL`, or any other
+of RUN's process qualifiers, the image runs in a new process instead,
+and RUN returns at once ([RUN (Process): detached processes and
+subprocesses](#run-process-detached-processes-and-subprocesses)).
 
 **Initialization routines.** As on VMS, a program can declare
 initialization routines for `LIB$INITIALIZE`, and they are called
