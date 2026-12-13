@@ -12364,8 +12364,10 @@ Why the prompts are what they are:
   into CREATE. None of that has the NUL before it, so it can't end the
   wait early, as `$ ` can. (In every VMS session govax's probes recorded,
   each of 4,188 prompts had the NUL, and no `$ ` without one was a
-  prompt.) A script that changes the prompt with SET PROMPT gives the
-  new one as PROMPT. govax's own prompt has no NUL (Appendix C), which
+  prompt.) The NUL is DCL's own: VMS puts it before a prompt SET
+  PROMPT gives too, so a script that changes the prompt gives the new
+  one as PROMPT with the NUL (`PROMPT "<NUL>GO> "`); a utility's prompt
+  has none. govax's own prompt has no NUL (Appendix C), which
   doesn't matter at its console, where SYNC waits for DCL's read.
 - **EDT's is `<CR>*`, not `*`.** SHOW BUFFER marks the current buffer
   with `*`, and a line of text may hold one; the prompt's `*` comes right

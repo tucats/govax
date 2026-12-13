@@ -1,0 +1,520 @@
+# script testdata/conn177/probe.script started
+# 15 SET TIMEOUT 30
+# 16 SET KEYDELAY 50
+# 18 INTERACT "Boot VMS, log in as SYSTEM, then at the $ prompt press Ctrl/\"
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax.conf-2> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 13-DEC-2026 16:36:07.48
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 16:36:10.12  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 16:36:10.12  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 16:36:10.12  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;104<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 16:36:10.12  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;104
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 16:36:10.29  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 16:36:10.30  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 16:36:10.30  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 16:36:10.30  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 16:36:10.52  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 16:36:15.86  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 16:36:15.89  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               13-DEC-2026 16:36:15.88
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 13-DEC-2026 16:36:15.95
+|
+|   Accounting information:
+|   Buffered I/O count:            1517         Peak working set size:     522
+|   Direct I/O count:               621         Peak page file size:      5017
+|   Page faults:                  10111         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.25   Elapsed time:     0 00:00:08.50<CR><BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+| <CR>Username: system
+| <CR>Password:<SP>
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Sunday, 13-DEC-2026 16:29
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+| <NUL>$<SP>
+| <NUL>$<SP>
+: <NUL>$<SP>
+# the operator handed the keyboard back
+# 20 SETUP
+# 21 DCL "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+# 21.1 TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+| SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24
+: <ESC>[?3l<ESC>><CR><NUL>$<SP>
+# 21.2 SYNC "<NUL>$ " TIMEOUT 60
+# 22 DCL "SET DEFAULT SYS$LOGIN"
+# 22.1 TYPE "SET DEFAULT SYS$LOGIN"
+| SET DEFAULT SYS$LOGIN
+: <CR><NUL>$<SP>
+# 22.2 SYNC "<NUL>$ " TIMEOUT 60
+# 23 END SETUP
+# 34 CASE C01 "the prompt after SET PROMPT"
+# 35 TYPE "SET PROMPT=""GO> """
+| SET PROMPT="GO> "
+: <CR><NUL>GO><SP>
+# 36 SYNC QUIET 2
+# 37 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  13-DEC-2026 16:36:30
+: <CR><NUL>GO><SP>
+# 38 SYNC QUIET 2
+# 39 TYPE "SET PROMPT"
+| SET PROMPT
+: <CR><NUL>$<SP>
+# 40 SYNC QUIET 2
+# 41 DCL "SHOW DEFAULT"
+# 41.1 TYPE "SHOW DEFAULT"
+| SHOW DEFAULT
+| <CR>  SYS$SYSROOT:[SYSMGR]
+|   =   SYS$SYSROOT:[SYSMGR]
+|   =   SYS$COMMON:[SYSMGR]
+: <CR><NUL>$<SP>
+# 41.2 SYNC "<NUL>$ " TIMEOUT 60
+# 42 END CASE C01 passed
+# 47 CASE C02 "the prompt after Ctrl/Y"
+# 48 TYPE "WAIT 00:01:00"
+: WAIT 00:01:00
+# 49 SLEEP 2
+|
+# 50 KEY CTRL/Y
+: <CR>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 51 SYNC QUIET 2
+# 52 DCL "SHOW SYMBOL $STATUS"
+# 52.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00030001"
+: <CR><NUL>$<SP>
+# 52.2 SYNC "<NUL>$ " TIMEOUT 60
+# 53 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 54 SYNC QUIET 2
+# 55 DCL "SHOW DEFAULT"
+# 55.1 TYPE "SHOW DEFAULT"
+| SHOW DEFAULT
+| <CR>  SYS$SYSROOT:[SYSMGR]
+|   =   SYS$SYSROOT:[SYSMGR]
+|   =   SYS$COMMON:[SYSMGR]
+: <CR><NUL>$<SP>
+# 55.2 SYNC "<NUL>$ " TIMEOUT 60
+# 56 END CASE C02 passed
+# 59 CASE C03 "the prompt after Ctrl/C"
+# 60 TYPE "WAIT 00:01:00"
+: WAIT 00:01:00
+# 61 SLEEP 2
+|
+# 62 KEY CTRL/C
+: <CR>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 63 SYNC QUIET 2
+# 64 DCL "SHOW SYMBOL $STATUS"
+# 64.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00030001"
+: <CR><NUL>$<SP>
+# 64.2 SYNC "<NUL>$ " TIMEOUT 60
+# 65 END CASE C03 passed
+# 70 CASE C04 "LOGOUT and a login typed by the script"
+# 71 DCL "SET DEFAULT SYS$SYSTEM"
+# 71.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 71.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72 DCL "CREATE/DIRECTORY SYS$SYSDEVICE:[C177]/OWNER=[177,1]"
+# 72.1 TYPE "CREATE/DIRECTORY SYS$SYSDEVICE:[C177]/OWNER=[177,1]"
+| CREATE/DIRECTORY SYS$SYSDEVICE:[C177]/OWNER=[177,1]
+: <CR><NUL>$<SP>
+# 72.2 SYNC "<NUL>$ " TIMEOUT 60
+# 73 DCL "HOME = ""/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[C177]"""
+# 73.1 TYPE "HOME = ""/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[C177]"""
+| HOME = "/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[C177]"
+: <CR><NUL>$<SP>
+# 73.2 SYNC "<NUL>$ " TIMEOUT 60
+# 74 DCL "MCR AUTHORIZE ADD C177/UIC=[177,1]'HOME'/PASSWORD=C177Q7ZK3W"
+# 74.1 TYPE "MCR AUTHORIZE ADD C177/UIC=[177,1]'HOME'/PASSWORD=C177Q7ZK3W"
+| MCR AUTHORIZE ADD C177/UIC=[177,1]'HOME'/PASSWORD=C177Q7ZK3W
+| <CR>%UAF-I-ADDMSG, user record successfully added
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 16:36:58.69  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          System UAF record addition
+| Event time:               13-DEC-2026 16:36:58.69
+| PID:                      0000010F       <SP>
+| Process name:             SYSTEM         <SP>
+| Username:                 SYSTEM         <SP>
+| Process owner:            [SYSTEM]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+| User record:              C177                           <SP>
+| Default Device:           New:      SYS$SYSDEVICE:
+|                           Original: SYS$SYSDEVICE:
+| Default Directory:        New:      [C177]
+|                           Original: [USER]
+| UIC:                      New:      [177,1]
+|                           Original: [200,200]
+| Password Date:            New:      (pre-expired)   <SP>
+:                           Original: (pre-expired)    <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 16:36:58.70  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          Identifier added
+| Event time:               13-DEC-2026 16:36:58.70
+| PID:                      0000010F       <SP>
+| Process name:             SYSTEM         <SP>
+| Username:                 SYSTEM         <SP>
+| Process owner:            [SYSTEM]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Identifier name:          C177                           <SP>
+| Identifier value:         %X007F0001     <SP>
+: Attributes:               none<LF>
+|
+| %UAF-I-RDBADDMSGU, identifier C177 value [000177,000001] added to rights databas
+| e
+: <CR><NUL>$<SP>
+# 74.2 SYNC "<NUL>$ " TIMEOUT 60
+# 75 DCL "MCR AUTHORIZE MODIFY C177/NOPWDEXPIRED/PWDLIFETIME=NONE"
+# 75.1 TYPE "MCR AUTHORIZE MODIFY C177/NOPWDEXPIRED/PWDLIFETIME=NONE"
+| MCR AUTHORIZE MODIFY C177/NOPWDEXPIRED/PWDLIFETIME=NONE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 16:37:01.51  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          System UAF record modification
+| Event time:               13-DEC-2026 16:37:01.51
+| PID:                      0000010F       <SP>
+| Process name:             SYSTEM         <SP>
+| Username:                 SYSTEM         <SP>
+| Process owner:            [SYSTEM]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+| User record:              C177                           <SP>
+| Flags:                    New:      DISUSER
+|                           Original: DISUSER
+| Password Lifetime:        New:      (none)   <SP>
+|                           Original:   90 00:00
+| Password Date:            New:      13-DEC-2026 16:37
+:                           Original: (pre-expired)    <LF>
+|
+| %UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 75.2 SYNC "<NUL>$ " TIMEOUT 60
+# 76 DCL "MCR AUTHORIZE MODIFY C177/FLAGS=NODISUSER"
+# 76.1 TYPE "MCR AUTHORIZE MODIFY C177/FLAGS=NODISUSER"
+| MCR AUTHORIZE MODIFY C177/FLAGS=NODISUSER
+| <CR><BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 16:37:03.61  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          System UAF record modification
+| Event time:               13-DEC-2026 16:37:03.61
+| PID:                      0000010F       <SP>
+| Process name:             SYSTEM         <SP>
+| Username:                 SYSTEM         <SP>
+| Process owner:            [SYSTEM]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+| User record:              C177                           <SP>
+| Flags:                    New:      (none)
+:                           Original: DISUSER<LF>
+|
+| %UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 76.2 SYNC "<NUL>$ " TIMEOUT 60
+# 77 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  SYSTEM       logged out at 13-DEC-2026 16:37:03.93<CR>
+# 78 SYNC QUIET 3
+# 79 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 80 WAIT "Username: "
+# 81 TYPE "C177"
+| C177
+: <CR>Password:<SP>
+# 82 WAIT "Password: "
+# 83 TYPE "C177Q7ZK3W"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+:         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 84 SYNC "<NUL>$ " TIMEOUT 60
+# 85 DCL "SHOW DEFAULT"
+# 85.1 TYPE "SHOW DEFAULT"
+| SHOW DEFAULT
+| <CR>  SYS$SYSDEVICE:[C177]
+: <CR><NUL>$<SP>
+# 85.2 SYNC "<NUL>$ " TIMEOUT 60
+# 86 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  C177         logged out at 13-DEC-2026 16:37:08.77<CR>
+# 87 SYNC QUIET 3
+# 88 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 89 WAIT "Username: "
+# 90 INTERACT "Log in as SYSTEM, then at the $ prompt press Ctrl/\"
+| system
+| <CR>Password:<SP>
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Sunday, 13-DEC-2026 16:36
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+| <NUL>$<SP>
+| <NUL>$<SP>
+: <NUL>$<SP>
+# the operator handed the keyboard back
+# 91 END CASE C04 passed
+# 94 CASE C05 "the throwaway account removed"
+# 95 DCL "SET DEFAULT SYS$SYSTEM"
+# 95.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 95.2 SYNC "<NUL>$ " TIMEOUT 60
+# 96 DCL "MCR AUTHORIZE REMOVE C177"
+# 96.1 TYPE "MCR AUTHORIZE REMOVE C177"
+| MCR AUTHORIZE REMOVE C177
+| <CR><BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 16:37:22.81  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          System UAF record deletion
+| Event time:               13-DEC-2026 16:37:22.81
+| PID:                      00000111       <SP>
+| Process name:             SYSTEM         <SP>
+| Username:                 SYSTEM         <SP>
+| Process owner:            [SYSTEM]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+: User record:              C177                            <LF>
+|
+| %UAF-I-REMMSG, record removed from system authorization file
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 16:37:22.83  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          Identifier removed
+| Event time:               13-DEC-2026 16:37:22.83
+| PID:                      00000111       <SP>
+| Process name:             SYSTEM         <SP>
+| Username:                 SYSTEM         <SP>
+| Process owner:            [SYSTEM]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Identifier name:          C177                           <SP>
+| Identifier value:         %X007F0001     <SP>
+: Attributes:               none<LF>
+|
+| %UAF-I-RDBREMMSGU, identifier C177 value [000177,000001] removed from rights dat
+| abase
+: <CR><NUL>$<SP>
+# 96.2 SYNC "<NUL>$ " TIMEOUT 60
+# 97 DCL "SET PROTECTION=O:RWED SYS$SYSDEVICE:[000000]C177.DIR;1"
+# 97.1 TYPE "SET PROTECTION=O:RWED SYS$SYSDEVICE:[000000]C177.DIR;1"
+| SET PROTECTION=O:RWED SYS$SYSDEVICE:[000000]C177.DIR;1
+: <CR><NUL>$<SP>
+# 97.2 SYNC "<NUL>$ " TIMEOUT 60
+# 98 DCL "DELETE SYS$SYSDEVICE:[000000]C177.DIR;1"
+# 98.1 TYPE "DELETE SYS$SYSDEVICE:[000000]C177.DIR;1"
+| DELETE SYS$SYSDEVICE:[000000]C177.DIR;1
+: <CR><NUL>$<SP>
+# 98.2 SYNC "<NUL>$ " TIMEOUT 60
+# 99 DCL "SET DEFAULT SYS$LOGIN"
+# 99.1 TYPE "SET DEFAULT SYS$LOGIN"
+| SET DEFAULT SYS$LOGIN
+: <CR><NUL>$<SP>
+# 99.2 SYNC "<NUL>$ " TIMEOUT 60
+# 100 END CASE C05 passed
+# 105 CASE C06 "SHUTDOWN NODE, and simh's end"
+# 106 UTILITY "RUN SYS$SYSTEM:SYSMAN" "SYSMAN> "
+# 106.1 TYPE "RUN SYS$SYSTEM:SYSMAN"
+| RUN SYS$SYSTEM:SYSMAN
+: <ESC>)0<ESC>=<CR>SYSMAN><SP>
+# 106.2 SYNC "SYSMAN> " TIMEOUT 60
+# 107 TYPE "SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""conn177 probe"""
+| SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="conn177 probe"
+| <CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX
+| <CR>SYSMAN><SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   16:37:32<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| conn177 probe<BEL><BEL>
+|
+| <CR>SYSMAN><SP>
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 16:37:32.77  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          Audit server shutting down
+| Event time:               13-DEC-2026 16:37:32.77
+| PID:                      00000112       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR>SYSMAN><SP>
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 16:37:32.87  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR>SYSMAN> <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# 108 WAIT FIRST TIMEOUT 900
+:  - use con
+# 110 WHEN "SHUTDOWN COMPLETE"
+| sole to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 8185DAD3 (BRB 8185DAD3)
+: sim><SP>
+# 111 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# 115 SYNC QUIET 3
+# 116 TYPE "EXIT"
+| EXIT
+| Goodbye
+# 117 WAIT END TIMEOUT 30
+# 118 END CASE C06 passed
+# script testdata/conn177/probe.script ended, 0 failures
+# 6 cases: 6 passed

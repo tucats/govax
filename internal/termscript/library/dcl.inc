@@ -18,9 +18,11 @@
 ! line typed into CREATE. None of that has the NUL before it, so it
 ! can't end the wait early, as "$ " can. In the VMS sessions govax's
 ! probes recorded, every prompt had the NUL (4,188 of them), and no
-! "$ " without one was a prompt. A script that changes the prompt
-! with SET PROMPT gives the new one as PROMPT. (Whether VMS puts a NUL
-! before a prompt SET PROMPT gave is yet to be seen; give it without.)
+! "$ " without one was a prompt. The NUL is DCL's own: VMS puts it
+! before a prompt SET PROMPT gave ("<CR><NUL>GO> ") and before the
+! prompt after Ctrl/Y, but a utility's prompt ("SYSMAN> ") has none
+! (testdata/conn177). So a script that changes the prompt with SET
+! PROMPT gives the new one as PROMPT with the NUL: PROMPT "<NUL>GO> ".
 
 
 ! DCL types a DCL command and waits for DCL's prompt after it.
@@ -32,7 +34,7 @@
 ! Examples:
 !   DCL "SHOW DEFAULT"
 !   DCL "ANALYZE/DISK_STRUCTURE DUA1:" TIMEOUT 300
-!   DCL "SHOW TIME" PROMPT "GO> "       ! after SET PROMPT="GO> "
+!   DCL "SHOW TIME" PROMPT "<NUL>GO> "  ! after SET PROMPT="GO> "
 !
 ! The SET PROMPT itself is best typed with TYPE and SYNC QUIET: its
 ! echo holds the new prompt, so a wait for that would be met at once.
@@ -98,9 +100,10 @@ END PROCEDURE
 !   END RECOVER
 !
 ! A screen editor interrupted this way leaves the terminal in the modes
-! it set (the keypad's, a scrolling region). That the prompt after
-! "*INTERRUPT*" has the NUL before it, as every other prompt does, is
-! yet to be seen on VMS.
+! it set (the keypad's, a scrolling region). VMS shows " Interrupt " in
+! reverse video at DCL, and the prompt after it has the NUL, as every
+! other DCL prompt does (testdata/conn177); "*INTERRUPT*" is Ctrl/Y at
+! the login prompts.
 !
 !   TIMEOUT   seconds to wait for the prompt; 60 unless given
 !   PROMPT    DCL's prompt, if SET PROMPT changed it

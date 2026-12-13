@@ -343,8 +343,7 @@ not. **(Confirmed 2026-12-13.)**
 ## Part C — subtasks
 
 1. **The survey and plan** (this doc).
-2. **The probe** (A.6; `testdata/conn177`; the script ready 2026-12-13,
-   the run on the VAX pending): the script, run on the simh
+2. **The probe** (A.6; `testdata/conn177`; done 2026-12-13): the script, run on the simh
    VAX by the author through `govax script --command` with INTERACT for
    the login, its README, and its record under `vax/`. Its answers go
    into Decisions 7 and 11 and dcl.inc's comments (the two unconfirmed
@@ -427,12 +426,38 @@ not. **(Confirmed 2026-12-13.)**
     already did (`TestSetPrompt`, which fails on the old grammar); HELP
     SET PROMPT and USERS-GUIDE.md's table say `SET PROMPT[="text"]`.
 
+- Subtask 2, the probe (done 2026-12-13): the author ran it on the simh
+  VAX, all six cases passing, and the hang-up check by hand. The record
+  is `testdata/conn177/vax/conn177.capture`; its README's "What it
+  found" has the bytes. What it settles:
+  - **Decision 7's dialog is confirmed** as A.2 wrote it: LOGOUT's line,
+    then a Return before `<CR>Username: `, the name echoed, `<CR>Password: `
+    unechoed, and DCL's prompt; `vms.inc`'s LOGIN_DIALOG can be written
+    from it.
+  - **The NUL is DCL's own**: a SET PROMPT prompt has it (`<CR><NUL>GO> `),
+    as does the prompt after Ctrl/Y; SYSMAN's `<CR>SYSMAN> ` hasn't.
+    dcl.inc's two unconfirmed prompts are confirmed, its comments and
+    example say so (`PROMPT "<NUL>GO> "`), and so does USERS-GUIDE.md's
+    14.7. For subtask 3: the NUL belongs to DCL's prompt, not to the
+    terminal driver's prompt writing, so a utility's prompt keeps none.
+  - **Decision 11 holds, simpler than planned**: SHUTDOWN NODE gives
+    `SYSMAN> ` back at once and the shutdown runs on to `SYSTEM SHUTDOWN
+    COMPLETE - use console to halt system`; simh then halts the VAX
+    itself on the idle loop (`Infinite loop, PC: ...`, `sim> `), and
+    `EXIT` answers `Goodbye`. So the simh connection's DISCONNECT is:
+    back to DCL, `MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0`, wait
+    for `SHUTDOWN COMPLETE`, wait for `sim> ` (Ctrl/E only if it doesn't
+    come), `EXIT`, `Goodbye`, the end.
+  - **A hang-up kills simh at once** (V3.12-2 by hand; the probe's
+    V4.0-0 assumed alike), with no chance to close its disk files, so
+    DISCONNECT is the only clean end and Decision 9's order (DISCONNECT,
+    then the hang-up only if it fails) matters.
+  - Ctrl/Y and Ctrl/C at DCL echo as govax already does, the NUL apart.
+
 ## Where things stand
 
-- Next: the author runs subtask 2's probe at the simh VAX
-  (`testdata/conn177/README.md` says how), and the hang-up check by
-  hand. Subtasks 3 (the prompt) and 4 (credentials) don't depend on the
-  probe and can come first meanwhile.
+- Next: subtask 3, DCL's prompt and output lines as VMS writes them
+  (Decision 10), its rules from the records, conn177's among them.
 - Candidates noted, not planned: several terminals in one script; LOGIN
   of a second account at govax's console from a script; a telnet client
   inside govax; a password store between runs (the keychain).

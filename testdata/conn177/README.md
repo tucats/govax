@@ -65,3 +65,31 @@ or here.
 `vax/conn177.capture` is termscript's capture of the run. Nothing in it
 comes from VMS's files: it is what the terminal was sent, the script's
 own text echoed, and VMS's messages.
+
+## What it found (2026-12-13)
+
+The run passed all six cases, the author logging in at both INTERACTs.
+
+- **C01, C02: the NUL is DCL's.** A prompt SET PROMPT gives has it
+  (`<CR><NUL>GO> `), and so does the prompt after Ctrl/Y (`<NUL>$ `);
+  SYSMAN's prompt has none (`<CR>SYSMAN> `). SET PROMPT with no text
+  restores `$ `, as the DCL Dictionary says.
+- **C02, C03: Ctrl/Y and Ctrl/C at DCL** show `<CR>`, then
+  `<ESC>7<ESC>[7m Interrupt <ESC>[m<ESC>8`, CR LF, CR LF, and the
+  prompt; `$STATUS` is `%X00030001`. govax sends the same, the NUL
+  apart.
+- **C04: the login dialog** is A.2's: after LOGOUT's line
+  (`<CR>  C177         logged out at ...<CR>`) the console waits for a
+  Return, then `<BEL><LF>`, the welcome, and `<CR>Username: `; the name
+  echoed, `<CR>Password: `, nothing echoed, LOGIN's messages, the
+  terminal's inquiries, and `<NUL>$ `.
+- **C06: SHUTDOWN NODE** answers `%SYSMAN-I-SHUTDOWN, SHUTDOWN request
+  sent to node SIMVAX` and gives `SYSMAN> ` back at once; the shutdown
+  runs on, and ends `<HT>SYSTEM SHUTDOWN COMPLETE - use console to halt
+  system`. simh then stops the VAX by itself (`Infinite loop, PC:
+  8185DAD3 (BRB 8185DAD3)`, `sim> `), so no Ctrl/E was needed; `EXIT`
+  at `sim>` answers `Goodbye` and simh ends.
+- **SIGHUP, by hand:** simh (V3.12-2, the `vax` on the author's path) at
+  `sim>` ended at once (`zsh: hangup vax`). The probe's own simh was
+  V4.0-0 (`VAX 8600 simulator`, started by the author's `.conf`); that
+  it ends the same way on SIGHUP is assumed, not seen.
