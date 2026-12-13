@@ -521,6 +521,28 @@ subtask 3 changes them here and says so.
   The case is gone from the script (the generator says why), the
   exchange volume was rebuilt, and the probe is to be run again from
   the start with SYS$BATCH started first.
+- The author, while the second run went on (2026-12-12):
+  - **A priority above 31 is an error** shown to the user, not made
+    to fit. Subtask 3 writes this into Decision 3. govax refuses
+    `/PRIORITY=n` for n above 31 before any process is made, and
+    `$CREPRC` of such a baspri refuses it too, rather than taking its
+    low five bits. Subtask 3 chooses the message: DCL's
+    `%CLI-W-IVVALU, invalid value syntax - see command documentation`
+    (`CLI$_IVVALU`, in govax's tables), or `%RUN-F-CREPRC` with
+    `-SYSTEM-F-BADPARAM`. VMS 7.1 has no answer to copy, since it
+    crashed.
+  - **A web explanation of `%X7FFEC964`**, which the author found: on
+    VMS 7.1 RUN/DETACHED doesn't set a status in R0 when it creates the
+    process, so `$STATUS` is whatever R0 held, a P1 (control region)
+    stack or DCL address, the same every time. It is recorded here
+    unconfirmed. It fits the successes, but the first run showed the
+    same value after RUN's failures too (PARSEFAIL, and CREPRC with
+    IVLOGNAM), so RUN may set no status at all. It also calls RUN
+    built into DCL, where the bug-check named RUNDET.EXE as the current
+    image. The second run's ST lines settle what VMS does. What govax
+    does is subtask 3's: copy the constant (`%X7FFEC964`, VMS's by the
+    "match VMS" rule), or leave `$STATUS` as the command before left
+    it.
 
 ## Where things stand
 
