@@ -1,0 +1,16 @@
+! cases.script: the same check as two cases, one of which fails.
+SYNC "<NUL>$ " TIMEOUT 60
+
+CASE A01 "a symbol is set and shown"
+    TYPE "COUNT = 3"
+    SYNC "<NUL>$ "
+    TYPE "SHOW SYMBOL COUNT"
+    SYNC "<NUL>$ "
+    EXPECT "COUNT = 3"
+END CASE
+
+CASE A02 "a symbol that was never set"
+    TYPE "SHOW SYMBOL NOSUCH"
+    SYNC "<NUL>$ "
+    EXPECT "NOSUCH = "
+END CASE

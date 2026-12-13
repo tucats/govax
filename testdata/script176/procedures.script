@@ -1,0 +1,23 @@
+! procedures.script: cases.script's checks with a procedure, and with
+! DCL, a procedure from govax's built-in library.
+INCLUDE "dcl.inc"
+
+! SHOW_SYMBOL shows a symbol and checks the value DCL shows.
+PROCEDURE SHOW_SYMBOL name value
+    DCL "SHOW SYMBOL <$name>"
+    EXPECT "<$name> = <$value>"
+END PROCEDURE
+
+SYNC "<NUL>$ " TIMEOUT 60
+
+CASE A01 "a symbol is set and shown"
+    DCL "COUNT = 3"
+    SHOW_SYMBOL "COUNT" "3"
+END CASE
+
+CASE A02 "two symbols, set in a loop"
+    FOR name IN "FIRST" "SECOND"
+        DCL "<$name> = ""<$name>"""
+        SHOW_SYMBOL "<$name>" """<$name>"""
+    END FOR
+END CASE

@@ -7941,7 +7941,7 @@ holding:
 Two programs type a probe's cases at the VAX's console and record what
 VMS sends back: `testdata/tt143/ttprobe.py`, a Python driver, and
 `govax script --command`, govax's own terminal scripts (`termscript`, the
-user's manual's "Scripted sessions") run against simh on a
+user's manual's chapter 14, "Terminal scripts") run against simh on a
 pseudo-terminal. Either runs simh as its child, between it and the
 terminal window, and either hands the keyboard to the person running the
 probe so they can boot, attach the exchange volume, and log in. They

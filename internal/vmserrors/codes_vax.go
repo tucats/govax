@@ -650,7 +650,7 @@ func init() {
 	DefineMessage(GOVAX_SCRIPTOPT, GOVAXFacility, "SCRIPTOPT", "--script cannot be used with !S")
 	DefineMessage(GOVAX_SCRIPTEND, GOVAXFacility, "SCRIPTEND", "script !S ended, !S")
 	DefineMessage(GOVAX_SCRIPTWARN, GOVAXFacility, "SCRIPTWARN", "possible error in script !S at line !S")
-	DefineMessage(GOVAX_SCRIPTCHECKED, GOVAXFacility, "SCRIPTCHECKED", "script !S checked, !UL statements, !S")
+	DefineMessage(GOVAX_SCRIPTCHECKED, GOVAXFacility, "SCRIPTCHECKED", "script !S checked, !S, !S")
 	DefineMessage(GOVAX_SCRIPTCASES, GOVAXFacility, "SCRIPTCASES", "!S")
 	DefineMessage(GOVAX_SCRIPTSEL, GOVAXFacility, "SCRIPTSEL", "cases can't be chosen from script !S")
 	DefineMessage(GOVAX_ROOT, GOVAXFacility, "ROOT", "host root directory is !S")

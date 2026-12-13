@@ -61,12 +61,8 @@ func checkScript(name string, hostOut io.Writer) error {
 		fmt.Fprintln(hostOut, "%"+msg.Error())
 	}
 
-	count := fmt.Sprintf("%d warnings", len(warnings))
-	if len(warnings) == 1 {
-		count = "1 warning"
-	}
-
-	fmt.Fprintln(hostOut, "%"+vmserrors.New(vmserrors.GOVAX_SCRIPTCHECKED, name, len(sc.Statements), count).Error())
+	fmt.Fprintln(hostOut, "%"+vmserrors.New(vmserrors.GOVAX_SCRIPTCHECKED, name,
+		counted(len(sc.Statements), "statement"), counted(len(warnings), "warning")).Error())
 
 	return nil
 }
@@ -155,4 +151,14 @@ func firstComment(src string) string {
 // the built-in library.
 func noIncludes(name, _ string) (string, string, error) {
 	return "", "", fmt.Errorf("the included file %s can't be read", name)
+}
+
+// counted says how many of a thing there are, the noun plural unless
+// there is one: "1 warning", "29 statements", "0 warnings".
+func counted(n int, noun string) string {
+	if n == 1 {
+		return "1 " + noun
+	}
+
+	return fmt.Sprintf("%d %ss", n, noun)
 }

@@ -113,7 +113,8 @@
 // output is taken and the statement noted; add a row to the statement
 // table (script.go) with its words, arguments, qualifiers, and a run
 // function calling the method; add it to TestKeywords and give it tests
-// with the fake; and describe it in USERS-GUIDE.md's "Scripted sessions".
+// with the fake; and describe it in USERS-GUIDE.md's chapter 14,
+// "Terminal scripts" (its 14.6, the language).
 //
 // # Loading: procedures, includes, and loops
 //
@@ -271,4 +272,12 @@
 // what it waits for and why, and gives an example: the first line,
 // which --procedures shows, starts with the procedure's name.
 // TestLibraryProcedures holds the files to that.
+//
+// To add a library procedure, write it in the file of its kind, with
+// its comment, ending its step with SYNC (or SYNC QUIET) so that it
+// works on both kinds of Terminal; give it a test that runs it on the
+// fake Terminal as a knowing one and as a blind one, as
+// TestLibraryDCLKnowing and TestLibraryDCLBlind do; and add it to
+// USERS-GUIDE.md's 14.7. A new file goes in library/ (the embed
+// pattern takes it) and in TestLibraryFiles's list.
 package termscript

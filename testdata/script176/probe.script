@@ -1,0 +1,48 @@
+! probe.script: a probe, a script written to find out what VMS does,
+! to run against VMS and against govax. Each case leaves DCL at its
+! prompt; if one goes wrong, RECOVER brings DCL back for the next.
+INCLUDE "dcl.inc"
+INCLUDE "edt.inc"
+
+SET TIMEOUT 20
+
+! At VMS, the operator logs in, and a halted VAX stops the run. At
+! govax, the script waits for DCL's first prompt after the boot. (At
+! VMS the INTERACT hands back at a prompt already seen, so a SYNC there
+! would wait for another.)
+IF TARGET VMS
+    INTERACT "Log in, then at the $ prompt press Ctrl/\"
+    WATCH "sim> " STOP
+ELSE
+    SYNC "<NUL>$ " TIMEOUT 60
+END IF
+
+SETUP
+    DCL "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+    DCL_FILE "NOTES.TXT" "first line" "second line"
+END SETUP
+
+RECOVER
+    DCL_INTERRUPT
+END RECOVER
+
+CASE P01 "TYPE of a file of two lines"
+    DCL "TYPE NOTES.TXT"
+    EXPECT "second line"
+END CASE
+
+CASE P02 "EDT's line mode: the file's lines numbered"
+    EDT_LINE "EDIT/EDT NOTES.TXT"
+    EDT_LINE "TYPE WHOLE"
+    EXPECT "2       second line"
+    DCL "QUIT"
+END CASE
+
+CASE P03 "a wait that fails, and the recovery"
+    TYPE "WAIT 00:01:00"
+    SYNC "<NUL>$ " TIMEOUT 2
+END CASE
+
+CASE P04 "the case after a recovery runs"
+    DCL "SHOW SYMBOL $STATUS"
+END CASE

@@ -589,7 +589,7 @@ before it starts, not failed partway.
 9. **The worked example** (Decision 15; `testdata/edt172/milestone.script`, `probe.script`, `formfeed.script`; done 2026-12-13): `testdata/edt172` in the new
    style, the comparison of keys with the old scripts, its oracle
    without `edt166Convert`.
-10. **Documentation** (Decision 16): USERS-GUIDE.md's chapter, doc.go,
+10. **Documentation** (Decision 16; USERS-GUIDE.md's chapter 14, `testdata/script176`; done 2026-12-13): USERS-GUIDE.md's chapter, doc.go,
     CLAUDE.md's map, PLAN.md's summary.
 11. **The author's hands-on check.** A checklist: write a short script
     from the tutorial alone, with a case that fails and a RECOVER;
@@ -1326,11 +1326,55 @@ connection.
     failed wait at the VAX is often the finding), and so has no RECOVER;
     its header says why. The tutorial (subtask 10) shows RECOVER.
 
+- Subtask 10, documentation (done 2026-12-13):
+  - USERS-GUIDE.md's chapter 14, "Terminal scripts", in place of chapter
+    3's "Scripted sessions" (which keeps a paragraph pointing to it, so
+    old links still land). Internals became chapter 15 and Appendices
+    16, with the Contents, the eight "section 14" references, and the
+    two command-line tables' links changed; every anchor link in the
+    guide was checked to resolve. The chapter: a tutorial (14.1 a first
+    script, 14.2 a first case, 14.3 a first procedure and the library,
+    14.4 a probe for VMS and govax with SETUP and RECOVER), 14.5 running
+    and checking (options, messages, the lint), 14.6 the language (each
+    statement and block, "when loading" and "when running" said
+    once, in its own list), 14.7 the library (each procedure, what it
+    waits for and why, examples), 14.8 the notation and key names, 14.9
+    the capture and the rules for a capture that repeats, 14.10
+    "Writing a good script", 14.11 a host program, 14.12 scripts as
+    tests. Phase 165's examples (session.script's recall,
+    fullscreen.script's picture) moved into 14.9.
+  - The tutorial's scripts are `testdata/script176` (first, cases,
+    procedures, probe, warn), with a README. Each run quoted was made on
+    govax; multitest's `TestScriptTutorial` holds each script to the
+    chapter's failures, case counts, and quoted capture lines, and
+    `TestScriptTutorialCheck` holds the `--check` examples. The
+    expected values were worked from the rules before the run, and one
+    was wrong: `SHOW SYMBOL COUNT` shows `COUNT = 3   Hex = 00000003
+    Octal = 00000000003`, as VMS shows an integer symbol; the test and
+    the chapter take DCL's line.
+  - Appendix C gains the prompt difference subtask 7 found (no CR and
+    NUL before DCL's prompt, no CR starting an output line), pointing to
+    14.7.
+  - Found while writing: SCRIPTCHECKED said "1 statements"; it now
+    counts both nouns as the warnings were counted (`counted` in
+    scriptcheck.go, `TestScriptCheck_singular`). And `--check` accepts
+    `KEY GOLD` with no `SET KEYNAMES EDT` before it, the name failing
+    only at the run, since the key names in force are a run's setting;
+    a lint warning for an EDT name with no SET KEYNAMES EDT on the way
+    to it is a candidate (below), not done. The chapter's example says
+    "after SET KEYNAMES EDT".
+  - doc.go: the pointer to the manual is the chapter, and a paragraph on
+    adding a library procedure (its comment, SYNC, a test on the fake as
+    a knowing and a blind Terminal, 14.7, TestLibraryFiles for a new
+    file). CLAUDE.md's map names the chapter, the tutorial's test, and
+    the corpus; VAX-VMS-INTERNALS.md's mention of "Scripted sessions"
+    names the chapter. PLAN.md's summary waits for the close-out.
+
 ## Where things stand
 
-- Part B is settled (2026-12-13). Subtasks 2 to 9 are done; next is
-  subtask 10, the documentation (USERS-GUIDE.md's chapter "Terminal
-  scripts"). Phase 177 inherits the deviation
+- Part B is settled (2026-12-13). Subtasks 2 to 10 are done; next is
+  subtask 11, the author's hands-on check of the chapter's tutorial.
+  Phase 177 inherits the deviation
   subtask 7 found (govax's DCL prompt has no NUL) and two unconfirmed
   prompts for its probe (after SET PROMPT, after Ctrl/Y). The author's own simh connection (Phase 177) shuts VMS down
   fully at each run's end unless the author would rather it didn't.
@@ -1338,5 +1382,6 @@ connection.
   `telnet` serves meanwhile); the operating system's keychain for
   passwords in runs with no one present; FTP or Kermit as file
   exchanges; scripting a multiuser system's logins from the command
-  line (Phase 165's candidate). Several terminals in one script is
+  line (Phase 165's candidate); a lint warning for KEY with an EDT
+  key name and no SET KEYNAMES EDT before it (subtask 10). Several terminals in one script is
   Phase 177's item 8, planned there if it fits.

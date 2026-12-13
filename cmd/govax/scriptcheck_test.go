@@ -106,6 +106,22 @@ func TestScriptCheck(t *testing.T) {
 	}
 }
 
+// TestScriptCheck_singular: SCRIPTCHECKED counts one statement and one
+// warning in the singular.
+func TestScriptCheck_singular(t *testing.T) {
+	path, _ := withCheck(t, "SYNC \"$ \"\n", func() {})
+
+	var buf bytes.Buffer
+	if err := runHostScript([]string{path}, &buf); err != nil {
+		t.Fatal(err)
+	}
+
+	want := "%GOVAX-I-SCRIPTCHECKED, script " + path + " checked, 1 statement, 0 warnings\n"
+	if buf.String() != want {
+		t.Errorf("--check wrote:\n%s\nwant:\n%s", buf.String(), want)
+	}
+}
+
 // TestScriptCheck_refusals: a syntax error and a choice of cases the
 // script can't meet are shown, with status 1; --target must be GOVAX or
 // VMS, and IF TARGET follows it; --expand is for --check.

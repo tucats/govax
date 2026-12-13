@@ -1,0 +1,6 @@
+! first.script: a first script. It waits for DCL's prompt, runs a
+! command, and checks what the command wrote.
+SYNC "<NUL>$ " TIMEOUT 60
+TYPE "WRITE SYS$OUTPUT ""HELLO FROM A SCRIPT"""
+SYNC "<NUL>$ "
+EXPECT "HELLO FROM A SCRIPT"

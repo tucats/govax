@@ -87,7 +87,7 @@ DEVIATIONS-RESOLVED.md). New phase docs go in `docs/planning/`; a doc in `docs/`
 one as `planning/PHASE-nn - topic.md`.
 
 - `docs/USERS-GUIDE.md` — the user's manual: command line, configuration, every DCL
-  command, procedures, MACRO, LINK, LIBRARY, RUN, the debugger, EDT. Its examples were run
+  command, procedures, MACRO, LINK, LIBRARY, RUN, the debugger, EDT, terminal scripts. Its examples were run
   on govax; when a change alters a command, a message, or an example's output, update
   it too. It was MANUAL.md until December 2026: a finished phase doc's "MANUAL.md" is
   this file (its chapter 14, FORTRAN-MANUAL.md), and PLI.md is PLI-MANUAL.md.
@@ -398,8 +398,16 @@ this is the map.
   `corevms.ScriptTerminal` is a govax line's, whose WAIT INPUT is a read armed,
   output drained, and the system idle; `HostTerminal` is a host program's on a
   pseudo-terminal, for `govax script --command`); `SET KEYNAMES EDT` lets KEY
-  name EDT's keypad functions (`edtkeys.go`, Phase 170). Imports only vtscreen and hostpty (and embedzip, for the built-in script library, `library/*.inc`, Phase 176). `govax --script`
-  (`cmd/govax/script.go`) and multitest drive it; examples in `testdata/script165`.
+  name EDT's keypad functions (`edtkeys.go`, Phase 170). Phase 176's language
+  is loaded (`expand.go`: INCLUDE, PROCEDURE, FOR, REPEAT, IF into a flat list
+  of labelled statements; `lint.go`) and run (`cases.go`, `flow.go`: cases,
+  SETUP, RECOVER, WAIT … ELSE, WAIT FIRST, WATCH, SYNC). Imports only vtscreen
+  and hostpty (and embedzip, for the built-in script library, `library/*.inc`,
+  Phase 176). `govax --script` (`cmd/govax/script.go`), `govax script`
+  (`hostscript.go`, `scriptcheck.go`), and multitest drive it. USERS-GUIDE.md's
+  chapter 14 is its manual, its tutorial's scripts `testdata/script176`
+  (`TestScriptTutorial`); `testdata/scripts` is the corpus of scripts as tests
+  (`TestScriptCorpus`); examples in `testdata/script165`.
 
 **Configuration.** Settings come from `tucats/gopackages`' `app-cli/settings`
 (`vax.hardware.clock`, `vax.quantum`, `vax.default.volume.*`, `vax.sysgen.*`,
