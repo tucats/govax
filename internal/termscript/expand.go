@@ -29,7 +29,8 @@ import (
 //
 // Before a line is read in pass 2, each <$name> in it is replaced by the
 // value of the procedure parameter or FOR variable of that name (subst).
-// <$1> to <$9>, WAIT MATCH's groups, are left for the run.
+// <$1> to <$9>, WAIT MATCH's groups, and the names WAIT MATCH's INTO
+// gives, are left for the run.
 
 // The targets a script can test with IF TARGET (Decision 9): govax
 // itself, or a real VMS however it is reached (Decision 17).
@@ -61,10 +62,11 @@ type LoadOptions struct {
 }
 
 // blockWords are the blocks the expander knows. A block opens with its
-// word and closes with END and the same word (Decision 3). CASE and
-// SETUP (cases.go) stay in the expanded list, bracketed by statements
-// that mark their ends; the others are carried out when loading.
-var blockWords = []string{"CASE", "FOR", "IF", "PROCEDURE", "REPEAT", "SETUP"}
+// word and closes with END and the same word (Decision 3); WAIT FIRST
+// closes with END WAIT. CASE, SETUP (cases.go), RECOVER, and WAIT FIRST
+// (flow.go) stay in the expanded list, bracketed by statements that mark
+// their parts; the others are carried out when loading.
+var blockWords = []string{"CASE", "FOR", "IF", "PROCEDURE", "RECOVER", "REPEAT", "SETUP", "WAIT"}
 
 // reservedWords may not name a procedure: the block words, the words
 // that close or divide blocks, and the words later phases' statements
@@ -72,7 +74,7 @@ var blockWords = []string{"CASE", "FOR", "IF", "PROCEDURE", "REPEAT", "SETUP"}
 var reservedWords = []string{
 	"CALL", "CASE", "CLEANUP", "CONNECT", "CONNECTION", "DISCONNECT", "ELSE", "END",
 	"FOR", "IF", "INCLUDE", "LOGIN", "LOGOUT", "PROCEDURE", "RECOVER", "REPEAT",
-	"REQUIRES", "SETUP", "SYNC", "TARGET", "WATCH",
+	"REQUIRES", "SETUP", "SYNC", "TARGET", "WATCH", "WHEN",
 }
 
 // srcLine is one line of a script file, with where it was read.
@@ -155,6 +157,16 @@ type expander struct {
 	inCase  *span
 	setup   *span
 	inSetup bool
+
+	// The RECOVER block, whether it is being expanded, and how many WAIT
+	// FIRST blocks the line being expanded is in (flow.go).
+	recover   *span
+	inRecover bool
+	inWait    int
+
+	// runVars are the names WAIT MATCH's INTO has given so far, which a
+	// later line may use as <$name> (flow.go).
+	runVars map[string]bool
 }
 
 // ParseWith reads a script's text as Parse does, carrying out INCLUDE,
@@ -166,7 +178,7 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 	}
 
 	x := &expander{opts: opts, procs: map[string]*procedure{}, included: map[string]bool{name: true},
-		caseIDs: map[string]*span{}}
+		caseIDs: map[string]*span{}, runVars: map[string]bool{}}
 
 	top, err := x.collect(name, src, false)
 	if err == nil {
@@ -187,7 +199,7 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 		return nil, &SyntaxError{Script: le.file, Line: le.line, Reason: reason}
 	}
 
-	return &Script{Name: name, Statements: x.out, cases: x.cases, setup: x.setup}, nil
+	return &Script{Name: name, Statements: x.out, cases: x.cases, setup: x.setup, recover: x.recover}, nil
 }
 
 // splitLines makes a file's text into srcLines.
@@ -286,7 +298,7 @@ func (x *expander) collect(file, src string, included bool) ([]srcLine, error) {
 				return nil, errAt(ln, "an included file holds only PROCEDURE blocks and INCLUDEs")
 			}
 
-			if slices.Contains(blockWords, lineWord(ln.text)) {
+			if openWord(ln.text) != "" {
 				_, end := matchEnd(lines, i)
 				top = append(top, lines[i:end+1]...)
 				i = end
@@ -351,6 +363,7 @@ func checkBlocks(lines []srcLine) error {
 		word    string
 		at      srcLine
 		gotElse bool
+		gotWhen bool // a WAIT FIRST's first WHEN has been met
 	}
 
 	var stack []open
@@ -372,8 +385,17 @@ func checkBlocks(lines []srcLine) error {
 			return errAt(ln, "%v", err)
 		}
 
+		if len(stack) > 0 && stack[len(stack)-1].word == "WAIT" && !stack[len(stack)-1].gotWhen &&
+			len(toks) > 0 && word != "WHEN" && word != "END" {
+			return errAt(ln, "the WAIT FIRST begun at line %d starts with a WHEN", stack[len(stack)-1].at.line)
+		}
+
+		if word == "WAIT" && openWord(ln.text) == "" {
+			word = "" // a WAIT statement, not WAIT FIRST
+		}
+
 		switch word {
-		case "PROCEDURE", "INCLUDE", "SETUP":
+		case "PROCEDURE", "INCLUDE", "SETUP", "RECOVER":
 			if len(stack) > 0 {
 				top := stack[len(stack)-1]
 
@@ -386,15 +408,25 @@ func checkBlocks(lines []srcLine) error {
 
 		case "CASE":
 			for _, o := range stack {
-				if o.word == "CASE" {
+				switch o.word {
+				case "CASE":
 					return errAt(ln, "a CASE can't be inside another (the CASE begun at line %d)", o.at.line)
+				case "WAIT":
+					return errAt(ln, "a CASE can't be inside a WAIT FIRST (the one begun at line %d)", o.at.line)
 				}
 			}
 
 			stack = append(stack, open{word: word, at: ln})
 
-		case "FOR", "IF", "REPEAT":
+		case "FOR", "IF", "REPEAT", "WAIT":
 			stack = append(stack, open{word: word, at: ln})
+
+		case "WHEN":
+			if len(stack) == 0 || stack[len(stack)-1].word != "WAIT" {
+				return errAt(ln, "WHEN is only in a WAIT FIRST block")
+			}
+
+			stack[len(stack)-1].gotWhen = true
 
 		case "ELSE":
 			if len(toks) != 1 {
@@ -423,6 +455,10 @@ func checkBlocks(lines []srcLine) error {
 			}
 
 			top := stack[len(stack)-1]
+			if top.word == "WAIT" && !top.gotWhen {
+				return errAt(top.at, "the WAIT FIRST block has no WHEN")
+			}
+
 			if top.word != what {
 				return errAt(ln, "END %s, but the block open is the %s begun at line %d (END %s ends it)",
 					what, top.word, top.at.line, top.word)
@@ -441,10 +477,13 @@ func checkBlocks(lines []srcLine) error {
 	return nil
 }
 
-// orList joins words as "A, B, C, or D".
+// orList joins words as "A, B, C, or D", or "A or B".
 func orList(words []string) string {
-	if len(words) == 1 {
+	switch len(words) {
+	case 1:
 		return words[0]
+	case 2:
+		return words[0] + " or " + words[1]
 	}
 
 	return strings.Join(words[:len(words)-1], ", ") + ", or " + words[len(words)-1]
@@ -458,10 +497,13 @@ func matchEnd(lines []srcLine, open int) (elseAt, end int) {
 	elseAt = -1
 
 	for i := open + 1; i < len(lines); i++ {
-		switch lineWord(lines[i].text) {
-		case "CASE", "FOR", "IF", "PROCEDURE", "REPEAT", "SETUP":
+		if openWord(lines[i].text) != "" {
 			depth++
 
+			continue
+		}
+
+		switch lineWord(lines[i].text) {
 		case "ELSE":
 			if depth == 0 {
 				elseAt = i
@@ -712,7 +754,7 @@ func (x *expander) expandLines(lines []srcLine, sc *scope, fr *frame) error {
 			}
 		}
 
-		text, err := subst(ln, sc)
+		text, err := subst(ln, sc, x.runVars)
 		if err != nil {
 			return inFrame(err, fr)
 		}
@@ -722,7 +764,7 @@ func (x *expander) expandLines(lines []srcLine, sc *scope, fr *frame) error {
 			return inFrame(errAt(ln, "%v", err), fr)
 		}
 
-		switch word {
+		switch openWord(ln.text) {
 		case "FOR", "REPEAT", "IF":
 			elseAt, end := matchEnd(lines, i)
 
@@ -734,14 +776,20 @@ func (x *expander) expandLines(lines []srcLine, sc *scope, fr *frame) error {
 
 			continue
 
-		case "CASE", "SETUP":
+		case "CASE", "SETUP", "RECOVER", "WAIT":
 			_, end := matchEnd(lines, i)
 
 			var err error
-			if word == "CASE" {
+
+			switch word {
+			case "CASE":
 				err = x.caseBlock(ln, lines[end], toks, lines[i+1:end], sc, fr)
-			} else {
+			case "SETUP":
 				err = x.setupBlock(ln, lines[end], toks, lines[i+1:end], sc, fr)
+			case "RECOVER":
+				err = x.recoverBlock(ln, lines[end], toks, lines[i+1:end], sc, fr)
+			default:
+				err = x.waitFirstBlock(ln, lines[end], toks, lines[i+1:end], sc, fr)
 			}
 
 			if err != nil {
@@ -751,32 +799,45 @@ func (x *expander) expandLines(lines []srcLine, sc *scope, fr *frame) error {
 			i = end
 
 			continue
+		}
 
+		switch word {
 		case "PROCEDURE", "INCLUDE":
 			// Only in a procedure's body could these reach here, and
 			// checkBlocks refuses them there.
 			return inFrame(errAt(ln, "%s can't be inside a block", word), fr)
 		}
 
-		if proc := x.procs[firstWord(toks)]; proc != nil {
-			if err := x.call(ln, text, toks, proc, sc, fr); err != nil {
-				return err
-			}
-
-			continue
-		}
-
-		st, err := parseLine(text)
-		if err != nil {
-			return inFrame(errAt(ln, "%v", err), fr)
-		}
-
-		if err := x.emit(ln, fr, st); err != nil {
+		if err := x.statementLine(ln, text, toks, sc, fr); err != nil {
 			return err
 		}
 	}
 
 	return nil
+}
+
+// statementLine expands one line that isn't a block: a call, a wait with
+// ELSE (flow.go), or a statement. text is the line with its names
+// substituted, and toks its tokens.
+func (x *expander) statementLine(ln srcLine, text string, toks []lexeme, sc *scope, fr *frame) error {
+	if head, tail, ok := splitElse(text); ok {
+		return x.elseLine(ln, text, head, tail, sc, fr)
+	}
+
+	if proc := x.procs[firstWord(toks)]; proc != nil {
+		return x.call(ln, text, toks, proc, sc, fr)
+	}
+
+	st, err := parseLine(text)
+	if err != nil {
+		return inFrame(errAt(ln, "%v", err), fr)
+	}
+
+	if err := x.intoName(ln, st, sc, fr); err != nil {
+		return err
+	}
+
+	return x.emit(ln, fr, st)
 }
 
 // emit adds a statement to the list, with its line and label.
@@ -1052,9 +1113,10 @@ func plural(n int) string {
 // (Decision 4). Within a string the value's quotes are doubled, so the
 // string still reads as the value; outside a string the value stands as
 // it is, as words. <$1> to <$9> are WAIT MATCH's groups, left for the
-// run; a comment is left as it is. A value is put in once and not read
+// run, as are <$name> and <$name.n> for a name an earlier WAIT MATCH's
+// INTO gave (runVars, flow.go); a comment is left as it is. A value is put in once and not read
 // again, so a value holding "<$x>" is just text.
-func subst(ln srcLine, sc *scope) (string, error) {
+func subst(ln srcLine, sc *scope, runVars map[string]bool) (string, error) {
 	t := ln.text
 	if !strings.Contains(t, "<$") {
 		return t, nil
@@ -1094,7 +1156,8 @@ func subst(ln srcLine, sc *scope) (string, error) {
 
 			name := strings.ToUpper(t[i+2 : i+end])
 
-			if !isName(name) {
+			r, isRef := readRef(name)
+			if !isRef || r.name == "" {
 				// <$1> to <$9>, or something the notation will reject.
 				b.WriteString(t[i : i+end+1])
 				i += end
@@ -1102,9 +1165,20 @@ func subst(ln srcLine, sc *scope) (string, error) {
 				continue
 			}
 
-			v, ok := sc.lookup(name)
-			if !ok {
-				return "", errAt(ln, "<$%s> is not a parameter or a FOR variable here", name)
+			v, ok := sc.lookup(r.name)
+
+			switch {
+			case ok && r.n > 0:
+				return "", errAt(ln, "<$%s> has no groups: %s is a parameter or a FOR variable, not a WAIT MATCH's INTO name",
+					name, r.name)
+			case !ok && runVars[r.name]:
+				// Set by a WAIT MATCH's INTO, for the run.
+				b.WriteString(t[i : i+end+1])
+				i += end
+
+				continue
+			case !ok:
+				return "", errAt(ln, "<$%s> is not a parameter, a FOR variable, or an earlier WAIT MATCH's INTO name here", r.name)
 			}
 
 			if inString {

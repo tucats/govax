@@ -562,7 +562,7 @@ before it starts, not failed partway.
    `--case`, `--from`, `--rerun` (reading a capture's outcomes), and
    multitest's selection. The EDT oracles' splitting taught both forms.
    Tests on the fake Terminal.
-4. **Run-time control flow.** `WAIT … ELSE`, `WAIT FIRST` and its arms,
+4. **Run-time control flow** (`termscript/flow.go`; done 2026-12-13). `WAIT … ELSE`, `WAIT FIRST` and its arms,
    `RECOVER` and the default order after it, `WATCH`, `WAIT MATCH …
    INTO`. The engine gains jumps within the flat list. Tests on the fake
    Terminal, including a recovery that fails, a watch met mid-wait, and
@@ -948,11 +948,113 @@ connection.
     SETUP run where it stands; in multitest, the other case chosen) each
     failed the tests expected. The EDT oracles and the milestone pass.
 
+- **Subtask 4, run-time control flow** (`termscript/flow.go`).
+  - A wait with `ELSE` is one statement, noted with its whole line, and
+    the ELSE's statements follow it in the flat list (its `orElse` span),
+    so `--expand` will show them. When the wait isn't met, the capture
+    says `# not met at line 12: "$ " not seen within 15 seconds, so its
+    ELSE runs`, no failure is recorded, and the ELSE's statements run.
+  - `WAIT FIRST … END WAIT` is a statement with its arms (a `choice`),
+    each `WHEN` a statement followed by its arm's, and END WAIT. The
+    chosen arm's WHEN is noted, then its statements; END WAIT isn't
+    noted. `Session.WaitFirst` is the Go form.
+  - `RECOVER … END RECOVER` stands like SETUP and runs, when a failure
+    ends a case, before the case's END is noted: `# 1 RECOVER` … `# 4
+    END RECOVER`, `# 8 END CASE B01 recovered`. If it fails, `# 8 END
+    CASE B01 failed` and the keyboard, as before, with "case B01 failed,
+    and so did the recovery" in the hand-over's lines.
+  - `WATCH "text" FAIL|STOP` (`Session.Watch`): the output is looked at
+    in every wait's loop, in SLEEP (which now takes the output while a
+    watch holds), and after each statement. A text seen is a failure of
+    the WATCH statement, `# FAILED at line 3: the watched text "FATAL BUG
+    CHECK" was seen`, noted where the text ended.
+  - `WAIT MATCH "re" INTO name`: the run's values (`values` in
+    notation.go) and the expander's `runVars`.
+  - The runner is now one loop, `run(lo, hi, mode)`, in flow.go; cases.go
+    keeps `runCase`, `runSetup`, and `afterFailure`. A mode (top, case,
+    recovery) says what a failure ends.
+  - Choices the decisions left open:
+    1. ELSE is taken by every WAIT (`WAIT`, `MATCH`, `SCREEN`, `INPUT`,
+       `QUIET`, `END`; SYNC in subtask 5), not by EXPECT, which doesn't
+       wait. Its statement is one statement or a procedure's call, not a
+       block; it may be another wait with its own ELSE. A word ELSE
+       outside a string, on any line not starting with it, is taken as
+       the ELSE, so any other statement with one is an error.
+    2. A wait isn't met at its timeout or when the session ends first;
+       either runs the ELSE (or WHEN TIMEOUT). A failure that isn't the
+       wait's own (a bad `<$n>`, the operator's stop, a watch) is a
+       failure as ever, and the ELSE doesn't run. A failure in the
+       ELSE's statements is a failure.
+    3. WAIT FIRST's text is the one that *begins* first in the output
+       after the mark; of two that begin together, the arm written
+       first. The mark moves past it, as WAIT's does. An arm is `WHEN
+       "text"` only (no `WHEN MATCH`; added when a script needs it).
+       At least one text arm, at most one `WHEN TIMEOUT` (anywhere), no
+       text twice, no empty text; the block starts with a WHEN; WHEN
+       stands only directly in a WAIT FIRST. With no WHEN TIMEOUT a
+       timeout is a failure; under SET FAILURE CONTINUE no arm runs and
+       the script goes on after END WAIT. A CASE can't be in a WAIT
+       FIRST (in the text or by a call). `WHEN` is reserved.
+    4. RECOVER is at most one, in the main script outside every block,
+       before the first CASE (as SETUP), and holds no CASE. It runs only
+       after a failure that ended a case (SET FAILURE STOP, or a watch's
+       FAIL); a case under SET FAILURE CONTINUE goes on to its end and
+       isn't recovered, and a failure outside a case follows SET FAILURE.
+       Any failure in it ends it, whatever SET FAILURE says. The failure
+       that ended the case still counts among the script's failures; a
+       recovered case didn't pass, so `--rerun` runs it.
+    5. A watch's text seen is a failure of the WATCH statement (its line
+       and label), not of the statement in progress, so the capture is
+       the same whether the text comes during one statement or the next.
+       It is noted where the text ended. A watch looks only at output
+       after the WATCH; the same text watched again replaces the first
+       (to change FAIL to STOP); a watch holds to the script's end (no
+       `WATCH OFF` until a script needs one). Checked before a wait's
+       own test, so a watched text in the same output as the awaited one
+       fails the wait. FAIL ends a case at once even under SET FAILURE
+       CONTINUE (the text means something has gone badly wrong); outside
+       a case it follows SET FAILURE. STOP ends the script wherever it
+       is, after noting the case's END as failed, with the keyboard handed
+       over first (`# the keyboard is handed to the operator before the
+       script stops`) and then `# the script stops, as the WATCH at line
+       1 says`. Output that comes while the operator has the keyboard
+       isn't watched.
+    6. `<$name>` is the match's first group, or the whole match when the
+       expression has no groups; `<$name.n>` is group n (1 to 9). Every
+       WAIT MATCH still sets `<$1>` to `<$9>`. An INTO name is the
+       script's, set at the run; the expander allows `<$name>` only on
+       a line after a WAIT MATCH with that INTO (in the expanded order),
+       and not when the name is a parameter or FOR variable there. A name
+       whose WAIT MATCH wasn't met (skipped, or an ELSE ran) is a failure
+       where it is used: `<$N> has no value: the WAIT MATCH whose INTO
+       names it has not been met`.
+  - Tests (`flow_test.go`, 10 functions, on the fake Terminal and the
+    echoing fake DCL): ELSE's listing (a statement, a call, a nested
+    ELSE, ELSE in a string) and its spans, and six errors; a met wait
+    and an unmet one with their capture, and a failure in an ELSE; the
+    race played both ways, each capture worked out; WHEN TIMEOUT, a
+    timeout with no arm under SET FAILURE CONTINUE; a recovery that
+    works, one that fails with no operator and with one, and `--rerun`
+    after a recovered case; 19 errors of WAIT FIRST, WHEN, and RECOVER;
+    a watch met mid-wait (the 10-second wait ends at once), recovered,
+    and FAIL under CONTINUE; STOP with and without an operator; a watch
+    outside a case under CONTINUE cutting a SLEEP short, and one found
+    after a statement under STOP; INTO's values, its run-time failures,
+    and nine errors (INTO and WATCH); and the operator's stop under a
+    watch. Every expected listing and capture was worked out before the
+    first run; two were wrong and were corrected: `WAIT ELSE KEY A`'s
+    error is the WAIT's alone (the line is split at ELSE first), and in
+    the STOP test the fake answers TYPE at once, so the check after TYPE
+    finds the text before the WAIT begins. Deliberate breaks (an ELSE
+    never run, RECOVER never run, no watch check in the wait loop) each
+    failed the tests expected. Five runs under `-race` pass; multitest
+    (the EDT oracles and the milestone) and cmd/govax pass.
+
 ## Where things stand
 
-- Part B is settled (2026-12-13). Subtasks 2 and 3 are done; next is
-  subtask 4, run-time control flow (RECOVER goes first in
-  `afterFailure`, before the keyboard). Subtask 6 owes the command
+- Part B is settled (2026-12-13). Subtasks 2, 3, and 4 are done; next
+  is subtask 5, `SYNC` and `TYPE FILE` (SYNC takes ELSE, as the waits
+  do: its row gets `orElse`). Subtask 6 owes the command
   line's `--case`, `--from`, and `--rerun` (over `Script.Select` and
   `PassedCases`) and the case counts on SCRIPTEND's line
   (`CaseCounts`). The author's own simh connection (Phase 177) shuts VMS down

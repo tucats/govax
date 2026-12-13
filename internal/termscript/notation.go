@@ -91,21 +91,36 @@ func (e *NotationError) Error() string { return e.Reason }
 // stands for. groups are the last WAIT MATCH's groups, groups[0] for
 // <$1>; a <$n> beyond them is an error.
 func DecodeString(s string, groups [][]byte) ([]byte, error) {
-	return decode(s, groups, false)
+	return decode(s, values{groups: groups}, false)
 }
 
 // CheckString reports whether s can be read by DecodeString, taking any
-// <$1> to <$9> as good: a script's strings are checked before the run,
-// when no WAIT MATCH has yet set a group.
+// <$1> to <$9>, and any <$name> or <$name.n>, as good: a script's strings
+// are checked before the run, when no WAIT MATCH has yet set a value.
 func CheckString(s string) error {
-	_, err := decode(s, nil, true)
+	_, err := decode(s, values{}, true)
 
 	return err
 }
 
-// decode is DecodeString and CheckString. With check, each <$n> is taken
-// as good and stands for nothing.
-func decode(s string, groups [][]byte, check bool) ([]byte, error) {
+// values are what a string's <$...> names stand for when it is read at
+// the run: the last WAIT MATCH's groups, and the matches kept by INTO,
+// each by its name in capitals, the whole match first (flow.go).
+type values struct {
+	groups [][]byte
+	named  map[string][][]byte
+}
+
+// A ref is a <$...> name: <$n> (name "", n from 1 to 9), <$name> (n 0),
+// or <$name.n>.
+type ref struct {
+	name string
+	n    int
+}
+
+// decode is DecodeString and CheckString. With check, each <$...> is
+// taken as good and stands for nothing.
+func decode(s string, v values, check bool) ([]byte, error) {
 	out := make([]byte, 0, len(s))
 
 	for i := 0; i < len(s); i++ {
@@ -123,20 +138,23 @@ func decode(s string, groups [][]byte, check bool) ([]byte, error) {
 
 		name := s[i+1 : i+1+end]
 
-		b, group, err := nameByte(name)
+		b, r, err := nameByte(name)
 		if err != nil {
 			return nil, &NotationError{Offset: i, Reason: err.Error()}
 		}
 
 		switch {
-		case group == 0:
+		case r == nil:
 			out = append(out, b)
 		case check:
-			// A group is checked only for its form before the run.
-		case group > len(groups):
-			return nil, &NotationError{Offset: i, Reason: fmt.Sprintf("<$%d> has no value, no WAIT MATCH has set it", group)}
+			// A value is checked only for its form before the run.
 		default:
-			out = append(out, groups[group-1]...)
+			text, err := v.lookup(*r)
+			if err != nil {
+				return nil, &NotationError{Offset: i, Reason: err.Error()}
+			}
+
+			out = append(out, text...)
 		}
 
 		i += end + 1
@@ -145,13 +163,71 @@ func decode(s string, groups [][]byte, check bool) ([]byte, error) {
 	return out, nil
 }
 
-// nameByte reads one name (what came between "<" and ">"). It returns
-// the byte it stands for, or, for <$1> to <$9>, the group's number.
-func nameByte(name string) (b byte, group int, err error) {
+// lookup finds what a <$...> name stands for. <$name> is the first group
+// of the match INTO kept, or the whole match when the expression has no
+// groups; <$name.n> is its nth group. A group that matched nothing stands
+// for nothing.
+func (v values) lookup(r ref) ([]byte, error) {
+	if r.name == "" {
+		if r.n > len(v.groups) {
+			return nil, fmt.Errorf("<$%d> has no value, no WAIT MATCH has set it", r.n)
+		}
+
+		return v.groups[r.n-1], nil
+	}
+
+	found, ok := v.named[r.name]
+	if !ok {
+		return nil, fmt.Errorf("<$%s> has no value: the WAIT MATCH whose INTO names it has not been met", r.name)
+	}
+
 	switch {
-	case len(name) == 2 && name[0] == '$' && name[1] >= '1' && name[1] <= '9':
-		// A WAIT MATCH group.
-		return 0, int(name[1] - '0'), nil
+	case r.n == 0 && len(found) > 1:
+		return found[1], nil
+	case r.n == 0:
+		return found[0], nil
+	case r.n < len(found):
+		return found[r.n], nil
+	}
+
+	return nil, fmt.Errorf("<$%s.%d> has no value: the expression INTO %s kept has %d group%s",
+		r.name, r.n, r.name, len(found)-1, plural(len(found)-1))
+}
+
+// readRef reads a <$...> name, without its "<$" and ">": a digit from 1
+// to 9, a name, or a name, a dot, and a digit from 1 to 9.
+func readRef(s string) (*ref, bool) {
+	if len(s) == 1 && s[0] >= '1' && s[0] <= '9' {
+		return &ref{n: int(s[0] - '0')}, true
+	}
+
+	base, n, dotted := strings.Cut(s, ".")
+	if !isName(base) {
+		return nil, false
+	}
+
+	r := &ref{name: strings.ToUpper(base)}
+
+	if dotted {
+		if len(n) != 1 || n[0] < '1' || n[0] > '9' {
+			return nil, false
+		}
+
+		r.n = int(n[0] - '0')
+	}
+
+	return r, true
+}
+
+// nameByte reads one name (what came between "<" and ">"). It returns
+// the byte it stands for, or, for a <$...> name, what it refers to.
+func nameByte(name string) (b byte, r *ref, err error) {
+	switch {
+	case len(name) >= 2 && name[0] == '$':
+		// A WAIT MATCH's group, or a match INTO kept.
+		if r, ok := readRef(name[1:]); ok {
+			return 0, r, nil
+		}
 
 	case len(name) == 2 && name[0] == '^':
 		// A control character as Ctrl/key: <^A> is 0x01, <^[> is ESC,
@@ -163,9 +239,9 @@ func nameByte(name string) (b byte, group int, err error) {
 
 		switch {
 		case c == '?':
-			return byteDEL, 0, nil
+			return byteDEL, nil, nil
 		case c >= '@' && c <= '_':
-			return c - '@', 0, nil
+			return c - '@', nil, nil
 		}
 
 	case len(name) == 3 && (name[0] == 'x' || name[0] == 'X'):
@@ -174,16 +250,16 @@ func nameByte(name string) (b byte, group int, err error) {
 		lo, ok2 := hexDigit(name[2])
 
 		if ok1 && ok2 {
-			return hi<<4 | lo, 0, nil
+			return hi<<4 | lo, nil, nil
 		}
 
 	default:
 		if v, ok := nameValues[strings.ToUpper(name)]; ok {
-			return v, 0, nil
+			return v, nil, nil
 		}
 	}
 
-	return 0, 0, fmt.Errorf("<%s> is not a name the notation knows", name)
+	return 0, nil, fmt.Errorf("<%s> is not a name the notation knows", name)
 }
 
 // hexDigit is the value of one hexadecimal digit, in either case.

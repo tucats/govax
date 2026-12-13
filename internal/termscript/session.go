@@ -179,6 +179,19 @@ type Session struct {
 	// (SET KEYNAMES EDT, edtkeys.go).
 	edtKeyNames bool
 
+	// The run-time control flow's state (flow.go): the matches WAIT
+	// MATCH's INTO has kept, by name; the watches; a watch whose text has
+	// been seen and not yet acted on (pending), and one whose failure has
+	// been recorded for the runner to act on (tripped); what runs when
+	// the wait in progress isn't met ("" when nothing does, and its
+	// failure is a failure); and the arm a WAIT FIRST chose.
+	vars      map[string][][]byte
+	watches   []*watch
+	pending   *watchHit
+	tripped   *watch
+	otherwise string
+	chosen    int
+
 	failures []Failure
 	stopped  bool
 
@@ -213,6 +226,7 @@ func NewSession(term Terminal, opts Options) *Session {
 		capOn:       true,
 		timeout:     DefaultTimeout,
 		failureStop: true,
+		vars:        map[string][][]byte{},
 	}
 
 	var w io.Writer = &s.text
@@ -333,19 +347,31 @@ func (s *Session) noteStatement(n int, describe func() string) {
 func (s *Session) fail(reason string) error {
 	f := Failure{Reason: reason}
 	if s.stmt != nil {
-		f.Line = s.stmt.Line
-
-		if l := stmtLabel(s.stmt); l != strconv.Itoa(f.Line) {
-			f.Label = l
-		}
+		f.Line, f.Label = stmtPlace(s.stmt)
 	}
 
+	return s.record(f, len(s.raw))
+}
+
+// stmtPlace is a statement's Line and, when its label isn't its line, its
+// Label, for a Failure.
+func stmtPlace(st *Statement) (line int, label string) {
+	if l := stmtLabel(st); l != strconv.Itoa(st.Line) {
+		label = l
+	}
+
+	return st.Line, label
+}
+
+// record records a failure, noting it in the capture after the output up
+// to raw[at], and returns it.
+func (s *Session) record(f Failure, at int) error {
 	s.failures = append(s.failures, f)
 
 	if f.Line != 0 {
-		s.event(fmt.Sprintf("FAILED at line %s: %s", f.where(), reason))
+		s.eventAt(at, fmt.Sprintf("FAILED at line %s: %s", f.where(), f.Reason))
 	} else {
-		s.event("FAILED: " + reason)
+		s.eventAt(at, "FAILED: "+f.Reason)
 	}
 
 	if s.opts.Operator != nil {
@@ -379,9 +405,10 @@ func (s *Session) stop() error {
 // the script.
 var errStopped = errors.New("stopped by the operator")
 
-// decode reads a string in the notation with the groups as they stand.
+// decode reads a string in the notation with the groups, and the matches
+// INTO kept, as they stand.
 func (s *Session) decode(text string) ([]byte, error) {
-	b, err := DecodeString(text, s.groups)
+	b, err := decode(text, values{groups: s.groups, named: s.vars}, false)
 	if err != nil {
 		return nil, s.fail(err.Error())
 	}
@@ -643,7 +670,7 @@ func (s *Session) wait(describe func() string, timeout time.Duration, done func(
 	failed := func(reason string) error {
 		s.noteStatement(len(s.raw), describe)
 
-		return s.fail(reason)
+		return s.unmet(reason)
 	}
 
 	timer := time.NewTimer(timeout)
@@ -655,6 +682,13 @@ func (s *Session) wait(describe func() string, timeout time.Duration, done func(
 	for {
 		changed := s.term.Changed()
 		s.Pump()
+
+		// A watched text seen ends the wait at once, met or not (flow.go).
+		if h := s.watchSeen(); h != nil {
+			s.noteStatement(h.at, describe)
+
+			return s.watchFailure()
+		}
 
 		if met() {
 			return nil
@@ -776,7 +810,7 @@ func (s *Session) WaitScreen(text string, row int, timeout time.Duration) error 
 	quoted := "\"" + EncodeString([]byte(text)) + "\""
 	err := s.wait(describe, timeout, func() bool { return s.onScreen(text, row) },
 		quoted+" not seen "+where, quoted+" not seen "+where+" before the session ended")
-	if err != nil && !s.stopped {
+	if err != nil && !s.stopped && !errors.Is(err, errUnmet) {
 		s.event(s.screen.Picture())
 	}
 
@@ -923,7 +957,7 @@ func (s *Session) Pause(text string) {
 // decoded, then shown by show. The statement's own line in the capture
 // already shows the text, so begin isn't called twice.
 func (s *Session) messageNotation(text string, show func(string)) error {
-	b, err := DecodeString(text, s.groups)
+	b, err := decode(text, values{groups: s.groups, named: s.vars}, false)
 	if err != nil {
 		s.begin(nil)
 
@@ -987,6 +1021,7 @@ func (s *Session) interact(text, handing string) (handed bool, err error) {
 				s.Pump()
 				s.mark = len(s.raw)
 				s.typedAt = len(s.raw)
+				s.skipWatches() // what came while the operator typed isn't watched
 				s.event("the operator handed the keyboard back")
 
 				return true, nil
@@ -1011,16 +1046,32 @@ func (s *Session) Sleep(d time.Duration) error {
 	return s.sleep(d)
 }
 
-// sleep waits for d, unless the operator stops the script.
+// sleep waits for d, unless the operator stops the script. While a WATCH
+// holds, the output is taken as it comes, and a watched text seen ends
+// the sleep as a failure (flow.go).
 func (s *Session) sleep(d time.Duration) error {
 	t := time.NewTimer(d)
 	defer t.Stop()
 
-	select {
-	case <-t.C:
-		return nil
-	case <-s.ctx.Done():
-		return s.stop()
+	var changed <-chan struct{}
+
+	for {
+		if len(s.watches) > 0 {
+			changed = s.term.Changed()
+			s.Pump()
+
+			if h := s.watchSeen(); h != nil {
+				return s.watchFailure()
+			}
+		}
+
+		select {
+		case <-t.C:
+			return nil
+		case <-s.ctx.Done():
+			return s.stop()
+		case <-changed: // nil, and so never ready, with no watch
+		}
 	}
 }
 

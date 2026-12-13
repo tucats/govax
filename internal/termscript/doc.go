@@ -165,8 +165,9 @@
 // Selection: ids and ranges, a first case, and the cases an earlier
 // capture records as passed) is noted as skipped and passed over. In a
 // case, a failure under SET FAILURE STOP ends the case: its END is noted
-// with the outcome, and afterFailure hands the keyboard to the operator
-// or, with no one at one, ends the script. Under SET FAILURE CONTINUE the
+// with the outcome, the script's RECOVER block having run first (below),
+// and if there is none, or it failed, afterFailure hands the keyboard to
+// the operator or, with no one at one, ends the script. Under SET FAILURE CONTINUE the
 // case goes on, and ends as failed. Outside a case, SETUP included, a
 // failure follows SET FAILURE as it always has. The Result lists every
 // case with its outcome, and the capture ends with their counts
@@ -178,4 +179,45 @@
 // --rerun. Under SET TRACE CALLS, a statement whose label has a dot (one
 // from a procedure) isn't noted, but its call, its failures, and the
 // cases' lines are.
+//
+// # Run-time control flow
+//
+// The constructs that decide at the run what happens next (flow.go,
+// Decisions 8 and 9) are laid out in the flat list too, so the list still
+// shows every statement that can run, and the runner (run) jumps over
+// what doesn't:
+//
+//   - A wait with ELSE (WAIT "$ " TIMEOUT 15 ELSE KEY CTRL/Z) is one
+//     statement, noted with its whole line, followed by the ELSE's
+//     statements: one statement, or a call and its procedure's. The
+//     statement's orElse span says where they end. The runner sets
+//     s.otherwise before the wait; a wait that isn't met (its timeout, or
+//     the session's end) then calls unmet, which notes "not met at line
+//     12: ..., so its ELSE runs" and returns errUnmet instead of
+//     recording a failure. Only the WAIT rows take ELSE (stmtDef.orElse).
+//   - WAIT FIRST is a block: its statement (with a choice, its arms),
+//     each WHEN's statement followed by its arm's statements, and END
+//     WAIT. WaitFirst finds the text that begins first after the mark;
+//     the runner runs that arm, its WHEN noted, and goes on after END
+//     WAIT. WHEN TIMEOUT runs when none is seen, as an ELSE would.
+//   - RECOVER, like SETUP, stands in the main script before the first
+//     case and is passed over where it stands. When a failure ends a case,
+//     runCase runs it before the case's END is noted: if it works, the
+//     case is recovered; any failure in it ends it, whatever SET FAILURE
+//     says, and the keyboard is next.
+//   - WATCH "text" FAIL|STOP adds a watch to the session. The output is
+//     looked at for the watches' texts in every wait's loop, in SLEEP, and
+//     after each statement (checkWatches); a text seen is a failure of
+//     the WATCH, noted where the text ended, and the runner acts on it
+//     (s.tripped): FAIL ends the case at once, or follows SET FAILURE
+//     outside one; STOP ends the script, the keyboard handed over first.
+//     What comes while the operator has the keyboard isn't watched.
+//   - WAIT MATCH "re" INTO name keeps the match in s.vars. The expander
+//     knows the names INTO has given so far (runVars), so subst leaves
+//     <$name> and <$name.n> for the run and refuses a name never set;
+//     the notation reads them (values, in notation.go).
+//
+// The runner's mode says what a failure ends: at the top, SET FAILURE
+// decides; in a case, it ends the case under SET FAILURE STOP; in
+// RECOVER, it always ends the recovery.
 package termscript

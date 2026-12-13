@@ -32,6 +32,8 @@ const (
 	argNumber                // a number of seconds (or milliseconds, for KEYDELAY): digits [. digits]
 	argCount                 // a whole number from 1 up: a row or a column
 	argKeys                  // one or more key names, each with an optional *n
+	argWord                  // one of the row's choices, a word: WATCH's FAIL or STOP
+	argName                  // a name (letters, digits, _, and $), for a qualifier: WAIT MATCH's INTO
 )
 
 // stmtDef is one row of the statement table.
@@ -40,6 +42,17 @@ type stmtDef struct {
 	args  []argKind          // the positional arguments, in order
 	quals map[string]argKind // the qualifier words allowed after them (TIMEOUT, ROW), each with its value
 	run   func(s *Session, st *Statement) error
+
+	// choices are the words an argWord argument may be, in capitals.
+	choices []string
+
+	// orElse says the statement may end with ELSE and a statement to run
+	// if it isn't met: the waits (flow.go).
+	orElse bool
+
+	// check, if set, checks a statement parseLine has read, for what its
+	// arguments' forms alone can't say.
+	check func(st *Statement) error
 }
 
 // statements is the statement table. Parse picks the row whose words
@@ -55,7 +68,7 @@ var statements = []*stmtDef{
 	{words: []string{"KEY"}, args: []argKind{argKeys}, run: func(s *Session, st *Statement) error {
 		return s.Key(st.Keys...)
 	}},
-	{words: []string{"WAIT"}, args: []argKind{argString}, quals: timeoutQual, run: func(s *Session, st *Statement) error {
+	{words: []string{"WAIT"}, args: []argKind{argString}, quals: timeoutQual, orElse: true, run: func(s *Session, st *Statement) error {
 		text, err := s.decode(st.Strings[0])
 		if err != nil {
 			return err
@@ -63,17 +76,20 @@ var statements = []*stmtDef{
 
 		return s.WaitFor(string(text), st.timeout(s))
 	}},
-	{words: []string{"WAIT", "MATCH"}, args: []argKind{argRegexp}, quals: timeoutQual, run: func(s *Session, st *Statement) error {
+	{words: []string{"WAIT", "MATCH"}, args: []argKind{argRegexp}, quals: matchQuals, orElse: true, run: func(s *Session, st *Statement) error {
 		expr, err := s.decode(st.Strings[0])
 		if err != nil {
 			return err
 		}
 
-		_, err = s.WaitMatch(string(expr), st.timeout(s))
+		found, err := s.WaitMatch(string(expr), st.timeout(s))
+		if err == nil && st.Names["INTO"] != "" {
+			s.vars[st.Names["INTO"]] = found
+		}
 
 		return err
 	}},
-	{words: []string{"WAIT", "SCREEN"}, args: []argKind{argString}, quals: screenWaitQuals, run: func(s *Session, st *Statement) error {
+	{words: []string{"WAIT", "SCREEN"}, args: []argKind{argString}, quals: screenWaitQuals, orElse: true, run: func(s *Session, st *Statement) error {
 		text, err := s.decode(st.Strings[0])
 		if err != nil {
 			return err
@@ -81,13 +97,13 @@ var statements = []*stmtDef{
 
 		return s.WaitScreen(string(text), st.row(), st.timeout(s))
 	}},
-	{words: []string{"WAIT", "INPUT"}, quals: timeoutQual, run: func(s *Session, st *Statement) error {
+	{words: []string{"WAIT", "INPUT"}, quals: timeoutQual, orElse: true, run: func(s *Session, st *Statement) error {
 		return s.WaitInput(st.timeout(s))
 	}},
-	{words: []string{"WAIT", "QUIET"}, args: []argKind{argNumber}, quals: timeoutQual, run: func(s *Session, st *Statement) error {
+	{words: []string{"WAIT", "QUIET"}, args: []argKind{argNumber}, quals: timeoutQual, orElse: true, run: func(s *Session, st *Statement) error {
 		return s.WaitQuiet(seconds(st.Numbers[0]), st.timeout(s))
 	}},
-	{words: []string{"WAIT", "END"}, quals: timeoutQual, run: func(s *Session, st *Statement) error {
+	{words: []string{"WAIT", "END"}, quals: timeoutQual, orElse: true, run: func(s *Session, st *Statement) error {
 		return s.WaitEnd(st.timeout(s))
 	}},
 	{words: []string{"EXPECT"}, args: []argKind{argString}, run: func(s *Session, st *Statement) error {
@@ -109,6 +125,17 @@ var statements = []*stmtDef{
 	{words: []string{"EXPECT", "CURSOR"}, args: []argKind{argCount, argCount}, run: func(s *Session, st *Statement) error {
 		return s.ExpectCursor(int(st.Numbers[0]), int(st.Numbers[1]))
 	}},
+	{words: []string{"WATCH"}, args: []argKind{argString, argWord}, choices: []string{"FAIL", "STOP"}, check: checkWatch,
+		run: func(s *Session, st *Statement) error {
+			text, err := s.decode(st.Strings[0])
+			if err != nil {
+				return err
+			}
+
+			s.Watch(string(text), st.Words[0] == "STOP")
+
+			return nil
+		}},
 	{words: []string{"SCREEN"}, run: func(s *Session, _ *Statement) error {
 		s.Screen()
 
@@ -204,6 +231,7 @@ var (
 	timeoutQual     = map[string]argKind{"TIMEOUT": argNumber}
 	rowQual         = map[string]argKind{"ROW": argCount}
 	screenWaitQuals = map[string]argKind{"TIMEOUT": argNumber, "ROW": argCount}
+	matchQuals      = map[string]argKind{"TIMEOUT": argNumber, "INTO": argName}
 )
 
 // errExit is EXIT's way of ending Run's loop; it isn't a failure.
@@ -227,9 +255,13 @@ type Statement struct {
 	Strings []string           // the string arguments, as written (in the notation, not yet decoded)
 	Numbers []float64          // the number and count arguments, in order
 	Keys    []KeyPress         // KEY's keys
+	Words   []string           // the word arguments, in capitals (WATCH's FAIL or STOP)
 	Quals   map[string]float64 // the qualifiers given, by name in capitals
+	Names   map[string]string  // the qualifiers whose value is a name (INTO), the name in capitals
 
-	span *span // for a CASE or SETUP line, or its END, the block (cases.go)
+	span   *span   // for a CASE, SETUP, or RECOVER line, or its END, the block (cases.go, flow.go)
+	orElse *span   // for a wait with ELSE, the ELSE's statements, which follow it (flow.go)
+	choice *choice // for a WAIT FIRST, its arms (flow.go)
 }
 
 // A KeyPress is one of KEY's words: a key's name and how many times it is
@@ -260,6 +292,7 @@ type Script struct {
 
 	cases    []*span // the CASE blocks, in order (cases.go)
 	setup    *span   // the SETUP block, or nil
+	recover  *span   // the RECOVER block, or nil (flow.go)
 	selected []bool  // which cases run, by index; nil for all (Select)
 }
 
@@ -394,10 +427,10 @@ func parseLine(line string) (*Statement, error) {
 		}
 
 		if len(rest) == 0 {
-			return nil, fmt.Errorf("%s needs %s", name, kindName(kind))
+			return nil, fmt.Errorf("%s needs %s", name, argWhat(def, kind))
 		}
 
-		if err := st.readArg(name, kind, rest[0]); err != nil {
+		if err := st.readArg(def, kind, rest[0]); err != nil {
 			return nil, err
 		}
 
@@ -420,6 +453,22 @@ func parseLine(line string) (*Statement, error) {
 			return nil, fmt.Errorf("%s needs %s", word, kindName(kind))
 		}
 
+		if kind == argName {
+			if !isName(rest[1].text) {
+				return nil, fmt.Errorf("%s needs a name, letters, digits, _, and $, not %q", word, rest[1].text)
+			}
+
+			if st.Names == nil {
+				st.Names = map[string]string{}
+			}
+
+			st.Quals[word] = 0 // so that a second one is caught as given twice
+			st.Names[word] = strings.ToUpper(rest[1].text)
+			rest = rest[2:]
+
+			continue
+		}
+
 		v, err := readNumber(rest[1].text, kind)
 		if err != nil {
 			return nil, fmt.Errorf("%s needs %s, not %q", word, kindName(kind), rest[1].text)
@@ -429,7 +478,23 @@ func parseLine(line string) (*Statement, error) {
 		rest = rest[2:]
 	}
 
+	if def.check != nil {
+		if err := def.check(st); err != nil {
+			return nil, err
+		}
+	}
+
 	return st, nil
+}
+
+// argWhat says what an argument of the kind is, for an error: an argWord
+// names the row's choices.
+func argWhat(def *stmtDef, kind argKind) string {
+	if kind == argWord {
+		return strings.Join(def.choices, " or ")
+	}
+
+	return kindName(kind)
 }
 
 // lookup finds the table's row whose words match the most leading words
@@ -528,8 +593,18 @@ func upperWords(toks []lexeme) []string {
 }
 
 // readArg reads one positional argument of the given kind.
-func (st *Statement) readArg(name string, kind argKind, tok lexeme) error {
+func (st *Statement) readArg(def *stmtDef, kind argKind, tok lexeme) error {
+	name := strings.Join(def.words, " ")
+
 	switch kind {
+	case argWord:
+		word := strings.ToUpper(tok.text)
+		if tok.string || !slices.Contains(def.choices, word) {
+			return fmt.Errorf("%s needs %s, not %s", name, argWhat(def, kind), describe(tok))
+		}
+
+		st.Words = append(st.Words, word)
+
 	case argString, argRegexp:
 		if !tok.string {
 			return fmt.Errorf("%s needs a string in quotes, not %q", name, tok.text)
@@ -542,7 +617,7 @@ func (st *Statement) readArg(name string, kind argKind, tok lexeme) error {
 		if kind == argRegexp {
 			// Checked with each <$n> standing for nothing, as it will
 			// stand for some text at the run.
-			expr, _ := decode(tok.text, nil, true)
+			expr, _ := decode(tok.text, values{}, true)
 			if _, err := regexp.Compile(string(expr)); err != nil {
 				return fmt.Errorf("the regular expression is not valid, %s", regexpReason(err))
 			}
@@ -631,6 +706,8 @@ func kindName(kind argKind) string {
 		return "a number"
 	case argCount:
 		return "a whole number from 1"
+	case argName:
+		return "a name"
 	default:
 		return "a key name"
 	}

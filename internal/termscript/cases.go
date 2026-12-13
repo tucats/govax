@@ -33,11 +33,12 @@ import (
 // A failure in a case ends the case, unless SET FAILURE CONTINUE holds,
 // when it is noted and the case goes on (the EDT probes' way, since a
 // wait that fails on VMS is often the finding). After a case ends early,
-// the keyboard is handed to the operator to put things right, and the
-// next case runs once they hand it back; with no one at a keyboard, the
-// script stops (Decision 8; subtask 4 puts the script's RECOVER block
-// first). A failure outside every case, SETUP's included, follows SET
-// FAILURE as it always has.
+// the script's RECOVER block runs (flow.go), and if it brings the session
+// back the case is recovered and the next one runs. If there is no
+// RECOVER, or it fails too, the keyboard is handed to the operator to put
+// things right, and the next case runs once they hand it back; with no
+// one at a keyboard, the script stops (Decision 8). A failure outside
+// every case, SETUP's included, follows SET FAILURE as it always has.
 
 // An Outcome is how a case ended.
 type Outcome string
@@ -116,6 +117,10 @@ func (x *expander) caseBlock(ln, end srcLine, header []lexeme, body []srcLine, s
 		return fail("a CASE can't be inside another (case %s, begun at line %s)", x.inCase.c.ID, x.inCase.c.Label)
 	case x.inSetup:
 		return fail("a CASE can't be inside SETUP")
+	case x.inRecover:
+		return fail("a CASE can't be inside RECOVER")
+	case x.inWait > 0:
+		return fail("a CASE can't be inside a WAIT FIRST")
 	}
 
 	if old := x.caseIDs[id]; old != nil {
@@ -357,55 +362,50 @@ func CaseCounts(cases []CaseResult) string {
 // --- Running ---
 
 // control is how a run of statements ended: on to the next statement,
-// the case ended by a failure, or the script ended.
+// the block (a case, or the recovery) ended by a failure, the script
+// ended, or the script to end for a WATCH ... STOP, the keyboard handed
+// over first. elseRuns is step's alone: the wait wasn't met, and its ELSE
+// runs (flow.go).
 type control int
 
 const (
 	goOn control = iota
 	endCase
 	endScript
+	stopScript
+	elseRuns
+)
+
+// mode is the kind of block statements run in, which decides what a
+// failure does.
+type mode int
+
+const (
+	atTop     mode = iota // outside every case, SETUP included: SET FAILURE decides
+	inCase                // in a case: under SET FAILURE STOP the case ends
+	inRecover             // in RECOVER: any failure ends the recovery
 )
 
 // runner carries out a Script's statements on a Session: Run's loop.
 type runner struct {
 	sc       *Script
 	s        *Session
-	setupRun bool // the SETUP block has run (or the script has none)
+	setupRun bool   // the SETUP block has run (or the script has none)
+	stopper  *watch // the WATCH ... STOP whose text was seen
 }
 
 // all runs the whole list.
 func (r *runner) all() {
-	sts := r.sc.Statements
-
-	for i := 0; i < len(sts); i++ {
-		st := sts[i]
-
-		switch st.def {
-		case setupDef:
-			// It runs before the first case that runs, if any does.
-			i = st.span.end
-
-			continue
-
-		case caseDef:
-			if r.runCase(st.span) == endScript {
-				return
-			}
-
-			i = st.span.end
-
-			continue
-		}
-
-		if r.step(st, false) != goOn {
-			return
-		}
+	if r.run(0, len(r.sc.Statements), atTop) == stopScript {
+		r.stopForWatch()
 	}
 }
 
-// step carries out one statement. In a case, a failure under SET FAILURE
-// STOP ends the case; outside one, it ends the script.
-func (r *runner) step(st *Statement, inCase bool) control {
+// step carries out one statement, then looks for a watched text, and says
+// what comes next. A watch's FAIL ends the case or the recovery at once;
+// outside them it follows SET FAILURE. Any other failure ends a recovery,
+// and, under SET FAILURE STOP, a case or (outside one) the script.
+func (r *runner) step(st *Statement, m mode) control {
 	s := r.s
 
 	if s.ctx.Err() != nil {
@@ -415,27 +415,51 @@ func (r *runner) step(st *Statement, inCase bool) control {
 	}
 
 	s.stmt = st
+	s.otherwise = ""
+
+	if st.orElse != nil {
+		s.otherwise = "its ELSE runs"
+	}
+
 	err := st.def.run(s, st)
+
+	if s.tripped == nil && !errors.Is(err, errExit) && !errors.Is(err, errStopped) {
+		if werr := s.checkWatches(); werr != nil {
+			err = werr
+		}
+	}
+
 	s.stmt = nil
+	s.otherwise = ""
+
+	if w := s.tripped; w != nil {
+		s.tripped = nil
+
+		switch {
+		case w.stop:
+			r.stopper = w
+
+			return stopScript
+		case m != atTop:
+			return endCase
+		case s.failureStop:
+			return endScript
+		}
+
+		return goOn
+	}
 
 	switch {
 	case errors.Is(err, errExit), errors.Is(err, errStopped):
 		return endScript
-	case err != nil && s.failureStop && inCase:
+	case errors.Is(err, errUnmet):
+		return elseRuns
+	case err != nil && m == inRecover:
+		return endCase
+	case err != nil && s.failureStop && m == inCase:
 		return endCase
 	case err != nil && s.failureStop:
 		return endScript
-	}
-
-	return goOn
-}
-
-// steps carries out the statements from index lo up to hi.
-func (r *runner) steps(lo, hi int, inCase bool) control {
-	for i := lo; i < hi; i++ {
-		if c := r.step(r.sc.Statements[i], inCase); c != goOn {
-			return c
-		}
 	}
 
 	return goOn
@@ -465,30 +489,41 @@ func (r *runner) runCase(sp *span) control {
 		r.setupRun = true
 
 		if c := r.runSetup(); c != goOn {
-			return endScript
+			return c
 		}
 	}
 
 	r.noteSpan(sts[sp.begin], "")
 
 	before := len(s.failures)
-	c := r.steps(sp.begin+1, sp.end, true)
+	c := r.run(sp.begin+1, sp.end, inCase)
 
 	result.Outcome = Passed
 	if len(s.failures) > before {
 		result.Outcome = Failed
 	}
 
-	r.noteSpan(sts[sp.end], " "+sp.c.ID+" "+string(result.Outcome))
-
-	switch c {
-	case endScript:
-		return endScript
-	case endCase:
-		return r.afterFailure(sp)
+	// A case a failure ended is recovered, if the script says how.
+	recovery := goOn
+	if c == endCase && r.sc.recover != nil {
+		recovery = r.runRecover()
+		if recovery == goOn {
+			result.Outcome = Recovered
+		}
 	}
 
-	return goOn
+	r.noteSpan(sts[sp.end], " "+sp.c.ID+" "+string(result.Outcome))
+
+	switch {
+	case c == endScript || c == stopScript:
+		return c
+	case c != endCase || result.Outcome == Recovered:
+		return goOn
+	case recovery == endScript || recovery == stopScript:
+		return recovery
+	}
+
+	return r.afterFailure(sp, r.sc.recover != nil)
 }
 
 // runSetup runs the SETUP block, if the script has one. A failure in it
@@ -503,7 +538,7 @@ func (r *runner) runSetup() control {
 
 	r.noteSpan(sts[sp.begin], "")
 
-	if c := r.steps(sp.begin+1, sp.end, false); c != goOn {
+	if c := r.run(sp.begin+1, sp.end, atTop); c != goOn {
 		return c
 	}
 
@@ -512,22 +547,27 @@ func (r *runner) runSetup() control {
 	return goOn
 }
 
-// afterFailure decides what follows a case a failure ended: the keyboard
-// handed to the operator, to put things right before the next case, or,
-// with no one at a keyboard, the end of the script.
-func (r *runner) afterFailure(sp *span) control {
+// afterFailure decides what follows a case a failure ended, when there is
+// no RECOVER block or it failed too (recoveryFailed): the keyboard handed
+// to the operator, to put things right before the next case, or, with no
+// one at a keyboard, the end of the script.
+func (r *runner) afterFailure(sp *span, recoveryFailed bool) control {
 	s := r.s
 
 	s.Pump()
 
-	handed, err := s.interact("case "+sp.c.ID+" failed - put things right for the next case",
-		"case "+sp.c.ID+" failed: the keyboard is handed to the operator")
+	what, with := "case "+sp.c.ID+" failed", " with"
+	if recoveryFailed {
+		what, with = what+", and so did the recovery", ", with"
+	}
+
+	handed, err := s.interact(what+" - put things right for the next case", what+": the keyboard is handed to the operator")
 
 	switch {
 	case err != nil:
 		return endScript
 	case !handed:
-		s.event("case " + sp.c.ID + " failed with no operator at a keyboard to put things right, so the script stops")
+		s.event(what + with + " no operator at a keyboard to put things right, so the script stops")
 
 		return endScript
 	}
