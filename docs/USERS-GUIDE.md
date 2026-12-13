@@ -4600,7 +4600,11 @@ APPEND [/NEW_VERSION] [/LOG] [/CONFIRM] [selection] input[,...] output
 Appends the records of the input files to the end of the output file.
 The output file must exist, unless you specify `/NEW_VERSION`, which
 creates it when a file is appended. The file selection qualifiers
-select which input files are appended.
+select which input files are appended. An input or the output may be a
+host file, named in quotation marks, whose lines are its records; a host
+file has the Stream_LF record format a copy of it would have, so APPEND
+of one to a variable-length file such as a procedure made with EDIT
+warns `%APPEND-W-INCOMPAT` and appends it.
 
 ```text
 $ APPEND/LOG A.TXT,B.TXT ALL.TXT

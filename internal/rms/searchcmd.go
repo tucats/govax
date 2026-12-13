@@ -45,6 +45,10 @@ func (s *Session) SearchFiles(specText string, sel FileSelection, visit func(Sea
 // ReadSelectedFiles is SearchFiles with question making /CONFIRM's
 // question about each file from its name: APPEND's names the output too.
 func (s *Session) ReadSelectedFiles(specText string, sel FileSelection, question func(name string) string, visit func(SearchedFile) error) error {
+	if loc, ok := s.selectedHostFile(specText); ok {
+		return s.readSelectedHostFile(loc, specText, sel, question, visit)
+	}
+
 	return s.firstSpec(specText, func(vol *volume.Volume, r resolvedSpec) error {
 		matches, err := s.globChecked(vol, r.Spec)
 		if err != nil {
@@ -88,6 +92,58 @@ func (s *Session) ReadSelectedFiles(specText string, sel FileSelection, question
 
 		return nil
 	})
+}
+
+// hostRecordFormat is a host text file's record format as APPEND and
+// SEARCH see it: Stream_LF, what COPY gives a file it copies from the
+// host, so that a host file and its copy are alike to APPEND.
+const hostRecordFormat = uint8(ondisk.RecordFormatStreamLF)
+
+// selectedHostFile is the host file specText names, when it names one
+// with no wildcard: a host path ("/" or "\" in it, or /HOST's side), or
+// any name when the default directory is on the host. A wildcard is left
+// to the volume's search, as before.
+func (s *Session) selectedHostFile(specText string) (FileLocation, bool) {
+	if strings.ContainsAny(specText, "*%") {
+		return FileLocation{}, false
+	}
+
+	loc, err := s.Locate(specText, false)
+	if err != nil || !loc.Host {
+		return FileLocation{}, false
+	}
+
+	return loc, true
+}
+
+// readSelectedHostFile is ReadSelectedFiles for one host file, loc: its
+// lines as a sequential file's records, its name in double quotes. Its
+// record format is Stream_LF with no record attributes, as COPY makes a
+// file it copies from the host (hostRecordFormat). The file selection qualifiers see it as
+// HostSelectFile does, and one they leave out is a file left out, as a
+// volume's is.
+func (s *Session) readSelectedHostFile(loc FileLocation, specText string, sel FileSelection, question func(name string) string, visit func(SearchedFile) error) error {
+	if s.hostSelected(loc.Name, sel) != nil {
+		return &NotFoundError{Spec: specText, LeftOut: true}
+	}
+
+	name := QuoteHost(loc.Name)
+	if !sel.Confirm.Confirm(question(name)) {
+		return nil
+	}
+
+	records, _, err := s.ReadRecordFile(loc, TextRecords)
+	if err != nil {
+		return err
+	}
+
+	if err := visit(SearchedFile{Name: name, Records: records, Format: hostRecordFormat}); err != nil {
+		return err
+	}
+
+	sel.Confirm.acted(name)
+
+	return nil
 }
 
 // searchRecords reads the file m's records: each record's data, an
@@ -157,6 +213,15 @@ func (s *Session) searchRecords(vol *volume.Volume, r resolvedSpec, m filespec.M
 // for APPEND's output; ok is false when there is none the process may
 // read.
 func (s *Session) RecordFormatOf(specText string) (format, attributes uint8, ok bool) {
+	// A host file is a text file, as readSelectedHostFile reads one.
+	if loc, host := s.selectedHostFile(specText); host {
+		if _, err := s.HostStat(loc.Name); err != nil {
+			return 0, 0, false
+		}
+
+		return hostRecordFormat, 0, true
+	}
+
 	_ = s.firstSpec(specText, func(vol *volume.Volume, r resolvedSpec) error {
 		matches, err := s.globChecked(vol, r.Spec)
 		if err != nil || len(matches) == 0 {

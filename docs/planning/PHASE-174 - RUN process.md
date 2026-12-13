@@ -1189,6 +1189,18 @@ These were the plan until the probe answered A.6. Subtask 3
     `Options.BootFiles` writes the volume's files before STARTUP.COM
     runs.
 
+  - A dry run of the checklist (C at a single-user console, A's boot)
+    found two things. The seeded SYSTARTUP_VMS.COM ends with `$ exit`,
+    so A.1 says to add the RUN before it. And APPEND of a host file
+    was OPENIN over RMS$_FNF, whatever the output: rms's
+    `ReadSelectedFiles`, under APPEND and SEARCH, looked only on
+    volumes. A host path without a wildcard is now read as a text
+    file, Stream_LF as COPY makes its copy (`RecordFormatOf` says so of
+    a host output too); APPEND/NEW_VERSION to or from the host copies
+    with the host's side given, and names a host output in quotes as
+    typed. `dclcmd`'s `TestAppendHostFiles`; USERS-GUIDE.md's APPEND
+    says so.
+
 #### The author's checklist
 
 Each part runs on a profile of its own, `run174`, so the default
@@ -1210,7 +1222,8 @@ expected.
    $ goto loop
    ```
 
-   Then `EDIT SYS$MANAGER:SYSTARTUP_VMS.COM` and add at its end:
+   Then `EDIT SYS$MANAGER:SYSTARTUP_VMS.COM` and add, before its last
+   line, `$ exit`:
 
    ```text
    $ run/detached/process_name=SERVER -

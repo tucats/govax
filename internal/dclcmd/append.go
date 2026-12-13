@@ -3,6 +3,7 @@ package dclcmd
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -25,7 +26,8 @@ import (
 // attributes), CREATED and COPIED with /LOG. An input whose record
 // format or attributes differ from the output's is INCOMPAT, and is
 // appended. An input not there is OPENIN, and ends the command, each
-// input after it NOTCOPIED.
+// input after it NOTCOPIED. An input or output may be a host file, a
+// text file to APPEND, named in double quotes (rms's ReadSelectedFiles).
 
 // AppendOptions are APPEND's parameters and qualifiers.
 type AppendOptions struct {
@@ -67,6 +69,13 @@ func (c *Context) Append(o AppendOptions) error {
 		outFmt, outRat uint8
 		worst          error
 	)
+
+	// A host output is named by its path in double quotes, as it was
+	// typed, not expanded as a VMS name (docs/planning/PHASE-157 -
+	// normalized messages.md, D.3).
+	if path := strings.Trim(o.Output, `"`); c.ContainerSession.HostPath(path) {
+		outName = rms.QuoteHost(path)
+	}
 
 	// openExisting opens the output for appending; made is false when
 	// it isn't there.
@@ -196,7 +205,12 @@ func (c *Context) Append(o AppendOptions) error {
 // "%APPEND-I-CREATED, out;1 created" and "%APPEND-S-COPIED, in copied to
 // out;1 (n blocks)", as VMS 7.1 said them (C.8, A02).
 func (c *Context) appendCreate(o AppendOptions, f rms.SearchedFile, outName *string, open func() (bool, error)) error {
-	results, err := c.ContainerSession.Copy(f.Name, false, o.Output, false, rms.CopyOptions{})
+	// A host file's name, input's or output's, is a path in double
+	// quotes, which COPY takes without them, told it is the host's.
+	in, out := strings.Trim(f.Name, `"`), strings.Trim(o.Output, `"`)
+	s := c.ContainerSession
+
+	results, err := s.Copy(in, s.HostPath(in), out, s.HostPath(out), rms.CopyOptions{})
 	if err != nil || len(results) == 0 {
 		cond := c.ContainerSession.Condition(&rms.NotFoundError{Spec: o.Output}, o.Output, "", false)
 
@@ -205,12 +219,20 @@ func (c *Context) appendCreate(o AppendOptions, f rms.SearchedFile, outName *str
 
 	r := results[0]
 
-	if o.Log {
-		c.Printf("%%APPEND-I-CREATED, %s created\n", r.FullDest)
-		c.Printf("%%APPEND-S-COPIED, %s copied to %s (%d block%s)\n", f.Name, r.FullDest, r.Blocks, plural(r.Blocks))
+	// A copy to or from the host has no volume names nor blocks: its
+	// output is named as COPY names it, and COPIED counts nothing, as
+	// COPY/LOG's of a host file doesn't.
+	dest, blocks := r.FullDest, fmt.Sprintf(" (%d block%s)", r.Blocks, plural(r.Blocks))
+	if dest == "" {
+		dest, blocks = r.ShownDest(), ""
 	}
 
-	*outName = r.FullDest
+	if o.Log {
+		c.Printf("%%APPEND-I-CREATED, %s created\n", dest)
+		c.Printf("%%APPEND-S-COPIED, %s copied to %s%s\n", f.Name, dest, blocks)
+	}
+
+	*outName = dest
 
 	if _, err := open(); err != nil {
 		return err
