@@ -394,7 +394,7 @@ KEY PF1 KP5 PF3
 WAIT QUIET 1
 SCREEN
 KEY CTRL/Z
-WAIT "<CR>*"
+WAIT "<LF>*"
 TYPE "QUIT"
 WAIT "<NUL>$ "
 
@@ -432,7 +432,7 @@ KEY KP0
 WAIT QUIET 1
 SCREEN
 KEY CTRL/Z
-WAIT "<CR>*"
+WAIT "<LF>*"
 TYPE "QUIT"
 WAIT "<NUL>$ "
 
@@ -594,4 +594,46 @@ KEY RETURN
 WAIT QUIET 1
 SCREEN
 TYPE "QUIT"
+WAIT "<NUL>$ "
+
+NOTE "CASE P11 form feeds written to a /NOFORM terminal, which the driver makes line feeds; not EDT's (TYPE of PRINT's file, the milestone's L01)"
+TYPE "$ FF = "" """
+WAIT "<NUL>$ "
+TYPE "$ FF[0,8] = 12"
+WAIT "<NUL>$ "
+TYPE "$ OPEN/WRITE F FF.TXT"
+WAIT "<NUL>$ "
+TYPE "$ WRITE F ""A"""
+WAIT "<NUL>$ "
+TYPE "$ WRITE F FF"
+WAIT "<NUL>$ "
+TYPE "$ WRITE F ""B"""
+WAIT "<NUL>$ "
+TYPE "$ WRITE F FF+""C"""
+WAIT "<NUL>$ "
+TYPE "$ WRITE F FF"
+WAIT "<NUL>$ "
+TYPE "$ WRITE F FF"
+WAIT "<NUL>$ "
+TYPE "$ WRITE F ""D"""
+WAIT "<NUL>$ "
+TYPE "$ CLOSE F"
+WAIT "<NUL>$ "
+TYPE "TYPE FF.TXT"
+WAIT "<NUL>$ "
+TYPE "TYPE FF.TXT"
+WAIT "<NUL>$ "
+TYPE "WRITE SYS$OUTPUT FF"
+WAIT "<NUL>$ "
+TYPE "WRITE SYS$OUTPUT ""X"",FF,""Y"""
+WAIT "<NUL>$ "
+TYPE "SET TERMINAL/PAGE=10"
+WAIT "<NUL>$ "
+TYPE "TYPE FF.TXT"
+WAIT "<NUL>$ "
+TYPE "SET TERMINAL/PAGE=24/FORM"
+WAIT "<NUL>$ "
+TYPE "TYPE FF.TXT"
+WAIT "<NUL>$ "
+TYPE "SET TERMINAL/NOFORM"
 WAIT "<NUL>$ "

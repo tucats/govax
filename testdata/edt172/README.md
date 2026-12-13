@@ -8,7 +8,8 @@ that the earlier probes left unconfirmed (its Part A.4).
 | ---- | ------------- |
 | `edt172.script` | The milestone: S01 and S02 set up the terminal, the directory, and SORT.FOR, a FORTRAN source file of 44 lines with a form feed at line 26; K01 edits it in keypad mode at 24 × 80 with every keypad function, GOLD repeat counts, a select range cut and pasted, FIND and FNDNXT, SUBS, a key defined with Ctrl/K, a line mode command through GOLD COMMAND, and EXIT, taking a picture of the screen after each key or group of keys; L01 edits it again in line mode with every line mode command but HELP and CHANGE (whose text and screen the other probes hold) |
 | `edt172s.script` | K01's keys at 132 × 50 and at 100 × 30, with `EXPECT SCREEN` and `EXPECT CURSOR` lines worked out by hand from Phase 169's scaling rules (its Decision 12). For govax only: the simh VAX's terminal is 80 × 24 |
-| `edt172p.script` | The probe of the unconfirmed rules: one case for each group that Part A.4 lists |
+| `edt172p.script` | The probe of the unconfirmed rules: one case for each group that Part A.4 lists, P11 (form feeds at a /NOFORM terminal) added after the milestone's run showed VMS's driver making a form feed line feeds |
+| `vax/edt172.capture` | The milestone's run on the simh VAX (VMS 7.1, EDT V3.12), 2026-12-12. Its one failed wait, at line 367, is the script's: after Ctrl/Z VMS's `*` comes after a LF, not a CR; the script now waits for `<LF>*` |
 
 The captures go in `vax/` once the author has run the scripts on the
 simh VAX: `edt172.capture` and `edt172p.capture`.

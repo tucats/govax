@@ -94,7 +94,7 @@ func TestEDT172Milestone(t *testing.T) {
 	}
 
 	edt172Compare(t, string(vax), edt166Parts(r.Capture)["edt172"], dump, edt172Cases{
-		text: edt172Text, theirs: edt172Theirs, pictures: edt172PicturesTheirs,
+		text: edt172Text, theirs: edt172Theirs, pictures: edt172PicturesTheirs, formFeeds: true,
 	})
 }
 
@@ -105,6 +105,10 @@ type edt172Cases struct {
 	text     map[string]bool
 	theirs   map[string]string
 	pictures map[string]map[int]string
+
+	// formFeeds takes the form feeds out of govax's text before it is
+	// compared (edt172FormFeeds).
+	formFeeds bool
 }
 
 // edt172Typed is what DCL's TYPE of name wrote in the capture: the lines
@@ -170,9 +174,17 @@ func edt172Compare(t *testing.T, vax, govax, dump string, c edt172Cases) {
 		differing[key] = true
 	}
 
+	formFeeds := 0
+
 	for _, id := range order {
 		if c.text[id] {
 			w, g := o.skipped("*", wantText[id]), o.skipped("*", gotText[id])
+			if c.formFeeds {
+				var n int
+				g, n = edt172FormFeeds(g)
+				formFeeds += n
+			}
+
 			diff := edt166Compare(w, g)
 
 			if diff != "" && dump != "" {
@@ -214,6 +226,31 @@ func edt172Compare(t *testing.T, vax, govax, dump string, c edt172Cases) {
 
 	staleText(t, c.theirs, differing)
 	stalePictures(t, c.pictures, pictures)
+
+	if c.formFeeds && formFeeds == 0 {
+		t.Error("no form feed of govax's left to take out: the driver now makes them line feeds, so formFeeds can go")
+	}
+}
+
+// edt172FormFeeds is govax's steps with each form feed taken out of
+// their output, and how many there were. VMS's terminal driver writes a
+// form feed to a /NOFORM terminal (a VT100's default) as line feeds, by
+// a rule the probe's P11 is to settle; govax's sends the form feed. The
+// milestone's L01 types PRINT's file, which begins with one, so L01's
+// text is compared without them until the driver follows VMS. Not EDT's:
+// the files are the same.
+func edt172FormFeeds(steps []edt166Step) ([]edt166Step, int) {
+	out := make([]edt166Step, len(steps))
+	n := 0
+
+	for i, st := range steps {
+		n += strings.Count(st.output, "\f")
+		st.output = strings.ReplaceAll(st.output, "\f\n", "")
+		st.output = strings.ReplaceAll(st.output, "\f", "")
+		out[i] = st
+	}
+
+	return out, n
 }
 
 // edt172HelpMask is a case's pictures with the keypad diagram's text in
@@ -424,7 +461,7 @@ func TestEDT172Sizes(t *testing.T) {
 // The probe's cases held by their text: those at DCL and line mode
 // (P01's hardcopy change mode included); the rest are on the screen.
 var edt172pText = map[string]bool{
-	"S01": true, "P01": true, "P02": true, "P03": true, "P04": true, "P09": true,
+	"S01": true, "P01": true, "P02": true, "P03": true, "P04": true, "P09": true, "P11": true,
 }
 
 // edt172pTheirs and edt172pPicturesTheirs are the probe's cases that
@@ -437,7 +474,7 @@ var (
 // TestEDT172Probe types the probe of the unconfirmed rules
 // (testdata/edt172/edt172p.script, the phase doc's Part A.4) at govax.
 // Once vax/edt172p.capture is there, it holds each case to VMS: S01,
-// P01 to P04, and P09 by their text, the others by their pictures.
+// P01 to P04, P09, and P11 by their text, the others by their pictures.
 func TestEDT172Probe(t *testing.T) {
 	if testproc.Isolate(t) {
 		return

@@ -113,6 +113,11 @@ takes these unconfirmed rules, each a case:
   macro (171); CHANGE in a macro (171).
 - P10: Ctrl/C at an empty key read and with a line typed, on the screen
   (169's Cancel notice).
+- P11 (added after the milestone's run, subtask 10): form feeds written to
+  a /NOFORM terminal, at a page of 24 and of 10 and under /FORM: how many
+  line feeds VMS's terminal driver writes for each, alone in a record, at
+  a record's start, two in a row, and inside a written line. Not EDT's:
+  the milestone's L01 showed it (TYPE of PRINT's file).
 
 The answers are folded in by subtask 10: a rule VMS shows differently is
 fixed, a rule it confirms comes off DEVIATIONS.md.
@@ -214,7 +219,10 @@ entries; SET PROMPT's strings used; the milestone's scripts written and
 run at govax; the probe of the unconfirmed rules written and run at
 govax; milestones 4 and 5 held by tests; EDT the default editor;
 USERS-GUIDE.md's chapter 13, "The EDT editor"; the developers'
-documents. Subtask 10 is next, and needs the author's runs. Subtasks 10 and 11 need the author: two
+documents. Subtask 10 is under way: the milestone's run on the simh VAX is
+folded in (K01's 66 pictures, S01, S02, and L01 all VMS's but for the
+terminal driver's form feed); the probe's run, with P11 added for the
+form feed, is next. Subtasks 10 and 11 need the author: two
 runs on the simh VAX, and the hands-on check.
 
 ## Progress log
@@ -357,3 +365,23 @@ runs on the simh VAX, and the hands-on check.
   Phases 168 to 172 (172 in progress). CLAUDE.md: the phase's status,
   the milestone's tests in `internal/edt`'s entry, and EDT in
   USERS-GUIDE.md's description.
+- Subtask 10, the milestone's run: the author ran `edt172.script` on the
+  simh VAX (VMS 7.1, EDT V3.12), `testdata/edt172/vax/edt172.capture`.
+  `TestEDT172Milestone` holds govax to it, and every case is VMS's: the
+  66 pictures of K01, the keypad session (the HELP key's diagram masked,
+  its text govax's own), with no picture listed as differing, and S01,
+  S02, and L01 by their text. One difference, not EDT's: L01's `TYPE
+  SORT.LIS`, PRINT's file, which begins with a form feed. VMS's terminal
+  driver wrote it to the /NOFORM VT100 as line feeds (the DCL Dictionary's
+  SET TERMINAL /[NO]FORM: "translated into multiple line feeds"), where
+  govax's driver sends the form feed. How many line feeds isn't in the
+  manuals, and the one sample can't settle it, so the probe gets P11
+  (form feeds alone, at a record's start, two in a row, inside a line, at
+  pages of 24 and 10, and under /FORM), and until its run L01's text is
+  compared with govax's form feeds taken out (`edt172FormFeeds`, which
+  fails once there are none to take out). DEVIATIONS.md lists it. The
+  run also showed a wait of the script's own that was wrong: after
+  Ctrl/Z, VMS's line mode prompt comes as LF and `*` with no CR (Phase
+  170's known difference), so `WAIT "<CR>*"` timed out after 20 seconds
+  and the script went on; that wait is now `WAIT "<LF>*"`, in
+  `edt172p.script`'s two as well, before its run.

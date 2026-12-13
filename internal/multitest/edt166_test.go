@@ -72,10 +72,10 @@ func checkEDTKeys(t *testing.T, r *termscript.Result) {
 	out := decodeCapture(t, r.Capture)
 
 	for _, want := range []string{
-		" Cancel ",                             // the driver's echo of a Ctrl/C EDT takes
-		" Interrupt ",                          // and of a Ctrl/Y
-		"\"IMAGNAME\"),,,\"NAME\")\r\nEDT\r\n", // the image at the Ctrl/Y level
-		"$STATUS == \"%X00000001\"",            // after STOP at the Ctrl/Y level
+		" Cancel ",                                 // the driver's echo of a Ctrl/C EDT takes
+		" Interrupt ",                              // and of a Ctrl/Y
+		"\"IMAGNAME\"),,,\"NAME\")\r\nEDT\r\n",     // the image at the Ctrl/Y level
+		"$STATUS == \"%X00000001\"",                // after STOP at the Ctrl/Y level
 		"FROB\r\n\r ^\r\nUnrecognized command\r\n", // EDT's answer
 		"CONTINUE\r\n\r[EOB]\r\n\r*",               // CONTINUE: an empty line, nothing said
 	} {
