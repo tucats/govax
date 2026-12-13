@@ -495,9 +495,36 @@ subtask 3 changes them here and says so.
   came from, and moves the named items to `jpiItemsByName` if it can
   be used.
 
+- The author's first run (2026-12-12) stopped in R05 (SYS$BATCH wasn't
+  started, and stopping the script to start it cut that case short),
+  then **crashed VMS** in R07: `RUN/DETACHED/PROCESS_NAME=D07P
+  /PRIORITY=32 DETINFO` bug-checked the system (`INVEXCEPTN, Exception
+  while above ASTDEL or on interrupt stack`, current image
+  `SYS$SYSTEM:RUNDET.EXE`). Its log is kept as
+  `testdata/run174/vax/run174-crash.raw`. Three findings, for subtask 3:
+  - VMS 7.1's RUN (Process) is an image, **RUNDET.EXE**, which DCL runs
+    in the creator's process (it was the current image in the crash). A
+    priority above 31 reaches `$CREPRC` unchecked, and VMS 7.1 VAX
+    crashes on it. govax won't copy the crash: the decision on what
+    govax does instead (refuse the value, or take its low five bits as
+    `$CREPRC` does now) is subtask 3's, unconfirmed either way.
+  - `$STATUS` after every RUN in R01 to R07 was `%X7FFEC964`, after a
+    success and after a failure alike. That looks like a P1 address,
+    not a condition value. RUNDET.EXE seems to leave `$STATUS` as it
+    finds it or as garbage, which the rerun will show again.
+  - RUN/DETACHED of an image that isn't there is refused before any
+    process is made: `%RUN-F-PARSEFAIL, error parsing NOSUCH`. A
+    16-character name is `%RUN-F-CREPRC` with `-SYSTEM-F-IVLOGNAM`.
+    A detached process has MODE 0 (OTHER), owner 0, and no terminal. A
+    RUN subprocess has MODE 3 and its creator as owner. LIB$PUT_OUTPUT
+    succeeded in both with no `/OUTPUT`.
+  The case is gone from the script (the generator says why), the
+  exchange volume was rebuilt, and the probe is to be run again from
+  the start with SYS$BATCH started first.
+
 ## Where things stand
 
-- The probe waits for the author's run on the simh VAX (subtask 2).
+- The probe waits for the author's second run on the simh VAX (subtask 2).
   Its answers come next (subtask 3); implementation starts after.
 - `$GETJPI`'s JPI$_STS, STS2, and MAXDETACH under govax (the progress
   log, 2026-12-12), for subtask 5.

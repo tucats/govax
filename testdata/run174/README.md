@@ -40,6 +40,7 @@ new process:
 | `exchange.cmd` | The govax console script that builds the exchange volume |
 | `copyout.cmd` | The govax console script that brings the files back |
 | `vax/run174.raw` | VMS's bytes, the log of the run (once run) |
+| `vax/run174-crash.raw` | The first run's log, to case R07, where `RUN/DETACHED/PRIORITY=32` bug-checked VMS 7.1 (INVEXCEPTN in RUNDET.EXE); the case is no longer in the script |
 | `vax/files/` | The reports, TICK's files, and the logs, from the exchange volume (once run) |
 
 ## The log
@@ -82,6 +83,8 @@ On the Mac, from the repository root:
         mkdir -p testdata/run174/vax/files
 
    It writes `testdata/disks/run174-exchange.dsk` (local only, gitignored).
+   The driver appends to its log, so move an earlier
+   `vax/run174.raw` aside before running again.
 
 2. Start simh as you always do, but behind the driver, with this probe's
    script and log, in the same Terminal window:

@@ -152,10 +152,11 @@ status(f"RUN/DETACHED/PROCESS_NAME=D06B/OUTPUT={o64} DETINFO")
 sleep(4)
 do("DIRECTORY D06*.TXT")
 
-case("R07", "RUN's errors: no image, a long name, a priority, a UIC, a wildcard, /DEBUG, a mailbox")
+case("R07", "RUN's errors: no image, a long name, a UIC, a wildcard, /DEBUG, a mailbox")
 status("RUN/DETACHED/PROCESS_NAME=D07 NOSUCH")
 status("RUN/DETACHED/PROCESS_NAME=ABCDEFGHIJKLMNOP DETINFO")
-status("RUN/DETACHED/PROCESS_NAME=D07P/PRIORITY=32 DETINFO")
+# No /PRIORITY=32 here: VMS 7.1 passed it on and bug-checked
+# (INVEXCEPTN in RUNDET.EXE, vax/run174-crash.raw).
 status("RUN/DETACHED/PROCESS_NAME=D07U/UIC=[1,2,3] DETINFO")
 status("RUN/DETACHED/PROCESS_NAME=D07W DET*")
 status("RUN/DETACHED/PROCESS_NAME=D07D/DEBUG DETINFO")
