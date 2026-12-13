@@ -1,0 +1,4 @@
+TICK X04 call 1 at 22:23:13.62
+TICK X04 call 2 at 22:23:16.62
+TICK X04 call 3 at 22:23:19.62
+TICK X04 exit handler status 00000001 count 3

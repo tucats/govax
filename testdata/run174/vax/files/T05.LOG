@@ -1,0 +1,63 @@
+LOGIN174 START
+F$MODE OTHER
+MODE OTHER JOBTYPE 0
+USER TESTER       UIC [PROT93,TESTER] NAME T05
+OWNER  MASTER 00000143 TT []
+PRIB 4 AUTHPRI 4
+CURPRIV TMPMBX,NETMBX
+AUTHPRIV TMPMBX,NETMBX
+BYTLM 32256 FILLM 300 PRCLM 2 PGFLQUOTA 32768 ENQLM 200 TQLM 40
+ASTLM 40 BIOLM 40 DIOLM 40 WSQUOTA 1024 WSEXTENT 16400 DFWSCNT 512 CPULIM 0
+MAXDETACH 2 MAXJOBS 0
+VERIFY FALSE INTERACTIVE FALSE CAPTIVE FALSE
+DEFAULT SYS$SYSDEVICE:[TESTER]
+LNM SYS$INPUT LNM$PROCESS_TABLE EXECUTIVE "_SIMVAX$DUA1:"
+LNM SYS$OUTPUT LNM$PROCESS_TABLE SUPERVISOR "_SIMVAX$DUA1:"
+LNM SYS$ERROR LNM$PROCESS_TABLE EXECUTIVE "_SIMVAX$DUA1:"
+LNM SYS$COMMAND LNM$PROCESS_TABLE EXECUTIVE "_SIMVAX$DUA1:"
+LNM TT LNM$PROCESS_TABLE EXECUTIVE "RUN174_DIR:LOGIN174.COM"
+LNM SYS$DISK LNM$PROCESS_TABLE EXECUTIVE "SYS$SYSDEVICE:"
+LNM SYS$LOGIN LNM$JOB_81C58600 EXECUTIVE "SYS$SYSDEVICE:[TESTER]"
+LNM SYS$LOGIN_DEVICE LNM$JOB_81C58600 EXECUTIVE "SYS$SYSDEVICE:"
+LNM SYS$SCRATCH LNM$JOB_81C58600 EXECUTIVE "SYS$SYSDEVICE:[TESTER]"
+
+12-DEC-2026 22:24:45.58   User: TESTER           Process ID:   00000143
+                          Node: SIMVAX           Process name: "T05"
+
+Process Quotas:
+ Account name:         
+ CPU limit:                      Infinite  Direct I/O limit:        40
+ Buffered I/O byte count quota:     32256  Buffered I/O limit:      40
+ Timer queue entry quota:              39  Open file quota:        298
+ Paging file quota:                 31278  Subprocess quota:         2
+ Default page fault cluster:           16  AST quota:               39
+ Enqueue quota:                       200  Shared file limit:        0
+ Max detached processes:                2  Max active jobs:          0
+  $RESTART == "FALSE"
+  $SEVERITY == "1"
+  $STATUS == "%X10000001"
+
+(LNM$JOB_81C58600)
+
+  "SYS$LOGIN" = "SYS$SYSDEVICE:[TESTER]"
+  "SYS$LOGIN_DEVICE" = "SYS$SYSDEVICE:"
+  "SYS$SCRATCH" = "SYS$SYSDEVICE:[TESTER]"
+
+(LNM$PROCESS_TABLE)
+
+  "SYS$COMMAND" = "_SIMVAX$DUA1:"
+  "SYS$DISK" = "SYS$SYSDEVICE:"
+  "SYS$ERROR" = "_SIMVAX$DUA1:"
+  "SYS$INPUT" = "_SIMVAX$DUA1:"
+  "SYS$OUTPUT" [super] = "_SIMVAX$DUA1:"
+  "SYS$OUTPUT" [exec] = "_SIMVAX$DUA1:"
+  "TT" = "RUN174_DIR:LOGIN174.COM"
+   "LNM$JOB_81C58600" [kernel,no_alias,table] = "" [terminal] (LNM$SYSTEM_DIRECTORY)
+LOGIN174 END
+  TESTER       job terminated at 12-DEC-2026 22:24:45.64
+
+  Accounting information:
+  Buffered I/O count:              40         Peak working set size:     415
+  Direct I/O count:                11         Peak page file size:      5872
+  Page faults:                    748         Mounted volumes:             0
+  Charged CPU time:           0 00:00:00.06   Elapsed time:     0 00:00:00.10

@@ -1,0 +1,62 @@
+LOGIN174 START
+F$MODE OTHER
+MODE OTHER JOBTYPE 0
+USER SYSTEM       UIC [SYSTEM] NAME L01
+OWNER  MASTER 00000132 TT []
+PRIB 4 AUTHPRI 4
+%DCL-W-TKNOVF, command element is too long - shorten
+ \CMKRNL,CMEXEC,SYSNAM,GRPNAM,ALLSPOOL,DETACH,DIAGNOSE,LOG_IO,GROUP,ACNT,PRMCEB,PRMMBX,PSWAPM,ALTPRI,SETPRV,TMPMBX,WORLD,MOUNT,OPER,EXQUOTA,NETMBX,VOLPRO,PHY_IO,BUGCHK,PRMGBL,SYSGBL,PFNMAP,SHMEM,SYSPRV,BYPASS,SYSLCK,SHARE,UPGRADE,DOWNGRADE,GRPPRV,READALL,
+%DCL-W-TKNOVF, command element is too long - shorten
+ \CMKRNL,CMEXEC,SYSNAM,GRPNAM,ALLSPOOL,DETACH,DIAGNOSE,LOG_IO,GROUP,ACNT,PRMCEB,PRMMBX,PSWAPM,ALTPRI,SETPRV,TMPMBX,WORLD,MOUNT,OPER,EXQUOTA,NETMBX,VOLPRO,PHY_IO,BUGCHK,PRMGBL,SYSGBL,PFNMAP,SHMEM,SYSPRV,BYPASS,SYSLCK,SHARE,UPGRADE,DOWNGRADE,GRPPRV,READALL,
+BYTLM 7680 FILLM 16 PRCLM 8 PGFLQUOTA 16400 ENQLM 128 TQLM 8
+ASTLM 24 BIOLM 18 DIOLM 18 WSQUOTA 1028 WSEXTENT 16404 DFWSCNT 516 CPULIM 0
+MAXDETACH 0 MAXJOBS 0
+VERIFY FALSE INTERACTIVE FALSE CAPTIVE FALSE
+DEFAULT DUA1:[RUN174]
+LNM SYS$INPUT LNM$PROCESS_TABLE EXECUTIVE "_SIMVAX$DUA1:"
+LNM SYS$OUTPUT LNM$PROCESS_TABLE SUPERVISOR "_SIMVAX$DUA1:"
+LNM SYS$ERROR LNM$PROCESS_TABLE EXECUTIVE "_SIMVAX$DUA1:"
+LNM SYS$COMMAND LNM$PROCESS_TABLE EXECUTIVE "_SIMVAX$DUA1:"
+LNM TT LNM$PROCESS_TABLE EXECUTIVE "RUN174_DIR:LOGIN174.COM"
+LNM SYS$DISK LNM$PROCESS_TABLE EXECUTIVE "DUA1:"
+LNM SYS$LOGIN   ""
+LNM SYS$LOGIN_DEVICE   ""
+LNM SYS$SCRATCH   ""
+
+12-DEC-2026 22:20:41.08   User: SYSTEM           Process ID:   00000132
+                          Node: SIMVAX           Process name: "L01"
+
+Process Quotas:
+ Account name: SYSTEM  
+ CPU limit:                      Infinite  Direct I/O limit:        18
+ Buffered I/O byte count quota:      7680  Buffered I/O limit:      18
+ Timer queue entry quota:               7  Open file quota:         14
+ Paging file quota:                 14910  Subprocess quota:         8
+ Default page fault cluster:           16  AST quota:               23
+ Enqueue quota:                       128  Shared file limit:        0
+ Max detached processes:                0  Max active jobs:          0
+  $RESTART == "FALSE"
+  $SEVERITY == "1"
+  $STATUS == "%X10000001"
+
+(LNM$JOB_81C5C080)
+%SHOW-S-NOTRAN, no translation for logical name *
+
+(LNM$PROCESS_TABLE)
+
+  "SYS$COMMAND" = "_SIMVAX$DUA1:"
+  "SYS$DISK" = "DUA1:"
+  "SYS$ERROR" = "_SIMVAX$DUA1:"
+  "SYS$INPUT" = "_SIMVAX$DUA1:"
+  "SYS$OUTPUT" [super] = "_SIMVAX$DUA1:"
+  "SYS$OUTPUT" [exec] = "_SIMVAX$DUA1:"
+  "TT" = "RUN174_DIR:LOGIN174.COM"
+   "LNM$JOB_81C5C080" [kernel,no_alias,table] = "" [terminal] (LNM$SYSTEM_DIRECTORY)
+LOGIN174 END
+  SYSTEM       job terminated at 12-DEC-2026 22:20:41.10
+
+  Accounting information:
+  Buffered I/O count:              33         Peak working set size:     417
+  Direct I/O count:                11         Peak page file size:      6071
+  Page faults:                    722         Mounted volumes:             0
+  Charged CPU time:           0 00:00:00.02   Elapsed time:     0 00:00:00.05

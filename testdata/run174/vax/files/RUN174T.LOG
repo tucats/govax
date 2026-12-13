@@ -1,0 +1,153 @@
+$ SET DEFAULT RUN174_DIR
+$ QBIG = "/BUFFER_LIMIT=900000/FILE_LIMIT=900/PAGE_FILE=900000" + -
+	"/QUEUE_LIMIT=900/ENQUEUE_LIMIT=9000/SUBPROCESS_LIMIT=90" + -
+	"/AST_LIMIT=900/IO_BUFFERED=900/IO_DIRECT=900/WORKING_SET=1000" + -
+	"/MAXIMUM_WORKING_SET=5000/EXTENT=9000"
+$ QLOW = "/BUFFER_LIMIT=1/FILE_LIMIT=1/PAGE_FILE=1/QUEUE_LIMIT=0" + -
+	"/ENQUEUE_LIMIT=1/SUBPROCESS_LIMIT=0/AST_LIMIT=1/IO_BUFFERED=1" + -
+	"/IO_DIRECT=1/WORKING_SET=1/MAXIMUM_WORKING_SET=1/EXTENT=1"
+$ SHOW PROCESS/PRIVILEGES
+
+12-DEC-2026 22:24:45.47   User: TESTER           Process ID:   0000013F
+                          Node: SIMVAX           Process name: "BATCH_1"
+ 
+Authorized privileges:
+ NETMBX    TMPMBX
+ 
+Process privileges:
+ NETMBX               may create network device
+ TMPMBX               may create temporary mailbox
+ 
+Process rights:
+ BATCH                             
+ 
+System rights:
+ SYS$NODE_SIMVAX                   
+$ SHOW PROCESS/QUOTAS
+
+12-DEC-2026 22:24:45.47   User: TESTER           Process ID:   0000013F
+                          Node: SIMVAX           Process name: "BATCH_1"
+
+Process Quotas:
+ Account name:         
+ CPU limit:                      Infinite  Direct I/O limit:        40
+ Buffered I/O byte count quota:     32256  Buffered I/O limit:      40
+ Timer queue entry quota:              39  Open file quota:        298
+ Paging file quota:                 31278  Subprocess quota:         2
+ Default page fault cluster:           16  AST quota:               39
+ Enqueue quota:                       200  Shared file limit:        0
+ Max detached processes:                2  Max active jobs:          0
+$ WRITE SYS$OUTPUT "MAXDETACH ", F$GETJPI("","MAXDETACH"), -
+	" PRIB ", F$GETJPI("","PRIB"), " MODE ", F$GETJPI("","MODE")
+MAXDETACH 2 PRIB 4 MODE BATCH
+$ ! T01: another UIC, without DETACH
+$ RUN/DETACHED/UIC=[300,1]/PROCESS_NAME=T01 DETINFO
+%RUN-F-CREPRC, process creation failed
+-SYSTEM-F-NOPRIV, insufficient privilege or object protection violation
+$ SHOW SYMBOL $STATUS
+  $STATUS == "%X10C0801C"
+$ ! T02: quotas above TESTER's, a higher priority, a privilege it lacks
+$ RUN/DETACHED/PROCESS_NAME=T02/BUFFER_LIMIT=900000/FILE_LIMIT=900/PAGE_FILE=900000/QUEUE_LIMIT=900/ENQUEUE_LIMIT=9000/SUBPROCESS_LIMIT=90/AST_LIMIT=900/IO_BUFFERED=900/IO_DIRECT=900/WORKING_SET=1000/MAXIMUM_WORKING_SET=5000/EXTENT=9000/PRIORITY=8/PRIVILEGES=(OPER,TMPMBX) -
+	DETINFO
+%RUN-S-PROC_ID, identification of created process is 00000140
+$ SHOW SYMBOL $STATUS
+  $STATUS == "%X00000001"
+$ ! T03: quotas below the PQL_M minimums
+$ RUN/DETACHED/PROCESS_NAME=T03/BUFFER_LIMIT=1/FILE_LIMIT=1/PAGE_FILE=1/QUEUE_LIMIT=0/ENQUEUE_LIMIT=1/SUBPROCESS_LIMIT=0/AST_LIMIT=1/IO_BUFFERED=1/IO_DIRECT=1/WORKING_SET=1/MAXIMUM_WORKING_SET=1/EXTENT=1 DETINFO
+%RUN-S-PROC_ID, identification of created process is 00000141
+$ SHOW SYMBOL $STATUS
+  $STATUS == "%X00000001"
+$ ! T04: the flags that need a privilege
+$ RUN/DETACHED/PROCESS_NAME=T04S/NOSWAPPING DETINFO
+%RUN-F-CREPRC, process creation failed
+-SYSTEM-F-NOPRIV, insufficient privilege or object protection violation
+$ SHOW SYMBOL $STATUS
+  $STATUS == "%X10C0801C"
+$ RUN/DETACHED/PROCESS_NAME=T04A/NOACCOUNTING DETINFO
+%RUN-F-CREPRC, process creation failed
+-SYSTEM-F-NOPRIV, insufficient privilege or object protection violation
+$ SHOW SYMBOL $STATUS
+  $STATUS == "%X10C0801C"
+$ RUN/DETACHED/PROCESS_NAME=T04T/TRUSTED DETINFO
+%RUN-F-CREPRC, process creation failed
+-SYSTEM-F-NOPRIV, insufficient privilege or object protection violation
+$ SHOW SYMBOL $STATUS
+  $STATUS == "%X10C0801C"
+$ RUN/PROCESS_NAME=T04P/PRIORITY=8 DETINFO
+%RUN-S-PROC_ID, identification of created process is 00000142
+$ SHOW SYMBOL $STATUS
+  $STATUS == "%X00000001"
+$ ! T05: /AUTHORIZE without IMPERSONATE, and LOGINOUT without it
+$ RUN/DETACHED/AUTHORIZE/PROCESS_NAME=T05 SYS$SYSTEM:LOGINOUT -
+	/INPUT=RUN174_DIR:LOGIN174.COM/OUTPUT=RUN174_DIR:T05.LOG
+%RUN-S-PROC_ID, identification of created process is 00000143
+$ SHOW SYMBOL $STATUS
+  $STATUS == "%X00000001"
+$ RUN/DETACHED/PROCESS_NAME=T05N SYS$SYSTEM:LOGINOUT -
+	/INPUT=RUN174_DIR:LOGIN174.COM/OUTPUT=RUN174_DIR:T05N.LOG
+%RUN-S-PROC_ID, identification of created process is 00000144
+$ SHOW SYMBOL $STATUS
+  $STATUS == "%X00000001"
+$ WAIT 0:00:08
+$ ! T06: MAXDETACH is 2; a subprocess isn't a detached process
+$ RUN/DETACHED/DELAY=0:10:00/PROCESS_NAME=TM1 TICK
+%RUN-S-PROC_ID, identification of created process is 00000145
+$ SHOW SYMBOL $STATUS
+  $STATUS == "%X00000001"
+$ RUN/DETACHED/DELAY=0:10:00/PROCESS_NAME=TM2 TICK
+%RUN-S-PROC_ID, identification of created process is 00000146
+$ SHOW SYMBOL $STATUS
+  $STATUS == "%X00000001"
+$ RUN/DETACHED/DELAY=0:10:00/PROCESS_NAME=TM3 TICK
+%RUN-F-CREPRC, process creation failed
+-SYSTEM-F-EXPRCLM, exceeded process limit
+$ SHOW SYMBOL $STATUS
+  $STATUS == "%X10C0801C"
+$ RUN/DELAY=0:10:00/PROCESS_NAME=TM4 TICK
+%RUN-S-PROC_ID, identification of created process is 00000147
+$ SHOW SYMBOL $STATUS
+  $STATUS == "%X00000001"
+$ STOP TM1
+$ STOP TM2
+$ STOP TM3
+%SYSTEM-W-NONEXPR, nonexistent process
+$ STOP TM4
+$ RUN/DETACHED/DELAY=0:10:00/PROCESS_NAME=TM5 TICK
+%RUN-S-PROC_ID, identification of created process is 00000148
+$ SHOW SYMBOL $STATUS
+  $STATUS == "%X00000001"
+$ STOP TM5
+$ ! T07: CANCEL of SYSTEM's process, by PID and by name
+$ CANCEL/IDENTIFICATION=0000011A
+%SYSTEM-F-NOPRIV, insufficient privilege or object protection violation
+$ SHOW SYMBOL $STATUS
+  $STATUS == "%X00000024"
+$ CANCEL HOLD
+%SYSTEM-W-NONEXPR, nonexistent process
+$ SHOW SYMBOL $STATUS
+  $STATUS == "%X000008E8"
+$ ! T08: a detached process and a subprocess that tick on
+$ RUN/DETACHED/INTERVAL=0:00:05/PROCESS_NAME=TOUT TICK
+%RUN-S-PROC_ID, identification of created process is 00000149
+$ RUN/INTERVAL=0:00:05/PROCESS_NAME=TSUB TICK
+%RUN-S-PROC_ID, identification of created process is 0000014A
+$ WAIT 0:00:12
+$ SHOW PROCESS/SUBPROCESSES
+
+12-DEC-2026 22:25:05.64   User: TESTER           Process ID:   0000013F
+                          Node: SIMVAX           Process name: "BATCH_1"
+
+There are 2 processes in this job: 
+
+  BATCH_1 (*)
+    TSUB
+$ WRITE SYS$OUTPUT "RUN174T END"
+RUN174T END
+$ EXIT
+  TESTER       job terminated at 12-DEC-2026 22:25:05.64
+
+  Accounting information:
+  Buffered I/O count:             187         Peak working set size:     412
+  Direct I/O count:                31         Peak page file size:      3207
+  Page faults:                   2257         Mounted volumes:             0
+  Charged CPU time:        17-NOV-1858 00:00:00.00   Elapsed time:     0 00:00:20.20

@@ -3,8 +3,9 @@
 **Status:** planned 2026-12-12, from the author's request below. Part A
 (the survey), Part B (decisions), and Part C (subtasks) written
 2026-12-12; the author settled the scope and the single-user exit the
-same day (the progress log). The probe (subtask 2) is prepared and waits
-for the author's simh run. Its answers (subtask 3) may change Part B.
+same day (the progress log). The probe (subtask 2) was run on the
+author's simh VAX, and its answers (subtask 3, A.7) changed Part B, all
+2026-12-12. Implementation (subtask 4 on) waits for the author's review.
 "Where things stand", after the progress log, is the follow-up list.
 
 The author's request (2026-12-12): add support for RUN/DETACHED to
@@ -208,9 +209,11 @@ and leaves the process hibernating.
 ### A.4 Where govax may differ, by necessity or by choice
 
 - **No process dumps.** govax has no ANALYZE/PROCESS_DUMP, so `/DUMP`
-  (`PRC$M_IMGDMP`) is accepted and writes nothing (B.11).
+  (`PRC$M_IMGDMP`) is accepted and writes nothing, where VMS writes
+  `image.DMP` (B.11).
 - **One node.** `/ON` and CANCEL's `node::` have only govax's own node
-  to name (B.12).
+  to name, and VMS 7.1 with no cluster refuses even that (B.12).
+- **A priority above 31** is refused, where VMS 7.1 crashed (B.3).
 - **No accounting file.** VMS's description sends the user to the
   Accounting utility for a detached process's final status. govax has
   no ACCOUNTNG.DAT. The termination mailbox is the way to learn it.
@@ -292,10 +295,240 @@ with a count in its own memory, to show the hibernate-and-recall loop.
     message?); `/ON` naming the node itself and another on a system
     with no cluster; `/TRUSTED` with and without `/DETACHED`.
 
+### A.7 What the probe settled (2026-12-12)
+
+The second run (`testdata/run174/vax/run174.raw`, the processes'
+reports and logs in `vax/files/`) answered A.6. VMS 7.1 on SIMVAX,
+SYSTEM at OPA0: with every privilege. Its PQL_D values are those
+`quotas.go` already has.
+
+**A caution about `$STATUS` at the console.** The script's `ST` symbol
+wrote `F$FAO("STATUS %X!XL", $STATUS)`. `$STATUS` is a string symbol
+(`SHOW SYMBOL` shows `"%X00000001"`), and F$FAO passes a string to a
+numeric directive by its address. So every `STATUS %X7FFEC964` line in
+the console's log is the address of DCL's string, not a status, and
+R08.COM's line is the same. The TESTER batch job used `SHOW SYMBOL
+$STATUS`, and its values are the real ones.
+
+1. **The streams.** RUN passes `/INPUT`, `/OUTPUT`, and `/ERROR` to
+   `$CREPRC` as strings. In the new process each is a plain logical
+   name in LNM$PROCESS_TABLE, executive mode, its value the string as
+   typed (`"D01.LOG"`), not an opened file (D01, S04). TT is defined as
+   the input's value (`"NL:"`). SYS$COMMAND is not defined. A stream
+   that isn't given is not defined at all, TT with it (D02, S03). A
+   file is made only when something writes to the name: D01.ERR was
+   never made, and F24.ERR holds the ACCVIO and its traceback. With
+   SYS$OUTPUT not defined, LIB$PUT_OUTPUT succeeds and makes a file
+   named `SYS$OUTPUT.` in the default directory. The run left one
+   version of it, 2 blocks, after several such processes. TESTER's
+   T02 got `RMS-E-PRV` from LIB$PUT_OUTPUT, as if it opened SYSTEM's
+   existing file rather than making a new version (unconfirmed which).
+   `/OUTPUT` of 63 and of 64 characters were both taken (D06A, D06B),
+   so DCL has no 63-character limit.
+2. **Identity.** Detached processes (D01, D02, NONAME):
+   - Their owner is 0 and their master PID is their own. MODE is 0
+     (OTHER), JOBTYPE 0, and the terminal is "".
+   - They have the creator's user name, account, UIC, base priority 4,
+     and current privileges.
+   - JPI$_STS is `%X00140009` and STS2 is 0.
+   - JPI$_CREPRC_FLAGS is `%X240`, `PRC$M_DETACH` with `PRC$M_NOUAF`.
+     RUN sets NOUAF unless `/AUTHORIZE` is given.
+   - They have no SYS$LOGIN, SYS$LOGIN_DEVICE, or SYS$SCRATCH.
+     SYS$DISK is the creator's device (`"DUA1:"`, executive mode), and
+     the default directory is the creator's (`[RUN174]`).
+
+   `/UIC=[200,201]`, `/UIC=TESTER`, and `/UIC=[TESTER]` all gave UIC
+   `%X00800081` with the user name still SYSTEM, and a detached process
+   (owner 0, MODE 0) whose flags are `%X40`: a uic argument makes the
+   process detached without `PRC$M_DETACH` (D17–D19).
+
+   A RUN subprocess (S03, S04) has its creator as owner and master,
+   MODE 3 and JOBTYPE 3 (INTERACTIVE, the creator's), and flags `%X40`.
+   It has the job table's SYS$LOGIN, SYS$LOGIN_DEVICE, and SYS$SCRATCH,
+   and the same stream rules as a detached process.
+
+   SHOW SYSTEM lists both. A subprocess has an `S` in the last column
+   and a detached process has nothing there. SHOW USERS counts the
+   subprocess ("Subprocess 1") and leaves the detached process out.
+   SHOW USERS/FULL shows it `(subprocess of 0000010F)`. SHOW PROCESS/ID
+   of either shows a blank "Terminal:" and "Default file spec:  Not
+   available". SHOW PROCESS/SUBPROCESSES lists the subprocess under its
+   creator (R09). F$GETJPI of the batch job's detached process gives
+   MODE OTHER.
+3. **Privileges, priority, flags.**
+   - `/PRIVILEGES` starts from the creator's current set (SAME) unless
+     NOSAME is named. Named privileges are added and NO-privileges are
+     taken out. So `=(TMPMBX,NETMBX)` from SYSTEM gave every privilege
+     (D13), `=(SAME,NOOPER)` all but OPER (D12), and `=NOSAME` none
+     (D11). `$CREPRC` then limits the set to the creator's authorized
+     privileges without SETPRV. TESTER's `=(OPER,TMPMBX)` gave TMPMBX
+     and NETMBX (T02).
+   - `/PRIORITY=2` gave base 2 and `/PRIORITY=8` base 8 from SYSTEM
+     (D14, D15; JPI$_PRI shows base + 1). TESTER's `/PRIORITY=8` was
+     lowered to its own base 4 without a message, for a detached
+     process and a subprocess alike (T02, T04P).
+   - The flags (D16) are `/NORESOURCE_WAIT` `PRC$M_SSRWAIT`,
+     `/SERVICE_FAILURE` `PRC$M_SSFEXCU`, `/NOSWAPPING` `PRC$M_PSWAPM`,
+     and `/NOACCOUNTING` `PRC$M_NOACNT`. Together they give flags
+     `%X24F` and JPI$_STS `%X00148619`, with PSWAPM, SSFEXCU, SSRWAIT,
+     and NOACNT set.
+   - With `/SERVICE_FAILURE`, DETINFO's first failing service (the
+     `$TRNLNM` of an undefined SYS$INPUT) raised an exception that
+     ended the process. D16.TXT stops there, after JPI$_IMAGNAME.
+     Their positive forms give the default flags (D16B).
+   - TESTER is refused `/NOSWAPPING`, `/NOACCOUNTING`, and `/TRUSTED`
+     with `%RUN-F-CREPRC` and `-SYSTEM-F-NOPRIV` (T04).
+4. **Quotas.**
+   - With none given, a detached process has PQL_D's quotas (ASTLM 24,
+     BIOLM 18, DIOLM 18, FILLM 16, ENQLM 128, TQLM 8, PRCLM 8,
+     PGFLQUOTA 16400, CPULIM 0). Its working set sizes are PQL_D's plus
+     4 (DFWSCNT 516, WSQUOTA 1028, WSEXTENT 16404). JPI$_BYTLM is
+     PQL_DBYTLM less 384 (7808), and each BYTLM below is likewise 384
+     under the value given.
+   - With DETACH, QBIG's values stand (D26: ASTLM 900, BYTLM 899616).
+   - Without DETACH and CMKRNL, each is lowered to the creator's (D27:
+     ASTLM 50, BYTLM 32384). TESTER's QBIG, likewise, gave its own
+     (T02: ASTLM 40, FILLM 300, PRCLM 2, PGFLQUOTA 32768).
+   - A subprocess's QBIG gives the creator's (S29).
+   - `/TIME_LIMIT=0:01:00` gives CPULIM 6000, detached (D26) and as a
+     subprocess of a creator with no limit (S30).
+   - QLOW, every quota at 1 or 0, made the process (PROC_ID) in both
+     runs, but it wrote no report (D28, T03). At PQL_M's minimums
+     (FILLM 2, BYTLM 1024) DETINFO couldn't make its file, so the
+     minimums are applied and too small for it. That fits `quotas.go`'s
+     raise to PQL_M, unconfirmed beyond that.
+   - `/JOB_TABLE_QUOTA` showed nothing (L04).
+
+   That is the rule `resolveQuotas` has. The 384 (and LOGINOUT's 512)
+   is for subtask 5 to check against govax's JPI$_BYTLM.
+5. **RUN's own words.**
+   - `$STATUS` (from the batch job) after a successful RUN is
+     `%X00000001`, not CLI$_PROC_ID's value. After `%RUN-F-CREPRC` it
+     is `%X10C0801C`: RUN$_CREPRC is `%X00C0801C` (facility `%XC0`,
+     message 3, fatal), with the inhibit bit set.
+   - PARSEFAIL's value isn't known, since only the console showed it
+     and its `ST` line was the address.
+   - In a procedure, RUN writes the same lines (R10). With SET MESSAGE
+     /NOFACILITY/NOSEVERITY/NOIDENTIFICATION, PROC_ID's text alone is
+     shown, "Identification of created process is 0000011D",
+     capitalized as other messages are.
+   - An image that isn't there is refused before any process is made:
+     `%RUN-F-PARSEFAIL, error parsing NOSUCH` with `-RMS-E-FNF, file
+     not found`. A wildcard is PARSEFAIL with `-LIB-E-NOWILD, no
+     wildcard permitted`.
+   - A 16-character name is `%RUN-F-CREPRC, process creation failed`
+     with `-SYSTEM-F-IVLOGNAM, invalid logical name`.
+   - A name in use is CREPRC with `-SYSTEM-F-DUPLNAM, duplicate name`,
+     detached or subprocess (R08).
+   - `/UIC=[1,2,3]` is `%DCL-W-DIRECT, invalid directory syntax - check
+     brackets and other delimiters` with the echo line `\[1,2\`.
+   - `/NODETACHED` is `%DCL-W-NOTNEG, qualifier or keyword not
+     negatable - remove "NO" or omit` with the echo line `\NODETACHED\`.
+   - `/DEBUG` with `/DETACHED` is taken and changes nothing (D07D:
+     flags `%X240`).
+   - `/MAILBOX=9999`, naming no mailbox, is taken (D07M).
+   - RUN/DETACHED with no file prompts `_File:`.
+   - RUN/DETACHED with no `/PROCESS_NAME` makes a process with no name,
+     which DETINFO wrote as NONAME.TXT.
+   - `/PRIORITY=32` crashed VMS in the first run (the progress log).
+6. **LOGINOUT.**
+   - Without `/AUTHORIZE` (L01, L04, T05N), LOGINOUT runs DCL on the
+     input file. F$MODE is OTHER, MODE OTHER, JOBTYPE 0.
+     - The process has the creator's user name and UIC, RUN's quotas
+       (PQL_D's), and the creator's privileges and default directory.
+       JPI$_MAXDETACH is the creator's (T05N shows TESTER's 2).
+     - The job table is empty: no SYS$LOGIN. No login procedure ran:
+       the only global symbols are `$RESTART`, `$SEVERITY`, and
+       `$STATUS`.
+     - SYS$INPUT, SYS$OUTPUT, SYS$ERROR, and SYS$COMMAND are
+       process-permanent files on the input's device (shown as
+       `_SIMVAX$DUA1:`), SYS$OUTPUT at supervisor and executive mode.
+       TT is the input's string (`"RUN174_DIR:LOGIN174.COM"`).
+     - Verify is off. At the input's end, DCL logs out with the long
+       report ("SYSTEM job terminated at ..." and "Accounting
+       information:").
+     - `/ERROR` is ignored: no L04.ERR, and SYS$ERROR is the output.
+   - With `/AUTHORIZE` (T05, TESTER, without IMPERSONATE), the process
+     is TESTER's login without a password, as a batch job's is.
+     - It has the UAF's quotas (BYTLM 32768 less 512, FILLM 300, PRCLM
+       2, TQLM 40, ...), privileges, priority, and default directory
+       (`SYS$SYSDEVICE:[TESTER]`, with SYS$DISK to match).
+     - The job table has SYS$LOGIN, SYS$LOGIN_DEVICE, and SYS$SCRATCH.
+       F$MODE is OTHER, and the streams and logout report are as
+       above.
+     - Running it as the creator's own user needs no privilege.
+   - SYSTEM's L02 and L03 (`/AUTHORIZE`, then with `/UIC=[200,201]`
+     and QBIG) made processes but left no log in `[RUN174]`. Their
+     `/OUTPUT` was a bare L02.LOG. With `/AUTHORIZE` the default
+     directory is the UAF's (SYSTEM's `SYS$SYSROOT:[SYSMGR]`), so the
+     logs were most likely made there (unconfirmed: the author can look
+     for SYS$MANAGER:L02.LOG and L03.LOG). T05 named RUN174_DIR:
+     explicitly and was found.
+   - As a RUN subprocess (L05), LOGINOUT's DCL has F$MODE INTERACTIVE
+     and JOBTYPE 3, shares the creator's job table and pooled quotas,
+     and has verify on (the log echoes each command). It writes no
+     logout report at its end.
+7. **Scheduling.**
+   - `/DELAY` alone: one call, then the process hibernates again
+     (HIB) until STOP (A01). This is the recall loop, `/DELAY` or not.
+     STOP runs no exit handler.
+   - `/INTERVAL=0:00:03` (I02): the first call at once, then one every
+     3 seconds on the same second's fraction. The count goes on in
+     image memory, so there is no reactivation. CANCEL I02 stops the
+     calls, and the process stays HIB.
+   - SS$_ABORT returned from the third call (E03) ends the process. Its
+     exit handler runs with status `%X2C`, and no message is written
+     anywhere (E03.LOG and E03.ERR were never made). `$EXIT` from the
+     third call (X04) ends it the same way, with status 1.
+   - `/SCHEDULE` with an absolute time now (S05A) gave one call, then
+     HIB. `/SCHEDULE=TOMORROW` made a hibernating subprocess.
+     `/SCHEDULE=+0:00:06` is `%DCL-W-VALREQ, missing qualifier or
+     keyword value - supply all required values`, so no combination
+     time.
+   - `/DELAY=0:00:04/INTERVAL=0:00:03` as a subprocess (I06): four
+     calls 3 seconds apart, the first after the delay.
+   - `/DELAY=XYZ` is `%DCL-W-IVDTIME, invalid delta time - use
+     DDDD-HH:MM:SS.CC format` with the echo line `\0 X\`, refused before any
+     process is made.
+   - `/INTERVAL=0` makes the process, which was called once (H08B).
+   - The scheduling qualifiers without `/DETACHED` make subprocesses.
+8. **CANCEL's words.**
+   - CANCEL alone (the current process, no wakeups) is silent.
+   - `CANCEL NOSUCH` is `%SYSTEM-W-NONEXPR, nonexistent process`.
+   - CANCEL `/IDENTIFICATION=`, of a name, and of a subprocess are
+     silent, and the process stays HIB (H07).
+   - `node::HOLD` is NONEXPR for SIMVAX itself and for FOO alike.
+   - TESTER's CANCEL/IDENTIFICATION of SYSTEM's process is
+     `%SYSTEM-F-NOPRIV, insufficient privilege or object protection
+     violation`, `$STATUS` `%X00000024`.
+   - TESTER's CANCEL HOLD by name is NONEXPR, `$STATUS` `%X000008E8`,
+     since names are looked up in the caller's group (T07).
+9. **MAXDETACH** (T06, TESTER at 2, no privileges). TM1 and TM2 were
+   made. TM3 is `%RUN-F-CREPRC` with `-SYSTEM-F-EXPRCLM, exceeded
+   process limit`. A subprocess, TM4, was made, and after STOP of the
+   two, TM5 was made. The count is the user's detached processes alive
+   now. The batch job and T02 (already gone) didn't count.
+10. **Outliving the creator** (T02 case). TESTER's detached TOUT went
+    on ticking after the batch job ended (8 calls, still HIB). Its
+    subprocess TSUB ended with the job after 3 calls.
+11. **The rest.**
+    - `/DUMP` on an image that faults (F24) writes the same ACCVIO and
+      traceback to SYS$ERROR as F25 without it, plus a dump,
+      `DETINFO.DMP` (397 blocks), in the default directory. VMS writes
+      no message about the dump.
+    - `/ON`, naming SIMVAX itself or FOO, is `%RUN-F-CREPRC` with
+      `-SYSTEM-F-NOSUCHNODE, remote node is unknown` on a system with no
+      cluster.
+    - `/TRUSTED` without `/DETACHED` made a subprocess with
+      `PRC$M_TCB` (D20, flags `%X20040`). With it (D21), flags are
+      `%X20240` and JPI$_STS2 is `%X10`. TESTER is refused with NOPRIV
+      (T04).
+
 ## Part B — decisions
 
-These are the plan until the probe answers A.6; where it differs,
-subtask 3 changes them here and says so.
+These were the plan until the probe answered A.6. Subtask 3
+(2026-12-12) changed them to A.7's answers, each change marked
+"(A.7)".
 
 1. **RUN (Process) is DCL's, written in Go, over `CreateProcess`.**
    RUN's grammar gains RUN (Process)'s qualifiers. A RUN with any of
@@ -303,12 +536,20 @@ subtask 3 changes them here and says so.
    and `/HOST`) builds a `CreateRequest` and calls the DCL process's
    `env.CreateProcess` from Go, as VMS's DCL calls `$CREPRC`. That is
    one path for process 1 and for every CLI process, as SPAWN's
-   `env.Spawn` is in a CLI process. What `/DEBUG` with a process
-   qualifier does is the probe's (A.6, 5). The image name is passed as
-   given, with `.EXE` the default type, and whether DCL checks it
-   first is the probe's.
+   `env.Spawn` is in a CLI process. `/DEBUG` with a process qualifier
+   is accepted and ignored (A.7). The image is looked up first (`.EXE`
+   the default type, then govax's built-in images as RUN finds them).
+   A failure is `%RUN-F-PARSEFAIL, error parsing NAME` with RMS's
+   status, and a wildcard is PARSEFAIL with `-LIB-E-NOWILD`, before any
+   process is made (A.7). The process gets the file name as typed, as
+   VMS passes it.
 2. **Subprocess or detached, as the Dictionary says.** `/DETACHED` or
    `/UIC` makes a detached process, anything else a subprocess.
+   `/UIC` without `/DETACHED` sets no `PRC$M_DETACH`: the uic argument
+   alone makes the process detached, as `$CREPRC` already does. The
+   process keeps the creator's user name (A.7). `/NODETACHED` is
+   `%DCL-W-NOTNEG` (the grammar's non-negatable qualifier). RUN sets
+   `PRC$M_NOUAF` unless `/AUTHORIZE` is given, for every image (A.7).
    `$CREPRC`'s privilege rules stand (DETACH, which VMS 7.1 names
    IMPERSONATE, or CMKRNL for another UIC). The defaults DCL fills in
    are the creator's base priority (an omitted baspri would be 0) and
@@ -329,14 +570,45 @@ subtask 3 changes them here and says so.
    PRC$M_SSRWAIT, `/SERVICE_FAILURE` PRC$M_SSFEXCU, `/NOSWAPPING`
    PRC$M_PSWAPM, `/TRUSTED` PRC$M_TCB, `/DETACHED` PRC$M_DETACH,
    `/NOAUTHORIZE` PRC$M_NOUAF (LOGINOUT only), and the scheduling
-   qualifiers PRC$M_HIBER. `resolveQuotas` already applies the rules.
-   Whether its "DETACH" test should also accept CMKRNL, as the manuals
-   say, is checked in subtask 5.
-4. **The streams and their limits are the probe's** (A.6, 1). The plan:
-   what's given is passed as given, 63 characters at most (DCL's limit,
-   unconfirmed). Nothing given passes nothing, and the new process gets
-   what `$CREPRC` gives it today. Subtask 3 replaces this with VMS's
-   rules.
+   qualifiers PRC$M_HIBER. `resolveQuotas` already applies the rules
+   the probe showed (A.7, 4). Whether its "DETACH" test should also
+   accept CMKRNL, as the manuals say, is checked in subtask 5, along
+   with JPI$_BYTLM's 384 under the value given.
+   - `/PRIVILEGES` starts from the creator's current set unless NOSAME
+     is named, adds each named privilege, and removes each NO-name.
+     `$CREPRC`'s rule then limits the set to the authorized set
+     without SETPRV (A.7).
+   - `/PRIORITY` above the creator's base without ALTPRI is lowered to
+     it without a message, as `$CREPRC` does now (A.7).
+   - **A priority above 31 is an error** (the author, 2026-12-12).
+     `$CREPRC` refuses a baspri above 31 with SS$_BADPARAM, rather than
+     taking its low five bits, so RUN shows `%RUN-F-CREPRC, process
+     creation failed` with `-SYSTEM-F-BADPARAM, bad parameter value`.
+     That gives one rule, in `$CREPRC`, for DCL and for a program
+     alike, and no process is made. VMS 7.1 crashed on it, so there is
+     no answer to copy. A priority above 31 is a deliberate difference,
+     logged in DEVIATIONS.md, and the message is govax's choice
+     (unconfirmed).
+4. **The streams are logical names, not files** (A.7, 1). `/INPUT`,
+   `/OUTPUT`, and `/ERROR` are passed as typed, with no length limit
+   of DCL's own (`$CREPRC`'s descriptor rules apply). The new process
+   has each as a logical name in its process table, executive mode,
+   with the string as its value. TT is the input's value when `/INPUT`
+   is given. SYS$COMMAND is not defined. A stream not given is not
+   defined, TT with it.
+   - Nothing is opened for the process. A program that writes to
+     SYS$OUTPUT or SYS$ERROR opens the name through RMS as any file,
+     so a file appears only when it is written to.
+   - With SYS$OUTPUT undefined, LIB$PUT_OUTPUT's open makes
+     `SYS$OUTPUT.` in the default directory, as VMS's did. Subtask 5
+     checks that govax's LIB$PUT_OUTPUT and RMS do the same, and
+     whether a second process opens the existing file (T02's RMS-E-PRV)
+     or makes a new version (unconfirmed).
+   - What `$CREPRC` gives a detached process today (the creator's
+     Terminal, Decision 9) goes.
+   - The default directory and SYS$DISK are the creator's. A detached
+     process has no SYS$LOGIN, SYS$LOGIN_DEVICE, or SYS$SCRATCH. A
+     subprocess sees its job table's.
 5. **LOGINOUT.** `RUN/DETACHED` of LOGINOUT starts the CLI as `$CREPRC`
    of LOGINOUT does today, reading `/INPUT`, writing `/OUTPUT`, with
    `/ERROR` and `/UIC` ignored, as the VSI pages say. With `/AUTHORIZE`
@@ -346,6 +618,25 @@ subtask 3 changes them here and says so.
    The RUN quota qualifiers are ignored. Without it, the quotas are
    PQL_D's and the profile isn't loaded. Which login procedures run
    then is the probe's (A.6, 6).
+   **(A.7)** As the probe showed:
+   - With or without `/AUTHORIZE`, F$MODE is OTHER, the streams are
+     process-permanent files on the input (SYS$OUTPUT at supervisor and
+     executive mode), and TT is the input's string. SYS$COMMAND is
+     SYS$INPUT, and SYS$ERROR is the output (`/ERROR` ignored).
+   - Verify is off. At the input's end, the long logout report is
+     written.
+   - Without `/AUTHORIZE`: the creator's user name, UIC, privileges,
+     and default directory, RUN's quotas, an empty job table, and no
+     login procedure (not SYLOGIN, not LGICMD).
+   - With `/AUTHORIZE`: the UAF's quotas, privileges, priority, and
+     default directory, SYS$LOGIN and its kin in the job table, and the
+     login procedures as a batch job runs them. It needs no privilege
+     when the user is the creator's own, and `/UIC` doesn't change the
+     user. A relative `/OUTPUT` is opened in the UAF's default
+     directory, since LOGINOUT opens it after setting it (L02,
+     unconfirmed).
+   - As a RUN subprocess, LOGINOUT's DCL is INTERACTIVE with verify
+     on, in its creator's job, and writes no logout report.
 6. **The hibernate-and-recall loop** (the Internals book's step 22).
    For a process created with `PRC$M_HIBER`, the image driver
    (`buildDriver`) calls `$HIBER`, calls the image, and, when the image
@@ -354,49 +645,84 @@ subtask 3 changes them here and says so.
    failure status from RET calls `$EXIT` with it. `$EXIT` and `$FORCEX`
    end the process as they do now. This holds for every `PRC$M_HIBER`
    process, `$CREPRC`'s too, so a program that used the flag gets VMS's
-   behavior. Whether `/DELAY` alone loops is the probe's (A.6, 7).
+   behavior. **(A.7)** `/DELAY` alone loops too: one call, then HIB
+   until STOP or a wakeup. An error status or `$EXIT` ends the process,
+   with its exit handlers and no message, since a detached process has
+   no DCL to write one.
 7. **The scheduling qualifiers**: after creating the process, RUN calls
    `$SCHDWK` for its PID. `daytim` is `/DELAY`'s delta or `/SCHEDULE`'s
    time, or now for `/INTERVAL` alone, and `reptim` is `/INTERVAL`'s.
    Times are DCL's delta and absolute forms (SUBMIT/AFTER's parser).
-   A failure here (a bad time) deletes the process and reports
-   `$SCHDWK`'s status (unconfirmed: what VMS does).
+   **(A.7)** DCL checks the times before any process is made:
+   - A bad delta is `%DCL-W-IVDTIME, invalid delta time - use
+     DDDD-HH:MM:SS.CC format` with its echo line.
+   - `/SCHEDULE` takes an absolute time or TODAY, TOMORROW, and so on,
+     but not a combination time (`+0:00:06` is `%DCL-W-VALREQ`).
+   - `/INTERVAL=0` makes the process and calls it once (reptim 0, no
+     repeat).
+   - The first call of `/INTERVAL` alone comes at once, then one each
+     interval, timed from that first call.
+   - A `$SCHDWK` failure after creation, if one can happen, deletes the
+     process and reports its status (unconfirmed).
 8. **CANCEL** is a new verb over `$CANWAK`: `CANCEL [process-name]`,
    `/IDENTIFICATION=pid` (overriding the name), the current process with
-   neither, and GROUP or WORLD through `mayAffect`. Its messages are
-   the probe's. A `node::` prefix naming the local node is accepted and
-   any other is NONEXPR, as on a system with no cluster (unconfirmed).
-   The debugger's CANCEL commands are unaffected (`debug.dcl`).
+   neither, and GROUP or WORLD through `mayAffect`. **(A.7)** A
+   success is silent, even when the process had no wakeups. A name not
+   in the caller's group is `%SYSTEM-W-NONEXPR, nonexistent process`,
+   `$STATUS` `%X000008E8`. Another user's process without the privilege
+   is `%SYSTEM-F-NOPRIV, ...`, `$STATUS` `%X00000024`. A `node::`
+   prefix is NONEXPR for every node, govax's own too, as on VMS 7.1
+   with no cluster. The debugger's CANCEL commands are unaffected
+   (`debug.dcl`).
 9. **A detached process belongs to no terminal.** RUN's detached
    processes (and `$CREPRC`'s, unless the job controller passes a
    terminal for a login) get no `Terminal` object. Their creator's
    hang-up, logout, or Ctrl/Y doesn't reach them, and a read or write
-   of TT fails as on VMS (the probe says how). They last until their
+   of TT fails as on VMS: **(A.7)** TT isn't defined unless `/INPUT`
+   gives it, and it is then the input's name. They last until their
    image ends, STOP, `$DELPRC`, or SHUTDOWN, and in multiuser govax they
    outlive their creator's session. A RUN subprocess is in its
    creator's job and is deleted with it, as a `$CREPRC` subprocess is.
 10. **MAXDETACH** is enforced in `CreateProcess`: a detached process
     whose creator lacks DETACH and CMKRNL fails with SS$_EXPRCLM when
     the user (by user name) already has MAXDETACH detached processes. A
-    MAXDETACH of 0 is no limit. What counts (detached processes only,
-    not batch or interactive jobs) is the probe's (A.6, 9). Process 1
-    and the job controller's logins don't count.
+    MAXDETACH of 0 is no limit. **(A.7)** What counts is the user's
+    detached processes alive now, not its batch or interactive jobs nor
+    subprocesses. The failure is `%RUN-F-CREPRC` with
+    `-SYSTEM-F-EXPRCLM, exceeded process limit`. Process 1 and the job
+    controller's logins don't count. A LOGINOUT process without
+    `/AUTHORIZE` carries its creator's MAXDETACH (T05N).
 11. **`/DUMP`** sets `PRC$M_IMGDMP`, which is kept, shown in SHOW
-    PROCESS and F$GETJPI as VMS shows it, and writes no dump. If the
-    probe shows a message VMS writes when it dumps, govax writes none
-    and the deviation is logged.
-12. **`/ON`** naming govax's own node (`$GETSYI`'s node name) creates
-    the process locally. Any other node fails as VMS 7.1 fails on a
-    system with no cluster (the probe).
-13. **`/TRUSTED`** needs `/DETACHED` and DETACH, as the Dictionary says.
-    It sets `PRC$M_TCB`, which changes nothing else in govax (no
-    auditing).
-14. **Messages**: `%RUN-S-PROC_ID` with the PID, as `$STATUS`'s value
-    the probe shows; `%RUN-F-CREPRC` with `$CREPRC`'s status as its
-    second line, `$STATUS` the probe's. Neither is shown with SET
-    MESSAGE's parts off any differently from other DCL messages. The
-    CLI facility's missing values go into `vmsdef` as govax's own where
-    the probe can't give them.
+    PROCESS and F$GETJPI as VMS shows it, and writes no dump.
+    **(A.7)** VMS writes `image.DMP` in the default directory, with no
+    message, and the fault's messages go to SYS$ERROR as without
+    `/DUMP`. govax has nothing to read a dump with, so it writes none.
+    The deviation is logged in DEVIATIONS.md.
+12. **`/ON`** **(A.7)**: on VMS 7.1 with no cluster, every node, its
+    own too, is `%RUN-F-CREPRC` with `-SYSTEM-F-NOSUCHNODE, remote node
+    is unknown`. govax is a one-node system with no cluster, so it does
+    the same. The plan's "own node creates locally" is dropped, by the
+    "match VMS" rule.
+13. **`/TRUSTED`** **(A.7)** doesn't need `/DETACHED`: without it the
+    subprocess gets `PRC$M_TCB` too. The privilege it needs is checked
+    by `$CREPRC` (TESTER: NOPRIV). It sets JPI$_STS2's `%X10` and
+    changes nothing else in govax (no auditing).
+14. **Messages** **(A.7)**:
+    - `%RUN-S-PROC_ID, identification of created process is nnnnnnnn`
+      (CLI$_PROC_ID's text, with RUN as the facility), `$STATUS`
+      `%X00000001`.
+    - `%RUN-F-CREPRC, process creation failed` with `$CREPRC`'s status
+      as its second line. `$STATUS` is RUN$_CREPRC with the inhibit
+      bit, `%X10C0801C`. RUN$_CREPRC, `%X00C0801C`, goes into `vmsdef`
+      with the RUN facility (`%XC0`) and its text.
+    - `%RUN-F-PARSEFAIL, error parsing !AS` with RMS's (or LIB$'s)
+      status on the second line. Its value isn't known, so govax
+      gives it RUN's message 2 (`%X00C08014`), unconfirmed.
+    - With SET MESSAGE's parts off, these are shown as other DCL
+      messages are.
+    - CANCEL's are SYSTEM's (Decision 8). DCL's syntax messages
+      (NOTNEG, DIRECT, IVDTIME, VALREQ) come from the grammar as they
+      do now.
 15. **The single-user exit** (the author's choice, 2026-12-12). When
     LOGOUT at a single-user console ends govax while detached processes
     run, govax writes `%GOVAX-I-DETACHED, !UL detached process!%S
@@ -420,10 +746,9 @@ subtask 3 changes them here and says so.
    LOGINOUT procedure, the TESTER batch job, the setup procedure, the
    exchange volume's command file, a ttprobe script (written by
    `genscript.py`) asking A.6's questions at the console and in the
-   batch job, and a README. **Needs the author's simh run.** (Prepared
-   2026-12-12.)
+   batch job, and a README (done 2026-12-12).
 3. **The probe's answers**: A.6 settled in a new A.7, Part B adjusted,
-   the messages' values recorded.
+   the messages' values recorded (done 2026-12-12).
 4. **RUN (Process) for subprocesses**: the grammar, the qualifiers into
    a `CreateRequest` (Decisions 1 to 4), one path for process 1 and CLI
    processes, `%RUN-S-PROC_ID` and `%RUN-F-CREPRC`, the flags and their
@@ -511,7 +836,9 @@ subtask 3 changes them here and says so.
   - `$STATUS` after every RUN in R01 to R07 was `%X7FFEC964`, after a
     success and after a failure alike. That looks like a P1 address,
     not a condition value. RUNDET.EXE seems to leave `$STATUS` as it
-    finds it or as garbage, which the rerun will show again.
+    finds it or as garbage, which the rerun will show again. *(Wrong:
+    it is the address of `$STATUS`'s string, which the probe's `ST`
+    gave F$FAO. See subtask 3's entry and A.7.)*
   - RUN/DETACHED of an image that isn't there is refused before any
     process is made: `%RUN-F-PARSEFAIL, error parsing NOSUCH`. A
     16-character name is `%RUN-F-CREPRC` with `-SYSTEM-F-IVLOGNAM`.
@@ -531,7 +858,11 @@ subtask 3 changes them here and says so.
     (`CLI$_IVVALU`, in govax's tables), or `%RUN-F-CREPRC` with
     `-SYSTEM-F-BADPARAM`. VMS 7.1 has no answer to copy, since it
     crashed.
-  - **A web explanation of `%X7FFEC964`**, which the author found: on
+  - **A web explanation of `%X7FFEC964`**, which the author found.
+    *(False, 2026-12-12: the author judged it an AI summary whose cited
+    VSI page says no such thing. The value was the probe's own error,
+    the address of `$STATUS`'s string. See the next entry and A.7.)*
+    It said: on
     VMS 7.1 RUN/DETACHED doesn't set a status in R0 when it creates the
     process, so `$STATUS` is whatever R0 held, a P1 (control region)
     stack or DCL address, the same every time. It is recorded here
@@ -544,9 +875,50 @@ subtask 3 changes them here and says so.
     "match VMS" rule), or leave `$STATUS` as the command before left
     it.
 
+- Subtask 2 done: the author's second run (2026-12-12), with SYS$BATCH
+  started, went through all 39 cases. Its log is
+  `testdata/run174/vax/run174.raw`. `copyout.cmd` brought the
+  processes' reports and logs to `vax/files/`, each at its one version.
+- Subtask 3 done: A.7 has the answers, and Part B's changes are marked
+  "(A.7)".
+  - **`$STATUS` at the console was the probe's mistake.** `ST` gave
+    `F$FAO`'s `!XL` the string `$STATUS`, and F$FAO passes a string by
+    its address. So `%X7FFEC964` was DCL's string's address every time,
+    and the web explanation above is false. The TESTER job's `SHOW
+    SYMBOL $STATUS` shows RUN's real values: `%X00000001` after
+    PROC_ID, and `%X10C0801C` (RUN$_CREPRC, inhibited) after CREPRC.
+    The README says so. A later probe that shows `$STATUS` writes it
+    with `WRITE SYS$OUTPUT $STATUS`.
+  - The plan's changes:
+    - A priority above 31 is `%RUN-F-CREPRC` with
+      `-SYSTEM-F-BADPARAM`, refused in `$CREPRC` (the author's rule;
+      the message is govax's choice).
+    - The streams are logical names, never opened files, and are left
+      undefined when not given.
+    - `/ON` is NOSUCHNODE for every node.
+    - `/TRUSTED` works without `/DETACHED`.
+    - `/UIC` makes a detached process without `PRC$M_DETACH`.
+    - `PRC$M_NOUAF` is set by default.
+    - `/DEBUG` is ignored.
+    - DCL checks the image (PARSEFAIL) and the times (IVDTIME, VALREQ)
+      before any process is made.
+    - CANCEL is silent on success and NONEXPR for any `node::`.
+    - MAXDETACH counts only live detached processes.
+    - LOGINOUT's two forms are as the logs show.
+    - `/DUMP` writes nothing, where VMS writes `image.DMP` (a logged
+      deviation).
+  - Open, unconfirmed:
+    - PARSEFAIL's value (govax's choice, `%X00C08014`).
+    - Whether L02's and L03's logs are in SYS$MANAGER (the author can
+      look: `DIRECTORY SYS$MANAGER:L0*.LOG`).
+    - Whether a second LIB$PUT_OUTPUT to an undefined SYS$OUTPUT opens
+      the first one's file.
+    - JPI$_BYTLM's 384 (512 for LOGINOUT) under the quota given.
+
 ## Where things stand
 
-- The probe waits for the author's second run on the simh VAX (subtask 2).
-  Its answers come next (subtask 3); implementation starts after.
+- Subtasks 1–3 are done. Implementation starts with subtask 4 (RUN
+  (Process) for subprocesses) after the author's review.
+- A.7's open items (the progress log, subtask 3), for subtasks 4–6.
 - `$GETJPI`'s JPI$_STS, STS2, and MAXDETACH under govax (the progress
   log, 2026-12-12), for subtask 5.

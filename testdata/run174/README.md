@@ -39,9 +39,9 @@ new process:
 | `r08.com` | RUN in a command procedure (case R10) |
 | `exchange.cmd` | The govax console script that builds the exchange volume |
 | `copyout.cmd` | The govax console script that brings the files back |
-| `vax/run174.raw` | VMS's bytes, the log of the run (once run) |
+| `vax/run174.raw` | VMS's bytes, the log of the second run (2026-12-12), all 39 cases |
 | `vax/run174-crash.raw` | The first run's log, to case R07, where `RUN/DETACHED/PRIORITY=32` bug-checked VMS 7.1 (INVEXCEPTN in RUNDET.EXE); the case is no longer in the script |
-| `vax/files/` | The reports, TICK's files, and the logs, from the exchange volume (once run) |
+| `vax/files/` | The reports, TICK's files, and the logs, from the exchange volume after the second run |
 
 ## The log
 
@@ -49,7 +49,11 @@ new process:
 (`#### CASE`, `#### SEND`, `#### TIMEOUT`, `#### STOPPED`, `#### END`);
 see `testdata/tt143/README.md`. Each command is followed by `MK`, which
 writes `ENDMARK`, and the script waits for it. `ST` writes `$STATUS` as
-`STATUS %Xnnnnnnnn`. Every report, file, and log is TYPEd into the raw
+`STATUS %Xnnnnnnnn`, but wrongly: `$STATUS` is a string symbol, and
+F$FAO formats a string given to `!XL` as its address, so every console
+`STATUS` line (and R08.COM's) shows `%X7FFEC964`, the string's address.
+The TESTER job's `SHOW SYMBOL $STATUS` lines are the real values
+(the phase doc's A.7). Every report, file, and log is TYPEd into the raw
 log as well, every version. `copyout.cmd` keeps only the newest of
 each.
 
