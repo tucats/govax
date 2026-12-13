@@ -113,4 +113,39 @@
 // table (script.go) with its words, arguments, qualifiers, and a run
 // function calling the method; add it to TestKeywords and give it tests
 // with the fake; and describe it in USERS-GUIDE.md's "Scripted sessions".
+//
+// # Loading: procedures, includes, and loops
+//
+// Some constructs shape a script before it runs rather than act while it
+// runs (docs/planning/PHASE-176 - script language.md, Decision 2):
+// INCLUDE, PROCEDURE and its calls, FOR, REPEAT, and IF. ParseWith
+// (expand.go) carries them out as it loads the script, so Run still sees
+// a flat list of Statements, the same kind a script without them gives,
+// and everything is checked before anything boots.
+//
+// Pass 1, collect, reads the script and each included file once (an
+// Includer finds them; HostIncluder, from the including file's
+// directory, by default). It checks that every block is closed by its
+// own END (checkBlocks), records each PROCEDURE's body unexpanded, and
+// keeps the main script's other lines. Pass 2, expandLines, walks those
+// lines: a FOR, REPEAT, or IF runs its body as many times as it says; a
+// line whose first word names a procedure is a call, noted as a
+// statement of its own and then followed by its body, expanded with the
+// arguments bound to the parameters; any other line goes to parseLine.
+// Before a line is read, subst puts each parameter's or FOR variable's
+// value where <$name> stands, its quotes doubled inside a string;
+// <$1> to <$9> stay for the run.
+//
+// A Statement keeps Line, the line of the main script (for a statement
+// from a procedure, the outermost call's), and Label, how the capture and
+// the failures name it: "40" in the main script, "40.3" for line 3 of the
+// procedure called at line 40 (counted from the PROCEDURE line), "40.3.2"
+// a level deeper. A syntax error found while loading names the file and
+// line where the wrong text is, and says how the loading got there
+// ("in procedure DCL, called from line 40 of probe.script", "included
+// from line 1 of probe.script").
+//
+// A block word goes in blockWords, checkBlocks, matchEnd, and block; a
+// word a later statement will need goes in reservedWords, so that no
+// procedure can take it.
 package termscript

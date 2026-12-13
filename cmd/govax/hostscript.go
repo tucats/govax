@@ -76,7 +76,9 @@ func runHostScript(params []string, hostOut io.Writer) error {
 		return errors.New("script: --command needs a host with pseudo-terminals (macOS or Linux)")
 	}
 
-	r, err := loadScript(params[0], hostScriptOptions.output, hostOut)
+	// A host program is taken to be a real VMS (IF TARGET VMS) until
+	// Phase 177's connections say how VMS is reached.
+	r, err := loadScript(params[0], hostScriptOptions.output, termscript.TargetVMS, hostOut)
 	if err != nil {
 		return err
 	}

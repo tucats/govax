@@ -144,7 +144,7 @@ func prepareScript(args []string, hostOut io.Writer) (*scriptRun, error) {
 		return nil, scriptFailure(vmserrors.New(vmserrors.GOVAX_SCRIPTOPT, "a command or a subcommand"))
 	}
 
-	r, err := loadScript(scriptOptions.file, scriptOptions.output, hostOut)
+	r, err := loadScript(scriptOptions.file, scriptOptions.output, termscript.TargetGovax, hostOut)
 	if err != nil {
 		return nil, err
 	}
@@ -158,15 +158,16 @@ func prepareScript(args []string, hostOut io.Writer) (*scriptRun, error) {
 
 // loadScript reads and parses the script, creates its capture (output, or
 // the script's name with the type .out), and sets up the operator's view.
-// It is --script's and the script subcommand's. hostOut is govax's
+// It is --script's and the script subcommand's. target is what IF TARGET
+// tests (termscript.TargetGovax or TargetVMS). hostOut is govax's
 // standard output (or a test's writer).
-func loadScript(name, output string, hostOut io.Writer) (*scriptRun, error) {
+func loadScript(name, output, target string, hostOut io.Writer) (*scriptRun, error) {
 	src, err := os.ReadFile(name)
 	if err != nil {
 		return nil, scriptFailure(fmt.Errorf("the script %s can't be read", rms.QuoteHost(name)))
 	}
 
-	sc, err := termscript.Parse(name, string(src))
+	sc, err := termscript.ParseWith(name, string(src), termscript.LoadOptions{Target: target})
 	if err != nil {
 		var se *termscript.SyntaxError
 		if errors.As(err, &se) {

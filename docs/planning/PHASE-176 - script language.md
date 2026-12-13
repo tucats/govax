@@ -549,7 +549,7 @@ before it starts, not failed partway.
 ## Part C — Phase 176's subtasks
 
 1. **The survey and plan** (this doc; done 2026-12-13).
-2. **Blocks and the expander** (`termscript/expand.go`). The parser
+2. **Blocks and the expander** (`termscript/expand.go`; done 2026-12-13). The parser
    reads blocks (Decision 3); the expander turns `INCLUDE`, `PROCEDURE`
    and calls, `FOR`, `REPEAT`, and `IF` into the flat list, each
    statement carrying its chain of lines (Decision 2), with
@@ -778,10 +778,89 @@ connection.
   be added only on a real need. Part B is settled; Phase 176's
   implementation can start with subtask 2.
 
+- **Subtask 2, blocks and the expander** (`termscript/expand.go`,
+  `include.go`).
+  - `ParseWith(name, src, LoadOptions)` loads a script; `Parse` is
+    `ParseWith` with the default options. `LoadOptions` has the
+    `Includer` (by default `HostIncluder`, a file found from the
+    including file's directory) and the `Target` IF TARGET tests. The
+    plan's `Load(path, options)` became this: the main script's own file
+    is still read by its callers (cmd/govax, multitest), and only
+    includes are read here. `HostIncluder` is listed in corevms's
+    `hostAccessReasons` (files the person running govax names, read
+    before anything boots).
+  - Two passes, as Decision 2 says: `collect` reads the script and its
+    includes, checks every block's END (`checkBlocks`), and records the
+    procedures; `expandLines` carries out FOR, REPEAT, IF, and calls,
+    and gives every other line to `parseLine`. A call is noted as a
+    statement of its own (`callDef`), then its body's statements.
+    Statements keep `Line` (the main script's line, the outermost call's
+    for a procedure's statement) and gain `Label` (Decision 12: `40`,
+    `40.3`, `40.3.2`). The capture's statement lines and failures use the
+    label; `Failure` gains `Label`, set only where it differs from the
+    line, so the existing tests' Failures are unchanged.
+  - Choices the decisions left open:
+    1. A procedure may be called before the file defines it (pass 1
+       collects every procedure first).
+    2. A file is read once however often it is included; a second
+       INCLUDE of it does nothing, so libraries may include each other.
+    3. An included file holds only PROCEDURE blocks and INCLUDEs; INCLUDE
+       and PROCEDURE stand outside every block.
+    4. A label's second number counts from the PROCEDURE line, so the
+       first line of the body is `.1`, whatever file or line the
+       procedure is at.
+    5. A procedure is called by its name alone (no CALL); CALL is
+       reserved. A name is letters, digits, `_`, and `$`, not starting
+       with a digit; parameters, qualifiers, and variables are
+       case-blind. A qualifier's default is a word or a string
+       (`PROMPT="<CR>*"`): the PROCEDURE line has its own splitter
+       (`headerWords`), since the statement lexer refuses a quote inside
+       a word. A qualifier is recognized at a call only after the
+       positional parameters are filled.
+    6. FOR's values are strings or words, at least one; its variable may
+       not take a name already in use (a parameter, an outer FOR's), to
+       keep a reader from guessing which is meant.
+    7. IF compares exactly (case counts) with EQ or NE. IF TARGET with no
+       target given is an error when loading. `govax --script` and
+       multitest give GOVAX; `govax script --command` gives VMS for now,
+       until Phase 177's connections say how VMS is reached.
+    8. A `<$name>` that isn't a parameter or a FOR variable in scope is an
+       error when loading; `<$1>` to `<$9>` stay for the run. (Subtask 4's
+       `WAIT MATCH … INTO` adds names set when running.) A value is put in
+       once and not read again for names.
+    9. A script may expand to at most 200,000 statements.
+    10. A procedure's body is checked for its blocks when loading, but its
+        statements only at a call (they depend on the arguments). A
+        procedure never called is therefore not checked statement by
+        statement; subtask 6's lint warns of it.
+    11. `reservedWords` keeps CASE, SETUP, RECOVER, CLEANUP, WATCH, SYNC,
+        LOGIN, LOGOUT, CONNECTION, CONNECT, DISCONNECT, REQUIRES, TARGET,
+        and CALL from naming a procedure (Decision 17).
+    SET TRACE CALLS (Decision 12) waits for subtask 3, with the capture's
+    other changes.
+  - Tests (`expand_test.go`, 10 functions): a plain script unchanged;
+    a procedure with a positional parameter and a qualifier, given and
+    defaulted, and a string argument holding quotes; a rest... parameter
+    of key names; procedures from an include, called before they are
+    defined, one calling another, a self-include; FOR, REPEAT, and IF on
+    the target and on values; ana163's optional part and nested FORs in
+    a procedure; WAIT MATCH's groups left alone; 38 errors, each with
+    its file, line, and reason (with the included-from and called-from
+    context) worked out by hand; HostIncluder on files in a temporary
+    directory; and a run on the fake Terminal, its capture noting each
+    call and its body by label and a failure as line 7.2. The expected
+    listings and messages were worked out before the first run. One
+    expected capture was wrong (the opening prompt is taken by the first
+    statement, so it comes before `# 1`, as TestRunDialog shows) and was
+    corrected. Two deliberate breaks (no quote doubling in a string; the
+    labels counted one off) each failed the tests expected. The package
+    passes under the race detector; the whole suite passes (110
+    packages), the EDT oracles and milestone among them.
+
 ## Where things stand
 
-- Part B is settled (2026-12-13); next is subtask 2, blocks and the
-  expander. The author's own simh connection (Phase 177) shuts VMS down
+- Part B is settled (2026-12-13). Subtask 2 is done; next is subtask 3,
+  cases and selection. The author's own simh connection (Phase 177) shuts VMS down
   fully at each run's end unless the author would rather it didn't.
 - Candidates noted, not planned: a telnet client inside govax (a host
   `telnet` serves meanwhile); the operating system's keychain for

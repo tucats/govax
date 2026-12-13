@@ -164,6 +164,7 @@ var hostAccessReasons = map[string]string{
 	"rms/pagefile.go:openHostPageFile":         "the page file, vax.sysgen.paging.file",
 	"multitest/multitest.go:System.WriteFile":  "test support: a test's own file in its TempDir",
 	"multitest/script.go:CompareCapture":       "test support: a test's expected capture in testdata",
+	"termscript/include.go:HostIncluder":       "a script's INCLUDEs: host files the person running govax names, read before anything boots",
 	"jobqueue/file.go:Load":                    "the queue database, vax.queue.file",
 	"jobqueue/file.go:LockManager":             "the queue manager's lock beside the queue database",
 	"uaf/file.go:Load":                         "the authorization file, vax.authorization.file",

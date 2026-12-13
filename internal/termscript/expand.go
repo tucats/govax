@@ -1,0 +1,1083 @@
+package termscript
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+// This file is the expander (docs/planning/PHASE-176 - script
+// language.md, Decisions 2 to 4 and 9 to 10). Some of a script's
+// constructs shape the script before it runs: INCLUDE, PROCEDURE and its
+// calls, FOR, REPEAT, and IF. The expander carries them out when the
+// script is loaded, so what Run sees is the same flat list of Statements
+// a script without them gives. Everything is therefore checked before
+// anything boots, and the list is exactly what will be typed.
+//
+// It works in two passes:
+//
+//  1. collect reads the script and every file it includes. It checks that
+//     each block is closed by its END (checkBlocks), records each
+//     PROCEDURE's body without expanding it, and keeps the main script's
+//     other lines.
+//  2. expandLines walks those lines. A FOR, REPEAT, or IF is carried out
+//     on its body; a line naming a procedure is a call, whose body is
+//     expanded in turn with the call's arguments; any other line is an
+//     ordinary statement, read by parseLine.
+//
+// Before a line is read in pass 2, each <$name> in it is replaced by the
+// value of the procedure parameter or FOR variable of that name (subst).
+// <$1> to <$9>, WAIT MATCH's groups, are left for the run.
+
+// The targets a script can test with IF TARGET (Decision 9): govax
+// itself, or a real VMS however it is reached (Decision 17).
+const (
+	TargetGovax = "GOVAX"
+	TargetVMS   = "VMS"
+)
+
+// maxExpanded bounds the statements a script may expand to, so that
+// nested REPEATs written by mistake are caught when loading, not by a
+// run that never ends.
+const maxExpanded = 200000
+
+// An Includer reads a file an INCLUDE names. name is as the INCLUDE gives
+// it, and from is the name (as an Includer returned it) of the file the
+// INCLUDE is in. It returns the file's name, which identifies it for
+// messages and for reading each file once, and its text.
+type Includer func(name, from string) (file, src string, err error)
+
+// LoadOptions are ParseWith's settings.
+type LoadOptions struct {
+	// Include reads included files; nil means HostIncluder, files on the
+	// host beside the file that includes them.
+	Include Includer
+
+	// Target is TargetGovax, TargetVMS, or "" when the run doesn't say;
+	// IF TARGET needs it.
+	Target string
+}
+
+// blockWords are the blocks the expander knows. A block opens with its
+// word and closes with END and the same word (Decision 3).
+var blockWords = []string{"FOR", "IF", "PROCEDURE", "REPEAT"}
+
+// reservedWords may not name a procedure: the block words, the words
+// that close or divide blocks, and the words later phases' statements
+// take (cases and recovery, connections and logins, Decision 17).
+var reservedWords = []string{
+	"CALL", "CASE", "CLEANUP", "CONNECT", "CONNECTION", "DISCONNECT", "ELSE", "END",
+	"FOR", "IF", "INCLUDE", "LOGIN", "LOGOUT", "PROCEDURE", "RECOVER", "REPEAT",
+	"REQUIRES", "SETUP", "SYNC", "TARGET", "WATCH",
+}
+
+// srcLine is one line of a script file, with where it was read.
+type srcLine struct {
+	file string // the file's name, as given to ParseWith or returned by the Includer
+	line int    // its number in the file, from 1
+	text string
+}
+
+// A procedure is a PROCEDURE block, recorded in pass 1 and expanded at
+// each call.
+type procedure struct {
+	name   string    // in capitals
+	file   string    // where it is defined
+	line   int       // the PROCEDURE line's number
+	params []string  // the positional parameters, in capitals
+	rest   string    // the parameter written name... that takes the rest of the line, or ""
+	quals  []qualDef // the qualifiers, with their defaults
+	body   []srcLine
+}
+
+// A qualDef is a procedure's qualifier, written NAME=default.
+type qualDef struct {
+	name string // in capitals
+	def  string
+}
+
+// A frame is a call being expanded: the procedure, and where it was
+// called from.
+type frame struct {
+	proc   *procedure
+	label  string // the call's label: "40", or "40.3" for a call inside a procedure
+	from   srcLine
+	outer  int // the line in the main script that the outermost call is on
+	parent *frame
+}
+
+// A scope holds the names a line may use: a procedure's parameters, and
+// the variables of the FORs around the line. Names are case-blind, kept
+// in capitals.
+type scope struct {
+	vars   map[string]string
+	parent *scope
+}
+
+func (sc *scope) lookup(name string) (string, bool) {
+	for ; sc != nil; sc = sc.parent {
+		if v, ok := sc.vars[name]; ok {
+			return v, true
+		}
+	}
+
+	return "", false
+}
+
+// loadError is an error found while loading, at a line of some file, with
+// the context that led there (included from, called from). ParseWith
+// turns it into a SyntaxError.
+type loadError struct {
+	file    string
+	line    int
+	reason  string
+	context []string
+}
+
+func (e *loadError) Error() string { return e.reason }
+
+// expander holds the state of one ParseWith.
+type expander struct {
+	opts     LoadOptions
+	procs    map[string]*procedure
+	included map[string]bool
+	out      []*Statement
+}
+
+// ParseWith reads a script's text as Parse does, carrying out INCLUDE,
+// PROCEDURE, FOR, REPEAT, and IF as it loads it. name is the script's
+// name for messages, and the file includes are looked for beside.
+func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
+	if opts.Include == nil {
+		opts.Include = HostIncluder
+	}
+
+	x := &expander{opts: opts, procs: map[string]*procedure{}, included: map[string]bool{name: true}}
+
+	top, err := x.collect(name, src, false)
+	if err == nil {
+		err = x.expandLines(top, nil, nil)
+	}
+
+	if err != nil {
+		var le *loadError
+		if !errors.As(err, &le) {
+			return nil, err
+		}
+
+		reason := le.reason
+		if len(le.context) > 0 {
+			reason += " (" + strings.Join(le.context, ", ") + ")"
+		}
+
+		return nil, &SyntaxError{Script: le.file, Line: le.line, Reason: reason}
+	}
+
+	return &Script{Name: name, Statements: x.out}, nil
+}
+
+// splitLines makes a file's text into srcLines.
+func splitLines(file, src string) []srcLine {
+	src = strings.ReplaceAll(src, "\r\n", "\n")
+
+	var out []srcLine
+	for i, text := range strings.Split(src, "\n") {
+		out = append(out, srcLine{file: file, line: i + 1, text: text})
+	}
+
+	return out
+}
+
+// errAt makes a loadError at a line.
+func errAt(ln srcLine, format string, args ...any) *loadError {
+	return &loadError{file: ln.file, line: ln.line, reason: fmt.Sprintf(format, args...)}
+}
+
+// firstWord is a line's first token in capitals, or "" when the line is
+// blank, a comment, or starts with a string.
+func firstWord(toks []lexeme) string {
+	if len(toks) == 0 || toks[0].string {
+		return ""
+	}
+
+	return strings.ToUpper(toks[0].text)
+}
+
+// lineWord is a line's first word in capitals, or "" as firstWord says.
+// It needs no lexing, so it also reads a PROCEDURE line, whose NAME="text"
+// defaults the lexer doesn't take.
+func lineWord(text string) string {
+	text = strings.TrimLeft(text, " \t")
+
+	end := strings.IndexAny(text, " \t!")
+	if end < 0 {
+		end = len(text)
+	}
+
+	if end == 0 || text[0] == '"' {
+		return ""
+	}
+
+	return strings.ToUpper(text[:end])
+}
+
+// collect is pass 1 for one file: it checks the file's blocks, reads its
+// INCLUDEs and PROCEDUREs, and returns its other lines (the main script's
+// statements and its FOR, REPEAT, and IF blocks). An included file may
+// hold only procedures and INCLUDEs.
+func (x *expander) collect(file, src string, included bool) ([]srcLine, error) {
+	lines := splitLines(file, src)
+
+	if err := checkBlocks(lines); err != nil {
+		return nil, err
+	}
+
+	var top []srcLine
+
+	for i := 0; i < len(lines); i++ {
+		ln := lines[i]
+		toks, _, _ := lexLine(ln.text) // checkBlocks has lexed every line but PROCEDURE lines
+
+		switch lineWord(ln.text) {
+		case "":
+			if len(toks) > 0 {
+				if included {
+					return nil, errAt(ln, "an included file holds only PROCEDURE blocks and INCLUDEs")
+				}
+
+				top = append(top, ln) // parseLine will say what's wrong
+			}
+
+		case "INCLUDE":
+			if err := x.include(ln, toks); err != nil {
+				return nil, err
+			}
+
+		case "PROCEDURE":
+			_, end := matchEnd(lines, i)
+
+			proc, err := readProcedure(ln, lines[i+1:end])
+			if err != nil {
+				return nil, err
+			}
+
+			if err := x.define(proc); err != nil {
+				return nil, err
+			}
+
+			i = end
+
+		default:
+			if included {
+				return nil, errAt(ln, "an included file holds only PROCEDURE blocks and INCLUDEs")
+			}
+
+			if slices.Contains(blockWords, lineWord(ln.text)) {
+				_, end := matchEnd(lines, i)
+				top = append(top, lines[i:end+1]...)
+				i = end
+
+				continue
+			}
+
+			top = append(top, ln)
+		}
+	}
+
+	return top, nil
+}
+
+// include reads an INCLUDE's file, once however often it is included.
+func (x *expander) include(ln srcLine, toks []lexeme) error {
+	if len(toks) != 2 || !toks[1].string {
+		return errAt(ln, "INCLUDE needs a file's name in quotes, and nothing after it")
+	}
+
+	file, src, err := x.opts.Include(toks[1].text, ln.file)
+	if err != nil {
+		return errAt(ln, "%v", err)
+	}
+
+	if x.included[file] {
+		return nil
+	}
+
+	x.included[file] = true
+
+	if _, err := x.collect(file, src, true); err != nil {
+		var le *loadError
+		if errors.As(err, &le) {
+			le.context = append(le.context, fmt.Sprintf("included from line %d of %s", ln.line, ln.file))
+		}
+
+		return err
+	}
+
+	return nil
+}
+
+// define records a procedure, refusing a second of the same name.
+func (x *expander) define(proc *procedure) error {
+	if old := x.procs[proc.name]; old != nil {
+		return &loadError{file: proc.file, line: proc.line,
+			reason: fmt.Sprintf("procedure %s is already defined at line %d of %s", proc.name, old.line, old.file)}
+	}
+
+	x.procs[proc.name] = proc
+
+	return nil
+}
+
+// checkBlocks checks that every block in a file is closed by its own END,
+// that ELSE is only in an IF, and that PROCEDURE and INCLUDE stand outside
+// every block. It also finds any line the lexer can't read.
+func checkBlocks(lines []srcLine) error {
+	type open struct {
+		word    string
+		at      srcLine
+		gotElse bool
+	}
+
+	var stack []open
+
+	for _, ln := range lines {
+		word := lineWord(ln.text)
+
+		var toks []lexeme
+
+		var err error
+
+		if word == "PROCEDURE" {
+			_, err = headerWords(ln.text) // readProcedure reads it in full
+		} else {
+			toks, _, err = lexLine(ln.text)
+		}
+
+		if err != nil {
+			return errAt(ln, "%v", err)
+		}
+
+		switch word {
+		case "PROCEDURE", "INCLUDE":
+			if len(stack) > 0 {
+				top := stack[len(stack)-1]
+
+				return errAt(ln, "%s can't be inside a block (the %s begun at line %d)", word, top.word, top.at.line)
+			}
+
+			if word == "PROCEDURE" {
+				stack = append(stack, open{word: word, at: ln})
+			}
+
+		case "FOR", "IF", "REPEAT":
+			stack = append(stack, open{word: word, at: ln})
+
+		case "ELSE":
+			if len(toks) != 1 {
+				return errAt(ln, "ELSE stands alone on its line")
+			}
+
+			if len(stack) == 0 || stack[len(stack)-1].word != "IF" {
+				return errAt(ln, "ELSE is only in an IF block")
+			}
+
+			if stack[len(stack)-1].gotElse {
+				return errAt(ln, "the IF begun at line %d has an ELSE already", stack[len(stack)-1].at.line)
+			}
+
+			stack[len(stack)-1].gotElse = true
+
+		case "END":
+			if len(toks) != 2 || toks[1].string || !slices.Contains(blockWords, strings.ToUpper(toks[1].text)) {
+				return errAt(ln, "END must be followed by the block it ends: %s", orList(blockWords))
+			}
+
+			what := strings.ToUpper(toks[1].text)
+
+			if len(stack) == 0 {
+				return errAt(ln, "END %s, but no %s block is open", what, what)
+			}
+
+			top := stack[len(stack)-1]
+			if top.word != what {
+				return errAt(ln, "END %s, but the block open is the %s begun at line %d (END %s ends it)",
+					what, top.word, top.at.line, top.word)
+			}
+
+			stack = stack[:len(stack)-1]
+		}
+	}
+
+	if len(stack) > 0 {
+		top := stack[len(stack)-1]
+
+		return errAt(top.at, "the %s block has no END %s", top.word, top.word)
+	}
+
+	return nil
+}
+
+// orList joins words as "A, B, C, or D".
+func orList(words []string) string {
+	if len(words) == 1 {
+		return words[0]
+	}
+
+	return strings.Join(words[:len(words)-1], ", ") + ", or " + words[len(words)-1]
+}
+
+// matchEnd finds the END of the block lines[open] begins, and the ELSE at
+// the block's own level (an IF's), or -1. checkBlocks has made sure there
+// is one.
+func matchEnd(lines []srcLine, open int) (elseAt, end int) {
+	depth := 0
+	elseAt = -1
+
+	for i := open + 1; i < len(lines); i++ {
+		switch lineWord(lines[i].text) {
+		case "FOR", "IF", "PROCEDURE", "REPEAT":
+			depth++
+
+		case "ELSE":
+			if depth == 0 {
+				elseAt = i
+			}
+
+		case "END":
+			if depth == 0 {
+				return elseAt, i
+			}
+
+			depth--
+		}
+	}
+
+	return elseAt, len(lines) // not reached once checkBlocks has passed
+}
+
+// isName says whether s can name a procedure, a parameter, or a variable:
+// letters, digits, "_", and "$", starting with a letter, "_", or "$".
+func isName(s string) bool {
+	if s == "" || s[0] >= '0' && s[0] <= '9' {
+		return false
+	}
+
+	for i := range len(s) {
+		c := s[i]
+		if !(c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_' || c == '$') {
+			return false
+		}
+	}
+
+	return true
+}
+
+// isKeyword says whether a word begins a statement or is reserved, and so
+// can't name a procedure.
+func isKeyword(word string) bool {
+	if slices.Contains(reservedWords, word) {
+		return true
+	}
+
+	for _, def := range statements {
+		if def.words[0] == word {
+			return true
+		}
+	}
+
+	return false
+}
+
+// readProcedure reads a PROCEDURE line:
+//
+//	PROCEDURE name [param ...] [rest...] [QUALIFIER=default ...]
+//
+// A default is a word or a string in quotes: TIMEOUT=60, PROMPT="<CR>*".
+func readProcedure(ln srcLine, body []srcLine) (*procedure, error) {
+	words, err := headerWords(ln.text)
+	if err != nil {
+		return nil, errAt(ln, "%v", err)
+	}
+
+	words = words[1:] // PROCEDURE itself
+
+	if len(words) == 0 {
+		return nil, errAt(ln, "PROCEDURE needs a name")
+	}
+
+	name := strings.ToUpper(words[0])
+
+	switch {
+	case !isName(name):
+		return nil, errAt(ln, "%q can't name a procedure: a name is letters, digits, _, and $", words[0])
+	case isKeyword(name):
+		return nil, errAt(ln, "%s can't name a procedure: it is a statement's keyword", name)
+	}
+
+	proc := &procedure{name: name, file: ln.file, line: ln.line, body: body}
+	seen := map[string]bool{}
+
+	for _, w := range words[1:] {
+		pname, def, isQual := strings.Cut(w, "=")
+		pname = strings.ToUpper(pname)
+
+		isRest := !isQual && strings.HasSuffix(pname, "...")
+		if isRest {
+			pname = strings.TrimSuffix(pname, "...")
+		}
+
+		switch {
+		case !isName(pname):
+			return nil, errAt(ln, "%q can't name a parameter: a name is letters, digits, _, and $", w)
+		case seen[pname]:
+			return nil, errAt(ln, "the parameter %s is named twice", pname)
+		case !isQual && len(proc.quals) > 0:
+			return nil, errAt(ln, "the parameter %s comes after a qualifier: positional parameters come first", pname)
+		case !isQual && proc.rest != "":
+			return nil, errAt(ln, "the parameter %s comes after %s..., which takes the rest of the line", pname, proc.rest)
+		}
+
+		seen[pname] = true
+
+		switch {
+		case isQual:
+			if v, ok := unquote(def); ok {
+				def = v
+			}
+
+			proc.quals = append(proc.quals, qualDef{name: pname, def: def})
+		case isRest:
+			proc.rest = pname
+		default:
+			proc.params = append(proc.params, pname)
+		}
+	}
+
+	return proc, nil
+}
+
+// headerWords splits a PROCEDURE line at its blanks, stopping at a
+// comment. Unlike lexLine it lets a word end in a string, as NAME="text"
+// does; the string keeps its quotes, for unquote.
+func headerWords(line string) ([]string, error) {
+	var out []string
+
+	var word strings.Builder
+
+	inString := false
+
+	flush := func() {
+		if word.Len() > 0 {
+			out = append(out, word.String())
+			word.Reset()
+		}
+	}
+
+	for i := 0; i < len(line); i++ {
+		c := line[i]
+
+		switch {
+		case c == '"':
+			word.WriteByte(c)
+
+			if inString && i+1 < len(line) && line[i+1] == '"' {
+				word.WriteByte('"')
+				i++
+
+				continue
+			}
+
+			inString = !inString
+		case inString:
+			word.WriteByte(c)
+		case c == '!':
+			flush()
+
+			return out, nil
+		case c == ' ' || c == '\t':
+			flush()
+		default:
+			word.WriteByte(c)
+		}
+	}
+
+	if inString {
+		return nil, errors.New("a string has no closing quote")
+	}
+
+	flush()
+
+	return out, nil
+}
+
+// unquote takes the quotes off a string written "text", with doubled
+// quotes made single; ok is false if s isn't such a string.
+func unquote(s string) (string, bool) {
+	if len(s) < 2 || s[0] != '"' || s[len(s)-1] != '"' {
+		return s, false
+	}
+
+	return strings.ReplaceAll(s[1:len(s)-1], `""`, `"`), true
+}
+
+// quote writes s as a string in quotes, its quotes doubled.
+func quote(s string) string {
+	return `"` + strings.ReplaceAll(s, `"`, `""`) + `"`
+}
+
+// label is a line's label in the capture: its number in the main script,
+// or, in a procedure, the call's label, a dot, and the line's number
+// counted from the PROCEDURE line ("40.3": line 3 of the procedure called
+// at line 40).
+func label(ln srcLine, fr *frame) string {
+	if fr == nil {
+		return strconv.Itoa(ln.line)
+	}
+
+	return fr.label + "." + strconv.Itoa(ln.line-fr.proc.line)
+}
+
+// outerLine is the line of the main script a line's statement is
+// counted at: its own, or the outermost call's.
+func outerLine(ln srcLine, fr *frame) int {
+	if fr == nil {
+		return ln.line
+	}
+
+	return fr.outer
+}
+
+// callContext says which calls led to a line in a procedure, for an
+// error: "in procedure DCL, called from line 20 of edt.inc, called from
+// line 40 of probe.script".
+func callContext(fr *frame) []string {
+	if fr == nil {
+		return nil
+	}
+
+	parts := []string{"in procedure " + fr.proc.name}
+	for ; fr != nil; fr = fr.parent {
+		parts = append(parts, fmt.Sprintf("called from line %d of %s", fr.from.line, fr.from.file))
+	}
+
+	return []string{strings.Join(parts, ", ")}
+}
+
+// inFrame adds a frame's calls to an error found in its body.
+func inFrame(err error, fr *frame) error {
+	var le *loadError
+	if errors.As(err, &le) && len(le.context) == 0 {
+		le.context = callContext(fr)
+	}
+
+	return err
+}
+
+// expandLines is pass 2 over some lines: the main script's, a FOR's or
+// REPEAT's body, an IF's chosen part, or a procedure's body. sc is the
+// names the lines may use, and fr the call they are in (nil in the main
+// script).
+func (x *expander) expandLines(lines []srcLine, sc *scope, fr *frame) error {
+	for i := 0; i < len(lines); i++ {
+		ln := lines[i]
+
+		word := lineWord(ln.text)
+		if word == "" {
+			if raw, _, _ := lexLine(ln.text); len(raw) == 0 {
+				continue // a blank line or a comment
+			}
+		}
+
+		text, err := subst(ln, sc)
+		if err != nil {
+			return inFrame(err, fr)
+		}
+
+		toks, _, err := lexLine(text)
+		if err != nil {
+			return inFrame(errAt(ln, "%v", err), fr)
+		}
+
+		switch word {
+		case "FOR", "REPEAT", "IF":
+			elseAt, end := matchEnd(lines, i)
+
+			if err := x.block(word, ln, toks, lines[i+1:end], elseAt-i-1, sc, fr); err != nil {
+				return err
+			}
+
+			i = end
+
+			continue
+
+		case "PROCEDURE", "INCLUDE":
+			// Only in a procedure's body could these reach here, and
+			// checkBlocks refuses them there.
+			return inFrame(errAt(ln, "%s can't be inside a block", word), fr)
+		}
+
+		if proc := x.procs[firstWord(toks)]; proc != nil {
+			if err := x.call(ln, text, toks, proc, sc, fr); err != nil {
+				return err
+			}
+
+			continue
+		}
+
+		st, err := parseLine(text)
+		if err != nil {
+			return inFrame(errAt(ln, "%v", err), fr)
+		}
+
+		if err := x.emit(ln, fr, st); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// emit adds a statement to the list, with its line and label.
+func (x *expander) emit(ln srcLine, fr *frame, st *Statement) error {
+	if len(x.out) >= maxExpanded {
+		return inFrame(errAt(ln, "the script expands to more than %d statements", maxExpanded), fr)
+	}
+
+	st.Line = outerLine(ln, fr)
+	st.Label = label(ln, fr)
+	x.out = append(x.out, st)
+
+	return nil
+}
+
+// block carries out a FOR, REPEAT, or IF whose header (its names
+// substituted) is toks and whose body is body; for an IF, elseAt is the
+// ELSE's index in body, or negative.
+func (x *expander) block(word string, ln srcLine, toks []lexeme, body []srcLine, elseAt int, sc *scope, fr *frame) error {
+	fail := func(format string, args ...any) error {
+		return inFrame(errAt(ln, format, args...), fr)
+	}
+
+	switch word {
+	case "REPEAT":
+		if len(toks) != 2 || toks[1].string {
+			return fail("REPEAT needs a count, and nothing after it")
+		}
+
+		n, err := readNumber(toks[1].text, argCount)
+		if err != nil {
+			return fail("REPEAT needs a whole number from 1 to 1000, not %q", toks[1].text)
+		}
+
+		for range int(n) {
+			if err := x.expandLines(body, sc, fr); err != nil {
+				return err
+			}
+		}
+
+	case "FOR":
+		if len(toks) < 3 || toks[1].string || !strings.EqualFold(toks[2].text, "IN") || toks[2].string {
+			return fail("FOR is written FOR name IN value ...")
+		}
+
+		name := strings.ToUpper(toks[1].text)
+		if !isName(name) {
+			return fail("%q can't name a variable: a name is letters, digits, _, and $", toks[1].text)
+		}
+
+		if _, used := sc.lookup(name); used {
+			return fail("<$%s> is already in use here: give the FOR's variable another name", name)
+		}
+
+		if len(toks) == 3 {
+			return fail("FOR needs at least one value after IN")
+		}
+
+		for _, v := range toks[3:] {
+			inner := &scope{vars: map[string]string{name: v.text}, parent: sc}
+			if err := x.expandLines(body, inner, fr); err != nil {
+				return err
+			}
+		}
+
+	case "IF":
+		yes, err := x.condition(toks)
+		if err != nil {
+			return fail("%v", err)
+		}
+
+		part := body
+		if elseAt >= 0 {
+			if yes {
+				part = body[:elseAt]
+			} else {
+				part = body[elseAt+1:]
+			}
+		} else if !yes {
+			part = nil
+		}
+
+		return x.expandLines(part, sc, fr)
+	}
+
+	return nil
+}
+
+// condition reads and decides an IF's test, toks being the whole IF line:
+//
+//	IF TARGET GOVAX         (or VMS)
+//	IF value EQ value       (or NE; a value is a string or a word)
+func (x *expander) condition(toks []lexeme) (bool, error) {
+	if len(toks) == 3 && !toks[1].string && strings.EqualFold(toks[1].text, "TARGET") {
+		want := strings.ToUpper(toks[2].text)
+		if toks[2].string || want != TargetGovax && want != TargetVMS {
+			return false, errors.New("IF TARGET is followed by GOVAX or VMS")
+		}
+
+		if x.opts.Target == "" {
+			return false, errors.New("IF TARGET needs to know the target, and this run doesn't say")
+		}
+
+		return x.opts.Target == want, nil
+	}
+
+	if len(toks) != 4 || toks[2].string {
+		return false, errors.New(`IF is written IF value EQ value, IF value NE value, or IF TARGET GOVAX (or VMS)`)
+	}
+
+	switch strings.ToUpper(toks[2].text) {
+	case "EQ":
+		return toks[1].text == toks[3].text, nil
+	case "NE":
+		return toks[1].text != toks[3].text, nil
+	}
+
+	return false, fmt.Errorf("IF compares with EQ or NE, not %q", toks[2].text)
+}
+
+// call expands a call of proc: text is the call's line, its names
+// substituted, and toks its tokens. The call is noted in the list as a
+// statement of its own, so the capture shows it before its body's
+// statements (Decision 12).
+func (x *expander) call(ln srcLine, text string, toks []lexeme, proc *procedure, sc *scope, fr *frame) error {
+	fail := func(format string, args ...any) error {
+		return inFrame(errAt(ln, format, args...), fr)
+	}
+
+	var chain []string
+
+	for f := fr; f != nil; f = f.parent {
+		chain = append([]string{f.proc.name}, chain...)
+		if f.proc == proc {
+			return fail("procedure %s calls itself: %s, %s", proc.name, strings.Join(chain, ", "), proc.name)
+		}
+	}
+
+	vars, err := bind(proc, toks[1:])
+	if err != nil {
+		return fail("%v", err)
+	}
+
+	_, noted, _ := lexLine(text)
+
+	note := &Statement{Text: noted, def: callDef, Quals: map[string]float64{}}
+	if err := x.emit(ln, fr, note); err != nil {
+		return err
+	}
+
+	inner := &frame{proc: proc, label: note.Label, from: ln, outer: outerLine(ln, fr), parent: fr}
+
+	return x.expandLines(proc.body, &scope{vars: vars}, inner)
+}
+
+// callDef is the row a call's own statement runs: it only notes the call
+// in the capture.
+var callDef = &stmtDef{run: func(s *Session, _ *Statement) error {
+	s.begin(nil)
+
+	return nil
+}}
+
+// bind matches a call's arguments to the procedure's parameters:
+// positional arguments first, in order, then (or, for a rest... parameter,
+// the rest of the line's words) then qualifiers as NAME value. A
+// qualifier not given takes its default.
+func bind(proc *procedure, args []lexeme) (map[string]string, error) {
+	vars := map[string]string{}
+
+	isQual := func(w string) bool {
+		return slices.ContainsFunc(proc.quals, func(q qualDef) bool { return q.name == w })
+	}
+
+	var rest []string
+
+	n := 0
+
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		word := strings.ToUpper(a.text)
+
+		switch {
+		case n >= len(proc.params) && !a.string && isQual(word):
+			if i+1 >= len(args) {
+				return nil, fmt.Errorf("%s's %s needs a value", proc.name, word)
+			}
+
+			if _, dup := vars[word]; dup {
+				return nil, fmt.Errorf("%s is given twice", word)
+			}
+
+			vars[word] = args[i+1].text
+			i++
+
+		case n < len(proc.params):
+			vars[proc.params[n]] = a.text
+			n++
+
+		case proc.rest != "":
+			if a.string {
+				rest = append(rest, quote(a.text))
+			} else {
+				rest = append(rest, a.text)
+			}
+
+		case a.string:
+			return nil, fmt.Errorf("%s takes %s, not another string", proc.name, takes(proc))
+
+		default:
+			return nil, fmt.Errorf("%s takes %s, not %q", proc.name, takes(proc), word)
+		}
+	}
+
+	if n < len(proc.params) {
+		return nil, fmt.Errorf("%s needs %s", proc.name, takes(proc))
+	}
+
+	if proc.rest != "" {
+		vars[proc.rest] = strings.Join(rest, " ")
+	}
+
+	for _, q := range proc.quals {
+		if _, ok := vars[q.name]; !ok {
+			vars[q.name] = q.def
+		}
+	}
+
+	return vars, nil
+}
+
+// takes says what a procedure's arguments are, for an error: "1 argument
+// (COMMAND), then TIMEOUT".
+func takes(proc *procedure) string {
+	var parts []string
+
+	switch n := len(proc.params); {
+	case n == 1:
+		parts = append(parts, "1 argument ("+proc.params[0]+")")
+	case n > 1:
+		parts = append(parts, fmt.Sprintf("%d arguments (%s)", n, strings.Join(proc.params, ", ")))
+	}
+
+	if proc.rest != "" {
+		parts = append(parts, proc.rest+"... (the rest of the line)")
+	}
+
+	if len(proc.quals) > 0 {
+		names := make([]string, len(proc.quals))
+		for i, q := range proc.quals {
+			names[i] = q.name
+		}
+
+		parts = append(parts, "the qualifier"+plural(len(names))+" "+orList(names))
+	}
+
+	if len(parts) == 0 {
+		return "no arguments"
+	}
+
+	return strings.Join(parts, ", then ")
+}
+
+func plural(n int) string {
+	if n == 1 {
+		return ""
+	}
+
+	return "s"
+}
+
+// subst replaces each <$name> in a line with the value sc gives the name
+// (Decision 4). Within a string the value's quotes are doubled, so the
+// string still reads as the value; outside a string the value stands as
+// it is, as words. <$1> to <$9> are WAIT MATCH's groups, left for the
+// run; a comment is left as it is. A value is put in once and not read
+// again, so a value holding "<$x>" is just text.
+func subst(ln srcLine, sc *scope) (string, error) {
+	t := ln.text
+	if !strings.Contains(t, "<$") {
+		return t, nil
+	}
+
+	var b strings.Builder
+
+	inString := false
+
+	for i := 0; i < len(t); i++ {
+		c := t[i]
+
+		switch {
+		case c == '"':
+			if inString && i+1 < len(t) && t[i+1] == '"' {
+				b.WriteString(`""`)
+				i++
+
+				continue
+			}
+
+			inString = !inString
+			b.WriteByte(c)
+
+		case c == '!' && !inString:
+			b.WriteString(t[i:])
+
+			return b.String(), nil
+
+		case c == '<' && strings.HasPrefix(t[i:], "<$"):
+			end := strings.IndexByte(t[i:], '>')
+			if end < 0 {
+				b.WriteString(t[i:])
+
+				return b.String(), nil
+			}
+
+			name := strings.ToUpper(t[i+2 : i+end])
+
+			if !isName(name) {
+				// <$1> to <$9>, or something the notation will reject.
+				b.WriteString(t[i : i+end+1])
+				i += end
+
+				continue
+			}
+
+			v, ok := sc.lookup(name)
+			if !ok {
+				return "", errAt(ln, "<$%s> is not a parameter or a FOR variable here", name)
+			}
+
+			if inString {
+				v = strings.ReplaceAll(v, `"`, `""`)
+			}
+
+			b.WriteString(v)
+			i += end
+
+		default:
+			b.WriteByte(c)
+		}
+	}
+
+	return b.String(), nil
+}

@@ -88,18 +88,42 @@ type Options struct {
 
 // A Failure is a WAIT or EXPECT that wasn't met, or a statement that
 // couldn't be carried out. Line is the script's line, or 0 for a step a
-// Go test called directly.
+// Go test called directly. Label is set only for a statement in a
+// procedure, whose label isn't its line ("40.3", Statement.Label).
 type Failure struct {
 	Line   int
+	Label  string
 	Reason string
 }
 
 func (f *Failure) Error() string {
-	if f.Line == 0 {
+	switch {
+	case f.Label != "":
+		return fmt.Sprintf("line %s: %s", f.Label, f.Reason)
+	case f.Line == 0:
 		return f.Reason
 	}
 
 	return fmt.Sprintf("line %d: %s", f.Line, f.Reason)
+}
+
+// where names a failure's statement for the capture: its label, or line.
+func (f *Failure) where() string {
+	if f.Label != "" {
+		return f.Label
+	}
+
+	return strconv.Itoa(f.Line)
+}
+
+// stmtLabel is a statement's label, or its line when it has none (a
+// Statement a test made itself).
+func stmtLabel(st *Statement) string {
+	if st.Label != "" {
+		return st.Label
+	}
+
+	return strconv.Itoa(st.Line)
 }
 
 // A Result is what a run leaves behind.
@@ -286,7 +310,7 @@ func (s *Session) begin(describe func() string) {
 // it out, and otherwise as the method describes itself.
 func (s *Session) noteStatement(n int, describe func() string) {
 	if s.stmt != nil {
-		s.eventAt(n, strconv.Itoa(s.stmt.Line)+" "+s.stmt.Text)
+		s.eventAt(n, stmtLabel(s.stmt)+" "+s.stmt.Text)
 	} else {
 		s.eventAt(n, describe())
 	}
@@ -297,12 +321,16 @@ func (s *Session) fail(reason string) error {
 	f := Failure{Reason: reason}
 	if s.stmt != nil {
 		f.Line = s.stmt.Line
+
+		if l := stmtLabel(s.stmt); l != strconv.Itoa(f.Line) {
+			f.Label = l
+		}
 	}
 
 	s.failures = append(s.failures, f)
 
 	if f.Line != 0 {
-		s.event(fmt.Sprintf("FAILED at line %d: %s", f.Line, reason))
+		s.event(fmt.Sprintf("FAILED at line %s: %s", f.where(), reason))
 	} else {
 		s.event("FAILED: " + reason)
 	}

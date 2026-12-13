@@ -135,7 +135,7 @@ func (l *Line) Drive(steps func(*termscript.Session) error) *termscript.Result {
 func (s *System) parseScript(src string) *termscript.Script {
 	s.t.Helper()
 
-	sc, err := termscript.Parse(s.t.Name(), src)
+	sc, err := termscript.ParseWith(s.t.Name(), src, termscript.LoadOptions{Target: termscript.TargetGovax})
 	if err != nil {
 		var se *termscript.SyntaxError
 		if errors.As(err, &se) {

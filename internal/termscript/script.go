@@ -201,8 +201,17 @@ var errExit = errors.New("EXIT")
 
 // A Statement is one parsed line of a script.
 type Statement struct {
-	Line int    // the line's number in the script, from 1
-	Text string // the statement as written, without its comment
+	// Line is the line's number in the script, from 1. A statement from a
+	// procedure has the line of the outermost call that led to it.
+	Line int
+
+	// Label is how the capture and the failures name the statement: the
+	// line's number, or, for a statement in a procedure, the call's label,
+	// a dot, and the line's number counted from the PROCEDURE line ("40.3",
+	// line 3 of the procedure called at line 40; expand.go).
+	Label string
+
+	Text string // the statement as written, without its comment, its <$names> substituted
 
 	def     *stmtDef
 	Strings []string           // the string arguments, as written (in the notation, not yet decoded)
@@ -253,25 +262,10 @@ func (e *SyntaxError) Error() string {
 
 // Parse reads a script's text. name is the script's name for messages.
 // The whole script is read before anything runs, so a syntax error stops
-// it at once, with nothing done.
+// it at once, with nothing done. Parse is ParseWith with the default
+// options: includes read from the host, and no target.
 func Parse(name, src string) (*Script, error) {
-	script := &Script{Name: name}
-
-	src = strings.ReplaceAll(src, "\r\n", "\n")
-
-	for i, text := range strings.Split(src, "\n") {
-		st, err := parseLine(text)
-		if err != nil {
-			return nil, &SyntaxError{Script: name, Line: i + 1, Reason: err.Error()}
-		}
-
-		if st != nil {
-			st.Line = i + 1
-			script.Statements = append(script.Statements, st)
-		}
-	}
-
-	return script, nil
+	return ParseWith(name, src, LoadOptions{})
 }
 
 // lexeme is one of a line's tokens: a word, or a string with its quotes
