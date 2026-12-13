@@ -162,3 +162,10 @@ paths:
 
 On 2026-12-13, before the images: CALLS 115 ms (1,600,020
 instructions, 13.9 million a second), LOOP 35 ms (400,020).
+
+At close-out, the same day, with the images: CALLS 133 ms (1,800,020
+instructions, 13.5 million a second; each call one instruction more,
+the vector entry's JMP), LOOP 35 ms (400,020). A build from just before
+the phase, rerun then, took 121 ms for CALLS. With LIB$MOVC3 moved to
+VAX code in a rebuilt LIBRTL (the close-out's dry run), CALLS took 115
+ms and 1,600,020 instructions: the JMP, MOVC3, and RET.

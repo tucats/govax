@@ -995,7 +995,7 @@ B.13.
     - Each Go package's `doc.go`.
     - CLAUDE.md's architecture map.
     - DEVIATIONS.md (the images run only on govax; the page counts).
-15. **Close-out.**
+15. **Close-out.** *(done 2026-12-13, the author's check pending)*
     - The speed compared with subtask 1's baseline.
     - The whole suite.
     - PLAN.md's summary; the candidate note marked done.
@@ -1703,9 +1703,57 @@ B.13.
     several; tracing; the debugger at an exception; the vector slot
     rule; SYS$EXIT's resolution; E11's $STATUS; exit without streams).
 
+- **Subtask 15, the close-out** (done 2026-12-13, the author's check
+  pending):
+  - **The speed** (`testdata/rtl175/speed`, its README): CALLS, 200,000
+    calls of LIB$MOVC3, takes 133 ms and 1,800,020 instructions, against
+    the morning's 115 ms and 1,600,020, and 121 ms for a build from just
+    before the phase rerun now. The difference is one instruction a
+    call, the vector entry's JMP, at the same 13.5 million instructions a
+    second. LOOP is unchanged, 35 ms.
+  - **The whole suite** passes (`go test ./...`, after subtask 14; the
+    close-out changed only documents).
+  - **PLAN.md**: the phase's summary, its row, and the candidate note
+    marked done.
+  - **A dry run of the author's checklist** on a scratch system:
+    - LIB$MOVC3 moved to VAX code: its line deleted from LIB_SHIMS.MAR,
+      a module LIB_MOVC3.MAR (`MOVC3 @4(AP),@8(AP),@12(AP)`) added to
+      BUILDLIBRTL.COM and LIBRTL.OPT, and `@SYS$SOURCES:BUILDLIBRTL`
+      made LIBRTL.EXE;2 and installed it. A program moving four bytes
+      exited with them as its status, and CALLS ran eight instructions
+      a call (the JMP, MOVC3, and RET in the library), 115 ms.
+    - At a terminal, LIB$MOVC3 from address 0 (in the rebuilt library,
+      so the MOVC3 itself faulted) showed ACCVIO with LIBRTL's PC and
+      its blank traceback row; MTH$SQRT of -4.0 showed
+      %MTH-F-SQUROONEG, "user PC", and MTHRTL's two blank rows.
+  - **An observation outside the phase:** `govax --stats`'s "Process CPU
+    Time" for `govax run` is 1 ms per instruction (30m0s for CALLS's
+    1,800,020); a build from before the phase shows the same (26m40s
+    for 1,600,020).
+
 ## Where things stand
 
-- **Next, subtask 15:** the close-out.
+- **The author's hands-on check** (Phase 175's last step):
+  1. **A program faulting in LIB$ and MTH$ routines at a terminal.** A
+     program that passes LIB$MOVC3 an address it can't read, and one that
+     calls MTH$SQRT with a negative value: each shows its message and a
+     traceback with the library's row (blank module and routine, rel PC
+     equal to abs PC), MTH$SQRT with "user PC" and two of MTHRTL's rows.
+  2. **The debugger in a LIB$ call**, as the probe's D01 and D02 did:
+     RUN/DEBUG a program whose LIB$MOVC3 call faults; at the exception,
+     SHOW CALLS (a SHARE$LIBRTL row), SHOW IMAGE (LIBRTL listed), SHOW
+     SYMBOL/ADDRESS LIB$MOVC3 before and after SET IMAGE LIBRTL; and
+     SET BREAK MTH$SQRT, refused before SET IMAGE MTHRTL and taken
+     after it.
+  3. **LIBRTL rebuilt with one routine moved to VAX code**, by
+     BUILDLIBRTL.COM's own steps: delete the routine's line from
+     SYS$SOURCES:LIB_SHIMS.MAR, write it in LIB_name.MAR, add that to
+     BUILDLIBRTL.COM and LIBRTL.OPT, `@SYS$SOURCES:BUILDLIBRTL`, and run
+     a program that calls it. Delete LIBRTL.EXE;2 afterward (or start
+     with `--system-initialize`) to go back.
+  4. **An image linked on the simh VAX run on govax**: a program linked
+     there against LIBRTL and MTHRTL, copied with `COPY/BINARY`, runs
+     against govax's libraries with no logical names defined.
 - **A follow-up: DCL's $STATUS for some exit statuses.** After an image
   exited with -1, VMS 7.1's DCL set `$STATUS` to `%X00038004`
   (%CLI-F-NOMSG) and showed no message; govax's keeps `FFFFFFFF`
@@ -1715,7 +1763,7 @@ B.13.
   and vfork (the author's notes, subtask 13's log) aren't in govax's
   DECC$SHR. When they are, exit flushes and closes the streams before
   SYS$EXIT, as VMS's does.
-- **For subtask 15, or later:** the four FORRTL goldens hold absolute
+- **Later:** the four FORRTL goldens hold absolute
   addresses inside FORRTL and the libraries ahead of it, so they were
   rewritten again in subtask 12. Masking them by image and offset, as
   `TestRTL175Oracle` does, would save rewriting them each time a library

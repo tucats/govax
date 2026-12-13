@@ -224,7 +224,7 @@ questions, and a progress log extended as that phase is worked.
 | 172 | [PHASE-172 - EDT milestone](PHASE-172%20-%20EDT%20milestone.md) | The EDT program's milestone and close-out: the earlier phases' follow-ups settled, SET PROMPT's strings used, the milestone's sessions (`testdata/edt172`, `TestEDT172Milestone`, `TestEDT172Sizes`, `TestEDT172Recover`, sshline's `TestSSHTwoEditors`), a probe round of the unconfirmed rules, EDT the default editor, USERS-GUIDE.md's chapter 13; the VMS runs folded in (the milestone VMS's screen for screen, the probe's rules fixed or confirmed) and the author's check — done 2026-12-12 |
 | 173 | [PHASE-173 - profile roots](PHASE-173%20-%20profile%20roots.md) | Profile roots: `vax.root`, a host directory per profile (by default `~/.govax/PROFILE_root/`) holding its system container, authorization file, queue file, SSH host key, and prompt histories, so two systems one user runs don't collide; the default profile's files moved there from `~/.govax` on the first start; a relative path in a key from the root; the printers' default queue directories named for the profile; `govax config remove` deleting a root in its default place (a gopackages v0.1.7 hook); `govax -p NEW config copy OLD`, a profile's settings from another without what would share a system (v0.1.8) — planned and done 2026-12-12, ahead of Phase 172 |
 | 174 | [PHASE-174 - RUN process](PHASE-174%20-%20RUN%20process.md) | RUN (Process): every qualifier, a subprocess or (with `/DETACHED` or `/UIC`) a detached process that outlives its creator, over `$CREPRC`; LOGINOUT with and without `/AUTHORIZE`; `/DELAY`, `/SCHEDULE`, `/INTERVAL` and the hibernate-and-recall loop; the CANCEL command; MAXDETACH; the single-user exit's notice; held to a probe (`testdata/run174`, `TestRUN174Oracle`) — planned 2026-12-12, the probe run and its answers in the plan the same day; implemented 2026-12-12 and 2026-12-13, with the author's check — done 2026-12-13 |
-| 175 | [PHASE-175 - RTL images](PHASE-175%20-%20RTL%20images.md) | The run-time libraries as images in SYS$SHARE: LIBRTL, LIBRTL2, MTHRTL, LBRSHR, SECURESHR, HFSRTL, DECC$SHR, and CMA$TIS_SHR linked from MACRO-32 sources shipped in SYS$SOURCES, each entry an XFC into its Go routine through a shim macro or a VAX routine; mapped in P0 as VMS maps them, so a library routine's condition has a PC in the library — planned 2026-12-13, the author's answers the same day; subtasks 1 (the survey and the simh probe), 2 (its answers folded in), 3 (dispatch by key), 4 (the shared pieces), 5 (LIBRTL.EXE end to end), 6 (LIBRTL2.EXE), 7 (MTHRTL.EXE), 8 (LBRSHR.EXE), 9 (SECURESHR.EXE and SECURESHRP.EXE), 10 (HFSRTL.EXE), 11 (DECC$SHR.EXE and CMA$TIS_SHR.EXE), 12 (the traceback, debugger, and image views, held to the probe by `TestRTL175Oracle`), 13 (DECC$EXIT, settled by the exit probe `testdata/exit175`), and 14 (the documentation) 2026-12-13 |
+| 175 | [PHASE-175 - RTL images](PHASE-175%20-%20RTL%20images.md) | The run-time libraries as images in SYS$SHARE: LIBRTL, LIBRTL2, MTHRTL, LBRSHR, SECURESHR, HFSRTL, DECC$SHR, and CMA$TIS_SHR linked from MACRO-32 sources shipped in SYS$SOURCES, each entry an XFC into its Go routine through a shim macro or a VAX routine; mapped in P0 as VMS maps them, so a library routine's condition has a PC in the library — planned 2026-12-13, the author's answers the same day; subtasks 1 (the survey and the simh probe), 2 (its answers folded in), 3 (dispatch by key), 4 (the shared pieces), 5 (LIBRTL.EXE end to end), 6 (LIBRTL2.EXE), 7 (MTHRTL.EXE), 8 (LBRSHR.EXE), 9 (SECURESHR.EXE and SECURESHRP.EXE), 10 (HFSRTL.EXE), 11 (DECC$SHR.EXE and CMA$TIS_SHR.EXE), 12 (the traceback, debugger, and image views, held to the probe by `TestRTL175Oracle`), 13 (DECC$EXIT, settled by the exit probe `testdata/exit175`), 14 (the documentation), and 15 (the close-out) 2026-12-13; the author's check pending |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -2799,13 +2799,49 @@ The author's check at real terminals passed: a server started at boot,
 a user's detached job over SSH outliving the session, and `/INTERVAL`
 and CANCEL.
 
+## The run-time libraries as images (Phase 175)
+
+[Phase 175](PHASE-175%20-%20RTL%20images.md), at the author's request,
+makes govax's run-time libraries shareable images in SYS$SHARE, as
+VMS's are: LIBRTL, LIBRTL2, MTHRTL, LBRSHR, SECURESHR and SECURESHRP,
+HFSRTL, DECC$SHR, and CMA$TIS_SHR (`internal/rtlimage`). Each is linked
+by govax's own MACRO and LINK from MACRO-32 sources that ship in
+SYS$SOURCES with a build procedure, and each has VMS 7.3's transfer
+vector and GSMATCH, so an image linked on VMS runs against govax's
+libraries and one linked on govax names them as VMS's LINK would (LINK
+records VMS's description of each library, from `vmsdef/images.go`).
+Behind most entries is a stub whose XFC (`XFC$RTLSHIM`, `XFC$RTLJSB`)
+hands the call to the Go routine by a key, the library's number and
+the routine's vector offset; a few routines are VAX code (LIB$CALLG,
+the C library's exit, atexit, and string routines). STARTUP.COM
+installs the libraries, so Phase 159's "emulated images count as
+installed" exception now covers only the libraries govax has no image
+of (FORRTL, BASRTL, ...), which keep the console's stubs.
+
+A condition a library routine raises is in the library, at the stub's
+XFC, one frame below the caller, as VMS reports it. The traceback shows
+the library's blank row, and the debugger knows a library's names once
+SET IMAGE sets it. Two probes on VMS 7.1 settled the rules first.
+`testdata/rtl175` covers addresses, signals, traceback, the debugger,
+INSTALL LIST, and image sections; `testdata/exit175` covers 35 cases of
+exit, `_exit`, the POSIX exits, and atexit. `TestRTL175Oracle` and
+`TestExit175Oracle` replay both against govax's build and against VMS's
+own images, each difference listed with its reason (DEVIATIONS.md's
+Phase 175 entry). On the way, ANALYZE `/OUTPUT=SYS$OUTPUT` was fixed to
+show its report at the terminal.
+
+A call costs one instruction more than before, the vector entry's JMP:
+200,000 calls of LIB$MOVC3 took 133 ms against 121 ms for the same
+build before the phase (and the 115 ms baseline of the morning), at the
+same 13.5 million instructions a second.
+
 ## Candidate phases
 
 Ideas the author and Claude have discussed and judged worth a phase of
 their own, not yet planned.
 
 - **The RTLs as images in SYS$SHARE** (discussed 2026-12-09, at Phase
-  159; taken up as Phase 175, planned 2026-12-13). LIBRTL, LIBRTL2, MTHRTL, LBRSHR, SECURESHR (and SECURESHRP), and
+  159; taken up as Phase 175, planned and done 2026-12-13). LIBRTL, LIBRTL2, MTHRTL, LBRSHR, SECURESHR (and SECURESHRP), and
   HFSRTL have no files today: the activator resolves a program's
   references to them to stubs in a system-space page (`machine`'s
   `EnsureShims`), each an entry mask and a shim code. They would become
