@@ -591,7 +591,7 @@ before it starts, not failed partway.
    without `edt166Convert`.
 10. **Documentation** (Decision 16; USERS-GUIDE.md's chapter 14, `testdata/script176`; done 2026-12-13): USERS-GUIDE.md's chapter, doc.go,
     CLAUDE.md's map, PLAN.md's summary.
-11. **The author's hands-on check.** A checklist: write a short script
+11. **The author's hands-on check** (done 2026-12-13). A checklist: write a short script
     from the tutorial alone, with a case that fails and a RECOVER;
     `--check` it; run it with `--case` and `--rerun`; read the capture
     and `--expand`'s output. The tutorial's gaps found there are fixed
@@ -1370,10 +1370,21 @@ connection.
     the corpus; VAX-VMS-INTERNALS.md's mention of "Scripted sessions"
     names the chapter. PLAN.md's summary waits for the close-out.
 
+- Subtask 11, the author's hands-on check (done 2026-12-13): the author
+  wrote and ran a script from chapter 14's tutorial, by the checklist
+  (a failing case and a RECOVER, `--check`, `--script-case` and
+  `--script-rerun`, the capture and `--expand`). "The tutorial went
+  well"; no gaps to fix. The author's caveat: knowing what to expect may
+  have helped, since the first run that failed (how a case recovers and
+  the script goes on) was familiar. So the tutorial is checked by a
+  reader who knew the design; a reader new to scripts hasn't tried it,
+  and what such a reader finds is for a later phase to fix (Phase 177's
+  LOGIN changes the tutorial's opening anyway).
+
 ## Where things stand
 
-- Part B is settled (2026-12-13). Subtasks 2 to 10 are done; next is
-  subtask 11, the author's hands-on check of the chapter's tutorial.
+- Part B is settled (2026-12-13). Subtasks 2 to 11 are done, the
+  author's check among them; next is subtask 12, the close-out.
   Phase 177 inherits the deviation
   subtask 7 found (govax's DCL prompt has no NUL) and two unconfirmed
   prompts for its probe (after SET PROMPT, after Ctrl/Y). The author's own simh connection (Phase 177) shuts VMS down
