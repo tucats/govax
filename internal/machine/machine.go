@@ -495,6 +495,7 @@ func (m *Machine) newRTL() *corevms.Environment {
 	lbrrtl.Register(sys.Shims())    // LBRSHR.EXE's (docs/planning/PHASE-90 - VMS help.md)
 	securertl.Register(sys.Shims()) // SECURESHR.EXE's (docs/planning/PHASE-93 - file protection.md)
 	hfsrtl.Register(sys.Shims())    // HFSRTL's, govax's own (docs/planning/PHASE-156 - host file system library.md)
+	bindRTLKeys(sys.Shims())        // the same routines by key, for the images (rtlkeys.go)
 	m.unresolved = unresolvedStubs{}
 
 	// The old System's other processes are gone with it, and so is their

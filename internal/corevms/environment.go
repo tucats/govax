@@ -616,6 +616,12 @@ func (env *Environment) JSBShim(code uint32) (bool, error) {
 		return false, nil
 	}
 
+	return env.runJSB(fn)
+}
+
+// runJSB runs the JSB routine fn on the registers R0 to R7, as JSBShim
+// describes.
+func (env *Environment) runJSB(fn JSBShimFunc) (bool, error) {
 	var regs JSBRegisters
 
 	for i := range regs {

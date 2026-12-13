@@ -65,6 +65,22 @@ func (h EngineHooks) JSBShim(code uint32) (bool, error) {
 	return handled, EngineError(err)
 }
 
+// RTLShim passes XFC$RTLSHIM (a run-time library image's routine, by
+// key) to the running process.
+func (h EngineHooks) RTLShim(key uint32) (uint32, bool, error) {
+	r0, handled, err := h.Running().RTLShim(key)
+
+	return r0, handled, EngineError(err)
+}
+
+// RTLJSBShim passes XFC$RTLJSB (the same, reached by JSB) to the
+// running process.
+func (h EngineHooks) RTLJSBShim(key uint32) (bool, error) {
+	handled, err := h.Running().RTLJSBShim(key)
+
+	return handled, EngineError(err)
+}
+
 // NextAST makes EngineHooks a cpu.ASTSource: the engine asks at every
 // instruction boundary whether an AST is due, and the running process,
 // which owns the AST queues, answers (docs/planning/PHASE-26.md subtask 15).

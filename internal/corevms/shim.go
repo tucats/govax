@@ -34,6 +34,13 @@ type shimEntry struct {
 // ShimTable is a numeric-code-keyed registry of ShimFuncs.
 type ShimTable struct {
 	entries map[uint32]shimEntry
+
+	// keys maps a run-time library image's routine, by key, to its code
+	// (rtlkey.go); missingCall and missingJSB make the routine of a key
+	// with none, which signals NOTIMPL.
+	keys        map[uint32]uint32
+	missingCall func(key uint32) ShimFunc
+	missingJSB  func(key uint32) JSBShimFunc
 }
 
 // NewShimTable returns an empty ShimTable.

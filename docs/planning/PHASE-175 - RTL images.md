@@ -900,11 +900,11 @@ B.13.
    simh VAX by the author; items 5–8, A.7.)*
 2. **The probe's answers.** Fold the VMS run into Part A (A.8, what the
    probe settled) and Part B, and confirm the plan with the author.
-   *(Folded 2026-12-13: A.8; B.1, B.5, B.6, and B.12 revised; B.14
-   added. The author's confirmation pending.)*
+   *(done 2026-12-13: A.8; B.1, B.5, B.6, and B.12 revised; B.14
+   added; the author agreed to every revision.)*
 3. **Dispatch by key.** `XFC$RTLSHIM` and `XFC$RTLJSB` in `cpu/xfc.go`,
    the registry by library and offset, and the NOTIMPL default, with Go
-   tests at the instruction level (no image yet).
+   tests at the instruction level (no image yet). *(done 2026-12-13)*
 4. **The shared pieces.**
    - `internal/rtlimage`: its build, embedding, and `TestCommittedImage`
      harness.
@@ -1020,11 +1020,36 @@ B.13.
     but the image is PIC, and VMS 7.1 maps it at the high-water mark,
     as `imageBase` would.
 
+- **Subtask 3, dispatch by key:**
+  - **The selectors.** `cpu/xfc.go` has `XFC$RTLSHIM` (`^X06`, the key
+    in R0) and `XFC$RTLJSB` (`^X07`, the key on the stack). They share
+    XFC$SHIM's and XFC$JSBSHIM's bodies (`runShim`, `runJSBShim`) after
+    the lookup: waits, callbacks, tail calls, and image exit work the
+    same. `cpu.SystemServices` gained `RTLShim` and `RTLJSBShim`.
+  - **The key.** `corevms/rtlkey.go` holds `RTLImages`, the libraries'
+    numbers: LIBRTL 1, LIBRTL2 2, MTHRTL 3, LBRSHR 4, SECURESHR 5,
+    SECURESHRP 6, HFSRTL 7, DECC$SHR 8, CMA$TIS_SHR 9. They are
+    append-only, pinned by `TestRTLImageNumbers`, since the images carry
+    them. `RTLKey` and `SplitRTLKey` convert. The shim table maps a key
+    to its routine's code (`BindKey`).
+  - **NOTIMPL.** A key of a library with no routine bound, or with a
+    routine of the other kind (CALL or JSB), runs a routine from
+    `SetMissing`. A key of no library is a reserved operand fault.
+  - **Binding.** `machine/rtlkeys.go`'s `bindRTLKeys` binds every
+    ShimTable routine with a code, at the machine's start. Its missing
+    routines are librtl's NOTIMPL, naming the image's symbol at the
+    offset, or "at LIBRTL2+^X30".
+  - **Names.** The assembler knows `XFC$JSBSHIM`, `XFC$RTLSHIM`, and
+    `XFC$RTLJSB`; HELP XFC describes the two new ones.
+  - **Tests:** cpu's `xfcrtl_test.go` (instruction level), corevms's
+    `rtlkey_test.go`, and machine's `rtlkeys_test.go`. The last includes
+    an image-style stub run on a machine, which reaches DECC$ISASCII by
+    key. The whole suite passes.
+
 ## Where things stand
 
-- **Subtask 2** waits for the author's confirmation of Part B's
-  revisions: B.1, B.5, B.6, B.12, and B.14.
-- **Next, subtask 3:** dispatch by key (`XFC$RTLSHIM`, `XFC$RTLJSB`).
+- **Next, subtask 4:** the shared pieces (`internal/rtlimage`,
+  RTLSHIM.MAR, the consistency tests, the plumbing).
 - **For subtask 12:** govax's debugger SHOW CALLS, in a routine that
   LIB$CALLG (kernel.asm's, in S0) called, shows only that routine's
   frame (the dry run's D03). Check it once LIB$CALLG is in LIBRTL.EXE.

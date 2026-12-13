@@ -19,6 +19,8 @@ const (
 	xfcConsoleCmd   = 0x03
 	xfcConsolePut   = 0x04 // govax's own; not in eVAX (docs/PERFORMANCE.md, Study 1 R1)
 	xfcJSBShim      = 0x05 // govax's own: a shim reached by JSB (docs/planning/PHASE-54)
+	xfcRTLShim      = 0x06 // govax's own: a run-time library image's routine by key (Phase 175)
+	xfcRTLJSB       = 0x07 // govax's own: the same, reached by JSB (Phase 175)
 	xfcQuitEmulator = 0x78
 	xfcP1Vector     = 0x7A
 	xfcHaltSilent   = 0x7B
@@ -104,6 +106,10 @@ func emulXfc(e *Engine, d *Decoded) error {
 	case xfcHalt:
 		return ErrHalted
 
+	case xfcRTLShim:
+		return emulXfcRTLShim(e)
+	case xfcRTLJSB:
+		return emulXfcRTLJSB(e)
 	case xfcShim:
 		return emulXfcShim(e)
 
@@ -284,7 +290,29 @@ func emulXfcShim(e *Engine) error {
 		return &Fault{Code: ExcPrivileged}
 	}
 
-	r0, handled, err := e.services.Shim(e.cpu.GPR(registers.R0))
+	return runShim(e, e.services.Shim)
+}
+
+// emulXfcRTLShim is XFC$RTLSHIM: R0 holds a key naming a routine of a
+// run-time library image (LIBRTL.EXE, MTHRTL.EXE, ...) by the image's
+// number and the routine's transfer vector offset, rather than a shim
+// code (docs/planning/PHASE-175 - RTL images.md, B.4). An image's code
+// then depends only on its own vector offsets, which never change; the
+// services find the Go routine behind the key. Everything after the
+// lookup is XFC$SHIM's.
+func emulXfcRTLShim(e *Engine) error {
+	if e.services == nil {
+		return &Fault{Code: ExcPrivileged}
+	}
+
+	return runShim(e, e.services.RTLShim)
+}
+
+// runShim runs a CALL routine's shim through dispatch (Shim or RTLShim),
+// which is given R0, and carries out what it asks: run the XFC again,
+// call a procedure, end the image, or return its R0.
+func runShim(e *Engine, dispatch func(uint32) (uint32, bool, error)) error {
+	r0, handled, err := dispatch(e.cpu.GPR(registers.R0))
 	if !handled {
 		if err != nil {
 			return err
@@ -365,6 +393,27 @@ func emulXfcJSBShim(e *Engine) error {
 		return &Fault{Code: ExcPrivileged}
 	}
 
+	return runJSBShim(e, e.services.JSBShim)
+}
+
+// emulXfcRTLJSB is XFC$RTLJSB: XFC$JSBSHIM for a run-time library
+// image's routine reached by JSB, the key on the stack in place of the
+// shim code (emulXfcRTLShim):
+//
+//	PUSHL  #key
+//	XFC    #XFC$RTLJSB
+//	RSB
+func emulXfcRTLJSB(e *Engine) error {
+	if e.services == nil {
+		return &Fault{Code: ExcPrivileged}
+	}
+
+	return runJSBShim(e, e.services.RTLJSBShim)
+}
+
+// runJSBShim pops the code (or key) a JSB stub pushed and runs its
+// routine through dispatch (JSBShim or RTLJSBShim).
+func runJSBShim(e *Engine, dispatch func(uint32) (bool, error)) error {
 	sp := e.cpu.GPR(registers.SP)
 
 	code, err := e.mem.LoadLongword(e.cpu, sp)
@@ -374,7 +423,7 @@ func emulXfcJSBShim(e *Engine) error {
 
 	e.cpu.SetGPR(registers.SP, sp+4)
 
-	handled, err := e.services.JSBShim(code)
+	handled, err := dispatch(code)
 	if !handled {
 		if err != nil {
 			return err

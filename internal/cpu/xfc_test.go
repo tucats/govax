@@ -32,6 +32,9 @@ type fakeServices struct {
 	jsbCode uint32
 	jsbRun  func() // what a JSB shim does to the registers
 
+	rtlKey    uint32 // the key XFC$RTLSHIM or XFC$RTLJSB passed
+	rtlJSBKey uint32
+
 	quitRequested bool
 }
 
@@ -63,6 +66,24 @@ func (f *fakeServices) Shim(code uint32) (uint32, bool, error) {
 
 func (f *fakeServices) JSBShim(code uint32) (bool, error) {
 	f.jsbCode = code
+
+	if f.jsbRun != nil && f.shimHandled {
+		f.jsbRun()
+	}
+
+	return f.shimHandled, f.shimErr
+}
+
+// RTLShim is Shim by key: the same canned answer, the key recorded.
+func (f *fakeServices) RTLShim(key uint32) (uint32, bool, error) {
+	f.rtlKey = key
+
+	return f.shimRC, f.shimHandled, f.shimErr
+}
+
+// RTLJSBShim is JSBShim by key.
+func (f *fakeServices) RTLJSBShim(key uint32) (bool, error) {
+	f.rtlJSBKey = key
 
 	if f.jsbRun != nil && f.shimHandled {
 		f.jsbRun()

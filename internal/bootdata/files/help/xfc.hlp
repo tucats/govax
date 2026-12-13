@@ -20,6 +20,14 @@
                               R0 becomes SS$_NORMAL.
      XFC$JSBSHIM         05   Calls a run-time library routine reached
                               by JSB, its code on the stack.
+     XFC$RTLSHIM         06   Calls the routine of a run-time library
+                              image (LIBRTL.EXE, MTHRTL.EXE, ...) that
+                              R0's key names: the image's number in
+                              the high word, the routine's transfer
+                              vector offset in the low word.  A key
+                              with no routine signals NOTIMPL.
+     XFC$RTLJSB          07   The same for a routine reached by JSB,
+                              its key on the stack.
      XFC$QUIT_EMULATION  78   Ends govax (kernel mode only).
      XFC$P1VECTOR        7A   Calls the system service whose P1 vector
                               entry this is.

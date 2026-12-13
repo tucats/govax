@@ -63,6 +63,16 @@ type SystemServices interface { //nolint:interfacebloat
 	// (ErrServiceWait to run it again).
 	JSBShim(code uint32) (handled bool, err error)
 
+	// RTLShim implements XFC$RTLSHIM: Shim for a routine of a run-time
+	// library image named by key (the image's number in the high word,
+	// the routine's transfer vector offset in the low word), not by shim
+	// code. A key with no routine behind it runs one that signals
+	// NOTIMPL, so handled is false only for a key of no library.
+	RTLShim(key uint32) (r0 uint32, handled bool, err error)
+
+	// RTLJSBShim implements XFC$RTLJSB: JSBShim by key.
+	RTLJSBShim(key uint32) (handled bool, err error)
+
 	// RequestQuit implements the vax.console.running = 0 half of
 	// XFC$QUIT_EMULATION (emul_xfc.c case 0x78) -- the half that reaches
 	// past the CPU's own halt into the console's command loop, asking it
