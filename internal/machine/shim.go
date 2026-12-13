@@ -22,7 +22,9 @@ import (
 var ShimTable = slices.Concat(librtl.Links(), corevms.CRTLLinks, mthrtl.Links(), lbrrtl.Links(), securertl.Links(), hfsrtl.Links(), kernelLinks)
 
 // kernelLinks are the code-0 rows (corevms.ShimLink): the C library's
-// routines written in VAX code, which need no stub. DECC$SHR.EXE and
+// routines written in VAX code that kernel.asm has copies of, which need
+// no stub. (DEC_CRTL.MAR's other routines, _exit, atexit, and the POSIX
+// exits, are VAX code there alone.) DECC$SHR.EXE and
 // CMA$TIS_SHR.EXE (internal/rtlimage) have them in their sources,
 // DEC_CRTL.MAR and CMA_ERRNO.MAR, and the rows say which entries those
 // are, so that rtlimage/build's TestLibrariesMatchGovax finds VAX code

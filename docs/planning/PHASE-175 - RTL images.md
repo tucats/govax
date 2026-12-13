@@ -13,7 +13,8 @@ and subtask 5 (LIBRTL.EXE end to end), which revised B.9, and subtasks
 6 to 11 (LIBRTL2.EXE, MTHRTL.EXE, LBRSHR.EXE, SECURESHR.EXE and
 SECURESHRP.EXE, HFSRTL.EXE, DECC$SHR.EXE and CMA$TIS_SHR.EXE), and
 subtask 12 (the traceback, debugger, and image views, held to the probe
-by `TestRTL175Oracle`).
+by `TestRTL175Oracle`), and subtask 13 (DECC$EXIT, by the exit probe,
+`testdata/exit175`).
 
 "Where things stand", after the progress log, will be the follow-up
 list.
@@ -985,6 +986,7 @@ B.13.
     Then DECC$EXIT (and what else the probe shows is practical in
     govax's minimal C library: DECC$_EXIT, DECC$ATEXIT, the POSIX forms)
     ends the image as VMS's does, held to the probe by an oracle.
+    *(done 2026-12-13)*
 14. **Documentation.**
     - VAX-VMS-INTERNALS.md's account of how a program reaches a run-time
       library.
@@ -1621,15 +1623,21 @@ B.13.
   DECC$CRTL_INIT, and the POSIX entries signal NOTIMPL. The subtasks
   after it were renumbered: documentation is 14, close-out 15.
 
-## Where things stand
+- **Subtask 13, done: DECC$EXIT, by the exit probe.** The author ran
+  `testdata/exit175` on the simh VAX. Its answers are in its README.
+  In short:
+  - exit and `_exit` give SYS$EXIT 0 as SS$_NORMAL and anything else as
+    it is;
+  - the POSIX forms take the low byte n and give C$_EXITn,
+    `%X0035A000` + 8n (n = 1 an inhibited error, 2 to 255 successes),
+    or SS$_NORMAL for 0;
+  - atexit routines run last first from the library's own exit handler,
+    declared at the first atexit call, so after exit, `_exit`, and the
+    main routine's return alike;
+  - none of it needs DECC$CRTL_INIT, which returns 10.
 
-- **Next, subtask 13:** the exit probe, `testdata/exit175`, written
-  and dry-run on govax, for the author to run on the simh VAX; then
-  DECC$EXIT by its answers. Then subtask 14, the documentation.
-- **For subtask 13: DECC$EXIT** returns rather than ending the image
-  (subtask 11). The author's notes (2026-12-13, from a secondary
-  summary, not a DIGITAL manual) give the framework for it. In order,
-  exit(status):
+  The author's notes (from a secondary summary, not a DIGITAL manual)
+  give exit's whole framework. In order, exit(status):
   1. runs the routines atexit() registered, last first;
   2. flushes and closes the C streams and files, and deletes tmpfile()'s
      files;
@@ -1639,34 +1647,49 @@ B.13.
   5. calls SYS$EXIT with it, which runs the $DCLEXH handlers and ends
      the image.
 
-  govax's DECC$SHR has none of atexit, the streams, or vfork yet (their
-  entries signal NOTIMPL), so steps 4 and 5 are what exit needs now.
-  - **Calling SYS$EXIT** works under /NOSYSLIB on govax: LINK resolves
-    a name the options leave undefined from govax's own tables, which
-    hold the P1 vector's addresses, as MTH_SIGNAL's call of LIB$SIGNAL
-    already links. A trial `CALLS #1,G^SYS$EXIT` in DEC_CRTL.MAR built
-    and passed `TestSystemDECCSHR` (reverted, pending the mapping).
-    VMS's LINK wouldn't resolve it with /NOSYSLIB: its map of TB175
-    takes SYS$P1_VECTOR from STARLET.OLB. Naming that module in
-    DECC$SHR.OPT would keep the sources buildable by VMS's rules;
-    whether govax's LINK takes STARLET/INCLUDE=SYS$P1_VECTOR is to be
-    checked.
-  - **The status mapping** in the author's notes:
-    - 0 or EXIT_SUCCESS is SS$_NORMAL;
-    - EXIT_FAILURE is `%X10000002`, an error with its message
-      inhibited;
-    - a value over 255 is passed through as a condition value;
-    - 1 to 255 are C$_EXIT1 to C$_EXIT255 (DEC C's POSIX exit).
+  The probe showed step 1 is done by an exit handler, during step 5.
+  govax's DECC$SHR has no streams or vfork, so steps 1, 4, and 5 are
+  what exit does now.
 
-    VMS 7.1's DECC$SHR defines no C$_EXITn: its 103 absolute symbols are
-    the errno and signal conditions. Its vector has DECC$__POSIX_EXIT
-    beside DECC$EXIT, so the C$_EXITn form may be that entry's alone.
-    Which value EXIT_FAILURE has, and what DECC$EXIT does with 1 to 255,
-    is the exit probe's to settle (subtask 13).
-  - **A smaller point:** a NOTIMPL entry of DECC$SHR is named "routine
-    at DECC$SHR+^X518", not DECC$ATEXIT: `rtlKeyRoutine` names a key
-    from govax's tables, which lack the C library's unimplemented
-    entries. The image's own GST has the name.
+  What changed:
+  - **DEC_CRTL.MAR** has, in VAX code, DECC$EXIT and DECC$_EXIT (one
+    routine), DECC$__POSIX_EXIT and DECC$__POSIX__EXIT (one routine),
+    DECC$ATEXIT with its exit handler and a private writable psect of
+    32 slots (C's least), and DECC$CRTL_INIT. Their shim lines left
+    DEC_SHIMS.MAR. exit no longer returns.
+  - **SYS$EXIT and SYS$DCLEXH** resolve, with /NOSYSLIB, from govax
+    LINK's own tables (the P1 vector). VMS's LINK would need
+    STARLET.OLB's SYS$P1_VECTOR named. govax's reproducible build takes
+    only object modules in an options file, and the library runs only
+    on govax, so DECC$SHR.OPT says so instead.
+  - **Facility 53, C** (`vmsdef.CFacility`), so F$MESSAGE and $PUTMSG
+    show "%C-E-NOMSG" as VMS 7.1's did.
+  - **NOTIMPL names an entry from the image's GST** when govax's tables
+    lack it (`rtlImageEntry`): "DECC$ABORT", not "routine at
+    DECC$SHR+^X510" (`TestRTLKeyRoutineFromImage`).
+  - **`TestExit175Oracle`** replays all 35 cases with govax's EX175 and
+    with VMS's `vax/ex175.exe`, each case's output and $STATUS line by
+    line. The one listed difference is E11's $STATUS: after an exit
+    status of -1, VMS's DCL set `%X00038004`, %CLI-F-NOMSG. That is a
+    rule of DCL's that one value doesn't show (a follow-up).
+  - The first build's atexit handler called `@ATEXIT_ROUTINES[R2]`,
+    which is deferred-indexed: it indexes the address the table's first
+    longword holds, not the table. The oracle caught it (ROPRAND); the
+    handler now loads the routine's address first.
+  - `go test ./...` passes.
+
+## Where things stand
+
+- **Next, subtask 14:** the documentation.
+- **A follow-up: DCL's $STATUS for some exit statuses.** After an image
+  exited with -1, VMS 7.1's DCL set `$STATUS` to `%X00038004`
+  (%CLI-F-NOMSG) and showed no message; govax's keeps `FFFFFFFF`
+  (`testdata/exit175`'s E11). A probe of DCL with more values (bits 29
+  to 31 set, facility 4095, severities 5 to 7) would show the rule.
+- **A follow-up: the rest of exit's framework.** The C library's streams
+  and vfork (the author's notes, subtask 13's log) aren't in govax's
+  DECC$SHR. When they are, exit flushes and closes the streams before
+  SYS$EXIT, as VMS's does.
 - **For subtask 15, or later:** the four FORRTL goldens hold absolute
   addresses inside FORRTL and the libraries ahead of it, so they were
   rewritten again in subtask 12. Masking them by image and offset, as
@@ -1674,4 +1697,5 @@ B.13.
   changes size (a routine moved to VAX code, say).
 - *(Resolved in subtask 12:* `sharedName`'s callers answer from the
   loaded image's GST first; SHOW CALLS under LIB$CALLG shows LIBRTL's
-  frame.)
+  frame. *In subtask 13:* DECC$EXIT ends the image; NOTIMPL names an
+  entry from the image's GST.)

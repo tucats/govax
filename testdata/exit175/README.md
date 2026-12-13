@@ -1,9 +1,9 @@
 # The Phase 175 exit probe: what DEC C's exit does with its status
 
 These fixtures are subtask 13 of `docs/planning/PHASE-175 - RTL
-images.md`. govax's DECC$SHR has a transfer vector like VMS's, but its
-DECC$EXIT returns to its caller instead of ending the image. Making it
-end the image as VMS's does needs answers no manual on hand gives. This
+images.md`. govax's DECC$SHR had a transfer vector like VMS's, but its
+DECC$EXIT returned to its caller instead of ending the image. Making it
+end the image as VMS's does needed answers no manual on hand gives. This
 probe asks VMS 7.1 (the author's simh VAX) by calling VMS's own C
 run-time library as a black box:
 
@@ -110,6 +110,35 @@ On the Mac, from the repository root:
 6. Bring the files back, with simh stopped:
 
         go run ./cmd/govax --profile tbprobe --system-file none console < testdata/exit175/copyout.cmd
+
+## What VMS answered (run 2026-12-13)
+
+- **exit and _exit** (DECC$EXIT, DECC$_EXIT): 0 is SS$_NORMAL; every
+  other value is the exit status as it is. 1 stays 1 (success), 2 and
+  `%X10000002` stay themselves, -1 reaches the exit handler as
+  `FFFFFFFF`. Neither needs DECC$CRTL_INIT.
+- **The POSIX forms** (DECC$__POSIX_EXIT, DECC$__POSIX__EXIT): only the
+  status's low byte, n, counts (256 is 0, `%X10000002` is 2). 0 is
+  SS$_NORMAL. Any other n is C$_EXITn, `%X0035A000` plus n times 8: for
+  n = 1 an error with its message inhibited, `%X1035A00A`; for 2 to 255
+  a success, `%X0035A011` to `%X0035A7F9`. F$MESSAGE names the facility,
+  53, C, but has no text: "%C-E-NOMSG, Message number 1035A00A".
+- **atexit** returns 0. Its routines run last first, and before an exit
+  handler the program declared earlier. They run after exit, after
+  `_exit`, and after the main routine's return: the library runs them
+  from an exit handler of its own, declared when atexit is first called.
+- **DECC$CRTL_INIT** returns 10.
+- **DCL**: after an exit status of -1, `$STATUS` was `%X00038004`
+  (%CLI-F-NOMSG), and no message was shown. That is DCL's rule, not the
+  C library's, and one value doesn't show what it is.
+
+## The oracle
+
+`internal/console`'s `TestExit175Oracle` (`exit175oracle_test.go`)
+replays every case on govax twice: with EX175 as govax's MACRO and LINK
+build it, and with `vax/ex175.exe`, VMS's image of it, running against
+govax's DECC$SHR. Each case's output and `ST`'s line must match VMS's,
+but for E11's `$STATUS` (DCL's rule for -1, above).
 
 ## The dry run on govax (2026-12-13)
 

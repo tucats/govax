@@ -1,7 +1,10 @@
 package machine
 
 import (
+	"strings"
 	"testing"
+
+	"github.com/tucats/govax/internal/corevms"
 
 	"github.com/tucats/govax/internal/dbgsym"
 	"github.com/tucats/govax/internal/disasm"
@@ -162,5 +165,24 @@ func TestSharedSymbolizer(t *testing.T) {
 
 	if got, ok := (sharedSymbolizer{m: c, radix: 10}).Symbolize(0x50B90); !ok || got != "SHARE$VMSRTL+2960" {
 		t.Errorf("Symbolize(50B90) in decimal = %q, %v; want SHARE$VMSRTL+2960", got, ok)
+	}
+}
+
+// TestRTLKeyRoutineFromImage: an unimplemented entry govax's tables lack
+// is named in its NOTIMPL message by the library image's own global
+// symbol table, DECC$ABORT, not "at DECC$SHR+^X510"; a spare slot no
+// table names still gets the image and offset.
+func TestRTLKeyRoutineFromImage(t *testing.T) {
+	key, ok := corevms.RTLKey("DECC$SHR", 0x510)
+	if !ok {
+		t.Fatal("no key for DECC$SHR")
+	}
+
+	if got := rtlKeyRoutine(key); got != "DECC$ABORT" {
+		t.Errorf("DECC$SHR+510 is named %q, want DECC$ABORT", got)
+	}
+
+	if got := rtlKeyRoutine(key + 4); !strings.HasPrefix(got, "at ") {
+		t.Errorf("DECC$SHR+514, inside an entry, is named %q, want the image and offset", got)
 	}
 }

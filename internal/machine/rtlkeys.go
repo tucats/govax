@@ -1,8 +1,12 @@
 package machine
 
 import (
+	"sync"
+
 	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/dbgsym"
 	"github.com/tucats/govax/internal/librtl"
+	"github.com/tucats/govax/internal/rtlimage"
 )
 
 // bindRTLKeys makes the routines in t reachable by key as well as by
@@ -39,7 +43,55 @@ func rtlKeyRoutine(key uint32) string {
 		if name, ok := sharedName(library, offset); ok {
 			return name
 		}
+
+		if name, ok := rtlImageEntry(library, offset); ok {
+			return name
+		}
 	}
 
 	return "at " + corevms.RTLKeyName(key)
+}
+
+var (
+	rtlEntriesOnce sync.Once
+	rtlEntries     map[fixupCell]string
+)
+
+// rtlImageEntry names the entry point at offset in library from the
+// global symbol table of govax's own image of it (internal/rtlimage):
+// DECC$ATEXIT, say, which govax's tables lack while its routine is
+// unimplemented. The tables are read once, the first time one is asked
+// for. Where two names share an entry, the table's first is the answer.
+func rtlImageEntry(library string, offset uint32) (string, bool) {
+	rtlEntriesOnce.Do(func() {
+		rtlEntries = map[fixupCell]string{}
+
+		for _, lib := range rtlimage.Libraries {
+			data, ok := rtlimage.Image(lib.Name)
+			if !ok {
+				continue
+			}
+
+			p, err := dbgsym.ReadGlobals(data, 0)
+			if err != nil || p.Globals == nil {
+				continue
+			}
+
+			for _, name := range p.GlobalOrder {
+				s, ok := p.Globals.Get(name)
+				if !ok || !s.IsEntry() {
+					continue
+				}
+
+				key := fixupCell{Image: lib.Name, Offset: s.Value}
+				if _, taken := rtlEntries[key]; !taken {
+					rtlEntries[key] = s.Name
+				}
+			}
+		}
+	})
+
+	name, ok := rtlEntries[fixupCell{Image: library, Offset: offset}]
+
+	return name, ok
 }

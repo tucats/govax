@@ -269,7 +269,15 @@ type rtl175Step struct {
 func readRTL175Log(t *testing.T) map[string][]rtl175Step {
 	t.Helper()
 
-	data, err := os.ReadFile(filepath.Join(rtl175Dir, "vax", "rtl175.raw"))
+	return readProbeLog(t, filepath.Join(rtl175Dir, "vax", "rtl175.raw"))
+}
+
+// readProbeLog reads a log testdata/tt143/ttprobe.py wrote: each case's
+// steps, by case ID, each step a command it sent and what came back.
+func readProbeLog(t *testing.T, path string) map[string][]rtl175Step {
+	t.Helper()
+
+	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -315,7 +315,15 @@ var otherFacilities = map[uint32]string{
 	215:          "SEARCH",
 	251:          "QUEMAN",
 	PSMFacility:  "PSM",
+	CFacility:    "C",
 }
+
+// CFacility is the C run-time library's facility number. Its C$_EXITn
+// conditions, the statuses DEC C's POSIX exit ends an image with, have
+// no messages in VMS 7.1's message files, but F$MESSAGE named the
+// facility: "%C-E-NOMSG, Message number 1035A00A" (testdata/exit175's
+// P01).
+const CFacility = 0x35
 
 // PSMFacility is the print symbiont's facility number. VMS 7.1 has no
 // definition macro for it ($PSMMSGDEF assembled as an unrecognized

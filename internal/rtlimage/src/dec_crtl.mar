@@ -18,10 +18,107 @@ DECC$MAIN::
 	RSB
 
 ;
-; exit(status). govax's returns to its caller, which is a DEC C main
-; program's own return path, rather than ending the image.
+; exit(status) and _exit(status) end the image as VMS 7.1's do
+; (testdata/exit175): a status of 0 is SS$_NORMAL, and any other value
+; is the image's exit status as it is, a condition value (1,
+; EXIT_FAILURE's %X10000002, RMS$_FNF, -1). SYS$EXIT then runs the
+; image's exit handlers, the atexit routines' among them (DECC$ATEXIT,
+; below), and ends the image. Neither needs DECC$CRTL_INIT first. VMS's
+; _exit runs the atexit routines too, since they run from an exit
+; handler, so the two are one routine here. govax's library has no
+; streams of its own to flush or close.
 ;
 	.ENTRY	DECC$EXIT,^M<>
+	BRB	EXIT_COMMON
+	.ENTRY	DECC$_EXIT,^M<>
+EXIT_COMMON:
+	MOVL	4(AP),R0		; the status
+	BNEQ	1$
+	MOVL	#1,R0			; 0 is SS$_NORMAL
+1$:	PUSHL	R0
+	CALLS	#1,G^SYS$EXIT		; doesn't return
+	RET
+
+;
+; exit(status) and _exit(status) compiled with _POSIX_EXIT, as VMS
+; 7.1's DECC$__POSIX_EXIT and DECC$__POSIX__EXIT end the image
+; (testdata/exit175): only the status's low byte, n, counts, as POSIX
+; says. 0 is SS$_NORMAL. Any other n is C$_EXITn, the C facility's
+; condition %X0035A000 plus n times 8: for n = 1, EXIT_FAILURE's value
+; in a POSIX program, an error with its message inhibited
+; (%X1035A00A); for 2 to 255, a success (%X0035A011 to %X0035A7F9).
+;
+	.ENTRY	DECC$__POSIX_EXIT,^M<>
+	BRB	POSIX_EXIT_COMMON
+	.ENTRY	DECC$__POSIX__EXIT,^M<>
+POSIX_EXIT_COMMON:
+	MOVZBL	4(AP),R0		; n, the low byte
+	BEQL	3$			; 0 is SS$_NORMAL
+	CMPL	R0,#1
+	BEQL	1$
+	ASHL	#3,R0,R0		; n * 8
+	ADDL2	#^X0035A001,R0		; C$_EXITn, a success
+	BRB	4$
+1$:	MOVL	#^X1035A00A,R0		; C$_EXIT1, an error, inhibited
+	BRB	4$
+3$:	MOVL	#1,R0
+4$:	PUSHL	R0
+	CALLS	#1,G^SYS$EXIT		; doesn't return
+	RET
+
+;
+; atexit(routine) registers routine to be called, with no arguments, as
+; the image exits; the last registered is called first. VMS 7.1 calls
+; them from an exit handler of the library's own ($DCLEXH), declared
+; when atexit is first called, so they run after exit, after _exit,
+; and after the main routine's return alike, and before any exit
+; handler the program declared earlier (testdata/exit175's A00 to A02,
+; U03). atexit returns 0, or -1 once ATEXIT_MAX routines are
+; registered, the least C allows.
+;
+ATEXIT_MAX = 32
+
+	.ENTRY	DECC$ATEXIT,^M<R2>
+	BLBS	ATEXIT_DECLARED,1$
+	MOVAL	ATEXIT_BLOCK,R2		; the exit handler's control block:
+	CLRL	(R2)			;   the link, for VMS's own use
+	MOVAB	ATEXIT_HANDLER,4(R2)	;   the handler
+	MOVL	#1,8(R2)		;   one argument,
+	MOVAL	ATEXIT_STATUS,12(R2)	;   where the exit status goes
+	PUSHL	R2
+	CALLS	#1,G^SYS$DCLEXH
+	MOVL	#1,ATEXIT_DECLARED
+1$:	MOVL	ATEXIT_COUNT,R2
+	CMPL	R2,#ATEXIT_MAX
+	BGEQ	2$			; no room
+	MOVL	4(AP),ATEXIT_ROUTINES[R2]
+	INCL	ATEXIT_COUNT
+	CLRL	R0
+	RET
+2$:	MNEGL	#1,R0
+	RET
+
+;
+; The exit handler: calls the registered routines, the last first. A
+; routine that registers another as the image exits has it called too.
+;
+	.ENTRY	ATEXIT_HANDLER,^M<R2>
+1$:	DECL	ATEXIT_COUNT
+	BLSS	2$
+	MOVL	ATEXIT_COUNT,R2
+	MOVL	ATEXIT_ROUTINES[R2],R2	; the routine's address
+	CALLS	#0,(R2)
+	BRB	1$
+2$:	CLRL	ATEXIT_COUNT
+	RET
+
+;
+; DECC$CRTL_INIT readies the library for a program whose main routine
+; isn't C's. govax's needs nothing readied. It returns 10, as VMS 7.1's
+; did (testdata/exit175's E20); what the value means is unconfirmed.
+;
+	.ENTRY	DECC$CRTL_INIT,^M<>
+	MOVL	#10,R0
 	RET
 
 ;
@@ -78,5 +175,20 @@ DECC$MAIN::
 1$:	CLRB	(R2)+
 	SOBGTR	R3,1$
 2$:	RET
+
+	;
+; atexit's state, each process's own: a private, writable section.
+;
+	.PSECT	DEC$$ATEXIT,PIC,USR,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
+ATEXIT_DECLARED:
+	.LONG	0			; 1 once the exit handler is declared
+ATEXIT_COUNT:
+	.LONG	0			; the routines registered
+ATEXIT_ROUTINES:
+	.BLKL	ATEXIT_MAX		; their addresses, the first first
+ATEXIT_BLOCK:
+	.BLKL	4			; the exit handler's control block
+ATEXIT_STATUS:
+	.LONG	0			; the exit status, from SYS$EXIT
 
 	.END

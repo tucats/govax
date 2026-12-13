@@ -8,6 +8,11 @@
 ! IDENTIFICATION are VMS 7.1's own for DECC$SHR.EXE: never change them.
 ! The UNIVERSAL= lines name the plain symbols, the data cells, and the
 ! absolute values VMS's global symbol table has.
+!
+! DEC_CRTL.MAR's exit and atexit call SYS$EXIT and SYS$DCLEXH. With
+! /NOSYSLIB, govax's LINK still finds them in its own tables, at their
+! P1 vector addresses; VMS's LINK would need STARLET.OLB's
+! SYS$P1_VECTOR module named here. The library runs only on govax.
 CLUSTER=DECC$SHR_VECTOR,,,DEC_VECTOR.OBJ
 DEC_SHIMS.OBJ
 DEC_CRTL.OBJ
