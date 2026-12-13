@@ -1,0 +1,17 @@
+! loops.script: FOR, REPEAT, and IF, carried out when the script loads.
+! A statement in a loop's body keeps its own line in the capture, once
+! for each time it runs; IF TARGET is GOVAX here.
+SYNC "<NUL>$ "
+FOR name IN "ALPHA" "BETA"
+    TYPE "WRITE SYS$OUTPUT ""<$name>"""
+    SYNC "<NUL>$ "
+END FOR
+REPEAT 2
+    TYPE "WRITE SYS$OUTPUT ""AGAIN"""
+    SYNC "<NUL>$ "
+END REPEAT
+IF TARGET GOVAX
+    NOTE "on govax"
+ELSE
+    NOTE "on VMS"
+END IF

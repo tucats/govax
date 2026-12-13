@@ -1,0 +1,69 @@
+package multitest_test
+
+import (
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/tucats/govax/internal/multitest"
+	"github.com/tucats/govax/internal/termscript"
+	"github.com/tucats/govax/internal/testproc"
+)
+
+// scriptCorpus is the corpus of scripts as tests
+// (docs/planning/PHASE-176 - script language.md, Decision 14): each
+// NAME.script with its expected capture, NAME.capture, and its README
+// saying how each capture was checked.
+var scriptCorpus = filepath.Join("..", "..", "testdata", "scripts")
+
+// scriptShardSize is how many scripts a shard runs, each at a govax of
+// its own.
+const scriptShardSize = 8
+
+// TestScriptCorpus runs each script of testdata/scripts at the console of
+// a fresh govax and holds its capture to NAME.capture. Adding a test is
+// adding the two files. The scripts run in shards, each a subtest in a
+// process of its own (internal/testproc), and each script in a directory
+// of its own, since a file CREATE makes at the console is a host file in
+// the directory govax runs in. A script's failures aren't the test's: a
+// script may fail on purpose, and its capture records the failure.
+func TestScriptCorpus(t *testing.T) {
+	testproc.Parallel(t)
+
+	scripts, err := filepath.Glob(filepath.Join(scriptCorpus, "*.script"))
+	if err != nil || len(scripts) == 0 {
+		t.Fatalf("no scripts in %s (%v)", scriptCorpus, err)
+	}
+
+	slices.Sort(scripts)
+
+	for shard := range slices.Chunk(scripts, scriptShardSize) {
+		t.Run(scriptName(shard[0])+"-"+scriptName(shard[len(shard)-1]), func(t *testing.T) {
+			if testproc.Isolate(t) {
+				return
+			}
+
+			for _, script := range shard {
+				t.Run(scriptName(script), func(t *testing.T) {
+					path, err := filepath.Abs(script)
+					if err != nil {
+						t.Fatal(err)
+					}
+
+					t.Chdir(t.TempDir())
+
+					s := multitest.New(t, multitest.Options{DrivenConsole: true})
+					r := s.RunScriptFile(path, termscript.Selection{})
+
+					multitest.CompareCapture(t, r.Capture, strings.TrimSuffix(path, ".script")+".capture")
+				})
+			}
+		})
+	}
+}
+
+// scriptName is a script's file name without its directory or type.
+func scriptName(path string) string {
+	return strings.TrimSuffix(filepath.Base(path), ".script")
+}

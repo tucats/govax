@@ -583,7 +583,7 @@ before it starts, not failed partway.
    MK and ENDMARK for a DCL step whose output holds `$ ` lines on VMS,
    from the existing VMS captures (unconfirmed until a probe in Phase
    177 if the captures don't settle it).
-8. **Scripts as tests** (Decision 14): `testdata/scripts/`,
+8. **Scripts as tests** (Decision 14; `multitest/scriptcorpus_test.go`; done 2026-12-13): `testdata/scripts/`,
    `TestScriptCorpus`, and the first scripts: one per construct, each
    with a capture checked by hand.
 9. **The worked example** (Decision 15): `testdata/edt172` in the new
@@ -1233,11 +1233,43 @@ connection.
     expected. A script of four cases using dcl.inc and edt.inc ran at
     govax's console with every case passed (a scratch HOME), and a
     `govax_zip` build lists the library from its archive.
+- Subtask 8, scripts as tests (done 2026-12-13):
+  - `testdata/scripts/`: `basics`, `procedures` (with `procs.inc`,
+    which includes the built-in dcl.inc), `loops`, `cases`, `flow`, and
+    `typefile` (with `lines.txt`), each a `.script` and its `.capture`,
+    and a README saying what each covers, how the captures were checked,
+    and how to write a script whose capture is the same on every run.
+  - multitest's `TestScriptCorpus` runs each at a fresh govax's driven
+    console, in shards of eight (each shard isolated, each script in an
+    empty directory of its own), and compares the capture with
+    `CompareCapture`. A script's own failures aren't the test's.
+  - multitest gains `System.RunScriptFile(path, selection)`: the script
+    is loaded under its path, so INCLUDE and TYPE FILE find files beside
+    it, and the capture names it by its file's name alone, not the
+    test's (which would change with the shard it lands in).
+  - Every capture was written by hand before the first run, from
+    termscript's event texts and placements and DCL's behaviour; all six
+    matched at once, which I distrusted and checked: `-v` shows each
+    subtest run, and a capture changed on purpose fails at that line.
+    Ten runs over and two under the race detector gave no difference.
+  - What determinism asks of a corpus script, found while writing them
+    (the README's "Writing a script for the corpus"): begin with a SYNC
+    (a first statement that doesn't wait would be noted before the
+    console's first output on some runs); after a text wait, either the
+    text is the last output before a read (an INQUIRE's prompt) or a
+    SYNC follows at once, since a note written just after the wait
+    falls before or after the rest of the output by timing; wait for
+    text the echo doesn't hold. WATCH is left out of the corpus: where
+    its failure is noted depends on whether the output came before the
+    check after the typing statement or during the wait after it. The
+    fake-terminal tests cover it. That is a limit of WATCH on govax worth
+    stating in the chapter (subtask 10), not a defect: a WATCH is for a
+    probe's disaster, not for a capture compared byte for byte.
 
 ## Where things stand
 
-- Part B is settled (2026-12-13). Subtasks 2 to 7 are done; next is
-  subtask 8, scripts as tests. Phase 177 inherits the deviation
+- Part B is settled (2026-12-13). Subtasks 2 to 8 are done; next is
+  subtask 9, the worked example (testdata/edt172 in the new style). Phase 177 inherits the deviation
   subtask 7 found (govax's DCL prompt has no NUL) and two unconfirmed
   prompts for its probe (after SET PROMPT, after Ctrl/Y). The author's own simh connection (Phase 177) shuts VMS down
   fully at each run's end unless the author would rather it didn't.

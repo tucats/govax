@@ -1,0 +1,15 @@
+! procedures.script: PROCEDURE and its calls, a qualifier with its
+! default, a last parameter taking the rest of the line, a procedure
+! calling another, and INCLUDE (procs.inc, which includes the built-in
+! dcl.inc).
+INCLUDE "procs.inc"
+
+! ASSIGN sets a DCL symbol to an expression, the rest of the line.
+PROCEDURE ASSIGN symbol expression...
+    DCL "<$symbol> = <$expression>"
+END PROCEDURE
+
+SYNC "<NUL>$ "
+ASSIGN "S" 1 + 2 + 3
+SHOW_VALUE "S"
+SHOW_VALUE "S" LABEL "the sum"

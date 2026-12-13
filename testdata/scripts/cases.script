@@ -1,0 +1,33 @@
+! cases.script: SETUP, RECOVER, and cases that pass, fail and are
+! recovered, and run after a failure. The SYNC before SETUP runs first,
+! as every statement outside the cases does, in order; SETUP runs just
+! before the first case.
+SYNC "<NUL>$ "
+
+SETUP
+    TYPE "N = 0"
+    SYNC "<NUL>$ "
+END SETUP
+
+RECOVER
+    TYPE "WRITE SYS$OUTPUT ""RECOVERING"""
+    SYNC "<NUL>$ "
+END RECOVER
+
+CASE C01 "a case that passes"
+    TYPE "WRITE SYS$OUTPUT ""ONE"""
+    SYNC "<NUL>$ "
+    EXPECT "ONE"
+END CASE
+
+CASE C02 "a case that fails, and the recovery"
+    TYPE "WRITE SYS$OUTPUT ""TWO"""
+    SYNC "<NUL>$ "
+    EXPECT "THREE"
+    NOTE "never reached: the failure ended the case"
+END CASE
+
+CASE C03 "the case after it runs"
+    TYPE "WRITE SYS$OUTPUT ""FOUR"""
+    SYNC "<NUL>$ "
+END CASE

@@ -1,0 +1,16 @@
+! typefile.script: TYPE FILE (lines.txt, beside the script), and the
+! built-in dcl.inc's DCL and DCL_FILE. On govax each line is typed when
+! CREATE reads, so its note stands before its echo; a "<" in a line is
+! <LT> in the notation. CREATE makes its files in the directory govax
+! runs in (the test gives each script one of its own).
+INCLUDE "dcl.inc"
+
+SYNC "<NUL>$ "
+TYPE "CREATE LINES.TXT"
+TYPE FILE "lines.txt"
+SYNC QUIET 1
+KEY CTRL/Z
+SYNC "<NUL>$ "
+DCL_FILE "MORE.TXT" "ONE" "TWO <LT>THREE>"
+DCL "TYPE LINES.TXT"
+DCL "TYPE MORE.TXT"

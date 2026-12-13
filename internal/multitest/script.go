@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -63,6 +64,36 @@ func (s *System) RunScriptWith(src string, sel termscript.Selection) *termscript
 func (s *System) Drive(steps func(*termscript.Session) error) *termscript.Result {
 	s.t.Helper()
 
+	return s.drive(s.t.Name(), steps)
+}
+
+// RunScriptFile runs the script in a host file at the console's line, as
+// RunScriptWith runs src: an INCLUDE or a TYPE FILE in it is found beside
+// it, and the capture names it by the file's name alone, so that an
+// expected capture doesn't depend on where the tree is or on the test's
+// name (TestScriptCorpus, docs/planning/PHASE-176 - script language.md,
+// Decision 14).
+func (s *System) RunScriptFile(path string, sel termscript.Selection) *termscript.Result {
+	s.t.Helper()
+
+	src, err := os.ReadFile(path)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+
+	sc := s.parseNamed(path, string(src), sel)
+
+	return s.drive(filepath.Base(path), func(sess *termscript.Session) error {
+		sc.Run(sess)
+
+		return nil
+	})
+}
+
+// drive is Drive with the name the capture gives the session.
+func (s *System) drive(name string, steps func(*termscript.Session) error) *termscript.Result {
+	s.t.Helper()
+
 	if s.consoleLine == nil {
 		s.t.Fatal("multitest: RunScript and Drive need Options.DrivenConsole")
 	}
@@ -72,7 +103,7 @@ func (s *System) Drive(steps func(*termscript.Session) error) *termscript.Result
 
 	st.SetTerminal(s.C.RTL.Terminal())
 
-	results := s.startScript(st, steps, true)
+	results := s.startScript(st, name, steps, true)
 
 	s.C.RunDriven(s.D, nil, nil)
 	st.End()
@@ -115,7 +146,7 @@ func (l *Line) Drive(steps func(*termscript.Session) error) *termscript.Result {
 
 	st.SetTerminal(l.term)
 
-	results := s.startScript(st, steps, false)
+	results := s.startScript(st, s.t.Name(), steps, false)
 
 	// The script's end is the run's: done is closed when the goroutine
 	// has its Result.
@@ -153,7 +184,15 @@ func (l *Line) Drive(steps func(*termscript.Session) error) *termscript.Result {
 func (s *System) parseScript(src string, sel termscript.Selection) *termscript.Script {
 	s.t.Helper()
 
-	sc, err := termscript.ParseWith(s.t.Name(), src, termscript.LoadOptions{Target: termscript.TargetGovax})
+	return s.parseNamed(s.t.Name(), src, sel)
+}
+
+// parseNamed is parseScript for a script named name: a host file's path,
+// beside which its INCLUDEs and TYPE FILEs are found.
+func (s *System) parseNamed(name, src string, sel termscript.Selection) *termscript.Script {
+	s.t.Helper()
+
+	sc, err := termscript.ParseWith(name, src, termscript.LoadOptions{Target: termscript.TargetGovax})
 	if err != nil {
 		var se *termscript.SyntaxError
 		if errors.As(err, &se) {
@@ -171,11 +210,12 @@ func (s *System) parseScript(src string, sel termscript.Selection) *termscript.S
 }
 
 // startScript runs steps on a goroutine of its own, against st, and
-// returns the channel its Result comes on. With hangUp, a session still
-// going when steps return is hung up, ending the console's loop.
-func (s *System) startScript(st *corevms.ScriptTerminal, steps func(*termscript.Session) error, hangUp bool) <-chan *termscript.Result {
+// returns the channel its Result comes on; name is the session's name in
+// the capture. With hangUp, a session still going when steps return is
+// hung up, ending the console's loop.
+func (s *System) startScript(st *corevms.ScriptTerminal, name string, steps func(*termscript.Session) error, hangUp bool) <-chan *termscript.Result {
 	results := make(chan *termscript.Result, 1)
-	sess := termscript.NewSession(st, termscript.Options{Name: s.t.Name()})
+	sess := termscript.NewSession(st, termscript.Options{Name: name})
 	deadline := time.Now().Add(s.budget)
 
 	// The budget: a script that stalls hangs the line up when it has

@@ -1,0 +1,28 @@
+! flow.script: WAIT MATCH ... INTO, WAIT ... ELSE, and WAIT FIRST.
+!
+! Each wait's text is in the output and not in the echo of the keys
+! typed (the lint's rule): DCL makes it from pieces, or adds to it (the
+! ": " INQUIRE puts after its prompt). WAIT FIRST waits for an
+! INQUIRE's prompt, the last output before DCL reads, so where its
+! notes fall in the capture is the same on every run.
+SYNC "<NUL>$ "
+TYPE "WRITE SYS$OUTPUT ""VERSION "", 6+1, ""."", 2+1"
+WAIT MATCH "VERSION (\d+)\.(\d+)" INTO ver
+SYNC "<NUL>$ "
+TYPE "WRITE SYS$OUTPUT ""MAJOR <$ver>, MINOR <$ver.2>"""
+SYNC "<NUL>$ "
+WAIT "NEVER" TIMEOUT 0.1 ELSE NOTE "NEVER didn't come, so the ELSE ran"
+TYPE "INQUIRE ANSWER ""SECOND"""
+WAIT FIRST TIMEOUT 10
+    WHEN "FIRST: "
+        NOTE "unexpected"
+    WHEN "SECOND: "
+        TYPE "YES"
+        SYNC "<NUL>$ "
+END WAIT
+WAIT FIRST TIMEOUT 0.1
+    WHEN "THIRD"
+        NOTE "unexpected"
+    WHEN TIMEOUT
+        NOTE "neither came"
+END WAIT
