@@ -288,7 +288,7 @@ Decisions 7 to 10 (S.5) are govax's where the records stop.
    through the real dialog. (done 2026-12-14)
 6. **The oracle**: web180's and conn177's dialog cases run against
    govax over a WebSocket (multitest), compared byte for byte but for
-   Decision 3's differences.
+   Decision 3's differences. (done 2026-12-14)
 7. **The security review of the server**: Phase 179's Decision 9 list
    checked by tests (a cross-site origin refused, framing headers,
    limits, a flood of half-open connections, oversized frames, slow
@@ -302,7 +302,8 @@ Decisions 7 to 10 (S.5) are govax's where the records stop.
 Subtasks 1 to 3 are done, and both probes have run (web180's and
 web180b's READMEs, "What VMS answered"; S.6 has the rules). Subtask 4,
 the dialog (`internal/logindialog`), and subtask 5, the web line's
-logins through it, are done; subtask 6, the oracle, is next.
+logins through it, and subtask 6, the oracle, are done; subtask 7, the
+security review, is next.
 
 ## Progress log
 
@@ -469,3 +470,21 @@ logins through it, are done; subtask 6, the oracle, is next.
   `--webserver`, a raw WebSocket client in Python: the opening, a
   failure and its retry, a qualifier, the hardcopy erasure, byte for
   byte S.6's; the Checker's events in the log; a clean SIGTERM.
+- Subtask 6, the oracle: webline's `oracle_test.go`, not multitest's
+  (the dialog's bytes are webline's alone; the session after it, which
+  a whole system would add, is out of the comparison by Decision 3).
+  `TestWeb180Oracle`, `TestWeb180bOracle`, and `TestConn177Oracle` read
+  each capture (`termscript.ReadRecord`) and replay its pieces at a
+  server with the dialog: each piece's keys typed (a KEY's control key,
+  TYPE PASSWORD's stand-in), govax's answer held to VMS's bytes after
+  them. A login's piece is held to its first CR LF, and the session's
+  pieces after it passed over to the record's "logged out at"; where
+  the record starts a new dialog after one ended, govax's line must have
+  hung up (or does once LGI_RETRY_TMO runs out), and a new connection
+  goes on (Decision 7). The records' timings aren't replayed:
+  LGI_RETRY_TMO is 2 seconds, so that the unanswered prompts time out
+  within the test. conn177's C04 is held to its last `Username: `, the
+  keys after it being a hand-over's. The announcement is the simh VAX's
+  text; break-in detection's limit is raised (the console's failures
+  would make govax's address an intruder). Every piece of the three
+  records matches; a changed announcement fails all three.
