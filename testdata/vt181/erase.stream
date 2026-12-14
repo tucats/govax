@@ -1,0 +1,25 @@
+# erase.stream: ED and EL with each parameter, at the screen's corners,
+# with renditions and doubled lines about.
+: <ESC>[2J<ESC>[HThe first line of text, long enough to see erased
+: <CR><LF>Second line<CR><LF><ESC>[7mThird line, reversed<ESC>[m<CR><LF>Fourth line
+# four lines written
+: <ESC>[1;10H<ESC>[1K
+# EL 1 from column 10: the start to the cursor, inclusive
+: <ESC>[2;5H<ESC>[0K
+# EL 0 from column 5
+: <ESC>[3;8H<ESC>[2K
+# EL 2: the whole third line, its renditions too
+: <ESC>[4;1H<ESC>#6Double<ESC>[4;3H<ESC>[1K
+# EL 1 on a double-width line
+: <ESC>[24;80HZ<ESC>[1K
+# EL 1 at the last column, a wrap pending
+: <ESC>[1;1HA<ESC>[12;40H<ESC>[1J
+# ED 1 from the middle of the screen
+: <ESC>[2;1Hline two<ESC>[3;1H<ESC>#3top<ESC>[4;1H<ESC>#4bottom<ESC>[2;5H<ESC>[0J
+# ED 0 from line 2, the doubled lines below made single again
+: <ESC>[5;5HX<ESC>[24;80HY<ESC>[J
+# ED 0 at the last position
+: <ESC>[2;1H<ESC>#6W<ESC>[1;1H<ESC>[2J
+# ED 2: every line, single width
+: <ESC>[1;1Habc<ESC>[3J<ESC>[9K<ESC>[?2J
+# other values do nothing, nor does a private ED

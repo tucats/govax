@@ -1,0 +1,21 @@
+# modes.stream: the private modes, LNM, and the keypad modes.
+: <ESC>[2J<ESC>[H<ESC>[?7l<ESC>[1;75HABCDEFGHIJ
+# DECAWM reset: characters past the margin replace the last
+: <ESC>[?7h<ESC>[2;75HABCDEFGHIJ
+# DECAWM set again: they wrap
+: <ESC>[1;80HX<ESC>[?7lY<ESC>[?7hZ
+# DECAWM reset drops a pending wrap
+: <ESC>[?5h<ESC>[?4h<ESC>[?8l<ESC>[?9h<ESC>[?1h<ESC>=
+# DECSCNM, DECSCLM, DECARM, DECINLM, DECCKM, DECKPAM
+: <ESC>[?5;4;9;1l<ESC>[?8h<ESC>><ESC>[?99h<ESC>[?0l
+# reset again, several at once; unknown modes ignored
+: <ESC>[20h<ESC>[5;1Ha<LF>b<VT>c<FF>d<ESC>[20l<LF>e
+# LNM: LF, VT, and FF return the carriage too
+: <ESC>[4;20h<ESC>[4l
+# SM and RM of modes a VT100 hasn't
+: <ESC>[10;10r<ESC>[12;12HM<ESC>[?3h
+# DECCOLM: 132 columns, cleared, the margins and cursor reset
+: <ESC>[1;130Hwide<ESC>[?3h<ESC>[?3l
+# DECCOLM at the same width clears again; back to 80
+: <ESC>[?6h<ESC>[?3h<ESC>[5;5HO<ESC>[?6l<ESC>[?3l
+# origin mode across DECCOLM

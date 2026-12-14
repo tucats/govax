@@ -122,3 +122,117 @@ func (s *Screen) runs(r int, attr Attr) string {
 
 	return strings.Join(parts, ", ")
 }
+
+// State is what Picture leaves out, as lines of text: the pending wrap,
+// the rendition and character sets in use, DECSC's saved cursor, every
+// mode, the tab stops, the LEDs, and the bells. The web terminal's
+// JavaScript core gives the same text (internal/webline's
+// static/vt100/picture.js), so that the cross-check between the two
+// models (docs/planning/PHASE-181 - web emulator core.md, subtask 8)
+// compares everything, not only what shows:
+//
+//	STATE pending wrap no, rendition none, G0 ASCII, G1 ASCII, using G0
+//	saved cursor none
+//	modes ANSI DECAWM DECARM
+//	tab stops 9 17 25 33 41 49 57 65 73 81 89 97 105 113 121 129
+//	LEDs none
+//	bells 0
+func (s *Screen) State() string {
+	var sb strings.Builder
+
+	wrap := "no"
+	if s.pendingWrap {
+		wrap = "yes"
+	}
+
+	fmt.Fprintf(&sb, "STATE pending wrap %s, %s", wrap, cursorDetail(s.cur))
+
+	if s.saved == nil {
+		sb.WriteString("\nsaved cursor none")
+	} else {
+		fmt.Fprintf(&sb, "\nsaved cursor %d,%d, %s", s.saved.row+1, s.saved.col+1, cursorDetail(*s.saved))
+	}
+
+	m := s.modes
+
+	var modes []string
+
+	for _, mode := range []struct {
+		on   bool
+		name string
+	}{
+		{m.ANSI, "ANSI"}, {m.CursorKeys, "DECCKM"}, {m.KeypadApplication, "DECKPAM"},
+		{m.Columns132, "DECCOLM"}, {m.SmoothScroll, "DECSCLM"}, {m.ReverseScreen, "DECSCNM"},
+		{m.Origin, "DECOM"}, {m.Autowrap, "DECAWM"}, {m.AutoRepeat, "DECARM"},
+		{m.Interlace, "DECINLM"}, {m.NewLine, "LNM"},
+	} {
+		if mode.on {
+			modes = append(modes, mode.name)
+		}
+	}
+
+	sb.WriteString("\nmodes " + listOrNone(modes))
+
+	var stops []string
+
+	for c, set := range s.tabs {
+		if set {
+			stops = append(stops, strconv.Itoa(c+1))
+		}
+	}
+
+	sb.WriteString("\ntab stops " + listOrNone(stops))
+
+	var leds []string
+
+	for i, on := range s.leds {
+		if on {
+			leds = append(leds, strconv.Itoa(i+1))
+		}
+	}
+
+	sb.WriteString("\nLEDs " + listOrNone(leds))
+	fmt.Fprintf(&sb, "\nbells %d", s.bells)
+
+	return sb.String()
+}
+
+// cursorDetail is a cursor state's rendition and character sets, as
+// State writes them.
+func cursorDetail(c cursorState) string {
+	var names []string
+
+	for _, a := range []struct {
+		attr Attr
+		name string
+	}{{Bold, "bold"}, {Underline, "underline"}, {Blink, "blink"}, {Reverse, "reverse"}} {
+		if c.attr&a.attr != 0 {
+			names = append(names, a.name)
+		}
+	}
+
+	return fmt.Sprintf("rendition %s, G0 %s, G1 %s, using G%d",
+		listOrNone(names), charsetName(c.g[0]), charsetName(c.g[1]), c.shift)
+}
+
+// charsetName is a character set's name in State.
+func charsetName(cs Charset) string {
+	switch cs {
+	case UK:
+		return "UK"
+	case SpecialGraphics:
+		return "special graphics"
+	}
+
+	return "ASCII"
+}
+
+// listOrNone is the words joined by spaces, or "none" when there are
+// none.
+func listOrNone(words []string) string {
+	if len(words) == 0 {
+		return "none"
+	}
+
+	return strings.Join(words, " ")
+}

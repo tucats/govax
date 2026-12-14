@@ -1,0 +1,20 @@
+# controls.stream: controls inside sequences, CAN and SUB, C1, and the
+# forms a VT100 ignores.
+: <ESC>[2J<ESC>[Habc<ESC>[2<BS>CX<ESC>[1;<CR>5HY
+# BS and CR inside control sequences
+: <ESC>[3<ESC>[1CZ<ESC>(<ESC>[2;1Hz
+# ESC inside a sequence starts another
+: <ESC>[2<CAN>C<ESC>#<SUB>8<CAN><SUB>
+# CAN and SUB end a sequence and show the error character
+: <ESC>[3;1H<NUL><DEL><SOH><STX><DC1><DC3>ok
+# NUL, DEL, and other controls do nothing
+: <x9B>4;1H<x85>n<x84>i<x8D>r<x88><x90>x<x80>y<x9F>
+# 8-bit CSI, NEL, IND, RI, HTS; others ignored
+: <ESC>[1;1H<ESC>[>5h<ESC>[1?h<ESC>[1<SP>q<ESC>[1:2m<ESC>[5S<ESC>%G<ESC>[?1;2;3J<ESC>[=1c<ESC>[<LT>1c
+# forms no VT100 sequence has
+: <ESC>[99999999999999999999;99999999999999Hend<ESC>[0000000000000000000000002;3Hp
+# parameters capped
+: <ESC>[;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;1m<ESC>[1;;7mq<ESC>[m
+# many empty parameters
+: <ESC>[5;1H<BS><BS>a<ESC>[24;80H<BS>b<BS><BS>c
+# BS at the left margin, and after a pending wrap

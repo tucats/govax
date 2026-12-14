@@ -1,0 +1,13 @@
+# tabs.stream: HTS, TBC, and HT.
+: <ESC>[2J<ESC>[H<HT>a<HT>b<HT>c<ESC>[1;79H<HT>d<HT>e
+# the power-up stops, and HT at the margin
+: <ESC>[2;5H<ESC>H<ESC>[2;12H<ESC>H<CR><HT>f<HT>g<HT>h
+# HTS in columns 5 and 12
+: <ESC>[2;9H<ESC>[g<ESC>[2;12H<ESC>[0g<CR><LF><HT>i<HT>j
+# TBC 0 clears one stop at a time
+: <ESC>[3g<CR><LF><HT>k<ESC>[2g<ESC>[1g<HT>l
+# TBC 3 clears them all; other values do nothing
+: <ESC>[?3h<ESC>[1;100H<ESC>H<CR><HT>m<ESC>[?3l<CR><LF><HT>n
+# a stop set at 132 columns, and back at 80
+: <ESC>c<ESC>[1;125H<HT>o<HT>p
+# RIS's stops reach column 129

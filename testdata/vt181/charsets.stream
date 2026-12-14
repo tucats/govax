@@ -1,0 +1,15 @@
+# charsets.stream: SCS for G0 and G1, SO and SI, and DECSC/DECRC with sets.
+: <ESC>[2J<ESC>[H<ESC>(0lqqqk<CR><LF>x<SP><SP><SP>x<CR><LF>mqqqj<ESC>(B
+# a box in special graphics, then ASCII again
+: <CR><LF><ESC>(0_`abcdefghijklmnopqrstuvwxyz{|}~<ESC>(B_`a~
+# all of table 3-9, and the same codes in ASCII
+: <CR><LF><ESC>(A#$<ESC>)A<SO>#<SI>#<ESC>(B#
+# the UK set in G0 and G1
+: <CR><LF><ESC>)0<SO>lqk<SI>lqk<SO><ESC>)B<ESC>)2q<ESC>)1q<SI>
+# SO and SI; the alternate ROM sets
+: <CR><LF><ESC>(Zq<ESC>)%5q<ESC>(0<ESC>7<ESC>(B<ESC>[10;10H<ESC>8q
+# an unknown set; two intermediates; DECSC keeps the set
+: <ESC>)0<SO><ESC>7<SI><ESC>)A<ESC>(A<ESC>8#q<ESC>c#q
+# DECSC keeps the shift and both sets; RIS resets them
+: <ESC>[5;1H<xA3><xE9><xFF><SO><xE9><SI>
+# Latin-1 above 0xA0, in either set

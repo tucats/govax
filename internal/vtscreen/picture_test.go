@@ -80,3 +80,40 @@ func FuzzScreen(f *testing.F) {
 		_ = s.Picture()
 	})
 }
+
+// TestState checks State's form, worked by hand: the same cases as the
+// web terminal core's picture.test.js, so the two models' states are
+// written alike.
+func TestState(t *testing.T) {
+	t.Parallel()
+
+	want := strings.Join([]string{
+		"STATE pending wrap no, rendition none, G0 ASCII, G1 ASCII, using G0",
+		"saved cursor none",
+		"modes ANSI DECAWM DECARM",
+		"tab stops 9 17 25 33 41 49 57 65 73 81 89 97 105 113 121 129",
+		"LEDs none",
+		"bells 0",
+	}, "\n")
+
+	if got := run(20, 2, "").State(); got != want {
+		t.Errorf("power-up state:\n%s\nwant:\n%s", got, want)
+	}
+
+	s := run(20, 3, "\x1b[2;5H\x1b[1;5m\x1b)0\x0e\x1b7\x1b[m\x0f\x1b(A"+
+		"\x1b[3g\x1b[1;4H\x1bH\x1b[2;4q\x07\x07\x1b[?1;3;7h\x1b=\x1b[20h"+
+		"\x1b[1;132Hx\x1b[?7h")
+
+	want = strings.Join([]string{
+		"STATE pending wrap yes, rendition none, G0 UK, G1 special graphics, using G0",
+		"saved cursor 2,5, rendition bold blink, G0 ASCII, G1 special graphics, using G1",
+		"modes ANSI DECCKM DECKPAM DECCOLM DECAWM DECARM LNM",
+		"tab stops 4",
+		"LEDs 2 4",
+		"bells 2",
+	}, "\n")
+
+	if got := s.State(); got != want {
+		t.Errorf("state:\n%s\nwant:\n%s", got, want)
+	}
+}

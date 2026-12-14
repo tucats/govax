@@ -1,0 +1,21 @@
+# vt52.stream: VT52 mode, every sequence of the guide's list.
+: <ESC>[2J<ESC>[H<ESC>[?2lHello<ESC>[2J
+# DECANM reset: an ANSI sequence is text now
+: <ESC>Y%*X<ESC>Y<SP><SP>Y<ESC>Y~~Z
+# direct cursor address: line 6 column 11, home, past the edge
+: <ESC>H<ESC>B<ESC>B<ESC>C<ESC>C<ESC>Aa<ESC>D<ESC>D<ESC>Db
+# cursor down, right, up, left
+: <ESC>F_`abq<ESC>Gq<SO><ESC>Fq<SI>q
+# graphics mode in and out, in the set in use
+: <ESC>Y'<SP>line<SP>seven<ESC>Y'%<ESC>K<ESC>Y&<SP>x<ESC>J
+# erase to end of line and of screen
+: <ESC>H<ESC>Itop<ESC>Z<ESC>=<ESC>><ESC>=
+# reverse line feed at the top scrolls; identify; keypad modes
+: <ESC>Y!<CR><ESC>Y<BS><ESC>Y!!c
+# a control inside ESC Y acts, and ESC Y goes on
+: <ESC>[A<ESC>7<ESC>#8<ESC>(0q
+# sequences VT52 mode hasn't: each ESC and its final do nothing
+: <x9B>5;5H<x84>
+# the 8-bit CSI is still read
+: <ESC><LT><ESC>[1;1Hansi
+# ESC < goes back to ANSI mode

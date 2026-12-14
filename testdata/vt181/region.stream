@@ -1,0 +1,28 @@
+# region.stream: the scrolling region with IND, RI, NEL, LF, and
+# origin mode's cursor positions and reports.
+: <ESC>[2J<ESC>[H1<CR><LF>2<CR><LF>3<CR><LF>4<CR><LF>5<CR><LF>6<CR><LF>7<CR><LF>8<CR><LF>9<CR><LF>10
+# ten lines
+: <ESC>[3;8r
+# DECSTBM 3 to 8: the cursor home
+: <ESC>[8;1H<ESC>Da<ESC>Db
+# IND at the bottom margin scrolls the region
+: <ESC>[3;5H<ESC>Mc<ESC>Md
+# RI at the top margin scrolls it down
+: <ESC>[7;4H<ESC>Ee<ESC>Ef<ESC>Eg
+# NEL down to the margin and past it
+: <ESC>[1;1H<ESC>M<ESC>[A<ESC>[24;1H<ESC>D<LF><VT><FF>h
+# RI on line 1 above the region, IND and LF on line 24 below it
+: <ESC>[?6h<ESC>[6n
+# origin mode: home is the region's top
+: <ESC>[4;9H<ESC>[6n<ESC>[99;99H<ESC>[6n<ESC>[0;0H<ESC>[6n
+# CUP and CPR counted from the top margin, held in the region
+: <ESC>[3;1H<ESC>[9A<ESC>[6n<ESC>[9B<ESC>[6n
+# CUU and CUD stop at the margins
+: <ESC>[1;1H<ESC>[2;3r<ESC>[6n
+# DECSTBM in origin mode homes to the new region
+: <ESC>[?6l<ESC>[1;1H<ESC>[9B<ESC>[6n<ESC>[24;1H<ESC>[30A<ESC>[6n
+# outside origin mode, CUD from above the region stops at its bottom; CUU from below at its top
+: <ESC>[5;5r<ESC>[0;10r<ESC>[r<ESC>[6n
+# a one-line region is ignored; 0 is the default; no parameters the whole screen
+: <ESC>[2;30r<ESC>[24;1H<LF>i
+# a bottom past the screen is its last line

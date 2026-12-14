@@ -1,0 +1,17 @@
+# lines.stream: the line sizes and the alignment pattern.
+: <ESC>[2J<ESC>[H<ESC>#8
+# DECALN fills the screen with E
+: <ESC>[1;1H<ESC>#3<ESC>[2;1H<ESC>#4<ESC>[3;1H<ESC>#6<ESC>[4;60H<ESC>#6
+# double height on lines 1 and 2, double width on 3 and 4 (the cursor moved to 40)
+: <ESC>[3;35Habcdefghij
+# writing on a double-width line wraps at column 40
+: <ESC>[3;1H<ESC>[1;7m<ESC>#5xyz<ESC>[m
+# DECSWL: single width again, what was lost stays blank
+: <ESC>[6;70H<ESC>#6<ESC>[A<ESC>[6;1H<ESC>[B<ESC>[5;70H<ESC>[B
+# moving onto a doubled line past its margin
+: <ESC>[1;1H<ESC>M<ESC>[24;1H<ESC>#6<LF>q
+# RI scrolls a doubled line down; a doubled line scrolls up
+: <ESC>[1;1H<ESC>#6<ESC>[1;40H<ESC>[C<ESC>[5D<BS><HT><HT>t
+# CUF, CUB, BS, and HT on a doubled line
+: <ESC>[?3h<ESC>#6<ESC>[1;66H<ESC>[1;67H<ESC>#8<ESC>#5
+# 132 columns: half is 66; DECALN fills a doubled line's hidden half too

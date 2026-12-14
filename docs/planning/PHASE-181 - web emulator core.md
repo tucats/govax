@@ -173,14 +173,14 @@ DEVIATIONS.md's entry (subtask 9) lists them once for both.
    sequences no capture uses (`testdata/vt181`, in capture notation),
    and seeded random streams; and the key table in every mode. A
    difference is settled from the guide, vtscreen fixed when it is
-   vtscreen's.
+   vtscreen's (done 2026-12-14).
 9. **Documents**: `static/vt100/README.md` (how the core is built and
    tested, for a reader new to JavaScript), DEVIATIONS.md, CLAUDE.md's
    map, PLAN.md.
 
 ## Where things stand
 
-Subtasks 1 to 7 done; subtask 8 next.
+Subtasks 1 to 8 done; subtask 9 next.
 
 ## Progress log
 
@@ -310,3 +310,35 @@ Subtasks 1 to 7 done; subtask 8 next.
     ASCII `charsets.js`'s comment says. They are escapes again, and
     `TestVT100CoreASCII` (Go, no node needed) keeps the core and its
     tests ASCII.
+- Subtask 8, the cross-check. vtscreen's `State()` (picture.go, with
+  `TestState`, the same two cases as `picture.test.js`) writes the
+  hidden state as the core's `state` does. `jstest/crosscheck.js`
+  reads a JSON file of streams (each a size and steps: bytes, or a
+  resize) and writes, to a file the test names (node may write a pipe
+  asynchronously), a JSON line per step: the picture, the state, and
+  the replies. `internal/webline/vt100_cross_test.go`:
+  - `TestVT100CrossCheck` gathers every `*.capture` in testdata (a
+    step at each run of output between event lines, `SET SIZE`
+    resizing; 80 by 24 to begin with, termscript's default), every
+    ttprobe `*.raw` log (`termscript.ReadRecord`: a step for each
+    case's lead and each piece's output), `testdata/vt181`'s streams,
+    and 2,000 seeded random streams (math/rand/v2's PCG, with resizes
+    between steps), runs them through crosscheck.js and vtscreen, and
+    compares after each step, reporting a stream's first difference
+    with the step's event line. 2,082 streams, 20,395 steps, about a
+    second. **No difference**: the two models agree on everything,
+    from the first run.
+  - `TestVT100CrossCheckKeys`: the same key names, and every key's code
+    in all sixteen combinations of DECANM, DECCKM, DECKPAM, and LNM.
+  - Since a check that never fails proves nothing, it was broken on
+    purpose: CUP's column one short (caught by every capture, at the
+    first CPR); EL 1 sparing the cursor's cell (*not* caught: no capture
+    sends EL 1, and the random streams hadn't); a scan of the captures'
+    sequences found what else they never send (ESC D and E, SCS for G0,
+    ESC #, ED 1 and EL 1, TBC, DECLL, DECREQTPARM, DECTST, RIS, DECAWM
+    reset, LNM, VT52 mode, CAN and SUB, most C1 controls).
+    `testdata/vt181` (ten streams, with a README) covers them: EL 1 is
+    then caught by `erase.stream`, VT52's ESC I by `vt52.stream`, SCS
+    for G0 by `charsets.stream`, DECDHL by `lines.stream`, DECREPTPARM
+    for sol 1 by `reports.stream` alone, and the resize of subtask 7 by
+    `resize.stream`.

@@ -1,0 +1,18 @@
+# resize.stream: the window resized in the middle of things.
+: <ESC>[2J<ESC>[HTop<ESC>[5;10r<ESC>[8;40Hmid<ESC>7<ESC>[24;80HZ
+# a region, DECSC, a wrap pending
+# SET SIZE 40 12
+: x<ESC>8y
+# the region gone, the wrap dropped, DECSC's cursor kept
+# SET SIZE 132 50
+: <ESC>[50;132HQ<ESC>[1;1H<ESC>#6<ESC>[1;66H
+# 132 columns: DECCOLM's mode set by the size
+# SET SIZE 41 5
+: d<ESC>c<HT><HT><HT><HT><HT><HT>t
+# on a doubled line the cursor kept to 20; RIS keeps 41 columns
+# SET SIZE 2 2
+: ab<CR><LF>cd
+# the smallest screen
+# SET SIZE 1 1
+: e
+# a size below 2 by 2 is 2 by 2

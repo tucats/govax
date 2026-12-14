@@ -1,0 +1,17 @@
+# reports.stream: what the terminal answers, and the LEDs, bells, and resets.
+: <ESC>[c<ESC>[0c<ESC>[1c<ESC>Z
+# DA, DA 0, a DA report (no answer), DECID
+: <ESC>[5n<ESC>[6n<ESC>[10;20H<ESC>[6n<ESC>[7n
+# DSR 5, CPR, DSR 7 (no answer)
+: <ESC>[x<ESC>[0x<ESC>[1x<ESC>[2x
+# DECREQTPARM 0 and 1; 2 asks nothing
+: <ESC>[1;3q<ESC>[2q<ESC>[0;4q<ESC>[q<ESC>[1;5;9q
+# DECLL
+: <BEL><BEL><ENQ><BEL>
+# bells, and ENQ with no answerback
+: <ESC>[1;3q<ESC>[?1h<ESC>=<ESC>[5;10r<ESC>[2;0y
+# DECTST 2 resets the terminal
+: <ESC>[1;3q<ESC>[?1h<ESC>[2;1y<ESC>[1;1y<ESC>[0y
+# DECTST with other tests resets too; with another first parameter nothing
+: <ESC>[1;3q<ESC>[?6h<ESC>[7m<ESC>7<ESC>c<ESC>8x
+# RIS resets the LEDs, the modes, and DECSC's saved cursor
