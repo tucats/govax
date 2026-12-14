@@ -1,0 +1,275 @@
+package webline
+
+import (
+	"bytes"
+	"errors"
+	"io"
+	"net"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/tucats/govax/internal/breakin"
+	"github.com/tucats/govax/internal/websocket"
+)
+
+// The security review's tests (docs/planning/PHASE-180 - web login
+// dialog.md, subtask 7), for what Phase 179's Decision 9 asks that the
+// other tests don't already show: a flood of connections that never
+// finish, a message too large, a browser that stops reading, and a
+// guesser moving between the listeners. The phase doc's "The security
+// review" lists every item and its test.
+
+// TestHalfOpenFlood: connections that start a request and never finish
+// it, and WebSockets that start a frame and never finish it, don't stop
+// the server serving the page; the WebSockets beyond MaxPending are
+// refused, and those waiting are closed at LoginGrace, after which a new
+// one is let in.
+func TestHalfOpenFlood(t *testing.T) {
+	t.Parallel()
+
+	const pending = 4
+
+	_, addr := start(t, Config{MaxPending: pending, MaxPendingPerAddress: pending, LoginGrace: 500 * time.Millisecond})
+
+	// Requests begun and never finished: net/http gives each its own
+	// goroutine and its header timeout.
+	for range 30 {
+		c, err := net.Dial("tcp", addr)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		t.Cleanup(func() { _ = c.Close() })
+
+		_, _ = c.Write([]byte("GET / HTTP/1.1\r\nHost: " + addr + "\r\nX-Slow: "))
+	}
+
+	// WebSockets holding every pending place, each with half a frame
+	// sent: a binary frame's first byte, then nothing.
+	var held []*websocket.Conn
+
+	for range pending {
+		tcp, ws := dialRaw(t, addr)
+		_, _ = tcp.Write([]byte{0x82})
+		held = append(held, ws)
+	}
+
+	var he *websocket.HandshakeError
+	if _, err := dial(t, addr, ""); !errors.As(err, &he) || !strings.Contains(he.Status, "503") {
+		t.Errorf("a WebSocket past MaxPending: %v, want 503", err)
+	}
+
+	start := time.Now()
+
+	if resp, _ := get(t, "GET", addr, "/", ""); resp.StatusCode != 200 {
+		t.Errorf("the page during the flood = %d", resp.StatusCode)
+	}
+
+	if took := time.Since(start); took > 2*time.Second {
+		t.Errorf("the page took %v during the flood", took)
+	}
+
+	// At LoginGrace the half frames' connections are closed, and their
+	// places are free again.
+	for _, ws := range held {
+		if _, _, err := ws.ReadMessage(); err == nil {
+			t.Error("a half frame's connection wasn't closed")
+		}
+	}
+
+	if _, err := dial(t, addr, ""); err != nil {
+		t.Errorf("a WebSocket after the grace: %v", err)
+	}
+}
+
+// dialRaw opens a terminal at addr with no origin, and returns the
+// connection under the WebSocket too.
+func dialRaw(t *testing.T, addr string) (net.Conn, *websocket.Conn) {
+	t.Helper()
+
+	tcp, err := net.Dial("tcp", addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() { _ = tcp.Close() })
+
+	_ = tcp.SetDeadline(time.Now().Add(10 * time.Second))
+
+	ws, err := websocket.Dial(tcp, websocket.DialOptions{Host: addr, Path: terminalPath}, websocket.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return tcp, ws
+}
+
+// TestMessageTooBig: a message past the server's limit (maxMessage) ends
+// the connection with 1009, before its dialog has had a key.
+func TestMessageTooBig(t *testing.T) {
+	t.Parallel()
+
+	_, addr := start(t, Config{})
+
+	ws, err := dial(t, addr, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sendKeys(t, ws, strings.Repeat("A", maxMessage+1))
+
+	output, _, code := drain(t, ws)
+	if output != "" || code != websocket.CloseTooBig {
+		t.Errorf("%q, close %d; want nothing, 1009", output, code)
+	}
+}
+
+// TestSlowReader: a browser that stops reading, its connection open,
+// while its session writes: once the network's buffers are full a write
+// can't finish, and each write has the keep-alive's limit, so the line is
+// lost then; a hang-up while a write is stuck waits no longer than that.
+func TestSlowReader(t *testing.T) {
+	t.Parallel()
+
+	// A write may take 2 seconds (KeepAliveInterval times KeepAliveMax).
+	addr, sessions := loginServer(t, Config{KeepAliveInterval: time.Second, KeepAliveMax: 2}, "")
+
+	tcp, ws := dialRaw(t, addr)
+	_ = tcp.SetDeadline(time.Time{})
+
+	sendKeys(t, ws, "alice\r")
+
+	s := <-sessions
+
+	// The session writes until the line is gone; the browser reads
+	// nothing.
+	wrote := make(chan int, 1)
+
+	go func() {
+		chunk := bytes.Repeat([]byte("output "), 1<<13)
+		total := 0
+
+		for !s.line.HungUp() && total < 1<<30 {
+			n, _ := s.line.Write(chunk)
+			total += n
+		}
+
+		wrote <- total
+	}()
+
+	// Once the writes are stuck, the system hangs the line up.
+	time.Sleep(500 * time.Millisecond)
+
+	done := make(chan struct{})
+
+	go func() {
+		s.line.HangUp()
+		close(done)
+	}()
+
+	for name, ch := range map[string]<-chan struct{}{"HangUp": done, "the session's writes": doneOf(wrote)} {
+		select {
+		case <-ch:
+		case <-time.After(10 * time.Second):
+			t.Fatalf("%s waited on a browser not reading", name)
+		}
+	}
+
+	_, _ = io.Copy(io.Discard, tcp)
+}
+
+// doneOf is a channel closed when ch has a value.
+func doneOf[T any](ch <-chan T) <-chan struct{} {
+	done := make(chan struct{})
+
+	go func() {
+		<-ch
+		close(done)
+	}()
+
+	return done
+}
+
+// TestGuessingAcrossListeners: wrong passwords at the web dialog and at
+// another listener (SSH's, here its Checker called directly) count
+// together; past LGI_BRK_LIM the right password is refused at the web
+// dialog as any failure is, "User authorization failure".
+func TestGuessingAcrossListeners(t *testing.T) {
+	t.Parallel()
+
+	checker, err := breakin.New(breakin.Config{
+		Delay: time.Millisecond,
+		Rules: breakin.Rules{Limit: 3},
+		Authenticate: func(username, password string) breakin.Result {
+			if username != "ALICE" {
+				return breakin.UnknownUser
+			}
+
+			if password != "secret" {
+				return breakin.WrongPassword
+			}
+
+			return breakin.OK
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	logins := make(chan string, 1)
+
+	_, addr := start(t, Config{
+		Checker: checker,
+		Login: func(l *Line) error {
+			logins <- l.Username()
+
+			return nil
+		},
+	})
+
+	// Two wrong passwords "at SSH", from the address the web's come
+	// from.
+	for range 2 {
+		if checker.Check("ALICE", "127.0.0.1", "guess") {
+			t.Fatal("a wrong password passed")
+		}
+	}
+
+	// Two more at the web dialog: the fourth failure, past the limit,
+	// begins the evasion.
+	ws, err := dial(t, addr, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sendKeys(t, ws, "\r")
+	expectOutput(t, ws, "\a\n\r\n\rUsername: ")
+
+	for i, pw := range []string{"guess", "guess", "secret"} {
+		if i > 0 {
+			sendKeys(t, ws, "\r")
+			expectOutput(t, ws, "\n\rUsername: ")
+		}
+
+		sendKeys(t, ws, "alice\r")
+		expectOutput(t, ws, "alice\r\n\rPassword: ")
+		sendKeys(t, ws, pw+"\r")
+		expectOutput(t, ws, "\r\nUser authorization failure\r")
+	}
+
+	select {
+	case name := <-logins:
+		t.Errorf("%s logged in during an evasion", name)
+	default:
+	}
+
+	// The evasion is the Checker's, for every listener.
+	if checker.Check("ALICE", "127.0.0.1", "secret") {
+		t.Error("the other listener let the right password in during the evasion")
+	}
+
+	if !checker.Check("ALICE", "10.0.0.9", "secret") {
+		t.Error("another address was refused")
+	}
+}

@@ -292,18 +292,58 @@ Decisions 7 to 10 (S.5) are govax's where the records stop.
 7. **The security review of the server**: Phase 179's Decision 9 list
    checked by tests (a cross-site origin refused, framing headers,
    limits, a flood of half-open connections, oversized frames, slow
-   clients, guessing across both listeners), recorded in this doc.
+   clients, guessing across both listeners), recorded in this doc. (done 2026-12-14)
 8. **Documents**: doc.go files, DEVIATIONS.md, CLAUDE.md's map,
    USERS-GUIDE.md's "The web server" no longer unfinished (but for the
    page, Phase 183's), HELP.
+
+## The security review (subtask 7, 2026-12-14)
+
+Phase 179's Decision 9, and this phase's list, each item with what holds
+it (tests in `internal/webline` but where named).
+
+| Item | What holds it |
+| ---- | ------------- |
+| Passwords in the clear: HTTPS off the loopback, plain HTTP there only with `vax.web.insecure` and a warning | cmd/govax's `TestWebSecurity`, `TestWebListeningInsecure`; `TestHTTPS`, `TestTerminalOverTLS` |
+| The key file: 0600, refused if others may read it | `TestCertificateKeyMode` |
+| Cross-site WebSocket hijacking: only the server's own origin and `vax.web.origins` | `TestUpgradeRefusals`, `TestOrigins`; an http origin at the TLS server, `TestTerminalOverTLS` |
+| No cookies, sessions, or tokens | By construction: nothing in webline sets a cookie, and each WebSocket logs itself in |
+| Headers: the policy, no framing, nosniff, no referrer, HSTS under TLS for a host name, no version in Server | `TestPage`, `TestHTTPS` |
+| Proxies' headers believed only from `vax.web.proxy` | `TestProxy` |
+| Only GET and HEAD of the page's files and the upgrade | `TestPage` (404, 405) |
+| Limits before login: the grace, MaxPending, per address; HTTP's header timeout and size | `TestPendingLimits`, `TestPendingAndGrace`, `TestCloseServer`; `TestHalfOpenFlood` (30 requests never finished and the pending places held by half frames: the page still served, the next upgrade 503, the half frames closed at the grace) |
+| Oversized frames and messages | websocket's `TestMalformed`; `TestMessageTooBig` (1009 before any key) |
+| Slow clients | `TestSlowReader` (below) |
+| Guessing: one Checker for both listeners, evasion refusing the right password, the same reply and delay for every refusal | breakin's `TestListenersCountTogether`, `TestDelay`, `TestRefusedCounts`; `TestGuessingAcrossListeners` (failures at SSH's Checker and the web dialog making one evasion, the right password then "User authorization failure" at the web, refused at the other listener, another address unaffected); the oracles (an unknown username and a wrong password answered alike) |
+| The password never echoed nor kept | logindialog's tests; `TestWebLogin` (not in the output); the dialog clears its buffer after a check and at a timeout |
+| net/http and crypto/tls in webline alone | `TestOnlyImporter` |
+
+**Found and fixed: a browser that stops reading.** After the login a
+connection had no deadline, so a client that kept its connection open
+but read nothing filled the network's buffers and held the line's write
+for ever, the frame writer's lock with it: the keep-alive's ping and the
+close frame of a hang-up waited behind it, so the session never ended,
+and a shutdown hanging the line up would wait too. Every write to a
+browser now has a deadline, the keep-alive's own limit
+(KeepAliveInterval times KeepAliveMax, 90 seconds by default), and a
+write that fails closes the connection, which its reader sees as the
+line's loss (`Line.send`). `TestSlowReader` fails without it (HangUp
+waits) and passes with it.
 
 ## Where things stand
 
 Subtasks 1 to 3 are done, and both probes have run (web180's and
 web180b's READMEs, "What VMS answered"; S.6 has the rules). Subtask 4,
 the dialog (`internal/logindialog`), and subtask 5, the web line's
-logins through it, and subtask 6, the oracle, are done; subtask 7, the
-security review, is next.
+logins through it, subtask 6, the oracle, and subtask 7, the security
+review, are done; subtask 8, the documents, is next.
+
+Follow-ups: sshline under a client that stops reading (its channel's
+writes wait on SSH's window, as the web line's waited on TCP's; not
+looked at here); Server.Close sends no close frame to a connection
+still pending; govax keeps no count of an account's login failures, so
+a login after one isn't told "N failures since last successful login"
+(web180's D03).
 
 ## Progress log
 
@@ -488,3 +528,11 @@ security review, is next.
   text; break-in detection's limit is raised (the console's failures
   would make govax's address an intruder). Every piece of the three
   records matches; a changed announcement fails all three.
+
+- Subtask 7, the security review ("The security review" above): each
+  item of Phase 179's Decision 9 and of this subtask's list, with what
+  holds it. New tests: `TestHalfOpenFlood`, `TestMessageTooBig`,
+  `TestSlowReader`, `TestGuessingAcrossListeners` (`security_test.go`).
+  `TestSlowReader` found a browser that stops reading able to hold its
+  line's writes, and a hang-up behind them, for ever; fixed with a
+  deadline on every write (`Line.send`, `Server.writeLimit`).

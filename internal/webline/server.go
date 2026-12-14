@@ -583,7 +583,7 @@ func (s *Server) upgrade(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	line := newLine(address)
+	line := newLine(address, s.writeLimit())
 
 	ws, err := websocket.Upgrade(conn, rw.Reader, key, websocket.Options{MaxMessage: maxMessage, OnPong: line.pong})
 	if err != nil {
@@ -666,6 +666,14 @@ func (s *Server) session(line *Line) {
 	s.event("connection closed for %s from %s", line.Username(), address)
 }
 
+// writeLimit is how long one write to a browser may take: as long as the
+// keep-alive gives a browser to answer (KeepAliveInterval times
+// KeepAliveMax), after which a browser that hasn't taken the bytes is as
+// gone as one that hasn't answered.
+func (s *Server) writeLimit() time.Duration {
+	return s.cfg.KeepAliveInterval * time.Duration(s.cfg.KeepAliveMax)
+}
+
 // keepAlive pings the browser every Config.KeepAliveInterval until the
 // line hangs up. After Config.KeepAliveMax intervals with no pong (a
 // browser answers a ping by itself), the connection is taken to be lost:
@@ -698,7 +706,7 @@ func (s *Server) keepAlive(line *Line) {
 			}
 
 			last, pinged = line.answered.Load(), true
-			_ = line.ws.Ping(nil)
+			_ = line.send(func() error { return line.ws.Ping(nil) })
 		}
 	}
 }

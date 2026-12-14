@@ -75,6 +75,9 @@ type Line struct {
 	// answered counts the pongs that have come, for the keep-alive.
 	answered atomic.Uint64
 
+	// writeLimit is how long one write to the browser may take (send).
+	writeLimit time.Duration
+
 	closeOnce sync.Once
 }
 
@@ -101,10 +104,33 @@ var ErrHungUp = errors.New("webline: the line has hung up")
 // ErrTimeout is ReadKeys's error when no key came in time.
 var ErrTimeout = errors.New("webline: no key came in time")
 
-// newLine returns the Line of a connection from address; its WebSocket is
-// given when the upgrade has made it (attach).
-func newLine(address string) *Line {
-	return &Line{address: address, termType: defaultType, arrived: make(chan struct{}, 1), hungUp: make(chan struct{})}
+// newLine returns the Line of a connection from address, each write to
+// it allowed writeLimit; its WebSocket is given when the upgrade has made
+// it (attach).
+func newLine(address string, writeLimit time.Duration) *Line {
+	return &Line{
+		address: address, termType: defaultType, writeLimit: writeLimit,
+		arrived: make(chan struct{}, 1), hungUp: make(chan struct{}),
+	}
+}
+
+// send writes one frame to the browser with write, within writeLimit. A
+// browser that stops reading, its connection open, would otherwise hold
+// a write (and every write after it: the keep-alive's ping, the close
+// frame of a hang-up) for ever once the network's buffers were full. A
+// write that fails, in time or otherwise, leaves the frame half sent, so
+// the connection is closed, and its reader sees the loss (lost).
+func (l *Line) send(write func() error) error {
+	if l.writeLimit > 0 {
+		_ = l.conn.SetWriteDeadline(time.Now().Add(l.writeLimit))
+	}
+
+	err := write()
+	if err != nil && !errors.Is(err, websocket.ErrClosed) {
+		_ = l.conn.Close()
+	}
+
+	return err
 }
 
 // attach gives the line its WebSocket and the connection under it.
@@ -143,7 +169,7 @@ func (l *Line) Write(p []byte) (int, error) {
 		return len(p), nil
 	}
 
-	_ = l.ws.WriteMessage(websocket.BinaryMessage, p)
+	_ = l.send(func() error { return l.ws.WriteMessage(websocket.BinaryMessage, p) })
 
 	return len(p), nil
 }
@@ -368,7 +394,7 @@ func (l *Line) SendState(state string) {
 		State string `json:"state"`
 	}{state})
 
-	_ = l.ws.WriteMessage(websocket.TextMessage, msg)
+	_ = l.send(func() error { return l.ws.WriteMessage(websocket.TextMessage, msg) })
 }
 
 // pump reads the browser's messages until the connection ends: binary
@@ -459,7 +485,7 @@ func (l *Line) HungUp() bool { return l.hung.Load() }
 // the answer comes), else after closeGrace.
 func (l *Line) close(code int) {
 	l.closeOnce.Do(func() {
-		_ = l.ws.WriteClose(code, "")
+		_ = l.send(func() error { return l.ws.WriteClose(code, "") })
 
 		time.AfterFunc(closeGrace, func() { _ = l.conn.Close() })
 	})
