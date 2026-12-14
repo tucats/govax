@@ -20,49 +20,49 @@
 |
 | $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
 |
-| %STDRV-I-STARTUP, OpenVMS startup begun at 14-DEC-2026 15:23:41.85
+| %STDRV-I-STARTUP, OpenVMS startup begun at 14-DEC-2026 15:34:17.67
 | %DCL-S-SPAWNED, process SYSTEM_1 spawned
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:44.46  %%%%%%%%%%%
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:34:20.30  %%%%%%%%%%%
 : Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
 |
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:44.46  %%%%%%%%%%%
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:34:20.30  %%%%%%%%%%%
 | Operator status for operator _SIMVAX$OPA0:
 | CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
 | LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
 : OPER11, OPER12<LF>
 |
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:44.47  %%%%%%%%%%%
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:34:20.30  %%%%%%%%%%%
 | Logfile has been initialized by operator _SIMVAX$OPA0:
-: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;118<LF>
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;119<LF>
 |
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:44.47  %%%%%%%%%%%
-| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;118
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:34:20.30  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;119
 | CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
 | LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
 : OPER11, OPER12<LF>
 |
 | %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
 | %LICENSE-F-EMTLDB, license database contains no license records
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:44.62  %%%%%%%%%%%
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:34:20.48  %%%%%%%%%%%
 | Message from user SYSTEM on SIMVAX
 | %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
 : %RMS-E-FNF, file not found<LF>
 |
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:44.62  %%%%%%%%%%%
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:34:20.48  %%%%%%%%%%%
 | Message from user SYSTEM on SIMVAX
 | %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
 : %RMS-E-FNF, file not found<LF>
 |
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:44.62  %%%%%%%%%%%
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:34:20.48  %%%%%%%%%%%
 | Message from user SYSTEM on SIMVAX
 : %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
 |
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:44.62  %%%%%%%%%%%
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:34:20.48  %%%%%%%%%%%
 | Message from user SYSTEM on SIMVAX
 : %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
 |
 | Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:44.84  %%%%%%%%%%%
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:34:20.70  %%%%%%%%%%%
 | Message from user SYSTEM on SIMVAX
 : %DTSS-I-NOMSG, Message number 02958403<LF>
 |
@@ -81,7 +81,7 @@
 | %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
 | %RMS-E-FNF, file not found
 | %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:50.18  %%%%%%%%%%%
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:34:26.04  %%%%%%%%%%%
 | Message from user SYSTEM on SIMVAX
 : %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
 : <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
@@ -109,26 +109,26 @@
 |
 |     $ @SYS$STARTUP:DECDTM$STARTUP.COM
 |
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:50.22  %%%%%%%%%%%
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:34:26.09  %%%%%%%%%%%
 | Message from user AUDIT$SERVER on SIMVAX
 | Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
 | Auditable event:          Audit server starting up
-| Event time:               14-DEC-2026 15:23:50.22
+| Event time:               14-DEC-2026 15:34:26.09
 | PID:                      00000103       <SP>
 : Username:                 SYSTEM          <LF>
 |
 | %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
-|   SYSTEM       job terminated at 14-DEC-2026 15:23:50.30
+|   SYSTEM       job terminated at 14-DEC-2026 15:34:26.17
 |
 :   Accounting information:
 # simh.connection:24 WAIT "Accounting information:" TIMEOUT 600
 |
-|   Buffered I/O count:            1517         Peak working set size:     717
+|   Buffered I/O count:            1517         Peak working set size:     523
 |   Direct I/O count:               621         Peak page file size:      5017
-|   Page faults:                   8854         Mounted volumes:             0
-:   Charged CPU time:           0 00:00:00.54   Elapsed time:
+|   Page faults:                  10393         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.13   Elapsed time:
 # simh.connection:25 WAIT "Elapsed time:" TIMEOUT 30
-:      0 00:00:08.46<CR>
+:      0 00:00:08.52<CR>
 # simh.connection:26 SYNC QUIET 2
 # web180.probe:1 LOGIN SYSTEM
 # web180.probe:1.2 LOGIN_DIALOG SYSTEM
@@ -148,7 +148,7 @@
 | %LICENSE-I-NOLICENSE, no license is active for this software product
 | %LOGIN-S-LOGOPRCON, login allowed from OPA0:
 |         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
-|     Last interactive login on Monday, 14-DEC-2026 15:19
+|     Last interactive login on Monday, 14-DEC-2026 15:28
 :     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
 # the terminal answers <ESC>[?1;2c
 : <ESC>7
@@ -157,9 +157,8 @@
 | <ESC>8<ESC>>
 : <NUL>
 # web180.probe:1.2.6 WAIT FIRST TIMEOUT 120
-: $
+: $<SP>
 # web180.probe:1.2.7 WHEN "<NUL>"
-: <SP>
 # web180.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/web180.dsk"
 # web180.probe:2.4 TYPE "MOUNT/SYSTEM DUA1: PROBES"
 : MOUNT/SYSTEM DUA1: PROBES
@@ -202,7 +201,7 @@
 # 88 DCL "REPLY/DISABLE"
 # 88.1 TYPE "REPLY/DISABLE"
 | REPLY/DISABLE
-| <CR><BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:24:01.69  %%%%%%%%%%%
+| <CR><BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:34:37.65  %%%%%%%%%%%
 : Operator _SIMVAX$OPA0: has been disabled, username SYSTEM<LF>
 |
 : <CR><NUL>$<SP>
@@ -302,106 +301,27 @@
 | <CR>%UAF-I-MDFYMSG, user record(s) updated
 : <CR><NUL>$<SP>
 # 97.2 SYNC "<NUL>$ " TIMEOUT 60
-# 98 DCL "MCR AUTHORIZE MODIFY W180/NOPWDEXPIRED/PWDLIFETIME=NONE"
-# 98.1 TYPE "MCR AUTHORIZE MODIFY W180/NOPWDEXPIRED/PWDLIFETIME=NONE"
-| MCR AUTHORIZE MODIFY W180/NOPWDEXPIRED/PWDLIFETIME=NONE
+# 98 DCL "MCR AUTHORIZE MODIFY W180/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+# 98.1 TYPE "MCR AUTHORIZE MODIFY W180/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+| MCR AUTHORIZE MODIFY W180/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER
 | <CR>%UAF-I-MDFYMSG, user record(s) updated
 : <CR><NUL>$<SP>
 # 98.2 SYNC "<NUL>$ " TIMEOUT 60
-# 99 LOGOUT
-# 99.1 LOGOUT_DIALOG
-# 99.1.5 TYPE "LOGOUT"
-| LOGOUT
-: <CR>  SYSTEM       logged out at
-# 99.1.6 WAIT "logged out at" TIMEOUT 60
-:  14-DEC-2026 15:24:19.39<CR>
-# 100 SYNC QUIET 3
-# 101 END CASE S00 passed
-# 105 CASE D01 "Return, an empty Username twice, a good login"
-# 106 SEND "<CR>"
-: <BEL><LF>
-|
-|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
-|
-: <CR>Username:<SP>
-# 107 WAIT "Username: "
-# 108 SEND "<CR>"
-|
-: <CR>Username:<SP>
-# 109 WAIT "Username: "
-# 110 SEND "<CR>"
-|
-: <CR>Username:<SP>
-# 111 WAIT "Username: "
-# 112 W_LOGIN
-# 112.1 TYPE "W180"
-| W180
-: <CR>Password:<SP>
-# 112.2 WAIT "Password: "
-# 112.3 TYPE "W180Q4XJ9P"
-|
-: User authorization failure<CR>
-# 112.4 WAIT "<NUL>$ " TIMEOUT 60
-# FAILED at line 112.4: "<NUL>$ " not seen within 60 seconds
-# 71 RECOVER
-# 72 TO_IDLE
-# 72.1 SYNC QUIET 3
-# 72.2 SEND "<CR>"
-: <BEL><LF>
-|
-|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
-|
-: <CR>Username:<SP>
-# 72.3 WAIT FIRST TIMEOUT 15
-# 72.4 WHEN "Username: "
-# 72.14 W_LOGIN
-# 72.14.1 TYPE "W180"
-| W180
-: <CR>Password:<SP>
-# 72.14.2 WAIT "Password: "
-# 72.14.3 TYPE "W180Q4XJ9P"
-|
-: User authorization failure<CR>
-# 72.14.4 WAIT "<NUL>$ " TIMEOUT 60
-# FAILED at line 72.14.4: "<NUL>$ " not seen within 60 seconds
-# 116 END CASE D01 failed
-# case D01 failed, and so did the recovery: the keyboard is handed to the operator
-: <BEL><LF>
-|
-|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
-|
-| <CR>Username: system
-| <CR>Password:<SP>
-| User authorization failure
-| <CR>Username: system
-| <CR>Password:<SP>
-| %LICENSE-I-NOLICENSE, no license is active for this software product
-| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
-|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
-|     Last interactive login on Monday, 14-DEC-2026 15:23
-|     Last non-interactive login on Saturday, 12-DEC-2026 22:21
-: <BEL><BEL><BEL>        1 failure since last successful login<CR><ESC>[c
-# the terminal answers <ESC>[?1;2c
-: <ESC>7
-: <ESC>[255;255H<ESC>[6n
-# the terminal answers <ESC>[24;80R
-| <ESC>8<ESC>>
-| <NUL>$<SP>
-| <NUL>$<SP>
-| <NUL>$ set def sys$system
-| <CR><NUL>$ mcr authorize show w180
+# 99 DCL "MCR AUTHORIZE SHOW W180"
+# 99.1 TYPE "MCR AUTHORIZE SHOW W180"
+| MCR AUTHORIZE SHOW W180
 |
 | Username: W180                             Owner: <SP>
 | Account:                                   UIC:    [173,1] ([W180])
 | CLI:      DCL                              Tables: DCLTABLES
 | Default:  SYS$SYSDEVICE:[W180]
 | LGICMD:   LOGIN
-| Flags:  DisUser
+| Flags:<SP>
 | Primary days:   Mon Tue Wed Thu Fri       <SP>
 | Secondary days:                     Sat Sun
 | No access restrictions
-| Expiration:            (none)    Pwdminimum:  6   Login Fails:     2
-| Pwdlifetime:           (none)    Pwdchange:  14-DEC-2026 15:24<SP>
+| Expiration:            (none)    Pwdminimum:  6   Login Fails:     0
+| Pwdlifetime:           (none)    Pwdchange:  14-DEC-2026 15:34<SP>
 | Last Login:            (none) (interactive),            (none) (non-interactive)
 | <CR>Maxjobs:         0  Fillm:       300  Bytlm:        32768
 | Maxacctjobs:     0  Shrfillm:      0  Pbytlm:           0
@@ -414,40 +334,1142 @@
 |   NETMBX    TMPMBX
 | Default Privileges:<SP>
 |   NETMBX    TMPMBX
-: <CR><NUL>$ show inst<BS> <BS><BS> <BS>tursion<BS> <BS><BS> <BS><BS> <BS><BS> <BS><BS> <BS><BS> <BS><BS> <BS>r<BS> <BS>tr
-| usion
+: <CR><NUL>$<SP>
+# 99.2 SYNC "<NUL>$ " TIMEOUT 60
+# 100 LOGOUT
+# 100.1 LOGOUT_DIALOG
+# 100.1.5 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  SYSTEM       logged out at
+# 100.1.6 WAIT "logged out at" TIMEOUT 60
+:  14-DEC-2026 15:34:57.26<CR>
+# 101 SYNC QUIET 3
+# 102 END CASE S00 passed
+# 106 CASE D01 "Return, an empty Username twice, a good login"
+# 107 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 108 WAIT "Username: "
+# 109 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 110 WAIT "Username: "
+# 111 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 112 WAIT "Username: "
+# 113 W_LOGIN
+# 113.1 TYPE "W180"
+| W180
+: <CR>Password:<SP>
+# 113.2 WAIT "Password: "
+# 113.3 TYPE "W180Q4XJ9P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+:         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 113.4 WAIT "<NUL>$ " TIMEOUT 60
+# 114 DCL "SHOW TERMINAL"
+# 114.1 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>Terminal: _OPA0:      Device_Type: VT100         Owner: W180
+|
+|    Input:     300     LFfill:  0      Width:  80      Parity: None
+|    Output:    300     CRfill:  0      Page:   24     <SP>
+|
+| Terminal Characteristics:
+|    Interactive        Echo               Type_ahead         No Escape
+|    No Hostsync        TTsync             Lowercase          Tab
+|    Wrap               Scope              No Remote          No Eightbit
+|    Broadcast          No Readsync        No Form            Fulldup
+|    No Modem           No Local_echo      No Autobaud        No Hangup
+|    No Brdcstmbx       No DMA             No Altypeahd       Set_speed
+|    No Commsync        Line Editing       Overstrike editing No Fallback
+|    No Dialup          No Secure server   No Disconnect      No Pasthru
+|    No Syspassword     No SIXEL Graphics  No Soft Characters No Printer Port
+|    Numeric Keypad     ANSI_CRT           No Regis           No Block_mode
+|    Advanced_video     No Edit_mode       DEC_CRT            No DEC_CRT2
+|    No DEC_CRT3        No DEC_CRT4        No DEC_CRT5        No Ansi_Color
+|    VMS Style Input
+: <CR><NUL>$<SP>
+# 114.2 SYNC "<NUL>$ " TIMEOUT 60
+# 115 DCL "WRITE SYS$OUTPUT F$GETJPI("""",""USERNAME""), F$GETJPI("""",""TERMINAL"")"
+# 115.1 TYPE "WRITE SYS$OUTPUT F$GETJPI("""",""USERNAME""), F$GETJPI("""",""TERMINAL"")"
+| WRITE SYS$OUTPUT F$GETJPI("","USERNAME"), F$GETJPI("","TERMINAL")
+| <CR>W180        OPA0:
+: <CR><NUL>$<SP>
+# 115.2 SYNC "<NUL>$ " TIMEOUT 60
+# 116 W_LOGOUT
+# 116.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  W180         logged out at
+# 116.2 WAIT "logged out at"
+:  14-DEC-2026 15:35:05.45<CR>
+# 116.3 SYNC QUIET 3
+# 117 END CASE D01 passed
+# 121 CASE D02 "DEL, Ctrl/U, Ctrl/R, lowercase and blanks at Username"
+# 122 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 123 WAIT "Username: "
+# 124 SEND "JUNK"
+: JUNK
+# 125 SYNC QUIET 1
+# 126 SEND "<^U>"
+|
+: <CR>Username:<SP>
+# 127 SYNC QUIET 1
+# 128 SEND "W18X"
+: W18X
+# 129 SYNC QUIET 1
+# 130 SEND "<DEL>"
+: \X
+# 131 SYNC QUIET 1
+# 132 SEND "<^R>"
+| \
+: <CR>Username: W18
+# 133 SYNC QUIET 1
+# 134 SEND "0<CR>"
+| 0
+: <CR>Password:<SP>
+# 135 WAIT "Password: "
+# 136 TYPE "W180Q4XJ9P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 15:35<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 137 WAIT "<NUL>$ "
+# 138 W_LOGOUT
+# 138.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  W180         logged out at
+# 138.2 WAIT "logged out at"
+:  14-DEC-2026 15:35:14.86<CR>
+# 138.3 SYNC QUIET 3
+# 139 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 140 WAIT "Username: "
+# 141 SEND "  w180  <CR>"
+|   w180 <SP>
+: <CR>Password:<SP>
+# 142 WAIT FIRST TIMEOUT 15
+# 143 WHEN "Password: "
+# 144 TYPE "W180Q4XJ9P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 15:35<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 145 WAIT FIRST TIMEOUT 60
+# 146 WHEN "<NUL>$ "
+# 147 W_LOGOUT
+# 147.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  W180         logged out at
+# 147.2 WAIT "logged out at"
+:  14-DEC-2026 15:35:19.28<CR>
+# 147.3 SYNC QUIET 3
+# 154 END CASE D02 passed
+# 159 CASE D03 "a wrong password, and what follows it"
+# 160 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 161 WAIT "Username: "
+# 162 TYPE "W180"
+| W180
+: <CR>Password:<SP>
+# 163 WAIT "Password: "
+# 164 TYPE "WRONGPW180"
+|
+: User authorization failure
+# 165 WAIT "authorization failure"
+: <CR>
+# 166 WAIT QUIET 10
+# 167 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 168 WAIT "Username: "
+# 169 W_LOGIN
+# 169.1 TYPE "W180"
+| W180
+: <CR>Password:<SP>
+# 169.2 WAIT "Password: "
+# 169.3 TYPE "W180Q4XJ9P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 14-DEC-2026 15:35
+: <BEL><BEL><BEL>        1 failure since last successful login<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 169.4 WAIT "<NUL>$ " TIMEOUT 60
+# 170 W_LOGOUT
+# 170.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  W180         logged out at
+# 170.2 WAIT "logged out at"
+:  14-DEC-2026 15:35:34.22<CR>
+# 170.3 SYNC QUIET 3
+# 171 END CASE D03 passed
+# 175 CASE D04 "a username with no account, three times"
+# 177 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 178 WAIT "Username: "
+# 179 TYPE "NOBODY180"
+| NOBODY180
+: <CR>Password:<SP>
+# 180 WAIT "Password: "
+# 181 TYPE "ANYTHING1"
+|
+: User authorization failure
+# 182 WAIT "authorization failure"
+: <CR>
+# 183 WAIT QUIET 5
+# 177 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 178 WAIT "Username: "
+# 179 TYPE "NOBODY180"
+| NOBODY180
+: <CR>Password:<SP>
+# 180 WAIT "Password: "
+# 181 TYPE "ANYTHING1"
+|
+: User authorization failure
+# 182 WAIT "authorization failure"
+: <CR>
+# 183 WAIT QUIET 5
+# 177 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 178 WAIT "Username: "
+# 179 TYPE "NOBODY180"
+| NOBODY180
+: <CR>Password:<SP>
+# 180 WAIT "Password: "
+# 181 TYPE "ANYTHING1"
+|
+: User authorization failure
+# 182 WAIT "authorization failure"
+: <CR>
+# 183 WAIT QUIET 5
+# 185 END CASE D04 passed
+# 189 CASE D05 "a username of 26 characters"
+# 190 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 191 WAIT "Username: "
+# 192 SEND "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+: ABCDEFGHIJKLMNOPQRSTUVWXYZ
+# 193 SYNC QUIET 2
+# 194 SEND "<CR>"
+|
+: <CR>Password:<SP>
+# 195 WAIT FIRST TIMEOUT 15
+# 196 WHEN "Password: "
+# 197 TYPE "ANYTHING1"
+|
+: User authorization failure
+# 198 WAIT "authorization failure"
+: <CR>
+# 201 WAIT QUIET 5
+# 202 END CASE D05 passed
+# 205 CASE D06 "Username: with an unknown qualifier"
+# 206 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 207 WAIT "Username: "
+# 208 TYPE "NOBODY180/BOGUS"
+| NOBODY180/BOGUS
+| <CR>Unrecognized qualifier - check validity, spelling, and placement
+|  \BOGUS\
+: <CR>Username:<SP>
+# 209 WAIT FIRST TIMEOUT 15
+# not met at line 209: "Password: " not seen within 15 seconds, so WHEN TIMEOUT runs
+# 213 WHEN TIMEOUT
+# 215 WAIT QUIET 5
+# 216 END CASE D06 passed
+# 221 CASE U0C "Ctrl/C at Username:"
+# 222 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 223 WAIT "Username: "
+# 224 SEND "NOB"
+: NOB
+# 225 SYNC QUIET 1
+# 226 KEY CTRL/C
+# 227 WAIT QUIET 8
+# 228 SEND "<CR>"
+|
+: <CR>Password:<SP>
+# 229 WAIT QUIET 5
+# 230 TO_IDLE
+# 230.1 SYNC QUIET 3
+# 230.2 SEND "<CR>"
+|
+: User authorization failure
+# 230.3 WAIT FIRST TIMEOUT 15
+# 230.5 WHEN "authorization failure"
+: <CR>
+# 230.6 SYNC QUIET 3
+# 230.7 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 230.8 WAIT "Username: " TIMEOUT 15
+# 230.14 W_LOGIN
+# 230.14.1 TYPE "W180"
+| W180
+: <CR>Password:<SP>
+# 230.14.2 WAIT "Password: "
+# 230.14.3 TYPE "W180Q4XJ9P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 15:35<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 230.14.4 WAIT "<NUL>$ " TIMEOUT 60
+# 230.15 W_LOGOUT
+# 230.15.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  W180         logged out at
+# 230.15.2 WAIT "logged out at"
+:  14-DEC-2026 15:36:37.89<CR>
+# 230.15.3 SYNC QUIET 3
+# 231 END CASE U0C passed
+# 221 CASE U0Y "Ctrl/Y at Username:"
+# 222 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 223 WAIT "Username: "
+# 224 SEND "NOB"
+: NOB
+# 225 SYNC QUIET 1
+# 226 KEY CTRL/Y
+# 227 WAIT QUIET 8
+# 228 SEND "<CR>"
+|
+: <CR>Password:<SP>
+# 229 WAIT QUIET 5
+# 230 TO_IDLE
+# 230.1 SYNC QUIET 3
+# 230.2 SEND "<CR>"
+|
+: User authorization failure
+# 230.3 WAIT FIRST TIMEOUT 15
+: <CR>
+# 230.5 WHEN "authorization failure"
+# 230.6 SYNC QUIET 3
+# 230.7 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 230.8 WAIT "Username: " TIMEOUT 15
+# 230.14 W_LOGIN
+# 230.14.1 TYPE "W180"
+| W180
+: <CR>Password:<SP>
+# 230.14.2 WAIT "Password: "
+# 230.14.3 TYPE "W180Q4XJ9P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 15:36<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 230.14.4 WAIT "<NUL>$ " TIMEOUT 60
+# 230.15 W_LOGOUT
+# 230.15.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  W180         logged out at
+# 230.15.2 WAIT "logged out at"
+:  14-DEC-2026 15:36:59.24<CR>
+# 230.15.3 SYNC QUIET 3
+# 231 END CASE U0Y passed
+# 221 CASE U0Z "Ctrl/Z at Username:"
+# 222 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 223 WAIT "Username: "
+# 224 SEND "NOB"
+: NOB
+# 225 SYNC QUIET 1
+# 226 KEY CTRL/Z
+| *EXIT*
+| <CR>Error reading command input
+: End of file detected<CR>
+# 227 WAIT QUIET 8
+# 228 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 229 WAIT QUIET 5
+# 230 TO_IDLE
+# 230.1 SYNC QUIET 3
+# 230.2 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 230.3 WAIT FIRST TIMEOUT 15
+# 230.4 WHEN "Username: "
+# 230.14 W_LOGIN
+# 230.14.1 TYPE "W180"
+| W180
+: <CR>Password:<SP>
+# 230.14.2 WAIT "Password: "
+# 230.14.3 TYPE "W180Q4XJ9P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 15:36<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 230.14.4 WAIT "<NUL>$ " TIMEOUT 60
+# 230.15 W_LOGOUT
+# 230.15.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  W180         logged out at
+# 230.15.2 WAIT "logged out at"
+:  14-DEC-2026 15:37:17.60<CR>
+# 230.15.3 SYNC QUIET 3
+# 231 END CASE U0Z passed
+# 237 CASE P0C "Ctrl/C at Password:"
+# 238 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 239 WAIT "Username: "
+# 240 TYPE "NOBODY180"
+| NOBODY180
+: <CR>Password:<SP>
+# 241 WAIT "Password: "
+# 242 SEND "ANY"
+# 243 SYNC QUIET 1
+# 244 KEY CTRL/C
+|
+: User authorization failure<CR>
+# 245 WAIT QUIET 8
+# 246 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 247 WAIT QUIET 5
+# 248 TO_IDLE
+# 248.1 SYNC QUIET 3
+# 248.2 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 248.3 WAIT FIRST TIMEOUT 15
+# 248.4 WHEN "Username: "
+# 248.14 W_LOGIN
+# 248.14.1 TYPE "W180"
+| W180
+: <CR>Password:<SP>
+# 248.14.2 WAIT "Password: "
+# 248.14.3 TYPE "W180Q4XJ9P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 15:37<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 248.14.4 WAIT "<NUL>$ " TIMEOUT 60
+# 248.15 W_LOGOUT
+# 248.15.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  W180         logged out at
+# 248.15.2 WAIT "logged out at"
+:  14-DEC-2026 15:37:36.31<CR>
+# 248.15.3 SYNC QUIET 3
+# 249 END CASE P0C passed
+# 237 CASE P0Y "Ctrl/Y at Password:"
+# 238 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 239 WAIT "Username: "
+# 240 TYPE "NOBODY180"
+| NOBODY180
+: <CR>Password:<SP>
+# 241 WAIT "Password: "
+# 242 SEND "ANY"
+# 243 SYNC QUIET 1
+# 244 KEY CTRL/Y
+|
+: User authorization failure<CR>
+# 245 WAIT QUIET 8
+# 246 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 247 WAIT QUIET 5
+# 248 TO_IDLE
+# 248.1 SYNC QUIET 3
+# 248.2 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 248.3 WAIT FIRST TIMEOUT 15
+# 248.4 WHEN "Username: "
+# 248.14 W_LOGIN
+# 248.14.1 TYPE "W180"
+| W180
+: <CR>Password:<SP>
+# 248.14.2 WAIT "Password: "
+# 248.14.3 TYPE "W180Q4XJ9P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 15:37<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 248.14.4 WAIT "<NUL>$ " TIMEOUT 60
+# 248.15 W_LOGOUT
+# 248.15.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  W180         logged out at
+# 248.15.2 WAIT "logged out at"
+:  14-DEC-2026 15:37:55.03<CR>
+# 248.15.3 SYNC QUIET 3
+# 249 END CASE P0Y passed
+# 237 CASE P0Z "Ctrl/Z at Password:"
+# 238 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 239 WAIT "Username: "
+# 240 TYPE "NOBODY180"
+| NOBODY180
+: <CR>Password:<SP>
+# 241 WAIT "Password: "
+# 242 SEND "ANY"
+# 243 SYNC QUIET 1
+# 244 KEY CTRL/Z
+|
+: User authorization failure<CR>
+# 245 WAIT QUIET 8
+# 246 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 247 WAIT QUIET 5
+# 248 TO_IDLE
+# 248.1 SYNC QUIET 3
+# 248.2 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 248.3 WAIT FIRST TIMEOUT 15
+# 248.4 WHEN "Username: "
+# 248.14 W_LOGIN
+# 248.14.1 TYPE "W180"
+| W180
+: <CR>Password:<SP>
+# 248.14.2 WAIT "Password: "
+# 248.14.3 TYPE "W180Q4XJ9P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 15:37<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 248.14.4 WAIT "<NUL>$ " TIMEOUT 60
+# 248.15 W_LOGOUT
+# 248.15.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  W180         logged out at
+# 248.15.2 WAIT "logged out at"
+:  14-DEC-2026 15:38:13.75<CR>
+# 248.15.3 SYNC QUIET 3
+# 249 END CASE P0Z passed
+# 254 CASE K01 "the letter X at a terminal with no dialog"
+# 255 SYNC QUIET 3
+# 256 SEND "X"
+# 257 WAIT QUIET 8
+# 258 TO_IDLE
+# 258.1 SYNC QUIET 3
+# 258.2 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 258.3 WAIT FIRST TIMEOUT 15
+# 258.4 WHEN "Username: "
+# 258.14 W_LOGIN
+# 258.14.1 TYPE "W180"
+| W180
+: <CR>Password:<SP>
+# 258.14.2 WAIT "Password: "
+# 258.14.3 TYPE "W180Q4XJ9P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 15:38<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 258.14.4 WAIT "<NUL>$ " TIMEOUT 60
+# 258.15 W_LOGOUT
+# 258.15.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  W180         logged out at
+# 258.15.2 WAIT "logged out at"
+:  14-DEC-2026 15:38:25.96<CR>
+# 258.15.3 SYNC QUIET 3
+# 259 END CASE K01 passed
+# 270 K_CASE K02 C
+# 270.1 CASE K02 "Ctrl/C at a terminal with no dialog"
+# 270.2 SYNC QUIET 3
+# 270.3 KEY CTRL/C
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 270.4 WAIT QUIET 8
+# 270.5 TO_IDLE
+# 270.5.1 SYNC QUIET 3
+# 270.5.2 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 270.5.3 WAIT FIRST TIMEOUT 15
+# 270.5.4 WHEN "Username: "
+# 270.5.14 W_LOGIN
+# 270.5.14.1 TYPE "W180"
+| W180
+: <CR>Password:<SP>
+# 270.5.14.2 WAIT "Password: "
+# 270.5.14.3 TYPE "W180Q4XJ9P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 15:38<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 270.5.14.4 WAIT "<NUL>$ " TIMEOUT 60
+# 270.5.15 W_LOGOUT
+# 270.5.15.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  W180         logged out at
+# 270.5.15.2 WAIT "logged out at"
+:  14-DEC-2026 15:38:38.19<CR>
+# 270.5.15.3 SYNC QUIET 3
+# 270.6 END CASE K02 passed
+# 271 K_CASE K03 Y
+# 271.1 CASE K03 "Ctrl/Y at a terminal with no dialog"
+# 271.2 SYNC QUIET 3
+# 271.3 KEY CTRL/Y
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 271.4 WAIT QUIET 8
+# 271.5 TO_IDLE
+# 271.5.1 SYNC QUIET 3
+# 271.5.2 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 271.5.3 WAIT FIRST TIMEOUT 15
+# 271.5.4 WHEN "Username: "
+# 271.5.14 W_LOGIN
+# 271.5.14.1 TYPE "W180"
+| W180
+: <CR>Password:<SP>
+# 271.5.14.2 WAIT "Password: "
+# 271.5.14.3 TYPE "W180Q4XJ9P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 15:38<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 271.5.14.4 WAIT "<NUL>$ " TIMEOUT 60
+# 271.5.15 W_LOGOUT
+# 271.5.15.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  W180         logged out at
+# 271.5.15.2 WAIT "logged out at"
+:  14-DEC-2026 15:38:50.42<CR>
+# 271.5.15.3 SYNC QUIET 3
+# 271.6 END CASE K03 passed
+# 272 K_CASE K04 Z
+# 272.1 CASE K04 "Ctrl/Z at a terminal with no dialog"
+# 272.2 SYNC QUIET 3
+# 272.3 KEY CTRL/Z
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 272.4 WAIT QUIET 8
+# 272.5 TO_IDLE
+# 272.5.1 SYNC QUIET 3
+# 272.5.2 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 272.5.3 WAIT FIRST TIMEOUT 15
+# 272.5.4 WHEN "Username: "
+# 272.5.14 W_LOGIN
+# 272.5.14.1 TYPE "W180"
+| W180
+: <CR>Password:<SP>
+# 272.5.14.2 WAIT "Password: "
+# 272.5.14.3 TYPE "W180Q4XJ9P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 15:38<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 272.5.14.4 WAIT "<NUL>$ " TIMEOUT 60
+# 272.5.15 W_LOGOUT
+# 272.5.15.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  W180         logged out at
+# 272.5.15.2 WAIT "logged out at"
+:  14-DEC-2026 15:39:02.65<CR>
+# 272.5.15.3 SYNC QUIET 3
+# 272.6 END CASE K04 passed
+# 278 CASE T01 "Username: unanswered"
+# 279 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 280 WAIT "Username: "
+# 282 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+# not met at line 282: a match of "[\s\S]" not seen within 10 seconds, so its ELSE runs
+# 282 NOTE "10 seconds, nothing"
+: <CR>
+# 282 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: <LF>
+# 282 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: E
+# 282 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: r
+# 282 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: r
+# 282 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: o
+# 282 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: r
+# 282 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: <SP>
+# 282 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: r
+# 282 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: e
+# 282 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: a
+# 282 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: ding comm
+# 284 TO_IDLE
+| and input
+: Timeout period expired<CR>
+# 284.1 SYNC QUIET 3
+# 284.2 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 284.3 WAIT FIRST TIMEOUT 15
+# 284.4 WHEN "Username: "
+# 284.14 W_LOGIN
+# 284.14.1 TYPE "W180"
+| W180
+: <CR>Password:<SP>
+# 284.14.2 WAIT "Password: "
+# 284.14.3 TYPE "W180Q4XJ9P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 15:39<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 284.14.4 WAIT "<NUL>$ " TIMEOUT 60
+# 284.15 W_LOGOUT
+# 284.15.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  W180         logged out at
+# 284.15.2 WAIT "logged out at"
+:  14-DEC-2026 15:39:29.80<CR>
+# 284.15.3 SYNC QUIET 3
+# 285 END CASE T01 passed
+# 287 CASE T02 "Password: unanswered"
+# 288 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 289 WAIT "Username: "
+# 290 TYPE "NOBODY180"
+| NOBODY180
+: <CR>Password:<SP>
+# 291 WAIT "Password: "
+# 293 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+# not met at line 293: a match of "[\s\S]" not seen within 10 seconds, so its ELSE runs
+# 293 NOTE "10 seconds, nothing"
+: <CR>
+# 293 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: <LF>
+# 293 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: E
+# 293 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: r
+# 293 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: r
+# 293 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: o
+# 293 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: r
+# 293 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: <SP>
+# 293 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: r
+# 293 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: e
+# 293 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: a
+# 293 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: ding comm
+# 295 TO_IDLE
+| and input
+: Timeout period expired<CR>
+# 295.1 SYNC QUIET 3
+# 295.2 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 295.3 WAIT FIRST TIMEOUT 15
+# 295.4 WHEN "Username: "
+# 295.14 W_LOGIN
+# 295.14.1 TYPE "W180"
+| W180
+: <CR>Password:<SP>
+# 295.14.2 WAIT "Password: "
+# 295.14.3 TYPE "W180Q4XJ9P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 15:39<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 295.14.4 WAIT "<NUL>$ " TIMEOUT 60
+# 295.15 W_LOGOUT
+# 295.15.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  W180         logged out at
+# 295.15.2 WAIT "logged out at"
+:  14-DEC-2026 15:39:56.79<CR>
+# 295.15.3 SYNC QUIET 3
+# 296 END CASE T02 passed
+# 75 CLEANUP
+# 76 TO_IDLE
+# 76.1 SYNC QUIET 3
+# 76.2 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 76.3 WAIT FIRST TIMEOUT 15
+# 76.4 WHEN "Username: "
+# 76.14 W_LOGIN
+# 76.14.1 TYPE "W180"
+| W180
+: <CR>Password:<SP>
+# 76.14.2 WAIT "Password: "
+# 76.14.3 TYPE "W180Q4XJ9P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 15:39<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 76.14.4 WAIT "<NUL>$ " TIMEOUT 60
+# 76.15 W_LOGOUT
+# 76.15.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  W180         logged out at
+# 76.15.2 WAIT "logged out at"
+:  14-DEC-2026 15:40:01.00<CR>
+# 76.15.3 SYNC QUIET 3
+# 77 LOGIN SYSTEM
+# 77.2 LOGIN_DIALOG SYSTEM
+# 77.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 77.2.2 WAIT "Username: " TIMEOUT 60
+# 77.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# 77.2.4 WAIT "Password: " TIMEOUT 30
+# 77.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 14-DEC-2026 15:34
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# 77.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# 77.2.7 WHEN "<NUL>"
+# 78 DCL "SHOW INTRUSION"
+# 78.1 TYPE "SHOW INTRUSION"
+| SHOW INTRUSION
 | <CR>Intrusion       Type       Count        Expiration         Source
 | --------------  ---------  -----  -----------------------  --------------------
-|    TERM_USER    SUSPECT       1   14-DEC-2026 15:33:06.18  _OPA0:SYSTEM
-|    TERM_USER    SUSPECT       2   14-DEC-2026 15:34:23.14  _OPA0:W180
-| <CR><NUL>$ $ MCR AUTHORIZE REMOVE W180
+|    TERMINAL     INTRUDER      9   14-DEC-2026 15:43:01.33  _OPA0:
+|    TERM_USER    SUSPECT       1   14-DEC-2026 15:40:23.01  _OPA0:W180
+: <CR><NUL>$<SP>
+# 78.2 SYNC "<NUL>$ " TIMEOUT 60
+# 79 DCL "SET DEFAULT SYS$SYSTEM"
+# 79.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 79.2 SYNC "<NUL>$ " TIMEOUT 60
+# 80 DCL "MCR AUTHORIZE REMOVE W180"
+# 80.1 TYPE "MCR AUTHORIZE REMOVE W180"
+| MCR AUTHORIZE REMOVE W180
 | <CR>%UAF-I-REMMSG, record removed from system authorization file
 | %UAF-I-RDBREMMSGU, identifier W180 value [000173,000001] removed from rights dat
 | abase
-| <CR><NUL>$ $ SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]W180.DIR
-| <CR><NUL>$ $ DELETE SYS$SYSDEVICE:[000000]W180.DIR;*
-: <CR><NUL>$ mcr sysman shutodw no<BS> <BS><BS> <BS><BS> <BS><BS> <BS><BS> <BS><BS> <BS>down node/minus<BS> <BS><BS> <BS>=
-| 0
+: <CR><NUL>$<SP>
+# 80.2 SYNC "<NUL>$ " TIMEOUT 60
+# 81 DCL "SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]W180.DIR"
+# 81.1 TYPE "SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]W180.DIR"
+| SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]W180.DIR
+: <CR><NUL>$<SP>
+# 81.2 SYNC "<NUL>$ " TIMEOUT 60
+# 82 DCL "DELETE SYS$SYSDEVICE:[000000]W180.DIR;*"
+# 82.1 TYPE "DELETE SYS$SYSDEVICE:[000000]W180.DIR;*"
+| DELETE SYS$SYSDEVICE:[000000]W180.DIR;*
+: <CR><NUL>$<SP>
+# 82.2 SYNC "<NUL>$ " TIMEOUT 60
+# 83 DCL "REPLY/ENABLE"
+# 83.1 TYPE "REPLY/ENABLE"
+| REPLY/ENABLE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:40:14.04  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:40:14.04  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+: <CR><NUL>$<SP>
+# 83.2 SYNC "<NUL>$ " TIMEOUT 60
+# 84 END CLEANUP
+# web180.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# web180.probe:6 PROBE_DONE
+# web180.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# web180.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# web180.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# web180.probe:6.2.2 WHEN "<NUL>$ "
+# web180.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# web180.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# web180.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# web180.probe:6.4.2 WHEN "<NUL>$ "
+# web180.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# web180.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# web180.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# web180.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# web180.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# web180.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:30 SET KEYDELAY 50
+# simh.connection:31 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:32 DCL_INTERRUPT
+# simh.connection:32.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:32.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:33 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
 | <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
 | <NUL>$<SP>
 |
-| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   15:29:13<BEL>
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   15:40:21<BEL>
 | SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
-| Standalone<BEL><BEL>
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:40:21.04  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          Audit server shutting down
+| Event time:               14-DEC-2026 15:40:21.04
+| PID:                      00000127       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:40:21.14  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
 |
 : <CR><NUL>$ <CR><NUL><NUL><LF>
-| <HT>SYSTEM SHUTDOWN COMPLETE - use console to halt system<CR><NUL><NUL>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:34 WAIT FIRST TIMEOUT 900
+:  - use consol
+# simh.connection:36 WHEN "SHUTDOWN COMPLETE"
+| e to halt system<CR><NUL><NUL>
 | Infinite loop, PC: 8185DAD3 (BRB 8185DAD3)
-| sim> exit
+: sim><SP>
+# simh.connection:37 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:39 SYNC QUIET 3
+# simh.connection:40 TYPE "EXIT"
+| EXIT
 | Goodbye
-# the operator handed the keyboard back
-# 120 CASE D02 "DEL, Ctrl/U, Ctrl/R, lowercase and blanks at Username"
-# 121 SEND "<CR>"
-# FAILED at line 121: the session has ended
-# 71 RECOVER
-# 72 TO_IDLE
-# 72.1 SYNC QUIET 3
-# FAILED at line 72.1: stopped by the operator
-# 153 END CASE D02 failed
-# probe testdata/web180/web180.probe ended, 4 failures
-# 19 cases: 1 passed, 2 failed, 16 not run
+# simh.connection:41 WAIT END TIMEOUT 30
+# probe testdata/web180/web180.probe ended, 0 failures
+# 19 cases: 19 passed

@@ -1,0 +1,11 @@
+! web180b.probe: Phase 180's second probe (README.md), what web180 left
+! open about VMS 7.1's login dialog: which parameter times each wait,
+! the username's hardcopy editing, a long username. It sends and
+! fetches no files; the capture is the record.
+!
+!     govax probe --connection simh testdata/web180b
+PROBE web180b
+    SCRIPT "web180b.script"
+    CAPTURE "vax/web180b.capture"
+    ACCOUNT SYSTEM
+END PROBE

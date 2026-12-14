@@ -1,0 +1,197 @@
+! web180b.script - Phase 180's second probe (README.md): what web180
+! left open about VMS 7.1's login dialog. "govax probe --connection simh
+! testdata/web180b" runs it, logged in as SYSTEM at first.
+!
+! web180 found that Username: and Password: left unanswered time out
+! after 10 to 20 seconds, though LGI_PWD_TMO is 30, and that a failure
+! at the console waits for Return before asking again. Here the two
+! timers are set apart (LGI_PWD_TMO 12, LGI_RETRY_TMO 45; both dynamic)
+! so that the time each wait takes names the parameter behind it, and
+! CLEANUP sets them back (30 and 20). Each timing case watches the line
+! in steps of 5 seconds: the capture's notes before the output count
+! them.
+!
+! Every failure is NOBODY180's, which has no account; the console,
+! OPA0:, is the only line the unlicensed VMS allows logins at, and it
+! was never refused in web180 whatever the failures. The rest is the
+! username's hardcopy editing (web180's D02 saw DEL echo as "\X"), a
+! username longer than web180's 26 characters, and keys typed while a
+! failure waits for Return.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 80 24
+SET TIMEOUT 60
+SET KEYDELAY 50
+LOGIN SYSTEM
+
+! SYSGEN_SET sets the two timers in the running system.
+PROCEDURE SYSGEN_SET pwd retry
+    TYPE "MCR SYSGEN"
+    WAIT "SYSGEN> "
+    TYPE "USE ACTIVE"
+    WAIT "SYSGEN> "
+    TYPE "SET LGI_PWD_TMO <$pwd>"
+    WAIT "SYSGEN> "
+    TYPE "SET LGI_RETRY_TMO <$retry>"
+    WAIT "SYSGEN> "
+    TYPE "WRITE ACTIVE"
+    WAIT "SYSGEN> "
+    TYPE "EXIT"
+    SYNC "<NUL>$ "
+    DCL "MCR SYSGEN SHOW/LGI"
+END PROCEDURE
+
+! WATCH_90 watches the line for 90 seconds in steps of 5: a note for
+! each step with nothing, the output where it comes.
+PROCEDURE WATCH_90
+    REPEAT 18
+        WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+    END REPEAT
+END PROCEDURE
+
+! FAIL_ONCE starts a dialog and fails it as NOBODY180.
+PROCEDURE FAIL_ONCE
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "NOBODY180"
+    WAIT "Password: "
+    TYPE "ANYTHING1"
+    WAIT "authorization failure"
+END PROCEDURE
+
+! TO_IDLE brings the console back to no dialog and no one logged in:
+! a Return (from no dialog it starts one; at Username: it is an empty
+! answer; at Password: a failure), then a login as SYSTEM and its
+! logout.
+PROCEDURE TO_IDLE
+    SYNC QUIET 3
+    SEND "<CR>"
+    WAIT FIRST TIMEOUT 15
+        WHEN "Username: "
+        WHEN "authorization failure"
+            SYNC QUIET 3
+            SEND "<CR>"
+            WAIT "Username: " TIMEOUT 15
+        WHEN "<NUL>$ "
+            TYPE "LOGOUT"
+            WAIT "logged out at"
+            SYNC QUIET 3
+    END WAIT
+    LOGIN SYSTEM
+    LOGOUT
+    SYNC QUIET 3
+END PROCEDURE
+
+RECOVER
+    TO_IDLE
+END RECOVER
+
+CLEANUP
+    TO_IDLE
+    LOGIN SYSTEM
+    SYSGEN_SET 30 20
+    DCL "SHOW INTRUSION"
+    DCL "REPLY/ENABLE"
+END CLEANUP
+
+CASE B00 "the starting point: LGI_PWD_TMO 12 and LGI_RETRY_TMO 45"
+    DCL "REPLY/DISABLE"
+    SYSGEN_SET 12 45
+    LOGOUT
+    SYNC QUIET 3
+END CASE
+
+! The two prompts left unanswered, and a failure's wait for Return left
+! unanswered: when does each end, and what then?
+CASE B01 "Username: unanswered"
+    SEND "<CR>"
+    WAIT "Username: "
+    WATCH_90
+    TO_IDLE
+END CASE
+
+CASE B02 "Password: unanswered"
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "NOBODY180"
+    WAIT "Password: "
+    WATCH_90
+    TO_IDLE
+END CASE
+
+CASE B03 "a failure's wait for Return unanswered"
+    FAIL_ONCE
+    WATCH_90
+    SEND "<CR>"
+    WAIT QUIET 5
+    TO_IDLE
+END CASE
+
+! Keys other than Return while a failure waits: echoed? kept?
+CASE B04 "letters while a failure waits for Return"
+    FAIL_ONCE
+    SYNC QUIET 2
+    SEND "ABC"
+    WAIT QUIET 3
+    SEND "<CR>"
+    WAIT QUIET 5
+    TO_IDLE
+END CASE
+
+! The username's hardcopy editing: two DELs and a letter after them;
+! Ctrl/U after a DEL; Return after a DEL. Each key alone, with a pause,
+! so the capture shows its echo.
+CASE B05 "DEL, then a letter, Ctrl/U, Return at Username:"
+    SEND "<CR>"
+    WAIT "Username: "
+    SEND "ABC"
+    SYNC QUIET 1
+    SEND "<DEL>"
+    SYNC QUIET 1
+    SEND "<DEL>"
+    SYNC QUIET 1
+    SEND "X"
+    SYNC QUIET 1
+    SEND "<DEL>"
+    SYNC QUIET 1
+    SEND "<^U>"
+    SYNC QUIET 1
+    SEND "NOBODY18X"
+    SYNC QUIET 1
+    SEND "<DEL>"
+    SYNC QUIET 1
+    SEND "0"
+    SYNC QUIET 1
+    SEND "<DEL>"
+    SYNC QUIET 1
+    SEND "<CR>"
+    WAIT FIRST TIMEOUT 15
+        WHEN "Password: "
+            TYPE "ANYTHING1"
+            WAIT "authorization failure"
+        WHEN "Username: "
+    END WAIT
+    WAIT QUIET 3
+    TO_IDLE
+END CASE
+
+! A username of 70 characters, sent in two parts: does the echo stop
+! anywhere, and is Password: asked?
+CASE B06 "a username of 70 characters"
+    SEND "<CR>"
+    WAIT "Username: "
+    SEND "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+    SYNC QUIET 2
+    SEND "ABCDEFGHIJKLMNOPQRSTUVWXYZ01234567"
+    SYNC QUIET 2
+    SEND "<CR>"
+    WAIT FIRST TIMEOUT 15
+        WHEN "Password: "
+            TYPE "ANYTHING1"
+            WAIT "authorization failure"
+        WHEN "Username: "
+    END WAIT
+    WAIT QUIET 3
+    TO_IDLE
+END CASE

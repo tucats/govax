@@ -96,7 +96,9 @@ The Guide to System Security (VAX 6.0):
   two of their tries", and "if your login fails and you have attempts
   remaining, press the Return key and try again". A hardwired terminal
   has no limit: every failure ends that dialog, and Return starts
-  another.
+  another. *(The probe found otherwise: VMS 7.1's console has the same
+  retries, and ends the dialog after the third failure; only the
+  hang-up is a dialup line's.)*
 - **The failures' texts** (3.5, table): `User authorization failure`
   for a wrong username or password, an expired account or password, and
   an evasion in force (so that the guesser can't tell); `Not authorized
@@ -105,7 +107,9 @@ The Guide to System Security (VAX 6.0):
 - **Break-in detection** (5.7.9): only wrong passwords count, by source,
   a terminal and a valid username (LGI_BRK_TERM 1, the default), or a
   remote node and username; usernames that don't exist "never trigger
-  break-in detection", counted per terminal for alarms only. The
+  break-in detection", counted per terminal for alarms only. *(The
+  probe found them counted against the terminal, which became an
+  intruder past LGI_BRK_LIM.)* The
   window, LGI_BRK_TMO, grows by itself with each failure; past
   LGI_BRK_LIM, evasion for LGI_HID_TIM times 1 to 1.5. sshline's
   `breakin.go` has these rules, with one deliberate difference: a
@@ -232,9 +236,11 @@ can settle them; each logged in DEVIATIONS.md at the phase's end)
 
 ## Where things stand
 
-Subtasks 1 to 3 are done, but for the probe's run, which is the
-author's (`testdata/web180`'s README says how). Subtask 4, the dialog,
-waits for its record.
+Subtasks 1 to 3 are done. web180 has run (its README's "What VMS
+answered"); its follow-up, `testdata/web180b` (which parameter times
+each wait, the hardcopy erasure's end, a long username), is the
+author's to run before subtask 4, the dialog, whose tests take both
+records.
 
 ## Progress log
 
@@ -326,3 +332,29 @@ waits for its record.
   session does, telling an `InteractEnder` (cmd/govax's operator takes
   the keyboard back and says so); `TestInteractSessionEnds`;
   SCRIPTING.md's INTERACT.
+- The probe's third run passed all 19 cases (web180's README, "What VMS
+  answered"). What it changes: a failure waits for Return and asks
+  again, after LGI_RETRY_LIM failures the dialog ends, at the console
+  too (the guide gives retries to dialup lines alone), so Decision 1's
+  retries are VMS's at every terminal, and only its hang-up is a remote
+  line's. The username's editing is a hardcopy terminal's (DEL echoes
+  `\X`, Ctrl/R closes the erasure with `\`, Ctrl/U is CR LF and the
+  prompt), which ttline doesn't have. Ctrl/C and Ctrl/Y at
+  `Username:` do nothing; at `Password:` they fail it. Ctrl/Z ends the
+  dialog (at `Username:` with `*EXIT*` and "Error reading command
+  input", "End of file detected"; at `Password:` as a failure). Return,
+  Ctrl/C, Ctrl/Y, and Ctrl/Z each start a dialog; a letter doesn't. A
+  qualifier after the username is DCL's "Unrecognized qualifier", asked
+  again. An unanswered prompt ends the dialog ("Error reading command
+  input", "Timeout period expired") 10 to 20 seconds after it, not
+  LGI_PWD_TMO's 30. Break-in detection counted the unknown usernames
+  against the terminal (an intruder at nine), not the timeout, the
+  Ctrl/Z at `Username:`, or the qualifier. A good login after a failure
+  is told `1 failure since last successful login`, which govax, keeping
+  no count of an account's failures, doesn't say (a follow-up).
+- `testdata/web180b`, a follow-up probe, written and checked (764
+  statements): LGI_PWD_TMO and LGI_RETRY_TMO set apart (12 and 45) so
+  that each unanswered wait's length names its parameter, the failure's
+  wait for Return timed, letters typed during it, the hardcopy
+  erasure's end (a letter, Ctrl/U, Return after DEL), and a username of
+  70 characters.
