@@ -6,9 +6,10 @@
 // carries one over SSH.
 //
 // The package knows nothing of the machine. A Server is given (Config)
-// a Dialog function, which runs the login dialog at a new line and
-// returns the username it logged in (Phase 180's; a test's own), and a
-// Login function, which logs the line in. cmd/govax supplies them. It is
+// a break-in Checker (internal/breakin), which checks each username and
+// password its login dialog is given, the announcement and the dialog's
+// timers, and a Login function, which logs the line in. cmd/govax
+// supplies them. It is
 // the only package in govax that imports net/http or crypto/tls
 // (TestOnlyImporter), so the HTTP server, and the size it adds to the
 // binary, stay in one place a security review can read whole.
@@ -104,21 +105,31 @@
 // F$GETDVI report).
 //
 // A session goes like this (Server.session): the page opens the
-// WebSocket and sends its size; Config.Dialog reads the login dialog's
-// keys (Line.ReadKeys) and writes its prompts, and gives back the keys
-// typed after its last Return (Line.UnreadKeys), which go to DCL as
-// type-ahead, as VMS keeps what is typed ahead of a login; Config.Login
-// logs the line in. From then on the driver reads the keys. Every
-// KeepAliveInterval the server pings the browser, and a browser that
-// misses KeepAliveMax pings in a row is gone.
+// WebSocket and sends its size; the login dialog runs (dialog.go:
+// internal/logindialog's, VMS's, fed the keys with Line.ReadKeys, each
+// try checked by Config.Checker), and gives back the keys typed during
+// the last check (Line.UnreadKeys), which go to DCL as type-ahead, as
+// VMS keeps what is typed ahead of a login; Config.Login logs the line
+// in. From then on the driver reads the keys. Every KeepAliveInterval
+// the server pings the browser, and a browser that misses KeepAliveMax
+// pings in a row is gone.
+//
+// The dialog: Return (or Ctrl/C, Ctrl/Y, Ctrl/Z) starts it, and until
+// one comes the connection has only LoginGrace, after which it is closed
+// with nothing written; once begun, each prompt has Config.RetryTimeout
+// (LGI_RETRY_TMO), and the whole at most maxDialog. A dialog that ends
+// without a login (Config.RetryLimit failures, LGI_RETRY_LIM; a
+// timeout; Ctrl/Z) hangs the line up, as VMS hangs up a remote line
+// (docs/planning/PHASE-180 - web login dialog.md, Decisions 2 and 7).
+// A test may give Config.Dialog, which runs in its place.
 //
 // How a session ends, and the WebSocket close code (RFC 6455, 7.4.1) the
 // page sees:
 //
 //   - LOGOUT, or the system's shutdown: "loggedout", then 1000.
-//   - A refused login (Config.Login's error, the dialog's failure, or, with
-//     no dialog yet, NOTYET): its text written to the screen, then
-//     "refused", then 1008.
+//   - A refused login (Config.Login's error, its text written to the
+//     screen; or the dialog's end, its own text written): "refused", then
+//     1008.
 //   - The browser gone (the tab closed, the network lost, the pings
 //     unanswered): the line hangs up, and the user's processes are deleted,
 //     as a dropped SSH connection's are.

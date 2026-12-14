@@ -1502,10 +1502,10 @@ govax: vax.multiuser.port is 2222: --multiuser needs a terminal: standard input 
 
 #### The web server
 
-> **Not finished.** The web server starts and serves its page, but it
-> refuses every login with `%GOVAX-E-NOTYET, web logins are not yet
-> available` until the release that adds its login dialog and its
-> terminal page.
+> **Not finished.** The web server starts, and a terminal connection
+> gets VMS's login dialog and a session, but its page has no terminal
+> yet: until the release that adds it, only a program that speaks the
+> web terminal's WebSocket can log in.
 
 `--webserver [ADDRESS:]PORT` starts a web server in a multiuser system,
 where users will log in from a browser, at a terminal whose screen
@@ -2497,9 +2497,9 @@ that has no VMS counterpart.
 | `vax.sysgen.lgi_brk_lim` | LGI_BRK_LIM: the number of failed SSH logins from a source before it is taken for a break-in | 5 |
 | `vax.sysgen.lgi_brk_tmo` | LGI_BRK_TMO: the seconds for which a source's failures are remembered, extended by each failure | 300 |
 | `vax.sysgen.lgi_hid_tim` | LGI_HID_TIM: the seconds, times a random factor from 1 to 1.5, for which a source taken for a break-in is refused | 300 |
-| `vax.sysgen.lgi_pwd_tmo` | LGI_PWD_TMO: the seconds that the web terminal's login dialog waits for an answer to `Username:` or `Password:` | 30 |
+| `vax.sysgen.lgi_pwd_tmo` | LGI_PWD_TMO: on VMS, the time allowed for the system password, which govax doesn't have; F$GETSYI reports it, and nothing else uses it | 30 |
 | `vax.sysgen.lgi_retry_lim` | LGI_RETRY_LIM: the number of passwords that an SSH connection or a web terminal can try | 3 |
-| `vax.sysgen.lgi_retry_tmo` | LGI_RETRY_TMO: the seconds that a web terminal waits, after a failed login, for Return to start the next try | 20 |
+| `vax.sysgen.lgi_retry_tmo` | LGI_RETRY_TMO: the seconds that a web terminal's login dialog waits for an answer to `Username:` or `Password:`, and, after a failed login, for Return to start the next try | 20 |
 
 The console process uses the quotas of the `SYSTEM` account instead of
 the PQL defaults: a working set default of 512, a working set quota of

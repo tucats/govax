@@ -156,12 +156,12 @@ type Sysgen struct {
 	LGIHidTim   uint32
 	LGIRetryLim uint32
 
-	// LGIRetryTmo is LGI_RETRY_TMO and LGIPwdTmo LGI_PWD_TMO, in seconds:
-	// the web terminal's login dialog's timings
-	// (docs/planning/PHASE-180 - web login dialog.md, Decision 5). After
-	// a failed try, the line hangs up unless the next begins within
-	// LGIRetryTmo; a prompt of the dialog unanswered for LGIPwdTmo ends
-	// it.
+	// LGIRetryTmo is LGI_RETRY_TMO and LGIPwdTmo LGI_PWD_TMO, in seconds
+	// (docs/planning/PHASE-180 - web login dialog.md, Decision 5). The
+	// web terminal's login dialog waits LGIRetryTmo for an answer to each
+	// prompt, and after a failed try for the Return that begins the next,
+	// as VMS 7.1 did (testdata/web180b). LGI_PWD_TMO times VMS's system
+	// password, which govax doesn't have: F$GETSYI reports it.
 	LGIRetryTmo uint32
 	LGIPwdTmo   uint32
 }

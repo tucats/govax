@@ -7,9 +7,11 @@ import (
 	"net"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/tucats/gopackages/app-cli/cli"
 	"github.com/tucats/gopackages/app-cli/settings"
+	"github.com/tucats/govax/internal/breakin"
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/webline"
 )
@@ -21,8 +23,9 @@ import (
 // (multiuserFromConfig). Its server is internal/webline's; this file
 // supplies what it is given and starts and stops it with the SSH one.
 //
-// Until Phase 180's dialog, every terminal connection is refused with
-// NOTYET. Off the loopback the server speaks HTTPS (webtls.go).
+// A browser's terminal gets VMS's login dialog (internal/logindialog),
+// its tries checked by the break-in Checker the SSH listener shares
+// (newChecker). Off the loopback the server speaks HTTPS (webtls.go).
 
 // The web listener's configuration keys.
 const (
@@ -144,12 +147,12 @@ func loopback(host string) bool {
 }
 
 // startWebIfSet starts the web listener of sys if the run has one
-// (--webserver, vax.web.port): the browsers' terminal units made, and the
-// listening line written to out, a URL the operator can open. event, if
-// not nil, is told of the listener's events. It returns nil, and no
-// error, when the run has no web listener; a nil listener's close and
-// wait do nothing.
-func startWebIfSet(sys *corevms.System, out io.Writer, event func(string)) (*listener, error) {
+// (--webserver, vax.web.port): the browsers' terminal units made, their
+// logins' tries checked by checker (newChecker), and the listening line
+// written to out, a URL the operator can open. event, if not nil, is told
+// of the listener's events. It returns nil, and no error, when the run
+// has no web listener; a nil listener's close and wait do nothing.
+func startWebIfSet(sys *corevms.System, checker *breakin.Checker, out io.Writer, event func(string)) (*listener, error) {
 	if !multiuser.webSet {
 		return nil, nil
 	}
@@ -164,6 +167,10 @@ func startWebIfSet(sys *corevms.System, out io.Writer, event func(string)) (*lis
 		return nil, err
 	}
 
+	cfg.Checker = checker
+	cfg.Announcement = sys.Announcement
+	cfg.RetryLimit = int(sys.Sysgen.LGIRetryLim)
+	cfg.RetryTimeout = time.Duration(sys.Sysgen.LGIRetryTmo) * time.Second
 	cfg.Login = func(l *webline.Line) error { return sys.PostLogin(l, l.Username()) }
 	cfg.Event = event
 

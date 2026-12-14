@@ -247,6 +247,18 @@ func (l *Line) ReadKeys(timeout time.Duration) ([]byte, error) {
 	}
 }
 
+// takeKeys is the keys that have come and not yet been read, without
+// waiting: the dialog's, during a check.
+func (l *Line) takeKeys() []byte {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	held := l.held
+	l.held = nil
+
+	return held
+}
+
 // UnreadKeys gives back keys ReadKeys returned that the dialog didn't
 // use (those typed after its last Return): they come first in the next
 // read, or go to the terminal driver as type-ahead, as VMS keeps what is

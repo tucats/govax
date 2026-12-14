@@ -24,9 +24,12 @@
 //     part keeps the guesser from timing it exactly.
 //
 // VMS counts the failures for usernames that don't exist together, per
-// terminal, for alarms only. A network listener meets lists of usernames
-// tried in turn, so govax counts them toward evasion too: one source per
-// address, whose evasion refuses the whole address.
+// terminal (the guide says for alarms only, but VMS 7.1 made such a
+// terminal an intruder past LGI_BRK_LIM: testdata/web180). A network
+// listener meets lists of usernames tried in turn, so govax counts them
+// toward evasion: one source per address, whose evasion refuses the
+// whole address. An account that may not log in (DISUSER, say) is a
+// failure of its pair as a wrong password is, as VMS counted it.
 //
 // # The Checker
 //

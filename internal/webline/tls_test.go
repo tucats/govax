@@ -259,9 +259,8 @@ func TestTerminalOverTLS(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if text, _, _ := drain(t, ws); !strings.Contains(text, "NOTYET") {
-		t.Errorf("over TLS the session wrote %q", text)
-	}
+	sendKeys(t, ws, "\r")
+	expectOutput(t, ws, "\a\n\r\n\rUsername: ")
 
 	var he *websocket.HandshakeError
 	if _, err := dial("http://" + addr); !errors.As(err, &he) || !strings.Contains(he.Status, "403") {

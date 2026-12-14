@@ -285,7 +285,7 @@ Decisions 7 to 10 (S.5) are govax's where the records stop.
 5. **The web line's logins**: webline runs the dialog, authenticates
    through the Checker, retries and hangs up as Decision 1 says, then
    `Config.Login`; NOTYET goes; the events and alarms; the system test
-   through the real dialog.
+   through the real dialog. (done 2026-12-14)
 6. **The oracle**: web180's and conn177's dialog cases run against
    govax over a WebSocket (multitest), compared byte for byte but for
    Decision 3's differences.
@@ -301,8 +301,8 @@ Decisions 7 to 10 (S.5) are govax's where the records stop.
 
 Subtasks 1 to 3 are done, and both probes have run (web180's and
 web180b's READMEs, "What VMS answered"; S.6 has the rules). Subtask 4,
-the dialog (`internal/logindialog`), is done; subtask 5, the web line's
-logins through it, is next.
+the dialog (`internal/logindialog`), and subtask 5, the web line's
+logins through it, are done; subtask 6, the oracle, is next.
 
 ## Progress log
 
@@ -440,3 +440,32 @@ logins through it, is next.
   Ctrl/R at `Password:` writes the prompt again, as ttline does with no
   echo (unconfirmed). Its tests are web180's and web180b's cases, each
   output the bytes VMS wrote.
+- Subtask 5, the web line's logins. webline's `dialog.go` runs
+  logindialog at each line: keys from `ReadKeys`, each read waiting no
+  longer than the dialog's deadline, then `Tick`; each `Check` through
+  `Config.Checker` (with none, nothing logs in), the keys after the
+  password's Return and those typed during the check given to the
+  dialog, which hands them back as type-ahead after a login
+  (`UnreadKeys`) and drops them after a failure. A dialog's end without
+  a login hangs up (`refuse`, close 1008, Decision 7). Until the first
+  key that starts it, LoginGrace bounds the connection (Decision 2);
+  once begun, `maxDialog` (5 minutes, govax's choice: an empty username
+  asks again for ever, and a pending connection holds a place). Config
+  gains `Checker`, `Announcement`, `RetryLimit`, `RetryTimeout`;
+  `Dialog` stays, for a test; NOTYET is gone. cmd/govax gives the web
+  listener the Checker SSH's uses, SYS$ANNOUNCE, LGI_RETRY_LIM, and
+  LGI_RETRY_TMO. breakin's Checker now counts `Refused` (DISUSER, an
+  expired account, no password) against the pair, as VMS counted a
+  DISUSER account's logins (`TestRefusedCounts`); its doc says what
+  web180 found of unknown usernames. LGI_PWD_TMO's help, USERS-GUIDE.md
+  row, and Sysgen comment no longer say it times the dialog (web180b):
+  F$GETSYI reports it, nothing else uses it. webline's system test logs
+  in through the real dialog and a Checker over the system's
+  authorization file (passwords set as sshline's test sets them):
+  type-ahead after the password reaching DCL, the password never
+  echoed, three wrong passwords hanging up, a good login after. The
+  NOTYET tests became `TestDialogWithoutChecker` and the TLS test's
+  dialog. Run by hand: a headless govax from a scratch home with
+  `--webserver`, a raw WebSocket client in Python: the opening, a
+  failure and its retry, a qualifier, the hardcopy erasure, byte for
+  byte S.6's; the Checker's events in the log; a clean SIGTERM.

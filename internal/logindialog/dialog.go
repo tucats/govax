@@ -151,6 +151,9 @@ type Dialog struct {
 	// key; exit, by Ctrl/Z.
 	abandoned, exit bool
 
+	// ending is why the dialog ended, once it has.
+	ending Ending
+
 	// failures is the failures in a row.
 	failures int
 
@@ -180,6 +183,9 @@ func New(cfg Config) *Dialog {
 
 // State is where the dialog is.
 func (d *Dialog) State() State { return d.state }
+
+// Ending is why the dialog ended without a login, or NotEnded.
+func (d *Dialog) Ending() Ending { return d.ending }
 
 // Username is the username the dialog asked about last (uppercased, as
 // checked): the one logged in, once LoggedIn.
@@ -431,6 +437,7 @@ func (d *Dialog) timedOut(now time.Time) bool {
 // end ends the dialog without a login.
 func (d *Dialog) end(why Ending) {
 	d.state = Ended
+	d.ending = why
 	d.out.Ended = why
 }
 

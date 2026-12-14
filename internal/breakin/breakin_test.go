@@ -188,6 +188,29 @@ func TestCheck(t *testing.T) {
 	}
 }
 
+func TestRefusedCounts(t *testing.T) {
+	t.Parallel()
+
+	// An account that may not log in counts against its pair, as VMS
+	// counted a DISUSER account's logins (testdata/web180).
+	c, err := New(Config{Delay: time.Millisecond, Authenticate: func(string, string) Result { return Refused }})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for range DefaultLimit + 1 {
+		c.Check("CAROL", "10.0.0.1", "secret")
+	}
+
+	if n := c.db.count(source{"10.0.0.1", "CAROL"}); n != DefaultLimit+1 {
+		t.Errorf("%d failures counted, want %d", n, DefaultLimit+1)
+	}
+
+	if !c.db.refused("10.0.0.1", "CAROL") {
+		t.Error("no evasion after the limit")
+	}
+}
+
 func TestDelay(t *testing.T) {
 	t.Parallel()
 

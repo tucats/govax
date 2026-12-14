@@ -1,7 +1,6 @@
 package webline_test
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,9 +11,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/tucats/govax/internal/breakin"
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/multitest"
 	"github.com/tucats/govax/internal/testproc"
+	"github.com/tucats/govax/internal/uaf"
 	"github.com/tucats/govax/internal/vtscreen"
 	"github.com/tucats/govax/internal/webline"
 	"github.com/tucats/govax/internal/websocket"
@@ -23,15 +24,17 @@ import (
 // Web logins to a whole system (docs/planning/PHASE-179 - web terminal
 // plan and server.md, subtask 6): a multitest system in system mode, its
 // loop run by the test's goroutine, and webline's server in front of it,
-// as cmd/govax sets them up. Phase 180's login dialog doesn't exist yet,
-// so the test's dialog (dialog) reads a username to Return and asks no
-// password. Clients are internal/websocket's, as a browser's page would
-// be.
+// as cmd/govax sets them up, with the login dialog (Phase 180) and a
+// break-in Checker over the system's authorization file. Clients are
+// internal/websocket's, as a browser's page would be.
 
 var (
 	alice = corevms.UserAccount{Name: "ALICE", UIC: 0o200<<16 | 0o1}
 	bob   = corevms.UserAccount{Name: "BOB", UIC: 0o200<<16 | 0o2}
 )
+
+// password is every account's password.
+const password = "secret"
 
 // webSystem is a booted system with a web server in front of it.
 type webSystem struct {
@@ -39,27 +42,6 @@ type webSystem struct {
 	sys     *multitest.System
 	console *multitest.Line
 	addr    string
-}
-
-// dialog is the test's login dialog: the keys to the first Return are the
-// username, the rest are type-ahead.
-func dialog(l *webline.Line) (string, error) {
-	var got []byte
-
-	for {
-		keys, err := l.ReadKeys(0)
-		if err != nil {
-			return "", err
-		}
-
-		got = append(got, keys...)
-
-		if i := bytes.IndexByte(got, '\r'); i >= 0 {
-			l.UnreadKeys(got[i+1:])
-
-			return string(got[:i]), nil
-		}
-	}
 }
 
 // newWebSystem boots a system (in system mode, with alice and bob, and
@@ -77,9 +59,53 @@ func newWebSystem(t *testing.T) *webSystem {
 		t.Fatal(err)
 	}
 
+	hash, err := uaf.HashPassword(password)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := sys.UpdateAuthorization(func(f *uaf.File) error {
+		// As AUTHORIZE's /PASSWORD/NOPWDEXPIRED: dated now, not
+		// pre-expired, so no login asks for a new one.
+		for _, a := range []corevms.UserAccount{alice, bob} {
+			r, _ := f.Find(a.Name)
+			r.SetPasswordHash(hash, sys.Now(), uaf.PasswordChange{})
+		}
+
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// The Checker reads its own copy of the file: this one is in memory.
+	f, err := sys.Authorization()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	checker, err := breakin.New(breakin.Config{
+		Delay: time.Millisecond,
+		Authenticate: func(username, password string) breakin.Result {
+			switch corevms.CheckRemoteLogin(f, username, password, time.Now()) {
+			case corevms.RemoteOK:
+				return breakin.OK
+			case corevms.RemoteWrongPassword:
+				return breakin.WrongPassword
+			case corevms.RemoteUnknownUser:
+				return breakin.UnknownUser
+			}
+
+			return breakin.Refused
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	srv, err := webline.New(webline.Config{
-		Dialog: dialog,
-		Login:  func(l *webline.Line) error { return sys.PostLogin(l, l.Username()) },
+		Checker:      checker,
+		Announcement: sys.Announcement,
+		Login:        func(l *webline.Line) error { return sys.PostLogin(l, l.Username()) },
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -113,8 +139,9 @@ type client struct {
 }
 
 // dial opens a terminal from the server's own origin, gives the window's
-// size, and types the username and Return.
-func (ws *webSystem) dial(user string, columns, rows int) *client {
+// size, and logs in through the dialog as user with pass, typing after
+// (type-ahead) after the password's Return.
+func (ws *webSystem) dial(user, pass, after string, columns, rows int) *client {
 	ws.t.Helper()
 
 	tcp, err := net.Dial("tcp", ws.addr)
@@ -134,9 +161,24 @@ func (ws *webSystem) dial(user string, columns, rows int) *client {
 	go c.read()
 
 	c.control(ws.t, fmt.Sprintf(`{"size":[%d,%d]}`, columns, rows))
-	c.send(ws.t, user+"\r")
+	ws.answer(c, user, pass, after)
 
 	return c
+}
+
+// answer answers the dialog at c: a Return to start it (or, after a
+// failure, to ask again), the username, and the password, with after
+// typed ahead.
+func (ws *webSystem) answer(c *client, user, pass, after string) {
+	ws.t.Helper()
+
+	usernames, passwords := strings.Count(c.text(), "Username: "), strings.Count(c.text(), "Password: ")
+
+	c.send(ws.t, "\r")
+	ws.run(c, c.has("Username: ", usernames+1))
+	c.send(ws.t, user+"\r")
+	ws.run(c, c.has("Password: ", passwords+1))
+	c.send(ws.t, pass+"\r"+after)
 }
 
 // read collects what the server sends until the connection ends.
@@ -244,7 +286,7 @@ func (ws *webSystem) run(c *client, cond func() bool) {
 func (ws *webSystem) login(user string, columns, rows int) *client {
 	ws.t.Helper()
 
-	c := ws.dial(user, columns, rows)
+	c := ws.dial(user, password, "", columns, rows)
 	ws.run(c, c.has("$ ", 1))
 
 	return c
@@ -277,10 +319,16 @@ func TestWebLogin(t *testing.T) {
 
 	ws := newWebSystem(t)
 
-	// The SHOW TIME typed ahead of the login (dial adds its Return)
-	// reaches DCL: its prompt, and the one after it.
-	c := ws.dial("alice\rSHOW TIME", 100, 30)
+	// The dialog, VMS's: a bell, Username: (lowercase, as typed),
+	// Password: unechoed. The SHOW TIME typed ahead of the login reaches
+	// DCL: its prompt, and the one after it.
+	c := ws.dial("alice", password, "SHOW TIME\r", 100, 30)
 	ws.run(c, c.has("$ ", 2))
+
+	if text := c.text(); !strings.HasPrefix(text, "\a\n") || !strings.Contains(text, "\nUsername: alice\nPassword: \n") ||
+		strings.Contains(text, password) {
+		t.Errorf("the dialog:\n%q", text)
+	}
 
 	if !strings.Contains(c.text(), "Welcome to GOVAX") || !strings.Contains(c.text(), "$ SHOW TIME\n") {
 		t.Errorf("no welcome or SHOW TIME:\n%s", c.text())
@@ -369,9 +417,10 @@ func TestWebTwoUsersAndDrop(t *testing.T) {
 	ws.run(a, a.has("still here", 2))
 }
 
-// TestWebLoginRefused: a login the system refuses (an account that
-// doesn't exist) is told on the page, and the WebSocket closes with
-// 1008.
+// TestWebLoginRefused: a wrong password, three times, as VMS's dialog
+// has it: "User authorization failure", Return to try again, and the
+// third failure hangs up, told on the page, the WebSocket closed with
+// 1008. A good login after it, on a new connection, still works.
 func TestWebLoginRefused(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -379,18 +428,27 @@ func TestWebLoginRefused(t *testing.T) {
 
 	ws := newWebSystem(t)
 
-	c := ws.dial("NOBODY", 80, 24)
+	c := ws.dial("ALICE", "wrong", "", 80, 24)
+
+	for i := range 3 {
+		ws.run(c, c.has("User authorization failure", i+1))
+
+		if i < 2 {
+			ws.answer(c, "ALICE", "wrong", "")
+		}
+	}
+
 	ws.run(c, func() bool { _, _, ended := c.end(); return ended })
 
 	if states, code, _ := c.end(); states != "refused" || code != websocket.ClosePolicyViolation {
 		t.Errorf("the end: states %q, close %d; the page has:\n%s", states, code, c.text())
 	}
 
-	if strings.TrimSpace(c.text()) == "" {
-		t.Error("the refusal wasn't written")
-	}
-
 	if n := ws.sessions(); n != 0 {
 		t.Errorf("%d sessions after a refused login", n)
 	}
+
+	ok := ws.login("ALICE", 80, 24)
+	ok.send(t, "LOGOUT\r")
+	ws.run(ok, func() bool { _, _, ended := ok.end(); return ended })
 }

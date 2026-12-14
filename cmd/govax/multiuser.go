@@ -395,7 +395,7 @@ func runMultiuser(c *console.Console, systemHome string) error {
 
 	defer ls.close()
 
-	wl, err := startWebIfSet(sys, os.Stdout, nil)
+	wl, err := startWebIfSet(sys, checker, os.Stdout, nil)
 	if err != nil {
 		return err
 	}

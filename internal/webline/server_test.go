@@ -194,10 +194,11 @@ func TestUpgradeRefusals(t *testing.T) {
 	}
 }
 
-// TestNotYet: with no login dialog (Phase 179), a terminal from the
-// server's own origin, or from no browser, is refused with NOTYET and
-// close code 1008.
-func TestNotYet(t *testing.T) {
+// TestDialogWithoutChecker: with no Checker, a terminal from the
+// server's own origin, or from no browser, gets VMS's login dialog, but
+// nothing logs in: three failures, and the line hangs up with close code
+// 1008.
+func TestDialogWithoutChecker(t *testing.T) {
 	t.Parallel()
 
 	_, addr := start(t, Config{})
@@ -208,10 +209,51 @@ func TestNotYet(t *testing.T) {
 			t.Fatalf("origin %q: %v", origin, err)
 		}
 
+		sendKeys(t, ws, "\r")
+		expectOutput(t, ws, "\a\n\r\n\rUsername: ")
+
+		for i := range 3 {
+			if i > 0 {
+				sendKeys(t, ws, "\r")
+				expectOutput(t, ws, "\n\rUsername: ")
+			}
+
+			sendKeys(t, ws, "alice\r")
+			expectOutput(t, ws, "alice\r\n\rPassword: ")
+			sendKeys(t, ws, "secret\r")
+
+			if i < 2 {
+				expectOutput(t, ws, "\r\nUser authorization failure\r")
+			}
+		}
+
 		output, states, code := drain(t, ws)
-		if output != notYet+"\r\n" || states != "refused" || code != websocket.ClosePolicyViolation {
+		if output != "\r\nUser authorization failure\r" || states != "refused" || code != websocket.ClosePolicyViolation {
 			t.Errorf("origin %q: %q, states %q, close %d", origin, output, states, code)
 		}
+	}
+}
+
+// expectOutput reads the browser's messages until the output read is
+// want, and fails if it becomes anything else.
+func expectOutput(t *testing.T, ws *websocket.Conn, want string) {
+	t.Helper()
+
+	var got []byte
+
+	for len(got) < len(want) {
+		kind, data, err := ws.ReadMessage()
+		if err != nil {
+			t.Fatalf("waiting for %q, after %q: %v", want, got, err)
+		}
+
+		if kind == websocket.BinaryMessage {
+			got = append(got, data...)
+		}
+	}
+
+	if string(got) != want {
+		t.Fatalf("output %q, want %q", got, want)
 	}
 }
 

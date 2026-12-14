@@ -127,7 +127,17 @@ func (c *Checker) Check(username, address, password string) bool {
 				c.alarm(AlarmEvasion, "", address)
 			}
 		case Refused:
+			// An account that may not log in (DISUSER, expired, no
+			// password) is a failure of the pair as a wrong password is:
+			// VMS counted a DISUSER account's logins with the right
+			// password (testdata/web180, docs/planning/PHASE-180 - web
+			// login dialog.md).
 			c.event("authentication failed for %s from %s: the account may not log in", username, address)
+
+			if c.db.fail(source{address, username}) {
+				c.event("break-in evasion begins for %s from %s", username, address)
+				c.alarm(AlarmEvasion, username, address)
+			}
 		}
 	}
 

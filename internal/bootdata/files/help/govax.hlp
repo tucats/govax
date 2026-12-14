@@ -61,8 +61,8 @@
    "govax --webserver [address:]port" serves a web terminal, where
    users will log in from a browser, alone or with --multiuser at
    another port (or vax.web.port and vax.web.address in a profile).
-   It isn't finished: until a later release, it listens only at a
-   loopback address and refuses every login with %GOVAX-E-NOTYET.
+   It isn't finished: until a later release, its page has no terminal,
+   though a connection gets VMS's login dialog.
 
    For step-by-step instructions on setting up a system for other users
    (the SYSTEM password, the listener, accounts, startup and shutdown,

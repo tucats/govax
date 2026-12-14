@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/tucats/govax/internal/breakin"
 	"github.com/tucats/govax/internal/websocket"
 )
 
@@ -55,24 +56,33 @@ const maxMessage = 64 << 10
 // terminalPath is the path of the WebSocket a terminal session uses.
 const terminalPath = "/terminal"
 
-// notYet is the refusal a connection gets while no Dialog is configured
-// (Phase 179's state, until Phase 180's login dialog).
-const notYet = "%GOVAX-E-NOTYET, web logins are not yet available"
-
 // Config is what a Server is given.
 type Config struct {
-	// Dialog, if not nil, runs the login dialog at a new line (Phase
-	// 180's): it reads the keys with the line's ReadKeys, writes to it,
-	// and returns the username it authenticated, or an error to hang the
-	// line up (having written what the user should see). With no Dialog,
-	// every connection is refused with NOTYET. It runs on the
+	// Checker checks each username and password the login dialog is
+	// given (dialog.go), counting failures toward break-in evasion with
+	// every other listener's. With none, nothing logs in.
+	Checker *breakin.Checker
+
+	// Announcement, if not nil, is SYS$ANNOUNCE's text, shown when a
+	// dialog starts ("" for none).
+	Announcement func() string
+
+	// RetryLimit and RetryTimeout are the dialog's LGI_RETRY_LIM and
+	// LGI_RETRY_TMO; 0 for each one's default (logindialog's).
+	RetryLimit   int
+	RetryTimeout time.Duration
+
+	// Dialog, if not nil, runs in place of the login dialog: it reads the
+	// keys with the line's ReadKeys, writes to it, and returns the
+	// username it authenticated, or an error to hang the line up (having
+	// written what the user should see). A test's. It runs on the
 	// connection's goroutine, within LoginGrace.
 	Dialog func(line *Line) (username string, err error)
 
-	// Login logs in the terminal session on line, once Dialog has given
-	// its username: it returns once the session's process exists, or
-	// with the refusal, whose text the browser is sent before the line
-	// hangs up. Needed with a Dialog.
+	// Login logs in the terminal session on line, once the dialog has
+	// given its username: it returns once the session's process exists,
+	// or with the refusal, whose text the browser is sent before the
+	// line hangs up. Needed with a Checker or a Dialog.
 	Login func(line *Line) error
 
 	// KeepAliveInterval and KeepAliveMax are the keep-alive's
@@ -132,8 +142,8 @@ type Server struct {
 
 // New returns a Server with cfg.
 func New(cfg Config) (*Server, error) {
-	if cfg.Dialog != nil && cfg.Login == nil {
-		return nil, errors.New("webline: a Dialog with no Login function")
+	if (cfg.Dialog != nil || cfg.Checker != nil) && cfg.Login == nil {
+		return nil, errors.New("webline: a login dialog with no Login function")
 	}
 
 	cfg.KeepAliveInterval = orDefault(cfg.KeepAliveInterval, DefaultKeepAliveInterval)
@@ -617,13 +627,12 @@ func (s *Server) session(line *Line) {
 	address := line.Address()
 	s.event("terminal connection from %s", address)
 
-	if s.cfg.Dialog == nil {
-		line.refuse(notYet)
-
-		return
+	dialog := s.runDialog
+	if s.cfg.Dialog != nil {
+		dialog = s.cfg.Dialog
 	}
 
-	username, err := s.cfg.Dialog(line)
+	username, err := dialog(line)
 	if err != nil {
 		if !line.HungUp() {
 			line.refuse("")
