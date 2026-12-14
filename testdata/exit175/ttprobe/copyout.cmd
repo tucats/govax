@@ -3,7 +3,7 @@
 ! (README.md, step 6). Run from the repository root after the VAX run,
 ! with simh stopped:
 !
-!     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/exit175/copyout.cmd
+!     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/exit175/ttprobe/copyout.cmd
 !
 ! EX175.EXE is VMS's LINK's image of the probe program, which the oracle
 ! runs on govax; it holds no VMS code.

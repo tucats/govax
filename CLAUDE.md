@@ -253,8 +253,9 @@ this is the map.
   condition one raises is in the library (`corevms/signal.go`). A few
   routines are VAX code (`lib_callg.mar`, `dec_crtl.mar`: exit, atexit).
   LINK takes each library's description from `vmsdef/images.go`. Held to
-  `testdata/rtl175` by `TestRTL175Oracle` and to `testdata/exit175` by
-  `TestExit175Oracle` (both console).
+  `testdata/rtl175` by console's `TestRTL175Oracle` and to
+  `testdata/exit175` by multitest's `TestExit175Oracle`, which runs the
+  probe itself at govax (Phase 178).
 - `internal/rms` — RMS over real ODS-2 volumes (`ods2`) and host files: name
   processing, $PARSE/$SEARCH, sequential, relative, and indexed files, sharing and
   record locks, the mount table, the host/volume decision (`Session.Locate`), and the

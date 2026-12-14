@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """genscript.py - writes exit175.script, the cases of Phase 175's exit
-probe for testdata/tt143/ttprobe.py (testdata/exit175/README.md). Run it
+probe for testdata/tt143/ttprobe.py (testdata/exit175/README.md, "The first run"). Run it
 from the repository root after changing it:
 
-    python3 testdata/exit175/genscript.py
+    python3 testdata/exit175/ttprobe/genscript.py
 
 Each case types one EX command, then ST, which shows $STATUS and its
 F$MESSAGE text, then MK, a global symbol that writes "END"+"MARK"; the

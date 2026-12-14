@@ -350,7 +350,7 @@ KEYS`.
 10. **The milestone**: exit175 in the script language with its
    `.probe`, its oracle on the capture and the probe's lists; the
    author's runs through simh and `manual`; ttprobe.py retired. Needs
-   the author.
+   the author. (Prepared 2026-12-13; the author's runs pending.)
 11. **Documentation**: USERS-GUIDE.md's chapter 14 (a section on probes,
     and the EXCHANGE line in 14.11), VAX-VMS-INTERNALS.md's 12.4,
     termscript's doc.go, CLAUDE.md's map, PLAN.md.
@@ -771,10 +771,54 @@ KEYS`.
     change to one command (F03's T2.TXT) fails it at that case and key.
     The script isn't run on VMS (Decision 7); the README lists it.
 
+- **Subtask 10, the milestone, prepared (the author's runs pending).**
+  - `testdata/exit175` is a probe: `exit175.probe` (Decision 1's, as
+    written there), `exit175.script` in the script language, and a new
+    `exit175.com` for the probe's directory (no `[EXIT175]` made, no
+    `EXIT175_DIR`, no `MK`: each DCL statement waits for DCL's prompt
+    itself, and EX names the image by the procedure's own directory).
+    The script: S00 runs EXIT175.COM (TIMEOUT 300), then one procedure,
+    `EX_CASE routine id arguments...`, makes each case (EX's command,
+    then ST), called from a FOR over each group's values, a value of two
+    words (`"E00 0"`) giving the call two of its words, since a FOR's
+    value is put into the line as written; A00 to A02 are three calls.
+    The 35 EX cases and their commands are the first run's, in order;
+    Z99 is gone (probe out puts the directory away).
+  - The first run's files moved to `testdata/exit175/ttprobe/`
+    (`exit175.script`, `genscript.py`, the old `exit175.com`,
+    `exchange.cmd`, `copyout.cmd`), their paths updated; the README
+    has "The first run" with its steps, and its "Running it" is now
+    `govax probe --connection simh testdata/exit175`, and `manual`'s.
+  - **`TestExit175Oracle` moved to multitest** (console's is gone): it
+    runs the probe at govax by `RunProbe`, through the built-in govax
+    connection, and compares each EX case's commands and their output
+    (echo and prompts out, MK's steps out) with VMS's record, read by
+    `ReadRecord` from `vax/exit175.capture` when present and
+    `vax/exit175.raw` otherwise. It runs twice: the probe as it is
+    (govax's MACRO and LINK), and a copy of it in a temporary
+    directory that sends VMS's `vax/ex175.exe` (padded to whole blocks)
+    as EX175.EXE, its EXIT175.COM's MACRO and LINK lines dropped and its
+    FETCHes too. Both pass against the `.raw`, E11's `$STATUS` apart as
+    before.
+  - The CLI path: `govax probe --connection govax` on a scratch copy
+    ran all 36 cases (a fresh HOME), fetched both files, and wrote the
+    capture; `--check` through the built-in `simh` (539 statements, its
+    CONNECT and DISCONNECT) and `manual` (495) loads.
+  - ttprobe.py's docstring and tt143's README say it's retired, kept for
+    the records it made.
+
 ## Where things stand
 
-- Next: subtask 10, the milestone: exit175 in the script language; the
-  author's runs through simh and `manual` (a stop for the author).
+- **Waiting on the author: subtask 10's runs.** From the repository
+  root: (1) `go run ./cmd/govax probe --connection simh
+  testdata/exit175`, which should boot, run 36 cases, shut down, and
+  write `vax/exit175.capture` with `vax/ex175.exe` and `vax/ex175.map`
+  brought back (replacing the first run's, which are committed, so `git
+  diff` shows any change); (2) the same with `--connection manual`,
+  attaching the volume the prompt names (`attach rq1 FILE`) and
+  pressing `Ctrl+\` at `Username:` and again after leaving VMS. Then
+  `go test ./internal/multitest -run TestExit175Oracle -count=1`
+  compares govax with the new capture.
 - A case for a later probe: what VMS's CREATE makes of a form feed
   (Ctrl/L) typed into its read (subtask 6's limit).
 - Seen in the first dry run, not yet asked of VMS: at govax, `SET

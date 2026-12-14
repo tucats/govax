@@ -11,7 +11,7 @@ oracle test replays on a driven virtual line (Decision 16).
 
 | File | What it holds |
 | ---- | ------------- |
-| `ttprobe.py` | The driver: runs the VAX's command on a pseudo-terminal, types the script's keys, and logs every byte received |
+| `ttprobe.py` | The driver: runs the VAX's command on a pseudo-terminal, types the script's keys, and logs every byte received. Retired in Phase 178 for `govax probe`; kept for the records it made |
 | `tt143.script` | The cases: A the editing keys, B line editing off, C recall, D Ctrl/O, E Ctrl/T, F type-ahead, G a subprocess's write, H the characteristics, R01–R20 TTQIO's reads |
 | `ttqio.mar` | TTQIO, a program making 20 `$QIO` reads, one per case R01–R20 (its opening comment has its output's form) |
 | `tt143.com` | The VMS side's setup: the terminal's characteristics, the symbol `W`, and TTQIO.EXE, WRITER.COM, and LONG.TXT in SYS$LOGIN |

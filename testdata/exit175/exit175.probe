@@ -1,0 +1,16 @@
+! exit175.probe: Phase 175's exit probe (README.md), what VMS's DEC C
+! run-time library does with exit's status. "govax probe" sends
+! EXIT175.COM and EX175.MAR to the probe's directory on the exchange
+! volume, runs exit175.script there, and brings back VMS's LINK's image
+! of EX175 and its map, which TestExit175Oracle runs at govax.
+!
+!     govax probe testdata/exit175
+PROBE exit175
+    SCRIPT "exit175.script"
+    SEND "exit175.com"
+    SEND "ex175.mar"
+    FETCH "EX175.EXE" AS "vax/ex175.exe" BINARY
+    FETCH "EX175.MAP" AS "vax/ex175.map"
+    CAPTURE "vax/exit175.capture"
+    ACCOUNT SYSTEM
+END PROBE

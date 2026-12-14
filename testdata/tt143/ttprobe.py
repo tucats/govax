@@ -2,6 +2,12 @@
 """ttprobe.py - Phase 143's probe driver: types a script of keys at a
 VAX console and records every byte the terminal receives.
 
+Retired (Phase 178): it is kept for the probes whose records it made,
+whose READMEs say how they were run. A new probe is a directory with a
+NAME.probe, a script in the terminal scripts' language, and its files,
+run by "govax probe" (USERS-GUIDE.md's chapter 14); tools/ttconvert
+turns a script of this driver's into that language.
+
 It runs the command that starts the VAX (simh, or govax for a dry run) on
 a pseudo-terminal, between it and the terminal window you started it in:
 
