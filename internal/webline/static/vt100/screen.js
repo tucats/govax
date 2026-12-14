@@ -564,6 +564,58 @@ export class Screen {
   }
 
   /**
+   * Makes the screen columns by rows, as an emulator's window does when
+   * it is made larger or smaller (a VT100 can't be). What fits stays
+   * where it is, the rest is lost, and new cells are blank. The scrolling
+   * region becomes the whole screen, the cursor and DECSC's saved cursor
+   * are kept on it, and RIS goes back to this size. DECCOLM's mode says
+   * whether the width is 132.
+   *
+   * @param {number} columns
+   * @param {number} rows
+   */
+  resize(columns, rows) {
+    columns = Math.max(columns, 2);
+    rows = Math.max(rows, 2);
+
+    /** @type {Row[]} */
+    const grid = [];
+    for (let r = 0; r < rows; r++) {
+      const line = new Row(columns);
+      if (r < this.rows) {
+        const old = this.grid[r];
+        const n = Math.min(columns, this.cols);
+        for (let c = 0; c < n; c++) {
+          line.chars[c] = old.chars[c];
+          line.attrs[c] = old.attrs[c];
+        }
+        line.size = old.size;
+      }
+      grid.push(line);
+    }
+
+    this.grid = grid;
+    this.cols = columns;
+    this.rows = rows;
+    this.initialCols = columns;
+    this.modes.columns132 = columns === 132;
+    while (this.tabs.length < columns) {
+      this.tabs.push(false);
+    }
+
+    this.top = 0;
+    this.bottom = rows - 1;
+    this.cur.row = Math.min(this.cur.row, rows - 1);
+    this.cur.col = Math.min(this.cur.col, columns - 1);
+    this.pendingWrap = false;
+
+    if (this.saved !== null) {
+      this.saved.row = Math.min(this.saved.row, rows - 1);
+      this.saved.col = Math.min(this.saved.col, columns - 1);
+    }
+  }
+
+  /**
    * DECSTBM: the scrolling region from line top to line bottom (counted
    * from 1; 0 for the defaults, the whole screen). The top must be above
    * the bottom, or the sequence is ignored. The cursor goes home.
@@ -584,5 +636,73 @@ export class Screen {
     this.top = top - 1;
     this.bottom = bottom - 1;
     this.home();
+  }
+
+  // --- Tab stops ---
+
+  /** HTS: a tab stop at the cursor's column. */
+  setTabStop() {
+    this.tabs[this.cur.col] = true;
+  }
+
+  /** TBC 0: the tab stop at the cursor's column cleared. */
+  clearTabStop() {
+    this.tabs[this.cur.col] = false;
+  }
+
+  /** TBC 3: every tab stop cleared. */
+  clearAllTabStops() {
+    this.tabs.fill(false);
+  }
+
+  // --- Line sizes and the alignment pattern ---
+
+  /**
+   * DECDWL, DECDHL, DECSWL: the cursor's line's size. A line made double
+   * width or double height loses the characters past its new width, and
+   * the cursor stays over its character unless that is past the right
+   * margin.
+   *
+   * @param {LineSize} size
+   */
+  setLineSize(size) {
+    const row = this.cur.row;
+    this.grid[row].size = size;
+    if (size !== LineSize.SINGLE_WIDTH) {
+      this.eraseCells(row, Math.floor(this.cols / 2), this.cols - 1);
+    }
+    this.cur.col = Math.min(this.cur.col, this.width(row) - 1);
+    this.moved();
+  }
+
+  /** DECALN: the whole screen filled with "E", nothing else changed. */
+  alignment() {
+    for (const line of this.grid) {
+      line.chars.fill("E");
+      line.attrs.fill(0);
+    }
+  }
+
+  // --- Saving the cursor ---
+
+  /** DECSC: the cursor, its rendition, and its character sets saved. */
+  saveCursor() {
+    this.saved = { ...this.cur, g: [...this.cur.g] };
+  }
+
+  /**
+   * DECRC: what DECSC saved brought back, kept on the screen. With
+   * nothing saved, the cursor goes home with the power-up rendition and
+   * character sets.
+   */
+  restoreCursor() {
+    this.moved();
+    if (this.saved === null) {
+      this.cur = homeCursor();
+      return;
+    }
+    this.cur = { ...this.saved, g: [...this.saved.g] };
+    this.cur.row = Math.min(this.cur.row, this.rows - 1);
+    this.cur.col = Math.min(this.cur.col, this.width(this.cur.row) - 1);
   }
 }

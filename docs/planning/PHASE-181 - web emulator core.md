@@ -153,7 +153,7 @@ DEVIATIONS.md's entry (subtask 9) lists them once for both.
 4. **Modes, tabs, renditions, line attributes**: SM and RM, the
    private modes with DECCOLM's clear and origin mode, HTS and TBC,
    SGR, DECDHL, DECDWL, DECSWL, DECALN, DECSC and DECRC, RIS and
-   DECTST, resizing; node tests.
+   DECTST, resizing; node tests (done 2026-12-14).
 5. **Character sets and VT52 mode** (`charsets.js`; the VT52
    dispatch); node tests.
 6. **Reports, keys, and the picture** (`reports.js`, `keys.js`,
@@ -180,7 +180,7 @@ DEVIATIONS.md's entry (subtask 9) lists them once for both.
 
 ## Where things stand
 
-Subtasks 1 to 3 done; subtask 4 next.
+Subtasks 1 to 4 done; subtask 5 next.
 
 ## Progress log
 
@@ -225,3 +225,16 @@ Subtasks 1 to 3 done; subtask 4 next.
   cursor's moves, erasing, embedded controls, and ignored sequences
   (10 tests), with `jstest/helpers.js` for `run`, `wantText`, and
   `wantCursor`.
+- Subtask 4, modes, tabs, renditions, line attributes: the screen's
+  `resize`, `setTabStop`, `clearTabStop`, `clearAllTabStops`,
+  `setLineSize`, `alignment`, `saveCursor`, `restoreCursor` (DECSC's
+  copy taken whole, its character sets' array too, so a later SCS
+  can't reach it); the terminal's DECSC, DECRC, HTS, RIS, DECKPAM,
+  DECKPNM, ESC # (DECDHL, DECSWL, DECDWL, DECALN), SGR, SM and RM's
+  LNM, the private modes 1 to 9 (DECCOLM's clear, DECOM's home,
+  DECAWM's reset dropping a pending wrap), TBC, DECLL (the LEDs, on
+  the terminal), DECTST, and `reset` and `resize`.
+  `jstest/modes.test.js`: 14 tests, vtscreen's cases (the parts of
+  DECSC's and RIS's that touch the character sets come with subtask 5)
+  and three more worked by hand: DECTST with a first parameter other
+  than 2, and DECSC's cursor kept on a smaller screen.

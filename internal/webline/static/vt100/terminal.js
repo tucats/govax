@@ -18,7 +18,7 @@
 // cross-check still finds the two the same.
 
 import { Parser } from "./parser.js";
-import { Screen } from "./screen.js";
+import { Attr, LineSize, Screen } from "./screen.js";
 
 // The control characters the terminal acts on (the guide's table 3-10).
 const BEL = 0x07;
@@ -50,6 +50,16 @@ function param(params, i, def) {
   return i < params.length && params[i] !== 0 ? params[i] : def;
 }
 
+/**
+ * A control sequence's selective parameters: each one given, or a single
+ * 0 when there are none.
+ *
+ * @param {number[]} params
+ */
+function selective(params) {
+  return params.length === 0 ? [0] : params;
+}
+
 /** A VT100: give it the host's bytes with write, and read its screen. */
 export class Terminal {
   /**
@@ -65,6 +75,24 @@ export class Terminal {
     this.bells = 0;
     /** @type {number[]} answers to the host not yet collected (takeReplies) */
     this.replies = [];
+    /** the programmable LEDs L1 to L4, as DECLL has set them */
+    this.leds = [false, false, false, false];
+  }
+
+  /**
+   * Resizes the screen (the window's size changed): see Screen.resize.
+   *
+   * @param {number} columns
+   * @param {number} rows
+   */
+  resize(columns, rows) {
+    this.screen.resize(columns, rows);
+  }
+
+  /** RIS and DECTST: the terminal back in its power-up state. */
+  reset() {
+    this.screen.reset();
+    this.leds = [false, false, false, false];
   }
 
   /**
@@ -158,11 +186,33 @@ export class Terminal {
    * @param {number} final
    */
   esc(inter, final) {
+    if (inter === "#") {
+      this.lineDispatch(final);
+      return;
+    }
     if (inter !== "") {
       return;
     }
     const s = this.screen;
     switch (String.fromCharCode(final)) {
+      case "7": // DECSC
+        s.saveCursor();
+        break;
+      case "8": // DECRC
+        s.restoreCursor();
+        break;
+      case "H": // HTS
+        s.setTabStop();
+        break;
+      case "c": // RIS
+        this.reset();
+        break;
+      case "=": // DECKPAM
+        s.modes.keypadApplication = true;
+        break;
+      case ">": // DECKPNM
+        s.modes.keypadApplication = false;
+        break;
       case "D": // IND
         s.index();
         break;
@@ -176,6 +226,32 @@ export class Terminal {
   }
 
   /**
+   * ESC # and its final: the line sizes, and DECALN.
+   *
+   * @param {number} final
+   */
+  lineDispatch(final) {
+    const s = this.screen;
+    switch (String.fromCharCode(final)) {
+      case "3": // DECDHL, top half
+        s.setLineSize(LineSize.DOUBLE_HEIGHT_TOP);
+        break;
+      case "4": // DECDHL, bottom half
+        s.setLineSize(LineSize.DOUBLE_HEIGHT_BOTTOM);
+        break;
+      case "5": // DECSWL
+        s.setLineSize(LineSize.SINGLE_WIDTH);
+        break;
+      case "6": // DECDWL
+        s.setLineSize(LineSize.DOUBLE_WIDTH);
+        break;
+      case "8": // DECALN
+        s.alignment();
+        break;
+    }
+  }
+
+  /**
    * A control sequence: ESC [, a private marker, parameters, and its
    * final.
    *
@@ -184,6 +260,15 @@ export class Terminal {
    * @param {number} final
    */
   csi(marker, ps, final) {
+    if (marker === "?") {
+      const f = String.fromCharCode(final);
+      if (f === "h" || f === "l") {
+        for (const m of selective(ps)) {
+          this.setPrivateMode(m, f === "h");
+        }
+      }
+      return;
+    }
     if (marker !== "") {
       return; // no VT100 sequence has another marker
     }
@@ -211,9 +296,138 @@ export class Terminal {
       case "K": // EL
         s.eraseInLine(param(ps, 0, 0));
         break;
+      case "m": // SGR
+        this.selectRendition(ps);
+        break;
       case "r": // DECSTBM
         s.setMargins(param(ps, 0, 0), param(ps, 1, 0));
         break;
+      case "h": // SM
+      case "l": // RM
+        // The one ANSI mode a VT100 has that SM and RM change: LNM, 20.
+        for (const m of selective(ps)) {
+          if (m === 20) {
+            s.modes.newLine = final === 0x68; // "h"
+          }
+        }
+        break;
+      case "g": // TBC
+        switch (param(ps, 0, 0)) {
+          case 0:
+            s.clearTabStop();
+            break;
+          case 3:
+            s.clearAllTabStops();
+            break;
+        }
+        break;
+      case "q": // DECLL
+        this.loadLEDs(ps);
+        break;
+      case "y": // DECTST
+        // ESC [ 2 ; Ps y: the tests end, or with Ps 0 none is run, and
+        // the terminal is reset either way.
+        if (param(ps, 0, 0) === 2) {
+          this.reset();
+        }
+        break;
+    }
+  }
+
+  /**
+   * SGR: each parameter in order, 0 turning every rendition off; values
+   * other than 0, 1, 4, 5, and 7 are ignored.
+   *
+   * @param {number[]} params
+   */
+  selectRendition(params) {
+    const cur = this.screen.cur;
+    for (const v of selective(params)) {
+      switch (v) {
+        case 0:
+          cur.attr = 0;
+          break;
+        case 1:
+          cur.attr |= Attr.BOLD;
+          break;
+        case 4:
+          cur.attr |= Attr.UNDERLINE;
+          break;
+        case 5:
+          cur.attr |= Attr.BLINK;
+          break;
+        case 7:
+          cur.attr |= Attr.REVERSE;
+          break;
+      }
+    }
+  }
+
+  /**
+   * Sets or resets one of DEC's private modes (the guide's "DEC Private
+   * Modes"). Other values are ignored.
+   *
+   * @param {number} mode
+   * @param {boolean} set
+   */
+  setPrivateMode(mode, set) {
+    const s = this.screen;
+    const m = s.modes;
+    switch (mode) {
+      case 1: // DECCKM
+        m.cursorKeys = set;
+        break;
+      case 2: // DECANM
+        // Only the reset matters: in VT52 mode no ANSI sequence is read,
+        // and ESC < goes back.
+        if (!set) {
+          m.ansi = false;
+        }
+        break;
+      case 3: // DECCOLM
+        // 132 or 80 columns: the screen is cleared, the margins are the
+        // whole screen, and the cursor goes home.
+        m.columns132 = set;
+        s.setColumns(set ? 132 : 80);
+        break;
+      case 4: // DECSCLM
+        m.smoothScroll = set;
+        break;
+      case 5: // DECSCNM
+        m.reverseScreen = set;
+        break;
+      case 6: // DECOM
+        m.origin = set;
+        s.home();
+        break;
+      case 7: // DECAWM
+        m.autowrap = set;
+        if (!set) {
+          s.pendingWrap = false;
+        }
+        break;
+      case 8: // DECARM
+        m.autoRepeat = set;
+        break;
+      case 9: // DECINLM
+        m.interlace = set;
+        break;
+    }
+  }
+
+  /**
+   * DECLL: each parameter in order, 0 turning L1 to L4 off, 1 to 4
+   * lighting one.
+   *
+   * @param {number[]} params
+   */
+  loadLEDs(params) {
+    for (const v of selective(params)) {
+      if (v === 0) {
+        this.leds = [false, false, false, false];
+      } else if (v >= 1 && v <= 4) {
+        this.leds[v - 1] = true;
+      }
     }
   }
 
