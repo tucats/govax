@@ -21,9 +21,8 @@ import (
 // (multiuserFromConfig). Its server is internal/webline's; this file
 // supplies what it is given and starts and stops it with the SSH one.
 //
-// Until Phase 180 there is no login dialog, so every terminal connection
-// is refused with NOTYET, and the listener listens only at a loopback
-// address, since HTTPS comes with Phase 180 too.
+// Until Phase 180's dialog, every terminal connection is refused with
+// NOTYET. Off the loopback the server speaks HTTPS (webtls.go).
 
 // The web listener's configuration keys.
 const (
@@ -57,7 +56,7 @@ var webserverOption = cli.Option{
 
 // webKeys are the web listener's configuration keys, for configKeys.
 func webKeys() []settings.Key {
-	return []settings.Key{
+	keys := []settings.Key{
 		{Name: webPortKey, Kind: settings.Int, Validate: func(value string) error {
 			if n, err := strconv.Atoi(strings.TrimSpace(value)); err != nil || n < 1 || n > 65535 {
 				return errors.New("must be a port number from 1 to 65535")
@@ -67,6 +66,8 @@ func webKeys() []settings.Key {
 		}},
 		{Name: webAddressKey, Validate: func(value string) error { return checkHost(strings.TrimSpace(value)) }},
 	}
+
+	return append(keys, webTLSKeys()...)
 }
 
 // webListenAddress is where the web listener listens: --webserver's
@@ -85,21 +86,24 @@ func webListenAddress(host string, port int) string {
 }
 
 // checkWebAddress is webAddressError for m's two listeners, at the
-// addresses they will listen at.
+// addresses they will listen at, and the certificate's keys given in a
+// pair (webtls.go), checked before the system boots.
 func checkWebAddress(m multiuserOptions) error {
 	ssh := ""
 	if m.port != 0 {
 		ssh = listenAddress(m.host, m.port)
 	}
 
-	return webAddressError(ssh, webListenAddress(m.webHost, m.webPort))
+	if err := webAddressError(ssh, webListenAddress(m.webHost, m.webPort)); err != nil {
+		return err
+	}
+
+	return webCertificatePairError()
 }
 
 // webAddressError refuses a web listener's address, web, that the SSH
-// listener's, ssh ("" for none), would share (the same port at the same
-// address, or at an address that is every address of the host), or that
-// isn't a loopback address: until HTTPS (Phase 180), a password typed in
-// a browser would cross the network in the clear (Decision 9).
+// listener's, ssh ("" for none), would share: the same port at the same
+// address, or at an address that is every address of the host.
 func webAddressError(ssh, web string) error {
 	webHost, webPort, err := net.SplitHostPort(web)
 	if err != nil {
@@ -110,10 +114,6 @@ func webAddressError(ssh, web string) error {
 		if sshHost, sshPort, err := net.SplitHostPort(ssh); err == nil && sshPort == webPort && sameAddress(sshHost, webHost) {
 			return fmt.Errorf("--webserver and --multiuser are both at port %s: give each a port of its own", webPort)
 		}
-	}
-
-	if !loopback(webHost) {
-		return fmt.Errorf("the web server listens only at a loopback address (127.0.0.1, ::1, localhost) until HTTPS is available, not %s", webHost)
 	}
 
 	return nil
@@ -156,22 +156,35 @@ func startWebIfSet(sys *corevms.System, out io.Writer, event func(string)) (*lis
 
 	sys.SetWebUnits(maxUsers())
 
-	srv, err := webline.New(webline.Config{
-		Login: func(l *webline.Line) error { return sys.PostLogin(l, l.Username()) },
-		Event: event,
-	})
+	address := webListenAddress(multiuser.webHost, multiuser.webPort)
+	host, _, _ := net.SplitHostPort(address)
+
+	cfg, err := webSecurity(host)
 	if err != nil {
 		return nil, err
 	}
 
-	address := webListenAddress(multiuser.webHost, multiuser.webPort)
+	cfg.Login = func(l *webline.Line) error { return sys.PostLogin(l, l.Username()) }
+	cfg.Event = event
+
+	srv, err := webline.New(cfg)
+	if err != nil {
+		return nil, err
+	}
 
 	l, err := net.Listen("tcp", address)
 	if err != nil {
 		return nil, fmt.Errorf("can't listen for web logins at %s: %w", address, err)
 	}
 
-	fmt.Fprintf(out, "%%GOVAX-I-LISTENING, listening for web logins at http://%s/\n", l.Addr())
+	// The URL names the host as it was given (a listener at 0.0.0.0
+	// reports itself as [::]), with the port the listener has.
+	shown := l.Addr().String()
+	if _, port, err := net.SplitHostPort(shown); err == nil {
+		shown = net.JoinHostPort(host, port)
+	}
+
+	writeWebListening(out, shown, host, cfg.Certificate)
 
 	ls := &listener{srv: srv, done: make(chan struct{})}
 
@@ -182,4 +195,28 @@ func startWebIfSet(sys *corevms.System, out io.Writer, event func(string)) (*lis
 	}()
 
 	return ls, nil
+}
+
+// writeWebListening writes to out where the web listener listens, as the
+// URL a browser opens; with HTTPS, the certificate's fingerprint (and
+// that govax made it, first); off the loopback without HTTPS, a warning.
+func writeWebListening(out io.Writer, addr, host string, cert *webline.Certificate) {
+	scheme := "http"
+
+	if cert != nil {
+		scheme = "https"
+
+		if cert.Made {
+			fmt.Fprintf(out, "%%GOVAX-I-CERTMADE, a new self-signed certificate for the web server was made in %s\n", inRoot(webCertificateName))
+		}
+	}
+
+	fmt.Fprintf(out, "%%GOVAX-I-LISTENING, listening for web logins at %s://%s/\n", scheme, addr)
+
+	switch {
+	case cert != nil:
+		fmt.Fprintf(out, "-GOVAX-I-CERTIFICATE, certificate SHA-256 fingerprint %s\n", cert.Fingerprint)
+	case !loopback(host):
+		fmt.Fprintf(out, "%%GOVAX-W-INSECURE, the web server speaks plain HTTP at %s: passwords typed in a browser cross the network unencrypted unless a proxy in front of it speaks HTTPS\n", host)
+	}
 }

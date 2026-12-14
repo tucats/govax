@@ -211,7 +211,7 @@ can settle them; each logged in DEVIATIONS.md at the phase's end)
    and `vax.web.origins`, `vax.web.proxy` and `X-Forwarded-For`
    (Phase 179's Decision 5); a non-loopback address allowed with TLS;
    `Strict-Transport-Security`; the CSP's `wss:`; audit entries and
-   help; tests with a TLS client.
+   help; tests with a TLS client. (done 2026-12-14)
 4. **`internal/logindialog`**, after the probe's run: the dialog as a
    state machine over keys in, bytes out, and a clock, with ttline for
    the username; table tests from web180's record.
@@ -232,8 +232,9 @@ can settle them; each logged in DEVIATIONS.md at the phase's end)
 
 ## Where things stand
 
-Subtask 1 is done but for the probe's run, which is the author's
-(`testdata/web180`'s README says how). Subtasks 2 and 3 don't need it.
+Subtasks 1 to 3 are done, but for the probe's run, which is the
+author's (`testdata/web180`'s README says how). Subtask 4, the dialog,
+waits for its record.
 
 ## Progress log
 
@@ -267,3 +268,37 @@ Subtask 1 is done but for the probe's run, which is the author's
   listener. `vax.sysgen.lgi_retry_tmo` (20) and `lgi_pwd_tmo` (30):
   `Sysgen.LGIRetryTmo` and `LGIPwdTmo`, F$GETSYI's `LGI_RETRY_TMO` and
   `LGI_PWD_TMO`, HELP CONFIGURATION KEYS, USERS-GUIDE.md's table.
+- Subtask 3, HTTPS. webline's `certificate.go`: `LoadCertificate`
+  reads the operator's certificate and key (PEM), or, for govax's own,
+  makes a self-signed one (ECDSA P-256, 825 days, Apple's longest for a
+  certificate a user trusts; server authentication; the names given)
+  through files renamed into place, the key 0600 and refused if others
+  may read it; govax's own (its organization "govax") is made again 30
+  days before its end or when it doesn't name a host now served. The
+  fingerprint is SHA-256 in colon-separated pairs, as browsers show it.
+  The server: `Config.Certificate` makes it speak TLS 1.2 or later,
+  HTTP/1.1 only (HTTP/2 left out of ALPN: a WebSocket's upgrade is
+  HTTP/1.1's, which curl's and openssl's checks confirmed by hand);
+  `Strict-Transport-Security` for a host name only (an IP address is
+  ignored by browsers; localhost would bind the user's other servers);
+  the policy's `wss:`. `Config.Proxies`: from a named proxy,
+  X-Forwarded-For's last address not a proxy's is the client (for the
+  limits and, in subtask 5, break-in detection), and X-Forwarded-Proto
+  the scheme (for the origin check and the policy); from anywhere else
+  both are ignored. cmd/govax's `webtls.go`: `vax.web.certificate` and
+  `vax.web.key` (both or neither, checked before boot),
+  `vax.web.insecure`, `vax.web.hosts`, `vax.web.origins`,
+  `vax.web.proxy`, with validators and HELP; HTTPS off the loopback
+  unless insecure, and wherever the operator names a certificate;
+  the Host list is this computer's name (and its first part), the
+  listening name, and `vax.web.hosts`, which govax's certificate also
+  names. Phase 179's loopback refusal is gone. At start,
+  `%GOVAX-I-CERTMADE`, the `https://` URL (naming the host as given:
+  a listener at 0.0.0.0 reports itself as `[::]`), and
+  `-GOVAX-I-CERTIFICATE`'s fingerprint; plain HTTP off the loopback
+  warns (`%GOVAX-W-INSECURE`). Run by hand from a scratch home at
+  0.0.0.0:18443: the certificate made, the page over TLS 1.3 with its
+  headers and `wss:`, no ALPN for h2, the key 0600, a clean SIGTERM.
+  The operator's certificate isn't among `config copy`'s system files:
+  two profiles may serve one certificate. USERS-GUIDE.md's "The web
+  server" no longer says loopback only, and has the keys' table.

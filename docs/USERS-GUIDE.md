@@ -1504,8 +1504,8 @@ govax: vax.multiuser.port is 2222: --multiuser needs a terminal: standard input 
 
 > **Not finished.** The web server starts and serves its page, but it
 > refuses every login with `%GOVAX-E-NOTYET, web logins are not yet
-> available` until the release that adds its login dialog, its terminal
-> page, and HTTPS.
+> available` until the release that adds its login dialog and its
+> terminal page.
 
 `--webserver [ADDRESS:]PORT` starts a web server in a multiuser system,
 where users will log in from a browser, at a terminal whose screen
@@ -1529,12 +1529,43 @@ profile](#a-server-profile)). A browser's session is on a terminal unit
 of its own kind, `TTW0:`, `TTW1:`, and so on, and counts toward
 `vax.multiuser.maxusers` with the SSH sessions.
 
-Until HTTPS is available, the web server listens only at a loopback
-address (127.0.0.1, ::1, or localhost), and govax refuses any other:
+At a loopback address (127.0.0.1, ::1, or localhost), the web server
+speaks plain HTTP: what a browser sends it never leaves the computer.
+At any other address it speaks HTTPS, so that a password typed in a
+browser is encrypted on the network. Unless you give it a certificate,
+govax makes its own the first time, in the profile's root
+(`web_certificate.pem`, and its key, `web_key.pem`, readable by you
+only), and displays its fingerprint:
 
 ```text
-govax: the web server listens only at a loopback address (127.0.0.1, ::1, localhost) until HTTPS is available, not 0.0.0.0
+$ govax --webserver 0.0.0.0:8443 --headless
+...
+%GOVAX-I-CERTMADE, a new self-signed certificate for the web server was made in /Users/smith/.govax/default_root/web_certificate.pem
+%GOVAX-I-LISTENING, listening for web logins at https://0.0.0.0:8443/
+-GOVAX-I-CERTIFICATE, certificate SHA-256 fingerprint C4:04:CB:B1:...:BF:60
 ```
+
+The certificate is signed by govax itself, which a browser doesn't
+know, so the browser warns about it the first time. Compare the
+fingerprint that the browser shows for the certificate with the one
+govax displayed; if they are the same, accept it. govax makes the
+certificate again when it nears its end (it lasts 825 days) or when it
+doesn't name a host the server answers to: then the browser asks
+again.
+
+The certificate names, and the server answers to, IP addresses,
+`localhost`, this computer's name, and the host names in
+`vax.web.hosts`. A request that names any other host is refused, so
+that a web page elsewhere can't reach the server through a name of its
+own.
+
+| Key | What it does | Default |
+| --- | ------------ | ------- |
+| `vax.web.certificate`, `vax.web.key` | The files of a certificate and its private key, in PEM, such as one from a certificate authority. Give both. The server then speaks HTTPS even at a loopback address | govax's own, off the loopback |
+| `vax.web.insecure` | True lets the server speak plain HTTP off the loopback, behind a proxy that speaks HTTPS to the browsers. govax warns at start | false |
+| `vax.web.hosts` | Host names, separated by commas, that browsers use to reach the server | none |
+| `vax.web.origins` | Origins (`https://vax.example.com`), separated by commas, whose pages may open a terminal besides the server's own: the address browsers use when a proxy reaches the server by another | none |
+| `vax.web.proxy` | The IP addresses or ranges (`10.0.0.0/8`) of proxies in front of the server. From them, `X-Forwarded-For` gives the browser's address and `X-Forwarded-Proto` its scheme; from anywhere else, govax ignores both | none |
 
 #### Logging in with an SSH client
 

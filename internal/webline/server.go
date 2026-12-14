@@ -2,6 +2,7 @@ package webline
 
 import (
 	"bytes"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -9,6 +10,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"path"
 	"strings"
@@ -89,6 +91,16 @@ type Config struct {
 	// Origins are the origins ("https://vax.example.com"), besides the
 	// server's own, from which a page may open a terminal (doc.go).
 	Origins []string
+
+	// Certificate, if not nil, makes the server speak HTTPS
+	// (LoadCertificate); with none, plain HTTP.
+	Certificate *Certificate
+
+	// Proxies are the addresses (and ranges) of the proxies in front of
+	// the server whose X-Forwarded-For and X-Forwarded-Proto headers are
+	// believed (doc.go's "Behind a proxy"). A request from anywhere else
+	// has its own address, whatever its headers say.
+	Proxies []netip.Prefix
 
 	// The limits before login (doc.go); 0 for each one's default.
 	LoginGrace           time.Duration
@@ -179,7 +191,24 @@ func (s *Server) Serve(l net.Listener) error {
 	s.listener = l
 	s.mu.Unlock()
 
-	err := s.http.Serve(l)
+	var err error
+
+	if s.cfg.Certificate != nil {
+		// HTTP/1.1 only: a WebSocket's upgrade is HTTP/1.1's, and a
+		// browser that had agreed on HTTP/2 for the page would have to
+		// open another connection for it anyway.
+		s.http.TLSConfig = &tls.Config{
+			Certificates: []tls.Certificate{s.cfg.Certificate.cert},
+			MinVersion:   tls.VersionTLS12,
+			NextProtos:   []string{"http/1.1"},
+		}
+		s.http.TLSNextProto = map[string]func(*http.Server, *tls.Conn, http.Handler){}
+
+		err = s.http.ServeTLS(l, "", "")
+	} else {
+		err = s.http.Serve(l)
+	}
+
 	if errors.Is(err, http.ErrServerClosed) {
 		return nil
 	}
@@ -266,7 +295,7 @@ func (s *Server) release(conn net.Conn) {
 
 // ServeHTTP answers one request (doc.go's "Requests").
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	securityHeaders(w.Header(), r)
+	s.securityHeaders(w.Header(), r)
 
 	if !s.knownHost(r.Host) {
 		http.Error(w, "unknown host", http.StatusForbidden)
@@ -293,10 +322,21 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // securityHeaders sets the headers every reply carries (doc.go). The
 // policy names the WebSocket's own URLs as well as 'self', which some
 // browsers don't take to cover ws: and wss:.
-func securityHeaders(h http.Header, r *http.Request) {
+func (s *Server) securityHeaders(h http.Header, r *http.Request) {
 	ws := "ws://" + r.Host
-	if r.TLS != nil {
+	if s.scheme(r) == "https" {
 		ws = "wss://" + r.Host
+	}
+
+	// Strict-Transport-Security tells a browser to use HTTPS for the host
+	// from now on. Not for an IP address (browsers ignore it there) nor
+	// for localhost, where it would hold for every other server the user
+	// runs on their own computer. A browser ignores it, too, from a
+	// server whose certificate it warned about.
+	if r.TLS != nil {
+		if host := hostOnly(r.Host); net.ParseIP(host) == nil && !strings.EqualFold(host, "localhost") {
+			h.Set("Strict-Transport-Security", "max-age=31536000")
+		}
 	}
 
 	h.Set("Content-Security-Policy", "default-src 'self'; connect-src 'self' "+ws+
@@ -313,12 +353,7 @@ func securityHeaders(h http.Header, r *http.Request) {
 // address, perhaps with a port) is one the server answers to (doc.go):
 // an IP address, "localhost", or one of Config.Hosts.
 func (s *Server) knownHost(hostport string) bool {
-	host := hostport
-	if h, _, err := net.SplitHostPort(hostport); err == nil {
-		host = h
-	}
-
-	host = strings.TrimSuffix(strings.TrimPrefix(host, "["), "]")
+	host := hostOnly(hostport)
 
 	if net.ParseIP(host) != nil || strings.EqualFold(host, "localhost") {
 		return true
@@ -341,12 +376,7 @@ func (s *Server) originAllowed(origin string, r *http.Request) bool {
 		return true
 	}
 
-	scheme := "http"
-	if r.TLS != nil {
-		scheme = "https"
-	}
-
-	if u, err := url.Parse(origin); err == nil && u.Scheme == scheme && strings.EqualFold(u.Host, r.Host) && u.Path == "" {
+	if u, err := url.Parse(origin); err == nil && u.Scheme == s.scheme(r) && strings.EqualFold(u.Host, r.Host) && u.Path == "" {
 		return true
 	}
 
@@ -399,8 +429,20 @@ func (s *Server) serveFile(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(data))
 }
 
-// clientAddress is a request's remote address without its port.
-func clientAddress(r *http.Request) string {
+// hostOnly is a Host header's host, without its port or an IPv6
+// address's brackets.
+func hostOnly(hostport string) string {
+	host := hostport
+	if h, _, err := net.SplitHostPort(hostport); err == nil {
+		host = h
+	}
+
+	return strings.TrimSuffix(strings.TrimPrefix(host, "["), "]")
+}
+
+// peerAddress is the address a request's connection comes from, without
+// its port.
+func peerAddress(r *http.Request) string {
 	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
 		return host
 	}
@@ -408,11 +450,84 @@ func clientAddress(r *http.Request) string {
 	return r.RemoteAddr
 }
 
+// proxy reports whether address is one of Config.Proxies.
+func (s *Server) proxy(address string) bool {
+	a, err := netip.ParseAddr(address)
+	if err != nil {
+		return false
+	}
+
+	a = a.Unmap()
+
+	for _, p := range s.cfg.Proxies {
+		if p.Contains(a) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// clientAddress is the address of the client a request is from: the
+// connection's, or, when that is a proxy's (Config.Proxies), the address
+// the proxies' X-Forwarded-For says, read from its end (where the last
+// proxy wrote it) back past the proxies' own (doc.go's "Behind a
+// proxy"). Entries before the first that isn't a proxy's are the
+// client's to choose, so aren't believed.
+func (s *Server) clientAddress(r *http.Request) string {
+	address := peerAddress(r)
+	if !s.proxy(address) {
+		return address
+	}
+
+	var hops []string
+	for _, v := range r.Header.Values("X-Forwarded-For") {
+		hops = append(hops, strings.Split(v, ",")...)
+	}
+
+	for i := len(hops) - 1; i >= 0; i-- {
+		hop := strings.TrimSpace(hops[i])
+
+		a, err := netip.ParseAddr(hop)
+		if err != nil {
+			break
+		}
+
+		address = a.Unmap().String()
+		if !s.proxy(address) {
+			break
+		}
+	}
+
+	return address
+}
+
+// scheme is "https" or "http": how the browser reached the server, the
+// connection's own, or, from a proxy, what its X-Forwarded-Proto says
+// (the proxy may speak HTTPS to the browser and HTTP to govax).
+func (s *Server) scheme(r *http.Request) string {
+	if r.TLS != nil {
+		return "https"
+	}
+
+	if s.proxy(peerAddress(r)) {
+		protos := r.Header.Values("X-Forwarded-Proto")
+		if len(protos) > 0 {
+			parts := strings.Split(protos[len(protos)-1], ",")
+			if strings.EqualFold(strings.TrimSpace(parts[len(parts)-1]), "https") {
+				return "https"
+			}
+		}
+	}
+
+	return "http"
+}
+
 // upgrade answers GET /terminal: the checks (origin, the WebSocket's
 // headers, the pending limits), then the connection taken over from
 // net/http and served on a goroutine of its own.
 func (s *Server) upgrade(w http.ResponseWriter, r *http.Request) {
-	address := clientAddress(r)
+	address := s.clientAddress(r)
 
 	if !s.originAllowed(r.Header.Get("Origin"), r) {
 		s.event("terminal refused to %s: origin %s", address, r.Header.Get("Origin"))

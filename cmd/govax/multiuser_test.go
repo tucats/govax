@@ -310,9 +310,9 @@ func TestWebAddressError(t *testing.T) {
 		{"0.0.0.0:8080", "127.0.0.1:8080", "a port of its own"},
 		{"vax.example.com:8080", "127.0.0.1:8080", "a port of its own"},
 		{"192.168.1.5:8080", "127.0.0.1:8080", ""},
-		{"", "0.0.0.0:8080", "loopback"},
-		{"", "192.168.1.5:8080", "loopback"},
-		{"", "vax.example.com:8080", "loopback"},
+		{"", "0.0.0.0:8080", ""},
+		{"", "192.168.1.5:8080", ""},
+		{"", "vax.example.com:8080", ""},
 	} {
 		err := webAddressError(tc.ssh, tc.web)
 

@@ -47,6 +47,32 @@
 // in the browser's eyes, and could open a terminal from the user's own
 // browser.
 //
+// # HTTPS
+//
+// With Config.Certificate (LoadCertificate: the operator's, or one
+// govax makes and keeps), the server speaks HTTPS: TLS 1.2 or later, and
+// HTTP/1.1 only, since a WebSocket's upgrade is HTTP/1.1's. Each reply
+// then carries Strict-Transport-Security for a host name (not an IP
+// address, nor localhost, where it would bind every other server on the
+// user's computer), and the policy names wss: rather than ws:. With no
+// certificate, plain HTTP: cmd/govax gives one to a server off the
+// loopback.
+//
+// # Behind a proxy
+//
+// A proxy in front of the server (one that speaks HTTPS to browsers, or
+// serves several sites at one address) connects from its own address, so
+// every browser would seem to be one client, at the proxy's address, to
+// the pending limits and to break-in detection. Proxies say whom they
+// forward for in X-Forwarded-For, a list each proxy adds the address it
+// heard from to, and how the browser reached them in X-Forwarded-Proto.
+// Anyone can send those headers, so the server believes them only from
+// the proxies the operator names (Config.Proxies): from one of those, the
+// client is X-Forwarded-For's last address that isn't a proxy's, and the
+// scheme is X-Forwarded-Proto's last. A proxy may give the server its own
+// Host, not the one the browser used; the browser's origin is then named
+// in Config.Origins.
+//
 // # Limits before login
 //
 // As sshline's: a connection that has upgraded but not logged in costs

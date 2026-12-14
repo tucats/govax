@@ -191,8 +191,8 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		return err
 	}
 
-	// The web listener's address: its own port, and (until HTTPS) the
-	// loopback only (weblistener.go).
+	// The web listener's address, a port of its own, and its certificate's
+	// keys given in a pair (weblistener.go, webtls.go).
 	if multiuser.webSet {
 		if err := checkWebAddress(multiuser); err != nil {
 			return err

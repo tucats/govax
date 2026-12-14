@@ -308,10 +308,57 @@
        vax.web.address               The address at which web browsers
                                      connect, when --webserver
                                      specifies only a port.  Default
-                                     127.0.0.1.  Until the web server
-                                     has HTTPS, it listens only at a
-                                     loopback address (127.0.0.1, ::1,
-                                     or localhost).
+                                     127.0.0.1.  At a loopback address
+                                     (127.0.0.1, ::1, or localhost) the
+                                     web server speaks plain HTTP; at
+                                     any other, HTTPS.
+
+       vax.web.certificate           The file of the web server's
+       vax.web.key                   certificate, and of its private
+                                     key, each in PEM: given both, the
+                                     server speaks HTTPS with them,
+                                     even at a loopback address.  The
+                                     key's file must be readable by its
+                                     owner only.  A relative path is
+                                     from the profile's root.  Not set
+                                     by default: off the loopback,
+                                     govax makes a self-signed
+                                     certificate, web_certificate.pem
+                                     and web_key.pem in the root, and
+                                     shows its fingerprint at start.
+
+       vax.web.insecure              True lets the web server speak
+                                     plain HTTP off the loopback, for a
+                                     server behind a proxy that speaks
+                                     HTTPS to the browsers.  govax
+                                     warns at start.  Default false.
+
+       vax.web.hosts                 Host names, separated by commas,
+                                     that browsers may reach the web
+                                     server by, besides IP addresses,
+                                     localhost, and this computer's
+                                     name.  A request naming any other
+                                     host is refused.  govax's own
+                                     certificate names them too.
+
+       vax.web.origins               Origins (https://vax.example.com),
+                                     separated by commas, whose pages
+                                     may open a terminal, besides the
+                                     server's own: the address that
+                                     browsers use, when a proxy in
+                                     front of the server reaches it by
+                                     another.
+
+       vax.web.proxy                 The IP addresses (or ranges, as
+                                     10.0.0.0/8), separated by commas,
+                                     of proxies in front of the web
+                                     server.  From a proxy named here,
+                                     X-Forwarded-For gives the
+                                     browser's address (for the limits
+                                     and break-in detection) and
+                                     X-Forwarded-Proto its scheme;
+                                     from anywhere else, they are
+                                     ignored.
 
    The default volume
 
