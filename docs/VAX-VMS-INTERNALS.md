@@ -4014,7 +4014,8 @@ further failure. At LGI_BRK_LIM failures the source enters evasion for
 LGI_HID_TIM seconds times a random factor from 1 to 1.5. During
 evasion, a try from the source is refused before its password is
 checked. Failures for unknown usernames count against the address
-alone, and their evasion refuses the whole address. The database is a
+alone, and their evasion refuses the whole address. A refused account
+(DISUSER, for one) counts as a failure too, as VMS counts it. The database is a
 map in memory, lost at shutdown.
 
 **Window changes and hang-ups.** A `window-change` request sets the

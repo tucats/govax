@@ -1,6 +1,6 @@
 # Phase 180 — The web terminal: the login dialog
 
-**Status:** begun 2026-12-14.
+**Status:** done 2026-12-14.
 
 This phase is part of the web terminal program (Phases 179 to 184).
 The program's plan, survey, and decisions are in
@@ -295,7 +295,7 @@ Decisions 7 to 10 (S.5) are govax's where the records stop.
    clients, guessing across both listeners), recorded in this doc. (done 2026-12-14)
 8. **Documents**: doc.go files, DEVIATIONS.md, CLAUDE.md's map,
    USERS-GUIDE.md's "The web server" no longer unfinished (but for the
-   page, Phase 183's), HELP.
+   page, Phase 183's), HELP. (done 2026-12-14)
 
 ## The security review (subtask 7, 2026-12-14)
 
@@ -332,11 +332,15 @@ waits) and passes with it.
 
 ## Where things stand
 
-Subtasks 1 to 3 are done, and both probes have run (web180's and
-web180b's READMEs, "What VMS answered"; S.6 has the rules). Subtask 4,
-the dialog (`internal/logindialog`), and subtask 5, the web line's
-logins through it, subtask 6, the oracle, and subtask 7, the security
-review, are done; subtask 8, the documents, is next.
+The phase is done (2026-12-14). Both probes have run (web180's and
+web180b's READMEs, "What VMS answered"; S.6 has the rules). A web line
+gets VMS's login dialog (`internal/logindialog`), its tries checked by
+the one break-in Checker both listeners share (`internal/breakin`),
+held to the probes' records byte for byte by webline's oracles; the
+security review's items are tests. Until Phase 183's page, only a
+program speaking the web terminal's WebSocket logs in; the next phase
+is 181. DEVIATIONS.md's "[Phase 180] The web terminal's login dialog"
+lists where govax's dialog differs from VMS's.
 
 Follow-ups: sshline under a client that stops reading (its channel's
 writes wait on SSH's window, as the web line's waited on TCP's; not
@@ -536,3 +540,8 @@ a login after one isn't told "N failures since last successful login"
   `TestSlowReader` found a browser that stops reading able to hold its
   line's writes, and a hang-up behind them, for ever; fixed with a
   deadline on every write (`Line.send`, `Server.writeLimit`).
+- Subtask 8, the documents: USERS-GUIDE.md's "The web server" (the
+  login dialog; the note now only of the page), its `--webserver` row;
+  VAX-VMS-INTERNALS.md's break-in evasion (a refused account counts);
+  DEVIATIONS.md's entry; CLAUDE.md's map (`breakin`, `logindialog`,
+  webline's); PLAN.md's row and summary. The phase is done.

@@ -94,8 +94,12 @@ in the line, headless Chrome as the test harness), was planned
 2026-12-14; Phase 179's doc has the plan, the decisions, and the
 questions for the author's review. Phase 179 (the survey,
 `internal/websocket`, `internal/webline`, the TTW units, `--webserver`
-and `vax.web.*`) was done 2026-12-14; until Phase 180's login dialog, a
-web login is refused with NOTYET.
+and `vax.web.*`) was done 2026-12-14. Phase 180 (VMS's login dialog in
+the line, `internal/logindialog`, held to the probes `testdata/web180`
+and `web180b` by webline's oracles; `internal/breakin`, one break-in
+Checker for both listeners; HTTPS, `vax.web.certificate` and the rest;
+a security review) was done 2026-12-14; its doc's "Where things stand"
+has the follow-ups.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
@@ -321,16 +325,28 @@ this is the map.
   console, DCL, or the machine.
 - `internal/sshline` — the SSH listener (Phase 147): connections as terminal
   lines; the only importer of `golang.org/x/crypto/ssh` (`TestOnlyImporter`).
+- `internal/breakin` — break-in detection and evasion (Phase 147's, moved in
+  Phase 180): the database of failures by source, and the `Checker` that
+  both listeners share (evasion, one Argon2id check at a time, the delay,
+  events and alarms), made once by cmd/govax (`newChecker`). A leaf.
+- `internal/logindialog` — VMS's login dialog at a terminal (Phase 180): a
+  state machine over keys in, bytes out, and a clock (`Dialog`: `Key`,
+  `Tick`, `Verdict`, `Deadline`), the username edited as on a hardcopy
+  terminal (`hardcopy.go`); its caller checks each try. A leaf; its tests
+  are the probes' cases (`testdata/web180`, `web180b`).
 - `internal/websocket` — RFC 6455, govax's own (Phase 179): the server's
   handshake (`CheckUpgrade`, `Upgrade`), the client's (`Dial`), and `Conn`'s
   messages, pings, and closes. A leaf; no `net/http`.
 - `internal/webline` — the web listener (Phase 179, `--webserver`): the HTTP
   server, the page's files (`static/`, embedded), the origin and Host checks,
-  the pending limits, and each WebSocket as a terminal line on TTW (a
-  `KeyLine`; the units numbered past 7, from the one pool `maxusers`
-  limits). Its `Config.Dialog` is the login dialog (Phase 180's; until then
-  NOTYET). The only importer of `net/http` and `crypto/tls`
-  (`TestOnlyImporter`). `system_test.go` logs in to a whole system.
+  the pending limits, HTTPS (`certificate.go`, Phase 180), and each
+  WebSocket as a terminal line on TTW (a `KeyLine`; the units numbered from
+  0, from the one pool `maxusers` limits). `dialog.go` runs logindialog at
+  each line, each try through `Config.Checker` (Phase 180). The only
+  importer of `net/http` and `crypto/tls` (`TestOnlyImporter`).
+  `system_test.go` logs in to a whole system; `oracle_test.go` replays the
+  probes' records (`TestWeb180Oracle`, `TestWeb180bOracle`,
+  `TestConn177Oracle`); `security_test.go` is the security review's.
 - `internal/edt` — EDT, the editor EDIT/EDT runs (Phases 166–172):
   plain Go, knowing nothing of the machine, DCL, or RMS; it reads and
   writes through a `Terminal` and a `FileSystem` its caller gives it

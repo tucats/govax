@@ -229,7 +229,7 @@ questions, and a progress log extended as that phase is worked.
 | 177 | [PHASE-177 - connections](PHASE-177%20-%20connections.md) | Connections: how a script reaches a VMS and leaves it, configured once by each developer (govax, simh, telnet to a real VAX, or left to the person: a connection's transport, CONNECT and DISCONNECT, forbidden keys, logins permitted, accounts); `LOGIN` and `LOGOUT` with passwords asked at a run's start and held encrypted in memory only; `REQUIRES`; `CLEANUP` at every end; DCL's prompt and output lines as VMS writes them at a terminal — outlined 2026-12-13, planned the same day (subtask 1); subtasks 2 (the probe), 3 (DCL's prompt and output lines), 4 (credentials), 5 (connections), 6 (LOGIN, LOGOUT, and TYPE PASSWORD), 7 (REQUIRES, CLEANUP, and every end), 8 (the worked example, run on the author's simh), 9 (the documentation), 10 (the author's check), and 11 (the close-out) done 2026-12-13 |
 | 178 | [PHASE-178 - running probes](PHASE-178%20-%20running%20probes.md) | Running probes: `govax probe DIR …` through the developer's connection (connect, the probe's files sent, its scripts, its files brought back, disconnect) with one password prompt; a probe's `NAME.probe` file; file exchanges, a connection's choice (a container the connection attaches, or typed through the terminal); probe records as cases (`ReadRecord`) and a ttprobe converter; the milestone, exit175 run end to end through the author's simh; msg157's cases with `FOR`; ttprobe.py retired — outlined in Phase 176's doc (Part D) and planned 2026-12-13 (subtask 1); subtasks 2 (the probe, `testdata/xch178`), 3 (the probe's deviations), 4 (the manifest), 5 (the container exchange), 6 (the typed exchange), 7 (`govax probe`), 8 (records as cases), and 9 (msg157 with `FOR`) done 2026-12-13, 10 (the milestone, run through the author's simh and `manual`), 11 (the documentation), 12 (`docs/SCRIPTING.md`, USERS-GUIDE.md's chapter 14 moved out), 13 (the author's check), and 14 (the close-out) done 2026-12-14 |
 | 179 | [PHASE-179 - web terminal plan and server](PHASE-179%20-%20web%20terminal%20plan%20and%20server.md) | The web terminal program's plan (Phases 179–184): `--webserver [address:]port`, a browser's VT100 emulator written from scratch in plain JavaScript, VMS's login dialog in the line; this phase the survey, `internal/websocket` (RFC 6455, govax's own), `internal/webline` (the server, its embedded files, the web Line), the option and its keys — planned and done 2026-12-14 |
-| 180 | [PHASE-180 - web login dialog](PHASE-180%20-%20web%20login%20dialog.md) | The web terminal's login dialog: `internal/logindialog` held to VMS's bytes (`Username:`, `Password:`, the failures and limits), `internal/breakin` shared with SSH, HTTPS and the certificate, the server's security review — planned 2026-12-14 |
+| 180 | [PHASE-180 - web login dialog](PHASE-180%20-%20web%20login%20dialog.md) | The web terminal's login dialog: `internal/logindialog` held to VMS's bytes (`Username:`, `Password:`, the failures and limits), `internal/breakin` shared with SSH, HTTPS and the certificate, the server's security review — planned and done 2026-12-14 |
 | 181 | [PHASE-181 - web emulator core](PHASE-181%20-%20web%20emulator%20core.md) | The emulator's DOM-free core in JavaScript (parser, screen, character sets, VT52 mode, reports, keys), tested by node and cross-checked against `vtscreen` over every capture — planned 2026-12-14 |
 | 182 | [PHASE-182 - web browser under test](PHASE-182%20-%20web%20browser%20under%20test.md) | The browser harness: headless Chrome over govax's own CDP client, Safari over WebDriver, a first page, a command leaving screenshots to look at — planned 2026-12-14 |
 | 183 | [PHASE-183 - web terminal in the browser](PHASE-183%20-%20web%20terminal%20in%20the%20browser.md) | The terminal in the browser: rendering, the keyboard and the Mac's keypad, an on-screen keypad, the window's size and DECCOLM, paste and copy, the status bar, Return to log in again — planned 2026-12-14 |
@@ -2979,6 +2979,26 @@ NOTYET; `internal/webline/system_test.go` logs in through a test's
 dialog to a whole system. The end-to-end test found a window, in
 sshline's line as in webline's, where keys typed during a login could
 reach the driver before the type-ahead.
+
+Phase 180 was done 2026-12-14. Two probes at the simh VAX's console
+(`testdata/web180`, `web180b`) recorded VMS 7.1's login dialog, and
+found the Guide to System Security wrong twice: a hardwired terminal
+retries after a failure as a dialup line does, and unknown usernames
+count toward an intruder. They also found the username edited as on a
+hardcopy terminal (DEL echoing `\X`), and both prompts timed by
+LGI_RETRY_TMO, not LGI_PWD_TMO. `internal/logindialog` is the dialog
+as a state machine, its tests the probes' cases; webline runs it at
+each line, and its oracles replay the three records (conn177's C04
+too) piece by piece over a WebSocket, every piece matching but where a
+web line hangs up and VMS's console goes back to idle.
+`internal/breakin` is SSH's break-in detection moved to a leaf, one
+Checker shared by both listeners, which now counts a DISUSER account
+as VMS did. HTTPS off the loopback: govax's own self-signed
+certificate (ECDSA P-256, made in the root, its fingerprint at start)
+or the operator's, HSTS for host names, and `vax.web.proxy` for a
+server behind one. The security review found a browser that stops
+reading able to hold its line's writes, and a hang-up behind them, for
+ever; every write now has the keep-alive's limit.
 
 ## Candidate phases
 

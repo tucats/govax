@@ -4209,3 +4209,40 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **A missing Origin**: an upgrade without an Origin header isn't from a browser, so no
     page can be behind it, and it is allowed (it must still log in through the dialog).
 - **Status**: open.
+
+### [Phase 180] The web terminal's login dialog
+
+- **Where**: `internal/logindialog` (`dialog.go`, `hardcopy.go`), `internal/webline/dialog.go`,
+  `internal/breakin/checker.go`; `docs/planning/PHASE-180 - web login dialog.md`, S.6 and
+  Decisions 2 and 7 to 10. The dialog's bytes are held to VMS 7.1's at the simh VAX's console
+  (`testdata/web180`, `testdata/web180b`) by webline's `TestWeb180Oracle`,
+  `TestWeb180bOracle`, and `TestConn177Oracle`; what follows is what the records don't settle,
+  or where a web line differs by design.
+- **What**:
+  - **The end of a dialog hangs up**: at VMS's console a dialog that ends without a login
+    (LGI_RETRY_LIM failures, a timeout, Ctrl/Z, a failure's wait left unanswered) leaves the
+    terminal with no dialog; a web line, a remote line, is hung up, as VMS hangs up a dialup
+    line (Decision 7). Before its first Return a connection waits `LoginGrace` (60 seconds)
+    and is closed with nothing written (Decision 2); once begun, a dialog may hold its
+    connection 5 minutes at most (`maxDialog`).
+  - **No terminal inquiry**: VMS asks a terminal its type and size after the password (DA,
+    and the cursor sent to 255,255 and asked where it is); the web line knows both, and the
+    dialog ends at the password's CR LF (Decision 3).
+  - **No LOGIN qualifiers**: `/CLI`, `/COMMAND`, `/DISK`, and the rest after a username are
+    all "Unrecognized qualifier" (Decision 9).
+  - **Unconfirmed**: `Truncation` for a username of more than 32 characters (the records
+    have 26 without it and 70 with it); the username's line takes 255 characters; control
+    keys at `Username:` other than DEL, Ctrl/U, Ctrl/R, Ctrl/Z, Ctrl/C, and Ctrl/Y are
+    dropped; DEL at an empty line does nothing; Ctrl/Z after DEL closes the erasure with
+    `\` before `*EXIT*`; Ctrl/R at `Password:` writes the prompt again; keys typed during a
+    password's check are type-ahead after a login and dropped after a failure; with no
+    SYS$ANNOUNCE the start is `<BEL><LF><CR><LF><CR>Username: `; a failure's wait for
+    Return ends after LGI_RETRY_TMO (it ended silently by 90 seconds).
+  - **Break-in detection**: an account that may not log in (DISUSER, an expired account, no
+    password) counts against its source as a wrong password does, as VMS counted a DISUSER
+    account's logins with the right password; whether VMS counts the other refusals is
+    unconfirmed. Unknown usernames count against the whole address (Phase 147's rule, which
+    web180 found nearer VMS than the guide: VMS made the console an intruder for them).
+  - **LGI_PWD_TMO** times nothing: VMS's dialog timed both prompts by LGI_RETRY_TMO
+    (web180b), and LGI_PWD_TMO is the system password's, which govax doesn't have.
+- **Status**: open.

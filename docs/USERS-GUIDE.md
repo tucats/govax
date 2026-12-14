@@ -968,7 +968,7 @@ Global options precede the subcommand or command.
 | `--system-device DEV` | Mount the system volume on device `DEV` (by default, `DUA0`). |
 | `--user NAME`, `-u` | Log process 1 in to the account `NAME` instead of SYSTEM ([Accounts and logging in](#accounts-and-logging-in)). govax doesn't ask for the account's password. With `--multiuser`, the account must be authorized SYSPRV or SETPRV. |
 | `--multiuser [ADDRESS:]PORT` | Run a multiuser system instead of a console. `PORT` is the TCP port where users will connect, and `0` runs the system with the console alone. See [A multiuser system](#a-multiuser-system). The `vax.multiuser.port` configuration key can supply the port (see [A server profile](#a-server-profile)). |
-| `--webserver [ADDRESS:]PORT` | Serve a web terminal at `PORT`, for users to log in from a browser, in a multiuser system: with `--multiuser` (at another port), or alone, for a system with no SSH listener. Not finished: web logins are refused until a later release. See [The web server](#the-web-server). The `vax.web.port` and `vax.web.address` configuration keys can supply the port and the address. |
+| `--webserver [ADDRESS:]PORT` | Serve a web terminal at `PORT`, for users to log in from a browser, in a multiuser system: with `--multiuser` (at another port), or alone, for a system with no SSH listener. Not finished: its page has no terminal yet. See [The web server](#the-web-server). The `vax.web.port` and `vax.web.address` configuration keys can supply the port and the address. |
 | `--headless` | With `--multiuser`, run the system with no console session, for a server started in the background. See [A system with no console](#a-system-with-no-console). The `vax.multiuser.headless` configuration key can supply it, and `--headless=false` overrides the key. |
 | `--script FILE` | Run the terminal script `FILE` at the console: govax boots as usual, but the console is a virtual VT100 that the script types at, and everything the console is sent is written to a capture. govax exits with status 0 if every wait and check in the script was met, and 1 otherwise. `--script` can't be used with `--multiuser` or with a command. See [Terminal scripts](#14-terminal-scripts). |
 | `--script-output FILE` | With `--script`, write the capture to `FILE`. By default it is the script's name with the type `.out`. |
@@ -1503,9 +1503,9 @@ govax: vax.multiuser.port is 2222: --multiuser needs a terminal: standard input 
 #### The web server
 
 > **Not finished.** The web server starts, and a terminal connection
-> gets VMS's login dialog and a session, but its page has no terminal
-> yet: until the release that adds it, only a program that speaks the
-> web terminal's WebSocket can log in.
+> gets VMS's login dialog and a session, as below, but its page has no
+> terminal yet: until the release that adds it, only a program that
+> speaks the web terminal's WebSocket can log in.
 
 `--webserver [ADDRESS:]PORT` starts a web server in a multiuser system,
 where users will log in from a browser, at a terminal whose screen
@@ -1566,6 +1566,35 @@ own.
 | `vax.web.hosts` | Host names, separated by commas, that browsers use to reach the server | none |
 | `vax.web.origins` | Origins (`https://vax.example.com`), separated by commas, whose pages may open a terminal besides the server's own: the address browsers use when a proxy reaches the server by another | none |
 | `vax.web.proxy` | The IP addresses or ranges (`10.0.0.0/8`) of proxies in front of the server. From them, `X-Forwarded-For` gives the browser's address and `X-Forwarded-Proto` its scheme; from anywhere else, govax ignores both | none |
+
+**The login dialog.** A browser's terminal starts empty, as a VMS
+terminal does when nobody is logged in at it. Pressing Return starts
+VMS's login dialog: a bell, the announcement (`SYS$ANNOUNCE`, as for
+SSH's banner, below) between blank lines, and `Username:`. The username
+is echoed as it is typed, in any case; DEL erases a character as on a
+printing terminal, showing what it erased between backslashes, Ctrl/U
+starts the line again, and Ctrl/R shows it again. The password isn't
+echoed:
+
+```text
+Username: smith
+Password:
+	Welcome to GOVAX 1.2-1674 Emulating OpenVMS 7.1
+    Last interactive login on Monday, 14-DEC-2026 16:05
+$
+```
+
+A wrong password, or a username with no account, is answered `User
+authorization failure`; press Return to try again. After three failures
+(the SYSGEN parameter LGI_RETRY_LIM, `vax.sysgen.lgi_retry_lim`), the
+server closes the connection, as VMS hangs up a dial-up line; so it
+does when `Username:` or `Password:`, or the Return after a failure,
+waits more than 20 seconds (LGI_RETRY_TMO, `vax.sysgen.lgi_retry_tmo`),
+and when you press Ctrl/Z at either prompt. Failures from a browser
+and from SSH count together toward break-in evasion (see [Security of
+a multiuser system](#security-of-a-multiuser-system)): past
+LGI_BRK_LIM failures from one address, even the right password is
+refused there for a while, with the same `User authorization failure`.
 
 #### Logging in with an SSH client
 
