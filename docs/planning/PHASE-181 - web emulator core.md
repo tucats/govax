@@ -149,7 +149,7 @@ DEVIATIONS.md's entry (subtask 9) lists them once for both.
 3. **The screen and the terminal**: `screen.js`'s grid, cursor,
    writing and autowrap, the control characters, moving, scrolling and
    the region, erasing; `terminal.js` dispatching the sequences that
-   use them; node tests.
+   use them; node tests (done 2026-12-14).
 4. **Modes, tabs, renditions, line attributes**: SM and RM, the
    private modes with DECCOLM's clear and origin mode, HTS and TBC,
    SGR, DECDHL, DECDWL, DECSWL, DECALN, DECSC and DECRC, RIS and
@@ -180,7 +180,7 @@ DEVIATIONS.md's entry (subtask 9) lists them once for both.
 
 ## Where things stand
 
-Subtasks 1 and 2 done; subtask 3 next.
+Subtasks 1 to 3 done; subtask 4 next.
 
 ## Progress log
 
@@ -210,3 +210,18 @@ Subtasks 1 and 2 done; subtask 3 next.
   `node --test` over `jstest/*.test.js` (node from `GOVAX_NODE` or
   `PATH`, version 22 or later, skipped otherwise; checked both ways,
   and that a failing node test fails it).
+- Subtask 3, the screen and the terminal: `static/vt100/screen.js`
+  (`Screen`: a `Row` per line, each a character and a rendition per
+  column and the line's size; the cursor and its pending wrap; writing
+  with autowrap's rule; BS, HT, LF, CR, IND, RI, NEL; CUU, CUD, CUF,
+  CUB, CUP with origin mode's limits; scrolling within the region;
+  ED, EL; DECSTBM; VT52's direct address and home, ready for subtask 5)
+  and `terminal.js` (`Terminal`, the parser's handler: the control
+  characters, IND, NEL, RI, and the control sequences for those; BELs
+  counted; the replies kept as bytes for `takeReplies`). Its `write`
+  takes a `Uint8Array`, an array of bytes, or a string of characters
+  below U+0100. `jstest/screen.test.js`: vtscreen's hand-worked cases
+  for power-up, autowrap, the controls, scrolling, the region, the
+  cursor's moves, erasing, embedded controls, and ignored sequences
+  (10 tests), with `jstest/helpers.js` for `run`, `wantText`, and
+  `wantCursor`.
