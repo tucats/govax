@@ -175,6 +175,7 @@ var hostAccessReasons = map[string]string{
 	"uaf/file.go:Load":                         "the authorization file, vax.authorization.file",
 	"sshline/hostkey.go:LoadHostKey":           "the SSH host key, vax.multiuser.hostkey",
 	"sshline/hostkey.go:makeHostKey":           "the SSH host key, vax.multiuser.hostkey",
+	"webline/certificate.go:readCertificate":   "the web server's certificate and key, vax.web.certificate and vax.web.key, or govax's own in the root",
 	"hostpty/hostpty.go:Start":                 "a host program's pseudo-terminal, for EDIT at an SSH terminal (Phase 147, Decision 10); the program asked of the gate by its caller",
 	"hostpty/pty_darwin.go:Open":               "a pseudo-terminal's master, /dev/ptmx",
 	"hostpty/pty_linux.go:Open":                "a pseudo-terminal's master, /dev/ptmx",
@@ -186,4 +187,8 @@ var hostAccessReasons = map[string]string{
 	"testproc/testproc.go:Shared":                  "tests only: a result shared by a go test run's processes",
 	"multitest/milestone.go:System.SetUpMilestone": "tests only: the milestone's programs, from testdata/mu151/milestone",
 	"anldisk/damage/damage.go:Open":                "tests and probe generators only: a scratch container a test made, to damage (Phase 163)",
+	"browsertest/chrome.go:StartChrome":            "tests and tools/look only: Chrome, run with a scratch profile (Phase 182)",
+	"browsertest/chrome.go:Chrome.devToolsPort":    "tests and tools/look only: the DevToolsActivePort file in Chrome's scratch profile",
+	"browsertest/safari.go:StartSafari":            "tests and tools/look only: macOS's safaridriver",
+	"browsertest/safarilock_unix.go:lockSafari":    "tests and tools/look only: the lock file that keeps Safari's automation sessions one at a time",
 }

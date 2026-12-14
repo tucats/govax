@@ -119,3 +119,52 @@ The time is Go's own `Elapsed` figure for the test, which leaves out the
 time a parallel test spent waiting to start. The `Time` stamps in the JSON
 are when each line was printed, and Go can print a parallel test's result
 well after the test ended, so the tool ignores them.
+
+## look
+
+`tools/look` runs a short session at govax's web terminal in a real
+browser and leaves screenshots to look at, for the author's eyes or
+Claude's (`docs/planning/PHASE-182 - web browser under test.md`; the
+harness is `internal/browsertest`):
+
+    go run ./tools/look [-out DIR] [-govax PATH] [-width W] [-height H] [-visible] [-keep] [SCRIPT]
+
+It builds govax from the tree (or runs `-govax`'s), makes a fresh system
+in a scratch directory (`HOME` there, so nothing of your own govax is
+touched), gives SYSTEM a random password, and starts the system headless
+with a web listener at a free loopback port. Then it starts the browser
+(headless Chrome; Safari with `GOVAX_BROWSER=safari`), opens the page at
+a window of `-width` by `-height` pixels (1024 by 768), and runs the
+script. Each `SHOT name` leaves `NN-name.png`, the window, and
+`NN-name.txt`, the emulator's screen as text in vtscreen's picture form;
+`session.txt` has govax's log, the bytes the page received, and the
+page's errors. With no `-out`, the files go to a new temporary directory,
+named at the end.
+
+A script has a statement a line; `#` begins a comment, and strings are in
+double quotes with Go's escapes (`"\r"`, `"\""`):
+
+| Statement | What it does |
+|---|---|
+| `LOGIN [user]` | Return, the username, the password; waits for DCL's prompt. SYSTEM unless named; another account's password is `GOVAX_LOOK_PASSWORD`'s |
+| `TYPE "text"` | Types text, a key a character |
+| `KEY name ...` | Presses named keys, as terminal scripts name them: `RETURN`, `PF1`, `KP7`, `UP`, `CTRL/Z` |
+| `DCL "command"` | Types the command and Return, and waits for DCL's next `$ ` |
+| `WAIT "text" [seconds]` | Waits until the text is on the screen (10 seconds) |
+| `PAUSE ms` | Waits |
+| `SIZE width height` | Resizes the window, and waits for the screen to follow |
+| `SHOT name` | A screenshot and the screen's text |
+| `LOGOUT` | Types LOGOUT and waits for the session's end |
+
+With no script, the session is `LOGIN`, `SHOT login`, `DCL "SHOW
+TERMINAL"`, `SHOT show-terminal`. For example:
+
+    LOGIN
+    SIZE 700 400
+    DCL "SHOW TERMINAL"
+    SHOT small
+    TYPE "WRITE SYS$OUTPUT \"HELLO\""
+    KEY RETURN
+    WAIT "HELLO"
+    SHOT typed
+    LOGOUT

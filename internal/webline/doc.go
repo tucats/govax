@@ -148,4 +148,20 @@
 // TestVT100CrossCheck holds it to vtscreen over every capture in
 // testdata, testdata/vt181's streams, and random ones.
 // jstest/README.md says how it is built and tested.
+//
+// # The page
+//
+// The page (docs/planning/PHASE-182 - web browser under test.md, a first
+// one) is static/index.html and its modules: main.js draws the core's
+// screen on a <pre> as plain text, the cursor a block, at the window's
+// size in character cells of its font, sent as the size message when the
+// socket opens and when the window's size settles; keyboard.js turns a
+// key event into a VT100 key's name (the keypad by its code, Ctrl with a
+// key, a printing key's character), which the core turns into bytes in
+// its modes; connection.js is the WebSocket. The page holds no script
+// or style of its own, which the Content Security Policy wouldn't run.
+// window.govaxTerminal is its test hook (the screen's picture, its size,
+// the connection's state, the bytes each way). browser_test.go drives
+// the page in a real browser through internal/browsertest, before a fake
+// host and before a whole system, skipped where there is no browser.
 package webline

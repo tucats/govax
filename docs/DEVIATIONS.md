@@ -4284,3 +4284,22 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     [ n ~ in every mode, VT52 mode too.
 - **Status**: open.
 
+### [Phase 182] The web terminal's keys
+
+- **Where**: `internal/webline/static/keyboard.js` (the page's keyboard) and
+  `internal/browsertest/keys.go` (the harness's, the same table from the other side);
+  `docs/planning/PHASE-182 - web browser under test.md`, the survey's key table.
+- **What**: which key of a browser's keyboard is which VT100 key is govax's choice; no VT100
+  or VMS settles it, and Phase 183's survey may revise it:
+  - **DELETE** is the key above Return (Backspace, a Mac's delete), sending DEL; the VT100's
+    **BACKSPACE** and **LINEFEED** are Ctrl/H and Ctrl/J.
+  - **PF1 to PF4** are the keypad's top row (NumLock, a Mac's Clear; `=`; `/`; `*`), and also
+    F1 to F4; the keypad's `+` is the VT100's comma key (**KPCOMMA**), where it sits on a
+    VT100's keypad.
+  - The LK201's **FIND, INSERT, REMOVE, SELECT, PREV, NEXT** are Home, Insert, Delete, End,
+    Page Up, Page Down; its **HELP** and **DO** are F15 and F16.
+  - The Command key's combinations, and keys an input method is composing, are left to the
+    browser; Ctrl with a key that has no control code is too.
+  - A typed character above U+00FF can't be sent, and is left out.
+- **Status**: open.
+

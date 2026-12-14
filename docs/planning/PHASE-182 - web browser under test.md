@@ -1,6 +1,6 @@
 # Phase 182 — The web terminal: the browser under test
 
-**Status:** planned 2026-12-14; begun 2026-12-14.
+**Status:** planned and done 2026-12-14; its run in Safari awaits the author ("Where things stand").
 
 This phase is part of the web terminal program (Phases 179 to 184).
 The program's plan, survey, and decisions are in
@@ -213,11 +213,11 @@ icon is a CSP violation, so the page names an icon file of its own.
 8. **Documents**: browsertest's doc.go (how to run the browser tests,
    how Claude looks at screenshots), tools/README.md, CLAUDE.md's
    "Testing support", PLAN.md, DEVIATIONS.md for the key table's
-   unconfirmed choices.
+   unconfirmed choices. (done 2026-12-14)
 
 ## Where things stand
 
-Subtasks 1 to 7 done; 8 to go.
+Done, but for Safari. For the author and for Phase 183:
 
 - **Safari's run awaits the author.** No WebDriver session could be
   made: `POST /session` timed out "connecting to a Safari instance",
@@ -226,7 +226,22 @@ Subtasks 1 to 7 done; 8 to go.
   Advanced > Show features for web developers shows the Develop menu),
   which `safaridriver --enable` may not have set. Once it is on:
   `GOVAX_BROWSER=safari go test -count=1 -p 1 ./internal/browsertest
-  ./internal/webline -run Browser`.
+  ./internal/webline -run Browser`. A Safari window opens for each
+  test. What the run finds (WebDriver's keypad codes, its Clear for
+  PF1, the screenshot's scale) is fixed in Phase 183's survey.
+- **The key table** (DEVIATIONS.md's "[Phase 182] The web terminal's
+  keys") is a first draft for Phase 183's keyboard: the Mac's keypad,
+  Safari's events, and what a browser keeps (Ctrl/T, Ctrl/W) are its
+  survey's.
+- **The page** is plain: no renditions, line sizes, reverse screen,
+  bell, on-screen keypad, paste, status bar, DECCOLM's fit, or Return
+  to log in again after LOGOUT; BREAK isn't sent. All Phase 183's.
+- **`received` keeps every byte** the page was sent, for the test hook
+  and Phase 184's captures. A long session's copy grows without bound;
+  Phase 183 may cap it, or keep it only when a test asks.
+- **tools/look** has its own small script language; Phase 184's
+  scripts through the browser (Decision 17) may let it run terminal
+  scripts instead.
 
 ## Progress log
 
@@ -357,3 +372,24 @@ Subtasks 1 to 7 done; 8 to go.
   again at the new size, LOGOUT and the page's `loggedout` state, no
   page errors. Three seconds for the three with Chrome, under `-race`
   too; a wrong expectation tried once, to see the login test fail.
+- Subtask 8, the documents: browsertest's doc.go (the interface, how
+  to run the browser tests and with which variables, Safari's setup
+  and limits, Chrome's two lessons, the test hook, and looking at the
+  page with tools/look, a PNG read as Claude reads any image),
+  tools/README.md's `look`, webline's doc.go ("The page"), jstest's
+  README, CLAUDE.md (the overview, webline's page, browsertest),
+  PLAN.md's row, DEVIATIONS.md's "[Phase 182] The web terminal's keys",
+  USERS-GUIDE.md's "not finished" notes (the page is now a first,
+  plain terminal). The phase is done; its run in Safari awaits the
+  author.
+- The whole suite, before the close: `TestNoUncheckedHostAccess`
+  (corevms) named the harness's host calls (Chrome and safaridriver
+  started, DevToolsActivePort read, Safari's lock file), given reasons
+  as test support, and webline's `readCertificate`, which has made an
+  unlisted host read since Phase 180's HTTPS subtask (the certificate
+  and key, `vax.web.certificate` and `vax.web.key`): given its reason
+  here. Two load flakes in the first full run, each passing alone and
+  in the second full run: webline's `TestWeb180Oracle` (case P0C, the
+  dialog's 2-second retry window passed under load, with this phase's
+  Chrome tests now in the package) and sshline's `TestPendingLimits`.
+  The second full run passed whole.

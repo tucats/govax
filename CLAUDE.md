@@ -102,7 +102,11 @@ a security review) was done 2026-12-14; its doc's "Where things stand"
 has the follow-ups. Phase 181 (the emulator's core: a VT100 in plain
 JavaScript, `internal/webline/static/vt100/`, tested by node and held to
 `vtscreen` over every capture and `testdata/vt181` by
-`TestVT100CrossCheck`) was done 2026-12-14.
+`TestVT100CrossCheck`) was done 2026-12-14. Phase 182 (the browser under
+test: `internal/browsertest`, headless Chrome over govax's own CDP client
+and Safari over WebDriver; a first page; `tools/look`, screenshots to
+look at; the first browser tests) was done 2026-12-14, its run in Safari
+awaiting the author's Allow Remote Automation.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
@@ -361,6 +365,16 @@ this is the map.
   ttprobe log in testdata, `testdata/vt181`'s streams, and random ones,
   through `jstest/crosscheck.js`; `TestVT100CrossCheckKeys` compares
   the key encoders. A sequence added to one model is added to both.
+  The page itself (Phase 182's first one) is `static/index.html`,
+  `main.js` (the core on a `<pre>`, the size from the window, and the
+  test hook `window.govaxTerminal`: `picture`, `state`, `size`,
+  `connection`, `received`, `sent`, `drawn`), `keyboard.js` (a key
+  event to a key's name: the same table as browsertest's `keys.go`),
+  `connection.js`, `terminal.css`; no script or style in the page (the
+  CSP). `browser_test.go` drives it in a real browser
+  (`internal/browsertest`): before a fake host (`TestBrowserPage`,
+  `TestBrowserKeys`, every key's bytes held to vtscreen's) and a whole
+  system (`TestBrowserLogin`), skipped without the browser.
 - `internal/edt` — EDT, the editor EDIT/EDT runs (Phases 166–172):
   plain Go, knowing nothing of the machine, DCL, or RMS; it reads and
   writes through a `Terminal` and a `FileSystem` its caller gives it
@@ -505,8 +519,19 @@ this is the map.
   and `Ask`, the operator asked with echo off, refusing a run with no one
   at a terminal (`NoTerminalError`). Nothing carries a password but the
   terminal. A leaf (`TestLeaf`).
-
-**Configuration.** Settings come from `tucats/gopackages`' `app-cli/settings`
+- `internal/browsertest` — a real browser at the web terminal (Phase 182):
+  `Browser` (`Open`, `Key` by termscript's key names, `Type`, `Paste`,
+  `Resize`, `Evaluate`, `Screenshot`, `Errors`, `Close`); headless Chrome
+  over CDP (`cdp.go`, over `internal/websocket`'s client; `chrome.go`:
+  `GOVAX_CHROME` or the usual paths, a scratch profile) and Safari over
+  W3C WebDriver (`safari.go`, `GOVAX_BROWSER=safari`; one session at a
+  time). `ForTest` skips without the browser (`GOVAX_BROWSER=none` skips
+  every browser test). A test harness: no package of govax imports it
+  (`TestNotInGovax`), so it may import `net/http` (webline's
+  `TestOnlyImporter` allows it). `tools/look` (`go run ./tools/look
+  [SCRIPT]`) runs a session at a fresh govax in the browser and leaves
+  numbered screenshots and screen pictures in a directory: read the PNGs
+  to see the page as a person does (tools/README.md; doc.go). Settings come from `tucats/gopackages`' `app-cli/settings`
 (`vax.hardware.clock`, `vax.quantum`, `vax.default.volume.*`, `vax.sysgen.*`,
 `vax.library`, ...). Every key read must be in `cmd/govax/audit.go`'s
 `configKeys`, with its kind (and a validator where the reader parses the

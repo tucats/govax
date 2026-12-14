@@ -968,7 +968,7 @@ Global options precede the subcommand or command.
 | `--system-device DEV` | Mount the system volume on device `DEV` (by default, `DUA0`). |
 | `--user NAME`, `-u` | Log process 1 in to the account `NAME` instead of SYSTEM ([Accounts and logging in](#accounts-and-logging-in)). govax doesn't ask for the account's password. With `--multiuser`, the account must be authorized SYSPRV or SETPRV. |
 | `--multiuser [ADDRESS:]PORT` | Run a multiuser system instead of a console. `PORT` is the TCP port where users will connect, and `0` runs the system with the console alone. See [A multiuser system](#a-multiuser-system). The `vax.multiuser.port` configuration key can supply the port (see [A server profile](#a-server-profile)). |
-| `--webserver [ADDRESS:]PORT` | Serve a web terminal at `PORT`, for users to log in from a browser, in a multiuser system: with `--multiuser` (at another port), or alone, for a system with no SSH listener. Not finished: its page has no terminal yet. See [The web server](#the-web-server). The `vax.web.port` and `vax.web.address` configuration keys can supply the port and the address. |
+| `--webserver [ADDRESS:]PORT` | Serve a web terminal at `PORT`, for users to log in from a browser, in a multiuser system: with `--multiuser` (at another port), or alone, for a system with no SSH listener. Not finished: its page is a first, plain terminal. See [The web server](#the-web-server). The `vax.web.port` and `vax.web.address` configuration keys can supply the port and the address. |
 | `--headless` | With `--multiuser`, run the system with no console session, for a server started in the background. See [A system with no console](#a-system-with-no-console). The `vax.multiuser.headless` configuration key can supply it, and `--headless=false` overrides the key. |
 | `--script FILE` | Run the terminal script `FILE` at the console: govax boots as usual, but the console is a virtual VT100 that the script types at, and everything the console is sent is written to a capture. govax exits with status 0 if every wait and check in the script was met, and 1 otherwise. `--script` can't be used with `--multiuser` or with a command. See [Terminal scripts](#14-terminal-scripts). |
 | `--script-output FILE` | With `--script`, write the capture to `FILE`. By default it is the script's name with the type `.out`. |
@@ -1502,10 +1502,11 @@ govax: vax.multiuser.port is 2222: --multiuser needs a terminal: standard input 
 
 #### The web server
 
-> **Not finished.** The web server starts, and a terminal connection
-> gets VMS's login dialog and a session, as below, but its page has no
-> terminal yet: until the release that adds it, only a program that
-> speaks the web terminal's WebSocket can log in.
+> **Not finished.** The web server starts, and a browser gets VMS's
+> login dialog and a session, as below, at a first, plain terminal: its
+> screen is text without bold, underline, or reverse video, and its
+> keyboard is not yet the VT100's whole keyboard (no on-screen keypad,
+> no paste). Later releases finish it.
 
 `--webserver [ADDRESS:]PORT` starts a web server in a multiuser system,
 where users will log in from a browser, at a terminal whose screen

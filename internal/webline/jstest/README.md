@@ -8,7 +8,9 @@ DEC's *VT100 User Guide* (EK-VT100-UG, chapter 3), in
 keeps what a VT100 would show (characters, renditions, line sizes, the
 cursor, the modes), answers the host's questions, and turns a key's name
 into the bytes the key sends. It touches no web page, so node runs it in
-tests; the page that draws it comes in a later phase.
+tests. The page that draws it (`static/index.html`, `main.js`,
+`keyboard.js`, `connection.js`) began in Phase 182; `keyboard.test.js`
+here tests its keyboard's decoding.
 
 This directory holds its tests. (This README isn't beside the core
 because everything under `static/` is served to browsers.)
