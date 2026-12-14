@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // testProbe is a probe file holding every kind of line.
@@ -194,5 +195,226 @@ func TestLoadProbeErrors(t *testing.T) {
 		LoadOptions{Include: noHostFiles, ReadFile: read})
 	if !errors.As(err, &se) || se.Line != 1 || !strings.Contains(se.Reason, "p.script") {
 		t.Errorf("the default script: %v", err)
+	}
+}
+
+// labConnection is a connection with a container exchange: a host
+// program that logs in itself, its exchange given to its command.
+const labConnection = `CONNECTION lab
+    TRANSPORT COMMAND "vax vax.ini <$EXCHANGE>"
+    LOGGED IN
+    ACCOUNT SYSTEM
+    EXCHANGE CONTAINER "dua1"
+    CONNECT
+        WAIT "$ "
+    END CONNECT
+    DISCONNECT
+        TYPE "LOGOUT"
+    END DISCONNECT
+END CONNECTION
+`
+
+// loadLab loads a probe with the lab connection, the exchange at the
+// path given, and its scripts from files.
+func loadLab(probe, exchange string, files map[string]string) (*LoadedProbe, error) {
+	return LoadProbe(ProbeFile{Name: "lab/lab.probe", Src: probe}, LoadOptions{
+		Connection: &ConnectionFile{Name: "lab.connection", Src: labConnection},
+		Include:    noHostFiles,
+		ReadFile:   probeFiles(files),
+		Exchange:   exchange,
+	})
+}
+
+// TestProbeSteps: probe in mounts the exchange and makes the probe's
+// directory the default; probe out dismounts it; both are labelled with
+// the probe file's name, and <$EXCHANGE> is the run's volume, quoted for
+// the shell in TRANSPORT COMMAND.
+func TestProbeSteps(t *testing.T) {
+	t.Parallel()
+
+	lp, err := loadLab("PROBE lab\n  SEND \"a.com\"\nEND PROBE\n", "/x/it's.dsk",
+		map[string]string{"lab.script": "TYPE \"<$EXCHANGE>\"\n"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	c := lp.Connection
+	if c.Exchange != ExchangeContainer || c.ExchangeDevice != "DUA1:" || c.ExchangeBlocks != 0 ||
+		c.Command != `vax vax.ini '/x/it'\''s.dsk'` {
+		t.Errorf("the connection: %+v", c)
+	}
+
+	if got := lp.Scripts[0].Statements[0].Text; got != `TYPE "/x/it's.dsk"` {
+		t.Errorf("the script's <$EXCHANGE>: %s", got)
+	}
+
+	shown := func(sts []*Statement) []string {
+		var out []string
+		for _, st := range sts {
+			out = append(out, st.Label+" "+st.Text)
+		}
+
+		return out
+	}
+
+	in := shown(lp.In)
+	for _, want := range []string{
+		`lab.probe:1 LOGIN SYSTEM`,
+		`lab.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/x/it's.dsk"`,
+		`lab.probe:2.4 TYPE "MOUNT/SYSTEM DUA1: PROBES"`,
+		`lab.probe:3 PROBE_DIRECTORY "DUA1:[LAB]"`,
+		`lab.probe:3.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[LAB]"`,
+		`lab.probe:3.3 TYPE "SET DEFAULT PROBE_DIR"`,
+	} {
+		if !slices.Contains(in, want) {
+			t.Errorf("probe in has no %q:\n%s", want, strings.Join(in, "\n"))
+		}
+	}
+
+	out := shown(lp.Out)
+	for _, want := range []string{
+		`lab.probe:1 LOGIN SYSTEM`,
+		`lab.probe:2 EXCHANGE_DISMOUNT "DUA1:"`,
+		`lab.probe:2.5 TYPE "DISMOUNT DUA1:"`,
+	} {
+		if !slices.Contains(out, want) {
+			t.Errorf("probe out has no %q:\n%s", want, strings.Join(out, "\n"))
+		}
+	}
+
+	for _, st := range append(slices.Clone(lp.In), lp.Out...) {
+		if st.Source != "lab/lab.probe" {
+			t.Errorf("%s: Source %q", st.Label, st.Source)
+		}
+	}
+
+	// No exchange: TRANSPORT COMMAND has nothing where <$EXCHANGE> was.
+	lp, err = loadLab("PROBE lab\nEND PROBE\n", "", map[string]string{"lab.script": "TYPE \"X\"\n"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if lp.Connection.Command != "vax vax.ini " {
+		t.Errorf("the command with no exchange: %q", lp.Connection.Command)
+	}
+}
+
+// TestProbeStepsErrors: a probe with files and no exchange, a BINARY file
+// over a typed one, a typed one (not there yet), an account the
+// connection doesn't name, and a connection replacing only some of
+// probe.inc's procedures, each an error of the probe file's.
+func TestProbeStepsErrors(t *testing.T) {
+	t.Parallel()
+
+	typed := strings.Replace(labConnection, `EXCHANGE CONTAINER "dua1"`, "EXCHANGE TYPED", 1)
+	none := strings.Replace(labConnection, `    EXCHANGE CONTAINER "dua1"`+"\n", "", 1)
+	partial := "PROCEDURE EXCHANGE_MOUNT d l c\n    TYPE \"M\"\nEND PROCEDURE\n" + labConnection
+
+	cases := []struct {
+		name, conn, probe string
+		line              int
+		reason            string
+	}{
+		{"no exchange", none, "! x\nPROBE lab\n  FETCH \"A.LIS\" AS \"a.lis\"\nEND PROBE\n", 2,
+			"the probe sends or fetches files, and the connection lab has no exchange (an EXCHANGE line) to move them"},
+		{"binary typed", typed, "PROBE lab\n  SEND \"a.com\"\n  FETCH \"A.EXE\" AS \"a.exe\" BINARY\nEND PROBE\n", 3,
+			"a BINARY file travels in a container exchange, and the connection lab's is typed"},
+		{"typed", typed, "PROBE lab\n  SEND \"a.com\"\nEND PROBE\n", 1, "the typed exchange isn't there yet"},
+		{"account", labConnection, "PROBE lab\n  ACCOUNT TESTER\nEND PROBE\n", 1, "the probe's own steps: "},
+		{"partial", partial, "PROBE lab\nEND PROBE\n", 1,
+			"EXCHANGE_MOUNT is defined at line 1 of lab.connection, but not PROBE_DIRECTORY and EXCHANGE_DISMOUNT"},
+	}
+
+	for _, c := range cases {
+		_, err := LoadProbe(ProbeFile{Name: "lab.probe", Src: c.probe}, LoadOptions{
+			Connection: &ConnectionFile{Name: "lab.connection", Src: c.conn},
+			Include:    noHostFiles,
+			ReadFile:   probeFiles(map[string]string{"lab.script": "TYPE \"X\"\n"}),
+		})
+
+		var se *SyntaxError
+		if !errors.As(err, &se) || se.Script != "lab.probe" || se.Line != c.line || !strings.Contains(se.Reason, c.reason) {
+			t.Errorf("%s: %v (%+v), want line %d with %q", c.name, err, se, c.line, c.reason)
+		}
+	}
+}
+
+// TestProbeRun: CONNECT, probe in, each script with its CLEANUP, probe
+// out, and DISCONNECT, in that order; the cases are both scripts'. Then a
+// MOUNT that fails: no script runs, and probe out still does.
+func TestProbeRun(t *testing.T) {
+	t.Parallel()
+
+	lp, err := loadLab("PROBE lab\n  SCRIPT \"one.script\"\n  SCRIPT \"two.script\"\nEND PROBE\n", "/x/run.dsk", map[string]string{
+		"one.script": "CASE A01\n    TYPE \"ONE\"\nEND CASE\n",
+		"two.script": "CASE B01\n    TYPE \"TWO\"\nEND CASE\nCLEANUP\n    TYPE \"TIDY\"\nEND CLEANUP\n",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const prompt = "\r\x00$ "
+
+	f := newFake("$ ", true,
+		cue{on: "PROBES\r", send: "%MOUNT-I-MOUNTED, PROBES mounted on _DUA1:\r\n" + prompt, waiting: true},
+		cue{on: "[LAB]\r", send: prompt, waiting: true},
+		cue{on: "PROBE_DIR\r", send: prompt, waiting: true},
+		cue{on: "ONE\r", send: prompt, waiting: true},
+		cue{on: "TWO\r", send: prompt, waiting: true},
+		cue{on: "TIDY\r", send: prompt, waiting: true},
+		cue{on: "SYS$LOGIN\r", send: prompt, waiting: true},
+		cue{on: "PROBE_DIR\r", send: prompt, waiting: true},
+		cue{on: "DUA1:\r", send: prompt, waiting: true},
+		cue{on: "LOGOUT\r", send: "logged out\r\n", end: true})
+
+	sess := NewSession(f, Options{Name: "lab.probe"})
+	sess.SetTimeout(5 * time.Second)
+
+	res := lp.Run(sess)
+
+	want := "MOUNT/SYSTEM DUA1: PROBES\rDEFINE/SYSTEM PROBE_DIR DUA1:[LAB]\rSET DEFAULT PROBE_DIR\rONE\rTWO\rTIDY\r" +
+		"SET DEFAULT SYS$LOGIN\rDEASSIGN/SYSTEM PROBE_DIR\rDISMOUNT DUA1:\rLOGOUT\r"
+	if got := f.typed(); got != want {
+		t.Errorf("typed %q,\n want %q", got, want)
+	}
+
+	if len(res.Failures) != 0 || len(res.Cases) != 2 || res.Cases[0].Case.ID != "A01" || res.Cases[1].Case.ID != "B01" ||
+		res.Cases[0].Outcome != Passed || res.Cases[1].Outcome != Passed {
+		t.Errorf("the result: failures %+v, cases %+v", res.Failures, res.Cases)
+	}
+
+	for _, note := range []string{"# probe lab.probe started\n", "# script one.script started\n", "# script two.script started\n",
+		"# lab.probe:2.4 TYPE \"MOUNT/SYSTEM DUA1: PROBES\"\n"} {
+		if !strings.Contains(res.Capture, note) {
+			t.Errorf("the capture has no %q:\n%s", note, res.Capture)
+		}
+	}
+
+	// MOUNT fails: probe in stops there, no script runs, probe out does.
+	f = newFake("$ ", true,
+		cue{on: "PROBES\r", send: "%MOUNT-F-NOSUCHDEV, no such device\r\n" + prompt, waiting: true},
+		cue{on: "SYS$LOGIN\r", send: prompt, waiting: true},
+		cue{on: "PROBE_DIR\r", send: "%SYSTEM-F-NOLOGNAM, no logical name match\r\n" + prompt, waiting: true},
+		cue{on: "LOGOUT\r", send: "logged out\r\n", end: true})
+
+	sess = NewSession(f, Options{Name: "lab.probe"})
+	sess.SetTimeout(5 * time.Second)
+
+	res = lp.Run(sess)
+
+	if got, want := f.typed(), "MOUNT/SYSTEM DUA1: PROBES\rSET DEFAULT SYS$LOGIN\rDEASSIGN/SYSTEM PROBE_DIR\rLOGOUT\r"; got != want {
+		t.Errorf("after a failed MOUNT, typed %q, want %q", got, want)
+	}
+
+	if len(res.Failures) != 2 || res.Failures[0].Reason != "the exchange volume can't be mounted on DUA1:" ||
+		res.Failures[1].Reason != "PROBE_DIR can't be deassigned" || res.Cases[0].Outcome != NotRun {
+		t.Errorf("the failures: %+v, cases %+v", res.Failures, res.Cases)
+	}
+
+	for _, note := range []string{"# the probe's steps before its scripts failed, so its scripts don't run\n",
+		"# the probe's steps after its scripts failed\n"} {
+		if !strings.Contains(res.Capture, note) {
+			t.Errorf("the capture has no %q:\n%s", note, res.Capture)
+		}
 	}
 }

@@ -207,12 +207,21 @@ func checkLibrary(params []string, hostOut io.Writer) error {
 		c := sc.Connection
 		transport := "TRANSPORT " + c.Transport
 		if c.Transport == termscript.TransportCommand {
-			transport += ` "` + strings.ReplaceAll(c.Command, `"`, `""`) + `"`
+			transport += ` "` + strings.ReplaceAll(c.Written, `"`, `""`) + `"`
+		}
+
+		switch c.Exchange {
+		case termscript.ExchangeContainer:
+			transport += `, TARGET ` + c.Target + `, EXCHANGE CONTAINER "` + c.ExchangeDevice + `"`
+		case termscript.ExchangeTyped:
+			transport += ", TARGET " + c.Target + ", EXCHANGE TYPED"
+		default:
+			transport += ", TARGET " + c.Target
 		}
 
 		fmt.Fprintln(hostOut)
 		fmt.Fprintln(hostOut, firstComment(cf.Src))
-		fmt.Fprintf(hostOut, "    %s, TARGET %s\n", transport, c.Target)
+		fmt.Fprintf(hostOut, "    %s\n", transport)
 	}
 
 	return nil

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/tucats/gopackages/app-cli/cli"
+	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/termscript"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -88,15 +89,15 @@ func runProbes(params []string, hostOut io.Writer) error {
 		return errors.New("probe: --expand is for --check")
 	}
 
-	cf, err := findConnection(connectionName(probeOptions.connection))
+	cf, conn, err := loadConnection(connectionName(probeOptions.connection))
 	if err != nil {
-		return scriptFailure(err)
+		return err
 	}
 
 	probes := make([]*termscript.LoadedProbe, 0, len(params))
 
 	for _, param := range params {
-		lp, err := loadProbe(param, cf)
+		lp, err := loadProbe(param, cf, conn)
 		if err != nil {
 			return err
 		}
@@ -145,14 +146,21 @@ func findProbeFile(param string) (string, error) {
 		rms.QuoteHost(param), strings.Join(names, ", "))
 }
 
-// loadProbe finds and loads one probe with the run's connection, its
-// paths from the probe file's directory. An error is shown, as PROBESYNTAX
-// for one in the probe file, SCRIPTSYNTAX or SCRIPTREQ for one in a
-// script or the connection.
-func loadProbe(param string, cf *termscript.ConnectionFile) (*termscript.LoadedProbe, error) {
+// loadProbe finds and loads one probe with the run's connection, conn
+// being it loaded alone, its paths from the probe file's directory, its
+// <$EXCHANGE> the exchange volume a run would build when the connection's
+// exchange is a container. An error is shown, as PROBESYNTAX for one in
+// the probe file, SCRIPTSYNTAX or SCRIPTREQ for one in a script or the
+// connection.
+func loadProbe(param string, cf *termscript.ConnectionFile, conn *termscript.Connection) (*termscript.LoadedProbe, error) {
 	name, err := findProbeFile(param)
 	if err != nil {
 		return nil, scriptFailure(err)
+	}
+
+	volume := ""
+	if conn.Exchange == termscript.ExchangeContainer {
+		volume = exchangePath(strings.TrimSuffix(filepath.Base(name), termscript.ProbeSuffix))
 	}
 
 	src, err := os.ReadFile(name)
@@ -164,6 +172,7 @@ func loadProbe(param string, cf *termscript.ConnectionFile) (*termscript.LoadedP
 		Columns:    scriptTerminalWidth,
 		Connection: cf,
 		Console:    loginAccount(),
+		Exchange:   volume,
 	})
 	if err == nil {
 		return lp, nil
@@ -207,6 +216,8 @@ func checkProbe(lp *termscript.LoadedProbe, hostOut io.Writer) {
 		}
 	}
 
+	statements += len(lp.In) + len(lp.Out)
+
 	if c := lp.Connection; c != nil {
 		statements += len(c.Connect) + len(c.Disconnect)
 	}
@@ -216,14 +227,17 @@ func checkProbe(lp *termscript.LoadedProbe, hostOut io.Writer) {
 }
 
 // probeExpansion is every statement a probe's run can type, in order: the
-// connection's CONNECT, each script's statements, labelled with its
-// file's name ("exit175.script:12.3"), and the connection's DISCONNECT.
+// connection's CONNECT, probe in, each script's statements, labelled with
+// its file's name ("exit175.script:12.3"), probe out, and the
+// connection's DISCONNECT.
 func probeExpansion(lp *termscript.LoadedProbe) []*termscript.Statement {
 	var sts []*termscript.Statement
 
 	if c := lp.Connection; c != nil {
 		sts = append(sts, c.Connect...)
 	}
+
+	sts = append(sts, lp.In...)
 
 	for _, sc := range lp.Scripts {
 		file := filepath.Base(sc.Name)
@@ -235,9 +249,29 @@ func probeExpansion(lp *termscript.LoadedProbe) []*termscript.Statement {
 		}
 	}
 
+	sts = append(sts, lp.Out...)
+
 	if c := lp.Connection; c != nil {
 		sts = append(sts, c.Disconnect...)
 	}
 
 	return sts
+}
+
+// exchangeDir is the directory of the root that holds a run's exchange
+// volumes.
+const exchangeDir = "exchange"
+
+// exchangePath is the host path of the exchange volume a run of the
+// probe named builds: NAME.dsk in the root's exchange directory.
+func exchangePath(name string) string {
+	root := rootOverride
+
+	if root == "" {
+		if dir, err := profileDirectory(); err == nil {
+			root, _ = rootPath(settings.Get(rootKey), dir, settings.ProfileName)
+		}
+	}
+
+	return filepath.Join(root, exchangeDir, strings.ToLower(name)+".dsk")
 }

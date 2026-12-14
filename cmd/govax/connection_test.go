@@ -325,10 +325,10 @@ func TestScriptConnection_check(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		first("simh") + "    TRANSPORT COMMAND \"/path/to/vax /path/to/vax.ini\", TARGET VMS\n",
-		first("manual") + "    TRANSPORT COMMAND \"exec \"\"${SHELL:-/bin/sh}\"\"\", TARGET VMS\n",
-		first("govax") + "    TRANSPORT GOVAX, TARGET GOVAX\n",
-		first("telnet") + "    TRANSPORT COMMAND \"telnet vax.example.com\", TARGET VMS\n",
+		first("simh") + "    TRANSPORT COMMAND \"/path/to/vax /path/to/vax.ini <$EXCHANGE>\", TARGET VMS, EXCHANGE CONTAINER \"DUA1:\"\n",
+		first("manual") + "    TRANSPORT COMMAND \"exec \"\"${SHELL:-/bin/sh}\"\"\", TARGET VMS, EXCHANGE CONTAINER \"DUA1:\"\n",
+		first("govax") + "    TRANSPORT GOVAX, TARGET GOVAX, EXCHANGE CONTAINER \"DUA1:\"\n",
+		first("telnet") + "    TRANSPORT COMMAND \"telnet vax.example.com\", TARGET VMS, EXCHANGE TYPED\n",
 	} {
 		if !strings.Contains(buf.String(), want) {
 			t.Errorf("--library lacks %q:\n%s", want, buf.String())

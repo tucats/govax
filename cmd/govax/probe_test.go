@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -12,9 +14,11 @@ import (
 // probes.md, subtask 4).
 
 // probeConnection is a connection file for the tests: a host program,
-// with a CONNECT and a DISCONNECT of a statement each.
+// with a container exchange and a CONNECT and a DISCONNECT of a statement
+// each.
 const probeConnection = `CONNECTION lab
-    TRANSPORT COMMAND "playvax"
+    TRANSPORT COMMAND "playvax <$EXCHANGE>"
+    EXCHANGE CONTAINER "DUA1:"
     CONNECT
         WAIT "Username: "
     END CONNECT
@@ -86,20 +90,40 @@ func TestProbeCheck(t *testing.T) {
 	}
 
 	got := buf.String()
-	for _, want := range []string{
-		"lab.connection:4  WAIT \"Username: \"\n",
-		"demo.script:1     TYPE \"SHOW TIME\"\n",
-		"more.script:2     TYPE \"SHOW DEFAULT\"\n",
-		"lab.connection:7  TYPE \"LOGOUT\"\n",
-		"%GOVAX-I-PROBECHECKED, probe " + filepath.Join(dir, "demo.probe") + " checked, 2 scripts, 4 statements, 0 warnings\n",
-	} {
-		if !strings.Contains(got, want) {
-			t.Errorf("no %q in\n%s", want, got)
+
+	// The statements, each a label and its text, in this order among the
+	// others.
+	var shown []string
+	for line := range strings.SplitSeq(got, "\n") {
+		if label, text, ok := strings.Cut(line, "  "); ok {
+			shown = append(shown, label+" "+strings.TrimSpace(text))
 		}
 	}
 
-	if strings.Index(got, "Username") > strings.Index(got, "SHOW TIME") || strings.Index(got, "SHOW DEFAULT") > strings.Index(got, "LOGOUT") {
-		t.Errorf("the statements out of order:\n%s", got)
+	at := 0
+	for _, want := range []string{
+		`lab.connection:5 WAIT "Username: "`,
+		`demo.probe:1 LOGIN SYSTEM`,
+		`demo.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "` + filepath.Join(rootOverride, "exchange", "demo.dsk") + `"`,
+		`demo.probe:3 PROBE_DIRECTORY "DUA1:[DEMO]"`,
+		`demo.script:1 TYPE "SHOW TIME"`,
+		`more.script:2 TYPE "SHOW DEFAULT"`,
+		`demo.probe:2 EXCHANGE_DISMOUNT "DUA1:"`,
+		`lab.connection:8 TYPE "LOGOUT"`,
+	} {
+		i := slices.Index(shown[at:], want)
+		if i < 0 {
+			t.Errorf("no %q after %d in\n%s", want, at, strings.Join(shown, "\n"))
+
+			continue
+		}
+
+		at += i + 1
+	}
+
+	if want := "%GOVAX-I-PROBECHECKED, probe " + filepath.Join(dir, "demo.probe") + " checked, 2 scripts, " +
+		strconv.Itoa(len(shown)) + " statements, 0 warnings\n"; !strings.HasSuffix(got, want) {
+		t.Errorf("got\n%s\nwant it to end %q", got, want)
 	}
 }
 

@@ -12,6 +12,10 @@
 ! account, ends the connection. DISCONNECT goes back to DCL's prompt
 ! and logs out, and telnet ends when the VAX closes the connection.
 ! The VAX keeps running.
+!
+! A probe's files ("govax probe") travel typed: each file sent is typed
+! into CREATE, and each one fetched is typed back, so a probe through
+! telnet carries text files only.
 INCLUDE "dcl.inc"
 
 CONNECTION telnet
@@ -21,6 +25,8 @@ CONNECTION telnet
 
     ! Ctrl/] is telnet's escape to its own prompt.
     FORBID KEY CTRL/]
+
+    EXCHANGE TYPED
 
     CONNECT
         WAIT "Username: " TIMEOUT 60

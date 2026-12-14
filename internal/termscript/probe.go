@@ -1,6 +1,7 @@
 package termscript
 
 import (
+	"errors"
 	"fmt"
 	"path"
 	"slices"
@@ -162,6 +163,10 @@ func readProbe(pf ProbeFile, block []srcLine) (*Probe, error) {
 	head, _, _ := lexLine(block[0].text)
 	if len(head) != 2 || head[1].string || !isConnectionName(head[1].text) {
 		return nil, errAt(block[0], "PROBE is written PROBE name, the name letters, digits, _, $, and -")
+	}
+
+	if len(head[1].text) > 39 {
+		return nil, errAt(block[0], "a probe's name is its directory's at VMS too, and has at most 39 characters")
 	}
 
 	p := &Probe{Name: head[1].text, File: pf.Name}
@@ -346,20 +351,64 @@ func isVMSFileName(s string, wild bool) bool {
 func toSlash(p string) string { return strings.ReplaceAll(p, `\`, "/") }
 
 // A LoadedProbe is a probe file loaded with its scripts and the run's
-// connection: each script as ParseWith loads it, in order.
+// connection: each script as ParseWith loads it, in order, and the
+// probe's own steps around them (Decision 2).
 type LoadedProbe struct {
 	Probe   *Probe
 	Scripts []*Script
 
 	// Connection is the run's connection, nil for none: its CONNECT
-	// runs before the first script, its DISCONNECT after the last.
+	// runs before probe in, its DISCONNECT after probe out.
 	Connection *Connection
+
+	// In and Out are the probe's own steps, labelled with the probe
+	// file's name ("exit175.probe:2"): In logs in as the probe's account
+	// and makes the exchange the scripts' default directory, before the
+	// first script; Out logs in as that account again and puts the
+	// exchange away, however the scripts ended. Out is empty when the
+	// run has no exchange.
+	In, Out []*Statement
+
+	passwords []string
+}
+
+// Passwords are the accounts whose passwords the probe's run types, each
+// once: its connection's, its steps', and its scripts'.
+func (lp *LoadedProbe) Passwords() []string { return slices.Clone(lp.passwords) }
+
+// ExchangeLabel is the volume label of a container exchange: the volume
+// govax builds and the label VMS mounts it by.
+const ExchangeLabel = "PROBES"
+
+// The procedures probe.inc defines, which a probe's steps call
+// (library/probe.inc).
+const (
+	probeInc         = "probe.inc"
+	exchangeMount    = "EXCHANGE_MOUNT"
+	exchangeDismount = "EXCHANGE_DISMOUNT"
+	probeDirectory   = "PROBE_DIRECTORY"
+)
+
+// probeProcedures are probe.inc's procedures, in the order its file
+// defines them.
+var probeProcedures = []string{exchangeMount, probeDirectory, exchangeDismount}
+
+// probeSteps are a probe's steps as text for the expander: probe in and
+// probe out, each as lines of the script language, read as a
+// connection's CONNECT and DISCONNECT are, their labels and Source the
+// probe file's.
+type probeSteps struct {
+	file    string // the probe file's name
+	line    int    // its PROBE line, where an error in a step is reported
+	in, out []srcLine
 }
 
 // LoadProbe loads a probe file, then each of its scripts, read by opts'
 // ReadFile from the probe's directory, with opts (the run's connection,
-// its target, its console). Every error is a SyntaxError (or a
-// RequirementError) naming the file it was found in.
+// its target, its console, its exchange), then the probe's own steps
+// (Decision 2). Every error is a SyntaxError (or a RequirementError)
+// naming the file it was found in; one in the steps, or a probe that
+// needs an exchange the connection hasn't got, is the probe file's.
 func LoadProbe(pf ProbeFile, opts LoadOptions) (*LoadedProbe, error) {
 	p, err := ParseProbe(pf)
 	if err != nil {
@@ -394,7 +443,291 @@ func LoadProbe(pf ProbeFile, opts LoadOptions) (*LoadedProbe, error) {
 		}
 	}
 
+	steps, err := probeText(pf, p, lp.Connection)
+	if err != nil {
+		return nil, err
+	}
+
+	// The steps are loaded as a script of nothing would be, with the
+	// connection, so that its procedures (a probe.inc of its own) are
+	// theirs.
+	o := opts
+	o.ReadFile, o.probe = read, steps
+
+	sc, err := ParseWith(pf.Name, "", o)
+	if err != nil {
+		return nil, err
+	}
+
+	lp.In, lp.Out = sc.probeIn, sc.probeOut
+
+	lists := [][]*Statement{lp.In}
+	if c := lp.Connection; c != nil {
+		lists = [][]*Statement{c.Connect, lp.In}
+	}
+
+	for _, s := range lp.Scripts {
+		lists = append(lists, s.Statements)
+	}
+
+	lists = append(lists, lp.Out)
+	if c := lp.Connection; c != nil {
+		lists = append(lists, c.Disconnect)
+	}
+
+	lp.passwords = passwordAccounts(lists...)
+
 	return lp, nil
+}
+
+// probeText writes a probe's steps for its connection's exchange:
+//
+//	LOGIN SYSTEM                                         (probe in)
+//	EXCHANGE_MOUNT "DUA1:" "PROBES" "<$EXCHANGE>"
+//	PROBE_DIRECTORY "DUA1:[EXIT175]"
+//
+//	LOGIN SYSTEM                                         (probe out)
+//	EXCHANGE_DISMOUNT "DUA1:"
+//
+// With no exchange, probe in is the LOGIN alone and probe out nothing; a
+// probe that sends or fetches a file then can't run. A BINARY file
+// can't travel by a typed exchange.
+func probeText(pf ProbeFile, p *Probe, c *Connection) (*probeSteps, error) {
+	at := probeLine(pf)
+	fail := func(line int, format string, args ...any) error {
+		return &SyntaxError{Script: pf.Name, Line: line, Reason: fmt.Sprintf(format, args...)}
+	}
+
+	exchange, conn := "", "the run"
+	if c != nil {
+		exchange, conn = c.Exchange, "the connection "+c.Name
+	}
+
+	files := len(p.Sends) > 0 || len(p.Fetches) > 0
+
+	switch {
+	case exchange == "" && files:
+		return nil, fail(at, "the probe sends or fetches files, and %s has no exchange (an EXCHANGE line) to move them", conn)
+
+	case exchange == ExchangeTyped && p.NeedsContainer():
+		line := at
+
+		for _, s := range p.Sends {
+			if s.Binary {
+				line = s.Line
+
+				break
+			}
+		}
+
+		for _, f := range p.Fetches {
+			if f.Binary && (line == at || f.Line < line) {
+				line = f.Line
+			}
+		}
+
+		return nil, fail(line, "a BINARY file travels in a container exchange, and %s's is typed", conn)
+
+	case exchange == ExchangeTyped:
+		return nil, fail(at, "the typed exchange isn't there yet: %s's EXCHANGE TYPED can't move a probe's files", conn)
+	}
+
+	in := []string{"LOGIN " + p.Account}
+
+	var out []string
+
+	if exchange == ExchangeContainer {
+		dir := c.ExchangeDevice + "[" + strings.ToUpper(p.Name) + "]"
+
+		in = append(in,
+			fmt.Sprintf("%s %s %s \"<$EXCHANGE>\"", exchangeMount, quote(c.ExchangeDevice), quote(ExchangeLabel)),
+			fmt.Sprintf("%s %s", probeDirectory, quote(dir)))
+		out = []string{"LOGIN " + p.Account, fmt.Sprintf("%s %s", exchangeDismount, quote(c.ExchangeDevice))}
+	}
+
+	prefix := path.Base(toSlash(pf.Name)) + ":"
+
+	lines := func(text []string) []srcLine {
+		out := make([]srcLine, len(text))
+		for i, t := range text {
+			out[i] = srcLine{file: pf.Name, line: i + 1, text: t, conn: prefix}
+		}
+
+		return out
+	}
+
+	return &probeSteps{file: pf.Name, line: at, in: lines(in), out: lines(out)}, nil
+}
+
+// probeLine is the line of a probe file's PROBE.
+func probeLine(pf ProbeFile) int {
+	for _, ln := range splitLines(pf.Name, pf.Src) {
+		if toks, _, _ := lexLine(ln.text); firstWord(toks) == "PROBE" {
+			return ln.line
+		}
+	}
+
+	return 1
+}
+
+// expandProbe expands one of a probe's steps as a connection's block is
+// expanded, probe.inc's procedures defined first unless the connection
+// or the script defines them. An error in a step is the probe file's, at
+// its PROBE line, since the step's lines are govax's, not the file's.
+func (x *expander) expandProbe(steps *probeSteps, lines []srcLine) ([]*Statement, error) {
+	if len(lines) == 0 {
+		return nil, nil
+	}
+
+	if err := x.loadProbeInc(lines[0]); err != nil {
+		return nil, err
+	}
+
+	saved := x.out
+	x.out = nil
+	x.inConn = steps.file
+
+	err := x.expandLines(lines, nil, nil)
+
+	list := x.out
+	x.out = saved
+	x.inConn = ""
+
+	var le *loadError
+	if errors.As(err, &le) && le.file == steps.file {
+		le.line = steps.line
+		le.reason = "the probe's own steps: " + le.reason
+	}
+
+	return list, err
+}
+
+// loadProbeInc makes probe.inc's procedures defined: by the connection or
+// the script, all of them, or else by the library's probe.inc.
+func (x *expander) loadProbeInc(ln srcLine) error {
+	var have, missing []string
+
+	for _, name := range probeProcedures {
+		if x.procs[name] != nil {
+			have = append(have, name)
+		} else {
+			missing = append(missing, name)
+		}
+	}
+
+	switch {
+	case len(missing) == 0:
+		return nil
+	case len(have) > 0:
+		p := x.procs[have[0]]
+
+		return errAt(ln, "%s is defined at line %d of %s, but not %s: a connection or a script that replaces %s's procedures defines all of them",
+			p.name, p.line, p.file, andWords(missing), probeInc)
+	}
+
+	file := libraryPrefix + probeInc
+	if x.included[file] {
+		return nil
+	}
+
+	src, ok := LibraryFile(probeInc)
+	if !ok {
+		return errAt(ln, "govax's library has no %s", probeInc)
+	}
+
+	x.included[file] = true
+
+	_, err := x.collect(file, src, true)
+
+	return err
+}
+
+// Run carries out the probe on s, as Script.Run carries out a script,
+// and returns the result: the connection's CONNECT, probe in, each script
+// in turn (its CLEANUP after it), probe out, and the connection's
+// DISCONNECT (Decision 2). The session's cases are every script's, in
+// order.
+//
+// A failure in CONNECT ends the run, as it ends a script's. A failure in
+// probe in means no script runs. A script ends as it would alone, and
+// the next one runs unless the operator stopped the run or the session
+// ended. Probe out runs however the scripts ended, as CLEANUP does, so
+// that what a failed probe made still comes back; like CLEANUP and
+// DISCONNECT it runs under Options.Abort. The settings a script makes
+// (SET KEYDELAY, SET TIMEOUT, ...) hold for the scripts after it, as
+// they would for its own later statements.
+func (lp *LoadedProbe) Run(s *Session) *Result {
+	if s.opts.Name == "" {
+		s.opts.Name = lp.Probe.File
+	}
+
+	bases := make([]int, len(lp.Scripts))
+	s.cases = nil
+
+	for i, sc := range lp.Scripts {
+		bases[i] = len(s.cases)
+
+		for _, sp := range sc.cases {
+			s.cases = append(s.cases, CaseResult{Case: sp.c, Outcome: NotRun})
+		}
+	}
+
+	s.event("probe " + s.opts.Name + " started")
+
+	s.connection = lp.Connection
+
+	started := s.connect()
+	if started {
+		if len(lp.Scripts) > 0 {
+			s.loggedIn = lp.Scripts[0].loggedIn
+		}
+
+		switch {
+		case runList(s, lp.In) == goOn:
+			lp.runScripts(s, bases)
+		case !s.stopped && !s.term.Ended() && s.ctx.Err() == nil:
+			s.event("the probe's steps before its scripts failed, so its scripts don't run")
+		}
+	}
+
+	s.ctx = s.abortContext()
+	s.watches, s.pending, s.tripped = nil, nil, nil
+
+	if started && len(lp.Out) > 0 && !s.term.Ended() && s.ctx.Err() == nil {
+		if runList(s, lp.Out) != goOn && !s.term.Ended() && s.ctx.Err() == nil {
+			s.event("the probe's steps after its scripts failed")
+		}
+
+		s.watches, s.pending, s.tripped = nil, nil, nil
+	}
+
+	s.disconnect()
+
+	return s.Finish()
+}
+
+// runScripts runs a probe's scripts in turn, each followed by its
+// CLEANUP, until the operator stops the run or the session ends.
+func (lp *LoadedProbe) runScripts(s *Session, bases []int) {
+	for i, sc := range lp.Scripts {
+		if s.ctx.Err() != nil || s.term.Ended() {
+			return
+		}
+
+		s.event("script " + sc.Name + " started")
+
+		(&runner{sc: sc, s: s, caseBase: bases[i]}).all()
+
+		// The CLEANUP runs under Options.Abort, as it does at a script's
+		// end, and the next script under the run's own context again.
+		ctx := s.ctx
+		s.ctx = s.abortContext()
+		s.watches, s.pending, s.tripped = nil, nil, nil
+
+		s.cleanup(sc)
+
+		s.ctx = ctx
+	}
 }
 
 // scriptLine is the line of a probe file's SCRIPT that names a script, 1

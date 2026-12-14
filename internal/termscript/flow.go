@@ -277,7 +277,7 @@ func (x *expander) waitFirstBlock(ln, end srcLine, header []lexeme, body []srcLi
 	for k, at := range whens {
 		wl := body[at]
 
-		text, err := subst(wl, sc, x.runVars)
+		text, err := subst(wl, sc, x.runVars, x.globals)
 		if err != nil {
 			return inFrame(err, fr)
 		}

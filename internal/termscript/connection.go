@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"path"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -24,6 +25,7 @@ import (
 //	    ACCOUNT SYSTEM                    (an account a run may log in as)
 //	    FORBID KEY CTRL/E                 (a key the script may not type)
 //	    LOGGED IN                         (the transport logs in itself)
+//	    EXCHANGE CONTAINER "DUA1:"        (or EXCHANGE TYPED: how a probe's files travel)
 //	    CONNECT
 //	        ...                           (from the transport's start to Username:)
 //	    END CONNECT
@@ -51,6 +53,20 @@ import (
 // ends it at once, whatever SET FAILURE says, and a failed CONNECT means
 // the script's own statements don't run.
 //
+// EXCHANGE says how `govax probe` moves a probe's files to VMS and back
+// (docs/planning/PHASE-178 - running probes.md, Decision 3): CONTAINER
+// "device" is a volume govax builds, which the connection attaches (its
+// host path is <$EXCHANGE>) and VMS sees as the device named; BLOCKS n
+// after it gives the volume's size, an RD53's if not. TYPED types the
+// files in and back. A connection with no EXCHANGE line has none.
+//
+// <$EXCHANGE> is the run's exchange volume's host path
+// (LoadOptions.Exchange), "" when the run has none, wherever a name is
+// substituted: in the connection's blocks and procedures, in the script.
+// In TRANSPORT COMMAND's command it is quoted for the shell, and
+// nothing at all when there is none, so that `vax vax.ini <$EXCHANGE>`
+// gives simh's startup file its %1 only when there is a volume.
+//
 // FORBID KEY names a key, as KEY names it, that no statement outside the
 // connection's own blocks may type: a KEY of it, or a TYPE or SEND whose
 // text holds its code, is refused when loading, and a key typed at the
@@ -66,6 +82,12 @@ const (
 	// TransportCommand is a host program on a pseudo-terminal, run by
 	// /bin/sh -c: a terminal that can't know.
 	TransportCommand = "COMMAND"
+)
+
+// The exchanges a connection's EXCHANGE line names (Decision 3).
+const (
+	ExchangeContainer = "CONTAINER"
+	ExchangeTyped     = "TYPED"
 )
 
 // ConnectionSuffix is a connection file's type.
@@ -85,13 +107,22 @@ type Connection struct {
 	File string // the file's name, as the ConnectionFile gave it
 
 	Transport string // TransportGovax or TransportCommand
-	Command   string // TRANSPORT COMMAND's command, for /bin/sh -c
+	Command   string // TRANSPORT COMMAND's command, for /bin/sh -c, <$EXCHANGE> replaced
+	Written   string // the command as the file writes it, <$EXCHANGE> and all
 	Target    string // TargetVMS or TargetGovax
 	Logins    int    // how many logins it allows at once; 1 unless LOGINS says
 	Accounts  []string
 	LoggedIn  bool // the transport logs in itself: CONNECT ends at DCL's prompt
 
 	Forbid []ForbiddenKey
+
+	// Exchange is how a probe's files travel (ExchangeContainer,
+	// ExchangeTyped), "" for no way. A container's device is the one
+	// VMS sees it as, in capitals with its colon ("DUA1:"), and its
+	// blocks its size (0: an RD53's).
+	Exchange       string
+	ExchangeDevice string
+	ExchangeBlocks int
 
 	// Connect and Disconnect are the CONNECT and DISCONNECT blocks'
 	// statements, each list indexed on its own; empty when the file has
@@ -116,7 +147,7 @@ type connLoad struct {
 
 // connectionWords are the lines a CONNECTION block may hold, for its
 // error.
-const connectionWords = "TRANSPORT, TARGET, LOGINS, ACCOUNT, FORBID KEY, LOGGED IN, CONNECT, and DISCONNECT"
+const connectionWords = "TRANSPORT, TARGET, LOGINS, ACCOUNT, FORBID KEY, LOGGED IN, EXCHANGE, CONNECT, and DISCONNECT"
 
 // loadConnection is pass 1 over a connection file: its procedures and
 // INCLUDEs are collected as an included file's are, and its CONNECTION
@@ -156,6 +187,9 @@ func (x *expander) loadConnection(cf *ConnectionFile) (*connLoad, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	ld.c.Written = ld.c.Command
+	ld.c.Command = exchangeCommand(ld.c.Command, x.opts.Exchange)
 
 	// The rest of the file is read as an included file is, the block's
 	// lines blanked so the others keep their numbers.
@@ -199,7 +233,7 @@ func readConnection(cf *ConnectionFile, block []srcLine) (*connLoad, error) {
 	ld := &connLoad{c: c}
 	prefix := path.Base(strings.TrimPrefix(cf.Name, libraryPrefix)) + ":"
 
-	var transportAt, targetAt, loginsAt, connectAt, disconnectAt int
+	var transportAt, targetAt, loginsAt, exchangeAt, connectAt, disconnectAt int
 
 	body := block[1 : len(block)-1]
 
@@ -219,7 +253,12 @@ func readConnection(cf *ConnectionFile, block []srcLine) (*connLoad, error) {
 
 		once := func(at *int, what string) error {
 			if *at != 0 {
-				return errAt(ln, "the CONNECTION has a %s already, at line %d", what, *at)
+				article := "a"
+				if strings.ContainsRune("AEIOU", rune(what[0])) {
+					article = "an"
+				}
+
+				return errAt(ln, "the CONNECTION has %s %s already, at line %d", article, what, *at)
 			}
 
 			*at = ln.line
@@ -299,7 +338,13 @@ func readConnection(cf *ConnectionFile, block []srcLine) (*connLoad, error) {
 			c.LoggedIn = true
 
 		case "EXCHANGE":
-			return nil, errAt(ln, "EXCHANGE is kept for a later phase's file exchanges, and can't be used yet")
+			if err := once(&exchangeAt, "EXCHANGE"); err != nil {
+				return nil, err
+			}
+
+			if err := readExchange(c, ln, toks); err != nil {
+				return nil, err
+			}
 
 		case "CONNECT", "DISCONNECT":
 			at := &connectAt
@@ -374,6 +419,84 @@ func readConnection(cf *ConnectionFile, block []srcLine) (*connLoad, error) {
 	}
 
 	return ld, nil
+}
+
+// readExchange reads an EXCHANGE line: EXCHANGE CONTAINER "device"
+// [BLOCKS n], or EXCHANGE TYPED.
+func readExchange(c *Connection, ln srcLine, toks []lexeme) error {
+	const form = `EXCHANGE is written EXCHANGE CONTAINER "device" [BLOCKS n] or EXCHANGE TYPED`
+
+	switch {
+	case len(toks) == 2 && isWord(toks[1], ExchangeTyped):
+		c.Exchange = ExchangeTyped
+
+		return nil
+
+	case len(toks) != 3 && len(toks) != 5, !isWord(toks[1], ExchangeContainer), !toks[2].string:
+		return errAt(ln, form)
+	}
+
+	device := strings.ToUpper(strings.TrimSpace(toks[2].text))
+	if !strings.HasSuffix(device, ":") {
+		device += ":"
+	}
+
+	if !isDeviceName(device) {
+		return errAt(ln, "a container exchange's device is a VMS device's name, such as \"DUA1:\", not %q", toks[2].text)
+	}
+
+	c.Exchange, c.ExchangeDevice = ExchangeContainer, device
+
+	if len(toks) == 5 {
+		n, err := strconv.Atoi(toks[4].text)
+		if !isWord(toks[3], "BLOCKS") || toks[4].string || err != nil || n < minExchangeBlocks || n > maxExchangeBlocks {
+			return errAt(ln, "BLOCKS is followed by the exchange volume's size, from %d to %d blocks", minExchangeBlocks, maxExchangeBlocks)
+		}
+
+		c.ExchangeBlocks = n
+	}
+
+	return nil
+}
+
+// The sizes an exchange volume may have: big enough for a volume's
+// structure and a file or two, and no bigger than an RA92.
+const (
+	minExchangeBlocks = 1000
+	maxExchangeBlocks = 2940951
+)
+
+// isDeviceName says whether s, in capitals, is a device's name as an
+// EXCHANGE gives one: letters, digits, "$", and "_", ending in a colon,
+// with no directory.
+func isDeviceName(s string) bool {
+	name := strings.TrimSuffix(s, ":")
+	if name == "" || strings.Contains(name, ":") {
+		return false
+	}
+
+	for _, ch := range name {
+		if !(ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '$' || ch == '_') {
+			return false
+		}
+	}
+
+	return true
+}
+
+// exchangeName finds <$EXCHANGE> in a TRANSPORT COMMAND, in any case.
+var exchangeName = regexp.MustCompile(`(?i)<\$EXCHANGE>`)
+
+// exchangeCommand is a TRANSPORT COMMAND with <$EXCHANGE> replaced by
+// the exchange volume's host path, quoted for /bin/sh, or by nothing when
+// the run has none.
+func exchangeCommand(command, exchange string) string {
+	quoted := ""
+	if exchange != "" {
+		quoted = "'" + strings.ReplaceAll(exchange, "'", `'\''`) + "'"
+	}
+
+	return exchangeName.ReplaceAllLiteralString(command, quoted)
 }
 
 // checkConnBlock checks a CONNECT or DISCONNECT block's lines as a

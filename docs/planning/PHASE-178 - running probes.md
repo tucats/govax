@@ -334,7 +334,7 @@ KEYS`.
 5. **The container exchange**: the connection's `EXCHANGE` line,
    `<$EXCHANGE>`, the container built and emptied over `rms`,
    `probe.inc`, probe in and out, MOUNT/SYSTEM, TRANSPORT GOVAX, and
-   `REQUIRES EXCHANGE`; tests at govax.
+   `REQUIRES EXCHANGE`; tests at govax (done 2026-12-13).
 6. **The typed exchange**: SEND by TYPE FILE into CREATE (the width
    rule for a wide terminal), `RECEIVE FILE`, the terminal settings
    from the probe; tests on the fake terminal and at govax.
@@ -491,10 +491,92 @@ KEYS`.
     `TestParseProbeErrors`, `TestLoadProbe`, `TestLoadProbeErrors`;
     cmd/govax's `TestProbeCheck`, `TestProbeFind`,
     `TestProbeCheckErrors`.
+- **Subtask 5, the container exchange (done).**
+  - **The connection's EXCHANGE line** (`termscript/connection.go`):
+    `EXCHANGE CONTAINER "DUA1:" [BLOCKS n]` (n from 1,000 to an RA92's
+    2,940,951; an RD53's size when not given) or `EXCHANGE TYPED`, once.
+    `<$EXCHANGE>` is the run's volume's host path
+    (`LoadOptions.Exchange`), a name every line may substitute (the
+    expander's `globals`, beside its scopes); in TRANSPORT COMMAND it is
+    quoted for `/bin/sh`, and nothing at all with no volume, so simh's
+    `%1` is left out and simh goes on, as xch178 showed. The command as
+    written is `Connection.Written`, which `--check --library` shows,
+    with the EXCHANGE.
+  - **The built-ins** (Decision 3): `simh` CONTAINER "DUA1:" (its
+    TRANSPORT ending `<$EXCHANGE>`, its comment showing `attach rq1
+    %1`), `manual` CONTAINER "DUA1:" (its INTERACT naming the file to
+    attach when there is one, by `IF "<$EXCHANGE>" EQ ""`), `govax`
+    CONTAINER "DUA1:", `telnet` and `ssh-govax` TYPED.
+  - **`REQUIRES EXCHANGE CONTAINER`** (or TYPED, `ends.go`): met by a
+    connection whose EXCHANGE names it; otherwise a RequirementError
+    saying what the connection has.
+  - **Probe in and out** (`termscript/probe.go`): written by
+    `probeText` from the connection's exchange as lines of the script
+    language and expanded by the expander as a connection's blocks are
+    (`LoadOptions.probe`, unexported; `expandProbe`), labelled
+    `NAME.probe:N`, Source the probe file. In: `LOGIN account`,
+    `EXCHANGE_MOUNT "DUA1:" "PROBES" "<$EXCHANGE>"`, `PROBE_DIRECTORY
+    "DUA1:[NAME]"`; out: `LOGIN account`, `EXCHANGE_DISMOUNT "DUA1:"`.
+    With no exchange, in is the LOGIN and out nothing. An error in them
+    (an ACCOUNT the connection doesn't name, say) is the probe file's,
+    at its PROBE line. Refused when loading: a probe with files through
+    a connection with no exchange; a BINARY file through a typed one;
+    any probe through a typed one until subtask 6.
+  - **`library/probe.inc`**: EXCHANGE_MOUNT (`MOUNT/SYSTEM dev label`
+    at VMS; at govax the container's host path, as govax's MOUNT takes
+    it), PROBE_DIRECTORY (`DEFINE/SYSTEM PROBE_DIR`, `SET DEFAULT
+    PROBE_DIR`), EXCHANGE_DISMOUNT (SET DEFAULT SYS$LOGIN, DEASSIGN/SYSTEM
+    PROBE_DIR, DISMOUNT), and DCL_CHECKED (a WAIT FIRST for DCL's prompt
+    failing on `-E-` or `-F-` before it). Loaded when a probe's steps
+    are expanded, as vms.inc is for LOGIN, unless the connection or the
+    script defines all three, in which case theirs are used (some
+    without the rest is an error). Choices made, unconfirmed: PROBE_DIR
+    a system logical name, like the /SYSTEM mount, so a LOGIN as
+    another account keeps it; the volume mounted whenever the
+    connection's exchange is a container, files or none; DCL_CHECKED's
+    reading of an error as `-E-` or `-F-` in what comes before the
+    prompt.
+  - **`LoadedProbe.Run`**: the connection's CONNECT, probe in, each
+    script with its CLEANUP (its cases offset among the session's by
+    the runner's new `caseBase`, `Session.cleanup` split out of
+    `Session.end`), probe out under Options.Abort however the scripts
+    ended, DISCONNECT. A failed probe in runs no script; a script that
+    ends doesn't stop the next unless the operator stopped the run or
+    the session ended; a script's settings hold for those after it.
+    Subtask 7 builds `govax probe`'s run on it. (Its capture's last
+    line still says "script NAME.probe ended"; subtask 7's messages.)
+  - **`internal/exchange`** (new, over `rms`): `Build` makes the volume
+    (`rms.InitializeContainer`, label PROBES, RD53 unless BLOCKS),
+    `[NAME]` for each probe and its sent files, both `W:RWED` laid over
+    the defaults (Decision 3), a BINARY file by COPY's /BINARY;
+    `Collect` copies a probe's fetches off it, a wildcard's matches
+    into a host directory named NAME.TYPE in lower case (govax's choice,
+    as the `vax/` directories name files), each failure joined into
+    the error without stopping the rest.
+  - **cmd/govax**: `govax probe --check` loads the connection first and
+    gives a container connection's probes `<$EXCHANGE>` as
+    `ROOT/exchange/NAME.dsk` (`exchangePath`, where subtask 7's run
+    builds it); `--expand` shows probe in and out.
+  - **multitest's `RunProbe`** (subtask 7's, made now for the tests at
+    govax): the probe loaded with the built-in govax connection, its
+    volume built in a temporary directory, `LoadedProbe.Run` at the
+    driven console, its fetches copied into a directory the test gives.
+  - Tests: termscript's `TestProbeSteps`, `TestProbeStepsErrors`,
+    `TestProbeRun` (the fake terminal: the order, both scripts' cases,
+    a failed MOUNT with probe out still run), the EXCHANGE errors in
+    `TestConnectionErrors`, REQUIRES EXCHANGE in `TestRequires`,
+    probe.inc in the library tests; `exchange`'s `TestBuildAndCollect`
+    (text, binary byte for byte, wildcards), `TestCollectFailures`,
+    `TestBuildFailure`; multitest's `TestProbeAtGovax` (MOUNT/SYSTEM of
+    the host container on DUA1:, the script's files made in DUA1:[DEMO]
+    by a procedure sent, DISMOUNT, the files fetched by name and by
+    wildcard); cmd/govax's check tests with an exchange.
+  - USERS-GUIDE.md's 14.11: the simh example's TRANSPORT and EXCHANGE,
+    and an EXCHANGE row; the rest of the probe chapter is subtask 11's.
 
 ## Where things stand
 
-- Next: subtask 5, the container exchange.
+- Next: subtask 6, the typed exchange.
 - Seen in the first dry run, not yet asked of VMS: at govax, `SET
   DEFAULT DUA1:[XCH178]` with no DUA1: is taken without a word, and a
   CREATE then writes the file in the host's working directory (four

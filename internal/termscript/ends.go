@@ -24,7 +24,9 @@ import (
 // RequirementError, not a syntax error, since the script is right and
 // the run isn't. A run that doesn't know its target (--check with no
 // connection and no --target) doesn't check REQUIRES TARGET. REQUIRES
-// EXCHANGE is kept for Phase 178's file exchanges.
+// EXCHANGE CONTAINER (or TYPED), for a script whose files a probe's
+// exchange brings (docs/planning/PHASE-178 - running probes.md, Decision
+// 3), is met by a connection whose EXCHANGE line names that exchange.
 //
 // CLEANUP is a block, at most one, in the main script outside every
 // other: like SETUP and RECOVER it stays in the expanded list, bracketed,
@@ -102,7 +104,7 @@ func (x *expander) requires(ln srcLine, toks []lexeme, fr *frame) error {
 	case fr != nil || x.inConn != "":
 		return fail("REQUIRES stands in the main script, not in a procedure or a connection")
 	case len(toks) != 3 || toks[1].string || toks[2].string:
-		return fail("REQUIRES is written REQUIRES LOGINS n or REQUIRES TARGET VMS (or GOVAX)")
+		return fail(requiresForm)
 	}
 
 	unmet := func(format string, args ...any) error {
@@ -148,14 +150,32 @@ func (x *expander) requires(ln srcLine, toks []lexeme, fr *frame) error {
 		}
 
 	case "EXCHANGE":
-		return fail("REQUIRES EXCHANGE is kept for a later phase's file exchanges, and can't be used yet")
+		want := strings.ToUpper(toks[2].text)
+		if want != ExchangeContainer && want != ExchangeTyped {
+			return fail("REQUIRES EXCHANGE is followed by CONTAINER or TYPED")
+		}
+
+		has := ""
+		if x.conn != nil {
+			has = x.conn.Exchange
+		}
+
+		switch {
+		case has == "":
+			return unmet("the script requires a %s exchange, and %s has none", strings.ToLower(want), what)
+		case has != want:
+			return unmet("the script requires a %s exchange, and %s's is %s", strings.ToLower(want), what, strings.ToLower(has))
+		}
 
 	default:
-		return fail("REQUIRES is written REQUIRES LOGINS n or REQUIRES TARGET VMS (or GOVAX), not REQUIRES %s", strings.ToUpper(toks[1].text))
+		return fail("%s, not REQUIRES %s", requiresForm, strings.ToUpper(toks[1].text))
 	}
 
 	return nil
 }
+
+// requiresForm is how REQUIRES is written, for its errors.
+const requiresForm = "REQUIRES is written REQUIRES LOGINS n, REQUIRES TARGET VMS (or GOVAX), or REQUIRES EXCHANGE CONTAINER (or TYPED)"
 
 // --- Running ---
 
@@ -165,30 +185,47 @@ func (x *expander) requires(ln srcLine, toks []lexeme, fr *frame) error {
 // run: the operator's first stop ended the statements, and a second
 // stops these at once.
 func (s *Session) end(sc *Script, started bool) {
-	s.ctx = s.opts.Abort
-	if s.ctx == nil {
-		s.ctx = context.Background()
-	}
+	s.ctx = s.abortContext()
 
 	// What follows may expect what the script watched for (a console's
 	// prompt), and a watch seen and not yet acted on is the script's.
 	s.watches, s.pending, s.tripped = nil, nil, nil
 
-	if started && sc.cleanup != nil && !s.term.Ended() && s.ctx.Err() == nil {
-		r := &runner{sc: sc, s: s}
-		sts := sc.Statements
-		sp := sc.cleanup
-
-		r.noteSpan(sts[sp.begin], "")
-
-		if c := r.run(sp.begin+1, sp.end, inRecover); c == goOn {
-			r.noteSpan(sts[sp.end], "")
-		} else if !s.term.Ended() && s.ctx.Err() == nil {
-			s.event("the CLEANUP failed")
-		}
-
-		s.watches, s.pending, s.tripped = nil, nil, nil
+	if started {
+		s.cleanup(sc)
 	}
 
 	s.disconnect()
+}
+
+// abortContext is the context what follows a script's statements runs
+// under: Options.Abort, or one never cancelled.
+func (s *Session) abortContext() context.Context {
+	if s.opts.Abort != nil {
+		return s.opts.Abort
+	}
+
+	return context.Background()
+}
+
+// cleanup runs a script's CLEANUP, if it has one and the session hasn't
+// ended or been stopped a second time, under s.ctx as end set it.
+func (s *Session) cleanup(sc *Script) {
+	if sc.cleanup == nil || s.term.Ended() || s.ctx.Err() != nil {
+		return
+	}
+
+	r := &runner{sc: sc, s: s}
+	sts := sc.Statements
+	sp := sc.cleanup
+
+	r.noteSpan(sts[sp.begin], "")
+
+	if c := r.run(sp.begin+1, sp.end, inRecover); c == goOn {
+		r.noteSpan(sts[sp.end], "")
+	} else if !s.term.Ended() && s.ctx.Err() == nil {
+		s.event("the CLEANUP failed")
+	}
+
+	s.watches, s.pending, s.tripped = nil, nil, nil
 }

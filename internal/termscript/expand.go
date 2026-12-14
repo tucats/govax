@@ -81,6 +81,14 @@ type LoadOptions struct {
 	// for TYPE FILE's check of its lines; a SET SIZE in the script changes
 	// it for the lines after.
 	Columns int
+
+	// Exchange is the host path of the run's exchange volume, <$EXCHANGE>
+	// (connection.go), "" for none.
+	Exchange string
+
+	// probe, set by LoadProbe, has the probe's own lists expanded with
+	// the script: probe in and probe out (probe.go).
+	probe *probeSteps
 }
 
 // blockWords are the blocks the expander knows. A block opens with its
@@ -217,9 +225,14 @@ type expander struct {
 
 	// inConn is the connection file's name while its CONNECT or
 	// DISCONNECT block is expanded, "" otherwise (connection.go); conn
-	// is the connection, nil for none.
+	// is the connection, nil for none. A probe's lists are expanded as
+	// those blocks are, inConn the probe file's name (probe.go).
 	inConn string
 	conn   *Connection
+
+	// globals are the names every line may substitute, whatever its
+	// scope: EXCHANGE.
+	globals map[string]string
 }
 
 // ParseWith reads a script's text as Parse does, carrying out INCLUDE,
@@ -240,7 +253,7 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 
 	x := &expander{opts: opts, procs: map[string]*procedure{}, included: map[string]bool{name: true},
 		caseIDs: map[string]*span{}, runVars: map[string]bool{}, name: name, columns: opts.Columns,
-		called: map[string]bool{}}
+		called: map[string]bool{}, globals: map[string]string{"EXCHANGE": opts.Exchange}}
 
 	var (
 		conn *connLoad
@@ -270,8 +283,18 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 		conn.c.Connect, err = x.expandConnection(conn.c, conn.connect)
 	}
 
+	var probeIn, probeOut []*Statement
+
+	if err == nil && opts.probe != nil {
+		probeIn, err = x.expandProbe(opts.probe, opts.probe.in)
+	}
+
 	if err == nil {
 		err = x.expandLines(top, nil, nil)
+	}
+
+	if err == nil && opts.probe != nil {
+		probeOut, err = x.expandProbe(opts.probe, opts.probe.out)
 	}
 
 	if err == nil && conn != nil {
@@ -299,15 +322,16 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 	}
 
 	sc := &Script{Name: name, Statements: x.out, cases: x.cases, setup: x.setup, recover: x.recover,
-		cleanup: x.cleanup, warnings: x.lint(name), procedures: x.procedureList()}
+		cleanup: x.cleanup, warnings: x.lint(name), procedures: x.procedureList(),
+		probeIn: probeIn, probeOut: probeOut}
 
 	sc.loggedIn, _ = x.loggedInAs()
 
 	if conn != nil {
 		sc.Connection = conn.c
-		sc.passwords = passwordAccounts(conn.c.Connect, x.out, conn.c.Disconnect)
+		sc.passwords = passwordAccounts(conn.c.Connect, probeIn, x.out, probeOut, conn.c.Disconnect)
 	} else {
-		sc.passwords = passwordAccounts(x.out)
+		sc.passwords = passwordAccounts(probeIn, x.out, probeOut)
 	}
 
 	return sc, nil
@@ -889,7 +913,7 @@ func (x *expander) expandLines(lines []srcLine, sc *scope, fr *frame) error {
 			}
 		}
 
-		text, err := subst(ln, sc, x.runVars)
+		text, err := subst(ln, sc, x.runVars, x.globals)
 		if err != nil {
 			return inFrame(err, fr)
 		}
@@ -1282,9 +1306,11 @@ func plural(n int) string {
 // string still reads as the value; outside a string the value stands as
 // it is, as words. <$1> to <$9> are WAIT MATCH's groups, left for the
 // run, as are <$name> and <$name.n> for a name an earlier WAIT MATCH's
-// INTO gave (runVars, flow.go); a comment is left as it is. A value is put in once and not read
+// INTO gave (runVars, flow.go); a comment is left as it is. A name no
+// scope holds may be one of the run's (globals: EXCHANGE, the exchange
+// volume's host path, connection.go). A value is put in once and not read
 // again, so a value holding "<$x>" is just text.
-func subst(ln srcLine, sc *scope, runVars map[string]bool) (string, error) {
+func subst(ln srcLine, sc *scope, runVars map[string]bool, globals map[string]string) (string, error) {
 	t := ln.text
 	if !strings.Contains(t, "<$") {
 		return t, nil
@@ -1334,6 +1360,9 @@ func subst(ln srcLine, sc *scope, runVars map[string]bool) (string, error) {
 			}
 
 			v, ok := sc.lookup(r.name)
+			if !ok {
+				v, ok = globals[r.name]
+			}
 
 			switch {
 			case ok && r.n > 0:

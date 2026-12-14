@@ -27,11 +27,23 @@
 ! hang-up would kill simh at once, its disks not closed, so the run
 ! ends this way whenever it can. SYSTEM's password is asked for, when
 ! the run starts, for this LOGIN too.
+!
+! A probe's files ("govax probe") travel in a container exchange: a
+! volume govax builds, whose host path is <$EXCHANGE>, given to simh
+! after its configuration file. The file attaches it from simh's %1
+! before the boot:
+!
+!     attach rq0 /path/to/rq0-ra92.dsk
+!     attach rq1 %1
+!
+! and VMS sees it as DUA1:. A run with no exchange gives simh no
+! argument; simh says "Too few arguments" at the attach and goes on.
 INCLUDE "dcl.inc"
 
 CONNECTION simh
-    TRANSPORT COMMAND "/path/to/vax /path/to/vax.ini"
+    TRANSPORT COMMAND "/path/to/vax /path/to/vax.ini <$EXCHANGE>"
     TARGET VMS
+    EXCHANGE CONTAINER "DUA1:"
 
     ! simh's VAX has one terminal: one login at a time.
     LOGINS 1

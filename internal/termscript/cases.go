@@ -394,6 +394,11 @@ type runner struct {
 	s        *Session
 	setupRun bool   // the SETUP block has run (or the script has none)
 	stopper  *watch // the WATCH ... STOP whose text was seen
+
+	// caseBase is where the script's cases begin among the session's:
+	// 0 for a script run alone, more for a probe's later scripts
+	// (LoadedProbe.Run).
+	caseBase int
 }
 
 // all runs the whole list.
@@ -478,7 +483,7 @@ func (r *runner) noteSpan(st *Statement, more string) {
 func (r *runner) runCase(sp *span) control {
 	s := r.s
 	sts := r.sc.Statements
-	result := &s.cases[sp.index]
+	result := &s.cases[r.caseBase+sp.index]
 
 	if !r.sc.isSelected(sp.index) {
 		r.noteSpan(sts[sp.begin], " skipped")

@@ -14,12 +14,21 @@
 ! simh.connection or telnet.connection ("govax script --check
 ! --library simh.connection" prints it) into the connections
 ! directory of your profile's root, and change it to your VAX's.
+!
+! A probe's files ("govax probe") travel in a container exchange, a
+! volume govax builds: before you boot, attach its host file, which
+! the prompt names, as the VAX's DUA1: (in simh, "attach rq1 FILE").
 CONNECTION manual
     TRANSPORT COMMAND "exec ""${SHELL:-/bin/sh}"""
     TARGET VMS
+    EXCHANGE CONTAINER "DUA1:"
 
     CONNECT
-        INTERACT "Connect to VMS, then at its Username: prompt press Ctrl/\"
+        IF "<$EXCHANGE>" EQ ""
+            INTERACT "Connect to VMS, then at its Username: prompt press Ctrl/\"
+        ELSE
+            INTERACT "Attach <$EXCHANGE> as DUA1:, connect to VMS, then at its Username: prompt press Ctrl/\"
+        END IF
     END CONNECT
 
     DISCONNECT

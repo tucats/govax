@@ -12634,8 +12634,9 @@ built-in `simh` connection, shortened:
 INCLUDE "dcl.inc"
 
 CONNECTION simh
-    TRANSPORT COMMAND "/path/to/vax /path/to/vax.ini"
+    TRANSPORT COMMAND "/path/to/vax /path/to/vax.ini <$EXCHANGE>"
     TARGET VMS
+    EXCHANGE CONTAINER "DUA1:"
     LOGINS 1
     ACCOUNT SYSTEM
     FORBID KEY CTRL/E
@@ -12676,6 +12677,7 @@ END CONNECTION
 | `ACCOUNT name` | An account a run may log in as; LOGIN of any other is an error when loading. With none, any account |
 | `FORBID KEY name` | A key the script may not type, such as simh's Ctrl/E, which stops the VAX: a KEY of it, or a TYPE or SEND holding it, is an error when loading, and a key a WAIT MATCH kept is refused when typed. The connection's own blocks may type it |
 | `LOGGED IN` | The transport logs in itself (ssh), so CONNECT ends at DCL's prompt |
+| `EXCHANGE CONTAINER "dev"` or `EXCHANGE TYPED` | How `govax probe` moves a probe's files: in a volume govax builds, which the connection attaches and VMS sees as the device named (`BLOCKS n` after it sizes it; an RD53's if not), or typed in and back at the terminal. `<$EXCHANGE>` is the volume's host path, in the connection's statements and, quoted for the shell, in TRANSPORT COMMAND, where it is nothing when the run has no volume. A script that needs one says `REQUIRES EXCHANGE CONTAINER` (or `TYPED`) |
 | `CONNECT … END CONNECT` | From the transport's start until VMS is ready for a login (or, with LOGGED IN, at DCL's prompt). It runs before the script; if it fails, the script doesn't run |
 | `DISCONNECT … END DISCONNECT` | Leaves VMS from wherever the session stands. It runs after the script, however the script ended |
 

@@ -20,6 +20,8 @@ func TestRequires(t *testing.T) {
 	simh, _ := LibraryConnection("simh")
 	ssh, _ := LibraryConnection("ssh-govax")
 	test := &ConnectionFile{Name: "test.connection", Src: testConnection}
+	exchanging := &ConnectionFile{Name: "x.connection",
+		Src: "CONNECTION x\n    TRANSPORT COMMAND \"x\"\n    EXCHANGE CONTAINER \"DUA1:\"\nEND CONNECTION\n"}
 
 	tests := []struct {
 		name    string
@@ -47,10 +49,17 @@ func TestRequires(t *testing.T) {
 			syntax: "REQUIRES LOGINS is followed by how many logins at once the script needs, from 1 to 99"},
 		{name: "a target", script: "REQUIRES TARGET VAX\n", syntax: "REQUIRES TARGET is followed by VMS or GOVAX"},
 		{name: "exchange", script: "REQUIRES EXCHANGE FILES\n",
-			syntax: "REQUIRES EXCHANGE is kept for a later phase's file exchanges, and can't be used yet"},
+			syntax: "REQUIRES EXCHANGE is followed by CONTAINER or TYPED"},
+		{name: "exchange met", conn: exchanging, script: "REQUIRES EXCHANGE container\n"},
+		{name: "exchange unmet", conn: exchanging, script: "REQUIRES EXCHANGE TYPED\n",
+			unmet: "the script requires a typed exchange, and the connection x's is container"},
+		{name: "exchange none", conn: test, script: "REQUIRES EXCHANGE CONTAINER\n",
+			unmet: "the script requires a container exchange, and the connection test has none"},
+		{name: "exchange at the console", console: "SYSTEM", target: TargetGovax, script: "REQUIRES EXCHANGE CONTAINER\n",
+			unmet: "the script requires a container exchange, and govax's console has none"},
 		{name: "another word", script: "REQUIRES DISKS 2\n",
-			syntax: "REQUIRES is written REQUIRES LOGINS n or REQUIRES TARGET VMS (or GOVAX), not REQUIRES DISKS"},
-		{name: "alone", script: "REQUIRES\n", syntax: "REQUIRES is written REQUIRES LOGINS n or REQUIRES TARGET VMS (or GOVAX)"},
+			syntax: requiresForm + ", not REQUIRES DISKS"},
+		{name: "alone", script: "REQUIRES\n", syntax: requiresForm},
 		{name: "in a procedure", script: "PROCEDURE P\n    REQUIRES LOGINS 1\nEND PROCEDURE\nP\n",
 			syntax: "REQUIRES stands in the main script, not in a procedure or a connection (in procedure P, called from line 4 of probe.script)"},
 		{name: "in CONNECT", conn: &ConnectionFile{Name: "c.connection",

@@ -16,11 +16,14 @@
 ! but IF TARGET GOVAX is true. DISCONNECT logs out, which ends ssh.
 INCLUDE "dcl.inc"
 
+! A probe's files ("govax probe") travel typed, as they do through
+! telnet: text files only.
 CONNECTION ssh-govax
     TRANSPORT COMMAND "ssh -p 2222 -o StrictHostKeyChecking=accept-new SYSTEM@localhost"
     TARGET GOVAX
     LOGGED IN
     ACCOUNT SYSTEM
+    EXCHANGE TYPED
 
     CONNECT
         WAIT "password: " TIMEOUT 30

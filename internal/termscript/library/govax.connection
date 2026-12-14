@@ -9,8 +9,12 @@
 !
 ! There is nothing to connect or disconnect: the run ends when the
 ! script does, and govax with it.
+!
+! A probe's files ("govax probe") travel in a container exchange, which
+! govax's MOUNT mounts as DUA1: from its host file.
 CONNECTION govax
     TRANSPORT GOVAX
     TARGET GOVAX
     LOGGED IN
+    EXCHANGE CONTAINER "DUA1:"
 END CONNECTION

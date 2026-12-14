@@ -16,7 +16,7 @@ import (
 func TestLibraryFiles(t *testing.T) {
 	t.Parallel()
 
-	if got, want := LibraryFiles(), []string{"dcl.inc", "edt.inc", "utility.inc", "vms.inc"}; !slices.Equal(got, want) {
+	if got, want := LibraryFiles(), []string{"dcl.inc", "edt.inc", "probe.inc", "utility.inc", "vms.inc"}; !slices.Equal(got, want) {
 		t.Errorf("LibraryFiles() = %v, want %v", got, want)
 	}
 
@@ -47,6 +47,12 @@ func TestLibraryProcedures(t *testing.T) {
 			"EDT_CHANGE commands TIMEOUT=60",
 			"EDT_KEYS keys... QUIET=1",
 			"EDT_LINE command TIMEOUT=60",
+		},
+		"probe.inc": {
+			"DCL_CHECKED reason TIMEOUT=60",
+			"EXCHANGE_DISMOUNT device",
+			"EXCHANGE_MOUNT device label container",
+			"PROBE_DIRECTORY directory",
 		},
 		"utility.inc": {"UTILITY command prompt TIMEOUT=60"},
 		"vms.inc":     {"LOGIN_DIALOG account TIMEOUT=120", "LOGOUT_DIALOG INTERRUPT=NO"},
