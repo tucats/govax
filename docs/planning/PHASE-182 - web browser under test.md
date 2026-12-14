@@ -209,6 +209,7 @@ icon is a CSP violation, so the page names an icon file of its own.
    loads with no errors; every key name gives vtscreen's bytes; a
    login through the dialog; DCL's prompt in the picture; a resize
    reaching SHOW TERMINAL; LOGOUT's state. Skipped without the browser.
+   (done 2026-12-14)
 8. **Documents**: browsertest's doc.go (how to run the browser tests,
    how Claude looks at screenshots), tools/README.md, CLAUDE.md's
    "Testing support", PLAN.md, DEVIATIONS.md for the key table's
@@ -216,7 +217,7 @@ icon is a CSP violation, so the page names an icon file of its own.
 
 ## Where things stand
 
-Subtasks 1 to 6 done; 7 and 8 to go.
+Subtasks 1 to 7 done; 8 to go.
 
 - **Safari's run awaits the author.** No WebDriver session could be
   made: `POST /session` timed out "connecting to a Safari instance",
@@ -342,3 +343,17 @@ Subtasks 1 to 6 done; 7 and 8 to go.
   `TestNotInGovax` checks with `go list -deps` that cmd/govax doesn't
   depend on it. Not yet run in Safari: no session could be made (see
   "Where things stand").
+- Subtask 7, the first browser tests (webline's `browser_test.go`):
+  `TestBrowserPage` (subtask 4's); `TestBrowserKeys`, every key name
+  pressed in the browser before the fake host, at power-up and with
+  DECKPAM and DECCKM set by the host, the bytes the host received held
+  to vtscreen's `KeyCode` for the same modes (so the harness's table,
+  the page's, and the core's modes agree); `TestBrowserLogin`, a whole
+  system (system_test.go's `webSystem`, its loop run on a goroutine of
+  its own by `runInBackground` while the test drives the browser):
+  Return, `Username:`, alice, `Password:`, the password (not on the
+  screen), DCL's prompt, SHOW TERMINAL naming `_TTW0:` with the
+  screen's columns and rows, a resize of the window and SHOW TERMINAL
+  again at the new size, LOGOUT and the page's `loggedout` state, no
+  page errors. Three seconds for the three with Chrome, under `-race`
+  too; a wrong expectation tried once, to see the login test fail.

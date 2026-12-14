@@ -4,12 +4,17 @@ import (
 	"bytes"
 	"fmt"
 	"net"
+	"regexp"
+	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/tucats/govax/internal/browsertest"
+	"github.com/tucats/govax/internal/testproc"
+	"github.com/tucats/govax/internal/vtscreen"
 	"github.com/tucats/govax/internal/webline"
 )
 
@@ -18,7 +23,8 @@ import (
 // is no browser. These tests put the page in front of a fake host: a
 // server whose dialog logs in at once and whose "session" is the test,
 // which reads the keys the page sends and writes what the page shows.
-// The tests with a whole system are system_test.go's kind, further down.
+// The tests with a whole system (system_test.go's webSystem) run its
+// loop on a goroutine of their own while they drive the browser.
 
 // fakeHost is a web server whose sessions the test plays.
 type fakeHost struct {
@@ -213,6 +219,258 @@ func TestBrowserPage(t *testing.T) {
 	if !s.line.TakeResize() {
 		t.Error("the line wasn't told of the resize")
 	}
+
+	browsertest.NoErrors(t, b)
+}
+
+// TestBrowserKeys: every key a script names, pressed in the browser,
+// sends the bytes vtscreen's KeyCode gives, at power-up and with the
+// keypad and the cursor keys in application mode (DECKPAM, DECCKM): the
+// harness's table (browsertest's keys.go) and the page's (keyboard.js)
+// agree, and the page uses the core's modes.
+func TestBrowserKeys(t *testing.T) {
+	t.Parallel()
+
+	b := browsertest.ForTest(t, browsertest.Options{})
+	h := newFakeHost(t)
+
+	if err := b.Open(h.url); err != nil {
+		t.Fatal(err)
+	}
+
+	s := h.session(t)
+	sent := 0
+
+	for _, modes := range []struct{ name, set, heading string }{
+		{"power-up", "", "keypad numeric, cursor keys normal"},
+		{"application", "\x1b=\x1b[?1h", "keypad application, cursor keys application"},
+	} {
+		if modes.set != "" {
+			_, _ = s.line.Write([]byte(modes.set))
+		}
+
+		picture := func() string { return pageString(t, b, "govaxTerminal.picture()") }
+		eventually(t, picture, func() bool { return strings.Contains(picture(), modes.heading) })
+
+		scr := vtscreen.New(80, 24)
+		_, _ = scr.Write([]byte(modes.set))
+
+		var want strings.Builder
+
+		for _, name := range vtscreen.KeyNames() {
+			if name == "BREAK" || !canPress(b, name) {
+				continue
+			}
+
+			code, err := scr.Key(name)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if err := b.Key(name); err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+
+			want.Write(code)
+		}
+
+		eventually(t, func() string { return fmt.Sprintf("%s: the host has %q", modes.name, s.received()[sent:]) },
+			func() bool { return len(s.received()) >= sent+want.Len() })
+
+		if got := s.received()[sent:]; got != want.String() {
+			t.Errorf("%s: the keys sent\n%q\nwant\n%q", modes.name, got, want.String())
+		}
+
+		sent = len(s.received())
+	}
+
+	browsertest.NoErrors(t, b)
+}
+
+// canPress reports whether b's driver can press the named key: Safari's
+// WebDriver has no F13 to F20 (browsertest's TestWebDriverKeys).
+func canPress(b browsertest.Browser, name string) bool {
+	if b.Name() != "safari" {
+		return true
+	}
+
+	switch name {
+	case "F13", "F14", "HELP", "DO", "F17", "F18", "F19", "F20":
+		return false
+	}
+
+	return true
+}
+
+// runInBackground runs ws's system loop on a goroutine of its own until
+// the test ends, so that the test may drive the browser while the
+// system runs, as cmd/govax's main goroutine runs a multiuser govax's.
+// The test mustn't call the system itself (Dispatch, run) meanwhile.
+func (ws *webSystem) runInBackground() {
+	var stop atomic.Bool
+
+	done := make(chan struct{})
+
+	go func() {
+		defer close(done)
+
+		// A run ends when its budget passes; the loop goes on until the
+		// test ends.
+		for !stop.Load() {
+			_ = ws.sys.RunUntil(stop.Load)
+		}
+	}()
+
+	ws.t.Cleanup(func() {
+		stop.Store(true)
+		<-done
+	})
+}
+
+// waitPicture waits up to 30 seconds for the page's screen to satisfy
+// cond, failing the test with the screen otherwise.
+func waitPicture(t *testing.T, b browsertest.Browser, what string, cond func(string) bool) string {
+	t.Helper()
+
+	deadline := time.Now().Add(30 * time.Second)
+
+	for {
+		p := pageString(t, b, "govaxTerminal.picture()")
+		if cond(p) {
+			return p
+		}
+
+		if time.Now().After(deadline) {
+			t.Fatalf("no %s on the screen:\n%s", what, p)
+		}
+
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// pageReceived is everything the page has received.
+func pageReceived(t *testing.T, b browsertest.Browser) string {
+	t.Helper()
+
+	var r struct{ Data string }
+	if err := b.Evaluate("govaxTerminal.received(0)", &r); err != nil {
+		t.Fatal(err)
+	}
+
+	return r.Data
+}
+
+// dcl types a command at the page and waits for DCL's next prompt.
+func dcl(t *testing.T, b browsertest.Browser, command string) {
+	t.Helper()
+
+	prompts := strings.Count(pageReceived(t, b), "$ ")
+
+	if err := b.Type(command + "\r"); err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, func() string { return "DCL's prompt after " + command + ":\n" + pageString(t, b, "govaxTerminal.picture()") },
+		func() bool { return strings.Count(pageReceived(t, b), "$ ") > prompts })
+}
+
+// terminalSize is SHOW TERMINAL's Width and Page, the last shown.
+var terminalSize = regexp.MustCompile(`Width:\s+(\d+).*\n.*Page:\s+(\d+)`)
+
+func shownSize(t *testing.T, p string) [2]int {
+	t.Helper()
+
+	m := terminalSize.FindAllStringSubmatch(p, -1)
+	if m == nil {
+		t.Fatalf("no SHOW TERMINAL on the screen:\n%s", p)
+	}
+
+	last := m[len(m)-1]
+	w, _ := strconv.Atoi(last[1])
+	h, _ := strconv.Atoi(last[2])
+
+	return [2]int{w, h}
+}
+
+// TestBrowserLogin: a whole system's login through VMS's dialog in the
+// browser, as a person would make it: Return, the username, the
+// password unechoed; DCL's prompt on the screen; SHOW TERMINAL naming
+// TTW0: at the screen's size; a resize of the window reaching SHOW
+// TERMINAL; LOGOUT leaving the page logged out.
+func TestBrowserLogin(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	ws := newWebSystem(t)
+	b := browsertest.ForTest(t, browsertest.Options{Width: 1000, Height: 600})
+
+	ws.runInBackground()
+
+	if err := b.Open("http://" + ws.addr + "/"); err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, func() string { return "the connection" },
+		func() bool { return pageString(t, b, "govaxTerminal.connection()") == "connected" })
+
+	if err := b.Key("RETURN"); err != nil {
+		t.Fatal(err)
+	}
+
+	waitPicture(t, b, "Username:", func(p string) bool { return strings.Contains(p, "|Username: ") })
+
+	if err := b.Type("alice\r"); err != nil {
+		t.Fatal(err)
+	}
+
+	waitPicture(t, b, "Password:", func(p string) bool { return strings.Contains(p, "|Password: ") })
+
+	prompts := strings.Count(pageReceived(t, b), "$ ")
+
+	if err := b.Type(password + "\r"); err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, func() string { return "DCL's prompt:\n" + pageString(t, b, "govaxTerminal.picture()") },
+		func() bool { return strings.Count(pageReceived(t, b), "$ ") > prompts })
+
+	p := pageString(t, b, "govaxTerminal.picture()")
+	if !strings.Contains(p, "|Username: alice") || !strings.Contains(p, "Welcome to GOVAX") || strings.Contains(p, password) {
+		t.Errorf("the login:\n%s", p)
+	}
+
+	size := pageSize(t, b)
+
+	dcl(t, b, "SHOW TERMINAL")
+
+	p = pageString(t, b, "govaxTerminal.picture()")
+	if !strings.Contains(p, "Terminal: _TTW0:") || shownSize(t, p) != size {
+		t.Errorf("SHOW TERMINAL at a %v screen:\n%s", size, p)
+	}
+
+	if err := b.Resize(700, 400); err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, func() string { return "the screen's new size" }, func() bool { return pageSize(t, b) != size })
+
+	size = pageSize(t, b)
+
+	dcl(t, b, "SHOW TERMINAL")
+
+	if p = pageString(t, b, "govaxTerminal.picture()"); shownSize(t, p) != size {
+		t.Errorf("SHOW TERMINAL after the resize to a %v screen:\n%s", size, p)
+	}
+
+	if err := b.Type("LOGOUT\r"); err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, func() string { return "the logout:\n" + pageString(t, b, "govaxTerminal.picture()") },
+		func() bool { return pageString(t, b, "govaxTerminal.connection()") == "loggedout" })
+
+	waitPicture(t, b, "the logout's report", func(p string) bool { return strings.Contains(p, "ALICE        logged out at") })
 
 	browsertest.NoErrors(t, b)
 }
