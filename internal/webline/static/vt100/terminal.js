@@ -19,9 +19,18 @@
 
 import { Charset, charsetFor, translate } from "./charsets.js";
 import { Parser } from "./parser.js";
+import { keyCode } from "./keys.js";
+import {
+  DEVICE_ATTRIBUTES,
+  STATUS_READY,
+  VT52_IDENTIFY,
+  cursorPositionReport,
+  terminalParameters,
+} from "./reports.js";
 import { Attr, LineSize, Screen } from "./screen.js";
 
 // The control characters the terminal acts on (the guide's table 3-10).
+const ENQ = 0x05;
 const BEL = 0x07;
 const BS = 0x08;
 const HT = 0x09;
@@ -39,9 +48,6 @@ const SUB = 0x1a;
  * "the error character" of table 3-10.
  */
 export const ERROR_CHARACTER = "▒";
-
-/** VT52 mode's answer to identify (ESC Z): "I am a VT52". */
-const VT52_IDENTIFY = "\x1b/Z";
 
 /**
  * A parameter of a control sequence: params[i], or def when it was left
@@ -83,6 +89,23 @@ export class Terminal {
     this.replies = [];
     /** the programmable LEDs L1 to L4, as DECLL has set them */
     this.leds = [false, false, false, false];
+    /**
+     * The answerback message ENQ sends: a VT100's is typed in SET-UP; the
+     * page's settings give this one. Empty, the default, sends nothing.
+     */
+    this.answerback = "";
+  }
+
+  /**
+   * The bytes the named key sends with the terminal's modes as they are
+   * now (keys.js's keyCode): a string of characters below U+0100, or null
+   * for BREAK. Throws a KeyError for a name that isn't a key.
+   *
+   * @param {string} name
+   * @returns {string | null}
+   */
+  key(name) {
+    return keyCode(name, this.screen.modes);
   }
 
   /**
@@ -167,6 +190,9 @@ export class Terminal {
       case SUB:
         s.print(ERROR_CHARACTER);
         break;
+      case ENQ:
+        this.reply(this.answerback);
+        break;
       case BEL:
         this.bells++;
         break;
@@ -234,6 +260,9 @@ export class Terminal {
         break;
       case ">": // DECKPNM
         s.modes.keypadApplication = false;
+        break;
+      case "Z": // DECID
+        this.reply(DEVICE_ATTRIBUTES);
         break;
       case "D": // IND
         s.index();
@@ -343,6 +372,17 @@ export class Terminal {
             break;
         }
         break;
+      case "c": // DA: with a parameter other than 0 it is a report, not a request
+        if (param(ps, 0, 0) === 0) {
+          this.reply(DEVICE_ATTRIBUTES);
+        }
+        break;
+      case "n": // DSR
+        this.statusReport(param(ps, 0, 0));
+        break;
+      case "x": // DECREQTPARM
+        this.reply(terminalParameters(param(ps, 0, 0)));
+        break;
       case "q": // DECLL
         this.loadLEDs(ps);
         break;
@@ -434,6 +474,30 @@ export class Terminal {
       case 9: // DECINLM
         m.interlace = set;
         break;
+    }
+  }
+
+  /**
+   * DSR: 5 asks for the status, 6 for the cursor position (CPR), its
+   * line counted from the top margin in origin mode. Other values ask
+   * nothing.
+   *
+   * @param {number} ps
+   */
+  statusReport(ps) {
+    const s = this.screen;
+    switch (ps) {
+      case 5:
+        this.reply(STATUS_READY);
+        break;
+      case 6: {
+        let line = s.cur.row + 1;
+        if (s.modes.origin) {
+          line -= s.top;
+        }
+        this.reply(cursorPositionReport(line, s.cur.col + 1));
+        break;
+      }
     }
   }
 

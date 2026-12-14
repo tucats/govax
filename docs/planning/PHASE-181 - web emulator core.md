@@ -159,7 +159,7 @@ DEVIATIONS.md's entry (subtask 9) lists them once for both.
 6. **Reports, keys, and the picture** (`reports.js`, `keys.js`,
    `picture.js`): DA, DECID, DSR, CPR, DECREQTPARM, the VT52
    identify, the answerback; every key in every mode; the picture and
-   the state dump; node tests.
+   the state dump; node tests (done 2026-12-14).
 7. **The tests' inventory**: every vtscreen test's cases have a node
    counterpart (a list in the log); a node test of random input (no
    exception, the cursor on the screen and within its line, the margins
@@ -180,7 +180,7 @@ DEVIATIONS.md's entry (subtask 9) lists them once for both.
 
 ## Where things stand
 
-Subtasks 1 to 5 done; subtask 6 next.
+Subtasks 1 to 6 done; subtask 7 next.
 
 ## Progress log
 
@@ -249,3 +249,22 @@ Subtasks 1 to 5 done; subtask 6 next.
   and three more worked by hand (SO saved by DECSC and an SCS after
   DECSC not reaching the saved sets; RIS putting the sets back; ESC Y
   past the screen's edge).
+- Subtask 6, reports, keys, and the picture: `static/vt100/reports.js`
+  (DA's and DECID's `ESC [ ? 1 ; 2 c`, the VT52 identify, DSR 5's
+  ready, CPR, DECREPTPARM for sol 0 and 1); the terminal's DA (a
+  parameter other than 0 is a report, not answered), DECID, DSR with
+  origin mode's CPR, DECREQTPARM, and ENQ sending `answerback` (empty
+  by default, so nothing, as vtscreen); `keys.js` (`keyCode` by name
+  and modes, vtscreen's table and rules, BREAK giving null and an
+  unknown name a `KeyError`; `isKey`; `keyNames`, sorted by code as Go
+  sorts), and the terminal's `key`; `picture.js` (`picture`, vtscreen's
+  form character for character, and `state`, the hidden state: the
+  pending wrap, the rendition and sets in use, DECSC's saved cursor,
+  every mode, the tab stops, LEDs, bells; vtscreen gains the same in
+  subtask 8). Tests: `reports.test.js` (3), `keys.test.js` (8, every
+  case of vtscreen's keys_test.go but ParseKeyRepeat, which is the
+  script language's, not the terminal's), `picture.test.js` (5: two of
+  vtscreen's, and three worked by hand for the line sizes' notes and
+  the state). One hand working was wrong the first time (a column 20
+  taken as the last after DECCOLM had made the screen 132 wide); the
+  model was right, and the case now writes in column 132.
