@@ -92,7 +92,10 @@ The web terminal program, Phases 179–184 (`--webserver`, a VT100
 emulator in plain JavaScript written from scratch, VMS's login dialog
 in the line, headless Chrome as the test harness), was planned
 2026-12-14; Phase 179's doc has the plan, the decisions, and the
-questions for the author's review.
+questions for the author's review. Phase 179 (the survey,
+`internal/websocket`, `internal/webline`, the TTW units, `--webserver`
+and `vax.web.*`) was done 2026-12-14; until Phase 180's login dialog, a
+web login is refused with NOTYET.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
@@ -318,6 +321,16 @@ this is the map.
   console, DCL, or the machine.
 - `internal/sshline` — the SSH listener (Phase 147): connections as terminal
   lines; the only importer of `golang.org/x/crypto/ssh` (`TestOnlyImporter`).
+- `internal/websocket` — RFC 6455, govax's own (Phase 179): the server's
+  handshake (`CheckUpgrade`, `Upgrade`), the client's (`Dial`), and `Conn`'s
+  messages, pings, and closes. A leaf; no `net/http`.
+- `internal/webline` — the web listener (Phase 179, `--webserver`): the HTTP
+  server, the page's files (`static/`, embedded), the origin and Host checks,
+  the pending limits, and each WebSocket as a terminal line on TTW (a
+  `KeyLine`; the units numbered past 7, from the one pool `maxusers`
+  limits). Its `Config.Dialog` is the login dialog (Phase 180's; until then
+  NOTYET). The only importer of `net/http` and `crypto/tls`
+  (`TestOnlyImporter`). `system_test.go` logs in to a whole system.
 - `internal/edt` — EDT, the editor EDIT/EDT runs (Phases 166–172):
   plain Go, knowing nothing of the machine, DCL, or RMS; it reads and
   writes through a `Terminal` and a `FileSystem` its caller gives it

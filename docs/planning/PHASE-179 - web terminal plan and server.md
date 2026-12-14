@@ -732,7 +732,7 @@ under test.
    for what is unconfirmed (TTW and its numbering, maxusers' one
    limit, a missing Origin allowed), USERS-GUIDE.md's `--webserver`
    (a short entry, marked as unfinished until Phase 180), HELP's
-   configuration keys.
+   configuration keys. (done 2026-12-14)
 
 ## Later phases — the subtasks as now seen
 
@@ -850,12 +850,25 @@ Answered afterwards, the same day, each as proposed:
 
 ## Where things stand
 
-Planned 2026-12-14, with Phases 180 to 184, and reviewed by the author
-the same day: every question is answered. Subtask 1, the survey, is
-done (A.11): the server's size cost measured (+2.09 MB), and TTB found
-taken by the SSH pool's ninth unit, so web lines are TTW (Decision 6,
-for the author to confirm). Subtask 2 is next. Chrome is to be
-installed before Phase 182.
+Done 2026-12-14: every subtask. A multiuser govax given `--webserver`
+(or `vax.web.port`) serves the page's placeholder and upgrades
+`/terminal` to a WebSocket; with no login dialog, each login is
+refused with NOTYET. Through a test's dialog, a browser's session is a
+whole VMS session on TTW (`internal/webline/system_test.go`). The
+follow-ups:
+
+- **For the author**: confirm TTW (Decision 6), and the rest of what
+  DEVIATIONS.md's "[Phase 179]" lists as govax's choice. Install
+  Chrome before Phase 182 (Decision 16).
+- **Phase 180**: the login dialog (`Config.Dialog`), HTTPS, a
+  non-loopback address, `vax.web.origins` and the Host list's key, the
+  server's security review. The page is still a placeholder.
+- **The refusals' form**: the plan named `%GOVAX-F-SAMEPORT` and
+  `WEBLOOPBACK`; the multiuser options' refusals are plain sentences,
+  and so are these (subtask 5).
+- **Server.Close**: a connection not yet logged in is closed without a
+  close frame (1001) to the page; Phase 183's page treats that as a
+  lost connection. Worth a close frame when the page exists.
 
 ## Progress log
 
@@ -978,3 +991,13 @@ installed before Phase 182.
   driver's function visible before giving it the held keys, so keys
   the pump delivered in between could reach the driver first. Each
   line now holds `pushing` while keys go to the driver.
+- Subtask 7, the documents: webline's doc.go (the line, the messages
+  each way, how a session ends and the close code the page sees;
+  websocket's already said what it does), CLAUDE.md's map and phase
+  notes, PLAN.md's index and summary, DEVIATIONS.md's "[Phase 179]"
+  (TTW, the one limit, a missing Origin), USERS-GUIDE.md's
+  `--webserver` row and "The web server" (marked as not finished, its
+  example run from a scratch home), HELP GOVAX MULTIUSER's paragraph,
+  and Phase 180's unit, TTW. Writing webline's doc.go found its own
+  claim wrong: `Close` closes a pending connection outright, with no
+  1001 (Where things stand). The phase is done.

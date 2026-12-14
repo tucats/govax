@@ -228,7 +228,7 @@ questions, and a progress log extended as that phase is worked.
 | 176 | [PHASE-176 - script language](PHASE-176%20-%20script%20language.md) | The script language: cases with outcomes, SETUP and RECOVER blocks, and running chosen cases (`--case`, `--from`, `--rerun`); procedures, includes, `FOR`, `REPEAT`, and `IF` expanded when a script is loaded (`govax script --check --expand`); `WAIT … ELSE`, `WAIT FIRST`, `WATCH`; `SYNC`, a step's end on govax and simh alike; a built-in library of procedures (`dcl.inc`, `edt.inc`, `utility.inc`); the lint; `testdata/scripts` as a corpus of tests; USERS-GUIDE.md's chapter for the next script writer. Its doc also outlines Phases 177 and 178 — planned 2026-12-13; subtasks 1 (the survey and plan), 2 (blocks and the expander), 3 (cases and selection), 4 (run-time control flow), 5 (`SYNC` and `TYPE FILE`), 6 (the command line and the lint), 7 (the built-in library), 8 (scripts as tests), 9 (the worked example, `testdata/edt172`), 10 (the documentation, USERS-GUIDE.md's chapter 14), 11 (the author's check), and 12 (the close-out) done 2026-12-13 |
 | 177 | [PHASE-177 - connections](PHASE-177%20-%20connections.md) | Connections: how a script reaches a VMS and leaves it, configured once by each developer (govax, simh, telnet to a real VAX, or left to the person: a connection's transport, CONNECT and DISCONNECT, forbidden keys, logins permitted, accounts); `LOGIN` and `LOGOUT` with passwords asked at a run's start and held encrypted in memory only; `REQUIRES`; `CLEANUP` at every end; DCL's prompt and output lines as VMS writes them at a terminal — outlined 2026-12-13, planned the same day (subtask 1); subtasks 2 (the probe), 3 (DCL's prompt and output lines), 4 (credentials), 5 (connections), 6 (LOGIN, LOGOUT, and TYPE PASSWORD), 7 (REQUIRES, CLEANUP, and every end), 8 (the worked example, run on the author's simh), 9 (the documentation), 10 (the author's check), and 11 (the close-out) done 2026-12-13 |
 | 178 | [PHASE-178 - running probes](PHASE-178%20-%20running%20probes.md) | Running probes: `govax probe DIR …` through the developer's connection (connect, the probe's files sent, its scripts, its files brought back, disconnect) with one password prompt; a probe's `NAME.probe` file; file exchanges, a connection's choice (a container the connection attaches, or typed through the terminal); probe records as cases (`ReadRecord`) and a ttprobe converter; the milestone, exit175 run end to end through the author's simh; msg157's cases with `FOR`; ttprobe.py retired — outlined in Phase 176's doc (Part D) and planned 2026-12-13 (subtask 1); subtasks 2 (the probe, `testdata/xch178`), 3 (the probe's deviations), 4 (the manifest), 5 (the container exchange), 6 (the typed exchange), 7 (`govax probe`), 8 (records as cases), and 9 (msg157 with `FOR`) done 2026-12-13, 10 (the milestone, run through the author's simh and `manual`), 11 (the documentation), 12 (`docs/SCRIPTING.md`, USERS-GUIDE.md's chapter 14 moved out), 13 (the author's check), and 14 (the close-out) done 2026-12-14 |
-| 179 | [PHASE-179 - web terminal plan and server](PHASE-179%20-%20web%20terminal%20plan%20and%20server.md) | The web terminal program's plan (Phases 179–184): `--webserver [address:]port`, a browser's VT100 emulator written from scratch in plain JavaScript, VMS's login dialog in the line; this phase the survey, `internal/websocket` (RFC 6455, govax's own), `internal/webline` (the server, its embedded files, the web Line), the option and its keys — planned 2026-12-14 |
+| 179 | [PHASE-179 - web terminal plan and server](PHASE-179%20-%20web%20terminal%20plan%20and%20server.md) | The web terminal program's plan (Phases 179–184): `--webserver [address:]port`, a browser's VT100 emulator written from scratch in plain JavaScript, VMS's login dialog in the line; this phase the survey, `internal/websocket` (RFC 6455, govax's own), `internal/webline` (the server, its embedded files, the web Line), the option and its keys — planned and done 2026-12-14 |
 | 180 | [PHASE-180 - web login dialog](PHASE-180%20-%20web%20login%20dialog.md) | The web terminal's login dialog: `internal/logindialog` held to VMS's bytes (`Username:`, `Password:`, the failures and limits), `internal/breakin` shared with SSH, HTTPS and the certificate, the server's security review — planned 2026-12-14 |
 | 181 | [PHASE-181 - web emulator core](PHASE-181%20-%20web%20emulator%20core.md) | The emulator's DOM-free core in JavaScript (parser, screen, character sets, VT52 mode, reports, keys), tested by node and cross-checked against `vtscreen` over every capture — planned 2026-12-14 |
 | 182 | [PHASE-182 - web browser under test](PHASE-182%20-%20web%20browser%20under%20test.md) | The browser harness: headless Chrome over govax's own CDP client, Safari over WebDriver, a first page, a command leaving screenshots to look at — planned 2026-12-14 |
@@ -2960,6 +2960,25 @@ the Mac's keypad or an on-screen one. Testing is in layers: Go for the
 server and the dialog, node for the emulator's core (cross-checked
 against `vtscreen`), and headless Chrome driven over govax's own CDP
 client for the page. Phases 180 to 184 have their own docs.
+
+Phase 179 was done 2026-12-14. Its survey measured the server's cost
+(+2.09 MB, 5.7% of a stripped build, for `net/http`, TLS, and X.509)
+and found TTB taken by the SSH pool's ninth unit, so web lines are on a
+controller of their own, TTW, numbered past 7, and `maxusers` is held to
+176 (TTA0 to TTV7), which also fixed unit names past Z beyond 208
+units. `internal/websocket` is RFC 6455, govax's own, held to the RFC's
+examples, malformed frames, and a fuzzer. `internal/webline` is the
+server: the page's files, security headers, an origin check of its own
+(net/http's `CrossOriginProtection` lets every GET through) and a Host
+check against DNS rebinding, limits on connections not yet logged in,
+and the web Line, a `KeyLine` whose dialog keeps type-ahead for DCL.
+`--webserver [address:]port` and `vax.web.port`/`vax.web.address` start
+it with or without SSH's listener, at a loopback address until Phase 180
+brings HTTPS. With no login dialog yet, a web login is refused with
+NOTYET; `internal/webline/system_test.go` logs in through a test's
+dialog to a whole system. The end-to-end test found a window, in
+sshline's line as in webline's, where keys typed during a login could
+reach the driver before the type-ahead.
 
 ## Candidate phases
 

@@ -55,4 +55,48 @@
 // Config.MaxPendingPerAddress from one address; an upgrade over either
 // limit is refused (503). HTTP itself is bounded by net/http's header
 // timeout and size limit.
+//
+// # The line
+//
+// Each WebSocket is a Line, a terminal line as corevms sees one (a
+// KeyLine, which pushes its keys to the terminal driver as they come).
+// Its unit is on a controller of its own, TTW (Line.Controller): TTW0:,
+// TTW1:, ..., numbered as SSH's TTA0: to TTV7: are, from one pool of
+// logins that vax.multiuser.maxusers limits.
+//
+// What the page and the server send each other:
+//
+//	binary message, page to server   keys typed, as a VT100 sends them
+//	binary message, server to page   what the session writes, a VT100's bytes
+//	text message, page to server     control: {"size":[columns,rows]},
+//	                                 {"type":"vt100"}
+//	text message, server to page     the session's state: {"state":"loggedout"}
+//	                                 or {"state":"refused"}
+//
+// A size is clamped to VMS's largest terminal, 511 columns by 255 rows,
+// and the unit's width and page follow it (what SHOW TERMINAL and
+// F$GETDVI report).
+//
+// A session goes like this (Server.session): the page opens the
+// WebSocket and sends its size; Config.Dialog reads the login dialog's
+// keys (Line.ReadKeys) and writes its prompts, and gives back the keys
+// typed after its last Return (Line.UnreadKeys), which go to DCL as
+// type-ahead, as VMS keeps what is typed ahead of a login; Config.Login
+// logs the line in. From then on the driver reads the keys. Every
+// KeepAliveInterval the server pings the browser, and a browser that
+// misses KeepAliveMax pings in a row is gone.
+//
+// How a session ends, and the WebSocket close code (RFC 6455, 7.4.1) the
+// page sees:
+//
+//   - LOGOUT, or the system's shutdown: "loggedout", then 1000.
+//   - A refused login (Config.Login's error, the dialog's failure, or, with
+//     no dialog yet, NOTYET): its text written to the screen, then
+//     "refused", then 1008.
+//   - The browser gone (the tab closed, the network lost, the pings
+//     unanswered): the line hangs up, and the user's processes are deleted,
+//     as a dropped SSH connection's are.
+//   - The server's Close: each connection not yet logged in is closed
+//     outright; those logged in end with the system's shutdown, which
+//     logs them out.
 package webline

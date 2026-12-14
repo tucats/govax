@@ -968,6 +968,7 @@ Global options precede the subcommand or command.
 | `--system-device DEV` | Mount the system volume on device `DEV` (by default, `DUA0`). |
 | `--user NAME`, `-u` | Log process 1 in to the account `NAME` instead of SYSTEM ([Accounts and logging in](#accounts-and-logging-in)). govax doesn't ask for the account's password. With `--multiuser`, the account must be authorized SYSPRV or SETPRV. |
 | `--multiuser [ADDRESS:]PORT` | Run a multiuser system instead of a console. `PORT` is the TCP port where users will connect, and `0` runs the system with the console alone. See [A multiuser system](#a-multiuser-system). The `vax.multiuser.port` configuration key can supply the port (see [A server profile](#a-server-profile)). |
+| `--webserver [ADDRESS:]PORT` | Serve a web terminal at `PORT`, for users to log in from a browser, in a multiuser system: with `--multiuser` (at another port), or alone, for a system with no SSH listener. Not finished: web logins are refused until a later release. See [The web server](#the-web-server). The `vax.web.port` and `vax.web.address` configuration keys can supply the port and the address. |
 | `--headless` | With `--multiuser`, run the system with no console session, for a server started in the background. See [A system with no console](#a-system-with-no-console). The `vax.multiuser.headless` configuration key can supply it, and `--headless=false` overrides the key. |
 | `--script FILE` | Run the terminal script `FILE` at the console: govax boots as usual, but the console is a virtual VT100 that the script types at, and everything the console is sent is written to a capture. govax exits with status 0 if every wait and check in the script was met, and 1 otherwise. `--script` can't be used with `--multiuser` or with a command. See [Terminal scripts](#14-terminal-scripts). |
 | `--script-output FILE` | With `--script`, write the capture to `FILE`. By default it is the script's name with the type `.out`. |
@@ -1497,6 +1498,42 @@ multiuser system](#a-multiuser-system)), the message names the key:
 
 ```text
 govax: vax.multiuser.port is 2222: --multiuser needs a terminal: standard input isn't one (for a system with no console, give --headless)
+```
+
+#### The web server
+
+> **Not finished.** The web server starts and serves its page, but it
+> refuses every login with `%GOVAX-E-NOTYET, web logins are not yet
+> available` until the release that adds its login dialog, its terminal
+> page, and HTTPS.
+
+`--webserver [ADDRESS:]PORT` starts a web server in a multiuser system,
+where users will log in from a browser, at a terminal whose screen
+follows the browser's window. Give it with `--multiuser`, at another
+port, for both kinds of login, or alone for a system that only the
+browser reaches. When the listeners start, govax displays where each
+listens, the web server's as the address a browser opens:
+
+```text
+$ govax --multiuser 2222 --webserver 8080
+...
+%GOVAX-I-LISTENING, listening for SSH logins at 127.0.0.1:2222
+-GOVAX-I-HOSTKEY, host key SHA256:...
+%GOVAX-I-LISTENING, listening for web logins at http://127.0.0.1:8080/
+```
+
+The configuration keys `vax.web.port` and `vax.web.address` can supply
+the port and the address, as `vax.multiuser.port` and
+`vax.multiuser.address` do for SSH (see [A server
+profile](#a-server-profile)). A browser's session is on a terminal unit
+of its own kind, `TTW0:`, `TTW1:`, and so on, and counts toward
+`vax.multiuser.maxusers` with the SSH sessions.
+
+Until HTTPS is available, the web server listens only at a loopback
+address (127.0.0.1, ::1, or localhost), and govax refuses any other:
+
+```text
+govax: the web server listens only at a loopback address (127.0.0.1, ::1, localhost) until HTTPS is available, not 0.0.0.0
 ```
 
 #### Logging in with an SSH client

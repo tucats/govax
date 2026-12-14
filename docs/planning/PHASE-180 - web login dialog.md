@@ -35,8 +35,9 @@ WebSocket client can do everything a browser will.
 - **Password**: not echoed; what a wrong one writes; LGI_RETRY_LIM
   tries; LGI_RETRY_TMO between them; LGI_PWD_TMO for an unanswered
   prompt; what the terminal does when the dialog gives up.
-- **The unit**: the login takes a `TTBn:` unit (Decision 6, from
-  Phase 179).
+- **The unit**: the login takes a `TTWn:` unit, numbered from 0, from
+  the one pool `vax.multiuser.maxusers` limits (Decision 6, from Phase
+  179; first planned as `TTBn:`, which the SSH pool's ninth unit takes).
 - **Authentication** off the connection's goroutine's hot path, one
   Argon2id check at a time across both listeners, the decoy hash, the
   same reply and delay for every refusal (Phase 147's rules, moved

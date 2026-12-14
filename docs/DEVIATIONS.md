@@ -4190,3 +4190,22 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     page). /WIDTH takes 80 or 132, anything else CLI-W-IVVALU; a /OUTPUT file gets the
     132-column form. Unconfirmed.
 - **Status**: open.
+
+### [Phase 179] The web terminal's units and the server's rules
+
+- **Where**: `internal/corevms/interactive.go` (`WebController`, `SetWebUnits`, `freeUnit`,
+  `maxTerminalUnits`), `internal/webline/server.go`'s `originAllowed`, and
+  `cmd/govax/multiuser.go`'s `maxMaxUsers`; `docs/planning/PHASE-179 - web terminal plan and
+  server.md`, Decision 6 and A.11.
+- **What**: govax's choices, which no manual or probe settles:
+  - **TTW**: a web login's unit is `TTWn:`, numbered from 0; SSH's are `TTA0:` to `TTV7:`,
+    8 to a controller as a DZ11's are. A VMS system has no web terminals; LAT's `LTAn:`
+    and telnet's `TNAn:` are the nearest kin, and a later phase may name web lines as one
+    of those. The author is to confirm TTW at Phase 179's end.
+  - **One limit**: `vax.multiuser.maxusers` limits SSH's and the web's logins together
+    (IJOBLIM is maxusers + 1, the console's session included), as VMS's IJOBLIM limits a
+    system's interactive jobs whatever their terminals; its largest value is 176, the
+    units TTA0: to TTV7: hold.
+  - **A missing Origin**: an upgrade without an Origin header isn't from a browser, so no
+    page can be behind it, and it is allowed (it must still log in through the dialog).
+- **Status**: open.
