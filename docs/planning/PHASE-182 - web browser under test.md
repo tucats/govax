@@ -187,7 +187,7 @@ icon is a CSP violation, so the page names an icon file of its own.
    test page of the harness's own (key events seen by the page with
    their code and key, a resize seen as `innerWidth`, a screenshot a
    PNG of the window's size, an exception and a `console.error`
-   collected), skipped without Chrome.
+   collected), skipped without Chrome. (done 2026-12-14)
 4. **A first page.** `static/index.html`, `main.js` (the core on a
    `<pre>`, the size measured from the font and sent, resizes),
    `keyboard.js` (an event to a key name, the table above),
@@ -212,7 +212,7 @@ icon is a CSP violation, so the page names an icon file of its own.
 
 ## Where things stand
 
-Subtasks 1 and 2 done; 3 to 8 to go.
+Subtasks 1 to 3 done; 4 to 8 to go.
 
 ## Progress log
 
@@ -233,3 +233,21 @@ Subtasks 1 and 2 done; 3 to 8 to go.
   every waiting call with `ErrCDPClosed`. Event handlers run on the
   reading goroutine, so they may not call `Call`. Seven tests against
   a fake DevTools server.
+- Subtask 3, the browser interface and Chrome: `Browser` (`Name`,
+  `Open`, `Key`, `Type`, `Paste`, `Resize`, `Evaluate`, `Screenshot`,
+  `Errors`, `Close`), `Options`, `Start`, `Available`, `ForTest` (skips
+  without the browser; `GOVAX_BROWSER=none` skips every browser test),
+  `NoErrors`. `keys.go` is the survey's table (`namedKey`), with typed
+  text's keys a US keyboard's (`charKey`). `chrome.go`: `FindChrome`
+  (`GOVAX_CHROME`, the usual paths), `StartChrome` (a scratch profile,
+  the flags that keep Chrome quiet and its keychain alone, one CSS
+  pixel to a device pixel), the first page attached, the page's errors
+  from `Runtime` and `Log`. Found: `Browser.setWindowBounds` resizes a
+  headless page as a person's resize does (a `resize` event,
+  `innerWidth` following), so `Emulation` isn't needed, but the new
+  size reaches the page a little after the call, so `Resize` waits for
+  it; a visible window's frame is measured and added. A key with text
+  goes down as `keyDown` (the page may cancel it; if it doesn't, the
+  text is typed), one without as `rawKeyDown`; modifiers are pressed
+  around the key. Eight tests against a page of the harness's own,
+  skipped without Chrome (2.6 seconds with it).

@@ -169,6 +169,11 @@ func (c *CDP) On(method string, h EventHandler) {
 // JSON (nil for none); the answer's result is unmarshalled into result
 // (nil to ignore it). The browser's refusal is a *CDPError.
 func (c *CDP) Call(session, method string, params, result any) error {
+	return c.CallTimeout(session, method, params, result, 0)
+}
+
+// CallTimeout is Call with a timeout of its own (0 for c.Timeout's).
+func (c *CDP) CallTimeout(session, method string, params, result any, timeout time.Duration) error {
 	ch := make(chan answer, 1)
 
 	c.mu.Lock()
@@ -196,7 +201,10 @@ func (c *CDP) Call(session, method string, params, result any) error {
 		return fmt.Errorf("%s: %w", method, err)
 	}
 
-	timeout := c.Timeout
+	if timeout <= 0 {
+		timeout = c.Timeout
+	}
+
 	if timeout <= 0 {
 		timeout = DefaultCallTimeout
 	}
