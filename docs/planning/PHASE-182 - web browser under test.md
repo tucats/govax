@@ -1,6 +1,6 @@
 # Phase 182 — The web terminal: the browser under test
 
-**Status:** planned 2026-12-14; not started.
+**Status:** planned 2026-12-14; begun 2026-12-14.
 
 This phase is part of the web terminal program (Phases 179 to 184).
 The program's plan, survey, and decisions are in
@@ -52,30 +52,167 @@ browser plainly, so the harness has something real to test, and Phase
   numbered screenshots and pictures in a directory, for Claude's or
   the author's eyes.
 
-## Subtasks (as now seen)
+## The survey (subtask 1, 2026-12-14)
 
-1. **The survey.** Chrome installed (the author), its version and
-   path; read CDP's domains above and WebDriver's endpoints; decide
-   whether the harness is a test-only package in govax's module or a
-   `tools/` module of its own; check `safaridriver --enable` with the
-   author. Rewrite subtasks 2 to 8.
-2. **CDP over `internal/websocket`**: the connection, the message ids,
-   events, errors, timeouts; tests against a fake CDP server.
-3. **The browser interface and Chrome's driver.**
-4. **A first page**: the core on a `<pre>`, keys passed through
-   plainly, the WebSocket connected; the test hook
-   `window.govaxTerminal.picture()`.
-5. **The look command.**
-6. **Safari's driver** over WebDriver.
-7. **The first browser tests**: the page loads with no console errors;
-   a login through the dialog; DCL's prompt in the picture; a resize
-   reaching SHOW TERMINAL; skipped without the browser.
-8. **Documents**: the harness's doc.go (how to run the browser tests,
-   how Claude looks at screenshots), CLAUDE.md's "Testing support".
+**The browsers.** Chrome 159.0.8154.59 is installed at
+`/Applications/Google Chrome.app` (the author). `safaridriver` is
+macOS's, at `/System/Cryptexes/App/usr/bin/safaridriver`, with Safari
+27.2; the author ran `safaridriver --enable` on 2026-12-14 (Phase 179's
+Decision 16).
+
+**Starting Chrome, tried.** `Google Chrome --headless=new
+--remote-debugging-port=0 --user-data-dir=DIR --no-first-run
+--no-default-browser-check about:blank` starts at once, writes
+`DevTools listening on ws://127.0.0.1:PORT/devtools/browser/ID` to its
+standard error among a few lines of noise (display-link errors from a
+headless process), and writes the same port and path, a line each, to
+`DIR/DevToolsActivePort`. The harness reads the file (the stderr text is
+kept for a failure's report). Since Chrome 136, a debugging port needs
+a profile directory other than the default, which a scratch one is.
+
+**CDP without HTTP.** The DevTools server's HTTP endpoints (`/json`,
+`/json/version`) aren't needed: the browser's own WebSocket path is in
+`DevToolsActivePort`, and from it `Target.createTarget` makes a page and
+`Target.attachToTarget` with `flatten: true` gives a session id that
+every later command and event carries (`sessionId`), so one WebSocket
+carries the browser's and the page's messages. Chrome refuses a
+WebSocket whose `Origin` it doesn't allow (`--remote-allow-origins`);
+`internal/websocket`'s `Dial` sends none when `DialOptions.Origin` is
+empty, so nothing need be allowed. A screenshot comes back as base64 in
+one message, several megabytes at a large size: the CDP connection's
+`MaxMessage` is 64 MiB.
+
+**The domains used.** `Target` (`createTarget`, `attachToTarget`),
+`Page` (`enable`, `navigate`, the `loadEventFired` event,
+`captureScreenshot`), `Runtime` (`enable`, `evaluate` with
+`returnByValue` and `awaitPromise`, the `exceptionThrown` and
+`consoleAPICalled` events), `Log` (`enable`, `entryAdded`: a
+Content-Security-Policy violation and a failed load are reported here,
+not through `Runtime`), `Input` (`dispatchKeyEvent`: `type`
+`keyDown`/`rawKeyDown`/`keyUp`, `key`, `code`, `text`,
+`windowsVirtualKeyCode`, `modifiers` Alt 1, Ctrl 2, Meta 4, Shift 8,
+`location` 3 for the keypad; `insertText`), `Browser`
+(`getWindowForTarget`, `setWindowBounds`, `close`), and `Emulation`
+(`setDeviceMetricsOverride`). Which of the last two resizes a headless
+page as a person's window resize does (a `resize` event,
+`innerWidth` following) is checked in subtask 3.
+
+**WebDriver.** W3C WebDriver over HTTP to `safaridriver --port N`:
+`POST /session` (capabilities `browserName: safari`), `POST
+/session/ID/url`, `POST /session/ID/actions` (key actions: a key is one
+code point, the special keys WebDriver's private-use ones, U+E000 to
+U+E05D, the keypad among them), `POST /session/ID/window/rect`, `POST
+/session/ID/execute/sync`, `GET /session/ID/screenshot`, `DELETE
+/session/ID`. Whether Safari gives the page the keypad's `code` values
+for WebDriver's keypad keys is found in subtask 6.
+
+**Where the harness lives: `internal/browsertest`, in govax's module.**
+It needs nothing but the standard library and `internal/websocket`, so
+it adds nothing to `go.mod`; webline's tests import it, which a module of
+its own (`tools/odscheck`'s kind) would make awkward. No package of
+govax imports it, so it is never in the binary. WebDriver is HTTP, and
+writing an HTTP client by hand is the risk Decision 2 avoided, so the
+Safari driver uses `net/http`'s client: `TestOnlyImporter` (webline)
+allows `internal/browsertest`, a client testing govax from outside, as
+it allows tests, and a test of browsertest's checks that `cmd/govax`'s
+dependencies don't include it (subtask 6).
+
+**The look command: `tools/look`**, a program in the module as
+`tools/ttconvert` is (`go run ./tools/look`). A govax started for it
+must have an account with a password, which a fresh profile hasn't: the
+command starts the real govax (`go build` of `cmd/govax` into its work
+directory, or `--govax PATH`) with `HOME` a scratch directory,
+`--webserver 127.0.0.1:0`, and the console on a pipe, and gives SYSTEM a
+password through the console (AUTHORIZE's `/PASSWORD/NOPWDEXPIRED`)
+before the browser logs in. The listening line gives the port.
+
+**Keys.** Phase 179's Decision 17 wants keys named as termscript names
+them. The names are vtscreen's `KeyNames` (keys.js's the same). The
+harness turns a name into a browser's key event (key, code, virtual
+key code, location, modifiers, text) by one table (`keys.go`), and the
+first page's keyboard (`keyboard.js`) turns the event back into the
+name, then into bytes with the core's `Terminal.key`. A browser test
+types every name and checks the page sent vtscreen's bytes, so the two
+tables can't drift. Phase 183 owns the keyboard; the table here is its
+first draft (Decision 13's choices, and govax's own for the LK201's
+keys, logged as unconfirmed):
+
+| Name | The browser's key |
+|---|---|
+| RETURN, TAB, ESCAPE, SPACE | Enter, Tab, Escape, Space |
+| DELETE | Backspace (Decision 13: the key above Return sends DEL) |
+| BACKSPACE, LINEFEED | Ctrl+H, Ctrl+J |
+| UP, DOWN, LEFT, RIGHT | the arrows |
+| PF1 to PF4 | the keypad's top row: NumLock (a Mac's Clear), `=`, `/`, `*` |
+| KP0 to KP9, KPPERIOD, ENTER | the keypad's digits, `.`, Enter |
+| KPMINUS, KPCOMMA | the keypad's `-` and `+` |
+| FIND, INSERT, REMOVE, SELECT, PREV, NEXT | Home, Insert, Delete, End, Page Up, Page Down |
+| F6 to F20, HELP (F15), DO (F16) | F6 to F20 |
+| CTRL/x | Ctrl with the key that types x (Shift as needed: `CTRL/~` is Ctrl+Shift+`) |
+| BREAK | none: refused |
+
+The page also takes F1 to F4 as PF1 to PF4 (Decision 13); the harness
+types PF1 to PF4 on the keypad, a Mac's.
+
+**The page's events through CDP.** A key event dispatched with `text`
+is a `keydown` the page can cancel, then a `keypress` and the text's
+input if it didn't; `rawKeyDown` has no text. The page decides by
+`code` first (the keypad's digits type digits otherwise), then Ctrl,
+then a printable `key`.
+
+**Errors on a page.** A page error fails a test: an exception, a
+`console.error`, and Log's errors (a CSP violation, a 404). A browser
+asks for `/favicon.ico` unless the page names an icon, and a `data:`
+icon is a CSP violation, so the page names an icon file of its own.
+
+## Subtasks (rewritten by the survey)
+
+1. **The survey.** (done 2026-12-14)
+2. **CDP over `internal/websocket`** (`internal/browsertest/cdp.go`): a
+   `CDP` connection over a dialled WebSocket; `Call` with a session id
+   (empty for the browser's), message ids matched to replies, CDP's
+   error objects as Go errors, a timeout per call, events by method to
+   handlers, a lost connection failing every pending call. Tests
+   against a fake CDP server (a `websocket.Upgrade` on a loopback
+   listener): replies out of order, errors, events between replies, a
+   timeout, the connection lost mid-call.
+3. **The browser interface and Chrome's driver.** `Browser`: `Open`,
+   `Key` (termscript's names, `keys.go`), `Type`, `Paste`, `Resize`,
+   `Evaluate`, `Screenshot`, `Errors`, `Close`. `chrome.go`: finding
+   Chrome (`GOVAX_CHROME`, the usual paths on macOS, Linux, and
+   Windows), starting it headless with a scratch profile, reading
+   `DevToolsActivePort`, attaching, collecting the page's errors,
+   ending it (`Browser.close`, then a kill) and removing the profile.
+   `SkipUnless(t)` skips a test without the browser. Tests against a
+   test page of the harness's own (key events seen by the page with
+   their code and key, a resize seen as `innerWidth`, a screenshot a
+   PNG of the window's size, an exception and a `console.error`
+   collected), skipped without Chrome.
+4. **A first page.** `static/index.html`, `main.js` (the core on a
+   `<pre>`, the size measured from the font and sent, resizes),
+   `keyboard.js` (an event to a key name, the table above),
+   `connection.js` (the WebSocket: bytes both ways, the replies sent,
+   the state), `terminal.css`, an icon. The test hook
+   `window.govaxTerminal`: `picture()`, `state()`, `size()`,
+   `received(from)` (the bytes the page was sent, for Decision 17's
+   capture), `connection()`. node tests of `keyboard.js`'s decoding.
+5. **The look command** (`tools/look`): a govax for it, a script of
+   keys and waits, numbered screenshots and pictures in a directory.
+6. **Safari's driver** over WebDriver (`safari.go`), behind the same
+   interface, `GOVAX_BROWSER=safari`; `TestOnlyImporter`'s allowance
+   and the test that govax doesn't import the harness.
+7. **The first browser tests** (webline's `browser_test.go`): the page
+   loads with no errors; every key name gives vtscreen's bytes; a
+   login through the dialog; DCL's prompt in the picture; a resize
+   reaching SHOW TERMINAL; LOGOUT's state. Skipped without the browser.
+8. **Documents**: browsertest's doc.go (how to run the browser tests,
+   how Claude looks at screenshots), tools/README.md, CLAUDE.md's
+   "Testing support", PLAN.md, DEVIATIONS.md for the key table's
+   unconfirmed choices.
 
 ## Where things stand
 
-Not started.
+Subtask 1 done; subtasks 2 to 8 to go.
 
 ## Progress log
 
@@ -83,3 +220,8 @@ Not started.
 
 - Planned with the program (Phase 179's doc). The author offered to
   install Chrome for the harness.
+- Subtask 1, the survey: Chrome 159 and safaridriver found; Chrome
+  started headless and its DevTools port read; CDP's domains and
+  WebDriver's endpoints chosen; the harness `internal/browsertest` in
+  the module, the look command `tools/look`; the key table's first
+  draft; subtasks 2 to 8 rewritten.
