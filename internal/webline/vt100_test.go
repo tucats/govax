@@ -83,8 +83,8 @@ func TestVT100Core(t *testing.T) {
 	}
 }
 
-// TestVT100CoreASCII checks that the emulator's files and their tests
-// are plain ASCII: characters beyond it (table 3-9's line drawing, the
+// TestVT100CoreASCII checks that the emulator's files, the page's, and
+// their tests are plain ASCII: characters beyond it (table 3-9's line drawing, the
 // error character) are written as "\u" escapes, so no editor or
 // encoding can change them unseen.
 func TestVT100CoreASCII(t *testing.T) {
@@ -95,12 +95,17 @@ func TestVT100CoreASCII(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	more, err := filepath.Glob(filepath.Join("jstest", "*.js"))
-	if err != nil {
-		t.Fatal(err)
+	// The page's own files too (Phase 182), which a browser loads.
+	for _, pattern := range []string{"jstest/*.js", "static/*.js", "static/*.html", "static/*.css", "static/*.svg"} {
+		more, err := filepath.Glob(filepath.FromSlash(pattern))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		files = append(files, more...)
 	}
 
-	for _, name := range append(files, more...) {
+	for _, name := range files {
 		data, err := os.ReadFile(name)
 		if err != nil {
 			t.Fatal(err)

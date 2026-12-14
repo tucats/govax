@@ -2,11 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>govax</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="terminal.css">
+<script type="module" src="main.js"></script>
 </head>
 <body>
-<p>govax's web terminal is being built: the VT100 emulator that runs on
-this page comes in a later phase of its program. Until then this page is
-a placeholder, served so that the server can be tested.</p>
+<!-- The terminal's screen, drawn by main.js. The page's scripts and
+     styles are files of their own: the server's Content Security Policy
+     allows no script or style written in the page. -->
+<pre id="screen" class="vt" aria-label="terminal screen"></pre>
+<div id="measure" class="vt" aria-hidden="true">MMMMMMMMMM</div>
 </body>
 </html>

@@ -196,6 +196,7 @@ icon is a CSP violation, so the page names an icon file of its own.
    `window.govaxTerminal`: `picture()`, `state()`, `size()`,
    `received(from)` (the bytes the page was sent, for Decision 17's
    capture), `connection()`. node tests of `keyboard.js`'s decoding.
+   (done 2026-12-14)
 5. **The look command** (`tools/look`): a govax for it, a script of
    keys and waits, numbered screenshots and pictures in a directory.
 6. **Safari's driver** over WebDriver (`safari.go`), behind the same
@@ -212,7 +213,7 @@ icon is a CSP violation, so the page names an icon file of its own.
 
 ## Where things stand
 
-Subtasks 1 to 3 done; 4 to 8 to go.
+Subtasks 1 to 4 done; 5 to 8 to go.
 
 ## Progress log
 
@@ -251,3 +252,26 @@ Subtasks 1 to 3 done; 4 to 8 to go.
   text is typed), one without as `rawKeyDown`; modifiers are pressed
   around the key. Eight tests against a page of the harness's own,
   skipped without Chrome (2.6 seconds with it).
+- Subtask 4, the first page: `static/index.html` (no script or style
+  in the page, as the CSP requires), `main.js` (the core drawn on a
+  `<pre>` once a frame, the cursor a block; the size measured from ten
+  M's in the terminal's font, 15 pixels on 18-pixel lines, at least 20
+  by 5 and at most 511 by 255, sent when the socket opens and 100 ms
+  after the window stops changing; the core's answers sent back at
+  once), `keyboard.js` (`decodeKey`: by code, then Ctrl, then a
+  printable key; Cmd's combinations and compositions left to the
+  browser; `textBytes`), `connection.js` (the WebSocket and its
+  states: connecting, connected, loggedout, refused, closed),
+  `terminal.css`, `icon.svg` (a browser asks for an icon, and a
+  `data:` one breaks the CSP). The test hook `window.govaxTerminal`:
+  `picture`, `state`, `size`, `connection`, `received(from)` and
+  `sent(from)` (bytes as a string, a character a byte, with the end's
+  offset), and `drawn()`, a promise kept after two frames, for a
+  screenshot. `jstest/keyboard.test.js` (node); `TestVT100CoreASCII`
+  now covers the page's files. webline's `browser_test.go` begins with
+  `TestBrowserPage`, the page in Chrome before a fake host (a server
+  whose dialog logs in at once and whose session is the test): no
+  errors, the size reaching the line, the host's text in the picture,
+  keys and the DA answer reaching the host, `received`, a resize.
+  Looked at in a screenshot: the text, the special graphics' box, and
+  the cursor as meant.

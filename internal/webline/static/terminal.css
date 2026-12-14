@@ -1,0 +1,45 @@
+/* terminal.css: the first page's look (Phase 182): the screen as plain
+   text, light on dark, filling the window. Phase 183 draws renditions,
+   line sizes, and the rest. */
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+/* The terminal's font, on the screen and on the element that measures a
+   character cell. Line height is in whole pixels, so the rows don't
+   drift from the measured cell. */
+.vt {
+  font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  font-size: 15px;
+  line-height: 18px;
+  white-space: pre;
+}
+
+#screen {
+  margin: 0;
+  padding: 0;
+  color: #d8d8d8;
+  background: #000;
+}
+
+/* The cursor: a block, the character under it in reverse. */
+#screen .cursor {
+  color: #000;
+  background: #d8d8d8;
+}
+
+/* Ten M's, never seen: their width over ten is a cell's width, their
+   height a cell's height. */
+#measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  display: inline-block;
+}
