@@ -1,10 +1,9 @@
 # Phase 179 — The web terminal: the plan, the survey, and the server
 
 **Status:** planned 2026-12-14; not started. The program's plan is
-this doc's Parts A to C. The author reviewed it the same day: the
-answers are in "The review (2026-12-14)" and written into Part B; the
-decisions on questions 1, 5, 7, and 8 stand as proposed until the
-author answers them. The program continues in Phases 180 to 184, each
+this doc's Parts A to C. The author reviewed it the same day and
+answered every question: the answers are in "The review (2026-12-14)"
+and written into Part B. The program continues in Phases 180 to 184, each
 with its own doc.
 
 The author's request (2026-12-14): a web-based multiuser interface to
@@ -302,7 +301,9 @@ alike, and is proposed as a later program, not part of this one
    WebSocket endpoint. It is the only package that imports `net/http`
    (`TestOnlyImporter`, as sshline's), so the size cost stays in one
    place.
-2. **HTTP is `net/http`; WebSocket is govax's own** (A.5). The standard
+2. **HTTP is `net/http`; WebSocket is govax's own** (A.5; the review,
+   question 1: the size cost accepted, subtask 1 still measuring it for
+   the record). The standard
    library has no WebSocket server, and `golang.org/x/net/websocket`
    would bring back the module Phase 160 dropped; `gorilla/websocket`
    is a dependency of the kind the author wants to avoid. RFC 6455's
@@ -374,10 +375,12 @@ alike, and is proposed as a later program, not part of this one
    1000; the page keeps the screen, and Return opens a new connection
    and a new dialog, so to the user it is a VMS terminal waiting for
    Return. A closed tab or a lost connection hangs up the line and
-   deletes the process tree. `vax.multiuser.idle` applies as to SSH.
+   deletes the process tree (the review, question 7; VMS's virtual
+   terminals, which would let a dropped session be reconnected, are a
+   candidate program in PLAN.md). `vax.multiuser.idle` applies as to SSH.
    Shutdown closes the web listener with the SSH one.
 9. **Security** (A.6; Phase 184's review).
-   - **Passwords in the clear** (question 5): on a loopback address,
+   - **Passwords in the clear** (the review, question 5, as proposed): on a loopback address,
      plain HTTP (the bytes never leave the host, and browsers treat
      `localhost` as a secure context). On any other address, HTTPS is
      required: `vax.web.certificate` and `vax.web.key` name a
@@ -496,7 +499,8 @@ alike, and is proposed as a later program, not part of this one
     setWindowBounds` or `Emulation.setDeviceMetricsOverride` for
     sizes, `Runtime.evaluate`, `Page.captureScreenshot` to a PNG. The
     same harness behind a small interface drives Safari through W3C
-    WebDriver. A command, `go run ./internal/browsertest/cmd/look`
+    WebDriver (the author ran `safaridriver --enable` on 2026-12-14;
+    Chrome is to be installed before Phase 182). A command, `go run ./internal/browsertest/cmd/look`
     (name to be settled), runs a scripted session and leaves
     screenshots in a directory, for Claude or the author to look at.
 17. **Terminal scripts run through the browser** (the review,
@@ -693,17 +697,27 @@ The author's answers, written into Part B:
   browser (Decision 17, no longer a stretch; Phase 182's harness is
   designed for it).
 
-Still open, the proposals standing until answered: question 1
-(`net/http` back in the binary, which subtask 1 measures), question 5
-(plain HTTP on the loopback, HTTPS elsewhere), question 7 (a dropped
-tab hangs up; virtual terminals later), and question 8 (Chrome, which
-the author offered to install, and `safaridriver --enable`).
+Answered afterwards, the same day, each as proposed:
+
+- **Question 1**: `net/http` and `crypto/tls` may come back into the
+  binary (Decision 2). Subtask 1 still measures the cost, for PLAN.md's
+  record of the binary's size.
+- **Question 5**: plain HTTP on the loopback, HTTPS elsewhere with a
+  self-signed certificate made on first use, `vax.web.insecure` for a
+  TLS proxy (Decision 9).
+- **Question 7**: a dropped tab hangs up and deletes the process, as
+  SSH's does (Decision 8). VMS's virtual terminals are a candidate
+  program (PLAN.md's "Candidate phases").
+- **Question 8**: the author ran `safaridriver --enable`, and will
+  install Chrome (Decision 16). Chrome isn't installed yet; Phase 182's
+  survey checks for both browsers, and Safari's Develop ▸ Allow Remote
+  Automation if a WebDriver session is refused.
 
 ## Where things stand
 
 Planned 2026-12-14, with Phases 180 to 184, and reviewed by the author
-the same day (questions 2, 3, 4, 6, and 9); questions 1, 5, 7, and 8
-are open. Subtask 1 is next.
+the same day: every question is answered. Subtask 1 is next. Chrome is
+to be installed before Phase 182.
 
 ## Progress log
 
@@ -718,3 +732,6 @@ are open. Subtask 1 is next.
 - The author's review: questions 2, 3, 4, 6, and 9 answered and
   written into Decisions 5, 6, 7, 12, and 17; Phases 180, 182, and 184
   updated to match.
+- The rest of the review: questions 1, 5, 7, and 8 answered as
+  proposed; virtual terminals added to PLAN.md's candidate phases;
+  `safaridriver --enable` run by the author.

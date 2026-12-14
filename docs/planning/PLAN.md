@@ -2966,6 +2966,20 @@ client for the page. Phases 180 to 184 have their own docs.
 Ideas the author and Claude have discussed and judged worth a phase of
 their own, not yet planned.
 
+- **VMS's virtual terminals** (discussed 2026-12-14, at Phase 179's
+  review). Today a dropped SSH connection, and from Phase 179 a closed
+  browser tab, hangs up the line and deletes the user's process tree.
+  VMS's answer is the virtual terminal: with TTY_DEFCHAR2's DISCONNECT
+  set (and SET TERMINAL/DISCONNECT), a dropped line's process waits,
+  disconnected, on a `VTAn:` device, for up to TTY_TIMEOUT seconds, and
+  the user's next login is asked whether to connect to it again
+  (LOGINOUT's "You have the following disconnected process" dialog);
+  `DISCONNECT` at DCL leaves a session on purpose. For govax it would
+  serve SSH and the web alike: a tab reloaded or a laptop's sleep would
+  no longer lose an EDT session. What it needs: the VTA device class
+  and its unit mapping onto a physical line, the dialog's bytes from a
+  probe, SHOW USERS's and SHOW TERMINAL's forms for a disconnected
+  process, and the timeout's deletion.
 - **The RTLs as images in SYS$SHARE** (discussed 2026-12-09, at Phase
   159; taken up as Phase 175, planned and done 2026-12-13). LIBRTL, LIBRTL2, MTHRTL, LBRSHR, SECURESHR (and SECURESHRP), and
   HFSRTL have no files today: the activator resolves a program's
