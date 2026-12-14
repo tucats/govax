@@ -337,7 +337,8 @@ KEYS`.
    `REQUIRES EXCHANGE`; tests at govax (done 2026-12-13).
 6. **The typed exchange**: SEND by TYPE FILE into CREATE (the width
    rule for a wide terminal), `RECEIVE FILE`, the terminal settings
-   from the probe; tests on the fake terminal and at govax.
+   from the probe; tests on the fake terminal and at govax (done
+   2026-12-13).
 7. **`govax probe`**: the run (the passwords once, each probe's
    session, `--keep-connected`, `--case` and `--from`, captures and
    fetched files, the summary, messages); multitest's `RunProbe` for
@@ -573,10 +574,71 @@ KEYS`.
     wildcard); cmd/govax's check tests with an exchange.
   - USERS-GUIDE.md's 14.11: the simh example's TRANSPORT and EXCHANGE,
     and an EXCHANGE row; the rest of the probe chapter is subtask 11's.
+- **Subtask 6, the typed exchange (done).**
+  - **The steps** (`probeText`): probe in is `LOGIN account`,
+    `TYPED_DIRECTORY "NAME"`, and a `TYPED_SEND "NAME.TYPE" "host"` for
+    each SEND; probe out is `LOGIN account`, a `RECEIVE FILE "NAME.TYPE"
+    INTO "host"` for each FETCH (its host path worked out when loading,
+    from the probe's directory or `LoadOptions.FetchDir`), and
+    `TYPED_DONE`. A connection replaces the three typed procedures
+    together, as it does the container's three (each exchange's own
+    list, `loadProbeInc`'s argument).
+  - **probe.inc**: TYPED_DIRECTORY (SET DEFAULT SYS$LOGIN,
+    `CREATE/DIRECTORY/PROTECTION=(W:RWED) [.NAME]`, SET DEFAULT into it,
+    `DEFINE/SYSTEM PROBE_DIR 'F$ENVIRONMENT("DEFAULT")'`, a translation
+    that holds for any account where SYS$LOGIN wouldn't), TYPED_SEND
+    (CREATE, SYNC QUIET 1, TYPE FILE, SYNC QUIET 2, Ctrl/Z, then
+    DCL_CHECKED), TYPED_DONE (SYS$LOGIN again, PROBE_DIR deassigned; the
+    directory and its files stay on VMS, a later run's above them:
+    govax's choice).
+  - **The width rule**: in a probe's steps TYPE FILE checks no width
+    (`stepColumns`): a line typed into CREATE is one record however the
+    echo wraps (xch178's L01, 300 characters at a width of 80), so a
+    sent file's long lines go as they are. Lines longer than 300 are
+    unconfirmed. The keys go at the connection's key delay; A.7, 2 found
+    10 ms safe, but the delay isn't lowered for the lines (govax's
+    choice: one rule, the connection's).
+  - **`RECEIVE FILE`** (`termscript/receive.go`, a new statement, in the
+    keyword list): it reads SHOW TERMINAL's Width and Tab, Wrap, and
+    Form, sets `/TAB/NOWRAP/FORM/WIDTH=255` (A.7, 3), types each file
+    (a wildcard listed first by `DIRECTORY/NOHEADING/NOTRAILING`, each
+    match named in lower case), asks `SHOW SYMBOL $STATUS` of it, writes
+    what came between the TYPE's echo and DCL's next prompt as the host
+    file (VMS's CR before the first record dropped, each CR LF a line's
+    end), and puts the settings back with one SET TERMINAL. Each
+    command waits for DCL's prompt with its NUL ("\r\0$ "), so it
+    runs at DCL's own prompt. A file whose TYPE fails (an even status)
+    doesn't stop the others; the statement fails at the end naming each.
+    Like TYPE PASSWORD it stands only in a probe's own steps and the
+    library's files (`mayReceive`), since it writes host files.
+  - **LoadProbe** now checks each SEND's file can be read, a missing
+    one an error at its SEND line (for either exchange: `--check` finds
+    it).
+  - **A limit found**: a form feed (or any control character but tab)
+    in a file sent typed doesn't arrive at govax, whose line editing
+    ignores the control keys it doesn't edit with (ttline's rule). What
+    VMS's CREATE makes of a typed Ctrl/L is unconfirmed, a case for a
+    later probe; a typed exchange is documented as for text without
+    them. RECEIVE FILE brings a form feed back as it is.
+  - multitest's `RunProbeWith` (a connection of the test's; a typed one
+    builds no volume, and its fetched files are looked for where RECEIVE
+    FILE wrote them).
+  - Tests: termscript's `TestProbeTypedSteps` (the steps, a 200-column
+    line sent, RECEIVE FILE refused in a script), `TestReceiveFile` (the
+    fake VMS: settings read and put back, a tab and a form feed, VMS's
+    leading CR, a wildcard, a failed TYPE that doesn't stop the next);
+    multitest's `TestTypedProbeAtGovax` (a TRANSPORT GOVAX connection
+    with EXCHANGE TYPED: the files typed into CREATE in [.DEMO], a
+    procedure sent and run, files received by name and by wildcard,
+    tabs, an empty line, and trailing spaces as they were); cmd/govax's
+    `TestProbeCheckTyped` (the built-in telnet connection, and a BINARY
+    fetch refused).
 
 ## Where things stand
 
-- Next: subtask 6, the typed exchange.
+- Next: subtask 7, `govax probe`.
+- A case for a later probe: what VMS's CREATE makes of a form feed
+  (Ctrl/L) typed into its read (subtask 6's limit).
 - Seen in the first dry run, not yet asked of VMS: at govax, `SET
   DEFAULT DUA1:[XCH178]` with no DUA1: is taken without a word, and a
   CREATE then writes the file in the host's working directory (four

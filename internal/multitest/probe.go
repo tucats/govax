@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/tucats/govax/internal/exchange"
 	"github.com/tucats/govax/internal/termscript"
@@ -27,16 +28,27 @@ import (
 func (s *System) RunProbe(probeFile, fetchInto string) (*termscript.Result, []string) {
 	s.t.Helper()
 
+	cf, _ := termscript.LibraryConnection("govax")
+
+	return s.RunProbeWith(probeFile, fetchInto, cf)
+}
+
+// RunProbeWith is RunProbe through the connection cf, which must be by
+// TRANSPORT GOVAX. Through one whose exchange is typed, nothing is built:
+// the files go in and come back at the terminal, a FETCH's host path
+// from fetchInto all the same.
+func (s *System) RunProbeWith(probeFile, fetchInto string, cf *termscript.ConnectionFile) (*termscript.Result, []string) {
+	s.t.Helper()
+
 	src, err := os.ReadFile(probeFile)
 	if err != nil {
 		s.t.Fatal(err)
 	}
 
-	cf, _ := termscript.LibraryConnection("govax")
 	vol := filepath.Join(s.t.TempDir(), "exchange.dsk")
 
 	lp, err := termscript.LoadProbe(termscript.ProbeFile{Name: probeFile, Src: string(src)},
-		termscript.LoadOptions{Connection: cf, Console: "SYSTEM", Exchange: vol})
+		termscript.LoadOptions{Connection: cf, Console: "SYSTEM", Exchange: vol, FetchDir: fetchInto})
 	if err != nil {
 		var se *termscript.SyntaxError
 		if errors.As(err, &se) {
@@ -48,6 +60,32 @@ func (s *System) RunProbe(probeFile, fetchInto string) (*termscript.Result, []st
 
 	p := lp.Probe
 	dir := filepath.Dir(probeFile)
+
+	if lp.Connection.Exchange == termscript.ExchangeTyped {
+		res := s.drive(filepath.Base(probeFile), func(sess *termscript.Session) error {
+			lp.Run(sess)
+
+			return nil
+		})
+
+		var written []string
+
+		for _, f := range p.Fetches {
+			if host := fromDir(fetchInto, f.Host); !f.Wildcard() {
+				if _, err := os.Stat(host); err == nil {
+					written = append(written, host)
+				}
+			} else {
+				// The matches, named in lower case: the wildcard's own
+				// pattern, % a single character as ? is to Glob.
+				pattern := strings.ReplaceAll(strings.ToLower(f.VMS), "%", "?")
+				found, _ := filepath.Glob(filepath.Join(host, pattern))
+				written = append(written, found...)
+			}
+		}
+
+		return res, written
+	}
 
 	sends := make([]exchange.Send, len(p.Sends))
 	for i, f := range p.Sends {

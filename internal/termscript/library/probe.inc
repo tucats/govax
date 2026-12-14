@@ -1,7 +1,8 @@
 ! probe.inc: a probe's exchange volume at VMS, from govax's built-in script library.
 !
 ! "govax probe" calls these procedures in a probe's own steps, before
-! its scripts and after them (USERS-GUIDE.md's chapter 14):
+! its scripts and after them (USERS-GUIDE.md's chapter 14). Through a
+! connection whose exchange is a container:
 !
 !   LOGIN SYSTEM                                     probe in
 !   EXCHANGE_MOUNT "DUA1:" "PROBES" "<$EXCHANGE>"
@@ -10,9 +11,19 @@
 !   LOGIN SYSTEM                                     probe out
 !   EXCHANGE_DISMOUNT "DUA1:"
 !
+! and through one whose exchange is typed:
+!
+!   LOGIN SYSTEM                                     probe in
+!   TYPED_DIRECTORY "EXIT175"
+!   TYPED_SEND "EXIT175.COM" "exit175.com"          (each file sent)
+!   ... the probe's scripts ...
+!   LOGIN SYSTEM                                     probe out
+!   RECEIVE FILE "EX175.MAP" INTO "vax/ex175.map"    (each file fetched)
+!   TYPED_DONE
+!
 ! A script needn't include this file. A connection whose VMS mounts
-! a volume some other way defines all three procedures itself, and
-! they are used instead.
+! a volume some other way defines all three of its exchange's
+! procedures itself, and they are used instead.
 !
 ! The volume is mounted /SYSTEM, so that it stays mounted when a script
 ! logs in as another account (a private mount is dismounted at its
@@ -73,6 +84,61 @@ PROCEDURE EXCHANGE_DISMOUNT device
     DCL_CHECKED "PROBE_DIR can't be deassigned"
     TYPE "DISMOUNT <$device>"
     DCL_CHECKED "the exchange volume can't be dismounted from <$device>" TIMEOUT 120
+END PROCEDURE
+
+
+! TYPED_DIRECTORY makes a probe's directory for a typed exchange, a
+! subdirectory of the login directory that the world may use, and makes
+! it the default, by the system logical name PROBE_DIR. A directory
+! left by an earlier run is used again, its files' new versions above
+! the old.
+!
+!   name   the probe's name, the directory's
+!
+! Example:
+!   TYPED_DIRECTORY "EXIT175"
+PROCEDURE TYPED_DIRECTORY name
+    TYPE "SET DEFAULT SYS$LOGIN"
+    DCL_CHECKED "the default directory can't be set to SYS$LOGIN"
+    TYPE "CREATE/DIRECTORY/PROTECTION=(W:RWED) [.<$name>]"
+    DCL_CHECKED "the probe's directory [.<$name>] can't be made"
+    TYPE "SET DEFAULT [.<$name>]"
+    DCL_CHECKED "the default directory can't be set to [.<$name>]"
+    TYPE "DEFINE/SYSTEM PROBE_DIR 'F$ENVIRONMENT(""DEFAULT"")'"
+    DCL_CHECKED "PROBE_DIR can't be defined"
+END PROCEDURE
+
+
+! TYPED_SEND sends a host file to VMS by typing it into CREATE, a line
+! at a time, then Ctrl/Z. CREATE has no prompt to wait for, so it waits
+! for quiet before the lines and after them.
+!
+!   name   the file's name at VMS
+!   file   the host file, from the probe's directory
+!
+! Example:
+!   TYPED_SEND "EXIT175.COM" "exit175.com"
+PROCEDURE TYPED_SEND name file
+    TYPE "CREATE <$name>"
+    SYNC QUIET 1
+    TYPE FILE "<$file>"
+    SYNC QUIET 2
+    KEY CTRL/Z
+    DCL_CHECKED "<$name> can't be made by CREATE" TIMEOUT 120
+END PROCEDURE
+
+
+! TYPED_DONE ends a typed exchange: the default directory back to
+! SYS$LOGIN, and PROBE_DIR deassigned. The probe's directory and its
+! files stay.
+!
+! Example:
+!   TYPED_DONE
+PROCEDURE TYPED_DONE
+    TYPE "SET DEFAULT SYS$LOGIN"
+    DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+    TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+    DCL_CHECKED "PROBE_DIR can't be deassigned"
 END PROCEDURE
 
 

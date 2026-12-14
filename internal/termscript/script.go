@@ -239,6 +239,7 @@ var statements = []*stmtDef{
 	}},
 	typePasswordDef,
 	failDef,
+	receiveFileDef,
 }
 
 // The qualifier sets the table shares.

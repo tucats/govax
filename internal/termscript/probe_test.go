@@ -2,6 +2,8 @@ package termscript
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -233,7 +235,7 @@ func TestProbeSteps(t *testing.T) {
 	t.Parallel()
 
 	lp, err := loadLab("PROBE lab\n  SEND \"a.com\"\nEND PROBE\n", "/x/it's.dsk",
-		map[string]string{"lab.script": "TYPE \"<$EXCHANGE>\"\n"})
+		map[string]string{"lab.script": "TYPE \"<$EXCHANGE>\"\n", "a.com": "$ EXIT\n"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -319,7 +321,7 @@ func TestProbeStepsErrors(t *testing.T) {
 			"the probe sends or fetches files, and the connection lab has no exchange (an EXCHANGE line) to move them"},
 		{"binary typed", typed, "PROBE lab\n  SEND \"a.com\"\n  FETCH \"A.EXE\" AS \"a.exe\" BINARY\nEND PROBE\n", 3,
 			"a BINARY file travels in a container exchange, and the connection lab's is typed"},
-		{"typed", typed, "PROBE lab\n  SEND \"a.com\"\nEND PROBE\n", 1, "the typed exchange isn't there yet"},
+		{"a file to send", typed, "PROBE lab\n  SEND \"a.com\"\n  SEND \"gone.com\"\nEND PROBE\n", 3, "the file gone.com can't be read"},
 		{"account", labConnection, "PROBE lab\n  ACCOUNT TESTER\nEND PROBE\n", 1, "the probe's own steps: "},
 		{"partial", partial, "PROBE lab\nEND PROBE\n", 1,
 			"EXCHANGE_MOUNT is defined at line 1 of lab.connection, but not PROBE_DIRECTORY and EXCHANGE_DISMOUNT"},
@@ -329,7 +331,7 @@ func TestProbeStepsErrors(t *testing.T) {
 		_, err := LoadProbe(ProbeFile{Name: "lab.probe", Src: c.probe}, LoadOptions{
 			Connection: &ConnectionFile{Name: "lab.connection", Src: c.conn},
 			Include:    noHostFiles,
-			ReadFile:   probeFiles(map[string]string{"lab.script": "TYPE \"X\"\n"}),
+			ReadFile:   probeFiles(map[string]string{"lab.script": "TYPE \"X\"\n", "a.com": "$ EXIT\n"}),
 		})
 
 		var se *SyntaxError
@@ -416,5 +418,141 @@ func TestProbeRun(t *testing.T) {
 		if !strings.Contains(res.Capture, note) {
 			t.Errorf("the capture has no %q:\n%s", note, res.Capture)
 		}
+	}
+}
+
+// TestProbeTypedSteps: a typed exchange's steps: the probe's directory
+// made, each file typed into CREATE (a line wider than the screen among
+// them, which TYPE FILE takes in a probe's steps), each fetch received
+// into its host path from FetchDir, and the exchange ended.
+func TestProbeTypedSteps(t *testing.T) {
+	t.Parallel()
+
+	typed := strings.Replace(labConnection, `EXCHANGE CONTAINER "dua1"`, "EXCHANGE TYPED", 1)
+	long := strings.Repeat("x", 200)
+
+	lp, err := LoadProbe(ProbeFile{Name: "lab/lab.probe", Src: "PROBE lab\n  SEND \"a.com\"\n  FETCH \"A.LIS\" AS \"vax/a.lis\"\n  FETCH \"*.TXT\" AS \"vax/\"\nEND PROBE\n"},
+		LoadOptions{
+			Connection: &ConnectionFile{Name: "lab.connection", Src: typed},
+			Include:    noHostFiles,
+			ReadFile:   probeFiles(map[string]string{"lab.script": "TYPE \"X\"\n", "a.com": "$ WRITE SYS$OUTPUT \"" + long + "\"\n"}),
+			FetchDir:   "/out",
+		})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	shown := func(sts []*Statement) []string {
+		var out []string
+		for _, st := range sts {
+			out = append(out, st.Label+" "+st.Text)
+		}
+
+		return out
+	}
+
+	in, out := shown(lp.In), shown(lp.Out)
+
+	for _, want := range []string{
+		`lab.probe:2 TYPED_DIRECTORY "LAB"`,
+		`lab.probe:2.3 TYPE "CREATE/DIRECTORY/PROTECTION=(W:RWED) [.LAB]"`,
+		`lab.probe:3 TYPED_SEND "A.COM" "a.com"`,
+		`lab.probe:3.3.1 TYPE "$ WRITE SYS$OUTPUT ""` + long + `"""`,
+	} {
+		if !slices.Contains(in, want) {
+			t.Errorf("probe in has no %q:\n%s", want, strings.Join(in, "\n"))
+		}
+	}
+
+	for _, want := range []string{
+		`lab.probe:2 RECEIVE FILE "A.LIS" INTO "/out/vax/a.lis"`,
+		`lab.probe:3 RECEIVE FILE "*.TXT" INTO "/out/vax"`,
+		`lab.probe:4 TYPED_DONE`,
+	} {
+		if !slices.Contains(out, want) {
+			t.Errorf("probe out has no %q:\n%s", want, strings.Join(out, "\n"))
+		}
+	}
+
+	// RECEIVE FILE is a probe's own: a script can't write host files.
+	_, err = ParseWith("probe.script", "RECEIVE FILE \"A.LIS\" INTO \"a.lis\"\n", LoadOptions{Include: noHostFiles})
+
+	var se *SyntaxError
+	if !errors.As(err, &se) || se.Line != 1 || !strings.Contains(se.Reason, "only a probe's own steps may") {
+		t.Errorf("RECEIVE FILE in a script: %v", err)
+	}
+}
+
+// TestReceiveFile: RECEIVE FILE at a fake VMS: the settings read and put
+// back, a file's records written as lines (a tab and a form feed as they
+// came, VMS's CR before the first record dropped), a wildcard's matches
+// each into the directory, and a file TYPE couldn't type a failure that
+// doesn't stop the others.
+func TestReceiveFile(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+
+	const (
+		prompt = "\r\x00$ "
+		show   = "Terminal: _OPA0:      Device_Type: VT100         Owner: SYSTEM\r\n\r\n" +
+			"   Input:     300     LFfill:  0      Width:  80      Parity: None\r\n\r\n" +
+			"   Interactive        Echo               Type_ahead         No Escape\r\n" +
+			"   No Hostsync        TTsync             Lowercase          No Tab\r\n" +
+			"   Wrap               Scope              No Remote          No Eightbit\r\n" +
+			"   Broadcast          No Readsync        No Form            Fulldup\r\n"
+		good = "  $STATUS == \"%X10000001\"\r\n"
+		bad  = "  $STATUS == \"%X10951238\"\r\n"
+	)
+
+	echo := func(command, output string) cue {
+		return cue{on: command + "\r", send: command + "\r\n" + output + prompt, waiting: true}
+	}
+
+	sc, err := ParseWith("library:test", "RECEIVE FILE \"A.LIS\" INTO \""+filepath.Join(dir, "a.lis")+"\"\n"+
+		"RECEIVE FILE \"*.TXT\" INTO \""+filepath.Join(dir, "all")+"\"\n", LoadOptions{Include: noHostFiles})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	f := newFake("", true,
+		echo("SHOW TERMINAL", "\r"+show),
+		echo("SET TERMINAL/TAB/NOWRAP/FORM/WIDTH=255", "\x1b[?3h\x1b>"),
+		echo("TYPE A.LIS", "\rone\r\n\ttab\r\n\f\r\nlast  \r\n"),
+		echo("SHOW SYMBOL $STATUS", "\r"+good),
+		echo("SET TERMINAL/WIDTH=80/NOTAB/WRAP/NOFORM", "\x1b[?3l\x1b>"),
+		echo("SHOW TERMINAL", "\r"+show),
+		echo("SET TERMINAL/TAB/NOWRAP/FORM/WIDTH=255", ""),
+		echo("DIRECTORY/NOHEADING/NOTRAILING *.TXT", "\rDUA1:[PROBES]B.TXT;2\r\nDUA1:[PROBES]C.TXT;1\r\n"),
+		echo("TYPE B.TXT", "\rbee\r\n"),
+		echo("SHOW SYMBOL $STATUS", "\r"+bad),
+		echo("TYPE C.TXT", "\rsea\r\n"),
+		echo("SHOW SYMBOL $STATUS", "\r"+good),
+		echo("SET TERMINAL/WIDTH=80/NOTAB/WRAP/NOFORM", ""))
+
+	sess := NewSession(f, Options{Name: "receive"})
+	sess.SetTimeout(5 * time.Second)
+	sess.SetFailureStop(false)
+
+	res := sc.Run(sess)
+
+	if got, err := os.ReadFile(filepath.Join(dir, "a.lis")); err != nil || string(got) != "one\n\ttab\n\f\nlast  \n" {
+		t.Errorf("a.lis: %q, %v", got, err)
+	}
+
+	if got, err := os.ReadFile(filepath.Join(dir, "all", "c.txt")); err != nil || string(got) != "sea\n" {
+		t.Errorf("c.txt: %q, %v", got, err)
+	}
+
+	if _, err := os.Stat(filepath.Join(dir, "all", "b.txt")); err == nil {
+		t.Error("b.txt was written")
+	}
+
+	if len(res.Failures) != 1 || res.Failures[0].Line != 2 || res.Failures[0].Reason != "not received: B.TXT (TYPE's status was %X10951238)" {
+		t.Errorf("failures: %+v\n%s", res.Failures, res.Capture)
+	}
+
+	if got := f.typed(); !strings.HasSuffix(got, "SET TERMINAL/WIDTH=80/NOTAB/WRAP/NOFORM\r") {
+		t.Errorf("the settings weren't put back last: %q", got)
 	}
 }

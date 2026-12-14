@@ -197,3 +197,44 @@ func TestProbeCheckErrors(t *testing.T) {
 		t.Errorf("--expand alone: %v", err)
 	}
 }
+
+// TestProbeCheckTyped: a probe through the built-in telnet connection,
+// whose exchange is typed: its files typed in and received back, a
+// FETCH's host path from the probe's directory; a BINARY file refused.
+func TestProbeCheckTyped(t *testing.T) {
+	messages := withProbeCheck(t, true)
+	probeOptions.connection = "telnet"
+
+	dir := writeProbe(t, "demo", map[string]string{
+		"demo.probe":  "PROBE demo\n    SEND \"demo.com\"\n    FETCH \"DEMO.LIS\" AS \"vax/demo.lis\"\nEND PROBE\n",
+		"demo.script": "TYPE \"@DEMO\"\n",
+		"demo.com":    "$ EXIT\n",
+	})
+
+	var buf bytes.Buffer
+	if err := runProbes([]string{dir}, &buf); err != nil {
+		t.Fatalf("%v: %s", err, messages)
+	}
+
+	for _, want := range []string{
+		`TYPED_SEND "DEMO.COM" "demo.com"`,
+		`RECEIVE FILE "DEMO.LIS" INTO "` + filepath.Join(dir, "vax", "demo.lis") + `"`,
+		"TYPED_DONE",
+	} {
+		if !strings.Contains(buf.String(), want) {
+			t.Errorf("no %q in\n%s", want, buf.String())
+		}
+	}
+
+	bin := writeProbe(t, "bin", map[string]string{
+		"bin.probe":  "PROBE bin\n    FETCH \"BIN.EXE\" AS \"vax/bin.exe\" BINARY\nEND PROBE\n",
+		"bin.script": "TYPE \"X\"\n",
+	})
+
+	messages.Reset()
+
+	if err := runProbes([]string{bin}, &bytes.Buffer{}); err == nil ||
+		!strings.Contains(messages.String(), "a BINARY file travels in a container exchange, and the connection telnet's is typed") {
+		t.Errorf("a BINARY fetch through telnet: %v, %s", err, messages)
+	}
+}

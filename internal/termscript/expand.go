@@ -86,6 +86,11 @@ type LoadOptions struct {
 	// (connection.go), "" for none.
 	Exchange string
 
+	// FetchDir is the directory a probe's FETCH host paths are from, the
+	// probe file's own when "" (probe.go): multitest's, so that a test
+	// writes nothing into testdata.
+	FetchDir string
+
 	// probe, set by LoadProbe, has the probe's own lists expanded with
 	// the script: probe in and probe out (probe.go).
 	probe *probeSteps
@@ -1013,6 +1018,10 @@ func (x *expander) statementLine(ln srcLine, text string, toks []lexeme, sc *sco
 		if err := x.checkAccount(st.Words[0]); err != nil {
 			return inFrame(errAt(ln, "%v", err), fr)
 		}
+	}
+
+	if st.def == receiveFileDef && !x.mayReceive(ln) {
+		return inFrame(errAt(ln, "RECEIVE FILE writes a host file, and only a probe's own steps may: it stands in govax's library's files"), fr)
 	}
 
 	if err := x.intoName(ln, st, sc, fr); err != nil {

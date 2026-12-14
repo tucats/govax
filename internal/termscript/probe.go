@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 )
@@ -387,19 +388,34 @@ const (
 	exchangeMount    = "EXCHANGE_MOUNT"
 	exchangeDismount = "EXCHANGE_DISMOUNT"
 	probeDirectory   = "PROBE_DIRECTORY"
+	typedDirectory   = "TYPED_DIRECTORY"
+	typedSend        = "TYPED_SEND"
+	typedDone        = "TYPED_DONE"
 )
 
-// probeProcedures are probe.inc's procedures, in the order its file
-// defines them.
-var probeProcedures = []string{exchangeMount, probeDirectory, exchangeDismount}
+// The procedures each exchange's steps call, in the order probe.inc
+// defines them: a connection that replaces them replaces all of its
+// exchange's.
+var (
+	containerProcedures = []string{exchangeMount, probeDirectory, exchangeDismount}
+	typedProcedures     = []string{typedDirectory, typedSend, typedDone}
+)
+
+// stepColumns is the screen's width TYPE FILE checks a probe's sent
+// lines against: none to speak of. A line typed into CREATE becomes one
+// record however the terminal's echo wraps it (testdata/xch178's L01, a
+// line of 300 at a width of 80), so a file's long lines are sent as they
+// are.
+const stepColumns = 1 << 16
 
 // probeSteps are a probe's steps as text for the expander: probe in and
 // probe out, each as lines of the script language, read as a
 // connection's CONNECT and DISCONNECT are, their labels and Source the
 // probe file's.
 type probeSteps struct {
-	file    string // the probe file's name
-	line    int    // its PROBE line, where an error in a step is reported
+	file    string   // the probe file's name
+	line    int      // its PROBE line, where an error in a step is reported
+	procs   []string // the procedures the steps call, which probe.inc defines
 	in, out []srcLine
 }
 
@@ -422,6 +438,13 @@ func LoadProbe(pf ProbeFile, opts LoadOptions) (*LoadedProbe, error) {
 
 	lp := &LoadedProbe{Probe: p}
 
+	// Each file sent is there to send, so --check finds one that isn't.
+	for _, s := range p.Sends {
+		if _, _, err := read(s.Host, pf.Name); err != nil {
+			return nil, &SyntaxError{Script: pf.Name, Line: s.Line, Reason: fmt.Sprintf("the file %s can't be read", s.Host)}
+		}
+	}
+
 	for _, name := range p.Scripts {
 		file, src, err := read(name, pf.Name)
 		if err != nil {
@@ -443,7 +466,7 @@ func LoadProbe(pf ProbeFile, opts LoadOptions) (*LoadedProbe, error) {
 		}
 	}
 
-	steps, err := probeText(pf, p, lp.Connection)
+	steps, err := probeText(pf, p, lp.Connection, opts.FetchDir)
 	if err != nil {
 		return nil, err
 	}
@@ -480,7 +503,8 @@ func LoadProbe(pf ProbeFile, opts LoadOptions) (*LoadedProbe, error) {
 	return lp, nil
 }
 
-// probeText writes a probe's steps for its connection's exchange:
+// probeText writes a probe's steps for its connection's exchange. A
+// container's:
 //
 //	LOGIN SYSTEM                                         (probe in)
 //	EXCHANGE_MOUNT "DUA1:" "PROBES" "<$EXCHANGE>"
@@ -489,10 +513,23 @@ func LoadProbe(pf ProbeFile, opts LoadOptions) (*LoadedProbe, error) {
 //	LOGIN SYSTEM                                         (probe out)
 //	EXCHANGE_DISMOUNT "DUA1:"
 //
+// A typed one's, each file sent typed into CREATE in the probe's
+// directory under the account's login directory, and each one fetched
+// typed back:
+//
+//	LOGIN SYSTEM                                         (probe in)
+//	TYPED_DIRECTORY "EXIT175"
+//	TYPED_SEND "EXIT175.COM" "exit175.com"
+//
+//	LOGIN SYSTEM                                         (probe out)
+//	RECEIVE FILE "EX175.MAP" INTO "testdata/exit175/vax/ex175.map"
+//	TYPED_DONE
+//
 // With no exchange, probe in is the LOGIN alone and probe out nothing; a
 // probe that sends or fetches a file then can't run. A BINARY file
-// can't travel by a typed exchange.
-func probeText(pf ProbeFile, p *Probe, c *Connection) (*probeSteps, error) {
+// can't travel by a typed exchange. A FETCH's host path is from fetchDir,
+// or the probe file's directory when it is "".
+func probeText(pf ProbeFile, p *Probe, c *Connection, fetchDir string) (*probeSteps, error) {
 	at := probeLine(pf)
 	fail := func(line int, format string, args ...any) error {
 		return &SyntaxError{Script: pf.Name, Line: line, Reason: fmt.Sprintf(format, args...)}
@@ -527,22 +564,47 @@ func probeText(pf ProbeFile, p *Probe, c *Connection) (*probeSteps, error) {
 		}
 
 		return nil, fail(line, "a BINARY file travels in a container exchange, and %s's is typed", conn)
-
-	case exchange == ExchangeTyped:
-		return nil, fail(at, "the typed exchange isn't there yet: %s's EXCHANGE TYPED can't move a probe's files", conn)
 	}
 
 	in := []string{"LOGIN " + p.Account}
 
-	var out []string
+	var (
+		out   []string
+		procs []string
+	)
 
-	if exchange == ExchangeContainer {
+	switch exchange {
+	case ExchangeContainer:
 		dir := c.ExchangeDevice + "[" + strings.ToUpper(p.Name) + "]"
 
 		in = append(in,
 			fmt.Sprintf("%s %s %s \"<$EXCHANGE>\"", exchangeMount, quote(c.ExchangeDevice), quote(ExchangeLabel)),
 			fmt.Sprintf("%s %s", probeDirectory, quote(dir)))
 		out = []string{"LOGIN " + p.Account, fmt.Sprintf("%s %s", exchangeDismount, quote(c.ExchangeDevice))}
+		procs = containerProcedures
+
+	case ExchangeTyped:
+		if fetchDir == "" {
+			fetchDir = filepath.Dir(pf.Name)
+		}
+
+		in = append(in, fmt.Sprintf("%s %s", typedDirectory, quote(strings.ToUpper(p.Name))))
+		for _, s := range p.Sends {
+			in = append(in, fmt.Sprintf("%s %s %s", typedSend, quote(s.VMS), quote(s.Host)))
+		}
+
+		out = []string{"LOGIN " + p.Account}
+		for _, f := range p.Fetches {
+			host := f.Host
+			if !filepath.IsAbs(host) {
+				host = filepath.Join(fetchDir, filepath.FromSlash(host))
+			}
+
+			out = append(out, fmt.Sprintf("RECEIVE FILE %s INTO %s", quote(f.VMS), quote(host)))
+		}
+
+		out = append(out, typedDone)
+		procs = typedProcedures
 	}
 
 	prefix := path.Base(toSlash(pf.Name)) + ":"
@@ -556,7 +618,7 @@ func probeText(pf ProbeFile, p *Probe, c *Connection) (*probeSteps, error) {
 		return out
 	}
 
-	return &probeSteps{file: pf.Name, line: at, in: lines(in), out: lines(out)}, nil
+	return &probeSteps{file: pf.Name, line: at, procs: procs, in: lines(in), out: lines(out)}, nil
 }
 
 // probeLine is the line of a probe file's PROBE.
@@ -579,18 +641,18 @@ func (x *expander) expandProbe(steps *probeSteps, lines []srcLine) ([]*Statement
 		return nil, nil
 	}
 
-	if err := x.loadProbeInc(lines[0]); err != nil {
+	if err := x.loadProbeInc(lines[0], steps.procs); err != nil {
 		return nil, err
 	}
 
-	saved := x.out
-	x.out = nil
+	saved, columns := x.out, x.columns
+	x.out, x.columns = nil, stepColumns
 	x.inConn = steps.file
 
 	err := x.expandLines(lines, nil, nil)
 
 	list := x.out
-	x.out = saved
+	x.out, x.columns = saved, columns
 	x.inConn = ""
 
 	var le *loadError
@@ -602,12 +664,13 @@ func (x *expander) expandProbe(steps *probeSteps, lines []srcLine) ([]*Statement
 	return list, err
 }
 
-// loadProbeInc makes probe.inc's procedures defined: by the connection or
-// the script, all of them, or else by the library's probe.inc.
-func (x *expander) loadProbeInc(ln srcLine) error {
+// loadProbeInc makes the procedures a probe's steps call (procs, its
+// exchange's) defined: by the connection or the script, all of them, or
+// else by the library's probe.inc.
+func (x *expander) loadProbeInc(ln srcLine, procs []string) error {
 	var have, missing []string
 
-	for _, name := range probeProcedures {
+	for _, name := range procs {
 		if x.procs[name] != nil {
 			have = append(have, name)
 		} else {
