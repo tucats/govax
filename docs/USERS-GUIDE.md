@@ -12876,7 +12876,8 @@ At the end:
 -GOVAX-I-SCRIPTCASES, 36 cases: 36 passed
 ```
 
-A capture is written over by the probe's next run.
+A capture is written over by the probe's next run; to keep it, give
+the next run another with `--output FILE`.
 
 #### The exchange
 
@@ -12918,6 +12919,7 @@ by a shell script that runs it.
 | Option | What it does |
 | ------ | ------------ |
 | `--connection NAME` | The connection, as `govax script`'s (14.11): with none, the one the configuration key `vax.script.connection` names, or `manual` |
+| `--output FILE` | The capture, in place of the probe's CAPTURE, for a run of one probe; a path from the current directory |
 | `--case LIST`, `--from ID` | Run only these cases of the probe's scripts; the probe's own steps always run |
 | `--check`, `--expand` | Load and check without running, and show every statement |
 | `--keep-connected` | Run every probe named in one session: one CONNECT, one exchange volume holding every probe's directory (`exchange/probes.dsk`), one DISCONNECT |

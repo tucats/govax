@@ -868,14 +868,18 @@ KEYS`.
     probe` reads it too (it does: `cmd/govax/connection.go`), the help
     library regenerated; USERS-GUIDE.md's options table says so.
 
+- **`govax probe --output FILE`** (the author's choice, after the
+  `manual` run wrote over the simh run's capture): the capture of a run
+  of one probe, in place of its CAPTURE, a path from the current
+  directory as `govax script --output`'s; refused with several probes
+  ("--output names one probe's capture") and with `--check`. Tested in
+  `TestProbeRunHost` (the earlier capture kept, the new one written,
+  both refusals); USERS-GUIDE.md's 14.12 has it.
+
 ## Where things stand
 
 - Next: subtask 12, the author's hands-on check (a stop for the
   author).
-- A capture is written over by the next run of its probe, as the
-  `manual` run did the simh run's. Whether `govax probe` should keep
-  the last one (a version number, or `--output`) is a question for the
-  author.
 - A case for a later probe: what VMS's CREATE makes of a form feed
   (Ctrl/L) typed into its read (subtask 6's limit).
 - Seen in the first dry run, not yet asked of VMS: at govax, `SET

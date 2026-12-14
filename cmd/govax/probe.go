@@ -43,6 +43,10 @@ var probeOptions struct {
 	// probe's choice of its cases.
 	keep        bool
 	cases, from string
+
+	// output is --output: the capture of a run of one probe, in place of
+	// its CAPTURE's, so that a run keeps an earlier run's capture.
+	output string
 }
 
 // probeGrammar is the probe subcommand's own options.
@@ -91,6 +95,17 @@ var probeGrammar = []cli.Option{
 		},
 	},
 	{
+		LongName:             "output",
+		Description:          "The capture, in place of the probe's CAPTURE (vax/NAME.capture), for a run of one probe",
+		ParameterDescription: "file",
+		OptionType:           cli.StringType,
+		Action: func(c *cli.Context) error {
+			probeOptions.output, _ = c.String("output")
+
+			return nil
+		},
+	},
+	{
 		LongName:    "check",
 		Description: "Check each probe without running it: its file, its scripts, and the connection",
 		OptionType:  cli.BooleanType,
@@ -128,6 +143,10 @@ func runProbes(params []string, hostOut io.Writer) error {
 		return errors.New("probe: --expand is for --check")
 	case (probeOptions.cases != "" || probeOptions.from != "") && len(params) > 1:
 		return errors.New("probe: --case and --from choose one probe's cases: name one probe")
+	case probeOptions.output != "" && len(params) > 1:
+		return errors.New("probe: --output names one probe's capture: name one probe")
+	case probeOptions.output != "" && probeOptions.check:
+		return errors.New("probe: --output is for a run, not --check")
 	}
 
 	cf, conn, err := loadConnection(connectionName(probeOptions.connection))

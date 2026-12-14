@@ -367,12 +367,43 @@ func TestProbeRunHost(t *testing.T) {
 		}
 	}
 
+	// --output: the run's capture goes there, and the earlier one stays.
+	probeOptions.output = filepath.Join(t.TempDir(), "again", "demo2.capture")
+
+	out.Reset()
+
+	if err := runProbes([]string{demo}, &out); err != nil {
+		t.Fatalf("%v\n%s", err, out.String())
+	}
+
+	if again, err := os.ReadFile(probeOptions.output); err != nil || !strings.Contains(string(again), "# probe "+file+" ended") {
+		t.Errorf("--output's capture: %v\n%s", err, again)
+	}
+
+	if kept, _ := os.ReadFile(filepath.Join(demo, "vax", "demo.capture")); string(kept) != string(capture) {
+		t.Errorf("--output wrote over the probe's capture:\n%s", kept)
+	}
+
+	probeOptions.check = true
+	if err := runProbes([]string{demo}, &out); err == nil || !strings.Contains(err.Error(), "--output is for a run") {
+		t.Errorf("--output with --check: %v", err)
+	}
+
+	probeOptions.check = false
+	probeOptions.output = ""
+
 	// Two probes in one session.
 	other := writeProbe(t, "other", map[string]string{
 		"other.probe":  "PROBE other\n    FETCH \"OUT.TXT\" AS \"vax/out.txt\"\nEND PROBE\n",
 		"other.script": "TYPE \"SHOW DEFAULT\"\nWAIT \"<NUL>$ \"\n",
 	})
 
+	probeOptions.output = "x.capture"
+	if err := runProbes([]string{demo, other}, &out); err == nil || !strings.Contains(err.Error(), "--output names one probe's capture") {
+		t.Errorf("--output with two probes: %v", err)
+	}
+
+	probeOptions.output = ""
 	probeOptions.keep = true
 
 	out.Reset()

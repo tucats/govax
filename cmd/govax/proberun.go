@@ -37,7 +37,7 @@ import (
 // unless --keep-connected shares one.
 //
 // Each probe's capture is its own (its CAPTURE, vax/NAME.capture by
-// default): the first's opens with the connection's CONNECT, and the
+// default, or --output's for a run of one probe): the first's opens with the connection's CONNECT, and the
 // last's ends with its DISCONNECT. Each probe's end is PROBEEND, with
 // its cases' counts, and the files it fetched PROBEFETCHED; a run of
 // several probes ends with PROBESRUN. The status is 0 when every probe
@@ -306,6 +306,12 @@ func (ps *probeSession) scriptRun() *scriptRun {
 	paths := make([]string, len(ps.probes))
 	for i, lp := range ps.probes {
 		paths[i] = probePath(filepath.Dir(lp.Probe.File), lp.Probe.Capture)
+	}
+
+	// --output, for a run of one probe, is its capture instead, a path
+	// from the current directory as govax script's --output is.
+	if probeOptions.output != "" && len(paths) == 1 {
+		paths[0] = probeOptions.output
 	}
 
 	ps.captures = &probeCaptures{paths: paths}
