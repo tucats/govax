@@ -281,7 +281,7 @@ Decisions 7 to 10 (S.5) are govax's where the records stop.
    help; tests with a TLS client. (done 2026-12-14)
 4. **`internal/logindialog`**, after the probe's run: the dialog as a
    state machine over keys in, bytes out, and a clock, with ttline for
-   the username; table tests from web180's record.
+   the username; table tests from web180's record. (done 2026-12-14)
 5. **The web line's logins**: webline runs the dialog, authenticates
    through the Checker, retries and hangs up as Decision 1 says, then
    `Config.Login`; NOTYET goes; the events and alarms; the system test
@@ -301,7 +301,8 @@ Decisions 7 to 10 (S.5) are govax's where the records stop.
 
 Subtasks 1 to 3 are done, and both probes have run (web180's and
 web180b's READMEs, "What VMS answered"; S.6 has the rules). Subtask 4,
-the dialog, is next.
+the dialog (`internal/logindialog`), is done; subtask 5, the web line's
+logins through it, is next.
 
 ## Progress log
 
@@ -428,3 +429,14 @@ the dialog, is next.
   expiration moved on by LGI_BRK_TMO at each failure, as breakin's
   database does. S.6 written from both records, and Decisions 7 to 10
   for what they leave open.
+- Subtask 4, `internal/logindialog`: a leaf (`TestLeaf`), the dialog as
+  a state machine (`Dialog`: `Key`, `Tick`, `Start`, `Verdict`, each
+  given the time; `Deadline` says when to tick), returning `Step`s (the
+  bytes to write, a `Check` for the caller, `LoggedIn` with the
+  type-ahead, `Ended` and why). The username's editor is its own
+  (`hardcopy.go`, Decision 8). S.6's rules, with LGI_RETRY_LIM and
+  LGI_RETRY_TMO as `Config`'s; keys typed during a check are held for
+  the session after a login and dropped after a failure (unconfirmed);
+  Ctrl/R at `Password:` writes the prompt again, as ttline does with no
+  echo (unconfirmed). Its tests are web180's and web180b's cases, each
+  output the bytes VMS wrote.

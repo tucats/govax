@@ -1,0 +1,448 @@
+package logindialog
+
+import (
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+// The texts the dialog writes, as VMS 7.1 wrote them (S.6). Each prompt
+// starts with a lone carriage return.
+const (
+	promptUsername = "\rUsername: "
+	promptPassword = "\rPassword: "
+
+	textFailure   = "User authorization failure\r"
+	textTimeout   = "\r\nError reading command input\r\nTimeout period expired\r"
+	textEOF       = "*EXIT*\r\n\rError reading command input\r\nEnd of file detected\r"
+	textTruncated = "\rTruncation\r\n"
+
+	textQualifier = "\rUnrecognized qualifier - check validity, spelling, and placement\r\n"
+)
+
+// Defaults for Config's zero fields: VMS's LGI_RETRY_LIM and
+// LGI_RETRY_TMO.
+const (
+	DefaultRetryLimit   = 3
+	DefaultRetryTimeout = 20 * time.Second
+)
+
+// maxUsername is the longest username kept: the authorization file's
+// field. A longer one is cut to it, and "Truncation" written (Decision 9,
+// unconfirmed where between web180's 26 and web180b's 70 VMS starts).
+const maxUsername = 32
+
+// maxPassword is the most bytes of a password kept; more are dropped.
+const maxPassword = 255
+
+// Config is a dialog's settings.
+type Config struct {
+	// Announcement is SYS$ANNOUNCE's text, shown when the dialog starts;
+	// "" for none.
+	Announcement string
+
+	// RetryLimit is how many failures in a row end the dialog
+	// (LGI_RETRY_LIM); 0 is DefaultRetryLimit.
+	RetryLimit int
+
+	// RetryTimeout is how long each prompt, and each failure's wait for
+	// Return, is left before the dialog ends (LGI_RETRY_TMO); 0 is
+	// DefaultRetryTimeout.
+	RetryTimeout time.Duration
+}
+
+// State is where a dialog is.
+type State int
+
+const (
+	// Idle: no dialog yet. Return, Ctrl/C, Ctrl/Y, or Ctrl/Z starts one.
+	Idle State = iota
+
+	// AtUsername: "Username: " asked.
+	AtUsername
+
+	// AtPassword: "Password: " asked.
+	AtPassword
+
+	// Checking: the caller is checking a username and password
+	// (Step.Check); Verdict ends it.
+	Checking
+
+	// AtRetry: a failure is waiting for Return.
+	AtRetry
+
+	// LoggedIn: a check succeeded. The dialog is over.
+	LoggedIn
+
+	// Ended: the dialog ended without a login (Step.Ended says why).
+	Ended
+)
+
+// Ending is why a dialog ended without a login.
+type Ending int
+
+const (
+	// NotEnded: it hasn't.
+	NotEnded Ending = iota
+
+	// EndRetries: RetryLimit failures in a row.
+	EndRetries
+
+	// EndTimeout: a prompt left RetryTimeout ("Timeout period expired").
+	EndTimeout
+
+	// EndRetryWait: a failure's wait for Return left RetryTimeout.
+	EndRetryWait
+
+	// EndExit: Ctrl/Z ("End of file detected" at Username:, a failure at
+	// Password:).
+	EndExit
+)
+
+// String is the ending's name, for messages and tests.
+func (e Ending) String() string {
+	return [...]string{"not ended", "too many failures", "timeout", "no retry", "Ctrl/Z"}[e]
+}
+
+// Attempt is a username and password for the caller to check.
+type Attempt struct {
+	Username string
+	Password string
+
+	// Abandoned says the password was ended by Ctrl/C, Ctrl/Y, or Ctrl/Z,
+	// not Return: VMS counts it a failure, whatever was typed. The
+	// caller counts it so too (its Password is "": Decision 10), and the
+	// dialog takes it as a failure whatever the verdict.
+	Abandoned bool
+}
+
+// Step is what one call does: the bytes to write, and what happened.
+type Step struct {
+	// Output is the bytes to write to the terminal, in order.
+	Output []byte
+
+	// Check, when not nil, is a username and password the caller must
+	// check, then call Verdict.
+	Check *Attempt
+
+	// LoggedIn says a check succeeded: the dialog is over, the user
+	// logged in as Username (Dialog.Username). TypeAhead is the keys
+	// typed during the check, for the session.
+	LoggedIn  bool
+	TypeAhead []byte
+
+	// Ended is why the dialog ended without a login, or NotEnded.
+	Ended Ending
+}
+
+// Dialog is one terminal's login dialog.
+type Dialog struct {
+	cfg   Config
+	state State
+
+	// edit is the username being typed; password the password.
+	edit     hardcopy
+	password []byte
+
+	// username is the username asked about, once its line ends.
+	username string
+
+	// abandoned says the password being checked was ended by a control
+	// key; exit, by Ctrl/Z.
+	abandoned, exit bool
+
+	// failures is the failures in a row.
+	failures int
+
+	// deadline is when the prompt, or the failure's wait, times out; zero
+	// for none.
+	deadline time.Time
+
+	// held is the keys typed while a check is under way.
+	held []byte
+
+	// out is the step being built.
+	out Step
+}
+
+// New makes a dialog, with no dialog started yet (Idle).
+func New(cfg Config) *Dialog {
+	if cfg.RetryLimit <= 0 {
+		cfg.RetryLimit = DefaultRetryLimit
+	}
+
+	if cfg.RetryTimeout <= 0 {
+		cfg.RetryTimeout = DefaultRetryTimeout
+	}
+
+	return &Dialog{cfg: cfg, edit: hardcopy{prompt: promptUsername}}
+}
+
+// State is where the dialog is.
+func (d *Dialog) State() State { return d.state }
+
+// Username is the username the dialog asked about last (uppercased, as
+// checked): the one logged in, once LoggedIn.
+func (d *Dialog) Username() string { return d.username }
+
+// Deadline is when the dialog next times out, or the zero time if
+// nothing it waits for has a limit (no dialog, a check, the end).
+func (d *Dialog) Deadline() time.Time {
+	switch d.state {
+	case AtUsername, AtPassword, AtRetry:
+		return d.deadline
+	}
+
+	return time.Time{}
+}
+
+// Start starts the dialog, as Return at a terminal with no dialog does:
+// for a caller that has had its Return already. It does nothing once a
+// dialog has started.
+func (d *Dialog) Start(now time.Time) Step {
+	if d.state == Idle {
+		d.start(now)
+	}
+
+	return d.take()
+}
+
+// Key takes one key, typed at now.
+func (d *Dialog) Key(b byte, now time.Time) Step {
+	if d.timedOut(now) {
+		return d.take()
+	}
+
+	switch d.state {
+	case Idle:
+		switch b {
+		case keyCR, keyCtrlC, keyCtrlY, keyCtrlZ:
+			d.start(now)
+		}
+	case AtUsername:
+		d.usernameKey(b, now)
+	case AtPassword:
+		d.passwordKey(b)
+	case Checking:
+		d.held = append(d.held, b)
+	case AtRetry:
+		// Only Return counts; other keys are dropped (web180b's B04).
+		if b == keyCR {
+			d.write("\n")
+			d.askUsername(now)
+		}
+	}
+
+	return d.take()
+}
+
+// Tick tells the dialog the time: past its deadline, it times out.
+func (d *Dialog) Tick(now time.Time) Step {
+	d.timedOut(now)
+
+	return d.take()
+}
+
+// Verdict takes the caller's verdict on the Step.Check it was given:
+// ok if the username and password may log in.
+func (d *Dialog) Verdict(ok bool, now time.Time) Step {
+	if d.state != Checking {
+		return d.take()
+	}
+
+	held := d.held
+	d.held = nil
+
+	if ok && !d.abandoned {
+		d.state = LoggedIn
+		d.out.LoggedIn, d.out.TypeAhead = true, held
+
+		return d.take()
+	}
+
+	// A failure. Keys typed during the check are dropped.
+	d.failures++
+	d.write(textFailure)
+
+	switch {
+	case d.exit:
+		d.end(EndExit)
+	case d.failures >= d.cfg.RetryLimit:
+		d.end(EndRetries)
+	default:
+		d.state = AtRetry
+		d.deadline = now.Add(d.cfg.RetryTimeout)
+	}
+
+	return d.take()
+}
+
+// start begins a dialog: a bell, the announcement between blank lines,
+// and "Username: " (S.6; with no announcement, Decision 10).
+func (d *Dialog) start(now time.Time) {
+	d.write("\a\n")
+
+	if d.cfg.Announcement != "" {
+		d.write("\r\n" + d.cfg.Announcement + "\r\n")
+	}
+
+	d.write("\r\n")
+	d.askUsername(now)
+}
+
+// askUsername asks "Username: " with an empty line, and starts its
+// timer.
+func (d *Dialog) askUsername(now time.Time) {
+	d.state = AtUsername
+	d.edit = hardcopy{prompt: promptUsername}
+	d.deadline = now.Add(d.cfg.RetryTimeout)
+	d.write(promptUsername)
+}
+
+// usernameKey takes a key at "Username: ".
+func (d *Dialog) usernameKey(b byte, now time.Time) {
+	switch {
+	case b == keyCR:
+		d.write(d.edit.end())
+		d.usernameDone(now)
+	case b == keyDEL:
+		d.write(d.edit.erase())
+	case b == keyCtrlU:
+		d.write(d.edit.cancel())
+	case b == keyCtrlR:
+		d.write(d.edit.retype())
+	case b == keyCtrlZ:
+		d.write(d.edit.close() + textEOF)
+		d.end(EndExit)
+	case b >= ' ' && b < keyDEL:
+		d.write(d.edit.char(b))
+	}
+
+	// Ctrl/C, Ctrl/Y, every other control key, and bytes past ASCII do
+	// nothing (Decision 8).
+}
+
+// usernameDone takes the username's line, ended by Return.
+func (d *Dialog) usernameDone(now time.Time) {
+	text := strings.ToUpper(strings.TrimSpace(string(d.edit.line)))
+
+	if i := strings.IndexByte(text, '/'); i >= 0 {
+		qualifier := text[i+1:]
+		if j := strings.IndexAny(qualifier, "/ \t="); j >= 0 {
+			qualifier = qualifier[:j]
+		}
+
+		d.write(textQualifier + ` \` + qualifier + `\` + "\r\n")
+		d.askUsername(now)
+
+		return
+	}
+
+	if text == "" {
+		d.askUsername(now)
+
+		return
+	}
+
+	prompt := promptPassword
+	if len(text) > maxUsername {
+		text = text[:maxUsername]
+		d.write(textTruncated)
+
+		// After "Truncation", VMS wrote the prompt without its CR
+		// (web180b's B06).
+		prompt = prompt[1:]
+	}
+
+	d.username = text
+	d.password = nil
+	d.state = AtPassword
+	d.deadline = now.Add(d.cfg.RetryTimeout)
+	d.write(prompt)
+}
+
+// passwordKey takes a key at "Password: ", where nothing is echoed.
+func (d *Dialog) passwordKey(b byte) {
+	switch {
+	case b == keyCR:
+		d.write("\r\n")
+		d.check(false, false)
+	case b == keyCtrlC, b == keyCtrlY:
+		d.write("\r\n")
+		d.check(true, false)
+	case b == keyCtrlZ:
+		d.write("\r\n")
+		d.check(true, true)
+	case b == keyDEL:
+		// The last character goes, whole if it is UTF-8's.
+		if len(d.password) > 0 {
+			_, n := utf8.DecodeLastRune(d.password)
+			d.password = d.password[:len(d.password)-n]
+		}
+	case b == keyCtrlU:
+		d.password = nil
+	case b == keyCtrlR:
+		// With no echo, only the prompt again (as govax's terminal
+		// driver does; unconfirmed).
+		d.write("\r\n" + promptPassword)
+	case b < ' ':
+		// Other control keys do nothing.
+	case len(d.password) < maxPassword:
+		d.password = append(d.password, b)
+	}
+}
+
+// check hands the username and password to the caller.
+func (d *Dialog) check(abandoned, exit bool) {
+	a := &Attempt{Username: d.username, Password: string(d.password), Abandoned: abandoned}
+	if abandoned {
+		a.Password = ""
+	}
+
+	clear(d.password)
+	d.password = nil
+	d.abandoned, d.exit = abandoned, exit
+	d.state = Checking
+	d.out.Check = a
+}
+
+// timedOut ends the dialog if its deadline has passed at now, and
+// reports whether it did.
+func (d *Dialog) timedOut(now time.Time) bool {
+	deadline := d.Deadline()
+	if deadline.IsZero() || now.Before(deadline) {
+		return false
+	}
+
+	if d.state == AtRetry {
+		d.end(EndRetryWait)
+
+		return true
+	}
+
+	clear(d.password)
+	d.password = nil
+	d.write(textTimeout)
+	d.end(EndTimeout)
+
+	return true
+}
+
+// end ends the dialog without a login.
+func (d *Dialog) end(why Ending) {
+	d.state = Ended
+	d.out.Ended = why
+}
+
+// write adds s to the step's output.
+func (d *Dialog) write(s string) {
+	d.out.Output = append(d.out.Output, s...)
+}
+
+// take returns the step built, and starts the next.
+func (d *Dialog) take() Step {
+	s := d.out
+	d.out = Step{}
+
+	return s
+}
