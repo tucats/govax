@@ -227,7 +227,7 @@ questions, and a progress log extended as that phase is worked.
 | 175 | [PHASE-175 - RTL images](PHASE-175%20-%20RTL%20images.md) | The run-time libraries as images in SYS$SHARE: LIBRTL, LIBRTL2, MTHRTL, LBRSHR, SECURESHR, HFSRTL, DECC$SHR, and CMA$TIS_SHR linked from MACRO-32 sources shipped in SYS$SOURCES, each entry an XFC into its Go routine through a shim macro or a VAX routine; mapped in P0 as VMS maps them, so a library routine's condition has a PC in the library — planned 2026-12-13, the author's answers the same day; subtasks 1 (the survey and the simh probe), 2 (its answers folded in), 3 (dispatch by key), 4 (the shared pieces), 5 (LIBRTL.EXE end to end), 6 (LIBRTL2.EXE), 7 (MTHRTL.EXE), 8 (LBRSHR.EXE), 9 (SECURESHR.EXE and SECURESHRP.EXE), 10 (HFSRTL.EXE), 11 (DECC$SHR.EXE and CMA$TIS_SHR.EXE), 12 (the traceback, debugger, and image views, held to the probe by `TestRTL175Oracle`), 13 (DECC$EXIT, settled by the exit probe `testdata/exit175`), 14 (the documentation), and 15 (the close-out) 2026-12-13; the author's check pending |
 | 176 | [PHASE-176 - script language](PHASE-176%20-%20script%20language.md) | The script language: cases with outcomes, SETUP and RECOVER blocks, and running chosen cases (`--case`, `--from`, `--rerun`); procedures, includes, `FOR`, `REPEAT`, and `IF` expanded when a script is loaded (`govax script --check --expand`); `WAIT … ELSE`, `WAIT FIRST`, `WATCH`; `SYNC`, a step's end on govax and simh alike; a built-in library of procedures (`dcl.inc`, `edt.inc`, `utility.inc`); the lint; `testdata/scripts` as a corpus of tests; USERS-GUIDE.md's chapter for the next script writer. Its doc also outlines Phases 177 and 178 — planned 2026-12-13; subtasks 1 (the survey and plan), 2 (blocks and the expander), 3 (cases and selection), 4 (run-time control flow), 5 (`SYNC` and `TYPE FILE`), 6 (the command line and the lint), 7 (the built-in library), 8 (scripts as tests), 9 (the worked example, `testdata/edt172`), 10 (the documentation, USERS-GUIDE.md's chapter 14), 11 (the author's check), and 12 (the close-out) done 2026-12-13 |
 | 177 | [PHASE-177 - connections](PHASE-177%20-%20connections.md) | Connections: how a script reaches a VMS and leaves it, configured once by each developer (govax, simh, telnet to a real VAX, or left to the person: a connection's transport, CONNECT and DISCONNECT, forbidden keys, logins permitted, accounts); `LOGIN` and `LOGOUT` with passwords asked at a run's start and held encrypted in memory only; `REQUIRES`; `CLEANUP` at every end; DCL's prompt and output lines as VMS writes them at a terminal — outlined 2026-12-13, planned the same day (subtask 1); subtasks 2 (the probe), 3 (DCL's prompt and output lines), 4 (credentials), 5 (connections), 6 (LOGIN, LOGOUT, and TYPE PASSWORD), 7 (REQUIRES, CLEANUP, and every end), 8 (the worked example, run on the author's simh), 9 (the documentation), 10 (the author's check), and 11 (the close-out) done 2026-12-13 |
-| 178 | [PHASE-178 - running probes](PHASE-178%20-%20running%20probes.md) | Running probes: `govax probe DIR …` through the developer's connection (connect, the probe's files sent, its scripts, its files brought back, disconnect) with one password prompt; a probe's `NAME.probe` file; file exchanges, a connection's choice (a container the connection attaches, or typed through the terminal); probe records as cases (`ReadRecord`) and a ttprobe converter; the milestone, exit175 run end to end through the author's simh; msg157's cases with `FOR`; ttprobe.py retired — outlined in Phase 176's doc (Part D) and planned 2026-12-13 (subtask 1); subtasks 2 (the probe, `testdata/xch178`), 3 (the probe's deviations), 4 (the manifest), 5 (the container exchange), 6 (the typed exchange), 7 (`govax probe`), 8 (records as cases), and 9 (msg157 with `FOR`) done 2026-12-13, 10 (the milestone, run through the author's simh and `manual`), 11 (the documentation), and 12 (`docs/SCRIPTING.md`, USERS-GUIDE.md's chapter 14 moved out) 2026-12-14 |
+| 178 | [PHASE-178 - running probes](PHASE-178%20-%20running%20probes.md) | Running probes: `govax probe DIR …` through the developer's connection (connect, the probe's files sent, its scripts, its files brought back, disconnect) with one password prompt; a probe's `NAME.probe` file; file exchanges, a connection's choice (a container the connection attaches, or typed through the terminal); probe records as cases (`ReadRecord`) and a ttprobe converter; the milestone, exit175 run end to end through the author's simh; msg157's cases with `FOR`; ttprobe.py retired — outlined in Phase 176's doc (Part D) and planned 2026-12-13 (subtask 1); subtasks 2 (the probe, `testdata/xch178`), 3 (the probe's deviations), 4 (the manifest), 5 (the container exchange), 6 (the typed exchange), 7 (`govax probe`), 8 (records as cases), and 9 (msg157 with `FOR`) done 2026-12-13, 10 (the milestone, run through the author's simh and `manual`), 11 (the documentation), 12 (`docs/SCRIPTING.md`, USERS-GUIDE.md's chapter 14 moved out), 13 (the author's check), and 14 (the close-out) done 2026-12-14 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -2907,6 +2907,38 @@ Phase 176 deviation resolved; what remains is DEVIATIONS.md's "[Phase
 connection, boot to shutdown, its cases matching Phase 172's record,
 and checked two accounts, a failure with CLEANUP, and both stages of
 Ctrl/C by hand.
+
+## Running probes (Phase 178)
+
+[Phase 178](PHASE-178%20-%20running%20probes.md) makes a probe of VMS
+one command, `govax probe DIR`, run through the developer's connection
+with no step by hand but the password. A probe is a directory with a
+`NAME.probe` file in the script language (`termscript/probe.go`): its
+scripts, the files it sends, the files it fetches, its capture, and the
+account it works as. The run's own steps around the scripts are four
+lists from the library's `probe.inc` (mount, probe in, probe out,
+dismount), so a probe's files arrive in its directory, its default,
+and come back however its scripts ended. How the files travel is the
+connection's EXCHANGE line: a container, an ODS-2 volume govax builds
+through `rms` (`internal/exchange`), which the connection attaches
+(simh's `%1`) and govax empties after the VAX has stopped; or typed, the
+files typed into CREATE and back by RECEIVE FILE over any terminal.
+`--keep-connected` runs several probes in one session with one volume,
+`--case`, `--from`, and `--output` choose cases and keep captures, and
+every password is asked once, first. `termscript.ReadRecord` reads a
+capture or a ttprobe log as its cases, which the oracles now share;
+`tools/ttconvert` turns a ttprobe script into the language; msg157's
+cases were rewritten with FOR and held to the old script by their keys.
+The milestone, exit175, was rewritten as a probe and run end to end
+through the author's simh connection and through `manual`, its 36 cases
+matching the first run's, and its oracle (`TestExit175Oracle`, now
+multitest's) runs the very probe at govax through `RunProbe`. ttprobe.py
+is retired, kept for the records it made. The phase's probe
+(`testdata/xch178`) settled a terminal's form feeds, SET TERMINAL's
+width sequences, and DUMP's form (DEVIATIONS.md's "[Phase 178]"). At
+the author's request, USERS-GUIDE.md's chapter 14 became
+`docs/SCRIPTING.md`, a document of its own on scripting, the chapter a
+short summary of the command lines.
 
 ## Candidate phases
 

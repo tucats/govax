@@ -364,8 +364,8 @@ KEYS`.
     elsewhere moved to it (done 2026-12-14).
 13. **The author's hands-on check**: a probe of their own through their
     connection, `--keep-connected` over two probes, a probe that fails
-    with its files still brought back.
-14. **The close-out.**
+    with its files still brought back (done 2026-12-14).
+14. **The close-out** (done 2026-12-14).
 
 ## Progress log
 
@@ -912,10 +912,39 @@ KEYS`.
     14" as history. SCRIPTING.md's anchors all resolve (checked by a
     script).
 
+- **Subtask 13, the author's hands-on check (done).** The author ran
+  a probe of their own through their simh connection, two probes in
+  one session with `--keep-connected`, and a probe with a failing case
+  whose files still came back; everything went as expected. They also
+  read SCRIPTING.md and approved it.
+- **Subtask 14, the close-out (done).**
+  - **The whole suite** (`go test ./...`) passed at the first run;
+    `go vet ./...` and golangci-lint over termscript, exchange,
+    credential, multitest, cmd/govax, tools/ttconvert, and vmserrors
+    are clean.
+  - **PLAN.md**: the phase's summary ("Running probes") and its row.
+    **CLAUDE.md**: Phase 178 done.
+  - **Ignored test data**: none of the phase's (`testdata/exit175`,
+    `xch178`, `msg157`, `tt143`); msg157's `vax/help/` is ignored on
+    purpose (VMS's help text), and `script165/fullscreen.out` is still
+    a run's leftover.
+  - **DEVIATIONS.md**: the "[Phase 178]" entry (a form feed's CR, the
+    rows counted, SET TERMINAL's sequences, DUMP's pages) stays open,
+    its parts unconfirmed.
+
 ## Where things stand
 
-- Next: subtask 13, the author's hands-on check (a stop for the
-  author).
+The phase is done. Follow-ups:
+
+- Unexplained: in the first `manual` run of exit175, simh started by
+  the author's `bootvax` (a zsh script running simh without `exec`)
+  lost its shell just after probe in, leaving simh running with no
+  terminal (subtask 10's log). Not reproduced; simh started directly
+  ran cleanly. If it recurs, the shell's exit status (`bootvax; echo
+  $?`) would name the signal.
+- DEVIATIONS.md's "[Phase 178]" entry is open: a form feed's CR, the
+  rows counted, SET TERMINAL's sequences, and DUMP's pages, each
+  unconfirmed.
 - A case for a later probe: what VMS's CREATE makes of a form feed
   (Ctrl/L) typed into its read (subtask 6's limit).
 - Seen in the first dry run, not yet asked of VMS: at govax, `SET
