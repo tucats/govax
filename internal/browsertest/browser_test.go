@@ -31,14 +31,17 @@ window.addEventListener("resize", () => { window.seen.resizes++; window.seen.siz
 </script></body></html>`
 
 // errorPage has three errors: an exception, a console.error, and an
-// image that isn't there.
+// image that isn't there. The first two come after the load, when
+// Safari's driver has put its hook in the page.
 const errorPage = `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><link rel="icon" href="data:,"></head>
 <body><img src="/missing.png">
 <script>
-console.error("something", 42);
-console.log("not an error");
-setTimeout(() => { throw new Error("thrown"); }, 0);
+setTimeout(() => {
+  console.error("something", 42);
+  console.log("not an error");
+}, 50);
+setTimeout(() => { throw new Error("thrown"); }, 50);
 </script></body></html>`
 
 // servePages serves the test pages: / and /errors.
@@ -81,11 +84,11 @@ func readSeen(t *testing.T, b Browser) seen {
 	return s
 }
 
-// TestChromeKeys: named keys reach the page as the key table says, the
+// TestBrowserKeys: named keys reach the page as the key table says, the
 // keypad's with their Numpad codes and location 3, Ctrl's with ctrlKey;
 // typed text's keys are a US keyboard's; a key the page doesn't cancel
 // types its text.
-func TestChromeKeys(t *testing.T) {
+func TestBrowserKeys(t *testing.T) {
 	t.Parallel()
 
 	b := ForTest(t, Options{})
@@ -95,7 +98,14 @@ func TestChromeKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, name := range []string{"RETURN", "PF1", "KP7", "ENTER", "UP", "CTRL/Z", "CTRL/~", "DELETE", "FIND", "DO"} {
+	// Safari's WebDriver has no F13 to F20, so no DO: the page sees FIND
+	// twice there.
+	last := "DO"
+	if b.Name() == "safari" {
+		last = "FIND"
+	}
+
+	for _, name := range []string{"RETURN", "PF1", "KP7", "ENTER", "UP", "CTRL/Z", "CTRL/~", "DELETE", "FIND", last} {
 		if err := b.Key(name); err != nil {
 			t.Fatal(err)
 		}
@@ -107,7 +117,7 @@ func TestChromeKeys(t *testing.T) {
 
 	want := []string{
 		"Enter|Enter|0|", "Clear|NumLock|3|", "7|Numpad7|3|", "Enter|NumpadEnter|3|", "ArrowUp|ArrowUp|0|",
-		"z|KeyZ|0|C", "~|Backquote|0|CS", "Backspace|Backspace|0|", "Home|Home|0|", "F16|F16|0|",
+		"z|KeyZ|0|C", "~|Backquote|0|CS", "Backspace|Backspace|0|", "Home|Home|0|", lastSeen(b.Name()),
 		"a|KeyA|0|", "Z|KeyZ|0|S", "1|Digit1|0|", "?|Slash|0|S", "Enter|Enter|0|",
 	}
 
@@ -145,12 +155,18 @@ func TestChromeKeys(t *testing.T) {
 	// page is still the one in front: no key is a browser command.
 	// (Windows' key codes given as the native ones, which on a Mac are
 	// other keys, made typing SYSTEM hide the page.)
+	pressed := 0
+
 	for _, name := range vtscreen.KeyNames() {
-		if name != "BREAK" {
-			if err := b.Key(name); err != nil {
-				t.Fatal(err)
-			}
+		if name == "BREAK" || !canPress(b, name) {
+			continue
 		}
+
+		if err := b.Key(name); err != nil {
+			t.Fatal(err)
+		}
+
+		pressed++
 	}
 
 	for c := rune(0x20); c < 0x7f; c++ {
@@ -168,7 +184,7 @@ func TestChromeKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !front.Visible || front.Keys < len(vtscreen.KeyNames())+95 {
+	if !front.Visible || front.Keys < pressed+95 {
 		t.Errorf("after every key the page is %+v", front)
 	}
 
@@ -179,8 +195,35 @@ func TestChromeKeys(t *testing.T) {
 	NoErrors(t, b)
 }
 
-// TestChromePaste: Paste inserts text with no key events.
-func TestChromePaste(t *testing.T) {
+// lastSeen is what the page sees of TestBrowserKeys' last key: DO
+// (F16), or FIND again in Safari.
+func lastSeen(browser string) string {
+	if browser == "safari" {
+		return "Home|Home|0|"
+	}
+
+	return "F16|F16|0|"
+}
+
+// canPress reports whether b's driver can press the named key: Safari's
+// WebDriver has no F13 to F20.
+func canPress(b Browser, name string) bool {
+	if b.Name() != "safari" {
+		return true
+	}
+
+	k, err := namedKey(name)
+	if err != nil {
+		return false
+	}
+
+	_, err = webDriverKey(k)
+
+	return err == nil
+}
+
+// TestBrowserPaste: Paste inserts text with no key events.
+func TestBrowserPaste(t *testing.T) {
 	t.Parallel()
 
 	b := ForTest(t, Options{})
@@ -203,10 +246,10 @@ func TestChromePaste(t *testing.T) {
 	}
 }
 
-// TestChromeResize: the page starts at the size asked for, and a resize
+// TestBrowserResize: the page starts at the size asked for, and a resize
 // is a resize event with innerWidth and innerHeight following; a
 // screenshot is a PNG of the window's size.
-func TestChromeResize(t *testing.T) {
+func TestBrowserResize(t *testing.T) {
 	t.Parallel()
 
 	b := ForTest(t, Options{Width: 800, Height: 600})
@@ -260,14 +303,16 @@ func TestChromeResize(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if r := img.Bounds(); r.Dx() != 640 || r.Dy() != 480 {
+	// Chrome's is in CSS pixels; Safari's in the screen's, which may be
+	// two or three to a CSS pixel.
+	if r := img.Bounds(); r.Dx()%640 != 0 || r.Dy()%480 != 0 || r.Dx()/640 != r.Dy()/480 || b.Name() == "chrome" && r.Dx() != 640 {
 		t.Errorf("the screenshot is %v", r)
 	}
 }
 
-// TestChromeErrors: an exception, a console.error, and a resource that
+// TestBrowserErrors: an exception, a console.error, and a resource that
 // didn't load are collected; console.log isn't.
-func TestChromeErrors(t *testing.T) {
+func TestBrowserErrors(t *testing.T) {
 	t.Parallel()
 
 	b := ForTest(t, Options{})
@@ -277,14 +322,21 @@ func TestChromeErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The exception is thrown after the load, from a timer: wait for it.
-	if err := b.Evaluate("new Promise((ok) => setTimeout(ok, 100))", nil); err != nil {
+	// The errors come after the load, from a timer: wait for them.
+	if err := b.Evaluate("new Promise((ok) => setTimeout(() => ok(true), 200))", nil); err != nil {
 		t.Fatal(err)
 	}
 
 	errs := strings.Join(b.Errors(), "\n")
 
-	for _, want := range []string{"console.error: something 42", "exception: Uncaught Error: thrown", "missing.png"} {
+	// Safari's driver sees no resource's failure, and its exception's
+	// text is the error's message alone.
+	wants := []string{"console.error: something 42", "exception: Uncaught Error: thrown", "missing.png"}
+	if b.Name() == "safari" {
+		wants = []string{"console.error: something 42", "exception: ", "thrown"}
+	}
+
+	for _, want := range wants {
 		if !strings.Contains(errs, want) {
 			t.Errorf("no %q among the errors:\n%s", want, errs)
 		}
@@ -295,9 +347,9 @@ func TestChromeErrors(t *testing.T) {
 	}
 }
 
-// TestChromeEvaluate: values come back as JSON's; an exception is an
+// TestBrowserEvaluate: values come back as JSON's; an exception is an
 // error; a promise is awaited.
-func TestChromeEvaluate(t *testing.T) {
+func TestBrowserEvaluate(t *testing.T) {
 	t.Parallel()
 
 	b := ForTest(t, Options{})
@@ -316,13 +368,13 @@ func TestChromeEvaluate(t *testing.T) {
 		t.Errorf("the promise: %d, %v", n, err)
 	}
 
-	if err := b.Evaluate(`(() => { throw new Error("no") })()`, nil); err == nil || !strings.Contains(err.Error(), "Error: no") {
+	if err := b.Evaluate(`(() => { throw new Error("no way") })()`, nil); err == nil || !strings.Contains(err.Error(), "no way") {
 		t.Errorf("the exception: %v", err)
 	}
 }
 
-// TestChromeOpenRefused: a page that can't load is an error.
-func TestChromeOpenRefused(t *testing.T) {
+// TestBrowserOpenRefused: a page that can't load is an error.
+func TestBrowserOpenRefused(t *testing.T) {
 	t.Parallel()
 
 	b := ForTest(t, Options{})
@@ -332,7 +384,7 @@ func TestChromeOpenRefused(t *testing.T) {
 	url := srv.URL
 	srv.Close()
 
-	if err := b.Open(url); err == nil || !strings.Contains(err.Error(), "ERR_CONNECTION_REFUSED") {
+	if err := b.Open(url); err == nil || b.Name() == "chrome" && !strings.Contains(err.Error(), "ERR_CONNECTION_REFUSED") {
 		t.Errorf("the error: %v", err)
 	}
 }
@@ -341,8 +393,12 @@ func TestChromeOpenRefused(t *testing.T) {
 func TestChromeClose(t *testing.T) {
 	t.Parallel()
 
-	if ok, why := Available(); !ok {
-		t.Skipf("no browser to test with: %s", why)
+	if strings.EqualFold(os.Getenv(EnvBrowser), "none") {
+		t.Skip(EnvBrowser + "=none")
+	}
+
+	if _, err := FindChrome(); err != nil {
+		t.Skip(err)
 	}
 
 	c, err := StartChrome(Options{})

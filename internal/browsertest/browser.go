@@ -95,6 +95,8 @@ func Start(opts Options) (Browser, error) {
 	switch name := strings.ToLower(os.Getenv(EnvBrowser)); name {
 	case "", "chrome":
 		return StartChrome(opts)
+	case "safari":
+		return StartSafari(opts)
 	default:
 		return nil, fmt.Errorf("browsertest: %s=%s names no browser this harness drives", EnvBrowser, name)
 	}
@@ -108,6 +110,12 @@ func Available() (bool, string) {
 		return false, EnvBrowser + "=none"
 	case "", "chrome":
 		if _, err := FindChrome(); err != nil {
+			return false, err.Error()
+		}
+
+		return true, ""
+	case "safari":
+		if _, err := FindSafariDriver(); err != nil {
 			return false, err.Error()
 		}
 

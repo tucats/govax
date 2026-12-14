@@ -22,7 +22,10 @@ var onlyHere = []string{"net/http", "crypto/tls"}
 // package imports net/http or crypto/tls (or a package under them). A
 // test elsewhere may: it is a client, testing govax from outside, and is
 // not in govax. So may a module of its own within the tree
-// (tools/odscheck), which isn't govax's.
+// (tools/odscheck), which isn't govax's, and the browser harness
+// (internal/browsertest, whose Safari driver is a WebDriver client), a
+// test's package that no package of govax imports (its
+// TestNotInGovax).
 func TestOnlyImporter(t *testing.T) {
 	t.Parallel()
 
@@ -35,6 +38,8 @@ func TestOnlyImporter(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	harness := filepath.Join(root, "internal", "browsertest")
 
 	files := 0
 	fset := token.NewFileSet()
@@ -58,7 +63,8 @@ func TestOnlyImporter(t *testing.T) {
 			return nil
 		}
 
-		if !strings.HasSuffix(path, ".go") || filepath.Dir(path) == own || strings.HasSuffix(path, "_test.go") {
+		if !strings.HasSuffix(path, ".go") || filepath.Dir(path) == own || filepath.Dir(path) == harness ||
+			strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
 

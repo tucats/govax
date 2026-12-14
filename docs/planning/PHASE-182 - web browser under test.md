@@ -202,7 +202,9 @@ icon is a CSP violation, so the page names an icon file of its own.
    (done 2026-12-14)
 6. **Safari's driver** over WebDriver (`safari.go`), behind the same
    interface, `GOVAX_BROWSER=safari`; `TestOnlyImporter`'s allowance
-   and the test that govax doesn't import the harness.
+   and the test that govax doesn't import the harness. (done
+   2026-12-14; its run in Safari awaits the author: see "Where things
+   stand")
 7. **The first browser tests** (webline's `browser_test.go`): the page
    loads with no errors; every key name gives vtscreen's bytes; a
    login through the dialog; DCL's prompt in the picture; a resize
@@ -214,7 +216,16 @@ icon is a CSP violation, so the page names an icon file of its own.
 
 ## Where things stand
 
-Subtasks 1 to 5 done; 6 to 8 to go.
+Subtasks 1 to 6 done; 7 and 8 to go.
+
+- **Safari's run awaits the author.** No WebDriver session could be
+  made: `POST /session` timed out "connecting to a Safari instance",
+  from the sandbox and outside it, with Safari running. The likely
+  cause is Safari's Develop > Allow Remote Automation (Settings >
+  Advanced > Show features for web developers shows the Develop menu),
+  which `safaridriver --enable` may not have set. Once it is on:
+  `GOVAX_BROWSER=safari go test -count=1 -p 1 ./internal/browsertest
+  ./internal/webline -run Browser`.
 
 ## Progress log
 
@@ -307,3 +318,27 @@ Subtasks 1 to 5 done; 6 to 8 to go.
   page 17 on a 22-row screen). The frame is measured at the start and
   the window set in one step; `Resize` waits two frames, so the page's
   `resize` event has come; the test checks the page saw no other size.
+- Subtask 6, Safari's driver (`safari.go`): W3C WebDriver over
+  `net/http`'s client to `safaridriver --port`, at a free port:
+  `/status` awaited, a session (`browserName: safari`), the window's
+  frame measured as Chrome's is, `/url` (which waits for the load),
+  key actions (WebDriver's private-use characters by the key's code,
+  `webDriverKeys`; a character key as itself; Ctrl held around; then
+  the keys released), `/window/rect`, `/execute/sync` (a promise
+  awaited), `/screenshot` (in the screen's pixels), `DELETE` the
+  session. WebDriver has no F13 to F20, so Safari's driver can't press
+  HELP, DO, F13, F14, F17 to F20 (`TestWebDriverKeys`). It can't see a
+  page's console either: a hook put in each page after its load keeps
+  exceptions, unhandled rejections, and `console.error`'s messages,
+  read back by `Errors`; an error during the load, or a resource's
+  failure, isn't seen. `Paste` is `document.execCommand("insertText")`.
+  Safari allows one automation session at a time, so `lockSafari`
+  holds a mutex and an `flock` on a file in the temporary directory
+  while a session lives. `Start` and `Available` know `safari`; the
+  harness's tests (renamed `TestBrowser...`, in `browser_test.go`) run
+  against either browser, allowing for Safari's limits; `TestChromeClose`
+  and `TestKeyTable` stay Chrome's and the table's. webline's
+  `TestOnlyImporter` allows `internal/browsertest`, and the harness's
+  `TestNotInGovax` checks with `go list -deps` that cmd/govax doesn't
+  depend on it. Not yet run in Safari: no session could be made (see
+  "Where things stand").
