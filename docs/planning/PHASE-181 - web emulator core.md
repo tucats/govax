@@ -1,6 +1,6 @@
 # Phase 181 — The web terminal: the emulator's core
 
-**Status:** planned 2026-12-14; not started.
+**Status:** planned 2026-12-14; begun 2026-12-14.
 
 This phase is part of the web terminal program (Phases 179 to 184).
 The program's plan, survey, and decisions are in
@@ -44,39 +44,153 @@ copied from any other emulator.
 - **The picture**: the screen in vtscreen's picture form, for the
   cross-check and the browser tests.
 
-## Subtasks (as now seen)
+## The survey (subtask 1, 2026-12-14)
 
-1. **The survey.** Read the guide's chapter 3 again beside
-   `vtscreen`'s code and tests; list every sequence and mode, what
-   vtscreen does, and what it logged as unconfirmed; choose the files'
-   layout and the JavaScript style (modules, JSDoc, classes or plain
-   functions); settle how node is found (`GOVAX_NODE`, `PATH`) and the
-   minimum version. Rewrite subtasks 2 to 9.
-2. **The parser**, with node tests of its states.
-3. **The screen**: grid, cursor, wrap, erase, the scrolling region.
-4. **Modes, tabs, renditions, line attributes.**
-5. **Character sets and VT52 mode.**
-6. **Reports and keys.**
-7. **node tests** (`node --test`, no packages): each feature's screens
-   worked by hand from the guide, never copied from a run; a Go test
-   that runs them when node is present.
-8. **The cross-check**: a node script that reads a byte stream and
-   prints the picture after each step; a Go test feeding the same
-   streams to vtscreen and comparing, over every capture in `testdata`
-   (EDT's probes, the script corpus, conn177) and a corpus of streams
-   written for the sequences no capture uses. A difference is a bug in
-   one of the two: each is settled from the guide, vtscreen fixed too
-   when it is vtscreen's.
-9. **Documents**: the core's own README beside it (how it is built and
-   tested, for a reader new to JavaScript), DEVIATIONS.md for
-   unconfirmed points, CLAUDE.md's map.
+### What vtscreen has, against the guide
+
+The guide's chapter 3 lists, under "Valid ANSI Mode Control
+Sequences", CPR, CUB, CUD, CUF, CUP, CUU, DA, DECALN, DECANM, DECARM,
+DECAWM, DECCKM, DECCOLM, DECDHL, DECDWL, DECID, DECINLM, DECKPAM,
+DECKPNM, DECLL, DECOM, DECRC, DECREPTPARM, DECREQTPARM, DECSC,
+DECSCLM, DECSCNM, DECSTBM, DECSWL, DECTST, DSR, ED, EL, HTS, HVP, IND,
+LNM, NEL, RI, RIS, RM, SCS, SGR, SM, and TBC; under "Valid VT52 Mode
+Control Sequences" the fifteen VT52 sequences; and table 3-10's
+control characters. `internal/vtscreen` (Phase 165) carries out every
+one of them, and its doc.go and the Phase 165 doc list them. Its
+structure, file by file:
+
+- `parse.go`: the state machine (ground, escape, escape with
+  intermediates, control sequence, VT52's ESC Y line and column), with
+  controls acting inside a sequence, ESC restarting, CAN and SUB
+  ending one with the error character, C1 bytes (CSI, IND, NEL, HTS,
+  RI) as their ESC forms, 0xA0 to 0xFF as Latin-1, parameters capped at
+  16383, and a sequence of a form no VT100 has read to its end and
+  ignored. The dispatch (`escDispatch`, `lineDispatch`, `csiDispatch`,
+  `setPrivateMode`, `vt52Dispatch`) and the reports (DA, DSR, CPR,
+  DECREPTPARM, the VT52 identify) are here too.
+- `screen.go`: the grid, line sizes, the cursor and its pending wrap,
+  DECSC's saved state, the scrolling region, tabs, modes, LEDs, bells,
+  replies; `New`, `reset`, `setColumns` (DECCOLM's clear), `Resize`;
+  writing, moving, scrolling, erasing, margins, line sizes, DECALN.
+- `charset.go`: the three sets and table 3-9 as Unicode.
+- `keys.go`: `KeyCode` by name and modes, tables 3-4 to 3-8 and the
+  LK201's ESC [ n ~.
+- `picture.go`: `Picture`, the form the cross-check compares.
+
+The thirteen choices the guide leaves open (Phase 165's subtask 3 log)
+and the five of the key encoder (its subtask 4) are the core's too: the
+core is held to vtscreen, so it makes each the same way, and
+DEVIATIONS.md's entry (subtask 9) lists them once for both.
+
+### What the core adds or leaves
+
+- **An answerback** (Decision 14): ENQ sends it; empty by default, so
+  the core and vtscreen agree unless the page sets one.
+- **Bytes as numbers.** The core takes a `Uint8Array` (a WebSocket's
+  binary message) or any array of byte values, and for tests a string
+  of code points below 256.
+- **What Phase 183 needs** and the core leaves to it: which rows
+  changed since the last frame (rendering's dirty rows), the cursor's
+  visibility, and the bell's sound. The grid is kept as a row object
+  per line (characters, renditions, line size), so dirty rows are a
+  flag on each, added with rendering.
+- **A state dump** for the cross-check: the picture leaves out the
+  pending wrap, the rendition and character sets in use, DECSC's saved
+  state, the tab stops, LEDs, bells, and modes not in its heading.
+  vtscreen gains an exported `State()` giving them as text, and the core
+  the same, so the cross-check compares everything, not only what
+  shows. (vtscreen's API grows; nothing it does changes.)
+
+### Layout and style
+
+- **Where.** The core is `internal/webline/static/vt100/`, so the page
+  (Phase 183, in `static/`) imports it and govax serves it, embedded,
+  as it serves `index.html`. Its tests and the cross-check's node
+  script are `internal/webline/jstest/`, outside `static/`, so they are
+  never embedded or served.
+- **Files** (Decision 10's, with one more): `parser.js` (the state
+  machine only: it calls a handler's `print`, `control`, `esc`,
+  `csi`, `vt52`, and `vt52Position`, and asks it whether the terminal
+  is in VT52 mode); `screen.js` (the grid, cursor, region, tabs,
+  renditions, line sizes, modes, and every operation on them);
+  `charsets.js`; `reports.js` (the answers' texts); `keys.js`;
+  `terminal.js` (the one more: `Terminal`, a Parser and a Screen, the
+  dispatch of each sequence to the screen, the replies, bells, LEDs,
+  and the answerback: vtscreen's parse.go less its state machine);
+  `picture.js` (the picture and the state dump).
+- **Style.** ES2020 modules served as written (`import`/`export`
+  with relative `./name.js` paths, which both a browser and node
+  resolve); classes for the parser, screen, and terminal, plain
+  functions elsewhere; `// @ts-check` and JSDoc types on every export,
+  so an editor checks types with no build step; `"use strict"` is
+  implied by modules. Comments for a reader new to JavaScript and to
+  the VT100, as the project's Go is commented.
+- **node.** Found as `GOVAX_NODE`, if set, or `node` on `PATH`. The
+  minimum is version 22: it runs a `.js` file with `import` as a
+  module with no `package.json` (module detection) and has `node
+  --test` and `node:test`'s `assert`. node 26.13 is installed here.
+  The Go test that runs them (`internal/webline`'s `TestVT100Core`)
+  skips, saying why, with no node or an older one, so the Go suite
+  passes on a machine without it (the program's rule).
+- **Tests.** `node:test` and `node:assert/strict`, no packages. Each
+  file `jstest/NAME.test.js` tests one module; the Go test passes them
+  to `node --test` by name. Each expected screen is worked by hand from
+  the guide, never copied from a run; vtscreen's own cases, which were
+  worked the same way, are carried over case for case, so that both
+  models meet the same hand-worked expectations.
+
+## Subtasks (rewritten by the survey)
+
+1. **The survey** (done 2026-12-14).
+2. **The parser** (`parser.js`), with node tests of its states
+   through a recording handler, and the Go test that runs the node
+   tests (`TestVT100Core`, moved here from subtask 7 so that every
+   subtask's tests run in `go test` from the start).
+3. **The screen and the terminal**: `screen.js`'s grid, cursor,
+   writing and autowrap, the control characters, moving, scrolling and
+   the region, erasing; `terminal.js` dispatching the sequences that
+   use them; node tests.
+4. **Modes, tabs, renditions, line attributes**: SM and RM, the
+   private modes with DECCOLM's clear and origin mode, HTS and TBC,
+   SGR, DECDHL, DECDWL, DECSWL, DECALN, DECSC and DECRC, RIS and
+   DECTST, resizing; node tests.
+5. **Character sets and VT52 mode** (`charsets.js`; the VT52
+   dispatch); node tests.
+6. **Reports, keys, and the picture** (`reports.js`, `keys.js`,
+   `picture.js`): DA, DECID, DSR, CPR, DECREQTPARM, the VT52
+   identify, the answerback; every key in every mode; the picture and
+   the state dump; node tests.
+7. **The tests' inventory**: every vtscreen test's cases have a node
+   counterpart (a list in the log); a node test of random input (no
+   exception, the cursor on the screen and within its line, the margins
+   in order, as vtscreen's fuzz test checks); deliberate breaks of the
+   core, each caught.
+8. **The cross-check**: vtscreen's `State()`; `jstest/crosscheck.js`,
+   reading streams and printing the picture, state, and replies after
+   each step; `TestVT100CrossCheck` feeding the same streams to
+   vtscreen and comparing, over every capture in `testdata` (a step at
+   each event line, `SET SIZE` resizing), a corpus written for the
+   sequences no capture uses (`testdata/vt181`, in capture notation),
+   and seeded random streams; and the key table in every mode. A
+   difference is settled from the guide, vtscreen fixed when it is
+   vtscreen's.
+9. **Documents**: `static/vt100/README.md` (how the core is built and
+   tested, for a reader new to JavaScript), DEVIATIONS.md, CLAUDE.md's
+   map, PLAN.md.
 
 ## Where things stand
 
-Not started.
+Subtask 1 done; subtask 2 next.
 
 ## Progress log
 
 ### 2026-12-14
 
 - Planned with the program (Phase 179's doc).
+- Subtask 1, the survey: vtscreen read beside the guide's chapter 3
+  (every sequence in the guide's contents is there); the core's layout
+  (`static/vt100/`, tests in `jstest/`), style, and node's minimum
+  (22) settled; a `Terminal` (`terminal.js`) added to Decision 10's
+  files for the dispatch, and `picture.js` for the picture; vtscreen to
+  gain `State()` for the cross-check; the Go test runner moved to
+  subtask 2; subtasks 2 to 9 rewritten.
