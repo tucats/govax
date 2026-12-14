@@ -1,0 +1,275 @@
+# probe testdata/web180/web180.probe started
+# simh.connection:23 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/web180.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/web180.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 14-DEC-2026 15:19:28.38
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:30.99  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:30.99  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:30.99  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;117<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:30.99  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;117
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:31.18  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:31.18  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:31.18  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:31.18  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:31.39  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:36.73  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:36.78  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               14-DEC-2026 15:19:36.77
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 14-DEC-2026 15:19:36.85
+|
+:   Accounting information:
+# simh.connection:24 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1517         Peak working set size:     524
+|   Direct I/O count:               621         Peak page file size:      5017
+|   Page faults:                  10197         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.19   Elapsed time:
+# simh.connection:25 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:08.50<CR>
+# simh.connection:26 SYNC QUIET 2
+# web180.probe:1 LOGIN SYSTEM
+# web180.probe:1.2 LOGIN_DIALOG SYSTEM
+# web180.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# web180.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# web180.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# web180.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# web180.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 14-DEC-2026 09:01
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# web180.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# web180.probe:1.2.7 WHEN "<NUL>"
+# web180.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/web180.dsk"
+# web180.probe:2.4 TYPE "MOUNT/SYSTEM DUA1: PROBES"
+: MOUNT/SYSTEM DUA1: PROBES
+# web180.probe:2.6 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# web180.probe:2.6.1 WAIT FIRST TIMEOUT 60
+# web180.probe:2.6.2 WHEN "<NUL>$ "
+# web180.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# web180.probe:4 PROBE_DIRECTORY "DUA1:[WEB180]"
+# web180.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[WEB180]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[WEB180]
+# web180.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# web180.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# web180.probe:4.2.2 WHEN "<NUL>$ "
+# web180.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# web180.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[WEB180]"
+|
+: <CR><NUL>$<SP>
+# web180.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# web180.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/web180/web180.script started
+# 28 SET SIZE 80 24
+# 29 SET TIMEOUT 60
+# 30 SET KEYDELAY 50
+# 31 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 85 CASE S00 "the starting point: the LGI parameters, the announcement, W180 made"
+# 86 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+# 86.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("NODENAME")
+| <CR>V7.1     SIMVAX
+: <CR><NUL>$<SP>
+# 86.2 SYNC "<NUL>$ " TIMEOUT 60
+# 87 DCL "REPLY/DISABLE"
+# 87.1 TYPE "REPLY/DISABLE"
+| REPLY/DISABLE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:48.25  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been disabled, username SYSTEM<LF>
+|
+: <CR><NUL>$<SP>
+# 87.2 SYNC "<NUL>$ " TIMEOUT 60
+# 88 DCL "MCR SYSGEN SHOW/LGI"
+# 88.1 TYPE "MCR SYSGEN SHOW/LGI"
+| MCR SYSGEN SHOW/LGI
+: <ESC><LT>
+: <ESC>[0;0f
+| <ESC>[J
+| Parameters in use: Active
+| Parameter Name            Current    Default     Min.     Max.     Unit  Dynamic
+| <CR>--------------            -------    -------    -------  -------   ----  -------
+: <CR>
+: <ESC>7
+: <ESC>[5;24r
+| <ESC>8<CR>LGI_BRK_TERM                    1          1         0         1 Boolean    D
+| LGI_BRK_DISUSER                 0          0         0         1 Boolean    D
+| LGI_PWD_TMO                    30         30         0       255 Seconds    D
+| LGI_RETRY_LIM                   3          3         0       255 Tries      D
+| LGI_RETRY_TMO                  20         20         0       255 Seconds    D
+| LGI_BRK_LIM                     5          5         1       255 Failures   D
+| LGI_BRK_TMO                   300        300         0   5184000 Seconds    D
+: LGI_HID_TIM                   300        300         01261440000 Seconds    D<CR>
+: <ESC>7
+: <ESC>[1;24r
+: <ESC>8
+: <ESC>7
+: <ESC>[0;0r
+| <ESC>8
+: <NUL>$<SP>
+# 88.2 SYNC "<NUL>$ " TIMEOUT 60
+# 89 DCL "SHOW LOGICAL SYS$ANNOUNCE"
+# 89.1 TYPE "SHOW LOGICAL SYS$ANNOUNCE"
+| SHOW LOGICAL SYS$ANNOUNCE
+| <CR>   "SYS$ANNOUNCE" = ".Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     " (LNM$SYSTEM_TABLE)
+: <CR><NUL>$<SP>
+# 89.2 SYNC "<NUL>$ " TIMEOUT 60
+# 90 DCL "SHOW LOGICAL SYS$WELCOME"
+# 90.1 TYPE "SHOW LOGICAL SYS$WELCOME"
+| SHOW LOGICAL SYS$WELCOME
+| <CR>%SHOW-S-NOTRAN, no translation for logical name SYS$WELCOME
+: <CR><NUL>$<SP>
+# 90.2 SYNC "<NUL>$ " TIMEOUT 60
+# 91 DCL "SHOW TERMINAL"
+# 91.1 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>Terminal: _OPA0:      Device_Type: VT100         Owner: SYSTEM
+|
+|    Input:     300     LFfill:  0      Width:  80      Parity: None
+|    Output:    300     CRfill:  0      Page:   24     <SP>
+|
+| Terminal Characteristics:
+|    Interactive        Echo               Type_ahead         No Escape
+|    No Hostsync        TTsync             Lowercase          Tab
+|    Wrap               Scope              No Remote          No Eightbit
+|    Broadcast          No Readsync        No Form            Fulldup
+|    No Modem           No Local_echo      No Autobaud        No Hangup
+|    No Brdcstmbx       No DMA             No Altypeahd       Set_speed
+|    No Commsync        Line Editing       Overstrike editing No Fallback
+|    No Dialup          No Secure server   No Disconnect      No Pasthru
+|    No Syspassword     No SIXEL Graphics  No Soft Characters No Printer Port
+|    Numeric Keypad     ANSI_CRT           No Regis           No Block_mode
+|    Advanced_video     No Edit_mode       DEC_CRT            No DEC_CRT2
+|    No DEC_CRT3        No DEC_CRT4        No DEC_CRT5        No Ansi_Color
+|    VMS Style Input
+: <CR><NUL>$<SP>
+# 91.2 SYNC "<NUL>$ " TIMEOUT 60
+# 92 DCL "SHOW INTRUSION"
+# 9

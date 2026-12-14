@@ -34,9 +34,10 @@ as W180 and its logout.
 
 ## What the run changes on the VAX
 
-- The account W180, UIC [180,1], its identifier, and the directory
-  SYS$SYSDEVICE:[W180] are made in S00 and removed by CLEANUP. Its
-  password, `W180Q4XJ9P`, is made up for the probe.
+- The account W180, UIC [173,1] (a UIC's group is octal), its
+  identifier, and the directory SYS$SYSDEVICE:[W180] are made in S00
+  and removed by CLEANUP. Its password, `W180Q4XJ9P`, is made up for
+  the probe.
 - Login failures: one wrong password for W180 (D03), and the rest for
   NOBODY180, which has no account. Only wrong passwords for an account
   that exists count toward a break-in evasion (more than LGI_BRK_LIM, 5,

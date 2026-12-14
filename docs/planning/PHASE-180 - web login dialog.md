@@ -302,3 +302,9 @@ waits for its record.
   The operator's certificate isn't among `config copy`'s system files:
   two profiles may serve one certificate. USERS-GUIDE.md's "The web
   server" no longer says loopback only, and has the keys' table.
+- The probe's first run stopped in S00: `[180,1]` isn't a UIC (its
+  group is octal, and 180 has an 8), and AUTHORIZE, run with the
+  default directory the probe's, found no SYSUAF.DAT there and asked
+  whether to make one. conn177 had set the default to SYS$SYSTEM first.
+  Nothing was made on the VAX. W180 is now [173,1], and S00 and
+  CLEANUP set the default to SYS$SYSTEM before AUTHORIZE.
