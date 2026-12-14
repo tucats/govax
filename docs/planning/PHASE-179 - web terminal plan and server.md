@@ -680,7 +680,7 @@ under test.
    value), a table of malformed frames each with the close code it
    gets (1002, 1007, 1009), fragmentation, a ping between fragments,
    the closing handshake both ways, and a fuzz target on the frame
-   reader.
+   reader. (done 2026-12-14)
 3. **`internal/webline`, the server.** `Server`, `Config` (`Dialog`,
    `Login`, `Event`, the limits), `New`, `Serve`, `Addr`, `Close`,
    `Wait`, on an `http.Server` with `ReadHeaderTimeout`,
@@ -878,3 +878,14 @@ installed before Phase 182.
   fixing names beyond Z past 208 units; `CrossOriginProtection` found
   to allow every GET, so the origin check is webline's own; subtasks 2
   to 7 rewritten.
+- Subtask 2, `internal/websocket`: `CheckUpgrade` and `Upgrade` (the
+  server's side, the HTTP part left to the caller's server), `Dial`
+  (the client's), and `Conn` (`ReadMessage` putting fragments
+  together, answering pings, reporting pongs, echoing a close;
+  `WriteMessage`, `Ping`, `WriteClose`). Tests: RFC 6455's examples
+  (1.3's accept value, 5.7's frames), 18 malformed frames each with
+  its close code, control frames between fragments, the closing
+  handshake over the loopback, and `FuzzReadMessage` (15.7 million
+  inputs in 30 seconds, none failing). The test of a ping between
+  fragments found a bug at once: a control frame's FIN ended the
+  message it came within.
