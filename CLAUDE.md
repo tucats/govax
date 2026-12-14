@@ -88,6 +88,11 @@ the author's simh, USERS-GUIDE.md's chapter 14 moved to
 `docs/SCRIPTING.md`) was planned 2026-12-13 and done 2026-12-14; its
 doc is `docs/planning/PHASE-178 - running probes.md`, its "Where
 things stand" the follow-up list.
+The web terminal program, Phases 179–184 (`--webserver`, a VT100
+emulator in plain JavaScript written from scratch, VMS's login dialog
+in the line, headless Chrome as the test harness), was planned
+2026-12-14; Phase 179's doc has the plan, the decisions, and the
+questions for the author's review.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).

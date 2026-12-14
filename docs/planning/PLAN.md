@@ -228,6 +228,12 @@ questions, and a progress log extended as that phase is worked.
 | 176 | [PHASE-176 - script language](PHASE-176%20-%20script%20language.md) | The script language: cases with outcomes, SETUP and RECOVER blocks, and running chosen cases (`--case`, `--from`, `--rerun`); procedures, includes, `FOR`, `REPEAT`, and `IF` expanded when a script is loaded (`govax script --check --expand`); `WAIT … ELSE`, `WAIT FIRST`, `WATCH`; `SYNC`, a step's end on govax and simh alike; a built-in library of procedures (`dcl.inc`, `edt.inc`, `utility.inc`); the lint; `testdata/scripts` as a corpus of tests; USERS-GUIDE.md's chapter for the next script writer. Its doc also outlines Phases 177 and 178 — planned 2026-12-13; subtasks 1 (the survey and plan), 2 (blocks and the expander), 3 (cases and selection), 4 (run-time control flow), 5 (`SYNC` and `TYPE FILE`), 6 (the command line and the lint), 7 (the built-in library), 8 (scripts as tests), 9 (the worked example, `testdata/edt172`), 10 (the documentation, USERS-GUIDE.md's chapter 14), 11 (the author's check), and 12 (the close-out) done 2026-12-13 |
 | 177 | [PHASE-177 - connections](PHASE-177%20-%20connections.md) | Connections: how a script reaches a VMS and leaves it, configured once by each developer (govax, simh, telnet to a real VAX, or left to the person: a connection's transport, CONNECT and DISCONNECT, forbidden keys, logins permitted, accounts); `LOGIN` and `LOGOUT` with passwords asked at a run's start and held encrypted in memory only; `REQUIRES`; `CLEANUP` at every end; DCL's prompt and output lines as VMS writes them at a terminal — outlined 2026-12-13, planned the same day (subtask 1); subtasks 2 (the probe), 3 (DCL's prompt and output lines), 4 (credentials), 5 (connections), 6 (LOGIN, LOGOUT, and TYPE PASSWORD), 7 (REQUIRES, CLEANUP, and every end), 8 (the worked example, run on the author's simh), 9 (the documentation), 10 (the author's check), and 11 (the close-out) done 2026-12-13 |
 | 178 | [PHASE-178 - running probes](PHASE-178%20-%20running%20probes.md) | Running probes: `govax probe DIR …` through the developer's connection (connect, the probe's files sent, its scripts, its files brought back, disconnect) with one password prompt; a probe's `NAME.probe` file; file exchanges, a connection's choice (a container the connection attaches, or typed through the terminal); probe records as cases (`ReadRecord`) and a ttprobe converter; the milestone, exit175 run end to end through the author's simh; msg157's cases with `FOR`; ttprobe.py retired — outlined in Phase 176's doc (Part D) and planned 2026-12-13 (subtask 1); subtasks 2 (the probe, `testdata/xch178`), 3 (the probe's deviations), 4 (the manifest), 5 (the container exchange), 6 (the typed exchange), 7 (`govax probe`), 8 (records as cases), and 9 (msg157 with `FOR`) done 2026-12-13, 10 (the milestone, run through the author's simh and `manual`), 11 (the documentation), 12 (`docs/SCRIPTING.md`, USERS-GUIDE.md's chapter 14 moved out), 13 (the author's check), and 14 (the close-out) done 2026-12-14 |
+| 179 | [PHASE-179 - web terminal plan and server](PHASE-179%20-%20web%20terminal%20plan%20and%20server.md) | The web terminal program's plan (Phases 179–184): `--webserver [address:]port`, a browser's VT100 emulator written from scratch in plain JavaScript, VMS's login dialog in the line; this phase the survey, `internal/websocket` (RFC 6455, govax's own), `internal/webline` (the server, its embedded files, the web Line), the option and its keys — planned 2026-12-14 |
+| 180 | [PHASE-180 - web login dialog](PHASE-180%20-%20web%20login%20dialog.md) | The web terminal's login dialog: `internal/logindialog` held to VMS's bytes (`Username:`, `Password:`, the failures and limits), `internal/breakin` shared with SSH, HTTPS and the certificate, the server's security review — planned 2026-12-14 |
+| 181 | [PHASE-181 - web emulator core](PHASE-181%20-%20web%20emulator%20core.md) | The emulator's DOM-free core in JavaScript (parser, screen, character sets, VT52 mode, reports, keys), tested by node and cross-checked against `vtscreen` over every capture — planned 2026-12-14 |
+| 182 | [PHASE-182 - web browser under test](PHASE-182%20-%20web%20browser%20under%20test.md) | The browser harness: headless Chrome over govax's own CDP client, Safari over WebDriver, a first page, a command leaving screenshots to look at — planned 2026-12-14 |
+| 183 | [PHASE-183 - web terminal in the browser](PHASE-183%20-%20web%20terminal%20in%20the%20browser.md) | The terminal in the browser: rendering, the keyboard and the Mac's keypad, an on-screen keypad, the window's size and DECCOLM, paste and copy, the status bar, Return to log in again — planned 2026-12-14 |
+| 184 | [PHASE-184 - web terminal milestone](PHASE-184%20-%20web%20terminal%20milestone.md) | The web terminal's milestone and close-out: EDT's milestone session in the browser, the multiuser mix, the security review, USERS-GUIDE.md's chapter, the author's check — planned 2026-12-14 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -2939,6 +2945,21 @@ width sequences, and DUMP's form (DEVIATIONS.md's "[Phase 178]"). At
 the author's request, USERS-GUIDE.md's chapter 14 became
 `docs/SCRIPTING.md`, a document of its own on scripting, the chapter a
 short summary of the command lines.
+
+## The web terminal (Phases 179–184, planned)
+
+[Phase 179](PHASE-179%20-%20web%20terminal%20plan%20and%20server.md)
+plans a web interface to a multiuser govax: `--webserver
+[address:]port` (with `--multiuser`, on another port, or alone) serves
+a VT100 terminal emulator written from scratch in plain JavaScript (no
+npm, no build step), over a WebSocket of govax's own. Return at the
+browser's empty screen starts VMS's login dialog, run by govax in the
+line, and a good password logs in at a terminal unit as SSH's logins
+do; the screen follows the window's size, and EDT works in it, with
+the Mac's keypad or an on-screen one. Testing is in layers: Go for the
+server and the dialog, node for the emulator's core (cross-checked
+against `vtscreen`), and headless Chrome driven over govax's own CDP
+client for the page. Phases 180 to 184 have their own docs.
 
 ## Candidate phases
 
