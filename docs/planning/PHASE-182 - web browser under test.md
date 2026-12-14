@@ -39,7 +39,10 @@ browser plainly, so the harness has something real to test, and Phase
   `Page.captureScreenshot`, console messages and exceptions
   collected (a page error fails the test).
 - **A browser interface** both drivers meet: open, key, type, resize,
-  evaluate, screenshot, close.
+  evaluate, screenshot, close. It is shaped for Phase 184's terminal
+  scripts through the browser (Decision 17, which the review wants):
+  keys named as termscript names them (`KEY PF1`, `KEY CTRL/Z`), and
+  the bytes the page received collected, so a capture can be written.
 - **Safari through W3C WebDriver** (`safaridriver --port`): sessions,
   navigation, the Actions API's key events, window size, Execute
   Script, Take Screenshot. A visible window; skipped unless

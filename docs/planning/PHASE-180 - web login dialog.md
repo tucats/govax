@@ -35,6 +35,8 @@ WebSocket client can do everything a browser will.
 - **Password**: not echoed; what a wrong one writes; LGI_RETRY_LIM
   tries; LGI_RETRY_TMO between them; LGI_PWD_TMO for an unanswered
   prompt; what the terminal does when the dialog gives up.
+- **The unit**: the login takes a `TTBn:` unit (Decision 6, from
+  Phase 179).
 - **Authentication** off the connection's goroutine's hot path, one
   Argon2id check at a time across both listeners, the decoy hash, the
   same reply and delay for every refusal (Phase 147's rules, moved
@@ -65,7 +67,9 @@ WebSocket client can do everything a browser will.
 5. **HTTPS**: `vax.web.certificate`, `vax.web.key`, the self-signed
    certificate made on first use in the profile's root (mode 0600, its
    fingerprint at start), `vax.web.insecure`, `vax.web.origins`, and
-   `vax.web.proxy` if the review keeps it; audit entries and help.
+   `vax.web.proxy` (the review kept it: a named proxy's
+   `X-Forwarded-For` gives the client's address, Decision 5); audit
+   entries and help.
 6. **The oracle**: the probe's and conn177's dialog cases run against
    govax over a WebSocket (multitest), compared byte for byte.
 7. **The security review of the server**: Decision 9's list checked by

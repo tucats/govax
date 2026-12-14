@@ -1,9 +1,11 @@
 # Phase 179 — The web terminal: the plan, the survey, and the server
 
 **Status:** planned 2026-12-14; not started. The program's plan is
-this doc's Parts A to C; its decisions are proposals until the author's
-review ("Questions for the review"). The program continues in Phases
-180 to 184, each with its own doc.
+this doc's Parts A to C. The author reviewed it the same day: the
+answers are in "The review (2026-12-14)" and written into Part B; the
+decisions on questions 1, 5, 7, and 8 stand as proposed until the
+author answers them. The program continues in Phases 180 to 184, each
+with its own doc.
 
 The author's request (2026-12-14): a web-based multiuser interface to
 govax, started by a new command-line option `--webserver <port>`. It
@@ -338,23 +340,33 @@ alike, and is proposed as a later program, not part of this one
    `breakin.go` moves to a leaf, `internal/breakin`, which both
    listeners share: a guesser gets no more tries by switching from SSH
    to the browser, since VMS counts by source. The source for the web
-   is the client's address (behind a proxy, `X-Forwarded-For` only
-   when the operator names the proxy: `vax.web.proxy`, question 4) and
-   the username.
-6. **The terminal unit** (question 3). A web line is a `JobRemote` line
-   like SSH's and takes the next unit from the same pool (`TTAn:`), so
-   `vax.multiuser.maxusers`, MAXJOBS, SHOW USERS, and WHAT count it as
-   any remote terminal. The line records its access (`SSH`, `WEB`) for
-   the listeners' events and OPCOM. (The alternative: a controller of
-   its own, `TTBn:`, so that a terminal's name says how it was
-   reached.)
+   is the client's address and the username. **Behind a proxy** (the
+   review, question 4: in scope, since it fits Phase 180's HTTPS
+   subtask and adds no phase), the client's address is the last entry
+   of `X-Forwarded-For` that a proxy named in `vax.web.proxy` (an
+   address or a CIDR range) added; with no proxy named, the header is
+   ignored, so no client can choose its own address.
+6. **The terminal unit: a controller of its own** (the review,
+   question 3). Web lines take units `TTB0:`, `TTB1:`, ..., so a
+   terminal's name says how it was reached: TTAn: are the console's and
+   SSH's, TTBn: the browsers'. A web line is a `JobRemote` login like
+   SSH's, and `vax.multiuser.maxusers`, MAXJOBS, SHOW USERS, SHOW
+   DEVICE TT, and WHAT count it as any remote terminal. Subtask 1
+   surveys how the unit list is made today (`sys.logins.units`,
+   `freeUnit`, `ConsoleDevice`) and where a second controller touches
+   the code (SHOW TERMINAL, `F$GETDVI`, OPCOM's terminal names,
+   `$GETDVI`'s unit numbers); `maxusers` stays one limit across both
+   controllers (govax's choice, unconfirmed against nothing in VMS,
+   which has no such parameter).
 7. **The command line** (A.4). `--webserver [address:]port`, parsed as
    `--multiuser` is, with keys `vax.web.port` and `vax.web.address`
    (default `127.0.0.1`, as SSH's). With `--multiuser n`, the two
    ports must differ (`%GOVAX-F-SAMEPORT`, govax's message) unless
-   their addresses do. `--webserver` alone makes a multiuser system
-   with no SSH listener, as `--multiuser 0 --webserver port` would
-   (question 2). `--headless` works with either. The listening line is
+   their addresses do. **Either option makes a multiuser system** (the
+   review, question 2): `--webserver` alone runs one with no SSH
+   listener (unless `vax.multiuser.port` names one), as `--multiuser 0
+   --webserver port` would, and `vax.web.port` in a profile does the
+   same as `vax.multiuser.port` does. `--headless` works with either. The listening line is
    `%GOVAX-I-LISTENING, listening for web logins at
    http://127.0.0.1:8080/`, a URL the operator can open.
 8. **Closing**, as SSH (Phase 147 D.8). LOGOUT: the server writes the
@@ -417,15 +429,17 @@ alike, and is proposed as a later program, not part of this one
     too slow for EDT's scrolling at 132 × 50.
 12. **The size follows the window** (the author). The cell's size is
     measured from the font; columns and rows are the window's size
-    divided by it, at least 20 × 5 (a guard; question 6), sent to govax
+    divided by it, at least 20 × 5 (a guard, govax's choice) and at
+    most vtscreen's and the terminal driver's limits, sent to govax
     at the start and after each resize (debounced), where it becomes
     the terminal's width and page as SSH's window change does. A font
     size control (Ctrl/+ and Ctrl/− are the browser's zoom, which
     works too) changes columns and rows for the same window.
-    **DECCOLM** (question 6): proposed, the grid becomes 80 or 132
+    **DECCOLM** (the review, question 6): the grid becomes 80 or 132
     columns, clearing the screen as a VT100 does, and the font scales
     to fit the window's width; the next resize of the window returns to
-    the window's size.
+    the window's size. The window's size is otherwise always the
+    terminal's.
 13. **The keyboard** (A.8, A.9). Keys are decoded by
     `KeyboardEvent.code` and `key`:
     - the main keys as a VT100's: Return CR (or CR LF in LNM), Tab,
@@ -485,11 +499,18 @@ alike, and is proposed as a later program, not part of this one
     WebDriver. A command, `go run ./internal/browsertest/cmd/look`
     (name to be settled), runs a scripted session and leaves
     screenshots in a directory, for Claude or the author to look at.
-17. **Terminal scripts reach the browser** (a stretch, Phase 184): a
-    connection file (Phase 177) whose transport is a browser driven by
-    the harness, so the existing EDT scripts (`testdata/edt172`) run
-    through the browser unchanged, typed as key events and read back
-    from the emulator's screen model.
+17. **Terminal scripts run through the browser** (the review,
+    question 9: wanted). A connection (Phase 177) whose transport is a
+    browser driven by the harness, so the existing scripts (the EDT
+    probes, `testdata/edt172`, the corpus) run through the browser
+    unchanged: their keys typed as key events by code, their output
+    read from the emulator's screen model and the bytes the page
+    received. The termscript side is a `Terminal` over the harness
+    (`internal/termscript`'s `Session` already runs over one); the
+    harness is designed for it from Phase 182 (a key named as
+    termscript names it, and the page's received bytes collected for
+    the capture). Built in Phase 184, which runs the milestone's EDT
+    session that way.
 
 # Part C — The phases
 
@@ -552,21 +573,24 @@ under test.
    page for now) with Phase 160's two embed files and gen's target;
    the security headers and the origin check (Decision 9); the
    pre-login limits; `TestOnlyImporter` for `net/http`.
-4. **The web Line.** A `KeyLine` over a WebSocket (the pump, writes,
-   `Size` and the `size` message, `TakeResize`, `Type`, `HangUp`,
-   keep-alive pings), modelled on sshline's; its close codes and
-   states (Decision 3); unit tests with fakes.
+4. **The web Line and its units.** A `KeyLine` over a WebSocket (the
+   pump, writes, `Size` and the `size` message, `TakeResize`, `Type`,
+   `HangUp`, keep-alive pings), modelled on sshline's; its close codes
+   and states (Decision 3); the `TTBn:` controller (Decision 6): the
+   unit list, `StartInteractive` choosing a unit by the line's
+   controller, and what shows it; unit tests with fakes.
 5. **`--webserver` and its keys.** The option and `vax.web.port`,
    `vax.web.address`, their audit entries and HELP CONFIGURATION KEYS
-   text; the port rule with `--multiuser`; `--webserver` alone;
+   text; the port rule with `--multiuser`; `--webserver` alone, or
+   `vax.web.port`, making a multiuser system;
    `--headless`; starting and closing with the SSH listener; the
    listening line. Until Phase 180, a connection is refused with
    `%GOVAX-E-NOTYET` unless a test's `Config.Login` logs it in
    directly.
 6. **An end-to-end test.** multitest: a system with a web listener, a
    Go WebSocket client logged in through the test-only path, DCL's
-   prompt, SHOW TERMINAL with the client's size, a resize, Ctrl/Y, a
-   hang-up deleting the process.
+   prompt, SHOW TERMINAL with the client's size and a `TTBn:` name, a
+   resize, Ctrl/Y, a hang-up deleting the process.
 7. **Documents.** `internal/websocket`'s and `internal/webline`'s
    doc.go, CLAUDE.md's map, PLAN.md's index, DEVIATIONS.md for what is
    unconfirmed.
@@ -650,10 +674,36 @@ already recorded are its streams.
    Phase 184, or is the milestone's EDT session through the harness
    enough?
 
+## The review (2026-12-14)
+
+The author's answers, written into Part B:
+
+- **Question 2**: yes, `--webserver` and `--multiuser` each make a
+  multiuser system (Decision 7).
+- **Question 3**: a controller of its own for web lines, `TTBn:`
+  (Decision 6).
+- **Question 6**: yes, the window's size is the terminal's, and
+  DECCOLM scales the font to fit 80 or 132 columns until the next
+  resize (Decision 12). The minimum and maximum were not asked
+  separately; they stay as proposed.
+- **Question 4**: a server behind a proxy is in scope, unless it adds
+  a phase. It doesn't: `vax.web.proxy` and `X-Forwarded-For` are part
+  of Phase 180's HTTPS subtask (Decision 5).
+- **Question 9**: existing terminal scripts should run through the
+  browser (Decision 17, no longer a stretch; Phase 182's harness is
+  designed for it).
+
+Still open, the proposals standing until answered: question 1
+(`net/http` back in the binary, which subtask 1 measures), question 5
+(plain HTTP on the loopback, HTTPS elsewhere), question 7 (a dropped
+tab hangs up; virtual terminals later), and question 8 (Chrome, which
+the author offered to install, and `safaridriver --enable`).
+
 ## Where things stand
 
-Planned 2026-12-14, with Phases 180 to 184; awaiting the author's
-review of Part B and the questions above. Subtask 1 is next.
+Planned 2026-12-14, with Phases 180 to 184, and reviewed by the author
+the same day (questions 2, 3, 4, 6, and 9); questions 1, 5, 7, and 8
+are open. Subtask 1 is next.
 
 ## Progress log
 
@@ -665,3 +715,6 @@ review of Part B and the questions above. Subtask 1 is next.
   terminal gets one (Decisions 4 and 5); Phase 160 took `net/http` out
   of the binary (A.5); node 26 is installed for the core's tests, and
   Chrome isn't (the author offered to install it: Decision 16).
+- The author's review: questions 2, 3, 4, 6, and 9 answered and
+  written into Decisions 5, 6, 7, 12, and 17; Phases 180, 182, and 184
+  updated to match.

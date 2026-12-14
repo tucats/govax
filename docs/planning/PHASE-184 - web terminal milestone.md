@@ -26,12 +26,14 @@ terminal for its users and for the next developer.
 ## Subtasks (as now seen)
 
 1. **The survey of what remains**: the earlier phases' "Where things
-   stand", DEVIATIONS.md's entries for the program, the review's
-   answers on question 9. Rewrite subtasks 2 to 8.
-2. **Scripts through the browser** (Decision 17, if kept): a
-   connection whose transport is the harness's browser, so a terminal
-   script's keys are key events and its screen is the emulator's
-   picture; `testdata/edt172` run that way.
+   stand", DEVIATIONS.md's entries for the program. Rewrite subtasks
+   2 to 8.
+2. **Scripts through the browser** (Decision 17; the review wants
+   them): a connection whose transport is the harness's browser, so a
+   terminal script's keys are key events and its screen is the
+   emulator's picture, its capture the bytes the page received; the
+   EDT probes, `testdata/edt172`, and the script corpus run that way,
+   and SCRIPTING.md's connections section says how.
 3. **The milestone**: items 1 to 3 as tests (multitest and the
    harness), at 24 × 80, 132 × 50, and 100 × 30.
 4. **The multiuser mix**: the console, an SSH session, and two
