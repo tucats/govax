@@ -15,7 +15,8 @@
 // method that carries it out (adding the method if need be), a node test
 // in jstest/ with a screen worked out by hand from the guide, and the
 // same in internal/vtscreen (parse.go and screen.go), so that the
-// cross-check still finds the two the same.
+// cross-check still finds the two the same. internal/webline/jstest's
+// README.md says how the core is built and tested.
 
 import { Charset, charsetFor, translate } from "./charsets.js";
 import { Parser } from "./parser.js";

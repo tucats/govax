@@ -99,7 +99,10 @@ the line, `internal/logindialog`, held to the probes `testdata/web180`
 and `web180b` by webline's oracles; `internal/breakin`, one break-in
 Checker for both listeners; HTTPS, `vax.web.certificate` and the rest;
 a security review) was done 2026-12-14; its doc's "Where things stand"
-has the follow-ups.
+has the follow-ups. Phase 181 (the emulator's core: a VT100 in plain
+JavaScript, `internal/webline/static/vt100/`, tested by node and held to
+`vtscreen` over every capture and `testdata/vt181` by
+`TestVT100CrossCheck`) was done 2026-12-14.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
@@ -347,6 +350,17 @@ this is the map.
   `system_test.go` logs in to a whole system; `oracle_test.go` replays the
   probes' records (`TestWeb180Oracle`, `TestWeb180bOracle`,
   `TestConn177Oracle`); `security_test.go` is the security review's.
+  `static/vt100/` is the page's VT100 (Phase 181): plain JavaScript
+  modules, no npm, no build step, DOM-free (`parser.js`, `terminal.js`,
+  `screen.js`, `charsets.js`, `reports.js`, `keys.js`, `picture.js`),
+  the files ASCII (`TestVT100CoreASCII`). Its node tests are
+  `jstest/*.test.js` (`jstest/README.md`), run by `TestVT100Core` where
+  node 22 or later is (`GOVAX_NODE` or `PATH`; skipped otherwise).
+  `vt100_cross_test.go`'s `TestVT100CrossCheck` holds it to vtscreen
+  step by step (picture, `State`, replies) over every capture and
+  ttprobe log in testdata, `testdata/vt181`'s streams, and random ones,
+  through `jstest/crosscheck.js`; `TestVT100CrossCheckKeys` compares
+  the key encoders. A sequence added to one model is added to both.
 - `internal/edt` — EDT, the editor EDIT/EDT runs (Phases 166–172):
   plain Go, knowing nothing of the machine, DCL, or RMS; it reads and
   writes through a `Terminal` and a `FileSystem` its caller gives it
@@ -442,8 +456,9 @@ this is the map.
   terminal, with scripts typed when the terminal reads (Phase 144).
   Its `RunScript`, `Drive`, and `CompareCapture` run terminal scripts (Phase 165).
 - `internal/vtscreen` — a VT100's screen as the host's bytes leave it (DEC's VT100
-  User Guide), its picture, and the key encoder (a key name to a VT100's codes in
-  the present modes). A leaf.
+  User Guide), its picture and `State` (what the picture leaves out), and the key
+  encoder (a key name to a VT100's codes in the present modes). A leaf. The web
+  terminal's JavaScript core is held to it (webline's `TestVT100CrossCheck`).
 - `internal/termscript` — terminal scripts (Phase 165): the key notation, the
   capture's tagged lines (`DecodeCapture` gives back the bytes), the grammar (a
   statement table), and the engine (`Session` over a `Terminal`;

@@ -136,4 +136,16 @@
 //   - The server's Close: each connection not yet logged in is closed
 //     outright; those logged in end with the system's shutdown, which
 //     logs them out.
+//
+// # The page's VT100
+//
+// The page's terminal is JavaScript of govax's own, in static/vt100/
+// (docs/planning/PHASE-181 - web emulator core.md): a VT100 with the
+// advanced video option, written from DEC's VT100 User Guide as
+// internal/vtscreen is, touching no web page so node can test it. Its
+// tests are jstest/*.test.js, which TestVT100Core runs where node 22 or
+// later is installed (GOVAX_NODE, or node on PATH), and
+// TestVT100CrossCheck holds it to vtscreen over every capture in
+// testdata, testdata/vt181's streams, and random ones.
+// jstest/README.md says how it is built and tested.
 package webline

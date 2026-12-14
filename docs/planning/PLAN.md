@@ -230,7 +230,7 @@ questions, and a progress log extended as that phase is worked.
 | 178 | [PHASE-178 - running probes](PHASE-178%20-%20running%20probes.md) | Running probes: `govax probe DIR …` through the developer's connection (connect, the probe's files sent, its scripts, its files brought back, disconnect) with one password prompt; a probe's `NAME.probe` file; file exchanges, a connection's choice (a container the connection attaches, or typed through the terminal); probe records as cases (`ReadRecord`) and a ttprobe converter; the milestone, exit175 run end to end through the author's simh; msg157's cases with `FOR`; ttprobe.py retired — outlined in Phase 176's doc (Part D) and planned 2026-12-13 (subtask 1); subtasks 2 (the probe, `testdata/xch178`), 3 (the probe's deviations), 4 (the manifest), 5 (the container exchange), 6 (the typed exchange), 7 (`govax probe`), 8 (records as cases), and 9 (msg157 with `FOR`) done 2026-12-13, 10 (the milestone, run through the author's simh and `manual`), 11 (the documentation), 12 (`docs/SCRIPTING.md`, USERS-GUIDE.md's chapter 14 moved out), 13 (the author's check), and 14 (the close-out) done 2026-12-14 |
 | 179 | [PHASE-179 - web terminal plan and server](PHASE-179%20-%20web%20terminal%20plan%20and%20server.md) | The web terminal program's plan (Phases 179–184): `--webserver [address:]port`, a browser's VT100 emulator written from scratch in plain JavaScript, VMS's login dialog in the line; this phase the survey, `internal/websocket` (RFC 6455, govax's own), `internal/webline` (the server, its embedded files, the web Line), the option and its keys — planned and done 2026-12-14 |
 | 180 | [PHASE-180 - web login dialog](PHASE-180%20-%20web%20login%20dialog.md) | The web terminal's login dialog: `internal/logindialog` held to VMS's bytes (`Username:`, `Password:`, the failures and limits), `internal/breakin` shared with SSH, HTTPS and the certificate, the server's security review — planned and done 2026-12-14 |
-| 181 | [PHASE-181 - web emulator core](PHASE-181%20-%20web%20emulator%20core.md) | The emulator's DOM-free core in JavaScript (parser, screen, character sets, VT52 mode, reports, keys), tested by node and cross-checked against `vtscreen` over every capture — planned 2026-12-14 |
+| 181 | [PHASE-181 - web emulator core](PHASE-181%20-%20web%20emulator%20core.md) | The emulator's DOM-free core in JavaScript (parser, screen, character sets, VT52 mode, reports, keys), tested by node and cross-checked against `vtscreen` over every capture — planned and done 2026-12-14 |
 | 182 | [PHASE-182 - web browser under test](PHASE-182%20-%20web%20browser%20under%20test.md) | The browser harness: headless Chrome over govax's own CDP client, Safari over WebDriver, a first page, a command leaving screenshots to look at — planned 2026-12-14 |
 | 183 | [PHASE-183 - web terminal in the browser](PHASE-183%20-%20web%20terminal%20in%20the%20browser.md) | The terminal in the browser: rendering, the keyboard and the Mac's keypad, an on-screen keypad, the window's size and DECCOLM, paste and copy, the status bar, Return to log in again — planned 2026-12-14 |
 | 184 | [PHASE-184 - web terminal milestone](PHASE-184%20-%20web%20terminal%20milestone.md) | The web terminal's milestone and close-out: EDT's milestone session in the browser, the multiuser mix, the security review, USERS-GUIDE.md's chapter, the author's check — planned 2026-12-14 |
@@ -2999,6 +2999,21 @@ or the operator's, HSTS for host names, and `vax.web.proxy` for a
 server behind one. The security review found a browser that stops
 reading able to hold its line's writes, and a hang-up behind them, for
 ever; every write now has the keep-alive's limit.
+
+Phase 181 was done 2026-12-14. The emulator's core is a VT100 with the
+advanced video option in plain JavaScript (`internal/webline/static/vt100/`:
+a parser, the screen, the dispatch, character sets, VT52 mode, the
+reports, the keys, and vtscreen's picture), ES2020 modules with JSDoc
+types, ASCII, no npm and no build step, touching no web page. Its node
+tests (`internal/webline/jstest`, run from `go test` where node 22 or
+later is) carry vtscreen's hand-worked cases over one for one, and a
+seeded random test found a bug in both models (a resize left the cursor
+past a doubled line's half), fixed in both. The cross-check runs every
+capture and ttprobe log in testdata, `testdata/vt181`'s streams for what
+no session sends, and 2,000 random streams through both models, 20,395
+steps compared in about a second: the two agree on screen, hidden
+state, and replies, and on every key in every mode. Breaking either on
+purpose is caught.
 
 ## Candidate phases
 

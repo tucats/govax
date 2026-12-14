@@ -1,6 +1,6 @@
 # Phase 181 — The web terminal: the emulator's core
 
-**Status:** planned 2026-12-14; begun 2026-12-14.
+**Status:** planned and done 2026-12-14.
 
 This phase is part of the web terminal program (Phases 179 to 184).
 The program's plan, survey, and decisions are in
@@ -176,11 +176,25 @@ DEVIATIONS.md's entry (subtask 9) lists them once for both.
    vtscreen's (done 2026-12-14).
 9. **Documents**: `static/vt100/README.md` (how the core is built and
    tested, for a reader new to JavaScript), DEVIATIONS.md, CLAUDE.md's
-   map, PLAN.md.
+   map, PLAN.md (done 2026-12-14).
 
 ## Where things stand
 
-Subtasks 1 to 8 done; subtask 9 next.
+Done. The core is complete and held to vtscreen; nothing of it is
+open. For Phase 183 (the page), as the survey noted:
+
+- **Dirty rows.** Rendering rebuilds only rows that changed: a flag on
+  each `Row` (set by every write, erase, and scroll, and by DECCOLM,
+  resize, and the line sizes), cleared when the page draws.
+- **The cursor's visibility and the bell's sound** are the page's.
+- **DECARM** (auto repeat off) is a mode the core keeps
+  (`modes.autoRepeat`); the keyboard is to honour it.
+- **DECSCNM, blink, and the LEDs** are kept by the core; the page
+  draws them.
+
+Unconfirmed choices (the guide's open points, made as vtscreen makes
+them) are DEVIATIONS.md's "[Phase 181] The web terminal's VT100
+core".
 
 ## Progress log
 
@@ -342,3 +356,11 @@ Subtasks 1 to 8 done; subtask 9 next.
     for G0 by `charsets.stream`, DECDHL by `lines.stream`, DECREPTPARM
     for sol 1 by `reports.stream` alone, and the resize of subtask 7 by
     `resize.stream`.
+- Subtask 9, the documents: the core's README is
+  `internal/webline/jstest/README.md`, not in `static/vt100/` as
+  planned, since everything under `static/` is served to browsers;
+  `terminal.js` and webline's doc.go ("The page's VT100") point to it.
+  DEVIATIONS.md's "[Phase 181] The web terminal's VT100 core" lists the
+  open points both models share. CLAUDE.md's map (webline, vtscreen)
+  and its phase paragraph; PLAN.md's row and summary. Phase 181 is
+  done.

@@ -4246,3 +4246,41 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **LGI_PWD_TMO** times nothing: VMS's dialog timed both prompts by LGI_RETRY_TMO
     (web180b), and LGI_PWD_TMO is the system password's, which govax doesn't have.
 - **Status**: open.
+
+### [Phase 181] The web terminal's VT100 core
+
+- **Where**: `internal/webline/static/vt100/` (the JavaScript core: `parser.js`, `screen.js`,
+  `terminal.js`, `charsets.js`, `reports.js`, `keys.js`), and `internal/vtscreen`, the model it
+  is held to by `internal/webline`'s `TestVT100CrossCheck`; `docs/planning/PHASE-181 - web
+  emulator core.md`, and `docs/planning/PHASE-165 - terminal scripts.md`, subtasks 3 and 4,
+  where vtscreen's choices were first made.
+- **What**: both models are written from DEC's *VT100 User Guide*, chapter 3, and make the
+  same choice wherever it leaves a point open. None is confirmed on a real VT100:
+  - **Power-up**: ANSI mode, autowrap and auto repeat on, jump scrolling, a dark screen, new
+    line mode off, a tab stop every eight columns (a VT100 takes these from SET-UP).
+  - **Autowrap**: the last column's character leaves a wrap pending, taken by the next
+    character; any cursor movement, and DECAWM's reset, drop it.
+  - **The margins**: CUU and CUD stop at the scrolling region's margins from inside it, and at
+    the screen's edge from outside it; LF on the last line, below the region, does nothing; a
+    DECSTBM whose top isn't above its bottom is ignored, the cursor left where it was.
+  - **DECCOLM** clears the screen, the margins, and homes the cursor every time, even at the
+    width it already has.
+  - **DECRC with nothing saved**: home, with the power-up rendition and sets.
+  - **CAN and SUB** show the error character whether or not a sequence was in progress.
+  - **SCS's alternate ROM sets** (1 and 2) are the standard and special graphics sets.
+  - **DECTST** resets the terminal, whatever the tests asked; DECALN changes nothing else.
+  - **Beyond the VT100**: the 8-bit CSI, IND, NEL, HTS, and RI act as their ESC forms (CSI
+    even in VT52 mode); other C1 controls are ignored; 0xA0 to 0xFF are shown as Latin-1.
+  - **A doubled line**: moving onto it, or resizing the screen, puts a cursor past its right
+    margin at the margin.
+  - **The answers**: DA and DECID `ESC [ ? 1 ; 2 c`; DSR 5 "ready"; DECREPTPARM no parity, 8
+    bits, 9600 baud, multiplier 16, no STP; VT52's identify `ESC / Z`; ENQ the answerback,
+    empty unless the page sets one.
+  - **Parameters** are capped at 16383; a control sequence with an intermediate, a colon, a
+    marker other than "?", or a marker after a parameter is read to its end and ignored.
+  - **Keys**: DECCKM gives the application cursor codes only with DECKPAM (the guide's DECCKM
+    entry read literally); ENTER in numeric keypad mode sends RETURN's code, CR LF in new line
+    mode; CTRL/SPACE and CTRL/@ send NUL, CTRL/^ RS, CTRL/_ US; the LK201's keys send ESC
+    [ n ~ in every mode, VT52 mode too.
+- **Status**: open.
+
