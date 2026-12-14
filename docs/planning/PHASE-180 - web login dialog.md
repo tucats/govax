@@ -197,6 +197,69 @@ can settle them; each logged in DEVIATIONS.md at the phase's end)
    `Checker`, the announcement, and the timings. A test can still give
    its own dialog function (Phase 179's system test keeps working).
 
+7. **Every end of a dialog without a login hangs up a web line**:
+   LGI_RETRY_LIM failures, a timeout, Ctrl/Z, a failure's wait left
+   LGI_RETRY_TMO seconds (VMS's dialup line; the console goes back to
+   no dialog, where a web line would hold its place for nothing).
+8. **The username's reader is logindialog's own**, not ttline's: ttline
+   has no hardcopy echo, and the dialog needs only printable keys, DEL,
+   Ctrl/U, Ctrl/R, Return, and Ctrl/Z. Other control keys are dropped
+   (unconfirmed: VMS's read may end on them). The line takes at most 255
+   characters, more dropped (unconfirmed).
+9. **No LOGIN qualifiers**: every `/` after the username is VMS's
+   "Unrecognized qualifier" (VMS takes `/CLI`, `/COMMAND`, `/DISK`, and
+   others, which govax's sessions don't). `Truncation` is written for a
+   username longer than 32 characters, UAF's field (unconfirmed: the
+   records have 26 without it and 70 with it).
+10. **Ctrl/C, Ctrl/Y, Ctrl/Z at `Password:`** count through the Checker
+    as a check of an empty password, which fails, so that they count
+    as VMS's do without a second path into the database. With no
+    announcement, the start is `\a\n\r\n\rUsername: ` (unconfirmed:
+    the simh VAX defines one).
+
+### S.6 The dialog, as VMS 7.1 runs it (web180, web180b)
+
+The two probes' records (their READMEs), as the rules
+`internal/logindialog` follows. `\r` is CR, `\n` LF, `\a` BEL.
+
+- **Starting.** Return, Ctrl/C, Ctrl/Y, or Ctrl/Z with no dialog:
+  `\a\n`, then `\r\n` + SYS$ANNOUNCE's text + `\r\n` when it is
+  defined, then `\r\n\rUsername: `. Any other key is dropped.
+- **Username.** Each printable key echoed as typed; Return echoes
+  `\r\n`. The editing is a hardcopy terminal's: DEL echoes `\` and the
+  character erased when no erasure is open, else the character; the
+  next key that echoes anything else (a character, Ctrl/U, Ctrl/R,
+  Return) first closes the erasure with `\`. Ctrl/U is `\r\n` and the
+  prompt again; Ctrl/R is `\r\n`, the prompt, and the line. Ctrl/C and
+  Ctrl/Y do nothing. Ctrl/Z echoes `*EXIT*\r\n`, writes `\rError reading
+  command input\r\nEnd of file detected\r`, and ends the dialog, not a
+  failure. The answer is trimmed of blanks and uppercased; empty, the
+  prompt is asked again (`\rUsername: `). A `/` starts a qualifier:
+  `\rUnrecognized qualifier - check validity, spelling, and
+  placement\r\n \BOGUS\\r\n` and the prompt again, not a failure.
+  70 characters were echoed whole, and gave `\rTruncation\r\n` before
+  `Password: `, written then without its CR.
+- **Password.** Nothing echoed; Return echoes `\r\n`. Ctrl/C, Ctrl/Y,
+  and Ctrl/Z end it as a failure (`\r\n` first); after Ctrl/Z the
+  dialog ends.
+- **A failure** (a wrong password, a username with no account):
+  `User authorization failure\r`, then the line waits for Return;
+  other keys are dropped; Return gives `\n\rUsername: `. The third
+  failure (LGI_RETRY_LIM) ends the dialog. A wait left unanswered ends
+  it silently.
+- **Timeouts.** `Username:` and `Password:` left LGI_RETRY_TMO seconds
+  (not LGI_PWD_TMO, which times neither) write `\r\nError reading
+  command input\r\nTimeout period expired\r` and end the dialog, not a
+  failure.
+- **Break-in detection** counts every failure at `Password:`: wrong
+  passwords against the terminal and username, a DISUSER account's
+  right one too, unknown usernames against the terminal alone (which
+  can become an intruder); not timeouts, Ctrl/Z at `Username:`, or a
+  qualifier. Each failure moves a suspect's expiration on by
+  LGI_BRK_TMO (breakin's database already does).
+
+Decisions 7 to 10 (S.5) are govax's where the records stop.
+
 ## Subtasks
 
 1. **The survey and its probe** (above). The survey of the code, the
@@ -236,11 +299,9 @@ can settle them; each logged in DEVIATIONS.md at the phase's end)
 
 ## Where things stand
 
-Subtasks 1 to 3 are done. web180 has run (its README's "What VMS
-answered"); its follow-up, `testdata/web180b` (which parameter times
-each wait, the hardcopy erasure's end, a long username), is the
-author's to run before subtask 4, the dialog, whose tests take both
-records.
+Subtasks 1 to 3 are done, and both probes have run (web180's and
+web180b's READMEs, "What VMS answered"; S.6 has the rules). Subtask 4,
+the dialog, is next.
 
 ## Progress log
 
@@ -358,3 +419,12 @@ records.
   wait for Return timed, letters typed during it, the hardcopy
   erasure's end (a letter, Ctrl/U, Return after DEL), and a username of
   70 characters.
+
+- web180b ran: 7 cases, all passed. LGI_RETRY_TMO, not LGI_PWD_TMO,
+  times `Username:` and `Password:` (45 seconds with LGI_PWD_TMO 12);
+  a failure's wait for Return ends silently (by 90 seconds); keys
+  during it are dropped; the hardcopy erasure closes with `\` before the
+  next key that echoes; 70 characters give `Truncation`. Its suspect's
+  expiration moved on by LGI_BRK_TMO at each failure, as breakin's
+  database does. S.6 written from both records, and Decisions 7 to 10
+  for what they leave open.

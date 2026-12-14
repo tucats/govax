@@ -1,0 +1,1053 @@
+# probe testdata/web180b/web180b.probe started
+# simh.connection:23 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/web180b.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/web180b.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 14-DEC-2026 15:49:43.85
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:49:46.44  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:49:46.44  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:49:46.46  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;120<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:49:46.46  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;120
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:49:46.61  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:49:46.61  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:49:46.61  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:49:46.61  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:49:46.83  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:49:52.17  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:49:52.21  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               14-DEC-2026 15:49:52.20
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 14-DEC-2026 15:49:52.28
+|
+:   Accounting information:
+# simh.connection:24 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1517         Peak working set size:     738
+|   Direct I/O count:               621         Peak page file size:      5017
+|   Page faults:                   8788         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.54   Elapsed time:
+# simh.connection:25 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:08.44<CR>
+# simh.connection:26 SYNC QUIET 2
+# web180b.probe:1 LOGIN SYSTEM
+# web180b.probe:1.2 LOGIN_DIALOG SYSTEM
+# web180b.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# web180b.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# web180b.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# web180b.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# web180b.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 14-DEC-2026 15:40
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# web180b.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $
+# web180b.probe:1.2.7 WHEN "<NUL>"
+: <SP>
+# web180b.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/web180b.dsk"
+# web180b.probe:2.4 TYPE "MOUNT/SYSTEM DUA1: PROBES"
+: MOUNT/SYSTEM DUA1: PROBES
+# web180b.probe:2.6 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# web180b.probe:2.6.1 WAIT FIRST TIMEOUT 60
+# web180b.probe:2.6.2 WHEN "<NUL>$ "
+# web180b.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# web180b.probe:4 PROBE_DIRECTORY "DUA1:[WEB180B]"
+# web180b.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[WEB180B]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[WEB180B]
+# web180b.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# web180b.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# web180b.probe:4.2.2 WHEN "<NUL>$ "
+# web180b.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# web180b.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[WEB180B]"
+|
+: <CR><NUL>$<SP>
+# web180b.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# web180b.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/web180b/web180b.script started
+# 23 SET SIZE 80 24
+# 24 SET TIMEOUT 60
+# 25 SET KEYDELAY 50
+# 26 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 98 CASE B00 "the starting point: LGI_PWD_TMO 12 and LGI_RETRY_TMO 45"
+# 99 DCL "REPLY/DISABLE"
+# 99.1 TYPE "REPLY/DISABLE"
+| REPLY/DISABLE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:50:00.55  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been disabled, username SYSTEM<LF>
+|
+: <CR><NUL>$<SP>
+# 99.2 SYNC "<NUL>$ " TIMEOUT 60
+# 100 SYSGEN_SET 12 45
+# 100.1 TYPE "MCR SYSGEN"
+| MCR SYSGEN
+: <CR>SYSGEN><SP>
+# 100.2 WAIT "SYSGEN> "
+: <SP>
+# 100.3 TYPE "USE ACTIVE"
+| USE ACTIVE
+: <CR>SYSGEN><SP>
+# 100.4 WAIT "SYSGEN> "
+: <SP>
+# 100.5 TYPE "SET LGI_PWD_TMO 12"
+| SET LGI_PWD_TMO 12
+: <CR>SYSGEN><SP>
+# 100.6 WAIT "SYSGEN> "
+# 100.7 TYPE "SET LGI_RETRY_TMO 45"
+|  SET LGI_RETRY_TMO 45
+: <CR>SYSGEN><SP>
+# 100.8 WAIT "SYSGEN> "
+# 100.9 TYPE "WRITE ACTIVE"
+|  WRITE ACTIVE
+: <CR>SYSGEN><SP>
+# 100.10 WAIT "SYSGEN> "
+: <SP>
+# 100.11 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 100.12 SYNC "<NUL>$ "
+# 100.13 DCL "MCR SYSGEN SHOW/LGI"
+# 100.13.1 TYPE "MCR SYSGEN SHOW/LGI"
+| MCR SYSGEN SHOW/LGI
+: <ESC><LT>
+: <ESC>[0;0f
+| <ESC>[J
+| Parameters in use: Active
+| Parameter Name            Current    Default     Min.     Max.     Unit  Dynamic
+| <CR>--------------            -------    -------    -------  -------   ----  -------
+: <CR>
+: <ESC>7
+: <ESC>[5;24r
+| <ESC>8<CR>LGI_BRK_TERM                    1          1         0         1 Boolean    D
+| LGI_BRK_DISUSER                 0          0         0         1 Boolean    D
+| LGI_PWD_TMO                    12         30         0       255 Seconds    D
+| LGI_RETRY_LIM                   3          3         0       255 Tries      D
+| LGI_RETRY_TMO                  45         20         0       255 Seconds    D
+| LGI_BRK_LIM                     5          5         1       255 Failures   D
+| LGI_BRK_TMO                   300        300         0   5184000 Seconds    D
+: LGI_HID_TIM                   300        300         01261440000 Seconds    D<CR>
+: <ESC>7
+: <ESC>[1;24r
+: <ESC>8
+: <ESC>7
+: <ESC>[0;0r
+| <ESC>8
+: <NUL>$<SP>
+# 100.13.2 SYNC "<NUL>$ " TIMEOUT 60
+# 101 LOGOUT
+# 101.1 LOGOUT_DIALOG
+# 101.1.5 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  SYSTEM       logged out at
+# 101.1.6 WAIT "logged out at" TIMEOUT 60
+:  14-DEC-2026 15:50:05.62<CR>
+# 102 SYNC QUIET 3
+# 103 END CASE B00 passed
+# 107 CASE B01 "Username: unanswered"
+# 108 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 109 WAIT "Username: "
+# 110 WATCH_90
+# 110.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 110.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 110.2 NOTE "5 seconds, nothing"
+# 110.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 110.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 110.2 NOTE "5 seconds, nothing"
+# 110.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 110.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 110.2 NOTE "5 seconds, nothing"
+# 110.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 110.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 110.2 NOTE "5 seconds, nothing"
+# 110.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 110.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 110.2 NOTE "5 seconds, nothing"
+# 110.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 110.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 110.2 NOTE "5 seconds, nothing"
+# 110.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 110.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 110.2 NOTE "5 seconds, nothing"
+# 110.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 110.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 110.2 NOTE "5 seconds, nothing"
+|
+: E
+# 110.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+: rror reading
+# 110.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+: <SP>
+# 110.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+: co
+# 110.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+: mm
+# 110.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+: and inp
+# 110.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+: ut
+# 110.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+: <CR>
+# 110.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+: <LF>
+# 110.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+: Ti
+# 110.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+: m
+# 111 TO_IDLE
+: eout period expired<CR>
+# 111.1 SYNC QUIET 3
+# 111.2 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 111.3 WAIT FIRST TIMEOUT 15
+# 111.4 WHEN "Username: "
+# 111.14 LOGIN SYSTEM
+# 111.14.2 LOGIN_DIALOG SYSTEM
+# 111.14.2.1 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 111.14.2.2 WAIT "Username: " TIMEOUT 60
+# 111.14.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# 111.14.2.4 WAIT "Password: " TIMEOUT 30
+# 111.14.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 14-DEC-2026 15:49
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# 111.14.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# 111.14.2.7 WHEN "<NUL>"
+# 111.15 LOGOUT
+# 111.15.1 LOGOUT_DIALOG
+# 111.15.1.5 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  SYSTEM       logged out at
+# 111.15.1.6 WAIT "logged out at" TIMEOUT 60
+:  14-DEC-2026 15:50:57.39<CR>
+# 111.16 SYNC QUIET 3
+# 112 END CASE B01 passed
+# 114 CASE B02 "Password: unanswered"
+# 115 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 116 WAIT "Username: "
+# 117 TYPE "NOBODY180"
+| NOBODY180
+: <CR>Password:<SP>
+# 118 WAIT "Password: "
+# 119 WATCH_90
+# 119.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 119.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 119.2 NOTE "5 seconds, nothing"
+# 119.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 119.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 119.2 NOTE "5 seconds, nothing"
+# 119.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 119.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 119.2 NOTE "5 seconds, nothing"
+# 119.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 119.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 119.2 NOTE "5 seconds, nothing"
+# 119.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 119.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 119.2 NOTE "5 seconds, nothing"
+# 119.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 119.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 119.2 NOTE "5 seconds, nothing"
+# 119.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 119.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 119.2 NOTE "5 seconds, nothing"
+# 119.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 119.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 119.2 NOTE "5 seconds, nothing"
+|
+: Erro
+# 119.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+: r reading comman
+# 119.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+: d<SP>
+# 119.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+: in
+# 119.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+: put
+# 119.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+: <CR>
+# 119.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+: <LF>
+: T
+# 119.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+: ime
+# 119.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+: out<SP>
+# 119.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+: p
+# 119.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# 120 TO_IDLE
+: eriod expired<CR>
+# 120.1 SYNC QUIET 3
+# 120.2 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 120.3 WAIT FIRST TIMEOUT 15
+# 120.4 WHEN "Username: "
+# 120.14 LOGIN SYSTEM
+# 120.14.2 LOGIN_DIALOG SYSTEM
+# 120.14.2.1 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 120.14.2.2 WAIT "Username: " TIMEOUT 60
+# 120.14.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# 120.14.2.4 WAIT "Password: " TIMEOUT 30
+# 120.14.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 14-DEC-2026 15:50
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# 120.14.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# 120.14.2.7 WHEN "<NUL>"
+# 120.15 LOGOUT
+# 120.15.1 LOGOUT_DIALOG
+# 120.15.1.5 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  SYSTEM       logged out at
+# 120.15.1.6 WAIT "logged out at" TIMEOUT 60
+:  14-DEC-2026 15:51:50.39<CR>
+# 120.16 SYNC QUIET 3
+# 121 END CASE B02 passed
+# 123 CASE B03 "a failure's wait for Return unanswered"
+# 124 FAIL_ONCE
+# 124.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 124.2 WAIT "Username: "
+# 124.3 TYPE "NOBODY180"
+| NOBODY180
+: <CR>Password:<SP>
+# 124.4 WAIT "Password: "
+# 124.5 TYPE "ANYTHING1"
+|
+: User authorization failure
+# 124.6 WAIT "authorization failure"
+# 125 WATCH_90
+: <CR>
+# 125.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# 125.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 125.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 125.2 NOTE "5 seconds, nothing"
+# 125.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 125.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 125.2 NOTE "5 seconds, nothing"
+# 125.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 125.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 125.2 NOTE "5 seconds, nothing"
+# 125.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 125.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 125.2 NOTE "5 seconds, nothing"
+# 125.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 125.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 125.2 NOTE "5 seconds, nothing"
+# 125.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 125.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 125.2 NOTE "5 seconds, nothing"
+# 125.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 125.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 125.2 NOTE "5 seconds, nothing"
+# 125.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 125.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 125.2 NOTE "5 seconds, nothing"
+# 125.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 125.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 125.2 NOTE "5 seconds, nothing"
+# 125.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 125.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 125.2 NOTE "5 seconds, nothing"
+# 125.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 125.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 125.2 NOTE "5 seconds, nothing"
+# 125.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 125.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 125.2 NOTE "5 seconds, nothing"
+# 125.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 125.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 125.2 NOTE "5 seconds, nothing"
+# 125.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 125.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 125.2 NOTE "5 seconds, nothing"
+# 125.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 125.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 125.2 NOTE "5 seconds, nothing"
+# 125.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 125.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 125.2 NOTE "5 seconds, nothing"
+# 125.2 WAIT MATCH "[\s\S]+" TIMEOUT 5 ELSE NOTE "5 seconds, nothing"
+# not met at line 125.2: a match of "[\s\S]+" not seen within 5 seconds, so its ELSE runs
+# 125.2 NOTE "5 seconds, nothing"
+# 126 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 127 WAIT QUIET 5
+# 128 TO_IDLE
+# 128.1 SYNC QUIET 3
+# 128.2 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 128.3 WAIT FIRST TIMEOUT 15
+# 128.4 WHEN "Username: "
+# 128.14 LOGIN SYSTEM
+# 128.14.2 LOGIN_DIALOG SYSTEM
+# 128.14.2.1 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 128.14.2.2 WAIT "Username: " TIMEOUT 60
+# 128.14.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# 128.14.2.4 WAIT "Password: " TIMEOUT 30
+# 128.14.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 14-DEC-2026 15:51
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# 128.14.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# 128.14.2.7 WHEN "<NUL>"
+# 128.15 LOGOUT
+# 128.15.1 LOGOUT_DIALOG
+# 128.15.1.5 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  SYSTEM       logged out at
+# 128.15.1.6 WAIT "logged out at" TIMEOUT 60
+:  14-DEC-2026 15:53:25.97<CR>
+# 128.16 SYNC QUIET 3
+# 129 END CASE B03 passed
+# 132 CASE B04 "letters while a failure waits for Return"
+# 133 FAIL_ONCE
+# 133.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 133.2 WAIT "Username: "
+# 133.3 TYPE "NOBODY180"
+| NOBODY180
+: <CR>Password:<SP>
+# 133.4 WAIT "Password: "
+# 133.5 TYPE "ANYTHING1"
+|
+: User authorization failure
+# 133.6 WAIT "authorization failure"
+: <CR>
+# 134 SYNC QUIET 2
+# 135 SEND "ABC"
+# 136 WAIT QUIET 3
+# 137 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 138 WAIT QUIET 5
+# 139 TO_IDLE
+# 139.1 SYNC QUIET 3
+# 139.2 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 139.3 WAIT FIRST TIMEOUT 15
+# 139.4 WHEN "Username: "
+# 139.14 LOGIN SYSTEM
+# 139.14.2 LOGIN_DIALOG SYSTEM
+# 139.14.2.1 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 139.14.2.2 WAIT "Username: " TIMEOUT 60
+# 139.14.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# 139.14.2.4 WAIT "Password: " TIMEOUT 30
+# 139.14.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 14-DEC-2026 15:53
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# 139.14.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# 139.14.2.7 WHEN "<NUL>"
+# 139.15 LOGOUT
+# 139.15.1 LOGOUT_DIALOG
+# 139.15.1.5 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  SYSTEM       logged out at
+# 139.15.1.6 WAIT "logged out at" TIMEOUT 60
+:  14-DEC-2026 15:53:41.55<CR>
+# 139.16 SYNC QUIET 3
+# 140 END CASE B04 passed
+# 145 CASE B05 "DEL, then a letter, Ctrl/U, Return at Username:"
+# 146 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 147 WAIT "Username: "
+# 148 SEND "ABC"
+: ABC
+# 149 SYNC QUIET 1
+# 150 SEND "<DEL>"
+: \C
+# 151 SYNC QUIET 1
+# 152 SEND "<DEL>"
+: B
+# 153 SYNC QUIET 1
+# 154 SEND "X"
+: \X
+# 155 SYNC QUIET 1
+# 156 SEND "<DEL>"
+: \X
+# 157 SYNC QUIET 1
+# 158 SEND "<^U>"
+| \
+: <CR>Username:<SP>
+# 159 SYNC QUIET 1
+# 160 SEND "NOBODY18X"
+: NOBODY18X
+# 161 SYNC QUIET 1
+# 162 SEND "<DEL>"
+: \X
+# 163 SYNC QUIET 1
+# 164 SEND "0"
+: \0
+# 165 SYNC QUIET 1
+# 166 SEND "<DEL>"
+: \0
+# 167 SYNC QUIET 1
+# 168 SEND "<CR>"
+| \
+: <CR>Password:<SP>
+# 169 WAIT FIRST TIMEOUT 15
+# 170 WHEN "Password: "
+# 171 TYPE "ANYTHING1"
+|
+: User authorization failure
+# 172 WAIT "authorization failure"
+: <CR>
+# 175 WAIT QUIET 3
+# 176 TO_IDLE
+# 176.1 SYNC QUIET 3
+# 176.2 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 176.3 WAIT FIRST TIMEOUT 15
+# 176.4 WHEN "Username: "
+# 176.14 LOGIN SYSTEM
+# 176.14.2 LOGIN_DIALOG SYSTEM
+# 176.14.2.1 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 176.14.2.2 WAIT "Username: " TIMEOUT 60
+# 176.14.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# 176.14.2.4 WAIT "Password: " TIMEOUT 30
+# 176.14.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 14-DEC-2026 15:53
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# 176.14.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# 176.14.2.7 WHEN "<NUL>"
+# 176.15 LOGOUT
+# 176.15.1 LOGOUT_DIALOG
+# 176.15.1.5 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  SYSTEM       logged out at
+# 176.15.1.6 WAIT "logged out at" TIMEOUT 60
+:  14-DEC-2026 15:54:00.26<CR>
+# 176.16 SYNC QUIET 3
+# 177 END CASE B05 passed
+# 181 CASE B06 "a username of 70 characters"
+# 182 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 183 WAIT "Username: "
+# 184 SEND "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+: ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789
+# 185 SYNC QUIET 2
+# 186 SEND "ABCDEFGHIJKLMNOPQRSTUVWXYZ01234567"
+: ABCDEFGHIJKLMNOPQRSTUVWXYZ01234567
+# 187 SYNC QUIET 2
+# 188 SEND "<CR>"
+|
+| <CR>Truncation
+: Password:<SP>
+# 189 WAIT FIRST TIMEOUT 15
+# 190 WHEN "Password: "
+# 191 TYPE "ANYTHING1"
+|
+: User authorization failure
+# 192 WAIT "authorization failure"
+: <CR>
+# 195 WAIT QUIET 3
+# 196 TO_IDLE
+# 196.1 SYNC QUIET 3
+# 196.2 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 196.3 WAIT FIRST TIMEOUT 15
+# 196.4 WHEN "Username: "
+# 196.14 LOGIN SYSTEM
+# 196.14.2 LOGIN_DIALOG SYSTEM
+# 196.14.2.1 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 196.14.2.2 WAIT "Username: " TIMEOUT 60
+# 196.14.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# 196.14.2.4 WAIT "Password: " TIMEOUT 30
+# 196.14.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 14-DEC-2026 15:53
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# 196.14.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# 196.14.2.7 WHEN "<NUL>"
+# 196.15 LOGOUT
+# 196.15.1 LOGOUT_DIALOG
+# 196.15.1.5 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  SYSTEM       logged out at
+# 196.15.1.6 WAIT "logged out at" TIMEOUT 60
+:  14-DEC-2026 15:54:15.82<CR>
+# 196.16 SYNC QUIET 3
+# 197 END CASE B06 passed
+# 90 CLEANUP
+# 91 TO_IDLE
+# 91.1 SYNC QUIET 3
+# 91.2 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 91.3 WAIT FIRST TIMEOUT 15
+# 91.4 WHEN "Username: "
+# 91.14 LOGIN SYSTEM
+# 91.14.2 LOGIN_DIALOG SYSTEM
+# 91.14.2.1 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 91.14.2.2 WAIT "Username: " TIMEOUT 60
+# 91.14.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# 91.14.2.4 WAIT "Password: " TIMEOUT 30
+# 91.14.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 14-DEC-2026 15:54
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# 91.14.2.6 WAIT FIRST TIMEOUT 120
+: $
+# 91.14.2.7 WHEN "<NUL>"
+# 91.15 LOGOUT
+# 91.15.1 LOGOUT_DIALOG
+# 91.15.1.5 TYPE "LOGOUT"
+|  LOGOUT
+: <CR>  SYSTEM       logged out at
+# 91.15.1.6 WAIT "logged out at" TIMEOUT 60
+:  14-DEC-2026 15:54:20.45<CR>
+# 91.16 SYNC QUIET 3
+# 92 LOGIN SYSTEM
+# 92.2 LOGIN_DIALOG SYSTEM
+# 92.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 92.2.2 WAIT "Username: " TIMEOUT 60
+# 92.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# 92.2.4 WAIT "Password: " TIMEOUT 30
+# 92.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 14-DEC-2026 15:54
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# 92.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# 92.2.7 WHEN "<NUL>"
+# 93 SYSGEN_SET 30 20
+# 93.1 TYPE "MCR SYSGEN"
+| MCR SYSGEN
+: <CR>SYSGEN><SP>
+# 93.2 WAIT "SYSGEN> "
+: <SP>
+# 93.3 TYPE "USE ACTIVE"
+| USE ACTIVE
+: <CR>SYSGEN><SP>
+# 93.4 WAIT "SYSGEN> "
+# 93.5 TYPE "SET LGI_PWD_TMO 30"
+|  SET LGI_PWD_TMO 30
+: <CR>SYSGEN><SP>
+# 93.6 WAIT "SYSGEN> "
+: <SP>
+# 93.7 TYPE "SET LGI_RETRY_TMO 20"
+| SET LGI_RETRY_TMO 20
+: <CR>SYSGEN><SP>
+# 93.8 WAIT "SYSGEN> "
+: <SP>
+# 93.9 TYPE "WRITE ACTIVE"
+| WRITE ACTIVE
+: <CR>SYSGEN><SP>
+# 93.10 WAIT "SYSGEN> "
+: <SP>
+# 93.11 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 93.12 SYNC "<NUL>$ "
+# 93.13 DCL "MCR SYSGEN SHOW/LGI"
+# 93.13.1 TYPE "MCR SYSGEN SHOW/LGI"
+| MCR SYSGEN SHOW/LGI
+: <ESC><LT>
+: <ESC>[0;0f
+| <ESC>[J
+| Parameters in use: Active
+| Parameter Name            Current    Default     Min.     Max.     Unit  Dynamic
+| <CR>--------------            -------    -------    -------  -------   ----  -------
+: <CR>
+: <ESC>7
+: <ESC>[5;24r
+| <ESC>8<CR>LGI_BRK_TERM                    1          1         0         1 Boolean    D
+| LGI_BRK_DISUSER                 0          0         0         1 Boolean    D
+| LGI_PWD_TMO                    30         30         0       255 Seconds    D
+| LGI_RETRY_LIM                   3          3         0       255 Tries      D
+| LGI_RETRY_TMO                  20         20         0       255 Seconds    D
+| LGI_BRK_LIM                     5          5         1       255 Failures   D
+| LGI_BRK_TMO                   300        300         0   5184000 Seconds    D
+: LGI_HID_TIM                   300        300         01261440000 Seconds    D<CR>
+: <ESC>7
+: <ESC>[1;24r
+: <ESC>8
+: <ESC>7
+: <ESC>[0;0r
+| <ESC>8
+: <NUL>$<SP>
+# 93.13.2 SYNC "<NUL>$ " TIMEOUT 60
+# 94 DCL "SHOW INTRUSION"
+# 94.1 TYPE "SHOW INTRUSION"
+| SHOW INTRUSION
+| <CR>Intrusion       Type       Count        Expiration         Source
+| --------------  ---------  -----  -----------------------  --------------------
+|    TERMINAL     SUSPECT       4   14-DEC-2026 16:11:54.33  _OPA0:
+: <CR><NUL>$<SP>
+# 94.2 SYNC "<NUL>$ " TIMEOUT 60
+# 95 DCL "REPLY/ENABLE"
+# 95.1 TYPE "REPLY/ENABLE"
+| REPLY/ENABLE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:54:30.85  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:54:30.85  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+: <CR><NUL>$<SP>
+# 95.2 SYNC "<NUL>$ " TIMEOUT 60
+# 96 END CLEANUP
+# web180b.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# web180b.probe:6 PROBE_DONE
+# web180b.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# web180b.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# web180b.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# web180b.probe:6.2.2 WHEN "<NUL>$ "
+# web180b.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# web180b.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# web180b.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# web180b.probe:6.4.2 WHEN "<NUL>$ "
+# web180b.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# web180b.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# web180b.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# web180b.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# web180b.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# web180b.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:30 SET KEYDELAY 50
+# simh.connection:31 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:32 DCL_INTERRUPT
+# simh.connection:32.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:32.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:33 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   15:54:37<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:54:37.84  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          Audit server shutting down
+| Event time:               14-DEC-2026 15:54:37.84
+| PID:                      0000011B       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:54:37.94  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:34 WAIT FIRST TIMEOUT 900
+:  - us
+# simh.connection:36 WHEN "SHUTDOWN COMPLETE"
+| e console to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 8185DAD3 (BRB 8185DAD3)
+: sim><SP>
+# simh.connection:37 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:39 SYNC QUIET 3
+# simh.connection:40 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:41 WAIT END TIMEOUT 30
+# probe testdata/web180b/web180b.probe ended, 0 failures
+# 7 cases: 7 passed
