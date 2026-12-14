@@ -45,8 +45,12 @@ const (
 // the console.
 const defaultMaxUsers = 8
 
-// maxMaxUsers is the most users vax.multiuser.maxusers allows.
-const maxMaxUsers = 254
+// maxMaxUsers is the most users vax.multiuser.maxusers allows: 22
+// terminal controllers of eight units, TTA to TTV, so that each unit's
+// controller letter is a letter and TTW stays the browsers'
+// (docs/planning/PHASE-179 - web terminal plan and server.md, Decision
+// 6). It was 254, whose units past 208 had letters beyond Z.
+const maxMaxUsers = 176
 
 // multiuserConsoleDevice is a multiuser system's console terminal.
 const multiuserConsoleDevice = "OPA0"

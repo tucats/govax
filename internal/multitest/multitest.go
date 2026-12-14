@@ -57,6 +57,11 @@ const SystemModeVariable = "GOVAX_MULTITEST_SYSTEM"
 
 // Options are a System's own settings.
 type Options struct {
+	// WebUnits is the number of a browser's terminal units, TTW0 and on
+	// (corevms.System.SetWebUnits), for logins LoginWeb makes; 0 for
+	// none.
+	WebUnits int
+
 	// Limit is the number of terminal units
 	// (corevms.System.SetTerminalUnits), as vax.multiuser.maxusers is,
 	// the interactive limit one more; 0 for 8.
@@ -247,6 +252,7 @@ func New(t testing.TB, opts Options) *System {
 	}
 
 	c.RTL.System.SetTerminalUnits(limit)
+	c.RTL.System.SetWebUnits(opts.WebUnits)
 
 	budget := opts.Budget
 	if budget == 0 {
@@ -389,6 +395,39 @@ func (s *System) Login(username string) (*Line, error) {
 	vl := corevms.NewDrivenVirtualLine("VT100", 80, 24)
 
 	env, err := sys.StartInteractive(vl, login, s.class)
+	if err != nil {
+		return nil, err
+	}
+
+	l := &Line{sys: s, line: vl, term: env.Terminal(), Env: env, since: s.C.Engine.InstructionCount()}
+	s.lines = append(s.lines, l)
+
+	return l, nil
+}
+
+// webVirtualLine is a driven virtual line that asks for a browser's
+// unit, as internal/webline's Line does (its Controller method).
+type webVirtualLine struct {
+	*corevms.DrivenVirtualLine
+}
+
+// Controller names the browsers' terminal controller.
+func (webVirtualLine) Controller() string { return corevms.WebController }
+
+// LoginWeb is Login on a line that asks for a browser's unit (TTW0 and
+// on; Options.WebUnits), as a web listener's login does: an 80 by 24
+// VT100 at the far end, as Login's.
+func (s *System) LoginWeb(username string) (*Line, error) {
+	sys := s.C.RTL.System
+
+	login, err := sys.BeginLogin(username, true)
+	if err != nil {
+		return nil, err
+	}
+
+	vl := corevms.NewDrivenVirtualLine("VT100", 80, 24)
+
+	env, err := sys.StartInteractive(webVirtualLine{vl}, login, s.class)
 	if err != nil {
 		return nil, err
 	}

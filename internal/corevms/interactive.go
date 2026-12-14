@@ -30,8 +30,10 @@ import (
 //   - takes a terminal unit: the lowest of the System's units (TTA0 to
 //     TTA7, then TTB0, eight to a controller, as many as
 //     vax.multiuser.maxusers, SetTerminalUnits) that has no Terminal and
-//     isn't the console's; with none free, the login is refused with
-//     LOGIN-F-EXQUOTA, as for too many users;
+//     isn't the console's; or, for a line that names a controller of its
+//     own (controllerLine: a browser's, TTW), the lowest free unit of
+//     that controller's (SetWebUnits); with none free, the login is
+//     refused with LOGIN-F-EXQUOTA, as for too many users;
 //   - makes the unit's Terminal on the line, and gives its device record
 //     a driven terminal's characteristics, the line's size;
 //   - creates the process from the job controller, detached, on the
@@ -83,6 +85,17 @@ const defaultMaxUsers = 8
 // a DZ11 has eight lines: TTA0 to TTA7, then TTB0.
 const unitsPerController = 8
 
+// maxTerminalUnits is the most units SetTerminalUnits makes: 22
+// controllers of 8, TTA to TTV, so that a controller letter is always a
+// letter and W stays the web's (docs/planning/PHASE-179 - web terminal
+// plan and server.md, Decision 6).
+const maxTerminalUnits = 22 * unitsPerController
+
+// WebController is the controller of a browser's terminals (Decision 6):
+// its units are TTW0, TTW1, ..., numbered past 7, as VMS numbers its
+// network pseudo-terminals, rather than eight to a controller.
+const WebController = "TTW"
+
 // An idle unit's device record (testdata/usr144's case D04).
 const (
 	idleUnitDevChar    = 0x0C040007
@@ -100,6 +113,9 @@ type loginTable struct {
 
 	// units are the terminal units, in order ("TTA0", "TTA1", ...).
 	units []string
+
+	// webUnits are the browsers' units, in order ("TTW0", "TTW1", ...).
+	webUnits []string
 }
 
 // InteractiveLimit is the most interactive jobs the System takes at
@@ -147,7 +163,7 @@ func (env *Environment) SetLogins(n int, set bool) (limit, current int, err erro
 // it is. Units already made are kept, a lower number leaving them in
 // place.
 func (sys *System) SetTerminalUnits(n int) {
-	n = max(n, 1)
+	n = min(max(n, 1), maxTerminalUnits)
 
 	for i := len(sys.logins.units); i < n; i++ {
 		unit := fmt.Sprintf("TT%c%d", 'A'+i/unitsPerController, i%unitsPerController)
@@ -158,6 +174,21 @@ func (sys *System) SetTerminalUnits(n int) {
 		}
 	}
 }
+
+// SetWebUnits makes the browsers' units, n of them (TTW0 to TTWn-1),
+// each with an idle unit's device record, for a system with a web
+// listener. Units already made are kept. The interactive limit isn't
+// changed: it counts the users of both kinds together (Decision 6).
+func (sys *System) SetWebUnits(n int) {
+	for i := len(sys.logins.webUnits); i < n; i++ {
+		unit := fmt.Sprintf("%s%d", WebController, i)
+		sys.logins.webUnits = append(sys.logins.webUnits, unit)
+		sys.idleUnit(unit)
+	}
+}
+
+// WebUnits are the browsers' units, in order.
+func (sys *System) WebUnits() []string { return append([]string(nil), sys.logins.webUnits...) }
 
 // InteractiveCount is how many interactive jobs are logged in, the
 // console's among them: the masters created as interactive logins, and,
@@ -211,9 +242,20 @@ func (sys *System) idleUnit(unit string) {
 	}
 }
 
-// freeUnit is the lowest unit with no Terminal that isn't the console's.
-func (sys *System) freeUnit() (string, bool) {
-	for _, unit := range sys.logins.units {
+// freeUnit is the lowest unit of controller ("" for the units
+// SetTerminalUnits makes) with no Terminal that isn't the console's.
+func (sys *System) freeUnit(controller string) (string, bool) {
+	units := sys.logins.units
+
+	switch controller {
+	case "":
+	case WebController:
+		units = sys.logins.webUnits
+	default:
+		return "", false
+	}
+
+	for _, unit := range units {
 		if unit == sys.ConsoleDevice() {
 			continue
 		}
@@ -309,7 +351,12 @@ func (sys *System) StartInteractive(line Line, l *Login, class JobClass) (*Envir
 		return nil, err
 	}
 
-	unit, ok := sys.freeUnit()
+	controller := ""
+	if c, ok := line.(controllerLine); ok {
+		controller = c.Controller()
+	}
+
+	unit, ok := sys.freeUnit(controller)
 	if !ok {
 		return nil, errNoUnit
 	}

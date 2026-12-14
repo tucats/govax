@@ -133,3 +133,79 @@ func TestLoginUnits(t *testing.T) {
 		t.Errorf("%d processes, want process 1 and 3 logins", n)
 	}
 }
+
+// TestWebUnits is a browser's units (docs/planning/PHASE-179 - web
+// terminal plan and server.md, Decision 6): TTW0 and on, idle until a
+// web login takes the lowest free one, apart from the units SSH's
+// logins take; SHOW DEVICE lists them; and a web login with none free
+// is refused as any login is, though the interactive limit (4 units and
+// the console: 5) has room.
+func TestWebUnits(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{Limit: 4, WebUnits: 2, Accounts: []corevms.UserAccount{alice, bob}})
+
+	if got := strings.Join(s.C.RTL.System.WebUnits(), ","); got != "TTW0,TTW1" {
+		t.Errorf("web units %s, want TTW0,TTW1", got)
+	}
+
+	if out := s.Dispatch("SHOW DEVICE TTW"); !strings.Contains(out, "TTW0:") || !strings.Contains(out, "TTW1:") {
+		t.Errorf("SHOW DEVICE TTW:\n%s", out)
+	}
+
+	web, err := s.LoginWeb("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ssh, err := s.Login("BOB")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	web2, err := s.LoginWeb("BOB")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, c := range []struct {
+		line *multitest.Line
+		unit string
+	}{{web, "TTW0"}, {ssh, "TTA0"}, {web2, "TTW1"}} {
+		if got := c.line.Terminal().Device(); got != c.unit {
+			t.Errorf("%s's login is on %s, want %s", c.line.Env.Process.Name, got, c.unit)
+		}
+	}
+
+	if got := s.Dispatch(`WRITE SYS$OUTPUT F$GETDVI("TTW1","DEVTYPE")`); got != "96\n" {
+		t.Errorf("TTW1's type %q, want 96 (VT100)", got)
+	}
+
+	_, err = s.LoginWeb("ALICE")
+
+	var le *corevms.LoginError
+	if !errors.As(err, &le) || !strings.Contains(le.Error(), "EXQUOTA") {
+		t.Fatalf("a third web login: %v, want EXQUOTA", err)
+	}
+}
+
+// TestUnitLetters: the units SetTerminalUnits makes stop at TTV7, the
+// largest vax.multiuser.maxusers (176), so a controller letter is always
+// a letter and TTW stays the browsers'.
+func TestUnitLetters(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{Limit: 2})
+	sys := s.C.RTL.System
+
+	sys.SetTerminalUnits(300)
+
+	units := sys.Units()
+	if len(units) != 176 || units[8] != "TTB0" || units[175] != "TTV7" {
+		t.Errorf("%d units, the 9th %s, the last %s; want 176, TTB0, TTV7", len(units), units[8], units[len(units)-1])
+	}
+}

@@ -708,6 +708,7 @@ under test.
    line's `Controller()`; the SSH pool's letters A to V;
    `maxMaxUsers` 176 (the audit entry, HELP's text, USERS-GUIDE.md).
    Tests with fakes in webline; corevms's unit tests for the pools.
+   (done 2026-12-14)
 5. **`--webserver` and its keys.** The option (`[address:]port`) and
    `vax.web.port` and `vax.web.address`, their audit entries and HELP
    CONFIGURATION KEYS text. Either option, or either port key, makes a
@@ -907,3 +908,26 @@ installed before Phase 182.
   `Config.Hosts` (a key in subtask 5). `TestOnlyImporter` holds
   `net/http` and `crypto/tls` to webline, skipping modules of their
   own (`tools/odscheck`). `embedzip/gen` has webline's target.
+- Subtask 4, the web Line and its units. `webline.Line`, a `KeyLine`
+  modelled on sshline's: binary messages are keys, text messages
+  control (`size` clamped to VMS's 511 by 255, `type` up to 32
+  printable characters); output as binary messages; `SendState`;
+  `HangUp` telling the page `loggedout` and closing with 1000; `refuse`
+  writing its text, `refused`, and 1008; the browser's loss hanging up
+  and telling the driver. For the dialog, `ReadKeys` (with a timeout,
+  failing once hung up) and `UnreadKeys`, so keys typed after the
+  username's Return stay, type-ahead for DCL, as VMS keeps them. The
+  server's `session`: the dialog, the username uppercased, the pending
+  place given up, `Login`, the keep-alive (a ping each interval, lost
+  after 3 unanswered). In corevms: `WebController` ("TTW"),
+  `SetWebUnits`, `WebUnits`, `controllerLine`, `freeUnit` by
+  controller; `SetTerminalUnits` held to 176 units (TTA0 to TTV7);
+  multitest's `Options.WebUnits` and `LoginWeb`; `maxMaxUsers` 176
+  (its key's validator, HELP CONFIGURATION KEYS, USERS-GUIDE.md).
+  Tests: webline's session, the browser going, both refusals, the
+  pending limit and the grace, the keep-alive, Close; multitest's
+  `TestWebUnits` and `TestUnitLetters`. Repeating webline's tests
+  under `-race` found a race of my own: `wg.Go` for a connection could
+  begin as `Wait` did; a connection is now counted in `admit`, under
+  the lock `Close` takes, and served by one goroutine that waits for
+  its reader.

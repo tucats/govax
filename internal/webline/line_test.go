@@ -1,0 +1,375 @@
+package webline
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/tucats/govax/internal/websocket"
+)
+
+// drain reads ws to its end: the binary messages' bytes, the states the
+// text messages gave (space-separated), and the close code (0 if the
+// connection ended without one).
+func drain(t *testing.T, ws *websocket.Conn) (output, states string, code int) {
+	t.Helper()
+
+	var out bytes.Buffer
+
+	var st []string
+
+	for {
+		kind, data, err := ws.ReadMessage()
+		if err != nil {
+			var ce *websocket.CloseError
+			if errors.As(err, &ce) {
+				code = ce.Code
+			}
+
+			return out.String(), strings.Join(st, " "), code
+		}
+
+		if kind == websocket.BinaryMessage {
+			out.Write(data)
+
+			continue
+		}
+
+		var m struct{ State string }
+		if json.Unmarshal(data, &m) == nil && m.State != "" {
+			st = append(st, m.State)
+		}
+	}
+}
+
+// readLine is a test dialog's read: keys to the first Return, the rest
+// given back.
+func readLine(l *Line) (string, error) {
+	var got []byte
+
+	for {
+		keys, err := l.ReadKeys(0)
+		if err != nil {
+			return "", err
+		}
+
+		got = append(got, keys...)
+
+		if i := bytes.IndexByte(got, '\r'); i >= 0 {
+			l.UnreadKeys(got[i+1:])
+
+			return string(got[:i]), nil
+		}
+	}
+}
+
+// session is what a test's Login saw: the line, the keys the driver was
+// given, and whether it was told of a hang-up.
+type session struct {
+	line *Line
+
+	mu   sync.Mutex
+	keys []byte
+	hung bool
+}
+
+func (s *session) got() (string, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return string(s.keys), s.hung
+}
+
+// loginServer runs a Server whose dialog reads a username to Return
+// (refused if it is "NOBODY") and whose Login gives the line a driver
+// that records, or refuses with refusal if it isn't "".
+func loginServer(t *testing.T, cfg Config, refusal string) (string, <-chan *session) {
+	t.Helper()
+
+	sessions := make(chan *session, 4)
+
+	cfg.Dialog = func(l *Line) (string, error) {
+		name, err := readLine(l)
+		if err != nil {
+			return "", err
+		}
+
+		if strings.EqualFold(name, "nobody") {
+			_, _ = l.Write([]byte("\r\nUser authorization failure\r\n"))
+
+			return "", errors.New("refused")
+		}
+
+		return name, nil
+	}
+
+	cfg.Login = func(l *Line) error {
+		if refusal != "" {
+			return errors.New(refusal)
+		}
+
+		s := &session{line: l}
+		l.SetKeys(func(k []byte) {
+			s.mu.Lock()
+			s.keys = append(s.keys, k...)
+			s.mu.Unlock()
+		}, func() {
+			s.mu.Lock()
+			s.hung = true
+			s.mu.Unlock()
+		})
+		sessions <- s
+
+		return nil
+	}
+
+	_, addr := start(t, cfg)
+
+	return addr, sessions
+}
+
+func sendControl(t *testing.T, ws *websocket.Conn, msg string) {
+	t.Helper()
+
+	if err := ws.WriteMessage(websocket.TextMessage, []byte(msg)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func sendKeys(t *testing.T, ws *websocket.Conn, keys string) {
+	t.Helper()
+
+	if err := ws.WriteMessage(websocket.BinaryMessage, []byte(keys)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// eventually waits up to 5 seconds for cond.
+func eventually(t *testing.T, what string, cond func() bool) {
+	t.Helper()
+
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
+		if cond() {
+			return
+		}
+	}
+
+	t.Fatalf("timed out waiting for %s", what)
+}
+
+// TestSession: a login from the dialog's username; the size and type the
+// page gave; type-ahead after the username kept for the driver; keys,
+// output, and a resize after the login; and govax's hang-up, the page
+// told it has logged out and the WebSocket closed normally.
+func TestSession(t *testing.T) {
+	t.Parallel()
+
+	addr, sessions := loginServer(t, Config{}, "")
+
+	ws, err := dial(t, addr, "http://"+addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sendControl(t, ws, `{"size":[100,30]}`)
+	sendControl(t, ws, `{"type":"vt100"}`)
+	sendKeys(t, ws, "smith\rDIR")
+
+	s := <-sessions
+	l := s.line
+
+	if l.Username() != "SMITH" || l.Controller() != "TTW" || l.Type() != "vt100" {
+		t.Errorf("username %q, controller %q, type %q", l.Username(), l.Controller(), l.Type())
+	}
+
+	if c, r := l.Size(); c != 100 || r != 30 {
+		t.Errorf("size %d by %d, want 100 by 30", c, r)
+	}
+
+	if l.TakeResize() {
+		t.Error("a resize before the login")
+	}
+
+	sendKeys(t, ws, "ECTORY\r")
+	eventually(t, "the keys", func() bool { k, _ := s.got(); return k == "DIRECTORY\r" })
+
+	sendControl(t, ws, `{"size":[1000,50]}`)
+	eventually(t, "the resize", func() bool { return l.TakeResize() })
+
+	if c, r := l.Size(); c != maxColumns || r != 50 {
+		t.Errorf("size after the resize %d by %d, want %d by 50", c, r, maxColumns)
+	}
+
+	_, _ = l.Write([]byte("$ "))
+	l.HangUp()
+
+	output, states, code := drain(t, ws)
+	if output != "$ " || states != "loggedout" || code != websocket.CloseNormal {
+		t.Errorf("output %q, states %q, close %d", output, states, code)
+	}
+
+	if _, hung := s.got(); !hung || !l.HungUp() {
+		t.Error("the driver wasn't told of the hang-up")
+	}
+}
+
+// TestBrowserGoes: the browser's connection ending hangs the line up and
+// tells the driver.
+func TestBrowserGoes(t *testing.T) {
+	t.Parallel()
+
+	addr, sessions := loginServer(t, Config{}, "")
+
+	ws, err := dial(t, addr, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sendKeys(t, ws, "JONES\r")
+
+	s := <-sessions
+	_ = ws.Close()
+
+	eventually(t, "the hang-up", func() bool { _, hung := s.got(); return hung && s.line.HungUp() })
+}
+
+// TestRefusals: a dialog that refuses, and a login that is refused: what
+// each wrote, the page told, and close code 1008.
+func TestRefusals(t *testing.T) {
+	t.Parallel()
+
+	addr, _ := loginServer(t, Config{}, "")
+
+	ws, err := dial(t, addr, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sendKeys(t, ws, "NOBODY\r")
+
+	if output, states, code := drain(t, ws); output != "\r\nUser authorization failure\r\n" || states != "refused" || code != websocket.ClosePolicyViolation {
+		t.Errorf("a refused dialog: %q, states %q, close %d", output, states, code)
+	}
+
+	const exquota = "%LOGIN-F-EXQUOTA, maximum number of users exceeded - try again later"
+
+	addr, _ = loginServer(t, Config{}, exquota)
+
+	ws, err = dial(t, addr, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sendKeys(t, ws, "SMITH\r")
+
+	if output, states, code := drain(t, ws); output != exquota+"\r\n" || states != "refused" || code != websocket.ClosePolicyViolation {
+		t.Errorf("a refused login: %q, states %q, close %d", output, states, code)
+	}
+}
+
+// TestPendingAndGrace: while one connection waits in its dialog, a second
+// from the same address is refused (503); the first is closed when its
+// login grace runs out.
+func TestPendingAndGrace(t *testing.T) {
+	t.Parallel()
+
+	addr, _ := loginServer(t, Config{MaxPendingPerAddress: 1, LoginGrace: 500 * time.Millisecond}, "")
+
+	first, err := dial(t, addr, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = dial(t, addr, "")
+
+	var he *websocket.HandshakeError
+	if !errors.As(err, &he) || !strings.Contains(he.Status, "503") {
+		t.Errorf("a second pending connection: %v, want 503", err)
+	}
+
+	start := time.Now()
+
+	_, _, _ = drain(t, first)
+
+	if d := time.Since(start); d > 3*time.Second {
+		t.Errorf("the grace ended the connection after %v", d)
+	}
+
+	// Its place is free again.
+	eventually(t, "the place freed", func() bool {
+		ws, err := dial(t, addr, "")
+		if err != nil {
+			return false
+		}
+
+		_ = ws.Close()
+
+		return true
+	})
+}
+
+// TestKeepAlive: a browser that answers pings stays; one that doesn't is
+// taken to be lost after KeepAliveMax intervals.
+func TestKeepAlive(t *testing.T) {
+	t.Parallel()
+
+	addr, sessions := loginServer(t, Config{KeepAliveInterval: 40 * time.Millisecond, KeepAliveMax: 3}, "")
+
+	answering, err := dial(t, addr, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sendKeys(t, answering, "A\r")
+
+	a := <-sessions
+
+	// Reading answers the pings.
+	go func() { _, _, _ = drain(t, answering) }()
+
+	silent, err := dial(t, addr, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sendKeys(t, silent, "B\r")
+
+	b := <-sessions
+
+	eventually(t, "the silent browser lost", func() bool { _, hung := b.got(); return hung })
+
+	if _, hung := a.got(); hung {
+		t.Error("the answering browser was taken to be lost")
+	}
+
+	a.line.HangUp()
+}
+
+// TestCloseServer: Close ends the connections still in their dialogs.
+func TestCloseServer(t *testing.T) {
+	t.Parallel()
+
+	s, addr := start(t, Config{Dialog: func(l *Line) (string, error) { _, err := l.ReadKeys(0); return "", err }, Login: func(*Line) error { return nil }})
+
+	ws, err := dial(t, addr, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, "the connection pending", func() bool {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+
+		return len(s.pending) == 1
+	})
+
+	_ = s.Close()
+
+	if _, _, err := ws.ReadMessage(); err == nil {
+		t.Error("the pending connection is still open")
+	}
+}

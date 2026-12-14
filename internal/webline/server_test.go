@@ -208,16 +208,9 @@ func TestNotYet(t *testing.T) {
 			t.Fatalf("origin %q: %v", origin, err)
 		}
 
-		kind, text, err := ws.ReadMessage()
-		if err != nil || kind != websocket.BinaryMessage || string(text) != notYet+"\r\n" {
-			t.Errorf("origin %q: %d %q %v", origin, kind, text, err)
-		}
-
-		_, _, err = ws.ReadMessage()
-
-		var ce *websocket.CloseError
-		if !errors.As(err, &ce) || ce.Code != websocket.ClosePolicyViolation {
-			t.Errorf("origin %q: close %v, want 1008", origin, err)
+		output, states, code := drain(t, ws)
+		if output != notYet+"\r\n" || states != "refused" || code != websocket.ClosePolicyViolation {
+			t.Errorf("origin %q: %q, states %q, close %d", origin, output, states, code)
 		}
 	}
 }
@@ -280,6 +273,8 @@ func TestPendingLimits(t *testing.T) {
 		{3, "10.0.0.3", false}, // three in all
 	}
 
+	// Each admitted connection is counted in wg too, which this test
+	// never waits on.
 	for _, st := range steps {
 		if got := s.admit(conns[st.conn], st.address); got != st.want {
 			t.Errorf("admit %d from %s = %v, want %v", st.conn, st.address, got, st.want)

@@ -63,6 +63,15 @@ type echoLine interface {
 	Echo() bool
 }
 
+// controllerLine is a Line that takes its unit from a terminal
+// controller of its own: a browser's line names WebController
+// (docs/planning/PHASE-179 - web terminal plan and server.md, Decision
+// 6). A Line that doesn't say takes one of the units SetTerminalUnits
+// makes.
+type controllerLine interface {
+	Controller() string
+}
+
 // hostProgramLine is a Line that can run a host program at its far end,
 // the keys typed there the program's while it runs: an SSH session with a
 // pty, on a pseudo-terminal it relays (docs/planning/PHASE-147 - SSH.md,

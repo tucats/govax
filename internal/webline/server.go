@@ -29,6 +29,12 @@ const (
 	DefaultLoginGrace           = 60 * time.Second
 	DefaultMaxPending           = 10
 	DefaultMaxPendingPerAddress = 3
+
+	// DefaultKeepAliveInterval and DefaultKeepAliveMax are how often a
+	// logged-in browser is pinged, and how many intervals may pass
+	// unanswered before its connection is taken to be lost (sshline's).
+	DefaultKeepAliveInterval = 30 * time.Second
+	DefaultKeepAliveMax      = 3
 )
 
 // The HTTP server's own limits: how long a request's headers may take,
@@ -53,6 +59,25 @@ const notYet = "%GOVAX-E-NOTYET, web logins are not yet available"
 
 // Config is what a Server is given.
 type Config struct {
+	// Dialog, if not nil, runs the login dialog at a new line (Phase
+	// 180's): it reads the keys with the line's ReadKeys, writes to it,
+	// and returns the username it authenticated, or an error to hang the
+	// line up (having written what the user should see). With no Dialog,
+	// every connection is refused with NOTYET. It runs on the
+	// connection's goroutine, within LoginGrace.
+	Dialog func(line *Line) (username string, err error)
+
+	// Login logs in the terminal session on line, once Dialog has given
+	// its username: it returns once the session's process exists, or
+	// with the refusal, whose text the browser is sent before the line
+	// hangs up. Needed with a Dialog.
+	Login func(line *Line) error
+
+	// KeepAliveInterval and KeepAliveMax are the keep-alive's
+	// (keepAlive); 0 for each one's default.
+	KeepAliveInterval time.Duration
+	KeepAliveMax      int
+
 	// Event, if not nil, is told of what happens, a line of text each. It
 	// is called on connections' goroutines, and must be safe for that.
 	Event func(text string)
@@ -86,13 +111,21 @@ type Server struct {
 	pending    map[net.Conn]string
 	perAddress map[string]int
 
-	// wg counts the goroutines serving upgraded connections, which
-	// net/http no longer tracks once it has handed them over.
+	// wg counts the upgraded connections still being served, which
+	// net/http no longer tracks once it has handed them over. A
+	// connection is counted by admit, under mu, so that none is added
+	// once Close has begun (Wait may then be waiting).
 	wg sync.WaitGroup
 }
 
 // New returns a Server with cfg.
 func New(cfg Config) (*Server, error) {
+	if cfg.Dialog != nil && cfg.Login == nil {
+		return nil, errors.New("webline: a Dialog with no Login function")
+	}
+
+	cfg.KeepAliveInterval = orDefault(cfg.KeepAliveInterval, DefaultKeepAliveInterval)
+	cfg.KeepAliveMax = orDefault(cfg.KeepAliveMax, DefaultKeepAliveMax)
 	cfg.LoginGrace = orDefault(cfg.LoginGrace, DefaultLoginGrace)
 	cfg.MaxPending = orDefault(cfg.MaxPending, DefaultMaxPending)
 	cfg.MaxPendingPerAddress = orDefault(cfg.MaxPendingPerAddress, DefaultMaxPendingPerAddress)
@@ -186,8 +219,9 @@ func (s *Server) Close() error {
 // ended: after Close, and once the sessions logged in have been ended.
 func (s *Server) Wait() { s.wg.Wait() }
 
-// admit counts conn among the pending connections, or reports false when
-// that would pass a limit, or the server is closed.
+// admit counts conn among the pending connections and the connections
+// served (wg: the caller calls s.wg.Done when it has ended), or reports
+// false when that would pass a limit, or the server is closed.
 func (s *Server) admit(conn net.Conn, address string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -198,6 +232,7 @@ func (s *Server) admit(conn net.Conn, address string) bool {
 
 	s.pending[conn] = address
 	s.perAddress[address]++
+	s.wg.Add(1)
 
 	return true
 }
@@ -423,44 +458,123 @@ func (s *Server) upgrade(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ws, err := websocket.Upgrade(conn, rw.Reader, key, websocket.Options{MaxMessage: maxMessage})
+	line := newLine(address)
+
+	ws, err := websocket.Upgrade(conn, rw.Reader, key, websocket.Options{MaxMessage: maxMessage, OnPong: line.pong})
 	if err != nil {
 		s.release(conn)
 		_ = conn.Close()
+		s.wg.Done()
 
 		return
 	}
 
-	s.wg.Go(func() { s.terminal(ws, conn, address) })
+	line.attach(ws, conn)
+
+	go func() {
+		defer s.wg.Done()
+
+		pumped := make(chan struct{})
+
+		go func() {
+			defer close(pumped)
+
+			line.pump()
+		}()
+
+		s.session(line)
+
+		// The connection is served until its reader has stopped too.
+		<-pumped
+	}()
 }
 
-// terminal serves an upgraded connection until it ends. With no login
-// dialog yet (Phase 179), it is refused.
-func (s *Server) terminal(ws *websocket.Conn, conn net.Conn, address string) {
-	defer s.release(conn)
-
-	s.event("terminal connection from %s", address)
-	refuse(ws, websocket.ClosePolicyViolation, notYet)
-}
-
-// closeGrace is how long the far end has to answer a close frame before
+// closeGrace is how long the browser has to answer a close frame before
 // the connection is closed anyway.
 const closeGrace = 2 * time.Second
 
-// refuse ends a connection that won't log in: text on a line of its own,
-// then the close frame with code, the far end's answer awaited for
-// closeGrace, and the connection closed.
-func refuse(ws *websocket.Conn, code int, text string) {
-	_ = ws.WriteMessage(websocket.BinaryMessage, []byte(text+"\r\n"))
-	_ = ws.WriteClose(code, "")
+// session is a terminal connection from the upgrade to its end: the
+// login dialog, the login, and the keep-alive until the line hangs up.
+// The connection's pending place is given up once the dialog is over.
+func (s *Server) session(line *Line) {
+	defer s.release(line.conn)
 
-	_ = ws.SetReadDeadline(time.Now().Add(closeGrace))
+	address := line.Address()
+	s.event("terminal connection from %s", address)
 
-	for {
-		if _, _, err := ws.ReadMessage(); err != nil {
-			break
-		}
+	if s.cfg.Dialog == nil {
+		line.refuse(notYet)
+
+		return
 	}
 
-	_ = ws.Close()
+	username, err := s.cfg.Dialog(line)
+	if err != nil {
+		if !line.HungUp() {
+			line.refuse("")
+		}
+
+		s.event("no login from %s: %v", address, err)
+
+		return
+	}
+
+	line.mu.Lock()
+	line.username = strings.ToUpper(strings.TrimSpace(username))
+	line.mu.Unlock()
+
+	// Logged in or not, the connection is no longer a pending one, and
+	// has no deadline.
+	_ = line.conn.SetDeadline(time.Time{})
+	s.release(line.conn)
+
+	if err := s.cfg.Login(line); err != nil {
+		s.event("login refused for %s from %s: %s", line.Username(), address, err)
+		line.refuse(err.Error())
+
+		return
+	}
+
+	s.event("login %s from %s", line.Username(), address)
+
+	s.keepAlive(line)
+
+	s.event("connection closed for %s from %s", line.Username(), address)
+}
+
+// keepAlive pings the browser every Config.KeepAliveInterval until the
+// line hangs up. After Config.KeepAliveMax intervals with no pong (a
+// browser answers a ping by itself), the connection is taken to be lost:
+// a network that dropped it silently would otherwise leave the session
+// waiting for keys that will never come (sshline's rule).
+func (s *Server) keepAlive(line *Line) {
+	ticker := time.NewTicker(s.cfg.KeepAliveInterval)
+	defer ticker.Stop()
+
+	var (
+		last   uint64
+		pinged bool
+		missed int
+	)
+
+	for {
+		select {
+		case <-line.hungUp:
+			return
+
+		case <-ticker.C:
+			if pinged && line.answered.Load() == last {
+				if missed++; missed >= s.cfg.KeepAliveMax {
+					line.lost()
+
+					return
+				}
+			} else {
+				missed = 0
+			}
+
+			last, pinged = line.answered.Load(), true
+			_ = line.ws.Ping(nil)
+		}
+	}
 }

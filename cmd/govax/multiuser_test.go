@@ -98,7 +98,8 @@ func TestMultiuserKeys(t *testing.T) {
 	}{
 		{maxUsersKey, "8", true},
 		{maxUsersKey, "1", true},
-		{maxUsersKey, "254", true},
+		{maxUsersKey, "176", true},
+		{maxUsersKey, "177", false},
 		{maxUsersKey, "0", false},
 		{maxUsersKey, "255", false},
 		{maxUsersKey, "many", false},

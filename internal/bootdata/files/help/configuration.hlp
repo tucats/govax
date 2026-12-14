@@ -264,7 +264,7 @@
 
        vax.multiuser.maxusers        The largest number of users logged
                                      in at once, not counting the
-                                     console: a number from 1 to 254.
+                                     console: a number from 1 to 176.
                                      Default 8.  At startup, govax checks
                                      that S0 has room for a process for
                                      each of them and for the console,
