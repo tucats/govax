@@ -1,0 +1,346 @@
+! messages.script: Phase 157's probe (README.md) in the terminal scripts'
+! language, its cases written from cases.py's tables with procedures and
+! FOR. msg157.script, ttprobe's form, is what VMS was typed in Phase 157
+! (vax/msg157.raw); termscript's TestMSG157NewStyle holds this script to
+! it, case by case, by the keys each one types. It hasn't been run on VMS
+! itself; the probe isn't to be run again.
+!
+! Before it starts: logged in as SYSTEM at the console, MSG157.COM run,
+! at the "$ " prompt in DUA1:[MSG157], SYS$BATCH started. H01,
+! HELP/MESSAGE's lists, is msg157h.script, as before.
+!
+! ttprobe typed keys 50 ms apart and waited 50 ms after a line's last
+! key: SET KEYDELAY 50 and the SLEEP 0.05 after each TYPE keep its pace.
+SET KEYDELAY 50
+SET TIMEOUT 20
+
+! STATUS types a command at DCL's "$ " prompt, waits for the prompt
+! again (60 seconds unless TIMEOUT says), then types STS, MSG157.COM's
+! symbol that shows $STATUS and its message, and waits for the prompt.
+!
+! Example:
+!   STATUS "TYPE NOSUCH.TXT"
+PROCEDURE STATUS command TIMEOUT=60
+    TYPE "<$command>"
+    SLEEP 0.05
+    WAIT "$ " TIMEOUT <$TIMEOUT>
+    TYPE "STS"
+    SLEEP 0.05
+    WAIT "$ "
+END PROCEDURE
+
+! MISSING_FILE is a case of a command whose file isn't there (cases.py's
+! three): the file with no directory, then in a directory that doesn't
+! exist, then on a device that doesn't exist, each its place written
+! between before and after.
+!
+! Example:
+!   MISSING_FILE F01 "TYPE" "TYPE " "NOSUCH.TXT"
+PROCEDURE MISSING_FILE id title before after
+    CASE <$id> "<$title>"
+        FOR place IN "" "[.NOSUCHDIR]" "NOSUCHDEV:"
+            STATUS "<$before><$place><$after>"
+        END FOR
+    END CASE
+END PROCEDURE
+
+! MISSING_OUTPUT is a case of a command whose output goes where it
+! can't (cases.py's two): into a directory that doesn't exist, then onto
+! a device that doesn't exist.
+!
+! Example:
+!   MISSING_OUTPUT O01 "COPY's output" "COPY T.TXT " "Y.TXT"
+PROCEDURE MISSING_OUTPUT id title before after
+    CASE <$id> "<$title>"
+        FOR place IN "[.NOSUCHDIR]" "NOSUCHDEV:"
+            STATUS "<$before><$place><$after>"
+        END FOR
+    END CASE
+END PROCEDURE
+
+CASE S00 "the starting point"
+    KEY RETURN
+    SLEEP 0.05
+    WAIT "$ "
+    TYPE "SHOW DEFAULT"
+    SLEEP 0.05
+    WAIT "$ "
+    TYPE "SHOW DEVICE D"
+    SLEEP 0.05
+    WAIT "$ "
+END CASE
+
+! --- F: a missing file, then in a missing directory, then on a device
+! that doesn't exist ---
+MISSING_FILE F01 "TYPE" "TYPE " "NOSUCH.TXT"
+MISSING_FILE F02 "COPY" "COPY " "NOSUCH.TXT Y.TXT"
+MISSING_FILE F03 "APPEND" "APPEND " "NOSUCH.TXT T2.TXT"
+MISSING_FILE F04 "RENAME" "RENAME " "NOSUCH.TXT Y.TXT"
+MISSING_FILE F05 "DELETE" "DELETE " "NOSUCH.TXT;"
+MISSING_FILE F06 "PURGE" "PURGE " "NOSUCH.TXT"
+MISSING_FILE F07 "DIRECTORY" "DIRECTORY " "NOSUCH.TXT"
+MISSING_FILE F08 "DUMP" "DUMP " "NOSUCH.TXT"
+MISSING_FILE F09 "DIFFERENCES" "DIFFERENCES " "NOSUCH.TXT T.TXT"
+MISSING_FILE F10 "SEARCH" "SEARCH " "NOSUCH.TXT HELLO"
+MISSING_FILE F11 "CONVERT" "CONVERT " "NOSUCH.TXT Y.TXT"
+MISSING_FILE F12 "ANALYZE/RMS_FILE" "ANALYZE/RMS_FILE/OUTPUT=NL: " "NOSUCH.DAT"
+MISSING_FILE F13 "BACKUP's save set" "BACKUP " "NOSUCH.BCK/SAVE_SET [.RESTORE]"
+MISSING_FILE F14 "EDIT/SUM" "EDIT/SUM " "NOSUCH.TXT/UPDATE=T.TXT/OUTPUT=Y.TXT"
+MISSING_FILE F15 "OPEN" "OPEN/READ F " "NOSUCH.TXT"
+MISSING_FILE F16 "@" "@" "NOSUCH"
+MISSING_FILE F17 "SET FILE" "SET FILE/PROTECTION=W:R " "NOSUCH.TXT"
+MISSING_FILE F18 "SET SECURITY" "SET SECURITY/PROTECTION=W:R " "NOSUCH.TXT"
+MISSING_FILE F19 "SHOW SECURITY" "SHOW SECURITY " "NOSUCH.TXT"
+MISSING_FILE F20 "CREATE/FDL" "CREATE/FDL=" "NOSUCH Y.DAT"
+MISSING_FILE F21 "SET COMMAND" "SET COMMAND " "NOSUCH"
+MISSING_FILE F22 "RUN" "RUN " "NOSUCH"
+MISSING_FILE F23 "MACRO" "MACRO " "NOSUCH"
+MISSING_FILE F24 "LINK" "LINK " "NOSUCH"
+MISSING_FILE F25 "LIBRARY/LIST" "LIBRARY/LIST " "NOSUCH.OLB"
+MISSING_FILE F26 "ANALYZE/OBJECT" "ANALYZE/OBJECT/OUTPUT=NL: " "NOSUCH"
+MISSING_FILE F27 "ANALYZE/IMAGE" "ANALYZE/IMAGE/OUTPUT=NL: " "NOSUCH"
+MISSING_FILE F28 "SUBMIT" "SUBMIT/NOPRINTER " "NOSUCH"
+MISSING_FILE F29 "PRINT" "PRINT " "NOSUCH.TXT"
+MISSING_FILE F30 "LINK's library" "LINK/NOEXECUTABLE X," "NOSUCH/LIBRARY"
+MISSING_FILE F31 "LINK's options file" "LINK/NOEXECUTABLE X," "NOSUCH/OPTIONS"
+MISSING_FILE F32 "MACRO's library" "MACRO/NOOBJECT X+" "NOSUCH/LIBRARY"
+MISSING_FILE F33 "LIBRARY/INSERT's module" "LIBRARY/INSERT X.OLB " "NOSUCH.OBJ"
+MISSING_FILE F34 "LIBRARY/INSERT's library" "LIBRARY/INSERT " "NOSUCH.OLB X.OBJ"
+
+CASE F35 "TYPE, the second of two files"
+    STATUS "TYPE T.TXT,NOSUCH.TXT"
+END CASE
+
+CASE F36 "LINK, the second of two objects"
+    STATUS "LINK/NOEXECUTABLE X,NOSUCH"
+END CASE
+
+CASE F37 "MACRO, the second of two sources"
+    STATUS "MACRO/NOOBJECT X+NOSUCH"
+END CASE
+
+! --- W: wildcards that match nothing ---
+CASE W01 "wildcards that match nothing"
+    FOR command IN "TYPE NOSUCH*.TXT" "COPY NOSUCH*.TXT Y.TXT" "DELETE NOSUCH*.TXT;*"
+        STATUS "<$command>"
+    END FOR
+    FOR command IN "PURGE NOSUCH*.*" "DIRECTORY NOSUCH*.*" "RENAME NOSUCH*.TXT Y.*"
+        STATUS "<$command>"
+    END FOR
+    FOR command IN "SEARCH NOSUCH*.TXT HELLO" "DIFFERENCES NOSUCH*.TXT"
+        STATUS "<$command>"
+    END FOR
+    FOR command IN "BACKUP NOSUCH*.TXT Y.BCK/SAVE_SET" "LIBRARY/LIST NOSUCH*.OLB"
+        STATUS "<$command>"
+    END FOR
+    FOR command IN "MACRO NOSUCH*" "LINK NOSUCH*" "SET FILE/PROTECTION=W:R NOSUCH*.TXT"
+        STATUS "<$command>"
+    END FOR
+END CASE
+
+! --- O: an output in a missing directory, then on a device that doesn't
+! exist ---
+MISSING_OUTPUT O01 "COPY's output" "COPY T.TXT " "Y.TXT"
+MISSING_OUTPUT O02 "APPEND's output" "APPEND T.TXT " "Y.TXT"
+MISSING_OUTPUT O03 "RENAME's new name" "RENAME T2.TXT " "Y.TXT"
+MISSING_OUTPUT O04 "CONVERT's output" "CONVERT T.TXT " "Y.TXT"
+MISSING_OUTPUT O05 "MACRO/OBJECT" "MACRO/OBJECT=" "Y.OBJ X"
+MISSING_OUTPUT O06 "MACRO/LIST" "MACRO/NOOBJECT/LIST=" "Y.LIS X"
+MISSING_OUTPUT O07 "LINK/EXECUTABLE" "LINK/EXECUTABLE=" "Y.EXE X"
+MISSING_OUTPUT O08 "LINK/MAP" "LINK/NOEXECUTABLE/MAP=" "Y.MAP X"
+MISSING_OUTPUT O09 "LIBRARY/CREATE" "LIBRARY/CREATE " "Y.OLB"
+MISSING_OUTPUT O10 "LIBRARY/EXTRACT's output" "LIBRARY/EXTRACT=X/OUTPUT=" "Y.OBJ X.OLB"
+MISSING_OUTPUT O11 "LIBRARY/LIST's output" "LIBRARY/LIST=" "Y.LIS X.OLB"
+MISSING_OUTPUT O12 "ANALYZE/OBJECT/OUTPUT" "ANALYZE/OBJECT/OUTPUT=" "Y.ANL X"
+MISSING_OUTPUT O13 "ANALYZE/RMS_FILE/OUTPUT" "ANALYZE/RMS_FILE/OUTPUT=" "Y.ANL T.TXT"
+MISSING_OUTPUT O14 "DIRECTORY/OUTPUT" "DIRECTORY/OUTPUT=" "Y.LIS"
+MISSING_OUTPUT O15 "DIFFERENCES/OUTPUT" "DIFFERENCES/OUTPUT=" "Y.DIF T.TXT T2.TXT"
+MISSING_OUTPUT O16 "SEARCH/OUTPUT" "SEARCH/OUTPUT=" "Y.LIS T.TXT HELLO"
+MISSING_OUTPUT O17 "BACKUP's save set" "BACKUP T.TXT " "Y.BCK/SAVE_SET"
+MISSING_OUTPUT O18 "OPEN/WRITE" "OPEN/WRITE F " "Y.TXT"
+MISSING_OUTPUT O19 "DUMP/OUTPUT" "DUMP/OUTPUT=" "Y.DMP T.TXT"
+MISSING_OUTPUT O20 "TYPE/OUTPUT" "TYPE/OUTPUT=" "Y.TXT T.TXT"
+
+! --- K: files of the wrong kind, modules not there, devices (two
+! minutes for each command) ---
+CASE K01 "LINK of files that aren't objects"
+    FOR file IN "T.TXT" "T.OBJ" "EMPTY.OBJ" "SUB.DIR" "X.EXE"
+        STATUS "LINK/NOEXECUTABLE <$file>" TIMEOUT 120
+    END FOR
+END CASE
+
+CASE K02 "LINK's libraries and options"
+    STATUS "LINK/NOEXECUTABLE X.OLB/LIBRARY" TIMEOUT 120
+    STATUS "LINK/NOEXECUTABLE X.OLB/INCLUDE=NOSUCH" TIMEOUT 120
+    STATUS "LINK/NOEXECUTABLE X,T.OLB/LIBRARY" TIMEOUT 120
+    STATUS "LINK/NOEXECUTABLE X,EMPTY.OLB/LIBRARY" TIMEOUT 120
+    STATUS "LINK/EXECUTABLE=Y.EXE C.OPT/OPTIONS" TIMEOUT 120
+    STATUS "LINK/EXECUTABLE=Y.EXE X,BAD.OPT/OPTIONS" TIMEOUT 120
+    STATUS "LINK/EXECUTABLE=Y.EXE/SHAREABLE=Z.EXE X" TIMEOUT 120
+END CASE
+
+CASE K03 "LIBRARY of files that aren't libraries, and missing modules"
+    FOR file IN "T.OLB" "EMPTY.OLB" "SUB.DIR"
+        STATUS "LIBRARY/LIST <$file>" TIMEOUT 120
+    END FOR
+    STATUS "LIBRARY/LIST/ONLY=NOSUCH X.OLB" TIMEOUT 120
+    STATUS "LIBRARY/EXTRACT=NOSUCH/OUTPUT=Y.OBJ X.OLB" TIMEOUT 120
+    STATUS "LIBRARY/DELETE=NOSUCH X.OLB" TIMEOUT 120
+    FOR file IN "T.OBJ" "EMPTY.OBJ"
+        STATUS "LIBRARY/INSERT X.OLB <$file>" TIMEOUT 120
+    END FOR
+END CASE
+
+CASE K04 "ANALYZE of files of the wrong kind"
+    FOR file IN "T.TXT" "EMPTY.OBJ"
+        STATUS "ANALYZE/OBJECT <$file>" TIMEOUT 120
+    END FOR
+    FOR file IN "T.EXE" "EMPTY.EXE" "X.OBJ"
+        STATUS "ANALYZE/IMAGE <$file>" TIMEOUT 120
+    END FOR
+END CASE
+
+CASE K05 "RUN of files that aren't images"
+    FOR file IN "T.EXE" "EMPTY.EXE" "X.OBJ" "SUB.DIR"
+        STATUS "RUN <$file>" TIMEOUT 120
+    END FOR
+END CASE
+
+CASE K06 "MACRO of text that isn't MACRO, and of an empty file"
+    FOR file IN "T.TXT" "EMPTY.DAT"
+        STATUS "MACRO/NOOBJECT <$file>" TIMEOUT 120
+    END FOR
+END CASE
+
+CASE K07 "SET COMMAND of text that isn't a CLD"
+    STATUS "SET COMMAND/OBJECT=Y.OBJ T.TXT" TIMEOUT 120
+END CASE
+
+CASE K08 "MOUNT, DISMOUNT, and INITIALIZE of devices that don't exist"
+    FOR device IN "NOSUCHDEV:" "DUA999:"
+        STATUS "MOUNT <$device> X" TIMEOUT 120
+    END FOR
+    FOR device IN "NOSUCHDEV:" "DUA999:"
+        STATUS "DISMOUNT <$device>" TIMEOUT 120
+    END FOR
+    STATUS "INITIALIZE NOSUCHDEV: X" TIMEOUT 120
+END CASE
+
+! --- D: DCL's own messages ---
+CASE D01 "an undefined symbol"
+    STATUS "W NOSUCHSYM"
+    STATUS "X = NOSUCHSYM + 1"
+END CASE
+
+CASE D02 "too many parameters"
+    STATUS "COPY T.TXT Y.TXT Z.TXT"
+END CASE
+
+CASE D03 "a qualifier's missing value"
+    STATUS "DIRECTORY/OUTPUT="
+END CASE
+
+CASE D04 "conflicting qualifiers"
+    STATUS "DIRECTORY/BRIEF/FULL"
+END CASE
+
+CASE D05 "an unknown qualifier"
+    STATUS "DIRECTORY/NOSUCHQUAL"
+END CASE
+
+CASE D06 "an unknown keyword"
+    STATUS "SET NOSUCHOPTION"
+    STATUS "SHOW NOSUCHTHING"
+    STATUS "DIRECTORY/SIZE=NOSUCHKEY"
+    STATUS "ON NOSUCH THEN EXIT"
+END CASE
+
+CASE D07 "an unknown verb"
+    STATUS "NOSUCHVERB"
+END CASE
+
+CASE D08 "an unterminated string"
+    STATUS "W ""ABC"
+    ! VMS asks for COPY's output (_To:, round 1): if DCL's prompt hasn't
+    ! come in 15 seconds, Ctrl/Z ends the command.
+    TYPE "COPY ""T.TXT Y.TXT"
+    SLEEP 0.05
+    WAIT FIRST TIMEOUT 15
+        WHEN "$ "
+        WHEN TIMEOUT
+            KEY CTRL/Z
+            WAIT "$ "
+    END WAIT
+    TYPE "STS"
+    SLEEP 0.05
+    WAIT "$ "
+END CASE
+
+CASE D09 "expressions"
+    FOR command IN "X =" "X = 1/0" "X = 1 +" "X = (1 + 2" "X = 1 .FOO. 2"
+        STATUS "<$command>"
+    END FOR
+    STATUS "W 99999999999"
+    STATUS "X = %XZZ"
+END CASE
+
+CASE D10 "lexical functions"
+    FOR call IN "F$NOSUCH()" "F$LENGTH()" "F$EXTRACT(1)" "F$EXTRACT(1,2)"
+        STATUS "W <$call>"
+    END FOR
+    STATUS "W F$INTEGER(""ABC"")"
+END CASE
+
+! D30 to D35: MSG157.COM's procedures X1 to X6, each a flow-control
+! mistake.
+CASE D30 "GOTO a label that isn't there"
+    STATUS "@X1"
+END CASE
+
+CASE D31 "CALL a subroutine that isn't there"
+    STATUS "@X2"
+END CASE
+
+CASE D32 "RETURN without GOSUB"
+    STATUS "@X3"
+END CASE
+
+CASE D33 "GOSUB nested too deeply"
+    STATUS "@X4"
+END CASE
+
+CASE D34 "ENDIF without IF"
+    STATUS "@X5"
+END CASE
+
+CASE D35 "IF without THEN"
+    STATUS "@X6"
+END CASE
+
+! --- B: missing parameters, in a batch job ---
+CASE B01 "commands missing a required parameter, in a batch job"
+    ! The log is named with its directory: a bare name is in SYS$LOGIN
+    ! (round 1). The job ends in a few seconds, before SYNCHRONIZE could
+    ! find it in round 1: the script sleeps instead. The log holds "$ "
+    ! lines, so the TYPE is followed by W "END"+"MARK", whose output alone
+    ! holds ENDMARK.
+    TYPE "SUBMIT/NOPRINTER/LOG_FILE='F$ENVIRONMENT(""DEFAULT"")'MSG157B.LOG MSG157B"
+    SLEEP 0.05
+    WAIT "$ "
+    SLEEP 30
+    TYPE "TYPE MSG157B.LOG"
+    SLEEP 0.05
+    TYPE "W ""END""+""MARK"""
+    SLEEP 0.05
+    WAIT "ENDMARK" TIMEOUT 60
+    WAIT "$ "
+END CASE
+
+CASE Z99 "the end"
+    TYPE "SET BROADCAST=ALL"
+    SLEEP 0.05
+    WAIT "$ "
+    TYPE "SHOW DEFAULT"
+    SLEEP 0.05
+    WAIT "$ "
+END CASE

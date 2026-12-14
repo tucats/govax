@@ -18,6 +18,7 @@ that a batch job can't be prompted for.
 | `msg157.script` | The cases, typed by Phase 143's driver, `testdata/tt143/ttprobe.py` |
 | `msg157h.script` | Case H01, HELP/MESSAGE's lists, run in round 1 only |
 | `cases.py` | The table of cases that `msg157.script` is generated from: edit it, then run `python3 testdata/msg157/cases.py` |
+| `messages.script` | The same cases in the terminal scripts' language (Phase 178), written by hand from `cases.py`'s tables with procedures and FOR; termscript's `TestMSG157NewStyle` holds it to `msg157.script` by the keys each case types. Not run on VMS: the probe isn't to be run again |
 | `msg157.com` | The VMS side's setup: the terminal, the symbols `W` and `STS`, and the files the cases use, in `[MSG157]` |
 | `msg157b.com` | The batch job of case B01: commands missing a required parameter |
 | `msg157h.com` | Case H01: each facility's messages, by HELP/MESSAGE, into `[MSG157.HELP]` |

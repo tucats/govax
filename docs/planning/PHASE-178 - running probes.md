@@ -346,7 +346,7 @@ KEYS`.
 8. **Records as cases**: `ReadRecord`, the oracles moved onto it, and
    `tools/ttconvert` with tt143's test on it (done 2026-12-13).
 9. **msg157 with FOR**: the cases rewritten, held to the old script's
-   keys.
+   keys (done 2026-12-13).
 10. **The milestone**: exit175 in the script language with its
    `.probe`, its oracle on the capture and the probe's lists; the
    author's runs through simh and `manual`; ttprobe.py retired. Needs
@@ -751,10 +751,30 @@ KEYS`.
   - Tests: termscript's `TestConvertTTProbe` (each form, NEEDS, Until,
     errors), `TestRecordLog`, `TestRecordCapture`, and tt143's
     `TestTT143Script` and `TestTT143CompareSelf` on the new forms.
+- **Subtask 9, msg157 with FOR (done).**
+  - `testdata/msg157/messages.script`, written by hand from `cases.py`'s
+    tables: a procedure `STATUS command TIMEOUT=60` (the command, DCL's
+    prompt, STS, the prompt: cases.py's `case` for one command),
+    `MISSING_FILE id title before after` (a CASE whose FOR runs the
+    command with no directory, a missing directory, and a missing
+    device: cases.py's `three`), `MISSING_OUTPUT` (its `two`), the F and
+    O tables as a line each, FOR over the files or commands that differ
+    in one word (W01, K01, K03 to K06, K08, D09, D10), and the rest as
+    STATUS lines; D08's prompted COPY a WAIT FIRST with Ctrl/Z, as
+    ttconvert writes WAITOR; S00, B01, and Z99 as they were. ttprobe's
+    pace is kept (KEYDELAY 50, a SLEEP 0.05 after each TYPE). msg157h.script
+    (H01) is left as it was.
+  - termscript's `TestMSG157NewStyle` holds it to `msg157.script` read
+    through ConvertTTProbe: the same 85 cases in order, and in each the
+    same 461 runs of keys in order (a WAITOR's, typed only if its wait
+    times out, compared as such); and no lint warnings. A deliberate
+    change to one command (F03's T2.TXT) fails it at that case and key.
+    The script isn't run on VMS (Decision 7); the README lists it.
 
 ## Where things stand
 
-- Next: subtask 9, msg157 with FOR.
+- Next: subtask 10, the milestone: exit175 in the script language; the
+  author's runs through simh and `manual` (a stop for the author).
 - A case for a later probe: what VMS's CREATE makes of a form feed
   (Ctrl/L) typed into its read (subtask 6's limit).
 - Seen in the first dry run, not yet asked of VMS: at govax, `SET
