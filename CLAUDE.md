@@ -83,7 +83,8 @@ Phase 177 (connections, credentials, LOGIN and LOGOUT, REQUIRES,
 CLEANUP, DCL's prompt as VMS writes it) was planned and done 2026-12-13;
 its doc is `docs/planning/PHASE-177 - connections.md`, its "Where
 things stand" the follow-up list. Phase 178 (`govax probe`, file
-exchanges, ttprobe.py retired), outlined in Phase 176's Part D, is next.
+exchanges, ttprobe.py retired) was planned 2026-12-13; its doc is
+`docs/planning/PHASE-178 - running probes.md`.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).

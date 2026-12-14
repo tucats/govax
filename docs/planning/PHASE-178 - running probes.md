@@ -1,0 +1,370 @@
+# Phase 178 — running probes
+
+**Status:** planned 2026-12-13 (subtask 1, this doc), from Phase 176's
+Part D outline ("Phase 178 — running probes"). Part B's decisions are
+recommendations; the four marked **(to confirm)** are put to the author
+before subtask 2 starts.
+"Where things stand", after the progress log, is the follow-up list.
+
+Phase 176 made the script language, and Phase 177 the connections a
+script reaches VMS by. A probe is still run by hand, though: build an
+exchange volume with a govax console script, start simh behind
+ttprobe.py, attach the volume at `sim>`, boot, log in, mount it, run the
+setup procedure, press Ctrl/\, leave VMS, then copy the results off the
+volume with a second console script. Phase 178 makes that one command,
+`govax probe DIR`, through the developer's own connection, with a
+password prompt as the only step left to the person. ttprobe.py is then
+retired.
+
+## Goal
+
+- **`govax probe DIR …`**: each probe run in turn through the run's
+  connection: connect, the probe's files sent, login, its script, its
+  files brought back, disconnect. A probe's directory says what to send,
+  what to run, and what to bring back, in a small file of its own; it
+  names no host, simulator, or password. One password prompt at the
+  start serves every probe in the run.
+- **File exchanges**, a connection's choice behind one interface: a
+  *container* (govax builds an ODS-2 volume holding the files, the
+  connection attaches it, govax copies the results off it afterwards),
+  and *typed* (text files typed into VMS through the terminal, results
+  brought back by TYPE), which works over any terminal.
+- **Probe records as cases**: one reader that gives a probe's record,
+  a ttprobe `.raw` log or a capture, as its cases, so the oracles stop
+  each splitting logs their own way; a converter from a ttprobe script
+  to the script language.
+- **The milestone**: exit175 rewritten in the script language and run by
+  `govax probe` through the author's simh connection, booted, run, shut
+  down, its files brought back, with no step by hand but the password;
+  the same probe through the `manual` connection; its oracle replaying
+  the same script at govax. msg157's cases rewritten with `FOR`. ttprobe.py
+  kept for the records it made, used for no new probe.
+
+## Part A — the survey (2026-12-13)
+
+### A.1 What was read
+
+Phase 176's Part D (the outline) and Part A (the survey of every probe
+and its runs); Phase 177's doc (connections, LOGIN, CLEANUP, the probe
+conn177, and the author's runs of subtask 8); termscript's `typefile.go`
+(Phase 176's TYPE FILE), `connection.go`, and `ends.go` (the reserved
+`EXCHANGE` words); `testdata/tt143/ttprobe.py`; the READMEs, exchange
+and copy-out scripts of rtl175, exit175, and msg157; the oracles that
+read `.raw` logs; `dclcmd/init_container.go` and `rms.InitializeContainer`;
+`cmd/govax/historyvol.go` (cmd/govax reading and writing volume files
+through `rms.Session`); the author's simh configuration
+(`vax.conf`, two lines: `attach rq0 …ra92.dsk`, `boot rq0`).
+
+### A.2 How a probe runs today
+
+Every recent probe's README has the same six steps (rtl175's, exit175's):
+
+1. `go run ./cmd/govax --profile tbprobe --system-file none console <
+   testdata/X/exchange.cmd`: INITIALIZE/CONTAINER an RD53 in
+   `testdata/disks/X-exchange.dsk` (gitignored), MOUNT it as DUA5, COPY
+   the probe's `.com` and `.mar` files to `[000000]`, DISMOUNT.
+2. `python3 testdata/tt143/ttprobe.py --script … --log vax/X.raw -- vax
+   <ini>`; at `sim>`, `attach rq1 testdata/disks/X-exchange.dsk` by hand.
+3. Boot, log in as SYSTEM, `MOUNT DUA1: X`, `@DUA1:[000000]X` (the setup
+   procedure makes `[X]`, assembles and links, defines `X_DIR`).
+4. Ctrl/\: ttprobe types the cases. On a wait not met the keyboard is
+   the person's; Ctrl/\ goes on with the next case.
+5. Leave by hand: DISMOUNT, LOGOUT, shut down or stop simh.
+6. `… console < testdata/X/copyout.cmd`: MOUNT the container, COPY the
+   results to `vax/` (`/BINARY` for images), DISMOUNT.
+
+72 probe directories have an `exchange.cmd`; 17 probes' READMEs name ttprobe.py;
+7 have a Python generator of their script (`genscript.py`, msg157's
+`cases.py`). Steps 1, 2's attach, 3, 5, and 6 are what Phase 178
+automates; 4 is what Phase 176 and 177 already give (cases, RECOVER,
+the keyboard after an unrecovered failure, `--from`).
+
+### A.3 The records and their readers
+
+A ttprobe log is VMS's bytes between marker lines: `\n#### CASE id
+title\n`, `\n#### SEND 'keys'\n`, `\n#### TIMEOUT …\n`, `\n#### END\n`.
+The probes driven by a DCL procedure instead (sel139, cli142, dif116,
+...) write their own `#### CASE id: title` lines with WRITE SYS$OUTPUT.
+The readers of ttprobe logs:
+
+- multitest's `oracleLog` (`opr150oracle_test.go`): each case's pieces,
+  one per SEND, the last run of a case kept; used by the opr150, tt143,
+  mu151, pwd153, run174, lbr155, shr155, and msg157 oracles. Beside it,
+  `oracleReplay` types a ttprobe script at govax's console itself
+  (SEND, WAIT, WAITOR, WAITRE and SENDF, SLEEP).
+- console's `readProbeLog` (rtl175, exit175): steps per case.
+- dclcmd's `probeCommands` and `readProbeLog` (prt161, dq164),
+  symbiont's `probeEntries` (prt161), anldisk's oracle (ana163),
+  dclshell's what159 oracles, termscript's `tt143_test.go`.
+
+Each splits at the markers in its own way, then reads the case's bytes
+for what its subsystem needs. A capture has the same parts (`# 12 CASE
+X01 "…"`, each statement noted before its keys, `DecodeCapture` giving
+the bytes back), so one reader can give either form as cases and
+pieces.
+
+`tt143_test.go`'s `tt143Convert` already turns a ttprobe script into the
+script language (Phase 165's subtask 13), for tt143's DCL cases.
+
+### A.4 Attaching a container
+
+The container must be on a disk the VAX sees before VMS mounts it. With
+simh there are three ways:
+
+- **at boot, by the configuration**: a line `attach rq1 FILE` before
+  `boot`. simh passes the arguments after a startup file's name on its
+  command line to the file as `%1` to `%9`, so `vax8600 vax.conf
+  /path/exchange.dsk` with `attach rq1 %1` in `vax.conf` attaches the
+  run's container with no `sim>` step (unconfirmed for the author's
+  simh, V4.0: the probe, A.7);
+- **at `sim>` before BOOT**: CONNECT types `ATTACH RQ1 …` (the library's
+  `simh` connection stops at `sim>` first);
+- **while VMS runs**: Ctrl/E to `sim>`, ATTACH, CONTINUE. Ctrl/E is the
+  forbidden key, and a unit appearing under a running VMS is a risk;
+  not used.
+
+So the connection, not govax, attaches the container, and needs only
+its host path: `<$EXCHANGE>`, substituted in its TRANSPORT COMMAND and
+its statements. On VMS, the exchange is mounted after the login. A
+private MOUNT is dismounted when its process logs out, and a probe's
+script may LOGIN as another account (Phase 177), so the exchange is
+mounted `/SYSTEM` (SYSTEM's privileges) and dismounted at the end.
+
+### A.5 A typed exchange
+
+Phase 176's TYPE FILE types a host file a line at a time (each line on
+govax once the session reads, on a blind terminal at SET KEYDELAY's
+pace), refusing a line wider than the screen less two. Typed into
+`CREATE file`, ended by Ctrl/Z, it sends a text file over any terminal:
+a real VAX by telnet included. At simh's 50 ms a key, a 200-line MACRO
+source of 40 characters a line is 8,000 keys, about seven minutes:
+slow, but unattended.
+
+Bringing a text file back is TYPE at VMS and the bytes between two
+marker lines taken from the session's output. What the terminal driver
+does to them depends on the terminal's settings: a tab expanded unless
+`/TAB`, a long line wrapped unless `/NOWRAP`, a form feed turned into
+line feeds unless `/FORM` (Phase 177's milestone saw the fill), and a
+line's end written as CR LF. A binary file can't come back this way
+without a decoder at VMS; DUMP's hex could be read back, but that is a
+candidate, not planned.
+
+### A.6 The govax side
+
+- `rms.InitializeContainer` makes the container; `rms.Session`, as
+  `historyvol.go` uses it, reads and writes its files, so `govax probe`
+  builds and empties the exchange in-process, with no console script.
+  Only `rms` touches a volume (CLAUDE.md), so a small package over `rms`
+  does it.
+- At TRANSPORT GOVAX, the container is mounted in govax by the same
+  MOUNT the script types, govax's console taking a host container as a
+  device; the probe runs the same there.
+- multitest's `RunScript` and `CompareCapture` let an oracle run a
+  probe's script at govax and compare captures case by case; a probe
+  run there (files sent through the same exchange) makes the oracle the
+  probe's own run.
+- Phase 177 reserved `EXCHANGE` in a CONNECTION and `REQUIRES EXCHANGE`
+  in a script.
+
+### A.7 What the probe has to settle
+
+1. simh's startup-file arguments: `vax8600 vax.conf FILE` with `attach
+   rq1 %1`, the container seen as DUA1: and mounted; and simh's
+   behaviour when the argument is missing (a probe run with no
+   exchange).
+2. CREATE fed by typed lines at 50, 20, and 10 ms a key: a tab, an empty
+   line, a line of 132 characters, a line of 300; what CREATE echoes;
+   whether keys are lost at the faster rates.
+3. TYPE of a file of known bytes (tabs, a form feed, a line of 300
+   characters, trailing spaces) under `SET TERMINAL/TAB/NOWRAP/FORM`
+   and a wide `/WIDTH`, and under the defaults: what the session
+   receives.
+4. `MOUNT/SYSTEM` of the exchange surviving a LOGOUT and a LOGIN as
+   another account; DISMOUNT of it afterwards.
+
+### A.8 What isn't asked for
+
+FTP or Kermit to a networked VAX; a binary sent or fetched over a typed
+exchange (a DUMP reader, a decoder program); converting the ttprobe
+probes' scripts (they are records, and their oracles keep replaying
+them); several terminals in one script (Phase 177's candidate).
+
+## Part B — decisions
+
+**1. A probe is a directory with a `NAME.probe` file (to confirm).**
+The file is in the script language, one block, as a connection is:
+
+```text
+! exit175.probe: Phase 175's exit probe.
+PROBE exit175
+    SCRIPT "exit175.script"
+    SEND "exit175.com"
+    SEND "ex175.mar"
+    FETCH "EX175.EXE" AS "vax/ex175.exe" BINARY
+    FETCH "EX175.MAP" AS "vax/ex175.map"
+    CAPTURE "vax/exit175.capture"
+    ACCOUNT SYSTEM
+END PROBE
+```
+
+- `SCRIPT` (any number, run in order in one session; `NAME.script` if
+  none), `SEND "host" [AS "VMSNAME"] [BINARY]` (any number), `FETCH
+  "VMSNAME" AS "host" [BINARY]` (any number; wildcards in VMSNAME bring
+  back every match into a host directory, as msg157's `*.TXT`),
+  `CAPTURE` (`vax/NAME.capture` if none), and `ACCOUNT` (the account the
+  exchange is mounted and emptied as; SYSTEM if none).
+- The name is the directory's, as a connection's is its file's. Host
+  paths are from the probe's directory. A BINARY line makes the probe
+  need a container exchange (Decision 3).
+- `govax probe DIR` finds the one `*.probe` in DIR (or is given the file);
+  `govax probe --check DIR` loads it with its scripts and connection, as
+  `govax script --check` does.
+
+**2. The run's order, and its parts as statements.** Loaded, a probe is
+one flat list, labelled as Phase 177's are:
+
+1. the connection's CONNECT;
+2. **probe in** (labels `exit175.probe:N`): `LOGIN account`, the
+   exchange mounted (or the files typed in), the logical name `PROBE_DIR`
+   defined for the probe's directory, `SET DEFAULT PROBE_DIR`;
+3. the scripts, each with its CLEANUP;
+4. **probe out**: `LOGIN account` (a no-op unless the script logged in as
+   another), the typed files brought back, the exchange dismounted;
+5. the connection's DISCONNECT;
+6. after the transport has ended, the container's files copied out.
+
+Probe out runs however the scripts ended, as CLEANUP does, so what a
+failed probe made still comes back. Probe in and out call library
+procedures (`probe.inc`'s `EXCHANGE_MOUNT`, `EXCHANGE_DISMOUNT`), which
+a connection may replace as it replaces the login dialogs. The scripts
+need no changes for a probe: they begin with `LOGIN SYSTEM`, already
+done, and find their files in the default directory.
+
+**3. Exchanges: `EXCHANGE CONTAINER "DUA1:"` or `EXCHANGE TYPED` in the
+connection (to confirm).**
+
+- **CONTAINER "device"**: govax builds an RD53-sized volume (or `BLOCKS
+  n`), labelled `PROBES`, with each probe's files in `[NAME]`, in the
+  profile root's `exchange/` directory. The connection attaches it its
+  own way through `<$EXCHANGE>`, its host path (in TRANSPORT COMMAND and
+  in its statements); VMS sees it as the device named, mounted
+  `/SYSTEM` (A.4). After the transport has ended, govax copies the
+  FETCH files off it and deletes it; if a fetch fails, the container is
+  kept and a message names it.
+- **TYPED**: each SEND typed into `CREATE` by TYPE FILE (BINARY refused
+  when loading), into `SYS$LOGIN:[NAME]`; each FETCH by a new statement,
+  `RECEIVE FILE "VMSNAME" INTO "host"`, which types the TYPE between
+  markers and writes the lines between them to the host file. Like TYPE
+  PASSWORD, RECEIVE FILE stands only in the library and a probe's
+  generated lists, since it writes host files.
+- A connection with no EXCHANGE line has none, and a probe with files
+  is refused through it, with a message naming the need. The built-ins:
+  `simh` CONTAINER "DUA1:" (its comment shows `attach rq1 %1`), `telnet`
+  TYPED, `manual` CONTAINER "DUA1:" with the INTERACT naming the file to
+  attach (today's way), `govax` CONTAINER, `ssh-govax` TYPED.
+- `REQUIRES EXCHANGE CONTAINER` (or TYPED) in a script, for a script
+  run by `govax script` that needs one.
+
+**4. One container for a session.** Without `--keep-connected`, each
+probe has a session of its own (connect, probe, disconnect) and a
+container of its own. With it, every probe runs in one session, after
+one CONNECT, with one container holding every probe's directory
+(attached once, at boot), and DISCONNECT once at the end; refused for a
+connection with `LOGINS 1` only when a probe needs a second login.
+
+**5. Passwords once.** `govax probe` loads every probe and script first,
+asks every account's password (Phase 177's `askPasswords`, the accounts
+of all the lists), and only then connects. A probe that fails to load
+stops the run before anything starts.
+
+**6. Records as cases (to confirm).** termscript gains `ReadRecord(path)`,
+giving a ttprobe `.raw` log or a capture as a `Record`: its cases in
+order, each with its id, title, and pieces (the bytes after each SEND,
+or after each statement that types keys), the last run of a case kept.
+multitest's `oracleLog` and console's `readProbeLog` move onto it; the
+other readers (A.3) move where they only split cases, keeping their own
+reading of a case's bytes; the DCL-procedure logs aren't ttprobe's and
+keep their readers. `tools/ttconvert` turns a ttprobe script into the
+script language, from `tt143Convert` (SEND to TYPE or KEY, WAIT to WAIT
+TIMEOUT, WAITOR to WAIT … ELSE, WAITRE and SENDF to WAIT MATCH and
+`<$1>`, SLEEP), and tt143's test uses it. The ttprobe probes aren't
+converted (A.8).
+
+**7. The milestone is exit175 (to confirm).** Its 37 cases (236 lines of
+ttprobe script) rewritten in the script language from ttconvert's
+output, `genscript.py` replaced by `FOR` where it generated, with
+`exit175.probe` (EX175.EXE and its map come back, so CONTAINER). The
+author runs `govax probe testdata/exit175` through their simh
+connection, and again through `manual`; `TestExit175Oracle` reads the
+capture through `ReadRecord` when it is present (the `.raw` otherwise)
+and replays the script at govax with the probe's own lists. rtl175 is
+the larger alternative (debugger sessions, 214 lines). msg157's 85 cases
+are rewritten with FOR from `cases.py`'s tables, held to the old script
+by their keys, as `TestEDT172NewStyle` holds edt172's; it isn't re-run.
+
+**8. ttprobe.py retired.** It stays in `testdata/tt143` with the records
+it made, and their READMEs keep how they were run. VAX-VMS-INTERNALS.md's
+12.4 is rewritten for one driver: a new probe is a directory with a
+`.probe`, a script, and its files, run by `govax probe`. govax script
+already has what ttprobe offered (the keyboard after an unrecovered
+failure, `--from`).
+
+**9. Messages and options.** New govax messages for a probe's load, its
+exchange, and its fetch (`GOVAX_PROBE…`), by `vmserrors.DefineMessage`;
+`govax probe` takes `--connection`, `--keep-connected`, `--case`,
+`--from`, `--check`, and `--expand`. No new configuration key is
+expected; if one is, it goes in `configKeys` and `HELP CONFIGURATION
+KEYS`.
+
+## Part C — subtasks
+
+1. **The survey and plan** (this doc; done 2026-12-13).
+2. **The probe** (A.7; `testdata/xch178`): simh's `%1` attach, CREATE
+   fed by typed lines, TYPE's bytes under the terminal's settings, and
+   MOUNT/SYSTEM across a LOGIN; run with `govax script --connection
+   simh` and a container made by hand. Needs the author.
+3. **The manifest**: `NAME.probe` parsed (`termscript/probe.go`),
+   loaded with its scripts and connection, `govax probe --check` and
+   `--expand`; tests.
+4. **The container exchange**: the connection's `EXCHANGE` line,
+   `<$EXCHANGE>`, the container built and emptied over `rms`,
+   `probe.inc`, probe in and out, MOUNT/SYSTEM, TRANSPORT GOVAX, and
+   `REQUIRES EXCHANGE`; tests at govax.
+5. **The typed exchange**: SEND by TYPE FILE into CREATE (the width
+   rule for a wide terminal), `RECEIVE FILE`, the terminal settings
+   from the probe; tests on the fake terminal and at govax.
+6. **`govax probe`**: the run (the passwords once, each probe's
+   session, `--keep-connected`, `--case` and `--from`, captures and
+   fetched files, the summary, messages); multitest's `RunProbe` for
+   oracles; tests.
+7. **Records as cases**: `ReadRecord`, the oracles moved onto it, and
+   `tools/ttconvert` with tt143's test on it.
+8. **msg157 with FOR**: the cases rewritten, held to the old script's
+   keys.
+9. **The milestone**: exit175 in the script language with its
+   `.probe`, its oracle on the capture and the probe's lists; the
+   author's runs through simh and `manual`; ttprobe.py retired. Needs
+   the author.
+10. **Documentation**: USERS-GUIDE.md's chapter 14 (a section on probes,
+    and the EXCHANGE line in 14.11), VAX-VMS-INTERNALS.md's 12.4,
+    termscript's doc.go, CLAUDE.md's map, PLAN.md.
+11. **The author's hands-on check**: a probe of their own through their
+    connection, `--keep-connected` over two probes, a probe that fails
+    with its files still brought back.
+12. **The close-out.**
+
+## Progress log
+
+### 2026-12-13
+
+- Subtask 1, the survey and plan (done 2026-12-13): Part A from Phase
+  176's Part D and survey, Phase 177's connections, ttprobe.py, the
+  probes' READMEs and exchange scripts (72 probes build an exchange
+  volume, 17 READMEs name ttprobe.py), the readers of ttprobe logs, govax's
+  container code, and the author's simh configuration; Part B's nine
+  decisions, four marked to confirm; Part C's twelve subtasks.
+
+## Where things stand
+
+- Next: the author's answers on Decisions 1, 3, 6, and 7; then subtask
+  2, the probe, which needs the author's simh.
