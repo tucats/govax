@@ -420,3 +420,9 @@ KEYS`.
 ## Where things stand
 
 - Next: subtask 3, the probe's deviations, then subtask 4, the manifest.
+- Seen in the first dry run, not yet asked of VMS: at govax, `SET
+  DEFAULT DUA1:[XCH178]` with no DUA1: is taken without a word, and a
+  CREATE then writes the file in the host's working directory (four
+  files the dry run left in the repository's top directory, removed).
+  What VMS's SET DEFAULT says of a device that doesn't exist is a case
+  for a later probe.
