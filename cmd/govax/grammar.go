@@ -290,6 +290,7 @@ var grammar = []cli.Option{
 		},
 	},
 	multiuserOption,
+	webserverOption,
 	headlessOption,
 	scriptOption,
 	scriptOutputOption,
@@ -1359,7 +1360,7 @@ func consoleCmd(c *cli.Context) error {
 	// no options (multiuser.go).
 	oneShot := len(args) > 0 || scriptOptions.file != "" || instructionLimit != 0 || timeLimit != 0
 
-	m, err := multiuserFromConfig(multiuser, settings.Get(portKey), settings.GetBool(headlessKey), oneShot)
+	m, err := multiuserFromConfig(multiuser, settings.Get(portKey), settings.Get(webPortKey), settings.GetBool(headlessKey), oneShot)
 	if err != nil {
 		return err
 	}

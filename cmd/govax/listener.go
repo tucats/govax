@@ -69,10 +69,18 @@ var alarmEvents = map[sshline.AlarmKind]string{
 	sshline.AlarmRefused: "Network login failure, break-in evasion",
 }
 
-// listener is a running SSH listener.
+// listener is a running listener, SSH's or the web's (weblistener.go).
 type listener struct {
-	srv  *sshline.Server
+	srv  server
 	done chan struct{}
+}
+
+// server is what a listener needs of its server, sshline's or webline's:
+// Close stops it and closes the connections not yet logged in, and Wait
+// waits for every connection to end.
+type server interface {
+	Close() error
+	Wait()
 }
 
 // startListener starts the SSH listener of sys at address, and writes to

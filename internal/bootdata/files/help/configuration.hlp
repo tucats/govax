@@ -295,6 +295,24 @@
                                      running program is never idle.  The
                                      console is never closed.
 
+       vax.web.port                  The port at which a multiuser system
+                                     listens for web browsers, when
+                                     govax is started with no
+                                     --webserver: a number from 1 to
+                                     65535.  Set, it makes govax a
+                                     multiuser system, as --webserver
+                                     does, with no SSH listener unless
+                                     vax.multiuser.port names one too.
+                                     Not set by default.
+
+       vax.web.address               The address at which web browsers
+                                     connect, when --webserver
+                                     specifies only a port.  Default
+                                     127.0.0.1.  Until the web server
+                                     has HTTPS, it listens only at a
+                                     loopback address (127.0.0.1, ::1,
+                                     or localhost).
+
    The default volume
 
        When vax.default.volume.file is set, govax mounts that ODS-2

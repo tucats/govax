@@ -55,6 +55,7 @@ func TestCheckMultiuser(t *testing.T) {
 		set      bool
 		headless bool
 		port     int
+		webPort  int
 		limit    int
 		time     time.Duration
 		args     []string
@@ -69,10 +70,21 @@ func TestCheckMultiuser(t *testing.T) {
 		{name: "no terminal", set: true, want: "give --headless"},
 		{name: "headless", set: true, headless: true, port: 2222},
 		{name: "headless at a terminal", set: true, headless: true, port: 2222, terminal: true},
-		{name: "headless alone", headless: true, want: "give --multiuser too"},
+		{name: "headless alone", headless: true, want: "give --multiuser or --webserver too"},
 		{name: "headless, no port", set: true, headless: true, want: "needs a port"},
+		{name: "web", webPort: 8080, terminal: true},
+		{name: "web, headless", webPort: 8080, headless: true},
+		{name: "web, --multiuser 0, headless", set: true, webPort: 8080, headless: true},
+		{name: "web, no terminal", webPort: 8080, want: "--webserver needs a terminal"},
+		{name: "web, command", webPort: 8080, args: []string{"SHOW TIME"}, terminal: true, want: "--webserver can't be used with a command"},
+		{name: "web, time limit", webPort: 8080, time: time.Second, terminal: true, want: "--webserver can't be used with --time-limit"},
 	} {
-		err := checkMultiuser(tc.set, tc.headless, tc.port, tc.limit, tc.time, tc.args, tc.terminal)
+		option := "--multiuser"
+		if !tc.set {
+			option = "--webserver"
+		}
+
+		err := checkMultiuser(option, tc.set, tc.headless, tc.port, tc.webPort, tc.limit, tc.time, tc.args, tc.terminal)
 
 		switch {
 		case tc.want == "" && err != nil:
@@ -121,6 +133,13 @@ func TestMultiuserKeys(t *testing.T) {
 		{headlessKey, "true", true},
 		{headlessKey, "false", true},
 		{headlessKey, "maybe", false},
+		{webPortKey, "8080", true},
+		{webPortKey, "0", false},
+		{webPortKey, "65536", false},
+		{webPortKey, "web", false},
+		{webAddressKey, "127.0.0.1", true},
+		{webAddressKey, "::1", true},
+		{webAddressKey, "not an address", false},
 	} {
 		err := settings.Check(tc.key, tc.value)
 		if (err == nil) != tc.ok {
@@ -184,7 +203,7 @@ func TestMultiuserFromConfig(t *testing.T) {
 		{name: "port too big", port: "70000", wantErr: "from 0 to 65535"},
 		{name: "bad port, --multiuser given", in: cmdline(3333), port: "lots", want: cmdline(3333)},
 	} {
-		got, err := multiuserFromConfig(tc.in, tc.port, tc.headless, tc.oneShot)
+		got, err := multiuserFromConfig(tc.in, tc.port, "", tc.headless, tc.oneShot)
 
 		switch {
 		case tc.wantErr != "":
@@ -210,5 +229,98 @@ func TestCapacity(t *testing.T) {
 	err := capacityError(9*232-1, 232, 8)
 	if err == nil || !strings.Contains(err.Error(), "vax.multiuser.maxusers is 8") || !strings.Contains(err.Error(), "room for 8 sessions") {
 		t.Errorf("8 users and the console in room for 8: %v", err)
+	}
+}
+
+// TestWebFromConfig: --webserver and vax.web.port each make a multiuser
+// system, the web listener alone one with no SSH listener (webOnly); a
+// profile's SSH port still applies with --webserver alone; and the
+// command line wins.
+func TestWebFromConfig(t *testing.T) {
+	t.Parallel()
+
+	web := func(port int) multiuserOptions { return multiuserOptions{webSet: true, webPort: port} }
+
+	for _, tc := range []struct {
+		name     string
+		in       multiuserOptions
+		port     string
+		webPort  string
+		headless bool
+		want     multiuserOptions
+		wantErr  string
+	}{
+		{name: "--webserver alone", in: web(8080), want: multiuserOptions{set: true, webSet: true, webPort: 8080, webOnly: true}},
+		{
+			name: "the web key alone", webPort: "8080",
+			want: multiuserOptions{set: true, webSet: true, webPort: 8080, webFromConfig: true, webOnly: true},
+		},
+		{
+			name: "--webserver and the SSH key", in: web(8080), port: "2222",
+			want: multiuserOptions{set: true, port: 2222, fromConfig: true, webSet: true, webPort: 8080},
+		},
+		{
+			name: "--multiuser and the web key", in: multiuserOptions{set: true, port: 2222}, webPort: "8080",
+			want: multiuserOptions{set: true, port: 2222, webSet: true, webPort: 8080, webFromConfig: true},
+		},
+		{name: "--webserver wins", in: web(9090), webPort: "8080", want: multiuserOptions{set: true, webSet: true, webPort: 9090, webOnly: true}},
+		{
+			name: "the web key and headless", webPort: "8080", headless: true,
+			want: multiuserOptions{set: true, headless: true, webSet: true, webPort: 8080, webFromConfig: true, webOnly: true},
+		},
+		{name: "web port 0", webPort: "0", wantErr: "from 1 to 65535"},
+	} {
+		got, err := multiuserFromConfig(tc.in, tc.port, tc.webPort, tc.headless, false)
+
+		switch {
+		case tc.wantErr != "":
+			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+				t.Errorf("%s: %v; want an error naming %q", tc.name, err, tc.wantErr)
+			}
+		case err != nil:
+			t.Errorf("%s: %v", tc.name, err)
+		case got != tc.want:
+			t.Errorf("%s: %+v; want %+v", tc.name, got, tc.want)
+		}
+	}
+
+	if got := (multiuserOptions{set: true, webSet: true, webOnly: true}).optionName(); got != "--webserver" {
+		t.Errorf("the web listener alone's option is %s", got)
+	}
+
+	if got := (multiuserOptions{set: true, webSet: true}).optionName(); got != "--multiuser" {
+		t.Errorf("both listeners' option is %s", got)
+	}
+}
+
+// TestWebAddressError: the web listener's own port, and the loopback only
+// until HTTPS.
+func TestWebAddressError(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		ssh, web string
+		want     string
+	}{
+		{"", "127.0.0.1:8080", ""},
+		{"", "[::1]:8080", ""},
+		{"", "localhost:8080", ""},
+		{"127.0.0.1:2222", "127.0.0.1:8080", ""},
+		{"127.0.0.1:8080", "127.0.0.1:8080", "a port of its own"},
+		{"0.0.0.0:8080", "127.0.0.1:8080", "a port of its own"},
+		{"vax.example.com:8080", "127.0.0.1:8080", "a port of its own"},
+		{"192.168.1.5:8080", "127.0.0.1:8080", ""},
+		{"", "0.0.0.0:8080", "loopback"},
+		{"", "192.168.1.5:8080", "loopback"},
+		{"", "vax.example.com:8080", "loopback"},
+	} {
+		err := webAddressError(tc.ssh, tc.web)
+
+		switch {
+		case tc.want == "" && err != nil:
+			t.Errorf("%q and %q: %v", tc.ssh, tc.web, err)
+		case tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)):
+			t.Errorf("%q and %q: %v; want it to say %q", tc.ssh, tc.web, err, tc.want)
+		}
 	}
 }

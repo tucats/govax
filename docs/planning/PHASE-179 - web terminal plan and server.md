@@ -719,7 +719,7 @@ under test.
    listener started and closed with the SSH one, in `runMultiuser` and
    `runHeadless`, its listening line a URL, its events in the headless
    log, the TTW units made. cmd/govax's tests of each refusal and of
-   the options' combinations.
+   the options' combinations. (done 2026-12-14)
 6. **An end-to-end test.** multitest: a system with a web listener and
    a test's Dialog, a `websocket` client logged in, DCL's prompt read
    through vtscreen, SHOW TERMINAL naming `TTW0:` with the client's
@@ -905,7 +905,9 @@ installed before Phase 182.
   the browser, of the same origin as the server, so the origin check
   alone wouldn't stop it opening a terminal from the user's browser;
   a request's Host must be an IP address, `localhost`, or a name in
-  `Config.Hosts` (a key in subtask 5). `TestOnlyImporter` holds
+  `Config.Hosts` (its key, with `vax.web.origins`, is Phase 180's: while
+  the server listens only at the loopback, `localhost` and the
+  addresses are enough). `TestOnlyImporter` holds
   `net/http` and `crypto/tls` to webline, skipping modules of their
   own (`tools/odscheck`). `embedzip/gen` has webline's target.
 - Subtask 4, the web Line and its units. `webline.Line`, a `KeyLine`
@@ -931,3 +933,29 @@ installed before Phase 182.
   begin as `Wait` did; a connection is now counted in `admit`, under
   the lock `Close` takes, and served by one goroutine that waits for
   its reader.
+- Subtask 5, `--webserver` and its keys (`cmd/govax/weblistener.go`).
+  The option takes `[address:]port`, the port 1 to 65535; `vax.web.port`
+  and `vax.web.address` are in `configKeys` and HELP CONFIGURATION KEYS.
+  Either option or either port key makes a multiuser system
+  (`multiuserFromConfig`): the web listener alone makes one with no SSH
+  listener (`webOnly`), and a profile's `vax.multiuser.port` still
+  applies when only `--webserver` is given. `checkMultiuser` names the
+  option that made the system (`--webserver can't be used with a
+  command or a subcommand`) and accepts `--headless` with the web's
+  port alone. The refusals are plain sentences, as the multiuser
+  options' are, rather than the `%GOVAX-F-SAMEPORT` and
+  `WEBLOOPBACK` the plan named: "--webserver and --multiuser are both
+  at port 18179: give each a port of its own", and "the web server
+  listens only at a loopback address (127.0.0.1, ::1, localhost) until
+  HTTPS is available, not 0.0.0.0". Two listeners collide unless both
+  are IP addresses, different, and neither unspecified. The web
+  listener starts with the SSH one in `runMultiuser` and `runHeadless`
+  (which now starts SSH's only for a port other than 0), makes the TTW
+  units, writes `%GOVAX-I-LISTENING, listening for web logins at
+  http://127.0.0.1:8080/`, logs its events in a headless log, and
+  closes first at shutdown. `listener` holds either server. Run by
+  hand from a scratch home: `--webserver 18179 --headless` booted,
+  served the page with its headers, answered curl's upgrade with 101,
+  NOTYET, `refused`, and close 1008, refused an evil origin (403),
+  logged both, and shut down on SIGTERM; the three refusals read as
+  above.

@@ -13,7 +13,8 @@ import (
 
 // A headless system (docs/planning/PHASE-147 - SSH.md, Decision 9).
 //
-// govax --multiuser [address:]port --headless runs a multiuser system
+// govax --multiuser [address:]port --headless (or --webserver
+// [address:]port --headless, or both) runs a multiuser system
 // with no console session, for a server started in the background: its
 // standard input is not read, no password is asked (no one logs in at the
 // console), and its standard output is a log. The log has the boot's
@@ -53,12 +54,23 @@ func runHeadless(c *console.Console) error {
 	// besides (Decision 13).
 	sys.ConsoleLog = log
 
-	ls, err := startListener(sys, listenAddress(multiuser.host, multiuser.port), os.Stdout, log, false)
+	var ls *listener
+
+	if multiuser.port != 0 {
+		var err error
+		if ls, err = startListener(sys, listenAddress(multiuser.host, multiuser.port), os.Stdout, log, false); err != nil {
+			return err
+		}
+	}
+
+	defer ls.close()
+
+	wl, err := startWebIfSet(sys, os.Stdout, log)
 	if err != nil {
 		return err
 	}
 
-	defer ls.close()
+	defer wl.close()
 
 	stopSignals := catchShutdownSignals(sys.RequestShutdown, func() { os.Exit(1) }, os.Interrupt)
 	defer stopSignals()
@@ -72,6 +84,7 @@ func runHeadless(c *console.Console) error {
 	log("the system is shutting down")
 
 	ls.close()
+	wl.close()
 	sys.CloseLogins()
 
 	if err := c.ShutDown(nil); err != nil {
@@ -79,6 +92,7 @@ func runHeadless(c *console.Console) error {
 	}
 
 	ls.wait(2 * time.Second)
+	wl.wait(2 * time.Second)
 	log("the system is down")
 
 	return nil

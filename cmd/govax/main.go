@@ -177,15 +177,26 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		return err
 	}
 
-	if err := checkMultiuser(multiuser.set, multiuser.headless, multiuser.port, instructionLimit, timeLimit, args,
-		in == nil && term.IsTerminal(int(os.Stdin.Fd()))); err != nil {
+	if err := checkMultiuser(multiuser.optionName(), multiuser.set, multiuser.headless, multiuser.port, multiuser.webPort,
+		instructionLimit, timeLimit, args, in == nil && term.IsTerminal(int(os.Stdin.Fd()))); err != nil {
 		// A system that the profile made a multiuser one names the key,
-		// since the command line had no --multiuser.
-		if multiuser.fromConfig {
+		// since the command line had no --multiuser or --webserver.
+		switch {
+		case multiuser.webOnly && multiuser.webFromConfig:
+			return fmt.Errorf("%s is %d: %w", webPortKey, multiuser.webPort, err)
+		case multiuser.fromConfig && !multiuser.webOnly:
 			return fmt.Errorf("%s is %d: %w", portKey, multiuser.port, err)
 		}
 
 		return err
+	}
+
+	// The web listener's address: its own port, and (until HTTPS) the
+	// loopback only (weblistener.go).
+	if multiuser.webSet {
+		if err := checkWebAddress(multiuser); err != nil {
+			return err
+		}
 	}
 
 	// A console at a terminal is a driven line (drivenconsole.go): the
