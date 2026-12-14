@@ -19,6 +19,8 @@
 // The screen touches no web page: it is plain data, so node runs it in
 // tests, and the page (render.js) draws it.
 
+import { Charset } from "./charsets.js";
+
 /**
  * A character's renditions, as SGR sets them, as bits that can be
  * combined: a VT100 with the advanced video option can show any mix.
@@ -96,7 +98,7 @@ export function powerUpModes() {
 
 /** @returns {CursorState} the power-up cursor: home, plain, ASCII. */
 function homeCursor() {
-  return { row: 0, col: 0, attr: 0, g: [0, 0], shift: 0 };
+  return { row: 0, col: 0, attr: 0, g: [Charset.ASCII, Charset.ASCII], shift: 0 };
 }
 
 /**

@@ -155,7 +155,7 @@ DEVIATIONS.md's entry (subtask 9) lists them once for both.
    SGR, DECDHL, DECDWL, DECSWL, DECALN, DECSC and DECRC, RIS and
    DECTST, resizing; node tests (done 2026-12-14).
 5. **Character sets and VT52 mode** (`charsets.js`; the VT52
-   dispatch); node tests.
+   dispatch); node tests (done 2026-12-14).
 6. **Reports, keys, and the picture** (`reports.js`, `keys.js`,
    `picture.js`): DA, DECID, DSR, CPR, DECREQTPARM, the VT52
    identify, the answerback; every key in every mode; the picture and
@@ -180,7 +180,7 @@ DEVIATIONS.md's entry (subtask 9) lists them once for both.
 
 ## Where things stand
 
-Subtasks 1 to 4 done; subtask 5 next.
+Subtasks 1 to 5 done; subtask 6 next.
 
 ## Progress log
 
@@ -238,3 +238,14 @@ Subtasks 1 to 4 done; subtask 5 next.
   DECSC's and RIS's that touch the character sets come with subtask 5)
   and three more worked by hand: DECTST with a first parameter other
   than 2, and DECSC's cursor kept on a smaller screen.
+- Subtask 5, character sets and VT52 mode: `static/vt100/charsets.js`
+  (`Charset`, `charsetFor` with the alternate ROM sets as vtscreen
+  takes them, table 3-9 as Unicode written as `\u` escapes so the file
+  stays ASCII, `translate` with 0xA0 to 0xFF as Latin-1 in any set);
+  the terminal's SCS for G0 and G1, SO and SI, printing through the set
+  in use, and the VT52 dispatch (the cursor moves, graphics mode in and
+  out, home, reverse line feed, the two erases, identify, the keypad
+  modes, ESC <). `jstest/charsets.test.js`: 10 tests, vtscreen's cases
+  and three more worked by hand (SO saved by DECSC and an SCS after
+  DECSC not reaching the saved sets; RIS putting the sets back; ESC Y
+  past the screen's edge).

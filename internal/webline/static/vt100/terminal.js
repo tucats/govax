@@ -17,6 +17,7 @@
 // same in internal/vtscreen (parse.go and screen.go), so that the
 // cross-check still finds the two the same.
 
+import { Charset, charsetFor, translate } from "./charsets.js";
 import { Parser } from "./parser.js";
 import { Attr, LineSize, Screen } from "./screen.js";
 
@@ -28,6 +29,8 @@ const LF = 0x0a;
 const VT = 0x0b;
 const FF = 0x0c;
 const CR = 0x0d;
+const SO = 0x0e;
+const SI = 0x0f;
 const CAN = 0x18;
 const SUB = 0x1a;
 
@@ -36,6 +39,9 @@ const SUB = 0x1a;
  * "the error character" of table 3-10.
  */
 export const ERROR_CHARACTER = "▒";
+
+/** VT52 mode's answer to identify (ESC Z): "I am a VT52". */
+const VT52_IDENTIFY = "\x1b/Z";
 
 /**
  * A parameter of a control sequence: params[i], or def when it was left
@@ -138,12 +144,14 @@ export class Terminal {
   // --- The parser's handler ---
 
   /**
-   * A printable byte: shown at the cursor.
+   * A printable byte: shown at the cursor, through the character set in
+   * use (G0 or G1, as SI and SO chose).
    *
    * @param {number} b
    */
   print(b) {
-    this.screen.print(String.fromCharCode(b));
+    const cur = this.screen.cur;
+    this.screen.print(translate(cur.g[cur.shift], b));
   }
 
   /**
@@ -176,6 +184,12 @@ export class Terminal {
       case CR:
         s.carriageReturn();
         break;
+      case SO: // G1 in use
+        s.cur.shift = 1;
+        break;
+      case SI: // G0 in use
+        s.cur.shift = 0;
+        break;
     }
   }
 
@@ -188,6 +202,14 @@ export class Terminal {
   esc(inter, final) {
     if (inter === "#") {
       this.lineDispatch(final);
+      return;
+    }
+    if (inter === "(" || inter === ")") {
+      // SCS: ESC ( designates G0, ESC ) G1.
+      const cs = charsetFor(final);
+      if (cs !== null) {
+        this.screen.cur.g[inter === "(" ? 0 : 1] = cs;
+      }
       return;
     }
     if (inter !== "") {
@@ -432,12 +454,57 @@ export class Terminal {
   }
 
   /**
-   * A VT52-mode escape sequence other than ESC Y.
+   * A VT52-mode escape sequence other than ESC Y (the guide's "Valid VT52
+   * Mode Control Sequences").
    *
    * @param {number} final
    */
   vt52(final) {
-    void final; // carried out in a later subtask
+    const s = this.screen;
+    switch (String.fromCharCode(final)) {
+      case "A": // cursor up
+        s.up(1);
+        break;
+      case "B": // cursor down
+        s.down(1);
+        break;
+      case "C": // cursor right
+        s.forward(1);
+        break;
+      case "D": // cursor left
+        s.backward(1);
+        break;
+      case "F": // enter graphics mode: the set in use becomes special graphics
+        s.cur.g[s.cur.shift] = Charset.SPECIAL_GRAPHICS;
+        break;
+      case "G": // exit graphics mode
+        s.cur.g[s.cur.shift] = Charset.ASCII;
+        break;
+      case "H": // cursor to home
+        s.absoluteHome();
+        break;
+      case "I": // reverse line feed
+        s.reverseIndex();
+        break;
+      case "J": // erase to end of screen
+        s.eraseInDisplay(0);
+        break;
+      case "K": // erase to end of line
+        s.eraseInLine(0);
+        break;
+      case "Z": // identify
+        this.reply(VT52_IDENTIFY);
+        break;
+      case "=": // enter alternate keypad mode
+        s.modes.keypadApplication = true;
+        break;
+      case ">": // exit alternate keypad mode
+        s.modes.keypadApplication = false;
+        break;
+      case "<": // enter ANSI mode
+        s.modes.ansi = true;
+        break;
+    }
   }
 
   /**
