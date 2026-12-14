@@ -31,6 +31,11 @@ type Chrome struct {
 	session string
 	window  int
 
+	// frame is how much larger the window's bounds are than the page in
+	// it, width and height: the browser's own bar, which even a headless
+	// Chrome's window counts (measured at the start).
+	frame [2]int
+
 	// mu guards everything below.
 	mu     sync.Mutex
 	errs   []string
@@ -115,6 +120,9 @@ func StartChrome(opts Options) (*Chrome, error) {
 		"--use-mock-keychain",
 		"--password-store=basic",
 		"--force-device-scale-factor=1",
+		"--disable-backgrounding-occluded-windows",
+		"--disable-renderer-backgrounding",
+		"--disable-background-timer-throttling",
 		"--hide-scrollbars",
 		fmt.Sprintf("--window-size=%d,%d", width, height),
 	}
@@ -238,6 +246,24 @@ func (c *Chrome) attach(width, height int) error {
 	}
 
 	c.window = window.WindowID
+
+	return c.measureFrame(width, height)
+}
+
+// measureFrame finds the window's frame (Chrome.frame) by giving the
+// window width by height and seeing what the page gets, then gives the
+// page that size.
+func (c *Chrome) measureFrame(width, height int) error {
+	if err := c.setBounds(width, height); err != nil {
+		return err
+	}
+
+	inner, err := c.settledSize(width, height)
+	if err != nil {
+		return err
+	}
+
+	c.frame = [2]int{width - inner[0], height - inner[1]}
 
 	return c.Resize(width, height)
 }
@@ -529,7 +555,6 @@ func (c *Chrome) dispatch(kind string, k keyEvent, mods int) error {
 		"key":                   k.key,
 		"code":                  k.code,
 		"windowsVirtualKeyCode": k.vk,
-		"nativeVirtualKeyCode":  k.vk,
 		"modifiers":             mods,
 		"location":              k.location,
 		"isKeypad":              k.location == locationKeypad,
@@ -550,20 +575,28 @@ func (c *Chrome) Paste(text string) error {
 
 // Resize sets the page's inside size through the window's bounds, as a
 // person's resize does: the page sees a resize event, and its
-// innerWidth and innerHeight follow. Headless, a window has no frame and
-// its bounds are its inside; a visible one's frame is measured and
-// added.
+// innerWidth and innerHeight follow. The window is the page's size and
+// its frame, in one step, so the page sees no size between; should the
+// page not be the size asked for (the frame changed), the frame is
+// measured again and the window set once more.
 func (c *Chrome) Resize(width, height int) error {
-	if err := c.setBounds(width, height); err != nil {
+	if err := c.setBounds(width+c.frame[0], height+c.frame[1]); err != nil {
 		return err
 	}
 
 	inner, err := c.settledSize(width, height)
-	if err != nil || inner == [2]int{width, height} {
+	if err != nil {
 		return err
 	}
 
-	if err := c.setBounds(2*width-inner[0], 2*height-inner[1]); err != nil {
+	if inner == [2]int{width, height} {
+		return c.nextFrames()
+	}
+
+	c.frame[0] += width - inner[0]
+	c.frame[1] += height - inner[1]
+
+	if err := c.setBounds(width+c.frame[0], height+c.frame[1]); err != nil {
 		return err
 	}
 
@@ -571,7 +604,17 @@ func (c *Chrome) Resize(width, height int) error {
 		err = fmt.Errorf("the page is %d by %d, not %d by %d", inner[0], inner[1], width, height)
 	}
 
-	return err
+	if err != nil {
+		return err
+	}
+
+	return c.nextFrames()
+}
+
+// nextFrames waits for the page's next two frames: a browser fires the
+// resize event as it draws the next one.
+func (c *Chrome) nextFrames() error {
+	return c.Evaluate("new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(true))))", nil)
 }
 
 // settledSize waits for the page's inside size to be width by height,

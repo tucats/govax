@@ -19,7 +19,7 @@ const testPage = `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>harness</title><link rel="icon" href="data:,"></head>
 <body><input id="field" autofocus>
 <script>
-window.seen = { keys: [], text: "", resizes: 0 };
+window.seen = { keys: [], text: "", resizes: 0, sizes: [] };
 document.addEventListener("keydown", (e) => {
   const mods = (e.ctrlKey ? "C" : "") + (e.shiftKey ? "S" : "") + (e.altKey ? "A" : "") + (e.metaKey ? "M" : "");
   if (e.key === "Control" || e.key === "Shift") return;
@@ -27,7 +27,7 @@ document.addEventListener("keydown", (e) => {
   if (!window.passText) e.preventDefault();
 });
 document.getElementById("field").addEventListener("input", (e) => { window.seen.text = e.target.value; });
-window.addEventListener("resize", () => { window.seen.resizes++; });
+window.addEventListener("resize", () => { window.seen.resizes++; window.seen.sizes.push(innerWidth + "x" + innerHeight); });
 </script></body></html>`
 
 // errorPage has three errors: an exception, a console.error, and an
@@ -67,6 +67,7 @@ type seen struct {
 	Keys    []string
 	Text    string
 	Resizes int
+	Sizes   []string
 }
 
 func readSeen(t *testing.T, b Browser) seen {
@@ -140,6 +141,37 @@ func TestChromeKeys(t *testing.T) {
 		t.Error("BREAK was pressed")
 	}
 
+	// Every named key and every character a US keyboard types, and the
+	// page is still the one in front: no key is a browser command.
+	// (Windows' key codes given as the native ones, which on a Mac are
+	// other keys, made typing SYSTEM hide the page.)
+	for _, name := range vtscreen.KeyNames() {
+		if name != "BREAK" {
+			if err := b.Key(name); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+
+	for c := rune(0x20); c < 0x7f; c++ {
+		if err := b.Type(string(c)); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	var front struct {
+		Visible bool
+		Keys    int
+	}
+
+	if err := b.Evaluate(`({visible: document.visibilityState === "visible", keys: window.seen.keys.length})`, &front); err != nil {
+		t.Fatal(err)
+	}
+
+	if !front.Visible || front.Keys < len(vtscreen.KeyNames())+95 {
+		t.Errorf("after every key the page is %+v", front)
+	}
+
 	if err := b.Key("NOSUCHKEY"); err == nil {
 		t.Error("NOSUCHKEY was pressed")
 	}
@@ -205,8 +237,17 @@ func TestChromeResize(t *testing.T) {
 		t.Errorf("after the resize the page is %v", s)
 	}
 
+	// The page saw the new size, and no other on the way.
 	if s := readSeen(t, b); s.Resizes == 0 {
 		t.Error("the page saw no resize event")
+	} else {
+		for _, size := range s.Sizes {
+			if size != "640x480" {
+				t.Errorf("the page saw the sizes %v", s.Sizes)
+
+				break
+			}
+		}
 	}
 
 	shot, err := b.Screenshot()

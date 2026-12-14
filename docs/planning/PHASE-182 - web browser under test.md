@@ -199,6 +199,7 @@ icon is a CSP violation, so the page names an icon file of its own.
    (done 2026-12-14)
 5. **The look command** (`tools/look`): a govax for it, a script of
    keys and waits, numbered screenshots and pictures in a directory.
+   (done 2026-12-14)
 6. **Safari's driver** over WebDriver (`safari.go`), behind the same
    interface, `GOVAX_BROWSER=safari`; `TestOnlyImporter`'s allowance
    and the test that govax doesn't import the harness.
@@ -213,7 +214,7 @@ icon is a CSP violation, so the page names an icon file of its own.
 
 ## Where things stand
 
-Subtasks 1 to 4 done; 5 to 8 to go.
+Subtasks 1 to 5 done; 6 to 8 to go.
 
 ## Progress log
 
@@ -275,3 +276,34 @@ Subtasks 1 to 4 done; 5 to 8 to go.
   keys and the DA answer reaching the host, `received`, a resize.
   Looked at in a screenshot: the text, the special graphics' box, and
   the cursor as meant.
+- Subtask 5, the look command: `go run ./tools/look [options]
+  [SCRIPT]`. It builds govax (or takes `-govax`), makes a fresh system
+  with `HOME` a scratch directory, and gives SYSTEM a random password
+  with AUTHORIZE's `/PASSWORD/NOPWDEXPIRED`; the survey's plan, the
+  console on a pipe, met two refusals, so the system is made by a
+  single-user run over a pipe (the console takes its commands there),
+  then started `--webserver 127.0.0.1:PORT --headless` (a multiuser
+  console must be a terminal; `--webserver` takes no port 0, which for
+  `--multiuser` means no listener, so the command finds a free port).
+  SIGTERM shuts it down. The script: LOGIN, TYPE, KEY, DCL, WAIT,
+  PAUSE, SIZE, SHOT, LOGOUT; each SHOT leaves `NN-name.png` and
+  `NN-name.txt`, and `session.txt` has govax's log, the bytes the page
+  received, and its errors. `-out`, `-width`, `-height`, `-visible`,
+  `-keep`. A test of the script's parser. Run here with the default
+  script and one with SIZE, Ctrl/U, and LOGOUT; the screenshots looked
+  at, as a person would see them.
+- Two of the harness's mistakes, found by the look command and fixed
+  here, each with a test in `TestChromeKeys` or `TestChromeResize`:
+  (1) the key events gave Windows' virtual key codes as
+  `nativeVirtualKeyCode`, which on a Mac are other keys' codes: typing
+  SYSTEM hid the page (some key was a browser command), and a hidden
+  page draws no frames, so a screenshot waited for ever. The field is
+  left out, and the test types every named key and character and
+  checks the page is still in front. Chrome's flags that stop it
+  backgrounding a page it takes to be covered are added too. (2) Even a
+  headless Chrome's window bounds include 87 pixels of browser bar, so
+  the first `Resize`, setting the bounds and then correcting, showed the
+  page a size between, which the page sent govax (SHOW TERMINAL said
+  page 17 on a 22-row screen). The frame is measured at the start and
+  the window set in one step; `Resize` waits two frames, so the page's
+  `resize` event has come; the test checks the page saw no other size.
