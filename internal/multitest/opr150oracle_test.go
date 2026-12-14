@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/multitest"
+	"github.com/tucats/govax/internal/termscript"
 	"github.com/tucats/govax/internal/testproc"
 	"github.com/tucats/govax/internal/uaf"
 )
@@ -135,32 +136,21 @@ func oracleWaitOr(t *testing.T, path, line, rest string) oracleStep {
 	return oracleStep{op: "WAITOR", text: text, keys: keys}
 }
 
-// oracleLog reads a probe's log: each case's pieces, one for each SEND,
-// in order. A case run more than once is its last run's.
+// oracleLog reads a probe's record (termscript.ReadRecord: a ttprobe log
+// or a capture): each case's pieces, one for each SEND (or statement
+// that types keys), in order. A case run more than once is its last
+// run's.
 func oracleLog(t *testing.T, path string) map[string][]string {
 	t.Helper()
 
-	raw, err := os.ReadFile(path)
+	rec, err := termscript.ReadRecord(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	cases := map[string][]string{}
-
-	var id string
-
-	for _, part := range bytes.Split(raw, []byte("\n#### "))[1:] {
-		marker, data, _ := bytes.Cut(part, []byte("\n"))
-
-		switch {
-		case bytes.HasPrefix(marker, []byte("CASE ")):
-			id = strings.Fields(string(marker))[1]
-			cases[id] = nil
-		case bytes.HasPrefix(marker, []byte("SEND ")) && id != "":
-			cases[id] = append(cases[id], string(data))
-		case bytes.HasPrefix(marker, []byte("END")):
-			id = ""
-		}
+	for _, c := range rec.Cases {
+		cases[c.ID] = c.Outputs()
 	}
 
 	return cases

@@ -344,7 +344,7 @@ KEYS`.
    fetched files, the summary, messages); multitest's `RunProbe` for
    oracles; tests (done 2026-12-13).
 8. **Records as cases**: `ReadRecord`, the oracles moved onto it, and
-   `tools/ttconvert` with tt143's test on it.
+   `tools/ttconvert` with tt143's test on it (done 2026-12-13).
 9. **msg157 with FOR**: the cases rewritten, held to the old script's
    keys.
 10. **The milestone**: exit175 in the script language with its
@@ -698,10 +698,63 @@ KEYS`.
     `probes.dsk`; a run's probes after an operator's stop don't run;
     a probe whose files didn't all come back counts as failed though
     its scripts passed.
+- **Subtask 8, records as cases (done).**
+  - **`termscript.ReadRecord`** (`record.go`; `ParseRecord` for text): a
+    ttprobe log (it holds a `\n#### ` marker) or a capture as a
+    `Record`, its cases in order, each with its id, title, `Lead` (what
+    came before its first keys), and pieces: `Keys` (a log's SEND's,
+    decoded from Python's repr; a capture's TYPE or SEND, a TYPE with
+    its Return; "" for KEY and TYPE FILE, which a capture doesn't spell
+    out), `Sent` (the marker or the statement), `Output` (up to the next
+    marker, or the next statement that types keys, or the case's end),
+    and a log's `TimedOut` and `Late` (what followed a TIMEOUT marker,
+    which the old readers dropped). A case run twice is its last run in
+    the place of its first; after END, STOPPED, or SKIP the bytes are
+    no case's; a capture's cases run from `# n CASE id "title"` to `# n
+    END CASE id outcome`. `Bytes` and `Outputs` for the readers.
+  - **Readers moved onto it**: multitest's `oracleLog` (the opr150,
+    tt143, mu151, pwd153, run174, lbr155, shr155, and msg157 oracles),
+    console's `readProbeLog` (rtl175, exit175: each step's command is now
+    the keys decoded, not the repr's text, and a SEND in double quotes is
+    no longer skipped), corevms's probe143 `loadProbe` (its own
+    `pythonString` gone), and tt143's comparison (the log and the
+    capture both). Every oracle passes as before, and so each reads a
+    capture as well as a log, which subtask 10's exit175 needs. Left
+    with their own readers, since they search the text by their own
+    rules rather than only split it into cases: anldisk's (a SEND found
+    by its quoted text, and V0E's dump read across the MK typed ahead),
+    dclcmd's SHOW TERMINAL one, symbiont's (a form feed before a
+    marker), and the DCL-procedure logs (`#### CASE id:`, written by
+    WRITE SYS$OUTPUT: sel139, vol148, showusers, what159).
+  - **`termscript.ConvertTTProbe`** (`ttconvert.go`) and
+    **`tools/ttconvert`**, its command (`-o`, `-until`, `-gap`;
+    tools/README.md): each ttprobe CASE a CASE block (its title quoted);
+    SEND to TYPE (printable text and a Return), KEY (one key with a
+    name: RETURN, TAB, ESCAPE, DELETE, CTRL/A to CTRL/Z), or SEND in the
+    notation; WAIT to WAIT, its TIMEOUT unless 20 (`SET TIMEOUT 20` at
+    the top); WAITRE to WAIT MATCH; SENDF's `{n}` to `<$n>`; WAITOR to a
+    `WAIT FIRST TIMEOUT secs` whose `WHEN TIMEOUT` types the keys and
+    waits again (WAIT … ELSE runs a single statement, and WAITOR's other
+    branch is two: the decision's "WAIT … ELSE" became WAIT FIRST);
+    SLEEP stays; NEEDS leaves its case out with a comment (`ctrl-e`
+    said as "Ctrl/E, simh's stop key"); `#` comments kept as `!`, the
+    source's opening block apart. ttprobe's pacing: `SET KEYDELAY 50`,
+    and a SLEEP of the gap after each send, so a WAIT after it sees
+    what ttprobe's did. `ConvertOptions.Quiet` keeps tt143's D02 rule.
+    exit175, opr150, msg157, dq164, and tt143 convert and pass `govax
+    script --check` (opr150 with three warnings, lines wider than the
+    screen, as its probe typed them).
+  - **tt143**: its test converts through ConvertTTProbe (header, D02's
+    quiet wait, until I00); `testdata/script165/tt143.script` is
+    rewritten in CASE blocks (its README says so; a capture made from
+    the old NOTE form no longer splits into cases).
+  - Tests: termscript's `TestConvertTTProbe` (each form, NEEDS, Until,
+    errors), `TestRecordLog`, `TestRecordCapture`, and tt143's
+    `TestTT143Script` and `TestTT143CompareSelf` on the new forms.
 
 ## Where things stand
 
-- Next: subtask 8, records as cases (`ReadRecord`, `tools/ttconvert`).
+- Next: subtask 9, msg157 with FOR.
 - A case for a later probe: what VMS's CREATE makes of a form feed
   (Ctrl/L) typed into its read (subtask 6's limit).
 - Seen in the first dry run, not yet asked of VMS: at govax, `SET

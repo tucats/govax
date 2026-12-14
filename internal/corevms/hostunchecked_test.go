@@ -169,6 +169,7 @@ var hostAccessReasons = map[string]string{
 	"multitest/script.go:System.RunScriptFile": "test support: a script in testdata, read as --script reads one",
 	"multitest/probe.go:System.RunProbeWith":   "test support: a probe file in testdata or a TempDir, read as govax probe reads one, and its fetched files looked for",
 	"termscript/receive.go:Session.receiveOne": "a probe's RECEIVE FILE: a fetched file written where the probe file says, as govax probe's operator asked",
+	"termscript/record.go:ReadRecord":          "a probe's record, a ttprobe log or a capture, read by a Go test or a developer's tool, never by a VAX program",
 	"jobqueue/file.go:Load":                    "the queue database, vax.queue.file",
 	"jobqueue/file.go:LockManager":             "the queue manager's lock beside the queue database",
 	"uaf/file.go:Load":                         "the authorization file, vax.authorization.file",

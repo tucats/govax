@@ -5,11 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"strconv"
 	"strings"
 	"testing"
 
 	iodev "github.com/tucats/govax/internal/io"
+	"github.com/tucats/govax/internal/termscript"
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
@@ -41,88 +41,30 @@ type probeSend struct {
 	got  []byte
 }
 
-// loadProbe is the log's cases, by id: each the runs of keys typed in it.
-// A case run twice (the program's cases, in both runs) is its last run.
+// loadProbe is the log's cases, by id (termscript.ReadRecord): each the
+// runs of keys typed in it, the first a run of no keys holding what came
+// before its first keys. A case run twice (the program's cases, in both
+// runs) is its last run.
 func loadProbe(t *testing.T) map[string][]probeSend {
 	t.Helper()
 
-	raw, err := os.ReadFile(probeLog)
+	rec, err := termscript.ReadRecord(probeLog)
 	if err != nil {
 		t.Fatalf("the probe's log: %v", err)
 	}
 
 	cases := map[string][]probeSend{}
 
-	var cur string
-
-	for _, part := range bytes.Split(raw, []byte("\n#### "))[1:] {
-		nl := bytes.IndexByte(part, '\n')
-		if nl < 0 {
-			nl = len(part)
+	for _, c := range rec.Cases {
+		sends := []probeSend{{got: c.Lead}}
+		for _, p := range c.Pieces {
+			sends = append(sends, probeSend{keys: p.Keys, got: p.Output})
 		}
 
-		marker, data := string(part[:nl]), part[min(nl+1, len(part)):]
-
-		switch {
-		case strings.HasPrefix(marker, "CASE "):
-			// What came before the case's first keys, as a run of no keys.
-			cur = strings.Fields(marker)[1]
-			cases[cur] = []probeSend{{got: data}}
-		case strings.HasPrefix(marker, "SEND "):
-			keys, err := pythonString(strings.TrimPrefix(marker, "SEND "))
-			if err != nil {
-				t.Fatalf("SEND in %s: %v", cur, err)
-			}
-
-			cases[cur] = append(cases[cur], probeSend{keys: keys, got: data})
-		}
+		cases[c.ID] = sends
 	}
 
 	return cases
-}
-
-// pythonString is the string a Python repr() of a str writes: in single
-// or double quotes, with \\, \', \", \n, \r, \t, and \xHH escapes.
-func pythonString(s string) (string, error) {
-	if len(s) < 2 || s[0] != s[len(s)-1] || (s[0] != '\'' && s[0] != '"') {
-		return "", fmt.Errorf("not a quoted string: %s", s)
-	}
-
-	s = s[1 : len(s)-1]
-
-	var b strings.Builder
-
-	for i := 0; i < len(s); i++ {
-		if s[i] != '\\' || i+1 == len(s) {
-			b.WriteByte(s[i])
-
-			continue
-		}
-
-		i++
-
-		switch s[i] {
-		case 'n':
-			b.WriteByte('\n')
-		case 'r':
-			b.WriteByte('\r')
-		case 't':
-			b.WriteByte('\t')
-		case 'x':
-			v, err := strconv.ParseUint(s[i+1:i+3], 16, 8)
-			if err != nil {
-				return "", err
-			}
-
-			b.WriteByte(byte(v))
-
-			i += 2
-		default:
-			b.WriteByte(s[i])
-		}
-	}
-
-	return b.String(), nil
 }
 
 // probeCanon brings echo to the comparison's convention (this file's

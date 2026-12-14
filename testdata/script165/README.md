@@ -135,11 +135,13 @@ Phase 143's terminal probe (`testdata/tt143`), its DCL cases S00 to H02,
 in the terminal scripts' grammar, for `govax script --command` against
 simh's VAX. termscript's `TestTT143Script` writes it from
 `testdata/tt143/tt143.script` (`GOVAX_TT143_UPDATE=1`) and fails when it
-is out of date: each CASE becomes a NOTE, each SEND and WAIT the same
-keys and text in the key notation, with the probe's pacing (`SET
-KEYDELAY 50`, `SET TIMEOUT 20`). A06 is left out (it types Ctrl/E,
-simh's stop key), and so are TTQIO's cases R01 to R20 (ttprobe's WAITOR
-has no form here). An INTERACT at the top lets the person running it
+is out of date. Since Phase 178 the conversion is tools/ttconvert's
+(termscript's `ConvertTTProbe`): each ttprobe CASE a CASE block, each
+SEND a TYPE, KEY, or SEND of the same keys, each WAIT the same text in
+the key notation, with the probe's pacing (`SET KEYDELAY 50`, `SET
+TIMEOUT 20`, a SLEEP 0.05 after each send). A06 is left out (it types
+Ctrl/E, simh's stop key), and so are TTQIO's cases, I00 on (they need
+the TTQIO program). An INTERACT at the top lets the person running it
 boot VMS and log in, as ttprobe left that to them before Ctrl/\.
 
 The script's opening comment says how to run it. `TestTT143Compare`
@@ -147,4 +149,6 @@ The script's opening comment says how to run it. `TestTT143Compare`
 `vax/tt143.raw`, case by case, with line ends and fill brought to one
 form; E01 (Ctrl/T's status line) and G01 and G02 (a subprocess's write)
 depend on the moment and are only reported. `TestTT143CompareSelf`
-checks that comparison's splitting and decoding against the log itself.
+checks that comparison's reading (termscript's `ReadRecord`, the log's
+cases and the capture's) against the log itself. A capture made before
+Phase 178, whose cases were NOTEs, has no CASE notes for it to read.

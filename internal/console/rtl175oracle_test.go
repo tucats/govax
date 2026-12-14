@@ -13,6 +13,7 @@ import (
 	"github.com/tucats/govax/internal/dbgsym"
 	"github.com/tucats/govax/internal/rtlimage"
 	"github.com/tucats/govax/internal/sysvol"
+	"github.com/tucats/govax/internal/termscript"
 	"github.com/tucats/govax/internal/testproc"
 )
 
@@ -272,36 +273,36 @@ func readRTL175Log(t *testing.T) map[string][]rtl175Step {
 	return readProbeLog(t, filepath.Join(rtl175Dir, "vax", "rtl175.raw"))
 }
 
-// readProbeLog reads a log testdata/tt143/ttprobe.py wrote: each case's
-// steps, by case ID, each step a command it sent and what came back.
+// readProbeLog reads a probe's record (a ttprobe log, or a capture) as
+// each case's steps: the command each piece's keys typed (a capture's
+// KEY, which spells out no keys, is left out) and the lines VMS wrote
+// back, without the command's echo, CRs, NULs, and the character set and
+// keypad sequences.
 func readProbeLog(t *testing.T, path string) map[string][]rtl175Step {
 	t.Helper()
 
-	data, err := os.ReadFile(path)
+	rec, err := termscript.ReadRecord(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	text := strings.NewReplacer("\r", "", "\x00", "", "\x1b)0", "", "\x1b=", "").Replace(string(data))
+	clean := strings.NewReplacer("\r", "", "\x00", "", "\x1b)0", "", "\x1b=", "")
 	steps := map[string][]rtl175Step{}
-	id := ""
 
-	for _, block := range strings.Split(text, "\n#### ")[1:] {
-		header, body, _ := strings.Cut(block, "\n")
+	for _, c := range rec.Cases {
+		for _, p := range c.Pieces {
+			if p.Keys == "" {
+				continue
+			}
 
-		switch {
-		case strings.HasPrefix(header, "CASE "):
-			id = strings.Fields(header)[1]
-
-		case strings.HasPrefix(header, "SEND '"):
-			command := strings.TrimSuffix(strings.TrimPrefix(header, "SEND '"), `\r'`)
-			lines := splitOutput(body)
+			command := strings.TrimSuffix(p.Keys, "\r")
+			lines := splitOutput(clean.Replace(string(p.Output)))
 
 			if len(lines) > 0 && lines[0] == command {
 				lines = lines[1:] // the echo
 			}
 
-			steps[id] = append(steps[id], rtl175Step{command: command, out: lines})
+			steps[c.ID] = append(steps[c.ID], rtl175Step{command: command, out: lines})
 		}
 	}
 

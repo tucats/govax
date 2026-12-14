@@ -61,6 +61,25 @@ lines, paced by the output queue (Ctrl/S, Ctrl/Q, Ctrl/O act on them);
 `WAIT n` sleeps, for typing ahead; `EXIT` or Ctrl/Z on an empty line
 leaves. Its `main.go` has the details.
 
+## ttconvert
+
+`tools/ttconvert` turns a ttprobe.py script, the form probes were typed at
+VMS in before Phase 178 (`testdata/tt143/ttprobe.py`), into a terminal
+script, the form `govax probe` and `govax script` run
+(`docs/planning/PHASE-178 - running probes.md`, Decision 6):
+
+    go run ./tools/ttconvert [-o FILE] [-until ID] [-gap SECONDS] SCRIPT
+
+Each ttprobe CASE becomes a CASE block; SEND becomes TYPE (text and a
+Return), KEY (one key), or SEND; WAIT, WAITRE, SENDF, WAITOR, and SLEEP
+their counterparts (`WAIT ... TIMEOUT`, `WAIT MATCH`, `<$1>`, a `WAIT
+FIRST`, `SLEEP`). A case that NEEDS a key is left out, with a comment.
+`-gap` is the SLEEP after each send, ttprobe's own `--gap` (0.05 seconds;
+0 for none); `-until` stops before the case it names. The result is a
+start: give it the LOGIN, SETUP, and RECOVER a probe needs, then `govax
+script --check` it. The conversion is termscript's `ConvertTTProbe`, which
+tt143's test uses too.
+
 ## testtimes
 
 `tools/testtimes` reads the output of `go test -json` and lists the tests
