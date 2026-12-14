@@ -235,17 +235,38 @@ func runHostScript(params []string, hostOut io.Writer) error {
 
 	r.host = host
 
-	// An interrupt, a termination, or a hang-up is the operator's stop:
-	// the first ends the script, and its CLEANUP and the connection's
-	// DISCONNECT run, which leave the program as it should be left (a
-	// simh VAX shut down, its disks closed); a second stops them too and
-	// hangs the program up. A second that comes within sameSignal of the
-	// first is the same one delivered twice, as a wrapper that forwards a
-	// signal to its process group delivers it.
+	defer r.catchStops()()
+
+	r.startWith(host)
+
+	return r.finish()
+}
+
+// runGovaxConnection runs the script through a connection by TRANSPORT
+// GOVAX: --script's run, the connection loaded with the script, the
+// subcommand's capture and cases its, its messages to hostOut.
+func runGovaxConnection(name string, cf *termscript.ConnectionFile, hostOut io.Writer) error {
+	saved := scriptOptions
+
+	defer func() { scriptOptions = saved }()
+
+	scriptOptions.file, scriptOptions.output = name, hostScriptOptions.output
+	scriptOptions.choice, scriptOptions.connection = hostScriptOptions.choice, cf
+
+	return run(loadConfigPaths(paths), instructionLimit, timeLimit, hostOut, nil, nil)
+}
+
+// catchStops makes an interrupt, a termination, or a hang-up the
+// operator's stop while a host program runs, and returns the function
+// that stops catching them. The first ends the script, and its CLEANUP
+// and the connection's DISCONNECT run, which leave the program as it
+// should be left (a simh VAX shut down, its disks closed); a second
+// stops them too and hangs the program up. A second that comes within
+// sameSignal of the first is the same one delivered twice, as a wrapper
+// that forwards a signal to its process group delivers it.
+func (r *scriptRun) catchStops() func() {
 	signals := make(chan os.Signal, 2)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
-
-	defer signal.Stop(signals)
 
 	go func() {
 		var first time.Time
@@ -267,21 +288,5 @@ func runHostScript(params []string, hostOut io.Writer) error {
 		}
 	}()
 
-	r.startWith(host)
-
-	return r.finish()
-}
-
-// runGovaxConnection runs the script through a connection by TRANSPORT
-// GOVAX: --script's run, the connection loaded with the script, the
-// subcommand's capture and cases its, its messages to hostOut.
-func runGovaxConnection(name string, cf *termscript.ConnectionFile, hostOut io.Writer) error {
-	saved := scriptOptions
-
-	defer func() { scriptOptions = saved }()
-
-	scriptOptions.file, scriptOptions.output = name, hostScriptOptions.output
-	scriptOptions.choice, scriptOptions.connection = hostScriptOptions.choice, cf
-
-	return run(loadConfigPaths(paths), instructionLimit, timeLimit, hostOut, nil, nil)
+	return func() { signal.Stop(signals) }
 }

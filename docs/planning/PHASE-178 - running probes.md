@@ -342,7 +342,7 @@ KEYS`.
 7. **`govax probe`**: the run (the passwords once, each probe's
    session, `--keep-connected`, `--case` and `--from`, captures and
    fetched files, the summary, messages); multitest's `RunProbe` for
-   oracles; tests.
+   oracles; tests (done 2026-12-13).
 8. **Records as cases**: `ReadRecord`, the oracles moved onto it, and
    `tools/ttconvert` with tt143's test on it.
 9. **msg157 with FOR**: the cases rewritten, held to the old script's
@@ -545,7 +545,8 @@ KEYS`.
     ends doesn't stop the next unless the operator stopped the run or
     the session ended; a script's settings hold for those after it.
     Subtask 7 builds `govax probe`'s run on it. (Its capture's last
-    line still says "script NAME.probe ended"; subtask 7's messages.)
+    line still says "script NAME.probe ended"; subtask 7's messages.
+    *(Done in subtask 7: "probe NAME ended".)*)
   - **`internal/exchange`** (new, over `rms`): `Build` makes the volume
     (`rms.InitializeContainer`, label PROBES, RD53 unless BLOCKS),
     `[NAME]` for each probe and its sent files, both `W:RWED` laid over
@@ -633,10 +634,74 @@ KEYS`.
     tabs, an empty line, and trailing spaces as they were); cmd/govax's
     `TestProbeCheckTyped` (the built-in telnet connection, and a BINARY
     fetch refused).
+- **Subtask 7, `govax probe` (done).**
+  - **Four lists of steps**: a probe's steps are now Mount, In, Out, and
+    Dismount (numbered on from one another, `NAME.probe:1` to `:8` for a
+    container), each starting with the account's LOGIN, which does
+    nothing when the session is logged in as it already. Probe out's
+    putting away is a procedure of its own, probe.inc's new
+    `PROBE_DONE` (SET DEFAULT SYS$LOGIN, PROBE_DIR deassigned), and
+    `EXCHANGE_DISMOUNT` is the DISMOUNT alone; a connection replacing
+    the container's procedures replaces all four. So a shared exchange
+    can be mounted once, before the first probe, and dismounted once,
+    after the last (Decision 4).
+  - **`termscript.ProbeRun`** (`proberun.go`): probes in turn on one
+    session, CONNECT before the first and DISCONNECT after the last, each
+    probe's mount and dismount around it unless `Shared`; `Begin(i)`
+    before each probe's first event, the capture so far written, for the
+    caller to give the rest to the probe's own file; one Result for
+    each probe, its failures, cases, capture, and output since its start,
+    the capture ending with `# probe NAME ended, N failures` and its
+    cases' counts (`ProbeEndText`); the session is finished after the
+    last. A CONNECT that failed, or a run stopped, has each probe after
+    say so in its capture. `LoadedProbe.Run` is a ProbeRun of one.
+  - **`LoadedProbe.Select`**: `--case` and `--from` over a probe's
+    cases, every script's in order (a range may cross from one script
+    into the next); `Script.Select`'s work is `selectIn`, its errors
+    naming "the probe's scripts". `Probe.Fetched(dir)`: the files a typed
+    exchange's RECEIVE FILE left (multitest's code, moved).
+  - **The command** (`cmd/govax/proberun.go`): every probe loaded first,
+    a probe named twice refused, `--case`/`--from` only for a run of
+    one probe; every account's password asked once (`askAccounts`, split
+    out of `askPasswords`; PROBEPWD when no one can give them); then a
+    session for each probe, or one for the run with `--keep-connected`
+    or through a TRANSPORT GOVAX connection (govax boots once, in this
+    process, through `scriptOptions.prepared`; each probe still mounts
+    its own volume unless `--keep-connected`). A session builds its
+    volumes (`ROOT/exchange/NAME.dsk`, or `probes.dsk` shared), runs the
+    transport through --script's `scriptRun` (now with `runs`, `ended`,
+    `closeCapture`, and `sharedPasswords`; the signal handling is
+    `catchStops`, shared with `govax script`), and, once the transport
+    has ended, copies each probe's fetches off its volume, which is
+    removed when they all came back and kept otherwise (PROBEFETCH, the
+    reason on a REASON line). Each probe is reported: PROBEFETCHED with
+    the count of files, PROBEEND with SCRIPTCASES; a run of several
+    ends with PROBESRUN; the status is 1 unless every probe passed and
+    brought its files back. The operator's stop ends the run: the
+    probes not reached are named. Captures (`probeCaptures`) are each
+    probe's own, their directories made.
+  - **Messages**: PROBEEND, PROBEFETCHED, PROBEFETCH, PROBESEL,
+    PROBESRUN, PROBEPWD (Decision 9). exchange's reasons name a file as
+    `[NAME]FILE` without its private device, and a file not there as
+    "isn't on the exchange volume".
+  - Tests: termscript's `TestProbeRunSeveral` (two probes, own and
+    shared exchange, Begin, each Result's capture and cases),
+    `TestProbeSelect`; cmd/govax's `TestProbeRunHost` (a shell program
+    on a pseudo-terminal answering as DCL: one probe, its volume
+    removed, its capture; two with `--keep-connected`, one mount, a
+    failed fetch keeping the shared volume, PROBESRUN) and
+    `TestProbeRunGovax` (the govax connection: a file sent, copied,
+    fetched; two probes in one boot, two mounts or, kept connected,
+    one); `TestProbeCheckErrors` gained PROBEPWD, `--case` over two
+    probes, and a probe named twice.
+  - Unconfirmed (govax's choices): the shared volume is
+    `probes.dsk`; a run's probes after an operator's stop don't run;
+    a probe whose files didn't all come back counts as failed though
+    its scripts passed.
 
 ## Where things stand
 
-- Next: subtask 7, `govax probe`.
+- Next: subtask 8, records as cases (`ReadRecord`, `tools/ttconvert`).
 - A case for a later probe: what VMS's CREATE makes of a form feed
   (Ctrl/L) typed into its read (subtask 6's limit).
 - Seen in the first dry run, not yet asked of VMS: at govax, `SET

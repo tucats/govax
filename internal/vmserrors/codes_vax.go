@@ -220,6 +220,12 @@ const (
 	// Decision 9).
 	vaxProbeSyntax
 	vaxProbeChecked
+	vaxProbeEnd
+	vaxProbeFetched
+	vaxProbeFetch
+	vaxProbeSel
+	vaxProbesRun
+	vaxProbePwd
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -517,9 +523,22 @@ const (
 	// 9): GOVAX_PROBESYNTAX is a mistake in a NAME.probe file, which
 	// stops the run before anything starts, its reason on a
 	// -GOVAX-I-REASON line (one in a probe's script is SCRIPTSYNTAX);
-	// GOVAX_PROBECHECKED the end of `govax probe --check`.
+	// GOVAX_PROBECHECKED the end of `govax probe --check`. A run's:
+	// GOVAX_PROBEEND a probe's end, as SCRIPTEND is a script's (its cases'
+	// counts on a SCRIPTCASES line after it); GOVAX_PROBEFETCHED the files
+	// it brought back; GOVAX_PROBEFETCH a container's files that couldn't
+	// be, the volume kept, its reason on a REASON line; GOVAX_PROBESEL
+	// --case or --from refused; GOVAX_PROBESRUN the counts of a run of
+	// several probes; GOVAX_PROBEPWD a run refused without its
+	// passwords, as SCRIPTPWD is a script's.
 	GOVAX_PROBESYNTAX  = GOVAXFacility<<FacilityPosition | vaxProbeSyntax<<MessagePosition | StatusSevere
 	GOVAX_PROBECHECKED = GOVAXFacility<<FacilityPosition | vaxProbeChecked<<MessagePosition | StatusInfo
+	GOVAX_PROBEEND     = GOVAXFacility<<FacilityPosition | vaxProbeEnd<<MessagePosition | StatusInfo
+	GOVAX_PROBEFETCHED = GOVAXFacility<<FacilityPosition | vaxProbeFetched<<MessagePosition | StatusInfo
+	GOVAX_PROBEFETCH   = GOVAXFacility<<FacilityPosition | vaxProbeFetch<<MessagePosition | StatusError
+	GOVAX_PROBESEL     = GOVAXFacility<<FacilityPosition | vaxProbeSel<<MessagePosition | StatusSevere
+	GOVAX_PROBESRUN    = GOVAXFacility<<FacilityPosition | vaxProbesRun<<MessagePosition | StatusInfo
+	GOVAX_PROBEPWD     = GOVAXFacility<<FacilityPosition | vaxProbePwd<<MessagePosition | StatusSevere
 
 	// A profile's root directory (docs/planning/PHASE-173 - profile
 	// roots.md): GOVAX_ROOT is a root govax has just made; GOVAX_ROOTFAIL
@@ -686,6 +705,12 @@ func init() {
 	DefineMessage(GOVAX_SCRIPTREQ, GOVAXFacility, "SCRIPTREQ", "script !S's requirement at line !UL can't be met")
 	DefineMessage(GOVAX_PROBESYNTAX, GOVAXFacility, "PROBESYNTAX", "syntax error in probe !S at line !UL")
 	DefineMessage(GOVAX_PROBECHECKED, GOVAXFacility, "PROBECHECKED", "probe !S checked, !S, !S, !S")
+	DefineMessage(GOVAX_PROBEEND, GOVAXFacility, "PROBEEND", "probe !S ended, !S")
+	DefineMessage(GOVAX_PROBEFETCHED, GOVAXFacility, "PROBEFETCHED", "probe !S fetched !S")
+	DefineMessage(GOVAX_PROBEFETCH, GOVAXFacility, "PROBEFETCH", "probe !S's files can't all be fetched; the exchange volume !S is kept")
+	DefineMessage(GOVAX_PROBESEL, GOVAXFacility, "PROBESEL", "cases can't be chosen from probe !S")
+	DefineMessage(GOVAX_PROBESRUN, GOVAXFacility, "PROBESRUN", "!S run: !S passed, !S failed")
+	DefineMessage(GOVAX_PROBEPWD, GOVAXFacility, "PROBEPWD", "probe !S can't be run without its passwords")
 	DefineMessage(GOVAX_ROOT, GOVAXFacility, "ROOT", "host root directory is !S")
 	DefineMessage(GOVAX_ROOTFAIL, GOVAXFacility, "ROOTFAIL", "host root directory !S can't be made")
 	DefineMessage(GOVAX_ROOTMOVED, GOVAXFacility, "ROOTMOVED", "moved !S from !S")

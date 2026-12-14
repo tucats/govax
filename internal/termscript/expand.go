@@ -288,18 +288,20 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 		conn.c.Connect, err = x.expandConnection(conn.c, conn.connect)
 	}
 
-	var probeIn, probeOut []*Statement
+	// A probe's steps (probe.go): its mount and probe in before the
+	// script, probe out and its dismount after.
+	var steps [probeLists][]*Statement
 
-	if err == nil && opts.probe != nil {
-		probeIn, err = x.expandProbe(opts.probe, opts.probe.in)
+	for i := probeMount; i <= probeIn && err == nil && opts.probe != nil; i++ {
+		steps[i], err = x.expandProbe(opts.probe, opts.probe.lists[i])
 	}
 
 	if err == nil {
 		err = x.expandLines(top, nil, nil)
 	}
 
-	if err == nil && opts.probe != nil {
-		probeOut, err = x.expandProbe(opts.probe, opts.probe.out)
+	for i := probeOut; i <= probeDismount && err == nil && opts.probe != nil; i++ {
+		steps[i], err = x.expandProbe(opts.probe, opts.probe.lists[i])
 	}
 
 	if err == nil && conn != nil {
@@ -328,15 +330,16 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 
 	sc := &Script{Name: name, Statements: x.out, cases: x.cases, setup: x.setup, recover: x.recover,
 		cleanup: x.cleanup, warnings: x.lint(name), procedures: x.procedureList(),
-		probeIn: probeIn, probeOut: probeOut}
+		probeSteps: steps}
 
 	sc.loggedIn, _ = x.loggedInAs()
 
 	if conn != nil {
 		sc.Connection = conn.c
-		sc.passwords = passwordAccounts(conn.c.Connect, probeIn, x.out, probeOut, conn.c.Disconnect)
+		sc.passwords = passwordAccounts(conn.c.Connect, steps[probeMount], steps[probeIn], x.out,
+			steps[probeOut], steps[probeDismount], conn.c.Disconnect)
 	} else {
-		sc.passwords = passwordAccounts(probeIn, x.out, probeOut)
+		sc.passwords = passwordAccounts(steps[probeMount], steps[probeIn], x.out, steps[probeOut], steps[probeDismount])
 	}
 
 	return sc, nil

@@ -149,7 +149,7 @@ func Collect(path, name string, fetches []Fetch) ([]string, error) {
 		}
 
 		if _, err := s.Copy(from, false, to, true, rms.CopyOptions{Binary: binary, Quiet: true}); err != nil {
-			errs = append(errs, fmt.Errorf("%s can't be fetched: %w", from, err))
+			errs = append(errs, fmt.Errorf("%s can't be fetched: %w", onVolume(from), err))
 
 			return
 		}
@@ -158,15 +158,19 @@ func Collect(path, name string, fetches []Fetch) ([]string, error) {
 	}
 
 	for _, f := range fetches {
-		if !strings.ContainsAny(f.VMS, "*%") {
-			copyOut(dir+f.VMS, f.Host, f.Binary)
+		found, err := s.Search(dir + f.VMS)
+
+		switch {
+		case (err != nil || len(found) == 0) && !strings.ContainsAny(f.VMS, "*%"):
+			errs = append(errs, fmt.Errorf("%s isn't on the exchange volume", onVolume(dir+f.VMS)))
 
 			continue
-		}
+		case err != nil || len(found) == 0:
+			errs = append(errs, fmt.Errorf("no file on the exchange volume matches %s", onVolume(dir+f.VMS)))
 
-		found, err := s.Search(dir + f.VMS)
-		if err != nil || len(found) == 0 {
-			errs = append(errs, fmt.Errorf("no file on the exchange volume matches %s%s", dir, f.VMS))
+			continue
+		case !strings.ContainsAny(f.VMS, "*%"):
+			copyOut(dir+f.VMS, f.Host, f.Binary)
 
 			continue
 		}
@@ -178,6 +182,11 @@ func Collect(path, name string, fetches []Fetch) ([]string, error) {
 
 	return written, errors.Join(errs...)
 }
+
+// onVolume is a file's name on the exchange volume as a message shows
+// it: without the device, which is this package's own mount, not the one
+// VMS saw ("[EXIT175]EX175.MAP").
+func onVolume(spec string) string { return strings.TrimPrefix(spec, device+":") }
 
 // hostName is a found file's host name: its NAME.TYPE, without device,
 // directory, or version, in lower case.

@@ -3,6 +3,7 @@ package termscript
 import (
 	"errors"
 	"fmt"
+	"os"
 	"path"
 	"path/filepath"
 	"slices"
@@ -89,6 +90,36 @@ func (p *Probe) NeedsContainer() bool {
 
 // Wildcard says whether a FETCH's VMS name has a wildcard.
 func (f ProbeFetch) Wildcard() bool { return strings.ContainsAny(f.VMS, "*%") }
+
+// Fetched are the host files there now for the probe's fetches by a
+// typed exchange, each FETCH's host path from dir (the probe's directory,
+// or LoadOptions.FetchDir): a name's file, and a wildcard's matches in
+// its directory, which RECEIVE FILE names in lower case (a wildcard's %
+// one character, as Glob's ?).
+func (p *Probe) Fetched(dir string) []string {
+	var found []string
+
+	for _, f := range p.Fetches {
+		host := filepath.FromSlash(f.Host)
+		if !filepath.IsAbs(host) {
+			host = filepath.Join(dir, host)
+		}
+
+		if !f.Wildcard() {
+			if _, err := os.Stat(host); err == nil {
+				found = append(found, host)
+			}
+
+			continue
+		}
+
+		pattern := strings.ReplaceAll(strings.ToLower(f.VMS), "%", "?")
+		matches, _ := filepath.Glob(filepath.Join(host, pattern))
+		found = append(found, matches...)
+	}
+
+	return found
+}
 
 // probeWords are the lines a PROBE block may hold, for its error.
 const probeWords = "SCRIPT, SEND, FETCH, CAPTURE, and ACCOUNT"
@@ -362,13 +393,17 @@ type LoadedProbe struct {
 	// runs before probe in, its DISCONNECT after probe out.
 	Connection *Connection
 
-	// In and Out are the probe's own steps, labelled with the probe
-	// file's name ("exit175.probe:2"): In logs in as the probe's account
-	// and makes the exchange the scripts' default directory, before the
-	// first script; Out logs in as that account again and puts the
-	// exchange away, however the scripts ended. Out is empty when the
-	// run has no exchange.
-	In, Out []*Statement
+	// Mount, In, Out, and Dismount are the probe's own steps, labelled
+	// with the probe file's name ("exit175.probe:2"), each logging in as
+	// the probe's account first. Mount mounts a container exchange; In
+	// makes the probe's directory the scripts' default (and, typed, sends
+	// its files), before the first script; Out (typed, fetching its
+	// files) puts the directory away, however the scripts ended; Dismount
+	// dismounts the container. Mount and Dismount are empty for a typed
+	// exchange, and every list but In for a run with none. A run of
+	// several probes with one exchange (--keep-connected, ProbeRun) runs
+	// the first's Mount and the last's Dismount only.
+	Mount, In, Out, Dismount []*Statement
 
 	passwords []string
 }
@@ -388,6 +423,7 @@ const (
 	exchangeMount    = "EXCHANGE_MOUNT"
 	exchangeDismount = "EXCHANGE_DISMOUNT"
 	probeDirectory   = "PROBE_DIRECTORY"
+	probeDone        = "PROBE_DONE"
 	typedDirectory   = "TYPED_DIRECTORY"
 	typedSend        = "TYPED_SEND"
 	typedDone        = "TYPED_DONE"
@@ -397,7 +433,7 @@ const (
 // defines them: a connection that replaces them replaces all of its
 // exchange's.
 var (
-	containerProcedures = []string{exchangeMount, probeDirectory, exchangeDismount}
+	containerProcedures = []string{exchangeMount, probeDirectory, probeDone, exchangeDismount}
 	typedProcedures     = []string{typedDirectory, typedSend, typedDone}
 )
 
@@ -408,15 +444,24 @@ var (
 // are.
 const stepColumns = 1 << 16
 
-// probeSteps are a probe's steps as text for the expander: probe in and
-// probe out, each as lines of the script language, read as a
-// connection's CONNECT and DISCONNECT are, their labels and Source the
-// probe file's.
+// The probe's lists, in the order they run: probeSteps.lists' and
+// Script.probeSteps' indexes.
+const (
+	probeMount = iota
+	probeIn
+	probeOut
+	probeDismount
+	probeLists // how many there are
+)
+
+// probeSteps are a probe's steps as text for the expander: its lists,
+// each as lines of the script language, read as a connection's CONNECT
+// and DISCONNECT are, their labels and Source the probe file's.
 type probeSteps struct {
-	file    string   // the probe file's name
-	line    int      // its PROBE line, where an error in a step is reported
-	procs   []string // the procedures the steps call, which probe.inc defines
-	in, out []srcLine
+	file  string   // the probe file's name
+	line  int      // its PROBE line, where an error in a step is reported
+	procs []string // the procedures the steps call, which probe.inc defines
+	lists [probeLists][]srcLine
 }
 
 // LoadProbe loads a probe file, then each of its scripts, read by opts'
@@ -482,18 +527,19 @@ func LoadProbe(pf ProbeFile, opts LoadOptions) (*LoadedProbe, error) {
 		return nil, err
 	}
 
-	lp.In, lp.Out = sc.probeIn, sc.probeOut
+	lp.Mount, lp.In = sc.probeSteps[probeMount], sc.probeSteps[probeIn]
+	lp.Out, lp.Dismount = sc.probeSteps[probeOut], sc.probeSteps[probeDismount]
 
-	lists := [][]*Statement{lp.In}
+	lists := [][]*Statement{lp.Mount, lp.In}
 	if c := lp.Connection; c != nil {
-		lists = [][]*Statement{c.Connect, lp.In}
+		lists = [][]*Statement{c.Connect, lp.Mount, lp.In}
 	}
 
 	for _, s := range lp.Scripts {
 		lists = append(lists, s.Statements)
 	}
 
-	lists = append(lists, lp.Out)
+	lists = append(lists, lp.Out, lp.Dismount)
 	if c := lp.Connection; c != nil {
 		lists = append(lists, c.Disconnect)
 	}
@@ -506,12 +552,20 @@ func LoadProbe(pf ProbeFile, opts LoadOptions) (*LoadedProbe, error) {
 // probeText writes a probe's steps for its connection's exchange. A
 // container's:
 //
-//	LOGIN SYSTEM                                         (probe in)
+//	LOGIN SYSTEM                                         (mount)
 //	EXCHANGE_MOUNT "DUA1:" "PROBES" "<$EXCHANGE>"
+//
+//	LOGIN SYSTEM                                         (probe in)
 //	PROBE_DIRECTORY "DUA1:[EXIT175]"
 //
 //	LOGIN SYSTEM                                         (probe out)
+//	PROBE_DONE
+//
+//	LOGIN SYSTEM                                         (dismount)
 //	EXCHANGE_DISMOUNT "DUA1:"
+//
+// A LOGIN of the account the session is logged in as already does
+// nothing, so in a run of one probe only the first types anything.
 //
 // A typed one's, each file sent typed into CREATE in the probe's
 // directory under the account's login directory, and each one fetched
@@ -566,21 +620,23 @@ func probeText(pf ProbeFile, p *Probe, c *Connection, fetchDir string) (*probeSt
 		return nil, fail(line, "a BINARY file travels in a container exchange, and %s's is typed", conn)
 	}
 
-	in := []string{"LOGIN " + p.Account}
+	login := "LOGIN " + p.Account
+	in := []string{login}
 
 	var (
-		out   []string
-		procs []string
+		mount, out, dismount []string
+		procs                []string
 	)
 
 	switch exchange {
 	case ExchangeContainer:
 		dir := c.ExchangeDevice + "[" + strings.ToUpper(p.Name) + "]"
 
-		in = append(in,
-			fmt.Sprintf("%s %s %s \"<$EXCHANGE>\"", exchangeMount, quote(c.ExchangeDevice), quote(ExchangeLabel)),
-			fmt.Sprintf("%s %s", probeDirectory, quote(dir)))
-		out = []string{"LOGIN " + p.Account, fmt.Sprintf("%s %s", exchangeDismount, quote(c.ExchangeDevice))}
+		mount = []string{login,
+			fmt.Sprintf("%s %s %s \"<$EXCHANGE>\"", exchangeMount, quote(c.ExchangeDevice), quote(ExchangeLabel))}
+		in = append(in, fmt.Sprintf("%s %s", probeDirectory, quote(dir)))
+		out = []string{login, probeDone}
+		dismount = []string{login, fmt.Sprintf("%s %s", exchangeDismount, quote(c.ExchangeDevice))}
 		procs = containerProcedures
 
 	case ExchangeTyped:
@@ -593,7 +649,7 @@ func probeText(pf ProbeFile, p *Probe, c *Connection, fetchDir string) (*probeSt
 			in = append(in, fmt.Sprintf("%s %s %s", typedSend, quote(s.VMS), quote(s.Host)))
 		}
 
-		out = []string{"LOGIN " + p.Account}
+		out = []string{login}
 		for _, f := range p.Fetches {
 			host := f.Host
 			if !filepath.IsAbs(host) {
@@ -608,17 +664,19 @@ func probeText(pf ProbeFile, p *Probe, c *Connection, fetchDir string) (*probeSt
 	}
 
 	prefix := path.Base(toSlash(pf.Name)) + ":"
+	steps := &probeSteps{file: pf.Name, line: at, procs: procs}
+	line := 0
 
-	lines := func(text []string) []srcLine {
-		out := make([]srcLine, len(text))
-		for i, t := range text {
-			out[i] = srcLine{file: pf.Name, line: i + 1, text: t, conn: prefix}
+	// The lists are numbered on from one another, so each step's label
+	// is its own.
+	for i, text := range [probeLists][]string{mount, in, out, dismount} {
+		for _, t := range text {
+			line++
+			steps.lists[i] = append(steps.lists[i], srcLine{file: pf.Name, line: line, text: t, conn: prefix})
 		}
-
-		return out
 	}
 
-	return &probeSteps{file: pf.Name, line: at, procs: procs, in: lines(in), out: lines(out)}, nil
+	return steps, nil
 }
 
 // probeLine is the line of a probe file's PROBE.
@@ -703,94 +761,6 @@ func (x *expander) loadProbeInc(ln srcLine, procs []string) error {
 	_, err := x.collect(file, src, true)
 
 	return err
-}
-
-// Run carries out the probe on s, as Script.Run carries out a script,
-// and returns the result: the connection's CONNECT, probe in, each script
-// in turn (its CLEANUP after it), probe out, and the connection's
-// DISCONNECT (Decision 2). The session's cases are every script's, in
-// order.
-//
-// A failure in CONNECT ends the run, as it ends a script's. A failure in
-// probe in means no script runs. A script ends as it would alone, and
-// the next one runs unless the operator stopped the run or the session
-// ended. Probe out runs however the scripts ended, as CLEANUP does, so
-// that what a failed probe made still comes back; like CLEANUP and
-// DISCONNECT it runs under Options.Abort. The settings a script makes
-// (SET KEYDELAY, SET TIMEOUT, ...) hold for the scripts after it, as
-// they would for its own later statements.
-func (lp *LoadedProbe) Run(s *Session) *Result {
-	if s.opts.Name == "" {
-		s.opts.Name = lp.Probe.File
-	}
-
-	bases := make([]int, len(lp.Scripts))
-	s.cases = nil
-
-	for i, sc := range lp.Scripts {
-		bases[i] = len(s.cases)
-
-		for _, sp := range sc.cases {
-			s.cases = append(s.cases, CaseResult{Case: sp.c, Outcome: NotRun})
-		}
-	}
-
-	s.event("probe " + s.opts.Name + " started")
-
-	s.connection = lp.Connection
-
-	started := s.connect()
-	if started {
-		if len(lp.Scripts) > 0 {
-			s.loggedIn = lp.Scripts[0].loggedIn
-		}
-
-		switch {
-		case runList(s, lp.In) == goOn:
-			lp.runScripts(s, bases)
-		case !s.stopped && !s.term.Ended() && s.ctx.Err() == nil:
-			s.event("the probe's steps before its scripts failed, so its scripts don't run")
-		}
-	}
-
-	s.ctx = s.abortContext()
-	s.watches, s.pending, s.tripped = nil, nil, nil
-
-	if started && len(lp.Out) > 0 && !s.term.Ended() && s.ctx.Err() == nil {
-		if runList(s, lp.Out) != goOn && !s.term.Ended() && s.ctx.Err() == nil {
-			s.event("the probe's steps after its scripts failed")
-		}
-
-		s.watches, s.pending, s.tripped = nil, nil, nil
-	}
-
-	s.disconnect()
-
-	return s.Finish()
-}
-
-// runScripts runs a probe's scripts in turn, each followed by its
-// CLEANUP, until the operator stops the run or the session ends.
-func (lp *LoadedProbe) runScripts(s *Session, bases []int) {
-	for i, sc := range lp.Scripts {
-		if s.ctx.Err() != nil || s.term.Ended() {
-			return
-		}
-
-		s.event("script " + sc.Name + " started")
-
-		(&runner{sc: sc, s: s, caseBase: bases[i]}).all()
-
-		// The CLEANUP runs under Options.Abort, as it does at a script's
-		// end, and the next script under the run's own context again.
-		ctx := s.ctx
-		s.ctx = s.abortContext()
-		s.watches, s.pending, s.tripped = nil, nil, nil
-
-		s.cleanup(sc)
-
-		s.ctx = ctx
-	}
 }
 
 // scriptLine is the line of a probe file's SCRIPT that names a script, 1

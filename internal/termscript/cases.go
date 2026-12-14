@@ -227,10 +227,39 @@ type Selection struct {
 // Select chooses which cases Run runs. An id in Cases or From that the
 // script doesn't have is an error, as is a range that runs backwards; the
 // selection is then left as it was.
-func (sc *Script) Select(sel Selection) error {
+func (sc *Script) Select(sel Selection) error { return sc.selectIn(sel, "the script") }
+
+// Select chooses which of a probe's cases run: its scripts' cases, in
+// order, as Script.Select chooses a script's. An id two of its scripts
+// share names the first's.
+func (lp *LoadedProbe) Select(sel Selection) error {
+	all := &Script{}
+	for _, sc := range lp.Scripts {
+		all.cases = append(all.cases, sc.cases...)
+	}
+
+	if err := all.selectIn(sel, "the probe's scripts"); err != nil {
+		return err
+	}
+
+	at := 0
+
+	for _, sc := range lp.Scripts {
+		sc.selected = all.selected[at : at+len(sc.cases)]
+		at += len(sc.cases)
+	}
+
+	return nil
+}
+
+// selectIn is Select, what naming where the cases are for an error's
+// text ("case R09 is not in the script").
+func (sc *Script) selectIn(sel Selection, what string) error {
 	index := map[string]int{}
 	for i, sp := range sc.cases {
-		index[sp.c.ID] = i
+		if _, ok := index[sp.c.ID]; !ok {
+			index[sp.c.ID] = i
+		}
 	}
 
 	find := func(id string) (int, error) {
@@ -241,7 +270,7 @@ func (sc *Script) Select(sel Selection) error {
 
 		i, ok := index[id]
 		if !ok {
-			return 0, fmt.Errorf("case %s is not in the script", id)
+			return 0, fmt.Errorf("case %s is not in %s", id, what)
 		}
 
 		return i, nil
@@ -271,8 +300,8 @@ func (sc *Script) Select(sel Selection) error {
 				}
 
 				if to < from {
-					return fmt.Errorf("the range %s runs backwards: case %s comes before case %s in the script",
-						strings.ToUpper(strings.TrimSpace(item)), sc.cases[to].c.ID, sc.cases[from].c.ID)
+					return fmt.Errorf("the range %s runs backwards: case %s comes before case %s in %s",
+						strings.ToUpper(strings.TrimSpace(item)), sc.cases[to].c.ID, sc.cases[from].c.ID, what)
 				}
 			}
 

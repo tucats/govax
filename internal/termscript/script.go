@@ -321,9 +321,9 @@ type Script struct {
 	procedures []ProcedureInfo // the procedures it can call
 	selected   []bool          // which cases run, by index; nil for all (Select)
 
-	// probeIn and probeOut are a probe's lists, when LoadProbe loaded
-	// the script to expand them (probe.go).
-	probeIn, probeOut []*Statement
+	// probeSteps are a probe's lists, when LoadProbe loaded the script
+	// to expand them (probe.go).
+	probeSteps [probeLists][]*Statement
 
 	// Connection is the connection the script was loaded with
 	// (LoadOptions.Connection), nil when it was loaded without one.

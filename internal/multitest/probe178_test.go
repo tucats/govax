@@ -83,9 +83,9 @@ $ CLOSE F
 
 	for _, note := range []string{
 		"# demo.probe:2.2 TYPE \"MOUNT/SYSTEM DUA1: \"\"",
-		"# demo.probe:3 PROBE_DIRECTORY \"DUA1:[DEMO]\"\n",
+		"# demo.probe:4 PROBE_DIRECTORY \"DUA1:[DEMO]\"\n",
 		"# 3 CASE D01 \"the probe's files\"\n",
-		"# demo.probe:2.5 TYPE \"DISMOUNT DUA1:\"\n",
+		"# demo.probe:8.1 TYPE \"DISMOUNT DUA1:\"\n",
 		"# 1 case: 1 passed\n",
 	} {
 		if !strings.Contains(res.Capture, note) {
@@ -181,8 +181,8 @@ $ CLOSE F
 	for _, note := range []string{
 		"# demo.probe:2 TYPED_DIRECTORY \"DEMO\"\n",
 		"# demo.probe:3 TYPED_SEND \"MAKE.COM\" \"make.com\"\n",
-		"# demo.probe:2 RECEIVE FILE \"OUT.TXT\" INTO \"" + want[0] + "\"\n",
-		"# demo.probe:4 TYPED_DONE\n",
+		"# demo.probe:6 RECEIVE FILE \"OUT.TXT\" INTO \"" + want[0] + "\"\n",
+		"# demo.probe:8 TYPED_DONE\n",
 		"# 1 case: 1 passed\n",
 	} {
 		if !strings.Contains(res.Capture, note) {

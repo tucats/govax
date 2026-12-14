@@ -53,6 +53,7 @@ func TestLibraryProcedures(t *testing.T) {
 			"EXCHANGE_DISMOUNT device",
 			"EXCHANGE_MOUNT device label container",
 			"PROBE_DIRECTORY directory",
+			"PROBE_DONE",
 			"TYPED_DIRECTORY name",
 			"TYPED_DONE",
 			"TYPED_SEND name file",

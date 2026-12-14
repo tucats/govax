@@ -30,12 +30,19 @@ import (
 // each script's labelled with its file's name.
 //
 // Several probes may be named; each is loaded before any runs, so that a
-// mistake in the last stops the run before the first starts.
+// mistake in the last stops the run before the first starts. The run
+// itself is proberun.go's.
 
 // probeOptions are the probe subcommand's options.
 var probeOptions struct {
 	connection    string
 	check, expand bool
+
+	// keep is --keep-connected: every probe in one session, sharing one
+	// exchange; cases and from are --case and --from, a run of one
+	// probe's choice of its cases.
+	keep        bool
+	cases, from string
 }
 
 // probeGrammar is the probe subcommand's own options.
@@ -47,6 +54,38 @@ var probeGrammar = []cli.Option{
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
 			probeOptions.connection, _ = c.String("connection")
+
+			return nil
+		},
+	},
+	{
+		LongName:    "keep-connected",
+		Description: "Run every probe in one session, connecting once, their files in one exchange",
+		OptionType:  cli.BooleanType,
+		Action: func(*cli.Context) error {
+			probeOptions.keep = true
+
+			return nil
+		},
+	},
+	{
+		LongName:             "case",
+		Description:          "Run only these cases of the probe's scripts: ids and ranges, such as R01,R07,P01-P03",
+		ParameterDescription: "cases",
+		OptionType:           cli.StringType,
+		Action: func(c *cli.Context) error {
+			probeOptions.cases, _ = c.String("case")
+
+			return nil
+		},
+	},
+	{
+		LongName:             "from",
+		Description:          "Run the probe's cases from this one on",
+		ParameterDescription: "case",
+		OptionType:           cli.StringType,
+		Action: func(c *cli.Context) error {
+			probeOptions.from, _ = c.String("from")
 
 			return nil
 		},
@@ -87,6 +126,8 @@ func runProbes(params []string, hostOut io.Writer) error {
 		return errors.New("probe: expected a probe's directory or file")
 	case probeOptions.expand && !probeOptions.check:
 		return errors.New("probe: --expand is for --check")
+	case (probeOptions.cases != "" || probeOptions.from != "") && len(params) > 1:
+		return errors.New("probe: --case and --from choose one probe's cases: name one probe")
 	}
 
 	cf, conn, err := loadConnection(connectionName(probeOptions.connection))
@@ -102,11 +143,19 @@ func runProbes(params []string, hostOut io.Writer) error {
 			return err
 		}
 
+		// Two probes of one name would share a directory on VMS and an
+		// exchange volume.
+		for _, other := range probes {
+			if strings.EqualFold(other.Probe.Name, lp.Probe.Name) {
+				return scriptFailure(fmt.Errorf("the probe %s is named twice in the run", strings.ToUpper(lp.Probe.Name)))
+			}
+		}
+
 		probes = append(probes, lp)
 	}
 
 	if !probeOptions.check {
-		return errors.New("probe: running a probe isn't there yet; --check checks one")
+		return runLoadedProbes(probes, conn, hostOut)
 	}
 
 	for _, lp := range probes {
@@ -149,7 +198,8 @@ func findProbeFile(param string) (string, error) {
 // loadProbe finds and loads one probe with the run's connection, conn
 // being it loaded alone, its paths from the probe file's directory, its
 // <$EXCHANGE> the exchange volume a run would build when the connection's
-// exchange is a container. An error is shown, as PROBESYNTAX for one in
+// exchange is a container (the probe's own, or with --keep-connected the
+// run's). An error is shown, as PROBESYNTAX for one in
 // the probe file, SCRIPTSYNTAX or SCRIPTREQ for one in a script or the
 // connection.
 func loadProbe(param string, cf *termscript.ConnectionFile, conn *termscript.Connection) (*termscript.LoadedProbe, error) {
@@ -160,7 +210,7 @@ func loadProbe(param string, cf *termscript.ConnectionFile, conn *termscript.Con
 
 	volume := ""
 	if conn.Exchange == termscript.ExchangeContainer {
-		volume = exchangePath(strings.TrimSuffix(filepath.Base(name), termscript.ProbeSuffix))
+		volume = probeVolume(probeBase(name), probeOptions.keep)
 	}
 
 	src, err := os.ReadFile(name)
@@ -194,6 +244,12 @@ func loadProbe(param string, cf *termscript.ConnectionFile, conn *termscript.Con
 	return nil, scriptFailure(err)
 }
 
+// probeBase is a probe file's name without its directory or type, which
+// names its exchange volume.
+func probeBase(file string) string {
+	return strings.TrimSuffix(filepath.Base(file), termscript.ProbeSuffix)
+}
+
 // checkProbe is --check for one loaded probe: --expand's statements, each
 // script's warnings, and PROBECHECKED.
 func checkProbe(lp *termscript.LoadedProbe, hostOut io.Writer) {
@@ -216,7 +272,7 @@ func checkProbe(lp *termscript.LoadedProbe, hostOut io.Writer) {
 		}
 	}
 
-	statements += len(lp.In) + len(lp.Out)
+	statements += len(lp.Mount) + len(lp.In) + len(lp.Out) + len(lp.Dismount)
 
 	if c := lp.Connection; c != nil {
 		statements += len(c.Connect) + len(c.Disconnect)
@@ -227,9 +283,9 @@ func checkProbe(lp *termscript.LoadedProbe, hostOut io.Writer) {
 }
 
 // probeExpansion is every statement a probe's run can type, in order: the
-// connection's CONNECT, probe in, each script's statements, labelled with
-// its file's name ("exit175.script:12.3"), probe out, and the
-// connection's DISCONNECT.
+// connection's CONNECT, the exchange's mount, probe in, each script's
+// statements, labelled with its file's name ("exit175.script:12.3"),
+// probe out, the exchange's dismount, and the connection's DISCONNECT.
 func probeExpansion(lp *termscript.LoadedProbe) []*termscript.Statement {
 	var sts []*termscript.Statement
 
@@ -237,6 +293,7 @@ func probeExpansion(lp *termscript.LoadedProbe) []*termscript.Statement {
 		sts = append(sts, c.Connect...)
 	}
 
+	sts = append(sts, lp.Mount...)
 	sts = append(sts, lp.In...)
 
 	for _, sc := range lp.Scripts {
@@ -250,6 +307,7 @@ func probeExpansion(lp *termscript.LoadedProbe) []*termscript.Statement {
 	}
 
 	sts = append(sts, lp.Out...)
+	sts = append(sts, lp.Dismount...)
 
 	if c := lp.Connection; c != nil {
 		sts = append(sts, c.Disconnect...)

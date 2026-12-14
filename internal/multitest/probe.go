@@ -4,7 +4,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/tucats/govax/internal/exchange"
 	"github.com/tucats/govax/internal/termscript"
@@ -68,23 +67,7 @@ func (s *System) RunProbeWith(probeFile, fetchInto string, cf *termscript.Connec
 			return nil
 		})
 
-		var written []string
-
-		for _, f := range p.Fetches {
-			if host := fromDir(fetchInto, f.Host); !f.Wildcard() {
-				if _, err := os.Stat(host); err == nil {
-					written = append(written, host)
-				}
-			} else {
-				// The matches, named in lower case: the wildcard's own
-				// pattern, % a single character as ? is to Glob.
-				pattern := strings.ReplaceAll(strings.ToLower(f.VMS), "%", "?")
-				found, _ := filepath.Glob(filepath.Join(host, pattern))
-				written = append(written, found...)
-			}
-		}
-
-		return res, written
+		return res, p.Fetched(fetchInto)
 	}
 
 	sends := make([]exchange.Send, len(p.Sends))

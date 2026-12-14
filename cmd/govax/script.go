@@ -53,6 +53,11 @@ var scriptOptions struct {
 	// TRANSPORT GOVAX (hostscript.go), which boots govax as --script
 	// does; nil for --script itself, the built-in govax connection.
 	connection *termscript.ConnectionFile
+
+	// prepared is a run made ready already, which the boot runs as
+	// --script's: `govax probe`'s through a connection by TRANSPORT
+	// GOVAX (proberun.go).
+	prepared *scriptRun
 }
 
 // A caseChoice is a script's cases as the command line chooses them:
@@ -189,6 +194,15 @@ type scriptRun struct {
 	captureFile *os.File
 	capture     *bufio.Writer
 
+	// runs, when set, carries out the run in place of the script's Run
+	// (a probe run's, proberun.go); closeCapture, when set, closes the
+	// capture in place of captureFile; and ended, when set, reports the
+	// run's end in place of SCRIPTEND, once the session is over and the
+	// operator's terminal put back.
+	runs         func(*termscript.Session) *termscript.Result
+	closeCapture func() error
+	ended        func(*termscript.Result) error
+
 	// report is where the operator's messages go, and watch, when set,
 	// the copy of the session's output (standard output at a terminal).
 	report io.Writer
@@ -218,8 +232,11 @@ type scriptRun struct {
 
 	// passwords holds the passwords the script's login dialogs type,
 	// asked for before the run (docs/planning/PHASE-177 - connections.md,
-	// Decision 5); nil when it types none.
-	passwords *credential.Store
+	// Decision 5); nil when it types none. sharedPasswords says they are
+	// the caller's, which forgets them, not the run's (a probe run's
+	// sessions share them).
+	passwords       *credential.Store
+	sharedPasswords bool
 
 	// finished and finishErr make finish's work happen once: run calls it
 	// at the session's end, and a deferred call covers an early return.
@@ -233,6 +250,14 @@ type scriptRun struct {
 // --script wasn't given, and an error whose message has been shown
 // (vmserrors.MessageInhibited) when the script can't be run.
 func prepareScript(args []string, hostOut io.Writer) (*scriptRun, error) {
+	if r := scriptOptions.prepared; r != nil {
+		r.line = corevms.NewDrivenVirtualLine("vt100", scriptTerminalWidth, scriptTerminalRows)
+		r.term = corevms.NewScriptTerminal(nil, r.line)
+		r.out = console.NewTerminalOutput(r.line)
+
+		return r, nil
+	}
+
 	if scriptOptions.file == "" {
 		switch {
 		case scriptOptions.output != "":
@@ -321,15 +346,31 @@ func loadScript(name, output, target string, choice caseChoice, cf *termscript.C
 		passwords:   passwords,
 	}
 
-	// At a terminal the operator watches the session, and the messages
-	// go to standard error.
-	if hostOut == io.Writer(os.Stdout) && term.IsTerminal(int(os.Stdout.Fd())) {
-		r.watch = os.Stdout
-		r.report = os.Stderr
-		r.crlf = true
-	}
+	r.watchOperator()
 
 	return r, nil
+}
+
+// watchOperator sets up the operator's view of a run reporting to
+// standard output: at a terminal the operator watches the session, and
+// the messages go to standard error.
+func (r *scriptRun) watchOperator() {
+	if report := operatorWriter(r.report); report != r.report {
+		r.watch = os.Stdout
+		r.report = report
+		r.crlf = true
+	}
+}
+
+// operatorWriter is where a run reporting to hostOut writes the
+// operator's messages: standard error when hostOut is standard output at
+// a terminal (which shows the session), and hostOut otherwise.
+func operatorWriter(hostOut io.Writer) io.Writer {
+	if hostOut == io.Writer(os.Stdout) && term.IsTerminal(int(os.Stdout.Fd())) {
+		return os.Stderr
+	}
+
+	return hostOut
 }
 
 // parseScriptFile reads and loads a script for a run or --check, with its
@@ -432,8 +473,13 @@ func (r *scriptRun) startWith(t termscript.Terminal) {
 
 	sess := termscript.NewSession(t, opts)
 
+	run := r.runs
+	if run == nil {
+		run = r.script.Run
+	}
+
 	go func() {
-		res := r.script.Run(sess)
+		res := run(sess)
 
 		// A session still going when the script ends is hung up, as a
 		// modem's drop would end it, which ends the console's loop.
@@ -484,7 +530,7 @@ func (r *scriptRun) end() error {
 	r.cancel()
 	r.cancelAbort()
 
-	if r.passwords != nil {
+	if r.passwords != nil && !r.sharedPasswords {
 		r.passwords.Forget()
 	}
 
@@ -500,8 +546,17 @@ func (r *scriptRun) end() error {
 
 	_ = r.capture.Flush()
 
-	if err := r.captureFile.Close(); err != nil {
-		r.say("govax: the capture " + rms.QuoteHost(r.captureFile.Name()) + " can't be written")
+	switch {
+	case r.closeCapture != nil:
+		_ = r.closeCapture()
+	case r.captureFile != nil:
+		if err := r.captureFile.Close(); err != nil {
+			r.say("govax: the capture " + rms.QuoteHost(r.captureFile.Name()) + " can't be written")
+		}
+	}
+
+	if r.ended != nil {
+		return r.ended(res)
 	}
 
 	failures := "1 failure"

@@ -161,14 +161,27 @@ var passwordTerminal = func() credential.Terminal { return credential.Operator(o
 // terminal, or the asking ended (Ctrl/D), the run is refused:
 // SCRIPTPWD, with the reason.
 func askPasswords(name string, sc *termscript.Script) (*credential.Store, error) {
-	accounts := sc.Passwords()
+	store, err := askAccounts(sc.Connection, sc.Passwords())
+	if err != nil {
+		return nil, scriptFailure(vmserrors.Wrap(vmserrors.GOVAX_SCRIPTPWD, vmserrors.Reason(err.Error()), name))
+	}
+
+	return store, nil
+}
+
+// askAccounts asks for the accounts' passwords, once each, on the
+// operator's terminal, naming the connection c (VMS when nil) as where
+// they are for, and returns the store holding them: nil, with nothing
+// asked, for no accounts. The error is the asking's: no one at a
+// terminal, or the asking ended.
+func askAccounts(c *termscript.Connection, accounts []string) (*credential.Store, error) {
 	if len(accounts) == 0 {
 		return nil, nil
 	}
 
 	where := "VMS"
-	if sc.Connection != nil {
-		where = sc.Connection.Name
+	if c != nil {
+		where = c.Name
 	}
 
 	store, err := credential.New()
@@ -181,7 +194,7 @@ func askPasswords(name string, sc *termscript.Script) (*credential.Store, error)
 			store.Forget()
 		}
 
-		return nil, scriptFailure(vmserrors.Wrap(vmserrors.GOVAX_SCRIPTPWD, vmserrors.Reason(err.Error()), name))
+		return nil, err
 	}
 
 	return store, nil

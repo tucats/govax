@@ -107,7 +107,7 @@ func TestCollectFailures(t *testing.T) {
 		t.Errorf("written %q", written)
 	}
 
-	if err == nil || !strings.Contains(err.Error(), "GONE.TXT") || !strings.Contains(err.Error(), "no file on the exchange volume matches DUA0:[P]*.LIS") {
+	if want := "[P]GONE.TXT isn't on the exchange volume\nno file on the exchange volume matches [P]*.LIS"; err == nil || err.Error() != want {
 		t.Errorf("the error: %v", err)
 	}
 

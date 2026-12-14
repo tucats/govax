@@ -259,32 +259,50 @@ func TestProbeSteps(t *testing.T) {
 		return out
 	}
 
-	in := shown(lp.In)
-	for _, want := range []string{
-		`lab.probe:1 LOGIN SYSTEM`,
-		`lab.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/x/it's.dsk"`,
-		`lab.probe:2.4 TYPE "MOUNT/SYSTEM DUA1: PROBES"`,
-		`lab.probe:3 PROBE_DIRECTORY "DUA1:[LAB]"`,
-		`lab.probe:3.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[LAB]"`,
-		`lab.probe:3.3 TYPE "SET DEFAULT PROBE_DIR"`,
-	} {
-		if !slices.Contains(in, want) {
-			t.Errorf("probe in has no %q:\n%s", want, strings.Join(in, "\n"))
-		}
+	// The four lists, numbered on from one another.
+	lists := []struct {
+		name string
+		sts  []*Statement
+		want []string
+	}{
+		{"mount", lp.Mount, []string{
+			`lab.probe:1 LOGIN SYSTEM`,
+			`lab.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/x/it's.dsk"`,
+			`lab.probe:2.4 TYPE "MOUNT/SYSTEM DUA1: PROBES"`,
+		}},
+		{"probe in", lp.In, []string{
+			`lab.probe:3 LOGIN SYSTEM`,
+			`lab.probe:4 PROBE_DIRECTORY "DUA1:[LAB]"`,
+			`lab.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[LAB]"`,
+			`lab.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"`,
+		}},
+		{"probe out", lp.Out, []string{
+			`lab.probe:5 LOGIN SYSTEM`,
+			`lab.probe:6 PROBE_DONE`,
+			`lab.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"`,
+			`lab.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"`,
+		}},
+		{"dismount", lp.Dismount, []string{
+			`lab.probe:7 LOGIN SYSTEM`,
+			`lab.probe:8 EXCHANGE_DISMOUNT "DUA1:"`,
+			`lab.probe:8.1 TYPE "DISMOUNT DUA1:"`,
+		}},
 	}
 
-	out := shown(lp.Out)
-	for _, want := range []string{
-		`lab.probe:1 LOGIN SYSTEM`,
-		`lab.probe:2 EXCHANGE_DISMOUNT "DUA1:"`,
-		`lab.probe:2.5 TYPE "DISMOUNT DUA1:"`,
-	} {
-		if !slices.Contains(out, want) {
-			t.Errorf("probe out has no %q:\n%s", want, strings.Join(out, "\n"))
+	var all []*Statement
+
+	for _, l := range lists {
+		got := shown(l.sts)
+		for _, want := range l.want {
+			if !slices.Contains(got, want) {
+				t.Errorf("%s has no %q:\n%s", l.name, want, strings.Join(got, "\n"))
+			}
 		}
+
+		all = append(all, l.sts...)
 	}
 
-	for _, st := range append(slices.Clone(lp.In), lp.Out...) {
+	for _, st := range all {
 		if st.Source != "lab/lab.probe" {
 			t.Errorf("%s: Source %q", st.Label, st.Source)
 		}
@@ -324,7 +342,7 @@ func TestProbeStepsErrors(t *testing.T) {
 		{"a file to send", typed, "PROBE lab\n  SEND \"a.com\"\n  SEND \"gone.com\"\nEND PROBE\n", 3, "the file gone.com can't be read"},
 		{"account", labConnection, "PROBE lab\n  ACCOUNT TESTER\nEND PROBE\n", 1, "the probe's own steps: "},
 		{"partial", partial, "PROBE lab\nEND PROBE\n", 1,
-			"EXCHANGE_MOUNT is defined at line 1 of lab.connection, but not PROBE_DIRECTORY and EXCHANGE_DISMOUNT"},
+			"EXCHANGE_MOUNT is defined at line 1 of lab.connection, but not PROBE_DIRECTORY, PROBE_DONE, and EXCHANGE_DISMOUNT"},
 	}
 
 	for _, c := range cases {
@@ -421,6 +439,110 @@ func TestProbeRun(t *testing.T) {
 	}
 }
 
+// TestProbeRunSeveral: two probes in one session, CONNECT before the
+// first and DISCONNECT after the last; each mounts its own exchange, or,
+// shared, the first mounts it and the last dismounts it. Each probe's
+// Result has its own capture, cases, and failures, and Begin comes before
+// each probe's first event.
+func TestProbeRunSeveral(t *testing.T) {
+	t.Parallel()
+
+	load := func(name, script string) *LoadedProbe {
+		t.Helper()
+
+		lp, err := LoadProbe(ProbeFile{Name: name + "/" + name + ".probe", Src: "PROBE " + name + "\nEND PROBE\n"}, LoadOptions{
+			Connection: &ConnectionFile{Name: "lab.connection", Src: labConnection},
+			Include:    noHostFiles,
+			ReadFile:   probeFiles(map[string]string{name + ".script": script}),
+			Exchange:   "/x/probes.dsk",
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return lp
+	}
+
+	const prompt = "\r\x00$ "
+
+	ok := func(on string) cue { return cue{on: on, send: prompt, waiting: true} }
+
+	for _, shared := range []bool{false, true} {
+		one := load("one", "CASE A01\n    TYPE \"ONE\"\nEND CASE\n")
+		two := load("two", "CASE B01\n    TYPE \"TWO\"\n    WAIT \"never\" TIMEOUT 0.2\nEND CASE\n")
+
+		mount := cue{on: "PROBES\r", send: "%MOUNT-I-MOUNTED, PROBES mounted on _DUA1:\r\n" + prompt, waiting: true}
+		dirs := func(name string) []cue {
+			return []cue{ok("[" + name + "]\r"), ok("PROBE_DIR\r")}
+		}
+		done := []cue{ok("SYS$LOGIN\r"), ok("PROBE_DIR\r")}
+
+		cues := []cue{mount}
+		cues = append(cues, dirs("ONE")...)
+		cues = append(cues, ok("ONE\r"))
+		cues = append(cues, done...)
+
+		if !shared {
+			cues = append(cues, ok("DUA1:\r"), mount)
+		}
+
+		cues = append(cues, dirs("TWO")...)
+		cues = append(cues, ok("TWO\r"))
+		cues = append(cues, done...)
+		cues = append(cues, ok("DUA1:\r"), cue{on: "LOGOUT\r", send: "logged out\r\n", end: true})
+
+		f := newFake("$ ", true, cues...)
+
+		var began []int
+
+		sess := NewSession(f, Options{})
+		sess.SetTimeout(5 * time.Second)
+
+		pr := &ProbeRun{Probes: []*LoadedProbe{one, two}, Shared: shared, Begin: func(i int) { began = append(began, i) }}
+		res := pr.Run(sess)
+
+		dir := func(name string) string {
+			return "DEFINE/SYSTEM PROBE_DIR DUA1:[" + name + "]\rSET DEFAULT PROBE_DIR\r"
+		}
+
+		const put = "SET DEFAULT SYS$LOGIN\rDEASSIGN/SYSTEM PROBE_DIR\r"
+
+		want := "MOUNT/SYSTEM DUA1: PROBES\r" + dir("ONE") + "ONE\r" + put
+		if !shared {
+			want += "DISMOUNT DUA1:\rMOUNT/SYSTEM DUA1: PROBES\r"
+		}
+
+		want += dir("TWO") + "TWO\r" + put + "DISMOUNT DUA1:\rLOGOUT\r"
+
+		if got := f.typed(); got != want {
+			t.Errorf("shared %v: typed %q,\n want %q", shared, got, want)
+		}
+
+		if !slices.Equal(began, []int{0, 1}) || len(res) != 2 {
+			t.Fatalf("shared %v: began %v, %d results", shared, began, len(res))
+		}
+
+		if r := res[0]; r.Script != "one/one.probe" || !r.OK() || len(r.Cases) != 1 || r.Cases[0].Outcome != Passed ||
+			!strings.HasPrefix(r.Capture, "# probe one/one.probe started\n") ||
+			!strings.HasSuffix(r.Capture, "# probe one/one.probe ended, 0 failures\n# 1 case: 1 passed\n") ||
+			strings.Contains(r.Capture, `TYPE "TWO"`) {
+			t.Errorf("shared %v: the first probe's result: %+v\n%s", shared, r.Failures, r.Capture)
+		}
+
+		if r := res[1]; r.Script != "two/two.probe" || len(r.Failures) != 1 || len(r.Cases) != 1 || r.Cases[0].Outcome != Failed ||
+			!strings.HasPrefix(r.Capture, "# probe two/two.probe started\n") || !strings.Contains(r.Capture, "TYPE \"LOGOUT\"") ||
+			!strings.HasSuffix(r.Capture, "# probe two/two.probe ended, 1 failure\n# 1 case: 1 failed\n") ||
+			strings.Contains(r.Capture, `TYPE "ONE"`) {
+			t.Errorf("shared %v: the second probe's result: %+v\n%s", shared, r.Failures, r.Capture)
+		}
+
+		// The session is finished: Finish adds nothing more.
+		if all := sess.Finish(); strings.Count(all.Capture, "ended,") != 2 {
+			t.Errorf("shared %v: the session's capture:\n%s", shared, all.Capture)
+		}
+	}
+}
+
 // TestProbeTypedSteps: a typed exchange's steps: the probe's directory
 // made, each file typed into CREATE (a line wider than the screen among
 // them, which TYPE FILE takes in a probe's steps), each fetch received
@@ -454,6 +576,7 @@ func TestProbeTypedSteps(t *testing.T) {
 	in, out := shown(lp.In), shown(lp.Out)
 
 	for _, want := range []string{
+		`lab.probe:1 LOGIN SYSTEM`,
 		`lab.probe:2 TYPED_DIRECTORY "LAB"`,
 		`lab.probe:2.3 TYPE "CREATE/DIRECTORY/PROTECTION=(W:RWED) [.LAB]"`,
 		`lab.probe:3 TYPED_SEND "A.COM" "a.com"`,
@@ -465,9 +588,10 @@ func TestProbeTypedSteps(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		`lab.probe:2 RECEIVE FILE "A.LIS" INTO "/out/vax/a.lis"`,
-		`lab.probe:3 RECEIVE FILE "*.TXT" INTO "/out/vax"`,
-		`lab.probe:4 TYPED_DONE`,
+		`lab.probe:4 LOGIN SYSTEM`,
+		`lab.probe:5 RECEIVE FILE "A.LIS" INTO "/out/vax/a.lis"`,
+		`lab.probe:6 RECEIVE FILE "*.TXT" INTO "/out/vax"`,
+		`lab.probe:7 TYPED_DONE`,
 	} {
 		if !slices.Contains(out, want) {
 			t.Errorf("probe out has no %q:\n%s", want, strings.Join(out, "\n"))
@@ -554,5 +678,51 @@ func TestReceiveFile(t *testing.T) {
 
 	if got := f.typed(); !strings.HasSuffix(got, "SET TERMINAL/WIDTH=80/NOTAB/WRAP/NOFORM\r") {
 		t.Errorf("the settings weren't put back last: %q", got)
+	}
+}
+
+// TestProbeSelect: a probe's cases are its scripts', in order: a range
+// may run from one script into the next, --from starts in either, and an
+// id none of them has is an error naming the probe's scripts.
+func TestProbeSelect(t *testing.T) {
+	t.Parallel()
+
+	lp, err := loadLab("PROBE lab\n  SCRIPT \"one.script\"\n  SCRIPT \"two.script\"\nEND PROBE\n", "/x/sel.dsk", map[string]string{
+		"one.script": "CASE A01\nEND CASE\nCASE A02\nEND CASE\n",
+		"two.script": "CASE B01\nEND CASE\nCASE B02\nEND CASE\n",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	chosen := func() string {
+		var ids []string
+
+		for _, sc := range lp.Scripts {
+			for i, c := range sc.Cases() {
+				if sc.isSelected(i) {
+					ids = append(ids, c.ID)
+				}
+			}
+		}
+
+		return strings.Join(ids, ",")
+	}
+
+	for _, c := range []struct {
+		sel  Selection
+		want string
+	}{
+		{Selection{Cases: "A02-B01"}, "A02,B01"},
+		{Selection{From: "B01"}, "B01,B02"},
+		{Selection{Cases: "A01,B02"}, "A01,B02"},
+	} {
+		if err := lp.Select(c.sel); err != nil || chosen() != c.want {
+			t.Errorf("%+v: %v, chose %s, want %s", c.sel, err, chosen(), c.want)
+		}
+	}
+
+	if err := lp.Select(Selection{Cases: "C01"}); err == nil || err.Error() != "case C01 is not in the probe's scripts" {
+		t.Errorf("an id not there: %v", err)
 	}
 }

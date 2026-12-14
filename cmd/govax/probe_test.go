@@ -2,8 +2,10 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -105,10 +107,12 @@ func TestProbeCheck(t *testing.T) {
 		`lab.connection:5 WAIT "Username: "`,
 		`demo.probe:1 LOGIN SYSTEM`,
 		`demo.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "` + filepath.Join(rootOverride, "exchange", "demo.dsk") + `"`,
-		`demo.probe:3 PROBE_DIRECTORY "DUA1:[DEMO]"`,
+		`demo.probe:3 LOGIN SYSTEM`,
+		`demo.probe:4 PROBE_DIRECTORY "DUA1:[DEMO]"`,
 		`demo.script:1 TYPE "SHOW TIME"`,
 		`more.script:2 TYPE "SHOW DEFAULT"`,
-		`demo.probe:2 EXCHANGE_DISMOUNT "DUA1:"`,
+		`demo.probe:6 PROBE_DONE`,
+		`demo.probe:8 EXCHANGE_DISMOUNT "DUA1:"`,
 		`lab.connection:8 TYPE "LOGOUT"`,
 	} {
 		i := slices.Index(shown[at:], want)
@@ -161,8 +165,9 @@ func TestProbeFind(t *testing.T) {
 }
 
 // TestProbeCheckErrors: PROBESYNTAX for the probe file, SCRIPTSYNTAX for
-// a script, each stopping the check with nothing written; and a run,
-// which isn't there yet, refused after the probes load.
+// a script, each stopping the check with nothing written; a run with no
+// one at a terminal to give its passwords, refused after the probes load
+// with PROBEPWD; --case over two probes; and a probe named twice.
 func TestProbeCheckErrors(t *testing.T) {
 	messages := withProbeCheck(t, false)
 
@@ -188,8 +193,23 @@ func TestProbeCheckErrors(t *testing.T) {
 	}
 
 	probeOptions.check = false
-	if err := runProbes([]string{good}, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "--check") {
-		t.Errorf("a run: %v", err)
+	messages.Reset()
+
+	if err := runProbes([]string{good}, &bytes.Buffer{}); err == nil || !strings.Contains(messages.String(), "%GOVAX-F-PROBEPWD, probe "+
+		filepath.Join(good, "good.probe")+" can't be run without its passwords") {
+		t.Errorf("a run: %v, messages %q", err, messages.String())
+	}
+
+	probeOptions.cases = "A01"
+	if err := runProbes([]string{good, badScript}, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "name one probe") {
+		t.Errorf("--case over two probes: %v", err)
+	}
+
+	probeOptions.cases = ""
+	messages.Reset()
+
+	if err := runProbes([]string{good, good}, &bytes.Buffer{}); err == nil || !strings.Contains(messages.String(), "the probe GOOD is named twice") {
+		t.Errorf("a probe named twice: %v, messages %q", err, messages.String())
 	}
 
 	probeOptions.expand = true
@@ -236,5 +256,253 @@ func TestProbeCheckTyped(t *testing.T) {
 	if err := runProbes([]string{bin}, &bytes.Buffer{}); err == nil ||
 		!strings.Contains(messages.String(), "a BINARY file travels in a container exchange, and the connection telnet's is typed") {
 		t.Errorf("a BINARY fetch through telnet: %v, %s", err, messages)
+	}
+}
+
+// fakeVMS is a host program that answers as DCL does, for a run's tests:
+// every line typed is echoed (by the pseudo-terminal) and followed by
+// DCL's prompt, CR NUL "$ ", and LOGOUT ends it.
+const fakeVMS = `printf '\r\000$ '
+while IFS= read -r line; do
+    case "$line" in
+    LOGOUT) printf 'logged out\r\n'; exit 0;;
+    esac
+    printf '\r\000$ '
+done
+`
+
+// fakeConnection is a connection to fakeVMS (%s, its file), logged in
+// as SYSTEM from the start, with a container exchange.
+const fakeConnection = `CONNECTION fake
+    TRANSPORT COMMAND "sh %s"
+    TARGET VMS
+    LOGGED IN
+    ACCOUNT SYSTEM
+    EXCHANGE CONTAINER "DUA1:"
+    CONNECT
+        WAIT "<NUL>$ " TIMEOUT 10
+    END CONNECT
+    DISCONNECT
+        TYPE "LOGOUT"
+        WAIT END TIMEOUT 10
+    END DISCONNECT
+END CONNECTION
+`
+
+// withFakeRun gives one test a run through fakeConnection, and returns
+// scriptMessages' buffer.
+func withFakeRun(t *testing.T) *bytes.Buffer {
+	t.Helper()
+
+	if runtime.GOOS == "windows" {
+		t.Skip("a host program needs pseudo-terminals")
+	}
+
+	dir := t.TempDir()
+	program := filepath.Join(dir, "fakevms.sh")
+	conn := filepath.Join(dir, "fake.connection")
+
+	if err := os.WriteFile(program, []byte(fakeVMS), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(conn, []byte(fmt.Sprintf(fakeConnection, program)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	saved, savedMessages := probeOptions, scriptMessages
+
+	probeOptions = saved
+	probeOptions.connection, probeOptions.check, probeOptions.expand = conn, false, false
+
+	var messages bytes.Buffer
+
+	scriptMessages = &messages
+
+	t.Cleanup(func() { probeOptions, scriptMessages = saved, savedMessages })
+
+	return &messages
+}
+
+// TestProbeRunHost: `govax probe` through a host program. One probe:
+// its exchange volume built and, nothing to fetch, removed; its capture
+// written; PROBEEND with its cases. Then two probes with
+// --keep-connected: one session, the shared volume mounted by the first
+// and dismounted by the last, each probe's capture its own; the second's
+// FETCH of a file the program never made is PROBEFETCH, the volume kept,
+// and the run's status 1, with PROBESRUN's counts.
+func TestProbeRunHost(t *testing.T) {
+	withFakeRun(t)
+
+	demo := writeProbe(t, "demo", map[string]string{
+		"demo.probe":  "PROBE demo\n    SEND \"demo.com\"\nEND PROBE\n",
+		"demo.script": "CASE A01\n    TYPE \"SHOW TIME\"\n    WAIT \"<NUL>$ \"\nEND CASE\n",
+		"demo.com":    "$ EXIT\n",
+	})
+
+	var out bytes.Buffer
+	if err := runProbes([]string{demo}, &out); err != nil {
+		t.Fatalf("%v\n%s", err, out.String())
+	}
+
+	file := filepath.Join(demo, "demo.probe")
+
+	if want := "%GOVAX-I-PROBEEND, probe " + file + " ended, 0 failures\n-GOVAX-I-SCRIPTCASES, 1 case: 1 passed\n"; out.String() != want {
+		t.Errorf("the output %q, want %q", out.String(), want)
+	}
+
+	if _, err := os.Stat(exchangePath("demo")); !os.IsNotExist(err) {
+		t.Errorf("the exchange volume is still there: %v", err)
+	}
+
+	capture, err := os.ReadFile(filepath.Join(demo, "vax", "demo.capture"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []string{"# probe " + file + " started\n", "MOUNT/SYSTEM DUA1: PROBES", "DISMOUNT DUA1:",
+		"# probe " + file + " ended, 0 failures\n# 1 case: 1 passed\n"} {
+		if !strings.Contains(string(capture), want) {
+			t.Errorf("the capture has no %q:\n%s", want, capture)
+		}
+	}
+
+	// Two probes in one session.
+	other := writeProbe(t, "other", map[string]string{
+		"other.probe":  "PROBE other\n    FETCH \"OUT.TXT\" AS \"vax/out.txt\"\nEND PROBE\n",
+		"other.script": "TYPE \"SHOW DEFAULT\"\nWAIT \"<NUL>$ \"\n",
+	})
+
+	probeOptions.keep = true
+
+	out.Reset()
+
+	if err := runProbes([]string{demo, other}, &out); err == nil {
+		t.Errorf("a run with a fetch that failed passed:\n%s", out.String())
+	}
+
+	shared := exchangePath(sharedExchange)
+	for _, want := range []string{
+		"%GOVAX-I-PROBEEND, probe " + file + " ended, 0 failures\n",
+		"%GOVAX-E-PROBEFETCH, probe " + filepath.Join(other, "other.probe") + "'s files can't all be fetched; the exchange volume " +
+			shared + " is kept\n",
+		"%GOVAX-I-PROBEEND, probe " + filepath.Join(other, "other.probe") + " ended, 0 failures\n",
+		"%GOVAX-I-PROBESRUN, 2 probes run: 1 passed, 1 failed\n",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("the output has no %q:\n%s", want, out.String())
+		}
+	}
+
+	if _, err := os.Stat(shared); err != nil {
+		t.Errorf("the shared volume isn't kept: %v", err)
+	}
+
+	_ = os.Remove(shared) // the root is the other tests' too
+
+	first, _ := os.ReadFile(filepath.Join(demo, "vax", "demo.capture"))
+	second, _ := os.ReadFile(filepath.Join(other, "vax", "other.capture"))
+
+	switch {
+	case !strings.Contains(string(first), "MOUNT/SYSTEM DUA1: PROBES") || strings.Contains(string(first), "DISMOUNT DUA1:"):
+		t.Errorf("the first probe's capture mounts, and doesn't dismount:\n%s", first)
+	case strings.Contains(string(second), "MOUNT/SYSTEM") || !strings.Contains(string(second), "DISMOUNT DUA1:") ||
+		!strings.Contains(string(second), "LOGOUT"):
+		t.Errorf("the second probe's capture dismounts and disconnects, and doesn't mount:\n%s", second)
+	case strings.Contains(string(second), "SHOW TIME") || strings.Contains(string(first), "SHOW DEFAULT"):
+		t.Errorf("a capture holds the other probe's statements")
+	}
+}
+
+// TestProbeRunGovax: `govax probe` through the built-in govax connection:
+// govax boots in this process, the probe's file goes in on its exchange
+// volume, the script copies it, and the copy comes back into the probe's
+// vax/ directory; the volume is then removed.
+func TestProbeRunGovax(t *testing.T) {
+	saved, savedMessages := probeOptions, scriptMessages
+
+	var messages bytes.Buffer
+
+	probeOptions = saved
+	probeOptions.connection, probeOptions.check, probeOptions.expand = "govax", false, false
+	scriptMessages = &messages
+
+	t.Cleanup(func() { probeOptions, scriptMessages = saved, savedMessages })
+
+	dir := writeProbe(t, "copier", map[string]string{
+		"copier.probe": "PROBE copier\n    SEND \"in.txt\"\n    FETCH \"OUT.TXT\" AS \"vax/out.txt\"\nEND PROBE\n",
+		"copier.script": "CASE C01\n    TYPE \"COPY IN.TXT OUT.TXT\"\n    WAIT INPUT TIMEOUT 60\n" +
+			"    TYPE \"SHOW DEFAULT\"\n    WAIT INPUT TIMEOUT 60\n    EXPECT \"DUA1:[COPIER]\"\nEND CASE\n",
+		"in.txt": "first line\nsecond line\n",
+	})
+
+	var out bytes.Buffer
+	if err := runProbes([]string{dir}, &out); err != nil {
+		t.Fatalf("%v\n%s%s", err, out.String(), messages.String())
+	}
+
+	file := filepath.Join(dir, "copier.probe")
+	for _, want := range []string{
+		"%GOVAX-I-PROBEFETCHED, probe " + file + " fetched 1 file\n",
+		"%GOVAX-I-PROBEEND, probe " + file + " ended, 0 failures\n-GOVAX-I-SCRIPTCASES, 1 case: 1 passed\n",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("the output has no %q:\n%s", want, out.String())
+		}
+	}
+
+	got, err := os.ReadFile(filepath.Join(dir, "vax", "out.txt"))
+	if err != nil || string(got) != "first line\nsecond line\n" {
+		t.Errorf("the file fetched: %q, %v", got, err)
+	}
+
+	if _, err := os.Stat(exchangePath("copier")); !os.IsNotExist(err) {
+		t.Errorf("the exchange volume is still there: %v", err)
+	}
+
+	if t.Failed() {
+		capture, _ := os.ReadFile(filepath.Join(dir, "vax", "copier.capture"))
+		t.Logf("capture:\n%s", capture)
+	}
+
+	// Two probes in the one boot: each mounts its own volume, or, with
+	// --keep-connected, the first mounts the shared one and the second
+	// dismounts it.
+	second := writeProbe(t, "second", map[string]string{
+		"second.probe":  "PROBE second\n    SEND \"data.txt\"\n    FETCH \"COPY.TXT\" AS \"vax/copy.txt\"\nEND PROBE\n",
+		"second.script": "TYPE \"COPY DATA.TXT COPY.TXT\"\nWAIT INPUT TIMEOUT 60\n",
+		"data.txt":      "first line\nsecond line\n",
+	})
+
+	for _, keep := range []bool{false, true} {
+		probeOptions.keep = keep
+
+		out.Reset()
+
+		if err := runProbes([]string{dir, second}, &out); err != nil {
+			t.Fatalf("keep %v: %v\n%s%s", keep, err, out.String(), messages.String())
+		}
+
+		if want := "%GOVAX-I-PROBESRUN, 2 probes run: 2 passed, 0 failed\n"; !strings.HasSuffix(out.String(), want) {
+			t.Errorf("keep %v: the output:\n%s", keep, out.String())
+		}
+
+		first, _ := os.ReadFile(filepath.Join(dir, "vax", "copier.capture"))
+		next, _ := os.ReadFile(filepath.Join(second, "vax", "second.capture"))
+
+		if got, _ := os.ReadFile(filepath.Join(second, "vax", "copy.txt")); string(got) != "first line\nsecond line\n" {
+			t.Errorf("keep %v: the second probe's file: %q", keep, got)
+		}
+
+		mounts := strings.Count(string(first), "| MOUNT/SYSTEM") + strings.Count(string(next), "| MOUNT/SYSTEM")
+		if want := map[bool]int{false: 2, true: 1}[keep]; mounts != want {
+			t.Errorf("keep %v: %d mounts, want %d", keep, mounts, want)
+		}
+
+		for _, name := range []string{"copier", "second", sharedExchange} {
+			if _, err := os.Stat(exchangePath(name)); !os.IsNotExist(err) {
+				t.Errorf("keep %v: the exchange volume %s is still there: %v", keep, name, err)
+			}
+		}
 	}
 }

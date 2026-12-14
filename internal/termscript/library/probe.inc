@@ -4,14 +4,20 @@
 ! its scripts and after them (USERS-GUIDE.md's chapter 14). Through a
 ! connection whose exchange is a container:
 !
-!   LOGIN SYSTEM                                     probe in
+!   LOGIN SYSTEM                                     mount
 !   EXCHANGE_MOUNT "DUA1:" "PROBES" "<$EXCHANGE>"
+!   LOGIN SYSTEM                                     probe in
 !   PROBE_DIRECTORY "DUA1:[EXIT175]"
 !   ... the probe's scripts ...
 !   LOGIN SYSTEM                                     probe out
+!   PROBE_DONE
+!   LOGIN SYSTEM                                     dismount
 !   EXCHANGE_DISMOUNT "DUA1:"
 !
-! and through one whose exchange is typed:
+! (a LOGIN of the account already logged in does nothing; a run of
+! several probes in one session, --keep-connected, mounts before the
+! first probe and dismounts after the last), and through one whose
+! exchange is typed:
 !
 !   LOGIN SYSTEM                                     probe in
 !   TYPED_DIRECTORY "EXIT175"
@@ -22,8 +28,9 @@
 !   TYPED_DONE
 !
 ! A script needn't include this file. A connection whose VMS mounts
-! a volume some other way defines all three of its exchange's
-! procedures itself, and they are used instead.
+! a volume some other way defines all of its exchange's procedures
+! itself (the container's four, or the typed exchange's three), and
+! they are used instead.
 !
 ! The volume is mounted /SYSTEM, so that it stays mounted when a script
 ! logs in as another account (a private mount is dismounted at its
@@ -69,19 +76,27 @@ PROCEDURE PROBE_DIRECTORY directory
 END PROCEDURE
 
 
-! EXCHANGE_DISMOUNT puts the exchange volume away: the default
-! directory back to SYS$LOGIN, PROBE_DIR deassigned, the volume
-! dismounted, failing if DISMOUNT does.
+! PROBE_DONE puts a probe's directory away: the default directory back
+! to SYS$LOGIN, and PROBE_DIR deassigned.
+!
+! Example:
+!   PROBE_DONE
+PROCEDURE PROBE_DONE
+    TYPE "SET DEFAULT SYS$LOGIN"
+    DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+    TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+    DCL_CHECKED "PROBE_DIR can't be deassigned"
+END PROCEDURE
+
+
+! EXCHANGE_DISMOUNT dismounts the exchange volume, failing if DISMOUNT
+! does.
 !
 !   device   the device the volume is mounted on
 !
 ! Example:
 !   EXCHANGE_DISMOUNT "DUA1:"
 PROCEDURE EXCHANGE_DISMOUNT device
-    TYPE "SET DEFAULT SYS$LOGIN"
-    DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
-    TYPE "DEASSIGN/SYSTEM PROBE_DIR"
-    DCL_CHECKED "PROBE_DIR can't be deassigned"
     TYPE "DISMOUNT <$device>"
     DCL_CHECKED "the exchange volume can't be dismounted from <$device>" TIMEOUT 120
 END PROCEDURE
