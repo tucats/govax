@@ -377,10 +377,10 @@ not. **(Confirmed 2026-12-13.)**
 9. **Documentation** (done 2026-12-13): USERS-GUIDE.md's chapter 14 (connections,
    credentials, LOGIN and LOGOUT, REQUIRES, CLEANUP), `HELP
    CONFIGURATION KEYS`, termscript's doc.go, CLAUDE.md's map, PLAN.md.
-10. **The author's hands-on check**: their own connection file, a run
+10. **The author's hands-on check** (done 2026-12-13): their own connection file, a run
     that logs in and out as two accounts, a failure that stops the
     script with CLEANUP and the shutdown following, Ctrl/C mid-run.
-11. **The close-out.**
+11. **The close-out** (done 2026-12-13).
 
 ## Progress log
 
@@ -803,15 +803,44 @@ not. **(Confirmed 2026-12-13.)**
   - Neither capture holds a password: each notes `TYPE PASSWORD
     SYSTEM`, and VMS doesn't echo at `Password:`.
 
+- Subtask 10, the author's hands-on check (done 2026-12-13): the
+  author ran `handson.script` (Claude's, checked with `--check`) at
+  their simh VAX by their own connection, `ACCOUNT TESTER` added
+  beside SYSTEM: both passwords asked at the start; H01 logged in as
+  SYSTEM, H02's `LOGIN TESTER` logged out and in again as TESTER, H03
+  failed by its FAIL, H04's two-minute WAIT ran out, and CLEANUP's
+  `LOGIN SYSTEM` and SHOW USERS ran before DISCONNECT's shutdown and
+  simh's EXIT. Again with Ctrl/C once during H04: the cases stopped,
+  CLEANUP and the shutdown ran. Again with Ctrl/C twice: the run hung
+  up simh and reset the terminal. Everything behaved as predicted.
+
+- Subtask 11, the close-out (done 2026-12-13):
+  - **The whole suite** (`go test ./...`) passed at the first run;
+    `go vet ./...` and golangci-lint over termscript, credential,
+    cmd/govax, and multitest are clean.
+  - **PLAN.md**: the phase's summary ("Connections") and its row.
+    **CLAUDE.md**: Phase 177 done, Phase 178 next.
+  - **Ignored test data**: none of the phase's (`testdata/conn177`,
+    `edt172`, `script176`, `scripts`); the captures of subtask 8's runs
+    were force-added. `script165/fullscreen.out` is still a run's
+    leftover.
+
 ## Where things stand
 
-- Next, needing the author: subtask 10, the hands-on check (their
-  connection file, logging in and out as two accounts, a failure with
-  CLEANUP and the shutdown after it, Ctrl/C once and twice mid-run).
-  Subtask 11, the close-out, follows it.
-- Open from subtask 3: DEVIATIONS.md's "[Phase 177] DCL's prompt and
-  records at a terminal" (recall's NULs, DBG>'s fill, four unconfirmed
-  choices).
+Phase 177 is done (2026-12-13), all eleven subtasks. Phase 178, running
+probes (`govax probe`, file exchanges, ttprobe.py retired), outlined in
+Phase 176's Part D, is next. What Phase 177 leaves:
+
+- DEVIATIONS.md's "[Phase 177] DCL's prompt and records at a terminal"
+  (from subtask 3): recall's three NULs, DBG>'s eight fill characters,
+  and four unconfirmed choices.
+- The author's `simh.connection` lives in their profile root only; the
+  library's `simh` stays the example to copy, its TRANSPORT's paths
+  placeholders.
+- Neither `vax/milestone.capture` nor script176's `vax/probe.capture`
+  is read by a test. A later phase could hold the milestone's cases to
+  it as `TestEDT172Milestone` holds them to `edt172.capture`, once the
+  form feed's fill (the line on the page) is masked or modelled.
 - Candidates noted, not planned: several terminals in one script; LOGIN
   of a second account at govax's console from a script; a telnet client
   inside govax; a password store between runs (the keychain).

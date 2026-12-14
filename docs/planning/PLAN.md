@@ -226,7 +226,7 @@ questions, and a progress log extended as that phase is worked.
 | 174 | [PHASE-174 - RUN process](PHASE-174%20-%20RUN%20process.md) | RUN (Process): every qualifier, a subprocess or (with `/DETACHED` or `/UIC`) a detached process that outlives its creator, over `$CREPRC`; LOGINOUT with and without `/AUTHORIZE`; `/DELAY`, `/SCHEDULE`, `/INTERVAL` and the hibernate-and-recall loop; the CANCEL command; MAXDETACH; the single-user exit's notice; held to a probe (`testdata/run174`, `TestRUN174Oracle`) — planned 2026-12-12, the probe run and its answers in the plan the same day; implemented 2026-12-12 and 2026-12-13, with the author's check — done 2026-12-13 |
 | 175 | [PHASE-175 - RTL images](PHASE-175%20-%20RTL%20images.md) | The run-time libraries as images in SYS$SHARE: LIBRTL, LIBRTL2, MTHRTL, LBRSHR, SECURESHR, HFSRTL, DECC$SHR, and CMA$TIS_SHR linked from MACRO-32 sources shipped in SYS$SOURCES, each entry an XFC into its Go routine through a shim macro or a VAX routine; mapped in P0 as VMS maps them, so a library routine's condition has a PC in the library — planned 2026-12-13, the author's answers the same day; subtasks 1 (the survey and the simh probe), 2 (its answers folded in), 3 (dispatch by key), 4 (the shared pieces), 5 (LIBRTL.EXE end to end), 6 (LIBRTL2.EXE), 7 (MTHRTL.EXE), 8 (LBRSHR.EXE), 9 (SECURESHR.EXE and SECURESHRP.EXE), 10 (HFSRTL.EXE), 11 (DECC$SHR.EXE and CMA$TIS_SHR.EXE), 12 (the traceback, debugger, and image views, held to the probe by `TestRTL175Oracle`), 13 (DECC$EXIT, settled by the exit probe `testdata/exit175`), 14 (the documentation), and 15 (the close-out) 2026-12-13; the author's check pending |
 | 176 | [PHASE-176 - script language](PHASE-176%20-%20script%20language.md) | The script language: cases with outcomes, SETUP and RECOVER blocks, and running chosen cases (`--case`, `--from`, `--rerun`); procedures, includes, `FOR`, `REPEAT`, and `IF` expanded when a script is loaded (`govax script --check --expand`); `WAIT … ELSE`, `WAIT FIRST`, `WATCH`; `SYNC`, a step's end on govax and simh alike; a built-in library of procedures (`dcl.inc`, `edt.inc`, `utility.inc`); the lint; `testdata/scripts` as a corpus of tests; USERS-GUIDE.md's chapter for the next script writer. Its doc also outlines Phases 177 and 178 — planned 2026-12-13; subtasks 1 (the survey and plan), 2 (blocks and the expander), 3 (cases and selection), 4 (run-time control flow), 5 (`SYNC` and `TYPE FILE`), 6 (the command line and the lint), 7 (the built-in library), 8 (scripts as tests), 9 (the worked example, `testdata/edt172`), 10 (the documentation, USERS-GUIDE.md's chapter 14), 11 (the author's check), and 12 (the close-out) done 2026-12-13 |
-| 177 | [PHASE-177 - connections](PHASE-177%20-%20connections.md) | Connections: how a script reaches a VMS and leaves it, configured once by each developer (govax, simh, telnet to a real VAX, or left to the person: a connection's transport, CONNECT and DISCONNECT, forbidden keys, logins permitted, accounts); `LOGIN` and `LOGOUT` with passwords asked at a run's start and held encrypted in memory only; `REQUIRES`; `CLEANUP` at every end; DCL's prompt and output lines as VMS writes them at a terminal — outlined 2026-12-13, planned the same day (subtask 1); subtasks 2 (the probe), 3 (DCL's prompt and output lines), 4 (credentials), 5 (connections), 6 (LOGIN, LOGOUT, and TYPE PASSWORD), 7 (REQUIRES, CLEANUP, and every end), 8 (the worked example, run on the author's simh), and 9 (the documentation) done 2026-12-13; 10 (the author's check) waits for the author |
+| 177 | [PHASE-177 - connections](PHASE-177%20-%20connections.md) | Connections: how a script reaches a VMS and leaves it, configured once by each developer (govax, simh, telnet to a real VAX, or left to the person: a connection's transport, CONNECT and DISCONNECT, forbidden keys, logins permitted, accounts); `LOGIN` and `LOGOUT` with passwords asked at a run's start and held encrypted in memory only; `REQUIRES`; `CLEANUP` at every end; DCL's prompt and output lines as VMS writes them at a terminal — outlined 2026-12-13, planned the same day (subtask 1); subtasks 2 (the probe), 3 (DCL's prompt and output lines), 4 (credentials), 5 (connections), 6 (LOGIN, LOGOUT, and TYPE PASSWORD), 7 (REQUIRES, CLEANUP, and every end), 8 (the worked example, run on the author's simh), 9 (the documentation), 10 (the author's check), and 11 (the close-out) done 2026-12-13 |
 | 178 | (outlined in Phase 176's doc, Part D) | Running probes: `govax probe DIR …` through the configured connection, one after another; file exchanges (a container volume, or typed through the terminal); ttprobe's records read and its scripts converted; the milestone; ttprobe.py retired — outlined 2026-12-13 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
@@ -2874,6 +2874,39 @@ its oracles run them as written. USERS-GUIDE.md's chapter 14, "Terminal
 scripts", is the manual, its tutorial's scripts held to what it quotes
 by `TestScriptTutorial`; the author's own check of the tutorial went
 well.
+
+## Connections (Phase 177)
+
+[Phase 177](PHASE-177%20-%20connections.md) makes a terminal script
+say only what it does at VMS, and says once, in a *connection*, how a
+run reaches a VMS and leaves it. A connection is a file,
+`NAME.connection`, in the script language (`termscript/connection.go`):
+its transport (a host program on a pseudo-terminal, or govax itself),
+its target, how many logins it allows, the accounts a run may log in
+as, the keys a script may not type (simh's Ctrl/E), whether it logs in
+itself, and its CONNECT and DISCONNECT blocks, run before and after the
+script with labels naming the file. Each developer keeps their own in
+the profile root's `connections/` (`--connection`,
+`vax.script.connection`); govax ships `manual` (the keyboard handed
+over), `simh`, `telnet`, `ssh-govax`, and `govax`. `LOGIN account` and
+`LOGOUT` expand into calls of the login dialogs, `library/vms.inc`'s
+LOGIN_DIALOG and LOGOUT_DIALOG, written from the phase's probe
+(`testdata/conn177`); the session knows who is logged in, so LOGIN does
+only what is needed. A script never holds a password: govax asks for
+each account's when the run starts, holds it sealed with AES-GCM under
+a key made for the run (`internal/credential`, a leaf), and TYPE
+PASSWORD, which only a login dialog may use, opens it only to type it.
+`REQUIRES` refuses a run that can't meet a script's needs when it
+loads; `CLEANUP` runs however the script ends, then DISCONNECT, then a
+hang-up only if the program is still there, then the terminal reset;
+Ctrl/C stops in two stages. The probe also settled that the NUL before
+`$ ` is DCL's own, and govax's driven terminal now writes a prompt and
+the records after it as VMS's driver does (`corevms/outq.go`, the
+Phase 176 deviation resolved; what remains is DEVIATIONS.md's "[Phase
+177]" entry). The author ran the EDT milestone end to end by their simh
+connection, boot to shutdown, its cases matching Phase 172's record,
+and checked two accounts, a failure with CLEANUP, and both stages of
+Ctrl/C by hand.
 
 ## Candidate phases
 
