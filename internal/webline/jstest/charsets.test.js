@@ -15,16 +15,16 @@ import { run, wantText, wantCursor, replies } from "./helpers.js";
 test("SCS, SO, SI, and table 3-9", () => {
   /** @type {[string, string][]} */
   const cases = [
-    ["\x1b(0lqk\r\nx x\r\nmqj", "┌─┐\n│ │\n└─┘"],
+    ["\x1b(0lqk\r\nx x\r\nmqj", "\u250c\u2500\u2510\n\u2502 \u2502\n\u2514\u2500\u2518"],
     [
       "\x1b(0_`afgjklmnopqrstuvwxyz{|}~",
-      " ◆▒°±┘┐┌└┼⎺⎻─⎼⎽" +
-        "├┤┴┬│≤≥π≠£·",
+      " \u25c6\u2592\u00b0\u00b1\u2518\u2510\u250c\u2514\u253c\u23ba\u23bb\u2500\u23bc\u23bd" +
+        "\u251c\u2524\u2534\u252c\u2502\u2264\u2265\u03c0\u2260\u00a3\u00b7",
     ],
     ["\x1b(0ABC^\x1b(BAB", "ABC^AB"], // only 137 to 176 octal change
-    ["\x1b(A#3\x1b(B#", "£3#"], // the UK set's one difference
-    ["\x1b)0aq\x0eaq\x0faq", "aq▒─aq"], // G1 by SO, G0 again by SI
-    ["\x1b(1q\x1b(2q", "q─"], // the alternate ROM sets
+    ["\x1b(A#3\x1b(B#", "\u00a33#"], // the UK set's one difference
+    ["\x1b)0aq\x0eaq\x0faq", "aq\u2592\u2500aq"], // G1 by SO, G0 again by SI
+    ["\x1b(1q\x1b(2q", "q\u2500"], // the alternate ROM sets
     ["\x1b(Zq", "q"], // an unknown set changes nothing
   ];
   for (const [out, want] of cases) {
@@ -34,11 +34,11 @@ test("SCS, SO, SI, and table 3-9", () => {
 
 test("table 3-9's codes the guide names, and the sets' finals", () => {
   // Spot checks against the table's own rows, apart from the list above.
-  assert.equal(translate(Charset.SPECIAL_GRAPHICS, 0x6a), "┘"); // 152, lower-right corner
-  assert.equal(translate(Charset.SPECIAL_GRAPHICS, 0x7e), "·"); // 176, centered dot
+  assert.equal(translate(Charset.SPECIAL_GRAPHICS, 0x6a), "\u2518"); // 152, lower-right corner
+  assert.equal(translate(Charset.SPECIAL_GRAPHICS, 0x7e), "\u00b7"); // 176, centered dot
   assert.equal(translate(Charset.SPECIAL_GRAPHICS, 0x5e), "^"); // 136, unchanged
   assert.equal(translate(Charset.UK, 0x24), "$"); // only "#" differs
-  assert.equal(translate(Charset.SPECIAL_GRAPHICS, 0xe9), "é"); // Latin-1 in any set
+  assert.equal(translate(Charset.SPECIAL_GRAPHICS, 0xe9), "\u00e9"); // Latin-1 in any set
   assert.equal(charsetFor(0x42), Charset.ASCII);
   assert.equal(charsetFor(0x41), Charset.UK);
   assert.equal(charsetFor(0x30), Charset.SPECIAL_GRAPHICS);
@@ -47,14 +47,14 @@ test("table 3-9's codes the guide names, and the sets' finals", () => {
 
 test("DECSC saves the character sets with the position and rendition; DECRC restores them", () => {
   let t = run(10, 3, "\x1b[2;3H\x1b[1m\x1b(0\x1b7\x1b[m\x1b(B\x1b[H\x1b8q");
-  wantText(t, "", "  ─", "");
+  wantText(t, "", "  \u2500", "");
   wantCursor(t, 2, 4);
   assert.equal(t.screen.cell(2, 3).attr, Attr.BOLD);
 
   // The shift (SO) is saved too, and a set designated after DECSC
   // doesn't reach the saved state.
   t = run(10, 3, "\x1b)0\x0e\x1b7\x0f\x1b)B\x1b8q");
-  wantText(t, "─", "", "");
+  wantText(t, "\u2500", "", "");
 
   // Nothing saved: the power-up set.
   t = run(10, 3, "\x1b(0\x1b8q");
@@ -80,7 +80,7 @@ test("VT52 mode: DECANM reset, and ESC Y's line and column", () => {
 
 test("VT52 mode: the cursor moves, graphics, identify, and the keypad", () => {
   const t = run(10, 4, "\x1b[?2labc\x1bD\x1bD\x1bBd\x1bAe\x1bCf\x1bFq\x1bGq\x1b=\x1bZ");
-  wantText(t, "abe f─q", " d", "", "");
+  wantText(t, "abe f\u2500q", " d", "", "");
   assert.equal(replies(t), "\x1b/Z");
   assert.equal(t.screen.modes.keypadApplication, true);
   t.write("\x1b>");
@@ -110,6 +110,6 @@ test("VT52 mode: ESC < goes back to ANSI mode", () => {
 test("bytes beyond the VT100's 7 bits: C1 controls and Latin-1", () => {
   // CSI 2;3 H, then NEL to line 3, IND there scrolling up, RI back to
   // line 2, and 0x90 (DCS) ignored.
-  wantText(run(10, 3, "a\x9b2;3Hb\x85c\x84d\x8de\x90f\xe9"), "  b", "c efé", " d");
-  wantText(run(10, 3, "\xe9t\xe9"), "été", "", "");
+  wantText(run(10, 3, "a\x9b2;3Hb\x85c\x84d\x8de\x90f\xe9"), "  b", "c ef\u00e9", " d");
+  wantText(run(10, 3, "\xe9t\xe9"), "\u00e9t\u00e9", "", "");
 });

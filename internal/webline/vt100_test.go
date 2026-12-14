@@ -82,3 +82,37 @@ func TestVT100Core(t *testing.T) {
 		t.Fatalf("node --test failed (%v):\n%s", err, out)
 	}
 }
+
+// TestVT100CoreASCII checks that the emulator's files and their tests
+// are plain ASCII: characters beyond it (table 3-9's line drawing, the
+// error character) are written as "\u" escapes, so no editor or
+// encoding can change them unseen.
+func TestVT100CoreASCII(t *testing.T) {
+	t.Parallel()
+
+	files, err := filepath.Glob(filepath.Join("static", "vt100", "*.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	more, err := filepath.Glob(filepath.Join("jstest", "*.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range append(files, more...) {
+		data, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		for i, b := range data {
+			if b >= 0x80 {
+				line := 1 + strings.Count(string(data[:i]), "\n")
+				t.Errorf("%s:%d: a byte beyond ASCII (0x%02X); write the character as a \\u escape", name, line, b)
+
+				break
+			}
+		}
+	}
+}

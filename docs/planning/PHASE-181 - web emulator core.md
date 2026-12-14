@@ -164,7 +164,7 @@ DEVIATIONS.md's entry (subtask 9) lists them once for both.
    counterpart (a list in the log); a node test of random input (no
    exception, the cursor on the screen and within its line, the margins
    in order, as vtscreen's fuzz test checks); deliberate breaks of the
-   core, each caught.
+   core, each caught (done 2026-12-14).
 8. **The cross-check**: vtscreen's `State()`; `jstest/crosscheck.js`,
    reading streams and printing the picture, state, and replies after
    each step; `TestVT100CrossCheck` feeding the same streams to
@@ -180,7 +180,7 @@ DEVIATIONS.md's entry (subtask 9) lists them once for both.
 
 ## Where things stand
 
-Subtasks 1 to 6 done; subtask 7 next.
+Subtasks 1 to 7 done; subtask 8 next.
 
 ## Progress log
 
@@ -268,3 +268,45 @@ Subtasks 1 to 6 done; subtask 7 next.
   the state). One hand working was wrong the first time (a column 20
   taken as the last after DECCOLM had made the screen 132 wide); the
   model was right, and the case now writes in column 132.
+- Subtask 7, the tests' inventory. Every vtscreen test has its node
+  counterpart: TestPowerUp, TestControlCharacters, TestScrolling,
+  TestScrollingRegion, TestCursorMovement, TestErase,
+  TestEmbeddedControls, TestIgnoredSequences in `screen.test.js`;
+  TestPrintAndAutowrap in `screen.test.js` and (DECAWM reset)
+  `modes.test.js`; TestOriginMode in `modes.test.js` and (its CPR)
+  `reports.test.js`; TestTabStops, TestRendition, TestModes,
+  TestColumns, TestLineSize, TestAlignmentAndReset, TestLEDs,
+  TestResize in `modes.test.js`; TestSaveRestore in `modes.test.js`
+  and (the sets) `charsets.test.js`; TestCharacterSets, TestVT52Mode,
+  TestEightBit in `charsets.test.js`; TestReplies in
+  `reports.test.js`; TestFunctionKeys, TestCursorKeys, TestKeypad,
+  TestControlKeys, TestLK201Keys, TestKeyErrors, TestKeyNames,
+  TestScreenKey in `keys.test.js` (TestParseKeyRepeat is the script
+  language's, not the terminal's); TestPicture in `picture.test.js`;
+  FuzzScreen's seeds and its saved input in `random.test.js`.
+  - `random.test.js`: 3,000 seeded random streams (mostly pieces of
+    sequences, some any byte) at four sizes, a resize in the middle of
+    a fifth of them, each checked as FuzzScreen checks (no exception,
+    the cursor on the screen and within its line, the margins in
+    order, the rows whole) and drawn as a picture and a state. It found
+    a bug in **both** models at once: a resize narrower than a doubled
+    line's position left the cursor past the line's half-width
+    (vtscreen's `Resize` keeps the cursor within the columns, not the
+    line). Both now fit the cursor to its line; vtscreen's TestResize
+    and `modes.test.js` each have the case (vtscreen's fails without
+    the fix). It changes nothing any capture or oracle sees: no
+    session resizes with the cursor on a doubled line.
+  - Deliberate breaks, each caught by the tests named: tab stops a
+    column early (4 tests), CUU ignoring the top margin (1), autowrap
+    never pending (3), no parameter cap (1), CAN and SUB not ending a
+    sequence (2), DECCKM without DECKPAM (2), SO not shifting (3), a
+    wrong corner in table 3-9 (2), CPR ignoring origin mode (1), the
+    picture's row numbers (2), and DECRC sharing the saved cursor
+    rather than copying it, which no test caught at first: a test of
+    DECRC twice, with the rendition changed between, now does.
+  - The tool that wrote the files had turned the `\u` escapes of
+    table 3-9, the error character, and the tests' expected screens
+    into the characters themselves, so the files weren't the plain
+    ASCII `charsets.js`'s comment says. They are escapes again, and
+    `TestVT100CoreASCII` (Go, no node needed) keeps the core and its
+    tests ASCII.

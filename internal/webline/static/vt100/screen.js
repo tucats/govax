@@ -570,7 +570,8 @@ export class Screen {
    * it is made larger or smaller (a VT100 can't be). What fits stays
    * where it is, the rest is lost, and new cells are blank. The scrolling
    * region becomes the whole screen, the cursor and DECSC's saved cursor
-   * are kept on it, and RIS goes back to this size. DECCOLM's mode says
+   * are kept on it (the cursor within its line's width, if the line is
+   * doubled), and RIS goes back to this size. DECCOLM's mode says
    * whether the width is 132.
    *
    * @param {number} columns
@@ -609,6 +610,7 @@ export class Screen {
     this.bottom = rows - 1;
     this.cur.row = Math.min(this.cur.row, rows - 1);
     this.cur.col = Math.min(this.cur.col, columns - 1);
+    this.fitColumn(); // a doubled line holds half the new width
     this.pendingWrap = false;
 
     if (this.saved !== null) {

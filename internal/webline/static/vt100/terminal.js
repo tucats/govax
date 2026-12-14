@@ -47,7 +47,7 @@ const SUB = 0x1a;
  * What CAN and SUB display: the special graphics set's checkerboard,
  * "the error character" of table 3-10.
  */
-export const ERROR_CHARACTER = "▒";
+export const ERROR_CHARACTER = "\u2592";
 
 /**
  * A parameter of a control sequence: params[i], or def when it was left

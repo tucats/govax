@@ -153,8 +153,9 @@ func (s *Screen) setColumns(columns int) {
 // window does when it is made larger or smaller (a VT100 can't be: a
 // script's SET SIZE). What fits stays where it is, the rest is lost, and
 // new cells are blank. The scrolling region becomes the whole screen,
-// the cursor and DECSC's saved cursor are kept inside it, and RIS goes
-// back to this size. DECCOLM's mode says whether the width is 132.
+// the cursor and DECSC's saved cursor are kept inside it (the cursor
+// within its line's width, if the line is doubled), and RIS goes back to
+// this size. DECCOLM's mode says whether the width is 132.
 func (s *Screen) Resize(columns, rows int) {
 	columns = max(columns, 2)
 	rows = max(rows, 2)
@@ -182,6 +183,7 @@ func (s *Screen) Resize(columns, rows int) {
 	s.top, s.bottom = 0, rows-1
 	s.cur.row = min(s.cur.row, rows-1)
 	s.cur.col = min(s.cur.col, columns-1)
+	s.fitColumn() // a doubled line holds half the new width
 	s.pendingWrap = false
 
 	if s.saved != nil {

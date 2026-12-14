@@ -204,3 +204,19 @@ test("resize keeps DECSC's saved cursor on the screen", () => {
   t.write("\x1b8");
   wantCursor(t, 3, 4);
 });
+
+test("resize keeps the cursor within a doubled line's half of the new width", () => {
+  // 41 columns hold 20 doubled characters. Found by random.test.js.
+  const t = run(80, 24, "\x1b[1;80H\x1b#3");
+  wantCursor(t, 1, 40);
+  t.resize(41, 5);
+  wantCursor(t, 1, 20);
+});
+
+test("DECRC twice: what is changed after the first doesn't reach the saved state", () => {
+  // DECSC at 1,1 with no rendition; DECRC; bold and a move; DECRC again
+  // must bring back 1,1 with no rendition.
+  const t = run(10, 3, "\x1b7\x1b8\x1b[1m\x1b[2;2H\x1b8x");
+  wantText(t, "x", "", "");
+  assert.equal(t.screen.cell(1, 1).attr, 0);
+});

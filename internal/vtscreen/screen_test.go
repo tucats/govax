@@ -702,4 +702,12 @@ func TestResize(t *testing.T) {
 	if c, r := s.Size(); c != 132 || r != 50 {
 		t.Errorf("size %d x %d after RIS", c, r)
 	}
+
+	// On a doubled line, the cursor is kept within the line's half of
+	// the new width: 41 columns hold 20 doubled characters (found by
+	// Phase 181's random test of the JavaScript core).
+	s = run(80, 24, "\x1b[1;80H\x1b#3")
+	wantCursor(t, s, 1, 40)
+	s.Resize(41, 5)
+	wantCursor(t, s, 1, 20)
 }

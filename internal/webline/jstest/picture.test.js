@@ -24,7 +24,7 @@ test("the picture: heading, rows between bars, line sizes, rendition runs", () =
     [
       "SCREEN 12x4, cursor 2,2, keypad application, cursor keys application, scrolling region 2-3",
       "   1 |MAIN  bold  |",
-      "   2 |┌─┐         |",
+      "   2 |\u250c\u2500\u2510         |",
       "   3 |wide  | double width",
       "   4 |uxu         |",
       "     bold: row 1, columns 7-10",

@@ -180,10 +180,10 @@ test("embedded controls: a control acts in a sequence; ESC restarts; CAN and SUB
   // CAN: the sequence is not carried out; the error character shows, and
   // the rest is text.
   t = run(10, 2, "\x1b[2\x18C");
-  wantText(t, "▒C", "");
+  wantText(t, "\u2592C", "");
 
   t = run(10, 2, "a\x1aB");
-  wantText(t, "a▒B", "");
+  wantText(t, "a\u2592B", "");
 });
 
 test("sequences a VT100 doesn't have are read to their end and do nothing", () => {
