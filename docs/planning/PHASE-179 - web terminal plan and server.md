@@ -693,7 +693,7 @@ under test.
    pending limits (`MaxPending`, `MaxPendingPerAddress`, `LoginGrace`)
    counted from the upgrade. `TestOnlyImporter` (only webline imports
    `net/http`, tests aside). Tests over the loopback with
-   `internal/websocket`'s client.
+   `internal/websocket`'s client. (done 2026-12-14)
 4. **The web Line and its units.** `webline.Line`, a `KeyLine` over a
    `websocket.Conn`: the pump (binary messages are keys, text messages
    control: `size`, `type`), writes as binary messages, `Size`,
@@ -889,3 +889,21 @@ installed before Phase 182.
   inputs in 30 seconds, none failing). The test of a ping between
   fragments found a bug at once: a control frame's FIN ended the
   message it came within.
+- Subtask 3, `internal/webline`'s server: `New`, `Serve`, `Addr`,
+  `Close`, `Wait` on an `http.Server` (header timeout, idle timeout,
+  16 KiB of headers, its error log discarded so that a client's broken
+  request never reaches the operator's terminal); the page's files from
+  `static/` (a placeholder) by a fixed table of content types, with
+  `Cache-Control: no-cache`; every reply's security headers (the
+  policy names `ws://host` as well as `'self'`, which not every
+  browser takes to cover a WebSocket); the origin check; the pending
+  limits; the upgrade hijacked and served on the server's own
+  goroutines, which `Wait` counts; with no dialog, `NOTYET` and close
+  code 1008. Added beyond the plan: **the Host check**. A page on a
+  domain whose owner points it at 127.0.0.1 (DNS rebinding) is, to
+  the browser, of the same origin as the server, so the origin check
+  alone wouldn't stop it opening a terminal from the user's browser;
+  a request's Host must be an IP address, `localhost`, or a name in
+  `Config.Hosts` (a key in subtask 5). `TestOnlyImporter` holds
+  `net/http` and `crypto/tls` to webline, skipping modules of their
+  own (`tools/odscheck`). `embedzip/gen` has webline's target.

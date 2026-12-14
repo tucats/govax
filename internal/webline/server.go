@@ -1,0 +1,466 @@
+package webline
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"log"
+	"net"
+	"net/http"
+	"net/url"
+	"path"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/tucats/govax/internal/websocket"
+)
+
+// Files is the page's files, under "static/": index.html and what it
+// loads. Which build embeds them, and how, is embed_files.go's and
+// embed_zip.go's (internal/embedzip).
+var Files fs.FS = files
+
+// The limits before login (doc.go), by default: sshline's
+// (docs/planning/PHASE-147 - SSH.md, Decision 2).
+const (
+	DefaultLoginGrace           = 60 * time.Second
+	DefaultMaxPending           = 10
+	DefaultMaxPendingPerAddress = 3
+)
+
+// The HTTP server's own limits: how long a request's headers may take,
+// how long a connection may wait between requests, and how large its
+// headers may be (govax's choices).
+const (
+	readHeaderTimeout = 10 * time.Second
+	idleTimeout       = 60 * time.Second
+	maxHeaderBytes    = 16 << 10
+)
+
+// maxMessage is the largest WebSocket message a browser may send: keys
+// and control messages are small, and a paste is sent in pieces.
+const maxMessage = 64 << 10
+
+// terminalPath is the path of the WebSocket a terminal session uses.
+const terminalPath = "/terminal"
+
+// notYet is the refusal a connection gets while no Dialog is configured
+// (Phase 179's state, until Phase 180's login dialog).
+const notYet = "%GOVAX-E-NOTYET, web logins are not yet available"
+
+// Config is what a Server is given.
+type Config struct {
+	// Event, if not nil, is told of what happens, a line of text each. It
+	// is called on connections' goroutines, and must be safe for that.
+	Event func(text string)
+
+	// Hosts are the host names, besides IP addresses and "localhost",
+	// that a request's Host may name (doc.go).
+	Hosts []string
+
+	// Origins are the origins ("https://vax.example.com"), besides the
+	// server's own, from which a page may open a terminal (doc.go).
+	Origins []string
+
+	// The limits before login (doc.go); 0 for each one's default.
+	LoginGrace           time.Duration
+	MaxPending           int
+	MaxPendingPerAddress int
+}
+
+// Server is a web listener (doc.go).
+type Server struct {
+	cfg   Config
+	http  *http.Server
+	pages fs.FS
+
+	mu       sync.Mutex
+	listener net.Listener
+	closed   bool
+
+	// pending are the upgraded connections not yet logged in, and the
+	// address of each; perAddress counts them by address.
+	pending    map[net.Conn]string
+	perAddress map[string]int
+
+	// wg counts the goroutines serving upgraded connections, which
+	// net/http no longer tracks once it has handed them over.
+	wg sync.WaitGroup
+}
+
+// New returns a Server with cfg.
+func New(cfg Config) (*Server, error) {
+	cfg.LoginGrace = orDefault(cfg.LoginGrace, DefaultLoginGrace)
+	cfg.MaxPending = orDefault(cfg.MaxPending, DefaultMaxPending)
+	cfg.MaxPendingPerAddress = orDefault(cfg.MaxPendingPerAddress, DefaultMaxPendingPerAddress)
+
+	pages, err := fs.Sub(Files, "static")
+	if err != nil {
+		return nil, fmt.Errorf("webline: the page's files: %w", err)
+	}
+
+	s := &Server{cfg: cfg, pages: pages, pending: map[net.Conn]string{}, perAddress: map[string]int{}}
+
+	s.http = &http.Server{
+		Handler:           s,
+		ReadHeaderTimeout: readHeaderTimeout,
+		IdleTimeout:       idleTimeout,
+		MaxHeaderBytes:    maxHeaderBytes,
+
+		// net/http would log a client's broken requests to standard
+		// error, which is the operator's terminal: they are not the
+		// operator's business.
+		ErrorLog: log.New(io.Discard, "", 0),
+	}
+
+	return s, nil
+}
+
+func orDefault[T int | time.Duration](v, def T) T {
+	if v <= 0 {
+		return def
+	}
+
+	return v
+}
+
+func (s *Server) event(format string, args ...any) {
+	if s.cfg.Event != nil {
+		s.cfg.Event(fmt.Sprintf(format, args...))
+	}
+}
+
+// Serve accepts connections on l until Close, and returns nil then; any
+// other error ends it too.
+func (s *Server) Serve(l net.Listener) error {
+	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+
+		return net.ErrClosed
+	}
+
+	s.listener = l
+	s.mu.Unlock()
+
+	err := s.http.Serve(l)
+	if errors.Is(err, http.ErrServerClosed) {
+		return nil
+	}
+
+	return err
+}
+
+// Addr is the address the server listens at, or nil before Serve.
+func (s *Server) Addr() net.Addr {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if s.listener == nil {
+		return nil
+	}
+
+	return s.listener.Addr()
+}
+
+// Close stops the listener, ends every request in progress, and closes
+// every terminal connection not yet logged in (a shutdown's first step).
+// Sessions logged in are not touched: their lines close as their
+// processes end (Wait waits for them).
+func (s *Server) Close() error {
+	s.mu.Lock()
+	s.closed = true
+
+	for conn := range s.pending {
+		_ = conn.Close()
+	}
+	s.mu.Unlock()
+
+	return s.http.Close()
+}
+
+// Wait waits until every terminal connection the server accepted has
+// ended: after Close, and once the sessions logged in have been ended.
+func (s *Server) Wait() { s.wg.Wait() }
+
+// admit counts conn among the pending connections, or reports false when
+// that would pass a limit, or the server is closed.
+func (s *Server) admit(conn net.Conn, address string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if s.closed || len(s.pending) >= s.cfg.MaxPending || s.perAddress[address] >= s.cfg.MaxPendingPerAddress {
+		return false
+	}
+
+	s.pending[conn] = address
+	s.perAddress[address]++
+
+	return true
+}
+
+// full reports whether a connection from address would pass a pending
+// limit now, so that an upgrade can be refused before it is made.
+func (s *Server) full(address string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return s.closed || len(s.pending) >= s.cfg.MaxPending || s.perAddress[address] >= s.cfg.MaxPendingPerAddress
+}
+
+// release takes conn out of the pending connections (it has logged in,
+// or is gone), once.
+func (s *Server) release(conn net.Conn) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	address, ok := s.pending[conn]
+	if !ok {
+		return
+	}
+
+	delete(s.pending, conn)
+
+	if s.perAddress[address]--; s.perAddress[address] <= 0 {
+		delete(s.perAddress, address)
+	}
+}
+
+// ServeHTTP answers one request (doc.go's "Requests").
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	securityHeaders(w.Header(), r)
+
+	if !s.knownHost(r.Host) {
+		http.Error(w, "unknown host", http.StatusForbidden)
+
+		return
+	}
+
+	if r.URL.Path == terminalPath {
+		s.upgrade(w, r)
+
+		return
+	}
+
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+
+		return
+	}
+
+	s.serveFile(w, r)
+}
+
+// securityHeaders sets the headers every reply carries (doc.go). The
+// policy names the WebSocket's own URLs as well as 'self', which some
+// browsers don't take to cover ws: and wss:.
+func securityHeaders(h http.Header, r *http.Request) {
+	ws := "ws://" + r.Host
+	if r.TLS != nil {
+		ws = "wss://" + r.Host
+	}
+
+	h.Set("Content-Security-Policy", "default-src 'self'; connect-src 'self' "+ws+
+		"; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'")
+	h.Set("X-Frame-Options", "DENY")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("Cross-Origin-Opener-Policy", "same-origin")
+	h.Set("Cross-Origin-Resource-Policy", "same-origin")
+	h.Set("Server", "govax")
+}
+
+// knownHost reports whether a request's Host header (a name or an
+// address, perhaps with a port) is one the server answers to (doc.go):
+// an IP address, "localhost", or one of Config.Hosts.
+func (s *Server) knownHost(hostport string) bool {
+	host := hostport
+	if h, _, err := net.SplitHostPort(hostport); err == nil {
+		host = h
+	}
+
+	host = strings.TrimSuffix(strings.TrimPrefix(host, "["), "]")
+
+	if net.ParseIP(host) != nil || strings.EqualFold(host, "localhost") {
+		return true
+	}
+
+	for _, h := range s.cfg.Hosts {
+		if strings.EqualFold(host, h) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// originAllowed reports whether a page at origin may open a terminal
+// (doc.go): none (not a browser), the server's own as the request
+// reached it, or one of Config.Origins.
+func (s *Server) originAllowed(origin string, r *http.Request) bool {
+	if origin == "" {
+		return true
+	}
+
+	scheme := "http"
+	if r.TLS != nil {
+		scheme = "https"
+	}
+
+	if u, err := url.Parse(origin); err == nil && u.Scheme == scheme && strings.EqualFold(u.Host, r.Host) && u.Path == "" {
+		return true
+	}
+
+	for _, o := range s.cfg.Origins {
+		if strings.EqualFold(strings.TrimSuffix(o, "/"), origin) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// contentTypes are the page's files' types, by extension, rather than
+// the host's tables, which differ from one system to the next.
+var contentTypes = map[string]string{
+	".html": "text/html; charset=utf-8",
+	".js":   "text/javascript; charset=utf-8",
+	".css":  "text/css; charset=utf-8",
+	".svg":  "image/svg+xml",
+	".png":  "image/png",
+	".ico":  "image/x-icon",
+	".json": "application/json",
+}
+
+// serveFile answers a GET or HEAD for one of the page's files.
+func (s *Server) serveFile(w http.ResponseWriter, r *http.Request) {
+	name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
+	if name == "" {
+		name = "index.html"
+	}
+
+	data, err := fs.ReadFile(s.pages, name)
+	if err != nil {
+		http.NotFound(w, r)
+
+		return
+	}
+
+	kind, ok := contentTypes[path.Ext(name)]
+	if !ok {
+		kind = "application/octet-stream"
+	}
+
+	w.Header().Set("Content-Type", kind)
+
+	// The files are govax's build's: a browser checks for a new govax's
+	// before using what it kept.
+	w.Header().Set("Cache-Control", "no-cache")
+
+	http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(data))
+}
+
+// clientAddress is a request's remote address without its port.
+func clientAddress(r *http.Request) string {
+	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		return host
+	}
+
+	return r.RemoteAddr
+}
+
+// upgrade answers GET /terminal: the checks (origin, the WebSocket's
+// headers, the pending limits), then the connection taken over from
+// net/http and served on a goroutine of its own.
+func (s *Server) upgrade(w http.ResponseWriter, r *http.Request) {
+	address := clientAddress(r)
+
+	if !s.originAllowed(r.Header.Get("Origin"), r) {
+		s.event("terminal refused to %s: origin %s", address, r.Header.Get("Origin"))
+		http.Error(w, "origin not allowed", http.StatusForbidden)
+
+		return
+	}
+
+	key, err := websocket.CheckUpgrade(r.Method, r.Header)
+	switch {
+	case errors.Is(err, websocket.ErrVersion):
+		w.Header().Set("Sec-WebSocket-Version", websocket.Version)
+		http.Error(w, "unsupported WebSocket version", http.StatusUpgradeRequired)
+
+		return
+	case err != nil:
+		http.Error(w, "a WebSocket upgrade is expected here", http.StatusBadRequest)
+
+		return
+	}
+
+	if s.full(address) {
+		s.event("terminal refused to %s: too many connections waiting to log in", address)
+		http.Error(w, "too many connections waiting to log in", http.StatusServiceUnavailable)
+
+		return
+	}
+
+	conn, rw, err := http.NewResponseController(w).Hijack()
+	if err != nil {
+		http.Error(w, "the connection can't be taken over", http.StatusInternalServerError)
+
+		return
+	}
+
+	// The connection is the server's now, with no deadline of net/http's
+	// but the login grace.
+	_ = conn.SetDeadline(time.Now().Add(s.cfg.LoginGrace))
+
+	if !s.admit(conn, address) {
+		_ = conn.Close()
+
+		return
+	}
+
+	ws, err := websocket.Upgrade(conn, rw.Reader, key, websocket.Options{MaxMessage: maxMessage})
+	if err != nil {
+		s.release(conn)
+		_ = conn.Close()
+
+		return
+	}
+
+	s.wg.Go(func() { s.terminal(ws, conn, address) })
+}
+
+// terminal serves an upgraded connection until it ends. With no login
+// dialog yet (Phase 179), it is refused.
+func (s *Server) terminal(ws *websocket.Conn, conn net.Conn, address string) {
+	defer s.release(conn)
+
+	s.event("terminal connection from %s", address)
+	refuse(ws, websocket.ClosePolicyViolation, notYet)
+}
+
+// closeGrace is how long the far end has to answer a close frame before
+// the connection is closed anyway.
+const closeGrace = 2 * time.Second
+
+// refuse ends a connection that won't log in: text on a line of its own,
+// then the close frame with code, the far end's answer awaited for
+// closeGrace, and the connection closed.
+func refuse(ws *websocket.Conn, code int, text string) {
+	_ = ws.WriteMessage(websocket.BinaryMessage, []byte(text+"\r\n"))
+	_ = ws.WriteClose(code, "")
+
+	_ = ws.SetReadDeadline(time.Now().Add(closeGrace))
+
+	for {
+		if _, _, err := ws.ReadMessage(); err != nil {
+			break
+		}
+	}
+
+	_ = ws.Close()
+}
