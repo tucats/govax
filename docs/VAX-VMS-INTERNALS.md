@@ -7946,9 +7946,9 @@ the same cases on govax and compares. A probe is a directory under
 
 - `NAME.probe`, which says what the probe sends to VMS, which scripts it
   runs there, and what it brings back;
-- its scripts, govax's terminal scripts (`termscript`, the user's
-  manual's chapter 14, "Terminal scripts"), with VMS's capture of them
-  under `vax/`, and the files brought back beside it;
+- its scripts, govax's terminal scripts (`termscript`, described in
+  `SCRIPTING.md`), with VMS's capture of them under `vax/`, and the
+  files brought back beside it;
 - the programs it runs, in MACRO-32 (the VAX has MACRO and LINK but no
   compilers), and a DCL procedure that builds them there;
 - a `README.md`: what the probe asks, how it was run, what the run

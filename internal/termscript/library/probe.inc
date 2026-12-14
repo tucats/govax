@@ -1,7 +1,7 @@
 ! probe.inc: a probe's exchange volume at VMS, from govax's built-in script library.
 !
 ! "govax probe" calls these procedures in a probe's own steps, before
-! its scripts and after them (USERS-GUIDE.md's chapter 14). Through a
+! its scripts and after them (docs/SCRIPTING.md's section 13). Through a
 ! connection whose exchange is a container:
 !
 !   LOGIN SYSTEM                                     mount

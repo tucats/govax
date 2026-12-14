@@ -1,16 +1,17 @@
 # script176 — the terminal scripts tutorial
 
-The scripts of USERS-GUIDE.md's chapter 14, "Terminal scripts", whose
-tutorial (14.1 to 14.4) builds them up one at a time and quotes their
-runs (`docs/planning/PHASE-176 - script language.md`, subtask 10).
+The scripts of `docs/SCRIPTING.md`, "Terminal scripts", whose tutorial
+(sections 2 to 5) builds them up one at a time and quotes their runs
+(`docs/planning/PHASE-176 - script language.md`, subtask 10; until
+Phase 178 the tutorial was USERS-GUIDE.md's chapter 14, 14.1 to 14.4).
 
-| Script | The chapter's section | What it shows |
+| Script | SCRIPTING.md's section | What it shows |
 | ------ | --------------------- | ------------- |
-| `first.script` | 14.1 A first script | SYNC on DCL's prompt, TYPE, EXPECT; the capture |
-| `cases.script` | 14.2 A first case | Two cases, one failing; `--script-case`, `--script-rerun` |
-| `procedures.script` | 14.3 A first procedure, and the library | A PROCEDURE of its own, `dcl.inc`'s DCL, a FOR; `--check --expand` |
-| `probe.script` | 14.4 A probe | LOGIN, IF TARGET and WATCH at VMS, SETUP, RECOVER, a case that fails and is recovered |
-| `warn.script` | 14.5 Running and checking scripts | A wait the echo can meet, which `--check` warns of |
+| `first.script` | 2 A first script | SYNC on DCL's prompt, TYPE, EXPECT; the capture |
+| `cases.script` | 3 A first case | Two cases, one failing; `--script-case`, `--script-rerun` |
+| `procedures.script` | 4 A first procedure, and the library | A PROCEDURE of its own, `dcl.inc`'s DCL, a FOR; `--check --expand` |
+| `probe.script` | 5 A probe | LOGIN, IF TARGET and WATCH at VMS, SETUP, RECOVER, a case that fails and is recovered |
+| `warn.script` | 6 Running and checking scripts | A wait the echo can meet, which `--check` warns of |
 
 ## Running them
 

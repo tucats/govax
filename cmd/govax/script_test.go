@@ -89,7 +89,8 @@ WAIT END
 	// byte: the banner and SAY's note both come before the first WAIT.
 	// Which of those two comes first is a race (the boot may have written
 	// its banner before the script's first statement is noted), as
-	// USERS-GUIDE.md's 14.9 says of a script that doesn't begin with a SYNC.
+	// SCRIPTING.md's section 10 says of a script that doesn't begin with a
+	// SYNC.
 	if !strings.HasPrefix(capture, "# script "+path+" started\n") {
 		t.Errorf("the capture doesn't start with the script's start")
 	}

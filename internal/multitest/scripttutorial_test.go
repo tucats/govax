@@ -11,8 +11,8 @@ import (
 	"github.com/tucats/govax/internal/testproc"
 )
 
-// scriptTutorial holds the scripts of USERS-GUIDE.md's chapter 14,
-// "Terminal scripts", whose tutorial quotes their runs.
+// scriptTutorial holds the scripts of docs/SCRIPTING.md, whose tutorial
+// (its sections 2 to 6) quotes their runs.
 var scriptTutorial = filepath.Join("..", "..", "testdata", "script176")
 
 // tutorialRuns says what the chapter says each tutorial script does at

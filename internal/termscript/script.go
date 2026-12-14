@@ -21,7 +21,7 @@ import (
 // To add a statement: write its Session method (session.go), add a row
 // to statements below with its words, arguments, qualifiers, and a run
 // function that calls the method, test it (script_test.go), and describe
-// it in USERS-GUIDE.md's chapter on scripted sessions.
+// it in SCRIPTING.md (its section 7, the language).
 
 // argKind is the shape of one positional argument.
 type argKind int

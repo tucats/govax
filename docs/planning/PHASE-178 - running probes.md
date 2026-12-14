@@ -354,10 +354,18 @@ KEYS`.
 11. **Documentation**: USERS-GUIDE.md's chapter 14 (a section on probes,
     and the EXCHANGE line in 14.11), VAX-VMS-INTERNALS.md's 12.4,
     termscript's doc.go, CLAUDE.md's map, PLAN.md (done 2026-12-14).
-12. **The author's hands-on check**: a probe of their own through their
+12. **SCRIPTING.md** (added 2026-12-14 at the author's request):
+    USERS-GUIDE.md's chapter 14, about a tenth of the guide, moved into
+    `docs/SCRIPTING.md`, a document that stands alone ("everything about
+    scripting": what scripts are for, to a user and in govax's
+    development, the tutorial, the reference, connections, probes, and
+    scripts as tests); chapter 14 cut to an introduction and a summary
+    of the command lines, linking to it; the references to chapter 14
+    elsewhere moved to it (done 2026-12-14).
+13. **The author's hands-on check**: a probe of their own through their
     connection, `--keep-connected` over two probes, a probe that fails
     with its files still brought back.
-13. **The close-out.**
+14. **The close-out.**
 
 ## Progress log
 
@@ -876,9 +884,37 @@ KEYS`.
   `TestProbeRunHost` (the earlier capture kept, the new one written,
   both refusals); USERS-GUIDE.md's 14.12 has it.
 
+- **Subtask 12, SCRIPTING.md (done; added at the author's request).**
+  USERS-GUIDE.md's chapter 14 had grown to some 1,270 lines, about a
+  tenth of the guide.
+  - `docs/SCRIPTING.md` (about 1,400 lines) stands alone: a new
+    section 1, "What terminal scripts are for" (what a user might use a
+    script for, how govax's development uses them, the two kinds of
+    terminal, the command lines at a glance, how to read the document),
+    then the chapter's sections moved whole, 14.n becoming section
+    n+1, their cross-references and anchors renumbered (an `--expand`
+    listing's labels, `14.1` and `14.2`, left as they are), and a
+    section 14 widened to "Scripts as tests, and in govax's
+    development": the corpus, Go tests (`RunProbe` added), oracles
+    (`ReadRecord`, `TestExit175Oracle` the model, ttprobe's records),
+    a new probe step by step, and where things are. Section 13's
+    "Records of earlier probes" became a pointer to it.
+  - USERS-GUIDE.md's chapter 14 (about 70 lines; the guide 14,411 lines
+    to 13,218): what a script is and why one would, a link to
+    SCRIPTING.md, and the three command lines' options (`--script`,
+    `govax script`, `govax probe`).
+  - References moved: CLAUDE.md (the docs list gains SCRIPTING.md;
+    termscript's manual), termscript's doc.go and script.go,
+    vtscreen's doc.go, `library/probe.inc`, multitest's tutorial test
+    and cmd/govax's script test (comments), VAX-VMS-INTERNALS.md's
+    12.4, and the READMEs of script176 (its table's sections),
+    xch178, and edt172, and ttprobe.py. Planning docs keep "chapter
+    14" as history. SCRIPTING.md's anchors all resolve (checked by a
+    script).
+
 ## Where things stand
 
-- Next: subtask 12, the author's hands-on check (a stop for the
+- Next: subtask 13, the author's hands-on check (a stop for the
   author).
 - A case for a later probe: what VMS's CREATE makes of a form feed
   (Ctrl/L) typed into its read (subtask 6's limit).

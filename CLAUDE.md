@@ -78,7 +78,7 @@ held encrypted in memory only), and 178 (`govax probe`, file exchanges,
 ttprobe.py retired) were planned 2026-12-13; Phase 176's doc has the
 survey, the decisions, and the outlines of 177 and 178. Phase 176 was
 done the same day, with USERS-GUIDE.md's chapter 14, "Terminal
-scripts"; its doc's "Where things stand" is the follow-up list.
+scripts" (since Phase 178, `docs/SCRIPTING.md`); its doc's "Where things stand" is the follow-up list.
 Phase 177 (connections, credentials, LOGIN and LOGOUT, REQUIRES,
 CLEANUP, DCL's prompt as VMS writes it) was planned and done 2026-12-13;
 its doc is `docs/planning/PHASE-177 - connections.md`, its "Where
@@ -95,10 +95,16 @@ DEVIATIONS-RESOLVED.md). New phase docs go in `docs/planning/`; a doc in `docs/`
 one as `planning/PHASE-nn - topic.md`.
 
 - `docs/USERS-GUIDE.md` — the user's manual: command line, configuration, every DCL
-  command, procedures, MACRO, LINK, LIBRARY, RUN, the debugger, EDT, terminal scripts. Its examples were run
+  command, procedures, MACRO, LINK, LIBRARY, RUN, the debugger, EDT, and terminal
+  scripts in brief (chapter 14, the command lines, linking to SCRIPTING.md). Its examples were run
   on govax; when a change alters a command, a message, or an example's output, update
   it too. It was MANUAL.md until December 2026: a finished phase doc's "MANUAL.md" is
   this file (its chapter 14, FORTRAN-MANUAL.md), and PLI.md is PLI-MANUAL.md.
+- `docs/SCRIPTING.md` — terminal scripts, standing alone: what they're for, the
+  tutorial (its scripts `testdata/script176`), the language, the library, the
+  capture, connections, probes (`govax probe`), and scripts in govax's development.
+  It was USERS-GUIDE.md's chapter 14 until Phase 178 (its section n+1 is the old
+  14.n). Update it as USERS-GUIDE.md.
 - `docs/FORTRAN-MANUAL.md` and `docs/PLI-MANUAL.md` — the FORTRAN and PL/I user's manuals (a phase
   doc's "MANUAL.md's 14.n" is FORTRAN-MANUAL.md's section n). Update them as USERS-GUIDE.md.
   PLI-MANUAL.md's prose cites no phase numbers.
@@ -413,8 +419,8 @@ this is the map.
   SETUP, RECOVER, WAIT … ELSE, WAIT FIRST, WATCH, SYNC). Imports only vtscreen
   and hostpty (and embedzip, for the built-in script library, `library/*.inc`,
   Phase 176). `govax --script` (`cmd/govax/script.go`), `govax script`
-  (`hostscript.go`, `scriptcheck.go`), and multitest drive it. USERS-GUIDE.md's
-  chapter 14 is its manual, its tutorial's scripts `testdata/script176`
+  (`hostscript.go`, `scriptcheck.go`), and multitest drive it. `docs/SCRIPTING.md`
+  is its manual, its tutorial's scripts `testdata/script176`
   (`TestScriptTutorial`); `testdata/scripts` is the corpus of scripts as tests
   (`TestScriptCorpus`); examples in `testdata/script165`. Connections
   (`connection.go`, Phase 177): a `NAME.connection` file loaded with the

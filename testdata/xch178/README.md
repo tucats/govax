@@ -21,7 +21,7 @@ settings; the connection's DISCONNECT then shuts VMS down.
 
 | File | What it holds |
 | ---- | ------------- |
-| `xch178.script` | The cases, in the script language (USERS-GUIDE.md's chapter 14) |
+| `xch178.script` | The cases, in the script language (`docs/SCRIPTING.md`) |
 | `ref.txt` | The file the C cases type: a tab, two tabs, an empty line, punctuation (with `<`), a line starting with `$`, a line of 130 characters |
 | `typeme.txt` | The file the T cases TYPE. It has trailing spaces and a form feed; keep an editor from tidying them |
 | `exchange.cmd` | The govax console script that builds the exchange volume, REF.TXT and TYPEME.TXT in `[XCH178]` |

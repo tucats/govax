@@ -22,7 +22,7 @@ simh VAX: `edt172.capture`, `edt172p.capture`, and `edt172f.capture`.
 
 From the repository root, by a connection to the simh VAX (your copy
 of the built-in `simh.connection`, in the `connections` directory of
-your profile's root; USERS-GUIDE.md's chapter 14), run the scripts in
+your profile's root; `docs/SCRIPTING.md`'s section 12), run the scripts in
 the new style:
 
 ```sh

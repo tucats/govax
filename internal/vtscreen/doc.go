@@ -67,7 +67,8 @@
 // code puts together for the modes given. CTRL/x isn't in the table:
 // ctrlCode works it out from the character. To add a key, add its entry
 // (and a kind, if no kind sends its codes), a case in keys_test.go for
-// each mode it depends on, and its name in USERS-GUIDE.md's list.
+// each mode it depends on, and its name in SCRIPTING.md's list (its
+// section 9).
 //
 // # Adding an escape sequence
 //
