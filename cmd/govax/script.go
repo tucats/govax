@@ -739,6 +739,21 @@ func (o scriptOperator) Interact(text string) (<-chan []byte, bool) {
 	return ch, true
 }
 
+// EndInteract takes the keyboard back when the session ends during an
+// INTERACT (termscript.InteractEnder): its keys would go nowhere, and the
+// operator would otherwise have to press Ctrl/\ before Ctrl/C could stop
+// the run. The channel isn't closed here: forward may be sending on it.
+func (o scriptOperator) EndInteract() {
+	o.r.interactMu.Lock()
+	held := o.r.interact != nil
+	o.r.interact = nil
+	o.r.interactMu.Unlock()
+
+	if held {
+		o.r.say("the session has ended: the keyboard is govax's again")
+	}
+}
+
 // Fail shows a failure as SCRIPTFAIL, its reason on a REASON line. A
 // failure in the connection's CONNECT or DISCONNECT names its file.
 func (o scriptOperator) Fail(f termscript.Failure) {

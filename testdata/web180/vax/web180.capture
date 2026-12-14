@@ -20,49 +20,49 @@
 |
 | $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
 |
-| %STDRV-I-STARTUP, OpenVMS startup begun at 14-DEC-2026 15:19:28.38
+| %STDRV-I-STARTUP, OpenVMS startup begun at 14-DEC-2026 15:23:41.85
 | %DCL-S-SPAWNED, process SYSTEM_1 spawned
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:30.99  %%%%%%%%%%%
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:44.46  %%%%%%%%%%%
 : Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
 |
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:30.99  %%%%%%%%%%%
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:44.46  %%%%%%%%%%%
 | Operator status for operator _SIMVAX$OPA0:
 | CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
 | LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
 : OPER11, OPER12<LF>
 |
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:30.99  %%%%%%%%%%%
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:44.47  %%%%%%%%%%%
 | Logfile has been initialized by operator _SIMVAX$OPA0:
-: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;117<LF>
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;118<LF>
 |
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:30.99  %%%%%%%%%%%
-| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;117
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:44.47  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;118
 | CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
 | LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
 : OPER11, OPER12<LF>
 |
 | %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
 | %LICENSE-F-EMTLDB, license database contains no license records
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:31.18  %%%%%%%%%%%
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:44.62  %%%%%%%%%%%
 | Message from user SYSTEM on SIMVAX
 | %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
 : %RMS-E-FNF, file not found<LF>
 |
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:31.18  %%%%%%%%%%%
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:44.62  %%%%%%%%%%%
 | Message from user SYSTEM on SIMVAX
 | %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
 : %RMS-E-FNF, file not found<LF>
 |
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:31.18  %%%%%%%%%%%
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:44.62  %%%%%%%%%%%
 | Message from user SYSTEM on SIMVAX
 : %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
 |
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:31.18  %%%%%%%%%%%
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:44.62  %%%%%%%%%%%
 | Message from user SYSTEM on SIMVAX
 : %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
 |
 | Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:31.39  %%%%%%%%%%%
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:44.84  %%%%%%%%%%%
 | Message from user SYSTEM on SIMVAX
 : %DTSS-I-NOMSG, Message number 02958403<LF>
 |
@@ -81,7 +81,7 @@
 | %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
 | %RMS-E-FNF, file not found
 | %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:36.73  %%%%%%%%%%%
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:50.18  %%%%%%%%%%%
 | Message from user SYSTEM on SIMVAX
 : %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
 : <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
@@ -109,26 +109,26 @@
 |
 |     $ @SYS$STARTUP:DECDTM$STARTUP.COM
 |
-| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:36.78  %%%%%%%%%%%
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:23:50.22  %%%%%%%%%%%
 | Message from user AUDIT$SERVER on SIMVAX
 | Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
 | Auditable event:          Audit server starting up
-| Event time:               14-DEC-2026 15:19:36.77
+| Event time:               14-DEC-2026 15:23:50.22
 | PID:                      00000103       <SP>
 : Username:                 SYSTEM          <LF>
 |
 | %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
-|   SYSTEM       job terminated at 14-DEC-2026 15:19:36.85
+|   SYSTEM       job terminated at 14-DEC-2026 15:23:50.30
 |
 :   Accounting information:
 # simh.connection:24 WAIT "Accounting information:" TIMEOUT 600
 |
-|   Buffered I/O count:            1517         Peak working set size:     524
+|   Buffered I/O count:            1517         Peak working set size:     717
 |   Direct I/O count:               621         Peak page file size:      5017
-|   Page faults:                  10197         Mounted volumes:             0
-:   Charged CPU time:           0 00:00:00.19   Elapsed time:
+|   Page faults:                   8854         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.54   Elapsed time:
 # simh.connection:25 WAIT "Elapsed time:" TIMEOUT 30
-:      0 00:00:08.50<CR>
+:      0 00:00:08.46<CR>
 # simh.connection:26 SYNC QUIET 2
 # web180.probe:1 LOGIN SYSTEM
 # web180.probe:1.2 LOGIN_DIALOG SYSTEM
@@ -148,7 +148,7 @@
 | %LICENSE-I-NOLICENSE, no license is active for this software product
 | %LOGIN-S-LOGOPRCON, login allowed from OPA0:
 |         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
-|     Last interactive login on Monday, 14-DEC-2026 09:01
+|     Last interactive login on Monday, 14-DEC-2026 15:19
 :     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
 # the terminal answers <ESC>[?1;2c
 : <ESC>7
@@ -157,8 +157,9 @@
 | <ESC>8<ESC>>
 : <NUL>
 # web180.probe:1.2.6 WAIT FIRST TIMEOUT 120
-: $<SP>
+: $
 # web180.probe:1.2.7 WHEN "<NUL>"
+: <SP>
 # web180.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/web180.dsk"
 # web180.probe:2.4 TYPE "MOUNT/SYSTEM DUA1: PROBES"
 : MOUNT/SYSTEM DUA1: PROBES
@@ -191,23 +192,23 @@
 # 30 SET KEYDELAY 50
 # 31 LOGIN SYSTEM
 # logged in as SYSTEM already
-# 85 CASE S00 "the starting point: the LGI parameters, the announcement, W180 made"
-# 86 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
-# 86.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+# 86 CASE S00 "the starting point: the LGI parameters, the announcement, W180 made"
+# 87 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+# 87.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
 | WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("NODENAME")
 | <CR>V7.1     SIMVAX
 : <CR><NUL>$<SP>
-# 86.2 SYNC "<NUL>$ " TIMEOUT 60
-# 87 DCL "REPLY/DISABLE"
-# 87.1 TYPE "REPLY/DISABLE"
+# 87.2 SYNC "<NUL>$ " TIMEOUT 60
+# 88 DCL "REPLY/DISABLE"
+# 88.1 TYPE "REPLY/DISABLE"
 | REPLY/DISABLE
-| <CR><BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:19:48.25  %%%%%%%%%%%
+| <CR><BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 15:24:01.69  %%%%%%%%%%%
 : Operator _SIMVAX$OPA0: has been disabled, username SYSTEM<LF>
 |
 : <CR><NUL>$<SP>
-# 87.2 SYNC "<NUL>$ " TIMEOUT 60
-# 88 DCL "MCR SYSGEN SHOW/LGI"
-# 88.1 TYPE "MCR SYSGEN SHOW/LGI"
+# 88.2 SYNC "<NUL>$ " TIMEOUT 60
+# 89 DCL "MCR SYSGEN SHOW/LGI"
+# 89.1 TYPE "MCR SYSGEN SHOW/LGI"
 | MCR SYSGEN SHOW/LGI
 : <ESC><LT>
 : <ESC>[0;0f
@@ -233,22 +234,22 @@
 : <ESC>[0;0r
 | <ESC>8
 : <NUL>$<SP>
-# 88.2 SYNC "<NUL>$ " TIMEOUT 60
-# 89 DCL "SHOW LOGICAL SYS$ANNOUNCE"
-# 89.1 TYPE "SHOW LOGICAL SYS$ANNOUNCE"
+# 89.2 SYNC "<NUL>$ " TIMEOUT 60
+# 90 DCL "SHOW LOGICAL SYS$ANNOUNCE"
+# 90.1 TYPE "SHOW LOGICAL SYS$ANNOUNCE"
 | SHOW LOGICAL SYS$ANNOUNCE
 | <CR>   "SYS$ANNOUNCE" = ".Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
 |     " (LNM$SYSTEM_TABLE)
 : <CR><NUL>$<SP>
-# 89.2 SYNC "<NUL>$ " TIMEOUT 60
-# 90 DCL "SHOW LOGICAL SYS$WELCOME"
-# 90.1 TYPE "SHOW LOGICAL SYS$WELCOME"
+# 90.2 SYNC "<NUL>$ " TIMEOUT 60
+# 91 DCL "SHOW LOGICAL SYS$WELCOME"
+# 91.1 TYPE "SHOW LOGICAL SYS$WELCOME"
 | SHOW LOGICAL SYS$WELCOME
 | <CR>%SHOW-S-NOTRAN, no translation for logical name SYS$WELCOME
 : <CR><NUL>$<SP>
-# 90.2 SYNC "<NUL>$ " TIMEOUT 60
-# 91 DCL "SHOW TERMINAL"
-# 91.1 TYPE "SHOW TERMINAL"
+# 91.2 SYNC "<NUL>$ " TIMEOUT 60
+# 92 DCL "SHOW TERMINAL"
+# 92.1 TYPE "SHOW TERMINAL"
 | SHOW TERMINAL
 | <CR>Terminal: _OPA0:      Device_Type: VT100         Owner: SYSTEM
 |
@@ -270,6 +271,183 @@
 |    No DEC_CRT3        No DEC_CRT4        No DEC_CRT5        No Ansi_Color
 |    VMS Style Input
 : <CR><NUL>$<SP>
-# 91.2 SYNC "<NUL>$ " TIMEOUT 60
-# 92 DCL "SHOW INTRUSION"
-# 9
+# 92.2 SYNC "<NUL>$ " TIMEOUT 60
+# 93 DCL "SHOW INTRUSION"
+# 93.1 TYPE "SHOW INTRUSION"
+| SHOW INTRUSION
+| <CR>%SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 93.2 SYNC "<NUL>$ " TIMEOUT 60
+# 94 DCL "CREATE/DIRECTORY SYS$SYSDEVICE:[W180]/OWNER=[173,1]"
+# 94.1 TYPE "CREATE/DIRECTORY SYS$SYSDEVICE:[W180]/OWNER=[173,1]"
+| CREATE/DIRECTORY SYS$SYSDEVICE:[W180]/OWNER=[173,1]
+: <CR><NUL>$<SP>
+# 94.2 SYNC "<NUL>$ " TIMEOUT 60
+# 95 DCL "SET DEFAULT SYS$SYSTEM"
+# 95.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 95.2 SYNC "<NUL>$ " TIMEOUT 60
+# 96 DCL "MCR AUTHORIZE ADD W180/UIC=[173,1]/PASSWORD=W180Q4XJ9P"
+# 96.1 TYPE "MCR AUTHORIZE ADD W180/UIC=[173,1]/PASSWORD=W180Q4XJ9P"
+| MCR AUTHORIZE ADD W180/UIC=[173,1]/PASSWORD=W180Q4XJ9P
+| <CR>%UAF-I-ADDMSG, user record successfully added
+| %UAF-I-RDBADDMSGU, identifier W180 value [000173,000001] added to rights databas
+| e
+: <CR><NUL>$<SP>
+# 96.2 SYNC "<NUL>$ " TIMEOUT 60
+# 97 DCL "MCR AUTHORIZE MODIFY W180/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[W180]"
+# 97.1 TYPE "MCR AUTHORIZE MODIFY W180/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[W180]"
+| MCR AUTHORIZE MODIFY W180/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[W180]
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 97.2 SYNC "<NUL>$ " TIMEOUT 60
+# 98 DCL "MCR AUTHORIZE MODIFY W180/NOPWDEXPIRED/PWDLIFETIME=NONE"
+# 98.1 TYPE "MCR AUTHORIZE MODIFY W180/NOPWDEXPIRED/PWDLIFETIME=NONE"
+| MCR AUTHORIZE MODIFY W180/NOPWDEXPIRED/PWDLIFETIME=NONE
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 98.2 SYNC "<NUL>$ " TIMEOUT 60
+# 99 LOGOUT
+# 99.1 LOGOUT_DIALOG
+# 99.1.5 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  SYSTEM       logged out at
+# 99.1.6 WAIT "logged out at" TIMEOUT 60
+:  14-DEC-2026 15:24:19.39<CR>
+# 100 SYNC QUIET 3
+# 101 END CASE S00 passed
+# 105 CASE D01 "Return, an empty Username twice, a good login"
+# 106 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 107 WAIT "Username: "
+# 108 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 109 WAIT "Username: "
+# 110 SEND "<CR>"
+|
+: <CR>Username:<SP>
+# 111 WAIT "Username: "
+# 112 W_LOGIN
+# 112.1 TYPE "W180"
+| W180
+: <CR>Password:<SP>
+# 112.2 WAIT "Password: "
+# 112.3 TYPE "W180Q4XJ9P"
+|
+: User authorization failure<CR>
+# 112.4 WAIT "<NUL>$ " TIMEOUT 60
+# FAILED at line 112.4: "<NUL>$ " not seen within 60 seconds
+# 71 RECOVER
+# 72 TO_IDLE
+# 72.1 SYNC QUIET 3
+# 72.2 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 72.3 WAIT FIRST TIMEOUT 15
+# 72.4 WHEN "Username: "
+# 72.14 W_LOGIN
+# 72.14.1 TYPE "W180"
+| W180
+: <CR>Password:<SP>
+# 72.14.2 WAIT "Password: "
+# 72.14.3 TYPE "W180Q4XJ9P"
+|
+: User authorization failure<CR>
+# 72.14.4 WAIT "<NUL>$ " TIMEOUT 60
+# FAILED at line 72.14.4: "<NUL>$ " not seen within 60 seconds
+# 116 END CASE D01 failed
+# case D01 failed, and so did the recovery: the keyboard is handed to the operator
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+| <CR>Username: system
+| <CR>Password:<SP>
+| User authorization failure
+| <CR>Username: system
+| <CR>Password:<SP>
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 14-DEC-2026 15:23
+|     Last non-interactive login on Saturday, 12-DEC-2026 22:21
+: <BEL><BEL><BEL>        1 failure since last successful login<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+| <NUL>$<SP>
+| <NUL>$<SP>
+| <NUL>$ set def sys$system
+| <CR><NUL>$ mcr authorize show w180
+|
+| Username: W180                             Owner: <SP>
+| Account:                                   UIC:    [173,1] ([W180])
+| CLI:      DCL                              Tables: DCLTABLES
+| Default:  SYS$SYSDEVICE:[W180]
+| LGICMD:   LOGIN
+| Flags:  DisUser
+| Primary days:   Mon Tue Wed Thu Fri       <SP>
+| Secondary days:                     Sat Sun
+| No access restrictions
+| Expiration:            (none)    Pwdminimum:  6   Login Fails:     2
+| Pwdlifetime:           (none)    Pwdchange:  14-DEC-2026 15:24<SP>
+| Last Login:            (none) (interactive),            (none) (non-interactive)
+| <CR>Maxjobs:         0  Fillm:       300  Bytlm:        32768
+| Maxacctjobs:     0  Shrfillm:      0  Pbytlm:           0
+| Maxdetach:       0  BIOlm:        40  JTquota:       4096
+| Prclm:           2  DIOlm:        40  WSdef:          256
+| Prio:            4  ASTlm:        40  WSquo:          512
+| Queprio:         0  TQElm:        40  WSextent:      1024
+| CPU:        (none)  Enqlm:       200  Pgflquo:      32768
+| Authorized Privileges:<SP>
+|   NETMBX    TMPMBX
+| Default Privileges:<SP>
+|   NETMBX    TMPMBX
+: <CR><NUL>$ show inst<BS> <BS><BS> <BS>tursion<BS> <BS><BS> <BS><BS> <BS><BS> <BS><BS> <BS><BS> <BS><BS> <BS>r<BS> <BS>tr
+| usion
+| <CR>Intrusion       Type       Count        Expiration         Source
+| --------------  ---------  -----  -----------------------  --------------------
+|    TERM_USER    SUSPECT       1   14-DEC-2026 15:33:06.18  _OPA0:SYSTEM
+|    TERM_USER    SUSPECT       2   14-DEC-2026 15:34:23.14  _OPA0:W180
+| <CR><NUL>$ $ MCR AUTHORIZE REMOVE W180
+| <CR>%UAF-I-REMMSG, record removed from system authorization file
+| %UAF-I-RDBREMMSGU, identifier W180 value [000173,000001] removed from rights dat
+| abase
+| <CR><NUL>$ $ SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]W180.DIR
+| <CR><NUL>$ $ DELETE SYS$SYSDEVICE:[000000]W180.DIR;*
+: <CR><NUL>$ mcr sysman shutodw no<BS> <BS><BS> <BS><BS> <BS><BS> <BS><BS> <BS><BS> <BS>down node/minus<BS> <BS><BS> <BS>=
+| 0
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   15:29:13<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| Standalone<BEL><BEL>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+| <HT>SYSTEM SHUTDOWN COMPLETE - use console to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 8185DAD3 (BRB 8185DAD3)
+| sim> exit
+| Goodbye
+# the operator handed the keyboard back
+# 120 CASE D02 "DEL, Ctrl/U, Ctrl/R, lowercase and blanks at Username"
+# 121 SEND "<CR>"
+# FAILED at line 121: the session has ended
+# 71 RECOVER
+# 72 TO_IDLE
+# 72.1 SYNC QUIET 3
+# FAILED at line 72.1: stopped by the operator
+# 153 END CASE D02 failed
+# probe testdata/web180/web180.probe ended, 4 failures
+# 19 cases: 1 passed, 2 failed, 16 not run

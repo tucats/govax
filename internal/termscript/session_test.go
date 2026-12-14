@@ -659,6 +659,41 @@ WAIT "welcome"
 	wantFailures(t, none, Failure{Line: 1, Reason: "no operator at a keyboard to hand it to"})
 }
 
+// endingOperator is an Operator at a keyboard who never hands it back,
+// told (InteractEnder) when the session ends.
+type endingOperator struct {
+	fakeOperator
+	ended bool
+}
+
+func (o *endingOperator) Interact(string) (<-chan []byte, bool) {
+	return make(chan []byte), true
+}
+
+func (o *endingOperator) EndInteract() { o.ended = true }
+
+// TestInteractSessionEnds: a session that ends while the operator has the
+// keyboard takes it back at once, telling an InteractEnder, and the
+// script goes on (here, to a WAIT that then fails as after any end).
+func TestInteractSessionEnds(t *testing.T) {
+	t.Parallel()
+
+	term := newFake("$ ", true, cue{on: "LOGOUT\r", send: "  logged out\r\n", end: true})
+	op := &endingOperator{}
+
+	r := runScript(t, term, Options{Operator: op}, `SET FAILURE CONTINUE
+TYPE "LOGOUT"
+INTERACT "watch it go"
+WAIT "$ " TIMEOUT 1
+`)
+
+	wantFailures(t, r, Failure{Line: 4, Reason: `"$ " not seen before the session ended`})
+
+	if !op.ended || !strings.Contains(r.Capture, "# the session ended while the operator had the keyboard") {
+		t.Errorf("ended %v; capture:\n%s", op.ended, r.Capture)
+	}
+}
+
 // TestSetSize: SET SIZE tells a Resizer and resizes the screen model, at
 // 132 × 50 and 100 × 30; a Terminal that isn't one, or refuses, fails it.
 func TestSetSize(t *testing.T) {

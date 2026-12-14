@@ -613,7 +613,7 @@ failure.
 | `SAY "text"` | Shows the text to you, and notes it in the capture |
 | `NOTE "text"` | Notes the text in the capture only |
 | `PAUSE "text"` | Shows the text and waits for you to press Return; with no one to answer, it is only noted |
-| `INTERACT "text"` | Shows the text, and hands you the keyboard: your keys go to the session, Ctrl/C included, until you press Ctrl/\. They aren't kept in the capture (they may be a password), but their echo is. With no one to type, it fails |
+| `INTERACT "text"` | Shows the text, and hands you the keyboard: your keys go to the session, Ctrl/C included, until you press Ctrl/\, or the session ends (the VAX shut down, the program gone), when govax takes the keyboard back by itself. They aren't kept in the capture (they may be a password), but their echo is. With no one to type, it fails |
 | `SLEEP secs` | Waits that many seconds |
 | `CAPTURE OFF`, `CAPTURE ON` | Leaves the output between them out of the capture, noting how many bytes |
 

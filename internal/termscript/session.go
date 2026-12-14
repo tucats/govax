@@ -59,6 +59,14 @@ type Interactor interface {
 	Interact(text string) (keys <-chan []byte, ok bool)
 }
 
+// InteractEnder is an Interactor told when the session ends while the
+// operator has the keyboard (a VAX shut down, a host program gone): it
+// takes the keyboard back, as Ctrl/\ would, and may say so. Without it
+// the operator must still hand the keyboard back themselves.
+type InteractEnder interface {
+	EndInteract()
+}
+
 // Options set up a Session. The zero value is a VT100's 80 × 24 screen,
 // with the capture kept only in the Result.
 type Options struct {
@@ -1155,6 +1163,20 @@ func (s *Session) interact(text, handing string) (handed bool, err error) {
 	for {
 		changed := s.term.Changed()
 		s.Pump()
+
+		// The session gone, no key can reach it: the keyboard comes back
+		// without waiting for Ctrl/\.
+		if s.term.Ended() {
+			if e, ok := s.opts.Operator.(InteractEnder); ok {
+				e.EndInteract()
+			}
+
+			s.mark = len(s.raw)
+			s.typedAt = len(s.raw)
+			s.event("the session ended while the operator had the keyboard")
+
+			return true, nil
+		}
 
 		select {
 		case k, open := <-keys:

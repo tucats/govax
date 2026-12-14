@@ -308,3 +308,21 @@ waits for its record.
   whether to make one. conn177 had set the default to SYS$SYSTEM first.
   Nothing was made on the VAX. W180 is now [173,1], and S00 and
   CLEANUP set the default to SYS$SYSTEM before AUTHORIZE.
+- The second run stopped at D01: W180 had DISUSER, copied by AUTHORIZE
+  ADD from the DEFAULT account; conn177 had cleared it (`/FLAGS=
+  NODISUSER`), and web180 hadn't. S00 now clears it and shows the
+  account. What the run did record: LGI_PWD_TMO 30 and LGI_RETRY_TMO
+  20 (the defaults Decision 5 took), SYS$ANNOUNCE is defined on the
+  simh VAX (the welcome before `Username:`), and SYS$WELCOME isn't.
+  Also, from the author's SHOW INTRUSION after it: W180's logins, with
+  the right password but DISUSER, were counted as break-in failures
+  (TERM_USER, `_OPA0:W180`, count 2; AUTHORIZE's Login Fails 2).
+  govax's `CheckRemoteLogin` calls a DISUSER account `Refused`, which
+  isn't counted (subtask 5 to decide; unconfirmed whether VMS counts
+  every refusal or only a disabled account's).
+- The author found that when simh ended while the probe had handed
+  them the keyboard, they had to press Ctrl/\ before Ctrl/C could stop
+  the run. Fixed: termscript's hand-over ends by itself when the
+  session does, telling an `InteractEnder` (cmd/govax's operator takes
+  the keyboard back and says so); `TestInteractSessionEnds`;
+  SCRIPTING.md's INTERACT.
