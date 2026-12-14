@@ -288,6 +288,91 @@ login is offered a reconnection. That would serve SSH and the web
 alike, and is proposed as a later program, not part of this one
 (question 7).
 
+## A.11 The detailed survey (subtask 1, 2026-12-14)
+
+**The size, measured.** A stripped build (`-trimpath -ldflags "-s
+-w"`, without the `govax_zip` tag) of today's govax is 36,415,458
+bytes. The same build with a stub that uses what the server will (an
+`http.Server` with a `ServeMux`, `ResponseController.Hijack`,
+`ServeTLS`, `tls.LoadX509KeyPair`, and an ECDSA self-signed
+certificate made with `x509.CreateCertificate`) is 38,507,026: **+2,091,568
+bytes, 5.7%**, at the low end of A.5's estimate. Phase 160's 2.37 MB
+saving is mostly given back. Accepted (the review, question 1).
+
+**The units: TTBn: is taken.** `SetTerminalUnits`
+(`corevms/interactive.go`) makes `vax.multiuser.maxusers` units at
+eight to a controller, as a DZ11 has eight lines: TTA0 to TTA7, then
+**TTB0**. So the ninth SSH user is on TTB0: already, and the review's
+answer to question 3, "web lines are TTBn:", would collide with it. The
+review's intent (a controller of the web's own, so a terminal's name
+says how it was reached) is kept by Decision 6 as revised below.
+
+**A latent bug.** `maxMaxUsers` (`cmd/govax/multiuser.go`) is 254, but
+the unit names are `TT` and one letter, `'A' + i/8`: past 208 units the
+letter runs beyond Z (`TT[0`, `TT\0`, ...), names no device parser
+reads. Nothing records why 254 was chosen. Fixed in subtask 4 with
+Decision 6.
+
+**What reads unit names.** Only `SetTerminalUnits` makes them,
+`freeUnit` chooses one, and `InteractiveLimit` counts them (IJOBLIM's
+default is the units plus the console). `Units()` has no caller outside
+tests. Other code reads a terminal's name through its device record
+(`iodev.splitDeviceName` takes any letters and a unit number of any
+size), and DCL's `dbginput.go` recognises a terminal by its `TT`
+prefix, which TTW keeps. `machine`'s and `rms`'s `TTA0` are the
+console's. So a second pool is local to `interactive.go`.
+
+**How a line reaches a unit.** `StartInteractive(line, login, class)`
+calls `freeUnit` and `startSession`; nothing tells it what kind of line
+it has, beyond the optional `echoLine`. A web line will say which
+controller it wants through another optional method, `Controller()
+string`, so corevms knows nothing of the web (Decision 6).
+
+**sshline, the model.** `Server` (`New`, `Serve`, `Addr`, `Close`,
+`Wait`; `admit` and `release` for the pending limits; `serve` per
+connection under `LoginGrace`; `keepAlive`; `session`) and `Line`
+(`SetKeys` with held keys, `deliver`, `pump`, `lost` for the far end's
+going, `HangUp` for govax's, `close` once, `refuse` writing a refusal
+then hanging up, `TakeResize`, `SetWakeUp`). The web line follows it
+nearly line for line, a WebSocket for the channel. What it leaves out:
+`RunHostProgram` (a browser has no pseudo-terminal to relay, so EDIT's
+host editor and SPAWN/HOST are refused at a web terminal with
+`NOTREMOTE`, as at an SSH session with no pty), the no-pty translation,
+and the exit status.
+
+**cmd/govax.** `multiuserOptions` (`set`, `host`, `port`, `headless`,
+`fromConfig`), `multiuserFromConfig` (a profile's port makes a
+multiuser system), `checkMultiuser` (`--headless` needs a port),
+`runMultiuser` (units, idle limit, capacity, the job controller, the
+listener, the operator's session, the loop, `ls.close()` and
+`CloseLogins` and `ls.wait` at shutdown) and `runHeadless` are where
+the web listener joins in. `listenAddress` and `parseListenAddress`
+serve both options.
+
+**net/http in Go 1.26.** `http.Server`'s `ReadHeaderTimeout`,
+`IdleTimeout`, and `MaxHeaderBytes` bound a request before the
+upgrade; `http.NewResponseController(w).Hijack()` gives the connection
+and its buffered reader (which may already hold the client's first
+frame). `http.CrossOriginProtection` (Go 1.25) **always allows GET**,
+and a WebSocket upgrade is a GET, so it gives no protection here:
+webline checks `Origin` itself (Decision 9). A request with no
+`Origin` is not from a browser (browsers always send it with a
+WebSocket), so it can't be a cross-site hijacking, and is allowed: it
+still has to log in through the dialog, as an SSH client does.
+
+**Embedded files.** A package's files go in `embed_files.go`
+(`!govax_zip`, `//go:embed`) and `embed_zip.go` (`govax_zip`,
+`embedzip.Open(archive)`), with an entry in `embedzip/gen`'s
+`targets`. webline's `static/` follows it.
+
+**What Phase 179 can't do yet.** Without Phase 180's dialog a
+connection has no username, and without TLS a server off the loopback
+would carry passwords in the clear. So in this phase a connection is
+logged in only by a `Config.Dialog` that a test supplies (the real one
+is Phase 180's; with none, the connection is refused with
+`%GOVAX-E-NOTYET`), and the web server listens only at a loopback
+address (another refused with a message naming Phase 180's HTTPS).
+
 # Part B — Decisions (proposed)
 
 1. **The package `internal/webline`**, the web listener, as `sshline`
@@ -347,18 +432,27 @@ alike, and is proposed as a later program, not part of this one
    of `X-Forwarded-For` that a proxy named in `vax.web.proxy` (an
    address or a CIDR range) added; with no proxy named, the header is
    ignored, so no client can choose its own address.
-6. **The terminal unit: a controller of its own** (the review,
-   question 3). Web lines take units `TTB0:`, `TTB1:`, ..., so a
-   terminal's name says how it was reached: TTAn: are the console's and
-   SSH's, TTBn: the browsers'. A web line is a `JobRemote` login like
-   SSH's, and `vax.multiuser.maxusers`, MAXJOBS, SHOW USERS, SHOW
-   DEVICE TT, and WHAT count it as any remote terminal. Subtask 1
-   surveys how the unit list is made today (`sys.logins.units`,
-   `freeUnit`, `ConsoleDevice`) and where a second controller touches
-   the code (SHOW TERMINAL, `F$GETDVI`, OPCOM's terminal names,
-   `$GETDVI`'s unit numbers); `maxusers` stays one limit across both
-   controllers (govax's choice, unconfirmed against nothing in VMS,
-   which has no such parameter).
+6. **The terminal unit: a controller of its own, TTW** (the review,
+   question 3, revised by subtask 1's survey, A.11). TTBn: is where
+   the ninth SSH user already goes, so web lines take the controller
+   **TTW** ("W" for web): `TTW0:`, `TTW1:`, ..., `TTW12:`, numbered past
+   7, as VMS numbers its network pseudo-terminals (TNA, RTA, VTA)
+   rather than as a DZ11's eight lines. A terminal's name says how it
+   was reached: TTA to TTV the console's and SSH's, TTW the browsers'.
+   SSH's units keep eight to a controller over the letters A to V, so
+   they can never reach W: `vax.multiuser.maxusers`' largest value
+   becomes **176** (22 controllers of 8), from 254, which past 208 made
+   names beyond Z (A.11's latent bug). The web pool has as many units as
+   the SSH pool, made with it when a web listener runs, with idle
+   units' device records, so SHOW DEVICE lists them. A web line says it
+   wants TTW through an optional `Controller()` method on the line;
+   `StartInteractive` takes the lowest free unit of that controller.
+   A web line is a `JobRemote` login like SSH's, and IJOBLIM, MAXJOBS,
+   SHOW USERS, and WHAT count it as any remote terminal:
+   `vax.multiuser.maxusers` stays one limit on the users of both
+   (IJOBLIM's default, the SSH pool's size plus the console, is
+   unchanged). govax's choice, unconfirmed: VMS has no such parameter.
+   *(The author to confirm TTW at the phase's end.)*
 7. **The command line** (A.4). `--webserver [address:]port`, parsed as
    `--multiuser` is, with keys `vax.web.port` and `vax.web.address`
    (default `127.0.0.1`, as SSH's). With `--multiuser n`, the two
@@ -566,38 +660,77 @@ under test.
    survey sshline, `corevms`'s lines, PostLogin, the multiuser options
    and keys, embedzip's targets; measure the binary's growth with
    `net/http` and `crypto/tls` (A.5) in a stripped build; settle the
-   review's answers into Part B; rewrite subtasks 2 to 7.
-2. **`internal/websocket`.** The server's upgrade (on a hijacked
-   connection), the frame reader and writer, masking, fragmented
-   messages, control frames, close codes, text's UTF-8 check, the size
-   limits; the client side; tests from the RFC's examples, a table of
-   malformed frames, and a fuzz target.
-3. **`internal/webline`, the server.** `Server`, `Config`, `New`,
-   `Serve`, `Close`, `Wait`; the static files embedded (a placeholder
-   page for now) with Phase 160's two embed files and gen's target;
-   the security headers and the origin check (Decision 9); the
-   pre-login limits; `TestOnlyImporter` for `net/http`.
-4. **The web Line and its units.** A `KeyLine` over a WebSocket (the
-   pump, writes, `Size` and the `size` message, `TakeResize`, `Type`,
-   `HangUp`, keep-alive pings), modelled on sshline's; its close codes
-   and states (Decision 3); the `TTBn:` controller (Decision 6): the
-   unit list, `StartInteractive` choosing a unit by the line's
-   controller, and what shows it; unit tests with fakes.
-5. **`--webserver` and its keys.** The option and `vax.web.port`,
-   `vax.web.address`, their audit entries and HELP CONFIGURATION KEYS
-   text; the port rule with `--multiuser`; `--webserver` alone, or
-   `vax.web.port`, making a multiuser system;
-   `--headless`; starting and closing with the SSH listener; the
-   listening line. Until Phase 180, a connection is refused with
-   `%GOVAX-E-NOTYET` unless a test's `Config.Login` logs it in
-   directly.
-6. **An end-to-end test.** multitest: a system with a web listener, a
-   Go WebSocket client logged in through the test-only path, DCL's
-   prompt, SHOW TERMINAL with the client's size and a `TTBn:` name, a
-   resize, Ctrl/Y, a hang-up deleting the process.
+   review's answers into Part B; rewrite subtasks 2 to 7. (done
+   2026-12-14: A.11; Decision 6 revised, TTW in place of TTB)
+2. **`internal/websocket`**, a leaf (imports only the standard
+   library, not `net/http`). The server's side: `Accept(conn, rw,
+   request headers)` checking an upgrade request (GET, `Upgrade:
+   websocket`, `Connection: Upgrade`, `Sec-WebSocket-Version: 13`, a
+   16-byte base64 key) and writing the 101 reply with
+   `Sec-WebSocket-Accept`; webline does the HTTP part and hands it the
+   hijacked connection and its buffered reader. A `Conn`: `ReadMessage`
+   (fragments joined, control frames between them answered or reported,
+   clients' frames required to be masked, reserved bits and opcodes
+   refused, a message limit, text's UTF-8 checked), `WriteMessage`
+   (one frame, unmasked from a server, masked from a client; safe from
+   several goroutines), `Ping`, `Close(code, reason)` with the closing
+   handshake, deadlines. The client's side: `Dial` over a `net.Conn`
+   (for tests and Phase 182's CDP), the key and the accept checked.
+   Tests: the RFC's examples (section 5.7's frames, the key's accept
+   value), a table of malformed frames each with the close code it
+   gets (1002, 1007, 1009), fragmentation, a ping between fragments,
+   the closing handshake both ways, and a fuzz target on the frame
+   reader.
+3. **`internal/webline`, the server.** `Server`, `Config` (`Dialog`,
+   `Login`, `Event`, the limits), `New`, `Serve`, `Addr`, `Close`,
+   `Wait`, on an `http.Server` with `ReadHeaderTimeout`,
+   `IdleTimeout`, and `MaxHeaderBytes`. Routes: `GET /` and the
+   page's files (embedded from `static/`, a placeholder `index.html`
+   now, with Phase 160's `embed_files.go` and `embed_zip.go` and gen's
+   target), `GET /terminal` the upgrade; anything else 404, any other
+   method 405. Every reply's security headers (Decision 9). The origin
+   check (A.11: the request's own scheme and host, or none). The
+   pending limits (`MaxPending`, `MaxPendingPerAddress`, `LoginGrace`)
+   counted from the upgrade. `TestOnlyImporter` (only webline imports
+   `net/http`, tests aside). Tests over the loopback with
+   `internal/websocket`'s client.
+4. **The web Line and its units.** `webline.Line`, a `KeyLine` over a
+   `websocket.Conn`: the pump (binary messages are keys, text messages
+   control: `size`, `type`), writes as binary messages, `Size`,
+   `TakeResize`, `Type` ("vt100" unless the page says), `SetWakeUp`,
+   `SetKeys` with held keys, `HangUp` and `lost`, `refuse`, the
+   keep-alive pings, the close codes and the `state` message
+   (Decision 3), and `Controller()` returning "TTW". After the
+   upgrade, `Config.Dialog` gives the username (Phase 180's dialog; a
+   test's), then `Config.Login`; with no Dialog, `%GOVAX-E-NOTYET`.
+   In corevms (Decision 6): a unit pool per controller, `TTW`'s made
+   by `SetWebUnits(n)`, numbered past 7; `StartInteractive` taking the
+   line's `Controller()`; the SSH pool's letters A to V;
+   `maxMaxUsers` 176 (the audit entry, HELP's text, USERS-GUIDE.md).
+   Tests with fakes in webline; corevms's unit tests for the pools.
+5. **`--webserver` and its keys.** The option (`[address:]port`) and
+   `vax.web.port` and `vax.web.address`, their audit entries and HELP
+   CONFIGURATION KEYS text. Either option, or either port key, makes a
+   multiuser system; `--headless` is allowed when either listener has a
+   port; the two ports must differ at the same address
+   (`%GOVAX-F-SAMEPORT`); an address that isn't a loopback is refused
+   until Phase 180 (`%GOVAX-F-WEBLOOPBACK`, naming HTTPS). The web
+   listener started and closed with the SSH one, in `runMultiuser` and
+   `runHeadless`, its listening line a URL, its events in the headless
+   log, the TTW units made. cmd/govax's tests of each refusal and of
+   the options' combinations.
+6. **An end-to-end test.** multitest: a system with a web listener and
+   a test's Dialog, a `websocket` client logged in, DCL's prompt read
+   through vtscreen, SHOW TERMINAL naming `TTW0:` with the client's
+   size, a resize seen by SHOW TERMINAL, Ctrl/Y, LOGOUT closing with
+   1000 and the `loggedout` state, a second client on `TTW1:`, and a
+   dropped connection deleting its process. Under `-race`.
 7. **Documents.** `internal/websocket`'s and `internal/webline`'s
-   doc.go, CLAUDE.md's map, PLAN.md's index, DEVIATIONS.md for what is
-   unconfirmed.
+   doc.go, CLAUDE.md's map, PLAN.md's index and summary, DEVIATIONS.md
+   for what is unconfirmed (TTW and its numbering, maxusers' one
+   limit, a missing Origin allowed), USERS-GUIDE.md's `--webserver`
+   (a short entry, marked as unfinished until Phase 180), HELP's
+   configuration keys.
 
 ## Later phases — the subtasks as now seen
 
@@ -716,8 +849,11 @@ Answered afterwards, the same day, each as proposed:
 ## Where things stand
 
 Planned 2026-12-14, with Phases 180 to 184, and reviewed by the author
-the same day: every question is answered. Subtask 1 is next. Chrome is
-to be installed before Phase 182.
+the same day: every question is answered. Subtask 1, the survey, is
+done (A.11): the server's size cost measured (+2.09 MB), and TTB found
+taken by the SSH pool's ninth unit, so web lines are TTW (Decision 6,
+for the author to confirm). Subtask 2 is next. Chrome is to be
+installed before Phase 182.
 
 ## Progress log
 
@@ -735,3 +871,10 @@ to be installed before Phase 182.
 - The rest of the review: questions 1, 5, 7, and 8 answered as
   proposed; virtual terminals added to PLAN.md's candidate phases;
   `safaridriver --enable` run by the author.
+- Subtask 1, the survey (A.11): the size measured, +2,091,568 bytes
+  (5.7%) for `net/http`, TLS, and X.509 in a stripped build; TTBn:
+  found taken (the ninth SSH unit), so Decision 6 now gives web lines
+  TTW, numbered past 7, and lowers `maxusers`' largest value to 176,
+  fixing names beyond Z past 208 units; `CrossOriginProtection` found
+  to allow every GET, so the origin check is webline's own; subtasks 2
+  to 7 rewritten.
