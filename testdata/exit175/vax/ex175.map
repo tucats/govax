@@ -1,5 +1,5 @@
 
-                                                                13-DEC-2026 13:06        Linker V11-39                    Page    1
+DUA1:[EXIT175]EX175.EXE                                         14-DEC-2026 09:02        Linker V11-39                    Page    1
 
                                              +------------------------+
                                              ! Object Module Synopsis !
@@ -7,14 +7,14 @@
 
 Module Name     Ident              Bytes      File                                Creation Date      Creator
 -----------     -----              -----      -----                               -------------      -------
-EX175           V1.0                 1091 DUA1:[EXIT175]EX175.OBJ;1            13-DEC-2026 13:06  VAX MACRO V5.4-3
+EX175           V1.0                 1091 DUA1:[EXIT175]EX175.OBJ;1            14-DEC-2026 09:02  VAX MACRO V5.4-3
 SYS$P1_VECTOR   X-4                     0 SYS$COMMON:[SYSLIB]STARLET.OLB;1     24-NOV-1996 16:16  VAX MACRO V5.4-3
 DECC$SHR        X7.1-1                  0 SYS$COMMON:[SYSLIB]DECC$SHR.EXE;1    24-NOV-1996 19:13  Linker V11-38
 MTHRTL          VMS V6-002              0 SYS$COMMON:[SYSLIB]MTHRTL.EXE;1      24-NOV-1996 19:06  Linker V11-38
 CMA$TIS_SHR     V3.13-560               0 SYS$COMMON:[SYSLIB]CMA$TIS_SHR.EXE;1 24-NOV-1996 19:06  Linker V11-38
 LIBRTL          V06-001                 0 SYS$COMMON:[SYSLIB]LIBRTL.EXE;1      24-NOV-1996 19:04  Linker V11-38
 
-DUA1:[EXIT175]EX175.EXE;1                                       13-DEC-2026 13:06        Linker V11-39                    Page    2
+DUA1:[EXIT175]EX175.EXE;1                                       14-DEC-2026 09:02        Linker V11-39                    Page    2
 
                                              +------------------------+
                                              ! Image Section Synopsis !
@@ -59,7 +59,7 @@ LIBRTL             3   264    00000000-R        0   0 READ ONLY                 
 		! P  - Protected     !
 		+--------------------+
 
-DUA1:[EXIT175]EX175.EXE;1                                       13-DEC-2026 13:06        Linker V11-39                    Page    3
+DUA1:[EXIT175]EX175.EXE;1                                       14-DEC-2026 09:02        Linker V11-39                    Page    3
 
                                             +--------------------------+
                                             ! Program Section Synopsis !
@@ -80,7 +80,7 @@ EX_CODE                         00000600 00000838 00000239 (        569.) LONG  
 DECC$$_XI                       0000A7EC 0000A7F1 00000006 (          6.) LONG  2   PIC,USR,OVR,REL,GBL,NOSHR,NOEXE,  RD,  WRT,NOVEC
                 DECC$SHR        0000A7EC 0000A7EC 00000000 (          0.) LONG  2
 
-DUA1:[EXIT175]EX175.EXE;1                                       13-DEC-2026 13:06        Linker V11-39                    Page    4
+DUA1:[EXIT175]EX175.EXE;1                                       14-DEC-2026 09:02        Linker V11-39                    Page    4
 
                                                 +-----------------+
                                                 ! Symbols By Name !
@@ -105,7 +105,7 @@ SYS$DCLEXH                      7FFEDEF0
 SYS$FAO                         7FFEDF50                                                
 SYS$IMGSTA                      7FFEDF68                                                
 
-DUA1:[EXIT175]EX175.EXE;1                                       13-DEC-2026 13:06        Linker V11-39                    Page    5
+DUA1:[EXIT175]EX175.EXE;1                                       14-DEC-2026 09:02        Linker V11-39                    Page    5
 
                                                 +------------------+
                                                 ! Symbols By Value !
@@ -143,7 +143,7 @@ Value                                   Symbols...
 		! WK - Weak          !
 		+--------------------+
 
-DUA1:[EXIT175]EX175.EXE;1                                       13-DEC-2026 13:06        Linker V11-39                    Page    6
+DUA1:[EXIT175]EX175.EXE;1                                       14-DEC-2026 09:02        Linker V11-39                    Page    6
 
                                                  +----------------+
                                                  ! Image Synopsis !
@@ -171,15 +171,15 @@ Estimated map length:                             300. blocks
 
 Performance Indicators                            Page Faults	CPU Time	Elapsed Time
 ----------------------                            -----------	--------	------------
-    Command processing:                                    87	00:00:00.00	00:00:00.00
-    Pass 1:                                              3484	00:00:00.01	00:00:00.06
-    Allocation/Relocation:                                 79	00:00:00.00	00:00:00.00
-    Pass 2:                                               865	00:00:00.01	00:00:00.02
-    Map data after object module synopsis:                 53	00:00:00.00	00:00:00.01
-    Symbol table output:                                   16	00:00:00.00	00:00:00.00
-Total run values:                                        4584	00:00:00.02	00:00:00.09
+    Command processing:                                    80	00:00:00.00	00:00:00.01
+    Pass 1:                                              3857	00:00:00.00	00:00:00.04
+    Allocation/Relocation:                                 91	00:00:00.00	00:00:00.02
+    Pass 2:                                              1060	00:00:00.00	00:00:00.02
+    Map data after object module synopsis:                 60	00:00:00.00	00:00:00.00
+    Symbol table output:                                   18	00:00:00.00	00:00:00.01
+Total run values:                                        5166	00:00:00.00	00:00:00.10
 
-Using a working set limited to 812 pages and 1178 pages of data storage (excluding image)
+Using a working set limited to 512 pages and 1178 pages of data storage (excluding image)
 
 Total number object records read (both passes):   248
     of which 26 were in libraries and 3 were DEBUG data records containing 153 bytes
@@ -192,4 +192,4 @@ Number of modules extracted explicitly             = 0
 
 A total of 0 global symbol table records was written
 
-LINK/MAP=EX175.MAP/FULL EX175
+LINK/MAP=DUA1:[EXIT175]EX175.MAP/FULL/EXECUTABLE=DUA1:[EXIT175]EX175.EXE DUA1:[EXIT175]EX175.OBJ

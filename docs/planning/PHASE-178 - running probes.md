@@ -350,7 +350,7 @@ KEYS`.
 10. **The milestone**: exit175 in the script language with its
    `.probe`, its oracle on the capture and the probe's lists; the
    author's runs through simh and `manual`; ttprobe.py retired. Needs
-   the author. (Prepared 2026-12-13; the author's runs pending.)
+   the author (done 2026-12-14).
 11. **Documentation**: USERS-GUIDE.md's chapter 14 (a section on probes,
     and the EXCHANGE line in 14.11), VAX-VMS-INTERNALS.md's 12.4,
     termscript's doc.go, CLAUDE.md's map, PLAN.md.
@@ -807,18 +807,50 @@ KEYS`.
   - ttprobe.py's docstring and tt143's README say it's retired, kept for
     the records it made.
 
+### 2026-12-14
+
+- **Subtask 10, the milestone (done).** The author's runs:
+  - **Through simh** (`govax probe --connection simh testdata/exit175`):
+    the author's own `simh.connection` in their profile root predated
+    the EXCHANGE line, so the probe was refused at loading ("the
+    connection simh has no exchange"). Its TRANSPORT now runs
+    `vax-xch.conf <$EXCHANGE>` (theirs, which attaches its argument as
+    RQ1 and boots) and it has `EXCHANGE CONTAINER "DUA1:"`; the
+    original is kept beside it as `simh.connection.bak`. Then the run
+    booted, ran 36 cases, shut down, and brought EX175.EXE and its map
+    back, with no hands but the password.
+  - **Through `manual`**: the first try stopped just after probe in.
+    The author had started simh by `bootvax`, a zsh script that runs
+    simh without `exec`, and attached the volume at sim> after Ctrl/E.
+    The script's shell ended between probe in and the script's first
+    key, and simh, its child, ran on with launchd its parent and no
+    terminal, while the interactive shell took the terminal back and
+    got the script's keys (`zsh: no matches found`). Not reproduced: a
+    pseudo-terminal resize (the script's `SET SIZE`, a plain
+    TIOCSWINSZ) didn't end simh directly, under `zsh -c`, under an
+    interactive zsh, a zsh script like `bootvax`, nor a booted copy
+    of the author's VMS disk. Unexplained, logged as seen. With simh
+    started directly by `vax-xch.conf` and the volume's path, the run
+    passed; the README now says to start simh itself.
+  - That run's capture overwrote the simh run's, so the simh run was
+    made again: `vax/exit175.capture` is its, 36 cases passed. Every
+    case's output is the first run's (`TestExit175Oracle` passes on the
+    capture, the author's check and ours); EX175.EXE differs from the
+    first run's in 10 header bytes that look like LINK's times, the map
+    in dates, statistics, the working set limit, and the command line.
+    The fetched files replace the first run's.
+  - The milestone stands as Part A's goal put it: exit175 rewritten,
+    run by `govax probe` through the author's simh connection with no
+    step by hand but the password, through `manual`, and replayed at
+    govax by its oracle. ttprobe.py is retired.
+
 ## Where things stand
 
-- **Waiting on the author: subtask 10's runs.** From the repository
-  root: (1) `go run ./cmd/govax probe --connection simh
-  testdata/exit175`, which should boot, run 36 cases, shut down, and
-  write `vax/exit175.capture` with `vax/ex175.exe` and `vax/ex175.map`
-  brought back (replacing the first run's, which are committed, so `git
-  diff` shows any change); (2) the same with `--connection manual`,
-  attaching the volume the prompt names (`attach rq1 FILE`) and
-  pressing `Ctrl+\` at `Username:` and again after leaving VMS. Then
-  `go test ./internal/multitest -run TestExit175Oracle -count=1`
-  compares govax with the new capture.
+- Next: subtask 11, the documentation.
+- A capture is written over by the next run of its probe, as the
+  `manual` run did the simh run's. Whether `govax probe` should keep
+  the last one (a version number, or `--output`) is a question for the
+  author.
 - A case for a later probe: what VMS's CREATE makes of a form feed
   (Ctrl/L) typed into its read (subtask 6's limit).
 - Seen in the first dry run, not yet asked of VMS: at govax, `SET

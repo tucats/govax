@@ -1,0 +1,895 @@
+# probe testdata/exit175/exit175.probe started
+# simh.connection:23 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/exit175.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/exit175.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 14-DEC-2026 09:01:47.08
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 09:01:49.73  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 09:01:49.73  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 09:01:49.73  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;116<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 09:01:49.73  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;116
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 09:01:49.91  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 09:01:49.91  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 09:01:49.91  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 09:01:49.91  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 09:01:50.13  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 09:01:55.46  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 09:01:55.51  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               14-DEC-2026 09:01:55.50
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 14-DEC-2026 09:01:55.58
+|
+:   Accounting information:
+# simh.connection:24 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1517         Peak working set size:     637
+|   Direct I/O count:               621         Peak page file size:      5017
+|   Page faults:                  10084         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.31   Elapsed time:
+# simh.connection:25 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:08.51<CR>
+# simh.connection:26 SYNC QUIET 2
+# exit175.probe:1 LOGIN SYSTEM
+# exit175.probe:1.2 LOGIN_DIALOG SYSTEM
+# exit175.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# exit175.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# exit175.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# exit175.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# exit175.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 14-DEC-2026 08:59
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# exit175.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# exit175.probe:1.2.7 WHEN "<NUL>"
+# exit175.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/exit175.dsk"
+# exit175.probe:2.4 TYPE "MOUNT/SYSTEM DUA1: PROBES"
+: MOUNT/SYSTEM DUA1: PROBES
+# exit175.probe:2.6 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# exit175.probe:2.6.1 WAIT FIRST TIMEOUT 60
+# exit175.probe:2.6.2 WHEN "<NUL>$ "
+# exit175.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# exit175.probe:4 PROBE_DIRECTORY "DUA1:[EXIT175]"
+# exit175.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[EXIT175]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[EXIT175]
+# exit175.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# exit175.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# exit175.probe:4.2.2 WHEN "<NUL>$ "
+# exit175.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# exit175.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[EXIT175]"
+|
+: <CR><NUL>$<SP>
+# exit175.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# exit175.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/exit175/exit175.script started
+# 20 SET SIZE 132 24
+# 21 SET TIMEOUT 60
+# 22 SET FAILURE CONTINUE
+# 24 SET KEYDELAY 50
+# 26 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 49 CASE S00 "the starting point: EX175 assembled and linked"
+# 50 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+# 50.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("NODENAME")
+| <CR>V7.1     SIMVAX
+: <CR><NUL>$<SP>
+# 50.2 SYNC "<NUL>$ " TIMEOUT 60
+# 51 DCL "SHOW DEFAULT"
+# 51.1 TYPE "SHOW DEFAULT"
+| SHOW DEFAULT
+| <CR>  DUA1:[EXIT175]
+: <CR><NUL>$<SP>
+# 51.2 SYNC "<NUL>$ " TIMEOUT 60
+# 52 DCL "@EXIT175" TIMEOUT 300
+# 52.1 TYPE "@EXIT175"
+| @EXIT175
+| <ESC>[?3h<ESC>>
+| Directory DUA1:[EXIT175]
+|
+| EX175.EXE;1                7
+| EX175.MAP;1               25
+| EX175.MAR;1               11
+| EX175.OBJ;1                5
+| EXIT175.COM;1              2
+|
+| Total of 5 files, 50 blocks.
+: <CR><NUL>$<SP>
+# 52.2 SYNC "<NUL>$ " TIMEOUT 300
+# 53 END CASE S00 passed
+# 61 EX_CASE E E00 0
+# 61.1 CASE E00 "EX E 0"
+# 61.2 DCL "EX E 0"
+# 61.2.1 TYPE "EX E 0"
+| EX E 0
+| <CR>CALL DECC$EXIT 00000000
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 61.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.3 DCL "ST"
+# 61.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 61.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.4 END CASE E00 passed
+# 61 EX_CASE E E01 1
+# 61.1 CASE E01 "EX E 1"
+# 61.2 DCL "EX E 1"
+# 61.2.1 TYPE "EX E 1"
+| EX E 1
+| <CR>CALL DECC$EXIT 00000001
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 61.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.3 DCL "ST"
+# 61.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 61.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.4 END CASE E01 passed
+# 61 EX_CASE E E02 2
+# 61.1 CASE E02 "EX E 2"
+# 61.2 DCL "EX E 2"
+# 61.2.1 TYPE "EX E 2"
+| EX E 2
+| <CR>CALL DECC$EXIT 00000002
+| EXITHANDLER status 00000002
+| %NONAME-E-NOMSG, Message number 00000002
+: <CR><NUL>$<SP>
+# 61.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.3 DCL "ST"
+# 61.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000002 %NONAME-E-NOMSG, Message number 00000002
+: <CR><NUL>$<SP>
+# 61.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.4 END CASE E02 passed
+# 61 EX_CASE E E03 3
+# 61.1 CASE E03 "EX E 3"
+# 61.2 DCL "EX E 3"
+# 61.2.1 TYPE "EX E 3"
+| EX E 3
+| <CR>CALL DECC$EXIT 00000003
+| EXITHANDLER status 00000003
+: <CR><NUL>$<SP>
+# 61.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.3 DCL "ST"
+# 61.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000003 %NONAME-I-NOMSG, Message number 00000003
+: <CR><NUL>$<SP>
+# 61.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.4 END CASE E03 passed
+# 61 EX_CASE E E04 4
+# 61.1 CASE E04 "EX E 4"
+# 61.2 DCL "EX E 4"
+# 61.2.1 TYPE "EX E 4"
+| EX E 4
+| <CR>CALL DECC$EXIT 00000004
+| EXITHANDLER status 00000004
+| %NONAME-F-NOMSG, Message number 00000004
+: <CR><NUL>$<SP>
+# 61.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.3 DCL "ST"
+# 61.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000004 %NONAME-F-NOMSG, Message number 00000004
+: <CR><NUL>$<SP>
+# 61.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.4 END CASE E04 passed
+# 61 EX_CASE E E05 2C
+# 61.1 CASE E05 "EX E 2C"
+# 61.2 DCL "EX E 2C"
+# 61.2.1 TYPE "EX E 2C"
+| EX E 2C
+| <CR>CALL DECC$EXIT 0000002C
+| EXITHANDLER status 0000002C
+| %SYSTEM-F-ABORT, abort
+: <CR><NUL>$<SP>
+# 61.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.3 DCL "ST"
+# 61.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X0000002C %SYSTEM-F-ABORT, abort
+: <CR><NUL>$<SP>
+# 61.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.4 END CASE E05 passed
+# 61 EX_CASE E E06 FF
+# 61.1 CASE E06 "EX E FF"
+# 61.2 DCL "EX E FF"
+# 61.2.1 TYPE "EX E FF"
+| EX E FF
+| <CR>CALL DECC$EXIT 000000FF
+| EXITHANDLER status 000000FF
+: <CR><NUL>$<SP>
+# 61.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.3 DCL "ST"
+# 61.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X000000FF %SYSTEM-?-ILLPAGCNT, illegal page count parameter
+: <CR><NUL>$<SP>
+# 61.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.4 END CASE E06 passed
+# 61 EX_CASE E E07 100
+# 61.1 CASE E07 "EX E 100"
+# 61.2 DCL "EX E 100"
+# 61.2.1 TYPE "EX E 100"
+| EX E 100
+| <CR>CALL DECC$EXIT 00000100
+| EXITHANDLER status 00000100
+| %SYSTEM-W-ILLSER, illegal service call number
+: <CR><NUL>$<SP>
+# 61.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.3 DCL "ST"
+# 61.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000100 %SYSTEM-W-ILLSER, illegal service call number
+: <CR><NUL>$<SP>
+# 61.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.4 END CASE E07 passed
+# 61 EX_CASE E E08 10000001
+# 61.1 CASE E08 "EX E 10000001"
+# 61.2 DCL "EX E 10000001"
+# 61.2.1 TYPE "EX E 10000001"
+| EX E 10000001
+| <CR>CALL DECC$EXIT 10000001
+| EXITHANDLER status 10000001
+: <CR><NUL>$<SP>
+# 61.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.3 DCL "ST"
+# 61.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 61.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.4 END CASE E08 passed
+# 61 EX_CASE E E09 10000002
+# 61.1 CASE E09 "EX E 10000002"
+# 61.2 DCL "EX E 10000002"
+# 61.2.1 TYPE "EX E 10000002"
+| EX E 10000002
+| <CR>CALL DECC$EXIT 10000002
+| EXITHANDLER status 10000002
+: <CR><NUL>$<SP>
+# 61.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.3 DCL "ST"
+# 61.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000002 %NONAME-E-NOMSG, Message number 10000002
+: <CR><NUL>$<SP>
+# 61.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.4 END CASE E09 passed
+# 61 EX_CASE E E10 18292
+# 61.1 CASE E10 "EX E 18292"
+# 61.2 DCL "EX E 18292"
+# 61.2.1 TYPE "EX E 18292"
+| EX E 18292
+| <CR>CALL DECC$EXIT 00018292
+| EXITHANDLER status 00018292
+| %RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 61.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.3 DCL "ST"
+# 61.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00018292 %RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 61.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.4 END CASE E10 passed
+# 61 EX_CASE E E11 FFFFFFFF
+# 61.1 CASE E11 "EX E FFFFFFFF"
+# 61.2 DCL "EX E FFFFFFFF"
+# 61.2.1 TYPE "EX E FFFFFFFF"
+| EX E FFFFFFFF
+| <CR>CALL DECC$EXIT FFFFFFFF
+| EXITHANDLER status FFFFFFFF
+: <CR><NUL>$<SP>
+# 61.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.3 DCL "ST"
+# 61.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00038004 %CLI-F-NOMSG, Message number 00038004
+: <CR><NUL>$<SP>
+# 61.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61.4 END CASE E11 passed
+# 66 EX_CASE E E20 0 I
+# 66.1 CASE E20 "EX E 0 I"
+# 66.2 DCL "EX E 0 I"
+# 66.2.1 TYPE "EX E 0 I"
+| EX E 0 I
+| <CR>INIT R0 0000000A
+| CALL DECC$EXIT 00000000
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 66.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 66.3 DCL "ST"
+# 66.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 66.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 66.4 END CASE E20 passed
+# 66 EX_CASE E E21 1 I
+# 66.1 CASE E21 "EX E 1 I"
+# 66.2 DCL "EX E 1 I"
+# 66.2.1 TYPE "EX E 1 I"
+| EX E 1 I
+| <CR>INIT R0 0000000A
+| CALL DECC$EXIT 00000001
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 66.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 66.3 DCL "ST"
+# 66.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 66.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 66.4 END CASE E21 passed
+# 66 EX_CASE E E22 2 I
+# 66.1 CASE E22 "EX E 2 I"
+# 66.2 DCL "EX E 2 I"
+# 66.2.1 TYPE "EX E 2 I"
+| EX E 2 I
+| <CR>INIT R0 0000000A
+| CALL DECC$EXIT 00000002
+| EXITHANDLER status 00000002
+| %NONAME-E-NOMSG, Message number 00000002
+: <CR><NUL>$<SP>
+# 66.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 66.3 DCL "ST"
+# 66.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000002 %NONAME-E-NOMSG, Message number 00000002
+: <CR><NUL>$<SP>
+# 66.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 66.4 END CASE E22 passed
+# 66 EX_CASE E E23 10000002 I
+# 66.1 CASE E23 "EX E 10000002 I"
+# 66.2 DCL "EX E 10000002 I"
+# 66.2.1 TYPE "EX E 10000002 I"
+| EX E 10000002 I
+| <CR>INIT R0 0000000A
+| CALL DECC$EXIT 10000002
+| EXITHANDLER status 10000002
+: <CR><NUL>$<SP>
+# 66.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 66.3 DCL "ST"
+# 66.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000002 %NONAME-E-NOMSG, Message number 10000002
+: <CR><NUL>$<SP>
+# 66.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 66.4 END CASE E23 passed
+# 72 EX_CASE P P00 0
+# 72.1 CASE P00 "EX P 0"
+# 72.2 DCL "EX P 0"
+# 72.2.1 TYPE "EX P 0"
+| EX P 0
+| <CR>CALL DECC$__POSIX_EXIT 00000000
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 72.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72.3 DCL "ST"
+# 72.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 72.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72.4 END CASE P00 passed
+# 72 EX_CASE P P01 1
+# 72.1 CASE P01 "EX P 1"
+# 72.2 DCL "EX P 1"
+# 72.2.1 TYPE "EX P 1"
+| EX P 1
+| <CR>CALL DECC$__POSIX_EXIT 00000001
+| EXITHANDLER status 1035A00A
+: <CR><NUL>$<SP>
+# 72.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72.3 DCL "ST"
+# 72.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X1035A00A %C-E-NOMSG, Message number 1035A00A
+: <CR><NUL>$<SP>
+# 72.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72.4 END CASE P01 passed
+# 72 EX_CASE P P02 2
+# 72.1 CASE P02 "EX P 2"
+# 72.2 DCL "EX P 2"
+# 72.2.1 TYPE "EX P 2"
+| EX P 2
+| <CR>CALL DECC$__POSIX_EXIT 00000002
+| EXITHANDLER status 0035A011
+: <CR><NUL>$<SP>
+# 72.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72.3 DCL "ST"
+# 72.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X0035A011 %C-S-NOMSG, Message number 0035A011
+: <CR><NUL>$<SP>
+# 72.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72.4 END CASE P02 passed
+# 72 EX_CASE P P03 FF
+# 72.1 CASE P03 "EX P FF"
+# 72.2 DCL "EX P FF"
+# 72.2.1 TYPE "EX P FF"
+| EX P FF
+| <CR>CALL DECC$__POSIX_EXIT 000000FF
+| EXITHANDLER status 0035A7F9
+: <CR><NUL>$<SP>
+# 72.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72.3 DCL "ST"
+# 72.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X0035A7F9 %C-S-NOMSG, Message number 0035A7F9
+: <CR><NUL>$<SP>
+# 72.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72.4 END CASE P03 passed
+# 72 EX_CASE P P04 100
+# 72.1 CASE P04 "EX P 100"
+# 72.2 DCL "EX P 100"
+# 72.2.1 TYPE "EX P 100"
+| EX P 100
+| <CR>CALL DECC$__POSIX_EXIT 00000100
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 72.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72.3 DCL "ST"
+# 72.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 72.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72.4 END CASE P04 passed
+# 72 EX_CASE P P05 10000002
+# 72.1 CASE P05 "EX P 10000002"
+# 72.2 DCL "EX P 10000002"
+# 72.2.1 TYPE "EX P 10000002"
+| EX P 10000002
+| <CR>CALL DECC$__POSIX_EXIT 10000002
+| EXITHANDLER status 0035A011
+: <CR><NUL>$<SP>
+# 72.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72.3 DCL "ST"
+# 72.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X0035A011 %C-S-NOMSG, Message number 0035A011
+: <CR><NUL>$<SP>
+# 72.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72.4 END CASE P05 passed
+# 72 EX_CASE P P06 1 I
+# 72.1 CASE P06 "EX P 1 I"
+# 72.2 DCL "EX P 1 I"
+# 72.2.1 TYPE "EX P 1 I"
+| EX P 1 I
+| <CR>INIT R0 0000000A
+| CALL DECC$__POSIX_EXIT 00000001
+| EXITHANDLER status 1035A00A
+: <CR><NUL>$<SP>
+# 72.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72.3 DCL "ST"
+# 72.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X1035A00A %C-E-NOMSG, Message number 1035A00A
+: <CR><NUL>$<SP>
+# 72.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72.4 END CASE P06 passed
+# 78 EX_CASE U U00 0
+# 78.1 CASE U00 "EX U 0"
+# 78.2 DCL "EX U 0"
+# 78.2.1 TYPE "EX U 0"
+| EX U 0
+| <CR>CALL DECC$_EXIT 00000000
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 78.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 78.3 DCL "ST"
+# 78.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 78.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 78.4 END CASE U00 passed
+# 78 EX_CASE U U01 1
+# 78.1 CASE U01 "EX U 1"
+# 78.2 DCL "EX U 1"
+# 78.2.1 TYPE "EX U 1"
+| EX U 1
+| <CR>CALL DECC$_EXIT 00000001
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 78.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 78.3 DCL "ST"
+# 78.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 78.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 78.4 END CASE U01 passed
+# 78 EX_CASE U U02 2
+# 78.1 CASE U02 "EX U 2"
+# 78.2 DCL "EX U 2"
+# 78.2.1 TYPE "EX U 2"
+| EX U 2
+| <CR>CALL DECC$_EXIT 00000002
+| EXITHANDLER status 00000002
+| %NONAME-E-NOMSG, Message number 00000002
+: <CR><NUL>$<SP>
+# 78.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 78.3 DCL "ST"
+# 78.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000002 %NONAME-E-NOMSG, Message number 00000002
+: <CR><NUL>$<SP>
+# 78.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 78.4 END CASE U02 passed
+# 78 EX_CASE U U03 2 IA
+# 78.1 CASE U03 "EX U 2 IA"
+# 78.2 DCL "EX U 2 IA"
+# 78.2.1 TYPE "EX U 2 IA"
+| EX U 2 IA
+| <CR>INIT R0 0000000A
+| ATEXIT R0 00000000
+| ATEXIT R0 00000000
+| CALL DECC$_EXIT 00000002
+| ATEXIT2
+| ATEXIT1
+| EXITHANDLER status 00000002
+| %NONAME-E-NOMSG, Message number 00000002
+: <CR><NUL>$<SP>
+# 78.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 78.3 DCL "ST"
+# 78.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000002 %NONAME-E-NOMSG, Message number 00000002
+: <CR><NUL>$<SP>
+# 78.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 78.4 END CASE U03 passed
+# 81 EX_CASE Q Q00 1
+# 81.1 CASE Q00 "EX Q 1"
+# 81.2 DCL "EX Q 1"
+# 81.2.1 TYPE "EX Q 1"
+| EX Q 1
+| <CR>CALL DECC$__POSIX__EXIT 00000001
+| EXITHANDLER status 1035A00A
+: <CR><NUL>$<SP>
+# 81.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 81.3 DCL "ST"
+# 81.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X1035A00A %C-E-NOMSG, Message number 1035A00A
+: <CR><NUL>$<SP>
+# 81.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 81.4 END CASE Q00 passed
+# 81 EX_CASE Q Q01 2
+# 81.1 CASE Q01 "EX Q 2"
+# 81.2 DCL "EX Q 2"
+# 81.2.1 TYPE "EX Q 2"
+| EX Q 2
+| <CR>CALL DECC$__POSIX__EXIT 00000002
+| EXITHANDLER status 0035A011
+: <CR><NUL>$<SP>
+# 81.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 81.3 DCL "ST"
+# 81.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X0035A011 %C-S-NOMSG, Message number 0035A011
+: <CR><NUL>$<SP>
+# 81.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 81.4 END CASE Q01 passed
+# 87 EX_CASE E A00 0 A
+# 87.1 CASE A00 "EX E 0 A"
+# 87.2 DCL "EX E 0 A"
+# 87.2.1 TYPE "EX E 0 A"
+| EX E 0 A
+| <CR>ATEXIT R0 00000000
+| ATEXIT R0 00000000
+| CALL DECC$EXIT 00000000
+| ATEXIT2
+| ATEXIT1
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 87.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 87.3 DCL "ST"
+# 87.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 87.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 87.4 END CASE A00 passed
+# 88 EX_CASE E A01 2 IA
+# 88.1 CASE A01 "EX E 2 IA"
+# 88.2 DCL "EX E 2 IA"
+# 88.2.1 TYPE "EX E 2 IA"
+| EX E 2 IA
+| <CR>INIT R0 0000000A
+| ATEXIT R0 00000000
+| ATEXIT R0 00000000
+| CALL DECC$EXIT 00000002
+| ATEXIT2
+| ATEXIT1
+| EXITHANDLER status 00000002
+| %NONAME-E-NOMSG, Message number 00000002
+: <CR><NUL>$<SP>
+# 88.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 88.3 DCL "ST"
+# 88.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000002 %NONAME-E-NOMSG, Message number 00000002
+: <CR><NUL>$<SP>
+# 88.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 88.4 END CASE A01 passed
+# 89 EX_CASE R A02 1 IA
+# 89.1 CASE A02 "EX R 1 IA"
+# 89.2 DCL "EX R 1 IA"
+# 89.2.1 TYPE "EX R 1 IA"
+| EX R 1 IA
+| <CR>INIT R0 0000000A
+| ATEXIT R0 00000000
+| ATEXIT R0 00000000
+| CALL RETURN 00000001
+| ATEXIT2
+| ATEXIT1
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 89.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 89.3 DCL "ST"
+# 89.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 89.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 89.4 END CASE A02 passed
+# 94 EX_CASE R R00 0
+# 94.1 CASE R00 "EX R 0"
+# 94.2 DCL "EX R 0"
+# 94.2.1 TYPE "EX R 0"
+| EX R 0
+| <CR>CALL RETURN 00000000
+| EXITHANDLER status 00000000
+| %NONAME-W-NOMSG, Message number 00000000
+: <CR><NUL>$<SP>
+# 94.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 94.3 DCL "ST"
+# 94.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000000 %NONAME-W-NOMSG, Message number 00000000
+: <CR><NUL>$<SP>
+# 94.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 94.4 END CASE R00 passed
+# 94 EX_CASE R R01 2
+# 94.1 CASE R01 "EX R 2"
+# 94.2 DCL "EX R 2"
+# 94.2.1 TYPE "EX R 2"
+| EX R 2
+| <CR>CALL RETURN 00000002
+| EXITHANDLER status 00000002
+| %NONAME-E-NOMSG, Message number 00000002
+: <CR><NUL>$<SP>
+# 94.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 94.3 DCL "ST"
+# 94.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000002 %NONAME-E-NOMSG, Message number 00000002
+: <CR><NUL>$<SP>
+# 94.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 94.4 END CASE R01 passed
+# 94 EX_CASE R R02 10000002
+# 94.1 CASE R02 "EX R 10000002"
+# 94.2 DCL "EX R 10000002"
+# 94.2.1 TYPE "EX R 10000002"
+| EX R 10000002
+| <CR>CALL RETURN 10000002
+| EXITHANDLER status 10000002
+: <CR><NUL>$<SP>
+# 94.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 94.3 DCL "ST"
+# 94.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000002 %NONAME-E-NOMSG, Message number 10000002
+: <CR><NUL>$<SP>
+# 94.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 94.4 END CASE R02 passed
+# exit175.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# exit175.probe:6 PROBE_DONE
+# exit175.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# exit175.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# exit175.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# exit175.probe:6.2.2 WHEN "<NUL>$ "
+# exit175.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# exit175.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# exit175.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# exit175.probe:6.4.2 WHEN "<NUL>$ "
+# exit175.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# exit175.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# exit175.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# exit175.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# exit175.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# exit175.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:30 SET KEYDELAY 50
+# simh.connection:31 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:32 DCL_INTERRUPT
+# simh.connection:32.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:32.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:33 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   09:02:33<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 09:02:33.20  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server shutting down
+| Event time:               14-DEC-2026 09:02:33.20
+| PID:                      00000110       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 09:02:33.31  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:34 WAIT FIRST TIMEOUT 900
+:  - use<SP>
+# simh.connection:36 WHEN "SHUTDOWN COMPLETE"
+| console to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 8185DAD3 (BRB 8185DAD3)
+: sim><SP>
+# simh.connection:37 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:39 SYNC QUIET 3
+# simh.connection:40 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:41 WAIT END TIMEOUT 30
+# probe testdata/exit175/exit175.probe ended, 0 failures
+# 36 cases: 36 passed

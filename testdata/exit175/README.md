@@ -88,7 +88,10 @@ yourself:
 
 At its first prompt, start simh and attach the volume the prompt names
 before booting (`attach rq1 FILE`), boot, and press `Ctrl+\` at
-`Username:`. The probe logs in and runs. At the end it hands you the
+`Username:`. Start simh itself, not through a shell script that runs
+it: in the first run through `manual`, a script that started simh
+ended just after probe in, for no reason found, leaving simh running
+with no terminal and the probe typing at the shell. The probe logs in and runs. At the end it hands you the
 keyboard to leave VMS as you like; once simh has stopped, press
 `Ctrl+\`, and the files come back.
 
@@ -112,6 +115,17 @@ keyboard to leave VMS as you like; once simh has stopped, press
 - **DCL**: after an exit status of -1, `$STATUS` was `%X00038004`
   (%CLI-F-NOMSG), and no message was shown. That is DCL's rule, not the
   C library's, and one value doesn't show what it is.
+
+## The second run, by govax probe (2026-12-14)
+
+Through the author's simh connection, booted, run, and shut down with
+no hands but SYSTEM's password, and then through `manual`: 36 cases
+passed both times. `vax/exit175.capture` is the simh connection's run.
+Every case's output is the first run's. EX175.EXE differs from the
+first run's in 10 bytes, at offsets 37–40 and 153–158 of its header,
+which look like LINK's times (where they fall, not decoded), and the
+map only in its dates, LINK's statistics, its working set limit (512
+pages, where the first run's had 812), and the command line.
 
 ## The oracle
 
