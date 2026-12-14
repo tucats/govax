@@ -145,6 +145,8 @@ var syiItemsByName = map[string]func(env *Environment) itemValue{
 	"SYI$_LGI_BRK_TMO":     func(env *Environment) itemValue { return itemLong(env.Sysgen.LGIBrkTmo) },
 	"SYI$_LGI_HID_TIM":     func(env *Environment) itemValue { return itemLong(env.Sysgen.LGIHidTim) },
 	"SYI$_LGI_RETRY_LIM":   func(env *Environment) itemValue { return itemLong(env.Sysgen.LGIRetryLim) },
+	"SYI$_LGI_RETRY_TMO":   func(env *Environment) itemValue { return itemLong(env.Sysgen.LGIRetryTmo) },
+	"SYI$_LGI_PWD_TMO":     func(env *Environment) itemValue { return itemLong(env.Sysgen.LGIPwdTmo) },
 	"SYI$_SWAPFILE_PAGE":   func(env *Environment) itemValue { return itemLong(0) },
 	"SYI$_SWAPFILE_FREE":   func(env *Environment) itemValue { return itemLong(0) },
 }

@@ -45,11 +45,15 @@ const (
 	MaxSysGroupSetting = "vax.sysgen.maxsysgroup"
 
 	// The break-in rules of the SSH listener (docs/planning/PHASE-147 -
-	// SSH.md, Decision 5): positive integers.
+	// SSH.md, Decision 5), and the web terminal's dialog's timings
+	// (docs/planning/PHASE-180 - web login dialog.md, Decision 5):
+	// positive integers.
 	lgiBrkLimSetting   = "vax.sysgen.lgi_brk_lim"
 	lgiBrkTmoSetting   = "vax.sysgen.lgi_brk_tmo"
 	lgiHidTimSetting   = "vax.sysgen.lgi_hid_tim"
 	lgiRetryLimSetting = "vax.sysgen.lgi_retry_lim"
+	lgiRetryTmoSetting = "vax.sysgen.lgi_retry_tmo"
+	lgiPwdTmoSetting   = "vax.sysgen.lgi_pwd_tmo"
 )
 
 // pqlSettings are the PQL_Dxxx keys, by the quota each sets the default
@@ -71,6 +75,7 @@ func SysgenKeys() []string {
 		gblSectSetting, gblPagesSetting, gblPagFilSetting, PFCDefaultSetting,
 		virtPageSetting, FileProtSetting, MaxSysGroupSetting,
 		lgiBrkLimSetting, lgiBrkTmoSetting, lgiHidTimSetting, lgiRetryLimSetting,
+		lgiRetryTmoSetting, lgiPwdTmoSetting,
 	}
 
 	for key := range pqlSettings {
@@ -86,6 +91,7 @@ func SysgenCountKeys() []string {
 	keys := []string{
 		minWSCountSetting, pageSizeSetting, gblSectSetting, gblPagesSetting, gblPagFilSetting,
 		virtPageSetting, lgiBrkLimSetting, lgiBrkTmoSetting, lgiHidTimSetting, lgiRetryLimSetting,
+		lgiRetryTmoSetting, lgiPwdTmoSetting,
 	}
 
 	for key := range pqlSettings {
@@ -250,6 +256,7 @@ func sysgenSettings(paging bool) corevms.Sysgen {
 	for key, field := range map[string]*uint32{
 		lgiBrkLimSetting: &sg.LGIBrkLim, lgiBrkTmoSetting: &sg.LGIBrkTmo,
 		lgiHidTimSetting: &sg.LGIHidTim, lgiRetryLimSetting: &sg.LGIRetryLim,
+		lgiRetryTmoSetting: &sg.LGIRetryTmo, lgiPwdTmoSetting: &sg.LGIPwdTmo,
 	} {
 		if v, ok := ParseSysgenCount(settings.Get(key)); ok {
 			*field = v

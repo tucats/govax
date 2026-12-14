@@ -9,6 +9,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/tucats/govax/internal/breakin"
+
 	"golang.org/x/crypto/ssh"
 )
 
@@ -33,7 +35,7 @@ const (
 
 	// DefaultFailureDelay is how long a failed try waits before its reply
 	// (govax's choice).
-	DefaultFailureDelay = 2 * time.Second
+	DefaultFailureDelay = breakin.DefaultDelay
 
 	// DefaultKeepAliveInterval and DefaultKeepAliveMax are how often a
 	// logged-in client is asked whether it is still there, and how many
@@ -43,26 +45,40 @@ const (
 	DefaultKeepAliveMax      = 3
 )
 
-// AuthResult is Config.Authenticate's verdict on a username and password.
-// The client is told only whether it may log in; the kind of refusal is
-// for break-in detection (breakin.go).
-type AuthResult int
+// The break-in rules are internal/breakin's, which every listener
+// shares (docs/planning/PHASE-180 - web login dialog.md, Decision 4);
+// these names are sshline's for them.
 
+// AuthResult is Config.Authenticate's verdict on a username and password
+// (breakin.Result).
+type AuthResult = breakin.Result
+
+// The verdicts.
 const (
-	// AuthOK lets the client in.
-	AuthOK AuthResult = iota
+	AuthOK            = breakin.OK
+	AuthWrongPassword = breakin.WrongPassword
+	AuthUnknownUser   = breakin.UnknownUser
+	AuthRefused       = breakin.Refused
+)
 
-	// AuthWrongPassword is a wrong password for an account that exists:
-	// a failure counted against the address and the username.
-	AuthWrongPassword
+// BreakIn is the break-in rules' parameters (breakin.Rules).
+type BreakIn = breakin.Rules
 
-	// AuthUnknownUser is a username with no account: a failure counted
-	// against the address.
-	AuthUnknownUser
+// The parameters' defaults.
+const (
+	DefaultBreakInLimit  = breakin.DefaultLimit
+	DefaultBreakInWindow = breakin.DefaultWindow
+	DefaultBreakInHide   = breakin.DefaultHide
+)
 
-	// AuthRefused is an account that may not log in remotely whatever the
-	// password (disabled, or with none): not counted.
-	AuthRefused
+// AlarmKind is the kind of event Config.Alarm is told of
+// (breakin.AlarmKind).
+type AlarmKind = breakin.AlarmKind
+
+// The events an alarm is raised for.
+const (
+	AlarmEvasion = breakin.AlarmEvasion
+	AlarmRefused = breakin.AlarmRefused
 )
 
 // serverVersion is the server's identification string, which names no
@@ -75,9 +91,15 @@ type Config struct {
 	// key the ssh package can sign with).
 	HostKey crypto.Signer
 
-	// Authenticate checks a password for username (uppercased). It is
-	// called for one try at a time, across the server: each may take much
-	// memory and time (an Argon2id hash).
+	// Checker, if not nil, checks each try: the break-in database and the
+	// one check at a time that every listener of a system shares
+	// (internal/breakin). When it is nil, the server makes its own from
+	// Authenticate, BreakIn, FailureDelay, Event, and Alarm.
+	Checker *breakin.Checker
+
+	// Authenticate checks a password for username (uppercased), for a
+	// server with no Checker. It is called for one try at a time, across
+	// the server: each may take much memory and time (an Argon2id hash).
 	Authenticate func(username, password string) AuthResult
 
 	// Login logs in the terminal session on line: it returns once the
@@ -97,12 +119,11 @@ type Config struct {
 	// connection's goroutine.
 	Banner func() string
 
-	// FailureDelay is how long a failed try waits before its reply; 0 for
-	// the default.
+	// FailureDelay is how long a failed try waits before its reply, and
+	// BreakIn the break-in rules' parameters (internal/breakin), for a
+	// server with no Checker; 0 for each default.
 	FailureDelay time.Duration
-
-	// BreakIn is the break-in rules' parameters (breakin.go).
-	BreakIn BreakIn
+	BreakIn      BreakIn
 
 	// KeepAliveInterval and KeepAliveMax are the keep-alive's (keepAlive);
 	// 0 for each one's default.
@@ -123,24 +144,13 @@ type Config struct {
 	Alarm func(kind AlarmKind, username, address string)
 }
 
-// AlarmKind is the kind of event Config.Alarm is told of.
-type AlarmKind int
-
-// The events an alarm is raised for.
-const (
-	AlarmEvasion AlarmKind = iota
-	AlarmRefused
-)
-
 // Server is an SSH listener (doc.go).
 type Server struct {
 	cfg    Config
 	sshCfg *ssh.ServerConfig
 
-	// db is the break-in database; checking, the one Authenticate call
-	// allowed at a time.
-	db       *intrusions
-	checking chan struct{}
+	// checker checks each try (Config.Checker, or the server's own).
+	checker *breakin.Checker
 
 	mu       sync.Mutex
 	listener net.Listener
@@ -164,7 +174,7 @@ func New(cfg Config) (*Server, error) {
 	switch {
 	case cfg.HostKey == nil:
 		return nil, errors.New("sshline: no host key")
-	case cfg.Authenticate == nil:
+	case cfg.Checker == nil && cfg.Authenticate == nil:
 		return nil, errors.New("sshline: no Authenticate function")
 	case cfg.Login == nil:
 		return nil, errors.New("sshline: no Login function")
@@ -183,10 +193,18 @@ func New(cfg Config) (*Server, error) {
 		return nil, fmt.Errorf("sshline: the host key: %w", err)
 	}
 
-	s := &Server{
-		cfg: cfg, pending: map[net.Conn]string{}, perAddress: map[string]int{},
-		db: newIntrusions(cfg.BreakIn), checking: make(chan struct{}, 1),
+	checker := cfg.Checker
+	if checker == nil {
+		checker, err = breakin.New(breakin.Config{
+			Rules: cfg.BreakIn, Authenticate: cfg.Authenticate, Delay: cfg.FailureDelay,
+			Event: cfg.Event, Alarm: cfg.Alarm,
+		})
+		if err != nil {
+			return nil, err
+		}
 	}
+
+	s := &Server{cfg: cfg, pending: map[net.Conn]string{}, perAddress: map[string]int{}, checker: checker}
 
 	// Password and keyboard-interactive are the only methods offered:
 	// with no public key callback, no other is.
@@ -220,13 +238,6 @@ func New(cfg Config) (*Server, error) {
 func (s *Server) event(format string, args ...any) {
 	if s.cfg.Event != nil {
 		s.cfg.Event(fmt.Sprintf(format, args...))
-	}
-}
-
-// alarm tells Config.Alarm of an event.
-func (s *Server) alarm(kind AlarmKind, username, address string) {
-	if s.cfg.Alarm != nil {
-		s.cfg.Alarm(kind, username, address)
 	}
 }
 
@@ -267,47 +278,18 @@ func (s *Server) keyboardInteractive(meta ssh.ConnMetadata, client ssh.KeyboardI
 	return s.check(meta, answers[0])
 }
 
-// check is one try at logging in (Decisions 4 and 5): refused at once
-// while its source is in evasion; otherwise Config.Authenticate's verdict,
-// one try at a time, a failure counted against its source. A refusal
-// waits Config.FailureDelay before its reply.
+// check is one try at logging in (Decisions 4 and 5), the Checker's
+// (internal/breakin): refused at once while its source is in evasion,
+// otherwise the password's verdict, a failure counted against its
+// source, and a refusal reported only after the Checker's delay.
 func (s *Server) check(meta ssh.ConnMetadata, password string) (*ssh.Permissions, error) {
 	username := normalUsername(meta.User())
-	address := hostOf(meta.RemoteAddr())
 
-	if s.db.refused(address, username) {
-		s.event("login refused for %s from %s: break-in evasion", username, address)
-		s.alarm(AlarmRefused, username, address)
-	} else {
-		s.checking <- struct{}{}
-		result := s.cfg.Authenticate(username, password)
-		<-s.checking
-
-		switch result {
-		case AuthOK:
-			return &ssh.Permissions{Extensions: map[string]string{usernameKey: username}}, nil
-		case AuthWrongPassword:
-			s.event("authentication failed for %s from %s", username, address)
-
-			if s.db.fail(source{address, username}) {
-				s.event("break-in evasion begins for %s from %s", username, address)
-				s.alarm(AlarmEvasion, username, address)
-			}
-		case AuthUnknownUser:
-			s.event("authentication failed for %s from %s: no such user", username, address)
-
-			if s.db.fail(source{address, ""}) {
-				s.event("break-in evasion begins for every user from %s", address)
-				s.alarm(AlarmEvasion, "", address)
-			}
-		case AuthRefused:
-			s.event("authentication failed for %s from %s: the account may not log in", username, address)
-		}
+	if !s.checker.Check(username, hostOf(meta.RemoteAddr()), password) {
+		return nil, errAuthFailed
 	}
 
-	time.Sleep(s.cfg.FailureDelay)
-
-	return nil, errAuthFailed
+	return &ssh.Permissions{Extensions: map[string]string{usernameKey: username}}, nil
 }
 
 // hostOf is addr's host, without its port.

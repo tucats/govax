@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tucats/govax/internal/breakin"
+
 	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/sshline"
@@ -64,9 +66,37 @@ const noRemoteWarning = "%GOVAX-W-NOREMOTE, no remote logins are permitted until
 // alarmEvents are the "Auditable event" names of the listener's security
 // alarms (docs/planning/PHASE-150 - operators and users.md, Decision 13;
 // the names are govax's, unconfirmed).
-var alarmEvents = map[sshline.AlarmKind]string{
-	sshline.AlarmEvasion: "Network breakin detection",
-	sshline.AlarmRefused: "Network login failure, break-in evasion",
+var alarmEvents = map[breakin.AlarmKind]string{
+	breakin.AlarmEvasion: "Network breakin detection",
+	breakin.AlarmRefused: "Network login failure, break-in evasion",
+}
+
+// newChecker makes the break-in Checker every listener of sys shares
+// (internal/breakin; docs/planning/PHASE-180 - web login dialog.md,
+// Decision 4): the password check against the authorization file, the
+// System's LGI_ parameters, event (if not nil) told of failures and
+// evasions, and, with alarms, an evasion and a login refused under one
+// raised as OPCOM's security alarms.
+func newChecker(sys *corevms.System, event func(string), alarms bool) (*breakin.Checker, error) {
+	sg := sys.Sysgen
+
+	var alarm func(breakin.AlarmKind, string, string)
+	if alarms {
+		alarm = func(kind breakin.AlarmKind, username, address string) {
+			sys.PostSecurityAlarm(alarmEvents[kind], username, address)
+		}
+	}
+
+	return breakin.New(breakin.Config{
+		Authenticate: authenticator(sys.AuthorizationFile()),
+		Rules: breakin.Rules{
+			Limit:  int(sg.LGIBrkLim),
+			Window: time.Duration(sg.LGIBrkTmo) * time.Second,
+			Hide:   time.Duration(sg.LGIHidTim) * time.Second,
+		},
+		Event: event,
+		Alarm: alarm,
+	})
 }
 
 // listener is a running listener, SSH's or the web's (weblistener.go).
@@ -83,12 +113,12 @@ type server interface {
 	Wait()
 }
 
-// startListener starts the SSH listener of sys at address, and writes to
-// out where it listens and the host key's fingerprint (and that the key
-// was made, the first time). event, if not nil, is told of the
-// listener's events (sshline.Config.Event); with alarms, its break-in
-// alarms are OPCOM's security alarms (listenerAlarm).
-func startListener(sys *corevms.System, address string, out io.Writer, event func(string), alarms bool) (*listener, error) {
+// startListener starts the SSH listener of sys at address, its tries
+// checked by checker (newChecker), and writes to out where it listens and
+// the host key's fingerprint (and that the key was made, the first time).
+// event, if not nil, is told of the listener's events
+// (sshline.Config.Event).
+func startListener(sys *corevms.System, address string, checker *breakin.Checker, out io.Writer, event func(string)) (*listener, error) {
 	path, err := hostKeyFile()
 	if err != nil {
 		return nil, err
@@ -99,28 +129,13 @@ func startListener(sys *corevms.System, address string, out io.Writer, event fun
 		return nil, err
 	}
 
-	sg := sys.Sysgen
-
-	var alarm func(sshline.AlarmKind, string, string)
-	if alarms {
-		alarm = func(kind sshline.AlarmKind, username, address string) {
-			sys.PostSecurityAlarm(alarmEvents[kind], username, address)
-		}
-	}
-
 	srv, err := sshline.New(sshline.Config{
 		HostKey:      key.Signer,
-		Authenticate: authenticator(sys.AuthorizationFile()),
+		Checker:      checker,
 		Login:        func(l *sshline.Line) error { return sys.PostLogin(l, l.Username()) },
 		Banner:       sys.Announcement,
-		MaxAuthTries: int(sg.LGIRetryLim),
-		BreakIn: sshline.BreakIn{
-			Limit:  int(sg.LGIBrkLim),
-			Window: time.Duration(sg.LGIBrkTmo) * time.Second,
-			Hide:   time.Duration(sg.LGIHidTim) * time.Second,
-		},
-		Event: event,
-		Alarm: alarm,
+		MaxAuthTries: int(sys.Sysgen.LGIRetryLim),
+		Event:        event,
 	})
 	if err != nil {
 		return nil, err

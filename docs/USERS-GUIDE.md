@@ -2466,7 +2466,9 @@ that has no VMS counterpart.
 | `vax.sysgen.lgi_brk_lim` | LGI_BRK_LIM: the number of failed SSH logins from a source before it is taken for a break-in | 5 |
 | `vax.sysgen.lgi_brk_tmo` | LGI_BRK_TMO: the seconds for which a source's failures are remembered, extended by each failure | 300 |
 | `vax.sysgen.lgi_hid_tim` | LGI_HID_TIM: the seconds, times a random factor from 1 to 1.5, for which a source taken for a break-in is refused | 300 |
-| `vax.sysgen.lgi_retry_lim` | LGI_RETRY_LIM: the number of passwords that an SSH connection can try | 3 |
+| `vax.sysgen.lgi_pwd_tmo` | LGI_PWD_TMO: the seconds that the web terminal's login dialog waits for an answer to `Username:` or `Password:` | 30 |
+| `vax.sysgen.lgi_retry_lim` | LGI_RETRY_LIM: the number of passwords that an SSH connection or a web terminal can try | 3 |
+| `vax.sysgen.lgi_retry_tmo` | LGI_RETRY_TMO: the seconds that a web terminal waits, after a failed login, for Return to start the next try | 20 |
 
 The console process uses the quotas of the `SYSTEM` account instead of
 the PQL defaults: a working set default of 512, a working set quota of

@@ -426,6 +426,7 @@ var syiKeywords = map[string]bool{
 	"GBLPAGFIL": true, "FREE_GBLSECTS": true, "FREE_GBLPAGES": true,
 	"CONTIG_GBLPAGES": true, "IJOBLIM": true, "LGI_BRK_LIM": true,
 	"LGI_BRK_TMO": true, "LGI_HID_TIM": true, "LGI_RETRY_LIM": true,
+	"LGI_RETRY_TMO": true, "LGI_PWD_TMO": true,
 }
 
 // lexGetSYI is F$GETSYI(item [,node]): the item (syiItems) for this

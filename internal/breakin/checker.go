@@ -1,0 +1,151 @@
+package breakin
+
+import (
+	"errors"
+	"fmt"
+	"time"
+)
+
+// Result is Config.Authenticate's verdict on a username and password. The
+// client is told only whether it may log in; the kind of refusal is for
+// break-in detection.
+type Result int
+
+const (
+	// OK lets the client in.
+	OK Result = iota
+
+	// WrongPassword is a wrong password for an account that exists: a
+	// failure counted against the address and the username.
+	WrongPassword
+
+	// UnknownUser is a username with no account: a failure counted
+	// against the address.
+	UnknownUser
+
+	// Refused is an account that may not log in remotely whatever the
+	// password (disabled, or with none): not counted.
+	Refused
+)
+
+// AlarmKind is the kind of event Config.Alarm is told of.
+type AlarmKind int
+
+// The events an alarm is raised for.
+const (
+	// AlarmEvasion is an evasion beginning.
+	AlarmEvasion AlarmKind = iota
+
+	// AlarmRefused is a login refused under an evasion.
+	AlarmRefused
+)
+
+// DefaultDelay is how long a refused try waits before it is reported
+// (govax's choice).
+const DefaultDelay = 2 * time.Second
+
+// Config is what a Checker is given.
+type Config struct {
+	// Rules are the break-in rules' parameters.
+	Rules Rules
+
+	// Authenticate checks a password for username (uppercased). It is
+	// called for one try at a time, across every listener the Checker
+	// serves.
+	Authenticate func(username, password string) Result
+
+	// Delay is how long a refused try waits before Check returns; 0 for
+	// DefaultDelay.
+	Delay time.Duration
+
+	// Event, if not nil, is told of failed tries and evasions, a line of
+	// text each. It is called on listeners' goroutines, and must be safe
+	// for that.
+	Event func(text string)
+
+	// Alarm, if not nil, is told of an evasion beginning (AlarmEvasion)
+	// and of each login refused under one (AlarmRefused), with the
+	// username ("" for an evasion of every user from the address) and the
+	// address. It is called on listeners' goroutines, and must be safe
+	// for that.
+	Alarm func(kind AlarmKind, username, address string)
+}
+
+// Checker checks login tries against the break-in rules (doc.go). One
+// Checker serves every listener; its methods are safe to call from any
+// goroutine.
+type Checker struct {
+	cfg Config
+	db  *database
+
+	// checking holds a token while Authenticate runs: one at a time.
+	checking chan struct{}
+}
+
+// New makes a Checker.
+func New(cfg Config) (*Checker, error) {
+	if cfg.Authenticate == nil {
+		return nil, errors.New("breakin: no Authenticate function")
+	}
+
+	if cfg.Delay == 0 {
+		cfg.Delay = DefaultDelay
+	}
+
+	return &Checker{cfg: cfg, db: newDatabase(cfg.Rules), checking: make(chan struct{}, 1)}, nil
+}
+
+// Check is one try at logging in as username (uppercased) from address,
+// with password: refused at once while its source is in evasion;
+// otherwise Config.Authenticate's verdict, one try at a time, a failure
+// counted against its source. A refusal waits Config.Delay before Check
+// returns false.
+func (c *Checker) Check(username, address, password string) bool {
+	if c.db.refused(address, username) {
+		c.event("login refused for %s from %s: break-in evasion", username, address)
+		c.alarm(AlarmRefused, username, address)
+	} else {
+		c.checking <- struct{}{}
+		result := c.cfg.Authenticate(username, password)
+		<-c.checking
+
+		switch result {
+		case OK:
+			return true
+		case WrongPassword:
+			c.event("authentication failed for %s from %s", username, address)
+
+			if c.db.fail(source{address, username}) {
+				c.event("break-in evasion begins for %s from %s", username, address)
+				c.alarm(AlarmEvasion, username, address)
+			}
+		case UnknownUser:
+			c.event("authentication failed for %s from %s: no such user", username, address)
+
+			if c.db.fail(source{address, ""}) {
+				c.event("break-in evasion begins for every user from %s", address)
+				c.alarm(AlarmEvasion, "", address)
+			}
+		case Refused:
+			c.event("authentication failed for %s from %s: the account may not log in", username, address)
+		}
+	}
+
+	time.Sleep(c.cfg.Delay)
+
+	return false
+}
+
+// event tells Config.Event of an event.
+func (c *Checker) event(format string, args ...any) {
+	if c.cfg.Event != nil {
+		c.cfg.Event(fmt.Sprintf(format, args...))
+	}
+}
+
+// alarm tells Config.Alarm of an event.
+func (c *Checker) alarm(kind AlarmKind, username, address string) {
+	if c.cfg.Alarm != nil {
+		c.cfg.Alarm(kind, username, address)
+	}
+}

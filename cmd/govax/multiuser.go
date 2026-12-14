@@ -378,11 +378,17 @@ func runMultiuser(c *console.Console, systemHome string) error {
 
 	// The listeners start before the terminal goes raw, so that their
 	// lines are written as the host terminal writes any.
+	// One break-in database for both listeners: a guesser gains nothing
+	// by moving from one to the other.
+	checker, err := newChecker(sys, nil, true)
+	if err != nil {
+		return err
+	}
+
 	var ls *listener
 
 	if multiuser.port != 0 {
-		var err error
-		if ls, err = startListener(sys, listenAddress(multiuser.host, multiuser.port), os.Stdout, nil, true); err != nil {
+		if ls, err = startListener(sys, listenAddress(multiuser.host, multiuser.port), checker, os.Stdout, nil); err != nil {
 			return err
 		}
 	}

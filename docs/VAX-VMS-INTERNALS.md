@@ -4003,7 +4003,9 @@ so the time doesn't reveal which accounts exist. Checks run one at a
 time across the server, and every refusal waits 2 seconds before its
 reply.
 
-**Break-in evasion** (`sshline/breakin.go`) follows the rules of the
+**Break-in evasion** (`internal/breakin`, one database that every
+listener shares, so that a guesser gains nothing by moving from SSH to
+the web terminal) follows the rules of the
 *Guide to System Security* (section 5.7), with the LGI_ system
 parameters (`vax.sysgen.lgi_*`). A source is the client's address and
 the username. Each failure is recorded with an expiry of LGI_BRK_TMO

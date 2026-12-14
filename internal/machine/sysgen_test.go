@@ -422,3 +422,17 @@ func TestSysgenProtection(t *testing.T) {
 		}
 	}
 }
+
+// TestSysgenLoginTimings: vax.sysgen.lgi_retry_tmo and lgi_pwd_tmo reach
+// the System (docs/planning/PHASE-180 - web login dialog.md, Decision
+// 5); a bad one leaves its default.
+func TestSysgenLoginTimings(t *testing.T) {
+	withSettings(t, map[string]string{lgiRetryTmoSetting: "45", lgiPwdTmoSetting: "none"})
+
+	c, _ := newTestMachine(t)
+	sg := c.ProcessOne().Sysgen
+
+	if sg.LGIRetryTmo != 45 || sg.LGIPwdTmo != corevms.DefaultLGIPwdTmo {
+		t.Errorf("LGI_RETRY_TMO %d, LGI_PWD_TMO %d; want 45 and the default %d", sg.LGIRetryTmo, sg.LGIPwdTmo, corevms.DefaultLGIPwdTmo)
+	}
+}

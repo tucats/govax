@@ -832,10 +832,23 @@
                                      as a break-in is refused, even with
                                      the correct password.  Default 300.
 
+       vax.sysgen.lgi_pwd_tmo        LGI_PWD_TMO: the number of seconds
+                                     that a web terminal's login dialog
+                                     waits for an answer to Username:
+                                     or Password: before it gives up.
+                                     Default 30.
+
        vax.sysgen.lgi_retry_lim      LGI_RETRY_LIM: the number of
-                                     attempts that an SSH connection has
-                                     to supply a username and password
-                                     before it is closed.  Default 3.
+                                     attempts that an SSH connection or
+                                     a web terminal has to supply a
+                                     username and password before it is
+                                     closed.  Default 3.
+
+       vax.sysgen.lgi_retry_tmo      LGI_RETRY_TMO: the number of
+                                     seconds that a web terminal waits,
+                                     after a failed login, for Return to
+                                     start the next attempt before it is
+                                     closed.  Default 20.
 
        vax.sysgen.paging.file        With paging on, the page file, where
                                      pages with no file of their own go

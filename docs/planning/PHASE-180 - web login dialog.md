@@ -204,7 +204,7 @@ can settle them; each logged in DEVIATIONS.md at the phase's end)
    alarms) shared by both listeners; sshline's tests passing unchanged;
    a test that failures through two users of one Checker count
    together; cmd/govax makes one Checker. LGI_PWD_TMO and LGI_RETRY_TMO
-   as sysgen parameters (Decision 5).
+   as sysgen parameters (Decision 5). (done 2026-12-14)
 3. **HTTPS**: `vax.web.certificate`, `vax.web.key`, the self-signed
    certificate made on first use in the profile's root (mode 0600, its
    SHA-256 fingerprint at start), `vax.web.insecure`, `vax.web.hosts`
@@ -251,3 +251,19 @@ Subtask 1 is done but for the probe's run, which is the author's
   evasion can begin) and checked with `govax probe --check`. The
   subtasks rewritten: HTTPS moved before the dialog, which waits for
   the probe's record.
+- Subtask 2, `internal/breakin`: sshline's database (`database.go`)
+  and its `check` (now `Checker.Check`: evasion refused unlooked-at,
+  one Authenticate at a time, the failure counted, the delay before a
+  refusal, the events and alarms with the same texts) moved to a leaf
+  (`TestLeaf`). sshline keeps its names as aliases (`AuthResult`,
+  `BreakIn`, `AlarmKind`, the constants) and gains `Config.Checker`;
+  without one it makes its own from its old fields, so its server-level
+  tests pass unchanged; the database's tests moved with it. A test of
+  two listeners' goroutines sharing one Checker: their failures make
+  one evasion, which then refuses the right password without checking
+  it, while another address goes on. cmd/govax's `newChecker` makes the
+  one Checker (the authenticator, the LGI_ parameters, the events, and
+  OPCOM's alarms) in `runMultiuser` and `runHeadless`, before either
+  listener. `vax.sysgen.lgi_retry_tmo` (20) and `lgi_pwd_tmo` (30):
+  `Sysgen.LGIRetryTmo` and `LGIPwdTmo`, F$GETSYI's `LGI_RETRY_TMO` and
+  `LGI_PWD_TMO`, HELP CONFIGURATION KEYS, USERS-GUIDE.md's table.

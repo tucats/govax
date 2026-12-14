@@ -155,16 +155,28 @@ type Sysgen struct {
 	LGIBrkTmo   uint32
 	LGIHidTim   uint32
 	LGIRetryLim uint32
+
+	// LGIRetryTmo is LGI_RETRY_TMO and LGIPwdTmo LGI_PWD_TMO, in seconds:
+	// the web terminal's login dialog's timings
+	// (docs/planning/PHASE-180 - web login dialog.md, Decision 5). After
+	// a failed try, the line hangs up unless the next begins within
+	// LGIRetryTmo; a prompt of the dialog unanswered for LGIPwdTmo ends
+	// it.
+	LGIRetryTmo uint32
+	LGIPwdTmo   uint32
 }
 
 // The LGI_ parameters' defaults: the Guide to System Security's
-// (section 5.7) for LGI_BRK_LIM, LGI_BRK_TMO, and LGI_RETRY_LIM.
-// LGI_HID_TIM's is unconfirmed: the guide gives none.
+// (section 5.7) for LGI_BRK_LIM, LGI_BRK_TMO, LGI_RETRY_LIM, and
+// LGI_RETRY_TMO. LGI_HID_TIM's and LGI_PWD_TMO's are unconfirmed: the
+// guide gives none.
 const (
 	DefaultLGIBrkLim   = 5
 	DefaultLGIBrkTmo   = 300
 	DefaultLGIHidTim   = 300
 	DefaultLGIRetryLim = 3
+	DefaultLGIRetryTmo = 20
+	DefaultLGIPwdTmo   = 30
 )
 
 // DefaultFileProtection is RMS_FILEPROT's default, %XFA00:
@@ -183,7 +195,7 @@ func DefaultSysgen() Sysgen {
 		GlobalPageFile: DefaultGlobalPageFileLimit, PFCDefault: DefaultPFCDefault,
 		FileProtection: DefaultFileProtection, MaxSysGroup: security.DefaultMaxSysGroup,
 		LGIBrkLim: DefaultLGIBrkLim, LGIBrkTmo: DefaultLGIBrkTmo, LGIHidTim: DefaultLGIHidTim,
-		LGIRetryLim: DefaultLGIRetryLim,
+		LGIRetryLim: DefaultLGIRetryLim, LGIRetryTmo: DefaultLGIRetryTmo, LGIPwdTmo: DefaultLGIPwdTmo,
 	}
 }
 

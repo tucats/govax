@@ -54,11 +54,17 @@ func runHeadless(c *console.Console) error {
 	// besides (Decision 13).
 	sys.ConsoleLog = log
 
+	// One break-in database for both listeners: a guesser gains nothing
+	// by moving from one to the other.
+	checker, err := newChecker(sys, log, false)
+	if err != nil {
+		return err
+	}
+
 	var ls *listener
 
 	if multiuser.port != 0 {
-		var err error
-		if ls, err = startListener(sys, listenAddress(multiuser.host, multiuser.port), os.Stdout, log, false); err != nil {
+		if ls, err = startListener(sys, listenAddress(multiuser.host, multiuser.port), checker, os.Stdout, log); err != nil {
 			return err
 		}
 	}
