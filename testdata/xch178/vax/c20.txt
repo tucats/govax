@@ -1,0 +1,8 @@
+REF.TXT - XCH178's typed file: compared with DIFFERENCES after CREATE.
+a line with a tab here:	and text after it
+
+	two tabs at the start,	and one in the middle
+punctuation: !"#$%&'()*+,-./:;<=>?@[\]^_`{|}~
+$ a line that starts with a dollar sign, as a DCL command would
+........10........20........30........40........50........60........70........80........90.......100.......110.......120.......130
+the last line.

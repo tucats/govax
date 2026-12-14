@@ -1,0 +1,972 @@
+# script testdata/xch178/xch178.script started
+# xch178.connection:16 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 testdata/disks/xch178-exchange.dsk
+| %SIM-INFO: RQ1: ./testdata/disks/xch178-exchange.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: XCH178       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 13-DEC-2026 19:36:16.61
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 19:36:19.25  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 19:36:19.25  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 19:36:19.25  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;111<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 19:36:19.25  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;111
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 19:36:19.42  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 19:36:19.42  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 19:36:19.42  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 19:36:19.42  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 19:36:19.64  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 19:36:24.98  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 19:36:25.03  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               13-DEC-2026 19:36:25.03
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 13-DEC-2026 19:36:25.10
+|
+:   Accounting information:
+# xch178.connection:17 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1517         Peak working set size:     666
+|   Direct I/O count:               625         Peak page file size:      5017
+|   Page faults:                   8909         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.41   Elapsed time:
+# xch178.connection:18 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:08.49<CR>
+# xch178.connection:19 SYNC QUIET 2
+# 18 SET SIZE 132 24
+# 19 SET TIMEOUT 30
+# 20 SET FAILURE CONTINUE
+# 22 SET KEYDELAY 50
+# 24 LOGIN SYSTEM
+# 24.2 LOGIN_DIALOG SYSTEM
+# 24.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 24.2.2 WAIT "Username: " TIMEOUT 60
+# 24.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# 24.2.4 WAIT "Password: " TIMEOUT 30
+# 24.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Sunday, 13-DEC-2026 19:08
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;132R
+| <ESC>8<ESC>>
+: <NUL>
+# 24.2.6 WAIT FIRST TIMEOUT 120
+: $
+# 24.2.7 WHEN "<NUL>"
+# 26 WATCH "sim> " STOP
+: <SP>
+# 56 CASE S00 "the starting point"
+# 57 DCL "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+# 57.1 TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+| SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24
+: <ESC>[?3l<ESC>><CR><NUL>$<SP>
+# 57.2 SYNC "<NUL>$ " TIMEOUT 60
+# 58 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+# 58.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("NODENAME")
+| <CR>V7.1     SIMVAX
+: <CR><NUL>$<SP>
+# 58.2 SYNC "<NUL>$ " TIMEOUT 60
+# 59 DCL "SHOW DEVICE D"
+# 59.1 TYPE "SHOW DEVICE D"
+| SHOW DEVICE D
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DBA0:            Online               0
+| SIMVAX$DBA1:            Online               0
+| SIMVAX$DBA2:            Online               0
+| SIMVAX$DBA3:            Online               0
+| SIMVAX$DBA4:            Online               0
+| SIMVAX$DBA5:            Online               0
+| SIMVAX$DBA6:            Online               0
+| SIMVAX$DBA7:            Online               0
+| SIMVAX$DLA0:            Online               0
+| SIMVAX$DLA1:            Online               0
+| SIMVAX$DLA2:            Online               0
+| SIMVAX$DLA3:            Online               0
+| SIMVAX$DMA0:            Online               0
+| SIMVAX$DMA1:            Online               0
+| SIMVAX$DMA2:            Online               0
+| SIMVAX$DMA3:            Online               0
+| SIMVAX$DMA4:            Online               0
+| SIMVAX$DMA5:            Online               0
+| SIMVAX$DMA6:            Online               0
+| SIMVAX$DMA7:            Online               0
+| SIMVAX$DUA0:            Mounted              0  OPENVMS071        5091   159   1
+| <CR>SIMVAX$DUA1:            Online               0
+| SIMVAX$DUA2:            Online               0
+| SIMVAX$DUA3:            Online               0
+| SIMVAX$DYA0:            Online               0
+| SIMVAX$DYA1:            Online               0
+: <CR><NUL>$<SP>
+# 59.2 SYNC "<NUL>$ " TIMEOUT 60
+# 60 END CASE S00 passed
+# 62 CASE X01 "the exchange volume, attached at boot, mounted /SYSTEM"
+# 63 DCL "SHOW DEVICE DUA1:/FULL"
+# 63.1 TYPE "SHOW DEVICE DUA1:/FULL"
+| SHOW DEVICE DUA1:/FULL
+|
+| Disk SIMVAX$DUA1:, device type RD53, is online, file-oriented device, shareable,
+| <CR>    available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                  0
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot    S:RWPL,O:RWPL,G:RWPL,W:RWPL
+|     Reference count                0    Default buffer size                 512
+|
+: <CR><NUL>$<SP>
+# 63.2 SYNC "<NUL>$ " TIMEOUT 60
+# 65 DCL "MOUNT/SYSTEM DUA1: XCH178"
+# 65.1 TYPE "MOUNT/SYSTEM DUA1: XCH178"
+| MOUNT/SYSTEM DUA1: XCH178
+| <CR>%MOUNT-I-MOUNTED, XCH178 mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# 65.2 SYNC "<NUL>$ " TIMEOUT 60
+# 70 DCL "SET DEFAULT DUA1:[XCH178]"
+# 70.1 TYPE "SET DEFAULT DUA1:[XCH178]"
+| SET DEFAULT DUA1:[XCH178]
+: <CR><NUL>$<SP>
+# 70.2 SYNC "<NUL>$ " TIMEOUT 60
+# 71 DCL "DIRECTORY/SIZE=ALL/OWNER/PROTECTION"
+# 71.1 TYPE "DIRECTORY/SIZE=ALL/OWNER/PROTECTION"
+| DIRECTORY/SIZE=ALL/OWNER/PROTECTION
+|
+| Directory DUA1:[XCH178]
+|
+| REF.TXT;1                  1/3        [SYSTEM]                         (RWED,RWE
+| D,RE,)
+| TYPEME.TXT;1               2/3        [SYSTEM]                         (RWED,RWE
+| D,RE,)
+|
+| Total of 2 files, 3/6 blocks.
+: <CR><NUL>$<SP>
+# 71.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72 DCL "DUMP/RECORD TYPEME.TXT"
+# 72.1 TYPE "DUMP/RECORD TYPEME.TXT"
+| DUMP/RECORD TYPEME.TXT
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| Dump of file DUA1:[XCH178]TYPEME.TXT;1 on 13-DEC-2026 19:36:41.29
+| File ID (13,1,0)   End of file block 2 / Allocated 3
+|
+| Record number 1 (00000001), 67 (0043) bytes, RFA(0001,0000,0000)
+|
+|  48435820 2D205458 542E454D 45505954 TYPEME.TXT - XCH 000000
+|  5420726F 6620656C 69662073 27383731 178's file for T 000010
+|  65742065 68742074 61687720 3A455059 YPE: what the te 000020
+|  2073676E 69747465 73206C61 6E696D72 rminal settings  000030
+|                               2E6F64 do.............. 000040
+|
+| Record number 2 (00000002), 38 (0026) bytes, RFA(0001,0000,0044)
+|
+|  74786574 206E6568 74093A62 61742061 a tab:.then text 000000
+|  65687409 093A7362 6174206F 7774203B ; two tabs:..the 000010
+|                        7478 6574206E n text.......... 000020
+|
+| Record number 3 (00000003), 25 (0019) bytes, RFA(0001,0000,006B)
+|
+|  20736563 61707320 676E696C 69617274 trailing spaces  000000
+|                 20 2020776F 6C6C6F66 follow   ....... 000010
+|
+| Record number 4 (00000004), 43 (002B) bytes, RFA(0001,0000,0085)
+|
+|  6C6C6F66 20646565 66206D72 6F662061 a form feed foll 000000
+|  20747865 6E206568 74206E6F 2073776F ows on the next  000010
+|             656E6F 6C61202C 656E696C line, alone..... 000020
+|
+| Record number 5 (00000005), 1 (0001) byte, RFA(0001,0000,00B1)
+|
+|                                   0C ................ 000000
+|
+| Record number 6 (00000006), 19 (0013) bytes, RFA(0001,0000,00B3)
+|
+|  66206D72 6F662065 68742072 65746661 after the form f 000000
+|                               646565 eed............. 000010
+|
+| Record number 7 (00000007), 300 (012C) bytes, RFA(0001,0000,00C7)
+|
+|  2E2E2E2E 2E2E3031 2E2E2E2E 2E2E2E2E ........10...... 000000
+|  2E2E3033 2E2E2E2E 2E2E2E2E 30322E2E ..20........30.. 000010
+|  2E2E2E2E 2E2E2E2E 30342E2E 2E2E2E2E ......40........ 000020
+|  2E2E2E2E 30362E2E 2E2E2E2E 2E2E3035 50........60.... 000030
+|  30382E2E 2E2E2E2E 2E2E3037 2E2E2E2E ....70........80 000040
+|  2E2E2E2E 2E2E3039 2E2E2E2E 2E2E2E2E ........90...... 000050
+|  2E2E3031 312E2E2E 2E2E2E2E 3030312E .100.......110.. 000060
+|  312E2E2E 2E2E2E2E 3032312E 2E2E2E2E .....120.......1 000070
+|  2E2E2E2E 3034312E 2E2E2E2E 2E2E3033 30.......140.... 000080
+|  3036312E 2E2E2E2E 2E2E3035 312E2E2E ...150.......160 000090
+|  2E2E2E2E 2E2E3037 312E2E2E 2E2E2E2E .......170...... 0000A0
+|  2E2E3039 312E2E2E 2E2E2E2E 3038312E .180.......190.. 0000B0
+|  322E2E2E 2E2E2E2E 3030322E 2E2E2E2E .....200.......2 0000C0
+|  2E2E2E2E 3032322E 2E2E2E2E 2E2E3031 10.......220.... 0000D0
+|  3034322E 2E2E2E2E 2E2E3033 322E2E2E ...230.......240 0000E0
+|  2E2E2E2E 2E2E3035 322E2E2E 2E2E2E2E .......250...... 0000F0
+|  2E2E3037 322E2E2E 2E2E2E2E 3036322E .260.......270.. 000100
+|  322E2E2E 2E2E2E2E 3038322E 2E2E2E2E .....280.......2 000110
+|           3030332E 2E2E2E2E 2E2E3039 90.......300.... 000120
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| Dump of file DUA1:[XCH178]TYPEME.TXT;1 on 13-DEC-2026 19:36:41.29
+| File ID (13,1,0)   End of file block 2 / Allocated 3
+|
+| Record number 8 (00000008), 14 (000E) bytes, RFA(0001,0000,01F4)
+|
+|      2E65 6E696C20 7473616C 20656874 the last line... 000000
+: <CR><NUL>$<SP>
+# 72.2 SYNC "<NUL>$ " TIMEOUT 60
+# 73 END CASE X01 passed
+# 75 CASE C50 "REF.TXT typed into CREATE at 50 ms a key"
+# 76 DCL "SET TERMINAL/WIDTH=132"
+# 76.1 TYPE "SET TERMINAL/WIDTH=132"
+| SET TERMINAL/WIDTH=132
+: <ESC>[?3h<ESC>><CR><NUL>$<SP>
+# 76.2 SYNC "<NUL>$ " TIMEOUT 60
+# 77 CREATE_TYPED 50 C50.TXT
+# 77.1 SET KEYDELAY 50
+# 77.2 TYPE "CREATE C50.TXT"
+| CREATE C50.TXT
+# 77.3 SYNC QUIET 1
+# 77.4 TYPE FILE "ref.txt"
+# 77.4.1 TYPE "REF.TXT - XCH178's typed file: compared with DIFFERENCES after CREATE."
+: REF.TXT - XCH178's typed file: compared with DIFFERENCES after CREATE.
+# 77.4.2 TYPE "a line with a tab here:<HT>and text after it"
+|
+: a line with a tab here:<HT>and text after it
+# 77.4.3 TYPE ""
+# 77.4.4 TYPE "<HT>two tabs at the start,<HT>and one in the middle"
+|
+|
+: <HT>two tabs at the start,<HT>and one in the middle
+# 77.4.5 TYPE "punctuation: !""#$%&'()*+,-./:;<LT>=>?@[\]^_`{|}~"
+|
+: punctuation: !"#$%&'()*+,-./:;<LT>=>?@[\]^_`{|}~
+# 77.4.6 TYPE "$ a line that starts with a dollar sign, as a DCL command would"
+|
+: $ a line that starts with a dollar sign, as a DCL command would
+# 77.4.7 TYPE "........10........20........30........40........50........60........70........80........90.......100.......110.......120.......130"
+|
+: ........10........20........30........40........50........60........70........80........90.......100.......110.......120
+: .......130
+# 77.4.8 TYPE "the last line."
+|
+| the last line.
+# 77.5 SYNC QUIET 2
+# 77.6 KEY CTRL/Z
+# 77.7 SET KEYDELAY 50
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 77.8 SYNC "<NUL>$ " TIMEOUT 60
+# 77.9 DCL "DIFFERENCES C50.TXT REF.TXT"
+# 77.9.1 TYPE "DIFFERENCES C50.TXT REF.TXT"
+| DIFFERENCES C50.TXT REF.TXT
+| <CR>Number of difference sections found: 0
+| Number of difference records found: 0
+|
+| DIFFERENCES /IGNORE=()/MERGED=1-
+|     DUA1:[XCH178]C50.TXT;1-
+|     DUA1:[XCH178]REF.TXT;1
+: <CR><NUL>$<SP>
+# 77.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 77.10 DCL "WRITE SYS$OUTPUT F$FILE_ATTRIBUTES(""C50.TXT"",""LRL""), "" "", F$FILE_ATTRIBUTES(""C50.TXT"",""EOF"")"
+# 77.10.1 TYPE "WRITE SYS$OUTPUT F$FILE_ATTRIBUTES(""C50.TXT"",""LRL""), "" "", F$FILE_ATTRIBUTES(""C50.TXT"",""EOF"")"
+| WRITE SYS$OUTPUT F$FILE_ATTRIBUTES("C50.TXT","LRL"), " ", F$FILE_ATTRIBUTES("C50.TXT","EOF")
+| <CR>130 1
+: <CR><NUL>$<SP>
+# 77.10.2 SYNC "<NUL>$ " TIMEOUT 60
+# 78 END CASE C50 passed
+# 80 CASE C20 "REF.TXT typed into CREATE at 20 ms a key"
+# 81 DCL "SET TERMINAL/WIDTH=132"
+# 81.1 TYPE "SET TERMINAL/WIDTH=132"
+| SET TERMINAL/WIDTH=132
+: <ESC>[?3h<ESC>><CR><NUL>$<SP>
+# 81.2 SYNC "<NUL>$ " TIMEOUT 60
+# 82 CREATE_TYPED 20 C20.TXT
+# 82.1 SET KEYDELAY 20
+# 82.2 TYPE "CREATE C20.TXT"
+| CREATE C20.TXT
+# 82.3 SYNC QUIET 1
+# 82.4 TYPE FILE "ref.txt"
+# 82.4.1 TYPE "REF.TXT - XCH178's typed file: compared with DIFFERENCES after CREATE."
+: REF.TXT - XCH178's typed file: compared with DIFFERENCES after CREATE.
+# 82.4.2 TYPE "a line with a tab here:<HT>and text after it"
+|
+: a line with a tab here:<HT>and text after it
+# 82.4.3 TYPE ""
+# 82.4.4 TYPE "<HT>two tabs at the start,<HT>and one in the middle"
+|
+|
+: <HT>two tabs at the start,<HT>and one in the middle
+# 82.4.5 TYPE "punctuation: !""#$%&'()*+,-./:;<LT>=>?@[\]^_`{|}~"
+|
+: punctuation: !"#$%&'()*+,-./:;<LT>=>?@[\]^_`{|}~
+# 82.4.6 TYPE "$ a line that starts with a dollar sign, as a DCL command would"
+|
+: $ a line that starts with a dollar sign, as a DCL command would
+# 82.4.7 TYPE "........10........20........30........40........50........60........70........80........90.......100.......110.......120.......130"
+|
+: ........10........20........30........40........50........60........70........80........90.......100.......110.......120
+: .......130
+# 82.4.8 TYPE "the last line."
+|
+| the last line.
+# 82.5 SYNC QUIET 2
+# 82.6 KEY CTRL/Z
+# 82.7 SET KEYDELAY 50
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 82.8 SYNC "<NUL>$ " TIMEOUT 60
+# 82.9 DCL "DIFFERENCES C20.TXT REF.TXT"
+# 82.9.1 TYPE "DIFFERENCES C20.TXT REF.TXT"
+| DIFFERENCES C20.TXT REF.TXT
+| <CR>Number of difference sections found: 0
+| Number of difference records found: 0
+|
+| DIFFERENCES /IGNORE=()/MERGED=1-
+|     DUA1:[XCH178]C20.TXT;1-
+|     DUA1:[XCH178]REF.TXT;1
+: <CR><NUL>$<SP>
+# 82.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 82.10 DCL "WRITE SYS$OUTPUT F$FILE_ATTRIBUTES(""C20.TXT"",""LRL""), "" "", F$FILE_ATTRIBUTES(""C20.TXT"",""EOF"")"
+# 82.10.1 TYPE "WRITE SYS$OUTPUT F$FILE_ATTRIBUTES(""C20.TXT"",""LRL""), "" "", F$FILE_ATTRIBUTES(""C20.TXT"",""EOF"")"
+| WRITE SYS$OUTPUT F$FILE_ATTRIBUTES("C20.TXT","LRL"), " ", F$FILE_ATTRIBUTES("C20.TXT","EOF")
+| <CR>130 1
+: <CR><NUL>$<SP>
+# 82.10.2 SYNC "<NUL>$ " TIMEOUT 60
+# 83 END CASE C20 passed
+# 85 CASE C10 "REF.TXT typed into CREATE at 10 ms a key"
+# 86 DCL "SET TERMINAL/WIDTH=132"
+# 86.1 TYPE "SET TERMINAL/WIDTH=132"
+| SET TERMINAL/WIDTH=132
+: <ESC>[?3h<ESC>><CR><NUL>$<SP>
+# 86.2 SYNC "<NUL>$ " TIMEOUT 60
+# 87 CREATE_TYPED 10 C10.TXT
+# 87.1 SET KEYDELAY 10
+# 87.2 TYPE "CREATE C10.TXT"
+| CREATE C10.TXT
+# 87.3 SYNC QUIET 1
+# 87.4 TYPE FILE "ref.txt"
+# 87.4.1 TYPE "REF.TXT - XCH178's typed file: compared with DIFFERENCES after CREATE."
+: REF.TXT - XCH178's typed file: compared with DIFFERENCES after CREATE.
+# 87.4.2 TYPE "a line with a tab here:<HT>and text after it"
+|
+: a line with a tab here:<HT>and text after it
+# 87.4.3 TYPE ""
+# 87.4.4 TYPE "<HT>two tabs at the start,<HT>and one in the middle"
+|
+|
+: <HT>two tabs at the start,<HT>and one in the middle
+# 87.4.5 TYPE "punctuation: !""#$%&'()*+,-./:;<LT>=>?@[\]^_`{|}~"
+|
+: punctuation: !"#$%&'()*+,-./:;<LT>=>?@[\]^_`{|}~
+# 87.4.6 TYPE "$ a line that starts with a dollar sign, as a DCL command would"
+|
+: $ a line that starts with a dollar sign, as a DCL command would
+# 87.4.7 TYPE "........10........20........30........40........50........60........70........80........90.......100.......110.......120.......130"
+|
+: ........10........20........30........40........50........60........70........80........90.......100.......110.......120
+: .......130
+# 87.4.8 TYPE "the last line."
+|
+| the last line.
+# 87.5 SYNC QUIET 2
+# 87.6 KEY CTRL/Z
+# 87.7 SET KEYDELAY 50
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 87.8 SYNC "<NUL>$ " TIMEOUT 60
+# 87.9 DCL "DIFFERENCES C10.TXT REF.TXT"
+# 87.9.1 TYPE "DIFFERENCES C10.TXT REF.TXT"
+| DIFFERENCES C10.TXT REF.TXT
+| <CR>Number of difference sections found: 0
+| Number of difference records found: 0
+|
+| DIFFERENCES /IGNORE=()/MERGED=1-
+|     DUA1:[XCH178]C10.TXT;1-
+|     DUA1:[XCH178]REF.TXT;1
+: <CR><NUL>$<SP>
+# 87.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 87.10 DCL "WRITE SYS$OUTPUT F$FILE_ATTRIBUTES(""C10.TXT"",""LRL""), "" "", F$FILE_ATTRIBUTES(""C10.TXT"",""EOF"")"
+# 87.10.1 TYPE "WRITE SYS$OUTPUT F$FILE_ATTRIBUTES(""C10.TXT"",""LRL""), "" "", F$FILE_ATTRIBUTES(""C10.TXT"",""EOF"")"
+| WRITE SYS$OUTPUT F$FILE_ATTRIBUTES("C10.TXT","LRL"), " ", F$FILE_ATTRIBUTES("C10.TXT","EOF")
+| <CR>130 1
+: <CR><NUL>$<SP>
+# 87.10.2 SYNC "<NUL>$ " TIMEOUT 60
+# 88 END CASE C10 passed
+# 90 CASE L01 "a line of 300 characters typed into CREATE"
+# 91 DCL "SET TERMINAL/WIDTH=80"
+# 91.1 TYPE "SET TERMINAL/WIDTH=80"
+| SET TERMINAL/WIDTH=80
+: <ESC>[?3l<ESC>><CR><NUL>$<SP>
+# 91.2 SYNC "<NUL>$ " TIMEOUT 60
+# 92 TYPE "CREATE L300.TXT"
+| CREATE L300.TXT
+# 93 SYNC QUIET 1
+# 94 SEND "........10........20........30........40........50........60........70........80........90.......100.......110.......120.......130.......140.......150.......160.......170.......180.......190.......200.......210.......220.......230.......240.......250.......260.......270.......280.......290.......300<CR>"
+| ........10........20........30........40........50........60........70........80
+| ........90.......100.......110.......120.......130.......140.......150.......160
+| .......170.......180.......190.......200.......210.......220.......230.......240
+| .......250.......260.......270.......280.......290.......300
+# 95 SYNC QUIET 2
+# 96 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 97 SYNC "<NUL>$ " TIMEOUT 60
+# 98 DCL "WRITE SYS$OUTPUT F$FILE_ATTRIBUTES(""L300.TXT"",""LRL""), "" "", F$FILE_ATTRIBUTES(""L300.TXT"",""EOF"")"
+# 98.1 TYPE "WRITE SYS$OUTPUT F$FILE_ATTRIBUTES(""L300.TXT"",""LRL""), "" "", F$FILE_ATTRIBUTES(""L300.TXT"",""EOF"")"
+| WRITE SYS$OUTPUT F$FILE_ATTRIBUTES("L300.TXT","LRL"), " ", F$FILE_ATTRIBUTES("
+| L300.TXT","EOF")
+| <CR>300 1
+: <CR><NUL>$<SP>
+# 98.2 SYNC "<NUL>$ " TIMEOUT 60
+# 99 DCL "TYPE L300.TXT"
+# 99.1 TYPE "TYPE L300.TXT"
+| TYPE L300.TXT
+| <CR>........10........20........30........40........50........60........70........80
+| ........90.......100.......110.......120.......130.......140.......150.......160
+| .......170.......180.......190.......200.......210.......220.......230.......240
+| .......250.......260.......270.......280.......290.......300
+: <CR><NUL>$<SP>
+# 99.2 SYNC "<NUL>$ " TIMEOUT 60
+# 100 END CASE L01 passed
+# 102 CASE T01 "TYPE at the probes' usual settings"
+# 103 DCL "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+# 103.1 TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+| SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24
+: <ESC>[?3l<ESC>><CR><NUL>$<SP>
+# 103.2 SYNC "<NUL>$ " TIMEOUT 60
+# 104 TYPE_BETWEEN
+# 104.1 DCL "SHOW TERMINAL"
+# 104.1.1 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>Terminal: _OPA0:      Device_Type: VT100         Owner: SYSTEM
+|
+|    Input:     300     LFfill:  0      Width:  80      Parity: None
+|    Output:    300     CRfill:  0      Page:   24     <SP>
+|
+| Terminal Characteristics:
+|    Interactive        Echo               Type_ahead         No Escape
+|    No Hostsync        TTsync             Lowercase          Tab
+|    Wrap               Scope              No Remote          No Eightbit
+|    Broadcast          No Readsync        No Form            Fulldup
+|    No Modem           No Local_echo      No Autobaud        No Hangup
+|    No Brdcstmbx       No DMA             No Altypeahd       Set_speed
+|    No Commsync        Line Editing       Overstrike editing No Fallback
+|    No Dialup          No Secure server   No Disconnect      No Pasthru
+|    No Syspassword     No SIXEL Graphics  No Soft Characters No Printer Port
+|    Numeric Keypad     ANSI_CRT           No Regis           No Block_mode
+|    Advanced_video     No Edit_mode       DEC_CRT            No DEC_CRT2
+|    No DEC_CRT3        No DEC_CRT4        No DEC_CRT5        No Ansi_Color
+|    VMS Style Input
+: <CR><NUL>$<SP>
+# 104.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 104.2 DCL "WRITE SYS$OUTPUT ""XCH178-BEGIN"""
+# 104.2.1 TYPE "WRITE SYS$OUTPUT ""XCH178-BEGIN"""
+| WRITE SYS$OUTPUT "XCH178-BEGIN"
+| <CR>XCH178-BEGIN
+: <CR><NUL>$<SP>
+# 104.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 104.3 DCL "TYPE TYPEME.TXT"
+# 104.3.1 TYPE "TYPE TYPEME.TXT"
+| TYPE TYPEME.TXT
+| <CR>TYPEME.TXT - XCH178's file for TYPE: what the terminal settings do.
+| a tab:<HT>then text; two tabs:<HT><HT>then text
+| trailing spaces follow  <SP>
+| a form feed follows on the next line, alone
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+|
+| after the form feed
+| ........10........20........30........40........50........60........70........80
+| ........90.......100.......110.......120.......130.......140.......150.......160
+| .......170.......180.......190.......200.......210.......220.......230.......240
+| .......250.......260.......270.......280.......290.......300
+| the last line.
+: <CR><NUL>$<SP>
+# 104.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 104.4 DCL "WRITE SYS$OUTPUT ""XCH178-END"""
+# 104.4.1 TYPE "WRITE SYS$OUTPUT ""XCH178-END"""
+| WRITE SYS$OUTPUT "XCH178-END"
+| <CR>XCH178-END
+: <CR><NUL>$<SP>
+# 104.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 105 END CASE T01 passed
+# 107 CASE T02 "TYPE with /TAB/NOWRAP/FORM and a width of 255"
+# 108 DCL "SET TERMINAL/TAB/NOWRAP/FORM/WIDTH=255"
+# 108.1 TYPE "SET TERMINAL/TAB/NOWRAP/FORM/WIDTH=255"
+| SET TERMINAL/TAB/NOWRAP/FORM/WIDTH=255
+: <ESC>[?3h<ESC>><CR><NUL>$<SP>
+# 108.2 SYNC "<NUL>$ " TIMEOUT 60
+# 109 TYPE_BETWEEN
+# 109.1 DCL "SHOW TERMINAL"
+# 109.1.1 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>Terminal: _OPA0:      Device_Type: VT100         Owner: SYSTEM
+|
+|    Input:     300     LFfill:  0      Width: 255      Parity: None
+|    Output:    300     CRfill:  0      Page:   24     <SP>
+|
+| Terminal Characteristics:
+|    Interactive        Echo               Type_ahead         No Escape
+|    No Hostsync        TTsync             Lowercase          Tab
+|    No Wrap            Scope              No Remote          No Eightbit
+|    Broadcast          No Readsync        Form               Fulldup
+|    No Modem           No Local_echo      No Autobaud        No Hangup
+|    No Brdcstmbx       No DMA             No Altypeahd       Set_speed
+|    No Commsync        Line Editing       Overstrike editing No Fallback
+|    No Dialup          No Secure server   No Disconnect      No Pasthru
+|    No Syspassword     No SIXEL Graphics  No Soft Characters No Printer Port
+|    Numeric Keypad     ANSI_CRT           No Regis           No Block_mode
+|    Advanced_video     No Edit_mode       DEC_CRT            No DEC_CRT2
+|    No DEC_CRT3        No DEC_CRT4        No DEC_CRT5        No Ansi_Color
+|    VMS Style Input
+: <CR><NUL>$<SP>
+# 109.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 109.2 DCL "WRITE SYS$OUTPUT ""XCH178-BEGIN"""
+# 109.2.1 TYPE "WRITE SYS$OUTPUT ""XCH178-BEGIN"""
+| WRITE SYS$OUTPUT "XCH178-BEGIN"
+| <CR>XCH178-BEGIN
+: <CR><NUL>$<SP>
+# 109.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 109.3 DCL "TYPE TYPEME.TXT"
+# 109.3.1 TYPE "TYPE TYPEME.TXT"
+| TYPE TYPEME.TXT
+| <CR>TYPEME.TXT - XCH178's file for TYPE: what the terminal settings do.
+| a tab:<HT>then text; two tabs:<HT><HT>then text
+| trailing spaces follow  <SP>
+| a form feed follows on the next line, alone
+| <FF>
+| after the form feed
+: ........10........20........30........40........50........60........70........80........90.......100.......110.......120
+: .......130.......140.......150.......160.......170.......180.......190.......200.......210.......220.......230.......240
+| .......250.......260.......270.......280.......290.......300
+| the last line.
+: <CR><NUL>$<SP>
+# 109.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 109.4 DCL "WRITE SYS$OUTPUT ""XCH178-END"""
+# 109.4.1 TYPE "WRITE SYS$OUTPUT ""XCH178-END"""
+| WRITE SYS$OUTPUT "XCH178-END"
+| <CR>XCH178-END
+: <CR><NUL>$<SP>
+# 109.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 110 END CASE T02 passed
+# 112 CASE T03 "TYPE with /NOTAB/WRAP/NOFORM and a width of 80"
+# 113 DCL "SET TERMINAL/NOTAB/WRAP/NOFORM/WIDTH=80"
+# 113.1 TYPE "SET TERMINAL/NOTAB/WRAP/NOFORM/WIDTH=80"
+| SET TERMINAL/NOTAB/WRAP/NOFORM/WIDTH=80
+: <ESC>[?3l<ESC>><CR><NUL>$<SP>
+# 113.2 SYNC "<NUL>$ " TIMEOUT 60
+# 114 TYPE_BETWEEN
+# 114.1 DCL "SHOW TERMINAL"
+# 114.1.1 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>Terminal: _OPA0:      Device_Type: VT100         Owner: SYSTEM
+|
+|    Input:     300     LFfill:  0      Width:  80      Parity: None
+|    Output:    300     CRfill:  0      Page:   24     <SP>
+|
+| Terminal Characteristics:
+|    Interactive        Echo               Type_ahead         No Escape
+|    No Hostsync        TTsync             Lowercase          No Tab
+|    Wrap               Scope              No Remote          No Eightbit
+|    Broadcast          No Readsync        No Form            Fulldup
+|    No Modem           No Local_echo      No Autobaud        No Hangup
+|    No Brdcstmbx       No DMA             No Altypeahd       Set_speed
+|    No Commsync        Line Editing       Overstrike editing No Fallback
+|    No Dialup          No Secure server   No Disconnect      No Pasthru
+|    No Syspassword     No SIXEL Graphics  No Soft Characters No Printer Port
+|    Numeric Keypad     ANSI_CRT           No Regis           No Block_mode
+|    Advanced_video     No Edit_mode       DEC_CRT            No DEC_CRT2
+|    No DEC_CRT3        No DEC_CRT4        No DEC_CRT5        No Ansi_Color
+|    VMS Style Input
+: <CR><NUL>$<SP>
+# 114.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 114.2 DCL "WRITE SYS$OUTPUT ""XCH178-BEGIN"""
+# 114.2.1 TYPE "WRITE SYS$OUTPUT ""XCH178-BEGIN"""
+| WRITE SYS$OUTPUT "XCH178-BEGIN"
+| <CR>XCH178-BEGIN
+: <CR><NUL>$<SP>
+# 114.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 114.3 DCL "TYPE TYPEME.TXT"
+# 114.3.1 TYPE "TYPE TYPEME.TXT"
+| TYPE TYPEME.TXT
+| <CR>TYPEME.TXT - XCH178's file for TYPE: what the terminal settings do.
+| a tab:  then text; two tabs:            then text
+| trailing spaces follow  <SP>
+| a form feed follows on the next line, alone
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+|
+| after the form feed
+| ........10........20........30........40........50........60........70........80
+| ........90.......100.......110.......120.......130.......140.......150.......160
+| .......170.......180.......190.......200.......210.......220.......230.......240
+| .......250.......260.......270.......280.......290.......300
+| the last line.
+: <CR><NUL>$<SP>
+# 114.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 114.4 DCL "WRITE SYS$OUTPUT ""XCH178-END"""
+# 114.4.1 TYPE "WRITE SYS$OUTPUT ""XCH178-END"""
+| WRITE SYS$OUTPUT "XCH178-END"
+| <CR>XCH178-END
+: <CR><NUL>$<SP>
+# 114.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 115 DCL "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+# 115.1 TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+| SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24
+: <ESC>[?3l<ESC>><CR><NUL>$<SP>
+# 115.2 SYNC "<NUL>$ " TIMEOUT 60
+# 116 END CASE T03 passed
+# 118 CASE M01 "MOUNT/SYSTEM across a LOGIN as another account"
+# 120 LOGIN TESTER
+# 120.1 LOGOUT_DIALOG INTERRUPT YES
+# 120.1.2 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>
+# 120.1.3 WAIT "<NUL>" TIMEOUT 60
+# 120.1.5 TYPE "LOGOUT"
+| $ LOGOUT
+: <CR>  SYSTEM       logged out at
+# 120.1.6 WAIT "logged out at" TIMEOUT 60
+:  13
+# 120.2 LOGIN_DIALOG TESTER
+# 120.2.1 SEND "<CR>"
+: -DEC-2026 19:38:33.83<CR><BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 120.2.2 WAIT "Username: " TIMEOUT 60
+# 120.2.3 TYPE "TESTER"
+| TESTER
+: <CR>Password:<SP>
+# 120.2.4 WAIT "Password: " TIMEOUT 30
+# 120.2.5 TYPE PASSWORD TESTER
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Sunday, 13-DEC-2026 19:08
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:24<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# 120.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# 120.2.7 WHEN "<NUL>"
+# 121 DCL "SHOW DEVICE DUA1:"
+# 121.1 TYPE "SHOW DEVICE DUA1:"
+| SHOW DEVICE DUA1:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA1:            Mounted              0  XCH178          135996     1   1
+: <CR><NUL>$<SP>
+# 121.2 SYNC "<NUL>$ " TIMEOUT 60
+# 122 DCL "DIRECTORY DUA1:[XCH178]"
+# 122.1 TYPE "DIRECTORY DUA1:[XCH178]"
+| DIRECTORY DUA1:[XCH178]
+| <CR>%DIRECT-E-OPENIN, error opening DUA1:[XCH178]*.*;* as input
+| -RMS-E-PRV, insufficient privilege or file protection violation
+: <CR><NUL>$<SP>
+# 122.2 SYNC "<NUL>$ " TIMEOUT 60
+# 123 LOGIN SYSTEM
+# 123.1 LOGOUT_DIALOG INTERRUPT YES
+# 123.1.2 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>
+# 123.1.3 WAIT "<NUL>" TIMEOUT 60
+: $
+# 123.1.5 TYPE "LOGOUT"
+|  LOGOUT
+: <CR>  TESTER       logged out at
+# 123.1.6 WAIT "logged out at" TIMEOUT 60
+:  13-
+# 123.2 LOGIN_DIALOG SYSTEM
+# 123.2.1 SEND "<CR>"
+: DEC-2026 19:38:37.10<CR><BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 123.2.2 WAIT "Username: " TIMEOUT 60
+# 123.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# 123.2.4 WAIT "Password: " TIMEOUT 30
+# 123.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Sunday, 13-DEC-2026 19:36
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# 123.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# 123.2.7 WHEN "<NUL>"
+# 125 DCL "SHOW DEVICE DUA1:"
+# 125.1 TYPE "SHOW DEVICE DUA1:"
+| SHOW DEVICE DUA1:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA1:            Mounted              0  XCH178          135996     1   1
+: <CR><NUL>$<SP>
+# 125.2 SYNC "<NUL>$ " TIMEOUT 60
+# 126 DCL "DISMOUNT DUA1:"
+# 126.1 TYPE "DISMOUNT DUA1:"
+| DISMOUNT DUA1:
+: <CR><NUL>$<SP>
+# 126.2 SYNC "<NUL>$ " TIMEOUT 60
+# 127 DCL "SHOW DEVICE DUA1:"
+# 127.1 TYPE "SHOW DEVICE DUA1:"
+| SHOW DEVICE DUA1:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA1:            Online               0
+: <CR><NUL>$<SP>
+# 127.2 SYNC "<NUL>$ " TIMEOUT 60
+# 128 END CASE M01 passed
+# 130 CLEANUP
+# 131 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 132 DCL "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+# 132.1 TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+| SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24
+: <ESC>[?3l<ESC>><CR><NUL>$<SP>
+# 132.2 SYNC "<NUL>$ " TIMEOUT 60
+# 133 DCL "SET DEFAULT SYS$LOGIN"
+# 133.1 TYPE "SET DEFAULT SYS$LOGIN"
+| SET DEFAULT SYS$LOGIN
+: <CR><NUL>$<SP>
+# 133.2 SYNC "<NUL>$ " TIMEOUT 60
+# 134 END CLEANUP
+# xch178.connection:23 SET KEYDELAY 50
+# xch178.connection:24 LOGIN SYSTEM
+# logged in as SYSTEM already
+# xch178.connection:25 DCL_INTERRUPT
+# xch178.connection:25.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# xch178.connection:25.2 SYNC "<NUL>$ " TIMEOUT 60
+# xch178.connection:26 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   19:38:48<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 19:38:48.27  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          Audit server shutting down
+| Event time:               13-DEC-2026 19:38:48.27
+| PID:                      00000112       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  13-DEC-2026 19:38:48.37  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# xch178.connection:27 WAIT FIRST TIMEOUT 900
+:  - use console to halt
+# xch178.connection:29 WHEN "SHUTDOWN COMPLETE"
+|  system<CR><NUL><NUL>
+| Infinite loop, PC: 8185DAD3 (BRB 8185DAD3)
+: sim><SP>
+# xch178.connection:30 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# xch178.connection:32 SYNC QUIET 3
+# xch178.connection:33 TYPE "EXIT"
+| EXIT
+| Goodbye
+# xch178.connection:34 WAIT END TIMEOUT 30
+# script testdata/xch178/xch178.script ended, 0 failures
+# 10 cases: 10 passed

@@ -98,9 +98,54 @@ typed file the same as REF.TXT by DIFFERENCES and, copied out, by `cmp`
 against `ref.txt`, L300.TXT one record of 300. That checks the script,
 not VMS; what VMS does is the run's to say.
 
+## What it found (the run of 2026-12-13)
+
+All ten cases passed, the run unattended from the password prompt to
+simh's `Goodbye`.
+
+- **X01**: `attach rq1 %1` with the volume's path on simh's command line
+  attaches it before the boot; VMS shows it as `SIMVAX$DUA1:`, an RD53,
+  online and not mounted, and `MOUNT/SYSTEM DUA1: XCH178` mounts it.
+  With no argument (step 6, by hand), simh writes `Too few arguments` at
+  the attach line and boots all the same.
+- **C50, C20, C10**: CREATE took REF.TXT whole at every rate:
+  DIFFERENCES found no difference, and the copies brought back are
+  `ref.txt` byte for byte (tabs, the empty line, `<`, the line of 130).
+  10 ms a key loses nothing while a read is posted.
+- **L01**: a line of 300 characters is one record of 300.
+- **T01** (VT100, 80 columns: `Tab`, `Wrap`, `No Form`): tabs sent as
+  tabs; the line of 300 wrapped at 80 with CR LF; the form feed sent as
+  line feeds to the page's end (as Phase 177's milestone saw).
+- **T02** (`/TAB/NOWRAP/FORM/WIDTH=255`): the file's bytes exactly: tabs,
+  the trailing spaces, the form feed as `<FF>`, the line of 300 unbroken,
+  each record ended by CR LF. These are a typed exchange's settings.
+- **T03** (`/NOTAB`): tabs expanded to spaces to the next multiple of 8.
+- **M01**: the volume mounted `/SYSTEM` stays mounted across LOGOUT and a
+  login as TESTER, and again as SYSTEM; DISMOUNT then dismounts it. But
+  TESTER can't read `[XCH178]` (`-RMS-E-PRV`): the directory govax's
+  CREATE/DIRECTORY made has no world access, so an exchange must give
+  its directories and files world access for a script that logs in as
+  another account.
+
+Set against the same script at govax, three differences are govax's
+(Phase 178's subtask 3 fixes them):
+
+- `SET TERMINAL/WIDTH=n` sends `<ESC>[?3h` (132-column mode) when n is
+  over 80 and `<ESC>[?3l` when it isn't, then `<ESC>>`, before the
+  prompt; govax sends neither.
+- At a `/NOFORM` terminal, a form feed is sent as line feeds to the end
+  of the page; govax sends the form feed.
+- DUMP at an 80-column terminal shows 16 bytes a line (four longwords,
+  `48435820 2D205458 542E454D 45505954 TYPEME.TXT - XCH 000000`); govax
+  always shows 32, the 132-column form, and has no `/WIDTH`.
+
+The rest differs as the console differs from a govax line (`_OPA0:` at
+300 baud against `_TTA0:` at 9600) or by where the capture's breaks fall.
+
 ## The oracle
 
-None yet: the probe's answers set Phase 178's typed exchange (the
+None of its own: the probe's answers set Phase 178's typed exchange (the
 terminal's settings for RECEIVE FILE, the key delay for TYPE FILE into
-CREATE) and the container exchange's MOUNT, and its subtasks 4 and 5's
-tests hold govax to them.
+CREATE) and the container exchange's MOUNT and protection, and the
+phase's later subtasks' tests hold govax to them. Subtask 3's tests hold
+govax's SET TERMINAL/WIDTH, form feed, and DUMP to `vax/xch178.capture`.

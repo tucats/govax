@@ -320,39 +320,43 @@ KEYS`.
 ## Part C — subtasks
 
 1. **The survey and plan** (this doc; done 2026-12-13).
-2. **The probe** (A.7; `testdata/xch178`): simh's `%1` attach, CREATE
+2. **The probe** (A.7; `testdata/xch178`; done 2026-12-13): simh's `%1` attach, CREATE
    fed by typed lines, TYPE's bytes under the terminal's settings, and
    MOUNT/SYSTEM across a LOGIN; run with `govax script --connection
    simh` and a container made by hand. Needs the author.
-3. **The manifest**: `NAME.probe` parsed (`termscript/probe.go`),
+3. **The probe's deviations** (found by subtask 2): SET TERMINAL/WIDTH's
+   132-column mode sequences, a form feed sent as line feeds to the
+   page's end at a `/NOFORM` terminal, DUMP's 80-column form and
+   `/WIDTH`; tests held to `vax/xch178.capture`.
+4. **The manifest**: `NAME.probe` parsed (`termscript/probe.go`),
    loaded with its scripts and connection, `govax probe --check` and
    `--expand`; tests.
-4. **The container exchange**: the connection's `EXCHANGE` line,
+5. **The container exchange**: the connection's `EXCHANGE` line,
    `<$EXCHANGE>`, the container built and emptied over `rms`,
    `probe.inc`, probe in and out, MOUNT/SYSTEM, TRANSPORT GOVAX, and
    `REQUIRES EXCHANGE`; tests at govax.
-5. **The typed exchange**: SEND by TYPE FILE into CREATE (the width
+6. **The typed exchange**: SEND by TYPE FILE into CREATE (the width
    rule for a wide terminal), `RECEIVE FILE`, the terminal settings
    from the probe; tests on the fake terminal and at govax.
-6. **`govax probe`**: the run (the passwords once, each probe's
+7. **`govax probe`**: the run (the passwords once, each probe's
    session, `--keep-connected`, `--case` and `--from`, captures and
    fetched files, the summary, messages); multitest's `RunProbe` for
    oracles; tests.
-7. **Records as cases**: `ReadRecord`, the oracles moved onto it, and
+8. **Records as cases**: `ReadRecord`, the oracles moved onto it, and
    `tools/ttconvert` with tt143's test on it.
-8. **msg157 with FOR**: the cases rewritten, held to the old script's
+9. **msg157 with FOR**: the cases rewritten, held to the old script's
    keys.
-9. **The milestone**: exit175 in the script language with its
+10. **The milestone**: exit175 in the script language with its
    `.probe`, its oracle on the capture and the probe's lists; the
    author's runs through simh and `manual`; ttprobe.py retired. Needs
    the author.
-10. **Documentation**: USERS-GUIDE.md's chapter 14 (a section on probes,
+11. **Documentation**: USERS-GUIDE.md's chapter 14 (a section on probes,
     and the EXCHANGE line in 14.11), VAX-VMS-INTERNALS.md's 12.4,
     termscript's doc.go, CLAUDE.md's map, PLAN.md.
-11. **The author's hands-on check**: a probe of their own through their
+12. **The author's hands-on check**: a probe of their own through their
     connection, `--keep-connected` over two probes, a probe that fails
     with its files still brought back.
-12. **The close-out.**
+13. **The close-out.**
 
 ## Progress log
 
@@ -387,8 +391,32 @@ KEYS`.
     once copied out; L300.TXT one record of 300; TYPE's output between
     the markers, tabs and the form feed sent as they are at govax.
 
+- Subtask 2, the probe (done 2026-12-13): the author ran it on the simh
+  VAX by `xch178.connection` (simh's `vax-xch.conf` attaching the volume
+  from `%1`), all ten cases passing, unattended from the password
+  prompt to simh's `Goodbye`, and simh with no argument by hand. The
+  record is `vax/xch178.capture` and the four files CREATE made; the
+  README's "What it found" has the details. What it settles:
+  - **A.7, 1**: `attach rq1 %1` attaches the run's container before the
+    boot, VMS seeing it as DUA1:; with no argument simh writes `Too few
+    arguments` and boots anyway, so one `vax-xch.conf` serves runs with
+    and without an exchange. The library's `simh` connection's comment
+    will show it (Decision 3).
+  - **A.7, 2**: CREATE loses no key at 10 ms while a read is posted:
+    TYPE FILE into CREATE at the connection's key delay is safe, and a
+    typed exchange may lower the delay for its lines (subtask 6 chooses).
+  - **A.7, 3**: `SET TERMINAL/TAB/NOWRAP/FORM/WIDTH=255` gives a file's
+    bytes back exactly, each record ended by CR LF; RECEIVE FILE sets it
+    and puts back what SHOW TERMINAL showed before.
+  - **A.7, 4**: MOUNT/SYSTEM holds across LOGIN as another account; but
+    the probe's directory needs world access for that account to read
+    it, so the container exchange makes `[NAME]` and its files
+    `W:RWED` (Decision 3; govax's choice, VMS having no say).
+  - **Three of govax's differences** (subtask 3, added): SET
+    TERMINAL/WIDTH's `<ESC>[?3h` or `<ESC>[?3l` and `<ESC>>`; a form feed
+    as line feeds at a `/NOFORM` terminal; DUMP's 80-column form.
+  - Subtasks 3 to 12 are now 4 to 13.
+
 ## Where things stand
 
-- Next, needing the author: subtask 2's run on the simh VAX, by the
-  README's steps (`vax-xch.conf`, `xch178.connection`, the run, the copy
-  out, simh with no argument by hand).
+- Next: subtask 3, the probe's deviations, then subtask 4, the manifest.
