@@ -823,7 +823,8 @@ grammar console
     ! DUMP shows a volume file in hexadecimal, by block (/BLOCKS, the
     ! default) or by record (/RECORD), each with an optional range,
     ! (START=n,END=n,COUNT=n) (docs/PHASE-51). /OUTPUT writes the dump to
-    ! a file, by default the file's name with the type .DMP.
+    ! a file, by default the file's name with the type .DMP. /WIDTH, 80 or
+    ! 132, is the form's width, by default the terminal's (Phase 178).
     verb dump
 
         parameter   spec                -
@@ -835,6 +836,8 @@ grammar console
                     /type=$string/default=ALL
         qualifier   output              -
                     /type=$file/default=""
+        qualifier   width/nonegatable   -
+                    /type=$integer
 
     !
     ! docs/PHASE-69 - backup save sets.md: BACKUP lists, restores, compares,

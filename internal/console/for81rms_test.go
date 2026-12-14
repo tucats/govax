@@ -178,15 +178,27 @@ var dumpHeader = regexp.MustCompile(`^Dump of file DUA2:\[000000\]([A-Z0-9]+\.DA
 var fileIDLine = regexp.MustCompile(`^File ID \(\d+,\d+,\d+\)`)
 
 // for81Dumps splits a file of DUMP/BLOCK output into its files' dumps, by
-// name, leaving out the lines of zeros, as the VMS files' dumps were kept.
+// name, leaving out the lines of zeros, as the VMS files' dumps were kept,
+// and the heading DUMP repeats at the top of each page after the first
+// (the VMS files' dumps were kept without their pages).
 func for81Dumps(lines []string) map[string][]string {
 	dumps := map[string][]string{}
 
-	var name string
+	var (
+		name     string
+		repeated bool // the heading was a page's: its File ID line is left out
+	)
 
 	for _, line := range lines {
 		if m := dumpHeader.FindStringSubmatch(line); m != nil {
+			repeated = m[1] == name && len(dumps[name]) > 0
 			name = m[1]
+
+			continue
+		}
+
+		if repeated && fileIDLine.MatchString(line) {
+			repeated = false
 
 			continue
 		}
@@ -239,7 +251,8 @@ func compareFor81Blocks(t *testing.T, run for81Run, vms string, names *regexp.Re
 
 		compared++
 
-		got := for81Dumps(strings.Split(run.dispatch("DUMP/BLOCK "+name), "\n"))[name]
+		// VMS's dumps are a batch job's log, in the 132-column form.
+		got := for81Dumps(strings.Split(run.dispatch("DUMP/BLOCK/WIDTH=132 "+name), "\n"))[name]
 
 		if strings.Join(got, "\n") != strings.Join(blocks, "\n") {
 			t.Errorf("%s's blocks:\n--- vms\n%s\n--- govax\n%s", name, strings.Join(blocks, "\n"), strings.Join(got, "\n"))

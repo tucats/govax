@@ -18,10 +18,12 @@ import (
 //	%SET-W-NOTSET, error modifying OPA0:
 //	-SYSTEM-F-NOPRIV, insufficient privilege or object protection violation
 //
-// The single-user console is edited by the host, whose characteristics
-// only programs read (IO$_SENSEMODE, F$GETDVI, SHOW DEVICE/FULL): changing
-// them changes nothing about the host's terminal. A driven terminal, which
-// govax is the terminal driver for, obeys them (corevms's termchars.go).
+// A driven terminal, which govax is the terminal driver for, obeys them
+// (corevms's termchars.go): the single-user console at a host terminal is
+// one (Phase 152). The console read a line at a time (input that isn't a
+// terminal) has characteristics only programs read (IO$_SENSEMODE,
+// F$GETDVI, SHOW DEVICE/FULL). SET TERMINAL then sends a VT100 the modes
+// VMS's did (sendTerminalModes).
 
 // TerminalOptions are SET TERMINAL's parameter and qualifiers.
 type TerminalOptions struct {
@@ -171,7 +173,61 @@ func (c *Context) SetTerminal(opts TerminalOptions) error {
 		return notSet(s.Device, st)
 	}
 
+	c.sendTerminalModes(opts, s)
+
 	return nil
+}
+
+// sendTerminalModes sends the terminal the escape sequences VMS 7.1's SET
+// TERMINAL sent a VT100 after changing it, unformatted, before DCL's
+// prompt (testdata/xch178, edt166, edt168, edt172; docs/planning/
+// PHASE-178 - running probes.md, subtask 3): with /WIDTH, <ESC>[?3h (132
+// columns) for a width over 80 and <ESC>[?3l (80 columns) for one of 80 or
+// less, whether or not the width changed; then always <ESC>> (the keypad
+// numeric), /PAGE or /NOFORM alone included. A terminal that isn't a
+// VT100 or a later DEC CRT after the change gets none: not after
+// /DEVICE_TYPE=LA36 (edt168), nor the console after /PERMANENT made its
+// current characteristics its permanent LA36's (testdata/mu151, O09). <ESC>= for one set /APPLICATION_KEYPAD is govax's choice
+// (unconfirmed: no probe set it), as is sending nothing to a terminal
+// SET TERMINAL names that isn't the command's own. The sequences go to
+// every terminal govax drives, the single-user console's host terminal
+// included (a terminal emulator may then switch to 132 columns, as EDT's
+// SET SCREEN 132 has it do), and to none it doesn't (a batch job's
+// SYS$COMMAND isn't a terminal).
+func (c *Context) sendTerminalModes(opts TerminalOptions, s corevms.TerminalSettings) {
+	io := c.CommandIO
+	if io == nil || io.WriteTerminalRaw == nil || io.KeyReads == nil || !io.KeyReads() {
+		return
+	}
+
+	if own, st := c.RTL.TerminalSettings("SYS$COMMAND"); st != 0 || own.Device != s.Device {
+		return
+	}
+
+	// A VT100 or a later DEC CRT: the types from TT$_VT100 on ($TTDEF's
+	// LA and VT52 types are below it).
+	crt := vmsdef.Symbols["TT2$M_ANSICRT"] | vmsdef.Symbols["TT2$M_DECCRT"]
+	if uint32(s.Type) < vmsdef.Symbols["TT$_VT100"] || s.Extended&crt == 0 {
+		return
+	}
+
+	var seq strings.Builder
+
+	if opts.Width != nil {
+		if *opts.Width > 80 {
+			seq.WriteString("\x1b[?3h")
+		} else {
+			seq.WriteString("\x1b[?3l")
+		}
+	}
+
+	if s.Extended&vmsdef.Symbols["TT2$M_APP_KEYPAD"] != 0 {
+		seq.WriteString("\x1b=")
+	} else {
+		seq.WriteString("\x1b>")
+	}
+
+	io.WriteTerminalRaw(seq.String())
 }
 
 // apply changes s as opts' qualifiers say. A width or page out of range,

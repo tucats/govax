@@ -157,6 +157,10 @@ func TestProt93UtilitiesOracle(t *testing.T) {
 		}
 	}
 
+	// VMS ran the probe in batch, its log no terminal: DUMP's output in
+	// the 132-column form, which the console's terminal gets at 132.
+	run("SET TERMINAL/WIDTH=132")
+
 	compared := 0
 	differed := map[string]bool{}
 

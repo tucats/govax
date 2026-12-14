@@ -45,7 +45,8 @@ var mu151Probe = filepath.Join("..", "..", "testdata", "mu151")
 // see whole lines. The modes VMS set and govax doesn't (DEVIATIONS.md,
 // Phase 151) go first, as they take no columns: the debugger's keypad
 // (ESC = at its start, ESC > at its end) and line drawing set (ESC ) 0);
-// SET TERMINAL's keypad and 80 columns (ESC >, CSI ? 3 l).
+// and SET TERMINAL's keypad and 80 columns (ESC >, CSI ? 3 l), which
+// govax sends too since Phase 178, masked on both.
 var mu151Pre = []oracleMask{
 	{re: regexp.MustCompile(`\x1b\)0\x1b=\n`)},
 	{re: regexp.MustCompile(`\x1b>|\x1b\[\?3l`)},
@@ -118,6 +119,7 @@ var mu151Differences = map[string]string{
 	// The run's.
 	"S00#3": "the simh console's permanent characteristics are an LA36's, 132 columns; govax's console's are its driven VT100's (opr150's T04#1)",
 	"O09#1": "as S00#3",
+	"O09#2": "as S00#3: VMS's console, an LA36 once /PERMANENT made its current set the permanent one, got no escape sequences from SET TERMINAL; govax's, a VT100, gets 132 columns' (CSI ? 3 h)",
 	"O09#3": "as S00#3: SET TERMINAL/PERMANENT/WIDTH=100 made the width 100 on both",
 	"O09#4": "as O09#3, the current set now the permanent one on both",
 	"Z99#3": "as S00#3",

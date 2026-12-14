@@ -127,8 +127,8 @@ simh's `Goodbye`.
   its directories and files world access for a script that logs in as
   another account.
 
-Set against the same script at govax, three differences are govax's
-(Phase 178's subtask 3 fixes them):
+Set against the same script at govax, three differences were govax's
+(Phase 178's subtask 3 fixed them):
 
 - `SET TERMINAL/WIDTH=n` sends `<ESC>[?3h` (132-column mode) when n is
   over 80 and `<ESC>[?3l` when it isn't, then `<ESC>>`, before the
@@ -144,8 +144,15 @@ The rest differs as the console differs from a govax line (`_OPA0:` at
 
 ## The oracle
 
-None of its own: the probe's answers set Phase 178's typed exchange (the
-terminal's settings for RECEIVE FILE, the key delay for TYPE FILE into
-CREATE) and the container exchange's MOUNT and protection, and the
-phase's later subtasks' tests hold govax to them. Subtask 3's tests hold
-govax's SET TERMINAL/WIDTH, form feed, and DUMP to `vax/xch178.capture`.
+multitest's `TestXCH178Terminal` (Phase 178's subtask 3) runs the cases'
+SET TERMINALs, X01's DUMP/RECORD, and T01 to T03's TYPEs at govax, with
+TYPEME.TXT written as `exchange.cmd` writes it, and holds them to
+`vax/xch178.capture`: SET TERMINAL's escape sequences byte for byte,
+DUMP's 80-column lines and its second page, TYPE's lines under each
+setting (T02's bytes exactly), and the line feeds a form feed is sent as
+(DUMP's second heading a whole number of pages below its first, T03's
+line after the form feed the first of a page). The rest of the probe's
+answers set Phase 178's typed exchange (the terminal's settings for
+RECEIVE FILE, the key delay for TYPE FILE into CREATE) and the container
+exchange's MOUNT and protection, and the later subtasks' tests hold govax
+to them.

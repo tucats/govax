@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"testing"
@@ -95,7 +96,7 @@ func TestEDT172Milestone(t *testing.T) {
 	}
 
 	edt172Compare(t, string(vax), r.Capture, dump, edt172Cases{
-		text: edt172Text, theirs: edt172Theirs, pictures: edt172PicturesTheirs, formFeeds: true,
+		text: edt172Text, theirs: edt172Theirs, pictures: edt172PicturesTheirs,
 	})
 }
 
@@ -106,14 +107,12 @@ type edt172Cases struct {
 	text     map[string]bool
 	theirs   map[string]string
 	pictures map[string]map[int]string
-
-	// formFeeds takes the form feeds out of govax's text before it is
-	// compared (edt172FormFeeds).
-	formFeeds bool
 }
 
 // edt172Typed is what DCL's TYPE of name wrote in the capture: the lines
-// after the command's echo, up to DCL's next prompt, each ended by "\n".
+// after the command's echo, up to DCL's next prompt, each ended by "\n",
+// a form feed's record read back from the line feeds the terminal driver
+// sent for it at the /NOFORM terminal (edt172FormFeed).
 func edt172Typed(t *testing.T, capture, name string) string {
 	t.Helper()
 
@@ -143,11 +142,18 @@ func edt172Typed(t *testing.T, capture, name string) string {
 
 	// The first line comes after a CR, as the first line of a command's
 	// output does, and DCL's prompt after the last.
-	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
-	_, text, _ = strings.Cut(text, "TYPE "+name+"\n")
+	_, text, _ := strings.Cut(string(raw), "TYPE "+name+"\r\n")
+	text = strings.TrimSuffix(strings.TrimPrefix(text, "\r"), "\r\x00$ ")
+	text = edt172FormFeed.ReplaceAllString(text, "$1\f\n")
 
-	return strings.TrimSuffix(strings.TrimPrefix(text, "\r"), "\r\x00$ ")
+	return strings.ReplaceAll(text, "\r\n", "\n")
 }
+
+// edt172FormFeed is a record holding a form feed alone, as a /NOFORM
+// terminal is sent it: at the start, or after the line feed ending the
+// record before it, the line feeds to the next page's top with a CR among
+// or after them (outq.go's formFeed), then the record's line end.
+var edt172FormFeed = regexp.MustCompile(`(^|\n)\n+\r\n*\r?\n`)
 
 // edt172Compare holds govax's part of the capture to VMS's, case by case.
 func edt172Compare(t *testing.T, vax, govax, dump string, c edt172Cases) {
@@ -177,17 +183,9 @@ func edt172Compare(t *testing.T, vax, govax, dump string, c edt172Cases) {
 		differing[key] = true
 	}
 
-	formFeeds := 0
-
 	for _, id := range order {
 		if c.text[id] {
 			w, g := o.skipped("*", wantText[id]), o.skipped("*", gotText[id])
-			if c.formFeeds {
-				var n int
-				g, n = edt172FormFeeds(g)
-				formFeeds += n
-			}
-
 			diff := edt166Compare(w, g)
 
 			if diff != "" && dump != "" {
@@ -229,31 +227,6 @@ func edt172Compare(t *testing.T, vax, govax, dump string, c edt172Cases) {
 
 	staleText(t, c.theirs, differing)
 	stalePictures(t, c.pictures, pictures)
-
-	if c.formFeeds && formFeeds == 0 {
-		t.Error("no form feed of govax's left to take out: the driver now makes them line feeds, so formFeeds can go")
-	}
-}
-
-// edt172FormFeeds is govax's steps with each form feed taken out of
-// their output, and how many there were. VMS's terminal driver writes a
-// form feed to a /NOFORM terminal (a VT100's default) as line feeds, by
-// a rule edt172f.script is to settle; govax's sends the form feed. The
-// milestone's L01 types PRINT's file, which begins with one, so L01's
-// text is compared without them until the driver follows VMS. Not EDT's:
-// the files are the same.
-func edt172FormFeeds(steps []edt166Step) ([]edt166Step, int) {
-	out := make([]edt166Step, len(steps))
-	n := 0
-
-	for i, st := range steps {
-		n += strings.Count(st.output, "\f")
-		st.output = strings.ReplaceAll(st.output, "\f\n", "")
-		st.output = strings.ReplaceAll(st.output, "\f", "")
-		out[i] = st
-	}
-
-	return out, n
 }
 
 // edt172HelpMask is a case's pictures with the keypad diagram's text in
@@ -517,10 +490,12 @@ func TestEDT172FormFeeds(t *testing.T) {
 }
 
 // edt172fTheirs are the form feed probe's cases that differ from VMS's
-// for a reason, as edt172Theirs.
-var edt172fTheirs = map[string]string{
-	"F01": "VMS's driver writes a form feed to a /NOFORM terminal as line feeds with one CR among them, by a rule the run doesn't settle; govax's sends the form feed, as both do under /FORM (DEVIATIONS.md). VMS's SET TERMINAL also writes ESC > (DCL's)",
-}
+// for a reason, as edt172Theirs: none since Phase 178's subtask 3 sent a
+// form feed at a /NOFORM terminal as line feeds to the next page's top
+// (outq.go's formFeed) and SET TERMINAL's escape sequences (F01, the
+// text compared with each run of line ends one, so the CR's place among
+// the line feeds isn't).
+var edt172fTheirs = map[string]string{}
 
 // edt172Probe runs testdata/edt172's script.script, the probe name.script
 // in Phase 176's style, at govax as it is, and once vax/name.capture is

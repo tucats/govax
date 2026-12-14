@@ -446,10 +446,6 @@ var oracleDifferences = map[string]string{
 	"C04#7": "as C04#6",
 
 	// govax's.
-	"B08#1": "VMS's SET TERMINAL sends ESC > (the keypad's numeric mode); govax's sends nothing",
-	"B08#4": "as B08#1",
-	"C06#1": "as B08#1",
-	"C06#3": "as B08#1",
 	"O10#1": "VMS writes a line as LF, text, CR, so the OPRNOTIF line's LF comes with Ctrl/C's echo; govax ends the line with CR LF, and the echo starts a new row: a blank row between",
 	"O10#2": "REQUEST's Ctrl/C echoes Interrupt, VMS's Cancel; and O10#1's blank row",
 	"G01#3": "(tt143) a subprocess's WRITE held while the parent's line is typed goes out after the parent's own output; VMS's, queued in the driver, went first",

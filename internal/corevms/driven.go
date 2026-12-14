@@ -825,7 +825,7 @@ func (d *drivenState) poll(spec readSpec) drivenResult {
 	e, echo := d.newEditor(spec)
 	echoed := func(p []byte) {
 		d.queue(p, true)
-		d.cursor = cursorState{col: e.Column()}
+		d.cursor = cursorState{col: e.Column(), line: d.cursor.lines(p).line}
 	}
 
 	echoed(echo)

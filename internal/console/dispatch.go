@@ -1030,7 +1030,13 @@ func (d *Dispatcher) bindGrammar() {
 			output = &name
 		}
 
-		return d.Console.cmd().Dump(r.String("SPEC"), records, span, output)
+		// /WIDTH, 80 or 132; by default the terminal's (dclcmd).
+		width := 0
+		if r.Present("WIDTH") {
+			width = int(r.Int("WIDTH"))
+		}
+
+		return d.Console.cmd().Dump(r.String("SPEC"), dclcmd.DumpOptions{Records: records, Span: span, Output: output, Width: width})
 	})
 
 	// Phase 23 (docs/planning/PHASE-23.md, subtask 6): DELETE reclaims a file's

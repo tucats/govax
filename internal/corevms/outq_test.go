@@ -64,6 +64,49 @@ func TestFormat(t *testing.T) {
 	}
 }
 
+// TestFormatFormFeed: a form feed at a terminal without MECHFORM is line
+// feeds to the top of the next page, then a carriage return, counted from
+// the rows the terminal has moved down since the top of this one (the I/O
+// User's Reference Manual's 5.3.2; testdata/xch178's T03 and
+// testdata/edt172's F01 for the counts, docs/planning/PHASE-178 - running
+// probes.md, subtask 3). With MECHFORM, or unformatted, the form feed is
+// sent; at a page of 0 nothing is (testdata/ana163's DUMP).
+func TestFormatFormFeed(t *testing.T) {
+	page24 := outFormat{wrap: true, width: 80, page: 24}
+
+	cases := []struct {
+		name string
+		in   string
+		line int
+		f    outFormat
+		want string
+		end  int
+	}{
+		// xch178's T03: ten rows down, the record's own line feed
+		// counted, then 14 to the top.
+		{"T03", "\n\f\r", 9, page24, "\n" + strings.Repeat("\n", 14) + "\r\r", 0},
+		// edt172's F01: a form feed starting a record, its line feed the
+		// second row of the page.
+		{"FF then C", "\n\fC\r", 1, page24, "\n" + strings.Repeat("\n", 22) + "\rC\r", 0},
+		{"page of 10", "\n\f\r", 0, outFormat{page: 10}, "\n" + strings.Repeat("\n", 9) + "\r\r", 0},
+		{"a page and more down", "\f", 30, page24, strings.Repeat("\n", 18) + "\r", 0},
+		{"rows counted", "a\nb\n", 3, page24, "a\r\nb\r\n", 5},
+		{"wrap counted", "0123456789ab", 0, outFormat{wrap: true, width: 10, page: 24}, "0123456789\r\nab", 1},
+		{"MECHFORM", "\f", 5, outFormat{mechForm: true, page: 24}, "\f", 0},
+		{"page 0", "\fX", 5, outFormat{}, "X", 5},
+		{"raw", "\f\n", 5, outFormat{raw: true, page: 24}, "\f\n", 6},
+	}
+
+	// Each write starts after a record's carriage return, so its line
+	// feed is sent alone.
+	for _, c := range cases {
+		out, st := format([]byte(c.in), cursorState{line: c.line, afterCR: true}, c.f)
+		if string(out) != c.want || st.line != c.end {
+			t.Errorf("%s: %q, line %d; want %q, line %d", c.name, out, st.line, c.want, c.end)
+		}
+	}
+}
+
 // TestFormatOwedCR: the carriage return a line read's end leaves owed
 // (cursorState.crOwed) starts the next formatted write, unless that
 // starts with its own, as VMS wrote "MK\r\n\rENDMARK" and

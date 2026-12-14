@@ -4413,11 +4413,14 @@ everything in it.
 #### DUMP
 
 ```text
-DUMP [/BLOCKS[=(START:n,END:n,COUNT:n)] | /RECORD[=(...)]] [/[NO]OUTPUT[=file]] file-spec
+DUMP [/BLOCKS[=(START:n,END:n,COUNT:n)] | /RECORD[=(...)]] [/[NO]OUTPUT[=file]] [/WIDTH=n] file-spec
 ```
 
 Displays a volume file in hexadecimal and ASCII, one block or one
-record at a time, in the same format as VMS DUMP.
+record at a time, in the same format as VMS DUMP, in pages of 60 lines.
+`/WIDTH=80` shows 16 bytes a line, `/WIDTH=132` 32; by default the form
+fits SYS$OUTPUT: 80 columns at a terminal narrower than 132, 132
+otherwise.
 
 `/OUTPUT` writes the dump to a file instead. The file's name takes the
 parts you leave out from the dumped file's name and the type `.DMP`, in

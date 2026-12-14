@@ -31,8 +31,9 @@ import (
 // # Formatting
 //
 // A write is formatted as it is queued (format): a newline becomes CR LF,
-// a tab becomes spaces to the next stop of 8 (without MECHTAB), and a
-// character that would pass the width starts a new row (with WRAP),
+// a tab becomes spaces to the next stop of 8 (without MECHTAB), a form
+// feed becomes line feeds to the top of the next page (without MECHFORM),
+// and a character that would pass the width starts a new row (with WRAP),
 // unless the write has IO$M_NOFORMAT. The column the cursor is at is kept
 // across everything queued, the echo too, so a write after a prompt knows
 // where it starts.
@@ -156,12 +157,31 @@ type heldWrite struct {
 //     (SET TERMINAL's "\x1b[?3h\x1b>\r%DELETE").
 //   - bare: a notice (Interrupt, Output off) has just left a blank row,
 //     and a prompt after it starts with no carriage return of its own.
+//
+// And line, the rows the terminal has moved down since the top of its
+// page, by every line feed sent, the echo's too: a form feed at a
+// terminal without MECHFORM is the line feeds from there to the next
+// page's top (formFeed).
 type cursorState struct {
 	col     int
 	afterCR bool
 	esc     int
+	line    int
 
 	open, crOwed, bare bool
+}
+
+// newRow is the cursor at the start of the next row, after a CR LF sent
+// from st: its page's line moves down one.
+func (st cursorState) newRow() cursorState {
+	return cursorState{line: st.line + 1}
+}
+
+// lines is st with the line feeds in p, sent as they are, counted.
+func (st cursorState) lines(p []byte) cursorState {
+	st.line += bytes.Count(p, []byte{'\n'})
+
+	return st
 }
 
 // The states of cursorState.esc.
@@ -172,12 +192,13 @@ const (
 )
 
 // outFormat is how a write is formatted: raw sends it as it is
-// (IO$M_NOFORMAT); otherwise tabs become spaces unless mechTab, a
-// character past width starts a new row if wrap, and lowercase letters
-// become uppercase if upcase.
+// (IO$M_NOFORMAT); otherwise tabs become spaces unless mechTab, a form
+// feed becomes line feeds unless mechForm (nothing if page is 0), a character
+// past width starts a new row if wrap, and lowercase letters become
+// uppercase if upcase.
 type outFormat struct {
-	raw, mechTab, wrap, upcase bool
-	width                      int
+	raw, mechTab, mechForm, wrap, upcase bool
+	width, page                          int
 }
 
 // format is p as it goes to the line from cursor st with formatting f,
@@ -241,6 +262,16 @@ func format(p []byte, st cursorState, f outFormat) ([]byte, cursorState) {
 
 			out = append(out, '\n')
 			st.col, st.open = 0, false
+			st.line++
+
+		case b == '\n':
+			// A line feed in a write sent as it is still moves the
+			// terminal down a row.
+			out = append(out, b)
+			st.line++
+
+		case b == ttFormFeed && !f.raw:
+			out, st = formFeed(out, st, f)
 
 		case b == '\r':
 			out = append(out, b)
@@ -278,6 +309,7 @@ func format(p []byte, st cursorState, f outFormat) ([]byte, cursorState) {
 			if !f.raw && f.wrap && f.width > 0 && st.col >= f.width {
 				out = append(out, '\r', '\n')
 				st.col = 0
+				st.line++
 			}
 
 			if f.upcase && !f.raw && b >= 'a' && b <= 'z' {
@@ -295,6 +327,51 @@ func format(p []byte, st cursorState, f outFormat) ([]byte, cursorState) {
 	return out, st
 }
 
+// formFeed appends a form feed in a formatted write to out, from cursor
+// st, and returns the cursor after it. At a terminal with MECHFORM (SET
+// TERMINAL/FORM) the form feed is sent, and the terminal is at the top of
+// a page. At one whose page length is 0 it is nothing: VMS 7.1 sent no
+// line feed for DUMP's form feed at SET TERMINAL/PAGE=0 (testdata/
+// ana163's DUMP/RECORD, its heading on the row after the command's).
+// Otherwise it is line feeds
+// to the top of the next page, the page's length less the rows moved
+// down since the top of this one, then a carriage return, as the I/O
+// User's Reference Manual's 5.3.2 says ("the number of line feeds
+// generated depends on the current page position and the length of the
+// page. By producing a carriage return after the last line feed, a form
+// feed also moves the cursor to the left margin").
+//
+// VMS 7.1's counts fit that (testdata/xch178's T03 and DUMP's page
+// breaks, testdata/edt172's F01 at pages of 24 and 10), each record's
+// line feed before it counted. Its carriage return, though, came among
+// the line feeds, not after them, at a place no rule of the page
+// settles (20 of 23 line feeds, then the CR, at a page of 24; 8 of 9 at
+// a page of 10): govax sends it after the last, as the manual says
+// (DEVIATIONS.md). And xch178's T01 sent one line feed more than the
+// rows counted from DUMP's last page break would give (unconfirmed:
+// something between counted no row at VMS).
+func formFeed(out []byte, st cursorState, f outFormat) ([]byte, cursorState) {
+	if f.mechForm {
+		out = append(out, ttFormFeed)
+		st.line = 0
+
+		return out, st
+	}
+
+	if f.page <= 0 {
+		return out, st
+	}
+
+	for range f.page - st.line%f.page {
+		out = append(out, '\n')
+	}
+
+	out = append(out, '\r')
+	st.col, st.line, st.open = 0, 0, false
+
+	return out, st
+}
+
 // ttTabStop is the driver's tab spacing: a stop every 8 columns (the I/O
 // User's Reference Manual, table 5.1).
 const ttTabStop = 8
@@ -305,7 +382,10 @@ const ttTabStop = 8
 func (d *drivenState) outFormat(raw bool) outFormat {
 	c := d.chars
 
-	return outFormat{raw: raw || c.passThru, mechTab: c.mechTab, wrap: c.wrap, upcase: !c.lower, width: c.width}
+	return outFormat{
+		raw: raw || c.passThru, mechTab: c.mechTab, mechForm: c.mechForm,
+		wrap: c.wrap, upcase: !c.lower, width: c.width, page: c.page,
+	}
 }
 
 // queue adds data to the output queue, and starts the drain. d.mu is
@@ -356,7 +436,7 @@ func (d *drivenState) echoEditor(echo []byte) {
 	d.queue(echo, true)
 
 	col := d.editor.Column()
-	d.cursor = cursorState{col: col, open: col != 0}
+	d.cursor = cursorState{col: col, open: col != 0, line: d.cursor.lines(echo).line}
 }
 
 // kick starts the drain if there is something to send and nothing stops
@@ -507,10 +587,10 @@ func (d *drivenState) emit(p []byte, w writeOpts) {
 	switch {
 	case (over || w.ownRow) && d.cursor.col != 0:
 		d.queue([]byte("\r\n"), false)
-		d.cursor = cursorState{}
+		d.cursor = d.cursor.newRow()
 	case w.ownRow:
 		d.queue([]byte("\r"), false)
-		d.cursor = cursorState{afterCR: true}
+		d.cursor = cursorState{afterCR: true, line: d.cursor.line}
 	}
 
 	out, cursor := format(p, d.cursor, d.outFormat(w.noFormat))
@@ -523,7 +603,7 @@ func (d *drivenState) emit(p []byte, w writeOpts) {
 
 	if d.cursor.col != 0 {
 		d.queue([]byte("\r\n"), false)
-		d.cursor = cursorState{}
+		d.cursor = d.cursor.newRow()
 	}
 
 	// Not in PASTHRU (the I/O User's Reference Manual, 5.3.1).

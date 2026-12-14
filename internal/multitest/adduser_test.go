@@ -42,7 +42,9 @@ func TestAddUserPasswordRows(t *testing.T) {
 		t.Fatalf("%v\n%s", err, op.Transcript())
 	}
 
-	got := op.Transcript()
+	// SET TERMINAL/NOECHO and /ECHO send ESC > (the keypad numeric), as
+	// VMS's did at a VT100 (Phase 178); it takes no column.
+	got := strings.ReplaceAll(op.Transcript(), "\x1b>", "")
 
 	if want := "Password (Return for none): \nPassword again: \nHome device"; !strings.Contains(got, want) {
 		t.Errorf("ADDUSER's transcript has no %q:\n%s", want, got)

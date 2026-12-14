@@ -2644,7 +2644,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
       the I/O manual's 5.1.3.1 says.)*
     - A newline becomes CR LF; a line feed after a carriage return stays a line feed.
       Form feeds are sent as they are (no line feeds to the page's end without
-      MECHFORM). `IO$_WRITEPBLK` is not formatted, as `IO$M_NOFORMAT`.
+      MECHFORM). *(Resolved in Phase 178: line feeds to the next page's top, `outq.go`'s
+      `formFeed`.)* `IO$_WRITEPBLK` is not formatted, as `IO$M_NOFORMAT`.
   - A driven terminal's characteristics (`internal/corevms/termchars.go`, subtask 6):
     read from its device record when a read is armed and at each write, so a change
     takes effect at the next one; a key typed before then (Ctrl/S with TTSYNC newly
@@ -3011,7 +3012,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **SET TERMINAL sends the terminal nothing**: VMS 7.1's sent ESC > (the keypad's numeric
     mode) after every SET TERMINAL at the VT100 console (the probe's B08 and C06). Open.
     (Phase 151's probe, T04: SET TERMINAL/WIDTH=40 sent `CSI ? 3 l`, 80-column mode, before
-    it.)
+    it.) *(Resolved in Phase 178: `CSI ? 3 h` or `CSI ? 3 l` for /WIDTH, then ESC >, at a VT100
+    or later; `dclcmd`'s `sendTerminalModes`.)*
   - **A line's end**: VMS's DCL writes a line as LF, the text, CR, so a line's LF goes out
     with whatever follows it; govax ends each line with CR LF. Where what follows starts a
     row of its own, govax shows a blank row VMS doesn't: Ctrl/C's echo after REQUEST's
@@ -4027,7 +4029,11 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     WRITE SYS$OUTPUT FF 20+1, and "X" FF "Y" 20+2; at a page of 10, 4+2, 4+4, 8+1,
     8+1. No rule of the page length and the lines written fits them all, so the
     driver is unchanged; `TestEDT172Milestone` compares L01 without govax's form
-    feeds, and `TestEDT172FormFeeds` lists F01 as differing. Open.
+    feeds, and `TestEDT172FormFeeds` lists F01 as differing. Open. *(Resolved in
+    Phase 178: a+b is the page length less the rows moved down since the page's
+    top, each record's leading LF counted, as testdata/xch178 showed; govax sends
+    that many line feeds, then the CR. Where VMS's CR falls among them is the
+    Phase 178 entry's.)*
   - **The probe's run** (subtask 10): P01, P03, P04, P05, P06, and P09 showed
     rules VMS has differently, each fixed and marked in its phase's entry above
     (SHOW PROMPT and SET PROMPT's message; DELETE BEFORE at the first line; SET
@@ -4036,8 +4042,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     definition waits; CLEAR PASTE of a macro). P02, P08, and parts of P03, P04, P06,
     and P09 confirmed govax's rules. P07 (SHOW BUFFER's read-ahead) and P05's and
     P10's Cancel notice found no rule, and stay open.
-- **Status**: open: the form feed, the read-ahead, and the Cancel notice above; the
-  rest of the phases' unconfirmed rules stay listed in their entries.
+- **Status**: open: the read-ahead and the Cancel notice above (the form feed resolved
+  in Phase 178); the rest of the phases' unconfirmed rules stay listed in their entries.
 
 ### [Phase 174] RUN (Process)
 
@@ -4154,3 +4160,33 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     prompts and HELP's `Topic?` were; that DCL's continuation prompt `_$ ` has the NUL as `$ `
     does; and the prompt after one of govax's console messages (DEBUG traces), which end with a
     bare CR: govax writes LF, CR, and the prompt.
+
+### [Phase 178] A terminal's form feeds, SET TERMINAL's modes, and DUMP's form
+
+- **Where**: `internal/corevms/outq.go`'s `formFeed`, `internal/dclcmd/terminal.go`'s
+  `sendTerminalModes`, `internal/dclcmd/dump.go`; `docs/planning/PHASE-178 - running
+  probes.md`, subtask 3, from `testdata/xch178`, with `testdata/edt172`'s F01, edt166's and
+  ana163's DUMPs, and the SET TERMINALs in the captures since Phase 166. Held to xch178 by
+  `TestXCH178Terminal`.
+- **What**: what the records settle govax now does; these parts they don't:
+  - **A form feed's CR**: VMS 7.1 sent a form feed at a /NOFORM terminal as `a` line feeds,
+    a CR, and `b` more, `a+b` the line feeds to the next page's top; `b` was 0 to 4, by no
+    rule the records fit (2 of 14, 2 of 10, 3 of 23, 1 of 9, 3 of 18). govax sends the CR
+    after the last, as the I/O User's Reference Manual's 5.3.2 says; the screen is the
+    same. The oracles compare a run of line ends as one.
+  - **The rows counted**: govax counts every line feed it sends, the echo's and a wrap's
+    too, from the session's start, and a form feed sent under /FORM puts the count at the
+    top of a page. xch178's T01 sent one line feed more than that count from DUMP's last
+    page break gives, so something between (CREATE's typed lines, Ctrl/Z's Exit, the
+    wraps of L01's line of 300) counted differently at VMS. Unconfirmed.
+  - **SET TERMINAL**: ESC = for a terminal set /APPLICATION_KEYPAD (no probe set it);
+    nothing sent to a terminal SET TERMINAL names that isn't the command's own; /INQUIRE's
+    own sequences are as they were. govax's choices. The sequences reach the single-user
+    console's host terminal too, as VMS's reach a VT100: an emulator that honours
+    `CSI ? 3 h` switches to 132 columns.
+  - **DUMP**: pages of 60 lines, a record's lines moved whole to the next page when they
+    don't fit (both records show it); a record longer than a page goes on over the next
+    ones (no probe dumped one), and blocks page as records do (none was dumped past a
+    page). /WIDTH takes 80 or 132, anything else CLI-W-IVVALU; a /OUTPUT file gets the
+    132-column form. Unconfirmed.
+- **Status**: open.

@@ -74,6 +74,7 @@ var (
 	ttNoTypeahd = vmsdef.Symbols["TT$M_NOTYPEAHD"]
 	ttLower     = vmsdef.Symbols["TT$M_LOWER"]
 	ttMechTab   = vmsdef.Symbols["TT$M_MECHTAB"]
+	ttMechForm  = vmsdef.Symbols["TT$M_MECHFORM"]
 	ttWrap      = vmsdef.Symbols["TT$M_WRAP"]
 	ttScope     = vmsdef.Symbols["TT$M_SCOPE"]
 	ttHostSync  = vmsdef.Symbols["TT$M_HOSTSYNC"]
@@ -114,9 +115,9 @@ const drivenDevChar = 201588743
 // termChars are the characteristics a driven terminal obeys, decoded
 // (Decision 13).
 type termChars struct {
-	noEcho, noTypeAhead, lower, mechTab, wrap, ttSync, escape bool
-	editing, insert, passThru, ansi                           bool
-	width, page                                               int
+	noEcho, noTypeAhead, lower, mechTab, mechForm, wrap, ttSync, escape bool
+	editing, insert, passThru, ansi                                     bool
+	width, page                                                         int
 }
 
 // decodeChars is the characteristics in device record d.
@@ -133,6 +134,7 @@ func decodeChars(d *iodev.Device) termChars {
 		noTypeAhead: tt&ttNoTypeahd != 0,
 		lower:       tt&ttLower != 0,
 		mechTab:     tt&ttMechTab != 0,
+		mechForm:    tt&ttMechForm != 0,
 		wrap:        tt&ttWrap != 0,
 		ttSync:      tt&ttTTSync != 0,
 		escape:      tt&ttEscape != 0,

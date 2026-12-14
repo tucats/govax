@@ -324,7 +324,7 @@ KEYS`.
    fed by typed lines, TYPE's bytes under the terminal's settings, and
    MOUNT/SYSTEM across a LOGIN; run with `govax script --connection
    simh` and a container made by hand. Needs the author.
-3. **The probe's deviations** (found by subtask 2): SET TERMINAL/WIDTH's
+3. **The probe's deviations** (found by subtask 2; done 2026-12-13): SET TERMINAL/WIDTH's
    132-column mode sequences, a form feed sent as line feeds to the
    page's end at a `/NOFORM` terminal, DUMP's 80-column form and
    `/WIDTH`; tests held to `vax/xch178.capture`.
@@ -417,9 +417,51 @@ KEYS`.
     as line feeds at a `/NOFORM` terminal; DUMP's 80-column form.
   - Subtasks 3 to 12 are now 4 to 13.
 
+- Subtask 3, the probe's deviations (done 2026-12-13). The author gave
+  leave the same day to go on through the phase, a commit a subtask,
+  stopping at its end or when they are needed.
+  - **A form feed at a /NOFORM terminal** (`corevms/outq.go`'s
+    `formFeed`): line feeds to the next page's top, then a CR, the
+    driver counting the rows it has sent since the page's top
+    (`cursorState.line`: every line feed, the echo's and a wrap's
+    included; a form feed sent under /FORM puts it at the top). Read
+    from xch178 with Phase 172's F01 (edt172f) and the DUMPs in edt166:
+    in every case VMS's line feeds were the page's length less the rows
+    since its top, each record's leading LF counted, which Phase 172's
+    survey, counting `a` and `b` apart, had missed. Where VMS's CR fell
+    among them follows no rule the records show, and xch178's T01 sent
+    one line feed more than govax's count gives (DEVIATIONS.md's new
+    Phase 178 entry). At a page of 0 nothing is sent, as ana163's DUMP
+    showed.
+  - **SET TERMINAL's modes** (`dclcmd/terminal.go`'s
+    `sendTerminalModes`): with /WIDTH, `CSI ? 3 h` over 80 columns and
+    `CSI ? 3 l` otherwise, then ESC > (ESC = for /APPLICATION_KEYPAD,
+    unconfirmed), unformatted, at a VT100 or later, as every SET
+    TERMINAL in the captures since Phase 166 had them; none at an LA36
+    (edt168), nor at mu151's console once /PERMANENT made it its
+    permanent LA36 (mu151's O09#2, listed: govax's console's permanent
+    set is a VT100's).
+  - **DUMP** (`dclcmd/dump.go`): the 80-column form, 16 bytes a line,
+    by default when SYS$OUTPUT is a terminal narrower than 132 columns;
+    `/WIDTH=80` or `132` (grammar and HELP DUMP); pages of 60 lines, a
+    record's lines moved whole to the next page, the form feed and the
+    heading again, as xch178's X01 and ana163's DUMP/RECORD showed.
+  - Tests: multitest's `TestXCH178Terminal` (the probe's SET
+    TERMINALs, X01's DUMP, and T01 to T03's TYPEs held to the capture,
+    and the form feeds' rows on both), corevms's `TestFormatFormFeed`,
+    console's `TestDumpWidthAndPages`. Oracles moved with it: opr150's
+    B08 and C06 and edt172f's F01 now match VMS and left their lists;
+    `TestEDT172Milestone` compares L01 with govax's form feeds (its
+    `formFeeds` work-around gone, `edt172Typed` reading a form feed's
+    line feeds back); the for81 and prot93 oracles, VMS's batch logs,
+    dump in the 132-column form; ADDUSER's transcript check passes over
+    SET TERMINAL's ESC >.
+  - USERS-GUIDE.md's DUMP, HELP DUMP, and DEVIATIONS.md (the Phase 143,
+    150, and 172 items marked resolved) updated.
+
 ## Where things stand
 
-- Next: subtask 3, the probe's deviations, then subtask 4, the manifest.
+- Next: subtask 4, the manifest.
 - Seen in the first dry run, not yet asked of VMS: at govax, `SET
   DEFAULT DUA1:[XCH178]` with no DUA1: is taken without a word, and a
   CREATE then writes the file in the host's working directory (four

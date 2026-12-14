@@ -4789,10 +4789,14 @@ with a bell, and the next `$QIO` read returns `SS$_DATAOVERUN`.
 sends, echo and writes alike, goes into one queue that a goroutine
 drains to the line, outside the driver's lock, so a slow line never
 stops the machine. Writes are formatted as they are queued: a newline
-becomes CR LF, a tab becomes spaces to the next stop, and a character
-past the width starts a new row with WRAP, unless the write has
-`IO$M_NOFORMAT` or the terminal is PASTHRU. The cursor's column is kept
-across writes and echo, so that a read's prompt knows where it starts. It
+becomes CR LF, a tab becomes spaces to the next stop, a form feed
+becomes line feeds to the top of the next page (unless the terminal has
+MECHFORM, SET TERMINAL/FORM), and a character past the width starts a new
+row with WRAP, unless the write has `IO$M_NOFORMAT` or the terminal is
+PASTHRU. The cursor's column is kept across writes and echo, so that a
+read's prompt knows where it starts, and so is its row on the page,
+counted by every line feed sent, which is how a form feed knows how many
+line feeds reach the page's end. It
 counts characters, not cursor moves: an escape sequence takes no column,
 but one that moves the cursor (`ESC [5;1H`) isn't followed. A full-screen
 program that addresses its rows therefore writes them unformatted, as

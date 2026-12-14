@@ -23,7 +23,8 @@ import (
 //
 //	 00000000 00000000 FFFF0068 67666564 8D010007 8D010002 00636261 8D010005 ....abc.........defgh........... 000000
 //
-// Each line is 32 bytes: as longwords in hexadecimal, the highest first
+// Each line is 32 bytes (16 in the 80-column form, below): as longwords
+// in hexadecimal, the highest first
 // (so each reads as a number), then the bytes as text, lowest first, a
 // "." for one that isn't printable (printable are ASCII's graphic characters
 // and the DEC Multinational set's, %XA1 to %XFE, as VMS 7.1's DUMP shows
@@ -35,12 +36,102 @@ import (
 //
 //	                                       313220 646E6120 37203A74 73726966 first: 7 and 21................. 000000
 //
+// The 80-column form (/WIDTH=80, and the default when SYS$OUTPUT is a
+// terminal narrower than 132 columns) shows 16 bytes a line, as VMS 7.1's
+// DUMP did at an 80-column terminal (testdata/xch178's X01, edt166's N01):
+//
+//	 48435820 2D205458 542E454D 45505954 TYPEME.TXT - XCH 000000
+//
+// A dump is laid out in pages of 60 lines, each starting with the form
+// feed and the two heading lines, the time the same on each. A record's
+// or block's lines (a blank line, its line, a blank line, and its bytes)
+// that don't fit in what is left of a page start the next one, as VMS
+// 7.1's did at a terminal of 24 lines and of 0 (xch178's X01, 58 lines
+// on the first page; testdata/ana163's DUMP/RECORD, 60 and 58). A record
+// too long for a page of its own goes on over the next ones (govax's
+// choice: no probe dumped one).
+//
 // A file on the host has no blocks or records to show, and a device
 // isn't dumped (unconfirmed against VMS: the default range, every block
 // up to the end-of-file block, and the blank line between blocks).
 
-// dumpLineBytes is how many bytes each line shows.
-const dumpLineBytes = 32
+// dumpWideBytes and dumpNarrowBytes are how many bytes each line shows in
+// the 132-column and the 80-column forms.
+const (
+	dumpWideBytes   = 32
+	dumpNarrowBytes = 16
+)
+
+// dumpPageLines is how many lines a page of a dump holds, its two heading
+// lines among them (the form feed's line not counted).
+const dumpPageLines = 60
+
+// DumpOptions are DUMP's qualifiers.
+type DumpOptions struct {
+	// Records is /RECORD: the file's records, not its blocks.
+	Records bool
+
+	// Span is /BLOCKS's or /RECORD's range.
+	Span DumpRange
+
+	// Output, when not nil, is /OUTPUT's file: the dump goes there, its
+	// name by default the file's with the type .DMP (the DCL Dictionary),
+	// "" for /OUTPUT with no file.
+	Output *string
+
+	// Width is /WIDTH, 80 or 132, 0 when not given: then 80 when
+	// SYS$OUTPUT is a terminal narrower than 132 columns, else 132.
+	Width int
+}
+
+// dumpPager writes a dump's lines in pages (this file's opening
+// comment): bytes is how many bytes a line shows, heading the two heading
+// lines, and lines how many lines the page holds so far.
+type dumpPager struct {
+	c       *Context
+	bytes   int
+	heading string
+	lines   int
+}
+
+// page starts a new page: the form feed, then the heading.
+func (p *dumpPager) page() {
+	p.c.Printf("\f\n%s", p.heading)
+	p.lines = 2
+}
+
+// fit starts a new page if n more lines won't fit on this one, unless it
+// holds only its heading.
+func (p *dumpPager) fit(n int) {
+	if p.lines > 2 && p.lines+n > dumpPageLines {
+		p.page()
+	}
+}
+
+// line writes one line, on a new page if this one is full.
+func (p *dumpPager) line(text string) {
+	if p.lines >= dumpPageLines {
+		p.page()
+	}
+
+	p.c.Printf("%s\n", text)
+	p.lines++
+}
+
+// item writes a record's or block's lines: a blank line, its title, a
+// blank line, and data's bytes.
+func (p *dumpPager) item(title string, data []byte) {
+	rows := (len(data) + p.bytes - 1) / p.bytes
+	p.fit(3 + rows)
+
+	p.line("")
+	p.line(title)
+	p.line("")
+
+	for off := 0; off < len(data); off += p.bytes {
+		p.line(dumpLine(data[off:min(off+p.bytes, len(data))], off, p.bytes))
+	}
+}
 
 // DumpRange is /BLOCK's or /RECORD's (START=n, END=n, COUNT=n): the
 // first block or record to show (from 1), and the last, 0 for the end.
@@ -111,12 +202,9 @@ func dumpOpenFailure(fe *rms.DCLFileError) error {
 // testdata/msg157, O19), its own message, not the shared one.
 const dumpOpenOut = 0x00CD8112
 
-// Dump shows the file spec names, a block at a time, or a record at a
-// time with records, over the range span (see this file's opening
-// comment). output, when not nil, is /OUTPUT's file: the dump goes there,
-// its name by default the file's with the type .DMP (the DCL Dictionary),
-// "" for /OUTPUT with no file.
-func (c *Context) Dump(spec string, records bool, span DumpRange, output *string) error {
+// Dump shows the file spec names, as opts say (see this file's opening
+// comment).
+func (c *Context) Dump(spec string, opts DumpOptions) error {
 	// A long command gives the machine up now and then (context.go).
 	defer c.yielding()()
 
@@ -157,13 +245,17 @@ func (c *Context) Dump(spec string, records bool, span DumpRange, output *string
 	// /OUTPUT's file is made once the file to dump is open; one that
 	// can't be is DUMP-E-OPENOUT (testdata/msg157, O19). The dump is
 	// written to it at the end.
-	if output != nil {
+	if opts.Width != 0 && opts.Width != 80 && opts.Width != 132 {
+		return vmserrors.NewSegment(vmserrors.CLI_IVVALU, strconv.Itoa(opts.Width))
+	}
+
+	if opts.Output != nil {
 		var dump strings.Builder
 
 		saved := c.Out
 		c.Out = &dump
 
-		err := c.dumpFile(file, records, span)
+		err := c.dumpFile(file, opts, 132)
 
 		c.Out = saved
 
@@ -171,25 +263,52 @@ func (c *Context) Dump(spec string, records bool, span DumpRange, output *string
 			return err
 		}
 
-		return c.writeDump(*output, file.Name, dump.String())
+		return c.writeDump(*opts.Output, file.Name, dump.String())
 	}
 
-	return c.dumpFile(file, records, span)
+	return c.dumpFile(file, opts, c.dumpOutputWidth())
+}
+
+// dumpOutputWidth is the width DUMP's output goes to by default: 80 when
+// SYS$OUTPUT is a terminal narrower than 132 columns, otherwise 132 (a
+// file, a batch job's log; testdata/dcl50's logs show the 132-column
+// form).
+func (c *Context) dumpOutputWidth() int {
+	if c.RTL == nil {
+		return 132
+	}
+
+	if s, st := c.RTL.TerminalSettings("SYS$OUTPUT"); st == 0 && s.Width < 132 {
+		return 80
+	}
+
+	return 132
 }
 
 // dumpFile writes file's dump: its heading, then its blocks or records
-// in span.
-func (c *Context) dumpFile(file *rms.DumpFile, records bool, span DumpRange) error {
+// in opts' span, in the form for opts' width, or for width when opts
+// gives none.
+func (c *Context) dumpFile(file *rms.DumpFile, opts DumpOptions, width int) error {
 	now, _ := corevms.FormatTime(c.now(), false)
 
-	c.Printf("\f\nDump of file %s on %s\n", file.Name, now)
-	c.Printf("File ID %s   End of file block %d / Allocated %d\n", file.FID, file.EndBlock, file.Allocated)
-
-	if records {
-		return c.dumpRecords(file, span)
+	if opts.Width != 0 {
+		width = opts.Width
 	}
 
-	return c.dumpBlocks(file, span)
+	p := &dumpPager{c: c, bytes: dumpWideBytes}
+	if width < 132 {
+		p.bytes = dumpNarrowBytes
+	}
+
+	p.heading = fmt.Sprintf("Dump of file %s on %s\nFile ID %s   End of file block %d / Allocated %d\n",
+		file.Name, now, file.FID, file.EndBlock, file.Allocated)
+	p.page()
+
+	if opts.Records {
+		return c.dumpRecords(file, opts.Span, p)
+	}
+
+	return c.dumpBlocks(file, opts.Span, p)
 }
 
 // writeDump writes text, a dump of the file dumped, to /OUTPUT's file,
@@ -258,7 +377,7 @@ func (c *Context) now() uint64 {
 
 // dumpBlocks shows the file's virtual blocks in span, up to its
 // end-of-file block when span has no end, each after a blank line.
-func (c *Context) dumpBlocks(file *rms.DumpFile, span DumpRange) error {
+func (c *Context) dumpBlocks(file *rms.DumpFile, span DumpRange, p *dumpPager) error {
 	last := span.End
 	if last == 0 {
 		last = file.EndBlock
@@ -272,15 +391,14 @@ func (c *Context) dumpBlocks(file *rms.DumpFile, span DumpRange) error {
 			return vmserrors.Wrap(vmserrors.CLI_BADFILESPEC, err, file.Name)
 		}
 
-		c.Printf("\nVirtual block number %d (%08X), %d (%04X) bytes\n\n", vbn, vbn, len(block), len(block))
-		c.dumpBytes(block)
+		p.item(fmt.Sprintf("Virtual block number %d (%08X), %d (%04X) bytes", vbn, vbn, len(block), len(block)), block)
 	}
 
 	return nil
 }
 
 // dumpRecords shows the file's records in span, each after a blank line.
-func (c *Context) dumpRecords(file *rms.DumpFile, span DumpRange) error {
+func (c *Context) dumpRecords(file *rms.DumpFile, span DumpRange, p *dumpPager) error {
 	records, err := file.Records()
 	if err != nil {
 		return vmserrors.Wrap(vmserrors.CLI_BADFILESPEC, err, file.Name)
@@ -299,24 +417,16 @@ func (c *Context) dumpRecords(file *rms.DumpFile, span DumpRange) error {
 			bytesWord = "byte" // VMS 7.1's (testdata/idx88's round 3, C83C)
 		}
 
-		c.Printf("\nRecord number %d (%08X), %d (%04X) %s, RFA(%04X,%04X,%04X)\n\n",
-			n, n, len(rec.Data), len(rec.Data), bytesWord, rec.VBN&0xFFFF, rec.VBN>>16, rec.Offset)
-		c.dumpBytes(rec.Data)
+		p.item(fmt.Sprintf("Record number %d (%08X), %d (%04X) %s, RFA(%04X,%04X,%04X)",
+			n, n, len(rec.Data), len(rec.Data), bytesWord, rec.VBN&0xFFFF, rec.VBN>>16, rec.Offset), rec.Data)
 	}
 
 	return nil
 }
 
-// dumpBytes shows data, dumpLineBytes to a line (see this file's opening
-// comment).
-func (c *Context) dumpBytes(data []byte) {
-	for off := 0; off < len(data); off += dumpLineBytes {
-		c.Printf("%s\n", dumpLine(data[off:min(off+dumpLineBytes, len(data))], off))
-	}
-}
-
-// dumpLine is one line of a dump: line's bytes, at offset off.
-func dumpLine(line []byte, off int) string {
+// dumpLine is one line of a dump showing perLine bytes: line's bytes, at
+// offset off.
+func dumpLine(line []byte, off, perLine int) string {
 	var hex strings.Builder
 
 	for start := (len(line) - 1) / 4 * 4; start >= 0; start -= 4 {
@@ -327,7 +437,7 @@ func dumpLine(line []byte, off int) string {
 		}
 	}
 
-	text := make([]byte, dumpLineBytes)
+	text := make([]byte, perLine)
 	for i := range text {
 		text[i] = '.'
 
@@ -336,7 +446,7 @@ func dumpLine(line []byte, off int) string {
 		}
 	}
 
-	return fmt.Sprintf("%*s %s %06X", dumpLineBytes/4*9, hex.String(), text, off)
+	return fmt.Sprintf("%*s %s %06X", perLine/4*9, hex.String(), text, off)
 }
 
 // dumpPrintable says whether DUMP shows a byte as itself: an ASCII graphic
