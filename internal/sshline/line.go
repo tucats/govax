@@ -33,6 +33,11 @@ type Line struct {
 	// without one is a script's: its LF ends a line, as the driver's CR does.
 	pty bool
 
+	// pushing is held while keys go to the driver, so the keys SetKeys
+	// hands over (those that came before it) reach the driver before any
+	// the pump delivers afterwards.
+	pushing sync.Mutex
+
 	mu       sync.Mutex
 	columns  int
 	rows     int
@@ -170,6 +175,7 @@ func (l *Line) wakeUp() {
 // SetKeys gives the line its Terminal's key and hang-up handlers, with
 // the keys that came before, and the hang-up if the connection has gone.
 func (l *Line) SetKeys(keys func([]byte), hangUp func()) {
+	l.pushing.Lock()
 	l.mu.Lock()
 	l.keys, l.hangUp = keys, hangUp
 	held, ended := l.held, l.ended
@@ -179,6 +185,8 @@ func (l *Line) SetKeys(keys func([]byte), hangUp func()) {
 	if len(held) > 0 && keys != nil {
 		keys(held)
 	}
+
+	l.pushing.Unlock()
 
 	if ended && hangUp != nil {
 		hangUp()
@@ -207,6 +215,7 @@ func (l *Line) deliver(keys []byte) {
 		}
 	}
 
+	l.pushing.Lock()
 	l.mu.Lock()
 
 	push := l.keys
@@ -219,6 +228,8 @@ func (l *Line) deliver(keys []byte) {
 	if push != nil {
 		push(keys)
 	}
+
+	l.pushing.Unlock()
 
 	l.wakeUp()
 }

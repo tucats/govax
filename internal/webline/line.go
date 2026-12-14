@@ -39,6 +39,11 @@ type Line struct {
 	ws      *websocket.Conn
 	conn    net.Conn
 
+	// pushing is held while keys go to the driver, so the keys SetKeys
+	// hands over (those that came before it) reach the driver before any
+	// the pump delivers afterwards.
+	pushing sync.Mutex
+
 	mu       sync.Mutex
 	username string
 	columns  int
@@ -187,6 +192,7 @@ func (l *Line) wakeUp() {
 // the keys that came before (those typed ahead of the login), and the
 // hang-up if the connection has gone.
 func (l *Line) SetKeys(keys func([]byte), hangUp func()) {
+	l.pushing.Lock()
 	l.mu.Lock()
 	l.keys, l.hangUp = keys, hangUp
 	held, ended := l.held, l.ended
@@ -196,6 +202,8 @@ func (l *Line) SetKeys(keys func([]byte), hangUp func()) {
 	if len(held) > 0 && keys != nil {
 		keys(held)
 	}
+
+	l.pushing.Unlock()
 
 	if ended && hangUp != nil {
 		hangUp()
@@ -266,6 +274,7 @@ func (l *Line) signal() {
 // deliver gives keys to the driver, or holds them until it has a keys
 // function (for the dialog's ReadKeys, and as type-ahead). The pump's.
 func (l *Line) deliver(keys []byte) {
+	l.pushing.Lock()
 	l.mu.Lock()
 
 	push := l.keys
@@ -281,6 +290,7 @@ func (l *Line) deliver(keys []byte) {
 		l.signal()
 	}
 
+	l.pushing.Unlock()
 	l.wakeUp()
 }
 

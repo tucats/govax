@@ -725,7 +725,8 @@ under test.
    through vtscreen, SHOW TERMINAL naming `TTW0:` with the client's
    size, a resize seen by SHOW TERMINAL, Ctrl/Y, LOGOUT closing with
    1000 and the `loggedout` state, a second client on `TTW1:`, and a
-   dropped connection deleting its process. Under `-race`.
+   dropped connection deleting its process. Under `-race`. (done
+   2026-12-14)
 7. **Documents.** `internal/websocket`'s and `internal/webline`'s
    doc.go, CLAUDE.md's map, PLAN.md's index and summary, DEVIATIONS.md
    for what is unconfirmed (TTW and its numbering, maxusers' one
@@ -959,3 +960,21 @@ installed before Phase 182.
   NOTYET, `refused`, and close 1008, refused an evil origin (403),
   logged both, and shut down on SIGTERM; the three refusals read as
   above.
+- Subtask 6, the end-to-end test (`internal/webline/system_test.go`):
+  a multitest system in system mode, alice and bob, two TTW units, and
+  webline's server with a test's dialog (the username to the first
+  Return, no password: Phase 180's dialog is to come), as cmd/govax
+  sets them up; clients are `internal/websocket`'s. `TestWebLogin`:
+  SHOW TIME typed ahead of the login runs; vtscreen, at the window's
+  100 by 30, shows the cursor after DCL's prompt; F$GETJPI gives
+  `ALICE TTW0: INTERACTIVE`, F$GETDVI the window's 100 by 30; a resize
+  to 132 by 40 reaches TTW0; Ctrl/Y interrupts a WAIT; LOGOUT's report,
+  then `loggedout` and close 1000. `TestWebTwoUsersAndDrop`: bob on
+  TTW1, his WebSocket closed mid-WAIT, his session deleted, alice's
+  going on. `TestWebLoginRefused`: an account that doesn't exist,
+  `refused`, close 1008, no session. Under `-race`, repeated. The
+  trace of a test's own mistake showed a window in the hand-over of
+  type-ahead, in sshline's line as in webline's: `SetKeys` made the
+  driver's function visible before giving it the held keys, so keys
+  the pump delivered in between could reach the driver first. Each
+  line now holds `pushing` while keys go to the driver.
