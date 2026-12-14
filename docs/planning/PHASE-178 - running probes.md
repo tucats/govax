@@ -2,8 +2,9 @@
 
 **Status:** planned 2026-12-13 (subtask 1, this doc), from Phase 176's
 Part D outline ("Phase 178 — running probes"). Part B's decisions are
-recommendations; the four marked **(to confirm)** are put to the author
-before subtask 2 starts.
+recommendations; the author confirmed the four that most shape the
+phase, Decisions 1, 3, 6, and 7, as recommended the same day (marked
+confirmed).
 "Where things stand", after the progress log, is the follow-up list.
 
 Phase 176 made the script language, and Phase 177 the connections a
@@ -191,7 +192,7 @@ them); several terminals in one script (Phase 177's candidate).
 
 ## Part B — decisions
 
-**1. A probe is a directory with a `NAME.probe` file (to confirm).**
+**1. A probe is a directory with a `NAME.probe` file (confirmed).**
 The file is in the script language, one block, as a connection is:
 
 ```text
@@ -241,7 +242,7 @@ need no changes for a probe: they begin with `LOGIN SYSTEM`, already
 done, and find their files in the default directory.
 
 **3. Exchanges: `EXCHANGE CONTAINER "DUA1:"` or `EXCHANGE TYPED` in the
-connection (to confirm).**
+connection (confirmed).**
 
 - **CONTAINER "device"**: govax builds an RD53-sized volume (or `BLOCKS
   n`), labelled `PROBES`, with each probe's files in `[NAME]`, in the
@@ -277,7 +278,7 @@ asks every account's password (Phase 177's `askPasswords`, the accounts
 of all the lists), and only then connects. A probe that fails to load
 stops the run before anything starts.
 
-**6. Records as cases (to confirm).** termscript gains `ReadRecord(path)`,
+**6. Records as cases (confirmed).** termscript gains `ReadRecord(path)`,
 giving a ttprobe `.raw` log or a capture as a `Record`: its cases in
 order, each with its id, title, and pieces (the bytes after each SEND,
 or after each statement that types keys), the last run of a case kept.
@@ -290,7 +291,7 @@ TIMEOUT, WAITOR to WAIT … ELSE, WAITRE and SENDF to WAIT MATCH and
 `<$1>`, SLEEP), and tt143's test uses it. The ttprobe probes aren't
 converted (A.8).
 
-**7. The milestone is exit175 (to confirm).** Its 37 cases (236 lines of
+**7. The milestone is exit175 (confirmed).** Its 37 cases (236 lines of
 ttprobe script) rewritten in the script language from ttconvert's
 output, `genscript.py` replaced by `FOR` where it generated, with
 `exit175.probe` (EX175.EXE and its map come back, so CONTAINER). The
@@ -364,7 +365,30 @@ KEYS`.
   container code, and the author's simh configuration; Part B's nine
   decisions, four marked to confirm; Part C's twelve subtasks.
 
+- The author confirmed Decisions 1 (`NAME.probe`), 3 (the two
+  exchanges and the built-ins' choices), 6 (`ReadRecord`, ttconvert, the
+  old probes left as they are), and 7 (exit175 the milestone, msg157 with
+  FOR) as recommended.
+
+- Subtask 2, the probe, prepared (2026-12-13; the run on the VAX
+  pending): `testdata/xch178`, its script in the script language (ten
+  cases: S00, X01, C50, C20, C10, L01, T01 to T03, M01, and a CLEANUP),
+  `ref.txt` and `typeme.txt` (the bytes typed and typed back),
+  `exchange.cmd` and `copyout.cmd`, and its README, which has the
+  author make `vax-xch.conf` (`attach rq1 %1` before the boot) and an
+  `xch178.connection` running it with the volume's path, then one step
+  by hand (simh with no argument). CREATE_TYPED and TYPE_BETWEEN are
+  procedures of the script; the key delay of a C case is a procedure's
+  parameter in SET KEYDELAY.
+  - A dry run at govax first, as Phase 176's A.6, 6 advises: the script's
+    one mistake was govax's MOUNT of a host container (device and host
+    file, no label), under IF TARGET GOVAX. Then every case's waits met;
+    C50, C20, and C10 the same as REF.TXT by DIFFERENCES, and by `cmp`
+    once copied out; L300.TXT one record of 300; TYPE's output between
+    the markers, tabs and the form feed sent as they are at govax.
+
 ## Where things stand
 
-- Next: the author's answers on Decisions 1, 3, 6, and 7; then subtask
-  2, the probe, which needs the author's simh.
+- Next, needing the author: subtask 2's run on the simh VAX, by the
+  README's steps (`vax-xch.conf`, `xch178.connection`, the run, the copy
+  out, simh with no argument by hand).

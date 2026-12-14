@@ -1,0 +1,134 @@
+! xch178.script - Phase 178's probe (docs/planning/PHASE-178 - running
+! probes.md, A.7): what a probe's file exchanges rest on. Run it by the
+! connection README.md describes, which attaches the exchange volume
+! (exchange.cmd) as DUA1: when simh boots:
+!
+!     govax script --connection xch178 \
+!         --output testdata/xch178/vax/xch178.capture testdata/xch178/xch178.script
+!
+! X01 mounts the volume /SYSTEM; C50, C20, and C10 type REF.TXT into
+! CREATE at 50, 20, and 10 ms a key and compare it with the copy sent;
+! L01 types a line of 300 characters; T01 to T03 TYPE a file of known
+! bytes under three terminal settings; M01 logs in as TESTER and back as
+! SYSTEM with the volume mounted, then dismounts it. Each case is
+! independent of the ones before it but X01, which the rest need.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 132 24
+SET TIMEOUT 30
+SET FAILURE CONTINUE
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+IF TARGET VMS
+    WATCH "sim> " STOP
+END IF
+
+! CREATE_TYPED types ref.txt into CREATE at a key delay, ends it with
+! Ctrl/Z, and compares the file with REF.TXT, which exchange.cmd sent.
+! CREATE has no prompt to wait for, so SYNC QUIET.
+! Example: CREATE_TYPED 50 C50.TXT
+PROCEDURE CREATE_TYPED delay name
+    SET KEYDELAY <$delay>
+    TYPE "CREATE <$name>"
+    SYNC QUIET 1
+    TYPE FILE "ref.txt"
+    SYNC QUIET 2
+    KEY CTRL/Z
+    SET KEYDELAY 50
+    SYNC "<NUL>$ " TIMEOUT 60
+    DCL "DIFFERENCES <$name> REF.TXT"
+    DCL "WRITE SYS$OUTPUT F$FILE_ATTRIBUTES(""<$name>"",""LRL""), "" "", F$FILE_ATTRIBUTES(""<$name>"",""EOF"")"
+END PROCEDURE
+
+! TYPE_BETWEEN types TYPEME.TXT between two marker lines, as a typed
+! exchange's RECEIVE FILE would.
+! Example: TYPE_BETWEEN
+PROCEDURE TYPE_BETWEEN
+    DCL "SHOW TERMINAL"
+    DCL "WRITE SYS$OUTPUT ""XCH178-BEGIN"""
+    DCL "TYPE TYPEME.TXT"
+    DCL "WRITE SYS$OUTPUT ""XCH178-END"""
+END PROCEDURE
+
+CASE S00 "the starting point"
+    DCL "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+    DCL "SHOW DEVICE D"
+END CASE
+
+CASE X01 "the exchange volume, attached at boot, mounted /SYSTEM"
+    DCL "SHOW DEVICE DUA1:/FULL"
+    IF TARGET VMS
+        DCL "MOUNT/SYSTEM DUA1: XCH178"
+    END IF
+    IF TARGET GOVAX
+        DCL "MOUNT/SYSTEM DUA1: ""testdata/disks/xch178-exchange.dsk"""
+    END IF
+    DCL "SET DEFAULT DUA1:[XCH178]"
+    DCL "DIRECTORY/SIZE=ALL/OWNER/PROTECTION"
+    DCL "DUMP/RECORD TYPEME.TXT"
+END CASE
+
+CASE C50 "REF.TXT typed into CREATE at 50 ms a key"
+    DCL "SET TERMINAL/WIDTH=132"
+    CREATE_TYPED 50 C50.TXT
+END CASE
+
+CASE C20 "REF.TXT typed into CREATE at 20 ms a key"
+    DCL "SET TERMINAL/WIDTH=132"
+    CREATE_TYPED 20 C20.TXT
+END CASE
+
+CASE C10 "REF.TXT typed into CREATE at 10 ms a key"
+    DCL "SET TERMINAL/WIDTH=132"
+    CREATE_TYPED 10 C10.TXT
+END CASE
+
+CASE L01 "a line of 300 characters typed into CREATE"
+    DCL "SET TERMINAL/WIDTH=80"
+    TYPE "CREATE L300.TXT"
+    SYNC QUIET 1
+    SEND "........10........20........30........40........50........60........70........80........90.......100.......110.......120.......130.......140.......150.......160.......170.......180.......190.......200.......210.......220.......230.......240.......250.......260.......270.......280.......290.......300<CR>"
+    SYNC QUIET 2
+    KEY CTRL/Z
+    SYNC "<NUL>$ " TIMEOUT 60
+    DCL "WRITE SYS$OUTPUT F$FILE_ATTRIBUTES(""L300.TXT"",""LRL""), "" "", F$FILE_ATTRIBUTES(""L300.TXT"",""EOF"")"
+    DCL "TYPE L300.TXT"
+END CASE
+
+CASE T01 "TYPE at the probes' usual settings"
+    DCL "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+    TYPE_BETWEEN
+END CASE
+
+CASE T02 "TYPE with /TAB/NOWRAP/FORM and a width of 255"
+    DCL "SET TERMINAL/TAB/NOWRAP/FORM/WIDTH=255"
+    TYPE_BETWEEN
+END CASE
+
+CASE T03 "TYPE with /NOTAB/WRAP/NOFORM and a width of 80"
+    DCL "SET TERMINAL/NOTAB/WRAP/NOFORM/WIDTH=80"
+    TYPE_BETWEEN
+    DCL "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+END CASE
+
+CASE M01 "MOUNT/SYSTEM across a LOGIN as another account"
+    IF TARGET VMS
+        LOGIN TESTER
+        DCL "SHOW DEVICE DUA1:"
+        DCL "DIRECTORY DUA1:[XCH178]"
+        LOGIN SYSTEM
+    END IF
+    DCL "SHOW DEVICE DUA1:"
+    DCL "DISMOUNT DUA1:"
+    DCL "SHOW DEVICE DUA1:"
+END CASE
+
+CLEANUP
+    LOGIN SYSTEM
+    DCL "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+    DCL "SET DEFAULT SYS$LOGIN"
+END CLEANUP
