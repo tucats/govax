@@ -330,7 +330,7 @@ KEYS`.
    `/WIDTH`; tests held to `vax/xch178.capture`.
 4. **The manifest**: `NAME.probe` parsed (`termscript/probe.go`),
    loaded with its scripts and connection, `govax probe --check` and
-   `--expand`; tests.
+   `--expand`; tests (done 2026-12-13).
 5. **The container exchange**: the connection's `EXCHANGE` line,
    `<$EXCHANGE>`, the container built and emptied over `rms`,
    `probe.inc`, probe in and out, MOUNT/SYSTEM, TRANSPORT GOVAX, and
@@ -458,10 +458,43 @@ KEYS`.
     SET TERMINAL's ESC >.
   - USERS-GUIDE.md's DUMP, HELP DUMP, and DEVIATIONS.md (the Phase 143,
     150, and 172 items marked resolved) updated.
+- **Subtask 4, the manifest (done).**
+  - `termscript/probe.go`: `ParseProbe` reads a probe file's one PROBE
+    block (Decision 1): SCRIPT, SEND "host" [AS "NAME.TYPE"] [BINARY],
+    FETCH "NAME.TYPE" AS "host" [BINARY], CAPTURE, ACCOUNT, each
+    mistake a `SyntaxError` at its line. Choices made there: a name at
+    VMS is NAME.TYPE alone (no device, directory, or version; each part
+    up to 39 characters), in capitals; a SEND's name is the host file's
+    unless AS gives one, and two SENDs of one name are refused; a
+    wildcard FETCH (`*`, `%`) needs a host path ending in "/"; the
+    PROBE's name must be its directory's, when the file is named with
+    one. `NeedsContainer` says whether a BINARY line asks for a
+    container (subtask 5 refuses a typed exchange then).
+  - `LoadProbe` loads the file, then each script by `ParseWith` with
+    the run's options (connection, console, columns), the scripts read
+    from the probe's directory by `LoadOptions.ReadFile`; a script that
+    can't be read is an error at its SCRIPT line (line 1 for the
+    default NAME.script). The connection, loaded with each script, is
+    the first's.
+  - `govax probe` (`cmd/govax/probe.go`, the grammar's new subcommand):
+    a directory's one `*.probe` or the file named; several probes, each
+    loaded before any runs; the connection as `govax script` finds it
+    (`--connection`, `vax.script.connection`, `manual`). `--check` shows
+    each script's warnings and `GOVAX-I-PROBECHECKED` (scripts,
+    statements, warnings); `--expand` the CONNECT, each script's
+    statements labelled with its file's name (`demo.script:1.2`), and
+    the DISCONNECT. A mistake in the probe file is the new
+    `GOVAX-F-PROBESYNTAX`, one in a script `SCRIPTSYNTAX`. A run
+    without `--check` is refused until subtask 7. Probe in and out
+    (Decision 2) join the expansion with subtask 5.
+  - Tests: termscript's `TestParseProbe`, `TestParseProbeDefaults`,
+    `TestParseProbeErrors`, `TestLoadProbe`, `TestLoadProbeErrors`;
+    cmd/govax's `TestProbeCheck`, `TestProbeFind`,
+    `TestProbeCheckErrors`.
 
 ## Where things stand
 
-- Next: subtask 4, the manifest.
+- Next: subtask 5, the container exchange.
 - Seen in the first dry run, not yet asked of VMS: at govax, `SET
   DEFAULT DUA1:[XCH178]` with no DUA1: is taken without a word, and a
   CREATE then writes the file in the host's working directory (four

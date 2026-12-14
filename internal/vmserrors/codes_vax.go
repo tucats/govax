@@ -215,6 +215,11 @@ const (
 	// connections.md, Decisions 5 and 8).
 	vaxScriptPwd
 	vaxScriptReq
+
+	// govax probe (docs/planning/PHASE-178 - running probes.md,
+	// Decision 9).
+	vaxProbeSyntax
+	vaxProbeChecked
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -508,6 +513,14 @@ const (
 	// -GOVAX-I-REASON line.
 	GOVAX_SCRIPTREQ = GOVAXFacility<<FacilityPosition | vaxScriptReq<<MessagePosition | StatusSevere
 
+	// govax probe (docs/planning/PHASE-178 - running probes.md, Decision
+	// 9): GOVAX_PROBESYNTAX is a mistake in a NAME.probe file, which
+	// stops the run before anything starts, its reason on a
+	// -GOVAX-I-REASON line (one in a probe's script is SCRIPTSYNTAX);
+	// GOVAX_PROBECHECKED the end of `govax probe --check`.
+	GOVAX_PROBESYNTAX  = GOVAXFacility<<FacilityPosition | vaxProbeSyntax<<MessagePosition | StatusSevere
+	GOVAX_PROBECHECKED = GOVAXFacility<<FacilityPosition | vaxProbeChecked<<MessagePosition | StatusInfo
+
 	// A profile's root directory (docs/planning/PHASE-173 - profile
 	// roots.md): GOVAX_ROOT is a root govax has just made; GOVAX_ROOTFAIL
 	// one it couldn't make, which stops it; GOVAX_ROOTMOVED a file moved
@@ -671,6 +684,8 @@ func init() {
 	DefineMessage(GOVAX_SCRIPTSEL, GOVAXFacility, "SCRIPTSEL", "cases can't be chosen from script !S")
 	DefineMessage(GOVAX_SCRIPTPWD, GOVAXFacility, "SCRIPTPWD", "script !S can't be run without its passwords")
 	DefineMessage(GOVAX_SCRIPTREQ, GOVAXFacility, "SCRIPTREQ", "script !S's requirement at line !UL can't be met")
+	DefineMessage(GOVAX_PROBESYNTAX, GOVAXFacility, "PROBESYNTAX", "syntax error in probe !S at line !UL")
+	DefineMessage(GOVAX_PROBECHECKED, GOVAXFacility, "PROBECHECKED", "probe !S checked, !S, !S, !S")
 	DefineMessage(GOVAX_ROOT, GOVAXFacility, "ROOT", "host root directory is !S")
 	DefineMessage(GOVAX_ROOTFAIL, GOVAXFacility, "ROOTFAIL", "host root directory !S can't be made")
 	DefineMessage(GOVAX_ROOTMOVED, GOVAXFacility, "ROOTMOVED", "moved !S from !S")

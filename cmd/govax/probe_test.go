@@ -1,0 +1,175 @@
+package main
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// The tests of `govax probe --check` (docs/planning/PHASE-178 - running
+// probes.md, subtask 4).
+
+// probeConnection is a connection file for the tests: a host program,
+// with a CONNECT and a DISCONNECT of a statement each.
+const probeConnection = `CONNECTION lab
+    TRANSPORT COMMAND "playvax"
+    CONNECT
+        WAIT "Username: "
+    END CONNECT
+    DISCONNECT
+        TYPE "LOGOUT"
+    END DISCONNECT
+END CONNECTION
+`
+
+// writeProbe makes a probe directory named name in a temporary directory,
+// with the files given (name to text), and returns its path.
+func writeProbe(t *testing.T, name string, files map[string]string) string {
+	t.Helper()
+
+	dir := filepath.Join(t.TempDir(), name)
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	for file, text := range files {
+		if err := os.WriteFile(filepath.Join(dir, file), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	return dir
+}
+
+// withProbeCheck gives one test --check (and --expand when asked), with
+// the test connection, and returns scriptMessages' buffer.
+func withProbeCheck(t *testing.T, expand bool) *bytes.Buffer {
+	t.Helper()
+
+	conn := filepath.Join(t.TempDir(), "lab.connection")
+	if err := os.WriteFile(conn, []byte(probeConnection), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	saved, savedMessages := probeOptions, scriptMessages
+
+	probeOptions.connection, probeOptions.check, probeOptions.expand = conn, true, expand
+
+	var messages bytes.Buffer
+
+	scriptMessages = &messages
+
+	t.Cleanup(func() { probeOptions, scriptMessages = saved, savedMessages })
+
+	return &messages
+}
+
+// TestProbeCheck: a probe's scripts with the connection's statements
+// around them, each script's labelled with its file's name, and
+// PROBECHECKED counting them.
+func TestProbeCheck(t *testing.T) {
+	withProbeCheck(t, true)
+
+	dir := writeProbe(t, "demo", map[string]string{
+		"demo.probe":   "PROBE demo\n    SCRIPT \"demo.script\"\n    SCRIPT \"more.script\"\n    SEND \"demo.com\"\nEND PROBE\n",
+		"demo.script":  "TYPE \"SHOW TIME\"\n",
+		"more.script":  "! more\nTYPE \"SHOW DEFAULT\"\n",
+		"demo.com":     "$ EXIT\n",
+		"unrelated.md": "",
+	})
+
+	var buf bytes.Buffer
+	if err := runProbes([]string{dir}, &buf); err != nil {
+		t.Fatal(err)
+	}
+
+	got := buf.String()
+	for _, want := range []string{
+		"lab.connection:4  WAIT \"Username: \"\n",
+		"demo.script:1     TYPE \"SHOW TIME\"\n",
+		"more.script:2     TYPE \"SHOW DEFAULT\"\n",
+		"lab.connection:7  TYPE \"LOGOUT\"\n",
+		"%GOVAX-I-PROBECHECKED, probe " + filepath.Join(dir, "demo.probe") + " checked, 2 scripts, 4 statements, 0 warnings\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("no %q in\n%s", want, got)
+		}
+	}
+
+	if strings.Index(got, "Username") > strings.Index(got, "SHOW TIME") || strings.Index(got, "SHOW DEFAULT") > strings.Index(got, "LOGOUT") {
+		t.Errorf("the statements out of order:\n%s", got)
+	}
+}
+
+// TestProbeFind: a probe named by its file, a directory with none or two,
+// and a name that isn't there.
+func TestProbeFind(t *testing.T) {
+	messages := withProbeCheck(t, false)
+
+	two := writeProbe(t, "two", map[string]string{
+		"a.probe":    "PROBE two\nEND PROBE\n",
+		"b.probe":    "PROBE two\nEND PROBE\n",
+		"two.script": "TYPE \"X\"\n",
+	})
+
+	var buf bytes.Buffer
+	if err := runProbes([]string{filepath.Join(two, "a.probe")}, &buf); err != nil {
+		t.Fatalf("the file named: %v", err)
+	}
+
+	cases := []struct {
+		param, want string
+	}{
+		{two, "more than one probe file (a.probe, b.probe)"},
+		{t.TempDir(), "has no probe file, NAME.probe"},
+		{filepath.Join(two, "gone"), "isn't there"},
+	}
+
+	for _, c := range cases {
+		messages.Reset()
+
+		if err := runProbes([]string{c.param}, &buf); err == nil || !strings.Contains(messages.String(), c.want) {
+			t.Errorf("%s: %v, messages %q, want %q", c.param, err, messages.String(), c.want)
+		}
+	}
+}
+
+// TestProbeCheckErrors: PROBESYNTAX for the probe file, SCRIPTSYNTAX for
+// a script, each stopping the check with nothing written; and a run,
+// which isn't there yet, refused after the probes load.
+func TestProbeCheckErrors(t *testing.T) {
+	messages := withProbeCheck(t, false)
+
+	good := writeProbe(t, "good", map[string]string{"good.probe": "PROBE good\nEND PROBE\n", "good.script": "TYPE \"X\"\n"})
+	badProbe := writeProbe(t, "bad", map[string]string{"bad.probe": "PROBE bad\n  RUN \"X\"\nEND PROBE\n"})
+	badScript := writeProbe(t, "worse", map[string]string{"worse.probe": "PROBE worse\nEND PROBE\n", "worse.script": "FROB\n"})
+
+	cases := []struct {
+		params []string
+		want   string
+	}{
+		{[]string{good, badProbe}, "%GOVAX-F-PROBESYNTAX, syntax error in probe " + filepath.Join(badProbe, "bad.probe") + " at line 2"},
+		{[]string{badScript}, "%GOVAX-F-SCRIPTSYNTAX, syntax error in script " + filepath.Join(badScript, "worse.script") + " at line 1"},
+	}
+
+	for _, c := range cases {
+		messages.Reset()
+
+		var buf bytes.Buffer
+		if err := runProbes(c.params, &buf); err == nil || !strings.Contains(messages.String(), c.want) || buf.Len() != 0 {
+			t.Errorf("%q: %v, messages %q, output %q, want %q", c.params, err, messages.String(), buf.String(), c.want)
+		}
+	}
+
+	probeOptions.check = false
+	if err := runProbes([]string{good}, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "--check") {
+		t.Errorf("a run: %v", err)
+	}
+
+	probeOptions.expand = true
+	if err := runProbes([]string{good}, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "--expand is for --check") {
+		t.Errorf("--expand alone: %v", err)
+	}
+}

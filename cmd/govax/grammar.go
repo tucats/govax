@@ -401,6 +401,15 @@ var grammar = []cli.Option{
 		Value:                hostScriptGrammar,
 	},
 	{
+		LongName:             "probe",
+		Description:          "Run a probe, a directory with a NAME.probe file and its scripts and files, through a connection to VMS",
+		OptionType:           cli.Subcommand,
+		Action:               probeCmd,
+		ParametersExpected:   -99,
+		ParameterDescription: "directory...",
+		Value:                probeGrammar,
+	},
+	{
 		LongName:             "run",
 		Description:          "Run a VAX/VMS executable",
 		OptionType:           cli.Subcommand,
