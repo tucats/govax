@@ -334,6 +334,42 @@
 // stopped the run twice (Options.Abort: the first stop cancels the run's
 // context, and CLEANUP and DISCONNECT still run under Abort).
 //
+// Probes (probe.go, proberun.go, receive.go, docs/planning/PHASE-178 -
+// running probes.md) are a script's run with files moved to VMS and
+// back. A probe is a directory with NAME.probe, one PROBE block (its
+// SCRIPTs, SENDs, FETCHes, CAPTURE, and ACCOUNT); LoadProbe loads it
+// with its scripts and the run's connection, refusing a probe whose
+// files the connection's EXCHANGE can't carry (none, or a BINARY file
+// through a typed one). The probe's own steps are four lists of
+// statements, expanded from calls of the library's probe.inc as the
+// LOGIN dialogs are, labelled with the probe file's name and numbered
+// on from one another: mount (EXCHANGE_MOUNT), in (PROBE_DIRECTORY, or
+// TYPED_DIRECTORY and a TYPED_SEND for each file, which types it by
+// TYPE FILE into CREATE), out (PROBE_DONE, or a RECEIVE FILE for each
+// fetch and TYPED_DONE), and dismount (EXCHANGE_DISMOUNT). RECEIVE FILE
+// (receive.go) types a file at VMS between marker lines, the terminal
+// set so the driver leaves its records whole, and writes what came
+// between them to a host file; like TYPE PASSWORD it stands only in the
+// library and a probe's steps. ProbeRun runs one or several probes in
+// one session: CONNECT, each probe's mount, in, scripts, out, and
+// dismount (a run with Shared mounts before the first and dismounts
+// after the last), then DISCONNECT, out and dismount running however
+// the scripts ended; Begin is called before each probe, for its own
+// capture and Result. The container itself, built before the run and
+// emptied after the transport has ended, is internal/exchange's, which
+// cmd/govax and multitest call.
+//
+// Records (record.go): ReadRecord and ParseRecord give a probe's record,
+// a capture or a log of the retired ttprobe.py driver (its "#### CASE"
+// and "#### SEND" marker lines), as a Record: its cases in order, each
+// with the bytes after each statement or SEND that typed keys, a case
+// run twice its last run. Oracles compare VMS's record with govax's
+// through it. ConvertTTProbe (ttconvert.go, tools/ttconvert) turns a
+// ttprobe script into the script language: each CASE a CASE block, SEND
+// a TYPE, KEY, or SEND, WAIT a WAIT, WAITRE a WAIT MATCH, WAITOR a WAIT
+// FIRST, with ttprobe's pace kept (SET KEYDELAY 50 and a SLEEP after
+// each send).
+//
 // To add a line a CONNECTION may hold, add a case to readConnection's
 // switch and to connectionWords, a field to Connection, and a line to
 // TestConnectionErrors.

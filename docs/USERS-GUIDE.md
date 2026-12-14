@@ -12063,6 +12063,9 @@ To run the probe at VMS on the simh VAX:
 govax script --command "vax vax.ini" --output vms.out probe.script
 ```
 
+A probe that needs files at VMS, and brings files back, is a directory
+run by `govax probe` (14.12).
+
 govax's source tree has a larger worked example in `testdata/edt172`:
 `milestone.script` is an EDT session in keypad and line mode, some 260
 statements of keys and pictures, written this way and run at both.
@@ -12353,7 +12356,7 @@ NE (`IF "<$confirm>" NE ""`), or tests the target (`IF TARGET GOVAX`,
 `IF TARGET VMS`). All three are carried out when loading, so their
 values are literals, parameters, and FOR variables. There is no
 arithmetic, no WHILE, and no IF while running beyond WAIT FIRST and ELSE;
-a test that needs them is a Go test using the same engine (14.12).
+a test that needs them is a Go test using the same engine (14.13).
 
 #### Names and values
 
@@ -12565,7 +12568,7 @@ can see what was there instead.
 
 At govax's console a script can make the same capture, byte for byte,
 on every run, which is what lets a capture be a test's expected output
-(14.12). The rule is that nothing the script notes may race the output:
+(14.13). The rule is that nothing the script notes may race the output:
 
 - **Begin with a SYNC** (or a WAIT INPUT), so that the boot's output is
   all in before the first statement is noted.
@@ -12785,7 +12788,171 @@ up. An interrupt, a termination, or a hang-up signal to `govax script`
 is a stop in the same way (a second within a second of the first is
 taken as the same one delivered twice).
 
-### 14.12 Scripts as tests
+### 14.12 Probes: `govax probe`
+
+A probe at VMS usually needs files there (a command procedure, a
+program's source, data) and brings files back (an image, a listing, a
+file the program wrote). `govax probe` does both around the scripts. A
+*probe* is a directory: its scripts, the files they work on, and
+`NAME.probe`, which says what to send, what to run, and what to bring
+back. It names no host, simulator, or password; those are the
+connection's (14.11).
+
+`testdata/exit175` in govax's source tree is one. `exit175.probe`:
+
+```text
+! exit175.probe: Phase 175's exit probe (README.md), what VMS's DEC C
+! run-time library does with exit's status. ...
+PROBE exit175
+    SCRIPT "exit175.script"
+    SEND "exit175.com"
+    SEND "ex175.mar"
+    FETCH "EX175.EXE" AS "vax/ex175.exe" BINARY
+    FETCH "EX175.MAP" AS "vax/ex175.map"
+    CAPTURE "vax/exit175.capture"
+    ACCOUNT SYSTEM
+END PROBE
+```
+
+| Line | Meaning |
+| ---- | ------- |
+| `PROBE name` ... `END PROBE` | The probe; its name is its directory's |
+| `SCRIPT "file"` | A script to run; any number, run in order in one session. `NAME.script` if none |
+| `SEND "file" [AS "NAME"] [BINARY]` | A host file sent to VMS, into the probe's directory there, named as the host file is unless AS names it. BINARY sends its bytes as they are; otherwise it is text, a record a line |
+| `FETCH "NAME" AS "file" [BINARY]` | A file brought back from the probe's directory at VMS. A wildcard (`*.LIS`) brings back every match into the host directory AS names (`"vax/"`), each named in lower case |
+| `CAPTURE "file"` | The capture; `vax/NAME.capture` if none |
+| `ACCOUNT name` | The account the files are put in place and taken away as; SYSTEM if none |
+
+Host paths are from the probe's directory. The scripts need nothing
+special: they log in as usual (the probe's account is logged in
+already, so a `LOGIN SYSTEM` does nothing), and their default directory
+is the probe's, where the files sent are.
+
+#### The run
+
+```sh
+govax probe --connection simh testdata/exit175
+```
+
+govax loads the probe, its scripts, and the connection, asks for the
+passwords the run needs (once each), and only then starts. Around the
+scripts it runs steps of its own, labelled with the probe file's name
+in the capture, which call procedures in the library's `probe.inc`:
+
+1. the connection's CONNECT;
+2. *mount*: `LOGIN account`, then `EXCHANGE_MOUNT`, which mounts the
+   exchange volume (below) `/SYSTEM`;
+3. *probe in*: `LOGIN account`, then `PROBE_DIRECTORY`, which defines
+   the system logical name `PROBE_DIR` for the probe's directory on
+   that volume and makes it the default;
+4. the scripts, each with its CLEANUP;
+5. *probe out*: `LOGIN account` (if a script logged in as another),
+   then `PROBE_DONE`, which sets the default back to SYS$LOGIN and
+   deassigns `PROBE_DIR`;
+6. *dismount*: `EXCHANGE_DISMOUNT`;
+7. the connection's DISCONNECT;
+8. after the connection has ended, the files fetched copied off the
+   volume.
+
+Probe out, dismount, and DISCONNECT run however the scripts ended, so
+what a failed probe made still comes back. `--check` loads it all
+without running anything, and `--expand` with it shows every statement,
+the probe's own steps among them:
+
+```text
+$ govax probe --check --expand --connection simh testdata/exit175
+...
+exit175.probe:4          PROBE_DIRECTORY "DUA1:[EXIT175]"
+exit175.probe:4.1        TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[EXIT175]"
+...
+%GOVAX-I-PROBECHECKED, probe testdata/exit175/exit175.probe checked, 1 script, 539 statements, 0 warnings
+```
+
+At the end:
+
+```text
+%GOVAX-I-PROBEFETCHED, probe testdata/exit175/exit175.probe fetched 2 files
+%GOVAX-I-PROBEEND, probe testdata/exit175/exit175.probe ended, 0 failures
+-GOVAX-I-SCRIPTCASES, 36 cases: 36 passed
+```
+
+A capture is written over by the probe's next run.
+
+#### The exchange
+
+How the files travel is the connection's `EXCHANGE` line (14.11):
+
+- **`EXCHANGE CONTAINER "DUA1:"`**: govax builds a volume, labelled
+  `PROBES`, with the files sent in `[NAME]`, in the `exchange`
+  directory of your profile's root (`exchange/NAME.dsk`). The
+  connection attaches it, its host path being `<$EXCHANGE>`: the
+  built-in `simh` connection gives it to simh, whose configuration
+  file attaches it before the boot (`attach rq1 %1`), and `manual`
+  names it in its prompt for you to attach. VMS sees it as the device
+  named. Once the run has ended (simh stopped, so the volume is closed),
+  govax copies the fetched files off it and deletes it; if a file can't
+  be fetched, the volume is kept, and a message names it. Only a
+  container carries BINARY files.
+- **`EXCHANGE TYPED`**: the files are typed into CREATE at the terminal,
+  in a directory `[.NAME]` under SYS$LOGIN, and the files fetched are
+  typed back by TYPE, between marker lines; any terminal will do, a
+  telnet session say, but text files only. A wide line is typed with
+  the terminal set wide enough, and the terminal's settings are put
+  back afterwards.
+
+A connection without an EXCHANGE line can't run a probe that sends or
+fetches files:
+
+```text
+%GOVAX-F-PROBESYNTAX, syntax error in probe testdata/exit175/exit175.probe at line 8
+-GOVAX-I-REASON, the probe sends or fetches files, and the connection simh has no exchange (an EXCHANGE line) to move them
+```
+
+A connection of your own written before you ran probes needs one: for
+simh, the `EXCHANGE` line, and `<$EXCHANGE>` given to simh in TRANSPORT
+COMMAND for its configuration file's `%1`. Start simh itself there, not
+by a shell script that runs it.
+
+#### Options, and several probes
+
+| Option | What it does |
+| ------ | ------------ |
+| `--connection NAME` | The connection, as `govax script`'s (14.11): with none, the one the configuration key `vax.script.connection` names, or `manual` |
+| `--case LIST`, `--from ID` | Run only these cases of the probe's scripts; the probe's own steps always run |
+| `--check`, `--expand` | Load and check without running, and show every statement |
+| `--keep-connected` | Run every probe named in one session: one CONNECT, one exchange volume holding every probe's directory (`exchange/probes.dsk`), one DISCONNECT |
+
+`govax probe DIR1 DIR2 ...` runs several probes, each in a session of
+its own unless `--keep-connected`, every password asked first. A
+`--connection govax` (TRANSPORT GOVAX) runs them at govax, booted once.
+A probe that fails doesn't stop the run; at its end:
+
+```text
+%GOVAX-I-PROBESRUN, 2 probes run: 1 passed, 1 failed
+```
+
+| Message | When |
+| ------- | ---- |
+| `%GOVAX-F-PROBESYNTAX, syntax error in probe F at line N` | A mistake in the probe file, or something its connection can't do; nothing runs |
+| `%GOVAX-I-PROBECHECKED, probe F checked, ...` | `--check`'s summary |
+| `%GOVAX-I-PROBEFETCHED, probe F fetched N files` | The files brought back |
+| `%GOVAX-E-PROBEFETCH, probe F's files can't all be fetched; the exchange volume V is kept` | A fetch failed (its reason follows); the probe counts as failed |
+| `%GOVAX-I-PROBEEND, probe F ended, N failures` | A probe's end, its cases counted after it |
+| `%GOVAX-F-PROBESEL, cases can't be chosen from probe F` | `--case` or `--from` names no case of its scripts |
+| `%GOVAX-I-PROBESRUN, N probes run: P passed, F failed` | The end of a run of several |
+| `%GOVAX-F-PROBEPWD, probe F can't be run without its passwords` | As SCRIPTPWD (14.11); nothing runs |
+
+#### Records of earlier probes
+
+Before `govax probe`, govax's probes were typed at simh by a Python
+driver, `testdata/tt143/ttprobe.py`, now retired. Its logs (`.raw`
+files) stay where they are, and the oracles still read them; a capture
+and such a log are read alike, as their cases, by the Go function
+`termscript.ReadRecord`. `go run ./tools/ttconvert FILE` turns one of
+its scripts into the script language, a start for a probe of the new
+kind.
+
+### 14.13 Scripts as tests
 
 In govax's source tree, `testdata/scripts` holds scripts with the
 captures they should make (`NAME.script` and `NAME.capture`); the

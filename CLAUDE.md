@@ -426,7 +426,21 @@ this is the map.
   `library/vms.inc`'s LOGIN_DIALOG and LOGOUT_DIALOG, whose TYPE PASSWORD
   types from `Options.Passwords`; REQUIRES and CLEANUP are `ends.go`
   (`RequirementError`, govax's `SCRIPTREQ`; `SCRIPTPWD` when the operator
-  gives no password).
+  gives no password). Probes (Phase 178): `probe.go` loads a
+  `NAME.probe` (its SCRIPTs, SENDs, FETCHes, CAPTURE, ACCOUNT) with its
+  scripts and connection, the probe's own steps four lists from
+  `library/probe.inc` (mount, in, out, dismount); `proberun.go` runs
+  one or several in a session (`ProbeRun`); `receive.go` is RECEIVE
+  FILE, a typed exchange's fetch. `record.go`'s `ReadRecord` gives a
+  capture or a ttprobe `.raw` log as its cases, which the oracles
+  compare; `ttconvert.go` (`tools/ttconvert`) turns a ttprobe script
+  into the language. `govax probe` is `cmd/govax/probe.go` and
+  `proberun.go`; multitest's `RunProbe` runs a probe at govax for an
+  oracle (`TestExit175Oracle`, `testdata/exit175`, the model).
+- `internal/exchange` — a probe run's container exchange (Phase 178): an
+  ODS-2 volume in a host file, each probe's files in `[NAME]`, built
+  before the run (`Build`) and emptied after it (`Collect`) through
+  `rms`.
 - `internal/credential` — the passwords a script's run logs in with (Phase 177,
   Decision 5): a `Store` sealing each with AES-GCM under a random key made
   when the run starts, `Use` opening one into a buffer cleared afterwards,

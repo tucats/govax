@@ -860,8 +860,9 @@
    Terminal scripts
 
        vax.script.connection         The connection that "govax script
-                                     FILE" reaches VMS by when
-                                     --connection names none: a name,
+                                     FILE" and "govax probe DIR" reach
+                                     VMS by when --connection names
+                                     none: a name,
                                      looked for as NAME.connection in
                                      the connections directory of the
                                      root directory and then in the

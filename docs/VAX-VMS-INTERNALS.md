@@ -163,7 +163,7 @@ further than this document does.
    - [12.1 By subject](#121-by-subject)
    - [12.2 The tests that hold it to the VAX and to VMS](#122-the-tests-that-hold-it-to-the-vax-and-to-vms)
    - [12.3 Watching it run](#123-watching-it-run)
-   - [12.4 Asking VMS: probes and their drivers](#124-asking-vms-probes-and-their-drivers)
+   - [12.4 Asking VMS: probes](#124-asking-vms-probes)
 
 ## 1. A VAX and VMS in brief
 
@@ -7935,66 +7935,65 @@ watch one:
   and most files name the tests that exercise them, and `go test -run`
   with `-v` runs one alone.
 
-### 12.4 Asking VMS: probes and their drivers
+### 12.4 Asking VMS: probes
 
 When neither a manual nor an earlier run settles how VMS behaves, a
 *probe* asks it: cases run on a real VMS (OpenVMS V7.1 on the simh VAX),
 VMS's output kept in the repository, and an oracle test (12.2) that runs
 the same cases on govax and compares. A probe is a directory under
-`testdata/`, named for its subject (`testdata/run174`, `testdata/edt170`),
-holding:
+`testdata/`, named for its subject (`testdata/exit175`,
+`testdata/run174`), holding:
 
-- a `README.md`: what the probe asks, how it was run, what the run changes
-  on the VAX, and which test replays it;
+- `NAME.probe`, which says what the probe sends to VMS, which scripts it
+  runs there, and what it brings back;
+- its scripts, govax's terminal scripts (`termscript`, the user's
+  manual's chapter 14, "Terminal scripts"), with VMS's capture of them
+  under `vax/`, and the files brought back beside it;
 - the programs it runs, in MACRO-32 (the VAX has MACRO and LINK but no
   compilers), and a DCL procedure that builds them there;
-- `exchange.cmd`, a govax console script that writes those files to a
-  container volume in `testdata/disks/` (local only, never committed),
-  which simh attaches as a disk; and `copyout.cmd`, which brings the
-  results back once simh has stopped;
-- the script of the cases, and VMS's output under `vax/`.
+- a `README.md`: what the probe asks, how it was run, what the run
+  changes on the VAX, what VMS answered, and which test replays it.
 
-Two programs type a probe's cases at the VAX's console and record what
-VMS sends back: `testdata/tt143/ttprobe.py`, a Python driver, and
-`govax script --command`, govax's own terminal scripts (`termscript`, the
-user's manual's chapter 14, "Terminal scripts") run against simh on a
-pseudo-terminal. Either runs simh as its child, between it and the
-terminal window, and either hands the keyboard to the person running the
-probe so they can boot, attach the exchange volume, and log in. They
-differ in what happens around the cases:
+`govax probe DIR` runs one through a *connection*, a file of the same
+language that says how to reach a VMS and leave it: start simh, boot,
+and shut down (`simh.connection`, copied and changed for a developer's
+machine), telnet to a VAX, or hand the keyboard to the person running
+it (`manual`). The connection also says how files travel. Through a
+container exchange govax builds an ODS-2 volume with the files sent, in
+a directory named for the probe, through `internal/rms` and
+`internal/exchange`; the connection attaches it (simh's configuration
+file, given its host path), the probe mounts it and makes its directory
+the default, and once simh has stopped govax copies the fetched files
+off the volume and deletes it. Through a typed exchange the files are
+typed into CREATE and back by TYPE, over any terminal. The run is one
+flat list of statements, the connection's CONNECT, the probe's own
+steps (the mount, the directory, the scripts, and their undoing),
+and DISCONNECT, which `govax probe --check --expand` prints before
+anything runs. Passwords are asked once, at the start, and held
+encrypted in memory only (`internal/credential`).
 
-| | `ttprobe.py` | `govax script --command` |
-| --- | --- | --- |
-| The script | `CASE`, `SEND`, `WAIT`, `WAITRE` with `SENDF`, `WAITOR`, `SLEEP`; keys in Python's string escapes; usually written by a `genscript.py` | termscript's statements: `TYPE`, `KEY` by name, `WAIT` for text, a match, the screen, or quiet, `EXPECT`, `SCREEN`, `NOTE` (a case is a `NOTE "CASE ..."`), `INTERACT`; keys in the readable notation |
-| What it records | every byte, between `#### CASE` and `#### SEND` lines (a `.raw` log) | a capture in the tagged notation, which reads and diffs well; `DecodeCapture` gives back the exact bytes; screens as pictures |
-| Before the cases | passes keys through until Ctrl/\ | an `INTERACT` statement |
-| A wait that isn't met | the script stops at that case and the keyboard is the person's, with VMS still running; they put things right, and Ctrl/\ goes on with the next case; `--start id` begins at a case | `SET FAILURE STOP` (the default) ends the script; `SET FAILURE CONTINUE` notes the failure and goes on |
-| At the end | passes keys through; the driver ends when simh does | hangs simh up (SIGHUP, then SIGKILL), unless the script ends with an `INTERACT` for leaving VMS |
-| What a `WAIT` looks past | the last match | the last match or the last keys typed, whichever is later |
-| On govax | the oracle test types the cases itself and splits the `.raw` log at its markers | the same script runs on govax (`govax --script`, or multitest's `RunScript` and `Drive`), and `CompareCapture` compares the two captures case by case |
-| The screen | none | a VT100's (`vtscreen`), for `WAIT SCREEN`, `EXPECT SCREEN`, and pictures |
-| Needs | `python3` | govax, on macOS or Linux |
+A probe's script runs at govax as it does at VMS, since `SYNC` means
+"this step is over" at both: at govax, when DCL reads the terminal; at
+VMS, when DCL's prompt arrives. An oracle can therefore run the very
+probe at govax, through govax's built-in `govax` connection
+(multitest's `RunProbe`), and compare the two captures case by case
+(`termscript.ReadRecord` gives either as its cases and, in each, what
+came back after each command typed). `testdata/exit175`'s oracle,
+`TestExit175Oracle`, is the model: it runs the probe at govax twice,
+once as it stands and once with VMS's own image of its program sent in
+its place, and compares each case's output with VMS's.
 
-Which to use:
+A wait that VMS doesn't meet is a finding, not a disaster: with `SET
+FAILURE CONTINUE` the case is marked failed and the script goes on, a
+`RECOVER` block puts VMS back in a known state, and when no one wrote
+one, the keyboard goes to the person running the probe, who puts things
+right and presses Ctrl/\ to go on. Whatever happens, the probe's own
+steps put the volume away and the connection shuts VMS down, so simh
+is never killed with a disk mounted.
 
-- **govax's** for anything full-screen or with escape sequences (the EDT
-  probes), for keys a VT100 sends (the keypad, the arrows), and whenever
-  the oracle can run the same script on govax: the comparison is then a
-  few lines of test rather than a parser of its own, and the captures can
-  be read in a review. It is the better default for a new probe.
-- **ttprobe.py** for a long line-mode probe with an exchange volume
-  mounted, where a case may hang or VMS may even crash (`testdata/run174`'s
-  first run bug-checked VMS 7.1): the person is left at the keyboard
-  with VMS still up, to put it right, go on, or dismount and shut down,
-  where `govax script` would either end the run, killing simh with the
-  volume mounted, or carry on past a case that went wrong. Also when the
-  probe's answers are mostly files it writes on the exchange volume, and
-  for re-running a probe already written for it.
-
-A govax script run against simh should end with an `INTERACT` for leaving
-VMS (DISMOUNT, LOGOUT, a shutdown), so that the hang-up at the end finds
-simh at its `sim>` prompt. With `SET FAILURE CONTINUE` and one script per
-group of cases, a failure costs only the rest of that group. What
-govax's scripts don't have yet is ttprobe's way out of a failed wait: a
-statement that hands the keyboard over at a failure and goes on after
-Ctrl/\, and a way to begin at a named case.
+Older probes were typed by a Python driver, `testdata/tt143/ttprobe.py`,
+now retired. Their records, `.raw` logs with `#### CASE` and `#### SEND`
+marker lines, stay where they are, and `ReadRecord` reads them as it
+reads a capture, so their oracles go on as before; their READMEs keep
+how they were run. `tools/ttconvert` turns such a script into the
+script language.

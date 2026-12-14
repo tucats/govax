@@ -353,7 +353,7 @@ KEYS`.
    the author (done 2026-12-14).
 11. **Documentation**: USERS-GUIDE.md's chapter 14 (a section on probes,
     and the EXCHANGE line in 14.11), VAX-VMS-INTERNALS.md's 12.4,
-    termscript's doc.go, CLAUDE.md's map, PLAN.md.
+    termscript's doc.go, CLAUDE.md's map, PLAN.md (done 2026-12-14).
 12. **The author's hands-on check**: a probe of their own through their
     connection, `--keep-connected` over two probes, a probe that fails
     with its files still brought back.
@@ -844,9 +844,34 @@ KEYS`.
     step by hand but the password, through `manual`, and replayed at
     govax by its oracle. ttprobe.py is retired.
 
+- **Subtask 11, the documentation (done).**
+  - USERS-GUIDE.md: a new 14.12, "Probes: `govax probe`" (the probe
+    directory and its file, a table of its lines, the run's steps and
+    what `--expand` shows of them, the two exchanges and the message
+    for a connection with none, what an older connection of one's own
+    needs, the options and several probes, the messages, and the
+    records of earlier probes with `tools/ttconvert`); "Scripts as
+    tests" becomes 14.13, its two references renumbered; 14.4 points
+    to 14.12. The EXCHANGE line was in 14.11's table already (subtask
+    5).
+  - VAX-VMS-INTERNALS.md's 12.4, "Asking VMS: probes", rewritten for
+    one driver (a probe's directory, `govax probe` and connections, the
+    exchanges, the oracle running the very probe at govax, failures,
+    ttprobe.py retired and its records read alike), its contents entry
+    with it.
+  - termscript's doc.go: probes (the four lists, RECEIVE FILE,
+    ProbeRun, internal/exchange) and records (ReadRecord,
+    ConvertTTProbe). CLAUDE.md's map: termscript's entry, and
+    `internal/exchange`. PLAN.md: Phase 178's row (its outline row,
+    a duplicate, removed).
+  - `HELP CONFIGURATION KEYS`' `vax.script.connection` says `govax
+    probe` reads it too (it does: `cmd/govax/connection.go`), the help
+    library regenerated; USERS-GUIDE.md's options table says so.
+
 ## Where things stand
 
-- Next: subtask 11, the documentation.
+- Next: subtask 12, the author's hands-on check (a stop for the
+  author).
 - A capture is written over by the next run of its probe, as the
   `manual` run did the simh run's. Whether `govax probe` should keep
   the last one (a version number, or `--output`) is a question for the
