@@ -175,7 +175,7 @@ icon is a CSP violation, so the page names an icon file of its own.
    handlers, a lost connection failing every pending call. Tests
    against a fake CDP server (a `websocket.Upgrade` on a loopback
    listener): replies out of order, errors, events between replies, a
-   timeout, the connection lost mid-call.
+   timeout, the connection lost mid-call. (done 2026-12-14)
 3. **The browser interface and Chrome's driver.** `Browser`: `Open`,
    `Key` (termscript's names, `keys.go`), `Type`, `Paste`, `Resize`,
    `Evaluate`, `Screenshot`, `Errors`, `Close`. `chrome.go`: finding
@@ -212,7 +212,7 @@ icon is a CSP violation, so the page names an icon file of its own.
 
 ## Where things stand
 
-Subtask 1 done; subtasks 2 to 8 to go.
+Subtasks 1 and 2 done; 3 to 8 to go.
 
 ## Progress log
 
@@ -225,3 +225,11 @@ Subtask 1 done; subtasks 2 to 8 to go.
   WebDriver's endpoints chosen; the harness `internal/browsertest` in
   the module, the look command `tools/look`; the key table's first
   draft; subtasks 2 to 8 rewritten.
+- Subtask 2, CDP: `internal/browsertest`'s `CDP` (`DialCDP`, `NewCDP`,
+  `Call`, `On`, `Done`, `Close`), one WebSocket for the browser's and
+  every page's messages, a page's by its session id; answers matched
+  by id, refusals as `*CDPError`, a timeout per call
+  (`DefaultCallTimeout`, 30 seconds), and a lost connection failing
+  every waiting call with `ErrCDPClosed`. Event handlers run on the
+  reading goroutine, so they may not call `Call`. Seven tests against
+  a fake DevTools server.
