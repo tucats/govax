@@ -145,7 +145,7 @@ DEVIATIONS.md's entry (subtask 9) lists them once for both.
 2. **The parser** (`parser.js`), with node tests of its states
    through a recording handler, and the Go test that runs the node
    tests (`TestVT100Core`, moved here from subtask 7 so that every
-   subtask's tests run in `go test` from the start).
+   subtask's tests run in `go test` from the start) (done 2026-12-14).
 3. **The screen and the terminal**: `screen.js`'s grid, cursor,
    writing and autowrap, the control characters, moving, scrolling and
    the region, erasing; `terminal.js` dispatching the sequences that
@@ -180,7 +180,7 @@ DEVIATIONS.md's entry (subtask 9) lists them once for both.
 
 ## Where things stand
 
-Subtask 1 done; subtask 2 next.
+Subtasks 1 and 2 done; subtask 3 next.
 
 ## Progress log
 
@@ -194,3 +194,19 @@ Subtask 1 done; subtask 2 next.
   files for the dispatch, and `picture.js` for the picture; vtscreen to
   gain `State()` for the cross-check; the Go test runner moved to
   subtask 2; subtasks 2 to 9 rewritten.
+- Subtask 2, the parser: `static/vt100/parser.js`, a `Parser` over a
+  handler (`print`, `control`, `esc`, `csi`, `vt52`, `vt52Position`,
+  and `vt52Mode`, which the parser asks after ESC). It keeps vtscreen's
+  rules: controls act inside a sequence; ESC restarts; CAN and SUB
+  abandon a sequence and go to the handler; an escape sequence's
+  intermediates are passed whole (the terminal ignores two or more);
+  parameters default to 0 and are capped at 16383; a marker other than
+  first, a colon, or an intermediate makes a control sequence ignored;
+  the C1 bytes CSI, IND, NEL, HTS, RI act as their ESC forms (and CSI
+  starts a control sequence even in VT52 mode, as vtscreen's does),
+  other C1 bytes are dropped; a byte above 0x9F ends a control sequence
+  as its final. `jstest/parser.test.js`: 22 tests through a recording
+  handler. `internal/webline/vt100_test.go`'s `TestVT100Core` runs
+  `node --test` over `jstest/*.test.js` (node from `GOVAX_NODE` or
+  `PATH`, version 22 or later, skipped otherwise; checked both ways,
+  and that a failing node test fails it).
