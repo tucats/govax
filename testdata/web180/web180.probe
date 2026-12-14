@@ -1,0 +1,10 @@
+! web180.probe: Phase 180's probe (README.md), VMS 7.1's login dialog at
+! a terminal: what the web terminal's dialog is held to. It sends and
+! fetches no files; the capture is the record.
+!
+!     govax probe --connection simh testdata/web180
+PROBE web180
+    SCRIPT "web180.script"
+    CAPTURE "vax/web180.capture"
+    ACCOUNT SYSTEM
+END PROBE

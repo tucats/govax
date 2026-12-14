@@ -1,0 +1,293 @@
+! web180.script - Phase 180's probe (README.md): VMS 7.1's login dialog
+! at a terminal, for the web terminal's dialog (internal/logindialog).
+! "govax probe --connection simh testdata/web180" runs it, logged in as
+! SYSTEM at first.
+!
+! The simh VAX's VMS has no license, so it allows logins only at the
+! console, OPA0:. Every dialog case is at OPA0:, a hardwired terminal,
+! where VMS gives no LGI_RETRY_LIM retries (the Guide to System
+! Security, 5.7.6: those are a dialup line's), so a failure ends the
+! dialog and Return starts the next.
+!
+! Break-in detection: wrong passwords for an account that exists count
+! against the terminal and the username, and past LGI_BRK_LIM (5) the
+! username is refused at that terminal for a while; usernames that
+! don't exist never start an evasion (the guide, 5.7.9). So the
+! throwaway account W180 is given a wrong password only once (D03),
+! and every other failure is NOBODY180's, which has no account. SYSTEM
+! is always allowed at the console, and isn't used in a failure.
+!
+! W180's password is made up for the probe; the account is removed in
+! CLEANUP. Before the cases, REPLY/DISABLE keeps OPCOM's messages (the
+! security alarms that AUTHORIZE and failed logins raise) off the
+! console, so that they don't fall in the dialogs; CLEANUP enables it
+! again.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 80 24
+SET TIMEOUT 60
+SET KEYDELAY 50
+LOGIN SYSTEM
+
+! W_LOGIN answers Username: (already asked) and Password: as W180, and
+! waits for DCL's prompt.
+PROCEDURE W_LOGIN
+    TYPE "W180"
+    WAIT "Password: "
+    TYPE "W180Q4XJ9P"
+    WAIT "<NUL>$ " TIMEOUT 60
+END PROCEDURE
+
+! W_LOGOUT logs W180 out, and waits for the console to go quiet.
+PROCEDURE W_LOGOUT
+    TYPE "LOGOUT"
+    WAIT "logged out at"
+    SYNC QUIET 3
+END PROCEDURE
+
+! TO_IDLE brings the console back to no dialog and no one logged in,
+! from wherever a case left it: a Return (from no dialog it starts one;
+! at Username: it is an empty answer; at Password: a failure), then a
+! login as W180 and its logout.
+PROCEDURE TO_IDLE
+    SYNC QUIET 3
+    SEND "<CR>"
+    WAIT FIRST TIMEOUT 15
+        WHEN "Username: "
+        WHEN "authorization failure"
+            SYNC QUIET 3
+            SEND "<CR>"
+            WAIT "Username: " TIMEOUT 15
+        WHEN "<NUL>$ "
+            W_LOGOUT
+            SEND "<CR>"
+            WAIT "Username: " TIMEOUT 15
+    END WAIT
+    W_LOGIN
+    W_LOGOUT
+END PROCEDURE
+
+RECOVER
+    TO_IDLE
+END RECOVER
+
+CLEANUP
+    TO_IDLE
+    LOGIN SYSTEM
+    DCL "SHOW INTRUSION"
+    DCL "MCR AUTHORIZE REMOVE W180"
+    DCL "SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]W180.DIR"
+    DCL "DELETE SYS$SYSDEVICE:[000000]W180.DIR;*"
+    DCL "REPLY/ENABLE"
+END CLEANUP
+
+CASE S00 "the starting point: the LGI parameters, the announcement, W180 made"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+    DCL "REPLY/DISABLE"
+    DCL "MCR SYSGEN SHOW/LGI"
+    DCL "SHOW LOGICAL SYS$ANNOUNCE"
+    DCL "SHOW LOGICAL SYS$WELCOME"
+    DCL "SHOW TERMINAL"
+    DCL "SHOW INTRUSION"
+    DCL "CREATE/DIRECTORY SYS$SYSDEVICE:[W180]/OWNER=[180,1]"
+    DCL "MCR AUTHORIZE ADD W180/UIC=[180,1]/PASSWORD=W180Q4XJ9P"
+    DCL "MCR AUTHORIZE MODIFY W180/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[W180]"
+    DCL "MCR AUTHORIZE MODIFY W180/NOPWDEXPIRED/PWDLIFETIME=NONE"
+    LOGOUT
+    SYNC QUIET 3
+END CASE
+
+! Return at a terminal with no dialog starts one; an empty Username: is
+! asked again; then a whole login, and the terminal's settings after it.
+CASE D01 "Return, an empty Username twice, a good login"
+    SEND "<CR>"
+    WAIT "Username: "
+    SEND "<CR>"
+    WAIT "Username: "
+    SEND "<CR>"
+    WAIT "Username: "
+    W_LOGIN
+    DCL "SHOW TERMINAL"
+    DCL "WRITE SYS$OUTPUT F$GETJPI("""",""USERNAME""), F$GETJPI("""",""TERMINAL"")"
+    W_LOGOUT
+END CASE
+
+! Editing the username: DEL, Ctrl/U, Ctrl/R, each with a pause so the
+! capture shows its echo alone; then lowercase with blanks around it.
+CASE D02 "DEL, Ctrl/U, Ctrl/R, lowercase and blanks at Username"
+    SEND "<CR>"
+    WAIT "Username: "
+    SEND "JUNK"
+    SYNC QUIET 1
+    SEND "<^U>"
+    SYNC QUIET 1
+    SEND "W18X"
+    SYNC QUIET 1
+    SEND "<DEL>"
+    SYNC QUIET 1
+    SEND "<^R>"
+    SYNC QUIET 1
+    SEND "0<CR>"
+    WAIT "Password: "
+    TYPE "W180Q4XJ9P"
+    WAIT "<NUL>$ "
+    W_LOGOUT
+    SEND "<CR>"
+    WAIT "Username: "
+    SEND "  w180  <CR>"
+    WAIT FIRST TIMEOUT 15
+        WHEN "Password: "
+            TYPE "W180Q4XJ9P"
+            WAIT FIRST TIMEOUT 60
+                WHEN "<NUL>$ "
+                    W_LOGOUT
+                WHEN "authorization failure"
+                    SYNC QUIET 5
+            END WAIT
+        WHEN "Username: "
+            SYNC QUIET 3
+    END WAIT
+END CASE
+
+! A wrong password for an account that exists (W180's one failure), and
+! what the terminal does after it: wait to see whether Username: comes
+! by itself before typing Return.
+CASE D03 "a wrong password, and what follows it"
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "W180"
+    WAIT "Password: "
+    TYPE "WRONGPW180"
+    WAIT "authorization failure"
+    WAIT QUIET 10
+    SEND "<CR>"
+    WAIT "Username: "
+    W_LOGIN
+    W_LOGOUT
+END CASE
+
+! A username with no account, three times in a row: the same failure?
+! Anything different the third time?
+CASE D04 "a username with no account, three times"
+    REPEAT 3
+        SEND "<CR>"
+        WAIT "Username: "
+        TYPE "NOBODY180"
+        WAIT "Password: "
+        TYPE "ANYTHING1"
+        WAIT "authorization failure"
+        WAIT QUIET 5
+    END REPEAT
+END CASE
+
+! A username longer than 12 characters: does the echo stop, and is it
+! refused before or after Password:?
+CASE D05 "a username of 26 characters"
+    SEND "<CR>"
+    WAIT "Username: "
+    SEND "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    SYNC QUIET 2
+    SEND "<CR>"
+    WAIT FIRST TIMEOUT 15
+        WHEN "Password: "
+            TYPE "ANYTHING1"
+            WAIT "authorization failure"
+        WHEN "Username: "
+    END WAIT
+    WAIT QUIET 5
+END CASE
+
+! A qualifier after the username, one LOGIN doesn't have.
+CASE D06 "Username: with an unknown qualifier"
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "NOBODY180/BOGUS"
+    WAIT FIRST TIMEOUT 15
+        WHEN "Password: "
+            TYPE "ANYTHING1"
+            WAIT QUIET 5
+        WHEN TIMEOUT
+    END WAIT
+    WAIT QUIET 5
+END CASE
+
+! Ctrl/C, Ctrl/Y, and Ctrl/Z at Username: (after a few letters), each
+! from a new dialog, with time to see what each writes; then Return.
+FOR key IN C Y Z
+    CASE U0<$key> "Ctrl/<$key> at Username:"
+        SEND "<CR>"
+        WAIT "Username: "
+        SEND "NOB"
+        SYNC QUIET 1
+        KEY CTRL/<$key>
+        WAIT QUIET 8
+        SEND "<CR>"
+        WAIT QUIET 5
+        TO_IDLE
+    END CASE
+END FOR
+
+! The same at Password:, as NOBODY180, so that nothing counts toward an
+! evasion.
+FOR key IN C Y Z
+    CASE P0<$key> "Ctrl/<$key> at Password:"
+        SEND "<CR>"
+        WAIT "Username: "
+        TYPE "NOBODY180"
+        WAIT "Password: "
+        SEND "ANY"
+        SYNC QUIET 1
+        KEY CTRL/<$key>
+        WAIT QUIET 8
+        SEND "<CR>"
+        WAIT QUIET 5
+        TO_IDLE
+    END CASE
+END FOR
+
+! Which keys start a dialog at a terminal with none: a letter, Ctrl/C,
+! Ctrl/Y, Ctrl/Z, each alone, with time to see whether Username: comes.
+CASE K01 "the letter X at a terminal with no dialog"
+    SYNC QUIET 3
+    SEND "X"
+    WAIT QUIET 8
+    TO_IDLE
+END CASE
+
+PROCEDURE K_CASE id letter
+    CASE <$id> "Ctrl/<$letter> at a terminal with no dialog"
+        SYNC QUIET 3
+        KEY CTRL/<$letter>
+        WAIT QUIET 8
+        TO_IDLE
+    END CASE
+END PROCEDURE
+
+K_CASE K02 C
+K_CASE K03 Y
+K_CASE K04 Z
+
+! A prompt left unanswered: Username:, then Password:, each watched for
+! 120 seconds in steps of 10. Each "not met" note in the capture is 10
+! seconds of silence, so the output's place among them is when VMS
+! gave up (LGI_PWD_TMO, S00's SYSGEN shows its value).
+CASE T01 "Username: unanswered"
+    SEND "<CR>"
+    WAIT "Username: "
+    REPEAT 12
+        WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+    END REPEAT
+    TO_IDLE
+END CASE
+
+CASE T02 "Password: unanswered"
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "NOBODY180"
+    WAIT "Password: "
+    REPEAT 12
+        WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+    END REPEAT
+    TO_IDLE
+END CASE

@@ -452,7 +452,7 @@ address (another refused with a message naming Phase 180's HTTPS).
    `vax.multiuser.maxusers` stays one limit on the users of both
    (IJOBLIM's default, the SSH pool's size plus the console, is
    unchanged). govax's choice, unconfirmed: VMS has no such parameter.
-   *(The author to confirm TTW at the phase's end.)*
+   *(Confirmed by the author, 2026-12-14, at the phase's end.)*
 7. **The command line** (A.4). `--webserver [address:]port`, parsed as
    `--multiuser` is, with keys `vax.web.port` and `vax.web.address`
    (default `127.0.0.1`, as SSH's). With `--multiuser n`, the two
@@ -857,9 +857,8 @@ refused with NOTYET. Through a test's dialog, a browser's session is a
 whole VMS session on TTW (`internal/webline/system_test.go`). The
 follow-ups:
 
-- **For the author**: confirm TTW (Decision 6), and the rest of what
-  DEVIATIONS.md's "[Phase 179]" lists as govax's choice. Install
-  Chrome before Phase 182 (Decision 16).
+- **For the author**: TTW (Decision 6) confirmed 2026-12-14, and
+  Chrome installed the same day (Decision 16). *(Resolved 2026-12-14.)*
 - **Phase 180**: the login dialog (`Config.Dialog`), HTTPS, a
   non-loopback address, `vax.web.origins` and the Host list's key, the
   server's security review. The page is still a placeholder.
@@ -1001,3 +1000,5 @@ follow-ups:
   and Phase 180's unit, TTW. Writing webline's doc.go found its own
   claim wrong: `Close` closes a pending connection outright, with no
   1001 (Where things stand). The phase is done.
+- The author confirmed TTW (Decision 6) and installed Chrome; Phase
+  180 begun.

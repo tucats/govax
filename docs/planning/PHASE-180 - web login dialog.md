@@ -1,6 +1,6 @@
 # Phase 180 — The web terminal: the login dialog
 
-**Status:** planned 2026-12-14; not started.
+**Status:** begun 2026-12-14.
 
 This phase is part of the web terminal program (Phases 179 to 184).
 The program's plan, survey, and decisions are in
@@ -46,45 +46,208 @@ WebSocket client can do everything a browser will.
   PostLogin, and its refusals' texts (EXQUOTA, USEREXC, ACNTEXC,
   NOSLOT, shutting down) written to the line before it closes.
 
-## Subtasks (as now seen)
+## The survey (subtask 1, 2026-12-14)
 
-1. **The survey and its probe** (`testdata/web180`, Phase 179's
-   "Probes"), run through the author's simh connection with `govax
-   probe`. Read the System Manager's Manual and the Security Guide on
-   the dialog's parameters. Survey `sshline/breakin.go`, cmd/govax's
-   `authenticator`, `ttline`, and conn177's record. Rewrite subtasks 2
-   to 8.
-2. **`internal/breakin`**: sshline's database and its rules moved to a
-   leaf shared by both listeners, with the one-at-a-time check and the
-   delay; sshline's tests kept passing unchanged; a test that SSH and
-   web failures from one address count together.
-3. **`internal/logindialog`**: the dialog over keys in and bytes out,
-   with its timers, as a state machine a fake line drives; table tests
-   from the probe.
-4. **The web line's logins**: webline runs the dialog, then
-   `Config.Login` (cmd/govax: `sys.PostLogin`); Phase 179's
-   `NOTYET` goes; the events and alarms (Phase 150's OPCOM security
-   alarms) for the web.
-5. **HTTPS**: `vax.web.certificate`, `vax.web.key`, the self-signed
+### S.1 What is recorded of VMS's dialog
+
+`testdata/conn177`'s C04 logged out and in twice at the simh VAX's
+console, OPA0:. In the capture's notation (`|` a line ending CR LF, `:`
+a line as it ends):
+
+```text
+: <BEL><LF>                                    Return at no dialog
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+| C177                                         echoed, then CR LF
+: <CR>Password:<SP>
+|                                              nothing echoed; CR LF
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+:         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1<CR><ESC>[c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+```
+
+So: Return at an idle terminal is answered with a bell and a line feed;
+then the announcement between blank lines (the text before `Username:`
+is SYS$ANNOUNCE's, if the site defined it, which the probe's S00
+shows); `Username: ` and `Password: ` each after a lone CR; the
+password not echoed, its Return a CR LF. After the password, LOGIN's
+messages (the license and OPA0: lines are an unlicensed console's), the
+welcome (SYS$WELCOME), the last-login lines, and then the terminal
+inquiries: DA (`ESC [ c`), and the cursor sent to 255,255 and asked
+where it is (CPR), VMS 7.1's way of learning the screen's size, with
+the cursor saved and restored around it, and the keypad set numeric.
+Nothing else of the dialog is recorded: no empty username, no failure,
+no control key, no timeout.
+
+### S.2 What the manuals say
+
+The Guide to System Security (VAX 6.0):
+
+- **Retries are a dialup line's** (5.7.6, 3.5.4): LGI_RETRY_LIM tries
+  (3 by default) with at most LGI_RETRY_TMO seconds (20) between them;
+  "users lose the connection only if they fail to specify a valid
+  password in three tries or if they spend more than 20 seconds between
+  two of their tries", and "if your login fails and you have attempts
+  remaining, press the Return key and try again". A hardwired terminal
+  has no limit: every failure ends that dialog, and Return starts
+  another.
+- **The failures' texts** (3.5, table): `User authorization failure`
+  for a wrong username or password, an expired account or password, and
+  an evasion in force (so that the guesser can't tell); `Not authorized
+  to log in from this source` for a login class the account is denied;
+  `Not authorized to log in at this time` for its hours.
+- **Break-in detection** (5.7.9): only wrong passwords count, by source,
+  a terminal and a valid username (LGI_BRK_TERM 1, the default), or a
+  remote node and username; usernames that don't exist "never trigger
+  break-in detection", counted per terminal for alarms only. The
+  window, LGI_BRK_TMO, grows by itself with each failure; past
+  LGI_BRK_LIM, evasion for LGI_HID_TIM times 1 to 1.5. sshline's
+  `breakin.go` has these rules, with one deliberate difference: a
+  network listener counts unknown usernames toward evasion of the whole
+  address, since a network guesser tries lists of names.
+- **LGI_PWD_TMO**: the guide names it only for the system password
+  (3.2.1), "a limited amount of time for the entire login" (3.2.2). The
+  probe's T01 and T02 settle where it applies.
+
+### S.3 What govax has
+
+- **sshline's break-in code** (`breakin.go`: the database; `server.go`'s
+  `check`: refused at once in evasion, one `Authenticate` at a time
+  through the `checking` channel, the verdict counted, `FailureDelay`
+  before any refusal's reply, events and alarms). It moves whole: the
+  database and `check` are listener-neutral but for the username's and
+  address's types. `AuthResult` and `AlarmKind` move with it.
+- **cmd/govax's `authenticator`**: `uaf.Load` afresh at each try, then
+  `corevms.CheckRemoteLogin` (decoy hash for an unknown user, the
+  password's Argon2id check, DISUSER, expiry). Used as it is.
+- **The LGI parameters**: `vax.sysgen.lgi_brk_lim`, `lgi_brk_tmo`,
+  `lgi_hid_tim`, `lgi_retry_lim` (`machine/sysgen.go`, F$GETSYI's
+  items, HELP CONFIGURATION KEYS). LGI_RETRY_TMO and LGI_PWD_TMO don't
+  exist yet.
+- **The announcement**: `System.Announcement()` (SYS$ANNOUNCE's
+  translation, kept fresh by DCL's loop: `dclshell/announce.go`), which
+  SSH's banner already shows.
+- **The welcome after login** is DCL's (`dclsession.go`), written when
+  the session starts, for every remote login alike. The dialog ends at
+  the password's CR LF.
+- **No inquiry**: govax's terminal driver sends no DA or CPR at login
+  (`corevms/termchars.go`): the line knows its window's size, and a
+  login lays a VT100's answer of that size over the unit's
+  characteristics. The web line knows its size from the page.
+- **ttline**: the username's echo and editing (DEL, Ctrl/U, Ctrl/R,
+  ...), as DCL's reads have them; `Params` turn recall off and set the
+  length.
+- **webline's hook**: `Config.Dialog(line)` returns the username;
+  `Line.ReadKeys(timeout)` and `UnreadKeys`, `Line.Write`. The real
+  dialog needs the password checked inside it, so `Config` changes
+  (S.5, Decision 6).
+- **The SSH host key** (`sshline.LoadHostKey`: made on first use in the
+  root, mode 0600, its fingerprint at start) is the model for the web
+  certificate.
+- **Alarms**: `sys.PostSecurityAlarm(event, username, address)`, OPCOM's
+  security alarms (Phase 150), for evasions and refusals under one.
+
+### S.4 The probe
+
+`testdata/web180` (its README has the cases): written and checked
+(`govax probe --check`, 867 statements); its run is the author's,
+through the simh connection, about 15 minutes. The unlicensed VMS
+allows logins only at OPA0:, so every case is at a hardwired terminal:
+it records the dialog's bytes, editing, failures, control keys, long
+and odd usernames, which keys start a dialog, and the timeouts, but not
+a remote line's retries. W180 has one wrong password and the other
+failures are NOBODY180's, so no evasion can begin.
+
+### S.5 Decisions (govax's choices where neither a manual nor the probe
+can settle them; each logged in DEVIATIONS.md at the phase's end)
+
+1. **A web line is a remote line** (S.2). It has the dialup rules:
+   after `User authorization failure`, the line waits for Return again,
+   up to LGI_RETRY_LIM failures, then hangs up; more than LGI_RETRY_TMO
+   seconds waiting for that Return hangs up too. SSH's retries already
+   are LGI_RETRY_LIM's.
+2. **Before the first Return**, the connection waits Phase 179's
+   `LoginGrace` (60 s) and is closed with nothing written: VMS's
+   terminal would wait for ever, but a pending connection holds one of
+   ten places. Phase 183's page opens a new connection at the next
+   Return.
+3. **No inquiry after the password** (S.3): the dialog ends at the
+   password's CR LF; the welcome is DCL's, as for SSH. The oracle leaves
+   out the inquiry's sequences and the unlicensed console's lines.
+4. **One break-in database** (Phase 179's Decision 5): `internal/breakin`,
+   made once by cmd/govax and given to both listeners; the web's source
+   is the client's address and the username, as SSH's.
+5. **LGI_PWD_TMO and LGI_RETRY_TMO** become sysgen parameters,
+   `vax.sysgen.lgi_pwd_tmo` and `vax.sysgen.lgi_retry_tmo`, with VMS's
+   defaults (30 and 20 seconds, the guide's for the second; the probe's
+   S00 shows both), F$GETSYI's items, and HELP's text.
+6. **webline's `Config`**: `Dialog` gives way to the dialog run by
+   webline itself, over `internal/logindialog`, given
+   `Authenticate` (cmd/govax's authenticator), the shared break-in
+   `Checker`, the announcement, and the timings. A test can still give
+   its own dialog function (Phase 179's system test keeps working).
+
+## Subtasks
+
+1. **The survey and its probe** (above). The survey of the code, the
+   manuals, and conn177's record; `testdata/web180` written and checked;
+   the subtasks rewritten. The probe's run is the author's (before
+   subtask 4). (done 2026-12-14)
+2. **`internal/breakin`**: sshline's database and `check` moved to a
+   leaf, `Checker` (evasion, one check at a time, the delay, events,
+   alarms) shared by both listeners; sshline's tests passing unchanged;
+   a test that failures through two users of one Checker count
+   together; cmd/govax makes one Checker. LGI_PWD_TMO and LGI_RETRY_TMO
+   as sysgen parameters (Decision 5).
+3. **HTTPS**: `vax.web.certificate`, `vax.web.key`, the self-signed
    certificate made on first use in the profile's root (mode 0600, its
-   fingerprint at start), `vax.web.insecure`, `vax.web.origins`, and
-   `vax.web.proxy` (the review kept it: a named proxy's
-   `X-Forwarded-For` gives the client's address, Decision 5); audit
-   entries and help.
-6. **The oracle**: the probe's and conn177's dialog cases run against
-   govax over a WebSocket (multitest), compared byte for byte.
-7. **The security review of the server**: Decision 9's list checked by
-   tests (a cross-site origin refused, framing headers, limits, a
-   flood of half-open connections, oversized frames, slow clients,
-   guessing across both listeners), recorded in this doc.
-8. **Documents**: doc.go files, DEVIATIONS.md, CLAUDE.md's map.
+   SHA-256 fingerprint at start), `vax.web.insecure`, `vax.web.hosts`
+   and `vax.web.origins`, `vax.web.proxy` and `X-Forwarded-For`
+   (Phase 179's Decision 5); a non-loopback address allowed with TLS;
+   `Strict-Transport-Security`; the CSP's `wss:`; audit entries and
+   help; tests with a TLS client.
+4. **`internal/logindialog`**, after the probe's run: the dialog as a
+   state machine over keys in, bytes out, and a clock, with ttline for
+   the username; table tests from web180's record.
+5. **The web line's logins**: webline runs the dialog, authenticates
+   through the Checker, retries and hangs up as Decision 1 says, then
+   `Config.Login`; NOTYET goes; the events and alarms; the system test
+   through the real dialog.
+6. **The oracle**: web180's and conn177's dialog cases run against
+   govax over a WebSocket (multitest), compared byte for byte but for
+   Decision 3's differences.
+7. **The security review of the server**: Phase 179's Decision 9 list
+   checked by tests (a cross-site origin refused, framing headers,
+   limits, a flood of half-open connections, oversized frames, slow
+   clients, guessing across both listeners), recorded in this doc.
+8. **Documents**: doc.go files, DEVIATIONS.md, CLAUDE.md's map,
+   USERS-GUIDE.md's "The web server" no longer unfinished (but for the
+   page, Phase 183's), HELP.
 
 ## Where things stand
 
-Not started.
+Subtask 1 is done but for the probe's run, which is the author's
+(`testdata/web180`'s README says how). Subtasks 2 and 3 don't need it.
 
 ## Progress log
 
 ### 2026-12-14
 
 - Planned with the program (Phase 179's doc).
+- Subtask 1, the survey (S.1 to S.5): conn177's dialog read byte by
+  byte; the Guide to System Security found to give retries only to
+  dialup lines, so the simh VAX's console (the only line its unlicensed
+  VMS allows) can't record a web line's retries, and Decision 1 gives
+  a web line the dialup rules; govax's code for the move of break-in
+  detection, the announcement, the inquiry it doesn't send, ttline,
+  and webline's hook. `testdata/web180` written (17 cases at OPA0:,
+  with W180's one wrong password and NOBODY180's failures, so that no
+  evasion can begin) and checked with `govax probe --check`. The
+  subtasks rewritten: HTTPS moved before the dialog, which waits for
+  the probe's record.
