@@ -110,9 +110,11 @@ func (sys *System) CloseLogins() {
 
 // serviceLogins serves the login requests posted since the last look
 // (see this file's opening comment), after sending the security alarms
-// posted (alarm.go). The machine's.
+// (alarm.go) and the operator's reports (report.go) posted. The
+// machine's.
 func (sys *System) serviceLogins() {
 	sys.sendAlarms()
+	sys.sendReports()
 
 	q := &sys.loginQueue
 	if !q.posted.Load() {

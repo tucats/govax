@@ -88,6 +88,10 @@ type multiuserOptions struct {
 	webPort       int
 	webFromConfig bool
 	webOnly       bool
+
+	// verbose is --verbose: the web listener's refusals and events told
+	// to the operator (webreport.go).
+	verbose bool
 }
 
 // multiuser is the run's multiuserOptions.
@@ -101,6 +105,21 @@ var headlessOption = cli.Option{
 	Action: func(c *cli.Context) error {
 		multiuser.headless = c.Boolean("headless")
 		multiuser.headlessGiven = true
+
+		return nil
+	},
+}
+
+// verboseOption is --verbose's entry in the grammar: a command-line
+// option alone, with no configuration key, so that it is never left on
+// by accident (docs/planning/PHASE-185 - console logins.md, D.16). It
+// has no short form: -v is the options library's --version.
+var verboseOption = cli.Option{
+	LongName:    "verbose",
+	Description: "With --webserver, tell the operator of every request the web listener refuses and of its connections, logins, and their ends",
+	OptionType:  cli.BooleanType,
+	Action: func(c *cli.Context) error {
+		multiuser.verbose = c.Boolean("verbose")
 
 		return nil
 	},
@@ -493,7 +512,11 @@ func runMultiuser(c *console.Console, plan consolePlan, systemHome string) error
 
 	defer ls.close()
 
-	wl, err := startWebIfSet(sys, checker, os.Stdout, nil)
+	// With --verbose, the web listener's refusals and events are told
+	// to the operator (webreport.go).
+	event, problem := webReports(sys, multiuser.verbose, os.Stdout)
+
+	wl, err := startWebIfSet(sys, checker, os.Stdout, event, problem)
 	if err != nil {
 		return err
 	}

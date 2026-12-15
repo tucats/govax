@@ -5,7 +5,6 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"log"
 	"net"
@@ -101,6 +100,12 @@ type Config struct {
 	// is called on connections' goroutines, and must be safe for that.
 	Event func(text string)
 
+	// Problem, if not nil, is told of the requests refused for reasons
+	// that usually mean the configuration needs fixing (problem.go), in
+	// place of Event. It is called on connections' goroutines, and must
+	// be safe for that.
+	Problem func(p Problem)
+
 	// Hosts are the host names, besides IP addresses and "localhost",
 	// that a request's Host may name (doc.go).
 	Hosts []string
@@ -183,9 +188,10 @@ func New(cfg Config) (*Server, error) {
 
 		// net/http would log a client's broken requests to standard
 		// error, which is the operator's terminal: they are not the
-		// operator's business.
-		ErrorLog: log.New(io.Discard, "", 0),
+		// operator's business. A failed TLS handshake is a Problem
+		// (errorLog).
 	}
+	s.http.ErrorLog = log.New(&errorLog{s: s}, "", 0)
 
 	return s, nil
 }
@@ -339,6 +345,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.securityHeaders(w.Header(), r)
 
 	if !s.knownHost(r.Host) {
+		s.problem(Problem{Kind: ProblemHost, Address: s.clientAddress(r), Detail: r.Host})
 		http.Error(w, "unknown host", http.StatusForbidden)
 
 		return
@@ -571,7 +578,7 @@ func (s *Server) upgrade(w http.ResponseWriter, r *http.Request) {
 	address := s.clientAddress(r)
 
 	if !s.originAllowed(r.Header.Get("Origin"), r) {
-		s.event("terminal refused to %s: origin %s", address, r.Header.Get("Origin"))
+		s.problem(Problem{Kind: ProblemOrigin, Address: address, Detail: r.Header.Get("Origin")})
 		http.Error(w, "origin not allowed", http.StatusForbidden)
 
 		return
@@ -591,7 +598,7 @@ func (s *Server) upgrade(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if s.full(address) {
-		s.event("terminal refused to %s: too many connections waiting to log in", address)
+		s.problem(Problem{Kind: ProblemPending, Address: address})
 		http.Error(w, "too many connections waiting to log in", http.StatusServiceUnavailable)
 
 		return

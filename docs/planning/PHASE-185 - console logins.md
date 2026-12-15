@@ -563,7 +563,7 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
     Tests in webline (each refusal reported), and in multitest
     (nothing at the console without `--verbose`; with it, the OPCOM
     message at a console session, the GOVAX line at an idle console
-    and in a headless log).
+    and in a headless log). (done 2026-12-15)
 12. **The documents**: USERS-GUIDE.md (the multiuser chapter: logging
     in at the console, logging out, `--user`, running as a server
     with `nohup`, `--headless`; the key's row), HELP LOGOUT, HELP
@@ -609,7 +609,9 @@ subtask 9, the tests' sweep, which moved the dialog to
 `internal/consoledialog` so that multitest runs it. Subtask 10, the
 oracle, done the same day: `TestOPA185Oracle` holds the console to
 every case but B04 (OPCOM's line feeds between two messages, by
-design). Subtask 11, the web listener's refusals, is next.
+design). Subtask 11, the web listener's refusals told to the operator
+with `--verbose`, done the same day. Subtask 12, the documents, is
+next.
 
 ## Progress log
 
@@ -989,3 +991,40 @@ design). Subtask 11, the web listener's refusals, is next.
     begins the next with the LF its record owes; govax's notice ends
     CR LF and begins on a row of its own with a CR. The screen's rows
     are the same.
+- Subtask 11 done, the web listener's refusals told to the operator
+  (D.16):
+  - webline: `Problem` (`problem.go`), a refusal with its kind
+    (`ProblemHost`, `ProblemOrigin`, `ProblemTLS`, `ProblemPending`),
+    the client's address, and what was refused, told to
+    `Config.Problem`, or as an Event's line with none. The unknown
+    Host had no event before; it is reported now. The HTTP server's
+    `ErrorLog` is read for the failed handshakes (`errorLog`,
+    `tlsProblem`); the rest of what net/http logs is still dropped,
+    and so is a handshake that ended in EOF, a browser's spare
+    connection closed unused, which is no refusal (govax's choice).
+  - corevms: `PostOperatorReport` (`report.go`), posted by any
+    goroutine and sent by the machine with the security alarms: an
+    OPCOM message of the NETWORK class (bit 6) while someone is logged
+    in at the console (`operatorConsoleTerminal`), so REPLY/DISABLE
+    hides it and OPERATOR.LOG keeps it; else the idle console's
+    writer; else the report's fallback.
+  - cmd/govax: `--verbose` (no key, no short form, refused without
+    `--webserver`), and `webreport.go`'s messages: `GOVAX-W-WEBHOST`,
+    `WEBORIGIN`, `WEBTLS` (with a reason for the common handshake
+    failures, and Go's text only on `-GOVAX-I-CAUSE` with
+    `vax.messages.cause`), `WEBBUSY`, each with a `-GOVAX-I-REASON`
+    naming the key where one applies; the listener's other events as
+    `%GOVAX-I-WEBEVENT, text`, one ident for them all where D.16's
+    example had `WEBLOGIN` (the events are lines of text, not kinds).
+    With no console the fallback is standard output, CR LF for the raw
+    terminal. A headless system's log has the refusals as event lines,
+    and with `--verbose` as the messages, a line each.
+  - Tests: webline's `TestProblems`, `TestProblemsAsEvents`,
+    `TestProblemTLS` (plain HTTP at HTTPS; an idle connection closed,
+    no Problem), `TestTLSProblemLines`; corevms's `TestOperatorReport`
+    (OPCOM at a session, NETWORK disabled, the idle console, the
+    fallback); multitest's `TestConsoleDialogReports` (the idle
+    console's rows, then OPCOM at SYSTEM's session); cmd/govax's
+    `TestWebProblemLines`, `TestWebReportsQuiet` (no hooks without
+    `--verbose`), `TestHeadlessWebRefusals` (the log's line, quiet and
+    verbose), and `TestVerboseNeedsWebserver`.

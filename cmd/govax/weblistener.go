@@ -149,10 +149,11 @@ func loopback(host string) bool {
 // startWebIfSet starts the web listener of sys if the run has one
 // (--webserver, vax.web.port): the browsers' terminal units made, their
 // logins' tries checked by checker (newChecker), and the listening line
-// written to out, a URL the operator can open. event, if not nil, is told
-// of the listener's events. It returns nil, and no error, when the run
-// has no web listener; a nil listener's close and wait do nothing.
-func startWebIfSet(sys *corevms.System, checker *breakin.Checker, out io.Writer, event func(string)) (*listener, error) {
+// written to out, a URL the operator can open. event and problem, if not
+// nil, are told of the listener's events and of the requests it refuses
+// (webline.Config, webreport.go). It returns nil, and no error, when the
+// run has no web listener; a nil listener's close and wait do nothing.
+func startWebIfSet(sys *corevms.System, checker *breakin.Checker, out io.Writer, event func(string), problem func(webline.Problem)) (*listener, error) {
 	if !multiuser.webSet {
 		return nil, nil
 	}
@@ -173,6 +174,7 @@ func startWebIfSet(sys *corevms.System, checker *breakin.Checker, out io.Writer,
 	cfg.RetryTimeout = time.Duration(sys.Sysgen.LGIRetryTmo) * time.Second
 	cfg.Login = func(l *webline.Line) error { return sys.PostLogin(l, l.Username()) }
 	cfg.Event = event
+	cfg.Problem = problem
 
 	srv, err := webline.New(cfg)
 	if err != nil {

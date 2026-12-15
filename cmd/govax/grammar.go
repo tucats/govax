@@ -291,6 +291,7 @@ var grammar = []cli.Option{
 	multiuserOption,
 	webserverOption,
 	headlessOption,
+	verboseOption,
 	scriptOption,
 	scriptOutputOption,
 	scriptCaseOption,

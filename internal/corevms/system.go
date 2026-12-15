@@ -147,6 +147,10 @@ type System struct {
 	// (alarm.go).
 	alarmQueue alarmQueue
 
+	// reportQueue is the operator's reports the listeners posted
+	// (report.go).
+	reportQueue reportQueue
+
 	// ConsoleLog, if not nil, is given OPCOM's messages for the console
 	// when the system has no console terminal: a headless system's
 	// standard output (opcom.go).

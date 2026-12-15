@@ -83,6 +83,15 @@
 // limit is refused (503). HTTP itself is bounded by net/http's header
 // timeout and size limit.
 //
+// # Refusals and events
+//
+// Config.Event is told of what happens to a terminal connection: its
+// start, its login or the refusal of one, and its end. The refusals that
+// usually mean the configuration needs fixing (an unknown Host, an
+// origin not allowed, a failed TLS handshake, the limits above) are
+// Problems (problem.go), told to Config.Problem, or as Event lines with
+// none. net/http's own log is read for the failed handshakes alone.
+//
 // # The line
 //
 // Each WebSocket is a Line, a terminal line as corevms sees one (a

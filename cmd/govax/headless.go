@@ -71,7 +71,9 @@ func runHeadless(c *console.Console) error {
 
 	defer ls.close()
 
-	wl, err := startWebIfSet(sys, checker, os.Stdout, log)
+	event, problem := headlessWebReports(log, multiuser.verbose)
+
+	wl, err := startWebIfSet(sys, checker, os.Stdout, event, problem)
 	if err != nil {
 		return err
 	}

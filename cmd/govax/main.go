@@ -187,6 +187,10 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		multiuser.headless, multiuser.headlessInferred = true, true
 	}
 
+	if multiuser.verbose && !multiuser.webSet {
+		return errors.New("--verbose is for the web listener: give --webserver too")
+	}
+
 	if err := checkMultiuser(multiuser.optionName(), multiuser.set, multiuser.headless, multiuser.headlessInferred,
 		multiuser.port, multiuser.webPort, instructionLimit, timeLimit, args); err != nil {
 		// A system that the profile made a multiuser one names the key,

@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"errors"
 	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"strconv"
@@ -132,6 +133,113 @@ func TestHeadlessNeedsPort(t *testing.T) {
 
 	var exit *exec.ExitError
 	if !errors.As(err, &exit) || !strings.Contains(string(got), "--headless needs a port") {
+		t.Errorf("%v: %s", err, got)
+	}
+}
+
+// TestHeadlessWebRefusals: a headless system's log has the web
+// listener's refusal of an unknown host, as the listener's event, and
+// with --verbose as govax's message (docs/planning/PHASE-185 - console
+// logins.md, D.16).
+func TestHeadlessWebRefusals(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name    string
+		verbose bool
+		want    string
+	}{
+		{"quiet", false, `request refused to 127.0.0.1: unknown host "evil.example"`},
+		{"verbose", true, `%GOVAX-W-WEBHOST, web request for unknown host "evil.example" from 127.0.0.1`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			address := "127.0.0.1:" + strconv.Itoa(freePort(t))
+			args := []string{"--webserver", address, "--headless"}
+
+			if tc.verbose {
+				args = append(args, "--verbose")
+			}
+
+			cmd := asGovax(t, args...)
+
+			var out lockedBuffer
+
+			cmd.Stdout, cmd.Stderr = &out, &out
+
+			if err := cmd.Start(); err != nil {
+				t.Fatal(err)
+			}
+
+			done := make(chan error, 1)
+
+			go func() { done <- cmd.Wait() }()
+
+			t.Cleanup(func() {
+				_ = cmd.Process.Kill()
+				<-done
+			})
+
+			expect := func(want string) {
+				t.Helper()
+
+				deadline := time.Now().Add(30 * time.Second)
+
+				for !strings.Contains(out.String(), want) {
+					if time.Now().After(deadline) {
+						t.Fatalf("govax never wrote %q:\n%s", want, out.String())
+					}
+
+					time.Sleep(20 * time.Millisecond)
+				}
+			}
+
+			expect("the system is up, with no console")
+
+			req, err := http.NewRequest(http.MethodGet, "http://"+address+"/", nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			req.Host = "evil.example"
+
+			resp, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			resp.Body.Close()
+
+			if resp.StatusCode != http.StatusForbidden {
+				t.Errorf("an unknown host = %d, want 403", resp.StatusCode)
+			}
+
+			expect(tc.want)
+
+			if tc.verbose {
+				expect("-GOVAX-I-REASON, the host is not in vax.web.hosts")
+			}
+
+			if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {
+				t.Fatal(err)
+			}
+
+			expect("the system is down")
+		})
+	}
+}
+
+// TestVerboseNeedsWebserver: --verbose is the web listener's, and is
+// refused without one.
+func TestVerboseNeedsWebserver(t *testing.T) {
+	t.Parallel()
+
+	cmd := asGovax(t, "--multiuser", "0", "--verbose")
+	got, err := cmd.CombinedOutput()
+
+	var exit *exec.ExitError
+	if !errors.As(err, &exit) || !strings.Contains(string(got), "--verbose is for the web listener") {
 		t.Errorf("%v: %s", err, got)
 	}
 }

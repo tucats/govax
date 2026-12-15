@@ -286,3 +286,45 @@ LOGOUT
 		t.Fatal(err)
 	}
 }
+
+// TestConsoleDialogReports: a report for the operator (the web
+// listener's, with --verbose; corevms's report.go) goes to the idle
+// console on rows of its own while no one is logged in there, and as an
+// OPCOM message to the console's session once someone is.
+func TestConsoleDialogReports(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s, con := dialogConsole(t)
+	sys := s.C.RTL.System
+	report := []string{`%GOVAX-W-WEBHOST, web request for unknown host "x" from 192.0.2.7`, "-GOVAX-I-REASON, the host is not in vax.web.hosts"}
+	fallback := func(lines []string) { t.Errorf("fell back with a console: %q", lines) }
+
+	if err := con.RunUntil(func() bool { return true }); err != nil {
+		t.Fatal(err)
+	}
+
+	sys.PostOperatorReport(report, fallback)
+	await(t, con, 0, "vax.web.hosts")
+
+	// On rows of their own: a line feed before, CR LF between (the last
+	// line's LF owed, as a record's).
+	if want := "\n" + strings.Join(report, "\r\n") + "\r"; !strings.Contains(con.Output(), want) {
+		t.Errorf("at the idle console: %q, want %q", con.Output(), want)
+	}
+
+	logInAtConsole(t, con, "SYSTEM", "")
+
+	since := len(con.Text())
+	sys.PostOperatorReport(report, fallback)
+	await(t, con, since, "vax.web.hosts")
+
+	if text := con.Text()[since:]; !strings.Contains(text, "OPCOM") || !strings.Contains(text, report[0]) {
+		t.Errorf("at the console's session: %q", text)
+	}
+
+	if err := s.ShutDown(nil); err != nil {
+		t.Fatal(err)
+	}
+}
