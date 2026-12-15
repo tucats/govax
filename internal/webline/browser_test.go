@@ -906,7 +906,7 @@ func TestBrowserKeyboard(t *testing.T) {
 	}
 
 	// A click on the screen, selecting nothing, gives the keys back.
-	if err := b.Evaluate(`document.activeElement.blur(); document.querySelector("#area").dispatchEvent(new MouseEvent("mouseup", {bubbles: true}))`, nil); err != nil {
+	if err := b.Evaluate(`(document.activeElement.blur(), document.querySelector("#area").dispatchEvent(new MouseEvent("mouseup", {bubbles: true})))`, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -968,13 +968,16 @@ func TestBrowserKeyboard(t *testing.T) {
 
 	// Full screen: the button asks for it, the bar hiding the browser's
 	// own. A headless Chrome refuses full screen whatever the page does
-	// ("not granted"), so the request is caught here, and full screen
-	// itself, with Keyboard Lock, is the author's hands-on check.
+	// ("not granted"), and Safari's WebDriver grants it, so the request
+	// is caught here, out of full screen, and full screen itself, with
+	// Keyboard Lock, is the author's hands-on check.
 	var asked string
 
-	pageClick(t, b, "#fullscreen-button") // as a person's click, the request refused
+	pageClick(t, b, "#fullscreen-button") // as a person's click: refused, or granted
 
-	if err := b.Evaluate(`(() => { window.zzAsked = [];
+	if err := b.Evaluate(`(async () => {
+		if (document.fullscreenElement) { await document.exitFullscreen(); }
+		window.zzAsked = [];
 		document.documentElement.requestFullscreen = (o) => { window.zzAsked.push(JSON.stringify(o)); return Promise.resolve(); };
 		document.querySelector("#fullscreen-button").click();
 		return window.zzAsked.join(); })()`, &asked); err != nil {

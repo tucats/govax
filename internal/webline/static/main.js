@@ -12,6 +12,7 @@
 //   bell.js        the bell
 //   keypad.js      the on-screen keypad and control keys
 //   paste.js       paste, paced as typing; copy, tidied
+//   bytelog.js     the bytes received and sent, kept for the test hook
 //
 // govax's output goes to the core, and the screen is drawn at the next
 // frame; keys go to govax as a VT100 sends them; the screen's size is
@@ -32,6 +33,7 @@ import { lineHeightFor, loadSettings, saveSettings } from "./settings.js";
 import { Bell } from "./bell.js";
 import { Keypad } from "./keypad.js";
 import { Paster, copyText } from "./paste.js";
+import { ByteLog } from "./bytelog.js";
 
 /** The smallest screen the page makes, however small the window. */
 const MIN_COLUMNS = 20;
@@ -136,11 +138,14 @@ bell.kind = settings.bell;
 /** BEL characters the bell has answered (the core counts them). */
 let bellsSeen = 0;
 
-/** @type {Uint8Array[]} everything govax sent, in order */
-const received = [];
-let receivedLength = 0;
-/** @type {number[]} everything the page sent as keys or answers */
-const sent = [];
+/**
+ * The last of what govax sent and the page sent, for the test hook: 8
+ * MiB each, as much as any test or capture reads, however long the
+ * session.
+ */
+const LOG_KEEP = 8 << 20;
+const received = new ByteLog(LOG_KEEP);
+const sent = new ByteLog(LOG_KEEP);
 
 /**
  * Sends bytes to govax, keeping a copy for the test hook.
@@ -148,9 +153,7 @@ const sent = [];
  * @param {ArrayLike<number>} bytes
  */
 function send(bytes) {
-  for (let i = 0; i < bytes.length; i++) {
-    sent.push(bytes[i]);
-  }
+  sent.push(bytes);
   connection.send(bytes);
 }
 
@@ -179,7 +182,6 @@ function connect(withReturn) {
     },
     data(bytes) {
       received.push(bytes);
-      receivedLength += bytes.length;
       terminal.write(bytes);
       // The core answers some of what the host sends (DA, DSR, ENQ):
       // the answers go back at once, as a VT100's would.
@@ -562,23 +564,14 @@ function byteString(bytes) {
 }
 
 /**
- * The bytes received from offset on, joined.
+ * A log's bytes from an offset, for the test hook.
  *
+ * @param {ByteLog} log
  * @param {number} from
  */
-function receivedFrom(from) {
-  const out = new Uint8Array(Math.max(receivedLength - from, 0));
-  let at = 0;
-  let n = 0;
-  for (const chunk of received) {
-    const start = Math.max(from - at, 0);
-    if (start < chunk.length) {
-      out.set(chunk.subarray(start), n);
-      n += chunk.length - start;
-    }
-    at += chunk.length;
-  }
-  return out;
+function logged(log, from) {
+  const r = log.from(from);
+  return { data: byteString(r.bytes), start: r.start, end: log.end };
 }
 
 // The test hook.
@@ -596,13 +589,15 @@ Object.defineProperty(window, "govaxTerminal", {
     connections: () => connections,
     /**
      * What govax has sent from byte offset `from` on, a character a byte,
-     * and the offset its end is at, for a terminal script's capture.
+     * the offset its end is at, and the offset it starts at (later than
+     * from if the start was dropped: the page keeps the last 8 MiB), for a
+     * terminal script's capture.
      *
      * @param {number} [from]
      */
-    received: (from = 0) => ({ data: byteString(receivedFrom(from)), end: receivedLength }),
+    received: (from = 0) => logged(received, from),
     /** the same for what the page has sent */
-    sent: (from = 0) => ({ data: byteString(sent.slice(from)), end: sent.length }),
+    sent: (from = 0) => logged(sent, from),
     /** a promise kept once the screen has been drawn, for a screenshot */
     drawn: () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(true)))),
     /** the settings in use */

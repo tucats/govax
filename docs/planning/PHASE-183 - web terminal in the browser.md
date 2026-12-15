@@ -222,7 +222,7 @@ window's size, as any resize does.
    and Return to log in again, a lost connection, a refusal, a shutdown. (done 2026-12-14)
 9. **The whole in Safari, and loose ends**: every browser test run in
    Safari as well as Chrome; `received` capped; the look command's
-   screenshots of each feature looked at.
+   screenshots of each feature looked at. (done 2026-12-14)
 10. **Documents**: webline's doc.go and the page's README, the
     jstest README, USERS-GUIDE.md's chapter begun (the web terminal as
     a user meets it), DEVIATIONS.md, CLAUDE.md, PLAN.md.
@@ -427,3 +427,20 @@ Begun: the survey is done.
   Return with the server gone, a connection lost); `TestBrowserLogin`
   logs in a second time after LOGOUT through VMS's dialog, on TTW.
   webline's doc.go: the states and close codes.
+- Subtask 9, the whole in Safari, and loose ends. `static/bytelog.js`'s
+  `ByteLog` keeps the test hook's bytes each way, dropping whole chunks
+  from the front past 8 MiB; `received(from)` and `sent(from)` now give
+  `{data, start, end}`, the offsets still counted from the session's
+  first byte, so a test reading from an offset since dropped learns
+  where its record begins (`jstest/bytelog.test.js`). `tools/look` has
+  `CLICK "selector"` (the keypad's and settings' buttons in a session's
+  screenshots); a session at a real govax with the keypad shown
+  (`SHOW TERMINAL`'s width 85, the keypad's 236 pixels taken) and the
+  settings open looked at. Every browser test run in Safari: browsertest's
+  and webline's pass. Found: Safari's WebDriver takes only one
+  expression, not statements, in `Evaluate` (a test's blur and mouseup
+  written as a comma expression), and grants full screen to a script's
+  click, which Chrome's headless browser refuses (the test's caught
+  request now made out of full screen). One Safari run timed out in
+  every test waiting for an animation frame, a window not being drawn,
+  and passed whole when run again.

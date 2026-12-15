@@ -18,6 +18,7 @@ DCL "WRITE SYS$OUTPUT \"a # b\""
 
 SIZE 640 480
 SHOT after-resize
+CLICK "#keypad-button"
 `)
 	if err != nil {
 		t.Fatal(err)
@@ -30,13 +31,14 @@ SHOT after-resize
 		{5, "DCL", []string{`WRITE SYS$OUTPUT "a # b"`}},
 		{7, "SIZE", []string{"640", "480"}},
 		{8, "SHOT", []string{"after-resize"}},
+		{9, "CLICK", []string{"#keypad-button"}},
 	}
 
 	if !reflect.DeepEqual(script, want) {
 		t.Errorf("the script:\n%+v\nwant:\n%+v", script, want)
 	}
 
-	for _, bad := range []string{"JUMP", "TYPE", "SIZE 1", `TYPE "no end`, "LOGOUT now"} {
+	for _, bad := range []string{"JUMP", "TYPE", "SIZE 1", `TYPE "no end`, "LOGOUT now", "CLICK"} {
 		if _, err := parseScript(bad); err == nil {
 			t.Errorf("%q was taken", bad)
 		}

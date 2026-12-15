@@ -46,6 +46,9 @@
 //	                    follow
 //	SHOT name           a screenshot and the screen's text
 //	LOGOUT              types LOGOUT and waits for the session's end
+//	CLICK "selector"    clicks the page's element a CSS selector finds:
+//	                    "#keypad-button" shows the on-screen keypad,
+//	                    "#settings-button" opens the settings
 package main
 
 import (
@@ -161,6 +164,7 @@ var argCounts = map[string][2]int{
 	"SIZE":   {2, 2},
 	"SHOT":   {1, 1},
 	"LOGOUT": {0, 0},
+	"CLICK":  {1, 1},
 }
 
 // parseScript reads a script's statements.
@@ -563,6 +567,12 @@ func (s *session) do(st statement) error {
 
 	case "SHOT":
 		return s.shot(st.args[0])
+
+	case "CLICK":
+		js := fmt.Sprintf(`(() => { const e = document.querySelector(%q); if (e === null) { throw new Error("no element " + %q); } e.click(); })()`,
+			st.args[0], st.args[0])
+
+		return s.b.Evaluate(js, nil)
 
 	case "LOGOUT":
 		if err := s.b.Type("LOGOUT\r"); err != nil {
