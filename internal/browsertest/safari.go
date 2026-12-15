@@ -9,6 +9,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	neturl "net/url"
 	"os"
 	"os/exec"
 	"runtime"
@@ -96,9 +97,17 @@ func init() {
 	}
 }
 
-// webDriverKey is the character WebDriver presses for a key event, and
-// whether Ctrl or Shift is held with it.
+// webDriverKey is the character WebDriver presses for a key event.
+//
+// Safari gives WebDriver's keypad = (U+E019) to the page as the main
+// keyboard's = (code Equal), which the page can't tell from typing =; so
+// PF2, the keypad's =, is pressed as F2, which the page also takes as
+// PF2 (keyboard.js).
 func webDriverKey(k keyEvent) (rune, error) {
+	if k.code == "NumpadEqual" {
+		return webDriverKeys["F2"], nil
+	}
+
 	if r, ok := webDriverKeys[k.code]; ok {
 		return r, nil
 	}
@@ -375,8 +384,14 @@ if (!window.__govaxErrors) {
 return true;`
 
 // Open loads url (WebDriver waits for the load) and puts the error hook
-// in the page.
+// in the page. Safari shows its own page for one that can't be reached,
+// and WebDriver reports no error, so the server is tried first: one that
+// refuses the connection is an error, as it is in Chrome.
 func (s *Safari) Open(url string) error {
+	if err := reachable(url); err != nil {
+		return fmt.Errorf("opening %s: %w", url, err)
+	}
+
 	s.keepErrors()
 
 	if err := s.sessionCommand("POST", "/url", map[string]any{"url": url}, nil); err != nil {
@@ -384,6 +399,32 @@ func (s *Safari) Open(url string) error {
 	}
 
 	return s.sessionCommand("POST", "/execute/sync", map[string]any{"script": errorHook, "args": []any{}}, nil)
+}
+
+// reachable reports whether an http or https URL's server accepts a
+// connection; another URL is taken to be reachable.
+func reachable(raw string) error {
+	u, err := neturl.Parse(raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
+		return nil
+	}
+
+	host := u.Host
+	if u.Port() == "" {
+		port := "80"
+		if u.Scheme == "https" {
+			port = "443"
+		}
+
+		host = net.JoinHostPort(u.Hostname(), port)
+	}
+
+	conn, err := net.DialTimeout("tcp", host, 10*time.Second)
+	if err != nil {
+		return err
+	}
+
+	return conn.Close()
 }
 
 // pageErrors are the errors the hook has kept in the page now.
@@ -438,10 +479,10 @@ func (s *Safari) actions(acts []keyAction) error {
 	return s.sessionCommand("DELETE", "/actions", nil, nil)
 }
 
-// pressActions are the actions that press and release k, with Ctrl
-// held if it has Ctrl. A shifted character (CTRL/~'s ~) is pressed as
-// itself, which the page reads by its key as Shift and the key would
-// give it.
+// pressActions are the actions that press and release k, with Ctrl and
+// Shift held around it as its modifiers say. WebDriver types a shifted
+// character (Z, ~) as itself without holding Shift, so Shift is pressed
+// for it here, as a person's finger would.
 func pressActions(k keyEvent) ([]keyAction, error) {
 	r, err := webDriverKey(k)
 	if err != nil {
@@ -451,9 +492,14 @@ func pressActions(k keyEvent) ([]keyAction, error) {
 	key := string(r)
 	acts := []keyAction{{"keyDown", key}, {"keyUp", key}}
 
-	if k.mods&modCtrl != 0 {
-		ctrl := string(webDriverControl)
-		acts = append([]keyAction{{"keyDown", ctrl}}, append(acts, keyAction{"keyUp", ctrl})...)
+	for _, m := range []struct {
+		bit int
+		key rune
+	}{{modShift, webDriverShift}, {modCtrl, webDriverControl}} {
+		if k.mods&m.bit != 0 {
+			mod := string(m.key)
+			acts = append([]keyAction{{"keyDown", mod}}, append(acts, keyAction{"keyUp", mod})...)
+		}
 	}
 
 	return acts, nil

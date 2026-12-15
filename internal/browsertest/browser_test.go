@@ -115,8 +115,15 @@ func TestBrowserKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Safari puts a Mac's arrow keys on the keypad (location 3), as
+	// macOS flags them; the page goes by their code.
+	arrow := "ArrowUp|ArrowUp|0|"
+	if b.Name() == "safari" {
+		arrow = "ArrowUp|ArrowUp|3|"
+	}
+
 	want := []string{
-		"Enter|Enter|0|", "Clear|NumLock|3|", "7|Numpad7|3|", "Enter|NumpadEnter|3|", "ArrowUp|ArrowUp|0|",
+		"Enter|Enter|0|", "Clear|NumLock|3|", "7|Numpad7|3|", "Enter|NumpadEnter|3|", arrow,
 		"z|KeyZ|0|C", "~|Backquote|0|CS", "Backspace|Backspace|0|", "Home|Home|0|", lastSeen(b.Name()),
 		"a|KeyA|0|", "Z|KeyZ|0|S", "1|Digit1|0|", "?|Slash|0|S", "Enter|Enter|0|",
 	}

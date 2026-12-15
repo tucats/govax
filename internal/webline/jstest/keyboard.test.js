@@ -71,6 +71,9 @@ test("keys found by code", () => {
   for (const [key, code, name] of cases) {
     assert.deepEqual(decodeKey(ev(key, code)), { name }, `${key} ${code}`);
   }
+  // A key with no code the page knows is found by its key: Safari's
+  // Insert, which a Mac lacks.
+  assert.deepEqual(decodeKey(ev("Insert", "Unidentified")), { name: "INSERT" });
   // A keypad key with NumLock off on a PC reports an arrow's key: the
   // code still says which it is.
   assert.deepEqual(decodeKey(ev("ArrowUp", "Numpad8")), { name: "KP8" });

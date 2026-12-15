@@ -105,8 +105,8 @@ JavaScript, `internal/webline/static/vt100/`, tested by node and held to
 `TestVT100CrossCheck`) was done 2026-12-14. Phase 182 (the browser under
 test: `internal/browsertest`, headless Chrome over govax's own CDP client
 and Safari over WebDriver; a first page; `tools/look`, screenshots to
-look at; the first browser tests) was done 2026-12-14, its run in Safari
-awaiting the author's Allow Remote Automation.
+look at; the first browser tests) was done 2026-12-14, in Chrome and
+Safari.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).

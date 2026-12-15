@@ -52,7 +52,16 @@ func TestWebDriverKeys(t *testing.T) {
 		t.Errorf("KP7 is %U", r)
 	}
 
-	if r, _ := webDriverKey(charKey('A')); r != 'A' {
-		t.Errorf("A is %U", r)
+	acts, _ = pressActions(charKey('A'))
+
+	want = []keyAction{{"keyDown", "\uE008"}, {"keyDown", "A"}, {"keyUp", "A"}, {"keyUp", "\uE008"}}
+	if !reflect.DeepEqual(acts, want) {
+		t.Errorf("A is %q", acts)
+	}
+
+	// PF2, the keypad's =, is F2 (webDriverKey).
+	k, _ = namedKey("PF2")
+	if r, _ := webDriverKey(k); r != '\uE032' {
+		t.Errorf("PF2 is %U", r)
 	}
 }

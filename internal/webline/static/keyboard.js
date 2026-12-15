@@ -94,6 +94,15 @@ const BY_CODE = new Map([
 ]);
 
 /**
+ * The keys found by their key when the browser gives no code it knows:
+ * a Mac has no Insert key, and Safari gives one pressed some other way
+ * (by a driver, or a PC keyboard) the code "Unidentified".
+ *
+ * @type {Map<string, string>}
+ */
+const BY_KEY = new Map([["Insert", "INSERT"]]);
+
+/**
  * What decodeKey needs of a KeyboardEvent (a test gives a plain object).
  *
  * @typedef {object} KeyEventLike
@@ -119,7 +128,7 @@ export function decodeKey(e) {
     return null;
   }
 
-  const named = BY_CODE.get(e.code);
+  const named = BY_CODE.get(e.code) ?? BY_KEY.get(e.key);
   if (named !== undefined) {
     return { name: named };
   }

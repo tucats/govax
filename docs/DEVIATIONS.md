@@ -4301,5 +4301,10 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - The Command key's combinations, and keys an input method is composing, are left to the
     browser; Ctrl with a key that has no control code is too.
   - A typed character above U+00FF can't be sent, and is left out.
+  - A key whose code the page doesn't know is found by its key name: Safari gives Insert
+    (which a Mac lacks) the code `Unidentified`.
+  - Safari's WebDriver can't press the keypad's = as the keypad's (it arrives as the main
+    keyboard's), so the harness presses PF2 there as F2; what a real Mac keypad's = gives in
+    Safari is unconfirmed.
 - **Status**: open.
 

@@ -1,6 +1,6 @@
 # Phase 182 — The web terminal: the browser under test
 
-**Status:** planned and done 2026-12-14; its run in Safari awaits the author ("Where things stand").
+**Status:** planned and done 2026-12-14, with its run in Safari once the author had re-enabled automation.
 
 This phase is part of the web terminal program (Phases 179 to 184).
 The program's plan, survey, and decisions are in
@@ -203,8 +203,8 @@ icon is a CSP violation, so the page names an icon file of its own.
 6. **Safari's driver** over WebDriver (`safari.go`), behind the same
    interface, `GOVAX_BROWSER=safari`; `TestOnlyImporter`'s allowance
    and the test that govax doesn't import the harness. (done
-   2026-12-14; its run in Safari awaits the author: see "Where things
-   stand")
+   2026-12-14; run in Safari the same day, once the author had
+   re-enabled automation)
 7. **The first browser tests** (webline's `browser_test.go`): the page
    loads with no errors; every key name gives vtscreen's bytes; a
    login through the dialog; DCL's prompt in the picture; a resize
@@ -217,18 +217,13 @@ icon is a CSP violation, so the page names an icon file of its own.
 
 ## Where things stand
 
-Done, but for Safari. For the author and for Phase 183:
+Done. For Phase 183:
 
-- **Safari's run awaits the author.** No WebDriver session could be
-  made: `POST /session` timed out "connecting to a Safari instance",
-  from the sandbox and outside it, with Safari running. The likely
-  cause is Safari's Develop > Allow Remote Automation (Settings >
-  Advanced > Show features for web developers shows the Develop menu),
-  which `safaridriver --enable` may not have set. Once it is on:
-  `GOVAX_BROWSER=safari go test -count=1 -p 1 ./internal/browsertest
-  ./internal/webline -run Browser`. A Safari window opens for each
-  test. What the run finds (WebDriver's keypad codes, its Clear for
-  PF1, the screenshot's scale) is fixed in Phase 183's survey.
+- **Safari** passes every browser test (`GOVAX_BROWSER=safari go test
+  -count=1 -p 1 ./internal/browsertest ./internal/webline -run
+  Browser`, a window flashing for each). Through WebDriver it can't
+  press F13 to F20 (HELP, DO), and its PF2 is pressed as F2; a real
+  Mac keypad's = in Safari is the author's hands-on check (Phase 183).
 - **The key table** (DEVIATIONS.md's "[Phase 182] The web terminal's
   keys") is a first draft for Phase 183's keyboard: the Mac's keypad,
   Safari's events, and what a browser keeps (Ctrl/T, Ctrl/W) are its
@@ -393,3 +388,22 @@ Done, but for Safari. For the author and for Phase 183:
   dialog's 2-second retry window passed under load, with this phase's
   Chrome tests now in the package) and sshline's `TestPendingLimits`.
   The second full run passed whole.
+- Safari, the same day. The author's run of the Safari tests seemed to
+  do nothing: each test waited 30 seconds for a session Safari didn't
+  give, and `go test` prints a package's results only at its end. Safari's
+  preferences had its Develop features on and showed a
+  `DidMigrateWebDriverAllowRemoteAutomation` flag, which suggests an
+  update moved the permission; the author ran `safaridriver --enable`
+  again and quit Safari, and a session was made. The first full run in
+  Safari then found what WebDriver and Safari do differently, each now
+  allowed for or fixed: (1) WebDriver's keypad = reaches the page as the
+  main keyboard's = (code `Equal`), so Safari's driver presses PF2 as F2,
+  which the page takes as PF2 too; (2) Safari gives Insert the code
+  `Unidentified` (a Mac has no Insert key), so `keyboard.js` falls back
+  to the key's name for keys it can't place by code (`BY_KEY`, Insert
+  alone; a node test); (3) WebDriver doesn't hold Shift for a shifted
+  character, so the driver presses Shift around it; (4) Safari puts a
+  Mac's arrows at location 3, the keypad's, which the page ignores (it
+  goes by code; the harness's test expects it); (5) Safari's navigation
+  to a server that refuses reports no error, so `Open` tries the
+  server's port first. Every browser test passes in Safari and Chrome.

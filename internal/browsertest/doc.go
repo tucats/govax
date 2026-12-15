@@ -52,8 +52,13 @@
 // shows the Develop menu). Its window is visible, and it allows one
 // automation session at a time, so its sessions take turns
 // (lockSafari), across test processes too. Its WebDriver can't press
-// F13 to F20 (HELP and DO among them), nor see a page's console: its
-// Errors are what a hook in the page after its load records.
+// F13 to F20 (HELP and DO among them), and gives its keypad's = to the
+// page as the main keyboard's, so PF2 is pressed as F2; nor can it see a
+// page's console: its Errors are what a hook in the page after its load
+// records. If every Safari test waits 30 seconds and fails with "session
+// not created", Safari is refusing automation: run "safaridriver
+// --enable" again (an update may undo it), quit Safari, and try one test
+// with -v.
 //
 // # Chrome
 //
