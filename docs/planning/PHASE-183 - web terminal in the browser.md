@@ -1,6 +1,6 @@
 # Phase 183 — The web terminal: the terminal in the browser
 
-**Status:** planned 2026-12-14; not started.
+**Status:** planned 2026-12-14; begun 2026-12-14.
 
 This phase is part of the web terminal program (Phases 179 to 184).
 The program's plan, survey, and decisions are in
@@ -50,33 +50,205 @@ tested in the browser through Phase 182's harness.
 - **Connection states**: Return after a logout or a lost connection
   opens a new one and a new dialog.
 
-## Subtasks (as now seen)
+## The survey (subtask 1, 2026-12-14)
 
-1. **The survey.** The first page as Phase 182 left it; DOM against
-   canvas measured on EDT's scrolling at 132 × 50 in headless Chrome;
-   the keyboard events Chrome and Safari give on a Mac for every key
-   (a table, from a test page); Backspace's code as govax's console
-   treats it; question 6's answer. Rewrite subtasks 2 to 10.
-2. **Rendering.**
-3. **The keyboard.**
-4. **The on-screen keypad and control-key buttons.**
-5. **Size, resizing, and DECCOLM.**
-6. **Paste, copy, the bell, and the status bar.**
-7. **Connection states** and Return to log in again.
-8. **Browser tests of each**, through the harness, Chrome always and
-   Safari where enabled.
-9. **The author's first hands-on check**: a checklist (Safari and
-   Chrome, the Mac's keypad, a laptop's keyboard with the on-screen
-   keypad, resizing during EDT, copy and paste, sleep and wake), its
-   results logged here.
-10. **Documents**: the page's README, USERS-GUIDE.md's chapter begun.
+**The page as Phase 182 left it.** `main.js` draws the core on a
+`<pre>` as plain text, the whole screen rebuilt each frame, the cursor a
+span; keys go through `keyboard.js`'s `decodeKey` to the core's
+`Terminal.key`; `connection.js` has the states connecting, connected,
+loggedout, refused, and closed, and the document's title shows them. The
+size is the window's over a cell measured from ten M's (15-pixel Menlo
+on 18-pixel lines), at least 20 by 5 and at most 511 by 255, sent 100
+ms after the window stops changing. There is no rendition, line size,
+reverse screen, bell, status bar, keypad, paste, DECCOLM fit, or
+reconnection; `received` keeps every byte for ever.
+
+**DOM against canvas, measured.** A scratch page (not kept) replayed
+EDT's kind of scrolling at 132 by 50 in headless Chrome 159: the
+scrolling region lines 1 to 48, each step a cursor move to line 48, a
+line feed, an erase, and a 132-column line in three renditions (plain,
+reverse, bold). The core alone takes 2.7 µs a step. Every row rebuilt
+as a `div` of `span`s, one per run of a rendition, with the layout
+forced after each step: **0.44 ms** a step; the same drawn on a
+`<canvas>` with `fillText`: 0.26 ms. With 48 steps (a screen's scroll)
+a frame, through `requestAnimationFrame`, both kept 60 frames a second,
+the worst frame's work 2.5 ms (DOM) and 1 ms (canvas). The DOM is fast
+enough by a factor of thirty, and gives selection and copy for nothing:
+**Decision 11 stands, the DOM**, with no canvas fallback.
+
+**Which rows to draw.** Phase 181 proposed a dirty flag on each core
+`Row`. The renderer instead keeps, for each row it drew, a key made of
+the row's size, characters, renditions, and the cursor's column if the
+cursor is on it, and rebuilds a row whose key changed. That is exact
+(nothing that changes a row can miss setting a flag), costs a join of
+each row's characters a frame (well under the 0.44 ms of a rebuild), and
+leaves the core, and so the cross-check, untouched. A scroll changes
+every row's key, and the measurement above is that worst case.
+
+**The keyboard on a Mac.** No driven browser presses a physical key, so
+what a real keyboard gives a page is taken from the UI Events
+`KeyboardEvent.code` specification and MDN, and confirmed by the
+author's hands in subtask 11 through the page's key display (`?keys`,
+subtask 4):
+
+| A Mac's key | `code` | `key` | The VT100's |
+|---|---|---|---|
+| keypad clear | NumLock | Clear | PF1 |
+| keypad = / * | NumpadEqual, NumpadDivide, NumpadMultiply | = / * | PF2, PF3, PF4 |
+| keypad 0 to 9, ., -, + | Numpad0 to 9, NumpadDecimal, NumpadSubtract, NumpadAdd | the character | KP0 to KP9, KPPERIOD, KPMINUS, KPCOMMA |
+| keypad enter | NumpadEnter | Enter | ENTER |
+| return, tab, esc | Enter, Tab, Escape | | RETURN, TAB, ESCAPE |
+| delete | Backspace | Backspace | DELETE (DEL) |
+| fn+delete | Delete | Delete | REMOVE |
+| fn+arrows | Home, End, PageUp, PageDown | | FIND, SELECT, PREV, NEXT |
+| F1 to F4 (fn on a laptop) | F1 to F4 | | PF1 to PF4 |
+| control+letter | KeyA ... | a ... (ctrlKey) | CTRL/A ... |
+| option+letter | KeyA ... | a composed character, or Dead | the character (Latin-1 only) |
+| command+anything | | (metaKey) | the browser's |
+
+What a Mac keeps from the page, whatever the page does: Ctrl+Tab and
+Ctrl+Shift+Tab (both browsers' next and previous tab), Ctrl+Space (the
+system's input source, by default), Ctrl+arrows (Mission Control's
+spaces, by default), and the F keys' media functions on a laptop
+without fn. On Windows and Linux, Chrome keeps Ctrl+T, Ctrl+W, Ctrl+N,
+and Ctrl+Shift+T as well (A.9): the on-screen control keys (subtask 5)
+and full screen with Keyboard Lock (Chrome and Edge only; subtask 4)
+are the remedies. Safari has neither Keyboard Lock nor F13 to F20 on
+most keyboards.
+
+**Backspace.** govax's own console sends DEL (0x7F) for the Backspace
+key, as a Unix terminal does, and 0x08 for Ctrl/H
+(`cmd/govax/consolekeys.go`); govax's line editing takes DEL as
+"erase a character" and Ctrl/H as "to the start of the line"
+(`internal/ttline/keys.go`), as VMS does. So the page's Backspace stays
+DELETE (DEL), and BACKSPACE is Ctrl/H (Decision 13, Phase 182's table).
+
+**Question 6, DECCOLM.** The author answered it in Phase 179's review:
+the window's size is the terminal's, and DECCOLM's 80 or 132 columns
+scale the font to fit until the window is next resized. Two findings
+settle the rest. govax sends DECCOLM in two places: SET TERMINAL/WIDTH
+(`dclcmd/terminal.go`, 132 columns for a width over 80) and EDT, only at
+a terminal exactly 80 or 132 wide (`edt/screen.go`'s `decColumns`), so
+at a browser window of another width EDT never switches. And a VT100's
+132 columns are narrower characters on the same 24 lines, so DECCOLM
+changes the columns and never the rows. The page's rule: while the
+core's size differs from the window's (DECCOLM, or a RIS after it), the
+screen is scaled by one factor, the largest that fits both the window's
+width and its height (govax's choice: a scale in width alone would
+squeeze or stretch the characters, as a VT100 does, but make 80 columns
+in a window sized for 132 hard to read). The page sends no size for
+DECCOLM, since the host chose it; the window's next resize sends the
+window's size, as any resize does.
+
+**The page's other questions, decided.**
+
+- **A hidden text area holds the focus.** Keys are read from
+  `keydown` on the document as now; a hidden `<textarea>` has the focus,
+  so that an input method's composed text, a phone's keyboard, the
+  harness's `Paste` (an insertion), and a paste all arrive as its
+  `input` or `paste` events, which the page sends as text and clears.
+  A click on the screen that selects nothing gives it the focus back.
+- **Layout.** The screen fills the window less a one-line status bar at
+  the bottom and, when shown, the on-screen keypad docked at the right;
+  the screen's size is that area's, followed by a `ResizeObserver` (so
+  showing the keypad, or a font size, resizes the terminal as a window
+  does).
+- **The cursor** is a block, blinking while the page has the focus, an
+  outline when it hasn't (Decision 11 said hidden; an outline still
+  shows where typing will go, as most terminal programs do).
+- **The bell**: a flash by default (no sound a user didn't ask for),
+  a beep made by the Web Audio API (no sound file), or nothing; rings
+  closer than 100 ms are one.
+- **Paste** is sent 128 bytes each 30 ms, a newline (LF or CR LF) as
+  CR; a key typed during a paste ends the paste's rest and is sent at
+  once, so Ctrl/C stops a paste gone wrong.
+- **Reconnecting** after a logout or a lost connection keeps the
+  screen's text but resets the modes a new session expects (the keypad
+  and cursor keys, the scrolling region, origin mode, the rendition, the
+  character sets): a session lost in EDT would otherwise leave the
+  keypad in application mode for the next login's username.
+- **EDT's names on the on-screen keypad**: shown while DECKPAM is set,
+  each key's function and its GOLD function (EDT's keypad diagram), as
+  EDT is the keypad's one user in govax.
+- **BREAK** stays unsent: govax's terminal lines have no break
+  condition (neither SSH's nor the web's), and nothing in govax acts on
+  one.
+- **Shutdown.** Phase 179 found `Server.Close` closing a pending
+  connection without a close frame. The page tells the cases apart by
+  the close code (1000 a logout, 1008 a refusal, 1001 the server
+  going away, anything else lost), so `Close` sends 1001 first
+  (subtask 8).
+- **`received`** (Phase 182's follow-up) keeps the last 8 MiB, its
+  offsets still counted from the session's first byte (subtask 9).
+
+## Subtasks (rewritten by the survey)
+
+1. **The survey.** (done 2026-12-14)
+2. **Rendering** (`render.js`): a row element per line, a span per run
+   of one rendition, rebuilt when its key changes, once a frame; bold,
+   underline, blink, reverse, and their mixtures as CSS classes;
+   double-width and double-height lines as transforms; DECSCNM; the
+   cursor (blinking block, outline without the focus). node tests of the
+   runs and keys; a browser test of the renditions and line sizes as
+   the page draws them; screenshots looked at.
+3. **The frame: the status bar, the settings, the bell**
+   (`status.js`, `settings.js`, `bell.js`): the page laid out as the
+   screen's area and a status bar; the bar's state, LEDs (DECLL), and
+   size; the settings (font size, bell, answerback) in a panel, kept in
+   local storage; the bell as a flash, a beep, or nothing. node tests of
+   the settings; browser tests.
+4. **The keyboard**: the hidden text area (input and composition),
+   DECARM (a repeat ignored), the browser's own combinations left to it
+   (Ctrl+Shift+C and V for copy and paste off the Mac), full screen with
+   Keyboard Lock where there is one, and the key display (`?keys`) for
+   the author's check. node tests; browser tests.
+5. **The on-screen keypad and control keys** (`keypad.js`): a VT100's
+   keypad and arrows, and buttons for the control keys a browser keeps,
+   by mouse or touch, held keys repeating (unless DECARM is reset),
+   EDT's names while DECKPAM is set; shown by a button, remembered. node
+   tests of the layout; browser tests (each button's bytes held to
+   vtscreen's).
+6. **Size, resizing, and DECCOLM**: the area followed by a
+   ResizeObserver; the font size's effect; DECCOLM's scale; the size
+   shown. Browser tests: a font size, the keypad shown, DECCOLM both
+   ways, a resize after it.
+7. **Paste and copy** (`paste.js`): paste paced, newlines as CR, a key
+   ending it; copy as text, each line's trailing blanks dropped. node
+   tests of the pacing; browser tests.
+8. **Connection states** and Return: the close codes; the status bar's
+   words for each; Return opening a new connection and starting its
+   dialog; the modes reset; `Server.Close`'s 1001. Browser tests: LOGOUT
+   and Return to log in again, a lost connection, a refusal, a shutdown.
+9. **The whole in Safari, and loose ends**: every browser test run in
+   Safari as well as Chrome; `received` capped; the look command's
+   screenshots of each feature looked at.
+10. **Documents**: webline's doc.go and the page's README, the
+    jstest README, USERS-GUIDE.md's chapter begun (the web terminal as
+    a user meets it), DEVIATIONS.md, CLAUDE.md, PLAN.md.
+11. **The author's first hands-on check**: a checklist (Safari and
+    Chrome, the Mac's keypad, a laptop's keyboard with the on-screen
+    keypad, resizing during EDT, copy and paste, sleep and wake), its
+    results logged here.
 
 ## Where things stand
 
-Not started.
+Begun: the survey is done.
 
 ## Progress log
 
 ### 2026-12-14
 
 - Planned with the program (Phase 179's doc).
+- Subtask 1, the survey: the page as Phase 182 left it; DOM against
+  canvas measured at 132 by 50 (0.44 ms against 0.26 ms a full redraw,
+  both at 60 frames a second under EDT's kind of scrolling), so the DOM
+  stays; rows drawn by a key rather than a dirty flag, leaving the core
+  alone; the Mac's keys tabled from the specification, to be confirmed
+  by the author through a key display; Backspace stays DEL, as govax's
+  console sends it; DECCOLM's fit settled (one scale for width and
+  height, no size sent); the page's other choices (a hidden text area,
+  the layout, the cursor without the focus, the bell's default, paste's
+  pace, the modes reset on reconnecting, EDT's keypad names, BREAK,
+  `Server.Close`'s 1001, `received`'s cap); subtasks 2 to 11 rewritten
+  (the frame before the keyboard, so its buttons have a place; browser
+  tests with each subtask; documents before the hands-on check).
