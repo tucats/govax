@@ -106,9 +106,10 @@ further than this document does.
    - [7.17 Interactive logins](#717-interactive-logins)
    - [7.18 A multiuser system](#718-a-multiuser-system)
    - [7.19 Logins over SSH](#719-logins-over-ssh)
-   - [7.20 Broadcasts and the operator](#720-broadcasts-and-the-operator)
-   - [7.21 The debugger in a process](#721-the-debugger-in-a-process)
-   - [7.22 What's VMS's and what isn't](#722-whats-vmss-and-what-isnt)
+   - [7.20 Logins from a browser](#720-logins-from-a-browser)
+   - [7.21 Broadcasts and the operator](#721-broadcasts-and-the-operator)
+   - [7.22 The debugger in a process](#722-the-debugger-in-a-process)
+   - [7.23 What's VMS's and what isn't](#723-whats-vmss-and-what-isnt)
 - [8. I/O](#8-io)
    - [8.1 Devices](#81-devices)
    - [8.2 Channels](#82-channels)
@@ -440,7 +441,7 @@ on VMS, and finds there a stub whose XFC hands the call to Go (section
 | --- | --- |
 | `machine` | The machine as its operator sees it: the engine, CPU, and memory together, INIT and INITIALIZE/MEMORY (which lays out the address space; the code still calls it VMINIT, its old name), the ROM, the shim stubs, the image activator (`activate.go`, `image.go`, `imagemap.go`), RUN, the run loop, the console's symbol table and expression evaluator, the interactive assembler's session. |
 | `console` | The front end: a `Console` holds a `machine.Machine` and DCL's interpreter, and routes each line typed to DCL, the debugger, or the assembler. |
-| `debugger` | The debugger, modeled on VMS's: the machine debugger (SYSDEBUG), and a debugger for each process with a command interpreter (section 7.21). |
+| `debugger` | The debugger, modeled on VMS's: the machine debugger (SYSDEBUG), and a debugger for each process with a command interpreter (section 7.22). |
 | `asm` | The assembler, both the console's ASM (which assembles the microkernel into memory) and MACRO-32. |
 | `bootdata` | Files built into govax: the microkernel's source (`files/kernel.asm`), STARTUP.COM, the grammars, govax's system macros, the help libraries. |
 | `sysvol` | What the system volume holds, and how it's made and refreshed. |
@@ -3252,7 +3253,7 @@ console is TTA0 unless the machine names it otherwise
 (`Machine.SetConsoleDevice`). The console of a multiuser system is OPA0.
 The logical names TT, SYS$INPUT, SYS$OUTPUT, SYS$ERROR, and SYS$COMMAND
 follow the name of the console, and so does the name by which OPCOM
-knows the console as an operator terminal (7.20).
+knows the console as an operator terminal (7.21).
 
 RMS has no device classes of its own. It asks the process whether a
 device is a terminal, and whether that terminal belongs to the process
@@ -3775,10 +3776,11 @@ the same each time on the instruction-count clock.
 A multiuser govax is single-user govax with four pieces added, each
 described in its own section. Follow one user's session through them:
 
-- **A line** (7.19). The SSH listener accepts a connection, checks the
-  password against the authorization file and the break-in rules, and
-  gives the connection one of the system's terminal units, TTA0 and
-  up. The console's terminal, OPA0, is a line of the same kind, read
+- **A line** (7.19, 7.20). The SSH listener accepts a connection,
+  checks the password against the authorization file and the break-in
+  rules, and gives the connection one of the system's terminal units,
+  TTA0 and up; the web listener gives a browser's WebSocket a unit
+  TTW0 and up, and asks for the password in VMS's login dialog. The console's terminal, OPA0, is a line of the same kind, read
   from the host's keyboard (8.8).
 - **A driver** (7.12, 8.5). Each unit's terminal driver edits and
   echoes what is typed, queues output, and turns Ctrl/C, Ctrl/Y, Ctrl/T,
@@ -3793,7 +3795,7 @@ described in its own section. Follow one user's session through them:
   every process, the operator's console is a session like the users',
   and the operator, alone, can shut the system down. Messages pass
   between the operator and users as broadcasts and through OPCOM
-  (7.20); a user's debugger stops only that user's program (7.21); and
+  (7.21); a user's debugger stops only that user's program (7.22); and
   a user's plain MOUNT makes a volume private to their job (9.2).
 
 What a session's process then does, it does as any process does: the
@@ -3949,6 +3951,22 @@ is deleted at once (`DeleteNow`), so a process whose deletion never runs
 can't keep govax from ending. Then `run`'s deferred calls close the
 files and dismount the volumes, as for any session's end.
 
+**SHUTDOWN NODE** (`internal/sysman`'s `shutdown.go`,
+`dclshell/nodeshutdown.go`, `corevms/nodeshutdown.go`) is the other way
+down, VMS's: SYSMAN, run by an operator at any terminal, checks the
+command, and DCL makes the countdown a subprocess of the process that
+asked (`SYSTEM_1`), as VMS's SHUTDOWN.COM runs in one. The subprocess
+defines `SHUTDOWN$TIME` in the system table, warns every terminal at
+once and each time the minutes left halve (12, 6, 3, 2, 1, 0), as
+REPLY/ALL/SHUTDOWN/BELL warns them, and from 6 minutes sets the
+interactive limit to 0 so that only operators log in. At 0 it sends the
+audit server's alarm and OPCOM's word that the operator asked for the
+shutdown, and asks for the shutdown above (`RequestNodeShutdown`),
+which then tells the sessions nothing more and ends with the console's
+`SYSTEM SHUTDOWN COMPLETE - use console to halt system`. Deleting the
+subprocess (STOP, or its owner's logout) cancels the shutdown, as on
+VMS. A minute of the countdown is the host's minute.
+
 **The test harness** runs this way too (`multitest.Options.System`, or
 the environment variable that `TestSystemMode` sets to run the whole
 package again): process 1 becomes JOB_CONTROL, `RunSystem` steps the
@@ -4005,27 +4023,54 @@ so the time doesn't reveal which accounts exist. Checks run one at a
 time across the server, and every refusal waits 2 seconds before its
 reply.
 
-**Break-in evasion** (`internal/breakin`, one database that every
-listener shares, so that a guesser gains nothing by moving from SSH to
-the web terminal) follows the rules of the
-*Guide to System Security* (section 5.7), with the LGI_ system
-parameters (`vax.sysgen.lgi_*`). A source is the client's address and
-the username. Each failure is recorded with an expiry of LGI_BRK_TMO
-seconds from the first failure, extended by LGI_BRK_TMO for each
-further failure. At LGI_BRK_LIM failures the source enters evasion for
-LGI_HID_TIM seconds times a random factor from 1 to 1.5. During
-evasion, a try from the source is refused before its password is
-checked. Failures for unknown usernames count against the address
-alone, and their evasion refuses the whole address. A refused account
-(DISUSER, for one) counts as a failure too, as VMS counts it. The database is a
-map in memory, lost at shutdown.
+**The break-in database** (`internal/breakin`'s `Checker`, made once
+by `cmd/govax`'s `newChecker` and shared by every listener, so that a
+guesser gains nothing by moving from SSH to the web terminal) follows
+the rules of the *Guide to System Security* (section 5.7), with the
+LGI_ system parameters (`vax.sysgen.lgi_*`). A source is the client's
+address and the username. Each failure is recorded with an expiry of
+LGI_BRK_TMO seconds from the first failure, extended by LGI_BRK_TMO for
+each further failure: the source is a *suspect*. Past LGI_BRK_LIM
+failures it is an *intruder*, in evasion for LGI_HID_TIM seconds times
+a random factor from 1 to 1.5, and its expiry is moved to the evasion's
+end, as VMS 7.1's was. During evasion, a try from the source is refused
+before its password is checked, with the same reply and delay as a
+wrong password. Failures for unknown usernames count against the
+address alone, and their evasion refuses the whole address. A refused
+account (DISUSER, for one) counts as a failure too, as VMS counts it.
+With LGI_BRK_DISUSER, an evasion of an account's source also sets the
+account's DISUSER flag in the authorization file. The database is a map
+in memory, lost at shutdown.
+
+The System is given the Checker as its intrusion database
+(`System.SetIntrusionDatabase`, `corevms/intrusion.go`), the only way
+the machine reaches it (`dclcmd/intrusion.go`): SHOW INTRUSION, which
+needs SECURITY, lists its sources, each of class `NETWORK` and named
+`address::USERNAME` (or `address::` for the unknown usernames), and
+DELETE/INTRUSION_RECORD, which needs CMKRNL too, removes one, ending
+its evasion.
+
+**The account's count.** Apart from the sources, each failure for an
+account that exists is counted in its authorization record
+(`uaf.File.NoteLoginFailure`, which `cmd/govax`'s password check
+calls, the file changed under its lock), as VMS's LOGINOUT counts it. The
+account's next interactive login reports `N failures since last
+successful login` after its last-login lines and clears the count,
+unless the account has DISREPORT; F$GETJPI's `LOGIN_FAILURES` gives the
+count that the login reported.
 
 **Window changes and hang-ups.** A `window-change` request sets the
 line's size and a flag that the System takes when it polls
 (`serviceResizes`), so that a session waiting at its prompt gets its new
 width and page length at once. The connection's end is the line's
 hang-up (7.17). So is a client that answers none of 3 keep-alives
-(`keepalive@openssh.com`, every 30 seconds). And so is the idle timeout
+(`keepalive@openssh.com`, every 30 seconds). govax's own hang-up of
+the line never waits on the client: it is called on the machine's
+goroutine, so the exit status and the channel's close are written on a
+goroutine of their own, and the connection is closed 2 seconds later
+whatever the client has done (`sshline.Line.close`), which also ends
+any output still waiting for a client that stopped reading. And so is
+the idle timeout
 (`corevms/idlelogout.go`): a terminal whose read has been armed, with no
 key typed, for `vax.multiuser.idle` minutes of host time is written
 `%GOVAX-W-IDLE` and closed. A running program never has an armed read,
@@ -4042,7 +4087,72 @@ session. The system loop runs until a signal requests the shutdown, and
 the listener's events (logins, refusals, failures, evasion) are logged
 to standard output with the time.
 
-### 7.20 Broadcasts and the operator
+### 7.20 Logins from a browser
+
+A VMS terminal that nobody is logged in at waits for a key. Return
+starts LOGINOUT's dialog: the announcement, `Username:`, `Password:`,
+and after a failure the terminal waits again. govax's web terminal is
+such a terminal in a browser: a page with a VT100 on it, and a
+WebSocket between the page and govax for the line.
+
+**The listener** (`internal/webline`, the only package that imports
+`net/http` and `crypto/tls`). `cmd/govax` starts it with `--webserver`.
+It serves the page's files, which are embedded in govax, and one
+upgrade, `/terminal`, to a WebSocket (`internal/websocket`, govax's
+own RFC 6455). The upgrade is refused unless the request names a host
+the server answers to and comes from the server's own page (or an
+origin that `vax.web.origins` names), so that a page elsewhere can't
+open a terminal with its visitor's browser. Off the loopback address the
+server speaks HTTPS (`webline/certificate.go`). As for SSH, at most so
+many connections wait before their login, a few from one address, each
+for a limited time, and each connection runs on goroutines of its own
+that never touch the machine.
+
+**A WebSocket as a line.** Each WebSocket is a `webline.Line`, a
+`KeyLine` (8.5) as an SSH session is. The page's binary messages are
+keys; its text messages are control, the screen's size above all
+(`{"size":[80,24]}`, at the start and at each resize, which reaches
+the unit as an SSH window change does). govax's binary messages are the
+terminal's output. A session's end is a text message that says why
+(`loggedout`, `refused`, `shutdown`) and the close frame (1000, 1008,
+1001), from which the page tells its user what happened. The units are
+TTW0 and up, from the pool that `vax.multiuser.maxusers` limits.
+
+**The dialog before the login.** SSH carries the password in its own
+protocol; a web line carries only keys, so govax asks for the password
+as VMS does at a terminal. `internal/logindialog` is the dialog as a
+state machine: keys in, bytes out, and a clock (`Dialog`'s `Key`,
+`Tick`, `Verdict`, and `Deadline`), with the username edited as on a
+hardcopy terminal (DEL shows what it erases between backslashes), held
+to the probes of VMS 7.1's dialog. `webline/dialog.go` runs it on the
+connection's goroutine. Return, or Ctrl/C, Ctrl/Y, or Ctrl/Z, starts
+it; each try goes to the shared Checker (7.19), whose refusal is the
+dialog's `User authorization failure`; after LGI_RETRY_LIM tries, or
+LGI_RETRY_TMO seconds with no answer, the line is closed. The dialog
+clears the password from memory after each check. Only a dialog that
+succeeds reaches the machine: the connection posts the login
+(`System.PostLogin`) as SSH's does, and from there it is 7.17's login.
+
+**The page** (`internal/webline/static`) is plain JavaScript modules,
+with no build step. Its VT100 (`static/vt100/`) takes the host's bytes
+to a screen and its modes, and the keys to the codes a VT100 would
+send; it is held to `internal/vtscreen`, Go's VT100 model, byte for
+byte (`TestVT100CrossCheck`). The rest draws the screen, reads the
+keyboard and the on-screen keypad, pastes, and keeps the settings in
+the browser's storage. The server's Content Security Policy lets the
+page run only its own files. Leaving the page closes its WebSocket
+(`pagehide`), which govax sees as the line's hang-up (7.17), even when
+the browser keeps the page to go back to.
+
+**Hang-ups and writes.** A WebSocket ping every 30 seconds, answered
+or not, is the keep-alive, and each write to the browser has a deadline
+of the keep-alive's limit; a write that fails closes the connection,
+which is the line's hang-up. govax's own hang-up of the line never
+waits on the browser: the state message and the close frame are written
+on a goroutine of their own, and the connection is closed 2 seconds
+later whatever the browser has done (`webline.Line.close`).
+
+### 7.21 Broadcasts and the operator
 
 A user at a terminal hears from the rest of the system through
 *broadcasts*: the operator's REPLY, OPCOM's messages to an operator
@@ -4161,7 +4271,7 @@ the job controller checks at each login (7.17), apart from the number
 of terminal units (`SetInteractiveLimit`, `corevms/interactive.go`). An
 account that is authorized OPER passes it.
 
-### 7.21 The debugger in a process
+### 7.22 The debugger in a process
 
 The debugger (`internal/debugger`) is one set of commands, modeled on
 the VMS debugger, that works on one of two *targets* (`target.go`):
@@ -4254,7 +4364,7 @@ subprocess, DCL arms the process's debugger to take the image when the
 Ctrl/Y AST returns to it. In single-user process 1, the debugger starts
 on the paused image once the command that ran it has stopped.
 
-### 7.22 What's VMS's and what isn't
+### 7.23 What's VMS's and what isn't
 
 - **The scheduler is Go**, called between instructions, not a software
   interrupt at IPL 3; ASTLVL and the AST delivery interrupt aren't used
@@ -4288,16 +4398,18 @@ on the paused image once the command that ran it has stopped.
   there to make theirs; the known file list lasts for the session, and of
   INSTALL's attributes only the privileges do anything (any entry makes a
   shareable image usable by a privileged image).
-- **SSH, not terminal lines** (7.19): remote users log in with an SSH
-  client, and the password is asked by the SSH protocol, not by
-  LOGINOUT's `Username:` prompt. Break-in evasion has VMS's rules, and
-  its events are security alarms (`corevms/alarm.go`), but there is no
-  SHOW INTRUSION or LGI_BRK_DISUSER.
+- **SSH and the web, not terminal lines** (7.19, 7.20): remote users
+  log in with an SSH client, whose protocol asks for the password, or
+  from a browser, where govax runs LOGINOUT's dialog itself before any
+  process exists. Break-in evasion has VMS's rules, SHOW INTRUSION and
+  DELETE/INTRUSION_RECORD show and change its database, and its events
+  are security alarms (`corevms/alarm.go`); every source is of class
+  NETWORK, since there are no terminal servers or dial-up lines.
 - **Interactive logins without LOGINOUT's image** (7.17): the job
   controller and LOGINOUT are Go in process 1. A unit is free at once
   after a logout, where VMS keeps a dial-up line for 2 seconds.
   Out-of-band ASTs are accepted and never delivered.
-- **No OPCOM process** (7.20): OPCOM's work is Go code in the process
+- **No OPCOM process** (7.21): OPCOM's work is Go code in the process
   that asks for it, not a process that reads a mailbox. `$BRKTHRU` has
   no broadcast mailboxes (BRDCSTMBX) and none of its screen formatting.
 - **No QUEUE_MANAGER process, and JOB_CONTROL only in name** (7.16,

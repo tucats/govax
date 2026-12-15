@@ -857,7 +857,8 @@
                                      Default 8 (octal 10).
 
        vax.sysgen.lgi_brk_lim        LGI_BRK_LIM: in a multiuser system,
-                                     the number of failed SSH logins that
+                                     the number of failed logins, over
+                                     SSH and from browsers together, that
                                      a source can have before the system
                                      treats it as a break-in and refuses
                                      it.  A source is the address of a

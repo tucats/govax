@@ -1,6 +1,6 @@
 # Phase 184 — The web terminal: the milestone and close-out
 
-**Status:** begun 2026-12-14; subtasks 1 to 9 done, subtask 10 next.
+**Status:** begun 2026-12-14; subtasks 1 to 10 done, subtask 11 (the author's hands-on check) next.
 
 This phase is part of the web terminal program (Phases 179 to 184).
 The program's plan, survey, and decisions are in
@@ -375,7 +375,11 @@ it, and it does CLEANUP's work first. The author agreed to both
     failures, SHOW INTRUSION, DELETE/INTRUSION_RECORD, and SHUTDOWN
     NODE where the guide covers logins, security, and SYSMAN; HELP's
     configuration keys; the internals' section on a terminal line
-    reached by a browser, and on the break-in database.
+    reached by a browser, and on the break-in database. (done
+    2026-12-15; USERS-GUIDE.md's "The web server" gains what the
+    browser keeps and running behind a proxy, the tutorial the web
+    listener, section 6 SHOW INTRUSION and DELETE/INTRUSION_RECORD;
+    VAX-VMS-INTERNALS.md's new 7.20, "Logins from a browser")
 11. **The author's hands-on check**: the milestone's item 6, and the
     fit and finish (a wrong password then a login in a browser; SHOW
     INTRUSION; a SHUTDOWN NODE/MINUTES=2 with a browser and SSH
@@ -466,8 +470,10 @@ give VMS's facts but for the replay's LGI_BRK_LIM. Subtask 8 is done:
 the multiuser mix runs as sshline's `TestMix184`, and the page now
 closes its connection when it is left. Subtask 9 is done: the
 security review (above) found a hang-up waiting on a client that had
-stopped reading, over SSH and the web, now fixed. Next is subtask 10,
-USERS-GUIDE.md and VAX-VMS-INTERNALS.md.
+stopped reading, over SSH and the web, now fixed. Subtask 10 is done:
+USERS-GUIDE.md and VAX-VMS-INTERNALS.md describe the web terminal, the
+break-in database, and SHUTDOWN NODE as they now stand. Next is
+subtask 11, the author's hands-on check.
 
 Open from subtask 6: the browser tests under Safari
 (`GOVAX_BROWSER=safari`), which timed out at the first page while the
@@ -760,3 +766,27 @@ at the hands-on check (subtask 11).
   webline's, tightened to the default limit, fail without the change.
   Phase 180's other follow-up, Server.Close and a pending connection,
   was Phase 183's.
+- Subtask 10, the documents. USERS-GUIDE.md: "The web server" loses
+  its "still being tested" note and gains "What the browser keeps"
+  (the settings only; the session's bytes in the tab's memory) and
+  "Behind a proxy" (the WebSocket passed on; `vax.web.proxy`,
+  `vax.web.hosts`, `vax.web.origins`, and `vax.web.insecure` as the
+  proxy needs them; why an unnamed proxy makes every browser one
+  break-in source); the getting-started walk-through's listener step
+  adds `--webserver`; its "Users and their sessions" said govax had no
+  SHOW INTRUSION, and now names it and DELETE/INTRUSION_RECORD; the
+  security checklist and "Security of a multiuser system" cover the web
+  server; section 6 has SHOW INTRUSION and DELETE/INTRUSION_RECORD
+  (their example the mix's); LGI_BRK_LIM's row, and its HELP
+  CONFIGURATION KEYS text (helplib.hlb rebuilt), count browsers'
+  failures with SSH's. The web terminal chapter's other parts (starting
+  it, the keys, the keypad, sizes, HTTPS and the certificate) were
+  Phases 179 to 183's, and SHUTDOWN NODE's and the login failures'
+  subtasks 3 to 5's. VAX-VMS-INTERNALS.md: a new 7.20, "Logins from a
+  browser" (the listener, a WebSocket as a line, the dialog before the
+  login, the page, hang-ups and writes), 7.20 to 7.22 moved on by one;
+  7.19's break-in paragraph now the whole database (suspects and
+  intruders, LGI_BRK_DISUSER, the System's intrusion database for SHOW
+  INTRUSION, the account's count) and its hang-up not waiting on the
+  client; 7.18 has SHUTDOWN NODE; 7.23's list no longer says there is no
+  SHOW INTRUSION.

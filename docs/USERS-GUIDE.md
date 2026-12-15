@@ -570,6 +570,21 @@ and keep it when you upgrade or move govax, or every client warns its
 user that the key has changed. [Logging in with an SSH
 client](#logging-in-with-an-ssh-client) describes what users see.
 
+Users can also log in from a web browser, at a VT100 terminal on a web
+page. Add `--webserver` with another port, and the address too to
+accept browsers from the network:
+
+```text
+$ govax --multiuser 0.0.0.0:2222 --webserver 0.0.0.0:8443
+```
+
+The users open the address in a browser, with your computer's name
+(`https://vaxhost:8443/`), and press Return to log in. Off the loopback
+address the server speaks HTTPS with a certificate that govax makes,
+whose fingerprint it displays as it does the host key's: send it to
+your users as well. [The web server](#the-web-server) describes the
+page, its keys, and the certificate.
+
 #### 4. Accounts for users
 
 Create an account for each user with `@SYS$MANAGER:ADDUSER`. The
@@ -742,8 +757,9 @@ the console:
 - After too many failed passwords from one address, govax refuses
   every login from it for a few minutes, even with the right password
   (*break-in evasion*). Each case is a security alarm at the console.
-  A user who is caught by it must wait, or you can restart govax, which
-  forgets every failure. govax has no `SHOW INTRUSION` command. [Failed
+  A user who is caught by it must wait, or you can end it: `SHOW
+  INTRUSION` displays the sources that govax is counting, and
+  `DELETE/INTRUSION_RECORD "192.0.2.7::SMITH"` forgets one. [Failed
   logins and break-in evasion](#failed-logins-and-break-in-evasion)
   gives the rules and the settings that change them.
 - `vax.multiuser.idle`, a number of minutes, closes a session that
@@ -822,9 +838,15 @@ Before you let other people log in, check the following (see [Security
 of a multiuser system](#security-of-a-multiuser-system)):
 
 - **The address.** govax listens only at the loopback address unless
-  you name another. Open it to the network only if you mean to, and
-  only through your host's firewall.
-- **Passwords.** Every account that can log in over SSH has a password
+  you name another, for SSH and for the web server alike. Open it to
+  the network only if you mean to, and only through your host's
+  firewall.
+- **The web server's certificate.** Off the loopback address, the web
+  server speaks HTTPS. Give your users the certificate's fingerprint,
+  or give govax a certificate that their browsers already trust. Behind
+  a proxy, set `vax.web.proxy` (see [The web server](#the-web-server)).
+- **Passwords.** Every account that can log in over SSH or from a
+  browser has a password
   that only its user knows. Accounts that you don't use are flagged
   DISUSER (`AUTHORIZE MODIFY name/FLAGS=DISUSER`).
 - **SYSPRV.** An account that holds SYSPRV can read and write your host
@@ -1557,13 +1579,6 @@ govax: vax.multiuser.port is 2222: --multiuser needs a terminal: standard input 
 
 #### The web server
 
-> **Still being tested.** The web terminal is complete: VMS's login
-> dialog, a VT100 with its renditions, its keypad (the keyboard's or
-> one on the screen), paste and copy, and a window that sets the
-> terminal's size. Its testing as a whole (EDT sessions through the
-> browser, several users at once, a security review) goes on, and this
-> section will grow with it.
-
 `--webserver [ADDRESS:]PORT` starts a web server in a multiuser system,
 where users will log in from a browser, at a terminal whose screen
 follows the browser's window. Give it with `--multiuser`, at another
@@ -1737,6 +1752,45 @@ deleted, and the next login is a new session. Closing the tab, or
 going to another page in it, ends the session the same way, even where
 the browser keeps the page to go back to: going back finds the
 connection closed, and Return logs in again.
+
+**What the browser keeps.** The page keeps only its settings (the
+font's size, the bell, the answerback, and whether the keypad is shown)
+in the browser's storage for the server's address. It sets no cookies,
+and it loads nothing from anywhere but the server: its scripts and its
+style are the server's own files, and the server tells the browser to
+run no others. What the terminal has sent and received, the password
+typed at `Password:` among it, stays in the page's memory while the
+tab is open, as a terminal's screen does, and goes when the tab is
+closed.
+
+**Behind a proxy.** To reach the web terminal at a name of your own,
+with a certificate from a certificate authority, you can put a web
+server such as nginx or Caddy in front of govax, as a reverse proxy.
+The proxy must pass the WebSocket at `/terminal` on (the `Upgrade` and
+`Connection` headers), and it should leave a connection open for as
+long as the session lasts. Then tell govax about it:
+
+- If the proxy speaks HTTPS to the browsers and plain HTTP to govax at
+  a loopback address, nothing more is needed for the encryption. If it
+  reaches govax at another address over plain HTTP, set
+  `vax.web.insecure` to true; or give govax a certificate
+  (`vax.web.certificate` and `vax.web.key`) so that it speaks HTTPS to
+  the proxy too.
+- Set `vax.web.proxy` to the proxy's address. govax then takes each
+  browser's address from the `X-Forwarded-For` header that the proxy
+  sends, and the scheme that the browser used (`https`) from
+  `X-Forwarded-Proto`.
+- Set `vax.web.hosts` to the host name that browsers use
+  (`vax.example.com`), which the proxy passes on in the `Host` header.
+  If the proxy reaches govax by another name instead, also set
+  `vax.web.origins` to the address that the browsers open
+  (`https://vax.example.com`): the page that opens a terminal must
+  otherwise be govax's own, at the name and scheme of the request.
+- Without `vax.web.proxy`, every browser seems to come from the
+  proxy, and break-in evasion would treat them as one source: a
+  guesser's failures with usernames that don't exist could then refuse
+  every login through the proxy for a while (see [Failed logins and break-in
+  evasion](#failed-logins-and-break-in-evasion)).
 
 **Seeing what a key sends.** If a key doesn't do what you expect, add
 `?keys` to the page's address (`http://127.0.0.1:8080/?keys`). The
@@ -2160,10 +2214,18 @@ Before you let other people log in, consider the following:
 - **Who can connect.** By default govax listens only at the loopback
   address, so only users of this computer can connect. To accept
   connections from the network, give an address with `--multiuser`
-  (`--multiuser 0.0.0.0:2222`) or set `vax.multiuser.address`.
+  (`--multiuser 0.0.0.0:2222`) or set `vax.multiuser.address`, and
+  likewise with `--webserver` or `vax.web.address` for browsers.
+- **Passwords on the network.** SSH encrypts everything. The web server
+  speaks HTTPS off the loopback address, unless you set
+  `vax.web.insecure` for a proxy that encrypts in its place. Only the
+  server's own page can open a terminal (and the origins that
+  `vax.web.origins` names), so a web page elsewhere can't use a user's
+  browser to reach it.
 - **SYSPRV is host access.** An account that holds SYSPRV can read and
   write your host files, as the user govax runs as. Over SSH it can also
-  run `EDIT`, and an editor can run host commands (in vi, `:!sh` starts
+  run a host editor (`EDIT/HOST`; a browser's terminal can't), and an
+  editor can run host commands (in vi, `:!sh` starts
   a shell). Grant SYSPRV only to people you would trust with your own
   host account.
 - **Limits.** Set MAXJOBS for each account (see [Accounts for SSH
@@ -2691,7 +2753,7 @@ that has no VMS counterpart.
 | `vax.sysgen.virtualpagecnt` | VIRTUALPAGECNT | P0 + P1 |
 | `vax.sysgen.rms_fileprot` | RMS_FILEPROT: the default file protection that a process has when it logs in (`SET PROTECTION/DEFAULT` changes it) | %XFA00, `(S:RWED,O:RWED,G:RE,W)` |
 | `vax.sysgen.maxsysgroup` | MAXSYSGROUP: the highest UIC group that falls in the SYSTEM category of a protection code | 8 (octal 10) |
-| `vax.sysgen.lgi_brk_lim` | LGI_BRK_LIM: the number of failed SSH logins from a source before it is taken for a break-in | 5 |
+| `vax.sysgen.lgi_brk_lim` | LGI_BRK_LIM: the number of failed logins, over SSH and from browsers together, that a source can have before it is taken for a break-in | 5 |
 | `vax.sysgen.lgi_brk_tmo` | LGI_BRK_TMO: the seconds for which a source's failures are remembered, extended by each failure | 300 |
 | `vax.sysgen.lgi_hid_tim` | LGI_HID_TIM: the seconds, times a random factor from 1 to 1.5, for which a source taken for a break-in is refused | 300 |
 | `vax.sysgen.lgi_brk_disuser` | LGI_BRK_DISUSER: 1 to disable an account (DISUSER) whose source is taken for a break-in | 0 |
@@ -6705,6 +6767,58 @@ A login at the limit is refused with `%LOGIN-F-EXQUOTA`. When the
 limit is 0, every login is refused with `%LOGIN-F-LOGDISABL`. An
 account that is authorized the OPER privilege can log in past the
 limit. The users who are logged in already are not affected.
+
+#### SHOW INTRUSION
+
+```text
+SHOW INTRUSION [/TYPE={ALL|SUSPECT|INTRUDER}] [/[NO]OUTPUT[=file]] [/OLD]
+```
+
+`SHOW INTRUSION` displays the sources of failed logins that govax is
+counting toward break-in evasion (see [Failed logins and break-in
+evasion](#failed-logins-and-break-in-evasion)), and requires the
+SECURITY privilege. Each source is an address and the username tried
+there, or the address alone, ending in `::`, for usernames that don't
+exist. A source is a `SUSPECT` until it has more than LGI_BRK_LIM
+failures, and then an `INTRUDER`, refused until its expiration time.
+All of govax's sources are of the type `NETWORK`, since SSH and web
+logins both come over the network:
+
+```text
+$ SHOW INTRUSION
+Intrusion       Type       Count        Expiration         Source
+--------------  ---------  -----  -----------------------  --------------------
+   NETWORK      SUSPECT       2   15-DEC-2026 00:22:40.46  127.0.0.1::CAROL
+```
+
+- `/TYPE=SUSPECT` or `/TYPE=INTRUDER` displays only that type.
+- `/OUTPUT` writes the display to a file (`SHOW.LIS` by default), and
+  `/NOOUTPUT` displays nothing.
+- `/OLD` is accepted, and displays the same sources.
+
+When no source matches, the command reports `%SHOW-F-NOINTRUDERS, no
+intrusion records match specification`. govax forgets every source
+when it stops.
+
+#### DELETE/INTRUSION_RECORD
+
+```text
+DELETE/INTRUSION_RECORD source
+```
+
+`DELETE/INTRUSION_RECORD` forgets one source's failures, as `SHOW
+INTRUSION` displays the source, and so ends its evasion. It requires
+the SECURITY and CMKRNL privileges, and displays nothing when it
+succeeds. A source that govax isn't counting is reported as
+`%SECSRV-E-NOSUCHINTRUDER, no intruder or suspect matches your
+specification`, or `%SECSRV-E-CIADBEMPTY, no intruders or suspects
+currently exist` when there are none:
+
+```text
+$ DELETE/INTRUSION_RECORD "127.0.0.1::CAROL"
+$ SHOW INTRUSION
+%SHOW-F-NOINTRUDERS, no intrusion records match specification
+```
 
 #### SET PASSWORD
 
