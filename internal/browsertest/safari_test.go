@@ -61,6 +61,21 @@ func TestWebDriverKeys(t *testing.T) {
 		t.Errorf("A is %q", acts)
 	}
 
+	// A shifted character on the digit row is its digit, Shift held
+	// (webDriverKey): $ is Shift and 4.
+	acts, _ = pressActions(charKey('$'))
+
+	want = []keyAction{{"keyDown", "\uE008"}, {"keyDown", "4"}, {"keyUp", "4"}, {"keyUp", "\uE008"}}
+	if !reflect.DeepEqual(acts, want) {
+		t.Errorf("$ is %q", acts)
+	}
+
+	// With Ctrl, it is the character itself: CTRL/@ is Ctrl, Shift, @.
+	k, _ = namedKey("CTRL/@")
+	if r, _ := webDriverKey(k); r != '@' {
+		t.Errorf("CTRL/@ is %U", r)
+	}
+
 	// PF2, the keypad's =, is F2 (webDriverKey).
 	k, _ = namedKey("PF2")
 	if r, _ := webDriverKey(k); r != '\uE032' {

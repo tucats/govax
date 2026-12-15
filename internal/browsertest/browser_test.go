@@ -195,6 +195,16 @@ func TestBrowserKeys(t *testing.T) {
 		t.Errorf("after every key the page is %+v", front)
 	}
 
+	// Each character typed reached the page as its own key (Safari gave
+	// a dead key for the digit row's shifted characters: webDriverKey).
+	if s := readSeen(t, b); len(s.Keys) >= 95 {
+		for i, k := range s.Keys[len(s.Keys)-95:] {
+			if c := string(rune(0x20 + i)); !strings.HasPrefix(k, c+"|") {
+				t.Errorf("typing %q, the page saw %s", c, k)
+			}
+		}
+	}
+
 	if err := b.Key("NOSUCHKEY"); err == nil {
 		t.Error("NOSUCHKEY was pressed")
 	}

@@ -49,7 +49,12 @@
 // Safari needs its user to have run "safaridriver --enable" once (an
 // administrator's password) and to have turned on Develop > Allow Remote
 // Automation (Settings > Advanced > Show features for web developers
-// shows the Develop menu). Its window is visible, and it allows one
+// shows the Develop menu). Quit Safari before the tests start: a Safari
+// already running is under its user's control, and it refuses the
+// driver's sessions. Leave its window uncovered while they run: a
+// window macOS doesn't draw runs no requestAnimationFrame, and a test
+// fails at "starting the browser" with a timeout, or with a screenshot
+// of the wrong size. Its window is visible, and it allows one
 // automation session at a time, so its sessions take turns
 // (lockSafari), across test processes too. Its WebDriver can't press
 // F13 to F20 (HELP and DO among them), and gives its keypad's = to the

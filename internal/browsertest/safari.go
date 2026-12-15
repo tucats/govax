@@ -38,10 +38,11 @@ import (
 // Safari needs two things done once by its user: `safaridriver
 // --enable` (an administrator's password), and Develop ▸ Allow Remote
 // Automation in Safari (Settings ▸ Advanced ▸ Show features for web
-// developers shows the Develop menu). Its window is always visible, and
-// Safari allows one automation session at a time, so the harness runs
-// Safari's tests one after another, across test processes too
-// (lockSafari).
+// developers shows the Develop menu). Safari must not be running when
+// the tests start: one its user opened refuses the driver's sessions.
+// Its window is always visible, and Safari allows one automation
+// session at a time, so the harness runs Safari's tests one after
+// another, across test processes too (lockSafari).
 //
 // WebDriver has no way to see a page's console, so Safari's Errors are
 // those a script the driver puts in each page after it loads records:
@@ -103,6 +104,15 @@ func init() {
 // keyboard's = (code Equal), which the page can't tell from typing =; so
 // PF2, the keypad's =, is pressed as F2, which the page also takes as
 // PF2 (keyboard.js).
+//
+// A shifted character on the digit row (! @ # $ % ^ & * ( )) is typed
+// as its digit, Shift held around it (pressActions), as a person types
+// it. Typed as itself with Shift held, Safari gives the page a dead key
+// (key "Dead", code "Unidentified") and nothing is typed; without
+// Shift, a key whose code is "Unidentified". With Ctrl held too
+// (CTRL/@, CTRL/^) it is the other way about: Ctrl, Shift, and the
+// character itself give the page the key, the digit nothing. The rest
+// of the shifted characters (Z, ?, ~) come through as themselves.
 func webDriverKey(k keyEvent) (rune, error) {
 	if k.code == "NumpadEqual" {
 		return webDriverKeys["F2"], nil
@@ -110,6 +120,10 @@ func webDriverKey(k keyEvent) (rune, error) {
 
 	if r, ok := webDriverKeys[k.code]; ok {
 		return r, nil
+	}
+
+	if digit, ok := strings.CutPrefix(k.code, "Digit"); ok && len(digit) == 1 && k.mods&modCtrl == 0 {
+		return rune(digit[0]), nil
 	}
 
 	// A key that types a character is pressed as that character: a

@@ -475,11 +475,11 @@ USERS-GUIDE.md and VAX-VMS-INTERNALS.md describe the web terminal, the
 break-in database, and SHUTDOWN NODE as they now stand. Next is
 subtask 11, the author's hands-on check.
 
-Open from subtask 6: the browser tests under Safari
-(`GOVAX_BROWSER=safari`), which timed out at the first page while the
-author was away (WebDriver's `requestAnimationFrame` never ran, Phase
-182's tests the same, so the machine's state, not the change); to run
-at the hands-on check (subtask 11).
+The browser tests under Safari (`GOVAX_BROWSER=safari`), open from
+subtask 6, pass: browsertest's, webline's, and multitest's, the last
+once the harness typed the digit row's shifted characters (`$`, `*`,
+`@`, `(`) as a person does (the log, 2026-12-15, subtask 11). Safari
+must not be running when they start.
 
 ## Progress log
 
@@ -790,3 +790,35 @@ at the hands-on check (subtask 11).
   INTRUSION, the account's count) and its hang-up not waiting on the
   client; 7.18 has SHUTDOWN NODE; 7.23's list no longer says there is no
   SHOW INTRUSION.
+- Subtask 11, the author's hands-on check, begun. The author ran the
+  browser tests under Safari: browsertest's and webline's passed;
+  multitest's (the EDT oracles, edt172, fit184, the script corpus)
+  failed, every one. Safari refuses the driver's sessions when it is
+  already running (its user's), so it must be quit first; browsertest's
+  doc.go and safari.go say so. The cause of the failures: every `$`,
+  `*`, `@`, `(` a script typed was lost (`SYS$SYSDEVICE` reached DCL as
+  `SYSSYSDEVICE`), so each script's files went to the host's default
+  directory, `internal/multitest`, and nothing after matched. Safari's
+  WebDriver, given a shifted character on the digit row with Shift held
+  (as pressActions holds it, keys.go's table saying the key is
+  shifted), gives the page a dead key (key "Dead", code "Unidentified"),
+  which types nothing; without Shift, the character with code
+  "Unidentified". Pressing the digit with Shift held gives the page
+  what a person's keyboard does (`$`, Digit4, shiftKey). webDriverKey
+  now presses a Digit code's key as its digit, but with Ctrl held:
+  CTRL/@ and CTRL/^ give the page nothing as Ctrl, Shift, and the
+  digit, and their key as Ctrl, Shift, and the character (webline's
+  TestBrowserKeys found it, and TestWebDriverKeys now checks both). The other shifted
+  characters (letters, `?`, `~`, `_`, `{`) came through as themselves
+  and are unchanged. TestBrowserKeys typed every printable character
+  but counted the page's key events, never their keys; it now checks
+  each one's key (10 failures without the change), and
+  TestWebDriverKeys checks `$`'s actions. Webline's Safari tests never
+  typed a shifted digit, which is why they passed. The 100 files the
+  two failed runs left in `internal/multitest` were removed. With the
+  change, multitest's browser tests pass under Safari (389 s), and
+  browsertest's and webline's still do, Chrome's too. A run now and
+  then loses a test or two at "starting the browser"
+  (`requestAnimationFrame` never ran) or at a screenshot of the wrong
+  size, and passes when run again: Safari's window not drawn, as when
+  other windows cover it (doc.go says to leave it uncovered).
