@@ -190,17 +190,48 @@ function draw() {
   }
 }
 
+/**
+ * How the screen is scaled to fit the area, as [x, y], or null when it
+ * needn't be. The screen's size is the area's (fit), except after DECCOLM
+ * has made it 80 or 132 columns (or a RIS has undone a DECCOLM), until
+ * the area's size next changes (refit). Then its columns fill the area's
+ * width exactly, as a VT100's do in either width, and its lines are
+ * scaled as much, or less if they would no longer fit: so 132 columns in
+ * a narrow window are smaller characters, and 80 in a wide one wider
+ * characters on the same lines.
+ *
+ * @returns {[number, number] | null}
+ */
+function screenScale() {
+  const size = terminal.screen.size();
+  if (size.columns === columns && size.rows === rows) {
+    return null;
+  }
+  const x = areaElement.clientWidth / (size.columns * cell.width);
+  const y = Math.min(x, areaElement.clientHeight / (size.rows * cell.height));
+  return [x, y];
+}
+
 /** Draws the screen (the rows that changed since the last frame) and the status bar. */
 function render() {
   drawPending = false;
   renderer.draw();
+
+  const scale = screenScale();
+  const transform = scale === null ? "" : `scale(${scale[0]}, ${scale[1]})`;
+  if (screenElement.style.transform !== transform) {
+    screenElement.style.transform = transform;
+  }
+
   // The text area follows the cursor, so an input method's window opens
   // beside it.
   const at = terminal.screen.cursor();
-  inputElement.style.left = `${(at.col - 1) * cell.width}px`;
-  inputElement.style.top = `${(at.row - 1) * cell.height}px`;
+  const [sx, sy] = scale ?? [1, 1];
+  inputElement.style.left = `${(at.col - 1) * cell.width * sx}px`;
+  inputElement.style.top = `${(at.row - 1) * cell.height * sy}px`;
+
   const size = terminal.screen.size();
-  status.showSize(size.columns, size.rows);
+  status.showSize(size.columns, size.rows, scale === null ? "" : "DECCOLM");
   status.showLEDs(terminal.leds);
   keypad.showMode(terminal.screen.modes.keypadApplication);
 }
@@ -236,11 +267,14 @@ areaElement.addEventListener("mouseup", () => {
 
 /**
  * Makes the screen the size that fits the area, if it isn't, and tells
- * govax.
+ * govax: after the area's size changes, or the font's. A screen DECCOLM
+ * made 80 or 132 columns wide goes back to the area's size, and govax
+ * hears of it, as of any resize.
  */
 function refit() {
   const [c, r] = fit();
-  if (c === columns && r === rows) {
+  const size = terminal.screen.size();
+  if (c === columns && r === rows && size.columns === c && size.rows === r) {
     return;
   }
   columns = c;
@@ -303,17 +337,18 @@ const keypad = new Keypad(
 
 /**
  * Shows or hides the on-screen keypad; the screen's area, and so the
- * terminal, is narrower while it shows.
+ * terminal, is narrower while it shows (the ResizeObserver below sees
+ * it).
  *
  * @param {boolean} shown
  */
 function showKeypad(shown) {
   keypad.show(shown);
   keypadButton.setAttribute("aria-pressed", String(shown));
-  requestAnimationFrame(refit);
 }
 
 showKeypad(settings.keypad);
+refit(); // the screen first fitted the area without the keypad
 
 keypadButton.addEventListener("click", () => {
   const shown = !keypad.isShown();
@@ -414,12 +449,25 @@ document.addEventListener("fullscreenchange", () => {
   focusTerminal();
 });
 
+// The screen follows its area's size: the window's, less the status bar
+// and the keypad, in CSS pixels (so the browser's zoom changes it too).
+// A resize sends one size, once the area has held still a moment, not
+// every size a window passes through as its corner is dragged.
+// A ResizeObserver also calls at once when it starts, and the area may
+// be told of a change that leaves its size as it was: only a new size is
+// a resize (one that would undo a DECCOLM).
 let resizeTimer = 0;
+let areaSize = `${areaElement.clientWidth}x${areaElement.clientHeight}`;
 
-window.addEventListener("resize", () => {
+new ResizeObserver(() => {
+  const now = `${areaElement.clientWidth}x${areaElement.clientHeight}`;
+  if (now === areaSize) {
+    return;
+  }
+  areaSize = now;
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(refit, RESIZE_DELAY_MS);
-});
+}).observe(areaElement);
 
 /**
  * Bytes as a string, a character a byte, which a driver's JSON carries

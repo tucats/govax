@@ -58,6 +58,10 @@ body {
 }
 
 #screen {
+  /* As wide as its columns, which DECCOLM may make wider than the area
+     before its scale (main.js), from the top left, fits them in. */
+  width: max-content;
+  transform-origin: left top;
   margin: 0;
   padding: 0;
   color: var(--fg);
@@ -68,6 +72,10 @@ body {
 
 /* DECSCNM: the whole screen in reverse, dark characters on a light
    screen. The colors swap, and every rendition with them. */
+#area:has(#screen.reverse) {
+  background: #d0d0d0;
+}
+
 #screen.reverse {
   --fg: #000000;
   --fg-bold: #000000;

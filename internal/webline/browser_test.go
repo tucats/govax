@@ -1083,5 +1083,120 @@ func TestBrowserKeypad(t *testing.T) {
 		t.Error("the keypad isn't shown after a reload")
 	}
 
+	if got := pageSize(t, b); got != narrow {
+		t.Errorf("the screen beside the keypad after a reload: %v, before %v", got, narrow)
+	}
+
+	browsertest.NoErrors(t, b)
+}
+
+// screenBox is the drawn screen's width and height on the page, and the
+// area's it is drawn in, in CSS pixels.
+type screenBox struct {
+	Width, Height, AreaWidth, AreaHeight float64
+	Transform                            string
+}
+
+func screenBoxOf(t *testing.T, b browsertest.Browser) screenBox {
+	t.Helper()
+
+	var box screenBox
+
+	err := b.Evaluate(`govaxTerminal.drawn().then(() => {
+		const s = document.querySelector("#screen").getBoundingClientRect();
+		const a = document.querySelector("#area");
+		return {Width: s.width, Height: s.height, AreaWidth: a.clientWidth, AreaHeight: a.clientHeight,
+			Transform: getComputedStyle(document.querySelector("#screen")).transform};
+	})`, &box)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return box
+}
+
+// TestBrowserSize: DECCOLM makes the screen 132 or 80 columns on the
+// same lines, scaled to fill the area's width, without telling the host
+// a size (the host chose it); the status bar says so; a RIS or the
+// window's next resize returns the screen to the window's size, and the
+// host hears of the resize.
+func TestBrowserSize(t *testing.T) {
+	t.Parallel()
+
+	b := browsertest.ForTest(t, browsertest.Options{Width: 900, Height: 540})
+	h := newFakeHost(t)
+
+	if err := b.Open(h.url); err != nil {
+		t.Fatal(err)
+	}
+
+	s := h.session(t)
+	size := pageSize(t, b)
+
+	eventually(t, func() string { return "the line's size" },
+		func() bool { c, r := s.line.Size(); return c == size[0] && r == size[1] })
+
+	_ = s.line.TakeResize()
+
+	if box := screenBoxOf(t, b); box.Transform != "none" || box.Width > box.AreaWidth {
+		t.Errorf("the screen at the window's size: %+v", box)
+	}
+
+	sizeText := func() string { return pageString(t, b, `document.querySelector("#size").textContent`) }
+
+	for _, c := range []struct {
+		set     string
+		columns int
+	}{
+		{"\x1b[?3h", 132}, // more columns than the window holds: smaller characters
+		{"\x1b[?3l", 80},  // fewer: wider characters on the same lines
+	} {
+		_, _ = s.line.Write([]byte(c.set + "\x1b[HDECCOLM"))
+		eventually(t, func() string { return fmt.Sprintf("%d columns: %v", c.columns, pageSize(t, b)) },
+			func() bool { return pageSize(t, b) == [2]int{c.columns, size[1]} })
+
+		box := screenBoxOf(t, b)
+		if box.Transform == "none" || box.Width < box.AreaWidth-1 || box.Width > box.AreaWidth+1 || box.Height > box.AreaHeight+1 {
+			t.Errorf("%d columns drawn as %+v", c.columns, box)
+		}
+
+		want := fmt.Sprintf("%d×%d (DECCOLM)", c.columns, size[1])
+		eventually(t, sizeText, func() bool { return sizeText() == want })
+
+		if cols, rows := s.line.Size(); cols != size[0] || rows != size[1] || s.line.TakeResize() {
+			t.Errorf("DECCOLM told the host a size: %d by %d", cols, rows)
+		}
+	}
+
+	// RIS: the power-up width, the window's.
+	_, _ = s.line.Write([]byte("\x1bc"))
+	eventually(t, func() string { return fmt.Sprintf("after RIS: %v", pageSize(t, b)) },
+		func() bool { return pageSize(t, b) == size })
+
+	if box := screenBoxOf(t, b); box.Transform != "none" {
+		t.Errorf("after RIS the screen is drawn %+v", box)
+	}
+
+	// DECCOLM again, then the window resized: the window's size, and the
+	// host told.
+	_, _ = s.line.Write([]byte("\x1b[?3h"))
+	eventually(t, func() string { return fmt.Sprintf("132 columns: %v", pageSize(t, b)) },
+		func() bool { return pageSize(t, b)[0] == 132 })
+
+	if err := b.Resize(800, 500); err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, func() string { return fmt.Sprintf("after the resize: %v", pageSize(t, b)) },
+		func() bool { p := pageSize(t, b); return p[0] < size[0] && p[0] != 132 })
+
+	resized := pageSize(t, b)
+	eventually(t, func() string { return "the line's size after the resize" },
+		func() bool { c, r := s.line.Size(); return c == resized[0] && r == resized[1] })
+
+	if box := screenBoxOf(t, b); box.Transform != "none" {
+		t.Errorf("after the resize the screen is drawn %+v", box)
+	}
+
 	browsertest.NoErrors(t, b)
 }

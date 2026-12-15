@@ -136,7 +136,8 @@ core's size differs from the window's (DECCOLM, or a RIS after it), the
 screen is scaled by one factor, the largest that fits both the window's
 width and its height (govax's choice: a scale in width alone would
 squeeze or stretch the characters, as a VT100 does, but make 80 columns
-in a window sized for 132 hard to read). The page sends no size for
+in a window sized for 132 hard to read; refined in subtask 6: the width
+always fits, the height's scale the smaller). The page sends no size for
 DECCOLM, since the host chose it; the window's next resize sends the
 window's size, as any resize does.
 
@@ -211,7 +212,7 @@ window's size, as any resize does.
 6. **Size, resizing, and DECCOLM**: the area followed by a
    ResizeObserver; the font size's effect; DECCOLM's scale; the size
    shown. Browser tests: a font size, the keypad shown, DECCOLM both
-   ways, a resize after it.
+   ways, a resize after it. (done 2026-12-14)
 7. **Paste and copy** (`paste.js`): paste paced, newlines as CR, a key
    ending it; copy as text, each line's trailing blanks dropped. node
    tests of the pacing; browser tests.
@@ -350,3 +351,28 @@ Begun: the survey is done.
   Found writing it: a `\u` escape in any of the tools' input reaches the
   file as the character itself, a heredoc's too; the arrows' legends
   were caught by the ASCII check and written again.
+- Subtask 6, size, resizing, and DECCOLM. The screen follows its area
+  (the window less the status bar and the keypad) through a
+  `ResizeObserver`, in CSS pixels, so the browser's zoom changes it too;
+  a resize is sent once the area has held still 100 ms, and only a new
+  size counts (the observer also calls once when it starts, and that
+  call, a tenth of a second after the page loaded, undid a DECCOLM the
+  test had made sooner). The screen first fits the area with the keypad
+  shown if the settings show it (a check added to `TestBrowserKeypad`,
+  which failed without the refit). DECCOLM: while the core's size
+  differs from the area's (DECCOLM, or a RIS after one), the screen is
+  scaled (`screenScale`) and the status bar says `132×24 (DECCOLM)`; no
+  size is sent, since the host chose it; the area's next new size, or a
+  font size, fits the window again and tells govax. The survey's one
+  scale was refined: the width always fits (the author's answer to
+  question 6), and the lines are scaled as much or less, so 132 columns
+  in a narrow window are smaller characters, and 80 in a window sized
+  for 132 are wider ones on the same lines, as a VT100's are, rather
+  than 80 columns in the window's left part. The screen's element is as
+  wide as its columns (`max-content`), or a row would clip 132 columns
+  before the scale; the area takes the light background under DECSCNM.
+  The text area's place follows the scale. `TestBrowserSize` (132
+  columns and 80, each filling the area's width within a pixel, the
+  host told no size, the status bar's note; RIS back to the window's
+  size; DECCOLM then a window's resize, the window's size, and the host
+  told). Screenshots looked at, both widths.
