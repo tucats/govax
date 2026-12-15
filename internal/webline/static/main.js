@@ -1,12 +1,20 @@
 // @ts-check
 //
-// main.js: the web terminal's page. The VT100 core (vt100/) is drawn by
-// render.js, a row element per line with its renditions; keys go to govax as
-// a VT100 sends them (keyboard.js, then the core's key codes); govax's
-// output goes to the core; the screen's size is the window's, in
-// character cells of the page's font. Phase 183 makes it a terminal a
-// person is glad to use: renditions, the keypad on screen, paste, the
-// bell, a status bar, and logging in again after LOGOUT.
+// main.js: the web terminal's page, which joins its parts.
+//
+//   vt100/         the VT100 itself (the core): the host's bytes in, the
+//                  screen and the answers out, a key's name to its bytes
+//   render.js      the screen drawn, a row element per line
+//   keyboard.js    a browser's key event to the VT100 key it is
+//   connection.js  the WebSocket to govax
+//   status.js      the status bar and the settings panel
+//   settings.js    the settings, kept in the browser
+//   bell.js        the bell
+//
+// govax's output goes to the core, and the screen is drawn at the next
+// frame; keys go to govax as a VT100 sends them; the screen's size is
+// what fits in the page's area, in character cells of the terminal's
+// font, sent to govax when it changes.
 //
 // window.govaxTerminal is the test hook, which internal/browsertest's
 // tests and tools/look read through the browser's driver; nothing on the
@@ -17,6 +25,9 @@ import { picture, state } from "./vt100/picture.js";
 import { Renderer } from "./render.js";
 import { decodeKey, textBytes } from "./keyboard.js";
 import { Connection } from "./connection.js";
+import { SettingsPanel, StatusBar } from "./status.js";
+import { lineHeightFor, loadSettings, saveSettings } from "./settings.js";
+import { Bell } from "./bell.js";
 
 /** The smallest screen the page makes, however small the window. */
 const MIN_COLUMNS = 20;
@@ -29,11 +40,56 @@ const MAX_ROWS = 255;
 /** How long the window's size must hold before the screen follows it. */
 const RESIZE_DELAY_MS = 100;
 
-const screenElement = /** @type {HTMLElement} */ (document.getElementById("screen"));
-const measureElement = /** @type {HTMLElement} */ (document.getElementById("measure"));
+/**
+ * The element with an id, which the page must have.
+ *
+ * @param {string} id
+ * @returns {HTMLElement}
+ */
+function byId(id) {
+  const e = document.getElementById(id);
+  if (e === null) {
+    throw new Error(`the page has no #${id}`);
+  }
+  return e;
+}
+
+const screenElement = byId("screen");
+const areaElement = byId("area");
+const measureElement = byId("measure");
 
 /**
- * The screen's size that fits the window: its width and height over a
+ * The browser's local storage for the page, or null where the browser
+ * keeps none (reading it can throw, in a private window).
+ *
+ * @returns {Storage | null}
+ */
+function storage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+let settings = loadSettings(storage());
+
+/**
+ * Sets the terminal's font size: the screen's and the measuring
+ * element's, through terminal.css's custom properties.
+ *
+ * @param {number} size in CSS pixels
+ */
+function applyFont(size) {
+  const root = document.documentElement.style;
+  root.setProperty("--font-size", `${size}px`);
+  root.setProperty("--line-height", `${lineHeightFor(size)}px`);
+}
+
+applyFont(settings.fontSize);
+
+/**
+ * The screen's size that fits the area: its width and height over a
  * character cell's, measured from ten M's in the terminal's font.
  *
  * @returns {[number, number]} columns and rows
@@ -41,9 +97,9 @@ const measureElement = /** @type {HTMLElement} */ (document.getElementById("meas
 function fit() {
   const box = measureElement.getBoundingClientRect();
   const cellWidth = box.width / 10;
-  const cellHeight = box.height;
-  const columns = Math.floor(window.innerWidth / cellWidth);
-  const rows = Math.floor(window.innerHeight / cellHeight);
+  const cellHeight = lineHeightFor(settings.fontSize);
+  const columns = Math.floor(areaElement.clientWidth / cellWidth);
+  const rows = Math.floor(areaElement.clientHeight / cellHeight);
   return [
     Math.min(Math.max(columns, MIN_COLUMNS), MAX_COLUMNS),
     Math.min(Math.max(rows, MIN_ROWS), MAX_ROWS),
@@ -52,6 +108,15 @@ function fit() {
 
 let [columns, rows] = fit();
 const terminal = new Terminal(columns, rows);
+terminal.answerback = settings.answerback;
+
+const renderer = new Renderer(screenElement, terminal);
+const status = new StatusBar();
+const bell = new Bell(screenElement);
+bell.kind = settings.bell;
+
+/** BEL characters the bell has answered (the core counts them). */
+let bellsSeen = 0;
 
 /** @type {Uint8Array[]} everything govax sent, in order */
 const received = [];
@@ -86,12 +151,18 @@ const connection = new Connection(`${scheme}//${location.host}/terminal`, {
     if (replies.length > 0) {
       send(replies);
     }
+    if (terminal.bells !== bellsSeen) {
+      bellsSeen = terminal.bells;
+      bell.ring();
+    }
     draw();
   },
   state(s) {
+    status.showState(s);
     document.title = s === "connected" ? "govax" : `govax (${s})`;
   },
 });
+status.showState(connection.state);
 
 let drawPending = false;
 
@@ -103,12 +174,13 @@ function draw() {
   }
 }
 
-const renderer = new Renderer(screenElement, terminal);
-
-/** Draws the screen: the rows that changed since the last frame. */
+/** Draws the screen (the rows that changed since the last frame) and the status bar. */
 function render() {
   drawPending = false;
   renderer.draw();
+  const size = terminal.screen.size();
+  status.showSize(size.columns, size.rows);
+  status.showLEDs(terminal.leds);
 }
 
 /**
@@ -123,19 +195,63 @@ window.addEventListener("focus", showFocus);
 window.addEventListener("blur", showFocus);
 showFocus();
 
+/**
+ * Makes the screen the size that fits the area, if it isn't, and tells
+ * govax.
+ */
+function refit() {
+  const [c, r] = fit();
+  if (c === columns && r === rows) {
+    return;
+  }
+  columns = c;
+  rows = r;
+  terminal.resize(columns, rows);
+  connection.control({ size: [columns, rows] });
+  draw();
+}
+
+const panel = new SettingsPanel(
+  settings,
+  (changed) => {
+    const fontChanged = changed.fontSize !== settings.fontSize;
+    settings = changed;
+    saveSettings(storage(), settings);
+    terminal.answerback = settings.answerback;
+    bell.kind = settings.bell;
+    bell.unlock(); // a click in the panel is a person's: the sound may start
+    if (fontChanged) {
+      applyFont(settings.fontSize);
+      renderer.invalidate();
+      refit();
+      draw();
+    }
+  },
+  () => {
+    // The panel's field had the keys: the page takes them back.
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  },
+);
+
 document.addEventListener("keydown", (e) => {
+  // The settings panel's keys are its own.
+  if (e.target instanceof Element && e.target.closest("#settings")) {
+    return;
+  }
   const k = decodeKey(e);
   if (k === null) {
     return;
   }
   e.preventDefault();
+  bell.unlock();
 
   if ("text" in k) {
     send(textBytes(k.text));
     return;
   }
-  // BREAK has no code: it is a condition of the line, which the page
-  // doesn't send yet.
+  // BREAK has no code: govax's lines have no break condition to send.
   const code = terminal.key(k.name);
   if (code !== null) {
     send(textBytes(code));
@@ -146,17 +262,7 @@ let resizeTimer = 0;
 
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => {
-    const [c, r] = fit();
-    if (c === columns && r === rows) {
-      return;
-    }
-    columns = c;
-    rows = r;
-    terminal.resize(columns, rows);
-    connection.control({ size: [columns, rows] });
-    draw();
-  }, RESIZE_DELAY_MS);
+  resizeTimer = setTimeout(refit, RESIZE_DELAY_MS);
 });
 
 /**
@@ -215,6 +321,12 @@ Object.defineProperty(window, "govaxTerminal", {
     sent: (from = 0) => ({ data: byteString(sent.slice(from)), end: sent.length }),
     /** a promise kept once the screen has been drawn, for a screenshot */
     drawn: () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(true)))),
+    /** the settings in use */
+    settings: () => ({ ...settings }),
+    /** the bell: how it rings, and how many rings it has made */
+    bell: () => ({ kind: bell.kind, rung: bell.rung }),
+    /** whether the settings panel is open */
+    settingsOpen: () => panel.isOpen(),
   }),
 });
 

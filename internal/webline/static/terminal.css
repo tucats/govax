@@ -28,6 +28,25 @@ body {
   background: var(--bg);
 }
 
+/* The page: the screen's area above, the status bar below. */
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+#frame {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+#area {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+}
+
 /* The terminal's font, on the screen and on the element that measures a
    character cell. */
 .vt {
@@ -161,6 +180,126 @@ body {
   color: var(--bg);
   background: var(--fg);
   box-shadow: inset 0 0 0 1px var(--bg);
+}
+
+/* The bell's flash: the screen's colors inverted for a moment. */
+#screen.flash {
+  filter: invert(1);
+}
+
+/* The status bar, in the system's own font, quiet beside the screen. */
+#status {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 24px;
+  padding: 0 8px;
+  font: 12px system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #b0b0b0;
+  background: #1a1a1a;
+  border-top: 1px solid #333;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+#status .spacer {
+  flex: 1;
+}
+
+#status button,
+#settings button {
+  font: inherit;
+  color: #d0d0d0;
+  background: #2c2c2c;
+  border: 1px solid #444;
+  border-radius: 3px;
+  padding: 1px 8px;
+  cursor: pointer;
+}
+
+#status button:hover,
+#settings button:hover {
+  background: #3a3a3a;
+}
+
+#status button[aria-expanded="true"],
+#status button[aria-pressed="true"] {
+  background: #4a4a4a;
+  border-color: #777;
+}
+
+#state.state-connected {
+  color: #7fc97f;
+}
+
+#state.state-loggedout,
+#state.state-refused,
+#state.state-closed {
+  color: #f0c060;
+}
+
+/* The LEDs: dark when off, amber when the host lights them. */
+#leds .led {
+  display: inline-block;
+  margin-right: 3px;
+  padding: 0 3px;
+  border-radius: 2px;
+  color: #555;
+  background: #262626;
+}
+
+#leds .led.on {
+  color: #1a1a1a;
+  background: #f5a623;
+}
+
+/* The settings panel, above the status bar at the right. */
+#settings {
+  position: fixed;
+  right: 8px;
+  bottom: 32px;
+  z-index: 10;
+  padding: 10px 12px;
+  font: 13px system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #d0d0d0;
+  background: #222;
+  border: 1px solid #555;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+
+#settings[hidden] {
+  display: none;
+}
+
+#settings .setting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+#settings .name {
+  min-width: 6em;
+}
+
+#settings #font-size {
+  min-width: 2em;
+  text-align: center;
+}
+
+#settings input[type="text"] {
+  font: 13px Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  width: 20ch;
+  color: #e0e0e0;
+  background: #111;
+  border: 1px solid #555;
+  padding: 2px 4px;
+}
+
+#settings .buttons {
+  justify-content: flex-end;
 }
 
 /* Ten M's, never seen: their width over ten is a cell's width. */

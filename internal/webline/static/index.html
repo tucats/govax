@@ -9,11 +9,51 @@
 <script type="module" src="main.js"></script>
 </head>
 <body>
-<!-- The terminal's screen, a row element per line, drawn by render.js.
-     The page's scripts and styles are files of their own: the server's
+<!-- The page's scripts and styles are files of their own: the server's
      Content Security Policy allows no script or style written in the
      page. -->
-<div id="screen" class="vt" role="img" aria-label="terminal screen"></div>
+<div id="frame">
+  <!-- The screen's area: the terminal's size is what fits in it. -->
+  <div id="area">
+    <!-- The terminal's screen, a row element per line, drawn by render.js. -->
+    <div id="screen" class="vt" role="img" aria-label="terminal screen"></div>
+  </div>
+</div>
+
+<!-- The status bar (status.js). -->
+<div id="status">
+  <span id="state" role="status">Connecting</span>
+  <span id="leds" title="The keyboard's LEDs, which the host lights">
+    <span class="led">L1</span><span class="led">L2</span><span class="led">L3</span><span class="led">L4</span>
+  </span>
+  <span id="size" title="The screen's columns and rows"></span>
+  <span class="spacer"></span>
+  <button id="settings-button" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
+</div>
+
+<!-- The settings panel (status.js), opened from the status bar. -->
+<div id="settings" role="dialog" aria-label="Settings" hidden>
+  <div class="setting">
+    <span class="name">Font size</span>
+    <button id="font-smaller" type="button" aria-label="Smaller">&minus;</button>
+    <span id="font-size"></span>
+    <button id="font-larger" type="button" aria-label="Larger">+</button>
+  </div>
+  <div class="setting" role="radiogroup" aria-label="Bell">
+    <span class="name">Bell</span>
+    <label><input type="radio" name="bell" id="bell-flash" value="flash"> Flash</label>
+    <label><input type="radio" name="bell" id="bell-sound" value="sound"> Sound</label>
+    <label><input type="radio" name="bell" id="bell-none" value="none"> None</label>
+  </div>
+  <div class="setting">
+    <label class="name" for="answerback">Answerback</label>
+    <input id="answerback" type="text" autocomplete="off" spellcheck="false">
+  </div>
+  <div class="setting buttons">
+    <button id="settings-close" type="button">Close</button>
+  </div>
+</div>
+
 <div id="measure" class="vt" aria-hidden="true">MMMMMMMMMM</div>
 </body>
 </html>

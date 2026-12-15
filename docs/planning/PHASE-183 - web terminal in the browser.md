@@ -196,7 +196,7 @@ window's size, as any resize does.
    screen's area and a status bar; the bar's state, LEDs (DECLL), and
    size; the settings (font size, bell, answerback) in a panel, kept in
    local storage; the bell as a flash, a beep, or nothing. node tests of
-   the settings; browser tests.
+   the settings; browser tests. (done 2026-12-14)
 4. **The keyboard**: the hidden text area (input and composition),
    DECARM (a repeat ignored), the browser's own combinations left to it
    (Ctrl+Shift+C and V for copy and paste off the Mac), full screen with
@@ -271,3 +271,27 @@ Begun: the survey is done.
   meant. `TestVT100CoreASCII` caught a box character written as itself
   in the node test (an editor's save had turned the escapes into the
   characters).
+- Subtask 3, the frame: the page laid out as `#frame` (the screen's
+  `#area`, which the size is now fitted to, rather than the window) over
+  a 24-pixel status bar. `status.js`: `StatusBar` (the state's words,
+  coloured; the LEDs L1 to L4, amber when DECLL lights them; the size,
+  `80×24`) and `SettingsPanel` (font size by `−` and `+`, 8 to 36
+  pixels; the bell, flash, sound, or none; the answerback, printable
+  ASCII up to 20 characters as SET-UP's; Escape, Return in the
+  answerback, or Close shut it). `settings.js`: the settings kept as one
+  JSON object under `govax.settings` in local storage, checked when read
+  back (each field of the wrong kind or out of range the default's), a
+  storage that refuses (a private window) no storage; the line's height
+  the font's and a fifth, in whole pixels. `bell.js`: a flash (the
+  screen inverted for 120 ms), a beep (a Web Audio square wave, 880 Hz,
+  0.12 s, readied by the first key or click, as browsers require), or
+  nothing; rings within 100 ms of the last dropped. The keys typed in
+  the panel are its own. The font size set through custom properties
+  (`--font-size`, `--line-height`), the screen refitted and redrawn. The
+  test hook's `settings`, `bell`, `settingsOpen`.
+  `jstest/settings.test.js`; `TestBrowserFrame` (the state and size
+  shown, DECLL's LEDs, a burst of BELs one flash, the panel's font size
+  making the screen smaller and the line hearing of it, the bell
+  silenced, an answerback typed that the host never sees and ENQ then
+  answers, Escape closing the panel, everything kept across a reload). A
+  screenshot looked at.

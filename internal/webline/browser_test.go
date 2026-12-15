@@ -617,3 +617,175 @@ func TestBrowserRendering(t *testing.T) {
 
 	browsertest.NoErrors(t, b)
 }
+
+// pageClick clicks the element a CSS selector finds, as a person's click
+// does (the element's click event).
+func pageClick(t *testing.T, b browsertest.Browser, selector string) {
+	t.Helper()
+
+	if err := b.Evaluate(fmt.Sprintf("document.querySelector(%q).click()", selector), nil); err != nil {
+		t.Fatalf("clicking %s: %v", selector, err)
+	}
+}
+
+// pageSettings are the page's settings (settings.js).
+type pageSettings struct {
+	FontSize   int
+	Bell       string
+	Answerback string
+	Keypad     bool
+}
+
+func settingsOf(t *testing.T, b browsertest.Browser) pageSettings {
+	t.Helper()
+
+	var s pageSettings
+	if err := b.Evaluate("govaxTerminal.settings()", &s); err != nil {
+		t.Fatal(err)
+	}
+
+	return s
+}
+
+// bellRung is how many rings the page's bell has made.
+func bellRung(t *testing.T, b browsertest.Browser) int {
+	t.Helper()
+
+	var r struct{ Rung int }
+	if err := b.Evaluate("govaxTerminal.bell()", &r); err != nil {
+		t.Fatal(err)
+	}
+
+	return r.Rung
+}
+
+// TestBrowserFrame: the status bar shows the connection, the screen's
+// size, and the LEDs DECLL lights; the bell flashes, rings once for a
+// burst, and not at all when the settings say so; the settings panel
+// changes the font's size (and so the screen's), the bell, and the
+// answerback, keeps the keys typed in it from the host, and its choices
+// are there when the page is loaded again.
+func TestBrowserFrame(t *testing.T) {
+	t.Parallel()
+
+	b := browsertest.ForTest(t, browsertest.Options{Width: 900, Height: 540})
+	h := newFakeHost(t)
+
+	if err := b.Open(h.url); err != nil {
+		t.Fatal(err)
+	}
+
+	s := h.session(t)
+	size := pageSize(t, b)
+
+	text := func(selector string) func() string {
+		return func() string {
+			return pageString(t, b, fmt.Sprintf("document.querySelector(%q).textContent", selector))
+		}
+	}
+
+	eventually(t, text("#state"), func() bool { return text("#state")() == "Connected" })
+	eventually(t, text("#size"), func() bool { return text("#size")() == fmt.Sprintf("%d×%d", size[0], size[1]) })
+
+	// DECLL: L1 and L3 lit, then all put out.
+	lit := func() string {
+		return pageString(t, b, `[...document.querySelectorAll("#leds .led")].map((l) => l.classList.contains("on") ? "1" : "0").join("")`)
+	}
+
+	_, _ = s.line.Write([]byte("\x1b[1;3q"))
+	eventually(t, lit, func() bool { return lit() == "1010" })
+
+	_, _ = s.line.Write([]byte("\x1b[0;4q"))
+	eventually(t, lit, func() bool { return lit() == "0001" })
+
+	// The bell: a flash, and two BELs together ring once.
+	_, _ = s.line.Write([]byte("\x07\x07"))
+	eventually(t, func() string { return fmt.Sprintf("the bell rang %d times", bellRung(t, b)) },
+		func() bool { return bellRung(t, b) == 1 })
+
+	flashOver := func() bool {
+		return !strings.Contains(pageString(t, b, `document.querySelector("#screen").className`), "flash")
+	}
+	eventually(t, func() string { return "the flash's end" }, flashOver)
+
+	time.Sleep(150 * time.Millisecond)
+
+	_, _ = s.line.Write([]byte("\x07"))
+	eventually(t, func() string { return fmt.Sprintf("the bell rang %d times", bellRung(t, b)) },
+		func() bool { return bellRung(t, b) == 2 })
+
+	// The settings panel: two sizes larger, the bell silenced, an
+	// answerback typed.
+	pageClick(t, b, "#settings-button")
+
+	if pageString(t, b, "String(govaxTerminal.settingsOpen())") != "true" {
+		t.Fatal("the settings panel didn't open")
+	}
+
+	pageClick(t, b, "#font-larger")
+	pageClick(t, b, "#font-larger")
+	pageClick(t, b, "#bell-none")
+
+	if err := b.Evaluate(`document.querySelector("#answerback").focus()`, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	before := s.received()
+
+	if err := b.Type("ANS 1"); err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, func() string { return fmt.Sprintf("%+v", settingsOf(t, b)) },
+		func() bool { return settingsOf(t, b) == pageSettings{FontSize: 17, Bell: "none", Answerback: "ANS 1"} })
+
+	// A larger font is a smaller screen, and the line hears of it.
+	eventually(t, func() string { return fmt.Sprintf("the screen at 17 pixels: %v", pageSize(t, b)) },
+		func() bool { return pageSize(t, b)[0] < size[0] && pageSize(t, b)[1] < size[1] })
+
+	larger := pageSize(t, b)
+	eventually(t, func() string { return "the line's size" },
+		func() bool { c, r := s.line.Size(); return c == larger[0] && r == larger[1] })
+
+	if got := pageStyle(t, b, "#screen", "fontSize"); got != "17px" {
+		t.Errorf("the screen's font: %s", got)
+	}
+
+	// Escape closes the panel; the next key is the terminal's again.
+	if err := b.Key("ESCAPE"); err != nil {
+		t.Fatal(err)
+	}
+
+	if pageString(t, b, "String(govaxTerminal.settingsOpen())") != "false" {
+		t.Error("Escape didn't close the settings panel")
+	}
+
+	if err := b.Type("x"); err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, s.received, func() bool { return s.received() == before+"x" })
+
+	// ENQ is answered with the answerback; BEL rings nothing.
+	_, _ = s.line.Write([]byte("\x05\x07"))
+	eventually(t, s.received, func() bool { return s.received() == before+"xANS 1" })
+
+	time.Sleep(150 * time.Millisecond)
+
+	if n := bellRung(t, b); n != 2 {
+		t.Errorf("a silenced bell rang: %d rings", n)
+	}
+
+	// Loaded again, the page has the same settings.
+	if err := b.Open(h.url); err != nil {
+		t.Fatal(err)
+	}
+
+	h.session(t)
+
+	if got := settingsOf(t, b); got != (pageSettings{FontSize: 17, Bell: "none", Answerback: "ANS 1"}) {
+		t.Errorf("the settings after a reload: %+v", got)
+	}
+
+	browsertest.NoErrors(t, b)
+}
