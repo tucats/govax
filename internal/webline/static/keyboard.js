@@ -15,10 +15,11 @@
 // key typed, or null for a key the terminal leaves to the browser (Cmd+C
 // on a Mac, a modifier alone, a dead key).
 //
-// This is the first page's keyboard (Phase 182). The table is the same
-// as internal/browsertest's keys.go, which a test of webline types into
-// the page key by key: change one and the other with it. Phase 183
-// finishes the keyboard.
+// The table is the same as internal/browsertest's keys.go, which a test
+// of webline types into the page key by key: change one and the other
+// with it. main.js decides what a decoded key does (DECARM, the settings
+// panel's keys); keyDescription is the key display (?keys in the page's
+// address) a person reads to see what their keyboard sends.
 
 import { isKey } from "./vt100/keys.js";
 
@@ -109,6 +110,7 @@ const BY_KEY = new Map([["Insert", "INSERT"]]);
  * @property {string} key
  * @property {string} code
  * @property {boolean} [ctrlKey]
+ * @property {boolean} [shiftKey]
  * @property {boolean} [altKey]
  * @property {boolean} [metaKey]
  * @property {boolean} [isComposing]
@@ -118,13 +120,24 @@ const BY_KEY = new Map([["Insert", "INSERT"]]);
  * The VT100 key a key event is: {name} for a named key, {text} for a
  * character typed, or null for a key left to the browser.
  *
+ * On a Mac, copy and paste are Command's (Cmd+C, Cmd+V), which the
+ * browser keeps. Elsewhere they are Ctrl's, which are the terminal's
+ * (Ctrl/C interrupts, Ctrl/V is a VT100's SYN), so a terminal program's
+ * copy and paste there are Ctrl+Shift+C and Ctrl+Shift+V, left to the
+ * browser here when mac is false.
+ *
  * @param {KeyEventLike} e
+ * @param {boolean} [mac] the browser runs on a Mac
  * @returns {{name: string} | {text: string} | null}
  */
-export function decodeKey(e) {
+export function decodeKey(e, mac = false) {
   // An input method's composition, and the Command key's combinations,
   // are the browser's and the system's.
   if (e.isComposing || e.metaKey) {
+    return null;
+  }
+
+  if (!mac && e.ctrlKey && e.shiftKey && !e.altKey && (e.code === "KeyC" || e.code === "KeyV")) {
     return null;
   }
 
@@ -166,4 +179,48 @@ export function textBytes(text) {
     }
   }
   return out;
+}
+
+/**
+ * Whether the browser runs on a Mac (or an iPad or iPhone, whose
+ * keyboards have Command too).
+ *
+ * @param {{platform?: string, userAgent?: string}} nav the browser's navigator
+ * @returns {boolean}
+ */
+export function isMac(nav) {
+  return /Mac|iPhone|iPad|iPod/.test(nav.platform || nav.userAgent || "");
+}
+
+/**
+ * A line describing a key event for the key display: what the browser
+ * reported (code, key, the keypad's location, the modifiers, a repeat)
+ * and what the terminal makes of it.
+ *
+ * @param {KeyEventLike & {location?: number, shiftKey?: boolean, repeat?: boolean}} e
+ * @param {{name: string} | {text: string} | null} decoded
+ * @returns {string}
+ */
+export function keyDescription(e, decoded) {
+  const mods = [];
+  if (e.ctrlKey) {
+    mods.push("Ctrl");
+  }
+  if (e.shiftKey) {
+    mods.push("Shift");
+  }
+  if (e.altKey) {
+    mods.push("Alt");
+  }
+  if (e.metaKey) {
+    mods.push("Cmd");
+  }
+  let what = "left to the browser";
+  if (decoded !== null) {
+    what = "name" in decoded ? decoded.name : `text ${JSON.stringify(decoded.text)}`;
+  }
+  const where = e.location === 3 ? " keypad" : "";
+  const repeat = e.repeat ? " repeat" : "";
+  const held = mods.length > 0 ? " " + mods.join("+") : "";
+  return `code ${e.code || "(none)"}, key ${JSON.stringify(e.key)}${where}${held}${repeat}: ${what}`;
 }

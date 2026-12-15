@@ -661,7 +661,9 @@ func (c *Chrome) setBounds(width, height int) error {
 	}, nil)
 }
 
-// Evaluate runs a JavaScript expression in the page.
+// Evaluate runs a JavaScript expression in the page, as if in answer to
+// a person's click or key (userGesture), so that what a browser allows
+// only then (full screen, a sound) may be tested.
 func (c *Chrome) Evaluate(expression string, result any) error {
 	var r struct {
 		Result struct {
@@ -675,6 +677,7 @@ func (c *Chrome) Evaluate(expression string, result any) error {
 		"expression":    expression,
 		"returnByValue": true,
 		"awaitPromise":  true,
+		"userGesture":   true,
 	}, &r); err != nil {
 		return err
 	}

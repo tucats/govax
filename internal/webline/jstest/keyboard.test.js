@@ -1,6 +1,6 @@
 // @ts-check
 //
-// The first page's keyboard (static/keyboard.js): key events, as a
+// The page's keyboard (static/keyboard.js): key events, as a
 // browser reports them, to VT100 keys. The cases are the survey's key
 // table (docs/planning/PHASE-182 - web browser under test.md), written
 // by hand; internal/browsertest's keys.go is the same table from the
@@ -10,7 +10,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { decodeKey, textBytes } from "../static/keyboard.js";
+import { decodeKey, isMac, keyDescription, textBytes } from "../static/keyboard.js";
 
 /**
  * A key event: key and code, and the modifiers named in mods (C ctrl, S
@@ -121,4 +121,40 @@ test("text as bytes", () => {
   assert.deepEqual(textBytes("A\r\u001b[A"), [0x41, 0x0d, 0x1b, 0x5b, 0x41]);
   assert.deepEqual(textBytes("\u00e5"), [0xe5]);
   assert.deepEqual(textBytes("x\u20acy\u{1f600}"), [0x78, 0x79], "beyond Latin-1, left out");
+});
+
+test("copy and paste off a Mac are the browser's", () => {
+  // Ctrl+Shift+C and Ctrl+Shift+V: the browser's copy and paste, except
+  // on a Mac, where they are Command's and Ctrl+Shift is the terminal's.
+  assert.equal(decodeKey(ev("C", "KeyC", "CS"), false), null);
+  assert.equal(decodeKey(ev("V", "KeyV", "CS"), false), null);
+  assert.deepEqual(decodeKey(ev("C", "KeyC", "CS"), true), { name: "CTRL/C" });
+  assert.deepEqual(decodeKey(ev("V", "KeyV", "CS"), true), { name: "CTRL/V" });
+  // Ctrl alone is the terminal's everywhere.
+  assert.deepEqual(decodeKey(ev("c", "KeyC", "C"), false), { name: "CTRL/C" });
+  assert.deepEqual(decodeKey(ev("v", "KeyV", "C"), false), { name: "CTRL/V" });
+  // Ctrl+Shift with another letter is still its control code.
+  assert.deepEqual(decodeKey(ev("Z", "KeyZ", "CS"), false), { name: "CTRL/Z" });
+});
+
+test("a Mac, by the navigator's platform or agent", () => {
+  assert.equal(isMac({ platform: "MacIntel" }), true);
+  assert.equal(isMac({ platform: "iPad" }), true);
+  assert.equal(isMac({ platform: "Win32" }), false);
+  assert.equal(isMac({ platform: "Linux x86_64" }), false);
+  assert.equal(isMac({ platform: "", userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)" }), true);
+  assert.equal(isMac({}), false);
+});
+
+test("the key display", () => {
+  const kp7 = { ...ev("7", "Numpad7"), location: 3 };
+  assert.equal(keyDescription(kp7, decodeKey(kp7)), 'code Numpad7, key "7" keypad: KP7');
+  const ctrlZ = ev("z", "KeyZ", "C");
+  assert.equal(keyDescription(ctrlZ, decodeKey(ctrlZ)), 'code KeyZ, key "z" Ctrl: CTRL/Z');
+  const a = { ...ev("a", "KeyA"), repeat: true };
+  assert.equal(keyDescription(a, decodeKey(a)), 'code KeyA, key "a" repeat: text "a"');
+  const cmdC = ev("c", "KeyC", "M");
+  assert.equal(keyDescription(cmdC, decodeKey(cmdC)), 'code KeyC, key "c" Cmd: left to the browser');
+  const clear = { key: "Clear", code: "NumLock", location: 3 };
+  assert.equal(keyDescription(clear, decodeKey(clear)), 'code NumLock, key "Clear" keypad: PF1');
 });

@@ -17,6 +17,11 @@
   <div id="area">
     <!-- The terminal's screen, a row element per line, drawn by render.js. -->
     <div id="screen" class="vt" role="img" aria-label="terminal screen"></div>
+    <!-- Where the keyboard's text arrives (main.js): it holds the focus,
+         unseen, at the cursor, so an input method's composed text, a
+         phone's keyboard, and a paste come to it. -->
+    <textarea id="input" aria-label="terminal keyboard" autocomplete="off" autocorrect="off"
+      autocapitalize="off" spellcheck="false" rows="1" cols="1"></textarea>
   </div>
 </div>
 
@@ -27,7 +32,10 @@
     <span class="led">L1</span><span class="led">L2</span><span class="led">L3</span><span class="led">L4</span>
   </span>
   <span id="size" title="The screen's columns and rows"></span>
+  <span id="keyinfo" hidden></span>
   <span class="spacer"></span>
+  <button id="fullscreen-button" type="button" aria-pressed="false"
+    title="Full screen: where the browser allows, the keys it otherwise keeps (Ctrl+W, Ctrl+T, ...) are the terminal's">Full screen</button>
   <button id="settings-button" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
 </div>
 

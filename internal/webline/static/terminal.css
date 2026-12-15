@@ -182,6 +182,27 @@ body {
   box-shadow: inset 0 0 0 1px var(--bg);
 }
 
+/* The keyboard's text area: focused, unseen, and kept at the cursor
+   (main.js moves it), where an input method shows what it composes. */
+#input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  opacity: 0;
+  color: transparent;
+  background: transparent;
+  caret-color: transparent;
+  font-size: var(--font-size);
+}
+
 /* The bell's flash: the screen's colors inverted for a moment. */
 #screen.flash {
   filter: invert(1);
@@ -237,6 +258,12 @@ body {
 #state.state-refused,
 #state.state-closed {
   color: #f0c060;
+}
+
+/* The key display (?keys in the page's address). */
+#keyinfo {
+  font: 12px Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  color: #8fbfef;
 }
 
 /* The LEDs: dark when off, amber when the host lights them. */

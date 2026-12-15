@@ -23,7 +23,7 @@
 import { Terminal } from "./vt100/terminal.js";
 import { picture, state } from "./vt100/picture.js";
 import { Renderer } from "./render.js";
-import { decodeKey, textBytes } from "./keyboard.js";
+import { decodeKey, isMac, keyDescription, textBytes } from "./keyboard.js";
 import { Connection } from "./connection.js";
 import { SettingsPanel, StatusBar } from "./status.js";
 import { lineHeightFor, loadSettings, saveSettings } from "./settings.js";
@@ -57,6 +57,16 @@ function byId(id) {
 const screenElement = byId("screen");
 const areaElement = byId("area");
 const measureElement = byId("measure");
+const inputElement = /** @type {HTMLTextAreaElement} */ (byId("input"));
+const keyInfoElement = byId("keyinfo");
+const fullScreenButton = byId("fullscreen-button");
+
+/** Copy and paste are Command's on a Mac, Ctrl+Shift's elsewhere (keyboard.js). */
+const mac = isMac(navigator);
+
+/** The key display: each key's event shown in the status bar (?keys). */
+const showKeys = new URLSearchParams(location.search).has("keys");
+keyInfoElement.hidden = !showKeys;
 
 /**
  * The browser's local storage for the page, or null where the browser
@@ -88,6 +98,9 @@ function applyFont(size) {
 
 applyFont(settings.fontSize);
 
+/** A character cell's size in CSS pixels, as fit last measured it. */
+const cell = { width: 9, height: 18 };
+
 /**
  * The screen's size that fits the area: its width and height over a
  * character cell's, measured from ten M's in the terminal's font.
@@ -96,10 +109,10 @@ applyFont(settings.fontSize);
  */
 function fit() {
   const box = measureElement.getBoundingClientRect();
-  const cellWidth = box.width / 10;
-  const cellHeight = lineHeightFor(settings.fontSize);
-  const columns = Math.floor(areaElement.clientWidth / cellWidth);
-  const rows = Math.floor(areaElement.clientHeight / cellHeight);
+  cell.width = box.width / 10;
+  cell.height = lineHeightFor(settings.fontSize);
+  const columns = Math.floor(areaElement.clientWidth / cell.width);
+  const rows = Math.floor(areaElement.clientHeight / cell.height);
   return [
     Math.min(Math.max(columns, MIN_COLUMNS), MAX_COLUMNS),
     Math.min(Math.max(rows, MIN_ROWS), MAX_ROWS),
@@ -178,22 +191,44 @@ function draw() {
 function render() {
   drawPending = false;
   renderer.draw();
+  // The text area follows the cursor, so an input method's window opens
+  // beside it.
+  const at = terminal.screen.cursor();
+  inputElement.style.left = `${(at.col - 1) * cell.width}px`;
+  inputElement.style.top = `${(at.row - 1) * cell.height}px`;
   const size = terminal.screen.size();
   status.showSize(size.columns, size.rows);
   status.showLEDs(terminal.leds);
 }
 
+/** Gives the keyboard's focus to the terminal (its text area). */
+function focusTerminal() {
+  inputElement.focus({ preventScroll: true });
+}
+
 /**
- * Shows whether the page has the keyboard's focus: the cursor blinks
- * while it has, and is an outline while it hasn't.
+ * Shows whether the terminal has the keyboard's focus: the cursor blinks
+ * while it has, and is an outline while it hasn't (another window, or
+ * the settings panel, has the keys).
  */
 function showFocus() {
-  screenElement.classList.toggle("focused", document.hasFocus());
+  const elsewhere = document.activeElement instanceof Element && document.activeElement.closest("#settings") !== null;
+  screenElement.classList.toggle("focused", document.hasFocus() && !elsewhere);
 }
 
 window.addEventListener("focus", showFocus);
 window.addEventListener("blur", showFocus);
-showFocus();
+document.addEventListener("focusin", showFocus);
+document.addEventListener("focusout", () => setTimeout(showFocus, 0));
+
+// A click on the screen that selects nothing gives the terminal the keys
+// back; one that selects text leaves the selection to be copied.
+areaElement.addEventListener("mouseup", () => {
+  const selection = window.getSelection();
+  if (selection === null || selection.isCollapsed) {
+    focusTerminal();
+  }
+});
 
 /**
  * Makes the screen the size that fits the area, if it isn't, and tells
@@ -228,25 +263,18 @@ const panel = new SettingsPanel(
     }
   },
   () => {
-    // The panel's field had the keys: the page takes them back.
-    if (document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur();
-    }
+    // The panel's field had the keys: the terminal takes them back.
+    focusTerminal();
   },
 );
 
-document.addEventListener("keydown", (e) => {
-  // The settings panel's keys are its own.
-  if (e.target instanceof Element && e.target.closest("#settings")) {
-    return;
-  }
-  const k = decodeKey(e);
-  if (k === null) {
-    return;
-  }
-  e.preventDefault();
-  bell.unlock();
-
+/**
+ * Sends a key the keyboard decoded: a character's byte, or a named key's
+ * bytes in the terminal's present modes.
+ *
+ * @param {{name: string} | {text: string}} k
+ */
+function typeKey(k) {
   if ("text" in k) {
     send(textBytes(k.text));
     return;
@@ -256,6 +284,98 @@ document.addEventListener("keydown", (e) => {
   if (code !== null) {
     send(textBytes(code));
   }
+}
+
+// A button in the status bar takes the focus when clicked; the terminal
+// takes it back, unless the click opened the settings.
+byId("status").addEventListener("click", () => {
+  if (!panel.isOpen()) {
+    focusTerminal();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  // The settings panel's keys are its own.
+  if (e.target instanceof Element && e.target.closest("#settings")) {
+    return;
+  }
+  const k = decodeKey(e, mac);
+  if (showKeys) {
+    keyInfoElement.textContent = keyDescription(e, k);
+  }
+  if (k === null) {
+    return;
+  }
+  e.preventDefault();
+  bell.unlock();
+
+  // DECARM reset: a key held down sends once, its repeats ignored.
+  if (e.repeat && !terminal.screen.modes.autoRepeat) {
+    return;
+  }
+  typeKey(k);
+});
+
+/**
+ * Sends the text that has arrived in the text area (an input method's
+ * composition, a phone's keyboard, a paste), a newline as RETURN's CR,
+ * and empties it.
+ */
+function takeInput() {
+  const text = inputElement.value;
+  inputElement.value = "";
+  if (text !== "") {
+    send(textBytes(text.replace(/\r\n?|\n/g, "\r")));
+  }
+}
+
+inputElement.addEventListener("input", (e) => {
+  // While an input method composes, the text isn't settled: it is sent
+  // when the composition ends.
+  if (!(e instanceof InputEvent && e.isComposing)) {
+    takeInput();
+  }
+});
+inputElement.addEventListener("compositionend", takeInput);
+
+// Full screen: the page fills the display, and where the browser has the
+// Keyboard Lock API (Chrome, Edge), the keys it otherwise keeps for
+// itself (Ctrl+W, Ctrl+T, Ctrl+N, Escape) come to the terminal; Escape
+// held down leaves full screen.
+let keyboardLocked = false;
+
+if (!document.fullscreenEnabled) {
+  fullScreenButton.hidden = true;
+}
+
+fullScreenButton.addEventListener("click", () => {
+  if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  } else {
+    document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+  }
+  focusTerminal();
+});
+
+document.addEventListener("fullscreenchange", () => {
+  const full = document.fullscreenElement !== null;
+  fullScreenButton.setAttribute("aria-pressed", String(full));
+  /** @type {{lock?: () => Promise<void>, unlock?: () => void} | undefined} */
+  const keyboard = /** @type {any} */ (navigator).keyboard;
+  if (full && keyboard?.lock) {
+    keyboard.lock().then(
+      () => {
+        keyboardLocked = document.fullscreenElement !== null;
+      },
+      () => {
+        keyboardLocked = false;
+      },
+    );
+  } else if (!full) {
+    keyboard?.unlock?.();
+    keyboardLocked = false;
+  }
+  focusTerminal();
 });
 
 let resizeTimer = 0;
@@ -327,7 +447,12 @@ Object.defineProperty(window, "govaxTerminal", {
     bell: () => ({ kind: bell.kind, rung: bell.rung }),
     /** whether the settings panel is open */
     settingsOpen: () => panel.isOpen(),
+    /** the id of the element with the keyboard's focus ("input" is the terminal's) */
+    focus: () => (document.activeElement instanceof Element ? document.activeElement.id : ""),
+    /** whether the page is full screen, and the browser's keys are the page's */
+    fullScreen: () => ({ full: document.fullscreenElement !== null, keyboardLocked }),
   }),
 });
 
 draw();
+focusTerminal();

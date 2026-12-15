@@ -201,7 +201,7 @@ window's size, as any resize does.
    DECARM (a repeat ignored), the browser's own combinations left to it
    (Ctrl+Shift+C and V for copy and paste off the Mac), full screen with
    Keyboard Lock where there is one, and the key display (`?keys`) for
-   the author's check. node tests; browser tests.
+   the author's check. node tests; browser tests. (done 2026-12-14)
 5. **The on-screen keypad and control keys** (`keypad.js`): a VT100's
    keypad and arrows, and buttons for the control keys a browser keeps,
    by mouse or touch, held keys repeating (unless DECARM is reset),
@@ -295,3 +295,31 @@ Begun: the survey is done.
   silenced, an answerback typed that the host never sees and ENQ then
   answers, Escape closing the panel, everything kept across a reload). A
   screenshot looked at.
+- Subtask 4, the keyboard. A hidden `<textarea id="input">` in the
+  screen's area holds the focus from the start, moved to the cursor's
+  cell at each draw (so an input method's window opens beside it); a
+  click on the screen that selects nothing, a status bar button, the
+  settings panel's closing, and full screen's change give it back. Keys
+  are still read from `keydown` on the document; the text area's
+  `input` (an insertion, a phone's keyboard, a paste for now) and
+  `compositionend` (an input method's, or a Mac's dead key's, character)
+  are sent as text, a newline as CR, and the area emptied; text while
+  composing waits. DECARM's reset ignores a key's repeats. `decodeKey`
+  takes whether the browser is on a Mac (`isMac`): elsewhere
+  Ctrl+Shift+C and Ctrl+Shift+V are left to the browser, its copy and
+  paste. The full screen button asks for full screen with the browser's
+  bar hidden, and on entering it locks the keyboard where the Keyboard
+  Lock API exists (Chrome, Edge), so Ctrl+W, Ctrl+T, Ctrl+N, and Escape
+  are the terminal's (Escape held leaves). The key display: `?keys` in
+  the address shows each key's code, key, place, modifiers, repeat, and
+  what the terminal made of it (`keyDescription`), for the author's
+  check of a real keyboard. The harness's Chrome `Evaluate` now runs as
+  a person's action (CDP's `userGesture`), for full screen and sound.
+  Found: a headless Chrome refuses full screen ("not granted") whatever
+  the page does, though Keyboard Lock is granted, so the browser test
+  catches the button's request and full screen itself goes to the
+  author's check. node tests (copy and paste off the Mac, `isMac`, the
+  key display); `TestBrowserKeyboard` (the focus at the start and after
+  a click, a held key's repeats sent and then ignored under DECARM's
+  reset, a composed character as one Latin-1 byte, an insertion with a
+  newline, the full screen request, the key display).

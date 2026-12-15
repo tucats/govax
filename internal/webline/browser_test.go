@@ -789,3 +789,135 @@ func TestBrowserFrame(t *testing.T) {
 
 	browsertest.NoErrors(t, b)
 }
+
+// pageFocus is the id of the element with the page's keyboard focus.
+func pageFocus(t *testing.T, b browsertest.Browser) string {
+	t.Helper()
+
+	return pageString(t, b, "govaxTerminal.focus()")
+}
+
+// TestBrowserKeyboard: the terminal's text area has the keys from the
+// start and gets them back after a click; DECARM's reset makes a held
+// key send once; an input method's composed character and a paste
+// arrive as text, a newline as CR; the key display shows what a key
+// sent; and the full screen button asks for full screen.
+func TestBrowserKeyboard(t *testing.T) {
+	t.Parallel()
+
+	b := browsertest.ForTest(t, browsertest.Options{Width: 900, Height: 540})
+	h := newFakeHost(t)
+
+	if err := b.Open(h.url); err != nil {
+		t.Fatal(err)
+	}
+
+	s := h.session(t)
+
+	if f := pageFocus(t, b); f != "input" {
+		t.Errorf("the focus at the start: %q", f)
+	}
+
+	// A click on the screen, selecting nothing, gives the keys back.
+	if err := b.Evaluate(`document.activeElement.blur(); document.querySelector("#area").dispatchEvent(new MouseEvent("mouseup", {bubbles: true}))`, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	if f := pageFocus(t, b); f != "input" {
+		t.Errorf("the focus after a click on the screen: %q", f)
+	}
+
+	// A key held down: its repeats are sent while DECARM is set (the
+	// power-up state) and ignored once the host resets it.
+	held := `(() => { const i = document.querySelector("#input");
+		for (const repeat of [false, true, true]) {
+			i.dispatchEvent(new KeyboardEvent("keydown", {key: "%s", code: "Key%s", repeat, bubbles: true, cancelable: true}));
+		} })()`
+
+	if err := b.Evaluate(fmt.Sprintf(held, "a", "A"), nil); err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, s.received, func() bool { return s.received() == "aaa" })
+
+	_, _ = s.line.Write([]byte("\x1b[?8l"))
+	eventually(t, func() string { return pageString(t, b, "govaxTerminal.state()") },
+		func() bool { return !strings.Contains(pageString(t, b, "govaxTerminal.state()"), "DECARM") })
+
+	if err := b.Evaluate(fmt.Sprintf(held, "b", "B"), nil); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := b.Type("c"); err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, s.received, func() bool { return s.received() == "aaabc" })
+
+	// An input method's composition: nothing sent while it composes, the
+	// character (Latin-1's e acute, one byte) when it ends.
+	if err := b.Evaluate(`(() => { const i = document.querySelector("#input");
+		i.dispatchEvent(new CompositionEvent("compositionstart", {data: ""}));
+		i.value = "é";
+		i.dispatchEvent(new InputEvent("input", {data: "é", isComposing: true, bubbles: true}));
+		i.dispatchEvent(new CompositionEvent("compositionend", {data: "é"}));
+		i.dispatchEvent(new InputEvent("input", {data: "é", isComposing: false, bubbles: true})); })()`, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, s.received, func() bool { return s.received() == "aaabc\xe9" })
+
+	// Text inserted with no keys, as a paste or a phone's keyboard does:
+	// a newline is RETURN's CR.
+	if err := b.Paste("show time\n"); err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, s.received, func() bool { return s.received() == "aaabc\xe9show time\r" })
+
+	if v := pageString(t, b, `document.querySelector("#input").value`); v != "" {
+		t.Errorf("the text area kept %q", v)
+	}
+
+	// Full screen: the button asks for it, the bar hiding the browser's
+	// own. A headless Chrome refuses full screen whatever the page does
+	// ("not granted"), so the request is caught here, and full screen
+	// itself, with Keyboard Lock, is the author's hands-on check.
+	var asked string
+
+	pageClick(t, b, "#fullscreen-button") // as a person's click, the request refused
+
+	if err := b.Evaluate(`(() => { window.zzAsked = [];
+		document.documentElement.requestFullscreen = (o) => { window.zzAsked.push(JSON.stringify(o)); return Promise.resolve(); };
+		document.querySelector("#fullscreen-button").click();
+		return window.zzAsked.join(); })()`, &asked); err != nil {
+		t.Fatal(err)
+	}
+
+	if asked != `{"navigationUI":"hide"}` {
+		t.Errorf("the full screen button asked for %q", asked)
+	}
+
+	if f := pageFocus(t, b); f != "input" {
+		t.Errorf("the focus after the full screen button: %q", f)
+	}
+
+	browsertest.NoErrors(t, b)
+
+	// The key display: ?keys in the address shows each key's event and
+	// what the terminal made of it.
+	if err := b.Open(h.url + "?keys"); err != nil {
+		t.Fatal(err)
+	}
+
+	h.session(t)
+
+	if err := b.Key("KP7"); err != nil {
+		t.Fatal(err)
+	}
+
+	info := func() string { return pageString(t, b, `document.querySelector("#keyinfo").textContent`) }
+	eventually(t, info, func() bool { return strings.Contains(info(), "code Numpad7") && strings.HasSuffix(info(), ": KP7") })
+
+	browsertest.NoErrors(t, b)
+}
