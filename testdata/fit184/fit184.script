@@ -158,6 +158,7 @@ CASE S00 "the starting point: the parameters, the database, F184 and H184 made"
     DCL_STATUS "SHOW INTRUSION"
     DCL "SHOW LOGICAL/FULL SHUTDOWN$*"
     DCL "SHOW SYSTEM"
+    DCL "SHOW QUEUE/FULL/ALL SYS$BATCH"
     DCL "CREATE/DIRECTORY SYS$SYSDEVICE:[F184]/OWNER=[176,4]"
     DCL "SET DEFAULT SYS$SYSTEM"
     DCL "MCR AUTHORIZE ADD F184/UIC=[176,4]/PASSWORD=F184R7KQ2W"
@@ -361,25 +362,6 @@ CASE H01 "SHUTDOWN NODE refused"
     BYE
 END CASE
 
-! H02's shutdown, 12 minutes ahead: SHUTDOWN NODE typed at the
-! SYSMAN> prompt (H02_SHUTDOWN), or on MCR SYSMAN's line, in SYSMAN's
-! default environment (H02_LOCAL).
-PROCEDURE H02_SHUTDOWN
-    TYPE "SHUTDOWN NODE/MINUTES=12/REASON=""PROBE 184""/REBOOT_TIME=""at noon"""
-END PROCEDURE
-
-PROCEDURE H02_LOCAL
-    DCL "MCR SYSMAN SHUTDOWN NODE/MINUTES=12/REASON=""PROBE 184""/REBOOT_TIME=""at noon"""
-END PROCEDURE
-
-! H02_STARTED shows what a shutdown just started left: the time,
-! SHUTDOWN$TIME, the processes.
-PROCEDURE H02_STARTED
-    DCL "SHOW TIME"
-    DCL "SHOW LOGICAL/FULL SHUTDOWN$TIME"
-    FIT LIST
-END PROCEDURE
-
 ! PACE_LOGINS is PACE, then SET LOGINS: the interactive limit, which
 ! the shutdown sets to 0 at 6 minutes.
 PROCEDURE PACE_LOGINS when
@@ -387,96 +369,29 @@ PROCEDURE PACE_LOGINS when
     DCL "SET LOGINS"
 END PROCEDURE
 
-! H02_AWAY: the shutdown is SMISERVER's, so H184 logs out; a
-! nonoperator tries to log in at 5 minutes before it, after the logins
-! are disabled; then H184, an operator, logs in again.
-PROCEDURE H02_AWAY
-    NOTE "the shutdown is SMISERVER's: H184 logs out"
-    PACE_LOGINS "about 11 minutes before the shutdown"
-    BYE
-    REPEAT 11
-        PACE "the shutdown on its way, H184 logged out"
-    END REPEAT
-    NOTE "F184, no operator, logs in about 5 minutes before the shutdown"
-    SEND "<CR>"
-    WAIT "Username: "
-    TYPE "F184"
-    WAIT "Password: "
-    TYPE "F184R7KQ2W"
-    WAIT FIRST TIMEOUT 30
-        WHEN "<NUL>$ "
-            NOTE "F184 logged in"
-            BYE
-        WHEN TIMEOUT
-            NOTE "no DCL prompt for F184 in 30 seconds"
-    END WAIT
-    SYNC QUIET 5
-    NOTE "H184, an operator, logs in"
-    SEND "<CR>"
-    WAIT "Username: "
-    TYPE "H184"
-    WAIT "Password: "
-    TYPE "H184M2RW8T"
-    WAIT FIRST TIMEOUT 60
-        WHEN "<NUL>$ "
-        WHEN TIMEOUT
-            INTERACT "H184 can't log in. Log in as SYSTEM, type @SYS$SYSDEVICE:[F184]FIT184 CANCEL, log out, and press Ctrl+\ (or let the VAX go down, and restart simh)"
-            H_LOGIN
-    END WAIT
-END PROCEDURE
-
-! H02_STAY: the shutdown is this session's subprocess, so the session
-! stays logged in, and shows the interactive limit every 30 seconds.
-PROCEDURE H02_STAY
-    NOTE "the shutdown is this session's: it stays logged in"
-    REPEAT 13
-        PACE_LOGINS "the shutdown on its way, H184 logged in"
-    END REPEAT
-END PROCEDURE
-
-! A shutdown 12 minutes ahead: SYSMAN's answer, SHUTDOWN$TIME, the
-! process that runs it, every warning with its time (are they a minute
-! apart from 12?), the logins disabled at 6; then cancelled about 5
-! minutes before it, and watched past its time to see that nothing
-! happens. SYSMAN's environment is set to the local node first, so that
-! SMISERVER runs the shutdown and H184 may log out; when SYSMAN can't
-! (the first run's simh VAX had no SMISERVER), the shutdown is typed
-! again in the default environment, and the session stays.
+! A shutdown 12 minutes ahead, from SYSMAN's default environment: its
+! warnings with their times (a minute apart from 12? when does "Please
+! log off" join the line?), SHUTDOWN$TIME, the logins disabled at 6;
+! then cancelled about 5 minutes before it, and watched past its time
+! to see that nothing happens.
+!
+! The shutdown is a subprocess of the session (the second run's H02
+! found it so even with SYSMAN's environment the local node, and its
+! logout ended the shutdown), so the session stays logged in
+! throughout, showing SET LOGINS every 30 seconds; the one login the
+! simh VAX allows leaves no way to try a nonoperator's.
 CASE H02 "SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=12, cancelled"
     H_LOGIN
     DCL "REPLY/ENABLE"
     DCL "SET LOGINS"
-    TYPE "WRITE SYS$OUTPUT ""NODE="", F$GETSYI(""NODENAME""), "";"""
-    WAIT MATCH "NODE=([A-Z0-9_$-]+);" INTO node
-    SYNC "<NUL>$ "
-    TYPE "MCR SYSMAN"
-    WAIT "SYSMAN> "
-    TYPE "SET ENVIRONMENT/NODE=<$node>"
-    WAIT FIRST TIMEOUT 60
-        WHEN "assword:"
-            TYPE "H184M2RW8T"
-            WAIT "SYSMAN> " TIMEOUT 60
-        WHEN "SYSMAN> "
-    END WAIT
-    H02_SHUTDOWN
-    WAIT FIRST TIMEOUT 120
-        WHEN "request sent"
-            WAIT "SYSMAN> " TIMEOUT 60
-            TYPE "EXIT"
-            SYNC "<NUL>$ "
-            H02_STARTED
-            H02_AWAY
-        WHEN "NODERR"
-            WAIT "SYSMAN> " TIMEOUT 60
-            TYPE "EXIT"
-            SYNC "<NUL>$ "
-            NOTE "SYSMAN's environment can't run the shutdown: typed again in the default one"
-            H02_LOCAL
-            H02_STARTED
-            H02_STAY
-    END WAIT
+    DCL "MCR SYSMAN SHUTDOWN NODE/MINUTES=12/REASON=""PROBE 184""/REBOOT_TIME=""at noon"""
     DCL "SHOW TIME"
-    DCL "SET LOGINS"
+    DCL "SHOW LOGICAL/FULL SHUTDOWN$TIME"
+    FIT LIST
+    REPEAT 14
+        PACE_LOGINS "the shutdown on its way"
+    END REPEAT
+    DCL "SHOW TIME"
     DCL "SHOW LOGICAL/FULL SHUTDOWN$TIME"
     FIT LIST
     FIT CANCEL

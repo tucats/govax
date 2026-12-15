@@ -211,7 +211,7 @@ the run, so neither CLEANUP nor the connection's DISCONNECT runs after
 it, and it does CLEANUP's work first. The author agreed to both
 (2026-12-14).
 
-### S.6 Decisions (1 and 2 settled by the probe's first run; 3 waits for its second)
+### S.6 Decisions (1 and 2 settled by the probe's runs; 3 waits for its third)
 
 1. **The failure count is the record's.** uaf's record gains
    `LoginFailures` (VMS's LOGFAILS), written by the listeners' checks
@@ -228,8 +228,9 @@ it, and it does CLEANUP's work first. The author agreed to both
    successful login` (`1 failure`), after the last-login lines or the
    welcome; the login resets the record's count, and the session's
    LOGIN_FAILURES keeps the count before it; DISREPORT leaves out the
-   last-login and failure lines, and still resets the count. Whether
-   a batch login resets it waits for the second run (F02).
+   last-login and failure lines, and still resets the count. *The
+   second run:* a batch login doesn't reset it (the job's
+   LOGIN_FAILURES is the count too).
 2. **The intrusion database is the System's.** breakin's database is
    given to corevms's System by cmd/govax (an interface in corevms,
    breakin staying a leaf), so DCL's SHOW INTRUSION and
@@ -277,7 +278,16 @@ it, and it does CLEANUP's work first. The author agreed to both
    VMS's form (README), and nothing was seen at the 1-minute mark. The
    schedule from more minutes, SHUTDOWN$TIME, the logins disabled at
    6, `/REBOOT_TIME`'s text, and cancelling wait for the second run
-   (H02).
+   (H02). *The second run:* SHUTDOWN$TIME is an executive-mode system
+   name, the request's time plus the minutes; the first warning comes
+   at once, `/REBOOT_TIME`'s text after `back up` (`back up at noon.`),
+   and at 12 minutes without `Please log off node SIMVAX.`; SYSMAN's
+   environment set to the local node changes nothing (the shutdown is
+   still the session's subprocess), and the session's logout ends the
+   shutdown, SHUTDOWN$TIME left defined. So govax's shutdown belongs to
+   the session that asked for it, and ends with it (Decision 3 is to
+   say so). The schedule, `Please log off`, and the limit at 6 wait for
+   a third run.
 
 ## Subtasks (rewritten by the survey)
 
@@ -350,11 +360,10 @@ it, and it does CLEANUP's work first. The author agreed to both
 
 ## Where things stand
 
-The survey is done. The probe's first run (`testdata/fit184`) settled
-Decisions 1 and 2; its F02 and H02 asked nothing (a stopped batch queue,
-and a mistake in the script), and are fixed. Next: the author's second
-run of S00, F02, and H02 (the README's command, about 25 minutes),
-which settles Decision 3; then subtask 3.
+The survey is done. The probe's first two runs (`testdata/fit184`)
+settled Decisions 1 and 2 and part of 3. Next: the author's third run,
+of S00 and H02 (the README's command, about 20 minutes), a shutdown
+the session stays with; then subtask 3.
 
 ## Progress log
 
@@ -405,3 +414,9 @@ which settles Decision 3; then subtask 3.
   default environment when the local node's can't run a shutdown (no
   SMISERVER runs on the simh VAX), and then stays logged in, showing
   SET LOGINS every 30 seconds.
+- The probe's second run (S00, F02, H02; `vax/fit184b.capture`): a
+  batch login doesn't reset the failure count (Decision 1 settled).
+  H02's shutdown, with SYSMAN's environment the local node, was still
+  the session's subprocess, and ended when H184 logged out 34 seconds
+  in: only the first warning came. H02 now stays logged in with its
+  shutdown, for a third run (S00 and H02).

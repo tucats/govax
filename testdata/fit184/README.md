@@ -18,7 +18,7 @@ console, OPA0:, and every case is there.
 
 | Case | What it asks |
 | ---- | ------------ |
-| S00 | VMS's version; `SYSGEN SHOW/LGI`; SET LOGINS; SHOW INTRUSION before the cases; any SHUTDOWN$ logical names; SHOW SYSTEM; `REPLY/DISABLE`; the accounts F184 and H184 made; the helper `FIT184.COM` and F02's batch job typed in |
+| S00 | VMS's version; `SYSGEN SHOW/LGI`; SET LOGINS; SHOW INTRUSION before the cases; any SHUTDOWN$ logical names; SHOW SYSTEM; SYS$BATCH; `REPLY/DISABLE`; the accounts F184 and H184 made; the helper `FIT184.COM` and F02's batch job typed in |
 | F01 | Two wrong passwords for F184, then its login: the banner's line; F$GETJPI's LOGIN_FAILURES and LAST_LOGIN_I; AUTHORIZE's `Login Fails:` before and after |
 | F02 | One failure, then a batch job's login as F184 (SUBMIT/USER, SYS$BATCH started for it and stopped again), then an interactive one: does the batch job clear the count? |
 | F03 | F184 DISUSER, a login with the right password, DISUSER cleared, a login: is the refusal a failure in the record? |
@@ -28,7 +28,7 @@ console, OPA0:, and every case is there.
 | I02 | SHOW INTRUSION and DELETE/INTRUSION_RECORD as F184, with neither SECURITY nor CMKRNL |
 | I03 | DELETE/INTRUSION_RECORD of a source with no record, of `_OPA0:F184`, `OPA0:`, `_OPA0:`; SHOW INTRUSION after each, and on an empty database |
 | H01 | SYSMAN SHUTDOWN NODE with only OPER (30 minutes ahead), and with SHUTDOWN$MINIMUM_MINUTES 15 (10 minutes ahead): refused? (each cancelled at once if not) |
-| H02 | SHUTDOWN NODE/MINUTES=12/REASON="PROBE 184"/REBOOT_TIME="at noon", from SYSMAN with its environment the local node if it can (SMISERVER runs it: H184 logs out, F184, no OPER, tries to log in about 5 minutes before it, H184 logs in again), else in the default environment (the session's subprocess runs it: the session stays, SET LOGINS every 30 seconds); the warnings watched in 30-second steps; the shutdown cancelled (FIT184.COM's CANCEL) about 5 minutes before it and watched past its time |
+| H02 | `MCR SYSMAN SHUTDOWN NODE/MINUTES=12/REASON="PROBE 184"/REBOOT_TIME="at noon"`; the session stays logged in (the shutdown is its subprocess), SET LOGINS every 30 seconds, the warnings with their times; the shutdown cancelled (FIT184.COM's CANCEL) about 5 minutes before it and watched past its time |
 | H03 | SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=2 run to its end, with H184 logged in: the last warnings, OPCOM's messages, the console's last lines; then EXIT at simh's `sim>` |
 
 ## What the run changes on the VAX
@@ -80,12 +80,17 @@ minutes: S00 types the helper in (a key every 50 ms), H02 takes about
 loads it without running anything.
 
 The second run (F02 and H02 again, after the first run's mistakes,
-below) is
+below) was
 
     go run ./cmd/govax probe --connection simh --case S00,F02,H02 \
         --output testdata/fit184/vax/fit184b.capture testdata/fit184
 
-about 25 minutes; CLEANUP removes the accounts, and the connection's
+and the third (H02 again, the session staying with its shutdown) is
+
+    go run ./cmd/govax probe --connection simh --case S00,H02 \
+        --output testdata/fit184/vax/fit184c.capture testdata/fit184
+
+about 20 minutes; CLEANUP removes the accounts, and the connection's
 DISCONNECT shuts VMS down as usual.
 
 If a case goes wrong and its RECOVER can't bring the console back, the
@@ -218,10 +223,47 @@ SMISERVER process is running.
 SYS$BATCH, is still there; the second run's F02 starts the queue, so it
 runs then (as F184, who exists again by then), and is harmless.
 
-**The second run**: not yet run. It is to record F02's batch login, and
-H02's 12-minute shutdown: the warnings' schedule from 12 minutes,
-SHUTDOWN$TIME, the logins disabled at 6 minutes, how `/REBOOT_TIME`'s
-text appears, and whether stopping the shutdown's process cancels it.
+**The second run**, 2026-12-14 (`vax/fit184b.capture`, S00, F02, and
+an earlier H02 whose SYSMAN set its environment to the local node, then
+logged H184 out while the shutdown went on).
+
+- **F02.** SYS$BATCH was stopped, entry 1 still pending; started, it
+  ran the new job (entry 2) at once. In the batch job, LOGIN_FAILURES
+  was 1; afterwards the record's count was still 1 and its last
+  non-interactive login the job's: **a batch login doesn't reset the
+  count**. The interactive login after it wrote `    Last
+  non-interactive login on ...` and then `1 failure since last
+  successful login`.
+- **SET ENVIRONMENT/NODE=SIMVAX**, the local node, asked no password:
+  `%SYSMAN-I-ENV, current command environment:`, `<HT>Individual
+  nodes: SIMVAX`, `<HT>Username H184 will be used on nonlocal nodes`.
+  SHUTDOWN NODE then said `%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to
+  node SIMVAX`, and the shutdown was still the session's subprocess,
+  `H184_1` (owner H184): with no SMISERVER, the environment changed
+  nothing.
+- **The first warning** came at once (21:44:01, the request's second):
+
+      | <BEL>SHUTDOWN message on SIMVAX from user H184 at SIMVAX Batch   21:44:01<BEL>
+      | SIMVAX will shut down in 12 minutes; back up at noon.
+      | PROBE 184<BEL><BEL>
+
+  `/REBOOT_TIME`'s text follows `back up` as given; at 12 minutes
+  there was no `Please log off node SIMVAX.`, which the 2- and
+  0-minute warnings had.
+- **SHUTDOWN$TIME**: `"SHUTDOWN$TIME" [exec] = "14-DEC-2026
+  21:56:01.02" (LNM$SYSTEM_TABLE)`, the request's time plus the
+  minutes.
+- **Logging out ended the shutdown.** H184 logged out 34 seconds in;
+  its subprocess went with it, and with it the shutdown: no warning
+  came after, the interactive limit stayed 64 (F184, with no OPER,
+  logged in 6 minutes before the shutdown's time), and nothing
+  happened at 21:56. SHUTDOWN$TIME stayed defined until CANCEL
+  deassigned it (`/SYSTEM/EXECUTIVE_MODE`).
+
+**The third run**: not yet run. Its H02 stays logged in with the
+shutdown: the warnings' schedule from 12 minutes, when `Please log off`
+joins the line, the interactive limit at 6 minutes, and whether
+stopping the subprocess cancels the shutdown.
 
 Already recorded, by every probe run through the simh connection, whose
 DISCONNECT shuts VMS down with `MCR SYSMAN SHUTDOWN
