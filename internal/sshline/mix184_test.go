@@ -1,9 +1,9 @@
 package sshline_test
 
 import (
-	"fmt"
 	"crypto/ed25519"
 	"crypto/rand"
+	"fmt"
 	"net"
 	"regexp"
 	"strings"
