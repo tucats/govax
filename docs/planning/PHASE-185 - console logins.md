@@ -584,34 +584,36 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
     - a browser at a host name not in `vax.web.hosts`, with and
       without `--verbose`, with someone logged in at the console and
       with no one.
+
+    (done 2026-12-15)
 14. **The close-out**: PLAN.md's index row and summary, the candidate
-    phase marked taken up, "Where things stand".
+    phase marked taken up, "Where things stand". (done 2026-12-15)
 
 ## Where things stand
 
-Planned and reviewed 2026-12-15. Subtask 1, the probe, done the same
-day: `testdata/opa185` run on the author's simh VAX, its findings in
-its README and the decisions above (D.15 reversed). Subtask 2, the
-command line, done the same day; until subtask 5's dialog, a multiuser
-console with a terminal and no `--user` still logs SYSTEM in at boot
-(`consolePlan.bootAccount`). Subtask 3, the machine's side, done the
-same day: the machine takes a console that returns
-(`System.ConsoleReturns`), which cmd/govax turns on with subtask 5's
-dialog. Subtask 4, logindialog's additions, done the same day.
-Subtask 5, the console's dialog, done the same day: a multiuser govax
-with a terminal and the key absent or false now logs no one in at boot
-without `--user`, and its console waits for a Return. Subtask 6, the
-console's rules, done the same day: SYSTEM logs in at the console
-though disabled or under evasion, an open account is asked no
-password. Subtask 7, the operator's commands and histories, done the
-same day, and subtask 8, the interactive limit at the console, and
-subtask 9, the tests' sweep, which moved the dialog to
-`internal/consoledialog` so that multitest runs it. Subtask 10, the
-oracle, done the same day: `TestOPA185Oracle` holds the console to
-every case but B04 (OPCOM's line feeds between two messages, by
-design). Subtask 11, the web listener's refusals told to the operator
-with `--verbose`, done the same day, and subtask 12, the documents.
-Subtask 13, the author's hands-on check, is next.
+Done 2026-12-15: planned, reviewed, probed on the author's simh VAX
+(`testdata/opa185`), carried out in fourteen subtasks, and checked by
+the author by hand. A multiuser govax's console is a terminal like the
+others: no one is logged in at boot without `--user`, Return starts
+VMS's login dialog, users log in and out there in turn while the
+system runs, SYSTEM is never locked out of it, and SHUTDOWN NODE or a
+host signal shuts the system down. `vax.console.logout.shutdown` true
+keeps Phase 184's console. `--verbose` tells the operator of the web
+listener's refusals and events.
+
+The follow-ups:
+
+- What stays unconfirmed is DEVIATIONS.md's [Phase 185] "Logins at
+  the console": SYSTEM's exemption by name, its other refusals at the
+  console, a refused try's count at the network listeners, B04's
+  OPCOM line feeds, and tt143's R20 echo after a record.
+- The owed line feed (`lfOwed`) applies to driven lines; a key's echo
+  still takes it first, where VMS 7.1 echoed on the record's row
+  (R20). A probe of more echo cases would settle the rule.
+- `--verbose` covers the web listener alone; the SSH listener's
+  refusals stay as they are (D.16).
+- PLAN.md's remaining candidates (VMS's virtual terminals,
+  SHUTDOWN.COM by hand) are the next ideas.
 
 ## Progress log
 
@@ -1060,3 +1062,14 @@ Subtask 13, the author's hands-on check, is next.
     listeners, B04, R20's echo, govax's own reports and histories).
   - CLAUDE.md: `internal/consoledialog`, webline's `Problem`s, and
     multitest's `ConsoleDialog` and `Console` in the architecture map.
+- Subtask 13 done, the author's hands-on check: every item of the
+  checklist ran as expected (a boot with no `--user` and SYSTEM's
+  login at Return; LOGOUT and another user's login; SHOW USERS from
+  SSH; SYSTEM disabled by a guesser and let in at the console with the
+  warning; `nohup` with the terminal closed; SHUTDOWN NODE with the
+  console idle; a browser at an unknown host with and without
+  `--verbose`, with and without a console session). The author: "I
+  like the --verbose messaging, and the OPCOM messages were clear."
+- Subtask 14 done, the close-out: PLAN.md's index row and summary, the
+  candidate phase marked done, "Where things stand", CLAUDE.md's
+  overview.

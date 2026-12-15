@@ -234,7 +234,7 @@ questions, and a progress log extended as that phase is worked.
 | 182 | [PHASE-182 - web browser under test](PHASE-182%20-%20web%20browser%20under%20test.md) | The browser harness: `internal/browsertest`, headless Chrome over govax's own CDP client and Safari over WebDriver, keys by terminal scripts' names; a first page (the core on a `<pre>`, the keyboard, the WebSocket, the test hook `window.govaxTerminal`); `tools/look`, a session at a fresh govax leaving screenshots to look at; the first browser tests (every key's bytes, a login, SHOW TERMINAL after a resize, LOGOUT) — planned and done 2026-12-14, the tests run in Chrome and Safari |
 | 183 | [PHASE-183 - web terminal in the browser](PHASE-183%20-%20web%20terminal%20in%20the%20browser.md) | The terminal in the browser: rendering, the keyboard and the Mac's keypad, an on-screen keypad, the window's size and DECCOLM, paste and copy, the status bar and settings, the bell, Return to log in again; `Server.Close`'s 1001 — planned 2026-12-14; subtasks 1 (the survey: the DOM kept, measured against a canvas), 2 (rendering), 3 (the frame: status bar, settings, bell), 4 (the keyboard, full screen, `?keys`), 5 (the on-screen keypad with EDT's names), 6 (size and DECCOLM), 7 (paste and copy), 8 (connection states), 9 (the tests in Safari, loose ends), 10 (the documents), and 11 (the author's hands-on check, in Safari and Chrome) done 2026-12-14 |
 | 184 | [PHASE-184 - web terminal milestone](PHASE-184%20-%20web%20terminal%20milestone.md) | The web terminal's milestone and close-out: terminal scripts through a real browser (the EDT probes, edt172's milestone, the script corpus, fit184), the multiuser mix (`TestMix184`), the security review, USERS-GUIDE.md's chapter and VAX-VMS-INTERNALS.md's 7.20, the author's check in Safari and Chrome; fit and finish for remote logins (login failures counted and reported, SHOW INTRUSION and DELETE/INTRUSION_RECORD, SYSMAN's SHUTDOWN NODE, held to `testdata/fit184`); the console's LOGOUT shutting down only with `vax.console.logout.shutdown` — planned 2026-12-14; subtasks 1 (the survey) to 6 (scripts through the browser) 2026-12-14, 7 (the milestone) to 13 (the close-out) 2026-12-15 — done 2026-12-15 |
-| 185 | [PHASE-185 - console logins](PHASE-185%20-%20console%20logins.md) | Logins at the console: a multiuser govax's OPA0: logged out and in again while the system runs, VMS's login dialog there between sessions, no login at boot without `--user`, break-in evasion never refusing a login at OPA0: and SYSTEM let in there though disabled, a console with no terminal (`nohup`) without `--headless`; `vax.console.logout.shutdown` true keeping Phase 184's console — planned 2026-12-15, for the author's review |
+| 185 | [PHASE-185 - console logins](PHASE-185%20-%20console%20logins.md) | Logins at the console: a multiuser govax's OPA0: logged out and in again while the system runs, VMS's login dialog there between sessions, no login at boot without `--user`, break-in evasion never refusing a login at OPA0: and SYSTEM let in there though disabled, a console with no terminal (`nohup`) without `--headless`; `vax.console.logout.shutdown` true keeping Phase 184's console; `--verbose`, the web listener's refusals told to the operator — planned and done 2026-12-15 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3062,6 +3062,34 @@ down only with `vax.console.logout.shutdown` true, SHUTDOWN NODE being
 the operator's way. USERS-GUIDE.md's web terminal chapter and
 VAX-VMS-INTERNALS.md's 7.20, "Logins from a browser", describe it.
 
+## Logins at the console (Phase 185, done 2026-12-15)
+
+A multiuser govax's console became a terminal like VMS's OPA0:. No one
+is logged in at boot unless `--user` (or `GOVAX_DEFAULT_USER`) names
+an account; the console writes nothing while it waits, and Return
+starts VMS's login dialog (`internal/consoledialog`, over
+logindialog). Users log in and out there in turn: LOGOUT, or a STOP of
+the session's process, gives the line back and the system runs on;
+SYSMAN's SHUTDOWN NODE and the host's signals shut it down. The
+console's rules come from the Guide to System Security and the probe
+(`testdata/opa185`, VMS 7.1 on the author's simh VAX): an account with
+no password logs in there without one, failures count for `_OPA0:`
+sources, and SYSTEM logs in even under evasion or with DISUSER set,
+with a warning. The operator's commands need SYSPRV at the console,
+each login has its own account's histories, and SET LOGINS limits the
+console too. A console with no terminal (`nohup`) makes the system
+headless without `--headless`. `vax.console.logout.shutdown` true
+keeps Phase 184's console, one session for the system's life.
+multitest's `TestOPA185Oracle` holds the console to the probe; it
+found that VMS's driver owes a record's line feed until the next
+output, which govax's driven lines now do too (two older oracles'
+workarounds went with it). At the author's request, `--verbose` tells
+the operator of the web listener's refusals (an unknown host, an
+origin, a failed TLS handshake, the pending limits) and its events, as
+OPCOM's NETWORK messages at a console session or lines at the waiting
+console. USERS-GUIDE.md's "Logging in at the console" and
+VAX-VMS-INTERNALS.md's 7.18 describe it.
+
 ## Candidate phases
 
 Ideas the author and Claude have discussed and judged worth a phase of
@@ -3069,7 +3097,7 @@ their own, not yet planned.
 
 - **A LOGOUT at OPA0 that leaves the system up** (the author's request,
   2026-12-15, at Phase 184's hands-on check; taken up as Phase 185,
-  planned 2026-12-15). On VMS the operator logs
+  planned and done 2026-12-15). On VMS the operator logs
   out at the console as at any terminal, and the system stays up: OPA0:
   waits for Return and a login. govax's console session is the
   system's: cmd/govax checks its password before boot, and the system

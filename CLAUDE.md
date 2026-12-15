@@ -118,9 +118,16 @@ DELETE/INTRUSION_RECORD, SYSMAN's SHUTDOWN NODE, held to
 `testdata/fit184`; the console's LOGOUT shutting down only with
 `vax.console.logout.shutdown` true) was done 2026-12-15, with the
 author's hands-on check, which finished the program; its doc's "Where
-things stand" is the follow-up list, and PLAN.md's candidate phases
-(VMS's virtual terminals, a LOGOUT at OPA0 that leaves the system up,
-SHUTDOWN.COM by hand) are the next ideas.
+things stand" is the follow-up list.
+Phase 185 (logins at the console: a multiuser govax's OPA0: a terminal
+that users log in at and out of in turn while the system runs, VMS's
+login dialog there, no login at boot without `--user`, SYSTEM never
+locked out of it, held to `testdata/opa185`; `--verbose`, the web
+listener's refusals told to the operator) was planned and done
+2026-12-15; its doc is `docs/planning/PHASE-185 - console logins.md`,
+its "Where things stand" the follow-up list, and PLAN.md's candidate
+phases (VMS's virtual terminals, SHUTDOWN.COM by hand) are the next
+ideas.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
