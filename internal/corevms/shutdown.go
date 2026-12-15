@@ -29,8 +29,10 @@ import "io"
 //  5. the console session is deleted last, with no LOGOUT report.
 //
 // VMS's own shutdown is a command procedure (SHUTDOWN.COM) with
-// questions and timed warnings of its own, which govax doesn't imitate:
-// the notice and the order are govax's.
+// questions and timed warnings of its own, which the console's LOGOUT
+// doesn't imitate: the notice and the order are govax's. SYSMAN's
+// SHUTDOWN NODE gives VMS's warnings and last lines (nodeshutdown.go),
+// and then shuts down by this same path.
 
 // ShutdownNotice is what every session but the console's is sent when a
 // multiuser system shuts down, on a line of its own: govax's own text.

@@ -82,6 +82,11 @@ type Utility struct {
 	// more as HELP does.
 	Help func(topic string) error
 
+	// Shutdown starts SHUTDOWN NODE's countdown (shutdown.go), once
+	// SYSMAN has checked the command; nil where there can be none
+	// (single-user govax). An error is shown as it is.
+	Shutdown func(req ShutdownRequest) error
+
 	grammar *dcl.Grammar
 
 	// profileDirectory is SET PROFILE/DEFAULT's directory, "" for the
@@ -355,6 +360,8 @@ func (u *Utility) bind() {
 	g.Bind("SHOW_ENVIRONMENT", func(*dcl.Result) error { return u.showEnvironment() })
 	g.Bind("SHOW_PROFILE", func(*dcl.Result) error { return u.showProfile() })
 	g.Bind("SHOW_TIMEOUT", func(*dcl.Result) error { u.message("SYSMAN", "NOTIMEOUT"); return nil })
+
+	g.Bind("SHUTDOWN_NODE", func(r *dcl.Result) error { return u.shutdownNode(r) })
 
 	g.Bind("DQ_ADD", func(r *dcl.Result) error { return u.dqAdd(r) })
 	g.Bind("DQ_MODIFY", func(r *dcl.Result) error { return u.dqModify(r) })

@@ -219,3 +219,42 @@ func TestSysmanFrame(t *testing.T) {
 		t.Errorf("$STATUS after NOOPER: %s", st)
 	}
 }
+
+// TestShutdownNode is SHUTDOWN NODE's checks (testdata/fit184's H01),
+// in single-user govax, which has no countdown to run: without the
+// privileges, NODERR and NOPRIV at once; under SHUTDOWN$MINIMUM_MINUTES,
+// the request "sent" and nothing done; a minutes value that's no number,
+// CLI's IVVALU; and otherwise govax's ONLYMULTI. A multiuser system's
+// countdown is multitest's TestShutdownNode.
+func TestShutdownNode(t *testing.T) {
+	t.Parallel()
+
+	s := consoletest.NewSystem(t, nil)
+	node := strings.TrimSpace(s.Run(`WRITE SYS$OUTPUT F$GETSYI("NODENAME")`))
+
+	got := session(t, s,
+		"SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=5",
+		"SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=FIVE",
+		"EXIT")
+
+	s.Run("DEFINE/SYSTEM SHUTDOWN$MINIMUM_MINUTES 15")
+
+	got += session(t, s,
+		"SHUTDOWN NODE/MINUTES=10/REASON=\"PROBE 184 H01\"",
+		"SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=15/NOINVOKE_SYSHUTDOWN/POWER_OFF/AUTOMATIC_REBOOT",
+		"SET PROFILE/PRIVILEGES=(NOALL,OPER,TMPMBX,NETMBX)",
+		"SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=30",
+		"EXIT")
+
+	sent := "%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node " + node + "\n"
+	onlyMulti := "%GOVAX-E-ONLYMULTI, SHUTDOWN NODE is available only in multiuser mode\n"
+	want := onlyMulti +
+		"%CLI-W-IVVALU, invalid value syntax - see command documentation\n \\FIVE\\\n" +
+		sent + onlyMulti +
+		"%SYSMAN-I-NODERR, error returned from node " + node + "\n" +
+		"-SYSTEM-F-NOPRIV, insufficient privilege or object protection violation\n"
+
+	if !strings.Contains(got, want) {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
+	}
+}

@@ -2751,7 +2751,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **The capacity check** counts a session as a new process's S0 pages and one more for
     its CLI, and refuses to start when the users and the console don't fit.
 - **Status**: open. Kept: govax's own design, not VMS's (JOB_CONTROL in Go, a shutdown in
-  place of SHUTDOWN.COM's), which no probe would change.
+  place of SHUTDOWN.COM's), which no probe would change. *(Phase 184 added SYSMAN's
+  SHUTDOWN NODE, with VMS's timed warnings and last lines; the console's LOGOUT and the
+  signals stay govax's. See "[Phase 184] SHUTDOWN NODE".)*
 
 ### [Phase 146] Commands in Go in a multiuser system
 
@@ -4382,4 +4384,35 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - LGI_BRK_DISUSER, like the other break-in parameters, is read when the listeners start: a
     change takes effect at govax's next start. LGI_BRK_TERM isn't kept (a network source has
     no terminal).
+- **Status**: open.
+
+### [Phase 184] SHUTDOWN NODE
+
+- **Where**: `internal/sysman/shutdown.go`, `internal/dclshell/nodeshutdown.go`,
+  `internal/corevms/nodeshutdown.go`, `internal/dclshell/shutdown.go`; `testdata/fit184`'s H
+  cases.
+- **What**: SYSMAN's answers, the warnings' header and text, SHUTDOWN$TIME, the logins
+  disabled from 6 minutes, the countdown as the asker's subprocess (cancelled by its STOP or
+  the asker's logout, leaving SHUTDOWN$TIME and the limit), and OPCOM's and the console's last
+  lines are VMS 7.1's (the probe's three runs). These are govax's choices, unconfirmed:
+  - **The schedule** between 6 and 0 from more than 2 minutes: the probe saw 12 and 6, and
+    2, 1, and 0; govax halves the minutes left, a minute apart at the least (12, 6, 3, 2, 1,
+    0).
+  - **A warning with no /REASON** has no second line.
+  - **The audit server's alarm** at 0 names the countdown's process (its PID and username);
+    VMS's named a process of H184's, which the run didn't say.
+  - **The queues** aren't stopped at 1 minute (nothing was seen there): the batch jobs are
+    ended at 0 as the console's shutdown ends them, after the sessions are logged out.
+  - **`/AUTOMATIC_REBOOT`, `/CLUSTER_SHUTDOWN`, `/DISABLE_AUTOSTART`, `/POWER_OFF`,
+    `/REBOOT_CHECK`, `/REMOVE_NODE`, `/SAVE_FEEDBACK`, and `/SPIN_DOWN_DISKS`** are taken and
+    change nothing: govax can't restart itself, and has no cluster or AUTOGEN.
+  - **The users** are logged out at 0 with no further notice (they had the 0-minute
+    warning), and no LOGOUT report, as govax's shutdown deletes them; VMS's SHUTDOWN.COM
+    stopped them its own way, which the run didn't show (H184 was at OPA0:).
+  - **Single-user govax** refuses it, `%GOVAX-E-ONLYMULTI`: its machine runs only while a
+    command does, so no countdown could run while its user works.
+  - **SYSMAN's screen sequences** (`ESC ) 0 ESC =` before its first line, `ESC >` after its
+    last, which VMS 7.1's wrote at a terminal) aren't written, by any of SYSMAN's commands.
+  - **A /MINUTES_TO_SHUTDOWN that isn't a decimal number** is CLI's IVVALU (VMS's wasn't
+    tried).
 - **Status**: open.

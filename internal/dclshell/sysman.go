@@ -96,6 +96,7 @@ func (c *Interpreter) newSysman() (*sysman.Utility, bool) {
 		Attach:           func(process string) error { return c.Attach(process, "") },
 		ReadProcedure:    c.readUtilityProcedure,
 		WriteListing:     c.writeListing,
+		Shutdown:         c.startNodeShutdown,
 	}
 
 	if p := env.Process; p != nil {

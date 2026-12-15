@@ -8,10 +8,11 @@
 !
 !   govax's SYSMAN has the DISKQUOTA commands and the frame a DISKQUOTA
 !   session needs: EXIT, HELP, @, DO, SET and SHOW ENVIRONMENT and
-!   PROFILE, SHOW TIMEOUT, SPAWN, and ATTACH. SYSMAN's other command groups
-!   (ALF, CLASS_SCHEDULE, CONFIGURATION, LICENSE, PARAMETERS, STARTUP,
-!   SYS_LOADABLE, SHUTDOWN NODE) aren't here, so they are IVVERB, as an
-!   unknown command is on VMS 7.1.
+!   PROFILE, SHOW TIMEOUT, SPAWN, and ATTACH; and SHUTDOWN NODE
+!   (docs/planning/PHASE-184 - web terminal milestone.md, Decision 3).
+!   SYSMAN's other command groups (ALF, CLASS_SCHEDULE, CONFIGURATION,
+!   LICENSE, PARAMETERS, STARTUP, SYS_LOADABLE) aren't here, so they are
+!   IVVERB, as an unknown command is on VMS 7.1.
 !
 !   An owner and a quota are $any: internal/sysman reads each as VMS 7.1's
 !   SYSMAN did, with its own messages (SMI's INVUIC, SYSMAN's
@@ -113,6 +114,39 @@ grammar sysman
     syntax show_environment
     syntax show_profile
     syntax show_timeout
+
+    ! SHUTDOWN's keyword: NODE, the one SYSMAN has.
+    type shutdown_types
+        keyword     node                /syntax=shutdown_node
+
+    ! SHUTDOWN NODE, the qualifiers of the System Manager's Manual's
+    ! SYSMAN reference. internal/sysman reads /MINUTES_TO_SHUTDOWN, a
+    ! decimal number, and the others it uses; /AUTOMATIC_REBOOT,
+    ! /CLUSTER_SHUTDOWN, /DISABLE_AUTOSTART, /POWER_OFF, /REBOOT_CHECK,
+    ! /REMOVE_NODE, /SAVE_FEEDBACK, and /SPIN_DOWN_DISKS are taken and
+    ! change nothing (govax can't reboot itself, and has no cluster).
+    syntax shutdown_node
+        qualifier   automatic_reboot
+        qualifier   cluster_shutdown
+        qualifier   disable_autostart/nonegatable -
+                    /type=$any
+        qualifier   invoke_syshutdown
+        qualifier   minutes_to_shutdown/nonegatable -
+                    /type=$any
+        qualifier   power_off
+        qualifier   reason/nonegatable  -
+                    /type=$any
+        qualifier   reboot_check
+        qualifier   reboot_time/nonegatable -
+                    /type=$any
+        qualifier   remove_node
+        qualifier   save_feedback
+        qualifier   spin_down_disks
+
+    verb shutdown
+        parameter   what                -
+                    /type=shutdown_types         -
+                    /prompt="What"
 
     verb diskquota
         parameter   function            -

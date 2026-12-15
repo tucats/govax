@@ -432,8 +432,12 @@ func (sys *System) OperatorShutdown() {
 	lg := &sys.Operator.log
 	operator := "_" + env.NodeName + "$" + sys.ConsoleDevice() + ":"
 
-	env.opcomSend(opcClassCentral, nil, "Message "+env.requesterLine(),
-		operator+", "+env.NodeName+" shutdown was requested by the operator.")
+	// A SHUTDOWN NODE's countdown has said so already, as its own
+	// process (nodeshutdown.go's ShutdownMessages).
+	if !sys.nodeShutdown.requested {
+		env.opcomSend(opcClassCentral, nil, "Message "+env.requesterLine(),
+			operator+", "+env.NodeName+" shutdown was requested by the operator.")
+	}
 
 	if lg.name != "" {
 		env.opcomSend(opcClassCentral, nil, "Logfile was closed by operator "+operator, "Logfile was "+lg.name)

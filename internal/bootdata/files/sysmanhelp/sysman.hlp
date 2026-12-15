@@ -285,7 +285,8 @@
 
    SYSMAN, the System Management utility, manages a system from one
    place.  govax's SYSMAN has the DISKQUOTA commands, which manage the
-   disk quotas of a volume, and the commands around them: DO, SET and
+   disk quotas of a volume; SHUTDOWN NODE, which shuts the system down
+   after warning its users; and the commands around them: DO, SET and
    SHOW ENVIRONMENT, SET and SHOW PROFILE, SHOW TIMEOUT, SPAWN, ATTACH,
    @, HELP, and EXIT.  SYSMAN requires the OPER privilege.
 
@@ -343,6 +344,84 @@
    local node, which always answers:
 
      %SYSMAN-I-NOTIMEOUT, no timeout period set
+
+1 SHUTDOWN
+
+2 NODE
+
+   Shuts the system down after warning its users: a warning to every
+   terminal at once, then each time the minutes left halve, the last at
+   0 minutes, when the system shuts down.  From 6 minutes the warnings
+   ask users to log off, and only operators may log in (the
+   interactive limit, SET LOGINS, becomes 0).  The system logical name
+   SHUTDOWN$TIME says when the shutdown is due.
+
+   The shutdown runs in a subprocess of your process, named as SPAWN
+   names one (SYSTEM_1).  Stopping that subprocess, or logging out,
+   cancels the shutdown; SHUTDOWN$TIME and the interactive limit are
+   left as they are.
+
+   At 0, every user is logged out, the batch jobs are ended,
+   SYS$MANAGER:SYSHUTDWN.COM runs, and govax ends, the console's last
+   line "SYSTEM SHUTDOWN COMPLETE".
+
+   Requires the SETPRV privilege, or all of CMKRNL, EXQUOTA, LOG_IO,
+   OPER, SYSNAM, SYSPRV, TMPMBX, and WORLD.  A multiuser govax only.
+
+   Format
+
+     SHUTDOWN NODE
+
+3 Qualifiers
+/INVOKE_SYSHUTDOWN
+
+      /INVOKE_SYSHUTDOWN (default)
+      /NOINVOKE_SYSHUTDOWN
+
+   Whether SYS$MANAGER:SYSHUTDWN.COM, the site's shutdown procedure,
+   runs at the shutdown.
+
+/MINUTES_TO_SHUTDOWN
+
+      /MINUTES_TO_SHUTDOWN=n
+
+   The minutes until the shutdown, 0 by default.  When the system
+   logical name SHUTDOWN$MINIMUM_MINUTES is defined, a shutdown with
+   fewer minutes is refused: SYSMAN says the request was sent, and
+   nothing happens.
+
+/REASON
+
+      /REASON=text
+
+   The reason, a line of its own under each warning.
+
+/REBOOT_TIME
+
+      /REBOOT_TIME=text
+
+   When the system will be back, in the warnings' "back up" sentence:
+   "later" by default.
+
+/AUTOMATIC_REBOOT
+
+   Taken, and changes nothing, as are /CLUSTER_SHUTDOWN,
+   /DISABLE_AUTOSTART, /POWER_OFF, /REBOOT_CHECK, /REMOVE_NODE,
+   /SAVE_FEEDBACK, and /SPIN_DOWN_DISKS: govax can't restart itself,
+   and is no cluster.
+
+3 Example
+
+     SYSMAN> SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=12/REASON="New disks"
+     %SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node GOVAX
+
+   Each user then sees, at 12 minutes,
+
+     SHUTDOWN message on GOVAX from user SYSTEM at GOVAX Batch   14:00:00
+     GOVAX will shut down in 12 minutes; back up later.
+     New disks
+
+   and again at 6, 3, 2, 1, and 0 minutes.
 
 1 SPAWN
 

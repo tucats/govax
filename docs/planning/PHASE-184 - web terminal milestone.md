@@ -1,6 +1,6 @@
 # Phase 184 — The web terminal: the milestone and close-out
 
-**Status:** begun 2026-12-14; subtasks 1 to 4 done, subtask 5 next.
+**Status:** begun 2026-12-14; subtasks 1 to 5 done, subtask 6 next.
 
 This phase is part of the web terminal program (Phases 179 to 184).
 The program's plan, survey, and decisions are in
@@ -327,7 +327,11 @@ it, and it does CLEANUP's work first. The author agreed to both
    its broadcasts, SHUTDOWN$TIME, logins disabled, the queues stopped,
    the shutdown at 0; cancelling. Tests in sysman and multitest (a
    countdown on a fast clock, users told, a nonoperator refused, the
-   system ended); an oracle of H01 and H02.
+   system ended); an oracle of H01 and H02. (done 2026-12-14; the
+   queues aren't stopped at 1, nothing having been seen there, and the
+   oracle is the warnings' text held to every capture's, and the
+   multitest cases H01 to H03's rules; H02 and H03's sessions replayed
+   at govax are subtask 7's)
 
 *The milestone and close-out:*
 
@@ -373,11 +377,13 @@ it, and it does CLEANUP's work first. The author agreed to both
 
 ## Where things stand
 
-Subtasks 1 to 4 are done: the probe (`testdata/fit184`, three runs,
+Subtasks 1 to 5 are done: the probe (`testdata/fit184`, three runs,
 its README's "What VMS answered") settled S.6's three decisions;
 login failures are counted and reported; SHOW INTRUSION and
 DELETE/INTRUSION_RECORD show and clear the listeners' break-in
-database. Next is subtask 5, SYSMAN SHUTDOWN NODE.
+database; SYSMAN's SHUTDOWN NODE warns the users and shuts the system
+down, its countdown the asker's subprocess. Next is subtask 6, scripts
+through the browser.
 
 ## Progress log
 
@@ -494,3 +500,45 @@ database. Next is subtask 5, SYSMAN SHUTDOWN NODE.
   as an unprivileged user); cmd/govax's `TestBreakinDisuser`;
   machine's `TestSysgenBrkDisuser`. The unconfirmed choices are
   DEVIATIONS.md's "[Phase 184] The intrusion database".
+- Subtask 5, SYSMAN SHUTDOWN NODE. sysman.dcl has `SHUTDOWN NODE` and
+  every qualifier of the manual's; `internal/sysman/shutdown.go` checks
+  the privileges (SETPRV, or all eight; `NODERR` and `-SYSTEM-F-NOPRIV`
+  otherwise, H01), SHUTDOWN$MINIMUM_MINUTES (the request "sent" and
+  nothing done), and /MINUTES_TO_SHUTDOWN, then calls the Utility's
+  `Shutdown`, and answers `%SYSMAN-I-SHUTDOWN` (a new SYSMAN message,
+  at the list's end). dclshell's `startNodeShutdown` spawns the
+  countdown (NL: in and out, /NOWAIT, named as SPAWN names it, so
+  `SYSTEM_1`) and gives its CLI a task, `subprocessCLI.task`, which
+  `runInterpreter` runs in place of reading commands: `countDown`
+  defines SHUTDOWN$TIME (executive mode, the request's time plus the
+  minutes), and for each warning sets the interactive limit to 0 from
+  6 minutes, sends it (corevms's `WarnOfShutdown`, REPLY/ALL/SHUTDOWN/
+  BELL with the header's terminal `NODE Batch`, ReplyRequest's new
+  `From`), and waits as WAIT does for the next
+  (`NextShutdownWarning`, halving the minutes left); at 0,
+  `ShutdownMessages` (the audit server's alarm, then "USER_1, NODE
+  shutdown was requested by the operator." from the asker), then
+  `RequestNodeShutdown` and the hold. The shutdown that exists
+  (Phase 145) then runs with three differences: no `%GOVAX-I-SHUTDOWN`
+  notice, SYSHUTDWN.COM left out under /NOINVOKE_SYSHUTDOWN,
+  OperatorShutdown not saying again who asked, and the console's
+  `<HT>SYSTEM SHUTDOWN COMPLETE - use console to halt system` last.
+  A minute is the System's `ShutdownMinute` (a test's shorter). STOP
+  of the subprocess or the asker's logout unwinds the task at its wait
+  and cancels the shutdown, SHUTDOWN$TIME and the limit left as they
+  are. Single-user govax refuses it, `%GOVAX-E-ONLYMULTI` (new).
+  SYSMAN's HELP has `SHUTDOWN NODE`; USERS-GUIDE.md has "Shutting down
+  with warnings: SHUTDOWN NODE" and a row in SYSMAN's table. Tests:
+  corevms's `TestNextShutdownWarning`, `TestShutdownWarningCaptures`
+  (the text held to each of the 12 warnings in the probes' captures,
+  fit184's six, the 6-minute one wrapped at 80 columns, and the
+  connections' 0-minute ones), and `TestShutdownWarningText`; sysman's
+  `TestShutdownNode` (the refusals and the minimum, single-user);
+  multitest's `TestShutdownNode` (a 7-minute shutdown on a 60 ms
+  minute: an OPER-only user refused, warnings at 7, 4, 2, 1, and 0 with
+  their headers, SHOW SYSTEM's `SYSTEM_1`, SHUTDOWN$TIME, OPCOM's
+  lines, the limit 0, the user logged out with no notice, the console's
+  last line) and `TestShutdownNodeCancel` (the minimum, STOP, and the
+  asker's logout, each leaving the system up past its time). The
+  unconfirmed choices are DEVIATIONS.md's "[Phase 184] SHUTDOWN NODE";
+  Phase 145's entry notes it.

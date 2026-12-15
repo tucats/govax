@@ -54,6 +54,10 @@ type ReplyRequest struct {
 
 	// Notify is /NOTIFY, the default: the sender is told who was reached.
 	Notify bool
+
+	// From is the sender's terminal as the header names it, "" for the
+	// sender's own (senderTerminal): SHUTDOWN NODE's "NODE Batch".
+	From string
 }
 
 // ErrReplyNoOper is REPLY's refusal without OPER: OPCOM's NOOPER, a
@@ -193,7 +197,12 @@ func (env *Environment) replyText(r ReplyRequest) string {
 	stamp, _ := formatVMSTime(env.Clock(), true)
 	stamp, _, _ = strings.Cut(stamp, ".")
 
-	header := fmt.Sprintf("%s on %s from user %s at %s   %s", kind, env.NodeName, env.Process.Username, env.senderTerminal(), stamp)
+	from := r.From
+	if from == "" {
+		from = env.senderTerminal()
+	}
+
+	header := fmt.Sprintf("%s on %s from user %s at %s   %s", kind, env.NodeName, env.Process.Username, from, stamp)
 	text := r.Text
 
 	if r.Bell {

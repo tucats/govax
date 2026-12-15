@@ -226,6 +226,10 @@ const (
 	vaxProbeSel
 	vaxProbesRun
 	vaxProbePwd
+
+	// SYSMAN's SHUTDOWN NODE in single-user govax (docs/planning/PHASE-184
+	// - web terminal milestone.md, subtask 5).
+	vaxOnlyMulti
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -458,6 +462,11 @@ const (
 	// would stop every other user, or delete them.
 	GOVAX_NOTMULTI = GOVAXFacility<<FacilityPosition | vaxNotMulti<<MessagePosition | StatusError
 
+	// GOVAX_ONLYMULTI is a command only a multiuser system has: SYSMAN's
+	// SHUTDOWN NODE, whose countdown runs while the users work, in a
+	// single-user govax, which ends with the console's EXIT.
+	GOVAX_ONLYMULTI = GOVAXFacility<<FacilityPosition | vaxOnlyMulti<<MessagePosition | StatusError
+
 	// GOVAX_NOTOPER is a command only the operator, at the console, may give
 	// in a multiuser system, typed in another session: it changes govax
 	// itself, or shows what is every user's.
@@ -687,6 +696,7 @@ func init() {
 	DefineMessage(GOVAX_DATALSTSYN, GOVAXFacility, "DATALSTSYN", "Data list syntax error")
 	DefineMessage(GOVAX_ADRLSTSYNX, GOVAXFacility, "ADRLSTSYNX", "Address list syntax error")
 	DefineMessage(GOVAX_NOTMULTI, GOVAXFacility, "NOTMULTI", "!S is not available in multiuser mode")
+	DefineMessage(GOVAX_ONLYMULTI, GOVAXFacility, "ONLYMULTI", "!S is available only in multiuser mode")
 	DefineMessage(GOVAX_NOTOPER, GOVAXFacility, "NOTOPER", "!S is an operator command - use the console")
 	DefineMessage(GOVAX_NOTREMOTE, GOVAXFacility, "NOTREMOTE", "!S is not available on a remote terminal")
 	DefineMessage(GOVAX_SHUTPRIV, GOVAXFacility, "SHUTPRIV", "a shutdown needs SYSPRV: SET PROCESS/PRIVILEGES=SYSPRV first")

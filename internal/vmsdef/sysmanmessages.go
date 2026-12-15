@@ -66,6 +66,9 @@ var utilityFacilities = []struct {
 		// local one, which govax, one node, can't send commands to
 		// (the phase doc's Decision 6).
 		{"NODEUNAVAIL", 'E', "node !AS is not available", 0},
+		// SHUTDOWN NODE's answer (testdata/fit184, H01 to H03; its
+		// severity is the I the runs showed).
+		{"SHUTDOWN", 'I', "SHUTDOWN request sent to node !AS", 0},
 	}},
 	{"SMI", SMIFacility, []utilityMessage{
 		{"INVUIC", 'E', "invalid UIC specified", 0},

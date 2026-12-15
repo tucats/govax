@@ -258,6 +258,11 @@ type subprocessCLI struct {
 	// prompt is written before each command read from the terminal.
 	prompt string
 
+	// task, if set, is what the CLI does in place of reading commands:
+	// SHUTDOWN NODE's countdown (nodeshutdown.go). The process logs out
+	// when it returns.
+	task func(cli *subprocessCLI)
+
 	// continued is the command so far, while it goes on in the next line read
 	// (nextLine).
 	continued string
@@ -790,6 +795,12 @@ func (cli *subprocessCLI) runInterpreter() {
 	<-cli.resume
 
 	c.setStatus(ssNormal, nil)
+
+	if cli.task != nil {
+		cli.task(cli)
+
+		return
+	}
 
 	if cli.batch != nil {
 		cli.runBatch()

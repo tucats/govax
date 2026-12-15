@@ -2,6 +2,7 @@ package corevms
 
 import (
 	"sync/atomic"
+	"time"
 
 	"github.com/tucats/govax/internal/hfs"
 
@@ -378,6 +379,12 @@ type System struct {
 	// intrusions is the listeners' break-in database, nil without
 	// listeners (intrusion.go).
 	intrusions IntrusionDatabase
+
+	// nodeShutdown is a SYSMAN SHUTDOWN NODE's shutdown, and
+	// shutdownMinute its countdown's minute, 0 for a real one
+	// (nodeshutdown.go).
+	nodeShutdown   nodeShutdownState
+	shutdownMinute time.Duration
 }
 
 // NewSystem returns a new System driving cpu and mem, sharing devices and

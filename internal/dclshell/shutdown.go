@@ -143,7 +143,13 @@ func (c *Interpreter) ShutDown(operator *corevms.Environment) error {
 		operator = nil
 	}
 
-	sys.NotifySessions(corevms.ShutdownNotice, operator)
+	// A SHUTDOWN NODE's users have had its warnings, the last at 0
+	// minutes, so they are told nothing more (nodeshutdown.go).
+	node, invokeSite := sys.NodeShutdown()
+	if !node {
+		sys.NotifySessions(corevms.ShutdownNotice, operator)
+	}
+
 	sys.EndSessions(operator)
 
 	if err := c.runUntil(func() bool { return sys.SessionsLeft(operator) == 0 }); err != nil {
@@ -164,10 +170,18 @@ func (c *Interpreter) ShutDown(operator *corevms.Environment) error {
 
 	sys.DeleteOthersNow(operator)
 
-	c.runSiteShutdown(operator)
+	// /NOINVOKE_SYSHUTDOWN leaves the site's procedure out.
+	if invokeSite {
+		c.runSiteShutdown(operator)
+	}
 
 	// OPCOM's last messages, which close the operator log.
 	sys.OperatorShutdown()
+
+	// SHUTDOWN NODE's last line, at the console, as VMS's.
+	if node {
+		c.reportShutdown(operator, corevms.ShutdownComplete)
+	}
 
 	if operator == nil {
 		return nil

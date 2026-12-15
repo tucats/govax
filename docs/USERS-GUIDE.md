@@ -1401,6 +1401,61 @@ is shutting down makes govax exit immediately, with status 1. If the
 system fails (for example, a HALT
 in kernel mode), govax displays the reason and exits with status 1.
 
+#### Shutting down with warnings: SHUTDOWN NODE
+
+To give the users time to finish, shut the system down as VMS's system
+manager does, with SYSMAN's `SHUTDOWN NODE` and the minutes until the
+shutdown. Any session can give it, with the privileges VMS asks for:
+SETPRV, or all of CMKRNL, EXQUOTA, LOG_IO, OPER, SYSNAM, SYSPRV, TMPMBX,
+and WORLD. SYSTEM has them.
+
+```text
+$ MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=12/REASON="New disks"/REBOOT_TIME="at noon"
+%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node GOVAX
+```
+
+Every terminal then displays a warning at once, and again each time the
+minutes left halve: at 12, 6, 3, 2, 1, and 0 minutes.
+
+```text
+SHUTDOWN message on GOVAX from user SYSTEM at GOVAX Batch   11:48:00
+GOVAX will shut down in 12 minutes; back up at noon.
+New disks
+```
+
+From 6 minutes the warning adds `Please log off node GOVAX.`, and the
+interactive limit becomes 0, so that only operators can log in (`SET
+LOGINS`). The system logical name `SHUTDOWN$TIME` says when the
+shutdown is due. At 0 minutes OPCOM reports that the operator asked for
+the shutdown, and the system shuts down as after the console's LOGOUT,
+except that the users are sent no `%GOVAX-I-SHUTDOWN` (they had the
+0-minute warning) and the console's last line is VMS's:
+
+```text
+        SYSTEM SHUTDOWN COMPLETE - use console to halt system
+```
+
+`/NOINVOKE_SYSHUTDOWN` leaves out `SYS$MANAGER:SYSHUTDWN.COM`. Without
+`/MINUTES_TO_SHUTDOWN` the shutdown is immediate. If the system logical
+name `SHUTDOWN$MINIMUM_MINUTES` is defined, a shutdown with fewer
+minutes is refused, but SYSMAN still answers that the request was sent,
+as VMS's does. VMS's other qualifiers (`/AUTOMATIC_REBOOT`, `/POWER_OFF`,
+and the rest) are accepted and have no effect.
+
+The countdown is a subprocess of your process, `SYSTEM_1` for SYSTEM,
+which `SHOW SYSTEM` lists. To cancel the shutdown, stop the subprocess,
+or log out: the subprocess ends with your session.
+
+```text
+$ STOP SYSTEM_1
+```
+
+Cancelling leaves `SHUTDOWN$TIME` defined and the interactive limit as
+it was; deassign the one (`DEASSIGN/SYSTEM/EXECUTIVE_MODE SHUTDOWN$TIME`)
+and reset the other with `SET LOGINS/INTERACTIVE`. In single-user govax,
+SHUTDOWN NODE is refused with `%GOVAX-E-ONLYMULTI`; end single-user
+govax with EXIT.
+
 #### A system with no console
 
 ```text
@@ -3494,7 +3549,8 @@ $ SHOW QUOTA/DISK=DUA2:
 **SYSMAN.** `MCR SYSMAN` or `RUN SYS$SYSTEM:SYSMAN` starts VMS's system
 management utility, which prompts with `SYSMAN>` until you enter EXIT or
 Ctrl/Z. It requires the OPER privilege (`%SYSMAN-E-NOOPER` otherwise).
-govax's SYSMAN has the DISKQUOTA commands and the utility's frame:
+govax's SYSMAN has the DISKQUOTA commands, SHUTDOWN NODE, and the
+utility's frame:
 
 | Command | What it does |
 | --- | --- |
@@ -3508,6 +3564,7 @@ govax's SYSMAN has the DISKQUOTA commands and the utility's frame:
 | `SHOW` and `SET ENVIRONMENT` | The nodes that commands act on: always this one |
 | `SHOW` and `SET PROFILE` | The default device and directory, and the privileges, that the commands use |
 | `DO command` | Runs a DCL command in a subprocess |
+| `SHUTDOWN NODE [/MINUTES_TO_SHUTDOWN=n] [/REASON=text] [/REBOOT_TIME=text]` | Shuts the system down after warning its users (see [Shutting down with warnings](#shutting-down-with-warnings-shutdown-node)) |
 | `SPAWN`, `ATTACH`, `@file`, `HELP` | As in DCL; HELP reads `SYS$HELP:SYSMANHELP.HLB` |
 
 Each DISKQUOTA command takes `/DEVICE=device`; without it, the command
