@@ -298,3 +298,31 @@ DISCONNECT shuts VMS down with `MCR SYSMAN SHUTDOWN
 NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"` (the end of
 `testdata/web180/vax/web180.capture`): the same warning at 0 minutes,
 the subprocess `SYSTEM_1`, and the console's last lines.
+
+## The replay at govax
+
+multitest's `TestBrowserFit184`
+(`internal/multitest/fit184browser_test.go`, Phase 184's subtask 7)
+runs this script at govax through a real browser, by the library's
+`web-govax` connection: its logins are VMS's dialog at the web
+terminal, F184's and H184's passwords typed by the script as at VMS,
+SYSTEM's given by the test. It runs S00, F01 to F05, I01 to I03, and
+H01 (H02 and H03 take a quarter of an hour of real minutes and end at
+simh's console; multitest's `TestShutdownNode` and
+`TestShutdownNodeCancel` hold their rules), with three changes, since
+the logins come from the browser's address, not OPA0:: the break-in
+sources deleted are the address's (`127.0.0.1::F184` and `127.0.0.1::`
+for `_OPA0:F184` and `_OPA0:`), SET KEYDELAY is 0, and LGI_BRK_LIM is
+6, so that I01's six usernames with no account leave the address a
+suspect (govax refuses every login from an intruder's address, as VMS
+does a network source's, where VMS's console went on). The system has
+a queue manager and SYS$BATCH, stopped, for F02.
+
+Each case's facts (the banner's failure line, LOGIN_FAILURES,
+AUTHORIZE's `Login Fails:`, the authorization failures, the SHOW,
+SECSRV, SYSTEM, and SYSMAN messages, `$STATUS`, and SHOW INTRUSION's
+types and counts) are held to VMS's, F02's from the second run's
+capture: all match but I01's and I03's INTRUDER lines, SUSPECT at
+govax for the limit's sake. The replay found SHOW LOGICAL of a wildcard
+that matched nothing writing no `%SHOW-S-NOTRAN`, and the system and
+group tables' headers without `,system` and `,group` (S00), both fixed.

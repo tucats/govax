@@ -53,15 +53,20 @@ type browserSession struct {
 }
 
 // newBrowserSession boots the system with opts (system mode and web
-// units added), gives SYSTEM and the accounts browserPassword, and opens
-// the page in a browser, its screen made columns by rows.
-func newBrowserSession(t *testing.T, opts multitest.Options, columns, rows int) *browserSession {
+// units added), runs setups at it (its console's commands, before
+// anyone logs in), gives SYSTEM and the accounts browserPassword, and
+// opens the page in a browser, its screen made columns by rows.
+func newBrowserSession(t *testing.T, opts multitest.Options, columns, rows int, setups ...func(*multitest.System)) *browserSession {
 	t.Helper()
 
 	b := browsertest.ForTest(t, browsertest.Options{Width: 1000, Height: 700})
 
 	opts.System, opts.WebUnits = true, 2
 	s := multitest.New(t, opts)
+
+	for _, setup := range setups {
+		setup(s)
+	}
 
 	// The operator's session, at the console, as a multiuser govax always
 	// has.
@@ -100,6 +105,13 @@ func newBrowserSession(t *testing.T, opts multitest.Options, columns, rows int) 
 func (bs *browserSession) run(t *testing.T, name, src string) *termscript.Result {
 	t.Helper()
 
+	return bs.runSelected(t, name, src, termscript.Selection{})
+}
+
+// runSelected is run running only the cases sel chooses.
+func (bs *browserSession) runSelected(t *testing.T, name, src string, sel termscript.Selection) *termscript.Result {
+	t.Helper()
+
 	cf, ok := termscript.LibraryConnection("web-govax")
 	if !ok {
 		t.Fatal("no web-govax connection in the library")
@@ -112,6 +124,10 @@ func (bs *browserSession) run(t *testing.T, name, src string) *termscript.Result
 			t.Fatalf("%v: %s", err, se.Reason)
 		}
 
+		t.Fatal(err)
+	}
+
+	if err := sc.Select(sel); err != nil {
 		t.Fatal(err)
 	}
 
@@ -267,6 +283,54 @@ func TestBrowserEDT172Milestone(t *testing.T) {
 	edt172Compare(t, string(vax), r.Capture, dump, edt172Cases{
 		text: edt172Text, theirs: edt172Theirs, pictures: edt172PicturesTheirs,
 	})
+
+	browsertest.NoErrors(t, bs.b)
+}
+
+// TestBrowserEDT172Sizes: the milestone's keypad session at 132 by 50
+// and at 100 by 30 (testdata/edt172/edt172s.script) through the browser,
+// each SET SIZE the browser's window resized until the page's screen is
+// that size, and the EXPECT lines, worked out by hand, the test's
+// checks, as TestEDT172Sizes holds them at the console.
+func TestBrowserEDT172Sizes(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	path := filepath.Join("..", "..", "testdata", "edt172", "edt172s.script")
+
+	src, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	bs := newBrowserSession(t, multitest.Options{SystemVolume: true}, 80, 24)
+	bs.login(t, "SYSTEM")
+
+	r := bs.run(t, path, string(src))
+	if !r.OK() {
+		t.Errorf("%v", r.Failures)
+	}
+
+	if dump := os.Getenv("GOVAX_EDT172_DUMP"); dump != "" {
+		_ = os.WriteFile(filepath.Join(dump, "browser-sizes.capture"), []byte(r.Capture), 0o644)
+	}
+
+	for _, name := range []string{"SORT.FOR;2", "SORT.FOR;3"} {
+		if got := edt172Typed(t, r.Capture, name); got != edt172Sorted {
+			t.Errorf("%s:\n%s\nwant\n%s", name, got, edt172Sorted)
+		}
+	}
+
+	// The page's screen at the end is the script's model of it.
+	page, err := bs.term.Picture()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if model := r.Screen.Picture(); page != model {
+		t.Errorf("the page's screen:\n%s\nthe script's model:\n%s", page, model)
+	}
 
 	browsertest.NoErrors(t, bs.b)
 }

@@ -4416,3 +4416,23 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **A /MINUTES_TO_SHUTDOWN that isn't a decimal number** is CLI's IVVALU (VMS's wasn't
     tried).
 - **Status**: open.
+
+### [Phase 184] SHOW LOGICAL/FULL's headers, and fit184 at a web terminal
+
+- **Where**: `internal/dclcmd/logical.go` (`listLogicalTables`, `tableKind`);
+  `internal/multitest/fit184browser_test.go`.
+- **What**: fit184's replay at govax through the browser (subtask 7) found SHOW LOGICAL
+  of a wildcard that matched nothing writing no `%SHOW-S-NOTRAN`, and the system and group
+  tables' /FULL headers without `,system` and `,group`; both are VMS 7.1's now. Left as
+  they are:
+  - **A job table's quota**: VMS 7.1's header ended `[Quota=(3904,4096)]` (its quota left,
+    and its quota); govax keeps no quota on a job table, so writes none (Phase 57's
+    finding).
+  - **The replay's break-in sources and LGI_BRK_LIM**: the probe's logins were at VMS's
+    console, a terminal source (`_OPA0:F184`, `_OPA0:`), where six usernames with no
+    account made an intruder that VMS went on taking logins from. govax's are a web
+    terminal's, network sources (`127.0.0.1::F184`, `127.0.0.1::`), and an intruder's
+    address is refused every login (by design, as VMS refuses a network source's); the
+    replay deletes the address's records and runs at LGI_BRK_LIM 6 so the operator's next
+    login isn't refused, and I01's and I03's INTRUDER lines are SUSPECT ones.
+- **Status**: open (the job table's quota).

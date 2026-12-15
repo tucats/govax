@@ -1726,7 +1726,8 @@ settings are kept by the browser, for this server's address.
 
 **Logging out, and in again.** After LOGOUT, the screen stays as it
 was, and the status bar says `Logged out: press Return to log in`:
-Return begins a new login, as at a VMS terminal. The same is true after
+Return begins a new login, as at a VMS terminal (so do Ctrl/C, Ctrl/Y,
+and Ctrl/Z, which begin VMS's login dialog too). The same is true after
 a refused login (`Login refused: press Return to try again`), after
 govax has shut down (`govax has shut down`), and after the connection
 is lost (`Connection lost: press Return to connect again`): the network

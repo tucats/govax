@@ -80,6 +80,10 @@ type Line struct {
 	// two ends have caught up (KeysReceived, BytesSent).
 	keysIn, bytesOut atomic.Int64
 
+	// dialogReading is set while the login dialog waits in ReadKeys with
+	// no keys held (DialogReading).
+	dialogReading atomic.Bool
+
 	// writeLimit is how long one write to the browser may take (send).
 	writeLimit time.Duration
 
@@ -286,13 +290,33 @@ func (l *Line) ReadKeys(timeout time.Duration) ([]byte, error) {
 			return nil, ErrHungUp
 		}
 
+		l.dialogReading.Store(true)
+
 		select {
 		case <-l.arrived:
 		case <-l.hungUp:
 		case <-expired:
+			l.dialogReading.Store(false)
+
 			return nil, ErrTimeout
 		}
+
+		l.dialogReading.Store(false)
 	}
+}
+
+// DialogReading reports whether the login dialog waits for keys, none
+// held: a test harness's question (multitest's Web), whether the page's
+// next key is awaited. Any goroutine may call it.
+func (l *Line) DialogReading() bool {
+	if !l.dialogReading.Load() {
+		return false
+	}
+
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	return len(l.held) == 0
 }
 
 // takeKeys is the keys that have come and not yet been read, without

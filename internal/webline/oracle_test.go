@@ -80,13 +80,22 @@ func TestConn177Oracle(t *testing.T) {
 func runOracle(t *testing.T, probe string, only []string, cutLast string) {
 	t.Helper()
 
+	runOracleWith(t, probe, only, cutLast, func(o *oracle) oracleConn { return dialOracle(o.t, o.addr) })
+}
+
+// runOracleWith is runOracle with dial making each connection: a
+// WebSocket of the test's own (runOracle), or a browser's page
+// (TestBrowserWeb180Oracle). It returns the oracle, its replay done.
+func runOracleWith(t *testing.T, probe string, only []string, cutLast string, dial func(o *oracle) oracleConn) *oracle {
+	t.Helper()
+
 	record, err := termscript.ReadRecord(filepath.Join("..", "..", "testdata", probe, "vax", probe+".capture"))
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	logins := make(chan string, 1)
-	o := &oracle{t: t, logins: logins, state: inSession}
+	o := &oracle{t: t, logins: logins, state: inSession, dial: dial}
 
 	checker, err := breakin.New(breakin.Config{
 		Delay: time.Millisecond,
@@ -115,6 +124,10 @@ func runOracle(t *testing.T, probe string, only []string, cutLast string) {
 		Announcement: func() string { return vaxAnnouncement },
 		RetryTimeout: oracleRetry,
 		Login: func(l *Line) error {
+			o.mu.Lock()
+			o.line = l
+			o.mu.Unlock()
+
 			logins <- l.Username()
 			o.loggedIn()
 
@@ -147,6 +160,8 @@ func runOracle(t *testing.T, probe string, only []string, cutLast string) {
 	}
 
 	o.hangUp()
+
+	return o
 }
 
 // The oracle's states.
@@ -169,8 +184,41 @@ type oracle struct {
 	logins chan string
 	state  int
 
-	mu     sync.Mutex // over client, which Login reaches
-	client *oracleClient
+	// dial makes a connection.
+	dial func(o *oracle) oracleConn
+
+	mu     sync.Mutex // over client and line, which Login reaches
+	client oracleConn
+	line   *Line // the last login's line
+}
+
+// oracleConn is a connection the oracle types at: a WebSocket of its own
+// (oracleClient) or a browser's page.
+type oracleConn interface {
+	// send types keys.
+	send(keys string)
+
+	// collect waits until n bytes have come (then a moment more), the
+	// login has, the connection ends, or a timeout's time passes, and
+	// takes what came.
+	collect(n int) []byte
+
+	// take is what has come and not been taken.
+	take() []byte
+
+	// wrote reports whether the server has sent anything.
+	wrote() bool
+
+	// closed reports whether the connection has ended; waitClosed waits
+	// up to limit for it to.
+	closed() bool
+	waitClosed(limit time.Duration) bool
+
+	// markLogin says the login has come: nothing more is the dialog's.
+	markLogin()
+
+	// hangUp ends the connection.
+	hangUp()
 }
 
 // loggedIn tells the connection's collect that its login has come:
@@ -180,11 +228,17 @@ func (o *oracle) loggedIn() {
 	c := o.client
 	o.mu.Unlock()
 
+	c.markLogin()
+}
+
+func (c *oracleClient) markLogin() {
 	c.mu.Lock()
 	c.login = true
 	c.more.Broadcast()
 	c.mu.Unlock()
 }
+
+func (c *oracleClient) hangUp() { _ = c.ws.Close() }
 
 // piece replays one piece: its keys typed, govax's answer held to want.
 func (o *oracle) piece(p termscript.RecordPiece, want []byte) error {
@@ -216,7 +270,7 @@ func (o *oracle) piece(p termscript.RecordPiece, want []byte) error {
 	}
 
 	if o.state == idle {
-		c := dialOracle(o.t, o.addr)
+		c := o.dial(o)
 
 		o.mu.Lock()
 		o.client = c
@@ -261,11 +315,14 @@ func (o *oracle) piece(p termscript.RecordPiece, want []byte) error {
 // hangUp closes the oracle's connection, if it has one.
 func (o *oracle) hangUp() {
 	o.mu.Lock()
-	defer o.mu.Unlock()
+	c := o.client
+	o.client = nil
+	o.mu.Unlock()
 
-	if o.client != nil {
-		_ = o.client.ws.Close()
-		o.client = nil
+	// Unlocked: a browser's page hangs up the login's line, which it
+	// reads under mu.
+	if c != nil {
+		c.hangUp()
 	}
 }
 

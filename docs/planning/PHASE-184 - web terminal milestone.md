@@ -1,6 +1,6 @@
 # Phase 184 — The web terminal: the milestone and close-out
 
-**Status:** begun 2026-12-14; subtasks 1 to 6 done, subtask 7 next.
+**Status:** begun 2026-12-14; subtasks 1 to 7 done, subtask 8 next.
 
 This phase is part of the web terminal program (Phases 179 to 184).
 The program's plan, survey, and decisions are in
@@ -350,6 +350,10 @@ it, and it does CLEANUP's work first. The author agreed to both
    harness), at 24 × 80, 132 × 50, and 100 × 30; and fit184's F, I,
    and H cases replayed at govax through a dialog that asks for
    passwords (subtask 6's connection), as far as govax can run them.
+   (done 2026-12-15; item 1 by webline's browser oracles, item 2 by
+   multitest's TestBrowserEDT172Milestone and TestBrowserEDT172Sizes,
+   item 3 Phase 181's TestVT100CrossCheck; fit184's S00 to H01 by
+   TestBrowserFit184, H02 and H03 left to multitest's shutdown tests)
 8. **The multiuser mix**: the console, an SSH session, and two
    browsers at once; SHOW USERS, SHOW TERMINAL, WHAT; a tab closed
    mid-command; SHUTDOWN NODE with browsers and SSH connected, its
@@ -389,7 +393,10 @@ down, its countdown the asker's subprocess. Subtask 6 is done: a
 terminal script runs through a real browser by the library's
 `web-govax` connection (TRANSPORT BROWSER), and the EDT probes' oracles,
 edt172's milestone, and the script corpus pass that way in Chrome.
-Next is subtask 7, the milestone.
+Subtask 7 is done: the milestone's items 1 to 3 hold through the
+browser, and fit184's cases S00 to H01 replayed at govax's web terminal
+give VMS's facts but for the replay's LGI_BRK_LIM. Next is subtask 8,
+the multiuser mix.
 
 Open from subtask 6: the browser tests under Safari
 (`GOVAX_BROWSER=safari`), which timed out at the first page while the
@@ -596,3 +603,44 @@ at the hands-on check (subtask 11).
   byte but the console's first output); tools/look's
   `TestLoadTerminalScript`. SCRIPTING.md's connections section and
   tools/README.md say how.
+
+### 2026-12-15
+
+- Subtask 7, the milestone. **Item 1**, the login dialog in a browser:
+  webline's oracles are made to type at a connection (`oracleConn`):
+  their own WebSocket, or a browser's page (`oracle_browser_test.go`,
+  `pageConn`), each piece's keys key events (browsertest's `PressKeys`,
+  now exported) and govax's answer read from the bytes the page
+  received; the page's screen at the end is vtscreen's of the same
+  bytes. `TestBrowserWeb180Oracle`, `TestBrowserWeb180bOracle`, and
+  `TestBrowserConn177Oracle` pass. web180's K02 begins a dialog with
+  Ctrl/C, which the page, after a session's end, took for nothing: it
+  now connects again on Return, Ctrl/C, Ctrl/Y, or Ctrl/Z, sending that
+  key first, as VMS's dialog begins on each (main.js's `LOGIN_KEYS`;
+  USERS-GUIDE.md and Phase 183's doc say so). **Item 2**: the milestone
+  at 24 × 80 was subtask 6's; `TestBrowserEDT172Sizes` runs
+  edt172s.script at 132 × 50 and 100 × 30, each SET SIZE the window
+  resized, its hand-worked EXPECTs met. **Item 3** is Phase 181's
+  `TestVT100CrossCheck`. **fit184** at govax through the browser,
+  `TestBrowserFit184`: the probe's own script with the sources
+  deleted the browser address's, no key delay, and LGI_BRK_LIM 6; a
+  queue manager and SYS$BATCH stopped for F02. Each case's facts are
+  held to VMS's: all match but I01's and I03's INTRUDER lines (SUSPECT
+  at 6). It runs in 41 seconds. To run it: the browser Terminal's
+  session ends only at govax's shutdown (a page after a logout takes a
+  Return, as a VMS terminal does); multitest's `StartWeb` gives the
+  system a host authorization file and cmd/govax's authenticator (the
+  file read at each try, a failure counted in the account) and the
+  System its intrusion database with the LGI_BRK rules; webline's
+  Config has `Connected` (each line as its connection begins, so a
+  harness counts a failed dialog's keys) and a Line `DialogReading`
+  (the dialog waits for a key), from which `Web.Reading` answers before
+  a login and after a hang-up. The replay found SHOW LOGICAL of a
+  wildcard that matched nothing writing no `%SHOW-S-NOTRAN`, and the
+  system and group tables' /FULL headers without `,system` and `,group`:
+  both VMS 7.1's now (console's `TestShowLogical_tableListing`), a job
+  table's quota still not shown (DEVIATIONS.md's "[Phase 184] SHOW
+  LOGICAL/FULL's headers, and fit184 at a web terminal").
+  browsertest's Close now gives `ErrKilled` when Chrome had to be
+  killed, which `ForTest` logs: under the whole suite's load Chrome may
+  take over 10 seconds to close, which isn't what a test tests.

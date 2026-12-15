@@ -171,13 +171,13 @@ let connections = 0;
  * @param {boolean} withReturn
  * @returns {Connection}
  */
-function connect(withReturn) {
+function connect(firstKey) {
   connections++;
   const c = new Connection(`${scheme}//${location.host}/terminal`, {
     open() {
       c.control({ size: [columns, rows] });
-      if (withReturn) {
-        send([0x0d]);
+      if (firstKey !== null) {
+        send(firstKey);
       }
     },
     data(bytes) {
@@ -203,23 +203,38 @@ function connect(withReturn) {
   return c;
 }
 
-let connection = connect(false);
+let connection = connect(null);
 status.showState(connection.state);
 
 /**
- * Return after a session's end: a new connection and a new login, with
- * the screen's text kept and the modes a new session expects
+ * Return (or another key that begins VMS's login dialog) after a
+ * session's end: a new connection and a new login, its first key the one
+ * typed, with the screen's text kept and the modes a new session expects
  * (Terminal.softReset), and the window's size again if DECCOLM had
  * changed it.
+ *
+ * @param {number[]} firstKey
  */
-function reconnect() {
+function reconnect(firstKey) {
   paster.cancel();
   terminal.softReset();
   refit();
   renderer.invalidate();
   draw();
-  connection = connect(true);
+  connection = connect(firstKey);
 }
+
+/**
+ * The keys that begin VMS's login dialog at a terminal nobody is logged
+ * in at, by name, and their codes: Return, Ctrl/C, Ctrl/Y, and Ctrl/Z
+ * (internal/logindialog). After a session's end they connect again.
+ */
+const LOGIN_KEYS = new Map([
+  ["RETURN", [0x0d]],
+  ["CTRL/C", [0x03]],
+  ["CTRL/Y", [0x19]],
+  ["CTRL/Z", [0x1a]],
+]);
 
 let drawPending = false;
 
@@ -355,10 +370,13 @@ const panel = new SettingsPanel(
  * @param {{name: string} | {text: string}} k
  */
 function typeKey(k) {
-  // With the session over, Return begins another; other keys do nothing.
+  // With the session over, a key that begins VMS's login dialog
+  // (Return, Ctrl/C, Ctrl/Y, Ctrl/Z) begins another; other keys do
+  // nothing.
   if (connection.isOver()) {
-    if ("name" in k && k.name === "RETURN") {
-      reconnect();
+    const first = "name" in k ? LOGIN_KEYS.get(k.name) : undefined;
+    if (first !== undefined) {
+      reconnect(first);
     }
     return;
   }

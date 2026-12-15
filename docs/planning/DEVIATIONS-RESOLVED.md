@@ -2373,7 +2373,8 @@ widened."
     sees it (found by the probe's own procedure).
 - **Matched by the oracle**: every section, S1 to S9, line for line, but
   for SHOW LOGICAL/FULL's job and group table headers (govax shows none
-  of a shared table's attributes) and two traces of the author's earlier
+  of a shared table's attributes *(Phase 184: the system and group
+  tables' are shown; a job table's quota still isn't)*) and two traces of the author's earlier
   run in the same login (`lib57RunHistory`).
 - **Not reproduced**:
   - DCL's prompt for a parameter a chained command lacks (`_What:` for

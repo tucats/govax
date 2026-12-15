@@ -418,7 +418,9 @@ USERS-GUIDE.md's section finished with the program.
   (`isOver`). The status bar's words with what to do: "Logged out:
   press Return to log in", "Login refused: press Return to try again",
   "govax has shut down: press Return to connect again", "Connection
-  lost: press Return to connect again". Then keys other than Return,
+  lost: press Return to connect again". Then keys other than Return
+  *(Phase 184: or Ctrl/C, Ctrl/Y, and Ctrl/Z, which begin VMS's dialog
+  too; web180's K02 begins one with Ctrl/C)*,
   the keypad's, and pastes do nothing; Return (`reconnect`) ends any
   paste, resets the modes (`Terminal.softReset`: the core's, the page's
   alone, not a sequence: modes, scrolling region, rendition, character

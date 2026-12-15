@@ -1,6 +1,7 @@
 package browsertest
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -149,7 +150,10 @@ func ForTest(t testing.TB, opts Options) Browser {
 			}
 		}
 
-		if err := b.Close(); err != nil {
+		switch err := b.Close(); {
+		case errors.Is(err, ErrKilled):
+			t.Logf("closing the browser: %v", err)
+		case err != nil:
 			t.Errorf("closing the browser: %v", err)
 		}
 	})

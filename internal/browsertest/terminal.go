@@ -37,6 +37,12 @@ import (
 // the page sent taken by the line, and every byte the line sent received
 // by the page. Without a Host the Terminal can't know, and a script waits
 // for text or quiet, as at a real VMS.
+//
+// The page connects again when a key that begins VMS's login dialog is
+// pressed after its connection has ended, so a script logs in again at
+// the same Terminal after a LOGOUT, as at a VMS terminal; its output
+// goes on from the page's connection before. Only govax's shutdown ends
+// the Terminal's session (Ended).
 
 // A Host is a web line's far end as the harness sees it: govax's side of
 // the WebSocket the page is connected to. Any goroutine may call its
@@ -48,8 +54,10 @@ type Host interface {
 	KeysReceived() int64
 	BytesSent() int64
 
-	// Reading reports whether the session on the line waits for keys:
-	// its read armed, its output all sent, the machine idle.
+	// Reading reports whether the page's latest connection waits for
+	// keys: its session's read armed, its output all sent, the machine
+	// idle; before a login, its dialog waiting for a key; after its end,
+	// the page waiting for one to connect again.
 	Reading() bool
 }
 
@@ -140,21 +148,30 @@ func (t *Terminal) Feed(keys []byte) {
 		return
 	}
 
-	for _, step := range keySteps(keys, t.screen.Modes()) {
+	if err := PressKeys(t.b, keys, t.screen.Modes()); err != nil {
+		t.fail(err)
+	}
+}
+
+// PressKeys types keys, the bytes a terminal script would send, at the
+// page in b as key events: each code a named key sends in modes m that
+// key pressed, the rest typed as text (keySteps).
+func PressKeys(b Browser, keys []byte, m vtscreen.Modes) error {
+	for _, step := range keySteps(keys, m) {
 		var err error
 
 		if step.name != "" {
-			err = t.b.Key(step.name)
+			err = b.Key(step.name)
 		} else {
-			err = t.b.Type(step.text)
+			err = b.Type(step.text)
 		}
 
 		if err != nil {
-			t.fail(err)
-
-			return
+			return err
 		}
 	}
+
+	return nil
 }
 
 // Restart makes the page's bytes so far no longer the Terminal's: the
@@ -261,9 +278,11 @@ func (t *Terminal) WaitingForInput() bool {
 		t.host.Reading() && t.host.BytesSent() == sent && t.host.KeysReceived() == keys
 }
 
-// Ended reports that the session is over: the page's connection has
-// ended (a logout, a refusal, a shutdown, or the connection lost), or
-// the Terminal hung up, or the browser failed.
+// Ended reports that the session is over: govax has shut down, or the
+// Terminal hung up, or the browser failed. A page whose connection has
+// ended otherwise (a logout, a refusal, the connection lost) isn't: like
+// a VMS terminal nobody is logged in at, it takes a Return (or Ctrl/C,
+// Ctrl/Y, Ctrl/Z) to begin a login again, as a script's next LOGIN does.
 func (t *Terminal) Ended() bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -279,7 +298,7 @@ func (t *Terminal) Ended() bool {
 		return true
 	}
 
-	return state != "connected" && state != "connecting"
+	return state == "shutdown"
 }
 
 // HangUp ends the session as closing the tab would: the page goes, and

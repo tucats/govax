@@ -727,6 +727,11 @@ func (c *Chrome) Screenshot() ([]byte, error) {
 	return base64.StdEncoding.DecodeString(r.Data)
 }
 
+// ErrKilled is Close's error when the browser didn't end when asked and
+// was killed: under a loaded machine's tests, a slow Chrome, not a
+// failure of what a test tests (ForTest logs it).
+var ErrKilled = errors.New("Chrome didn't end when asked, and was killed")
+
 // chromeCloseTimeout is how long Chrome has to end once asked.
 const chromeCloseTimeout = 10 * time.Second
 
@@ -756,7 +761,7 @@ func (c *Chrome) Close() error {
 		_ = c.cmd.Process.Kill()
 		<-c.exited
 
-		err = errors.New("Chrome didn't end when asked, and was killed")
+		err = ErrKilled
 	}
 
 	if c.cdp != nil {

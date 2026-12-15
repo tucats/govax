@@ -290,7 +290,9 @@ type logicalDisplay struct {
 }
 
 // show is SHOW LOGICAL (see Context.ShowLogical). untranslated reports
-// that a name (not a wildcard) had no translation: %SHOW-S-NOTRAN.
+// that a name had no translation, or a wildcard matched no name:
+// %SHOW-S-NOTRAN, after the tables' headers for a wildcard, as VMS 7.1's
+// SHOW LOGICAL/FULL SHUTDOWN$* wrote it (testdata/fit184's S00).
 func (d logicalDisplay) show(names, tables []string, full bool) (untranslated bool, err error) {
 	if len(tables) == 0 {
 		tables = []string{dclLogicalName}
@@ -311,7 +313,11 @@ func (d logicalDisplay) show(names, tables []string, full bool) (untranslated bo
 
 	for _, name := range names {
 		if lnm.HasWildcards(name) && len(searched) > 0 {
-			d.listLogicalTables(searched, name, full)
+			if !d.listLogicalTables(searched, name, full) {
+				d.out("%%SHOW-S-NOTRAN, no translation for logical name %s\n", name)
+
+				untranslated = true
+			}
 
 			continue
 		}
@@ -383,16 +389,17 @@ func (d logicalDisplay) readable(tables []*lnm.Table) []*lnm.Table {
 //	(LNM$SYSTEM_DIRECTORY)<tab>[kernel]  [shareable,directory]
 //	<tab><tab><tab>[Protection=(RWC,RWC,R,R)]  [Owner=[SYSTEM]]
 //
-// (unconfirmed for a shareable table that isn't a directory, and for a
-// category with no access, shown as nothing between its commas).
-func (d logicalDisplay) listLogicalTables(tables []*lnm.Table, pattern string, full bool) {
+// The system and group tables' attributes say so (tableKind; VMS 7.1's
+// "[shareable,system]" and "[shareable,group]", testdata/fit184's S00),
+// and a category with no access is nothing between its commas. A job
+// table's header on VMS 7.1 ended with its quota left and its quota,
+// "[Quota=(3904,4096)]", which govax, keeping no quota on a job table,
+// leaves out. It reports whether any table had a name that matched.
+func (d logicalDisplay) listLogicalTables(tables []*lnm.Table, pattern string, full bool) (matched bool) {
 	for _, t := range tables {
 		switch {
 		case full && t.Shareable:
-			attrs := "shareable"
-			if t.Directory {
-				attrs += ",directory"
-			}
+			attrs := "shareable" + tableKind(t)
 
 			owner := security.UIC(t.Owner).String()
 			if d.owner != nil {
@@ -428,7 +435,29 @@ func (d logicalDisplay) listLogicalTables(tables []*lnm.Table, pattern string, f
 
 			d.printLogicalEntry("  ", e, full || multi, full, "")
 		}
+
+		matched = matched || shown
 	}
+
+	return matched
+}
+
+// tableKind is the rest of a shareable table's attributes as SHOW
+// LOGICAL/FULL's header writes them after "shareable": ",directory" for
+// a directory, ",system" for the system table, and ",group" for a
+// group's table, as VMS 7.1 wrote them (testdata/lnm91, testdata/fit184);
+// nothing for the others, a job's or one a program made.
+func tableKind(t *lnm.Table) string {
+	switch {
+	case t.Directory:
+		return ",directory"
+	case t.Name == "LNM$SYSTEM_TABLE":
+		return ",system"
+	case strings.HasPrefix(t.Name, "LNM$GROUP_") && t.Parent != nil && t.Parent.Directory:
+		return ",group"
+	}
+
+	return ""
 }
 
 // showLogicalName prints name's definition from each of tables that has

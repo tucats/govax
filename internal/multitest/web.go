@@ -3,6 +3,7 @@ package multitest
 import (
 	"fmt"
 	"net"
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -32,12 +33,13 @@ type Web struct {
 
 	srv *webline.Server
 
-	// lines are the web lines logged in, the latest last, each with the
-	// Terminal its session is on once the machine has made it. Their
-	// keys and bytes are counted together, as the page counts them over
-	// its connections.
+	// lines are the web lines, one a connection, the latest last, each
+	// with the Terminal its session is on once it has logged in and the
+	// machine has made it. Their keys and bytes are counted together, as
+	// the page counts them over its connections.
 	mu    sync.Mutex
 	lines []*heldLine
+	held  map[*webline.Line]*heldLine
 }
 
 // heldLine is a web line that is told its session's Terminal
@@ -53,8 +55,8 @@ func (l *heldLine) HoldTerminal(t *corevms.Terminal) { l.term.Store(t) }
 
 // SetPassword gives an account a password, dated now (as AUTHORIZE's
 // /PASSWORD/NOPWDEXPIRED), so that a login through a listener's dialog
-// isn't asked for a new one. Call it before StartWeb, which reads the
-// authorization file once.
+// isn't asked for a new one. Call it before the system runs in the
+// background (RunInBackground).
 func (s *System) SetPassword(account, password string) {
 	s.t.Helper()
 
@@ -80,9 +82,14 @@ func (s *System) SetPassword(account, password string) {
 }
 
 // StartWeb starts a web listener for the system at a free loopback port,
-// with VMS's login dialog, the passwords SetPassword gave. The System
-// must be in system mode, with web units (Options.WebUnits). The listener
-// closes when the test ends.
+// with VMS's login dialog, its passwords checked as cmd/govax's listener
+// checks them: the authorization file read at each try, a failure counted
+// in the account (its next login's "failures since last successful
+// login"), and the break-in database, the System's (SHOW INTRUSION), with
+// the LGI_BRK parameters' rules. For that the system's authorization file
+// becomes a host file, its contents what they were. The System must be in
+// system mode, with web units (Options.WebUnits), and not yet running in
+// the background. The listener closes when the test ends.
 func (s *System) StartWeb() *Web {
 	s.t.Helper()
 
@@ -92,42 +99,56 @@ func (s *System) StartWeb() *Web {
 
 	sys := s.C.RTL.System
 
-	// The Checker runs on the server's goroutines, so it reads a copy of
-	// the file of its own, taken now.
-	f, err := sys.Authorization()
-	if err != nil {
-		s.t.Fatal(err)
+	// The Checker runs on the server's goroutines, so it reads the file
+	// from the host, as cmd/govax's does, never the machine's copy.
+	path := sys.AuthorizationFile()
+	if path == "" {
+		f, err := sys.Authorization()
+		if err != nil {
+			s.t.Fatal(err)
+		}
+
+		path = filepath.Join(s.t.TempDir(), "SYSUAF.JSON")
+		if err := f.Save(path); err != nil {
+			s.t.Fatal(err)
+		}
+
+		sys.SetAuthorizationFile(path)
 	}
 
-	checker, err := breakin.New(breakin.Config{
-		Delay: time.Millisecond,
-		Authenticate: func(username, password string) breakin.Result {
-			switch corevms.CheckRemoteLogin(f, username, password, time.Now()) {
-			case corevms.RemoteOK:
-				return breakin.OK
-			case corevms.RemoteWrongPassword:
-				return breakin.WrongPassword
-			case corevms.RemoteUnknownUser:
-				return breakin.UnknownUser
-			}
+	sg := sys.Sysgen
 
-			return breakin.Refused
+	checker, err := breakin.New(breakin.Config{
+		Delay:        time.Millisecond,
+		Authenticate: authenticate(path),
+		Rules: breakin.Rules{
+			Limit:  int(sg.LGIBrkLim),
+			Window: time.Duration(sg.LGIBrkTmo) * time.Second,
+			Hide:   time.Duration(sg.LGIHidTim) * time.Second,
 		},
 	})
 	if err != nil {
 		s.t.Fatal(err)
 	}
 
-	w := &Web{sys: s}
+	sys.SetIntrusionDatabase(checker)
+
+	w := &Web{sys: s, held: map[*webline.Line]*heldLine{}}
 
 	srv, err := webline.New(webline.Config{
 		Checker:      checker,
 		Announcement: sys.Announcement,
-		Login: func(l *webline.Line) error {
-			held := &heldLine{Line: l}
-
+		Connected: func(l *webline.Line) {
 			w.mu.Lock()
+			defer w.mu.Unlock()
+
+			held := &heldLine{Line: l}
 			w.lines = append(w.lines, held)
+			w.held[l] = held
+		},
+		Login: func(l *webline.Line) error {
+			w.mu.Lock()
+			held := w.held[l]
 			w.mu.Unlock()
 
 			return sys.PostLogin(held, l.Username())
@@ -153,6 +174,38 @@ func (s *System) StartWeb() *Web {
 	w.URL = "http://" + listener.Addr().String() + "/"
 
 	return w
+}
+
+// authenticate checks a login against the authorization file at path,
+// read at each try, and counts a failure in the account, as cmd/govax's
+// listeners do.
+func authenticate(path string) func(username, password string) breakin.Result {
+	return func(username, password string) breakin.Result {
+		f, err := uaf.Load(path)
+		if err != nil {
+			return breakin.Refused
+		}
+
+		check := corevms.CheckRemoteLogin(f, username, password, time.Now())
+		if check.Failed() {
+			_ = uaf.Update(path, func(f *uaf.File) error {
+				f.NoteLoginFailure(username)
+
+				return nil
+			})
+		}
+
+		switch check {
+		case corevms.RemoteOK:
+			return breakin.OK
+		case corevms.RemoteWrongPassword:
+			return breakin.WrongPassword
+		case corevms.RemoteUnknownUser:
+			return breakin.UnknownUser
+		}
+
+		return breakin.Refused
+	}
 }
 
 // KeysReceived is how many bytes of keys the web lines have taken.
@@ -182,8 +235,9 @@ func (w *Web) BytesSent() int64 {
 }
 
 // Reading reports whether the latest line's session waits for keys: its
-// read armed, its output sent, the machine idle. Before a session is
-// made (the login dialog), it doesn't.
+// read armed, its output sent, the machine idle; or, before the login,
+// its dialog waits for a key; or the line has hung up (a logout, a
+// refusal), when the page waits for a key to connect again.
 func (w *Web) Reading() bool {
 	w.mu.Lock()
 
@@ -194,13 +248,20 @@ func (w *Web) Reading() bool {
 
 	w.mu.Unlock()
 
-	if latest == nil || latest.HungUp() {
+	idle := w.sys.C.RTL.System.Idle()
+
+	switch {
+	case latest == nil:
 		return false
+	case latest.HungUp():
+		return idle
 	}
 
-	t := latest.term.Load()
+	if t := latest.term.Load(); t != nil {
+		return t.ReadArmed() && t.OutputDrained() && idle
+	}
 
-	return t != nil && t.ReadArmed() && t.OutputDrained() && w.sys.C.RTL.System.Idle()
+	return latest.DialogReading()
 }
 
 // RunInBackground runs the system loop on a goroutine of its own until

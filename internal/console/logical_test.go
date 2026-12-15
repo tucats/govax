@@ -146,6 +146,18 @@ func TestShowLogical_tableListing(t *testing.T) {
 	// /GROUP selects just the group table.
 	wantOutput(t, d, buf, "SHOW LOGICAL/GROUP", "\n(LNM$GROUP_000001)\n")
 
+	// A wildcard that matches no name lists the headers, then NOTRAN, as
+	// VMS 7.1's SHOW LOGICAL/FULL SHUTDOWN$* did (testdata/fit184's S00),
+	// the system and group tables' attributes saying which they are.
+	wantOutput(t, d, buf, "SHOW LOGICAL/FULL/GROUP SHUTDOWN$*",
+		"\n(LNM$GROUP_000001)\t[kernel]  [shareable,group]\n"+
+			"\t\t\t[Protection=(RWCD,R,R,)]  [Owner=[1,*]]\n"+
+			"%SHOW-S-NOTRAN, no translation for logical name SHUTDOWN$*\n")
+	wantOutput(t, d, buf, "SHOW LOGICAL/FULL/SYSTEM SHUTDOWN$*",
+		"\n(LNM$SYSTEM_TABLE)\t[kernel]  [shareable,system]\n"+
+			"\t\t\t[Protection=(RWC,RWC,R,R)]  [Owner=[SYSTEM]]\n"+
+			"%SHOW-S-NOTRAN, no translation for logical name SHUTDOWN$*\n")
+
 	// A directory lists its table names.
 	buf.Reset()
 	mustDispatch(t, d, "SHOW LOGICAL/TABLE=LNM$PROCESS_DIRECTORY")

@@ -358,7 +358,8 @@ this is the map.
   importer of `net/http` and `crypto/tls` (`TestOnlyImporter`).
   `system_test.go` logs in to a whole system; `oracle_test.go` replays the
   probes' records (`TestWeb180Oracle`, `TestWeb180bOracle`,
-  `TestConn177Oracle`); `security_test.go` is the security review's.
+  `TestConn177Oracle`; `oracle_browser_test.go` the same in a browser);
+  `security_test.go` is the security review's.
   `static/vt100/` is the page's VT100 (Phase 181): plain JavaScript
   modules, no npm, no build step, DOM-free (`parser.js`, `terminal.js`,
   `screen.js`, `charsets.js`, `reports.js`, `keys.js`, `picture.js`),
@@ -486,7 +487,8 @@ this is the map.
   `web.go`'s `StartWeb` and `RunInBackground` put a whole system behind a
   web listener for a browser (Phase 184): `browserscript_test.go` and
   `oraclerun_test.go` run scripts, the EDT oracles, and the script corpus
-  through the browser (`TestBrowser...`, skipped without one).
+  through the browser (`TestBrowser...`, skipped without one), and
+  `fit184browser_test.go` replays `testdata/fit184` at a web terminal.
 - `internal/vtscreen` — a VT100's screen as the host's bytes leave it (DEC's VT100
   User Guide), its picture and `State` (what the picture leaves out), and the key
   encoder (a key name to a VT100's codes in the present modes). A leaf. The web

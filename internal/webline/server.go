@@ -80,6 +80,12 @@ type Config struct {
 	// connection's goroutine, within LoginGrace.
 	Dialog func(line *Line) (username string, err error)
 
+	// Connected, if not nil, is told of each terminal connection's line as
+	// its connection begins, before the dialog: a test harness's (the
+	// lines a page's connections make, logged in or not). It runs on the
+	// connection's goroutine.
+	Connected func(line *Line)
+
 	// Login logs in the terminal session on line, once the dialog has
 	// given its username: it returns once the session's process exists,
 	// or with the refusal, whose text the browser is sent before the
@@ -665,6 +671,10 @@ func (s *Server) session(line *Line) {
 
 	address := line.Address()
 	s.event("terminal connection from %s", address)
+
+	if s.cfg.Connected != nil {
+		s.cfg.Connected(line)
+	}
 
 	dialog := s.runDialog
 	if s.cfg.Dialog != nil {
