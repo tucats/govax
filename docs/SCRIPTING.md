@@ -561,7 +561,7 @@ runs:
 | `SYNC "text" [TIMEOUT secs]` | The step's end. At govax's console, the session waiting for keys (WAIT INPUT), the text not looked for; at a host program, the text (WAIT "text") |
 | `SYNC QUIET secs [TIMEOUT secs]` | The same, with WAIT QUIET at a host program |
 | `WAIT "text" [TIMEOUT secs]` | The text in the output |
-| `WAIT MATCH "regexp" [TIMEOUT secs] [INTO name]` | A match of a regular expression (Go's syntax). Its groups are `<$1>` to `<$9>` in later strings; with INTO, they are also `<$name>` (the first group, or the whole match when there are none) and `<$name.2>` and on, kept until the script ends |
+| `WAIT MATCH "regexp" [TIMEOUT secs] [INTO name]` | A match of a regular expression (Go's syntax). Its groups are `<$1>` to `<$9>` in later strings; with INTO, they are also `<$name>` (the first group, or the whole match when there are none) and `<$name.2>` and on, kept until the script ends. The pattern is tried as the output arrives, so one that can match the start of what is coming (`NODE=([A-Z]+)`) matches as much as has come: end it on what follows (`NODE=([A-Z]+)\r`) |
 | `WAIT SCREEN "text" [ROW n] [TIMEOUT secs]` | The text on the screen, or on row n |
 | `WAIT INPUT [TIMEOUT secs]` | The session waiting for keys: a read is waiting, all the output has been sent, and the system has nothing else to do. govax's console only; at a host program it fails at once |
 | `WAIT QUIET secs [TIMEOUT secs]` | Nothing sent for secs seconds |
