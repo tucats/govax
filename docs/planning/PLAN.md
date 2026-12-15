@@ -235,7 +235,7 @@ questions, and a progress log extended as that phase is worked.
 | 183 | [PHASE-183 - web terminal in the browser](PHASE-183%20-%20web%20terminal%20in%20the%20browser.md) | The terminal in the browser: rendering, the keyboard and the Mac's keypad, an on-screen keypad, the window's size and DECCOLM, paste and copy, the status bar and settings, the bell, Return to log in again; `Server.Close`'s 1001 — planned 2026-12-14; subtasks 1 (the survey: the DOM kept, measured against a canvas), 2 (rendering), 3 (the frame: status bar, settings, bell), 4 (the keyboard, full screen, `?keys`), 5 (the on-screen keypad with EDT's names), 6 (size and DECCOLM), 7 (paste and copy), 8 (connection states), 9 (the tests in Safari, loose ends), 10 (the documents), and 11 (the author's hands-on check, in Safari and Chrome) done 2026-12-14 |
 | 184 | [PHASE-184 - web terminal milestone](PHASE-184%20-%20web%20terminal%20milestone.md) | The web terminal's milestone and close-out: terminal scripts through a real browser (the EDT probes, edt172's milestone, the script corpus, fit184), the multiuser mix (`TestMix184`), the security review, USERS-GUIDE.md's chapter and VAX-VMS-INTERNALS.md's 7.20, the author's check in Safari and Chrome; fit and finish for remote logins (login failures counted and reported, SHOW INTRUSION and DELETE/INTRUSION_RECORD, SYSMAN's SHUTDOWN NODE, held to `testdata/fit184`); the console's LOGOUT shutting down only with `vax.console.logout.shutdown` — planned 2026-12-14; subtasks 1 (the survey) to 6 (scripts through the browser) 2026-12-14, 7 (the milestone) to 13 (the close-out) 2026-12-15 — done 2026-12-15 |
 | 185 | [PHASE-185 - console logins](PHASE-185%20-%20console%20logins.md) | Logins at the console: a multiuser govax's OPA0: logged out and in again while the system runs, VMS's login dialog there between sessions, no login at boot without `--user`, break-in evasion never refusing a login at OPA0: and SYSTEM let in there though disabled, a console with no terminal (`nohup`) without `--headless`; `vax.console.logout.shutdown` true keeping Phase 184's console; `--verbose`, the web listener's refusals told to the operator — planned and done 2026-12-15 |
-| 186 | [PHASE-186 - host lockdown](PHASE-186%20-%20host%20lockdown.md) | Host lockdown: `vax.multiuser.host`, false by default, refusing every host access to a remote login and what it starts (subprocesses, detached processes, batch jobs, by an inherited origin mark), whatever its privileges — planned 2026-12-15 |
+| 186 | [PHASE-186 - host lockdown](PHASE-186%20-%20host%20lockdown.md) | Host lockdown: `vax.multiuser.host`, false by default, refusing every host access to a remote login and what it starts (subprocesses, detached processes, batch jobs, by an inherited origin mark), whatever its privileges; RMS's host context put behind the gate — planned and done 2026-12-15 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3090,6 +3090,30 @@ origin, a failed TLS handshake, the pending limits) and its events, as
 OPCOM's NETWORK messages at a console session or lines at the waiting
 console. USERS-GUIDE.md's "Logging in at the console" and
 VAX-VMS-INTERNALS.md's 7.18 describe it.
+
+## Host lockdown (Phase 186, done 2026-12-15)
+
+At the author's request, a multiuser govax closes the host to users
+from outside. While the configuration key `vax.multiuser.host` is false,
+its default, a remote job's process can't use the host at all, whatever
+its privileges. That covers host file names, `/HOST`, RUN and EXE$OPEN of
+a host image, HFSRTL, container files, EDIT/HOST, and SPAWN/HOST. Set
+true, such a process is held to SYSPRV as the console's is. A job is
+remote by an inherited mark (`Job.remote`, the author's choice): an SSH
+or web login sets it, a subprocess shares it, a detached process
+copies its creator's, and a batch job takes its queue entry's
+(`jobqueue.Job.Local`, recorded by SUBMIT and `$SNDJBC`; an older entry
+counts as remote). The console's sessions, STARTUP, and what they start
+are local. The lock is one check ahead of SYSPRV in `HostAllowed` and
+`HostCommandAllowed`. Its refusal is SS$_NOPRIV, and `SET DEBUG
+PRIVILEGES` traces it naming the key. The sweep (multitest's
+`host186_test.go`) found that RMS's own host context never asked the
+gate. Commands that looked at a host file without `Locate` (DIRECTORY's
+messages, F$SEARCH, F$FILE_ATTRIBUTES) could tell a refused process
+whether a file was there, under `vax.sysprv.host` too, since Phase 97.
+The context asks the gate now. USERS-GUIDE.md's "Host programs and the
+host's gate", its security section and checklist, and
+VAX-VMS-INTERNALS.md's 9.12 describe the lock.
 
 ## Candidate phases
 

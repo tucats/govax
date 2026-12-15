@@ -107,13 +107,24 @@ printers, `vax.library`) stay the system's.
 5. **The documents**: USERS-GUIDE.md (the multiuser security section
    and checklist, the key's row), VAX-VMS-INTERNALS.md's host access,
    CLAUDE.md. (done 2026-12-15)
-6. **The author's hands-on check.**
-7. **The close-out.**
+6. **The author's hands-on check.** (done 2026-12-15)
+7. **The close-out.** (done 2026-12-15)
 
 ## Where things stand
 
-Planned 2026-12-15, the author's answers taken (D.2). Subtasks 1 to 5
-done; subtask 6, the author's hands-on check, is next.
+Done 2026-12-15, with the author's hands-on check. Follow-ups, none
+pressing:
+
+- DIRECTORY, DELETE, and RENAME of a host name stay UNSUPPORTED for a
+  process the gate allows (govax's choice since Phase 157). The lock
+  doesn't change that.
+- DCL's `Remote()` (a process with no terminal counts as the console,
+  for host programs' terminal) is unrelated to the origin mark and was
+  left alone. A remote batch job's SPAWN/HOST is refused by the lock,
+  not by NOTREMOTE.
+- The mark isn't shown anywhere (SHOW PROCESS, `$GETJPI`). VMS has no
+  such item. If an operator needs to see it, a govax item could be
+  added.
 
 ## Progress log
 
@@ -182,3 +193,10 @@ done; subtask 6, the author's hands-on check, is next.
   "A multiuser system's lock". CLAUDE.md: corevms's entry names the
   gate and the lock. HELP CONFIGURATION KEYS had the key from
   subtask 3.
+- Subtask 6 done: the author's hands-on check passed ("everything
+  worked"). The checklist covered the console's TYPE of a host file,
+  an SSH SYSTEM with every privilege refused TYPE, COPY, DIRECTORY,
+  F$SEARCH, MOUNT, and EDIT/HOST, a browser session refused, a
+  SUBMITted job refused, the trace, and the key true.
+- Subtask 7 done, the close-out: PLAN.md's row and summary, CLAUDE.md's
+  phase list.

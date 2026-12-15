@@ -125,7 +125,12 @@ login dialog there, no login at boot without `--user`, SYSTEM never
 locked out of it, held to `testdata/opa185`; `--verbose`, the web
 listener's refusals told to the operator) was planned and done
 2026-12-15; its doc is `docs/planning/PHASE-185 - console logins.md`,
-its "Where things stand" the follow-up list, and PLAN.md's candidate
+its "Where things stand" the follow-up list.
+Phase 186 (host lockdown: `vax.multiuser.host`, false by default,
+closing the host to a remote login and what it starts whatever its
+privileges, by an inherited origin mark; RMS's host context put
+behind the gate) was planned and done 2026-12-15; its doc is
+`docs/planning/PHASE-186 - host lockdown.md`. PLAN.md's candidate
 phases (VMS's virtual terminals, SHUTDOWN.COM by hand) are the next
 ideas.
 Before it came PL/I (Phases
