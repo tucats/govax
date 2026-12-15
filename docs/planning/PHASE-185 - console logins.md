@@ -405,7 +405,20 @@ Today the operator sees none of them. The unknown Host is refused with
 no event at all, the origin and the limits are only a headless
 system's log lines (runMultiuser gives the listener no `Event`), and
 the HTTP server's own errors, the TLS handshakes among them, go to
-`io.Discard`. From this phase, each is told to the operator:
+`io.Discard`.
+
+Most such requests on a listener open to the internet are scanners and
+attacks, which the operator doesn't want shown. So by default nothing
+more reaches the console; a headless system's log, which already has
+the listener's events, gains the unknown Host and the failed
+handshakes. **`--verbose`** (the author's suggestion, 2026-12-15) is
+the operator saying "I know this is noisy; I'm debugging": every one
+of these refusals, and the listener's other events (connections,
+logins, their refusals and ends, as a headless log has them), is told
+to the operator as it happens, none held back. It is a command-line
+option alone, with no configuration key, so that it is never left on
+by accident; its short form isn't `-v`, which is the options library's
+`--version`. With `--verbose`, each is told:
 
 - **With someone logged in at OPA0:**, as an OPCOM message to the
   console, in the NETWORK class (govax's choice), from the machine's
@@ -422,11 +435,10 @@ Each message names what was refused, the client's address, and the
 key to look at. For example, `%GOVAX-W-WEBHOST, web request for
 unknown host vax.example.com from 192.0.2.7`, then `-GOVAX-I-REASON,
 the host isn't in vax.web.hosts`; the texts follow STYLE-GUIDE.md's
-"Message texts". A scanner can send many such requests, so a refusal
-of one kind and value is told once, then at most once every 10 minutes
-with how many came since (govax's choice). webline's `Config` gains a
-`Problem` hook for these refusals, separate from `Event`, with the
-TLS errors read from the HTTP server's `ErrorLog`.
+"Message texts". An event that isn't a refusal is an informational
+message (`%GOVAX-I-WEBLOGIN, ...`). webline's `Config` gains a
+`Problem` hook for these refusals, separate from `Event`, with the TLS
+errors read from the HTTP server's `ErrorLog`.
 
 The SSH listener's refusals are logins, already counted and raised as
 security alarms, or handshakes from scanners, which are noise. They
@@ -545,12 +557,13 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
 11. **The web listener's refusals told to the operator** (D.16, the
     author's, 2026-12-15): webline's `Problem` hook (the unknown
     Host, the origin, a failed TLS handshake, the pending limits),
-    the throttle, the GOVAX messages, and the route, OPCOM's NETWORK
-    class with a console session, otherwise govax's standard output
-    or the idle console. Tests in webline (each refusal reported once,
-    then throttled), and in multitest (the OPCOM message at a console
-    session, the GOVAX line at an idle console and in a headless
-    log).
+    the headless log's new lines, `--verbose`, the GOVAX messages, and
+    the route with `--verbose`, OPCOM's NETWORK class with a console
+    session, otherwise govax's standard output or the idle console.
+    Tests in webline (each refusal reported), and in multitest
+    (nothing at the console without `--verbose`; with it, the OPCOM
+    message at a console session, the GOVAX line at an idle console
+    and in a headless log).
 12. **The documents**: USERS-GUIDE.md (the multiuser chapter: logging
     in at the console, logging out, `--user`, running as a server
     with `nohup`, `--headless`; the key's row), HELP LOGOUT, HELP
@@ -568,8 +581,9 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
     - `nohup govax --multiuser 2222 &` on the Mac, and the terminal
       closed;
     - SHUTDOWN NODE with the console idle;
-    - a browser at a host name not in `vax.web.hosts`, with someone
-      logged in at the console and with no one.
+    - a browser at a host name not in `vax.web.hosts`, with and
+      without `--verbose`, with someone logged in at the console and
+      with no one.
 14. **The close-out**: PLAN.md's index row and summary, the candidate
     phase marked taken up, "Where things stand".
 
@@ -661,3 +675,10 @@ command line, is next.
   HTTP server's errors go to `io.Discard`. Recorded as D.16 and
   subtask 11, before the documents, so that they describe it. The
   documents, the hands-on check, and the close-out are now 12 to 14.
+- The author's follow-up on D.16: most such refusals on an open
+  listener are scanners and attacks, so they stay off the console by
+  default, and `--verbose` (a command-line option alone; not `-v`,
+  which is `--version`) tells the operator all of them, and the
+  listener's other events, with nothing held back. The throttle is
+  dropped. A headless log gains the unknown Host and the failed
+  handshakes by default, since it already has the listener's events.
