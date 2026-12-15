@@ -10,6 +10,7 @@
 //   status.js      the status bar and the settings panel
 //   settings.js    the settings, kept in the browser
 //   bell.js        the bell
+//   keypad.js      the on-screen keypad and control keys
 //
 // govax's output goes to the core, and the screen is drawn at the next
 // frame; keys go to govax as a VT100 sends them; the screen's size is
@@ -28,6 +29,7 @@ import { Connection } from "./connection.js";
 import { SettingsPanel, StatusBar } from "./status.js";
 import { lineHeightFor, loadSettings, saveSettings } from "./settings.js";
 import { Bell } from "./bell.js";
+import { Keypad } from "./keypad.js";
 
 /** The smallest screen the page makes, however small the window. */
 const MIN_COLUMNS = 20;
@@ -60,6 +62,7 @@ const measureElement = byId("measure");
 const inputElement = /** @type {HTMLTextAreaElement} */ (byId("input"));
 const keyInfoElement = byId("keyinfo");
 const fullScreenButton = byId("fullscreen-button");
+const keypadButton = byId("keypad-button");
 
 /** Copy and paste are Command's on a Mac, Ctrl+Shift's elsewhere (keyboard.js). */
 const mac = isMac(navigator);
@@ -199,6 +202,7 @@ function render() {
   const size = terminal.screen.size();
   status.showSize(size.columns, size.rows);
   status.showLEDs(terminal.leds);
+  keypad.showMode(terminal.screen.modes.keypadApplication);
 }
 
 /** Gives the keyboard's focus to the terminal (its text area). */
@@ -250,7 +254,8 @@ const panel = new SettingsPanel(
   settings,
   (changed) => {
     const fontChanged = changed.fontSize !== settings.fontSize;
-    settings = changed;
+    // The panel's own settings; the keypad's is the keypad button's.
+    settings = { ...settings, fontSize: changed.fontSize, bell: changed.bell, answerback: changed.answerback };
     saveSettings(storage(), settings);
     terminal.answerback = settings.answerback;
     bell.kind = settings.bell;
@@ -285,6 +290,37 @@ function typeKey(k) {
     send(textBytes(code));
   }
 }
+
+// The on-screen keypad: its keys sent as the same keys typed would be.
+const keypad = new Keypad(
+  byId("keypad"),
+  (name) => {
+    bell.unlock();
+    typeKey({ name });
+  },
+  () => terminal.screen.modes.autoRepeat,
+);
+
+/**
+ * Shows or hides the on-screen keypad; the screen's area, and so the
+ * terminal, is narrower while it shows.
+ *
+ * @param {boolean} shown
+ */
+function showKeypad(shown) {
+  keypad.show(shown);
+  keypadButton.setAttribute("aria-pressed", String(shown));
+  requestAnimationFrame(refit);
+}
+
+showKeypad(settings.keypad);
+
+keypadButton.addEventListener("click", () => {
+  const shown = !keypad.isShown();
+  showKeypad(shown);
+  settings = { ...settings, keypad: shown };
+  saveSettings(storage(), settings);
+});
 
 // A button in the status bar takes the focus when clicked; the terminal
 // takes it back, unless the click opened the settings.
@@ -445,6 +481,8 @@ Object.defineProperty(window, "govaxTerminal", {
     settings: () => ({ ...settings }),
     /** the bell: how it rings, and how many rings it has made */
     bell: () => ({ kind: bell.kind, rung: bell.rung }),
+    /** the on-screen keypad: whether it shows, and whether it shows EDT's names */
+    keypad: () => ({ shown: keypad.isShown(), edt: keypad.showsEDT() }),
     /** whether the settings panel is open */
     settingsOpen: () => panel.isOpen(),
     /** the id of the element with the keyboard's focus ("input" is the terminal's) */

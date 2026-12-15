@@ -921,3 +921,167 @@ func TestBrowserKeyboard(t *testing.T) {
 
 	browsertest.NoErrors(t, b)
 }
+
+// padPress presses an on-screen keypad key by its name, as a finger or
+// the mouse does: down, then, unless hold is false, up.
+func padPress(t *testing.T, b browsertest.Browser, name, events string) {
+	t.Helper()
+
+	js := fmt.Sprintf(`(() => { const b = document.querySelector('#keypad button[data-key=%q]');
+		for (const kind of %s) { b.dispatchEvent(new PointerEvent(kind, {bubbles: true, cancelable: true, pointerId: 1})); } })()`,
+		name, events)
+
+	if err := b.Evaluate(js, nil); err != nil {
+		t.Fatalf("pressing %s: %v", name, err)
+	}
+}
+
+// TestBrowserKeypad: the on-screen keypad, shown by its button (and
+// remembered), narrows the screen; each of its keys sends vtscreen's
+// bytes for that key, in numeric and application modes, and leaves the
+// keys with the terminal; EDT's names show in application mode; a key
+// held repeats, unless DECARM is reset.
+func TestBrowserKeypad(t *testing.T) {
+	t.Parallel()
+
+	b := browsertest.ForTest(t, browsertest.Options{Width: 1000, Height: 600})
+	h := newFakeHost(t)
+
+	if err := b.Open(h.url); err != nil {
+		t.Fatal(err)
+	}
+
+	s := h.session(t)
+	size := pageSize(t, b)
+
+	var kp struct{ Shown, EDT bool }
+
+	keypadState := func() string {
+		if err := b.Evaluate("govaxTerminal.keypad()", &kp); err != nil {
+			t.Fatal(err)
+		}
+
+		return fmt.Sprintf("%+v", kp)
+	}
+
+	if keypadState(); kp.Shown {
+		t.Fatal("the keypad shows at the start")
+	}
+
+	pageClick(t, b, "#keypad-button")
+
+	if keypadState(); !kp.Shown || !settingsOf(t, b).Keypad {
+		t.Fatalf("the keypad button: %+v, %+v", kp, settingsOf(t, b))
+	}
+
+	eventually(t, func() string { return fmt.Sprintf("the screen beside the keypad: %v", pageSize(t, b)) },
+		func() bool { return pageSize(t, b)[0] < size[0] })
+
+	narrow := pageSize(t, b)
+	eventually(t, func() string { return "the line's size" },
+		func() bool { c, r := s.line.Size(); return c == narrow[0] && r == narrow[1] })
+
+	var names []string
+	if err := b.Evaluate(`[...document.querySelectorAll("#keypad button")].map((b) => b.dataset.key)`, &names); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(names) != 4+18+12 {
+		t.Errorf("the keypad's keys: %q", names)
+	}
+
+	sent := 0
+
+	for _, modes := range []struct{ name, set string }{
+		{"numeric", ""},
+		{"application", "\x1b=\x1b[?1h"},
+	} {
+		if modes.set != "" {
+			_, _ = s.line.Write([]byte(modes.set))
+			eventually(t, keypadState, func() bool { keypadState(); return kp.EDT })
+		}
+
+		scr := vtscreen.New(80, 24)
+		_, _ = scr.Write([]byte(modes.set))
+
+		var want strings.Builder
+
+		for _, name := range names {
+			code, err := scr.Key(name)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			want.Write(code)
+			padPress(t, b, name, `["pointerdown", "pointerup"]`)
+		}
+
+		eventually(t, func() string { return fmt.Sprintf("%s: the host has %q", modes.name, s.received()[sent:]) },
+			func() bool { return len(s.received()) >= sent+want.Len() })
+
+		if got := s.received()[sent:]; got != want.String() {
+			t.Errorf("%s: the keypad sent\n%q\nwant\n%q", modes.name, got, want.String())
+		}
+
+		sent = len(s.received())
+	}
+
+	// EDT's names on the keys in application mode.
+	if fn := pageString(t, b, `document.querySelector('#keypad button[data-key="KP7"] .fn').textContent`); fn != "PAGE" {
+		t.Errorf("KP7's EDT function: %q", fn)
+	}
+
+	if d := pageStyle(t, b, `#keypad button[data-key="KP7"] .gold`, "display"); d != "block" {
+		t.Errorf("KP7's GOLD function shows as %q", d)
+	}
+
+	if f := pageFocus(t, b); f != "input" {
+		t.Errorf("the focus after the keypad: %q", f)
+	}
+
+	// Back to numeric mode: EDT's names go. A key held repeats.
+	_, _ = s.line.Write([]byte("\x1b>"))
+	eventually(t, keypadState, func() bool { keypadState(); return !kp.EDT })
+
+	padPress(t, b, "KP5", `["pointerdown"]`)
+	time.Sleep(800 * time.Millisecond)
+	padPress(t, b, "KP5", `["pointerup"]`)
+
+	time.Sleep(100 * time.Millisecond)
+
+	if n := strings.Count(s.received()[sent:], "5"); n < 3 {
+		t.Errorf("KP5 held 0.8 seconds sent %d 5's", n)
+	}
+
+	sent = len(s.received())
+
+	// With DECARM reset, a key held sends once.
+	_, _ = s.line.Write([]byte("\x1b[?8l"))
+	eventually(t, func() string { return pageString(t, b, "govaxTerminal.state()") },
+		func() bool { return !strings.Contains(pageString(t, b, "govaxTerminal.state()"), "DECARM") })
+
+	padPress(t, b, "KP5", `["pointerdown"]`)
+	time.Sleep(800 * time.Millisecond)
+	padPress(t, b, "KP5", `["pointerup"]`)
+
+	time.Sleep(100 * time.Millisecond)
+
+	if got := s.received()[sent:]; got != "5" {
+		t.Errorf("KP5 held under DECARM's reset sent %q", got)
+	}
+
+	browsertest.NoErrors(t, b)
+
+	// Loaded again, the keypad shows.
+	if err := b.Open(h.url); err != nil {
+		t.Fatal(err)
+	}
+
+	h.session(t)
+
+	if keypadState(); !kp.Shown {
+		t.Error("the keypad isn't shown after a reload")
+	}
+
+	browsertest.NoErrors(t, b)
+}

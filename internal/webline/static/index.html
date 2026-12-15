@@ -23,6 +23,8 @@
     <textarea id="input" aria-label="terminal keyboard" autocomplete="off" autocorrect="off"
       autocapitalize="off" spellcheck="false" rows="1" cols="1"></textarea>
   </div>
+  <!-- The on-screen keypad (keypad.js), docked at the right when shown. -->
+  <div id="keypad" role="group" aria-label="On-screen keypad" hidden></div>
 </div>
 
 <!-- The status bar (status.js). -->
@@ -34,6 +36,8 @@
   <span id="size" title="The screen's columns and rows"></span>
   <span id="keyinfo" hidden></span>
   <span class="spacer"></span>
+  <button id="keypad-button" type="button" aria-pressed="false" aria-controls="keypad"
+    title="A VT100's keypad on the screen, and the control keys a browser keeps">Keypad</button>
   <button id="fullscreen-button" type="button" aria-pressed="false"
     title="Full screen: where the browser allows, the keys it otherwise keeps (Ctrl+W, Ctrl+T, ...) are the terminal's">Full screen</button>
   <button id="settings-button" type="button" aria-expanded="false" aria-controls="settings">Settings</button>

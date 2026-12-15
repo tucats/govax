@@ -207,7 +207,7 @@ window's size, as any resize does.
    by mouse or touch, held keys repeating (unless DECARM is reset),
    EDT's names while DECKPAM is set; shown by a button, remembered. node
    tests of the layout; browser tests (each button's bytes held to
-   vtscreen's).
+   vtscreen's). (done 2026-12-14)
 6. **Size, resizing, and DECCOLM**: the area followed by a
    ResizeObserver; the font size's effect; DECCOLM's scale; the size
    shown. Browser tests: a font size, the keypad shown, DECCOLM both
@@ -323,3 +323,30 @@ Begun: the survey is done.
   a click, a held key's repeats sent and then ignored under DECARM's
   reset, a composed character as one Latin-1 byte, an insertion with a
   newline, the full screen request, the key display).
+- Subtask 5, the on-screen keypad (`static/keypad.js`): the layout as
+  data, `KEYPAD_KEYS` (a VT100's 18 keys on a 4 by 5 grid, the tall
+  ENTER and the wide 0, each with EDT's function and GOLD function from
+  `edthelp/keypad.hlp`'s diagram), `ARROW_KEYS` (the VT100's order),
+  and `CONTROL_KEYS` (Ctrl/C, Y, T, Z, W, U, O, Escape, and the VT100's
+  BACKSPACE, LINEFEED, Tab, and DELETE, which a laptop lacks or a
+  browser keeps); `Keypad` builds them as buttons that never take the
+  focus, act on `pointerdown` (as a key does), repeat when held (500 ms,
+  then every 50 ms) unless DECARM is reset, and press once for a click
+  with no pointer (a screen reader's). Docked at the right of the
+  screen, 236 pixels, scrolling if the window is short; shown by the
+  status bar's Keypad button, remembered in the settings; while DECKPAM
+  is set the keys show EDT's names (the legend small, the function
+  above a line, the GOLD function in amber below). The screen refits
+  when it shows or hides. A key sends what the same key typed would
+  (`typeKey`). `jstest/keypad.test.js` (every key a VT100 key, once;
+  the grid filled without overlap; EDT's names; the arrows and the
+  control keys); `TestBrowserKeypad` (the screen narrower and the line
+  told, every key's bytes held to vtscreen's in numeric and
+  application modes, EDT's names shown, the focus kept, a held key
+  repeating and, under DECARM's reset, sending once, the keypad
+  remembered across a reload). Screenshots looked at, both modes. The
+  settings panel now changes only its own settings, so a font size
+  chosen after the keypad was shown can't save the keypad's old state.
+  Found writing it: a `\u` escape in any of the tools' input reaches the
+  file as the character itself, a heredoc's too; the arrows' legends
+  were caught by the ASCII check and written again.

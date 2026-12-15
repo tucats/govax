@@ -182,6 +182,101 @@ body {
   box-shadow: inset 0 0 0 1px var(--bg);
 }
 
+/* The on-screen keypad (keypad.js): docked at the right of the screen,
+   the arrows above a VT100's keypad, the control keys below. Its keys
+   are pressed by mouse, pen, or finger, which neither scrolls nor
+   selects. */
+#keypad {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 236px;
+  padding: 10px 8px;
+  overflow-y: auto;
+  background: #141414;
+  border-left: 1px solid #333;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#keypad[hidden] {
+  display: none;
+}
+
+#keypad .arrows,
+#keypad .controls {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+#keypad .pad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 46px;
+  gap: 5px;
+}
+
+#keypad button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 2px;
+  font: 12px system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #e0e0e0;
+  background: #2e2e2e;
+  border: 1px solid #4a4a4a;
+  border-radius: 4px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+#keypad button:active {
+  background: #555;
+}
+
+#keypad .pad .legend {
+  font-size: 15px;
+}
+
+#keypad .controls button {
+  font-size: 11px;
+}
+
+/* EDT's names, in keypad application mode: the function above a line,
+   the GOLD function below it, the key's own legend small. */
+#keypad .fn,
+#keypad .gold {
+  display: none;
+  font: 9px Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  line-height: 11px;
+  white-space: nowrap;
+}
+
+#keypad.edt .pad .legend {
+  font-size: 9px;
+  color: #999;
+}
+
+#keypad.edt .fn,
+#keypad.edt .gold {
+  display: block;
+}
+
+#keypad.edt .fn {
+  border-bottom: 1px solid #666;
+  padding-bottom: 1px;
+}
+
+#keypad.edt .gold {
+  color: #f5c060;
+  min-height: 11px;
+}
+
 /* The keyboard's text area: focused, unseen, and kept at the cursor
    (main.js moves it), where an input method shows what it composes. */
 #input {
