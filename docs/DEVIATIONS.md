@@ -4423,19 +4423,29 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     tried).
 - **Status**: open.
 
-### [Phase 184] LOGOUT at a multiuser system's console
+### [Phase 185] Logins at the console
 
-- **Where**: `internal/dclshell/shutdown.go` (`LogoutShutsDown`, `consoleLogout`),
-  `internal/dclshell/subcli.go` (`logoutCommand`), `cmd/govax/multiuser.go` (`runMultiuser`);
-  `docs/planning/PHASE-184 - web terminal milestone.md`, subtask 12.
-- **What**: on VMS, LOGOUT at OPA0: logs the operator out and the system stays up, the
-  console waiting for Return and a login. govax's console session is the system's (its
-  password checked before boot, the system loop ending when its process goes), so it can't
-  log out alone: its LOGOUT is refused with `%GOVAX-E-USESYSMAN`, the operator sent to
-  SYSMAN's SHUTDOWN NODE, or, with `vax.console.logout.shutdown` true, shuts the system
-  down (Phase 145's question, or none with govax's `/SHUTDOWN`), every session ended with
-  no warning. A console that logs out as VMS's does is a candidate phase (PLAN.md's
-  "A LOGOUT at OPA0 that leaves the system up").
+- **Where**: `internal/consoledialog`, `internal/corevms/consolelogin.go`
+  (`CheckConsoleLogin`), `internal/breakin` (`CheckConsole`), `internal/corevms/outq.go`
+  (`lfOwed`), `internal/corevms/report.go`; `docs/planning/PHASE-185 - console logins.md`.
+- **What**: the console's rules rest on the Guide to System Security where the probe
+  (`testdata/opa185`) couldn't go, and a few bytes still differ:
+  - **SYSTEM's exemption from DISUSER at the console** is by the account's name
+    (SYSTEM), not its UIC [1,4] (unconfirmed which VMS goes by); the probe never disabled
+    SYSTEM on the author's VAX. Its other refusals (an expired account, login hours) still
+    apply at the console (unconfirmed: the Guide exempts it only from DISUSER). SYSTEM
+    under evasion at OPA0: is let in, also by the Guide alone.
+  - **`%GOVAX-W-DISUSER`** after a disabled SYSTEM's login is govax's own.
+  - **A try refused under evasion** is counted in the break-in database at the console, as
+    VMS 7.1's was (E01); the network listeners still count nothing for one (unconfirmed for
+    a network source).
+  - **Two OPCOM messages in a row in a session** (B04): VMS ends a message's last line with a
+    bare LF and starts the next with its record's LF; govax ends it CR LF and starts the
+    next on a row of its own with a CR. The rows on the screen are the same.
+  - **A key typed after a record** (tt143's R20): VMS echoes it on the record's row, the
+    record's LF still owed; govax sends the owed LF before the echo.
+  - **The operator's reports** (`--verbose`, the NETWORK class, `%GOVAX-W-WEBHOST` and the
+    rest) and the console's histories by account are govax's own; VMS has no web listener.
 - **Status**: open.
 
 ### [Phase 184] SHOW LOGICAL/FULL's headers, and fit184 at a web terminal

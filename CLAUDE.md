@@ -357,6 +357,17 @@ this is the map.
   `Tick`, `Verdict`, `Deadline`), the username edited as on a hardcopy
   terminal (`hardcopy.go`); its caller checks each try. A leaf; its tests
   are the probes' cases (`testdata/web180`, `web180b`).
+- `internal/consoledialog` — the multiuser console's login dialog (Phase
+  185): logindialog run on the console's line between its sessions
+  (`Dialog`: `Run`, `Released`, `Write` for the idle console, `Reading`),
+  over a `Line` (cmd/govax's `hostKeyLine`, corevms's
+  `DrivenVirtualLine`). A console that returns (`System.ConsoleReturns`)
+  gives its line back at LOGOUT or a STOP; logins are checked by the
+  console's rules (`breakin.Checker.CheckConsole`,
+  `corevms.CheckConsoleLogin`: open accounts, SYSTEM past DISUSER and
+  evasion) and posted (`PostConsoleLogin`). With
+  `vax.console.logout.shutdown` true the console is Phase 184's. Held to
+  `testdata/opa185` by multitest's `TestOPA185Oracle`.
 - `internal/websocket` — RFC 6455, govax's own (Phase 179): the server's
   handshake (`CheckUpgrade`, `Upgrade`), the client's (`Dial`), and `Conn`'s
   messages, pings, and closes. A leaf; no `net/http`.
@@ -370,6 +381,9 @@ this is the map.
   `system_test.go` logs in to a whole system; `oracle_test.go` replays the
   probes' records (`TestWeb180Oracle`, `TestWeb180bOracle`,
   `TestConn177Oracle`; `oracle_browser_test.go` the same in a browser);
+  `problem.go`'s `Problem`s are the refusals that mean the
+  configuration needs fixing, told to `Config.Problem` (cmd/govax's
+  `--verbose`, `webreport.go`, through corevms's `PostOperatorReport`);
   `security_test.go`, `pagefiles_test.go`, and `unprivileged_test.go` are
   the security reviews' (Phases 180 and 184).
   `static/vt100/` is the page's VT100 (Phase 181): plain JavaScript
@@ -498,6 +512,10 @@ this is the map.
   Its `RunScript`, `Drive`, and `CompareCapture` run terminal scripts (Phase 165).
   `Options.ConsoleLogout` lets the console's LOGOUT shut a system down
   (`vax.console.logout.shutdown`), for the tests of that LOGOUT.
+  `Options.ConsoleDialog` gives the console its login dialog, no one
+  logged in at the start (Phase 185): `System.Console` types at it
+  (`Type`, `Text`, `RunUntil`, `Drive`, `RunScript`), and
+  `System.Checker` is the break-in Checker it and `StartWeb` share.
   `web.go`'s `StartWeb` and `RunInBackground` put a whole system behind a
   web listener for a browser (Phase 184): `browserscript_test.go` and
   `oraclerun_test.go` run scripts, the EDT oracles, and the script corpus

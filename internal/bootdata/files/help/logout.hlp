@@ -2,10 +2,10 @@
 
    Ends the DCL of a process, and the process itself: a subprocess, a
    batch job, or, in the process of the console, govax.  At the console
-   of a multiuser system, LOGOUT is refused unless the configuration
-   allows it to shut the system down (vax.console.logout.shutdown); when
-   it is allowed, LOGOUT asks for confirmation and then shuts the
-   system down.
+   of a multiuser system, LOGOUT logs the session out and the console
+   waits for the next login, unless the configuration makes the console
+   the system's (vax.console.logout.shutdown); then LOGOUT asks for
+   confirmation and shuts the system down.
 
    Format
 
@@ -33,19 +33,21 @@
    at the terminal ends govax with no report.  LO is LOGOUT, although
    other verbs also begin with LO.  See SPAWN.
 
-   At the console of a multiuser system (govax --multiuser), LOGOUT
-   shuts the system down only when the configuration key
-   vax.console.logout.shutdown is true.  Such a shutdown ends every
-   session at once, so by default the key is not set, and LOGOUT and
-   LOGOUT/SHUTDOWN at the console are refused.  The session stays logged
-   in, and LOGOUT reports:
+   At the console of a multiuser system (govax --multiuser), users log
+   in and out in turn, as at any terminal.  LOGOUT there logs the
+   session out with its report, the system stays up, and the console
+   waits for a Return to start the next login.  LOGOUT/SHUTDOWN at the
+   console is refused:
 
      %GOVAX-E-USESYSMAN, LOGOUT can't shut down the system - use SYSMAN SHUTDOWN NODE
      -GOVAX-I-REASON, vax.console.logout.shutdown isn't true
 
    SYSMAN's SHUTDOWN NODE warns the users before the system shuts down
-   (see SYSMAN).  Set the key to true for a system that you are testing
-   or debugging:
+   (see SYSMAN).  When the configuration key vax.console.logout.shutdown
+   is true, the console instead has one session for the life of the
+   system, and its LOGOUT shuts the system down.  Such a shutdown ends
+   every session at once, so the key is meant for a system that you are
+   testing or debugging:
 
      $ govax config set vax.console.logout.shutdown=true
 

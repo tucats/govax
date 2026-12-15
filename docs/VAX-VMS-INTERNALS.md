@@ -3792,8 +3792,8 @@ described in its own section. Follow one user's session through them:
   and DCL at the terminal (7.11).
 - **The system around them** (this section). Process 1 gives up the
   console and becomes the job controller, a loop steps the machine for
-  every process, the operator's console is a session like the users',
-  and the operator, alone, can shut the system down. Messages pass
+  every process, the console is a terminal that users log in at in
+  turn, and the operator, alone, can shut the system down. Messages pass
   between the operator and users as broadcasts and through OPCOM
   (7.21); a user's debugger stops only that user's program (7.22); and
   a user's plain MOUNT makes a volume private to their job (9.2).
@@ -3842,17 +3842,49 @@ so whoever steps the engine runs every session's DCL too, one thing at a
 time. A failure inside the loop (a HALT in kernel mode, a machine check)
 is reported as a run's stop is, and govax exits with status 1.
 
-**The operator's session is an interactive process on OPA0**
-(`System.StartConsoleSession`). The host terminal becomes a driven line
-(`cmd/govax/hostkeyline.go`): it is raw for the whole session, with the
-host's output processing off, and every key goes to the govax terminal
-driver (8.5), which edits and echoes. The login is a local one, as
-`--user` names it, through the same steps as any other (7.17), but on
-the console's device rather than a unit, and the interactive limit
-counts it, as it counts every interactive job. STARTUP.COM defines the console's device record by
-the name that `TT` translates to, so the record is `OPA0` here, and the
-record stays when the session ends. The machine's clock is always the
-host's.
+**The console is a terminal like the others** (`System.ConsoleReturns`,
+`corevms/consoleline.go`; `internal/consoledialog`). The host terminal
+becomes a driven line (`cmd/govax/hostkeyline.go`): it is raw for the
+system's life, with the host's output processing off, and its keys go
+either to the govax terminal driver (8.5), which edits and echoes for
+the session logged in there, or, while no one is, to the console's
+login dialog. A VMS console is a terminal that users log in at and out
+of in turn, and so is govax's:
+
+- **No one is logged in at boot**, unless `--user` (or
+  `GOVAX_DEFAULT_USER`) names an account, which is logged in at once,
+  without a password (`System.StartConsoleSession`). The console writes
+  nothing while it waits, as VMS's doesn't.
+- **A Return starts VMS's login dialog** (`consoledialog.Dialog`, which
+  runs `internal/logindialog`'s state machine on the line, as the web
+  listener does at a browser's line, 7.20). Its tries are checked
+  through the one break-in `Checker` that the listeners share, by the
+  console's rules (`Checker.CheckConsole`, `corevms.CheckConsoleLogin`):
+  an account with no password logs in without one, failures are counted
+  for the terminal sources `_OPA0:` and `_OPA0:USERNAME`, and SYSTEM
+  logs in even under evasion or with DISUSER set, as the Guide to
+  System Security has it, with `%GOVAX-W-DISUSER` after its welcome.
+  The dialog's goroutine may not touch the machine, so the login is
+  posted (`System.PostConsoleLogin`) and the machine runs it, held to
+  the interactive limit (`console.LoginAtConsole`).
+- **LOGOUT, or a STOP of the session's process, gives the line back**
+  rather than hanging it up (`ReturnableLine`): the session's process is
+  deleted as at any terminal, the line's last output drains, and the
+  dialog is told (`Released`) and waits for the next Return. Each login
+  is an interactive process on the console's device rather than a unit,
+  through the same steps as any other (7.17), and the interactive limit
+  counts it.
+- **While no one is logged in**, what the console is sent (OPCOM's
+  messages, broadcasts to OPA0:, the shutdown's lines) goes to the
+  dialog's writer (`System.SetIdleConsole`), which shows it on rows of
+  its own, as VMS's console does.
+
+With `vax.console.logout.shutdown` true the console is instead the one
+session of `--user`'s account for the system's life, logged in at boot,
+its LOGOUT the system's shutdown (below). STARTUP.COM defines the
+console's device record by the name that `TT` translates to, so the
+record is `OPA0` here, and the record stays when a session ends. The
+machine's clock is always the host's.
 
 **SET DEBUG's trace goes through the console's driver**
 (`System.ConsoleMessages`, `corevms/consolemsg.go`). With the host's
@@ -3894,7 +3926,9 @@ that the other processes run while it waits at DBG>.
 EDITOR change govax itself or read what is every user's. DCL's dispatch refuses them with
 `%GOVAX-E-NOTOPER` in every session but the console session
 (`Interpreter.OperatorOnly`, `dclshell/operator.go`;
-`Environment.IsConsoleSession`). SET VERBOSE becomes each session's
+`Environment.IsConsoleSession`). Since any user may log in at the
+console, they also need SYSPRV there (a privilege rule,
+`CommandPrivilege("OPERATOR")`; `%GOVAX-E-OPERPRIV` otherwise). SET VERBOSE becomes each session's
 own, kept in its Shell rather than the Machine.
 
 **The host is the operator's too.** The system turns
@@ -3925,11 +3959,11 @@ and PCB, 215 pages with STARTUP.COM's sizes) and a page for its CLI.
 
 **Shutting down** (`corevms/shutdown.go`, `dclshell/shutdown.go`). The
 operator shuts the system down with SYSMAN's SHUTDOWN NODE (below). The
-console session's LOGOUT shuts it down at once, and only when the
-configuration allows it: `vax.console.logout.shutdown` true
-(`LogoutShutsDown`), as for a system being tested, since it warns no
-one; otherwise it is refused with `%GOVAX-E-USESYSMAN`, the session
-staying logged in. Allowed, it needs SYSPRV among its current privileges (a
+console session's LOGOUT shuts it down at once only when
+`vax.console.logout.shutdown` is true (`LogoutShutsDown`), as for a
+system being tested, since it warns no one; otherwise LOGOUT only logs
+the session out, and LOGOUT/SHUTDOWN is refused with
+`%GOVAX-E-USESYSMAN`. Allowed, it needs SYSPRV among its current privileges (a
 privilege rule, `CommandPrivilege("SHUTDOWN")`; `%GOVAX-E-SHUTPRIV`
 otherwise), which is why govax starts a multiuser system only for a
 console account authorized SYSPRV or SETPRV. It asks the operator
@@ -3937,8 +3971,9 @@ first, and a Yes sets the System's shutdown request: an atomic flag that also ra
 So do the end of the console's input (its line hanging up, which for
 any other session deletes the session) and SIGTERM or SIGHUP, which
 arrive on goroutines of their own and touch nothing else of the
-machine. The console session's DCL then holds, with no prompt, in a
-wait that nothing ends (`holdForShutdown`). The loop sees the request
+machine. The console session's DCL, if someone is logged in there,
+then holds, with no prompt, in a wait that nothing ends
+(`holdForShutdown`). The loop sees the request
 and returns, and the main goroutine runs `Interpreter.ShutDown`:
 
 1. Every other session is sent `%GOVAX-I-SHUTDOWN` and marked for
@@ -3947,9 +3982,11 @@ and returns, and the main goroutine runs `Interpreter.ShutDown`:
 2. The batch jobs are ended, as single-user govax ends them (7.16), and
    every other process is deleted the same way.
 3. Process 1, which is SYSTEM, runs the site's procedure
-   `SYS$MANAGER:SYSHUTDWN.COM`, its output going to the console. VMS's
+   `SYS$MANAGER:SYSHUTDWN.COM`, its output going to the console (to
+   the dialog's writer while no one is logged in there). VMS's
    SHUTDOWN.COM runs a procedure of that name at the same point.
-4. The console session is deleted last, with no LOGOUT report.
+4. The console session, if any, is deleted last, with no LOGOUT
+   report.
 
 Each group gets 10 seconds of the host's time, after which what is left
 is deleted at once (`DeleteNow`), so a process whose deletion never runs
@@ -3972,11 +4009,22 @@ which then tells the sessions nothing more and ends with the console's
 subprocess (STOP, or its owner's logout) cancels the shutdown, as on
 VMS. A minute of the countdown is the host's minute.
 
+**The operator's reports** (`corevms/report.go`). With `--verbose`, the
+web listener's refusals and events are reported to the operator as
+govax's messages (`%GOVAX-W-WEBHOST`, ...). The listener's goroutines
+post each one (`System.PostOperatorReport`), and the machine sends it
+with the security alarms: an OPCOM message of the NETWORK class while
+someone is logged in at the console, else at the waiting console, else
+on standard output.
+
 **The test harness** runs this way too (`multitest.Options.System`, or
 the environment variable that `TestSystemMode` sets to run the whole
 package again): process 1 becomes JOB_CONTROL, `RunSystem` steps the
 machine, and its stop callback types each script's next line. The
-console session runs on a virtual line named OPA0.
+console session runs on a virtual line named OPA0. With
+`multitest.Options.ConsoleDialog` the console has its login dialog, as
+cmd/govax runs it, on a driven line that a test types at
+(`System.Console`).
 
 ### 7.19 Logins over SSH
 
@@ -4111,7 +4159,11 @@ open a terminal with its visitor's browser. Off the loopback address the
 server speaks HTTPS (`webline/certificate.go`). As for SSH, at most so
 many connections wait before their login, a few from one address, each
 for a limited time, and each connection runs on goroutines of its own
-that never touch the machine.
+that never touch the machine. The refusals that usually mean the
+configuration needs fixing (an unknown host, an origin, a failed TLS
+handshake, read from the HTTP server's error log, and the limits) are
+`webline.Problem`s, which the operator sees only with `--verbose`
+(7.18's operator's reports) or in a headless system's log.
 
 **A WebSocket as a line.** Each WebSocket is a `webline.Line`, a
 `KeyLine` (8.5) as an SSH session is. The page's binary messages are
@@ -4915,7 +4967,14 @@ becomes CR LF, a tab becomes spaces to the next stop, a form feed
 becomes line feeds to the top of the next page (unless the terminal has
 MECHFORM, SET TERMINAL/FORM), and a character past the width starts a new
 row with WRAP, unless the write has `IO$M_NOFORMAT` or the terminal is
-PASTHRU. The cursor's column is kept across writes and echo, so that a
+PASTHRU. A write that ends a line with its own newline (a record's end,
+as RMS, DCL, and the carriage control above write it) sends the carriage
+return and *owes* the line feed (`lfOwed`): it goes first with the next
+output, as VMS's "line feed, text, carriage return" sends the next
+record's line feed. So LOGOUT's last line leaves the cursor on its row,
+as VMS's does, and what comes next starts there with its own line feed;
+a line given back to the console's dialog (7.18) drops the owed line
+feed, and a hang-up sends it. The cursor's column is kept across writes and echo, so that a
 read's prompt knows where it starts, and so is its row on the page,
 counted by every line feed sent, which is how a form feed knows how many
 line feeds reach the page's end. It

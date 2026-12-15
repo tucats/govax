@@ -2943,3 +2943,23 @@ widened."
   and the debugger's are written as they are. Every capture and byte comparison of a terminal
   line was brought to the new bytes, and the EDT oracles' "DCL's prompt after EDT"
   normalizing went. What is left is the Phase 177 entry in DEVIATIONS.md.
+
+### [Phase 184] LOGOUT at a multiuser system's console
+
+- **Where**: `internal/dclshell/shutdown.go` (`LogoutShutsDown`, `consoleLogout`),
+  `internal/dclshell/subcli.go` (`logoutCommand`), `cmd/govax/multiuser.go` (`runMultiuser`);
+  `docs/planning/PHASE-184 - web terminal milestone.md`, subtask 12.
+- **What**: on VMS, LOGOUT at OPA0: logs the operator out and the system stays up, the
+  console waiting for Return and a login. govax's console session is the system's (its
+  password checked before boot, the system loop ending when its process goes), so it can't
+  log out alone: its LOGOUT is refused with `%GOVAX-E-USESYSMAN`, the operator sent to
+  SYSMAN's SHUTDOWN NODE, or, with `vax.console.logout.shutdown` true, shuts the system
+  down (Phase 145's question, or none with govax's `/SHUTDOWN`), every session ended with
+  no warning. A console that logs out as VMS's does is a candidate phase (PLAN.md's
+  "A LOGOUT at OPA0 that leaves the system up").
+- **Status**: resolved in Phase 185 (`docs/planning/PHASE-185 - console logins.md`): with
+  `vax.console.logout.shutdown` absent or false, the console is a terminal that users log
+  in at and out of in turn, LOGOUT at OPA0: logs the session out and the console waits for
+  Return and a login (`internal/consoledialog`), held to VMS 7.1's console by
+  `testdata/opa185` (multitest's `TestOPA185Oracle`). LOGOUT/SHUTDOWN there is still
+  refused with `%GOVAX-E-USESYSMAN`. With the key true, the console is Phase 184's.

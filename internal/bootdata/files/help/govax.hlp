@@ -14,9 +14,11 @@
 2 Multiuser
 
    "govax --multiuser [address:]port" runs a multiuser system.  The
-   terminal that you start govax at becomes the console, OPA0:, where
-   you are logged in as the operator.  Other users log in with an SSH
-   client:
+   terminal that you start govax at becomes the console, OPA0:.  No one
+   is logged in there at first: press Return, and log in as SYSTEM or
+   any other user.  LOGOUT at the console logs that user out, and the
+   system stays up.  With --user, govax logs that account in at the
+   console at once.  Other users log in with an SSH client:
 
        $ ssh -p 2222 smith@vaxhost
 
@@ -24,8 +26,11 @@
    AUTHORIZE or ADDUSER set, which the user must change at the first
    login, or one that the user has since chosen with SET PASSWORD.  An
    account must have a password, and can't be DISUSER or AUTOLOGIN.
-   SYSTEM has no password at first.  To give it one, enter SET PASSWORD
-   at the console, and press Return when asked for the old password.
+   SYSTEM has no password at first, so the console doesn't ask for one.
+   To give it one, enter SET PASSWORD at the console, and press Return
+   when asked for the old password.  SYSTEM can always log in at the
+   console, even when it is disabled or a break-in has been detected
+   for it.
    Each user's session is an interactive process at a terminal unit
    (TTA0:, TTA1:, and so on), sized to the window of the client.  A user
    with SYSPRV whose client provides a terminal for the session can use
@@ -50,8 +55,10 @@
    job ("nohup govax --multiuser port &"), the system has no console;
    --headless asks for none at a terminal too.  Standard output
    receives a log of logins and failures, and SIGTERM shuts the system
-   down.  On a system
-   with a console, LOGOUT at the console shuts the system down.
+   down.  Shut down a system with a console with SYSMAN's SHUTDOWN
+   NODE.  When vax.console.logout.shutdown is true, the console instead
+   has one session for the life of the system, and its LOGOUT shuts the
+   system down.
 
    A profile can start a multiuser system with no options: set
    vax.multiuser.port to the port, and vax.multiuser.headless to true
@@ -60,11 +67,13 @@
    --profile server" starts the system.  What the command line gives
    wins, and "--multiuser 0" reaches the system at its console.
 
-   "govax --webserver [address:]port" serves a web terminal, where
-   users will log in from a browser, alone or with --multiuser at
-   another port (or vax.web.port and vax.web.address in a profile).
-   It isn't finished: until a later release, its page has no terminal,
-   though a connection gets VMS's login dialog.
+   "govax --webserver [address:]port" serves a web terminal, a VT100
+   on a page where users log in from a browser, alone or with
+   --multiuser at another port (or vax.web.port and vax.web.address in
+   a profile).  By default the console isn't told of the requests that
+   the web server refuses (an unknown host, say).  With --verbose, each
+   is reported there as it happens, with the server's connections and
+   logins.
 
    For step-by-step instructions on setting up a system for other users
    (the SYSTEM password, the listener, accounts, startup and shutdown,

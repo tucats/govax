@@ -458,17 +458,21 @@
                                      you must use LOGOUT to leave govax.
                                      LOGOUT works in either case.
 
-       vax.console.logout.shutdown   When true, LOGOUT at the console of
-                                     a multiuser system (--multiuser)
-                                     shuts the system down: it asks
-                                     first, or with /SHUTDOWN does not
-                                     ask, and every session ends at once,
-                                     its users told only that the system
-                                     is shutting down.  This is meant
-                                     for testing and debugging.  When
-                                     false or not specified (the
-                                     default), the console's LOGOUT and
-                                     LOGOUT/SHUTDOWN are refused, and the
+       vax.console.logout.shutdown   When true, the console of a
+                                     multiuser system (--multiuser) has
+                                     one session for the life of the
+                                     system, the account that --user
+                                     names (SYSTEM by default), and its
+                                     LOGOUT shuts the system down: it
+                                     asks first, or with /SHUTDOWN does
+                                     not ask, and every session ends at
+                                     once, its users told only that the
+                                     system is shutting down.  This is
+                                     meant for testing and debugging.
+                                     When false or not specified (the
+                                     default), users log in and out at
+                                     the console in turn, its LOGOUT
+                                     logs out only the session, and the
                                      operator shuts the system down with
                                      SYSMAN's SHUTDOWN NODE, which warns
                                      the users first:

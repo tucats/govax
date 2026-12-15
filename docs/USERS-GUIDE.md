@@ -485,8 +485,8 @@ built-in copy.
 govax usually runs as a single-user console: you start it, you are
 SYSTEM, and it ends when you log out. With the `--multiuser` option it
 runs instead as a system that other people log in to with an SSH
-client, each as their own VMS account, while you watch over it at the
-console. This section walks through setting up such a system and
+client or a web browser, each as their own VMS account, while you watch
+over it at the console. This section walks through setting up such a system and
 running it from day to day, in the order in which you need each step.
 Each step links to the reference sections that describe its commands
 in full, chiefly [A multiuser system](#a-multiuser-system) in section 3.
@@ -508,20 +508,30 @@ govax 1.2-1439
 %GOVAX-I-LISTENING, listening for SSH logins at 127.0.0.1:2222
 -GOVAX-I-HOSTKEY, host key SHA256:ITB5tl8Q72izaUdUhALdRyeg3XRQmF5dAqF/dDuB6M8
 %GOVAX-W-NOREMOTE, no remote logins are permitted until remote accounts have passwords
+```
+
+The terminal window is now the system's console, `OPA0:`. govax runs
+its startup procedures as it does for a single-user console, makes a
+host key for the SSH listener the first time, and starts listening.
+The warning `%GOVAX-W-NOREMOTE` means that no one can log in over SSH
+yet: only an account with a password can, and SYSTEM has none.
+
+No one is logged in at the console yet, and it waits, as a VMS
+console does. Press Return, and log in as SYSTEM. Because SYSTEM has
+no password yet, govax doesn't ask for one:
+
+```text
+
+Username: SYSTEM
 	Welcome to GOVAX 1.2-1439 Emulating OpenVMS 7.1
 $
 ```
 
-The terminal window is now the system's console, `OPA0:`, and you are
-logged in there as SYSTEM, without a password. govax runs its startup
-procedures as it does for a single-user console, makes a host key for
-the SSH listener the first time, and starts listening. The warning
-`%GOVAX-W-NOREMOTE` means that no one can log in yet: only an account
-with a password can log in over SSH, and SYSTEM has none.
-
-To try the system with nobody else able to log in, use port 0
-(`govax --multiuser 0`): the system runs with the console alone. To
-leave, type `LOGOUT` at the console and answer Y (see step 8).
+`LOGOUT` at the console logs you out and leaves the system running;
+press Return to log in again, as any user. To try the system with
+nobody else able to log in, use port 0 (`govax --multiuser 0`): the
+system runs with the console alone. To end it, shut it down (see step
+8).
 
 #### 2. A password for SYSTEM
 
@@ -541,11 +551,10 @@ The new password must be 8 to 32 characters long: letters, digits,
 `$`, and `_`. Case doesn't matter. The rules are described in [SET
 PASSWORD](#set-password).
 
-The console always logs in without a password, so SYSTEM's password
-matters only for an SSH login. Set one anyway: anyone who knows the
-password of an account that has SYSPRV can read and write your host
-files (step 10). The next time govax starts, the NOREMOTE warning is
-gone, because an account now has a password.
+From now on the console asks for SYSTEM's password too. Anyone who
+knows the password of an account that has SYSPRV can read and write
+your host files (step 10). The next time govax starts, the NOREMOTE
+warning is gone, because an account now has a password.
 
 #### 3. The listener
 
@@ -727,6 +736,8 @@ GOVAX 1.2-1439  on node mymac   7-DEC-2026 15:35:00.88  Uptime  0 00:00:00
   an operator terminal too, with `REPLY/ENABLE`. OPCOM also writes each
   message to `SYS$MANAGER:OPERATOR.LOG` (see [Messages between the
   operator and users](#messages-between-the-operator-and-users)).
+  While no one is logged in at the console, the messages appear there
+  all the same, on lines of their own.
 
 A system with no console (`--headless`) writes a line to its standard
 output for each login, each refused login, and each operator message
@@ -779,8 +790,8 @@ $ MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=10/REASON="New disks"
 At 0 minutes each user's session is logged out, SYSHUTDWN.COM runs, the
 operator log is closed, and govax exits ([Shutting down with warnings:
 SHUTDOWN NODE](#shutting-down-with-warnings-shutdown-node)). `LOGOUT`
-at the console is refused, because it would end every session at once
-with no warning; a system that you are testing can allow it
+at the console only logs you out, and the system stays up; a system
+that you are testing can make it shut the system down at once
 ([Shutting down](#shutting-down)).
 
 To run the system as a service, start it with no terminal: for
@@ -991,9 +1002,10 @@ Global options precede the subcommand or command.
 | `--mount-write DEV=FILE` | Mount the container for reading and writing. This option can be repeated. |
 | `--system-file FILE` | Use `FILE` as the system volume's container for this run, instead of the one named by `vax.default.system.file` (by default, `govax-system.dsk` in the root directory of the profile). A relative path is from the current directory. The value `none` starts govax with no system volume, using its built-in files. |
 | `--system-device DEV` | Mount the system volume on device `DEV` (by default, `DUA0`). |
-| `--user NAME`, `-u` | Log process 1 in to the account `NAME` instead of SYSTEM ([Accounts and logging in](#accounts-and-logging-in)). govax doesn't ask for the account's password. With `--multiuser`, `--user` (or the `GOVAX_DEFAULT_USER` environment variable) names the console's account, and `vax.default.user` is ignored; `--user` then needs a console with a terminal, and when `vax.console.logout.shutdown` is true, the account must be authorized SYSPRV or SETPRV. |
+| `--user NAME`, `-u` | Log process 1 in to the account `NAME` instead of SYSTEM ([Accounts and logging in](#accounts-and-logging-in)). govax doesn't ask for the account's password. With `--multiuser`, `--user` (or the `GOVAX_DEFAULT_USER` environment variable) names an account to log in at the console at boot, without it the console waits for a login, and `vax.default.user` is ignored; `--user` then needs a console with a terminal, and when `vax.console.logout.shutdown` is true, the account must be authorized SYSPRV or SETPRV. |
 | `--multiuser [ADDRESS:]PORT` | Run a multiuser system instead of a console. `PORT` is the TCP port where users will connect, and `0` runs the system with the console alone. See [A multiuser system](#a-multiuser-system). The `vax.multiuser.port` configuration key can supply the port (see [A server profile](#a-server-profile)). |
 | `--webserver [ADDRESS:]PORT` | Serve a web terminal at `PORT`, for users to log in from a browser, in a multiuser system: with `--multiuser` (at another port), or alone, for a system with no SSH listener. See [The web server](#the-web-server). The `vax.web.port` and `vax.web.address` configuration keys can supply the port and the address. |
+| `--verbose` | With `--webserver`, report every request that the web server refuses, and its connections and logins, to the console as they happen (see **Refused requests** in [The web server](#the-web-server)). It has no configuration key and no short form (`-v` is `--version`). |
 | `--headless` | With `--multiuser`, run the system with no console session even when govax is in the foreground at a terminal. A system started with no terminal, or as a background job, has no console session without it. See [A system with no console](#a-system-with-no-console). The `vax.multiuser.headless` configuration key can supply it, and `--headless=false` overrides the key. |
 | `--script FILE` | Run the terminal script `FILE` at the console: govax boots as usual, but the console is a virtual VT100 that the script types at, and everything the console is sent is written to a capture. govax exits with status 0 if every wait and check in the script was met, and 1 otherwise. `--script` can't be used with `--multiuser` or with a command. See [Terminal scripts](#14-terminal-scripts). |
 | `--script-output FILE` | With `--script`, write the capture to `FILE`. By default it is the script's name with the type `.out`. |
@@ -1235,11 +1247,13 @@ manager. Then the following happens:
 - Process 1 becomes the job controller, `JOB_CONTROL`. It is a detached
   process that hibernates, and it reads no commands.
 - The terminal that you started govax at becomes the console, `OPA0:`.
-  You are logged in there, as an interactive process, to the account
-  that `--user` names (SYSTEM by default), without a password. This is
-  the console session. The account must be authorized SYSPRV or SETPRV,
-  so that it can shut the system down (see [Shutting
-  down](#shutting-down)).
+  No one is logged in there: it waits, displaying nothing, until you
+  press Return, and then gives VMS's login dialog (see [Logging in at
+  the console](#logging-in-at-the-console)). With `--user`, or the
+  `GOVAX_DEFAULT_USER` environment variable, govax logs that account
+  in there at once, without a password (`vax.default.user` is ignored
+  in a multiuser system). Whoever is logged in at the console has the
+  console session.
 - The system runs by itself. govax runs whichever process can run, and
   otherwise waits for a key, a timer, or a host program to end, so a
   command that waits in one session doesn't stop the others.
@@ -1272,6 +1286,8 @@ $ govax --multiuser 0
 govax 1.2-1349
 %SYSTEM-S-INIT, Kernel initialized
 
+
+Username: SYSTEM
 	Welcome to GOVAX 1.2-1349 Emulating OpenVMS 7.1
 $ SHOW USERS
       OpenVMS User Processes at  6-DEC-2026 01:31:35.76
@@ -1306,6 +1322,69 @@ govax refuses `--multiuser` in the following cases:
 
 The configuration keys of a multiuser system are described in [A
 multiuser system](#a-multiuser-system-1) in section 4.
+
+#### Logging in at the console
+
+The console of a multiuser system is a terminal like the others: users
+log in and out there in turn, and the system stays up between them.
+While no one is logged in, the console waits and displays nothing.
+Press Return, and it gives VMS's login dialog: a bell, the text of
+`SYS$ANNOUNCE` if it is defined, and `Username:`.
+
+```text
+
+Username: SMITH
+Password:
+	Welcome to GOVAX 1.2-1720 Emulating OpenVMS 7.1
+$ LOGOUT
+  SMITH        logged out at 15-DEC-2026 15:24:10.07
+
+Username:
+```
+
+The dialog's rules are those of a VMS terminal (see [Failed logins
+and break-in evasion](#failed-logins-and-break-in-evasion)), with
+these differences for the console:
+
+- **An account with no password logs in without one.** govax doesn't
+  ask for a password, as VMS doesn't for such an *open* account at a
+  terminal. A fresh system's SYSTEM is one: Return, `SYSTEM`, and you
+  are logged in. Over SSH or the web, an account must have a password.
+- **Failures are counted for the console's terminal**, as `_OPA0:` for
+  a username that doesn't exist and `_OPA0:SMITH` for SMITH's, and
+  `SHOW INTRUSION` lists them. Failures elsewhere never put the console
+  in evasion: they are counted for the address that they came from.
+- **SYSTEM is never locked out of the console.** It logs in there even
+  when its source is in evasion, or when the account is flagged
+  DISUSER (for example by `vax.sysgen.lgi_brk_disuser` after someone
+  guessed at its password over SSH). Its password is still checked. A
+  disabled SYSTEM is warned after the last-login lines; clear the flag
+  with AUTHORIZE:
+
+  ```text
+  %GOVAX-W-DISUSER, SYSTEM is disabled and may log in only at the console
+  ```
+
+  Every other account is refused at the console as anywhere else.
+- **`SET LOGINS/INTERACTIVE`** limits the console too: at 0, only a user
+  who holds OPER may log in there.
+
+`LOGOUT` at the console logs the session out, as at any terminal, and
+the console waits for the next login. `LOGOUT/SHUTDOWN` is refused
+(`%GOVAX-E-USESYSMAN`): shut the system down with SYSMAN instead (see
+[Shutting down](#shutting-down)). If another user stops the console's
+process (`STOP/IDENTIFICATION`), the console waits in the same way.
+
+Each login at the console has its own recall histories, those of its
+account (see [Recalling commands](#611-recalling-commands)). The host history
+files of the profile serve only SYSTEM and the account that `--user`
+names. Any other account's commands are recalled from its own files
+in `SYS$LOGIN`, or kept in memory, so one user's commands are never
+recalled by the next.
+
+All of this is the default. When `vax.console.logout.shutdown` is
+true, the console instead has one session for the system's life, as
+earlier releases did; see [Shutting down](#shutting-down).
 
 #### The console session
 
@@ -1346,22 +1425,27 @@ which gives the users warnings first. A shutdown can also come from the
 host: SIGTERM or SIGHUP, or the end of the console's input (see the
 list at the end of this section).
 
-`LOGOUT` in the console session can also shut the system down, at
-once, when the configuration key `vax.console.logout.shutdown` is true.
-Such a shutdown ends every session without warning the users, so the
-key is meant for a system that you are testing or debugging:
+By default, `LOGOUT` at the console only logs the console session out,
+and the system stays up (see [Logging in at the
+console](#logging-in-at-the-console)). `LOGOUT/SHUTDOWN` there is
+refused:
+
+```text
+$ LOGOUT/SHUTDOWN
+%GOVAX-E-USESYSMAN, LOGOUT can't shut down the system - use SYSMAN SHUTDOWN NODE
+-GOVAX-I-REASON, vax.console.logout.shutdown isn't true
+```
+
+When the configuration key `vax.console.logout.shutdown` is true, the
+console is instead the one session of the account that `--user` names
+(SYSTEM by default), logged in at boot for the system's life, and
+`LOGOUT` there shuts the system down at once. The account must be
+authorized SYSPRV or SETPRV. Such a shutdown ends every session
+without warning the users, so the key is meant for a system that you
+are testing or debugging:
 
 ```text
 $ govax config set vax.console.logout.shutdown=true
-```
-
-By default the key isn't set. `LOGOUT` and `LOGOUT/SHUTDOWN` at the
-console are then refused, and the session stays logged in:
-
-```text
-$ LOGOUT
-%GOVAX-E-USESYSMAN, LOGOUT can't shut down the system - use SYSMAN SHUTDOWN NODE
--GOVAX-I-REASON, vax.console.logout.shutdown isn't true
 ```
 
 With the key true, `LOGOUT` in the console session shuts the system
@@ -1452,7 +1536,8 @@ The system also shuts down, without asking, in these cases:
 - the console's input ends;
 - the host sends govax SIGTERM or SIGHUP (for example, when you close
   the terminal window);
-- another user stops the console session's process.
+- with `vax.console.logout.shutdown` true, another user stops the
+  console session's process.
 
 A second signal (more than a second after the first) while the system
 is shutting down makes govax exit immediately, with status 1. If the
@@ -1492,6 +1577,9 @@ except that the users are sent no `%GOVAX-I-SHUTDOWN` (they had the
 ```text
         SYSTEM SHUTDOWN COMPLETE - use console to halt system
 ```
+
+If no one is logged in at the console, the console displays OPCOM's
+messages and this last line all the same.
 
 `/NOINVOKE_SYSHUTDOWN` leaves out `SYS$MANAGER:SYSHUTDWN.COM`. Without
 `/MINUTES_TO_SHUTDOWN` the shutdown is immediate. If the system logical
@@ -1536,6 +1624,8 @@ with the time, for each of the following:
   account may not log in (the client is told only that the password
   failed);
 - the start of break-in evasion for a user or an address;
+- a request that the web server refuses because of its configuration
+  (see **Refused requests** in [The web server](#the-web-server));
 - a message that OPCOM sends to the console, such as a user's `REQUEST`
   (the line begins with `OPCOM`).
 
@@ -1831,6 +1921,30 @@ long as the session lasts. Then tell govax about it:
   every login through the proxy for a while (see [Failed logins and break-in
   evasion](#failed-logins-and-break-in-evasion)).
 
+**Refused requests.** The server refuses a request for a host that it
+doesn't answer to (`vax.web.hosts`), a terminal for a page from an
+origin that it doesn't allow (`vax.web.origins`), a TLS handshake that
+fails (such as a browser that speaks plain HTTP to the HTTPS port), and
+a terminal when too many connections are waiting to log in. On a
+server open to the internet, most such requests are scanners', so by
+default the console shows none of them; a system with no console logs
+each one. When a browser can't reach the terminal and you don't see
+why, start govax with `--verbose`, a command line option alone. Each
+refusal is then reported to you as it happens, and so is each of the
+server's connections, logins, and their ends:
+
+```text
+%GOVAX-W-WEBHOST, web request for unknown host "vax.example.com" from 192.0.2.7
+-GOVAX-I-REASON, the host is not in vax.web.hosts
+```
+
+With someone logged in at the console, the report is an OPCOM message
+of the NETWORK class (which `REPLY/DISABLE=NETWORK` turns off, and
+which `OPERATOR.LOG` keeps); with no one, it appears at the waiting
+console, and a system with no console logs it. The other reports are
+`%GOVAX-W-WEBORIGIN`, `%GOVAX-W-WEBTLS`, `%GOVAX-W-WEBBUSY`, and
+`%GOVAX-I-WEBEVENT`.
+
 **Seeing what a key sends.** If a key doesn't do what you expect, add
 `?keys` to the page's address (`http://127.0.0.1:8080/?keys`). The
 status bar then shows, for each key pressed, what the browser reported
@@ -2066,7 +2180,9 @@ otherwise `DEBUG` at the `$` prompt does nothing.
 
 A few commands change govax itself, or show what belongs to every user
 rather than to the user who gives them. In a multiuser system they
-belong to the operator, and only the console session can use them:
+belong to the operator: only the console session can use them, and
+only with SYSPRV among its current privileges, since any user may log
+in at the console:
 
 | Command | Why only the operator can use it |
 | --- | --- |
@@ -2082,6 +2198,17 @@ and the session continues:
 $ SET RADIX DECIMAL
 %GOVAX-E-NOTOPER, SET RADIX is an operator command - use the console
 ```
+
+At the console, a user without SYSPRV gets this message instead:
+
+```text
+$ SET RADIX DECIMAL
+%GOVAX-E-OPERPRIV, SET RADIX is an operator command and needs SYSPRV
+```
+
+When `vax.console.logout.shutdown` is true, the console has only the
+account that `--user` names (see [Shutting down](#shutting-down)), and
+these commands don't ask for SYSPRV.
 
 The commands that only display settings (`SHOW DEBUG`, `SHOW RADIX`,
 `SHOW EDITOR`, `SHOW MEMORY`, `SHOW VERSION`, `TIME`, and the `F$CONFIG`
@@ -2649,7 +2776,7 @@ A container that can't be written is mounted read-only.
 | `vax.console.prompt` | The console's prompt string. `SET PROMPT/PERMANENT` changes the prompt and saves it in this key; it requires `SYSPRV`. | `$ ` |
 | `vax.console.lines` | The screen height that `TYPE/PAGE` uses when it can't get the height from the terminal. | 24 |
 | `vax.console.exit` | Whether `EXIT` at the console prompt, with no procedure running, ends govax. When false, only `LOGOUT` ends govax. | true |
-| `vax.console.logout.shutdown` | Whether `LOGOUT` at the console of a multiuser system shuts the system down (after a question, or at once with `/SHUTDOWN`), ending every session without warning. When false or not set, the console's `LOGOUT` is refused, and the operator shuts down with SYSMAN's `SHUTDOWN NODE`. See [Shutting down](#shutting-down). | false |
+| `vax.console.logout.shutdown` | Whether a multiuser system's console has one session for the system's life, whose `LOGOUT` shuts the system down (after a question, or at once with `/SHUTDOWN`), ending every session without warning. When false or not set, users log in and out at the console in turn, its `LOGOUT` logs out only the session, and the operator shuts down with SYSMAN's `SHUTDOWN NODE`. See [Logging in at the console](#logging-in-at-the-console) and [Shutting down](#shutting-down). | false |
 | `vax.console.history` | Whether the command histories for the prompts are kept in each account's login directory (`SYS$LOGIN:GOVAX$HISTORY_DCL.DAT`, `_DEBUG.DAT`, `_ASM.DAT`, readable only by the account) instead of in host files in the root directory. See [Your first session](#your-first-session) for details. | false |
 | `vax.disassemble.symbolic` | Whether the debugger displays instructions with symbolic names by default. | true |
 | `vax.language` | The user's language, as returned by `LIB$GET_USERS_LANGUAGE` when `SYS$LANGUAGE` isn't defined. | the host's locale |
@@ -3360,7 +3487,10 @@ the directory in which govax started.
 
 If the account is flagged DISUSER, or if it is not in the authorization
 file, govax stops before running anything (`%LOGIN-F-DISUSER, account
-is disabled`) and exits with status 1. govax also stops, with the
+is disabled`) and exits with status 1. SYSTEM is the exception, as at
+a VMS console: a disabled SYSTEM logs in, with a warning after the
+last-login lines (`%GOVAX-W-DISUSER, SYSTEM is disabled and may log in
+only at the console`), so that a system manager is never locked out. govax also stops, with the
 message that VMS gives, for an account that has expired (`Your account
 has expired; contact your system manager`) and for one whose user
 ignored the last warning about an expired password (`Your password has
@@ -7669,7 +7799,9 @@ At the console, the recall buffer is the history of the `$` prompt,
 which govax keeps from one session to the next (see [Your first
 session](#your-first-session)). `RECALL` numbers the newest 254
 commands, but the up arrow reaches the whole history. `/ERASE` also
-empties the history file.
+empties the history file. At a multiuser system's console, where users
+log in in turn, each login has its own account's history (see [Logging
+in at the console](#logging-in-at-the-console)).
 
 When text matches no command, `RECALL` reports the following:
 

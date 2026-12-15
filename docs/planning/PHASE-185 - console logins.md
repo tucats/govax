@@ -571,7 +571,7 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
     7.18, and the web listener's refusals (D.16) in the web terminal
     chapter; DEVIATIONS.md's [Phase 184] "LOGOUT at a multiuser system's
     console" resolved and moved, with new entries for what stays
-    unconfirmed; CLAUDE.md.
+    unconfirmed; CLAUDE.md. (done 2026-12-15)
 13. **The author's hands-on check**, from a checklist:
     - a boot with no `--user`, then Return and SYSTEM;
     - LOGOUT, then a login as another user;
@@ -610,8 +610,8 @@ subtask 9, the tests' sweep, which moved the dialog to
 oracle, done the same day: `TestOPA185Oracle` holds the console to
 every case but B04 (OPCOM's line feeds between two messages, by
 design). Subtask 11, the web listener's refusals told to the operator
-with `--verbose`, done the same day. Subtask 12, the documents, is
-next.
+with `--verbose`, done the same day, and subtask 12, the documents.
+Subtask 13, the author's hands-on check, is next.
 
 ## Progress log
 
@@ -1028,3 +1028,35 @@ next.
     `TestWebProblemLines`, `TestWebReportsQuiet` (no hooks without
     `--verbose`), `TestHeadlessWebRefusals` (the log's line, quiet and
     verbose), and `TestVerboseNeedsWebserver`.
+- Subtask 12 done, the documents:
+  - USERS-GUIDE.md: the first start (step 1: the console waits, Return
+    and SYSTEM, LOGOUT leaving the system up), SYSTEM's password asked
+    at the console once it has one (step 2), the console's messages
+    while no one is logged in (step 6), step 8's LOGOUT; "A multiuser
+    system"'s console bullet and its `--multiuser 0` example; a new
+    "Logging in at the console" (the dialog, open accounts, the
+    console's failures, SYSTEM never locked out and its
+    `GOVAX-W-DISUSER`, SET LOGINS, LOGOUT and STOP, the histories by
+    account), its SMITH example run on govax; "Shutting down" with the
+    key's two consoles; the idle console at SHUTDOWN NODE's end; the
+    operator's commands needing SYSPRV at the console
+    (`GOVAX-E-OPERPRIV`); single-user govax's disabled SYSTEM; the
+    recall section's note; the web server's **Refused requests** and
+    `--verbose`; the command line table's `--user` and `--verbose`;
+    the key's row.
+  - HELP: LOGOUT's description, CONFIGURATION KEYS'
+    `vax.console.logout.shutdown`, and GOVAX MULTIUSER (the console's
+    logins, SYSTEM's, SHUTDOWN NODE, the web terminal no longer
+    "unfinished", `--verbose`); the help library regenerated.
+  - VAX-VMS-INTERNALS.md: 7.18's console as a terminal like the others
+    (no login at boot, the dialog and its rules, the line given back,
+    the idle console's writer, the key's console), the operator's
+    commands' SYSPRV, the shutdown's LOGOUT, the operator's reports,
+    multitest's `ConsoleDialog`; 7.20's Problems; 8.5's owed line feed.
+  - DEVIATIONS.md: [Phase 184] "LOGOUT at a multiuser system's
+    console" resolved and moved to DEVIATIONS-RESOLVED.md; a new
+    [Phase 185] "Logins at the console" with what stays unconfirmed
+    (SYSTEM by name, its other refusals, a refused try's count at the
+    listeners, B04, R20's echo, govax's own reports and histories).
+  - CLAUDE.md: `internal/consoledialog`, webline's `Problem`s, and
+    multitest's `ConsoleDialog` and `Console` in the architecture map.
