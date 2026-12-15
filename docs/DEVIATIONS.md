@@ -4292,7 +4292,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
 - **What**: which key of a browser's keyboard is which VT100 key is govax's choice; no VT100
   or VMS settles it. Phase 183's survey kept the table (Backspace stays DEL, as govax's
   console sends it) and added the Mac's keys, taken from the UI Events specification and
-  to be confirmed on a real keyboard through the page's key display (`?keys`):
+  confirmed on real keyboards (a Mac's with a keypad, and a laptop's) in Safari and Chrome
+  by the author through the page's key display (`?keys`):
   - **DELETE** is the key above Return (Backspace, a Mac's delete), sending DEL; the VT100's
     **BACKSPACE** and **LINEFEED** are Ctrl/H and Ctrl/J.
   - **PF1 to PF4** are the keypad's top row (NumLock, a Mac's Clear; `=`; `/`; `*`), and also
@@ -4306,8 +4307,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - A key whose code the page doesn't know is found by its key name: Safari gives Insert
     (which a Mac lacks) the code `Unidentified`.
   - Safari's WebDriver can't press the keypad's = as the keypad's (it arrives as the main
-    keyboard's), so the harness presses PF2 there as F2; what a real Mac keypad's = gives in
-    Safari is unconfirmed.
+    keyboard's), so the harness presses PF2 there as F2; a real Mac keypad's = gives PF2 in
+    Safari (the author's check, Phase 183).
   - Off a Mac, Ctrl+Shift+C and Ctrl+Shift+V are left to the browser, its copy and paste
     (Ctrl/C is the terminal's); on a Mac, Command's are (Phase 183).
 - **Status**: open.

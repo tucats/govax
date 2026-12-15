@@ -1,6 +1,6 @@
 # Phase 183 — The web terminal: the terminal in the browser
 
-**Status:** planned 2026-12-14; begun 2026-12-14.
+**Status:** planned 2026-12-14; done 2026-12-14.
 
 This phase is part of the web terminal program (Phases 179 to 184).
 The program's plan, survey, and decisions are in
@@ -229,19 +229,16 @@ window's size, as any resize does.
 11. **The author's first hands-on check**: a checklist (Safari and
     Chrome, the Mac's keypad, a laptop's keyboard with the on-screen
     keypad, resizing during EDT, copy and paste, sleep and wake), its
-    results logged here.
+    results logged here. (done 2026-12-14)
 
 ## Where things stand
 
-Subtasks 1 to 10 are done; subtask 11, the author's hands-on check, is
-next. What the automated tests can't reach, and so the check covers: a
-real keyboard's keys (a Mac's keypad, Clear and = above all, through
-`?keys`); full screen itself and Keyboard Lock (a headless Chrome
-refuses full screen); the beep (no test hears it); a paste from another
-program; sleep and wake; and how the page reads to a person at
-several sizes. For Phase 184: EDT's milestone through the browser, the
-multiuser mix, the security review of the page, and USERS-GUIDE.md's
-section grown from what the author's check finds.
+Done 2026-12-14: every subtask, and the author's hands-on check passed
+in Safari and Chrome on a Mac desktop and laptop. The Mac's keys in the
+survey's table are confirmed by it (Decision 13's table and the
+survey's, through `?keys`). For Phase 184: EDT's milestone through the
+browser, the multiuser mix, the security review of the page, and
+USERS-GUIDE.md's section finished with the program.
 
 ## Progress log
 
@@ -467,3 +464,14 @@ section grown from what the author's check finds.
   CLICK), browsertest's doc (Evaluate in Chrome and Safari, the test
   hook's parts). Phase 179's `Server.Close` and Phase 182's `received`
   and plain page marked resolved where they were written.
+- Subtask 11, the author's hands-on check, in Safari and Chrome on a
+  Mac desktop (with a keypad) and a laptop: the keypad's keys through
+  `?keys` (Clear and = as PF1 and PF2 included) and in EDT's keypad
+  mode; the on-screen keypad on the laptop, its EDT names, a held key
+  repeating, its control keys; resizing during EDT and SHOW TERMINAL
+  after it; the font size; paste from another program (after a
+  selection too), Ctrl/C ending a long one, and copy; real full screen
+  (Keyboard Lock in Chrome); the bell's sound; sleep and wake, govax
+  stopped, and Return to log in again; the look at several sizes.
+  Everything behaved as expected, and the beep was liked. The phase is
+  done.

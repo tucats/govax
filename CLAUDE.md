@@ -110,8 +110,8 @@ Safari. Phase 183 (the terminal in the browser: rendering, the status
 bar and settings, the bell, the keyboard and full screen, the on-screen
 keypad with EDT's names, the window's size and DECCOLM, paste and copy,
 the connection states and Return to log in again, `Server.Close`'s
-1001) had subtasks 1 to 10 done 2026-12-14; 11, the author's hands-on
-check, is next.
+1001) was done 2026-12-14, with the author's hands-on check in Safari
+and Chrome.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
