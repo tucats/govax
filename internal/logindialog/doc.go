@@ -41,6 +41,26 @@
 // VMS console the terminal goes back to having no dialog, but a remote
 // line hangs up, and a web line is a remote line (Decision 7).
 //
+// # At the console
+//
+// A multiuser govax's console runs a dialog too, between its sessions
+// (docs/planning/PHASE-185 - console logins.md; testdata/opa185, a
+// probe run at a VMS console). There:
+//
+//   - An open account is asked no password (Config.NeedsPassword).
+//   - The caller may refuse a login with a text of its own (Refuse):
+//     "Logins are currently disabled; try again later".
+//   - Messages arrive while no one is logged in: a broadcast, an
+//     operator's message. Message shows one on rows of its own, and
+//     "Username: " and the letters typed again after it.
+//   - The dialog notes where its output leaves the cursor
+//     (LineStart), and is told where a session left it
+//     (SetLineStart), since a dialog started after text on a row
+//     begins with a carriage return.
+//
+// The caller makes a new Dialog for each one, after a session or a
+// dialog that ended.
+//
 // # The clock
 //
 // The dialog never reads the time itself: every call takes now, and

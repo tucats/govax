@@ -524,7 +524,7 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
 4. **The login dialog's additions** (`internal/logindialog`):
    `NeedsPassword` (D.7), and a local terminal's restart after the end
    if the package should hold it rather than its caller (D.3); tests
-   from web180's and opa185's cases.
+   from web180's and opa185's cases. (done 2026-12-15)
 5. **The console dialog** (`cmd/govax/consolelogin.go`, with the key
    hand-off in `hostKeyLine`): the dialog between sessions, the posted
    login, the idle console's writer and the prompt's rewrite (D.4),
@@ -597,7 +597,8 @@ console with a terminal and no `--user` still logs SYSTEM in at boot
 (`consolePlan.bootAccount`). Subtask 3, the machine's side, done the
 same day: the machine takes a console that returns
 (`System.ConsoleReturns`), which cmd/govax turns on with subtask 5's
-dialog. Subtask 4 is next.
+dialog. Subtask 4, logindialog's additions, done the same day.
+Subtask 5, the console's dialog, is next.
 
 ## Progress log
 
@@ -763,3 +764,21 @@ dialog. Subtask 4 is next.
     to OPA0:, and an OPCOM request at the idle console, a shutdown
     hanging the line up, and a login posted from another goroutine.
     Five of the six fail with the mode off.
+- Subtask 4 done, logindialog's additions (`console_test.go`, each case
+  held to the bytes opa185's capture has):
+  - `Config.NeedsPassword`: an open account's username is checked at
+    its Return, with no `Password:` (N01).
+  - `Refuse(text)`: a check's refusal with the caller's text and a CR,
+    ending the dialog (`EndRefused`), not counted as a failure (I01).
+  - `Message(text)`: a message at the waiting line, by the rule the
+    capture shows: LF (CR LF when the cursor is after text on its row),
+    the text with CR LF line ends, a CR; at `Username:`, LF and the
+    prompt and letters again (B01 to B03). OPCOM's messages end with a
+    bare LF before that CR on VMS (B04, and every OPCOM message at a
+    session in S00); govax's OPCOM text has none to keep, so the
+    dialog writes CR LF there, a difference subtask 10 lists.
+  - The cursor tracked through the dialog's own output (`LineStart`),
+    and set by its caller (`SetLineStart`): a dialog started after
+    text on a row begins `<BEL>` CR LF (K01).
+  - The restart after a dialog's end stays the caller's: a new
+    `Dialog`, given the last one's `LineStart` (D.3).

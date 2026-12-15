@@ -49,6 +49,16 @@ type Config struct {
 	// Return, is left before the dialog ends (LGI_RETRY_TMO); 0 is
 	// DefaultRetryTimeout.
 	RetryTimeout time.Duration
+
+	// NeedsPassword, when not nil, is asked at the username's Return
+	// whether the username is asked its password: false for an open
+	// account, which a console lets in with none (the Guide to System
+	// Security, 3.3; testdata/opa185's N01), the dialog then asking the
+	// caller to check it at once with an empty password. Nil asks every
+	// username its password, as a remote line does. An unknown username
+	// should be asked one, so that the dialog doesn't tell which accounts
+	// exist.
+	NeedsPassword func(username string) bool
 }
 
 // State is where a dialog is.
@@ -97,11 +107,15 @@ const (
 	// EndExit: Ctrl/Z ("End of file detected" at Username:, a failure at
 	// Password:).
 	EndExit
+
+	// EndRefused: the caller refused the login with a text of its own
+	// (Refuse), as VMS refuses one when logins are off.
+	EndRefused
 )
 
 // String is the ending's name, for messages and tests.
 func (e Ending) String() string {
-	return [...]string{"not ended", "too many failures", "timeout", "no retry", "Ctrl/Z"}[e]
+	return [...]string{"not ended", "too many failures", "timeout", "no retry", "Ctrl/Z", "refused"}[e]
 }
 
 // Attempt is a username and password for the caller to check.
@@ -164,6 +178,10 @@ type Dialog struct {
 	// held is the keys typed while a check is under way.
 	held []byte
 
+	// midRow says the last byte written left the cursor after text on its
+	// row, not at the row's start (SetLineStart, write).
+	midRow bool
+
 	// out is the step being built.
 	out Step
 }
@@ -201,6 +219,18 @@ func (d *Dialog) Deadline() time.Time {
 
 	return time.Time{}
 }
+
+// SetLineStart tells the dialog where the terminal's cursor is before it
+// has written anything: at the start of a row (the default), or after
+// text on it, as when a console session was stopped at its prompt. A
+// dialog started there begins with a carriage return (testdata/opa185's
+// K01), and a message there starts with one.
+func (d *Dialog) SetLineStart(atStart bool) { d.midRow = !atStart }
+
+// LineStart reports whether the last byte the dialog wrote left the
+// cursor at the start of a row, for the dialog that follows it on the
+// same terminal (SetLineStart).
+func (d *Dialog) LineStart() bool { return !d.midRow }
 
 // Start starts the dialog, as Return at a terminal with no dialog does:
 // for a caller that has had its Return already. It does nothing once a
@@ -249,6 +279,64 @@ func (d *Dialog) Tick(now time.Time) Step {
 	return d.take()
 }
 
+// Refuse ends the dialog after a check, the caller refusing the login
+// with text, a line of its own: "Logins are currently disabled; try
+// again later" when the interactive limit is 0 (testdata/opa185's I01).
+// The text is written, ended by a carriage return, and the dialog ends
+// (EndRefused), not counted a failure.
+func (d *Dialog) Refuse(text string, now time.Time) Step {
+	if d.state != Checking {
+		return d.take()
+	}
+
+	d.held = nil
+	d.write(text + "\r")
+	d.end(EndRefused)
+
+	return d.take()
+}
+
+// Message shows text, a message of one or more lines separated by
+// newlines (a broadcast, an operator's message), on rows of its own, as
+// VMS's terminal driver showed one at a terminal with no session
+// (testdata/opa185's B01 to B04): a line feed, or a carriage return and
+// a line feed when the cursor is after text on its row; the text, its
+// newlines as carriage returns and line feeds; then a carriage return.
+// At "Username: " the prompt and the letters typed are written again on
+// the next row; at "Password: " nothing is, and the letters typed are
+// kept.
+func (d *Dialog) Message(text string) Step {
+	text = strings.TrimSuffix(text, "\n")
+	if text == "" {
+		return d.take()
+	}
+
+	if d.midRow {
+		d.write("\r\n")
+	} else {
+		d.write("\n")
+	}
+
+	var b strings.Builder
+
+	for i := range len(text) {
+		if text[i] == '\n' && (i == 0 || text[i-1] != '\r') {
+			b.WriteByte('\r')
+		}
+
+		b.WriteByte(text[i])
+	}
+
+	d.write(b.String() + "\r")
+
+	if d.state == AtUsername {
+		d.edit.erasing = false
+		d.write("\n" + promptUsername + string(d.edit.line))
+	}
+
+	return d.take()
+}
+
 // Verdict takes the caller's verdict on the Step.Check it was given:
 // ok if the username and password may log in.
 func (d *Dialog) Verdict(ok bool, now time.Time) Step {
@@ -284,9 +372,15 @@ func (d *Dialog) Verdict(ok bool, now time.Time) Step {
 }
 
 // start begins a dialog: a bell, the announcement between blank lines,
-// and "Username: " (S.6; with no announcement, Decision 10).
+// and "Username: " (S.6; with no announcement, Decision 10). With the
+// cursor after text on its row, the bell is followed by a carriage
+// return too (testdata/opa185's K01).
 func (d *Dialog) start(now time.Time) {
-	d.write("\a\n")
+	if d.midRow {
+		d.write("\a\r\n")
+	} else {
+		d.write("\a\n")
+	}
 
 	if d.cfg.Announcement != "" {
 		d.write("\r\n" + d.cfg.Announcement + "\r\n")
@@ -346,6 +440,16 @@ func (d *Dialog) usernameDone(now time.Time) {
 
 	if text == "" {
 		d.askUsername(now)
+
+		return
+	}
+
+	// An open account is asked no password (Config.NeedsPassword): the
+	// username's Return is followed at once by the check.
+	if len(text) <= maxUsername && d.cfg.NeedsPassword != nil && !d.cfg.NeedsPassword(text) {
+		d.username = text
+		d.password = nil
+		d.check(false, false)
 
 		return
 	}
@@ -441,9 +545,24 @@ func (d *Dialog) end(why Ending) {
 	d.out.Ended = why
 }
 
-// write adds s to the step's output.
+// write adds s to the step's output, and notes where it leaves the
+// cursor: at a row's start after a carriage return or a line feed, after
+// text after anything else that moves it (a bell doesn't).
 func (d *Dialog) write(s string) {
 	d.out.Output = append(d.out.Output, s...)
+
+	for i := len(s) - 1; i >= 0; i-- {
+		switch c := s[i]; {
+		case c == '\r' || c == '\n':
+			d.midRow = false
+		case c == '\a' || c == 0:
+			continue
+		default:
+			d.midRow = true
+		}
+
+		return
+	}
 }
 
 // take returns the step built, and starts the next.
