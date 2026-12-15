@@ -391,6 +391,48 @@ limit: nothing else is logged in yet. A terminal is told the refusal
 as VMS told it: `errLoginsOff` gains `Says`, "Logins are currently
 disabled; try again later", which SSH and web logins show too.
 
+**D.16 The web listener's refusals told to the operator** (the
+author's, 2026-12-15, from hands-on testing). The web listener refuses
+some requests for reasons that usually mean its configuration needs
+fixing:
+
+- a Host it doesn't know (`vax.web.hosts`);
+- a page whose origin it doesn't allow (`vax.web.origins`);
+- a TLS handshake that fails, such as plain HTTP at an HTTPS port;
+- its limits on connections waiting to log in, reached.
+
+Today the operator sees none of them. The unknown Host is refused with
+no event at all, the origin and the limits are only a headless
+system's log lines (runMultiuser gives the listener no `Event`), and
+the HTTP server's own errors, the TLS handshakes among them, go to
+`io.Discard`. From this phase, each is told to the operator:
+
+- **With someone logged in at OPA0:**, as an OPCOM message to the
+  console, in the NETWORK class (govax's choice), from the machine's
+  goroutine as the security alarms are posted (`PostSecurityAlarm`'s
+  way). It goes to OPERATOR.LOG too. An operator who has disabled the
+  class (REPLY/DISABLE) isn't shown it, as on VMS.
+- **With no one logged in at OPA0:** (a headless system, or the
+  console waiting for a login), as a `%GOVAX-W-` message on govax's
+  standard output: the log in a headless system, with the time;
+  otherwise the host terminal, written through the console's dialog
+  (D.4).
+
+Each message names what was refused, the client's address, and the
+key to look at. For example, `%GOVAX-W-WEBHOST, web request for
+unknown host vax.example.com from 192.0.2.7`, then `-GOVAX-I-REASON,
+the host isn't in vax.web.hosts`; the texts follow STYLE-GUIDE.md's
+"Message texts". A scanner can send many such requests, so a refusal
+of one kind and value is told once, then at most once every 10 minutes
+with how many came since (govax's choice). webline's `Config` gains a
+`Problem` hook for these refusals, separate from `Event`, with the
+TLS errors read from the HTTP server's `ErrorLog`.
+
+The SSH listener's refusals are logins, already counted and raised as
+security alarms, or handshakes from scanners, which are noise. They
+are left as they are. VMS has no web listener, so nothing here needs
+a probe.
+
 ## The review (2026-12-15)
 
 The author's answers to the plan's six questions:
@@ -500,14 +542,24 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
 10. **The oracle**: multitest's `TestOPA185Oracle` replays opa185's
     cases at govax, and its list of differing cases is checked for
     stale entries.
-11. **The documents**: USERS-GUIDE.md (the multiuser chapter: logging
+11. **The web listener's refusals told to the operator** (D.16, the
+    author's, 2026-12-15): webline's `Problem` hook (the unknown
+    Host, the origin, a failed TLS handshake, the pending limits),
+    the throttle, the GOVAX messages, and the route, OPCOM's NETWORK
+    class with a console session, otherwise govax's standard output
+    or the idle console. Tests in webline (each refusal reported once,
+    then throttled), and in multitest (the OPCOM message at a console
+    session, the GOVAX line at an idle console and in a headless
+    log).
+12. **The documents**: USERS-GUIDE.md (the multiuser chapter: logging
     in at the console, logging out, `--user`, running as a server
     with `nohup`, `--headless`; the key's row), HELP LOGOUT, HELP
     CONFIGURATION KEYS, the command line's help, VAX-VMS-INTERNALS.md
-    7.18; DEVIATIONS.md's [Phase 184] "LOGOUT at a multiuser system's
+    7.18, and the web listener's refusals (D.16) in the web terminal
+    chapter; DEVIATIONS.md's [Phase 184] "LOGOUT at a multiuser system's
     console" resolved and moved, with new entries for what stays
     unconfirmed; CLAUDE.md.
-12. **The author's hands-on check**, from a checklist:
+13. **The author's hands-on check**, from a checklist:
     - a boot with no `--user`, then Return and SYSTEM;
     - LOGOUT, then a login as another user;
     - SHOW USERS from SSH meanwhile;
@@ -515,8 +567,10 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
       SYSTEM let in at the console with the warning;
     - `nohup govax --multiuser 2222 &` on the Mac, and the terminal
       closed;
-    - SHUTDOWN NODE with the console idle.
-13. **The close-out**: PLAN.md's index row and summary, the candidate
+    - SHUTDOWN NODE with the console idle;
+    - a browser at a host name not in `vax.web.hosts`, with someone
+      logged in at the console and with no one.
+14. **The close-out**: PLAN.md's index row and summary, the candidate
     phase marked taken up, "Where things stand".
 
 ## Where things stand
@@ -596,3 +650,14 @@ command line, is next.
   - Every login on the unlicensed VAX wrote `%LICENSE-I-NOLICENSE` and
     `%LOGIN-S-LOGOPRCON, login allowed from OPA0:`. govax writes
     neither, and the oracle drops them, as pwd153's does.
+- The author added a later subtask from hands-on testing: the web
+  listener's refusals that usually mean its configuration needs fixing
+  (an unknown Host, a disallowed origin, a failed TLS handshake, the
+  pending limits) are told to the operator: as OPCOM messages to the
+  console when someone is logged in there, otherwise as a GOVAX
+  message on govax's standard output. The survey found all of them
+  silent at a system with a console. The unknown Host has no event at
+  all, the others are only a headless system's log lines, and the
+  HTTP server's errors go to `io.Discard`. Recorded as D.16 and
+  subtask 11, before the documents, so that they describe it. The
+  documents, the hands-on check, and the close-out are now 12 to 14.
