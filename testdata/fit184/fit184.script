@@ -1,0 +1,480 @@
+! fit184.script - Phase 184's probe (README.md): VMS 7.1's login
+! failures, its break-in database (SHOW INTRUSION,
+! DELETE/INTRUSION_RECORD), and SYSMAN's SHUTDOWN NODE, for the phase's
+! fit and finish for remote logins. "govax probe --connection simh
+! testdata/fit184" runs it, logged in as SYSTEM at first.
+!
+! The simh VAX's VMS has no license, so it allows logins only at the
+! console, OPA0:, and every case is there. Two scratch accounts are
+! made in S00 and removed at the end: F184, an ordinary user, whose
+! failures the cases count; and H184, with every privilege, which does
+! the system manager's part (AUTHORIZE, SHOW INTRUSION, SYSMAN), so that
+! SYSTEM is logged in only in S00 and CLEANUP. Both passwords are made
+! up for the probe.
+!
+! Break-in detection: each wrong password for F184 counts against
+! _OPA0:F184, and more than LGI_BRK_LIM (5) would make it an intruder,
+! refused at the console for a while. So the cases delete its record
+! between them (FIT184.COM's CLEAR), and no more than 5 failures come
+! together. REPLY/DISABLE keeps OPCOM's security alarms off the console
+! from S00 until H02, which wants to see what the operator sees.
+!
+! The last two cases shut VMS down. H02 starts a shutdown 8 minutes
+! ahead and cancels it 4 minutes in, by stopping the process that runs
+! it (FIT184.COM's CANCEL); if that doesn't stop it, the VAX goes down
+! and the author restarts simh. H03 runs a 2-minute shutdown to its
+! end, after doing what CLEANUP does, and ends simh at its sim> prompt:
+! the run ends there, and neither CLEANUP nor the connection's
+! DISCONNECT runs after it.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 80 24
+SET TIMEOUT 60
+SET KEYDELAY 50
+LOGIN SYSTEM
+
+! LOGIN_AS starts a dialog with a Return (from no dialog, or after a
+! failure's wait), and logs in as account, waiting for DCL's prompt.
+PROCEDURE LOGIN_AS account password
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "<$account>"
+    WAIT "Password: "
+    TYPE "<$password>"
+    WAIT "<NUL>$ " TIMEOUT 60
+END PROCEDURE
+
+PROCEDURE F_LOGIN
+    LOGIN_AS F184 F184R7KQ2W
+END PROCEDURE
+
+PROCEDURE H_LOGIN
+    LOGIN_AS H184 H184M2RW8T
+END PROCEDURE
+
+! BYE logs out whoever is logged in, and waits for the console to go
+! quiet.
+PROCEDURE BYE
+    TYPE "LOGOUT"
+    WAIT "logged out at"
+    SYNC QUIET 3
+END PROCEDURE
+
+! FAIL_AS is a login as account refused for a wrong password.
+PROCEDURE FAIL_AS account
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "<$account>"
+    WAIT "Password: "
+    TYPE "WRONGPW184"
+    WAIT "authorization failure"
+    SYNC QUIET 3
+END PROCEDURE
+
+! F_FACTS shows what F184's session knows of its login.
+PROCEDURE F_FACTS
+    DCL "WRITE SYS$OUTPUT ""LOGIN_FAILURES="", F$GETJPI("""",""LOGIN_FAILURES"")"
+    DCL "WRITE SYS$OUTPUT ""LAST_LOGIN_I="", F$GETJPI("""",""LAST_LOGIN_I"")"
+END PROCEDURE
+
+! FIT runs the helper, FIT184.COM (SHOW, FLAGS, CLEAR, LIST, CANCEL).
+PROCEDURE FIT what...
+    DCL "@SYS$SYSDEVICE:[F184]FIT184 <$what>"
+END PROCEDURE
+
+! PACE sleeps 30 seconds, noting the minute it is in, so that the
+! capture shows when each warning came between the notes.
+PROCEDURE PACE when
+    NOTE "<$when>"
+    SLEEP 30
+END PROCEDURE
+
+! UNMAKE puts away what S00 made: the accounts (and their identifiers),
+! the directory, SHUTDOWN$MINIMUM_MINUTES; OPCOM's messages on again.
+PROCEDURE UNMAKE
+    DCL "SET DEFAULT SYS$SYSTEM"
+    DCL "MCR AUTHORIZE REMOVE F184"
+    DCL "MCR AUTHORIZE REMOVE H184"
+    DCL "DELETE SYS$SYSDEVICE:[F184]*.*;*"
+    DCL "SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]F184.DIR"
+    DCL "DELETE SYS$SYSDEVICE:[000000]F184.DIR;*"
+    DCL "DEASSIGN/SYSTEM SHUTDOWN$MINIMUM_MINUTES"
+    DCL "REPLY/ENABLE"
+END PROCEDURE
+
+! TO_IDLE brings the console back to no dialog and no one logged in,
+! from wherever a case left it: at Username:, Ctrl/Z ends the dialog
+! (web180's U0Z); at DCL or SYSMAN, a logout.
+PROCEDURE TO_IDLE
+    SYNC QUIET 3
+    SEND "<CR>"
+    WAIT FIRST TIMEOUT 20
+        WHEN "Username: "
+            KEY CTRL/Z
+            SYNC QUIET 3
+        WHEN "authorization failure"
+            SYNC QUIET 3
+            SEND "<CR>"
+            WAIT "Username: " TIMEOUT 20
+            KEY CTRL/Z
+            SYNC QUIET 3
+        WHEN "<NUL>$ "
+            BYE
+        WHEN "SYSMAN> "
+            TYPE "EXIT"
+            WAIT "<NUL>$ " TIMEOUT 20
+            BYE
+        WHEN TIMEOUT
+            KEY CTRL/Y
+            WAIT "<NUL>$ " TIMEOUT 20
+            BYE
+    END WAIT
+END PROCEDURE
+
+RECOVER
+    TO_IDLE
+    H_LOGIN
+    FIT CANCEL
+    FIT CLEAR
+    BYE
+END RECOVER
+
+CLEANUP
+    TO_IDLE
+    LOGIN SYSTEM
+    FIT CANCEL
+    DCL "SHOW INTRUSION"
+    DCL "DELETE/INTRUSION_RECORD _OPA0:F184"
+    DCL "DELETE/INTRUSION_RECORD _OPA0:"
+    UNMAKE
+END CLEANUP
+
+CASE S00 "the starting point: the parameters, the database, F184 and H184 made"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+    DCL "REPLY/DISABLE"
+    DCL "MCR SYSGEN SHOW/LGI"
+    DCL "SET LOGINS"
+    DCL_STATUS "SHOW INTRUSION"
+    DCL "SHOW LOGICAL/FULL SHUTDOWN$*"
+    DCL "SHOW SYSTEM"
+    DCL "CREATE/DIRECTORY SYS$SYSDEVICE:[F184]/OWNER=[176,4]"
+    DCL "SET DEFAULT SYS$SYSTEM"
+    DCL "MCR AUTHORIZE ADD F184/UIC=[176,4]/PASSWORD=F184R7KQ2W"
+    DCL "MCR AUTHORIZE MODIFY F184/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[F184]"
+    DCL "MCR AUTHORIZE MODIFY F184/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+    DCL "MCR AUTHORIZE ADD H184/UIC=[176,5]/PASSWORD=H184M2RW8T"
+    DCL "MCR AUTHORIZE MODIFY H184/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[F184]"
+    DCL "MCR AUTHORIZE MODIFY H184/PRIVILEGES=ALL/DEFPRIVILEGES=ALL"
+    DCL "MCR AUTHORIZE MODIFY H184/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+    DCL "MCR AUTHORIZE SHOW F184"
+    DCL "SET DEFAULT SYS$SYSDEVICE:[F184]"
+    TYPE "CREATE FIT184.COM"
+    SYNC QUIET 1
+    TYPE FILE "FIT184.COM"
+    SYNC QUIET 2
+    KEY CTRL/Z
+    SYNC "<NUL>$ " TIMEOUT 120
+    DCL_FILE "F184JOB.COM" "$ WRITE SYS$OUTPUT ""LOGIN_FAILURES="", F$GETJPI("""",""LOGIN_FAILURES"")"
+    DCL "SET FILE/OWNER=F184/PROTECTION=(W:RE) F184JOB.COM"
+    DCL "SET FILE/PROTECTION=(W:RE) FIT184.COM"
+    FIT SAVE
+    DCL "SET DEFAULT SYS$LOGIN"
+    LOGOUT
+    SYNC QUIET 3
+END CASE
+
+! Two wrong passwords, then the right one: the banner's line, what the
+! session's F$GETJPI says, and AUTHORIZE's count before and after.
+CASE F01 "two wrong passwords, then a login"
+    FAIL_AS F184
+    FAIL_AS F184
+    H_LOGIN
+    FIT SHOW
+    BYE
+    F_LOGIN
+    F_FACTS
+    BYE
+    H_LOGIN
+    FIT SHOW
+    FIT CLEAR
+    BYE
+END CASE
+
+! One failure, then a batch job's login as F184: does it clear the
+! count? The interactive login after it says.
+CASE F02 "a failure, then a batch job's login"
+    FAIL_AS F184
+    H_LOGIN
+    FIT SHOW
+    DCL "SUBMIT/USER=F184/NOPRINTER/LOG_FILE=F184JOB.LOG F184JOB.COM"
+    DCL "WAIT 00:00:20"
+    DCL "TYPE F184JOB.LOG"
+    FIT SHOW
+    BYE
+    F_LOGIN
+    F_FACTS
+    BYE
+    H_LOGIN
+    FIT CLEAR
+    BYE
+END CASE
+
+! A disabled account's login with the right password: refused, but is
+! it a failure in the record? The login after DISUSER is cleared says.
+CASE F03 "a DISUSER account's login with the right password"
+    H_LOGIN
+    FIT FLAGS DISUSER
+    BYE
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "F184"
+    WAIT "Password: "
+    TYPE "F184R7KQ2W"
+    WAIT FIRST TIMEOUT 60
+        WHEN "<NUL>$ "
+            NOTE "F184 logged in though DISUSER"
+            BYE
+        WHEN "authorization failure"
+        WHEN TIMEOUT
+    END WAIT
+    SYNC QUIET 5
+    H_LOGIN
+    FIT SHOW
+    FIT CLEAR
+    BYE
+    F_LOGIN
+    F_FACTS
+    BYE
+END CASE
+
+! DISREPORT: two failures and a login with the flag set (no last-login
+! or failure lines?), the count afterwards (cleared by that login?),
+! and a login with it clear again.
+CASE F04 "DISREPORT"
+    H_LOGIN
+    FIT FLAGS DISREPORT
+    BYE
+    FAIL_AS F184
+    FAIL_AS F184
+    F_LOGIN
+    F_FACTS
+    BYE
+    H_LOGIN
+    FIT SHOW
+    FIT CLEAR
+    BYE
+    F_LOGIN
+    F_FACTS
+    BYE
+END CASE
+
+! Ten failures before a login, the line's form at two digits: five,
+! the break-in record deleted (so F184 never passes LGI_BRK_LIM), five
+! more.
+CASE F05 "ten failures, then a login"
+    REPEAT 5
+        FAIL_AS F184
+    END REPEAT
+    H_LOGIN
+    FIT CLEAR
+    BYE
+    REPEAT 5
+        FAIL_AS F184
+    END REPEAT
+    H_LOGIN
+    FIT SHOW
+    FIT CLEAR
+    BYE
+    F_LOGIN
+    F_FACTS
+    BYE
+END CASE
+
+! The database with a suspect and an intruder in it: one failure for
+! F184 (TERM_USER), six usernames with no account (TERMINAL, past
+! LGI_BRK_LIM, as web180 found); SHOW INTRUSION's every form.
+CASE I01 "SHOW INTRUSION and its qualifiers"
+    FAIL_AS F184
+    REPEAT 6
+        FAIL_AS NOBODY184
+    END REPEAT
+    H_LOGIN
+    DCL "SHOW INTRUSION"
+    DCL "SHOW INTRUSION/TYPE=SUSPECT"
+    DCL "SHOW INTRUSION/TYPE=INTRUDER"
+    DCL "SHOW INTRUSION/TYPE=ALL"
+    DCL_STATUS "SHOW INTRUSION/NODE"
+    DCL_STATUS "SHOW INTRUSION/OLD"
+    DCL "SHOW INTRUSION/OUTPUT=SYS$SYSDEVICE:[F184]INTR184.LIS"
+    DCL "TYPE SYS$SYSDEVICE:[F184]INTR184.LIS"
+    BYE
+END CASE
+
+! The same commands without SECURITY or CMKRNL. F184's banner says 1
+! failure (I01's).
+CASE I02 "SHOW INTRUSION and DELETE/INTRUSION_RECORD unprivileged"
+    F_LOGIN
+    DCL_STATUS "SHOW INTRUSION"
+    DCL_STATUS "DELETE/INTRUSION_RECORD _OPA0:"
+    BYE
+END CASE
+
+! DELETE/INTRUSION_RECORD's sources and messages, and SHOW INTRUSION
+! once the database is empty.
+CASE I03 "DELETE/INTRUSION_RECORD"
+    H_LOGIN
+    DCL_STATUS "DELETE/INTRUSION_RECORD NOSUCH184:"
+    DCL_STATUS "DELETE/INTRUSION_RECORD _OPA0:F184"
+    DCL "SHOW INTRUSION"
+    DCL_STATUS "DELETE/INTRUSION_RECORD OPA0:"
+    DCL "SHOW INTRUSION"
+    DCL_STATUS "DELETE/INTRUSION_RECORD _OPA0:"
+    DCL_STATUS "SHOW INTRUSION"
+    DCL_STATUS "SHOW INTRUSION/TYPE=INTRUDER"
+    DCL_STATUS "DELETE/INTRUSION_RECORD _OPA0:"
+    BYE
+END CASE
+
+! SHUTDOWN NODE refused: without the privileges it needs (OPER kept,
+! for SYSMAN itself), and under SHUTDOWN$MINIMUM_MINUTES. Each is far
+! enough ahead that, if VMS takes it, FIT CANCEL stops it at once.
+CASE H01 "SHUTDOWN NODE refused"
+    H_LOGIN
+    DCL "SET PROCESS/PRIVILEGES=(NOALL,OPER,TMPMBX,NETMBX)"
+    DCL "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=30/REASON=""PROBE 184 H01"""
+    SYNC QUIET 10
+    DCL "SET PROCESS/PRIVILEGES=ALL"
+    FIT LIST
+    FIT CANCEL
+    DCL "DEFINE/SYSTEM SHUTDOWN$MINIMUM_MINUTES 15"
+    DCL "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=10/REASON=""PROBE 184 H01"""
+    SYNC QUIET 10
+    DCL "DEASSIGN/SYSTEM SHUTDOWN$MINIMUM_MINUTES"
+    FIT LIST
+    FIT CANCEL
+    BYE
+END CASE
+
+! H02's shutdown, 8 minutes ahead, from a SYSMAN session.
+PROCEDURE H02_START
+    TYPE "SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=8/REASON=""PROBE 184""/REBOOT_TIME=""later"""
+    WAIT "SYSMAN> " TIMEOUT 120
+    TYPE "EXIT"
+    SYNC "<NUL>$ "
+    DCL "SHOW TIME"
+    DCL "SHOW LOGICAL/FULL SHUTDOWN$TIME"
+    FIT LIST
+END PROCEDURE
+
+! H02 with SYSMAN's environment the local node: the shutdown is
+! SMISERVER's, so H184 logs out; a nonoperator tries to log in at 4
+! minutes before it; then H184, an operator, logs in again.
+PROCEDURE H02_AWAY
+    PACE "about 7 minutes before the shutdown"
+    PACE "about 7 minutes before the shutdown, 30 seconds on"
+    DCL "SET LOGINS"
+    BYE
+    PACE "about 6 minutes before the shutdown"
+    PACE "about 6 minutes before the shutdown, 30 seconds on"
+    PACE "about 5 minutes before the shutdown"
+    PACE "about 5 minutes before the shutdown, 30 seconds on"
+    NOTE "F184, no operator, logs in about 4 minutes before the shutdown"
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "F184"
+    WAIT "Password: "
+    TYPE "F184R7KQ2W"
+    WAIT FIRST TIMEOUT 30
+        WHEN "<NUL>$ "
+            NOTE "F184 logged in"
+            BYE
+        WHEN TIMEOUT
+            NOTE "no DCL prompt for F184 in 30 seconds"
+    END WAIT
+    SYNC QUIET 5
+    NOTE "H184, an operator, logs in"
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "H184"
+    WAIT "Password: "
+    TYPE "H184M2RW8T"
+    WAIT FIRST TIMEOUT 60
+        WHEN "<NUL>$ "
+        WHEN TIMEOUT
+            INTERACT "H184 can't log in. Log in as SYSTEM, type @SYS$SYSDEVICE:[F184]FIT184 CANCEL, log out, and press Ctrl+\ (or let the VAX go down, and restart simh)"
+            H_LOGIN
+    END WAIT
+END PROCEDURE
+
+! H02 with SYSMAN's environment not set: the shutdown is a subprocess of
+! this session, which stays logged in.
+PROCEDURE H02_STAY
+    NOTE "the shutdown is this session's: it stays logged in"
+    PACE "about 7 minutes before the shutdown"
+    PACE "about 7 minutes before the shutdown, 30 seconds on"
+    DCL "SET LOGINS"
+    PACE "about 6 minutes before the shutdown"
+    PACE "about 6 minutes before the shutdown, 30 seconds on"
+    PACE "about 5 minutes before the shutdown"
+    PACE "about 5 minutes before the shutdown, 30 seconds on"
+END PROCEDURE
+
+! A shutdown 8 minutes ahead: SYSMAN's answer, SHUTDOWN$TIME, the
+! process that runs it, every warning with its time, the logins
+! disabled; then cancelled about 4 minutes before it, and watched past
+! its time to see that nothing happens.
+CASE H02 "SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=8, cancelled"
+    H_LOGIN
+    DCL "REPLY/ENABLE"
+    DCL "SET LOGINS"
+    TYPE "WRITE SYS$OUTPUT ""NODE="", F$GETSYI(""NODENAME"")"
+    WAIT MATCH "NODE=([A-Z0-9_$-]+)" INTO node
+    SYNC "<NUL>$ "
+    TYPE "MCR SYSMAN"
+    WAIT "SYSMAN> "
+    TYPE "SET ENVIRONMENT/NODE=<$node>"
+    WAIT FIRST TIMEOUT 60
+        WHEN "assword:"
+            TYPE "H184M2RW8T"
+            WAIT "SYSMAN> " TIMEOUT 60
+            H02_START
+            H02_AWAY
+        WHEN "SYSMAN> "
+            H02_START
+            H02_STAY
+    END WAIT
+    DCL "SHOW TIME"
+    DCL "SET LOGINS"
+    DCL "SHOW LOGICAL/FULL SHUTDOWN$TIME"
+    FIT LIST
+    FIT CANCEL
+    FIT LIST
+    REPEAT 10
+        PACE "the shutdown cancelled: watching past its time"
+    END REPEAT
+    DCL "SHOW TIME"
+    DCL "SET LOGINS"
+    DCL "SHOW USERS"
+    BYE
+END CASE
+
+! A shutdown 2 minutes ahead, run to its end with H184 logged in:
+! the last warnings, the queues stopped, the console's last lines. What
+! CLEANUP does comes first, since the run ends here; then simh's sim>
+! prompt, and EXIT.
+CASE H03 "SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=2, to its end"
+    H_LOGIN
+    UNMAKE
+    DCL "SHOW TIME"
+    TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=2/REASON=""PROBE 184 H03"""
+    WAIT "SHUTDOWN COMPLETE" TIMEOUT 900
+    WAIT FIRST TIMEOUT 120
+        WHEN "sim> "
+            SYNC QUIET 3
+            TYPE "EXIT"
+            WAIT END TIMEOUT 30
+        WHEN TIMEOUT
+            INTERACT "VMS has shut down: stop simh's VAX with Ctrl+E, and type EXIT at sim>"
+    END WAIT
+END CASE

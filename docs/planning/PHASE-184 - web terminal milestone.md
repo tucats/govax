@@ -174,27 +174,42 @@ Phases 179 and 183.
 ### S.5 The probe (subtask 2)
 
 `testdata/fit184`, run by `govax probe` at the author's simh VAX, as
-web180 was: every case at OPA0:, a scratch account F184 made in setup
-and removed by CLEANUP.
+web180 was: every case at OPA0:. Two scratch accounts are made in S00:
+F184, an ordinary user whose failures are counted, and H184, with every
+privilege, which does the system manager's part, so that SYSTEM logs in
+only in S00 and CLEANUP. A helper procedure, `FIT184.COM`, typed in by
+S00, clears F184's break-in records between cases (so that it never
+passes LGI_BRK_LIM), lists the processes, and cancels a shutdown in
+progress. The README has the details.
 
 | Case | What it asks |
 | ---- | ------------ |
-| S00 | SYSGEN's LGI parameters; SHOW INTRUSION on an empty database (and DELETE/INTRUSION_RECORD of every record first, so it is empty); the account F184 made (no privileges) |
-| F01 | Two wrong passwords for F184, then the right one: the banner's failure line; F$GETJPI's LOGIN_FAILURES; AUTHORIZE SHOW F184's `Login Fails:` from SYSTEM before and after |
+| S00 | SYSGEN's LGI parameters; SET LOGINS; SHOW INTRUSION before the cases; SHOW SYSTEM; the accounts and the helper made |
+| F01 | Two wrong passwords for F184, then the right one: the banner's failure line; F$GETJPI's LOGIN_FAILURES; AUTHORIZE's `Login Fails:` before and after |
 | F02 | One wrong password, then a batch job as F184 (SUBMIT/USER), then a login: does the batch job's login reset the count? |
 | F03 | F184 set DISUSER, a login with the right password, DISUSER cleared, a login: is the refusal a failure in the record? |
-| F04 | F184 set DISREPORT, two failures, a login: no last-login and failure lines? |
-| F05 | Ten failures, a login: the line at two digits (F184 becomes an intruder past LGI_BRK_LIM: the cases' order deletes its record between) |
-| I01 | SHOW INTRUSION, /TYPE=SUSPECT, /TYPE=INTRUDER, /TYPE=ALL, /OUTPUT (the file typed), /NODE, /OLD after F01 to F05 |
+| F04 | F184 set DISREPORT, two failures, a login: no last-login and failure lines? Is the count reset? |
+| F05 | Ten failures (five, the record deleted, five), a login: the line at two digits |
+| I01 | SHOW INTRUSION, /TYPE=SUSPECT, /TYPE=INTRUDER, /TYPE=ALL, /NODE, /OLD, /OUTPUT, with a TERM_USER suspect and a TERMINAL intruder |
 | I02 | SHOW INTRUSION and DELETE/INTRUSION_RECORD as F184 (no SECURITY, no CMKRNL) |
-| I03 | DELETE/INTRUSION_RECORD of a source that has no record, of `_OPA0:F184`, of `_OPA0:`; SHOW INTRUSION after each |
-| H01 | SYSMAN SHUTDOWN NODE as F184 (no privileges); `/MINUTES_TO_SHUTDOWN=2` with SHUTDOWN$MINIMUM_MINUTES defined as 5 |
-| H02 | SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=8/REASON="PROBE 184"/REBOOT_TIME="later": SYSMAN's answer; SHOW LOGICAL SHUTDOWN$TIME; SHOW SYSTEM; every broadcast to the console with its time, for 7 minutes; at 5 minutes left, a logout and a login as F184 (refused?), then SYSTEM's login; the shutdown's process stopped and the logins restored (SET LOGINS/INTERACTIVE); SHOW LOGICAL SHUTDOWN$TIME after |
-| H03 | *(Optional, the author's choice: it shuts the VAX down.)* SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0 as the last case: the console's lines to the end |
+| I03 | DELETE/INTRUSION_RECORD of a source that has no record, of `_OPA0:F184`, `OPA0:`, `_OPA0:`; SHOW INTRUSION after each and on an empty database |
+| H01 | SYSMAN SHUTDOWN NODE with only OPER; and with SHUTDOWN$MINIMUM_MINUTES 15 and `/MINUTES_TO_SHUTDOWN=10`: refused? (cancelled at once if not) |
+| H02 | SYSMAN SET ENVIRONMENT to the local node (so that SMISERVER runs the shutdown), SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=8/REASON="PROBE 184"/REBOOT_TIME="later": SYSMAN's answer; SHUTDOWN$TIME; the processes; the warnings in 30-second steps; H184 logs out, F184 (no OPER) tries to log in about 4 minutes before the shutdown, H184 logs in again; the shutdown cancelled and watched past its time. If SET ENVIRONMENT asks no password (it fails), the shutdown is the session's subprocess, and the session stays logged in |
+| H03 | SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=2 run to its end with H184 logged in, after the cleanup; then EXIT at simh's `sim>`: the run ends there |
 
-H02 takes about 9 minutes. Its cancelling is the risky part: if
+A 0-minute shutdown is recorded already: the simh connection's
+DISCONNECT ends every run with one, and web180's capture ends with its
+warning, `SIMVAX will shut down in 0 minutes; back up later.  Please
+log off node SIMVAX.`, the reason on the next line, the shutdown run by
+the session's subprocess `SYSTEM_1`, and the console's `SYSTEM SHUTDOWN
+COMPLETE - use console to halt system`.
+
+H02 takes about 10 minutes. Its cancelling is the risky part: if
 stopping the shutdown's process doesn't stop it, the VAX shuts down,
-and its RECOVER can't bring the console back; the author restarts simh.
+and the author restarts simh (the README's cleanup by hand). H03 ends
+the run, so neither CLEANUP nor the connection's DISCONNECT runs after
+it, and it does CLEANUP's work first. The author agreed to both
+(2026-12-14).
 
 ### S.6 Decisions (proposed, for the probe to settle)
 
@@ -245,8 +260,8 @@ and its RECOVER can't bring the console back; the author restarts simh.
 *Fit and finish for remote logins* (added by the author, 2026-12-14):
 
 2. **The probe** (`testdata/fit184`, S.5): its script, README, and
-   probe file; run by the author at the simh VAX; its record read
-   into S.6's decisions, which become firm.
+   probe file (written 2026-12-14); run by the author at the simh VAX;
+   its record read into S.6's decisions, which become firm.
 3. **Login failures** (Decision 1): uaf's `LoginFailures`; the
    listeners' failures counted in the record; the banner's line,
    DISREPORT; AUTHORIZE SHOW's `Login Fails:`; `JPI$_LOGIN_FAILURES`
@@ -307,10 +322,10 @@ and its RECOVER can't bring the console back; the author restarts simh.
 
 ## Where things stand
 
-The survey is done. Next is subtask 2, the probe: its script is to be
-written, then run by the author at the simh VAX. H02 cancels a shutdown
-in progress, and H03 (optional) shuts the VAX down; both need the
-author's agreement.
+The survey is done, and the probe, `testdata/fit184`, is written and
+checked (`govax probe --check testdata/fit184`). Next: the author runs
+it at the simh VAX (about 40 minutes; H02 cancels a real shutdown, H03
+shuts VMS down and ends the run), and its record is read into S.6.
 
 ## Progress log
 
@@ -335,3 +350,15 @@ author's agreement.
   reference ("VMS SYSAdmin II.pdf", 7-125); its warnings' schedule and
   text are the probe's. The original subtasks 2 to 8 are now 6 to 12,
   each widened to take in the new commands.
+- The author agreed to H02 and H03, and asked for the probe script.
+  Subtask 2's script written: `testdata/fit184` (`fit184.script`,
+  `fit184.probe`, `FIT184.COM`, README.md), 12 cases, checked by `govax
+  probe --check`. Changed from the survey's plan: a second scratch
+  account, H184, with every privilege, does the system manager's part,
+  so that the cases never log SYSTEM in or out behind the script
+  engine's back, and so that SYSMAN's SET ENVIRONMENT, which asks the
+  user's password, can be answered by the script (TYPE PASSWORD is a
+  login dialog's alone). H01's refusals are asked far enough ahead
+  (30 and 10 minutes) to be cancelled if VMS takes them. H03 runs a
+  2-minute shutdown to its end rather than a 0-minute one, since every
+  run's DISCONNECT records a 0-minute one already (web180's capture).

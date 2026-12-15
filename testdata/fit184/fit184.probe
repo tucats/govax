@@ -1,0 +1,11 @@
+! fit184.probe: Phase 184's probe (README.md), VMS 7.1's login failures,
+! break-in database, and SYSMAN's SHUTDOWN NODE: what govax's fit and
+! finish for remote logins is held to. It sends and fetches no files;
+! the capture is the record.
+!
+!     govax probe --connection simh testdata/fit184
+PROBE fit184
+    SCRIPT "fit184.script"
+    CAPTURE "vax/fit184.capture"
+    ACCOUNT SYSTEM
+END PROBE
