@@ -13,6 +13,7 @@ import (
 	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/breakin"
 	"github.com/tucats/govax/internal/console"
+	"github.com/tucats/govax/internal/consoledialog"
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/uaf"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -362,51 +363,50 @@ func hostHistoryFor(account, hostAccount string) bool {
 }
 
 // consoleLoginDialog makes the console's login dialog on line
-// (consolelogin.go): the system's announcement and retry limits, each
-// try checked through checker as the console's terminal source, a
+// (internal/consoledialog): the system's announcement and retry limits,
+// each try checked through checker as the console's terminal source, a
 // login posted to the machine, which starts the session on OPA0: with
 // its recall, and the host terminal's end the system's shutdown.
-func consoleLoginDialog(c *console.Console, sys *corevms.System, line *hostKeyLine, checker *breakin.Checker, systemHome, hostAccount string) *consoleDialog {
-	d := newConsoleDialog(line)
-	d.announcement = sys.Announcement
-	d.retryLimit = int(sys.Sysgen.LGIRetryLim)
-	d.retryTimeout = time.Duration(sys.Sysgen.LGIRetryTmo) * time.Second
-	// The console's rules (docs/planning/PHASE-185 - console logins.md,
-	// D.6 and D.7): SYSTEM is never refused under evasion and may log in
-	// though disabled (the Checker's CheckConsole, newChecker's
-	// ConsoleAuthenticate), and an account with no password is asked
-	// for none.
-	d.check = func(username, password string) bool {
-		return checker.CheckConsole(username, consoleSource(sys), password)
-	}
-	d.needsPassword = func(username string) bool {
-		path := sys.AuthorizationFile()
-		if path == "" {
-			return true
-		}
-
-		f, err := uaf.Load(path)
-		if err != nil {
-			return true
-		}
-
-		return corevms.ConsoleNeedsPassword(f, username)
-	}
-	d.login = func(username string) error {
-		return sys.PostConsoleLogin(func() error {
-			env, err := c.LoginAtConsole(line, username, systemHome)
-			if err != nil {
-				return err
+func consoleLoginDialog(c *console.Console, sys *corevms.System, line *hostKeyLine, checker *breakin.Checker, systemHome, hostAccount string) *consoledialog.Dialog {
+	return consoledialog.New(line, consoledialog.Config{
+		Announcement: sys.Announcement,
+		RetryLimit:   int(sys.Sysgen.LGIRetryLim),
+		RetryTimeout: time.Duration(sys.Sysgen.LGIRetryTmo) * time.Second,
+		// The console's rules (docs/planning/PHASE-185 - console
+		// logins.md, D.6 and D.7): SYSTEM is never refused under evasion
+		// and may log in though disabled (the Checker's CheckConsole,
+		// newChecker's ConsoleAuthenticate), and an account with no
+		// password is asked for none.
+		Check: func(username, password string) bool {
+			return checker.CheckConsole(username, consoleSource(sys), password)
+		},
+		NeedsPassword: func(username string) bool {
+			path := sys.AuthorizationFile()
+			if path == "" {
+				return true
 			}
 
-			setConsoleRecall(c, env, username, hostAccount)
+			f, err := uaf.Load(path)
+			if err != nil {
+				return true
+			}
 
-			return nil
-		})
-	}
-	d.shutDown = sys.RequestShutdown
+			return corevms.ConsoleNeedsPassword(f, username)
+		},
+		Login: func(username string) error {
+			return sys.PostConsoleLogin(func() error {
+				env, err := c.LoginAtConsole(line, username, systemHome)
+				if err != nil {
+					return err
+				}
 
-	return d
+				setConsoleRecall(c, env, username, hostAccount)
+
+				return nil
+			})
+		},
+		ShutDown: sys.RequestShutdown,
+	})
 }
 
 // consoleSource is the console as a break-in source's terminal, as VMS
@@ -517,15 +517,15 @@ func runMultiuser(c *console.Console, plan consolePlan, systemHome string) error
 
 	// A console that is a terminal like the others (the key absent or
 	// false; consoleplan.go) has VMS's login dialog between its sessions
-	// (consolelogin.go), which also shows what the console is sent while
-	// no one is logged in there.
-	var dialog *consoleDialog
+	// (internal/consoledialog), which also shows what the console is
+	// sent while no one is logged in there.
+	var dialog *consoledialog.Dialog
 
 	if !plan.classic {
 		sys.ConsoleReturns = true
 		dialog = consoleLoginDialog(c, sys, line, checker, systemHome, plan.account)
 		sys.SetIdleConsole(dialog)
-		line.released = dialog.onRelease
+		line.released = dialog.Released
 	}
 
 	var operator *corevms.Environment
@@ -539,7 +539,7 @@ func runMultiuser(c *console.Console, plan consolePlan, systemHome string) error
 	}
 
 	if dialog != nil {
-		go dialog.run(operator == nil)
+		go dialog.Run(operator == nil)
 	}
 
 	// In Phase 184's console, the operator's process going some other
@@ -576,7 +576,7 @@ func runMultiuser(c *console.Console, plan consolePlan, systemHome string) error
 	// given back as govax found it: the session's, which the shutdown
 	// hung up, or the dialog's, with no one logged in.
 	if dialog != nil {
-		dialog.stop()
+		dialog.Stop()
 
 		if !line.hung.Load() && sys.ConsoleSession() == nil {
 			line.HangUp()

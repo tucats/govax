@@ -35,6 +35,23 @@ type ScriptTerminal struct {
 	mu      sync.Mutex
 	changed chan struct{}
 	ended   atomic.Bool
+
+	// dialog, when set (SetDialog), is a console's login dialog on the
+	// line, asked whether it waits for a key while no session has the
+	// line.
+	dialog atomic.Pointer[func() bool]
+}
+
+// SetDialog makes the line a console's whose sessions come and go
+// (System.ConsoleReturns), with a login dialog between them
+// (internal/consoledialog): WaitingForInput then asks the Terminal of
+// whichever session has the line now (DrivenVirtualLine.Session), and
+// while none has it, reading, the dialog's report that it waits for a
+// key. The dialog's Config.Waiting should poke the line
+// (VirtualLine.Poke), so that a script waiting for input looks again.
+func (s *ScriptTerminal) SetDialog(reading func() bool) {
+	s.dialog.Store(&reading)
+	s.signal()
 }
 
 // NewScriptTerminal returns line as a script's terminal, and sets the
@@ -127,6 +144,17 @@ func (s *ScriptTerminal) Changed() <-chan struct{} {
 // comment).
 func (s *ScriptTerminal) WaitingForInput() bool {
 	t, sys := s.term.Load(), s.sys.Load()
+
+	if reading := s.dialog.Load(); reading != nil {
+		if sys == nil || s.Ended() {
+			return false
+		}
+
+		if t = s.line.Session(); t == nil {
+			return (*reading)() && sys.Idle()
+		}
+	}
+
 	if t == nil || sys == nil || s.Ended() {
 		return false
 	}

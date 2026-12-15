@@ -221,8 +221,14 @@ func (s *System) parseNamed(name, src string, sel termscript.Selection, account 
 // the capture. With hangUp, a session still going when steps return is
 // hung up, ending the console's loop.
 func (s *System) startScript(st *corevms.ScriptTerminal, name string, steps func(*termscript.Session) error, hangUp bool) <-chan *termscript.Result {
+	return s.startScriptWith(st, name, termscript.Options{Name: name}, steps, hangUp)
+}
+
+// startScriptWith is startScript with the Session's options.
+func (s *System) startScriptWith(st *corevms.ScriptTerminal, name string, opts termscript.Options, steps func(*termscript.Session) error, hangUp bool) <-chan *termscript.Result {
 	results := make(chan *termscript.Result, 1)
-	sess := termscript.NewSession(st, termscript.Options{Name: name})
+	opts.Name = name
+	sess := termscript.NewSession(st, opts)
 	deadline := time.Now().Add(s.budget)
 
 	// The budget: a script that stalls hangs the line up when it has

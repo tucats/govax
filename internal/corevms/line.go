@@ -323,6 +323,19 @@ func (l *VirtualLine) SetNotify(notify func()) {
 	l.mu.Unlock()
 }
 
+// Poke calls the notification SetNotify gave, as output would: something
+// the far end watches has changed (a console's dialog begins to wait for
+// a key).
+func (l *VirtualLine) Poke() {
+	l.mu.Lock()
+	notify := l.notify
+	l.mu.Unlock()
+
+	if notify != nil {
+		notify()
+	}
+}
+
 // Size is the width and length NewVirtualLine or Resize gave.
 func (l *VirtualLine) Size() (columns, rows int) {
 	l.mu.Lock()

@@ -36,6 +36,7 @@ import (
 
 	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/bootdata"
+	"github.com/tucats/govax/internal/breakin"
 	"github.com/tucats/govax/internal/console"
 	"github.com/tucats/govax/internal/console/consoletest"
 	"github.com/tucats/govax/internal/corevms"
@@ -97,6 +98,15 @@ type Options struct {
 	// at again (Line.LoginAgain). For a System in system mode.
 	ConsoleReturns bool
 
+	// ConsoleDialog makes the console as a multiuser govax's with the
+	// key absent (docs/planning/PHASE-185 - console logins.md): no one
+	// logged in at the start, a terminal like the others
+	// (ConsoleReturns), and VMS's login dialog on its line between
+	// sessions (internal/consoledialog), checked by the System's Checker
+	// under the console's rules. System.Console types at it and runs
+	// scripts there. For a System in system mode.
+	ConsoleDialog bool
+
 	// Budget is the most host time Run takes, for a script that never
 	// ends; 0 for a minute.
 	Budget time.Duration
@@ -151,6 +161,12 @@ type System struct {
 	// consoleLine is the console's driven virtual line
 	// (Options.DrivenConsole), nil for none.
 	consoleLine *corevms.DrivenVirtualLine
+
+	// console is the console with its login dialog (Options.ConsoleDialog),
+	// nil for none; checker is the System's break-in Checker (Checker),
+	// made when first asked for.
+	console *Console
+	checker *breakin.Checker
 
 	// class is the logins' class: remote, as a virtual line's is, unless
 	// Options.Local.
@@ -271,7 +287,7 @@ func New(t testing.TB, opts Options) *System {
 
 	c.RTL.System.SetTerminalUnits(limit)
 	c.RTL.System.SetWebUnits(opts.WebUnits)
-	c.RTL.System.ConsoleReturns = opts.ConsoleReturns
+	c.RTL.System.ConsoleReturns = opts.ConsoleReturns || opts.ConsoleDialog
 
 	budget := opts.Budget
 	if budget == 0 {
@@ -289,6 +305,14 @@ func New(t testing.TB, opts Options) *System {
 		if err := c.BecomeJobController(); err != nil {
 			t.Fatal(err)
 		}
+	}
+
+	if opts.ConsoleDialog {
+		if !sys.system {
+			t.Fatal("multitest: Options.ConsoleDialog is a system mode's (Options.System)")
+		}
+
+		sys.startConsoleDialog()
 	}
 
 	return sys
@@ -850,7 +874,9 @@ func (s *System) RunUntil(done func() bool) error {
 // has stopped (dclshell's ShutDown): the other sessions told and
 // deleted, the batch jobs ended, every other process deleted, and the
 // console session, op's (nil for none), deleted last. The System must be
-// in system mode.
+// in system mode. With the console's dialog (Options.ConsoleDialog), the
+// console session is whoever is logged in there now, as cmd/govax takes
+// it.
 func (s *System) ShutDown(op *Line) error {
 	if !s.system {
 		return fmt.Errorf("multitest: a shutdown is a system mode's (Options.System)")
@@ -859,6 +885,10 @@ func (s *System) ShutDown(op *Line) error {
 	var operator *corevms.Environment
 	if op != nil {
 		operator = op.Env
+	}
+
+	if s.console != nil {
+		operator = s.C.RTL.System.ConsoleSession()
 	}
 
 	return s.C.ShutDown(operator)

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/tucats/govax/internal/consoledialog"
 	"github.com/tucats/govax/internal/corevms"
 )
 
@@ -33,14 +34,15 @@ func (b *syncBuffer) String() string {
 	return b.buf.String()
 }
 
-// dialogRig is the console's dialog on a host key line whose keys come
-// from a pipe, with a made-up check, login, and session.
+// dialogRig is the console's dialog (internal/consoledialog) on a host
+// key line whose keys come from a pipe, with a made-up check, login, and
+// session: the host line's side of the dialog (Detach, Unread, Release).
 type dialogRig struct {
 	t      *testing.T
 	keys   *io.PipeWriter
 	out    *syncBuffer
 	line   *hostKeyLine
-	dialog *consoleDialog
+	dialog *consoledialog.Dialog
 
 	mu       sync.Mutex
 	logins   []string
@@ -58,41 +60,43 @@ func newDialogRig(t *testing.T) *dialogRig {
 	r := &dialogRig{t: t, keys: pw, out: &syncBuffer{}}
 	r.line = newHostKeyLine(pr, r.out, -1)
 
-	d := newConsoleDialog(r.line)
-	d.announcement = func() string { return "WELCOME" }
-	d.retryLimit = 3
-	d.retryTimeout = 20 * time.Second
-	d.check = func(username, password string) bool {
-		return username == "ALICE" && password == "SECRET" || username == "BOB" || username == "CAROL" && password == "C"
-	}
-	d.needsPassword = func(username string) bool { return username != "BOB" }
-	d.login = func(username string) error {
-		r.mu.Lock()
-		r.logins = append(r.logins, username)
-		r.mu.Unlock()
-
-		if username == "CAROL" {
-			return &corevms.LoginRefusal{Text: "Logins are currently disabled; try again later"}
-		}
-
-		// The session takes the line's keys, as a Terminal's driver does.
-		r.line.SetKeys(func(p []byte) {
+	d := consoledialog.New(r.line, consoledialog.Config{
+		Announcement: func() string { return "WELCOME" },
+		RetryLimit:   3,
+		RetryTimeout: 20 * time.Second,
+		Check: func(username, password string) bool {
+			return username == "ALICE" && password == "SECRET" || username == "BOB" || username == "CAROL" && password == "C"
+		},
+		NeedsPassword: func(username string) bool { return username != "BOB" },
+		Login: func(username string) error {
 			r.mu.Lock()
-			r.session.Write(p)
+			r.logins = append(r.logins, username)
 			r.mu.Unlock()
-		}, nil)
 
-		return nil
-	}
-	d.shutDown = func() { r.shutdown.Store(true) }
-	r.line.released = d.onRelease
+			if username == "CAROL" {
+				return &corevms.LoginRefusal{Text: "Logins are currently disabled; try again later"}
+			}
+
+			// The session takes the line's keys, as a Terminal's driver
+			// does.
+			r.line.SetKeys(func(p []byte) {
+				r.mu.Lock()
+				r.session.Write(p)
+				r.mu.Unlock()
+			}, nil)
+
+			return nil
+		},
+		ShutDown: func() { r.shutdown.Store(true) },
+	})
+	r.line.released = d.Released
 	r.dialog = d
 
-	go d.run(true)
+	go d.Run(true)
 
 	t.Cleanup(func() {
 		_ = pw.Close()
-		d.stop()
+		d.Stop()
 	})
 
 	return r

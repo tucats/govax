@@ -550,7 +550,7 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
    then let in at OPA0:, `nohup`-style starts (standard input not a
    terminal; a background process group), and SHUTDOWN NODE with the
    console idle. The console tests follow the parallel rules
-   (`t.Parallel()` or `testproc.Isolate`).
+   (`t.Parallel()` or `testproc.Isolate`). (done 2026-12-15)
 10. **The oracle**: multitest's `TestOPA185Oracle` replays opa185's
     cases at govax, and its list of differing cases is checked for
     stale entries.
@@ -604,8 +604,10 @@ without `--user`, and its console waits for a Return. Subtask 6, the
 console's rules, done the same day: SYSTEM logs in at the console
 though disabled or under evasion, an open account is asked no
 password. Subtask 7, the operator's commands and histories, done the
-same day, and subtask 8, the interactive limit at the console. Subtask
-9, the tests' sweep, is next.
+same day, and subtask 8, the interactive limit at the console, and
+subtask 9, the tests' sweep, which moved the dialog to
+`internal/consoledialog` so that multitest runs it. Subtask 10, the
+oracle, is next.
 
 ## Progress log
 
@@ -900,3 +902,40 @@ same day, and subtask 8, the interactive limit at the console. Subtask
     terminal shows.
   - Test: multitest's `TestConsoleReturnsLoginsOff` (ALICE refused at
     0, SYSTEM with OPER let in).
+- Subtask 9 done, the tests' sweep:
+  - The dialog moved from cmd/govax to `internal/consoledialog`, so that
+    multitest runs the one cmd/govax runs: `Dialog` (`New`, `Run`,
+    `Stop`, `Released`, `Write`, `Reading`) over a `Line` (`SetKeys`,
+    `Detach`, `Unread`, `Write`), with its `Config` (the checks, the
+    login, the shutdown, and `Waiting`, told when it begins to wait
+    for a key). cmd/govax's `hostKeyLine` is a `Line`; its tests
+    (`consolelogin_test.go`) stay there, for the line's side.
+    `RefusalText` also takes a `LoginError` as its terminal shows it.
+  - corevms: `DrivenVirtualLine` is a `Line` too (`Detach`, `Unread`),
+    tells its `SetOnRelease` function each release, and holds the
+    Terminal of the session on it (`HoldTerminal`, `Session`), nil
+    once given back. `VirtualLine.Poke` calls the line's notification.
+    `ScriptTerminal.SetDialog`: at a console with a dialog, WAIT INPUT
+    asks the Terminal of whoever is logged in now, and between
+    sessions the dialog (`Reading`).
+  - multitest: `Options.ConsoleDialog` (no one logged in at the start,
+    the dialog on a driven line, as cmd/govax runs it), `System.Console`
+    (`Type`, `Output`, `Text`, `Reading`, `RunUntil`, `Drive`,
+    `RunScript` with a script's passwords), and `System.Checker`, the
+    one break-in Checker that StartWeb and the dialog share (both rule
+    sets, as `newChecker`). `ShutDown` takes whoever is at the console
+    now. The plan's names (`ConsoleLine`, `LoginConsoleDialog`) were
+    taken or not needed: `Console` is the console with its dialog, and
+    `LoginConsole` stays for `--user`'s path.
+  - Tests (`consoledialog_test.go`): logins in turn as SYSTEM (open, no
+    `Password:`) and ALICE with LOGOUTs between, nothing written while
+    the console waits, the dialog after LOGOUT starting BEL LF (L01); a
+    STOP from another session writing nothing at OPA0: and the next
+    dialog starting BEL CR LF (K01); SYSTEM made an intruder from a
+    network address and disabled, refused there and let in at the
+    console with the warning; SHUTDOWN NODE with no one at the console,
+    OPCOM's messages and the last line at the idle console; and a
+    terminal script logging in, typing, and logging out there as two
+    accounts. consoledialog's `TestReading`. The `nohup`-style starts
+    are subtask 2's `notterminal_e2e_test.go`, and cmd/govax's pty
+    tests already give `--user` or the key (subtask 5).

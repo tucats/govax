@@ -145,28 +145,29 @@ func (l *hostKeyLine) SetKeys(keys func([]byte), hangUp func()) {
 // D.3): the session's driver takes no more keys, which the line holds,
 // its type-ahead goes before them, and the console's dialog is told.
 func (l *hostKeyLine) Release(finish func() (typeAhead []byte, column int)) {
-	l.detach()
+	l.Detach()
 
 	typeAhead, column := finish()
-	l.unread(typeAhead)
+	l.Unread(typeAhead)
 
 	if l.released != nil {
 		l.released(column)
 	}
 }
 
-// detach takes the line's keys and hang-up away from whoever had them:
+// Detach takes the line's keys and hang-up away from whoever had them:
 // keys are held until the next SetKeys, and an end of the input is kept
-// for it.
-func (l *hostKeyLine) detach() {
+// for it (consoledialog.Line).
+func (l *hostKeyLine) Detach() {
 	l.mu.Lock()
 	l.keys, l.hangUp = nil, nil
 	l.mu.Unlock()
 }
 
-// unread puts keys back on the line, before any it holds, for the next
-// SetKeys; while something has the keys, they go to it at once.
-func (l *hostKeyLine) unread(keys []byte) {
+// Unread puts keys back on the line, before any it holds, for the next
+// SetKeys; while something has the keys, they go to it at once
+// (consoledialog.Line).
+func (l *hostKeyLine) Unread(keys []byte) {
 	if len(keys) == 0 {
 		return
 	}

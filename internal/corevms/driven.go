@@ -4,6 +4,7 @@ import (
 	"io"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/tucats/govax/internal/ttline"
@@ -1055,8 +1056,14 @@ type DrivenVirtualLine struct {
 	held   []byte
 
 	// released counts the Releases, and column is where the last left
-	// the cursor (ReturnableLine).
+	// the cursor (ReturnableLine); onRelease, when not nil, is told each
+	// (SetOnRelease).
 	released, column int
+	onRelease        func(column int)
+
+	// session is the Terminal the line's session is on (HoldTerminal),
+	// nil once it has given the line back.
+	session atomic.Pointer[Terminal]
 
 	// settle waits for the Terminal's output queue to drain (setSettle).
 	settle func()
@@ -1148,12 +1155,66 @@ func (l *DrivenVirtualLine) Release(finish func() ([]byte, int)) {
 
 	typeAhead, column := finish()
 
+	l.session.Store(nil)
+
 	l.kmu.Lock()
 	l.held = append(slices.Clone(typeAhead), l.held...)
 	l.released++
 	l.column = column
+	onRelease := l.onRelease
+	l.kmu.Unlock()
+
+	if onRelease != nil {
+		onRelease(column)
+	}
+}
+
+// SetOnRelease gives the function told the cursor's column at each
+// Release: a console's login dialog (internal/consoledialog), which
+// takes the line back.
+func (l *DrivenVirtualLine) SetOnRelease(onRelease func(column int)) {
+	l.kmu.Lock()
+	l.onRelease = onRelease
 	l.kmu.Unlock()
 }
+
+// Detach takes the line's keys and hang-up away from its Terminal (or
+// dialog): keys fed from now on are held for the next SetKeys.
+func (l *DrivenVirtualLine) Detach() {
+	l.kmu.Lock()
+	l.keys, l.hangUp = nil, nil
+	l.kmu.Unlock()
+}
+
+// Unread puts keys back on the line, before those it holds; while
+// something has the keys, they go to it at once.
+func (l *DrivenVirtualLine) Unread(keys []byte) {
+	if len(keys) == 0 {
+		return
+	}
+
+	l.kmu.Lock()
+
+	push := l.keys
+	if push == nil {
+		l.held = append(slices.Clone(keys), l.held...)
+	}
+
+	l.kmu.Unlock()
+
+	if push != nil {
+		push(keys)
+	}
+}
+
+// HoldTerminal is told the Terminal a session is made on (TerminalHolder):
+// the line's, until it is given back.
+func (l *DrivenVirtualLine) HoldTerminal(t *Terminal) { l.session.Store(t) }
+
+// Session is the Terminal the line's session is on, or nil when none is:
+// before a login on a console's line, and once its session has given it
+// back.
+func (l *DrivenVirtualLine) Session() *Terminal { return l.session.Load() }
 
 // Released is how many times the line has been given back (Release), and
 // the column where the last left the cursor, once the Terminal's output

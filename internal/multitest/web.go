@@ -3,7 +3,6 @@ package multitest
 import (
 	"fmt"
 	"net"
-	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -100,39 +99,7 @@ func (s *System) StartWeb() *Web {
 
 	sys := s.C.RTL.System
 
-	// The Checker runs on the server's goroutines, so it reads the file
-	// from the host, as cmd/govax's does, never the machine's copy.
-	path := sys.AuthorizationFile()
-	if path == "" {
-		f, err := sys.Authorization()
-		if err != nil {
-			s.t.Fatal(err)
-		}
-
-		path = filepath.Join(s.t.TempDir(), "SYSUAF.JSON")
-		if err := f.Save(path); err != nil {
-			s.t.Fatal(err)
-		}
-
-		sys.SetAuthorizationFile(path)
-	}
-
-	sg := sys.Sysgen
-
-	checker, err := breakin.New(breakin.Config{
-		Delay:        time.Millisecond,
-		Authenticate: authenticate(path),
-		Rules: breakin.Rules{
-			Limit:  int(sg.LGIBrkLim),
-			Window: time.Duration(sg.LGIBrkTmo) * time.Second,
-			Hide:   time.Duration(sg.LGIHidTim) * time.Second,
-		},
-	})
-	if err != nil {
-		s.t.Fatal(err)
-	}
-
-	sys.SetIntrusionDatabase(checker)
+	checker := s.Checker()
 
 	w := &Web{sys: s, held: map[*webline.Line]*heldLine{}}
 
@@ -189,16 +156,16 @@ func (w *Web) Checker() *breakin.Checker { return w.checker }
 func (w *Web) Close() { _ = w.srv.Close() }
 
 // authenticate checks a login against the authorization file at path,
-// read at each try, and counts a failure in the account, as cmd/govax's
-// listeners do.
-func authenticate(path string) func(username, password string) breakin.Result {
+// read at each try, under rules (a remote login's or the console's), and
+// counts a failure in the account, as cmd/govax's listeners do.
+func authenticate(path string, rules func(f *uaf.File, username, password string, now time.Time) corevms.RemoteCheck) func(username, password string) breakin.Result {
 	return func(username, password string) breakin.Result {
 		f, err := uaf.Load(path)
 		if err != nil {
 			return breakin.Refused
 		}
 
-		check := corevms.CheckRemoteLogin(f, username, password, time.Now())
+		check := rules(f, username, password, time.Now())
 		if check.Failed() {
 			_ = uaf.Update(path, func(f *uaf.File) error {
 				f.NoteLoginFailure(username)
