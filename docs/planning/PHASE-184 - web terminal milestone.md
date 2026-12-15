@@ -509,6 +509,10 @@ follow-ups:
   the machine in the image, both keys sent). It passes alone (the
   package in 71 s, the test ×3). Its second Ctrl/Y should wait for
   DCL's prompt, not a timer. Not this program's, nor caused by it.
+  *(Resolved 2026-12-15, after the close-out: the test's input, a
+  `cueReader`, types the first Ctrl/Y until DCL reads its Ctrl/Y level
+  and the second from CONTINUE's line until DCL reads again, a key and
+  a read never interleaving; 8 copies × 25 runs at once pass.)*
 - **multitest's host directory**: a script run at a whole system whose
   device name is lost (as Safari's dropped `$` did) writes its files in
   the package's directory, the tests' working directory; 100 were left
@@ -908,3 +912,9 @@ follow-ups:
   The full suite: 117 packages pass; console's
   TestControlY_levelZero/CONTINUE hung under the load, a timing race
   in the test (the follow-ups), and the package passes alone.
+- After the close-out, at the author's request: the race in console's
+  TestControlY_levelZero/CONTINUE fixed (the follow-ups). A Ctrl/Y
+  typed while DCL reads its Ctrl/Y level is that read's, dropped when
+  the handler returns, so the second key can't be typed as DCL takes
+  CONTINUE's line (tried first: the image ran on); it is typed every
+  10 ms from then until DCL's next read, under the reader's lock.

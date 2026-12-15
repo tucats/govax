@@ -2,7 +2,9 @@ package console_test
 
 import (
 	"bytes"
+	"io"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -91,15 +93,26 @@ func TestControlY_levelZero(t *testing.T) {
 		// The image goes on after CONTINUE: a second Ctrl/Y finds it
 		// still running, and STOP ends it.
 		out.Reset()
-		c.In = strings.NewReader("CONTINUE\nSTOP\n")
 
 		engine := c.Engine
+		ctrlY := func() { engine.AttentionKey(cpu.AttentionCtrlY) }
+		in := &cueReader{text: "CONTINUE\nSTOP\n"}
+
+		stop := make(chan struct{})
+		defer close(stop)
+
+		// The first Ctrl/Y is typed until DCL reads its Ctrl/Y level; the
+		// second, from when DCL has taken CONTINUE's line until it reads
+		// the level again. A key typed while DCL reads the level is the
+		// read's, and dropped, and two keys on a timer could both come
+		// before DCL took the first, under a loaded host, and count as
+		// one, leaving the image running for ever.
+		in.cue("CONTINUE\n", func(reads int) { go in.typeUntilRead(reads, ctrlY, stop) })
+		c.In = in
 
 		go func() {
 			time.Sleep(20 * time.Millisecond)
-			engine.AttentionKey(cpu.AttentionCtrlY)
-			time.Sleep(50 * time.Millisecond)
-			engine.AttentionKey(cpu.AttentionCtrlY)
+			in.typeUntilRead(0, ctrlY, stop)
 		}()
 
 		_ = d.Dispatch(`RUN "` + forever + `"`)
@@ -149,4 +162,75 @@ func TestControlY_levelZero(t *testing.T) {
 				got, c.InDebugger(), c.ImageActive(), c.Status(), c.Running(), ssControlY)
 		}
 	})
+}
+
+// cueReader is a terminal's input for a test that must type a key at a
+// known point: DCL reads it a byte at a time, and when a cued line's last
+// byte is read, the cue runs, on DCL's goroutine, before DCL acts on the
+// line.
+type cueReader struct {
+	mu    sync.Mutex
+	text  string
+	pos   int
+	reads int // the reads DCL has made
+	cues  map[int]func(reads int)
+}
+
+// cue runs fn, given the reads made so far, when line, which must be in
+// the text, has been read.
+func (r *cueReader) cue(line string, fn func(reads int)) {
+	if r.cues == nil {
+		r.cues = map[int]func(int){}
+	}
+
+	r.cues[strings.Index(r.text, line)+len(line)] = fn
+}
+
+// typeUntilRead types a key (typed) every 10 ms while DCL has made no
+// read since its reads-th, and returns once it has made one, or stop is
+// closed. A key and a read can't interleave: none is typed once the next
+// read has begun.
+func (r *cueReader) typeUntilRead(reads int, typed func(), stop <-chan struct{}) {
+	for {
+		r.mu.Lock()
+		waiting := r.reads == reads
+
+		if waiting {
+			typed()
+		}
+
+		r.mu.Unlock()
+
+		if !waiting {
+			return
+		}
+
+		select {
+		case <-stop:
+			return
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+}
+
+func (r *cueReader) Read(p []byte) (int, error) {
+	r.mu.Lock()
+	r.reads++
+
+	if r.pos >= len(r.text) || len(p) == 0 {
+		r.mu.Unlock()
+
+		return 0, io.EOF
+	}
+
+	n := copy(p[:1], r.text[r.pos:])
+	r.pos += n
+	fn, reads := r.cues[r.pos], r.reads
+	r.mu.Unlock()
+
+	if fn != nil {
+		fn(reads)
+	}
+
+	return n, nil
 }
