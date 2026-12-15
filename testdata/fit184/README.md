@@ -260,10 +260,38 @@ logged H184 out while the shutdown went on).
   happened at 21:56. SHUTDOWN$TIME stayed defined until CANCEL
   deassigned it (`/SYSTEM/EXECUTIVE_MODE`).
 
-**The third run**: not yet run. Its H02 stays logged in with the
-shutdown: the warnings' schedule from 12 minutes, when `Please log off`
-joins the line, the interactive limit at 6 minutes, and whether
-stopping the subprocess cancels the shutdown.
+**The third run**, 2026-12-14 (`vax/fit184c.capture`, S00 and H02):
+SYS$BATCH stopped and empty (the first run's entry 1 gone). H02's
+session stayed with its shutdown, `MCR SYSMAN SHUTDOWN
+NODE/MINUTES=12/REASON="PROBE 184"/REBOOT_TIME="at noon"`, requested at
+22:17:36:
+
+- **The warnings** came at 22:17:36 (12 minutes) and 22:23:36 (6
+  minutes), nothing between them; the shutdown was cancelled at about
+  4.8 minutes, so what follows 6 is unseen. With H03's 2, 1, and 0
+  (a 2-minute shutdown), the schedule fits halving the time left,
+  a minute at the least (12, 6, 3?, ...; 2, 1, 0), unconfirmed
+  between 6 and 0.
+- **`Please log off node SIMVAX.`** joined the line at 6 minutes, when
+  the logins were disabled:
+
+      | <BEL>SHUTDOWN message on SIMVAX from user H184 at SIMVAX Batch   22:23:36<BEL>
+      | SIMVAX will shut down in 6 minutes; back up at noon.  Please log off node SIMVAX
+      | .
+      | PROBE 184<BEL><BEL>
+
+  (one line, wrapped by the terminal at 80 columns).
+- **The interactive limit** was 64 at every SET LOGINS until the 6-minute
+  warning, and 0 at the first one after it: `%SET-I-INTSET, login
+  interactive limit = 0, current interactive value = 1`.
+- **SHUTDOWN$TIME** `[exec] = "14-DEC-2026 22:29:36.88"`, the same at
+  12 minutes and at 5.
+- **Stopping the subprocess** (`H184_1`, owner H184) cancelled the
+  shutdown: no warning came after it, and nothing happened at 22:29:36.
+  The limit and SHUTDOWN$TIME were restored by FIT184.COM's CANCEL,
+  not by VMS: as the second run's logout showed, a shutdown ended
+  early leaves SHUTDOWN$TIME defined (and, past 6 minutes, the limit
+  0).
 
 Already recorded, by every probe run through the simh connection, whose
 DISCONNECT shuts VMS down with `MCR SYSMAN SHUTDOWN

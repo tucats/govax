@@ -1,7 +1,6 @@
 # Phase 184 — The web terminal: the milestone and close-out
 
-**Status:** begun 2026-12-14; the survey (subtask 1) done, the probe
-(subtask 2) next.
+**Status:** begun 2026-12-14; subtasks 1 and 2 done, subtask 3 next.
 
 This phase is part of the web terminal program (Phases 179 to 184).
 The program's plan, survey, and decisions are in
@@ -211,7 +210,7 @@ the run, so neither CLEANUP nor the connection's DISCONNECT runs after
 it, and it does CLEANUP's work first. The author agreed to both
 (2026-12-14).
 
-### S.6 Decisions (1 and 2 settled by the probe's runs; 3 waits for its third)
+### S.6 Decisions (settled by the probe's three runs)
 
 1. **The failure count is the record's.** uaf's record gains
    `LoginFailures` (VMS's LOGFAILS), written by the listeners' checks
@@ -285,9 +284,18 @@ it, and it does CLEANUP's work first. The author agreed to both
    environment set to the local node changes nothing (the shutdown is
    still the session's subprocess), and the session's logout ends the
    shutdown, SHUTDOWN$TIME left defined. So govax's shutdown belongs to
-   the session that asked for it, and ends with it (Decision 3 is to
-   say so). The schedule, `Please log off`, and the limit at 6 wait for
-   a third run.
+   the session that asked for it, and ends with it. *The third run:*
+   warnings at 12 and 6 minutes, nothing between (with the 2-minute
+   one's 2, 1, 0: halving the time left, a minute at least; unconfirmed
+   below 6); `Please log off node NODE.` joins the line from 6
+   minutes, when the interactive limit goes to 0; stopping the
+   subprocess cancels the shutdown, leaving SHUTDOWN$TIME and the
+   limit as they are. **Settled for subtask 5:** the countdown is a
+   subprocess of the requesting process, named as VMS's
+   (`USERNAME_n`), so SHOW SYSTEM shows it, and STOP or the session's
+   logout cancels it as on VMS; a nonoperator's refusal while the
+   limit is 0 is govax's existing SET LOGINS rule (the simh VAX's one
+   login couldn't try one).
 
 ## Subtasks (rewritten by the survey)
 
@@ -298,8 +306,9 @@ it, and it does CLEANUP's work first. The author agreed to both
 *Fit and finish for remote logins* (added by the author, 2026-12-14):
 
 2. **The probe** (`testdata/fit184`, S.5): its script, README, and
-   probe file (written 2026-12-14); run by the author at the simh VAX;
-   its record read into S.6's decisions, which become firm.
+   probe file (written 2026-12-14); run by the author at the simh VAX
+   (three runs); its record read into S.6's decisions, which become
+   firm. (done 2026-12-14)
 3. **Login failures** (Decision 1): uaf's `LoginFailures`; the
    listeners' failures counted in the record; the banner's line,
    DISREPORT; AUTHORIZE SHOW's `Login Fails:`; `JPI$_LOGIN_FAILURES`
@@ -360,10 +369,9 @@ it, and it does CLEANUP's work first. The author agreed to both
 
 ## Where things stand
 
-The survey is done. The probe's first two runs (`testdata/fit184`)
-settled Decisions 1 and 2 and part of 3. Next: the author's third run,
-of S00 and H02 (the README's command, about 20 minutes), a shutdown
-the session stays with; then subtask 3.
+Subtasks 1 and 2 are done: the probe (`testdata/fit184`, three runs,
+its README's "What VMS answered") settled S.6's three decisions. Next
+is subtask 3, login failures.
 
 ## Progress log
 
@@ -420,3 +428,7 @@ the session stays with; then subtask 3.
   the session's subprocess, and ended when H184 logged out 34 seconds
   in: only the first warning came. H02 now stays logged in with its
   shutdown, for a third run (S00 and H02).
+- The probe's third run (S00, H02; `vax/fit184c.capture`): the session
+  stayed with its 12-minute shutdown. Warnings at 12 and 6 minutes;
+  `Please log off` from 6, with the interactive limit 0; stopping the
+  subprocess cancelled it. Decision 3 settled; subtask 2 done.
