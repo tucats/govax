@@ -271,11 +271,27 @@ func (sys *System) freeUnit(controller string) (string, bool) {
 // The logins StartInteractive refuses, with System Messages' texts.
 var (
 	errTooManyUsers = loginError("EXQUOTA", "maximum number of users exceeded - try again later")
-	errLoginsOff    = loginError("LOGDISABL", "logins are currently disabled - try again later")
+	errLoginsOff    = loginsOff()
 	errUserJobs     = loginError("USEREXC", "you are at maximum allowed processes for your user name")
 	errAccountJobs  = loginError("ACNTEXC", "you are at maximum allowed processes for your account name")
 	errNoUnit       = errTooManyUsers
 )
+
+// loginsOff is LOGIN-F-LOGDISABL, the interactive limit at 0, with what
+// VMS 7.1 told the terminal: not the message but "Logins are currently
+// disabled; try again later", after which the dialog ended
+// (docs/planning/PHASE-185 - console logins.md, D.15, opa185's I01).
+func loginsOff() *LoginError {
+	e := loginError("LOGDISABL", "logins are currently disabled - try again later")
+	e.Says = "Logins are currently disabled; try again later"
+
+	return e
+}
+
+// CheckLoginLimits is checkLimits for a login at the console's dialog,
+// which is held to the limits as any terminal's is (D.15); the login at
+// boot looks at none.
+func (sys *System) CheckLoginLimits(l *Login) error { return sys.checkLimits(l) }
 
 // checkLimits is StartInteractive's look at the limits, in order
 // (docs/planning/PHASE-144 - interactive processes.md, Decision 6;
@@ -369,11 +385,12 @@ func (sys *System) StartInteractive(line Line, l *Login, class JobClass) (*Envir
 // StartConsoleSession logs l in at the console's device (OPA0:) on line:
 // a multiuser system's operator's session (docs/planning/PHASE-145 - the
 // system loop.md, Decision 4), started at boot once process 1 has become
-// the job controller and given the console terminal up. It is
-// StartInteractive but for three things: the device is the console's,
-// not a unit; the login is local; and no limit is looked at, since the
-// operator logs in first and the interactive limit counts the users
-// besides the console (govax's own). home, when not nil, is the session's
+// the job controller and given the console terminal up, or a login at
+// the console's dialog. It is StartInteractive but for three things: the
+// device is the console's, not a unit; the login is local; and no limit
+// is looked at here, since the operator at boot logs in first (govax's
+// own): a dialog's login asks CheckLoginLimits first (docs/planning/
+// PHASE-185 - console logins.md, D.15). home, when not nil, is the session's
 // home and login procedure in place of the account's: SYSTEM's, which the
 // console chooses as single-user govax's process 1 has it (a home with no
 // device or directory leaves the default directory as it is).

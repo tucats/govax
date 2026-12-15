@@ -62,8 +62,22 @@ func (c *Console) BecomeJobController() error {
 // until the system loop does. A multiuser system's console may log in
 // any number of times (docs/planning/PHASE-185 - console logins.md):
 // on the machine's goroutine, at boot or through
-// corevms.System.PostConsoleLogin.
+// corevms.System.PostConsoleLogin. The login at boot looks at no limit;
+// a login at the console's dialog is LoginAtConsole.
 func (c *Console) StartConsoleSession(line corevms.Line, username, systemHome string) (*corevms.Environment, error) {
+	return c.startConsoleSession(line, username, systemHome, false)
+}
+
+// LoginAtConsole is StartConsoleSession for a login at the console's
+// dialog, which is held to the interactive limit, MAXJOBS, and
+// MAXACCTJOBS as any terminal's is (D.15; opa185's I01): a refusal is a
+// corevms.LoginError, and nothing is started.
+func (c *Console) LoginAtConsole(line corevms.Line, username, systemHome string) (*corevms.Environment, error) {
+	return c.startConsoleSession(line, username, systemHome, true)
+}
+
+// startConsoleSession is StartConsoleSession's and LoginAtConsole's.
+func (c *Console) startConsoleSession(line corevms.Line, username, systemHome string, limits bool) (*corevms.Environment, error) {
 	if c.RTL == nil {
 		return nil, fmt.Errorf("there is no system to log in to")
 	}
@@ -73,6 +87,12 @@ func (c *Console) StartConsoleSession(line corevms.Line, username, systemHome st
 	l, err := sys.BeginConsoleLogin(username, true)
 	if err != nil {
 		return nil, err
+	}
+
+	if limits {
+		if err := sys.CheckLoginLimits(l); err != nil {
+			return nil, err
+		}
 	}
 
 	var home *corevms.InteractiveLogin

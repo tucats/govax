@@ -394,7 +394,7 @@ func consoleLoginDialog(c *console.Console, sys *corevms.System, line *hostKeyLi
 	}
 	d.login = func(username string) error {
 		return sys.PostConsoleLogin(func() error {
-			env, err := c.StartConsoleSession(line, username, systemHome)
+			env, err := c.LoginAtConsole(line, username, systemHome)
 			if err != nil {
 				return err
 			}

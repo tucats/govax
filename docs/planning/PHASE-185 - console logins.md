@@ -539,7 +539,7 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
    2026-12-15)
 8. **The interactive limit at the console** (D.15): the dialog's
    login held to `checkLimits`; `errLoginsOff`'s `Says` for every
-   terminal.
+   terminal. (done 2026-12-15)
 9. **The tests' sweep**: multitest gains a console with no one logged
    in (`ConsoleLine`: keys typed to the dialog, the bytes it wrote)
    and `LoginConsoleDialog`, with `LoginConsole` kept for `--user`'s
@@ -604,7 +604,8 @@ without `--user`, and its console waits for a Return. Subtask 6, the
 console's rules, done the same day: SYSTEM logs in at the console
 though disabled or under evasion, an open account is asked no
 password. Subtask 7, the operator's commands and histories, done the
-same day. Subtask 8, the interactive limit at the console, is next.
+same day, and subtask 8, the interactive limit at the console. Subtask
+9, the tests' sweep, is next.
 
 ## Progress log
 
@@ -886,3 +887,16 @@ same day. Subtask 8, the interactive limit at the console, is next.
   - Tests: multitest's `TestConsoleReturnsOperatorPrivilege` (SYSTEM
     with SYSPRV and without, then ALICE at the console), cmd/govax's
     `TestHostHistoryFor`.
+- Subtask 8 done, the interactive limit at the console (D.15):
+  - console: `LoginAtConsole` is `StartConsoleSession` held to the
+    limits (corevms's `CheckLoginLimits`, `checkLimits`), and the
+    dialog logs in through it; the login at boot looks at none, as
+    before. multitest's `Line.LoginAgain` logs in as the dialog does.
+  - `errLoginsOff` (`loginsOff`) says `Logins are currently disabled;
+    try again later` at every terminal, SSH's and the web's too; its
+    condition stays LOGIN-F-LOGDISABL. The dialog writes it with a CR
+    and ends (`Refuse`, subtask 4).
+  - HELP SET LOGINS and USERS-GUIDE.md's three mentions say what the
+    terminal shows.
+  - Test: multitest's `TestConsoleReturnsLoginsOff` (ALICE refused at
+    0, SYSTEM with OPER let in).

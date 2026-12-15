@@ -662,8 +662,12 @@
      %SET-I-INTSET, login interactive limit = 9, current interactive value = 1
 
    A login at the limit is refused with %LOGIN-F-EXQUOTA.  When the limit
-   is 0, every login is refused with %LOGIN-F-LOGDISABL, except for an
+   is 0, every login is refused, at the console too, except for an
    account that has the OPER privilege among its authorized privileges.
+   The terminal is told:
+
+     Logins are currently disabled; try again later
+
    A login is still refused when every terminal unit is in use.
 
 3 Qualifiers

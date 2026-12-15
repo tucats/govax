@@ -750,8 +750,9 @@ the console:
   %SET-I-INTSET, login interactive limit = 0, current interactive value = 1
   ```
 
-  A user who then tries to log in sees `%LOGIN-F-LOGDISABL, logins are
-  currently disabled - try again later`.
+  A user who then tries to log in sees `Logins are currently disabled;
+  try again later`, as VMS shows it (the condition is
+  `LOGIN-F-LOGDISABL`).
 - `STOP/IDENTIFICATION=00000303` ends a session, using the PID that
   `SHOW USERS/FULL` displays. The user's SSH client is disconnected.
 - After too many failed passwords from one address, govax refuses
@@ -1908,7 +1909,8 @@ refused, with a message and exit status 1:
 
 - when `vax.multiuser.maxusers` users are logged in, or the interactive
   limit that SET LOGINS/INTERACTIVE sets is reached
-  (`%LOGIN-F-EXQUOTA`), or that limit is 0 (`%LOGIN-F-LOGDISABL`); an
+  (`%LOGIN-F-EXQUOTA`), or that limit is 0 (`Logins are currently
+  disabled; try again later`); an
   account with the OPER privilege among its authorized privileges is
   let past the limit;
 - when the account already has as many jobs as its MAXJOBS quota allows
@@ -6803,9 +6805,9 @@ so that each terminal unit and the console can have a session.
 `F$GETSYI("IJOBLIM")` returns the limit.
 
 A login at the limit is refused with `%LOGIN-F-EXQUOTA`. When the
-limit is 0, every login is refused with `%LOGIN-F-LOGDISABL`. An
-account that is authorized the OPER privilege can log in past the
-limit. The users who are logged in already are not affected.
+limit is 0, every login is refused, the console's too, and the terminal
+is told `Logins are currently disabled; try again later`. An account
+that is authorized the OPER privilege can log in past the limit. The users who are logged in already are not affected.
 
 #### SHOW INTRUSION
 

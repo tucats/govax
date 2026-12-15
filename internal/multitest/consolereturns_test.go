@@ -2,6 +2,7 @@ package multitest_test
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -373,6 +374,42 @@ func TestConsoleReturnsOperatorPrivilege(t *testing.T) {
 
 	if got := op.Transcript(); strings.Count(got, refused) != 2 {
 		t.Errorf("ALICE at the console:\n%s", got)
+	}
+
+	if err := s.ShutDown(nil); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestConsoleReturnsLoginsOff: a login at the console's dialog is held
+// to the interactive limit (D.15): at 0, ALICE is refused with what VMS
+// 7.1 told the console (opa185's I01), and SYSTEM, with OPER, logs in.
+func TestConsoleReturnsLoginsOff(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s, op, _ := returningConsole(t, alice)
+
+	op.Type("SET LOGINS/INTERACTIVE=0", "LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, op.Transcript())
+	}
+
+	err := op.LoginAgain("ALICE")
+
+	var le *corevms.LoginError
+	if !errors.As(err, &le) || le.Shown() != "Logins are currently disabled; try again later" {
+		t.Fatalf("ALICE at the console with logins at 0: %v", err)
+	}
+
+	if s.C.RTL.System.ConsoleSession() != nil {
+		t.Fatal("ALICE's refused login left a session at the console")
+	}
+
+	if err := op.LoginAgain("SYSTEM"); err != nil {
+		t.Fatalf("SYSTEM, with OPER, at 0: %v", err)
 	}
 
 	if err := s.ShutDown(nil); err != nil {

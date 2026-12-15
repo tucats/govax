@@ -483,14 +483,15 @@ func (s *System) LoginConsole(username string) (*Line, error) {
 // LoginAgain logs username in at l, a console line whose session has
 // ended and given it back (Options.ConsoleReturns), as the console's
 // login dialog does: a new session on the same line, which keeps what
-// was written to it and gets the keys typed since. Nothing runs until
+// was written to it and gets the keys typed since, held to the limits
+// as the dialog's login is (console.LoginAtConsole). Nothing runs until
 // Run.
 func (l *Line) LoginAgain(username string) error {
 	if n, _ := l.line.Released(); n == 0 {
 		return fmt.Errorf("multitest: %s hasn't been given back", l.term.Device())
 	}
 
-	env, err := l.sys.C.StartConsoleSession(l.line, username, "")
+	env, err := l.sys.C.LoginAtConsole(l.line, username, "")
 	if err != nil {
 		return err
 	}
