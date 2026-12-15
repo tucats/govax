@@ -215,7 +215,7 @@ window's size, as any resize does.
    ways, a resize after it. (done 2026-12-14)
 7. **Paste and copy** (`paste.js`): paste paced, newlines as CR, a key
    ending it; copy as text, each line's trailing blanks dropped. node
-   tests of the pacing; browser tests.
+   tests of the pacing; browser tests. (done 2026-12-14)
 8. **Connection states** and Return: the close codes; the status bar's
    words for each; Return opening a new connection and starting its
    dialog; the modes reset; `Server.Close`'s 1001. Browser tests: LOGOUT
@@ -376,3 +376,25 @@ Begun: the survey is done.
   host told no size, the status bar's note; RIS back to the window's
   size; DECCOLM then a window's resize, the window's size, and the host
   told). Screenshots looked at, both widths.
+- Subtask 7, paste and copy (`static/paste.js`). `Paster` sends a
+  paste's first 128 bytes at once and the rest 128 each 30 ms (about
+  4,000 characters a second, well within the type-ahead buffer while a
+  program is busy); a paste made during another goes after it; a key
+  typed or a keypad key pressed during a paste ends it (`cancel`), and
+  is sent at once. `pasteBytes`: a line's end (LF, CR LF, CR) is CR, Tab
+  stays, and the other control characters, DEL, and C1 are dropped,
+  since text copied from a web page can hide them and a hidden Ctrl/Y
+  or ESC would act on the host as typed (govax's choice, unconfirmed:
+  a VT100 has no paste). The page takes the `paste` event (the
+  clipboard's text, the browser's own insertion cancelled), and the
+  text area's insertions go the same way. Cmd+V (Ctrl+Shift+V off a
+  Mac) gives the terminal the focus first if something else has it, so
+  the paste comes to the terminal after text was selected. Copy is the
+  browser's selection of the screen's rows, tidied by `copyText` (each
+  line's trailing blanks, the screen's empty cells, dropped); the
+  special graphics are copied as the Unicode the screen shows.
+  `jstest/paste.test.js` (the bytes; the pace on a clock of the test's
+  own; a second paste after the first; cancel; a copy's blanks);
+  `TestBrowserPasteCopy` (1,000 bytes taking at least seven waits, the
+  test hook's `pasting`; control characters dropped; Ctrl/C ending a
+  20,000-byte paste; two rows selected and copied as two lines).

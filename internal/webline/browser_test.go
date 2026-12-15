@@ -1200,3 +1200,102 @@ func TestBrowserSize(t *testing.T) {
 
 	browsertest.NoErrors(t, b)
 }
+
+// pagePaste gives the page a paste of text, as the browser's Paste
+// command does: a paste event carrying the clipboard's text.
+func pagePaste(t *testing.T, b browsertest.Browser, text string) {
+	t.Helper()
+
+	js := fmt.Sprintf(`(() => { const dt = new DataTransfer(); dt.setData("text/plain", %q);
+		document.querySelector("#input").dispatchEvent(new ClipboardEvent("paste", {clipboardData: dt, bubbles: true, cancelable: true})); })()`, text)
+
+	if err := b.Evaluate(js, nil); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestBrowserPasteCopy: a paste is typed at a typist's pace, its line
+// ends as CR and its hidden control characters dropped; a key typed
+// during it ends it; a copy of the screen's text drops each line's
+// trailing blanks.
+func TestBrowserPasteCopy(t *testing.T) {
+	t.Parallel()
+
+	b := browsertest.ForTest(t, browsertest.Options{Width: 900, Height: 540})
+	h := newFakeHost(t)
+
+	if err := b.Open(h.url); err != nil {
+		t.Fatal(err)
+	}
+
+	s := h.session(t)
+
+	// 1,000 bytes: eight chunks of 128, so at least seven waits of 30 ms.
+	var text, want strings.Builder
+	for i := 0; text.Len() < 1000; i++ {
+		fmt.Fprintf(&text, "WRITE SYS$OUTPUT %d\n", i)
+		fmt.Fprintf(&want, "WRITE SYS$OUTPUT %d\r", i)
+	}
+
+	start := time.Now()
+
+	pagePaste(t, b, text.String())
+
+	if pageString(t, b, "String(govaxTerminal.pasting())") != "true" {
+		t.Error("a paste of 1,000 bytes was sent at once")
+	}
+
+	eventually(t, func() string { return fmt.Sprintf("%d bytes of the paste", len(s.received())) },
+		func() bool { return s.received() == want.String() })
+
+	if took := time.Since(start); took < 7*30*time.Millisecond {
+		t.Errorf("1,000 bytes pasted in %v", took)
+	}
+
+	// Hidden control characters dropped, Tab kept.
+	pagePaste(t, b, "a\tb\x19c\x1b[2Jd")
+	eventually(t, s.received, func() bool { return strings.HasSuffix(s.received(), "a\tbc[2Jd") })
+
+	// A key typed during a long paste ends it.
+	before := len(s.received())
+
+	pagePaste(t, b, strings.Repeat("y", 20000))
+
+	if err := b.Key("CTRL/C"); err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, func() string { return "Ctrl/C after the paste" }, func() bool { return strings.HasSuffix(s.received(), "\x03") })
+
+	if got := s.received()[before:]; len(got) >= 20000 || strings.Trim(got, "y") != "\x03" {
+		t.Errorf("the paste Ctrl/C ended: %d bytes, %q at its end", len(got), got[max(len(got)-5, 0):])
+	}
+
+	if pageString(t, b, "String(govaxTerminal.pasting())") != "false" {
+		t.Error("the paste goes on after Ctrl/C")
+	}
+
+	// A copy of rows 1 and 2, as the browser's Copy makes it.
+	_, _ = s.line.Write([]byte("\x1b[2J\x1b[H$ dir   \r\n  file.txt\r\n"))
+	eventually(t, func() string { return pageString(t, b, "govaxTerminal.picture()") },
+		func() bool { return strings.Contains(pageString(t, b, "govaxTerminal.picture()"), "|  file.txt") })
+
+	copied := pageString(t, b, `govaxTerminal.drawn().then(() => {
+		const rows = document.querySelectorAll("#screen .row");
+		const range = document.createRange();
+		range.setStart(rows[0], 0);
+		range.setEnd(rows[1], rows[1].childNodes.length);
+		const sel = window.getSelection();
+		sel.removeAllRanges();
+		sel.addRange(range);
+		const dt = new DataTransfer();
+		document.dispatchEvent(new ClipboardEvent("copy", {clipboardData: dt, bubbles: true, cancelable: true}));
+		return dt.getData("text/plain");
+	})`)
+
+	if copied != "$ dir\n  file.txt" {
+		t.Errorf("the copy: %q", copied)
+	}
+
+	browsertest.NoErrors(t, b)
+}

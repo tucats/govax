@@ -11,6 +11,7 @@
 //   settings.js    the settings, kept in the browser
 //   bell.js        the bell
 //   keypad.js      the on-screen keypad and control keys
+//   paste.js       paste, paced as typing; copy, tidied
 //
 // govax's output goes to the core, and the screen is drawn at the next
 // frame; keys go to govax as a VT100 sends them; the screen's size is
@@ -30,6 +31,7 @@ import { SettingsPanel, StatusBar } from "./status.js";
 import { lineHeightFor, loadSettings, saveSettings } from "./settings.js";
 import { Bell } from "./bell.js";
 import { Keypad } from "./keypad.js";
+import { Paster, copyText } from "./paste.js";
 
 /** The smallest screen the page makes, however small the window. */
 const MIN_COLUMNS = 20;
@@ -314,6 +316,8 @@ const panel = new SettingsPanel(
  * @param {{name: string} | {text: string}} k
  */
 function typeKey(k) {
+  // A key typed during a paste ends the paste.
+  paster.cancel();
   if ("text" in k) {
     send(textBytes(k.text));
     return;
@@ -324,6 +328,9 @@ function typeKey(k) {
     send(textBytes(code));
   }
 }
+
+/** Sends pastes, and other text that arrives all at once, at a typist's pace. */
+const paster = new Paster(send);
 
 // The on-screen keypad: its keys sent as the same keys typed would be.
 const keypad = new Keypad(
@@ -375,6 +382,13 @@ document.addEventListener("keydown", (e) => {
     keyInfoElement.textContent = keyDescription(e, k);
   }
   if (k === null) {
+    // The browser's paste (Cmd+V, or Ctrl+Shift+V off a Mac) goes to the
+    // focused element: the terminal takes the focus first, if it hasn't
+    // it (the screen's text was selected, say), so the paste comes to it.
+    const pasteKey = e.code === "KeyV" && (mac ? e.metaKey : e.ctrlKey && e.shiftKey);
+    if (pasteKey && document.activeElement !== inputElement) {
+      focusTerminal();
+    }
     return;
   }
   e.preventDefault();
@@ -389,16 +403,36 @@ document.addEventListener("keydown", (e) => {
 
 /**
  * Sends the text that has arrived in the text area (an input method's
- * composition, a phone's keyboard, a paste), a newline as RETURN's CR,
+ * composition, a phone's keyboard, an insertion), as a paste is sent,
  * and empties it.
  */
 function takeInput() {
   const text = inputElement.value;
   inputElement.value = "";
-  if (text !== "") {
-    send(textBytes(text.replace(/\r\n?|\n/g, "\r")));
-  }
+  paster.paste(text);
 }
+
+// A paste: the clipboard's text, typed at a typist's pace (paste.js), in
+// place of the browser putting it in the text area.
+document.addEventListener("paste", (e) => {
+  if (e.target instanceof Element && e.target.closest("#settings")) {
+    return;
+  }
+  e.preventDefault();
+  paster.paste(e.clipboardData?.getData("text/plain") ?? "");
+  focusTerminal();
+});
+
+// A copy of the screen's text: the browser's selection, each line's
+// trailing blanks (the screen's empty cells) dropped.
+document.addEventListener("copy", (e) => {
+  const selection = window.getSelection();
+  if (selection === null || selection.isCollapsed || !screenElement.contains(selection.anchorNode)) {
+    return;
+  }
+  e.preventDefault();
+  e.clipboardData?.setData("text/plain", copyText(selection.toString()));
+});
 
 inputElement.addEventListener("input", (e) => {
   // While an input method composes, the text isn't settled: it is sent
@@ -531,6 +565,8 @@ Object.defineProperty(window, "govaxTerminal", {
     bell: () => ({ kind: bell.kind, rung: bell.rung }),
     /** the on-screen keypad: whether it shows, and whether it shows EDT's names */
     keypad: () => ({ shown: keypad.isShown(), edt: keypad.showsEDT() }),
+    /** whether a paste is still being sent */
+    pasting: () => paster.busy(),
     /** whether the settings panel is open */
     settingsOpen: () => panel.isOpen(),
     /** the id of the element with the keyboard's focus ("input" is the terminal's) */
