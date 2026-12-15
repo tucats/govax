@@ -285,6 +285,13 @@ this is the map.
   and events, ASTs, conditions and traceback, mailboxes, global and file sections,
   the pager's VMS side (working sets, page file, writer), privileges and protection
   checks, the queue manager, batch jobs, CPU time accounting and the null process.
+  The host's gate is `hostaccess.go`: `HostAllowed` and
+  `HostCommandAllowed`, SYSPRV under `vax.sysprv.host` (always on in a
+  multiuser system), and before it the lock of Phase 186: with
+  `vax.multiuser.host` false (`System.HostLocked`) a remote job's
+  process (`Job.remote`, `RemoteOrigin`: an SSH or web login and what
+  it starts, batch jobs by `jobqueue.Job.Local`) is refused the host
+  whatever its privileges. RMS's host context asks the same gate.
 - `internal/librtl` — LIBRTL's LIB$/STR$/OTS$/CVT$ routines as shims (`Routines`
   table; missing entries signal NOTIMPL). `internal/mthrtl` (MTHRTL), `internal/lbrrtl`
   (LBRSHR), `internal/securertl` (SECURESHR) are built the same way, and so is

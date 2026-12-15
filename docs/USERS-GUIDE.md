@@ -863,8 +863,12 @@ of a multiuser system](#security-of-a-multiuser-system)):
   browser has a password
   that only its user knows. Accounts that you don't use are flagged
   DISUSER (`AUTHORIZE MODIFY name/FLAGS=DISUSER`).
+- **The host.** Leave `vax.multiuser.host` false, its default. Then no
+  one who logs in with SSH or from a browser can reach your host files,
+  even with SYSPRV.
 - **SYSPRV.** An account that holds SYSPRV can read and write your host
-  files, as the host user who runs govax, and can run a host editor.
+  files, as the host user who runs govax, and can run a host editor: at
+  the console always, and remotely when `vax.multiuser.host` is true.
   Grant it only to people whom you trust with your own host account. In
   a multiuser system, host files always require SYSPRV, whatever
   `vax.sysprv.host` is set to.
@@ -2336,6 +2340,36 @@ or a container file requires the `SYSPRV` privilege (see [Who may use
 host files](#who-may-use-host-files)). The configuration key itself is
 not changed.
 
+Users who log in from outside are locked out of the host completely,
+unless you set `vax.multiuser.host` to true. A login with an SSH client
+or from a browser is *remote*, and so is everything it starts: its
+subprocesses, the detached processes it creates with `RUN/DETACHED`,
+and the batch jobs it submits. A remote process can't use a host file,
+run a host program, or name a container file, even with `SYSPRV` or
+every other privilege. A stolen password then gives no way into the
+files of your computer:
+
+```text
+$ SET PROCESS/PRIVILEGES=ALL
+$ TYPE "/Users/me/notes.txt"
+%TYPE-W-OPENIN, error opening "/Users/me/notes.txt" as input
+-RMS-E-PRV, insufficient privilege or file protection violation
+$ MOUNT DUA2: "/Users/me/work.dsk"
+%SYSTEM-F-NOPRIV, insufficient privilege or object protection violation
+```
+
+The refusal is the same whether or not the file exists. `F$SEARCH`
+finds no host files, and `F$FILE_ATTRIBUTES` of one is refused.
+
+The console's sessions are local, and so are STARTUP, your site's
+startup procedure, and what they start, so these keep the host,
+with `SYSPRV`. A batch job submitted from the console is local too. If
+your queue file was written by an older govax, its jobs count as
+remote. To give remote users the host, set `vax.multiuser.host` to
+true. They are then held to `SYSPRV`, as the console is. With `SET
+DEBUG PRIVILEGES` at the console, each refusal is traced as `HOST_FILE
+(needs vax.multiuser.host true)`.
+
 `SPAWN/HOST` (with or without `/NOWAIT`) runs a host program at the
 host's terminal. A user at any other terminal can't see or type to that
 program, so `SPAWN/HOST` is refused at every terminal except the
@@ -2389,12 +2423,19 @@ Before you let other people log in, consider the following:
   server's own page can open a terminal (and the origins that
   `vax.web.origins` names), so a web page elsewhere can't use a user's
   browser to reach it.
-- **SYSPRV is host access.** An account that holds SYSPRV can read and
-  write your host files, as the user govax runs as. Over SSH it can also
-  run a host editor (`EDIT/HOST`; a browser's terminal can't), and an
-  editor can run host commands (in vi, `:!sh` starts
-  a shell). Grant SYSPRV only to people you would trust with your own
-  host account.
+- **The host is closed to remote users.** Users who log in with SSH
+  or from a browser can't use host files, host programs, or container
+  files at all, whatever their privileges, while `vax.multiuser.host`
+  is false, as it is by default (see [Host programs and the host's
+  gate](#host-programs-and-the-hosts-gate)). Leave it that way on a
+  system that people outside can reach.
+- **SYSPRV is host access.** When `vax.multiuser.host` is true, a
+  remote account that holds SYSPRV can read and write your host files,
+  as the user govax runs as. Over SSH it can also run a host editor
+  (`EDIT/HOST`; a browser's terminal can't), and an editor can run host
+  commands (in vi, `:!sh` starts a shell). Set the key, and grant
+  SYSPRV, only for people you would trust with your own host account.
+  At the console SYSPRV is always host access.
 - **Limits.** Set MAXJOBS for each account (see [Accounts for SSH
   users](#accounts-for-ssh-users)), and a CPU time limit
   (`/CPUTIME`) if a user's long programs would slow everyone else.
@@ -2831,6 +2872,7 @@ these keys. Its clock always follows the host's time, regardless of
 | `vax.multiuser.maxusers` | The largest number of users who can be logged in at once, not counting the console: a number from 1 to 176. At startup govax checks that the S0 region can hold a session for each of them and for the console (see [Making room for users](#making-room-for-users)). | 8 |
 | `vax.multiuser.address` | The network address where users connect, when `--multiuser` specifies only a port: an IP address or a host name. | 127.0.0.1 (this computer only) |
 | `vax.multiuser.hostkey` | The host file that holds the SSH host key of the system. | `ssh_host_ed25519_key` in the root directory |
+| `vax.multiuser.host` | Whether users who log in with SSH or from a browser, and the processes and batch jobs they start, can use host files, host programs, and container files: when true, with `SYSPRV`, as at the console. When false, they can't whatever their privileges (see [Host programs and the host's gate](#host-programs-and-the-hosts-gate)). | false |
 | `vax.multiuser.idle` | The number of minutes that a session can be idle before its connection is closed and its processes are deleted. A session is idle while a read waits at its terminal and no key is typed; a running program is never idle. The console is never closed. 0 means no limit. | 0 |
 
 The rules for failed logins are the `vax.sysgen.lgi_*` keys (see
@@ -3120,6 +3162,12 @@ name that `ASM`, `LOAD`, or `HELP` finds there, or a shareable image). The host 
 copy aren't checked either, although using `EDIT` on a host file is.
 `SET DEBUG PRIVILEGES` traces each decision as "host file: open, create,
 or run".
+
+A multiuser system goes further for the users who log in with SSH or
+from a browser: unless `vax.multiuser.host` is true, every use of the
+host listed above is refused to them and to what they start, even with
+`SYSPRV` (see [Host programs and the host's
+gate](#host-programs-and-the-hosts-gate)).
 
 ### Containers
 

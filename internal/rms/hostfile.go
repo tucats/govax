@@ -27,11 +27,16 @@ import (
 // files (internal/hfs): the system's table of host openers, the mount
 // table's, so that a command's read or write of a host file and a
 // program's open of it see each other (docs/planning/PHASE-156 - host file
-// system library.md, D.14), and HostFallback for a bare name. The
-// privilege gate isn't asked again: Locate asked it (HostAccess) when it
-// placed the name on the host, and says so in its own words.
+// system library.md, D.14), HostFallback for a bare name, and the
+// session's gate (MayUseHost). Locate asks the gate when it places a name
+// on the host, and says so in its own words, so for a name it placed the
+// context's question is answered yes; the context asks it too for a
+// command that reaches the host without Locate (a look at whether a host
+// file is there, a host search), so that none of them tells a process the
+// gate refuses anything about the host (docs/planning/PHASE-186 - host
+// lockdown.md, D.4).
 func (s *Session) hostContext() *hfs.Context {
-	c := &hfs.Context{Fallback: s.readHostFallback}
+	c := &hfs.Context{Fallback: s.readHostFallback, MayUse: s.MayUseHost}
 
 	if s.Mounts != nil {
 		c.Openers = s.Mounts.HostOpeners()
@@ -42,7 +47,7 @@ func (s *Session) hostContext() *hfs.Context {
 
 // HostContext is the host file layer's context for a command's own use of
 // the host (a search, a look at a directory): the session's table of
-// openers, with no fallback, the gate already asked by Locate. A nil
+// openers and its gate, with no fallback. A nil
 // session's is a context of its own, with a table no one else sees.
 func (s *Session) HostContext() *hfs.Context {
 	if s == nil {

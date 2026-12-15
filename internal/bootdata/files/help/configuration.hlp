@@ -291,7 +291,21 @@
                                      ssh_host_ed25519_key in the root
                                      directory.
 
-       vax.multiuser.idle            The number of minutes that the
+       vax.multiuser.host            True lets the users who log in at
+                                     an SSH or web terminal, and the
+                                     processes and batch jobs they
+                                     start, use host files, host
+                                     programs, and container files, with
+                                     SYSPRV.  False (the default) keeps
+                                     them from the host whatever their
+                                     privileges, so that a login from
+                                     outside cannot reach the files of
+                                     this computer.  The console's
+                                     users are not affected: they need
+                                     SYSPRV, as vax.sysprv.host
+                                     describes.
+
+       vax.multiuser.idle           The number of minutes that the
                                      session of a user can be idle before
                                      its connection is closed and its
                                      processes are deleted, or 0 (the
@@ -562,15 +576,19 @@
                                      EXE$OPEN of a program, SAVE/ROM and
                                      SAVE/NVRAM, and the container file
                                      of MOUNT and INITIALIZE/CONTAINER.
-                                     SPAWN/HOST also requires it.  Other
+                                     SPAWN/HOST and the editor of
+                                     EDIT/HOST also require it.  Other
                                      processes are refused with
                                      insufficient privilege.  Files in
                                      the directories that the
                                      configuration names (vax.path,
-                                     vax.library) and the editor of
-                                     EDIT/HOST are not checked.  When
+                                     vax.library) are not checked.  When
                                      false, any process can use host
-                                     files.  Default false.
+                                     files.  Default false.  A
+                                     multiuser system acts as if it were
+                                     true, and for the users of its SSH
+                                     and web terminals vax.multiuser.host
+                                     decides first.
 
        vax.sysprv.fconfig            When true, only a process whose
                                      current privileges include SYSPRV

@@ -111,7 +111,10 @@ func vol148Run(t *testing.T) (string, *multitest.System, *multitest.Line) {
 	t.Chdir(t.TempDir())
 
 	tester := corevms.UserAccount{Name: "TESTER", UIC: 0o200<<16 | 0o201}
-	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{tester}, Budget: 4 * time.Minute})
+	// The probe mounts container files from its remote sessions, so the
+	// host is open to them (docs/planning/PHASE-186 - host lockdown.md).
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{tester}, Budget: 4 * time.Minute,
+		Settings: map[string]string{corevms.MultiuserHostSetting: "true"}})
 
 	queues, err := filepath.Abs("qman.json")
 	if err != nil {

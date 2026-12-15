@@ -1,6 +1,9 @@
 package corevms
 
-import "github.com/tucats/govax/internal/hfs"
+import (
+	"github.com/tucats/govax/internal/hfs"
+	"github.com/tucats/govax/internal/registers"
+)
 
 // Host file access (docs/planning/PHASE-97 - host file access.md).
 //
@@ -18,18 +21,36 @@ import "github.com/tucats/govax/internal/hfs"
 // RMS reaches it through the hook UseSession sets on each process's
 // session (rms.Session.HostAccess), which rms.Session.Locate asks before
 // it places a name on the host.
+//
+// A multiuser system open to users at SSH and web terminals has a second
+// lock (docs/planning/PHASE-186 - host lockdown.md): with the key
+// vax.multiuser.host false, the default, a process of a remote job
+// (Environment.RemoteOrigin: a login at a remote terminal, or what one
+// started) may not use the host at all, whatever its privileges, so a
+// stolen login can't be used to look at the host's files. With the key
+// true, a remote process is held to SYSPRV as a local one is.
 
 // HostSYSPRVSetting is the configuration key that makes host files need
 // SYSPRV. The machine reads it into System.HostRequiresSYSPRV.
 const HostSYSPRVSetting = "vax.sysprv.host"
+
+// MultiuserHostSetting is the configuration key that lets a remote job's
+// processes use the host (with SYSPRV) when true. The machine reads it,
+// negated, into System.HostLocked.
+const MultiuserHostSetting = "vax.multiuser.host"
 
 // HostAllowed is the gate for a host file: 0 if the process may use one
 // now, SS$_NOPRIV if not. With System.HostRequiresSYSPRV off it is
 // always 0, and nothing is traced. The privileges are the process's
 // current ones, read at the moment of the access, from the caller's
 // mode (DCL's commands from supervisor mode, a program's from its own;
-// no mode is exempt, so the mode shows only in the trace).
+// no mode is exempt, so the mode shows only in the trace). Before any of
+// that, a remote job's process in a locked system is refused (hostLocked).
 func (env *Environment) HostAllowed() uint32 {
+	if env.hostLocked(env.callerMode()) {
+		return ssNoPriv
+	}
+
 	if env.System == nil || !env.HostRequiresSYSPRV {
 		return 0
 	}
@@ -41,13 +62,35 @@ func (env *Environment) HostAllowed() uint32 {
 // reach the host without a file name RMS places (SPAWN/HOST, and MOUNT
 // and INITIALIZE/CONTAINER of a container file): the same rule, asked
 // from supervisor mode, DCL's, as CommandPrivilege asks it ("HOST_FILE").
-// With the key off it is 0, and nothing is traced.
+// With the key off it is 0, and nothing is traced. A remote job's process
+// in a locked system is refused first, as HostAllowed refuses it.
 func (env *Environment) HostCommandAllowed() uint32 {
+	if env.hostLocked(dclMode) {
+		return ssNoPriv
+	}
+
 	if env.System == nil || !env.HostRequiresSYSPRV {
 		return 0
 	}
 
 	return env.CommandPrivilege("HOST_FILE")
+}
+
+// hostLocked reports whether the host is closed to env's process: the
+// system is locked (vax.multiuser.host false) and the process's job is a
+// remote one. No privilege opens it, so none is looked at; the refusal is
+// the privilege refusal's, SS$_NOPRIV, which tells a remote user nothing
+// about the host. SET DEBUG PRIVILEGES traces it, naming the key, for the
+// operator, as a caller in mode.
+func (env *Environment) hostLocked(mode registers.AccessMode) bool {
+	if env.System == nil || !env.System.HostLocked || !env.RemoteOrigin() {
+		return false
+	}
+
+	env.tracePrivileges(mode, "HOST_FILE (needs %s true): refused, a remote job's process, SS$_NOPRIV",
+		MultiuserHostSetting)
+
+	return true
 }
 
 // FConfigSYSPRVSetting is the configuration key that makes F$CONFIG need

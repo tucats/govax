@@ -287,6 +287,9 @@ func multiuserKeys() []settings.Key {
 		}},
 		{Name: addressKey, Validate: func(value string) error { return checkHost(strings.TrimSpace(value)) }},
 		{Name: hostKeyKey},
+		// A remote job may use the host (docs/planning/PHASE-186 - host
+		// lockdown.md): internal/machine reads it into the System.
+		{Name: corevms.MultiuserHostSetting, Kind: settings.Bool},
 		{Name: idleKey, Kind: settings.Int, Validate: func(value string) error {
 			if n, err := strconv.Atoi(strings.TrimSpace(value)); err != nil || n < 0 {
 				return errors.New("must be a whole number of minutes, 0 for none")

@@ -101,7 +101,12 @@ func processOutputs(t *testing.T, sc sessionCase, script []string) [][]string {
 	// With paging on, as VMS has it, a process's P0 is only as long as
 	// what was made in it, so a jump past the image is VMS's ACCVIO;
 	// with it off, a new process's P0 is its whole table, demand-zero.
-	s := multitest.New(t, multitest.Options{Settings: map[string]string{"vax.sysgen.paging.enable": "true"}})
+	// The sessions run the probes' images from the host, so the host is
+	// open to them (docs/planning/PHASE-186 - host lockdown.md).
+	s := multitest.New(t, multitest.Options{Settings: map[string]string{
+		"vax.sysgen.paging.enable": "true",
+		"vax.multiuser.host":       "true",
+	}})
 
 	// The console's oracle runs with the user-mode step trace off; it's a
 	// machine setting, so it is the session's too.

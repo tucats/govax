@@ -39,8 +39,16 @@ printf '%s\n' "$line" > "$1"
 `
 
 // editSystem is an SSH system whose editor is testEditor, and the
-// directory of its scratch directories.
+// directory of its scratch directories, the host open to its SSH users.
 func editSystem(t *testing.T) (*sshSystem, string) {
+	t.Helper()
+
+	return editSystemWith(t, true)
+}
+
+// editSystemWith is editSystem, the host open to the SSH users or not
+// (vax.multiuser.host).
+func editSystemWith(t *testing.T, hostOpen bool) (*sshSystem, string) {
 	t.Helper()
 
 	dir := t.TempDir()
@@ -57,6 +65,9 @@ func editSystem(t *testing.T) (*sshSystem, string) {
 		Settings: map[string]string{
 			"vax.editor.command": editor,
 			"vax.editor.scratch": dir,
+			// EDIT/HOST's editor is a host program: open the host to an
+			// SSH user (docs/planning/PHASE-186 - host lockdown.md).
+			corevms.MultiuserHostSetting: strconv.FormatBool(hostOpen),
 		},
 	}, sshline.Config{})
 
@@ -116,6 +127,28 @@ func TestSSHEditRefused(t *testing.T) {
 
 	if !strings.Contains(b.text(), "%SYSTEM-F-NOPRIV") || strings.Contains(b.text(), "EDITOR") {
 		t.Errorf("BOB's EDIT:\n%s", b.text())
+	}
+}
+
+// TestSSHEditLocked: with the host closed to remote users, the default,
+// EDIT/HOST is refused to CAROL even with SYSPRV, and no editor runs
+// (docs/planning/PHASE-186 - host lockdown.md, D.3).
+func TestSSHEditLocked(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	ss, _ := editSystemWith(t, false)
+
+	c := ss.login("carol")
+	c.send(t, "SET PROCESS/PRIVILEGES=SYSPRV\r")
+	ss.run(c, c.has("$ ", 2))
+
+	c.send(t, "EDIT/HOST NOTE.TXT\r")
+	ss.run(c, c.has("$ ", 3))
+
+	if !strings.Contains(c.text(), "%SYSTEM-F-NOPRIV") || strings.Contains(c.text(), "EDITOR") {
+		t.Errorf("CAROL's EDIT:\n%s", c.text())
 	}
 }
 

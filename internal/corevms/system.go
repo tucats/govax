@@ -205,6 +205,13 @@ type System struct {
 	// NewSystem leaves it false; the machine sets it from the key.
 	HostRequiresSYSPRV bool
 
+	// HostLocked is the configuration key vax.multiuser.host, negated
+	// (hostaccess.go): true closes the host to every process of a remote
+	// job (Environment.RemoteOrigin), whatever its privileges. NewSystem
+	// leaves it false; the machine sets it from the key, whose default,
+	// false, locks the host. It means nothing without remote logins.
+	HostLocked bool
+
 	// FConfigRequiresSYSPRV is the configuration key vax.sysprv.fconfig
 	// (hostaccess.go): true makes F$CONFIG need SYSPRV. NewSystem leaves
 	// it false; the machine sets it from the key.

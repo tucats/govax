@@ -30,6 +30,8 @@ gate or to a listed reason; the listed ones are the system's own files
 (configured by the operator: the queue file, the UAF, the page file,
 `vax.library`, the printers' commands) or test support. So one check
 added to the two functions covers every host path a user can name.
+*(Not quite: subtask 4's sweep found RMS's own host context outside
+the gate, a look at a host file without `Locate`; it asks it now.)*
 
 **Who is remote.** A login's class is on its job (`corevms.Job.Class`:
 `JobLocal` for the console's, `JobRemote` for SSH's and the web's).
@@ -48,9 +50,11 @@ RMS$_PRV and DCL as `%SYSTEM-F-NOPRIV`.
 ## Decisions
 
 **D.1 The key.** `vax.multiuser.host`, a boolean, false by default,
-read when a multiuser system starts (`console`'s `multiuser.go`, where
-`HostRequiresSYSPRV` is forced on) into `System.HostLocked`. It means
-nothing to single-user govax, which has no remote logins.
+read, negated, into `System.HostLocked` where the machine reads
+`vax.sysprv.host` (`machine.go`; at first planned for `console`'s
+`multiuser.go`, which reads no settings). It means nothing to
+single-user govax, which has no remote logins, so reading it there
+changes nothing outside a multiuser system.
 
 **D.2 The origin mark** (the author's answer, 2026-12-15: inherited
 origin). A job is *remote* when a login at a remote terminal made it,
@@ -94,21 +98,22 @@ printers, `vax.library`) stay the system's.
 3. **The gate**: `vax.multiuser.host` (`configKeys`, HELP
    CONFIGURATION KEYS), `System.HostLocked`, the check in
    `HostAllowed` and `HostCommandAllowed`, the trace; tests in corevms.
+   (done 2026-12-15)
 4. **The sweep**: multitest tests of every path from a remote session
    with SYSPRV (COPY, DIRECTORY, TYPE, RUN of a host image, MOUNT of a
    container, SET DEFAULT, EDIT/HOST, a SUBMITted job, RUN/DETACH,
    SPAWN), the console allowed, the key true with and without SYSPRV,
-   a browser session's refusal.
+   a browser session's refusal. (done 2026-12-15)
 5. **The documents**: USERS-GUIDE.md (the multiuser security section
    and checklist, the key's row), VAX-VMS-INTERNALS.md's host access,
-   CLAUDE.md.
+   CLAUDE.md. (done 2026-12-15)
 6. **The author's hands-on check.**
 7. **The close-out.**
 
 ## Where things stand
 
-Planned 2026-12-15, the author's answers taken (D.2). Subtasks 1 and 2
-done; subtask 3, the gate, is next.
+Planned 2026-12-15, the author's answers taken (D.2). Subtasks 1 to 5
+done; subtask 6, the author's hands-on check, is next.
 
 ## Progress log
 
@@ -126,3 +131,54 @@ done; subtask 3, the gate, is next.
   `jobqueue.Job.Local`, omitted from the JSON when false, so an older
   entry is remote. Test: corevms's `TestRemoteOriginInherited`; the
   logins and batch jobs are tested by behaviour in subtask 4.
+- Subtask 3 done, the gate: `corevms.MultiuserHostSetting`
+  (`vax.multiuser.host`), in `multiuserKeys` (so `configKeys`) and HELP
+  CONFIGURATION KEYS; `System.HostLocked`, set by the machine;
+  `hostLocked`, asked first by `HostAllowed` (from the caller's mode)
+  and `HostCommandAllowed` (supervisor), SS$_NOPRIV and a trace line
+  "HOST_FILE (needs vax.multiuser.host true): refused, a remote job's
+  process, SS$_NOPRIV". HELP's `vax.sysprv.host` no longer says
+  EDIT/HOST's editor is unchecked (it has been since Phase 147), and
+  says a multiuser system acts as if it were true. Tests: corevms's
+  `TestHostLocked` and `TestHostLockedSession`. The tests whose remote
+  sessions use the host now set the key: multitest's
+  `TestVol148Oracle` (container mounts) and sshline's `TestSSHEdit`
+  and `TestSSHEditHangUp` (EDIT/HOST).
+- Subtask 4 done, the sweep: multitest's `host186_test.go`.
+  `TestHost186Locked`: SYSTEM at a remote terminal, every privilege
+  on, is refused COPY, DIRECTORY, and TYPE of a host name, TYPE/HOST,
+  RUN of a host image, MOUNT of a container, INITIALIZE/CONTAINER
+  (no file made), and SPAWN's subprocess; F$SEARCH finds nothing and
+  F$FILE_ATTRIBUTES is NOPRIV; a RUN/DETACHED LOGINOUT process and a
+  SUBMITted batch job are refused in their logs; the console's SYSTEM
+  reads the file. `TestHost186Open`: the key true, remote SYSTEM with
+  SYSPRV reads and finds the file, ALICE without it is refused.
+  `TestHost186Web`: a TTW0: login is refused. sshline's
+  `TestSSHEditLocked`: EDIT/HOST refused with SYSPRV, no editor run.
+  SET DEFAULT to a host directory isn't a path (GOVAX-E-HOSTDEF to
+  everyone), nor is DIRECTORY's listing of one (UNSUPPORTED, govax's
+  choice since Phase 157).
+- Found by the sweep, and fixed: rms's host context (`hostContext`,
+  `HostContext`, `HostStat`) didn't ask the gate, on the grounds that
+  Locate had. Callers that reach the host without Locate (DIRECTORY,
+  DELETE, and RENAME's `hostNameCondition`, F$SEARCH's `hostSearch`,
+  F$FILE_ATTRIBUTES, the not-found messages' look at a directory, and
+  others) told a refused process whether a host file was there
+  (DIRECTORY gave UNSUPPORTED for a file there and FNF for one not),
+  and F$SEARCH listed a host directory. That was true under
+  `vax.sysprv.host` since Phase 97. The context now carries the
+  session's gate (`MayUse: s.MayUseHost`), so each is a privilege
+  failure. For a name Locate placed, the gate has already said yes.
+  rms's `TestHostContextGate`.
+- The tests whose remote sessions use the host set the key:
+  debugger's `TestProcessDebuggerSessionOracle` (host images), with
+  subtask 3's three.
+- Subtask 5 done, the documents. USERS-GUIDE.md: "Host programs and
+  the host's gate" says what is remote and what is refused, with an
+  example and the trace; "Security of a multiuser system" and the
+  security checklist lead with the closed host; "Who may use host
+  files" points to it; the key's row is among the multiuser keys.
+  VAX-VMS-INTERNALS.md 9.12: RMS's host context and the gate, and
+  "A multiuser system's lock". CLAUDE.md: corevms's entry names the
+  gate and the lock. HELP CONFIGURATION KEYS had the key from
+  subtask 3.

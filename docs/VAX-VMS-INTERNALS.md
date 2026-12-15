@@ -6147,7 +6147,32 @@ that opens, creates, or runs something on the host to a list, each with
 its reason: it asks, or is handed a placed location, or it is a file govax
 reaches for itself (the system volume, the authorization file, the page
 file, the configured library directories, EDIT's editor and scratch copy).
+RMS's own host context (`Session.hostContext`, and `HostContext` and
+`HostStat` over it) carries the same question as its `MayUse`. A name
+`Locate` placed has already passed it, but a command that only looks
+at a host file without placing it (DIRECTORY's and DELETE's messages for
+a host name, F$SEARCH's host search, F$FILE_ATTRIBUTES) is then refused
+too. Otherwise, whether a refused process got "not found" or "not
+supported" would tell it whether the file is there.
 With the key off, nothing is asked and nothing is traced.
+
+**A multiuser system's lock.** A multiuser system turns the key on
+whatever the configuration says, and adds a second rule ahead of it
+for the users who log in from outside. Each job carries an origin
+mark, `Job.remote` (`Environment.RemoteOrigin`). An interactive login
+at an SSH or web unit sets it (`startSession`, class `JobRemote`), and
+the console's logins don't. A subprocess shares its job's mark, and a
+detached process's new job copies its creator's (`newDetachedProcess`).
+A batch job's process takes the mark of its queue entry, which
+`SubmitJob` records as `jobqueue.Job.Local`; an entry with no record is
+remote. With the configuration key `vax.multiuser.host` false, its
+default, the machine sets `System.HostLocked`. `HostAllowed` and
+`HostCommandAllowed` then ask `hostLocked` first, and a remote job's
+process gets SS$_NOPRIV before any privilege is looked at. That is the
+same status a missing SYSPRV gives, so the user learns nothing more.
+`SET DEBUG PRIVILEGES` traces "HOST_FILE (needs vax.multiuser.host
+true)". Every path above reaches one of the two functions, so the lock
+needs no code of its own anywhere else.
 
 ### 9.13 Who may do what to a file
 

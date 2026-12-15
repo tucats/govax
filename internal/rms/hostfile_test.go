@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 	"testing/fstest"
+
+	"github.com/tucats/govax/internal/hfs"
 )
 
 // fallbackSession is a COPY test session whose HostFallback serves the
@@ -125,5 +127,37 @@ func TestFoldHostPath(t *testing.T) {
 
 	if got, ok := FoldHostPath(filepath.Join(dir, "MIXED", "OTHER.EXE")); ok {
 		t.Errorf("FoldHostPath of a missing file = %q, true", got)
+	}
+}
+
+// TestHostContextGate: the session's host context asks the session's gate
+// (MayUseHost), so a look at a host file that doesn't go through Locate
+// (HostStat, a host search) tells a process the gate refuses nothing
+// about the host: the file there is a privilege failure, as one that
+// isn't (docs/planning/PHASE-186 - host lockdown.md, D.4).
+func TestHostContextGate(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "there.txt")
+
+	if err := os.WriteFile(path, []byte("x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	s := NewSession(NewMountTable())
+
+	if _, err := s.HostStat(path); err != nil {
+		t.Fatalf("no gate: %v", err)
+	}
+
+	s.HostAccess = func() bool { return false }
+
+	for _, name := range []string{path, filepath.Join(dir, "missing.txt")} {
+		if _, err := s.HostStat(name); hfs.Status(err) != hfs.StatusPRV {
+			t.Errorf("HostStat(%s) refused: %v, want a privilege failure", name, err)
+		}
+	}
+
+	if found, err := s.HostContext().Search(filepath.Join(dir, "*.txt")); err == nil || len(found) != 0 {
+		t.Errorf("Search refused: %v, %v, want a privilege failure", found, err)
 	}
 }

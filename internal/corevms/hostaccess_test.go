@@ -144,3 +144,111 @@ func TestExeOpenHostAccess(t *testing.T) {
 
 	env.closeHostFile(fid)
 }
+
+// TestHostLocked holds the gate to docs/planning/PHASE-186 - host
+// lockdown.md, D.3: in a locked system (vax.multiuser.host false) a
+// remote job's process is refused the host with SS$_NOPRIV even with
+// SYSPRV, by HostAllowed and HostCommandAllowed alike, and the refusal is
+// traced naming the key; a local job's process is held to SYSPRV as
+// before; and with the system unlocked a remote one is too.
+func TestHostLocked(t *testing.T) {
+	env, _ := fixture()
+	p := env.Process
+
+	if p.Job == nil {
+		p.Job = &Job{}
+	}
+
+	var trace bytes.Buffer
+
+	env.cpu.SetDebugWriter(&trace)
+	env.cpu.SetDebug(registers.DebugPrivileges)
+	setMode(env, registers.User, registers.User, 0x9000)
+
+	env.HostRequiresSYSPRV = true
+	env.System.HostLocked = true
+	p.CurrentPrivileges = privTMPMBX | privSYSPRV
+
+	// A local job: the lock doesn't apply, SYSPRV opens the host.
+	if st := env.HostAllowed(); st != 0 {
+		t.Errorf("locked, local, SYSPRV: %#x, want 0", st)
+	}
+
+	if st := env.HostCommandAllowed(); st != 0 {
+		t.Errorf("locked, local, SYSPRV (command): %#x, want 0", st)
+	}
+
+	// A remote job: refused whatever its privileges.
+	p.Job.remote = true
+	p.CurrentPrivileges = ^uint64(0)
+
+	trace.Reset()
+
+	if st := env.HostAllowed(); st != ssNoPriv {
+		t.Errorf("locked, remote, every privilege: %#x, want SS$_NOPRIV", st)
+	}
+
+	if st := env.HostCommandAllowed(); st != ssNoPriv {
+		t.Errorf("locked, remote, every privilege (command): %#x, want SS$_NOPRIV", st)
+	}
+
+	lines := strings.Split(strings.TrimSpace(trace.String()), "\n")
+	want := []string{
+		"USER mode: HOST_FILE (needs vax.multiuser.host true): refused, a remote job's process, SS$_NOPRIV",
+		"SUPERVISOR mode: HOST_FILE (needs vax.multiuser.host true): refused, a remote job's process, SS$_NOPRIV",
+	}
+
+	if len(lines) != len(want) {
+		t.Fatalf("trace:\n%s", trace.String())
+	}
+
+	for i, line := range lines {
+		if !strings.HasSuffix(line, want[i]) {
+			t.Errorf("trace line %d %q, want ...%q", i, line, want[i])
+		}
+	}
+
+	// Unlocked: a remote job is held to SYSPRV as a local one is.
+	env.System.HostLocked = false
+
+	if st := env.HostAllowed(); st != 0 {
+		t.Errorf("unlocked, remote, SYSPRV: %#x, want 0", st)
+	}
+
+	p.CurrentPrivileges = privTMPMBX
+
+	if st := env.HostAllowed(); st != ssNoPriv {
+		t.Errorf("unlocked, remote, no SYSPRV: %#x, want SS$_NOPRIV", st)
+	}
+
+	if st := env.HostCommandAllowed(); st != ssNoPriv {
+		t.Errorf("unlocked, remote, no SYSPRV (command): %#x, want SS$_NOPRIV", st)
+	}
+}
+
+// TestHostLockedSession: a remote job's process in a locked system is
+// refused a host name by RMS (rms.Session.Locate through the session's
+// gate), SYSPRV notwithstanding.
+func TestHostLockedSession(t *testing.T) {
+	env, _ := fixture()
+	p := env.Process
+
+	if p.Job == nil {
+		p.Job = &Job{}
+	}
+
+	s := rms.NewSession(rms.NewMountTable())
+	env.UseSession(s)
+
+	env.HostRequiresSYSPRV = true
+	env.System.HostLocked = true
+	p.Job.remote = true
+	p.CurrentPrivileges = privTMPMBX | privSYSPRV
+
+	_, err := s.Locate("/tmp/notes.txt", false)
+
+	var denied *rms.DeniedError
+	if !errors.As(err, &denied) || !denied.Host {
+		t.Fatalf("locked, remote: %v, want a host DeniedError", err)
+	}
+}
