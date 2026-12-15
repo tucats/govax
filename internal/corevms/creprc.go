@@ -680,6 +680,7 @@ func (env *Environment) newDetachedProcess(terminal *Terminal, none bool) (*Envi
 
 	p := child.Process
 	p.Job = newJob(p.PID)
+	p.Job.remote = env.RemoteOrigin() // the creator's origin (Job.remote)
 	p.Username, p.Account = env.Process.Username, env.Process.Account
 
 	return child, nil

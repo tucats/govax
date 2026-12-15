@@ -71,6 +71,20 @@ type Job struct {
 	// system's job controller (BecomeJobController): a detached job, no
 	// longer the console's local login.
 	controller bool
+
+	// remote marks a job that a remote login made, or a process of one
+	// (docs/planning/PHASE-186 - host lockdown.md, D.2): an interactive
+	// login at an SSH or web unit; a detached process a remote process
+	// created; a batch job a remote process submitted. Its subprocesses
+	// share it. With vax.multiuser.host false, a remote job's processes
+	// may not use the host (hostaccess.go).
+	remote bool
+}
+
+// RemoteOrigin reports whether env's process is of a remote job (see
+// Job.remote).
+func (env *Environment) RemoteOrigin() bool {
+	return env.Process != nil && env.Process.Job != nil && env.Process.Job.remote
 }
 
 // JobClass is the kind of login a job is (docs/planning/PHASE-144 -

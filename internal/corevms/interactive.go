@@ -476,6 +476,7 @@ func (sys *System) startSession(line Line, l *Login, class JobClass, unit string
 
 	child.session = t
 	child.Process.Job.Class = class
+	child.Process.Job.remote = class == JobRemote
 	child.Startup.CLI = &CLIStartup{Login: true, Interactive: home}
 
 	if h, ok := line.(TerminalHolder); ok {

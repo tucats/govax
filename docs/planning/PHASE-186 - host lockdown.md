@@ -90,7 +90,7 @@ printers, `vax.library`) stay the system's.
 1. **The plan**: this doc, the PLAN.md row.
 2. **The mark**: `Job.remote`, set at interactive logins, inherited by
    detached processes, and carried by `jobqueue.Job.Local` to batch
-   jobs; tests in corevms.
+   jobs; tests in corevms. (done 2026-12-15)
 3. **The gate**: `vax.multiuser.host` (`configKeys`, HELP
    CONFIGURATION KEYS), `System.HostLocked`, the check in
    `HostAllowed` and `HostCommandAllowed`, the trace; tests in corevms.
@@ -107,7 +107,8 @@ printers, `vax.library`) stay the system's.
 
 ## Where things stand
 
-Planned 2026-12-15, the author's answers taken (D.2). Subtask 1 done.
+Planned 2026-12-15, the author's answers taken (D.2). Subtasks 1 and 2
+done; subtask 3, the gate, is next.
 
 ## Progress log
 
@@ -115,3 +116,13 @@ Planned 2026-12-15, the author's answers taken (D.2). Subtask 1 done.
 
 - Subtask 1 done: the survey and decisions above; the author chose
   the inherited origin (D.2) and a phase of its own.
+- Subtask 2 done, the mark: `corevms.Job.remote` and
+  `Environment.RemoteOrigin`; an interactive login's job is remote when
+  its class is `JobRemote` (`startSession`), a detached process's job
+  takes its creator's (`newDetachedProcess`, which LOGINOUT
+  /AUTHORIZE and RUN /DETACHED use too), and a batch job's process
+  takes its entry's (`startBatchJob`), which `SubmitJob` (SUBMIT,
+  `$SNDJBC`'s CLOSE_JOB and ENTER_FILE) records as
+  `jobqueue.Job.Local`, omitted from the JSON when false, so an older
+  entry is remote. Test: corevms's `TestRemoteOriginInherited`; the
+  logins and batch jobs are tested by behaviour in subtask 4.

@@ -382,6 +382,13 @@ type Job struct {
 	// it ends.
 	Restart bool `json:"restart,omitempty"`
 
+	// Local is set when the job was submitted by a local process, the
+	// console's or the system's, not one a remote login started: a batch
+	// job's process is remote unless it is (docs/planning/PHASE-186 -
+	// host lockdown.md, D.2). An entry with none, from an older queue
+	// file, is remote.
+	Local bool `json:"local,omitempty"`
+
 	// Retain is the job's /RETAIN, RetainDefault for its queue's, and
 	// RetainUntil /RETAIN=UNTIL's time.
 	Retain      Retain    `json:"retain,omitzero"`

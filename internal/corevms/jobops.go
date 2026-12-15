@@ -441,6 +441,7 @@ func (env *Environment) SubmitJob(r JobRequest) (Submitted, error) {
 		WSDefault: r.WSDefault, WSQuota: r.WSQuota, WSExtent: r.WSExtent,
 		Restart: r.Restart, Retain: r.Retain, RetainUntil: r.RetainUntil,
 		Notify: r.Notify, Note: r.Note, Delete: r.Delete, Print: r.Print,
+		Local: !env.RemoteOrigin(),
 	}
 
 	if r.Set != nil {

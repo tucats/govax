@@ -335,6 +335,7 @@ func (env *Environment) startBatchJob(q *jobqueue.Queue, j *jobqueue.Job) uint32
 
 	p := child.Process
 	p.Job.Class = JobBatch
+	p.Job.remote = !j.Local // the submitter's origin (Job.remote)
 
 	pri := uint32(q.BasePriority) & maxPriority
 	p.BasePriority, p.Priority, p.AuthorizedPriority = pri, pri, pri
