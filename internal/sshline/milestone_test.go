@@ -66,9 +66,10 @@ func TestSSHMilestone(t *testing.T) {
 
 	// newSSHSystem adds ALICE and BOB, with their passwords.
 	ss := newSSHSystem(t, multitest.Options{
-		Homes:    true,
-		Accounts: multitest.MilestoneAccounts[2:],
-		Budget:   3 * time.Minute,
+		Homes:         true,
+		ConsoleLogout: true,
+		Accounts:      multitest.MilestoneAccounts[2:],
+		Budget:        3 * time.Minute,
 	}, sshline.Config{})
 
 	ss.sys.SetUpMilestone()

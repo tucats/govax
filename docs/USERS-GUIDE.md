@@ -767,19 +767,20 @@ the console:
 
 #### 8. Shutting down
 
-Type `LOGOUT` at the console, and answer Y. Warn the users first:
+Use SYSMAN's `SHUTDOWN NODE`, as VMS's system manager does. It warns
+every user, and warns them again as the minutes run out:
 
 ```text
-$ REPLY/ALL/SHUTDOWN/BELL "The system goes down in 10 minutes. Please log off."
-...
-$ LOGOUT
-This will shut down the system and log out 3 users. Shut down? (Y or N) [N]: Y
+$ MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=10/REASON="New disks"
+%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node GOVAX
 ```
 
-Each user's session displays `%GOVAX-I-SHUTDOWN` and is logged out,
-SYSHUTDWN.COM runs, the operator log is closed, and govax exits.
-`LOGOUT/SHUTDOWN` does the same without the question. Shutting down
-requires SYSPRV ([Shutting down](#shutting-down)).
+At 0 minutes each user's session is logged out, SYSHUTDWN.COM runs, the
+operator log is closed, and govax exits ([Shutting down with warnings:
+SHUTDOWN NODE](#shutting-down-with-warnings-shutdown-node)). `LOGOUT`
+at the console is refused, because it would end every session at once
+with no warning; a system that you are testing can allow it
+([Shutting down](#shutting-down)).
 
 To run the system as a service, with no terminal, start it with
 `--headless`: for example, from your host's service manager, or with
@@ -1276,9 +1277,9 @@ $ SHOW USERS
 
  Username     Interactive  Subprocess   Batch
  SYSTEM            1
-$ LOGOUT
-This will shut down the system and log out 1 user. Shut down? (Y or N) [N]: Y
 ```
+
+To end it, shut it down ([Shutting down](#shutting-down)).
 
 govax refuses `--multiuser` in the following cases:
 
@@ -1329,8 +1330,32 @@ $ DEFINE/SYSTEM SYS$WELCOME "@SYS$MANAGER:WELCOME.TXT"
 
 #### Shutting down
 
-`LOGOUT` in the console session shuts the system down, after a
-question:
+Shut the system down with SYSMAN's `SHUTDOWN NODE` ([Shutting down with
+warnings: SHUTDOWN NODE](#shutting-down-with-warnings-shutdown-node)),
+which gives the users warnings first. A shutdown can also come from the
+host: SIGTERM or SIGHUP, or the end of the console's input (see the
+list at the end of this section).
+
+`LOGOUT` in the console session can also shut the system down, at
+once, when the configuration key `vax.console.logout.shutdown` is true.
+Such a shutdown ends every session without warning the users, so the
+key is meant for a system that you are testing or debugging:
+
+```text
+$ govax config set vax.console.logout.shutdown=true
+```
+
+By default the key isn't set. `LOGOUT` and `LOGOUT/SHUTDOWN` at the
+console are then refused, and the session stays logged in:
+
+```text
+$ LOGOUT
+%GOVAX-E-USESYSMAN, LOGOUT can't shut down the system - use SYSMAN SHUTDOWN NODE
+-GOVAX-I-REASON, vax.console.logout.shutdown isn't true
+```
+
+With the key true, `LOGOUT` in the console session shuts the system
+down, after a question:
 
 ```text
 $ LOGOUT
@@ -1388,7 +1413,7 @@ Only the console session can give it: in any other session it is
 refused with `%GOVAX-E-NOTOPER`, and the session stays logged in. In
 single-user govax, `/SHUTDOWN` has no effect.
 
-**SYSPRV.** At the console, `LOGOUT` and `LOGOUT/SHUTDOWN` need SYSPRV
+**SYSPRV.** At the console, with the key true, `LOGOUT` and `LOGOUT/SHUTDOWN` need SYSPRV
 among the process's current privileges. Without it, govax asks no
 question, the session stays logged in, and the console displays:
 
@@ -1412,7 +1437,8 @@ neither. In single-user govax, LOGOUT needs no privilege.
 
 The system also shuts down, without asking, in these cases:
 
-- `LOGOUT/SHUTDOWN` at the console;
+- `LOGOUT/SHUTDOWN` at the console, with `vax.console.logout.shutdown`
+  true;
 - the console's input ends;
 - the host sends govax SIGTERM or SIGHUP (for example, when you close
   the terminal window);
@@ -2609,6 +2635,7 @@ A container that can't be written is mounted read-only.
 | `vax.console.prompt` | The console's prompt string. `SET PROMPT/PERMANENT` changes the prompt and saves it in this key; it requires `SYSPRV`. | `$ ` |
 | `vax.console.lines` | The screen height that `TYPE/PAGE` uses when it can't get the height from the terminal. | 24 |
 | `vax.console.exit` | Whether `EXIT` at the console prompt, with no procedure running, ends govax. When false, only `LOGOUT` ends govax. | true |
+| `vax.console.logout.shutdown` | Whether `LOGOUT` at the console of a multiuser system shuts the system down (after a question, or at once with `/SHUTDOWN`), ending every session without warning. When false or not set, the console's `LOGOUT` is refused, and the operator shuts down with SYSMAN's `SHUTDOWN NODE`. See [Shutting down](#shutting-down). | false |
 | `vax.console.history` | Whether the command histories for the prompts are kept in each account's login directory (`SYS$LOGIN:GOVAX$HISTORY_DCL.DAT`, `_DEBUG.DAT`, `_ASM.DAT`, readable only by the account) instead of in host files in the root directory. See [Your first session](#your-first-session) for details. | false |
 | `vax.disassemble.symbolic` | Whether the debugger displays instructions with symbolic names by default. | true |
 | `vax.language` | The user's language, as returned by `LIB$GET_USERS_LANGUAGE` when `SYS$LANGUAGE` isn't defined. | the host's locale |

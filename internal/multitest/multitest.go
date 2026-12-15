@@ -40,6 +40,7 @@ import (
 	"github.com/tucats/govax/internal/console/consoletest"
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/dclcmd"
+	"github.com/tucats/govax/internal/dclshell"
 	"github.com/tucats/govax/internal/respath"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/sysvol"
@@ -82,6 +83,12 @@ type Options struct {
 	// Settings are configuration keys and their values, set for the
 	// test (and restored after it) before the console boots.
 	Settings map[string]string
+
+	// ConsoleLogout lets the console session's LOGOUT shut a System down
+	// (vax.console.logout.shutdown true, dclshell.LogoutShutdownSetting),
+	// for the tests of that LOGOUT; without it, LOGOUT at the console is
+	// refused, as by default in a multiuser govax.
+	ConsoleLogout bool
 
 	// Budget is the most host time Run takes, for a script that never
 	// ends; 0 for a minute.
@@ -151,6 +158,10 @@ func New(t testing.TB, opts Options) *System {
 	values := map[string]string{
 		"vax.process.scheduler": "true",
 		"vax.process.quantum":   "100000",
+	}
+
+	if opts.ConsoleLogout {
+		values[dclshell.LogoutShutdownSetting] = "true"
 	}
 
 	for k, v := range opts.Settings {

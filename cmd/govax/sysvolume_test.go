@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/rms"
 )
 
@@ -43,6 +44,19 @@ func TestMain(m *testing.M) {
 		}
 
 		os.Args = append([]string{"govax"}, list...)
+
+		// The run's own configuration keys (withSettings), in memory
+		// only: no profile is changed.
+		if values, ok := os.LookupEnv(asGovaxSettingsVariable); ok {
+			var keys map[string]string
+			if err := json.Unmarshal([]byte(values), &keys); err != nil {
+				panic(err)
+			}
+
+			for k, v := range keys {
+				settings.SetDefault(k, v)
+			}
+		}
 
 		// Its root is its home directory (asGovaxAt's), so that two runs
 		// that share a home share their histories.

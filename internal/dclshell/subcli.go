@@ -1302,9 +1302,11 @@ func (f logoutForm) full(interactive bool) bool {
 
 // logoutCommand is LOGOUT: in a multiuser system's console session, it
 // asks to shut the system down (consoleLogout), or with /SHUTDOWN does so
-// without asking; either needs SYSPRV among the process's current
-// privileges (GOVAX-E-SHUTPRIV otherwise, asked before any question, and
-// the session not logged out). /SHUTDOWN in any other session of a
+// without asking; either needs the configuration's leave
+// (LogoutShutsDown; GOVAX-E-USESYSMAN otherwise, the operator sent to
+// SYSMAN's SHUTDOWN NODE) and SYSPRV among the process's current
+// privileges (GOVAX-E-SHUTPRIV otherwise), both looked at before any
+// question, the session not logged out if either is missing. /SHUTDOWN in any other session of a
 // multiuser system is refused
 // (GOVAX-E-NOTOPER), the session not logged out, and in single-user govax
 // it changes nothing. In a subprocess, it logs
@@ -1320,8 +1322,15 @@ func (c *Interpreter) logoutCommand(form logoutForm, shutdown bool) error {
 		}
 	}
 
-	if cli := c.subCLI; cli != nil && cli.env.IsConsoleSession() && cli.env.CommandPrivilege("SHUTDOWN") != 0 {
-		return vmserrors.New(vmserrors.GOVAX_SHUTPRIV)
+	if cli := c.subCLI; cli != nil && cli.env.IsConsoleSession() {
+		if !LogoutShutsDown() {
+			return vmserrors.Wrap(vmserrors.GOVAX_USESYSMAN,
+				vmserrors.Reason(LogoutShutdownSetting+" isn't true"))
+		}
+
+		if cli.env.CommandPrivilege("SHUTDOWN") != 0 {
+			return vmserrors.New(vmserrors.GOVAX_SHUTPRIV)
+		}
 	}
 
 	c.keepStatus()

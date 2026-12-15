@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -13,7 +14,9 @@ import (
 // A multiuser system's shutdown (docs/planning/PHASE-145 - the system
 // loop.md, Decision 7; corevms's shutdown.go has the whole of it).
 //
-// The operator asks for it with LOGOUT at the console. The console
+// The operator asks for it with SYSMAN's SHUTDOWN NODE (nodeshutdown.go)
+// or, when the configuration allows it (LogoutShutdownSetting), with
+// LOGOUT at the console. The console
 // session's DCL asks first, at its terminal, as INQUIRE reads:
 //
 //	This will shut down the system and log out 3 users. Shut down? (Y or N) [N]:
@@ -38,6 +41,23 @@ import (
 // the main goroutine calls ShutDown, which notifies the other sessions,
 // deletes them, ends the batch jobs, and deletes the console session
 // last, stepping the machine (RunSystem again) while each group goes.
+
+// LogoutShutdownSetting is the configuration key that lets the console
+// session's LOGOUT shut the system down (docs/planning/PHASE-184 - web
+// terminal milestone.md, subtask 12). A LOGOUT that shuts down ends
+// every session at once, its users told only that the system is shutting
+// down; SYSMAN's SHUTDOWN NODE gives them warnings first, minutes apart.
+// So the LOGOUT is off unless the key is present and true, as for a
+// system being tested or debugged, and otherwise the console's LOGOUT
+// and LOGOUT/SHUTDOWN are refused (GOVAX-E-USESYSMAN), the session
+// staying logged in.
+const LogoutShutdownSetting = "vax.console.logout.shutdown"
+
+// LogoutShutsDown reports whether the console session's LOGOUT may shut
+// the system down: LogoutShutdownSetting is present and true.
+func LogoutShutsDown() bool {
+	return settings.GetBool(LogoutShutdownSetting)
+}
 
 // shutdownGrace is how long, in the host's time, the shutdown waits for
 // a group of processes to be deleted before it deletes what is left at

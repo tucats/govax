@@ -5,6 +5,8 @@ import (
 	"os"
 	"os/exec"
 	"testing"
+
+	"github.com/tucats/govax/internal/dclshell"
 )
 
 // asGovaxVariable, set in a process's environment, makes the test binary
@@ -13,6 +15,36 @@ import (
 // still the temporary ones TestMain makes, there is no system volume,
 // and the root is the home directory.
 const asGovaxVariable = "GOVAX_TEST_AS_GOVAX"
+
+// asGovaxSettingsVariable, set beside asGovaxVariable, gives the run
+// configuration keys and their values, a JSON object, set for that run
+// only (settings.SetDefault, never saved in a profile): withSettings
+// sets it.
+const asGovaxSettingsVariable = "GOVAX_TEST_SETTINGS"
+
+// withSettings gives cmd, an asGovax command, the configuration keys
+// and values in values for its run only.
+func withSettings(t *testing.T, cmd *exec.Cmd, values map[string]string) *exec.Cmd {
+	t.Helper()
+
+	encoded, err := json.Marshal(values)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cmd.Env = append(cmd.Env, asGovaxSettingsVariable+"="+string(encoded))
+
+	return cmd
+}
+
+// logoutShutsDown gives cmd, an asGovax command, the configuration
+// that lets the console's LOGOUT shut a multiuser system down
+// (dclshell.LogoutShutdownSetting).
+func logoutShutsDown(t *testing.T, cmd *exec.Cmd) *exec.Cmd {
+	t.Helper()
+
+	return withSettings(t, cmd, map[string]string{dclshell.LogoutShutdownSetting: "true"})
+}
 
 // asGovax returns a command that runs this test binary as govax with
 // args, in a home directory of its own, so that no profile or history of

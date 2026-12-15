@@ -29,7 +29,7 @@ func TestShutdown(t *testing.T) {
 		return
 	}
 
-	s := multitest.New(t, multitest.Options{System: true, Homes: true, Accounts: []corevms.UserAccount{alice, bob}})
+	s := multitest.New(t, multitest.Options{System: true, ConsoleLogout: true, Homes: true, Accounts: []corevms.UserAccount{alice, bob}})
 
 	queues := filepath.Join(t.TempDir(), "qman.json")
 	s.C.QueueFile = queues
@@ -239,7 +239,7 @@ func TestShutdownSiteProcedure(t *testing.T) {
 		return
 	}
 
-	s := multitest.New(t, multitest.Options{System: true, Homes: true, Accounts: []corevms.UserAccount{alice}})
+	s := multitest.New(t, multitest.Options{System: true, ConsoleLogout: true, Homes: true, Accounts: []corevms.UserAccount{alice}})
 
 	for _, cmd := range []string{"CREATE/DIRECTORY DUA1:[MGR145]", "DEFINE/SYSTEM/EXECUTIVE_MODE SYS$MANAGER DUA1:[MGR145]"} {
 		if out := s.Dispatch(cmd); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
@@ -301,7 +301,7 @@ func TestShutdownOperatorLog(t *testing.T) {
 		return
 	}
 
-	s := multitest.New(t, multitest.Options{System: true, Homes: true})
+	s := multitest.New(t, multitest.Options{System: true, ConsoleLogout: true, Homes: true})
 
 	for _, cmd := range []string{"CREATE/DIRECTORY DUA1:[MGR151]", "DEFINE/SYSTEM/EXECUTIVE_MODE SYS$MANAGER DUA1:[MGR151]"} {
 		if out := s.Dispatch(cmd); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {

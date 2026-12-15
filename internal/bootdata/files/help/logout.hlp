@@ -2,8 +2,10 @@
 
    Ends the DCL of a process, and the process itself: a subprocess, a
    batch job, or, in the process of the console, govax.  At the console
-   of a multiuser system, LOGOUT asks for confirmation and then shuts
-   the system down.
+   of a multiuser system, LOGOUT is refused unless the configuration
+   allows it to shut the system down (vax.console.logout.shutdown); when
+   it is allowed, LOGOUT asks for confirmation and then shuts the
+   system down.
 
    Format
 
@@ -31,8 +33,23 @@
    at the terminal ends govax with no report.  LO is LOGOUT, although
    other verbs also begin with LO.  See SPAWN.
 
-   At the console of a multiuser system (govax --multiuser), LOGOUT asks
-   first.  The count of users in the question includes every
+   At the console of a multiuser system (govax --multiuser), LOGOUT
+   shuts the system down only when the configuration key
+   vax.console.logout.shutdown is true.  Such a shutdown ends every
+   session at once, so by default the key is not set, and LOGOUT and
+   LOGOUT/SHUTDOWN at the console are refused.  The session stays logged
+   in, and LOGOUT reports:
+
+     %GOVAX-E-USESYSMAN, LOGOUT can't shut down the system - use SYSMAN SHUTDOWN NODE
+     -GOVAX-I-REASON, vax.console.logout.shutdown isn't true
+
+   SYSMAN's SHUTDOWN NODE warns the users before the system shuts down
+   (see SYSMAN).  Set the key to true for a system that you are testing
+   or debugging:
+
+     $ govax config set vax.console.logout.shutdown=true
+
+   With the key true, LOGOUT at the console asks first.  The count of users in the question includes every
    interactive user, the console's own session included:
 
      This will shut down the system and log out 3 users. Shut down? (Y or N) [N]:
@@ -51,8 +68,8 @@
    LOGOUT/SHUTDOWN, the end of the console input, and the host signals
    SIGTERM and SIGHUP shut the system down without asking.
 
-   At the console of a multiuser system, LOGOUT and LOGOUT/SHUTDOWN
-   require SYSPRV among the current privileges of the process.  Without
+   At the console of a multiuser system, with the key true, LOGOUT and
+   LOGOUT/SHUTDOWN require SYSPRV among the current privileges of the process.  Without
    it, LOGOUT asks no question, the session stays logged in, and LOGOUT
    reports:
 
@@ -89,9 +106,9 @@
 
       /SHUTDOWN
 
-   A govax extension.  At the console of a multiuser system, shuts the
-   system down without asking either question, and displays this line
-   instead:
+   A govax extension.  At the console of a multiuser system, with
+   vax.console.logout.shutdown true, shuts the system down without
+   asking either question, and displays this line instead:
 
      Shutting down VMS and logging out 3 users.
 
@@ -105,8 +122,8 @@
 
      %GOVAX-E-NOTOPER, LOGOUT/SHUTDOWN is an operator command - use the console
 
-   At the console, /SHUTDOWN requires SYSPRV, as LOGOUT does (see
-   Description).
+   At the console, /SHUTDOWN requires the key and SYSPRV, as LOGOUT
+   does (see Description).
 
    In single-user govax, /SHUTDOWN has no effect, and LOGOUT ends govax
    as usual.

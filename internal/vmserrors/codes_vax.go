@@ -230,6 +230,11 @@ const (
 	// SYSMAN's SHUTDOWN NODE in single-user govax (docs/planning/PHASE-184
 	// - web terminal milestone.md, subtask 5).
 	vaxOnlyMulti
+
+	// LOGOUT at a multiuser system's console, with
+	// vax.console.logout.shutdown not true (docs/planning/PHASE-184 -
+	// web terminal milestone.md, subtask 12).
+	vaxUseSysman
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -467,6 +472,14 @@ const (
 	// single-user govax, which ends with the console's EXIT.
 	GOVAX_ONLYMULTI = GOVAXFacility<<FacilityPosition | vaxOnlyMulti<<MessagePosition | StatusError
 
+	// GOVAX_USESYSMAN is LOGOUT, with or without /SHUTDOWN, at a
+	// multiuser system's console when the configuration doesn't allow
+	// it to shut the system down (vax.console.logout.shutdown isn't
+	// true): it would end every session with no warning, so the
+	// operator is sent to SYSMAN's SHUTDOWN NODE, which gives the users
+	// their warnings. The session stays logged in.
+	GOVAX_USESYSMAN = GOVAXFacility<<FacilityPosition | vaxUseSysman<<MessagePosition | StatusError
+
 	// GOVAX_NOTOPER is a command only the operator, at the console, may give
 	// in a multiuser system, typed in another session: it changes govax
 	// itself, or shows what is every user's.
@@ -697,6 +710,7 @@ func init() {
 	DefineMessage(GOVAX_ADRLSTSYNX, GOVAXFacility, "ADRLSTSYNX", "Address list syntax error")
 	DefineMessage(GOVAX_NOTMULTI, GOVAXFacility, "NOTMULTI", "!S is not available in multiuser mode")
 	DefineMessage(GOVAX_ONLYMULTI, GOVAXFacility, "ONLYMULTI", "!S is available only in multiuser mode")
+	DefineMessage(GOVAX_USESYSMAN, GOVAXFacility, "USESYSMAN", "LOGOUT can't shut down the system - use SYSMAN SHUTDOWN NODE")
 	DefineMessage(GOVAX_NOTOPER, GOVAXFacility, "NOTOPER", "!S is an operator command - use the console")
 	DefineMessage(GOVAX_NOTREMOTE, GOVAXFacility, "NOTREMOTE", "!S is not available on a remote terminal")
 	DefineMessage(GOVAX_SHUTPRIV, GOVAXFacility, "SHUTPRIV", "a shutdown needs SYSPRV: SET PROCESS/PRIVILEGES=SYSPRV first")

@@ -37,7 +37,7 @@ func TestMultiuserListens(t *testing.T) {
 	port := freePort(t)
 	address := "127.0.0.1:" + strconv.Itoa(port)
 
-	g := startPTY(t, "--multiuser", address)
+	g := startPTYCommand(t, logoutShutsDown(t, asGovax(t, "--multiuser", address)))
 
 	g.expect("%GOVAX-I-HOSTKEYMADE, a new SSH host key was made in ")
 	g.expect("ssh_host_ed25519_key")

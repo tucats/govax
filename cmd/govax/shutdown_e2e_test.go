@@ -238,7 +238,7 @@ func (g *ptyGovax) raw() string {
 func TestMultiuserEndToEnd(t *testing.T) {
 	t.Parallel()
 
-	g := startPTY(t, "--multiuser", "0", "--stats")
+	g := startPTYCommand(t, logoutShutsDown(t, asGovax(t, "--multiuser", "0", "--stats")))
 
 	g.expect("Welcome to GOVAX")
 	g.expect("$ ")

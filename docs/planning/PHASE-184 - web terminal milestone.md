@@ -1,6 +1,6 @@
 # Phase 184 — The web terminal: the milestone and close-out
 
-**Status:** begun 2026-12-14; subtasks 1 to 10 done, subtask 11 (the author's hands-on check) next.
+**Status:** begun 2026-12-14; subtasks 1 to 12 done, subtask 13 (the close-out) next.
 
 This phase is part of the web terminal program (Phases 179 to 184).
 The program's plan, survey, and decisions are in
@@ -44,7 +44,7 @@ entries for the program ([Phase 179] to [Phase 182]):
 | sshline under a client that stops reading: its channel's writes wait on SSH's window, as the web line's waited on TCP's | 180 | Subtask 9 (the resources a client can take) |
 | tools/look has its own small script language; scripts through the browser may let it run terminal scripts | 182 | Subtask 6 |
 | EDT's milestone through the browser, the multiuser mix, the security review of the page, USERS-GUIDE.md's section finished | 183 | Subtasks 7 to 10 |
-| DEVIATIONS.md [Phase 179] to [Phase 182]: govax's choices (TTW, one limit, a missing Origin; the dialog's unconfirmed points; the core's open points; the key table) | 179–182 | Stay open; the close-out (subtask 12) reviews each, and the security review (subtask 9) the dialog's |
+| DEVIATIONS.md [Phase 179] to [Phase 182]: govax's choices (TTW, one limit, a missing Origin; the dialog's unconfirmed points; the core's open points; the key table) | 179–182 | Stay open; the close-out (subtask 13) reviews each, and the security review (subtask 9) the dialog's |
 
 Phase 179's own follow-ups (the refusals' form, `Server.Close`'s close
 frame) and Phase 182's (`received` capped, the plain page) were done in
@@ -383,11 +383,23 @@ it, and it does CLEANUP's work first. The author agreed to both
 11. **The author's hands-on check**: the milestone's item 6, and the
     fit and finish (a wrong password then a login in a browser; SHOW
     INTRUSION; a SHUTDOWN NODE/MINUTES=2 with a browser and SSH
-    connected), with a checklist; results logged.
-12. **The close-out**: PLAN.md's summary, CLAUDE.md, DEVIATIONS.md, the
+    connected), with a checklist; results logged. (done 2026-12-15; the
+    browser tests under Safari, multitest's fixed by the harness's keys
+    (the log); the checklist passed in Safari and Chrome)
+12. **The console's LOGOUT behind a key** (the author's, at the
+    hands-on check): LOGOUT and LOGOUT/SHUTDOWN at a multiuser
+    system's console shut the system down only when
+    `vax.console.logout.shutdown` is present and true; otherwise they
+    are refused (GOVAX-E-USESYSMAN), the operator sent to SYSMAN's
+    SHUTDOWN NODE, which warns the users. The key is for testing and
+    debugging. (done 2026-12-15)
+13. **The close-out**: PLAN.md's summary, CLAUDE.md, DEVIATIONS.md, the
     follow-up list ("Where things stand"), and candidate phases (VMS's
     virtual terminals, if the review left them for later;
-    SYS$SYSTEM:SHUTDOWN.COM run by hand, if Decision 3 leaves it).
+    SYS$SYSTEM:SHUTDOWN.COM run by hand, if Decision 3 leaves it; a
+    LOGOUT at OPA0 that leaves the system up, the console waiting for
+    Return and a login, as VMS's does, the author's request at subtask
+    12).
 
 ## The security review (subtask 9, 2026-12-15)
 
@@ -472,8 +484,11 @@ closes its connection when it is left. Subtask 9 is done: the
 security review (above) found a hang-up waiting on a client that had
 stopped reading, over SSH and the web, now fixed. Subtask 10 is done:
 USERS-GUIDE.md and VAX-VMS-INTERNALS.md describe the web terminal, the
-break-in database, and SHUTDOWN NODE as they now stand. Next is
-subtask 11, the author's hands-on check.
+break-in database, and SHUTDOWN NODE as they now stand. Subtask 11 is
+done: the author's hands-on check passed, and the browser tests pass
+under Safari. Subtask 12 is done: the console's LOGOUT shuts the system
+down only with `vax.console.logout.shutdown` true. Next is subtask 13,
+the close-out.
 
 The browser tests under Safari (`GOVAX_BROWSER=safari`), open from
 subtask 6, pass: browsertest's, webline's, and multitest's, the last
@@ -822,3 +837,38 @@ must not be running when they start.
   (`requestAnimationFrame` never ran) or at a screenshot of the wrong
   size, and passes when run again: Safari's window not drawn, as when
   other windows cover it (doc.go says to leave it uncovered).
+- Subtask 11 done: the author's hands-on check passed (the milestone's
+  item 6 in Safari and Chrome: EDT with the Mac's keypad and the
+  on-screen one, a resized window, copy and paste; a wrong password
+  then a login in a browser, "1 failure"; SHOW INTRUSION and
+  DELETE/INTRUSION_RECORD; SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=2 with a
+  browser and SSH connected; a tab sent to another page and back).
+- Subtask 12, added by the author at the hands-on check: LOGOUT at a
+  multiuser system's console ends every session at once, its users told
+  only that the system is shutting down, where SHUTDOWN NODE warns them
+  minutes ahead. So the console's LOGOUT, with or without /SHUTDOWN,
+  now shuts the system down only when `vax.console.logout.shutdown` is
+  present and true (dclshell's `LogoutShutsDown`), a key for testing
+  and debugging; otherwise it is refused before the privilege check
+  and any question, the session staying logged in:
+  `%GOVAX-E-USESYSMAN, LOGOUT can't shut down the system - use SYSMAN
+  SHUTDOWN NODE`, with `-GOVAX-I-REASON, vax.console.logout.shutdown
+  isn't true`. A single-user govax's LOGOUT, a user's, and EXIT at the
+  console (which never ended the session there) are unchanged, and so
+  are the host's signals and the end of the console's input. multitest
+  gains `Options.ConsoleLogout`, set by the tests of that LOGOUT
+  (TestConsoleSession, TestConsoleLogoutShutdown and its Jobs,
+  TestShutdown, TestShutdownSiteProcedure, TestShutdownOperatorLog,
+  TestMilestone, sshline's TestSSHMilestone); the new
+  TestConsoleLogoutRefused holds the default. cmd/govax's end-to-end
+  tests give the govax they run the key for that run only
+  (`withSettings`, `GOVAX_TEST_SETTINGS`, applied with
+  `settings.SetDefault`, the author's suggestion, so no profile is
+  written). HELP LOGOUT, HELP CONFIGURATION KEYS, USERS-GUIDE.md (the
+  walk-through's shutdown is SHUTDOWN NODE; "Shutting down"; the key's
+  row), and VAX-VMS-INTERNALS.md 7.18 say so. The author's second
+  request, a LOGOUT at OPA0 that leaves the system up, the console
+  waiting for Return and a login as VMS's does, is a phase of its own
+  (the console's login is checked before boot by cmd/govax, and the
+  system loop ends when the console session's process goes): a
+  candidate for the close-out's list.

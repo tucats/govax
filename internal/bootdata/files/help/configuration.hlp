@@ -452,6 +452,27 @@
                                      you must use LOGOUT to leave govax.
                                      LOGOUT works in either case.
 
+       vax.console.logout.shutdown   When true, LOGOUT at the console of
+                                     a multiuser system (--multiuser)
+                                     shuts the system down: it asks
+                                     first, or with /SHUTDOWN does not
+                                     ask, and every session ends at once,
+                                     its users told only that the system
+                                     is shutting down.  This is meant
+                                     for testing and debugging.  When
+                                     false or not specified (the
+                                     default), the console's LOGOUT and
+                                     LOGOUT/SHUTDOWN are refused, and the
+                                     operator shuts the system down with
+                                     SYSMAN's SHUTDOWN NODE, which warns
+                                     the users first:
+
+                                       $ MCR SYSMAN SHUTDOWN NODE -
+                                         /MINUTES_TO_SHUTDOWN=5
+
+                                     A single-user govax's LOGOUT is not
+                                     affected.
+
        vax.console.history           When true, the command histories of
                                      the prompts (those of the console,
                                      the debugger, and the assembler) are

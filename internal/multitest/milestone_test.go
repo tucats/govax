@@ -33,10 +33,11 @@ func TestMilestone(t *testing.T) {
 	}
 
 	s := multitest.New(t, multitest.Options{
-		System:   true,
-		Homes:    true,
-		Accounts: multitest.MilestoneAccounts,
-		Budget:   90 * time.Second,
+		System:        true,
+		ConsoleLogout: true,
+		Homes:         true,
+		Accounts:      multitest.MilestoneAccounts,
+		Budget:        90 * time.Second,
 	})
 
 	s.SetUpMilestone()

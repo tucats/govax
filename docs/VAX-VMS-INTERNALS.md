@@ -3924,7 +3924,12 @@ new process takes of the pool (`ProcessS0Pages`: page tables, stacks,
 and PCB, 215 pages with STARTUP.COM's sizes) and a page for its CLI.
 
 **Shutting down** (`corevms/shutdown.go`, `dclshell/shutdown.go`). The
-console session's LOGOUT needs SYSPRV among its current privileges (a
+operator shuts the system down with SYSMAN's SHUTDOWN NODE (below). The
+console session's LOGOUT shuts it down at once, and only when the
+configuration allows it: `vax.console.logout.shutdown` true
+(`LogoutShutsDown`), as for a system being tested, since it warns no
+one; otherwise it is refused with `%GOVAX-E-USESYSMAN`, the session
+staying logged in. Allowed, it needs SYSPRV among its current privileges (a
 privilege rule, `CommandPrivilege("SHUTDOWN")`; `%GOVAX-E-SHUTPRIV`
 otherwise), which is why govax starts a multiuser system only for a
 console account authorized SYSPRV or SETPRV. It asks the operator

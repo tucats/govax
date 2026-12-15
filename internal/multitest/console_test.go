@@ -25,7 +25,7 @@ func TestConsoleSession(t *testing.T) {
 
 	dclcmd.BuildVersion = "1.1-9999"
 
-	s := multitest.New(t, multitest.Options{System: true})
+	s := multitest.New(t, multitest.Options{System: true, ConsoleLogout: true})
 
 	op, err := s.LoginConsole("SYSTEM")
 	if err != nil {
@@ -170,7 +170,7 @@ func TestConsoleLogoutShutdown(t *testing.T) {
 	oper := alice
 	oper.Privileges = sysprv
 
-	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{oper, bob}})
+	s := multitest.New(t, multitest.Options{System: true, ConsoleLogout: true, Accounts: []corevms.UserAccount{oper, bob}})
 
 	op, err := s.LoginConsole("ALICE")
 	if err != nil {
@@ -232,6 +232,68 @@ func TestConsoleLogoutShutdown(t *testing.T) {
 	}
 }
 
+// TestConsoleLogoutRefused: without vax.console.logout.shutdown (the
+// default, Options.ConsoleLogout false), the console's LOGOUT and
+// LOGOUT/SHUTDOWN are refused, with no question asked, the operator sent
+// to SYSMAN's SHUTDOWN NODE; the session stays logged in, $STATUS the
+// refusal's, and no shutdown is asked for. A user's LOGOUT is a logout
+// as ever.
+func TestConsoleLogoutRefused(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice}})
+
+	op, err := s.LoginConsole("SYSTEM")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	user, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	op.Type("LOGOUT", `WRITE SYS$OUTPUT "STATUS ", $STATUS`, "LOGOUT/SHUTDOWN", "EXIT", `WRITE SYS$OUTPUT "STILL UP"`)
+	user.Type("LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, op.Transcript())
+	}
+
+	if s.C.RTL.System.ShutdownRequested() {
+		t.Fatalf("the refused LOGOUT asked for a shutdown:\n%s", op.Transcript())
+	}
+
+	if err := s.ShutDown(op); err != nil {
+		t.Fatal(err)
+	}
+
+	got := op.Transcript()
+
+	const refusal = "%GOVAX-E-USESYSMAN, LOGOUT can't shut down the system - use SYSMAN SHUTDOWN NODE\n" +
+		"-GOVAX-I-REASON, vax.console.logout.shutdown isn't true\n"
+
+	for _, want := range []string{
+		"$ LOGOUT\n" + refusal + "$ WRITE SYS$OUTPUT \"STATUS \", $STATUS\nSTATUS %X",
+		"$ LOGOUT/SHUTDOWN\n" + refusal,
+		"\nSTILL UP\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the console's transcript has no %q:\n%s", want, got)
+		}
+	}
+
+	if strings.Contains(got, "Shut down?") || strings.Contains(got, "Shutting down") {
+		t.Errorf("the console asked, or shut down:\n%s", got)
+	}
+
+	if theirs := user.Transcript(); !strings.Contains(theirs, "ALICE        logged out at ") {
+		t.Errorf("the user's LOGOUT:\n%s", theirs)
+	}
+}
+
 // TestConsoleLogoutShutdownJobs: LOGOUT/SHUTDOWN with a batch job
 // executing ends it without asking, and its line counts it.
 func TestConsoleLogoutShutdownJobs(t *testing.T) {
@@ -239,7 +301,7 @@ func TestConsoleLogoutShutdownJobs(t *testing.T) {
 		return
 	}
 
-	s := multitest.New(t, multitest.Options{System: true, Homes: true, Accounts: []corevms.UserAccount{alice}})
+	s := multitest.New(t, multitest.Options{System: true, ConsoleLogout: true, Homes: true, Accounts: []corevms.UserAccount{alice}})
 
 	queues := filepath.Join(t.TempDir(), "qman.json")
 	s.C.QueueFile = queues
