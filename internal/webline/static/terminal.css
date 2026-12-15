@@ -1,6 +1,23 @@
-/* terminal.css: the first page's look (Phase 182): the screen as plain
-   text, light on dark, filling the window. Phase 183 draws renditions,
-   line sizes, and the rest. */
+/* terminal.css: the web terminal's look.
+
+   The screen is rows of spans (render.js): a row per line, a span per
+   run of characters with the same renditions. The page's scripts set
+   the font's size through the custom properties below; everything else
+   is here. The Content Security Policy allows no style written in the
+   page, so every rule lives in this file. */
+
+:root {
+  /* The screen's colors: the characters and the screen, and bold's
+     brighter characters, as a VT100's white phosphor on black. */
+  --fg: #d0d0d0;
+  --fg-bold: #ffffff;
+  --bg: #000000;
+
+  /* The terminal's font and its cell: main.js sets --font-size and
+     --line-height from the settings, and measures the cell's width. */
+  --font-size: 15px;
+  --line-height: 18px;
+}
 
 html,
 body {
@@ -8,34 +25,145 @@ body {
   padding: 0;
   height: 100%;
   overflow: hidden;
-  background: #000;
+  background: var(--bg);
 }
 
 /* The terminal's font, on the screen and on the element that measures a
-   character cell. Line height is in whole pixels, so the rows don't
-   drift from the measured cell. */
+   character cell. */
 .vt {
   font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace;
-  font-size: 15px;
-  line-height: 18px;
+  font-size: var(--font-size);
+  line-height: var(--line-height);
   white-space: pre;
+  font-variant-ligatures: none;
 }
 
 #screen {
   margin: 0;
   padding: 0;
-  color: #d8d8d8;
-  background: #000;
+  color: var(--fg);
+  background: var(--bg);
+  overflow: hidden;
+  cursor: text;
 }
 
-/* The cursor: a block, the character under it in reverse. */
-#screen .cursor {
-  color: #000;
-  background: #d8d8d8;
+/* DECSCNM: the whole screen in reverse, dark characters on a light
+   screen. The colors swap, and every rendition with them. */
+#screen.reverse {
+  --fg: #000000;
+  --fg-bold: #000000;
+  --bg: #d0d0d0;
 }
 
-/* Ten M's, never seen: their width over ten is a cell's width, their
-   height a cell's height. */
+/* A row is one line of the terminal, exactly a cell high, so the rows
+   never drift from the measured cell. Its line span holds the text. */
+#screen .row {
+  height: var(--line-height);
+  overflow: hidden;
+}
+
+#screen .line {
+  display: inline-block;
+  height: var(--line-height);
+}
+
+/* DECDWL: the line's characters twice as wide. */
+#screen .dw .line {
+  transform: scaleX(2);
+  transform-origin: left top;
+}
+
+/* DECDHL: each of the line's two rows shows half of characters twice as
+   wide and twice as high: the top row their top half (the line scaled
+   from its top), the bottom row their bottom half (scaled from its
+   bottom); the row's overflow hides the other half. */
+#screen .dht .line {
+  transform: scale(2);
+  transform-origin: left top;
+}
+
+#screen .dhb .line {
+  transform: scale(2);
+  transform-origin: left bottom;
+}
+
+/* The renditions (SGR), which a VT100 with the advanced video option
+   shows in any mixture. Bold is brighter and heavier. */
+#screen .b {
+  color: var(--fg-bold);
+  font-weight: bold;
+}
+
+#screen .u {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+#screen .r {
+  color: var(--bg);
+  background: var(--fg);
+}
+
+/* Blink: the characters shown and hidden, about twice a second, as a
+   VT100's blink. */
+#screen .k {
+  animation: vt-blink 1.2s step-end infinite;
+}
+
+@keyframes vt-blink {
+  50% {
+    color: transparent;
+  }
+}
+
+/* The cursor: its cell in reverse (a reversed character's cell shown
+   plain), blinking while the page has the focus; without the focus an
+   outline, showing where typing would go. */
+#screen .c {
+  color: var(--bg);
+  background: var(--fg);
+}
+
+#screen .c.r {
+  color: var(--fg);
+  background: var(--bg);
+}
+
+#screen.focused .c {
+  animation: vt-cursor 1.2s step-end infinite;
+}
+
+@keyframes vt-cursor {
+  50% {
+    color: inherit;
+    background: transparent;
+  }
+}
+
+#screen.focused .c.r {
+  animation-name: vt-cursor-reverse;
+}
+
+@keyframes vt-cursor-reverse {
+  50% {
+    color: var(--bg);
+    background: var(--fg);
+  }
+}
+
+#screen:not(.focused) .c {
+  color: inherit;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--fg);
+}
+
+#screen:not(.focused) .c.r {
+  color: var(--bg);
+  background: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--bg);
+}
+
+/* Ten M's, never seen: their width over ten is a cell's width. */
 #measure {
   position: absolute;
   top: 0;

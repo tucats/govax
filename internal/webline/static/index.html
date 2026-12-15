@@ -9,10 +9,11 @@
 <script type="module" src="main.js"></script>
 </head>
 <body>
-<!-- The terminal's screen, drawn by main.js. The page's scripts and
-     styles are files of their own: the server's Content Security Policy
-     allows no script or style written in the page. -->
-<pre id="screen" class="vt" aria-label="terminal screen"></pre>
+<!-- The terminal's screen, a row element per line, drawn by render.js.
+     The page's scripts and styles are files of their own: the server's
+     Content Security Policy allows no script or style written in the
+     page. -->
+<div id="screen" class="vt" role="img" aria-label="terminal screen"></div>
 <div id="measure" class="vt" aria-hidden="true">MMMMMMMMMM</div>
 </body>
 </html>

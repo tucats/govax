@@ -1,7 +1,7 @@
 // @ts-check
 //
-// main.js: the first page (Phase 182). The VT100 core (vt100/) is drawn
-// on a <pre> as plain text, with the cursor a block; keys go to govax as
+// main.js: the web terminal's page. The VT100 core (vt100/) is drawn by
+// render.js, a row element per line with its renditions; keys go to govax as
 // a VT100 sends them (keyboard.js, then the core's key codes); govax's
 // output goes to the core; the screen's size is the window's, in
 // character cells of the page's font. Phase 183 makes it a terminal a
@@ -14,6 +14,7 @@
 
 import { Terminal } from "./vt100/terminal.js";
 import { picture, state } from "./vt100/picture.js";
+import { Renderer } from "./render.js";
 import { decodeKey, textBytes } from "./keyboard.js";
 import { Connection } from "./connection.js";
 
@@ -102,28 +103,25 @@ function draw() {
   }
 }
 
-/** Draws the screen: its rows as text, the cursor's cell in a span of its own. */
+const renderer = new Renderer(screenElement, terminal);
+
+/** Draws the screen: the rows that changed since the last frame. */
 function render() {
   drawPending = false;
-  const s = terminal.screen;
-  const cursor = s.cursor();
-
-  const lines = [];
-  for (let r = 1; r <= s.rows; r++) {
-    lines.push(s.row(r));
-  }
-
-  // The text before the cursor, the cursor's character, and the rest.
-  const line = lines[cursor.row - 1].padEnd(cursor.col, " ");
-  const head = lines.slice(0, cursor.row - 1).concat(line.slice(0, cursor.col - 1)).join("\n");
-  const tail = [line.slice(cursor.col)].concat(lines.slice(cursor.row)).join("\n");
-
-  const block = document.createElement("span");
-  block.className = "cursor";
-  block.textContent = line.charAt(cursor.col - 1);
-
-  screenElement.replaceChildren(document.createTextNode(head), block, document.createTextNode(tail));
+  renderer.draw();
 }
+
+/**
+ * Shows whether the page has the keyboard's focus: the cursor blinks
+ * while it has, and is an outline while it hasn't.
+ */
+function showFocus() {
+  screenElement.classList.toggle("focused", document.hasFocus());
+}
+
+window.addEventListener("focus", showFocus);
+window.addEventListener("blur", showFocus);
+showFocus();
 
 document.addEventListener("keydown", (e) => {
   const k = decodeKey(e);

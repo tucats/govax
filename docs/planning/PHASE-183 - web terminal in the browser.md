@@ -190,7 +190,7 @@ window's size, as any resize does.
    double-width and double-height lines as transforms; DECSCNM; the
    cursor (blinking block, outline without the focus). node tests of the
    runs and keys; a browser test of the renditions and line sizes as
-   the page draws them; screenshots looked at.
+   the page draws them; screenshots looked at. (done 2026-12-14)
 3. **The frame: the status bar, the settings, the bell**
    (`status.js`, `settings.js`, `bell.js`): the page laid out as the
    screen's area and a status bar; the bar's state, LEDs (DECLL), and
@@ -252,3 +252,22 @@ Begun: the survey is done.
   `Server.Close`'s 1001, `received`'s cap); subtasks 2 to 11 rewritten
   (the frame before the keyboard, so its buttons have a place; browser
   tests with each subtask; documents before the hands-on check).
+- Subtask 2, rendering: `static/render.js`, its `Renderer` keeping a
+  `div.row` per line, each holding a `span.line` of runs (`rowRuns`: a
+  span per run of one rendition, the cursor's cell a run of its own),
+  a row built again only when its key (`rowKey`: size, cursor column,
+  renditions, characters) differs from the one drawn; the renditions as
+  classes (`b`, `u`, `k`, `r`; the cursor `c`), DECDWL as `scaleX(2)`,
+  DECDHL's halves as `scale(2)` from the row's top or bottom with the
+  other half clipped, DECSCNM as the screen's class `reverse` (the
+  colors are custom properties, swapped). The cursor blinks while the
+  page has the focus and is an outline without it. `terminal.css`
+  rewritten; the page's screen a `div`. `jstest/render.test.js` (runs,
+  the cursor's run, a doubled line's half, the special graphics, the
+  key); `TestBrowserRendering` (every rendition's span and look, the
+  line sizes' transforms, the box, the cursor, only the changed rows
+  built again, DECSCNM). A screenshot looked at: the renditions, the
+  double-height halves meeting as one line, the box, the cursor as
+  meant. `TestVT100CoreASCII` caught a box character written as itself
+  in the node test (an editor's save had turned the escapes into the
+  characters).

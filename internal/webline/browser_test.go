@@ -474,3 +474,146 @@ func TestBrowserLogin(t *testing.T) {
 
 	browsertest.NoErrors(t, b)
 }
+
+// drawnRow is a row as the page drew it (render.js): its classes, its
+// line's computed transform, and its runs, each a span's classes and
+// text.
+type drawnRow struct {
+	Class     string
+	Transform string
+	Runs      [][2]string
+}
+
+// drawnRows reads the page's drawn rows, after the next frame.
+func drawnRows(t *testing.T, b browsertest.Browser) []drawnRow {
+	t.Helper()
+
+	var rows []drawnRow
+
+	err := b.Evaluate(`govaxTerminal.drawn().then(() => [...document.querySelectorAll("#screen .row")].map((row) => ({
+		Class: row.className,
+		Transform: getComputedStyle(row.firstChild).transform,
+		Runs: [...row.firstChild.children].map((s) => [s.className, s.textContent]),
+	})))`, &rows)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return rows
+}
+
+// pageStyle is a computed style's property of the first element a CSS
+// selector finds in the page.
+func pageStyle(t *testing.T, b browsertest.Browser, selector, property string) string {
+	t.Helper()
+
+	return pageString(t, b, fmt.Sprintf("getComputedStyle(document.querySelector(%q)).%s", selector, property))
+}
+
+// TestBrowserRendering: the page draws what the core holds (render.js):
+// each run of a rendition a span with its classes and look, a doubled
+// line's transform, the special graphics as Unicode, the cursor's cell,
+// the whole screen reversed by DECSCNM; and a change to one row draws
+// that row alone again.
+func TestBrowserRendering(t *testing.T) {
+	t.Parallel()
+
+	b := browsertest.ForTest(t, browsertest.Options{Width: 900, Height: 540})
+	h := newFakeHost(t)
+
+	if err := b.Open(h.url); err != nil {
+		t.Fatal(err)
+	}
+
+	s := h.session(t)
+
+	_, _ = s.line.Write([]byte("\x1b[2J\x1b[H" +
+		"plain \x1b[1mbold\x1b[m \x1b[4munder\x1b[m \x1b[5mblink\x1b[m \x1b[7mrev\x1b[m \x1b[1;4;5;7mall\x1b[m\r\n" +
+		"\x1b#6Wide\r\n" +
+		"\x1b#3Tall\r\n" +
+		"\x1b#4Tall\r\n" +
+		"\x1b(0lqk\x1b(B\r\n" +
+		"\x1b[6;3H"))
+
+	picture := func() string { return pageString(t, b, "govaxTerminal.picture()") }
+	eventually(t, picture, func() bool { return strings.Contains(picture(), ", cursor 6,3,") })
+
+	rows := drawnRows(t, b)
+	if len(rows) != pageSize(t, b)[1] {
+		t.Fatalf("%d rows drawn for a screen of %v", len(rows), pageSize(t, b))
+	}
+
+	wantRuns := [][2]string{
+		{"", "plain "}, {"b", "bold"}, {"", " "}, {"u", "under"}, {"", " "},
+		{"k", "blink"}, {"", " "}, {"r", "rev"}, {"", " "}, {"b u k r", "all"},
+	}
+	if got := rows[0].Runs; len(got) != len(wantRuns)+1 || fmt.Sprint(got[:len(wantRuns)]) != fmt.Sprint(wantRuns) {
+		t.Errorf("row 1's runs: %q", got)
+	}
+
+	for i, want := range []struct{ class, transform, text string }{
+		{"row dw", "matrix(2, 0, 0, 1, 0, 0)", "Wide"},
+		{"row dht", "matrix(2, 0, 0, 2, 0, 0)", "Tall"},
+		{"row dhb", "matrix(2, 0, 0, 2, 0, 0)", "Tall"},
+	} {
+		r := rows[i+1]
+		if r.Class != want.class || r.Transform != want.transform || !strings.HasPrefix(r.Runs[0][1], want.text) {
+			t.Errorf("row %d: %+v", i+2, r)
+		}
+	}
+
+	if got := rows[4].Runs[0][1]; !strings.HasPrefix(got, "┌─┐") {
+		t.Errorf("row 5's box: %q", got)
+	}
+
+	// The cursor at row 6, column 3: its cell a run of its own.
+	if got := rows[5].Runs; len(got) != 3 || got[1] != [2]string{"c", " "} {
+		t.Errorf("row 6, the cursor's: %q", got)
+	}
+
+	// The renditions' looks: bold heavier, reverse the colors swapped.
+	if w := pageStyle(t, b, "#screen .b", "fontWeight"); w != "700" {
+		t.Errorf("bold's weight: %s", w)
+	}
+
+	fg := pageStyle(t, b, "#screen", "color")
+	if bg := pageStyle(t, b, "#screen .r", "backgroundColor"); bg != fg {
+		t.Errorf("reverse's background %s, the screen's characters %s", bg, fg)
+	}
+
+	if d := pageStyle(t, b, "#screen .u", "textDecorationLine"); d != "underline" {
+		t.Errorf("underline's decoration: %s", d)
+	}
+
+	// Only a changed row is drawn again: mark each row's line, change
+	// row 2, and see which marks are gone.
+	if err := b.Evaluate(`document.querySelectorAll("#screen .row").forEach((r) => { r.firstChild.dataset.mark = "1"; })`, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	_, _ = s.line.Write([]byte("\x1b[2;1HN"))
+	eventually(t, picture, func() bool { return strings.Contains(picture(), "|Nide") })
+
+	var marked []bool
+	if err := b.Evaluate(`govaxTerminal.drawn().then(() => [...document.querySelectorAll("#screen .row")].slice(0, 7).map((r) => r.firstChild.dataset.mark === "1"))`, &marked); err != nil {
+		t.Fatal(err)
+	}
+
+	// Row 2 changed, and so did rows 2 and 6 for the cursor's move.
+	if fmt.Sprint(marked) != "[true false true true true false true]" {
+		t.Errorf("the rows kept after a change to row 2: %v", marked)
+	}
+
+	// DECSCNM: the whole screen in reverse.
+	before := pageStyle(t, b, "#screen", "backgroundColor")
+
+	_, _ = s.line.Write([]byte("\x1b[?5h"))
+	eventually(t, func() string { return pageString(t, b, `document.querySelector("#screen").className`) },
+		func() bool { return strings.Contains(pageString(t, b, `document.querySelector("#screen").className`), "reverse") })
+
+	if after := pageStyle(t, b, "#screen", "backgroundColor"); after == before || after != fg {
+		t.Errorf("DECSCNM's background: %s, before %s", after, before)
+	}
+
+	browsertest.NoErrors(t, b)
+}
