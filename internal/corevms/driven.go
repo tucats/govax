@@ -1141,9 +1141,14 @@ func (l *DrivenVirtualLine) Feed(keys string) {
 // takes no more keys, and the keys typed ahead, with any fed since, are
 // held for the next Terminal on it, as the console's login dialog gets
 // them on the host terminal. A test logs in again on the line.
-func (l *DrivenVirtualLine) Release(typeAhead []byte, column int) {
+func (l *DrivenVirtualLine) Release(finish func() ([]byte, int)) {
 	l.kmu.Lock()
 	l.keys, l.hangUp = nil, nil
+	l.kmu.Unlock()
+
+	typeAhead, column := finish()
+
+	l.kmu.Lock()
 	l.held = append(slices.Clone(typeAhead), l.held...)
 	l.released++
 	l.column = column

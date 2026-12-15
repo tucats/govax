@@ -259,7 +259,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 			return err
 		}
 
-		if account := plan.bootAccount(); account != "" {
+		if account := plan.account; account != "" {
 			r, err := checkLogin(uafPath, account, out)
 			if err != nil {
 				return err

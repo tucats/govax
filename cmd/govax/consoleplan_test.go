@@ -18,19 +18,18 @@ func TestPlanConsole(t *testing.T) {
 		classic   bool
 		terminal  bool
 		account   string
-		boot      string
 		want      string // a refusal's text
 	}{
-		{name: "nothing given", terminal: true, account: "", boot: "SYSTEM"},
-		{name: "--user", user: "smith", terminal: true, account: "SMITH", boot: "SMITH"},
-		{name: "the variable", env: " jones ", terminal: true, account: "JONES", boot: "JONES"},
-		{name: "--user wins", user: "smith", env: "jones", terminal: true, account: "SMITH", boot: "SMITH"},
-		{name: "classic", classic: true, terminal: true, account: "SYSTEM", boot: "SYSTEM"},
-		{name: "classic, --user", classic: true, user: "smith", terminal: true, account: "SMITH", boot: "SMITH"},
-		{name: "classic, the variable", classic: true, env: "jones", terminal: true, account: "JONES", boot: "JONES"},
-		{name: "no terminal", account: "", boot: ""},
-		{name: "no terminal, the variable", env: "jones", account: "", boot: ""},
-		{name: "no terminal, classic", classic: true, account: "", boot: ""},
+		{name: "nothing given", terminal: true, account: ""},
+		{name: "--user", user: "smith", terminal: true, account: "SMITH"},
+		{name: "the variable", env: " jones ", terminal: true, account: "JONES"},
+		{name: "--user wins", user: "smith", env: "jones", terminal: true, account: "SMITH"},
+		{name: "classic", classic: true, terminal: true, account: "SYSTEM"},
+		{name: "classic, --user", classic: true, user: "smith", terminal: true, account: "SMITH"},
+		{name: "classic, the variable", classic: true, env: "jones", terminal: true, account: "JONES"},
+		{name: "no terminal", account: ""},
+		{name: "no terminal, the variable", env: "jones", account: ""},
+		{name: "no terminal, classic", classic: true, account: ""},
 		{name: "no terminal, --user", user: "smith", want: "--user logs SMITH in at the console, but the console has no terminal"},
 	} {
 		p, err := planConsole(tc.user, tc.env, tc.classic, tc.terminal)
@@ -42,8 +41,8 @@ func TestPlanConsole(t *testing.T) {
 			}
 		case err != nil:
 			t.Errorf("%s: %v", tc.name, err)
-		case p.account != tc.account || p.bootAccount() != tc.boot || p.classic != tc.classic || p.terminal != tc.terminal:
-			t.Errorf("%s: %+v, boot %q; want account %q, boot %q", tc.name, p, p.bootAccount(), tc.account, tc.boot)
+		case p.account != tc.account || p.classic != tc.classic || p.terminal != tc.terminal:
+			t.Errorf("%s: %+v; want account %q", tc.name, p, tc.account)
 		}
 	}
 }

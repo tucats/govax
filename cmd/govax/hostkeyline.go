@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -41,6 +42,12 @@ type hostKeyLine struct {
 	// been hung up, after which output is thrown away.
 	wake atomic.Pointer[func()]
 	hung atomic.Bool
+
+	// released, when set, is told of each Release, with the column the
+	// session left the cursor at: the console's dialog
+	// (consolelogin.go), which takes the line back. Set before the line
+	// is first used.
+	released func(column int)
 }
 
 // newHostKeyLine returns the host terminal as a driven line whose keys
@@ -129,6 +136,52 @@ func (l *hostKeyLine) SetKeys(keys func([]byte), hangUp func()) {
 
 	if ended && hangUp != nil {
 		hangUp()
+	}
+}
+
+// Release is the line given back when the console's session ends, in a
+// system whose console is a terminal like the others
+// (corevms.ReturnableLine; docs/planning/PHASE-185 - console logins.md,
+// D.3): the session's driver takes no more keys, which the line holds,
+// its type-ahead goes before them, and the console's dialog is told.
+func (l *hostKeyLine) Release(finish func() (typeAhead []byte, column int)) {
+	l.detach()
+
+	typeAhead, column := finish()
+	l.unread(typeAhead)
+
+	if l.released != nil {
+		l.released(column)
+	}
+}
+
+// detach takes the line's keys and hang-up away from whoever had them:
+// keys are held until the next SetKeys, and an end of the input is kept
+// for it.
+func (l *hostKeyLine) detach() {
+	l.mu.Lock()
+	l.keys, l.hangUp = nil, nil
+	l.mu.Unlock()
+}
+
+// unread puts keys back on the line, before any it holds, for the next
+// SetKeys; while something has the keys, they go to it at once.
+func (l *hostKeyLine) unread(keys []byte) {
+	if len(keys) == 0 {
+		return
+	}
+
+	l.mu.Lock()
+
+	push := l.keys
+	if push == nil {
+		l.held = append(slices.Clone(keys), l.held...)
+	}
+
+	l.mu.Unlock()
+
+	if push != nil {
+		push(keys)
 	}
 }
 

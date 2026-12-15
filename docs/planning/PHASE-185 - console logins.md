@@ -528,7 +528,7 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
 5. **The console dialog** (`cmd/govax/consolelogin.go`, with the key
    hand-off in `hostKeyLine`): the dialog between sessions, the posted
    login, the idle console's writer and the prompt's rewrite (D.4),
-   the host terminal's end (D.9).
+   the host terminal's end (D.9). (done 2026-12-15)
 6. **The console's rules**: `breakin.Checker.CheckConsole` (D.5: no
    refusal for SYSTEM or for a TERMINAL source, a refused try counted);
    `corevms.CheckConsoleLogin` with SYSTEM's DISUSER waiver and open
@@ -598,7 +598,10 @@ console with a terminal and no `--user` still logs SYSTEM in at boot
 same day: the machine takes a console that returns
 (`System.ConsoleReturns`), which cmd/govax turns on with subtask 5's
 dialog. Subtask 4, logindialog's additions, done the same day.
-Subtask 5, the console's dialog, is next.
+Subtask 5, the console's dialog, done the same day: a multiuser govax
+with a terminal and the key absent or false now logs no one in at boot
+without `--user`, and its console waits for a Return. Subtask 6, the
+console's rules, is next.
 
 ## Progress log
 
@@ -782,3 +785,39 @@ Subtask 5, the console's dialog, is next.
     text on a row begins `<BEL>` CR LF (K01).
   - The restart after a dialog's end stays the caller's: a new
     `Dialog`, given the last one's `LineStart` (D.3).
+- Subtask 5 done, the console's dialog (`cmd/govax/consolelogin.go`):
+  - `consoleDialog` runs logindialog on its own goroutine. Keys, the
+    idle console's messages (it is the `SetIdleConsole` writer), the
+    line's release, and the stop are left for it under a lock with a
+    wake-up, so the machine's goroutine and the line's pump never
+    wait for it. Its output and the messages are written in one order.
+  - A check is through the shared Checker, as `_OPA0:`'s source. On a
+    login the line is detached and the keys typed after the password
+    are put back on it, before any it holds (`hostKeyLine.detach`,
+    `unread`); the login is posted (`PostConsoleLogin`, the session
+    started by `console.StartConsoleSession` with its recall), and the
+    session's driver takes the keys. A refusal of the login is told
+    with its text (`Refuse`) and the keys come back to a new dialog.
+  - `hostKeyLine.Release` (a ReturnableLine) detaches the session's
+    driver, puts its type-ahead first, and tells the dialog, which
+    starts a new one with the cursor's column (K01's CR). corevms's
+    `ReturnableLine.Release` now takes a `finish` function, so the line
+    stops giving keys to the driver before the type-ahead is taken
+    (no key can be lost between the two).
+  - `runMultiuser`: with the key absent or false, `ConsoleReturns` on,
+    the dialog the idle console's writer, a login at boot only for
+    `--user` or `GOVAX_DEFAULT_USER`, and the dialog started with the
+    line when no one is logged in. At the end, the dialog is stopped
+    after the shutdown's lines are shown, and the line hung up if no
+    session holds it. The interim `bootAccount` is gone.
+  - The checks are still the remote ones (`CheckRemoteLogin`) until
+    subtask 6, so an open account, a fresh SYSTEM among them, can't
+    log in at the dialog yet.
+  - Tests: `consolelogin_test.go` (a login and its type-ahead, a
+    release with the column and a message at the idle console, a
+    refusal, a failure, the input's end), race-clean;
+    `TestMultiuserSignals` gives `--user SYSTEM`, and
+    `TestMultiuserSignalsIdle` shuts down an idle console by signal
+    after a Return started the dialog. A Return typed before govax
+    takes the terminal raw is the host's line feed, which starts no
+    dialog (`pressReturnForDialog` presses until one starts).

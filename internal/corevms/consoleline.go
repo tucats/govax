@@ -39,12 +39,14 @@ type ReturnableLine interface {
 	Line
 
 	// Release gives the line back once its session is over and what the
-	// session wrote has gone out: typeAhead is what was typed and not
-	// read, column where the cursor was left (0 at the start of a row).
-	// The Terminal no longer takes the line's keys, and writes nothing
-	// more to it. Called once, from the machine's goroutine or the
-	// Terminal's output goroutine.
-	Release(typeAhead []byte, column int)
+	// session wrote has gone out. The line stops giving its keys to the
+	// Terminal first, holding any that come; then it calls finish, which
+	// lets the Terminal go (it writes nothing more) and returns what was
+	// typed ahead and not read, to go before the keys held, and the
+	// column where the cursor was left (0 at the start of a row). Called
+	// once, from the machine's goroutine or the Terminal's output
+	// goroutine.
+	Release(finish func() (typeAhead []byte, column int))
 }
 
 // returnsLine reports whether t's line is given back when its session
@@ -72,15 +74,18 @@ func (d *drivenState) endLine(release bool) {
 		return
 	}
 
-	d.mu.Lock()
-	typeAhead, column := slices.Clone(d.typeAhead), d.cursor.col
-	d.typeAhead = nil
-	d.mu.Unlock()
+	r.Release(func() ([]byte, int) {
+		d.mu.Lock()
+		typeAhead, column := slices.Clone(d.typeAhead), d.cursor.col
+		d.typeAhead = nil
+		d.mu.Unlock()
 
-	// The driver lets the line go as a hang-up does, so that nothing it
-	// still holds reaches the line, and nothing waits on it.
-	d.hangUp()
-	r.Release(typeAhead, column)
+		// The driver lets the line go as a hang-up does, so that nothing
+		// it still holds reaches the line, and nothing waits on it.
+		d.hangUp()
+
+		return typeAhead, column
+	})
 }
 
 // ConsoleSession is the master of the session logged in at the console,

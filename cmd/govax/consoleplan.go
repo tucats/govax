@@ -78,17 +78,6 @@ func planConsole(user, env string, classic, terminal bool) (consolePlan, error) 
 	return p, nil
 }
 
-// bootAccount is the account the console logs in at boot. Until the
-// console's login dialog comes (the phase's subtask 5), a console that
-// has a terminal and no account to log in logs SYSTEM in, as before.
-func (p consolePlan) bootAccount() string {
-	if p.account == "" && p.terminal {
-		return uaf.SystemRecord().Username
-	}
-
-	return p.account
-}
-
 // consoleHasTerminal reports whether a multiuser system's console has a
 // terminal: govax's standard input and output are both terminals, and
 // govax is in the foreground at the input's (foregroundTerminal). given

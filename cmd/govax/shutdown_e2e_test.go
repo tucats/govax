@@ -280,7 +280,7 @@ func TestMultiuserSignals(t *testing.T) {
 		t.Run(sig.String(), func(t *testing.T) {
 			t.Parallel()
 
-			g := startPTY(t, "--multiuser", "0")
+			g := startPTY(t, "--multiuser", "0", "--user", "SYSTEM")
 
 			g.expect("Welcome to GOVAX")
 			g.expect("$ ")
@@ -294,6 +294,47 @@ func TestMultiuserSignals(t *testing.T) {
 				t.Errorf("the signal's shutdown asked:\n%s", text)
 			}
 		})
+	}
+}
+
+// TestMultiuserSignalsIdle: with no one logged in at the console
+// (docs/planning/PHASE-185 - console logins.md), a Return there starts
+// VMS's login dialog, and SIGTERM and SIGHUP still shut the system down,
+// with status 0.
+func TestMultiuserSignalsIdle(t *testing.T) {
+	t.Parallel()
+
+	for _, sig := range []syscall.Signal{syscall.SIGTERM, syscall.SIGHUP} {
+		t.Run(sig.String(), func(t *testing.T) {
+			t.Parallel()
+
+			g := startPTY(t, "--multiuser", "0")
+
+			g.pressReturnForDialog()
+			g.signal(sig)
+
+			if status := g.exitStatus(); status != 0 {
+				t.Errorf("exit status %d:\n%s", status, g.text())
+			}
+		})
+	}
+}
+
+// pressReturnForDialog presses Return at an idle console until the login
+// dialog asks "Username: ": a Return typed before govax has taken the
+// terminal raw is the host's line feed, which starts no dialog.
+func (g *ptyGovax) pressReturnForDialog() {
+	g.t.Helper()
+
+	deadline := time.Now().Add(30 * time.Second)
+
+	for !strings.Contains(g.text(), "Username: ") {
+		if time.Now().After(deadline) {
+			g.t.Fatalf("no login dialog at the console:\n%s", g.text())
+		}
+
+		g.typeKeys("\r")
+		time.Sleep(250 * time.Millisecond)
 	}
 }
 

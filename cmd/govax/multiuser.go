@@ -11,7 +11,9 @@ import (
 
 	"github.com/tucats/gopackages/app-cli/cli"
 	"github.com/tucats/gopackages/app-cli/settings"
+	"github.com/tucats/govax/internal/breakin"
 	"github.com/tucats/govax/internal/console"
+	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -325,6 +327,55 @@ func checkMultiuser(option string, set, headless, inferred bool, port, webPort i
 	return nil
 }
 
+// setConsoleRecall gives env, a session at the console logged in to
+// account, its recall histories. The operator's commands are kept
+// between runs, as single-user's are (docs/planning/PHASE-152 - one
+// footing.md, D.3): the same files, chosen at the first prompt, once the
+// session's DCL has defined its SYS$LOGIN. An SSH user's recall stays in
+// memory, as VMS's does. The machine's.
+func setConsoleRecall(c *console.Console, env *corevms.Environment, account string) {
+	history := &lazyHistory{make: func() historyStore {
+		return historyStoreFor(env.Session, account, historyFilePath(), settings.GetBool("vax.console.history"))
+	}}
+	c.SetSessionRecall(env, historyRecall{newModeHistories(history)})
+}
+
+// consoleLoginDialog makes the console's login dialog on line
+// (consolelogin.go): the system's announcement and retry limits, each
+// try checked through checker as the console's terminal source, a
+// login posted to the machine, which starts the session on OPA0: with
+// its recall, and the host terminal's end the system's shutdown.
+func consoleLoginDialog(c *console.Console, sys *corevms.System, line *hostKeyLine, checker *breakin.Checker, systemHome string) *consoleDialog {
+	d := newConsoleDialog(line)
+	d.announcement = sys.Announcement
+	d.retryLimit = int(sys.Sysgen.LGIRetryLim)
+	d.retryTimeout = time.Duration(sys.Sysgen.LGIRetryTmo) * time.Second
+	d.check = func(username, password string) bool {
+		return checker.Check(username, consoleSource(sys), password)
+	}
+	d.login = func(username string) error {
+		return sys.PostConsoleLogin(func() error {
+			env, err := c.StartConsoleSession(line, username, systemHome)
+			if err != nil {
+				return err
+			}
+
+			setConsoleRecall(c, env, username)
+
+			return nil
+		})
+	}
+	d.shutDown = sys.RequestShutdown
+
+	return d
+}
+
+// consoleSource is the console as a break-in source's terminal, as VMS
+// names a terminal source: "_OPA0:".
+func consoleSource(sys *corevms.System) string {
+	return "_" + sys.ConsoleDevice() + ":"
+}
+
 // sessionS0Pages is what each session takes of the S0 pool beyond its
 // process's structures: its CLI's page.
 const sessionS0Pages = 1
@@ -425,29 +476,39 @@ func runMultiuser(c *console.Console, plan consolePlan, systemHome string) error
 
 	c.LendTerminal = lend
 
-	account := plan.bootAccount()
+	// A console that is a terminal like the others (the key absent or
+	// false; consoleplan.go) has VMS's login dialog between its sessions
+	// (consolelogin.go), which also shows what the console is sent while
+	// no one is logged in there.
+	var dialog *consoleDialog
 
-	operator, err := c.StartConsoleSession(line, account, systemHome)
-	if err != nil {
-		return err
+	if !plan.classic {
+		sys.ConsoleReturns = true
+		dialog = consoleLoginDialog(c, sys, line, checker, systemHome)
+		sys.SetIdleConsole(dialog)
+		line.released = dialog.onRelease
 	}
 
-	// The operator's commands are kept between runs, as single-user's
-	// are (docs/planning/PHASE-152 - one footing.md, D.3): the same
-	// files, chosen at the first prompt, once the session's DCL has
-	// defined its SYS$LOGIN. An SSH user's recall stays in memory, as
-	// VMS's does.
-	operatorHistory := &lazyHistory{make: func() historyStore {
-		return historyStoreFor(operator.Session, account, historyFilePath(), settings.GetBool("vax.console.history"))
-	}}
-	c.SetSessionRecall(operator, historyRecall{newModeHistories(operatorHistory)})
+	var operator *corevms.Environment
+
+	if plan.account != "" {
+		if operator, err = c.StartConsoleSession(line, plan.account, systemHome); err != nil {
+			return err
+		}
+
+		setConsoleRecall(c, operator, plan.account)
+	}
+
+	if dialog != nil {
+		go dialog.run(operator == nil)
+	}
 
 	// In Phase 184's console, the operator's process going some other
 	// way (another user's STOP) leaves no one at the console: the system
 	// shuts down then too. A console that is a terminal like the others
 	// waits for the next login instead (docs/planning/PHASE-185 -
 	// console logins.md, D.8).
-	stop := func() bool { return sys.ShutdownRequested() || !sys.ConsoleReturns && operator.Deleted }
+	stop := func() bool { return sys.ShutdownRequested() || !sys.ConsoleReturns && operator != nil && operator.Deleted }
 	if err := c.RunSystem(stop); err != nil {
 		return fmt.Errorf("the system has failed: %w", err)
 	}
@@ -473,7 +534,16 @@ func runMultiuser(c *console.Console, plan consolePlan, systemHome string) error
 	wl.wait(2 * time.Second)
 
 	// What the console was sent last goes out before the terminal is
-	// given back as govax found it.
+	// given back as govax found it: the session's, which the shutdown
+	// hung up, or the dialog's, with no one logged in.
+	if dialog != nil {
+		dialog.stop()
+
+		if !line.hung.Load() && sys.ConsoleSession() == nil {
+			line.HangUp()
+		}
+	}
+
 	line.awaitHangUp(time.Second)
 
 	// In Phase 184's console, a console login abandoned at the change
@@ -481,7 +551,7 @@ func runMultiuser(c *console.Console, plan consolePlan, systemHome string) error
 	// expiration.md, Decision 3) ends govax with status 1, as a refused
 	// login does. A console that is a terminal like the others waits for
 	// the next login instead (D.7).
-	if !sys.ConsoleReturns && operator.LoginUndone() {
+	if !sys.ConsoleReturns && operator != nil && operator.LoginUndone() {
 		return vmserrors.InhibitMessage(errors.New("the console's login was abandoned"))
 	}
 
