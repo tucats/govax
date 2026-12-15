@@ -1,6 +1,8 @@
 # Phase 185 — Logins at the console: OPA0: as a terminal
 
-**Status:** planned 2026-12-15, for the author's review. Not begun.
+**Status:** planned 2026-12-15; reviewed by the author the same day
+("The review" below has the answers, and the decisions have them).
+Not begun.
 
 PLAN.md's candidate phase "A LOGOUT at OPA0 that leaves the system up"
 (the author's request at Phase 184's hands-on check, 2026-12-15),
@@ -22,10 +24,11 @@ A multiuser govax's console behaves as a VMS system's console does:
   VMS, the operator presses Return at the console and logs in.
   `--user` logs that account in at OPA0: at boot, as now.
 - The console stays special in the way VMS's is. A guesser at SSH or
-  in a browser can't keep the system manager out: break-in evasion
-  never refuses a login at OPA0:. The SYSTEM account may log in there
-  even when it is disabled, for example when LGI_BRK_DISUSER disabled
-  it after a guesser's tries.
+  in a browser can't keep the system manager out. The SYSTEM account
+  may log in there even when it is disabled, for example when
+  LGI_BRK_DISUSER disabled it after a guesser's tries, or when the
+  console itself is in break-in evasion. No other account is let past
+  either, to keep the attack surface narrow (D.5, D.6).
 - `vax.console.logout.shutdown` true keeps Phase 184's console, where
   the console's LOGOUT is the system's shutdown. The default (false or
   absent) is the new console.
@@ -130,6 +133,15 @@ per-session already and need nothing.
 - **Unprivileged users at the console.** The Guide, A.20: "A
   nonprivileged user can log in on the console terminal to respond to
   operator requests".
+- **OPER and logins.** The DCL Dictionary's SET LOGINS: "Users with
+  the OPER privilege are not affected by the limit" (the interactive
+  limit; govax's `checkLimits` already lets them past it). Neither the
+  Guide, the DCL Dictionary, nor the Internals book's LOGINOUT (23.2.1)
+  says that OPER, or the console, lets an account past DISUSER or
+  break-in evasion. The only console exemption in the manuals is
+  SYSTEM's (above). The author recalled OPER's holders being let in
+  at OPA0: when locked out; with no rule found, the exemption is
+  SYSTEM's alone (the review, 3).
 
 The probe still has to ask: what LOGOUT writes at OPA0: and what
 follows it, type-ahead after a logout, an open account's login, an
@@ -173,17 +185,19 @@ the key absent or false, the default, the console is this phase's:
 - SYSMAN's SHUTDOWN NODE and the host's signals are the ways to shut
   down.
 
-(Question 1 asks whether the key should govern only the LOGOUT,
-leaving the login at boot to `--user` in both consoles.)
+(The review, 1: agreed.)
 
-**D.2 The login at boot.** In the new console, `--user` (or `-u`)
-logs that account in at OPA0: at boot, with no password asked, as now:
-the host's user is trusted. `checkLogin` checks the account before
-boot, with D.6's SYSTEM rule. `checkConsoleAccount` (SYSPRV or SETPRV)
-no longer applies, since that account's LOGOUT no longer shuts down.
-Without `--user`, nothing is logged in at boot. `checkLogin` isn't
-run, and OPA0: waits once the system is up. (Question 2:
-`GOVAX_DEFAULT_USER` and `vax.default.user`.)
+**D.2 The login at boot.** In a multiuser system the account logged
+in at boot is `--user`'s (or `-u`'s), else `GOVAX_DEFAULT_USER`'s.
+`vax.default.user` is ignored: it is single-user govax's alone (the
+review, 2). In the new console, that account is logged in at OPA0: at
+boot, with no password asked, as now: the host's user is trusted.
+`checkLogin` checks the account before boot, with D.6's SYSTEM rule.
+`checkConsoleAccount` (SYSPRV or SETPRV) no longer applies, since that
+account's LOGOUT no longer shuts down. With neither, nothing is logged
+in at boot. `checkLogin` isn't run, and OPA0: waits once the system is
+up. In Phase 184's console (the key true), the account is the same
+choice, else SYSTEM.
 
 **D.3 The console's line between sessions.** The host terminal stays
 raw for govax's whole run, as it is now. Between sessions its keys go
@@ -234,11 +248,23 @@ A headless console's writer is the log, as now.
 counted in the one Checker, as VMS's terminal sources: `_OPA0:` for
 an unknown username (TERMINAL) and `_OPA0:USERNAME` (TERM_USER),
 which SHOW INTRUSION shows as web180's records. Alarms are raised, and
-the account's LoginFailures are noted (fit184). But evasion never
-refuses a login at OPA0: (web180's observation). The Checker gains
-`CheckConsole`, which counts and reports but never refuses, so a
-guesser at SSH or in a browser can never lock the console out. The
-refusal's delay (`Config.Delay`) still applies at the console.
+the account's LoginFailures are noted (fit184). The Checker gains
+`CheckConsole`, which counts and reports as `Check` does but never
+refuses SYSTEM under evasion. The refusal's
+delay (`Config.Delay`) still applies at the console.
+
+A guesser at SSH or in a browser can't put OPA0: in evasion at all:
+those failures are counted against the guesser's address, never
+against `_OPA0:`. So only guessing at the console itself puts an
+OPA0: source in evasion, and only LGI_BRK_DISUSER reaches the console
+from outside (D.6).
+
+Every other account is refused under evasion at OPA0: as anywhere
+(the review, 3: SYSTEM alone, to keep the attack surface narrow). The
+probe records what VMS does (E01, E03). web180 saw no login at OPA0:
+refused while `_OPA0:` was an intruder, though no account of its own
+was. If VMS lets an ordinary account in, govax still refuses it, and
+DEVIATIONS.md records the difference as govax's choice.
 
 **D.6 SYSTEM at the console.** The account named SYSTEM
 (`uaf.SystemRecord().Username`, by name; whether VMS goes by the
@@ -258,8 +284,11 @@ writes a warning after such a login (`%GOVAX-W-DISUSER, the SYSTEM
 account is disabled; it may log in only at the console`, govax's
 own), so that the manager knows to clear the flag. Other refusals
 (an expired account, login hours) still apply to SYSTEM, since the
-Guide exempts it only from DISUSER (unconfirmed). (Question 3 asks
-whether to widen this to every account.)
+Guide exempts it only from DISUSER (unconfirmed). SYSTEM's rule rests
+on the Guide alone: the probe won't disable SYSTEM on the author's
+simh VAX (the review, 6). No other account is let past DISUSER at
+the console (the review, 3); the probe's E02 records the refusal's
+bytes there.
 
 **D.7 Passwords at the console.** The dialog checks the password as
 the listeners do. A remote login refuses an account with no password
@@ -304,8 +333,11 @@ service manager's start.
 `--headless` and `vax.multiuser.headless` stay, meaning "don't take
 the terminal even if there is one" (a terminal pane that should show
 the log, say), with their present rule that a port is needed. `--user`
-with no terminal at the console is refused, since no one is there to
-be logged in (Question 4).
+with no terminal at the console is an error, and govax doesn't start,
+since no one is there to be logged in (the review, 4).
+`GOVAX_DEFAULT_USER` with no terminal is ignored: a variable set in
+the shell's profile shouldn't keep a server from starting (govax's
+choice).
 
 **D.11 The operator's commands** (SET DEBUG, SET RADIX, SET EDITOR:
 they change govax itself or its configuration) need the console
@@ -324,51 +356,47 @@ kept in memory, as an SSH user's is, so one user's commands are never
 recalled by the next.
 
 **D.14 The console after boot.** VMS writes nothing to say the
-console is waiting. govax writes one line after the listeners' lines,
-when no one is logged in at boot: `%GOVAX-I-CONSOLE, press Return to
-log in` (govax's own; Question 5).
+console is waiting, and neither does govax (the review, 5). The
+USERS-GUIDE.md says to press Return.
 
 **D.15 SET LOGINS/INTERACTIVE=0** doesn't keep anyone from logging in
 at OPA0:. `StartConsoleSession` already looks at no limit. The probe
 confirms it.
 
-## Questions for the author's review
+## The review (2026-12-15)
 
-1. **The key's reach.** D.1 makes `vax.console.logout.shutdown` true
-   restore Phase 184's whole console, including the login at boot as
-   `loginAccount()`. The alternative is that the key governs only the
-   LOGOUT: without `--user` the console waits even with the key true,
-   and whoever logs in at OPA0: then shuts down with LOGOUT (and must
-   be able to, or LOGOUT is refused with SHUTPRIV). D.1 is simpler and
-   leaves every test that sets the key alone. Which do you want?
-2. **`GOVAX_DEFAULT_USER` and `vax.default.user`.** Do they log in at
-   OPA0: at boot as `--user` does, or are they single-user govax's
-   alone? The plan says single-user's alone: only `--user` on the
-   command line logs anyone in at a multiuser boot.
-3. **Which accounts the console lets in.** Your request said
-   "accounts designated as disabled or suspected intrusions". The
-   plan follows VMS: evasion never refuses any login at OPA0:
-   (web180), but DISUSER is waived for SYSTEM alone (the Guide's
-   5.7.9). Every account allowed at the console despite DISUSER would
-   go further than VMS. Is SYSTEM alone enough?
-4. **`--user` without a terminal** (nohup, a service): refuse to
-   start (the plan), or ignore it with a warning?
-5. **The waiting line** (D.14): `%GOVAX-I-CONSOLE, press Return to
-   log in` after boot, or nothing, as VMS?
-6. **The probe's risky case.** Logging in as a DISUSER'd SYSTEM at
-   OPA0: on your simh VAX can only be undone by someone who can still
-   log in. The case would submit a batch job as SYSTEM first, which
-   waits 90 seconds and then clears the flag
-   (`MC AUTHORIZE MODIFY SYSTEM/FLAGS=NODISUSER`). A job already
-   running keeps going after its account is disabled. Run that case,
-   or leave D.6 resting on the Guide alone?
+The author's answers to the plan's six questions:
+
+1. **The key's reach.** Agreed: `vax.console.logout.shutdown` true
+   restores Phase 184's whole console, its login at boot included
+   (D.1).
+2. **The account at boot.** In a multiuser system, `--user` or
+   `GOVAX_DEFAULT_USER`; `vax.default.user` is ignored (D.2).
+3. **Which accounts the console lets in.** Follow VMS. The author
+   recalled that an account with OPER may log in at OPA0: even when
+   locked out, and asked that, if the manuals had no such rule, the
+   exemption be SYSTEM's alone, to keep the attack surface narrow. The
+   manuals have none: OPER lets an account past the interactive limit
+   (SET LOGINS), and the one console exemption they give is SYSTEM's
+   (S.3). So SYSTEM alone is let past DISUSER and evasion at OPA0:
+   (D.5, D.6).
+4. **`--user` without a terminal** is an error: govax doesn't start
+   (D.10).
+5. **The waiting line.** Follow VMS: nothing is written (D.14).
+6. **The probe's risky case.** SYSTEM isn't disabled on the simh VAX.
+   The case is dropped, and SYSTEM's rule rests on the Guide (D.6).
 
 ## The probe (`testdata/opa185`)
 
 To be run on VMS 7.1 on the author's simh VAX with `govax probe`. There
-is one login (OPA0:), so batch jobs act as a second user. A scratch
-account, O185 (with a password), and an open one, O185N
-(`/NOPASSWORD`), are made in S00 and removed by CLEANUP.
+is one login (OPA0:), so batch jobs act as a second user. Two scratch
+accounts are made in S00 and removed by CLEANUP: O185 (a password, no
+privileges) and O185N (`/NOPASSWORD`). SYSTEM is never disabled or
+made an intruder (the review, 6), and no failure is made for it. E01
+and E03 leave OPA0: sources in evasion. A batch job submitted as
+SYSTEM before each clears them afterwards (DELETE/INTRUSION_RECORD),
+so the next case's login at the console isn't refused. Failing that,
+evasion ends by itself after LGI_HID_TIM; nothing is left disabled.
 
 | Case | What it asks |
 | ---- | ------------ |
@@ -379,7 +407,7 @@ account, O185 (with a password), and an open one, O185N
 | N01 | O185N at OPA0:: is `Password:` asked? what is written? |
 | E01 | O185 made an intruder at OPA0: (LGI_BRK_LIM + 1 wrong passwords), then the right one: let in? SHOW INTRUSION after |
 | E02 | O185 with DISUSER, the right password, at OPA0: |
-| E03 | (if Question 6 says so) SYSTEM with DISUSER at OPA0:, the batch job's safety net running |
+| E03 | `_OPA0:` made a TERMINAL intruder (unknown usernames, as web180), then O185 with the right password: let in? |
 | B01 | REPLY/ALL from a batch job to an idle OPA0: |
 | B02 | The same arriving while `Username:` is half typed: is the prompt and the text written again? |
 | B03 | An OPCOM message (a batch job's REQUEST) at an idle OPA0: with `REPLY/ENABLE` |
@@ -395,7 +423,9 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
 
 1. **The probe**: `testdata/opa185` written (its README, the probe
    file, the scripts), and run on the author's simh. Its findings are
-   logged here, and the decisions are settled against them.
+   logged here, and the decisions are settled against them: above all
+   what VMS does at the console under evasion and DISUSER (E01 to
+   E03), against govax's SYSTEM-only rule.
 2. **The command line** (`cmd/govax`): the console's terminal detected
    (D.10), `--headless` kept as the override, `checkMultiuser`'s "needs
    a terminal" removed; `--user` and the key decide the login at boot
@@ -423,7 +453,7 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
    source.
 7. **The operator's commands and histories**: SYSPRV for the
    operator's commands (D.11); histories per account (D.13).
-8. **The waiting line** (D.14) and SET LOGINS at the console (D.15).
+8. **SET LOGINS at the console** (D.15).
 9. **The tests' sweep**: multitest gains a console with no one logged
    in (`ConsoleLine`: keys typed to the dialog, the bytes it wrote)
    and `LoginConsoleDialog`, with `LoginConsole` kept for `--user`'s
@@ -459,7 +489,8 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
 
 ## Where things stand
 
-Planned 2026-12-15; the author's review is next.
+Planned and reviewed 2026-12-15. Subtask 1, the probe, is next: it
+needs the author's simh run.
 
 ## Progress log
 
@@ -473,3 +504,17 @@ Planned 2026-12-15; the author's review is next.
   README, and the Guide to System Security (OpenVMS VAX 6.0), 3.3,
   5.7.8, 5.7.9, A.20. macOS's `nohup(1)` leaves standard input alone
   (S.4).
+- The author's review ("The review"): D.1 agreed; the account at boot
+  `--user` or `GOVAX_DEFAULT_USER`, never `vax.default.user`, in a
+  multiuser system; follow VMS at the console, the author recalling
+  OPER's holders let in there when locked out; `--user` without a
+  terminal an error; nothing written while the console waits; SYSTEM
+  never disabled on the simh VAX. The manuals were searched for an OPER
+  exemption at the console (the Guide to System Security, the DCL
+  Dictionary, the Internals book's 23.2): OPER passes only the
+  interactive limit (SET LOGINS), and the one console exemption is
+  SYSTEM's. The author's follow-up: with no rule found, SYSTEM alone,
+  to keep the attack surface narrow. The probe records VMS's behavior
+  for an ordinary account (E01 to E03) in place of SYSTEM's case. D.2, D.5, D.6, D.10, and
+  D.14 rewritten to match; GOVAX_DEFAULT_USER with no terminal is
+  ignored (govax's choice).
