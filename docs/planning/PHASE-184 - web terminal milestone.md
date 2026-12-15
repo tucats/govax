@@ -211,7 +211,7 @@ the run, so neither CLEANUP nor the connection's DISCONNECT runs after
 it, and it does CLEANUP's work first. The author agreed to both
 (2026-12-14).
 
-### S.6 Decisions (proposed, for the probe to settle)
+### S.6 Decisions (1 and 2 settled by the probe's first run; 3 waits for its second)
 
 1. **The failure count is the record's.** uaf's record gains
    `LoginFailures` (VMS's LOGFAILS), written by the listeners' checks
@@ -221,6 +221,15 @@ it, and it does CLEANUP's work first. The author agreed to both
    (BeginLogin's update, which already writes the time); the banner's
    line follows the last-login lines, both left out under DISREPORT.
    AUTHORIZE's SHOW and `JPI$_LOGIN_FAILURES` report it.
+   *The first run (fit184's README):* a wrong password counts, and so
+   does a DISUSER account's login with the right password (so
+   `Refused` counts, the other refusals unconfirmed); the line is
+   `<BEL><BEL><BEL>` and eight spaces, then `N failures since last
+   successful login` (`1 failure`), after the last-login lines or the
+   welcome; the login resets the record's count, and the session's
+   LOGIN_FAILURES keeps the count before it; DISREPORT leaves out the
+   last-login and failure lines, and still resets the count. Whether
+   a batch login resets it waits for the second run (F02).
 2. **The intrusion database is the System's.** breakin's database is
    given to corevms's System by cmd/govax (an interface in corevms,
    breakin staying a leaf), so DCL's SHOW INTRUSION and
@@ -230,9 +239,19 @@ it, and it does CLEANUP's work first. The author agreed to both
    unknown usernames' from an address are NETWORK `ADDRESS::` (VMS's
    TERMINAL class names a terminal, and a listener's unit is a new one
    at each connection, so the address stands for the terminal); an
-   IPv6 address is written in brackets. `/NODE` shows the one node's
-   counts as VMS's example does; `/OLD`, VAX's pre-6.1 database, shows
-   the same records (govax has one database). LGI_BRK_DISUSER is
+   IPv6 address is written in brackets. *The first run:* SHOW
+   INTRUSION's layout, `/TYPE`, `/OUTPUT`, and messages are VMS 7.1's
+   (README); `/NODE` isn't a qualifier at 7.1, so govax has none;
+   `/OLD`, VAX's pre-6.1 kernel database, is accepted and shows the same
+   records (govax has one database; VMS's showed different counts and
+   NULs). Without SECURITY both commands are `%SYSTEM-F-NOSECURITY`.
+   DELETE/INTRUSION_RECORD matches a record's source exactly as SHOW
+   writes it, says nothing when it deletes,
+   `%SECSRV-E-NOSUCHINTRUDER` or `%SECSRV-E-CIADBEMPTY` when it can't,
+   and leaves `$STATUS` 1 either way. VMS listed TERMINAL before
+   TERM_USER whatever their order in time; govax lists by class
+   (TERMINAL, TERM_USER, NETWORK, USERNAME), then by source
+   (unconfirmed). LGI_BRK_DISUSER is
    added (`vax.sysgen.lgi_brk_disuser`, 0 by default, as VMS's);
    LGI_BRK_TERM isn't (a network source has no terminal to drop).
 3. **SHUTDOWN NODE is SYSMAN's**, the countdown the System's: SYSMAN
@@ -249,7 +268,16 @@ it, and it does CLEANUP's work first. The author agreed to both
    `/SPIN_DOWN_DISKS` are accepted and change nothing (govax can't
    reboot itself, and has no cluster or AUTOGEN), each logged in
    DEVIATIONS.md. govax ends at the end, as the console's LOGOUT
-   ends it.
+   ends it. *The first run:* without the privileges, SYSMAN answers at
+   once `%SYSMAN-I-NODERR, error returned from node SIMVAX` /
+   `-SYSTEM-F-NOPRIV`; under SHUTDOWN$MINIMUM_MINUTES it says the
+   request was sent and nothing follows; the shutdown is a subprocess
+   of the session (`H184_1`; no SMISERVER runs on the simh VAX); a
+   2-minute one warned at 2, 1, and 0 minutes, a minute apart, in
+   VMS's form (README), and nothing was seen at the 1-minute mark. The
+   schedule from more minutes, SHUTDOWN$TIME, the logins disabled at
+   6, `/REBOOT_TIME`'s text, and cancelling wait for the second run
+   (H02).
 
 ## Subtasks (rewritten by the survey)
 
@@ -322,10 +350,11 @@ it, and it does CLEANUP's work first. The author agreed to both
 
 ## Where things stand
 
-The survey is done, and the probe, `testdata/fit184`, is written and
-checked (`govax probe --check testdata/fit184`). Next: the author runs
-it at the simh VAX (about 40 minutes; H02 cancels a real shutdown, H03
-shuts VMS down and ends the run), and its record is read into S.6.
+The survey is done. The probe's first run (`testdata/fit184`) settled
+Decisions 1 and 2; its F02 and H02 asked nothing (a stopped batch queue,
+and a mistake in the script), and are fixed. Next: the author's second
+run of S00, F02, and H02 (the README's command, about 25 minutes),
+which settles Decision 3; then subtask 3.
 
 ## Progress log
 
@@ -362,3 +391,17 @@ shuts VMS down and ends the run), and its record is read into S.6.
   (30 and 10 minutes) to be cancelled if VMS takes them. H03 runs a
   2-minute shutdown to its end rather than a 0-minute one, since every
   run's DISCONNECT records a 0-minute one already (web180's capture).
+- The probe's first run (the author, 2026-12-14; `vax/fit184.capture`):
+  12 cases passed. Read into the README's "What VMS answered" and S.6:
+  Decisions 1 and 2 settled. Two cases asked nothing. F02's batch job
+  stayed pending on a stopped SYS$BATCH, so F02 now starts the queue for
+  it and stops it again (/NEXT). H02's `WAIT MATCH "NODE=(...)"`
+  matched the first part of the line to arrive (`SIMV`), so SYSMAN's
+  environment named no node and its shutdown was refused; the pattern
+  now ends at a `;` the command writes after the name. The lesson for
+  scripts: a WAIT MATCH whose pattern can match a prefix of what is
+  coming must end on something that marks the end. H02 is now 12
+  minutes (are warnings a minute apart above 10?), falls back to SYSMAN's
+  default environment when the local node's can't run a shutdown (no
+  SMISERVER runs on the simh VAX), and then stays logged in, showing
+  SET LOGINS every 30 seconds.

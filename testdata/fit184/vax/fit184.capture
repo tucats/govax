@@ -1,0 +1,2980 @@
+# probe testdata/fit184/fit184.probe started
+# simh.connection:23 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/fit184.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/fit184.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 14-DEC-2026 20:45:18.64
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 20:45:21.26  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 20:45:21.26  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 20:45:21.26  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;121<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 20:45:21.26  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;121
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 20:45:21.43  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 20:45:21.43  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 20:45:21.43  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 20:45:21.43  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 20:45:21.64  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 20:45:26.98  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 20:45:27.02  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               14-DEC-2026 20:45:27.02
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 14-DEC-2026 20:45:27.09
+|
+:   Accounting information:
+# simh.connection:24 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1517         Peak working set size:     522
+|   Direct I/O count:               621         Peak page file size:      5017
+|   Page faults:                  10209         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.18   Elapsed time:
+# simh.connection:25 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:08.48<CR>
+# simh.connection:26 SYNC QUIET 2
+# fit184.probe:1 LOGIN SYSTEM
+# fit184.probe:1.2 LOGIN_DIALOG SYSTEM
+# fit184.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# fit184.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# fit184.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# fit184.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# fit184.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 14-DEC-2026 15:54
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# fit184.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $
+# fit184.probe:1.2.7 WHEN "<NUL>"
+# fit184.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/fit184.dsk"
+: <SP>
+# fit184.probe:2.4 TYPE "MOUNT/SYSTEM DUA1: PROBES"
+: MOUNT/SYSTEM DUA1: PROBES
+# fit184.probe:2.6 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# fit184.probe:2.6.1 WAIT FIRST TIMEOUT 60
+# fit184.probe:2.6.2 WHEN "<NUL>$ "
+# fit184.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# fit184.probe:4 PROBE_DIRECTORY "DUA1:[FIT184]"
+# fit184.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[FIT184]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[FIT184]
+# fit184.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# fit184.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# fit184.probe:4.2.2 WHEN "<NUL>$ "
+# fit184.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# fit184.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[FIT184]"
+|
+: <CR><NUL>$<SP>
+# fit184.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# fit184.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/fit184/fit184.script started
+# 32 SET SIZE 80 24
+# 33 SET TIMEOUT 60
+# 34 SET KEYDELAY 50
+# 35 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 153 CASE S00 "the starting point: the parameters, the database, F184 and H184 made"
+# 154 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+# 154.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("NODENAME")
+| <CR>V7.1     SIMVAX
+: <CR><NUL>$<SP>
+# 154.2 SYNC "<NUL>$ " TIMEOUT 60
+# 155 DCL "REPLY/DISABLE"
+# 155.1 TYPE "REPLY/DISABLE"
+| REPLY/DISABLE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 20:45:38.49  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been disabled, username SYSTEM<LF>
+|
+: <CR><NUL>$<SP>
+# 155.2 SYNC "<NUL>$ " TIMEOUT 60
+# 156 DCL "MCR SYSGEN SHOW/LGI"
+# 156.1 TYPE "MCR SYSGEN SHOW/LGI"
+| MCR SYSGEN SHOW/LGI
+: <ESC><LT>
+: <ESC>[0;0f
+| <ESC>[J
+| Parameters in use: Active
+| Parameter Name            Current    Default     Min.     Max.     Unit  Dynamic
+| <CR>--------------            -------    -------    -------  -------   ----  -------
+: <CR>
+: <ESC>7
+: <ESC>[5;24r
+| <ESC>8<CR>LGI_BRK_TERM                    1          1         0         1 Boolean    D
+| LGI_BRK_DISUSER                 0          0         0         1 Boolean    D
+| LGI_PWD_TMO                    30         30         0       255 Seconds    D
+| LGI_RETRY_LIM                   3          3         0       255 Tries      D
+| LGI_RETRY_TMO                  20         20         0       255 Seconds    D
+| LGI_BRK_LIM                     5          5         1       255 Failures   D
+| LGI_BRK_TMO                   300        300         0   5184000 Seconds    D
+: LGI_HID_TIM                   300        300         01261440000 Seconds    D<CR>
+: <ESC>7
+: <ESC>[1;24r
+: <ESC>8
+: <ESC>7
+: <ESC>[0;0r
+| <ESC>8
+: <NUL>$<SP>
+# 156.2 SYNC "<NUL>$ " TIMEOUT 60
+# 157 DCL "SET LOGINS"
+# 157.1 TYPE "SET LOGINS"
+| SET LOGINS
+| <CR>%SET-I-INTSET, login interactive limit = 64, current interactive value = 1
+: <CR><NUL>$<SP>
+# 157.2 SYNC "<NUL>$ " TIMEOUT 60
+# 158 DCL_STATUS "SHOW INTRUSION"
+# 158.1 DCL "SHOW INTRUSION" TIMEOUT 60 PROMPT "<NUL>$ "
+# 158.1.1 TYPE "SHOW INTRUSION"
+| SHOW INTRUSION
+| <CR>%SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 158.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 158.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 158.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X107880BC"
+: <CR><NUL>$<SP>
+# 158.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 159 DCL "SHOW LOGICAL/FULL SHUTDOWN$*"
+# 159.1 TYPE "SHOW LOGICAL/FULL SHUTDOWN$*"
+| SHOW LOGICAL/FULL SHUTDOWN$*
+|
+| (LNM$PROCESS_TABLE)<HT>[kernel]
+| <HT><HT><HT>[no protection information]
+|
+| (LNM$JOB_81CCE7C0)<HT>[kernel]  [shareable]  [Quota=(3904,4096)]
+| <HT><HT><HT>[Protection=(RWCD,RWCD,,)]  [Owner=[SYSTEM]]
+|
+| (LNM$GROUP_000001)<HT>[kernel]  [shareable,group]
+| <HT><HT><HT>[Protection=(RWCD,R,R,)]  [Owner=[1,*]]
+|
+| (LNM$SYSTEM_TABLE)<HT>[kernel]  [shareable,system]
+| <HT><HT><HT>[Protection=(RWC,RWC,R,R)]  [Owner=[SYSTEM]]
+| %SHOW-S-NOTRAN, no translation for logical name SHUTDOWN$*
+: <CR><NUL>$<SP>
+# 159.2 SYNC "<NUL>$ " TIMEOUT 60
+# 160 DCL "SHOW SYSTEM"
+# 160.1 TYPE "SHOW SYSTEM"
+| SHOW SYSTEM
+| <CR>OpenVMS V7.1  on node SIMVAX  14-DEC-2026 20:45:43.67  Uptime  0 00:00:35
+|   Pid    Process Name    State  Pri      I/O       CPU       Page flts  Pages
+| 00000101 SWAPPER         HIB     16        0   0 00:00:00.00         0      0  <SP>
+| <CR>00000105 CONFIGURE       HIB      8        5   0 00:00:00.00       112    167  <SP>
+| <CR>00000107 IPCACP          HIB     10        6   0 00:00:00.00        96    169  <SP>
+| <CR>00000108 ERRFMT          HIB      8       31   0 00:00:00.00       125    218  <SP>
+| <CR>00000109 OPCOM           HIB      9       36   0 00:00:00.00       193    245  <SP>
+| <CR>0000010A AUDIT_SERVER    HIB      9       49   0 00:00:00.00       604    516  <SP>
+| <CR>0000010B JOB_CONTROL     HIB      8       22   0 00:00:00.00       225    335  <SP>
+| <CR>0000010C QUEUE_MANAGER   HIB     10      134   0 00:00:00.05       705   1013  <SP>
+| <CR>0000010D SECURITY_SERVER HIB     10       29   0 00:00:00.01      1009   1165  <SP>
+| <CR>0000010E DNS$ADVER       LEF      4       13   0 00:00:00.00       237    516  <SP>
+| <CR>0000010F SYSTEM          CUR      7      218   0 00:00:00.00      1586    359  <SP>
+: <CR><NUL>$<SP>
+# 160.2 SYNC "<NUL>$ " TIMEOUT 60
+# 161 DCL "CREATE/DIRECTORY SYS$SYSDEVICE:[F184]/OWNER=[176,4]"
+# 161.1 TYPE "CREATE/DIRECTORY SYS$SYSDEVICE:[F184]/OWNER=[176,4]"
+| CREATE/DIRECTORY SYS$SYSDEVICE:[F184]/OWNER=[176,4]
+: <CR><NUL>$<SP>
+# 161.2 SYNC "<NUL>$ " TIMEOUT 60
+# 162 DCL "SET DEFAULT SYS$SYSTEM"
+# 162.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 162.2 SYNC "<NUL>$ " TIMEOUT 60
+# 163 DCL "MCR AUTHORIZE ADD F184/UIC=[176,4]/PASSWORD=F184R7KQ2W"
+# 163.1 TYPE "MCR AUTHORIZE ADD F184/UIC=[176,4]/PASSWORD=F184R7KQ2W"
+| MCR AUTHORIZE ADD F184/UIC=[176,4]/PASSWORD=F184R7KQ2W
+| <CR>%UAF-I-ADDMSG, user record successfully added
+| %UAF-I-RDBADDMSGU, identifier F184 value [000176,000004] added to rights databas
+| e
+: <CR><NUL>$<SP>
+# 163.2 SYNC "<NUL>$ " TIMEOUT 60
+# 164 DCL "MCR AUTHORIZE MODIFY F184/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[F184]"
+# 164.1 TYPE "MCR AUTHORIZE MODIFY F184/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[F184]"
+| MCR AUTHORIZE MODIFY F184/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[F184]
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 164.2 SYNC "<NUL>$ " TIMEOUT 60
+# 165 DCL "MCR AUTHORIZE MODIFY F184/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+# 165.1 TYPE "MCR AUTHORIZE MODIFY F184/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+| MCR AUTHORIZE MODIFY F184/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 165.2 SYNC "<NUL>$ " TIMEOUT 60
+# 166 DCL "MCR AUTHORIZE ADD H184/UIC=[176,5]/PASSWORD=H184M2RW8T"
+# 166.1 TYPE "MCR AUTHORIZE ADD H184/UIC=[176,5]/PASSWORD=H184M2RW8T"
+| MCR AUTHORIZE ADD H184/UIC=[176,5]/PASSWORD=H184M2RW8T
+| <CR>%UAF-I-ADDMSG, user record successfully added
+| %UAF-I-RDBADDMSGU, identifier H184 value [000176,000005] added to rights databas
+| e
+: <CR><NUL>$<SP>
+# 166.2 SYNC "<NUL>$ " TIMEOUT 60
+# 167 DCL "MCR AUTHORIZE MODIFY H184/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[F184]"
+# 167.1 TYPE "MCR AUTHORIZE MODIFY H184/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[F184]"
+| MCR AUTHORIZE MODIFY H184/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[F184]
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 167.2 SYNC "<NUL>$ " TIMEOUT 60
+# 168 DCL "MCR AUTHORIZE MODIFY H184/PRIVILEGES=ALL/DEFPRIVILEGES=ALL"
+# 168.1 TYPE "MCR AUTHORIZE MODIFY H184/PRIVILEGES=ALL/DEFPRIVILEGES=ALL"
+| MCR AUTHORIZE MODIFY H184/PRIVILEGES=ALL/DEFPRIVILEGES=ALL
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 168.2 SYNC "<NUL>$ " TIMEOUT 60
+# 169 DCL "MCR AUTHORIZE MODIFY H184/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+# 169.1 TYPE "MCR AUTHORIZE MODIFY H184/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+| MCR AUTHORIZE MODIFY H184/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 169.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170 DCL "MCR AUTHORIZE SHOW F184"
+# 170.1 TYPE "MCR AUTHORIZE SHOW F184"
+| MCR AUTHORIZE SHOW F184
+|
+| Username: F184                             Owner: <SP>
+| Account:                                   UIC:    [176,4] ([F184])
+| CLI:      DCL                              Tables: DCLTABLES
+| Default:  SYS$SYSDEVICE:[F184]
+| LGICMD:   LOGIN
+| Flags:<SP>
+| Primary days:   Mon Tue Wed Thu Fri       <SP>
+| Secondary days:                     Sat Sun
+| No access restrictions
+| Expiration:            (none)    Pwdminimum:  6   Login Fails:     0
+| Pwdlifetime:           (none)    Pwdchange:  14-DEC-2026 20:45<SP>
+| Last Login:            (none) (interactive),            (none) (non-interactive)
+| <CR>Maxjobs:         0  Fillm:       300  Bytlm:        32768
+| Maxacctjobs:     0  Shrfillm:      0  Pbytlm:           0
+| Maxdetach:       0  BIOlm:        40  JTquota:       4096
+| Prclm:           2  DIOlm:        40  WSdef:          256
+| Prio:            4  ASTlm:        40  WSquo:          512
+| Queprio:         0  TQElm:        40  WSextent:      1024
+| CPU:        (none)  Enqlm:       200  Pgflquo:      32768
+| Authorized Privileges:<SP>
+|   NETMBX    TMPMBX
+| Default Privileges:<SP>
+|   NETMBX    TMPMBX
+: <CR><NUL>$<SP>
+# 170.2 SYNC "<NUL>$ " TIMEOUT 60
+# 171 DCL "SET DEFAULT SYS$SYSDEVICE:[F184]"
+# 171.1 TYPE "SET DEFAULT SYS$SYSDEVICE:[F184]"
+| SET DEFAULT SYS$SYSDEVICE:[F184]
+: <CR><NUL>$<SP>
+# 171.2 SYNC "<NUL>$ " TIMEOUT 60
+# 172 TYPE "CREATE FIT184.COM"
+| CREATE FIT184.COM
+# 173 SYNC QUIET 1
+# 174 TYPE FILE "FIT184.COM"
+# 174.1 TYPE "$ ! FIT184.COM: the fit184 probe's helper (govax, testdata/fit184)."
+: $ ! FIT184.COM: the fit184 probe's helper (govax, testdata/fit184).
+# 174.2 TYPE "$ !   @FIT184 SAVE      the interactive limit kept, for CANCEL"
+|
+: $ !   @FIT184 SAVE      the interactive limit kept, for CANCEL
+# 174.3 TYPE "$ !   @FIT184 SHOW      AUTHORIZE's record of F184"
+|
+: $ !   @FIT184 SHOW      AUTHORIZE's record of F184
+# 174.4 TYPE "$ !   @FIT184 FLAGS f   F184's flags set (AUTHORIZE's /FLAGS=f)"
+|
+: $ !   @FIT184 FLAGS f   F184's flags set (AUTHORIZE's /FLAGS=f)
+# 174.5 TYPE "$ !   @FIT184 CLEAR     F184's break-in records gone, its flags clear"
+|
+: $ !   @FIT184 CLEAR     F184's break-in records gone, its flags clear
+# 174.6 TYPE "$ !   @FIT184 LIST      every process: PID, name, owner, image"
+|
+: $ !   @FIT184 LIST      every process: PID, name, owner, image
+# 174.7 TYPE "$ !   @FIT184 CANCEL    a shutdown in progress stopped, logins back"
+|
+: $ !   @FIT184 CANCEL    a shutdown in progress stopped, logins back
+# 174.8 TYPE "$ SET NOON"
+|
+: $ SET NOON
+# 174.9 TYPE "$ HOME = F$ENVIRONMENT(""DEFAULT"")"
+|
+: $ HOME = F$ENVIRONMENT("DEFAULT")
+# 174.10 TYPE "$ GOTO DO_'P1'"
+|
+: $ GOTO DO_'P1'
+# 174.11 TYPE "$DO_SAVE:"
+|
+: $DO_SAVE:
+# 174.12 TYPE "$ OPEN/WRITE OUT SYS$SYSDEVICE:[F184]FIT184.DAT"
+|
+: $ OPEN/WRITE OUT SYS$SYSDEVICE:[F184]FIT184.DAT
+# 174.13 TYPE "$ WRITE OUT F$GETSYI(""IJOBLIM"")"
+|
+: $ WRITE OUT F$GETSYI("IJOBLIM")
+# 174.14 TYPE "$ CLOSE OUT"
+|
+: $ CLOSE OUT
+# 174.15 TYPE "$ GOTO DONE"
+|
+: $ GOTO DONE
+# 174.16 TYPE "$DO_SHOW:"
+|
+: $DO_SHOW:
+# 174.17 TYPE "$ SET DEFAULT SYS$SYSTEM"
+|
+: $ SET DEFAULT SYS$SYSTEM
+# 174.18 TYPE "$ MCR AUTHORIZE SHOW F184"
+|
+: $ MCR AUTHORIZE SHOW F184
+# 174.19 TYPE "$ GOTO DONE"
+|
+: $ GOTO DONE
+# 174.20 TYPE "$DO_FLAGS:"
+|
+: $DO_FLAGS:
+# 174.21 TYPE "$ SET DEFAULT SYS$SYSTEM"
+|
+: $ SET DEFAULT SYS$SYSTEM
+# 174.22 TYPE "$ MCR AUTHORIZE MODIFY F184/FLAGS='P2'"
+|
+: $ MCR AUTHORIZE MODIFY F184/FLAGS='P2'
+# 174.23 TYPE "$ GOTO DONE"
+|
+: $ GOTO DONE
+# 174.24 TYPE "$DO_CLEAR:"
+|
+: $DO_CLEAR:
+# 174.25 TYPE "$ SET VERIFY"
+|
+: $ SET VERIFY
+# 174.26 TYPE "$ DELETE/INTRUSION_RECORD _OPA0:F184"
+|
+: $ DELETE/INTRUSION_RECORD _OPA0:F184
+# 174.27 TYPE "$ DELETE/INTRUSION_RECORD OPA0:F184"
+|
+: $ DELETE/INTRUSION_RECORD OPA0:F184
+# 174.28 TYPE "$ SET NOVERIFY"
+|
+: $ SET NOVERIFY
+# 174.29 TYPE "$ SET DEFAULT SYS$SYSTEM"
+|
+: $ SET DEFAULT SYS$SYSTEM
+# 174.30 TYPE "$ MCR AUTHORIZE MODIFY F184/FLAGS=(NODISUSER,NODISREPORT)"
+|
+: $ MCR AUTHORIZE MODIFY F184/FLAGS=(NODISUSER,NODISREPORT)
+# 174.31 TYPE "$ SHOW INTRUSION"
+|
+: $ SHOW INTRUSION
+# 174.32 TYPE "$ GOTO DONE"
+|
+: $ GOTO DONE
+# 174.33 TYPE "$DO_LIST:"
+|
+: $DO_LIST:
+# 174.34 TYPE "$ CTX = """""
+|
+: $ CTX = ""
+# 174.35 TYPE "$LIST_NEXT:"
+|
+: $LIST_NEXT:
+# 174.36 TYPE "$ PID = F$PID(CTX)"
+|
+: $ PID = F$PID(CTX)
+# 174.37 TYPE "$ IF PID .EQS. """" THEN GOTO DONE"
+|
+: $ IF PID .EQS. "" THEN GOTO DONE
+# 174.38 TYPE "$ N = F$GETJPI(PID,""PRCNAM"")"
+|
+: $ N = F$GETJPI(PID,"PRCNAM")
+# 174.39 TYPE "$ O = F$GETJPI(PID,""OWNER"")"
+|
+: $ O = F$GETJPI(PID,"OWNER")
+# 174.40 TYPE "$ I = F$GETJPI(PID,""IMAGNAME"")"
+|
+: $ I = F$GETJPI(PID,"IMAGNAME")
+# 174.41 TYPE "$ WRITE SYS$OUTPUT PID, "" "", N, "" (owner "", O, "") "", I"
+|
+: $ WRITE SYS$OUTPUT PID, " ", N, " (owner ", O, ") ", I
+# 174.42 TYPE "$ GOTO LIST_NEXT"
+|
+: $ GOTO LIST_NEXT
+# 174.43 TYPE "$DO_CANCEL:"
+|
+: $DO_CANCEL:
+# 174.44 TYPE "$ SHOW LOGICAL/FULL SHUTDOWN$TIME"
+|
+: $ SHOW LOGICAL/FULL SHUTDOWN$TIME
+# 174.45 TYPE "$ ME = F$GETJPI("""",""PID"")"
+|
+: $ ME = F$GETJPI("","PID")
+# 174.46 TYPE "$ SMI = """""
+|
+: $ SMI = ""
+# 174.47 TYPE "$ CTX = """""
+|
+: $ CTX = ""
+# 174.48 TYPE "$CANCEL_FIND:"
+|
+: $CANCEL_FIND:
+# 174.49 TYPE "$ PID = F$PID(CTX)"
+|
+: $ PID = F$PID(CTX)
+# 174.50 TYPE "$ IF PID .EQS. """" THEN GOTO CANCEL_STOPS"
+|
+: $ IF PID .EQS. "" THEN GOTO CANCEL_STOPS
+# 174.51 TYPE "$ IF F$GETJPI(PID,""PRCNAM"") .EQS. ""SMISERVER"" THEN SMI = PID"
+|
+: $ IF F$GETJPI(PID,"PRCNAM") .EQS. "SMISERVER" THEN SMI = PID
+# 174.52 TYPE "$ GOTO CANCEL_FIND"
+|
+: $ GOTO CANCEL_FIND
+# 174.53 TYPE "$CANCEL_STOPS:"
+|
+: $CANCEL_STOPS:
+# 174.54 TYPE "$ CTX = """""
+|
+: $ CTX = ""
+# 174.55 TYPE "$CANCEL_NEXT:"
+|
+: $CANCEL_NEXT:
+# 174.56 TYPE "$ PID = F$PID(CTX)"
+|
+: $ PID = F$PID(CTX)
+# 174.57 TYPE "$ IF PID .EQS. """" THEN GOTO CANCEL_LOGINS"
+|
+: $ IF PID .EQS. "" THEN GOTO CANCEL_LOGINS
+# 174.58 TYPE "$ N = F$GETJPI(PID,""PRCNAM"")"
+|
+: $ N = F$GETJPI(PID,"PRCNAM")
+# 174.59 TYPE "$ O = F$GETJPI(PID,""OWNER"")"
+|
+: $ O = F$GETJPI(PID,"OWNER")
+# 174.60 TYPE "$ IF F$EXTRACT(0,8,N) .EQS. ""SHUTDOWN"" THEN GOTO CANCEL_STOP"
+|
+: $ IF F$EXTRACT(0,8,N) .EQS. "SHUTDOWN" THEN GOTO CANCEL_STOP
+# 174.61 TYPE "$ IF O .EQS. """" THEN GOTO CANCEL_NEXT"
+|
+: $ IF O .EQS. "" THEN GOTO CANCEL_NEXT
+# 174.62 TYPE "$ IF O .NES. ME .AND. O .NES. SMI THEN GOTO CANCEL_NEXT"
+|
+: $ IF O .NES. ME .AND. O .NES. SMI THEN GOTO CANCEL_NEXT
+# 174.63 TYPE "$CANCEL_STOP:"
+|
+: $CANCEL_STOP:
+# 174.64 TYPE "$ WRITE SYS$OUTPUT ""Stopping "", PID, "" "", N, "" (owner "", O, "")"""
+|
+: $ WRITE SYS$OUTPUT "Stopping ", PID, " ", N, " (owner ", O, ")"
+# 174.65 TYPE "$ STOP/IDENTIFICATION='PID'"
+|
+: $ STOP/IDENTIFICATION='PID'
+# 174.66 TYPE "$ GOTO CANCEL_NEXT"
+|
+: $ GOTO CANCEL_NEXT
+# 174.67 TYPE "$CANCEL_LOGINS:"
+|
+: $CANCEL_LOGINS:
+# 174.68 TYPE "$ LIMIT = 64"
+|
+: $ LIMIT = 64
+# 174.69 TYPE "$ OPEN/READ/ERROR=CANCEL_LIMIT IN SYS$SYSDEVICE:[F184]FIT184.DAT"
+|
+: $ OPEN/READ/ERROR=CANCEL_LIMIT IN SYS$SYSDEVICE:[F184]FIT184.DAT
+# 174.70 TYPE "$ READ IN LIMIT"
+|
+: $ READ IN LIMIT
+# 174.71 TYPE "$ CLOSE IN"
+|
+: $ CLOSE IN
+# 174.72 TYPE "$CANCEL_LIMIT:"
+|
+: $CANCEL_LIMIT:
+# 174.73 TYPE "$ SET LOGINS/INTERACTIVE='LIMIT'"
+|
+: $ SET LOGINS/INTERACTIVE='LIMIT'
+# 174.74 TYPE "$ SET VERIFY"
+|
+: $ SET VERIFY
+# 174.75 TYPE "$ DEASSIGN/SYSTEM/EXECUTIVE_MODE SHUTDOWN$TIME"
+|
+: $ DEASSIGN/SYSTEM/EXECUTIVE_MODE SHUTDOWN$TIME
+# 174.76 TYPE "$ DEASSIGN/SYSTEM SHUTDOWN$TIME"
+|
+: $ DEASSIGN/SYSTEM SHUTDOWN$TIME
+# 174.77 TYPE "$ SET NOVERIFY"
+|
+: $ SET NOVERIFY
+# 174.78 TYPE "$ SHOW LOGICAL/FULL SHUTDOWN$TIME"
+|
+: $ SHOW LOGICAL/FULL SHUTDOWN$TIME
+# 174.79 TYPE "$ GOTO DONE"
+|
+: $ GOTO DONE
+# 174.80 TYPE "$DONE:"
+|
+: $DONE:
+# 174.81 TYPE "$ SET DEFAULT 'HOME'"
+|
+: $ SET DEFAULT 'HOME'
+# 174.82 TYPE "$ EXIT"
+|
+| $ EXIT
+# 175 SYNC QUIET 2
+# 176 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 177 SYNC "<NUL>$ " TIMEOUT 120
+# 178 DCL_FILE "F184JOB.COM" "$ WRITE SYS$OUTPUT ""LOGIN_FAILURES="", F$GETJPI("""",""LOGIN_FAILURES"")"
+# 178.1 TYPE "CREATE F184JOB.COM"
+| CREATE F184JOB.COM
+# 178.3 SYNC QUIET 1
+# 178.4 TYPE "$ WRITE SYS$OUTPUT ""LOGIN_FAILURES="", F$GETJPI("""",""LOGIN_FAILURES"")"
+| $ WRITE SYS$OUTPUT "LOGIN_FAILURES=", F$GETJPI("","LOGIN_FAILURES")
+# 178.6 SYNC QUIET 1
+# 178.7 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 178.8 SYNC "<NUL>$ " TIMEOUT 60
+# 179 DCL "SET FILE/OWNER=F184/PROTECTION=(W:RE) F184JOB.COM"
+# 179.1 TYPE "SET FILE/OWNER=F184/PROTECTION=(W:RE) F184JOB.COM"
+| SET FILE/OWNER=F184/PROTECTION=(W:RE) F184JOB.COM
+: <CR><NUL>$<SP>
+# 179.2 SYNC "<NUL>$ " TIMEOUT 60
+# 180 DCL "SET FILE/PROTECTION=(W:RE) FIT184.COM"
+# 180.1 TYPE "SET FILE/PROTECTION=(W:RE) FIT184.COM"
+| SET FILE/PROTECTION=(W:RE) FIT184.COM
+: <CR><NUL>$<SP>
+# 180.2 SYNC "<NUL>$ " TIMEOUT 60
+# 181 FIT SAVE
+# 181.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 SAVE"
+# 181.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 SAVE"
+| @SYS$SYSDEVICE:[F184]FIT184 SAVE
+: <CR><NUL>$<SP>
+# 181.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 182 DCL "SET DEFAULT SYS$LOGIN"
+# 182.1 TYPE "SET DEFAULT SYS$LOGIN"
+| SET DEFAULT SYS$LOGIN
+: <CR><NUL>$<SP>
+# 182.2 SYNC "<NUL>$ " TIMEOUT 60
+# 183 LOGOUT
+# 183.1 LOGOUT_DIALOG
+# 183.1.5 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  SYSTEM       logged out at
+# 183.1.6 WAIT "logged out at" TIMEOUT 60
+:  14-DEC-2026 20:48:21.25<CR>
+# 184 SYNC QUIET 3
+# 185 END CASE S00 passed
+# 189 CASE F01 "two wrong passwords, then a login"
+# 190 FAIL_AS F184
+# 190.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 190.2 WAIT "Username: "
+# 190.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 190.4 WAIT "Password: "
+# 190.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 190.6 WAIT "authorization failure"
+: <CR>
+# 190.7 SYNC QUIET 3
+# 191 FAIL_AS F184
+# 191.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 191.2 WAIT "Username: "
+# 191.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 191.4 WAIT "Password: "
+# 191.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 191.6 WAIT "authorization failure"
+: <CR>
+# 191.7 SYNC QUIET 3
+# 192 H_LOGIN
+# 192.1 LOGIN_AS H184 H184M2RW8T
+# 192.1.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 192.1.2 WAIT "Username: "
+# 192.1.3 TYPE "H184"
+| H184
+: <CR>Password:<SP>
+# 192.1.4 WAIT "Password: "
+# 192.1.5 TYPE "H184M2RW8T"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+:         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 192.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 193 FIT SHOW
+# 193.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 SHOW"
+# 193.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 SHOW"
+| @SYS$SYSDEVICE:[F184]FIT184 SHOW
+|
+| Username: F184                             Owner: <SP>
+| Account:                                   UIC:    [176,4] ([F184])
+| CLI:      DCL                              Tables: DCLTABLES
+| Default:  SYS$SYSDEVICE:[F184]
+| LGICMD:   LOGIN
+| Flags:<SP>
+| Primary days:   Mon Tue Wed Thu Fri       <SP>
+| Secondary days:                     Sat Sun
+| No access restrictions
+| Expiration:            (none)    Pwdminimum:  6   Login Fails:     2
+| Pwdlifetime:           (none)    Pwdchange:  14-DEC-2026 20:45<SP>
+| Last Login:            (none) (interactive),            (none) (non-interactive)
+| <CR>Maxjobs:         0  Fillm:       300  Bytlm:        32768
+| Maxacctjobs:     0  Shrfillm:      0  Pbytlm:           0
+| Maxdetach:       0  BIOlm:        40  JTquota:       4096
+| Prclm:           2  DIOlm:        40  WSdef:          256
+| Prio:            4  ASTlm:        40  WSquo:          512
+| Queprio:         0  TQElm:        40  WSextent:      1024
+| CPU:        (none)  Enqlm:       200  Pgflquo:      32768
+| Authorized Privileges:<SP>
+|   NETMBX    TMPMBX
+| Default Privileges:<SP>
+|   NETMBX    TMPMBX
+: <CR><NUL>$<SP>
+# 193.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 194 BYE
+# 194.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H184         logged out at
+# 194.2 WAIT "logged out at"
+:  14-DEC-2026 20:48:34.57<CR>
+# 194.3 SYNC QUIET 3
+# 195 F_LOGIN
+# 195.1 LOGIN_AS F184 F184R7KQ2W
+# 195.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 195.1.2 WAIT "Username: "
+# 195.1.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 195.1.4 WAIT "Password: "
+# 195.1.5 TYPE "F184R7KQ2W"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+: <BEL><BEL><BEL>        2 failures since last successful login<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 195.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 196 F_FACTS
+# 196.1 DCL "WRITE SYS$OUTPUT ""LOGIN_FAILURES="", F$GETJPI("""",""LOGIN_FAILURES"")"
+# 196.1.1 TYPE "WRITE SYS$OUTPUT ""LOGIN_FAILURES="", F$GETJPI("""",""LOGIN_FAILURES"")"
+| WRITE SYS$OUTPUT "LOGIN_FAILURES=", F$GETJPI("","LOGIN_FAILURES")
+| <CR>LOGIN_FAILURES=2
+: <CR><NUL>$<SP>
+# 196.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 196.2 DCL "WRITE SYS$OUTPUT ""LAST_LOGIN_I="", F$GETJPI("""",""LAST_LOGIN_I"")"
+# 196.2.1 TYPE "WRITE SYS$OUTPUT ""LAST_LOGIN_I="", F$GETJPI("""",""LAST_LOGIN_I"")"
+| WRITE SYS$OUTPUT "LAST_LOGIN_I=", F$GETJPI("","LAST_LOGIN_I")
+| <CR>LAST_LOGIN_I=17-NOV-1858 00:00:00.00
+: <CR><NUL>$<SP>
+# 196.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 197 BYE
+# 197.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  F184         logged out at
+# 197.2 WAIT "logged out at"
+:  14-DEC-2026 20:48:45.15<CR>
+# 197.3 SYNC QUIET 3
+# 198 H_LOGIN
+# 198.1 LOGIN_AS H184 H184M2RW8T
+# 198.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 198.1.2 WAIT "Username: "
+# 198.1.3 TYPE "H184"
+| H184
+: <CR>Password:<SP>
+# 198.1.4 WAIT "Password: "
+# 198.1.5 TYPE "H184M2RW8T"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 20:48<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 198.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 199 FIT SHOW
+# 199.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 SHOW"
+# 199.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 SHOW"
+| @SYS$SYSDEVICE:[F184]FIT184 SHOW
+|
+| Username: F184                             Owner: <SP>
+| Account:                                   UIC:    [176,4] ([F184])
+| CLI:      DCL                              Tables: DCLTABLES
+| Default:  SYS$SYSDEVICE:[F184]
+| LGICMD:   LOGIN
+| Flags:<SP>
+| Primary days:   Mon Tue Wed Thu Fri       <SP>
+| Secondary days:                     Sat Sun
+| No access restrictions
+| Expiration:            (none)    Pwdminimum:  6   Login Fails:     0
+| Pwdlifetime:           (none)    Pwdchange:  14-DEC-2026 20:45<SP>
+| Last Login: 14-DEC-2026 20:48 (interactive),            (none) (non-interactive)
+| <CR>Maxjobs:         0  Fillm:       300  Bytlm:        32768
+| Maxacctjobs:     0  Shrfillm:      0  Pbytlm:           0
+| Maxdetach:       0  BIOlm:        40  JTquota:       4096
+| Prclm:           2  DIOlm:        40  WSdef:          256
+| Prio:            4  ASTlm:        40  WSquo:          512
+| Queprio:         0  TQElm:        40  WSextent:      1024
+| CPU:        (none)  Enqlm:       200  Pgflquo:      32768
+| Authorized Privileges:<SP>
+|   NETMBX    TMPMBX
+| Default Privileges:<SP>
+|   NETMBX    TMPMBX
+: <CR><NUL>$<SP>
+# 199.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 200 FIT CLEAR
+# 200.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 CLEAR"
+# 200.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 CLEAR"
+| @SYS$SYSDEVICE:[F184]FIT184 CLEAR
+| <CR>$ DELETE/INTRUSION_RECORD _OPA0:F184
+| $ DELETE/INTRUSION_RECORD OPA0:F184
+| %SECSRV-E-CIADBEMPTY, no intruders or suspects currently exist
+| $ SET NOVERIFY
+| %UAF-I-MDFYMSG, user record(s) updated
+| %SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 200.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 201 BYE
+# 201.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H184         logged out at
+# 201.2 WAIT "logged out at"
+:  14-DEC-2026 20:48:52.72<CR>
+# 201.3 SYNC QUIET 3
+# 202 END CASE F01 passed
+# 206 CASE F02 "a failure, then a batch job's login"
+# 207 FAIL_AS F184
+# 207.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 207.2 WAIT "Username: "
+# 207.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 207.4 WAIT "Password: "
+# 207.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 207.6 WAIT "authorization failure"
+: <CR>
+# 207.7 SYNC QUIET 3
+# 208 H_LOGIN
+# 208.1 LOGIN_AS H184 H184M2RW8T
+# 208.1.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 208.1.2 WAIT "Username: "
+# 208.1.3 TYPE "H184"
+| H184
+: <CR>Password:<SP>
+# 208.1.4 WAIT "Password: "
+# 208.1.5 TYPE "H184M2RW8T"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 20:48<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 208.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 209 FIT SHOW
+# 209.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 SHOW"
+# 209.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 SHOW"
+| @SYS$SYSDEVICE:[F184]FIT184 SHOW
+|
+| Username: F184                             Owner: <SP>
+| Account:                                   UIC:    [176,4] ([F184])
+| CLI:      DCL                              Tables: DCLTABLES
+| Default:  SYS$SYSDEVICE:[F184]
+| LGICMD:   LOGIN
+| Flags:<SP>
+| Primary days:   Mon Tue Wed Thu Fri       <SP>
+| Secondary days:                     Sat Sun
+| No access restrictions
+| Expiration:            (none)    Pwdminimum:  6   Login Fails:     1
+| Pwdlifetime:           (none)    Pwdchange:  14-DEC-2026 20:45<SP>
+| Last Login: 14-DEC-2026 20:48 (interactive),            (none) (non-interactive)
+| <CR>Maxjobs:         0  Fillm:       300  Bytlm:        32768
+| Maxacctjobs:     0  Shrfillm:      0  Pbytlm:           0
+| Maxdetach:       0  BIOlm:        40  JTquota:       4096
+| Prclm:           2  DIOlm:        40  WSdef:          256
+| Prio:            4  ASTlm:        40  WSquo:          512
+| Queprio:         0  TQElm:        40  WSextent:      1024
+| CPU:        (none)  Enqlm:       200  Pgflquo:      32768
+| Authorized Privileges:<SP>
+|   NETMBX    TMPMBX
+| Default Privileges:<SP>
+|   NETMBX    TMPMBX
+: <CR><NUL>$<SP>
+# 209.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 210 DCL "SUBMIT/USER=F184/NOPRINTER/LOG_FILE=F184JOB.LOG F184JOB.COM"
+# 210.1 TYPE "SUBMIT/USER=F184/NOPRINTER/LOG_FILE=F184JOB.LOG F184JOB.COM"
+| SUBMIT/USER=F184/NOPRINTER/LOG_FILE=F184JOB.LOG F184JOB.COM
+| <CR>Job F184JOB (queue SYS$BATCH, entry 1) pending
+|      pending status caused by queue stopped state
+: <CR><NUL>$<SP>
+# 210.2 SYNC "<NUL>$ " TIMEOUT 60
+# 211 DCL "WAIT 00:00:20"
+# 211.1 TYPE "WAIT 00:00:20"
+| WAIT 00:00:20
+: <CR><NUL>$<SP>
+# 211.2 SYNC "<NUL>$ " TIMEOUT 60
+# 212 DCL "TYPE F184JOB.LOG"
+# 212.1 TYPE "TYPE F184JOB.LOG"
+| TYPE F184JOB.LOG
+| <CR>%TYPE-W-SEARCHFAIL, error searching for SYS$SYSDEVICE:[F184]F184JOB.LOG;
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 212.2 SYNC "<NUL>$ " TIMEOUT 60
+# 213 FIT SHOW
+# 213.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 SHOW"
+# 213.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 SHOW"
+| @SYS$SYSDEVICE:[F184]FIT184 SHOW
+|
+| Username: F184                             Owner: <SP>
+| Account:                                   UIC:    [176,4] ([F184])
+| CLI:      DCL                              Tables: DCLTABLES
+| Default:  SYS$SYSDEVICE:[F184]
+| LGICMD:   LOGIN
+| Flags:<SP>
+| Primary days:   Mon Tue Wed Thu Fri       <SP>
+| Secondary days:                     Sat Sun
+| No access restrictions
+| Expiration:            (none)    Pwdminimum:  6   Login Fails:     1
+| Pwdlifetime:           (none)    Pwdchange:  14-DEC-2026 20:45<SP>
+| Last Login: 14-DEC-2026 20:48 (interactive),            (none) (non-interactive)
+| <CR>Maxjobs:         0  Fillm:       300  Bytlm:        32768
+| Maxacctjobs:     0  Shrfillm:      0  Pbytlm:           0
+| Maxdetach:       0  BIOlm:        40  JTquota:       4096
+| Prclm:           2  DIOlm:        40  WSdef:          256
+| Prio:            4  ASTlm:        40  WSquo:          512
+| Queprio:         0  TQElm:        40  WSextent:      1024
+| CPU:        (none)  Enqlm:       200  Pgflquo:      32768
+| Authorized Privileges:<SP>
+|   NETMBX    TMPMBX
+| Default Privileges:<SP>
+|   NETMBX    TMPMBX
+: <CR><NUL>$<SP>
+# 213.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 214 BYE
+# 214.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H184         logged out at
+# 214.2 WAIT "logged out at"
+:  14-DEC-2026 20:49:28.42<CR>
+# 214.3 SYNC QUIET 3
+# 215 F_LOGIN
+# 215.1 LOGIN_AS F184 F184R7KQ2W
+# 215.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 215.1.2 WAIT "Username: "
+# 215.1.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 215.1.4 WAIT "Password: "
+# 215.1.5 TYPE "F184R7KQ2W"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 14-DEC-2026 20:48
+: <BEL><BEL><BEL>        1 failure since last successful login<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 215.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 216 F_FACTS
+# 216.1 DCL "WRITE SYS$OUTPUT ""LOGIN_FAILURES="", F$GETJPI("""",""LOGIN_FAILURES"")"
+# 216.1.1 TYPE "WRITE SYS$OUTPUT ""LOGIN_FAILURES="", F$GETJPI("""",""LOGIN_FAILURES"")"
+| WRITE SYS$OUTPUT "LOGIN_FAILURES=", F$GETJPI("","LOGIN_FAILURES")
+| <CR>LOGIN_FAILURES=1
+: <CR><NUL>$<SP>
+# 216.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 216.2 DCL "WRITE SYS$OUTPUT ""LAST_LOGIN_I="", F$GETJPI("""",""LAST_LOGIN_I"")"
+# 216.2.1 TYPE "WRITE SYS$OUTPUT ""LAST_LOGIN_I="", F$GETJPI("""",""LAST_LOGIN_I"")"
+| WRITE SYS$OUTPUT "LAST_LOGIN_I=", F$GETJPI("","LAST_LOGIN_I")
+| <CR>LAST_LOGIN_I=14-DEC-2026 20:48:38.30
+: <CR><NUL>$<SP>
+# 216.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 217 BYE
+# 217.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  F184         logged out at
+# 217.2 WAIT "logged out at"
+:  14-DEC-2026 20:49:39.01<CR>
+# 217.3 SYNC QUIET 3
+# 218 H_LOGIN
+# 218.1 LOGIN_AS H184 H184M2RW8T
+# 218.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 218.1.2 WAIT "Username: "
+# 218.1.3 TYPE "H184"
+| H184
+: <CR>Password:<SP>
+# 218.1.4 WAIT "Password: "
+# 218.1.5 TYPE "H184M2RW8T"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 20:49<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 218.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 219 FIT CLEAR
+# 219.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 CLEAR"
+# 219.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 CLEAR"
+| @SYS$SYSDEVICE:[F184]FIT184 CLEAR
+| <CR>$ DELETE/INTRUSION_RECORD _OPA0:F184
+| $ DELETE/INTRUSION_RECORD OPA0:F184
+| %SECSRV-E-CIADBEMPTY, no intruders or suspects currently exist
+| $ SET NOVERIFY
+| %UAF-I-MDFYMSG, user record(s) updated
+| %SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 219.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 220 BYE
+# 220.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H184         logged out at
+# 220.2 WAIT "logged out at"
+:  14-DEC-2026 20:49:44.94<CR>
+# 220.3 SYNC QUIET 3
+# 221 END CASE F02 passed
+# 225 CASE F03 "a DISUSER account's login with the right password"
+# 226 H_LOGIN
+# 226.1 LOGIN_AS H184 H184M2RW8T
+# 226.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 226.1.2 WAIT "Username: "
+# 226.1.3 TYPE "H184"
+| H184
+: <CR>Password:<SP>
+# 226.1.4 WAIT "Password: "
+# 226.1.5 TYPE "H184M2RW8T"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 20:49<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 226.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 227 FIT FLAGS DISUSER
+# 227.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 FLAGS DISUSER"
+# 227.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 FLAGS DISUSER"
+| @SYS$SYSDEVICE:[F184]FIT184 FLAGS DISUSER
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 227.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 228 BYE
+# 228.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H184         logged out at
+# 228.2 WAIT "logged out at"
+:  14-DEC-2026 20:49:51.25<CR>
+# 228.3 SYNC QUIET 3
+# 229 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 230 WAIT "Username: "
+# 231 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 232 WAIT "Password: "
+# 233 TYPE "F184R7KQ2W"
+|
+: User authorization failure
+# 234 WAIT FIRST TIMEOUT 60
+# 238 WHEN "authorization failure"
+: <CR>
+# 241 SYNC QUIET 5
+# 242 H_LOGIN
+# 242.1 LOGIN_AS H184 H184M2RW8T
+# 242.1.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 242.1.2 WAIT "Username: "
+# 242.1.3 TYPE "H184"
+| H184
+: <CR>Password:<SP>
+# 242.1.4 WAIT "Password: "
+# 242.1.5 TYPE "H184M2RW8T"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 20:49<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 242.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 243 FIT SHOW
+# 243.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 SHOW"
+# 243.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 SHOW"
+| @SYS$SYSDEVICE:[F184]FIT184 SHOW
+|
+| Username: F184                             Owner: <SP>
+| Account:                                   UIC:    [176,4] ([F184])
+| CLI:      DCL                              Tables: DCLTABLES
+| Default:  SYS$SYSDEVICE:[F184]
+| LGICMD:   LOGIN
+| Flags:  DisUser
+| Primary days:   Mon Tue Wed Thu Fri       <SP>
+| Secondary days:                     Sat Sun
+| No access restrictions
+| Expiration:            (none)    Pwdminimum:  6   Login Fails:     1
+| Pwdlifetime:           (none)    Pwdchange:  14-DEC-2026 20:45<SP>
+| Last Login: 14-DEC-2026 20:49 (interactive),            (none) (non-interactive)
+| <CR>Maxjobs:         0  Fillm:       300  Bytlm:        32768
+| Maxacctjobs:     0  Shrfillm:      0  Pbytlm:           0
+| Maxdetach:       0  BIOlm:        40  JTquota:       4096
+| Prclm:           2  DIOlm:        40  WSdef:          256
+| Prio:            4  ASTlm:        40  WSquo:          512
+| Queprio:         0  TQElm:        40  WSextent:      1024
+| CPU:        (none)  Enqlm:       200  Pgflquo:      32768
+| Authorized Privileges:<SP>
+|   NETMBX    TMPMBX
+| Default Privileges:<SP>
+|   NETMBX    TMPMBX
+: <CR><NUL>$<SP>
+# 243.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 244 FIT CLEAR
+# 244.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 CLEAR"
+# 244.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 CLEAR"
+| @SYS$SYSDEVICE:[F184]FIT184 CLEAR
+| <CR>$ DELETE/INTRUSION_RECORD _OPA0:F184
+| $ DELETE/INTRUSION_RECORD OPA0:F184
+| %SECSRV-E-CIADBEMPTY, no intruders or suspects currently exist
+| $ SET NOVERIFY
+| %UAF-I-MDFYMSG, user record(s) updated
+| %SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 244.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 245 BYE
+# 245.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H184         logged out at
+# 245.2 WAIT "logged out at"
+:  14-DEC-2026 20:50:04.54<CR>
+# 245.3 SYNC QUIET 3
+# 246 F_LOGIN
+# 246.1 LOGIN_AS F184 F184R7KQ2W
+# 246.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 246.1.2 WAIT "Username: "
+# 246.1.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 246.1.4 WAIT "Password: "
+# 246.1.5 TYPE "F184R7KQ2W"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 14-DEC-2026 20:49
+: <BEL><BEL><BEL>        1 failure since last successful login<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 246.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 247 F_FACTS
+# 247.1 DCL "WRITE SYS$OUTPUT ""LOGIN_FAILURES="", F$GETJPI("""",""LOGIN_FAILURES"")"
+# 247.1.1 TYPE "WRITE SYS$OUTPUT ""LOGIN_FAILURES="", F$GETJPI("""",""LOGIN_FAILURES"")"
+| WRITE SYS$OUTPUT "LOGIN_FAILURES=", F$GETJPI("","LOGIN_FAILURES")
+| <CR>LOGIN_FAILURES=1
+: <CR><NUL>$<SP>
+# 247.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 247.2 DCL "WRITE SYS$OUTPUT ""LAST_LOGIN_I="", F$GETJPI("""",""LAST_LOGIN_I"")"
+# 247.2.1 TYPE "WRITE SYS$OUTPUT ""LAST_LOGIN_I="", F$GETJPI("""",""LAST_LOGIN_I"")"
+| WRITE SYS$OUTPUT "LAST_LOGIN_I=", F$GETJPI("","LAST_LOGIN_I")
+| <CR>LAST_LOGIN_I=14-DEC-2026 20:49:32.16
+: <CR><NUL>$<SP>
+# 247.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 248 BYE
+# 248.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  F184         logged out at
+# 248.2 WAIT "logged out at"
+:  14-DEC-2026 20:50:15.12<CR>
+# 248.3 SYNC QUIET 3
+# 249 END CASE F03 passed
+# 254 CASE F04 "DISREPORT"
+# 255 H_LOGIN
+# 255.1 LOGIN_AS H184 H184M2RW8T
+# 255.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 255.1.2 WAIT "Username: "
+# 255.1.3 TYPE "H184"
+| H184
+: <CR>Password:<SP>
+# 255.1.4 WAIT "Password: "
+# 255.1.5 TYPE "H184M2RW8T"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 20:50<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 255.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 256 FIT FLAGS DISREPORT
+# 256.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 FLAGS DISREPORT"
+# 256.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 FLAGS DISREPORT"
+| @SYS$SYSDEVICE:[F184]FIT184 FLAGS DISREPORT
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 256.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 257 BYE
+# 257.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H184         logged out at
+# 257.2 WAIT "logged out at"
+:  14-DEC-2026 20:50:21.53<CR>
+# 257.3 SYNC QUIET 3
+# 258 FAIL_AS F184
+# 258.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 258.2 WAIT "Username: "
+# 258.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 258.4 WAIT "Password: "
+# 258.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 258.6 WAIT "authorization failure"
+: <CR>
+# 258.7 SYNC QUIET 3
+# 259 FAIL_AS F184
+# 259.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 259.2 WAIT "Username: "
+# 259.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 259.4 WAIT "Password: "
+# 259.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 259.6 WAIT "authorization failure"
+: <CR>
+# 259.7 SYNC QUIET 3
+# 260 F_LOGIN
+# 260.1 LOGIN_AS F184 F184R7KQ2W
+# 260.1.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 260.1.2 WAIT "Username: "
+# 260.1.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 260.1.4 WAIT "Password: "
+# 260.1.5 TYPE "F184R7KQ2W"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+:         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 260.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 261 F_FACTS
+# 261.1 DCL "WRITE SYS$OUTPUT ""LOGIN_FAILURES="", F$GETJPI("""",""LOGIN_FAILURES"")"
+# 261.1.1 TYPE "WRITE SYS$OUTPUT ""LOGIN_FAILURES="", F$GETJPI("""",""LOGIN_FAILURES"")"
+| WRITE SYS$OUTPUT "LOGIN_FAILURES=", F$GETJPI("","LOGIN_FAILURES")
+| <CR>LOGIN_FAILURES=2
+: <CR><NUL>$<SP>
+# 261.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 261.2 DCL "WRITE SYS$OUTPUT ""LAST_LOGIN_I="", F$GETJPI("""",""LAST_LOGIN_I"")"
+# 261.2.1 TYPE "WRITE SYS$OUTPUT ""LAST_LOGIN_I="", F$GETJPI("""",""LAST_LOGIN_I"")"
+| WRITE SYS$OUTPUT "LAST_LOGIN_I=", F$GETJPI("","LAST_LOGIN_I")
+| <CR>LAST_LOGIN_I=14-DEC-2026 20:50:08.27
+: <CR><NUL>$<SP>
+# 261.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 262 BYE
+# 262.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  F184         logged out at
+# 262.2 WAIT "logged out at"
+:  14-DEC-2026 20:50:39.57<CR>
+# 262.3 SYNC QUIET 3
+# 263 H_LOGIN
+# 263.1 LOGIN_AS H184 H184M2RW8T
+# 263.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 263.1.2 WAIT "Username: "
+# 263.1.3 TYPE "H184"
+| H184
+: <CR>Password:<SP>
+# 263.1.4 WAIT "Password: "
+# 263.1.5 TYPE "H184M2RW8T"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 20:50<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 263.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 264 FIT SHOW
+# 264.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 SHOW"
+# 264.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 SHOW"
+| @SYS$SYSDEVICE:[F184]FIT184 SHOW
+|
+| Username: F184                             Owner: <SP>
+| Account:                                   UIC:    [176,4] ([F184])
+| CLI:      DCL                              Tables: DCLTABLES
+| Default:  SYS$SYSDEVICE:[F184]
+| LGICMD:   LOGIN
+| Flags:  DisReport
+| Primary days:   Mon Tue Wed Thu Fri       <SP>
+| Secondary days:                     Sat Sun
+| No access restrictions
+| Expiration:            (none)    Pwdminimum:  6   Login Fails:     0
+| Pwdlifetime:           (none)    Pwdchange:  14-DEC-2026 20:45<SP>
+| Last Login: 14-DEC-2026 20:50 (interactive),            (none) (non-interactive)
+| <CR>Maxjobs:         0  Fillm:       300  Bytlm:        32768
+| Maxacctjobs:     0  Shrfillm:      0  Pbytlm:           0
+| Maxdetach:       0  BIOlm:        40  JTquota:       4096
+| Prclm:           2  DIOlm:        40  WSdef:          256
+| Prio:            4  ASTlm:        40  WSquo:          512
+| Queprio:         0  TQElm:        40  WSextent:      1024
+| CPU:        (none)  Enqlm:       200  Pgflquo:      32768
+| Authorized Privileges:<SP>
+|   NETMBX    TMPMBX
+| Default Privileges:<SP>
+|   NETMBX    TMPMBX
+: <CR><NUL>$<SP>
+# 264.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 265 FIT CLEAR
+# 265.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 CLEAR"
+# 265.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 CLEAR"
+| @SYS$SYSDEVICE:[F184]FIT184 CLEAR
+| <CR>$ DELETE/INTRUSION_RECORD _OPA0:F184
+| $ DELETE/INTRUSION_RECORD OPA0:F184
+| %SECSRV-E-CIADBEMPTY, no intruders or suspects currently exist
+| $ SET NOVERIFY
+| %UAF-I-MDFYMSG, user record(s) updated
+| %SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 265.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 266 BYE
+# 266.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H184         logged out at
+# 266.2 WAIT "logged out at"
+:  14-DEC-2026 20:50:47.13<CR>
+# 266.3 SYNC QUIET 3
+# 267 F_LOGIN
+# 267.1 LOGIN_AS F184 F184R7KQ2W
+# 267.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 267.1.2 WAIT "Username: "
+# 267.1.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 267.1.4 WAIT "Password: "
+# 267.1.5 TYPE "F184R7KQ2W"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 20:50<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 267.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 268 F_FACTS
+# 268.1 DCL "WRITE SYS$OUTPUT ""LOGIN_FAILURES="", F$GETJPI("""",""LOGIN_FAILURES"")"
+# 268.1.1 TYPE "WRITE SYS$OUTPUT ""LOGIN_FAILURES="", F$GETJPI("""",""LOGIN_FAILURES"")"
+| WRITE SYS$OUTPUT "LOGIN_FAILURES=", F$GETJPI("","LOGIN_FAILURES")
+| <CR>LOGIN_FAILURES=0
+: <CR><NUL>$<SP>
+# 268.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 268.2 DCL "WRITE SYS$OUTPUT ""LAST_LOGIN_I="", F$GETJPI("""",""LAST_LOGIN_I"")"
+# 268.2.1 TYPE "WRITE SYS$OUTPUT ""LAST_LOGIN_I="", F$GETJPI("""",""LAST_LOGIN_I"")"
+| WRITE SYS$OUTPUT "LAST_LOGIN_I=", F$GETJPI("","LAST_LOGIN_I")
+| <CR>LAST_LOGIN_I=14-DEC-2026 20:50:32.73
+: <CR><NUL>$<SP>
+# 268.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 269 BYE
+# 269.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  F184         logged out at
+# 269.2 WAIT "logged out at"
+:  14-DEC-2026 20:50:57.71<CR>
+# 269.3 SYNC QUIET 3
+# 270 END CASE F04 passed
+# 275 CASE F05 "ten failures, then a login"
+# 277 FAIL_AS F184
+# 277.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 277.2 WAIT "Username: "
+# 277.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 277.4 WAIT "Password: "
+# 277.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 277.6 WAIT "authorization failure"
+: <CR>
+# 277.7 SYNC QUIET 3
+# 277 FAIL_AS F184
+# 277.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 277.2 WAIT "Username: "
+# 277.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 277.4 WAIT "Password: "
+# 277.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 277.6 WAIT "authorization failure"
+: <CR>
+# 277.7 SYNC QUIET 3
+# 277 FAIL_AS F184
+# 277.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 277.2 WAIT "Username: "
+# 277.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 277.4 WAIT "Password: "
+# 277.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 277.6 WAIT "authorization failure"
+: <CR>
+# 277.7 SYNC QUIET 3
+# 277 FAIL_AS F184
+# 277.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 277.2 WAIT "Username: "
+# 277.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 277.4 WAIT "Password: "
+# 277.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 277.6 WAIT "authorization failure"
+: <CR>
+# 277.7 SYNC QUIET 3
+# 277 FAIL_AS F184
+# 277.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 277.2 WAIT "Username: "
+# 277.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 277.4 WAIT "Password: "
+# 277.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 277.6 WAIT "authorization failure"
+: <CR>
+# 277.7 SYNC QUIET 3
+# 279 H_LOGIN
+# 279.1 LOGIN_AS H184 H184M2RW8T
+# 279.1.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 279.1.2 WAIT "Username: "
+# 279.1.3 TYPE "H184"
+| H184
+: <CR>Password:<SP>
+# 279.1.4 WAIT "Password: "
+# 279.1.5 TYPE "H184M2RW8T"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 20:50<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 279.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 280 FIT CLEAR
+# 280.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 CLEAR"
+# 280.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 CLEAR"
+| @SYS$SYSDEVICE:[F184]FIT184 CLEAR
+| <CR>$ DELETE/INTRUSION_RECORD _OPA0:F184
+| $ DELETE/INTRUSION_RECORD OPA0:F184
+| %SECSRV-E-CIADBEMPTY, no intruders or suspects currently exist
+| $ SET NOVERIFY
+| %UAF-I-MDFYMSG, user record(s) updated
+| %SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 280.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 281 BYE
+# 281.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H184         logged out at
+# 281.2 WAIT "logged out at"
+:  14-DEC-2026 20:51:22.29<CR>
+# 281.3 SYNC QUIET 3
+# 283 FAIL_AS F184
+# 283.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 283.2 WAIT "Username: "
+# 283.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 283.4 WAIT "Password: "
+# 283.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 283.6 WAIT "authorization failure"
+: <CR>
+# 283.7 SYNC QUIET 3
+# 283 FAIL_AS F184
+# 283.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 283.2 WAIT "Username: "
+# 283.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 283.4 WAIT "Password: "
+# 283.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 283.6 WAIT "authorization failure"
+: <CR>
+# 283.7 SYNC QUIET 3
+# 283 FAIL_AS F184
+# 283.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 283.2 WAIT "Username: "
+# 283.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 283.4 WAIT "Password: "
+# 283.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 283.6 WAIT "authorization failure"
+: <CR>
+# 283.7 SYNC QUIET 3
+# 283 FAIL_AS F184
+# 283.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 283.2 WAIT "Username: "
+# 283.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 283.4 WAIT "Password: "
+# 283.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 283.6 WAIT "authorization failure"
+: <CR>
+# 283.7 SYNC QUIET 3
+# 283 FAIL_AS F184
+# 283.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 283.2 WAIT "Username: "
+# 283.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 283.4 WAIT "Password: "
+# 283.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 283.6 WAIT "authorization failure"
+: <CR>
+# 283.7 SYNC QUIET 3
+# 285 H_LOGIN
+# 285.1 LOGIN_AS H184 H184M2RW8T
+# 285.1.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 285.1.2 WAIT "Username: "
+# 285.1.3 TYPE "H184"
+| H184
+: <CR>Password:<SP>
+# 285.1.4 WAIT "Password: "
+# 285.1.5 TYPE "H184M2RW8T"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 20:51<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 285.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 286 FIT SHOW
+# 286.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 SHOW"
+# 286.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 SHOW"
+| @SYS$SYSDEVICE:[F184]FIT184 SHOW
+|
+| Username: F184                             Owner: <SP>
+| Account:                                   UIC:    [176,4] ([F184])
+| CLI:      DCL                              Tables: DCLTABLES
+| Default:  SYS$SYSDEVICE:[F184]
+| LGICMD:   LOGIN
+| Flags:<SP>
+| Primary days:   Mon Tue Wed Thu Fri       <SP>
+| Secondary days:                     Sat Sun
+| No access restrictions
+| Expiration:            (none)    Pwdminimum:  6   Login Fails:    10
+| Pwdlifetime:           (none)    Pwdchange:  14-DEC-2026 20:45<SP>
+| Last Login: 14-DEC-2026 20:50 (interactive),            (none) (non-interactive)
+| <CR>Maxjobs:         0  Fillm:       300  Bytlm:        32768
+| Maxacctjobs:     0  Shrfillm:      0  Pbytlm:           0
+| Maxdetach:       0  BIOlm:        40  JTquota:       4096
+| Prclm:           2  DIOlm:        40  WSdef:          256
+| Prio:            4  ASTlm:        40  WSquo:          512
+| Queprio:         0  TQElm:        40  WSextent:      1024
+| CPU:        (none)  Enqlm:       200  Pgflquo:      32768
+| Authorized Privileges:<SP>
+|   NETMBX    TMPMBX
+| Default Privileges:<SP>
+|   NETMBX    TMPMBX
+: <CR><NUL>$<SP>
+# 286.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 287 FIT CLEAR
+# 287.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 CLEAR"
+# 287.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 CLEAR"
+| @SYS$SYSDEVICE:[F184]FIT184 CLEAR
+| <CR>$ DELETE/INTRUSION_RECORD _OPA0:F184
+| $ DELETE/INTRUSION_RECORD OPA0:F184
+| %SECSRV-E-CIADBEMPTY, no intruders or suspects currently exist
+| $ SET NOVERIFY
+| %UAF-I-MDFYMSG, user record(s) updated
+| %SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 287.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 288 BYE
+# 288.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H184         logged out at
+# 288.2 WAIT "logged out at"
+:  14-DEC-2026 20:51:48.58<CR>
+# 288.3 SYNC QUIET 3
+# 289 F_LOGIN
+# 289.1 LOGIN_AS F184 F184R7KQ2W
+# 289.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 289.1.2 WAIT "Username: "
+# 289.1.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 289.1.4 WAIT "Password: "
+# 289.1.5 TYPE "F184R7KQ2W"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 14-DEC-2026 20:50
+: <BEL><BEL><BEL>        10 failures since last successful login<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 289.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 290 F_FACTS
+# 290.1 DCL "WRITE SYS$OUTPUT ""LOGIN_FAILURES="", F$GETJPI("""",""LOGIN_FAILURES"")"
+# 290.1.1 TYPE "WRITE SYS$OUTPUT ""LOGIN_FAILURES="", F$GETJPI("""",""LOGIN_FAILURES"")"
+| WRITE SYS$OUTPUT "LOGIN_FAILURES=", F$GETJPI("","LOGIN_FAILURES")
+| <CR>LOGIN_FAILURES=10
+: <CR><NUL>$<SP>
+# 290.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 290.2 DCL "WRITE SYS$OUTPUT ""LAST_LOGIN_I="", F$GETJPI("""",""LAST_LOGIN_I"")"
+# 290.2.1 TYPE "WRITE SYS$OUTPUT ""LAST_LOGIN_I="", F$GETJPI("""",""LAST_LOGIN_I"")"
+| WRITE SYS$OUTPUT "LAST_LOGIN_I=", F$GETJPI("","LAST_LOGIN_I")
+| <CR>LAST_LOGIN_I=14-DEC-2026 20:50:50.86
+: <CR><NUL>$<SP>
+# 290.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 291 BYE
+# 291.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  F184         logged out at
+# 291.2 WAIT "logged out at"
+:  14-DEC-2026 20:51:59.21<CR>
+# 291.3 SYNC QUIET 3
+# 292 END CASE F05 passed
+# 297 CASE I01 "SHOW INTRUSION and its qualifiers"
+# 298 FAIL_AS F184
+# 298.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 298.2 WAIT "Username: "
+# 298.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 298.4 WAIT "Password: "
+# 298.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 298.6 WAIT "authorization failure"
+: <CR>
+# 298.7 SYNC QUIET 3
+# 300 FAIL_AS NOBODY184
+# 300.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 300.2 WAIT "Username: "
+# 300.3 TYPE "NOBODY184"
+| NOBODY184
+: <CR>Password:<SP>
+# 300.4 WAIT "Password: "
+# 300.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 300.6 WAIT "authorization failure"
+: <CR>
+# 300.7 SYNC QUIET 3
+# 300 FAIL_AS NOBODY184
+# 300.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 300.2 WAIT "Username: "
+# 300.3 TYPE "NOBODY184"
+| NOBODY184
+: <CR>Password:<SP>
+# 300.4 WAIT "Password: "
+# 300.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 300.6 WAIT "authorization failure"
+: <CR>
+# 300.7 SYNC QUIET 3
+# 300 FAIL_AS NOBODY184
+# 300.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 300.2 WAIT "Username: "
+# 300.3 TYPE "NOBODY184"
+| NOBODY184
+: <CR>Password:<SP>
+# 300.4 WAIT "Password: "
+# 300.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 300.6 WAIT "authorization failure"
+: <CR>
+# 300.7 SYNC QUIET 3
+# 300 FAIL_AS NOBODY184
+# 300.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 300.2 WAIT "Username: "
+# 300.3 TYPE "NOBODY184"
+| NOBODY184
+: <CR>Password:<SP>
+# 300.4 WAIT "Password: "
+# 300.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 300.6 WAIT "authorization failure"
+: <CR>
+# 300.7 SYNC QUIET 3
+# 300 FAIL_AS NOBODY184
+# 300.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 300.2 WAIT "Username: "
+# 300.3 TYPE "NOBODY184"
+| NOBODY184
+: <CR>Password:<SP>
+# 300.4 WAIT "Password: "
+# 300.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 300.6 WAIT "authorization failure"
+: <CR>
+# 300.7 SYNC QUIET 3
+# 300 FAIL_AS NOBODY184
+# 300.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 300.2 WAIT "Username: "
+# 300.3 TYPE "NOBODY184"
+| NOBODY184
+: <CR>Password:<SP>
+# 300.4 WAIT "Password: "
+# 300.5 TYPE "WRONGPW184"
+|
+: User authorization failure
+# 300.6 WAIT "authorization failure"
+: <CR>
+# 300.7 SYNC QUIET 3
+# 302 H_LOGIN
+# 302.1 LOGIN_AS H184 H184M2RW8T
+# 302.1.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 302.1.2 WAIT "Username: "
+# 302.1.3 TYPE "H184"
+| H184
+: <CR>Password:<SP>
+# 302.1.4 WAIT "Password: "
+# 302.1.5 TYPE "H184M2RW8T"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 20:51<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 302.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 303 DCL "SHOW INTRUSION"
+# 303.1 TYPE "SHOW INTRUSION"
+| SHOW INTRUSION
+| <CR>Intrusion       Type       Count        Expiration         Source
+| --------------  ---------  -----  -----------------------  --------------------
+|    TERMINAL     INTRUDER      6   14-DEC-2026 20:57:32.93  _OPA0:
+|    TERM_USER    SUSPECT       1   14-DEC-2026 20:57:02.95  _OPA0:F184
+: <CR><NUL>$<SP>
+# 303.2 SYNC "<NUL>$ " TIMEOUT 60
+# 304 DCL "SHOW INTRUSION/TYPE=SUSPECT"
+# 304.1 TYPE "SHOW INTRUSION/TYPE=SUSPECT"
+| SHOW INTRUSION/TYPE=SUSPECT
+| <CR>Intrusion       Type       Count        Expiration         Source
+| --------------  ---------  -----  -----------------------  --------------------
+|    TERM_USER    SUSPECT       1   14-DEC-2026 20:57:02.95  _OPA0:F184
+: <CR><NUL>$<SP>
+# 304.2 SYNC "<NUL>$ " TIMEOUT 60
+# 305 DCL "SHOW INTRUSION/TYPE=INTRUDER"
+# 305.1 TYPE "SHOW INTRUSION/TYPE=INTRUDER"
+| SHOW INTRUSION/TYPE=INTRUDER
+| <CR>Intrusion       Type       Count        Expiration         Source
+| --------------  ---------  -----  -----------------------  --------------------
+|    TERMINAL     INTRUDER      6   14-DEC-2026 20:57:32.93  _OPA0:
+: <CR><NUL>$<SP>
+# 305.2 SYNC "<NUL>$ " TIMEOUT 60
+# 306 DCL "SHOW INTRUSION/TYPE=ALL"
+# 306.1 TYPE "SHOW INTRUSION/TYPE=ALL"
+| SHOW INTRUSION/TYPE=ALL
+| <CR>Intrusion       Type       Count        Expiration         Source
+| --------------  ---------  -----  -----------------------  --------------------
+|    TERMINAL     INTRUDER      6   14-DEC-2026 20:57:32.93  _OPA0:
+|    TERM_USER    SUSPECT       1   14-DEC-2026 20:57:02.95  _OPA0:F184
+: <CR><NUL>$<SP>
+# 306.2 SYNC "<NUL>$ " TIMEOUT 60
+# 307 DCL_STATUS "SHOW INTRUSION/NODE"
+# 307.1 DCL "SHOW INTRUSION/NODE" TIMEOUT 60 PROMPT "<NUL>$ "
+# 307.1.1 TYPE "SHOW INTRUSION/NODE"
+| SHOW INTRUSION/NODE
+| <CR>%DCL-W-IVQUAL, unrecognized qualifier - check validity, spelling, and placement
+|  \NODE\
+: <CR><NUL>$<SP>
+# 307.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 307.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 307.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00038240"
+: <CR><NUL>$<SP>
+# 307.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 308 DCL_STATUS "SHOW INTRUSION/OLD"
+# 308.1 DCL "SHOW INTRUSION/OLD" TIMEOUT 60 PROMPT "<NUL>$ "
+# 308.1.1 TYPE "SHOW INTRUSION/OLD"
+| SHOW INTRUSION/OLD
+| <CR>Intrusion       Type       Count        Expiration         Source
+| --------------  ---------  -----  -----------------------  --------------------
+|    TERM_USER    INTRUDER     20   14-DEC-2026 20:59:13.51  _OPA0:F184          <SP>
+:                  <NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>
+: <NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>
+: <NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>
+| <NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>
+:    TERMINAL     INTRUDER      6   14-DEC-2026 20:59:54.19  _OPA0:<NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>
+: <NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>
+: <NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>
+: <NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>
+: <NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>
+| <NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>
+: <CR><NUL>$<SP>
+# 308.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 308.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 308.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 308.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 309 DCL "SHOW INTRUSION/OUTPUT=SYS$SYSDEVICE:[F184]INTR184.LIS"
+# 309.1 TYPE "SHOW INTRUSION/OUTPUT=SYS$SYSDEVICE:[F184]INTR184.LIS"
+| SHOW INTRUSION/OUTPUT=SYS$SYSDEVICE:[F184]INTR184.LIS
+: <CR><NUL>$<SP>
+# 309.2 SYNC "<NUL>$ " TIMEOUT 60
+# 310 DCL "TYPE SYS$SYSDEVICE:[F184]INTR184.LIS"
+# 310.1 TYPE "TYPE SYS$SYSDEVICE:[F184]INTR184.LIS"
+| TYPE SYS$SYSDEVICE:[F184]INTR184.LIS
+| <CR>Intrusion       Type       Count        Expiration         Source
+| --------------  ---------  -----  -----------------------  --------------------
+|    TERMINAL     INTRUDER      6   14-DEC-2026 20:57:32.93  _OPA0:
+|    TERM_USER    SUSPECT       1   14-DEC-2026 20:57:02.95  _OPA0:F184
+: <CR><NUL>$<SP>
+# 310.2 SYNC "<NUL>$ " TIMEOUT 60
+# 311 BYE
+# 311.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H184         logged out at
+# 311.2 WAIT "logged out at"
+:  14-DEC-2026 20:52:44.21<CR>
+# 311.3 SYNC QUIET 3
+# 312 END CASE I01 passed
+# 316 CASE I02 "SHOW INTRUSION and DELETE/INTRUSION_RECORD unprivileged"
+# 317 F_LOGIN
+# 317.1 LOGIN_AS F184 F184R7KQ2W
+# 317.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 317.1.2 WAIT "Username: "
+# 317.1.3 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 317.1.4 WAIT "Password: "
+# 317.1.5 TYPE "F184R7KQ2W"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 14-DEC-2026 20:51
+: <BEL><BEL><BEL>        1 failure since last successful login<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 317.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 318 DCL_STATUS "SHOW INTRUSION"
+# 318.1 DCL "SHOW INTRUSION" TIMEOUT 60 PROMPT "<NUL>$ "
+# 318.1.1 TYPE "SHOW INTRUSION"
+| SHOW INTRUSION
+| <CR>%SYSTEM-F-NOSECURITY, operation requires SECURITY privilege
+: <CR><NUL>$<SP>
+# 318.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 318.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 318.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10002934"
+: <CR><NUL>$<SP>
+# 318.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 319 DCL_STATUS "DELETE/INTRUSION_RECORD _OPA0:"
+# 319.1 DCL "DELETE/INTRUSION_RECORD _OPA0:" TIMEOUT 60 PROMPT "<NUL>$ "
+# 319.1.1 TYPE "DELETE/INTRUSION_RECORD _OPA0:"
+| DELETE/INTRUSION_RECORD _OPA0:
+| <CR>%SYSTEM-F-NOSECURITY, operation requires SECURITY privilege
+: <CR><NUL>$<SP>
+# 319.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 319.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 319.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10002934"
+: <CR><NUL>$<SP>
+# 319.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 320 BYE
+# 320.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  F184         logged out at
+# 320.2 WAIT "logged out at"
+:  14-DEC-2026 20:52:52.63<CR>
+# 320.3 SYNC QUIET 3
+# 321 END CASE I02 passed
+# 325 CASE I03 "DELETE/INTRUSION_RECORD"
+# 326 H_LOGIN
+# 326.1 LOGIN_AS H184 H184M2RW8T
+# 326.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 326.1.2 WAIT "Username: "
+# 326.1.3 TYPE "H184"
+| H184
+: <CR>Password:<SP>
+# 326.1.4 WAIT "Password: "
+# 326.1.5 TYPE "H184M2RW8T"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 20:52<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 326.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 327 DCL_STATUS "DELETE/INTRUSION_RECORD NOSUCH184:"
+# 327.1 DCL "DELETE/INTRUSION_RECORD NOSUCH184:" TIMEOUT 60 PROMPT "<NUL>$ "
+# 327.1.1 TYPE "DELETE/INTRUSION_RECORD NOSUCH184:"
+| DELETE/INTRUSION_RECORD NOSUCH184:
+| <CR>%SECSRV-E-NOSUCHINTRUDER, no intruder or suspect matches your specification
+: <CR><NUL>$<SP>
+# 327.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 327.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 327.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 327.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 328 DCL_STATUS "DELETE/INTRUSION_RECORD _OPA0:F184"
+# 328.1 DCL "DELETE/INTRUSION_RECORD _OPA0:F184" TIMEOUT 60 PROMPT "<NUL>$ "
+# 328.1.1 TYPE "DELETE/INTRUSION_RECORD _OPA0:F184"
+| DELETE/INTRUSION_RECORD _OPA0:F184
+: <CR><NUL>$<SP>
+# 328.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 328.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 328.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 328.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 329 DCL "SHOW INTRUSION"
+# 329.1 TYPE "SHOW INTRUSION"
+| SHOW INTRUSION
+| <CR>Intrusion       Type       Count        Expiration         Source
+| --------------  ---------  -----  -----------------------  --------------------
+|    TERMINAL     INTRUDER      6   14-DEC-2026 20:57:32.93  _OPA0:
+: <CR><NUL>$<SP>
+# 329.2 SYNC "<NUL>$ " TIMEOUT 60
+# 330 DCL_STATUS "DELETE/INTRUSION_RECORD OPA0:"
+# 330.1 DCL "DELETE/INTRUSION_RECORD OPA0:" TIMEOUT 60 PROMPT "<NUL>$ "
+# 330.1.1 TYPE "DELETE/INTRUSION_RECORD OPA0:"
+| DELETE/INTRUSION_RECORD OPA0:
+| <CR>%SECSRV-E-NOSUCHINTRUDER, no intruder or suspect matches your specification
+: <CR><NUL>$<SP>
+# 330.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 330.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 330.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 330.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 331 DCL "SHOW INTRUSION"
+# 331.1 TYPE "SHOW INTRUSION"
+| SHOW INTRUSION
+| <CR>Intrusion       Type       Count        Expiration         Source
+| --------------  ---------  -----  -----------------------  --------------------
+|    TERMINAL     INTRUDER      6   14-DEC-2026 20:57:32.93  _OPA0:
+: <CR><NUL>$<SP>
+# 331.2 SYNC "<NUL>$ " TIMEOUT 60
+# 332 DCL_STATUS "DELETE/INTRUSION_RECORD _OPA0:"
+# 332.1 DCL "DELETE/INTRUSION_RECORD _OPA0:" TIMEOUT 60 PROMPT "<NUL>$ "
+# 332.1.1 TYPE "DELETE/INTRUSION_RECORD _OPA0:"
+| DELETE/INTRUSION_RECORD _OPA0:
+: <CR><NUL>$<SP>
+# 332.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 332.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 332.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 332.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 333 DCL_STATUS "SHOW INTRUSION"
+# 333.1 DCL "SHOW INTRUSION" TIMEOUT 60 PROMPT "<NUL>$ "
+# 333.1.1 TYPE "SHOW INTRUSION"
+| SHOW INTRUSION
+| <CR>%SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 333.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 333.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 333.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X107880BC"
+: <CR><NUL>$<SP>
+# 333.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 334 DCL_STATUS "SHOW INTRUSION/TYPE=INTRUDER"
+# 334.1 DCL "SHOW INTRUSION/TYPE=INTRUDER" TIMEOUT 60 PROMPT "<NUL>$ "
+# 334.1.1 TYPE "SHOW INTRUSION/TYPE=INTRUDER"
+| SHOW INTRUSION/TYPE=INTRUDER
+| <CR>%SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 334.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 334.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 334.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X107880BC"
+: <CR><NUL>$<SP>
+# 334.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 335 DCL_STATUS "DELETE/INTRUSION_RECORD _OPA0:"
+# 335.1 DCL "DELETE/INTRUSION_RECORD _OPA0:" TIMEOUT 60 PROMPT "<NUL>$ "
+# 335.1.1 TYPE "DELETE/INTRUSION_RECORD _OPA0:"
+| DELETE/INTRUSION_RECORD _OPA0:
+| <CR>%SECSRV-E-CIADBEMPTY, no intruders or suspects currently exist
+: <CR><NUL>$<SP>
+# 335.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 335.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 335.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 335.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 336 BYE
+# 336.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H184         logged out at
+# 336.2 WAIT "logged out at"
+:  14-DEC-2026 20:53:15.25<CR>
+# 336.3 SYNC QUIET 3
+# 337 END CASE I03 passed
+# 342 CASE H01 "SHUTDOWN NODE refused"
+# 343 H_LOGIN
+# 343.1 LOGIN_AS H184 H184M2RW8T
+# 343.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 343.1.2 WAIT "Username: "
+# 343.1.3 TYPE "H184"
+| H184
+: <CR>Password:<SP>
+# 343.1.4 WAIT "Password: "
+# 343.1.5 TYPE "H184M2RW8T"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 20:52<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 343.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 344 DCL "SET PROCESS/PRIVILEGES=(NOALL,OPER,TMPMBX,NETMBX)"
+# 344.1 TYPE "SET PROCESS/PRIVILEGES=(NOALL,OPER,TMPMBX,NETMBX)"
+| SET PROCESS/PRIVILEGES=(NOALL,OPER,TMPMBX,NETMBX)
+: <CR><NUL>$<SP>
+# 344.2 SYNC "<NUL>$ " TIMEOUT 60
+# 345 DCL "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=30/REASON=""PROBE 184 H01"""
+# 345.1 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=30/REASON=""PROBE 184 H01"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=30/REASON="PROBE 184 H01"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-NODERR, error returned from node SIMVAX
+| -SYSTEM-F-NOPRIV, insufficient privilege or object protection violation<CR><ESC>>
+: <NUL>$<SP>
+# 345.2 SYNC "<NUL>$ " TIMEOUT 60
+# 346 SYNC QUIET 10
+# 347 DCL "SET PROCESS/PRIVILEGES=ALL"
+# 347.1 TYPE "SET PROCESS/PRIVILEGES=ALL"
+| SET PROCESS/PRIVILEGES=ALL
+: <CR><NUL>$<SP>
+# 347.2 SYNC "<NUL>$ " TIMEOUT 60
+# 348 FIT LIST
+# 348.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 LIST"
+# 348.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 LIST"
+| @SYS$SYSDEVICE:[F184]FIT184 LIST
+| <CR>00000101 SWAPPER (owner )<SP>
+| 00000105 CONFIGURE (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]CONFIGURE.EXE;1
+| <CR>00000107 IPCACP (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]IPCACP.EXE;1
+| 00000108 ERRFMT (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]ERRFMT.EXE;1
+| 00000109 OPCOM (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]OPCOM.EXE;1
+| 0000010A AUDIT_SERVER (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUDIT_SERVER
+| .EXE;1
+| 0000010B JOB_CONTROL (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]JBC$JOB_CONTR
+| OL.EXE;1
+| 0000010C QUEUE_MANAGER (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]QMAN$QUEUE_
+| MANAGER.EXE;1
+| 0000010D SECURITY_SERVER (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]SECURITY_
+| SERVER.EXE;1
+| 0000010E DNS$ADVER (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]DNS$ADVER.EXE;1
+| <CR>00000127 H184 (owner )<SP>
+: <CR><NUL>$<SP>
+# 348.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 349 FIT CANCEL
+# 349.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 CANCEL"
+# 349.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 CANCEL"
+| @SYS$SYSDEVICE:[F184]FIT184 CANCEL
+| <CR>%SHOW-S-NOTRAN, no translation for logical name SHUTDOWN$TIME
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 1
+| $ DEASSIGN/SYSTEM/EXECUTIVE_MODE SHUTDOWN$TIME
+| %SYSTEM-F-NOLOGNAM, no logical name match
+| $ DEASSIGN/SYSTEM SHUTDOWN$TIME
+| %SYSTEM-F-NOLOGNAM, no logical name match
+| $ SET NOVERIFY
+| %SHOW-S-NOTRAN, no translation for logical name SHUTDOWN$TIME
+: <CR><NUL>$<SP>
+# 349.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 350 DCL "DEFINE/SYSTEM SHUTDOWN$MINIMUM_MINUTES 15"
+# 350.1 TYPE "DEFINE/SYSTEM SHUTDOWN$MINIMUM_MINUTES 15"
+| DEFINE/SYSTEM SHUTDOWN$MINIMUM_MINUTES 15
+: <CR><NUL>$<SP>
+# 350.2 SYNC "<NUL>$ " TIMEOUT 60
+# 351 DCL "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=10/REASON=""PROBE 184 H01"""
+# 351.1 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=10/REASON=""PROBE 184 H01"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=10/REASON="PROBE 184 H01"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+: <NUL>$<SP>
+# 351.2 SYNC "<NUL>$ " TIMEOUT 60
+# 352 SYNC QUIET 10
+# 353 DCL "DEASSIGN/SYSTEM SHUTDOWN$MINIMUM_MINUTES"
+# 353.1 TYPE "DEASSIGN/SYSTEM SHUTDOWN$MINIMUM_MINUTES"
+| DEASSIGN/SYSTEM SHUTDOWN$MINIMUM_MINUTES
+: <CR><NUL>$<SP>
+# 353.2 SYNC "<NUL>$ " TIMEOUT 60
+# 354 FIT LIST
+# 354.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 LIST"
+# 354.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 LIST"
+| @SYS$SYSDEVICE:[F184]FIT184 LIST
+| <CR>00000101 SWAPPER (owner )<SP>
+| 00000105 CONFIGURE (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]CONFIGURE.EXE;1
+| <CR>00000107 IPCACP (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]IPCACP.EXE;1
+| 00000108 ERRFMT (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]ERRFMT.EXE;1
+| 00000109 OPCOM (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]OPCOM.EXE;1
+| 0000010A AUDIT_SERVER (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUDIT_SERVER
+| .EXE;1
+| 0000010B JOB_CONTROL (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]JBC$JOB_CONTR
+| OL.EXE;1
+| 0000010C QUEUE_MANAGER (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]QMAN$QUEUE_
+| MANAGER.EXE;1
+| 0000010D SECURITY_SERVER (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]SECURITY_
+| SERVER.EXE;1
+| 0000010E DNS$ADVER (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]DNS$ADVER.EXE;1
+| <CR>00000127 H184 (owner )<SP>
+: <CR><NUL>$<SP>
+# 354.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 355 FIT CANCEL
+# 355.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 CANCEL"
+# 355.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 CANCEL"
+| @SYS$SYSDEVICE:[F184]FIT184 CANCEL
+| <CR>%SHOW-S-NOTRAN, no translation for logical name SHUTDOWN$TIME
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 1
+| $ DEASSIGN/SYSTEM/EXECUTIVE_MODE SHUTDOWN$TIME
+| %SYSTEM-F-NOLOGNAM, no logical name match
+| $ DEASSIGN/SYSTEM SHUTDOWN$TIME
+| %SYSTEM-F-NOLOGNAM, no logical name match
+| $ SET NOVERIFY
+| %SHOW-S-NOTRAN, no translation for logical name SHUTDOWN$TIME
+: <CR><NUL>$<SP>
+# 355.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 356 BYE
+# 356.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H184         logged out at
+# 356.2 WAIT "logged out at"
+:  14-DEC-2026 20:54:01.40<CR>
+# 356.3 SYNC QUIET 3
+# 357 END CASE H01 passed
+# 427 CASE H02 "SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=8, cancelled"
+# 428 H_LOGIN
+# 428.1 LOGIN_AS H184 H184M2RW8T
+# 428.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 428.1.2 WAIT "Username: "
+# 428.1.3 TYPE "H184"
+| H184
+: <CR>Password:<SP>
+# 428.1.4 WAIT "Password: "
+# 428.1.5 TYPE "H184M2RW8T"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 20:53<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 428.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 429 DCL "REPLY/ENABLE"
+# 429.1 TYPE "REPLY/ENABLE"
+| REPLY/ENABLE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 20:54:05.96  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username H184<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 20:54:05.96  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+: <CR><NUL>$<SP>
+# 429.2 SYNC "<NUL>$ " TIMEOUT 60
+# 430 DCL "SET LOGINS"
+# 430.1 TYPE "SET LOGINS"
+| SET LOGINS
+| <CR>%SET-I-INTSET, login interactive limit = 64, current interactive value = 1
+: <CR><NUL>$<SP>
+# 430.2 SYNC "<NUL>$ " TIMEOUT 60
+# 431 TYPE "WRITE SYS$OUTPUT ""NODE="", F$GETSYI(""NODENAME"")"
+| WRITE SYS$OUTPUT "NODE=", F$GETSYI("NODENAME")
+: <CR>NODE=SIMV
+# 432 WAIT MATCH "NODE=([A-Z0-9_$-]+)" INTO node
+| AX
+: <CR><NUL>$<SP>
+# 433 SYNC "<NUL>$ "
+# 434 TYPE "MCR SYSMAN"
+| MCR SYSMAN
+: <ESC>)0<ESC>=<CR>SYSMAN><SP>
+# 435 WAIT "SYSMAN> "
+# 436 TYPE "SET ENVIRONMENT/NODE=<$node>"
+| SET ENVIRONMENT/NODE=SIMV
+: Remote Password:
+# 437 WAIT FIRST TIMEOUT 60
+: <SP>
+# 438 WHEN "assword:"
+# 439 TYPE "H184M2RW8T"
+|
+| %SYSMAN-I-ENV, current command environment:
+| <HT>Individual nodes: SIMV
+| <HT>At least one node is not in local cluster
+| <HT>Username H184         will be used on nonlocal nodes
+| <SP>
+: <CR>SYSMAN><SP>
+# 440 WAIT "SYSMAN> " TIMEOUT 60
+# 441 H02_START
+# 441.1 TYPE "SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=8/REASON=""PROBE 184""/REBOOT_TIME=""later"""
+| SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=8/REASON="PROBE 184"/REBOOT_TIME="late
+| r"
+| <CR>%SYSMAN-I-NODERR, error returned from node SIMV
+| -SYSTEM-W-NOSUCHDEV, no such device available
+: <CR>SYSMAN><SP>
+# 441.2 WAIT "SYSMAN> " TIMEOUT 120
+# 441.3 TYPE "EXIT"
+| EXIT
+: <ESC>><CR><NUL>$<SP>
+# 441.4 SYNC "<NUL>$ "
+# 441.5 DCL "SHOW TIME"
+# 441.5.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  14-DEC-2026 20:54:15
+: <CR><NUL>$<SP>
+# 441.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 441.6 DCL "SHOW LOGICAL/FULL SHUTDOWN$TIME"
+# 441.6.1 TYPE "SHOW LOGICAL/FULL SHUTDOWN$TIME"
+| SHOW LOGICAL/FULL SHUTDOWN$TIME
+| <CR>%SHOW-S-NOTRAN, no translation for logical name SHUTDOWN$TIME
+: <CR><NUL>$<SP>
+# 441.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 441.7 FIT LIST
+# 441.7.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 LIST"
+# 441.7.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 LIST"
+| @SYS$SYSDEVICE:[F184]FIT184 LIST
+| <CR>00000101 SWAPPER (owner )<SP>
+| 00000105 CONFIGURE (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]CONFIGURE.EXE;1
+| <CR>00000107 IPCACP (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]IPCACP.EXE;1
+| 00000108 ERRFMT (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]ERRFMT.EXE;1
+| 00000109 OPCOM (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]OPCOM.EXE;1
+| 0000010A AUDIT_SERVER (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUDIT_SERVER
+| .EXE;1
+| 0000010B JOB_CONTROL (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]JBC$JOB_CONTR
+| OL.EXE;1
+| 0000010C QUEUE_MANAGER (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]QMAN$QUEUE_
+| MANAGER.EXE;1
+| 0000010D SECURITY_SERVER (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]SECURITY_
+| SERVER.EXE;1
+| 0000010E DNS$ADVER (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]DNS$ADVER.EXE;1
+| <CR>00000129 H184 (owner )<SP>
+: <CR><NUL>$<SP>
+# 441.7.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 442 H02_AWAY
+# 442.1 PACE "about 7 minutes before the shutdown"
+# 442.1.1 NOTE "about 7 minutes before the shutdown"
+# 442.1.2 SLEEP 30
+# 442.2 PACE "about 7 minutes before the shutdown, 30 seconds on"
+# 442.2.1 NOTE "about 7 minutes before the shutdown, 30 seconds on"
+# 442.2.2 SLEEP 30
+# 442.3 DCL "SET LOGINS"
+# 442.3.1 TYPE "SET LOGINS"
+| SET LOGINS
+| <CR>%SET-I-INTSET, login interactive limit = 64, current interactive value = 1
+: <CR><NUL>$<SP>
+# 442.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 442.4 BYE
+# 442.4.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H184         logged out at
+# 442.4.2 WAIT "logged out at"
+:  14-DEC-2026 20:55:19.63<CR>
+# 442.4.3 SYNC QUIET 3
+# 442.5 PACE "about 6 minutes before the shutdown"
+# 442.5.1 NOTE "about 6 minutes before the shutdown"
+# 442.5.2 SLEEP 30
+# 442.6 PACE "about 6 minutes before the shutdown, 30 seconds on"
+# 442.6.1 NOTE "about 6 minutes before the shutdown, 30 seconds on"
+# 442.6.2 SLEEP 30
+# 442.7 PACE "about 5 minutes before the shutdown"
+# 442.7.1 NOTE "about 5 minutes before the shutdown"
+# 442.7.2 SLEEP 30
+# 442.8 PACE "about 5 minutes before the shutdown, 30 seconds on"
+# 442.8.1 NOTE "about 5 minutes before the shutdown, 30 seconds on"
+# 442.8.2 SLEEP 30
+# 442.9 NOTE "F184, no operator, logs in about 4 minutes before the shutdown"
+# 442.10 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 442.11 WAIT "Username: "
+# 442.12 TYPE "F184"
+| F184
+: <CR>Password:<SP>
+# 442.13 WAIT "Password: "
+# 442.14 TYPE "F184R7KQ2W"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 20:52<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 442.15 WAIT FIRST TIMEOUT 30
+# 442.16 WHEN "<NUL>$ "
+# 442.17 NOTE "F184 logged in"
+# 442.18 BYE
+# 442.18.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  F184         logged out at
+# 442.18.2 WAIT "logged out at"
+:  14-DEC-2026 20:57:23.87<CR>
+# 442.18.3 SYNC QUIET 3
+# 442.22 SYNC QUIET 5
+# 442.23 NOTE "H184, an operator, logs in"
+# 442.24 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 442.25 WAIT "Username: "
+# 442.26 TYPE "H184"
+| H184
+: <CR>Password:<SP>
+# 442.27 WAIT "Password: "
+# 442.28 TYPE "H184M2RW8T"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 20:54<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 442.29 WAIT FIRST TIMEOUT 60
+# 442.30 WHEN "<NUL>$ "
+# 447 DCL "SHOW TIME"
+# 447.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  14-DEC-2026 20:57:30
+: <CR><NUL>$<SP>
+# 447.2 SYNC "<NUL>$ " TIMEOUT 60
+# 448 DCL "SET LOGINS"
+# 448.1 TYPE "SET LOGINS"
+| SET LOGINS
+| <CR>%SET-I-INTSET, login interactive limit = 64, current interactive value = 1
+: <CR><NUL>$<SP>
+# 448.2 SYNC "<NUL>$ " TIMEOUT 60
+# 449 DCL "SHOW LOGICAL/FULL SHUTDOWN$TIME"
+# 449.1 TYPE "SHOW LOGICAL/FULL SHUTDOWN$TIME"
+| SHOW LOGICAL/FULL SHUTDOWN$TIME
+| <CR>%SHOW-S-NOTRAN, no translation for logical name SHUTDOWN$TIME
+: <CR><NUL>$<SP>
+# 449.2 SYNC "<NUL>$ " TIMEOUT 60
+# 450 FIT LIST
+# 450.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 LIST"
+# 450.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 LIST"
+| @SYS$SYSDEVICE:[F184]FIT184 LIST
+| <CR>00000101 SWAPPER (owner )<SP>
+| 00000105 CONFIGURE (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]CONFIGURE.EXE;1
+| <CR>00000107 IPCACP (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]IPCACP.EXE;1
+| 00000108 ERRFMT (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]ERRFMT.EXE;1
+| 00000109 OPCOM (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]OPCOM.EXE;1
+| 0000010A AUDIT_SERVER (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUDIT_SERVER
+| .EXE;1
+| 0000010B JOB_CONTROL (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]JBC$JOB_CONTR
+| OL.EXE;1
+| 0000010C QUEUE_MANAGER (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]QMAN$QUEUE_
+| MANAGER.EXE;1
+| 0000010D SECURITY_SERVER (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]SECURITY_
+| SERVER.EXE;1
+| 0000010E DNS$ADVER (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]DNS$ADVER.EXE;1
+| <CR>0000012B H184 (owner )<SP>
+: <CR><NUL>$<SP>
+# 450.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 451 FIT CANCEL
+# 451.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 CANCEL"
+# 451.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 CANCEL"
+| @SYS$SYSDEVICE:[F184]FIT184 CANCEL
+| <CR>%SHOW-S-NOTRAN, no translation for logical name SHUTDOWN$TIME
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 1
+| $ DEASSIGN/SYSTEM/EXECUTIVE_MODE SHUTDOWN$TIME
+| %SYSTEM-F-NOLOGNAM, no logical name match
+| $ DEASSIGN/SYSTEM SHUTDOWN$TIME
+| %SYSTEM-F-NOLOGNAM, no logical name match
+| $ SET NOVERIFY
+| %SHOW-S-NOTRAN, no translation for logical name SHUTDOWN$TIME
+: <CR><NUL>$<SP>
+# 451.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 452 FIT LIST
+# 452.1 DCL "@SYS$SYSDEVICE:[F184]FIT184 LIST"
+# 452.1.1 TYPE "@SYS$SYSDEVICE:[F184]FIT184 LIST"
+| @SYS$SYSDEVICE:[F184]FIT184 LIST
+| <CR>00000101 SWAPPER (owner )<SP>
+| 00000105 CONFIGURE (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]CONFIGURE.EXE;1
+| <CR>00000107 IPCACP (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]IPCACP.EXE;1
+| 00000108 ERRFMT (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]ERRFMT.EXE;1
+| 00000109 OPCOM (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]OPCOM.EXE;1
+| 0000010A AUDIT_SERVER (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUDIT_SERVER
+| .EXE;1
+| 0000010B JOB_CONTROL (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]JBC$JOB_CONTR
+| OL.EXE;1
+| 0000010C QUEUE_MANAGER (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]QMAN$QUEUE_
+| MANAGER.EXE;1
+| 0000010D SECURITY_SERVER (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]SECURITY_
+| SERVER.EXE;1
+| 0000010E DNS$ADVER (owner ) SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]DNS$ADVER.EXE;1
+| <CR>0000012B H184 (owner )<SP>
+: <CR><NUL>$<SP>
+# 452.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 454 PACE "the shutdown cancelled: watching past its time"
+# 454.1 NOTE "the shutdown cancelled: watching past its time"
+# 454.2 SLEEP 30
+# 454 PACE "the shutdown cancelled: watching past its time"
+# 454.1 NOTE "the shutdown cancelled: watching past its time"
+# 454.2 SLEEP 30
+# 454 PACE "the shutdown cancelled: watching past its time"
+# 454.1 NOTE "the shutdown cancelled: watching past its time"
+# 454.2 SLEEP 30
+# 454 PACE "the shutdown cancelled: watching past its time"
+# 454.1 NOTE "the shutdown cancelled: watching past its time"
+# 454.2 SLEEP 30
+# 454 PACE "the shutdown cancelled: watching past its time"
+# 454.1 NOTE "the shutdown cancelled: watching past its time"
+# 454.2 SLEEP 30
+# 454 PACE "the shutdown cancelled: watching past its time"
+# 454.1 NOTE "the shutdown cancelled: watching past its time"
+# 454.2 SLEEP 30
+# 454 PACE "the shutdown cancelled: watching past its time"
+# 454.1 NOTE "the shutdown cancelled: watching past its time"
+# 454.2 SLEEP 30
+# 454 PACE "the shutdown cancelled: watching past its time"
+# 454.1 NOTE "the shutdown cancelled: watching past its time"
+# 454.2 SLEEP 30
+# 454 PACE "the shutdown cancelled: watching past its time"
+# 454.1 NOTE "the shutdown cancelled: watching past its time"
+# 454.2 SLEEP 30
+# 454 PACE "the shutdown cancelled: watching past its time"
+# 454.1 NOTE "the shutdown cancelled: watching past its time"
+# 454.2 SLEEP 30
+# 456 DCL "SHOW TIME"
+# 456.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  14-DEC-2026 21:02:37
+: <CR><NUL>$<SP>
+# 456.2 SYNC "<NUL>$ " TIMEOUT 60
+# 457 DCL "SET LOGINS"
+# 457.1 TYPE "SET LOGINS"
+| SET LOGINS
+| <CR>%SET-I-INTSET, login interactive limit = 64, current interactive value = 1
+: <CR><NUL>$<SP>
+# 457.2 SYNC "<NUL>$ " TIMEOUT 60
+# 458 DCL "SHOW USERS"
+# 458.1 TYPE "SHOW USERS"
+| SHOW USERS
+| <CR>      OpenVMS User Processes at 14-DEC-2026 21:02:38.92
+|     Total number of users = 1,  number of processes = 1
+|
+|  Username     Interactive  Subprocess   Batch
+|  H184              1
+: <CR><NUL>$<SP>
+# 458.2 SYNC "<NUL>$ " TIMEOUT 60
+# 459 BYE
+# 459.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H184         logged out at
+# 459.2 WAIT "logged out at"
+:  14-DEC-2026 21:02:39.25<CR>
+# 459.3 SYNC QUIET 3
+# 460 END CASE H02 passed
+# 466 CASE H03 "SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=2, to its end"
+# 467 H_LOGIN
+# 467.1 LOGIN_AS H184 H184M2RW8T
+# 467.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 467.1.2 WAIT "Username: "
+# 467.1.3 TYPE "H184"
+| H184
+: <CR>Password:<SP>
+# 467.1.4 WAIT "Password: "
+# 467.1.5 TYPE "H184M2RW8T"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Monday, 14-DEC-2026 20:57<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 467.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 468 UNMAKE
+# 468.1 DCL "SET DEFAULT SYS$SYSTEM"
+# 468.1.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 468.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 468.2 DCL "MCR AUTHORIZE REMOVE F184"
+# 468.2.1 TYPE "MCR AUTHORIZE REMOVE F184"
+| MCR AUTHORIZE REMOVE F184
+| <CR><BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 21:02:45.60  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          System UAF record deletion
+| Event time:               14-DEC-2026 21:02:45.60
+| PID:                      0000012C       <SP>
+| Process name:             H184           <SP>
+| Username:                 H184           <SP>
+| Process owner:            [H184]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+: User record:              F184                            <LF>
+|
+| %UAF-I-REMMSG, record removed from system authorization file
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 21:02:45.61  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          Identifier removed
+| Event time:               14-DEC-2026 21:02:45.60
+| PID:                      0000012C       <SP>
+| Process name:             H184           <SP>
+| Username:                 H184           <SP>
+| Process owner:            [H184]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Identifier name:          F184                           <SP>
+| Identifier value:         %X007E0004     <SP>
+: Attributes:               none<LF>
+|
+| %UAF-I-RDBREMMSGU, identifier F184 value [000176,000004] removed from rights dat
+| abase
+: <CR><NUL>$<SP>
+# 468.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 468.3 DCL "MCR AUTHORIZE REMOVE H184"
+# 468.3.1 TYPE "MCR AUTHORIZE REMOVE H184"
+| MCR AUTHORIZE REMOVE H184
+| <CR><BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 21:02:46.92  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          System UAF record deletion
+| Event time:               14-DEC-2026 21:02:46.92
+| PID:                      0000012C       <SP>
+| Process name:             H184           <SP>
+| Username:                 H184           <SP>
+| Process owner:            [H184]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+: User record:              H184                            <LF>
+|
+| %UAF-I-REMMSG, record removed from system authorization file
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 21:02:46.93  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          Identifier removed
+| Event time:               14-DEC-2026 21:02:46.93
+| PID:                      0000012C       <SP>
+| Process name:             H184           <SP>
+| Username:                 H184           <SP>
+| Process owner:            [176,5]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Identifier name:          H184                           <SP>
+| Identifier value:         %X007E0005     <SP>
+: Attributes:               none<LF>
+|
+| %UAF-I-RDBREMMSGU, identifier H184 value [000176,000005] removed from rights dat
+| abase
+: <CR><NUL>$<SP>
+# 468.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 468.4 DCL "DELETE SYS$SYSDEVICE:[F184]*.*;*"
+# 468.4.1 TYPE "DELETE SYS$SYSDEVICE:[F184]*.*;*"
+| DELETE SYS$SYSDEVICE:[F184]*.*;*
+: <CR><NUL>$<SP>
+# 468.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 468.5 DCL "SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]F184.DIR"
+# 468.5.1 TYPE "SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]F184.DIR"
+| SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]F184.DIR
+: <CR><NUL>$<SP>
+# 468.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 468.6 DCL "DELETE SYS$SYSDEVICE:[000000]F184.DIR;*"
+# 468.6.1 TYPE "DELETE SYS$SYSDEVICE:[000000]F184.DIR;*"
+| DELETE SYS$SYSDEVICE:[000000]F184.DIR;*
+: <CR><NUL>$<SP>
+# 468.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 468.7 DCL "DEASSIGN/SYSTEM SHUTDOWN$MINIMUM_MINUTES"
+# 468.7.1 TYPE "DEASSIGN/SYSTEM SHUTDOWN$MINIMUM_MINUTES"
+| DEASSIGN/SYSTEM SHUTDOWN$MINIMUM_MINUTES
+| <CR>%SYSTEM-F-NOLOGNAM, no logical name match
+: <CR><NUL>$<SP>
+# 468.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 468.8 DCL "REPLY/ENABLE"
+# 468.8.1 TYPE "REPLY/ENABLE"
+| REPLY/ENABLE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 21:02:56.22  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+: <CR><NUL>$<SP>
+# 468.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 469 DCL "SHOW TIME"
+# 469.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  14-DEC-2026 21:02:56
+: <CR><NUL>$<SP>
+# 469.2 SYNC "<NUL>$ " TIMEOUT 60
+# 470 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=2/REASON=""PROBE 184 H03"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=2/REASON="PROBE 184 H03"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user H184 at SIMVAX Batch   21:03:00<BEL>
+| SIMVAX will shut down in 2 minutes; back up later.  Please log off node SIMVAX.
+| PROBE 184 H03<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user H184 at SIMVAX Batch   21:04:00<BEL>
+| SIMVAX will shut down in 1 minute; back up later.  Please log off node SIMVAX.
+| PROBE 184 H03<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user H184 at SIMVAX Batch   21:05:00<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| PROBE 184 H03<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 21:05:00.43  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          Audit server shutting down
+| Event time:               14-DEC-2026 21:05:00.43
+| PID:                      0000012D       <SP>
+: Username:                 H184            <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  14-DEC-2026 21:05:00.63  %%%%%%%%%%%
+| Message from user H184 on SIMVAX
+: H184_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# 471 WAIT "SHUTDOWN COMPLETE" TIMEOUT 900
+|  - use console to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 8185DAD3 (BRB 8185DAD3)
+: sim><SP>
+# 472 WAIT FIRST TIMEOUT 120
+# 473 WHEN "sim> "
+# 474 SYNC QUIET 3
+# 475 TYPE "EXIT"
+| EXIT
+| Goodbye
+# 476 WAIT END TIMEOUT 30
+# 480 END CASE H03 passed
+# probe testdata/fit184/fit184.probe ended, 0 failures
+# 12 cases: 12 passed

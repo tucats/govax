@@ -202,13 +202,18 @@ CASE F01 "two wrong passwords, then a login"
 END CASE
 
 ! One failure, then a batch job's login as F184: does it clear the
-! count? The interactive login after it says.
+! count? The interactive login after it says. SYS$BATCH was stopped at
+! the first run (the job stayed pending), so it is started for the job
+! and stopped again (/NEXT) after it.
 CASE F02 "a failure, then a batch job's login"
     FAIL_AS F184
     H_LOGIN
     FIT SHOW
+    DCL "SHOW QUEUE/FULL/ALL SYS$BATCH"
+    DCL "START/QUEUE SYS$BATCH"
     DCL "SUBMIT/USER=F184/NOPRINTER/LOG_FILE=F184JOB.LOG F184JOB.COM"
-    DCL "WAIT 00:00:20"
+    DCL "WAIT 00:00:30"
+    DCL "STOP/QUEUE/NEXT SYS$BATCH"
     DCL "TYPE F184JOB.LOG"
     FIT SHOW
     BYE
@@ -356,30 +361,43 @@ CASE H01 "SHUTDOWN NODE refused"
     BYE
 END CASE
 
-! H02's shutdown, 8 minutes ahead, from a SYSMAN session.
-PROCEDURE H02_START
-    TYPE "SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=8/REASON=""PROBE 184""/REBOOT_TIME=""later"""
-    WAIT "SYSMAN> " TIMEOUT 120
-    TYPE "EXIT"
-    SYNC "<NUL>$ "
+! H02's shutdown, 12 minutes ahead: SHUTDOWN NODE typed at the
+! SYSMAN> prompt (H02_SHUTDOWN), or on MCR SYSMAN's line, in SYSMAN's
+! default environment (H02_LOCAL).
+PROCEDURE H02_SHUTDOWN
+    TYPE "SHUTDOWN NODE/MINUTES=12/REASON=""PROBE 184""/REBOOT_TIME=""at noon"""
+END PROCEDURE
+
+PROCEDURE H02_LOCAL
+    DCL "MCR SYSMAN SHUTDOWN NODE/MINUTES=12/REASON=""PROBE 184""/REBOOT_TIME=""at noon"""
+END PROCEDURE
+
+! H02_STARTED shows what a shutdown just started left: the time,
+! SHUTDOWN$TIME, the processes.
+PROCEDURE H02_STARTED
     DCL "SHOW TIME"
     DCL "SHOW LOGICAL/FULL SHUTDOWN$TIME"
     FIT LIST
 END PROCEDURE
 
-! H02 with SYSMAN's environment the local node: the shutdown is
-! SMISERVER's, so H184 logs out; a nonoperator tries to log in at 4
-! minutes before it; then H184, an operator, logs in again.
-PROCEDURE H02_AWAY
-    PACE "about 7 minutes before the shutdown"
-    PACE "about 7 minutes before the shutdown, 30 seconds on"
+! PACE_LOGINS is PACE, then SET LOGINS: the interactive limit, which
+! the shutdown sets to 0 at 6 minutes.
+PROCEDURE PACE_LOGINS when
+    PACE "<$when>"
     DCL "SET LOGINS"
+END PROCEDURE
+
+! H02_AWAY: the shutdown is SMISERVER's, so H184 logs out; a
+! nonoperator tries to log in at 5 minutes before it, after the logins
+! are disabled; then H184, an operator, logs in again.
+PROCEDURE H02_AWAY
+    NOTE "the shutdown is SMISERVER's: H184 logs out"
+    PACE_LOGINS "about 11 minutes before the shutdown"
     BYE
-    PACE "about 6 minutes before the shutdown"
-    PACE "about 6 minutes before the shutdown, 30 seconds on"
-    PACE "about 5 minutes before the shutdown"
-    PACE "about 5 minutes before the shutdown, 30 seconds on"
-    NOTE "F184, no operator, logs in about 4 minutes before the shutdown"
+    REPEAT 11
+        PACE "the shutdown on its way, H184 logged out"
+    END REPEAT
+    NOTE "F184, no operator, logs in about 5 minutes before the shutdown"
     SEND "<CR>"
     WAIT "Username: "
     TYPE "F184"
@@ -407,29 +425,29 @@ PROCEDURE H02_AWAY
     END WAIT
 END PROCEDURE
 
-! H02 with SYSMAN's environment not set: the shutdown is a subprocess of
-! this session, which stays logged in.
+! H02_STAY: the shutdown is this session's subprocess, so the session
+! stays logged in, and shows the interactive limit every 30 seconds.
 PROCEDURE H02_STAY
     NOTE "the shutdown is this session's: it stays logged in"
-    PACE "about 7 minutes before the shutdown"
-    PACE "about 7 minutes before the shutdown, 30 seconds on"
-    DCL "SET LOGINS"
-    PACE "about 6 minutes before the shutdown"
-    PACE "about 6 minutes before the shutdown, 30 seconds on"
-    PACE "about 5 minutes before the shutdown"
-    PACE "about 5 minutes before the shutdown, 30 seconds on"
+    REPEAT 13
+        PACE_LOGINS "the shutdown on its way, H184 logged in"
+    END REPEAT
 END PROCEDURE
 
-! A shutdown 8 minutes ahead: SYSMAN's answer, SHUTDOWN$TIME, the
-! process that runs it, every warning with its time, the logins
-! disabled; then cancelled about 4 minutes before it, and watched past
-! its time to see that nothing happens.
-CASE H02 "SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=8, cancelled"
+! A shutdown 12 minutes ahead: SYSMAN's answer, SHUTDOWN$TIME, the
+! process that runs it, every warning with its time (are they a minute
+! apart from 12?), the logins disabled at 6; then cancelled about 5
+! minutes before it, and watched past its time to see that nothing
+! happens. SYSMAN's environment is set to the local node first, so that
+! SMISERVER runs the shutdown and H184 may log out; when SYSMAN can't
+! (the first run's simh VAX had no SMISERVER), the shutdown is typed
+! again in the default environment, and the session stays.
+CASE H02 "SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=12, cancelled"
     H_LOGIN
     DCL "REPLY/ENABLE"
     DCL "SET LOGINS"
-    TYPE "WRITE SYS$OUTPUT ""NODE="", F$GETSYI(""NODENAME"")"
-    WAIT MATCH "NODE=([A-Z0-9_$-]+)" INTO node
+    TYPE "WRITE SYS$OUTPUT ""NODE="", F$GETSYI(""NODENAME""), "";"""
+    WAIT MATCH "NODE=([A-Z0-9_$-]+);" INTO node
     SYNC "<NUL>$ "
     TYPE "MCR SYSMAN"
     WAIT "SYSMAN> "
@@ -438,10 +456,23 @@ CASE H02 "SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=8, cancelled"
         WHEN "assword:"
             TYPE "H184M2RW8T"
             WAIT "SYSMAN> " TIMEOUT 60
-            H02_START
-            H02_AWAY
         WHEN "SYSMAN> "
-            H02_START
+    END WAIT
+    H02_SHUTDOWN
+    WAIT FIRST TIMEOUT 120
+        WHEN "request sent"
+            WAIT "SYSMAN> " TIMEOUT 60
+            TYPE "EXIT"
+            SYNC "<NUL>$ "
+            H02_STARTED
+            H02_AWAY
+        WHEN "NODERR"
+            WAIT "SYSMAN> " TIMEOUT 60
+            TYPE "EXIT"
+            SYNC "<NUL>$ "
+            NOTE "SYSMAN's environment can't run the shutdown: typed again in the default one"
+            H02_LOCAL
+            H02_STARTED
             H02_STAY
     END WAIT
     DCL "SHOW TIME"
@@ -450,7 +481,7 @@ CASE H02 "SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=8, cancelled"
     FIT LIST
     FIT CANCEL
     FIT LIST
-    REPEAT 10
+    REPEAT 12
         PACE "the shutdown cancelled: watching past its time"
     END REPEAT
     DCL "SHOW TIME"

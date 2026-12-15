@@ -20,7 +20,7 @@ console, OPA0:, and every case is there.
 | ---- | ------------ |
 | S00 | VMS's version; `SYSGEN SHOW/LGI`; SET LOGINS; SHOW INTRUSION before the cases; any SHUTDOWN$ logical names; SHOW SYSTEM; `REPLY/DISABLE`; the accounts F184 and H184 made; the helper `FIT184.COM` and F02's batch job typed in |
 | F01 | Two wrong passwords for F184, then its login: the banner's line; F$GETJPI's LOGIN_FAILURES and LAST_LOGIN_I; AUTHORIZE's `Login Fails:` before and after |
-| F02 | One failure, then a batch job's login as F184 (SUBMIT/USER), then an interactive one: does the batch job clear the count? |
+| F02 | One failure, then a batch job's login as F184 (SUBMIT/USER, SYS$BATCH started for it and stopped again), then an interactive one: does the batch job clear the count? |
 | F03 | F184 DISUSER, a login with the right password, DISUSER cleared, a login: is the refusal a failure in the record? |
 | F04 | F184 DISREPORT, two failures, a login (no last-login or failure lines?), the count after it, a login with the flag clear |
 | F05 | Ten failures (five, the break-in record deleted, five), then a login: the line at two digits |
@@ -28,7 +28,7 @@ console, OPA0:, and every case is there.
 | I02 | SHOW INTRUSION and DELETE/INTRUSION_RECORD as F184, with neither SECURITY nor CMKRNL |
 | I03 | DELETE/INTRUSION_RECORD of a source with no record, of `_OPA0:F184`, `OPA0:`, `_OPA0:`; SHOW INTRUSION after each, and on an empty database |
 | H01 | SYSMAN SHUTDOWN NODE with only OPER (30 minutes ahead), and with SHUTDOWN$MINIMUM_MINUTES 15 (10 minutes ahead): refused? (each cancelled at once if not) |
-| H02 | SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=8/REASON="PROBE 184"/REBOOT_TIME="later" from SYSMAN with its environment the local node; the warnings watched in 30-second steps; H184 logs out, F184 (no OPER) tries to log in about 4 minutes before the shutdown, H184 logs in again; the shutdown cancelled (FIT184.COM's CANCEL) and watched past its time |
+| H02 | SHUTDOWN NODE/MINUTES=12/REASON="PROBE 184"/REBOOT_TIME="at noon", from SYSMAN with its environment the local node if it can (SMISERVER runs it: H184 logs out, F184, no OPER, tries to log in about 5 minutes before it, H184 logs in again), else in the default environment (the session's subprocess runs it: the session stays, SET LOGINS every 30 seconds); the warnings watched in 30-second steps; the shutdown cancelled (FIT184.COM's CANCEL) about 5 minutes before it and watched past its time |
 | H03 | SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=2 run to its end, with H184 logged in: the last warnings, OPCOM's messages, the console's last lines; then EXIT at simh's `sim>` |
 
 ## What the run changes on the VAX
@@ -76,8 +76,17 @@ root's `connections/`):
 govax asks SYSTEM's password, boots VMS, and runs the cases on their
 own; the session is `vax/fit184.capture`. The run takes about 40
 minutes: S00 types the helper in (a key every 50 ms), H02 takes about
-10 minutes, and H03 about 4. `govax probe --check testdata/fit184`
+14 minutes, and H03 about 4. `govax probe --check testdata/fit184`
 loads it without running anything.
+
+The second run (F02 and H02 again, after the first run's mistakes,
+below) is
+
+    go run ./cmd/govax probe --connection simh --case S00,F02,H02 \
+        --output testdata/fit184/vax/fit184b.capture testdata/fit184
+
+about 25 minutes; CLEANUP removes the accounts, and the connection's
+DISCONNECT shuts VMS down as usual.
 
 If a case goes wrong and its RECOVER can't bring the console back, the
 probe hands you the keyboard: bring the console to the state with no
@@ -106,19 +115,116 @@ down and restart simh.
 
 ## What VMS answered
 
-Not yet run.
+**The first run**, 2026-12-14 (`vax/fit184.capture`): 12 cases, all
+passed, but two didn't ask what they meant to. F02's batch job never
+ran: SYS$BATCH was stopped (`pending status caused by queue stopped
+state`), and the job, entry 1, was left pending. H02's WAIT MATCH took
+the node's name from the first part of the line to arrive (`SIMV`), so
+SYSMAN's environment named a node that doesn't exist and SHUTDOWN NODE
+answered `%SYSMAN-I-NODERR, error returned from node SIMV` /
+`-SYSTEM-W-NOSUCHDEV, no such device available`: no shutdown began.
+Both are fixed for the second run. In the capture's notation, `|` a
+line ending CR LF, `:` a line as it ends.
+
+**S00.** VMS V7.1, node SIMVAX; the LGI parameters as web180 found
+them (LGI_BRK_LIM 5, LGI_BRK_TMO 300, LGI_HID_TIM 300, LGI_BRK_TERM 1,
+LGI_BRK_DISUSER 0); `%SET-I-INTSET, login interactive limit = 64,
+current interactive value = 1`; no SHUTDOWN$ logical names. No
+SMISERVER process is running.
+
+**The failure count (F01, F03, F04, F05).**
+
+- A wrong password adds one to the account's count (AUTHORIZE's
+  `Login Fails:     2`); so does a DISUSER account's login with the
+  right password (F03: `User authorization failure`, and the count 1).
+- The next interactive login writes, after the last-login lines (or
+  after the welcome, when there are none):
+
+      : <BEL><BEL><BEL>        2 failures since last successful login<CR>
+
+  eight spaces before the number at 1, 2, and 10 alike; `1 failure`
+  in the singular. Then the record's count is 0. In the session,
+  F$GETJPI's LOGIN_FAILURES is the count before the login (2, 1, 10),
+  and LAST_LOGIN_I the login before this one.
+- DISREPORT (F04): neither the last-login lines nor the failure line;
+  the login still resets the count, and LOGIN_FAILURES is still 2.
+- F05: five failures, the break-in record deleted, five more: the
+  count was 10, and no evasion (five failures aren't more than
+  LGI_BRK_LIM).
+
+**SHOW INTRUSION (I01 to I03).**
+
+    | <CR>Intrusion       Type       Count        Expiration         Source
+    | --------------  ---------  -----  -----------------------  --------------------
+    |    TERMINAL     INTRUDER      6   14-DEC-2026 20:57:32.93  _OPA0:
+    |    TERM_USER    SUSPECT       1   14-DEC-2026 20:57:02.95  _OPA0:F184
+
+- Six usernames with no account made the terminal an intruder (more
+  than LGI_BRK_LIM), as web180 found; it refused no login at OPA0:.
+  A suspect's expiration is its failure's time plus LGI_BRK_TMO. The
+  TERMINAL record came first, here and in web180, though F184's
+  failure was earlier.
+- `/TYPE=SUSPECT` and `/TYPE=INTRUDER` show only that type; `/TYPE=ALL`
+  is SHOW INTRUSION. `/OUTPUT=file` writes the same lines to the file
+  and nothing to the terminal.
+- An empty database, or none of the type asked: `%SHOW-F-NOINTRUDERS,
+  no intrusion records match specification`, `$STATUS` `%X107880BC`.
+- `/NODE` isn't a qualifier at VMS 7.1: `%DCL-W-IVQUAL`, `\NODE\`.
+- `/OLD` showed the kernel-mode database: `TERM_USER INTRUDER 20
+  _OPA0:F184` (every failure of the run, the deletions not applied)
+  and the TERMINAL record, each line followed by a run of NULs.
+- Without SECURITY (F184, I02), SHOW INTRUSION and
+  DELETE/INTRUSION_RECORD alike: `%SYSTEM-F-NOSECURITY, operation
+  requires SECURITY privilege`, `$STATUS` `%X10002934`.
+- DELETE/INTRUSION_RECORD writes nothing when it deletes. Its source
+  is the record's as SHOW shows it: `_OPA0:F184`, `_OPA0:` (`OPA0:`
+  matched nothing). No match: `%SECSRV-E-NOSUCHINTRUDER, no intruder
+  or suspect matches your specification`; an empty database:
+  `%SECSRV-E-CIADBEMPTY, no intruders or suspects currently exist`.
+  `$STATUS` is `%X00000001` after each.
+
+**SHUTDOWN NODE (H01 to H03).**
+
+- SYSMAN writes `<ESC>)0<ESC>=` before its first line and `<ESC>>`
+  after its last, around a command on MCR's line too.
+- With only OPER, TMPMBX, and NETMBX: at once, `%SYSMAN-I-NODERR, error
+  returned from node SIMVAX` / `-SYSTEM-F-NOPRIV, insufficient
+  privilege or object protection violation`.
+- With SHUTDOWN$MINIMUM_MINUTES 15 and `/MINUTES_TO_SHUTDOWN=10`:
+  `%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX`, and then
+  nothing: no warning, no SHUTDOWN$TIME, and no process ten seconds
+  later. The shutdown was refused where no one saw it.
+- SET ENVIRONMENT/NODE asks `Remote Password: ` and answers
+  `%SYSMAN-I-ENV, current command environment:` with the nodes and
+  `Username H184 will be used on nonlocal nodes`.
+- A 2-minute shutdown (H03), requested at 21:02:57: warnings at 21:03:00,
+  21:04:00, and 21:05:00, each
+
+      |
+      | <BEL>SHUTDOWN message on SIMVAX from user H184 at SIMVAX Batch   21:03:00<BEL>
+      | SIMVAX will shut down in 2 minutes; back up later.  Please log off node SIMVAX.
+      | PROBE 184 H03<BEL><BEL>
+      |
+      | <CR><NUL>$<SP>
+
+  (`1 minute` in the singular, then `0 minutes`), and DCL's prompt
+  written again after each. Nothing was seen at the 1-minute mark. At
+  0, OPCOM's `Audit server shutting down` alarm, then from user H184:
+  `H184_1, SIMVAX shutdown was requested by the operator.`, then
+  `<HT>SYSTEM SHUTDOWN COMPLETE - use console to halt system`. The
+  shutdown ran in the session's subprocess, `H184_1`.
+
+**The VAX after the first run.** The pending batch job, entry 1 on
+SYS$BATCH, is still there; the second run's F02 starts the queue, so it
+runs then (as F184, who exists again by then), and is harmless.
+
+**The second run**: not yet run. It is to record F02's batch login, and
+H02's 12-minute shutdown: the warnings' schedule from 12 minutes,
+SHUTDOWN$TIME, the logins disabled at 6 minutes, how `/REBOOT_TIME`'s
+text appears, and whether stopping the shutdown's process cancels it.
 
 Already recorded, by every probe run through the simh connection, whose
 DISCONNECT shuts VMS down with `MCR SYSMAN SHUTDOWN
 NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"` (the end of
-`testdata/web180/vax/web180.capture`, 2026-12-14): SYSMAN answers at
-once and DCL's prompt comes back; the shutdown runs in a subprocess of
-the session (OPCOM names it `SYSTEM_1`), and its warning is
-
-    <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   15:40:21<BEL>
-    SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
-    end of a script run<BEL><BEL>
-
-followed by OPCOM's audit server and `SYSTEM_1, SIMVAX shutdown was
-requested by the operator.`, then `SYSTEM SHUTDOWN COMPLETE - use
-console to halt system`.
+`testdata/web180/vax/web180.capture`): the same warning at 0 minutes,
+the subprocess `SYSTEM_1`, and the console's last lines.
