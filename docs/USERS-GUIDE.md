@@ -782,9 +782,10 @@ at the console is refused, because it would end every session at once
 with no warning; a system that you are testing can allow it
 ([Shutting down](#shutting-down)).
 
-To run the system as a service, with no terminal, start it with
-`--headless`: for example, from your host's service manager, or with
-`nohup govax --multiuser 0.0.0.0:2222 --headless > govax.log &`. Stop
+To run the system as a service, start it with no terminal: for
+example, from your host's service manager, or with `nohup govax
+--multiuser 0.0.0.0:2222 > govax.log &`. It then has no console
+session; `--headless` asks for none at a terminal too. Stop
 it with a single SIGTERM, which shuts it down in the same way. govax
 also shuts down cleanly when the console's terminal window is closed
 (SIGHUP).
@@ -989,10 +990,10 @@ Global options precede the subcommand or command.
 | `--mount-write DEV=FILE` | Mount the container for reading and writing. This option can be repeated. |
 | `--system-file FILE` | Use `FILE` as the system volume's container for this run, instead of the one named by `vax.default.system.file` (by default, `govax-system.dsk` in the root directory of the profile). A relative path is from the current directory. The value `none` starts govax with no system volume, using its built-in files. |
 | `--system-device DEV` | Mount the system volume on device `DEV` (by default, `DUA0`). |
-| `--user NAME`, `-u` | Log process 1 in to the account `NAME` instead of SYSTEM ([Accounts and logging in](#accounts-and-logging-in)). govax doesn't ask for the account's password. With `--multiuser`, the account must be authorized SYSPRV or SETPRV. |
+| `--user NAME`, `-u` | Log process 1 in to the account `NAME` instead of SYSTEM ([Accounts and logging in](#accounts-and-logging-in)). govax doesn't ask for the account's password. With `--multiuser`, `--user` (or the `GOVAX_DEFAULT_USER` environment variable) names the console's account, and `vax.default.user` is ignored; `--user` then needs a console with a terminal, and when `vax.console.logout.shutdown` is true, the account must be authorized SYSPRV or SETPRV. |
 | `--multiuser [ADDRESS:]PORT` | Run a multiuser system instead of a console. `PORT` is the TCP port where users will connect, and `0` runs the system with the console alone. See [A multiuser system](#a-multiuser-system). The `vax.multiuser.port` configuration key can supply the port (see [A server profile](#a-server-profile)). |
 | `--webserver [ADDRESS:]PORT` | Serve a web terminal at `PORT`, for users to log in from a browser, in a multiuser system: with `--multiuser` (at another port), or alone, for a system with no SSH listener. See [The web server](#the-web-server). The `vax.web.port` and `vax.web.address` configuration keys can supply the port and the address. |
-| `--headless` | With `--multiuser`, run the system with no console session, for a server started in the background. See [A system with no console](#a-system-with-no-console). The `vax.multiuser.headless` configuration key can supply it, and `--headless=false` overrides the key. |
+| `--headless` | With `--multiuser`, run the system with no console session even when govax is in the foreground at a terminal. A system started with no terminal, or as a background job, has no console session without it. See [A system with no console](#a-system-with-no-console). The `vax.multiuser.headless` configuration key can supply it, and `--headless=false` overrides the key. |
 | `--script FILE` | Run the terminal script `FILE` at the console: govax boots as usual, but the console is a virtual VT100 that the script types at, and everything the console is sent is written to a capture. govax exits with status 0 if every wait and check in the script was met, and 1 otherwise. `--script` can't be used with `--multiuser` or with a command. See [Terminal scripts](#14-terminal-scripts). |
 | `--script-output FILE` | With `--script`, write the capture to `FILE`. By default it is the script's name with the type `.out`. |
 | `--system-initialize` | Re-create the system volume from the current built-in files. |
@@ -1285,10 +1286,18 @@ govax refuses `--multiuser` in the following cases:
 
 - with `--instruction-limit` or `--time-limit`;
 - with a DCL command or a subcommand on the command line;
-- when standard input is not a terminal, unless you give `--headless`;
-- with `--headless` and port 0, since no one could log in;
-- when the console's account is authorized neither SYSPRV nor SETPRV,
-  since it couldn't shut the system down:
+- with port 0 when the console has no terminal (see [A system with no
+  console](#a-system-with-no-console)), since no one could log in;
+- with `--user` when the console has no terminal, since no one is there
+  to be logged in:
+
+  ```text
+  govax: --user logs SMITH in at the console, but the console has no terminal (govax isn't in the foreground at one, or --headless was given)
+  ```
+
+- when `vax.console.logout.shutdown` is true and the console's account
+  is authorized neither SYSPRV nor SETPRV, since it couldn't shut the
+  system down:
 
   ```text
   govax: --multiuser needs a console account that can shut the system down: SMITH is authorized neither SYSPRV nor SETPRV (give --user such an account, or AUTHORIZE MODIFY SMITH/PRIVILEGES=SYSPRV)
@@ -1510,9 +1519,12 @@ govax with EXIT.
 govax [global-options] --multiuser [ADDRESS:]PORT --headless
 ```
 
-With `--headless`, the system has no console session, so you can start
-govax in the background, from a service manager or with `nohup`, and
-users log in only over SSH. govax doesn't read its standard input and
+A multiuser system has no console session when govax isn't in the
+foreground at a terminal: when its standard input or output isn't a
+terminal, as from a service manager, or when it is a background job,
+as with `nohup ... &`. `--headless` gives a system no console session
+even at a terminal. Users then log in only over SSH or the web server.
+govax doesn't read its standard input and
 doesn't ask for a password at startup. Its standard output is a log:
 the startup messages, where the listener listens, and then one line,
 with the time, for each of the following:
@@ -1527,7 +1539,7 @@ with the time, for each of the following:
   (the line begins with `OPCOM`).
 
 ```text
-$ nohup govax --multiuser 0.0.0.0:2222 --headless > govax.log &
+$ nohup govax --multiuser 0.0.0.0:2222 > govax.log &
 $ cat govax.log
 govax 1.2-1368
 %MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
@@ -1600,7 +1612,7 @@ When the profile starts a multiuser system that govax refuses (see [A
 multiuser system](#a-multiuser-system)), the message names the key:
 
 ```text
-govax: vax.multiuser.port is 2222: --multiuser needs a terminal: standard input isn't one (for a system with no console, give --headless)
+govax: vax.multiuser.port is 0: --multiuser 0 would have no users: the console has no terminal (govax isn't in the foreground at one), and there is no port to listen at
 ```
 
 #### The web server

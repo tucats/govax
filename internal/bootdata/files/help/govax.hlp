@@ -46,9 +46,11 @@
    Users without SYSPRV can create RAM disks of their own, up to
    vax.ramdisk.user blocks (see HELP DEFINE /DEVICE).
 
-   "govax --multiuser port --headless" runs the system in the
-   background, with no console.  Standard output receives a log of
-   logins and failures, and SIGTERM shuts the system down.  On a system
+   Started with no terminal, from a service manager or as a background
+   job ("nohup govax --multiuser port &"), the system has no console;
+   --headless asks for none at a terminal too.  Standard output
+   receives a log of logins and failures, and SIGTERM shuts the system
+   down.  On a system
    with a console, LOGOUT at the console shuts the system down.
 
    A profile can start a multiuser system with no options: set

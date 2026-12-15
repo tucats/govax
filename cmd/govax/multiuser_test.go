@@ -44,9 +44,11 @@ func TestParseListenAddress(t *testing.T) {
 	}
 }
 
-// TestCheckMultiuser: --multiuser is refused with a run limit, a command,
-// or no terminal unless headless, and is nothing to check when not given;
-// --headless needs --multiuser and a port.
+// TestCheckMultiuser: --multiuser is refused with a run limit or a
+// command, and is nothing to check when not given; --headless needs
+// --multiuser and a port, and so does a console with no terminal
+// (inferred), which runs headless (docs/planning/PHASE-185 - console
+// logins.md, D.10).
 func TestCheckMultiuser(t *testing.T) {
 	t.Parallel()
 
@@ -54,37 +56,38 @@ func TestCheckMultiuser(t *testing.T) {
 		name     string
 		set      bool
 		headless bool
+		inferred bool
 		port     int
 		webPort  int
 		limit    int
 		time     time.Duration
 		args     []string
-		terminal bool
 		want     string
 	}{
 		{name: "not given", limit: 5, args: []string{"SHOW TIME"}},
-		{name: "fine", set: true, terminal: true},
-		{name: "instruction limit", set: true, limit: 5, terminal: true, want: "--instruction-limit"},
-		{name: "time limit", set: true, time: time.Second, terminal: true, want: "--time-limit"},
-		{name: "command", set: true, args: []string{"SHOW TIME"}, terminal: true, want: "a command or a subcommand"},
-		{name: "no terminal", set: true, want: "give --headless"},
+		{name: "fine", set: true},
+		{name: "instruction limit", set: true, limit: 5, want: "--instruction-limit"},
+		{name: "time limit", set: true, time: time.Second, want: "--time-limit"},
+		{name: "command", set: true, args: []string{"SHOW TIME"}, want: "a command or a subcommand"},
 		{name: "headless", set: true, headless: true, port: 2222},
-		{name: "headless at a terminal", set: true, headless: true, port: 2222, terminal: true},
 		{name: "headless alone", headless: true, want: "give --multiuser or --webserver too"},
-		{name: "headless, no port", set: true, headless: true, want: "needs a port"},
-		{name: "web", webPort: 8080, terminal: true},
+		{name: "headless, no port", set: true, headless: true, want: "--headless needs a port"},
+		{name: "no terminal", set: true, headless: true, inferred: true, port: 2222},
+		{name: "no terminal, no port", set: true, headless: true, inferred: true, want: "--multiuser 0 would have no users"},
+		{name: "no terminal, a command", set: true, headless: true, inferred: true, args: []string{"SHOW TIME"}, want: "a command or a subcommand"},
+		{name: "web", webPort: 8080},
 		{name: "web, headless", webPort: 8080, headless: true},
 		{name: "web, --multiuser 0, headless", set: true, webPort: 8080, headless: true},
-		{name: "web, no terminal", webPort: 8080, want: "--webserver needs a terminal"},
-		{name: "web, command", webPort: 8080, args: []string{"SHOW TIME"}, terminal: true, want: "--webserver can't be used with a command"},
-		{name: "web, time limit", webPort: 8080, time: time.Second, terminal: true, want: "--webserver can't be used with --time-limit"},
+		{name: "web, no terminal", webPort: 8080, headless: true, inferred: true},
+		{name: "web, command", webPort: 8080, args: []string{"SHOW TIME"}, want: "--webserver can't be used with a command"},
+		{name: "web, time limit", webPort: 8080, time: time.Second, want: "--webserver can't be used with --time-limit"},
 	} {
 		option := "--multiuser"
 		if !tc.set {
 			option = "--webserver"
 		}
 
-		err := checkMultiuser(option, tc.set, tc.headless, tc.port, tc.webPort, tc.limit, tc.time, tc.args, tc.terminal)
+		err := checkMultiuser(option, tc.set, tc.headless, tc.inferred, tc.port, tc.webPort, tc.limit, tc.time, tc.args)
 
 		switch {
 		case tc.want == "" && err != nil:

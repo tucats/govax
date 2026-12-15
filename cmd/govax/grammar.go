@@ -277,14 +277,13 @@ var grammar = []cli.Option{
 	{
 		LongName:             "user",
 		ShortName:            "u",
-		Description:          "The account to log in as (default SYSTEM)",
+		Description:          "The account to log in as (default SYSTEM); with --multiuser, the account logged in at the console at boot",
 		ParameterDescription: "name",
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
+			// Its defaults, GOVAX_DEFAULT_USER and vax.default.user, are
+			// loginAccount's and planConsole's to apply.
 			loginUser, _ = c.String("user")
-			if loginUser == "" {
-				loginUser = settings.Get("vax.default.user")
-			}
 
 			return nil
 		},

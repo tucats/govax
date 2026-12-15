@@ -87,3 +87,7 @@ func cookedVMSMode(fd int) (restore func(), hostMode func() (back func()), ok bo
 // noOutputProcessing is nothing to do here: golang.org/x/term's raw mode
 // (rawTerminal) has turned output processing off already.
 func noOutputProcessing(int) {}
+
+// foregroundTerminal is always true here: govax can't tell, and a host
+// without job control has no background to be stopped in.
+func foregroundTerminal(int) bool { return true }

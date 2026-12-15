@@ -350,3 +350,7 @@ func rawTerminal(int) (makeRaw, restore func() error) {
 // noOutputProcessing is nothing to do on the Windows console, whose
 // output govax's VT processing carries out as it comes (vmsTerminalMode).
 func noOutputProcessing(int) {}
+
+// foregroundTerminal is always true on Windows, whose console has no
+// background process groups to stop a reader.
+func foregroundTerminal(int) bool { return true }

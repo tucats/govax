@@ -155,7 +155,10 @@
                                      does not contain the name, govax
                                      ends with an error.  The environment
                                      variable GOVAX_DEFAULT_USER can also
-                                     set it.
+                                     set it.  A multiuser system ignores
+                                     this key: only --user or
+                                     GOVAX_DEFAULT_USER names the
+                                     console's account there.
 
    The queue database
 
@@ -240,7 +243,8 @@
        "govax --multiuser [address:]port" runs a multiuser system.  The
        terminal at which you start it is the session of the operator, on
        OPA0:, and users log in with an SSH client at the port (0 for the
-       console alone).  With --headless, there is no operator session.
+       console alone).  When govax isn't in the foreground at a terminal,
+       or with --headless, there is no operator session.
        The clock of a multiuser system is always the host clock.  See
        HELP GOVAX MULTIUSER.  A multiuser system reads these settings:
 
@@ -256,8 +260,10 @@
 
        vax.multiuser.headless        true or false: run a multiuser
                                      system with no console session, as
-                                     if --headless were given.  Default
-                                     false.  It is ignored for port 0
+                                     if --headless were given, even at a
+                                     terminal.  Default false.  A system
+                                     started with no terminal has no
+                                     console session without it.  It is ignored for port 0
                                      and when the command line gives
                                      --headless (--headless=false runs
                                      the console session).

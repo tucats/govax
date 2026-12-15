@@ -44,8 +44,8 @@ func loginAccount() string {
 	return uaf.SystemRecord().Username
 }
 
-// checkLogin is LOGINOUT's check of the account before anything runs,
-// and returns its record: one the file doesn't have, or one with
+// checkLogin is LOGINOUT's check of username's account before anything
+// runs, and returns its record: one the file doesn't have, or one with
 // DISUSER, is its message on out ("%LOGIN-F-DISUSER, account is
 // disabled") and an error already shown, which makes govax exit with
 // status 1. No password is asked, whether the account has one or not:
@@ -54,13 +54,13 @@ func loginAccount() string {
 // 2026-12-06, which reversed docs/planning/PHASE-95 - authentication.md,
 // Decision 6's "The password"). A password guards remote logins alone
 // (corevms's CheckRemoteLogin).
-func checkLogin(path string, out io.Writer) (uaf.Record, error) {
+func checkLogin(path, username string, out io.Writer) (uaf.Record, error) {
 	f, err := uaf.Load(path)
 	if err != nil {
 		return uaf.Record{}, err
 	}
 
-	r, err := corevms.LoginRecord(f, loginAccount(), time.Now())
+	r, err := corevms.LoginRecord(f, username, time.Now())
 	if err != nil {
 		var le *corevms.LoginError
 		if errors.As(err, &le) {

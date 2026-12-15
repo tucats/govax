@@ -296,3 +296,15 @@ func noOutputProcessing(fd int) {
 	t.Oflag &^= unix.OPOST
 	_ = unix.IoctlSetTermios(fd, ioctlSetTermios, t)
 }
+
+// foregroundTerminal reports whether govax is in the foreground at the
+// terminal on fd: the terminal's foreground process group is govax's
+// own. A process started in the background ("govax ... &", which
+// macOS's nohup leaves at the terminal) isn't, and would be stopped
+// (SIGTTIN, SIGTTOU) the moment it read the terminal or made it raw
+// (docs/planning/PHASE-185 - console logins.md, D.10).
+func foregroundTerminal(fd int) bool {
+	group, err := unix.IoctlGetInt(fd, unix.TIOCGPGRP)
+
+	return err == nil && group == unix.Getpgrp()
+}

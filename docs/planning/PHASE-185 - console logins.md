@@ -513,7 +513,7 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
    (D.10), `--headless` kept as the override, `checkMultiuser`'s "needs
    a terminal" removed; `--user` and the key decide the login at boot
    (D.1, D.2); `checkLogin` and `checkConsoleAccount` scoped; HELP for
-   the command line.
+   the command line. (done 2026-12-15)
 3. **The machine's side** (`corevms`, `console`, `dclshell`):
    `PostConsoleLogin`; `completeInteractive` releasing the console's
    line (`ReturnableLine`); the system loop's end (D.8); `ShutDown`
@@ -592,7 +592,9 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
 Planned and reviewed 2026-12-15. Subtask 1, the probe, done the same
 day: `testdata/opa185` run on the author's simh VAX, its findings in
 its README and the decisions above (D.15 reversed). Subtask 2, the
-command line, is next.
+command line, done the same day; until subtask 5's dialog, a multiuser
+console with a terminal and no `--user` still logs SYSTEM in at boot
+(`consolePlan.bootAccount`). Subtask 3, the machine's side, is next.
 
 ## Progress log
 
@@ -682,3 +684,34 @@ command line, is next.
   listener's other events, with nothing held back. The throttle is
   dropped. A headless log gains the unknown Host and the failed
   handshakes by default, since it already has the listener's events.
+- Subtask 2 done, the command line:
+  - `cmd/govax/consoleplan.go`: `consoleHasTerminal` (D.10) is true
+    when standard input and output are terminals and govax is in the
+    terminal's foreground process group (`foregroundTerminal`,
+    TIOCGPGRP against getpgrp on Unix; always true elsewhere), so
+    macOS's nohup, which leaves standard input the terminal, and a
+    shell's `&` both give a system with no console. `--headless` stays
+    as the override; the inferred case is `headlessInferred`.
+  - `planConsole` (D.1, D.2) gives the console's account: `--user`,
+    else `GOVAX_DEFAULT_USER`, else SYSTEM in the classic console (the
+    key true); `vax.default.user` is ignored in a multiuser system
+    (`grammar.go`'s `--user` action no longer reads it). `--user` with
+    no terminal refuses the start. `checkConsoleAccount` (SYSPRV or
+    SETPRV) applies only in the classic console; `checkLogin` takes the
+    account it checks.
+  - `checkMultiuser`'s "needs a terminal" is gone. A system with no
+    terminal and no port is refused (`--multiuser 0 would have no
+    users: the console has no terminal ...`), after the run-limit and
+    command checks, so those keep their messages.
+  - Interim, until subtask 5: a console with a terminal and no
+    account still logs SYSTEM in at boot (`bootAccount`).
+  - Tests: `TestPlanConsole`, `TestConsoleHasTerminal`,
+    `TestCheckMultiuser` rewritten, and `notterminal_e2e_test.go`
+    (Darwin and Linux): a system started with standard input from
+    /dev/null is headless, so is one started as a background job of an
+    interactive shell on a pseudo-terminal (`set -m`), and the three
+    refusals. USERS-GUIDE.md's refusals, "A system with no console",
+    the server profile's example, and the option table, and HELP GOVAX
+    and HELP CONFIGURATION KEYS (`vax.default.user`,
+    `vax.multiuser.headless`) say so; the messages in USERS-GUIDE.md
+    were run at a scratch govax.

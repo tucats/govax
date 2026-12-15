@@ -29,6 +29,7 @@ import (
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/cpu"
 	"github.com/tucats/govax/internal/dclcmd"
+	"github.com/tucats/govax/internal/dclshell"
 	"github.com/tucats/govax/internal/hostprint"
 	"github.com/tucats/govax/internal/respath"
 	"github.com/tucats/govax/internal/rms"
@@ -177,8 +178,16 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		return err
 	}
 
-	if err := checkMultiuser(multiuser.optionName(), multiuser.set, multiuser.headless, multiuser.port, multiuser.webPort,
-		instructionLimit, timeLimit, args, in == nil && term.IsTerminal(int(os.Stdin.Fd()))); err != nil {
+	// A multiuser system whose console has no terminal (govax started
+	// with nohup, by a service manager, or in the background) runs as
+	// --headless runs it (consoleplan.go).
+	if (multiuser.set || multiuser.webSet) && !multiuser.headless &&
+		!consoleHasTerminal(in != nil, int(os.Stdin.Fd()), int(os.Stdout.Fd()), term.IsTerminal) {
+		multiuser.headless, multiuser.headlessInferred = true, true
+	}
+
+	if err := checkMultiuser(multiuser.optionName(), multiuser.set, multiuser.headless, multiuser.headlessInferred,
+		multiuser.port, multiuser.webPort, instructionLimit, timeLimit, args); err != nil {
 		// A system that the profile made a multiuser one names the key,
 		// since the command line had no --multiuser or --webserver.
 		switch {
@@ -238,21 +247,32 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		return err
 	}
 
-	// The account --user names must be one that may log in, and a
-	// multiuser system's console account one that can shut the system
-	// down. A headless system has no one logging in at the console
-	// (headless.go).
-	if !multiuser.headless {
-		r, err := checkLogin(uafPath, out)
-		if err != nil {
+	// The account logged in at boot must be one that may log in: --user's
+	// (or the default's) in single-user govax; in a multiuser system, the
+	// console's, if it logs anyone in at boot (consoleplan.go), and in
+	// Phase 184's console one that can shut the system down. A headless
+	// system has no one logging in at the console (headless.go).
+	var plan consolePlan
+
+	if multiuser.set {
+		if plan, err = planConsole(loginUser, os.Getenv("GOVAX_DEFAULT_USER"), dclshell.LogoutShutsDown(), !multiuser.headless); err != nil {
 			return err
 		}
 
-		if multiuser.set {
-			if err := checkConsoleAccount(r); err != nil {
+		if account := plan.bootAccount(); account != "" {
+			r, err := checkLogin(uafPath, account, out)
+			if err != nil {
 				return err
 			}
+
+			if plan.classic {
+				if err := checkConsoleAccount(r); err != nil {
+					return err
+				}
+			}
 		}
+	} else if _, err := checkLogin(uafPath, loginAccount(), out); err != nil {
+		return err
 	}
 
 	// The queue database (docs/planning/PHASE-98 - batch queues.md,
@@ -527,7 +547,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	// A multiuser system runs from here as a system, not a console
 	// (multiuser.go), until the operator's session ends.
 	if multiuser.set {
-		err := runMultiuser(c, systemHome)
+		err := runMultiuser(c, plan, systemHome)
 
 		printStats(c, out, stats)
 

@@ -20,8 +20,9 @@ import (
 // govax --multiuser [address:]port boots as govax always does, then
 // runs as a system rather than a console: process 1 becomes the job
 // controller, JOB_CONTROL; the operator's session is an interactive
-// process on OPA0:, the host terminal, logged in as --user's account;
-// and the main goroutine runs the system loop (RunSystem), which steps
+// process on OPA0:, the host terminal (consoleplan.go says who is
+// logged in there at boot); and the main goroutine runs the system loop
+// (RunSystem), which steps
 // the machine while any process is computable and otherwise waits. The
 // port is where users connect, by SSH (listener.go); 0 is a system with
 // the console alone.
@@ -65,6 +66,11 @@ type multiuserOptions struct {
 	headless      bool // no console session (headless.go)
 	headlessGiven bool // --headless was on the command line, true or false
 
+	// headlessInferred is true when the console has no terminal, which
+	// makes the system a headless one with no --headless
+	// (consoleplan.go).
+	headlessInferred bool
+
 	// fromConfig is true when vax.multiuser.port, not --multiuser, made
 	// the system a multiuser one, so that a refusal can name the key.
 	fromConfig bool
@@ -86,7 +92,7 @@ var multiuser multiuserOptions
 // headlessOption is --headless's entry in the grammar.
 var headlessOption = cli.Option{
 	LongName:    "headless",
-	Description: "With --multiuser, run the system with no console session, for a server started in the background",
+	Description: "With --multiuser or --webserver, give the console no terminal even when govax is started at one (a system started with nohup has none anyway)",
 	OptionType:  cli.BooleanType,
 	Action: func(c *cli.Context) error {
 		multiuser.headless = c.Boolean("headless")
@@ -289,18 +295,19 @@ func maxUsers() int {
 
 // checkMultiuser refuses --multiuser or --webserver (option, which
 // names the one given) with what it can't be used with (Decision 5): a
-// run limit, a one-shot command (a subcommand's included), or standard
-// input that isn't a terminal unless the system is headless
-// (headless.go). --headless needs a multiuser system and a port to listen
-// at, SSH's or the web's. set is whether the system is a multiuser one,
-// and webPort the web listener's port, 0 for none.
-func checkMultiuser(option string, set, headless bool, port, webPort int, instructionLimit int, timeLimit time.Duration, args []string, terminal bool) error {
+// run limit, or a one-shot command (a subcommand's included). --headless
+// needs a multiuser system and a port to listen at, SSH's or the web's,
+// and so does a system whose console has no terminal (inferred), which
+// runs headless (consoleplan.go). set is whether the system is a
+// multiuser one, and webPort the web listener's port, 0 for none.
+func checkMultiuser(option string, set, headless, inferred bool, port, webPort int, instructionLimit int, timeLimit time.Duration, args []string) error {
 	set = set || webPort != 0
+	noPort := port == 0 && webPort == 0
 
 	switch {
 	case headless && !set:
 		return errors.New("--headless is for a multiuser system: give --multiuser or --webserver too")
-	case headless && port == 0 && webPort == 0:
+	case headless && !inferred && noPort:
 		return errors.New("--headless needs a port to listen at: --multiuser 0 would have no users")
 	case !set:
 		return nil
@@ -310,8 +317,9 @@ func checkMultiuser(option string, set, headless bool, port, webPort int, instru
 		return fmt.Errorf("%s can't be used with --time-limit", option)
 	case len(args) > 0:
 		return fmt.Errorf("%s can't be used with a command or a subcommand", option)
-	case !terminal && !headless:
-		return fmt.Errorf("%s needs a terminal: standard input isn't one (for a system with no console, give --headless)", option)
+	case inferred && noPort:
+		return fmt.Errorf("%s 0 would have no users: the console has no terminal "+
+			"(govax isn't in the foreground at one), and there is no port to listen at", option)
 	}
 
 	return nil
@@ -359,7 +367,7 @@ func capacityError(free, per uint32, users int) error {
 // operator's LOGOUT, the end of the console's input, SIGTERM or SIGHUP);
 // then the shutdown (dclshell's ShutDown). An error is a system failure,
 // govax's exit status 1.
-func runMultiuser(c *console.Console, systemHome string) error {
+func runMultiuser(c *console.Console, plan consolePlan, systemHome string) error {
 	sys := c.RTL.System
 	sys.SetTerminalUnits(maxUsers())
 	sys.SetIdleLimit(idleLimit())
@@ -417,7 +425,9 @@ func runMultiuser(c *console.Console, systemHome string) error {
 
 	c.LendTerminal = lend
 
-	operator, err := c.StartConsoleSession(line, loginAccount(), systemHome)
+	account := plan.bootAccount()
+
+	operator, err := c.StartConsoleSession(line, account, systemHome)
 	if err != nil {
 		return err
 	}
@@ -428,7 +438,7 @@ func runMultiuser(c *console.Console, systemHome string) error {
 	// defined its SYS$LOGIN. An SSH user's recall stays in memory, as
 	// VMS's does.
 	operatorHistory := &lazyHistory{make: func() historyStore {
-		return historyStoreFor(operator.Session, loginAccount(), historyFilePath(), settings.GetBool("vax.console.history"))
+		return historyStoreFor(operator.Session, account, historyFilePath(), settings.GetBool("vax.console.history"))
 	}}
 	c.SetSessionRecall(operator, historyRecall{newModeHistories(operatorHistory)})
 
