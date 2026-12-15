@@ -514,19 +514,23 @@ func (env *Environment) startLogin(req CreateRequest, l *Login) (*Environment, u
 // free for the next login at once, and the line hangs up once what the
 // session wrote (LOGOUT's report) has gone out, so the connection
 // closes. VMS keeps a dial-up line unavailable for 2 seconds after a
-// logout; govax doesn't.
+// logout; govax doesn't. The console's line, in a system whose console
+// is a terminal like the others, is given back to the console's login
+// dialog instead (consoleline.go).
 func (sys *System) completeInteractive(env *Environment) {
 	t := env.session
 	if t == nil {
 		return
 	}
 
+	release := sys.returnsLine(t)
+
 	env.session = nil
 	sys.removeTerminal(t)
 	sys.endOperator(t)
 
 	if t.drv != nil {
-		t.drv.closeLine()
+		t.drv.closeLine(release)
 
 		return
 	}

@@ -250,13 +250,18 @@ func (env *Environment) allTerminals() broadcastTargets {
 
 	add(env.terminal)
 
+	// The console, with no one logged in there, takes the message as a
+	// terminal does (consoleline.go).
+	idle := sys.idleConsoleTerminal()
+	add(idle)
+
 	if env.Devices == nil {
 		return b
 	}
 
 	for _, d := range env.Devices.All() {
 		name := terminalName(d.Name)
-		if d.DevClass != iodev.DeviceClassTT || sys.terminals[name] != nil {
+		if d.DevClass != iodev.DeviceClassTT || sys.terminals[name] != nil || idle != nil && name == idle.device {
 			continue
 		}
 

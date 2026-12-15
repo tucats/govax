@@ -442,9 +442,13 @@ func runMultiuser(c *console.Console, plan consolePlan, systemHome string) error
 	}}
 	c.SetSessionRecall(operator, historyRecall{newModeHistories(operatorHistory)})
 
-	// The operator's process going some other way (another user's STOP)
-	// leaves no one at the console: the system shuts down then too.
-	if err := c.RunSystem(func() bool { return sys.ShutdownRequested() || operator.Deleted }); err != nil {
+	// In Phase 184's console, the operator's process going some other
+	// way (another user's STOP) leaves no one at the console: the system
+	// shuts down then too. A console that is a terminal like the others
+	// waits for the next login instead (docs/planning/PHASE-185 -
+	// console logins.md, D.8).
+	stop := func() bool { return sys.ShutdownRequested() || !sys.ConsoleReturns && operator.Deleted }
+	if err := c.RunSystem(stop); err != nil {
 		return fmt.Errorf("the system has failed: %w", err)
 	}
 
@@ -453,6 +457,13 @@ func runMultiuser(c *console.Console, plan consolePlan, systemHome string) error
 	ls.close()
 	wl.close()
 	sys.CloseLogins()
+
+	// The shutdown deletes whoever is at the console last: the session
+	// logged in at boot, or in a console that is a terminal like the
+	// others, whoever is logged in there now, possibly no one.
+	if sys.ConsoleReturns {
+		operator = sys.ConsoleSession()
+	}
 
 	if err := c.ShutDown(operator); err != nil {
 		return fmt.Errorf("the system has failed: %w", err)
@@ -465,10 +476,12 @@ func runMultiuser(c *console.Console, plan consolePlan, systemHome string) error
 	// given back as govax found it.
 	line.awaitHangUp(time.Second)
 
-	// A console login abandoned at the change of an expired password
-	// (docs/planning/PHASE-153 - password expiration.md, Decision 3)
-	// ends govax with status 1, as a refused login does.
-	if operator.LoginUndone() {
+	// In Phase 184's console, a console login abandoned at the change
+	// of an expired password (docs/planning/PHASE-153 - password
+	// expiration.md, Decision 3) ends govax with status 1, as a refused
+	// login does. A console that is a terminal like the others waits for
+	// the next login instead (D.7).
+	if !sys.ConsoleReturns && operator.LoginUndone() {
 		return vmserrors.InhibitMessage(errors.New("the console's login was abandoned"))
 	}
 

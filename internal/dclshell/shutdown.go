@@ -65,9 +65,12 @@ func LogoutShutsDown() bool {
 // ending.
 const shutdownGrace = 10 * time.Second
 
-// consoleLogout is LOGOUT in a multiuser system's console session: the
-// questions (see above), and on Yes the shutdown request; with /SHUTDOWN
-// (now), the request at once, after the line that says so.
+// consoleLogout is LOGOUT in a multiuser system's console session, when
+// it shuts down (Phase 184's console; not one whose console is a
+// terminal like the others, corevms.System.ConsoleReturns, where it logs
+// the session out): the questions (see above), and on Yes the shutdown
+// request; with /SHUTDOWN (now), the request at once, after the line
+// that says so.
 func (c *Interpreter) consoleLogout(cli *subprocessCLI, now bool) {
 	sys := cli.env.System
 
@@ -145,7 +148,9 @@ func (cli *subprocessCLI) holdForShutdown() {
 
 // ShutDown is a multiuser system's shutdown, from process 1's DCL once
 // RunSystem has returned (see above); operator is the console session,
-// nil or deleted if it has gone. In order: every other session is told
+// nil or deleted if it has gone, or, in a system whose console is a
+// terminal like the others (corevms.System.ConsoleReturns), whoever is
+// logged in there now (corevms.System.ConsoleSession), possibly no one. In order: every other session is told
 // (corevms.ShutdownNotice) and deleted; the batch jobs are ended, as
 // single-user govax ends them, the console told how; every other process
 // is deleted; process 1, which is SYSTEM, runs SYS$MANAGER:SYSHUTDWN.COM
@@ -230,13 +235,16 @@ const siteShutdown = `if f$search("SYS$MANAGER:SYSHUTDWN.COM") .nes. "" then @sy
 // goes on. Process 1 has the CPU back here: the system loop has
 // returned.
 func (c *Interpreter) runSiteShutdown(operator *corevms.Environment) {
+	out := c.RTL.System.IdleConsoleWriter()
 	if operator != nil {
-		if out := operator.SessionOutput(); out != nil {
-			saved := c.Out
-			c.Out = out
+		out = operator.SessionOutput()
+	}
 
-			defer func() { c.Out = saved }()
-		}
+	if out != nil {
+		saved := c.Out
+		c.Out = out
+
+		defer func() { c.Out = saved }()
 	}
 
 	if err := c.DispatchConsole(siteShutdown); err != nil && !vmserrors.MessageInhibited(err) {
@@ -257,11 +265,16 @@ func (c *Interpreter) runUntil(done func() bool) error {
 }
 
 // reportShutdown writes text, a line, to the console session's terminal,
-// or, with none, to process 1's output.
+// or, with none, to the idle console (corevms's consoleline.go) or else
+// process 1's output.
 func (c *Interpreter) reportShutdown(operator *corevms.Environment, text string) {
 	if operator != nil {
 		operator.WriteSession(text)
 
+		return
+	}
+
+	if c.RTL.System.WriteIdleConsole(text) {
 		return
 	}
 

@@ -152,6 +152,18 @@ type System struct {
 	// standard output (opcom.go).
 	ConsoleLog func(text string)
 
+	// ConsoleReturns says the console is a terminal like the others, a
+	// multiuser system's in docs/planning/PHASE-185 - console logins.md:
+	// its session's LOGOUT logs it out, and its line goes back to the
+	// console's login dialog (consoleline.go). False is Phase 184's
+	// console, whose LOGOUT is the system's shutdown, and single-user
+	// govax's.
+	ConsoleReturns bool
+
+	// idleConsole is the console's writer while no one is logged in
+	// there (SetIdleConsole), as a Terminal with no line.
+	idleConsole *Terminal
+
 	// KnownFiles is the known file list INSTALL keeps and the image
 	// activator reads (knownfiles.go; docs/planning/PHASE-94 -
 	// privileges.md, Decision 9).

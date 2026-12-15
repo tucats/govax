@@ -90,6 +90,13 @@ type Options struct {
 	// refused, as by default in a multiuser govax.
 	ConsoleLogout bool
 
+	// ConsoleReturns makes the console a terminal like the others
+	// (corevms.System.ConsoleReturns; docs/planning/PHASE-185 - console
+	// logins.md): the console session's LOGOUT logs it out, and its line
+	// is given back (corevms.DrivenVirtualLine.Release), to be logged in
+	// at again (Line.LoginAgain). For a System in system mode.
+	ConsoleReturns bool
+
 	// Budget is the most host time Run takes, for a script that never
 	// ends; 0 for a minute.
 	Budget time.Duration
@@ -264,6 +271,7 @@ func New(t testing.TB, opts Options) *System {
 
 	c.RTL.System.SetTerminalUnits(limit)
 	c.RTL.System.SetWebUnits(opts.WebUnits)
+	c.RTL.System.ConsoleReturns = opts.ConsoleReturns
 
 	budget := opts.Budget
 	if budget == 0 {
@@ -471,6 +479,34 @@ func (s *System) LoginConsole(username string) (*Line, error) {
 
 	return l, nil
 }
+
+// LoginAgain logs username in at l, a console line whose session has
+// ended and given it back (Options.ConsoleReturns), as the console's
+// login dialog does: a new session on the same line, which keeps what
+// was written to it and gets the keys typed since. Nothing runs until
+// Run.
+func (l *Line) LoginAgain(username string) error {
+	if n, _ := l.line.Released(); n == 0 {
+		return fmt.Errorf("multitest: %s hasn't been given back", l.term.Device())
+	}
+
+	env, err := l.sys.C.StartConsoleSession(l.line, username, "")
+	if err != nil {
+		return err
+	}
+
+	l.term, l.Env, l.since = env.Terminal(), env, l.sys.C.Engine.InstructionCount()
+
+	return nil
+}
+
+// Released is how many times l's line has been given back at its
+// session's end (Options.ConsoleReturns), and the column where the last
+// left the cursor.
+func (l *Line) Released() (count, column int) { return l.line.Released() }
+
+// Line is l's driven virtual line.
+func (l *Line) Line() *corevms.DrivenVirtualLine { return l.line }
 
 // Type adds lines to l's script: each is typed, then Return, when the
 // terminal reads a line. A line may hold control characters ("\x1a" is

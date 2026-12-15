@@ -468,11 +468,24 @@ func (d *drivenState) drain() {
 		d.mu.Lock()
 	}
 
+	hangUp := d.closing && len(d.pending) == 0 && !d.hung
+	giveBack := d.giveBack
+
+	// A line given back is given back before the drain says it is done,
+	// so that whoever waits for the output (settle) finds it given back
+	// too.
+	if hangUp && giveBack {
+		d.mu.Unlock()
+		d.endLine(true)
+		d.mu.Lock()
+
+		hangUp = false
+	}
+
 	d.draining = false
 	d.changed.Broadcast()
 
 	wake := d.relieved()
-	hangUp := d.closing && len(d.pending) == 0 && !d.hung
 
 	d.mu.Unlock()
 
@@ -481,22 +494,23 @@ func (d *drivenState) drain() {
 	}
 
 	if hangUp {
-		d.t.line.HangUp()
+		d.endLine(giveBack)
 	}
 }
 
-// closeLine hangs up the line once the output queue has drained: at
-// once if it is empty, else when the drain empties it (a queue Ctrl/S
-// holds waits for Ctrl/Q). The session that wrote it is over
-// (completeInteractive). The machine's.
-func (d *drivenState) closeLine() {
+// closeLine hangs up the line, or with release gives it back
+// (consoleline.go), once the output queue has drained: at once if it is
+// empty, else when the drain empties it (a queue Ctrl/S holds waits for
+// Ctrl/Q). The session that wrote it is over (completeInteractive). The
+// machine's.
+func (d *drivenState) closeLine(release bool) {
 	d.mu.Lock()
-	d.closing = true
+	d.closing, d.giveBack = true, release
 	now := !d.draining && len(d.pending) == 0 && !d.hung
 	d.mu.Unlock()
 
 	if now {
-		d.t.line.HangUp()
+		d.endLine(release)
 	}
 }
 

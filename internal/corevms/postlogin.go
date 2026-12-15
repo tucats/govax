@@ -31,6 +31,10 @@ type loginRequest struct {
 	line     Line
 	username string
 	done     chan error
+
+	// start, when set, is a console login's (PostConsoleLogin), run in
+	// place of the remote login's steps.
+	start func() error
 }
 
 // loginQueue is the logins asked for and not yet served. Any goroutine
@@ -61,8 +65,11 @@ var errShuttingDown = &LoginRefusal{Text: ShutdownNotice}
 // checked (CheckRemoteLogin). Any goroutine may call it but the
 // machine's, which serves it.
 func (sys *System) PostLogin(line Line, username string) error {
-	req := &loginRequest{line: line, username: username, done: make(chan error, 1)}
+	return sys.post(&loginRequest{line: line, username: username, done: make(chan error, 1)})
+}
 
+// post queues req for the machine and waits for its answer.
+func (sys *System) post(req *loginRequest) error {
 	q := &sys.loginQueue
 
 	q.mu.Lock()
@@ -124,15 +131,22 @@ func (sys *System) serviceLogins() {
 }
 
 // serveLogin is one login request: refused during a shutdown; otherwise
-// BeginLogin and StartInteractive, a remote login.
+// a console login's own steps, or BeginLogin and StartInteractive, a
+// remote login.
 func (sys *System) serveLogin(req *loginRequest) error {
 	if sys.ShutdownRequested() {
 		return errShuttingDown
 	}
 
-	l, err := sys.BeginLogin(req.username, true)
-	if err == nil {
-		_, err = sys.StartInteractive(req.line, l, JobRemote)
+	var err error
+
+	if req.start != nil {
+		err = req.start()
+	} else {
+		var l *Login
+		if l, err = sys.BeginLogin(req.username, true); err == nil {
+			_, err = sys.StartInteractive(req.line, l, JobRemote)
+		}
 	}
 
 	if err == nil {

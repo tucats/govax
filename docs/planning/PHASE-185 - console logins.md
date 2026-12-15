@@ -520,7 +520,7 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
    with whoever is at OPA0:; SET DEBUG's writer at boot (D.12); the
    console's LOGOUT under the key (D.1); `LoginUndone` no longer
    ending govax (D.7). Tested in corevms and multitest, with a virtual
-   console line.
+   console line. (done 2026-12-15)
 4. **The login dialog's additions** (`internal/logindialog`):
    `NeedsPassword` (D.7), and a local terminal's restart after the end
    if the package should hold it rather than its caller (D.3); tests
@@ -594,7 +594,10 @@ day: `testdata/opa185` run on the author's simh VAX, its findings in
 its README and the decisions above (D.15 reversed). Subtask 2, the
 command line, done the same day; until subtask 5's dialog, a multiuser
 console with a terminal and no `--user` still logs SYSTEM in at boot
-(`consolePlan.bootAccount`). Subtask 3, the machine's side, is next.
+(`consolePlan.bootAccount`). Subtask 3, the machine's side, done the
+same day: the machine takes a console that returns
+(`System.ConsoleReturns`), which cmd/govax turns on with subtask 5's
+dialog. Subtask 4 is next.
 
 ## Progress log
 
@@ -715,3 +718,48 @@ console with a terminal and no `--user` still logs SYSTEM in at boot
     and HELP CONFIGURATION KEYS (`vax.default.user`,
     `vax.multiuser.headless`) say so; the messages in USERS-GUIDE.md
     were run at a scratch govax.
+- Subtask 3 done, the machine's side (`corevms/consoleline.go`):
+  - `System.ConsoleReturns` says the console is this phase's. False is
+    Phase 184's, and cmd/govax leaves it false until subtask 5's dialog
+    is there to take the line, so govax's console is unchanged for now.
+  - `ReturnableLine` (`Release(typeAhead, column)`): when the console's
+    session ends (LOGOUT, a STOP, an abandoned password change),
+    `completeInteractive` asks `closeLine` to give the line back rather
+    than hang it up (`returnsLine`: the console's device, a returning
+    console, a ReturnableLine, and no shutdown asked for). Once its
+    output has gone, the driver lets go of the line as at a hang-up and
+    passes on the type-ahead (opa185's L02) and the cursor's column
+    (K01's CR). A line given back is given back before the drain says
+    it is done, so whoever waits for the output finds it given back
+    (a race the first full run found). During a shutdown the console's
+    line hangs up as before.
+  - `PostConsoleLogin(start)`: a login request whose steps are the
+    caller's, served by `serviceLogins` on the machine's goroutine, so
+    the console package's `StartConsoleSession` (the home chosen as for
+    process 1) runs there. `ConsoleSession()` is whoever is at OPA0:.
+  - The idle console (D.4): `SetIdleConsole(w)` makes a Terminal with no
+    line whose output is w, used only while no one is at OPA0:
+    (`idleConsoleTerminal`). OPCOM's console messages, REPLY/ALL and a
+    REPLY or $BRKTHRU to OPA0: by name, SET DEBUG's trace
+    (`ConsoleMessages`), SYSHUTDWN.COM's lines and the shutdown's
+    reports (`IdleConsoleWriter`, `WriteIdleConsole`) go there. It is
+    refused a broadcast as OPA0:'s record says (NOBROADCAST), and a
+    REPLY/ALL counts it among the terminals notified.
+  - dclshell: at a returning console, LOGOUT logs out as at any
+    terminal and LOGOUT/SHUTDOWN is GOVAX-E-USESYSMAN
+    (`consoleShutsDown`); `ShutDown` takes whoever is at OPA0: and
+    reports to the idle console when no one is.
+  - console: SET DEBUG's writer is installed once, in
+    `BecomeJobController` (D.12), not at each console login.
+  - cmd/govax's `runMultiuser`: with a returning console the loop ends
+    only at a shutdown, the shutdown takes `ConsoleSession()`, and an
+    abandoned login no longer exits 1 (D.7, D.8).
+  - multitest: `Options.ConsoleReturns`, `Line.LoginAgain` (a new
+    session on the same line), `Line.Released`; corevms's
+    `DrivenVirtualLine` is a ReturnableLine whose type-ahead is held
+    for the next Terminal on it. `consolereturns_test.go`: LOGOUT and a
+    login as another user and LOGOUT again, LOGOUT/SHUTDOWN refused,
+    type-ahead kept, a STOP's release with its column, REPLY/ALL, REPLY
+    to OPA0:, and an OPCOM request at the idle console, a shutdown
+    hanging the line up, and a login posted from another goroutine.
+    Five of the six fail with the mode off.

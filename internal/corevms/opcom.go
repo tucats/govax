@@ -290,6 +290,8 @@ func (env *Environment) opcomSend(classes uint32, also *Terminal, lines ...strin
 
 		if t := sys.operatorConsoleTerminal(); t != nil {
 			send(t)
+		} else if t := sys.idleConsoleTerminal(); t != nil {
+			send(t)
 		} else if sys.ConsoleLog != nil {
 			sys.ConsoleLog("OPCOM " + strings.Join(lines, "\n    "))
 		}

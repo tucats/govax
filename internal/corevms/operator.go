@@ -603,6 +603,10 @@ func (env *Environment) breakthroughTargets(sndtyp, sendto uint32) (broadcastTar
 		}
 
 		if t == nil {
+			t = sys.idleTerminalFor(device)
+		}
+
+		if t == nil {
 			if d, found := env.Devices.Find(device); !found || d.DevClass != iodev.DeviceClassTT {
 				return b, ssNoSuchDev
 			}

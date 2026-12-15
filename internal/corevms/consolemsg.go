@@ -96,6 +96,8 @@ func (w *consoleMessages) Write(p []byte) (int, error) {
 	if t := w.sys.ConsoleTerminal(); t != nil && t.drv != nil {
 		t.refreshChars()
 		t.drv.message(lines[:end])
+	} else if t := w.sys.idleConsoleTerminal(); t != nil {
+		t.write(string(lines))
 	} else if w.fallback != nil {
 		_, _ = w.fallback.Write(lines)
 	}

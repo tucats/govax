@@ -1306,7 +1306,11 @@ func (f logoutForm) full(interactive bool) bool {
 // (LogoutShutsDown; GOVAX-E-USESYSMAN otherwise, the operator sent to
 // SYSMAN's SHUTDOWN NODE) and SYSPRV among the process's current
 // privileges (GOVAX-E-SHUTPRIV otherwise), both looked at before any
-// question, the session not logged out if either is missing. /SHUTDOWN in any other session of a
+// question, the session not logged out if either is missing. In a
+// system whose console is a terminal like the others
+// (corevms.System.ConsoleReturns; docs/planning/PHASE-185 - console
+// logins.md, D.1), the console session's LOGOUT logs it out as any
+// session's does, and LOGOUT/SHUTDOWN is GOVAX-E-USESYSMAN. /SHUTDOWN in any other session of a
 // multiuser system is refused
 // (GOVAX-E-NOTOPER), the session not logged out, and in single-user govax
 // it changes nothing. In a subprocess, it logs
@@ -1322,8 +1326,8 @@ func (c *Interpreter) logoutCommand(form logoutForm, shutdown bool) error {
 		}
 	}
 
-	if cli := c.subCLI; cli != nil && cli.env.IsConsoleSession() {
-		if !LogoutShutsDown() {
+	if cli := c.subCLI; cli != nil && c.consoleShutsDown(cli, shutdown) {
+		if !LogoutShutsDown() || cli.env.System.ConsoleReturns {
 			return vmserrors.Wrap(vmserrors.GOVAX_USESYSMAN,
 				vmserrors.Reason(LogoutShutdownSetting+" isn't true"))
 		}
@@ -1338,7 +1342,7 @@ func (c *Interpreter) logoutCommand(form logoutForm, shutdown bool) error {
 	if cli := c.subCLI; cli != nil {
 		// The console session's LOGOUT is the system's shutdown, if the
 		// operator says so (shutdown.go).
-		if cli.env.IsConsoleSession() {
+		if c.consoleShutsDown(cli, shutdown) {
 			c.consoleLogout(cli, shutdown)
 
 			return nil
@@ -1358,6 +1362,15 @@ func (c *Interpreter) logoutCommand(form logoutForm, shutdown bool) error {
 	c.loggedOut, c.logoutForm = true, form
 
 	return nil
+}
+
+// consoleShutsDown reports whether LOGOUT (with /SHUTDOWN if shutdown)
+// in cli's session is the system's shutdown: it is the console session,
+// and the console is Phase 184's (its LOGOUT the shutdown), or /SHUTDOWN
+// was given, which is refused in one whose console is a terminal like
+// the others.
+func (c *Interpreter) consoleShutsDown(cli *subprocessCLI, shutdown bool) bool {
+	return cli.env.IsConsoleSession() && (shutdown || !cli.env.System.ConsoleReturns)
 }
 
 // WriteLogoutReport writes process 1's LOGOUT report, if a LOGOUT

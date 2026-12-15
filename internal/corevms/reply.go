@@ -250,6 +250,10 @@ func (env *Environment) replyTerminal(name string) (replyTarget, uint32) {
 		t = env.terminal
 	}
 
+	if t == nil {
+		t = env.System.idleTerminalFor(device)
+	}
+
 	if t != nil {
 		return replyTarget{t: t, device: device}, 0
 	}

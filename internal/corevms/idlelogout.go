@@ -97,7 +97,7 @@ func (sys *System) serviceIdle() {
 		if now.Sub(since) >= limit {
 			t.idleClosed = true
 			t.write("\n" + idleMessage(limit) + "\n")
-			d.closeLine()
+			d.closeLine(false)
 		}
 	}
 }

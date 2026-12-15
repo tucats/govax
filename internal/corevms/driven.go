@@ -282,8 +282,8 @@ type drivenState struct {
 
 	// hung is set when the line has hung up; closing when the session on
 	// it is over, and the line is to hang up once its output has gone
-	// (closeLine).
-	hung, closing bool
+	// (closeLine), or with giveBack, to be given back (consoleline.go).
+	hung, closing, giveBack bool
 
 	// keyed is set when a key went to the editor of keyedFor, the armed
 	// read, or a write interrupted it: a timed read's time starts again
@@ -1054,6 +1054,10 @@ type DrivenVirtualLine struct {
 	hangUp func()
 	held   []byte
 
+	// released counts the Releases, and column is where the last left
+	// the cursor (ReturnableLine).
+	released, column int
+
 	// settle waits for the Terminal's output queue to drain (setSettle).
 	settle func()
 }
@@ -1130,6 +1134,32 @@ func (l *DrivenVirtualLine) Feed(keys string) {
 	l.kmu.Unlock()
 
 	push([]byte(keys))
+}
+
+// Release is the line given back when its session ends at a console
+// that is a terminal like the others (ReturnableLine): its Terminal
+// takes no more keys, and the keys typed ahead, with any fed since, are
+// held for the next Terminal on it, as the console's login dialog gets
+// them on the host terminal. A test logs in again on the line.
+func (l *DrivenVirtualLine) Release(typeAhead []byte, column int) {
+	l.kmu.Lock()
+	l.keys, l.hangUp = nil, nil
+	l.held = append(slices.Clone(typeAhead), l.held...)
+	l.released++
+	l.column = column
+	l.kmu.Unlock()
+}
+
+// Released is how many times the line has been given back (Release), and
+// the column where the last left the cursor, once the Terminal's output
+// has drained.
+func (l *DrivenVirtualLine) Released() (count, column int) {
+	l.drained()
+
+	l.kmu.Lock()
+	defer l.kmu.Unlock()
+
+	return l.released, l.column
 }
 
 // HangUp drops the line, and tells its Terminal.

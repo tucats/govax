@@ -27,7 +27,11 @@ const jobControllerName = "JOB_CONTROL"
 // then reads. It still owns what is the system's (the batch jobs it
 // starts, the interactive processes it creates, the mounts, the page
 // file). The system loop (RunSystem) then parks it. The host's gate,
-// SYSPRV, is turned on.
+// SYSPRV, is turned on. SET DEBUG's trace goes to the console from now
+// on, through its terminal's driver when someone is logged in there
+// (corevms's ConsoleMessages), on rows of its own, as the raw host
+// terminal needs: installed once, here, not at each login at the console
+// (docs/planning/PHASE-185 - console logins.md, D.12).
 func (c *Console) BecomeJobController() error {
 	if c.RTL == nil {
 		return fmt.Errorf("there is no system to control")
@@ -43,6 +47,8 @@ func (c *Console) BecomeJobController() error {
 	// configuration itself is left as it is.
 	c.RTL.System.HostRequiresSYSPRV = true
 
+	c.CPU.SetDebugWriter(c.RTL.System.ConsoleMessages(c.CPU.DebugWriter()))
+
 	return nil
 }
 
@@ -53,9 +59,10 @@ func (c *Console) BecomeJobController() error {
 // directory, for SYSTEM; else SYSTEM's own home when it is there, else
 // the default volume's directory, else none), and its process created
 // by the job controller (corevms's StartConsoleSession). Nothing runs
-// until the system loop does. SET DEBUG's trace then goes to the
-// console through its terminal's driver (corevms's ConsoleMessages), on
-// rows of its own, as the raw host terminal needs.
+// until the system loop does. A multiuser system's console may log in
+// any number of times (docs/planning/PHASE-185 - console logins.md):
+// on the machine's goroutine, at boot or through
+// corevms.System.PostConsoleLogin.
 func (c *Console) StartConsoleSession(line corevms.Line, username, systemHome string) (*corevms.Environment, error) {
 	if c.RTL == nil {
 		return nil, fmt.Errorf("there is no system to log in to")
@@ -87,12 +94,5 @@ func (c *Console) StartConsoleSession(line corevms.Line, username, systemHome st
 		home = &corevms.InteractiveLogin{LGICMD: l.Record.LGICMD, Device: device, Directory: directory}
 	}
 
-	env, err := sys.StartConsoleSession(line, l, home)
-	if err != nil {
-		return nil, err
-	}
-
-	c.CPU.SetDebugWriter(sys.ConsoleMessages(c.CPU.DebugWriter()))
-
-	return env, nil
+	return sys.StartConsoleSession(line, l, home)
 }
