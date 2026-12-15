@@ -167,7 +167,7 @@ With a console that can wait for a login, "headless" no longer means
 terminal". govax can tell that by itself (D.10), which makes the
 option a rarely needed override.
 
-## Decisions (proposed, for the review)
+## Decisions (reviewed; settled by the probe's run)
 
 **D.1 Two consoles, chosen by the key.** With
 `vax.console.logout.shutdown` true, the console is Phase 184's,
@@ -216,7 +216,15 @@ line's keys are handed over:
   interface (`corevms.ReturnableLine`: `Release()`), which the console
   line implements.
 - Keys typed after LOGOUT and before the dialog starts are the
-  dialog's (a Return starts it).
+  dialog's (a Return starts it): VMS kept a Return and a username
+  typed at once after LOGOUT (opa185's L02).
+
+After a LOGOUT, VMS writes the report and nothing more; the next
+Return starts a dialog with the bell and the announcement (L01). After
+the console's process is stopped from elsewhere, it writes nothing at
+all, and the dialog's first bytes are `<BEL>` CR LF, the cursor being
+still after the stopped session's prompt (K01): the dialog starts with
+a CR when the line's cursor isn't at its start.
 
 A dialog that ends without a login (Ctrl/Z, LGI_RETRY_LIM failures, a
 timeout) leaves a fresh `Dialog`, waiting, with nothing hung up
@@ -236,11 +244,13 @@ dialog is the writer for all of it, because it owns the line.
   `ConsoleLog` when there is no console Terminal.
 - `ConsoleMessages`' fallback and `reportShutdown` with no operator
   point there too.
-- A message during a prompt goes on rows of its own. Then the prompt,
-  and what was typed of a username, are written again. A password
-  never is. Whether VMS rewrites the prompt is a probe case. Without
-  it, govax's choice is the terminal driver's rewrite after a
-  broadcast.
+- A message during a prompt goes on rows of its own. At `Username:`
+  the prompt and the letters typed are then written again
+  (`<CR>Username: H18`); at `Password:` nothing is, the message ending
+  with a CR, and the letters typed before it are kept (opa185's B02,
+  B03). At an idle console a message is written as it comes (B01,
+  B04); OPA0:'s operator classes outlast the session that enabled them
+  (B04), as `endOperator` already keeps them.
 
 A headless console's writer is the log, as now.
 
@@ -259,12 +269,22 @@ against `_OPA0:`. So only guessing at the console itself puts an
 OPA0: source in evasion, and only LGI_BRK_DISUSER reaches the console
 from outside (D.6).
 
-Every other account is refused under evasion at OPA0: as anywhere
-(the review, 3: SYSTEM alone, to keep the attack surface narrow). The
-probe records what VMS does (E01, E03). web180 saw no login at OPA0:
-refused while `_OPA0:` was an intruder, though no account of its own
-was. If VMS lets an ordinary account in, govax still refuses it, and
-DEVIATIONS.md records the difference as govax's choice.
+Every other account is refused under its own evasion at OPA0: as
+anywhere (the review, 3: SYSTEM alone), and VMS does the same: O185's
+right password was refused at OPA0: after six wrong ones (opa185's
+E01). Two more rules from the run:
+
+- **A TERMINAL record refuses no account at the console.** `_OPA0:` an
+  intruder from unknown usernames, O185 and H185 still logged in
+  (E03, as in web180). So `CheckConsole` refuses only for the
+  username's own TERM_USER source; the network listeners keep their
+  rule (an address in evasion refuses every username from it).
+- **A try refused under evasion is counted** in the break-in database
+  (E01: `TERM_USER INTRUDER 7` after six wrong passwords and the
+  refused try), but not in the account's failures (E03's login said 7:
+  E01's six and E02's DISUSER refusal). `Check` today counts nothing
+  for a refused try; `CheckConsole` counts it. The listeners' rule is
+  left as it is, unconfirmed for a network source.
 
 **D.6 SYSTEM at the console.** The account named SYSTEM
 (`uaf.SystemRecord().Username`, by name; whether VMS goes by the
@@ -359,9 +379,17 @@ recalled by the next.
 console is waiting, and neither does govax (the review, 5). The
 USERS-GUIDE.md says to press Return.
 
-**D.15 SET LOGINS/INTERACTIVE=0** doesn't keep anyone from logging in
-at OPA0:. `StartConsoleSession` already looks at no limit. The probe
-confirms it.
+**D.15 The interactive limit holds at the console** (reversed by the
+probe). With SET LOGINS/INTERACTIVE=0, VMS refused O185 at OPA0:
+after its password, `Logins are currently disabled; try again later`,
+and the dialog ended (opa185's I01); H185, with OPER, logged in (the
+DCL Dictionary: OPER's holders aren't affected). So a dialog's login
+at the console is held to `checkLimits` as any terminal's is (the
+interactive limit, MAXJOBS, MAXACCTJOBS). The login at boot
+(`--user`, `GOVAX_DEFAULT_USER`, or the key's) still looks at no
+limit: nothing else is logged in yet. A terminal is told the refusal
+as VMS told it: `errLoginsOff` gains `Says`, "Logins are currently
+disabled; try again later", which SSH and web logins show too.
 
 ## The review (2026-12-15)
 
@@ -423,7 +451,7 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
 
 1. **The probe**: `testdata/opa185` written (its README, the probe
    file, the scripts) (written 2026-12-15), and run on the author's
-   simh. Its findings are
+   simh (done 2026-12-15). Its findings are
    logged here, and the decisions are settled against them: above all
    what VMS does at the console under evasion and DISUSER (E01 to
    E03), against govax's SYSTEM-only rule.
@@ -447,14 +475,17 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
    hand-off in `hostKeyLine`): the dialog between sessions, the posted
    login, the idle console's writer and the prompt's rewrite (D.4),
    the host terminal's end (D.9).
-6. **The console's rules**: `breakin.Checker.CheckConsole` (D.5);
+6. **The console's rules**: `breakin.Checker.CheckConsole` (D.5: no
+   refusal for SYSTEM or for a TERMINAL source, a refused try counted);
    `corevms.CheckConsoleLogin` with SYSTEM's DISUSER waiver and open
    accounts (D.6, D.7), in the dialog, `checkLogin`, and single-user
    govax; `GOVAX-W-DISUSER`; the security alarms' names for a console
    source.
 7. **The operator's commands and histories**: SYSPRV for the
    operator's commands (D.11); histories per account (D.13).
-8. **SET LOGINS at the console** (D.15).
+8. **The interactive limit at the console** (D.15): the dialog's
+   login held to `checkLimits`; `errLoginsOff`'s `Says` for every
+   terminal.
 9. **The tests' sweep**: multitest gains a console with no one logged
    in (`ConsoleLine`: keys typed to the dialog, the bytes it wrote)
    and `LoginConsoleDialog`, with `LoginConsole` kept for `--user`'s
@@ -490,10 +521,10 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
 
 ## Where things stand
 
-Planned and reviewed 2026-12-15. Subtask 1's probe is written
-(`testdata/opa185`); its run on the author's simh VAX is next:
-
-    go run ./cmd/govax probe --connection simh testdata/opa185
+Planned and reviewed 2026-12-15. Subtask 1, the probe, done the same
+day: `testdata/opa185` run on the author's simh VAX, its findings in
+its README and the decisions above (D.15 reversed). Subtask 2, the
+command line, is next.
 
 ## Progress log
 
@@ -538,3 +569,30 @@ Planned and reviewed 2026-12-15. Subtask 1's probe is written
   (20 seconds, web180b). `govax probe --check testdata/opa185`: 1362
   statements, no warnings (the procedure first named WATCH, a
   statement's keyword, renamed LISTEN).
+- Subtask 1 done: the author ran opa185 on the simh VAX (about 15
+  minutes, every case passed, CLEANUP left the VAX as it was). Its
+  findings (the README's "What the run found"):
+  - LOGOUT at OPA0: writes the report and nothing more, and the next
+    Return starts a dialog with the bell and the announcement (L01,
+    L03). Type-ahead after LOGOUT is kept for the dialog (L02).
+  - An open account is asked no password (N01; D.7 stands).
+  - A broadcast reaches an idle console. During `Username:`, VMS
+    writes the prompt and the letters again after it; during
+    `Password:`, nothing, and the letters before it are kept (B01 to
+    B03). OPA0:'s operator classes outlast the session that enabled
+    them (B04). D.4 is settled.
+  - SET LOGINS/INTERACTIVE=0 refuses a login at the console without
+    OPER, `Logins are currently disabled; try again later`, which ends
+    the dialog (I01). D.15 is reversed: the dialog's login is held to
+    the limit, and `errLoginsOff` gains the terminal's text.
+  - A STOP of the console's process writes nothing at OPA0:, and the
+    next dialog starts `<BEL>` CR LF (K01; D.3).
+  - Evasion holds at the console for an ordinary account (E01), so
+    govax's SYSTEM-only exemption matches VMS there. A DISUSER account
+    is refused and counted as a suspect (E02). A TERMINAL record from
+    unknown usernames refuses no account at the console (E03). A try
+    refused under evasion counts in the break-in database but not in
+    the account. D.5 is rewritten with those rules.
+  - Every login on the unlicensed VAX wrote `%LICENSE-I-NOLICENSE` and
+    `%LOGIN-S-LOGOPRCON, login allowed from OPA0:`. govax writes
+    neither, and the oracle drops them, as pwd153's does.

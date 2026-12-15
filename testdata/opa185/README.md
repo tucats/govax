@@ -117,4 +117,104 @@ cases at govax and compares them with `vax/opa185.capture`.
 
 ## What the run found
 
-Not run yet.
+Run 2026-12-15 on the author's simh VAX (VMS 7.1, node SIMVAX), in
+about 15 minutes; every case passed, and CLEANUP left the VAX as S00
+found it. `vax/opa185.capture` is the record. LGI_BRK_LIM 5,
+LGI_BRK_TMO 300, LGI_HID_TIM 300, LGI_RETRY_LIM 3, LGI_RETRY_TMO 20,
+LGI_BRK_DISUSER 0, LGI_BRK_TERM 1; the interactive limit 64.
+
+Every login here wrote `%LICENSE-I-NOLICENSE, no license is active for
+this software product` and `%LOGIN-S-LOGOPRCON, login allowed from
+OPA0:` before the welcome: the simh VAX has no license, so VMS lets
+only the console in, and says so. A licensed VMS, as govax is, writes
+neither (the oracles drop them, as pwd153's does).
+
+**The boot (before S00).** STARTUP's last lines at the console are
+`%SET-I-INTSET, login interactive limit = 64, current interactive value
+= 0` and its job's end (`SYSTEM job terminated at ...` and the
+accounting). Then nothing: the console waits for a Return, saying
+nothing.
+
+**LOGOUT at OPA0: (L01, L03).** The report, as at any terminal
+(`  H185         logged out at 15-DEC-2026 13:24:44.19`, ended by a
+CR; LOGOUT/FULL's accounting lines too), and then nothing: 30 seconds
+watched, no output. The next Return starts a dialog as at a terminal
+that never had one: the bell, the announcement, `Username:` (web180's
+K01).
+
+**Type-ahead (L02).** A Return and `H185` Return, typed at once after
+LOGOUT's Return, were kept: the report, then the dialog's bell and
+announcement, `Username: H185` echoed, and `Password:`.
+
+**An open account (N01).** O185N, with no password: no `Password:` is
+asked. Its username's Return is followed at once by LOGIN's lines and
+the session.
+
+**A broadcast at an idle console (B01).** REPLY/ALL reached OPA0: with
+no one logged in and no dialog:
+
+    : <LF>
+    |
+    | <BEL>Reply received on SIMVAX from user H185 at SIMVAX Batch   13:25:48
+    | PROBE 185: REPLY/ALL TO EVERY TERMINAL
+    : <CR>
+
+(the logout's line ended by a CR before it). The next Return started a
+dialog with the bell and announcement, as usual.
+
+**During `Username:` (B02).** With `H18` typed, the message came on
+rows of its own, and then the prompt and the letters were written
+again, `<CR>Username: H18`; `5` and Return finished the username, and
+the login went on.
+
+**During `Password:` (B03).** With `H185T` typed (unechoed), the
+message came on rows of its own, ended by a CR, and nothing was written
+again: no prompt. The letters typed before the message were kept: the
+rest, `9WQ4P` and Return, logged in.
+
+**An OPCOM request at an idle console (B04).** The central class,
+enabled at OPA0: by H185's session (`Operator _SIMVAX$OPA0: has been
+enabled, username H185`), stayed enabled after that session logged
+out: the batch job's REQUEST reached the idle console:
+
+    : <LF>
+    | <BEL>%%%%%%%%%%%  OPCOM  15-DEC-2026 13:28:34.87  %%%%%%%%%%%
+    | Message from user H185 on SIMVAX
+    : BATCH_4, PROBE 185: A REQUEST TO THE CENTRAL OPERATOR<LF>
+    : <CR>
+
+**Interactive logins off (I01).** SET LOGINS/INTERACTIVE=0 holds at the
+console too: O185, without OPER, was refused after its password with
+
+    : Logins are currently disabled; try again later<CR>
+
+and the dialog ended (the next Return started a new one, with the bell
+and announcement). H185, with OPER, logged in under the limit (the DCL
+Dictionary's SET LOGINS: OPER's holders aren't affected).
+
+**The console's process stopped (K01).** STOP/IDENTIFICATION of O185's
+process at OPA0: (from the batch job, at 13:30:45) wrote nothing at the
+console: no logout report, nothing for 90 seconds. The next Return
+started a dialog, its first bytes `<BEL>` CR LF where a dialog after a
+logout begins `<BEL>` LF: the cursor was still after the stopped
+session's `$ `.
+
+**An account an intruder at the console (E01).** After six wrong
+passwords for O185 at OPA0:, its right password was refused (`User
+authorization failure`): break-in evasion holds at the console for an
+ordinary account. SHOW INTRUSION then showed `TERM_USER INTRUDER 7
+_OPA0:O185`: the try refused under evasion was counted in the break-in
+database.
+
+**A DISUSER account at the console (E02).** O185 with DISUSER, the
+right password, at OPA0:: `User authorization failure`, and a
+`TERM_USER SUSPECT 1 _OPA0:O185` record (fit184's F03 at the console).
+
+**The console an intruder (E03).** After six unknown usernames,
+SHOW INTRUSION showed `TERMINAL INTRUDER 6 _OPA0:`, and both O185 and
+H185 logged in with their right passwords: a terminal's record from
+unknown usernames refuses no account there (web180 saw the same). O185's
+login said `7 failures since last successful login`: E01's six wrong
+passwords and E02's DISUSER refusal, so the try refused under evasion
+in E01 was counted in the break-in database but not in the account.
+The GUARD job was called off (`Called off, nothing cleared`).

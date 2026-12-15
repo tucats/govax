@@ -1,0 +1,2524 @@
+# probe testdata/opa185/opa185.probe started
+# simh.connection:23 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/opa185.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/opa185.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 15-DEC-2026 13:20:40.01
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  15-DEC-2026 13:20:42.63  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  15-DEC-2026 13:20:42.63  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  15-DEC-2026 13:20:42.63  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;124<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  15-DEC-2026 13:20:42.63  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;124
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  15-DEC-2026 13:20:42.80  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  15-DEC-2026 13:20:42.80  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  15-DEC-2026 13:20:42.80  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  15-DEC-2026 13:20:42.80  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  15-DEC-2026 13:20:43.03  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  15-DEC-2026 13:20:48.37  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  15-DEC-2026 13:20:48.41  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               15-DEC-2026 13:20:48.41
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 15-DEC-2026 13:20:48.48
+|
+:   Accounting information:
+# simh.connection:24 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1517         Peak working set size:     813
+|   Direct I/O count:               621         Peak page file size:      5017
+|   Page faults:                   9113         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.55   Elapsed time:
+# simh.connection:25 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:08.48<CR>
+# simh.connection:26 SYNC QUIET 2
+# opa185.probe:1 LOGIN SYSTEM
+# opa185.probe:1.2 LOGIN_DIALOG SYSTEM
+# opa185.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# opa185.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# opa185.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# opa185.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# opa185.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 14-DEC-2026 22:31
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# opa185.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# opa185.probe:1.2.7 WHEN "<NUL>"
+# opa185.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/opa185.dsk"
+# opa185.probe:2.4 TYPE "MOUNT/SYSTEM DUA1: PROBES"
+: MOUNT/SYSTEM DUA1: PROBES
+# opa185.probe:2.6 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# opa185.probe:2.6.1 WAIT FIRST TIMEOUT 60
+# opa185.probe:2.6.2 WHEN "<NUL>$ "
+# opa185.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# opa185.probe:4 PROBE_DIRECTORY "DUA1:[OPA185]"
+# opa185.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[OPA185]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[OPA185]
+# opa185.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# opa185.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# opa185.probe:4.2.2 WHEN "<NUL>$ "
+# opa185.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# opa185.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[OPA185]"
+|
+: <CR><NUL>$<SP>
+# opa185.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# opa185.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/opa185/opa185.script started
+# 35 SET SIZE 80 24
+# 36 SET TIMEOUT 60
+# 37 SET KEYDELAY 50
+# 38 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 173 CASE S00 "the starting point: the parameters, the accounts, the helper"
+# 174 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+# 174.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("NODENAME")
+| <CR>V7.1     SIMVAX
+: <CR><NUL>$<SP>
+# 174.2 SYNC "<NUL>$ " TIMEOUT 60
+# 175 DCL "REPLY/DISABLE"
+# 175.1 TYPE "REPLY/DISABLE"
+| REPLY/DISABLE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  15-DEC-2026 13:20:59.87  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been disabled, username SYSTEM<LF>
+|
+: <CR><NUL>$<SP>
+# 175.2 SYNC "<NUL>$ " TIMEOUT 60
+# 176 DCL "MCR SYSGEN SHOW/LGI"
+# 176.1 TYPE "MCR SYSGEN SHOW/LGI"
+| MCR SYSGEN SHOW/LGI
+: <ESC><LT>
+: <ESC>[0;0f
+| <ESC>[J
+| Parameters in use: Active
+| Parameter Name            Current    Default     Min.     Max.     Unit  Dynamic
+| <CR>--------------            -------    -------    -------  -------   ----  -------
+: <CR>
+: <ESC>7
+: <ESC>[5;24r
+| <ESC>8<CR>LGI_BRK_TERM                    1          1         0         1 Boolean    D
+| LGI_BRK_DISUSER                 0          0         0         1 Boolean    D
+| LGI_PWD_TMO                    30         30         0       255 Seconds    D
+| LGI_RETRY_LIM                   3          3         0       255 Tries      D
+| LGI_RETRY_TMO                  20         20         0       255 Seconds    D
+| LGI_BRK_LIM                     5          5         1       255 Failures   D
+| LGI_BRK_TMO                   300        300         0   5184000 Seconds    D
+: LGI_HID_TIM                   300        300         01261440000 Seconds    D<CR>
+: <ESC>7
+: <ESC>[1;24r
+: <ESC>8
+: <ESC>7
+: <ESC>[0;0r
+| <ESC>8
+: <NUL>$<SP>
+# 176.2 SYNC "<NUL>$ " TIMEOUT 60
+# 177 DCL "SET LOGINS"
+# 177.1 TYPE "SET LOGINS"
+| SET LOGINS
+| <CR>%SET-I-INTSET, login interactive limit = 64, current interactive value = 1
+: <CR><NUL>$<SP>
+# 177.2 SYNC "<NUL>$ " TIMEOUT 60
+# 178 DCL_STATUS "SHOW INTRUSION"
+# 178.1 DCL "SHOW INTRUSION" TIMEOUT 60 PROMPT "<NUL>$ "
+# 178.1.1 TYPE "SHOW INTRUSION"
+| SHOW INTRUSION
+| <CR>%SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 178.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 178.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 178.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X107880BC"
+: <CR><NUL>$<SP>
+# 178.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 179 DCL "SHOW TERMINAL OPA0:"
+# 179.1 TYPE "SHOW TERMINAL OPA0:"
+| SHOW TERMINAL OPA0:
+| <CR>Terminal: _OPA0:      Device_Type: VT100         Owner: SYSTEM
+|
+|    Input:     300     LFfill:  0      Width:  80      Parity: None
+|    Output:    300     CRfill:  0      Page:   24     <SP>
+|
+| Terminal Characteristics:
+|    Interactive        Echo               Type_ahead         No Escape
+|    No Hostsync        TTsync             Lowercase          Tab
+|    Wrap               Scope              No Remote          No Eightbit
+|    Broadcast          No Readsync        No Form            Fulldup
+|    No Modem           No Local_echo      No Autobaud        No Hangup
+|    No Brdcstmbx       No DMA             No Altypeahd       Set_speed
+|    No Commsync        Line Editing       Overstrike editing No Fallback
+|    No Dialup          No Secure server   No Disconnect      No Pasthru
+|    No Syspassword     No SIXEL Graphics  No Soft Characters No Printer Port
+|    Numeric Keypad     ANSI_CRT           No Regis           No Block_mode
+|    Advanced_video     No Edit_mode       DEC_CRT            No DEC_CRT2
+|    No DEC_CRT3        No DEC_CRT4        No DEC_CRT5        No Ansi_Color
+|    VMS Style Input
+: <CR><NUL>$<SP>
+# 179.2 SYNC "<NUL>$ " TIMEOUT 60
+# 180 DCL "SHOW QUEUE/FULL/ALL SYS$BATCH"
+# 180.1 TYPE "SHOW QUEUE/FULL/ALL SYS$BATCH"
+| SHOW QUEUE/FULL/ALL SYS$BATCH
+| <CR>Batch queue SYS$BATCH, stopped, on SIMVAX::
+|   /BASE_PRIORITY=4 /JOB_LIMIT=1 /OWNER=[SYSTEM] /PROTECTION=(S:M,O:D,G:R,W:S)
+: <CR><NUL>$<SP>
+# 180.2 SYNC "<NUL>$ " TIMEOUT 60
+# 181 DCL "START/QUEUE SYS$BATCH"
+# 181.1 TYPE "START/QUEUE SYS$BATCH"
+| START/QUEUE SYS$BATCH
+: <CR><NUL>$<SP>
+# 181.2 SYNC "<NUL>$ " TIMEOUT 60
+# 182 DCL "CREATE/DIRECTORY SYS$SYSDEVICE:[O185]/OWNER=[177,1]"
+# 182.1 TYPE "CREATE/DIRECTORY SYS$SYSDEVICE:[O185]/OWNER=[177,1]"
+| CREATE/DIRECTORY SYS$SYSDEVICE:[O185]/OWNER=[177,1]
+: <CR><NUL>$<SP>
+# 182.2 SYNC "<NUL>$ " TIMEOUT 60
+# 183 DCL "SET DEFAULT SYS$SYSTEM"
+# 183.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 183.2 SYNC "<NUL>$ " TIMEOUT 60
+# 184 DCL "MCR AUTHORIZE ADD O185/UIC=[177,1]/PASSWORD=O185K3VX7M"
+# 184.1 TYPE "MCR AUTHORIZE ADD O185/UIC=[177,1]/PASSWORD=O185K3VX7M"
+| MCR AUTHORIZE ADD O185/UIC=[177,1]/PASSWORD=O185K3VX7M
+| <CR>%UAF-I-ADDMSG, user record successfully added
+| %UAF-I-RDBADDMSGU, identifier O185 value [000177,000001] added to rights databas
+| e
+: <CR><NUL>$<SP>
+# 184.2 SYNC "<NUL>$ " TIMEOUT 60
+# 185 DCL "MCR AUTHORIZE MODIFY O185/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[O185]"
+# 185.1 TYPE "MCR AUTHORIZE MODIFY O185/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[O185]"
+| MCR AUTHORIZE MODIFY O185/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[O185]
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 185.2 SYNC "<NUL>$ " TIMEOUT 60
+# 186 DCL "MCR AUTHORIZE MODIFY O185/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+# 186.1 TYPE "MCR AUTHORIZE MODIFY O185/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+| MCR AUTHORIZE MODIFY O185/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 186.2 SYNC "<NUL>$ " TIMEOUT 60
+# 187 DCL "MCR AUTHORIZE ADD O185N/UIC=[177,2]/PASSWORD=O185NTEMP1"
+# 187.1 TYPE "MCR AUTHORIZE ADD O185N/UIC=[177,2]/PASSWORD=O185NTEMP1"
+| MCR AUTHORIZE ADD O185N/UIC=[177,2]/PASSWORD=O185NTEMP1
+| <CR>%UAF-I-ADDMSG, user record successfully added
+| %UAF-I-RDBADDMSGU, identifier O185N value [000177,000002] added to rights databa
+| se
+: <CR><NUL>$<SP>
+# 187.2 SYNC "<NUL>$ " TIMEOUT 60
+# 188 DCL "MCR AUTHORIZE MODIFY O185N/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[O185]"
+# 188.1 TYPE "MCR AUTHORIZE MODIFY O185N/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[O185]"
+| MCR AUTHORIZE MODIFY O185N/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[O185]
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 188.2 SYNC "<NUL>$ " TIMEOUT 60
+# 189 DCL "MCR AUTHORIZE MODIFY O185N/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+# 189.1 TYPE "MCR AUTHORIZE MODIFY O185N/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+| MCR AUTHORIZE MODIFY O185N/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 189.2 SYNC "<NUL>$ " TIMEOUT 60
+# 190 DCL "MCR AUTHORIZE MODIFY O185N/NOPASSWORD"
+# 190.1 TYPE "MCR AUTHORIZE MODIFY O185N/NOPASSWORD"
+| MCR AUTHORIZE MODIFY O185N/NOPASSWORD
+| <CR>%UAF-I-PWDLESSMIN, new password is shorter than minimum password length
+| %UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 190.2 SYNC "<NUL>$ " TIMEOUT 60
+# 191 DCL "MCR AUTHORIZE ADD H185/UIC=[177,3]/PASSWORD=H185T9WQ4P"
+# 191.1 TYPE "MCR AUTHORIZE ADD H185/UIC=[177,3]/PASSWORD=H185T9WQ4P"
+| MCR AUTHORIZE ADD H185/UIC=[177,3]/PASSWORD=H185T9WQ4P
+| <CR>%UAF-I-ADDMSG, user record successfully added
+| %UAF-I-RDBADDMSGU, identifier H185 value [000177,000003] added to rights databas
+| e
+: <CR><NUL>$<SP>
+# 191.2 SYNC "<NUL>$ " TIMEOUT 60
+# 192 DCL "MCR AUTHORIZE MODIFY H185/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[O185]"
+# 192.1 TYPE "MCR AUTHORIZE MODIFY H185/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[O185]"
+| MCR AUTHORIZE MODIFY H185/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[O185]
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 192.2 SYNC "<NUL>$ " TIMEOUT 60
+# 193 DCL "MCR AUTHORIZE MODIFY H185/PRIVILEGES=ALL/DEFPRIVILEGES=ALL"
+# 193.1 TYPE "MCR AUTHORIZE MODIFY H185/PRIVILEGES=ALL/DEFPRIVILEGES=ALL"
+| MCR AUTHORIZE MODIFY H185/PRIVILEGES=ALL/DEFPRIVILEGES=ALL
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 193.2 SYNC "<NUL>$ " TIMEOUT 60
+# 194 DCL "MCR AUTHORIZE MODIFY H185/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+# 194.1 TYPE "MCR AUTHORIZE MODIFY H185/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+| MCR AUTHORIZE MODIFY H185/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 194.2 SYNC "<NUL>$ " TIMEOUT 60
+# 195 DCL "MCR AUTHORIZE SHOW O185N"
+# 195.1 TYPE "MCR AUTHORIZE SHOW O185N"
+| MCR AUTHORIZE SHOW O185N
+|
+| Username: O185N                            Owner: <SP>
+| Account:                                   UIC:    [177,2] ([O185N])
+| CLI:      DCL                              Tables: DCLTABLES
+| Default:  SYS$SYSDEVICE:[O185]
+| LGICMD:   LOGIN
+| Flags:<SP>
+| Primary days:   Mon Tue Wed Thu Fri       <SP>
+| Secondary days:                     Sat Sun
+| No access restrictions
+| Expiration:            (none)    Pwdminimum:  6   Login Fails:     0
+| Pwdlifetime:           (none)    Pwdchange:      (pre-expired)<SP>
+| Last Login:            (none) (interactive),            (none) (non-interactive)
+| <CR>Maxjobs:         0  Fillm:       300  Bytlm:        32768
+| Maxacctjobs:     0  Shrfillm:      0  Pbytlm:           0
+| Maxdetach:       0  BIOlm:        40  JTquota:       4096
+| Prclm:           2  DIOlm:        40  WSdef:          256
+| Prio:            4  ASTlm:        40  WSquo:          512
+| Queprio:         0  TQElm:        40  WSextent:      1024
+| CPU:        (none)  Enqlm:       200  Pgflquo:      32768
+| Authorized Privileges:<SP>
+|   NETMBX    TMPMBX
+| Default Privileges:<SP>
+|   NETMBX    TMPMBX
+: <CR><NUL>$<SP>
+# 195.2 SYNC "<NUL>$ " TIMEOUT 60
+# 196 DCL "SET DEFAULT SYS$SYSDEVICE:[O185]"
+# 196.1 TYPE "SET DEFAULT SYS$SYSDEVICE:[O185]"
+| SET DEFAULT SYS$SYSDEVICE:[O185]
+: <CR><NUL>$<SP>
+# 196.2 SYNC "<NUL>$ " TIMEOUT 60
+# 197 TYPE "CREATE OPA185.COM"
+| CREATE OPA185.COM
+# 198 SYNC QUIET 1
+# 199 TYPE FILE "OPA185.COM"
+# 199.1 TYPE "$ ! OPA185.COM: the opa185 probe's helper (govax, testdata/opa185)."
+: $ ! OPA185.COM: the opa185 probe's helper (govax, testdata/opa185).
+# 199.2 TYPE "$ !   @OPA185 SAVE           the interactive limit kept, for LOGINS"
+|
+: $ !   @OPA185 SAVE           the interactive limit kept, for LOGINS
+# 199.3 TYPE "$ !   @OPA185 LOGINS         SET LOGINS/INTERACTIVE back to the saved limit"
+|
+: $ !   @OPA185 LOGINS         SET LOGINS/INTERACTIVE back to the saved limit
+# 199.4 TYPE "$ !   @OPA185 SHOW u         AUTHORIZE's record of u"
+|
+: $ !   @OPA185 SHOW u         AUTHORIZE's record of u
+# 199.5 TYPE "$ !   @OPA185 FLAGS u f      u's flags set (AUTHORIZE's /FLAGS=f)"
+|
+: $ !   @OPA185 FLAGS u f      u's flags set (AUTHORIZE's /FLAGS=f)
+# 199.6 TYPE "$ !   @OPA185 CLEAR          the probe's break-in records gone, O185's"
+|
+: $ !   @OPA185 CLEAR          the probe's break-in records gone, O185's
+# 199.7 TYPE "$ !                          DISUSER clear"
+|
+: $ !                          DISUSER clear
+# 199.8 TYPE "$ !   @OPA185 LIST           every process: PID, name, terminal, owner"
+|
+: $ !   @OPA185 LIST           every process: PID, name, terminal, owner
+# 199.9 TYPE "$ !   @OPA185 LATER s what   a batch job, OPA185_what, that waits s"
+|
+: $ !   @OPA185 LATER s what   a batch job, OPA185_what, that waits s
+# 199.10 TYPE "$ !                          seconds and then does what: REPLY (REPLY/ALL),"
+|
+: $ !                          seconds and then does what: REPLY (REPLY/ALL),
+# 199.11 TYPE "$ !                          REQUEST (to the central operator), STOP (the"
+|
+: $ !                          REQUEST (to the central operator), STOP (the
+# 199.12 TYPE "$ !                          process logged in at OPA0:); or GUARD, which"
+|
+: $ !                          process logged in at OPA0:); or GUARD, which
+# 199.13 TYPE "$ !                          does CLEAR after s seconds unless CALLOFF"
+|
+: $ !                          does CLEAR after s seconds unless CALLOFF
+# 199.14 TYPE "$ !                          comes first"
+|
+: $ !                          comes first
+# 199.15 TYPE "$ !   @OPA185 CALLOFF        a GUARD job told to end without clearing"
+|
+: $ !   @OPA185 CALLOFF        a GUARD job told to end without clearing
+# 199.16 TYPE "$ SET NOON"
+|
+: $ SET NOON
+# 199.17 TYPE "$ HOME = F$ENVIRONMENT(""DEFAULT"")"
+|
+: $ HOME = F$ENVIRONMENT("DEFAULT")
+# 199.18 TYPE "$ GOTO DO_'P1'"
+|
+: $ GOTO DO_'P1'
+# 199.19 TYPE "$DO_SAVE:"
+|
+: $DO_SAVE:
+# 199.20 TYPE "$ OPEN/WRITE OUT SYS$SYSDEVICE:[O185]OPA185.DAT"
+|
+: $ OPEN/WRITE OUT SYS$SYSDEVICE:[O185]OPA185.DAT
+# 199.21 TYPE "$ WRITE OUT F$GETSYI(""IJOBLIM"")"
+|
+: $ WRITE OUT F$GETSYI("IJOBLIM")
+# 199.22 TYPE "$ CLOSE OUT"
+|
+: $ CLOSE OUT
+# 199.23 TYPE "$ GOTO DONE"
+|
+: $ GOTO DONE
+# 199.24 TYPE "$DO_LOGINS:"
+|
+: $DO_LOGINS:
+# 199.25 TYPE "$ LIMIT = 64"
+|
+: $ LIMIT = 64
+# 199.26 TYPE "$ OPEN/READ/ERROR=LOGINS_SET IN SYS$SYSDEVICE:[O185]OPA185.DAT"
+|
+: $ OPEN/READ/ERROR=LOGINS_SET IN SYS$SYSDEVICE:[O185]OPA185.DAT
+# 199.27 TYPE "$ READ IN LIMIT"
+|
+: $ READ IN LIMIT
+# 199.28 TYPE "$ CLOSE IN"
+|
+: $ CLOSE IN
+# 199.29 TYPE "$LOGINS_SET:"
+|
+: $LOGINS_SET:
+# 199.30 TYPE "$ SET LOGINS/INTERACTIVE='LIMIT'"
+|
+: $ SET LOGINS/INTERACTIVE='LIMIT'
+# 199.31 TYPE "$ GOTO DONE"
+|
+: $ GOTO DONE
+# 199.32 TYPE "$DO_SHOW:"
+|
+: $DO_SHOW:
+# 199.33 TYPE "$ SET DEFAULT SYS$SYSTEM"
+|
+: $ SET DEFAULT SYS$SYSTEM
+# 199.34 TYPE "$ MCR AUTHORIZE SHOW 'P2'"
+|
+: $ MCR AUTHORIZE SHOW 'P2'
+# 199.35 TYPE "$ GOTO DONE"
+|
+: $ GOTO DONE
+# 199.36 TYPE "$DO_FLAGS:"
+|
+: $DO_FLAGS:
+# 199.37 TYPE "$ SET DEFAULT SYS$SYSTEM"
+|
+: $ SET DEFAULT SYS$SYSTEM
+# 199.38 TYPE "$ MCR AUTHORIZE MODIFY 'P2'/FLAGS='P3'"
+|
+: $ MCR AUTHORIZE MODIFY 'P2'/FLAGS='P3'
+# 199.39 TYPE "$ GOTO DONE"
+|
+: $ GOTO DONE
+# 199.40 TYPE "$DO_CLEAR:"
+|
+: $DO_CLEAR:
+# 199.41 TYPE "$ SET VERIFY"
+|
+: $ SET VERIFY
+# 199.42 TYPE "$ DELETE/INTRUSION_RECORD _OPA0:O185"
+|
+: $ DELETE/INTRUSION_RECORD _OPA0:O185
+# 199.43 TYPE "$ DELETE/INTRUSION_RECORD _OPA0:"
+|
+: $ DELETE/INTRUSION_RECORD _OPA0:
+# 199.44 TYPE "$ SET NOVERIFY"
+|
+: $ SET NOVERIFY
+# 199.45 TYPE "$ SET DEFAULT SYS$SYSTEM"
+|
+: $ SET DEFAULT SYS$SYSTEM
+# 199.46 TYPE "$ MCR AUTHORIZE MODIFY O185/FLAGS=NODISUSER"
+|
+: $ MCR AUTHORIZE MODIFY O185/FLAGS=NODISUSER
+# 199.47 TYPE "$ SHOW INTRUSION"
+|
+: $ SHOW INTRUSION
+# 199.48 TYPE "$ GOTO DONE"
+|
+: $ GOTO DONE
+# 199.49 TYPE "$DO_LIST:"
+|
+: $DO_LIST:
+# 199.50 TYPE "$ CTX = """""
+|
+: $ CTX = ""
+# 199.51 TYPE "$LIST_NEXT:"
+|
+: $LIST_NEXT:
+# 199.52 TYPE "$ PID = F$PID(CTX)"
+|
+: $ PID = F$PID(CTX)
+# 199.53 TYPE "$ IF PID .EQS. """" THEN GOTO DONE"
+|
+: $ IF PID .EQS. "" THEN GOTO DONE
+# 199.54 TYPE "$ N = F$GETJPI(PID,""PRCNAM"")"
+|
+: $ N = F$GETJPI(PID,"PRCNAM")
+# 199.55 TYPE "$ T = F$GETJPI(PID,""TERMINAL"")"
+|
+: $ T = F$GETJPI(PID,"TERMINAL")
+# 199.56 TYPE "$ O = F$GETJPI(PID,""OWNER"")"
+|
+: $ O = F$GETJPI(PID,"OWNER")
+# 199.57 TYPE "$ WRITE SYS$OUTPUT PID, "" "", N, "" at "", T, "" (owner "", O, "")"""
+|
+: $ WRITE SYS$OUTPUT PID, " ", N, " at ", T, " (owner ", O, ")"
+# 199.58 TYPE "$ GOTO LIST_NEXT"
+|
+: $ GOTO LIST_NEXT
+# 199.59 TYPE "$DO_LATER:"
+|
+: $DO_LATER:
+# 199.60 TYPE "$ SUBMIT/NOPRINTER/NAME=OPA185_'P3' -"
+|
+: $ SUBMIT/NOPRINTER/NAME=OPA185_'P3' -
+# 199.61 TYPE "    /LOG_FILE=SYS$SYSDEVICE:[O185]OPA185_'P3'.LOG -"
+|
+:     /LOG_FILE=SYS$SYSDEVICE:[O185]OPA185_'P3'.LOG -
+# 199.62 TYPE "    /PARAMETERS=(JOB,'P2','P3') SYS$SYSDEVICE:[O185]OPA185.COM"
+|
+:     /PARAMETERS=(JOB,'P2','P3') SYS$SYSDEVICE:[O185]OPA185.COM
+# 199.63 TYPE "$ GOTO DONE"
+|
+: $ GOTO DONE
+# 199.64 TYPE "$DO_CALLOFF:"
+|
+: $DO_CALLOFF:
+# 199.65 TYPE "$ OPEN/WRITE OUT SYS$SYSDEVICE:[O185]OPA185.STOP"
+|
+: $ OPEN/WRITE OUT SYS$SYSDEVICE:[O185]OPA185.STOP
+# 199.66 TYPE "$ CLOSE OUT"
+|
+: $ CLOSE OUT
+# 199.67 TYPE "$ GOTO DONE"
+|
+: $ GOTO DONE
+# 199.68 TYPE "$DO_JOB:"
+|
+: $DO_JOB:
+# 199.69 TYPE "$ SHOW TIME"
+|
+: $ SHOW TIME
+# 199.70 TYPE "$ IF P3 .EQS. ""GUARD"" THEN GOTO JOB_GUARD"
+|
+: $ IF P3 .EQS. "GUARD" THEN GOTO JOB_GUARD
+# 199.71 TYPE "$ SECS = F$INTEGER(P2)"
+|
+: $ SECS = F$INTEGER(P2)
+# 199.72 TYPE "$ MINS = SECS / 60"
+|
+: $ MINS = SECS / 60
+# 199.73 TYPE "$ SECS = SECS - MINS * 60"
+|
+: $ SECS = SECS - MINS * 60
+# 199.74 TYPE "$ WAIT 'F$FAO(""00:!2ZL:!2ZL"",MINS,SECS)'"
+|
+: $ WAIT 'F$FAO("00:!2ZL:!2ZL",MINS,SECS)'
+# 199.75 TYPE "$ SHOW TIME"
+|
+: $ SHOW TIME
+# 199.76 TYPE "$ GOTO JOB_'P3'"
+|
+: $ GOTO JOB_'P3'
+# 199.77 TYPE "$JOB_REPLY:"
+|
+: $JOB_REPLY:
+# 199.78 TYPE "$ REPLY/ALL/BELL ""PROBE 185: REPLY/ALL TO EVERY TERMINAL"""
+|
+: $ REPLY/ALL/BELL "PROBE 185: REPLY/ALL TO EVERY TERMINAL"
+# 199.79 TYPE "$ GOTO DONE"
+|
+: $ GOTO DONE
+# 199.80 TYPE "$JOB_REQUEST:"
+|
+: $JOB_REQUEST:
+# 199.81 TYPE "$ REQUEST ""PROBE 185: A REQUEST TO THE CENTRAL OPERATOR"""
+|
+: $ REQUEST "PROBE 185: A REQUEST TO THE CENTRAL OPERATOR"
+# 199.82 TYPE "$ GOTO DONE"
+|
+: $ GOTO DONE
+# 199.83 TYPE "$JOB_STOP:"
+|
+: $JOB_STOP:
+# 199.84 TYPE "$ ME = F$GETJPI("""",""PID"")"
+|
+: $ ME = F$GETJPI("","PID")
+# 199.85 TYPE "$ CTX = """""
+|
+: $ CTX = ""
+# 199.86 TYPE "$STOP_NEXT:"
+|
+: $STOP_NEXT:
+# 199.87 TYPE "$ PID = F$PID(CTX)"
+|
+: $ PID = F$PID(CTX)
+# 199.88 TYPE "$ IF PID .EQS. """" THEN GOTO DONE"
+|
+: $ IF PID .EQS. "" THEN GOTO DONE
+# 199.89 TYPE "$ IF PID .EQS. ME THEN GOTO STOP_NEXT"
+|
+: $ IF PID .EQS. ME THEN GOTO STOP_NEXT
+# 199.90 TYPE "$ T = F$GETJPI(PID,""TERMINAL"")"
+|
+: $ T = F$GETJPI(PID,"TERMINAL")
+# 199.91 TYPE "$ IF T .NES. ""OPA0:"" .AND. T .NES. ""_OPA0:"" THEN GOTO STOP_NEXT"
+|
+: $ IF T .NES. "OPA0:" .AND. T .NES. "_OPA0:" THEN GOTO STOP_NEXT
+# 199.92 TYPE "$ IF F$GETJPI(PID,""OWNER"") .NES. """" THEN GOTO STOP_NEXT"
+|
+: $ IF F$GETJPI(PID,"OWNER") .NES. "" THEN GOTO STOP_NEXT
+# 199.93 TYPE "$ WRITE SYS$OUTPUT ""Stopping "", PID, "" "", F$GETJPI(PID,""PRCNAM""), "" at "", T"
+|
+: $ WRITE SYS$OUTPUT "Stopping ", PID, " ", F$GETJPI(PID,"PRCNAM"), " at ", T
+# 199.94 TYPE "$ STOP/IDENTIFICATION='PID'"
+|
+: $ STOP/IDENTIFICATION='PID'
+# 199.95 TYPE "$ GOTO STOP_NEXT"
+|
+: $ GOTO STOP_NEXT
+# 199.96 TYPE "$JOB_GUARD:"
+|
+: $JOB_GUARD:
+# 199.97 TYPE "$ LEFT = F$INTEGER(P2)"
+|
+: $ LEFT = F$INTEGER(P2)
+# 199.98 TYPE "$GUARD_LOOP:"
+|
+: $GUARD_LOOP:
+# 199.99 TYPE "$ IF F$SEARCH(""SYS$SYSDEVICE:[O185]OPA185.STOP"") .NES. """" THEN GOTO GUARD_OFF"
+|
+: $ IF F$SEARCH("SYS$SYSDEVICE:[O185]OPA185.STOP") .NES. "" THEN GOTO GUARD_OFF
+# 199.100 TYPE "$ IF LEFT .LE. 0 THEN GOTO DO_CLEAR"
+|
+: $ IF LEFT .LE. 0 THEN GOTO DO_CLEAR
+# 199.101 TYPE "$ WAIT 00:00:10"
+|
+: $ WAIT 00:00:10
+# 199.102 TYPE "$ LEFT = LEFT - 10"
+|
+: $ LEFT = LEFT - 10
+# 199.103 TYPE "$ GOTO GUARD_LOOP"
+|
+: $ GOTO GUARD_LOOP
+# 199.104 TYPE "$GUARD_OFF:"
+|
+: $GUARD_OFF:
+# 199.105 TYPE "$ DELETE SYS$SYSDEVICE:[O185]OPA185.STOP;*"
+|
+: $ DELETE SYS$SYSDEVICE:[O185]OPA185.STOP;*
+# 199.106 TYPE "$ WRITE SYS$OUTPUT ""Called off, nothing cleared"""
+|
+: $ WRITE SYS$OUTPUT "Called off, nothing cleared"
+# 199.107 TYPE "$ GOTO DONE"
+|
+: $ GOTO DONE
+# 199.108 TYPE "$DONE:"
+|
+: $DONE:
+# 199.109 TYPE "$ SET DEFAULT 'HOME'"
+|
+: $ SET DEFAULT 'HOME'
+# 199.110 TYPE "$ EXIT"
+|
+| $ EXIT
+# 200 SYNC QUIET 2
+# 201 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 202 SYNC "<NUL>$ " TIMEOUT 120
+# 203 DCL "SET FILE/PROTECTION=(W:RE) OPA185.COM"
+# 203.1 TYPE "SET FILE/PROTECTION=(W:RE) OPA185.COM"
+| SET FILE/PROTECTION=(W:RE) OPA185.COM
+: <CR><NUL>$<SP>
+# 203.2 SYNC "<NUL>$ " TIMEOUT 60
+# 204 OPA SAVE
+# 204.1 DCL "@SYS$SYSDEVICE:[O185]OPA185 SAVE"
+# 204.1.1 TYPE "@SYS$SYSDEVICE:[O185]OPA185 SAVE"
+| @SYS$SYSDEVICE:[O185]OPA185 SAVE
+: <CR><NUL>$<SP>
+# 204.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 205 DCL "SET DEFAULT SYS$LOGIN"
+# 205.1 TYPE "SET DEFAULT SYS$LOGIN"
+| SET DEFAULT SYS$LOGIN
+: <CR><NUL>$<SP>
+# 205.2 SYNC "<NUL>$ " TIMEOUT 60
+# 206 LOGOUT
+# 206.1 LOGOUT_DIALOG
+# 206.1.5 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  SYSTEM       logged out at
+# 206.1.6 WAIT "logged out at" TIMEOUT 60
+:  15-DEC-2026 13:24:39.97<CR>
+# 207 SYNC QUIET 3
+# 208 END CASE S00 passed
+# 213 CASE L01 "LOGOUT at OPA0:, and the next Return"
+# 214 H_LOGIN
+# 214.1 LOGIN_AS H185 H185T9WQ4P
+# 214.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 214.1.2 WAIT "Username: "
+# 214.1.3 TYPE "H185"
+| H185
+: <CR>Password:<SP>
+# 214.1.4 WAIT "Password: "
+# 214.1.5 TYPE "H185T9WQ4P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+:         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 214.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 215 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H185         logged out at
+# 216 WAIT "logged out at"
+:  1
+# 217 LISTEN 3
+# 217.2 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+# 217.2 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: 5
+# 217.2 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+: -DE
+# 218 SEND "<CR>"
+: C-2026 13:24:44.19<CR><BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 219 WAIT "Username: "
+# 220 SYNC QUIET 2
+# 221 KEY CTRL/Z
+| *EXIT*
+| <CR>Error reading command input
+: End of file detected<CR>
+# 222 SYNC QUIET 3
+# 223 END CASE L01 passed
+# 227 CASE L02 "type-ahead after LOGOUT"
+# 228 H_LOGIN
+# 228.1 LOGIN_AS H185 H185T9WQ4P
+# 228.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 228.1.2 WAIT "Username: "
+# 228.1.3 TYPE "H185"
+| H185
+: <CR>Password:<SP>
+# 228.1.4 WAIT "Password: "
+# 228.1.5 TYPE "H185T9WQ4P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 15-DEC-2026 13:24<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 228.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 229 TYPE "LOGOUT"
+: LOGOUT
+# 230 SEND "<CR>H185<CR>"
+|
+: <CR>  H185         logged out at 15-DEC-2026 13:24:50.43<CR><BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+| <CR>Username: H185
+: <CR>Password:<SP>
+# 231 WAIT FIRST TIMEOUT 20
+# 232 WHEN "Password: "
+# 233 NOTE "the type-ahead was kept"
+# 234 TYPE "H185T9WQ4P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 15-DEC-2026 13:24<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 235 WAIT "<NUL>$ "
+# 236 BYE
+# 236.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H185         logged out at
+# 236.2 WAIT "logged out at"
+:  15-DEC-2026 13:24:51.69<CR>
+# 236.3 SYNC QUIET 3
+# 240 TO_IDLE
+# 240.1 SYNC QUIET 3
+# 240.2 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 240.3 WAIT FIRST TIMEOUT 20
+# 240.4 WHEN "Username: "
+# 240.5 KEY CTRL/Z
+| *EXIT*
+| <CR>Error reading command input
+: End of file detected<CR>
+# 240.6 SYNC QUIET 3
+# 241 END CASE L02 passed
+# 244 CASE L03 "LOGOUT/FULL at OPA0:"
+# 245 H_LOGIN
+# 245.1 LOGIN_AS H185 H185T9WQ4P
+# 245.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 245.1.2 WAIT "Username: "
+# 245.1.3 TYPE "H185"
+| H185
+: <CR>Password:<SP>
+# 245.1.4 WAIT "Password: "
+# 245.1.5 TYPE "H185T9WQ4P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 15-DEC-2026 13:24<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 245.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 246 TYPE "LOGOUT/FULL"
+| LOGOUT/FULL
+: <CR>  H185         logged out at
+# 247 WAIT "logged out at"
+|  15-DEC-2026 13:24:59.18
+|
+|   Accounting information:
+|   Buffered I/O count:              53         Peak working set size:     483
+|   Direct I/O count:                 4         Peak page file size:      3456
+|   Page faults:                    643         Mounted volumes:             0
+|   Charged CPU time:        17-NOV-1858 00:00:00.00   Elapsed time:     0 00:00:0
+: 1.47<CR>
+# 248 SYNC QUIET 3
+# 249 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 250 WAIT "Username: "
+# 251 KEY CTRL/Z
+| *EXIT*
+| <CR>Error reading command input
+: End of file detected<CR>
+# 252 SYNC QUIET 3
+# 253 END CASE L03 passed
+# 256 CASE N01 "an account with no password at OPA0:"
+# 257 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 258 WAIT "Username: "
+# 259 TYPE "O185N"
+| O185N
+| <CR>%LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+:         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 260 WAIT FIRST TIMEOUT 30
+# 271 WHEN "<NUL>$ "
+# 272 NOTE "no Password: asked"
+# 273 DCL "WRITE SYS$OUTPUT F$GETJPI("""",""USERNAME""), F$GETJPI("""",""TERMINAL"")"
+# 273.1 TYPE "WRITE SYS$OUTPUT F$GETJPI("""",""USERNAME""), F$GETJPI("""",""TERMINAL"")"
+| WRITE SYS$OUTPUT F$GETJPI("","USERNAME"), F$GETJPI("","TERMINAL")
+| <CR>O185N       OPA0:
+: <CR><NUL>$<SP>
+# 273.2 SYNC "<NUL>$ " TIMEOUT 60
+# 274 BYE
+# 274.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  O185N        logged out at
+# 274.2 WAIT "logged out at"
+:  15-DEC-2026 13:25:09.25<CR>
+# 274.3 SYNC QUIET 3
+# 276 TO_IDLE
+# 276.1 SYNC QUIET 3
+# 276.2 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 276.3 WAIT FIRST TIMEOUT 20
+# 276.4 WHEN "Username: "
+# 276.5 KEY CTRL/Z
+| *EXIT*
+| <CR>Error reading command input
+: End of file detected<CR>
+# 276.6 SYNC QUIET 3
+# 277 END CASE N01 passed
+# 281 CASE B01 "REPLY/ALL at an idle OPA0:"
+# 282 H_LOGIN
+# 282.1 LOGIN_AS H185 H185T9WQ4P
+# 282.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 282.1.2 WAIT "Username: "
+# 282.1.3 TYPE "H185"
+| H185
+: <CR>Password:<SP>
+# 282.1.4 WAIT "Password: "
+# 282.1.5 TYPE "H185T9WQ4P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 15-DEC-2026 13:24<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 282.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 283 OPA LATER 30 REPLY
+# 283.1 DCL "@SYS$SYSDEVICE:[O185]OPA185 LATER 30 REPLY"
+# 283.1.1 TYPE "@SYS$SYSDEVICE:[O185]OPA185 LATER 30 REPLY"
+| @SYS$SYSDEVICE:[O185]OPA185 LATER 30 REPLY
+| <CR>Job OPA185_REPLY (queue SYS$BATCH, entry 1) started on SYS$BATCH
+: <CR><NUL>$<SP>
+# 283.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 284 BYE
+# 284.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H185         logged out at
+# 284.2 WAIT "logged out at"
+:  15-DEC-2026 13:25:18.62<CR>
+# 284.3 SYNC QUIET 3
+: <LF>
+|
+| <BEL>Reply received on SIMVAX from user H185 at SIMVAX Batch   13:25:48
+: PROBE 185
+# 285 WAIT FIRST TIMEOUT 120
+: : R
+# 286 WHEN "PROBE 185"
+| EPLY/ALL TO EVERY TERMINAL
+: <CR>
+# 290 SYNC QUIET 5
+# 291 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 292 WAIT "Username: "
+# 293 KEY CTRL/Z
+| *EXIT*
+| <CR>Error reading command input
+: End of file detected<CR>
+# 294 SYNC QUIET 3
+# 295 H_LOGIN
+# 295.1 LOGIN_AS H185 H185T9WQ4P
+# 295.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 295.1.2 WAIT "Username: "
+# 295.1.3 TYPE "H185"
+| H185
+: <CR>Password:<SP>
+# 295.1.4 WAIT "Password: "
+# 295.1.5 TYPE "H185T9WQ4P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 15-DEC-2026 13:25
+:     Last non-interactive login on Tuesday, 15-DEC-2026 13:25<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 295.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 296 DCL "TYPE SYS$SYSDEVICE:[O185]OPA185_REPLY.LOG"
+# 296.1 TYPE "TYPE SYS$SYSDEVICE:[O185]OPA185_REPLY.LOG"
+| TYPE SYS$SYSDEVICE:[O185]OPA185_REPLY.LOG
+| <CR>  15-DEC-2026 13:25:18
+|   15-DEC-2026 13:25:48
+|   H185         job terminated at 15-DEC-2026 13:25:48.32
+|
+|   Accounting information:
+|   Buffered I/O count:              29         Peak working set size:     405
+|   Direct I/O count:                 7         Peak page file size:      3112
+|   Page faults:                    526         Mounted volumes:             0
+|   Charged CPU time:        17-NOV-1858 00:00:00.00   Elapsed time:     0 00:00:3
+| 0.03
+: <CR><NUL>$<SP>
+# 296.2 SYNC "<NUL>$ " TIMEOUT 60
+# 297 BYE
+# 297.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H185         logged out at
+# 297.2 WAIT "logged out at"
+:  15-DEC-2026 13:25:59.65<CR>
+# 297.3 SYNC QUIET 3
+# 298 END CASE B01 passed
+# 304 CASE B02 "REPLY/ALL during Username:"
+# 305 H_LOGIN
+# 305.1 LOGIN_AS H185 H185T9WQ4P
+# 305.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 305.1.2 WAIT "Username: "
+# 305.1.3 TYPE "H185"
+| H185
+: <CR>Password:<SP>
+# 305.1.4 WAIT "Password: "
+# 305.1.5 TYPE "H185T9WQ4P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 15-DEC-2026 13:25
+:     Last non-interactive login on Tuesday, 15-DEC-2026 13:25<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 305.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 306 OPA LATER 45 REPLY
+# 306.1 DCL "@SYS$SYSDEVICE:[O185]OPA185 LATER 45 REPLY"
+# 306.1.1 TYPE "@SYS$SYSDEVICE:[O185]OPA185 LATER 45 REPLY"
+| @SYS$SYSDEVICE:[O185]OPA185 LATER 45 REPLY
+| <CR>Job OPA185_REPLY (queue SYS$BATCH, entry 2) started on SYS$BATCH
+: <CR><NUL>$<SP>
+# 306.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 307 BYE
+# 307.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H185         logged out at
+# 307.2 WAIT "logged out at"
+:  15-DEC-2026 13:26:06.01<CR>
+# 307.3 SYNC QUIET 3
+# 308 SLEEP 33
+# 309 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 310 WAIT "Username: "
+# 311 SEND "H18"
+| H18
+|
+| <BEL>Reply received on SIMVAX from user H185 at SIMVAX Batch   13:26:50
+: PROBE 185
+# 312 WAIT FIRST TIMEOUT 40
+: : R
+# 313 WHEN "PROBE 185"
+| EPLY/ALL TO EVERY TERMINAL
+|
+: <CR>Username: H18
+# 314 SYNC QUIET 3
+# 315 SEND "5<CR>"
+| 5
+: <CR>Password:<SP>
+# 316 WAIT FIRST TIMEOUT 20
+# 317 WHEN "Password: "
+# 318 TYPE "H185T9WQ4P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 15-DEC-2026 13:26
+:     Last non-interactive login on Tuesday, 15-DEC-2026 13:26<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 319 WAIT "<NUL>$ "
+# 320 DCL "TYPE SYS$SYSDEVICE:[O185]OPA185_REPLY.LOG"
+# 320.1 TYPE "TYPE SYS$SYSDEVICE:[O185]OPA185_REPLY.LOG"
+| TYPE SYS$SYSDEVICE:[O185]OPA185_REPLY.LOG
+| <CR>  15-DEC-2026 13:26:05
+|   15-DEC-2026 13:26:50
+|   H185         job terminated at 15-DEC-2026 13:26:50.71
+|
+|   Accounting information:
+|   Buffered I/O count:              29         Peak working set size:     407
+|   Direct I/O count:                 7         Peak page file size:      3112
+|   Page faults:                    529         Mounted volumes:             0
+|   Charged CPU time:        17-NOV-1858 00:00:00.00   Elapsed time:     0 00:00:4
+| 5.03
+: <CR><NUL>$<SP>
+# 320.2 SYNC "<NUL>$ " TIMEOUT 60
+# 321 BYE
+# 321.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H185         logged out at
+# 321.2 WAIT "logged out at"
+:  15-DEC-2026 13:26:56.85<CR>
+# 321.3 SYNC QUIET 3
+# 331 TO_IDLE
+# 331.1 SYNC QUIET 3
+# 331.2 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 331.3 WAIT FIRST TIMEOUT 20
+# 331.4 WHEN "Username: "
+# 331.5 KEY CTRL/Z
+| *EXIT*
+| <CR>Error reading command input
+: End of file detected<CR>
+# 331.6 SYNC QUIET 3
+# 332 END CASE B02 passed
+# 336 CASE B03 "REPLY/ALL during Password:"
+# 337 H_LOGIN
+# 337.1 LOGIN_AS H185 H185T9WQ4P
+# 337.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 337.1.2 WAIT "Username: "
+# 337.1.3 TYPE "H185"
+| H185
+: <CR>Password:<SP>
+# 337.1.4 WAIT "Password: "
+# 337.1.5 TYPE "H185T9WQ4P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 15-DEC-2026 13:26
+:     Last non-interactive login on Tuesday, 15-DEC-2026 13:26<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 337.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 338 OPA LATER 45 REPLY
+# 338.1 DCL "@SYS$SYSDEVICE:[O185]OPA185 LATER 45 REPLY"
+# 338.1.1 TYPE "@SYS$SYSDEVICE:[O185]OPA185 LATER 45 REPLY"
+| @SYS$SYSDEVICE:[O185]OPA185 LATER 45 REPLY
+| <CR>Job OPA185_REPLY (queue SYS$BATCH, entry 3) started on SYS$BATCH
+: <CR><NUL>$<SP>
+# 338.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 339 BYE
+# 339.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H185         logged out at
+# 339.2 WAIT "logged out at"
+:  15-DEC-2026 13:27:06.23<CR>
+# 339.3 SYNC QUIET 3
+# 340 SLEEP 33
+# 341 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 342 WAIT "Username: "
+# 343 TYPE "H185"
+| H185
+: <CR>Password:<SP>
+# 344 WAIT "Password: "
+# 345 SEND "H185T"
+|
+|
+| <BEL>Reply received on SIMVAX from user H185 at SIMVAX Batch   13:27:50
+: PROBE 185
+# 346 WAIT FIRST TIMEOUT 40
+: :<SP>
+# 347 WHEN "PROBE 185"
+| REPLY/ALL TO EVERY TERMINAL
+: <CR>
+# 348 SYNC QUIET 3
+# 349 SEND "9WQ4P<CR>"
+: <LF>
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 15-DEC-2026 13:27
+:     Last non-interactive login on Tuesday, 15-DEC-2026 13:27<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 350 WAIT FIRST TIMEOUT 60
+# 351 WHEN "<NUL>$ "
+# 352 NOTE "the password's letters before the message were kept"
+# 353 BYE
+# 353.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H185         logged out at
+# 353.2 WAIT "logged out at"
+:  15-DEC-2026 13:27:54.68<CR>
+# 353.3 SYNC QUIET 3
+# 364 TO_IDLE
+# 364.1 SYNC QUIET 3
+# 364.2 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 364.3 WAIT FIRST TIMEOUT 20
+# 364.4 WHEN "Username: "
+# 364.5 KEY CTRL/Z
+| *EXIT*
+| <CR>Error reading command input
+: End of file detected<CR>
+# 364.6 SYNC QUIET 3
+# 365 END CASE B03 passed
+# 370 CASE B04 "an OPCOM request at an idle OPA0:"
+# 371 H_LOGIN
+# 371.1 LOGIN_AS H185 H185T9WQ4P
+# 371.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 371.1.2 WAIT "Username: "
+# 371.1.3 TYPE "H185"
+| H185
+: <CR>Password:<SP>
+# 371.1.4 WAIT "Password: "
+# 371.1.5 TYPE "H185T9WQ4P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 15-DEC-2026 13:27
+:     Last non-interactive login on Tuesday, 15-DEC-2026 13:27<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 371.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 372 DCL "REPLY/ENABLE=CENTRAL"
+# 372.1 TYPE "REPLY/ENABLE=CENTRAL"
+| REPLY/ENABLE=CENTRAL
+| <CR><BEL>%%%%%%%%%%%  OPCOM  15-DEC-2026 13:28:02.62  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username H185<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  15-DEC-2026 13:28:02.62  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+: CENTRAL<LF>
+|
+: <CR><NUL>$<SP>
+# 372.2 SYNC "<NUL>$ " TIMEOUT 60
+# 373 OPA LATER 30 REQUEST
+# 373.1 DCL "@SYS$SYSDEVICE:[O185]OPA185 LATER 30 REQUEST"
+# 373.1.1 TYPE "@SYS$SYSDEVICE:[O185]OPA185 LATER 30 REQUEST"
+| @SYS$SYSDEVICE:[O185]OPA185 LATER 30 REQUEST
+| <CR>Job OPA185_REQUEST (queue SYS$BATCH, entry 4) started on SYS$BATCH
+: <CR><NUL>$<SP>
+# 373.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 374 BYE
+# 374.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H185         logged out at
+# 374.2 WAIT "logged out at"
+:  15-DEC-2026 13:28:05.17<CR>
+# 374.3 SYNC QUIET 3
+: <LF>
+| <BEL>%%%%%%%%%%%  OPCOM  15-DEC-2026 13:28:34.87  %%%%%%%%%%%
+| Message from user H185 on SIMVAX
+: BATCH_4, PROBE 185
+# 375 WAIT FIRST TIMEOUT 120
+: : A<SP>
+# 376 WHEN "PROBE 185"
+: REQUEST TO THE CENTRAL OPERATOR<LF>
+: <CR>
+# 380 SYNC QUIET 5
+# 381 H_LOGIN
+# 381.1 LOGIN_AS H185 H185T9WQ4P
+# 381.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 381.1.2 WAIT "Username: "
+# 381.1.3 TYPE "H185"
+| H185
+: <CR>Password:<SP>
+# 381.1.4 WAIT "Password: "
+# 381.1.5 TYPE "H185T9WQ4P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 15-DEC-2026 13:28
+:     Last non-interactive login on Tuesday, 15-DEC-2026 13:28<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 381.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 382 DCL "REPLY/DISABLE"
+# 382.1 TYPE "REPLY/DISABLE"
+| REPLY/DISABLE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  15-DEC-2026 13:28:41.43  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been disabled, username H185<LF>
+|
+: <CR><NUL>$<SP>
+# 382.2 SYNC "<NUL>$ " TIMEOUT 60
+# 383 DCL "TYPE SYS$SYSDEVICE:[O185]OPA185_REQUEST.LOG"
+# 383.1 TYPE "TYPE SYS$SYSDEVICE:[O185]OPA185_REQUEST.LOG"
+| TYPE SYS$SYSDEVICE:[O185]OPA185_REQUEST.LOG
+| <CR>  15-DEC-2026 13:28:04
+|   15-DEC-2026 13:28:34
+|   H185         job terminated at 15-DEC-2026 13:28:34.87
+|
+|   Accounting information:
+|   Buffered I/O count:              29         Peak working set size:     405
+|   Direct I/O count:                 9         Peak page file size:      3112
+|   Page faults:                    512         Mounted volumes:             0
+|   Charged CPU time:        17-NOV-1858 00:00:00.00   Elapsed time:     0 00:00:3
+| 0.03
+: <CR><NUL>$<SP>
+# 383.2 SYNC "<NUL>$ " TIMEOUT 60
+# 384 BYE
+# 384.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H185         logged out at
+# 384.2 WAIT "logged out at"
+:  15-DEC-2026 13:28:43.93<CR>
+# 384.3 SYNC QUIET 3
+# 385 END CASE B04 passed
+# 389 CASE I01 "SET LOGINS/INTERACTIVE=0, then O185 at OPA0:"
+# 390 H_LOGIN
+# 390.1 LOGIN_AS H185 H185T9WQ4P
+# 390.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 390.1.2 WAIT "Username: "
+# 390.1.3 TYPE "H185"
+| H185
+: <CR>Password:<SP>
+# 390.1.4 WAIT "Password: "
+# 390.1.5 TYPE "H185T9WQ4P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 15-DEC-2026 13:28
+:     Last non-interactive login on Tuesday, 15-DEC-2026 13:28<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 390.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 391 DCL "SET LOGINS/INTERACTIVE=0"
+# 391.1 TYPE "SET LOGINS/INTERACTIVE=0"
+| SET LOGINS/INTERACTIVE=0
+| <CR>%SET-I-INTSET, login interactive limit = 0, current interactive value = 1
+: <CR><NUL>$<SP>
+# 391.2 SYNC "<NUL>$ " TIMEOUT 60
+# 392 BYE
+# 392.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H185         logged out at
+# 392.2 WAIT "logged out at"
+:  15-DEC-2026 13:28:49.38<CR>
+# 392.3 SYNC QUIET 3
+# 393 TRY_AS O185 O185K3VX7M
+# 393.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 393.2 WAIT "Username: "
+# 393.3 TYPE "O185"
+| O185
+: <CR>Password:<SP>
+# 393.4 WAIT "Password: "
+# 393.5 TYPE "O185K3VX7M"
+|
+: Logins are currently disabled; try again later<CR>
+# 393.6 WAIT FIRST TIMEOUT 60
+# not met at line 393.6: "<NUL>$ " or "authorization failure" not seen within 60 seconds, so WHEN TIMEOUT runs
+# 393.13 WHEN TIMEOUT
+# 393.14 NOTE "O185: neither a session nor a failure in 60 seconds"
+# 394 TO_IDLE
+# 394.1 SYNC QUIET 3
+# 394.2 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 394.3 WAIT FIRST TIMEOUT 20
+# 394.4 WHEN "Username: "
+# 394.5 KEY CTRL/Z
+| *EXIT*
+| <CR>Error reading command input
+: End of file detected<CR>
+# 394.6 SYNC QUIET 3
+# 395 H_LOGIN
+# 395.1 LOGIN_AS H185 H185T9WQ4P
+# 395.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 395.1.2 WAIT "Username: "
+# 395.1.3 TYPE "H185"
+| H185
+: <CR>Password:<SP>
+# 395.1.4 WAIT "Password: "
+# 395.1.5 TYPE "H185T9WQ4P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 15-DEC-2026 13:28
+:     Last non-interactive login on Tuesday, 15-DEC-2026 13:28<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 395.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 396 OPA LOGINS
+# 396.1 DCL "@SYS$SYSDEVICE:[O185]OPA185 LOGINS"
+# 396.1.1 TYPE "@SYS$SYSDEVICE:[O185]OPA185 LOGINS"
+| @SYS$SYSDEVICE:[O185]OPA185 LOGINS
+| <CR>%SET-I-INTSET, login interactive limit = 64, current interactive value = 1
+: <CR><NUL>$<SP>
+# 396.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 397 DCL "SET LOGINS"
+# 397.1 TYPE "SET LOGINS"
+| SET LOGINS
+| <CR>%SET-I-INTSET, login interactive limit = 64, current interactive value = 1
+: <CR><NUL>$<SP>
+# 397.2 SYNC "<NUL>$ " TIMEOUT 60
+# 398 BYE
+# 398.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H185         logged out at
+# 398.2 WAIT "logged out at"
+:  15-DEC-2026 13:29:59.58<CR>
+# 398.3 SYNC QUIET 3
+# 399 END CASE I01 passed
+# 403 CASE K01 "STOP of the console's process"
+# 404 H_LOGIN
+# 404.1 LOGIN_AS H185 H185T9WQ4P
+# 404.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 404.1.2 WAIT "Username: "
+# 404.1.3 TYPE "H185"
+| H185
+: <CR>Password:<SP>
+# 404.1.4 WAIT "Password: "
+# 404.1.5 TYPE "H185T9WQ4P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 15-DEC-2026 13:29
+:     Last non-interactive login on Tuesday, 15-DEC-2026 13:28<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 404.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 405 OPA LATER 40 STOP
+# 405.1 DCL "@SYS$SYSDEVICE:[O185]OPA185 LATER 40 STOP"
+# 405.1.1 TYPE "@SYS$SYSDEVICE:[O185]OPA185 LATER 40 STOP"
+| @SYS$SYSDEVICE:[O185]OPA185 LATER 40 STOP
+| <CR>Job OPA185_STOP (queue SYS$BATCH, entry 5) started on SYS$BATCH
+: <CR><NUL>$<SP>
+# 405.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 406 BYE
+# 406.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H185         logged out at
+# 406.2 WAIT "logged out at"
+:  15-DEC-2026 13:30:05.88<CR>
+# 406.3 SYNC QUIET 3
+# 407 O_LOGIN
+# 407.1 LOGIN_AS O185 O185K3VX7M
+# 407.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 407.1.2 WAIT "Username: "
+# 407.1.3 TYPE "O185"
+| O185
+: <CR>Password:<SP>
+# 407.1.4 WAIT "Password: "
+# 407.1.5 TYPE "O185K3VX7M"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+:         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 407.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 408 LISTEN 9
+# 408.2 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+# not met at line 408.2: a match of "[\s\S]" not seen within 10 seconds, so its ELSE runs
+# 408.2 NOTE "10 seconds, nothing"
+# 408.2 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+# not met at line 408.2: a match of "[\s\S]" not seen within 10 seconds, so its ELSE runs
+# 408.2 NOTE "10 seconds, nothing"
+# 408.2 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+# not met at line 408.2: a match of "[\s\S]" not seen within 10 seconds, so its ELSE runs
+# 408.2 NOTE "10 seconds, nothing"
+# 408.2 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+# not met at line 408.2: a match of "[\s\S]" not seen within 10 seconds, so its ELSE runs
+# 408.2 NOTE "10 seconds, nothing"
+# 408.2 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+# not met at line 408.2: a match of "[\s\S]" not seen within 10 seconds, so its ELSE runs
+# 408.2 NOTE "10 seconds, nothing"
+# 408.2 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+# not met at line 408.2: a match of "[\s\S]" not seen within 10 seconds, so its ELSE runs
+# 408.2 NOTE "10 seconds, nothing"
+# 408.2 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+# not met at line 408.2: a match of "[\s\S]" not seen within 10 seconds, so its ELSE runs
+# 408.2 NOTE "10 seconds, nothing"
+# 408.2 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+# not met at line 408.2: a match of "[\s\S]" not seen within 10 seconds, so its ELSE runs
+# 408.2 NOTE "10 seconds, nothing"
+# 408.2 WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+# not met at line 408.2: a match of "[\s\S]" not seen within 10 seconds, so its ELSE runs
+# 408.2 NOTE "10 seconds, nothing"
+# 409 SEND "<CR>"
+| <BEL>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 410 WAIT FIRST TIMEOUT 20
+# 411 WHEN "Username: "
+# 412 NOTE "Return started a dialog"
+# 413 SYNC QUIET 2
+# 414 KEY CTRL/Z
+| *EXIT*
+| <CR>Error reading command input
+: End of file detected<CR>
+# 415 SYNC QUIET 3
+# 422 TO_IDLE
+# 422.1 SYNC QUIET 3
+# 422.2 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 422.3 WAIT FIRST TIMEOUT 20
+# 422.4 WHEN "Username: "
+# 422.5 KEY CTRL/Z
+| *EXIT*
+| <CR>Error reading command input
+: End of file detected<CR>
+# 422.6 SYNC QUIET 3
+# 423 H_LOGIN
+# 423.1 LOGIN_AS H185 H185T9WQ4P
+# 423.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 423.1.2 WAIT "Username: "
+# 423.1.3 TYPE "H185"
+| H185
+: <CR>Password:<SP>
+# 423.1.4 WAIT "Password: "
+# 423.1.5 TYPE "H185T9WQ4P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 15-DEC-2026 13:30
+:     Last non-interactive login on Tuesday, 15-DEC-2026 13:30<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 423.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 424 DCL "TYPE SYS$SYSDEVICE:[O185]OPA185_STOP.LOG"
+# 424.1 TYPE "TYPE SYS$SYSDEVICE:[O185]OPA185_STOP.LOG"
+| TYPE SYS$SYSDEVICE:[O185]OPA185_STOP.LOG
+| <CR>  15-DEC-2026 13:30:05
+|   15-DEC-2026 13:30:45
+| Stopping 0000012E O185 at OPA0:
+|   H185         job terminated at 15-DEC-2026 13:30:45.60
+|
+|   Accounting information:
+|   Buffered I/O count:              26         Peak working set size:     406
+|   Direct I/O count:                 7         Peak page file size:      3112
+|   Page faults:                    503         Mounted volumes:             0
+|   Charged CPU time:        17-NOV-1858 00:00:00.00   Elapsed time:     0 00:00:4
+| 0.04
+: <CR><NUL>$<SP>
+# 424.2 SYNC "<NUL>$ " TIMEOUT 60
+# 425 BYE
+# 425.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H185         logged out at
+# 425.2 WAIT "logged out at"
+:  15-DEC-2026 13:31:51.07<CR>
+# 425.3 SYNC QUIET 3
+# 426 END CASE K01 passed
+# 431 CASE E01 "O185 an intruder at OPA0:, then its right password"
+# 433 FAIL_AS O185
+# 433.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 433.2 WAIT "Username: "
+# 433.3 TYPE "O185"
+| O185
+: <CR>Password:<SP>
+# 433.4 WAIT "Password: "
+# 433.5 TYPE "WRONGPW185"
+|
+: User authorization failure
+# 433.6 WAIT "authorization failure"
+: <CR>
+# 433.7 SYNC QUIET 3
+# 433 FAIL_AS O185
+# 433.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 433.2 WAIT "Username: "
+# 433.3 TYPE "O185"
+| O185
+: <CR>Password:<SP>
+# 433.4 WAIT "Password: "
+# 433.5 TYPE "WRONGPW185"
+|
+: User authorization failure
+# 433.6 WAIT "authorization failure"
+: <CR>
+# 433.7 SYNC QUIET 3
+# 433 FAIL_AS O185
+# 433.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 433.2 WAIT "Username: "
+# 433.3 TYPE "O185"
+| O185
+: <CR>Password:<SP>
+# 433.4 WAIT "Password: "
+# 433.5 TYPE "WRONGPW185"
+|
+: User authorization failure
+# 433.6 WAIT "authorization failure"
+: <CR>
+# 433.7 SYNC QUIET 3
+# 433 FAIL_AS O185
+# 433.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 433.2 WAIT "Username: "
+# 433.3 TYPE "O185"
+| O185
+: <CR>Password:<SP>
+# 433.4 WAIT "Password: "
+# 433.5 TYPE "WRONGPW185"
+|
+: User authorization failure
+# 433.6 WAIT "authorization failure"
+: <CR>
+# 433.7 SYNC QUIET 3
+# 433 FAIL_AS O185
+# 433.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 433.2 WAIT "Username: "
+# 433.3 TYPE "O185"
+| O185
+: <CR>Password:<SP>
+# 433.4 WAIT "Password: "
+# 433.5 TYPE "WRONGPW185"
+|
+: User authorization failure
+# 433.6 WAIT "authorization failure"
+: <CR>
+# 433.7 SYNC QUIET 3
+# 433 FAIL_AS O185
+# 433.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 433.2 WAIT "Username: "
+# 433.3 TYPE "O185"
+| O185
+: <CR>Password:<SP>
+# 433.4 WAIT "Password: "
+# 433.5 TYPE "WRONGPW185"
+|
+: User authorization failure
+# 433.6 WAIT "authorization failure"
+: <CR>
+# 433.7 SYNC QUIET 3
+# 435 NOTE "six wrong passwords for O185 at OPA0:"
+# 436 TRY_AS O185 O185K3VX7M
+# 436.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 436.2 WAIT "Username: "
+# 436.3 TYPE "O185"
+| O185
+: <CR>Password:<SP>
+# 436.4 WAIT "Password: "
+# 436.5 TYPE "O185K3VX7M"
+|
+: User authorization failure
+# 436.6 WAIT FIRST TIMEOUT 60
+: <CR>
+# 436.10 WHEN "authorization failure"
+# 436.11 NOTE "O185 refused"
+# 436.12 SYNC QUIET 5
+# 437 H_LOGIN
+# 437.1 LOGIN_AS H185 H185T9WQ4P
+# 437.1.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 437.1.2 WAIT "Username: "
+# 437.1.3 TYPE "H185"
+| H185
+: <CR>Password:<SP>
+# 437.1.4 WAIT "Password: "
+# 437.1.5 TYPE "H185T9WQ4P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 15-DEC-2026 13:31
+:     Last non-interactive login on Tuesday, 15-DEC-2026 13:30<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 437.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 438 DCL "SHOW INTRUSION"
+# 438.1 TYPE "SHOW INTRUSION"
+| SHOW INTRUSION
+| <CR>Intrusion       Type       Count        Expiration         Source
+| --------------  ---------  -----  -----------------------  --------------------
+|    TERM_USER    INTRUDER      7   15-DEC-2026 13:37:36.62  _OPA0:O185
+: <CR><NUL>$<SP>
+# 438.2 SYNC "<NUL>$ " TIMEOUT 60
+# 439 OPA CLEAR
+# 439.1 DCL "@SYS$SYSDEVICE:[O185]OPA185 CLEAR"
+# 439.1.1 TYPE "@SYS$SYSDEVICE:[O185]OPA185 CLEAR"
+| @SYS$SYSDEVICE:[O185]OPA185 CLEAR
+| <CR>$ DELETE/INTRUSION_RECORD _OPA0:O185
+| $ DELETE/INTRUSION_RECORD _OPA0:
+| %SECSRV-E-CIADBEMPTY, no intruders or suspects currently exist
+| $ SET NOVERIFY
+| %UAF-I-MDFYMSG, user record(s) updated
+| %SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 439.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 440 BYE
+# 440.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H185         logged out at
+# 440.2 WAIT "logged out at"
+:  15-DEC-2026 13:32:25.82<CR>
+# 440.3 SYNC QUIET 3
+# 441 END CASE E01 passed
+# 444 CASE E02 "O185 with DISUSER at OPA0:"
+# 445 H_LOGIN
+# 445.1 LOGIN_AS H185 H185T9WQ4P
+# 445.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 445.1.2 WAIT "Username: "
+# 445.1.3 TYPE "H185"
+| H185
+: <CR>Password:<SP>
+# 445.1.4 WAIT "Password: "
+# 445.1.5 TYPE "H185T9WQ4P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 15-DEC-2026 13:32
+:     Last non-interactive login on Tuesday, 15-DEC-2026 13:30<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 445.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 446 OPA FLAGS O185 DISUSER
+# 446.1 DCL "@SYS$SYSDEVICE:[O185]OPA185 FLAGS O185 DISUSER"
+# 446.1.1 TYPE "@SYS$SYSDEVICE:[O185]OPA185 FLAGS O185 DISUSER"
+| @SYS$SYSDEVICE:[O185]OPA185 FLAGS O185 DISUSER
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 446.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 447 BYE
+# 447.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H185         logged out at
+# 447.2 WAIT "logged out at"
+:  15-DEC-2026 13:32:32.39<CR>
+# 447.3 SYNC QUIET 3
+# 448 TRY_AS O185 O185K3VX7M
+# 448.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 448.2 WAIT "Username: "
+# 448.3 TYPE "O185"
+| O185
+: <CR>Password:<SP>
+# 448.4 WAIT "Password: "
+# 448.5 TYPE "O185K3VX7M"
+|
+: User authorization failure
+# 448.6 WAIT FIRST TIMEOUT 60
+# 448.10 WHEN "authorization failure"
+# 448.11 NOTE "O185 refused"
+: <CR>
+# 448.12 SYNC QUIET 5
+# 449 H_LOGIN
+# 449.1 LOGIN_AS H185 H185T9WQ4P
+# 449.1.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 449.1.2 WAIT "Username: "
+# 449.1.3 TYPE "H185"
+| H185
+: <CR>Password:<SP>
+# 449.1.4 WAIT "Password: "
+# 449.1.5 TYPE "H185T9WQ4P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 15-DEC-2026 13:32
+:     Last non-interactive login on Tuesday, 15-DEC-2026 13:30<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 449.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 450 DCL "SHOW INTRUSION"
+# 450.1 TYPE "SHOW INTRUSION"
+| SHOW INTRUSION
+| <CR>Intrusion       Type       Count        Expiration         Source
+| --------------  ---------  -----  -----------------------  --------------------
+|    TERM_USER    SUSPECT       1   15-DEC-2026 13:37:36.13  _OPA0:O185
+: <CR><NUL>$<SP>
+# 450.2 SYNC "<NUL>$ " TIMEOUT 60
+# 451 OPA CLEAR
+# 451.1 DCL "@SYS$SYSDEVICE:[O185]OPA185 CLEAR"
+# 451.1.1 TYPE "@SYS$SYSDEVICE:[O185]OPA185 CLEAR"
+| @SYS$SYSDEVICE:[O185]OPA185 CLEAR
+| <CR>$ DELETE/INTRUSION_RECORD _OPA0:O185
+| $ DELETE/INTRUSION_RECORD _OPA0:
+| %SECSRV-E-CIADBEMPTY, no intruders or suspects currently exist
+| $ SET NOVERIFY
+| %UAF-I-MDFYMSG, user record(s) updated
+| %SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 451.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 452 BYE
+# 452.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H185         logged out at
+# 452.2 WAIT "logged out at"
+:  15-DEC-2026 13:32:44.77<CR>
+# 452.3 SYNC QUIET 3
+# 453 END CASE E02 passed
+# 459 CASE E03 "_OPA0: an intruder, then O185 and H185"
+# 460 H_LOGIN
+# 460.1 LOGIN_AS H185 H185T9WQ4P
+# 460.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 460.1.2 WAIT "Username: "
+# 460.1.3 TYPE "H185"
+| H185
+: <CR>Password:<SP>
+# 460.1.4 WAIT "Password: "
+# 460.1.5 TYPE "H185T9WQ4P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 15-DEC-2026 13:32
+:     Last non-interactive login on Tuesday, 15-DEC-2026 13:30<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 460.1.6 WAIT "<NUL>$ " TIMEOUT 60
+# 461 OPA LATER 300 GUARD
+# 461.1 DCL "@SYS$SYSDEVICE:[O185]OPA185 LATER 300 GUARD"
+# 461.1.1 TYPE "@SYS$SYSDEVICE:[O185]OPA185 LATER 300 GUARD"
+| @SYS$SYSDEVICE:[O185]OPA185 LATER 300 GUARD
+| <CR>Job OPA185_GUARD (queue SYS$BATCH, entry 6) started on SYS$BATCH
+: <CR><NUL>$<SP>
+# 461.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 462 BYE
+# 462.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H185         logged out at
+# 462.2 WAIT "logged out at"
+:  15-DEC-2026 13:32:51.18<CR>
+# 462.3 SYNC QUIET 3
+# 464 FAIL_AS NOBODY185
+# 464.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 464.2 WAIT "Username: "
+# 464.3 TYPE "NOBODY185"
+| NOBODY185
+: <CR>Password:<SP>
+# 464.4 WAIT "Password: "
+# 464.5 TYPE "WRONGPW185"
+|
+: User authorization failure
+# 464.6 WAIT "authorization failure"
+: <CR>
+# 464.7 SYNC QUIET 3
+# 464 FAIL_AS NOBODY185
+# 464.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 464.2 WAIT "Username: "
+# 464.3 TYPE "NOBODY185"
+| NOBODY185
+: <CR>Password:<SP>
+# 464.4 WAIT "Password: "
+# 464.5 TYPE "WRONGPW185"
+|
+: User authorization failure
+# 464.6 WAIT "authorization failure"
+: <CR>
+# 464.7 SYNC QUIET 3
+# 464 FAIL_AS NOBODY185
+# 464.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 464.2 WAIT "Username: "
+# 464.3 TYPE "NOBODY185"
+| NOBODY185
+: <CR>Password:<SP>
+# 464.4 WAIT "Password: "
+# 464.5 TYPE "WRONGPW185"
+|
+: User authorization failure
+# 464.6 WAIT "authorization failure"
+: <CR>
+# 464.7 SYNC QUIET 3
+# 464 FAIL_AS NOBODY185
+# 464.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 464.2 WAIT "Username: "
+# 464.3 TYPE "NOBODY185"
+| NOBODY185
+: <CR>Password:<SP>
+# 464.4 WAIT "Password: "
+# 464.5 TYPE "WRONGPW185"
+|
+: User authorization failure
+# 464.6 WAIT "authorization failure"
+: <CR>
+# 464.7 SYNC QUIET 3
+# 464 FAIL_AS NOBODY185
+# 464.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 464.2 WAIT "Username: "
+# 464.3 TYPE "NOBODY185"
+| NOBODY185
+: <CR>Password:<SP>
+# 464.4 WAIT "Password: "
+# 464.5 TYPE "WRONGPW185"
+|
+: User authorization failure
+# 464.6 WAIT "authorization failure"
+: <CR>
+# 464.7 SYNC QUIET 3
+# 464 FAIL_AS NOBODY185
+# 464.1 SEND "<CR>"
+: <LF>
+: <CR>Username:<SP>
+# 464.2 WAIT "Username: "
+# 464.3 TYPE "NOBODY185"
+| NOBODY185
+: <CR>Password:<SP>
+# 464.4 WAIT "Password: "
+# 464.5 TYPE "WRONGPW185"
+|
+: User authorization failure
+# 464.6 WAIT "authorization failure"
+: <CR>
+# 464.7 SYNC QUIET 3
+# 466 NOTE "six unknown usernames at OPA0:"
+# 467 TRY_AS O185 O185K3VX7M
+# 467.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 467.2 WAIT "Username: "
+# 467.3 TYPE "O185"
+| O185
+: <CR>Password:<SP>
+# 467.4 WAIT "Password: "
+# 467.5 TYPE "O185K3VX7M"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 15-DEC-2026 13:30
+: <BEL><BEL><BEL>        7 failures since last successful login<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 467.6 WAIT FIRST TIMEOUT 60
+# 467.7 WHEN "<NUL>$ "
+# 467.8 NOTE "O185 logged in"
+# 467.9 BYE
+# 467.9.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  O185         logged out at
+# 467.9.2 WAIT "logged out at"
+:  15-DEC-2026 13:33:19.28<CR>
+# 467.9.3 SYNC QUIET 3
+# 468 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 469 WAIT "Username: "
+# 470 TYPE "H185"
+| H185
+: <CR>Password:<SP>
+# 471 WAIT "Password: "
+# 472 TYPE "H185T9WQ4P"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 15-DEC-2026 13:32
+:     Last non-interactive login on Tuesday, 15-DEC-2026 13:32<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 473 WAIT FIRST TIMEOUT 60
+# 474 WHEN "<NUL>$ "
+# 475 NOTE "H185 logged in"
+# 476 DCL "SHOW INTRUSION"
+# 476.1 TYPE "SHOW INTRUSION"
+| SHOW INTRUSION
+| <CR>Intrusion       Type       Count        Expiration         Source
+| --------------  ---------  -----  -----------------------  --------------------
+|    TERMINAL     INTRUDER      6   15-DEC-2026 13:38:31.65  _OPA0:
+: <CR><NUL>$<SP>
+# 476.2 SYNC "<NUL>$ " TIMEOUT 60
+# 477 OPA CLEAR
+# 477.1 DCL "@SYS$SYSDEVICE:[O185]OPA185 CLEAR"
+# 477.1.1 TYPE "@SYS$SYSDEVICE:[O185]OPA185 CLEAR"
+| @SYS$SYSDEVICE:[O185]OPA185 CLEAR
+| <CR>$ DELETE/INTRUSION_RECORD _OPA0:O185
+| %SECSRV-E-NOSUCHINTRUDER, no intruder or suspect matches your specification
+| $ DELETE/INTRUSION_RECORD _OPA0:
+| $ SET NOVERIFY
+| %UAF-I-MDFYMSG, user record(s) updated
+| %SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 477.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 478 OPA CALLOFF
+# 478.1 DCL "@SYS$SYSDEVICE:[O185]OPA185 CALLOFF"
+# 478.1.1 TYPE "@SYS$SYSDEVICE:[O185]OPA185 CALLOFF"
+| @SYS$SYSDEVICE:[O185]OPA185 CALLOFF
+: <CR><NUL>$<SP>
+# 478.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 479 DCL "WAIT 00:00:20"
+# 479.1 TYPE "WAIT 00:00:20"
+| WAIT 00:00:20
+: <CR><NUL>$<SP>
+# 479.2 SYNC "<NUL>$ " TIMEOUT 60
+# 480 DCL "TYPE SYS$SYSDEVICE:[O185]OPA185_GUARD.LOG"
+# 480.1 TYPE "TYPE SYS$SYSDEVICE:[O185]OPA185_GUARD.LOG"
+| TYPE SYS$SYSDEVICE:[O185]OPA185_GUARD.LOG
+| <CR>  15-DEC-2026 13:32:50
+| Called off, nothing cleared
+|   H185         job terminated at 15-DEC-2026 13:33:30.88
+|
+|   Accounting information:
+|   Buffered I/O count:              39         Peak working set size:     394
+|   Direct I/O count:                11         Peak page file size:      3112
+|   Page faults:                    579         Mounted volumes:             0
+|   Charged CPU time:        17-NOV-1858 00:00:00.00   Elapsed time:     0 00:00:4
+| 0.03
+: <CR><NUL>$<SP>
+# 480.2 SYNC "<NUL>$ " TIMEOUT 60
+# 481 BYE
+# 481.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H185         logged out at
+# 481.2 WAIT "logged out at"
+:  15-DEC-2026 13:33:50.44<CR>
+# 481.3 SYNC QUIET 3
+# 490 END CASE E03 passed
+# 165 CLEANUP
+# 166 TO_IDLE
+# 166.1 SYNC QUIET 3
+# 166.2 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 166.3 WAIT FIRST TIMEOUT 20
+# 166.4 WHEN "Username: "
+# 166.5 KEY CTRL/Z
+| *EXIT*
+| <CR>Error reading command input
+: End of file detected<CR>
+# 166.6 SYNC QUIET 3
+# 167 LOGIN SYSTEM
+# 167.2 LOGIN_DIALOG SYSTEM
+# 167.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 167.2.2 WAIT "Username: " TIMEOUT 60
+# 167.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# 167.2.4 WAIT "Password: " TIMEOUT 30
+# 167.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 15-DEC-2026 13:20
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# 167.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# 167.2.7 WHEN "<NUL>"
+# 168 DCL "SHOW INTRUSION"
+# 168.1 TYPE "SHOW INTRUSION"
+| SHOW INTRUSION
+| <CR>%SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 168.2 SYNC "<NUL>$ " TIMEOUT 60
+# 169 OPA CLEAR
+# 169.1 DCL "@SYS$SYSDEVICE:[O185]OPA185 CLEAR"
+# 169.1.1 TYPE "@SYS$SYSDEVICE:[O185]OPA185 CLEAR"
+| @SYS$SYSDEVICE:[O185]OPA185 CLEAR
+| <CR>$ DELETE/INTRUSION_RECORD _OPA0:O185
+| %SECSRV-E-CIADBEMPTY, no intruders or suspects currently exist
+| $ DELETE/INTRUSION_RECORD _OPA0:
+| %SECSRV-E-CIADBEMPTY, no intruders or suspects currently exist
+| $ SET NOVERIFY
+| %UAF-I-MDFYMSG, user record(s) updated
+| %SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 169.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170 UNMAKE
+# 170.1 OPA CALLOFF
+# 170.1.1 DCL "@SYS$SYSDEVICE:[O185]OPA185 CALLOFF"
+# 170.1.1.1 TYPE "@SYS$SYSDEVICE:[O185]OPA185 CALLOFF"
+| @SYS$SYSDEVICE:[O185]OPA185 CALLOFF
+: <CR><NUL>$<SP>
+# 170.1.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170.2 DCL "WAIT 00:00:15"
+# 170.2.1 TYPE "WAIT 00:00:15"
+| WAIT 00:00:15
+: <CR><NUL>$<SP>
+# 170.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170.3 OPA LOGINS
+# 170.3.1 DCL "@SYS$SYSDEVICE:[O185]OPA185 LOGINS"
+# 170.3.1.1 TYPE "@SYS$SYSDEVICE:[O185]OPA185 LOGINS"
+| @SYS$SYSDEVICE:[O185]OPA185 LOGINS
+| <CR>%SET-I-INTSET, login interactive limit = 64, current interactive value = 1
+: <CR><NUL>$<SP>
+# 170.3.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170.4 DCL "SET DEFAULT SYS$SYSTEM"
+# 170.4.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 170.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170.5 DCL "MCR AUTHORIZE REMOVE O185"
+# 170.5.1 TYPE "MCR AUTHORIZE REMOVE O185"
+| MCR AUTHORIZE REMOVE O185
+| <CR>%UAF-I-REMMSG, record removed from system authorization file
+| %UAF-I-RDBREMMSGU, identifier O185 value [000177,000001] removed from rights dat
+| abase
+: <CR><NUL>$<SP>
+# 170.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170.6 DCL "MCR AUTHORIZE REMOVE O185N"
+# 170.6.1 TYPE "MCR AUTHORIZE REMOVE O185N"
+| MCR AUTHORIZE REMOVE O185N
+| <CR>%UAF-I-REMMSG, record removed from system authorization file
+| %UAF-I-RDBREMMSGU, identifier O185N value [000177,000002] removed from rights da
+| tabase
+: <CR><NUL>$<SP>
+# 170.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170.7 DCL "MCR AUTHORIZE REMOVE H185"
+# 170.7.1 TYPE "MCR AUTHORIZE REMOVE H185"
+| MCR AUTHORIZE REMOVE H185
+| <CR>%UAF-I-REMMSG, record removed from system authorization file
+| %UAF-I-RDBREMMSGU, identifier H185 value [000177,000003] removed from rights dat
+| abase
+: <CR><NUL>$<SP>
+# 170.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170.8 DCL "DELETE SYS$SYSDEVICE:[O185]*.*;*"
+# 170.8.1 TYPE "DELETE SYS$SYSDEVICE:[O185]*.*;*"
+| DELETE SYS$SYSDEVICE:[O185]*.*;*
+: <CR><NUL>$<SP>
+# 170.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170.9 DCL "SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]O185.DIR"
+# 170.9.1 TYPE "SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]O185.DIR"
+| SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]O185.DIR
+: <CR><NUL>$<SP>
+# 170.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170.10 DCL "DELETE SYS$SYSDEVICE:[000000]O185.DIR;*"
+# 170.10.1 TYPE "DELETE SYS$SYSDEVICE:[000000]O185.DIR;*"
+| DELETE SYS$SYSDEVICE:[000000]O185.DIR;*
+: <CR><NUL>$<SP>
+# 170.10.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170.11 DCL "STOP/QUEUE/NEXT SYS$BATCH"
+# 170.11.1 TYPE "STOP/QUEUE/NEXT SYS$BATCH"
+| STOP/QUEUE/NEXT SYS$BATCH
+: <CR><NUL>$<SP>
+# 170.11.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170.12 DCL "REPLY/ENABLE"
+# 170.12.1 TYPE "REPLY/ENABLE"
+| REPLY/ENABLE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  15-DEC-2026 13:34:32.91  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  15-DEC-2026 13:34:32.91  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+: <CR><NUL>$<SP>
+# 170.12.2 SYNC "<NUL>$ " TIMEOUT 60
+# 171 END CLEANUP
+# opa185.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# opa185.probe:6 PROBE_DONE
+# opa185.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# opa185.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# opa185.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# opa185.probe:6.2.2 WHEN "<NUL>$ "
+# opa185.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# opa185.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# opa185.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# opa185.probe:6.4.2 WHEN "<NUL>$ "
+# opa185.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# opa185.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# opa185.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# opa185.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# opa185.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# opa185.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:30 SET KEYDELAY 50
+# simh.connection:31 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:32 DCL_INTERRUPT
+# simh.connection:32.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:32.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:33 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   13:34:39<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  15-DEC-2026 13:34:39.91  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          Audit server shutting down
+| Event time:               15-DEC-2026 13:34:39.91
+| PID:                      0000013F       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  15-DEC-2026 13:34:40.01  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:34 WAIT FIRST TIMEOUT 900
+:  - use<SP>
+# simh.connection:36 WHEN "SHUTDOWN COMPLETE"
+| console to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 8185DAD3 (BRB 8185DAD3)
+: sim><SP>
+# simh.connection:37 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:39 SYNC QUIET 3
+# simh.connection:40 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:41 WAIT END TIMEOUT 30
+# probe testdata/opa185/opa185.probe ended, 0 failures
+# 14 cases: 14 passed
