@@ -164,6 +164,13 @@ type Sysgen struct {
 	// password, which govax doesn't have: F$GETSYI reports it.
 	LGIRetryTmo uint32
 	LGIPwdTmo   uint32
+
+	// LGIBrkDisuser is LGI_BRK_DISUSER (docs/planning/PHASE-184 - web
+	// terminal milestone.md, Decision 2): when true, an account whose
+	// failures at a listener make its source an intruder is disabled
+	// (DISUSER), as the Guide to System Security's 5.7.9 has it. False
+	// by default, as on VMS.
+	LGIBrkDisuser bool
 }
 
 // The LGI_ parameters' defaults: the Guide to System Security's

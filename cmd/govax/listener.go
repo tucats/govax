@@ -76,18 +76,15 @@ var alarmEvents = map[breakin.AlarmKind]string{
 // Decision 4): the password check against the authorization file, the
 // System's LGI_ parameters, event (if not nil) told of failures and
 // evasions, and, with alarms, an evasion and a login refused under one
-// raised as OPCOM's security alarms.
+// raised as OPCOM's security alarms. With LGI_BRK_DISUSER, an evasion of
+// an account's source disables the account (disableIntruder). The
+// System is given the Checker as its intrusion database, for SHOW
+// INTRUSION and DELETE/INTRUSION_RECORD (docs/planning/PHASE-184 - web
+// terminal milestone.md, Decision 2).
 func newChecker(sys *corevms.System, event func(string), alarms bool) (*breakin.Checker, error) {
 	sg := sys.Sysgen
 
-	var alarm func(breakin.AlarmKind, string, string)
-	if alarms {
-		alarm = func(kind breakin.AlarmKind, username, address string) {
-			sys.PostSecurityAlarm(alarmEvents[kind], username, address)
-		}
-	}
-
-	return breakin.New(breakin.Config{
+	checker, err := breakin.New(breakin.Config{
 		Authenticate: authenticator(sys.AuthorizationFile()),
 		Rules: breakin.Rules{
 			Limit:  int(sg.LGIBrkLim),
@@ -95,7 +92,52 @@ func newChecker(sys *corevms.System, event func(string), alarms bool) (*breakin.
 			Hide:   time.Duration(sg.LGIHidTim) * time.Second,
 		},
 		Event: event,
-		Alarm: alarm,
+		Alarm: checkerAlarm(sys, alarms),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	sys.SetIntrusionDatabase(checker)
+
+	return checker, nil
+}
+
+// checkerAlarm is what the Checker tells of an evasion's start and of a
+// login refused under one: with alarms, OPCOM's security alarm; and
+// under LGI_BRK_DISUSER, an evasion of an account's source disables the
+// account (disableIntruder).
+func checkerAlarm(sys *corevms.System, alarms bool) func(breakin.AlarmKind, string, string) {
+	disuser, path := sys.Sysgen.LGIBrkDisuser, sys.AuthorizationFile()
+
+	return func(kind breakin.AlarmKind, username, address string) {
+		if kind == breakin.AlarmEvasion && username != "" && disuser {
+			disableIntruder(path, username)
+		}
+
+		if alarms {
+			sys.PostSecurityAlarm(alarmEvents[kind], username, address)
+		}
+	}
+}
+
+// disableIntruder sets DISUSER in username's account, whose source has
+// become an intruder, under LGI_BRK_DISUSER (the Guide to System
+// Security's 5.7.9): the account stays disabled until the system manager
+// clears the flag with AUTHORIZE. The file is changed under its lock; a
+// file with no such account, or one that can't be changed, is left as it
+// is.
+func disableIntruder(path, username string) {
+	if path == "" {
+		return
+	}
+
+	_ = uaf.Update(path, func(f *uaf.File) error {
+		if r, ok := f.Find(username); ok {
+			r.Flags |= uaf.FlagDISUSER
+		}
+
+		return nil
 	})
 }
 

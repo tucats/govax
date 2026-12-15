@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/tucats/govax/internal/breakin"
+	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/sshline"
 	"github.com/tucats/govax/internal/uaf"
 )
@@ -108,3 +110,83 @@ func TestAuthenticator(t *testing.T) {
 		t.Errorf("no file: %d", got)
 	}
 }
+
+// TestBreakinDisuser: under LGI_BRK_DISUSER, an evasion of an account's
+// source disables the account; an evasion of the unknown usernames'
+// source, or a refusal under one, changes nothing, and without the
+// parameter nothing is disabled. newChecker gives the System the
+// Checker as its intrusion database.
+func TestBreakinDisuser(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "sysuaf.json")
+
+	if err := uaf.Update(path, func(f *uaf.File) error {
+		for _, name := range []string{"ALICE", "BOB"} {
+			r := uaf.DefaultRecord()
+			r.Username, r.UIC, r.Flags = name, uaf.NewUIC(0o200, 1), 0
+			f.Put(r)
+		}
+
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	disabled := func(name string) bool {
+		t.Helper()
+
+		f, err := uaf.Load(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		r, _ := f.Find(name)
+
+		return r.Flags&uaf.FlagDISUSER != 0
+	}
+
+	sys := &corevms.System{Sysgen: corevms.DefaultSysgen()}
+	sys.SetAuthorizationFile(path)
+
+	checkerAlarm(sys, false)(breakin.AlarmEvasion, "ALICE", "192.0.2.7")
+
+	if disabled("ALICE") {
+		t.Error("ALICE disabled without LGI_BRK_DISUSER")
+	}
+
+	sys.Sysgen.LGIBrkDisuser = true
+	alarm := checkerAlarm(sys, false)
+	alarm(breakin.AlarmRefused, "BOB", "192.0.2.7")
+	alarm(breakin.AlarmEvasion, "", "192.0.2.7")
+	alarm(breakin.AlarmEvasion, "ALICE", "192.0.2.7")
+
+	if !disabled("ALICE") || disabled("BOB") {
+		t.Errorf("under LGI_BRK_DISUSER: ALICE disabled %v, BOB %v", disabled("ALICE"), disabled("BOB"))
+	}
+
+	// A database with a record in it, which newChecker replaces with its
+	// Checker, empty.
+	sys.SetIntrusionDatabase(oneIntrusion{})
+
+	if len(sys.Intrusions()) != 1 {
+		t.Fatal("the fake database")
+	}
+
+	if _, err := newChecker(sys, nil, false); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(sys.Intrusions()) != 0 {
+		t.Error("the System's intrusion database isn't the new Checker's")
+	}
+}
+
+// oneIntrusion is an intrusion database with one record.
+type oneIntrusion struct{}
+
+func (oneIntrusion) Records() []breakin.Record {
+	return []breakin.Record{{Address: "192.0.2.7", Username: "ALICE", Failures: 1}}
+}
+
+func (oneIntrusion) Delete(string, string) bool { return false }

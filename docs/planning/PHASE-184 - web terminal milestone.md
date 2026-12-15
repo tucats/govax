@@ -1,6 +1,6 @@
 # Phase 184 — The web terminal: the milestone and close-out
 
-**Status:** begun 2026-12-14; subtasks 1 to 3 done, subtask 4 next.
+**Status:** begun 2026-12-14; subtasks 1 to 4 done, subtask 5 next.
 
 This phase is part of the web terminal program (Phases 179 to 184).
 The program's plan, survey, and decisions are in
@@ -320,7 +320,8 @@ it, and it does CLEANUP's work first. The author agreed to both
    database reachable from the System; the two commands in the grammar
    with VMS's privileges, qualifiers, layout, and messages;
    LGI_BRK_DISUSER; HELP's entries. Tests in breakin and dclcmd; an
-   oracle of I01 to I03.
+   oracle of I01 to I03. (done 2026-12-14; I01 to I03's sessions
+   replayed at govax are subtask 7's)
 5. **SYSMAN SHUTDOWN NODE** (Decision 3): the command and its
    qualifiers in sysman.dcl and SYSMAN's help; the System's countdown,
    its broadcasts, SHUTDOWN$TIME, logins disabled, the queues stopped,
@@ -372,10 +373,11 @@ it, and it does CLEANUP's work first. The author agreed to both
 
 ## Where things stand
 
-Subtasks 1 to 3 are done: the probe (`testdata/fit184`, three runs,
-its README's "What VMS answered") settled S.6's three decisions, and
-login failures are counted and reported. Next is subtask 4, SHOW
-INTRUSION and DELETE/INTRUSION_RECORD.
+Subtasks 1 to 4 are done: the probe (`testdata/fit184`, three runs,
+its README's "What VMS answered") settled S.6's three decisions;
+login failures are counted and reported; SHOW INTRUSION and
+DELETE/INTRUSION_RECORD show and clear the listeners' break-in
+database. Next is subtask 5, SYSMAN SHUTDOWN NODE.
 
 ## Progress log
 
@@ -461,3 +463,34 @@ INTRUSION and DELETE/INTRUSION_RECORD.
   a govax connection doesn't type; they join subtask 7, after subtask
   6's connection. The unconfirmed choices are DEVIATIONS.md's
   "[Phase 184] Login failures".
+- Subtask 4, SHOW INTRUSION and DELETE/INTRUSION_RECORD. breakin's
+  Checker gives its database (`Records`, `Delete`); an intruder's
+  expiration is now its evasion's end, not the later of that and its
+  failures' window: the DCL Dictionary says SHOW INTRUSION shows when
+  the evasion ends, and VMS 7.1's intruders (fit184's I01, web180's)
+  expired LGI_HID_TIM after they became ones, while web180b's TERMINAL
+  SUSPECT with 4 failures expired 20 minutes after its first, as the
+  guide's cumulative window has it. corevms's System holds the database
+  through an interface (`SetIntrusionDatabase`; `intrusion.go`'s
+  `Intrusions`, `IntrusionSource`, `DeleteIntrusionRecord`), which
+  cmd/govax's `newChecker` sets to its Checker; with no listener it is
+  empty. dclcmd's `intrusion.go` has the commands, privileges as rules
+  (`SHOW INTRUSION`, `DELETE/INTRUSION_RECORD` refused as
+  `SS$_NOSECURITY` with the message's bit, %X10002934, as VMS's image
+  left it; CMKRNL's own rule), SHOW-F-NOINTRUDERS (%X107880BC), and
+  SECSRV's two messages with `$STATUS` SS$_NORMAL itself.
+  console.dcl has `SHOW INTRUSION [/TYPE] [/OUTPUT] [/OLD]` (no
+  `/NODE`, as at 7.1) and `DELETE/INTRUSION_RECORD source`; HELP has
+  both. LGI_BRK_DISUSER is `vax.sysgen.lgi_brk_disuser` (0 or 1, 0 by
+  default), `SYI$_LGI_BRK_DISUSER` and F$GETSYI's; cmd/govax's
+  `checkerAlarm` sets DISUSER in the account at an evasion's start
+  (`disableIntruder`). USERS-GUIDE.md's break-in section and key table
+  say so, and mention login failures. Tests: breakin's `TestRecords`
+  and `TestCheckerRecords`; corevms's `TestIntrusionSource` and
+  `TestIntrusions`; dclcmd's `TestIntrusionLayout` (the line format
+  held to each of VMS's records in fit184's, web180's, and web180b's
+  captures, the heading too); multitest's `TestIntrusionCommands` (the
+  commands at a whole system over a real Checker, as the operator and
+  as an unprivileged user); cmd/govax's `TestBreakinDisuser`;
+  machine's `TestSysgenBrkDisuser`. The unconfirmed choices are
+  DEVIATIONS.md's "[Phase 184] The intrusion database".

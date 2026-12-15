@@ -2803,7 +2803,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     LGI_BRK_DISUSER, security alarms, and SHOW INTRUSION are not provided; the database is
     lost at shutdown. *(Security alarms resolved in Phase 150: the start of an evasion, and
     each login it refuses, is a SECURITY alarm from AUDIT$SERVER at the operator terminals.
-    The rest stay govax's choices.)*
+    The rest stay govax's choices.)* *(SHOW INTRUSION and LGI_BRK_DISUSER resolved in Phase
+    184: SHOW INTRUSION and DELETE/INTRUSION_RECORD show and clear the database, and
+    `vax.sysgen.lgi_brk_disuser` is LGI_BRK_DISUSER.)*
   - **The account checks.** An account with no password, and one with AUTOLOGIN, may not
     log in over SSH (AUTOLOGIN from AUTHORIZE's description of the flag, unconfirmed by a
     run). PWD_EXPIRED is not enforced. *(Resolved in Phase 153: an expired account and
@@ -4355,4 +4357,29 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - The count stops at 65535, a word's worth.
   - The console's own login (single-user govax, or the operator's session) goes through no
     dialog and counts nothing; only the SSH and web listeners count.
+- **Status**: open.
+
+### [Phase 184] The intrusion database
+
+- **Where**: `internal/breakin/database.go` (`records`, `remove`, the intruder's expiration),
+  `internal/corevms/intrusion.go`, `internal/dclcmd/intrusion.go`, `cmd/govax/listener.go`
+  (`checkerAlarm`, `disableIntruder`); `testdata/fit184`'s I cases.
+- **What**: SHOW INTRUSION's layout, `/TYPE`, `/OUTPUT`, messages, and statuses, and
+  DELETE/INTRUSION_RECORD's, are VMS 7.1's (the probe). These are govax's choices,
+  unconfirmed:
+  - Every record is NETWORK: a listener's failures, the source `ADDRESS::USERNAME`, and
+    `ADDRESS::` for the usernames with no account, which VMS counts by terminal (TERMINAL,
+    `_OPA0:`). An IPv6 address is in brackets and uppercase.
+  - The records are listed by class (TERMINAL, TERM_USER, NETWORK, USERNAME) and then by
+    source; VMS 7.1 listed a TERMINAL record before a TERM_USER one older than it.
+  - `/OLD` shows the same records: govax has one database (VMS's showed the kernel-mode one,
+    with other counts and NULs after each line).
+  - A source matches DELETE/INTRUSION_RECORD's parameter in any case.
+  - DELETE/INTRUSION_RECORD with SECURITY but not CMKRNL is refused as `%SYSTEM-F-NOPRIV`.
+  - Under evasion a source's tries are refused without being counted, so an intruder's count
+    stops where it became one; VMS's TERMINAL records went on counting (they refused no
+    login at OPA0:).
+  - LGI_BRK_DISUSER, like the other break-in parameters, is read when the listeners start: a
+    change takes effect at govax's next start. LGI_BRK_TERM isn't kept (a network source has
+    no terminal).
 - **Status**: open.

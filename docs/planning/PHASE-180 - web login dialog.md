@@ -347,7 +347,7 @@ writes wait on SSH's window, as the web line's waited on TCP's; not
 looked at here); Server.Close sends no close frame to a connection
 still pending; govax keeps no count of an account's login failures, so
 a login after one isn't told "N failures since last successful login"
-(web180's D03).
+(web180's D03). *(Resolved in Phase 184: the count is kept and told.)*
 
 ## Progress log
 

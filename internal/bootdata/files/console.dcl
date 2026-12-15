@@ -409,6 +409,9 @@ grammar console
         ! QUOTA (docs/planning/PHASE-164 - disk quotas.md, Decision 8):
         ! an owner's disk quota on a volume.
         keyword         quota           /syntax=show_quota
+        ! INTRUSION (docs/planning/PHASE-184 - web terminal
+        ! milestone.md, Decision 2): the break-in database.
+        keyword         intrusion       /syntax=show_intrusion
                 
 
     ! SHOW (docs/PHASE-42.md): the console's keywords. The machine's
@@ -455,6 +458,14 @@ grammar console
             qualifier   output              -
                         /type=$string/default=""
         syntax          show_version
+        ! SHOW INTRUSION [/TYPE=ALL|SUSPECT|INTRUDER] [/OUTPUT[=file]]
+        ! [/OLD]: internal/dclcmd/intrusion.go. VMS 7.1 had no /NODE.
+        syntax          show_intrusion
+            qualifier   type/nonegatable    -
+                        /type=intrusion_types
+            qualifier   output              -
+                        /type=$string/default=""
+            qualifier   old
         ! SHOW QUOTA [/DISK[=device]] [/USER=owner]:
         ! internal/dclcmd/showquota.go.
         syntax          show_quota
@@ -788,6 +799,9 @@ grammar console
         qualifier   characteristic/syntax=delete_characteristic
         ! DELETE/FORM (Phase 161): a form no queue or job uses.
         qualifier   form/syntax=delete_form
+        ! DELETE/INTRUSION_RECORD (Phase 184): a break-in database
+        ! record.
+        qualifier   intrusion_record/syntax=delete_intrusion_record
         ! DELETE/ENTRY=(n,...) [queue] (Phase 98, subtask 7): jobs.
         qualifier   entry/syntax=delete_entry -
                     /type=$string/list
@@ -1057,6 +1071,13 @@ grammar console
     ! SEARCH (docs/planning/PHASE-139 - file selection qualifiers.md,
     ! subtask 10; internal/dclcmd/search.go): the lines of files that
     ! hold strings.
+    ! SHOW INTRUSION/TYPE's keywords (docs/planning/PHASE-184 - web
+    ! terminal milestone.md).
+    type intrusion_types
+        keyword all
+        keyword suspect
+        keyword intruder
+
     type search_match
         keyword and
         keyword or
@@ -2023,6 +2044,13 @@ grammar console
                     /type=$string               -
                     /prompt="Form name"
         qualifier   log
+
+    ! DELETE/INTRUSION_RECORD source (docs/planning/PHASE-184 - web
+    ! terminal milestone.md, Decision 2): internal/dclcmd/intrusion.go.
+    syntax delete_intrusion_record
+        parameter   source              -
+                    /type=$string               -
+                    /prompt="Source"
 
     syntax delete_characteristic
         parameter   name                -

@@ -1815,8 +1815,9 @@ $ AUTHORIZE MODIFY SMITH/MAXJOBS=2
 
 #### Failed logins and break-in evasion
 
-govax applies the VMS rules for break-in detection to SSH logins. A
-**source** is a client's address and the username that it tries.
+govax applies the VMS rules for break-in detection to SSH logins and
+to logins from a web browser, counting both together. A **source** is a
+client's address and the username that it tries.
 
 - A connection can try `vax.sysgen.lgi_retry_lim` passwords (3 by
   default) before govax closes it.
@@ -1824,20 +1825,38 @@ govax applies the VMS rules for break-in detection to SSH logins. A
 - govax remembers a source's failures for `vax.sysgen.lgi_brk_tmo`
   seconds (300 by default) from the first failure, and each further
   failure extends the time by the same amount.
-- When a source has `vax.sysgen.lgi_brk_lim` failures (5 by default),
-  govax takes it for a break-in. For the next `vax.sysgen.lgi_hid_tim`
-  seconds (300 by default, times a random factor from 1 to 1.5), every
-  login from that source is refused, even with the right password. This
-  is **evasion**.
+- When a source has more than `vax.sysgen.lgi_brk_lim` failures (5 by
+  default), govax takes it for a break-in: the source is an
+  **intruder**. For the next `vax.sysgen.lgi_hid_tim` seconds (300 by
+  default, times a random factor from 1 to 1.5), every login from that
+  source is refused, even with the right password. This is **evasion**.
+  When evasion ends, the source's failures are forgotten.
 - Failures for usernames that don't exist are counted for the address
   alone, and evasion then refuses every username from that address.
+- With `vax.sysgen.lgi_brk_disuser` set to 1 (LGI_BRK_DISUSER), an
+  account whose source becomes an intruder is disabled as well: its
+  DISUSER flag is set, and it stays set until AUTHORIZE clears it.
+- A wrong password, or a login to an account that may not log in (a
+  disabled one, say), also counts in the account itself. The account's
+  next interactive login reports the count after the last-login lines,
+  `2 failures since last successful login`, and clears it, unless the
+  account has the DISREPORT flag. AUTHORIZE's SHOW displays the count as
+  `Login Fails:`, and F$GETJPI's `LOGIN_FAILURES` item gives the count
+  that the session's login reported.
+
+SHOW INTRUSION, with the SECURITY privilege, displays the sources that
+govax is counting, suspects and intruders, each as the address and the
+username (`192.0.2.7::ALICE`), or the address alone (`192.0.2.9::`) for
+the usernames that don't exist. DELETE/INTRUSION_RECORD, with the
+SECURITY and CMKRNL privileges, removes one, which ends its evasion.
 
 The client can't tell evasion from a wrong password. The start of each
 evasion, and each login that evasion refuses, is a security alarm: an
 OPCOM message of class SECURITY from `AUDIT$SERVER`, at each operator
 terminal that is enabled for SECURITY (the console is). A headless
-system logs the start of each evasion instead. Failures are forgotten
-when govax stops.
+system logs the start of each evasion instead. The sources' failures
+are forgotten when govax stops; an account's count is kept in the
+authorization file.
 
 #### Making room for users
 
@@ -2617,6 +2636,7 @@ that has no VMS counterpart.
 | `vax.sysgen.lgi_brk_lim` | LGI_BRK_LIM: the number of failed SSH logins from a source before it is taken for a break-in | 5 |
 | `vax.sysgen.lgi_brk_tmo` | LGI_BRK_TMO: the seconds for which a source's failures are remembered, extended by each failure | 300 |
 | `vax.sysgen.lgi_hid_tim` | LGI_HID_TIM: the seconds, times a random factor from 1 to 1.5, for which a source taken for a break-in is refused | 300 |
+| `vax.sysgen.lgi_brk_disuser` | LGI_BRK_DISUSER: 1 to disable an account (DISUSER) whose source is taken for a break-in | 0 |
 | `vax.sysgen.lgi_pwd_tmo` | LGI_PWD_TMO: on VMS, the time allowed for the system password, which govax doesn't have; F$GETSYI reports it, and nothing else uses it | 30 |
 | `vax.sysgen.lgi_retry_lim` | LGI_RETRY_LIM: the number of passwords that an SSH connection or a web terminal can try | 3 |
 | `vax.sysgen.lgi_retry_tmo` | LGI_RETRY_TMO: the seconds that a web terminal's login dialog waits for an answer to `Username:` or `Password:`, and, after a failed login, for Return to start the next try | 20 |

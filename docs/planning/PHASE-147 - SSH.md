@@ -372,7 +372,8 @@ a rule that VMS has no counterpart for.
      unconfirmed), and `vax.sysgen.lgi_retry_lim` (3).
    - The database lives in memory and is lost at shutdown. LGI_BRK_TERM,
      LGI_BRK_DISUSER, security alarms, and SHOW INTRUSION are future
-     work.
+     work. *(Security alarms resolved in Phase 150; LGI_BRK_DISUSER and
+     SHOW INTRUSION in Phase 184.)*
 
 6. **The banner** (open question 3; A.6). SYS$ANNOUNCE's text is the SSH
    banner (`BannerCallback`), shown where VMS shows it, before the

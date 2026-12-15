@@ -98,10 +98,12 @@ func (db *database) fail(src source) bool {
 		hide := time.Duration(float64(db.rules.Hide) * (1 + 0.5*db.random()))
 		s.hidden = now.Add(hide)
 
-		// The source is remembered at least as long as it is refused.
-		if s.expires.Before(s.hidden) {
-			s.expires = s.hidden
-		}
+		// An intruder is remembered as long as it is refused, and no
+		// longer: its expiration is the evasion's end, as SHOW INTRUSION
+		// shows it (the DCL Dictionary; VMS 7.1's intruders expired
+		// LGI_HID_TIM after they became ones, whatever their failures had
+		// added: testdata/fit184's I01, testdata/web180).
+		s.expires = s.hidden
 
 		return true
 	}
@@ -117,6 +119,59 @@ func (db *database) forget(now time.Time) {
 			delete(db.suspects, src)
 		}
 	}
+}
+
+// Record is one source in the break-in database, as SHOW INTRUSION
+// shows it.
+type Record struct {
+	// Address is the client's host address; Username the username
+	// tried, or "" for the usernames with no account, counted together.
+	Address, Username string
+
+	// Failures is the failures remembered.
+	Failures int
+
+	// Expires is when the failures are forgotten: for an intruder, when
+	// its evasion ends.
+	Expires time.Time
+
+	// Intruder is true when the failures are more than LGI_BRK_LIM, so
+	// that the source is refused (VMS's INTRUDER); otherwise it is a
+	// SUSPECT.
+	Intruder bool
+}
+
+// records is every source remembered now, in no order.
+func (db *database) records() []Record {
+	db.mu.Lock()
+	defer db.mu.Unlock()
+
+	db.forget(db.now())
+
+	list := make([]Record, 0, len(db.suspects))
+	for src, s := range db.suspects {
+		list = append(list, Record{Address: src.address, Username: src.username,
+			Failures: s.failures, Expires: s.expires, Intruder: s.failures > db.rules.Limit})
+	}
+
+	return list
+}
+
+// remove forgets src, ending its evasion if it is in one, and reports
+// whether it was remembered.
+func (db *database) remove(src source) bool {
+	db.mu.Lock()
+	defer db.mu.Unlock()
+
+	db.forget(db.now())
+
+	if _, ok := db.suspects[src]; !ok {
+		return false
+	}
+
+	delete(db.suspects, src)
+
+	return true
 }
 
 // count is src's failures remembered now, for tests.

@@ -384,3 +384,77 @@ func TestLeaf(t *testing.T) {
 		}
 	}
 }
+
+// TestRecords: the database as SHOW INTRUSION reads it. A suspect's
+// failures expire LGI_BRK_TMO apart (the guide's 5-34); an intruder's
+// expiration is its evasion's end, however long its failures had made
+// it (the DCL Dictionary; testdata/fit184's I01). Delete forgets a
+// source, ending its evasion.
+func TestRecords(t *testing.T) {
+	t.Parallel()
+
+	db, clock := newTestDB(Rules{Limit: 2}, 0)
+	start := clock.now()
+
+	db.fail(source{"10.0.0.1", "ALICE"})
+	clock.advance(time.Second)
+	db.fail(source{"10.0.0.1", "ALICE"})
+
+	for range 3 {
+		db.fail(source{"10.0.0.9", ""})
+	}
+
+	got := map[source]Record{}
+	for _, r := range db.records() {
+		got[source{r.Address, r.Username}] = r
+	}
+
+	suspect, intruder := got[source{"10.0.0.1", "ALICE"}], got[source{"10.0.0.9", ""}]
+
+	if len(got) != 2 || suspect.Failures != 2 || suspect.Intruder || !suspect.Expires.Equal(start.Add(600*time.Second)) {
+		t.Errorf("the suspect %+v (of %d)", suspect, len(got))
+	}
+
+	// The third failure, at start+1s, began an evasion of LGI_HID_TIM
+	// (the random number 0): its end is the record's expiration.
+	if intruder.Failures != 3 || !intruder.Intruder || !intruder.Expires.Equal(start.Add(301*time.Second)) {
+		t.Errorf("the intruder %+v", intruder)
+	}
+
+	if db.remove(source{"10.0.0.9", "ALICE"}) || !db.remove(source{"10.0.0.9", ""}) {
+		t.Error("remove found the wrong sources")
+	}
+
+	if db.refused("10.0.0.9", "BOB") {
+		t.Error("still refused after the record's deletion")
+	}
+
+	// The evasion's end forgets the intruder.
+	for range 3 {
+		db.fail(source{"10.0.0.9", ""})
+	}
+
+	clock.advance(302 * time.Second)
+
+	if got := db.count(source{"10.0.0.9", ""}); got != 0 {
+		t.Errorf("an intruder remembered past its evasion: %d", got)
+	}
+}
+
+// TestCheckerRecords: the Checker's Records and Delete are the
+// database's.
+func TestCheckerRecords(t *testing.T) {
+	t.Parallel()
+
+	c, _ := newChecker(t, Config{})
+	c.Check("ALICE", "10.0.0.1", "wrong")
+
+	list := c.Records()
+	if len(list) != 1 || list[0].Address != "10.0.0.1" || list[0].Username != "ALICE" || list[0].Failures != 1 {
+		t.Fatalf("records %+v", list)
+	}
+
+	if !c.Delete("10.0.0.1", "ALICE") || len(c.Records()) != 0 || c.Delete("10.0.0.1", "ALICE") {
+		t.Error("Delete")
+	}
+}

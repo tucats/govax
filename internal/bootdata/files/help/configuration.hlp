@@ -879,6 +879,14 @@
                                      as a break-in is refused, even with
                                      the correct password.  Default 300.
 
+       vax.sysgen.lgi_brk_disuser    LGI_BRK_DISUSER: 1 to disable an
+                                     account (set its DISUSER flag) when
+                                     failed logins for it from one
+                                     address are treated as a break-in;
+                                     the account stays disabled until
+                                     AUTHORIZE clears the flag.  0 leaves
+                                     the account alone.  Default 0.
+
        vax.sysgen.lgi_pwd_tmo        LGI_PWD_TMO: on VMS, the time
                                      allowed for the system password,
                                      which govax doesn't have.  F$GETSYI

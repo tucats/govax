@@ -424,6 +424,24 @@ func (d *Dispatcher) bindGrammar() {
 	g.Bind("DELETE_FORM", func(r *dcl.Result) error {
 		return d.Console.cmd().DeleteForm(r.String("NAME"), r.Present("LOG") && !r.Negated("LOG"))
 	})
+	// The intrusion database (docs/planning/PHASE-184 - web terminal
+	// milestone.md, Decision 2).
+	g.Bind("SHOW_INTRUSION", func(r *dcl.Result) error {
+		opts := dclcmd.IntrusionOptions{Type: r.Keyword("TYPE"), NoOutput: r.Negated("OUTPUT")}
+
+		// /OUTPUT with no file is SHOW.LIS, as SHOW USERS's.
+		if r.Present("OUTPUT") && !r.Negated("OUTPUT") && !r.Defaulted("OUTPUT") {
+			opts.Output = r.String("OUTPUT")
+			if opts.Output == "" {
+				opts.Output = "SHOW.LIS"
+			}
+		}
+
+		return d.Console.cmd().ShowIntrusion(opts)
+	})
+	g.Bind("DELETE_INTRUSION_RECORD", func(r *dcl.Result) error {
+		return d.Console.cmd().DeleteIntrusionRecord(r.String("SOURCE"))
+	})
 	g.Bind("SHOW_QUEUE_FORM", func(r *dcl.Result) error {
 		return d.Console.cmd().ShowForms(r.String("NAME"), r.Present("FULL"))
 	})

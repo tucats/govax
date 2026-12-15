@@ -54,6 +54,11 @@ const (
 	lgiRetryLimSetting = "vax.sysgen.lgi_retry_lim"
 	lgiRetryTmoSetting = "vax.sysgen.lgi_retry_tmo"
 	lgiPwdTmoSetting   = "vax.sysgen.lgi_pwd_tmo"
+
+	// LGI_BRK_DISUSER (docs/planning/PHASE-184 - web terminal
+	// milestone.md, Decision 2): 1 disables an account whose source
+	// becomes an intruder; 0, the default, doesn't.
+	lgiBrkDisuserSetting = "vax.sysgen.lgi_brk_disuser"
 )
 
 // pqlSettings are the PQL_Dxxx keys, by the quota each sets the default
@@ -75,7 +80,7 @@ func SysgenKeys() []string {
 		gblSectSetting, gblPagesSetting, gblPagFilSetting, PFCDefaultSetting,
 		virtPageSetting, FileProtSetting, MaxSysGroupSetting,
 		lgiBrkLimSetting, lgiBrkTmoSetting, lgiHidTimSetting, lgiRetryLimSetting,
-		lgiRetryTmoSetting, lgiPwdTmoSetting,
+		lgiRetryTmoSetting, lgiPwdTmoSetting, lgiBrkDisuserSetting,
 	}
 
 	for key := range pqlSettings {
@@ -111,7 +116,7 @@ func SysgenCountKeys() []string {
 func SysgenNumberKeys() []string {
 	return []string{
 		tbSkipWSLSetting, growLimSetting, mpwHiLimitSetting, mpwLoLimitSetting,
-		freeLimSetting, freeGoalSetting,
+		freeLimSetting, freeGoalSetting, lgiBrkDisuserSetting,
 	}
 }
 
@@ -261,6 +266,10 @@ func sysgenSettings(paging bool) corevms.Sysgen {
 		if v, ok := ParseSysgenCount(settings.Get(key)); ok {
 			*field = v
 		}
+	}
+
+	if v, ok := ParseSysgenNumber(settings.Get(lgiBrkDisuserSetting)); ok {
+		sg.LGIBrkDisuser = v != 0
 	}
 
 	sg.PageFileName = strings.TrimSpace(settings.Get(pageFileSetting))

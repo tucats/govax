@@ -217,6 +217,55 @@
 
      Renames characteristic 7.
 
+2 /INTRUSION_RECORD
+
+   Removes a record from the break-in database, which SHOW INTRUSION
+   displays: the login failures counted for one source, and the evasion
+   that the source is under if it is an intruder.  Logins from the
+   source are accepted again at once.  DELETE/INTRUSION_RECORD requires
+   the SECURITY and CMKRNL privileges (%SYSTEM-F-NOSECURITY without
+   SECURITY).
+
+   Format
+
+     DELETE/INTRUSION_RECORD source
+
+3 Parameter
+
+ source
+
+   The record's source, exactly as SHOW INTRUSION displays it: on govax,
+   an address and a username, "192.0.2.7::ALICE", or an address alone
+   for the usernames that have no account, "192.0.2.9::".  An IPv6
+   address is in brackets, "[2001:DB8::1]::BOB".
+
+   The command displays nothing when it removes the record.  When no
+   record has the source, it displays
+
+     %SECSRV-E-NOSUCHINTRUDER, no intruder or suspect matches your specification
+
+   and when the database is empty,
+
+     %SECSRV-E-CIADBEMPTY, no intruders or suspects currently exist
+
+   $STATUS is a success in each case.
+
+3 Qualifiers
+/INTRUSION_RECORD
+
+   Selects DELETE/INTRUSION_RECORD.
+
+3 Examples
+
+   1.$ SHOW INTRUSION
+     Intrusion       Type       Count        Expiration         Source
+     --------------  ---------  -----  -----------------------  --------------------
+        NETWORK      INTRUDER      6   14-DEC-2026 20:57:32.93  192.0.2.9::
+     $ DELETE/INTRUSION_RECORD 192.0.2.9::
+
+     Ends the evasion of the address 192.0.2.9, whose clients tried six
+     usernames that have no account.
+
 2 /FORM
 
    Deletes a form that DEFINE/FORM defined.  DEFAULT, and a form that a

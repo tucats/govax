@@ -24,7 +24,8 @@ const (
 	UnknownUser
 
 	// Refused is an account that may not log in remotely whatever the
-	// password (disabled, or with none): not counted.
+	// password (disabled, or with none): a failure counted against the
+	// address and the username, as a wrong password is.
 	Refused
 )
 
@@ -144,6 +145,17 @@ func (c *Checker) Check(username, address, password string) bool {
 	time.Sleep(c.cfg.Delay)
 
 	return false
+}
+
+// Records returns the break-in database: every source with failures
+// remembered now, in no order (SHOW INTRUSION).
+func (c *Checker) Records() []Record { return c.db.records() }
+
+// Delete forgets the source of address and username ("" for the
+// usernames with no account), ending its evasion, and reports whether
+// there was one (DELETE/INTRUSION_RECORD).
+func (c *Checker) Delete(address, username string) bool {
+	return c.db.remove(source{address, username})
 }
 
 // event tells Config.Event of an event.

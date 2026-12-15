@@ -374,6 +374,10 @@ type System struct {
 	// terminal whose DCL has SET CONTROL=T (Terminal.SetControlT), in
 	// place of the status line (ctrlt.go): a test's hook.
 	TerminalStatus func(t *Terminal)
+
+	// intrusions is the listeners' break-in database, nil without
+	// listeners (intrusion.go).
+	intrusions IntrusionDatabase
 }
 
 // NewSystem returns a new System driving cpu and mem, sharing devices and

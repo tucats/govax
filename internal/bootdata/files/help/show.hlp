@@ -105,6 +105,67 @@
 
      SHOW EDITOR
 
+2 INTRUSION
+
+   Displays the break-in database: the sources of failed logins that the
+   system is counting (suspects), and those whose failures have passed
+   LGI_BRK_LIM, whose logins are refused for a while even with the
+   correct password (intruders).  SHOW INTRUSION requires the SECURITY
+   privilege (%SYSTEM-F-NOSECURITY).
+
+   On govax, the failures counted are those of logins over SSH and from
+   a web browser.  Every record is of the NETWORK class, and its source
+   is the client's address and the username, "192.0.2.7::ALICE", or the
+   address alone, "192.0.2.9::", for the usernames that have no account,
+   which are counted together.  An IPv6 address is in brackets.  A
+   suspect's expiration is when its failures will be forgotten (each
+   failure adds LGI_BRK_TMO to it); an intruder's is when its evasion
+   ends.  A system with no listener has an empty database.  When no
+   record matches, the command reports
+
+     %SHOW-F-NOINTRUDERS, no intrusion records match specification
+
+   DELETE/INTRUSION_RECORD removes a record.
+
+   Format
+
+     SHOW INTRUSION
+
+3 Qualifiers
+/OLD
+
+      /OLD
+
+   On VMS, displays the kernel-mode database that VMS used before VAX
+   version 6.1.  govax has one database, which /OLD displays too.
+
+/OUTPUT
+
+      /OUTPUT[=filespec]
+      /NOOUTPUT
+
+   Writes the records to a file instead of SYS$OUTPUT.  The default file
+   name is SHOW, and the default type is .LIS.  /NOOUTPUT writes nothing.
+
+/TYPE
+
+      /TYPE=keyword
+
+   Selects the records displayed: ALL (the default), SUSPECT, or
+   INTRUDER.
+
+3 Examples
+
+   1.$ SHOW INTRUSION
+     Intrusion       Type       Count        Expiration         Source
+     --------------  ---------  -----  -----------------------  --------------------
+        NETWORK      SUSPECT       1   14-DEC-2026 20:57:02.95  192.0.2.7::ALICE
+        NETWORK      INTRUDER      6   14-DEC-2026 20:57:32.93  192.0.2.9::
+
+     ALICE gave a wrong password once from 192.0.2.7; a client at
+     192.0.2.9 tried six usernames that have no account, and its logins
+     are refused until 20:57:32.
+
 2 LOGICAL
 
    Displays logical names and their equivalence strings, as VMS does.

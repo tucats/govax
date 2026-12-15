@@ -252,6 +252,19 @@ var (
 	ruleTerminalSetChar = newRule("terminal IO$_SETCHAR", "LOG_IO PHY_IO", "I/O User's Reference; probe 278 to 283",
 		anyOf)
 
+	// The intrusion database (docs/planning/PHASE-184 - web terminal
+	// milestone.md, Decision 2): SHOW INTRUSION needs SECURITY, and
+	// DELETE/INTRUSION_RECORD CMKRNL and SECURITY (the DCL Dictionary).
+	// Without SECURITY, VMS 7.1 refused both as SS$_NOSECURITY
+	// (testdata/fit184's I02); without CMKRNL alone is unconfirmed,
+	// refused as SS$_NOPRIV.
+	ruleShowIntrusion = newRule("SHOW INTRUSION", "SECURITY", "DCL Dictionary SHOW INTRUSION; testdata/fit184's I02",
+		refusedWith("SS$_NOSECURITY"))
+	ruleDeleteIntrusion = newRule("DELETE/INTRUSION_RECORD", "SECURITY",
+		"DCL Dictionary DELETE/INTRUSION_RECORD; testdata/fit184's I02", refusedWith("SS$_NOSECURITY"))
+	ruleDeleteIntrusionKernel = newRule("DELETE/INTRUSION_RECORD's CMKRNL", "CMKRNL",
+		"DCL Dictionary DELETE/INTRUSION_RECORD")
+
 	// SET PRINTER: OPER (the DCL Dictionary; refused as SS$_NOPRIV,
 	// unconfirmed: docs/planning/PHASE-161 - print queues.md, subtask 6).
 	ruleSetPrinter = newRule("SET PRINTER", "OPER", "DCL Dictionary SET PRINTER")

@@ -149,6 +149,15 @@ var syiItemsByName = map[string]func(env *Environment) itemValue{
 	"SYI$_LGI_PWD_TMO":     func(env *Environment) itemValue { return itemLong(env.Sysgen.LGIPwdTmo) },
 	"SYI$_SWAPFILE_PAGE":   func(env *Environment) itemValue { return itemLong(0) },
 	"SYI$_SWAPFILE_FREE":   func(env *Environment) itemValue { return itemLong(0) },
+
+	// LGI_BRK_DISUSER is a Boolean parameter, 0 or 1.
+	"SYI$_LGI_BRK_DISUSER": func(env *Environment) itemValue {
+		if env.Sysgen.LGIBrkDisuser {
+			return itemLong(1)
+		}
+
+		return itemLong(0)
+	},
 }
 
 // defaultBorrowLimit is SYSGEN's default for BORROWLIM, which only

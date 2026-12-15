@@ -21,7 +21,13 @@
 //     reset the count.
 //   - A source whose failures exceed LGI_BRK_LIM is refused for
 //     LGI_HID_TIM times a random number from 1 to 1.5: evasion. The random
-//     part keeps the guesser from timing it exactly.
+//     part keeps the guesser from timing it exactly. The source is an
+//     intruder now, and is forgotten when its evasion ends (the DCL
+//     Dictionary's SHOW INTRUSION, and VMS 7.1's records).
+//
+// SHOW INTRUSION and DELETE/INTRUSION_RECORD reach the database through
+// the Checker's Records and Delete (docs/planning/PHASE-184 - web
+// terminal milestone.md, Decision 2).
 //
 // VMS counts the failures for usernames that don't exist together, per
 // terminal (the guide says for alarms only, but VMS 7.1 made such a

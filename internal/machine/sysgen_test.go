@@ -436,3 +436,19 @@ func TestSysgenLoginTimings(t *testing.T) {
 		t.Errorf("LGI_RETRY_TMO %d, LGI_PWD_TMO %d; want 45 and the default %d", sg.LGIRetryTmo, sg.LGIPwdTmo, corevms.DefaultLGIPwdTmo)
 	}
 }
+
+// TestSysgenBrkDisuser: vax.sysgen.lgi_brk_disuser is LGI_BRK_DISUSER,
+// off by default (docs/planning/PHASE-184 - web terminal milestone.md,
+// Decision 2).
+func TestSysgenBrkDisuser(t *testing.T) {
+	if corevms.DefaultSysgen().LGIBrkDisuser {
+		t.Error("LGI_BRK_DISUSER on by default")
+	}
+
+	withSettings(t, map[string]string{lgiBrkDisuserSetting: "1"})
+
+	c, _ := newTestMachine(t)
+	if !c.ProcessOne().Sysgen.LGIBrkDisuser {
+		t.Error("vax.sysgen.lgi_brk_disuser 1 didn't set LGI_BRK_DISUSER")
+	}
+}
