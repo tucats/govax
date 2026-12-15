@@ -140,6 +140,37 @@ type Safari struct {
 	output bytes.Buffer // what safaridriver wrote
 }
 
+// safariRefusal is a session Safari refused, kept for the rest of the
+// process: Safari takes 30 seconds to refuse one, and when it refuses one
+// it refuses them all (its automation is off), so each test after the
+// first fails at once with the first's error rather than waiting its own
+// 30 seconds. Another test process (another package) waits once more.
+var safariRefusal struct {
+	sync.Mutex
+	err error
+}
+
+// refuse keeps a session's refusal.
+func refuse(err error) {
+	safariRefusal.Lock()
+	defer safariRefusal.Unlock()
+
+	safariRefusal.err = err
+}
+
+// refusedBefore is the refusal of an earlier session in this process, or
+// nil.
+func refusedBefore() error {
+	safariRefusal.Lock()
+	defer safariRefusal.Unlock()
+
+	if safariRefusal.err == nil {
+		return nil
+	}
+
+	return fmt.Errorf("%w; an earlier session in this run was refused, so no other is tried", safariRefusal.err)
+}
+
 // FindSafariDriver is safaridriver's path, on macOS.
 func FindSafariDriver() (string, error) {
 	if runtime.GOOS != "darwin" {
@@ -173,6 +204,12 @@ func StartSafari(opts Options) (*Safari, error) {
 
 	unlock, err := lockSafari()
 	if err != nil {
+		return nil, err
+	}
+
+	if err := refusedBefore(); err != nil {
+		unlock()
+
 		return nil, err
 	}
 
@@ -256,7 +293,13 @@ func (s *Safari) begin(opts Options) error {
 
 	caps := map[string]any{"capabilities": map[string]any{"alwaysMatch": map[string]any{"browserName": "safari"}}}
 	if err := s.command("POST", "/session", caps, &made); err != nil {
-		return fmt.Errorf("%w (is Develop > Allow Remote Automation on in Safari?)", err)
+		err = fmt.Errorf("%w (is Safari's automation on? run safaridriver --enable again, and quit Safari)", err)
+
+		if we, ok := errors.AsType[*WebDriverError](err); ok && we.Code == "session not created" {
+			refuse(err)
+		}
+
+		return err
 	}
 
 	s.session = made.SessionID

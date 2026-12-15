@@ -55,10 +55,11 @@
 // F13 to F20 (HELP and DO among them), and gives its keypad's = to the
 // page as the main keyboard's, so PF2 is pressed as F2; nor can it see a
 // page's console: its Errors are what a hook in the page after its load
-// records. If every Safari test waits 30 seconds and fails with "session
-// not created", Safari is refusing automation: run "safaridriver
-// --enable" again (an update may undo it), quit Safari, and try one test
-// with -v.
+// records. If Safari refuses a session ("session not created", after
+// 30 seconds), its automation is off: the rest of the test process's
+// Safari tests fail at once with the same error (refusedBefore), and the
+// cure is to run "safaridriver --enable" again (an update may undo it),
+// quit Safari, and try one test with -v.
 //
 // # Chrome
 //

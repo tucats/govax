@@ -1,9 +1,11 @@
 package browsertest
 
 import (
+	"errors"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tucats/govax/internal/vtscreen"
 )
@@ -65,3 +67,30 @@ func TestWebDriverKeys(t *testing.T) {
 		t.Errorf("PF2 is %U", r)
 	}
 }
+
+// TestSafariRefusalKept: once Safari has refused a session, a later
+// start in the process fails at once with that refusal, without trying
+// Safari again. (Not parallel: it sets the package's refusal, and the
+// tests that start Safari are parallel, so they run after it.)
+func TestSafariRefusalKept(t *testing.T) {
+	if _, err := FindSafariDriver(); err != nil {
+		t.Skip(err)
+	}
+
+	refused := &WebDriverError{Command: "POST /session", Code: "session not created", Message: "timed out"}
+	refuse(refused)
+
+	t.Cleanup(func() { refuse(nil) })
+
+	start := time.Now()
+
+	_, err := StartSafari(Options{})
+	if !errors.Is(err, refused) || !strings.Contains(err.Error(), "an earlier session in this run was refused") {
+		t.Errorf("the error: %v", err)
+	}
+
+	if took := time.Since(start); took > 2*time.Second {
+		t.Errorf("the start took %s", took)
+	}
+}
+

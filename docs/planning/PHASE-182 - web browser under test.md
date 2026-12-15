@@ -407,3 +407,10 @@ Done. For Phase 183:
   goes by code; the harness's test expects it); (5) Safari's navigation
   to a server that refuses reports no error, so `Open` tries the
   server's port first. Every browser test passes in Safari and Chrome.
+- Failing fast in Safari (the author's request): a session Safari
+  refuses ("session not created", after its 30 seconds) is kept for the
+  rest of the test process, and each later start there fails at once
+  with it (`refusedBefore`), so a run with automation off takes 30
+  seconds a package rather than 30 a test. The refusal's message now
+  names the cure (`safaridriver --enable` again, Safari quit).
+  `TestSafariRefusalKept`.
