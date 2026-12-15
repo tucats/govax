@@ -28,7 +28,7 @@ import {
   cursorPositionReport,
   terminalParameters,
 } from "./reports.js";
-import { Attr, LineSize, Screen } from "./screen.js";
+import { Attr, LineSize, Screen, powerUpModes } from "./screen.js";
 
 // The control characters the terminal acts on (the guide's table 3-10).
 const ENQ = 0x05;
@@ -122,6 +122,34 @@ export class Terminal {
   /** RIS and DECTST: the terminal back in its power-up state. */
   reset() {
     this.screen.reset();
+    this.leds = [false, false, false, false];
+  }
+
+  /**
+   * Readies the terminal for a new session on a new connection, as the
+   * page does when Return logs in again after a logout or a lost
+   * connection. It is the page's, not a sequence's (a VT100 never knows
+   * its line has dropped), and vtscreen has no counterpart. The modes go
+   * back to their power-up settings (the keypad numeric, the cursor keys
+   * normal, the screen dark), the scrolling region becomes the whole
+   * screen, the rendition and character sets are the power-up's, nothing
+   * is saved or pending, and the LEDs go out: a session lost in EDT
+   * would otherwise leave the keypad in application mode for the next
+   * login's username. The text, the cursor's place, the tab stops, and
+   * the width stay.
+   */
+  softReset() {
+    const s = this.screen;
+    const columns132 = s.modes.columns132;
+    s.modes = powerUpModes();
+    s.modes.columns132 = columns132;
+    s.top = 0;
+    s.bottom = s.rows - 1;
+    s.cur.attr = 0;
+    s.cur.g = [Charset.ASCII, Charset.ASCII];
+    s.cur.shift = 0;
+    s.saved = null;
+    s.pendingWrap = false;
     this.leds = [false, false, false, false];
   }
 

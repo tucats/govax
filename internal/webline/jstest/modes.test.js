@@ -9,6 +9,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { Attr, LineSize, powerUpModes } from "../static/vt100/screen.js";
+import { Charset } from "../static/vt100/charsets.js";
 import { run, wantText, wantCursor } from "./helpers.js";
 
 test("DECAWM reset: characters at the right margin replace the one there", () => {
@@ -219,4 +220,38 @@ test("DECRC twice: what is changed after the first doesn't reach the saved state
   const t = run(10, 3, "\x1b7\x1b8\x1b[1m\x1b[2;2H\x1b8x");
   wantText(t, "x", "", "");
   assert.equal(t.screen.cell(1, 1).attr, 0);
+});
+
+test("softReset: the modes a new session expects, the text kept", () => {
+  // EDT's kind of state: keypad and cursor keys in application mode, a
+  // scrolling region, origin mode, the screen in reverse; "ab" written
+  // at the region's line 2 (row 3); then a saved cursor, reverse video
+  // and bold, G0 the special graphics, the LEDs lit, auto repeat off.
+  const t = run(
+    20,
+    6,
+    "\x1b=\x1b[?1h\x1b[2;4r\x1b[?6h\x1b[?5h\x1b[2;1Hab\x1b7\x1b[1;7m\x1b(0\x1b[1;2q\x1b[?8l",
+  );
+  t.softReset();
+  const s = t.screen;
+  assert.deepEqual(s.modes, powerUpModes());
+  assert.deepEqual(s.margins(), { top: 1, bottom: 6 });
+  assert.equal(s.cur.attr, 0);
+  assert.deepEqual(s.cur.g, [Charset.ASCII, Charset.ASCII]);
+  assert.equal(s.saved, null);
+  assert.deepEqual(t.leds, [false, false, false, false]);
+  // The text and the cursor stay where they were.
+  wantText(t, "", "", "ab", "", "", "");
+  wantCursor(t, 3, 3);
+  // What is written now is plain ASCII.
+  t.write("q");
+  wantText(t, "", "", "abq", "", "", "");
+  assert.equal(s.cell(3, 3).attr, 0);
+});
+
+test("softReset keeps DECCOLM's width", () => {
+  const t = run(80, 6, "\x1b[?3h");
+  t.softReset();
+  assert.equal(t.screen.size().columns, 132);
+  assert.equal(t.screen.modes.columns132, true);
 });

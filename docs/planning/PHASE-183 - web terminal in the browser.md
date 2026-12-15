@@ -219,7 +219,7 @@ window's size, as any resize does.
 8. **Connection states** and Return: the close codes; the status bar's
    words for each; Return opening a new connection and starting its
    dialog; the modes reset; `Server.Close`'s 1001. Browser tests: LOGOUT
-   and Return to log in again, a lost connection, a refusal, a shutdown.
+   and Return to log in again, a lost connection, a refusal, a shutdown. (done 2026-12-14)
 9. **The whole in Safari, and loose ends**: every browser test run in
    Safari as well as Chrome; `received` capped; the look command's
    screenshots of each feature looked at.
@@ -398,3 +398,32 @@ Begun: the survey is done.
   `TestBrowserPasteCopy` (1,000 bytes taking at least seven waits, the
   test hook's `pasting`; control characters dropped; Ctrl/C ending a
   20,000-byte paste; two rows selected and copied as two lines).
+- Subtask 8, connection states. The server: `Server.Close` sets `down`
+  and tells each connection in its dialog `{"state":"shutdown"}` with
+  close code 1001 (`Line.goingAway`; the lines are found through
+  `pendingLines`, kept from the upgrade to the dialog's end; a Close
+  during an upgrade tells the line when it is attached); a session
+  logged in is left alone, and its line, hung up by the system's
+  shutdown after Close, tells its page the same (`Line.HangUp` reads the
+  server's `down`), where before a shutdown looked like a logout and a
+  waiting dialog was cut with no close frame (Phase 179's follow-up).
+  `TestCloseServer` rewritten to hold both. The page: `connection.js`'s
+  states gain `shutdown`, from the message or from close code 1001
+  without one; anything else unannounced is `closed`, a connection lost
+  (`isOver`). The status bar's words with what to do: "Logged out:
+  press Return to log in", "Login refused: press Return to try again",
+  "govax has shut down: press Return to connect again", "Connection
+  lost: press Return to connect again". Then keys other than Return,
+  the keypad's, and pastes do nothing; Return (`reconnect`) ends any
+  paste, resets the modes (`Terminal.softReset`: the core's, the page's
+  alone, not a sequence: modes, scrolling region, rendition, character
+  sets, saved cursor, LEDs, keeping the text, cursor, tab stops, and
+  width), fits the window again if DECCOLM had changed the width, and
+  opens a new connection, sending that Return once it is open so the
+  login dialog begins. node tests of `softReset`; `TestBrowserReconnect`
+  (a fake host given a recorded listener to cut connections, and a
+  refusal to give: a logout in EDT's modes, its text kept and its modes
+  reset; a lost connection; a refusal's text and words; a shutdown; and
+  Return with the server gone, a connection lost); `TestBrowserLogin`
+  logs in a second time after LOGOUT through VMS's dialog, on TTW.
+  webline's doc.go: the states and close codes.

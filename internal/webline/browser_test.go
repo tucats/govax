@@ -2,6 +2,7 @@ package webline_test
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"net"
 	"regexp"
@@ -29,7 +30,16 @@ import (
 // fakeHost is a web server whose sessions the test plays.
 type fakeHost struct {
 	url   string
+	srv   *webline.Server
 	lines chan *webline.Line
+
+	// refuse is the next login's refusal, if not empty.
+	refuse atomic.Pointer[string]
+
+	// conns are the connections the server accepted, the last last, so a
+	// test can cut one as a lost network would.
+	mu    sync.Mutex
+	conns []net.Conn
 }
 
 // newFakeHost starts a server whose login dialog asks nothing and whose
@@ -42,6 +52,10 @@ func newFakeHost(t *testing.T) *fakeHost {
 	srv, err := webline.New(webline.Config{
 		Dialog: func(*webline.Line) (string, error) { return "TEST", nil },
 		Login: func(l *webline.Line) error {
+			if why := h.refuse.Swap(nil); why != nil {
+				return errors.New(*why)
+			}
+
 			h.lines <- l
 
 			return nil
@@ -56,13 +70,45 @@ func newFakeHost(t *testing.T) *fakeHost {
 		t.Fatal(err)
 	}
 
-	go func() { _ = srv.Serve(l) }()
+	h.srv = srv
+
+	go func() { _ = srv.Serve(recordingListener{l, h}) }()
 
 	t.Cleanup(func() { _ = srv.Close() })
 
 	h.url = "http://" + l.Addr().String() + "/"
 
 	return h
+}
+
+// recordingListener keeps the connections it accepts in its host.
+type recordingListener struct {
+	net.Listener
+	h *fakeHost
+}
+
+func (l recordingListener) Accept() (net.Conn, error) {
+	c, err := l.Listener.Accept()
+	if err == nil {
+		l.h.mu.Lock()
+		l.h.conns = append(l.h.conns, c)
+		l.h.mu.Unlock()
+	}
+
+	return c, err
+}
+
+// cut closes the connections the host has accepted, with no close
+// frame: to the page, the network lost.
+func (h *fakeHost) cut() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	for _, c := range h.conns {
+		_ = c.Close()
+	}
+
+	h.conns = nil
 }
 
 // hostSession is one line at the fake host: the keys the page sent.
@@ -370,7 +416,9 @@ func dcl(t *testing.T, b browsertest.Browser, command string) {
 		t.Fatal(err)
 	}
 
-	eventually(t, func() string { return "DCL's prompt after " + command + ":\n" + pageString(t, b, "govaxTerminal.picture()") },
+	eventually(t, func() string {
+		return "DCL's prompt after " + command + ":\n" + pageString(t, b, "govaxTerminal.picture()")
+	},
 		func() bool { return strings.Count(pageReceived(t, b), "$ ") > prompts })
 }
 
@@ -396,7 +444,7 @@ func shownSize(t *testing.T, p string) [2]int {
 // browser, as a person would make it: Return, the username, the
 // password unechoed; DCL's prompt on the screen; SHOW TERMINAL naming
 // TTW0: at the screen's size; a resize of the window reaching SHOW
-// TERMINAL; LOGOUT leaving the page logged out.
+// TERMINAL; LOGOUT leaving the page logged out; Return logging in again.
 func TestBrowserLogin(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -471,6 +519,43 @@ func TestBrowserLogin(t *testing.T) {
 		func() bool { return pageString(t, b, "govaxTerminal.connection()") == "loggedout" })
 
 	waitPicture(t, b, "the logout's report", func(p string) bool { return strings.Contains(p, "ALICE        logged out at") })
+
+	// Return logs in again: a new connection, whose dialog the Return
+	// begins, as at a VMS terminal after LOGOUT.
+	usernames := strings.Count(pageReceived(t, b), "Username: ")
+
+	if err := b.Key("RETURN"); err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, func() string { return "a second Username prompt:\n" + pageString(t, b, "govaxTerminal.picture()") },
+		func() bool { return strings.Count(pageReceived(t, b), "Username: ") > usernames })
+
+	passwords := strings.Count(pageReceived(t, b), "Password: ")
+
+	if err := b.Type("alice\r"); err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, func() string { return "a second Password prompt" },
+		func() bool { return strings.Count(pageReceived(t, b), "Password: ") > passwords })
+
+	prompts = strings.Count(pageReceived(t, b), "$ ")
+
+	if err := b.Type(password + "\r"); err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, func() string {
+		return "DCL's prompt after logging in again:\n" + pageString(t, b, "govaxTerminal.picture()")
+	},
+		func() bool { return strings.Count(pageReceived(t, b), "$ ") > prompts })
+
+	dcl(t, b, "SHOW TERMINAL")
+
+	if p := pageString(t, b, "govaxTerminal.picture()"); !strings.Contains(p, "Terminal: _TTW") {
+		t.Errorf("SHOW TERMINAL after logging in again:\n%s", p)
+	}
 
 	browsertest.NoErrors(t, b)
 }
@@ -609,7 +694,9 @@ func TestBrowserRendering(t *testing.T) {
 
 	_, _ = s.line.Write([]byte("\x1b[?5h"))
 	eventually(t, func() string { return pageString(t, b, `document.querySelector("#screen").className`) },
-		func() bool { return strings.Contains(pageString(t, b, `document.querySelector("#screen").className`), "reverse") })
+		func() bool {
+			return strings.Contains(pageString(t, b, `document.querySelector("#screen").className`), "reverse")
+		})
 
 	if after := pageStyle(t, b, "#screen", "backgroundColor"); after == before || after != fg {
 		t.Errorf("DECSCNM's background: %s, before %s", after, before)
@@ -1298,4 +1385,145 @@ func TestBrowserPasteCopy(t *testing.T) {
 	}
 
 	browsertest.NoErrors(t, b)
+}
+
+// TestBrowserReconnect: each way a session ends shows in the status bar
+// with what to do; keys other than Return do nothing then; Return makes a
+// new connection, starts its dialog with the Return, and resets the modes
+// a new session expects, the screen's text kept. The ends: a logout, a
+// lost connection, a refused login, and the server's shutdown.
+func TestBrowserReconnect(t *testing.T) {
+	t.Parallel()
+
+	b := browsertest.ForTest(t, browsertest.Options{Width: 900, Height: 540})
+	h := newFakeHost(t)
+
+	if err := b.Open(h.url); err != nil {
+		t.Fatal(err)
+	}
+
+	s := h.session(t)
+
+	stateText := func() string { return pageString(t, b, `document.querySelector("#state").textContent`) }
+	connections := func() int {
+		var n int
+		if err := b.Evaluate("govaxTerminal.connections()", &n); err != nil {
+			t.Fatal(err)
+		}
+
+		return n
+	}
+
+	// again checks the page after a session's end: the state and the
+	// bar's words; a key other than Return doing nothing; Return making a
+	// new connection whose first key is that Return.
+	again := func(state, words string) *hostSession {
+		t.Helper()
+
+		eventually(t, stateText, func() bool { return stateText() == words })
+
+		if got := pageString(t, b, "govaxTerminal.connection()"); got != state {
+			t.Errorf("the connection's state: %s, want %s", got, state)
+		}
+
+		n := connections()
+
+		if err := b.Type("x"); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := b.Key("KP7"); err != nil {
+			t.Fatal(err)
+		}
+
+		if connections() != n {
+			t.Errorf("a key other than Return connected again in state %s", state)
+		}
+
+		if err := b.Key("RETURN"); err != nil {
+			t.Fatal(err)
+		}
+
+		next := h.session(t)
+		eventually(t, next.received, func() bool { return next.received() == "\r" })
+		eventually(t, stateText, func() bool { return stateText() == "Connected" })
+
+		if connections() != n+1 {
+			t.Errorf("Return made %d connections", connections()-n)
+		}
+
+		return next
+	}
+
+	// LOGOUT, in the middle of an EDT session's modes and with text on
+	// the screen.
+	_, _ = s.line.Write([]byte("\x1b[2J\x1b[HEDT's last screen\x1b=\x1b[?1h\x1b[2;20r\x1b[1;7m\x1b[1q"))
+	eventually(t, func() string { return pageString(t, b, "govaxTerminal.state()") },
+		func() bool { return strings.Contains(pageString(t, b, "govaxTerminal.state()"), "DECKPAM") })
+
+	s.line.HangUp()
+
+	s = again("loggedout", "Logged out: press Return to log in")
+
+	p := pageString(t, b, "govaxTerminal.picture()")
+	st := pageString(t, b, "govaxTerminal.state()")
+
+	if !strings.Contains(p, "|EDT's last screen") || !strings.Contains(p, "keypad numeric, cursor keys normal") ||
+		strings.Contains(st, "DECKPAM") || !strings.Contains(st, "rendition none") || !strings.Contains(st, "LEDs none") {
+		t.Errorf("the screen after a new connection:\n%s\n%s", p, st)
+	}
+
+	// A connection lost: the network gone, no close frame.
+	h.cut()
+
+	s = again("closed", "Connection lost: press Return to connect again")
+
+	// A login refused: its text on the screen.
+	why := "%LOGIN-F-EXQUOTA, maximum number of users exceeded - try again later"
+	h.refuse.Store(&why)
+
+	s.line.HangUp()
+
+	eventually(t, stateText, func() bool { return stateText() == "Logged out: press Return to log in" })
+
+	if err := b.Key("RETURN"); err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, stateText, func() bool { return stateText() == "Login refused: press Return to try again" })
+	waitPicture(t, b, "the refusal", func(p string) bool { return strings.Contains(p, "|"+why) })
+
+	if err := b.Key("RETURN"); err != nil {
+		t.Fatal(err)
+	}
+
+	s = h.session(t)
+	eventually(t, stateText, func() bool { return stateText() == "Connected" })
+
+	// The server's shutdown: the session ended after Close.
+	_ = h.srv.Close()
+
+	s.line.HangUp()
+
+	eventually(t, stateText, func() bool { return stateText() == "govax has shut down: press Return to connect again" })
+
+	if got := pageString(t, b, "govaxTerminal.connection()"); got != "shutdown" {
+		t.Errorf("after the shutdown the connection is %s", got)
+	}
+
+	browsertest.NoErrors(t, b)
+
+	// With the server gone, Return finds no one: the connection is lost
+	// (and the browser reports the refusal, the one error allowed).
+	if err := b.Key("RETURN"); err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, stateText, func() bool { return stateText() == "Connection lost: press Return to connect again" })
+
+	for _, e := range b.Errors() {
+		if !strings.Contains(e, "ERR_CONNECTION_REFUSED") {
+			t.Errorf("the page's error: %s", e)
+		}
+	}
 }

@@ -8,15 +8,28 @@
 // JSON objects: the page sends its size ({"size":[columns,rows]}) when
 // the socket opens and when the window's size changes; the server sends
 // the session's state ({"state":"loggedout"} after LOGOUT,
-// {"state":"refused"} for a login refused).
+// {"state":"refused"} for a login refused, {"state":"shutdown"} when
+// govax is shutting down).
+//
+// A Connection is one WebSocket, used once: when it is over, the page
+// makes a new one for the next session (main.js, on Return). The close
+// code tells the ends apart where no state came first: 1001 is the
+// server going away, anything else a connection lost.
 
 /**
  * Where the connection is: connecting, connected, loggedout (the
- * session logged out), refused (the login was refused), or closed (the
- * socket ended otherwise: the tab's network, the server gone).
+ * session logged out), refused (the login was refused), shutdown (govax
+ * shut down), or closed (the socket ended otherwise: the network lost,
+ * the server gone without a word, or never reached).
  *
- * @typedef {"connecting" | "connected" | "loggedout" | "refused" | "closed"} ConnectionState
+ * @typedef {"connecting" | "connected" | "loggedout" | "refused" | "shutdown" | "closed"} ConnectionState
  */
+
+/** The states that end a connection, which a server's message names. */
+const ENDS = ["loggedout", "refused", "shutdown"];
+
+/** RFC 6455's close code for an endpoint going away (a server's shutdown). */
+const GOING_AWAY = 1001;
 
 /**
  * What a Connection tells the page.
@@ -57,7 +70,7 @@ export class Connection {
       // A text message is the server's word on the session.
       try {
         const m = JSON.parse(ev.data);
-        if (m.state === "loggedout" || m.state === "refused") {
+        if (ENDS.includes(m.state)) {
           this.setState(m.state);
         }
       } catch {
@@ -65,13 +78,18 @@ export class Connection {
       }
     });
 
-    this.ws.addEventListener("close", () => {
-      // A logout or a refusal is followed by the socket's close, which
-      // says nothing more.
-      if (this.state !== "loggedout" && this.state !== "refused") {
-        this.setState("closed");
+    this.ws.addEventListener("close", (ev) => {
+      // A logout, a refusal, or a shutdown is followed by the socket's
+      // close, which says nothing more.
+      if (!ENDS.includes(this.state)) {
+        this.setState(ev.code === GOING_AWAY ? "shutdown" : "closed");
       }
     });
+  }
+
+  /** @returns {boolean} whether the connection is over, and a new one is needed */
+  isOver() {
+    return this.state !== "connecting" && this.state !== "connected";
   }
 
   /**

@@ -27,7 +27,7 @@ import { picture, state } from "./vt100/picture.js";
 import { Renderer } from "./render.js";
 import { decodeKey, isMac, keyDescription, textBytes } from "./keyboard.js";
 import { Connection } from "./connection.js";
-import { SettingsPanel, StatusBar } from "./status.js";
+import { STATE_HINTS, SettingsPanel, StatusBar } from "./status.js";
 import { lineHeightFor, loadSettings, saveSettings } from "./settings.js";
 import { Bell } from "./bell.js";
 import { Keypad } from "./keypad.js";
@@ -155,32 +155,69 @@ function send(bytes) {
 }
 
 const scheme = location.protocol === "https:" ? "wss:" : "ws:";
-const connection = new Connection(`${scheme}//${location.host}/terminal`, {
-  open() {
-    connection.control({ size: [columns, rows] });
-  },
-  data(bytes) {
-    received.push(bytes);
-    receivedLength += bytes.length;
-    terminal.write(bytes);
-    // The core answers some of what the host sends (DA, DSR, ENQ):
-    // the answers go back at once, as a VT100's would.
-    const replies = terminal.takeReplies();
-    if (replies.length > 0) {
-      send(replies);
-    }
-    if (terminal.bells !== bellsSeen) {
-      bellsSeen = terminal.bells;
-      bell.ring();
-    }
-    draw();
-  },
-  state(s) {
-    status.showState(s);
-    document.title = s === "connected" ? "govax" : `govax (${s})`;
-  },
-});
+
+/** Connections made (the test hook's), the first at the page's load. */
+let connections = 0;
+
+/**
+ * Opens a connection to govax: a new session, which the page's size
+ * begins. A Return that made it (after a logout or a lost connection)
+ * is sent once it is open, to start the login dialog, as the Return
+ * typed at a VMS terminal does.
+ *
+ * @param {boolean} withReturn
+ * @returns {Connection}
+ */
+function connect(withReturn) {
+  connections++;
+  const c = new Connection(`${scheme}//${location.host}/terminal`, {
+    open() {
+      c.control({ size: [columns, rows] });
+      if (withReturn) {
+        send([0x0d]);
+      }
+    },
+    data(bytes) {
+      received.push(bytes);
+      receivedLength += bytes.length;
+      terminal.write(bytes);
+      // The core answers some of what the host sends (DA, DSR, ENQ):
+      // the answers go back at once, as a VT100's would.
+      const replies = terminal.takeReplies();
+      if (replies.length > 0) {
+        send(replies);
+      }
+      if (terminal.bells !== bellsSeen) {
+        bellsSeen = terminal.bells;
+        bell.ring();
+      }
+      draw();
+    },
+    state(s) {
+      status.showState(s, STATE_HINTS[s] ?? "");
+      document.title = s === "connected" ? "govax" : `govax (${s})`;
+    },
+  });
+  return c;
+}
+
+let connection = connect(false);
 status.showState(connection.state);
+
+/**
+ * Return after a session's end: a new connection and a new login, with
+ * the screen's text kept and the modes a new session expects
+ * (Terminal.softReset), and the window's size again if DECCOLM had
+ * changed it.
+ */
+function reconnect() {
+  paster.cancel();
+  terminal.softReset();
+  refit();
+  renderer.invalidate();
+  draw();
+  connection = connect(true);
+}
 
 let drawPending = false;
 
@@ -316,6 +353,13 @@ const panel = new SettingsPanel(
  * @param {{name: string} | {text: string}} k
  */
 function typeKey(k) {
+  // With the session over, Return begins another; other keys do nothing.
+  if (connection.isOver()) {
+    if ("name" in k && k.name === "RETURN") {
+      reconnect();
+    }
+    return;
+  }
   // A key typed during a paste ends the paste.
   paster.cancel();
   if ("text" in k) {
@@ -548,6 +592,8 @@ Object.defineProperty(window, "govaxTerminal", {
     size: () => [terminal.screen.size().columns, terminal.screen.size().rows],
     /** the connection's state (connection.js) */
     connection: () => connection.state,
+    /** how many connections the page has made */
+    connections: () => connections,
     /**
      * What govax has sent from byte offset `from` on, a character a byte,
      * and the offset its end is at, for a terminal script's capture.

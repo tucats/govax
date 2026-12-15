@@ -15,6 +15,7 @@ import (
 	"path"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/tucats/govax/internal/breakin"
@@ -128,10 +129,16 @@ type Server struct {
 	listener net.Listener
 	closed   bool
 
+	// down is set by Close, for the lines (Line.shutdown): a session that
+	// ends after it ends with the system's shutdown.
+	down atomic.Bool
+
 	// pending are the upgraded connections not yet logged in, and the
-	// address of each; perAddress counts them by address.
-	pending    map[net.Conn]string
-	perAddress map[string]int
+	// address of each; perAddress counts them by address; pendingLines
+	// their Lines, once the upgrade has made them.
+	pending      map[net.Conn]string
+	perAddress   map[string]int
+	pendingLines map[net.Conn]*Line
 
 	// wg counts the upgraded connections still being served, which
 	// net/http no longer tracks once it has handed them over. A
@@ -157,7 +164,10 @@ func New(cfg Config) (*Server, error) {
 		return nil, fmt.Errorf("webline: the page's files: %w", err)
 	}
 
-	s := &Server{cfg: cfg, pages: pages, pending: map[net.Conn]string{}, perAddress: map[string]int{}}
+	s := &Server{
+		cfg: cfg, pages: pages,
+		pending: map[net.Conn]string{}, perAddress: map[string]int{}, pendingLines: map[net.Conn]*Line{},
+	}
 
 	s.http = &http.Server{
 		Handler:           s,
@@ -238,18 +248,32 @@ func (s *Server) Addr() net.Addr {
 	return s.listener.Addr()
 }
 
-// Close stops the listener, ends every request in progress, and closes
-// every terminal connection not yet logged in (a shutdown's first step).
-// Sessions logged in are not touched: their lines close as their
-// processes end (Wait waits for them).
+// Close stops the listener, ends every request in progress, and ends
+// every terminal connection not yet logged in (a shutdown's first step):
+// a page in its login dialog is told "shutdown" and given close code
+// 1001, the server going away. Sessions logged in are not touched: their
+// lines close as their processes end (Wait waits for them), telling their
+// pages the same (Line.HangUp).
 func (s *Server) Close() error {
+	s.down.Store(true)
+
 	s.mu.Lock()
 	s.closed = true
 
+	var lines []*Line
+
 	for conn := range s.pending {
-		_ = conn.Close()
+		if line, ok := s.pendingLines[conn]; ok {
+			lines = append(lines, line)
+		} else {
+			_ = conn.Close() // not yet a WebSocket: nothing to tell it
+		}
 	}
 	s.mu.Unlock()
+
+	for _, line := range lines {
+		line.goingAway()
+	}
 
 	return s.http.Close()
 }
@@ -297,6 +321,7 @@ func (s *Server) release(conn net.Conn) {
 	}
 
 	delete(s.pending, conn)
+	delete(s.pendingLines, conn)
 
 	if s.perAddress[address]--; s.perAddress[address] <= 0 {
 		delete(s.perAddress, address)
@@ -595,6 +620,20 @@ func (s *Server) upgrade(w http.ResponseWriter, r *http.Request) {
 	}
 
 	line.attach(ws, conn)
+	line.shutdown = &s.down
+
+	// Close tells the line from now on; a Close that came during the
+	// upgrade, too soon to see the line, is told it here.
+	s.mu.Lock()
+	closed := s.closed
+	if !closed {
+		s.pendingLines[conn] = line
+	}
+	s.mu.Unlock()
+
+	if closed {
+		line.goingAway()
+	}
 
 	go func() {
 		defer s.wg.Done()

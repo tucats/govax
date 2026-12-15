@@ -97,8 +97,8 @@
 //	binary message, server to page   what the session writes, a VT100's bytes
 //	text message, page to server     control: {"size":[columns,rows]},
 //	                                 {"type":"vt100"}
-//	text message, server to page     the session's state: {"state":"loggedout"}
-//	                                 or {"state":"refused"}
+//	text message, server to page     the session's state: {"state":"loggedout"},
+//	                                 {"state":"refused"}, or {"state":"shutdown"}
 //
 // A size is clamped to VMS's largest terminal, 511 columns by 255 rows,
 // and the unit's width and page follow it (what SHOW TERMINAL and
@@ -126,16 +126,20 @@
 // How a session ends, and the WebSocket close code (RFC 6455, 7.4.1) the
 // page sees:
 //
-//   - LOGOUT, or the system's shutdown: "loggedout", then 1000.
+//   - LOGOUT: "loggedout", then 1000.
 //   - A refused login (Config.Login's error, its text written to the
 //     screen; or the dialog's end, its own text written): "refused", then
 //     1008.
 //   - The browser gone (the tab closed, the network lost, the pings
 //     unanswered): the line hangs up, and the user's processes are deleted,
 //     as a dropped SSH connection's are.
-//   - The server's Close: each connection not yet logged in is closed
-//     outright; those logged in end with the system's shutdown, which
-//     logs them out.
+//   - The server's Close (a shutdown's first step): each connection not
+//     yet logged in is told "shutdown", then 1001, the server going away;
+//     those logged in end with the system's shutdown, which hangs their
+//     lines up after Close, telling each page the same.
+//
+// The page shows each end in its status bar, and Return there opens a
+// new connection, whose dialog that Return begins.
 //
 // # The page's VT100
 //

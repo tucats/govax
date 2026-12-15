@@ -32,7 +32,21 @@ export const STATE_WORDS = {
   connected: "Connected",
   loggedout: "Logged out",
   refused: "Login refused",
+  shutdown: "govax has shut down",
   closed: "Connection lost",
+};
+
+/**
+ * What the bar suggests in each state that ends a connection: Return
+ * makes a new one (main.js).
+ *
+ * @type {Record<string, string>}
+ */
+export const STATE_HINTS = {
+  loggedout: "press Return to log in",
+  refused: "press Return to try again",
+  shutdown: "press Return to connect again",
+  closed: "press Return to connect again",
 };
 
 /**

@@ -78,6 +78,11 @@ type Line struct {
 	// writeLimit is how long one write to the browser may take (send).
 	writeLimit time.Duration
 
+	// shutdown, the server's, is set once the server has closed: a line
+	// hung up after it is the system's shutdown, which the page is told
+	// of as such (HangUp).
+	shutdown *atomic.Bool
+
 	closeOnce sync.Once
 }
 
@@ -448,10 +453,25 @@ func (l *Line) lost() {
 
 // HangUp drops the line from govax's end (the session on it is over):
 // the page is told it has logged out, the WebSocket closes normally, and
-// the driver is told.
+// the driver is told. After the server's Close, the session's end is the
+// system's shutdown: the page is told "shutdown", and the close code is
+// 1001, the server going away.
 func (l *Line) HangUp() {
+	if l.shutdown != nil && l.shutdown.Load() {
+		l.goingAway()
+
+		return
+	}
+
 	l.SendState("loggedout")
 	l.end(websocket.CloseNormal)
+}
+
+// goingAway hangs the line up for the server's going: "shutdown", then
+// close code 1001.
+func (l *Line) goingAway() {
+	l.SendState("shutdown")
+	l.end(websocket.CloseGoingAway)
 }
 
 // end hangs the line up from govax's end with a close code: the close

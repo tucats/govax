@@ -349,16 +349,45 @@ func TestKeepAlive(t *testing.T) {
 	a.line.HangUp()
 }
 
-// TestCloseServer: Close ends the connections still in their dialogs.
+// TestCloseServer: Close ends the connections still in their dialogs,
+// each page told "shutdown" and given close code 1001; a session logged
+// in is left alone until it ends, which after Close is the system's
+// shutdown, told the page the same way.
 func TestCloseServer(t *testing.T) {
 	t.Parallel()
 
-	s, addr := start(t, Config{Dialog: func(l *Line) (string, error) { _, err := l.ReadKeys(0); return "", err }, Login: func(*Line) error { return nil }})
+	logged := make(chan *Line, 1)
 
-	ws, err := dial(t, addr, "")
+	s, addr := start(t, Config{
+		// "L" logs in at once; anything else waits for more.
+		Dialog: func(l *Line) (string, error) {
+			k, err := l.ReadKeys(0)
+			if err != nil || string(k) == "L" {
+				return "ALICE", err
+			}
+
+			_, err = l.ReadKeys(0)
+
+			return "", err
+		},
+		Login: func(l *Line) error { logged <- l; return nil },
+	})
+
+	in, err := dial(t, addr, "")
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	sendKeys(t, in, "L")
+
+	alice := <-logged
+
+	waiting, err := dial(t, addr, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sendKeys(t, waiting, "x")
 
 	eventually(t, "the connection pending", func() bool {
 		s.mu.Lock()
@@ -369,7 +398,17 @@ func TestCloseServer(t *testing.T) {
 
 	_ = s.Close()
 
-	if _, _, err := ws.ReadMessage(); err == nil {
-		t.Error("the pending connection is still open")
+	if _, states, code := drain(t, waiting); states != "shutdown" || code != websocket.CloseGoingAway {
+		t.Errorf("the pending connection at Close: states %q, close code %d", states, code)
+	}
+
+	if alice.HungUp() {
+		t.Fatal("Close hung up a session logged in")
+	}
+
+	alice.HangUp() // the system's shutdown ending the session
+
+	if _, states, code := drain(t, in); states != "shutdown" || code != websocket.CloseGoingAway {
+		t.Errorf("the session ended after Close: states %q, close code %d", states, code)
 	}
 }
