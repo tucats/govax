@@ -968,7 +968,7 @@ Global options precede the subcommand or command.
 | `--system-device DEV` | Mount the system volume on device `DEV` (by default, `DUA0`). |
 | `--user NAME`, `-u` | Log process 1 in to the account `NAME` instead of SYSTEM ([Accounts and logging in](#accounts-and-logging-in)). govax doesn't ask for the account's password. With `--multiuser`, the account must be authorized SYSPRV or SETPRV. |
 | `--multiuser [ADDRESS:]PORT` | Run a multiuser system instead of a console. `PORT` is the TCP port where users will connect, and `0` runs the system with the console alone. See [A multiuser system](#a-multiuser-system). The `vax.multiuser.port` configuration key can supply the port (see [A server profile](#a-server-profile)). |
-| `--webserver [ADDRESS:]PORT` | Serve a web terminal at `PORT`, for users to log in from a browser, in a multiuser system: with `--multiuser` (at another port), or alone, for a system with no SSH listener. Not finished: its page is a first, plain terminal. See [The web server](#the-web-server). The `vax.web.port` and `vax.web.address` configuration keys can supply the port and the address. |
+| `--webserver [ADDRESS:]PORT` | Serve a web terminal at `PORT`, for users to log in from a browser, in a multiuser system: with `--multiuser` (at another port), or alone, for a system with no SSH listener. See [The web server](#the-web-server). The `vax.web.port` and `vax.web.address` configuration keys can supply the port and the address. |
 | `--headless` | With `--multiuser`, run the system with no console session, for a server started in the background. See [A system with no console](#a-system-with-no-console). The `vax.multiuser.headless` configuration key can supply it, and `--headless=false` overrides the key. |
 | `--script FILE` | Run the terminal script `FILE` at the console: govax boots as usual, but the console is a virtual VT100 that the script types at, and everything the console is sent is written to a capture. govax exits with status 0 if every wait and check in the script was met, and 1 otherwise. `--script` can't be used with `--multiuser` or with a command. See [Terminal scripts](#14-terminal-scripts). |
 | `--script-output FILE` | With `--script`, write the capture to `FILE`. By default it is the script's name with the type `.out`. |
@@ -1502,11 +1502,12 @@ govax: vax.multiuser.port is 2222: --multiuser needs a terminal: standard input 
 
 #### The web server
 
-> **Not finished.** The web server starts, and a browser gets VMS's
-> login dialog and a session, as below, at a first, plain terminal: its
-> screen is text without bold, underline, or reverse video, and its
-> keyboard is not yet the VT100's whole keyboard (no on-screen keypad,
-> no paste). Later releases finish it.
+> **Still being tested.** The web terminal is complete: VMS's login
+> dialog, a VT100 with its renditions, its keypad (the keyboard's or
+> one on the screen), paste and copy, and a window that sets the
+> terminal's size. Its testing as a whole (EDT sessions through the
+> browser, several users at once, a security review) goes on, and this
+> section will grow with it.
 
 `--webserver [ADDRESS:]PORT` starts a web server in a multiuser system,
 where users will log in from a browser, at a terminal whose screen
@@ -1596,6 +1597,95 @@ and from SSH count together toward break-in evasion (see [Security of
 a multiuser system](#security-of-a-multiuser-system)): past
 LGI_BRK_LIM failures from one address, even the right password is
 refused there for a while, with the same `User authorization failure`.
+
+**The page.** The terminal's screen fills the browser's window, less a
+status bar at its foot. The bar shows where the connection is
+(`Connected`, `Logged out`, ...), the four lights a VT100's keyboard
+has, L1 to L4, which a program may light, and the screen's size in
+columns and rows. Its buttons show the on-screen keypad, take the page
+to full screen, and open the settings.
+
+Resizing the window resizes the terminal, as SHOW TERMINAL then shows
+(its `Width` and `Page`), as an SSH client's window does; so do showing
+the keypad and changing the font's size. A program that switches a
+VT100 between 80 and 132 columns (DECCOLM), as EDT's SET SCREEN 132
+does at a window 80 or 132 columns wide, gets them. The
+characters are scaled to fit the window's width, on the same lines, the
+status bar adds `(DECCOLM)` to the size, and the window's next resize
+gives the window's size back.
+
+**The keyboard.** The keyboard is a VT100's. Most keys are what they
+say; these are the VT100's keys that a computer's keyboard names
+otherwise:
+
+| Press | For the VT100's |
+| ----- | --------------- |
+| Backspace (delete on a Mac) | DELETE, which erases the character before the cursor |
+| Ctrl+H, Ctrl+J | BACKSPACE (to the start of the line) and LINEFEED (erase the word before the cursor) |
+| The keypad's top row: Num Lock (clear on a Mac), `=`, `/`, `*` | PF1, PF2, PF3, PF4 |
+| F1 to F4 | PF1 to PF4 too, for a keyboard without a keypad |
+| The keypad's `-` and `+` | minus and comma, where they are on a VT100's keypad |
+| The keypad's digits, `.`, and Enter | the VT100 keypad's |
+| Home, Insert, Delete (fn+delete on a Mac), End, Page Up, Page Down | FIND, INSERT HERE, REMOVE, SELECT, PREV SCREEN, NEXT SCREEN (a VT220's editing keys) |
+| F6 to F20 (F15 is HELP, F16 DO) | a VT220's function keys |
+| Ctrl with a key | its control character: Ctrl+C is Ctrl/C, Ctrl+Y is Ctrl/Y, Ctrl+Z is Ctrl/Z |
+
+On a Mac, the keys with Command (Cmd+C, Cmd+V, Cmd+W) are the
+browser's. Elsewhere, copy and paste are Ctrl+Shift+C and Ctrl+Shift+V,
+since Ctrl+C is Ctrl/C. A browser keeps a few Ctrl keys for itself:
+Ctrl+Tab everywhere, and Ctrl+T, Ctrl+W, and Ctrl+N in Chrome and Edge
+on Windows and Linux. The on-screen keypad has buttons for those that
+VMS and EDT use (Ctrl/T, Ctrl/W), or press **Full screen**: in full
+screen, Chrome and Edge give the page every key (hold Esc to leave full
+screen). Safari's full screen keeps its keys.
+
+**The on-screen keypad.** **Keypad** in the status bar shows a VT100's
+keypad at the right of the screen, for a keyboard without one (a
+laptop's), with the four arrow keys above it, and below it buttons for
+the control keys a browser keeps and for the VT100's BACKSPACE,
+LINEFEED, Tab, and DELETE. Click or touch a key to press it; hold it to
+repeat it. While a program has the keypad in its application mode, as
+EDT does in keypad mode, each key shows EDT's function for it, and
+below the line its function after GOLD (PF1), as EDT's keypad diagram
+does. The keypad stays shown, or hidden, the next time the page is
+opened.
+
+**Paste and copy.** A paste (Cmd+V, Ctrl+Shift+V, or the browser's
+Edit menu) is typed as if at the keyboard, about 4,000 characters a
+second, so that a program busy elsewhere doesn't lose what it hasn't
+read yet; each line's end is a Return. Control characters in the pasted
+text other than Tab are left out, since a text copied from a web page
+can hide them, and one such as Ctrl/Y would act as if typed. Any key
+pressed during a paste stops it, and the rest isn't sent: Ctrl/C stops a
+paste gone wrong. To copy, select the screen's text with the mouse and
+copy as usual; each line's trailing blanks are left out.
+
+**The settings.** **Settings** opens a panel with the font's size (a
+larger font is a screen of fewer columns and rows in the same window;
+the browser's zoom does the same), the bell, and the answerback. The
+bell flashes the screen unless you choose a sound or nothing. The
+answerback is the text, at most 20 characters, that the terminal sends
+when a program asks for it (ENQ, Ctrl/E), as a VT100's answerback
+message set up at its keyboard; it is empty unless you set it. The
+settings are kept by the browser, for this server's address.
+
+**Logging out, and in again.** After LOGOUT, the screen stays as it
+was, and the status bar says `Logged out: press Return to log in`:
+Return begins a new login, as at a VMS terminal. The same is true after
+a refused login (`Login refused: press Return to try again`), after
+govax has shut down (`govax has shut down`), and after the connection
+is lost (`Connection lost: press Return to connect again`): the network
+gone, the computer asleep, or the tab reloaded. A lost connection
+ends its session, as a dropped SSH connection does: the processes are
+deleted, and the next login is a new session. Closing the tab ends the
+session the same way.
+
+**Seeing what a key sends.** If a key doesn't do what you expect, add
+`?keys` to the page's address (`http://127.0.0.1:8080/?keys`). The
+status bar then shows, for each key pressed, what the browser reported
+(its `code` and `key`, whether it is on the keypad, and the modifiers
+held) and the VT100 key the terminal took it for, or that it left the
+key to the browser.
 
 #### Logging in with an SSH client
 

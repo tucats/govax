@@ -8,9 +8,14 @@ DEC's *VT100 User Guide* (EK-VT100-UG, chapter 3), in
 keeps what a VT100 would show (characters, renditions, line sizes, the
 cursor, the modes), answers the host's questions, and turns a key's name
 into the bytes the key sends. It touches no web page, so node runs it in
-tests. The page that draws it (`static/index.html`, `main.js`,
-`keyboard.js`, `connection.js`) began in Phase 182; `keyboard.test.js`
-here tests its keyboard's decoding.
+tests. The page that draws it (`static/index.html`, `main.js`, and the
+modules beside it, Phases 182 and 183) is tested in a real browser by
+`browser_test.go`; the page's modules that touch no page are tested
+here too: `keyboard.test.js` (a key event's decoding), `render.test.js`
+(a line's runs and classes), `keypad.test.js` (the on-screen keypad's
+table), `paste.test.js` (a paste's bytes and pace, a copy's text),
+`settings.test.js` (the settings' checks), and `bytelog.test.js` (the
+test hook's bounded record).
 
 This directory holds its tests. (This README isn't beside the core
 because everything under `static/` is served to browsers.)
@@ -45,7 +50,7 @@ For a reader new to JavaScript:
   come back as such strings too.
 - **ASCII only.** The files are plain ASCII: a character beyond it,
   such as table 3-9's line-drawing pieces, is written as a `\u` escape
-  (`"─"`, with its name in a comment). Go's `TestVT100CoreASCII`
+  (`"\u2500"`, with its name in a comment). Go's `TestVT100CoreASCII`
   checks it.
 
 ## The files
@@ -86,7 +91,8 @@ The tests use only node's own `node:test` and `node:assert`. Each file
 tests one part: `parser.test.js`, `screen.test.js`, `modes.test.js`,
 `charsets.test.js`, `reports.test.js`, `keys.test.js`,
 `picture.test.js`, and `random.test.js` (seeded random input, checking
-that the screen stays whole). `helpers.js` is what they share. Every
+that the screen stays whole) for the core, and the page's modules'
+tests named above. `helpers.js` is what they share. Every
 expected screen is worked out by hand from the guide, never copied from
 a run; most are the very cases of vtscreen's own tests, so both models
 meet the same expectations.

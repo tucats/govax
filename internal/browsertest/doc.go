@@ -86,7 +86,9 @@
 // window.govaxTerminal (internal/webline/static/main.js): picture() is
 // the screen in vtscreen's picture form, size() its columns and rows,
 // connection() the WebSocket's state, received(from) and sent(from) the
-// bytes each way, and drawn() a promise kept once the screen is drawn.
+// bytes each way (the last 8 MiB, with their offsets), drawn() a promise
+// kept once the screen is drawn, and more for the page's parts (the
+// settings, the bell, the keypad, a paste under way).
 // Evaluate("govaxTerminal.picture()", &s) gives the text.
 //
 // To see the page as a person does, take a screenshot:

@@ -867,7 +867,7 @@ follow-ups:
   and so are these (subtask 5).
 - **Server.Close**: a connection not yet logged in is closed without a
   close frame (1001) to the page; Phase 183's page treats that as a
-  lost connection. Worth a close frame when the page exists.
+  lost connection. Worth a close frame when the page exists. *(Resolved in Phase 183.)*
 
 ## Progress log
 

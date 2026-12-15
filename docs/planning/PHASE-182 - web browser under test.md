@@ -230,10 +230,10 @@ Done. For Phase 183:
   survey's.
 - **The page** is plain: no renditions, line sizes, reverse screen,
   bell, on-screen keypad, paste, status bar, DECCOLM's fit, or Return
-  to log in again after LOGOUT; BREAK isn't sent. All Phase 183's.
+  to log in again after LOGOUT; BREAK isn't sent. All Phase 183's. *(Resolved in Phase 183.)*
 - **`received` keeps every byte** the page was sent, for the test hook
   and Phase 184's captures. A long session's copy grows without bound;
-  Phase 183 may cap it, or keep it only when a test asks.
+  Phase 183 may cap it, or keep it only when a test asks. *(Resolved in Phase 183.)*
 - **tools/look** has its own small script language; Phase 184's
   scripts through the browser (Decision 17) may let it run terminal
   scripts instead.

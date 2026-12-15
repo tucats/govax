@@ -39,7 +39,9 @@ type Browser interface {
 	// Evaluate runs a JavaScript expression in the page and decodes its
 	// value, which must be JSON's (a number, a string, an array, an
 	// object), into result (nil to ignore it). A promise is awaited. An
-	// exception is an error.
+	// exception is an error. Chrome runs it as if a person had clicked
+	// (so a page may ask for full screen or a sound); Safari's WebDriver
+	// can't, and its expression must be one expression, not statements.
 	Evaluate(expression string, result any) error
 
 	// Screenshot is the page's window as a PNG image.

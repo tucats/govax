@@ -106,7 +106,12 @@ JavaScript, `internal/webline/static/vt100/`, tested by node and held to
 test: `internal/browsertest`, headless Chrome over govax's own CDP client
 and Safari over WebDriver; a first page; `tools/look`, screenshots to
 look at; the first browser tests) was done 2026-12-14, in Chrome and
-Safari.
+Safari. Phase 183 (the terminal in the browser: rendering, the status
+bar and settings, the bell, the keyboard and full screen, the on-screen
+keypad with EDT's names, the window's size and DECCOLM, paste and copy,
+the connection states and Return to log in again, `Server.Close`'s
+1001) had subtasks 1 to 10 done 2026-12-14; 11, the author's hands-on
+check, is next.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
@@ -365,16 +370,25 @@ this is the map.
   ttprobe log in testdata, `testdata/vt181`'s streams, and random ones,
   through `jstest/crosscheck.js`; `TestVT100CrossCheckKeys` compares
   the key encoders. A sequence added to one model is added to both.
-  The page itself (Phase 182's first one) is `static/index.html`,
-  `main.js` (the core on a `<pre>`, the size from the window, and the
-  test hook `window.govaxTerminal`: `picture`, `state`, `size`,
-  `connection`, `received`, `sent`, `drawn`), `keyboard.js` (a key
-  event to a key's name: the same table as browsertest's `keys.go`),
-  `connection.js`, `terminal.css`; no script or style in the page (the
-  CSP). `browser_test.go` drives it in a real browser
+  The page itself (Phases 182 and 183) is `static/index.html`,
+  `main.js` (the core, the screen's area fitted and followed, keys and
+  text in, reconnecting, and the test hook `window.govaxTerminal`:
+  `picture`, `state`, `size`, `connection`, `received`, `sent`,
+  `drawn`, `settings`, `bell`, `keypad`, `pasting`, ...), `render.js`
+  (a div per line, a span per rendition's run, a line rebuilt when its
+  key changes), `keyboard.js` (a key event to a key's name: the same
+  table as browsertest's `keys.go`), `keypad.js` (the on-screen keypad,
+  EDT's names under DECKPAM), `paste.js`, `status.js` (the status bar
+  and settings panel), `settings.js` (localStorage), `bell.js`,
+  `bytelog.js`, `connection.js`, `terminal.css`; no script or style in
+  the page (the CSP). The page's modules that touch no page have node
+  tests in `jstest` too. `browser_test.go` drives it in a real browser
   (`internal/browsertest`): before a fake host (`TestBrowserPage`,
-  `TestBrowserKeys`, every key's bytes held to vtscreen's) and a whole
-  system (`TestBrowserLogin`), skipped without the browser.
+  `TestBrowserKeys`, every key's bytes held to vtscreen's,
+  `TestBrowserRendering`, `TestBrowserFrame`, `TestBrowserKeyboard`,
+  `TestBrowserKeypad`, `TestBrowserSize`, `TestBrowserPasteCopy`,
+  `TestBrowserReconnect`) and a whole system (`TestBrowserLogin`),
+  skipped without the browser.
 - `internal/edt` — EDT, the editor EDIT/EDT runs (Phases 166–172):
   plain Go, knowing nothing of the machine, DCL, or RMS; it reads and
   writes through a `Terminal` and a `FileSystem` its caller gives it

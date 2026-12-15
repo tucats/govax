@@ -154,6 +154,7 @@ double quotes with Go's escapes (`"\r"`, `"\""`):
 | `PAUSE ms` | Waits |
 | `SIZE width height` | Resizes the window, and waits for the screen to follow |
 | `SHOT name` | A screenshot and the screen's text |
+| `CLICK "selector"` | Clicks the page's element a CSS selector finds: `"#keypad-button"` shows the on-screen keypad, `"#settings-button"` opens the settings, `"#fullscreen-button"` asks for full screen |
 | `LOGOUT` | Types LOGOUT and waits for the session's end |
 
 With no script, the session is `LOGIN`, `SHOT login`, `DCL "SHOW

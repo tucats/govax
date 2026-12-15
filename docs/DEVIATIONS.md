@@ -4290,7 +4290,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   `internal/browsertest/keys.go` (the harness's, the same table from the other side);
   `docs/planning/PHASE-182 - web browser under test.md`, the survey's key table.
 - **What**: which key of a browser's keyboard is which VT100 key is govax's choice; no VT100
-  or VMS settles it, and Phase 183's survey may revise it:
+  or VMS settles it. Phase 183's survey kept the table (Backspace stays DEL, as govax's
+  console sends it) and added the Mac's keys, taken from the UI Events specification and
+  to be confirmed on a real keyboard through the page's key display (`?keys`):
   - **DELETE** is the key above Return (Backspace, a Mac's delete), sending DEL; the VT100's
     **BACKSPACE** and **LINEFEED** are Ctrl/H and Ctrl/J.
   - **PF1 to PF4** are the keypad's top row (NumLock, a Mac's Clear; `=`; `/`; `*`), and also
@@ -4306,5 +4308,32 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - Safari's WebDriver can't press the keypad's = as the keypad's (it arrives as the main
     keyboard's), so the harness presses PF2 there as F2; what a real Mac keypad's = gives in
     Safari is unconfirmed.
+  - Off a Mac, Ctrl+Shift+C and Ctrl+Shift+V are left to the browser, its copy and paste
+    (Ctrl/C is the terminal's); on a Mac, Command's are (Phase 183).
+- **Status**: open.
+
+### [Phase 183] The web terminal in the browser
+
+- **Where**: `internal/webline/static/` (`main.js`, `render.js`, `keypad.js`, `paste.js`,
+  `status.js`, `settings.js`, `bell.js`, `vt100/terminal.js`'s `softReset`);
+  `docs/planning/PHASE-183 - web terminal in the browser.md`, the survey.
+- **What**: a VT100 has no window, paste, or reconnection, so these are govax's choices,
+  unconfirmed against any terminal:
+  - **DECCOLM** in a window of another width: the screen is scaled to fill the window's
+    width, its lines scaled as much or less, and no size is sent (the host chose it); the
+    window's next resize or a font size gives the window's size back and tells govax.
+  - **Paste**: a line's end (LF, CR LF, CR) is sent as CR; Tab stays; the other control
+    characters, DEL, and C1 are dropped. Sent 128 bytes each 30 ms; a key typed during a
+    paste ends its rest.
+  - **The cursor** is a blinking block with the focus and an outline without it.
+  - **The bell** is a flash by default (a beep, by the Web Audio API, or nothing, in the
+    settings); rings within 100 ms of the last are one.
+  - **Reconnecting** (Return after a logout, refusal, shutdown, or lost connection) resets
+    the modes, scrolling region, rendition, character sets, saved cursor, and LEDs (not a
+    sequence a VT100 has), keeping the text, cursor, tab stops, and width.
+  - **The on-screen keypad**: a held key repeats after 500 ms, every 50 ms, unless DECARM
+    is reset; while DECKPAM is set the keys show EDT's functions and GOLD functions.
+  - **BREAK** is never sent: govax's terminal lines have no break condition.
+  - The answerback is empty until set in the settings, printable ASCII up to 20 characters.
 - **Status**: open.
 

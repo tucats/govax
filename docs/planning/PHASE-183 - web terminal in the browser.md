@@ -225,7 +225,7 @@ window's size, as any resize does.
    screenshots of each feature looked at. (done 2026-12-14)
 10. **Documents**: webline's doc.go and the page's README, the
     jstest README, USERS-GUIDE.md's chapter begun (the web terminal as
-    a user meets it), DEVIATIONS.md, CLAUDE.md, PLAN.md.
+    a user meets it), DEVIATIONS.md, CLAUDE.md, PLAN.md. (done 2026-12-14)
 11. **The author's first hands-on check**: a checklist (Safari and
     Chrome, the Mac's keypad, a laptop's keyboard with the on-screen
     keypad, resizing during EDT, copy and paste, sleep and wake), its
@@ -233,7 +233,15 @@ window's size, as any resize does.
 
 ## Where things stand
 
-Begun: the survey is done.
+Subtasks 1 to 10 are done; subtask 11, the author's hands-on check, is
+next. What the automated tests can't reach, and so the check covers: a
+real keyboard's keys (a Mac's keypad, Clear and = above all, through
+`?keys`); full screen itself and Keyboard Lock (a headless Chrome
+refuses full screen); the beep (no test hears it); a paste from another
+program; sleep and wake; and how the page reads to a person at
+several sizes. For Phase 184: EDT's milestone through the browser, the
+multiuser mix, the security review of the page, and USERS-GUIDE.md's
+section grown from what the author's check finds.
 
 ## Progress log
 
@@ -444,3 +452,18 @@ Begun: the survey is done.
   request now made out of full screen). One Safari run timed out in
   every test waiting for an animation frame, a window not being drawn,
   and passed whole when run again.
+- Subtask 10, the documents. USERS-GUIDE.md's web server section: its
+  "Not finished" note now "Still being tested"; the page (status bar,
+  size and DECCOLM), the keyboard's table, the on-screen keypad, paste
+  and copy, the settings, logging out and in again, and `?keys`, after
+  the login dialog; `--webserver`'s row. webline's doc.go: the page's
+  modules, each a line. The jstest README: the page's modules' node
+  tests, and its example of a `\u` escape, which had reached it as the
+  character itself. DEVIATIONS.md: Phase 182's keys entry (kept by the
+  survey, with copy and paste off the Mac) and Phase 183's choices
+  (DECCOLM's scale, paste's characters and pace, the cursor, the bell,
+  the reset on reconnecting, the keypad's repeat and EDT's names,
+  BREAK, the answerback). CLAUDE.md, PLAN.md, tools/README.md (look's
+  CLICK), browsertest's doc (Evaluate in Chrome and Safari, the test
+  hook's parts). Phase 179's `Server.Close` and Phase 182's `received`
+  and plain page marked resolved where they were written.
