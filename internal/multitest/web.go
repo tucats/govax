@@ -31,7 +31,8 @@ type Web struct {
 	// URL is the page's address.
 	URL string
 
-	srv *webline.Server
+	srv     *webline.Server
+	checker *breakin.Checker
 
 	// lines are the web lines, one a connection, the latest last, each
 	// with the Terminal its session is on once it has logged in and the
@@ -170,11 +171,22 @@ func (s *System) StartWeb() *Web {
 		sys.CloseLogins()
 	})
 
-	w.srv = srv
+	w.srv, w.checker = srv, checker
 	w.URL = "http://" + listener.Addr().String() + "/"
 
 	return w
 }
+
+// Checker is the listener's break-in Checker, the System's intrusion
+// database: another listener of the system (an SSH server) is given it
+// too, as cmd/govax gives every listener the one Checker.
+func (w *Web) Checker() *breakin.Checker { return w.checker }
+
+// Close closes the listener, as a multiuser govax closes its listeners
+// once its loop has stopped for a shutdown: no new connection is taken,
+// and a line not yet logged in is told the system is going away. The
+// sessions logged in end as the shutdown deletes their processes.
+func (w *Web) Close() { _ = w.srv.Close() }
 
 // authenticate checks a login against the authorization file at path,
 // read at each try, and counts a failure in the account, as cmd/govax's
@@ -265,22 +277,26 @@ func (w *Web) Reading() bool {
 }
 
 // RunInBackground runs the system loop on a goroutine of its own until
-// the test ends, so that the test may drive a browser while the system
-// runs, as cmd/govax's main goroutine runs a multiuser govax's. The test
-// mustn't call the system itself (Dispatch, Run) meanwhile; the Lines'
-// scripts are typed as RunUntil types them.
-func (s *System) RunInBackground() {
+// the test ends, or until a shutdown is asked for (SHUTDOWN NODE's end,
+// the console's LOGOUT), so that the test may drive a browser while the
+// system runs, as cmd/govax's main goroutine runs a multiuser govax's.
+// The test mustn't call the system itself (Dispatch, Run, ShutDown)
+// until the loop has stopped: the channel it returns is closed then.
+// The Lines' scripts are typed as RunUntil types them.
+func (s *System) RunInBackground() <-chan struct{} {
 	var stop atomic.Bool
 
 	done := make(chan struct{})
+	sys := s.C.RTL.System
+	over := func() bool { return stop.Load() || sys.ShutdownRequested() }
 
 	go func() {
 		defer close(done)
 
 		// A run ends when its budget passes; the loop goes on until the
-		// test ends.
-		for !stop.Load() {
-			_ = s.RunUntil(stop.Load)
+		// test ends or the system is to shut down.
+		for !over() {
+			_ = s.RunUntil(over)
 		}
 	}()
 
@@ -288,4 +304,6 @@ func (s *System) RunInBackground() {
 		stop.Store(true)
 		<-done
 	})
+
+	return done
 }

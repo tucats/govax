@@ -337,6 +337,8 @@ this is the map.
   console, DCL, or the machine.
 - `internal/sshline` — the SSH listener (Phase 147): connections as terminal
   lines; the only importer of `golang.org/x/crypto/ssh` (`TestOnlyImporter`).
+  `mix184_test.go`'s `TestMix184` is Phase 184's multiuser mix: the
+  console, SSH, and two browsers on one system, sharing one Checker.
 - `internal/breakin` — break-in detection and evasion (Phase 147's, moved in
   Phase 180): the database of failures by source, and the `Checker` that
   both listeners share (evasion, one Argon2id check at a time, the delay,

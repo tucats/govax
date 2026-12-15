@@ -1733,8 +1733,10 @@ govax has shut down (`govax has shut down`), and after the connection
 is lost (`Connection lost: press Return to connect again`): the network
 gone, the computer asleep, or the tab reloaded. A lost connection
 ends its session, as a dropped SSH connection does: the processes are
-deleted, and the next login is a new session. Closing the tab ends the
-session the same way.
+deleted, and the next login is a new session. Closing the tab, or
+going to another page in it, ends the session the same way, even where
+the browser keeps the page to go back to: going back finds the
+connection closed, and Return logs in again.
 
 **Seeing what a key sends.** If a key doesn't do what you expect, add
 `?keys` to the page's address (`http://127.0.0.1:8080/?keys`). The

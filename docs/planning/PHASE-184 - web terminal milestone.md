@@ -1,6 +1,6 @@
 # Phase 184 — The web terminal: the milestone and close-out
 
-**Status:** begun 2026-12-14; subtasks 1 to 7 done, subtask 8 next.
+**Status:** begun 2026-12-14; subtasks 1 to 8 done, subtask 9 next.
 
 This phase is part of the web terminal program (Phases 179 to 184).
 The program's plan, survey, and decisions are in
@@ -358,7 +358,8 @@ it, and it does CLEANUP's work first. The author agreed to both
    browsers at once; SHOW USERS, SHOW TERMINAL, WHAT; a tab closed
    mid-command; SHUTDOWN NODE with browsers and SSH connected, its
    warnings seen in each; failures from SSH and a browser counted
-   together in SHOW INTRUSION.
+   together in SHOW INTRUSION. (done 2026-12-15; sshline's
+   `TestMix184`, in Chrome; leaving the page now hangs the line up)
 9. **The security review** of the whole (as Phase 147's): the server,
    the dialog, the page (its CSP, no inline script, no third-party
    origin, nothing kept but settings), what an unprivileged web user
@@ -395,8 +396,10 @@ terminal script runs through a real browser by the library's
 edt172's milestone, and the script corpus pass that way in Chrome.
 Subtask 7 is done: the milestone's items 1 to 3 hold through the
 browser, and fit184's cases S00 to H01 replayed at govax's web terminal
-give VMS's facts but for the replay's LGI_BRK_LIM. Next is subtask 8,
-the multiuser mix.
+give VMS's facts but for the replay's LGI_BRK_LIM. Subtask 8 is done:
+the multiuser mix runs as sshline's `TestMix184`, and the page now
+closes its connection when it is left. Next is subtask 9, the security
+review.
 
 Open from subtask 6: the browser tests under Safari
 (`GOVAX_BROWSER=safari`), which timed out at the first page while the
@@ -644,3 +647,31 @@ at the hands-on check (subtask 11).
   browsertest's Close now gives `ErrKilled` when Chrome had to be
   killed, which `ForTest` logs: under the whole suite's load Chrome may
   take over 10 seconds to close, which isn't what a test tests.
+- Subtask 8, the multiuser mix: sshline's `TestMix184`
+  (`mix184_test.go`), one system on the host's clock, as a multiuser
+  govax's always is, with the operator at the console, BOB by SSH, and
+  SYSTEM and ALICE each at a page in a Chrome of their own (the test
+  skips under Safari, one WebDriver session at a time); the SSH server
+  is given the web listener's Checker (multitest's `Web.Checker`), as
+  cmd/govax gives every listener the one. CAROL's wrong password at a
+  page and by SSH is one SUSPECT, `127.0.0.1::CAROL`, count 2. SHOW
+  TERMINAL at each is its own unit (OPA0:, TTA0:, TTW0:, TTW1:); SHOW
+  USERS and WHAT (installed /PRIVILEGED=WORLD, its verb by SET COMMAND)
+  at each see every user. ALICE's page left in the middle of a `WAIT
+  00:10:00` must delete her process, and didn't: Chrome keeps a page it
+  leaves to go back to (its back/forward cache) with its WebSocket open,
+  so the line never dropped. The page now closes its connection on
+  `pagehide` (connection.js's `close`), as a terminal switched off
+  drops its line; webline's `TestBrowserReconnect` checks it (failing
+  without the change), and USERS-GUIDE.md says that going to another
+  page ends the session as closing the tab does. ALICE logs in again in
+  the same browser; SYSTEM's `SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=2` is
+  warned of at the console, by SSH, and at both pages, at 2, 1, and 0
+  minutes; at its end the loop stops (multitest's `RunInBackground` now
+  stops at a shutdown asked for, and returns a channel closed when it
+  has), the listeners close (`Web.Close`), the system shuts down, the
+  console's last line is VMS's, the SSH session ends, and both pages
+  show "shutdown". Under the instruction-count clock multitest uses by
+  default, the idle processes' CPU times grew with the clock's jumps to
+  the next timer; a multiuser govax always has the host's clock, and on
+  it they don't, so the test runs on it.

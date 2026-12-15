@@ -206,6 +206,14 @@ function connect(firstKey) {
 let connection = connect(null);
 status.showState(connection.state);
 
+// Leaving the page, by closing its tab or going to another page, hangs
+// the line up, as switching a terminal off does: govax ends the session
+// on it. A browser may keep a page it left, to show again at once if
+// the user goes back (its back/forward cache), and would keep the page's
+// connection open meanwhile, and the session with it. A page shown again
+// that way finds its connection closed, and Return logs in again.
+window.addEventListener("pagehide", () => connection.close());
+
 /**
  * Return (or another key that begins VMS's login dialog) after a
  * session's end: a new connection and a new login, its first key the one

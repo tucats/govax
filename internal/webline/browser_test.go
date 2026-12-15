@@ -1503,6 +1503,23 @@ func TestBrowserReconnect(t *testing.T) {
 	s = h.session(t)
 	eventually(t, stateText, func() bool { return stateText() == "Connected" })
 
+	// Leaving the page for another in its tab hangs the line up, as
+	// closing the tab does, though the browser may keep the page to go
+	// back to (its back/forward cache, which would keep the connection
+	// open too). The page opened again connects again.
+	if err := b.Open("about:blank"); err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, func() string { return "the line's hang-up after the page was left" }, s.line.HungUp)
+
+	if err := b.Open(h.url); err != nil {
+		t.Fatal(err)
+	}
+
+	s = h.session(t)
+	eventually(t, stateText, func() bool { return stateText() == "Connected" })
+
 	// The server's shutdown: the session ended after Close.
 	_ = h.srv.Close()
 

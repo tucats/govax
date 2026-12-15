@@ -114,6 +114,17 @@ export class Connection {
   }
 
   /**
+   * Closes the connection from the page's end, as a terminal switched
+   * off drops its line: govax hangs the line up, and the session on it
+   * ends. The socket's close then makes the state "closed".
+   */
+  close() {
+    if (this.ws.readyState === WebSocket.CONNECTING || this.ws.readyState === WebSocket.OPEN) {
+      this.ws.close(1000);
+    }
+  }
+
+  /**
    * Sends a control message, if the socket is open.
    *
    * @param {object} message
