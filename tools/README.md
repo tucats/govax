@@ -127,7 +127,7 @@ browser and leaves screenshots to look at, for the author's eyes or
 Claude's (`docs/planning/PHASE-182 - web browser under test.md`; the
 harness is `internal/browsertest`):
 
-    go run ./tools/look [-out DIR] [-govax PATH] [-width W] [-height H] [-visible] [-keep] [SCRIPT]
+    go run ./tools/look [-out DIR] [-govax PATH] [-width W] [-height H] [-visible] [-keep] [SCRIPT | -script FILE]
 
 It builds govax from the tree (or runs `-govax`'s), makes a fresh system
 in a scratch directory (`HOME` there, so nothing of your own govax is
@@ -169,3 +169,12 @@ TERMINAL"`, `SHOT show-terminal`. For example:
     WAIT "HELLO"
     SHOT typed
     LOGOUT
+
+`-script FILE` runs a terminal script (`docs/SCRIPTING.md`) at the page
+instead, by the built-in `web-govax` connection (TRANSPORT BROWSER): its
+KEYs and TYPEs are key events, its EXPECTs and WAITs read what the page
+received. Its capture is `FILE`'s name with `.capture` in the output
+directory, beside a last screenshot, `NN-end.png`. LOGIN SYSTEM types
+the password look gave SYSTEM; another account's is
+`GOVAX_LOOK_PASSWORD`'s. With no host to ask whether govax is reading,
+a SYNC waits for its text, as at VMS.

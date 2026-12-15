@@ -483,6 +483,10 @@ this is the map.
 - `internal/multitest` — several users logged in at once, each at a driven virtual
   terminal, with scripts typed when the terminal reads (Phase 144).
   Its `RunScript`, `Drive`, and `CompareCapture` run terminal scripts (Phase 165).
+  `web.go`'s `StartWeb` and `RunInBackground` put a whole system behind a
+  web listener for a browser (Phase 184): `browserscript_test.go` and
+  `oraclerun_test.go` run scripts, the EDT oracles, and the script corpus
+  through the browser (`TestBrowser...`, skipped without one).
 - `internal/vtscreen` — a VT100's screen as the host's bytes leave it (DEC's VT100
   User Guide), its picture and `State` (what the picture leaves out), and the key
   encoder (a key name to a VT100's codes in the present modes). A leaf. The web
@@ -545,7 +549,13 @@ this is the map.
   `TestOnlyImporter` allows it). `tools/look` (`go run ./tools/look
   [SCRIPT]`) runs a session at a fresh govax in the browser and leaves
   numbered screenshots and screen pictures in a directory: read the PNGs
-  to see the page as a person does (tools/README.md; doc.go). Settings come from `tucats/gopackages`' `app-cli/settings`
+  to see the page as a person does (tools/README.md; doc.go).
+  `terminal.go`'s `Terminal` is a termscript Terminal at the page (Phase
+  184): keys as key events (`keySteps`, by the page's modes), output what
+  the page received, a `SelfAnswerer`; given a `Host` (multitest's `Web`)
+  it knows when govax reads. Scripts reach it by the library's
+  `web-govax` connection (TRANSPORT BROWSER); `tools/look -script FILE`
+  runs one. Settings come from `tucats/gopackages`' `app-cli/settings`
 (`vax.hardware.clock`, `vax.quantum`, `vax.default.volume.*`, `vax.sysgen.*`,
 `vax.library`, ...). Every key read must be in `cmd/govax/audit.go`'s
 `configKeys`, with its kind (and a validator where the reader parses the

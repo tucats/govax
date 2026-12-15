@@ -208,6 +208,10 @@ func runHostScript(params []string, hostOut io.Writer) error {
 			return err
 		}
 
+		if conn.Transport == termscript.TransportBrowser {
+			return errBrowserTransport("script", conn)
+		}
+
 		// govax itself: the console boots in this process with the
 		// script at its terminal, as --script runs one.
 		if conn.Transport == termscript.TransportGovax {

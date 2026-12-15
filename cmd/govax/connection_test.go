@@ -260,7 +260,7 @@ func TestScriptConnection_refusals(t *testing.T) {
 
 	err := runHostScript([]string{path}, &bytes.Buffer{})
 	if want := "%GOVAX-F-SCRIPTSYNTAX, syntax error in script " + file + " at line 2\n" +
-		"-GOVAX-I-REASON, TRANSPORT is written TRANSPORT GOVAX or TRANSPORT COMMAND \"command\"\n"; !vmserrors.MessageInhibited(err) || messages.String() != want {
+		"-GOVAX-I-REASON, TRANSPORT is written TRANSPORT GOVAX, TRANSPORT COMMAND \"command\", or TRANSPORT BROWSER [\"url\"]\n"; !vmserrors.MessageInhibited(err) || messages.String() != want {
 		t.Errorf("a syntax error: %v\n%s\nwant:\n%s", err, messages.String(), want)
 	}
 
@@ -270,7 +270,7 @@ func TestScriptConnection_refusals(t *testing.T) {
 
 	err = runHostScript([]string{path}, &bytes.Buffer{})
 	if want := "govax: the connection nowhere isn't in \"" + filepath.Join(rootOverride, connectionsDir) +
-		"\" or govax's library, which has govax, manual, simh, ssh-govax, telnet\n"; !vmserrors.MessageInhibited(err) || messages.String() != want {
+		"\" or govax's library, which has govax, manual, simh, ssh-govax, telnet, web-govax\n"; !vmserrors.MessageInhibited(err) || messages.String() != want {
 		t.Errorf("no such connection: %v\n%s\nwant:\n%s", err, messages.String(), want)
 	}
 }

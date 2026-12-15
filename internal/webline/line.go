@@ -75,6 +75,11 @@ type Line struct {
 	// answered counts the pongs that have come, for the keep-alive.
 	answered atomic.Uint64
 
+	// keysIn and bytesOut count the bytes of keys the browser has sent
+	// and of output sent to it, for a test harness that asks whether the
+	// two ends have caught up (KeysReceived, BytesSent).
+	keysIn, bytesOut atomic.Int64
+
 	// writeLimit is how long one write to the browser may take (send).
 	writeLimit time.Duration
 
@@ -174,10 +179,22 @@ func (l *Line) Write(p []byte) (int, error) {
 		return len(p), nil
 	}
 
-	_ = l.send(func() error { return l.ws.WriteMessage(websocket.BinaryMessage, p) })
+	if l.send(func() error { return l.ws.WriteMessage(websocket.BinaryMessage, p) }) == nil {
+		l.bytesOut.Add(int64(len(p)))
+	}
 
 	return len(p), nil
 }
+
+// KeysReceived is how many bytes of keys the browser has sent the line.
+// Any goroutine may call it.
+//
+// A key is counted once it has reached the driver (or is held for it).
+func (l *Line) KeysReceived() int64 { return l.keysIn.Load() }
+
+// BytesSent is how many bytes of output the line has sent the browser.
+// Any goroutine may call it.
+func (l *Line) BytesSent() int64 { return l.bytesOut.Load() }
 
 // Size is the browser's window, in characters: columns and rows, or 0, 0
 // when it gave none.
@@ -335,6 +352,11 @@ func (l *Line) deliver(keys []byte) {
 
 	l.pushing.Unlock()
 	l.wakeUp()
+
+	// Counted once the driver has them and the system is woken, so a
+	// harness that sees as many keys here as the page sent knows each has
+	// reached the driver (KeysReceived).
+	l.keysIn.Add(int64(len(keys)))
 }
 
 // control is a control message from the browser (Decision 3); a field

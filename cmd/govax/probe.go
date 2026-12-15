@@ -154,6 +154,10 @@ func runProbes(params []string, hostOut io.Writer) error {
 		return err
 	}
 
+	if conn.Transport == termscript.TransportBrowser && !probeOptions.check {
+		return errBrowserTransport("probe", conn)
+	}
+
 	probes := make([]*termscript.LoadedProbe, 0, len(params))
 
 	for _, param := range params {

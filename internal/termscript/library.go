@@ -45,7 +45,8 @@ func LibraryFiles() []string {
 }
 
 // LibraryConnections returns the names of the library's connections,
-// sorted: govax, manual, simh, ssh-govax, telnet (Decision 3).
+// sorted: govax, manual, simh, ssh-govax, telnet, web-govax (Decision 3;
+// web-govax Phase 184's).
 func LibraryConnections() []string {
 	matches, _ := fs.Glob(Library, "library/*"+ConnectionSuffix)
 

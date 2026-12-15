@@ -3173,7 +3173,9 @@ end. In govax, a terminal (`corevms.Terminal`, in `termobj.go`) talks to a
 - a wake-up, which the line calls on its own goroutine when keys arrive.
 
 The wake-up lets a machine that is idle until someone types look again at
-once. The terminal that govax was started at is one kind of line
+once. It also clears the System's idle flag (`System.Idle`) at once, so
+that a terminal script asking whether the session waits for input isn't
+told yes by the wait the keys have just ended. The terminal that govax was started at is one kind of line
 (`hostLine`, in cmd/govax). The scripted `VirtualLine` that tests use is
 another. A line that also pushes each key as it is typed (`KeyLine`)
 makes its terminal *driven*: govax then edits and echoes the keys itself,

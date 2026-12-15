@@ -1,0 +1,21 @@
+! web-govax.connection: a multiuser govax's web terminal, in a browser
+! the test harness drives, from govax's built-in script library.
+!
+! The harness (internal/browsertest's Terminal) opens the page, and the
+! script types at it as a person would: each key a key event in the
+! browser, its output the bytes the page received, the terminal's
+! answers to the host the page's own. govax script and govax probe
+! can't drive a browser: a script by this connection runs under the
+! harness's tests, or under tools/look ("go run ./tools/look -script
+! FILE"), which starts a fresh govax with a web listener for it.
+!
+! Nothing logs in by itself: LOGIN is VMS's login dialog in the page
+! (vms.inc's), a Return, the username, and the password, which the
+! harness gives. Where the harness knows the session on the line (its
+! tests), SYNC waits for DCL's read, as at govax's console; under
+! tools/look, whose govax is a process of its own, a SYNC waits for its
+! text, as at VMS.
+CONNECTION web-govax
+    TRANSPORT BROWSER
+    TARGET GOVAX
+END CONNECTION

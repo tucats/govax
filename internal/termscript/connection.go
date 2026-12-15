@@ -19,7 +19,7 @@ import (
 // block:
 //
 //	CONNECTION simh
-//	    TRANSPORT COMMAND "vax vax.ini"   (or TRANSPORT GOVAX)
+//	    TRANSPORT COMMAND "vax vax.ini"   (or TRANSPORT GOVAX, or TRANSPORT BROWSER)
 //	    TARGET VMS                        (what IF TARGET tests)
 //	    LOGINS 1                          (logins at once)
 //	    ACCOUNT SYSTEM                    (an account a run may log in as)
@@ -82,6 +82,15 @@ const (
 	// TransportCommand is a host program on a pseudo-terminal, run by
 	// /bin/sh -c: a terminal that can't know.
 	TransportCommand = "COMMAND"
+
+	// TransportBrowser is govax's web terminal in a browser the test
+	// harness drives (internal/browsertest's Terminal; docs/planning/
+	// PHASE-184 - web terminal milestone.md, subtask 6): the script's keys
+	// are the browser's key events, and its output the bytes the page
+	// received. Its optional "url" is the page's; without one, the
+	// harness's own govax. govax script and govax probe can't drive a
+	// browser, so only the harness (its tests, tools/look) runs one.
+	TransportBrowser = "BROWSER"
 )
 
 // The exchanges a connection's EXCHANGE line names (Decision 3).
@@ -106,8 +115,9 @@ type Connection struct {
 	Name string // the CONNECTION's name, as written
 	File string // the file's name, as the ConnectionFile gave it
 
-	Transport string // TransportGovax or TransportCommand
+	Transport string // TransportGovax, TransportCommand, or TransportBrowser
 	Command   string // TRANSPORT COMMAND's command, for /bin/sh -c, <$EXCHANGE> replaced
+	URL       string // TRANSPORT BROWSER's page, "" for the harness's own govax
 	Written   string // the command as the file writes it, <$EXCHANGE> and all
 	Target    string // TargetVMS or TargetGovax
 	Logins    int    // how many logins it allows at once; 1 unless LOGINS says
@@ -144,6 +154,9 @@ type connLoad struct {
 	c                   *Connection
 	connect, disconnect []srcLine
 }
+
+// transportForm is TRANSPORT's error.
+const transportForm = `TRANSPORT is written TRANSPORT GOVAX, TRANSPORT COMMAND "command", or TRANSPORT BROWSER ["url"]`
 
 // connectionWords are the lines a CONNECTION block may hold, for its
 // error.
@@ -278,8 +291,13 @@ func readConnection(cf *ConnectionFile, block []srcLine) (*connLoad, error) {
 			case len(toks) == 3 && !toks[1].string && strings.EqualFold(toks[1].text, TransportCommand) &&
 				toks[2].string && strings.TrimSpace(toks[2].text) != "":
 				c.Transport, c.Command = TransportCommand, toks[2].text
+			case len(toks) == 2 && !toks[1].string && strings.EqualFold(toks[1].text, TransportBrowser):
+				c.Transport = TransportBrowser
+			case len(toks) == 3 && !toks[1].string && strings.EqualFold(toks[1].text, TransportBrowser) &&
+				toks[2].string && strings.TrimSpace(toks[2].text) != "":
+				c.Transport, c.URL = TransportBrowser, strings.TrimSpace(toks[2].text)
 			default:
-				return nil, errAt(ln, `TRANSPORT is written TRANSPORT GOVAX or TRANSPORT COMMAND "command"`)
+				return nil, errAt(ln, "%s", transportForm)
 			}
 
 		case "TARGET":
@@ -400,18 +418,19 @@ func readConnection(cf *ConnectionFile, block []srcLine) (*connLoad, error) {
 	}
 
 	if c.Transport == "" {
-		return nil, errAt(block[0], `the CONNECTION has no TRANSPORT: TRANSPORT GOVAX or TRANSPORT COMMAND "command"`)
+		return nil, errAt(block[0], "the CONNECTION has no TRANSPORT: %s", strings.TrimPrefix(transportForm, "TRANSPORT is written "))
 	}
 
+	// govax itself, and its web terminal, are govax.
 	if c.Target == "" {
 		c.Target = TargetVMS
-		if c.Transport == TransportGovax {
+		if c.Transport != TransportCommand {
 			c.Target = TargetGovax
 		}
 	}
 
-	if c.Transport == TransportGovax && c.Target != TargetGovax {
-		return nil, errAt(block[0], "a connection by TRANSPORT GOVAX is to govax: its TARGET is GOVAX")
+	if c.Transport != TransportCommand && c.Target != TargetGovax {
+		return nil, errAt(block[0], "a connection by TRANSPORT %s is to govax: its TARGET is GOVAX", c.Transport)
 	}
 
 	if c.Logins == 0 {

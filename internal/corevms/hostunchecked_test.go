@@ -189,6 +189,7 @@ var hostAccessReasons = map[string]string{
 	"anldisk/damage/damage.go:Open":                "tests and probe generators only: a scratch container a test made, to damage (Phase 163)",
 	"browsertest/chrome.go:StartChrome":            "tests and tools/look only: Chrome, run with a scratch profile (Phase 182)",
 	"browsertest/chrome.go:Chrome.devToolsPort":    "tests and tools/look only: the DevToolsActivePort file in Chrome's scratch profile",
+	"browsertest/chrome.go:Chrome.output":          "tests and tools/look only: Chrome's output, in a scratch file of the harness's",
 	"browsertest/safari.go:StartSafari":            "tests and tools/look only: macOS's safaridriver",
 	"browsertest/safarilock_unix.go:lockSafari":    "tests and tools/look only: the lock file that keeps Safari's automation sessions one at a time",
 }

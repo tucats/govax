@@ -95,6 +95,7 @@
 //
 //	go run ./tools/look -out /tmp/look              the default session
 //	go run ./tools/look -out /tmp/look SCRIPT       a session of your own
+//	go run ./tools/look -script FILE                a terminal script
 //
 // tools/look makes a fresh system in a scratch directory, logs in, runs
 // the script's keys and waits, and leaves NN-name.png (the window) and
@@ -102,4 +103,22 @@
 // with its file reader, as it would read any image; the text beside it
 // says exactly what the emulator holds. tools/README.md describes the
 // script.
+//
+// # Terminal scripts at the page
+//
+// terminal.go's Terminal is a termscript.Terminal at the page (Phase
+// 184): a script's keys go in as key events, its output is what the page
+// received. Feed decodes the bytes a KEY or TYPE gives back into key
+// presses (keySteps), by the modes the page's emulator is in, followed
+// from the bytes it received in a vtscreen of its own: the cursor keys
+// in DECCKM, the keypad in DECKPAM. The page answers a host's request
+// (a DA, a cursor report) itself, so the Terminal is a SelfAnswerer and
+// drops the replies its model makes. Given a Host, the line's far end
+// (multitest's Web), it knows when govax waits for input: a read armed,
+// output drained, the machine idle, and the keys and bytes counted at
+// both ends the same, so nothing is in flight. Without one (tools/look
+// -script, govax in another process), a SYNC waits for its text. Resize
+// makes the screen columns by rows, the window sized by the page's cell
+// (ResizeScreen). A script reaches it by the library's web-govax
+// connection (TRANSPORT BROWSER).
 package browsertest

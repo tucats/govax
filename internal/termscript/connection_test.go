@@ -107,12 +107,32 @@ func TestConnectionLoad(t *testing.T) {
 	}
 }
 
+// TestConnectionBrowser: TRANSPORT BROWSER, with and without its page's
+// URL, is a connection to govax.
+func TestConnectionBrowser(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct{ transport, url string }{
+		{"TRANSPORT BROWSER", ""},
+		{`TRANSPORT browser "http://127.0.0.1:8080/"`, "http://127.0.0.1:8080/"},
+	} {
+		sc, err := loadWith("web.connection", "CONNECTION web\n    "+c.transport+"\nEND CONNECTION\n", "")
+		if err != nil {
+			t.Fatalf("%s: %v", c.transport, err)
+		}
+
+		if got := sc.Connection; got.Transport != TransportBrowser || got.URL != c.url || got.Target != TargetGovax {
+			t.Errorf("%s: %+v", c.transport, got)
+		}
+	}
+}
+
 // TestLibraryConnections: each built-in connection loads with an empty
 // script, as Decision 3 describes it.
 func TestLibraryConnections(t *testing.T) {
 	t.Parallel()
 
-	if got, want := LibraryConnections(), []string{"govax", "manual", "simh", "ssh-govax", "telnet"}; !slices.Equal(got, want) {
+	if got, want := LibraryConnections(), []string{"govax", "manual", "simh", "ssh-govax", "telnet", "web-govax"}; !slices.Equal(got, want) {
 		t.Fatalf("LibraryConnections() = %v, want %v", got, want)
 	}
 
@@ -127,6 +147,7 @@ func TestLibraryConnections(t *testing.T) {
 		"simh":      {TransportCommand, TargetVMS, false, []string{"CTRL/E"}, true, true},
 		"ssh-govax": {TransportCommand, TargetGovax, true, nil, true, true},
 		"telnet":    {TransportCommand, TargetVMS, false, []string{"CTRL/]"}, true, true},
+		"web-govax": {TransportBrowser, TargetGovax, false, nil, false, false},
 	}
 
 	for _, name := range LibraryConnections() {
@@ -189,8 +210,10 @@ func TestConnectionErrors(t *testing.T) {
 		{"none", "! nothing\n", 1, "a connection file holds a CONNECTION block, and this one has none"},
 		{"no END", "CONNECTION bad\n    TRANSPORT GOVAX\n", 1, "the CONNECTION block has no END CONNECTION"},
 		{"two", block("    TRANSPORT GOVAX\n") + block("    TRANSPORT GOVAX\n"), 4, "a connection file holds one CONNECTION block, and this one's begins at line 1"},
-		{"no TRANSPORT", block("    TARGET VMS\n"), 1, `the CONNECTION has no TRANSPORT: TRANSPORT GOVAX or TRANSPORT COMMAND "command"`},
-		{"TRANSPORT's form", block("    TRANSPORT COMMAND\n"), 2, `TRANSPORT is written TRANSPORT GOVAX or TRANSPORT COMMAND "command"`},
+		{"no TRANSPORT", block("    TARGET VMS\n"), 1, `the CONNECTION has no TRANSPORT: TRANSPORT GOVAX, TRANSPORT COMMAND "command", or TRANSPORT BROWSER ["url"]`},
+		{"TRANSPORT's form", block("    TRANSPORT COMMAND\n"), 2, transportForm},
+		{"BROWSER's URL", block("    TRANSPORT BROWSER URL\n"), 2, transportForm},
+		{"BROWSER to VMS", block("    TRANSPORT BROWSER\n    TARGET VMS\n"), 1, "a connection by TRANSPORT BROWSER is to govax: its TARGET is GOVAX"},
 		{"two TRANSPORTs", block("    TRANSPORT GOVAX\n    TRANSPORT GOVAX\n"), 3, "the CONNECTION has a TRANSPORT already, at line 2"},
 		{"TARGET", block("    TRANSPORT GOVAX\n    TARGET VAX\n"), 3, "TARGET is followed by VMS or GOVAX"},
 		{"GOVAX to VMS", block("    TRANSPORT GOVAX\n    TARGET VMS\n"), 1, "a connection by TRANSPORT GOVAX is to govax: its TARGET is GOVAX"},

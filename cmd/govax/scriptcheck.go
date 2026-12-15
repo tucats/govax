@@ -210,6 +210,10 @@ func checkLibrary(params []string, hostOut io.Writer) error {
 			transport += ` "` + strings.ReplaceAll(c.Written, `"`, `""`) + `"`
 		}
 
+		if c.URL != "" {
+			transport += ` "` + c.URL + `"`
+		}
+
 		switch c.Exchange {
 		case termscript.ExchangeContainer:
 			transport += `, TARGET ` + c.Target + `, EXCHANGE CONTAINER "` + c.ExchangeDevice + `"`

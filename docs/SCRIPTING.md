@@ -1041,7 +1041,8 @@ END CONNECTION
 | `CONNECTION name` | The connection's name, which is its file's: `simh.connection` holds `CONNECTION simh` |
 | `TRANSPORT COMMAND "cmd"` | The host program, run by `/bin/sh -c` on the pseudo-terminal |
 | `TRANSPORT GOVAX` | govax itself, booted in govax's process as `--script` boots it |
-| `TARGET VMS` or `GOVAX` | What IF TARGET tests: VMS for a command unless given, GOVAX for TRANSPORT GOVAX. ssh to a multiuser govax is TARGET GOVAX at a blind terminal |
+| `TRANSPORT BROWSER ["url"]` | govax's web terminal in a real browser: each key a key event at the page, its output what the page received, the page answering the host's requests itself. Only the test harness drives a browser (`internal/browsertest`), so `govax script` and `govax probe` refuse it; `go run ./tools/look -script FILE` runs a script so. A URL given is kept for a harness that opens a page it didn't start (`Connection.URL`); look and the browser tests open their own system's page |
+| `TARGET VMS` or `GOVAX` | What IF TARGET tests: VMS for a command unless given, GOVAX for TRANSPORT GOVAX and BROWSER. ssh to a multiuser govax is TARGET GOVAX at a blind terminal |
 | `LOGINS n` | How many logins it allows at once (1 unless given), for REQUIRES LOGINS |
 | `ACCOUNT name` | An account a run may log in as; LOGIN of any other is an error when loading. With none, any account |
 | `FORBID KEY name` | A key the script may not type, such as simh's Ctrl/E, which stops the VAX: a KEY of it, or a TYPE or SEND holding it, is an error when loading, and a key a WAIT MATCH kept is refused when typed. The connection's own blocks may type it |
@@ -1072,6 +1073,7 @@ the one used, and the built-in one is the example it was copied from:
 | `telnet` | A VAX by telnet: CONNECT waits for `Username:`, DISCONNECT logs out. VMS closes a telnet connection when its session logs out, so a script logs in once there |
 | `ssh-govax` | A multiuser govax by ssh, which logs in itself (LOGGED IN): CONNECT types the account's password at ssh's prompt |
 | `govax` | govax itself (TRANSPORT GOVAX), as `--script` runs a script |
+| `web-govax` | A multiuser govax's web terminal in a browser (TRANSPORT BROWSER): LOGIN types the login dialog at the page. For `tools/look -script` and the browser tests |
 
 `govax script --check --library` lists them, `--check --library
 simh.connection` prints one, `govax script --check simh.connection`

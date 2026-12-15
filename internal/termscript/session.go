@@ -300,15 +300,24 @@ func (s *Session) Pump() {
 	}
 
 	// A byte at a time, so that a reply's note stands in the capture
-	// right after the sequence that asked for it.
+	// right after the sequence that asked for it. A far end that answers
+	// itself (SelfAnswerer) has answered already.
 	base := len(s.raw) - len(fresh)
+	answered := false
+
+	if a, ok := s.term.(SelfAnswerer); ok {
+		answered = a.AnswersItself()
+	}
 
 	for i := range fresh {
 		_, _ = s.screen.Write(fresh[i : i+1])
 
 		if reply := s.screen.TakeReplies(); len(reply) > 0 {
 			s.notes = append(s.notes, note{at: base + i + 1, text: "the terminal answers " + EncodeString(reply)})
-			s.term.Feed(reply)
+
+			if !answered {
+				s.term.Feed(reply)
+			}
 		}
 	}
 }

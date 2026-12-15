@@ -1,6 +1,6 @@
 # Phase 184 — The web terminal: the milestone and close-out
 
-**Status:** begun 2026-12-14; subtasks 1 to 5 done, subtask 6 next.
+**Status:** begun 2026-12-14; subtasks 1 to 6 done, subtask 7 next.
 
 This phase is part of the web terminal program (Phases 179 to 184).
 The program's plan, survey, and decisions are in
@@ -342,7 +342,10 @@ it, and it does CLEANUP's work first. The author agreed to both
    EDT probes, `testdata/edt172`, and the script corpus run that way,
    and SCRIPTING.md's connections section says how. tools/look may run
    a terminal script in place of its own language (Phase 182's
-   follow-up).
+   follow-up). (done 2026-12-14; the library's `web-govax`, TRANSPORT
+   BROWSER; edt166 to edt171's oracles, edt172's milestone, and the
+   corpus pass through Chrome; Safari's run waits for the hands-on
+   check, its automation not drawing while the author was away)
 7. **The milestone**: items 1 to 3 as tests (multitest and the
    harness), at 24 × 80, 132 × 50, and 100 × 30; and fit184's F, I,
    and H cases replayed at govax through a dialog that asks for
@@ -382,8 +385,17 @@ its README's "What VMS answered") settled S.6's three decisions;
 login failures are counted and reported; SHOW INTRUSION and
 DELETE/INTRUSION_RECORD show and clear the listeners' break-in
 database; SYSMAN's SHUTDOWN NODE warns the users and shuts the system
-down, its countdown the asker's subprocess. Next is subtask 6, scripts
-through the browser.
+down, its countdown the asker's subprocess. Subtask 6 is done: a
+terminal script runs through a real browser by the library's
+`web-govax` connection (TRANSPORT BROWSER), and the EDT probes' oracles,
+edt172's milestone, and the script corpus pass that way in Chrome.
+Next is subtask 7, the milestone.
+
+Open from subtask 6: the browser tests under Safari
+(`GOVAX_BROWSER=safari`), which timed out at the first page while the
+author was away (WebDriver's `requestAnimationFrame` never ran, Phase
+182's tests the same, so the machine's state, not the change); to run
+at the hands-on check (subtask 11).
 
 ## Progress log
 
@@ -542,3 +554,45 @@ through the browser.
   asker's logout, each leaving the system up past its time). The
   unconfirmed choices are DEVIATIONS.md's "[Phase 184] SHUTDOWN NODE";
   Phase 145's entry notes it.
+- Subtask 6, scripts through the browser. termscript's connections take
+  `TRANSPORT BROWSER ["url"]` (`TransportBrowser`, `Connection.URL`; its
+  TARGET GOVAX), and the library has `web-govax.connection`, which logs
+  in by vms.inc's dialog. A terminal may answer the host itself
+  (`SelfAnswerer`): Pump then notes the model's replies in the capture
+  without feeding them. browsertest's `Terminal` (`terminal.go`) is the
+  page as a script's terminal: a KEY or TYPE's bytes decoded back into
+  key presses by the modes the page is in (`keySteps`, followed from the
+  bytes it received in a vtscreen of its own: DECCKM counts only under
+  DECKPAM, as the VT100's keys do), its Output the test hook's
+  `received`, Resize by `ResizeScreen` (the window sized by the page's
+  cell, step by step), HangUp the page left for about:blank, and
+  `Restart` for a script after another at the same page. Given a `Host`
+  it knows when govax reads: the line's Terminal's read armed and output
+  drained, the machine idle, and the keys and bytes counted at both ends
+  equal (webline's `KeysReceived`, `BytesSent`; corevms's
+  `TerminalHolder` gives a line its Terminal). multitest's `web.go`
+  (`StartWeb`, `SetPassword`, `RunInBackground`) puts a whole system
+  behind a web listener. govax's own binary can't drive a browser:
+  `govax script` and `govax probe` refuse the transport (`--check`
+  still loads it), naming `go run ./tools/look -script FILE`, which runs a
+  terminal script at a fresh govax by web-govax and leaves its capture
+  and a last screenshot (its SYNCs text waits, govax being another
+  process). Two bugs the browser found: a key webline counted before the
+  driver had it, and a machine still flagged idle after a key's wake-up,
+  so that a script typed after a Ctrl/Y before DCL had taken it (edt166's
+  C02, Q03, B06 through the browser). webline now counts a key once it
+  is pushed, and `System.Wake` clears the idle flag, as
+  `ScriptTerminal.Feed` did for the console. And one harness bug:
+  Chrome's output went through pipes, which a helper process could hold
+  open after the browser ended, so a test's end waited minutes; it goes
+  to a scratch file now. Tests: termscript's `TestConnectionBrowser`,
+  `TestSelfAnswerer`; browsertest's `TestKeySteps`; multitest's
+  `TestBrowserScript` (LOGIN's dialog, SHOW TERMINAL, Ctrl/Y, SET SIZE 100
+  30, the keypad, LOGOUT; the page's picture the model's),
+  `TestBrowserEDT172Milestone` (the files and VMS's capture as
+  `TestEDT172Milestone` holds them), `TestBrowserEDT166Oracle` to
+  `TestBrowserEDT171Oracle` (the oracles made to take a runner,
+  `oracleRun`), and `TestBrowserScriptCorpus` (each capture byte for
+  byte but the console's first output); tools/look's
+  `TestLoadTerminalScript`. SCRIPTING.md's connections section and
+  tools/README.md say how.

@@ -289,6 +289,10 @@ type edtOracle struct {
 	// unset (memory it hadn't written), and what govax shows in its place:
 	// VMS's is replaced before the case is compared.
 	unset map[string][2]string
+
+	// run runs the scripts as one; nil runs them at a driven console
+	// (consoleOracleRun).
+	run oracleRun
 }
 
 // edtSkip is steps a case is compared without, on both sides: those whose
@@ -328,7 +332,10 @@ func (o edtOracle) skipped(key string, steps []edt166Step) []edt166Step {
 func runEDTOracle(t *testing.T, o edtOracle) {
 	t.Helper()
 
-	s := multitest.New(t, multitest.Options{DrivenConsole: true, SystemVolume: true})
+	run := o.run
+	if run == nil {
+		run = consoleOracleRun
+	}
 
 	// The scripts are typed as one, as the console's session ends with a
 	// script: each begins with a NOTE naming it, where its part of the
@@ -344,7 +351,7 @@ func runEDTOracle(t *testing.T, o edtOracle) {
 		script += edt166Convert(name, string(src), o.recover[name])
 	}
 
-	r := s.RunScript(script)
+	r := run(t, multitest.Options{SystemVolume: true}, script)
 	if !r.OK() {
 		t.Errorf("%v", r.Failures)
 	}

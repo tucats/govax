@@ -25,6 +25,16 @@
 //	-height H      its height (default 768)
 //	-visible       show Chrome's window rather than running it headless
 //	-keep          keep the scratch system's directory afterwards
+//	-script FILE   run FILE, a terminal script (docs/SCRIPTING.md), by
+//	               the library's web-govax connection, rather than a
+//	               look script: its keys key events at the page, its
+//	               capture FILE's name with .capture in the output
+//	               directory, with a last screenshot, NN-end.png
+//
+// A terminal script's LOGIN SYSTEM types the password look gave SYSTEM;
+// LOGIN of another account (one the script made) types
+// GOVAX_LOOK_PASSWORD's. With no host to ask, its SYNCs wait for their
+// text, as at VMS.
 //
 // The script has a statement a line; # begins a comment. Strings are in
 // double quotes, with Go's escapes ("\r" a carriage return). With no
@@ -71,6 +81,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/browsertest"
+	"github.com/tucats/govax/internal/termscript"
 )
 
 // defaultScript is the session when no script is given.
@@ -87,6 +98,7 @@ func main() {
 	height := flag.Int("height", 768, "the window's inside height in pixels")
 	visible := flag.Bool("visible", false, "show Chrome's window")
 	keep := flag.Bool("keep", false, "keep the scratch system's directory")
+	terminalScript := flag.String("script", "", "a terminal script to run by the web-govax connection")
 
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, "usage: go run ./tools/look [options] [SCRIPT]")
@@ -95,7 +107,7 @@ func main() {
 
 	flag.Parse()
 
-	if flag.NArg() > 1 {
+	if flag.NArg() > 1 || (flag.NArg() > 0 && *terminalScript != "") {
 		flag.Usage()
 		os.Exit(2)
 	}
@@ -111,7 +123,18 @@ func main() {
 		text = string(data)
 	}
 
-	script, err := parseScript(text)
+	var (
+		script []statement
+		ts     *termscript.Script
+		err    error
+	)
+
+	if *terminalScript != "" {
+		ts, err = loadTerminalScript(*terminalScript)
+	} else {
+		script, err = parseScript(text)
+	}
+
 	if err != nil {
 		fatal(err)
 	}
@@ -124,7 +147,10 @@ func main() {
 		fatal(err)
 	}
 
-	err = run(script, config{out: *out, govax: *govax, width: *width, height: *height, visible: *visible, keep: *keep})
+	err = run(script, config{
+		out: *out, govax: *govax, width: *width, height: *height, visible: *visible, keep: *keep,
+		terminalScript: ts, scriptName: filepath.Base(*terminalScript),
+	})
 
 	fmt.Printf("look: the files are in %s\n", *out)
 
@@ -143,6 +169,11 @@ type config struct {
 	out, govax    string
 	width, height int
 	visible, keep bool
+
+	// terminalScript, when not nil, is run instead of the look script;
+	// scriptName is its file's name.
+	terminalScript *termscript.Script
+	scriptName     string
 }
 
 // statement is one line of a script: its verb, upper case, and its
@@ -322,6 +353,10 @@ func run(script []statement, cfg config) error {
 
 	if err := s.waitConnected(); err != nil {
 		return err
+	}
+
+	if cfg.terminalScript != nil {
+		return s.runTerminalScript(cfg.terminalScript, cfg.scriptName)
 	}
 
 	for _, st := range script {
@@ -773,4 +808,96 @@ func (s *session) report() {
 		s.log.printf("%s\n", e)
 		fmt.Printf("look: the page's error: %s\n", e)
 	}
+}
+
+// loadTerminalScript loads the terminal script at path by the library's
+// web-govax connection: its INCLUDEs found beside it and in the library,
+// its LOGIN the connection's login dialog.
+func loadTerminalScript(path string) (*termscript.Script, error) {
+	src, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+
+	cf, ok := termscript.LibraryConnection("web-govax")
+	if !ok {
+		return nil, errors.New("the script library has no web-govax connection")
+	}
+
+	sc, err := termscript.ParseWith(path, string(src), termscript.LoadOptions{Connection: cf})
+	if err != nil {
+		var se *termscript.SyntaxError
+		if errors.As(err, &se) && se.Reason != "" {
+			return nil, fmt.Errorf("%w: %s", err, se.Reason)
+		}
+
+		return nil, err
+	}
+
+	return sc, nil
+}
+
+// lookPasswords are the passwords a terminal script's TYPE PASSWORD
+// types: SYSTEM's the one look gave it, any other account's
+// GOVAX_LOOK_PASSWORD's.
+type lookPasswords struct{ system string }
+
+func (p lookPasswords) Use(account string, fn func(plain []byte)) error {
+	pw := p.system
+	if !strings.EqualFold(account, "SYSTEM") {
+		pw = os.Getenv("GOVAX_LOOK_PASSWORD")
+		if pw == "" {
+			return fmt.Errorf("no password for %s: set GOVAX_LOOK_PASSWORD", account)
+		}
+	}
+
+	plain := []byte(pw)
+	fn(plain)
+	clear(plain)
+
+	return nil
+}
+
+// runTerminalScript runs a terminal script at the page, by
+// browsertest's Terminal, and leaves its capture and a last screenshot.
+func (s *session) runTerminalScript(sc *termscript.Script, name string) error {
+	term, err := browsertest.NewTerminal(s.b, nil)
+	if err != nil {
+		return err
+	}
+
+	var size [2]int
+	if err := s.b.Evaluate("govaxTerminal.size()", &size); err != nil {
+		return err
+	}
+
+	sess := termscript.NewSession(term, termscript.Options{
+		Name: name, Columns: size[0], Rows: size[1], Passwords: lookPasswords{system: s.password},
+	})
+
+	sc.Run(sess)
+
+	r := sess.Finish()
+
+	capture := filepath.Join(s.out, strings.TrimSuffix(name, filepath.Ext(name))+".capture")
+	if err := os.WriteFile(capture, []byte(r.Capture), 0o644); err != nil {
+		return err
+	}
+
+	fmt.Printf("look: %s\n", capture)
+
+	if err := s.shot("end"); err != nil {
+		return err
+	}
+
+	if err := term.Err(); err != nil {
+		return fmt.Errorf("the browser: %w", err)
+	}
+
+	if !r.OK() {
+		return fmt.Errorf("the script failed: %d failures, the first at line %d: %s",
+			len(r.Failures), r.Failures[0].Line, r.Failures[0].Reason)
+	}
+
+	return nil
 }

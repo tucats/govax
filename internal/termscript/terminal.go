@@ -51,6 +51,16 @@ type InputKnower interface {
 	KnowsInput() bool
 }
 
+// A SelfAnswerer is a Terminal whose far end is a terminal of its own,
+// which answers the host's requests itself (the web terminal's emulator
+// in a browser answers a DA or a cursor position report as it draws). The
+// session still notes each answer in the capture, where its own screen
+// model sees the request, but doesn't type it, or the host would have it
+// twice. A Terminal that isn't one has its answers typed by the session.
+type SelfAnswerer interface {
+	AnswersItself() bool
+}
+
 // A Resizer is a Terminal whose far end's screen can change size: SET
 // SIZE tells it the new size, as a terminal emulator's window tells the
 // host when it is resized. A Terminal that isn't one fails SET SIZE.

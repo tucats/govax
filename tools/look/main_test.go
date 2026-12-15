@@ -1,7 +1,10 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -46,5 +49,32 @@ CLICK "#keypad-button"
 
 	if _, err := parseScript(defaultScript); err != nil {
 		t.Errorf("the default script: %v", err)
+	}
+}
+
+// TestLoadTerminalScript: a terminal script loads by the web-govax
+// connection, its INCLUDE from the library and its LOGIN the
+// connection's dialog; a bad one is refused with the reason.
+func TestLoadTerminalScript(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	good := filepath.Join(dir, "good.script")
+	bad := filepath.Join(dir, "bad.script")
+
+	if err := os.WriteFile(good, []byte("INCLUDE \"dcl.inc\"\nLOGIN SYSTEM\nDCL \"SHOW TIME\"\nLOGOUT\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(bad, []byte("DCL \"SHOW TIME\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := loadTerminalScript(good); err != nil {
+		t.Errorf("good.script: %v", err)
+	}
+
+	if _, err := loadTerminalScript(bad); err == nil || !strings.Contains(err.Error(), "not a statement") {
+		t.Errorf("bad.script: %v", err)
 	}
 }

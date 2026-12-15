@@ -743,3 +743,32 @@ EXPECT CURSOR 30 100
 	r = runScript(t, refusing, Options{}, "SET SIZE 100 30\n")
 	wantFailures(t, r, Failure{Line: 1, Reason: "the terminal can't be resized, no window"})
 }
+
+// selfAnswering is a fake whose far end answers the host's requests
+// itself, as the web terminal's emulator does (SelfAnswerer).
+type selfAnswering struct{ *fakeTerm }
+
+func (selfAnswering) AnswersItself() bool { return true }
+
+// TestSelfAnswerer: a far end that answers itself isn't typed the
+// answers, which the capture still notes where the requests were.
+func TestSelfAnswerer(t *testing.T) {
+	t.Parallel()
+
+	term := newFake("A\x1b[cB\x1b[6n", false)
+	r := runScript(t, selfAnswering{term}, Options{}, "NOTE \"done\"\n")
+
+	if got := term.typed(); got != "" {
+		t.Errorf("typed %q", got)
+	}
+
+	wantCapture(t, r,
+		"# script TEST started",
+		": A<ESC>[c",
+		"# the terminal answers <ESC>[?1;2c",
+		": B<ESC>[6n",
+		"# the terminal answers <ESC>[1;3R",
+		`# 1 NOTE "done"`,
+		"# script TEST ended, 0 failures",
+	)
+}

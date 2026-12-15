@@ -36,11 +36,12 @@ type Chrome struct {
 	// Chrome's window counts (measured at the start).
 	frame [2]int
 
+	logFile string // the host file Chrome's output goes to
+
 	// mu guards everything below.
 	mu     sync.Mutex
 	errs   []string
 	loaded chan struct{} // closed by the next load event; nil if none is awaited
-	stderr bytes.Buffer  // what Chrome wrote to its standard error
 	closed bool
 }
 
@@ -133,13 +134,30 @@ func StartChrome(opts Options) (*Chrome, error) {
 
 	args = append(args, "about:blank")
 
-	c := &Chrome{profile: profile, exited: make(chan struct{})}
-	c.cmd = exec.Command(path, args...)
-	c.cmd.Stderr = lockedWriter{&c.mu, &c.stderr}
-	c.cmd.Stdout = lockedWriter{&c.mu, &c.stderr}
-
-	if err := c.cmd.Start(); err != nil {
+	// Chrome's output goes to a host file, not a pipe: Wait waits for
+	// every process holding a pipe it copies, and a helper Chrome started
+	// may outlive the browser with it open, so that the browser seemed
+	// not to end. With a file, Wait is the browser's own end.
+	log, err := os.CreateTemp("", "govax-chrome-*.log")
+	if err != nil {
 		_ = os.RemoveAll(profile)
+
+		return nil, err
+	}
+
+	c := &Chrome{profile: profile, logFile: log.Name(), exited: make(chan struct{})}
+	c.cmd = exec.Command(path, args...)
+	c.cmd.Stderr = log
+	c.cmd.Stdout = log
+
+	err = c.cmd.Start()
+
+	// Chrome has the file now; ours is closed.
+	_ = log.Close()
+
+	if err != nil {
+		_ = os.RemoveAll(profile)
+		_ = os.Remove(c.logFile)
 
 		return nil, fmt.Errorf("starting Chrome: %w", err)
 	}
@@ -299,10 +317,9 @@ func (c *Chrome) devToolsPort() (address, path string, err error) {
 
 // output is the last of what Chrome wrote, for an error.
 func (c *Chrome) output() string {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+	data, _ := os.ReadFile(c.logFile)
 
-	s := strings.TrimSpace(c.stderr.String())
+	s := strings.TrimSpace(string(data))
 	if len(s) > 2000 {
 		s = "..." + s[len(s)-2000:]
 	}
@@ -745,6 +762,8 @@ func (c *Chrome) Close() error {
 	if c.cdp != nil {
 		_ = c.cdp.Close()
 	}
+
+	_ = os.Remove(c.logFile)
 
 	// Chrome's helper processes may still hold files in the profile for
 	// a moment after the browser has gone.

@@ -1,6 +1,7 @@
 package multitest_test
 
 import (
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -66,4 +67,69 @@ func TestScriptCorpus(t *testing.T) {
 // scriptName is a script's file name without its directory or type.
 func scriptName(path string) string {
 	return strings.TrimSuffix(filepath.Base(path), ".script")
+}
+
+// TestBrowserScriptCorpus runs each script of testdata/scripts through a
+// browser at a fresh govax's web terminal (Phase 184), SYSTEM logged in
+// first in a session of its own, and holds its capture to NAME.capture
+// with the console's first output (the boot's message and prompt, which
+// the login took) left out of it. Skipped without a browser.
+func TestBrowserScriptCorpus(t *testing.T) {
+	testproc.Parallel(t)
+
+	scripts, err := filepath.Glob(filepath.Join(scriptCorpus, "*.script"))
+	if err != nil || len(scripts) == 0 {
+		t.Fatalf("no scripts in %s (%v)", scriptCorpus, err)
+	}
+
+	slices.Sort(scripts)
+
+	for _, script := range scripts {
+		t.Run(scriptName(script), func(t *testing.T) {
+			if testproc.Isolate(t) {
+				return
+			}
+
+			path, err := filepath.Abs(script)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			src, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			want, err := os.ReadFile(strings.TrimSuffix(path, ".script") + ".capture")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			t.Chdir(t.TempDir())
+
+			bs := newBrowserSession(t, multitest.Options{}, 80, 24)
+			bs.login(t, "SYSTEM")
+
+			r := bs.run(t, path, string(src))
+
+			if err := termscript.CompareCapture(r.Capture, withoutFirstOutput(string(want))); err != nil {
+				t.Errorf("%s: %v", filepath.Base(path), err)
+			}
+		})
+	}
+}
+
+// withoutFirstOutput is a corpus capture without the console's output
+// before the script's first statement: the lines between its first line,
+// "# script NAME started", and its first note.
+func withoutFirstOutput(capture string) string {
+	lines := strings.Split(strings.ReplaceAll(capture, "\r\n", "\n"), "\n")
+
+	for i := 1; i < len(lines); i++ {
+		if strings.HasPrefix(lines[i], "# ") {
+			return strings.Join(append(lines[:1:1], lines[i:]...), "\n")
+		}
+	}
+
+	return capture
 }

@@ -310,8 +310,15 @@ func TestEDT169Oracle(t *testing.T) {
 		return
 	}
 
+	edt169Oracle(t, consoleOracleRun)
+}
+
+// edt169Oracle runs the probe's scripts by run and compares their
+// pictures with VMS's.
+func edt169Oracle(t *testing.T, run oracleRun) {
+	t.Helper()
+
 	dir := filepath.Join("..", "..", "testdata", "edt169")
-	s := multitest.New(t, multitest.Options{DrivenConsole: true, SystemVolume: true})
 
 	script := "SET FAILURE CONTINUE\n"
 
@@ -324,7 +331,7 @@ func TestEDT169Oracle(t *testing.T) {
 		script += edt169Convert(name, string(src))
 	}
 
-	r := s.RunScript(script)
+	r := run(t, multitest.Options{SystemVolume: true}, script)
 	if !r.OK() {
 		t.Errorf("%v", r.Failures)
 	}

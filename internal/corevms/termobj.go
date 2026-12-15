@@ -308,7 +308,15 @@ func (sys *System) AddTerminal(t *Terminal) {
 // look again at once: a line's wake-up (Line.SetWakeUp), and an interrupt
 // key's. Safe to call from any goroutine; wake-ups that come while one is
 // already waiting to be seen are one.
+//
+// The machine isn't idle from here until it has looked and waits again:
+// its idle flag is cleared first, as ScriptTerminal.Feed clears it, so a
+// script asking whether a line waits for input (System.Idle) between a
+// key's arrival and the machine's look isn't told yes by the wait the key
+// ends (a Ctrl/Y at a read that stays armed until the key is acted on).
 func (sys *System) Wake() {
+	sys.idleNow.Store(false)
+
 	select {
 	case sys.wakeup <- struct{}{}:
 	default:

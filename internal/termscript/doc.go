@@ -300,7 +300,12 @@
 // ended, unless the session has ended or the operator stopped the run,
 // the script's watches dropped first. The transport is the caller's:
 // cmd/govax starts a TRANSPORT COMMAND's program as a HostTerminal, and
-// boots govax for TRANSPORT GOVAX.
+// boots govax for TRANSPORT GOVAX. TRANSPORT BROWSER (Phase 184) is govax's
+// web terminal in a real browser, which only the test harness drives
+// (internal/browsertest's Terminal, by multitest's browser tests and
+// tools/look -script); cmd/govax refuses it. Its page answers the host's
+// requests itself, so its Terminal is a SelfAnswerer: Pump notes the
+// model's answers in the capture but doesn't Feed them.
 //
 // # Logging in and out, and the ends of a run
 //

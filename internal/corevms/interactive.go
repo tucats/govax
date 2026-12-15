@@ -461,7 +461,20 @@ func (sys *System) startSession(line Line, l *Login, class JobClass, unit string
 	child.Process.Job.Class = class
 	child.Startup.CLI = &CLIStartup{Login: true, Interactive: home}
 
+	if h, ok := line.(TerminalHolder); ok {
+		h.HoldTerminal(t)
+	}
+
 	return child, nil
+}
+
+// A TerminalHolder is a Line that is told the Terminal its session is
+// made on: a test harness's, which asks the Terminal, from its own
+// goroutine, whether the session reads (ReadArmed, OutputDrained), as a
+// ScriptTerminal does. HoldTerminal is called on the machine's goroutine,
+// once, as the session starts.
+type TerminalHolder interface {
+	HoldTerminal(t *Terminal)
 }
 
 // startLogin is the job controller's part of starting a login, an

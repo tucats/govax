@@ -250,15 +250,23 @@ func TestEDT171Oracle(t *testing.T) {
 		return
 	}
 
+	edt171Oracle(t, consoleOracleRun)
+}
+
+// edt171Oracle runs the probe's scripts by run and holds them to VMS's
+// captures.
+func edt171Oracle(t *testing.T, run oracleRun) {
+	t.Helper()
+
 	dir := filepath.Join("..", "..", "testdata", "edt171")
 	// EXIT at DCL's command level 0 does nothing, as on VMS: the scripts
 	// type it after Ctrl/Y, where a command that ran an image may already
 	// have run EDT down (edt171b's J01 and J03), and after C14's and
 	// M08's loops, which govax's EDT ends itself.
-	s := multitest.New(t, multitest.Options{
-		DrivenConsole: true, SystemVolume: true,
-		Settings: map[string]string{"vax.console.exit": "false"},
-	})
+	opts := multitest.Options{
+		SystemVolume: true,
+		Settings:     map[string]string{"vax.console.exit": "false"},
+	}
 
 	script := "SET FAILURE CONTINUE\n"
 
@@ -271,7 +279,7 @@ func TestEDT171Oracle(t *testing.T) {
 		script += edt169Convert(name, string(src))
 	}
 
-	r := s.RunScript(script)
+	r := run(t, opts, script)
 	if !r.OK() {
 		t.Errorf("%v", r.Failures)
 	}

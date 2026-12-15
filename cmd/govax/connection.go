@@ -148,6 +148,15 @@ func loadConnection(name string) (*termscript.ConnectionFile, *termscript.Connec
 	return cf, sc.Connection, nil
 }
 
+// errBrowserTransport is the refusal of a connection by TRANSPORT
+// BROWSER (docs/planning/PHASE-184 - web terminal milestone.md, subtask
+// 6): a browser is driven only by the test harness, which govax itself
+// doesn't hold, so such a script runs under tools/look, or a test.
+func errBrowserTransport(command string, conn *termscript.Connection) error {
+	return scriptFailure(fmt.Errorf("%s: the connection %s is a browser's (TRANSPORT BROWSER), which only the test harness drives: run the script with go run ./tools/look -script FILE",
+		command, conn.Name))
+}
+
 // passwordTerminal is where a run's passwords are asked for: the host
 // terminal, standard input with its echo off and the prompts on standard
 // error, so they stay out of anything standard output is piped to. A test
