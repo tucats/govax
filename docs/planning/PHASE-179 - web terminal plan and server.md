@@ -1,10 +1,11 @@
 # Phase 179 — The web terminal: the plan, the survey, and the server
 
-**Status:** planned 2026-12-14; not started. The program's plan is
+**Status:** planned and done 2026-12-14. The program's plan is
 this doc's Parts A to C. The author reviewed it the same day and
 answered every question: the answers are in "The review (2026-12-14)"
-and written into Part B. The program continues in Phases 180 to 184, each
-with its own doc.
+and written into Part B. The program continued in Phases 180 to 184, each
+with its own doc, and was done 2026-12-15 with Phase 184, whose
+"Where things stand" is the program's follow-up list.
 
 The author's request (2026-12-14): a web-based multiuser interface to
 govax, started by a new command-line option `--webserver <port>`. It
@@ -862,6 +863,7 @@ follow-ups:
 - **Phase 180**: the login dialog (`Config.Dialog`), HTTPS, a
   non-loopback address, `vax.web.origins` and the Host list's key, the
   server's security review. The page is still a placeholder.
+  *(Resolved in Phases 180 to 183.)*
 - **The refusals' form**: the plan named `%GOVAX-F-SAMEPORT` and
   `WEBLOOPBACK`; the multiuser options' refusals are plain sentences,
   and so are these (subtask 5).

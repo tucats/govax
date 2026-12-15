@@ -111,7 +111,16 @@ bar and settings, the bell, the keyboard and full screen, the on-screen
 keypad with EDT's names, the window's size and DECCOLM, paste and copy,
 the connection states and Return to log in again, `Server.Close`'s
 1001) was done 2026-12-14, with the author's hands-on check in Safari
-and Chrome.
+and Chrome. Phase 184 (terminal scripts through a real browser, the
+multiuser mix, the security review, the documents; fit and finish for
+remote logins: login failures reported, SHOW INTRUSION and
+DELETE/INTRUSION_RECORD, SYSMAN's SHUTDOWN NODE, held to
+`testdata/fit184`; the console's LOGOUT shutting down only with
+`vax.console.logout.shutdown` true) was done 2026-12-15, with the
+author's hands-on check, which finished the program; its doc's "Where
+things stand" is the follow-up list, and PLAN.md's candidate phases
+(VMS's virtual terminals, a LOGOUT at OPA0 that leaves the system up,
+SHUTDOWN.COM by hand) are the next ideas.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
@@ -487,6 +496,8 @@ this is the map.
 - `internal/multitest` — several users logged in at once, each at a driven virtual
   terminal, with scripts typed when the terminal reads (Phase 144).
   Its `RunScript`, `Drive`, and `CompareCapture` run terminal scripts (Phase 165).
+  `Options.ConsoleLogout` lets the console's LOGOUT shut a system down
+  (`vax.console.logout.shutdown`), for the tests of that LOGOUT.
   `web.go`'s `StartWeb` and `RunInBackground` put a whole system behind a
   web listener for a browser (Phase 184): `browserscript_test.go` and
   `oraclerun_test.go` run scripts, the EDT oracles, and the script corpus
@@ -547,7 +558,8 @@ this is the map.
   `Resize`, `Evaluate`, `Screenshot`, `Errors`, `Close`); headless Chrome
   over CDP (`cdp.go`, over `internal/websocket`'s client; `chrome.go`:
   `GOVAX_CHROME` or the usual paths, a scratch profile) and Safari over
-  W3C WebDriver (`safari.go`, `GOVAX_BROWSER=safari`; one session at a
+  W3C WebDriver (`safari.go`, `GOVAX_BROWSER=safari`, Safari quit
+  before the run and its window left uncovered; one session at a
   time). `ForTest` skips without the browser (`GOVAX_BROWSER=none` skips
   every browser test). A test harness: no package of govax imports it
   (`TestNotInGovax`), so it may import `net/http` (webline's

@@ -233,7 +233,7 @@ questions, and a progress log extended as that phase is worked.
 | 181 | [PHASE-181 - web emulator core](PHASE-181%20-%20web%20emulator%20core.md) | The emulator's DOM-free core in JavaScript (parser, screen, character sets, VT52 mode, reports, keys), tested by node and cross-checked against `vtscreen` over every capture — planned and done 2026-12-14 |
 | 182 | [PHASE-182 - web browser under test](PHASE-182%20-%20web%20browser%20under%20test.md) | The browser harness: `internal/browsertest`, headless Chrome over govax's own CDP client and Safari over WebDriver, keys by terminal scripts' names; a first page (the core on a `<pre>`, the keyboard, the WebSocket, the test hook `window.govaxTerminal`); `tools/look`, a session at a fresh govax leaving screenshots to look at; the first browser tests (every key's bytes, a login, SHOW TERMINAL after a resize, LOGOUT) — planned and done 2026-12-14, the tests run in Chrome and Safari |
 | 183 | [PHASE-183 - web terminal in the browser](PHASE-183%20-%20web%20terminal%20in%20the%20browser.md) | The terminal in the browser: rendering, the keyboard and the Mac's keypad, an on-screen keypad, the window's size and DECCOLM, paste and copy, the status bar and settings, the bell, Return to log in again; `Server.Close`'s 1001 — planned 2026-12-14; subtasks 1 (the survey: the DOM kept, measured against a canvas), 2 (rendering), 3 (the frame: status bar, settings, bell), 4 (the keyboard, full screen, `?keys`), 5 (the on-screen keypad with EDT's names), 6 (size and DECCOLM), 7 (paste and copy), 8 (connection states), 9 (the tests in Safari, loose ends), 10 (the documents), and 11 (the author's hands-on check, in Safari and Chrome) done 2026-12-14 |
-| 184 | [PHASE-184 - web terminal milestone](PHASE-184%20-%20web%20terminal%20milestone.md) | The web terminal's milestone and close-out: EDT's milestone session in the browser, the multiuser mix, the security review, USERS-GUIDE.md's chapter, the author's check; and fit and finish for remote logins (login failures reported, SHOW INTRUSION and DELETE/INTRUSION_RECORD, SYSMAN's SHUTDOWN NODE) — planned 2026-12-14, begun the same day |
+| 184 | [PHASE-184 - web terminal milestone](PHASE-184%20-%20web%20terminal%20milestone.md) | The web terminal's milestone and close-out: terminal scripts through a real browser (the EDT probes, edt172's milestone, the script corpus, fit184), the multiuser mix (`TestMix184`), the security review, USERS-GUIDE.md's chapter and VAX-VMS-INTERNALS.md's 7.20, the author's check in Safari and Chrome; fit and finish for remote logins (login failures counted and reported, SHOW INTRUSION and DELETE/INTRUSION_RECORD, SYSMAN's SHUTDOWN NODE, held to `testdata/fit184`); the console's LOGOUT shutting down only with `vax.console.logout.shutdown` — planned 2026-12-14; subtasks 1 (the survey) to 6 (scripts through the browser) 2026-12-14, 7 (the milestone) to 13 (the close-out) 2026-12-15 — done 2026-12-15 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -2946,7 +2946,7 @@ the author's request, USERS-GUIDE.md's chapter 14 became
 `docs/SCRIPTING.md`, a document of its own on scripting, the chapter a
 short summary of the command lines.
 
-## The web terminal (Phases 179–184, planned)
+## The web terminal (Phases 179–184, done 2026-12-15)
 
 [Phase 179](PHASE-179%20-%20web%20terminal%20plan%20and%20server.md)
 plans a web interface to a multiuser govax: `--webserver
@@ -3015,10 +3015,80 @@ steps compared in about a second: the two agree on screen, hidden
 state, and replies, and on every key in every mode. Breaking either on
 purpose is caught.
 
+Phase 182 was done 2026-12-14. `internal/browsertest` drives a real
+browser at the page: headless Chrome over a CDP client of govax's own
+(on `internal/websocket`'s client side) and Safari over W3C WebDriver,
+behind one `Browser` interface whose keys are terminal scripts' names;
+it is a test harness that no package of govax imports. A first page
+(the core on a `<pre>`, the keyboard, the WebSocket, the test hook
+`window.govaxTerminal`) passed the first browser tests: every key's
+bytes held to vtscreen's, a login to a whole system, SHOW TERMINAL
+after a resize, LOGOUT. `tools/look` runs a session at a fresh govax in
+the browser and leaves numbered screenshots and screen pictures, so a
+developer, or Claude, can see the page as a person does.
+
+Phase 183 was done 2026-12-14, with the author's hands-on check in
+Safari and Chrome on a Mac desktop and laptop. The page became a
+terminal: a div per line and a span per rendition's run (measured
+against a canvas and kept), double-size lines, the status bar and the
+settings panel (kept in localStorage), the bell, the Mac's keyboard and
+keypad (the table confirmed on real keyboards through `?keys`), an
+on-screen keypad showing EDT's functions under DECKPAM, the window's
+size followed and DECCOLM fitted, paced paste and copy, and the
+connection's states with Return to log in again. `Server.Close` tells
+a page "shutdown" and closes with 1001.
+
+Phase 184 was done 2026-12-15. A terminal script runs through a real
+browser by the library's `web-govax` connection (TRANSPORT BROWSER),
+its keys key events and its capture the bytes the page received: the
+EDT probes' oracles, edt172's milestone at three sizes, the script
+corpus, and the fit184 probe pass that way, in Chrome and Safari. The
+author's fit and finish for remote logins, held to a three-run probe
+(`testdata/fit184`): an account's login failures counted and reported
+at its next login, as VMS's LOGFAILS; the break-in database shown and
+cleared (SHOW INTRUSION, DELETE/INTRUSION_RECORD); and SYSMAN's
+SHUTDOWN NODE, VMS's warnings on a halving schedule from a subprocess
+of the asker, ending in VMS's last line at the console. The multiuser
+mix (`TestMix184`: the console, SSH, and two browsers on one system)
+found a page left for another kept its session alive in Chrome's
+back/forward cache; the page now closes its connection when it is
+left. The security review found a hang-up that waited on a client that
+had stopped reading, which froze a multiuser govax over SSH; both
+listeners now end a line without waiting. The author's check found
+Safari's WebDriver dropping the digit row's shifted characters, fixed
+in the harness, and asked that the console's LOGOUT shut the system
+down only with `vax.console.logout.shutdown` true, SHUTDOWN NODE being
+the operator's way. USERS-GUIDE.md's web terminal chapter and
+VAX-VMS-INTERNALS.md's 7.20, "Logins from a browser", describe it.
+
 ## Candidate phases
 
 Ideas the author and Claude have discussed and judged worth a phase of
 their own, not yet planned.
+
+- **A LOGOUT at OPA0 that leaves the system up** (the author's request,
+  2026-12-15, at Phase 184's hands-on check). On VMS the operator logs
+  out at the console as at any terminal, and the system stays up: OPA0:
+  waits for Return and a login. govax's console session is the
+  system's: cmd/govax checks its password before boot, and the system
+  loop ends when its process goes, so its LOGOUT is refused, or, with
+  `vax.console.logout.shutdown` true, shuts the system down (Phase
+  184). What it needs: the login dialog (`internal/logindialog`) at the
+  host terminal, a local source for break-in detection, a console
+  session started in a running system and its histories and SET
+  DEBUG's writer moved to it, the expired-password change at the
+  console (Phase 153), the system loop ending only at a shutdown, and
+  `--headless`'s and the tests' ways of ending a system rechecked. A
+  probe of VMS 7.1's OPA0: after a LOGOUT (what it writes, what Return
+  starts) comes first.
+- **SYS$SYSTEM:SHUTDOWN.COM run by hand** (discussed 2026-12-14, at
+  Phase 184's survey). VMS's operator may type `@SYS$SYSTEM:SHUTDOWN`
+  and answer its questions (the minutes, the reason, spin down disks,
+  the queues, reboot time); govax has SYSMAN's SHUTDOWN NODE, which
+  asks none, and no SHUTDOWN.COM. A procedure of govax's own that asks
+  VMS's questions (their text from a probe, DIGITAL's procedure never
+  read) and calls the same countdown would let a VMS operator's habit
+  work.
 
 - **VMS's virtual terminals** (discussed 2026-12-14, at Phase 179's
   review). Today a dropped SSH connection, and from Phase 179 a closed

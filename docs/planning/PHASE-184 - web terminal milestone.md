@@ -1,6 +1,6 @@
 # Phase 184 — The web terminal: the milestone and close-out
 
-**Status:** begun 2026-12-14; subtasks 1 to 12 done, subtask 13 (the close-out) next.
+**Status:** begun 2026-12-14; done 2026-12-15, which finished the web terminal program (Phases 179 to 184). "Where things stand" is the program's follow-up list.
 
 This phase is part of the web terminal program (Phases 179 to 184).
 The program's plan, survey, and decisions are in
@@ -399,7 +399,7 @@ it, and it does CLEANUP's work first. The author agreed to both
     SYS$SYSTEM:SHUTDOWN.COM run by hand, if Decision 3 leaves it; a
     LOGOUT at OPA0 that leaves the system up, the console waiting for
     Return and a login, as VMS's does, the author's request at subtask
-    12).
+    12). (done 2026-12-15)
 
 ## The security review (subtask 9, 2026-12-15)
 
@@ -467,34 +467,54 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 5 are done: the probe (`testdata/fit184`, three runs,
-its README's "What VMS answered") settled S.6's three decisions;
-login failures are counted and reported; SHOW INTRUSION and
-DELETE/INTRUSION_RECORD show and clear the listeners' break-in
-database; SYSMAN's SHUTDOWN NODE warns the users and shuts the system
-down, its countdown the asker's subprocess. Subtask 6 is done: a
-terminal script runs through a real browser by the library's
-`web-govax` connection (TRANSPORT BROWSER), and the EDT probes' oracles,
-edt172's milestone, and the script corpus pass that way in Chrome.
-Subtask 7 is done: the milestone's items 1 to 3 hold through the
-browser, and fit184's cases S00 to H01 replayed at govax's web terminal
-give VMS's facts but for the replay's LGI_BRK_LIM. Subtask 8 is done:
-the multiuser mix runs as sshline's `TestMix184`, and the page now
-closes its connection when it is left. Subtask 9 is done: the
-security review (above) found a hang-up waiting on a client that had
-stopped reading, over SSH and the web, now fixed. Subtask 10 is done:
-USERS-GUIDE.md and VAX-VMS-INTERNALS.md describe the web terminal, the
-break-in database, and SHUTDOWN NODE as they now stand. Subtask 11 is
-done: the author's hands-on check passed, and the browser tests pass
-under Safari. Subtask 12 is done: the console's LOGOUT shuts the system
-down only with `vax.console.logout.shutdown` true. Next is subtask 13,
-the close-out.
+Done 2026-12-15, and with it the web terminal program (Phases 179 to
+184): a multiuser govax given `--webserver` serves a VT100 written from
+scratch in plain JavaScript, VMS's login dialog runs in the line, and
+EDT, the scripts, and the probes work through a real browser, in Chrome
+and Safari; the author's hands-on check passed. Remote logins have
+VMS's login failures, break-in database (SHOW INTRUSION,
+DELETE/INTRUSION_RECORD), and SHUTDOWN NODE, and the console's LOGOUT
+shuts down only with `vax.console.logout.shutdown` true. The
+follow-ups:
 
-The browser tests under Safari (`GOVAX_BROWSER=safari`), open from
-subtask 6, pass: browsertest's, webline's, and multitest's, the last
-once the harness typed the digit row's shifted characters (`$`, `*`,
-`@`, `(`) as a person does (the log, 2026-12-15, subtask 11). Safari
-must not be running when they start.
+- **Candidate phases** (PLAN.md's list): VMS's virtual terminals (a
+  closed tab or a dropped SSH connection keeping its session,
+  `DISCONNECT`, the reconnection dialog); a LOGOUT at OPA0 that leaves
+  the system up, the console waiting for Return and a login (the
+  author's request at subtask 12); SYS$SYSTEM:SHUTDOWN.COM run by hand,
+  VMS's questions in front of the same countdown.
+- **DEVIATIONS.md** [Phase 179] to [Phase 184] stay open. Each is
+  govax's choice where no manual or probe settled the point: the units
+  (TTW, one limit, a missing Origin), the dialog's unconfirmed keys and
+  limits, the VT100 core's readings of the User Guide, the key table,
+  the page's own behavior (paste, reconnecting, the keypad), and
+  fit184's unconfirmed rules. The ones a probe at the simh VAX could
+  settle: the dialog's (a username over 32 characters, the control keys
+  at `Username:`, a failure's wait), SHOW INTRUSION's order within a
+  class, which refusals count as failures, and SHUTDOWN NODE's schedule
+  between 6 and 0 minutes from more than 2. A new entry, "LOGOUT at a
+  multiuser system's console", records the console's LOGOUT, which
+  differs from VMS's until the candidate phase.
+- **Safari's browser tests** pass, but a run now and then loses a test
+  or two at "starting the browser" or at a screenshot of the wrong
+  size, Safari's window not drawn (covered by others); run again, they
+  pass. Safari must not be running when they start (browsertest's
+  doc.go). `TestMix184` needs two browsers at once, so it skips under
+  Safari, which allows one WebDriver session.
+- **console's TestControlY_levelZero/CONTINUE** spun for minutes in
+  the close-out's full run (2026-12-15), stopped by hand: its two
+  Ctrl/Y's are 50 ms apart on a timer, and under the full suite's load
+  the second came while DCL was still taking the first, so CONTINUE
+  resumed the endless image with nothing to stop it (the stacks showed
+  the machine in the image, both keys sent). It passes alone (the
+  package in 71 s, the test ×3). Its second Ctrl/Y should wait for
+  DCL's prompt, not a timer. Not this program's, nor caused by it.
+- **multitest's host directory**: a script run at a whole system whose
+  device name is lost (as Safari's dropped `$` did) writes its files in
+  the package's directory, the tests' working directory; 100 were left
+  there before subtask 11's fix. Giving multitest's systems a scratch
+  working directory would keep a failing run from leaving files in the
+  tree.
 
 ## Progress log
 
@@ -872,3 +892,19 @@ must not be running when they start.
   (the console's login is checked before boot by cmd/govax, and the
   system loop ends when the console session's process goes): a
   candidate for the close-out's list.
+- Subtask 13, the close-out. PLAN.md: the phase index's row, the
+  program's heading done, summaries of Phases 182, 183, and 184 beside
+  179's to 181's, and two candidate phases (a LOGOUT at OPA0 that
+  leaves the system up; SYS$SYSTEM:SHUTDOWN.COM by hand); VMS's virtual
+  terminals were already there. DEVIATIONS.md: each of the program's
+  entries reviewed and left open (govax's choices; the ones a probe
+  could settle listed above); [Phase 182]'s key entry gains Safari's
+  shifted digits; a new [Phase 184] entry for the console's LOGOUT.
+  The earlier docs' follow-ups marked where they were written: Phase
+  179's status (planned and done 2026-12-14, the program done with
+  Phase 184) and its Phase 180 item, Phase 182's tools/look item, and
+  Phase 183's hand-off. webline's browser_test.go's SA4006 (a session
+  assigned and never used) fixed. CLAUDE.md names the program done.
+  The full suite: 117 packages pass; console's
+  TestControlY_levelZero/CONTINUE hung under the load, a timing race
+  in the test (the follow-ups), and the package passes alone.

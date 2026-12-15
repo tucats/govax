@@ -4312,7 +4312,10 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     (which a Mac lacks) the code `Unidentified`.
   - Safari's WebDriver can't press the keypad's = as the keypad's (it arrives as the main
     keyboard's), so the harness presses PF2 there as F2; a real Mac keypad's = gives PF2 in
-    Safari (the author's check, Phase 183).
+    Safari (the author's check, Phase 183). Given a shifted character of the digit row
+    (`$`, `*`, `@`) with Shift held, it gives the page a dead key, so the harness presses
+    the digit with Shift held, as a person does, but with Ctrl held too (CTRL/@, CTRL/^),
+    where only the character works (Phase 184).
   - Off a Mac, Ctrl+Shift+C and Ctrl+Shift+V are left to the browser, its copy and paste
     (Ctrl/C is the terminal's); on a Mac, Command's are (Phase 183).
 - **Status**: open.
@@ -4415,6 +4418,21 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     last, which VMS 7.1's wrote at a terminal) aren't written, by any of SYSMAN's commands.
   - **A /MINUTES_TO_SHUTDOWN that isn't a decimal number** is CLI's IVVALU (VMS's wasn't
     tried).
+- **Status**: open.
+
+### [Phase 184] LOGOUT at a multiuser system's console
+
+- **Where**: `internal/dclshell/shutdown.go` (`LogoutShutsDown`, `consoleLogout`),
+  `internal/dclshell/subcli.go` (`logoutCommand`), `cmd/govax/multiuser.go` (`runMultiuser`);
+  `docs/planning/PHASE-184 - web terminal milestone.md`, subtask 12.
+- **What**: on VMS, LOGOUT at OPA0: logs the operator out and the system stays up, the
+  console waiting for Return and a login. govax's console session is the system's (its
+  password checked before boot, the system loop ending when its process goes), so it can't
+  log out alone: its LOGOUT is refused with `%GOVAX-E-USESYSMAN`, the operator sent to
+  SYSMAN's SHUTDOWN NODE, or, with `vax.console.logout.shutdown` true, shuts the system
+  down (Phase 145's question, or none with govax's `/SHUTDOWN`), every session ended with
+  no warning. A console that logs out as VMS's does is a candidate phase (PLAN.md's
+  "A LOGOUT at OPA0 that leaves the system up").
 - **Status**: open.
 
 ### [Phase 184] SHOW LOGICAL/FULL's headers, and fit184 at a web terminal

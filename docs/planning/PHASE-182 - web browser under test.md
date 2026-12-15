@@ -236,7 +236,8 @@ Done. For Phase 183:
   Phase 183 may cap it, or keep it only when a test asks. *(Resolved in Phase 183.)*
 - **tools/look** has its own small script language; Phase 184's
   scripts through the browser (Decision 17) may let it run terminal
-  scripts instead.
+  scripts instead. *(Resolved in Phase 184: `tools/look -script FILE` runs a
+  terminal script.)*
 
 ## Progress log
 

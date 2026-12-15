@@ -1466,7 +1466,9 @@ func TestBrowserReconnect(t *testing.T) {
 
 	s.line.HangUp()
 
-	s = again("loggedout", "Logged out: press Return to log in")
+	// The new session isn't used: the next step cuts the network
+	// under it (h.cut).
+	again("loggedout", "Logged out: press Return to log in")
 
 	p := pageString(t, b, "govaxTerminal.picture()")
 	st := pageString(t, b, "govaxTerminal.state()")

@@ -238,7 +238,7 @@ in Safari and Chrome on a Mac desktop and laptop. The Mac's keys in the
 survey's table are confirmed by it (Decision 13's table and the
 survey's, through `?keys`). For Phase 184: EDT's milestone through the
 browser, the multiuser mix, the security review of the page, and
-USERS-GUIDE.md's section finished with the program.
+USERS-GUIDE.md's section finished with the program. *(Resolved in Phase 184.)*
 
 ## Progress log
 
