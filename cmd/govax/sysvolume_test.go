@@ -56,6 +56,12 @@ func TestMain(m *testing.M) {
 			for k, v := range keys {
 				settings.SetDefault(k, v)
 			}
+
+			// A run given its authorization file uses it in place of
+			// the temporary one (withAuthorization).
+			if _, ok := keys["vax.authorization.file"]; ok {
+				authorizationFile = ""
+			}
 		}
 
 		// Its root is its home directory (asGovaxAt's), so that two runs

@@ -19,14 +19,17 @@ import (
 // VMS sorts its records into four classes by where a failure came from:
 // NETWORK (a remote node and a username), TERMINAL (a terminal, for
 // usernames with no account), TERM_USER (a terminal and a username), and
-// USERNAME (a detached process's creator). Every failure govax counts
-// comes from a listener, so every record is NETWORK: its source is the
-// client's address and the username, ADDRESS::USERNAME, as VMS writes a
-// node's, or ADDRESS:: for the usernames with no account, which VMS
-// counts by terminal (a listener's unit is a new one at each
-// connection, so the address stands for the terminal). An IPv6 address
-// is written in brackets, so its colons don't run into the two that end
-// it.
+// USERNAME (a detached process's creator). A failure govax counts at a
+// listener is NETWORK: its source is the client's address and the
+// username, ADDRESS::USERNAME, as VMS writes a node's, or ADDRESS:: for
+// the usernames with no account, which VMS counts by terminal (a
+// listener's unit is a new one at each connection, so the address stands
+// for the terminal). An IPv6 address is written in brackets, so its
+// colons don't run into the two that end it. A failure at the console's
+// dialog (docs/planning/PHASE-185 - console logins.md, D.5) is the
+// console terminal's, its address "_OPA0:": TERM_USER, _OPA0:USERNAME,
+// or TERMINAL, _OPA0:, as VMS wrote them (testdata/opa185's E01 to
+// E03).
 
 // IntrusionDatabase is the break-in database's interface to the System:
 // what breakin's Checker offers.
@@ -85,7 +88,7 @@ func (s *System) Intrusions() []Intrusion {
 
 	for _, r := range s.intrusions.Records() {
 		list = append(list, Intrusion{
-			Class: "NETWORK", Intruder: r.Intruder, Count: r.Failures, Expires: r.Expires,
+			Class: intrusionClass(r.Address, r.Username), Intruder: r.Intruder, Count: r.Failures, Expires: r.Expires,
 			Source:  IntrusionSource(r.Address, r.Username),
 			address: r.Address, username: r.Username,
 		})
@@ -100,11 +103,36 @@ func (s *System) Intrusions() []Intrusion {
 	return list
 }
 
-// IntrusionSource is a listener's source as SHOW INTRUSION writes it:
-// the address, in brackets if it is IPv6 (its letters in uppercase, as
+// IsTerminalSource reports whether address is a terminal's, as a
+// break-in source at the console is ("_OPA0:"), not a network
+// address.
+func IsTerminalSource(address string) bool {
+	return strings.HasPrefix(address, "_") && strings.HasSuffix(address, ":")
+}
+
+// intrusionClass is the class of the source address and username: a
+// terminal's, TERM_USER or TERMINAL, else NETWORK.
+func intrusionClass(address, username string) string {
+	switch {
+	case !IsTerminalSource(address):
+		return "NETWORK"
+	case username == "":
+		return "TERMINAL"
+	}
+
+	return "TERM_USER"
+}
+
+// IntrusionSource is a source as SHOW INTRUSION writes it: a terminal's
+// as its device and the username ("_OPA0:O185", "_OPA0:"); a listener's
+// as the address, in brackets if it is IPv6 (its letters in uppercase, as
 // DCL gives back what is typed without quotation marks), "::", and the
 // username, "" for the usernames with no account.
 func IntrusionSource(address, username string) string {
+	if IsTerminalSource(address) {
+		return address + username
+	}
+
 	if strings.Contains(address, ":") {
 		address = "[" + strings.ToUpper(address) + "]"
 	}

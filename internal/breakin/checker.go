@@ -55,6 +55,15 @@ type Config struct {
 	// serves.
 	Authenticate func(username, password string) Result
 
+	// ConsoleAuthenticate is Authenticate for a try at the console
+	// (CheckConsole), by the console's rules; nil for Authenticate.
+	ConsoleAuthenticate func(username, password string) Result
+
+	// ConsoleExempt, if not nil, reports whether username is never
+	// refused under evasion at the console (CheckConsole): the SYSTEM
+	// account.
+	ConsoleExempt func(username string) bool
+
 	// Delay is how long a refused try waits before Check returns; 0 for
 	// DefaultDelay.
 	Delay time.Duration
@@ -102,49 +111,95 @@ func New(cfg Config) (*Checker, error) {
 // counted against its source. A refusal waits Config.Delay before Check
 // returns false.
 func (c *Checker) Check(username, address, password string) bool {
-	if c.db.refused(address, username) {
-		c.event("login refused for %s from %s: break-in evasion", username, address)
-		c.alarm(AlarmRefused, username, address)
-	} else {
-		c.checking <- struct{}{}
-		result := c.cfg.Authenticate(username, password)
-		<-c.checking
+	if !c.db.refused(address, username) {
+		return c.authenticate(c.cfg.Authenticate, username, address, password)
+	}
 
-		switch result {
-		case OK:
-			return true
-		case WrongPassword:
-			c.event("authentication failed for %s from %s", username, address)
+	c.event("login refused for %s from %s: break-in evasion", username, address)
+	c.alarm(AlarmRefused, username, address)
+	time.Sleep(c.cfg.Delay)
 
-			if c.db.fail(source{address, username}) {
-				c.event("break-in evasion begins for %s from %s", username, address)
-				c.alarm(AlarmEvasion, username, address)
-			}
-		case UnknownUser:
-			c.event("authentication failed for %s from %s: no such user", username, address)
+	return false
+}
 
-			if c.db.fail(source{address, ""}) {
-				c.event("break-in evasion begins for every user from %s", address)
-				c.alarm(AlarmEvasion, "", address)
-			}
-		case Refused:
-			// An account that may not log in (DISUSER, expired, no
-			// password) is a failure of the pair as a wrong password is:
-			// VMS counted a DISUSER account's logins with the right
-			// password (testdata/web180, docs/planning/PHASE-180 - web
-			// login dialog.md).
-			c.event("authentication failed for %s from %s: the account may not log in", username, address)
+// authenticate is Check's and CheckConsole's try past the evasion:
+// authenticate's verdict, one try at a time, a failure counted against
+// its source, a refusal waiting Config.Delay.
+func (c *Checker) authenticate(authenticate func(string, string) Result, username, address, password string) bool {
+	c.checking <- struct{}{}
+	result := authenticate(username, password)
+	<-c.checking
 
-			if c.db.fail(source{address, username}) {
-				c.event("break-in evasion begins for %s from %s", username, address)
-				c.alarm(AlarmEvasion, username, address)
-			}
+	switch result {
+	case OK:
+		return true
+	case WrongPassword:
+		c.event("authentication failed for %s from %s", username, address)
+
+		if c.db.fail(source{address, username}) {
+			c.event("break-in evasion begins for %s from %s", username, address)
+			c.alarm(AlarmEvasion, username, address)
+		}
+	case UnknownUser:
+		c.event("authentication failed for %s from %s: no such user", username, address)
+
+		if c.db.fail(source{address, ""}) {
+			c.event("break-in evasion begins for every user from %s", address)
+			c.alarm(AlarmEvasion, "", address)
+		}
+	case Refused:
+		// An account that may not log in (DISUSER, expired, no
+		// password) is a failure of the pair as a wrong password is:
+		// VMS counted a DISUSER account's logins with the right
+		// password (testdata/web180, docs/planning/PHASE-180 - web
+		// login dialog.md).
+		c.event("authentication failed for %s from %s: the account may not log in", username, address)
+
+		if c.db.fail(source{address, username}) {
+			c.event("break-in evasion begins for %s from %s", username, address)
+			c.alarm(AlarmEvasion, username, address)
 		}
 	}
 
 	time.Sleep(c.cfg.Delay)
 
 	return false
+}
+
+// CheckConsole is Check for a try at a system's console, address its
+// terminal ("_OPA0:"), by VMS's rules there (docs/planning/PHASE-185 -
+// console logins.md, D.5; testdata/opa185's E01 to E03):
+//
+//   - Only the username's own source (address and username, VMS's
+//     TERM_USER) refuses it under evasion; the terminal's source for
+//     usernames with no account (TERMINAL) refuses no account there.
+//   - Config.ConsoleExempt's account (SYSTEM) is never refused under
+//     evasion, so that a guesser can't keep the system manager out.
+//   - A try refused under evasion is counted in its source, as VMS
+//     counted one at the console (E01: seven failures after six wrong
+//     passwords and the refused try).
+//
+// Every other rule is Check's: Config.ConsoleAuthenticate's verdict, one
+// try at a time, a failure counted against its source, and a refusal's
+// delay.
+func (c *Checker) CheckConsole(username, address, password string) bool {
+	exempt := c.cfg.ConsoleExempt != nil && c.cfg.ConsoleExempt(username)
+
+	if !exempt && c.db.refusedPair(address, username) {
+		c.event("login refused for %s at %s: break-in evasion", username, address)
+		c.alarm(AlarmRefused, username, address)
+		c.db.fail(source{address, username})
+		time.Sleep(c.cfg.Delay)
+
+		return false
+	}
+
+	authenticate := c.cfg.ConsoleAuthenticate
+	if authenticate == nil {
+		authenticate = c.cfg.Authenticate
+	}
+
+	return c.authenticate(authenticate, username, address, password)
 }
 
 // Records returns the break-in database: every source with failures

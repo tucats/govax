@@ -428,3 +428,36 @@ func mustHashPassword(t *testing.T, pw string) string {
 
 	return h
 }
+
+// TestCheckLoginDisabledSystem: checkLogin, the boot's check at the
+// console, lets a disabled SYSTEM in, its record keeping DISUSER so that
+// govax can say so (docs/planning/PHASE-185 - console logins.md, D.6);
+// another disabled account is refused as ever.
+func TestCheckLoginDisabledSystem(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "sysuaf.json")
+
+	f := uaf.Default()
+	system, _ := f.Find("SYSTEM")
+	system.Flags |= uaf.FlagDISUSER
+
+	off := uaf.DefaultRecord()
+	off.Username, off.Flags = "OFF", uaf.FlagDISUSER
+	f.Put(off)
+
+	if err := f.Save(path); err != nil {
+		t.Fatal(err)
+	}
+
+	var out bytes.Buffer
+
+	r, err := checkLogin(path, "SYSTEM", &out)
+	if err != nil || r.Flags&uaf.FlagDISUSER == 0 || out.Len() != 0 {
+		t.Errorf("a disabled SYSTEM: %v, flags %v, %q", err, r.Flags, out.String())
+	}
+
+	if _, err := checkLogin(path, "OFF", &out); err == nil || !strings.Contains(out.String(), "DISUSER") {
+		t.Errorf("a disabled OFF: %v, %q", err, out.String())
+	}
+}

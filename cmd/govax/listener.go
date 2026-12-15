@@ -85,7 +85,9 @@ func newChecker(sys *corevms.System, event func(string), alarms bool) (*breakin.
 	sg := sys.Sysgen
 
 	checker, err := breakin.New(breakin.Config{
-		Authenticate: authenticator(sys.AuthorizationFile()),
+		Authenticate:        authenticator(sys.AuthorizationFile(), corevms.CheckRemoteLogin),
+		ConsoleAuthenticate: authenticator(sys.AuthorizationFile(), corevms.CheckConsoleLogin),
+		ConsoleExempt:       corevms.IsSystemAccount,
 		Rules: breakin.Rules{
 			Limit:  int(sg.LGIBrkLim),
 			Window: time.Duration(sg.LGIBrkTmo) * time.Second,
@@ -243,11 +245,11 @@ func (ls *listener) wait(limit time.Duration) {
 
 // authenticator is the listener's password check against the
 // authorization file at path, read at each try (its writes are whole-file
-// renames, so a read never sees half of one): corevms's CheckRemoteLogin,
-// its verdict as sshline's, a failure for an account that exists counted
+// renames, so a read never sees half of one) under rules, a remote
+// login's or the console's, its verdict as sshline's, a failure for an account that exists counted
 // in the account (noteLoginFailure). A file that can't be read refuses
 // everyone.
-func authenticator(path string) func(username, password string) sshline.AuthResult {
+func authenticator(path string, rules loginRules) func(username, password string) sshline.AuthResult {
 	return func(username, password string) sshline.AuthResult {
 		if path == "" {
 			return sshline.AuthRefused
@@ -258,7 +260,7 @@ func authenticator(path string) func(username, password string) sshline.AuthResu
 			return sshline.AuthRefused
 		}
 
-		check := corevms.CheckRemoteLogin(f, username, password, time.Now())
+		check := rules(f, username, password, time.Now())
 		if check.Failed() {
 			noteLoginFailure(path, username)
 		}
@@ -275,6 +277,12 @@ func authenticator(path string) func(username, password string) sshline.AuthResu
 		return sshline.AuthRefused
 	}
 }
+
+// loginRules is a login's rules over the authorization file: a remote
+// login's (corevms.CheckRemoteLogin) or the console's
+// (corevms.CheckConsoleLogin, under which a disabled SYSTEM may log in
+// and an account with no password needs none).
+type loginRules func(f *uaf.File, username, password string, now time.Time) corevms.RemoteCheck
 
 // noteLoginFailure counts a failed login (corevms.RemoteCheck.Failed) in
 // username's account, uaf.Record.LoginFailures, which its next

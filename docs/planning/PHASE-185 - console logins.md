@@ -534,7 +534,7 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
    `corevms.CheckConsoleLogin` with SYSTEM's DISUSER waiver and open
    accounts (D.6, D.7), in the dialog, `checkLogin`, and single-user
    govax; `GOVAX-W-DISUSER`; the security alarms' names for a console
-   source.
+   source. (done 2026-12-15)
 7. **The operator's commands and histories**: SYSPRV for the
    operator's commands (D.11); histories per account (D.13).
 8. **The interactive limit at the console** (D.15): the dialog's
@@ -601,7 +601,9 @@ dialog. Subtask 4, logindialog's additions, done the same day.
 Subtask 5, the console's dialog, done the same day: a multiuser govax
 with a terminal and the key absent or false now logs no one in at boot
 without `--user`, and its console waits for a Return. Subtask 6, the
-console's rules, is next.
+console's rules, done the same day: SYSTEM logs in at the console
+though disabled or under evasion, an open account is asked no
+password. Subtask 7, the operator's commands and histories, is next.
 
 ## Progress log
 
@@ -821,3 +823,45 @@ console's rules, is next.
     after a Return started the dialog. A Return typed before govax
     takes the terminal raw is the host's line feed, which starts no
     dialog (`pressReturnForDialog` presses until one starts).
+- Subtask 6 done, the console's rules:
+  - corevms: `ConsoleLoginRecord` is `LoginRecord` with SYSTEM's
+    DISUSER waived (D.6), the record coming back with the flag so that
+    the login can say so; `BeginConsoleLogin` uses it for process 1
+    (single-user govax, `machine/login.go`) and the console's sessions
+    (`console.StartConsoleSession`). `CheckConsoleLogin` is
+    `CheckRemoteLogin`'s counterpart: the waiver, AUTOLOGIN refused, an
+    open account let in with no password (D.7), the decoy hash for an
+    unknown username as before. `ConsoleNeedsPassword` tells the dialog
+    whether to ask (an unknown username is asked, as VMS asks).
+  - `GOVAX-W-DISUSER`, "the SYSTEM account is disabled; it may log in
+    only at the console", written after the last logins' lines at a
+    session's start (dclshell's `startInteractive`, by the process's
+    UAF flags: only the console's SYSTEM can have DISUSER there), and
+    by single-user govax after `checkLogin`, which takes the console's
+    record now.
+  - breakin: `Checker.CheckConsole` (D.5). Config's
+    `ConsoleAuthenticate` (the console's rules) and `ConsoleExempt`
+    (SYSTEM). For any other account, a try is refused while the pair
+    of username and terminal (`_OPA0:`) is an intruder, as E01 found,
+    counted in the database and not in the account. A TERMINAL record
+    alone (unknown usernames at the console) refuses no one, as E03
+    found: only the pair's own record (`refusedPair`) refuses a try
+    there. SYSTEM is never refused
+    under evasion; its tries are counted, and their events and alarms
+    told, as anyone's.
+  - corevms's intrusion records: a terminal source (`_OPA0:`) is
+    shown by SHOW INTRUSION as VMS shows it (`TERM_USER` for the pair,
+    `TERMINAL` for unknown usernames, E01 to E03), and its security
+    alarms name it in a `Terminal` field rather than `Remote address`.
+  - cmd/govax: `newChecker` gives the Checker both rule sets
+    (`authenticator` takes the rules, `loginRules`), the dialog checks
+    through `CheckConsole` and asks `ConsoleNeedsPassword`.
+  - Tests: corevms's `TestCheckConsoleLogin`, `TestConsoleLoginRecord`,
+    and `TestIntrusionsAtConsole`; breakin's `console_test.go`; cmd/govax's
+    `TestCheckLoginDisabledSystem`, and at a pseudo-terminal,
+    `TestConsoleLogins` (a fresh SYSTEM, open, logs in twice with a
+    LOGOUT between and no `Password:`) and `TestConsoleDisabledSystem`
+    (SYSTEM with DISUSER and a password: a wrong one refused, the
+    right one let in with the warning), which fails with the remote
+    rules in the dialog. A child govax takes a test's own
+    authorization file through `withAuthorization`.

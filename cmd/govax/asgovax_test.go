@@ -4,9 +4,11 @@ import (
 	"encoding/json"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"testing"
 
 	"github.com/tucats/govax/internal/dclshell"
+	"github.com/tucats/govax/internal/uaf"
 )
 
 // asGovaxVariable, set in a process's environment, makes the test binary
@@ -71,4 +73,24 @@ func asGovaxAt(t *testing.T, home, dir string, args ...string) *exec.Cmd {
 	cmd.Dir = dir
 
 	return cmd
+}
+
+// withAuthorization gives cmd, an asGovax command, an authorization file
+// of the test's own, written first with SYSTEM's record changed by
+// change: the run uses it in place of the temporary one TestMain makes.
+func withAuthorization(t *testing.T, cmd *exec.Cmd, change func(r *uaf.Record)) *exec.Cmd {
+	t.Helper()
+
+	path := filepath.Join(t.TempDir(), "sysuaf.json")
+
+	f := uaf.Default()
+	if r, ok := f.Find("SYSTEM"); ok {
+		change(r)
+	}
+
+	if err := f.Save(path); err != nil {
+		t.Fatal(err)
+	}
+
+	return withSettings(t, cmd, map[string]string{"vax.authorization.file": path})
 }

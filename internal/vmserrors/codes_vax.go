@@ -235,6 +235,7 @@ const (
 	// vax.console.logout.shutdown not true (docs/planning/PHASE-184 -
 	// web terminal milestone.md, subtask 12).
 	vaxUseSysman
+	vaxDisuser
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -480,6 +481,13 @@ const (
 	// their warnings. The session stays logged in.
 	GOVAX_USESYSMAN = GOVAXFacility<<FacilityPosition | vaxUseSysman<<MessagePosition | StatusError
 
+	// GOVAX_DISUSER is the warning after the SYSTEM account logs in at
+	// the console though DISUSER is set (LGI_BRK_DISUSER may set it after
+	// a guesser's tries): the console lets SYSTEM in, as VMS's does, and
+	// the system manager is told to clear the flag
+	// (docs/planning/PHASE-185 - console logins.md, D.6).
+	GOVAX_DISUSER = GOVAXFacility<<FacilityPosition | vaxDisuser<<MessagePosition | StatusWarning
+
 	// GOVAX_NOTOPER is a command only the operator, at the console, may give
 	// in a multiuser system, typed in another session: it changes govax
 	// itself, or shows what is every user's.
@@ -711,6 +719,7 @@ func init() {
 	DefineMessage(GOVAX_NOTMULTI, GOVAXFacility, "NOTMULTI", "!S is not available in multiuser mode")
 	DefineMessage(GOVAX_ONLYMULTI, GOVAXFacility, "ONLYMULTI", "!S is available only in multiuser mode")
 	DefineMessage(GOVAX_USESYSMAN, GOVAXFacility, "USESYSMAN", "LOGOUT can't shut down the system - use SYSMAN SHUTDOWN NODE")
+	DefineMessage(GOVAX_DISUSER, GOVAXFacility, "DISUSER", "the SYSTEM account is disabled; it may log in only at the console")
 	DefineMessage(GOVAX_NOTOPER, GOVAXFacility, "NOTOPER", "!S is an operator command - use the console")
 	DefineMessage(GOVAX_NOTREMOTE, GOVAXFacility, "NOTREMOTE", "!S is not available on a remote terminal")
 	DefineMessage(GOVAX_SHUTPRIV, GOVAXFacility, "SHUTPRIV", "a shutdown needs SYSPRV: SET PROCESS/PRIVILEGES=SYSPRV first")

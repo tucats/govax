@@ -70,7 +70,7 @@ func (c *Console) StartConsoleSession(line corevms.Line, username, systemHome st
 
 	sys := c.RTL.System
 
-	l, err := sys.BeginLogin(username, true)
+	l, err := sys.BeginConsoleLogin(username, true)
 	if err != nil {
 		return nil, err
 	}

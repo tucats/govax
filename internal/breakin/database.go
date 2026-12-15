@@ -74,6 +74,18 @@ func (db *database) refused(address, username string) bool {
 	return false
 }
 
+// refusedPair reports whether a login by username at address is refused
+// now by the pair's own source alone (CheckConsole): an evasion of the
+// usernames with no account refuses no account there.
+func (db *database) refusedPair(address, username string) bool {
+	db.mu.Lock()
+	defer db.mu.Unlock()
+
+	s := db.suspects[source{address, username}]
+
+	return s != nil && db.now().Before(s.hidden)
+}
+
 // fail records a failure for src, and reports whether it starts an
 // evasion.
 func (db *database) fail(src source) bool {

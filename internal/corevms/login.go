@@ -9,6 +9,7 @@ import (
 	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/govax/internal/uaf"
 	"github.com/tucats/govax/internal/vmsdef"
+	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // Logging in (docs/planning/PHASE-95 - authentication.md, Decision 7).
@@ -98,6 +99,49 @@ func LoginRecord(f *uaf.File, username string, now time.Time) (uaf.Record, error
 	return *r, nil
 }
 
+// ConsoleLoginRecord is LoginRecord for a login at the console
+// (docs/planning/PHASE-185 - console logins.md, D.6): the account named
+// SYSTEM logs in there even with DISUSER set, as the Guide to System
+// Security's 5.7.9 says ("you must log in on the system console where the
+// SYSTEM account is always allowed to log in"), so that a guesser who
+// disabled it (LGI_BRK_DISUSER) can't keep the system manager out. Every
+// other check stands, and every other account is refused as anywhere.
+// Whether VMS goes by the name or by UIC [1,4] is unconfirmed; govax goes
+// by the name.
+func ConsoleLoginRecord(f *uaf.File, username string, now time.Time) (uaf.Record, error) {
+	r, ok := f.Find(username)
+	if !ok || r.Flags&uaf.FlagDISUSER == 0 || !IsSystemAccount(r.Username) {
+		return LoginRecord(f, username, now)
+	}
+
+	waived := *r
+	waived.Flags &^= uaf.FlagDISUSER
+
+	copied := &uaf.File{Accounts: []uaf.Record{waived}}
+
+	rec, err := LoginRecord(copied, username, now)
+	if err != nil {
+		return uaf.Record{}, err
+	}
+
+	rec.Flags |= uaf.FlagDISUSER
+
+	return rec, nil
+}
+
+// IsSystemAccount reports whether username is the SYSTEM account's, the
+// one the console lets past DISUSER (ConsoleLoginRecord).
+func IsSystemAccount(username string) bool {
+	return strings.EqualFold(strings.TrimSpace(username), uaf.SystemRecord().Username)
+}
+
+// DisuserWarning is what a login of a disabled SYSTEM account at the
+// console is told after it (docs/planning/PHASE-185 - console logins.md,
+// D.6): govax's own, so that the system manager knows to clear the flag.
+func DisuserWarning() string {
+	return "%" + vmserrors.New(vmserrors.GOVAX_DISUSER).Error()
+}
+
 // PasswordExpiredRefusal is what VMS 7.1 told a user whose expired
 // password could not be changed at login: refused for PWD_EXPIRED (the
 // probe's B02), and ended after the welcome for LOCKPWD (L01).
@@ -129,6 +173,19 @@ type Login struct {
 // and the login's time, which it notes in the record as the last
 // interactive or non-interactive login.
 func (s *System) BeginLogin(username string, interactive bool) (*Login, error) {
+	return s.beginLogin(username, interactive, false)
+}
+
+// BeginConsoleLogin is BeginLogin for a login at the console (process
+// 1's, or a session's on OPA0:): the record as ConsoleLoginRecord gives
+// it, SYSTEM let past DISUSER (docs/planning/PHASE-185 - console
+// logins.md, D.6).
+func (s *System) BeginConsoleLogin(username string, interactive bool) (*Login, error) {
+	return s.beginLogin(username, interactive, true)
+}
+
+// beginLogin is BeginLogin's and BeginConsoleLogin's.
+func (s *System) beginLogin(username string, interactive, console bool) (*Login, error) {
 	f, err := s.Authorization()
 	if err != nil {
 		return nil, err
@@ -136,7 +193,12 @@ func (s *System) BeginLogin(username string, interactive bool) (*Login, error) {
 
 	now := s.now()
 
-	r, err := LoginRecord(f, username, goTime(now))
+	record := LoginRecord
+	if console {
+		record = ConsoleLoginRecord
+	}
+
+	r, err := record(f, username, goTime(now))
 	if err != nil {
 		return nil, err
 	}

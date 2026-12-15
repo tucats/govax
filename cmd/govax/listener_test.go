@@ -48,7 +48,7 @@ func TestAuthenticator(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	check := authenticator(path)
+	check := authenticator(path, corevms.CheckRemoteLogin)
 
 	for _, c := range []struct {
 		user, password string
@@ -106,7 +106,7 @@ func TestAuthenticator(t *testing.T) {
 		t.Errorf("after DISUSER's refusal, ALICE's failures %d, want 2", got)
 	}
 
-	if got := authenticator(filepath.Join(t.TempDir(), "missing"))("ALICE", "secret"); got != sshline.AuthRefused {
+	if got := authenticator(filepath.Join(t.TempDir(), "missing"), corevms.CheckRemoteLogin)("ALICE", "secret"); got != sshline.AuthRefused {
 		t.Errorf("no file: %d", got)
 	}
 }

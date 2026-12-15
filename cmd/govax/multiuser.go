@@ -14,6 +14,7 @@ import (
 	"github.com/tucats/govax/internal/breakin"
 	"github.com/tucats/govax/internal/console"
 	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/uaf"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -350,8 +351,26 @@ func consoleLoginDialog(c *console.Console, sys *corevms.System, line *hostKeyLi
 	d.announcement = sys.Announcement
 	d.retryLimit = int(sys.Sysgen.LGIRetryLim)
 	d.retryTimeout = time.Duration(sys.Sysgen.LGIRetryTmo) * time.Second
+	// The console's rules (docs/planning/PHASE-185 - console logins.md,
+	// D.6 and D.7): SYSTEM is never refused under evasion and may log in
+	// though disabled (the Checker's CheckConsole, newChecker's
+	// ConsoleAuthenticate), and an account with no password is asked
+	// for none.
 	d.check = func(username, password string) bool {
-		return checker.Check(username, consoleSource(sys), password)
+		return checker.CheckConsole(username, consoleSource(sys), password)
+	}
+	d.needsPassword = func(username string) bool {
+		path := sys.AuthorizationFile()
+		if path == "" {
+			return true
+		}
+
+		f, err := uaf.Load(path)
+		if err != nil {
+			return true
+		}
+
+		return corevms.ConsoleNeedsPassword(f, username)
 	}
 	d.login = func(username string) error {
 		return sys.PostConsoleLogin(func() error {

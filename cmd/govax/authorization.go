@@ -48,7 +48,9 @@ func loginAccount() string {
 // runs, and returns its record: one the file doesn't have, or one with
 // DISUSER, is its message on out ("%LOGIN-F-DISUSER, account is
 // disabled") and an error already shown, which makes govax exit with
-// status 1. No password is asked, whether the account has one or not:
+// status 1. SYSTEM alone is let past DISUSER, as the console lets it in
+// (corevms's ConsoleLoginRecord); its record keeps the flag, so that the
+// caller can say so. No password is asked, whether the account has one or not:
 // whoever starts govax at the host is trusted to be any account, in a
 // multiuser system as in single-user govax (the author's request,
 // 2026-12-06, which reversed docs/planning/PHASE-95 - authentication.md,
@@ -60,7 +62,7 @@ func checkLogin(path, username string, out io.Writer) (uaf.Record, error) {
 		return uaf.Record{}, err
 	}
 
-	r, err := corevms.LoginRecord(f, username, time.Now())
+	r, err := corevms.ConsoleLoginRecord(f, username, time.Now())
 	if err != nil {
 		var le *corevms.LoginError
 		if errors.As(err, &le) {

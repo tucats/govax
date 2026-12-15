@@ -33,6 +33,7 @@ import (
 	"github.com/tucats/govax/internal/hostprint"
 	"github.com/tucats/govax/internal/respath"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/uaf"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 	"golang.org/x/term"
@@ -271,8 +272,17 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 				}
 			}
 		}
-	} else if _, err := checkLogin(uafPath, loginAccount(), out); err != nil {
-		return err
+	} else {
+		r, err := checkLogin(uafPath, loginAccount(), out)
+		if err != nil {
+			return err
+		}
+
+		// A disabled SYSTEM, which only the console lets in, is told so
+		// (a multiuser session is told at its login, as DCL starts).
+		if r.Flags&uaf.FlagDISUSER != 0 {
+			fmt.Fprintln(out, corevms.DisuserWarning())
+		}
 	}
 
 	// The queue database (docs/planning/PHASE-98 - batch queues.md,

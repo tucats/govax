@@ -34,10 +34,40 @@ func TestIntrusionSource(t *testing.T) {
 		{"2001:db8::1", "BOB", "[2001:DB8::1]::BOB"},
 		{"::1", "", "[::1]::"},
 		{"::ffff:192.0.2.7", "ALICE", "[::FFFF:192.0.2.7]::ALICE"},
+		{"_OPA0:", "O185", "_OPA0:O185"},
+		{"_OPA0:", "", "_OPA0:"},
 	} {
 		if got := IntrusionSource(c.address, c.username); got != c.want {
 			t.Errorf("%s, %q: %q, want %q", c.address, c.username, got, c.want)
 		}
+	}
+}
+
+// TestIntrusionsAtConsole: the console's sources are TERMINAL and
+// TERM_USER, TERMINAL first (testdata/opa185's E01 and E03), before the
+// network's, and DELETE/INTRUSION_RECORD finds them as SHOW writes them.
+func TestIntrusionsAtConsole(t *testing.T) {
+	t.Parallel()
+
+	var s System
+
+	db := &fakeIntrusions{list: []breakin.Record{
+		{Address: "192.0.2.7", Username: "ALICE", Failures: 1},
+		{Address: "_OPA0:", Username: "O185", Failures: 7, Intruder: true},
+		{Address: "_OPA0:", Failures: 6, Intruder: true},
+	}}
+	s.SetIntrusionDatabase(db)
+
+	list := s.Intrusions()
+	if len(list) != 3 ||
+		list[0].Class != "TERMINAL" || list[0].Source != "_OPA0:" ||
+		list[1].Class != "TERM_USER" || list[1].Source != "_OPA0:O185" ||
+		list[2].Class != "NETWORK" {
+		t.Fatalf("records %+v", list)
+	}
+
+	if got := s.DeleteIntrusionRecord("_opa0:o185"); got != IntrusionDeleted {
+		t.Errorf("_OPA0:O185: %d", got)
 	}
 }
 

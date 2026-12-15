@@ -8,6 +8,7 @@ import (
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/uaf"
 )
 
 // DCL at an interactive login (docs/planning/PHASE-144 - interactive
@@ -52,6 +53,13 @@ func (cli *subprocessCLI) startInteractive() bool {
 	}
 
 	c.Printf("%s", cli.env.Process.LastLogin.LastLoginText())
+
+	// Only the console lets an account with DISUSER log in, and only
+	// SYSTEM (corevms's ConsoleLoginRecord): it is told so, so that the
+	// system manager knows to clear the flag.
+	if uaf.Flags(cli.env.Process.LastLogin.UAFFlags)&uaf.FlagDISUSER != 0 {
+		c.Printf("%s\n", corevms.DisuserWarning())
+	}
 
 	if err := c.loginPassword(cli.env, cli.readLoginSecret); err != nil {
 		if errors.Is(err, errLoginAbandoned) {

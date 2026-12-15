@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/hostpty"
+	"github.com/tucats/govax/internal/uaf"
 )
 
 // ptyGovax is govax running at a pseudo-terminal: what it has written so
@@ -321,20 +322,95 @@ func TestMultiuserSignalsIdle(t *testing.T) {
 }
 
 // pressReturnForDialog presses Return at an idle console until the login
-// dialog asks "Username: ": a Return typed before govax has taken the
-// terminal raw is the host's line feed, which starts no dialog.
+// dialog asks "Username: ", after what the test has seen: a Return typed
+// before govax has taken the terminal raw is the host's line feed, which
+// starts no dialog.
 func (g *ptyGovax) pressReturnForDialog() {
 	g.t.Helper()
 
+	const prompt = "Username: "
+
 	deadline := time.Now().Add(30 * time.Second)
 
-	for !strings.Contains(g.text(), "Username: ") {
+	for {
+		out := g.text()
+		if g.seen <= len(out) {
+			if i := strings.Index(out[g.seen:], prompt); i >= 0 {
+				g.seen += i + len(prompt)
+
+				return
+			}
+		}
+
 		if time.Now().After(deadline) {
-			g.t.Fatalf("no login dialog at the console:\n%s", g.text())
+			g.t.Fatalf("no login dialog at the console:\n%s", out)
 		}
 
 		g.typeKeys("\r")
 		time.Sleep(250 * time.Millisecond)
+	}
+}
+
+// TestConsoleLogins: at an idle console (docs/planning/PHASE-185 -
+// console logins.md), Return starts VMS's dialog, SYSTEM's open account
+// logs in with no Password: prompt, LOGOUT leaves the system up, and the
+// console logs in again.
+func TestConsoleLogins(t *testing.T) {
+	t.Parallel()
+
+	g := startPTY(t, "--multiuser", "0")
+
+	for round := 1; round <= 2; round++ {
+		g.pressReturnForDialog()
+		g.typeLine("SYSTEM")
+		g.expect("Welcome to GOVAX")
+		g.expect("$ ")
+		g.typeLine("LOGOUT")
+		g.expect("logged out at")
+	}
+
+	if text := g.text(); strings.Contains(text, "Password:") {
+		t.Errorf("an open account was asked its password:\n%s", text)
+	}
+
+	g.signal(syscall.SIGTERM)
+
+	if status := g.exitStatus(); status != 0 {
+		t.Errorf("exit status %d:\n%s", status, g.text())
+	}
+}
+
+// TestConsoleDisabledSystem: SYSTEM with DISUSER logs in at the console
+// with its password, and is told it is disabled (D.6).
+func TestConsoleDisabledSystem(t *testing.T) {
+	t.Parallel()
+
+	hash, err := uaf.HashPassword("secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := withAuthorization(t, asGovax(t, "--multiuser", "0"), func(r *uaf.Record) {
+		r.Password, r.Flags = hash, r.Flags|uaf.FlagDISUSER
+	})
+
+	g := startPTYCommand(t, cmd)
+
+	g.pressReturnForDialog()
+	g.typeLine("SYSTEM")
+	g.expect("Password: ")
+	g.typeLine("wrong")
+	g.expect("User authorization failure")
+	g.pressReturnForDialog()
+	g.typeLine("SYSTEM")
+	g.expect("Password: ")
+	g.typeLine("secret")
+	g.expect("%GOVAX-W-DISUSER, the SYSTEM account is disabled")
+	g.expect("$ ")
+	g.signal(syscall.SIGTERM)
+
+	if status := g.exitStatus(); status != 0 {
+		t.Errorf("exit status %d:\n%s", status, g.text())
 	}
 }
 

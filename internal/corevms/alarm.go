@@ -94,7 +94,13 @@ func (sys *System) sendAlarms() {
 			lines = append(lines, field("Username", strings.ToUpper(a.username)))
 		}
 
-		lines = append(lines, field("Remote address", a.address))
+		// A try at the console names its terminal (govax's choice, as
+		// the field for a network address is).
+		if IsTerminalSource(a.address) {
+			lines = append(lines, field("Terminal", a.address))
+		} else {
+			lines = append(lines, field("Remote address", a.address))
+		}
 		env.opcomSend(opcClassSecurity, nil, lines...)
 	}
 }
