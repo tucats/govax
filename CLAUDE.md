@@ -361,7 +361,8 @@ this is the map.
   `system_test.go` logs in to a whole system; `oracle_test.go` replays the
   probes' records (`TestWeb180Oracle`, `TestWeb180bOracle`,
   `TestConn177Oracle`; `oracle_browser_test.go` the same in a browser);
-  `security_test.go` is the security review's.
+  `security_test.go`, `pagefiles_test.go`, and `unprivileged_test.go` are
+  the security reviews' (Phases 180 and 184).
   `static/vt100/` is the page's VT100 (Phase 181): plain JavaScript
   modules, no npm, no build step, DOM-free (`parser.js`, `terminal.js`,
   `screen.js`, `charsets.js`, `reports.js`, `keys.js`, `picture.js`),

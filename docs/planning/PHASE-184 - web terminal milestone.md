@@ -1,6 +1,6 @@
 # Phase 184 — The web terminal: the milestone and close-out
 
-**Status:** begun 2026-12-14; subtasks 1 to 8 done, subtask 9 next.
+**Status:** begun 2026-12-14; subtasks 1 to 9 done, subtask 10 next.
 
 This phase is part of the web terminal program (Phases 179 to 184).
 The program's plan, survey, and decisions are in
@@ -366,7 +366,9 @@ it, and it does CLEANUP's work first. The author agreed to both
    reaches (as SSH's list; SHOW INTRUSION and SHUTDOWN NODE among the
    commands checked), and the resources a client can take (sshline
    under a client that stops reading, Phase 180's follow-up). Recorded
-   in this doc; gaps fixed or logged.
+   in this doc; gaps fixed or logged. (done 2026-12-15; "The security
+   review" below: a hang-up no longer waits on a client that has
+   stopped reading, over SSH or the web)
 10. **USERS-GUIDE.md and VAX-VMS-INTERNALS.md**: the chapter on the web
     terminal (starting it, the keys, the keypad, sizes, HTTPS and the
     certificate, running behind a proxy, what a browser keeps); login
@@ -383,6 +385,70 @@ it, and it does CLEANUP's work first. The author agreed to both
     virtual terminals, if the review left them for later;
     SYS$SYSTEM:SHUTDOWN.COM run by hand, if Decision 3 leaves it).
 
+## The security review (subtask 9, 2026-12-15)
+
+The whole web terminal as it stands at the program's end, with the
+fit and finish of this phase. Phase 180's review of the server and the
+dialog ("The security review" in its doc) is the base: its table's
+items are still tests, and pass. This review adds the page, the
+commands an unprivileged user reaches over each listener, and the
+resources a client can hold. Each item is listed with what holds it
+(tests in `internal/webline` unless another package is named).
+
+| Item | What holds it |
+| ---- | ------------- |
+| Phase 180's list: HTTPS, the key file, origins, no cookies, the headers, proxies, methods, the limits before login, oversized frames, guessing across listeners, the password never echoed nor kept, net/http and crypto/tls in webline alone | Phase 180's table, unchanged; `TestPage` and `TestHTTPS` for the headers |
+| The page: no script or style written in it, no style or handler attributes; nothing naming another origin; no HTML or code made from a string (innerHTML, eval, Function), nothing fetched; nothing kept in the browser but the settings in localStorage (no cookies, session storage, IndexedDB, caches, or service worker) | `TestPageFiles` (new; each kind of breach planted once to see it fail); the policy in a browser, `TestBrowserPage` (no errors) |
+| Leaving the page ends the session, even where the browser keeps the page to go back to | `TestBrowserReconnect` (subtask 8's fix) |
+| What an unprivileged account reaches at a web terminal: the host's gate (host files, SPAWN/HOST, EDIT/HOST, a container's MOUNT and INITIALIZE, a host default), the operator's commands (SET RADIX, SET EDITOR, SYSDEBUG, ASM), privileges not authorized, the break-in database (SHOW INTRUSION, DELETE/INTRUSION_RECORD: NOSECURITY), the logins and the shutdown (SET LOGINS: NOOPER; SYSMAN's SHUTDOWN NODE: SYSMAN-F-NOOPER), other users' processes, AUTHORIZE | `TestWebUnprivileged` (new); sshline's `TestSSHUnprivileged`, Phase 184's four commands added |
+| One Checker for both listeners, in a whole system: failures by SSH and in a browser one record | sshline's `TestMix184` |
+| A client that stops reading: the hang-up | `TestSlowReader`, sshline's `TestSlowReader` (below) |
+
+**Found and fixed: a hang-up waiting on the client.** govax hangs a
+line up on the machine's goroutine: a logout, STOP, the idle limit, a
+shutdown. Both listeners wrote to the client there. The SSH line sent
+the exit status and closed its channel, and a client that had stopped
+reading its socket held that write until the network gave up: the
+keep-alive couldn't end it, the hang-up having claimed the line first,
+so the whole system stopped, for good. The web line wrote the state and
+the close frame within each write's deadline, the keep-alive's limit,
+so the system stopped for up to 90 seconds a write. Now neither waits:
+the farewell is written on a goroutine of its own, and the connection
+is closed closeGrace (2 seconds) after the hang-up, whatever the client
+has done, which ends every write still waiting, the session's output's
+among them (`sshline/line.go`'s and `webline/line.go`'s `close`).
+sshline's `TestSlowReader` (a client that stops reading its channel,
+then one that stops reading its socket) and webline's (now with the
+default limit) fail without the change and pass with it, under `-race`
+too. The session's output itself still waits on its client, at the
+driver's high-water mark, as output to a VMS terminal held by Ctrl/S
+waits: only that session waits, and the line's loss or hang-up ends
+it.
+
+**Accepted, and why.**
+
+- The page keeps what it has sent and received (8 MiB each) in its own
+  memory for the test hook (`govaxTerminal.sent`), the password typed
+  at the dialog among it. It is the tab's alone: nothing is written to
+  the browser's storage, and only the page's own scripts can read it,
+  the policy allowing no other script and the page's opener policy no
+  other window. It goes with the tab.
+- Plain page requests (not WebSockets) are not counted against
+  MaxPending: each is bounded by the header timeout (10 seconds) and
+  the idle timeout (60 seconds), the page's files fitting in the
+  network's buffers, so a slow reader of them holds its connection a
+  minute at most. The host's limit on open files bounds their number,
+  as for any HTTP server.
+- Behind a reverse proxy that `vax.web.proxy` doesn't name, every
+  browser comes from the proxy's address. The failures of usernames with
+  no account count together by address, as VMS's do, so a guesser's
+  evasion of them would refuse every login through the proxy. That is
+  VMS's rule for a terminal server too; the user's guide (subtask 10)
+  tells an operator behind a proxy to name it.
+- SYSTEM, or any account with OPER, can shut the system down from a
+  browser with SHUTDOWN NODE, as from any VMS terminal; the warnings
+  reach every terminal (`TestMix184`).
+
 ## Where things stand
 
 Subtasks 1 to 5 are done: the probe (`testdata/fit184`, three runs,
@@ -398,8 +464,10 @@ Subtask 7 is done: the milestone's items 1 to 3 hold through the
 browser, and fit184's cases S00 to H01 replayed at govax's web terminal
 give VMS's facts but for the replay's LGI_BRK_LIM. Subtask 8 is done:
 the multiuser mix runs as sshline's `TestMix184`, and the page now
-closes its connection when it is left. Next is subtask 9, the security
-review.
+closes its connection when it is left. Subtask 9 is done: the
+security review (above) found a hang-up waiting on a client that had
+stopped reading, over SSH and the web, now fixed. Next is subtask 10,
+USERS-GUIDE.md and VAX-VMS-INTERNALS.md.
 
 Open from subtask 6: the browser tests under Safari
 (`GOVAX_BROWSER=safari`), which timed out at the first page while the
@@ -675,3 +743,20 @@ at the hands-on check (subtask 11).
   default, the idle processes' CPU times grew with the clock's jumps to
   the next timer; a multiuser govax always has the host's clock, and on
   it they don't, so the test runs on it.
+- Subtask 9, the security review ("The security review" above).
+  `TestPageFiles` holds the page's files to what the review found
+  (nothing inline, no other origin, no HTML or code from strings,
+  nothing kept but the settings); `TestWebUnprivileged` is SSH's list
+  of an unprivileged account's commands at a web terminal, with SHOW
+  INTRUSION, DELETE/INTRUSION_RECORD, SET LOGINS, and SYSMAN's SHUTDOWN
+  NODE, which `TestSSHUnprivileged` gains too: each refused (EDIT/HOST
+  NOTREMOTE at a web line, which has no host terminal to relay an
+  editor to). Phase 180's follow-up, sshline under a client that stops
+  reading, found the hang-up waiting on the client: for good over SSH
+  (the exit status written on the machine's goroutine, the keep-alive
+  unable to end it), up to 90 seconds a write over the web. Both lines
+  now write their farewell on a goroutine and close the connection
+  closeGrace after the hang-up; sshline's new `TestSlowReader` and
+  webline's, tightened to the default limit, fail without the change.
+  Phase 180's other follow-up, Server.Close and a pending connection,
+  was Phase 183's.

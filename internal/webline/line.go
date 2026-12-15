@@ -434,18 +434,14 @@ func printable(s string) bool {
 	return true
 }
 
-// SendState tells the page what has become of its session
-// ({"state":"loggedout"}, ...), for its status bar.
-func (l *Line) SendState(state string) {
-	if l.hung.Load() {
-		return
-	}
-
+// stateMessage is the text message that tells the page what has become
+// of its session ({"state":"loggedout"}, ...), for its status bar.
+func stateMessage(state string) []byte {
 	msg, _ := json.Marshal(struct {
 		State string `json:"state"`
 	}{state})
 
-	_ = l.send(func() error { return l.ws.WriteMessage(websocket.TextMessage, msg) })
+	return msg
 }
 
 // pump reads the browser's messages until the connection ends: binary
@@ -509,28 +505,26 @@ func (l *Line) HangUp() {
 		return
 	}
 
-	l.SendState("loggedout")
-	l.end(websocket.CloseNormal)
+	l.end("loggedout", websocket.CloseNormal)
 }
 
 // goingAway hangs the line up for the server's going: "shutdown", then
 // close code 1001.
 func (l *Line) goingAway() {
-	l.SendState("shutdown")
-	l.end(websocket.CloseGoingAway)
+	l.end("shutdown", websocket.CloseGoingAway)
 }
 
-// end hangs the line up from govax's end with a close code: the close
-// frame, the connection closed once the browser has answered or after
-// closeGrace, and the driver told.
-func (l *Line) end(code int) {
+// end hangs the line up from govax's end: the page told state, the
+// close frame with code, the connection closed once the browser has
+// answered or after closeGrace, and the driver told.
+func (l *Line) end(state string, code int) {
 	if l.hung.Swap(true) {
 		return
 	}
 
 	close(l.hungUp)
 
-	l.close(code)
+	l.close(state, code)
 
 	l.mu.Lock()
 	hangUp := l.hangUp
@@ -546,14 +540,29 @@ func (l *Line) end(code int) {
 // HungUp reports whether the line has hung up, from either end.
 func (l *Line) HungUp() bool { return l.hung.Load() }
 
-// close sends the close frame with code and closes the connection, once:
-// at once if the browser answers (the pump's ReadMessage closes it when
-// the answer comes), else after closeGrace.
-func (l *Line) close(code int) {
+// close tells the page state and sends the close frame with code, and
+// closes the connection, once: at once if the browser answers (the
+// pump's ReadMessage closes it when the answer comes), else after
+// closeGrace.
+//
+// Nothing here waits on the browser. HangUp is called on the machine's
+// goroutine, and a browser that has stopped reading would hold each
+// write until its deadline (writeLimit, 90 seconds by default), the
+// whole system with it (the security review of docs/planning/PHASE-184
+// - web terminal milestone.md). So the frames are written on a goroutine
+// of their own, and the connection is closed at closeGrace from now
+// whatever the browser has done, which ends the writes still waiting.
+func (l *Line) close(state string, code int) {
 	l.closeOnce.Do(func() {
-		_ = l.send(func() error { return l.ws.WriteClose(code, "") })
-
 		time.AfterFunc(closeGrace, func() { _ = l.conn.Close() })
+
+		go func() {
+			if state != "" {
+				_ = l.send(func() error { return l.ws.WriteMessage(websocket.TextMessage, stateMessage(state)) })
+			}
+
+			_ = l.send(func() error { return l.ws.WriteClose(code, "") })
+		}()
 	})
 }
 
@@ -564,6 +573,5 @@ func (l *Line) refuse(text string) {
 		_, _ = l.Write([]byte(text + "\r\n"))
 	}
 
-	l.SendState("refused")
-	l.end(websocket.ClosePolicyViolation)
+	l.end("refused", websocket.ClosePolicyViolation)
 }

@@ -344,8 +344,9 @@ lists where govax's dialog differs from VMS's.
 
 Follow-ups: sshline under a client that stops reading (its channel's
 writes wait on SSH's window, as the web line's waited on TCP's; not
-looked at here); Server.Close sends no close frame to a connection
-still pending; govax keeps no count of an account's login failures, so
+looked at here) *(Resolved in Phase 184: a hang-up waits on neither
+line's client)*; Server.Close sends no close frame to a connection
+still pending *(Resolved in Phase 183: it is told "shutdown", 1001)*; govax keeps no count of an account's login failures, so
 a login after one isn't told "N failures since last successful login"
 (web180's D03). *(Resolved in Phase 184: the count is kept and told.)*
 

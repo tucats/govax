@@ -87,6 +87,12 @@ func TestSSHUnprivileged(t *testing.T) {
 		{`SET PROCESS/PRIVILEGES=(SYSPRV,CMKRNL)`, "%SYSTEM-W-NOTALLPRIV"},
 		{`TYPE "/etc/hosts"`, rmsPriv},
 
+		// The break-in database, the logins, and the shutdown (Phase 184).
+		{`SHOW INTRUSION`, "%SYSTEM-F-NOSECURITY, operation requires SECURITY privilege"},
+		{`DELETE/INTRUSION_RECORD "127.0.0.1::BOB"`, "%SYSTEM-F-NOSECURITY, operation requires SECURITY privilege"},
+		{`SET LOGINS/INTERACTIVE=0`, "%SYSTEM-F-NOOPER, operation requires OPER privilege"},
+		{`MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0`, "%SYSMAN-F-NOOPER, SYSMAN requires OPER privilege"},
+
 		// Other users.
 		{`COPY CMK.MAR DUA1:[ALICE]`, rmsPriv},
 		{`STOP/ID=` + alicePID[1], noPriv},

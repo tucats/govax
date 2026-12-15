@@ -334,34 +334,49 @@ const closeGrace = 2 * time.Second
 // close, as it would from any SSH server; the line closes it only if the
 // client hasn't after closeGrace. (OpenSSH reports a connection the
 // server closes first as "closed by remote host".)
+//
+// Nothing here waits on the client. HangUp is called on the machine's
+// goroutine, and a client that has stopped reading its socket would
+// hold each write to it until the network gave up, the whole system with
+// it (the security review of docs/planning/PHASE-184 - web terminal
+// milestone.md). So the farewell is written on a goroutine of its own,
+// and the connection is closed at closeGrace whatever the client has
+// done: closing it ends the writes still waiting, the farewell's and
+// the session's output's.
 func (l *Line) close() {
 	l.closeOnce.Do(func() {
-		status := struct{ Status uint32 }{l.status.Load()}
-		_, _ = l.ch.SendRequest("exit-status", false, ssh.Marshal(&status))
-		_ = l.ch.CloseWrite()
-		_ = l.ch.Close()
+		said := make(chan struct{})
+
+		go func() {
+			defer close(said)
+
+			status := struct{ Status uint32 }{l.status.Load()}
+			_, _ = l.ch.SendRequest("exit-status", false, ssh.Marshal(&status))
+			_ = l.ch.CloseWrite()
+			_ = l.ch.Close()
+		}()
 
 		if l.conn == nil {
 			return
 		}
 
-		w, ok := l.conn.(interface{ Wait() error })
-		if !ok {
-			_ = l.conn.Close()
+		// The client's end of the connection, when the connection can
+		// tell it; otherwise the farewell's end.
+		gone := said
 
-			return
-		}
-
-		go func() {
-			done := make(chan struct{})
+		if w, ok := l.conn.(interface{ Wait() error }); ok {
+			ended := make(chan struct{})
+			gone = ended
 
 			go func() {
 				_ = w.Wait()
-				close(done)
+				close(ended)
 			}()
+		}
 
+		go func() {
 			select {
-			case <-done:
+			case <-gone:
 			case <-time.After(closeGrace):
 			}
 

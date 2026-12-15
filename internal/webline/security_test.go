@@ -128,12 +128,15 @@ func TestMessageTooBig(t *testing.T) {
 // TestSlowReader: a browser that stops reading, its connection open,
 // while its session writes: once the network's buffers are full a write
 // can't finish, and each write has the keep-alive's limit, so the line is
-// lost then; a hang-up while a write is stuck waits no longer than that.
+// lost then. A hang-up while a write is stuck doesn't wait at all (Phase
+// 184's security review): the connection closes closeGrace later, which
+// ends the writes still waiting.
 func TestSlowReader(t *testing.T) {
 	t.Parallel()
 
-	// A write may take 2 seconds (KeepAliveInterval times KeepAliveMax).
-	addr, sessions := loginServer(t, Config{KeepAliveInterval: time.Second, KeepAliveMax: 2}, "")
+	// A write may take 90 seconds (the default KeepAliveInterval times
+	// KeepAliveMax): the hang-up mustn't wait for it.
+	addr, sessions := loginServer(t, Config{}, "")
 
 	tcp, ws := dialRaw(t, addr)
 	_ = tcp.SetDeadline(time.Time{})
@@ -168,11 +171,20 @@ func TestSlowReader(t *testing.T) {
 		close(done)
 	}()
 
-	for name, ch := range map[string]<-chan struct{}{"HangUp": done, "the session's writes": doneOf(wrote)} {
+	// HangUp is the machine's: it returns at once. The writes still
+	// waiting end when the connection closes, closeGrace later.
+	for _, w := range []struct {
+		name  string
+		done  <-chan struct{}
+		limit time.Duration
+	}{
+		{"HangUp", done, time.Second},
+		{"the session's writes", doneOf(wrote), closeGrace + 5*time.Second},
+	} {
 		select {
-		case <-ch:
-		case <-time.After(10 * time.Second):
-			t.Fatalf("%s waited on a browser not reading", name)
+		case <-w.done:
+		case <-time.After(w.limit):
+			t.Fatalf("%s waited on a browser not reading", w.name)
 		}
 	}
 
