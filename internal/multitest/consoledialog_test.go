@@ -95,9 +95,10 @@ func TestConsoleDialogLogins(t *testing.T) {
 		t.Errorf("a shutdown asked for, or an open account asked its password:\n%s", con.Text())
 	}
 
-	// LOGOUT at OPA0: wrote its report and nothing more; the next dialog
-	// began with the bell and a line feed (opa185's L01).
-	if !strings.Contains(con.Output(), "logged out at ") || !strings.Contains(con.Output(), "\r\n\a\n") {
+	// LOGOUT at OPA0: wrote its report and nothing more, its line feed
+	// owed; the next dialog began on its row with the bell and a line
+	// feed (opa185's L01).
+	if !strings.Contains(con.Output(), "logged out at ") || !strings.Contains(con.Output(), "\r\a\n") {
 		t.Errorf("the dialog after LOGOUT:\n%q", con.Output())
 	}
 

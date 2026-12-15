@@ -391,7 +391,17 @@ func (d *drivenState) outFormat(raw bool) outFormat {
 // queue adds data to the output queue, and starts the drain. d.mu is
 // held.
 func (d *drivenState) queue(data []byte, echo bool) {
-	if len(data) == 0 || d.hung {
+	if d.hung {
+		return
+	}
+
+	// A formatted write's owed line feed goes first (drivenState.lfOwed).
+	if d.lfOwed {
+		d.lfOwed = false
+		data = append([]byte("\n"), data...)
+	}
+
+	if len(data) == 0 {
 		return
 	}
 
@@ -505,6 +515,17 @@ func (d *drivenState) drain() {
 // machine's.
 func (d *drivenState) closeLine(release bool) {
 	d.mu.Lock()
+
+	// The last line's owed line feed: never sent at a line given back,
+	// where the console's dialog starts on the row, as on VMS; sent
+	// before a hang-up, so that whatever the far end shows next (a
+	// host's shell, at govax's end) starts on a row of its own.
+	if release {
+		d.lfOwed = false
+	} else {
+		d.queue(nil, false)
+	}
+
 	d.closing, d.giveBack = true, release
 	now := !d.draining && len(d.pending) == 0 && !d.hung
 	d.mu.Unlock()
@@ -609,7 +630,17 @@ func (d *drivenState) emit(p []byte, w writeOpts) {
 
 	out, cursor := format(p, d.cursor, d.outFormat(w.noFormat))
 	d.cursor = cursor
-	d.queue(out, false)
+
+	// A formatted write's last line feed is owed until more output comes
+	// (drivenState.lfOwed): a record's end, a newline the write ends
+	// with. A program's own carriage return and line feed ($QIO's bytes)
+	// are sent as they are.
+	if !w.noFormat && bytes.HasSuffix(out, []byte("\r\n")) && recordEnd(p) {
+		d.queue(out[:len(out)-1], false)
+		d.lfOwed = true
+	} else {
+		d.queue(out, false)
+	}
 
 	if !over {
 		return
@@ -664,6 +695,9 @@ func (d *drivenState) setDiscard(on bool) {
 		if c.echo {
 			kept = append(kept, c)
 			d.pendingBytes += len(c.data)
+		} else {
+			// The line feed a write thrown away owed goes with it.
+			d.lfOwed = false
 		}
 	}
 
@@ -807,4 +841,13 @@ func (t *Terminal) OutputHeld() bool {
 	defer t.drv.mu.Unlock()
 
 	return !t.drv.hung && !t.drv.discard && (t.drv.holding() || t.drv.full || t.drv.stopped)
+}
+
+// recordEnd reports whether p, a formatted write, ends with a newline of
+// its own, not a carriage return and line feed: a record's end, which
+// the driver turns into CR LF.
+func recordEnd(p []byte) bool {
+	n := len(p)
+
+	return n > 0 && p[n-1] == '\n' && (n == 1 || p[n-2] != '\r')
 }

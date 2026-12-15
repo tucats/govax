@@ -3021,7 +3021,10 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **A line's end**: VMS's DCL writes a line as LF, the text, CR, so a line's LF goes out
     with whatever follows it; govax ends each line with CR LF. Where what follows starts a
     row of its own, govax shows a blank row VMS doesn't: Ctrl/C's echo after REQUEST's
-    OPRNOTIF line (the probe's O10). Open.
+    OPRNOTIF line (the probe's O10). Open. *(Resolved in Phase 185: a driven line ends a
+    record with CR, its LF owed until the next output, `outq.go`'s `lfOwed`, as testdata/opa185's
+    LOGOUT showed; O10's blank row is gone. Left: a key's echo takes the owed LF first,
+    where VMS 7.1 echoed it on the record's row, tt143's R20.)*
   - **A write held while a line is typed**: a subprocess's WRITE to the terminal its parent
     is typing a line at waits until the line is done, and then until the subprocess runs
     again, after the parent's own output for the line; VMS's write, queued in the terminal

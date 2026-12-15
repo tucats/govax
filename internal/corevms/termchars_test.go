@@ -111,50 +111,52 @@ func TestChars_editing(t *testing.T) {
 	}
 
 	// The write after a read's end starts with the carriage return the
-	// read left owed (cursorState.crOwed).
+	// read left owed (cursorState.crOwed), and owes its own line feed
+	// (drivenState.lfOwed).
 	f.line.TakeOutput()
 	f.write(t, 0, "out\n")
 
-	if got := f.line.TakeOutput(); got != "\rOUT\r\n" {
+	if got := f.line.TakeOutput(); got != "\rOUT\r" {
 		t.Errorf("SET TERMINAL/NOLOWERCASE output %q, want OUT", got)
 	}
 }
 
-// TestChars_output: WRAP and the width, MECHTAB, PASTHRU.
+// TestChars_output: WRAP and the width, MECHTAB, PASTHRU. Each write's
+// last line feed is owed until the next (drivenState.lfOwed).
 func TestChars_output(t *testing.T) {
 	f, rec, _ := charsFixture(t)
 
 	rec.DevBufSize = 10
 	f.write(t, 0, "0123456789abc\n")
 
-	if got := f.line.TakeOutput(); got != "0123456789\r\nabc\r\n" {
+	if got := f.line.TakeOutput(); got != "0123456789\r\nabc\r" {
 		t.Errorf("width 10: %q", got)
 	}
 
 	rec.DevDepend &^= ttWrap
 	f.write(t, 0, "0123456789abc\n")
 
-	if got := f.line.TakeOutput(); got != "0123456789abc\r\n" {
+	if got := f.line.TakeOutput(); got != "\n0123456789abc\r" {
 		t.Errorf("NOWRAP: %q", got)
 	}
 
 	f.write(t, 0, "a\tb\n")
 
-	if got := f.line.TakeOutput(); got != "a\tb\r\n" {
+	if got := f.line.TakeOutput(); got != "\na\tb\r" {
 		t.Errorf("TAB (MECHTAB), the default: %q", got)
 	}
 
 	rec.DevDepend &^= ttMechTab
 	f.write(t, 0, "a\tb\n")
 
-	if got := f.line.TakeOutput(); got != "a       b\r\n" {
+	if got := f.line.TakeOutput(); got != "\na       b\r" {
 		t.Errorf("NOTAB: %q", got)
 	}
 
 	rec.DevDepend2 |= tt2PassThru
 	f.write(t, 0, "a\tb\n")
 
-	if got := f.line.TakeOutput(); got != "a\tb\n" {
+	if got := f.line.TakeOutput(); got != "\na\tb\n" {
 		t.Errorf("PASTHRU: %q, want it as it is", got)
 	}
 }
@@ -170,7 +172,7 @@ func TestChars_keys(t *testing.T) {
 	f.line.Feed("\x13")
 	f.write(t, 0, "y\n")
 
-	if got := f.line.TakeOutput(); got != "x\r\ny\r\n" {
+	if got := f.line.TakeOutput(); got != "x\r\ny\r" {
 		t.Errorf("NOTTSYNC: Ctrl/S stopped the output: %q", got)
 	}
 

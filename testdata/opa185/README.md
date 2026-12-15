@@ -113,7 +113,18 @@ end, does the rest as SYSTEM. To clean up by hand, log in as SYSTEM:
 ## The oracle
 
 multitest's `TestOPA185Oracle` (the phase's subtask 10) replays the
-cases at govax and compares them with `vax/opa185.capture`.
+cases after S00 at govax, piece by piece, at a console with its login
+dialog (multitest's `Options.ConsoleDialog`), and compares them with
+`vax/opa185.capture`. What OPA185.COM and the batch jobs did is done
+by stand-ins and not compared: the accounts are made by the test, a
+job's REPLY/ALL, REQUEST, or STOP is typed by H185 at another
+terminal at the piece where the record shows it arriving, and CLEAR,
+FLAGS, and LOGINS are done in Go or at another terminal. In a session
+only the commands whose output is the question are compared (LOGOUT,
+SHOW INTRUSION, REPLY, SET LOGINS, WRITE). The node's name, the
+times, LOGOUT/FULL's accounting, a broadcast's sender, and OPCOM's
+bare line feeds are normalized. B04 differs by design (the test's
+`opa185Differences`).
 
 ## What the run found
 

@@ -539,8 +539,9 @@ func TestProbe143_qio(t *testing.T) {
 		// R20's write came after broadcast messages from OPCOM, each
 		// followed by the prompt written again: its echo starts after the
 		// last prompt. VMS ends the single-spaced WRITTEN with a carriage
-		// return, the next line starting with a line feed; govax ends it
-		// with a new line (A.7).
+		// return and echoes the key typed then on WRITTEN's row; govax
+		// sends the line feed it owes (drivenState.lfOwed) before the
+		// echo, as before any output (A.7).
 		if c.id == "R20" {
 			p := []byte(c.id + "> ")
 			if i := bytes.LastIndex(vms, p); i >= 0 {
@@ -550,7 +551,7 @@ func TestProbe143_qio(t *testing.T) {
 			vms = bytes.Replace(vms, []byte("WRITTEN\r"), []byte("WRITTEN\r\n"), 1)
 		}
 
-		if w, g := strings.TrimRight(probeCanon(vms), "\n"), strings.TrimRight(probeCanon([]byte(echo)), "\n"); w != g {
+		if w, g := strings.TrimRight(probeCanon(vms), "\r\n"), strings.TrimRight(probeCanon([]byte(echo)), "\r\n"); w != g {
 			t.Errorf("%s, the echo:\n vms   %q\n govax %q", c.id, w, g)
 		}
 	}

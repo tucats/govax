@@ -271,6 +271,12 @@ func (c *Dialog) Run(active bool) {
 		}
 
 		for i, b := range keys {
+			// A dialog not yet started takes SYS$ANNOUNCE's text as it is
+			// now, as VMS's reads it at the Return.
+			if d.State() == logindialog.Idle {
+				d = c.newDialog(d.LineStart())
+			}
+
 			step := d.Key(b, time.Now())
 			if step.Check == nil {
 				c.write(step)

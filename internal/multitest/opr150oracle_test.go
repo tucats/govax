@@ -436,8 +436,7 @@ var oracleDifferences = map[string]string{
 	"C04#7": "as C04#6",
 
 	// govax's.
-	"O10#1": "VMS writes a line as LF, text, CR, so the OPRNOTIF line's LF comes with Ctrl/C's echo; govax ends the line with CR LF, and the echo starts a new row: a blank row between",
-	"O10#2": "REQUEST's Ctrl/C echoes Interrupt, VMS's Cancel; and O10#1's blank row",
+	"O10#2": "REQUEST's Ctrl/C echoes Interrupt, VMS's Cancel",
 	"G01#3": "(tt143) a subprocess's WRITE held while the parent's line is typed goes out after the parent's own output; VMS's, queued in the driver, went first",
 }
 
@@ -448,20 +447,18 @@ var oracleStopped = map[string]bool{"B12": true}
 // oracleRules are a probe's own part of the comparison: its masks (pre's
 // before oracleMasks, masks' after them); the pieces that differ, and
 // why; the pieces that differ or not as the replay's timing falls
-// (timing), not compared, and why; the cases its run stopped in; and moveLF, the pieces ("D02#2")
-// whose next piece of VMS's gives them the line feed it starts with.
+// (timing), not compared, and why; and the cases its run stopped in.
 //
-// VMS writes a record as a line feed, the text, and a carriage return:
-// a key typed while a program runs, after the record "LSPIN STARTED",
-// comes before the next record's line feed. govax ends each line with
-// CR LF, so its line feed comes before the key. moveLF names the pieces
-// that end where such a key was typed.
+// VMS writes a record as a line feed, the text, and a carriage return,
+// and govax's driven lines as VMS does, the line feed owed until more
+// output comes (corevms's drivenState.lfOwed): a key typed while a
+// program runs, after its record "LSPIN STARTED", comes before the
+// next output's line feed on both.
 type oracleRules struct {
 	pre, masks  []oracleMask
 	differences map[string]string
 	timing      map[string]string
 	stopped     map[string]bool
-	moveLF      map[string]bool
 }
 
 // oracleCompare holds got's pieces to want's, case by case for ids.
@@ -488,12 +485,6 @@ func oracleCompareWith(t *testing.T, rules oracleRules, ids []string, want, got 
 		w, g := canon(want[id]), canon(got[id])
 		if len(g) != len(w) && !rules.stopped[id] {
 			t.Errorf("%s: govax's run has %d pieces, VMS's %d", id, len(g), len(w))
-		}
-
-		for i := 1; i < len(w); i++ {
-			if rules.moveLF[fmt.Sprintf("%s#%d", id, i)] && strings.HasPrefix(w[i], "\n") {
-				w[i-1], w[i] = w[i-1]+"\n", w[i][1:]
-			}
 		}
 
 		for i := range min(len(w), len(g)) {

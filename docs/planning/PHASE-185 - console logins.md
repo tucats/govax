@@ -553,7 +553,7 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
    (`t.Parallel()` or `testproc.Isolate`). (done 2026-12-15)
 10. **The oracle**: multitest's `TestOPA185Oracle` replays opa185's
     cases at govax, and its list of differing cases is checked for
-    stale entries.
+    stale entries. (done 2026-12-15)
 11. **The web listener's refusals told to the operator** (D.16, the
     author's, 2026-12-15): webline's `Problem` hook (the unknown
     Host, the origin, a failed TLS handshake, the pending limits),
@@ -607,7 +607,9 @@ password. Subtask 7, the operator's commands and histories, done the
 same day, and subtask 8, the interactive limit at the console, and
 subtask 9, the tests' sweep, which moved the dialog to
 `internal/consoledialog` so that multitest runs it. Subtask 10, the
-oracle, is next.
+oracle, done the same day: `TestOPA185Oracle` holds the console to
+every case but B04 (OPCOM's line feeds between two messages, by
+design). Subtask 11, the web listener's refusals, is next.
 
 ## Progress log
 
@@ -939,3 +941,51 @@ oracle, is next.
     accounts. consoledialog's `TestReading`. The `nohup`-style starts
     are subtask 2's `notterminal_e2e_test.go`, and cmd/govax's pty
     tests already give `--user` or the key (subtask 5).
+- Subtask 10 done, the oracle (multitest's `opa185oracle_test.go`):
+  - `TestOPA185Oracle` replays the 13 cases after S00 piece by piece at
+    a System with the console's dialog, as webline's oracle replays
+    web180: a piece's keys typed, the system run until the console
+    reads again, govax's answer held to the bytes VMS sent after them,
+    a case's pieces joined (VMS's record splits output where the
+    script typed). S00's setup is the test's: O185, O185N (open), H185
+    (every privilege), the simh VAX's SYS$ANNOUNCE, and REPLY/DISABLE
+    by a session at the console. The jobs' deeds are typed by H185 at
+    another terminal at the piece where the record shows them
+    (`opa185Events`: B01's to B03's REPLY/ALL, B04's REQUEST, K01's
+    STOP); L02's keys are typed ahead (`opa185TypeAhead`); OPA185.COM's
+    CLEAR, FLAGS, and LOGINS are done in Go or at another terminal, and
+    its LATER, CALLOFF, WAIT, and the logs passed over. In a session
+    only LOGOUT, SHOW INTRUSION, REPLY, SET LOGINS/INTERACTIVE=0, and
+    WRITE are compared; a login's piece up to its first line feed. The
+    node, times, LOGOUT/FULL's accounting, the broadcast's sender, the
+    request's process, and OPCOM's bare LF are normalized.
+  - What it found, fixed:
+    - The owed line feed (`corevms/outq.go`, `drivenState.lfOwed`): a
+      driven line's formatted write that ends CR LF sends the CR and
+      owes the LF until more output comes, as VMS's driver ends a
+      record. A record's end is a write's own last newline, as
+      govax's writers and $QIO's carriage control end one; a program's
+      own CR LF goes as it is (KEYPAD's script). LOGOUT's last line
+      leaves the cursor on its row, and the next dialog's BEL LF
+      starts there (L01, L03); a line given back drops the owed LF, a
+      hang-up sends it, and Ctrl/O throwing a write away drops its
+      LF. On the way: opr150's O10#1 is VMS's now (its difference
+      gone, DEVIATIONS.md's "A line's end" resolved), and mu151's
+      `moveLF`, the oracle's way of moving VMS's LF to govax's place,
+      is gone too: the LF after "LSPIN STARTED" goes with the next
+      output on both. tt143's R20 keeps its note: VMS echoes a key
+      typed after a record on the record's row, govax after the owed
+      LF. corevms's unit tests of the driver expect the owed LF.
+    - SYS$ANNOUNCE's text ends with a line feed as the system keeps
+      it, which logindialog wrote as an extra empty row; its lines are
+      now each ended CR LF (the web's dialog too). The console's
+      dialog takes the announcement when it starts, at the Return, not
+      when the console was given back (consoledialog's `Run`).
+    - The Return at `Password:` after a message there (the cursor at a
+      row's start) is a line feed alone (B03; logindialog's
+      `passwordKey`).
+  - `opa185Differences`: B04, two OPCOM messages in a row in a
+    session. VMS ends each message's last line with a bare LF and
+    begins the next with the LF its record owes; govax's notice ends
+    CR LF and begins on a row of its own with a CR. The screen's rows
+    are the same.

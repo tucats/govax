@@ -286,6 +286,15 @@ type drivenState struct {
 	// (closeLine), or with giveBack, to be given back (consoleline.go).
 	hung, closing, giveBack bool
 
+	// lfOwed is a formatted write's last line feed, not yet sent: VMS's
+	// driver ends a record with a carriage return and moves down a row
+	// only when more output comes, so a session's last line (LOGINOUT's
+	// report) leaves the cursor on its row, and the console's next
+	// dialog starts there (testdata/opa185's L01). queue sends it before
+	// the next output; a line given back drops it, and a hang-up sends
+	// it (closeLine).
+	lfOwed bool
+
 	// keyed is set when a key went to the editor of keyedFor, the armed
 	// read, or a write interrupted it: a timed read's time starts again
 	// (takeKeyed).

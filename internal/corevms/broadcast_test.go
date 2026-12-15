@@ -39,7 +39,7 @@ func TestBroadcast_midLine(t *testing.T) {
 
 	wantR0(t, callLNM(t, f.env, serviceSysBrkthru, 0, f.a.desc("quiet"), 0, 0, iosb, 0, brkNoRefresh), ssNormal)
 
-	if got := f.line.TakeOutput(); got != "\r\nquiet\r\n" {
+	if got := f.line.TakeOutput(); got != "\r\nquiet\r" {
 		t.Errorf("BRK$M_NOREFRESH: output %q, want no line again", got)
 	}
 }

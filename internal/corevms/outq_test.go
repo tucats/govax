@@ -225,7 +225,7 @@ func TestOutput_heldByRead(t *testing.T) {
 		t.Errorf("the write's status %d after the read ended, want SS$_NORMAL", f.written())
 	}
 
-	if got := f.line.TakeOutput(); got != "? abc\r\nhello\r\n" {
+	if got := f.line.TakeOutput(); got != "? abc\r\nhello\r" {
 		t.Errorf("output %q, want the line, then the write", got)
 	}
 }
@@ -243,13 +243,13 @@ func TestOutput_beforeStart(t *testing.T) {
 		t.Fatalf("the write's status %d, want it done", f.written())
 	}
 
-	if got := f.line.TakeOutput(); got != "? \r\nhello\r\n" {
+	if got := f.line.TakeOutput(); got != "? \r\nhello\r" {
 		t.Errorf("output %q, want the write on its own row", got)
 	}
 
 	f.write(t, vmsdef.Symbols["IO$M_REFRESH"], "again\n")
 
-	if got := f.line.TakeOutput(); got != "again\r\n? " {
+	if got := f.line.TakeOutput(); got != "\nagain\r\n? " {
 		t.Errorf("output %q, want the write, then the prompt again (IO$M_REFRESH)", got)
 	}
 }
@@ -268,7 +268,7 @@ func TestOutput_breakthrough(t *testing.T) {
 		t.Fatalf("the write's status %d, want it done", f.written())
 	}
 
-	if got := f.line.TakeOutput(); got != "? ab\r\nnews\r\n" {
+	if got := f.line.TakeOutput(); got != "? ab\r\nnews\r" {
 		t.Errorf("output %q, want the write on a row of its own", got)
 	}
 }
@@ -316,7 +316,7 @@ func TestOutput_ctrlO(t *testing.T) {
 
 	f.write(t, modCanCtrlO, "seen\n")
 
-	if f.written() != uint16(ssNormal) || f.line.TakeOutput() != "seen\r\n" {
+	if f.written() != uint16(ssNormal) || f.line.TakeOutput() != "seen\r" {
 		t.Error("a write with IO$M_CANCTRLO didn't turn Ctrl/O off")
 	}
 
@@ -396,7 +396,7 @@ func TestOutput_waterMark(t *testing.T) {
 
 	wantState(t, p, sched.StateCOM, sched.ResourceNone)
 
-	if got := f.line.TakeOutput(); got != "last\r\n" {
+	if got := f.line.TakeOutput(); got != "\nlast\r" {
 		t.Errorf("output %q, want the last write", got)
 	}
 }
@@ -427,7 +427,7 @@ func TestOutput_heldSynchronous(t *testing.T) {
 	f.line.Feed("\r")
 	f.env.pollEvents()
 
-	if got := f.line.TakeOutput(); got != "\r\nheld\r\n" {
+	if got := f.line.TakeOutput(); got != "\r\nheld\r" {
 		t.Errorf("output %q, want the held write after the line", got)
 	}
 

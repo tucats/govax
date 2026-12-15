@@ -201,7 +201,6 @@ func TestMu151Oracle(t *testing.T) {
 
 	oracleCompareWith(t, oracleRules{
 		pre: mu151Pre, masks: mu151Masks, differences: mu151Differences, timing: mu151Timing, stopped: stopped,
-		moveLF: map[string]bool{"D02#2": true, "D04#1": true, "D04#5": true},
 	}, ids, want, r.pieces())
 }
 

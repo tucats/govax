@@ -382,8 +382,12 @@ func (d *Dialog) start(now time.Time) {
 		d.write("\a\n")
 	}
 
-	if d.cfg.Announcement != "" {
-		d.write("\r\n" + d.cfg.Announcement + "\r\n")
+	// SYS$ANNOUNCE's text as the system keeps it ends with a line feed,
+	// and a file's has one between lines: each line is ended here, CR
+	// LF, the last as the others.
+	if text := strings.TrimRight(d.cfg.Announcement, "\r\n"); text != "" {
+		text = strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\n", "\r\n")
+		d.write("\r\n" + text + "\r\n")
 	}
 
 	d.write("\r\n")
@@ -475,7 +479,15 @@ func (d *Dialog) usernameDone(now time.Time) {
 func (d *Dialog) passwordKey(b byte) {
 	switch {
 	case b == keyCR:
-		d.write("\r\n")
+		// After a message at "Password: " the cursor is at the start of
+		// a row, and the Return moves down one, a line feed alone
+		// (testdata/opa185's B03).
+		if d.midRow {
+			d.write("\r\n")
+		} else {
+			d.write("\n")
+		}
+
 		d.check(false, false)
 	case b == keyCtrlC, b == keyCtrlY:
 		d.write("\r\n")
