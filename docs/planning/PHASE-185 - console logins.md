@@ -422,7 +422,8 @@ significant ones. Subtask 1 needs the author's simh run. Subtasks 2 to
 settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
 
 1. **The probe**: `testdata/opa185` written (its README, the probe
-   file, the scripts), and run on the author's simh. Its findings are
+   file, the scripts) (written 2026-12-15), and run on the author's
+   simh. Its findings are
    logged here, and the decisions are settled against them: above all
    what VMS does at the console under evasion and DISUSER (E01 to
    E03), against govax's SYSTEM-only rule.
@@ -489,8 +490,10 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
 
 ## Where things stand
 
-Planned and reviewed 2026-12-15. Subtask 1, the probe, is next: it
-needs the author's simh run.
+Planned and reviewed 2026-12-15. Subtask 1's probe is written
+(`testdata/opa185`); its run on the author's simh VAX is next:
+
+    go run ./cmd/govax probe --connection simh testdata/opa185
 
 ## Progress log
 
@@ -518,3 +521,20 @@ needs the author's simh run.
   for an ordinary account (E01 to E03) in place of SYSTEM's case. D.2, D.5, D.6, D.10, and
   D.14 rewritten to match; GOVAX_DEFAULT_USER with no terminal is
   ignored (govax's choice).
+- Subtask 1, the probe written: `testdata/opa185` (README.md,
+  opa185.probe, opa185.script, and OPA185.COM, the helper S00 types
+  in), modeled on fit184 (a privileged scratch account, H185, does the
+  manager's part, and batch jobs stand in for a second user) and
+  web180 (the dialog's procedures). Its cases follow the plan's table,
+  with a few changes. B03 was added (a broadcast during `Password:`)
+  and the OPCOM request became B04. The OPER account was dropped with
+  the review's follow-up. E01 to E03 ask, for an ordinary account
+  (O185), about an account intruder, DISUSER, and the console as an
+  intruder, the last trying H185 too. Before E03, a GUARD batch job
+  starts that clears the console's records after 5 minutes unless E03
+  calls it off, so that a console refusing H185 is cleared without
+  SYSTEM. The B cases start the dialog about 5 seconds before the
+  job's time, since a prompt left unanswered ends after LGI_RETRY_TMO
+  (20 seconds, web180b). `govax probe --check testdata/opa185`: 1362
+  statements, no warnings (the procedure first named WATCH, a
+  statement's keyword, renamed LISTEN).

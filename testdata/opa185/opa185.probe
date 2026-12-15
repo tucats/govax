@@ -1,0 +1,11 @@
+! opa185.probe: Phase 185's probe (README.md), VMS 7.1's console, OPA0:,
+! between and around logins: what govax's console that logs out and in
+! again is held to. It sends and fetches no files; the capture is the
+! record.
+!
+!     govax probe --connection simh testdata/opa185
+PROBE opa185
+    SCRIPT "opa185.script"
+    CAPTURE "vax/opa185.capture"
+    ACCOUNT SYSTEM
+END PROBE

@@ -1,0 +1,490 @@
+! opa185.script - Phase 185's probe (README.md): VMS 7.1's console,
+! OPA0:, between and around logins, for govax's console that logs out
+! and in again while the system runs. "govax probe --connection simh
+! testdata/opa185" runs it, logged in as SYSTEM at first.
+!
+! The simh VAX's VMS has no license, so it allows logins only at the
+! console, OPA0:, and every case is there. Batch jobs stand in for a
+! second user: a REPLY/ALL, a REQUEST, a STOP of the console's process,
+! each from a job that waits a set time (OPA185.COM's LATER).
+!
+! Three scratch accounts are made in S00 and removed at the end: O185,
+! an ordinary user; O185N, an open account with no password; and H185,
+! with every privilege, which does the system manager's part (AUTHORIZE,
+! SET LOGINS, SHOW INTRUSION, SUBMIT), so that SYSTEM is logged in only
+! in S00 and CLEANUP. SYSTEM is never disabled or made an intruder, and
+! no failure is made for it (the author's review). The passwords are
+! made up for the probe.
+!
+! Break-in detection: E01 gives O185 more than LGI_BRK_LIM (5) wrong
+! passwords, and E03 gives an unknown username as many, so that the
+! console's sources become intruders; each case clears them
+! (OPA185.COM's CLEAR) as H185. In case H185 is refused at the console
+! too, E03 first submits a GUARD job, which clears them after 5 minutes
+! unless it is called off. REPLY/DISABLE keeps OPCOM's security alarms
+! off the console from S00; B04 turns on the central class alone, to
+! see a request reach an idle console, and off again.
+!
+! A dialog's prompt left unanswered ends after LGI_RETRY_TMO (20
+! seconds on the author's VAX, web180b), so the cases that want a
+! message to arrive during a prompt start the dialog a few seconds
+! before the job's time.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 80 24
+SET TIMEOUT 60
+SET KEYDELAY 50
+LOGIN SYSTEM
+
+! LOGIN_AS starts a dialog with a Return (from no dialog, or after a
+! failure's wait), and logs in as account, waiting for DCL's prompt.
+PROCEDURE LOGIN_AS account password
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "<$account>"
+    WAIT "Password: "
+    TYPE "<$password>"
+    WAIT "<NUL>$ " TIMEOUT 60
+END PROCEDURE
+
+PROCEDURE O_LOGIN
+    LOGIN_AS O185 O185K3VX7M
+END PROCEDURE
+
+PROCEDURE H_LOGIN
+    LOGIN_AS H185 H185T9WQ4P
+END PROCEDURE
+
+! BYE logs out whoever is logged in, and waits for the console to go
+! quiet.
+PROCEDURE BYE
+    TYPE "LOGOUT"
+    WAIT "logged out at"
+    SYNC QUIET 3
+END PROCEDURE
+
+! FAIL_AS is a login as account refused for a wrong password.
+PROCEDURE FAIL_AS account
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "<$account>"
+    WAIT "Password: "
+    TYPE "WRONGPW185"
+    WAIT "authorization failure"
+    SYNC QUIET 3
+END PROCEDURE
+
+! TRY_AS is a login as account with its right password whose outcome
+! is the question: a session (noted, and logged out) or a failure
+! (noted).
+PROCEDURE TRY_AS account password
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "<$account>"
+    WAIT "Password: "
+    TYPE "<$password>"
+    WAIT FIRST TIMEOUT 60
+        WHEN "<NUL>$ "
+            NOTE "<$account> logged in"
+            BYE
+        WHEN "authorization failure"
+            NOTE "<$account> refused"
+            SYNC QUIET 5
+        WHEN TIMEOUT
+            NOTE "<$account>: neither a session nor a failure in 60 seconds"
+    END WAIT
+END PROCEDURE
+
+! LISTEN notes each 10 seconds of silence, steps times over, so that the
+! capture shows when anything came between the notes.
+PROCEDURE LISTEN steps
+    REPEAT <$steps>
+        WAIT MATCH "[\s\S]" TIMEOUT 10 ELSE NOTE "10 seconds, nothing"
+    END REPEAT
+END PROCEDURE
+
+! OPA runs the helper, OPA185.COM (SAVE, LOGINS, SHOW, FLAGS, CLEAR,
+! LIST, LATER, CALLOFF).
+PROCEDURE OPA what...
+    DCL "@SYS$SYSDEVICE:[O185]OPA185 <$what>"
+END PROCEDURE
+
+! UNMAKE puts away what S00 made: a GUARD job still waiting called off;
+! the interactive limit as it was; the accounts (and their
+! identifiers); the directory; SYS$BATCH stopped again, as S00 found
+! it; OPCOM's messages on again.
+PROCEDURE UNMAKE
+    OPA CALLOFF
+    DCL "WAIT 00:00:15"
+    OPA LOGINS
+    DCL "SET DEFAULT SYS$SYSTEM"
+    DCL "MCR AUTHORIZE REMOVE O185"
+    DCL "MCR AUTHORIZE REMOVE O185N"
+    DCL "MCR AUTHORIZE REMOVE H185"
+    DCL "DELETE SYS$SYSDEVICE:[O185]*.*;*"
+    DCL "SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]O185.DIR"
+    DCL "DELETE SYS$SYSDEVICE:[000000]O185.DIR;*"
+    DCL "STOP/QUEUE/NEXT SYS$BATCH"
+    DCL "REPLY/ENABLE"
+END PROCEDURE
+
+! TO_IDLE brings the console back to no dialog and no one logged in,
+! from wherever a case left it: at Username:, Ctrl/Z ends the dialog
+! (web180's U0Z); at DCL, a logout.
+PROCEDURE TO_IDLE
+    SYNC QUIET 3
+    SEND "<CR>"
+    WAIT FIRST TIMEOUT 20
+        WHEN "Username: "
+            KEY CTRL/Z
+            SYNC QUIET 3
+        WHEN "authorization failure"
+            SYNC QUIET 3
+            SEND "<CR>"
+            WAIT "Username: " TIMEOUT 20
+            KEY CTRL/Z
+            SYNC QUIET 3
+        WHEN "<NUL>$ "
+            BYE
+        WHEN TIMEOUT
+            KEY CTRL/Y
+            WAIT "<NUL>$ " TIMEOUT 20
+            BYE
+    END WAIT
+END PROCEDURE
+
+RECOVER
+    TO_IDLE
+    H_LOGIN
+    OPA LOGINS
+    OPA CLEAR
+    BYE
+END RECOVER
+
+CLEANUP
+    TO_IDLE
+    LOGIN SYSTEM
+    DCL "SHOW INTRUSION"
+    OPA CLEAR
+    UNMAKE
+END CLEANUP
+
+CASE S00 "the starting point: the parameters, the accounts, the helper"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+    DCL "REPLY/DISABLE"
+    DCL "MCR SYSGEN SHOW/LGI"
+    DCL "SET LOGINS"
+    DCL_STATUS "SHOW INTRUSION"
+    DCL "SHOW TERMINAL OPA0:"
+    DCL "SHOW QUEUE/FULL/ALL SYS$BATCH"
+    DCL "START/QUEUE SYS$BATCH"
+    DCL "CREATE/DIRECTORY SYS$SYSDEVICE:[O185]/OWNER=[177,1]"
+    DCL "SET DEFAULT SYS$SYSTEM"
+    DCL "MCR AUTHORIZE ADD O185/UIC=[177,1]/PASSWORD=O185K3VX7M"
+    DCL "MCR AUTHORIZE MODIFY O185/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[O185]"
+    DCL "MCR AUTHORIZE MODIFY O185/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+    DCL "MCR AUTHORIZE ADD O185N/UIC=[177,2]/PASSWORD=O185NTEMP1"
+    DCL "MCR AUTHORIZE MODIFY O185N/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[O185]"
+    DCL "MCR AUTHORIZE MODIFY O185N/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+    DCL "MCR AUTHORIZE MODIFY O185N/NOPASSWORD"
+    DCL "MCR AUTHORIZE ADD H185/UIC=[177,3]/PASSWORD=H185T9WQ4P"
+    DCL "MCR AUTHORIZE MODIFY H185/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[O185]"
+    DCL "MCR AUTHORIZE MODIFY H185/PRIVILEGES=ALL/DEFPRIVILEGES=ALL"
+    DCL "MCR AUTHORIZE MODIFY H185/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+    DCL "MCR AUTHORIZE SHOW O185N"
+    DCL "SET DEFAULT SYS$SYSDEVICE:[O185]"
+    TYPE "CREATE OPA185.COM"
+    SYNC QUIET 1
+    TYPE FILE "OPA185.COM"
+    SYNC QUIET 2
+    KEY CTRL/Z
+    SYNC "<NUL>$ " TIMEOUT 120
+    DCL "SET FILE/PROTECTION=(W:RE) OPA185.COM"
+    OPA SAVE
+    DCL "SET DEFAULT SYS$LOGIN"
+    LOGOUT
+    SYNC QUIET 3
+END CASE
+
+! A LOGOUT at the console: what it writes, whether anything follows it
+! by itself, and what the next Return starts (the bell and the
+! announcement, as web180's K01?).
+CASE L01 "LOGOUT at OPA0:, and the next Return"
+    H_LOGIN
+    TYPE "LOGOUT"
+    WAIT "logged out at"
+    LISTEN 3
+    SEND "<CR>"
+    WAIT "Username: "
+    SYNC QUIET 2
+    KEY CTRL/Z
+    SYNC QUIET 3
+END CASE
+
+! Type-ahead across a LOGOUT: a Return and a username typed at once
+! after the LOGOUT, before its report. Kept for the dialog, or dropped?
+CASE L02 "type-ahead after LOGOUT"
+    H_LOGIN
+    TYPE "LOGOUT"
+    SEND "<CR>H185<CR>"
+    WAIT FIRST TIMEOUT 20
+        WHEN "Password: "
+            NOTE "the type-ahead was kept"
+            TYPE "H185T9WQ4P"
+            WAIT "<NUL>$ "
+            BYE
+        WHEN TIMEOUT
+            NOTE "no Password: within 20 seconds"
+    END WAIT
+    TO_IDLE
+END CASE
+
+! LOGOUT/FULL at the console: the accounting lines.
+CASE L03 "LOGOUT/FULL at OPA0:"
+    H_LOGIN
+    TYPE "LOGOUT/FULL"
+    WAIT "logged out at"
+    SYNC QUIET 3
+    SEND "<CR>"
+    WAIT "Username: "
+    KEY CTRL/Z
+    SYNC QUIET 3
+END CASE
+
+! An open account (no password) at the console: is Password: asked?
+CASE N01 "an account with no password at OPA0:"
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "O185N"
+    WAIT FIRST TIMEOUT 30
+        WHEN "Password: "
+            NOTE "Password: asked of an open account"
+            SEND "<CR>"
+            WAIT FIRST TIMEOUT 60
+                WHEN "<NUL>$ "
+                    DCL "WRITE SYS$OUTPUT F$GETJPI("""",""USERNAME""), F$GETJPI("""",""TERMINAL"")"
+                    BYE
+                WHEN "authorization failure"
+                    SYNC QUIET 5
+            END WAIT
+        WHEN "<NUL>$ "
+            NOTE "no Password: asked"
+            DCL "WRITE SYS$OUTPUT F$GETJPI("""",""USERNAME""), F$GETJPI("""",""TERMINAL"")"
+            BYE
+    END WAIT
+    TO_IDLE
+END CASE
+
+! A broadcast (REPLY/ALL from a batch job) at the console with no one
+! logged in and no dialog.
+CASE B01 "REPLY/ALL at an idle OPA0:"
+    H_LOGIN
+    OPA LATER 30 REPLY
+    BYE
+    WAIT FIRST TIMEOUT 120
+        WHEN "PROBE 185"
+        WHEN TIMEOUT
+            NOTE "no message at the idle console in 120 seconds"
+    END WAIT
+    SYNC QUIET 5
+    SEND "<CR>"
+    WAIT "Username: "
+    KEY CTRL/Z
+    SYNC QUIET 3
+    H_LOGIN
+    DCL "TYPE SYS$SYSDEVICE:[O185]OPA185_REPLY.LOG"
+    BYE
+END CASE
+
+! The same broadcast arriving while Username: is half typed: are the
+! prompt and the letters written again after it? The dialog starts
+! about 5 seconds before the job's time (LGI_RETRY_TMO is 20); the rest
+! of the username is typed after the message.
+CASE B02 "REPLY/ALL during Username:"
+    H_LOGIN
+    OPA LATER 45 REPLY
+    BYE
+    SLEEP 33
+    SEND "<CR>"
+    WAIT "Username: "
+    SEND "H18"
+    WAIT FIRST TIMEOUT 40
+        WHEN "PROBE 185"
+            SYNC QUIET 3
+            SEND "5<CR>"
+            WAIT FIRST TIMEOUT 20
+                WHEN "Password: "
+                    TYPE "H185T9WQ4P"
+                    WAIT "<NUL>$ "
+                    DCL "TYPE SYS$SYSDEVICE:[O185]OPA185_REPLY.LOG"
+                    BYE
+                WHEN TIMEOUT
+                    NOTE "no Password: after the rest of the username"
+            END WAIT
+        WHEN "Timeout period expired"
+            NOTE "the dialog timed out before the message"
+            WAIT "PROBE 185" TIMEOUT 60
+        WHEN TIMEOUT
+            NOTE "no message in 40 seconds"
+    END WAIT
+    TO_IDLE
+END CASE
+
+! The same during Password:: is anything of the password's line
+! written again?
+CASE B03 "REPLY/ALL during Password:"
+    H_LOGIN
+    OPA LATER 45 REPLY
+    BYE
+    SLEEP 33
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "H185"
+    WAIT "Password: "
+    SEND "H185T"
+    WAIT FIRST TIMEOUT 40
+        WHEN "PROBE 185"
+            SYNC QUIET 3
+            SEND "9WQ4P<CR>"
+            WAIT FIRST TIMEOUT 60
+                WHEN "<NUL>$ "
+                    NOTE "the password's letters before the message were kept"
+                    BYE
+                WHEN "authorization failure"
+                    NOTE "the password failed after the message"
+                    SYNC QUIET 5
+            END WAIT
+        WHEN "Timeout period expired"
+            NOTE "the dialog timed out before the message"
+            WAIT "PROBE 185" TIMEOUT 60
+        WHEN TIMEOUT
+            NOTE "no message in 40 seconds"
+    END WAIT
+    TO_IDLE
+END CASE
+
+! An OPCOM message at an idle console: the central class enabled at
+! OPA0: by H185's session, which then logs out. Does the console stay
+! an operator terminal with no one logged in?
+CASE B04 "an OPCOM request at an idle OPA0:"
+    H_LOGIN
+    DCL "REPLY/ENABLE=CENTRAL"
+    OPA LATER 30 REQUEST
+    BYE
+    WAIT FIRST TIMEOUT 120
+        WHEN "PROBE 185"
+        WHEN TIMEOUT
+            NOTE "no request at the idle console in 120 seconds"
+    END WAIT
+    SYNC QUIET 5
+    H_LOGIN
+    DCL "REPLY/DISABLE"
+    DCL "TYPE SYS$SYSDEVICE:[O185]OPA185_REQUEST.LOG"
+    BYE
+END CASE
+
+! Interactive logins off (SET LOGINS/INTERACTIVE=0): may an ordinary
+! account still log in at the console? The limit back as it was after.
+CASE I01 "SET LOGINS/INTERACTIVE=0, then O185 at OPA0:"
+    H_LOGIN
+    DCL "SET LOGINS/INTERACTIVE=0"
+    BYE
+    TRY_AS O185 O185K3VX7M
+    TO_IDLE
+    H_LOGIN
+    OPA LOGINS
+    DCL "SET LOGINS"
+    BYE
+END CASE
+
+! The console's process stopped from elsewhere (a batch job's
+! STOP/IDENTIFICATION): what OPA0: shows, and what a Return then does.
+CASE K01 "STOP of the console's process"
+    H_LOGIN
+    OPA LATER 40 STOP
+    BYE
+    O_LOGIN
+    LISTEN 9
+    SEND "<CR>"
+    WAIT FIRST TIMEOUT 20
+        WHEN "Username: "
+            NOTE "Return started a dialog"
+            SYNC QUIET 2
+            KEY CTRL/Z
+            SYNC QUIET 3
+        WHEN "<NUL>$ "
+            NOTE "O185 still logged in"
+            BYE
+        WHEN TIMEOUT
+            NOTE "nothing after Return in 20 seconds"
+    END WAIT
+    TO_IDLE
+    H_LOGIN
+    DCL "TYPE SYS$SYSDEVICE:[O185]OPA185_STOP.LOG"
+    BYE
+END CASE
+
+! An account made an intruder at the console by its own wrong
+! passwords (more than LGI_BRK_LIM): is its right password let in at
+! OPA0:?
+CASE E01 "O185 an intruder at OPA0:, then its right password"
+    REPEAT 6
+        FAIL_AS O185
+    END REPEAT
+    NOTE "six wrong passwords for O185 at OPA0:"
+    TRY_AS O185 O185K3VX7M
+    H_LOGIN
+    DCL "SHOW INTRUSION"
+    OPA CLEAR
+    BYE
+END CASE
+
+! A disabled account's right password at the console.
+CASE E02 "O185 with DISUSER at OPA0:"
+    H_LOGIN
+    OPA FLAGS O185 DISUSER
+    BYE
+    TRY_AS O185 O185K3VX7M
+    H_LOGIN
+    DCL "SHOW INTRUSION"
+    OPA CLEAR
+    BYE
+END CASE
+
+! The console itself an intruder (unknown usernames, as web180's run
+! made it): is an account that has no failures of its own let in?
+! H185 is tried too; a GUARD job clears the records after 5 minutes in
+! case H185 is refused.
+CASE E03 "_OPA0: an intruder, then O185 and H185"
+    H_LOGIN
+    OPA LATER 300 GUARD
+    BYE
+    REPEAT 6
+        FAIL_AS NOBODY185
+    END REPEAT
+    NOTE "six unknown usernames at OPA0:"
+    TRY_AS O185 O185K3VX7M
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "H185"
+    WAIT "Password: "
+    TYPE "H185T9WQ4P"
+    WAIT FIRST TIMEOUT 60
+        WHEN "<NUL>$ "
+            NOTE "H185 logged in"
+            DCL "SHOW INTRUSION"
+            OPA CLEAR
+            OPA CALLOFF
+            DCL "WAIT 00:00:20"
+            DCL "TYPE SYS$SYSDEVICE:[O185]OPA185_GUARD.LOG"
+            BYE
+        WHEN "authorization failure"
+            NOTE "H185 refused: waiting for the guard"
+            SLEEP 300
+            H_LOGIN
+            DCL "SHOW INTRUSION"
+            DCL "TYPE SYS$SYSDEVICE:[O185]OPA185_GUARD.LOG"
+            BYE
+    END WAIT
+END CASE
