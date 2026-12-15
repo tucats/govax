@@ -202,8 +202,9 @@ func (ls *listener) wait(limit time.Duration) {
 // authenticator is the listener's password check against the
 // authorization file at path, read at each try (its writes are whole-file
 // renames, so a read never sees half of one): corevms's CheckRemoteLogin,
-// its verdict as sshline's. A file that can't be read refuses everyone,
-// as an unknown user.
+// its verdict as sshline's, a failure for an account that exists counted
+// in the account (noteLoginFailure). A file that can't be read refuses
+// everyone.
 func authenticator(path string) func(username, password string) sshline.AuthResult {
 	return func(username, password string) sshline.AuthResult {
 		if path == "" {
@@ -215,7 +216,12 @@ func authenticator(path string) func(username, password string) sshline.AuthResu
 			return sshline.AuthRefused
 		}
 
-		switch corevms.CheckRemoteLogin(f, username, password, time.Now()) {
+		check := corevms.CheckRemoteLogin(f, username, password, time.Now())
+		if check.Failed() {
+			noteLoginFailure(path, username)
+		}
+
+		switch check {
 		case corevms.RemoteOK:
 			return sshline.AuthOK
 		case corevms.RemoteWrongPassword:
@@ -226,4 +232,16 @@ func authenticator(path string) func(username, password string) sshline.AuthResu
 
 		return sshline.AuthRefused
 	}
+}
+
+// noteLoginFailure counts a failed login (corevms.RemoteCheck.Failed) in
+// username's account, uaf.Record.LoginFailures, which its next
+// interactive login reports. The file is changed under its lock, as
+// AUTHORIZE changes it; a failure to change it loses only the count.
+func noteLoginFailure(path, username string) {
+	_ = uaf.Update(path, func(f *uaf.File) error {
+		f.NoteLoginFailure(username)
+
+		return nil
+	})
 }

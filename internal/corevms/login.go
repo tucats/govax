@@ -1,6 +1,7 @@
 package corevms
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -152,8 +153,13 @@ func (s *System) BeginLogin(username string, interactive bool) (*Login, error) {
 			return nil // removed meanwhile: nothing to note
 		}
 
+		// An interactive login reports the account's login failures
+		// (LastLogin.LoginFailures) and clears them; a batch login
+		// leaves them for the next interactive one (testdata/fit184's
+		// F02).
 		if interactive {
 			rec.LastInteractive = when
+			rec.LoginFailures = 0
 		} else {
 			rec.LastNonInteractive = when
 		}
@@ -260,6 +266,7 @@ func (l *Login) Previous() LastLogin {
 		Interactive:    vmsTime(r.LastInteractive),
 		NonInteractive: vmsTime(r.LastNonInteractive),
 		UAFFlags:       uint32(r.Flags),
+		LoginFailures:  r.LoginFailures,
 		MaxJobs:        r.Quotas.MAXJOBS,
 		MaxAcctJobs:    r.Quotas.MAXACCTJOBS,
 		MaxDetach:      r.Quotas.MAXDETACH,
@@ -271,13 +278,18 @@ func (l *Login) Previous() LastLogin {
 // as, beyond what the process itself has: the times of the last
 // interactive and non-interactive logins before this one (0 for none,
 // which F$GETJPI writes as 17-NOV-1858, the probe's round 2), the
-// record's flags, and the limits govax keeps but doesn't enforce. Login
-// failures and the login flags (JPI$_LOGIN_FAILURES, JPI$_LOGIN_FLAGS)
-// are always 0: govax asks for no password.
+// record's flags, the logins that failed since the last interactive one
+// (JPI$_LOGIN_FAILURES), and the limits govax keeps but doesn't enforce.
+// The login flags (JPI$_LOGIN_FLAGS) are always 0.
 type LastLogin struct {
 	Interactive, NonInteractive uint64
 
 	UAFFlags uint32
+
+	// LoginFailures is the account's count of failed logins before this
+	// login (uaf.Record.LoginFailures), which an interactive login
+	// cleared in the record.
+	LoginFailures uint32
 
 	MaxJobs, MaxAcctJobs, MaxDetach, SharedFiles uint32
 }
@@ -287,7 +299,15 @@ type LastLogin struct {
 // 15-NOV-2026 17:19", testdata/uaf95's round 2): one for each kind that
 // has happened, none for a first login. A day of one digit is padded with
 // a space ("Saturday,  5-DEC-2026 22:02", testdata/usr144's terminal).
+// After them comes the count of failed logins, if there were any, with
+// three bells to draw the eye ("<BEL><BEL><BEL>        2 failures since
+// last successful login", testdata/fit184's F01). An account with the
+// DISREPORT flag is told none of it.
 func (l LastLogin) LastLoginText() string {
+	if uaf.Flags(l.UAFFlags)&uaf.FlagDISREPORT != 0 {
+		return ""
+	}
+
 	var b strings.Builder
 
 	line := func(kind string, v uint64) {
@@ -301,6 +321,14 @@ func (l LastLogin) LastLoginText() string {
 	line("interactive", l.Interactive)
 	line("non-interactive", l.NonInteractive)
 
+	switch n := l.LoginFailures; n {
+	case 0:
+	case 1:
+		b.WriteString("\a\a\a        1 failure since last successful login\n")
+	default:
+		fmt.Fprintf(&b, "\a\a\a        %d failures since last successful login\n", n)
+	}
+
 	return b.String()
 }
 
@@ -308,7 +336,8 @@ func (l LastLogin) LastLoginText() string {
 // login, its time as the account's last: a login abandoned at the change
 // of an expired password, or ended by its LOCKPWD, isn't recorded as one
 // (docs/planning/PHASE-153 - password expiration.md, the probe's X01 and
-// L01). The last login's time goes back to the one before.
+// L01). The last login's time goes back to the one before, and the login
+// failures it cleared come back (govax's choice: no probe tried it).
 func (env *Environment) UndoLogin() {
 	env.loginUndone = true
 
@@ -317,6 +346,7 @@ func (env *Environment) UndoLogin() {
 	_ = env.System.UpdateAuthorization(func(f *uaf.File) error {
 		if r, ok := f.Find(username); ok {
 			r.LastInteractive = previous
+			r.LoginFailures = env.Process.LastLogin.LoginFailures
 		}
 
 		return nil

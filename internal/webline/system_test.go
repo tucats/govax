@@ -42,6 +42,14 @@ type webSystem struct {
 	sys     *multitest.System
 	console *multitest.Line
 	addr    string
+
+	// failed counts the failed logins the Checker saw, by username, as
+	// cmd/govax's authenticator counts them in the authorization file:
+	// the Checker runs on the server's goroutines, and the file here is
+	// the System's in memory, which only the test's goroutine may change
+	// (noteFailures).
+	mu     sync.Mutex
+	failed map[string]uint32
 }
 
 // newWebSystem boots a system (in system mode, with alice and bob, and
@@ -83,10 +91,19 @@ func newWebSystem(t *testing.T) *webSystem {
 		t.Fatal(err)
 	}
 
+	ws := &webSystem{t: t, sys: s, console: console, failed: map[string]uint32{}}
+
 	checker, err := breakin.New(breakin.Config{
 		Delay: time.Millisecond,
 		Authenticate: func(username, password string) breakin.Result {
-			switch corevms.CheckRemoteLogin(f, username, password, time.Now()) {
+			check := corevms.CheckRemoteLogin(f, username, password, time.Now())
+			if check.Failed() {
+				ws.mu.Lock()
+				ws.failed[username]++
+				ws.mu.Unlock()
+			}
+
+			switch check {
 			case corevms.RemoteOK:
 				return breakin.OK
 			case corevms.RemoteWrongPassword:
@@ -123,7 +140,32 @@ func newWebSystem(t *testing.T) *webSystem {
 		sys.CloseLogins()
 	})
 
-	return &webSystem{t: t, sys: s, console: console, addr: l.Addr().String()}
+	ws.addr = l.Addr().String()
+
+	return ws
+}
+
+// noteFailures counts the failed logins the Checker has seen in the
+// accounts, as cmd/govax's authenticator does at each one.
+func (ws *webSystem) noteFailures() {
+	ws.t.Helper()
+
+	ws.mu.Lock()
+	defer ws.mu.Unlock()
+
+	if err := ws.sys.C.RTL.System.UpdateAuthorization(func(f *uaf.File) error {
+		for name, n := range ws.failed {
+			for range n {
+				f.NoteLoginFailure(name)
+			}
+		}
+
+		return nil
+	}); err != nil {
+		ws.t.Fatal(err)
+	}
+
+	clear(ws.failed)
 }
 
 // client is a browser's page: its WebSocket, what the session has
@@ -451,4 +493,44 @@ func TestWebLoginRefused(t *testing.T) {
 	ok := ws.login("ALICE", 80, 24)
 	ok.send(t, "LOGOUT\r")
 	ws.run(ok, func() bool { _, _, ended := ok.end(); return ended })
+}
+
+// TestWebLoginFailures: the failed logins are told at the next login
+// that works, after its last-login lines, as VMS tells them
+// (testdata/fit184's F01), and F$GETJPI's LOGIN_FAILURES has the count;
+// the login after that tells none.
+func TestWebLoginFailures(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	ws := newWebSystem(t)
+
+	c := ws.dial("ALICE", "wrong", "", 80, 24)
+	ws.run(c, c.has("User authorization failure", 1))
+	ws.answer(c, "ALICE", "wrong", "")
+	ws.run(c, c.has("User authorization failure", 2))
+	ws.noteFailures()
+
+	ws.answer(c, "ALICE", password, "")
+	ws.run(c, c.has("$ ", 1))
+
+	if !strings.Contains(c.text(), "\a\a\a        2 failures since last successful login\n") {
+		t.Errorf("no failures told; the page has:\n%s", c.text())
+	}
+
+	c.send(t, "WRITE SYS$OUTPUT F$GETJPI(\"\",\"LOGIN_FAILURES\")\r")
+	ws.run(c, c.has("$ ", 2))
+
+	if !strings.Contains(c.text(), "\n2\n") {
+		t.Errorf("LOGIN_FAILURES; the page has:\n%s", c.text())
+	}
+
+	c.send(t, "LOGOUT\r")
+	ws.run(c, func() bool { _, _, ended := c.end(); return ended })
+
+	again := ws.login("ALICE", 80, 24)
+	if strings.Contains(again.text(), "since last successful login") {
+		t.Errorf("failures told twice; the page has:\n%s", again.text())
+	}
 }

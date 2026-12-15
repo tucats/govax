@@ -1,6 +1,6 @@
 # Phase 184 — The web terminal: the milestone and close-out
 
-**Status:** begun 2026-12-14; subtasks 1 and 2 done, subtask 3 next.
+**Status:** begun 2026-12-14; subtasks 1 to 3 done, subtask 4 next.
 
 This phase is part of the web terminal program (Phases 179 to 184).
 The program's plan, survey, and decisions are in
@@ -314,7 +314,8 @@ it, and it does CLEANUP's work first. The author agreed to both
    DISREPORT; AUTHORIZE SHOW's `Login Fails:`; `JPI$_LOGIN_FAILURES`
    and F$GETJPI's LOGIN_FAILURES. Tests in uaf, corevms, authorize,
    and a login through SSH and the web line after failures; an oracle
-   of F01 to F05.
+   of F01 to F05. (done 2026-12-14; the F cases' sessions replayed at
+   govax are subtask 7's)
 4. **SHOW INTRUSION and DELETE/INTRUSION_RECORD** (Decision 2): the
    database reachable from the System; the two commands in the grammar
    with VMS's privileges, qualifiers, layout, and messages;
@@ -338,7 +339,9 @@ it, and it does CLEANUP's work first. The author agreed to both
    a terminal script in place of its own language (Phase 182's
    follow-up).
 7. **The milestone**: items 1 to 3 as tests (multitest and the
-   harness), at 24 × 80, 132 × 50, and 100 × 30.
+   harness), at 24 × 80, 132 × 50, and 100 × 30; and fit184's F, I,
+   and H cases replayed at govax through a dialog that asks for
+   passwords (subtask 6's connection), as far as govax can run them.
 8. **The multiuser mix**: the console, an SSH session, and two
    browsers at once; SHOW USERS, SHOW TERMINAL, WHAT; a tab closed
    mid-command; SHUTDOWN NODE with browsers and SSH connected, its
@@ -369,9 +372,10 @@ it, and it does CLEANUP's work first. The author agreed to both
 
 ## Where things stand
 
-Subtasks 1 and 2 are done: the probe (`testdata/fit184`, three runs,
-its README's "What VMS answered") settled S.6's three decisions. Next
-is subtask 3, login failures.
+Subtasks 1 to 3 are done: the probe (`testdata/fit184`, three runs,
+its README's "What VMS answered") settled S.6's three decisions, and
+login failures are counted and reported. Next is subtask 4, SHOW
+INTRUSION and DELETE/INTRUSION_RECORD.
 
 ## Progress log
 
@@ -432,3 +436,28 @@ is subtask 3, login failures.
   stayed with its 12-minute shutdown. Warnings at 12 and 6 minutes;
   `Please log off` from 6, with the interactive limit 0; stopping the
   subprocess cancelled it. Decision 3 settled; subtask 2 done.
+- Subtask 3, login failures. uaf's record has `LoginFailures`
+  (`login_failures` in the JSON, left out when 0) and
+  `File.NoteLoginFailure`, up to a word's 65535; `FlagDISREPORT`.
+  cmd/govax's `authenticator` counts a failure in the host file under
+  its lock (`noteLoginFailure`) when corevms's `RemoteCheck.Failed`
+  says so: a wrong password, or an account refused whatever the
+  password. `BeginLogin` clears the count at an interactive login,
+  after `Previous` has read it into `LastLogin.LoginFailures`, which
+  `JPI$_LOGIN_FAILURES` reports; `LastLoginText` adds VMS's line after
+  the last-login lines and gives nothing under DISREPORT; `UndoLogin`
+  puts the count back. AUTHORIZE SHOW's `Login Fails:` is the count.
+  Tests: uaf's `TestLoginFailures`, corevms's `TestLoginFailures` and
+  `TestFit184FailureLines` (the formatter held to each of the six
+  failure lines in the three captures), authorize's
+  `TestLoginFailsReport`, cmd/govax's `TestAuthenticator` (counted for
+  a wrong password and for DISUSER, not for an unknown user), and
+  webline's `TestWebLoginFailures` (two wrong passwords in the dialog,
+  then the banner's line and LOGIN_FAILURES through a whole system,
+  and no line at the login after). SSH's banner is the same session's
+  (PostLogin), its count the same authenticator's. The F cases'
+  sessions themselves can't run at govax yet: the probe logs out of
+  the console and in again through VMS's dialog with passwords, which
+  a govax connection doesn't type; they join subtask 7, after subtask
+  6's connection. The unconfirmed choices are DEVIATIONS.md's
+  "[Phase 184] Login failures".

@@ -52,6 +52,16 @@ const (
 	RemoteRefused
 )
 
+// Failed reports whether the check is a failed login to count in the
+// account (uaf.Record.LoginFailures), which its next interactive login
+// reports: a wrong password, or an account refused whatever the
+// password (VMS counted a DISUSER account's login with the right one,
+// testdata/fit184's F03). An unknown username has no account to count
+// it in.
+func (c RemoteCheck) Failed() bool {
+	return c == RemoteWrongPassword || c == RemoteRefused
+}
+
 // decoy is the hash an unknown username's password is checked against
 // (see above), made when first needed.
 var decoy = sync.OnceValue(func() string {

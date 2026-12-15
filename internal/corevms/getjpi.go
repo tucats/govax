@@ -195,7 +195,7 @@ func (env *Environment) statusFlags2() uint32 {
 // rest of Phase 95's named items have codes, and are in jpiItemsByName
 // (Phase 174, whose DETINFO asks for JPI$_MAXDETACH).
 var jpiNamedItems = map[string]func(env *Environment) itemValue{
-	"JPI$_LOGIN_FAILURES": func(*Environment) itemValue { return itemLong(0) },
+	"JPI$_LOGIN_FAILURES": func(env *Environment) itemValue { return itemLong(env.Process.LastLogin.LoginFailures) },
 	"JPI$_LOGIN_FLAGS":    func(*Environment) itemValue { return itemLong(0) },
 	"JPI$_UAF_FLAGS":      func(env *Environment) itemValue { return itemLong(env.Process.LastLogin.UAFFlags) },
 }

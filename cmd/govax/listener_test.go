@@ -62,6 +62,28 @@ func TestAuthenticator(t *testing.T) {
 		}
 	}
 
+	// The wrong password was counted in ALICE's account; SYSTEM's refusal
+	// in SYSTEM's; BOB has no account to count it in.
+	failures := func(name string) uint32 {
+		t.Helper()
+
+		f, err := uaf.Load(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		r, ok := f.Find(name)
+		if !ok {
+			t.Fatalf("no %s", name)
+		}
+
+		return r.LoginFailures
+	}
+
+	if a, s := failures("ALICE"), failures("SYSTEM"); a != 1 || s != 1 {
+		t.Errorf("login failures ALICE %d SYSTEM %d, want 1 and 1", a, s)
+	}
+
 	// A change to the file is seen at the next try.
 	if err := uaf.Update(path, func(f *uaf.File) error {
 		r, _ := f.Find("ALICE")
@@ -74,6 +96,12 @@ func TestAuthenticator(t *testing.T) {
 
 	if got := check("ALICE", "secret"); got != sshline.AuthRefused {
 		t.Errorf("a disabled account: %d", got)
+	}
+
+	// A disabled account's login is a failure even with the right
+	// password (testdata/fit184's F03).
+	if got := failures("ALICE"); got != 2 {
+		t.Errorf("after DISUSER's refusal, ALICE's failures %d, want 2", got)
 	}
 
 	if got := authenticator(filepath.Join(t.TempDir(), "missing"))("ALICE", "secret"); got != sshline.AuthRefused {

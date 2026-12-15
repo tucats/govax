@@ -404,3 +404,45 @@ func TestNames(t *testing.T) {
 		t.Error("username length")
 	}
 }
+
+// TestLoginFailures: NoteLoginFailure counts an account's failed logins,
+// up to a word's worth, and the count survives the file's round trip.
+func TestLoginFailures(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "sysuaf.json")
+
+	if err := Update(path, func(f *File) error {
+		r := DefaultRecord()
+		r.Username, r.UIC = "ALICE", NewUIC(0o200, 1)
+		f.Put(r)
+
+		if f.NoteLoginFailure("NOBODY") {
+			t.Error("a failure counted for no account")
+		}
+
+		f.NoteLoginFailure("alice")
+		f.NoteLoginFailure("ALICE")
+
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	f, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	r, _ := f.Find("ALICE")
+	if r.LoginFailures != 2 {
+		t.Errorf("LoginFailures %d, want 2", r.LoginFailures)
+	}
+
+	r.LoginFailures = MaxLoginFailures
+	f.NoteLoginFailure("ALICE")
+
+	if r.LoginFailures != MaxLoginFailures {
+		t.Errorf("past the word: %d", r.LoginFailures)
+	}
+}

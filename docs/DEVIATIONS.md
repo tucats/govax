@@ -4338,3 +4338,21 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - The answerback is empty until set in the settings, printable ASCII up to 20 characters.
 - **Status**: open.
 
+
+### [Phase 184] Login failures
+
+- **Where**: `internal/uaf/record.go` (`LoginFailures`, `NoteLoginFailure`),
+  `internal/corevms/login.go` (`BeginLogin`, `LastLoginText`, `UndoLogin`),
+  `internal/corevms/remotelogin.go` (`RemoteCheck.Failed`), `cmd/govax/listener.go`
+  (`authenticator`); `testdata/fit184`'s F cases.
+- **What**: the probe settled the count's rules (a wrong password and a DISUSER account's
+  login count; an interactive login reports and clears it, a batch one leaves it; DISREPORT
+  hides the line). These are govax's choices, unconfirmed:
+  - Every refusal of an account whatever the password counts, as DISUSER's did: a CLI other
+    than DCL, AUTOLOGIN, and no password as well.
+  - A login undone (an expired password not changed, LOCKPWD's end, Phase 153) puts the
+    count back as it was, as it puts back the last login's time.
+  - The count stops at 65535, a word's worth.
+  - The console's own login (single-user govax, or the operator's session) goes through no
+    dialog and counts nothing; only the SSH and web listeners count.
+- **Status**: open.

@@ -94,6 +94,14 @@ type Record struct {
 	LastNonInteractive time.Time `json:"last_noninteractive_login,omitzero"`
 	PasswordChanged    time.Time `json:"password_changed,omitzero"`
 
+	// LoginFailures is how many logins have failed since the last
+	// interactive one (SYSUAF's LOGFAILS, AUTHORIZE's "Login Fails"): a
+	// wrong password, or a refused account's login (DISUSER), each adds
+	// one; an interactive login reports the count and clears it, and a
+	// batch login leaves it (docs/planning/PHASE-184 - web terminal
+	// milestone.md, Decision 1, from testdata/fit184).
+	LoginFailures uint32 `json:"login_failures,omitempty"`
+
 	// PasswordLifetime is how long a password lasts after it is changed
 	// (/PWDLIFETIME), 0 for no limit; PasswordMinimum the shortest new
 	// password SET PASSWORD takes (/PWDMINIMUM); PasswordPreExpired that
@@ -422,6 +430,26 @@ func (f *File) migrate() error {
 	}
 
 	return nil
+}
+
+// MaxLoginFailures is the most LoginFailures counts: VMS keeps the
+// count in a word.
+const MaxLoginFailures = 0xFFFF
+
+// NoteLoginFailure adds one to the login failures of username's account
+// (LoginFailures), up to MaxLoginFailures, and reports whether f has the
+// account.
+func (f *File) NoteLoginFailure(username string) bool {
+	r, ok := f.Find(username)
+	if !ok {
+		return false
+	}
+
+	if r.LoginFailures < MaxLoginFailures {
+		r.LoginFailures++
+	}
+
+	return true
 }
 
 // Clone returns a copy of the file that shares nothing with it.

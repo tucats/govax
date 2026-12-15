@@ -33,7 +33,8 @@
 // Default's two accounts.
 //
 // The fields govax keeps are those it has a use for, or will have
-// (the phase doc's A.3): no access times or login failure counts yet.
+// (the phase doc's A.3), and since Phase 184 the count of failed logins
+// (LoginFailures).
 // Passwords are hashed with Argon2id (HashPassword, CheckPassword); an
 // empty hash means no password. Since version 2 of the file (Phase 153),
 // a record also keeps its password's lifetime, minimum length, and

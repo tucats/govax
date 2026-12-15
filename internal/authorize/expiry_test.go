@@ -175,3 +175,21 @@ func TestShortPasswordOnAdd(t *testing.T) {
 		t.Errorf("COPY said\n%s", out)
 	}
 }
+
+// TestLoginFailsReport: SHOW's "Login Fails" is the account's count of
+// failed logins (testdata/fit184's capture: "Login Fails:     2" after
+// F01's two failures).
+func TestLoginFailsReport(t *testing.T) {
+	now := time.Date(2026, 12, 14, 20, 0, 0, 0, time.Local)
+	store := &memoryStore{f: uaf.Default()}
+	run := expiryRunner(store, &now)
+
+	run("ADD F184/UIC=[176,4]/PASSWORD=F184R7KQ2W/NOPWDEXPIRED/FLAGS=NODISUSER")
+
+	r, _ := store.f.Find("F184")
+	r.LoginFailures = 3
+
+	if got, want := reportLine(t, run("SHOW F184"), "Expiration:"), "Expiration:            (none)    Pwdminimum:  6   Login Fails:     3"; got != want {
+		t.Errorf("SHOW's line\n got %q\nwant %q", got, want)
+	}
+}

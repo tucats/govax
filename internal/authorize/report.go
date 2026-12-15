@@ -109,7 +109,7 @@ func fullReport(f *uaf.File, r *uaf.Record, held bool) []string {
 		"Primary days:   Mon Tue Wed Thu Fri        ",
 		"Secondary days:                     Sat Sun",
 		"No access restrictions",
-		fmt.Sprintf("Expiration: %17s    Pwdminimum: %2d   Login Fails: %5d", loginTime(r.Expiration), r.PasswordMinimum, 0),
+		fmt.Sprintf("Expiration: %17s    Pwdminimum: %2d   Login Fails: %5d", loginTime(r.Expiration), r.PasswordMinimum, r.LoginFailures),
 		fmt.Sprintf("Pwdlifetime: %16s    Pwdchange:%19s ", lifetimeText(r.PasswordLifetime), passwordChange(r)),
 		fmt.Sprintf("Last Login: %17s (interactive), %17s (non-interactive)", loginTime(r.LastInteractive), loginTime(r.LastNonInteractive)),
 	}

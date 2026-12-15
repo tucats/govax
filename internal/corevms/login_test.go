@@ -3,6 +3,10 @@ package corevms
 import (
 	"bytes"
 	"errors"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -167,5 +171,136 @@ func TestLoginItems(t *testing.T) {
 
 	if text := env.ItemText(JPIItemForm("JPI$_LAST_LOGIN_I", StyleDCL), string(make([]byte, 8)), StyleDCL); !strings.HasPrefix(text, "17-NOV-1858") {
 		t.Errorf("no last login written %q", text)
+	}
+}
+
+// TestLoginFailures: the account's failed logins are reported at the next
+// interactive login, which clears them in the record (testdata/fit184's
+// F01); a batch login leaves them (F02); DISREPORT hides the banner's
+// lines (F03); UndoLogin brings the count back.
+func TestLoginFailures(t *testing.T) {
+	env := loginSystem(t)
+	sys := env.System
+
+	failures := func(n int) {
+		t.Helper()
+
+		if err := sys.UpdateAuthorization(func(f *uaf.File) error {
+			for range n {
+				if !f.NoteLoginFailure("SMITH") {
+					t.Fatal("no SMITH")
+				}
+			}
+
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	count := func() uint32 {
+		t.Helper()
+
+		f, err := sys.Authorization()
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		r, _ := f.Find("SMITH")
+
+		return r.LoginFailures
+	}
+
+	// A batch login reports nothing and clears nothing.
+	failures(1)
+
+	batch, err := sys.BeginLogin("SMITH", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := batch.Previous().LoginFailures; got != 1 || count() != 1 {
+		t.Errorf("batch login: saw %d, record %d", got, count())
+	}
+
+	// An interactive login sees the count, and the record's is cleared.
+	failures(1)
+
+	l, err := sys.BeginLogin("SMITH", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	env.LogIn(l)
+
+	last := env.Process.LastLogin
+	if last.LoginFailures != 2 || count() != 0 {
+		t.Errorf("interactive login: saw %d, record %d", last.LoginFailures, count())
+	}
+
+	text := last.LastLoginText()
+	if !strings.HasSuffix(text, "\n\a\a\a        2 failures since last successful login\n") || !strings.HasPrefix(text, "    Last non-interactive login") {
+		t.Errorf("banner %q", text)
+	}
+
+	if data, _ := env.JPIItem("JPI$_LOGIN_FAILURES"); ItemLongword(data) != 2 {
+		t.Errorf("JPI$_LOGIN_FAILURES %q", data)
+	}
+
+	// UndoLogin puts the count back.
+	env.UndoLogin()
+
+	if count() != 2 {
+		t.Errorf("after UndoLogin, record %d", count())
+	}
+
+	// One failure is singular; with no last logins the line stands alone.
+	one := LastLogin{LoginFailures: 1}
+	if got := one.LastLoginText(); got != "\a\a\a        1 failure since last successful login\n" {
+		t.Errorf("one failure %q", got)
+	}
+
+	// DISREPORT: nothing at all.
+	hidden := last
+	hidden.UAFFlags = uint32(uaf.FlagDISREPORT)
+
+	if got := hidden.LastLoginText(); got != "" {
+		t.Errorf("DISREPORT %q", got)
+	}
+}
+
+// TestFit184FailureLines holds the banner's failure line to every one
+// VMS 7.1 wrote in testdata/fit184's three captures (F01's "2 failures",
+// F02's and F03's "1 failure", F05's "10 failures", and the I cases'),
+// each from the count it reported.
+func TestFit184FailureLines(t *testing.T) {
+	captures, err := filepath.Glob("../../testdata/fit184/vax/*.capture")
+	if err != nil || len(captures) != 3 {
+		t.Fatalf("the captures: %v %v", captures, err)
+	}
+
+	line := regexp.MustCompile(`<BEL><BEL><BEL>        (\d+) failures? since last successful login`)
+	seen := 0
+
+	for _, name := range captures {
+		data, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		for _, m := range line.FindAllStringSubmatch(string(data), -1) {
+			n, _ := strconv.Atoi(m[1])
+			want := strings.ReplaceAll(m[0], "<BEL>", "\a") + "\n"
+
+			if got := (LastLogin{LoginFailures: uint32(n)}).LastLoginText(); got != want {
+				t.Errorf("%s: %q, want %q", filepath.Base(name), got, want)
+			}
+
+			seen++
+		}
+	}
+
+	if seen != 6 {
+		t.Errorf("%d failure lines in the captures, want 6", seen)
 	}
 }

@@ -235,6 +235,10 @@ var (
 	// FlagDISPWDHIS has SET PASSWORD take a password from the history
 	// list.
 	FlagDISPWDHIS = flagNamed("DISPWDHIS")
+
+	// FlagDISREPORT leaves the last logins and the login failures out of
+	// the banner at an interactive login.
+	FlagDISREPORT = flagNamed("DISREPORT")
 )
 
 // flagNamed returns the flag called name, which must be in FlagNames.
