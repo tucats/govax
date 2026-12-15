@@ -335,3 +335,47 @@ func TestConsoleReturnsPostLogin(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// TestConsoleReturnsOperatorPrivilege: at a console anyone may log in
+// at, the operator's commands need SYSPRV as well (D.11): SYSTEM gives
+// SET RADIX, and is refused it without the privilege; ALICE, logged in
+// at the console next, is refused it too.
+func TestConsoleReturnsOperatorPrivilege(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s, op, _ := returningConsole(t, alice)
+
+	const refused = "%GOVAX-E-OPERPRIV, SET RADIX is an operator command and needs SYSPRV\n"
+
+	op.Type("SET RADIX HEXADECIMAL", "SHOW RADIX",
+		"SET PROCESS/PRIVILEGES=NOSYSPRV", "SET RADIX DECIMAL", "SHOW RADIX", "LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, op.Transcript())
+	}
+
+	got := op.Transcript()
+	if strings.Count(got, "Radix = 16") != 2 || strings.Count(got, refused) != 1 {
+		t.Errorf("SYSTEM with SYSPRV and without:\n%s", got)
+	}
+
+	if err := op.LoginAgain("ALICE"); err != nil {
+		t.Fatal(err)
+	}
+
+	op.Type("SET RADIX DECIMAL", "LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, op.Transcript())
+	}
+
+	if got := op.Transcript(); strings.Count(got, refused) != 2 {
+		t.Errorf("ALICE at the console:\n%s", got)
+	}
+
+	if err := s.ShutDown(nil); err != nil {
+		t.Fatal(err)
+	}
+}

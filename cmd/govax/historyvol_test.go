@@ -156,3 +156,31 @@ func TestRecallAtConsole(t *testing.T) {
 		t.Errorf("after RECALL/ERASE the host file is %q, %v; want the EXIT after it", data, err)
 	}
 }
+
+// TestHostHistoryFor: at a console anyone may log in at, the profile's
+// host history files are SYSTEM's and the account govax was started
+// for, and no one else's (docs/planning/PHASE-185 - console logins.md,
+// D.13), whose recall, without vax.console.history, has no store and is
+// kept in memory.
+func TestHostHistoryFor(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct {
+		account, host string
+		want          bool
+	}{
+		{"SYSTEM", "", true},
+		{"system", "ALICE", true},
+		{"ALICE", "alice", true},
+		{"ALICE", "", false},
+		{"BOB", "ALICE", false},
+	} {
+		if got := hostHistoryFor(c.account, c.host); got != c.want {
+			t.Errorf("hostHistoryFor(%q, %q) = %v, want %v", c.account, c.host, got, c.want)
+		}
+	}
+
+	if s := historyStoreFor(nil, "BOB", "", false); s != nil {
+		t.Errorf("BOB's store without host files or the volume: %T, want none", s)
+	}
+}

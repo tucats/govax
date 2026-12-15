@@ -332,13 +332,33 @@ func checkMultiuser(option string, set, headless, inferred bool, port, webPort i
 // account, its recall histories. The operator's commands are kept
 // between runs, as single-user's are (docs/planning/PHASE-152 - one
 // footing.md, D.3): the same files, chosen at the first prompt, once the
-// session's DCL has defined its SYS$LOGIN. An SSH user's recall stays in
-// memory, as VMS's does. The machine's.
-func setConsoleRecall(c *console.Console, env *corevms.Environment, account string) {
+// session's DCL has defined its SYS$LOGIN. Since anyone may log in at
+// the console, the profile's host files (the fallback, and SYSTEM's
+// seed) serve only SYSTEM and hostAccount, the account govax was started
+// for (--user's, or ""): any other account's recall is its own volume
+// files with vax.console.history, else kept in memory, as an SSH user's
+// is, so that one user's commands are never recalled by the next
+// (docs/planning/PHASE-185 - console logins.md, D.13). The machine's.
+func setConsoleRecall(c *console.Console, env *corevms.Environment, account, hostAccount string) {
+	host := ""
+	if hostHistoryFor(account, hostAccount) {
+		host = historyFilePath()
+	}
+
 	history := &lazyHistory{make: func() historyStore {
-		return historyStoreFor(env.Session, account, historyFilePath(), settings.GetBool("vax.console.history"))
+		return historyStoreFor(env.Session, account, host, settings.GetBool("vax.console.history"))
 	}}
 	c.SetSessionRecall(env, historyRecall{newModeHistories(history)})
+}
+
+// hostHistoryFor reports whether account, logged in at the console, has
+// the profile's host history files (setConsoleRecall): SYSTEM, and the
+// account govax was started for.
+func hostHistoryFor(account, hostAccount string) bool {
+	account = strings.TrimSpace(account)
+
+	return corevms.IsSystemAccount(account) ||
+		hostAccount != "" && strings.EqualFold(account, strings.TrimSpace(hostAccount))
 }
 
 // consoleLoginDialog makes the console's login dialog on line
@@ -346,7 +366,7 @@ func setConsoleRecall(c *console.Console, env *corevms.Environment, account stri
 // try checked through checker as the console's terminal source, a
 // login posted to the machine, which starts the session on OPA0: with
 // its recall, and the host terminal's end the system's shutdown.
-func consoleLoginDialog(c *console.Console, sys *corevms.System, line *hostKeyLine, checker *breakin.Checker, systemHome string) *consoleDialog {
+func consoleLoginDialog(c *console.Console, sys *corevms.System, line *hostKeyLine, checker *breakin.Checker, systemHome, hostAccount string) *consoleDialog {
 	d := newConsoleDialog(line)
 	d.announcement = sys.Announcement
 	d.retryLimit = int(sys.Sysgen.LGIRetryLim)
@@ -379,7 +399,7 @@ func consoleLoginDialog(c *console.Console, sys *corevms.System, line *hostKeyLi
 				return err
 			}
 
-			setConsoleRecall(c, env, username)
+			setConsoleRecall(c, env, username, hostAccount)
 
 			return nil
 		})
@@ -503,7 +523,7 @@ func runMultiuser(c *console.Console, plan consolePlan, systemHome string) error
 
 	if !plan.classic {
 		sys.ConsoleReturns = true
-		dialog = consoleLoginDialog(c, sys, line, checker, systemHome)
+		dialog = consoleLoginDialog(c, sys, line, checker, systemHome, plan.account)
 		sys.SetIdleConsole(dialog)
 		line.released = dialog.onRelease
 	}
@@ -515,7 +535,7 @@ func runMultiuser(c *console.Console, plan consolePlan, systemHome string) error
 			return err
 		}
 
-		setConsoleRecall(c, operator, plan.account)
+		setConsoleRecall(c, operator, plan.account, plan.account)
 	}
 
 	if dialog != nil {

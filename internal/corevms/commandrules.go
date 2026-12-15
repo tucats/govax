@@ -18,6 +18,7 @@ var commandRules = map[string]*PrivilegeRule{
 	"DEFINE_DEVICE_MD":               ruleDefineRAMDisk,
 	"HOST_FILE":                      ruleHostFile,
 	"F$CONFIG":                       ruleFConfig,
+	"OPERATOR":                       ruleOperator,
 	"SET PROMPT/PERMANENT":           rulePermanentPrompt,
 	"SHUTDOWN":                       ruleShutdown,
 	"SYSDEBUG":                       ruleSysDebug,

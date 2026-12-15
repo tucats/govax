@@ -325,6 +325,13 @@ var (
 	// the security review's question).
 	ruleFConfig = newRule("F$CONFIG: read govax's configuration", "SYSPRV", "Phase 147, the security review")
 
+	// The operator's commands (SET DEBUG, SET RADIX, SET EDITOR,
+	// SYSDEBUG) at a console anyone may log in at: they change govax
+	// itself or its configuration, so the console session needs SYSPRV
+	// too, as host files may (docs/planning/PHASE-185 - console
+	// logins.md, D.11). govax's own rule.
+	ruleOperator = newRule("operator's command at the console", "SYSPRV", "Phase 185, D.11")
+
 	// SYSDEBUG, govax's own verb, opens the machine debugger, which reads
 	// and writes any address in kernel mode, as XDELTA would: CMKRNL
 	// (docs/planning/PHASE-149 - debugger in any process.md, Decision 8).

@@ -236,6 +236,10 @@ const (
 	// web terminal milestone.md, subtask 12).
 	vaxUseSysman
 	vaxDisuser
+
+	// An operator's command at a console anyone may log in at, given
+	// without SYSPRV (docs/planning/PHASE-185 - console logins.md, D.11).
+	vaxOperPriv
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -493,6 +497,12 @@ const (
 	// itself, or shows what is every user's.
 	GOVAX_NOTOPER = GOVAXFacility<<FacilityPosition | vaxNotOper<<MessagePosition | StatusError
 
+	// GOVAX_OPERPRIV is an operator's command given at the console by a
+	// session without SYSPRV, where anyone may log in: the commands
+	// change govax itself, so they need the privilege as well as the
+	// console.
+	GOVAX_OPERPRIV = GOVAXFacility<<FacilityPosition | vaxOperPriv<<MessagePosition | StatusError
+
 	// GOVAX_NOTREMOTE is a command that runs a host program at the host's
 	// terminal, typed at a terminal that isn't the console.
 	GOVAX_NOTREMOTE = GOVAXFacility<<FacilityPosition | vaxNotRemote<<MessagePosition | StatusError
@@ -719,8 +729,9 @@ func init() {
 	DefineMessage(GOVAX_NOTMULTI, GOVAXFacility, "NOTMULTI", "!S is not available in multiuser mode")
 	DefineMessage(GOVAX_ONLYMULTI, GOVAXFacility, "ONLYMULTI", "!S is available only in multiuser mode")
 	DefineMessage(GOVAX_USESYSMAN, GOVAXFacility, "USESYSMAN", "LOGOUT can't shut down the system - use SYSMAN SHUTDOWN NODE")
-	DefineMessage(GOVAX_DISUSER, GOVAXFacility, "DISUSER", "the SYSTEM account is disabled; it may log in only at the console")
+	DefineMessage(GOVAX_DISUSER, GOVAXFacility, "DISUSER", "SYSTEM is disabled and may log in only at the console")
 	DefineMessage(GOVAX_NOTOPER, GOVAXFacility, "NOTOPER", "!S is an operator command - use the console")
+	DefineMessage(GOVAX_OPERPRIV, GOVAXFacility, "OPERPRIV", "!S is an operator command and needs SYSPRV")
 	DefineMessage(GOVAX_NOTREMOTE, GOVAXFacility, "NOTREMOTE", "!S is not available on a remote terminal")
 	DefineMessage(GOVAX_SHUTPRIV, GOVAXFacility, "SHUTPRIV", "a shutdown needs SYSPRV: SET PROCESS/PRIVILEGES=SYSPRV first")
 	DefineMessage(GOVAX_RAMLABEL, GOVAXFacility, "RAMLABEL", "!S is not a volume label: give 1 to 12 letters, digits, $, _, or -")

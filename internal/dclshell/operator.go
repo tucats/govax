@@ -8,7 +8,10 @@ import "github.com/tucats/govax/internal/vmserrors"
 // them: they are the operator's, given only in the console session (the
 // one logged in at OPA0:), and refused with GOVAX-E-NOTOPER in every other
 // session. In single-user govax there is one user, the operator, and
-// nothing is refused.
+// nothing is refused. At a console anyone may log in at (corevms's
+// System.ConsoleReturns), the session needs SYSPRV as well, refused with
+// GOVAX-E-OPERPRIV without it (docs/planning/PHASE-185 - console
+// logins.md, D.11).
 
 // operatorCommands are the operator's commands, by their grammar names,
 // each with the name its refusal gives:
@@ -37,13 +40,22 @@ func (c *Interpreter) isOperator() bool {
 }
 
 // OperatorOnly is GOVAX_NOTOPER for what, an operator's command, in a
-// session that isn't the operator's, and nil where it may be given.
+// session that isn't the operator's, GOVAX_OPERPRIV at a returning
+// console without SYSPRV, and nil where it may be given.
 func (c *Interpreter) OperatorOnly(what string) error {
-	if c.isOperator() {
-		return nil
+	if !c.isOperator() {
+		return vmserrors.New(vmserrors.GOVAX_NOTOPER, what)
 	}
 
-	return vmserrors.New(vmserrors.GOVAX_NOTOPER, what)
+	// The privilege is current, asked from DCL's mode, as a host file's
+	// is (corevms's CommandPrivilege).
+	if cli := c.subCLI; cli != nil && c.Multiuser() && cli.env.System.ConsoleReturns {
+		if cli.env.CommandPrivilege("OPERATOR") != 0 {
+			return vmserrors.New(vmserrors.GOVAX_OPERPRIV, what)
+		}
+	}
+
+	return nil
 }
 
 // sessionVerbose reports whether the DCL running now has a SET VERBOSE of

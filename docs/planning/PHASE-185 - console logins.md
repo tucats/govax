@@ -300,9 +300,8 @@ console:
 
 Today a DISUSER'd SYSTEM can't even start govax, and with
 LGI_BRK_DISUSER 1 a guesser at SSH can cause exactly that. govax
-writes a warning after such a login (`%GOVAX-W-DISUSER, the SYSTEM
-account is disabled; it may log in only at the console`, govax's
-own), so that the manager knows to clear the flag. Other refusals
+writes a warning after such a login (`%GOVAX-W-DISUSER, SYSTEM is
+disabled and may log in only at the console`, govax's own), so that the manager knows to clear the flag. Other refusals
 (an expired account, login hours) still apply to SYSTEM, since the
 Guide exempts it only from DISUSER (unconfirmed). SYSTEM's rule rests
 on the Guide alone: the probe won't disable SYSTEM on the author's
@@ -536,7 +535,8 @@ settles (D.4's rewrite and the logout's bytes), which subtask 10 fits.
    govax; `GOVAX-W-DISUSER`; the security alarms' names for a console
    source. (done 2026-12-15)
 7. **The operator's commands and histories**: SYSPRV for the
-   operator's commands (D.11); histories per account (D.13).
+   operator's commands (D.11); histories per account (D.13). (done
+   2026-12-15)
 8. **The interactive limit at the console** (D.15): the dialog's
    login held to `checkLimits`; `errLoginsOff`'s `Says` for every
    terminal.
@@ -603,7 +603,8 @@ with a terminal and the key absent or false now logs no one in at boot
 without `--user`, and its console waits for a Return. Subtask 6, the
 console's rules, done the same day: SYSTEM logs in at the console
 though disabled or under evasion, an open account is asked no
-password. Subtask 7, the operator's commands and histories, is next.
+password. Subtask 7, the operator's commands and histories, done the
+same day. Subtask 8, the interactive limit at the console, is next.
 
 ## Progress log
 
@@ -833,8 +834,8 @@ password. Subtask 7, the operator's commands and histories, is next.
     open account let in with no password (D.7), the decoy hash for an
     unknown username as before. `ConsoleNeedsPassword` tells the dialog
     whether to ask (an unknown username is asked, as VMS asks).
-  - `GOVAX-W-DISUSER`, "the SYSTEM account is disabled; it may log in
-    only at the console", written after the last logins' lines at a
+  - `GOVAX-W-DISUSER`, "SYSTEM is disabled and may log in only at the
+    console" (the message style's one clause), written after the last logins' lines at a
     session's start (dclshell's `startInteractive`, by the process's
     UAF flags: only the console's SYSTEM can have DISUSER there), and
     by single-user govax after `checkLogin`, which takes the console's
@@ -865,3 +866,23 @@ password. Subtask 7, the operator's commands and histories, is next.
     right one let in with the warning), which fails with the remote
     rules in the dialog. A child govax takes a test's own
     authorization file through `withAuthorization`.
+- Subtask 7 done, the operator's commands and histories:
+  - D.11: at a returning console, the operator's commands (SET DEBUG,
+    SET RADIX, SET EDITOR, SYSDEBUG, through dclshell's
+    `OperatorOnly`) need SYSPRV among the session's current
+    privileges, asked through the privilege gate (`ruleOperator`,
+    commandRules' `OPERATOR`, so SET DEBUG PRIVILEGES traces it). The
+    refusal is a message of its own, `%GOVAX-E-OPERPRIV, SET RADIX is
+    an operator command and needs SYSPRV`, since NOTOPER's "use the
+    console" is wrong for someone at it (a change to D.11's wording,
+    govax's choice). The other sessions' NOTOPER is unchanged, and so
+    is Phase 184's console (the key true), whose account is the one
+    govax was started for.
+  - D.13: `setConsoleRecall` takes the account govax was started for
+    (`--user`'s, or none). The profile's host history files serve
+    SYSTEM and that account only (`hostHistoryFor`); any other
+    account's recall is its volume files with `vax.console.history`,
+    else memory alone.
+  - Tests: multitest's `TestConsoleReturnsOperatorPrivilege` (SYSTEM
+    with SYSPRV and without, then ALICE at the console), cmd/govax's
+    `TestHostHistoryFor`.

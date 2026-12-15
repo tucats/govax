@@ -405,7 +405,7 @@ func TestConsoleDisabledSystem(t *testing.T) {
 	g.typeLine("SYSTEM")
 	g.expect("Password: ")
 	g.typeLine("secret")
-	g.expect("%GOVAX-W-DISUSER, the SYSTEM account is disabled")
+	g.expect("%GOVAX-W-DISUSER, SYSTEM is disabled and may log in only at the console")
 	g.expect("$ ")
 	g.signal(syscall.SIGTERM)
 
