@@ -2,6 +2,8 @@ package console
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -243,13 +245,42 @@ func TestSetControl(t *testing.T) {
 	}
 }
 
+// typeCtrlYUntil types a Ctrl/Y every 10 ms, from now until the host file
+// done exists, which a procedure makes after its WAIT; the function it
+// returns stops the typing. A key on a timer could come before the WAIT
+// began, under a loaded host: DCL takes it there, reads CONTINUE, and the
+// WAIT then lasts its whole time. Typed until the WAIT is over, a key
+// always ends it, and one that came before is one more Ctrl/Y level,
+// read from the terminal's CONTINUE lines.
+func typeCtrlYUntil(engine *cpu.Engine, done string) (stop func()) {
+	quit := make(chan struct{})
+
+	go func() {
+		for {
+			if _, err := os.Stat(done); err == nil {
+				return
+			}
+
+			engine.AttentionKey(cpu.AttentionCtrlY)
+
+			select {
+			case <-quit:
+				return
+			case <-time.After(10 * time.Millisecond):
+			}
+		}
+	}()
+
+	return func() { close(quit) }
+}
+
 // TestWait: WAIT waits for its delta time, leaving $STATUS alone; a
 // Ctrl/Y ends the wait at once, and the Ctrl/Y level follows (VMS 7.3's
 // Y3, testdata/dcl50's round 5); a time that can't be read is IVDTIME.
 func TestWait(t *testing.T) {
 	t.Parallel()
 	d, c, buf := newCommandDispatcher(t)
-	c.In = strings.NewReader("CONTINUE\n")
+	c.In = strings.NewReader(strings.Repeat("CONTINUE\n", 20))
 
 	start := time.Now()
 	if err := d.Dispatch("WAIT 00:00:00.10"); err != nil || time.Since(start) < 100*time.Millisecond {
@@ -260,19 +291,18 @@ func TestWait(t *testing.T) {
 		t.Errorf("WAIT 1 2: %v, want IVDTIME", err)
 	}
 
-	proc := writeProcedure(t, t.TempDir(), "wait.com", "$ WAIT 00:01:00", `$ WRITE SYS$OUTPUT "after the wait"`)
+	dir := t.TempDir()
+	done := filepath.Join(dir, "done.txt")
+	proc := writeProcedure(t, dir, "wait.com", "$ WAIT 00:01:00", `$ WRITE SYS$OUTPUT "after the wait"`,
+		`$ OPEN/WRITE DONE "`+done+`"`, "$ CLOSE DONE")
 
-	engine := c.Engine
-	go func() {
-		time.Sleep(50 * time.Millisecond)
-		engine.AttentionKey(cpu.AttentionCtrlY)
-	}()
+	defer typeCtrlYUntil(c.Engine, done)()
 
 	buf.Reset()
 
 	start = time.Now()
 
-	if err := d.Dispatch("@" + proc); err != nil || time.Since(start) > 10*time.Second || !strings.HasSuffix(buf.String(), "after the wait\n") {
+	if err := d.Dispatch("@" + proc); err != nil || time.Since(start) > 10*time.Second || !strings.Contains(buf.String(), "$ after the wait\n") {
 		t.Errorf("WAIT interrupted: %v after %v, output %q", err, time.Since(start), buf.String())
 	}
 }
@@ -284,7 +314,7 @@ func TestWait(t *testing.T) {
 func TestWait_advancesClock(t *testing.T) {
 	t.Parallel()
 	d, c, _ := newCommandDispatcher(t)
-	c.In = strings.NewReader("CONTINUE\n")
+	c.In = strings.NewReader(strings.Repeat("CONTINUE\n", 20))
 
 	if c.Engine.HardwareClock() {
 		t.Skip("the host's clock")
@@ -301,13 +331,11 @@ func TestWait_advancesClock(t *testing.T) {
 		t.Errorf("WAIT 0.3 seconds moved the clock %d units, want 0.3 seconds' worth", moved)
 	}
 
-	proc := writeProcedure(t, t.TempDir(), "wait.com", "$ WAIT 00:01:00")
+	dir := t.TempDir()
+	done := filepath.Join(dir, "done.txt")
+	proc := writeProcedure(t, dir, "wait.com", "$ WAIT 00:01:00", `$ OPEN/WRITE DONE "`+done+`"`, "$ CLOSE DONE")
 
-	engine := c.Engine
-	go func() {
-		time.Sleep(50 * time.Millisecond)
-		engine.AttentionKey(cpu.AttentionCtrlY)
-	}()
+	defer typeCtrlYUntil(c.Engine, done)()
 
 	before = c.Engine.SystemTime()
 	if err := d.Dispatch("@" + proc); err != nil {
