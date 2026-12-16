@@ -60,7 +60,7 @@ func (cli *subprocessCLI) runBatch() {
 	// job showed).
 	cli.startSession(b.Device, b.Directory, b.LGICMD, controlKeys{noY: true})
 
-	dispatch := c.DispatchConsole
+	dispatch := cli.dispatchGuarded
 
 	status := uint32(ssNormal)
 
@@ -134,7 +134,7 @@ func (cli *subprocessCLI) runLoginFile() {
 	c.Verify = cli.env.Process.Owner != 0
 
 	sh.batchBase = 1
-	exit, err := c.runProcedure(procedureCommand{file: file}, c.DispatchConsole)
+	exit, err := c.runProcedure(procedureCommand{file: file}, cli.dispatchGuarded)
 	sh.batchBase = 0
 
 	status := exit.status

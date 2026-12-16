@@ -835,7 +835,9 @@ func (cli *subprocessCLI) runInterpreter() {
 		if c.Grammar == nil {
 			err = vmserrors.New(vmserrors.CLI_NEEDRTL, "DCL")
 		} else {
-			err = c.DispatchConsole(line)
+			// A panic in the command ends it alone, in a multiuser
+			// system (panicguard.go).
+			err = cli.dispatchGuarded(line)
 		}
 
 		// A command typed at the terminal goes into the recall buffer

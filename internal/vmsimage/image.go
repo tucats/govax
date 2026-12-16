@@ -413,7 +413,11 @@ func (img *Image) globalSymbols(data []byte) {
 
 	n := int(img.GSTRecordCount())
 	p := int(img.GSTVBN-1) * BlockSize
-	gst := make([][]byte, 0, n)
+
+	// The count is the header's, which a damaged image can make anything:
+	// the room set aside for it is no more than the file could hold, each
+	// record taking two bytes at least.
+	gst := make([][]byte, 0, min(n, len(data)/2))
 
 	for len(gst) < n {
 		if p+2 > len(data) {

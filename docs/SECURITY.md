@@ -70,8 +70,10 @@ Two other properties are worth knowing:
 - **Much of VMS is Go code, not VAX code.** System services, run-time
   library routines, and most DCL commands run as Go inside the govax
   process. Their privilege checks are in Go, and a program can't patch
-  them. But a failure in that Go code, a *panic*, is a failure of the
-  whole govax process: see section 7.
+  them. A failure in that Go code, a *panic*, is caught where it can
+  be: a system service's ends the service call, and in a multiuser
+  system a command's ends the command. What Go can't catch, such as the
+  host's memory running out, ends the whole govax process: see section 7.
 - **One process runs every user.** Every session, every user's program,
   and the operator's console share one host process and one emulated
   CPU. One user's runaway command or program is everyone's problem until
@@ -174,8 +176,8 @@ MACRO-32 included. They can:
   user typed a line (S1-4, fixed). Other ways remain to make the system
   slow for everyone: a long-running DCL command gives up the CPU only
   every `vax.command.slice`, and nothing limits a user's CPU time unless
-  their account has `/CPUTIME`. A panic in govax's Go code ends every
-  session (S1-7, open).
+  their account has `/CPUTIME`. A panic in one of govax's commands
+  ends that command, not the system (S1-7, fixed).
 - **Fill shared resources.** Disk space on a shared volume (use disk
   quotas), the login units (use `/MAXJOBS`), RAM disks (bounded in total
   by `vax.ramdisk.limit`), the page file (each process's page file
@@ -501,12 +503,11 @@ govax is stopped, and encrypt the backup.
 After Survey 1's fixes, these risks remain for a system open to the
 internet. Each is an open finding in Appendix B with a recommendation.
 
-- **A panic ends everyone's session.** A malformed object file, image,
-  library, or save set that made one of govax's Go readers panic would
-  end the whole govax process. The compilers, system services, and
-  run-time library catch their own panics; the utilities don't. Random
-  inputs found no such panic, but no one has fuzzed them seriously
-  (S1-7).
+- **Some failures can't be caught.** A panic in a command now ends
+  only that command, but Go can't recover from running out of memory.
+  A file whose sizes ask for more memory than the host has still ends
+  govax. Fuzzing found two such sizes, now bounded, and the fuzz targets
+  stay to find more (S1-7).
 - **The login slots can be held.** A few IPv4 addresses can keep others
   from logging in for a while (S1-8). A firewall's rate limits are the
   remedy.
@@ -528,7 +529,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 
 | Survey | Date | Scope | Findings | Fixed |
 | --- | --- | --- | --- | --- |
-| [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 11, and 2 mitigated |
+| [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 12, and 2 mitigated |
 
 ### A.2 How a survey is done
 
@@ -627,7 +628,7 @@ detects and repairs bad permissions on its own files.
 | S1-4 | High | A program's `read(0, ...)` stopped the whole system until its line came | Fixed |
 | S1-5 | Medium | `XFC$CONSOLE_PUT` and `_WRITE` from user mode wrote to the operator's terminal and the headless log | Fixed |
 | S1-6 | Medium | An SSH username's control characters reached the events, OPCOM, the log, and SHOW INTRUSION before login | Fixed |
-| S1-7 | Medium | A panic outside the services, shims, and compilers ends every session | Open |
+| S1-7 | Medium | A panic outside the services, shims, and compilers ended every session | Fixed |
 | S1-8 | Medium | Four addresses can hold every login slot | Mitigated |
 | S1-9 | Medium | Break-in evasion counts each address alone: many addresses evade it | Mitigated |
 | S1-10 | Low | Defaults favor a single user: `F$CONFIG` open, no idle limit, no `/MAXJOBS`, short passwords | Fixed |
@@ -705,11 +706,11 @@ cleared their screen. The web dialog was already safe: it takes printable
 characters only, at most 32. The web server's report of a refused Origin
 header printed the header unquoted.
 
-**S1-7. A panic ends every session (Medium, open).** System services,
+**S1-7. A panic ended every session (Medium, fixed).** System services,
 run-time library shims, callbacks, and the FORTRAN and PL/I compilers
 recover from a Go panic, which becomes an error for the one caller.
-DCL's commands and utilities don't: a panic there ends the govax process,
-and so every session. The utilities read files that users can write:
+DCL's commands and utilities didn't: a panic there ended the govax
+process, and so every session. The utilities read files that users can write:
 LINK's objects, LIBRARY's libraries, ANALYZE's images, objects, and RMS
 files, BACKUP's save sets, DIFFERENCES' inputs. Seven readers were given
 20,000 random inputs each, and none panicked. That is evidence of
@@ -717,7 +718,25 @@ careful code, not proof. *Recommendation:* recover from a panic at
 the command dispatcher of a multiuser system, ending that command with
 an error (and its process, if its state can't be trusted), reporting the
 panic to the operator, and leaving the rest running. Add Go fuzz targets
-for the binary readers.
+for the binary readers. *Fixed:* in a multiuser system, a panic in a
+command typed at DCL's prompt, in a login procedure, or in a batch job
+ends that command with `%GOVAX-F-CMDPANIC`, which names its verb, and
+sets `$STATUS`. The session goes on at its prompt. A procedure the
+command ran in is ended with it. The operator gets an OPCOM message
+naming the process, the user, the panic, and where in govax it
+happened. The process is kept: a command's state is the interpreter's,
+which unwinds as an interrupted command does. Fuzz targets now cover
+the object language, libraries, images, debug symbol tables, and save
+sets. In about five minutes they found three faults, all fixed:
+
+- an image whose global symbol table claimed 4 billion records made the
+  image reader ask for 100 GB;
+- a save set's file whose size claimed 2 TB made a restore ask for
+  that much;
+- `backup.ParseHeader` read past a short block.
+
+Go can't recover from running out of memory, so a fault of the first
+two kinds would have ended govax even with the panic caught.
 
 **S1-8. The login slots can be held (Medium, mitigated).** Each listener
 allows 10 pending logins, 3 per address, each for 60 seconds, and the
@@ -868,7 +887,7 @@ server:
 
 - HTTP/2 and HTTP/1 server crashes (GO-2026-6617, an HPACK encoder race;
   GO-2026-6859, a `MaxBytesReader` header race). A crash ends every
-  session, like S1-7.
+  session.
 - Memory and CPU exhaustion in the HTTP/2 server (GO-2026-6603, Trailer
   headers; GO-2026-6611, repeated window changes; GO-2026-6612, flow
   control), in MIME header parsing (GO-2026-6608), and in Range headers
@@ -939,9 +958,11 @@ same line). A Go release later than govax's line still needs a rebuild
 
 ### B.4 Actions taken
 
-Each fix is in effect only in a multiuser system: the single-user
+Most fixes are in effect only in a multiuser system: the single-user
 console, where the console's user is the host user, is unchanged. The
-probes became regression tests, and each fails without its fix.
+exceptions apply everywhere: the toolchain (S1-16), a new container's
+mode (S1-11), and the bounds on the readers' sizes (S1-7). The probes
+became regression tests, and each fails without its fix.
 
 | Finding | The change | Tests |
 | --- | --- | --- |
@@ -949,13 +970,14 @@ probes became regression tests, and each fails without its fix.
 | S1-3 | In such a system, `CHMK` and `CHME` answer `SS$_ILLSER` in R0 and go on, as VMS answers a change-mode code with no service (*Internals and Data Structures*, 9.4.3), whatever the mode: the microkernel's dispatcher is out of reach. `cpu/handlefault.go`. | multitest's `TestSecurity1CHMK` (CHMK 0, 1, 3, 4, 7, and CHME) |
 | S1-4 | `EXE$READ` fid 0 reads through `readSharedConsoleLine`, waiting in LEF like DECC$GETS. `corevms/file.go`. | multitest's `TestSecurity1ReadTerminal` (the operator's session goes on while the read waits) |
 | S1-6 | `breakin.SafeUsername`: the Checker keeps, counts, and reports a username with each byte that isn't printable ASCII as `?`, and one over 32 bytes cut and marked `...`. Neither can name an account, so the try fails as an unknown username's. The web server quotes a refused Origin. `breakin/checker.go`, `webline/problem.go`. | breakin's `TestSafeUsername`, `TestCheckSafeUsername`; sshline's `TestUsernameControlCharacters` |
-| S1-16 | `go.mod`'s `toolchain go1.26.12`: govax is built with the Go release that fixes every vulnerability govulncheck found. | `go test ./...` under go1.26.12; `govulncheck ./...` clean |
-| S1-13 | `--allow-root` (`cmd/govax/asroot.go`): a multiuser system, by `--multiuser`, `--webserver`, or a profile's keys, refuses to start with an effective user id of 0 without it. The option has no configuration key, so it is never left on by accident. | cmd/govax's `TestCheckRunAsRoot` |
-| S1-10 | A multiuser system makes F$CONFIG need `SYSPRV` when `vax.sysprv.fconfig` isn't given (`corevms`'s `FConfigKeySet` and `FConfigRequired`, set by the machine), and one that listens warns at its start of no idle limit and of an open host (`cmd/govax/warnings.go`). | multitest's `TestSecurity1FConfig`; cmd/govax's `TestStartWarnings` |
-| S1-11 | A new container is made 0600 and a default volume's directory 0700 (`rms/initialize.go`, `dclcmd/defvolume.go`). A multiuser system's start checks the modes of `~/.govax`, the root, the authorization and queue files, and the mounted containers (`rms.MountTable.ContainerPaths`), repairs govax's own, and reports the rest, which `--repair-permissions` repairs (`cmd/govax/hostmodes.go`). | rms's `TestInitializeContainerMode`, `TestContainerPaths`; cmd/govax's `TestCheckHostModes`, `TestWithin` |
+| S1-7 | `dclshell`'s `dispatchGuarded` (`panicguard.go`): in a multiuser system, each command at level 0, in a login procedure, or in a batch job is run under a recover that ends it with `GOVAX_CMDPANIC` (`%GOVAX-F-CMDPANIC`), sets `$STATUS`, and posts the operator a report (the process, the user, the panic's text made printable, and four of govax's frames). A process being deleted still unwinds. Fuzz targets for the readers (`FuzzDecodeModule`, `FuzzDecodeSubrecord`, `FuzzDecodeCommand`, lbr's `FuzzOpen`, `FuzzReadImage`, backup's `FuzzRead` and `FuzzRecords`, dbgsym's `FuzzRead` and `FuzzReadDST`), and what they found: the global symbol table's room bounded by the file (`vmsimage/image.go`), a save set's file read for at most 1 GiB (`backup`'s `maxFileBlocks`), and `ParseHeader` safe on a short block. | multitest's `TestSecurity1CommandPanic`, `TestSecurity1CommandPanicBatch`; vmsimage's `TestForgedGSTCount`; backup's `TestForgedFileSize`; the fuzz targets' seeds |
 | S1-8 | `breakin.SourceAddress`: an IPv6 address counted as its /64 network by both listeners' pending limits (`sshline`'s and `webline`'s `admit`). The limits are `vax.multiuser.pending`, `.pending.address`, and `vax.multiuser.grace` (`cmd/govax/loginlimits.go`). | breakin's `TestSourceAddress`; sshline's and webline's `TestPendingIPv6Network`; cmd/govax's `TestLoginLimits` |
 | S1-9 | The break-in database counts IPv6 by /64 (`Checker.Check`), and with `vax.multiuser.account.failures` an account from every address (`breakin.Rules.AccountLimit`, SHOW INTRUSION's USERNAME class). SET PASSWORD and the forced change refuse `PWDWEAK` and `PWDINDIC` passwords, last, unless `DISPWDDIC` (`uaf/dictionary.go`). | breakin's `TestIPv6Network`, `TestAccountLimit`, `TestAccountLimitEvents`; uaf's `TestInDictionary`, `TestTooEasy`, `TestCheckPasswordDictionary`; multitest's `TestSecurity1PasswordDictionary` and `TestIntrusionCommands` |
+| S1-10 | A multiuser system makes F$CONFIG need `SYSPRV` when `vax.sysprv.fconfig` isn't given (`corevms`'s `FConfigKeySet` and `FConfigRequired`, set by the machine), and one that listens warns at its start of no idle limit and of an open host (`cmd/govax/warnings.go`). | multitest's `TestSecurity1FConfig`; cmd/govax's `TestStartWarnings` |
+| S1-11 | A new container is made 0600 and a default volume's directory 0700 (`rms/initialize.go`, `dclcmd/defvolume.go`). A multiuser system's start checks the modes of `~/.govax`, the root, the authorization and queue files, and the mounted containers (`rms.MountTable.ContainerPaths`), repairs govax's own, and reports the rest, which `--repair-permissions` repairs (`cmd/govax/hostmodes.go`). | rms's `TestInitializeContainerMode`, `TestContainerPaths`; cmd/govax's `TestCheckHostModes`, `TestWithin` |
 | S1-12 | `Machine.CloseStringPool`, called by `console.BecomeJobController` (and again after a VMINIT): the pool's pages cleared and made KW, the evaluator's `NoStrings`, SHOW STRING_POOL and CANCEL STRINGS refused (`CLI_POOLCLOSED`). `XFC$VMR` and `XFC$VMW` join the selectors kernel-only in such a system (`cpu/xfc.go`). | multitest's `TestSecurity1StringPool` |
+| S1-13 | `--allow-root` (`cmd/govax/asroot.go`): a multiuser system, by `--multiuser`, `--webserver`, or a profile's keys, refuses to start with an effective user id of 0 without it. The option has no configuration key, so it is never left on by accident. | cmd/govax's `TestCheckRunAsRoot` |
+| S1-16 | `go.mod`'s `toolchain go1.26.12`: govax is built with the Go release that fixes every vulnerability govulncheck found. | `go test ./...` under go1.26.12; `govulncheck ./...` clean |
 
 Found while testing the fixes, and fixed: multitest's
 `TestBrowserScriptCorpus` (its `typefile` case, and so `TestSystemMode`)

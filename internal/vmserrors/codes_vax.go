@@ -240,6 +240,10 @@ const (
 	// An operator's command at a console anyone may log in at, given
 	// without SYSPRV (docs/planning/PHASE-185 - console logins.md, D.11).
 	vaxOperPriv
+
+	// A command ended by a panic in a multiuser system (docs/SECURITY.md,
+	// finding S1-7).
+	vaxCmdPanic
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -503,6 +507,12 @@ const (
 	// console.
 	GOVAX_OPERPRIV = GOVAXFacility<<FacilityPosition | vaxOperPriv<<MessagePosition | StatusError
 
+	// GOVAX_CMDPANIC is a command that a multiuser system ended when
+	// govax's own code failed in it (a Go panic), rather than end every
+	// user's session; the operator is told the failure (docs/SECURITY.md,
+	// finding S1-7).
+	GOVAX_CMDPANIC = GOVAXFacility<<FacilityPosition | vaxCmdPanic<<MessagePosition | StatusSevere
+
 	// GOVAX_NOTREMOTE is a command that runs a host program at the host's
 	// terminal, typed at a terminal that isn't the console.
 	GOVAX_NOTREMOTE = GOVAXFacility<<FacilityPosition | vaxNotRemote<<MessagePosition | StatusError
@@ -732,6 +742,7 @@ func init() {
 	DefineMessage(GOVAX_DISUSER, GOVAXFacility, "DISUSER", "SYSTEM is disabled and may log in only at the console")
 	DefineMessage(GOVAX_NOTOPER, GOVAXFacility, "NOTOPER", "!S is an operator command - use the console")
 	DefineMessage(GOVAX_OPERPRIV, GOVAXFacility, "OPERPRIV", "!S is an operator command and needs SYSPRV")
+	DefineMessage(GOVAX_CMDPANIC, GOVAXFacility, "CMDPANIC", "internal error in the command !S, which was ended - tell the system manager")
 	DefineMessage(GOVAX_NOTREMOTE, GOVAXFacility, "NOTREMOTE", "!S is not available on a remote terminal")
 	DefineMessage(GOVAX_SHUTPRIV, GOVAXFacility, "SHUTPRIV", "a shutdown needs SYSPRV: SET PROCESS/PRIVILEGES=SYSPRV first")
 	DefineMessage(GOVAX_RAMLABEL, GOVAXFacility, "RAMLABEL", "!S is not a volume label: give 1 to 12 letters, digits, $, _, or -")

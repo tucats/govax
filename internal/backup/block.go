@@ -96,8 +96,14 @@ type CurrentFile struct {
 }
 
 // ParseHeader decodes the header at block's start. It checks nothing;
-// see Valid.
+// see Valid. A block too short to hold a header reads as if the rest
+// were zeros, which Valid refuses.
 func ParseHeader(block []byte) BlockHeader {
+	if len(block) < HeaderSize {
+		block = append(make([]byte, 0, HeaderSize), block...)
+		block = block[:HeaderSize]
+	}
+
 	le := binary.LittleEndian
 	h := BlockHeader{
 		Size:        le.Uint16(block[bhdSize:]),

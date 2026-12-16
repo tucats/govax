@@ -2465,6 +2465,13 @@ Before you let other people log in, consider the following:
   multiuser system those `XFC` functions are refused outside kernel
   mode (`XFC$CONSOLE_CMD` in every mode), and `CHMK` and `CHME` return
   `SS$_ILLSER` (`HELP XFC`).
+- **A failing command ends alone.** If one of govax's own commands
+  fails inside govax (a bug that a damaged file might reach), the
+  command ends with `%GOVAX-F-CMDPANIC, internal error in the command
+  LINK, which was ended - tell the system manager`, and the user's
+  session goes on. The operator gets an OPCOM message saying which
+  process and user it was, and where in govax the command failed.
+  Please report it with the file that caused it.
 
 For the reasons behind these points, the risks that remain, and how to
 deploy a system that people outside can reach, see

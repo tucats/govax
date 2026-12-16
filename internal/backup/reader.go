@@ -56,6 +56,13 @@ type File struct {
 	runs []run
 }
 
+// maxFileBlocks is the most blocks of a file's data a save set is read
+// for: 1 GiB. A file's size is its header's, which a damaged or forged
+// save set can make anything up to 2 TB, and a restore holds the data in
+// memory (Data), so a data record past it is dropped, as a damaged one
+// is, and Data and Missing count no further.
+const maxFileBlocks = 1 << 21
+
 // run is one data record: the virtual blocks from vbn on.
 type run struct {
 	vbn  uint32
@@ -82,7 +89,7 @@ func (f *File) Data() []byte {
 		return nil
 	}
 
-	blocks := f.Used()
+	blocks := f.usedBlocks()
 	for _, r := range f.runs {
 		blocks = max(blocks, r.vbn-1+uint32(len(r.data)/VBNSize))
 	}
@@ -95,6 +102,11 @@ func (f *File) Data() []byte {
 	return data
 }
 
+// usedBlocks is Used, no more than maxFileBlocks.
+func (f *File) usedBlocks() uint32 {
+	return min(f.Used(), maxFileBlocks)
+}
+
 // Missing lists the used blocks the save set has no data for, in order:
 // a truncated save set, or a lost block (BACKUP's VBNMISSING, "file has
 // missing blocks 11 through 74"). A header-only file misses none.
@@ -103,7 +115,7 @@ func (f *File) Missing() []Range {
 		return nil
 	}
 
-	used := f.Used()
+	used := f.usedBlocks()
 	have := make([]bool, used+1)
 
 	for _, r := range f.runs {
@@ -352,7 +364,7 @@ func (s *SaveSet) decode(blocks [][]byte, lost map[int]bool) error {
 				s.Files = append(s.Files, current)
 
 			case RecordVBN:
-				if current != nil && r.Address > 0 {
+				if current != nil && r.Address > 0 && uint64(r.Address)-1+uint64(len(r.Body)/VBNSize) <= maxFileBlocks {
 					current.runs = append(current.runs, run{vbn: r.Address, data: r.Body})
 				}
 			}
