@@ -1,6 +1,7 @@
 package multitest_test
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/multitest"
+	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/testproc"
 )
 
@@ -146,6 +148,60 @@ func TestSecurity1XFCConsole(t *testing.T) {
 
 		if leak != "Process privileges" && strings.Contains(got, leak) {
 			t.Errorf("%q reached ALICE:\n%s", leak, got)
+		}
+	}
+}
+
+// TestSecurity1CHMK: in a multiuser system, CHMK and CHME answer
+// SS$_ILLSER, as VMS answers a change mode code with no service behind
+// it (finding S1-3): the microkernel's dispatcher, which ran halt, quit,
+// and EXE$READ and EXE$WRITE in kernel mode on the caller's own argument
+// list, is out of reach. CHMK #4 would have read the executive stack, a
+// page user mode can't read; CHMK #1 and #7 halted the system.
+func TestSecurity1CHMK(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Homes: true, Accounts: []corevms.UserAccount{alice}})
+
+	esp := s.C.CPU.PR(registers.ESP) - 16
+
+	chm := func(name, instruction string, args string) {
+		var data []string
+		body := []string{}
+
+		if args != "" {
+			data = []string{"ARGS:\t.LONG\t" + args}
+			body = append(body, "\tMOVL\tAP,R4", "\tMOVAL\tARGS,AP")
+		}
+
+		body = append(body, "\t"+instruction)
+
+		if args != "" {
+			body = append(body, "\tMOVL\tR4,AP")
+		}
+
+		security1Program(s, name, data, body...)
+	}
+
+	chm("CHMK0", "CHMK\t#0", "")
+	chm("CHMK1", "CHMK\t#1", "")
+	chm("CHMK4", "CHMK\t#4", fmt.Sprintf("3,1,^X%08X,16", esp))
+	chm("CHMK3", "CHMK\t#3", fmt.Sprintf("3,0,^X%08X,16", esp))
+	chm("CHME", "CHME\t#0", "")
+	chm("CHMK7", "CHMK\t#7", "")
+
+	programs := []string{"CHMK0", "CHMK1", "CHMK4", "CHMK3", "CHME", "CHMK7"}
+
+	got, _ := security1Run(t, s, programs)
+
+	for _, p := range programs {
+		status := security1Output(got, "SHOW SYMBOL $STATUS")
+		_, after, _ := strings.Cut(got, "$ RUN "+p+"\n")
+
+		if run, _, _ := strings.Cut(after, "\n$ SHOW SYMBOL"); !strings.Contains(run, "ILLSER") {
+			t.Errorf("RUN %s: not SS$_ILLSER:\n%s\n%s", p, run, status)
 		}
 	}
 }

@@ -81,6 +81,36 @@ type ChangeModeDispatcher interface {
 	ChangeModeHandler(mode registers.AccessMode) uint32
 }
 
+// ssIllSer is SS$_ILLSER, "illegal system service": VMS's answer, in R0,
+// to a CHMK or CHME code that no service is behind.
+const ssIllSer = 0x104
+
+// changeModeIllser answers a CHMK or CHME in a system whose console is
+// closed (ConsoleGuard: a multiuser one) as VMS answers a change mode
+// code it has no service for: SS$_ILLSER in R0, and the program goes on
+// at the instruction after the CHMx (the Internals book, 9.4.3). VMS's
+// services in govax never use CHMK or CHME (they are XFC$P1VECTOR), so
+// the only thing behind those vectors is the microkernel's own
+// dispatcher, the single-user console's: its routines (halt, quit the
+// emulator, the console's I/O, and EXE$READ and EXE$WRITE run in kernel
+// mode on the caller's own argument list) are no user's
+// (docs/SECURITY.md, audit 1, finding S1-3). It reports whether it
+// answered f.
+func (e *Engine) changeModeIllser(f *Fault) bool {
+	if f.Code != ExcChangeModeK && f.Code != ExcChangeModeE {
+		return false
+	}
+
+	g, ok := e.services.(ConsoleGuard)
+	if !ok || !g.ConsoleClosed() {
+		return false
+	}
+
+	e.cpu.SetGPR(registers.R0, ssIllSer)
+
+	return true
+}
+
 // ErrUnhandledVector is returned by Engine.HandleFault when the SCB vector
 // is zero. Unlike ErrNoExceptionHandler, the C source (and this port) still
 // builds and pushes the full exception stack frame and sets PC to the
@@ -101,6 +131,10 @@ var ErrUnhandledVector = vmserrors.New(vmserrors.GOVAX_UNHANDLED)
 // the DBG_EXCEPTIONS trace printf, format_exception's console fallback) —
 // see docs/planning/PHASE-03.md's design notes.
 func (e *Engine) HandleFault(f *Fault) error {
+	if e.changeModeIllser(f) {
+		return nil
+	}
+
 	scbb := e.cpu.PR(registers.SCBB)
 
 	savedMAPEN := e.cpu.PR(registers.MAPEN)
