@@ -236,7 +236,7 @@ questions, and a progress log extended as that phase is worked.
 | 184 | [PHASE-184 - web terminal milestone](PHASE-184%20-%20web%20terminal%20milestone.md) | The web terminal's milestone and close-out: terminal scripts through a real browser (the EDT probes, edt172's milestone, the script corpus, fit184), the multiuser mix (`TestMix184`), the security review, USERS-GUIDE.md's chapter and VAX-VMS-INTERNALS.md's 7.20, the author's check in Safari and Chrome; fit and finish for remote logins (login failures counted and reported, SHOW INTRUSION and DELETE/INTRUSION_RECORD, SYSMAN's SHUTDOWN NODE, held to `testdata/fit184`); the console's LOGOUT shutting down only with `vax.console.logout.shutdown` — planned 2026-12-14; subtasks 1 (the survey) to 6 (scripts through the browser) 2026-12-14, 7 (the milestone) to 13 (the close-out) 2026-12-15 — done 2026-12-15 |
 | 185 | [PHASE-185 - console logins](PHASE-185%20-%20console%20logins.md) | Logins at the console: a multiuser govax's OPA0: logged out and in again while the system runs, VMS's login dialog there between sessions, no login at boot without `--user`, break-in evasion never refusing a login at OPA0: and SYSTEM let in there though disabled, a console with no terminal (`nohup`) without `--headless`; `vax.console.logout.shutdown` true keeping Phase 184's console; `--verbose`, the web listener's refusals told to the operator — planned and done 2026-12-15 |
 | 186 | [PHASE-186 - host lockdown](PHASE-186%20-%20host%20lockdown.md) | Host lockdown: `vax.multiuser.host`, false by default, refusing every host access to a remote login and what it starts (subprocesses, detached processes, batch jobs, by an inherited origin mark), whatever its privileges; RMS's host context put behind the gate — planned and done 2026-12-15 |
-| 187 | [PHASE-187 - starting a multiuser system](PHASE-187%20-%20starting%20a%20multiuser%20system.md) | Starting a multiuser system: `--multiuser` a switch, `--ssh` and `--web [address:]port` its listeners (0 for none, over a key), `vax.multiuser.default`, `vax.multiuser.ssh`, and `vax.multiuser.web` a profile's, so a profile alone runs a headless server; `vax.multiuser.port`, `vax.multiuser.address`, `vax.web.port`, `vax.web.address`, and `--webserver` retired, each told with what replaced it — planned and done 2026-12-16, pending the author's hands-on check |
+| 187 | [PHASE-187 - starting a multiuser system](PHASE-187%20-%20starting%20a%20multiuser%20system.md) | Starting a multiuser system: `--multiuser` a switch, `--ssh` and `--web [address:]port` its listeners (0 for none, over a key), `vax.multiuser.default`, `vax.multiuser.ssh`, and `vax.multiuser.web` a profile's, so a profile alone runs a headless server; `vax.multiuser.port`, `vax.multiuser.address`, `vax.web.port`, `vax.web.address`, and `--webserver` retired, each told with what replaced it — planned and done 2026-12-16, with the author's hands-on check |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3135,7 +3135,7 @@ retired: a profile that has one is told at each start
 `%GOVAX-I-KEYSET`), and `--multiuser PORT` and `--webserver` are refused
 with what replaced them (`cmd/govax/retired.go`). USERS-GUIDE.md's
 multiuser sections, `HELP GOVAX MULTIUSER`, and `HELP CONFIGURATION
-KEYS` describe it.
+KEYS` describe it. The author's hands-on check passed the same day.
 
 ## Candidate phases
 

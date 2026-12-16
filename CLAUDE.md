@@ -135,7 +135,7 @@ Phase 187 (starting a multiuser system: `--multiuser` a switch, `--ssh`
 and `--web [address:]port` its listeners, `vax.multiuser.default`,
 `vax.multiuser.ssh`, and `vax.multiuser.web` a profile's, the old port
 and address keys and `--webserver` retired and told of, `retired.go`)
-was planned and done 2026-12-16; its doc is
+was planned and done 2026-12-16, with the author's hands-on check; its doc is
 `docs/planning/PHASE-187 - starting a multiuser system.md`. PLAN.md's
 candidate phases (VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.

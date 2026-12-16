@@ -180,7 +180,7 @@ command, another option) is left to the parser.
    table, the checklist), SECURITY.md, VAX-VMS-INTERNALS.md, README.md,
    RELEASE.md, CLAUDE.md, PLAN.md; Phases 145's and 179's decisions
    marked superseded. (done 2026-12-16)
-6. The author's hands-on check (below).
+6. The author's hands-on check (below). (done 2026-12-16)
 
 ## Checklist for the author's hands-on check
 
@@ -216,9 +216,11 @@ command, another option) is left to the parser.
   0 --headless` was refused for want of a listener, and
   `--multiuser=false` ran single-user. The scratch profile and its root
   were removed.
+- 2026-12-16: the author's hands-on check, by the checklist below: it
+  went well, with nothing to fix. The phase is done.
 
 ## Where things stand
 
-Done but for the author's hands-on check (subtask 6). No follow-ups
+Done 2026-12-16, with the author's hands-on check. No follow-ups
 known. The retired keys' notice could be dropped in a later release,
 once no profile is likely to hold them.
