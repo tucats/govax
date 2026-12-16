@@ -43,7 +43,7 @@ something different:
 | --- | --- | --- |
 | **The host user** | The host account that runs the `govax` program | Everything. govax runs with this account's rights on the host: every file it can read, every program it can start. Anyone who can act as this account (or as the host's administrator) controls govax and everything in it. |
 | **The operator** | The console, `OPA0:`, the terminal where govax was started | The VAX system. The console is a local terminal: its sessions may use host files and host programs (with `SYSPRV`), and SYSTEM may always log in there. |
-| **Remote users** | SSH (`--multiuser`) or a browser (`--webserver`), each with a VMS account and password | What their VMS account allows, *inside* the VAX. With `vax.multiuser.host` false (the default) nothing on the host, whatever their privileges. |
+| **Remote users** | SSH (`--ssh`) or a browser (`--web`) in a multiuser system, each with a VMS account and password | What their VMS account allows, *inside* the VAX. With `vax.multiuser.host` false (the default) nothing on the host, whatever their privileges. |
 | **Anyone on the network** | The listeners' ports, before logging in | Nothing but a login dialog, which they reach only if you give the listeners an address other than the loopback. |
 
 The line that matters most is the one between the VAX and the host.
@@ -233,8 +233,8 @@ value to use for a system that people outside your own account reach.
 
 | Key | Default | Safe | The risk |
 | --- | --- | --- | --- |
-| `vax.multiuser.address` (or `--multiuser ADDR:PORT`) | `127.0.0.1` | The loopback, or one address behind a firewall | Any other address exposes the SSH login to whoever can reach it. `0.0.0.0` means every interface. |
-| `vax.web.address` (or `--webserver ADDR:PORT`) | `127.0.0.1` | The loopback behind a reverse proxy, or one address behind a firewall | The same, for browsers. |
+| The address of `vax.multiuser.ssh` (or `--ssh ADDR:PORT`) | `127.0.0.1` | The loopback, or one address behind a firewall | Any other address exposes the SSH login to whoever can reach it. `0.0.0.0` means every interface. |
+| The address of `vax.multiuser.web` (or `--web ADDR:PORT`) | `127.0.0.1` | The loopback behind a reverse proxy, or one address behind a firewall | The same, for browsers. |
 | `vax.web.insecure` | false | false, unless a proxy on the same host speaks HTTPS for govax | True lets passwords cross the network in the clear. govax warns at start. |
 | `vax.web.certificate`, `vax.web.key` | none: govax makes a self-signed certificate | A certificate your users' browsers trust | With a self-signed certificate, users must check the fingerprint govax shows at start. If they click past the warning, an attacker in the middle can capture passwords. |
 | `vax.web.proxy` | none | Your proxy's address, if there is one | Without it behind a proxy, every browser seems to come from the proxy. One guesser's evasion then refuses every user's login. Name only proxies you control: a named proxy's `X-Forwarded-For` is believed. |
@@ -862,8 +862,8 @@ or warns an operator who starts a multiuser system as root or as the
 host's administrator. The host account is everything a host lock or a
 `SYSPRV` user's reach is measured against. *Recommendation:* refuse
 to start a multiuser system as root (with an option to insist), and say
-so in the user's guide. *Fixed:* `--multiuser` and `--webserver` refuse
-an effective user id of 0 unless `--allow-root`, a command-line option
+so in the user's guide. *Fixed:* `--multiuser` and `--webserver` (since
+December 2026, `--multiuser` alone) refuse an effective user id of 0 unless `--allow-root`, a command-line option
 with no configuration key, insists.
 
 **S1-14. Nothing is encrypted at rest (Info, accepted).** See section 5.
@@ -978,7 +978,7 @@ became regression tests, and each fails without its fix.
 | S1-10 | A multiuser system makes F$CONFIG need `SYSPRV` when `vax.sysprv.fconfig` isn't given (`corevms`'s `FConfigKeySet` and `FConfigRequired`, set by the machine), and one that listens warns at its start of no idle limit and of an open host (`cmd/govax/warnings.go`). | multitest's `TestSecurity1FConfig`; cmd/govax's `TestStartWarnings` |
 | S1-11 | A new container is made 0600 and a default volume's directory 0700 (`rms/initialize.go`, `dclcmd/defvolume.go`). A multiuser system's start checks the modes of `~/.govax`, the root, the authorization and queue files, and the mounted containers (`rms.MountTable.ContainerPaths`), repairs govax's own, and reports the rest, which `--repair-permissions` repairs (`cmd/govax/hostmodes.go`). | rms's `TestInitializeContainerMode`, `TestContainerPaths`; cmd/govax's `TestCheckHostModes`, `TestWithin` |
 | S1-12 | `Machine.CloseStringPool`, called by `console.BecomeJobController` (and again after a VMINIT): the pool's pages cleared and made KW, the evaluator's `NoStrings`, SHOW STRING_POOL and CANCEL STRINGS refused (`CLI_POOLCLOSED`). `XFC$VMR` and `XFC$VMW` join the selectors kernel-only in such a system (`cpu/xfc.go`). | multitest's `TestSecurity1StringPool` |
-| S1-13 | `--allow-root` (`cmd/govax/asroot.go`): a multiuser system, by `--multiuser`, `--webserver`, or a profile's keys, refuses to start with an effective user id of 0 without it. The option has no configuration key, so it is never left on by accident. | cmd/govax's `TestCheckRunAsRoot` |
+| S1-13 | `--allow-root` (`cmd/govax/asroot.go`): a multiuser system, by `--multiuser` or a profile's `vax.multiuser.default`, refuses to start with an effective user id of 0 without it. The option has no configuration key, so it is never left on by accident. | cmd/govax's `TestCheckRunAsRoot` |
 | S1-16 | `go.mod`'s `toolchain go1.26.12`: govax is built with the Go release that fixes every vulnerability govulncheck found. | `go test ./...` under go1.26.12; `govulncheck ./...` clean |
 
 Found while testing the fixes, and fixed: multitest's

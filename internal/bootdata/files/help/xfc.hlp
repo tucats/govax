@@ -44,10 +44,11 @@
    SHOW SHIM command of the debugger lists the run-time library
    routines.
 
-   In a multiuser system (--multiuser or --webserver), the console is
+   In a multiuser system (--multiuser), the console is
    the operator's.  There, XFC$CONSOLE_CMD causes a privileged
    instruction fault (SS$_OPCDEC) in every access mode, and
    XFC$CONSOLE_WRITE, XFC$CONSOLE_READ, XFC$CONSOLE_PUT, XFC$HALT, and
    XFC$HALT_SILENT cause one in every mode but kernel mode, as HALT
-   does, and so do XFC$VMR and XFC$VMW.  A CHMK or CHME instruction returns SS$_ILLSER in R0, as VMS
-   does for a change mode code with no service behind it.
+   does, and so do XFC$VMR and XFC$VMW.  A CHMK or CHME instruction
+   returns SS$_ILLSER in R0, as VMS does for a change mode code with
+   no service behind it.

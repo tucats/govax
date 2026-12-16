@@ -21,21 +21,21 @@ import (
 
 // A multiuser system (docs/planning/PHASE-145 - the system loop.md).
 //
-// govax --multiuser [address:]port boots as govax always does, then
-// runs as a system rather than a console: process 1 becomes the job
-// controller, JOB_CONTROL; the operator's session is an interactive
-// process on OPA0:, the host terminal (consoleplan.go says who is
-// logged in there at boot); and the main goroutine runs the system loop
-// (RunSystem), which steps
-// the machine while any process is computable and otherwise waits. The
-// port is where users connect, by SSH (listener.go); 0 is a system with
-// the console alone.
+// govax --multiuser boots as govax always does, then runs as a system
+// rather than a console: process 1 becomes the job controller,
+// JOB_CONTROL; the operator's session is an interactive process on
+// OPA0:, the host terminal (consoleplan.go says who is logged in there
+// at boot); and the main goroutine runs the system loop (RunSystem),
+// which steps the machine while any process is computable and otherwise
+// waits. Users log in where --ssh and --web say (listener.go,
+// weblistener.go), or the profile's vax.multiuser.ssh and
+// vax.multiuser.web; with neither, the system has the console alone
+// (docs/planning/PHASE-187 - starting a multiuser system.md).
 
-// The configuration keys of a multiuser system (Decision 5). The address
-// and the host key are the listener's (listener.go).
+// The configuration keys of a multiuser system (Decision 5). The host
+// key is the SSH listener's (listener.go).
 const (
 	maxUsersKey = "vax.multiuser.maxusers"
-	addressKey  = "vax.multiuser.address"
 	hostKeyKey  = "vax.multiuser.hostkey"
 	idleKey     = "vax.multiuser.idle"
 
@@ -47,10 +47,16 @@ const (
 	graceKey           = "vax.multiuser.grace"
 	accountFailuresKey = "vax.multiuser.account.failures"
 
-	// The keys that make a profile start a multiuser system with no
-	// options: a profile for a server ("govax --profile server").
-	// multiuserFromConfig reads them.
-	portKey     = "vax.multiuser.port"
+	// The keys that start a multiuser system and say where its users log
+	// in (Phase 187): vax.multiuser.default true makes the profile's
+	// system a multiuser one with no --multiuser, vax.multiuser.ssh and
+	// vax.multiuser.web are the listeners' [address:]port when --ssh and
+	// --web don't give one, and vax.multiuser.headless gives the console
+	// no session. With all four, "govax --profile server" is a headless
+	// server with no options. multiuserFromConfig reads them.
+	defaultKey  = "vax.multiuser.default"
+	sshKey      = "vax.multiuser.ssh"
+	webKey      = "vax.multiuser.web"
 	headlessKey = "vax.multiuser.headless"
 )
 
@@ -68,12 +74,30 @@ const maxMaxUsers = 176
 // multiuserConsoleDevice is a multiuser system's console terminal.
 const multiuserConsoleDevice = "OPA0"
 
-// multiuserOptions is --multiuser's value, when it was given, and
-// --headless, as the command line and the profile's keys set them.
+// multiuserOptions is what the command line and the profile's keys say of
+// a multiuser system: whether govax is one, where its users log in, and
+// whether its console has a session.
 type multiuserOptions struct {
-	set  bool
-	host string // the address to listen on, "" for vax.multiuser.address's
-	port int    // 0 for the console alone
+	set   bool // a multiuser system
+	given bool // --multiuser was on the command line, true or false
+
+	// fromConfig is true when vax.multiuser.default, not --multiuser,
+	// made the system a multiuser one, so that a refusal can name the
+	// key.
+	fromConfig bool
+
+	// The SSH listener (listener.go): --ssh's address and port, or
+	// vax.multiuser.ssh's. port is 0 for none, host "" for the
+	// loopback. sshGiven is true when --ssh was on the command line,
+	// 0 included, which the key then doesn't replace.
+	sshGiven bool
+	host     string
+	port     int
+
+	// The web listener (weblistener.go), as the SSH listener's are.
+	webGiven bool
+	webHost  string
+	webPort  int
 
 	headless      bool // no console session (headless.go)
 	headlessGiven bool // --headless was on the command line, true or false
@@ -83,23 +107,15 @@ type multiuserOptions struct {
 	// (consoleplan.go).
 	headlessInferred bool
 
-	// fromConfig is true when vax.multiuser.port, not --multiuser, made
-	// the system a multiuser one, so that a refusal can name the key.
-	fromConfig bool
-
-	// The web listener (weblistener.go): --webserver's address and port,
-	// or vax.web.port's (webFromConfig). webOnly is true when the web
-	// listener alone made the system a multiuser one, with no SSH
-	// listener (port 0).
-	webSet        bool
-	webHost       string
-	webPort       int
-	webFromConfig bool
-	webOnly       bool
-
 	// verbose is --verbose: the web listener's refusals and events told
 	// to the operator (webreport.go).
 	verbose bool
+}
+
+// listening reports whether m's system has a listener, SSH's or the
+// web's: users other than the console's can log in.
+func (m multiuserOptions) listening() bool {
+	return m.port != 0 || m.webPort != 0
 }
 
 // multiuser is the run's multiuserOptions.
@@ -108,7 +124,7 @@ var multiuser multiuserOptions
 // headlessOption is --headless's entry in the grammar.
 var headlessOption = cli.Option{
 	LongName:    "headless",
-	Description: "With --multiuser or --webserver, give the console no terminal even when govax is started at one (a system started with nohup has none anyway)",
+	Description: "With --multiuser, give the console no terminal even when govax is started at one (a system started with nohup has none anyway)",
 	OptionType:  cli.BooleanType,
 	Action: func(c *cli.Context) error {
 		multiuser.headless = c.Boolean("headless")
@@ -124,7 +140,7 @@ var headlessOption = cli.Option{
 // has no short form: -v is the options library's --version.
 var verboseOption = cli.Option{
 	LongName:    "verbose",
-	Description: "With --webserver, tell the operator of every request the web listener refuses and of its connections, logins, and their ends",
+	Description: "With --web, tell the operator of every request the web listener refuses and of its connections, logins, and their ends",
 	OptionType:  cli.BooleanType,
 	Action: func(c *cli.Context) error {
 		multiuser.verbose = c.Boolean("verbose")
@@ -133,28 +149,46 @@ var verboseOption = cli.Option{
 	},
 }
 
-// multiuserOption is --multiuser's entry in the grammar.
+// multiuserOption is --multiuser's entry in the grammar: a switch, with
+// no value (Phase 187). --multiuser=false runs single-user govax in a
+// profile whose vax.multiuser.default is true.
 var multiuserOption = cli.Option{
-	LongName:             "multiuser",
-	Description:          "Run a multiuser system, the console the operator's session; users connect at [address:]port, 0 for none",
-	ParameterDescription: "[address:]port",
-	OptionType:           cli.StringType,
+	LongName:    "multiuser",
+	Description: "Run a multiuser system, the console the operator's session; --ssh and --web say where users log in",
+	OptionType:  cli.BooleanType,
 	Action: func(c *cli.Context) error {
-		text, _ := c.String("multiuser")
-
-		host, port, err := parseListenAddress(text)
-		if err != nil {
-			return noteOptionError(fmt.Errorf("--multiuser %s: %w", text, err))
-		}
-
-		multiuser.set, multiuser.host, multiuser.port = true, host, port
+		multiuser.set = c.Boolean("multiuser")
+		multiuser.given = true
 
 		return nil
 	},
 }
 
-// parseListenAddress parses --multiuser's value: a port, from 0 to 65535,
-// alone or after an address and a colon ("127.0.0.1:2222", "[::1]:2222",
+// sshOption is --ssh's entry in the grammar: where a multiuser system's
+// users log in by SSH. Port 0 is no SSH listener, whatever
+// vax.multiuser.ssh says.
+var sshOption = cli.Option{
+	LongName:             "ssh",
+	Description:          "With --multiuser, let users log in by SSH at [address:]port (0 for none)",
+	ParameterDescription: "[address:]port",
+	OptionType:           cli.StringType,
+	Action: func(c *cli.Context) error {
+		text, _ := c.String("ssh")
+
+		host, port, err := parseListenAddress(text)
+		if err != nil {
+			return noteOptionError(fmt.Errorf("--ssh %s: %w", text, err))
+		}
+
+		multiuser.sshGiven, multiuser.host, multiuser.port = true, host, port
+
+		return nil
+	},
+}
+
+// parseListenAddress parses a listener's [address:]port, --ssh's and
+// --web's and their keys': a port, from 0 to 65535, alone or after an
+// address and a colon ("127.0.0.1:2222", "[::1]:2222",
 // "vax.local:2222"). The address is "" when only a port is given.
 func parseListenAddress(text string) (host string, port int, err error) {
 	text = strings.TrimSpace(text)
@@ -207,84 +241,103 @@ func checkHost(host string) error {
 	return nil
 }
 
-// multiuserFromConfig returns m with the profile's defaults applied, for
-// a run that the command line leaves to them. portValue is
-// vax.multiuser.port's value and webPortValue vax.web.port's, "" when
-// they aren't set, and headless is vax.multiuser.headless's. What the
-// command line gives wins:
+// multiuserConfig is what the profile says of a multiuser system: the
+// values of vax.multiuser.default, vax.multiuser.ssh and
+// vax.multiuser.web ("" when not set), and vax.multiuser.headless.
+type multiuserConfig struct {
+	multiuser bool
+	ssh, web  string
+	headless  bool
+}
+
+// profileMultiuserConfig reads the profile's multiuserConfig.
+func profileMultiuserConfig() multiuserConfig {
+	return multiuserConfig{
+		multiuser: settings.GetBool(defaultKey),
+		ssh:       settings.Get(sshKey),
+		web:       settings.Get(webKey),
+		headless:  settings.GetBool(headlessKey),
+	}
+}
+
+// multiuserFromConfig returns m, what the command line gave, with the
+// profile's defaults, cfg, applied (Phase 187). What the command line
+// gives wins:
 //
-//   - With no --multiuser, a port in vax.multiuser.port makes the system a
-//     multiuser one listening there, at vax.multiuser.address.
-//   - With no --webserver, a port in vax.web.port starts the web listener
-//     there, at vax.web.address.
-//   - Either listener makes a multiuser system (docs/planning/PHASE-179 -
-//     web terminal plan and server.md, Decision 7): the web listener
-//     alone makes one with no SSH listener, as --multiuser 0 would
-//     (webOnly).
+//   - With no --multiuser, vax.multiuser.default true makes the system a
+//     multiuser one; --multiuser=false keeps it single-user govax.
+//   - In a multiuser system, with no --ssh, vax.multiuser.ssh gives the
+//     SSH listener's [address:]port, and with no --web,
+//     vax.multiuser.web the web listener's. --ssh 0 and --web 0 are
+//     no listener, whatever the keys say. In single-user govax the keys
+//     mean nothing.
 //   - With no --headless, vax.multiuser.headless true makes a multiuser
-//     system headless, unless it has no port at all: a headless system
-//     with none would have no users, and --multiuser 0 is how an operator
-//     reaches a server profile's system at its console.
+//     system headless, unless it has no listener: a headless system
+//     with none would have no users, and "--multiuser --ssh 0 --web 0"
+//     is how an operator reaches a server profile's system at its
+//     console.
+//
+// So a profile with vax.multiuser.default, a listener's key, and
+// vax.multiuser.headless runs a headless server with no options at all.
 //
 // The keys are only defaults for govax started as a system: with a
 // command or a subcommand, a script, or a run limit (oneShot), the
 // command line has asked for a single run, and m is returned unchanged.
-func multiuserFromConfig(m multiuserOptions, portValue, webPortValue string, headless, oneShot bool) (multiuserOptions, error) {
+func multiuserFromConfig(m multiuserOptions, cfg multiuserConfig, oneShot bool) (multiuserOptions, error) {
 	if oneShot {
 		return m, nil
 	}
 
-	if portValue = strings.TrimSpace(portValue); portValue != "" && !m.set {
-		port, err := strconv.Atoi(portValue)
-		if err != nil || port < 0 || port > 65535 {
-			return m, fmt.Errorf("%s is %q: the port must be a number from 0 to 65535", portKey, portValue)
+	if !m.given && cfg.multiuser {
+		m.set, m.fromConfig = true, true
+	}
+
+	if !m.set {
+		return m, nil
+	}
+
+	if value := strings.TrimSpace(cfg.ssh); value != "" && !m.sshGiven {
+		host, port, err := parseListenAddress(value)
+		if err != nil {
+			return m, fmt.Errorf("%s is %q: %w", sshKey, value, err)
 		}
 
-		m.set, m.host, m.port, m.fromConfig = true, "", port, true
+		m.host, m.port = host, port
 	}
 
-	if webPortValue = strings.TrimSpace(webPortValue); webPortValue != "" && !m.webSet {
-		port, err := strconv.Atoi(webPortValue)
-		if err != nil || port < 1 || port > 65535 {
-			return m, fmt.Errorf("%s is %q: the port must be a number from 1 to 65535", webPortKey, webPortValue)
+	if value := strings.TrimSpace(cfg.web); value != "" && !m.webGiven {
+		host, port, err := parseListenAddress(value)
+		if err != nil {
+			return m, fmt.Errorf("%s is %q: %w", webKey, value, err)
 		}
 
-		m.webSet, m.webHost, m.webPort, m.webFromConfig = true, "", port, true
+		m.webHost, m.webPort = host, port
 	}
 
-	if m.webSet && !m.set {
-		m.set, m.webOnly = true, true
-	}
-
-	if headless && m.set && (m.port != 0 || m.webSet) && !m.headlessGiven {
+	if cfg.headless && m.listening() && !m.headlessGiven {
 		m.headless = true
 	}
 
 	return m, nil
 }
 
-// optionName is the option that made the system a multiuser one, for a
-// refusal to name: --multiuser, or --webserver when the web listener
-// alone did (or would, the profile's keys not yet applied).
-func (m multiuserOptions) optionName() string {
-	if m.webOnly || !m.set && m.webSet {
-		return "--webserver"
+// listenKey is a validator for vax.multiuser.ssh and vax.multiuser.web:
+// [address:]port, as parseListenAddress takes it.
+func listenKey(value string) error {
+	if _, _, err := parseListenAddress(value); err != nil {
+		return errors.New("must be [address:]port, the port from 0 to 65535")
 	}
 
-	return "--multiuser"
+	return nil
 }
 
 // multiuserKeys are the multiuser system's configuration keys, for
 // configKeys.
 func multiuserKeys() []settings.Key {
 	return []settings.Key{
-		{Name: portKey, Kind: settings.Int, Validate: func(value string) error {
-			if n, err := strconv.Atoi(strings.TrimSpace(value)); err != nil || n < 0 || n > 65535 {
-				return errors.New("must be a port number from 0 to 65535")
-			}
-
-			return nil
-		}},
+		{Name: defaultKey, Kind: settings.Bool},
+		{Name: sshKey, Validate: listenKey},
+		{Name: webKey, Validate: listenKey},
 		{Name: headlessKey, Kind: settings.Bool},
 		{Name: maxUsersKey, Kind: settings.Int, Validate: func(value string) error {
 			if n, err := strconv.Atoi(strings.TrimSpace(value)); err != nil || n < 1 || n > maxMaxUsers {
@@ -293,7 +346,6 @@ func multiuserKeys() []settings.Key {
 
 			return nil
 		}},
-		{Name: addressKey, Validate: func(value string) error { return checkHost(strings.TrimSpace(value)) }},
 		{Name: hostKeyKey},
 		// A remote job may use the host (docs/planning/PHASE-186 - host
 		// lockdown.md): internal/machine reads it into the System.
@@ -331,33 +383,41 @@ func maxUsers() int {
 	return defaultMaxUsers
 }
 
-// checkMultiuser refuses --multiuser or --webserver (option, which
-// names the one given) with what it can't be used with (Decision 5): a
-// run limit, or a one-shot command (a subcommand's included). --headless
-// needs a multiuser system and a port to listen at, SSH's or the web's,
-// and so does a system whose console has no terminal (inferred), which
-// runs headless (consoleplan.go). set is whether the system is a
-// multiuser one, and webPort the web listener's port, 0 for none.
-func checkMultiuser(option string, set, headless, inferred bool, port, webPort int, instructionLimit int, timeLimit time.Duration, args []string) error {
-	set = set || webPort != 0
-	noPort := port == 0 && webPort == 0
+// checkMultiuser checks m, the run's multiuser system once the profile's
+// keys are applied, against the rest of the command line (Decision 5;
+// Phase 187). --ssh, --web, --headless, and --verbose are for a
+// multiuser system. A multiuser system can't have a run limit or a
+// one-shot command (a subcommand's included). --headless needs a
+// listener, and so does a system whose console has no terminal, which
+// runs headless (consoleplan.go). --verbose needs the web listener.
+func checkMultiuser(m multiuserOptions, instructionLimit int, timeLimit time.Duration, args []string) error {
+	if !m.set {
+		for _, option := range []struct {
+			name  string
+			given bool
+		}{{"--ssh", m.sshGiven}, {"--web", m.webGiven}, {"--headless", m.headless}, {"--verbose", m.verbose}} {
+			if option.given {
+				return fmt.Errorf("%s is for a multiuser system: give --multiuser too", option.name)
+			}
+		}
+
+		return nil
+	}
 
 	switch {
-	case headless && !set:
-		return errors.New("--headless is for a multiuser system: give --multiuser or --webserver too")
-	case headless && !inferred && noPort:
-		return errors.New("--headless needs a port to listen at: --multiuser 0 would have no users")
-	case !set:
-		return nil
 	case instructionLimit != 0:
-		return fmt.Errorf("%s can't be used with --instruction-limit", option)
+		return errors.New("--multiuser can't be used with --instruction-limit")
 	case timeLimit != 0:
-		return fmt.Errorf("%s can't be used with --time-limit", option)
+		return errors.New("--multiuser can't be used with --time-limit")
 	case len(args) > 0:
-		return fmt.Errorf("%s can't be used with a command or a subcommand", option)
-	case inferred && noPort:
-		return fmt.Errorf("%s 0 would have no users: the console has no terminal "+
-			"(govax isn't in the foreground at one), and there is no port to listen at", option)
+		return errors.New("--multiuser can't be used with a command or a subcommand")
+	case m.verbose && m.webPort == 0:
+		return errors.New("--verbose is for the web listener: give --web a port")
+	case m.headlessInferred && !m.listening():
+		return errors.New("a multiuser system with no listener would have no users: the console has no terminal " +
+			"(govax isn't in the foreground at one) - give --ssh or --web a port")
+	case m.headless && !m.listening():
+		return errors.New("--headless needs a listener: give --ssh or --web a port")
 	}
 
 	return nil
@@ -547,7 +607,7 @@ func runMultiuser(c *console.Console, plan consolePlan, systemHome string) error
 
 	line, lend, restore, ok := hostKeyTerminal(int(os.Stdin.Fd()))
 	if !ok {
-		return fmt.Errorf("%s needs a terminal: standard input isn't one", multiuser.optionName())
+		return errors.New("--multiuser needs a terminal: standard input isn't one")
 	}
 
 	defer restore()

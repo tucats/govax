@@ -91,7 +91,7 @@ func TestNoTerminalIsHeadless(t *testing.T) {
 	t.Parallel()
 
 	address := "127.0.0.1:" + strconv.Itoa(freePort(t))
-	cmd := asGovax(t, "--multiuser", address)
+	cmd := asGovax(t, "--multiuser", "--ssh", address)
 
 	out, done := startLogged(t, cmd)
 
@@ -110,7 +110,7 @@ func TestBackgroundIsHeadless(t *testing.T) {
 	t.Parallel()
 
 	address := "127.0.0.1:" + strconv.Itoa(freePort(t))
-	inner := asGovax(t, "--multiuser", address)
+	inner := asGovax(t, "--multiuser", "--ssh", address)
 
 	// The shell starts the test binary as govax in the background, with
 	// the environment asGovax made, and waits for it.
@@ -146,8 +146,8 @@ func TestBackgroundIsHeadless(t *testing.T) {
 	g.expect("the system is down")
 }
 
-// TestNoTerminalRefusals: with no terminal at the console, --multiuser 0
-// would have no users, and --user would have no one to log in; both are
+// TestNoTerminalRefusals: with no terminal at the console, a multiuser
+// system with no listener would have no users, and --user would have no one to log in; both are
 // refused before anything boots.
 func TestNoTerminalRefusals(t *testing.T) {
 	t.Parallel()
@@ -158,9 +158,9 @@ func TestNoTerminalRefusals(t *testing.T) {
 		args []string
 		want string
 	}{
-		{[]string{"--multiuser", "0"}, "--multiuser 0 would have no users"},
-		{[]string{"--multiuser", address, "--user", "SYSTEM"}, "--user logs SYSTEM in at the console, but the console has no terminal"},
-		{[]string{"--multiuser", address, "--headless", "--user", "SYSTEM"}, "the console has no terminal"},
+		{[]string{"--multiuser"}, "a multiuser system with no listener would have no users"},
+		{[]string{"--multiuser", "--ssh", address, "--user", "SYSTEM"}, "--user logs SYSTEM in at the console, but the console has no terminal"},
+		{[]string{"--multiuser", "--ssh", address, "--headless", "--user", "SYSTEM"}, "the console has no terminal"},
 	} {
 		got, err := asGovax(t, tc.args...).CombinedOutput()
 

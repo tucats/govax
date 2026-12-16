@@ -244,6 +244,11 @@ const (
 	// A command ended by a panic in a multiuser system (docs/SECURITY.md,
 	// finding S1-7).
 	vaxCmdPanic
+
+	// A retired configuration key in the profile (docs/planning/PHASE-187
+	// - starting a multiuser system.md).
+	vaxKeyRetired
+	vaxKeySet
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -613,6 +618,14 @@ const (
 	// A key "govax config copy" leaves out, so that the two profiles
 	// don't share a root or a file of the system's.
 	GOVAX_NOTCOPIED = GOVAXFacility<<FacilityPosition | vaxNotCopied<<MessagePosition | StatusInfo
+
+	// A configuration key govax no longer reads, told at a start
+	// (docs/planning/PHASE-187 - starting a multiuser system.md):
+	// GOVAX_KEYRETIRED is the key, what replaces it on a -GOVAX-I-REASON
+	// line; GOVAX_KEYSET a key and value that keep the profile's system
+	// as the retired keys made it.
+	GOVAX_KEYRETIRED = GOVAXFacility<<FacilityPosition | vaxKeyRetired<<MessagePosition | StatusWarning
+	GOVAX_KEYSET     = GOVAXFacility<<FacilityPosition | vaxKeySet<<MessagePosition | StatusInfo
 )
 
 func init() {
@@ -775,4 +788,6 @@ func init() {
 	DefineMessage(GOVAX_ROOTKEPT, GOVAXFacility, "ROOTKEPT", "host root directory !S kept, since vax.root names it")
 	DefineMessage(GOVAX_ROOTNOTDEL, GOVAXFacility, "ROOTNOTDEL", "host root directory !S was not deleted")
 	DefineMessage(GOVAX_NOTCOPIED, GOVAXFacility, "NOTCOPIED", "!S not copied, so that the profiles don't share !S")
+	DefineMessage(GOVAX_KEYRETIRED, GOVAXFacility, "KEYRETIRED", "configuration key !S is retired")
+	DefineMessage(GOVAX_KEYSET, GOVAXFacility, "KEYSET", "the same system needs !S")
 }

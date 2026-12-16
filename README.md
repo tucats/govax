@@ -210,7 +210,7 @@ log in with any SSH client, each to an account of their own, with their
 own processes, files, quotas, and privileges:
 
 ```text
-bob@mac % govax --multiuser 2222
+bob@mac % govax --multiuser --ssh 2222
 ...
 %GOVAX-I-LISTENING, listening for SSH logins at 127.0.0.1:2222
 -GOVAX-I-HOSTKEY, host key SHA256:ITB5tl8Q72izaUdUhALdRyeg3XRQmF5dAqF/dDuB6M8

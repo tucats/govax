@@ -27,10 +27,10 @@ These notes describe what is new since v1.1. The planning documents in
 
 ### Starting the system
 
-Start govax with `--multiuser` and a TCP port:
+Start govax with `--multiuser`, and `--ssh` with a TCP port:
 
 ```text
-$ govax --multiuser 2222
+$ govax --multiuser --ssh 2222
 ...
 %GOVAX-I-LISTENING, listening for SSH logins at 127.0.0.1:2222
 -GOVAX-I-HOSTKEY, host key SHA256:ITB5tl8Q72izaUdUhALdRyeg3XRQmF5dAqF/dDuB6M8

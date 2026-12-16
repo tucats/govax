@@ -71,7 +71,10 @@ question. There is no network listener yet (Phase 147).
 - **Decision 15, configuration**: `--multiuser [address:]port`, and the
   keys `vax.multiuser.maxusers` (default 8), `vax.multiuser.address`
   (default the loopback), `vax.multiuser.hostkey`, and
-  `vax.multiuser.idle`.
+  `vax.multiuser.idle`. *(Superseded in Phase 187: `--multiuser` takes
+  no value, `--ssh [address:]port` and `vax.multiuser.ssh` give the
+  SSH listener, and `vax.multiuser.address` and `vax.multiuser.port`
+  are retired.)*
 
 ## Sources
 

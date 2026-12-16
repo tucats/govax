@@ -13,8 +13,8 @@ import (
 
 // A headless system (docs/planning/PHASE-147 - SSH.md, Decision 9).
 //
-// govax --multiuser [address:]port --headless (or --webserver
-// [address:]port --headless, or both) runs a multiuser system
+// govax --multiuser --ssh [address:]port --headless (or --web
+// [address:]port, or both) runs a multiuser system
 // with no console session, for a server started in the background: its
 // standard input is not read, no password is asked (no one logs in at the
 // console), and its standard output is a log. The log has the boot's

@@ -135,7 +135,7 @@ func TestWebCertificatePair(t *testing.T) {
 		t.Errorf("a certificate with no key: %v", err)
 	}
 
-	if err := checkWebAddress(multiuserOptions{webSet: true, webPort: 8443}); err == nil {
+	if err := checkWebAddress(multiuserOptions{set: true, webPort: 8443}); err == nil {
 		t.Error("checkWebAddress didn't check the pair")
 	}
 

@@ -4049,7 +4049,7 @@ line, and from there a login is the one that 7.17 describes.
 
 **The listener** (`internal/sshline`, the only package that imports
 the `ssh` package). `cmd/govax` starts it once the system is up, at
-the address and port that `--multiuser` names, with the host key
+the address and port that `--ssh` (or `vax.multiuser.ssh`) names, with the host key
 (`sshline.LoadHostKey`, made on first use) and four functions of the
 System's: the password check, the login, the banner, and, on a
 headless system, the event log. Each connection runs on a goroutine of
@@ -4164,7 +4164,8 @@ such a terminal in a browser: a page with a VT100 on it, and a
 WebSocket between the page and govax for the line.
 
 **The listener** (`internal/webline`, the only package that imports
-`net/http` and `crypto/tls`). `cmd/govax` starts it with `--webserver`.
+`net/http` and `crypto/tls`). `cmd/govax` starts it with `--web` (or
+`vax.multiuser.web`) in a multiuser system.
 It serves the page's files, which are embedded in govax, and one
 upgrade, `/terminal`, to a WebSocket (`internal/websocket`, govax's
 own RFC 6455). The upgrade is refused unless the request names a host

@@ -10,8 +10,8 @@ import (
 	"github.com/tucats/govax/internal/uaf"
 )
 
-// TestListenAddress: --multiuser's own address is used as given, an IPv6
-// one in brackets.
+// TestListenAddress: --ssh's and --web's own address is used as given,
+// an IPv6 one in brackets, and the loopback when they give none.
 func TestListenAddress(t *testing.T) {
 	t.Parallel()
 
@@ -19,9 +19,14 @@ func TestListenAddress(t *testing.T) {
 		"0.0.0.0": "0.0.0.0:2222",
 		"::1":     "[::1]:2222",
 		"vax.lan": "vax.lan:2222",
+		"":        "127.0.0.1:2222",
 	} {
 		if got := listenAddress(host, 2222); got != want {
 			t.Errorf("%s: %s, want %s", host, got, want)
+		}
+
+		if got := webListenAddress(host, 2222); got != want {
+			t.Errorf("web, %s: %s, want %s", host, got, want)
 		}
 	}
 }

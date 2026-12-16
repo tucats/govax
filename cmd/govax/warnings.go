@@ -42,7 +42,7 @@ func startWarnings(listening bool, idle time.Duration, host bool) []string {
 
 // writeStartWarnings writes this run's startWarnings to out.
 func writeStartWarnings(out io.Writer) {
-	listening := multiuser.port != 0 || multiuser.webSet
+	listening := multiuser.listening()
 
 	for _, line := range startWarnings(listening, idleLimit(), settings.GetBool(corevms.MultiuserHostSetting)) {
 		fmt.Fprintln(out, line)

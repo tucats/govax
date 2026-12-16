@@ -444,7 +444,7 @@ func startSystem(program, home string, log *logBuffer) (*system, error) {
 		return nil, err
 	}
 
-	cmd := exec.Command(program, "--webserver", fmt.Sprintf("127.0.0.1:%d", port), "--headless")
+	cmd := exec.Command(program, "--multiuser", "--web", fmt.Sprintf("127.0.0.1:%d", port), "--headless")
 	cmd.Env = append(os.Environ(), "HOME="+home)
 	cmd.Stderr = log
 

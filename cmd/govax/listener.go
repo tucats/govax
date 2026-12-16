@@ -24,7 +24,8 @@ import (
 // file, read afresh at each try), the logins (posted to the machine), the
 // announcement, and the break-in rules (the System's LGI_ parameters).
 
-// defaultListenAddress is vax.multiuser.address's default: the loopback,
+// defaultListenAddress is where a listener listens when --ssh or --web
+// (or its key) gives only a port: the loopback,
 // so that only this computer's own users can connect until the operator
 // opens it (Phase 141's review, question 1).
 const defaultListenAddress = "127.0.0.1"
@@ -41,14 +42,9 @@ func hostKeyFile() (string, error) {
 	return fromRoot(path)
 }
 
-// listenAddress is where the listener listens: --multiuser's address if
-// it named one, else vax.multiuser.address, else the loopback; and its
-// port.
+// listenAddress is where the listener listens: the address --ssh or
+// vax.multiuser.ssh named, else the loopback; and its port.
 func listenAddress(host string, port int) string {
-	if host == "" {
-		host = strings.TrimSpace(settings.Get(addressKey))
-	}
-
 	if host == "" {
 		host = defaultListenAddress
 	}

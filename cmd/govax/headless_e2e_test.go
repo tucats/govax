@@ -18,7 +18,7 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
-// TestHeadless is govax --multiuser 127.0.0.1:port --headless with no
+// TestHeadless is govax --multiuser --ssh 127.0.0.1:port --headless with no
 // terminal (docs/planning/PHASE-147 - SSH.md, Decision 9): standard input
 // is not read, standard output is a log of where it listens and the
 // listener's events, a connection is answered as an SSH server, a wrong
@@ -30,7 +30,7 @@ func TestHeadless(t *testing.T) {
 	port := freePort(t)
 	address := "127.0.0.1:" + strconv.Itoa(port)
 
-	cmd := asGovax(t, "--multiuser", address, "--headless")
+	cmd := asGovax(t, "--multiuser", "--ssh", address, "--headless")
 
 	var out lockedBuffer
 
@@ -123,17 +123,149 @@ func TestHeadless(t *testing.T) {
 	}
 }
 
-// TestHeadlessNeedsPort: --headless with --multiuser 0 is refused, as it
+// TestHeadlessNeedsPort: --headless with no listener is refused, as it
 // would have no users.
 func TestHeadlessNeedsPort(t *testing.T) {
 	t.Parallel()
 
-	cmd := asGovax(t, "--multiuser", "0", "--headless")
+	cmd := asGovax(t, "--multiuser", "--headless")
 	got, err := cmd.CombinedOutput()
 
 	var exit *exec.ExitError
-	if !errors.As(err, &exit) || !strings.Contains(string(got), "--headless needs a port") {
+	if !errors.As(err, &exit) || !strings.Contains(string(got), "--headless needs a listener") {
 		t.Errorf("%v: %s", err, got)
+	}
+}
+
+// TestServerProfile: a profile's keys alone, with no options, start a
+// headless server listening for SSH, for browsers, or both
+// (docs/planning/PHASE-187 - starting a multiuser system.md, the
+// author's request): vax.multiuser.default, the listeners' keys, and
+// vax.multiuser.headless. The system starts in the background, with no
+// terminal, as a service manager starts it.
+func TestServerProfile(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name     string
+		ssh, web bool
+	}{
+		{"ssh", true, false},
+		{"web", false, true},
+		{"both", true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			keys := map[string]string{defaultKey: "true", headlessKey: "true"}
+
+			var want []string
+
+			if tc.ssh {
+				address := "127.0.0.1:" + strconv.Itoa(freePort(t))
+				keys[sshKey] = address
+				want = append(want, "%GOVAX-I-LISTENING, listening for SSH logins at "+address)
+			}
+
+			if tc.web {
+				address := "127.0.0.1:" + strconv.Itoa(freePort(t))
+				keys[webKey] = address
+				want = append(want, "http://"+address+"/")
+			}
+
+			cmd := withSettings(t, asGovax(t), keys)
+
+			var out lockedBuffer
+
+			cmd.Stdout, cmd.Stderr = &out, &out
+
+			if err := cmd.Start(); err != nil {
+				t.Fatal(err)
+			}
+
+			done := make(chan error, 1)
+
+			go func() { done <- cmd.Wait() }()
+
+			t.Cleanup(func() {
+				_ = cmd.Process.Kill()
+				<-done
+			})
+
+			expect := func(want string) {
+				t.Helper()
+
+				deadline := time.Now().Add(30 * time.Second)
+
+				for !strings.Contains(out.String(), want) {
+					if time.Now().After(deadline) {
+						t.Fatalf("govax never wrote %q:\n%s", want, out.String())
+					}
+
+					time.Sleep(20 * time.Millisecond)
+				}
+			}
+
+			for _, line := range want {
+				expect(line)
+			}
+
+			expect("the system is up, with no console")
+
+			if !tc.ssh && strings.Contains(out.String(), "listening for SSH") {
+				t.Errorf("an SSH listener with no SSH key:\n%s", out.String())
+			}
+
+			if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {
+				t.Fatal(err)
+			}
+
+			expect("the system is down")
+		})
+	}
+}
+
+// TestRetiredOptions: a command line written for the options before
+// Phase 187 is refused with what replaced them, before anything boots;
+// a profile's retired keys are told as a run starts, with the keys
+// that would start the same system.
+func TestRetiredOptions(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"--multiuser", "2222"}, "govax: --multiuser takes no value: for SSH logins at 2222, give --multiuser --ssh 2222"},
+		{[]string{"--webserver", "8080", "--headless"}, "govax: --webserver is now --web, for a multiuser system: give --multiuser --web 8080"},
+		{[]string{"--ssh", "2222"}, "govax: --ssh is for a multiuser system: give --multiuser too"},
+	} {
+		got, err := asGovax(t, tc.args...).CombinedOutput()
+
+		var exit *exec.ExitError
+		if !errors.As(err, &exit) || exit.ExitCode() != 1 || !strings.Contains(string(got), tc.want) {
+			t.Errorf("%q: %v: %s", tc.args, err, got)
+		}
+	}
+
+	cmd := withSettings(t, asGovax(t, "SHOW TIME"), map[string]string{"vax.multiuser.port": "2222"})
+
+	got, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("%v: %s", err, got)
+	}
+
+	for _, want := range []string{
+		"%GOVAX-W-KEYRETIRED, configuration key vax.multiuser.port is retired",
+		"%GOVAX-I-KEYSET, the same system needs vax.multiuser.ssh=2222",
+	} {
+		if !strings.Contains(string(got), want) {
+			t.Errorf("no %q:\n%s", want, got)
+		}
+	}
+
+	if strings.Contains(string(got), "unrecognized config") {
+		t.Errorf("the retired key was listed again at the end:\n%s", got)
 	}
 }
 
@@ -156,7 +288,7 @@ func TestHeadlessWebRefusals(t *testing.T) {
 			t.Parallel()
 
 			address := "127.0.0.1:" + strconv.Itoa(freePort(t))
-			args := []string{"--webserver", address, "--headless"}
+			args := []string{"--multiuser", "--web", address, "--headless"}
 
 			if tc.verbose {
 				args = append(args, "--verbose")
@@ -235,7 +367,7 @@ func TestHeadlessWebRefusals(t *testing.T) {
 func TestVerboseNeedsWebserver(t *testing.T) {
 	t.Parallel()
 
-	cmd := asGovax(t, "--multiuser", "0", "--verbose")
+	cmd := asGovax(t, "--multiuser", "--verbose")
 	got, err := cmd.CombinedOutput()
 
 	var exit *exec.ExitError

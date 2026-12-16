@@ -222,12 +222,25 @@ func reserveConfigKeys() {
 func auditConfig(w io.Writer) {
 	var unknown, invalid []settings.Problem
 
+	var retired []string
+
 	for _, p := range settings.Audit() {
 		if !strings.HasPrefix(strings.ToLower(p.Key), configDomain) {
 			continue
 		}
 
 		if p.Unknown {
+			// A retired key is told of as a console run starts, with what
+			// replaced it (retired.go); after any other run, it is named
+			// as retired here.
+			if isRetiredKey(p.Key) {
+				if !retiredKeyNoticed {
+					retired = append(retired, p.Key)
+				}
+
+				continue
+			}
+
 			unknown = append(unknown, p)
 		} else {
 			invalid = append(invalid, p)
@@ -240,6 +253,10 @@ func auditConfig(w io.Writer) {
 		for _, p := range unknown {
 			fmt.Fprintf(w, "   %s\n", p.Key)
 		}
+	}
+
+	for _, key := range retired {
+		fmt.Fprintf(w, "\nWarning, %s is a retired config key and is ignored - see HELP CONFIGURATION KEYS\n", key)
 	}
 
 	for _, p := range invalid {

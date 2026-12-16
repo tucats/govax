@@ -92,6 +92,13 @@ func main() {
 
 	govaxApp.Action = consoleCmd
 
+	// An option used as it was before Phase 187 is refused with what
+	// replaced it (retired.go), before the options library reads it as
+	// something else.
+	if err := retiredOptionError(os.Args[1:]); err != nil {
+		os.Exit(reportFailure(os.Stderr, err))
+	}
+
 	err := govaxApp.Run(grammar, os.Args)
 
 	// A --cpu-profile is complete only once the profiler stops.
@@ -182,37 +189,29 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	// A multiuser system whose console has no terminal (govax started
 	// with nohup, by a service manager, or in the background) runs as
 	// --headless runs it (consoleplan.go).
-	if (multiuser.set || multiuser.webSet) && !multiuser.headless &&
+	if multiuser.set && !multiuser.headless &&
 		!consoleHasTerminal(in != nil, int(os.Stdin.Fd()), int(os.Stdout.Fd()), term.IsTerminal) {
 		multiuser.headless, multiuser.headlessInferred = true, true
 	}
 
-	if multiuser.verbose && !multiuser.webSet {
-		return errors.New("--verbose is for the web listener: give --webserver too")
-	}
-
-	if err := checkMultiuser(multiuser.optionName(), multiuser.set, multiuser.headless, multiuser.headlessInferred,
-		multiuser.port, multiuser.webPort, instructionLimit, timeLimit, args); err != nil {
+	if err := checkMultiuser(multiuser, instructionLimit, timeLimit, args); err != nil {
 		// A system that the profile made a multiuser one names the key,
-		// since the command line had no --multiuser or --webserver.
-		switch {
-		case multiuser.webOnly && multiuser.webFromConfig:
-			return fmt.Errorf("%s is %d: %w", webPortKey, multiuser.webPort, err)
-		case multiuser.fromConfig && !multiuser.webOnly:
-			return fmt.Errorf("%s is %d: %w", portKey, multiuser.port, err)
+		// since the command line had no --multiuser.
+		if multiuser.fromConfig {
+			return fmt.Errorf("%s is true: %w", defaultKey, err)
 		}
 
 		return err
 	}
 
 	// A multiuser system as root is refused (asroot.go).
-	if err := checkRunAsRoot(multiuser.set || multiuser.webSet, os.Geteuid(), allowRoot); err != nil {
+	if err := checkRunAsRoot(multiuser.set, os.Geteuid(), allowRoot); err != nil {
 		return err
 	}
 
 	// The web listener's address, a port of its own, and its certificate's
 	// keys given in a pair (weblistener.go, webtls.go).
-	if multiuser.webSet {
+	if multiuser.set && multiuser.webPort != 0 {
 		if err := checkWebAddress(multiuser); err != nil {
 			return err
 		}

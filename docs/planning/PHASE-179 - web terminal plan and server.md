@@ -465,6 +465,9 @@ address (another refused with a message naming Phase 180's HTTPS).
    same as `vax.multiuser.port` does. `--headless` works with either. The listening line is
    `%GOVAX-I-LISTENING, listening for web logins at
    http://127.0.0.1:8080/`, a URL the operator can open.
+   *(Superseded in Phase 187: `--multiuser` is a switch, `--web` the web
+   listener's option, which needs it, and `vax.multiuser.web` its key;
+   `vax.web.port` and `vax.web.address` are retired.)*
 8. **Closing**, as SSH (Phase 147 D.8). LOGOUT: the server writes the
    logout's output, sends `{"state":"loggedout"}`, and closes with
    1000; the page keeps the screen, and Return opens a new connection

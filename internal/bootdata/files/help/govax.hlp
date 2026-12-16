@@ -13,13 +13,18 @@
 
 2 Multiuser
 
-   "govax --multiuser [address:]port" runs a multiuser system.  The
-   terminal that you start govax at becomes the console, OPA0:.  No one
-   is logged in there at first: press Return, and log in as SYSTEM or
-   any other user.  LOGOUT at the console logs that user out, and the
-   system stays up.  With --user, govax logs that account in at the
-   console at once.  Other users log in with an SSH client:
+   "govax --multiuser" runs a multiuser system.  The terminal that you
+   start govax at becomes the console, OPA0:.  No one is logged in
+   there at first: press Return, and log in as SYSTEM or any other
+   user.  LOGOUT at the console logs that user out, and the system
+   stays up.  With --user, govax logs that account in at the console at
+   once.  Other users log in with an SSH client where --ssh
+   [address:]port says, and from a web browser where --web
+   [address:]port says (or the profile's vax.multiuser.ssh and
+   vax.multiuser.web); with neither, no one else can log in:
 
+       $ govax --multiuser --ssh 2222
+       ...
        $ ssh -p 2222 smith@vaxhost
 
    The username is the VMS username.  The password is the one that
@@ -52,28 +57,41 @@
    vax.ramdisk.user blocks (see HELP DEFINE /DEVICE).
 
    Started with no terminal, from a service manager or as a background
-   job ("nohup govax --multiuser port &"), the system has no console;
-   --headless asks for none at a terminal too.  Standard output
-   receives a log of logins and failures, and SIGTERM shuts the system
-   down.  Shut down a system with a console with SYSMAN's SHUTDOWN
-   NODE.  When vax.console.logout.shutdown is true, the console instead
-   has one session for the life of the system, and its LOGOUT shuts the
-   system down.
+   job ("nohup govax --multiuser --ssh port &"), the system has no
+   console; --headless asks for none at a terminal too.  Standard
+   output receives a log of logins and failures, and SIGTERM shuts the
+   system down.  Shut down a system with a console with SYSMAN's
+   SHUTDOWN NODE.  When vax.console.logout.shutdown is true, the
+   console instead has one session for the life of the system, and its
+   LOGOUT shuts the system down.
 
    A profile can start a multiuser system with no options: set
-   vax.multiuser.port to the port, and vax.multiuser.headless to true
-   for a system with no console.  For example, after "govax --profile
-   server config set vax.multiuser.port=2222", the command "govax
-   --profile server" starts the system.  What the command line gives
-   wins, and "--multiuser 0" reaches the system at its console.
+   vax.multiuser.default to true, vax.multiuser.ssh or
+   vax.multiuser.web (or both) to where users log in, and
+   vax.multiuser.headless to true for a system with no console.  For
+   example, after
 
-   "govax --webserver [address:]port" serves a web terminal, a VT100
-   on a page where users log in from a browser, alone or with
-   --multiuser at another port (or vax.web.port and vax.web.address in
-   a profile).  By default the console isn't told of the requests that
-   the web server refuses (an unknown host, say).  With --verbose, each
-   is reported there as it happens, with the server's connections and
-   logins.
+       $ govax --profile server config set vax.multiuser.default=true
+       $ govax --profile server config set vax.multiuser.ssh=0.0.0.0:2222
+       $ govax --profile server config set vax.multiuser.headless=true
+
+   the command "govax --profile server" starts the server.  What the
+   command line gives wins: --ssh 0 or --web 0 turns a listener off,
+   "--ssh 0 --web 0" reaches the system at its console, and
+   --multiuser=false starts single-user govax.
+
+   --web serves a web terminal, a VT100 on a page where users log in
+   from a browser, alone or beside --ssh at another port.  By default
+   the console isn't told of the requests that the web server refuses
+   (an unknown host, say).  With --verbose, each is reported there as
+   it happens, with the server's connections and logins.
+
+   Until December 2026, --multiuser took the SSH
+   port, --webserver started the web server, and the keys
+   vax.multiuser.port, vax.multiuser.address, vax.web.port, and
+   vax.web.address configured them.  govax refuses the old options,
+   saying what replaced them, and names the old keys at each start
+   (see HELP CONFIGURATION KEYS).
 
    A multiuser system won't start as the host's root account: run it
    as a host account of its own.  --allow-root insists.  At its start,

@@ -230,7 +230,7 @@ func (g *ptyGovax) raw() string {
 	return g.output.String()
 }
 
-// TestMultiuserEndToEnd is govax --multiuser 0 --stats at a terminal
+// TestMultiuserEndToEnd is govax --multiuser --stats at a terminal
 // (docs/planning/PHASE-145 - the system loop.md, Decisions 7 and 8): it
 // boots, the operator's session runs a command, LOGOUT asks to shut
 // down, No goes back to the prompt, Yes shuts down, the statistics are
@@ -239,7 +239,7 @@ func (g *ptyGovax) raw() string {
 func TestMultiuserEndToEnd(t *testing.T) {
 	t.Parallel()
 
-	g := startPTYCommand(t, logoutShutsDown(t, asGovax(t, "--multiuser", "0", "--stats")))
+	g := startPTYCommand(t, logoutShutsDown(t, asGovax(t, "--multiuser", "--stats")))
 
 	g.expect("Welcome to GOVAX")
 	g.expect("$ ")
@@ -281,7 +281,7 @@ func TestMultiuserSignals(t *testing.T) {
 		t.Run(sig.String(), func(t *testing.T) {
 			t.Parallel()
 
-			g := startPTY(t, "--multiuser", "0", "--user", "SYSTEM")
+			g := startPTY(t, "--multiuser", "--user", "SYSTEM")
 
 			g.expect("Welcome to GOVAX")
 			g.expect("$ ")
@@ -309,7 +309,7 @@ func TestMultiuserSignalsIdle(t *testing.T) {
 		t.Run(sig.String(), func(t *testing.T) {
 			t.Parallel()
 
-			g := startPTY(t, "--multiuser", "0")
+			g := startPTY(t, "--multiuser")
 
 			g.pressReturnForDialog()
 			g.signal(sig)
@@ -358,7 +358,7 @@ func (g *ptyGovax) pressReturnForDialog() {
 func TestConsoleLogins(t *testing.T) {
 	t.Parallel()
 
-	g := startPTY(t, "--multiuser", "0")
+	g := startPTY(t, "--multiuser")
 
 	for round := 1; round <= 2; round++ {
 		g.pressReturnForDialog()
@@ -390,7 +390,7 @@ func TestConsoleDisabledSystem(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	cmd := withAuthorization(t, asGovax(t, "--multiuser", "0"), func(r *uaf.Record) {
+	cmd := withAuthorization(t, asGovax(t, "--multiuser"), func(r *uaf.Record) {
 		r.Password, r.Flags = hash, r.Flags|uaf.FlagDISUSER
 	})
 

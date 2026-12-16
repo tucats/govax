@@ -289,7 +289,8 @@ var grammar = []cli.Option{
 		},
 	},
 	multiuserOption,
-	webserverOption,
+	sshOption,
+	webOption,
 	headlessOption,
 	verboseOption,
 	allowRootOption,
@@ -1358,11 +1359,15 @@ func consoleCmd(c *cli.Context) error {
 	paths = loadConfigPaths(paths)
 	args := c.FindGlobal().Parameters
 
+	// The profile's keys that a multiuser system's start no longer
+	// reads, and what replaced them (retired.go).
+	writeRetiredKeys(os.Stdout)
+
 	// A profile can make govax a multiuser system, headless or not, with
 	// no options (multiuser.go).
 	oneShot := len(args) > 0 || scriptOptions.file != "" || instructionLimit != 0 || timeLimit != 0
 
-	m, err := multiuserFromConfig(multiuser, settings.Get(portKey), settings.Get(webPortKey), settings.GetBool(headlessKey), oneShot)
+	m, err := multiuserFromConfig(multiuser, profileMultiuserConfig(), oneShot)
 	if err != nil {
 		return err
 	}

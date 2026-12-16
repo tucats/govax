@@ -130,9 +130,15 @@ Phase 186 (host lockdown: `vax.multiuser.host`, false by default,
 closing the host to a remote login and what it starts whatever its
 privileges, by an inherited origin mark; RMS's host context put
 behind the gate) was planned and done 2026-12-15; its doc is
-`docs/planning/PHASE-186 - host lockdown.md`. PLAN.md's candidate
-phases (VMS's virtual terminals, SHUTDOWN.COM by hand) are the next
-ideas.
+`docs/planning/PHASE-186 - host lockdown.md`.
+Phase 187 (starting a multiuser system: `--multiuser` a switch, `--ssh`
+and `--web [address:]port` its listeners, `vax.multiuser.default`,
+`vax.multiuser.ssh`, and `vax.multiuser.web` a profile's, the old port
+and address keys and `--webserver` retired and told of, `retired.go`)
+was planned and done 2026-12-16; its doc is
+`docs/planning/PHASE-187 - starting a multiuser system.md`. PLAN.md's
+candidate phases (VMS's virtual terminals, SHUTDOWN.COM by hand) are
+the next ideas.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
@@ -407,7 +413,7 @@ this is the map.
 - `internal/websocket` — RFC 6455, govax's own (Phase 179): the server's
   handshake (`CheckUpgrade`, `Upgrade`), the client's (`Dial`), and `Conn`'s
   messages, pings, and closes. A leaf; no `net/http`.
-- `internal/webline` — the web listener (Phase 179, `--webserver`): the HTTP
+- `internal/webline` — the web listener (Phase 179, `--multiuser --web`): the HTTP
   server, the page's files (`static/`, embedded), the origin and Host checks,
   the pending limits, HTTPS (`certificate.go`, Phase 180), and each
   WebSocket as a terminal line on TTW (a `KeyLine`; the units numbered from

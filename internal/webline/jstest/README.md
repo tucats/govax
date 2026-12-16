@@ -1,6 +1,6 @@
 # The web terminal's VT100 core
 
-govax's web server (`--webserver`) gives a browser a page that is a
+govax's web server (`--multiuser --web`) gives a browser a page that is a
 VT100 terminal. The heart of that page is the **core**: a model of a
 VT100 with the advanced video option, written in plain JavaScript from
 DEC's *VT100 User Guide* (EK-VT100-UG, chapter 3), in

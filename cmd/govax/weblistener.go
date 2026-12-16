@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -17,70 +16,47 @@ import (
 )
 
 // The web listener of a multiuser system (docs/planning/PHASE-179 - web
-// terminal plan and server.md, Decision 7): --webserver [address:]port,
-// or vax.web.port, starts it, beside or instead of the SSH listener
-// (listener.go), and either makes govax a multiuser system
-// (multiuserFromConfig). Its server is internal/webline's; this file
+// terminal plan and server.md, Decision 7): --web [address:]port, or
+// vax.multiuser.web, starts it in a multiuser system, beside or instead
+// of the SSH listener (listener.go; docs/planning/PHASE-187 - starting a
+// multiuser system.md). Its server is internal/webline's; this file
 // supplies what it is given and starts and stops it with the SSH one.
 //
 // A browser's terminal gets VMS's login dialog (internal/logindialog),
 // its tries checked by the break-in Checker the SSH listener shares
 // (newChecker). Off the loopback the server speaks HTTPS (webtls.go).
 
-// The web listener's configuration keys.
-const (
-	webPortKey    = "vax.web.port"
-	webAddressKey = "vax.web.address"
-)
-
-// webserverOption is --webserver's entry in the grammar.
-var webserverOption = cli.Option{
-	LongName:             "webserver",
-	Description:          "Run a multiuser system that web browsers log in to at [address:]port (with --multiuser, at another port)",
+// webOption is --web's entry in the grammar. Port 0 is no web listener,
+// whatever vax.multiuser.web says.
+var webOption = cli.Option{
+	LongName:             "web",
+	Description:          "With --multiuser, let users log in from a web browser at [address:]port (0 for none)",
 	ParameterDescription: "[address:]port",
 	OptionType:           cli.StringType,
 	Action: func(c *cli.Context) error {
-		text, _ := c.String("webserver")
+		text, _ := c.String("web")
 
 		host, port, err := parseListenAddress(text)
-		if err == nil && port == 0 {
-			err = errors.New("the port must be a number from 1 to 65535")
-		}
-
 		if err != nil {
-			return noteOptionError(fmt.Errorf("--webserver %s: %w", text, err))
+			return noteOptionError(fmt.Errorf("--web %s: %w", text, err))
 		}
 
-		multiuser.webSet, multiuser.webHost, multiuser.webPort = true, host, port
+		multiuser.webGiven, multiuser.webHost, multiuser.webPort = true, host, port
 
 		return nil
 	},
 }
 
-// webKeys are the web listener's configuration keys, for configKeys.
+// webKeys are the web listener's configuration keys, for configKeys:
+// its certificate's (its address and port are vax.multiuser.web,
+// multiuser.go's).
 func webKeys() []settings.Key {
-	keys := []settings.Key{
-		{Name: webPortKey, Kind: settings.Int, Validate: func(value string) error {
-			if n, err := strconv.Atoi(strings.TrimSpace(value)); err != nil || n < 1 || n > 65535 {
-				return errors.New("must be a port number from 1 to 65535")
-			}
-
-			return nil
-		}},
-		{Name: webAddressKey, Validate: func(value string) error { return checkHost(strings.TrimSpace(value)) }},
-	}
-
-	return append(keys, webTLSKeys()...)
+	return webTLSKeys()
 }
 
-// webListenAddress is where the web listener listens: --webserver's
-// address if it named one, else vax.web.address, else the loopback; and
-// its port.
+// webListenAddress is where the web listener listens: the address --web
+// or vax.multiuser.web named, else the loopback; and its port.
 func webListenAddress(host string, port int) string {
-	if host == "" {
-		host = strings.TrimSpace(settings.Get(webAddressKey))
-	}
-
 	if host == "" {
 		host = defaultListenAddress
 	}
@@ -115,7 +91,7 @@ func webAddressError(ssh, web string) error {
 
 	if ssh != "" {
 		if sshHost, sshPort, err := net.SplitHostPort(ssh); err == nil && sshPort == webPort && sameAddress(sshHost, webHost) {
-			return fmt.Errorf("--webserver and --multiuser are both at port %s: give each a port of its own", webPort)
+			return fmt.Errorf("--web and --ssh are both at port %s: give each a port of its own", webPort)
 		}
 	}
 
@@ -147,14 +123,14 @@ func loopback(host string) bool {
 }
 
 // startWebIfSet starts the web listener of sys if the run has one
-// (--webserver, vax.web.port): the browsers' terminal units made, their
+// (--web, vax.multiuser.web): the browsers' terminal units made, their
 // logins' tries checked by checker (newChecker), and the listening line
 // written to out, a URL the operator can open. event and problem, if not
 // nil, are told of the listener's events and of the requests it refuses
 // (webline.Config, webreport.go). It returns nil, and no error, when the
 // run has no web listener; a nil listener's close and wait do nothing.
 func startWebIfSet(sys *corevms.System, checker *breakin.Checker, out io.Writer, event func(string), problem func(webline.Problem)) (*listener, error) {
-	if !multiuser.webSet {
+	if multiuser.webPort == 0 {
 		return nil, nil
 	}
 

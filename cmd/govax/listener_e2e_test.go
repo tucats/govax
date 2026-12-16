@@ -26,7 +26,7 @@ func freePort(t *testing.T) int {
 	return port
 }
 
-// TestMultiuserListens is govax --multiuser 127.0.0.1:port at a terminal
+// TestMultiuserListens is govax --multiuser --ssh 127.0.0.1:port at a terminal
 // (docs/planning/PHASE-147 - SSH.md, Decisions 3 and 8): it makes a host
 // key in the (test's) home, says where it listens and the key's
 // fingerprint, answers a connection as an SSH server, and stops
@@ -37,7 +37,7 @@ func TestMultiuserListens(t *testing.T) {
 	port := freePort(t)
 	address := "127.0.0.1:" + strconv.Itoa(port)
 
-	g := startPTYCommand(t, logoutShutsDown(t, asGovax(t, "--multiuser", address)))
+	g := startPTYCommand(t, logoutShutsDown(t, asGovax(t, "--multiuser", "--ssh", address)))
 
 	g.expect("%GOVAX-I-HOSTKEYMADE, a new SSH host key was made in ")
 	g.expect("ssh_host_ed25519_key")
