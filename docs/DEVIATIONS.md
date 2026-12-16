@@ -684,6 +684,15 @@ choices no fixture has confirmed yet.
     symbol is reported *(resolved in Phase 113, subtask 5: each is)*.
   - `.INCLUDE` isn't MACRO-32. It's kept as an extension, and resolves
     names across host and ODS-2 files.
+  - A local label a block uses but never defines is reported once,
+    `UNDEFSYM` on the statement that ends the block (a label, `.PSECT`,
+    `.RESTORE_PSECT`, `.ENABLE LOCAL_BLOCK`, or `.END`), several in
+    order of name, and that statement is still assembled. Where real
+    MACRO lists it (that line, or each line that used the label) is
+    unconfirmed: no fixture has one. *(Until 2026-12-16 the statement
+    stopped there, so an `.END` left the assembly running and was
+    reported missing, the block stayed open, and the label was
+    reported again at the end.)*
   - The object's language processor header is `GOVAX MACRO V<build>`,
     and its SRC header is the command line as typed, as real MACRO
     records its own.

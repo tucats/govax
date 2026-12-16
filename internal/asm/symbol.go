@@ -3,7 +3,7 @@ package asm
 import (
 	"fmt"
 	"math"
-
+	"sort"
 	"strings"
 
 	"github.com/tucats/govax/internal/symtab"
@@ -304,30 +304,63 @@ func (a *Assembler) localLabelName(name string) string {
 // before defining its own name. A local label referenced in the block but
 // never defined there is an error now, since no later definition can
 // resolve it.
+//
+// The block ends even when a local label it used was never defined in
+// it. In the MACRO dialect that label is reported on the statement that
+// ended the block (see reportLocals), and the statement goes on: a
+// label is still defined, a .PSECT still entered, and an .END still
+// ends the assembly. Stopping there would leave the old block open, so
+// the next block's labels would land in it and the same label would be
+// reported again at the end.
 func (a *Assembler) closeLocalBlock() error {
-	if err := a.checkLocalBlock(); err != nil {
-		return err
-	}
+	undefined := a.undefinedLocals()
 
 	a.localBlock++
 	a.localUsed = false
 
-	return nil
+	return a.reportLocals(undefined)
 }
 
-// checkLocalBlock reports a local label referenced in the current block
-// but never defined there. A block .SAVE_PSECT LOCAL_BLOCK saved isn't
-// checked, since .RESTORE_PSECT returns to it.
-func (a *Assembler) checkLocalBlock() error {
+// undefinedLocals returns an UNDEFSYM error for each local label
+// referenced in the current block but never defined there, in order of
+// name. Each is reported once: its forward references are dropped, so
+// a later check, and finish, don't see it again (the fields that used
+// it keep the zero stored for them, in an object marked as having
+// errors). A block .SAVE_PSECT LOCAL_BLOCK saved isn't checked, since
+// .RESTORE_PSECT returns to it.
+func (a *Assembler) undefinedLocals() []error {
 	if !a.localUsed || a.blockSaved(a.localBlock) {
 		return nil
 	}
 
 	suffix := fmt.Sprintf("@%d", a.localBlock)
 
+	var names []string
+
 	for key, s := range a.symbols.byName {
 		if len(s.forward) != 0 && strings.HasSuffix(key, suffix) {
-			return vmserrors.New(vmserrors.GOVAX_UNDEFSYM, strings.TrimSuffix(key, suffix))
+			names = append(names, strings.TrimSuffix(key, suffix))
+			s.forward = nil
+		}
+	}
+
+	sort.Strings(names)
+
+	errs := make([]error, len(names))
+	for i, name := range names {
+		errs[i] = vmserrors.New(vmserrors.GOVAX_UNDEFSYM, name)
+	}
+
+	return errs
+}
+
+// reportLocals reports the errors undefinedLocals found on the current
+// statement. In the MACRO dialect each is recorded and assembly goes
+// on (recoverable); in the console dialect the first is returned.
+func (a *Assembler) reportLocals(errs []error) error {
+	for _, err := range errs {
+		if err := a.recoverable(err); err != nil {
+			return err
 		}
 	}
 

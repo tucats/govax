@@ -295,12 +295,14 @@ func (a *Assembler) pseudoRestorePsect(*cursor) error {
 	a.enterSection(ctx.sect)
 	a.implicitAbs = ctx.implicitAbs
 
+	// The block saved with the psect comes back even when the block
+	// being left used a local label it never defined, which is
+	// reported here (see closeLocalBlock).
 	if ctx.withBlock {
-		if err := a.checkLocalBlock(); err != nil {
-			return err
-		}
-
+		undefined := a.undefinedLocals()
 		a.localBlock, a.localUsed = ctx.block, ctx.used
+
+		return a.reportLocals(undefined)
 	}
 
 	return nil

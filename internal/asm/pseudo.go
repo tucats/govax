@@ -726,6 +726,10 @@ func (a *Assembler) asciiItem(c *cursor) (int, error) {
 // the program's start address (recorded as the __ENTRY symbol, and via
 // Entry()), then assembly of the current source stops — matching case 11.
 func (a *Assembler) pseudoEnd(c *cursor) error {
+	// An .END ends the source even when it has an error: the lines after
+	// it aren't read, and the source isn't missing its .END (MISSINGEND).
+	a.stop = true
+
 	if err := a.closeLocalBlock(); err != nil {
 		return err
 	}
@@ -782,8 +786,6 @@ func (a *Assembler) pseudoEnd(c *cursor) error {
 		a.entrySeen = true
 		a.entryAddr = v
 	}
-
-	a.stop = true
 
 	return nil
 }

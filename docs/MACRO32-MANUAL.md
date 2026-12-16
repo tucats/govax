@@ -357,7 +357,10 @@ There are three kinds of symbol:
   by direct assignment. A label's value is a location, which the linker
   relocates. An assigned symbol's value is whatever its expression
   gives. A symbol assigned with `=` can be assigned again later. A label
-  can be defined only once (`%MACRO-E-MULDEFLBL`).
+  can be defined only once. As in VAX MACRO, a second definition is
+  `%MACRO-E-MULDEFLBL` on its own line and `%MACRO-E-SYMOUTPHAS,
+  Symbol out of phase` on the first, and the label takes the second
+  definition's value.
 - **Macro names** are the names of the macros that the source defines
   or that the assembler finds in a library (section 5).
 
@@ -386,6 +389,12 @@ After `.ENABLE LOCAL_BLOCK`, a block is ended only by the next
 user-defined label or a `.PSECT` again. `.SAVE_PSECT LOCAL_BLOCK` and
 `.RESTORE_PSECT` let a macro store data in another psect without
 ending the caller's block.
+
+A local label that a block uses but never defines is
+`%MACRO-E-UNDEFSYM`, reported on the statement that ends the block (the
+label, `.PSECT`, `.RESTORE_PSECT`, or `.END`). That statement is still
+assembled, and the next block begins as usual. A local label can't be
+an external reference.
 
 Local labels from `30000$` to `65535$` are reserved for the labels that
 the assembler creates for macros (see [Created local

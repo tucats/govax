@@ -468,9 +468,18 @@ func (a *Assembler) finish() error {
 	}
 
 	// A local label can't be external (.END checks this too, but a source
-	// may have no .END).
-	if err := a.closeLocalBlock(); err != nil {
-		return err
+	// may have no .END). Found here, at the end, it's an error of the
+	// assembly's end rather than of a statement.
+	undefined := a.undefinedLocals()
+	a.localBlock++
+	a.localUsed = false
+
+	switch len(undefined) {
+	case 0:
+	case 1:
+		return undefined[0]
+	default:
+		return &Errors{List: undefined}
 	}
 
 	waiting := map[*fixup]bool{}
