@@ -515,6 +515,10 @@ func (h *FileHandle) arm(fac byte, rop uint32) uint32 {
 			return rmsDeviceError
 		}
 
+		// A stream record ends only at its delimiter, so a file with
+		// none would be one record of every byte it holds. $GET takes
+		// at most RMS's longest record (SECURITY.md, S2-9).
+		r.SetMaxRecord(maxStreamRecord)
 		h.Reader = r
 	}
 

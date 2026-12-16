@@ -3,6 +3,8 @@ package rms
 import (
 	"errors"
 	"io"
+
+	odsrms "github.com/tucats/ods2/rms"
 )
 
 // SysGet implements SYS$GET: given a RAB's VAX address (argv[0]), reads
@@ -119,13 +121,54 @@ func SysGet(ctx *Context, argv []uint32) (uint32, error) {
 		}
 	}
 
+	if handle.stream.cut {
+		return storeCutRecord(ctx, rabAddr, record)
+	}
+
 	return storeRecordStatus(ctx, rabAddr, record, found.sts)
 }
 
+// storeCutRecord gives a $GET a stream record nextRecord cut at
+// maxStreamRecord: as much of it as fits in the user buffer, with
+// RMS$_RTB and RAB$L_STV the length it was cut to, as for a record longer
+// than the buffer. That VMS gives RMS$_RTB for a stream record past its
+// limit is unconfirmed; its rest is not read in any case.
+func storeCutRecord(ctx *Context, rabAddr uint32, record []byte) (uint32, error) {
+	usz, err := ctx.loadWord(rabAddr + rabUSZ)
+	if err != nil {
+		return 0, err
+	}
+
+	if _, err := storeRecordStatus(ctx, rabAddr, record[:min(len(record), int(usz))], rmsRecordTruncated); err != nil {
+		return 0, err
+	}
+
+	if err := ctx.storeLongword(rabAddr+rabSTV, uint32(len(record))); err != nil {
+		return 0, err
+	}
+
+	return rmsRecordTruncated, nil
+}
+
+// maxStreamRecord is the longest record $GET reads from a stream file:
+// the largest buffer RAB$W_USZ can name. A longer one is cut there, the
+// rest passed over. VMS's own limit is past 32,767: VMS 7.3 read a
+// stream record of 32,768 bytes whole, RMS$_RTB at a buffer one byte
+// shorter with RAB$L_STV 32768 (testdata/sum117, case X32767).
+const maxStreamRecord = 65535
+
 // nextRecord reads handle's next record, or returns the status for why
 // not: RMS$_EOF at the end of the file, RMS$_DEV for a corrupt record.
+// A stream record longer than maxStreamRecord comes back cut, with
+// handle's stream context's cut set.
 func nextRecord(handle *FileHandle) ([]byte, uint32) {
 	record, err := handle.Reader.Next()
+
+	handle.stream.cut = errors.Is(err, odsrms.ErrRecordTooBig)
+	if handle.stream.cut {
+		return record, 0
+	}
+
 	if err != nil {
 		if errors.Is(err, io.EOF) {
 			// Not a failure at all from the calling VAX program's point

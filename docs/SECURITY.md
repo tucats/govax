@@ -507,7 +507,8 @@ internet. Each is an open finding in Appendix B with a recommendation.
   only that command, but Go can't recover from running out of memory.
   A file whose sizes ask for more memory than the host has still ends
   govax. Fuzzing found two such sizes, now bounded, and the fuzz targets
-  stay to find more (S1-7).
+  stay to find more (S1-7). Survey 2 bounded the sizes and links it
+  found in the files govax's Go code reads (Appendix C).
 - **The login slots can be held.** A few IPv4 addresses can keep others
   from logging in for a while (S1-8). A firewall's rate limits are the
   remedy.
@@ -517,10 +518,6 @@ internet. Each is an open finding in Appendix B with a recommendation.
 - **System space is readable from user mode**, as it must be for
   user-mode code to run the system service vectors there. It shows
   where things are, not other users' data (S1-12).
-- **A forged file can stop the system.** A user's own indexed file
-  or library, with its links made into a loop, can stall the system or
-  exhaust the host's memory, and other formats' sizes can ask for
-  gigabytes (Survey 2, S2-9; S2-1 to S2-8 are fixed).
 - **Nothing is encrypted at rest** (section 5).
 - **Kernel mode can still stop the system.** Anyone you give `CMKRNL`
   can halt govax. That is the trust `CMKRNL` means on VMS too.
@@ -534,7 +531,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 | Survey | Date | Scope | Findings | Fixed |
 | --- | --- | --- | --- | --- |
 | [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 12, and 2 mitigated |
-| [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 8 |
+| [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 9 |
 
 ### A.2 How a survey is done
 
@@ -1080,7 +1077,7 @@ volume's structures (`INDEXF.SYS`, the bitmaps, the file headers).
 | S2-6 | Medium | The debugger allocated and looped by sizes and bounds from an image's debug symbol table | Fixed |
 | S2-7 | Medium | `ods2` sized the storage bitmap and QUOTA.SYS's records from unchecked fields, and followed extension headers without a cycle check | Fixed |
 | S2-8 | Low | Long loops in Go didn't give up the CPU | Fixed |
-| S2-9 | Low | A stream file's record has no length limit | Open |
+| S2-9 | Low | A stream file's record has no length limit | Fixed |
 | S2-10 | Info | The readers found sound | — |
 
 **S2-1. An indexed file's bucket chains (High, fixed).** Each level of an
@@ -1306,7 +1303,7 @@ move of a range the program can reach (`OTS$MOVE5` of 1 GB, as one
 `MOVC5` instruction of 1 GB), and the debugger's million elements,
 which take seconds at most.
 
-**S2-9. A stream record has no length limit (Low, open).** `ods2`'s record
+**S2-9. A stream record has no length limit (Low, fixed).** `ods2`'s record
 reader (`rms/reader.go`'s `nextStream`) collects a stream record's bytes
 until its delimiter. A file with none is one record, however long, all
 in memory: TYPE of a 500 MB stream file without a line feed holds
@@ -1314,6 +1311,21 @@ in memory: TYPE of a 500 MB stream file without a line feed holds
 rather than a field, so this is hardening. VMS's RMS refuses a record
 longer than its buffer (`RMS$_RTB`) and its 32,767-byte limit.
 *Recommendation:* stop a stream record at RMS's limit, as VMS does.
+*Fixed:* `ods2` v0.1.41's `Reader.SetMaxRecord` limits a record: a
+longer one comes back cut, with `ErrRecordTooBig`, the rest of it passed
+over to its delimiter. A Reader has no limit unless it is given one.
+VMS's limit for a stream record proved larger than 32,767 bytes: VMS 7.3
+read one of 32,768 whole (RMS$_RTB at a 32,767-byte buffer, with
+RAB$L_STV 32768: `testdata/sum117`, case X32767). So the `$GET` reader
+is given 65,535 bytes, the largest buffer RAB$W_USZ can name (`rms`'s
+`maxStreamRecord`), and a record cut there is RMS$_RTB with as much as
+fits in the buffer, RAB$L_STV the length it was cut to; what VMS does
+with a longer record is unconfirmed. TYPE.EXE and every VAX program read through
+`$GET`. The commands govax carries out in Go (TYPE's fallback, COPY,
+SEARCH, PRINT) hold the whole file in memory anyway, as much as its
+size, which the user's disk quota bounds, so one record's limit would
+not lessen what they hold. `rms`'s `TestSysGet_streamRecordLimit` and
+`ods2`'s `TestReaderMaxRecord` test it.
 
 **S2-10. The readers found sound (Info).** Each of these checks its
 sizes against the bytes that hold them, or is bounded by a 16-bit field:

@@ -74,6 +74,10 @@ type streamContext struct {
 	// Reader's read-ahead: the file has other writers, or this stream
 	// changes records in place.
 	fresh bool
+
+	// cut is set when the record just read was a stream record longer
+	// than maxStreamRecord, cut there (nextRecord).
+	cut bool
 }
 
 // The FAB$B_FAC access bits the record operations need, beside facGet
