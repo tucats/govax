@@ -58,6 +58,12 @@ func TestCertificateMade(t *testing.T) {
 		t.Errorf("the certificate lasts %v", left)
 	}
 
+	// The whole span counts, not only what's left: Apple's systems refuse
+	// a certificate whose span is over 825 days.
+	if leaf := c.leaf(); leaf.NotAfter.Sub(leaf.NotBefore) > 825*24*time.Hour {
+		t.Errorf("the certificate spans %v", leaf.NotAfter.Sub(leaf.NotBefore))
+	}
+
 	if runtime.GOOS != "windows" {
 		if info, err := os.Stat(keyPath); err != nil || info.Mode().Perm() != 0o600 {
 			t.Errorf("the key's mode: %v %v", info.Mode().Perm(), err)
@@ -135,6 +141,55 @@ func TestCertificateRenewed(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "none.pem")
 	if _, err := LoadCertificate(missing, keyPath, nil, false); err == nil {
 		t.Error("the operator's missing certificate was accepted")
+	}
+}
+
+// TestCertificateTooLong: govax's own certificate spanning longer than
+// Apple's systems accept (as govax once made them, an hour over) is made
+// again; the operator's is used as it is.
+func TestCertificateTooLong(t *testing.T) {
+	t.Parallel()
+
+	certPath, keyPath := certFiles(t)
+
+	c, err := LoadCertificate(certPath, keyPath, []string{"localhost"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Rewrite it to span madeLifetime and an hour, signed by its own key.
+	keyPEM, _ := os.ReadFile(keyPath)
+	block, _ := pem.Decode(keyPEM)
+
+	key, err := x509.ParsePKCS8PrivateKey(block.Bytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	template := *c.leaf()
+	template.NotAfter = template.NotBefore.Add(madeLifetime + time.Hour)
+
+	der, err := x509.CreateCertificate(nil, &template, &template, c.leaf().PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(certPath, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	theirs, err := LoadCertificate(certPath, keyPath, []string{"localhost"}, false)
+	if err != nil || theirs.Made {
+		t.Errorf("the operator's certificate: made %v, %v", theirs != nil && theirs.Made, err)
+	}
+
+	remade, err := LoadCertificate(certPath, keyPath, []string{"localhost"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if leaf := remade.leaf(); !remade.Made || leaf.NotAfter.Sub(leaf.NotBefore) > madeLifetime {
+		t.Error("a certificate spanning too long wasn't made again")
 	}
 }
 

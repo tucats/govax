@@ -83,8 +83,10 @@ func LoadCertificate(certPath, keyPath string, names []string, ours bool) (*Cert
 	case err != nil:
 		return nil, err
 	case ours && slices.Contains(c.leaf().Subject.Organization, madeOrganization) &&
-		(time.Until(c.NotAfter) < madeRenewal || !covers(c.leaf(), names)):
-		// govax's own, and near its end or naming too little: make it again.
+		(time.Until(c.NotAfter) < madeRenewal || !covers(c.leaf(), names) ||
+			c.leaf().NotAfter.Sub(c.leaf().NotBefore) > madeLifetime):
+		// govax's own, and near its end, naming too little, or spanning
+		// longer than Apple's systems accept: make it again.
 	default:
 		return c, nil
 	}
@@ -189,12 +191,16 @@ func makeCertificate(certPath, keyPath string, names []string) error {
 		return err
 	}
 
-	now := time.Now()
+	// The certificate starts an hour ago, for a client whose clock is a
+	// little behind, and its whole span, from NotBefore to NotAfter, is
+	// madeLifetime: Apple's systems refuse a certificate whose span is
+	// longer, even by that hour.
+	notBefore := time.Now().Add(-time.Hour)
 	template := &x509.Certificate{
 		SerialNumber:          serial,
 		Subject:               pkix.Name{CommonName: "govax web terminal", Organization: []string{madeOrganization}},
-		NotBefore:             now.Add(-time.Hour),
-		NotAfter:              now.Add(madeLifetime),
+		NotBefore:             notBefore,
+		NotAfter:              notBefore.Add(madeLifetime),
 		KeyUsage:              x509.KeyUsageDigitalSignature,
 		ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
 		BasicConstraintsValid: true,
