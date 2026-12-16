@@ -526,6 +526,8 @@ func (f *File) removePointer(k *Key, value []byte, rfa RFA) error {
 		return err
 	}
 
+	var along chain
+
 	for {
 		b, err := f.readBucket(vbn, k.DataBucketSize)
 		if err != nil {
@@ -558,7 +560,9 @@ func (f *File) removePointer(k *Key, value []byte, rfa RFA) error {
 			return ErrNotFound
 		}
 
-		vbn = b.next
+		if vbn, err = along.next(b); err != nil {
+			return err
+		}
 	}
 }
 

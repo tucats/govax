@@ -162,6 +162,8 @@ func (f *File) CheckCompression() (int, error) {
 			continue
 		}
 
+		var along chain
+
 		for vbn := k.FirstData; ; {
 			z, err := f.readLevelZero(k, vbn)
 			if err != nil {
@@ -179,7 +181,9 @@ func (f *File) CheckCompression() (int, error) {
 				break
 			}
 
-			vbn = z.bucket.next
+			if vbn, err = along.next(z.bucket); err != nil {
+				return compared, err
+			}
 		}
 	}
 

@@ -58,6 +58,36 @@ func (b *bucket) corrupt(offset int, where string) error {
 	return &CorruptError{VBN: b.vbn, Offset: offset, Where: where}
 }
 
+// chain follows one level's chain of buckets, from each bucket to the one
+// its next pointer names. A file RMS wrote never visits a bucket twice on
+// the way to the level's last bucket, but a damaged or forged file's
+// pointers can make a loop, and a walk that followed one would never end:
+// govax runs every user in one process, so that would stop the whole
+// system (SECURITY.md, S2-1). chain remembers each bucket it has left and
+// refuses to go back to one.
+//
+// The zero value is ready to use; its map is made at the first step, so a
+// walk that never leaves its first bucket costs nothing.
+type chain struct {
+	seen map[uint32]bool
+}
+
+// next is the VBN of the bucket after b along its level, or a CorruptError
+// if the walk has already been there.
+func (c *chain) next(b *bucket) (uint32, error) {
+	if c.seen == nil {
+		c.seen = map[uint32]bool{}
+	}
+
+	c.seen[b.vbn] = true
+
+	if c.seen[b.next] {
+		return 0, b.corrupt(bktNext, "a chain of buckets that loops")
+	}
+
+	return b.next, nil
+}
+
 // readBucket reads the size blocks at vbn and checks what can be checked
 // of any bucket: its first and last bytes match, and its VBN sample and
 // free offset make sense.

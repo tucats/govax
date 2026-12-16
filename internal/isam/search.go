@@ -119,6 +119,8 @@ func (f *File) descend(k *Key, value []byte) (uint32, error) {
 	vbn := k.RootVBN
 	size := k.IndexBucketSize
 
+	var along chain
+
 	for level := k.RootLevel; level > 0; level-- {
 		b, err := f.readBucket(vbn, size)
 		if err != nil {
@@ -157,7 +159,10 @@ func (f *File) descend(k *Key, value []byte) (uint32, error) {
 			return 0, b.corrupt(bktOverhead, "an index bucket with no entries")
 		default:
 			// Every key here is lower: go on along this level.
-			vbn = b.next
+			if vbn, err = along.next(b); err != nil {
+				return 0, err
+			}
+
 			level++
 		}
 	}
@@ -168,6 +173,8 @@ func (f *File) descend(k *Key, value []byte) (uint32, error) {
 // scanFrom calls visit with each live entry of a key from a bucket on, in
 // order, until visit returns false or the level ends.
 func (f *File) scanFrom(k *Key, vbn uint32, visit func(Entry) bool) error {
+	var along chain
+
 	for {
 		z, err := f.readLevelZero(k, vbn)
 		if err != nil {
@@ -184,7 +191,9 @@ func (f *File) scanFrom(k *Key, vbn uint32, visit func(Entry) bool) error {
 			return nil
 		}
 
-		vbn = z.bucket.next
+		if vbn, err = along.next(z.bucket); err != nil {
+			return err
+		}
 	}
 }
 

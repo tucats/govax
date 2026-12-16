@@ -54,7 +54,7 @@ func attributesOf(fat [32]byte) Attributes {
 }
 
 // readSaveSet returns the files of a save set in testdata.
-func readSaveSet(t *testing.T, path string) []*vmsFile {
+func readSaveSet(t testing.TB, path string) []*vmsFile {
 	t.Helper()
 
 	data, err := os.ReadFile(path)

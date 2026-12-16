@@ -520,7 +520,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 - **A forged file can stop the system.** A user's own indexed file
   or library, with its links made into a loop, can stall the system or
   exhaust the host's memory, and other formats' sizes can ask for
-  gigabytes (Survey 2, S2-1 to S2-9, all open).
+  gigabytes (Survey 2, S2-2 to S2-9; S2-1 is fixed).
 - **Nothing is encrypted at rest** (section 5).
 - **Kernel mode can still stop the system.** Anyone you give `CMKRNL`
   can halt govax. That is the trust `CMKRNL` means on VMS too.
@@ -534,7 +534,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 | Survey | Date | Scope | Findings | Fixed |
 | --- | --- | --- | --- | --- |
 | [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 12, and 2 mitigated |
-| [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 0 |
+| [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 1 |
 
 ### A.2 How a survey is done
 
@@ -1072,7 +1072,7 @@ volume's structures (`INDEXF.SYS`, the bitmaps, the file headers).
 
 | # | Severity | Finding | Status |
 | --- | --- | --- | --- |
-| S2-1 | High | An indexed file's bucket chains are followed without a cycle check: one keyed `$GET` can stall the whole system | Open |
+| S2-1 | High | An indexed file's bucket chains were followed without a cycle check: one keyed `$GET` could stall the whole system | Fixed |
 | S2-2 | High | A library's record and history chains are followed without a bound: reading one module can exhaust the host's memory | Open |
 | S2-3 | Medium | BACKUP sizes its buffer from a file's end of file, which the file's owner can set | Open |
 | S2-4 | Medium | LINK allocates a cluster's whole image section, and its traceback table to any offset, before checking either | Open |
@@ -1083,31 +1083,38 @@ volume's structures (`INDEXF.SYS`, the bitmaps, the file headers).
 | S2-9 | Low | A stream file's record has no length limit | Open |
 | S2-10 | Info | The readers found sound | — |
 
-**S2-1. An indexed file's bucket chains (High, open).** Each level of an
+**S2-1. An indexed file's bucket chains (High, fixed).** Each level of an
 indexed file's tree is a chain of buckets, linked by their next pointers,
 and the last one is marked last. `isam`'s keyed descent (`descend`,
 `search.go`) moves sideways along a level when the key is above every
-entry in a bucket. It goes on until a bucket holds the key or is marked
-last, with no check that it has been there before. A program's keyed
+entry in a bucket. It went on until a bucket held the key or was marked
+last, with no check that it had been there before. A program's keyed
 `$GET`, DCL's `READ/KEY`, and every keyed lookup of a file whose chain
-loops therefore never return. That happens on the system loop, so the
-whole system stops. These follow a chain without a check as well:
-- `scanFrom` and `Walk` (keyed sequential reads, and ANALYZE/RMS_FILE's
-  statistics through `Walk`);
+looped therefore never returned. That happened on the system loop, so
+the whole system stopped. These followed a chain without a check as
+well:
+- `scanFrom` and `Walk` (keyed sequential reads, and the statistics
+  that use `Walk`);
 - the delete of an alternate key's entry (`change.go`);
-- ANALYZE/RMS_FILE's walks of a level (`inspect.go`'s `walkIndexLevel`
-  and `walkLevelZero`);
-- `CheckCompression` (`compress.go`).
+- a put's own descent and its search for a value's last bucket
+  (`split.go`'s `descendTo` and `lastFor`);
+- `CheckCompression` (`compress.go`) and `Dump`.
 
-Only `Check` keeps a set of the buckets it has seen. A user forges such
-a file with block I/O on an indexed file of their own, or by restoring
-one from a save set they wrote, and needs no privilege for either.
-*Recommendation:* bound every chain walk, at the cost of a counter: no
-level can hold more buckets than the file has blocks divided by the
-bucket size, so a walk past that is a loop. Report it as the file's
-corruption (`isam.CorruptError`), which fails the call as the file's
-other damage does. Add a fuzz target that writes random links into a
-real file's buckets.
+`Check` kept a set of the buckets it had seen, and ANALYZE/RMS_FILE's
+walks (`inspect.go`) were already bounded by the file's allocation. A
+user forges such a file with block I/O on an indexed file of their own,
+or by restoring one from a save set they wrote, and needs no privilege
+for either.
+*Fixed:* every walk along a level goes through one guard, `isam`'s
+`chain`, which remembers the buckets it has left and refuses to go back
+to one. The map is made at the first step, so a lookup that stays in one
+bucket costs nothing. A loop is the file's corruption
+(`isam.CorruptError`), which fails the call as the file's other damage
+does. `isam`'s `loop_test.go` makes loops at the data level and the
+root's level of `testdata/idx88`'s files (the tests hang with the guard
+off), and `FuzzBucketLinks` rewrites any bucket's link and last mark in
+them: random bytes rarely make a loop, so the other readers' fuzzing
+didn't find this.
 
 **S2-2. A library's chains (High, open).** A module's records are a
 chain through the library's data blocks, each block naming the next.

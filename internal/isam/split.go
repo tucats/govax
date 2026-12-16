@@ -635,8 +635,15 @@ func (f *File) lastFor(k *Key, vbn uint32, value []byte) (*bucket, error) {
 		return nil, err
 	}
 
+	var along chain
+
 	for !b.isLast() {
-		next, err := f.readBucket(b.next, k.DataBucketSize)
+		vbn, err := along.next(b)
+		if err != nil {
+			return nil, err
+		}
+
+		next, err := f.readBucket(vbn, k.DataBucketSize)
 		if err != nil {
 			return nil, err
 		}
@@ -860,6 +867,8 @@ func (b *bucket) putIndexItems(k *Key, items []indexItem, size int) {
 func (f *File) descendTo(k *Key, value []byte, level int) (*bucket, error) {
 	vbn := k.RootVBN
 
+	var along chain
+
 	for at := k.RootLevel; ; {
 		b, err := f.readBucket(vbn, k.IndexBucketSize)
 		if err != nil {
@@ -885,7 +894,9 @@ func (f *File) descendTo(k *Key, value []byte, level int) (*bucket, error) {
 		case !found && b.isLast():
 			return nil, b.corrupt(bktOverhead, "an index bucket with no entries")
 		case !found:
-			vbn = b.next
+			if vbn, err = along.next(b); err != nil {
+				return nil, err
+			}
 		case at == level:
 			return b, nil
 		default:

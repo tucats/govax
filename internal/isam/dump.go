@@ -60,7 +60,10 @@ func (f *File) dumpLevels(w io.Writer, k *Key) error {
 	start := k.RootVBN
 
 	for level := k.RootLevel; level > 0; level-- {
-		var first uint32
+		var (
+			first uint32
+			along chain
+		)
 
 		for vbn := start; ; {
 			b, err := f.readBucket(vbn, k.IndexBucketSize)
@@ -87,11 +90,15 @@ func (f *File) dumpLevels(w io.Writer, k *Key) error {
 				break
 			}
 
-			vbn = b.next
+			if vbn, err = along.next(b); err != nil {
+				return err
+			}
 		}
 
 		start = first
 	}
+
+	var along chain
 
 	for vbn := start; ; {
 		z, err := f.readLevelZero(k, vbn)
@@ -109,7 +116,9 @@ func (f *File) dumpLevels(w io.Writer, k *Key) error {
 			return nil
 		}
 
-		vbn = z.bucket.next
+		if vbn, err = along.next(z.bucket); err != nil {
+			return err
+		}
 	}
 }
 
