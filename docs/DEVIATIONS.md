@@ -3255,7 +3255,13 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   differs, by design or unconfirmed:
   - **No password dictionary.** VMS refuses a new password found in its dictionary
     (PWDINDIC) unless the account has DISPWDDIC; govax ships no dictionary and checks
-    none. DISPWDDIC is kept and shown, and does nothing. Open.
+    none. DISPWDDIC is kept and shown, and does nothing. *(Resolved in docs/SECURITY.md's
+    Survey 1, finding S1-9: `uaf/dictionary.go`, govax's own list of the passwords
+    guessers try first, not VMS's English words; a word with digits, `$`, or `_` after it
+    and one character repeated count as found; a password made from the username is
+    PWDWEAK. Unconfirmed: what VMS's check matched beyond its words, where it came among
+    SET PASSWORD's checks (govax's is last, after those the probe confirmed), and the
+    messages' severity, shown fatal as PWDINHIS's is.)*
   - **SYSTEM's record in a new file** has a minimum of 8, no lifetime, and a password
     that isn't pre-expired. VMS 7.1's had a 30-day lifetime and a pre-expired password.
     A courtesy to the person starting a new govax, at whose console SYSTEM logs in with

@@ -203,7 +203,8 @@ type Flags uint32
 // DisForce_Pwd_Change", Phase 153's). DISUSER refuses a login, AUTOLOGIN
 // a login over SSH, and LOCKPWD SET PASSWORD; PWD_EXPIRED,
 // DISFORCE_PWD_CHANGE, and DISPWDHIS bear on password expiration
-// (expiry.go); the rest are kept and shown.
+// (expiry.go), and DISPWDDIC on the dictionary (dictionary.go); the rest
+// are kept and shown.
 var FlagNames = []string{
 	"DISCTLY", "DEFCLI", "LOCKPWD", "RESTRICTED", "DISUSER", "DISWELCOME",
 	"DISNEWMAIL", "DISMAIL", "GENPWD", "PWD_EXPIRED", "PWD2_EXPIRED", "AUDIT",
@@ -235,6 +236,10 @@ var (
 	// FlagDISPWDHIS has SET PASSWORD take a password from the history
 	// list.
 	FlagDISPWDHIS = flagNamed("DISPWDHIS")
+
+	// FlagDISPWDDIC has SET PASSWORD take a password that the password
+	// dictionary would refuse (dictionary.go).
+	FlagDISPWDDIC = flagNamed("DISPWDDIC")
 
 	// FlagDISREPORT leaves the last logins and the login failures out of
 	// the banner at an interactive login.

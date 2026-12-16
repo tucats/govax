@@ -296,8 +296,11 @@ func (s *Server) Wait() { s.wg.Wait() }
 
 // admit counts conn among the pending connections and the connections
 // served (wg: the caller calls s.wg.Done when it has ended), or reports
-// false when that would pass a limit, or the server is closed.
+// false when that would pass a limit, or the server is closed. An IPv6
+// client is counted by its /64 network (docs/SECURITY.md, finding S1-8).
 func (s *Server) admit(conn net.Conn, address string) bool {
+	address = breakin.SourceAddress(address)
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -315,6 +318,8 @@ func (s *Server) admit(conn net.Conn, address string) bool {
 // full reports whether a connection from address would pass a pending
 // limit now, so that an upgrade can be refused before it is made.
 func (s *Server) full(address string) bool {
+	address = breakin.SourceAddress(address)
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 

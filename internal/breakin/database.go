@@ -12,6 +12,15 @@ type Rules struct {
 	Limit  int
 	Window time.Duration
 	Hide   time.Duration
+
+	// AccountLimit, if not 0, is the failures an account may have from
+	// every source together before its logins from the network are
+	// refused, as a source's are after Limit: govax's, not VMS's
+	// (docs/SECURITY.md, finding S1-9). It slows a guesser with many
+	// addresses, at the cost of letting anyone who knows an account's
+	// name keep it from logging in remotely for a while. 0, the default,
+	// is VMS's way: no such limit.
+	AccountLimit int
 }
 
 // The parameters' defaults, the Guide to System Security's (LGI_HID_TIM's
@@ -23,9 +32,24 @@ const (
 )
 
 // source is where failures come from: an address, and a username, or ""
-// for every username that doesn't exist.
+// for every username that doesn't exist. An account's failures from
+// every address together (Rules.AccountLimit) are the source with the
+// address "" (AnyAddress).
 type source struct {
 	address, username string
+}
+
+// AnyAddress is a Record's address for an account's failures from every
+// address together (Rules.AccountLimit).
+const AnyAddress = ""
+
+// limit is the failures src may have before it is refused.
+func (db *database) limit(src source) int {
+	if src.address == AnyAddress {
+		return db.rules.AccountLimit
+	}
+
+	return db.rules.Limit
 }
 
 // suspect is what the database knows of a source.
@@ -65,7 +89,7 @@ func (db *database) refused(address, username string) bool {
 
 	now := db.now()
 
-	for _, src := range []source{{address, username}, {address, ""}} {
+	for _, src := range []source{{address, username}, {address, ""}, {AnyAddress, username}} {
 		if s := db.suspects[src]; s != nil && now.Before(s.hidden) {
 			return true
 		}
@@ -106,7 +130,7 @@ func (db *database) fail(src source) bool {
 		s.expires = s.expires.Add(db.rules.Window)
 	}
 
-	if s.failures > db.rules.Limit && !now.Before(s.hidden) {
+	if s.failures > db.limit(src) && !now.Before(s.hidden) {
 		hide := time.Duration(float64(db.rules.Hide) * (1 + 0.5*db.random()))
 		s.hidden = now.Add(hide)
 
@@ -136,8 +160,10 @@ func (db *database) forget(now time.Time) {
 // Record is one source in the break-in database, as SHOW INTRUSION
 // shows it.
 type Record struct {
-	// Address is the client's host address; Username the username
-	// tried, or "" for the usernames with no account, counted together.
+	// Address is the client's host address, an IPv6 one's /64 network
+	// (SourceAddress), or AnyAddress for an account's failures from
+	// every address (Rules.AccountLimit); Username the username tried,
+	// or "" for the usernames with no account, counted together.
 	Address, Username string
 
 	// Failures is the failures remembered.
@@ -163,7 +189,7 @@ func (db *database) records() []Record {
 	list := make([]Record, 0, len(db.suspects))
 	for src, s := range db.suspects {
 		list = append(list, Record{Address: src.address, Username: src.username,
-			Failures: s.failures, Expires: s.expires, Intruder: s.failures > db.rules.Limit})
+			Failures: s.failures, Expires: s.expires, Intruder: s.failures > db.limit(src)})
 	}
 
 	return list

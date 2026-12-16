@@ -108,23 +108,28 @@ An attacker who can reach the listeners' ports can:
   (300 seconds), the source is put in **break-in evasion** for about
   `vax.sysgen.lgi_hid_tim` (300 seconds): every login from it is
   refused, even with the right password. A *source* is an address and a
-  username, or an address and "any unknown username". The SSH listener
-  and the web listener share one count.
+  username, or an address and "any unknown username". An IPv6 address
+  counts as its whole /64 network, the block that one host is given.
+  The SSH listener and the web listener share one count.
 
-  An attacker with many addresses is a different matter. Evasion counts
-  each address separately, and an IPv6 network gives an attacker
-  billions of addresses. Such an attacker is limited only by the
-  one-check-at-a-time rate: a check took 23 ms on the author's
-  computer, so about 40 tries a second, some three million a day
-  (finding S1-9). VMS passwords are
-  case-insensitive. A strong password is what stands between that rate
-  and an account.
+  An attacker with many addresses is a different matter (finding S1-9).
+  Evasion counts each address, or IPv6 network, separately. Such an
+  attacker is limited by the one-check-at-a-time rate: a check took
+  23 ms on the author's computer, so about 40 tries a second, some
+  three million a day. govax refuses the commonest passwords when users
+  choose their own (SET PASSWORD's dictionary), and can count an
+  account's failures from every address together
+  (`vax.multiuser.account.failures`, off by default, as on VMS). VMS
+  passwords are case-insensitive. A strong password is still what stands
+  between that rate and an account.
 
 - **Hold the login slots.** Each listener allows 10 connections waiting
-  to log in, 3 from any one address, each for up to 60 seconds. Four
-  addresses can keep every slot full, and then no one else can log in
-  until they let go. Users already logged in are not affected (finding
-  S1-8). A firewall that limits connection rates is the remedy today.
+  to log in, 3 from any one address or IPv6 /64 network, each for up to
+  60 seconds (`vax.multiuser.pending`, `vax.multiuser.pending.address`,
+  `vax.multiuser.grace`). Four IPv4 addresses can keep every slot full,
+  and then no one else can log in until they let go. Users already
+  logged in are not affected (finding S1-8). A firewall that limits
+  connection rates is the remedy.
 
 - **Write to your logs and your terminal.** Before Survey 1, an SSH
   client's username went into the login events as it was sent. Its
@@ -253,6 +258,8 @@ value to use for a system that people outside your own account reach.
 | `vax.sysgen.lgi_hid_tim` | 300 s | How long evasion lasts, with a random part added. |
 | `vax.sysgen.lgi_brk_disuser` | false | True disables the account itself when evasion begins. That stops a guesser for good, but it lets anyone lock out any account whose name they know. Leave it false for SYSTEM's sake. |
 | `vax.sysgen.lgi_retry_lim`, `_retry_tmo`, `_pwd_tmo` | VMS's | The login dialog's retries and timeouts. |
+| `vax.multiuser.account.failures` | 0 (none) | govax's own: the failures an account may have from every address together before its logins from the network are refused for a while. It slows a guesser with many addresses, but lets anyone who knows an account's name keep it from logging in remotely. Consider it for a system whose usernames aren't public. |
+| `vax.multiuser.pending`, `.pending.address`, `.grace` | 10, 3, 60 s | Each listener's limits on logins not yet made: in all, from one address or IPv6 /64, and the seconds each may take. Raise the second if your users share one address; lower the first and the grace under a flood. |
 
 ### 3.4 Gaps in the defaults
 
@@ -499,10 +506,12 @@ internet. Each is an open finding in Appendix B with a recommendation.
   run-time library catch their own panics; the utilities don't. Random
   inputs found no such panic, but no one has fuzzed them seriously
   (S1-7).
-- **The login slots can be held.** A few addresses can keep others from
-  logging in (S1-8). A firewall's rate limits are the remedy.
+- **The login slots can be held.** A few IPv4 addresses can keep others
+  from logging in for a while (S1-8). A firewall's rate limits are the
+  remedy.
 - **Many addresses evade break-in detection.** Use strong passwords, a
-  firewall, and log-driven blocking (S1-9).
+  firewall, and log-driven blocking; consider
+  `vax.multiuser.account.failures` (S1-9).
 - **System space is readable**, and the console's string pool is shared
   by every process (S1-12).
 - **Nothing is encrypted at rest** (section 5).
@@ -517,7 +526,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 
 | Survey | Date | Scope | Findings | Fixed |
 | --- | --- | --- | --- | --- |
-| [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 10 |
+| [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 10, and 2 mitigated |
 
 ### A.2 How a survey is done
 
@@ -617,8 +626,8 @@ detects and repairs bad permissions on its own files.
 | S1-5 | Medium | `XFC$CONSOLE_PUT` and `_WRITE` from user mode wrote to the operator's terminal and the headless log | Fixed |
 | S1-6 | Medium | An SSH username's control characters reached the events, OPCOM, the log, and SHOW INTRUSION before login | Fixed |
 | S1-7 | Medium | A panic outside the services, shims, and compilers ends every session | Open |
-| S1-8 | Medium | Four addresses can hold every login slot | Open |
-| S1-9 | Medium | Break-in evasion counts each address alone: many addresses evade it | Open |
+| S1-8 | Medium | Four addresses can hold every login slot | Mitigated |
+| S1-9 | Medium | Break-in evasion counts each address alone: many addresses evade it | Mitigated |
 | S1-10 | Low | Defaults favor a single user: `F$CONFIG` open, no idle limit, no `/MAXJOBS`, short passwords | Fixed |
 | S1-11 | Medium | Containers are 0644 and their directories 0755; an existing root isn't tightened; govax checks no file's mode but its two keys | Fixed |
 | S1-12 | Low | System space is readable from user mode; the console's string pool is writable by every mode and shared by every process | Open |
@@ -708,7 +717,7 @@ an error (and its process, if its state can't be trusted), reporting the
 panic to the operator, and leaving the rest running. Add Go fuzz targets
 for the binary readers.
 
-**S1-8. The login slots can be held (Medium, open).** Each listener
+**S1-8. The login slots can be held (Medium, mitigated).** Each listener
 allows 10 pending logins, 3 per address, each for 60 seconds, and the
 Checker runs one Argon2id check at a time across the system. Four
 addresses (or one IPv6 network) can keep every pending slot full, and
@@ -718,7 +727,15 @@ configurable. *Recommendation:* count IPv6 addresses by their /64 for
 the per-address limits, make the limits configuration keys, and document
 firewall rate limits (section 6 now does).
 
-**S1-9. Many addresses evade break-in detection (Medium, open).** A
+*Mitigated:* each listener counts its pending logins from IPv6 by /64
+network (`breakin.SourceAddress`), and the three limits are
+configuration keys, `vax.multiuser.pending`, `.pending.address`, and
+`vax.multiuser.grace`, for both listeners. A few IPv4 addresses can
+still fill the slots for as long as the grace; the firewall's rate
+limits remain the remedy for a flood, and users logged in are never
+affected.
+
+**S1-9. Many addresses evade break-in detection (Medium, mitigated).** A
 source is a whole address, as on VMS. An attacker with many addresses is
 never put in evasion, and is limited only by the Checker's rate (about
 40 tries a second where a check takes 23 ms, as it did on the author's
@@ -730,6 +747,20 @@ distributed guesser, at the cost of letting anyone slow an account's
 logins); add VMS's `DISPWDDIC`-style dictionary check to `SET PASSWORD`.
 Until then, rely on strong passwords and log-driven blocking (section
 6).
+
+*Mitigated:* all three recommendations. The break-in database counts an
+IPv6 address by its /64 network, SHOW INTRUSION writing it as the
+network's address (`[2001:DB8:1:2::]::BOB`); the events and alarms
+still name the address itself, for log-driven blocking.
+`vax.multiuser.account.failures` counts an account's failures from every
+address together (off by default, as on VMS: it lets anyone keep a
+known account from logging in remotely), its evasion a USERNAME
+intruder in SHOW INTRUSION. SET PASSWORD, and the change a login
+forces, refuse a password made from the username (`PWDWEAK`) or found in
+govax's own dictionary of the passwords guessers try first
+(`PWDINDIC`), unless the account has `DISPWDDIC`; AUTHORIZE's passwords
+are the manager's choice, as on VMS. A guesser with many IPv4 addresses
+is still limited only by the check rate and the passwords' strength.
 
 **S1-10. Defaults favored a single user (Low, fixed).** `vax.sysprv.fconfig`
 false, `vax.multiuser.idle` 0, new accounts' `/MAXJOBS=0`, and their
@@ -907,6 +938,8 @@ probes became regression tests, and each fails without its fix.
 | S1-13 | `--allow-root` (`cmd/govax/asroot.go`): a multiuser system, by `--multiuser`, `--webserver`, or a profile's keys, refuses to start with an effective user id of 0 without it. The option has no configuration key, so it is never left on by accident. | cmd/govax's `TestCheckRunAsRoot` |
 | S1-10 | A multiuser system makes F$CONFIG need `SYSPRV` when `vax.sysprv.fconfig` isn't given (`corevms`'s `FConfigKeySet` and `FConfigRequired`, set by the machine), and one that listens warns at its start of no idle limit and of an open host (`cmd/govax/warnings.go`). | multitest's `TestSecurity1FConfig`; cmd/govax's `TestStartWarnings` |
 | S1-11 | A new container is made 0600 and a default volume's directory 0700 (`rms/initialize.go`, `dclcmd/defvolume.go`). A multiuser system's start checks the modes of `~/.govax`, the root, the authorization and queue files, and the mounted containers (`rms.MountTable.ContainerPaths`), repairs govax's own, and reports the rest, which `--repair-permissions` repairs (`cmd/govax/hostmodes.go`). | rms's `TestInitializeContainerMode`, `TestContainerPaths`; cmd/govax's `TestCheckHostModes`, `TestWithin` |
+| S1-8 | `breakin.SourceAddress`: an IPv6 address counted as its /64 network by both listeners' pending limits (`sshline`'s and `webline`'s `admit`). The limits are `vax.multiuser.pending`, `.pending.address`, and `vax.multiuser.grace` (`cmd/govax/loginlimits.go`). | breakin's `TestSourceAddress`; sshline's and webline's `TestPendingIPv6Network`; cmd/govax's `TestLoginLimits` |
+| S1-9 | The break-in database counts IPv6 by /64 (`Checker.Check`), and with `vax.multiuser.account.failures` an account from every address (`breakin.Rules.AccountLimit`, SHOW INTRUSION's USERNAME class). SET PASSWORD and the forced change refuse `PWDWEAK` and `PWDINDIC` passwords, last, unless `DISPWDDIC` (`uaf/dictionary.go`). | breakin's `TestIPv6Network`, `TestAccountLimit`, `TestAccountLimitEvents`; uaf's `TestInDictionary`, `TestTooEasy`, `TestCheckPasswordDictionary`; multitest's `TestSecurity1PasswordDictionary` and `TestIntrusionCommands` |
 
 Found while testing the fixes, and fixed: multitest's
 `TestBrowserScriptCorpus` (its `typefile` case, and so `TestSystemMode`)

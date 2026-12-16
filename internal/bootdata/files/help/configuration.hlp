@@ -317,6 +317,41 @@
                                      that listens for users warns at its
                                      start while it is 0.
 
+       vax.multiuser.pending        The most connections that each
+                                     listener, SSH's and the web's, lets
+                                     wait for a login at once, from 1 to
+                                     1000.  Default 10.  One past it is
+                                     closed at once; users logged in are
+                                     never affected.
+
+       vax.multiuser.pending.address
+                                     The most of those from one address,
+                                     or from one IPv6 /64 network, which
+                                     counts as one address, from 1 to
+                                     1000.  Default 3.  Raise it when
+                                     your users share one address (a
+                                     company's gateway).
+
+       vax.multiuser.grace          The seconds that a connection has to
+                                     log in before it is closed, from 10
+                                     to 600.  Default 60.
+
+       vax.multiuser.account.failures
+                                     The failed logins an account may
+                                     have from the network, from every
+                                     address together, before its logins
+                                     from the network are refused for a
+                                     while, as an address's are after
+                                     vax.sysgen.lgi_brk_lim (the account
+                                     is then a USERNAME intruder in SHOW
+                                     INTRUSION), from 0 to 1000.  It
+                                     slows a guesser with many addresses,
+                                     but lets anyone who knows an
+                                     account's name keep it from logging
+                                     in remotely for a while.  0, the
+                                     default, as on VMS, for no such
+                                     limit.
+
        vax.web.port                  The port at which a multiuser system
                                      listens for web browsers, when
                                      govax is started with no

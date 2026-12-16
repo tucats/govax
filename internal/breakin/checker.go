@@ -110,11 +110,16 @@ func New(cfg Config) (*Checker, error) {
 // otherwise Config.Authenticate's verdict, one try at a time, a failure
 // counted against its source. A refusal waits Config.Delay before Check
 // returns false.
+//
+// The failures are counted under SourceAddress(address), an IPv6
+// address's /64 network, and, with Rules.AccountLimit, under the account
+// from every address; the events and alarms name address itself, so
+// that a log watcher can block it.
 func (c *Checker) Check(username, address, password string) bool {
 	username = SafeUsername(username)
 
-	if !c.db.refused(address, username) {
-		return c.authenticate(c.cfg.Authenticate, username, address, password)
+	if !c.db.refused(SourceAddress(address), username) {
+		return c.authenticate(c.cfg.Authenticate, username, address, password, true)
 	}
 
 	c.event("login refused for %s from %s: break-in evasion", username, address)
@@ -126,26 +131,29 @@ func (c *Checker) Check(username, address, password string) bool {
 
 // authenticate is Check's and CheckConsole's try past the evasion:
 // authenticate's verdict, one try at a time, a failure counted against
-// its source, a refusal waiting Config.Delay.
-func (c *Checker) authenticate(authenticate func(string, string) Result, username, address, password string) bool {
+// its source, a refusal waiting Config.Delay. network is true for a try
+// from a listener (Check): its source is SourceAddress(address), and an
+// account's failure is counted under the account too.
+func (c *Checker) authenticate(authenticate func(string, string) Result, username, address, password string, network bool) bool {
 	c.checking <- struct{}{}
 	result := authenticate(username, password)
 	<-c.checking
+
+	key := address
+	if network {
+		key = SourceAddress(address)
+	}
 
 	switch result {
 	case OK:
 		return true
 	case WrongPassword:
 		c.event("authentication failed for %s from %s", username, address)
-
-		if c.db.fail(source{address, username}) {
-			c.event("break-in evasion begins for %s from %s", username, address)
-			c.alarm(AlarmEvasion, username, address)
-		}
+		c.failAccount(username, address, key, network)
 	case UnknownUser:
 		c.event("authentication failed for %s from %s: no such user", username, address)
 
-		if c.db.fail(source{address, ""}) {
+		if c.db.fail(source{key, ""}) {
 			c.event("break-in evasion begins for every user from %s", address)
 			c.alarm(AlarmEvasion, "", address)
 		}
@@ -156,16 +164,28 @@ func (c *Checker) authenticate(authenticate func(string, string) Result, usernam
 		// password (testdata/web180, docs/planning/PHASE-180 - web
 		// login dialog.md).
 		c.event("authentication failed for %s from %s: the account may not log in", username, address)
-
-		if c.db.fail(source{address, username}) {
-			c.event("break-in evasion begins for %s from %s", username, address)
-			c.alarm(AlarmEvasion, username, address)
-		}
+		c.failAccount(username, address, key, network)
 	}
 
 	time.Sleep(c.cfg.Delay)
 
 	return false
+}
+
+// failAccount counts a failure of username from address, counted under
+// key, its source's address: against the pair, and from a listener
+// (network), with Rules.AccountLimit, against the account from every
+// address.
+func (c *Checker) failAccount(username, address, key string, network bool) {
+	if c.db.fail(source{key, username}) {
+		c.event("break-in evasion begins for %s from %s", username, address)
+		c.alarm(AlarmEvasion, username, address)
+	}
+
+	if network && c.db.rules.AccountLimit > 0 && c.db.fail(source{AnyAddress, username}) {
+		c.event("break-in evasion begins for %s from every address", username)
+		c.alarm(AlarmEvasion, username, AnyAddress)
+	}
 }
 
 // CheckConsole is Check for a try at a system's console, address its
@@ -202,7 +222,7 @@ func (c *Checker) CheckConsole(username, address, password string) bool {
 		authenticate = c.cfg.Authenticate
 	}
 
-	return c.authenticate(authenticate, username, address, password)
+	return c.authenticate(authenticate, username, address, password, false)
 }
 
 // Records returns the break-in database: every source with failures

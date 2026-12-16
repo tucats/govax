@@ -2900,6 +2900,10 @@ these keys. Its clock always follows the host's time, regardless of
 | `vax.multiuser.hostkey` | The host file that holds the SSH host key of the system. | `ssh_host_ed25519_key` in the root directory |
 | `vax.multiuser.host` | Whether users who log in with SSH or from a browser, and the processes and batch jobs they start, can use host files, host programs, and container files: when true, with `SYSPRV`, as at the console. When false, they can't whatever their privileges (see [Host programs and the host's gate](#host-programs-and-the-hosts-gate)). | false |
 | `vax.multiuser.idle` | The number of minutes that a session can be idle before its connection is closed and its processes are deleted. A session is idle while a read waits at its terminal and no key is typed; a running program is never idle. The console is never closed. 0 means no limit, and a multiuser system that listens warns of it at its start (`%GOVAX-W-NOIDLE`). | 0 |
+| `vax.multiuser.pending` | The most connections that each listener, SSH's and the web's, lets wait for a login at once, from 1 to 1000. One past it is closed at once; users already logged in are never affected. | 10 |
+| `vax.multiuser.pending.address` | The most of those from one address, or one IPv6 /64 network, which counts as one address, from 1 to 1000. Raise it when your users share an address. | 3 |
+| `vax.multiuser.grace` | The seconds that a connection has to log in before it is closed, from 10 to 600. | 60 |
+| `vax.multiuser.account.failures` | The failed logins that an account may have from the network, from every address together, before its logins from the network are refused for a while, as an address's are after `vax.sysgen.lgi_brk_lim` (SHOW INTRUSION lists it as a USERNAME intruder), from 0 to 1000. It slows a guesser with many addresses, but lets anyone who knows an account's name keep it from logging in remotely for a while. 0 means no such limit, as on VMS. | 0 |
 
 The rules for failed logins are the `vax.sysgen.lgi_*` keys (see
 [System parameters](#system-parameters) and [Failed logins and
@@ -7024,10 +7028,14 @@ counting toward break-in evasion (see [Failed logins and break-in
 evasion](#failed-logins-and-break-in-evasion)), and requires the
 SECURITY privilege. Each source is an address and the username tried
 there, or the address alone, ending in `::`, for usernames that don't
-exist. A source is a `SUSPECT` until it has more than LGI_BRK_LIM
-failures, and then an `INTRUDER`, refused until its expiration time.
-All of govax's sources are of the type `NETWORK`, since SSH and web
-logins both come over the network:
+exist. An IPv6 address counts as its whole /64 network, the block that
+one host is given, and is written as the network's address in
+brackets (`[2001:DB8:1:2::]::CAROL`). A source is a `SUSPECT` until it
+has more than LGI_BRK_LIM failures, and then an `INTRUDER`, refused
+until its expiration time. Sources at the network are of the type
+`NETWORK`; with `vax.multiuser.account.failures` set, an account's
+failures from every address together are of the type `USERNAME`, the
+source the username alone:
 
 ```text
 $ SHOW INTRUSION
@@ -7106,7 +7114,15 @@ characters; password not changed` (with the account's minimum),
 `%SET-F-PWDNOTVAL` for a wrong old password, `%SET-F-PWDNOTDIF, new
 password must be different from current password`, and
 `%SYSTEM-F-PWDINHIS, password found in history list; please choose a
-new password`. An account
+new password`. Last, unless the account has the DISPWDDIC flag, the
+password must not be made from the username (the username, with
+digits, `$`, or `_` after it, or backwards: `%SYSTEM-F-PWDWEAK, password
+is too easy to guess; please choose another string`), nor be found in
+govax's password dictionary, a list of the passwords that guessers try
+first, such as PASSWORD1, WELCOME, QWERTY, SYSTEM, or MANAGER
+(`%SYSTEM-F-PWDINDIC, password found in system dictionary; please
+choose another string`). A password that AUTHORIZE assigns is held to
+neither check. An account
 that has the LOCKPWD flag cannot change its password
 (`%SET-F-PWDLOCKED`); its administrator changes it with AUTHORIZE's
 `MODIFY/PASSWORD`. In a batch job, the command reads the three passwords

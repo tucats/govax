@@ -92,6 +92,8 @@ func newChecker(sys *corevms.System, event func(string), alarms bool) (*breakin.
 			Limit:  int(sg.LGIBrkLim),
 			Window: time.Duration(sg.LGIBrkTmo) * time.Second,
 			Hide:   time.Duration(sg.LGIHidTim) * time.Second,
+
+			AccountLimit: accountFailures(),
 		},
 		Event: event,
 		Alarm: checkerAlarm(sys, alarms),
@@ -173,13 +175,18 @@ func startListener(sys *corevms.System, address string, checker *breakin.Checker
 		return nil, err
 	}
 
+	limits := configuredLoginLimits()
+
 	srv, err := sshline.New(sshline.Config{
-		HostKey:      key.Signer,
-		Checker:      checker,
-		Login:        func(l *sshline.Line) error { return sys.PostLogin(l, l.Username()) },
-		Banner:       sys.Announcement,
-		MaxAuthTries: int(sys.Sysgen.LGIRetryLim),
-		Event:        event,
+		LoginGrace:           limits.grace,
+		MaxPending:           limits.pending,
+		MaxPendingPerAddress: limits.perAddress,
+		HostKey:              key.Signer,
+		Checker:              checker,
+		Login:                func(l *sshline.Line) error { return sys.PostLogin(l, l.Username()) },
+		Banner:               sys.Announcement,
+		MaxAuthTries:         int(sys.Sysgen.LGIRetryLim),
+		Event:                event,
 	})
 	if err != nil {
 		return nil, err

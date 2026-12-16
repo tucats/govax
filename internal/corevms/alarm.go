@@ -5,6 +5,8 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+
+	"github.com/tucats/govax/internal/breakin"
 )
 
 // Security alarms from the SSH listener (docs/planning/PHASE-150 -
@@ -95,12 +97,15 @@ func (sys *System) sendAlarms() {
 		}
 
 		// A try at the console names its terminal (govax's choice, as
-		// the field for a network address is).
-		if IsTerminalSource(a.address) {
+		// the field for a network address is). An account's evasion from
+		// every address (breakin.AnyAddress) names none.
+		switch {
+		case IsTerminalSource(a.address):
 			lines = append(lines, field("Terminal", a.address))
-		} else {
+		case a.address != breakin.AnyAddress:
 			lines = append(lines, field("Remote address", a.address))
 		}
+
 		env.opcomSend(opcClassSecurity, nil, lines...)
 	}
 }

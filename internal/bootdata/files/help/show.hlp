@@ -117,7 +117,11 @@
    a web browser.  Every record is of the NETWORK class, and its source
    is the client's address and the username, "192.0.2.7::ALICE", or the
    address alone, "192.0.2.9::", for the usernames that have no account,
-   which are counted together.  An IPv6 address is in brackets.  A
+   which are counted together.  An IPv6 address is counted as its /64
+   network, written as the network's address in brackets,
+   "[2001:DB8:1:2::]::BOB".  With vax.multiuser.account.failures set, an
+   account's failures from every address together are a record of the
+   USERNAME class, its source the username alone.  A
    suspect's expiration is when its failures will be forgotten (each
    failure adds LGI_BRK_TMO to it); an intruder's is when its evasion
    ends.  A system with no listener has an empty database.  When no

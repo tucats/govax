@@ -27,6 +27,8 @@ const (
 	RefusedSyntax               // PWDSYNTAX: a character other than a letter, digit, "$", or "_"
 	RefusedNotDifferent         // PWDNOTDIF: the password the account has now
 	RefusedInHistory            // PWDINHIS: one in the account's history list
+	RefusedInDictionary         // PWDINDIC: in the password dictionary (dictionary.go)
+	RefusedWeak                 // PWDWEAK: the username, or made from it (dictionary.go)
 )
 
 // MaxPasswordLength is the longest password VMS takes.
@@ -55,7 +57,11 @@ func (r *Record) CheckPasswordForm(password string) Refusal {
 // CheckPasswordReuse checks that a new password is not the one the account
 // has now, nor, unless the account has DISPWDHIS, one in its history list
 // replaced within limits' age of now. Each check is a hash: about 24 ms
-// apiece on a fast host.
+// apiece on a fast host. Last, unless the account has DISPWDDIC, it
+// checks that the password isn't made from the username nor found in the
+// dictionary (dictionary.go): after the checks the probes confirmed, so
+// that their messages stand (where VMS made these checks is
+// unconfirmed).
 func (r *Record) CheckPasswordReuse(password string, now time.Time, limits HistoryLimits) Refusal {
 	if r.Password != "" {
 		if same, err := CheckPassword(r.Password, normalPassword(password)); err == nil && same {
@@ -65,6 +71,16 @@ func (r *Record) CheckPasswordReuse(password string, now time.Time, limits Histo
 
 	if r.Flags&FlagDISPWDHIS == 0 && r.InHistory(password, now, limits) {
 		return RefusedInHistory
+	}
+
+	if r.Flags&FlagDISPWDDIC == 0 {
+		if TooEasy(r.Username, password) {
+			return RefusedWeak
+		}
+
+		if InDictionary(password) {
+			return RefusedInDictionary
+		}
 	}
 
 	return RefusedNone

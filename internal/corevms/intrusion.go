@@ -29,7 +29,11 @@ import (
 // dialog (docs/planning/PHASE-185 - console logins.md, D.5) is the
 // console terminal's, its address "_OPA0:": TERM_USER, _OPA0:USERNAME,
 // or TERMINAL, _OPA0:, as VMS wrote them (testdata/opa185's E01 to
-// E03).
+// E03). An IPv6 client is counted by its /64 network
+// (breakin.SourceAddress), written so. An account's failures from every
+// address together (breakin's AccountLimit, govax's own) are USERNAME,
+// VMS's class with no terminal or node, the source the username alone
+// (docs/SECURITY.md, finding S1-9).
 
 // IntrusionDatabase is the break-in database's interface to the System:
 // what breakin's Checker offers.
@@ -49,8 +53,7 @@ func (s *System) SetIntrusionDatabase(db IntrusionDatabase) {
 // Intrusion is one record of the intrusion database as SHOW INTRUSION
 // shows it.
 type Intrusion struct {
-	// Class is NETWORK, TERMINAL, TERM_USER, or USERNAME: govax's are
-	// all NETWORK.
+	// Class is NETWORK, TERMINAL, TERM_USER, or USERNAME.
 	Class string
 
 	// Intruder is true for an INTRUDER, false for a SUSPECT.
@@ -114,6 +117,8 @@ func IsTerminalSource(address string) bool {
 // terminal's, TERM_USER or TERMINAL, else NETWORK.
 func intrusionClass(address, username string) string {
 	switch {
+	case address == breakin.AnyAddress:
+		return "USERNAME"
 	case !IsTerminalSource(address):
 		return "NETWORK"
 	case username == "":
@@ -124,12 +129,13 @@ func intrusionClass(address, username string) string {
 }
 
 // IntrusionSource is a source as SHOW INTRUSION writes it: a terminal's
-// as its device and the username ("_OPA0:O185", "_OPA0:"); a listener's
+// as its device and the username ("_OPA0:O185", "_OPA0:"); an account's
+// from every address as the username alone; a listener's
 // as the address, in brackets if it is IPv6 (its letters in uppercase, as
 // DCL gives back what is typed without quotation marks), "::", and the
 // username, "" for the usernames with no account.
 func IntrusionSource(address, username string) string {
-	if IsTerminalSource(address) {
+	if IsTerminalSource(address) || address == breakin.AnyAddress {
 		return address + username
 	}
 

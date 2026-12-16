@@ -41,7 +41,8 @@ func TestIntrusionCommands(t *testing.T) {
 
 	s.C.RTL.System.SetIntrusionDatabase(checker)
 
-	// A suspect (one failure for ALICE), an IPv6 suspect for BOB, and an
+	// A suspect (one failure for ALICE), an IPv6 suspect for BOB (counted
+	// by its /64 network, written as the network's address), and an
 	// intruder: six usernames with no account from one address, more than
 	// LGI_BRK_LIM's 5.
 	checker.Check("ALICE", "192.0.2.7", "wrong")
@@ -86,7 +87,7 @@ func TestIntrusionCommands(t *testing.T) {
 		"DELETE/INTRUSION_RECORD NOSUCH::",
 		"SHOW SYMBOL $STATUS",
 		"DELETE/INTRUSION_RECORD 192.0.2.7::ALICE",
-		"DELETE/INTRUSION_RECORD [2001:DB8::1]::BOB",
+		"DELETE/INTRUSION_RECORD [2001:DB8::]::BOB",
 		"SHOW INTRUSION/TYPE=SUSPECT",
 		"SHOW SYMBOL $STATUS",
 		"DELETE/INTRUSION_RECORD 192.0.2.9::",
@@ -108,7 +109,7 @@ func TestIntrusionCommands(t *testing.T) {
 		heading  = "Intrusion       Type       Count        Expiration         Source\n--------------  ---------  -----  -----------------------  --------------------\n"
 		intruder = "   NETWORK      INTRUDER      6   TIME  192.0.2.9::\n"
 		suspects = "   NETWORK      SUSPECT       1   TIME  192.0.2.7::ALICE\n" +
-			"   NETWORK      SUSPECT       1   TIME  [2001:DB8::1]::BOB\n"
+			"   NETWORK      SUSPECT       1   TIME  [2001:DB8::]::BOB\n"
 		noIntruders = "%SHOW-F-NOINTRUDERS, no intrusion records match specification\n"
 	)
 
@@ -117,7 +118,7 @@ func TestIntrusionCommands(t *testing.T) {
 		// "[2001...".
 		"$ SHOW INTRUSION\n" + heading +
 			"   NETWORK      SUSPECT       1   TIME  192.0.2.7::ALICE\n" + intruder +
-			"   NETWORK      SUSPECT       1   TIME  [2001:DB8::1]::BOB\n$ ",
+			"   NETWORK      SUSPECT       1   TIME  [2001:DB8::]::BOB\n$ ",
 		"$ SHOW INTRUSION/TYPE=SUSPECT\n" + heading + suspects + "$ ",
 		"$ SHOW INTRUSION/TYPE=INTRUDER\n" + heading + intruder + "$ ",
 		"$ SHOW INTRUSION/OLD\n" + heading,
@@ -126,7 +127,7 @@ func TestIntrusionCommands(t *testing.T) {
 		"$ SHOW INTRUSION/OUTPUT=DUA1:[ALICE]INTR184.LIS\n$ TYPE DUA1:[ALICE]INTR184.LIS\n" + heading,
 		"$ DELETE/INTRUSION_RECORD NOSUCH::\n%SECSRV-E-NOSUCHINTRUDER, no intruder or suspect matches your specification\n" +
 			"$ SHOW SYMBOL $STATUS\n  $STATUS == \"%X00000001\"\n",
-		"$ DELETE/INTRUSION_RECORD 192.0.2.7::ALICE\n$ DELETE/INTRUSION_RECORD [2001:DB8::1]::BOB\n" +
+		"$ DELETE/INTRUSION_RECORD 192.0.2.7::ALICE\n$ DELETE/INTRUSION_RECORD [2001:DB8::]::BOB\n" +
 			"$ SHOW INTRUSION/TYPE=SUSPECT\n" + noIntruders + "$ SHOW SYMBOL $STATUS\n  $STATUS == \"%X107880BC\"\n",
 		"$ DELETE/INTRUSION_RECORD 192.0.2.9::\n$ DELETE/INTRUSION_RECORD 192.0.2.9::\n" +
 			"%SECSRV-E-CIADBEMPTY, no intruders or suspects currently exist\n$ SHOW SYMBOL $STATUS\n  $STATUS == \"%X00000001\"\n",

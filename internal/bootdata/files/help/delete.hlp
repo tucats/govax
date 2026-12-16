@@ -237,7 +237,8 @@
    The record's source, exactly as SHOW INTRUSION displays it: on govax,
    an address and a username, "192.0.2.7::ALICE", or an address alone
    for the usernames that have no account, "192.0.2.9::".  An IPv6
-   address is in brackets, "[2001:DB8::1]::BOB".
+   source is its /64 network's address in brackets, "[2001:DB8::]::BOB",
+   and an account's from every address the username alone, "BOB".
 
    The command displays nothing when it removes the record.  When no
    record has the source, it displays

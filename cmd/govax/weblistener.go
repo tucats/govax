@@ -169,6 +169,9 @@ func startWebIfSet(sys *corevms.System, checker *breakin.Checker, out io.Writer,
 	}
 
 	cfg.Checker = checker
+
+	limits := configuredLoginLimits()
+	cfg.LoginGrace, cfg.MaxPending, cfg.MaxPendingPerAddress = limits.grace, limits.pending, limits.perAddress
 	cfg.Announcement = sys.Announcement
 	cfg.RetryLimit = int(sys.Sysgen.LGIRetryLim)
 	cfg.RetryTimeout = time.Duration(sys.Sysgen.LGIRetryTmo) * time.Second

@@ -391,7 +391,9 @@ func (s *Server) isClosed() bool {
 // admit counts conn among the pending connections, or reports false when
 // that would pass a limit, or the server is closed.
 func (s *Server) admit(conn net.Conn) bool {
-	address := hostOf(conn.RemoteAddr())
+	// An IPv6 client is counted by its /64 network (docs/SECURITY.md,
+	// finding S1-8).
+	address := breakin.SourceAddress(hostOf(conn.RemoteAddr()))
 
 	s.mu.Lock()
 	defer s.mu.Unlock()

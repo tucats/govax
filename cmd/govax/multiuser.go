@@ -39,6 +39,14 @@ const (
 	hostKeyKey  = "vax.multiuser.hostkey"
 	idleKey     = "vax.multiuser.idle"
 
+	// The limits on logins not yet made, both listeners', and the
+	// break-in limit of an account from every address (loginlimits.go;
+	// docs/SECURITY.md, findings S1-8 and S1-9).
+	pendingKey         = "vax.multiuser.pending"
+	pendingAddressKey  = "vax.multiuser.pending.address"
+	graceKey           = "vax.multiuser.grace"
+	accountFailuresKey = "vax.multiuser.account.failures"
+
 	// The keys that make a profile start a multiuser system with no
 	// options: a profile for a server ("govax --profile server").
 	// multiuserFromConfig reads them.
@@ -297,6 +305,10 @@ func multiuserKeys() []settings.Key {
 
 			return nil
 		}},
+		{Name: pendingKey, Kind: settings.Int, Validate: rangeValidator(1, maxPending)},
+		{Name: pendingAddressKey, Kind: settings.Int, Validate: rangeValidator(1, maxPending)},
+		{Name: graceKey, Kind: settings.Int, Validate: rangeValidator(minGrace, maxGrace)},
+		{Name: accountFailuresKey, Kind: settings.Int, Validate: rangeValidator(0, maxAccountFailures)},
 	}
 }
 
@@ -580,7 +592,9 @@ func runMultiuser(c *console.Console, plan consolePlan, systemHome string) error
 	// shuts down then too. A console that is a terminal like the others
 	// waits for the next login instead (docs/planning/PHASE-185 -
 	// console logins.md, D.8).
-	stop := func() bool { return sys.ShutdownRequested() || !sys.ConsoleReturns && operator != nil && operator.Deleted }
+	stop := func() bool {
+		return sys.ShutdownRequested() || !sys.ConsoleReturns && operator != nil && operator.Deleted
+	}
 	if err := c.RunSystem(stop); err != nil {
 		return fmt.Errorf("the system has failed: %w", err)
 	}

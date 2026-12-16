@@ -7,6 +7,7 @@ import (
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/multitest"
 	"github.com/tucats/govax/internal/testproc"
+	"github.com/tucats/govax/internal/uaf"
 )
 
 // TestSecurity1FConfig: in a multiuser system, F$CONFIG needs SYSPRV
@@ -65,5 +66,69 @@ func TestSecurity1FConfig(t *testing.T) {
 				t.Errorf("the operator's F$CONFIG wasn't answered:\n%s", op.Transcript())
 			}
 		})
+	}
+}
+
+// TestSecurity1PasswordDictionary: SET PASSWORD refuses a password found
+// in the dictionary (%SYSTEM-F-PWDINDIC) and one made from the username
+// (%SYSTEM-F-PWDWEAK), and takes a password neither, and the account
+// with DISPWDDIC takes a dictionary word (docs/SECURITY.md, finding S1-9).
+func TestSecurity1PasswordDictionary(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice, bob}})
+	setPasswords(t, s, map[string]string{"ALICE": "K7Q2ZX9W", "BOB": "M4R8TV2Q"})
+
+	if err := s.C.RTL.System.UpdateAuthorization(func(f *uaf.File) error {
+		r, _ := f.Find("BOB")
+		r.Flags |= uaf.FlagDISPWDDIC
+
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type(
+		"SET PASSWORD", "K7Q2ZX9W", "password1", "password1",
+		"SET PASSWORD", "K7Q2ZX9W", "alice2026", "alice2026",
+		"SET PASSWORD", "K7Q2ZX9W", "W9P3LMQ7", "W9P3LMQ7",
+		"LOGOUT",
+	)
+
+	b, err := s.Login("BOB")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	b.Type("SET PASSWORD", "M4R8TV2Q", "password1", "password1", "LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	got := unwrapped(a.Transcript())
+
+	for _, want := range []string{
+		prompts() + "%SYSTEM-F-PWDINDIC, password found in system dictionary; please choose another string\n$ ",
+		prompts() + "%SYSTEM-F-PWDWEAK, password is too easy to guess; please choose another string\n$ ",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("ALICE's transcript has no %q:\n%s", want, got)
+		}
+	}
+
+	if !passwordIs(t, s, "ALICE", "W9P3LMQ7") {
+		t.Errorf("ALICE's password wasn't changed to one in no dictionary:\n%s", got)
+	}
+
+	if !passwordIs(t, s, "BOB", "PASSWORD1") {
+		t.Errorf("BOB, with DISPWDDIC, couldn't take a dictionary word:\n%s", b.Transcript())
 	}
 }

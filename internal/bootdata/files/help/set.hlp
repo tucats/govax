@@ -743,6 +743,8 @@
      %SET-F-PWDNOTVAL, old password validation error; password not changed
      %SET-F-PWDNOTDIF, new password must be different from current password
      %SYSTEM-F-PWDINHIS, password found in history list; please choose a new password
+     %SYSTEM-F-PWDWEAK, password is too easy to guess; please choose another string
+     %SYSTEM-F-PWDINDIC, password found in system dictionary; please choose another string
      %SET-F-PWDLOCKED, password was locked to prevent change
 
    INVPWDLEN names the minimum of the account.  The history keeps the
@@ -750,7 +752,16 @@
    logical names SYS$PASSWORD_HISTORY_LIFETIME (days) and
    SYS$PASSWORD_HISTORY_LIMIT (passwords), defined in executive mode,
    change these values.  A password that AUTHORIZE assigned is not kept
-   in the history.  govax has no password dictionary.
+   in the history.
+
+   Last, a password made from the username (the username, with digits,
+   "$", or "_" after it, or backwards) is too easy to guess, and one
+   found in govax's password dictionary is refused: a list of the
+   passwords that guessers try first, such as PASSWORD, WELCOME, QWERTY,
+   SYSTEM, or MANAGER, with or without digits, "$", or "_" after them,
+   and a character repeated.  An account with the DISPWDDIC flag is not
+   held to these two checks.  A password that AUTHORIZE assigns is
+   checked by neither.
 
    An account whose authorization record has the LOCKPWD flag
    (MODIFY/FLAGS=LOCKPWD in AUTHORIZE) cannot change its password.  Its

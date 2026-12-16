@@ -47,8 +47,9 @@ import (
 // govax's choices, unconfirmed by the probes (DEVIATIONS.md, Phases 151
 // and 153): where the characters' check comes, and its message's text,
 // made like the ones the probe saw; no time limit on the reads, which
-// VMS's had (%RMS-F-TMO); no password dictionary, which govax doesn't
-// ship; and no /GENERATE, /SECONDARY, or /SYSTEM.
+// VMS's had (%RMS-F-TMO); a dictionary of govax's own (uaf's
+// dictionary.go; docs/SECURITY.md, finding S1-9), checked last, unless
+// the account has DISPWDDIC; and no /GENERATE, /SECONDARY, or /SYSTEM.
 
 // notChanged ends most refusals' messages, as VMS's do.
 const notChanged = "; password not changed"
@@ -164,6 +165,12 @@ func passwordRefusal(rec *uaf.Record, why uaf.Refusal) (symbol, text string, ok 
 		return "SS$_PWDNOTDIF", "new password must be different from current password", true
 	case uaf.RefusedInHistory:
 		return "SS$_PWDINHIS", "password found in history list; please choose a new password", true
+	case uaf.RefusedInDictionary:
+		// The system service's message, as PWDINHIS's (govax's choice:
+		// no probe saw it).
+		return "SS$_PWDINDIC", "password found in system dictionary; please choose another string", true
+	case uaf.RefusedWeak:
+		return "SS$_PWDWEAK", "password is too easy to guess; please choose another string", true
 	}
 
 	return "", "", false
@@ -181,8 +188,9 @@ func setPasswordRefusal(rec *uaf.Record, why uaf.Refusal) error {
 
 	name := strings.TrimPrefix(strings.TrimPrefix(symbol, "SS$_"), "CLI$_")
 
-	if why == uaf.RefusedInHistory {
-		// The severity shown, fatal, not the symbol's own (error).
+	if why == uaf.RefusedInHistory || why == uaf.RefusedInDictionary || why == uaf.RefusedWeak {
+		// The severity shown, fatal, not the symbol's own (error); the
+		// dictionary's as the history list's (govax's choice).
 		return vmserrors.ConditionError{Status: vmsdef.Symbols[symbol]&^7 | severityFatal, Text: "SYSTEM-F-" + name + ", " + text}
 	}
 
