@@ -876,13 +876,14 @@ of a multiuser system](#security-of-a-multiuser-system)):
   a multiuser system, host files always require SYSPRV, whatever
   `vax.sysprv.host` is set to.
 - **Idle sessions.** Set `vax.multiuser.idle`, so that a session left
-  open doesn't stay logged in.
+  open doesn't stay logged in. A system that listens warns at its start
+  while it is 0 (`%GOVAX-W-NOIDLE`).
 - **Disk space.** Give users their own volumes, or put disk quotas on
   a volume they share, so that one user can't fill it (see [Disk
   quotas](#disk-quotas)).
-- **The configuration.** Set `vax.sysprv.fconfig` to true to keep
-  users without SYSPRV from reading the configuration, which names your
-  host files.
+- **The configuration.** In a multiuser system, only users with SYSPRV
+  can read the configuration, which names your host files, unless you
+  set `vax.sysprv.fconfig` to false.
 
 [SECURITY.md](SECURITY.md) explains the risks behind this checklist,
 the configuration keys that decide a system's exposure, how govax keeps
@@ -2226,7 +2227,8 @@ these commands don't ask for SYSPRV.
 The commands that only display settings (`SHOW DEBUG`, `SHOW RADIX`,
 `SHOW EDITOR`, `SHOW MEMORY`, `SHOW VERSION`, `TIME`, and the `F$CONFIG`
 lexical function) remain available to every user, except that
-`vax.sysprv.fconfig` can limit `F$CONFIG` to users with `SYSPRV`. `SET VERBOSE` is
+`vax.sysprv.fconfig` can limit `F$CONFIG` to users with `SYSPRV`, as a
+multiuser system does by default. `SET VERBOSE` is
 also available to every user, and in a multiuser system each session
 has its own setting: a session's `SET NOVERBOSE` silences its own
 `MOUNT` and RAM disk reports, and no other session's.
@@ -2450,9 +2452,13 @@ Before you let other people log in, consider the following:
   (`/CPUTIME`) if a user's long programs would slow everyone else.
   Put disk quotas on a volume that users share, so that one user can't
   fill it (see [Disk quotas](#disk-quotas)).
-- **The configuration.** Every user can read the configuration with
-  `F$CONFIG`, including its host file names, unless you set
-  `vax.sysprv.fconfig` to true: then only users with `SYSPRV` can.
+- **The configuration.** Only users with `SYSPRV` can read the
+  configuration with `F$CONFIG`, since it names your host files. Set
+  `vax.sysprv.fconfig` to false to let every user read it.
+- **Warnings at the start.** A multiuser system that listens for users
+  tells you at its start of a setting that leaves it open:
+  `%GOVAX-W-NOIDLE` while `vax.multiuser.idle` is 0, and
+  `%GOVAX-W-HOSTOPEN` while `vax.multiuser.host` is true.
 - **The console belongs to the operator.** A user's program can't run
   console commands, write to the console, or halt the system: in a
   multiuser system those `XFC` functions are refused outside kernel
@@ -2761,7 +2767,8 @@ The second argument is one of the following:
 STARTUP.COM uses `F$CONFIG` to read the memory sizes.
 
 If `vax.sysprv.fconfig` is true, `F$CONFIG` requires the `SYSPRV`
-privilege, and a process without it is refused:
+privilege, and a process without it is refused. In a multiuser system
+it is true unless the configuration sets it false:
 
 ```text
 $ WRITE SYS$OUTPUT F$CONFIG("vax.library")
@@ -2825,7 +2832,7 @@ A container that can't be written is mounted read-only.
 | Key | Meaning | Default |
 | --- | --- | --- |
 | `vax.sysprv.host` | When true, only a process that holds the `SYSPRV` privilege can use host files, run host programs, or name a container file ([Who may use host files](#who-may-use-host-files)). When false, any process can. | false |
-| `vax.sysprv.fconfig` | When true, only a process that holds the `SYSPRV` privilege can call `F$CONFIG` ([Reading the configuration from DCL](#reading-the-configuration-from-dcl)); others are refused with `%SYSTEM-F-NOPRIV`. When false, any process can. | false |
+| `vax.sysprv.fconfig` | When true, only a process that holds the `SYSPRV` privilege can call `F$CONFIG` ([Reading the configuration from DCL](#reading-the-configuration-from-dcl)); others are refused with `%SYSTEM-F-NOPRIV`. When false, any process can. When the key isn't set, a multiuser system acts as if it were true. | false (true in a multiuser system) |
 
 #### The console
 
@@ -2891,7 +2898,7 @@ these keys. Its clock always follows the host's time, regardless of
 | `vax.multiuser.address` | The network address where users connect, when `--multiuser` specifies only a port: an IP address or a host name. | 127.0.0.1 (this computer only) |
 | `vax.multiuser.hostkey` | The host file that holds the SSH host key of the system. | `ssh_host_ed25519_key` in the root directory |
 | `vax.multiuser.host` | Whether users who log in with SSH or from a browser, and the processes and batch jobs they start, can use host files, host programs, and container files: when true, with `SYSPRV`, as at the console. When false, they can't whatever their privileges (see [Host programs and the host's gate](#host-programs-and-the-hosts-gate)). | false |
-| `vax.multiuser.idle` | The number of minutes that a session can be idle before its connection is closed and its processes are deleted. A session is idle while a read waits at its terminal and no key is typed; a running program is never idle. The console is never closed. 0 means no limit. | 0 |
+| `vax.multiuser.idle` | The number of minutes that a session can be idle before its connection is closed and its processes are deleted. A session is idle while a read waits at its terminal and no key is typed; a running program is never idle. The console is never closed. 0 means no limit, and a multiuser system that listens warns of it at its start (`%GOVAX-W-NOIDLE`). | 0 |
 
 The rules for failed logins are the `vax.sysgen.lgi_*` keys (see
 [System parameters](#system-parameters) and [Failed logins and

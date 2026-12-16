@@ -492,6 +492,10 @@ func runMultiuser(c *console.Console, plan consolePlan, systemHome string) error
 		return err
 	}
 
+	// The defaults that an open system should change are told to the
+	// operator (warnings.go).
+	writeStartWarnings(os.Stdout)
+
 	if multiuser.headless {
 		return runHeadless(c)
 	}

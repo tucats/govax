@@ -176,8 +176,8 @@ MACRO-32 included. They can:
   by `vax.ramdisk.limit`), the page file (each process's page file
   quota), and the print queues.
 - **Read what the configuration says.** `F$CONFIG` shows every
-  configuration key, host paths included, unless `vax.sysprv.fconfig`
-  is true (S1-10).
+  configuration key, host paths included, to a user with `SYSPRV`, or
+  to every user if the operator sets `vax.sysprv.fconfig` false (S1-10).
 - **Read system space.** As on many VMS systems, most of system space
   is readable from user mode. In govax it holds nothing of other users'
   data except the console's string pool. That pool is 4 KB, readable
@@ -238,9 +238,9 @@ value to use for a system that people outside your own account reach.
 | --- | --- | --- | --- |
 | `vax.multiuser.host` | false | **false** | True lets a remote user with `SYSPRV` read and write the host user's files and run host programs. A stolen password of such an account is then the host account. |
 | `vax.sysprv.host` | false | (ignored: a multiuser system acts as if true) | In single-user govax, false lets every process use host files. A multiuser system always requires `SYSPRV`. |
-| `vax.sysprv.fconfig` | false | **true** | False lets every user read the configuration, which names host paths, the editor and printer commands, and anything else in the profile (S1-10). |
+| `vax.sysprv.fconfig` | true in a multiuser system, false otherwise | **true** | False lets every user read the configuration, which names host paths, the editor and printer commands, and anything else in the profile (S1-10). |
 | `vax.multiuser.maxusers` | 8 | What your users need | One account with no `/MAXJOBS` can take every unit. |
-| `vax.multiuser.idle` | 0 (no limit) | **15 to 60 minutes** | A session left open stays logged in for ever, for whoever finds the terminal (S1-10). |
+| `vax.multiuser.idle` | 0 (no limit) | **15 to 60 minutes** | A session left open stays logged in for ever, for whoever finds the terminal (S1-10). A system that listens warns of 0 at its start. |
 | `vax.ramdisk.limit` | 512000 blocks (250 MB) | Lower on a small host | Users can define RAM disks, which take host memory, up to this total. |
 | `vax.editor.command`, `vax.printer.*.command` | per host | Commands you trust | govax runs these on the host: the editor for a user allowed `EDIT/HOST`, the printer command for any print job. |
 
@@ -257,18 +257,21 @@ value to use for a system that people outside your own account reach.
 ### 3.4 Gaps in the defaults
 
 govax's defaults follow VMS's, or favor a single user at their own
-terminal. Four of them are wrong for a system open to a network. govax
-doesn't change them by itself or warn about them (finding S1-10):
+terminal. Survey 1 found four that are wrong for a system open to a
+network (finding S1-10). A multiuser system now handles two of them:
 
-1. `vax.sysprv.fconfig` false: the configuration is readable by all.
-2. `vax.multiuser.idle` 0: sessions never time out.
+1. `vax.sysprv.fconfig`: unless the configuration sets it, a multiuser
+   system acts as if it were true, and only users with `SYSPRV` can read
+   the configuration.
+2. `vax.multiuser.idle` 0, sessions that never time out: a system that
+   listens warns at its start (`%GOVAX-W-NOIDLE`), as it does while
+   `vax.multiuser.host` is true (`%GOVAX-W-HOSTOPEN`).
+
+The other two follow VMS, and are the site's to set for each account
+(section 6):
+
 3. New accounts have `/MAXJOBS=0`, unlimited, as on VMS.
-4. New accounts' minimum password length is 6, VMS's, and govax has no
-   dictionary check.
-
-Set them yourself (section 6). Survey 1 recommends that a multiuser
-system use safer defaults, or warn at start when these are left as they
-are.
+4. New accounts' minimum password length is 6, VMS's.
 
 ---
 
@@ -392,7 +395,7 @@ yourself.
 
 ```sh
 govax config set vax.multiuser.host=false        # the default; leave it so
-govax config set vax.sysprv.fconfig=true
+govax config set vax.sysprv.fconfig=true         # a multiuser system's default
 govax config set vax.multiuser.idle=30
 govax config set vax.multiuser.maxusers=8        # what you need
 ```
@@ -475,8 +478,8 @@ internet. Each is an open finding in Appendix B with a recommendation.
   logging in (S1-8). A firewall's rate limits are the remedy.
 - **Many addresses evade break-in detection.** Use strong passwords, a
   firewall, and log-driven blocking (S1-9).
-- **Defaults favor a single user** (S1-10), and **files outside the root
-  aren't owner-only** (S1-11). Section 6 covers both by hand.
+- **Files outside the root aren't owner-only** (S1-11). Section 6
+  covers them by hand.
 - **System space is readable**, and the console's string pool is shared
   by every process (S1-12).
 - **Nothing is encrypted at rest** (section 5).
@@ -491,7 +494,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 
 | Survey | Date | Scope | Findings | Fixed |
 | --- | --- | --- | --- | --- |
-| [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 8 |
+| [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 9 |
 
 ### A.2 How a survey is done
 
@@ -593,7 +596,7 @@ detects and repairs bad permissions on its own files.
 | S1-7 | Medium | A panic outside the services, shims, and compilers ends every session | Open |
 | S1-8 | Medium | Four addresses can hold every login slot | Open |
 | S1-9 | Medium | Break-in evasion counts each address alone: many addresses evade it | Open |
-| S1-10 | Low | Defaults favor a single user: `F$CONFIG` open, no idle limit, no `/MAXJOBS`, short passwords | Open |
+| S1-10 | Low | Defaults favor a single user: `F$CONFIG` open, no idle limit, no `/MAXJOBS`, short passwords | Fixed |
 | S1-11 | Medium | Containers are 0644 and their directories 0755; an existing root isn't tightened; govax checks no file's mode but its two keys | Open |
 | S1-12 | Low | System space is readable from user mode; the console's string pool is writable by every mode and shared by every process | Open |
 | S1-13 | Low | govax runs as root without a word | Fixed |
@@ -705,13 +708,22 @@ logins); add VMS's `DISPWDDIC`-style dictionary check to `SET PASSWORD`.
 Until then, rely on strong passwords and log-driven blocking (section
 6).
 
-**S1-10. Defaults favor a single user (Low, open).** `vax.sysprv.fconfig`
+**S1-10. Defaults favored a single user (Low, fixed).** `vax.sysprv.fconfig`
 false, `vax.multiuser.idle` 0, new accounts' `/MAXJOBS=0`, and their
 `/PWDMINIMUM=6` all follow VMS or single-user convenience. In a
 multiuser system the first two expose host paths and leave forgotten
 sessions open. *Recommendation:* in a multiuser system, warn at start
 when `vax.sysprv.fconfig` is false or `vax.multiuser.idle` is 0, or
 change those defaults for a multiuser system.
+
+*Fixed:* the two that matter only once users connect. In a multiuser
+system, F$CONFIG needs `SYSPRV` unless the configuration gives
+`vax.sysprv.fconfig` (`System.FConfigRequired`). A system that listens
+tells the operator at its start of `vax.multiuser.idle` 0
+(`%GOVAX-W-NOIDLE`) and of `vax.multiuser.host` true
+(`%GOVAX-W-HOSTOPEN`), on standard output with the listeners' lines.
+`/MAXJOBS` and `/PWDMINIMUM` stay VMS's defaults, set for each account
+by the site (section 6); S1-9 adds the password checks.
 
 **S1-11. Host files' modes (Medium, open).** The sibling module `ods2`
 creates containers 0644 (`diskimage/container.go`), and govax makes a
@@ -860,6 +872,7 @@ probes became regression tests, and each fails without its fix.
 | S1-6 | `breakin.SafeUsername`: the Checker keeps, counts, and reports a username with each byte that isn't printable ASCII as `?`, and one over 32 bytes cut and marked `...`. Neither can name an account, so the try fails as an unknown username's. The web server quotes a refused Origin. `breakin/checker.go`, `webline/problem.go`. | breakin's `TestSafeUsername`, `TestCheckSafeUsername`; sshline's `TestUsernameControlCharacters` |
 | S1-16 | `go.mod`'s `toolchain go1.26.12`: govax is built with the Go release that fixes every vulnerability govulncheck found. | `go test ./...` under go1.26.12; `govulncheck ./...` clean |
 | S1-13 | `--allow-root` (`cmd/govax/asroot.go`): a multiuser system, by `--multiuser`, `--webserver`, or a profile's keys, refuses to start with an effective user id of 0 without it. The option has no configuration key, so it is never left on by accident. | cmd/govax's `TestCheckRunAsRoot` |
+| S1-10 | A multiuser system makes F$CONFIG need `SYSPRV` when `vax.sysprv.fconfig` isn't given (`corevms`'s `FConfigKeySet` and `FConfigRequired`, set by the machine), and one that listens warns at its start of no idle limit and of an open host (`cmd/govax/warnings.go`). | multitest's `TestSecurity1FConfig`; cmd/govax's `TestStartWarnings` |
 
 Found while testing the fixes, and fixed: multitest's
 `TestBrowserScriptCorpus` (its `typefile` case, and so `TestSystemMode`)

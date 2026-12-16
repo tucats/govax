@@ -99,11 +99,12 @@ const FConfigSYSPRVSetting = "vax.sysprv.fconfig"
 
 // ConfigAllowed is the gate for F$CONFIG, govax's lexical function that
 // reads its configuration: 0 if the process may call it now, SS$_NOPRIV
-// if not. With System.FConfigRequiresSYSPRV off (the default) it is
-// always 0, and nothing is traced; on, the process's current privileges
-// must include SYSPRV, asked from supervisor mode, DCL's.
+// if not. With System.FConfigRequiresSYSPRV off it is always 0, and
+// nothing is traced; on, the process's current privileges must include
+// SYSPRV, asked from supervisor mode, DCL's. The key's default is off in
+// single-user govax and on in a multiuser system (FConfigRequired).
 func (env *Environment) ConfigAllowed() uint32 {
-	if env.System == nil || !env.FConfigRequiresSYSPRV {
+	if env.System == nil || !env.FConfigRequired(env.Multiuser()) {
 		return 0
 	}
 
@@ -139,4 +140,15 @@ func (env *Environment) HostContext() *hfs.Context {
 	}
 
 	return c
+}
+
+// FConfigRequired reports whether F$CONFIG needs SYSPRV: as
+// vax.sysprv.fconfig says when the configuration gives it, and otherwise
+// in a multiuser system only (docs/SECURITY.md, finding S1-10).
+func (s *System) FConfigRequired(multiuser bool) bool {
+	if s.FConfigKeySet {
+		return s.FConfigRequiresSYSPRV
+	}
+
+	return multiuser
 }

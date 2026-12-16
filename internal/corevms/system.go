@@ -217,6 +217,13 @@ type System struct {
 	// it false; the machine sets it from the key.
 	FConfigRequiresSYSPRV bool
 
+	// FConfigKeySet is whether the configuration gives vax.sysprv.fconfig
+	// at all. When it doesn't, a multiuser system makes F$CONFIG need
+	// SYSPRV anyway (ConfigAllowed; docs/SECURITY.md, finding S1-10):
+	// the configuration names host paths, which its users needn't see.
+	// The machine sets it.
+	FConfigKeySet bool
+
 	// Sysgen holds the system parameters (sysgen.go). NewSystem sets
 	// the defaults; the console replaces them with the vax.sysgen.*
 	// settings (SetSysgen).

@@ -313,7 +313,9 @@
                                      idle while a read waits at its
                                      terminal and no key is typed; a
                                      running program is never idle.  The
-                                     console is never closed.
+                                     console is never closed.  A system
+                                     that listens for users warns at its
+                                     start while it is 0.
 
        vax.web.port                  The port at which a multiuser system
                                      listens for web browsers, when
@@ -599,8 +601,10 @@
                                      the govax profile holds, which the
                                      site of a multiuser system may want
                                      to keep from its users.  When false,
-                                     any process can call it.  Default
-                                     false.
+                                     any process can call it.  When it
+                                     isn't set, false in single-user
+                                     govax and true in a multiuser
+                                     system.
 
    RAM disks
 

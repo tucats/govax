@@ -507,6 +507,7 @@ func (m *Machine) newRTL() *corevms.Environment {
 	sys.HostRequiresSYSPRV = settings.GetBool(corevms.HostSYSPRVSetting)
 	sys.HostLocked = !settings.GetBool(corevms.MultiuserHostSetting)
 	sys.FConfigRequiresSYSPRV = settings.GetBool(corevms.FConfigSYSPRVSetting)
+	sys.FConfigKeySet = settings.Exists(corevms.FConfigSYSPRVSetting)
 	sys.PrintHost = corevms.PrintHost{Settings: settings.Get, Runner: m.PrintRunner,
 		Place: hostprint.Place{Root: m.HostRoot, Profile: m.Profile}}
 	vmserrors.ShowCause(settings.GetBool(vmserrors.CauseSetting))

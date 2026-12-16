@@ -34,8 +34,8 @@
      BOOLEAN    1 if its value is TRUE, T, YES, Y, or 1 (any case),
                 else 0.
 
-   When the configuration key vax.sysprv.fconfig is true, F$CONFIG
-   requires the SYSPRV privilege.  A process without it receives
+   When the configuration key vax.sysprv.fconfig is true, or isn't set
+   in a multiuser system, F$CONFIG requires the SYSPRV privilege.  A process without it receives
    %SYSTEM-F-NOPRIV.
 
    Example:
