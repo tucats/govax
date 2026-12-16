@@ -307,7 +307,6 @@ From there it should feel familiar to anyone who used VMS:
 $ CREATE/DIRECTORY [.WORK]
 $ SET DEFAULT [.WORK]
 $ FORTRAN HELLO
-$ MACRO HELLO
 $ LINK HELLO
 $ RUN HELLO
 Hello from a VAX that isn't there

@@ -96,7 +96,9 @@ to run as they would under VMS:
 - **Program development tools.** `FORTRAN` compiles VAX FORTRAN, with
   Fortran 90 and Fortran 95 extensions, and `PLI` compiles VAX-11 PL/I,
   with extensions from later PL/I standards. Both compilers generate
-  MACRO-32 assembler code and assemble it. `MACRO` assembles
+  MACRO-32 assembler code and assemble it in the same step, so each
+  command writes an object module, with no `MACRO` command needed.
+  The `/MACRO` qualifier also keeps the MACRO-32 file. `MACRO` assembles
   MACRO-32 source into VMS object modules. `LINK` links object modules
   into VMS executable and shareable images. `LIBRARY` creates and
   maintains object, macro, and shareable image libraries.
@@ -13991,8 +13993,9 @@ $ MYCALC 2^10 + 1
 
 The procedure compiles each module with `/G_FLOATING`, in the order in
 which it lists them (a module is compiled before the modules that USE
-it). It then assembles each module, links the image, and deletes the
-`.MAR`, `.OBJ`, and `.F90$MOD` files. `@BUILDFCALC INSTALL` also copies
+it). Each `FORTRAN` command writes an object file directly, so the
+procedure has no `MACRO` step. It then links the
+image and deletes the `.OBJ` and `.F90$MOD` files. `@BUILDFCALC INSTALL` also copies
 the image to `SYS$SYSTEM:FCALC.EXE`, which is where the `FCALC` symbol
 looks for it. (Writing to `SYS$SYSTEM` requires the SYSTEM account or
 SYSPRV.)
