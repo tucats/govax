@@ -17,12 +17,22 @@ import (
 // Console.
 
 var (
-	_ cpu.SystemServices      = (*Machine)(nil)
-	_ cpu.ASTSource           = (*Machine)(nil)
-	_ cpu.ExceptionDispatcher = (*Machine)(nil)
+	_ cpu.SystemServices       = (*Machine)(nil)
+	_ cpu.ASTSource            = (*Machine)(nil)
+	_ cpu.ExceptionDispatcher  = (*Machine)(nil)
 	_ cpu.ChangeModeDispatcher = (*Machine)(nil)
-	_ cpu.AttentionHandler    = (*Machine)(nil)
+	_ cpu.AttentionHandler     = (*Machine)(nil)
+	_ cpu.ConsoleGuard         = (*Machine)(nil)
 )
+
+// ConsoleClosed makes Machine a cpu.ConsoleGuard: a multiuser system's
+// console is the operator's, so XFC's console selectors are refused to
+// its processes' outer modes, and its command line to every mode
+// (docs/SECURITY.md, audit 1). A system is a multiuser one once process
+// 1 has become its job controller.
+func (m *Machine) ConsoleClosed() bool {
+	return m.processOne != nil && m.processOne.IsJobController()
+}
 
 // ConsoleWriteByte is XFC$CONSOLE_WRITE.
 func (m *Machine) ConsoleWriteByte(b byte) {

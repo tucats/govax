@@ -50,6 +50,10 @@ func emulXfc(e *Engine, d *Decoded) error {
 
 	code := uint32(raw)
 
+	if f := e.consoleRefusal(code); f != nil {
+		return f
+	}
+
 	switch code {
 	case xfcConsoleWrite:
 		if e.services == nil {
@@ -126,6 +130,52 @@ func emulXfc(e *Engine, d *Decoded) error {
 		// "an unrecognized second byte of the instruction").
 		return &Fault{Code: ExcCustomer}
 	}
+}
+
+// ConsoleGuard is implemented by services whose console belongs to an
+// operator rather than to every program: a multiuser system's, where the
+// console is the operator's terminal (or the headless system's log) and
+// its command line runs as the system's own process. While
+// ConsoleClosed reports true, XFC's console selectors are the
+// operator's, not a user's (docs/SECURITY.md, audit 1, findings S1-1,
+// S1-2, and S1-5):
+//
+//   - XFC$CONSOLE_CMD is refused in every mode. It would run a command
+//     line as the system's process, with every privilege, outside the
+//     host lock; nothing in a multiuser system needs it.
+//   - XFC$CONSOLE_WRITE, XFC$CONSOLE_READ, XFC$CONSOLE_PUT, XFC$HALT,
+//     and XFC$HALT_SILENT are privileged, as HALT and MTPR are: kernel
+//     mode only. From any other mode one would write to the operator's
+//     terminal (or forge lines in the headless log) or halt every
+//     user's system.
+//
+// Either refusal is the privileged-instruction fault, which a process
+// sees as SS$_OPCDEC, as for HALT. A single-user console (no
+// ConsoleGuard, or ConsoleClosed false) keeps every selector, which
+// the microkernel's own code uses from user mode at boot.
+type ConsoleGuard interface {
+	ConsoleClosed() bool
+}
+
+// consoleRefusal is the fault that refuses XFC selector code in the
+// current mode, by ConsoleGuard's rules, or nil when it may run.
+func (e *Engine) consoleRefusal(code uint32) *Fault {
+	switch code {
+	case xfcConsoleWrite, xfcConsoleRead, xfcConsoleCmd, xfcConsolePut, xfcHalt, xfcHaltSilent:
+	default:
+		return nil
+	}
+
+	g, ok := e.services.(ConsoleGuard)
+	if !ok || !g.ConsoleClosed() {
+		return nil
+	}
+
+	if code == xfcConsoleCmd || e.cpu.PSL().CurMod() != registers.Kernel {
+		return &Fault{Code: ExcPrivileged}
+	}
+
+	return nil
 }
 
 // emulXfcConsoleCmd is XFC$CONSOLE_CMD: R0 addresses a counted string (a
