@@ -538,10 +538,23 @@ func (l *Library) Module(rfa RFA) (*Module, error) {
 
 	m := &Module{Header: h}
 
+	// A module's records follow a chain of blocks, each naming the next. A
+	// chain that doesn't loop can't carry more bytes than the library holds,
+	// so the bytes read are counted against its size: a damaged or forged
+	// library whose chain loops back without an end-of-module record would
+	// otherwise be read forever, its records piling up until the host's
+	// memory ran out (SECURITY.md, S2-2). Each record costs its bytes and
+	// its count word.
+	budget := len(l.data)
+
 	for {
 		rec, after, err := l.readRecord(next)
 		if err != nil {
 			return nil, fmt.Errorf("lbr: module at %d.%d, record %d: %w", rfa.VBN, rfa.Offset, len(m.Records)+1, err)
+		}
+
+		if budget -= len(rec) + 2; budget < 0 {
+			return nil, fmt.Errorf("lbr: module at %d.%d: %w", rfa.VBN, rfa.Offset, ErrChainLoop)
 		}
 
 		if string(rec) == string(eot) {

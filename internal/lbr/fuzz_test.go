@@ -54,6 +54,8 @@ func FuzzOpen(f *testing.F) {
 					_, _ = l.ModuleName(k.RFA)
 				}
 			}
+
+			_, _ = l.UpdateHistory()
 		}
 
 		_, _ = OpenUpdater(data)

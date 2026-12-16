@@ -141,7 +141,7 @@ func (u *Updater) PutHistory(rec []byte) error {
 // going on in its session's block rather than into one).
 func (u *Updater) reuseBlock() uint32 {
 	v := u.hdr(lhdFreeVBN)
-	if v == 0 || v > u.blocks() || u.hdr(lhdFreeBlk) == 0 {
+	if v < 2 || v > u.blocks() || u.hdr(lhdFreeBlk) == 0 {
 		return u.newBlock()
 	}
 
@@ -175,10 +175,19 @@ func (u *Updater) setHistoryRFA(off int, rfa RFA) {
 type chain struct {
 	data []byte
 	pos  RFA // the offset from the block's start
+	used int // the bytes read so far
 }
 
-// read returns the next n bytes.
+// read returns the next n bytes. A chain that doesn't loop can't carry more
+// bytes than the library holds, so a read past that is a loop: the
+// history's count allows 65,535 records of up to 64 KB, which a chain
+// looping back on itself would otherwise give, 4 GB of them (SECURITY.md,
+// S2-2).
 func (c *chain) read(n int) ([]byte, error) {
+	if c.used += n; c.used > len(c.data) {
+		return nil, ErrBadHistory
+	}
+
 	out := make([]byte, 0, n)
 
 	for len(out) < n {

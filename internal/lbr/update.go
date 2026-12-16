@@ -52,6 +52,11 @@ var (
 	ErrRecordLength = errors.New("lbr: illegal record length")   // LBR$_RECLNG
 	ErrStillKeys    = errors.New("lbr: keys still point at data") // LBR$_STILLKEYS
 	ErrIndexNumber  = errors.New("lbr: illegal index number")    // LBR$_ILLIDXNUM
+
+	// ErrChainLoop is a chain of blocks, a module's records or an index's
+	// levels, that comes back to where it has been: a damaged or forged
+	// library (SECURITY.md, S2-2). The LBR$ routines give LBR$_INTRNLERR.
+	ErrChainLoop = errors.New("lbr: a chain of blocks loops")
 	ErrCreate       = errors.New("lbr: illegal create options")  // LBR$_ILLCREOPT
 )
 
@@ -223,9 +228,17 @@ func (u *Updater) blocks() uint32 { return uint32(len(u.data) / blockSize) }
 
 func (u *Updater) block(vbn uint32) []byte { return u.data[(vbn-1)*blockSize : vbn*blockSize] }
 
-// newBlock takes the next VBN for a block, zeroed.
+// newBlock takes the next VBN for a block, zeroed. The header's next VBN
+// is at most one past the file's last block; one beyond that, or one
+// naming the header, is a damaged or forged library's, and the block is
+// taken past the end instead: growing the file to a 32-bit VBN would ask
+// for up to 2 TB (SECURITY.md, S2-2).
 func (u *Updater) newBlock() uint32 {
 	v := u.hdr(lhdNextVBN)
+	if v < 2 || v > u.blocks()+1 {
+		v = u.blocks() + 1
+	}
+
 	for u.blocks() < v {
 		u.data = append(u.data, make([]byte, blockSize)...)
 	}
@@ -485,10 +498,22 @@ func (u *Updater) DeleteData(rfa RFA) error {
 		return ErrStillKeys
 	}
 
+	// The module's records are a chain, as Module reads them, and a chain
+	// that doesn't loop carries no more bytes than the file holds.
+	budget := len(u.data)
+
 	for at := rfa; ; {
 		spans, touched, next, err := u.record(at)
 		if err != nil {
 			return err
+		}
+
+		for _, s := range spans {
+			budget -= s.n
+		}
+
+		if budget -= 2; budget < 0 {
+			return ErrChainLoop
 		}
 
 		u.lastRead = touched[len(touched)-1]
@@ -613,8 +638,8 @@ func (u *Updater) writeBlock(vbn, parent uint32, es []entry) {
 func (u *Updater) indexBlock() uint32 {
 	var v uint32
 
-	if u.hdr(lhdFreIdxBlk) > 0 && u.hdr(lhdFreeIdx) != 0 {
-		v = u.hdr(lhdFreeIdx)
+	if free := u.hdr(lhdFreeIdx); u.hdr(lhdFreIdxBlk) > 0 && free >= 2 && free <= u.blocks() {
+		v = free
 		u.setHdr(lhdFreeIdx, le32(u.block(v), 0))
 		u.addHdr(lhdFreIdxBlk, -1)
 		clear(u.block(v))
@@ -732,13 +757,29 @@ type step struct {
 	at  int
 }
 
-func (u *Updater) find(flags uint16, root uint32, key []byte) []step {
+//
+// Each block is one the walk hasn't been to, in the file: an index whose
+// pointers lead back up, or out of the file, is a damaged or forged
+// library's (SECURITY.md, S2-2).
+func (u *Updater) find(flags uint16, root uint32, key []byte) ([]step, error) {
 	var path []step
 
+	seen := map[uint32]bool{}
+
 	for v := root; ; {
+		if v < 2 || v > u.blocks() {
+			return nil, ErrPastEOF
+		}
+
+		if seen[v] {
+			return nil, ErrChainLoop
+		}
+
+		seen[v] = true
+
 		_, es := u.readBlock(v)
 		if len(es) == 0 || es[0].rfa.Offset != rfaIndex {
-			return append(path, step{vbn: v})
+			return append(path, step{vbn: v}), nil
 		}
 
 		at := len(es) - 1
@@ -763,7 +804,11 @@ func (u *Updater) Lookup(ix int, key []byte) (RFA, bool) {
 	}
 
 	flags := le16(d, 0)
-	path := u.find(flags, le32(d, 4), key)
+
+	path, err := u.find(flags, le32(d, 4), key)
+	if err != nil {
+		return RFA{}, false
+	}
 
 	_, es := u.readBlock(path[len(path)-1].vbn)
 	for _, e := range es {
@@ -796,12 +841,21 @@ func (u *Updater) enter(ix int, key []byte, rfa RFA) error {
 		return ErrDuplicateKey
 	}
 
+	// The path is found first, so a damaged index changes nothing.
+	var path []step
+
+	root := le32(d, 4)
+	if root != 0 {
+		if path, err = u.find(le16(d, 0), root, key); err != nil {
+			return err
+		}
+	}
+
 	u.addHdr(lhdIdxCnt, 1)
 	if ix == 0 {
 		u.addHdr(lhdModCnt, 1)
 	}
 
-	root := le32(d, 4)
 	if root == 0 {
 		v := u.indexBlock()
 		u.writeBlock(v, 0, []entry{{rfa: rfa, key: key}})
@@ -810,7 +864,6 @@ func (u *Updater) enter(ix int, key []byte, rfa RFA) error {
 		return nil
 	}
 
-	path := u.find(le16(d, 0), root, key)
 	u.add(ix, path, len(path)-1, entry{rfa: rfa, key: key})
 
 	return nil
@@ -948,7 +1001,11 @@ func (u *Updater) remove(ix int, key []byte) (RFA, error) {
 	}
 
 	flags := le16(d, 0)
-	leaf := u.find(flags, root, key)
+	leaf, err := u.find(flags, root, key)
+	if err != nil {
+		return RFA{}, err
+	}
+
 	v := leaf[len(leaf)-1].vbn
 	parent, es := u.readBlock(v)
 
@@ -994,15 +1051,22 @@ func (u *Updater) ReplaceKey(ix int, key []byte, old, rfa RFA) error {
 		return err
 	}
 
-	u.repoint(ix, key, rfa)
+	if err := u.repoint(ix, key, rfa); err != nil {
+		return err
+	}
 
 	return u.refer(rfa, 1)
 }
 
-func (u *Updater) repoint(ix int, key []byte, rfa RFA) {
+func (u *Updater) repoint(ix int, key []byte, rfa RFA) error {
 	d, _ := u.index(ix)
 	flags := le16(d, 0)
-	path := u.find(flags, le32(d, 4), key)
+
+	path, err := u.find(flags, le32(d, 4), key)
+	if err != nil {
+		return err
+	}
+
 	v := path[len(path)-1].vbn
 	parent, es := u.readBlock(v)
 
@@ -1013,6 +1077,8 @@ func (u *Updater) repoint(ix int, key []byte, rfa RFA) {
 	}
 
 	u.writeBlock(v, parent, es)
+
+	return nil
 }
 
 // ModuleHeader returns the bytes of the module header at rfa: its fixed

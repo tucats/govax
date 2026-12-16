@@ -520,7 +520,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 - **A forged file can stop the system.** A user's own indexed file
   or library, with its links made into a loop, can stall the system or
   exhaust the host's memory, and other formats' sizes can ask for
-  gigabytes (Survey 2, S2-2 to S2-9; S2-1 is fixed).
+  gigabytes (Survey 2, S2-3 to S2-9; S2-1 and S2-2 are fixed).
 - **Nothing is encrypted at rest** (section 5).
 - **Kernel mode can still stop the system.** Anyone you give `CMKRNL`
   can halt govax. That is the trust `CMKRNL` means on VMS too.
@@ -534,7 +534,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 | Survey | Date | Scope | Findings | Fixed |
 | --- | --- | --- | --- | --- |
 | [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 12, and 2 mitigated |
-| [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 1 |
+| [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 2 |
 
 ### A.2 How a survey is done
 
@@ -1073,7 +1073,7 @@ volume's structures (`INDEXF.SYS`, the bitmaps, the file headers).
 | # | Severity | Finding | Status |
 | --- | --- | --- | --- |
 | S2-1 | High | An indexed file's bucket chains were followed without a cycle check: one keyed `$GET` could stall the whole system | Fixed |
-| S2-2 | High | A library's record and history chains are followed without a bound: reading one module can exhaust the host's memory | Open |
+| S2-2 | High | A library's record and history chains were followed without a bound: reading one module could exhaust the host's memory | Fixed |
 | S2-3 | Medium | BACKUP sizes its buffer from a file's end of file, which the file's owner can set | Open |
 | S2-4 | Medium | LINK allocates a cluster's whole image section, and its traceback table to any offset, before checking either | Open |
 | S2-5 | Medium | `OTS$MOVE3`, `OTS$MOVE5`, and `EXE$WRITE` allocate a 32-bit length before reading a byte | Open |
@@ -1116,33 +1116,39 @@ off), and `FuzzBucketLinks` rewrites any bucket's link and last mark in
 them: random bytes rarely make a loop, so the other readers' fuzzing
 didn't find this.
 
-**S2-2. A library's chains (High, open).** A module's records are a
+**S2-2. A library's chains (High, fixed).** A module's records are a
 chain through the library's data blocks, each block naming the next.
-`lbr.Library.Module` reads records until the end-of-module record. A
-chain that loops without one never ends, and each pass appends records:
-the probe's heap passed 19 GB in three seconds. Every reader of a
-library reaches it:
+`lbr.Library.Module` read records until the end-of-module record. A
+chain that looped without one never ended, and each pass appended
+records: the probe's heap passed 19 GB in three seconds. Every reader of
+a library reached it:
 - LIBRARY's `/EXTRACT`, `/LIST`, and the rest;
 - LINK's `/LIBRARY`, MACRO's macro libraries, and HELP's `/LIBRARY`;
 - `LBR$GET_RECORD` from a program.
 
-The same shape is elsewhere in `lbr`:
-- **The update history** (`history.go`) reads up to 65,535 records of up
-  to 64 KB each. A chain that loops returns 4 GB.
-- **The updater's `newBlock`** grows the file to the header's next free
+The same shape was elsewhere in `lbr`:
+- **The update history** (`history.go`) read up to 65,535 records of up
+  to 64 KB each. A chain that looped returned 4 GB.
+- **The updater's `newBlock`** grew the file to the header's next free
   VBN, a 32-bit field: 2 TB for a forged one.
-- **Deleting a module** follows its records to their end with no bound.
-- **`find`** descends an index with no check for a cycle. `Open` checks
-  the indexes the header counts, but `Slot` reads descriptors past that
-  count, as VMS 7.1's `LBR$INSERT_KEY` did.
+- **Deleting a module** followed its records to their end with no bound.
+- **`find`**, the updater's descent of an index, had no check for a
+  cycle, nor that a block was in the file.
 
 The DCX expansion is sound: each bit in gives at most one byte out. So
-is `readIndex`, which keeps a set of the blocks it has seen.
-*Recommendation:* bound a module's and the history's reading by the
-file's size (no chain that doesn't loop can carry more bytes than the
-file holds), the deletion's walk the same way, and `find`'s descent by
-a set of blocks seen. Check the next free VBN against the file's size,
-plus what one update could add, before growing the file.
+are `readIndex`, which keeps a set of the blocks it has seen, and so
+`Slot`, which reads descriptors past the header's count through it.
+*Fixed:* a chain that doesn't loop can't carry more bytes than the
+library holds, so `Module`, the history's reader, and `DeleteData`
+count the bytes they read against the file's size, and a chain past it
+is `lbr.ErrChainLoop` (`ErrBadHistory` for the history; the `LBR$`
+routines give `LBR$_INTRNLERR`). `find` keeps a set of the blocks it
+has been to and checks each is in the file; `InsertKey` finds its path
+before it counts the key, so a damaged index changes nothing. `newBlock`
+takes the block past the file's end when the header's next VBN is beyond
+it or names the header, and the free lists' heads are checked the same
+way. `lbr`'s `chain_test.go` makes each loop (the tests hang with the
+module's bound off), and `FuzzOpen` reads the history too.
 
 **S2-3. BACKUP's buffer and a file's end of file (Medium, open).**
 `rms.SaveFile.blocks` (`save.go`) allocates a file's used blocks, from
