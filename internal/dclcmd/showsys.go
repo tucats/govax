@@ -1,7 +1,6 @@
 package dclcmd
 
 import (
-	"os"
 	"strconv"
 	"strings"
 
@@ -17,13 +16,14 @@ import (
 
 // ShowSystem is SHOW SYSTEM: a line for each process, with its state,
 // priority, and CPU time. Its title names the system as govax and its
-// version, and the node as the host (systemName, hostNode).
+// version, and the node by its name (corevms.System.NodeName: the
+// configuration's vax.node.name, else the host's short name).
 func (c *Context) ShowSystem() error {
 	if c.RTL == nil {
 		return vmserrors.New(vmserrors.CLI_NOVAX)
 	}
 
-	for _, line := range c.RTL.SystemReport(systemName(), hostNode()) {
+	for _, line := range c.RTL.SystemReport(systemName(), c.RTL.NodeName) {
 		c.Printf("%s\n", line)
 	}
 
@@ -54,7 +54,7 @@ func (c *Context) ShowProcess(name, pid string, show ProcessSections) error {
 		return vmserrors.New(vmserrors.SS_NOPRIV)
 	}
 
-	lines := env.ProcessReport(c.RTL, hostNode(), env != c.RTL)
+	lines := env.ProcessReport(c.RTL, c.RTL.NodeName, env != c.RTL)
 	if !show.Privileges && !show.Rights && !show.Quotas && !show.Subprocesses {
 		lines = append(lines, c.allocatedDevices(env)...)
 	}
@@ -102,9 +102,6 @@ func (c *Context) allocatedDevices(env *corevms.Environment) []string {
 	}
 
 	node := strings.ToUpper(c.RTL.NodeName)
-	if node == "" {
-		node = strings.ToUpper(hostNode())
-	}
 
 	var lines []string
 
@@ -182,17 +179,4 @@ func systemName() string {
 	}
 
 	return "GOVAX " + BuildVersion
-}
-
-// hostNode is SHOW SYSTEM's node: the host's short name (its name up to
-// the first dot), or GOVAX, $GETSYI's node name, if the host won't say.
-func hostNode() string {
-	name, err := os.Hostname()
-	if err != nil || name == "" {
-		return "GOVAX"
-	}
-
-	short, _, _ := strings.Cut(name, ".")
-
-	return short
 }

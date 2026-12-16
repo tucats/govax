@@ -309,6 +309,9 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	// and 8).
 	c.HostRoot = hostRoot
 	c.Profile = profileFileName(settings.ProfileName)
+	// The node's name when vax.node.name gives none: the host's short
+	// name (docs/planning/PHASE-188 - node name.md).
+	c.NodeName = corevms.HostNodeName()
 	// The printers' commands run through the host's shell: govax's own
 	// choice to make, so that a console a test makes prints nothing.
 	c.PrintRunner = hostprint.ShellRunner{}

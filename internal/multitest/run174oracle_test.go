@@ -89,8 +89,9 @@ var run174Pre = []oracleMask{
 // run174Masks are the probe's own masks, after oracleMasks: what can't
 // be the same on two systems.
 var run174Masks = []oracleMask{
-	// The node: govax's SHOW PROCESS and SHOW SYSTEM name the host
-	// (dclcmd's hostNode), and SHOW SYSTEM the system as govax.
+	// The node: govax's SHOW PROCESS and SHOW SYSTEM name its node
+	// (GOVAX in a test, vax.node.name or the host's short name in a
+	// run), and SHOW SYSTEM the system as govax.
 	{re: regexp.MustCompile(`Node: \S+ +Process name`), with: "Node: GOVAX  Process name"},
 	{re: regexp.MustCompile(`(?m)^.*  on node \S+ +`), with: "OpenVMS V7.1  on node GOVAX  "},
 	// PIDs, but not a hexadecimal status (%X...) or mask.

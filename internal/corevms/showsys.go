@@ -21,9 +21,9 @@ import (
 //
 // govax's own title differs from VMS's in its words, by the author's
 // choice: the system is "GOVAX <govax's version>" rather than "OpenVMS
-// V7.3", and the node is the host's short name, so the display says
-// what the system really is (the console supplies both). $GETSYI's node
-// name is unchanged. Unconfirmed: how a node name shorter than six
+// V7.3" (the console supplies it). The node is $GETSYI's node name,
+// vax.node.name's or the host's short name (docs/planning/PHASE-188 -
+// node name.md). Unconfirmed: how a node name shorter than six
 // characters is padded (to six, here), and how the uptime's day count
 // grows past 9.
 

@@ -185,13 +185,16 @@ type System struct {
 	// VMINIT, or ZERO that built this System.
 	BootTime uint64
 
-	// NodeName is the system's node name ($GETSYI's SYI$_NODENAME).
+	// NodeName is the system's node name ($GETSYI's SYI$_NODENAME), the
+	// prefix of its full device names: GOVAX from NewSystem, and the
+	// console's (vax.node.name, or the host's short name) from
+	// SetNodeName (hostname.go).
 	NodeName string
 
 	// HostName is the node's TCP/IP host name, which LIB$GET_HOSTNAME
 	// gives: NewSystem sets it to the host's name up to its first "."
-	// (hostLabel). Empty is a VMS with no TCP/IP stack, as VMS 7.1 was on
-	// the probes' VAX.
+	// (hostLabel), and SetNodeName to the node name. Empty is a VMS with
+	// no TCP/IP stack, as VMS 7.1 was on the probes' VAX.
 	HostName string
 
 	// ProcessSettings are the multiprocessing settings

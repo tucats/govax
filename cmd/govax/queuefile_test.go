@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/jobqueue"
 )
 
@@ -88,6 +89,9 @@ func TestRun_queueFile(t *testing.T) {
 // vax.queue.autostart false, finds its queue stopped and the requeued job
 // waiting, as VMS's reboot left them.
 func TestRun_endWithJobs(t *testing.T) {
+	// The node vax.node.name names, in upper case, is the node the queue
+	// was started on, which a stopped queue keeps.
+	setConfig(t, corevms.NodeNameSetting, "Dev1")
 	endWithJobs(t)
 	setConfig(t, "vax.queue.autostart", "false")
 
@@ -97,7 +101,7 @@ func TestRun_endWithJobs(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		"Batch queue SYS$BATCH, stopped, on GOVAX::",
+		"Batch queue SYS$BATCH, stopped, on DEV1::",
 		"AGAIN           SYSTEM               Pending",
 		"ONCE            SYSTEM               Retained on error",
 		"%JBC-F-QUERESET",
@@ -125,7 +129,8 @@ func TestRun_endWithJobsAutostart(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		"Batch queue SYS$BATCH, available, on GOVAX::",
+		// With no vax.node.name, the node is the host's short name.
+		"Batch queue SYS$BATCH, available, on " + corevms.HostNodeName() + "::",
 		"AGAIN           SYSTEM               Executing",
 		"ONCE            SYSTEM               Retained on error",
 		"%GOVAX-I-JOBSENDED, batch jobs requeued to restart: 1, ended (queue reset): 0",

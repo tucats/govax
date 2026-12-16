@@ -88,6 +88,12 @@ type Machine struct {
 	HostRoot string
 	Profile  string
 
+	// NodeName is the node's name when the configuration key
+	// vax.node.name gives none (docs/planning/PHASE-188 - node name.md):
+	// cmd/govax gives the host's (corevms.HostNodeName). "" (a test's
+	// console) keeps the System's own, GOVAX.
+	NodeName string
+
 	Engine *cpu.Engine
 	CPU    *registers.CPU
 	Mem    *vm.Memory
@@ -476,6 +482,25 @@ func (m *Machine) SetConsoleDevice(name string) error {
 // underscore or a colon: "TTA0" unless SetConsoleDevice gave another.
 func (m *Machine) ConsoleDevice() string { return m.consoleDevice }
 
+// nameNode names sys's node, its SCSNODE and TCP/IP names alike:
+// vax.node.name's name, else m.NodeName, else the System's own (GOVAX,
+// and the host's name for LIB$GET_HOSTNAME). A name the key gives that isn't a node's
+// (which "config set" refuses, and the startup's audit reports) is
+// ignored.
+func (m *Machine) nameNode(sys *corevms.System) {
+	if value := strings.TrimSpace(settings.Get(corevms.NodeNameSetting)); value != "" {
+		if _, ok := corevms.ParseNodeName(value); ok {
+			sys.SetNodeName(value)
+
+			return
+		}
+	}
+
+	if m.NodeName != "" {
+		sys.SetNodeName(m.NodeName)
+	}
+}
+
 // newRTL returns a fresh System for the current CPU and memory, sharing
 // the machine's devices and mounts, on the engine's system clock, and the
 // RTL environment of its first process, process 1, made by the console
@@ -506,6 +531,7 @@ func (m *Machine) newRTL() *corevms.Environment {
 	// image state; process 1's is the console's and stays (images.go).
 	m.otherImages = nil
 
+	m.nameNode(sys)
 	sys.SetProcessSettings(processSettings())
 	sys.SetSysgen(sysgenSettings(m.paging))
 	sys.HostRequiresSYSPRV = settings.GetBool(corevms.HostSYSPRVSetting)

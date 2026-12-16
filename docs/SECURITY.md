@@ -464,6 +464,14 @@ If govax must listen on a public address itself, give it one address
 of new connections there to a few a minute from any one address, and
 give the web server a certificate that browsers trust.
 
+The node name, which users see in `SHOW SYSTEM`, full device names,
+the operator's messages, and `LIB$GET_HOSTNAME`, is the host's short
+name unless `vax.node.name` names the node. Set it on a public system
+so that the host's name isn't shown to its users. A certificate that
+govax makes for itself still names the host (its name is what a
+browser connects to), but behind a reverse proxy only the proxy sees
+that certificate.
+
 **7. Run it unattended, and watch it.** Run a public system with
 `--headless` under the host's service manager (launchd, systemd),
 restarted if it ends. The headless log records every login, failure,
@@ -491,6 +499,7 @@ govax is stopped, and encrypt the backup.
 - [ ] Every account that can log in has a strong password; unused ones are `DISUSER`.
 - [ ] No remote account has `SYSPRV`, `CMKRNL`, `SETPRV`, or `OPER` that it doesn't need.
 - [ ] Shared volumes have disk quotas; accounts have `/MAXJOBS`.
+- [ ] `vax.node.name` names the node, if the host's name shouldn't be shown.
 - [ ] The listeners are at the loopback behind a proxy or VPN, or at one address behind a firewall with rate limits.
 - [ ] Browsers see a trusted certificate, or users check the fingerprint.
 - [ ] The log is collected and watched.

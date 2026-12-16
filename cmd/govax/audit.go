@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/tucats/gopackages/app-cli/settings"
+	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/dclshell"
 	"github.com/tucats/govax/internal/hostprint"
@@ -82,6 +83,11 @@ var configKeys = func() []settings.Key {
 		// A message's Go cause, for debugging (docs/planning/PHASE-157 -
 		// normalized messages.md, D.4): internal/machine reads it.
 		{Name: vmserrors.CauseSetting, Kind: settings.Bool},
+
+		// The node's name (docs/planning/PHASE-188 - node name.md):
+		// internal/machine reads it into the System.
+		{Name: corevms.NodeNameSetting, Validate: parsed(corevms.ParseNodeName,
+			fmt.Sprintf("must be 1 to %d letters, digits, and underscores, at least one a letter", corevms.MaxNodeName))},
 
 		{Name: "vax.default.system.file"},
 		{Name: "vax.default.system.device"},

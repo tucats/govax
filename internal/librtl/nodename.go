@@ -22,9 +22,9 @@ import (
 // answered. An empty name is LIB$_INVARG in every routine.
 //
 // LIB$GET_HOSTNAME asks the TCP/IP stack for the node's host name: govax
-// gives the host computer's (System.HostName, its first label;
-// docs/planning/PHASE-159 - WHAT utility.md, question 2). With none it
-// answers as 7.1 did with no TCP/IP stack (Phase 158's V.15).
+// gives System.HostName, the node name (vax.node.name's, or the host
+// computer's short name; docs/planning/PHASE-188 - node name.md). With
+// none it answers as 7.1 did with no TCP/IP stack (Phase 158's V.15).
 
 var (
 	libNoHosNam  = vmsdef.LibrarySymbols["LIB$_NOHOSNAM"]
@@ -107,7 +107,7 @@ func putNodeResult(env *corevms.Environment, out, length uint32, s string, trunc
 //
 //	LIB$GET_HOSTNAME hostname.wt.dx [,resultant-length.wwu.r] [,flags.rlu.v]
 //
-// The host's TCP/IP name, System.HostName, written as a string is, with
+// The node's TCP/IP name, System.HostName, written as a string is, with
 // flags 0, 1, or none; any other flag LIB$_INVARG. The parsable form
 // (flags 1) is the same name: a host's label has nothing in it to quote
 // (unconfirmed; the probe's VAX had no TCP/IP). With no host name,

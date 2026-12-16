@@ -678,9 +678,29 @@
                                      defines them.  Default 65536 (one
                                      disk of the default size).
 
+   The node name
+
+       The node name is the system's name: F$GETSYI("NODENAME") and
+       LIB$GET_HOSTNAME give it, SHOW SYSTEM and SHOW PROCESS show it,
+       and it begins each full device name (_MYMAC$DUA0:), as on a VMS
+       node.  It is always in uppercase.  By default it is the host's
+       short name, its name up to the first period: MYMAC for
+       mymac.local.  A hyphen becomes an underscore, other characters a
+       node name cannot have are left out, and the name is cut to 15
+       characters.
+
+       vax.node.name                 The node name, 1 to 15 letters,
+                                     digits, and underscores, at least
+                                     one a letter.  Set it to give a
+                                     server a name of its own without
+                                     showing the name of its host, as
+                                     behind a reverse proxy.  For
+                                     example, with Dev1, F$GETDVI("DUA0",
+                                     "FULLDEVNAM") is _DEV1$DUA0:.
+
    The machine
 
-       vax.hardware.clock            true or false: drive the interval
+       vax.hardware.clock           true or false: drive the interval
                                      clock and time-of-year clock from
                                      the real time of the host rather
                                      than from instruction counts.

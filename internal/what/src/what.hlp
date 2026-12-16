@@ -73,7 +73,7 @@
 2 Examples
 
    1.$ WHAT
-     WHAT on BabyGrand at  9-DEC-2026 10:36:45, showing 2 users
+     WHAT on BABYGRAND at  9-DEC-2026 10:36:45, showing 2 users
      PID      Term   User           Executing          CPU Time      Duration
      00000302 OPA0   SYSTEM         PLIG            00:00:00.03    0 01:23:53
      00000304 TTA3  *TOM            WHAT            00:00:02.01    0 00:19:01

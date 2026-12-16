@@ -136,7 +136,11 @@ and `--web [address:]port` its listeners, `vax.multiuser.default`,
 `vax.multiuser.ssh`, and `vax.multiuser.web` a profile's, the old port
 and address keys and `--webserver` retired and told of, `retired.go`)
 was planned and done 2026-12-16, with the author's hands-on check; its doc is
-`docs/planning/PHASE-187 - starting a multiuser system.md`. PLAN.md's
+`docs/planning/PHASE-187 - starting a multiuser system.md`.
+Phase 188 (the node name: `vax.node.name`, else the host's short name,
+in upper case, for $GETSYI, LIB$GET_HOSTNAME, SHOW SYSTEM, and full
+device names) was planned and done 2026-12-16; its doc is
+`docs/planning/PHASE-188 - node name.md`. PLAN.md's
 candidate phases (VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.
 Before it came PL/I (Phases

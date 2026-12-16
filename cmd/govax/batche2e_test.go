@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/tucats/govax/internal/corevms"
 )
 
 // Batch queues end to end (docs/planning/PHASE-98 - batch queues.md,
@@ -160,7 +162,7 @@ func TestRun_batchEndToEnd(t *testing.T) {
 		"EXIT")...)
 	mustContain(t, "SYSTEM's session", out,
 		"Added ALICE, [200,1]", "Added BOB, [300,1]",
-		"Batch queue GROUP200_BATCH, idle, on GOVAX::",
+		"Batch queue GROUP200_BATCH, idle, on "+corevms.HostNodeName()+"::",
 		"/OWNER=[200,0] /PROTECTION=(S:M,O:M,G:S,W)")
 
 	// ALICE: a nightly job, its first run a second from now, which

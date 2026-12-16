@@ -237,6 +237,7 @@ questions, and a progress log extended as that phase is worked.
 | 185 | [PHASE-185 - console logins](PHASE-185%20-%20console%20logins.md) | Logins at the console: a multiuser govax's OPA0: logged out and in again while the system runs, VMS's login dialog there between sessions, no login at boot without `--user`, break-in evasion never refusing a login at OPA0: and SYSTEM let in there though disabled, a console with no terminal (`nohup`) without `--headless`; `vax.console.logout.shutdown` true keeping Phase 184's console; `--verbose`, the web listener's refusals told to the operator — planned and done 2026-12-15 |
 | 186 | [PHASE-186 - host lockdown](PHASE-186%20-%20host%20lockdown.md) | Host lockdown: `vax.multiuser.host`, false by default, refusing every host access to a remote login and what it starts (subprocesses, detached processes, batch jobs, by an inherited origin mark), whatever its privileges; RMS's host context put behind the gate — planned and done 2026-12-15 |
 | 187 | [PHASE-187 - starting a multiuser system](PHASE-187%20-%20starting%20a%20multiuser%20system.md) | Starting a multiuser system: `--multiuser` a switch, `--ssh` and `--web [address:]port` its listeners (0 for none, over a key), `vax.multiuser.default`, `vax.multiuser.ssh`, and `vax.multiuser.web` a profile's, so a profile alone runs a headless server; `vax.multiuser.port`, `vax.multiuser.address`, `vax.web.port`, `vax.web.address`, and `--webserver` retired, each told with what replaced it — planned and done 2026-12-16, with the author's hands-on check |
+| 188 | [PHASE-188 - node name](PHASE-188%20-%20node%20name.md) | The node name: `vax.node.name` (1 to 15 letters, digits, and underscores), else the host's short name, in upper case, for $GETSYI, LIB$GET_HOSTNAME, SHOW SYSTEM and SHOW PROCESS, and every full device name and message that names the node — planned and done 2026-12-16 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3136,6 +3137,18 @@ retired: a profile that has one is told at each start
 with what replaced them (`cmd/govax/retired.go`). USERS-GUIDE.md's
 multiuser sections, `HELP GOVAX MULTIUSER`, and `HELP CONFIGURATION
 KEYS` describe it. The author's hands-on check passed the same day.
+
+## The node name (Phase 188, done 2026-12-16)
+
+At the author's request, `vax.node.name` names the node, so that a
+server deployment, behind a reverse proxy most of all, has a name of
+its own and doesn't show its host's. Without it the node is the host's
+short name. Either way the one name, in upper case, is $GETSYI's
+NODENAME, LIB$GET_HOSTNAME's host name, SHOW SYSTEM's and SHOW
+PROCESS's node, and the prefix of every full device name
+(`_DEV1$DUA0:`) and of the operator's messages; a test's console stays
+GOVAX. HELP CONFIGURATION KEYS, USERS-GUIDE.md, and SECURITY.md
+describe it.
 
 ## Candidate phases
 

@@ -16,7 +16,8 @@ explains as much of them as you need to understand what govax is doing.
 The examples in this guide were run on govax, and the output shown is
 the output govax printed. Some output is shortened; `...` marks the
 places. Dates, times, node names, and version numbers will differ on
-your system.
+your system: your node's name is your host's short name, or the name
+that `vax.node.name` gives (see [The node name](#the-node-name)).
 
 ## Contents
 
@@ -235,7 +236,7 @@ are some things to try:
 
 ```text
 $ SHOW SYSTEM
-GOVAX 1.0-280  on node mymac  20-OCT-2026 09:56:01.44  Uptime  0 00:00:00
+GOVAX 1.0-280  on node MYMAC  20-OCT-2026 09:56:01.44  Uptime  0 00:00:00
   Pid    Process Name    State  Pri      I/O       CPU       Page flts  Pages
 00000301 SYSTEM          CUR      4        0   0 00:00:00.04         7      7
 $ X = 6 * 7
@@ -719,7 +720,7 @@ $ SHOW USERS/FULL
  SMITH    SMITH         00000303  TTA0:
  SYSTEM   SYSTEM        00000302  OPA0:
 $ SHOW SYSTEM
-GOVAX 1.2-1439  on node mymac   7-DEC-2026 15:35:00.88  Uptime  0 00:00:00
+GOVAX 1.2-1439  on node MYMAC   7-DEC-2026 15:35:00.88  Uptime  0 00:00:00
   Pid    Process Name    State  Pri      I/O       CPU       Page flts  Pages
 00000301 JOB_CONTROL     HIB      4        0   0 00:00:00.00         7      7
 00000302 SYSTEM          CUR      9       37   0 00:00:00.00         1      7
@@ -915,7 +916,7 @@ FTNRTL.
 
 ```text
 $ govax show system
-GOVAX 1.2-1075  on node mymac  20-OCT-2026 10:10:37.70  Uptime  0 00:00:00
+GOVAX 1.2-1075  on node MYMAC  20-OCT-2026 10:10:37.70  Uptime  0 00:00:00
   Pid    Process Name    State  Pri      I/O       CPU       Page flts  Pages
 00000301 SYSTEM          CUR      4        0   0 00:00:00.01         6      6
 $ govax console 'write sys$output f$getsyi("HW_NAME")'
@@ -2981,6 +2982,18 @@ these keys. Its clock always follows the host's time, regardless of
 The rules for failed logins are the `vax.sysgen.lgi_*` keys (see
 [System parameters](#system-parameters) and [Failed logins and
 break-in evasion](#failed-logins-and-break-in-evasion)).
+
+#### The node name
+
+The node name is the system's name. `F$GETSYI("NODENAME")` and
+`LIB$GET_HOSTNAME` give it, `SHOW SYSTEM`, `SHOW PROCESS`, and `WHAT` show
+it, the operator's messages name it, and it begins each full device
+name, as on a VMS node: with the node MYMAC, `F$GETDVI("DUA0","FULLDEVNAM")`
+is `_MYMAC$DUA0:`. It is always in uppercase.
+
+| Key | Meaning | Default |
+| --- | --- | --- |
+| `vax.node.name` | The node name: 1 to 15 letters, digits, and underscores, at least one of them a letter, in any case (`Dev1` is `DEV1`). Set it to give a server a name of its own without showing the name of its host, as behind a reverse proxy, where the host's name means nothing to the users or may change. | the host's short name, its name up to the first period, in uppercase (`MYMAC` for `mymac.local`), a hyphen made an underscore, other characters a node name can't have left out, and cut to 15 characters; `GOVAX` if no name is left |
 
 #### The machine
 
@@ -6489,7 +6502,7 @@ $ RUN/DETACHED/INTERVAL=0:00:02/PROCESS_NAME=TICKER/OUTPUT=TICKER.LOG TICKER
 %RUN-S-PROC_ID, identification of created process is 00000302
 $ WAIT 0:00:05
 $ SHOW SYSTEM
-GOVAX 1.2-1607  on node BabyGrand  12-DEC-2026 23:56:17.27  Uptime  0 00:00:05
+GOVAX 1.2-1607  on node BABYGRAND  12-DEC-2026 23:56:17.27  Uptime  0 00:00:05
   Pid    Process Name    State  Pri      I/O       CPU       Page flts  Pages
 00000301 SYSTEM          CUR      6        1   0 00:00:00.02        10      7
 00000302 TICKER          HIB      4        0   0 00:00:00.17         4     10
@@ -6726,13 +6739,13 @@ WHAT [/ALL | /BATCH | /INTERACTIVE] [/BY_PID | /BY_USER]
 WHAT shows what each user on the system is running. Each process of a
 user's job has a line, with its PID, its terminal, its user, the image
 that it is running, the CPU time that it has used, and how long it has
-existed. The heading names the host and the time, and counts the users.
+existed. The heading names the node and the time, and counts the users.
 govax supplies WHAT on the system volume as `SYS$SYSTEM:WHAT.EXE`. It
 is a PL/I program, and its sources are in `SYS$EXAMPLES`.
 
 ```text
 $ WHAT
-WHAT on BabyGrand at  9-DEC-2026 15:50:42, showing 1 user
+WHAT on BABYGRAND at  9-DEC-2026 15:50:42, showing 1 user
 PID      Term   User           Executing          CPU Time      Duration
 00000301 TTA0  *SYSTEM         WHAT            00:00:00.00    0 00:00:02
 00000302 BATCH  SYSTEM         (DCL)           00:00:00.00    0 00:00:02
@@ -6764,9 +6777,8 @@ $ WHAT/ALL/BATCH
  \ALL\
 ```
 
-The host's name in the heading is the first part of the name of the
-computer that runs govax. Without one, WHAT shows the node name, as it
-does on a VMS system with no TCP/IP.
+The name in the heading is the node's TCP/IP host name, which
+`LIB$GET_HOSTNAME` gives: the node name (see [The node name](#the-node-name)).
 
 **Turning WHAT on.** WHAT is off until a system manager turns it on,
 in three steps that `SYS$EXAMPLES:WHAT.TXT` describes:
@@ -13336,7 +13348,7 @@ and `LIB$$GET_VM_POINTERS`.
 | System service jackets and items | `LIB$SYS_FAO`, `LIB$SYS_FAOL`, `LIB$SYS_GETMSG`, `LIB$SYS_TRNLOG`, `LIB$GETJPI`, `LIB$GETSYI`, `LIB$GETDVI`, `LIB$GETQUI` |
 | Trees and parsing | `LIB$INSERT_TREE`, `LIB$LOOKUP_TREE`, `LIB$TRAVERSE_TREE`, `LIB$TPARSE`, `LIB$TABLE_PARSE` |
 | Images | `LIB$FIND_IMAGE_SYMBOL`, which activates a shareable image during a run if the process hasn't already |
-| Node names | `LIB$GET_HOSTNAME`, `LIB$EXPAND_NODENAME`, `LIB$COMPRESS_NODENAME`, `LIB$GET_FULLNAME_OFFSET`, `LIB$FIT_NODENAME`, `LIB$TRIM_FULLNAME`, `LIB$COMPARE_NODENAME`, `LIB$BUILD_NODESPEC`, `LIB$PARSE_NCB`. govax is a DECnet-Plus node with no network: its name service knows only the node's own name, `GOVAX`, whose full name is `LOCAL:.GOVAX`. `LIB$GET_HOSTNAME` gives the TCP/IP host name, which is the host computer's name up to its first dot |
+| Node names | `LIB$GET_HOSTNAME`, `LIB$EXPAND_NODENAME`, `LIB$COMPRESS_NODENAME`, `LIB$GET_FULLNAME_OFFSET`, `LIB$FIT_NODENAME`, `LIB$TRIM_FULLNAME`, `LIB$COMPARE_NODENAME`, `LIB$BUILD_NODESPEC`, `LIB$PARSE_NCB`. govax is a DECnet-Plus node with no network: its name service knows only the node's own name (see [The node name](#the-node-name)), `MYMAC` for example, whose full name is `LOCAL:.MYMAC`. `LIB$GET_HOSTNAME` gives the TCP/IP host name, which is the node name too |
 | Resources and timers | `LIB$GET_EF`, `LIB$FREE_EF`, `LIB$RESERVE_EF`, `LIB$GET_LUN`, `LIB$FREE_LUN`, `LIB$INIT_TIMER`, `LIB$SHOW_TIMER`, `LIB$STAT_TIMER`, `LIB$FREE_TIMER`, `LIB$WAIT` |
 | The command language | `LIB$GET_SYMBOL`, `LIB$SET_SYMBOL`, `LIB$DELETE_SYMBOL`, `LIB$SET_LOGICAL`, `LIB$DELETE_LOGICAL`, `LIB$GET_COMMON`, `LIB$PUT_COMMON`, `LIB$DO_COMMAND`, `LIB$RUN_PROGRAM`, `LIB$DISABLE_CTRL`, `LIB$ENABLE_CTRL`, `LIB$PAUSE`, `LIB$ATTACH`, `LIB$SPAWN`, and govax's own `LIB$GET_LOGICAL` (see below) |
 | Files | `LIB$FIND_FILE`, `LIB$FIND_FILE_END`, `LIB$FILE_SCAN`, `LIB$FILE_SCAN_END`, `LIB$DELETE_FILE`, `LIB$RENAME_FILE`, `LIB$FID_TO_NAME`, `LIB$TRIM_FILESPEC`, `LIB$CREATE_DIR` |
