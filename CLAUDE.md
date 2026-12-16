@@ -164,6 +164,13 @@ one as `planning/PHASE-nn - topic.md`.
 - `docs/DEVIATIONS.md` — suspected ISA/behavior fidelity issues (see the bug-fixing
   policy below); an entry with every bullet resolved moves to
   `docs/planning/DEVIATIONS-RESOLVED.md`.
+- `docs/SECURITY.md` — running govax safely: the security model, the risks by
+  attacker, the configuration's exposure, govax's host files, data at rest, best
+  practices for a deployment; then the **surveys** (security audits) as
+  appendices: Appendix A's index and method, an appendix per survey, findings
+  numbered `Sn-m`. A new survey is a new appendix, not a phase doc, and its
+  results are folded into the guide. Survey 1 (2026-12-15) is external threats
+  to a multiuser system; its open findings are the security follow-up list.
 - `docs/DEBUG-RECORDS.md` (the DST format, from the author; check it against real
   MACRO's output), `docs/PERFORMANCE.md` (profiling with `govax --cpu-profile FILE`
   and the studies), `docs/MODE-STACKS.md`, `docs/DISK-DEVICES.md`, `docs/RMS-MACROS.md`.
@@ -270,6 +277,11 @@ this is the map.
   floating point on `vaxfloat`, packed decimal, traps, the trace fault, LDPCTX/SVPCTX,
   the scheduling hook, the clock, the busy-time meter CPU time is charged from (every
   `BeginRun` has its `EndRun`; a host wait inside a run is under `PauseBusy`).
+  XFC is govax's door from VAX code into Go (`xfc.go`); in a multiuser system
+  (`ConsoleGuard`, the machine's `ConsoleClosed`) its console selectors are
+  kernel-only, `XFC$CONSOLE_CMD` refused, and CHMK/CHME answer `SS$_ILLSER`
+  (SECURITY.md, S1-1 to S1-5). A new selector or microkernel service must ask
+  who may reach it.
 - `internal/vaxfloat` — the F, D, G, H formats as exact `math/big` values rounded once;
   `PowerBySquaring`; IEEE/IBM/CRAY foreign formats. A leaf package.
 - `internal/paging` — the PFN database, working set lists, the page file's block map

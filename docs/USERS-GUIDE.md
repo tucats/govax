@@ -881,6 +881,11 @@ of a multiuser system](#security-of-a-multiuser-system)):
   users without SYSPRV from reading the configuration, which names your
   host files.
 
+[SECURITY.md](SECURITY.md) explains the risks behind this checklist,
+the configuration keys that decide a system's exposure, how govax keeps
+its files on the host, and a fuller set of practices for a system open
+to the internet.
+
 ---
 
 ## 3. The govax command line
@@ -2444,6 +2449,15 @@ Before you let other people log in, consider the following:
 - **The configuration.** Every user can read the configuration with
   `F$CONFIG`, including its host file names, unless you set
   `vax.sysprv.fconfig` to true: then only users with `SYSPRV` can.
+- **The console belongs to the operator.** A user's program can't run
+  console commands, write to the console, or halt the system: in a
+  multiuser system those `XFC` functions are refused outside kernel
+  mode (`XFC$CONSOLE_CMD` in every mode), and `CHMK` and `CHME` return
+  `SS$_ILLSER` (`HELP XFC`).
+
+For the reasons behind these points, the risks that remain, and how to
+deploy a system that people outside can reach, see
+[SECURITY.md](SECURITY.md).
 
 #### Long commands
 
@@ -12635,7 +12649,9 @@ include console character I/O (`XFC$CONSOLE_WRITE`,
 `XFC$CONSOLE_READ`), running a console command from a program
 (`XFC$CONSOLE_CMD`), the system service vector, the run-time library
 shims, and the entry points for DCL. `HELP XFC` at the `$` prompt lists
-the codes that a program can use. A program built on VMS never contains
+the codes that a program can use. In a multiuser system, the console's
+codes and the halts are for kernel mode only, and `XFC$CONSOLE_CMD` is
+refused in every mode. A program built on VMS never contains
 `XFC`. govax places the instruction only in memory that it manages (the
 system service vector and the shims).
 

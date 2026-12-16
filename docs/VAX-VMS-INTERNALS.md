@@ -1140,8 +1140,14 @@ one mode and not in another.
 VMS reaches its system services by CHMK and CHME. govax's don't: its
 system service vector holds an XFC instead of a CHMK (section 10), and
 the service runs in Go without the CPU changing mode at all. The
-microkernel still installs a CHMK dispatcher for VAX code that uses
-one. `$CMKRNL` and `$CMEXEC`, which call a program's own routine in an
+microkernel still installs a CHMK dispatcher for the single-user
+console's own programs. It runs its routines (the console's I/O, a
+halt, the end of govax) in kernel mode, on the caller's own argument
+list, so a multiuser system keeps every process away from it: there a
+CHMK or CHME, from any mode, leaves `SS$_ILLSER` in R0 and goes on, as
+VMS answers a change-mode code that no service is behind (the
+Internals book, 9.4.3; `Engine.changeModeIllser` in
+`cpu/handlefault.go`). `$CMKRNL` and `$CMEXEC`, which call a program's own routine in an
 inner mode, do change mode, but from Go: the service switches the CPU's
 mode and stack itself, as REI would, and has the engine call the routine
 there (`corevms/cmode.go`).
@@ -5166,6 +5172,15 @@ rest). Four of the choices are the console's:
 They go to the machine (`machine/services.go`), which writes to and reads
 from the console's own streams, not through a device or a channel, and
 they work in any mode, checked by the current mode's access to the string.
+That is a single-user console's rule, where the console's user is the
+host's. In a multiuser system the console is the operator's terminal (or
+a headless system's log), and its command line runs as process 1, the
+job controller, with every privilege. There the machine is a
+`cpu.ConsoleGuard` whose `ConsoleClosed` is true once process 1 is the
+job controller: `XFC$CONSOLE_CMD` is the privileged-instruction fault in
+every mode, and the other three, with the two halts, are that fault in
+every mode but kernel, as HALT is (`Engine.consoleRefusal` in
+`cpu/xfc.go`). A process sees `SS$_OPCDEC`.
 The microkernel's console output, `exe$put_one` in `kernel.asm`, is one
 `XFC$CONSOLE_PUT` per string.
 
@@ -6483,7 +6498,7 @@ selector says:
 | `07` | `XFC$RTLJSB` | the same for a routine reached by JSB, the key on the stack (10.5) |
 | `78` | `XFC$QUIT_EMULATION` | end govax (kernel mode only) |
 | `7A` | `XFC$P1VECTOR` | a system service (10.2) |
-| `7B`, `7C` | `XFC$HALT_SILENT`, `XFC$HALT` | halt the CPU, quietly or with a message |
+| `7B`, `7C` | `XFC$HALT_SILENT`, `XFC$HALT` | halt the CPU, quietly or with a message (kernel mode only in a multiuser system, section 8.6) |
 | `7D` | `XFC$SHIM` | a run-time library routine reached by CALLS or CALLG, from the console's stubs (10.5) |
 | `7E`, `7F` | `XFC$VMW`, `XFC$VMR` | translate the address in R0 for writing or reading, into R0, PSL<V> set if it can't be |
 
