@@ -5,9 +5,11 @@ command, the language that the command compiles (DIGITAL's VAX-11 PL/I),
 PLIGRTL (the PL/I run-time library), and how to build, run, and debug
 compiled programs. It is a companion to the [govax User's
 Manual](USERS-GUIDE.md), which describes the rest of the system (DCL, files
-and volumes, MACRO-32, LINK, LIBRARY, RUN, and the debugger), and to
-[Inside govax's PL/I](PLI-INTERNALS.md), which describes how the
-compiler and PLIGRTL work.
+and volumes, MACRO-32, LINK, LIBRARY, RUN, and the debugger), to the
+[govax MACRO-32 User's Manual](MACRO32-MANUAL.md), which describes the
+assembly language that the compiler writes, and to [Inside govax's
+PL/I](PLI-INTERNALS.md), which describes how the compiler and PLIGRTL
+work.
 
 > **Status (2026-12-02).** The compiler accepts the VAX-11 PL/I language
 > described in DIGITAL's 1983 manual, *Programming in VAX-11 PL/I*,

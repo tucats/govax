@@ -6,8 +6,10 @@ Fortran 90 and 95), FTNRTL (the FORTRAN run-time library), and how to
 optimize, debug, and run the programs that you build. It is a companion to
 the [govax User's Manual](USERS-GUIDE.md), which describes the rest of the
 system (DCL, files and volumes, MACRO-32, LINK, LIBRARY, RUN, and the
-debugger), and to [Inside govax's FORTRAN](FORTRAN-INTERNALS.md), which
-describes how the compiler and FTNRTL work.
+debugger), to the [govax MACRO-32 User's Manual](MACRO32-MANUAL.md),
+which describes the assembly language that the compiler writes, and to
+[Inside govax's FORTRAN](FORTRAN-INTERNALS.md), which describes how the
+compiler and FTNRTL work.
 
 The examples in this manual were run on govax, and the output shown is the
 output that govax printed. Where an example was shortened, `...` marks the

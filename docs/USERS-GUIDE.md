@@ -38,9 +38,10 @@ that `vax.node.name` gives (see [The node name](#the-node-name)).
 15. [Internals](#15-internals)
 16. [Appendices](#16-appendices)
 
-FORTRAN and PL/I are each documented in a separate manual: the
-[govax FORTRAN User's Manual](FORTRAN-MANUAL.md) and the
-[govax PL/I User's Manual](PLI-MANUAL.md).
+MACRO-32, FORTRAN, and PL/I are each documented in a separate manual:
+the [govax MACRO-32 User's Manual](MACRO32-MANUAL.md), the [govax
+FORTRAN User's Manual](FORTRAN-MANUAL.md), and the [govax PL/I User's
+Manual](PLI-MANUAL.md).
 
 ---
 
@@ -2909,7 +2910,7 @@ A container that can't be written is mounted read-only.
 | Key | Meaning |
 | --- | --- |
 | `vax.path` | Host directories to search for files, separated by commas. This key has the same effect as `--path`. |
-| `vax.library` | A host directory that holds the VMS versions of `STARLET.MLB`, `STARLET.OLB`, `IMAGELIB.OLB`, and the shareable images, if you have them. `MACRO` and `LINK` look in this directory when `SYS$LIBRARY` and `SYS$SHARE` don't lead to the files. With a system volume, `SYS$LIBRARY` holds the govax macro library, which is searched first (see [Using the VMS libraries](#using-the-vms-libraries)). |
+| `vax.library` | A host directory that holds the VMS versions of `STARLET.MLB`, `STARLET.OLB`, `IMAGELIB.OLB`, and the shareable images, if you have them. `MACRO` and `LINK` look in this directory when `SYS$LIBRARY` and `SYS$SHARE` don't lead to the files. With a system volume, `SYS$LIBRARY` holds the govax macro library, which is searched first (see [Using the VMS libraries](MACRO32-MANUAL.md#using-the-vms-libraries) in the MACRO-32 manual). |
 
 #### Host files
 
@@ -5318,8 +5319,9 @@ without warnings, `$STATUS` is `%X10010001`, which is the RMS success
 status with its message inhibited. Otherwise `$STATUS` is the RMS
 status of the file that stopped the run. HELP EDIT /SUM lists every
 qualifier and the edit commands. The `/UPDATE` qualifier of MACRO runs
-the same editor on a source file before assembling it ([The MACRO
-command](#the-macro-command)).
+the same editor on a source file before assembling it ([Updating a
+source with /UPDATE](MACRO32-MANUAL.md#updating-a-source-with-update)
+in the MACRO-32 manual).
 
 #### CONVERT
 
@@ -6334,7 +6336,7 @@ Each of these commands is described fully in a separate section:
 | --- | --- |
 | `FORTRAN source[,...] [qualifiers]` | [FORTRAN](#fortran), below |
 | `PLI source[,...] [qualifiers]` | [PL/I](#pli), below |
-| `MACRO source [qualifiers]` | [8. Programming in MACRO-32](#8-programming-in-macro-32) |
+| `MACRO source [qualifiers]` | [8. Programming in MACRO-32](#8-programming-in-macro-32), and the [MACRO-32 manual](MACRO32-MANUAL.md) |
 | `LINK file[,...] [qualifiers]` | [9. The linker](#9-the-linker) |
 | `LIBRARY library [input[,...]] [qualifiers]` | [10. The librarian](#10-the-librarian) |
 | `ANALYZE/OBJECT` and `ANALYZE/IMAGE` | [Analyzing objects and images](#analyzing-objects-and-images) |
@@ -8921,11 +8923,18 @@ differences:
 The govax `MACRO` command is a MACRO-32 assembler that behaves as VAX
 MACRO does. It accepts the same source language and directives,
 provides the same macro facility, writes the same object modules (byte
-for byte), and produces the same listing layout. This section shows how
-to write and build programs with it, through a series of complete
-examples. If MACRO-32 is new to you, read the section in order. If you
-already know the language, the examples and the qualifier reference
-are the parts you need.
+for byte), and produces the same listing layout. `LINK` (chapter 9)
+makes its object modules into images that run on govax and on VMS, and
+`LIBRARY` (chapter 10) builds the macro libraries that programs share.
+The system macros (`$FAB`, `$QIOW_S`, `$FAO_S`, and the rest) come
+from the STARLET library supplied with govax, or from VMS's if you have
+it.
+
+This chapter describes the command and shows a first program. The
+[govax MACRO-32 User's Manual](MACRO32-MANUAL.md) describes the rest:
+the source language, every directive, macros and macro libraries, the
+system macros, linking, the listing, debugging, and a series of
+complete example programs.
 
 ### The MACRO command
 
@@ -8936,113 +8945,40 @@ MACRO source[/UPDATE[=(file,...)]][{,|+}...][/HOST] [/OBJECT[=file] | /NOOBJECT]
       [/ENABLE=(...)] [/DISABLE=(...)]
 ```
 
-Source files separated by commas are assembled separately, and each
-produces its own object file and listing. An error in one file doesn't
-prevent the next from being assembled, and the command completes with
-the status of the last failure. Source files joined by `+` are
-concatenated into a single input and produce one object file and one
-listing, named after the first file. As with VMS MACRO:
-
-- The listing numbers the lines of each file from 1, and each page
-  heading names the file in which the page begins.
-- The debugger records in the object module identify each file.
-- An `.END` directive ends the assembly, so a file that follows it is
-  not read.
-
-Qualifiers that follow the MACRO verb apply to every source file.
+The default type of a source file is `.MAR`. Source files separated by
+commas are assembled separately, and each produces its own object file
+and listing. Source files joined by `+` are concatenated into a single
+input and produce one object file and one listing, named after the
+first file. Qualifiers that follow the MACRO verb apply to every source
+file; `/LIST`, `/OBJECT`, and `/UPDATE` can also follow a source file
+and then apply to that file only.
 
 | Qualifier | Meaning |
 | --- | --- |
-| `/OBJECT[=file]` | Write the object module (the default). It is named after the source file, with the type `.OBJ`. |
-| `/NOOBJECT` | Check the source without writing an object module. |
-| `/LIST[=file]` | Write a listing (`.LIS`) that contains the source with the generated code, the symbol table, the psect synopsis, and statistics. |
+| `/OBJECT[=file]`, `/NOOBJECT` | Write the object module (`.OBJ`, the default), or only check the source. |
+| `/LIST[=file]` | Write a listing (`.LIS`). |
 | `/SHOW=(...)`, `/NOSHOW=(...)` | Select listing options: `BINARY`, `CALLS`, `CONDITIONALS`, `DEFINITIONS`, `EXPANSIONS`. |
-| `/CROSS_REFERENCE[=(...)]` | End the listing with a cross-reference of `SYMBOLS`, `MACROS`, `OPCODES`, `DIRECTIVES`, `REGISTERS`, or `ALL` (the default is symbols and macros). |
-| `/DEBUG[=(...)]`, `/NODEBUG` | Select the information that the object module carries for the debugger: `TRACEBACK` (the default), `SYMBOLS`, `ALL` (the meaning of `/DEBUG` alone), or `NONE`. Use `/DEBUG` for source-line debugging. |
-| `/ENABLE=(...)`, `/DISABLE=(...)` | Enable or disable assembler functions, as `.ENABLE` and `.DISABLE` do: `ABSOLUTE`, `DEBUG`, `GLOBAL`, `SUPPRESSION`, `TRACEBACK`, `TRUNCATION`, `VECTOR`. |
-| `/LIBRARY` | Following a file in the list, identifies that file as a macro library (`.MLB`) to search before the system macro library: `MACRO PROG+MYMAC/LIBRARY`. This is the VMS form. With a value, `/LIBRARY=(...)` after the verb or after a file names the libraries to search. This form is unique to govax. |
-| `/UPDATE[=(file,...)]` | Following a source file, applies the SLP edits in the update files to the source before assembling it, as `EDIT/SUM` would ([EDIT/SUM](#editsum)). The source file itself is not changed. With no value, the update file has the name of the source file with the type `.UPD`. This qualifier is not allowed after the verb (`%DCL-W-IVQLOC`). |
+| `/CROSS_REFERENCE[=(...)]` | End the listing with a cross-reference. |
+| `/DEBUG[=(...)]`, `/NODEBUG` | Select the debugger information in the object module: `TRACEBACK` (the default), `SYMBOLS`, `ALL` (the meaning of `/DEBUG` alone), or `NONE`. |
+| `/ENABLE=(...)`, `/DISABLE=(...)` | Enable or disable assembler functions, as `.ENABLE` and `.DISABLE` do. |
+| `/LIBRARY` | After a file in the list, identifies a macro library to search: `MACRO PROG+MYMAC/LIBRARY`. With a value, `/LIBRARY=(...)` names the libraries (a govax form). |
+| `/UPDATE[=(file,...)]` | After a source file, applies SLP edits to the source before assembling it, as [EDIT/SUM](#editsum) would. |
 
-As in VMS MACRO, `/LIST`, `/OBJECT`, and `/UPDATE` can follow a source
-file and then apply to that file only. For example, `MACRO
-A/LIST=A1,B/LIST=B1` produces two listings.
+MACRO reports every error in the source, each after the line in which
+it was found, and ends with a summary. `$STATUS` is `%X10000002` after
+errors and `%X10000000` after warnings alone. The object module is
+still written, but LINK rejects a module that has errors.
 
-With `/UPDATE`, the listing shows the SUMSLP line numbers (`.1`, `.2`,
-and so on for inserted lines). The first 16 columns of the binary field
-show the audit trail of an inserted line, or `-n` on the first line
-after n deleted lines, and the binary field is 20 columns wide. SUMSLP
-warnings are listed before the lines they apply to and are counted as
-warnings. If an update file can't be opened, MACRO displays
-`%SUM-I-OPENIN` and the assembly continues. In the following example,
-`HELLO.UPD` replaces line 3 of `HELLO.MAR` and marks it with the audit
-trail `FIX1`:
+From the host, `govax macro` takes the qualifiers as options (`govax
+macro --help` lists them), as in `govax macro --list ./prog.mar`.
 
-```text
-$ TYPE HELLO.UPD
--3,3,/FIX1/
-MSG:    .ASCID  /Hello, VAX!/
-/
-$ MACRO HELLO/UPDATE/LIST
-$ LINK HELLO
-$ RUN HELLO
-Hello, VAX!
-$ TYPE HELLO.LIS
-...
-                                     0000     1         .TITLE  HELLO
-                                 00000000     2         .PSECT  DATA, WRT, NOEXE, LONG
-FIX1              00000008'010E0000' 0000    .1 MSG:    .ASCID  /Hello, VAX!/
-                  2C 6F 6C 6C 65 48  0008
-                     21 58 41 56 20  000E
--1                               00000000     4         .PSECT  CODE, NOWRT, EXE, LONG
-                               0000  0000     5         .ENTRY  HELLO, ^M<>
-...
-```
+[Section 2 of the MACRO-32 manual](MACRO32-MANUAL.md#2-the-macro-command)
+describes each qualifier, `/UPDATE`, and the messages in full.
 
-MACRO reports every error in the source, and names each undefined
-symbol. As with VMS MACRO, each line with an error is displayed as the
-listing shows it, followed by its messages. A `!` at the end of a
-message stands under the column where the error was found. Without `/LIST`, the summary of
-the listing and the command line follow. `$STATUS` is `%X10000002`
-after errors and `%X10000000` after warnings alone; the messages above
-are the only ones displayed. The object module is still written, and
-its end record indicates that the module contains errors. LINK rejects
-such a module with `%LINK-E-ERRORS, compilation errors` and doesn't
-create an image:
+### A first program
 
-```text
-$ MACRO LINES
-                                 11  0002     4         BRB     FAR
-%MACRO-E-BRDESTRANG, Branch destination out of range
-
-There were 1 error, 0 warnings and 0 information messages, on lines:
-    4 (1)
-
-MACRO LINES
-```
-
-A source that ends without `.END` produces the warning
-`%MACRO-W-MISSINGEND, Missing .END statement`, which follows the
-location where the source ended. MACRO then supplies the `.END`.
-
-MACRO also reports warnings, and the object module is written as it is
-when there are no messages. Messages, warnings, and `.PRINT` lines are
-displayed in source line order, as with VMS MACRO.
-
-A register name used as a data item (`.LONG R1`, `.WORD R5`) is an
-error, as in VMS MACRO:
-
-- As the first item of a directive, it produces `DIRSYNX`. A zero is
-  stored, and the directive ends.
-- As a later item, it produces `DATALSTSYN`, and a zero is stored in
-  its place.
-- As an item of `.ADDRESS`, it produces `ADRLSTSYNX`, and nothing is
-  stored.
-
-A register name that follows an operator ends the item at that point
-(`.LONG 4+R1` stores 4). The register is then treated as the next item
-and produces the same messages.
-
-### Example 1: Hello, world, explained
+`HELLO.MAR` writes a line to the terminal through the run-time library
+routine `LIB$PUT_OUTPUT`:
 
 ```asm
         .TITLE  HELLO   Hello, world
@@ -9060,717 +8996,22 @@ MSG:    .ASCID  /Hello, world!/
         .END    HELLO
 ```
 
-Line by line:
-
-- `.TITLE` names the module (`HELLO`) and supplies the title of the
-  listing. `.IDENT` supplies the module's version, which appears in the
-  linker map and in `ANALYZE` output.
-- `.PSECT` begins a *program section*. The linker collects sections
-  that have the same name from all of the modules in a link. The
-  attributes describe the section: `WRT` (writable) and `NOEXE` for
-  data, and `NOWRT` and `EXE` for code. `LONG` aligns the section on a
-  longword boundary. Keeping code and data in separate sections lets
-  the linker make the code read-only.
-- `.ASCID` stores a string preceded by a *string descriptor*, the
-  8-byte structure (length, type, class, address) that VMS routines
-  accept for a string argument. `MSG` is the address of the descriptor.
-- `.ENTRY HELLO, ^M<>` defines a procedure entry point. The first word
-  of the procedure is the *entry mask*, which lists the registers (R2
-  through R11) that the procedure uses. `CALLS` saves these registers
-  and `RET` restores them. `^M<>` saves none. (R0 and R1 are scratch
-  registers and are never saved.)
-- `PUSHAQ MSG` pushes the address of the descriptor, which is the one
-  argument to the routine.
-- `CALLS #1, G^LIB$PUT_OUTPUT` calls the run-time library routine with
-  one argument from the stack. `G^` (general addressing) lets the
-  linker direct the call into a shareable image, which in this case is
-  LIBRTL.
-- `RET` returns. The status of the routine is in R0. `LIB$PUT_OUTPUT`
-  left `SS$_NORMAL` (1) there, so the image exits with a success
-  status.
-- `.END HELLO` ends the source and names the *transfer address*, which
-  is where the image starts executing.
-
-Every example uses the VAX calling standard, so it is worth reviewing:
-
-- A caller pushes the arguments in reverse order and then executes
-  `CALLS #n, routine`. (`CALLG arglist, routine` passes a prebuilt
-  argument list instead.)
-- In the called routine, `AP` (the argument pointer) points to the
-  argument list. `(AP)` holds the argument count, `4(AP)` is the first
-  argument, and `8(AP)` is the second.
-- `FP` (the frame pointer) points to the call frame that `CALLS`
-  built. `(FP)` is the routine's condition handler slot.
-- A routine returns a value or a status in R0 (in R0 and R1 for a
-  64-bit value). A status indicates success when its low bit is set, so
-  the usual test is `BLBC R0, error` ("branch on low bit clear").
-- Strings are passed by descriptor. Most other values are passed by
-  reference (their address), and some are passed by value.
-
-### Example 2: Loops, recursion, and $FAO
-
-This program prints a table of factorials. It demonstrates a loop with
-local labels, a recursive procedure that takes an argument, and the
-`$FAO_S` system service macro, which formats text in much the same way
-that `printf` does.
-
-```asm
-        .TITLE  FACT    Print a table of factorials
-        .IDENT  /V1.0/
-
-; Prints N! for N = 1 to 10, formatting each line with $FAO.
-
-        .PSECT  DATA, WRT, NOEXE, LONG
-CTRSTR: .ASCID  /!2UL!! = !UL/          ; $FAO control string ("!!" is a "!")
-BUFFER: .BLKB   80                      ; where $FAO formats a line
-OUTDSC: .LONG   80                      ; descriptor of BUFFER
-        .ADDRESS BUFFER
-COUNT:  .LONG   0                       ; N
-RESULT: .LONG   0                       ; N!
-
-        .PSECT  CODE, NOWRT, EXE, LONG
-
-        .ENTRY  FACT, ^M<R2>
-        MOVL    #1, R2                  ; N = 1
-10$:    MOVL    R2, COUNT
-        PUSHL   R2                      ; FACTORIAL(N)
-        CALLS   #1, FACTORIAL
-        MOVL    R0, RESULT
-        MOVL    #80, OUTDSC             ; reset the buffer's length
-        $FAO_S  CTRSTR=CTRSTR, OUTLEN=OUTDSC, OUTBUF=OUTDSC, -
-                P1=COUNT, P2=RESULT
-        BLBC    R0, 90$
-        PUSHAQ  OUTDSC
-        CALLS   #1, G^LIB$PUT_OUTPUT
-        AOBLEQ  #10, R2, 10$            ; next N, through 10
-        MOVL    #1, R0                  ; SS$_NORMAL
-90$:    RET
-
-; FACTORIAL(n): returns n! in R0, by recursion.
-        .ENTRY  FACTORIAL, ^M<>
-        MOVL    4(AP), R0               ; n
-        CMPL    R0, #1
-        BLEQ    20$                     ; 0! = 1! = 1
-        SUBL3   #1, R0, -(SP)           ; FACTORIAL(n-1)
-        CALLS   #1, FACTORIAL
-        MULL2   4(AP), R0               ; times n
-        RET
-20$:    MOVL    #1, R0
-        RET
-
-        .END    FACT
-```
+`.ASCID` stores the text with a string descriptor in front of it, and
+`.ENTRY` defines the routine where the program starts, which `.END`
+names. The routine pushes the descriptor's address, calls the routine
+with one argument, and returns the routine's status, which becomes the
+image's exit status. Assemble, link, and run it:
 
 ```text
-$ govax macro ./fact.mar && govax link ./fact.obj && govax run ./fact.exe
- 1! = 1
- 2! = 2
- 3! = 6
- 4! = 24
- 5! = 120
- 6! = 720
- 7! = 5040
- 8! = 40320
- 9! = 362880
-10! = 3628800
+$ MACRO HELLO
+$ LINK HELLO
+$ RUN HELLO
+Hello, world!
 ```
 
-Points to notice:
-
-- **Local labels** such as `10$` and `90$` are defined only between two
-  ordinary labels (here, within `FACT`), so each routine can reuse the
-  same local label names.
-- `FACT` uses R2, so its entry mask, `^M<R2>`, saves and restores that
-  register. `FACTORIAL` uses only R0, which doesn't need to be saved.
-- `SUBL3 #1, R0, -(SP)` computes `n-1` directly onto the stack, where
-  it becomes the argument for the recursive call.
-- `$FAO_S` is a system service macro. The `_S` form pushes its
-  arguments on the stack and calls `SYS$FAO`. `P1`, `P2`, and so on are
-  the arguments for the directives and are pushed as longwords:
-  `P1=COUNT` pushes the contents of `COUNT`. `OUTLEN=OUTDSC` causes
-  `$FAO` to write the formatted length into the length word of the
-  descriptor itself, which is a common VMS idiom.
-- `AOBLEQ` ("add one and branch if less than or equal") is the VAX loop
-  instruction.
-- If `$FAO` fails, the routine returns its status. The control string
-  must be valid. An unknown directive returns `SS$_BADPARAM`, and the
-  image would exit with `%SYSTEM-F-BADPARAM`.
-
-### Example 3: Reading a file with RMS
-
-Programs read and write files through RMS. A program fills in a *file
-access block* (FAB) and a *record access block* (RAB) and calls the
-RMS services. The `$FAB` and `$RAB` macros build the blocks, and
-`$OPEN`, `$CONNECT`, `$GET`, and `$CLOSE` call the services. Remember
-that RMS works only on volume files, so run this example on a mounted
-volume.
-
-```asm
-        .TITLE  LINES   Number the lines of a file
-        .IDENT  /V1.0/
-
-; Reads the file LINES.DAT a record at a time with RMS, and writes
-; each record to the terminal with its line number in front.
-
-        .PSECT  DATA, WRT, NOEXE, LONG
-
-INFAB:  $FAB    FNM=<LINES.DAT>, -      ; the file to read
-                FAC=<GET>               ; read access only
-INRAB:  $RAB    FAB=INFAB, -            ; the record stream on it
-                UBF=RECORD, -           ; where $GET puts a record
-                USZ=RECSIZ              ; and how big that buffer is
-
-RECSIZ = 132
-RECORD: .BLKB   RECSIZ
-LINENO: .LONG   0
-CTRSTR: .ASCID  /!4UL  !AF/             ; line number, then counted text
-OUTBUF: .BLKB   160
-OUTDSC: .LONG   160
-        .ADDRESS OUTBUF
-
-        .PSECT  CODE, NOWRT, EXE, LONG
-
-        .ENTRY  LINES, ^M<R2>
-        $OPEN   FAB=INFAB               ; open the file
-        BLBS    R0, 5$
-        BRW     90$                     ; (too far for a BLBC)
-5$:     $CONNECT RAB=INRAB              ; and connect a stream to it
-        BLBS    R0, 10$
-        BRW     90$
-
-10$:    $GET    RAB=INRAB               ; the next record
-        BLBS    R0, 20$
-        BRW     80$                     ; RMS$_EOF at the end
-20$:    INCL    LINENO
-        MOVZWL  INRAB+RAB$W_RSZ, R2     ; its length
-        MOVL    #160, OUTDSC
-        $FAO_S  CTRSTR=CTRSTR, OUTLEN=OUTDSC, OUTBUF=OUTDSC, -
-                P1=LINENO, P2=R2, P3=#RECORD
-        PUSHAQ  OUTDSC
-        CALLS   #1, G^LIB$PUT_OUTPUT
-        BRB     10$
-
-80$:    CMPL    R0, #RMS$_EOF           ; the end of the file is success
-        BNEQ    90$
-        $CLOSE  FAB=INFAB
-        MOVL    #1, R0
-90$:    RET
-
-        .END    LINES
-```
-
-```text
-$ SET DEFAULT DUA1:[DEMO]
-$ COPY "lines.mar"/HOST *
-$ COPY "lines.dat"/HOST *
-$ MACRO LINES
-$ LINK LINES
-$ RUN LINES
-   1  The VAX-11/780 was announced in October 1977.
-   2  It was the first VAX.
-   3  Its successors ran VMS for decades.
-$ RENAME LINES.DAT GONE.DAT
-$ RUN LINES
-%RMS-E-FNF, file not found
-$ SHOW SYMBOL $STATUS
-  $STATUS == "%X00018292"
-```
-
-Notes:
-
-- When an operation fails, the program returns the RMS status. The
-  exit status of the image is therefore the RMS error, and DCL displays
-  its message.
-- `RAB$W_RSZ` (the length of the record that `$GET` read) and
-  `RMS$_EOF` are supplied by the linker from the govax tables of VMS
-  symbols, so you don't need to define them. (`$RABDEF` and the other
-  definition macros are also available if you prefer to define such
-  symbols in the module itself.)
-- The RMS macros and `$FAO_S` expand to a considerable amount of code,
-  so a branch with a byte displacement (`BLBC`, `BRB`) across them can
-  be out of range. The assembler reports this (`BRANCHRANGE`). Branch
-  around the code with `BRW`, as this example does.
-- `!AF` formats counted text. It takes a length (`P2`) and an address
-  (`P3`).
-
-### Example 4: Terminal input, dynamic strings, and your own macros
-
-This example reads a line with `LIB$GET_INPUT` into a *dynamic string*
-(a class D descriptor, whose memory the run-time library manages). It
-also uses two macros from a user-written macro library.
-
-The macros are defined in `MYMAC.MAR`:
-
-```asm
-; MYMAC.MAR -- macros for MYMAC.MLB
-
-; PRINT desc: writes the string a descriptor describes to SYS$OUTPUT.
-        .MACRO  PRINT   DESC
-        PUSHAQ  DESC
-        CALLS   #1, G^LIB$PUT_OUTPUT
-        .ENDM   PRINT
-
-; CHECK: returns from the routine with R0 if R0 is a failure status.
-        .MACRO  CHECK   ?OK
-        BLBS    R0, OK
-        RET
-OK:
-        .ENDM   CHECK
-```
-
-`?OK` makes `OK` a *created local label*. Each use of `CHECK` receives
-a unique label (`30000$`, `30001$`, ...), so the macro can be used many
-times within one routine.
-
-The program is `GREET.MAR`:
-
-```asm
-        .TITLE  GREET   Ask for a name, and greet it
-        .LIBRARY /MYMAC/                ; search MYMAC.MLB for macros
-
-        $DSCDEF                         ; the descriptor codes, DSC$K_
-
-        .PSECT  DATA, WRT, NOEXE, LONG
-PROMPT: .ASCID  /What is your name? /
-NAME:   .WORD   0                       ; a dynamic string descriptor:
-        .BYTE   DSC$K_DTYPE_T           ;   text,
-        .BYTE   DSC$K_CLASS_D           ;   dynamic, so LIB$GET_INPUT
-        .LONG   0                       ;   gets the memory for it
-CTRSTR: .ASCID  /Hello, !AS!!/
-BUFFER: .BLKB   100
-OUTDSC: .LONG   100
-        .ADDRESS BUFFER
-
-        .PSECT  CODE, NOWRT, EXE, LONG
-        .ENTRY  GREET, ^M<>
-        PUSHAQ  PROMPT                  ; LIB$GET_INPUT(NAME, PROMPT)
-        PUSHAQ  NAME
-        CALLS   #2, G^LIB$GET_INPUT
-        CHECK                           ; RMS$_EOF if Ctrl/Z was typed
-        $FAO_S  CTRSTR=CTRSTR, OUTLEN=OUTDSC, OUTBUF=OUTDSC, P1=#NAME
-        CHECK
-        PRINT   OUTDSC
-        RET
-        .END    GREET
-```
-
-Build the macro library first, and then the program:
-
-```text
-$ LIBRARY/CREATE/MACRO MYMAC MYMAC
-$ LIBRARY/LIST MYMAC.MLB
-Directory of MACRO library DUA1:[DEMO]MYMAC.MLB;1 on 20-OCT-2026 10:09:28
-Creation date:  20-OCT-2026 10:09:28      Creator:  GOVAX Librarian
-...
-CHECK
-PRINT
-$ MACRO GREET
-$ LINK GREET
-$ RUN GREET
-What is your name? Ada Lovelace
-Hello, Ada Lovelace!
-```
-
-Instead of using `.LIBRARY` in the source, you can name the library on
-the command line. The VMS form is `MACRO GREET+MYMAC/LIBRARY`, and the
-form unique to govax is `MACRO GREET/LIBRARY=MYMAC`. For a macro that
-you use in only one program, define it in the source with `.MACRO` ...
-`.ENDM`.
-
-`$DSCDEF` comes from the system macro library (see [System
-macros](#system-macros)). It defines the descriptor names of the
-OpenVMS Calling Standard, such as `DSC$K_DTYPE_T` (14) and
-`DSC$K_CLASS_D` (2).
-
-### Example 5: A condition handler
-
-VMS reports errors such as access violations as *conditions*. A
-procedure can intercept conditions by establishing a *condition
-handler*, which it does by storing the address of the handler in its
-call frame at `(FP)`. This program reads address 0, which is never
-accessible. The handler intercepts the access violation and unwinds the
-call, so `RISKY` returns to `MAIN` with `SS$_ACCVIO` in R0.
-
-```asm
-        .TITLE  HANDLER Catch an access violation with a condition handler
-        $SSDEF                          ; SS$_ symbols
-
-        .PSECT  DATA, WRT, NOEXE, LONG
-CAUGHT: .ASCID  /Handler: caught an access violation, unwinding/
-DONE:   .ASCID  /Main: back from RISKY, R0 = SS$_ACCVIO/
-
-        .PSECT  CODE, NOWRT, EXE, LONG
-
-        .ENTRY  MAIN, ^M<>
-        CALLS   #0, RISKY               ; returns with SS$_ACCVIO in R0
-        CMPL    R0, #SS$_ACCVIO
-        BNEQ    10$
-        PUSHAQ  DONE
-        CALLS   #1, G^LIB$PUT_OUTPUT
-        MOVL    #SS$_NORMAL, R0
-10$:    RET
-
-; RISKY establishes HANDLER, then reads address 0.
-        .ENTRY  RISKY, ^M<>
-        MOVAB   HANDLER, (FP)           ; establish the condition handler
-        CLRL    R1
-        MOVL    (R1), R0                ; access violation
-        RET
-
-; HANDLER(signal-array, mechanism-array): for ACCVIO, unwind to RISKY's
-; caller with the condition in R0; otherwise resignal.
-        .ENTRY  HANDLER, ^M<>
-        MOVL    4(AP), R0               ; the signal array
-        CMPL    4(R0), #SS$_ACCVIO      ; its condition
-        BNEQ    20$
-        PUSHAQ  CAUGHT
-        CALLS   #1, G^LIB$PUT_OUTPUT
-        MOVL    8(AP), R0               ; the mechanism array
-        MOVL    #SS$_ACCVIO, 12(R0)     ; R0 for the routine unwound to
-        $UNWIND_S                       ; to RISKY's caller
-        RET
-20$:    MOVL    #SS$_RESIGNAL, R0
-        RET
-        .END    MAIN
-```
-
-```text
-$ govax run ./handler.exe
-Handler: caught an access violation, unwinding
-Main: back from RISKY, R0 = SS$_ACCVIO
-```
-
-Without the handler (remove the `MOVAB` instruction), the access
-violation is not handled by the program. The traceback handler then
-ends the image and displays the message and a symbolic stack dump. The
-dump lists the innermost call first, and each line gives the module,
-routine, and PC of a frame (both relative to the routine and absolute):
-
-```text
-%SYSTEM-F-ACCVIO, access violation, reason mask=00, virtual address=00000000, PC=00000423, PSL=03C00004
-%TRACE-F-TRACEBACK, symbolic stack dump follows
-module name     routine name                     line       rel PC    abs PC
-
-HANDLER         RISKY                                      00000004  00000423
-HANDLER         MAIN                                       00000009  00000409
-```
-
-The line column is filled in for an image that was linked with `/DEBUG`
-(section 9). An image linked with `/NOTRACEBACK` has no traceback
-handler, so the catch-all handler receives the condition. For a
-condition that corresponds to a hardware exception (an access
-violation, a reserved instruction or operand, or an arithmetic trap),
-however the condition was raised, the catch-all handler follows the
-message with the VMS "improperly handled condition" dump. The dump
-shows the signal array beside ten longwords of the stack, starting at
-the program's SP, followed by the registers at the time of the
-exception. When the program is linked with `/NOTRACEBACK` and has no
-handler, it prints:
-
-```text
-%SYSTEM-F-ACCVIO, access violation, reason mask=00, virtual address=00000000, PC=00000423, PSL=03C00004
-
-  Improperly handled condition, image exit forced.
-
-        Signal arguments              Stack contents
-
-        Number = 00000005                00000000
-        Name   = 0000000C                20000000
-                 00000000                7FDFFFE4
-                 00000000                7FDFFFD0
-                 00000423                00000409
-                 03C00004                00000000
-                                         00000000
-                                         20000000
-                                         7FDFFFFC
-                                         7FDFFFE8
-
-        Register dump
-
-        R0 = 00000000  R1 = 00000000  R2 = 00000000  R3 = 00000000
-        R4 = 00000000  R5 = 00000000  R6 = 00000000  R7 = 00000000
-        R8 = 00000000  R9 = 00000000  R10= 00000000  R11= 00000000
-        AP = 7FDFFF7C  FP = 7FDFFF3C  SP = 7FDFFFB8  PC = 00000423
-        PSL= 03C00004
-```
-
-For any other condition, only the message is displayed. The FP and AP
-values shown are not those of the program. As on VMS, they show where
-the frames that VMS itself builds below the condition arrays would be.
-
-`LIB$SIGNAL` and `LIB$STOP` raise conditions that you define, and
-`LIB$ESTABLISH`, `LIB$REVERT`, and `LIB$SIG_TO_RET` work as they do on
-VMS.
-
-### Example 6: A program that traces itself
-
-The *T bit* (trace, bit 4) of the PSL causes the processor to take a
-*trace fault* after each instruction. VMS reports the fault to the
-program as the condition `SS$_TBIT`. A program can use this to trace
-itself: when it sets the T bit, a condition handler is called once for
-each instruction. This program counts the instructions that a loop
-executes:
-
-```asm
-        .TITLE  TRACER  Count the instructions a loop runs
-        $SSDEF                          ; SS$_ symbols
-
-        .PSECT  DATA, WRT, NOEXE, LONG
-COUNT:  .LONG   0                       ; traces taken
-SUM:    .LONG   0
-FORMAT: .ASCID  /Sum !UL, !UL instruction!%S traced/
-LINE:   .ASCID  /                                        /
-
-        .PSECT  CODE, NOWRT, EXE, LONG
-
-        .ENTRY  MAIN, ^M<>
-        MOVAB   TRACER, (FP)            ; the handler that takes SS$_TBIT
-        MOVL    #5, R1
-        BISPSW  #^X10                   ; set PSL<T>
-        CLRL    R0                      ; the first instruction traced
-10$:    ADDL2   R1, R0
-        SOBGTR  R1, 10$
-        BICPSW  #^X10                   ; clear PSL<T>: the last one traced
-        MOVL    R0, SUM
-        $FAO_S  CTRSTR=FORMAT, OUTLEN=LINE, OUTBUF=LINE, P1=SUM, P2=COUNT
-        PUSHAQ  LINE
-        CALLS   #1, G^LIB$PUT_OUTPUT
-        MOVL    #SS$_NORMAL, R0
-        RET
-
-; TRACER(signal-array, mechanism-array): count SS$_TBIT and continue;
-; resignal anything else.
-        .ENTRY  TRACER, ^M<>
-        MOVL    4(AP), R0               ; the signal array
-        CMPL    4(R0), #SS$_TBIT        ; its condition
-        BNEQ    20$
-        INCL    COUNT
-        MOVL    #SS$_CONTINUE, R0       ; go on at the next instruction
-        RET
-20$:    MOVL    #SS$_RESIGNAL, R0
-        RET
-        .END    MAIN
-```
-
-```text
-$ govax run ./tracer.exe
-Sum 15, 12 instructions traced
-```
-
-The twelve instructions are the `CLRL`, five each of `ADDL2` and
-`SOBGTR`, and the `BICPSW`. The following rules are those of the VAX
-architecture and of VMS:
-
-- Tracing begins with the second instruction after the one that sets
-  the T bit. The instruction that clears the T bit is the last one
-  traced.
-- The signal array for `SS$_TBIT` has no condition-specific arguments.
-  The PC in the array is the address of the next instruction to
-  execute, and the PSL has the T bit set. A handler that returns
-  `SS$_CONTINUE` resumes execution at that PC. The handler can change
-  the PC in the signal array to resume elsewhere, or clear the T bit
-  (bit 4) in the saved PSL to stop tracing.
-- Handlers and AST routines run untraced. The program's T bit is
-  restored when they return.
-- `CALLS` and `CALLG` save the T bit as clear in the call frame, and
-  `RET` restores it. Tracing therefore stops at the `RET` of a routine
-  that was called while tracing, unless a handler sets the T bit in the
-  saved PSW of that frame.
-- Integer overflow and the other arithmetic traps take precedence. The
-  trace fault for the instruction follows the trap's handler.
-- With no handler, `SS$_TBIT` is a severe condition and ends the image:
-  `%SYSTEM-F-TBIT, T-bit pending trap at PC=00000409, PSL=03C00014`,
-  followed by the traceback dump.
-- If `LIB$SIGNAL` or `LIB$STOP` is called with the T bit set, the image
-  ends with the message for the condition and with the condition as its
-  status. Handlers are never called. This matches VMS 7.1.
-
-Tracing through a system service or run-time library call differs from
-VMS. The VMS routines are VAX code, so a traced program sees each of
-their instructions (about 15 for a LIBRTL routine). Most govax routines
-are Go code behind the library's vector entry and a stub, so the
-program sees only four: the vector entry's `JMP`, and the stub's
-`MOVL`, `XFC`, and `RET`. A service's vector entry produces three trace faults
-on both systems, but at different offsets (`SYS$GETTIM+4` on govax and
-`+6` on VMS, where the `CHMK` instruction is four bytes long).
-`docs/DEVIATIONS.md` has the details.
-
-### The listing
-
-`/LIST` writes a listing in the same layout as VAX MACRO. Here is the
-first page of `HELLO.LIS`:
-
-```text
-HELLO                           Fixture 9: hello, world                  20-OCT-2026 09:56:08  GOVAX MACRO V0.0-0          Page   1
-V1.0                                                                     20-OCT-2026 09:56:08  DUA1:[HELLO]HELLO.MAR;1           (1)
-
-                                     0000     1         .TITLE  HELLO   Fixture 9: hello, world
-                                     0000     2         .IDENT  /V1.0/
-                                     0000     3
-                                 00000000     6         .PSECT  DATA, WRT, NOEXE, LONG
-2C 6F 6C 6C 65 48 00000008'010E0000' 0000     7 MSG:    .ASCID  /Hello, world!/
-               21 64 6C 72 6F 77 20  000E
-                                     0015     8
-                                 00000000     9         .PSECT  CODE, NOWRT, EXE, LONG
-                               0000  0000    10         .ENTRY  HELLO, ^M<>
-                   00000000'EF   7F  0002    11         PUSHAQ  MSG
-              00000000'GF   01   FB  0008    12         CALLS   #1, G^LIB$PUT_OUTPUT
-                                 04  000F    13         RET
-                                     0010    14
-                                     0010    15         .END    HELLO
-```
-
-The generated bytes appear on the left. They are read from right to
-left, in the order the VAX stores them (lowest address on the right).
-Next comes the offset of each line within its psect. An apostrophe
-marks a value that the linker will relocate, and `G` marks a reference
-to a global symbol. Later pages contain the symbol table, the psect
-synopsis, and statistics.
-
-### Source language summary
-
-The govax MACRO assembler accepts the VAX MACRO language. This section
-is a quick reference.
-
-**Statements** have the form `label: opcode operands ; comment`. A
-line that ends in `-` (before any comment) continues on the next line.
-
-**Symbols**: `NAME = value` (local), `NAME == value` (global), `NAME:`
-(a label), `NAME::` (a global label), `10$:` (a local label).
-
-**Addressing modes:**
-
-| Syntax | Mode |
-| --- | --- |
-| `R3` | Register |
-| `(R3)` | Register deferred |
-| `(R3)+`, `-(R3)`, `@(R3)+` | Autoincrement, autodecrement, autoincrement deferred |
-| `#5`, `S^#5`, `I^#500` | Literal (short literal or immediate) |
-| `8(R3)`, `@8(R3)`, `B^8(R3)` | Displacement, displacement deferred, displacement with an explicit size |
-| `LABEL`, `@LABEL` | Relative (PC-relative), relative deferred |
-| `@#^X200` | Absolute |
-| `G^NAME` | General: relative or absolute, as the linker decides |
-| `TABLE[R4]` | Indexed |
-
-**Expressions** use `+ - * /`, `@` (shift), `&` (AND), `!` (OR), `\`
-(exclusive OR), `^C` (complement), angle brackets for grouping, and the
-radix operators `^X`, `^D`, `^O`, and `^B`. Numbers are decimal by
-default. Binary operators are evaluated from left to right with no
-precedence, so write `1+<2*3>` to get 7. `^M<R2,R3>` is a register
-mask, and `^A/text/` is an ASCII value.
-
-**Directives** are those of VAX MACRO, including:
-
-| Kind | Directives |
-| --- | --- |
-| Module | `.TITLE`, `.IDENT`, `.SBTTL`, `.END` |
-| Sections | `.PSECT`, `.SAVE_PSECT`, `.RESTORE_PSECT`, `.ALIGN` |
-| Data | `.BYTE`, `.WORD`, `.LONG`, `.QUAD`, `.OCTA`, `.ADDRESS`, `.ASCII`, `.ASCIC`, `.ASCID`, `.ASCIZ`, `.F_FLOATING`, `.D_FLOATING`, `.G_FLOATING`, `.H_FLOATING`, `.PACKED`, `.BLKB`, `.BLKW`, `.BLKL`, `.BLKQ`, ... |
-| Procedures | `.ENTRY`, `.MASK`, `.TRANSFER` |
-| Symbols | `.GLOBAL`, `.EXTERNAL`, `.WEAK`, `.DEFAULT`, `.ENABLE`, `.DISABLE` |
-| Conditionals | `.IF`, `.IIF`, `.IF_TRUE`, `.IF_FALSE`, `.IF_TRUE_FALSE`, `.ENDC` |
-| Macros | `.MACRO`, `.ENDM`, `.MEXIT`, `.MDELETE`, `.MCALL`, `.LIBRARY`, `.NARG`, `.NCHR`, `.NTYPE`, `.IRP`, `.IRPC`, `.REPEAT`, `.ENDR`, `.INCLUDE` |
-| Listing | `.SHOW`, `.NOSHOW`, `.LIST`, `.NLIST`, `.PAGE`, `.CROSS`, `.NOCROSS`, `.ERROR`, `.WARN`, `.PRINT` |
-
-### System macros
-
-When the source invokes a macro that it doesn't define, MACRO searches
-the following libraries in order:
-
-1. The libraries named by `.LIBRARY` directives, most recently named
-   first.
-2. The libraries named by `/LIBRARY`.
-3. The system macro library, STARLET.
-
-The STARLET library supplied with govax was written for govax from
-DIGITAL's manuals and checked against the output of VAX MACRO. Its
-macros generate the same code that the VAX MACRO versions generate. It
-contains the following:
-
-- **RMS**: `$FAB`, `$RAB`, `$NAM`, the XABs (`$XABALL`, `$XABDAT`,
-  `$XABFHC`, `$XABITM`, `$XABKEY`, `$XABPRO`, `$XABRDT`, `$XABSUM`,
-  `$XABTRM`), their `_STORE` forms, and the services `$OPEN`, `$CREATE`,
-  `$CLOSE`, `$CONNECT`, `$DISCONNECT`, `$GET`, `$PUT`, `$FIND`,
-  `$UPDATE`, `$DELETE`, `$TRUNCATE`, `$FLUSH`, `$FREE`, `$RELEASE`,
-  `$REWIND`, `$READ`, `$WRITE`, `$SPACE`, `$WAIT`, `$PARSE`, `$SEARCH`,
-  `$DISPLAY`, `$ERASE`, `$RENAME`, `$REMOVE`, `$ENTER`, `$EXTEND`,
-  `$NXTVOL`.
-- **System services**, in the `_S` form (arguments on the stack) and,
-  for most services, in the plain form (an inline argument list) and
-  the `_G` form (`CALLG`): `$ASSIGN_S`, `$DASSGN_S`, `$QIO_S`,
-  `$QIOW_S`, `$EXIT_S`, `$HIBER_S`, `$FAO`, `$FAOL`, `$GETMSG`,
-  `$PUTMSG`, `$ASCTIM`, `$BINTIM`, `$NUMTIM`, `$GETTIM`, `$SETIMR`,
-  `$CANTIM`, `$SCHDWK`, `$WAKE`, `$SETEF`, `$CLREF`, `$READEF`,
-  `$WAITFR`, `$WFLOR`, `$WFLAND`, `$ASCEFC`, `$DACEFC`, `$DLCEFC`,
-  `$DCLAST`, `$SETAST`, `$DCLEXH`, `$CANEXH`, `$CREPRC`, `$DELPRC`,
-  `$SUSPND`, `$RESUME`, `$FORCEX`, `$SETPRI`, `$SETPRN`, `$SETPRV`,
-  `$GETJPI(W)`, `$GETSYI(W)`, `$GETDVI(W)`, `$CREMBX`, `$DELMBX`,
-  `$ALLOC`, `$DALLOC`, `$CANCEL`, `$BRKTHRU(W)`, `$SNDOPR`, `$CRELNM`,
-  `$DELLNM`, `$TRNLNM`, `$CRELNT`, `$CRELOG`, `$DELLOG`, `$TRNLOG`,
-  `$EXPREG`, `$CRETVA`, `$DELTVA`, `$CNTREG`, `$ADJSTK`, `$ADJWSL`,
-  `$SETPRT`, `$LCKPAG`, `$ULKPAG`, `$LKWSET`, `$ULWSET`, `$PURGWS`,
-  `$CRMPSC`, `$MGBLSC`, `$DGBLSC`, `$UPDSEC(W)`, `$ENQ(W)`, `$DEQ`,
-  `$GETLKI(W)`, `$CMKRNL`, `$CMEXEC`, `$SETEXV`, `$UNWIND`, `$SYNCH`,
-  `$SETRWM`, `$ASCTOID`, `$IDTOASC`, `$CANWAK`, `$DCLCMH`, `$SETSFM`,
-  `$SNDJBC(W)`, `$GETQUI(W)`, `$CREATE_UID`.
-- **Definitions**: `$ACCDEF`, `$ATRDEF`, `$BRKDEF`, `$CLIDEF`, `$DCDEF`,
-  `$DEVDEF`, `$DSCDEF`, `$DVIDEF`, `$FABDEF`, `$FIBDEF`, `$FORDEF`,
-  `$IODEF`, `$JPIDEF`, `$LCKDEF`, `$LIBDEF`, `$LKIDEF`, `$LNMDEF`,
-  `$MSGDEF`, `$NAMDEF`, `$PQLDEF`, `$PRCDEF`, `$PRTDEF`, `$PRVDEF`,
-  `$PSLDEF`, `$RABDEF`, `$RMSDEF`, `$SECDEF`, `$SSDEF`, `$SYIDEF`,
-  `$TTDEF`, `$QUIDEF`, `$SJCDEF`, `$JBCMSGDEF`, and the XAB definitions.
-
-If you have the VMS system macro library, govax can use it instead
-(see below), and every VMS system macro is then available.
-
-The linker also knows symbols such as `SS$_NORMAL`, `RMS$_EOF`,
-`IO$_WRITEVBLK`, and the FAB and RAB field offsets from the internal
-symbol tables in govax. A module can refer to these symbols without
-defining them, and the linker supplies their values, as VMS LINK does
-from its system object library.
-
-#### Using the VMS libraries
-
-If you have a VAX/VMS system or distribution, you can use its library
-files to make `MACRO` and `LINK` behave exactly as they do on VMS. Put
-the files in a host directory and set `vax.library` to that directory,
-or keep them on a volume and define `SYS$LIBRARY` and `SYS$SHARE` to
-point to them:
-
-| File | Used by | Without it |
-| --- | --- | --- |
-| The system macro library (the STARLET `.MLB` file) | `MACRO`, for every system macro | The STARLET library supplied with govax (described above) |
-| The system object library, `STARLET.OLB` | `LINK`, for the modules of the system library | The govax tables of its symbols. Routines that the library holds as code (`BAS$`, ...) are not available. |
-| `IMAGELIB.OLB` | `LINK`, to determine which shareable image defines each routine | The govax tables of the LIBRTL routines |
-| `LIBRTL.EXE` and other shareable images | `LINK`, for routine offsets | The govax tables |
-
-These files are copyrighted and are not part of govax. The project's
-README lists them.
-
-With a system volume, `SYS$LIBRARY` points to the govax macro library
-on that volume, and `MACRO` finds it before it looks in the
-`vax.library` directory. (The system volume has no `STARLET.OLB`,
-`IMAGELIB.OLB`, or VMS shareable images, so `LINK` still finds those in
-the `vax.library` directory.) To make `MACRO` use the VMS macro
-library, either keep the library on a volume and put its directory
-first in `SYS$LIBRARY`, in `SYS$MANAGER:SYSTARTUP_VMS.COM`:
-
-```text
-$ DEFINE/SYSTEM/EXECUTIVE_MODE SYS$LIBRARY DUA1:[VMS],SYS$SYSDEVICE:[SYSTEM.SYSLIB]
-```
-
-or start govax with `--system-file none`.
-
-### Mixing in other languages
-
-govax has no compilers other than MACRO, FORTRAN, and PL/I. (The
-FORTRAN and PL/I compilers generate MACRO-32; see the [govax FORTRAN
-User's Manual](FORTRAN-MANUAL.md) and the [govax PL/I User's
-Manual](PLI-MANUAL.md).) However, the govax `LINK` command can link object
-modules that were compiled on a VAX (from FORTRAN, C, Pascal, or BASIC)
-with your MACRO modules, provided that you have the libraries described
-above. The resulting image runs if govax provides the run-time routines
-that it calls ([Appendix B](#appendix-b-run-time-library-routines)).
+[Section 1 of the MACRO-32 manual](MACRO32-MANUAL.md#1-a-first-program)
+explains the program line by line, with the VAX calling standard that
+every MACRO program follows.
 
 ---
 
@@ -10061,7 +9302,9 @@ failing program. When a warning, error, or severe condition is not
 handled by any of the program's handlers, the message is followed by a
 line for each call frame, from the innermost frame to the main
 routine. Each line names the module, the routine, and, for an image
-linked with `/DEBUG`, the listing line (see example 5 in section 8).
+linked with `/DEBUG`, the listing line (see [A condition
+handler](MACRO32-MANUAL.md#a-condition-handler) in the MACRO-32
+manual).
 After a warning or an error, the program continues. A severe condition
 ends the image. As on VMS:
 
@@ -11352,7 +10595,9 @@ the debugger).
 
 ### A session
 
-This session uses the factorial program from section 8. It stops in
+This session uses the factorial program from the MACRO-32 manual
+([Loops, recursion, and
+$FAO](MACRO32-MANUAL.md#loops-recursion-and-fao)). It stops in
 `FACTORIAL` when the argument is 3, examines the state of the program,
 and steps:
 
@@ -11532,7 +10777,9 @@ $ RUN/DEBUG PROG
 
 The debugger steps a program from outside the emulated machine and
 never uses the T bit, so you can debug a program that traces itself
-(section 8, example 6). The behavior matches the VMS 7.1 debugger:
+([A program that traces
+itself](MACRO32-MANUAL.md#a-program-that-traces-itself) in the MACRO-32
+manual). The behavior matches the VMS 7.1 debugger:
 
 - When a breakpoint is set at an instruction that has a trace fault
   pending before it, the breakpoint takes the trace. The program's
@@ -12804,7 +12051,8 @@ code. The remaining handlers behave as follows:
 govax implements condition dispatching in Go and calls the program's
 handlers as VAX procedures. As a result, `LIB$SIGNAL`, `$UNWIND`,
 `LIB$ESTABLISH`, and handlers written in MACRO behave as they do on VMS
-(section 8, example 5).
+([A condition handler](MACRO32-MANUAL.md#a-condition-handler) in the
+MACRO-32 manual).
 
 The *trace fault* is taken at the start of an instruction when the
 trace-pending bit (TP) of the PSL is set. At the start of each
@@ -12813,8 +12061,9 @@ after each instruction that was executed with T set. A fault that
 restarts its instruction clears TP, so the instruction is traced when
 it completes. A trap leaves TP set, so the trace fault follows the
 handler for the trap. Every exception handler starts with T and TP
-clear. VMS signals the trace fault as `SS$_TBIT` (section 8, example
-6).
+clear. VMS signals the trace fault as `SS$_TBIT` ([A program that
+traces itself](MACRO32-MANUAL.md#a-program-that-traces-itself) in the
+MACRO-32 manual).
 
 *Interrupts* originate outside the instruction stream (from the clock,
 from devices, or from software interrupts requested with `SIRR`). An
@@ -13776,7 +13025,9 @@ elsewhere in this guide:
   provided.
 - The system macro library supplied with govax lacks some of the VMS
   definition macros (`$STSDEF`, for example). You can use the VMS
-  library instead (section 8).
+  library instead ([Using the VMS
+  libraries](MACRO32-MANUAL.md#using-the-vms-libraries) in the MACRO-32
+  manual).
 - Some LIBRTL routines are not yet implemented (Appendix B).
 - A command table that `SET COMMAND/OBJECT` writes is in a format
   unique to govax, and a table written by the VMS Command Definition

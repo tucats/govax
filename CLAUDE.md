@@ -166,6 +166,13 @@ one as `planning/PHASE-nn - topic.md`.
 - `docs/FORTRAN-MANUAL.md` and `docs/PLI-MANUAL.md` — the FORTRAN and PL/I user's manuals (a phase
   doc's "MANUAL.md's 14.n" is FORTRAN-MANUAL.md's section n). Update them as USERS-GUIDE.md.
   PLI-MANUAL.md's prose cites no phase numbers.
+- `docs/MACRO32-MANUAL.md` — the MACRO-32 user's manual: the MACRO command, the
+  language and its directives, macros and macro libraries, the system macros, the
+  example programs, and LINK and LIBRARY as a MACRO programmer uses them. It was
+  USERS-GUIDE.md's chapter 8 until December 2026; chapter 8 is now a summary that
+  points to it, and chapters 9 and 10 keep the full LINK and LIBRARY. Update it as
+  USERS-GUIDE.md (a change to LINK or LIBRARY may need both), and cite no phase
+  numbers in its prose.
 - `docs/FORTRAN-INTERNALS.md` and `docs/PLI-INTERNALS.md` — guided tours of each
   compiler and its run-time library, a section per phase.
 - `docs/VAX-VMS-INTERNALS.md` — a standalone tutorial on how govax is a VAX and gives
