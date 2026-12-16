@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/multitest"
 	"github.com/tucats/govax/internal/termscript"
 	"github.com/tucats/govax/internal/testproc"
@@ -107,7 +108,12 @@ func TestBrowserScriptCorpus(t *testing.T) {
 
 			t.Chdir(t.TempDir())
 
-			bs := newBrowserSession(t, multitest.Options{}, 80, 24)
+			// The scripts work in the host directory above, as the
+			// console's run of them does; a browser's session is a
+			// remote one, so the host is opened to it
+			// (docs/planning/PHASE-186 - host lockdown.md).
+			bs := newBrowserSession(t, multitest.Options{
+				Settings: map[string]string{corevms.MultiuserHostSetting: "true"}}, 80, 24)
 			bs.login(t, "SYSTEM")
 
 			r := bs.run(t, path, string(src))
