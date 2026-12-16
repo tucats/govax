@@ -520,7 +520,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 - **A forged file can stop the system.** A user's own indexed file
   or library, with its links made into a loop, can stall the system or
   exhaust the host's memory, and other formats' sizes can ask for
-  gigabytes (Survey 2, S2-6 to S2-9; S2-1 to S2-5 are fixed).
+  gigabytes (Survey 2, S2-7 to S2-9; S2-1 to S2-6 are fixed).
 - **Nothing is encrypted at rest** (section 5).
 - **Kernel mode can still stop the system.** Anyone you give `CMKRNL`
   can halt govax. That is the trust `CMKRNL` means on VMS too.
@@ -534,7 +534,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 | Survey | Date | Scope | Findings | Fixed |
 | --- | --- | --- | --- | --- |
 | [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 12, and 2 mitigated |
-| [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 5 |
+| [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 6 |
 
 ### A.2 How a survey is done
 
@@ -1077,7 +1077,7 @@ volume's structures (`INDEXF.SYS`, the bitmaps, the file headers).
 | S2-3 | Medium | BACKUP sized its buffer from a file's end of file, which the file's owner can set | Fixed |
 | S2-4 | Medium | LINK allocated a cluster's whole image section, and its traceback table to any offset, before checking either | Fixed |
 | S2-5 | Medium | `OTS$MOVE3`, `OTS$MOVE5`, and `EXE$WRITE` allocated a 32-bit length before reading a byte | Fixed |
-| S2-6 | Medium | The debugger allocates and loops by sizes and bounds from an image's debug symbol table | Open |
+| S2-6 | Medium | The debugger allocated and looped by sizes and bounds from an image's debug symbol table | Fixed |
 | S2-7 | Medium | `ods2` sizes the storage bitmap and QUOTA.SYS's records from unchecked fields, and follows extension headers without a cycle check | Open |
 | S2-8 | Low | Long loops in Go don't give up the CPU | Open |
 | S2-9 | Low | A stream file's record has no length limit | Open |
@@ -1221,17 +1221,38 @@ moves 200 KB overlapping either way and fills 2 GB (under 16 MB
 allocated); `corevms`'s `TestShimExeLengths` writes and reads 4 GB
 (none) and 200 KB (whole).
 
-**S2-6. The debugger and a forged symbol table (Medium, open).** A
+**S2-6. The debugger and a forged symbol table (Medium, fixed).** A
 FORTRAN variable's size and an array's bounds come from the image's
-debug symbol table. DEPOSIT to a CHARACTER or LOGICAL variable allocates
-its size (`fortran.go`), up to 4 GB, and pads a string to it a byte at
-a time. An array section's subscripts are listed from its bounds
-(`fortranref.go`), up to 2^31 of them. EXAMINE of an array prints every
-element its bounds name, until a read faults. Any user can RUN their own
-image /DEBUG, and write its symbol table by hand in MACRO.
-*Recommendation:* bound a variable's size and an array's element count by
-the memory that holds them (the address range must be accessible)
-before allocating or listing.
+debug symbol table (for a FORTRAN program, comment lines of its MACRO
+file), or from a descriptor the running program set. DEPOSIT to a
+CHARACTER or LOGICAL variable allocated its size (`fortran.go`), up to
+4 GB, and padded a string to it a byte at a time. An array section's
+subscripts were listed from its bounds (`fortranref.go`), up to 2^31 of
+them, and their product over several dimensions after that; an
+assumed-size array's last dimension has no upper bound at all, so a
+typed `A(2,1:2000000000)` did it with no forging. EXAMINE of a MACRO
+array printed every element its bounds named, until a read faulted, and
+`machine.ReadBytes` allocated whatever size it was asked for before
+reading a byte. Any user can RUN their own image /DEBUG, and write its
+symbol table by hand in MACRO.
+*Fixed:*
+- One reference may name at most a million array elements
+  (`maxElements`); past that the command fails with `DBG_INSVIRMEM`,
+  as VMS's debugger fails when its own memory runs out. A triplet's
+  values are counted before they're listed, and a whole array's or a
+  section's elements before they're built, with the count saturating
+  rather than overflowing.
+- DEPOSIT refuses a CHARACTER variable longer than VAX FORTRAN's
+  65,535 bytes or a LOGICAL longer than 8.
+- `ReadBytes` reads a byte of each page first, failing with
+  `DBG_NOACCESSR` at the first page the program can't read before it
+  makes the buffer.
+
+`debugger`'s `TestSectionTooLarge` examines sections of 2 and 4 billion
+elements of an assumed-size array, `TestElementCount` counts forged
+bounds, and `TestDepositForgedSize` deposits to a CHARACTER and a
+LOGICAL of 4 GB. The million is govax's; `INSVIRMEM`'s text is from
+VMS's debugger, unconfirmed by a probe.
 
 **S2-7. `ods2`'s structures (Medium, open).** Reached through a volume
 that is already damaged, or one forged by a privileged user or by

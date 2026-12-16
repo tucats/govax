@@ -1,6 +1,7 @@
 package debugger
 
 import (
+	"bytes"
 	"encoding/binary"
 	"fmt"
 	"strconv"
@@ -834,6 +835,13 @@ func (d *Debugger) depositFortran(places []fortranPlace, t dataType, typed bool,
 	return d.Machine.WriteBytes(p.addr, data)
 }
 
+// The largest CHARACTER and LOGICAL variables VAX FORTRAN has: a
+// CHARACTER*65535, and a LOGICAL*8.
+const (
+	maxCharacter = 65535
+	maxLogical   = 8
+)
+
 // fortranValue is the bytes a value typed for a place makes.
 func (d *Debugger) fortranValue(p fortranPlace, t dataType, typed bool, value string) ([]byte, error) {
 	if p.pointer {
@@ -852,14 +860,26 @@ func (d *Debugger) fortranValue(p fortranPlace, t dataType, typed bool, value st
 		return d.parseFloatValue(fortranFloat(p.v.Type), value)
 
 	case dbgtable.Char:
+		// A CHARACTER variable is at most 65,535 bytes in VAX FORTRAN, its
+		// length a descriptor's word; a size past that is a forged debug
+		// symbol table's, and padding to it would ask for up to 4 GB
+		// (docs/SECURITY.md, S2-6).
+		if p.size > maxCharacter {
+			return nil, vmserrors.New(vmserrors.DBG_OPTNOTALLOW, "DEPOSIT")
+		}
+
 		data := []byte(unquote(value))
-		for uint32(len(data)) < p.size {
-			data = append(data, ' ')
+		if pad := int(p.size) - len(data); pad > 0 {
+			data = append(data, bytes.Repeat([]byte{' '}, pad)...)
 		}
 
 		return data[:p.size], nil
 
 	case dbgtable.Logical:
+		if p.size > maxLogical {
+			return nil, vmserrors.New(vmserrors.DBG_OPTNOTALLOW, "DEPOSIT")
+		}
+
 		data := make([]byte, p.size)
 
 		switch strings.ToUpper(strings.TrimSpace(value)) {

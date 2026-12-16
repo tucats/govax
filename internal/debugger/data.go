@@ -1033,6 +1033,10 @@ func (d *Debugger) examineArray(r *dcl.Result, addr uint32, datum *dbgsym.Datum)
 	size := datum.ElementSize()
 	name := strings.SplitN(d.locationName(addr), "[", 2)[0]
 
+	if int64(bounds.Upper)-int64(bounds.Lower)+1 > maxElements {
+		return vmserrors.New(vmserrors.DBG_INSVIRMEM)
+	}
+
 	c.Printf("%s[%d:%d]\n", name, bounds.Lower, bounds.Upper)
 
 	for i := bounds.Lower; i <= bounds.Upper; i++ {
@@ -1062,6 +1066,11 @@ func (d *Debugger) examineArray(r *dcl.Result, addr uint32, datum *dbgsym.Datum)
 func (d *Debugger) examineArrayAs(addr uint32, t dataType, datum *dbgsym.Datum, size uint32, radix int) error {
 	c := d.Machine
 	bounds := datum.Descriptor.Bounds[0]
+
+	if int64(bounds.Upper)-int64(bounds.Lower)+1 > maxElements {
+		return vmserrors.New(vmserrors.DBG_INSVIRMEM)
+	}
+
 	total := datum.ElementSize() * uint32(bounds.Upper-bounds.Lower+1)
 
 	c.Printf("%s[%d:%d]\n", strings.SplitN(d.locationName(addr), "[", 2)[0], bounds.Lower, bounds.Upper)

@@ -310,6 +310,20 @@ func (m *Machine) ReadBytes(addr, n uint32) ([]byte, error) {
 		return nil, err
 	}
 
+	// n is often a size from the image's debug symbol table, which can say
+	// anything: a byte of each page is read first, so a range past what the
+	// program has fails at the first page it can't read before the buffer
+	// for it is made (docs/SECURITY.md, S2-6).
+	if n > 0 {
+		last := uint64(addr) + uint64(n) - 1
+
+		for p := uint64(addr); p <= last; p = p&^(vaxPageSize-1) + vaxPageSize {
+			if _, err := m.loadSized(uint32(p), SizeByte); err != nil || p > 0xFFFFFFFF {
+				return nil, vmserrors.New(vmserrors.DBG_NOACCESSR, uint32(p))
+			}
+		}
+	}
+
 	out := make([]byte, n)
 
 	for i := range out {

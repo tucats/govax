@@ -56,6 +56,7 @@ const (
 	dbgNotCurPC
 	dbgSysDebug
 	dbgNoAccessW
+	dbgInsVirMem
 )
 
 // DBG facility status codes.
@@ -232,6 +233,14 @@ const (
 	// Its argument is the address. The text follows NOACCESSR's
 	// (unconfirmed: no probe wrote to such a page).
 	DBG_NOACCESSW = DBGFacility<<FacilityPosition | dbgNoAccessW<<MessagePosition | StatusError
+	// DBG_INSVIRMEM is a command that would name more array elements than
+	// the debugger holds at once (maxElements): an array whose bounds, from
+	// the image's debug symbol table or a descriptor the program set, are
+	// absurd (docs/SECURITY.md, S2-6). VMS's debugger says it when its own
+	// memory runs out; the text is from memory of VMS, unconfirmed by a
+	// probe, and the severity govax's (the command fails, the session goes
+	// on).
+	DBG_INSVIRMEM = DBGFacility<<FacilityPosition | dbgInsVirMem<<MessagePosition | StatusError
 )
 
 func init() {
@@ -243,6 +252,7 @@ func init() {
 	DefineMessage(DBG_BADSTARTPC, DBGFacility, "BADSTARTPC", "cannot start from PC !XL")
 	DefineMessage(DBG_NOBREAKS, DBGFacility, "NOBREAKS", "no breakpoints are set")
 	DefineMessage(DBG_NOACCESSR, DBGFacility, "NOACCESSR", "no read access to address !XL")
+	DefineMessage(DBG_INSVIRMEM, DBGFacility, "INSVIRMEM", "insufficient virtual memory for the debugger")
 	DefineMessage(DBG_NOCALLS, DBGFacility, "NOCALLS", "no active call frames")
 	DefineMessage(DBG_NOSYMBOL, DBGFacility, "NOSYMBOL", "symbol '!S' is not in the symbol table")
 	DefineMessage(DBG_MISOPEMIS, DBGFacility, "MISOPEMIS", "misplaced operator or missing operand at '!S'")

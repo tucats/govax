@@ -244,6 +244,10 @@ func (d *Debugger) fortranSteps(start fortranObject, chain []itemPart) ([]fortra
 
 	for _, o := range objects {
 		if len(o.bounds) > 0 {
+			if int64(len(places))+elementCount(o.bounds) > maxElements {
+				return nil, true, vmserrors.New(vmserrors.DBG_INSVIRMEM)
+			}
+
 			places = append(places, wholeArray(o.place, o.bounds)...)
 		} else {
 			places = append(places, o.place)
@@ -251,6 +255,41 @@ func (d *Debugger) fortranSteps(start fortranObject, chain []itemPart) ([]fortra
 	}
 
 	return places, true, nil
+}
+
+// maxElements is the most array elements one reference may name. An array's
+// bounds come from the image's debug symbol table, or from a descriptor the
+// running program set, and either can be anything: a section of an array
+// of 2^31 elements, or of three dimensions of 2,000 each, would otherwise
+// be listed element by element, holding the whole system while the list
+// grew past the host's memory (docs/SECURITY.md, S2-6). VMS's debugger
+// would run out of its own memory, and says DBG_INSVIRMEM; govax says it
+// at a million.
+const maxElements = 1 << 20
+
+// elementCount is how many elements an array's bounds hold, as wholeArray
+// lists them: one if a bound isn't known, its first column if a dimension is
+// assumed-size. It saturates past maxElements rather than overflowing.
+func elementCount(bounds []dbgtable.Bound) int64 {
+	n := int64(1)
+
+	for _, b := range bounds {
+		switch {
+		case !b.Known:
+			return 1
+		case b.Assumed:
+			return n
+		case b.Upper < b.Lower:
+			return 0
+		}
+
+		n *= int64(b.Upper) - int64(b.Lower) + 1
+		if n > maxElements {
+			return maxElements + 1
+		}
+	}
+
+	return n
 }
 
 // fortranGroup is what parentheses after a thing mean: an array's subscripts or
@@ -527,8 +566,10 @@ func (d *Debugger) fortranSubscripts(place fortranPlace, bounds []dbgtable.Bound
 		return nil, vmserrors.New(vmserrors.DBG_TOOFEWSUB, dimensions)
 	}
 
-	// Each dimension's subscripts, in order.
+	// Each dimension's subscripts, in order, and how many elements they
+	// name together, which maxElements bounds.
 	lists := make([][]int, len(words))
+	total := int64(1)
 
 	for i, word := range words {
 		list, err := d.subscriptList(strings.TrimSpace(word), i, bounds[i])
@@ -538,6 +579,10 @@ func (d *Debugger) fortranSubscripts(place fortranPlace, bounds []dbgtable.Bound
 
 		if len(list) == 0 {
 			return nil, nil // an empty section has no elements
+		}
+
+		if total *= int64(len(list)); total > maxElements {
+			return nil, vmserrors.New(vmserrors.DBG_INSVIRMEM)
 		}
 
 		lists[i] = list
@@ -634,6 +679,12 @@ func (d *Debugger) subscriptList(word string, dimension int, b dbgtable.Bound) (
 		if stride == 0 {
 			return nil, vmserrors.New(vmserrors.DBG_SYNTAX, word)
 		}
+	}
+
+	// A triplet's values are counted before they're listed: its bounds are
+	// typed, or a dimension's, and either may be anything (maxElements).
+	if count := (int64(high)-int64(low))/int64(stride) + 1; count > maxElements {
+		return nil, vmserrors.New(vmserrors.DBG_INSVIRMEM)
 	}
 
 	var list []int
