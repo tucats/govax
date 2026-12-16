@@ -2,6 +2,8 @@ module github.com/tucats/govax
 
 go 1.26.0
 
+toolchain go1.26.12
+
 require (
 	github.com/tucats/gopackages v0.1.8
 	github.com/tucats/ods2 v0.1.39

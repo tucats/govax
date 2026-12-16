@@ -223,6 +223,9 @@ one as `planning/PHASE-nn - topic.md`.
 - `go build ./...`
 - `go vet ./...` (and golangci-lint for style)
 - `go test ./...`
+- `go.mod`'s `toolchain` line is the Go release govax builds with, for its security
+  fixes (SECURITY.md, S1-16); a local `go.work` needs the same line. Raise it with Go's
+  patch releases, and check with `govulncheck ./...` (`golang.org/x/vuln`).
 - `internal/console`'s tests run in parallel. Every top-level test starts with
   `t.Parallel()`, or, if it (or a helper it calls) changes what the whole process
   shares (`t.Chdir`, `t.Setenv`, gopackages' `settings.Set`/`Delete`,

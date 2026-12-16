@@ -492,7 +492,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 
 | Survey | Date | Scope | Findings | Fixed |
 | --- | --- | --- | --- | --- |
-| [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 6 |
+| [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 7 |
 
 ### A.2 How a survey is done
 
@@ -600,7 +600,7 @@ detects and repairs bad permissions on its own files.
 | S1-13 | Low | govax runs as root without a word | Open |
 | S1-14 | Info | Nothing is encrypted at rest | Accepted |
 | S1-15 | Info | Kernel mode (`CMKRNL`) can still halt or end govax and write to the console | Accepted |
-| S1-16 | High | Built with go1.26.0, govax calls 32 known vulnerabilities in Go's standard library, several of them crashes or exhaustion of its HTTPS server from the network | Open |
+| S1-16 | High | Built with go1.26.0, govax calls 32 known vulnerabilities in Go's standard library, several of them crashes or exhaustion of its HTTPS server from the network | Fixed |
 
 **S1-1. The console's command line, open to every program (Critical, fixed).**
 `XFC #3`, `XFC$CONSOLE_CMD`, takes a counted string and runs it as a
@@ -765,8 +765,8 @@ govax or write to the operator's console. That is the trust `CMKRNL`
 carries on VMS. The host lock holds in kernel mode, and the console's
 command line is refused there too.
 
-**S1-16. The Go toolchain is behind its security releases (High,
-open).** `govulncheck ./...` (golang.org/x/vuln, run 2026-12-15 after
+**S1-16. The Go toolchain was behind its security releases (High,
+fixed).** `govulncheck ./...` (golang.org/x/vuln, run 2026-12-15 after
 the survey's other work) finds 32 vulnerabilities that govax's code
 calls. All are in Go's standard library as of go1.26.0, the toolchain
 govax was built with (`go.mod` says `go 1.26.0` and names no
@@ -802,12 +802,12 @@ the `golang.org/x` modules: `x/crypto` v0.59.0, `x/sys` v0.50.0,
 `x/term` v0.48.0, and `x/text` v0.44.0 have no known vulnerability that
 reaches govax.
 
-go1.26.12 fixes every one of them: `GOTOOLCHAIN=go1.26.12 govulncheck
-./...` reports "No vulnerabilities found." The fix is to build with it:
-a `toolchain go1.26.12` line in `go.mod` makes `go build` fetch and use
-it wherever an older Go is installed. Until then, an operator who builds
-govax should build it with the latest Go 1.26 release (section 6,
-step 8).
+go1.26.12 fixes every one of them: built with it, `govulncheck ./...`
+reports "No vulnerabilities found." `go.mod` now says `toolchain
+go1.26.12`, so `go build` fetches and uses it wherever an older Go is
+installed (unless `GOTOOLCHAIN` says otherwise; a `go.work` needs the
+same line). A Go release later than govax's line still needs a rebuild
+(section 6, step 8).
 
 **What held.** Checked and found sound:
 
@@ -857,6 +857,7 @@ probes became regression tests, and each fails without its fix.
 | S1-3 | In such a system, `CHMK` and `CHME` answer `SS$_ILLSER` in R0 and go on, as VMS answers a change-mode code with no service (*Internals and Data Structures*, 9.4.3), whatever the mode: the microkernel's dispatcher is out of reach. `cpu/handlefault.go`. | multitest's `TestSecurity1CHMK` (CHMK 0, 1, 3, 4, 7, and CHME) |
 | S1-4 | `EXE$READ` fid 0 reads through `readSharedConsoleLine`, waiting in LEF like DECC$GETS. `corevms/file.go`. | multitest's `TestSecurity1ReadTerminal` (the operator's session goes on while the read waits) |
 | S1-6 | `breakin.SafeUsername`: the Checker keeps, counts, and reports a username with each byte that isn't printable ASCII as `?`, and one over 32 bytes cut and marked `...`. Neither can name an account, so the try fails as an unknown username's. The web server quotes a refused Origin. `breakin/checker.go`, `webline/problem.go`. | breakin's `TestSafeUsername`, `TestCheckSafeUsername`; sshline's `TestUsernameControlCharacters` |
+| S1-16 | `go.mod`'s `toolchain go1.26.12`: govax is built with the Go release that fixes every vulnerability govulncheck found. | `go test ./...` under go1.26.12; `govulncheck ./...` clean |
 
 Found while testing the fixes, and fixed: multitest's
 `TestBrowserScriptCorpus` (its `typefile` case, and so `TestSystemMode`)
