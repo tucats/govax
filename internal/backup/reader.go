@@ -89,17 +89,67 @@ func (f *File) Data() []byte {
 		return nil
 	}
 
-	blocks := f.usedBlocks()
-	for _, r := range f.runs {
-		blocks = max(blocks, r.vbn-1+uint32(len(r.data)/VBNSize))
-	}
-
-	data := make([]byte, int(blocks)*VBNSize)
+	data := make([]byte, int(f.Blocks())*VBNSize)
 	for _, r := range f.runs {
 		copy(data[int(r.vbn-1)*VBNSize:], r.data)
 	}
 
 	return data
+}
+
+// Blocks is how many blocks Data holds: the file's used blocks, or further
+// if the save set holds more.
+func (f *File) Blocks() uint32 {
+	if f.HeaderOnly() {
+		return 0
+	}
+
+	blocks := f.usedBlocks()
+	for _, r := range f.runs {
+		blocks = max(blocks, r.vbn-1+uint32(len(r.data)/VBNSize))
+	}
+
+	return blocks
+}
+
+// EachBlock calls visit with each block of Data in order, VBN 1 first: zeros
+// for one the save set lacks. A restore writes a file this way, holding a
+// block at a time rather than Data's whole, which a forged file's size can
+// make 1 GiB of zeros (SECURITY.md, S2-3); what it keeps is which data
+// record holds each block, 4 bytes a block. visit's error ends the walk.
+func (f *File) EachBlock(visit func(vbn uint32, block []byte) error) error {
+	n := f.Blocks()
+
+	// from is the run that holds each block, -1 for none. A later run's
+	// block replaces an earlier one's, as in Data.
+	from := make([]int32, n+1)
+	for i := range from {
+		from[i] = -1
+	}
+
+	for i, r := range f.runs {
+		for v := r.vbn; v < r.vbn+uint32(len(r.data)/VBNSize) && v <= n; v++ {
+			from[v] = int32(i)
+		}
+	}
+
+	block := make([]byte, VBNSize)
+
+	for vbn := uint32(1); vbn <= n; vbn++ {
+		if i := from[vbn]; i < 0 {
+			clear(block)
+		} else {
+			r := f.runs[i]
+			at := int(vbn-r.vbn) * VBNSize
+			copy(block, r.data[at:at+VBNSize])
+		}
+
+		if err := visit(vbn, block); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // usedBlocks is Used, no more than maxFileBlocks.

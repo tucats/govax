@@ -3,6 +3,7 @@ package rms
 import (
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/tucats/ods2/vmstime"
@@ -129,11 +130,19 @@ func (f *SaveFile) Read(ignoreInterlock bool) (data []byte, conflict bool, err e
 // every block it has: VMS saved all 9 of INDEXED.IDX's, its end of file
 // at the start of block 9 (whether it saves up to the end-of-file block
 // or the allocation, the same here, is unconfirmed).
+//
+// Both counts are the header's record attributes, which the file's owner
+// can set to anything with IO$_MODIFY, as on VMS, and a restore can leave
+// past the allocation. Neither is read past the blocks the file's map
+// holds: a forged end of file would otherwise size the buffer, up to
+// 2 TB (SECURITY.md, S2-3).
 func (f *SaveFile) blocks(file *volume.File) ([]byte, error) {
 	used := file.UsedBlocks()
 	if f.Attributes.Organization() != 0 {
 		used = file.Blocks()
 	}
+
+	used = min(used, mappedBlocks(file))
 	data := make([]byte, int(used)*ondisk.BlockSize)
 
 	for vbn := uint32(1); vbn <= used; vbn++ {
@@ -152,6 +161,18 @@ func (f *SaveFile) blocks(file *volume.File) ([]byte, error) {
 	}
 
 	return data, nil
+}
+
+// mappedBlocks is how many blocks file's map holds: its real allocation,
+// whatever its record attributes say.
+func mappedBlocks(file *volume.File) uint32 {
+	var n uint64
+
+	for _, e := range file.Extents {
+		n += uint64(e.Count)
+	}
+
+	return uint32(min(n, math.MaxUint32))
 }
 
 // ErrSaveFromHost is an input specifier that names host files: a save

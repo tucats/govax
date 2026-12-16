@@ -3,6 +3,8 @@ package backup
 import (
 	"bytes"
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -91,5 +93,69 @@ func TestForgedFileSize(t *testing.T) {
 
 	if missing := f.Missing(); len(missing) != 1 || missing[0] != (Range{First: 2, Last: maxFileBlocks}) {
 		t.Errorf("Missing gave %v", missing)
+	}
+}
+
+// TestEachBlock: EachBlock gives Data's blocks, every file of every save set
+// in testdata/backup69 (b69cut's truncated and b69crcd's damaged ones among
+// them), and for the forged file of TestForgedFileSize the block the save
+// set has and zeros after it, without Data's buffer.
+func TestEachBlock(t *testing.T) {
+	t.Parallel()
+
+	names, err := filepath.Glob(filepath.Join(vaxDir, "*.bck"))
+	if err != nil || len(names) == 0 {
+		t.Fatalf("no save sets: %v", err)
+	}
+
+	for _, name := range names {
+		s := readSet(t, strings.TrimSuffix(filepath.Base(name), ".bck"), Options{})
+
+		for _, f := range s.Files {
+			var got []byte
+
+			err := f.EachBlock(func(vbn uint32, block []byte) error {
+				if want := uint32(len(got)/VBNSize) + 1; vbn != want {
+					t.Fatalf("%s %s: block %d, want %d", name, f.Name, vbn, want)
+				}
+
+				got = append(got, block...)
+
+				return nil
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if !bytes.Equal(got, f.Data()) || uint32(len(got)/VBNSize) != f.Blocks() {
+				t.Errorf("%s %s: EachBlock gave %d bytes unlike Data's %d", name, f.Name, len(got), len(f.Data()))
+			}
+		}
+	}
+
+	f := &File{}
+	f.RecordAttributes[fatEndBlock] = 0xFF
+	f.RecordAttributes[fatEndBlock+1] = 0xFF
+	f.runs = []run{{vbn: 1, data: bytes.Repeat([]byte{7}, VBNSize)}}
+
+	blocks := uint32(0)
+
+	err = f.EachBlock(func(vbn uint32, block []byte) error {
+		blocks++
+
+		want := byte(0)
+		if vbn == 1 {
+			want = 7
+		}
+
+		if block[0] != want || block[VBNSize-1] != want {
+			t.Fatalf("block %d starts %d", vbn, block[0])
+		}
+
+		return nil
+	})
+
+	if err != nil || blocks != maxFileBlocks {
+		t.Errorf("%d blocks, %v", blocks, err)
 	}
 }

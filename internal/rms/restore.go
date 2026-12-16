@@ -458,8 +458,7 @@ func restoredOwner(file *backup.File, parent *volume.Directory, opts RestoreOpti
 // they are, extended only if the saved file needs more.
 func (w *volumeRestore) fill(f *volume.File, saved ondisk.RecAttr, owner ondisk.Uic, fresh bool) error {
 	file := w.file
-	data := file.Data()
-	blocks := uint32(len(data) / ondisk.BlockSize)
+	blocks := file.Blocks()
 
 	if allocation := max(file.Allocated, blocks); allocation > f.Blocks() {
 		if fresh && file.Characteristics&ondisk.FchContig != 0 && !w.contiguousRoom(allocation) {
@@ -471,11 +470,10 @@ func (w *volumeRestore) fill(f *volume.File, saved ondisk.RecAttr, owner ondisk.
 		}
 	}
 
-	for vbn := uint32(1); vbn <= blocks; vbn++ {
-		start := int(vbn-1) * ondisk.BlockSize
-		if err := f.WriteBlock(vbn, data[start:start+ondisk.BlockSize]); err != nil {
-			return err
-		}
+	// The blocks go a block at a time: a forged save set's file size can
+	// make Data 1 GiB of zeros (SECURITY.md, S2-3).
+	if err := file.EachBlock(f.WriteBlock); err != nil {
+		return err
 	}
 
 	// Close records how far the data was written (the high-water mark);

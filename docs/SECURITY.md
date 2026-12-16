@@ -520,7 +520,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 - **A forged file can stop the system.** A user's own indexed file
   or library, with its links made into a loop, can stall the system or
   exhaust the host's memory, and other formats' sizes can ask for
-  gigabytes (Survey 2, S2-3 to S2-9; S2-1 and S2-2 are fixed).
+  gigabytes (Survey 2, S2-4 to S2-9; S2-1 to S2-3 are fixed).
 - **Nothing is encrypted at rest** (section 5).
 - **Kernel mode can still stop the system.** Anyone you give `CMKRNL`
   can halt govax. That is the trust `CMKRNL` means on VMS too.
@@ -534,7 +534,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 | Survey | Date | Scope | Findings | Fixed |
 | --- | --- | --- | --- | --- |
 | [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 12, and 2 mitigated |
-| [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 2 |
+| [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 3 |
 
 ### A.2 How a survey is done
 
@@ -1074,7 +1074,7 @@ volume's structures (`INDEXF.SYS`, the bitmaps, the file headers).
 | --- | --- | --- | --- |
 | S2-1 | High | An indexed file's bucket chains were followed without a cycle check: one keyed `$GET` could stall the whole system | Fixed |
 | S2-2 | High | A library's record and history chains were followed without a bound: reading one module could exhaust the host's memory | Fixed |
-| S2-3 | Medium | BACKUP sizes its buffer from a file's end of file, which the file's owner can set | Open |
+| S2-3 | Medium | BACKUP sized its buffer from a file's end of file, which the file's owner can set | Fixed |
 | S2-4 | Medium | LINK allocates a cluster's whole image section, and its traceback table to any offset, before checking either | Open |
 | S2-5 | Medium | `OTS$MOVE3`, `OTS$MOVE5`, and `EXE$WRITE` allocate a 32-bit length before reading a byte | Open |
 | S2-6 | Medium | The debugger allocates and loops by sizes and bounds from an image's debug symbol table | Open |
@@ -1150,19 +1150,28 @@ it or names the header, and the free lists' heads are checked the same
 way. `lbr`'s `chain_test.go` makes each loop (the tests hang with the
 module's bound off), and `FuzzOpen` reads the history too.
 
-**S2-3. BACKUP's buffer and a file's end of file (Medium, open).**
-`rms.SaveFile.blocks` (`save.go`) allocates a file's used blocks, from
-its end-of-file block, before reading them. The file's owner can set
-that block to anything with `IO$_MODIFY` and `ATR$C_RECATTR`. A restore
-also writes a save set's record attributes whole, so it can leave an end
-of file past the file's allocation. A BACKUP of such a file asks for up
-to 2 TB. The reverse direction is bounded since S1-7: a save set's
-file is read for at most 1 GiB. That is still 1 GiB of zeros held for
-each such file, more than its save set can hold.
-*Recommendation:* read at most the blocks the file has allocated
-(`volume.File.Blocks`, from its map), whatever its end of file says.
-Hold only the blocks a save set has for a file, writing the missing
-ones as zeros to the volume, block by block.
+**S2-3. BACKUP's buffer and a file's end of file (Medium, fixed).**
+`rms.SaveFile.blocks` (`save.go`) allocated a file's used blocks, from
+its end-of-file block (for a relative or indexed file, its highest
+block), before reading them. The file's owner can set both to anything
+with `IO$_MODIFY` and `ATR$C_RECATTR`, as on VMS. A restore also writes
+a save set's record attributes whole, so it can leave an end of file
+past the file's allocation. A BACKUP of such a file asked for up to
+2 TB. The reverse direction was bounded by S1-7: a save set's file is
+read for at most 1 GiB. That was still 1 GiB of zeros held for each
+such file, more than its save set can hold.
+*Fixed:* a save reads at most the blocks the file's map holds
+(`mappedBlocks`, its real allocation), whatever its record attributes
+say. A restore to a volume writes a file a block at a time
+(`backup.File.EachBlock`), keeping only which data record holds each
+block, 4 bytes a block; the missing ones are zeros. The restored
+file's end of file is still the saved one, as VMS keeps it. `rms`'s
+`TestSaveForgedEndOfFile` saves a file whose end of file and highest
+block claim 2 TB, and `backup`'s `TestEachBlock` holds `EachBlock` to
+`Data` over every save set in `testdata/backup69` and the forged file.
+A restore to the host still builds the file's bytes in memory, up to
+1 GiB, to convert its records; it needs host access, which the host
+lock (section 1.3) keeps from remote users.
 
 **S2-4. LINK's buffers (Medium, open).** LINK lays a cluster out from its
 PSECTs' lengths, 32-bit fields of the objects, and allocates each image
