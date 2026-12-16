@@ -129,8 +129,12 @@ func (env *Environment) closeHostFile(fid uint32) {
 	}
 }
 
-// shimExeRead is EXE$READ. fid 0 reads a line from the console input
-// stream, matching exe_read's own fgets(io_buff, len, stdin) special case.
+// shimExeRead is EXE$READ. fid 0 reads a line from the process's terminal,
+// matching exe_read's own fgets(io_buff, len, stdin) special case. The
+// read waits as DECC$GETS's and EXE$INPUT's do, in LEF with the shim run
+// again (readSharedConsoleLine), so the other processes run meanwhile:
+// reading the terminal in place would stop the whole machine until this
+// process's user typed a line (docs/SECURITY.md, audit 1, finding S1-4).
 func shimExeRead(env *Environment, argv []uint32) (uint32, error) {
 	if len(argv) != 3 {
 		return 0, nil
@@ -141,9 +145,9 @@ func shimExeRead(env *Environment, argv []uint32) (uint32, error) {
 	var data []byte
 
 	if fid == 0 {
-		line, err := readConsoleLine(env, int(length))
+		line, err := readSharedConsoleLine(env, int(length))
 		if err != nil {
-			return 0, nil
+			return 0, err // waiting for the line: called again
 		}
 
 		data = []byte(line)

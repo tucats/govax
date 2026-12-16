@@ -205,3 +205,57 @@ func TestSecurity1CHMK(t *testing.T) {
 		}
 	}
 }
+
+// TestSecurity1ReadTerminal: a program's read(0, ...) (DECC$READ, which
+// is EXE$READ) waits for its line as other terminal reads do, while the
+// other sessions run (finding S1-4: it read the terminal in place, which
+// stopped the whole machine until the line came).
+func TestSecurity1ReadTerminal(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Homes: true, Accounts: []corevms.UserAccount{alice}})
+
+	s.WriteFile("DUA1:[ALICE]RD.MAR",
+		"\t.TITLE\tRD",
+		"\t.PSECT\tDATA,NOEXE,WRT",
+		"BUF:\t.BLKB\t80",
+		"\t.PSECT\tCODE,EXE,NOWRT",
+		"\t.ENTRY\tSTART,^M<>",
+		"\tPUSHL\t#80",
+		"\tPUSHAB\tBUF",
+		"\tPUSHL\t#0",
+		"\tCALLS\t#3,G^DECC$READ",
+		"\tRET",
+		"\t.END\tSTART")
+
+	op, err := s.LoginConsole("SYSTEM")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	remote, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	remote.Type("SET NOON", "MACRO RD", "LINK RD")
+	remote.Type("RUN RD")
+	// The line is typed only once the operator's session has gone on
+	// while the program waits for it.
+	remote.TypeWhen(func() bool { return strings.Contains(op.Transcript(), "OPERATOR WENT ON") },
+		"HELLO\r")
+	remote.Type("SHOW SYMBOL $STATUS", "LOGOUT")
+	op.Type(`WRITE SYS$OUTPUT "OPERATOR WENT ON"`, "WAIT 0:00:01", "LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s\n%s", err, remote.Transcript(), op.Transcript())
+	}
+
+	// DECC$READ's R0 is the count of the line it read, HELLO's 5 and its
+	// newline.
+	if got := security1Output(remote.Transcript(), "SHOW SYMBOL $STATUS"); !strings.Contains(got, `"%X00000006"`) {
+		t.Errorf("the read didn't get its line:\n%s", remote.Transcript())
+	}
+}
