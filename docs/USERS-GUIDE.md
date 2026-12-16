@@ -1838,6 +1838,10 @@ $ govax --multiuser --web 0.0.0.0:8443 --headless
 -GOVAX-I-CERTIFICATE, certificate SHA-256 fingerprint C4:04:CB:B1:...:BF:60
 ```
 
+A browser given the address without `https://` (`vaxhost:8443`) asks
+for `http://` first. The server answers that with a redirect to the
+same address over `https://`, so the user reaches the page either way.
+
 The certificate is signed by govax itself, which a browser doesn't
 know, so the browser warns about it the first time. Compare the
 fingerprint that the browser shows for the certificate with the one
@@ -2016,7 +2020,7 @@ long as the session lasts. Then tell govax about it:
 **Refused requests.** The server refuses a request for a host that it
 doesn't answer to (`vax.web.hosts`), a terminal for a page from an
 origin that it doesn't allow (`vax.web.origins`), a TLS handshake that
-fails (such as a browser that speaks plain HTTP to the HTTPS port), and
+fails (such as a browser that doesn't trust the certificate), and
 a terminal when too many connections are waiting to log in. On a
 server open to the internet, most such requests are scanners', so by
 default the console shows none of them; a system with no console logs

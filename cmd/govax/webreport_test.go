@@ -28,9 +28,9 @@ func TestWebProblemLines(t *testing.T) {
 			"%GOVAX-W-WEBORIGIN, terminal for a page with origin https://evil.example refused to 192.0.2.7",
 			"-GOVAX-I-REASON, the origin is not the server's own or in vax.web.origins",
 		}},
-		{webline.Problem{Kind: webline.ProblemTLS, Address: "192.0.2.7", Detail: "client sent an HTTP request to an HTTPS server"}, []string{
+		{webline.Problem{Kind: webline.ProblemTLS, Address: "192.0.2.7", Detail: "remote error: tls: unknown certificate"}, []string{
 			"%GOVAX-W-WEBTLS, TLS handshake from 192.0.2.7 failed",
-			"-GOVAX-I-REASON, the browser spoke plain HTTP to the HTTPS port",
+			"-GOVAX-I-REASON, the client does not trust the server's certificate",
 		}},
 		{webline.Problem{Kind: webline.ProblemTLS, Address: "192.0.2.7", Detail: "tls: something new"}, []string{
 			"%GOVAX-W-WEBTLS, TLS handshake from 192.0.2.7 failed",

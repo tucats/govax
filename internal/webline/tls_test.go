@@ -277,13 +277,10 @@ func TestHTTPS(t *testing.T) {
 		}
 	}
 
-	// Plain HTTP to the TLS port isn't served.
-	if resp, err := http.Get("http://" + addr + "/"); err == nil {
-		resp.Body.Close()
-
-		if resp.StatusCode == 200 {
-			t.Error("plain HTTP was served at the TLS port")
-		}
+	// Plain HTTP to the TLS port isn't served: it is sent to HTTPS
+	// (TestRedirectToHTTPS).
+	if resp, _, _ := plainAt(t, addr, "GET / HTTP/1.1\r\nHost: "+addr+"\r\n\r\n"); resp.StatusCode != http.StatusFound {
+		t.Errorf("plain HTTP at the TLS port = %d", resp.StatusCode)
 	}
 }
 

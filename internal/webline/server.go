@@ -236,7 +236,9 @@ func (s *Server) Serve(l net.Listener) error {
 		}
 		s.http.TLSNextProto = map[string]func(*http.Server, *tls.Conn, http.Handler){}
 
-		err = s.http.ServeTLS(l, "", "")
+		// What ServeTLS does, but each connection over a sniffConn,
+		// which answers plain HTTP with a redirect (redirect.go).
+		err = s.http.Serve(&redirectListener{Listener: l, s: s, config: s.http.TLSConfig})
 	} else {
 		err = s.http.Serve(l)
 	}

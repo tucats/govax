@@ -28,8 +28,10 @@ const (
 	// the origin ("" for a request with none).
 	ProblemOrigin
 
-	// ProblemTLS is a TLS handshake that failed, such as plain HTTP at
-	// an HTTPS port. Detail is the handshake's error, Go's text.
+	// ProblemTLS is a TLS handshake that failed, such as one with a
+	// client that doesn't trust the server's certificate. Detail is the
+	// handshake's error, Go's text. Plain HTTP at an HTTPS port isn't
+	// one: it is answered with a redirect (redirect.go).
 	ProblemTLS
 
 	// ProblemPending is a terminal refused because the connections
@@ -86,7 +88,8 @@ const tlsErrorPrefix = "http: TLS handshake error from "
 // operator's. A handshake that ended because the client closed the
 // connection before saying anything ("EOF": a browser's spare
 // connection, opened ahead and never used) is no refusal, and is
-// dropped too.
+// dropped too, as is plain HTTP answered with a redirect
+// (errPlainHTTP).
 type errorLog struct {
 	s *Server
 
@@ -131,7 +134,7 @@ func tlsProblem(line string) (Problem, bool) {
 	// The address and port, then ": " and the error. An IPv6 address's
 	// colons are within its brackets, so the first ": " ends it.
 	addr, detail, ok := strings.Cut(rest, ": ")
-	if !ok || detail == "EOF" {
+	if !ok || detail == "EOF" || detail == errPlainHTTP.Error() {
 		return Problem{}, false
 	}
 

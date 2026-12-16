@@ -1,8 +1,10 @@
 package webline
 
 import (
+	"crypto/tls"
 	"errors"
 	"net"
+	"net/http"
 	"strings"
 	"sync"
 	"testing"
@@ -131,9 +133,10 @@ func TestProblemsAsEvents(t *testing.T) {
 	}
 }
 
-// TestProblemTLS: plain HTTP at an HTTPS server is a failed handshake,
-// told as a Problem; a connection closed before it says anything is
-// not.
+// TestProblemTLS: a handshake that failed, the client not trusting the
+// certificate, is told as a Problem; a connection closed before it
+// says anything is not, nor plain HTTP, which is answered with a
+// redirect (redirect.go).
 func TestProblemTLS(t *testing.T) {
 	t.Parallel()
 
@@ -156,23 +159,31 @@ func TestProblemTLS(t *testing.T) {
 
 	_ = idle.Close()
 
-	if resp, _ := get(t, "GET", addr, "/", ""); resp.StatusCode != 400 {
-		t.Errorf("plain HTTP at HTTPS = %d, want 400", resp.StatusCode)
+	if resp, _, _ := plainAt(t, addr, "GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"); resp.StatusCode != http.StatusFound {
+		t.Errorf("plain HTTP at HTTPS = %d, want 302", resp.StatusCode)
+	}
+
+	// A client that doesn't trust the certificate gives up on the
+	// handshake.
+	if conn, err := tls.Dial("tcp", addr, &tls.Config{MinVersion: tls.VersionTLS12}); err == nil {
+		conn.Close()
+		t.Error("a client trusted the self-signed certificate")
 	}
 
 	pr := p.find(t, ProblemTLS)
-	if pr.Address != "127.0.0.1" || !strings.Contains(pr.Detail, "HTTP request to an HTTPS server") {
+	if pr.Address != "127.0.0.1" || !strings.Contains(pr.Detail, "bad certificate") {
 		t.Errorf("the handshake: %+v", pr)
 	}
 
-	// The closed connection's EOF, had it been told, came first.
+	// The closed connection's EOF and the plain HTTP, had they been
+	// told, came first.
 	time.Sleep(50 * time.Millisecond)
 
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
 	if len(p.got) != 1 {
-		t.Errorf("problems %+v, want the plain HTTP's alone", p.got)
+		t.Errorf("problems %+v, want the untrusting client's alone", p.got)
 	}
 }
 
@@ -190,6 +201,7 @@ func TestTLSProblemLines(t *testing.T) {
 		{"http: TLS handshake error from [::1]:5123: remote error: tls: bad certificate", true,
 			Problem{Kind: ProblemTLS, Address: "::1", Detail: "remote error: tls: bad certificate"}},
 		{"http: TLS handshake error from 10.0.0.7:5123: EOF", false, Problem{}},
+		{"http: TLS handshake error from 10.0.0.7:5123: " + errPlainHTTP.Error(), false, Problem{}},
 		{"http: response.WriteHeader on hijacked connection", false, Problem{}},
 	}
 

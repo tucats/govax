@@ -76,7 +76,6 @@ func webProblemLines(p webline.Problem) []string {
 // tlsReasons are what the commonest handshake failures mean, by a piece
 // of Go's error text, in order; "" for one with no reason known.
 var tlsReasons = []struct{ text, reason string }{
-	{"HTTP request to an HTTPS server", "the browser spoke plain HTTP to the HTTPS port"},
 	{"does not look like a TLS handshake", "the client spoke something other than TLS"},
 	{"bad certificate", "the client does not trust the server's certificate"},
 	{"unknown certificate", "the client does not trust the server's certificate"},
