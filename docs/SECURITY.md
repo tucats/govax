@@ -517,6 +517,10 @@ internet. Each is an open finding in Appendix B with a recommendation.
 - **System space is readable from user mode**, as it must be for
   user-mode code to run the system service vectors there. It shows
   where things are, not other users' data (S1-12).
+- **A forged file can stop the system.** A user's own indexed file
+  or library, with its links made into a loop, can stall the system or
+  exhaust the host's memory, and other formats' sizes can ask for
+  gigabytes (Survey 2, S2-1 to S2-9, all open).
 - **Nothing is encrypted at rest** (section 5).
 - **Kernel mode can still stop the system.** Anyone you give `CMKRNL`
   can halt govax. That is the trust `CMKRNL` means on VMS too.
@@ -530,6 +534,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 | Survey | Date | Scope | Findings | Fixed |
 | --- | --- | --- | --- | --- |
 | [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 12, and 2 mitigated |
+| [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 0 |
 
 ### A.2 How a survey is done
 
@@ -989,3 +994,266 @@ where there is no browser, so the failure had gone unseen.
 The documents changed with them: HELP XFC and VAX-VMS-INTERNALS.md
 (XFC's console functions and the CHMK dispatcher in a multiuser system),
 the user's guide (its security sections point here), and CLAUDE.md.
+
+---
+
+## Appendix C. Survey 2: sizes in what govax's Go code reads (2026-12-15)
+
+### C.1 Scope
+
+govax's utilities and services are Go code that reads VMS's binary
+formats: object files, libraries, images, debug symbol tables, save
+sets, indexed and relative files, and an ODS-2 volume's own structures.
+Each format holds sizes, counts, and links. When a reader trusts one
+before it has checked it against the bytes that hold it, a few bytes of
+a file can make govax allocate gigabytes, or follow a chain of links
+around a cycle forever.
+
+Either ends every session, not just the one user's:
+
+- **Go can't recover from running out of memory.** S1-7's guard catches
+  a panic in a command, but a failed allocation is fatal, not a panic.
+- **A loop in Go stalls the whole system.** One host process runs every
+  user (section 1.2). A Go loop that never returns, whether in a command
+  or in a system service called from a user's program, stops every
+  process until it ends.
+
+The question was which of these readers a user can reach with sizes or
+links of their own making, and what each would cost. The author asked
+during the survey that it also cover the `ods2` module's reading of a
+volume's structures (`INDEXF.SYS`, the bitmaps, the file headers).
+
+### C.2 What was looked at
+
+- **How a user can supply each format.** Mostly with no privilege:
+  - object files, libraries, and images are the user's own files;
+  - LINK, LIBRARY, MACRO's `/LIBRARY`, HELP's `/LIBRARY`, RUN, the
+    debugger, ANALYZE, and `LBR$` from a program all read them;
+  - an indexed or relative file's blocks can be written with block I/O
+    (`FAB$V_BIO` and `$WRITE`), or restored from a save set the user
+    wrote, the restore taking the saved record attributes as they are;
+  - a file's record attributes, its end of file among them, can be
+    written by its owner with `IO$_MODIFY` and `ATR$C_RECATTR`, as on
+    VMS.
+
+  A volume's own structures can be forged only by someone who can
+  already do worse: the host lock keeps a remote user from mounting a
+  container (section 1.3), and writing a mounted volume's blocks needs
+  `LOG_IO` or `PHY_IO`. A damaged container that an operator mounts, or
+  analyzes with `govax analyze --disk-structure`, reaches them too.
+- **Each reader's allocations, loops, and recursion**, in `lbr`, `obj`,
+  `link`, `vmsimage`, `machine` (the image activator), `dbgsym`, the
+  debugger, `backup`, `rms`, `isam`, `anl`, `anldisk`, `fdl`, `edt`'s
+  journal, and `ods2` (`volume`, `ondisk`, `rms`). The questions were:
+  - Does a field size a `make`, or the room set aside for an `append`?
+  - Is a loop bounded by a count from the file?
+  - Does a loop that follows links check for a cycle?
+- **The run-time library's and services' arguments**: lengths that a
+  user's program passes, which Go allocates for before it reads VAX
+  memory. A 16-bit length (a descriptor's) is at most 64 KB and wasn't
+  counted. A 32-bit one was.
+- **Probes**, for the two most serious findings, as temporary tests:
+  - a macro library from the testdata whose module's data block links to
+    a block linked to itself: `lbr.Library.Module` reached a 19 GB heap
+    within three seconds;
+  - an indexed file from `testdata/idx88`'s save set whose root index
+    bucket is no longer marked last and links to itself: a keyed `Find`
+    of a value above every key was still running after three seconds,
+    and never ends.
+
+  LINK was tried at a whole govax: govax's own MACRO assembled
+  `.BLKB ^XFFFF0000`, and LINK allocated its 4 GB image section before
+  refusing the cluster with `CONFMEM`. macOS hands out an allocation
+  that size without touching it, so it cost little there. Linux, with
+  its default overcommit, refuses one larger than memory and swap,
+  which is fatal.
+
+### C.3 Findings
+
+| # | Severity | Finding | Status |
+| --- | --- | --- | --- |
+| S2-1 | High | An indexed file's bucket chains are followed without a cycle check: one keyed `$GET` can stall the whole system | Open |
+| S2-2 | High | A library's record and history chains are followed without a bound: reading one module can exhaust the host's memory | Open |
+| S2-3 | Medium | BACKUP sizes its buffer from a file's end of file, which the file's owner can set | Open |
+| S2-4 | Medium | LINK allocates a cluster's whole image section, and its traceback table to any offset, before checking either | Open |
+| S2-5 | Medium | `OTS$MOVE3`, `OTS$MOVE5`, and `EXE$WRITE` allocate a 32-bit length before reading a byte | Open |
+| S2-6 | Medium | The debugger allocates and loops by sizes and bounds from an image's debug symbol table | Open |
+| S2-7 | Medium | `ods2` sizes the storage bitmap and QUOTA.SYS's records from unchecked fields, and follows extension headers without a cycle check | Open |
+| S2-8 | Low | Long loops in Go don't give up the CPU | Open |
+| S2-9 | Low | A stream file's record has no length limit | Open |
+| S2-10 | Info | The readers found sound | — |
+
+**S2-1. An indexed file's bucket chains (High, open).** Each level of an
+indexed file's tree is a chain of buckets, linked by their next pointers,
+and the last one is marked last. `isam`'s keyed descent (`descend`,
+`search.go`) moves sideways along a level when the key is above every
+entry in a bucket. It goes on until a bucket holds the key or is marked
+last, with no check that it has been there before. A program's keyed
+`$GET`, DCL's `READ/KEY`, and every keyed lookup of a file whose chain
+loops therefore never return. That happens on the system loop, so the
+whole system stops. These follow a chain without a check as well:
+- `scanFrom` and `Walk` (keyed sequential reads, and ANALYZE/RMS_FILE's
+  statistics through `Walk`);
+- the delete of an alternate key's entry (`change.go`);
+- ANALYZE/RMS_FILE's walks of a level (`inspect.go`'s `walkIndexLevel`
+  and `walkLevelZero`);
+- `CheckCompression` (`compress.go`).
+
+Only `Check` keeps a set of the buckets it has seen. A user forges such
+a file with block I/O on an indexed file of their own, or by restoring
+one from a save set they wrote, and needs no privilege for either.
+*Recommendation:* bound every chain walk, at the cost of a counter: no
+level can hold more buckets than the file has blocks divided by the
+bucket size, so a walk past that is a loop. Report it as the file's
+corruption (`isam.CorruptError`), which fails the call as the file's
+other damage does. Add a fuzz target that writes random links into a
+real file's buckets.
+
+**S2-2. A library's chains (High, open).** A module's records are a
+chain through the library's data blocks, each block naming the next.
+`lbr.Library.Module` reads records until the end-of-module record. A
+chain that loops without one never ends, and each pass appends records:
+the probe's heap passed 19 GB in three seconds. Every reader of a
+library reaches it:
+- LIBRARY's `/EXTRACT`, `/LIST`, and the rest;
+- LINK's `/LIBRARY`, MACRO's macro libraries, and HELP's `/LIBRARY`;
+- `LBR$GET_RECORD` from a program.
+
+The same shape is elsewhere in `lbr`:
+- **The update history** (`history.go`) reads up to 65,535 records of up
+  to 64 KB each. A chain that loops returns 4 GB.
+- **The updater's `newBlock`** grows the file to the header's next free
+  VBN, a 32-bit field: 2 TB for a forged one.
+- **Deleting a module** follows its records to their end with no bound.
+- **`find`** descends an index with no check for a cycle. `Open` checks
+  the indexes the header counts, but `Slot` reads descriptors past that
+  count, as VMS 7.1's `LBR$INSERT_KEY` did.
+
+The DCX expansion is sound: each bit in gives at most one byte out. So
+is `readIndex`, which keeps a set of the blocks it has seen.
+*Recommendation:* bound a module's and the history's reading by the
+file's size (no chain that doesn't loop can carry more bytes than the
+file holds), the deletion's walk the same way, and `find`'s descent by
+a set of blocks seen. Check the next free VBN against the file's size,
+plus what one update could add, before growing the file.
+
+**S2-3. BACKUP's buffer and a file's end of file (Medium, open).**
+`rms.SaveFile.blocks` (`save.go`) allocates a file's used blocks, from
+its end-of-file block, before reading them. The file's owner can set
+that block to anything with `IO$_MODIFY` and `ATR$C_RECATTR`. A restore
+also writes a save set's record attributes whole, so it can leave an end
+of file past the file's allocation. A BACKUP of such a file asks for up
+to 2 TB. The reverse direction is bounded since S1-7: a save set's
+file is read for at most 1 GiB. That is still 1 GiB of zeros held for
+each such file, more than its save set can hold.
+*Recommendation:* read at most the blocks the file has allocated
+(`volume.File.Blocks`, from its map), whatever its end of file says.
+Hold only the blocks a save set has for a file, writing the missing
+ones as zeros to the volume, block by block.
+
+**S2-4. LINK's buffers (Medium, open).** LINK lays a cluster out from its
+PSECTs' lengths, 32-bit fields of the objects, and allocates each image
+section whole (`cluster.go`) before it checks that the cluster fits in
+P0 space. A PSECT of 4 GB, which `.BLKB` makes without forging anything,
+is a 4 GB allocation (C.2). Most of it is never touched, since only the
+pages stored to need data. In a traceback or `/DEBUG` link,
+`writeDST` (`pass2.go`) grows the debug symbol table to whatever offset
+the object's commands set, also up to 4 GB. A repeated store of a 32-bit
+count (`STO_RB`, `STO_RW`, `STO_RL`) runs billions of times before an
+error ends it (S2-8).
+*Recommendation:* check each cluster against P0 space as it is laid out,
+before allocating. Keep an image section's data by page, allocated when
+a page is first stored to. Bound the debug symbol table's offset by
+what an image can hold, its 32-bit block count's worth. Refuse a
+repeated store that runs past its section in one check, not one store
+at a time.
+
+**S2-5. 32-bit lengths from programs (Medium, open).** `OTS$MOVE3` and
+`OTS$MOVE5`, and their JSB forms, take 32-bit lengths. They allocate the
+destination's length (`otsstring.go`'s `moveLong`) before moving a
+byte. `EXE$WRITE` (`corevms/file.go`), the C library's `write`, does the
+same with its count. A program that passes 2 GB asks for 2 GB, whatever
+memory it has. The 16-bit lengths of descriptors and `$QIO` buffers,
+and the CLD reader's own 1 MB cap, are sound.
+*Recommendation:* move and write in pieces of 64 KB, or check that the
+whole range is accessible before allocating, as `$QIO` does.
+
+**S2-6. The debugger and a forged symbol table (Medium, open).** A
+FORTRAN variable's size and an array's bounds come from the image's
+debug symbol table. DEPOSIT to a CHARACTER or LOGICAL variable allocates
+its size (`fortran.go`), up to 4 GB, and pads a string to it a byte at
+a time. An array section's subscripts are listed from its bounds
+(`fortranref.go`), up to 2^31 of them. EXAMINE of an array prints every
+element its bounds name, until a read faults. Any user can RUN their own
+image /DEBUG, and write its symbol table by hand in MACRO.
+*Recommendation:* bound a variable's size and an array's element count by
+the memory that holds them (the address range must be accessible)
+before allocating or listing.
+
+**S2-7. `ods2`'s structures (Medium, open).** Reached through a volume
+that is already damaged, or one forged by a privileged user or by
+whoever made a container that the operator mounts:
+- **The storage bitmap** (`volume/bitmap.go`'s `loadBitmap`, read for
+  every file created or extended and for SHOW DEVICE's counts) is sized
+  from the storage control block's volume size, which nothing checks
+  against the container. At a cluster factor of 1 that is 512 MB.
+  `AnalyzeDisk` adds five bytes a cluster, about 20 GB. govax's own
+  ANALYZE/DISK_STRUCTURE (`anldisk`) takes the smaller of the volume's
+  size and the container's, and doesn't call it.
+- **QUOTA.SYS's records** (`volume/quota.go`) have room set aside by the
+  file's end-of-file block, up to 4 billion blocks × 16 records.
+- **A file's extension headers** (`volume/file.go`'s `buildFile`) are
+  followed with no check of their segment numbers. A header that is its
+  own extension loops forever, appending its map each time. `anldisk`'s
+  stage 3 checks the segment numbers.
+
+The index file's bitmap is sized by a 16-bit field (at most 32 MB), and
+directories are bounded: an ellipsis stops at VMS's depth limit
+(`rms/search.go`'s `maxDirDepth`), and back links at 64 (`acpfilespec.go`).
+*Recommendation:* in `ods2`, take the bitmap's size from the smaller of
+the volume's size and the container's (`Container.Blocks`), as
+`anldisk` does. Set QUOTA.SYS's room by its allocation. Require each
+extension header's segment number to be one more than the last, as VMS
+does and `anldisk` checks. Tag `ods2` and raise govax's `go.mod`.
+
+**S2-8. Long Go loops hold the CPU (Low, open).** A command gives up the
+CPU only at its yield points (`vax.command.slice`), and a system service
+not at all. Bounded loops that a user can make long hold the whole
+system for as long as they run: LINK's repeated store, of up to
+4 billion steps (S2-4); EXAMINE of an array with a forged bound (S2-6).
+These end, unlike S2-1's. *Recommendation:* bound the work (S2-4,
+S2-6). Where it can't be bounded, give up the CPU in the loop.
+
+**S2-9. A stream record has no length limit (Low, open).** `ods2`'s record
+reader (`rms/reader.go`'s `nextStream`) collects a stream record's bytes
+until its delimiter. A file with none is one record, however long, all
+in memory: TYPE of a 500 MB stream file without a line feed holds
+500 MB. The size is bounded by the file's real data (quotas, the volume)
+rather than a field, so this is hardening. VMS's RMS refuses a record
+longer than its buffer (`RMS$_RTB`) and its 32,767-byte limit.
+*Recommendation:* stop a stream record at RMS's limit, as VMS does.
+
+**S2-10. The readers found sound (Info).** Each of these checks its
+sizes against the bytes that hold them, or is bounded by a 16-bit field:
+- the object language (each record at most 64 KB);
+- `lbr`'s index walk (a set of blocks seen) and DCX expansion;
+- `vmsimage`'s reference and protection lists, and its global symbol
+  table since S1-7;
+- the image activator: 16-bit section page counts, loops that stop at
+  unmapped VAX memory, and no allocation for a demand-zero section when
+  paging is on;
+- `dbgsym`'s records and debug module table;
+- `backup`'s blocks and records since S1-7;
+- `isam`'s bucket sizes (a byte, at most 63 blocks) and `Check`;
+- ANALYZE/OBJECT and /IMAGE (over `obj` and `vmsimage`);
+- `anldisk` (the volume's size capped by the container's, and extension
+  chains checked);
+- FDL's values (the FAB's and XABs' own fields, bucket sizes checked 1
+  to 63);
+- EDT's journal (RMS records);
+- directory searches and back links (bounded);
+- descriptors and `$QIO` buffers (16-bit lengths);
+- the CLD reader (1 MB).
+
+The fuzz targets S1-7 added found S1-7's three. Random bytes rarely make
+a cycle, which is why S2-1 and S2-2 needed a probe written for them.

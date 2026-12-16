@@ -170,7 +170,9 @@ one as `planning/PHASE-nn - topic.md`.
   appendices: Appendix A's index and method, an appendix per survey, findings
   numbered `Sn-m`. A new survey is a new appendix, not a phase doc, and its
   results are folded into the guide. Survey 1 (2026-12-15) is external threats
-  to a multiuser system; its open findings are the security follow-up list.
+  to a multiuser system; Survey 2 (Appendix C, the same day) is the sizes,
+  counts, and links in the binary formats and arguments Go code reads. Their
+  open findings are the security follow-up list.
 - `docs/DEBUG-RECORDS.md` (the DST format, from the author; check it against real
   MACRO's output), `docs/PERFORMANCE.md` (profiling with `govax --cpu-profile FILE`
   and the studies), `docs/MODE-STACKS.md`, `docs/DISK-DEVICES.md`, `docs/RMS-MACROS.md`.
