@@ -162,6 +162,7 @@ var hostAccessReasons = map[string]string{
 	"hostlock/hostlock.go:Wait":                "lock files beside the system's own files",
 	"respath/respath.go:Resolver.search":       "--path directories; callers ask MayUseHost for the current directory (ReadConfigured)",
 	"rms/pagefile.go:openHostPageFile":         "the page file, vax.sysgen.paging.file",
+	"rms/initialize.go:createOwnerOnly":        "a new container's file, made owner-only before ods2 writes it: INITIALIZE/CONTAINER asks hostCommandPrivilege first; the system and default volumes are the configuration's, an exchange a probe run's",
 	"multitest/multitest.go:System.WriteFile":  "test support: a test's own file in its TempDir",
 	"multitest/script.go:CompareCapture":       "test support: a test's expected capture in testdata",
 	"termscript/include.go:HostIncluder":       "a script's INCLUDEs: host files the person running govax names, read before anything boots",
