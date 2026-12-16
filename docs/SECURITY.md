@@ -520,7 +520,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 - **A forged file can stop the system.** A user's own indexed file
   or library, with its links made into a loop, can stall the system or
   exhaust the host's memory, and other formats' sizes can ask for
-  gigabytes (Survey 2, S2-5 to S2-9; S2-1 to S2-4 are fixed).
+  gigabytes (Survey 2, S2-6 to S2-9; S2-1 to S2-5 are fixed).
 - **Nothing is encrypted at rest** (section 5).
 - **Kernel mode can still stop the system.** Anyone you give `CMKRNL`
   can halt govax. That is the trust `CMKRNL` means on VMS too.
@@ -534,7 +534,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 | Survey | Date | Scope | Findings | Fixed |
 | --- | --- | --- | --- | --- |
 | [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 12, and 2 mitigated |
-| [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 4 |
+| [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 5 |
 
 ### A.2 How a survey is done
 
@@ -1076,7 +1076,7 @@ volume's structures (`INDEXF.SYS`, the bitmaps, the file headers).
 | S2-2 | High | A library's record and history chains were followed without a bound: reading one module could exhaust the host's memory | Fixed |
 | S2-3 | Medium | BACKUP sized its buffer from a file's end of file, which the file's owner can set | Fixed |
 | S2-4 | Medium | LINK allocated a cluster's whole image section, and its traceback table to any offset, before checking either | Fixed |
-| S2-5 | Medium | `OTS$MOVE3`, `OTS$MOVE5`, and `EXE$WRITE` allocate a 32-bit length before reading a byte | Open |
+| S2-5 | Medium | `OTS$MOVE3`, `OTS$MOVE5`, and `EXE$WRITE` allocated a 32-bit length before reading a byte | Fixed |
 | S2-6 | Medium | The debugger allocates and loops by sizes and bounds from an image's debug symbol table | Open |
 | S2-7 | Medium | `ods2` sizes the storage bitmap and QUOTA.SYS's records from unchecked fields, and follows extension headers without a cycle check | Open |
 | S2-8 | Low | Long loops in Go don't give up the CPU | Open |
@@ -1201,15 +1201,25 @@ its section, before leaving its section ended it (S2-8).
 with a longword at each end (under 64 MB, an image of a few blocks),
 and an object whose repeated store's count is forged.
 
-**S2-5. 32-bit lengths from programs (Medium, open).** `OTS$MOVE3` and
-`OTS$MOVE5`, and their JSB forms, take 32-bit lengths. They allocate the
-destination's length (`otsstring.go`'s `moveLong`) before moving a
-byte. `EXE$WRITE` (`corevms/file.go`), the C library's `write`, does the
-same with its count. A program that passes 2 GB asks for 2 GB, whatever
-memory it has. The 16-bit lengths of descriptors and `$QIO` buffers,
+**S2-5. 32-bit lengths from programs (Medium, fixed).** `OTS$MOVE3`
+and `OTS$MOVE5`, and their JSB forms, take 32-bit lengths. They
+allocated the destination's length (`otsstring.go`'s `moveLong`) before
+moving a byte. `EXE$WRITE` (`corevms/file.go`), the C library's `write`,
+did the same with its count, and `EXE$READ` read a host file into a
+buffer of its count. A program that passed 2 GB asked for 2 GB, whatever
+memory it had. The 16-bit lengths of descriptors and `$QIO` buffers,
 and the CLD reader's own 1 MB cap, are sound.
-*Recommendation:* move and write in pieces of 64 KB, or check that the
-whole range is accessible before allocating, as `$QIO` does.
+*Fixed:* each checks its whole range first and moves 64 KB at a time.
+`moveLong` reads each page's protection, as `PROBE` does, and a range
+the caller can't reach faults at its first such page, before a byte is
+moved; MOVC5's own overlap rule is kept, the pieces going from the end
+back when the destination overlaps the source past its start.
+`EXE$READ` and `EXE$WRITE` check the buffer as a driver checks a `$QIO`
+buffer (`accessible`), a buffer the caller can't reach being no
+transfer, as a failing store already was. `librtl`'s `TestOTSMoveLarge`
+moves 200 KB overlapping either way and fills 2 GB (under 16 MB
+allocated); `corevms`'s `TestShimExeLengths` writes and reads 4 GB
+(none) and 200 KB (whole).
 
 **S2-6. The debugger and a forged symbol table (Medium, open).** A
 FORTRAN variable's size and an array's bounds come from the image's

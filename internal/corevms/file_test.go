@@ -3,6 +3,7 @@ package corevms
 import (
 	"errors"
 	"os"
+	"runtime"
 	"testing"
 
 	"github.com/tucats/govax/internal/rms"
@@ -237,5 +238,91 @@ func TestShimExeOpenAndCommands(t *testing.T) {
 
 	if typeErr, copyErr := reads(); typeErr != nil || copyErr != nil {
 		t.Errorf("reads of a file a program reads: TYPE %v, COPY %v", typeErr, copyErr)
+	}
+}
+
+// TestShimExeLengths holds EXE$READ and EXE$WRITE to SECURITY.md's S2-5:
+// a length past the memory the caller can reach is no transfer (0), found
+// before anything is allocated for it, and a transfer longer than a piece
+// goes through whole, piece after piece.
+func TestShimExeLengths(t *testing.T) {
+	env, out := fixture()
+	fn := t.TempDir() + "/exe_big.dat"
+
+	nameAddr := uint32(0x1000)
+	putString(t, env, nameAddr, fn)
+
+	fid, err := shimExeOpen(env, []uint32{nameAddr, posixOWronly | posixOCreat | posixOTrunc})
+	if err != nil || fid == 0xFFFFFFFF {
+		t.Fatalf("exe_open: %v", err)
+	}
+
+	// 200 KB, three pieces and some, of a pattern no piece repeats.
+	const big = 200 * 1024
+
+	dataAddr := uint32(0x10000)
+	for i := range uint32(big) {
+		if err := env.mem.StoreByte(env.cpu, dataAddr+i, byte(i%251)); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	var before, after runtime.MemStats
+
+	runtime.ReadMemStats(&before)
+
+	for _, f := range []uint32{fid, 1} {
+		if n, err := shimExeWrite(env, []uint32{f, dataAddr, 0xFFFFFF00}); err != nil || n != 0 {
+			t.Errorf("a 4 GB write to %d: %d, %v", f, n, err)
+		}
+	}
+
+	runtime.ReadMemStats(&after)
+
+	if n := after.TotalAlloc - before.TotalAlloc; n > 16<<20 {
+		t.Errorf("the writes allocated %d MB", n>>20)
+	}
+
+	if out.Len() != 0 {
+		t.Errorf("the console got %d bytes", out.Len())
+	}
+
+	if n, err := shimExeWrite(env, []uint32{fid, dataAddr, big}); err != nil || n != big {
+		t.Fatalf("a 200 KB write: %d, %v", n, err)
+	}
+
+	if _, err := shimExeClose(env, []uint32{fid}); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := os.ReadFile(fn)
+	if err != nil || len(got) != big {
+		t.Fatalf("the file: %d bytes, %v", len(got), err)
+	}
+
+	for i, b := range got {
+		if b != byte(i%251) {
+			t.Fatalf("byte %d is %d", i, b)
+		}
+	}
+
+	fid, err = shimExeOpen(env, []uint32{nameAddr, 0})
+	if err != nil || fid == 0xFFFFFFFF {
+		t.Fatalf("exe_open to read: %v", err)
+	}
+
+	if n, err := shimExeRead(env, []uint32{fid, 0x60000, 0xFFFFFF00}); err != nil || n != 0 {
+		t.Errorf("a 4 GB read: %d, %v", n, err)
+	}
+
+	if n, err := shimExeRead(env, []uint32{fid, 0x60000, big + 100}); err != nil || n != big {
+		t.Fatalf("a 200 KB read: %d, %v", n, err)
+	}
+
+	for i := range uint32(big) {
+		b, _ := env.mem.LoadByte(env.cpu, 0x60000+i)
+		if b != byte(i%251) {
+			t.Fatalf("byte %d read back as %d", i, b)
+		}
 	}
 }

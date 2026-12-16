@@ -4,6 +4,7 @@ import (
 	"os"
 
 	"github.com/tucats/govax/internal/hfs"
+	"github.com/tucats/govax/internal/vm"
 )
 
 // exe_open's mode argument is the flags bitmask exe_open passes straight
@@ -161,7 +162,7 @@ func shimExeRead(env *Environment, argv []uint32) (uint32, error) {
 			return 0, nil
 		}
 
-		data, _ = f.Read(int(length)) // nothing at the end, or on an error
+		return readHostPieces(env, f, addr, length), nil
 	}
 
 	for i, b := range data {
@@ -173,6 +174,44 @@ func shimExeRead(env *Environment, argv []uint32) (uint32, error) {
 	return uint32(len(data)), nil
 }
 
+// exePiece is the most bytes EXE$READ and EXE$WRITE hold at once. Their
+// lengths are longwords a program passes, and holding one whole would let
+// a program ask for 4 GB (SECURITY.md, S2-5).
+const exePiece = 64 * 1024
+
+// readHostPieces is EXE$READ of a host file: up to length bytes into addr, a
+// piece at a time, until a piece comes back short. A buffer the caller
+// can't write is no read (0), as a store that fails is; the buffer is
+// checked before anything is read, so a length past it costs nothing.
+func readHostPieces(env *Environment, f *hfs.File, addr, length uint32) uint32 {
+	if !env.accessible(addr, length, vm.AccessWrite) {
+		return 0
+	}
+
+	var got uint32
+
+	for got < length {
+		data, err := f.Read(int(min(length-got, exePiece)))
+		if err != nil { // nothing at the end, or on an error
+			break
+		}
+
+		for i, b := range data {
+			if err := env.mem.StoreByte(env.cpu, addr+got+uint32(i), b); err != nil {
+				return 0
+			}
+		}
+
+		got += uint32(len(data))
+
+		if len(data) < exePiece {
+			break
+		}
+	}
+
+	return got
+}
+
 // shimExeWrite is EXE$WRITE. fid 1 is special-cased straight to the console,
 // matching exe_write's own "cheat for formatting purposes" comment.
 func shimExeWrite(env *Environment, argv []uint32) (uint32, error) {
@@ -182,37 +221,57 @@ func shimExeWrite(env *Environment, argv []uint32) (uint32, error) {
 
 	fid, addr, length := argv[0], argv[1], argv[2]
 
-	buf := make([]byte, length)
-	for i := range buf {
-		b, err := env.mem.LoadByte(env.cpu, addr+uint32(i))
-		if err != nil {
-			return 0, nil
-		}
-
-		buf[i] = b
+	// The buffer is checked whole before a byte is written, as the copy
+	// of it once was, then written a piece at a time (exePiece).
+	if !env.accessible(addr, length, vm.AccessRead) {
+		return 0, nil
 	}
 
-	if fid == 1 {
+	var write func([]byte) error
+
+	switch f, ok := env.openFiles[fid]; {
+	case fid == 1:
 		if err := env.awaitTerminalOutput(); err != nil {
 			return 0, err
 		}
 
-		if out := env.consoleOut(); out != nil {
-			if _, err := out.Write(buf); err != nil {
-				return 0, nil
-			}
+		out := env.consoleOut()
+		if out == nil {
+			return length, nil
 		}
 
-		return length, nil
+		write = func(b []byte) error {
+			_, err := out.Write(b)
+
+			return err
+		}
+
+	case !ok:
+		return 0, nil
+
+	default:
+		write = f.Write
 	}
 
-	f, ok := env.openFiles[fid]
-	if !ok {
-		return 0, nil
-	}
+	buf := make([]byte, min(length, exePiece))
 
-	if err := f.Write(buf); err != nil {
-		return 0, nil
+	for done := uint32(0); done < length; {
+		n := min(length-done, exePiece)
+
+		for i := range n {
+			b, err := env.mem.LoadByte(env.cpu, addr+done+i)
+			if err != nil {
+				return 0, nil
+			}
+
+			buf[i] = b
+		}
+
+		if err := write(buf[:n]); err != nil {
+			return 0, nil
+		}
+
+		done += n
 	}
 
 	return length, nil

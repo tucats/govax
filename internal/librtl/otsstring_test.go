@@ -1,6 +1,7 @@
 package librtl
 
 import (
+	"runtime"
 	"strings"
 	"testing"
 
@@ -127,5 +128,54 @@ func TestOTSDynamic(t *testing.T) {
 
 	if _, err := shim(t, env, "OTS$SFREE1_DD")(env, []uint32{dynDesc}); err == nil || !strings.Contains(err.Error(), "signal") {
 		t.Errorf("static storage: err = %v, want a signal", err)
+	}
+}
+
+// TestOTSMoveLarge holds the MOVE routines to SECURITY.md's S2-5: a move
+// longer than a piece, overlapping either way, comes out as MOVC5's (the
+// source read before the destination is written), and a 2 GB destination
+// is moved a piece at a time, never held whole.
+func TestOTSMoveLarge(t *testing.T) {
+	env := fixture(t)
+	mem, cpu := env.Memory(), env.CPU()
+
+	const n = 200 * 1024 // three pieces and some
+
+	fill := func(at uint32) {
+		for i := range uint32(n) {
+			if err := mem.StoreByte(cpu, at+i, byte(i%251)); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+
+	check := func(what string, at uint32) {
+		for i := range uint32(n) {
+			if b, _ := mem.LoadByte(cpu, at+i); b != byte(i%251) {
+				t.Fatalf("%s: byte %d is %d", what, i, b)
+			}
+		}
+	}
+
+	fill(0x10000)
+	call(t, env, "OTS$MOVE3", n, 0x10000, 0x10100) // the destination above
+	check("above", 0x10100)
+
+	fill(0x50000)
+	call(t, env, "OTS$MOVE3", n, 0x50000, 0x4FF00) // the destination below
+	check("below", 0x4FF00)
+
+	var before, after runtime.MemStats
+
+	runtime.ReadMemStats(&before)
+
+	// The fixture's memory is 1 MB, unmapped: the fill stops where memory
+	// does, with the fault an access there gives.
+	_, _ = shim(t, env, "OTS$MOVE5")(env, []uint32{0, 0, '*', 0x7FFFFFFF, 0xC0000})
+
+	runtime.ReadMemStats(&after)
+
+	if got := after.TotalAlloc - before.TotalAlloc; got > 16<<20 {
+		t.Errorf("a 2 GB move allocated %d MB", got>>20)
 	}
 }

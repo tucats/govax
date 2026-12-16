@@ -3,6 +3,7 @@ package librtl
 import (
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/registers"
+	"github.com/tucats/govax/internal/vm"
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
@@ -39,32 +40,116 @@ var (
 // to make dstLen bytes at dst, as MOVC5 moves them (the source read
 // before the destination is written, so overlap doesn't matter). It
 // returns the bytes moved from the source.
+//
+// The lengths are longwords a program passes, up to 2 GB, so the move
+// never holds them whole: both ranges' pages are checked first, by their
+// protection as PROBE checks them, and the move is made in pieces of at
+// most movePiece bytes (SECURITY.md, S2-5). A length past what the caller
+// can reach faults at its first page it can't, before a byte is moved,
+// rather than after a billion; MOVC5 itself would fault partway, so which
+// bytes a faulting move has written is no program's to rely on. Where the
+// destination overlaps the source past its start, the pieces go from the
+// end back, so each is read before it's written over.
 func moveLong(env *corevms.Environment, srcLen, src uint32, fill byte, dstLen, dst uint32) (uint32, error) {
 	mem, cpu := env.Memory(), env.CPU()
 	moved := min(srcLen, dstLen)
-	buf := make([]byte, dstLen)
 
-	for i := range moved {
-		b, err := mem.LoadByte(cpu, src+i)
-		if err != nil {
-			return 0, err
+	if err := reachable(env, src, moved, vm.AccessRead); err != nil {
+		return 0, err
+	}
+
+	if err := reachable(env, dst, dstLen, vm.AccessWrite); err != nil {
+		return 0, writing(err)
+	}
+
+	buf := make([]byte, min(dstLen, movePiece))
+
+	// piece moves n bytes at offset off of the source to the same offset of
+	// the destination.
+	piece := func(off, n uint32) error {
+		for i := range n {
+			b, err := mem.LoadByte(cpu, src+off+i)
+			if err != nil {
+				return err
+			}
+
+			buf[i] = b
 		}
 
-		buf[i] = b
+		for i := range n {
+			if err := mem.StoreByte(cpu, dst+off+i, buf[i]); err != nil {
+				return writing(err)
+			}
+		}
+
+		return nil
 	}
 
-	for i := moved; i < dstLen; i++ {
-		buf[i] = fill
+	if dst > src && dst-src < moved {
+		for end := moved; end > 0; {
+			n := min(end, movePiece)
+			end -= n
+
+			if err := piece(end, n); err != nil {
+				return 0, err
+			}
+		}
+	} else {
+		for off := uint32(0); off < moved; {
+			n := min(moved-off, movePiece)
+
+			if err := piece(off, n); err != nil {
+				return 0, err
+			}
+
+			off += n
+		}
 	}
 
-	for i, b := range buf {
-		if err := mem.StoreByte(cpu, dst+uint32(i), b); err != nil {
+	for off := moved; off < dstLen; off++ {
+		if err := mem.StoreByte(cpu, dst+off, fill); err != nil {
 			return 0, writing(err)
 		}
 	}
 
 	return moved, nil
 }
+
+// movePiece is the most bytes moveLong holds at once.
+const movePiece = 64 * 1024
+
+// reachable returns the fault an access to n bytes at addr would meet at
+// the first page of them the caller's mode can't reach, nil if it can reach
+// every one. Like PROBE it reads each page's protection, bringing none in.
+func reachable(env *corevms.Environment, addr, n uint32, access vm.AccessType) error {
+	if n == 0 {
+		return nil
+	}
+
+	mem, cpu := env.Memory(), env.CPU()
+	last := uint64(addr) + uint64(n) - 1
+
+	for p := uint64(addr); p <= last; p = p&^(pageBytes-1) + pageBytes {
+		if p > 0xFFFFFFFF {
+			p = 0 // the range wraps past the top of the address space
+		}
+
+		if mem.ProbeAccess(cpu, uint32(p), access) {
+			continue
+		}
+
+		if _, err := mem.ProbeTranslate(cpu, uint32(p), access); err != nil {
+			return err
+		}
+
+		return nil // the access itself will say
+	}
+
+	return nil
+}
+
+// pageBytes is a page's size.
+const pageBytes = 512
 
 // length is a MOVE routine's length: a signed longword, 0 when negative.
 func length(v uint32) uint32 { return uint32(max(int32(v), 0)) }
