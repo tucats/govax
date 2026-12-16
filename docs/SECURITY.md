@@ -520,7 +520,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 - **A forged file can stop the system.** A user's own indexed file
   or library, with its links made into a loop, can stall the system or
   exhaust the host's memory, and other formats' sizes can ask for
-  gigabytes (Survey 2, S2-7 to S2-9; S2-1 to S2-6 are fixed).
+  gigabytes (Survey 2, S2-8 and S2-9; S2-1 to S2-7 are fixed).
 - **Nothing is encrypted at rest** (section 5).
 - **Kernel mode can still stop the system.** Anyone you give `CMKRNL`
   can halt govax. That is the trust `CMKRNL` means on VMS too.
@@ -534,7 +534,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 | Survey | Date | Scope | Findings | Fixed |
 | --- | --- | --- | --- | --- |
 | [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 12, and 2 mitigated |
-| [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 6 |
+| [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 7 |
 
 ### A.2 How a survey is done
 
@@ -1078,7 +1078,7 @@ volume's structures (`INDEXF.SYS`, the bitmaps, the file headers).
 | S2-4 | Medium | LINK allocated a cluster's whole image section, and its traceback table to any offset, before checking either | Fixed |
 | S2-5 | Medium | `OTS$MOVE3`, `OTS$MOVE5`, and `EXE$WRITE` allocated a 32-bit length before reading a byte | Fixed |
 | S2-6 | Medium | The debugger allocated and looped by sizes and bounds from an image's debug symbol table | Fixed |
-| S2-7 | Medium | `ods2` sizes the storage bitmap and QUOTA.SYS's records from unchecked fields, and follows extension headers without a cycle check | Open |
+| S2-7 | Medium | `ods2` sized the storage bitmap and QUOTA.SYS's records from unchecked fields, and followed extension headers without a cycle check | Fixed |
 | S2-8 | Low | Long loops in Go don't give up the CPU | Open |
 | S2-9 | Low | A stream file's record has no length limit | Open |
 | S2-10 | Info | The readers found sound | — |
@@ -1254,31 +1254,39 @@ bounds, and `TestDepositForgedSize` deposits to a CHARACTER and a
 LOGICAL of 4 GB. The million is govax's; `INSVIRMEM`'s text is from
 VMS's debugger, unconfirmed by a probe.
 
-**S2-7. `ods2`'s structures (Medium, open).** Reached through a volume
+**S2-7. `ods2`'s structures (Medium, fixed).** Reached through a volume
 that is already damaged, or one forged by a privileged user or by
 whoever made a container that the operator mounts:
 - **The storage bitmap** (`volume/bitmap.go`'s `loadBitmap`, read for
-  every file created or extended and for SHOW DEVICE's counts) is sized
-  from the storage control block's volume size, which nothing checks
+  every file created or extended and for SHOW DEVICE's counts) was sized
+  from the storage control block's volume size, which nothing checked
   against the container. At a cluster factor of 1 that is 512 MB.
   `AnalyzeDisk` adds five bytes a cluster, about 20 GB. govax's own
   ANALYZE/DISK_STRUCTURE (`anldisk`) takes the smaller of the volume's
   size and the container's, and doesn't call it.
-- **QUOTA.SYS's records** (`volume/quota.go`) have room set aside by the
+- **QUOTA.SYS's records** (`volume/quota.go`) had room set aside by the
   file's end-of-file block, up to 4 billion blocks × 16 records.
-- **A file's extension headers** (`volume/file.go`'s `buildFile`) are
+- **A file's extension headers** (`volume/file.go`'s `buildFile`) were
   followed with no check of their segment numbers. A header that is its
-  own extension loops forever, appending its map each time. `anldisk`'s
+  own extension looped forever, appending its map each time. `anldisk`'s
   stage 3 checks the segment numbers.
 
 The index file's bitmap is sized by a 16-bit field (at most 32 MB), and
 directories are bounded: an ellipsis stops at VMS's depth limit
 (`rms/search.go`'s `maxDirDepth`), and back links at 64 (`acpfilespec.go`).
-*Recommendation:* in `ods2`, take the bitmap's size from the smaller of
-the volume's size and the container's (`Container.Blocks`), as
-`anldisk` does. Set QUOTA.SYS's room by its allocation. Require each
-extension header's segment number to be one more than the last, as VMS
-does and `anldisk` checks. Tag `ods2` and raise govax's `go.mod`.
+*Fixed* in `ods2` v0.1.40, which govax's `go.mod` now requires:
+- the bitmap is for the smaller of the volume's size and the
+  container's (`Container.Blocks`), as `anldisk` takes them, summed in
+  64 bits; `AnalyzeDisk`'s tables follow it;
+- QUOTA.SYS is read only for the blocks its map holds;
+- each extension header's segment number must be one more than the
+  header's before it, as VMS numbers them (`volume.ErrBadExtension`),
+  which also bounds a chain at 65,536 headers.
+
+`ods2`'s `TestOpenBitmapForgedVolumeSize`,
+`TestOpenQuotaFileForgedEndOfFile`, and `TestOpenFIDRefusesExtensionLoop`
+(a header its own extension, two naming each other, a number skipped)
+hold them.
 
 **S2-8. Long Go loops hold the CPU (Low, open).** A command gives up the
 CPU only at its yield points (`vax.command.slice`), and a system service
