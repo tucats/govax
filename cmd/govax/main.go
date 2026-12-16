@@ -205,6 +205,11 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		return err
 	}
 
+	// A multiuser system as root is refused (asroot.go).
+	if err := checkRunAsRoot(multiuser.set || multiuser.webSet, os.Geteuid(), allowRoot); err != nil {
+		return err
+	}
+
 	// The web listener's address, a port of its own, and its certificate's
 	// keys given in a pair (weblistener.go, webtls.go).
 	if multiuser.webSet {

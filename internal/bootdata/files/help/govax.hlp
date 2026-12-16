@@ -75,6 +75,9 @@
    is reported there as it happens, with the server's connections and
    logins.
 
+   A multiuser system won't start as the host's root account: run it
+   as a host account of its own.  --allow-root insists.
+
    For step-by-step instructions on setting up a system for other users
    (the SYSTEM password, the listener, accounts, startup and shutdown,
    watching and managing users, backups, and security), see "Running a

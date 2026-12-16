@@ -369,7 +369,8 @@ Follow these steps, in this order, for a govax that people outside
 your own account will use. The user's guide has every command in full.
 
 **1. Give govax a host account of its own.** Make an ordinary host
-account, never the administrator or root, used for nothing else. Keep
+account, never the administrator or root, used for nothing else (a
+multiuser system refuses to start as root without `--allow-root`). Keep
 your own files out of its reach: everything govax can do on the host,
 it does as this account. Put its home on an encrypted disk (section 5).
 
@@ -478,8 +479,6 @@ internet. Each is an open finding in Appendix B with a recommendation.
   aren't owner-only** (S1-11). Section 6 covers both by hand.
 - **System space is readable**, and the console's string pool is shared
   by every process (S1-12).
-- **govax will run as root**, and then a host user's mistakes are the
-  host administrator's (S1-13). Section 6's first step avoids it.
 - **Nothing is encrypted at rest** (section 5).
 - **Kernel mode can still stop the system.** Anyone you give `CMKRNL`
   can halt govax. That is the trust `CMKRNL` means on VMS too.
@@ -492,7 +491,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 
 | Survey | Date | Scope | Findings | Fixed |
 | --- | --- | --- | --- | --- |
-| [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 7 |
+| [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 8 |
 
 ### A.2 How a survey is done
 
@@ -597,7 +596,7 @@ detects and repairs bad permissions on its own files.
 | S1-10 | Low | Defaults favor a single user: `F$CONFIG` open, no idle limit, no `/MAXJOBS`, short passwords | Open |
 | S1-11 | Medium | Containers are 0644 and their directories 0755; an existing root isn't tightened; govax checks no file's mode but its two keys | Open |
 | S1-12 | Low | System space is readable from user mode; the console's string pool is writable by every mode and shared by every process | Open |
-| S1-13 | Low | govax runs as root without a word | Open |
+| S1-13 | Low | govax runs as root without a word | Fixed |
 | S1-14 | Info | Nothing is encrypted at rest | Accepted |
 | S1-15 | Info | Kernel mode (`CMKRNL`) can still halt or end govax and write to the console | Accepted |
 | S1-16 | High | Built with go1.26.0, govax calls 32 known vulnerabilities in Go's standard library, several of them crashes or exhaustion of its HTTPS server from the network | Fixed |
@@ -746,12 +745,14 @@ the pool predates DCL and users, and may serve no purpose now.
 Review whether system space needs to be readable from user mode in a
 multiuser system, and make `XFC$VMR` and `XFC$VMW` kernel-only there.
 
-**S1-13. govax runs as root without a word (Low, open).** Nothing stops
+**S1-13. govax ran as root without a word (Low, fixed).** Nothing stops
 or warns an operator who starts a multiuser system as root or as the
 host's administrator. The host account is everything a host lock or a
 `SYSPRV` user's reach is measured against. *Recommendation:* refuse
 to start a multiuser system as root (with an option to insist), and say
-so in the user's guide.
+so in the user's guide. *Fixed:* `--multiuser` and `--webserver` refuse
+an effective user id of 0 unless `--allow-root`, a command-line option
+with no configuration key, insists.
 
 **S1-14. Nothing is encrypted at rest (Info, accepted).** See section 5.
 Host-level encryption is the recommendation. Encryption inside govax
@@ -858,6 +859,7 @@ probes became regression tests, and each fails without its fix.
 | S1-4 | `EXE$READ` fid 0 reads through `readSharedConsoleLine`, waiting in LEF like DECC$GETS. `corevms/file.go`. | multitest's `TestSecurity1ReadTerminal` (the operator's session goes on while the read waits) |
 | S1-6 | `breakin.SafeUsername`: the Checker keeps, counts, and reports a username with each byte that isn't printable ASCII as `?`, and one over 32 bytes cut and marked `...`. Neither can name an account, so the try fails as an unknown username's. The web server quotes a refused Origin. `breakin/checker.go`, `webline/problem.go`. | breakin's `TestSafeUsername`, `TestCheckSafeUsername`; sshline's `TestUsernameControlCharacters` |
 | S1-16 | `go.mod`'s `toolchain go1.26.12`: govax is built with the Go release that fixes every vulnerability govulncheck found. | `go test ./...` under go1.26.12; `govulncheck ./...` clean |
+| S1-13 | `--allow-root` (`cmd/govax/asroot.go`): a multiuser system, by `--multiuser`, `--webserver`, or a profile's keys, refuses to start with an effective user id of 0 without it. The option has no configuration key, so it is never left on by accident. | cmd/govax's `TestCheckRunAsRoot` |
 
 Found while testing the fixes, and fixed: multitest's
 `TestBrowserScriptCorpus` (its `typefile` case, and so `TestSystemMode`)

@@ -866,6 +866,9 @@ of a multiuser system](#security-of-a-multiuser-system)):
 - **The host.** Leave `vax.multiuser.host` false, its default. Then no
   one who logs in with SSH or from a browser can reach your host files,
   even with SYSPRV.
+- **The host account.** Run govax as a host account of its own, never
+  as root. A multiuser system refuses to start as root unless you give
+  `--allow-root`.
 - **SYSPRV.** An account that holds SYSPRV can read and write your host
   files, as the host user who runs govax, and can run a host editor: at
   the console always, and remotely when `vax.multiuser.host` is true.
@@ -1015,6 +1018,7 @@ Global options precede the subcommand or command.
 | `--multiuser [ADDRESS:]PORT` | Run a multiuser system instead of a console. `PORT` is the TCP port where users will connect, and `0` runs the system with the console alone. See [A multiuser system](#a-multiuser-system). The `vax.multiuser.port` configuration key can supply the port (see [A server profile](#a-server-profile)). |
 | `--webserver [ADDRESS:]PORT` | Serve a web terminal at `PORT`, for users to log in from a browser, in a multiuser system: with `--multiuser` (at another port), or alone, for a system with no SSH listener. See [The web server](#the-web-server). The `vax.web.port` and `vax.web.address` configuration keys can supply the port and the address. |
 | `--verbose` | With `--webserver`, report every request that the web server refuses, and its connections and logins, to the console as they happen (see **Refused requests** in [The web server](#the-web-server)). It has no configuration key and no short form (`-v` is `--version`). |
+| `--allow-root` | Let a multiuser system run as the host's root account. Without it, `--multiuser` and `--webserver` refuse to start as root: run govax as a host account of its own instead (see [docs/SECURITY.md](SECURITY.md), section 6). It has no configuration key. |
 | `--headless` | With `--multiuser`, run the system with no console session even when govax is in the foreground at a terminal. A system started with no terminal, or as a background job, has no console session without it. See [A system with no console](#a-system-with-no-console). The `vax.multiuser.headless` configuration key can supply it, and `--headless=false` overrides the key. |
 | `--script FILE` | Run the terminal script `FILE` at the console: govax boots as usual, but the console is a virtual VT100 that the script types at, and everything the console is sent is written to a capture. govax exits with status 0 if every wait and check in the script was met, and 1 otherwise. `--script` can't be used with `--multiuser` or with a command. See [Terminal scripts](#14-terminal-scripts). |
 | `--script-output FILE` | With `--script`, write the capture to `FILE`. By default it is the script's name with the type `.out`. |
