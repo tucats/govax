@@ -132,6 +132,23 @@ type Options struct {
 	// .TRANSFER redefines (universal.go). An executable link ignores
 	// them.
 	Universals []string
+
+	// Yield, when not nil, is called between two modules of the second
+	// pass and between pieces of a long repeated store: a yield point of
+	// the DCL command that runs the link, where it may give the machine
+	// up to the other processes (dclcmd's Context.yieldPoint). LINK is
+	// Go, and the other processes don't run while it does; a large image
+	// would otherwise hold the whole system for as long as it takes
+	// (docs/SECURITY.md, S2-8). Nothing LINK holds is the machine's, so
+	// it may yield anywhere.
+	Yield func() bool
+}
+
+// yield is a yield point of the link (Options.Yield).
+func (l *linker) yield() {
+	if l.opts.Yield != nil {
+		l.opts.Yield()
+	}
 }
 
 // Image is a linked executable image.
@@ -270,6 +287,8 @@ func Link(inputs []Input, opts Options) (*Image, error) {
 	}
 
 	for _, m := range l.modules {
+		l.yield()
+
 		if err := l.pass2(m); err != nil {
 			return nil, err
 		}

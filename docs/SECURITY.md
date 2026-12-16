@@ -520,7 +520,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 - **A forged file can stop the system.** A user's own indexed file
   or library, with its links made into a loop, can stall the system or
   exhaust the host's memory, and other formats' sizes can ask for
-  gigabytes (Survey 2, S2-8 and S2-9; S2-1 to S2-7 are fixed).
+  gigabytes (Survey 2, S2-9; S2-1 to S2-8 are fixed).
 - **Nothing is encrypted at rest** (section 5).
 - **Kernel mode can still stop the system.** Anyone you give `CMKRNL`
   can halt govax. That is the trust `CMKRNL` means on VMS too.
@@ -534,7 +534,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 | Survey | Date | Scope | Findings | Fixed |
 | --- | --- | --- | --- | --- |
 | [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 12, and 2 mitigated |
-| [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 7 |
+| [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 8 |
 
 ### A.2 How a survey is done
 
@@ -1079,7 +1079,7 @@ volume's structures (`INDEXF.SYS`, the bitmaps, the file headers).
 | S2-5 | Medium | `OTS$MOVE3`, `OTS$MOVE5`, and `EXE$WRITE` allocated a 32-bit length before reading a byte | Fixed |
 | S2-6 | Medium | The debugger allocated and looped by sizes and bounds from an image's debug symbol table | Fixed |
 | S2-7 | Medium | `ods2` sized the storage bitmap and QUOTA.SYS's records from unchecked fields, and followed extension headers without a cycle check | Fixed |
-| S2-8 | Low | Long loops in Go don't give up the CPU | Open |
+| S2-8 | Low | Long loops in Go didn't give up the CPU | Fixed |
 | S2-9 | Low | A stream file's record has no length limit | Open |
 | S2-10 | Info | The readers found sound | — |
 
@@ -1288,13 +1288,23 @@ directories are bounded: an ellipsis stops at VMS's depth limit
 (a header its own extension, two naming each other, a number skipped)
 hold them.
 
-**S2-8. Long Go loops hold the CPU (Low, open).** A command gives up the
-CPU only at its yield points (`vax.command.slice`), and a system service
-not at all. Bounded loops that a user can make long hold the whole
-system for as long as they run: LINK's repeated store, of up to
+**S2-8. Long Go loops hold the CPU (Low, fixed).** A command gives up
+the CPU only at its yield points (`vax.command.slice`), and a system
+service not at all. Bounded loops that a user could make long held the
+whole system for as long as they ran: LINK's repeated store, of up to
 4 billion steps (S2-4); EXAMINE of an array with a forged bound (S2-6).
-These end, unlike S2-1's. *Recommendation:* bound the work (S2-4,
-S2-6). Where it can't be bounded, give up the CPU in the loop.
+These ended, unlike S2-1's.
+*Fixed:* the work is bounded. LINK's repeated store is checked whole
+and made 64 KB at a time (S2-4), and one debugger reference names at
+most a million elements (S2-6). LINK is also given its command's yield
+point (`link.Options.Yield`, from `dclcmd`'s `yieldPoint`), which it
+calls between the modules of its second pass and between the pieces of
+a repeated store, so a large link gives the machine up as COPY does;
+`link`'s `TestLinkYields` counts the calls. What still runs without
+yielding is bounded by real memory, not by a field: a run-time library
+move of a range the program can reach (`OTS$MOVE5` of 1 GB, as one
+`MOVC5` instruction of 1 GB), and the debugger's million elements,
+which take seconds at most.
 
 **S2-9. A stream record has no length limit (Low, open).** `ods2`'s record
 reader (`rms/reader.go`'s `nextStream`) collects a stream record's bytes

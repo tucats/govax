@@ -649,6 +649,8 @@ func (x *machine) storeRepeated(size int) error {
 			return err
 		}
 
+		x.l.yield()
+
 		x.loc += uint32(n)
 		total -= n
 	}

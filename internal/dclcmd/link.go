@@ -265,6 +265,7 @@ func (c *Context) Link(opts LinkOptions) (err error) {
 		Shareable:  opts.Shareable,
 		GSMatch:    o.GSMatch,
 		Universals: o.Universals,
+		Yield:      c.yieldPoint,
 	}
 
 	// Bad object files make no image, but VMS's LINK reads the other

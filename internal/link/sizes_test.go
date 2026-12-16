@@ -150,3 +150,24 @@ func TestDSTOffset(t *testing.T) {
 		t.Errorf("writeDST at 100: %v, %d bytes", err, len(l.dst))
 	}
 }
+
+// TestLinkYields: a link calls Options.Yield between its modules and between
+// the pieces of a long repeated store, so the DCL command running it can give
+// the machine up (docs/SECURITY.md, S2-8). A store of 1 MB is sixteen pieces.
+func TestLinkYields(t *testing.T) {
+	t.Parallel()
+
+	yields := 0
+
+	_, err := Link([]Input{
+		{File: "A.OBJ", Module: macroModule(t, ".PSECT D,WRT,NOEXE\n\t.LONG 7[^X40000]\n.PSECT C,NOWRT,EXE\nGO::\tRET\n\t.END GO")},
+		{File: "B.OBJ", Module: macroModule(t, ".PSECT E,WRT,NOEXE\n\t.LONG 1\n\t.END")},
+	}, Options{ImageName: "T", Yield: func() bool { yields++; return false }})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if yields < 2+16 {
+		t.Errorf("%d yields, want at least %d", yields, 2+16)
+	}
+}
