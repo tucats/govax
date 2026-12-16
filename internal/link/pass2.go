@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 
 	"github.com/tucats/govax/internal/obj"
@@ -17,7 +18,13 @@ type section struct {
 	psects  []*psect
 	base    uint32
 	pages   uint32
-	data    []byte
+	// data holds the pages something was stored in, by page number from
+	// the section's start; a page not here is zeros. A section is held by
+	// page rather than whole because a PSECT's length is the object's
+	// 32-bit field: .BLKB makes one of 1 GB without forging anything, and
+	// holding it whole would cost that much memory for pages that are
+	// never stored to (SECURITY.md, S2-4).
+	data map[uint32][]byte
 	// fixedUp marks a read-only section of a shareable image that the
 	// image activator stores .ADDRESS fixups in (shareable.go's
 	// referSelf): it is writable and copy on reference until then.
@@ -25,6 +32,52 @@ type section struct {
 	// stored marks the pages something nonzero was stored in. A
 	// writable page with nothing stored in it can be demand-zero.
 	stored []bool
+}
+
+// store copies b into the section at offset off, which the caller has
+// checked is inside it. A page is made when a nonzero byte is first stored
+// in it; zeros stored in a page that isn't there are already there.
+func (s *section) store(off uint32, b []byte) {
+	for len(b) > 0 {
+		page, at := off/blockSize, off%blockSize
+		n := min(uint32(len(b)), blockSize-at)
+		chunk := b[:n]
+
+		p := s.data[page]
+		if p == nil && slices.ContainsFunc(chunk, func(c byte) bool { return c != 0 }) {
+			if s.data == nil {
+				s.data = map[uint32][]byte{}
+			}
+
+			p = make([]byte, blockSize)
+			s.data[page] = p
+		}
+
+		if p != nil {
+			copy(p[at:], chunk)
+
+			if slices.ContainsFunc(chunk, func(c byte) bool { return c != 0 }) {
+				s.stored[page] = true
+			}
+		}
+
+		off += n
+		b = b[n:]
+	}
+}
+
+// bytes is the section's pages first through first+count-1, as the image
+// file holds them.
+func (s *section) bytes(first, count uint32) []byte {
+	out := make([]byte, int(count)*blockSize)
+
+	for i := range count {
+		if p := s.data[first+i]; p != nil {
+			copy(out[int(i)*blockSize:], p)
+		}
+	}
+
+	return out
 }
 
 // writable reports whether the section's psects are writable.
@@ -224,9 +277,7 @@ type machine struct {
 // write stores data at the machine's location.
 func (x *machine) write(data []byte) error {
 	if x.debug {
-		x.l.writeDST(x.loc, data)
-
-		return nil
+		return x.l.writeDST(x.loc, data)
 	}
 
 	return x.l.write(x.loc, data)
@@ -292,14 +343,31 @@ func (l *linker) pass2(m *module) error {
 	return nil
 }
 
+// maxDST is the most bytes the debug symbol table may grow to: 64 MB, twice
+// what the image header's word count of its blocks (IHS$W_DSTBLKS) can
+// say. A module's DST commands can set the offset they store at to any
+// longword, and growing the table to one of 4 GB would ask for that much
+// memory (SECURITY.md, S2-4).
+const maxDST = 1 << 26
+
+// errDSTSize is a store past maxDST.
+var errDSTSize = fmt.Errorf("the debug symbol table would pass %d MB", maxDST>>20)
+
 // writeDST stores data at offset off in the debug symbol table, which
 // grows to hold it.
-func (l *linker) writeDST(off uint32, data []byte) {
-	if end := int(off) + len(data); end > len(l.dst) {
-		l.dst = append(l.dst, make([]byte, end-len(l.dst))...)
+func (l *linker) writeDST(off uint32, data []byte) error {
+	end := uint64(off) + uint64(len(data))
+	if end > maxDST {
+		return errDSTSize
+	}
+
+	if int(end) > len(l.dst) {
+		l.dst = append(l.dst, make([]byte, int(end)-len(l.dst))...)
 	}
 
 	copy(l.dst[off:], data)
+
+	return nil
 }
 
 // command runs one TIR command.
@@ -554,16 +622,43 @@ func (x *machine) storeRepeated(size int) error {
 	b := make([]byte, 4)
 	binary.LittleEndian.PutUint32(b, a.v)
 
-	for range count.v {
-		if err := x.write(b[:size]); err != nil {
+	// The count is a longword, so the whole store is checked before any of
+	// it is made, and made a piece at a time rather than a value at a
+	// time: 4 billion stores, each looking for its section, would hold the
+	// whole system for as long as they ran (SECURITY.md, S2-4 and S2-8).
+	total := uint64(count.v) * uint64(size)
+
+	switch {
+	case total == 0:
+		return nil
+	case x.debug && uint64(x.loc)+total > maxDST:
+		return errDSTSize
+	case !x.debug && x.l.sectionFor(x.loc, total) == nil:
+		return &outsideImage{x.loc}
+	}
+
+	piece := make([]byte, min(total, repeatPiece))
+	for i := range piece {
+		piece[i] = b[i%size]
+	}
+
+	for total > 0 {
+		n := min(total, uint64(len(piece)))
+
+		if err := x.write(piece[:n]); err != nil {
 			return err
 		}
 
-		x.loc += uint32(size)
+		x.loc += uint32(n)
+		total -= n
 	}
 
 	return nil
 }
+
+// repeatPiece is how many bytes of a repeated store are made at once: a
+// multiple of every value's size.
+const repeatPiece = 64 * 1024
 
 // storePICR stores a general mode (G^) operand: five bytes, starting at
 // the addressing mode byte. An address in the image becomes relative mode
@@ -610,25 +705,27 @@ func (l *linker) write(addr uint32, data []byte) error {
 		return nil
 	}
 
-	for _, s := range l.sections {
-		end := s.base + s.pages*blockSize
-		if addr < s.base || addr+uint32(len(data)) > end {
-			continue
-		}
-
-		off := addr - s.base
-		copy(s.data[off:], data)
-
-		for i, b := range data {
-			if b != 0 {
-				s.stored[(off+uint32(i))/blockSize] = true
-			}
-		}
+	if s := l.sectionFor(addr, uint64(len(data))); s != nil {
+		s.store(addr-s.base, data)
 
 		return nil
 	}
 
 	return &outsideImage{addr}
+}
+
+// sectionFor is the image section that holds all n bytes from addr, nil if
+// none does. The sum is taken in 64 bits, so a range that wraps past 4 GB
+// is in none.
+func (l *linker) sectionFor(addr uint32, n uint64) *section {
+	for _, s := range l.sections {
+		end := uint64(s.base) + uint64(s.pages)*blockSize
+		if addr >= s.base && uint64(addr)+n <= end {
+			return s
+		}
+	}
+
+	return nil
 }
 
 // outsideImage is a store at an address in no image section: addr.
@@ -789,7 +886,7 @@ func (l *linker) image() (*Image, error) {
 				}
 
 				if !run.demandZero {
-					d.data = s.data[run.first*blockSize : (run.first+run.count)*blockSize]
+					d.data = s.bytes(run.first, run.count)
 				}
 
 				isds = append(isds, d)

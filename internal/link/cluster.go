@@ -402,34 +402,59 @@ func (l *linker) layoutCluster(c *cluster) {
 
 	sort.Ints(keys)
 
-	var va uint32
+	// va is summed in 64 bits: the lengths are the objects' longwords, and
+	// a cluster can't pass P0 space. A cluster that would gets no image
+	// sections: it's too large to place, which placeClusters reports as
+	// real LINK does (CONFMEM), without allocating anything for it first
+	// (SECURITY.md, S2-4).
+	var va uint64
 
 	for _, k := range keys {
 		s := groups[k]
 
 		sort.SliceStable(s.psects, func(i, j int) bool { return s.psects[i].name < s.psects[j].name })
 
-		va = pageUp(va)
-		s.base = va
+		va = pageUp64(va)
+		s.base = uint32(min(va, p0Limit))
 
 		for _, p := range s.psects {
-			va = alignUp(va, p.align)
-			p.base, p.section = va, s
-			va += p.length
+			va = alignUp64(va, p.align)
+			p.base, p.section = uint32(min(va, p0Limit)), s
+			va += uint64(p.length)
 		}
 
-		if va == s.base {
-			continue // nothing in it
+		if va == uint64(s.base) || va > p0Limit {
+			continue // nothing in it, or past P0
 		}
 
-		s.pages = (pageUp(va) - s.base) / blockSize
-		s.data = make([]byte, s.pages*blockSize)
+		s.pages = (uint32(pageUp64(va)) - s.base) / blockSize
 		s.stored = make([]bool, s.pages)
 		c.sections = append(c.sections, s)
 	}
 
-	c.size = pageUp(va)
+	if va > p0Limit {
+		c.sections = nil
+		c.size = uint32(min(pageUp64(va), uint64(tooLarge)))
+
+		return
+	}
+
+	c.size = uint32(pageUp64(va))
 }
+
+// pageUp64 and alignUp64 are pageUp and alignUp for a sum that may pass
+// 32 bits.
+func pageUp64(v uint64) uint64 { return (v + blockSize - 1) &^ (blockSize - 1) }
+
+func alignUp64(v uint64, align byte) uint64 {
+	mask := uint64(1)<<align - 1
+
+	return (v + mask) &^ mask
+}
+
+// tooLarge is the size of a cluster whose PSECTs pass P0 space: the largest
+// page-aligned size, which no free run can hold.
+const tooLarge = ^uint32(blockSize - 1)
 
 // freeList is the virtual addresses no cluster has yet, as page-aligned
 // runs in address order (the Linker manual, 6.3.4.2).
@@ -438,7 +463,7 @@ type freeList struct{ runs [][2]uint32 }
 // take removes [at, at+size) from the list, which must hold it all.
 func (f *freeList) take(at, size uint32) bool {
 	for i, r := range f.runs {
-		if at < r[0] || at+size > r[1] {
+		if at < r[0] || uint64(at)+uint64(size) > uint64(r[1]) {
 			continue
 		}
 

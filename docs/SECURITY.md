@@ -520,7 +520,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 - **A forged file can stop the system.** A user's own indexed file
   or library, with its links made into a loop, can stall the system or
   exhaust the host's memory, and other formats' sizes can ask for
-  gigabytes (Survey 2, S2-4 to S2-9; S2-1 to S2-3 are fixed).
+  gigabytes (Survey 2, S2-5 to S2-9; S2-1 to S2-4 are fixed).
 - **Nothing is encrypted at rest** (section 5).
 - **Kernel mode can still stop the system.** Anyone you give `CMKRNL`
   can halt govax. That is the trust `CMKRNL` means on VMS too.
@@ -534,7 +534,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 | Survey | Date | Scope | Findings | Fixed |
 | --- | --- | --- | --- | --- |
 | [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 12, and 2 mitigated |
-| [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 3 |
+| [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 4 |
 
 ### A.2 How a survey is done
 
@@ -1075,7 +1075,7 @@ volume's structures (`INDEXF.SYS`, the bitmaps, the file headers).
 | S2-1 | High | An indexed file's bucket chains were followed without a cycle check: one keyed `$GET` could stall the whole system | Fixed |
 | S2-2 | High | A library's record and history chains were followed without a bound: reading one module could exhaust the host's memory | Fixed |
 | S2-3 | Medium | BACKUP sized its buffer from a file's end of file, which the file's owner can set | Fixed |
-| S2-4 | Medium | LINK allocates a cluster's whole image section, and its traceback table to any offset, before checking either | Open |
+| S2-4 | Medium | LINK allocated a cluster's whole image section, and its traceback table to any offset, before checking either | Fixed |
 | S2-5 | Medium | `OTS$MOVE3`, `OTS$MOVE5`, and `EXE$WRITE` allocate a 32-bit length before reading a byte | Open |
 | S2-6 | Medium | The debugger allocates and loops by sizes and bounds from an image's debug symbol table | Open |
 | S2-7 | Medium | `ods2` sizes the storage bitmap and QUOTA.SYS's records from unchecked fields, and follows extension headers without a cycle check | Open |
@@ -1173,22 +1173,33 @@ A restore to the host still builds the file's bytes in memory, up to
 1 GiB, to convert its records; it needs host access, which the host
 lock (section 1.3) keeps from remote users.
 
-**S2-4. LINK's buffers (Medium, open).** LINK lays a cluster out from its
-PSECTs' lengths, 32-bit fields of the objects, and allocates each image
-section whole (`cluster.go`) before it checks that the cluster fits in
-P0 space. A PSECT of 4 GB, which `.BLKB` makes without forging anything,
-is a 4 GB allocation (C.2). Most of it is never touched, since only the
-pages stored to need data. In a traceback or `/DEBUG` link,
-`writeDST` (`pass2.go`) grows the debug symbol table to whatever offset
-the object's commands set, also up to 4 GB. A repeated store of a 32-bit
-count (`STO_RB`, `STO_RW`, `STO_RL`) runs billions of times before an
-error ends it (S2-8).
-*Recommendation:* check each cluster against P0 space as it is laid out,
-before allocating. Keep an image section's data by page, allocated when
-a page is first stored to. Bound the debug symbol table's offset by
-what an image can hold, its 32-bit block count's worth. Refuse a
-repeated store that runs past its section in one check, not one store
-at a time.
+**S2-4. LINK's buffers (Medium, fixed).** LINK lays a cluster out from
+its PSECTs' lengths, 32-bit fields of the objects, and allocated each
+image section whole (`cluster.go`) before it checked that the cluster
+fit in P0 space. A PSECT of 4 GB, which `.BLKB` makes without forging
+anything, was a 4 GB allocation (C.2), and lengths whose sum passed
+32 bits wrapped. In a traceback or `/DEBUG` link, `writeDST`
+(`pass2.go`) grew the debug symbol table to whatever offset the object's
+commands set, also up to 4 GB. A repeated store of a 32-bit count
+(`STO_RB`, `STO_RW`, `STO_RL`) ran billions of times, each looking for
+its section, before leaving its section ended it (S2-8).
+*Fixed:*
+- A cluster is laid out in 64-bit sums, and one past P0 space gets no
+  image sections: placing it is real LINK's `CONFMEM`, as before, with
+  nothing allocated for it. The free list's check is in 64 bits too.
+- An image section is held by page, a page made when a nonzero byte is
+  first stored in it. A writable section's empty pages, demand-zero in
+  the image, cost nothing; a read-only one's are written to the image
+  as zeros, as real LINK writes them, bounded by P0 space.
+- The debug symbol table may grow to 64 MB (`maxDST`), twice what the
+  header's word count of its blocks can say; past that is an error.
+- A repeated store is checked whole against its section (or `maxDST`)
+  before any of it is made, and made 64 KB at a time.
+
+`link`'s `sizes_test.go` links a 4 GB PSECT and two whose sum wraps
+(`CONFMEM`, under 64 MB allocated), a writable PSECT of almost 1 GB
+with a longword at each end (under 64 MB, an image of a few blocks),
+and an object whose repeated store's count is forged.
 
 **S2-5. 32-bit lengths from programs (Medium, open).** `OTS$MOVE3` and
 `OTS$MOVE5`, and their JSB forms, take 32-bit lengths. They allocate the
