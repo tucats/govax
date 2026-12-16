@@ -55,7 +55,7 @@ func (p Problem) String() string {
 	case ProblemHost:
 		return fmt.Sprintf("request refused to %s: unknown host %q", p.Address, p.Detail)
 	case ProblemOrigin:
-		return fmt.Sprintf("terminal refused to %s: origin %s", p.Address, p.Detail)
+		return fmt.Sprintf("terminal refused to %s: origin %q", p.Address, p.Detail)
 	case ProblemTLS:
 		return fmt.Sprintf("TLS handshake from %s failed: %s", p.Address, p.Detail)
 	case ProblemPending:

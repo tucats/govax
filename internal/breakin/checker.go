@@ -111,6 +111,8 @@ func New(cfg Config) (*Checker, error) {
 // counted against its source. A refusal waits Config.Delay before Check
 // returns false.
 func (c *Checker) Check(username, address, password string) bool {
+	username = SafeUsername(username)
+
 	if !c.db.refused(address, username) {
 		return c.authenticate(c.cfg.Authenticate, username, address, password)
 	}
@@ -183,6 +185,7 @@ func (c *Checker) authenticate(authenticate func(string, string) Result, usernam
 // try at a time, a failure counted against its source, and a refusal's
 // delay.
 func (c *Checker) CheckConsole(username, address, password string) bool {
+	username = SafeUsername(username)
 	exempt := c.cfg.ConsoleExempt != nil && c.cfg.ConsoleExempt(username)
 
 	if !exempt && c.db.refusedPair(address, username) {
@@ -211,6 +214,43 @@ func (c *Checker) Records() []Record { return c.db.records() }
 // there was one (DELETE/INTRUSION_RECORD).
 func (c *Checker) Delete(address, username string) bool {
 	return c.db.remove(source{address, username})
+}
+
+// MaxUsername is the longest username a try keeps, as the login
+// dialog keeps (internal/logindialog): a VMS username is at most 12
+// characters, so nothing longer names an account.
+const MaxUsername = 32
+
+// SafeUsername is username as the Checker keeps it, counts it, and
+// reports it, in its events, its alarms, and SHOW INTRUSION's records:
+// a username comes from the client before any login (an SSH client's
+// may hold any bytes at all), and a control character or an escape
+// sequence written to the operator's terminal, OPCOM, or a headless
+// system's log would forge lines there or command the terminal
+// (docs/SECURITY.md, audit 1, finding S1-6). Each byte that isn't a
+// printable ASCII character becomes "?", and a username longer than
+// MaxUsername is cut to it with "..." added. A VMS username has only
+// letters, digits, "_", and "$", so neither change can make a username
+// that names an account: the try fails as for any unknown username.
+func SafeUsername(username string) string {
+	b := []byte(username)
+	long := len(b) > MaxUsername
+
+	if long {
+		b = b[:MaxUsername]
+	}
+
+	for i, c := range b {
+		if c < ' ' || c > '~' {
+			b[i] = '?'
+		}
+	}
+
+	if long {
+		b = append(b, "..."...)
+	}
+
+	return string(b)
 }
 
 // event tells Config.Event of an event.
