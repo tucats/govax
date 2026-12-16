@@ -40,6 +40,10 @@ type Evaluator struct {
 	Mem *vm.Memory
 	CPU *registers.CPU
 
+	// NoStrings refuses a quoted string (CLI_POOLCLOSED): a multiuser
+	// system has closed the string pool (stringpool.go).
+	NoStrings bool
+
 	// Load reads the longword at an address for "." and "@" (the contents
 	// of a memory operand). The console sets it to read through kernel-mode
 	// translation, as EXAMINE does; nil leaves those operators without
@@ -961,6 +965,10 @@ func registerValue(e *Evaluator, name string) (uint32, bool) {
 // literal simply runs to the end of the input (or an embedded '\n'), same
 // as asm_expr3's own `!isend(*p)` loop guard.
 func (e *Evaluator) parseQuotedString(s string) (uint32, string, error) {
+	if e.NoStrings {
+		return 0, "", errPoolClosed()
+	}
+
 	if e.Mem == nil {
 		return 0, "", vmserrors.New(vmserrors.CLI_NOVAX)
 	}

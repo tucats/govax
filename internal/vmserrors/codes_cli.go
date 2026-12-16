@@ -285,6 +285,10 @@ const (
 
 	// docs/planning/PHASE-157 - normalized messages.md: DCL's own.
 	cliNulFil
+
+	// docs/SECURITY.md, finding S1-12: a multiuser system's closed string
+	// pool.
+	cliPoolClosed
 )
 
 // CLI facility status codes -- CLI_ prefix, matching real VMS's CLI$_
@@ -718,6 +722,11 @@ const (
 	// after it (DIRECTORY/OUTPUT=), as VMS 7.3's DCL showed it, with no
 	// segment and $STATUS CLI$_NULFIL, %X000380E0 (testdata/msg157's D03).
 	CLI_NULFIL = CLIFacility<<FacilityPosition | cliNulFil<<MessagePosition | StatusWarning
+
+	// CLI_POOLCLOSED refuses a quoted string in a console or debugger
+	// expression in a multiuser system, whose string pool, shared by
+	// every process, is closed (docs/SECURITY.md, finding S1-12).
+	CLI_POOLCLOSED = CLIFacility<<FacilityPosition | cliPoolClosed<<MessagePosition | StatusError
 )
 
 func init() {
@@ -906,5 +915,6 @@ func init() {
 	DefineMessage(CLI_PLIKEYWORD, CLIFacility, "PLIKEYWORD", "!S")
 	DefineMessage(CLI_PLINOSOURCE, CLIFacility, "PLINOSOURCE", "PLI: no source file to compile with library !S")
 	DefineMessage(CLI_CMDNOTFND, CLIFacility, "CMDNOTFND", "command not found - use RECALL/ALL to display saved commands")
+	DefineMessage(CLI_POOLCLOSED, CLIFacility, "POOLCLOSED", "a multiuser system has no string pool - give the string's address, not a quoted string")
 	DefineMessage(CLI_BADLIMIT, CLIFacility, "BADLIMIT", "invalid /LIMIT value !D - give 1 or more (DELETE NAME;* deletes every version)")
 }

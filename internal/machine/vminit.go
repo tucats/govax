@@ -425,6 +425,13 @@ func (m *Machine) VMInitPaging(paging bool, p0Pages, p1Pages, s0Pages, kspPages,
 	m.VMInitValid = true
 	m.Mem.SetVMValid(true) // let Translate demand-page invalid P0/P1 PTEs from here on
 
+	// A pool a multiuser system closed stays closed (stringpool.go).
+	if m.stringPoolClosed {
+		if err := m.CloseStringPool(); err != nil {
+			return err
+		}
+	}
+
 	// With paging on, the pages of process 1's table area that hold no
 	// entry of a page that exists give their frames back, to be backed
 	// again as its regions grow (corevms's tablearea.go).

@@ -47,6 +47,12 @@ func (c *Console) BecomeJobController() error {
 	// configuration itself is left as it is.
 	c.RTL.System.HostRequiresSYSPRV = true
 
+	// The console's string pool, shared by every process, is closed
+	// (internal/machine's stringpool.go; docs/SECURITY.md, finding S1-12).
+	if err := c.CloseStringPool(); err != nil {
+		return fmt.Errorf("the string pool can't be closed: %w", err)
+	}
+
 	c.CPU.SetDebugWriter(c.RTL.System.ConsoleMessages(c.CPU.DebugWriter()))
 
 	return nil

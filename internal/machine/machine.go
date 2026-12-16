@@ -121,6 +121,10 @@ type Machine struct {
 	// sets from its language.
 	FieldDots bool
 
+	// stringPoolClosed is true once a multiuser system has closed the
+	// console's string pool (stringpool.go).
+	stringPoolClosed bool
+
 	Verbose bool
 
 	VMInitValid bool // set by VMINIT (vminit.go); cleared by INIT/ZERO
@@ -727,6 +731,7 @@ func (m *Machine) Evaluator() *Evaluator {
 	return &Evaluator{
 		Symbols: m.Symbols, Radix: m.Radix, Here: m.DepositAddr, Mem: m.Mem, CPU: m.CPU,
 		FieldDots: m.FieldDots,
+		NoStrings: m.stringPoolClosed,
 		Names:     hooks.Names,
 		Hidden:    m.HiddenFromDebugger,
 		Debug:     imageNames{m: m},

@@ -1487,7 +1487,7 @@ result, from STARTUP.COM's sizes:
 | `80026000`–`800261FF` | 1 | URKW | `CONSOLE$SCRATCH`, where RUN builds the procedure that starts an image (section 11) |
 | `80026200`–`800263FF` | 1 | URKW | the first page of shim stubs (section 10) |
 | `80026400`–`800265FF` | 1 | URKW | the system control block: SCBB `00026400` |
-| `80026600`–`800275FF` | 8 | UW | the string pool: string literals the console and debugger turn into descriptors |
+| `80026600`–`800275FF` | 8 | UW | the string pool: string literals the console and debugger turn into descriptors (KW, cleared and unused, in a multiuser system) |
 | `80027600`–`800289FF` | 10 | URKW | the microkernel, which STARTUP.COM's ASM puts here |
 | `80028A00`–`803FFFFF` | 7867 | URKW | the S0 pool |
 
@@ -1530,7 +1530,16 @@ that is also a console:
   the user stack; section 11.10.)
 - There's no guard page below the kernel and interrupt stacks.
 - S0 holds console structures VMS doesn't have: the scratch page, the
-  shim pages, the string pool.
+  shim pages, the string pool. A multiuser system closes the string
+  pool once process 1 is the job controller (`machine/stringpool.go`):
+  every process would share it, so its pages are cleared and made
+  kernel-only, and a quoted string in an expression is refused
+  (`CLI_POOLCLOSED`).
+- Most of S0 is readable from user mode, where VMS keeps much of it
+  kernel-only: user-mode code runs the system service vectors, the shim
+  and CLI stubs there, and a VAX's instruction fetch is a read. What
+  holds one process's own state is kernel-only: its hardware PCB, its
+  privileged stacks.
 
 ### 5.6 Process space: P0 and P1
 
@@ -5180,7 +5189,9 @@ job controller, with every privilege. There the machine is a
 job controller: `XFC$CONSOLE_CMD` is the privileged-instruction fault in
 every mode, and the other three, with the two halts, are that fault in
 every mode but kernel, as HALT is (`Engine.consoleRefusal` in
-`cpu/xfc.go`). A process sees `SS$_OPCDEC`.
+`cpu/xfc.go`), and so are `XFC$VMR` and `XFC$VMW`, which would tell a
+program where system space lies in physical memory. A process sees
+`SS$_OPCDEC`.
 The microkernel's console output, `exe$put_one` in `kernel.asm`, is one
 `XFC$CONSOLE_PUT` per string.
 
@@ -6500,7 +6511,7 @@ selector says:
 | `7A` | `XFC$P1VECTOR` | a system service (10.2) |
 | `7B`, `7C` | `XFC$HALT_SILENT`, `XFC$HALT` | halt the CPU, quietly or with a message (kernel mode only in a multiuser system, section 8.6) |
 | `7D` | `XFC$SHIM` | a run-time library routine reached by CALLS or CALLG, from the console's stubs (10.5) |
-| `7E`, `7F` | `XFC$VMW`, `XFC$VMR` | translate the address in R0 for writing or reading, into R0, PSL<V> set if it can't be |
+| `7E`, `7F` | `XFC$VMW`, `XFC$VMR` | translate the address in R0 for writing or reading, into R0, PSL<V> set if it can't be (kernel mode only in a multiuser system) |
 
 Any other selector is the customer-reserved fault, as the architecture
 suggests for "an unrecognized second byte of the instruction"; the

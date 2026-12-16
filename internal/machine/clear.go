@@ -65,6 +65,10 @@ func (m *Machine) ClearString() error {
 		return err
 	}
 
+	if m.stringPoolClosed {
+		return errPoolClosed()
+	}
+
 	base, ok := m.Symbols.Get("CONSOLE$STRINGPOOL_BASE")
 	if !ok {
 		return vmserrors.New(vmserrors.CLI_NOSTRINGPOOL)

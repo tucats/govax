@@ -183,11 +183,12 @@ MACRO-32 included. They can:
 - **Read what the configuration says.** `F$CONFIG` shows every
   configuration key, host paths included, to a user with `SYSPRV`, or
   to every user if the operator sets `vax.sysprv.fconfig` false (S1-10).
-- **Read system space.** As on many VMS systems, most of system space
-  is readable from user mode. In govax it holds nothing of other users'
-  data except the console's string pool. That pool is 4 KB, readable
-  and writable by every mode and every process, and it held the
-  operator's console expressions (S1-12).
+- **Read system space.** Most of system space is readable from user
+  mode: user-mode code runs the system service vectors and the run-time
+  library's stubs there. It holds nothing of other users' data. Each
+  process's saved registers (its hardware PCB) and privileged stacks are
+  kernel-only, and the console's string pool, which every process
+  shared, is closed in a multiuser system (S1-12).
 
 govax can't be used to attack other machines. A user can't open a
 network connection: the C library's socket routines aren't implemented,
@@ -512,8 +513,9 @@ internet. Each is an open finding in Appendix B with a recommendation.
 - **Many addresses evade break-in detection.** Use strong passwords, a
   firewall, and log-driven blocking; consider
   `vax.multiuser.account.failures` (S1-9).
-- **System space is readable**, and the console's string pool is shared
-  by every process (S1-12).
+- **System space is readable from user mode**, as it must be for
+  user-mode code to run the system service vectors there. It shows
+  where things are, not other users' data (S1-12).
 - **Nothing is encrypted at rest** (section 5).
 - **Kernel mode can still stop the system.** Anyone you give `CMKRNL`
   can halt govax. That is the trust `CMKRNL` means on VMS too.
@@ -526,7 +528,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 
 | Survey | Date | Scope | Findings | Fixed |
 | --- | --- | --- | --- | --- |
-| [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 10, and 2 mitigated |
+| [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 11, and 2 mitigated |
 
 ### A.2 How a survey is done
 
@@ -630,7 +632,7 @@ detects and repairs bad permissions on its own files.
 | S1-9 | Medium | Break-in evasion counts each address alone: many addresses evade it | Mitigated |
 | S1-10 | Low | Defaults favor a single user: `F$CONFIG` open, no idle limit, no `/MAXJOBS`, short passwords | Fixed |
 | S1-11 | Medium | Containers are 0644 and their directories 0755; an existing root isn't tightened; govax checks no file's mode but its two keys | Fixed |
-| S1-12 | Low | System space is readable from user mode; the console's string pool is writable by every mode and shared by every process | Open |
+| S1-12 | Low | System space is readable from user mode; the console's string pool is writable by every mode and shared by every process | Fixed |
 | S1-13 | Low | govax runs as root without a word | Fixed |
 | S1-14 | Info | Nothing is encrypted at rest | Accepted |
 | S1-15 | Info | Kernel mode (`CMKRNL`) can still halt or end govax and write to the console | Accepted |
@@ -807,7 +809,7 @@ with `--repair-permissions`. Section 4.3 has the detail. `ods2`'s own
 `diskimage.Create` still uses 0644, for its own command line; govax no
 longer depends on it.
 
-**S1-12. System space is visible, and the string pool shared (Low, open).**
+**S1-12. System space is visible, and the string pool shared (Low, fixed).**
 System space is mapped readable from user mode (URKW): the microkernel's
 code and data, the system page table, the SCB. That isn't secret in
 VMS either, but it tells an attacker where everything is.
@@ -820,6 +822,19 @@ the pool predates DCL and users, and may serve no purpose now.
 *Recommendation:* remove the string pool, or map it kernel-write only.
 Review whether system space needs to be readable from user mode in a
 multiuser system, and make `XFC$VMR` and `XFC$VMW` kernel-only there.
+
+*Fixed:* a multiuser system closes the string pool when process 1
+becomes the job controller (`Machine.CloseStringPool`): its pages are
+cleared and made kernel-only (KW), and a quoted string in a console or
+debugger expression, SHOW STRING_POOL, and CANCEL STRINGS are refused
+with `%CLI-E-POOLCLOSED`. A later VMINIT closes it again. `XFC$VMR` and
+`XFC$VMW` are kernel-only there, as the console selectors are. The
+review of system space: it stays readable from user mode, since
+user-mode code runs the system service vectors, shims, and CLI stubs
+there, and a VAX's instruction fetch is a read. What would leak another
+process's state is already kernel-only: each hardware PCB (its saved
+registers) and the privileged stacks. The process page tables remain
+readable; they show a process's layout, not its data.
 
 **S1-13. govax ran as root without a word (Low, fixed).** Nothing stops
 or warns an operator who starts a multiuser system as root or as the
@@ -940,6 +955,7 @@ probes became regression tests, and each fails without its fix.
 | S1-11 | A new container is made 0600 and a default volume's directory 0700 (`rms/initialize.go`, `dclcmd/defvolume.go`). A multiuser system's start checks the modes of `~/.govax`, the root, the authorization and queue files, and the mounted containers (`rms.MountTable.ContainerPaths`), repairs govax's own, and reports the rest, which `--repair-permissions` repairs (`cmd/govax/hostmodes.go`). | rms's `TestInitializeContainerMode`, `TestContainerPaths`; cmd/govax's `TestCheckHostModes`, `TestWithin` |
 | S1-8 | `breakin.SourceAddress`: an IPv6 address counted as its /64 network by both listeners' pending limits (`sshline`'s and `webline`'s `admit`). The limits are `vax.multiuser.pending`, `.pending.address`, and `vax.multiuser.grace` (`cmd/govax/loginlimits.go`). | breakin's `TestSourceAddress`; sshline's and webline's `TestPendingIPv6Network`; cmd/govax's `TestLoginLimits` |
 | S1-9 | The break-in database counts IPv6 by /64 (`Checker.Check`), and with `vax.multiuser.account.failures` an account from every address (`breakin.Rules.AccountLimit`, SHOW INTRUSION's USERNAME class). SET PASSWORD and the forced change refuse `PWDWEAK` and `PWDINDIC` passwords, last, unless `DISPWDDIC` (`uaf/dictionary.go`). | breakin's `TestIPv6Network`, `TestAccountLimit`, `TestAccountLimitEvents`; uaf's `TestInDictionary`, `TestTooEasy`, `TestCheckPasswordDictionary`; multitest's `TestSecurity1PasswordDictionary` and `TestIntrusionCommands` |
+| S1-12 | `Machine.CloseStringPool`, called by `console.BecomeJobController` (and again after a VMINIT): the pool's pages cleared and made KW, the evaluator's `NoStrings`, SHOW STRING_POOL and CANCEL STRINGS refused (`CLI_POOLCLOSED`). `XFC$VMR` and `XFC$VMW` join the selectors kernel-only in such a system (`cpu/xfc.go`). | multitest's `TestSecurity1StringPool` |
 
 Found while testing the fixes, and fixed: multitest's
 `TestBrowserScriptCorpus` (its `typefile` case, and so `TestSystemMode`)

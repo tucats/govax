@@ -11489,7 +11489,7 @@ The machine commands are:
 | `SHOW EXCEPTIONS` | Display recent machine faults and exceptions. |
 | `SET BREAK/FAULT=code` | Stop when a machine fault is about to be delivered. |
 | `SHOW SHIM` | Display the stubs that represent run-time library routines. |
-| `SHOW STRING_POOL`, `CANCEL STRINGS` | Display the console's string pool, where the interactive assembler stores its string constants, and empty it. |
+| `SHOW STRING_POOL`, `CANCEL STRINGS` | Display the console's string pool, where the interactive assembler stores its string constants, and empty it. A multiuser system has no string pool: every process would share it, so it is closed at the start, and a quoted string in an expression is refused (`%CLI-E-POOLCLOSED`). |
 | `SHOW PROCESS`, `SET PROCESS pid` | List the processes, and examine the registers and memory of another process. |
 | `SHOW KSP`, `ESP`, `SSP`, `USP`, `ISP` | Dump the stack of an access mode. |
 | `SET MODE KERNEL` (or `EXECUTIVE`, `SUPERVISOR`, `USER`) | Switch the access mode of the CPU. |

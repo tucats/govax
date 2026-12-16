@@ -148,6 +148,10 @@ func emulXfc(e *Engine, d *Decoded) error {
 //     mode only. From any other mode one would write to the operator's
 //     terminal (or forge lines in the headless log) or halt every
 //     user's system.
+//   - XFC$VMR and XFC$VMW, which translate any virtual address to its
+//     physical one, are kernel mode only too (finding S1-12): no VAX
+//     code uses them, and from user mode they tell where every page of
+//     system space lies in memory.
 //
 // Either refusal is the privileged-instruction fault, which a process
 // sees as SS$_OPCDEC, as for HALT. A single-user console (no
@@ -161,7 +165,7 @@ type ConsoleGuard interface {
 // current mode, by ConsoleGuard's rules, or nil when it may run.
 func (e *Engine) consoleRefusal(code uint32) *Fault {
 	switch code {
-	case xfcConsoleWrite, xfcConsoleRead, xfcConsoleCmd, xfcConsolePut, xfcHalt, xfcHaltSilent:
+	case xfcConsoleWrite, xfcConsoleRead, xfcConsoleCmd, xfcConsolePut, xfcHalt, xfcHaltSilent, xfcVMR, xfcVMW:
 	default:
 		return nil
 	}

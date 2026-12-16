@@ -49,5 +49,5 @@
    instruction fault (SS$_OPCDEC) in every access mode, and
    XFC$CONSOLE_WRITE, XFC$CONSOLE_READ, XFC$CONSOLE_PUT, XFC$HALT, and
    XFC$HALT_SILENT cause one in every mode but kernel mode, as HALT
-   does.  A CHMK or CHME instruction returns SS$_ILLSER in R0, as VMS
+   does, and so do XFC$VMR and XFC$VMW.  A CHMK or CHME instruction returns SS$_ILLSER in R0, as VMS
    does for a change mode code with no service behind it.
