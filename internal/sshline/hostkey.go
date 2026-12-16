@@ -126,7 +126,9 @@ func checkKeyMode(path string) error {
 
 // makeHostKey makes a new Ed25519 key, writes it to path (mode 0600, its
 // directory made with mode 0700 if it is missing) and its public key to
-// path + ".pub" (mode 0644), and returns the private key's file contents.
+// path + ".pub" (mode 0600, as everything in govax's root is: a multiuser
+// system's start makes the root's files owner-only, docs/SECURITY.md,
+// finding S1-11), and returns the private key's file contents.
 // A file that appears at path meanwhile is not overwritten.
 func makeHostKey(path string) ([]byte, error) {
 	_, key, err := ed25519.GenerateKey(rand.Reader)
@@ -168,7 +170,7 @@ func makeHostKey(path string) ([]byte, error) {
 	public := ssh.MarshalAuthorizedKey(signer.PublicKey())
 	public = append(public[:len(public)-1], []byte(" "+hostKeyComment+"\n")...)
 
-	if err := os.WriteFile(path+".pub", public, 0o644); err != nil { //nolint:gosec // a public key is for anyone to read
+	if err := os.WriteFile(path+".pub", public, 0o600); err != nil {
 		return nil, fmt.Errorf("the public key file %s.pub: %w", path, err)
 	}
 

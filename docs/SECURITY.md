@@ -282,18 +282,18 @@ The other two follow VMS, and are the site's to set for each account
 Each configuration profile has a **root** directory, by default
 `~/.govax/PROFILE_root` (`vax.root` names another). govax makes it mode
 0700, readable by its owner alone. The profiles themselves are files in
-`~/.govax`, written owner-only; the directory is made 0700, but only
-when it is made: an older `~/.govax` can be 0755 (the author's was, when
-Survey 1 looked), which lets other accounts list the profiles and roots,
-though not enter a root.
+`~/.govax`, written owner-only; the directory is made 0700. An older
+`~/.govax` can be 0755 (the author's was, when Survey 1 looked), which
+lets other accounts list the profiles and roots, though not enter a
+root; a multiuser system tightens it at its start (section 4.3).
 
 | File | Where | Mode when govax makes it | Holds |
 | --- | --- | --- | --- |
 | Configuration profile | `~/.govax/govax.json` | 0700, in `~/.govax` (0700 when made) | Every profile's keys: host paths and commands. |
 | Authorization file (`sysuaf.json`) | the root, or `vax.authorization.file` | 0600; every save written to a temporary file and renamed | Accounts, privileges, Argon2id password hashes. |
 | Queue file (`qman.json`) | the root, or `vax.queue.file` | 0600, saved the same way | Queues, jobs, their files' names. |
-| System volume | `govax-system.dsk` in the root | **0644** | Every file on the system disk: users' home directories, logs, mail. |
-| Other containers | where you name them | **0644**, their directory **0755** | The files on that volume. |
+| System volume | `govax-system.dsk` in the root | 0600 (before Survey 1, 0644) | Every file on the system disk: users' home directories, logs, mail. |
+| Other containers | where you name them | 0600, a default volume's directory 0700 (before Survey 1, 0644 and 0755) | The files on that volume. |
 | Page file | the root | 0600 | Pages of processes' memory. |
 | SSH host key | the root, or `vax.multiuser.hostkey` | 0600, refused at start if group or others may use it | The server's identity. |
 | Web certificate key | the root, or `vax.web.key` | 0600, refused at start if group or others may read it | The web server's identity. |
@@ -307,29 +307,53 @@ though not enter a root.
   file with AUTHORIZE, and `OPER` lets them change the queues, as on
   VMS. Give those privileges accordingly.
 - **Other host accounts** are kept out by the root's mode 0700, as long
-  as the root is govax's own directory. Two cases are weaker (finding
-  S1-11):
+  as the root is govax's own directory, and by each file's own mode.
+  Two cases needed care (finding S1-11), and a multiuser system now
+  checks both at its start (section 4.3):
   - A **container outside the root** (a default volume such as
-    `~/vax/work.dsk`, or one you mount by name) is made 0644, so any
-    account that can reach its directory can read every file on it.
+    `~/vax/work.dsk`, or one you mount by name) was made 0644 before
+    Survey 1, so any account that can reach its directory could read
+    every file on it. govax now makes a new container 0600.
   - A **root that already existed** when govax first used it (one you
-    made for `vax.root`) keeps the mode it had. govax tightens nothing
-    that it didn't make.
+    made for `vax.root`) keeps the mode it had until a multiuser system
+    starts.
 - **A damaged authorization or queue file** stops govax at start rather
   than being guessed at. Keep a backup of the root.
 
 ### 4.3 Does govax check the permissions?
 
-Only partly. govax refuses to start with an SSH host key or a web key
-that others may read, and tells you the `chmod` to fix it. It doesn't
-check the root directory, the profile directory, the authorization file,
-the queue file, or the containers, and it repairs nothing (finding
-S1-11). Survey 1 recommends a check at each start of a multiuser
-system. It would warn about anything that group or others may use (the
-root, `~/.govax`, the authorization and queue files, the page file, the
-system volume, and the mounted containers) and offer to repair it.
+Yes, at each start of a multiuser system, before anyone can log in
+(finding S1-11). govax looks at:
 
-Until then, check them yourself (section 6, step 2).
+- the profile directory, `~/.govax`, and the files and directories
+  directly in it;
+- the profile's root, and everything in it, at any depth;
+- the authorization file, the queue file, and every container mounted
+  at the start, the system volume's among them, wherever they are.
+
+What govax keeps, `~/.govax` and the root and what is in them, it
+repairs without asking: a directory that the host's group or others may
+use is made 0700, and a file 0600 (its owner's execute bit kept). Each
+repair is told on standard output:
+
+```text
+%GOVAX-I-MODEFIXED, /home/vax/.govax/default_root/history.txt was 0644, and is now 0600
+```
+
+A file outside them, which the configuration names, may be shared on
+purpose, so govax only reports it:
+
+```text
+%GOVAX-W-HOSTMODE, /data/work.dsk is 0644: other host accounts may use it; make it 0600, or give --repair-permissions
+```
+
+Start govax with `--repair-permissions` to have those repaired too.
+Links are left alone, and a file that govax can't change (another
+account's) is reported. govax also refuses to start with an SSH host key
+or a web key that others may read, and tells you the `chmod` to fix it.
+
+Single-user govax checks nothing at its start: its only user is the host
+account.
 
 ---
 
@@ -388,8 +412,9 @@ find ~/.govax -perm +044 -print              # lists anything others may still r
 (On Linux, `find`'s test is `-perm /044`.)
 
 If you keep containers elsewhere, put them in a directory of mode 0700
-and make each 0600. If you set `vax.root`, make that directory 0700
-yourself.
+and make each 0600. A multiuser system does the same for `~/.govax`
+and the root at each start, and reports what else is open (section
+4.3); `--repair-permissions` repairs that too.
 
 **3. Set the configuration.** At least:
 
@@ -478,8 +503,6 @@ internet. Each is an open finding in Appendix B with a recommendation.
   logging in (S1-8). A firewall's rate limits are the remedy.
 - **Many addresses evade break-in detection.** Use strong passwords, a
   firewall, and log-driven blocking (S1-9).
-- **Files outside the root aren't owner-only** (S1-11). Section 6
-  covers them by hand.
 - **System space is readable**, and the console's string pool is shared
   by every process (S1-12).
 - **Nothing is encrypted at rest** (section 5).
@@ -494,7 +517,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 
 | Survey | Date | Scope | Findings | Fixed |
 | --- | --- | --- | --- | --- |
-| [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 9 |
+| [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 10 |
 
 ### A.2 How a survey is done
 
@@ -597,7 +620,7 @@ detects and repairs bad permissions on its own files.
 | S1-8 | Medium | Four addresses can hold every login slot | Open |
 | S1-9 | Medium | Break-in evasion counts each address alone: many addresses evade it | Open |
 | S1-10 | Low | Defaults favor a single user: `F$CONFIG` open, no idle limit, no `/MAXJOBS`, short passwords | Fixed |
-| S1-11 | Medium | Containers are 0644 and their directories 0755; an existing root isn't tightened; govax checks no file's mode but its two keys | Open |
+| S1-11 | Medium | Containers are 0644 and their directories 0755; an existing root isn't tightened; govax checks no file's mode but its two keys | Fixed |
 | S1-12 | Low | System space is readable from user mode; the console's string pool is writable by every mode and shared by every process | Open |
 | S1-13 | Low | govax runs as root without a word | Fixed |
 | S1-14 | Info | Nothing is encrypted at rest | Accepted |
@@ -725,7 +748,7 @@ tells the operator at its start of `vax.multiuser.idle` 0
 `/MAXJOBS` and `/PWDMINIMUM` stay VMS's defaults, set for each account
 by the site (section 6); S1-9 adds the password checks.
 
-**S1-11. Host files' modes (Medium, open).** The sibling module `ods2`
+**S1-11. Host files' modes (Medium, fixed).** The sibling module `ods2`
 creates containers 0644 (`diskimage/container.go`), and govax makes a
 default volume's directory 0755 (`dclcmd/defvolume.go`). In the root
 (0700) that does no harm, but a container elsewhere is readable by any
@@ -742,6 +765,16 @@ the root, the authorization and queue files, the page file, the system
 volume, and every container mounted at start. Report anything that
 group or others may use, and repair it: by default when govax made the
 file, and with a prompt or a `--repair-permissions` option otherwise.
+
+*Fixed:* govax makes a new container 0600 (`rms.InitializeContainer`
+makes the file before `ods2` does, so the umask doesn't decide) and a
+default volume's directory 0700. A multiuser system checks the places
+above at its start (`cmd/govax/hostmodes.go`): `~/.govax` and the root,
+govax's own, are repaired and each repair told; the authorization and
+queue files and mounted containers elsewhere are reported, and repaired
+with `--repair-permissions`. Section 4.3 has the detail. `ods2`'s own
+`diskimage.Create` still uses 0644, for its own command line; govax no
+longer depends on it.
 
 **S1-12. System space is visible, and the string pool shared (Low, open).**
 System space is mapped readable from user mode (URKW): the microkernel's
@@ -873,6 +906,7 @@ probes became regression tests, and each fails without its fix.
 | S1-16 | `go.mod`'s `toolchain go1.26.12`: govax is built with the Go release that fixes every vulnerability govulncheck found. | `go test ./...` under go1.26.12; `govulncheck ./...` clean |
 | S1-13 | `--allow-root` (`cmd/govax/asroot.go`): a multiuser system, by `--multiuser`, `--webserver`, or a profile's keys, refuses to start with an effective user id of 0 without it. The option has no configuration key, so it is never left on by accident. | cmd/govax's `TestCheckRunAsRoot` |
 | S1-10 | A multiuser system makes F$CONFIG need `SYSPRV` when `vax.sysprv.fconfig` isn't given (`corevms`'s `FConfigKeySet` and `FConfigRequired`, set by the machine), and one that listens warns at its start of no idle limit and of an open host (`cmd/govax/warnings.go`). | multitest's `TestSecurity1FConfig`; cmd/govax's `TestStartWarnings` |
+| S1-11 | A new container is made 0600 and a default volume's directory 0700 (`rms/initialize.go`, `dclcmd/defvolume.go`). A multiuser system's start checks the modes of `~/.govax`, the root, the authorization and queue files, and the mounted containers (`rms.MountTable.ContainerPaths`), repairs govax's own, and reports the rest, which `--repair-permissions` repairs (`cmd/govax/hostmodes.go`). | rms's `TestInitializeContainerMode`, `TestContainerPaths`; cmd/govax's `TestCheckHostModes`, `TestWithin` |
 
 Found while testing the fixes, and fixed: multitest's
 `TestBrowserScriptCorpus` (its `typefile` case, and so `TestSystemMode`)

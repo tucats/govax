@@ -76,7 +76,11 @@
    logins.
 
    A multiuser system won't start as the host's root account: run it
-   as a host account of its own.  --allow-root insists.
+   as a host account of its own.  --allow-root insists.  At its start,
+   it makes ~/.govax, the profile's root, and what they hold owner-only,
+   and reports any other host file it uses (the authorization and queue
+   files, the containers mounted) that other host accounts may use;
+   --repair-permissions makes those owner-only too.
 
    For step-by-step instructions on setting up a system for other users
    (the SYSTEM password, the listener, accounts, startup and shutdown,

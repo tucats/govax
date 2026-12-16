@@ -293,6 +293,7 @@ var grammar = []cli.Option{
 	headlessOption,
 	verboseOption,
 	allowRootOption,
+	repairPermissionsOption,
 	scriptOption,
 	scriptOutputOption,
 	scriptCaseOption,

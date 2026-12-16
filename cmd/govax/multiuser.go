@@ -496,6 +496,9 @@ func runMultiuser(c *console.Console, plan consolePlan, systemHome string) error
 	// operator (warnings.go).
 	writeStartWarnings(os.Stdout)
 
+	// The host files' modes, before anyone can log in (hostmodes.go).
+	checkHostModes(os.Stdout, hostModePlaces(profileDirectoryOrNone(), hostRoot, multiuserHostFiles(c)), repairPermissions)
+
 	if multiuser.headless {
 		return runHeadless(c)
 	}

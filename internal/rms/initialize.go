@@ -1,7 +1,10 @@
 package rms
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 	"strings"
 
 	"github.com/tucats/govax/internal/io"
@@ -109,6 +112,15 @@ func InitializeContainerWith(path string, blocks uint32, label string, clusterSi
 		}
 	}
 
+	// A new container is the owner's alone, as govax's other host files
+	// are: it holds every file on the volume (docs/SECURITY.md, finding
+	// S1-11). diskimage.Create would make it with the umask's mode, so it
+	// is made first, empty, with 0600, which Create's truncation keeps;
+	// one that exists keeps the mode it has.
+	if err := createOwnerOnly(path); err != nil {
+		return &ContainerCreateError{Path: path, Err: err}
+	}
+
 	c, err := diskimage.Create(path, blocks)
 	if err != nil {
 		return &ContainerCreateError{Path: path, Err: err}
@@ -149,3 +161,21 @@ func (e *ContainerCreateError) Error() string {
 }
 
 func (e *ContainerCreateError) Unwrap() error { return e.Err }
+
+// containerMode is a new container's mode: its owner's alone.
+const containerMode = 0o600
+
+// createOwnerOnly makes path, an empty file with containerMode, if it
+// doesn't exist; an existing one is left as it is.
+func createOwnerOnly(path string) error {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, containerMode)
+
+	switch {
+	case errors.Is(err, fs.ErrExist):
+		return nil
+	case err != nil:
+		return err
+	}
+
+	return f.Close()
+}

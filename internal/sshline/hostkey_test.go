@@ -30,7 +30,7 @@ func TestHostKeyMadeThenKept(t *testing.T) {
 
 	if runtime.GOOS != "windows" {
 		for file, want := range map[string]os.FileMode{
-			path: 0o600, path + ".pub": 0o644, filepath.Dir(path): 0o700,
+			path: 0o600, path + ".pub": 0o600, filepath.Dir(path): 0o700,
 		} {
 			info, err := os.Stat(file)
 			if err != nil {

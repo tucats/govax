@@ -121,7 +121,9 @@ func (c *Context) MountDefaultVolume(v DefaultVolume) {
 	created := false
 
 	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		// Its directory is the owner's alone, as the container is
+		// (docs/SECURITY.md, finding S1-11).
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 			c.warnDefaultVolume(path, err)
 
 			return

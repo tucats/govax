@@ -391,6 +391,28 @@ func (t *MountTable) ContainerPath(device string) (string, bool) {
 	return entry.path, true
 }
 
+// ContainerPaths returns the host paths of every container file mounted,
+// as Mount was given them, in device order: no RAM disk's. A multiuser
+// system's start checks their modes (docs/SECURITY.md, finding S1-11).
+func (t *MountTable) ContainerPaths() []string {
+	devices := make([]string, 0, len(t.mounts))
+
+	for key, entry := range t.mounts {
+		if entry.path != "" {
+			devices = append(devices, key)
+		}
+	}
+
+	sort.Strings(devices)
+
+	paths := make([]string, len(devices))
+	for i, device := range devices {
+		paths[i] = t.mounts[device].path
+	}
+
+	return paths
+}
+
 // SameContainer reports whether path names the container file mounted on
 // device: the same file once both are made absolute and clean. A second
 // MOUNT/SHARE may name the volume by its container (Decision 3).
