@@ -435,9 +435,12 @@ match its lines `authentication failed for USER from ADDRESS` and
 firewall, which also stops attackers with many addresses (section 2.1).
 At the console, SHOW INTRUSION lists the sources in evasion.
 
-**8. Keep govax current, and back it up.** Rebuild govax when its
-dependencies have security releases (`go list -m -u all`, and
-`govulncheck ./...` from `golang.org/x/vuln`). Back up the root while
+**8. Keep govax current, and back it up.** Build govax with the
+latest patch release of its Go version, and rebuild it when Go or
+govax's modules have security releases (`go list -m -u all`, and
+`govulncheck ./...` from `golang.org/x/vuln`). Most of the
+vulnerabilities that reach govax are in Go's own HTTP and TLS server,
+which only a new Go fixes (finding S1-16). Back up the root while
 govax is stopped, and encrypt the backup.
 
 **A short checklist**, for each start of a public system:
@@ -452,6 +455,7 @@ govax is stopped, and encrypt the backup.
 - [ ] The listeners are at the loopback behind a proxy or VPN, or at one address behind a firewall with rate limits.
 - [ ] Browsers see a trusted certificate, or users check the fingerprint.
 - [ ] The log is collected and watched.
+- [ ] govax was built with the latest Go patch release, and `govulncheck ./...` finds nothing it calls.
 
 ---
 
@@ -488,7 +492,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 
 | Survey | Date | Scope | Findings | Fixed |
 | --- | --- | --- | --- | --- |
-| [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 15 | 6 |
+| [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 6 |
 
 ### A.2 How a survey is done
 
@@ -596,6 +600,7 @@ detects and repairs bad permissions on its own files.
 | S1-13 | Low | govax runs as root without a word | Open |
 | S1-14 | Info | Nothing is encrypted at rest | Accepted |
 | S1-15 | Info | Kernel mode (`CMKRNL`) can still halt or end govax and write to the console | Accepted |
+| S1-16 | High | Built with go1.26.0, govax calls 32 known vulnerabilities in Go's standard library, several of them crashes or exhaustion of its HTTPS server from the network | Open |
 
 **S1-1. The console's command line, open to every program (Critical, fixed).**
 `XFC #3`, `XFC$CONSOLE_CMD`, takes a counted string and runs it as a
@@ -760,6 +765,50 @@ govax or write to the operator's console. That is the trust `CMKRNL`
 carries on VMS. The host lock holds in kernel mode, and the console's
 command line is refused there too.
 
+**S1-16. The Go toolchain is behind its security releases (High,
+open).** `govulncheck ./...` (golang.org/x/vuln, run 2026-12-15 after
+the survey's other work) finds 32 vulnerabilities that govax's code
+calls. All are in Go's standard library as of go1.26.0, the toolchain
+govax was built with (`go.mod` says `go 1.26.0` and names no
+`toolchain`). The ones that matter most are reachable from the network
+before login, through the web listener's `net/http` and `crypto/tls`
+server:
+
+- HTTP/2 and HTTP/1 server crashes (GO-2026-6617, an HPACK encoder race;
+  GO-2026-6859, a `MaxBytesReader` header race). A crash ends every
+  session, like S1-7.
+- Memory and CPU exhaustion in the HTTP/2 server (GO-2026-6603, Trailer
+  headers; GO-2026-6611, repeated window changes; GO-2026-6612, flow
+  control), in MIME header parsing (GO-2026-6608), and in Range headers
+  (GO-2026-6609).
+- `ReadHeaderTimeout` not applied to the unencrypted HTTP/2 check
+  (GO-2026-6089), which weakens the pending-connection limit's
+  60-second grace.
+- TLS: an unauthenticated KeyUpdate record that stalls a connection
+  (GO-2026-4870), too many post-handshake messages (GO-2026-6090), and
+  Encrypted Client Hello faults (GO-2026-5856, GO-2026-6607).
+- Certificate verification (`crypto/x509`: GO-2026-4599, -4600, -4866,
+  -4946, -4947, -5037, -6809). The web listener verifies no client
+  certificates, so these reach only the check of its own certificate's
+  chain when it is loaded. The SSH listener reaches `encoding/asn1`'s
+  missing recursion limit (GO-2026-5972) through `x/crypto/ssh`'s key
+  parsing.
+
+The rest are in packages only the test harness reaches (`browsertest`'s
+HTTP client) or are for Windows. A further 21 are in standard packages
+govax imports, or that its modules contain, but its code doesn't call
+(`html/template`, `net/mail`, `archive/tar`, `os.Root`, ...). None is in
+the `golang.org/x` modules: `x/crypto` v0.59.0, `x/sys` v0.50.0,
+`x/term` v0.48.0, and `x/text` v0.44.0 have no known vulnerability that
+reaches govax.
+
+go1.26.12 fixes every one of them: `GOTOOLCHAIN=go1.26.12 govulncheck
+./...` reports "No vulnerabilities found." The fix is to build with it:
+a `toolchain go1.26.12` line in `go.mod` makes `go build` fetch and use
+it wherever an older Go is installed. Until then, an operator who builds
+govax should build it with the latest Go 1.26 release (section 6,
+step 8).
+
 **What held.** Checked and found sound:
 
 - The VAX's own boundaries: HALT and MTPR in user mode (`SS$_OPCDEC`), REI
@@ -795,8 +844,6 @@ command line is refused there too.
 - The quotas' adequacy against a determined user (page file, CPU time,
   subprocesses, detached processes).
 - Windows hosts.
-- `govulncheck` over the dependencies: not installed when the survey
-  ran. `golang.org/x/crypto` is v0.59.0.
 
 ### B.4 Actions taken
 
