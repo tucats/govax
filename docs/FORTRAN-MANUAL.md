@@ -1636,7 +1636,10 @@ logical name `FTNRTL`, then `SYS$SHARE:FTNRTL.EXE`, then the host library
 directory), and use the built-in copy last, so `LINK` resolves its routines
 with no options file. The routines are named `FTN$...`. The transfer vector
 keeps each routine at a fixed offset, so a program linked against one
-version of FTNRTL runs with any later version.
+version of FTNRTL runs with any later version. FTNRTL is unique to govax,
+and VMS doesn't have it. To run a compiled program on a real VAX, build
+FTNRTL there from the same sources
+([section 11](#11-a-large-program-and-running-on-vms)).
 
 FTNRTL has the following routines, which MACRO programs can also call:
 
@@ -1816,10 +1819,10 @@ $ SHOW SYMBOL $STATUS
 
 To change FTNRTL, edit its sources in `SYS$SOURCES` and run
 `@SYS$SOURCES:BUILDFTN`, which builds FTNRTL and installs it in `SYS$SHARE`
-as a new version (see [Rebuilding FTNRTL and the macro
-library](USERS-GUIDE.md#rebuilding-ftnrtl-and-the-macro-library) in the user's
-manual). You can also build your own copy elsewhere and point the logical
-name `FTNRTL` at it. With the 21 `.MAR` files and `ftnrtl.opt` on your
+as a new version (see [Rebuilding FTNRTL, PLIGRTL, and the macro
+library](USERS-GUIDE.md#rebuilding-ftnrtl-pligrtl-and-the-macro-library)
+in the user's manual). You can also build your own copy elsewhere and
+point the logical name `FTNRTL` at it. With the 21 `.MAR` files and `ftnrtl.opt` on your
 volume:
 
 ```text
@@ -2972,17 +2975,39 @@ gfortran build of the same source, some 48,000 lines over 22 games. One
 game prints the same bytes in every mode of govax: paging on and off, with
 and without the optimizer, and from a volume and from the host.
 
-**Running on VMS.** The compiler generates MACRO-32, and the sources of
-FTNRTL are also MACRO-32, so a program that govax compiled runs on a real
-VMS system with no FORTRAN compiler there. Take the `.MAR` file of the
-program (which `FORTRAN/MACRO` writes), the `.MAR` files of FTNRTL, and
-`ftnrtl.opt` to the VAX. There, assemble the FTNRTL modules as
-[section 6](#6-ftnrtl-the-run-time-library) shows, and link them without
-`/NOSYSLIB`, since the VMS LINK finds LIBRTL and MTHRTL in IMAGELIB. Make
-sure that no logical name `FTNRTL` is defined at that point, because the
-VMS LINK would take it for the options file. You must tell the VMS LINK
-about the library in an options file (here `PROG.OPT`) that holds the line
-`FTNRTL/SHAREABLE`:
+**Running on VMS.** A program that govax compiled calls FTNRTL, and FTNRTL
+is unique to govax: no VMS system has it. The program therefore runs on a
+real VAX only if you build FTNRTL there too. Because the compiler generates
+MACRO-32, and the sources of FTNRTL are also MACRO-32, the VAX needs no
+FORTRAN compiler for either. Follow these steps:
+
+1. Take the `.MAR` files of the program (which `FORTRAN/MACRO` writes),
+   the `.MAR` files of FTNRTL, and `ftnrtl.opt` (`SYS$SOURCES:FTNRTL.OPT`)
+   to the VAX.
+2. On the VAX, assemble the FTNRTL modules as
+   [section 6](#6-ftnrtl-the-run-time-library) shows, and link them
+   without `/NOSYSLIB`, because the VMS LINK finds LIBRTL and MTHRTL in
+   IMAGELIB. Make sure that no logical name `FTNRTL` is defined at that
+   point. Otherwise, the VMS LINK takes the logical name for the name of
+   the options file.
+3. Define the logical name `FTNRTL` to point to the new image.
+4. Assemble the program, and link it with an options file (here
+   `PROG.OPT`) that holds the line `FTNRTL/SHAREABLE`. The govax LINK
+   command finds FTNRTL without help, but the VMS LINK command must be
+   told about it.
+
+You build FTNRTL once. For each later program, take its `.MAR` files to
+the VAX and repeat step 4, with the logical name defined. Instead of the `.MAR` files of the program, you can take the object
+modules that the `FORTRAN` command writes and skip the `MACRO` command.
+The govax MACRO assembler writes them in the layout of the VMS MACRO
+assembler. Link the program on the VAX rather than copying the image that
+govax linked, so that the image records the libraries that the VAX has.
+[Running govax programs on
+VMS](USERS-GUIDE.md#running-govax-programs-on-vms) in the user's manual
+describes the procedure for both compilers.
+
+For a program `PROG`, with the FTNRTL modules already assembled, the
+commands on the VAX are the following:
 
 ```text
 $ LINK/SHAREABLE=FTNRTL FTNRTL/OPTIONS

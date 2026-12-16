@@ -117,9 +117,16 @@ The `FORTRAN` and `PLI` compilers are the exception: both are unique to
 govax. Neither is an exact copy of the corresponding VMS compiler, but
 each supports nearly all of the language and run-time features of the
 VMS compiler, and each adds extensions from later generations of its
-language. The MACRO-32 files that the FORTRAN compiler generates have
-been assembled and run on a real VAX, and the output of those programs
-matches the output on govax byte for byte.
+language. A compiled program calls the run-time library of its
+compiler, FTNRTL or PLIGRTL. Both libraries are unique to govax, and a
+VMS system doesn't have them. To run a compiled program on a real VAX,
+take its MACRO-32 file or its object module to the VAX, together with
+the MACRO-32 sources of its run-time library, and build the library
+there first (see [Running govax programs on
+VMS](#running-govax-programs-on-vms)). The test programs of both
+compilers have been built in this way and run on a real VAX. The
+FORTRAN programs print the same output as on govax byte for byte. The
+PL/I programs do too, except for the text of the run-time messages.
 
 ### What it isn't
 
@@ -911,8 +918,9 @@ With no command, govax starts an interactive session. Any other text on
 the command line that isn't a govax subcommand is treated as a DCL
 command: govax starts, mounts its system volume, runs STARTUP.COM, runs
 that one command, and exits. The subcommands described below start govax
-the same way, so they also find the libraries on the system volume and
-FTNRTL.
+the same way, so they also find the libraries on the system volume,
+including FTNRTL and PLIGRTL, the run-time libraries of the FORTRAN and
+PL/I compilers.
 
 ```text
 $ govax show system
@@ -4191,8 +4199,8 @@ logical names, in preference to the copies built into govax:
 
 - `MACRO` reads the macro library in `SYS$LIBRARY`.
 - `FORTRAN` reads `FORSYSDEF.TLB`.
-- `LINK` and `RUN` read `FTNRTL.EXE`, `LIBRTL.EXE`, and the other
-  run-time libraries in `SYS$SHARE`.
+- `LINK` and `RUN` read `FTNRTL.EXE`, `PLIGRTL.EXE`, `LIBRTL.EXE`, and
+  the other run-time libraries in `SYS$SHARE`.
 - The console and the debugger read their command grammars.
 - HELP and the debugger's HELP read their help libraries in `SYS$HELP`.
 - STARTUP.COM reads the kernel source.
@@ -4227,8 +4235,8 @@ $ EXIT
 ```
 
 The second line makes `SYS$SHARE` a search list, so that `RUN` finds
-your shareable images on `DUA1:` as well as the `FTNRTL.EXE` that govax
-supplies.
+your shareable images on `DUA1:` as well as the run-time libraries that
+govax supplies, such as `FTNRTL.EXE` and `PLIGRTL.EXE`.
 
 `SYS$MANAGER:SYLOGIN.COM` is handled the same way: govax creates it
 once, and from then on it is yours to maintain. It is the system-wide
@@ -4315,30 +4323,38 @@ log; a later start creates it again when needed.
 
 A start that has nothing to update writes nothing.
 
-#### Rebuilding FTNRTL and the macro library
+#### Rebuilding FTNRTL, PLIGRTL, and the macro library
 
-`SYS$SOURCES` holds the sources for `FTNRTL.EXE` and for the system
-macro library, along with a procedure to rebuild each one:
+`SYS$SOURCES` holds the sources for the two compiler run-time
+libraries, `FTNRTL.EXE` (FORTRAN) and `PLIGRTL.EXE` (PL/I), and for the
+system macro library. It also holds a procedure that rebuilds each one:
 
 ```text
 $ @SYS$SOURCES:BUILDFTN
 FTNRTL.EXE built and installed in SYS$SHARE
+$ @SYS$SOURCES:BUILDPLIGRTL
+PLIGRTL.EXE built and installed in SYS$SHARE
 $ @SYS$SOURCES:BUILDSTARLET
 STARLET.MLB built and installed in SYS$LIBRARY
 ```
 
-Each procedure builds its target from the sources (with `MACRO`, or
-with `LIBRARY` for the macro library) and installs the result as a new
-version in `SYS$SHARE` or `SYS$LIBRARY`. The new version is used from
-then on: a program that was linked earlier runs with the new FTNRTL,
-and the next `MACRO` command uses the new library. To make a change,
-edit a source file first (`FTN_FORMAT.MAR`, for example, or
-`STARLET.MAR` to add a macro), and then run the build. A macro library
-built from unchanged sources is identical, byte for byte, to the one
-govax supplies, except for its date. To return to the supplied version,
-delete the versions you created. The comments in `BUILDFTN.COM` explain
-how to add a module or an entry point. `@SYS$SOURCES:BUILDPLIGRTL`
-rebuilds `PLIGRTL.EXE`, the PL/I run-time library, in the same way.
+Each procedure builds its target from the sources (with `MACRO` and
+`LINK` for a run-time library, or with `LIBRARY` for the macro library)
+and installs the result as a new version in `SYS$SHARE` or
+`SYS$LIBRARY`. The new version is used from then on. A program that
+was linked earlier runs with the new FTNRTL or PLIGRTL, and the next
+`MACRO` command uses the new macro library. To make a change, edit a
+source file first (`FTN_FORMAT.MAR`, `PLIRTL_STREAM.MAR`, or
+`STARLET.MAR` to add a macro, for example), and then run the build. A
+macro library built from unchanged sources is identical, byte for
+byte, to the one that govax supplies, except for its date. To return
+to the supplied version, delete the versions that you created. The
+comments in `BUILDFTN.COM` and `BUILDPLIGRTL.COM` explain how to add a
+module or an entry point.
+
+The same sources build the libraries on a real VAX, for programs that
+you compile with govax and run there (see [Running govax programs on
+VMS](#running-govax-programs-on-vms)).
 
 [Appendix E](#appendix-e-customizing-the-system-from-source) has more
 information. It also covers the help libraries, fcalc, and how to
@@ -6405,7 +6421,9 @@ warnings, the files are written, and the compilation ends with
 status. The [govax FORTRAN User's
 Manual](FORTRAN-MANUAL.md) describes the compiler, its source forms, the MACRO
 file, and FTNRTL, the run-time library that programs are linked
-against.
+against. FTNRTL is unique to govax, so a compiled program runs on a
+real VAX only with an FTNRTL built there from its sources (see
+[Running govax programs on VMS](#running-govax-programs-on-vms)).
 
 #### PL/I
 
@@ -6428,6 +6446,10 @@ $ PLI METRIC               ! METRIC.PLI -> METRIC.OBJ
 $ LINK METRIC              ! with PLIGRTL.EXE, found without an options file
 $ RUN METRIC
 ```
+
+A VMS system doesn't have PLIGRTL, so a compiled program runs on a
+real VAX only with a PLIGRTL built there from its sources (see [Running
+govax programs on VMS](#running-govax-programs-on-vms)).
 
 The [govax PL/I User's Manual](PLI-MANUAL.md) describes the command, the
 language as govax compiles it, PLIGRTL, debugging, and PCALC, a
@@ -9757,7 +9779,11 @@ executable image, which `RUN` runs, or a shareable image, whose
 routines other images call. The images and maps that `LINK` writes have
 the same layout as those written by VMS LINK, so an image linked by
 govax runs on VMS, and VMS object modules and libraries can be linked
-in govax.
+in govax. An image runs on VMS only if VMS has every shareable image
+that it was linked against. A program compiled by the govax FORTRAN or
+PL/I compiler uses FTNRTL or PLIGRTL, which VMS doesn't have, so build
+the library on the VAX first (see [Running govax programs on
+VMS](#running-govax-programs-on-vms)).
 
 ```text
 LINK file[,...] [/EXECUTABLE[=file] | /SHAREABLE[=file] | /NOEXECUTABLE]
@@ -10506,14 +10532,14 @@ image activator:
       `SYS$SHARE` is searched (each element of a search list in turn).
       STARTUP.COM defines `SYS$SHARE` as `[SYSTEM.SYSLIB]` on the
       system volume, which is where `LIBRTL.EXE`, `MTHRTL.EXE`, the
-      other run-time libraries, and `FTNRTL.EXE` are located. To keep
-      your shareable images on another volume, define `SYS$SHARE` as a
-      search list in `SYSTARTUP_VMS.COM`.
+      other run-time libraries, `FTNRTL.EXE`, and `PLIGRTL.EXE` are
+      located. To keep your shareable images on another volume, define
+      `SYS$SHARE` as a search list in `SYSTARTUP_VMS.COM`.
    3. Otherwise, govax looks on the host: first in the `vax.library`
       directory, and then for the name as given.
    4. Finally, govax uses an image that is built into the executable
-      (`LIBRTL.EXE`, `FTNRTL.EXE`, and the others, when no copy of the
-      image was found).
+      (`LIBRTL.EXE`, `FTNRTL.EXE`, `PLIGRTL.EXE`, and the others, when
+      no copy of the image was found).
 
    For an image installed with privileges, only executive-mode and
    kernel-mode logical names count in rules 1 and 2, rule 3 is
@@ -10966,6 +10992,91 @@ the conversion routines that a program can call directly
 RMS` displays each RMS call that the program makes, with its file or
 record and its status. This is the quickest way to find out why the
 I/O of such a program fails.
+
+### Running govax programs on VMS
+
+The objects that the govax MACRO assembler writes, and the images that
+the govax LINK command writes, have the layout that the VMS tools
+produce. A MACRO-32 program that calls only the VMS system services and
+the VMS run-time libraries therefore runs on a real VAX as it is.
+
+A program compiled by the govax FORTRAN or PL/I compiler also calls the
+run-time library of its compiler: FTNRTL for FORTRAN, PLIGRTL for PL/I.
+Both libraries are unique to govax, and no VMS system has them. The VAX
+needs no FORTRAN or PL/I compiler to run such a program, but it does
+need the library, built there from the same MACRO-32 sources that govax
+uses. To run a compiled program on a VAX, follow these steps:
+
+1. Compile the program with `/MACRO` (`FORTRAN/MACRO` or `PLI/MACRO`)
+   to keep its MACRO-32 file.
+2. Copy the files to the VAX: the program's `.MAR` files, and the
+   library's sources from `SYS$SOURCES`. For FTNRTL, these are the
+   `FTN_*.MAR` files and `FTNRTL.OPT`. For PLIGRTL, they are the
+   `PLIRTL_*.MAR` files and `PLIGRTL.OPT`. A volume container that the
+   VAX mounts ([Working on a VAX disk](#working-on-a-vax-disk)) or a
+   BACKUP save set ([BACKUP](#backup)) can carry them.
+3. On the VAX, assemble each module of the library with `MACRO`, and
+   link the library as a shareable image with its options file. The
+   build procedure on govax (`BUILDFTN.COM` or `BUILDPLIGRTL.COM`)
+   lists the modules. Link without `/NOSYSLIB`, because the VMS LINK
+   finds LIBRTL and MTHRTL in `IMAGELIB`. Do this before you define the
+   logical name in the next step. Otherwise, the VMS LINK translates the
+   logical name in `FTNRTL/OPTIONS` or `PLIGRTL/OPTIONS` and doesn't
+   find the options file.
+4. Define a logical name with the library's name that points to the new
+   image. No privileges are needed, and the library doesn't have to be
+   in `SYS$SHARE`.
+5. Assemble the program's `.MAR` files with `MACRO`.
+6. Link the program with an options file that contains the line
+   `FTNRTL/SHAREABLE` or `PLIGRTL/SHAREABLE`. The govax LINK command
+   finds the library without help, but the VMS LINK command must be
+   told about it.
+7. Run the program.
+
+For example, for a PL/I program `METRIC`, with `METRIC.OPT` containing
+the line `PLIGRTL/SHAREABLE`:
+
+```text
+$ MACRO PLIRTL_VECTOR,PLIRTL_CONTROL,PLIRTL_STREAM,PLIRTL_CONVERT
+$ MACRO PLIRTL_BITS,PLIRTL_PICTURE,PLIRTL_STRING,PLIRTL_STORAGE
+$ MACRO PLIRTL_CONDITION,PLIRTL_GOTO,PLIRTL_FILE,PLIRTL_PRINT
+$ MACRO PLIRTL_GETLIST,PLIRTL_EDIT,PLIRTL_RECORD,PLIRTL_ENV
+$ MACRO PLIRTL_FILEBIF,PLIRTL_DATA,PLIRTL_COMPLEX
+$ LINK/SHAREABLE=PLIGRTL PLIGRTL/OPTIONS
+$ DEFINE PLIGRTL DUA1:[WORK]PLIGRTL.EXE
+$ MACRO METRIC
+$ LINK METRIC,METRIC/OPTIONS
+$ RUN METRIC
+```
+
+You build the library once. For each later program, copy its `.MAR`
+files to the VAX and repeat steps 5 to 7, with the logical name
+defined.
+
+Note the following points:
+
+- **Object modules.** Instead of the `.MAR` files, you can take the
+  object modules that the `FORTRAN` and `PLI` commands write, and skip
+  step 5. The govax MACRO assembler writes them in the layout of the
+  VMS MACRO assembler. The checks on VMS 7.1 described in the language
+  manuals used the `.MAR` files.
+- **Images.** Link the program on the VAX rather than copying the
+  image that govax linked. The VMS LINK then records the versions of
+  LIBRTL, MTHRTL, and the run-time library that the VAX has.
+- **Mixed languages.** A program needs every library that it calls. A
+  PL/I program that calls FORTRAN routines that use FTNRTL needs both
+  PLIGRTL and FTNRTL on the VAX.
+- **Libraries that can't be moved.** The routines of HFSRTL, the host
+  file library, are carried out by govax itself, not by VAX code, and
+  VMS has no such library. A program that calls HFSRTL runs only on
+  govax.
+
+The [govax FORTRAN User's
+Manual](FORTRAN-MANUAL.md#11-a-large-program-and-running-on-vms) and
+the [govax PL/I User's
+Manual](PLI-MANUAL.md#14-pligrtl-the-run-time-library) describe the
+procedure for each language, what was checked on VMS 7.1, and the
+small differences in output that remain.
 
 ### Processes
 
@@ -13602,7 +13713,33 @@ The table in [section 6](FORTRAN-MANUAL.md#6-ftnrtl-the-run-time-library) of
 the FORTRAN manual documents these routines in more detail. The VMS
 FORTRAN run-time library, FORRTL, is not provided. To run programs
 that were compiled with the DIGITAL FORTRAN compiler, you must supply
-FORRTL.EXE.
+FORRTL.EXE. Conversely, a VMS system has no FTNRTL. To run a program
+compiled by govax on a VAX, build FTNRTL there from its sources (see
+[Running govax programs on VMS](#running-govax-programs-on-vms)).
+
+#### The PL/I run-time library
+
+PLIGRTL.EXE, which compiled PL/I programs call, is also unique to
+govax and written in MACRO-32. The PLIGRTL routines, which are named
+`PLIG$...`, provide language support for the following:
+
+- Stream and record I/O.
+- Conditions and ON-units.
+- Storage for ALLOCATE and FREE.
+- Conversions for which the VAX has no instruction, such as FIXED
+  DECIMAL to and from FLOAT, and pictures.
+- Built-in functions that the VAX and MTHRTL don't provide, such as
+  `DATE`, `REVERSE`, and the functions of complex H_floating values.
+- Ending the program (STOP).
+
+[Section 14](PLI-MANUAL.md#14-pligrtl-the-run-time-library) of the PL/I
+manual documents these routines in more detail. The VMS PL/I run-time
+library, PLIRTL, is not provided. Its routines are named `PLI$...`, so
+it and PLIGRTL can be present on one system. To run programs that were
+compiled with the DIGITAL VAX-11 PL/I compiler, you must supply
+PLIRTL.EXE. Conversely, a VMS system has no PLIGRTL. To run a program
+compiled by govax on a VAX, build PLIGRTL there from its sources (see
+[Running govax programs on VMS](#running-govax-programs-on-vms)).
 
 ### Appendix C: Where govax differs from VMS
 
@@ -13666,14 +13803,15 @@ known difference in instruction behavior.
 
 - `HELP` at the `$` and `DBG>` prompts describes every command and
   qualifier.
-- `docs/FORTRAN.md` and `docs/PLI-MANUAL.md` are the user's manuals for the
-  FORTRAN and PL/I compilers.
+- `docs/FORTRAN-MANUAL.md` and `docs/PLI-MANUAL.md` are the user's
+  manuals for the FORTRAN and PL/I compilers.
 - `docs/DEVIATIONS.md` lists the known differences from the VAX
   architecture and from VMS.
 - `docs/PERFORMANCE.md` describes how govax was profiled and tuned.
-- `docs/FORTRAN-INTERNALS.md` is a guided tour of the FORTRAN compiler
-  and FTNRTL, intended for readers who want to write a compiler for
-  the VAX.
+- `docs/FORTRAN-INTERNALS.md` and `docs/PLI-INTERNALS.md` are guided
+  tours of the FORTRAN compiler and FTNRTL, and of the PL/I compiler
+  and PLIGRTL. They are intended for readers who want to write a
+  compiler for the VAX.
 - `docs/MODE-STACKS.md`, `docs/DISK-DEVICES.md`, `docs/RMS-MACROS.md`,
   and `docs/DEBUG-RECORDS.md` contain notes on particular subsystems.
 - DIGITAL's manuals: the *VAX Architecture Reference Manual*, the *VAX
@@ -13687,13 +13825,17 @@ known difference in instruction behavior.
 
 ### Appendix E: Customizing the system from source
 
-Four components that VAX programs use are built from source files that
-govax includes:
+The following components that VAX programs use are built from source
+files that govax includes:
 
-- FTNRTL, the FORTRAN run-time library (MACRO-32).
+- FTNRTL and PLIGRTL, the FORTRAN and PL/I run-time libraries
+  (MACRO-32).
 - The help libraries for DCL, the debugger, and AUTHORIZE (VMS help
   files).
-- fcalc, the calculator (Fortran 90).
+- fcalc, the calculator (Fortran 90), and PCALC, the same calculator
+  in PL/I.
+- TYPE and DCLSHR, the TYPE command and its routines (PL/I).
+- WHAT, the utility that shows what each user is running (PL/I).
 - STARLET.MLB, the system macro library.
 
 You can change each component in either of two places:
@@ -13714,6 +13856,7 @@ You can change each component in either of two places:
 | Component | Sources on the system volume | Build procedure | Sources in the govax tree | Rebuilt by |
 | --- | --- | --- | --- | --- |
 | FTNRTL | `SYS$SOURCES:FTN_*.MAR`, `FTNRTL.OPT` | `@SYS$SOURCES:BUILDFTN` | `internal/ftnrtl/mar/`, `ftnrtl.opt` | `go generate ./internal/ftnrtl` |
+| PLIGRTL | `SYS$SOURCES:PLIRTL_*.MAR`, `PLIGRTL.OPT` | `@SYS$SOURCES:BUILDPLIGRTL` | `internal/plirtl/mar/`, `plirtl.opt` | `go generate ./internal/plirtl` |
 | Help libraries | `SYS$SYSROOT:[SYSHLP.SOURCES]` and its `[.DEBUG]` and `[.AUTHORIZE]` subdirectories | `@SYS$SOURCES:BUILDHELP` | `internal/bootdata/files/help/`, `dbghelp/`, `uafhelp/` | `go generate ./internal/bootdata` |
 | fcalc | `SYS$SYSROOT:[SYSHLP.EXAMPLES.FCALC]` | `BUILDFCALC.COM` in that directory | `internal/fcalc/src/` | `go generate ./internal/fcalc` |
 | PCALC | `SYS$SYSROOT:[SYSHLP.EXAMPLES.PCALC]` | `BUILDPCALC.COM` in that directory | `internal/pcalc/src/` | `go generate ./internal/pcalc` |
@@ -13721,46 +13864,66 @@ You can change each component in either of two places:
 | WHAT | `SYS$EXAMPLES` | `@SYS$EXAMPLES:BUILDWHAT` | `internal/what/src/` | `go generate ./internal/what` |
 | STARLET.MLB | `SYS$SOURCES:STARLET.MAR`, `STARLETDEF.MAR` | `@SYS$SOURCES:BUILDSTARLET` | `internal/bootdata/files/` | `go generate ./internal/bootdata` |
 
-#### FTNRTL
+#### FTNRTL and PLIGRTL
 
-Edit a module in `SYS$SOURCES` (`FTN_FORMAT.MAR`, for example), and
-then run the build procedure:
+The two compiler run-time libraries are built in the same way. Edit a
+module in `SYS$SOURCES` (`FTN_FORMAT.MAR` or `PLIRTL_STREAM.MAR`, for
+example), and then run the build procedure for that library:
 
 ```text
 $ @SYS$SOURCES:BUILDFTN
 FTNRTL.EXE built and installed in SYS$SHARE
+$ @SYS$SOURCES:BUILDPLIGRTL
+PLIGRTL.EXE built and installed in SYS$SHARE
 ```
 
-RUN and LINK find `SYS$SHARE:FTNRTL.EXE` before the copy that is built
-into govax, so programs use the new library immediately. This includes
-programs that were linked earlier, because FTNRTL is a shareable image
-that is located each time a program starts.
+RUN and LINK find `SYS$SHARE:FTNRTL.EXE` and `SYS$SHARE:PLIGRTL.EXE`
+before the copies that are built into govax, so programs use the new
+library immediately. This includes programs that were linked earlier,
+because each library is a shareable image that is located each time a
+program starts.
 
-- To add an entry point, add it at the end of the transfer vector in
-  `FTN_VECTOR.MAR`, so that the existing entries keep their offsets,
-  and increase the minor number of the `GSMATCH` option in
-  `FTNRTL.OPT`. A program that is linked against the new entry point
+- To add an entry point, add it at the end of the transfer vector
+  (`FTN_VECTOR.MAR` or `PLIRTL_VECTOR.MAR`), so that the existing
+  entries keep their offsets. Then increase the minor number of the
+  `GSMATCH` option in the options file (`FTNRTL.OPT` or
+  `PLIGRTL.OPT`). A program that is linked against the new entry point
   then refuses to run with an older library.
-- To add a module, add its `MACRO` command to `BUILDFTN.COM` and its
-  object file to `FTNRTL.OPT`.
+- To add a module, add its `MACRO` command to the build procedure
+  (`BUILDFTN.COM` or `BUILDPLIGRTL.COM`) and its object file to the
+  options file.
 
-[Section 6](FORTRAN-MANUAL.md#6-ftnrtl-the-run-time-library) of the FORTRAN
-manual describes the modules and the calls that the compiler
-generates. It also explains how to build your own library in another
-location and define the logical name `FTNRTL` to point to it.
+[Section 6](FORTRAN-MANUAL.md#6-ftnrtl-the-run-time-library) of the
+FORTRAN manual and [section
+14](PLI-MANUAL.md#14-pligrtl-the-run-time-library) of the PL/I manual
+describe the modules and the calls that each compiler generates. They
+also explain how to build your own library in another location and
+define the logical name `FTNRTL` or `PLIGRTL` to point to it. The same
+sources build each library on a real VAX ([Running govax programs on
+VMS](#running-govax-programs-on-vms)).
 
-In the govax source tree, the sources are `internal/ftnrtl/mar/*.mar`.
-They are linked in the order given in `internal/ftnrtl/ftnrtl.opt`. (A
-new module needs a line in that file and in
-`internal/bootdata/files/buildftn.com`.) `go generate
-./internal/ftnrtl` assembles and links the sources with the govax MACRO
-and LINK commands to produce `internal/ftnrtl/ftnrtl.exe`, which is
-committed to the repository and built into govax. `go test
-./internal/ftnrtl` verifies that the committed image matches what the
-sources build. fcalc is linked against FTNRTL, so after you change the
-transfer vector, also run `go generate ./internal/fcalc`. Then rebuild
-govax (`go build ./cmd/govax`) and run the FORTRAN tests (`go test
-./internal/console -run 'Fortran|FTNRTL|Fcalc'`).
+In the govax source tree, the sources are `internal/ftnrtl/mar/*.mar`
+and `internal/plirtl/mar/*.mar`. They are linked in the order given in
+`internal/ftnrtl/ftnrtl.opt` and `internal/plirtl/plirtl.opt`. A new
+module needs a line in the options file and in the build procedure,
+`internal/bootdata/files/buildftn.com` or `buildpligrtl.com`. `go
+generate ./internal/ftnrtl` and `go generate ./internal/plirtl`
+assemble and link the sources with the govax MACRO and LINK commands
+to produce `internal/ftnrtl/ftnrtl.exe` and `internal/plirtl/plirtl.exe`,
+which are committed to the repository and built into govax. `go test
+./internal/ftnrtl/...` and `go test ./internal/plirtl/...` verify that
+each committed image matches what its sources build.
+
+The images that govax ships are linked against these libraries: fcalc
+against FTNRTL, and PCALC, TYPE and DCLSHR, and WHAT against PLIGRTL.
+After you change a transfer vector, also run `go generate` for each
+image that uses the library: `./internal/fcalc` for FTNRTL, and
+`./internal/pcalc`, `./internal/dclshr`, and `./internal/what` for
+PLIGRTL. Then rebuild govax (`go
+build ./cmd/govax`) and run the tests for the language: `go test
+./internal/console -run 'Fortran|FTNRTL|Fcalc'` for FORTRAN, and `go
+test ./internal/pli/...` and `go test ./internal/console -run
+'PLI|Pcalc'` for PL/I.
 
 #### The help libraries
 
@@ -13878,7 +14041,7 @@ place of the VMS version. `go generate ./internal/fcalc` compiles,
 assembles, and links the sources with the govax FORTRAN compiler,
 MACRO, and LINK to produce `internal/fcalc/fcalc.exe`, which is
 committed to the repository and built into govax. `go test
-./internal/fcalc` verifies that the committed image matches what the
+./internal/fcalc/...` verifies that the committed image matches what the
 sources build.
 
 After a change, rebuild govax and run the fcalc tests:
@@ -13944,8 +14107,8 @@ built-in TYPE.
 `STARLET.MAR` (the system service and RMS macros) and `STARLETDEF.MAR`
 (the `$xxxDEF` macros). The result is a new version of
 `SYS$LIBRARY:STARLET.MLB`, which the next `MACRO` command uses
-([Rebuilding FTNRTL and the macro
-library](#rebuilding-ftnrtl-and-the-macro-library)). In the govax
+([Rebuilding FTNRTL, PLIGRTL, and the macro
+library](#rebuilding-ftnrtl-pligrtl-and-the-macro-library)). In the govax
 source tree, `internal/bootdata/files/starlet.mar` is written by hand
 from DIGITAL's manuals, and `starletdef.mar` is generated from the VMS
 definitions in `internal/vmsdef`. `go generate ./internal/bootdata`

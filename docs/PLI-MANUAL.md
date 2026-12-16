@@ -66,7 +66,10 @@ compiler what the VMS library PLIRTL.EXE does for DIGITAL's compiler, but
 it is a different library: neither its name nor its entry points match
 those of PLIRTL (`PLI$...`), so a govax system can hold both. The MACRO
 sources for PLIGRTL are on the system volume, so you can read them,
-change them, and build your own version if you wish.
+change them, and build your own version if you wish. The same sources
+build PLIGRTL on a real VAX. A compiled program needs that library to
+run there, because VMS doesn't have PLIGRTL
+([section 14](#14-pligrtl-the-run-time-library)).
 
 The compiler is faithful to the language as the manuals
 describe it, to the run-time behavior that they document, and to the
@@ -4886,7 +4889,8 @@ after TYPE is the last failure, or `%X10000001`.
 ### 12.8 Asking about processes: $GETJPI and WHAT
 
 The WHAT command, which shows what each user on the system is running
-(see the user's guide), is a PL/I program, `SYS$SYSTEM:WHAT.EXE`. Its
+(see [WHAT](USERS-GUIDE.md#what-who-is-running-what) in the user's
+manual), is a PL/I program, `SYS$SYSTEM:WHAT.EXE`. Its
 source is `SYS$EXAMPLES:WHAT.PLI`, a single file commented for a reader
 who is new to PL/I and to VMS. It shows how a PL/I program asks VMS about
 processes with `$GETJPIW` and `LIB$GETJPI`, and how it works with VMS's
@@ -5373,6 +5377,52 @@ an offset that never changes, and `GSMATCH=LEQUAL` in the options file
 allows a program linked against one version to run with any later
 version. A new routine receives a new entry at the end of the vector,
 and the minor version number is increased by one.
+
+**Running on VMS.** A compiled program calls PLIGRTL, and PLIGRTL is
+unique to govax: no VMS system has it. The program therefore runs on a
+real VAX only if you build PLIGRTL there too. Because the compiler
+generates MACRO-32, and the sources of PLIGRTL are also MACRO-32, the
+VAX needs no PL/I compiler for either. Follow these steps:
+
+1. Take the `.MAR` files of the program (which `PLI/MACRO` writes), the
+   `PLIRTL_*.MAR` files, and `PLIGRTL.OPT` from `SYS$SOURCES` to the
+   VAX.
+2. On the VAX, assemble the PLIGRTL modules as shown above, and link
+   them without `/NOSYSLIB`, because the VMS LINK finds LIBRTL and
+   MTHRTL in IMAGELIB. Make sure that no logical name `PLIGRTL` is
+   defined at that point. Otherwise, the VMS LINK takes the logical
+   name for the name of the options file.
+3. Define the logical name `PLIGRTL` to point to the new image.
+4. Assemble the program, and link it with an options file (here
+   `METRIC.OPT`) that holds the line `PLIGRTL/SHAREABLE`. The govax
+   LINK command finds PLIGRTL without help, but the VMS LINK command
+   must be told about it.
+
+For the program METRIC, with the PLIGRTL modules already assembled, the
+commands on the VAX are the following:
+
+```text
+$ LINK/SHAREABLE=PLIGRTL PLIGRTL/OPTIONS
+$ DEFINE PLIGRTL DUA1:[WORK]PLIGRTL.EXE
+$ MACRO METRIC
+$ LINK METRIC,METRIC/OPTIONS
+$ RUN METRIC
+```
+
+You build PLIGRTL once. For each later program, take its `.MAR` files
+to the VAX and repeat step 4, with the logical name defined. Instead of the `.MAR` files of the program, you can take the
+object modules that the PLI command writes and skip the `MACRO`
+command. The govax MACRO assembler writes them in the layout of the
+VMS MACRO assembler. Link the program on the VAX rather than copying
+the image that govax linked, so that the image records the libraries
+that the VAX has. A program that also calls FTNRTL, through FORTRAN
+routines compiled by govax, needs FTNRTL built on the VAX as well
+(section 11 of the [FORTRAN manual](FORTRAN-MANUAL.md#11-a-large-program-and-running-on-vms)).
+[Running govax programs on
+VMS](USERS-GUIDE.md#running-govax-programs-on-vms) in the user's manual
+describes the procedure for both compilers, and
+[section 17](#17-differences-from-vax-11-pli) describes what was
+checked on VMS 7.1.
 
 **The routines** are named `PLIG$...`. The VMS library PLIRTL.EXE, which
 programs compiled by DIGITAL's compiler use, names its routines
@@ -5944,7 +5994,9 @@ Everything that a real VAX *could* verify was verified. Every program in
 the govax test corpus, and PCALC, was compiled to MACRO by the govax PLI
 command, then assembled and linked by the VMS 7.1 MACRO and LINK
 commands against a PLIGRTL built on VMS from its sources, and run on
-VMS, producing the same output as on govax. The remaining differences
+VMS, producing the same output as on govax.
+[Section 14](#14-pligrtl-the-run-time-library) describes the
+procedure. The remaining differences
 are listed with `TestPLI137Oracle` (`internal/console`). The only one
 visible to a program is the text of a run-time message. The message's
 identification (`%PLI-F-ENDFILE`) and its condition value are those of

@@ -2,7 +2,7 @@
 // rewritten in VAX-11 PL/I: the PL/I program's milestone
 // (docs/planning/PHASE-133 - PLI milestone.md), which govax ships on its
 // system volume beside fcalc, as a tool and as an example of a whole PL/I
-// program (docs/PLI.md, section 18).
+// program (docs/PLI-MANUAL.md, section 18).
 //
 // Its sources are here, a pair of files for each of fcalc's modules but the
 // last, the main program:
