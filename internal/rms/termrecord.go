@@ -72,16 +72,16 @@ func storeTerminalRecord(ctx *Context, rabAddr uint32, usz int, rec TerminalReco
 		return 0, err
 	}
 
-	var stv uint32
+	stv := rec.Info
 	if len(rec.Terminator) > 0 {
-		stv = uint32(rec.Terminator[0]) | uint32(len(rec.Terminator))<<16
+		stv |= uint32(rec.Terminator[0]) | uint32(len(rec.Terminator))<<16
 	}
 
 	status := rmsNormal
 
 	switch rec.Status {
 	case TerminalFull:
-		status, stv = rmsTerminatorNotStandard, 0
+		status, stv = rmsTerminatorNotStandard, rec.Info
 	case TerminalPartEscape:
 		status = rmsPartialEscape
 	case TerminalBadEscape:

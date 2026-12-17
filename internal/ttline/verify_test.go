@@ -89,18 +89,39 @@ func TestVerify_full(t *testing.T) {
 	}
 }
 
-// TestVerify_shown: the first EchoFrom characters of the field are shown
-// after the prompt, the fill as the clear character, and the cursor goes
-// back to the first data position; leading markers are always shown.
+// TestVerify_shown: the field up to EchoFrom is shown after the prompt,
+// the fill as the clear character, and the markers after it, the cursor
+// left at the next data position; from the field's end the first
+// character typed is its terminator (testdata/get190b's V05). NOCLEAR
+// shows a fill after any other character as itself (V14).
 func TestVerify_shown(t *testing.T) {
 	t.Parallel()
 
 	p := dateField(nil)
 	p.EchoFrom = 9
 
-	if _, echo := New(p); string(echo) != "D: **-***-**"+lefts(9) {
-		t.Errorf("echo %q, want the field and the cursor back at its start", echo)
+	e, echo, done := verifyRun(p, "1")
+	if echo != "D: **-***-**" {
+		t.Errorf("echo %q, want the field, the cursor after it", echo)
 	}
+
+	if r := e.Result(); !done || string(r.Terminator) != "1" || r.Cursor != 9 || r.FieldFull {
+		t.Errorf("from the end: done %v, %+v; want 1 the terminator at 9", done, r)
+	}
+
+	p.EchoFrom = 2
+	if _, echo := New(p); string(echo) != "D: **-" {
+		t.Errorf("from 2: %q, want the marker after it shown", echo)
+	}
+
+	p = dateField(func(v *Verify) { v.NoClear = true })
+	p.EchoFrom = 9
+
+	if _, echo := New(p); string(echo) != "D: **-   -  " {
+		t.Errorf("NOCLEAR: %q, want the fills after the marker as themselves", echo)
+	}
+
+	p = dateField(nil)
 
 	p.Initial = "--12"
 	p.Verify = &Verify{Picture: []byte{0, 0, CVNumeric, CVNumeric}, Fill: ' ', Clear: '_'}
@@ -143,24 +164,37 @@ func TestVerify_arrows(t *testing.T) {
 	t.Parallel()
 
 	arrows := func(v *Verify) { v.Arrows = true }
+	escape := func(f func(*Verify)) Params {
+		p := dateField(f)
+		p.Escape = true
 
-	e, _, _ := verifyRun(dateField(arrows), "12\x1b[D\x1b[D5")
+		return p
+	}
+
+	e, _, _ := verifyRun(escape(arrows), "12\x1b[D\x1b[D5")
 	if e.Line() != "52-   -  " || e.Cursor() != 1 {
 		t.Errorf("field %q cursor %d, want 52 and the cursor at 1", e.Line(), e.Cursor())
 	}
 
-	if _, _, done := verifyRun(dateField(arrows), "\x1b[D"); done {
+	if _, _, done := verifyRun(escape(arrows), "\x1b[D"); done {
 		t.Error("Left at the start ended a read without TERM_ARROW")
 	}
 
-	e, _, done := verifyRun(dateField(func(v *Verify) { v.Arrows, v.TermArrow = true, true }), "\x1b[D")
+	e, _, done := verifyRun(escape(func(v *Verify) { v.Arrows, v.TermArrow = true, true }), "\x1b[D")
 	if r := e.Result(); !done || string(r.Terminator) != "\x1b[D" {
 		t.Errorf("TERM_ARROW: done %v, %+v; want Left the terminator", done, r)
 	}
 
-	e, _, done = verifyRun(dateField(nil), "\x1b[D")
+	e, _, done = verifyRun(escape(nil), "\x1b[D")
 	if r := e.Result(); !done || string(r.Terminator) != "\x1b[D" {
 		t.Errorf("no ARROWS: done %v, %+v; want Left the terminator", done, r)
+	}
+
+	// Without escape sequences, ESC is a character no class takes: it
+	// ends the read alone (testdata/get190b's V07).
+	e, _, done = verifyRun(dateField(arrows), "12\x1b[D")
+	if r := e.Result(); !done || string(r.Terminator) != "\x1b" || r.Cursor != 3 {
+		t.Errorf("no ESCAPE: done %v, %+v; want ESC the terminator at 3", done, r)
 	}
 }
 
@@ -170,7 +204,7 @@ func TestVerify_arrows(t *testing.T) {
 func TestVerify_toggle(t *testing.T) {
 	t.Parallel()
 
-	p := Params{Prompt: []byte("> "), Width: 80, Initial: "    ",
+	p := Params{Prompt: []byte("> "), Width: 80, Initial: "    ", Escape: true,
 		Verify: &Verify{Picture: []byte{CVPrintable, CVPrintable, CVPrintable, CVPrintable}, Fill: ' ', Clear: '.',
 			Toggle: true, Arrows: true}}
 
@@ -206,7 +240,8 @@ func TestVerify_rightJustified(t *testing.T) {
 	}
 
 	e, _, done := verifyRun(p, "1234")
-	if r := e.Result(); !done || string(r.Terminator) != "4" || r.Cursor != 4 || string(r.Line) != "123" {
-		t.Errorf("full: done %v, %+v; want 4 the terminator, one-based past the field", done, r)
+	// The index is how many characters the field holds (get190b's V12).
+	if r := e.Result(); !done || string(r.Terminator) != "4" || r.Cursor != 3 || string(r.Line) != "123" {
+		t.Errorf("full: done %v, %+v; want 4 the terminator, the index 3", done, r)
 	}
 }

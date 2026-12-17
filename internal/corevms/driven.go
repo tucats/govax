@@ -558,23 +558,32 @@ func (d *drivenState) key(b byte) bool {
 	return d.finish(d.editor.Result())
 }
 
+// owe sets what a read of spec that finished with res owes the next
+// formatted write. A line read that ended its row (Return's CR LF,
+// Ctrl/Z's Exit) owes it a carriage return (cursorState), before the
+// writes it held go out; a record read, or a $QIO's that wrote on the
+// row (a prompt or an echo), that left its row open owes it CR LF
+// (testdata/get190b's Q01 and V01). A $QIO read that writes nothing, a
+// program's key at a time with IO$M_NOECHO, leaves the row to the
+// program (testdata/script165's keypad). d.mu is held.
+func (d *drivenState) owe(spec readSpec, res ttline.Result) {
+	if !spec.key && !spec.noEcho && d.cursor.col == 0 && res.Reason == ttline.Terminated {
+		d.cursor.crOwed = true
+	}
+
+	wrote := spec.record || spec.qio && (!spec.noEcho || spec.prompt != "")
+	if wrote && d.cursor.col != 0 && res.Reason != ttline.Interrupt {
+		d.cursor.crlfOwed = true
+	}
+}
+
 // finish delivers res, the armed read's finished line, and disarms the
 // read. It reports whether a line was delivered: F6, the editor's
 // Interrupt, is Ctrl/C instead, and the line starts again. d.mu is held.
 func (d *drivenState) finish(res ttline.Result) bool {
 	r, spec := d.armed, d.spec
 
-	// A line read that ended its row (Return's CR LF, Ctrl/Z's Exit)
-	// owes the next record a carriage return (cursorState), before the
-	// writes it held go out.
-	if !spec.qio && !spec.key && !spec.noEcho && d.cursor.col == 0 && res.Reason == ttline.Terminated {
-		d.cursor.crOwed = true
-	}
-
-	// A record read that left its row open owes the next record CR LF.
-	if spec.record && d.cursor.col != 0 && res.Reason != ttline.Interrupt {
-		d.cursor.crlfOwed = true
-	}
+	d.owe(spec, res)
 
 	d.endRead()
 
@@ -785,6 +794,7 @@ func (d *drivenState) params(spec readSpec) ttline.Params {
 		Wrap:        c.wrap,
 		MechTab:     c.mechTab,
 		Recall:      recall,
+		NoRecall:    spec.noRecall,
 		CLIRecall:   spec.ownRecall,
 		ANSI:        c.ansi,
 		Initial:     spec.initial,
@@ -969,6 +979,12 @@ func (d *drivenState) poll(spec readSpec) drivenResult {
 
 	d.discard = false
 
+	// The prompt is laid out as an armed read's (start), and a read that
+	// runs out ends its row as a timed read does: VMS 7.1 wrote "Q> \r\n"
+	// before the next record (testdata/get190b's Q07).
+	spec.prompt, spec.shown = d.promptText(spec), true
+	d.cursor.crOwed, d.cursor.crlfOwed, d.cursor.blankOwed = false, false, false
+
 	e, echo := d.newEditor(spec)
 	echoed := func(p []byte) {
 		d.queue(p, true)
@@ -987,10 +1003,13 @@ func (d *drivenState) poll(spec readSpec) drivenResult {
 		if done {
 			d.typeAhead = append(d.typeAhead, pending[i+1:]...)
 			d.last = string(e.Result().Line)
+			d.owe(spec, e.Result())
 
 			return drivenResult{res: e.Result()}
 		}
 	}
+
+	d.endTimedRow()
 
 	return drivenResult{res: ttline.Result{Line: []byte(e.Line())}, status: ssTimeout}
 }

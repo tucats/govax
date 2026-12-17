@@ -15,13 +15,12 @@ package rms
 // (corevms's, which the driver's own item-list reads share) turns them
 // into the TerminalRead they describe.
 //
-// What the manual leaves open, decided here and unconfirmed until the
-// second probe round: RAB$V_ETO with no XABTRM in the chain is a read
-// with an empty item list (every ROP option still set aside); a chain
+// VMS 7.1 refused RAB$V_ETO with no XABTRM in the chain with RMS$_XNF,
+// RAB$L_STV 0, nothing read; and an item list the driver refused with
+// RMS$_SYS, the driver's status (SS$_BADPARAM) in RAB$L_STV
+// (testdata/get190b's E02, E03). Decided here and unconfirmed: a chain
 // that is wrong is refused as a FAB's is (RMS$_COD, RMS$_XAB, RMS$_IMX,
-// the XAB's address in RAB$L_STV); an item list the driver refuses is
-// RMS$_RER with the driver's status (SS$_BADPARAM, SS$_ACCVIO) in
-// RAB$L_STV, as a bad escape sequence is.
+// the XAB's address in RAB$L_STV).
 
 // The XABTRM's fields.
 var (
@@ -66,11 +65,13 @@ func etoRead(ctx *Context, rabAddr uint32, capacity int) (read TerminalRead, ref
 
 		read, status := ctx.TerminalItems(items, uint32(length), capacity)
 		if status != 0 {
-			return read, TerminalRecord{Status: TerminalRefused, Fault: rmsReadError, FaultSTV: status}, nil
+			return read, TerminalRecord{Status: TerminalRefused, Fault: rmsSystemError, FaultSTV: status}, nil
 		}
+
+		read.Extended = true
 
 		return read, refused, nil
 	}
 
-	return read, refused, nil
+	return read, TerminalRecord{Status: TerminalRefused, Fault: rmsXABNotFound}, nil
 }

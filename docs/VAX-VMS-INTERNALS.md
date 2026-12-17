@@ -4965,18 +4965,24 @@ TRM$_TERM, TRM$_TIMEOUT, and three of its own, TRM$_INISTRNG (the line's
 starting text, echoed from TRM$_INIOFFSET), TRM$_ESCTRMOVR (room in the
 buffer kept for an escape sequence that ends the read), and the
 modifiers NOEDIT and NORECALL. Both reads become one description
-(`qioRead`), carried out alike; an item-list read's IOSB adds, in its
-last byte, how far the cursor was from the line's end. With
-TRM$_EDITMODE TRM$K_EM_RDVERIFY the read is a form's field instead
+(`qioRead`), carried out alike; an item-list read's IOSB adds a
+status byte (all ones but where it has something to say) and, in its
+last byte, how far the cursor was from the line's end (`extendedBytes`).
+With TRM$_EDITMODE TRM$K_EM_RDVERIFY the read is a form's field instead
 (`ttline/verify.go`): TRM$_INISTRNG is the field, TRM$_PICSTRNG a mask
 of character classes for each position (0 for a marker the user can't
-type in), and each key is checked as it is typed: one that passes is
-stored and echoed, the cursor going on over markers; one that fails ends
-the read, unechoed, as its terminator, the IOSB's last byte its index in
-the field. Fields are left- or right-justified, may end as they fill
-(AUTO_TAB), and take DELETE, the arrows, and Ctrl/A's insert mode as
-their modifiers allow; a write that breaks through ends such a read
-with SS$_OPINCOMPL. A
+type in), and TRM$_INIOFFSET where typing starts (the field's end when
+the list doesn't say), the field up to there shown. Each key is checked
+as it is typed: one that passes is stored and echoed, the cursor going
+on over markers; one that fails, or any key once the field is full,
+ends the read, unechoed, as its terminator, the IOSB's last byte its
+index in the field. ESC is such a key unless the read takes escape
+sequences, and then the arrows can move. Fields are left- or
+right-justified, may end as they fill (AUTO_TAB), and take DELETE, the
+arrows, and Ctrl/A's insert mode as their modifiers allow; the status
+byte says whether the field was full and which mode it ended in when
+the arrows or Ctrl/A were allowed. A write that breaks through ends such
+a read with SS$_OPINCOMPL. A
 process's own line read can carry the same limit (DCL's
 READ/TIME_OUT): when it runs out, the reader ends the edit, takes the
 line as far as it was typed, and ends the row with CR LF. A
@@ -6099,7 +6105,9 @@ RMS reaches three things that aren't files:
   `RMS$_EOF` at once. With RAB$V_ETO the RAB's options are set aside and
   the item list of the XABTRM in RAB$L_XAB's chain describes the read,
   as an item-list `$QIO`'s does (`rms/eto.go`; the driver turns it into
-  the same read, `corevms`'s `TerminalItems`). It reads through the
+  the same read, `corevms`'s `TerminalItems`), RAB$L_STV the read's
+  IOSB's second longword; with no XABTRM the `$GET` is `RMS$_XNF`, and
+  a list the driver refuses is `RMS$_SYS`. It reads through the
   shared terminal's queue (section 7.12), so a process waits its turn. A `$PUT` writes a line, by
   the file's carriage control.
 - **Mailboxes and NL:** (`rms/recdevice.go`), streams on the same Go state

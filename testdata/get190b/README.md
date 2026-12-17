@@ -31,20 +31,33 @@ leaves open, which the phase doc logs as unconfirmed.
 | ---- | ------------ |
 | S00 | VMS's version, the terminal, IL190 built |
 | Q01 | the manual's example list: CVTLOW, NOEDIT, Return and $ the terminators |
-| Q02, Q03 | INISTRNG and INIOFFSET: what is echoed; the cursor's place from the line's end in the IOSB |
+| Q02, Q22–Q24, Q28 | INISTRNG abc with INIOFFSET 1, 0, 2, 3, and 5: what is echoed, and the line |
+| Q03 | INISTRNG and Left twice: the cursor's place from the line's end in the IOSB |
 | Q04, Q05, Q19 | ESCTRMOVR, and an escape sequence with and without the room; the IOSB's last two bytes |
 | Q06, Q07 | TIMEOUT 3; TIMED without TIMEOUT |
-| Q08, Q09 | Up with NORECALL and without |
+| Q08, Q09, Q26 | Up with NORECALL and without; Down with NORECALL |
 | Q10–Q18 | what the driver refuses: a repeated item, an unknown one, a list not whole items, another modifier, an unknown modifier bit, a length where 0 is wanted, ESCTRMOVR or INISTRNG past the buffer, an unknown edit mode |
-| Q20, Q21 | an empty list; TERM's short form |
-| V01–V04 | a DD-MMM-YY field: AUTO_TAB, a full field, an invalid character, Return |
-| V05, V13, V14 | INIOFFSET 9, the field shown; no FILLCHR; NOCLEAR |
-| V06–V10 | TERM_DEL, ARROWS, TERM_ARROW, an arrow without ARROWS, TOGGLE |
-| V11, V12, V23 | a right-justified field: DELETE, full, OTHERWAY |
+| Q20, Q21 | an empty list; TERM's short form (Ctrl/G alone), Return typed |
+| Q25 | INISTRNG as long as the buffer |
+| Q27 | a line editing read's default terminators and Ctrl/G |
+| V01–V04 | a DD-MMM-YY field from its start: AUTO_TAB, a full field, an invalid character, Return |
+| V05, V13, V14, V33 | INIOFFSET 9, the field shown; no FILLCHR; NOCLEAR; INIOFFSET 3 |
+| V06 | TERM_DEL |
+| V07–V09 | the arrows without TM_ESCAPE |
+| V25–V27, V36 | the arrows with TM_ESCAPE: Left, TERM_ARROW at the start and the end, no ARROWS |
+| V10, V20 | a field with no INIOFFSET: where typing starts |
+| V11, V12, V34 | a right-justified field: DELETE, full, the index |
 | V15, V16 | ALTECHSTR; a write that breaks through |
 | V17–V19 | no picture, a short picture, a field past the buffer |
-| V20–V22, V24 | the PRINTABLE, ANY, and NUMPUNC classes; TERM beside read verify |
-| E01–E06 | RAB$V_ETO: the list's prompt and CVTLOW with RNE set; ETO with no XABTRM; a bad list; a read-verify list; ESCTRMOVR; TIMEOUT |
+| V21, V22, V24 | the ANY and NUMPUNC classes; TERM beside read verify |
+| V23, V30–V32, V35 | the modes: R_JUST with OTHERWAY and TOGGLE, with TOGGLE, with all three and ARROWS; OTHERWAY without TOGGLE; TOGGLE without ARROWS |
+| V28, V29 | TOGGLE and the arrows; AUTO_TAB with the status byte valid |
+| E01–E07 | RAB$V_ETO: the list's prompt and CVTLOW with RNE set; ETO with no XABTRM; a bad list; a read-verify list; ESCTRMOVR; TIMEOUT; the status byte valid |
 
-The capture is `vax/get190b.capture`. The run changes nothing on the VAX
-but the probe's own directory on the exchange volume.
+The capture is `vax/get190b.capture`. `vax/get190b-run1.capture` is
+VMS's first run, of the probe's first version (V1.0 of IL190, without
+Q22 to Q28, V25 to V36, and E07), kept because the phase doc's decisions
+cite it: some of its cases were disturbed by keys a case before them
+left typed ahead, which the script now clears (CLEAN) or doesn't type.
+The run changes nothing on the VAX but the probe's own directory on the
+exchange volume.

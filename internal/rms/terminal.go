@@ -64,6 +64,10 @@ type TerminalRead struct {
 	// Verify makes it a read-verify read (TRM$K_EM_RDVERIFY): the field
 	// Initial starts, checked as it is typed (ttline's verify.go).
 	Verify *ttline.Verify
+
+	// Extended says the read is an item list's (RAB$V_ETO), whose IOSB
+	// has a status byte and a cursor byte (TerminalRecord.Info).
+	Extended bool
 }
 
 // TerminalStatus is how a terminal read ended.
@@ -108,6 +112,13 @@ type TerminalRecord struct {
 
 	// A refused read's RMS status and RAB$L_STV.
 	Fault, FaultSTV uint32
+
+	// Info is an item-list read's IOSB status byte and cursor byte, in
+	// their places in the IOSB's second longword (bits 8 to 15, 24 to
+	// 31), which RAB$L_STV, that longword, has too: VMS 7.1 gave
+	// %X0003FF1B for PF1 and %X0000FF00 for a field AUTO_TAB ended
+	// (testdata/get190b's E05, E04).
+	Info uint32
 }
 
 // terminalRecord is SYS$GET's read of one record from the terminal

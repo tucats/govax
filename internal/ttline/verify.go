@@ -16,36 +16,46 @@ import "slices"
 // The fill character in the initial string marks an empty position,
 // shown on the screen as the clear character (TRM$_FILLCHR's two bytes).
 //
-// A left-justified field (the default) is typed into from its first
-// position: after the prompt the first TRM$_INIOFFSET characters of the
-// initial string are shown, and the leading markers, the cursor left at
-// the first data position. It is full once its last data position is
-// typed in; the next character ends the read, the terminator, its index
-// one past the field's end. A right-justified field (TRM$M_TM_R_JUST) is
-// typed into at its right end, the characters before shifting left, the
-// prompt and the whole field written again after each key; it is full
-// once a character other than the fill reaches its first data position.
-// With TRM$M_TM_AUTO_TAB a field that fills ends the read at once, with
-// no terminator (Result.FieldFull).
+// A left-justified field (the default) is typed into from the position
+// TRM$_INIOFFSET names (Params.EchoFrom; the driver makes it the whole
+// field when the list has none): after the prompt the initial string up
+// to there is shown, and the markers after it, the cursor left at the
+// next data position. VMS 7.1 started an offset of 0 at the field's
+// start, and an offset of 9 in a field of 9, or none, at its end, where
+// the first character typed was the terminator (testdata/get190b's V01,
+// V05, V20). A field is full once its last data position is typed in; the
+// next character ends the read, the terminator, its index one past the
+// field's end. A right-justified field (TRM$M_TM_R_JUST) is typed into at
+// its right end, the characters before shifting left, the prompt and the
+// whole field written again after each key; it is full once a character
+// other than the fill reaches its first data position. With
+// TRM$M_TM_AUTO_TAB a field that fills ends the read at once, with no
+// terminator (Reason Full, Result.FieldFull); a character typed into a
+// full field without it ends the read as its terminator, FieldFull not
+// set (V10's status byte 0).
 //
 // DELETE takes back the last character typed (left-justified: the
 // position before the cursor, the fill put back; right-justified: the
 // field shifted right). TRM$M_TM_TERM_DEL ends the read when DELETE is
 // typed at the field's start. TRM$M_TM_ARROWS lets Left and Right move
 // in a left-justified field, and TRM$M_TM_TERM_ARROW ends the read when
-// one would move past its end. TRM$M_TM_TOGGLE makes Ctrl/A switch
-// between overstrike and insert; a left-justified field starts in
-// overstrike, a right-justified one in insert, each the other way with
-// TRM$M_TM_OTHERWAY. TRM$_ALTECHSTR is written once, after the first
-// character typed.
+// one would move past its end; the keys' sequences are read only when the
+// read takes escape sequences (Params.Escape, TRM$M_TM_ESCAPE): without
+// it ESC is a character like any other, which no class takes, and it ends
+// the read alone, the rest of the sequence left typed ahead (V07, V08).
+// TRM$M_TM_TOGGLE makes Ctrl/A switch between overstrike and insert; a
+// left-justified field starts in overstrike, a right-justified one in
+// insert, each the other way with TRM$M_TM_OTHERWAY. TRM$_ALTECHSTR is
+// written once, as the first character typed is taken, before its echo
+// (V15: "!!12-"). TRM$M_TM_NOCLEAR shows a fill after any other
+// character of the field, a marker's too, as itself, not the clear
+// character (V14 showed "**-   -  " for "  -   -  ").
 //
 // What the manual leaves open is decided here and unconfirmed: the
-// classes (below); a fill typed is a character like any other; NOCLEAR
-// shows a fill position to the right of a typed character as the fill,
-// not the clear character; an escape sequence that isn't an arrow the
-// read takes ends it as its terminator; a right-justified field's
-// overstrike replaces its last position; DELETE at a field's start
-// without TERM_DEL does nothing.
+// classes (below); a fill typed is a character like any other; an escape
+// sequence that isn't an arrow the read takes ends it as its terminator;
+// a right-justified field's overstrike replaces its last position;
+// DELETE at a field's start without TERM_DEL does nothing.
 
 // The character classes of a picture string's byte: $TRMDEF's
 // TRM$M_CV_ values, which VMS 7.1 printed (testdata/get190's S01).
@@ -73,7 +83,7 @@ type Verify struct {
 	// TERM_DEL, TOGGLE, OTHERWAY, NOCLEAR.
 	RightJustify, AutoTab, Arrows, TermArrow, TermDel, Toggle, OtherWay, NoClear bool
 
-	// AltEcho is written after the first character typed.
+	// AltEcho is written before the first character typed is echoed.
 	AltEcho []byte
 }
 
@@ -139,17 +149,16 @@ func (e *Editor) startVerify() {
 
 	s.insert = v.OtherWay
 
-	// The first EchoFrom characters, and the leading markers, then the
-	// cursor at the first data position.
-	first := len(s.field)
-	if len(s.data) > 0 {
-		first = s.data[0]
+	// The field up to EchoFrom, and the markers after it, then the
+	// cursor at the next data position (past the field when there is
+	// none).
+	from := min(max(e.p.EchoFrom, 0), len(s.field))
+	for s.k < len(s.data) && s.data[s.k] < from {
+		s.k++
 	}
 
-	shown := max(min(max(e.p.EchoFrom, 0), len(s.field)), first)
-	e.write(e.showField(0, shown))
-	e.write(lefts(shown - first))
-	s.pos = first
+	s.pos = e.nextPos()
+	e.write(e.showField(0, s.pos))
 }
 
 // show is the screen's character for the field's position i: the clear
@@ -163,12 +172,8 @@ func (e *Editor) show(i int) byte {
 		return c
 	}
 
-	if s.v.NoClear {
-		for _, j := range s.data {
-			if j < i && s.field[j] != s.v.Fill {
-				return c
-			}
-		}
+	if s.v.NoClear && slices.ContainsFunc(s.field[:i], func(f byte) bool { return f != s.v.Fill }) {
+		return c
 	}
 
 	return s.v.Clear
@@ -201,7 +206,7 @@ func (e *Editor) verifyKey(b byte) {
 	}
 
 	switch {
-	case b == keyEscape || b == keyCSI || b == keySS3:
+	case (b == keyEscape || b == keyCSI || b == keySS3) && e.p.Escape:
 		e.esc.start(b)
 
 		return
@@ -241,6 +246,7 @@ func (e *Editor) leftKey(b, c byte) {
 	}
 
 	p := s.data[s.k]
+	e.altEcho()
 
 	if s.insert {
 		for i := len(s.data) - 1; i > s.k; i-- {
@@ -285,6 +291,7 @@ func (e *Editor) rightKey(b, c byte) {
 	}
 
 	last := len(s.data) - 1
+	e.altEcho()
 
 	if s.insert {
 		for i := 0; i < last; i++ {
@@ -305,22 +312,28 @@ func (e *Editor) fieldFull() bool {
 	return len(s.data) > 0 && s.field[s.data[0]] != s.v.Fill
 }
 
-// afterTyped writes the alternate echo after the first character, and
-// ends an AUTO_TAB field that is full.
-func (e *Editor) afterTyped() {
-	s := e.v
-
-	if !s.typed {
+// altEcho writes the alternate echo string as the first character typed
+// is taken.
+func (e *Editor) altEcho() {
+	if s := e.v; !s.typed {
 		s.typed = true
 		e.write(string(s.v.AltEcho))
 	}
+}
 
-	full := s.k >= len(s.data)
-	if s.v.RightJustify {
-		full = e.fieldFull()
+// full reports whether the field is full: a left-justified one's last
+// data position typed in, a right-justified one's first.
+func (e *Editor) full() bool {
+	if e.v.v.RightJustify {
+		return e.fieldFull()
 	}
 
-	if full && s.v.AutoTab {
+	return e.v.k >= len(e.v.data)
+}
+
+// afterTyped ends an AUTO_TAB field that is full.
+func (e *Editor) afterTyped() {
+	if e.full() && e.v.v.AutoTab {
 		e.verifyFinish(nil, true)
 	}
 }
@@ -430,11 +443,18 @@ func (e *Editor) verifySequence(seq []byte) {
 func (e *Editor) verifyFinish(terminator []byte, full bool) {
 	s := e.v
 
-	// The cursor's index: zero-based in a left-justified field, one-based
-	// in a right-justified one (the manual's 5.3.1.4).
+	// The cursor's index: zero-based in a left-justified field; in a
+	// right-justified one, how many characters it holds, which VMS 7.1
+	// gave (2 for " 13" and Return, 3 for "123" and 4: testdata/get190b's
+	// V11, V12) where the manual's 5.3.1.4 says only "one-based".
 	index := s.pos
 	if s.v.RightJustify {
-		index = len(s.field) + 1
+		index = 0
+		for _, i := range s.data {
+			if s.field[i] != s.v.Fill {
+				index++
+			}
+		}
 	}
 
 	reason := Terminated

@@ -57,7 +57,7 @@ func (env *Environment) ReadTerminalRecord(read rms.TerminalRead) (rec rms.Termi
 		dr := term.drv.wait(r)
 		term.drv.disarm(r)
 
-		return terminalRecordOf(dr), true, nil
+		return env.extendedRecord(read, terminalRecordOf(dr), dr), true, nil
 	}
 
 	sys := env.System
@@ -94,7 +94,18 @@ func (env *Environment) ReadTerminalRecord(read rms.TerminalRead) (rec rms.Termi
 
 	env.terminalDone()
 
-	return terminalRecordOf(dr), true, nil
+	return env.extendedRecord(read, terminalRecordOf(dr), dr), true, nil
+}
+
+// extendedRecord gives an item-list read's record (RAB$V_ETO) its IOSB's
+// status and cursor bytes, which RAB$L_STV has (rms.TerminalRecord.Info).
+func (env *Environment) extendedRecord(read rms.TerminalRead, rec rms.TerminalRecord, dr drivenResult) rms.TerminalRecord {
+	if read.Extended {
+		v := read.Verify
+		rec.Info = extendedBytes(dr.res, v != nil && (v.Arrows || v.Toggle))
+	}
+
+	return rec
 }
 
 // terminalRecordOf is a record read's finished line as RMS takes it: its

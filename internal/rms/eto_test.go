@@ -65,27 +65,28 @@ func TestETO_itemList(t *testing.T) {
 	}
 
 	want := items
-	want.MaxLen = 80
+	want.MaxLen, want.Extended = 80, true
 
 	if asked != want {
 		t.Errorf("asked for %+v, want %+v", asked, want)
 	}
 }
 
-// TestETO_noXAB: RAB$V_ETO with no XABTRM is a read with no items: the
-// ROP options are still set aside.
+// TestETO_noXAB: RAB$V_ETO with no XABTRM is RMS$_XNF, nothing read, as
+// VMS 7.1 refused it (testdata/get190b's E02).
 func TestETO_noXAB(t *testing.T) {
-	sts, _, asked, _ := etoGet(t, ropPMT|ropCVT, 0, TerminalRead{}, 0)
-	if sts != rmsNormal || asked != (TerminalRead{MaxLen: 80}) {
-		t.Errorf("STS %#x, asked for %+v; want a plain read", sts, asked)
+	sts, stv, asked, _ := etoGet(t, ropPMT|ropCVT, 0, TerminalRead{}, 0)
+	if sts != rmsXABNotFound || stv != 0 || asked != (TerminalRead{}) {
+		t.Errorf("STS %#x STV %#x, asked for %+v; want RMS$_XNF, 0, no read", sts, stv, asked)
 	}
 }
 
-// TestETO_refused: a list the driver refuses is RMS$_RER with its
-// status; a chain that isn't right is refused as a FAB's is.
+// TestETO_refused: a list the driver refuses is RMS$_SYS with its
+// status, as VMS 7.1's was (get190b's E03); a chain that isn't right is
+// refused as a FAB's is.
 func TestETO_refused(t *testing.T) {
-	if sts, stv, _, _ := etoGet(t, 0, xabTRM, TerminalRead{}, 20); sts != rmsReadError || stv != 20 {
-		t.Errorf("a bad list: STS %#x STV %d, want RMS$_RER, SS$_BADPARAM", sts, stv)
+	if sts, stv, _, _ := etoGet(t, 0, xabTRM, TerminalRead{}, 20); sts != rmsSystemError || stv != 20 {
+		t.Errorf("a bad list: STS %#x STV %d, want RMS$_SYS, SS$_BADPARAM", sts, stv)
 	}
 
 	if sts, stv, _, _ := etoGet(t, 0, 0x77, TerminalRead{}, 0); sts != rmsInvalidXABCode || stv != testXABAddr {

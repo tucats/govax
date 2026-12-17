@@ -340,9 +340,77 @@ capture was govax's, so it was not kept. One fix to the probe on the
 way: MACRO splits a macro argument at a space, so the fill strings
 (`^A/* /`) went in angle brackets.
 
+**2026-12-17 — subtask 9, VMS's first answers.** The author ran
+get190b on the simh VAX (its capture kept as
+`testdata/get190b/vax/get190b-run1.capture`). Five cases didn't run
+(keys one case left typed ahead reached DCL, or a prompt the script
+waited for never came); the rest answered, and govax now follows them:
+
+- **IOSB+5** is all ones (%XFF) for every item-list read but a read
+  verify with ARROWS or TOGGLE, where it is Table 5.30's status byte
+  (Q01, V01, V07, V10). RMS's RAB$L_STV after RAB$V_ETO is the IOSB's
+  second longword, those bytes included (E04 %X0000FF00, E05
+  %X0003FF1B): `rms.TerminalRecord.Info`, corevms's `extendedBytes`.
+- **The refusals** govax had decided were all VMS's (Q10 to Q18,
+  SS$_BADPARAM from `$QIO`), and an INISTRNG longer than the buffer is
+  one too (Q17), where govax had cut it.
+- **A partial escape** ends the read as the sequence fills the room,
+  its rest left typed ahead (Q05: ESC O stored, the P typed at DCL);
+  the IOSB's terminator byte is 0, its size the part stored
+  (%X0002FF00).
+- **NORECALL** makes Up Ctrl/B, which ends a default-set read (Q08:
+  the terminator %X02, echoed as itself).
+- **A read's own terminator set** is the whole of it with line editing
+  on: Return didn't end Q21's read (its set Ctrl/A alone; Ctrl/A itself
+  was the editor's insert toggle).
+- **After an item-list read** the next record starts as after any
+  line read: CR LF when the read left its row open ('$', an escape
+  sequence, a field ended without Return), a CR after Return's CR LF
+  (Q01, Q03, V01). govax's rule was RMS's and DCL's reads only; it is
+  now every driven read's that writes on the row, a prompt or an echo
+  (`owe` in driven.go), the outq tests' `$QIO` reads included. Decided,
+  unconfirmed: a `$QIO` read with IO$M_NOECHO and no prompt owes
+  nothing (script165's keypad program, which writes its own rows).
+- **A write that breaks into a read-verify read** leaves its row owed
+  CR LF, as a read that left its row open does: VMS 7.1 wrote "NEWS",
+  then CR LF before the next record (V16; `emit` in outq.go).
+- **TIMED without TIMEOUT** (a limit of 0) runs out at once, its prompt
+  written as an armed read's, with no carriage return owed before it,
+  and its row ended with CR LF (Q07): `poll` now lays out as `start`
+  and `endTimedRow` do.
+- **Read verify:** with no INIOFFSET the field starts at its end, so the
+  first character typed is the terminator, the field full (V10, V20,
+  V21, V24); INIOFFSET n shows the field up to n and starts the cursor
+  there (V05, V13), so 5.3.1.4's "number of initial string characters"
+  and Table 5.7's "where echoing starts" are one rule. The cursor byte
+  is the zero-based index in a left-justified field (V02 9, V03 1, V07
+  3), 0 for a field AUTO_TAB ended without a valid status byte (V01),
+  and in a right-justified field how many characters it holds (V11 2
+  for " 13", V12 3 for "123"). TRM$V_ST_FIELD_FULL is AUTO_TAB's
+  alone: V10's 'a' into a full field left the status byte 0.
+  NOCLEAR shows every fill after the first other character, a
+  marker's too, as itself (V14 "**-   -  "). ALTECHSTR comes before the
+  first character's echo (V15 "!!12-"). Without TM_ESCAPE, ESC is a
+  character no class takes: it ends the read alone, the rest of the
+  arrow's sequence typed ahead (V07, V08). Read verify sets TRM$_TERM
+  aside (V22). R_JUST with OTHERWAY and TOGGLE was SS$_BADPARAM (V23).
+- **RMS:** RAB$V_ETO with no XABTRM is RMS$_XNF, RAB$L_STV 0, nothing
+  read (E02); an item list the driver refuses is RMS$_SYS with its
+  status in RAB$L_STV (E03), not RMS$_RER.
+
+Still open, and asked by the probe's second run: what INIOFFSET does in
+a default-mode read (Q02's INIOFFSET 1 wrote "abc" and no prompt); an
+editing read's default set and a control key with no editing function
+(Ctrl/G, Q27); Down with NORECALL (Q26); an initial string as long as
+the buffer (Q25); the arrows with TM_ESCAPE (V25 to V27, V36), TOGGLE
+(V28, V35), the valid status byte with AUTO_TAB (V29, E07), and which of
+R_JUST, OTHERWAY, and TOGGLE V23 refused (V30 to V32). The script now
+clears what a case leaves typed ahead (CLEAN), types no key after a
+read VMS refused, and starts the cases that test classes from the
+field's start (INIOFFSET 0: V21, V24).
+
 ## Where things stand
 
-Subtask 9: the probe is written and runs at govax; next, the author
-runs `govax probe --connection simh testdata/get190b` on the simh VAX,
-then its answers are folded in and an oracle (multitest's
-`TestGet190bOracle`) holds govax to the capture.
+Subtask 9: VMS's first answers are in govax; the probe's second run,
+with the new cases, is next on the simh VAX, then the oracle
+(multitest's `TestGet190bOracle`).

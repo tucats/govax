@@ -76,6 +76,12 @@ type Params struct {
 	Recall    []string
 	CLIRecall bool
 
+	// NoRecall turns recall off (TRM$M_TM_NORECALL): Ctrl/B is no
+	// editing key, and Up is Ctrl/B; it ends the line if the terminator
+	// set has it, as VMS 7.1's driver ended an item-list read at Up with
+	// the terminator Ctrl/B (testdata/get190b's Q08).
+	NoRecall bool
+
 	// ANSI is a terminal that takes ANSI controls (TT2$M_ANSICRT or
 	// TT2$M_DECCRT): Ctrl/Z's Exit is shown in reverse video (Notice).
 	ANSI bool
@@ -361,6 +367,7 @@ func (e *Editor) key(b byte) {
 
 		switch e.esc.add(b) {
 		case escMore:
+			e.escapeFilled()
 		case escComplete:
 			seq := slices.Clone(e.esc.seq)
 			e.esc.reset()
@@ -422,6 +429,7 @@ func (e *Editor) key(b byte) {
 
 	if !e.p.PassAll && (b == keyEscape || b == keyCSI || b == keySS3) {
 		e.esc.start(b)
+		e.escapeFilled()
 
 		return
 	}
@@ -463,9 +471,16 @@ func (e *Editor) single(b byte) {
 
 	if e.editing {
 		switch {
+		case b == keyCtrlB && e.p.NoRecall:
+			if e.set.Has(b) {
+				e.finish([]byte{b}, Terminated)
+			}
 		case editingKeys[b]:
 			e.edit(b)
-		case b == keyCR || b == keyCtrlZ || (e.explicit && e.set.Has(b)):
+		case e.explicit && e.set.Has(b), !e.explicit && (b == keyCR || b == keyCtrlZ):
+			// A read's own terminator set is the whole of it: VMS 7.1's
+			// driver went on past Return in an item-list read whose set
+			// was Ctrl/A alone (testdata/get190b's Q21).
 			e.finish([]byte{b}, Terminated)
 		case isControl(b) && b != keyTab:
 			// A control key with no editing function does nothing (the
@@ -576,6 +591,20 @@ func (e *Editor) edit(b byte) {
 	}
 }
 
+// escapeFilled ends the line when the escape sequence begun, which will
+// end it, has filled the buffer's room: its rest is left typed ahead.
+// VMS 7.1 stored ESC O of PF1 in the last two bytes, SS$_PARTESCAPE,
+// and the P went to the next read (testdata/get190b's Q05).
+func (e *Editor) escapeFilled() {
+	if !e.p.Escape || e.p.Key || e.p.MaxLen <= 0 || len(e.esc.seq) < e.p.MaxLen+e.p.EscapeRoom-len(e.line) {
+		return
+	}
+
+	seq := slices.Clone(e.esc.seq)
+	e.esc.reset()
+	e.finish(seq, PartEscape)
+}
+
 // sequence handles a complete escape sequence.
 func (e *Editor) sequence(seq []byte) {
 	if e.p.Key {
@@ -613,6 +642,12 @@ func (e *Editor) sequence(seq []byte) {
 	if known && e.editing {
 		switch body {
 		case seqUp:
+			if e.p.NoRecall {
+				e.single(keyCtrlB)
+
+				return
+			}
+
 			e.recall(1)
 
 			return

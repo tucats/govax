@@ -225,7 +225,9 @@ func TestOutput_heldByRead(t *testing.T) {
 		t.Errorf("the write's status %d after the read ended, want SS$_NORMAL", f.written())
 	}
 
-	if got := f.line.TakeOutput(); got != "? abc\r\nhello\r" {
+	// The read's Return owes the next formatted write a carriage return,
+	// as VMS 7.1's did after an item-list read (testdata/get190b's Q03).
+	if got := f.line.TakeOutput(); got != "? abc\r\n\rhello\r" {
 		t.Errorf("output %q, want the line, then the write", got)
 	}
 }
@@ -428,7 +430,7 @@ func TestOutput_heldSynchronous(t *testing.T) {
 	f.line.Feed("\r")
 	f.env.pollEvents()
 
-	if got := f.line.TakeOutput(); got != "\r\nheld\r" {
+	if got := f.line.TakeOutput(); got != "\r\n\rheld\r" {
 		t.Errorf("output %q, want the held write after the line", got)
 	}
 

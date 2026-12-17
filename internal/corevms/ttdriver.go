@@ -477,7 +477,19 @@ func (env *Environment) readQIOLine(r *bufio.Reader, q *qioRead, pollOnly bool) 
 	// The reply typed ends the terminal's line (terminalText).
 	env.files.SetLineOpen(false)
 
-	return ioStatus{status: status, count: uint16(count), info: uint32(terminator) | terminatorSize<<16}
+	return ioStatus{status: status, count: uint16(count), info: q.statusByte(uint32(terminator) | terminatorSize<<16)}
+}
+
+// statusByte gives a default-mode item-list read at a host's terminal
+// its IOSB byte 5, all ones (extendedBytes); the cursor is at the line's
+// end. A read without IO$M_EXTEND keeps the byte 0. info is the IOSB's
+// second longword.
+func (q *qioRead) statusByte(info uint32) uint32 {
+	if !q.extended {
+		return info
+	}
+
+	return info | 0xFF00
 }
 
 // readVerifyLine is readQIOLine for a read-verify read: the host has
@@ -620,32 +632,59 @@ func (env *Environment) drivenReadStatus(q *qioRead, dr drivenResult) ioStatus {
 
 	env.files.SetLineOpen(false)
 
+	// The terminator's first character and its size; a partial escape's
+	// size alone (VMS 7.1: %X0002FF00 for ESC O, testdata/get190b's Q05).
 	var info uint32
 	if len(res.Terminator) > 0 {
-		info = uint32(res.Terminator[0]) | uint32(len(res.Terminator))<<16
+		info = uint32(len(res.Terminator)) << 16
+		if status != ssPartEscape {
+			info |= uint32(res.Terminator[0])
+		}
 	}
 
-	switch {
-	case res.Verify:
-		// A read-verify read's: the status byte (TRM$V_ST_FIELD_FULL,
-		// and TRM$V_ST_OTHERWAY when the read could change its mode),
-		// then the cursor's index in the field (the manual's Table 5.30).
-		var st uint32
-		if res.FieldFull {
-			st |= 1 << trmStFieldFull
-		}
-
-		if res.OtherWay && q.modifiers&(tmArrows|tmToggle) != 0 {
-			st |= 1 << trmStOtherWay
-		}
-
-		info = info&0x00FF00FF | st<<8 | uint32(min(max(res.Cursor, 0), 0xFF))<<24
-	case q.extended:
-		fromEnd := min(max(len(res.Line)-res.Cursor, 0), 0xFF)
-		info = info&0x00FFFFFF | uint32(fromEnd)<<24
+	if q.extended {
+		info |= extendedBytes(res, q.field != nil && q.modifiers&(tmArrows|tmToggle) != 0)
 	}
 
 	return ioStatus{status: status, count: uint16(count), info: info}
+}
+
+// extendedBytes is an item-list read's IOSB bytes 5 and 7, in their
+// places in the second longword (the manual's Figure 5.15 and Table
+// 5.30). Byte 5 is the status byte, valid (statusValid) only in a
+// read-verify read with TRM$M_TM_ARROWS or TRM$M_TM_TOGGLE:
+// TRM$V_ST_FIELD_FULL and TRM$V_ST_OTHERWAY; otherwise all ones, as VMS
+// 7.1 left it (testdata/get190b's Q01, V01, V06). Byte 7 is the cursor:
+// in a default-mode read how far it was from the line's end, in a
+// read-verify read its index in the field, but 0 for a field AUTO_TAB
+// ended where the status byte isn't valid (V01's %X0000FF00).
+func extendedBytes(res ttline.Result, statusValid bool) uint32 {
+	if !res.Verify {
+		fromEnd := min(max(len(res.Line)-res.Cursor, 0), 0xFF)
+
+		return 0xFF<<8 | uint32(fromEnd)<<24
+	}
+
+	cursor := uint32(min(max(res.Cursor, 0), 0xFF))
+
+	if !statusValid {
+		if res.Reason == ttline.Full {
+			cursor = 0
+		}
+
+		return 0xFF<<8 | cursor<<24
+	}
+
+	var st uint32
+	if res.FieldFull {
+		st |= 1 << trmStFieldFull
+	}
+
+	if res.OtherWay {
+		st |= 1 << trmStOtherWay
+	}
+
+	return st<<8 | cursor<<24
 }
 
 // readTerminalByte reads one character as a terminal would deliver it:

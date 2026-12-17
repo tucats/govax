@@ -50,8 +50,8 @@ func TestItemListRead_modifiers(t *testing.T) {
 	line.Feed("ab$")
 	env.pollEvents()
 
-	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 2 || info != 0x10024 {
-		t.Errorf("IOSB = %d, %d, %#x; want SS$_NORMAL, 2, $ of size 1", st, n, info)
+	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 2 || info != 0x1FF24 {
+		t.Errorf("IOSB = %d, %d, %#x; want SS$_NORMAL, 2, $ of size 1, the status byte all ones", st, n, info)
 	}
 
 	if got := a.readString(buf, 3); got != "AB$" {
@@ -83,7 +83,7 @@ func TestItemListRead_initial(t *testing.T) {
 	line.Feed("\x1b[D\x1b[D\r")
 	env.pollEvents()
 
-	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 3 || info != 0x0201000D {
+	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 3 || info != 0x0201FF0D {
 		t.Errorf("IOSB = %d, %d, %#x; want SS$_NORMAL, 3, Return with the cursor 2 from the end", st, n, info)
 	}
 
@@ -105,7 +105,7 @@ func TestItemListRead_escapeRoom(t *testing.T) {
 	line.Feed("a\x1bOP")
 	wantR0(t, itemRead(t, env, a, ch, iosb, buf, 5, escape, overflow), ssNormal)
 
-	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 1 || info != 0x3001B {
+	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 1 || info != 0x3FF1B {
 		t.Errorf("with room: IOSB = %d, %d, %#x; want SS$_NORMAL, 1, ESC of size 3", st, n, info)
 	}
 
@@ -117,7 +117,7 @@ func TestItemListRead_escapeRoom(t *testing.T) {
 	line.Feed("ab")
 	wantR0(t, itemRead(t, env, a, ch, iosb, buf, 5, escape, overflow), ssNormal)
 
-	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 2 || info != 0 {
+	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 2 || info != 0xFF00 {
 		t.Errorf("full: IOSB = %d, %d, %#x; want SS$_NORMAL, 2, no terminator", st, n, info)
 	}
 
@@ -146,15 +146,16 @@ func TestItemListRead_timeoutAndRecall(t *testing.T) {
 		t.Errorf("TIMEOUT 0: IOSB = %d, %d; want SS$_TIMEOUT, 2", st, n)
 	}
 
-	// The line just read is the one Up recalls, but not with NORECALL.
+	// The line just read is the one Up recalls, but not with NORECALL:
+	// Up is Ctrl/B, a terminator (testdata/get190b's Q08).
 	line.Feed("first\r")
 	wantR0(t, itemRead(t, env, a, ch, iosb, buf, 20), ssNormal)
 
-	line.Feed("\x1b[Ax\r")
+	line.Feed("\x1b[A")
 	wantR0(t, itemRead(t, env, a, ch, iosb, buf, 20, modifiers("TRM$M_TM_NORECALL")), ssNormal)
 
-	if _, n, _ := readIOSB(a, iosb); a.readString(buf, n) != "x" {
-		t.Errorf("NORECALL: read %q, want x", a.readString(buf, n))
+	if _, n, info := readIOSB(a, iosb); n != 0 || info&0xFF00FF != 0x10002 {
+		t.Errorf("NORECALL: read %q, IOSB %#x, want nothing, Ctrl/B the terminator", a.readString(buf, n), info)
 	}
 
 	line.Feed("ab\x1b[Dc\r")
@@ -220,7 +221,7 @@ func TestItemListRead_host(t *testing.T) {
 		item{code: trm(t, "TRM$_INISTRNG"), buflen: 2, buf: a.str("ab")},
 	), ssNormal)
 
-	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 4 || info != 0x1000D {
+	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 4 || info != 0x1FF0D {
 		t.Errorf("IOSB = %d, %d, %#x; want SS$_NORMAL, 4, Return", st, n, info)
 	}
 
@@ -273,7 +274,7 @@ func TestItemListRead_record(t *testing.T) {
 
 // verifyItems is the item list of a read-verify read of a DD-MMM-YY
 // field (the manual's example's form), the fill a space shown as *, with
-// modifiers.
+// modifiers, typed from its start (INIOFFSET 0).
 func verifyItems(t *testing.T, a *arena, modifiers uint32) []item {
 	t.Helper()
 
@@ -287,13 +288,15 @@ func verifyItems(t *testing.T, a *arena, modifiers uint32) []item {
 		{code: trm(t, "TRM$_INISTRNG"), buflen: 9, buf: a.str("  -   -  ")},
 		{code: trm(t, "TRM$_PICSTRNG"), buflen: 9, buf: a.str(picture)},
 		{code: trm(t, "TRM$_FILLCHR"), buf: '*' | ' '<<8},
+		{code: trm(t, "TRM$_INIOFFSET")},
 	}
 }
 
 // TestItemListRead_verify: a read-verify read stores the field; AUTO_TAB
-// ends it as the field fills, the IOSB's status byte saying so and its
-// last byte the cursor's index; a character that fails ends it as its
-// terminator.
+// ends it as the field fills, with no terminator, and without ARROWS or
+// TOGGLE the status byte all ones and the cursor's byte 0 (VMS 7.1's
+// %X0000FF00, testdata/get190b's V01); a character that fails ends it as
+// its terminator, its index in the last byte.
 func TestItemListRead_verify(t *testing.T) {
 	env, line, a, ch := drivenFixture(t)
 	iosb, buf := a.alloc(8), a.alloc(20)
@@ -303,8 +306,8 @@ func TestItemListRead_verify(t *testing.T) {
 	wantR0(t, itemRead(t, env, a, ch, iosb, buf, 20, verifyItems(t, a, m["TRM$M_TM_CVTLOW"]|m["TRM$M_TM_AUTO_TAB"])...),
 		ssNormal)
 
-	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 9 || info != 0x09000100 {
-		t.Errorf("AUTO_TAB: IOSB = %d, %d, %#x; want SS$_NORMAL, 9, field full, the cursor at 9", st, n, info)
+	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 9 || info != 0x0000FF00 {
+		t.Errorf("AUTO_TAB: IOSB = %d, %d, %#x; want SS$_NORMAL, 9, %%X0000FF00", st, n, info)
 	}
 
 	if got := a.readString(buf, 9); got != "12-JAN-99" {
@@ -318,7 +321,7 @@ func TestItemListRead_verify(t *testing.T) {
 	line.Feed("1x")
 	wantR0(t, itemRead(t, env, a, ch, iosb, buf, 20, verifyItems(t, a, 0)...), ssNormal)
 
-	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 9 || info != 0x01010078 {
+	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 9 || info != 0x0101FF78 {
 		t.Errorf("x: IOSB = %d, %d, %#x; want SS$_NORMAL, 9, x at 1", st, n, info)
 	}
 
@@ -362,7 +365,7 @@ func TestItemListRead_verifyBrokenInto(t *testing.T) {
 	env.pollEvents()
 
 	wantR0(t, callQIO(t, env, qioArgs{efn: 2, channel: ch, function: fnWriteVBlk | modBreakthru, iosb: writeIOSB,
-		p: [6]uint32{a.str("news\n"), 5}}), ssNormal)
+		p: [6]uint32{a.str("\r\nnews\r\n"), 8}}), ssNormal)
 	env.pollEvents()
 
 	if st, n, _ := readIOSB(a, iosb); st != uint16(ssOpIncompl) || n != 9 {
@@ -371,6 +374,18 @@ func TestItemListRead_verifyBrokenInto(t *testing.T) {
 
 	if got := a.readString(buf, 9); got != "1 -   -  " {
 		t.Errorf("buffer %q, want the field as it stood", got)
+	}
+
+	// The read's row is owed its end: the next write starts with CR LF,
+	// as VMS 7.1's next record did (testdata/get190b's V16).
+	_ = line.TakeOutput()
+
+	wantR0(t, callQIO(t, env, qioArgs{efn: 2, channel: ch, function: fnWriteVBlk, iosb: writeIOSB,
+		p: [6]uint32{a.str("next"), 4}}), ssNormal)
+	env.pollEvents()
+
+	if got := line.TakeOutput(); got != "\r\nnext" {
+		t.Errorf("the next write %q, want CR LF before it", got)
 	}
 }
 

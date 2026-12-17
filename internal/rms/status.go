@@ -205,6 +205,10 @@ var (
 	// more specific RMS$_ value above.
 	rmsSystemError = vmsConst("RMS$_SYS")
 
+	// rmsXABNotFound is RMS$_XNF, "required XAB not found": RAB$V_ETO
+	// with no XABTRM (eto.go).
+	rmsXABNotFound = vmsConst("RMS$_XNF")
+
 	// rmsLogicalNameError is RMS$_LNE: the file specification's logical
 	// names couldn't be translated — a circular definition, or more than
 	// lnm.MaxDepth levels (docs/planning/PHASE-25.md).

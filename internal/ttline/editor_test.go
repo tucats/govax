@@ -330,7 +330,7 @@ func TestUneditedKeys(t *testing.T) {
 		{name: "ESCAPE: a control key in a sequence is passed over", p: escape, keys: "\x1b[\x01A",
 			result: ended("", "\x1b[A")},
 		{name: "ESCAPE: F6 is a sequence", p: escape, keys: "\x1b[17~", result: ended("", "\x1b[17~")},
-		{name: "ESCAPE: a sequence that doesn't fit", p: partial, setup: "ab", keys: "\x1b[A",
+		{name: "ESCAPE: a sequence that doesn't fit ends the line as it fills", p: partial, setup: "ab", keys: "\x1b[",
 			result: &Result{Line: []byte("ab"), Terminator: []byte("\x1b["), Reason: PartEscape}},
 		{name: "PASTHRU: ESC ends it", p: passAll, setup: "ab", keys: "\x1b", echo: "\x1b",
 			result: ended("ab", "\x1b")},

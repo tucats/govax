@@ -651,8 +651,13 @@ func (d *drivenState) write(p []byte, w writeOpts, force bool) (uint32, bool) {
 func (d *drivenState) emit(p []byte, w writeOpts) {
 	// A write that reaches the screen while a read-verify read waits
 	// ends it, SS$_OPINCOMPL (the I/O User's Reference Manual, 5.3.1.4).
-	if d.editor != nil && d.editor.Verifying() {
+	aborted := d.editor != nil && d.editor.Verifying()
+	if aborted {
 		d.abortVerify()
+
+		// The read's row is owed its end after the write: VMS 7.1 wrote
+		// CR LF before the next record (testdata/get190b's V16).
+		defer func() { d.cursor.crlfOwed = true }()
 	}
 
 	over := d.editor != nil && !d.spec.noEcho

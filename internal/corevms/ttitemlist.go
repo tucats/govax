@@ -41,19 +41,18 @@ import (
 //     TRM$K_EM_RDVERIFY, read-verify mode (TRM$_PICSTRNG, TRM$_FILLCHR,
 //     TRM$_ALTECHSTR).
 //
-// The IOSB is a read's, but its second longword's high word is two bytes:
-// the terminator's size, then how far the cursor was from the line's end
-// when the read ended (drivenReadStatus).
+// The IOSB is a read's, but its second longword's high bytes are three:
+// the status byte (statusByte: all ones but in read verify with ARROWS
+// or TOGGLE), the terminator's size, then how far the cursor was from the
+// line's end when the read ended (drivenReadStatus).
 //
-// What the manual leaves open, decided here and unconfirmed until the
-// second probe round (subtask 9): a list that isn't a whole number of
-// items, an item code that isn't one of $TRMDEF's or comes twice, a
+// $QIO refuses with SS$_BADPARAM, the request never queued, as VMS 7.1
+// did (testdata/get190b's Q10 to Q18): a list that isn't a whole number
+// of items, an item code that isn't one of $TRMDEF's or comes twice, a
 // modifier bit the manual doesn't name, a length that must be 0 and
-// isn't, another modifier beside IO$M_EXTEND, and ESCTRMOVR larger than
-// the buffer are SS$_BADPARAM, returned by $QIO (the request rejected, as
-// the driver's checks of its arguments reject one); an INIOFFSET past the
-// initial text is its end; the initial text is cut to the buffer, as a
-// RECALLed command is.
+// isn't, another modifier beside IO$M_EXTEND, an edit mode that isn't
+// one, and ESCTRMOVR or an initial string larger than the buffer. Decided
+// here and unconfirmed: an INIOFFSET past the initial text is its end.
 
 // trmCode is a $TRMDEF value by name: ProbedDefinitions holds VMS 7.1's.
 func trmCode(name string) uint32 {
@@ -200,6 +199,8 @@ func (env *Environment) readItems(addr, length uint32) ([]readItem, uint32) {
 
 // applyItems sets q from items: 0, or the status that rejects the read.
 func (env *Environment) applyItems(q *qioRead, items []readItem) uint32 {
+	offsetSet := false
+
 	for _, it := range items {
 		switch it.code {
 		case trmModifiers:
@@ -261,7 +262,7 @@ func (env *Environment) applyItems(q *qioRead, items []readItem) uint32 {
 			q.timed, q.seconds = true, it.value
 
 		case trmIniOffset:
-			q.echoFrom = int(min(it.value, 0xFFFF))
+			q.echoFrom, offsetSet = int(min(it.value, 0xFFFF)), true
 
 		case trmEscOver:
 			q.escapeRoom = int(min(it.value, 0xFFFF))
@@ -274,8 +275,17 @@ func (env *Environment) applyItems(q *qioRead, items []readItem) uint32 {
 		}
 	}
 
-	if q.escapeRoom > int(q.size) {
+	// ESCTRMOVR, or an initial string, past the buffer is refused (VMS
+	// 7.1 refused an INISTRNG of 6 for a buffer of 3: testdata/get190b's
+	// Q17).
+	if q.escapeRoom > int(q.size) || len(q.initial) > int(q.size) {
 		return ssBadParam
+	}
+
+	// A read-verify field with no INIOFFSET starts at its end (V20, V21,
+	// V24: the first character typed its terminator).
+	if q.verify && !offsetSet {
+		q.echoFrom = len(q.initial)
 	}
 
 	q.echoFrom = min(q.echoFrom, len(q.initial))
