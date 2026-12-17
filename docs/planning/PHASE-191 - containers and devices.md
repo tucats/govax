@@ -840,6 +840,7 @@ tested by a multitest test of its own.
    (attach, detach, look up, the held file, the kinds, write lock), one
    container on one device by file identity, a mount from an
    attachment, `ContainerPaths` covering attachments; tests in rms.
+   (done 2026-12-17)
 4. **`containers.json`**: loading and validating it, failing closed,
    resolving names, the regular-file rule, the optional entry form
    (`"write": false`); the multiuser start's mode check; tests.
@@ -963,6 +964,25 @@ tested by a multitest test of its own.
   commit each, stopping at the phase's end or when the author is
   needed.
 
+- Subtask 3: `rms/attach.go`. `MountTable.Attach` opens the container
+  and holds it (`AttachOptions`: the name, the path, write-locked,
+  `LockIfReadOnly` for a host file that can't be written, the kind);
+  `Detach`, `AttachmentOf`, `Attachments(prefix)`, `AttachedTo`,
+  `MountAttached`, `DetachAll`. A mount reads the held file through a
+  container of rms's own (`heldImage`, `writableHeldImage`, raw CD-ROM
+  dumps read as diskimage reads them), whose Close closes nothing; so
+  ods2 is unchanged. The path is checked to be a regular file before the
+  open and again after (by identity), and on Unix opened with
+  O_NONBLOCK, so a named pipe swapped in can't hang govax. `Mount(device,
+  path, writable)` keeps its meaning for its callers: a mount's own
+  attachment, or the drive's when it holds the same file; so the
+  one-drive rule now covers every mount. A dismount ends a mount's own
+  attachment; DismountAll closes every one. `ContainerPaths` and
+  `SameContainer` cover attachments, the latter by identity. corevms's
+  `TestNoUncheckedHostAccess` names the open's reason. The full suite
+  passed but for TestGet190bOracle and webline's TestKeepAlive, which
+  passed alone (the known flakes under load).
+
 ## Where things stand
 
-Planned, reviewed, and probed (two runs) 2026-12-17. Subtask 3 next.
+Subtasks 1 to 3 done 2026-12-17. Subtask 4 next.

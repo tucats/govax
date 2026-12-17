@@ -162,6 +162,8 @@ var hostAccessReasons = map[string]string{
 	"hostlock/hostlock.go:Wait":                "lock files beside the system's own files",
 	"respath/respath.go:Resolver.search":       "--path directories; callers ask MayUseHost for the current directory (ReadConfigured)",
 	"rms/pagefile.go:openHostPageFile":         "the page file, vax.sysgen.paging.file",
+	"rms/attach_unix.go:openContainerFile":     "a container put in a drive (Phase 191): its attacher asks first, SYSMAN's CONTAINER ATTACH and MOUNT/CONTAINER OPER and the gate or containers.json; the command line's and configuration's are the host user's",
+	"rms/attach_other.go:openContainerFile":    "the same, where there is no O_NONBLOCK",
 	"rms/initialize.go:createOwnerOnly":        "a new container's file, made owner-only before ods2 writes it: INITIALIZE/CONTAINER asks hostCommandPrivilege first; the system and default volumes are the configuration's, an exchange a probe run's",
 	"multitest/multitest.go:System.WriteFile":  "test support: a test's own file in its TempDir",
 	"multitest/script.go:CompareCapture":       "test support: a test's expected capture in testdata",

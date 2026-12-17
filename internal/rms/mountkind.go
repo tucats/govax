@@ -3,6 +3,7 @@ package rms
 import (
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -391,34 +392,56 @@ func (t *MountTable) ContainerPath(device string) (string, bool) {
 	return entry.path, true
 }
 
-// ContainerPaths returns the host paths of every container file mounted,
-// as Mount was given them, in device order: no RAM disk's. A multiuser
-// system's start checks their modes (docs/SECURITY.md, finding S1-11).
+// ContainerPaths returns the host paths of every container file mounted
+// or attached to a drive (attach.go), as they were given, in device
+// order: no RAM disk's. A multiuser system's start checks their modes
+// (docs/SECURITY.md, finding S1-11).
 func (t *MountTable) ContainerPaths() []string {
-	devices := make([]string, 0, len(t.mounts))
+	byDevice := map[string]string{}
 
 	for key, entry := range t.mounts {
 		if entry.path != "" {
-			devices = append(devices, key)
+			byDevice[key] = entry.path
 		}
+	}
+
+	for key, a := range t.attached {
+		byDevice[key] = a.Path
+	}
+
+	devices := make([]string, 0, len(byDevice))
+	for key := range byDevice {
+		devices = append(devices, key)
 	}
 
 	sort.Strings(devices)
 
 	paths := make([]string, len(devices))
 	for i, device := range devices {
-		paths[i] = t.mounts[device].path
+		paths[i] = byDevice[device]
 	}
 
 	return paths
 }
 
 // SameContainer reports whether path names the container file mounted on
-// device: the same file once both are made absolute and clean. A second
-// MOUNT/SHARE may name the volume by its container (Decision 3).
+// device: by the file's identity when the drive has it attached
+// (attach.go), else the same path once both are made absolute and clean.
+// A second MOUNT/SHARE may name the volume by its container (Phase 148's
+// Decision 3).
 func (t *MountTable) SameContainer(device, path string) bool {
+	if path == "" {
+		return false
+	}
+
+	if a, ok := t.attached[normalizeDeviceName(device)]; ok {
+		info, err := os.Stat(path)
+
+		return err == nil && os.SameFile(info, a.info)
+	}
+
 	have, ok := t.ContainerPath(device)
-	if !ok || path == "" {
+	if !ok {
 		return false
 	}
 

@@ -1,0 +1,502 @@
+package rms
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"sort"
+	"strings"
+
+	"github.com/tucats/ods2/diskimage"
+)
+
+// Containers attached to disk drives (docs/planning/PHASE-191 - containers
+// and devices.md, Decision 1).
+//
+// On a real VAX an operator puts a disk pack in a drive, and only then
+// may MOUNT find a volume there; with no pack in it the drive is empty
+// (MOUNT's MEDOFL, or a request to the operator). govax's packs are
+// container files on the host. An *attachment* is a container put in a
+// drive: the file is opened when it is attached and held open until it
+// is detached, and every mount of the drive reads and writes that same
+// open file. Holding it is what makes an attachment safe: once the
+// operator's check of the path has passed, renaming another file to that
+// path can't change which file a later mount uses.
+//
+// An attachment is one of two kinds. A standing one (SYSMAN's CONTAINER
+// ATTACH, the command line's --attach and --mount, the default and
+// system volumes) stays until it is detached or the system ends, as a
+// pack stays in its drive across a DISMOUNT. A mount's own (MOUNT
+// /CONTAINER, and Mount below) goes when the volume's mount does.
+//
+// A container is attached to one drive at a time: the same file (by its
+// identity on the host, os.SameFile, not its name) attached to a second
+// drive is refused, since two volumes caching one file's blocks would
+// overwrite each other's writes.
+
+// AttachKind is how long an attachment lasts.
+type AttachKind int
+
+const (
+	// AttachStanding lasts until it is detached or the system ends.
+	AttachStanding AttachKind = iota
+
+	// AttachForMount goes when the volume mounted from it is dismounted
+	// (MOUNT/CONTAINER).
+	AttachForMount
+)
+
+// AttachOptions are an attachment's particulars.
+type AttachOptions struct {
+	// Name is the container as the operator named it: a host path, or a
+	// name from containers.json. Path is the host file's path (the same
+	// as Name when there is no list).
+	Name, Path string
+
+	// WriteLocked write-locks the drive: the file is opened for reading
+	// only, and every mount of it is read-only.
+	WriteLocked bool
+
+	// LockIfReadOnly write-locks the drive, rather than failing, when the
+	// host won't let the file be opened for writing, as a drive with a
+	// write-protected pack in it is.
+	LockIfReadOnly bool
+
+	// Kind is how long the attachment lasts.
+	Kind AttachKind
+}
+
+// Attachment describes one drive's container.
+type Attachment struct {
+	// Device is the drive's name, normalized (DUA1).
+	Device string
+
+	// Name and Path are AttachOptions'.
+	Name, Path string
+
+	// WriteLocked is set when the drive is write-locked: asked for, or
+	// because the host file couldn't be opened for writing (with
+	// LockIfReadOnly), or because it is a raw CD-ROM sector dump.
+	WriteLocked bool
+
+	// Kind is how long the attachment lasts.
+	Kind AttachKind
+
+	// Blocks is the container's size in 512-byte blocks.
+	Blocks uint32
+}
+
+// attachment is an Attachment with its open file.
+type attachment struct {
+	Attachment
+
+	// file is the container, open since it was attached.
+	file *os.File
+
+	// info is file's identity on the host, for the one-drive rule.
+	info os.FileInfo
+
+	// rawCD is set for a raw CD-ROM sector dump (2352-byte sectors).
+	rawCD bool
+}
+
+// AttachedError is an attach to a drive that has a container already.
+type AttachedError struct {
+	Device, Name string
+}
+
+func (e *AttachedError) Error() string {
+	return fmt.Sprintf("rms: %s: %s is attached already", e.Device, e.Name)
+}
+
+// InUseError is a container attached to another drive already: Other is
+// that drive.
+type InUseError struct {
+	Device, Path, Other string
+}
+
+func (e *InUseError) Error() string {
+	return fmt.Sprintf("rms: attaching %s to %s: it is attached to %s", e.Path, e.Device, e.Other)
+}
+
+// NotRegularError is a container that isn't a regular file: a directory,
+// a device, a pipe, or a socket.
+type NotRegularError struct {
+	Device, Path string
+}
+
+func (e *NotRegularError) Error() string {
+	return fmt.Sprintf("rms: attaching %s to %s: not a regular file", e.Path, e.Device)
+}
+
+// NoMediumError is a drive with nothing attached: its medium is offline.
+type NoMediumError struct {
+	Device string
+}
+
+func (e *NoMediumError) Error() string {
+	return fmt.Sprintf("rms: %s: no container is attached", e.Device)
+}
+
+// VolumeMountedError is a detach of a drive whose volume is mounted.
+type VolumeMountedError struct {
+	Device string
+}
+
+func (e *VolumeMountedError) Error() string {
+	return fmt.Sprintf("rms: %s: a volume is mounted", e.Device)
+}
+
+// Attach opens the container o names and puts it in device's drive. It
+// fails, and changes nothing, if the drive has a container or is a RAM
+// disk, if the file can't be opened, isn't a regular file, isn't a whole
+// number of blocks, or is attached to another drive.
+func (t *MountTable) Attach(device string, o AttachOptions) (Attachment, error) {
+	key := normalizeDeviceName(device)
+
+	if have, ok := t.attached[key]; ok {
+		return Attachment{}, &AttachedError{Device: key, Name: have.Name}
+	}
+
+	if _, ram := t.ramDisks[key]; ram {
+		return Attachment{}, &AttachedError{Device: key, Name: "a RAM disk"}
+	}
+
+	if _, mounted := t.mounts[key]; mounted {
+		return Attachment{}, &VolumeMountedError{Device: key}
+	}
+
+	path := o.Path
+	if path == "" {
+		path = o.Name
+	}
+
+	a, err := openAttachment(key, path, o)
+	if err != nil {
+		return Attachment{}, err
+	}
+
+	for _, other := range t.attached {
+		if os.SameFile(a.info, other.info) {
+			_ = a.file.Close()
+
+			return Attachment{}, &InUseError{Device: key, Path: path, Other: other.Device}
+		}
+	}
+
+	if t.attached == nil {
+		t.attached = map[string]*attachment{}
+	}
+
+	t.attached[key] = a
+
+	return a.Attachment, nil
+}
+
+// openAttachment opens the container at path for device key. A path
+// that isn't a regular file is refused before it is opened (opening a
+// named pipe could wait for a writer forever), and again after, in case
+// it was changed between the two.
+func openAttachment(key, path string, o AttachOptions) (*attachment, error) {
+	before, err := os.Stat(path)
+	if err != nil {
+		return nil, &ContainerOpenError{Path: path, Device: key, Err: err}
+	}
+
+	if !before.Mode().IsRegular() {
+		return nil, &NotRegularError{Device: key, Path: path}
+	}
+
+	locked := o.WriteLocked
+
+	f, err := openContainerFile(path, !locked)
+	if err != nil && !locked && o.LockIfReadOnly && errors.Is(err, fs.ErrPermission) {
+		locked = true
+		f, err = openContainerFile(path, false)
+	}
+
+	if err != nil {
+		return nil, &ContainerOpenError{Path: path, Device: key, Err: err}
+	}
+
+	info, err := f.Stat()
+	if err != nil {
+		_ = f.Close()
+
+		return nil, &ContainerOpenError{Path: path, Device: key, Err: &fs.PathError{Op: "stat", Path: path, Err: err}}
+	}
+
+	if !info.Mode().IsRegular() || !os.SameFile(before, info) {
+		_ = f.Close()
+
+		return nil, &NotRegularError{Device: key, Path: path}
+	}
+
+	a := &attachment{file: f, info: info}
+
+	size := info.Size()
+
+	switch {
+	case size <= 0:
+		_ = f.Close()
+
+		return nil, &NotVolumeError{Path: path, Device: key, Err: errors.New("the file is empty")}
+	case looksRawCD(f, size):
+		// A raw CD-ROM dump is read-only: ods2 can't write one.
+		a.rawCD = true
+		locked = true
+		a.Blocks = uint32(size/rawCDSectorSize) * rawCDBlocksPerSector
+	case size%diskimage.BlockSize != 0:
+		_ = f.Close()
+
+		return nil, &NotVolumeError{Path: path, Device: key,
+			Err: fmt.Errorf("%d bytes is not a whole number of %d-byte blocks", size, diskimage.BlockSize)}
+	default:
+		a.Blocks = uint32(size / diskimage.BlockSize)
+	}
+
+	a.Device = key
+	a.Name = o.Name
+	a.Path = path
+	a.WriteLocked = locked
+	a.Kind = o.Kind
+
+	if a.Name == "" {
+		a.Name = path
+	}
+
+	return a, nil
+}
+
+// Detach takes device's container out of its drive and closes it. It
+// fails for a drive with nothing attached, or whose volume is mounted.
+func (t *MountTable) Detach(device string) error {
+	key := normalizeDeviceName(device)
+
+	a, ok := t.attached[key]
+	if !ok {
+		return &NoMediumError{Device: key}
+	}
+
+	if _, mounted := t.mounts[key]; mounted {
+		return &VolumeMountedError{Device: key}
+	}
+
+	delete(t.attached, key)
+
+	if err := a.file.Close(); err != nil {
+		return fmt.Errorf("rms: detaching %s: %w", key, err)
+	}
+
+	return nil
+}
+
+// AttachmentOf is device's attachment, and whether it has one.
+func (t *MountTable) AttachmentOf(device string) (Attachment, bool) {
+	a, ok := t.attached[normalizeDeviceName(device)]
+	if !ok {
+		return Attachment{}, false
+	}
+
+	return a.Attachment, true
+}
+
+// Attachments are the attachments, in device order; with prefix given,
+// only the drives whose names start with it (DUA, DUA1), any case, a
+// colon or a leading underscore ignored.
+func (t *MountTable) Attachments(prefix string) []Attachment {
+	prefix = strings.TrimSuffix(strings.ToUpper(strings.TrimPrefix(prefix, "_")), ":")
+	if i := strings.LastIndexByte(prefix, '$'); i >= 0 {
+		prefix = prefix[i+1:]
+	}
+
+	list := make([]Attachment, 0, len(t.attached))
+
+	for key, a := range t.attached {
+		if strings.HasPrefix(key, prefix) {
+			list = append(list, a.Attachment)
+		}
+	}
+
+	sort.Slice(list, func(i, j int) bool { return list[i].Device < list[j].Device })
+
+	return list
+}
+
+// AttachedTo is the drive the container at path is attached to, by the
+// file's identity, and whether it is attached anywhere.
+func (t *MountTable) AttachedTo(path string) (string, bool) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return "", false
+	}
+
+	for key, a := range t.attached {
+		if os.SameFile(info, a.info) {
+			return key, true
+		}
+	}
+
+	return "", false
+}
+
+// MountAttached mounts the volume in device's drive: writable unless
+// asked not to be or the drive is write-locked. It fails with a
+// *NoMediumError for a drive with nothing attached.
+func (t *MountTable) MountAttached(device string, writable bool) error {
+	key := normalizeDeviceName(device)
+
+	if _, already := t.mounts[key]; already {
+		return fmt.Errorf("rms: %s: already mounted", key)
+	}
+
+	a, ok := t.attached[key]
+	if !ok {
+		return &NoMediumError{Device: key}
+	}
+
+	if a.WriteLocked {
+		writable = false
+	}
+
+	if err := t.mountContainer(key, a.container(writable), writable); err != nil {
+		return &NotVolumeError{Path: a.Path, Device: key, Err: err}
+	}
+
+	t.mounts[key].path = a.Path
+
+	return nil
+}
+
+// endMount is what a dismount of device leaves its attachment: a
+// mount's own attachment goes with it.
+func (t *MountTable) endMount(key string) error {
+	a, ok := t.attached[key]
+	if !ok || a.Kind != AttachForMount {
+		return nil
+	}
+
+	delete(t.attached, key)
+
+	if err := a.file.Close(); err != nil {
+		return fmt.Errorf("rms: dismounting %s: closing the container: %w", key, err)
+	}
+
+	return nil
+}
+
+// DetachAll closes every attachment whose volume isn't mounted, as the
+// system ends (after DismountAll).
+func (t *MountTable) DetachAll() error {
+	var errs []error
+
+	for key, a := range t.attached {
+		if _, mounted := t.mounts[key]; mounted {
+			continue
+		}
+
+		delete(t.attached, key)
+
+		if err := a.file.Close(); err != nil {
+			errs = append(errs, fmt.Errorf("rms: detaching %s: %w", key, err))
+		}
+	}
+
+	return errors.Join(errs...)
+}
+
+// The container a mount reads: the attachment's open file, as ods2's
+// diskimage reads a container by its path. Closing it closes nothing,
+// since the attachment owns the file.
+
+const (
+	rawCDSectorSize      = 2352 // a raw CD-ROM sector, its framing included
+	rawCDDataOffset      = 16   // the sync pattern (12 bytes) and the header (4)
+	rawCDBlocksPerSector = 4    // 2048 bytes of data, four 512-byte blocks
+)
+
+// looksRawCD reports whether f, size bytes, is a raw CD-ROM sector dump:
+// whole sectors, the first beginning with the sync pattern (00, ten FFs,
+// 00), as diskimage's detection decides.
+func looksRawCD(f *os.File, size int64) bool {
+	if size%rawCDSectorSize != 0 {
+		return false
+	}
+
+	sync := make([]byte, 12)
+	if _, err := f.ReadAt(sync, 0); err != nil {
+		return false
+	}
+
+	if sync[0] != 0 || sync[11] != 0 {
+		return false
+	}
+
+	for _, b := range sync[1:11] {
+		if b != 0xFF {
+			return false
+		}
+	}
+
+	return true
+}
+
+// heldImage is a read-only container over an attachment's file.
+type heldImage struct {
+	a *attachment
+}
+
+func (h heldImage) Blocks() uint32 { return h.a.Blocks }
+
+func (h heldImage) Close() error { return nil }
+
+func (h heldImage) ReadBlock(lbn uint32, buf []byte) error {
+	if lbn >= h.a.Blocks {
+		return diskimage.ErrBlockOutOfRange
+	}
+
+	if len(buf) < diskimage.BlockSize {
+		return diskimage.ErrBufferTooSmall
+	}
+
+	offset := int64(lbn) * diskimage.BlockSize
+	if h.a.rawCD {
+		sector := int64(lbn / rawCDBlocksPerSector)
+		offset = sector*rawCDSectorSize + rawCDDataOffset + int64(lbn%rawCDBlocksPerSector)*diskimage.BlockSize
+	}
+
+	_, err := h.a.file.ReadAt(buf[:diskimage.BlockSize], offset)
+
+	return err
+}
+
+// writableHeldImage is a heldImage that may be written: a separate type,
+// since ods2 decides whether a volume may be written by whether its
+// container has WriteBlock.
+type writableHeldImage struct {
+	heldImage
+}
+
+func (h writableHeldImage) WriteBlock(lbn uint32, buf []byte) error {
+	if lbn >= h.a.Blocks {
+		return diskimage.ErrBlockOutOfRange
+	}
+
+	if len(buf) < diskimage.BlockSize {
+		return diskimage.ErrBufferTooSmall
+	}
+
+	_, err := h.a.file.WriteAt(buf[:diskimage.BlockSize], int64(lbn)*diskimage.BlockSize)
+
+	return err
+}
+
+// container is the attachment as a container for a mount.
+func (a *attachment) container(writable bool) diskimage.Container {
+	if writable && !a.WriteLocked {
+		return writableHeldImage{heldImage{a}}
+	}
+
+	return heldImage{a}
+}

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
+	"os"
 	"sort"
 	"strings"
 
@@ -113,6 +113,10 @@ type MountTable struct {
 	// here, with the volumes' openers, since every process's session
 	// shares the mount table.
 	hostOpeners hfs.Openers
+
+	// attached is the containers in the drives, by normalized device
+	// name (attach.go): nil until the first is attached.
+	attached map[string]*attachment
 }
 
 // HostOpeners is the system's table of host file openers, nil for a nil
@@ -208,34 +212,27 @@ func (t *MountTable) Mount(device, path string, writable bool) error {
 		return fmt.Errorf("rms: %s: already mounted", key)
 	}
 
-	var (
-		container diskimage.Container
-		err       error
-	)
-
-	if writable {
-		container, err = diskimage.OpenWritable(path)
-	} else {
-		container, err = diskimage.Open(path)
-	}
-
-	// A container file that can't be opened (or stat'ed) is a
-	// *ContainerOpenError, the host's error under it; one that opens but
-	// holds no volume (its size isn't a whole number of blocks, or ods2
-	// finds no home block) a *NotVolumeError.
-	if err != nil {
-		if errors.As(err, new(*fs.PathError)) {
-			return &ContainerOpenError{Path: path, Device: key, Err: err}
+	// A drive with this container in it already mounts it; one with
+	// another refuses (attach.go).
+	if a, ok := t.attached[key]; ok {
+		if info, err := os.Stat(path); err != nil || !os.SameFile(info, a.info) {
+			return &AttachedError{Device: key, Name: a.Name}
 		}
 
-		return &NotVolumeError{Path: path, Device: key, Err: err}
+		return t.MountAttached(key, writable)
 	}
 
-	if err := t.mountContainer(key, container, writable); err != nil {
-		return &NotVolumeError{Path: path, Device: key, Err: err}
+	// Otherwise the container is attached for this mount, and goes with
+	// it.
+	if _, err := t.Attach(key, AttachOptions{Name: path, Path: path, WriteLocked: !writable, Kind: AttachForMount}); err != nil {
+		return err
 	}
 
-	t.mounts[key].path = path
+	if err := t.MountAttached(key, writable); err != nil {
+		_ = t.Detach(key)
+
+		return err
+	}
 
 	return nil
 }
@@ -375,7 +372,8 @@ func (t *MountTable) dismount(device string, force bool) error {
 		}
 	}
 
-	return nil
+	// A mount's own attachment goes with it (attach.go).
+	return t.endMount(key)
 }
 
 // DismountAll dismounts every mounted volume, in device-name order, so
@@ -399,6 +397,11 @@ func (t *MountTable) DismountAll() error {
 		if err := t.dismount(device, true); err != nil {
 			errs = append(errs, err)
 		}
+	}
+
+	// The session is ending: the drives' containers are closed too.
+	if err := t.DetachAll(); err != nil {
+		errs = append(errs, err)
 	}
 
 	return errors.Join(errs...)
