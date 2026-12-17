@@ -3196,6 +3196,16 @@ hold every case to VMS's captures.
 Ideas the author and Claude have discussed and judged worth a phase of
 their own, not yet planned.
 
+- **Device security** (left by Phase 191, 2026-12-17). Phase 191 checks
+  a disk drive's profile (owner, protection, ACL) at MOUNT and
+  INITIALIZE, and SET and SHOW SECURITY reach it. The rest: ALLOCATE,
+  `$ASSIGN`, and `$ALLOC` checking the device's profile; logical and
+  physical I/O checked against its L and P bits as well as LOG_IO and
+  PHY_IO; each device class's default profile (terminals, printers,
+  mailboxes, tapes, NL:, template devices and their clones), from a
+  probe of VMS 7.1; profiles kept across a boot, as VMS keeps them in
+  VMS$OBJECTS.DAT; and security alarms and audits on device access.
+
 - **A LOGOUT at OPA0 that leaves the system up** (the author's request,
   2026-12-15, at Phase 184's hands-on check; taken up as Phase 185,
   planned and done 2026-12-15). On VMS the operator logs

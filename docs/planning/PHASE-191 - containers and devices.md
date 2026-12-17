@@ -568,8 +568,8 @@ questions below, which are kept with their answers.
     none), volume sets, `/FOREIGN`, `/BIND`, and VMS's other
     OPER-and-VOLPRO qualifiers (`/WINDOWS`, `/CACHE`, `/PROCESSOR`,
     `/OWNER_UIC`, `/PROTECTION`). The grammar refuses them as it does
-    today. Device ACLs in MOUNT's check, and device protection kept
-    across a reboot, are a candidate phase (Decision 17).
+    today. The rest of device security is a candidate phase (Decision
+    17's scope).
 16. **INITIALIZE of an attached container** (Question 5): VMS's
     `INITIALIZE device[:] label` is carried out on the container
     attached to the device, which keeps its size, with VMS's
@@ -596,15 +596,24 @@ questions below, which are kept with their answers.
     - `SET SECURITY/CLASS=DEVICE` with `/PROTECTION` and `/OWNER`, and
       `SHOW SECURITY/CLASS=DEVICE`, reach the profile under
       `$SET_SECURITY`'s and `$GET_SECURITY`'s rules (CONTROL access to
-      change it). `/ACL` on a device is accepted and kept, as
-      `$SET_SECURITY` keeps it today, but MOUNT's check reads the
-      protection and the owner only; ACLs in the check are a candidate
-      phase.
+      change it), `/ACL` among them. The check is `security.Check` over
+      the whole profile, so a device's ACL counts in it as a file's
+      does, at no extra cost.
     - SHOW DEVICE/FULL's "Dev Prot" and "Owner UIC" for a disk come
       from the profile.
     - The profile lasts until the system stops, not across a boot
       (VMS keeps some in VMS$OBJECTS.DAT; a govax operator sets them in
       SYSTARTUP_VMS.COM). Unconfirmed, logged in DEVIATIONS.md.
+
+    **Scope** (the author's rule: all of device protection here if it
+    is three subtasks or fewer beyond the minimum, else the minimum).
+    The rest is five: ALLOCATE, `$ASSIGN`, and `$ALLOC` checking the
+    profile; logical and physical I/O checked against its L and P bits
+    as well as LOG_IO and PHY_IO; every device class's default profile
+    (terminals, printers, mailboxes, tapes, NL:, template devices), a
+    probe of its own; profiles kept across a boot; and security alarms
+    and audits on devices. So this phase does the minimum above, and
+    the rest is PLAN.md's candidate phase "Device security".
 
 ## Questions for the author's review, and the answers
 
@@ -895,6 +904,10 @@ tested by a multitest test of its own.
   DEVICE class, and SHOW DEVICE/FULL's reading of the profile. Decision
   17 and subtask 17 are new; the later subtasks are renumbered. The
   author is running the probe a second time.
+- Scope, by the author's rule (all of it if no more than three subtasks
+  beyond the minimum): the rest of device security is five, so the
+  minimum stays, ACLs included since the check reads them anyway; the
+  rest is PLAN.md's new candidate phase, "Device security".
 
 ## Where things stand
 
