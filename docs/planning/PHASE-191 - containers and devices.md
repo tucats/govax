@@ -481,8 +481,9 @@ questions below, which are kept with their answers.
    a time, by file identity (`os.SameFile` on the open file), which
    fixes the two-writers hazard in the survey.
 2. **MOUNT's parameters are VMS's:** device, volume label, logical name.
-   The label is compared with the volume's, case-insensitively, after
-   trimming its trailing blanks (12 characters). A mismatch is
+   The label is compared with the volume's exactly as typed (DCL
+   upper-cases one not quoted), trailing blanks ignored (the probe's
+   B03 and B07). A mismatch is
    `%MOUNT-F-INCVOLLABEL`, with VOLIDENT if the probe shows it. A missing
    label is asked for at the terminal with VMS's prompt (probe), or is
    `%DCL-W-INSFPRM`. A logical name given is defined beside
@@ -848,6 +849,7 @@ tested by a multitest test of its own.
 5. **SYSMAN's container commands**: grammar, OPER and the host gate or
    the list, the messages, OPCOM's events and the operator log, the
    prefix listing, SYSMANHELP's topics; tests in sysman.
+   (done 2026-12-17)
 6. **MOUNT's parameters**: the label and its check (INCVOLLABEL,
    VOLIDENT), the label prompt, the logical name and its table, the old
    form's second line; tests in dclcmd.
@@ -1001,6 +1003,39 @@ tested by a multitest test of its own.
   checked already. The list's read is named in
   `TestNoUncheckedHostAccess`.
 
+- Subtask 5: the rules live in one place, `dclcmd/containers.go`:
+  `AttachContainer(ContainerRequest)` and `DetachContainer`, for SYSMAN,
+  MOUNT/CONTAINER, and the command line (`Trusted`). They check the
+  drive (a disk's name with a unit, by logical name too; not a RAM
+  disk; a device of the name that isn't a disk refused), OPER, and the
+  list or the host gate; make the drive's device, sized from the
+  container (`attachedDiskOptions`); and tell the operators. A host file
+  that can't be written write-locks the drive. A refusal is a
+  `*ContainerError`, and `ExplainContainer` gives it as idents both
+  facilities share (NOTLISTED, BADLIST, DRIVEFULL, INUSE, NOTREGULAR,
+  NOTBLOCKS, OPENIN with RMS's condition, NODISK, RAMDISK, NOCONTAINER,
+  VOLMOUNTED, NOOPER) or a system condition (the gate's NOPRIV,
+  IVDEVNAM, NOSUCHDEV). corevms's `containernotice.go` sends the news
+  to the DISKS and DEVICES operators (`opcClassDisks`,
+  `opcClassDevices`), from the user, as REQUEST's messages are; a
+  container attached by host path is named by its file name alone in
+  quotes, and the log alone has the path (`opcomSendLogged`). A list
+  that can't be used is told to the operators too. SYSMAN's
+  `container.go`: CONTAINER ATTACH device container [/NOWRITE], DETACH,
+  SHOW [device-prefix], a refusal as NODERR and the cause, as
+  DISKQUOTA's. SHOW lists the drive, the container (the list's name; a
+  path only to a process the host gate allows; else "(host file)"), the
+  volume label read from the home block (`rms.AttachedLabel`, mounted or
+  not), and the state. DCL reaches the console's command context through
+  the interpreter's new `CommandContext` hook. SYSMANHELP has CONTAINER
+  and its three subtopics. The suite passed but for webline's
+  TestBrowserPasteCopy, a timing flake that passed alone. The tests of
+  the gate's refusals at a remote login are subtask 18's (multitest).
+- Settled from the probe for subtask 6: the label is compared exactly as
+  typed (DCL upper-cases one not quoted), its trailing blanks ignored;
+  Decision 2's "case-insensitively" was the plan's guess, corrected
+  there.
+
 ## Where things stand
 
-Subtasks 1 to 4 done 2026-12-17. Subtask 5 next.
+Subtasks 1 to 5 done 2026-12-17. Subtask 6 next.

@@ -19,9 +19,10 @@ import (
 // SS$_DEVMOUNT, "device is already mounted"; and SS$_MEDOFL, "medium is
 // offline".
 var (
-	ssIvDevNam = vmsdef.Symbols["SS$_IVDEVNAM"]
-	ssDevMount = vmsdef.Symbols["SS$_DEVMOUNT"]
-	ssMedOfl   = vmsdef.Symbols["SS$_MEDOFL"]
+	ssIvDevNam  = vmsdef.Symbols["SS$_IVDEVNAM"]
+	ssNoSuchDev = vmsdef.Symbols["SS$_NOSUCHDEV"]
+	ssDevMount  = vmsdef.Symbols["SS$_DEVMOUNT"]
+	ssMedOfl    = vmsdef.Symbols["SS$_MEDOFL"]
 )
 
 // deviceNameForm is a physical device's name, without its colon or an

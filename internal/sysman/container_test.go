@@ -1,0 +1,202 @@
+package sysman_test
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/tucats/govax/internal/anldisk/damage"
+	"github.com/tucats/govax/internal/console/consoletest"
+)
+
+// containerSystem is a govax whose profile root is a temporary
+// directory, with two scratch containers in it, for SYSMAN's CONTAINER
+// commands: their paths, labeled ONE and TWO.
+func containerSystem(t *testing.T) (*consoletest.System, string, string) {
+	t.Helper()
+
+	root := t.TempDir()
+	one := filepath.Join(root, "one.dsk")
+	two := filepath.Join(root, "two.dsk")
+
+	for path, label := range map[string]string{one: "ONE", two: "TWO"} {
+		if err := damage.BuildSample(path, label); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	s := consoletest.NewSystem(t, nil)
+	s.Console.HostRoot = root
+
+	return s, one, two
+}
+
+// withoutOPCOM is text with OPCOM's messages taken out: the console is
+// an operator, and sees each attach and detach.
+func withoutOPCOM(text string) string {
+	var kept []string
+
+	lines := strings.Split(text, "\n")
+	for i := 0; i < len(lines); i++ {
+		if strings.Contains(lines[i], "%%%%%%%%%%%  OPCOM") {
+			for i < len(lines) && lines[i] != "" {
+				i++
+			}
+
+			continue
+		}
+
+		kept = append(kept, lines[i])
+	}
+
+	return strings.Join(kept, "\n")
+}
+
+// nodeName is s's node name, as messages give it.
+func nodeName(s *consoletest.System) string {
+	return strings.TrimSpace(s.Run(`WRITE SYS$OUTPUT F$GETSYI("NODENAME")`))
+}
+
+// TestContainerAttachShowDetach attaches a container by its host path,
+// shows it, and detaches it; SHOW with none, and by a prefix.
+func TestContainerAttachShowDetach(t *testing.T) {
+	t.Parallel()
+
+	s, one, two := containerSystem(t)
+	node := nodeName(s)
+
+	got := withoutOPCOM(session(t, s,
+		"CONTAINER SHOW DUA2",
+		fmt.Sprintf(`CONTAINER ATTACH DUA2: "%s"`, one),
+		fmt.Sprintf(`CONTAINER ATTACH DUA3 "%s" /NOWRITE`, two),
+		"CONTAINER SHOW DUA2",
+		"CONTAINER DETACH DUA2:",
+		"CONTAINER SHOW DUA3",
+		"CONTAINER DETACH DUA3",
+		"EXIT"))
+
+	want := "%SYSMAN-I-NOCONTAINERS, no containers are attached\n" +
+		"Containers on node " + node + "\n\n" +
+		fmt.Sprintf("%-20s %-24s %-12s %s\n", "Device", "Container", "Volume", "Status") +
+		fmt.Sprintf("%-20s %-24s %-12s %s\n", "_"+node+"$DUA2:", `"`+one+`"`, "ONE", "not mounted") +
+		"Containers on node " + node + "\n\n" +
+		fmt.Sprintf("%-20s %-24s %-12s %s\n", "Device", "Container", "Volume", "Status") +
+		fmt.Sprintf("%-20s %-24s %-12s %s\n", "_"+node+"$DUA3:", `"`+two+`"`, "TWO", "not mounted, write-locked")
+
+	if got != want {
+		t.Errorf("session:\n%s\nwant:\n%s", got, want)
+	}
+
+	// The drives made exist, and are disks.
+	if got := s.Run(`WRITE SYS$OUTPUT F$GETDVI("DUA2","DEVCLASS")`); strings.TrimSpace(got) != "1" {
+		t.Errorf("DUA2's DEVCLASS = %q, want 1 (a disk)", got)
+	}
+}
+
+// TestContainerRefusals checks each refusal's message: a drive with a
+// container, one container in two drives, a file that isn't there or
+// isn't regular, an empty drive, a drive that isn't a disk, a RAM disk,
+// a name that can't be a drive's, and the system volume's drive.
+func TestContainerRefusals(t *testing.T) {
+	t.Parallel()
+
+	s, one, two := containerSystem(t)
+	node := nodeName(s)
+	missing := filepath.Join(filepath.Dir(one), "missing.dsk")
+	dir := filepath.Dir(one)
+
+	got := withoutOPCOM(session(t, s,
+		fmt.Sprintf(`CONTAINER ATTACH DUA2 "%s"`, one),
+		fmt.Sprintf(`CONTAINER ATTACH DUA2 "%s"`, two),
+		fmt.Sprintf(`CONTAINER ATTACH DUA3 "%s"`, one),
+		fmt.Sprintf(`CONTAINER ATTACH DUA3 "%s"`, missing),
+		fmt.Sprintf(`CONTAINER ATTACH DUA3 "%s"`, dir),
+		"CONTAINER DETACH DUA4",
+		fmt.Sprintf(`CONTAINER ATTACH NLA0 "%s"`, two),
+		fmt.Sprintf(`CONTAINER ATTACH DUA "%s"`, two),
+		"CONTAINER DETACH DUA0",
+		"EXIT"))
+
+	noderr := "%SYSMAN-I-NODERR, error returned from node " + node + "\n"
+	dev := func(d string) string { return "_" + node + "$" + d + ":" }
+	want := noderr + "-SYSMAN-E-DRIVEFULL, " + dev("DUA2") + ` holds container "` + one + `" - use CONTAINER DETACH first` + "\n" +
+		noderr + `-SYSMAN-E-INUSE, container "` + one + `" is attached to ` + dev("DUA2") + "\n" +
+		noderr + `-SYSMAN-E-OPENIN, error opening "` + missing + `" as input` + "\n" +
+		"-RMS-E-FNF, file not found\n" +
+		noderr + `-SYSMAN-E-NOTREGULAR, container "` + dir + `" is not a regular file` + "\n" +
+		noderr + "-SYSMAN-E-NOCONTAINER, " + dev("DUA4") + " holds no container\n" +
+		noderr + "-SYSMAN-E-NODISK, " + dev("NLA0") + " is not a disk drive\n" +
+		noderr + "-SYSTEM-W-NOSUCHDEV, no such device available\n" +
+		noderr + "-SYSMAN-E-VOLMOUNTED, a volume is mounted on " + dev("DUA0") + " - dismount it first\n"
+
+	if got != want {
+		t.Errorf("session:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// TestContainerList attaches by containers.json's names: a listed name
+// in any case, a write-locked entry, a name the list hasn't, a path
+// (refused while there is a list), and a list that can't be used.
+func TestContainerList(t *testing.T) {
+	t.Parallel()
+
+	s, one, two := containerSystem(t)
+	node := nodeName(s)
+	root := s.Console.HostRoot
+	list := filepath.Join(root, "containers.json")
+
+	text := `{"Data": "one.dsk", "Reference": {"path": "two.dsk", "write": false}}`
+	if err := os.WriteFile(list, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	got := withoutOPCOM(session(t, s,
+		"CONTAINER ATTACH DUA2 DATA",
+		`CONTAINER ATTACH DUA3 "reference"`,
+		"CONTAINER ATTACH DUA4 other",
+		fmt.Sprintf(`CONTAINER ATTACH DUA4 "%s"`, one),
+		"CONTAINER SHOW DUA2",
+		"CONTAINER SHOW DUA3",
+		"EXIT"))
+
+	noderr := "%SYSMAN-I-NODERR, error returned from node " + node + "\n"
+	want := noderr + "-SYSMAN-E-NOTLISTED, no container called OTHER is in the container list\n" +
+		noderr + `-SYSMAN-E-NOTLISTED, no container called ` + one + ` is in the container list` + "\n" +
+		"Containers on node " + node + "\n\n" +
+		fmt.Sprintf("%-20s %-24s %-12s %s\n", "Device", "Container", "Volume", "Status") +
+		fmt.Sprintf("%-20s %-24s %-12s %s\n", "_"+node+"$DUA2:", "Data", "ONE", "not mounted") +
+		"Containers on node " + node + "\n\n" +
+		fmt.Sprintf("%-20s %-24s %-12s %s\n", "Device", "Container", "Volume", "Status") +
+		fmt.Sprintf("%-20s %-24s %-12s %s\n", "_"+node+"$DUA3:", "Reference", "TWO", "not mounted, write-locked")
+
+	if got != want {
+		t.Errorf("session:\n%s\nwant:\n%s", got, want)
+	}
+
+	// A list that can't be used refuses every name, and says why.
+	if err := os.WriteFile(list, []byte(`{"data": "one.dsk", "DATA": "two.dsk"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	got = session(t, s, "CONTAINER DETACH DUA2", "CONTAINER ATTACH DUA2 DATA", "EXIT")
+
+	// The operators are told of the detach, and of the list.
+	for _, want := range []string{"Container Data detached from _" + node + "$DUA2:",
+		`The container list containers.json can't be used: "data" and "DATA" name the same container`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("OPCOM didn't say %q:\n%s", want, got)
+		}
+	}
+
+	got = withoutOPCOM(got)
+	want = noderr + "-SYSMAN-E-BADLIST, the container list can't be used\n" +
+		`-GOVAX-I-REASON, "data" and "DATA" name the same container` + "\n"
+
+	if got != want {
+		t.Errorf("with a list that can't be used:\n%s\nwant:\n%s", got, want)
+	}
+
+	_ = two
+}

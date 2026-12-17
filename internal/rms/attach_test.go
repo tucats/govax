@@ -51,8 +51,16 @@ func TestAttach_mountDismountKeeps(t *testing.T) {
 		}
 	}
 
+	if label, ok := mt.AttachedLabel("DUA1"); !ok || label != "KEEP" {
+		t.Errorf("AttachedLabel = %q, %v; want KEEP", label, ok)
+	}
+
 	if err := mt.Detach("DUA1"); err != nil {
 		t.Fatalf("Detach: %v", err)
+	}
+
+	if _, ok := mt.AttachedLabel("DUA1"); ok {
+		t.Error("AttachedLabel of an empty drive found a label")
 	}
 
 	var none *NoMediumError

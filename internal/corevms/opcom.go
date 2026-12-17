@@ -70,6 +70,8 @@ import (
 const (
 	opcClassCentral  uint32 = 1 << 0
 	opcClassPrinter  uint32 = 1 << 1
+	opcClassDisks    uint32 = 1 << 3
+	opcClassDevices  uint32 = 1 << 4
 	opcClassSecurity uint32 = 1 << 8
 	opcClassReply    uint32 = 1 << 9
 	opcClassSoftware uint32 = 1 << 10
@@ -272,6 +274,13 @@ func (env *Environment) opcomTimeOfDay() string {
 // operator log. It reports whether some operator terminal was enabled
 // for the classes.
 func (env *Environment) opcomSend(classes uint32, also *Terminal, lines ...string) (covered bool) {
+	return env.opcomSendLogged(classes, also, lines, lines)
+}
+
+// opcomSendLogged is opcomSend, the operator log given logLines in place
+// of lines: what only the log, the host user's, may hold (a container's
+// host path).
+func (env *Environment) opcomSendLogged(classes uint32, also *Terminal, lines, logLines []string) (covered bool) {
 	sys := env.System
 	opr := sys.Operator
 	banner := env.opcomBanner()
@@ -306,7 +315,7 @@ func (env *Environment) opcomSend(classes uint32, also *Terminal, lines ...strin
 	}
 
 	send(also)
-	env.writeOperatorLog(banner, lines)
+	env.writeOperatorLog(banner, logLines)
 
 	return covered
 }

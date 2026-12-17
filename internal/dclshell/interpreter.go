@@ -9,6 +9,7 @@ import (
 
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/dcl"
+	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/help"
 	"github.com/tucats/govax/internal/machine"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -54,6 +55,11 @@ type Interpreter struct {
 	// DiskquotaHelp opens DISKQUOTA's: SYS$HELP:DISKQUOTAHELP.HLB or
 	// govax's own copy.
 	DiskquotaHelp func() (help.Library, error)
+
+	// CommandContext is the context the utility commands work on, for this DCL
+	// (the console's cmd): SYSMAN's CONTAINER commands go through it.
+	// Nil, they have none.
+	CommandContext func() *dclcmd.Context
 
 	// OffloadAlways offloads a command's work with the instruction-count
 	// clock too (offload.go), for a test that holds the work at

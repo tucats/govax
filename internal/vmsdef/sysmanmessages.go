@@ -69,6 +69,23 @@ var utilityFacilities = []struct {
 		// SHUTDOWN NODE's answer (testdata/fit184, H01 to H03; its
 		// severity is the I the runs showed).
 		{"SHUTDOWN", 'I', "SHUTDOWN request sent to node !AS", 0},
+		// govax's own: the CONTAINER commands' refusals
+		// (docs/planning/PHASE-191 - containers and devices.md, Decision
+		// 8; the idents dclcmd's ContainerMessage gives, which MOUNT's
+		// facility has too).
+		{"NOTLISTED", 'E', "no container called !AS is in the container list", 0},
+		{"BADLIST", 'E', "the container list can't be used", 0},
+		{"DRIVEFULL", 'E', "!AS holds container !AS - use CONTAINER DETACH first", 0},
+		{"INUSE", 'E', "container !AS is attached to !AS", 0},
+		{"NOTREGULAR", 'E', "container !AS is not a regular file", 0},
+		{"NOTBLOCKS", 'E', "container !AS is not a whole number of blocks", 0},
+		{"OPENIN", 'E', "error opening !AS as input", 0},
+		{"NODISK", 'E', "!AS is not a disk drive", 0},
+		{"RAMDISK", 'E', "!AS is a RAM disk, which holds no container", 0},
+		{"NOCONTAINER", 'E', "!AS holds no container", 0},
+		{"VOLMOUNTED", 'E', "a volume is mounted on !AS - dismount it first", 0},
+		// CONTAINER SHOW with no container in the drives named.
+		{"NOCONTAINERS", 'I', "no containers are attached", 0},
 	}},
 	{"SMI", SMIFacility, []utilityMessage{
 		{"INVUIC", 'E', "invalid UIC specified", 0},

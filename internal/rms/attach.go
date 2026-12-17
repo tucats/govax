@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/tucats/ods2/diskimage"
+	"github.com/tucats/ods2/ondisk"
 )
 
 // Containers attached to disk drives (docs/planning/PHASE-191 - containers
@@ -101,9 +102,10 @@ type attachment struct {
 	rawCD bool
 }
 
-// AttachedError is an attach to a drive that has a container already.
+// AttachedError is an attach to a drive that has a container already:
+// Name and Path are the container's in the drive.
 type AttachedError struct {
-	Device, Name string
+	Device, Name, Path string
 }
 
 func (e *AttachedError) Error() string {
@@ -156,7 +158,7 @@ func (t *MountTable) Attach(device string, o AttachOptions) (Attachment, error) 
 	key := normalizeDeviceName(device)
 
 	if have, ok := t.attached[key]; ok {
-		return Attachment{}, &AttachedError{Device: key, Name: have.Name}
+		return Attachment{}, &AttachedError{Device: key, Name: have.Name, Path: have.Path}
 	}
 
 	if _, ram := t.ramDisks[key]; ram {
@@ -499,4 +501,27 @@ func (a *attachment) container(writable bool) diskimage.Container {
 	}
 
 	return heldImage{a}
+}
+
+// AttachedLabel is the volume label in device's drive, read from the
+// home block of the attached container (LBN 1) whether or not the
+// volume is mounted, its trailing blanks trimmed; and whether a drive
+// with a container has a home block there to read.
+func (t *MountTable) AttachedLabel(device string) (string, bool) {
+	a, ok := t.attached[normalizeDeviceName(device)]
+	if !ok || a.Blocks < 2 {
+		return "", false
+	}
+
+	buf := make([]byte, diskimage.BlockSize)
+	if err := (heldImage{a}).ReadBlock(1, buf); err != nil {
+		return "", false
+	}
+
+	home, err := ondisk.DecodeHomeBlock(buf)
+	if err != nil {
+		return "", false
+	}
+
+	return strings.TrimRight(home.VolumeName, " "), true
 }

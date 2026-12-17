@@ -87,6 +87,16 @@ type Utility struct {
 	// (single-user govax). An error is shown as it is.
 	Shutdown func(req ShutdownRequest) error
 
+	// ContainerAttach and ContainerDetach are CONTAINER ATTACH's and
+	// DETACH's work (container.go): DCL's, which decides who may; a
+	// refusal is a *ContainerFailure. ContainerName is the name
+	// containers.json gives the host file path, and HostAllowed says
+	// whether the process may see a host path. Nil where there are none.
+	ContainerAttach func(device, name string, writeLocked bool) (rms.Attachment, error)
+	ContainerDetach func(device string) (rms.Attachment, error)
+	ContainerName   func(path string) (string, bool)
+	HostAllowed     func() bool
+
 	grammar *dcl.Grammar
 
 	// profileDirectory is SET PROFILE/DEFAULT's directory, "" for the
@@ -362,6 +372,10 @@ func (u *Utility) bind() {
 	g.Bind("SHOW_TIMEOUT", func(*dcl.Result) error { u.message("SYSMAN", "NOTIMEOUT"); return nil })
 
 	g.Bind("SHUTDOWN_NODE", func(r *dcl.Result) error { return u.shutdownNode(r) })
+
+	g.Bind("CONTAINER_ATTACH", func(r *dcl.Result) error { return u.containerAttach(r) })
+	g.Bind("CONTAINER_DETACH", func(r *dcl.Result) error { return u.containerDetach(r) })
+	g.Bind("CONTAINER_SHOW", func(r *dcl.Result) error { return u.containerShow(r) })
 
 	g.Bind("DQ_ADD", func(r *dcl.Result) error { return u.dqAdd(r) })
 	g.Bind("DQ_MODIFY", func(r *dcl.Result) error { return u.dqModify(r) })

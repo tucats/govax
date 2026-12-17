@@ -1,0 +1,429 @@
+package dclcmd
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/tucats/govax/internal/containerlist"
+	iodev "github.com/tucats/govax/internal/io"
+	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/vmsdef"
+)
+
+// Containers put in disk drives and taken out (docs/planning/PHASE-191 -
+// containers and devices.md, Decisions 1, 6, 7, and 8): the one place
+// that decides who may attach which container to which drive, for
+// SYSMAN's CONTAINER ATTACH and DETACH, MOUNT/CONTAINER, and the command
+// line's --attach. Each front end gives the refusal its own facility's
+// message (ContainerError).
+//
+// The rules:
+//
+//   - The command line's and the configuration's containers (Trusted)
+//     are the host user's: no privilege, no list, no gate.
+//   - Anyone else needs OPER.
+//   - With containers.json in the profile's root, the container is a
+//     name the list gives, and nothing else; OPER is enough. A list that
+//     can't be used refuses every name (it fails closed), and the
+//     operators are told why.
+//   - With no list, the container is a host path, and the host gate is
+//     asked too (corevms.Environment.HostCommandAllowed: SYSPRV in a
+//     multiuser system, and never for a remote job while
+//     vax.multiuser.host is false).
+//
+// The drive is a disk's name with a unit (DUA1); a device of that name
+// that isn't a disk is refused, and one that doesn't exist is made, as
+// MOUNT makes one, sized from the container.
+
+// ContainerRequest is an attach.
+type ContainerRequest struct {
+	// Device is the drive, as typed: a device or logical name.
+	Device string
+
+	// Name is the container, as typed: a host path, or a name from
+	// containers.json.
+	Name string
+
+	// WriteLocked write-locks the drive (SYSMAN's /NOWRITE).
+	WriteLocked bool
+
+	// Kind is how long the attachment lasts: standing, or a mount's.
+	Kind rms.AttachKind
+
+	// Trusted is set for the command line's and the configuration's
+	// containers: nothing is checked but the drive and the file.
+	Trusted bool
+}
+
+// ContainerProblem is the kind of a refusal.
+type ContainerProblem int
+
+const (
+	// ContainerNoOper: the process hasn't OPER.
+	ContainerNoOper ContainerProblem = iota + 1
+
+	// ContainerHostRefused: no list, and the host gate refused (Status).
+	ContainerHostRefused
+
+	// ContainerBadList: containers.json can't be used (Reason).
+	ContainerBadList
+
+	// ContainerNotListed: the list has no container called Name.
+	ContainerNotListed
+
+	// ContainerBadDevice: Device isn't a disk drive's name (Status,
+	// SS$_IVDEVNAM or SS$_NOSUCHDEV), or the device isn't a disk.
+	ContainerBadDevice
+
+	// ContainerNotDisk: Device names a device that isn't a disk, or a
+	// RAM disk (RAMDisk set).
+	ContainerNotDisk
+
+	// ContainerFile: rms refused the file or the drive (Err: an
+	// *rms.AttachedError, *rms.InUseError, *rms.NotRegularError,
+	// *rms.ContainerOpenError, *rms.NotVolumeError,
+	// *rms.VolumeMountedError, or *rms.NoMediumError).
+	ContainerFile
+)
+
+// ContainerError is a refused attach or detach.
+type ContainerError struct {
+	Problem ContainerProblem
+
+	// Device is the drive, its physical name once known (DUA1), and
+	// Name the container as it is to be named in a message: the list's
+	// name, or the host path (Listed false).
+	Device, Name string
+	Listed       bool
+
+	// RAMDisk is set for a drive that is a RAM disk's.
+	RAMDisk bool
+
+	// Status is a VMS condition, for ContainerHostRefused and
+	// ContainerBadDevice.
+	Status uint32
+
+	// Reason is why the list can't be used.
+	Reason string
+
+	// Err is rms's error, for ContainerFile.
+	Err error
+}
+
+func (e *ContainerError) Error() string {
+	switch {
+	case e.Err != nil:
+		return e.Err.Error()
+	case e.Reason != "":
+		return "containers.json: " + e.Reason
+	default:
+		return fmt.Sprintf("container %s on %s refused (%d)", e.Name, e.Device, e.Problem)
+	}
+}
+
+func (e *ContainerError) Unwrap() error { return e.Err }
+
+// privOPER is OPER's bit.
+var privOPER = uint64(1) << vmsdef.Symbols["PRV$V_OPER"]
+
+// containerDrive is the drive device names, physical (DUA1): a disk's
+// name with a unit, a disk if it exists.
+func (c *Context) containerDrive(device string) (string, error) {
+	physical, err := c.mountDevice(strings.TrimSpace(device))
+	if err != nil {
+		return "", &ContainerError{Problem: ContainerBadDevice, Device: device, Status: ssIvDevNam}
+	}
+
+	name := strings.TrimSuffix(strings.TrimPrefix(physical, "_"), ":")
+	if i := strings.LastIndexByte(name, '$'); i >= 0 {
+		name = name[i+1:]
+	}
+
+	if !deviceNameValid(name) || strings.IndexAny(name, "0123456789") < 0 {
+		return "", &ContainerError{Problem: ContainerBadDevice, Device: name, Status: ssNoSuchDev}
+	}
+
+	if _, ram := RAMDiskName(name); ram {
+		return "", &ContainerError{Problem: ContainerNotDisk, Device: name, RAMDisk: true}
+	}
+
+	if c.Devices != nil {
+		if d, found := c.Devices.Find(name); found && d.DevClass != iodev.DeviceClassDisk {
+			return "", &ContainerError{Problem: ContainerNotDisk, Device: name}
+		}
+	}
+
+	return name, nil
+}
+
+// mayOperate reports why the process may not put containers in drives
+// or take them out: nil when it may (OPER, or no process to ask).
+func (c *Context) mayOperate(device string) error {
+	if c.RTL == nil || c.RTL.Credentials().Has(privOPER) {
+		return nil
+	}
+
+	return &ContainerError{Problem: ContainerNoOper, Device: device}
+}
+
+// ContainerList is containers.json, nil when there is none; a list that
+// can't be used is a *ContainerError, and the operators are told.
+func (c *Context) ContainerList() (*containerlist.List, error) {
+	list, err := containerlist.Load(c.HostRoot)
+	if err == nil {
+		return list, nil
+	}
+
+	reason := err.Error()
+
+	var listErr *containerlist.Error
+	if errors.As(err, &listErr) {
+		reason = listErr.Reason
+	}
+
+	if c.RTL != nil {
+		c.RTL.ContainerNotice("The container list " + containerlist.FileName + " can't be used: " + reason)
+	}
+
+	return nil, &ContainerError{Problem: ContainerBadList, Reason: reason}
+}
+
+// AttachContainer puts req's container in its drive, as the rules above
+// allow, making the drive's device if there's none, and tells the
+// operators. It returns the attachment, or a *ContainerError.
+func (c *Context) AttachContainer(req ContainerRequest) (rms.Attachment, error) {
+	device, err := c.containerDrive(req.Device)
+	if err != nil {
+		return rms.Attachment{}, err
+	}
+
+	opts := rms.AttachOptions{Name: req.Name, Path: req.Name, WriteLocked: req.WriteLocked, Kind: req.Kind}
+	listed := false
+
+	if !req.Trusted {
+		if err := c.mayOperate(device); err != nil {
+			return rms.Attachment{}, err
+		}
+
+		list, err := c.ContainerList()
+		if err != nil {
+			return rms.Attachment{}, err
+		}
+
+		if list != nil {
+			entry, ok := list.Lookup(req.Name)
+			if !ok {
+				return rms.Attachment{}, &ContainerError{Problem: ContainerNotListed, Device: device, Name: req.Name, Listed: true}
+			}
+
+			opts.Name = entry.Name
+			opts.Path = entry.Path
+			listed = true
+			opts.WriteLocked = opts.WriteLocked || entry.WriteLocked
+		} else if c.RTL != nil {
+			if st := c.RTL.HostCommandAllowed(); st != 0 {
+				return rms.Attachment{}, &ContainerError{Problem: ContainerHostRefused, Device: device, Name: req.Name, Status: st}
+			}
+		}
+	}
+
+	// A host file that can't be written is a write-protected pack: the
+	// drive is write-locked, not refused.
+	opts.LockIfReadOnly = true
+
+	a, err := c.Mounts.Attach(device, opts)
+	if err != nil {
+		return rms.Attachment{}, &ContainerError{Problem: ContainerFile, Device: device, Name: opts.Name, Listed: listed, Err: err}
+	}
+
+	if c.Devices != nil {
+		if _, found := c.Devices.Find(device); !found {
+			c.Devices.Define(device, attachedDiskOptions(a.Blocks))
+		}
+	}
+
+	if c.RTL != nil && req.Kind == rms.AttachStanding {
+		c.RTL.ContainerAttached(device, a.Name, a.Path, a.WriteLocked)
+	}
+
+	return a, nil
+}
+
+// DetachContainer takes the container out of device's drive and tells
+// the operators: OPER, a drive with a container and no volume mounted.
+// It returns the attachment it ended, or a *ContainerError.
+func (c *Context) DetachContainer(device string) (rms.Attachment, error) {
+	physical, err := c.containerDrive(device)
+	if err != nil {
+		return rms.Attachment{}, err
+	}
+
+	if err := c.mayOperate(physical); err != nil {
+		return rms.Attachment{}, err
+	}
+
+	a, ok := c.Mounts.AttachmentOf(physical)
+	if !ok {
+		return rms.Attachment{}, &ContainerError{Problem: ContainerFile, Device: physical, Err: &rms.NoMediumError{Device: physical}}
+	}
+
+	if err := c.Mounts.Detach(physical); err != nil {
+		return rms.Attachment{}, &ContainerError{Problem: ContainerFile, Device: physical, Name: a.Name, Listed: a.Name != a.Path, Err: err}
+	}
+
+	if c.RTL != nil {
+		c.RTL.ContainerDetached(physical, a.Name, a.Path)
+	}
+
+	return a, nil
+}
+
+// attachedDiskOptions is the device record made for a drive a container
+// of blocks is attached to: of the well-known disk type of that size,
+// with its geometry and media name, or a plain disk.
+func attachedDiskOptions(blocks uint32) iodev.DeviceOptions {
+	opts := iodev.DeviceOptions{DevClass: iodev.DeviceClassDisk}
+
+	if name, ok := iodev.DiskTypeForBlocks(blocks); ok {
+		if known, ok := iodev.DiskTypeOptions(name); ok {
+			opts = known
+			opts.MediaName = name
+		}
+	}
+
+	opts.DevChar = diskDevChar
+
+	return opts
+}
+
+// ContainerMessage is a refusal as a message, whatever the facility:
+// Ident's message (SYSMAN's or MOUNT's, the same idents) with Args, or
+// Status, a system condition shown as itself; and the lines under it,
+// each whole ("-RMS-E-FNF, file not found", "-GOVAX-I-REASON, ...").
+type ContainerMessage struct {
+	Ident  string
+	Args   []string
+	Status uint32
+	Lines  []string
+
+	// reason and file are what Lines are made of: a fact in words, and
+	// the host's error for a file that couldn't be opened.
+	reason string
+	file   error
+}
+
+// ExplainContainer is err, a refusal of AttachContainer or
+// DetachContainer, as a message; false for any other error.
+func (c *Context) ExplainContainer(err error) (ContainerMessage, bool) {
+	var ce *ContainerError
+	if !errors.As(err, &ce) {
+		return ContainerMessage{}, false
+	}
+
+	node := ""
+	if c.RTL != nil && c.RTL.System != nil {
+		node = c.RTL.NodeName
+	}
+
+	m := ce.message(node)
+
+	if m.reason != "" {
+		m.Lines = append(m.Lines, "-GOVAX-I-REASON, "+m.reason)
+	}
+
+	if m.file != nil {
+		cond := rms.FileCondition{Status: vmsdef.Symbols["RMS$_FNF"]}
+		if c.ContainerSession != nil {
+			cond = c.hostFileCondition(m.file, ce.Name, false)
+		}
+
+		m.Lines = append(m.Lines, strings.Split(conditionLines(cond), "\n")...)
+	}
+
+	return m, true
+}
+
+// The idents of the container messages, the same in SYSMAN's and MOUNT's
+// facilities (vmsdef's sysmanmessages.go, vmserrors' codes_mount.go):
+//
+//	NOOPER       the facility's own
+//	NOTLISTED    no container called !AS is in the container list
+//	BADLIST      the container list can't be used
+//	DRIVEFULL    !AS holds container !AS - use CONTAINER DETACH first
+//	INUSE        container !AS is attached to !AS
+//	NOTREGULAR   container !AS is not a regular file
+//	NOTBLOCKS    container !AS is not a whole number of blocks
+//	OPENIN       error opening !AS as input
+//	NODISK       !AS is not a disk drive
+//	RAMDISK      !AS is a RAM disk, which holds no container
+//	NOCONTAINER  !AS holds no container
+//	VOLMOUNTED   a volume is mounted on !AS - dismount it first
+
+// message is e as a message, devices named as on node (_NODE$DUA1:,
+// or _DUA1: with no node).
+func (e *ContainerError) message(node string) ContainerMessage {
+	dev := func(d string) string {
+		if node == "" {
+			return "_" + d + ":"
+		}
+
+		return "_" + node + "$" + d + ":"
+	}
+
+	name := e.Name
+	if !e.Listed {
+		name = rms.QuoteHost(e.Name)
+	}
+
+	switch e.Problem {
+	case ContainerNoOper:
+		return ContainerMessage{Ident: "NOOPER"}
+	case ContainerHostRefused, ContainerBadDevice:
+		return ContainerMessage{Status: e.Status}
+	case ContainerBadList:
+		return ContainerMessage{Ident: "BADLIST", reason: e.Reason}
+	case ContainerNotListed:
+		return ContainerMessage{Ident: "NOTLISTED", Args: []string{e.Name}}
+	case ContainerNotDisk:
+		if e.RAMDisk {
+			return ContainerMessage{Ident: "RAMDISK", Args: []string{dev(e.Device)}}
+		}
+
+		return ContainerMessage{Ident: "NODISK", Args: []string{dev(e.Device)}}
+	}
+
+	var (
+		attached *rms.AttachedError
+		inUse    *rms.InUseError
+		regular  *rms.NotRegularError
+		open     *rms.ContainerOpenError
+		notVol   *rms.NotVolumeError
+		mounted  *rms.VolumeMountedError
+		none     *rms.NoMediumError
+	)
+
+	switch {
+	case errors.As(e.Err, &attached):
+		held := attached.Name
+		if held == attached.Path {
+			held = rms.QuoteHost(held)
+		}
+
+		return ContainerMessage{Ident: "DRIVEFULL", Args: []string{dev(e.Device), held}}
+	case errors.As(e.Err, &inUse):
+		return ContainerMessage{Ident: "INUSE", Args: []string{name, dev(inUse.Other)}}
+	case errors.As(e.Err, &regular):
+		return ContainerMessage{Ident: "NOTREGULAR", Args: []string{name}}
+	case errors.As(e.Err, &open):
+		return ContainerMessage{Ident: "OPENIN", Args: []string{name}, file: open.Err}
+	case errors.As(e.Err, &notVol):
+		return ContainerMessage{Ident: "NOTBLOCKS", Args: []string{name}}
+	case errors.As(e.Err, &mounted):
+		return ContainerMessage{Ident: "VOLMOUNTED", Args: []string{dev(e.Device)}}
+	case errors.As(e.Err, &none):
+		return ContainerMessage{Ident: "NOCONTAINER", Args: []string{dev(e.Device)}}
+	}
+
+	return ContainerMessage{Status: vmsdef.Symbols["SS$_ABORT"], reason: rms.ExplainOwn(e.Err, false).Error()}
+}

@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/tucats/govax/internal/containerlist"
 	"github.com/tucats/govax/internal/dclcmd"
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/sysman"
 )
 
@@ -99,6 +101,13 @@ func (c *Interpreter) newSysman() (*sysman.Utility, bool) {
 		Shutdown:         c.startNodeShutdown,
 	}
 
+	if c.CommandContext != nil {
+		u.ContainerAttach = c.sysmanAttach
+		u.ContainerDetach = c.sysmanDetach
+		u.ContainerName = c.containerListName
+		u.HostAllowed = func() bool { return env.HostCommandAllowed() == 0 }
+	}
+
 	if p := env.Process; p != nil {
 		u.Authorized = p.AuthorizedPrivileges
 	}
@@ -168,4 +177,49 @@ func (c *Interpreter) readUtilityProcedure(spec string) ([]string, error) {
 	}
 
 	return src.records, nil
+}
+
+// sysmanAttach is SYSMAN's CONTAINER ATTACH (docs/planning/PHASE-191 -
+// containers and devices.md, Decision 8): a standing attachment, as
+// dclcmd's rules allow.
+func (c *Interpreter) sysmanAttach(device, name string, writeLocked bool) (rms.Attachment, error) {
+	cmd := c.CommandContext()
+
+	a, err := cmd.AttachContainer(dclcmd.ContainerRequest{Device: device, Name: name, WriteLocked: writeLocked, Kind: rms.AttachStanding})
+
+	return a, sysmanContainerFailure(cmd, err)
+}
+
+// sysmanDetach is SYSMAN's CONTAINER DETACH.
+func (c *Interpreter) sysmanDetach(device string) (rms.Attachment, error) {
+	cmd := c.CommandContext()
+
+	a, err := cmd.DetachContainer(device)
+
+	return a, sysmanContainerFailure(cmd, err)
+}
+
+// sysmanContainerFailure is err, dclcmd's refusal, as SYSMAN shows one.
+func sysmanContainerFailure(cmd *dclcmd.Context, err error) error {
+	if err == nil {
+		return nil
+	}
+
+	m, ok := cmd.ExplainContainer(err)
+	if !ok {
+		return err
+	}
+
+	return &sysman.ContainerFailure{Ident: m.Ident, Args: m.Args, Status: m.Status, Lines: m.Lines}
+}
+
+// containerListName is the name containers.json gives the host file
+// path, for CONTAINER SHOW.
+func (c *Interpreter) containerListName(path string) (string, bool) {
+	list, err := containerlist.Load(c.CommandContext().HostRoot)
+	if err != nil || list == nil {
+		return "", false
+	}
+
+	return list.NameOf(path)
 }

@@ -19,6 +19,91 @@
 
      ATTACH process-name
 
+1 CONTAINER
+
+   Puts a container, a host file holding a disk volume, in a disk
+   drive, takes it out, and shows the drives' containers, as an operator
+   loads a disk pack in a drive.  A drive with no container is empty:
+   MOUNT of it asks the operators to put one in (MOUNT/ASSIST), or fails
+   with /NOASSIST.  A container stays in its drive across DISMOUNT, so
+   that MOUNT device label mounts it again.
+
+   ATTACH and DETACH require the OPER privilege, as SYSMAN does.  The
+   container is named one of two ways:
+
+     o If the file containers.json is in govax's profile root, the
+       container is a name it lists, and nothing else.  The list is the
+       administrator's choice of the containers an operator may use.
+
+     o Otherwise the container is the host file's path, and attaching
+       requires host access: in a multiuser system, the SYSPRV
+       privilege, and a login that isn't remote unless the
+       vax.multiuser.host key is true.
+
+   A container is in one drive at a time.  Each attach and detach is sent
+   to the DISKS and DEVICES operators and written to the operator log.
+
+   An error is reported as returned from the node, with its cause on the
+   line below it:
+
+     %SYSMAN-I-NODERR, error returned from node GOVAX
+     -SYSMAN-E-NOTLISTED, no container called WORK is in the container list
+
+2 ATTACH
+
+   Puts a container in a disk drive.  A drive the system hasn't is made,
+   a disk of the container's size.  The drive must be empty.
+
+   Format
+
+     CONTAINER ATTACH device-name container
+
+   container is a name containers.json lists, or a host file's path in
+   quotation marks.
+
+3 Qualifiers
+/WRITE
+
+      /WRITE (default)
+      /NOWRITE
+
+   /NOWRITE write-locks the drive: every MOUNT of its volume is
+   read-only.  A host file that can't be written, or a containers.json
+   entry whose "write" is false, write-locks the drive too.
+
+3 Example
+
+     SYSMAN> CONTAINER ATTACH DUA1: "/home/vms/disks/work.dsk"
+     SYSMAN> CONTAINER ATTACH DUA2: REFERENCE/NOWRITE
+
+2 DETACH
+
+   Takes the container out of a disk drive, leaving the drive empty.  A
+   drive with a volume mounted causes -SYSMAN-E-VOLMOUNTED: dismount it
+   first.
+
+   Format
+
+     CONTAINER DETACH device-name
+
+2 SHOW
+
+   Shows the drives' containers: each drive, its container's name, the
+   volume's label, and whether the volume is mounted, the drive is
+   write-locked, or the container goes with its mount (MOUNT/CONTAINER).
+   A container attached by its host path is shown by its path only to a
+   process with host access.
+
+   Format
+
+     CONTAINER SHOW [device-name]
+
+3 Parameter
+device-name
+
+   The drive, or the beginning of drives' names: DUA shows every DUA
+   drive.  With none, every drive with a container is shown.
+
 1 DISKQUOTA
 
    Manages the disk quotas of a volume: its quota file,
@@ -285,10 +370,12 @@
 
    SYSMAN, the System Management utility, manages a system from one
    place.  govax's SYSMAN has the DISKQUOTA commands, which manage the
-   disk quotas of a volume; SHUTDOWN NODE, which shuts the system down
-   after warning its users; and the commands around them: DO, SET and
-   SHOW ENVIRONMENT, SET and SHOW PROFILE, SHOW TIMEOUT, SPAWN, ATTACH,
-   @, HELP, and EXIT.  SYSMAN requires the OPER privilege.
+   disk quotas of a volume; the CONTAINER commands, which put containers
+   in disk drives and take them out; SHUTDOWN NODE, which shuts the
+   system down after warning its users; and the commands around them:
+   DO, SET and SHOW ENVIRONMENT, SET and SHOW PROFILE, SHOW TIMEOUT,
+   SPAWN, ATTACH, @, HELP, and EXIT.  SYSMAN requires the OPER
+   privilege.
 
    Run it with
 

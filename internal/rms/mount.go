@@ -216,7 +216,7 @@ func (t *MountTable) Mount(device, path string, writable bool) error {
 	// another refuses (attach.go).
 	if a, ok := t.attached[key]; ok {
 		if info, err := os.Stat(path); err != nil || !os.SameFile(info, a.info) {
-			return &AttachedError{Device: key, Name: a.Name}
+			return &AttachedError{Device: key, Name: a.Name, Path: a.Path}
 		}
 
 		return t.MountAttached(key, writable)

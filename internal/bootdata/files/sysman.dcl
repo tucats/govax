@@ -89,6 +89,38 @@ grammar sysman
         qualifier   device/nonegatable  -
                     /type=$any
 
+    ! The CONTAINER keywords (docs/planning/PHASE-191 - containers and
+    ! devices.md, Decision 8): a container put in a disk drive, taken
+    ! out, and the drives' containers shown. govax's own, as SYSMAN's
+    ! ATTACH is VMS's process ATTACH.
+    type container_types
+        keyword     attach              /syntax=container_attach
+        keyword     detach              /syntax=container_detach
+        keyword     show                /syntax=container_show
+
+    ! CONTAINER ATTACH device container [/NOWRITE]: the container a host
+    ! path, or a name containers.json gives.
+    syntax container_attach
+        parameter   device              -
+                    /type=$any                   -
+                    /prompt="Device"
+        parameter   container           -
+                    /type=$any                   -
+                    /prompt="Container"
+        qualifier   write
+
+    ! CONTAINER DETACH device.
+    syntax container_detach
+        parameter   device              -
+                    /type=$any                   -
+                    /prompt="Device"
+
+    ! CONTAINER SHOW [device]: every drive's, or those whose names begin
+    ! with device's (DUA).
+    syntax container_show
+        parameter   device              -
+                    /type=$any
+
     ! SET and SHOW's keywords.
     type set_types
         keyword     environment         /syntax=set_environment
@@ -151,6 +183,11 @@ grammar sysman
     verb diskquota
         parameter   function            -
                     /type=diskquota_types        -
+                    /prompt="Function"
+
+    verb container
+        parameter   function            -
+                    /type=container_types        -
                     /prompt="Function"
 
     verb set
