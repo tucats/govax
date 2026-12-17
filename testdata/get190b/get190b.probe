@@ -1,0 +1,14 @@
+! get190b.probe: Phase 190's second probe (README.md), what VMS 7.1's
+! terminal driver does with an item-list read (IO$_READVBLK!IO$M_EXTEND),
+! read-verify mode among them, and RMS with a $GET's RAB$V_ETO. "govax
+! probe" sends IL190.COM and IL190.MAR to the probe's directory on the
+! exchange volume and runs get190b.script there.
+!
+!     govax probe --connection simh testdata/get190b
+PROBE get190b
+    SCRIPT "get190b.script"
+    SEND "IL190.COM"
+    SEND "IL190.MAR"
+    CAPTURE "vax/get190b.capture"
+    ACCOUNT SYSTEM
+END PROBE

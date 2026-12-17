@@ -1,0 +1,405 @@
+! get190b.script - Phase 190's second probe (README.md): what VMS 7.1's
+! terminal driver does with an item-list read, read-verify mode among
+! them, and what RMS does with RAB$V_ETO. "govax probe --connection simh
+! testdata/get190b" runs it, logged in as SYSTEM at OPA0:, its default
+! directory the probe's.
+!
+! S00 runs IL190.COM, which assembles and links IL190 and defines the
+! foreign command IL. Every other case runs IL once: "IL case" makes the
+! read IL190.MAR's table names and writes a line for it,
+!
+!   #Q R0=%Xr0 IOSB=%Xfirst %Xsecond D=bytes      ($QIO)
+!   #R STS=%Xsts STV=%Xstv RSZ=rsz D=bytes         (RMS)
+!
+! The reads' prompts are "Q> " (default mode), "V> " (read verify), and
+! "G> " (E02's RAB$V_PMT). The screen's picture after each read is what
+! its echo was: the capture keeps it.
+!
+! The cases are independent: none changes the terminal, so that govax's
+! oracle can replay any one by itself.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 132 24
+SET TIMEOUT 60
+SET KEYDELAY 50
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+END RECOVER
+
+! FINISH waits for DCL's prompt; if a read is still waiting for keys
+! after 8 seconds, it types X and a Return, and waits again.
+PROCEDURE FINISH
+    WAIT FIRST TIMEOUT 8
+        WHEN "<NUL>$ "
+        WHEN TIMEOUT
+            SEND "X<CR>"
+            WAIT FIRST TIMEOUT 8
+                WHEN "<NUL>$ "
+                WHEN TIMEOUT
+                    SEND "X<CR>"
+                    WAIT "<NUL>$ " TIMEOUT 20
+            END WAIT
+    END WAIT
+END PROCEDURE
+
+CASE S00 "the starting point: VMS's version, the terminal, IL190 built"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+    DCL "SHOW TERMINAL"
+    DCL "@IL190" TIMEOUT 300
+END CASE
+
+! Default mode.
+
+CASE Q01 "the manual's example: CVTLOW, NOEDIT, Return and $ the terminators"
+    TYPE "IL Q01"
+    WAIT "Q> " TIMEOUT 20
+    SEND "ab$"
+    FINISH
+END CASE
+
+CASE Q02 "INISTRNG abc, INIOFFSET 1: what is echoed, and the line"
+    TYPE "IL Q02"
+    WAIT "Q> " TIMEOUT 20
+    SLEEP 1
+    SEND "d<CR>"
+    FINISH
+END CASE
+
+CASE Q03 "INISTRNG abcd, Left twice, Return: the cursor's place in the IOSB"
+    TYPE "IL Q03"
+    WAIT "Q> " TIMEOUT 20
+    SLEEP 1
+    KEY LEFT
+    KEY LEFT
+    SEND "<CR>"
+    FINISH
+END CASE
+
+CASE Q04 "ESCAPE, ESCTRMOVR 3, a 5-byte buffer: a, then PF1"
+    TYPE "IL Q04"
+    WAIT "Q> " TIMEOUT 20
+    SEND "a"
+    KEY PF1
+    FINISH
+END CASE
+
+CASE Q05 "ESCAPE, a 3-byte buffer, no ESCTRMOVR: a, then PF1"
+    TYPE "IL Q05"
+    WAIT "Q> " TIMEOUT 20
+    SEND "a"
+    KEY PF1
+    FINISH
+END CASE
+
+CASE Q06 "TIMEOUT 3, nothing typed"
+    TYPE "IL Q06"
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+CASE Q07 "MODIFIERS TIMED without TIMEOUT, nothing typed"
+    TYPE "IL Q07"
+    FINISH
+END CASE
+
+CASE Q08 "NORECALL: Up, then Return"
+    TYPE "IL Q08"
+    WAIT "Q> " TIMEOUT 20
+    KEY UP
+    SEND "<CR>"
+    FINISH
+END CASE
+
+CASE Q09 "the same without NORECALL: what Up recalls"
+    TYPE "IL Q09"
+    WAIT "Q> " TIMEOUT 20
+    KEY UP
+    SEND "<CR>"
+    FINISH
+END CASE
+
+CASE Q10 "PROMPT twice in the list"
+    TYPE "IL Q10"
+    FINISH
+END CASE
+
+CASE Q11 "an item code that isn't one (99)"
+    TYPE "IL Q11"
+    FINISH
+END CASE
+
+CASE Q12 "a list 13 bytes long: not whole items"
+    TYPE "IL Q12"
+    FINISH
+END CASE
+
+CASE Q13 "IO$M_NOECHO beside IO$M_EXTEND"
+    TYPE "IL Q13"
+    FINISH
+END CASE
+
+CASE Q14 "MODIFIERS with a bit the manual doesn't name (1)"
+    TYPE "IL Q14"
+    FINISH
+END CASE
+
+CASE Q15 "MODIFIERS with a length of 4"
+    TYPE "IL Q15"
+    FINISH
+END CASE
+
+CASE Q16 "ESCTRMOVR 6 in a 5-byte buffer"
+    TYPE "IL Q16"
+    FINISH
+END CASE
+
+CASE Q17 "INISTRNG of 6 in a 3-byte buffer"
+    TYPE "IL Q17"
+    SLEEP 1
+    FINISH
+END CASE
+
+CASE Q18 "EDITMODE 7"
+    TYPE "IL Q18"
+    FINISH
+END CASE
+
+CASE Q19 "ESCAPE in a 20-byte buffer: a, PF1: the IOSB's last two bytes"
+    TYPE "IL Q19"
+    WAIT "Q> " TIMEOUT 20
+    SEND "a"
+    KEY PF1
+    FINISH
+END CASE
+
+CASE Q20 "an empty item list: ab, Return"
+    TYPE "IL Q20"
+    SLEEP 1
+    SEND "ab<CR>"
+    FINISH
+END CASE
+
+CASE Q21 "TERM's short form, Ctrl/A alone: ab, Ctrl/A"
+    TYPE "IL Q21"
+    WAIT "Q> " TIMEOUT 20
+    SEND "ab<^A>"
+    FINISH
+END CASE
+
+! Read verify: a DD-MMM-YY field, its fill a space shown as *.
+
+CASE V01 "CVTLOW, AUTO_TAB: 12jan99 fills the field"
+    TYPE "IL V01"
+    WAIT "V> " TIMEOUT 20
+    SEND "12jan99"
+    FINISH
+END CASE
+
+CASE V02 "CVTLOW: 12jan99, then ! after the full field"
+    TYPE "IL V02"
+    WAIT "V> " TIMEOUT 20
+    SEND "12jan99!"
+    FINISH
+END CASE
+
+CASE V03 "1, then x where a digit goes"
+    TYPE "IL V02"
+    WAIT "V> " TIMEOUT 20
+    SEND "1x"
+    FINISH
+END CASE
+
+CASE V04 "1, then Return"
+    TYPE "IL V02"
+    WAIT "V> " TIMEOUT 20
+    SEND "1<CR>"
+    FINISH
+END CASE
+
+CASE V05 "INIOFFSET 9: the field shown; 12, DELETE, Return"
+    TYPE "IL V05"
+    WAIT "V> " TIMEOUT 20
+    SLEEP 1
+    SEND "12<DEL><CR>"
+    FINISH
+END CASE
+
+CASE V06 "TERM_DEL: DELETE at the field's start"
+    TYPE "IL V06"
+    WAIT "V> " TIMEOUT 20
+    SEND "<DEL>"
+    FINISH
+END CASE
+
+CASE V07 "ARROWS: 12, Left, Left, 5, Return"
+    TYPE "IL V07"
+    WAIT "V> " TIMEOUT 20
+    SEND "12"
+    KEY LEFT
+    KEY LEFT
+    SEND "5<CR>"
+    FINISH
+END CASE
+
+CASE V08 "ARROWS, TERM_ARROW: Left at the field's start"
+    TYPE "IL V08"
+    WAIT "V> " TIMEOUT 20
+    KEY LEFT
+    FINISH
+END CASE
+
+CASE V09 "no ARROWS: 1, then Left"
+    TYPE "IL V09"
+    WAIT "V> " TIMEOUT 20
+    SEND "1"
+    KEY LEFT
+    FINISH
+END CASE
+
+CASE V10 "TOGGLE, ARROWS, a printable field of 4: ab, Left, Ctrl/A, X, Return"
+    TYPE "IL V10"
+    WAIT "V> " TIMEOUT 20
+    SEND "ab"
+    KEY LEFT
+    SEND "<^A>X<CR>"
+    FINISH
+END CASE
+
+CASE V11 "a right-justified field of 3 digits: 12, DELETE, 3, Return"
+    TYPE "IL V11"
+    WAIT "V> " TIMEOUT 20
+    SEND "12<DEL>3<CR>"
+    FINISH
+END CASE
+
+CASE V12 "the right-justified field: 1234"
+    TYPE "IL V11"
+    WAIT "V> " TIMEOUT 20
+    SEND "1234"
+    FINISH
+END CASE
+
+CASE V13 "no FILLCHR, INIOFFSET 9: 1, Return"
+    TYPE "IL V13"
+    WAIT "V> " TIMEOUT 20
+    SLEEP 1
+    SEND "1<CR>"
+    FINISH
+END CASE
+
+CASE V14 "NOCLEAR, INIOFFSET 9: 12, DELETE, Return"
+    TYPE "IL V14"
+    WAIT "V> " TIMEOUT 20
+    SLEEP 1
+    SEND "12<DEL><CR>"
+    FINISH
+END CASE
+
+CASE V15 "ALTECHSTR !!: 12, Return"
+    TYPE "IL V15"
+    WAIT "V> " TIMEOUT 20
+    SEND "12<CR>"
+    FINISH
+END CASE
+
+CASE V16 "a write that breaks through, 3 seconds in: 1 typed"
+    TYPE "IL V16"
+    WAIT "V> " TIMEOUT 20
+    SEND "1"
+    WAIT "NEWS" TIMEOUT 20
+    FINISH
+END CASE
+
+CASE V17 "no PICSTRNG"
+    TYPE "IL V17"
+    FINISH
+END CASE
+
+CASE V18 "PICSTRNG of 8 for INISTRNG of 9"
+    TYPE "IL V18"
+    FINISH
+END CASE
+
+CASE V19 "the field of 9 in a 5-byte buffer"
+    TYPE "IL V19"
+    SLEEP 1
+    FINISH
+END CASE
+
+CASE V20 "a printable position: Tab"
+    TYPE "IL V20"
+    WAIT "V> " TIMEOUT 20
+    SEND "<^I>"
+    FINISH
+END CASE
+
+CASE V21 "two ANY positions: ~, then Tab"
+    TYPE "IL V21"
+    WAIT "V> " TIMEOUT 20
+    SEND "~<^I>"
+    FINISH
+END CASE
+
+CASE V22 "TERM with 1 alone: 1, then Return"
+    TYPE "IL V22"
+    WAIT "V> " TIMEOUT 20
+    SEND "1<CR>"
+    FINISH
+END CASE
+
+CASE V23 "right-justified, OTHERWAY, TOGGLE: 1, 2, Return"
+    TYPE "IL V23"
+    WAIT "V> " TIMEOUT 20
+    SEND "12<CR>"
+    FINISH
+END CASE
+
+CASE V24 "three NUMPUNC positions: +, -, ., then ,"
+    TYPE "IL V24"
+    WAIT "V> " TIMEOUT 20
+    SEND "+-.,"
+    FINISH
+END CASE
+
+! RMS's RAB$V_ETO.
+
+CASE E01 "ETO and RNE, the list a prompt and CVTLOW: ab, Return"
+    TYPE "IL E01"
+    WAIT "Q> " TIMEOUT 20
+    SEND "ab<CR>"
+    FINISH
+END CASE
+
+CASE E02 "ETO, PMT, CVT, and no XABTRM: ab, Return"
+    TYPE "IL E02"
+    SLEEP 1
+    SEND "ab<CR>"
+    FINISH
+END CASE
+
+CASE E03 "ETO, the list an unknown item"
+    TYPE "IL E03"
+    FINISH
+END CASE
+
+CASE E04 "ETO, the list V01's field: 12jan99"
+    TYPE "IL E04"
+    WAIT "V> " TIMEOUT 20
+    SEND "12jan99"
+    FINISH
+END CASE
+
+CASE E05 "ETO, Q04's list, a 5-byte buffer: a, then PF1"
+    TYPE "IL E05"
+    WAIT "Q> " TIMEOUT 20
+    SEND "a"
+    KEY PF1
+    FINISH
+END CASE
+
+CASE E06 "ETO, TIMEOUT 3, nothing typed"
+    TYPE "IL E06"
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE

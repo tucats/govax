@@ -328,7 +328,21 @@ Tests: ttline's `TestVerify_leftJustified`, `_full`, `_shown`,
 `TestItemListRead_verify`, `_verifyBadParam`, `_verifyBrokenInto`,
 `_verifyHost`, `_verifyRecord`.
 
+**2026-12-17 — subtask 9, the probe written.** `testdata/get190b`:
+IL190.MAR, a table of 51 reads (an item list, a buffer size, and
+whether the read is a `$QIOW`, a `$QIO` a breakthrough write meets 3
+seconds in, or RMS's `$GET` with RAB$V_ETO), each printing its R0 or
+STS and STV, the IOSB, and the buffer in hex; the script's cases Q01
+to Q21 (default-mode item lists and what the driver refuses), V01 to
+V24 (read verify), and E01 to E06 (ETO). Run at govax first: every
+case ran (52 passed), the answers those of the decisions above; the
+capture was govax's, so it was not kept. One fix to the probe on the
+way: MACRO splits a macro argument at a space, so the fill strings
+(`^A/* /`) went in angle brackets.
+
 ## Where things stand
 
-Subtask 9 next: the second probe round, for the author to run on the
-simh VAX.
+Subtask 9: the probe is written and runs at govax; next, the author
+runs `govax probe --connection simh testdata/get190b` on the simh VAX,
+then its answers are folded in and an oracle (multitest's
+`TestGet190bOracle`) holds govax to the capture.
