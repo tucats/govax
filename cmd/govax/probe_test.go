@@ -360,7 +360,7 @@ func TestProbeRunHost(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, want := range []string{"# probe " + file + " started\n", "MOUNT/SYSTEM DUA1: PROBES", "DISMOUNT DUA1:",
+	for _, want := range []string{"# probe " + file + " started\n", "MOUNT/SYSTEM/NOASSIST DUA1: PROBES", "DISMOUNT DUA1:",
 		"# probe " + file + " ended, 0 failures\n# 1 case: 1 passed\n"} {
 		if !strings.Contains(string(capture), want) {
 			t.Errorf("the capture has no %q:\n%s", want, capture)
@@ -435,7 +435,7 @@ func TestProbeRunHost(t *testing.T) {
 	second, _ := os.ReadFile(filepath.Join(other, "vax", "other.capture"))
 
 	switch {
-	case !strings.Contains(string(first), "MOUNT/SYSTEM DUA1: PROBES") || strings.Contains(string(first), "DISMOUNT DUA1:"):
+	case !strings.Contains(string(first), "MOUNT/SYSTEM/NOASSIST DUA1: PROBES") || strings.Contains(string(first), "DISMOUNT DUA1:"):
 		t.Errorf("the first probe's capture mounts, and doesn't dismount:\n%s", first)
 	case strings.Contains(string(second), "MOUNT/SYSTEM") || !strings.Contains(string(second), "DISMOUNT DUA1:") ||
 		!strings.Contains(string(second), "LOGOUT"):
@@ -496,9 +496,9 @@ func TestProbeRunGovax(t *testing.T) {
 		t.Logf("capture:\n%s", capture)
 	}
 
-	// Two probes in the one boot: each mounts its own volume, or, with
-	// --keep-connected, the first mounts the shared one and the second
-	// dismounts it.
+	// Two probes in the one boot share one volume, which the boot puts
+	// in its drive (sharedExchangeRun): with or without --keep-connected,
+	// the first mounts it and the second dismounts it.
 	second := writeProbe(t, "second", map[string]string{
 		"second.probe":  "PROBE second\n    SEND \"data.txt\"\n    FETCH \"COPY.TXT\" AS \"vax/copy.txt\"\nEND PROBE\n",
 		"second.script": "TYPE \"COPY DATA.TXT COPY.TXT\"\nWAIT INPUT TIMEOUT 60\n",
@@ -526,8 +526,8 @@ func TestProbeRunGovax(t *testing.T) {
 		}
 
 		mounts := strings.Count(string(first), "| MOUNT/SYSTEM") + strings.Count(string(next), "| MOUNT/SYSTEM")
-		if want := map[bool]int{false: 2, true: 1}[keep]; mounts != want {
-			t.Errorf("keep %v: %d mounts, want %d", keep, mounts, want)
+		if mounts != 1 {
+			t.Errorf("keep %v: %d mounts, want 1", keep, mounts)
 		}
 
 		for _, name := range []string{"copier", "second", sharedExchange} {

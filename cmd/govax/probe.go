@@ -233,7 +233,7 @@ func loadProbe(param string, cf *termscript.ConnectionFile, conn *termscript.Con
 
 	volume := ""
 	if conn.Exchange == termscript.ExchangeContainer {
-		volume = probeVolume(probeBase(name), probeOptions.keep)
+		volume = probeVolume(probeBase(name), sharedExchangeRun(conn))
 	}
 
 	src, err := os.ReadFile(name)

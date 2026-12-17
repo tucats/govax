@@ -81,11 +81,22 @@ func (s *System) RunProbeWith(probeFile, fetchInto string, cf *termscript.Connec
 		s.t.Fatal(err)
 	}
 
+	// The volume is in the exchange's drive before the probe runs, as
+	// the connection's --attach puts it there (docs/planning/PHASE-191 -
+	// containers and devices.md, Decision 14), and comes out after.
+	if err := s.C.Commands().AttachStanding(lp.Connection.ExchangeDevice, vol, true); err != nil {
+		s.t.Fatalf("multitest: the exchange volume: %v", err)
+	}
+
 	res := s.drive(filepath.Base(probeFile), func(sess *termscript.Session) error {
 		lp.Run(sess)
 
 		return nil
 	})
+
+	if _, mounted := s.C.Mounts.Lookup(lp.Connection.ExchangeDevice); !mounted {
+		_ = s.C.Mounts.Detach(lp.Connection.ExchangeDevice)
+	}
 
 	fetches := make([]exchange.Fetch, len(p.Fetches))
 	for i, f := range p.Fetches {

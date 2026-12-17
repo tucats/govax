@@ -892,6 +892,7 @@ tested by a multitest test of its own.
 13. **The probes' exchange**: the govax connection's `--attach`,
     `RunProbe`'s option, EXCHANGE_MOUNT's one form; the oracles that run
     probes (`TestExit175Oracle` and the rest) still pass.
+    (done 2026-12-17)
 14. **The tree moved**: the rewrite tool, run over testdata, tests, and
     generators; tests that relied on an immediate refusal under the
     default `/ASSIST` made `/NOASSIST`; the full suite green.
@@ -1240,6 +1241,23 @@ tested by a multitest test of its own.
   with a containers.json that names nothing in the root). The suite
   passed.
 
+- Subtask 13: probe.inc's EXCHANGE_MOUNT has one form,
+  `MOUNT/SYSTEM/NOASSIST device label`, at VMS and govax alike (the
+  /NOASSIST so that a volume that isn't there fails the probe rather
+  than waiting for an operator; the steps renumbered, the IF gone).
+  At govax booted in-process (TRANSPORT GOVAX) the boot can attach one
+  volume, so a run's probes always share one (`sharedExchangeRun`,
+  `exchange/probes.dsk`, as --keep-connected's), put in the exchange's
+  drive by an --attach request added for the boot. multitest's
+  `RunProbe` attaches the probe's volume (`AttachStanding`) before the
+  run and takes it out after, before the files are collected. Tests:
+  termscript's TestProbeSteps and the rest (the typed MOUNT), cmd/govax's
+  TestProbeRunGovax (one mount with or without --keep-connected), and
+  multitest's probe oracles (TestExit175Oracle, TestGet190Oracle and
+  b, TestRead189Oracle, TestProbeAtGovax, whose capture's typed MOUNT
+  changed), which pass. SCRIPTING.md's "The exchange" says so. The
+  suite passed but for TestProbeAtGovax before its change.
+
 ## Where things stand
 
-Subtasks 1 to 12 done 2026-12-17. Subtask 13 next.
+Subtasks 1 to 13 done 2026-12-17. Subtask 14 next.

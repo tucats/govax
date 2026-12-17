@@ -268,7 +268,7 @@ func TestProbeSteps(t *testing.T) {
 		{"mount", lp.Mount, []string{
 			`lab.probe:1 LOGIN SYSTEM`,
 			`lab.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/x/it's.dsk"`,
-			`lab.probe:2.4 TYPE "MOUNT/SYSTEM DUA1: PROBES"`,
+			`lab.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"`,
 		}},
 		{"probe in", lp.In, []string{
 			`lab.probe:3 LOGIN SYSTEM`,
@@ -392,7 +392,7 @@ func TestProbeRun(t *testing.T) {
 
 	res := lp.Run(sess)
 
-	want := "MOUNT/SYSTEM DUA1: PROBES\rDEFINE/SYSTEM PROBE_DIR DUA1:[LAB]\rSET DEFAULT PROBE_DIR\rONE\rTWO\rTIDY\r" +
+	want := "MOUNT/SYSTEM/NOASSIST DUA1: PROBES\rDEFINE/SYSTEM PROBE_DIR DUA1:[LAB]\rSET DEFAULT PROBE_DIR\rONE\rTWO\rTIDY\r" +
 		"SET DEFAULT SYS$LOGIN\rDEASSIGN/SYSTEM PROBE_DIR\rDISMOUNT DUA1:\rLOGOUT\r"
 	if got := f.typed(); got != want {
 		t.Errorf("typed %q,\n want %q", got, want)
@@ -404,7 +404,7 @@ func TestProbeRun(t *testing.T) {
 	}
 
 	for _, note := range []string{"# probe lab.probe started\n", "# script one.script started\n", "# script two.script started\n",
-		"# lab.probe:2.4 TYPE \"MOUNT/SYSTEM DUA1: PROBES\"\n"} {
+		"# lab.probe:2.1 TYPE \"MOUNT/SYSTEM/NOASSIST DUA1: PROBES\"\n"} {
 		if !strings.Contains(res.Capture, note) {
 			t.Errorf("the capture has no %q:\n%s", note, res.Capture)
 		}
@@ -422,7 +422,7 @@ func TestProbeRun(t *testing.T) {
 
 	res = lp.Run(sess)
 
-	if got, want := f.typed(), "MOUNT/SYSTEM DUA1: PROBES\rSET DEFAULT SYS$LOGIN\rDEASSIGN/SYSTEM PROBE_DIR\rLOGOUT\r"; got != want {
+	if got, want := f.typed(), "MOUNT/SYSTEM/NOASSIST DUA1: PROBES\rSET DEFAULT SYS$LOGIN\rDEASSIGN/SYSTEM PROBE_DIR\rLOGOUT\r"; got != want {
 		t.Errorf("after a failed MOUNT, typed %q, want %q", got, want)
 	}
 
@@ -507,9 +507,9 @@ func TestProbeRunSeveral(t *testing.T) {
 
 		const put = "SET DEFAULT SYS$LOGIN\rDEASSIGN/SYSTEM PROBE_DIR\r"
 
-		want := "MOUNT/SYSTEM DUA1: PROBES\r" + dir("ONE") + "ONE\r" + put
+		want := "MOUNT/SYSTEM/NOASSIST DUA1: PROBES\r" + dir("ONE") + "ONE\r" + put
 		if !shared {
-			want += "DISMOUNT DUA1:\rMOUNT/SYSTEM DUA1: PROBES\r"
+			want += "DISMOUNT DUA1:\rMOUNT/SYSTEM/NOASSIST DUA1: PROBES\r"
 		}
 
 		want += dir("TWO") + "TWO\r" + put + "DISMOUNT DUA1:\rLOGOUT\r"

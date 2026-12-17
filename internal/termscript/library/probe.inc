@@ -41,22 +41,19 @@
 
 ! EXCHANGE_MOUNT mounts the exchange volume, failing if MOUNT does.
 !
-! At VMS the volume is attached already (the connection did that) and
-! is mounted by its label; at govax, MOUNT takes the container's host
-! path as well.
+! The volume is in its drive already, at VMS and at govax alike (the
+! connection attached it: simh's attach, govax's --attach), and is
+! mounted by its label.
 !
 !   device      the device VMS sees the volume as: the connection's EXCHANGE
 !   label       the volume's label
-!   container   the volume's host path: <$EXCHANGE>
+!   container   the volume's host path, <$EXCHANGE>, which the connection
+!               used; not used here
 !
 ! Example:
 !   EXCHANGE_MOUNT "DUA1:" "PROBES" "<$EXCHANGE>"
 PROCEDURE EXCHANGE_MOUNT device label container
-    IF TARGET GOVAX
-        TYPE "MOUNT/SYSTEM <$device> ""<$container>"""
-    ELSE
-        TYPE "MOUNT/SYSTEM <$device> <$label>"
-    END IF
+    TYPE "MOUNT/SYSTEM/NOASSIST <$device> <$label>"
     DCL_CHECKED "the exchange volume can't be mounted on <$device>"
 END PROCEDURE
 

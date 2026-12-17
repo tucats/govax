@@ -82,7 +82,7 @@ $ CLOSE F
 	}
 
 	for _, note := range []string{
-		"# demo.probe:2.2 TYPE \"MOUNT/SYSTEM DUA1: \"\"",
+		"# demo.probe:2.1 TYPE \"MOUNT/SYSTEM/NOASSIST DUA1: PROBES\"\n",
 		"# demo.probe:4 PROBE_DIRECTORY \"DUA1:[DEMO]\"\n",
 		"# 3 CASE D01 \"the probe's files\"\n",
 		"# demo.probe:8.1 TYPE \"DISMOUNT DUA1:\"\n",

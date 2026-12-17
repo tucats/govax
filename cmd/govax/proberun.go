@@ -118,7 +118,7 @@ func runLoadedProbes(probes []*termscript.LoadedProbe, conn *termscript.Connecti
 
 	for i, group := range sessions {
 		ps := &probeSession{probes: group, conn: conn, passwords: passwords, hostOut: hostOut, messages: report,
-			shared: probeOptions.keep && conn.Exchange == termscript.ExchangeContainer}
+			shared: sharedExchangeRun(conn) && conn.Exchange == termscript.ExchangeContainer}
 
 		p, f := ps.run()
 		passed += p
@@ -225,6 +225,16 @@ func exchangeProbe(lp *termscript.LoadedProbe) exchange.Probe {
 	return exchange.Probe{Name: lp.Probe.Name, Sends: sends}
 }
 
+// sharedExchangeRun reports whether the probes of a run share one
+// exchange volume: with --keep-connected, and always at govax booted in
+// this process (TRANSPORT GOVAX), whose boot puts the one volume in the
+// exchange's drive (--attach's way, docs/planning/PHASE-191 - containers
+// and devices.md, Decision 14), so that EXCHANGE_MOUNT mounts it by its
+// label, as at VMS.
+func sharedExchangeRun(conn *termscript.Connection) bool {
+	return probeOptions.keep || conn.Transport == termscript.TransportGovax
+}
+
 // probeVolume is the exchange volume a probe's run uses: its own, or,
 // shared, the run's.
 func probeVolume(name string, shared bool) string {
@@ -273,6 +283,18 @@ func (ps *probeSession) transport() error {
 
 		scriptOptions = saved
 		scriptOptions.prepared = r
+
+		// The exchange volume is in its drive from the boot, as the
+		// connection's VMS has it attached.
+		if ps.conn.Exchange == termscript.ExchangeContainer && len(ps.volumes) > 0 {
+			savedMounts := mountRequests
+
+			defer func() { mountRequests = savedMounts }()
+
+			mountRequests = append(slices.Clone(savedMounts), mountRequest{
+				device: ps.conn.ExchangeDevice, path: ps.volumes[0], write: true, attachOnly: true,
+			})
+		}
 
 		return run(loadConfigPaths(paths), instructionLimit, timeLimit, ps.hostOut, nil, nil)
 	}

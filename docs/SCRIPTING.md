@@ -1256,9 +1256,13 @@ How the files travel is the connection's `EXCHANGE` line (section 12):
   directory of your profile's root (`exchange/NAME.dsk`). The
   connection attaches it, its host path being `<$EXCHANGE>`: the
   built-in `simh` connection gives it to simh, whose configuration
-  file attaches it before the boot (`attach rq1 %1`), and `manual`
-  names it in its prompt for you to attach. VMS sees it as the device
-  named. Once the run has ended (simh stopped, so the volume is closed),
+  file attaches it before the boot (`attach rq1 %1`), `manual`
+  names it in its prompt for you to attach, and the built-in `govax`
+  connection's boot puts it in the drive as `--attach` does. At
+  govax, the probes of a run share one volume (`exchange/probes.dsk`),
+  as with `--keep-connected`, since the boot attaches only one. VMS
+  sees it as the device named, and `EXCHANGE_MOUNT` mounts it by its
+  label, `MOUNT/SYSTEM/NOASSIST DUA1: PROBES`, at either. Once the run has ended (simh stopped, so the volume is closed),
   govax copies the fetched files off it and deletes it; if a file can't
   be fetched, the volume is kept, and a message names it. Only a
   container carries BINARY files.
