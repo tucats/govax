@@ -188,9 +188,15 @@ func TestEditingTerminators(t *testing.T) {
 			echo: "\x1b7\x1b[7m Exit \x1b[m\x1b8\r\n", result: ended("", "\x1a")},
 		{name: "F6", p: edited(), setup: "ab", keys: "\x1b[17~",
 			result: &Result{Line: []byte("ab"), Terminator: []byte("\x1b[17~"), Reason: Interrupt}},
-		{name: "an escape sequence", p: edited(), setup: "ab", keys: "\x1bOP", result: ended("ab", "\x1bOP")},
-		{name: "an escape sequence dropped", p: with(func(p *Params) { p.DropSequences = true }), setup: "ab",
-			keys: "\x1bOPc", line: "abc", cursor: 3, echo: "c"},
+		{name: "an escape sequence dropped", p: edited(), setup: "ab", keys: "\x1bOPc", line: "abc", cursor: 3,
+			echo: "c"},
+		{name: "an escape sequence in a CLI's read", p: with(func(p *Params) { p.CLIRecall = true }), setup: "ab",
+			keys: "\x1bOP", result: ended("ab", "\x1bOP")},
+		{name: "an escape sequence in a CLI's read, dropped", p: with(func(p *Params) {
+			p.CLIRecall, p.DropSequences = true, true
+		}), setup: "ab", keys: "\x1bOPc", line: "abc", cursor: 3, echo: "c"},
+		{name: "an escape sequence, ESCAPE", p: with(func(p *Params) { p.Escape = true }), setup: "ab",
+			keys: "\x1bOP", result: ended("ab", "\x1bOP")},
 		{name: "an escape sequence, ESCAPE over DropSequences", p: with(func(p *Params) {
 			p.DropSequences, p.Escape = true, true
 		}), setup: "ab", keys: "\x1bOP", result: ended("ab", "\x1bOP")},

@@ -67,13 +67,16 @@ const maxTerminalRecord = 65535
 // RecordStream's, which the next $GET gets.
 func findOnDevice(ctx *Context, rabAddr uint32, h *FileHandle) (uint32, error) {
 	if h.IsConsole() {
-		_, status, err := terminalRecord(ctx, rabAddr, maxTerminalRecord)
+		rec, err := terminalRecord(ctx, rabAddr, maxTerminalRecord)
 		if err != nil {
 			return 0, err
 		}
 
-		if status != 0 && status != rmsTerminatorNotStandard {
-			return storeStatus(ctx, rabAddr, rabSTS, rabSTV, status)
+		switch rec.Status {
+		case TerminalEndOfFile:
+			return storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsEOF)
+		case TerminalTimedOut:
+			return storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsTimedOut)
 		}
 
 		return storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsNormal)
@@ -319,8 +322,6 @@ func SysTruncate(ctx *Context, argv []uint32) (uint32, error) {
 	if handle.IsConsole() || handle.IsRecordDevice() {
 		return storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsIOP)
 	}
-
-
 
 	s := &handle.stream
 

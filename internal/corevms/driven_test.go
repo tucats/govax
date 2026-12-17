@@ -213,8 +213,8 @@ func TestDriven_hostInitial(t *testing.T) {
 
 // TestDriven_qio: a $QIO read with a prompt pends with nothing typed,
 // completes when Return is typed (the buffer holds the line and its
-// terminator, the IOSB its count and terminator), and an escape sequence
-// with line editing on ends a read as its terminator, whole.
+// terminator, the IOSB its count and terminator), and with IO$M_ESCAPE
+// an escape sequence ends a read as its terminator, whole.
 func TestDriven_qio(t *testing.T) {
 	env, line, a, ch := drivenFixture(t)
 	iosb, buf := a.alloc(8), a.alloc(20)
@@ -246,10 +246,14 @@ func TestDriven_qio(t *testing.T) {
 		t.Errorf("buffer %q, want ab and the terminator", got)
 	}
 
-	// PF1, ESC O P, typed ahead: the line ends at it.
+	// PF1, ESC O P, typed ahead: with IO$M_ESCAPE the line ends at it.
+	// (Without it, line editing on, it is dropped: VMS 7.1's RMS read
+	// took AB, PF1, and X as ABX, testdata/get190's G21;
+	// TestDriven_qioDropsSequence.)
 	line.Feed("x\x1bOP")
 
-	wantR0(t, callQIO(t, env, qioArgs{efn: 1, channel: ch, function: fnReadVBlk, iosb: iosb, p: [6]uint32{buf, 20}}), ssNormal)
+	wantR0(t, callQIO(t, env, qioArgs{efn: 1, channel: ch, function: fnReadVBlk | ioModEscape, iosb: iosb,
+		p: [6]uint32{buf, 20}}), ssNormal)
 
 	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 1 || info != 0x3001B {
 		t.Errorf("IOSB = %d, %d, %#x; want SS$_NORMAL, 1, ESC of size 3", st, n, info)
@@ -401,9 +405,9 @@ func TestDriven_interrupt(t *testing.T) {
 
 // TestDriven_interruptAtMargin: with the cursor at the left margin (a
 // program's line ended its row), Ctrl/C's Interrupt goes on that row,
-// after a carriage return, with no blank row before it, and a blank row
-// after it, as VMS V7.1's Ctrl/Y did (testdata/mu151's cases T08 and
-// D04).
+// with nothing before it, and its row ended, as VMS V7.1's Ctrl/Y did
+// (testdata/mu151's case D04); the blank row after it is owed to what
+// comes next (noticeEnd).
 func TestDriven_interruptAtMargin(t *testing.T) {
 	env, line, a, ch := drivenFixture(t)
 	iosb, buf := a.alloc(8), a.alloc(20)
@@ -420,7 +424,7 @@ func TestDriven_interruptAtMargin(t *testing.T) {
 	line.Feed("\x03")
 	env.pollEvents()
 
-	want := "\r" + ttline.Notice("Interrupt", d.chars.ansi) + "\r\n\r\n"
+	want := ttline.Notice("Interrupt", d.chars.ansi) + "\r\n"
 	if got := line.TakeOutput(); got != want {
 		t.Errorf("echoed %q, want %q", got, want)
 	}
@@ -592,5 +596,26 @@ func TestDriven_owedCR(t *testing.T) {
 
 	if got, want := line.TakeOutput(), "\r\x00$ MK\r\n\rENDMARK\r\n\r\x00$ "; got != want {
 		t.Errorf("the terminal got %q, want %q", got, want)
+	}
+}
+
+// TestDriven_qioDropsSequence: without IO$M_ESCAPE or the terminal's
+// ESCAPE, line editing on, an escape sequence that is no editing key is
+// dropped, as VMS 7.1's RMS read took AB, PF1, and X as ABX
+// (testdata/get190's G21).
+func TestDriven_qioDropsSequence(t *testing.T) {
+	env, line, a, ch := drivenFixture(t)
+	iosb, buf := a.alloc(8), a.alloc(20)
+
+	line.Feed("x\x1bOPy\r")
+
+	wantR0(t, callQIO(t, env, qioArgs{efn: 1, channel: ch, function: fnReadVBlk, iosb: iosb, p: [6]uint32{buf, 20}}), ssNormal)
+
+	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 2 || info != 0x1000D {
+		t.Errorf("IOSB = %d, %d, %#x; want SS$_NORMAL, 2, 0x1000D", st, n, info)
+	}
+
+	if got := a.readString(buf, 2); got != "xy" {
+		t.Errorf("buffer %q, want xy", got)
 	}
 }

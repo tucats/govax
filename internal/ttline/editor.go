@@ -46,8 +46,9 @@ type Params struct {
 	PassAll bool
 
 	// Escape makes an escape sequence end the line (IO$M_ESCAPE,
-	// TT$M_ESCAPE). With line editing on, one that is not an editing key
-	// ends it anyway, unless DropSequences.
+	// TT$M_ESCAPE). Without it, one that is not an editing key is
+	// dropped, with line editing on or off, but in a CLI's read
+	// (CLIRecall), which it ends unless DropSequences.
 	Escape bool
 
 	// DropSequences drops an escape sequence that is not an editing key,
@@ -579,12 +580,14 @@ func (e *Editor) sequence(seq []byte) {
 		}
 	}
 
-	if e.editing && !e.p.DropSequences || e.p.Escape || e.p.CLIRecall && !e.p.DropSequences {
+	if e.p.Escape || e.p.CLIRecall && !e.p.DropSequences {
 		e.finish(seq, Terminated)
 	}
 
-	// Otherwise the sequence is dropped (an arrow key in a read that
-	// neither edits nor takes escape sequences).
+	// Otherwise the sequence is dropped: VMS 7.1's RMS read of a terminal
+	// with line editing on and escape sequences off took AB, PF1, and X
+	// as ABX (testdata/get190's G21); and an arrow key in a read that
+	// neither edits nor takes escape sequences.
 }
 
 // data puts a character (one byte, or one UTF-8 character) into the line

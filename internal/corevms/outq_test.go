@@ -316,7 +316,8 @@ func TestOutput_ctrlO(t *testing.T) {
 
 	f.write(t, modCanCtrlO, "seen\n")
 
-	if f.written() != uint16(ssNormal) || f.line.TakeOutput() != "seen\r" {
+	// The blank row the notice owed comes first.
+	if f.written() != uint16(ssNormal) || f.line.TakeOutput() != "\r\nseen\r" {
 		t.Error("a write with IO$M_CANCTRLO didn't turn Ctrl/O off")
 	}
 

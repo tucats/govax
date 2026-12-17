@@ -69,6 +69,44 @@ must come from real VMS's output (the clean-room rules).
 4. The probe, `testdata/get190`, asks VMS 7.1 the rest; its program
    `TRMVAL` prints `$TRMDEF`'s values, for govax's `$TRMDEF` and the
    item-list reads of a second round.
+5. **The record's storage, by VMS's answers.** A single-character
+   terminator isn't stored in the user's buffer (G03: RSZ 3 for ABC and
+   Return); an escape sequence is, after the data, RAB$W_RSZ the data's
+   length and RAB$W_STV2 the sequence's (G22). RMS reads into a buffer of
+   its own and copies: a record longer than RAB$W_USZ, its terminator
+   counted when it's an escape sequence, is `RMS$_RTB` with RAB$L_STV
+   the whole length and RAB$W_RSZ the USZ bytes kept, the rest lost (G15,
+   G23: STV 7 for a 5-byte buffer; the next `$GET` reads afresh). One
+   that fills RMS's own buffer is `RMS$_TNS` (FOR81T's 250 characters
+   into 133, Phase 81). RMS's buffer is the larger of RAB$W_USZ and the
+   terminal's width (unconfirmed: nothing showed its size).
+6. **Ctrl/Z.** Alone, `RMS$_EOF`, RSZ 0, STV 0 (G13); after text, the
+   record ends normally with STV %X0001001A and the next `$GET` is
+   `RMS$_EOF` at once, nothing written, no prompt (G14).
+7. **An escape sequence that isn't an editing key** is dropped by a line
+   editor's read unless the read asked for escape sequences
+   (`IO$M_ESCAPE`, SET TERMINAL/ESCAPE) or is DCL's (G21: PF1 at a
+   /LINE_EDITING terminal didn't end the record; G22 with /ESCAPE did,
+   STV %X0003001B). This is `ttline`'s rule for every read, a `$QIO`'s
+   included.
+8. **The layout.** A record read's prompt starts at the left margin with
+   no carriage return of its own, even where one is owed (G10). A record
+   read that leaves its row open (an escape sequence, RNE, RNF's Ctrl/U)
+   owes the next formatted write a CR LF (`cursorState.crlfOwed`). A
+   timed read that runs out at the left margin owes a CR (`crOwed`, G08);
+   elsewhere it echoes CR LF. A notice (Interrupt, Output off) starts
+   with CR LF away from the margin, with the owed CR at it, or with
+   nothing; it ends with CR LF and owes a blank row (`blankOwed`), paid
+   by the next formatted write or a prompt that isn't a record read's
+   (G26, mu151's T08 and D04). The rule also made edt169c C05's picture
+   7 match VMS.
+9. **RAB$V_CCO** cancels Ctrl/O, which every read does already: G26 and
+   G27 showed the prompt written with and without it. RAB$V_RNF passes
+   Ctrl/U, Ctrl/R, and DELETE to the read, where the default terminators
+   end the record with them (G18: Ctrl/U, STV %X00010015; Ctrl/R and
+   DELETE unconfirmed). A bad escape sequence is `RMS$_RER` with
+   SS$_BADESCAPE in RAB$L_STV (unconfirmed: G24's ESC X was a whole
+   sequence on VMS).
 
 ## Subtasks
 
@@ -80,9 +118,9 @@ must come from real VMS's output (the clean-room rules).
    2026-12-17)
 3. The record read: a driven terminal's `$GET` with its terminator,
    RAB$L_STV, escape sequences in the buffer (RSZ, STV2, RMS$_PES),
-   Ctrl/Z, and the options CVT, RNE, RNF, PTA, CCO.
+   Ctrl/Z, and the options CVT, RNE, RNF, PTA, CCO. (done 2026-12-17)
 4. The probe run on VMS 7.1 on the author's simh VAX; its answers
-   folded in; an oracle (`TestGet190Oracle`).
+   folded in; an oracle (`TestGet190Oracle`). (done 2026-12-17)
 5. `$TRMDEF` from VMS's values (`starlet.mar`, `vmsdef`); item-list
    reads, `$QIO`'s `IO$_READVBLK!IO$M_EXTEND` and RMS's RAB$V_ETO with
    a XABTRM, read-verify mode included; a second probe round for them.
@@ -113,6 +151,41 @@ designed (G01 300 hundredths, G02 RSZ 2 and AB, G06 at once), STV
 always 0, CVT, RNF, and PTA doing nothing, Ctrl/G not a terminator,
 PF1 a line end.
 
+**2026-12-17 — subtasks 3 and 4.** The author ran the probe on VMS 7.1
+(`govax probe --connection simh testdata/get190`, no failures); the
+capture is `testdata/get190/vax/get190.capture`. Its answers are
+Decisions 5 to 9.
+
+The record read: `rms.Context.ReadTerminal` (corevms's
+`Environment.ReadTerminalRecord`, `corevms/recordread.go`) reads one
+record at a driven terminal, as a `$QIO` read queues (`readSpec.record`):
+the line, its terminator, and a status (`rms.TerminalRecord`: ended, end
+of file, timed out, full, bad or partial escape). A terminal the host
+edits keeps the byte path (`terminalBytes`), its terminator a carriage
+return. `rms/termrecord.go`'s `storeTerminalRecord` stores it by
+Decision 5 and sets RAB$L_STV; `getTerminal` reads into
+`terminalBuffer(usz)`, the larger of USZ and `Context.TerminalWidth`.
+The driver (`driven.go`): a record read's Ctrl/Z after text sets
+`eofNext`, and the next record read ends at once; its prompt at the
+margin is written bare; `endTimedRow` is a timed read's end (Decision 8);
+`notice` and `outq.go`'s `format` carry the owed CR, CR LF, and blank
+row. `ttline`'s editor drops a sequence that isn't an editing key
+(Decision 7).
+
+Tests: rms's `TestTerminalRecord_options` and
+`TestTerminalRecord_store` (stand-in hooks, ten storage cases); corevms's
+`TestRecordRead_terminator`, `_options`, `_ctrlZ`, `_notDriven`, and
+`TestDriven_qioDropsSequence`; ttline's terminator cases; and
+multitest's `TestGet190Oracle`, which runs the probe at govax and holds
+it to VMS's capture: every case matches but S01 (TRMVAL, subtask 5).
+Its masks: GT190's T= (the time) within 1.5 seconds, and SHOW
+TERMINAL's body (VMS's simh console has 300 baud and no host sync). GT190
+waits on `$SETIMR`, so the oracle runs with the hardware clock.
+Changes the oracle found elsewhere: corevms's `TestDriven_qio` (PF1
+needs ESCAPE), `TestDriven_interruptAtMargin` and `TestOutput_ctrlO`
+(the notices' starts), and `TestEDT169Oracle`'s list (edt169c C05's
+picture 7 now matches; DEVIATIONS.md's Phase 172 entry marked).
+
 ## Where things stand
 
-Waiting for the probe's run on VMS (subtask 4); subtask 3 next.
+Subtask 5 next: `$TRMDEF` from S01's values and the item-list reads.

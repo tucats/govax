@@ -4067,7 +4067,12 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     line's end, and the key after a Ctrl/C at a prompt; a character typed while a
     definition waits; CLEAR PASTE of a macro). P02, P08, and parts of P03, P04, P06,
     and P09 confirmed govax's rules. P07 (SHOW BUFFER's read-ahead) and P05's and
-    P10's Cancel notice found no rule, and stay open.
+    P10's Cancel notice found no rule, and stay open. *(Partly resolved in Phase 190:
+    the notices' rule found from testdata/get190's G26 and mu151's T08 and D04: at
+    the left margin a notice starts with the carriage return a line read's Return
+    left owed, if one is, and with nothing otherwise, and its blank row after is
+    owed to the next record or DCL's prompt; edt169c C05's picture 7 now matches
+    VMS. Its pictures 4 and 11 still differ.)*
 - **Status**: open: the read-ahead and the Cancel notice above (the form feed resolved
   in Phase 178); the rest of the phases' unconfirmed rules stay listed in their entries.
 

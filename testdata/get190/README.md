@@ -54,3 +54,23 @@ S01, which needs a `$TRMDEF` govax doesn't have yet.
 The capture is `vax/get190.capture`. The run changes nothing on the
 VAX but the probe's own directory on the exchange volume (each case
 that sets the terminal sets it back).
+
+## The run
+
+Run 2026-12-17 on VMS 7.1 on the author's simh VAX, at OPA0:, with no
+failures; the capture is VMS's. Its answers are the phase doc's
+Decisions 5 to 9: Return's STV %X0001000D and the terminator not
+stored; RMS$_TMO with STV 0 and the record typed; an escape sequence
+stored after the data; RMS$_RTB with STV the whole length when the
+record (its escape sequence counted) passes RAB$W_USZ; Ctrl/Z alone
+RMS$_EOF, after AB a record with STV %X0001001A and then RMS$_EOF at
+once; PF1 dropped at a /LINE_EDITING terminal without /ESCAPE.
+
+## The oracle
+
+`internal/multitest`'s `TestGet190Oracle` runs the probe at govax
+(`RunProbe`, the hardware clock, since GT190 waits on `$SETIMR`) and
+compares each case with the capture. It masks GT190's T= within 1.5
+seconds and SHOW TERMINAL's body (the simh console's speed and host
+sync). S01 is listed as differing until govax has `$TRMDEF`; the list
+is checked for stale entries.

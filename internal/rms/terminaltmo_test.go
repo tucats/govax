@@ -85,4 +85,3 @@ func TestSysGet_tmoWithoutBit(t *testing.T) {
 		t.Errorf("reads asked for %+v, want one untimed", *reads)
 	}
 }
-

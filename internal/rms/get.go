@@ -194,15 +194,16 @@ func nextRecord(handle *FileHandle) ([]byte, uint32) {
 }
 
 // getTerminal is SYS$GET for a RAB connected to the terminal: it reads a
-// record as terminalRecord describes, of at most RAB$W_USZ characters,
-// into the user buffer, as storeRecord does for a file's record.
+// record as terminalRecord describes, into a buffer of RMS's own
+// (terminalBuffer), and stores it in the user buffer as
+// storeTerminalRecord does.
 func getTerminal(ctx *Context, rabAddr uint32) (uint32, error) {
 	usz, err := ctx.loadWord(rabAddr + rabUSZ)
 	if err != nil {
 		return 0, err
 	}
 
-	record, status, err := terminalRecord(ctx, rabAddr, int(usz))
+	rec, err := terminalRecord(ctx, rabAddr, ctx.terminalBuffer(int(usz)))
 	if err != nil {
 		return 0, err
 	}
@@ -211,21 +212,7 @@ func getTerminal(ctx *Context, rabAddr uint32) (uint32, error) {
 
 	ctx.countIO(1, 0)
 
-	// A record cut at the buffer's end comes with its warning, and a read
-	// whose time ran out with what was typed: RAB$W_RSZ "always reports
-	// the amount of data returned, regardless of the completion status"
-	// (RMS Reference, $GET).
-	if status == rmsTerminatorNotStandard || status == rmsTimedOut {
-		if _, err := storeRecord(ctx, rabAddr, record); err != nil {
-			return 0, err
-		}
-	}
-
-	if status != 0 {
-		return storeStatus(ctx, rabAddr, rabSTS, rabSTV, status)
-	}
-
-	return storeRecord(ctx, rabAddr, record)
+	return storeTerminalRecord(ctx, rabAddr, int(usz), rec)
 }
 
 // missingBuffer returns the status for a $GET's RAB with no user buffer

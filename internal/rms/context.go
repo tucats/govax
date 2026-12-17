@@ -95,6 +95,18 @@ type Context struct {
 	AwaitTerminal func(read TerminalRead) error
 	TerminalDone  func()
 
+	// ReadTerminal, if set, reads a terminal $GET's record itself, as a
+	// terminal driver's read with the RAB's options (a driven terminal's):
+	// handled is false for a terminal it doesn't read, whose record is
+	// read as bytes from ConsoleIn, through AwaitTerminal. An error is the
+	// process waiting, as AwaitTerminal's: the service is called again.
+	ReadTerminal func(read TerminalRead) (rec TerminalRecord, handled bool, err error)
+
+	// TerminalWidth, if set, is the terminal's width, the size of its
+	// device buffer, the least RMS reads a terminal record into
+	// (terminalBuffer).
+	TerminalWidth func() int
+
 	// ExpireTerminal, if set, is asked after AwaitTerminal let a timed
 	// read go ahead: if its time ran out before its record was there,
 	// it ends the read (TerminalDone need not be called) and returns

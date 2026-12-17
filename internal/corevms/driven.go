@@ -124,25 +124,38 @@ func (d *drivenState) interruptNotice(key byte) string {
 }
 
 // notice is word (ttline.Notice) on a row of its own, as interruptEcho
-// and outputEcho write it, and then noticeEnd.
+// and outputEcho write it, and then noticeEnd. On an open row it starts
+// with CR LF. At the left margin it starts with the carriage return a
+// line read's Return left owed, if one is (after DCL's "WAIT
+// 00:00:10\r\n", testdata/mu151's T08), and with nothing after a
+// program's record (after LSPIN's "LSPIN STARTED\r\n", mu151's D04;
+// after GT190's START, testdata/get190's G26). d.mu is held.
 func (d *drivenState) notice(word string) string {
-	start := "\r\n"
-	if d.cursor.col == 0 {
+	start := ""
+
+	switch {
+	case d.cursor.col != 0:
+		start = "\r\n"
+	case d.cursor.crOwed:
 		start = "\r"
 	}
+
+	d.cursor.crOwed = false
 
 	return start + ttline.Notice(word, d.chars.ansi) + noticeEnd
 }
 
-// noticeEnd ends a notice's row, and leaves a blank row after it. VMS
-// writes a record as a line feed, the text, and a carriage return, its
-// prompts the same way (DCL's is CR LF and "$ "): the cursor rests on
-// the row just written, and the next record's line feed moves it down.
-// A notice ends with CR LF, so the record or prompt that follows it
+// noticeEnd ends a notice's row. VMS writes a record as a line feed, the
+// text, and a carriage return, and DCL's prompt the same way (CR LF and
+// "$ "): the cursor rests on the row just written, and the next record's
+// line feed moves it down. So a record or DCL's prompt after a notice
 // (DCL's, after Ctrl/Y) comes after a blank row (VMS V7.1, testdata/
-// mu151's cases T07, T08, and D04; tt143's A22). govax ends each line it
-// writes with CR LF instead, so the blank row is the notice's.
-const noticeEnd = "\r\n\r\n"
+// mu151's cases T07, T08, and D04; tt143's A22), but RMS's prompt for a
+// $GET of TT:, written as it is, comes on the row after the notice's
+// (testdata/get190's G26: "\x1b8\r\nG> "). govax ends each line it
+// writes with CR LF instead, so the blank row is owed (cursorState's
+// blankOwed), for the next formatted write or DCL's prompt to pay.
+const noticeEnd = "\r\n"
 
 // exitEcho is the echo of the end of file a line read gets after Ctrl/Z
 // ended the line before it with text in it: the prompt is followed by
@@ -181,6 +194,11 @@ type readSpec struct {
 	// result is kept as a $QIO read's is (take), so that the key's
 	// escape sequence comes whole.
 	key bool
+
+	// record is RMS's $GET of the terminal (ReadTerminalRecord): a line
+	// read, its prompt and echo laid out as one's, whose result is kept
+	// as a $QIO read's is, so that RMS has its terminator.
+	record bool
 
 	// command is DCL's read of a command line, whose prompt has a NUL
 	// before it (promptText); plainPrompt is a line read whose prompt is
@@ -228,8 +246,16 @@ func (d *drivenState) promptText(spec readSpec) string {
 		return "\n\r" + p
 	case d.cursor.col != 0 || d.cursor.open:
 		return "\r\n" + p
+	case d.cursor.blankOwed && !spec.record:
+		// The blank row after a notice (noticeEnd).
+		return "\r\n" + p
 	case d.cursor.bare || d.cursor.afterCR:
 		// A carriage return just written serves as the prompt's own.
+		return p
+	case spec.record:
+		// RMS's prompt for a $GET of TT: at the start of a row has no
+		// carriage return before it: VMS 7.1 wrote "GT 0 PU\r\nG> "
+		// (testdata/get190).
 		return p
 	}
 
@@ -531,6 +557,11 @@ func (d *drivenState) finish(res ttline.Result) bool {
 		d.cursor.crOwed = true
 	}
 
+	// A record read that left its row open owes the next record CR LF.
+	if spec.record && d.cursor.col != 0 && res.Reason != ttline.Interrupt {
+		d.cursor.crlfOwed = true
+	}
+
 	d.endRead()
 
 	if res.Reason == ttline.Interrupt {
@@ -556,7 +587,14 @@ func (d *drivenState) finish(res ttline.Result) bool {
 		d.last = string(res.Line)
 	}
 
-	if spec.qio || spec.key {
+	// A record Ctrl/Z ended with text in it makes the next line read end
+	// of file, as lineBytes does for a line read's.
+	if spec.record && res.Reason == ttline.Terminated && len(res.Line) > 0 &&
+		len(res.Terminator) == 1 && res.Terminator[0] == ctrlZ {
+		d.eofNext = true
+	}
+
+	if spec.qio || spec.key || spec.record {
 		dr := &drivenResult{res: res}
 		if d.overrunRead {
 			dr.status = ssDataOverun
@@ -629,7 +667,19 @@ func (d *drivenState) start(r *terminalRead, spec readSpec, echoPrompt bool) boo
 	// The prompt's carriage control (promptText) settles the carriage
 	// return a line read before it left owed.
 	spec.prompt, spec.shown = d.promptText(spec), true
-	d.cursor.crOwed = false
+	d.cursor.crOwed, d.cursor.crlfOwed, d.cursor.blankOwed = false, false, false
+
+	// A record read gets its end of file with nothing written: VMS 7.1's
+	// RMS wrote neither the prompt nor Ctrl/Z's Exit for the $GET after a
+	// line Ctrl/Z ended (testdata/get190's G14).
+	if spec.record && d.eofNext {
+		d.eofNext = false
+		d.result = &drivenResult{res: ttline.Result{Terminator: []byte{ctrlZ}, Reason: ttline.Terminated}}
+		d.resultFor = r
+		d.changed.Broadcast()
+
+		return true
+	}
 
 	if !spec.qio && !spec.key && d.eofNext {
 		d.eofNext = false
@@ -827,13 +877,49 @@ func (d *drivenState) expireLine(r *terminalRead) (typed []byte, ended bool) {
 
 	typed = []byte(d.editor.Line())
 	d.endRead()
-	d.echo([]byte("\r\n"))
-
-	// DCL's prompt right after it has no carriage return either (T16's
-	// "Data:\t\r\n\x00$ ").
-	d.cursor.bare = true
+	d.endTimedRow()
 
 	return typed, true
+}
+
+// expireRecord ends r, a timed record read (ReadTerminalRecord) whose
+// time has run out: it gets the line as far as it was typed, with
+// SS$_TIMEOUT, the row ended as expireLine ends a line read's, unless
+// its line finished meanwhile. The machine's.
+func (d *drivenState) expireRecord(r *terminalRead) drivenResult {
+	d.mu.Lock()
+
+	var typed []byte
+	if d.armed == r {
+		typed = []byte(d.editor.Line())
+		d.endRead()
+		d.endTimedRow()
+	}
+
+	d.mu.Unlock()
+
+	if dr, ok := d.take(r); ok {
+		return dr
+	}
+
+	return drivenResult{res: ttline.Result{Line: typed}, status: ssTimeout}
+}
+
+// endTimedRow ends the row a timed line or record read that ran out left:
+// an open row with CR LF, after which DCL's prompt has no carriage return
+// either (read189's T16, "Data:\t\r\n\x00$ "); at the left margin
+// (no prompt, nothing typed) nothing is written, and the next record
+// starts with a carriage return: VMS 7.1 wrote "GT 3 T\r\n\r#G1"
+// (testdata/get190's G08). d.mu is held.
+func (d *drivenState) endTimedRow() {
+	if d.cursor.col == 0 && !d.cursor.open {
+		d.cursor.crOwed = true
+
+		return
+	}
+
+	d.echo([]byte("\r\n"))
+	d.cursor.bare = true
 }
 
 // wait is take for a read with the scheduler off: it blocks until r's line
@@ -976,7 +1062,7 @@ func (d *drivenState) interruptEcho(key byte, quiet bool) {
 	switch {
 	case !quiet:
 		d.echo([]byte(d.interruptNotice(key)))
-		d.cursor.bare = true
+		d.cursor.bare, d.cursor.blankOwed = true, true
 	case d.cursor.col != 0:
 		d.echo([]byte("\r\n"))
 	}

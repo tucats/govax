@@ -12,55 +12,140 @@ import (
 // front end delivers a second CTRL/Z for it; cmd/govax/attention.go).
 const ctrlZ = 0x1A
 
+// The RAB$L_ROP bits of a terminal read (RMS Reference, 7.19, "Terminal
+// Device Options"), each a $QIO modifier: RAB$V_CVT, letters made upper
+// case (IO$M_CVTLOW); RAB$V_RNE, no echo (IO$M_NOECHO); RAB$V_RNF, no
+// filter, Ctrl/U, Ctrl/R, and DELETE passed on (IO$M_NOFILTR); RAB$V_PTA,
+// the type-ahead purged (IO$M_PURGE); RAB$V_CCO, Ctrl/O cancelled
+// (IO$M_CANCTRLO). RAB$V_PMT (ropPMT) and RAB$V_TMO (ropTMO) are the
+// prompt and the time limit.
+var (
+	ropCVT = vmsConst("RAB$M_CVT")
+	ropRNE = vmsConst("RAB$M_RNE")
+	ropRNF = vmsConst("RAB$M_RNF")
+	ropPTA = vmsConst("RAB$M_PTA")
+	ropCCO = vmsConst("RAB$M_CCO")
+)
+
+// TerminalRead is a terminal $GET's read, as the terminal's hooks
+// (ReadTerminal, AwaitTerminal) are given it: a record of at most
+// MaxLen characters, the prompt written first (RAB$V_PMT's, or none),
+// and the RAB's options. If Timed (RAB$V_TMO), TimeLimit seconds are
+// allowed from the prompt to the first key and then between keys
+// (RAB$B_TMO).
+type TerminalRead struct {
+	MaxLen    int
+	Prompt    string
+	Timed     bool
+	TimeLimit int
+
+	// The terminal options: RAB$V_RNE, RAB$V_CVT, RAB$V_RNF, RAB$V_PTA,
+	// and RAB$V_CCO.
+	NoEcho, Upcase, NoFilter, Purge, CancelCtrlO bool
+}
+
+// TerminalStatus is how a terminal read ended.
+type TerminalStatus int
+
+const (
+	// TerminalEnded: a terminator ended it, or the end of the host's
+	// input after some text.
+	TerminalEnded TerminalStatus = iota
+
+	// TerminalEndOfFile: Ctrl/Z with nothing before it, the end of the
+	// input, or a hang-up.
+	TerminalEndOfFile
+
+	// TerminalTimedOut: its time ran out (RAB$V_TMO).
+	TerminalTimedOut
+
+	// TerminalFull: the read's buffer filled before a terminator came.
+	TerminalFull
+
+	// TerminalBadEscape and TerminalPartEscape: an escape sequence that
+	// ended it was bad, or didn't fit (SS$_BADESCAPE, SS$_PARTESCAPE).
+	TerminalBadEscape
+	TerminalPartEscape
+)
+
+// TerminalRecord is what a terminal read gave: the record's characters,
+// the terminator that ended it (a character, or a whole escape
+// sequence; none when the buffer filled), and how it ended.
+type TerminalRecord struct {
+	Data       []byte
+	Terminator []byte
+	Status     TerminalStatus
+}
+
 // terminalRecord is SYS$GET's read of one record from the terminal
-// (RMS Reference, $GET: "terminal input"). If the RAB asks for a prompt
-// (RAB$V_PMT in RAB$L_ROP), the RAB$B_PSZ bytes at RAB$L_PBF are written
-// first, as they are. A record then ends at a carriage return or a line
-// feed (a host "\r\n" pair is one end), neither of which is part of it,
-// or when capacity bytes have been read: the terminal driver ends a read
-// when the buffer fills, and whatever was typed beyond it is the next
-// record. That record's status is RMS$_TNS, as VMS 7.1's was (govax's
-// testdata/for81, round 3's FOR81T: 133 characters of a longer line). A Ctrl/Z ends a record too, but with nothing read before it
-// is end of file: status is RMS$_EOF, as it is at the end of the host's
-// input with nothing read. status is 0 for a record.
+// (RMS Reference, $GET: "terminal input"), into a buffer of capacity
+// characters: RMS reads into a buffer of its own, which may be larger
+// than the RAB's (terminalBuffer), and storeTerminalRecord fits the
+// record to the RAB's. The RAB's options (RAB$L_ROP: PMT, TMO, RNE, CVT,
+// RNF, PTA, CCO; RAB$B_TMO) go with the read.
 //
-// With RAB$V_TMO in RAB$L_ROP, RAB$B_TMO is the read's time limit in
-// seconds (0 to 255): the time allowed from the prompt to the first key,
-// and then between keys (RMS Reference, RAB$B_TMO). When it runs out,
-// the record is what was typed and the status RMS$_TMO; a limit of 0
-// takes only what was typed ahead. Only a terminal with AwaitTerminal's
-// waits (the scheduler's) has a limit.
-func terminalRecord(ctx *Context, rabAddr uint32, capacity int) (record []byte, status uint32, err error) {
+// ReadTerminal, if set, makes the read (a driven terminal's: the RAB's
+// options are its editor's). Otherwise the read is of bytes, the prompt
+// written first, as they are: a record ends at a carriage return or a
+// line feed (a host "\r\n" pair is one end), which is its terminator, a
+// carriage return; or when capacity bytes have been read, the terminal
+// driver ending a read when the buffer fills, whatever was typed beyond
+// it the next record (TerminalFull). A Ctrl/Z ends a record too, its
+// terminator; with nothing read before it, it is end of file, as is the
+// end of the host's input with nothing read. On such a terminal only
+// RAB$V_PMT and RAB$V_TMO act, the time limit only with AwaitTerminal's
+// waits (the scheduler's): when it runs out the record is what was typed,
+// TerminalTimedOut. A limit of 0 takes only what was typed ahead.
+func terminalRecord(ctx *Context, rabAddr uint32, capacity int) (TerminalRecord, error) {
 	rop, err := ctx.loadLongword(rabAddr + rabROP)
 	if err != nil {
-		return nil, 0, err
+		return TerminalRecord{}, err
 	}
 
-	read := TerminalRead{MaxLen: capacity}
+	read := TerminalRead{
+		MaxLen:      capacity,
+		NoEcho:      rop&ropRNE != 0,
+		Upcase:      rop&ropCVT != 0,
+		NoFilter:    rop&ropRNF != 0,
+		Purge:       rop&ropPTA != 0,
+		CancelCtrlO: rop&ropCCO != 0,
+	}
 
 	if rop&ropPMT != 0 {
 		if read.Prompt, err = readPrompt(ctx, rabAddr); err != nil {
-			return nil, 0, err
+			return TerminalRecord{}, err
 		}
 	}
 
 	if rop&ropTMO != 0 {
 		seconds, err := ctx.loadByte(rabAddr + rabTMO)
 		if err != nil {
-			return nil, 0, err
+			return TerminalRecord{}, err
 		}
 
 		read.Timed, read.TimeLimit = true, int(seconds)
 	}
 
+	if ctx.ReadTerminal != nil {
+		if rec, handled, err := ctx.ReadTerminal(read); handled || err != nil {
+			return rec, err
+		}
+	}
+
+	return terminalBytes(ctx, read)
+}
+
+// terminalBytes is terminalRecord's read of bytes (ctx.ConsoleIn), for a
+// terminal ReadTerminal doesn't read.
+func terminalBytes(ctx *Context, read TerminalRead) (TerminalRecord, error) {
 	if ctx.AwaitTerminal != nil {
 		if err := ctx.AwaitTerminal(read); err != nil {
-			return nil, 0, err
+			return TerminalRecord{}, err
 		}
 
 		if read.Timed && ctx.ExpireTerminal != nil {
-			if typed, expired := ctx.ExpireTerminal(capacity); expired {
-				return typed, rmsTimedOut, nil
+			if typed, expired := ctx.ExpireTerminal(read.MaxLen); expired {
+				return TerminalRecord{Data: typed, Status: TerminalTimedOut}, nil
 			}
 		}
 
@@ -73,51 +158,59 @@ func terminalRecord(ctx *Context, rabAddr uint32, capacity int) (record []byte, 
 
 	r := ctx.ConsoleIn
 	if r == nil {
-		return nil, rmsEOF, nil
+		return TerminalRecord{Status: TerminalEndOfFile}, nil
 	}
 
-	for len(record) < capacity {
+	var record []byte
+
+	for len(record) < read.MaxLen {
 		b, readErr := r.ReadByte()
 		if readErr != nil {
 			if errors.Is(readErr, io.EOF) && len(record) > 0 {
-				return record, 0, nil
+				return TerminalRecord{Data: record}, nil
 			}
 
-			return nil, rmsEOF, nil
+			return TerminalRecord{Status: TerminalEndOfFile}, nil
 		}
 
 		switch b {
 		case ctrlZ:
 			if len(record) > 0 {
-				return record, 0, nil
+				return TerminalRecord{Data: record, Terminator: []byte{ctrlZ}}, nil
 			}
 
-			return nil, rmsEOF, nil
+			return TerminalRecord{Status: TerminalEndOfFile}, nil
 
 		case '\r':
 			swallowLineFeed(r)
 
-			return record, 0, nil
+			return TerminalRecord{Data: record, Terminator: []byte{'\r'}}, nil
 
 		case '\n':
-			return record, 0, nil
+			return TerminalRecord{Data: record, Terminator: []byte{'\r'}}, nil
 		}
 
 		record = append(record, b)
 	}
 
-	return record, rmsTerminatorNotStandard, nil
+	return TerminalRecord{Data: record, Status: TerminalFull}, nil
 }
 
-// TerminalRead is a terminal $GET's read, as AwaitTerminal is given it:
-// a record of at most MaxLen characters, the prompt written first (RAB$V_PMT's,
-// or none), and, if Timed (RAB$V_TMO), TimeLimit seconds allowed from
-// the prompt to the first key and then between keys (RAB$B_TMO).
-type TerminalRead struct {
-	MaxLen    int
-	Prompt    string
-	Timed     bool
-	TimeLimit int
+// terminalBuffer is the size of the buffer RMS reads a terminal record
+// into for a $GET whose user buffer is usz bytes: the larger of usz and
+// the terminal's width (TerminalWidth; its device buffer size,
+// UCB$W_DEVBUFSIZ). VMS 7.1 read a 7-character line into RMS's buffer
+// whole for a 5-byte user buffer, RMS$_RTB with RAB$L_STV 7 and the rest
+// dropped (testdata/get190's G15), but ended a 250-character line at the
+// 133 bytes of FORTRAN's buffer, RMS$_TNS and the rest the next record
+// (testdata/for81's FOR81T); the width is govax's choice between them
+// (unconfirmed).
+func (ctx *Context) terminalBuffer(usz int) int {
+	if ctx.TerminalWidth != nil {
+		return max(usz, ctx.TerminalWidth())
+	}
+
+	return usz
 }
 
 // readPrompt reads a RAB's prompt (RAB$L_PBF, RAB$B_PSZ).

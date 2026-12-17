@@ -4945,12 +4945,16 @@ terminal's queue, where a host-edited terminal's read writes its prompt,
 the driver *arms* the editor with the read's parameters, cancels Ctrl/O,
 and gives the editor the type-ahead first. From then on, each key the
 line pushes goes to the editor; when the line ends, the finished line
-goes where the read paths already look for one. For a line read (RMS's
-`$GET`, LIB$GET_INPUT, DCL) that is the terminal's input bytes, the line
-and a newline, or Ctrl/Z, so those paths are unchanged. For a `$QIO`
-read it goes to the request itself, since its terminator may be a whole
-escape sequence: the IOSB has the terminator's first character and its
-size, or `SS$_BADESCAPE` or `SS$_PARTESCAPE`. The modifiers become the
+goes where the read paths already look for one. For a line read
+(LIB$GET_INPUT, DCL) that is the terminal's input bytes, the line and a
+newline, or Ctrl/Z, so those paths are unchanged. For a `$QIO` read, and
+for RMS's `$GET` (a *record read*, `Environment.ReadTerminalRecord`), it
+goes to the request itself, since its terminator may be a whole escape
+sequence: the IOSB has the terminator's first character and its size,
+or `SS$_BADESCAPE` or `SS$_PARTESCAPE`. A line editor's read drops an
+escape sequence that isn't an editing key (PF1, say) unless the read
+asked for escape sequences (`IO$M_ESCAPE`, SET TERMINAL/ESCAPE) or is
+DCL's, as VMS's driver does. The modifiers become the
 editor's parameters (`IO$M_NOECHO`, `TRMNOECHO`, `NOFILTR`, `ESCAPE`,
 `CVTLOW`, a terminator mask, `IO$_TTYREADALL`), `IO$M_PURGE` empties the
 type-ahead at the arm, and `IO$M_TIMED` limits the time between keys. A
@@ -4966,11 +4970,16 @@ every other read recalls the terminal's last line, as VMS's driver does.
 the editor. Ctrl/C and Ctrl/Y are offered as interrupts (7.13); one that
 is taken echoes Interrupt, empties the type-ahead, resets Ctrl/S and
 Ctrl/O, and completes the `$QIO` reads with `SS$_CONTROLC` or
-`SS$_CONTROLY`. The notice, Interrupt, has a row of its own and a blank
-row after it: VMS writes a record as a line feed, the text, and a
-carriage return, so the next record or prompt after a notice starts one
-row down, and govax, which ends its lines with CR LF instead, writes that
-blank row with the notice. Ctrl/O turns output off and on (doing nothing
+`SS$_CONTROLY`. The notice, Interrupt (or Output off for Ctrl/O), has a
+row of its own and a blank row after it: VMS writes a record as a line
+feed, the text, and a carriage return, so the next record or prompt
+after a notice starts one row down. govax, which ends its lines with CR
+LF instead, ends the notice with CR LF and *owes* the blank row
+(`blankOwed`): the next formatted write, or a prompt that isn't a
+record read's, pays it first. A notice starts with CR LF when the
+cursor isn't at the left margin; at the margin it starts with the
+carriage return a read left owed (`crOwed`: a timed read that ran out
+there), or with nothing. Ctrl/O turns output off and on (doing nothing
 while a read waits, which has turned it off already), Ctrl/S and Ctrl/Q hold
 and release it (with TTSYNC), Ctrl/T goes to the status hook when DCL
 has SET CONTROL=T, and Ctrl/X empties the type-ahead before the editor
@@ -6051,13 +6060,26 @@ A program that wants a file's blocks has three ways to them.
 
 RMS reaches three things that aren't files:
 
-- **The terminal** (`rms/terminal.go`), named TT:, TTA0:, or through a
-  logical name: a `$GET` writes the prompt, RAB$L_PBF's RAB$B_PSZ bytes, if
-  RAB$V_PMT asks for one, then reads up to a carriage return or line feed,
-  which isn't part of the record, or until the user buffer is full; a
-  Ctrl/Z with nothing before it is `RMS$_EOF`. It reads through the shared
-  terminal's queue (section 7.12), so a process waits its turn. A `$PUT`
-  writes a line, by the file's carriage control.
+- **The terminal** (`rms/terminal.go`, `rms/termrecord.go`), named TT:,
+  TTA0:, or through a logical name: a `$GET` is one terminal read, its
+  modifiers the RAB's options. RAB$V_PMT writes the prompt, RAB$L_PBF's
+  RAB$B_PSZ bytes (at the left margin with no carriage return of its
+  own); RAB$V_CVT upcases, RAB$V_RNE doesn't echo, RAB$V_RNF passes
+  Ctrl/U, Ctrl/R, and DELETE through (each then ends the record, a
+  terminator of the default set), RAB$V_PTA purges
+  the type-ahead, and RAB$V_TMO limits the time between keys to
+  RAB$B_TMO seconds, `RMS$_TMO` with what was typed when it runs out. On
+  success RAB$L_STV is the read's IOSB's second longword (the
+  terminator, its size in the high word), and RAB$W_RSZ is the data's
+  length: a single-character terminator isn't stored, an escape sequence
+  is, after the data. RMS reads into its own buffer, the larger of the
+  user's and the terminal's width: a record longer than RAB$W_USZ is
+  `RMS$_RTB`, RAB$L_STV the whole length, and the rest is lost; one that
+  fills RMS's buffer is `RMS$_TNS`. A Ctrl/Z with nothing before it is
+  `RMS$_EOF`; after text it ends the record, and the next `$GET` is
+  `RMS$_EOF` at once. It reads through the shared terminal's queue
+  (section 7.12), so a process waits its turn. A `$PUT` writes a line, by
+  the file's carriage control.
 - **Mailboxes and NL:** (`rms/recdevice.go`), streams on the same Go state
   the mailbox and null drivers use (section 8.5): a `$PUT` is a message,
   done when it's read; a `$GET` takes one, `RMS$_EOF` at an end-of-file

@@ -46,7 +46,6 @@ var edt169Theirs = map[string]map[int]string{
 	},
 	"edt169c C05": {
 		4:  cancelNotice,
-		7:  cancelNotice,
 		8:  "VMS redrew from where it believed the cursor was, a row off after the notice; govax draws where it is (Decision 14)",
 		9:  "VMS's rows a row off since picture 8",
 		10: "VMS's insert echoed past the notice (Decision 14)",

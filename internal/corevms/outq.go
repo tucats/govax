@@ -155,7 +155,17 @@ type heldWrite struct {
 //     return: VMS's first record after a command read starts with one
 //     ("MK\r\n\rENDMARK"). An unformatted write between leaves it owed
 //     (SET TERMINAL's "\x1b[?3h\x1b>\r%DELETE").
-//   - bare: a notice (Interrupt, Output off) has just left a blank row,
+//   - crlfOwed: a record read (RMS's $GET) has ended with its row open,
+//     its terminator not echoed as a line's end (an escape sequence,
+//     RAB$V_RNF's Ctrl/U, RAB$V_RNE's Return), and the next formatted
+//     write starts with CR LF: VMS 7.1 wrote "G> AB\r\n#G1" after AB
+//     and PF1, and "G> \r\n#G1" after RAB$V_RNE's SECRET and Return
+//     (testdata/get190's G17, G18, G22).
+//   - blankOwed: a notice (Interrupt, Output off) has ended its row, and
+//     the blank row VMS leaves after one is owed: the next formatted
+//     write, or a prompt but a record read's, starts with CR LF
+//     (noticeEnd).
+//   - bare: a notice (Interrupt, Output off) has just ended its row,
 //     or a timed line read that ran out has ended its row (expireLine),
 //     and a prompt after it starts with no carriage return of its own.
 //
@@ -169,7 +179,7 @@ type cursorState struct {
 	esc     int
 	line    int
 
-	open, crOwed, bare bool
+	open, crOwed, crlfOwed, blankOwed, bare bool
 }
 
 // newRow is the cursor at the start of the next row, after a CR LF sent
@@ -217,6 +227,26 @@ func format(p []byte, st cursorState, f outFormat) ([]byte, cursorState) {
 		}
 
 		st.crOwed = false
+	}
+
+	// The blank row a notice left owed.
+	if st.blankOwed && !f.raw && len(p) > 0 {
+		out = append(out, '\r', '\n')
+		st.col, st.open, st.afterCR = 0, false, false
+		st.line++
+		st.blankOwed = false
+	}
+
+	// The CR LF an open record read left owed, unless the write starts
+	// a row of its own.
+	if st.crlfOwed && !f.raw && len(p) > 0 {
+		if p[0] != '\r' && p[0] != '\n' {
+			out = append(out, '\r', '\n')
+			st.col, st.open, st.afterCR = 0, false, false
+			st.line++
+		}
+
+		st.crlfOwed = false
 	}
 
 	for _, b := range p {
@@ -718,7 +748,7 @@ func (d *drivenState) ctrlO() {
 	d.setDiscard(!d.discard)
 
 	d.echo([]byte(d.outputEcho(d.discard)))
-	d.cursor.bare = true
+	d.cursor.bare, d.cursor.blankOwed = true, true
 }
 
 // setStopped is Ctrl/S (on) and Ctrl/Q (off): the drain stops, or starts
