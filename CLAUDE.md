@@ -163,8 +163,14 @@ SECURITY/CLASS=DEVICE; held to `testdata/mnt191` by multitest's
 `TestMNT191Oracle`) was planned and done 2026-12-17, with the
 author's hands-on check; its doc is
 `docs/planning/PHASE-191 - containers and devices.md`.
+Phase 192 (device security: every device's profile from its class's
+template, `$ASSIGN`, `$ALLOC`, ALLOCATE, and `$QIO` asking it, a
+terminal's owner the user's at login, disks' profiles and the templates
+kept in VMS$OBJECTS.DAT; a probe, `testdata/dev192`) was planned
+2026-12-17; its doc is `docs/planning/PHASE-192 - device security.md`,
+its questions waiting for the author's review.
 PLAN.md's candidate phases (VMS's virtual terminals, SHUTDOWN.COM by
-hand, device security) are the next ideas.
+hand) are the next ideas.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).

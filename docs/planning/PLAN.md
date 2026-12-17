@@ -241,6 +241,7 @@ questions, and a progress log extended as that phase is worked.
 | 189 | [PHASE-189 - READ time out](PHASE-189%20-%20READ%20time%20out.md) | READ/TIME_OUT: a read of the terminal limited to n seconds (0 to 255) from the prompt and between keys, as IO$M_TIMED limits a `$QIO` read, RMS$_TMO when the time runs out; READ's prompt written as VMS writes it; held to a probe of VMS 7.1 (`testdata/read189`, `TestRead189Oracle`); the web terminal's answerback taking control characters (`<CR>`) — planned and done 2026-12-16 |
 | 190 | [PHASE-190 - terminal GET](PHASE-190%20-%20terminal%20GET.md) | RMS's `$GET` of a terminal, every option: RAB$V_TMO and RAB$B_TMO, RAB$L_STV and the terminator, escape sequences in the record buffer, Ctrl/Z, CVT, RNE, RNF, PTA, CCO; `$TRMDEF` from VMS's values and item-list reads (`IO$M_EXTEND`, RAB$V_ETO with a XABTRM) and read-verify fields (TRM$K_EM_RDVERIFY); held to probes of VMS 7.1 (`testdata/get190`, `TestGet190Oracle`; `testdata/get190b`, four runs, `TestGet190bOracle`) — planned and done 2026-12-17 |
 | 191 | [PHASE-191 - containers and devices](PHASE-191%20-%20containers%20and%20devices.md) | Containers attached to drives: MOUNT with VMS's parameters (device, label, logical name) and `/CONTAINER`, `/OVERRIDE=IDENTIFICATION`; SYSMAN's attach, detach, and listing; VMS's operator-assisted mount (`/ASSIST`, OPCOM's requests, REPLY's SUBSTITUTE); `containers.json`, the administrator's list; INITIALIZE of an attached container; a drive's protection (SET and SHOW SECURITY/CLASS=DEVICE); held to a probe of VMS 7.1 (`testdata/mnt191`, `TestMNT191Oracle`) — planned and done 2026-12-17 |
+| 192 | [PHASE-192 - device security](PHASE-192%20-%20device%20security.md) | Device security: every device's profile from its class's template (DISK, TERMINAL, PRINTER, MAILBOX, DEFAULT), SHOW and SET SECURITY/CLASS=SECURITY_CLASS's templates; `$ASSIGN`, `$ALLOC`, ALLOCATE, and `$QIO` asking the profile (the R, W, L, and P bits with LOG_IO and PHY_IO); a terminal's owner the user's at login; disks' profiles and the templates kept across a boot in VMS$OBJECTS.DAT; a probe of VMS 7.1 (`testdata/dev192`) — planned 2026-12-17 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3224,7 +3225,8 @@ is a candidate phase below.
 Ideas the author and Claude have discussed and judged worth a phase of
 their own, not yet planned.
 
-- **Device security** (left by Phase 191, 2026-12-17). Phase 191 checks
+- **Device security** (left by Phase 191, 2026-12-17; taken up as Phase
+  192, planned 2026-12-17, but for alarms and audits). Phase 191 checks
   a disk drive's profile (owner, protection, ACL) at MOUNT and
   INITIALIZE, and SET and SHOW SECURITY reach it. The rest: ALLOCATE,
   `$ASSIGN`, and `$ALLOC` checking the device's profile; logical and
