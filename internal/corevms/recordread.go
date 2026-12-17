@@ -31,8 +31,17 @@ func (env *Environment) ReadTerminalRecord(read rms.TerminalRead) (rec rms.Termi
 	}
 
 	spec := readSpec{
-		prompt: read.Prompt, maxLen: read.MaxLen, record: true,
+		prompt: read.Prompt, maxLen: read.MaxLen - read.EscapeRoom, record: true,
 		noEcho: read.NoEcho, upcase: read.Upcase, noFilter: read.NoFilter, purge: read.Purge,
+
+		// A XABTRM's (RAB$V_ETO, TerminalItems).
+		trmNoEcho: read.TrmNoEcho, escape: read.Escape, noEdit: read.NoEdit, noRecall: read.NoRecall,
+		initial: read.Initial, echoFrom: read.EchoFrom, escapeRoom: read.EscapeRoom,
+	}
+
+	if read.Terminators != nil {
+		mask := ttline.Set(*read.Terminators)
+		spec.terminators = &mask
 	}
 
 	if read.Timed {

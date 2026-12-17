@@ -18,8 +18,10 @@ const ctrlZ = 0x1A
 // filter, Ctrl/U, Ctrl/R, and DELETE passed on (IO$M_NOFILTR); RAB$V_PTA,
 // the type-ahead purged (IO$M_PURGE); RAB$V_CCO, Ctrl/O cancelled
 // (IO$M_CANCTRLO). RAB$V_PMT (ropPMT) and RAB$V_TMO (ropTMO) are the
-// prompt and the time limit.
+// prompt and the time limit. RAB$V_ETO (ropETO) sets them all aside: a
+// XABTRM's item list describes the read instead (etoRead).
 var (
+	ropETO = vmsConst("RAB$M_ETO")
 	ropCVT = vmsConst("RAB$M_CVT")
 	ropRNE = vmsConst("RAB$M_RNE")
 	ropRNF = vmsConst("RAB$M_RNF")
@@ -42,6 +44,20 @@ type TerminalRead struct {
 	// The terminal options: RAB$V_RNE, RAB$V_CVT, RAB$V_RNF, RAB$V_PTA,
 	// and RAB$V_CCO.
 	NoEcho, Upcase, NoFilter, Purge, CancelCtrlO bool
+
+	// What only a XABTRM's item list asks for (RAB$V_ETO): its own
+	// terminators (nil for the default set: a 256-bit mask, bit n for
+	// character n), the terminator not echoed, escape sequences ending
+	// the read, line editing and recall off, the starting text and where
+	// its echo starts, and the room kept for an escape sequence that ends
+	// the read (TRM$_ESCTRMOVR), which MaxLen includes.
+	Terminators      *[8]uint32
+	TrmNoEcho        bool
+	Escape           bool
+	NoEdit, NoRecall bool
+	Initial          string
+	EchoFrom         int
+	EscapeRoom       int
 }
 
 // TerminalStatus is how a terminal read ended.
@@ -66,6 +82,10 @@ const (
 	// ended it was bad, or didn't fit (SS$_BADESCAPE, SS$_PARTESCAPE).
 	TerminalBadEscape
 	TerminalPartEscape
+
+	// TerminalRefused: the read wasn't made: its XABTRM is wrong, or its
+	// item list (TerminalRecord.Fault and FaultSTV).
+	TerminalRefused
 )
 
 // TerminalRecord is what a terminal read gave: the record's characters,
@@ -75,6 +95,9 @@ type TerminalRecord struct {
 	Data       []byte
 	Terminator []byte
 	Status     TerminalStatus
+
+	// A refused read's RMS status and RAB$L_STV.
+	Fault, FaultSTV uint32
 }
 
 // terminalRecord is SYS$GET's read of one record from the terminal
@@ -82,7 +105,9 @@ type TerminalRecord struct {
 // characters: RMS reads into a buffer of its own, which may be larger
 // than the RAB's (terminalBuffer), and storeTerminalRecord fits the
 // record to the RAB's. The RAB's options (RAB$L_ROP: PMT, TMO, RNE, CVT,
-// RNF, PTA, CCO; RAB$B_TMO) go with the read.
+// RNF, PTA, CCO; RAB$B_TMO) go with the read, or with RAB$V_ETO the
+// item list of the XABTRM the RAB names, which sets the others aside
+// (etoRead).
 //
 // ReadTerminal, if set, makes the read (a driven terminal's: the RAB's
 // options are its editor's). Otherwise the read is of bytes, the prompt
@@ -100,6 +125,15 @@ func terminalRecord(ctx *Context, rabAddr uint32, capacity int) (TerminalRecord,
 	rop, err := ctx.loadLongword(rabAddr + rabROP)
 	if err != nil {
 		return TerminalRecord{}, err
+	}
+
+	if rop&ropETO != 0 {
+		read, refused, err := etoRead(ctx, rabAddr, capacity)
+		if err != nil || refused.Status == TerminalRefused {
+			return refused, err
+		}
+
+		return readTerminalRecord(ctx, read)
 	}
 
 	read := TerminalRead{
@@ -126,6 +160,12 @@ func terminalRecord(ctx *Context, rabAddr uint32, capacity int) (TerminalRecord,
 		read.Timed, read.TimeLimit = true, int(seconds)
 	}
 
+	return readTerminalRecord(ctx, read)
+}
+
+// readTerminalRecord reads read's record: through ReadTerminal if it
+// reads this terminal, else as bytes.
+func readTerminalRecord(ctx *Context, read TerminalRead) (TerminalRecord, error) {
 	if ctx.ReadTerminal != nil {
 		if rec, handled, err := ctx.ReadTerminal(read); handled || err != nil {
 			return rec, err

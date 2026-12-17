@@ -25,6 +25,8 @@ package rms
 //     as an escape sequence is. A bad one: RMS$_RER with SS$_BADESCAPE in
 //     RAB$L_STV, the record stored (govax's choice: RMS names no status
 //     of its own for it; unconfirmed).
+//   - A read RAB$V_ETO's XABTRM couldn't make: the status etoRead gave,
+//     RAB$W_RSZ 0.
 func storeTerminalRecord(ctx *Context, rabAddr uint32, usz int, rec TerminalRecord) (uint32, error) {
 	switch rec.Status {
 	case TerminalEndOfFile:
@@ -40,6 +42,13 @@ func storeTerminalRecord(ctx *Context, rabAddr uint32, usz int, rec TerminalReco
 		}
 
 		return storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsTimedOut)
+
+	case TerminalRefused:
+		if err := ctx.storeWord(rabAddr+rabRSZ, 0); err != nil {
+			return 0, err
+		}
+
+		return rabStatus(ctx, rabAddr, rec.Fault, rec.FaultSTV)
 	}
 
 	// An escape sequence is stored after the record; a terminator of one

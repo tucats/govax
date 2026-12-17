@@ -1,0 +1,272 @@
+package corevms
+
+import (
+	"testing"
+
+	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/vmsdef"
+)
+
+var fnReadExtend = fnReadVBlk | vmsdef.Symbols["IO$M_EXTEND"]
+
+// trm is a $TRMDEF value by name, for the tests' item lists.
+func trm(t *testing.T, name string) uint16 {
+	t.Helper()
+
+	v, ok := vmsdef.ProbedDefinitions[name]
+	if !ok {
+		t.Fatalf("no %s", name)
+	}
+
+	return uint16(v)
+}
+
+// itemRead makes an item-list read of a size-byte buffer at buf with
+// list, and returns $QIO's R0.
+func itemRead(t *testing.T, env *Environment, a *arena, ch, iosb, buf, size uint32, list ...item) uint32 {
+	t.Helper()
+
+	return callQIO(t, env, qioArgs{efn: 1, channel: ch, function: fnReadExtend, iosb: iosb,
+		p: [6]uint32{buf, size, 0, 0, a.items(list...), uint32(12 * len(list))}})
+}
+
+// TestItemListRead_modifiers: TRM$_MODIFIERS's CVTLOW, TRM$_PROMPT, and
+// TRM$_TERM's long form (the manual's example: Return and $) describe the
+// read; the IOSB is a read's, the cursor at the line's end.
+func TestItemListRead_modifiers(t *testing.T) {
+	env, line, a, ch := drivenFixture(t)
+	iosb, buf := a.alloc(8), a.alloc(20)
+
+	mask := a.alloc(8)
+	putLongword(t, env, mask, 1<<0x0D)
+	putWord(t, env, mask+4, 1<<4)
+
+	wantR0(t, itemRead(t, env, a, ch, iosb, buf, 20,
+		item{code: trm(t, "TRM$_MODIFIERS"), buf: vmsdef.ProbedDefinitions["TRM$M_TM_CVTLOW"]},
+		item{code: trm(t, "TRM$_PROMPT"), buflen: 2, buf: a.str("? ")},
+		item{code: trm(t, "TRM$_TERM"), buflen: 6, buf: mask},
+	), ssNormal)
+
+	line.Feed("ab$")
+	env.pollEvents()
+
+	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 2 || info != 0x10024 {
+		t.Errorf("IOSB = %d, %d, %#x; want SS$_NORMAL, 2, $ of size 1", st, n, info)
+	}
+
+	if got := a.readString(buf, 3); got != "AB$" {
+		t.Errorf("buffer %q, want AB$", got)
+	}
+
+	if got := line.TakeOutput(); got != "? AB$" {
+		t.Errorf("echo %q, want the prompt, AB, and the $", got)
+	}
+}
+
+// TestItemListRead_initial: TRM$_INISTRNG starts the line, echoed from
+// TRM$_INIOFFSET; the IOSB's last byte is how far the cursor was from the
+// line's end.
+func TestItemListRead_initial(t *testing.T) {
+	env, line, a, ch := drivenFixture(t)
+	iosb, buf := a.alloc(8), a.alloc(20)
+
+	wantR0(t, itemRead(t, env, a, ch, iosb, buf, 20,
+		item{code: trm(t, "TRM$_PROMPT"), buflen: 2, buf: a.str("> ")},
+		item{code: trm(t, "TRM$_INISTRNG"), buflen: 3, buf: a.str("abc")},
+		item{code: trm(t, "TRM$_INIOFFSET"), buf: 1},
+	), ssNormal)
+
+	if got := line.TakeOutput(); got != "> bc" {
+		t.Errorf("echo %q, want the prompt and bc", got)
+	}
+
+	line.Feed("\x1b[D\x1b[D\r")
+	env.pollEvents()
+
+	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 3 || info != 0x0201000D {
+		t.Errorf("IOSB = %d, %d, %#x; want SS$_NORMAL, 3, Return with the cursor 2 from the end", st, n, info)
+	}
+
+	if got := a.readString(buf, 3); got != "abc" {
+		t.Errorf("buffer %q, want abc", got)
+	}
+}
+
+// TestItemListRead_escapeRoom: TRM$_ESCTRMOVR keeps room for an escape
+// sequence that ends the read, which data can't use; without it the
+// sequence is cut short.
+func TestItemListRead_escapeRoom(t *testing.T) {
+	env, line, a, ch := drivenFixture(t)
+	iosb, buf := a.alloc(8), a.alloc(20)
+	escape := item{code: trm(t, "TRM$_MODIFIERS"), buf: vmsdef.ProbedDefinitions["TRM$M_TM_ESCAPE"]}
+
+	overflow := item{code: trm(t, "TRM$_ESCTRMOVR"), buf: 3}
+
+	line.Feed("a\x1bOP")
+	wantR0(t, itemRead(t, env, a, ch, iosb, buf, 5, escape, overflow), ssNormal)
+
+	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 1 || info != 0x3001B {
+		t.Errorf("with room: IOSB = %d, %d, %#x; want SS$_NORMAL, 1, ESC of size 3", st, n, info)
+	}
+
+	if got := a.readString(buf, 4); got != "a\x1bOP" {
+		t.Errorf("buffer %q, want a and PF1", got)
+	}
+
+	// The data stops short of the room: ab fills 5 bytes less 3.
+	line.Feed("ab")
+	wantR0(t, itemRead(t, env, a, ch, iosb, buf, 5, escape, overflow), ssNormal)
+
+	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 2 || info != 0 {
+		t.Errorf("full: IOSB = %d, %d, %#x; want SS$_NORMAL, 2, no terminator", st, n, info)
+	}
+
+	line.Feed("a\x1bOP")
+	wantR0(t, itemRead(t, env, a, ch, iosb, buf, 3, escape), ssNormal)
+
+	if st, n, _ := readIOSB(a, iosb); st != uint16(ssPartEscape) || n != 1 {
+		t.Errorf("no room: IOSB = %d, %d; want SS$_PARTESCAPE, 1", st, n)
+	}
+}
+
+// TestItemListRead_timeoutAndRecall: TRM$_TIMEOUT 0 reads the type-ahead
+// alone; TRM$M_TM_NORECALL recalls nothing; TRM$M_TM_NOEDIT turns line
+// editing off, so an arrow is dropped.
+func TestItemListRead_timeoutAndRecall(t *testing.T) {
+	env, line, a, ch := drivenFixture(t)
+	iosb, buf := a.alloc(8), a.alloc(20)
+	modifiers := func(name string) item {
+		return item{code: trm(t, "TRM$_MODIFIERS"), buf: vmsdef.ProbedDefinitions[name]}
+	}
+
+	line.Feed("ab")
+	wantR0(t, itemRead(t, env, a, ch, iosb, buf, 20, item{code: trm(t, "TRM$_TIMEOUT")}), ssNormal)
+
+	if st, n, _ := readIOSB(a, iosb); st != uint16(ssTimeout) || n != 2 {
+		t.Errorf("TIMEOUT 0: IOSB = %d, %d; want SS$_TIMEOUT, 2", st, n)
+	}
+
+	// The line just read is the one Up recalls, but not with NORECALL.
+	line.Feed("first\r")
+	wantR0(t, itemRead(t, env, a, ch, iosb, buf, 20), ssNormal)
+
+	line.Feed("\x1b[Ax\r")
+	wantR0(t, itemRead(t, env, a, ch, iosb, buf, 20, modifiers("TRM$M_TM_NORECALL")), ssNormal)
+
+	if _, n, _ := readIOSB(a, iosb); a.readString(buf, n) != "x" {
+		t.Errorf("NORECALL: read %q, want x", a.readString(buf, n))
+	}
+
+	line.Feed("ab\x1b[Dc\r")
+	wantR0(t, itemRead(t, env, a, ch, iosb, buf, 20, modifiers("TRM$M_TM_NOEDIT")), ssNormal)
+
+	if _, n, _ := readIOSB(a, iosb); a.readString(buf, n) != "abc" {
+		t.Errorf("NOEDIT: read %q, want abc", a.readString(buf, n))
+	}
+
+	line.Feed("ab\x1b[Dc\r")
+	wantR0(t, itemRead(t, env, a, ch, iosb, buf, 20), ssNormal)
+
+	// Line editing on, the terminal in overstrike mode: c replaces b.
+	if _, n, _ := readIOSB(a, iosb); a.readString(buf, n) != "ac" {
+		t.Errorf("editing: read %q, want ac", a.readString(buf, n))
+	}
+}
+
+// TestItemListRead_badParam: what the read refuses.
+func TestItemListRead_badParam(t *testing.T) {
+	env, _, a, ch := drivenFixture(t)
+	iosb, buf := a.alloc(8), a.alloc(20)
+	modifiers := trm(t, "TRM$_MODIFIERS")
+
+	cases := []struct {
+		name string
+		list []item
+	}{
+		{"an item twice", []item{{code: modifiers}, {code: modifiers}}},
+		{"an unknown item", []item{{code: 99}}},
+		{"an unknown modifier", []item{{code: modifiers, buf: 1}}},
+		{"MODIFIERS with a length", []item{{code: modifiers, buflen: 4}}},
+		{"an edit mode that isn't", []item{{code: trm(t, "TRM$_EDITMODE"), buf: 7}}},
+		{"ESCTRMOVR past the buffer", []item{{code: trm(t, "TRM$_ESCTRMOVR"), buf: 21}}},
+	}
+
+	for _, c := range cases {
+		if got := itemRead(t, env, a, ch, iosb, buf, 20, c.list...); got != ssBadParam {
+			t.Errorf("%s: R0 %d, want SS$_BADPARAM", c.name, got)
+		}
+	}
+
+	// A list that isn't whole items, and another modifier with EXTEND.
+	if got := callQIO(t, env, qioArgs{efn: 1, channel: ch, function: fnReadExtend, iosb: iosb,
+		p: [6]uint32{buf, 20, 0, 0, a.items(item{code: modifiers}), 13}}); got != ssBadParam {
+		t.Errorf("13 bytes of list: R0 %d, want SS$_BADPARAM", got)
+	}
+
+	if got := callQIO(t, env, qioArgs{efn: 1, channel: ch, function: fnReadExtend | modNoEcho, iosb: iosb,
+		p: [6]uint32{buf, 20}}); got != ssBadParam {
+		t.Errorf("EXTEND!NOECHO: R0 %d, want SS$_BADPARAM", got)
+	}
+}
+
+// TestItemListRead_host: at a terminal the host edits, the initial text
+// starts the data and the terminator set is the item list's.
+func TestItemListRead_host(t *testing.T) {
+	env, out, a, ch := qioFixture(t, "cd\n")
+	iosb, buf := a.alloc(8), a.alloc(20)
+
+	wantR0(t, itemRead(t, env, a, ch, iosb, buf, 20,
+		item{code: trm(t, "TRM$_PROMPT"), buflen: 2, buf: a.str("> ")},
+		item{code: trm(t, "TRM$_INISTRNG"), buflen: 2, buf: a.str("ab")},
+	), ssNormal)
+
+	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 4 || info != 0x1000D {
+		t.Errorf("IOSB = %d, %d, %#x; want SS$_NORMAL, 4, Return", st, n, info)
+	}
+
+	if got := a.readString(buf, 4); got != "abcd" {
+		t.Errorf("buffer %q, want abcd", got)
+	}
+
+	if got := out.String(); got != "> ab" {
+		t.Errorf("output %q, want the prompt and the initial text", got)
+	}
+}
+
+// TestItemListRead_record: RMS's $GET with RAB$V_ETO reads by its
+// XABTRM's item list (TerminalItems), by the same rules as an item-list
+// $QIO: the prompt, the initial text echoed from its offset, CVTLOW, and
+// an escape sequence ending the record in the room ESCTRMOVR keeps.
+func TestItemListRead_record(t *testing.T) {
+	env, line, a, _ := drivenFixture(t)
+	read := recordReader(t, env)
+
+	modifiers := vmsdef.ProbedDefinitions["TRM$M_TM_CVTLOW"] | vmsdef.ProbedDefinitions["TRM$M_TM_ESCAPE"]
+	list := a.items(
+		item{code: trm(t, "TRM$_MODIFIERS"), buf: modifiers},
+		item{code: trm(t, "TRM$_PROMPT"), buflen: 3, buf: a.str("E> ")},
+		item{code: trm(t, "TRM$_INISTRNG"), buflen: 2, buf: a.str("xy")},
+		item{code: trm(t, "TRM$_INIOFFSET"), buf: 2},
+		item{code: trm(t, "TRM$_ESCTRMOVR"), buf: 3},
+	)
+
+	asked, status := env.TerminalItems(list, 5*12, 7)
+	if status != 0 {
+		t.Fatalf("TerminalItems refused the list: %d", status)
+	}
+
+	line.Feed("a\x1bOP")
+
+	rec, err := read(asked)
+	if err != nil || string(rec.Data) != "xyA" || string(rec.Terminator) != "\x1bOP" || rec.Status != rms.TerminalEnded {
+		t.Errorf("the record %+v, %v; want xyA ended by PF1", rec, err)
+	}
+
+	if got := line.TakeOutput(); got != "E> A" {
+		t.Errorf("echoed %q, want the prompt and A", got)
+	}
+
+	if _, status := env.TerminalItems(a.items(item{code: 99}), 12, 80); status != ssBadParam {
+		t.Errorf("an unknown item: %d, want SS$_BADPARAM", status)
+	}
+}

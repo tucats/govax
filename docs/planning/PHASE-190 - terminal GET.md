@@ -126,8 +126,8 @@ must come from real VMS's output (the clean-room rules).
    FORTRAN, PL/I, and LINK. (done 2026-12-17)
 6. Item-list reads: `$QIO`'s `IO$_READVBLK!IO$M_EXTEND`, its items in the
    default edit mode (MODIFIERS, PROMPT, TERM, TIMEOUT, INISTRNG,
-   INIOFFSET, ESCTRMOVR, EDITMODE), and its IOSB.
-7. RMS's RAB$V_ETO with a XABTRM.
+   INIOFFSET, ESCTRMOVR, EDITMODE), and its IOSB. (done 2026-12-17)
+7. RMS's RAB$V_ETO with a XABTRM. (done 2026-12-17)
 8. Read-verify mode (TRM$K_EM_RDVERIFY): the picture, initial, and
    fill strings, justification, AUTO_TAB, the arrows, TOGGLE.
 9. A second probe round for subtasks 6 to 8, run on VMS 7.1; its
@@ -211,6 +211,76 @@ printed are defined: the `TRM$V_TM_` bit numbers and any `TRM$S_` or
 `TRM$_` code the manual doesn't name are not (unconfirmed). S01 now
 matches VMS, so `TestGet190Oracle` has no case pending.
 
+**2026-12-17 — subtask 6.** The I/O User's Reference Manual's 5.3.1.3
+(VSI's edition, the PDF in the manuals folder) has the read: p1 and p2
+the buffer, p3 an access mode, p5 and p6 the item list, 12-byte items
+(a length word, the code word, the value or address, a longword of 0,
+as its example's ITEM macro writes them), no repeated code, and no
+modifier but IO$M_EXTEND. Its Figure 5.15 has the IOSB: the status, the
+offset to the terminator, the terminator's character, a reserved byte
+(read-verify's status bits), the terminator's length, and the cursor's
+position from the line's end, each a byte.
+
+The driver's reads are one description now, `qioRead` (`ttdriver.go`):
+`qioRead` (the method) makes it from a request's arguments and
+modifiers, `itemListRead` (`ttitemlist.go`) from its items, and
+`terminalRead` carries either out, on a driven terminal through the
+editor (`drivenQIORead`, the description's fields copied into its
+`readSpec`) and on one the host edits through `readQIOLine`. The items:
+TRM$_MODIFIERS's bits are the IO$M_ modifiers of the same names, and
+NOEDIT and NORECALL turn the read's line editing and its recall off
+(`readSpec.noEdit`, `noRecall`); TRM$_TERM is a terminator mask as p4's
+quadword is, its length word the mask's size (`terminatorMask`, shared
+with p4's); TRM$_TIMEOUT times the read; TRM$_INISTRNG starts the line,
+echoed from TRM$_INIOFFSET (ttline's `Params.EchoFrom`); TRM$_ESCTRMOVR
+takes bytes from the data's share of the buffer for an escape sequence
+that ends the read (ttline's `Params.EscapeRoom`); the IOSB's last byte
+is `len(Line) - Cursor` (ttline's new `Result.Cursor`). At a terminal
+the host edits the initial text is the data's start, written after the
+prompt from its offset on.
+
+Decided, unconfirmed (the second probe round asks): SS$_BADPARAM, from
+$QIO, for a list that isn't whole items, a repeated or unknown code, an
+unknown modifier bit, a length where the manual wants 0, a modifier
+beside IO$M_EXTEND, an edit mode that isn't 0 or 1, and ESCTRMOVR
+larger than the buffer; INIOFFSET past the text is its end; the
+initial text is cut to the buffer; "from EOL" is from the end of the
+line typed, not of the buffer. Read-verify mode is refused with
+SS$_BADPARAM until subtask 8, and its items are read but unused.
+
+Tests: ttline's `TestInitialEchoFrom`, `TestEscapeRoom`,
+`TestResultCursor`; corevms's `TestItemListRead_modifiers` (the
+manual's example list: CVTLOW, a prompt, Return and $ as terminators),
+`_initial`, `_escapeRoom`, `_timeoutAndRecall` (TIMEOUT 0, NORECALL,
+NOEDIT), `_badParam`, and `_host`.
+
+**2026-12-17 — subtask 7.** RAB$V_ETO (`rms/eto.go`): the RMS
+Reference's 7.19 has the XABTRM's item list describe the read and every
+other terminal option of RAB$L_ROP ignored, RAB$V_TMO named; RAB$V_PMT
+is one of them, the prompt TRM$_PROMPT. `terminalRecord` finds the
+XABTRM in RAB$L_XAB's chain (`xabChainAt`, `xabChain`'s walk for any
+chain's start) and asks a new hook, `Context.TerminalItems`, for the
+read its list describes: corevms's `TerminalItems` parses the list as
+an item-list `$QIO`'s (`readItems`, `applyItems`) and gives back an
+`rms.TerminalRead`, which has grown the fields only a list asks for
+(`Terminators`, `TrmNoEcho`, `Escape`, `NoEdit`, `NoRecall`,
+`Initial`, `EchoFrom`, `EscapeRoom`); `ReadTerminalRecord` copies them
+into its `readSpec`. The record is stored as any terminal record is.
+At a terminal the host edits only the prompt and the time limit act,
+as with the RAB's options.
+
+Decided, unconfirmed (the probe round asks): ETO with no XABTRM is a
+read with no items, the ROP options still set aside; a wrong chain is
+RMS$_COD, RMS$_XAB, or RMS$_IMX with the XAB's address in RAB$L_STV, as
+a FAB's; a list the driver refuses is RMS$_RER with its status
+(SS$_BADPARAM, SS$_ACCVIO) in RAB$L_STV, RSZ 0 (a new
+`TerminalRefused` status).
+
+Tests: rms's `TestETO_itemList`, `TestETO_noXAB`, `TestETO_refused`
+(stand-in hooks); corevms's `TestItemListRead_record` (an ETO record at
+a driven terminal: prompt, initial text from its offset, CVTLOW, PF1 in
+the ESCTRMOVR room).
+
 ## Where things stand
 
-Subtask 6 next: item-list reads in the terminal driver.
+Subtask 8 next: read-verify mode.

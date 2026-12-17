@@ -102,6 +102,11 @@ type Context struct {
 	// process waiting, as AwaitTerminal's: the service is called again.
 	ReadTerminal func(read TerminalRead) (rec TerminalRecord, handled bool, err error)
 
+	// TerminalItems, if set, is the read a XABTRM's item list (items,
+	// length bytes long) describes, of at most maxLen characters
+	// (RAB$V_ETO, eto.go), or the terminal driver's status refusing it.
+	TerminalItems func(items, length uint32, maxLen int) (TerminalRead, uint32)
+
 	// TerminalWidth, if set, is the terminal's width, the size of its
 	// device buffer, the least RMS reads a terminal record into
 	// (terminalBuffer).

@@ -101,7 +101,13 @@ type xabEntry struct {
 // too short for its type RMS$_XAB, and a second XAB of a type there can
 // be only one of RMS$_IMX, each with the XAB's address as STV.
 func (ctx *Context) xabChain(fab uint32) ([]xabEntry, uint32, uint32, error) {
-	addr, err := ctx.loadLongword(fab + fabOffset("XAB"))
+	return ctx.xabChainAt(fab + fabOffset("XAB"))
+}
+
+// xabChainAt is xabChain for the chain whose first XAB's address is at
+// link: FAB$L_XAB, or a RAB's RAB$L_XAB.
+func (ctx *Context) xabChainAt(link uint32) ([]xabEntry, uint32, uint32, error) {
+	addr, err := ctx.loadLongword(link)
 	if err != nil {
 		return nil, 0, 0, err
 	}

@@ -4957,7 +4957,16 @@ asked for escape sequences (`IO$M_ESCAPE`, SET TERMINAL/ESCAPE) or is
 DCL's, as VMS's driver does. The modifiers become the
 editor's parameters (`IO$M_NOECHO`, `TRMNOECHO`, `NOFILTR`, `ESCAPE`,
 `CVTLOW`, a terminator mask, `IO$_TTYREADALL`), `IO$M_PURGE` empties the
-type-ahead at the arm, and `IO$M_TIMED` limits the time between keys. A
+type-ahead at the arm, and `IO$M_TIMED` limits the time between keys.
+An *item-list read*, `IO$_READVBLK!IO$M_EXTEND` (`corevms/ttitemlist.go`),
+says the same things through a list of `$TRMDEF` items instead of
+modifiers and arguments: TRM$_MODIFIERS's bits, TRM$_PROMPT,
+TRM$_TERM, TRM$_TIMEOUT, and three of its own, TRM$_INISTRNG (the line's
+starting text, echoed from TRM$_INIOFFSET), TRM$_ESCTRMOVR (room in the
+buffer kept for an escape sequence that ends the read), and the
+modifiers NOEDIT and NORECALL. Both reads become one description
+(`qioRead`), carried out alike; an item-list read's IOSB adds, in its
+last byte, how far the cursor was from the line's end. A
 process's own line read can carry the same limit (DCL's
 READ/TIME_OUT): when it runs out, the reader ends the edit, takes the
 line as far as it was typed, and ends the row with CR LF. A
@@ -6077,8 +6086,11 @@ RMS reaches three things that aren't files:
   `RMS$_RTB`, RAB$L_STV the whole length, and the rest is lost; one that
   fills RMS's buffer is `RMS$_TNS`. A Ctrl/Z with nothing before it is
   `RMS$_EOF`; after text it ends the record, and the next `$GET` is
-  `RMS$_EOF` at once. It reads through the shared terminal's queue
-  (section 7.12), so a process waits its turn. A `$PUT` writes a line, by
+  `RMS$_EOF` at once. With RAB$V_ETO the RAB's options are set aside and
+  the item list of the XABTRM in RAB$L_XAB's chain describes the read,
+  as an item-list `$QIO`'s does (`rms/eto.go`; the driver turns it into
+  the same read, `corevms`'s `TerminalItems`). It reads through the
+  shared terminal's queue (section 7.12), so a process waits its turn. A `$PUT` writes a line, by
   the file's carriage control.
 - **Mailboxes and NL:** (`rms/recdevice.go`), streams on the same Go state
   the mailbox and null drivers use (section 8.5): a `$PUT` is a message,

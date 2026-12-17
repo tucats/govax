@@ -81,8 +81,17 @@ type Params struct {
 	ANSI bool
 
 	// Initial is text the line starts with, the cursor after it: a
-	// command that DCL's RECALL put back.
-	Initial string
+	// command that DCL's RECALL put back, or an item-list read's
+	// TRM$_INISTRNG. EchoFrom is the index in it where its echo starts
+	// (TRM$_INIOFFSET): the text before it is taken to be on the screen
+	// already, after the prompt, and isn't echoed.
+	Initial  string
+	EchoFrom int
+
+	// EscapeRoom is how many bytes past MaxLen an escape sequence that
+	// ends the line may use (an item-list read's TRM$_ESCTRMOVR): the
+	// data takes MaxLen, the terminator the room left in both.
+	EscapeRoom int
 
 	// Key is a read of one key, a screen editor's (EDT's): the first
 	// key typed ends it, whatever the terminators and MaxLen. A
@@ -130,6 +139,10 @@ type Result struct {
 
 	// Reason is why it ended.
 	Reason Reason
+
+	// Cursor is the cursor's index in Line when the line ended: an
+	// item-list read's IOSB counts from it to the line's end.
+	Cursor int
 }
 
 // Editor is one line being edited: New starts it, Key takes each key.
@@ -194,7 +207,19 @@ func New(p Params) (*Editor, []byte) {
 	e.out = append(e.out, p.Prompt...)
 
 	if p.Initial != "" {
-		e.replace(0, 0, e.fit([]byte(p.Initial)))
+		text := e.fit([]byte(p.Initial))
+
+		if from := min(max(p.EchoFrom, 0), len(text)); from > 0 {
+			// The first part is on the screen already: only the rest is
+			// echoed, from where the first part leaves the cursor.
+			e.line = text
+			if !p.NoEcho {
+				e.out = append(e.out, e.render(text, e.layout(text), from, len(text), false)...)
+			}
+		} else {
+			e.replace(0, 0, text)
+		}
+
 		e.cursor = len(e.line)
 	}
 
@@ -1032,7 +1057,7 @@ func (e *Editor) fit(text []byte) []byte {
 // ending lines were echoed so), an escape sequence not at all.
 func (e *Editor) finish(terminator []byte, reason Reason) {
 	if reason == Terminated && len(terminator) > 1 && e.p.MaxLen > 0 && !e.p.Key {
-		if room := e.p.MaxLen - len(e.line); len(terminator) > room {
+		if room := e.p.MaxLen + e.p.EscapeRoom - len(e.line); len(terminator) > room {
 			terminator, reason = terminator[:max(room, 0)], PartEscape
 		}
 	}
@@ -1051,5 +1076,5 @@ func (e *Editor) finish(terminator []byte, reason Reason) {
 	}
 
 	e.done = true
-	e.result = Result{Line: slices.Clone(e.line), Terminator: terminator, Reason: reason}
+	e.result = Result{Line: slices.Clone(e.line), Terminator: terminator, Reason: reason, Cursor: e.cursor}
 }

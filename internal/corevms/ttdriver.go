@@ -117,6 +117,7 @@ var (
 	ioModTrmNoEcho = ioCode("IO$M_TRMNOECHO")
 	ioModNoFiltr   = ioCode("IO$M_NOFILTR")
 	ioModEscape    = ioCode("IO$M_ESCAPE")
+	ioModExtend    = ioCode("IO$M_EXTEND")
 )
 
 // The "read all" functions: every key but a terminator is data.
@@ -207,6 +208,14 @@ func (env *Environment) terminators(p4 uint32) (set terminatorSet, ok bool) {
 		return set, false
 	}
 
+	return env.terminatorMask(size, second)
+}
+
+// terminatorMask is a terminator set from its quadword's two parts (or
+// an item-list read's TRM$_TERM's length and value): with size 0, second
+// is the mask of control characters; otherwise it is the address of a
+// mask of size bytes. ok is false if the mask can't be read.
+func (env *Environment) terminatorMask(size uint16, second uint32) (set terminatorSet, ok bool) {
 	if size == 0 {
 		set[0] = second
 
@@ -234,9 +243,14 @@ func (env *Environment) terminators(p4 uint32) (set terminatorSet, ok bool) {
 // Modifiers: IO$M_CVTLOW converts lower-case letters to upper case as
 // they're stored; IO$M_PURGE discards typed-ahead input first;
 // IO$M_TIMED is described in this file's opening comment. See the
-// opening comment for how a read ends and what the IOSB holds.
+// opening comment for how a read ends and what the IOSB holds. With
+// IO$M_EXTEND it is an item-list read instead (ttitemlist.go).
 func ttRead(env *Environment, req *ioRequest) (ioStatus, uint32) {
-	return env.terminalRead(req, "")
+	if req.modified(ioModExtend) {
+		return env.itemListRead(req)
+	}
+
+	return env.qioRead(req, "")
 }
 
 // ttReadPrompt is IO$_READPROMPT (and IO$_TTYREADPALL): ttRead, after
@@ -248,76 +262,162 @@ func ttReadPrompt(env *Environment, req *ioRequest) (ioStatus, uint32) {
 		return ioStatus{}, ssAccVio
 	}
 
-	return env.terminalRead(req, prompt)
+	return env.qioRead(req, prompt)
 }
 
-// terminalRead is the body of every read: see ttRead.
-func (env *Environment) terminalRead(req *ioRequest, prompt string) (ioStatus, uint32) {
-	buf, size := req.p[0], req.p[1]&0xFFFF
+// qioRead is a read's description: what its request's arguments and
+// modifiers ask for, or what an item-list read's items do
+// (itemListRead). Both reads are carried out from it (terminalRead).
+type qioRead struct {
+	// buf and size are the buffer, p1 and p2.
+	buf, size uint32
 
-	term := env.channelTerminal(req.channel)
+	prompt string
 
-	if !env.accessible(buf, size, vm.AccessWrite) {
-		return ioStatus{}, ssAccVio
+	// set is the terminator set; ownSet says the read gave its own (a
+	// $QIO's p4, an item list's TRM$_TERM), not the default.
+	set    terminatorSet
+	ownSet bool
+
+	// The modifiers: IO$M_ bits, or TRM$_MODIFIERS's TRM$M_TM_ bits.
+	noEcho, trmNoEcho, noFilter, escape, upcase, purge, passAll bool
+
+	// timed limits the read to seconds between keys; 0 reads the
+	// type-ahead only.
+	timed   bool
+	seconds uint32
+
+	// extended is an item-list read, whose IOSB has the cursor's place
+	// (drivenReadStatus). Its own items: noEdit turns line editing off
+	// (TRM$M_TM_NOEDIT), noRecall recalling (TRM$M_TM_NORECALL); initial
+	// is TRM$_INISTRNG, echoFrom TRM$_INIOFFSET; escapeRoom is
+	// TRM$_ESCTRMOVR, the bytes of size kept for an escape sequence
+	// that ends the read.
+	extended         bool
+	noEdit, noRecall bool
+	initial          string
+	echoFrom         int
+	escapeRoom       int
+
+	// Read-verify mode's (TRM$K_EM_RDVERIFY, subtask 8): verify, the
+	// TRM$_MODIFIERS bits as given, TRM$_PICSTRNG, TRM$_ALTECHSTR, and
+	// TRM$_FILLCHR.
+	verify    bool
+	modifiers uint32
+	picture   string
+	altEcho   string
+	fill      uint32
+}
+
+// maxData is how many bytes of data the read takes: its buffer, less
+// the room kept for an escape sequence.
+func (q *qioRead) maxData() int { return int(q.size) - q.escapeRoom }
+
+// limit is the read's time limit in VMS time units: seconds when timed,
+// else 0 for none. (A limit of 0 seconds is a read of the type-ahead
+// alone, which never waits.)
+func (q *qioRead) limit() uint64 {
+	if !q.timed {
+		return 0
 	}
 
+	return uint64(q.seconds) * vmsdef.TicksPerSecond
+}
+
+// qioRead is a read made by its request's arguments: see ttRead.
+func (env *Environment) qioRead(req *ioRequest, prompt string) (ioStatus, uint32) {
 	set, ok := env.terminators(req.p[3])
 	if !ok {
 		return ioStatus{}, ssAccVio
 	}
 
+	q := &qioRead{
+		buf:       req.p[0],
+		size:      req.p[1] & 0xFFFF,
+		prompt:    prompt,
+		set:       set,
+		ownSet:    req.p[3] != 0,
+		noEcho:    req.modified(ioModNoEcho),
+		trmNoEcho: req.modified(ioModTrmNoEcho),
+		noFilter:  req.modified(ioModNoFiltr),
+		escape:    req.modified(ioModEscape),
+		upcase:    req.modified(ioModCvtLow),
+		purge:     req.modified(ioModPurge),
+		passAll:   req.function == ioTTYReadAll || req.function == ioTTYReadPAll,
+		timed:     req.modified(ioModTimed),
+		seconds:   req.p[2],
+	}
+
+	return env.terminalRead(req, q)
+}
+
+// terminalRead is the body of every read: see ttRead.
+func (env *Environment) terminalRead(req *ioRequest, q *qioRead) (ioStatus, uint32) {
+	term := env.channelTerminal(req.channel)
+
+	if !env.accessible(q.buf, q.size, vm.AccessWrite) {
+		return ioStatus{}, ssAccVio
+	}
+
 	if term.drv != nil {
-		return env.drivenQIORead(req, term, prompt, set)
+		return env.drivenQIORead(req, term, q)
 	}
 
 	r := term.reader(env.System)
 
 	// A zero time limit means "only what's already typed ahead".
-	pollOnly := req.modified(ioModTimed) && req.p[2] == 0
+	pollOnly := q.timed && q.seconds == 0
 
 	// A purge throws away what was typed before the read was made: not
 	// what is typed while it waits.
-	if req.modified(ioModPurge) {
+	if q.purge {
 		_, _ = r.Discard(r.Buffered())
 	}
+
+	// An item-list read's initial text is shown from its echo offset on;
+	// a host's terminal can't edit it, so it is the data's start.
+	prompt := q.prompt + q.initial[min(max(q.echoFrom, 0), len(q.initial)):]
 
 	if pollOnly {
 		term.write(prompt)
 
-		return env.readQIOLine(r, req, &set, true), 0
+		return env.readQIOLine(r, q, true), 0
 	}
 
 	// The read waits its turn and for its line (terminal.go): the request
 	// stays pending, and completes when the terminal's queue reads it.
-	ends := func(b byte) bool { return set.has(b) || b == '\n' && set.has(ttCarriageReturn) }
-	read := func(r *bufio.Reader) ioStatus { return env.readQIOLine(r, req, &set, false) }
+	ends := func(b byte) bool { return q.set.has(b) || b == '\n' && q.set.has(ttCarriageReturn) }
+	read := func(r *bufio.Reader) ioStatus { return env.readQIOLine(r, q, false) }
 
-	timeout := func(r *bufio.Reader) ioStatus { return env.readQIOLine(r, req, &set, true) }
+	timeout := func(r *bufio.Reader) ioStatus { return env.readQIOLine(r, q, true) }
 
-	if env.queueTerminalRead(req, term, int(size), prompt, ends, read, timedLimit(req), timeout) {
+	if env.queueTerminalRead(req, term, q.maxData(), prompt, ends, read, q.limit(), timeout) {
 		return ioStatus{}, ioPending
 	}
 
 	return read(r), 0
 }
 
-// readQIOLine reads req's line from r into its buffer (p1, p2
-// characters; checked when the request was made), ending at a
-// terminator in set, and returns the request's completion status. With
-// pollOnly it reads only what r already holds (SS$_TIMEOUT if that runs
-// out first). env is the process that made the request, which needn't
-// be the one the CPU is running when a pending read completes: the
-// characters are stored through its address space.
-func (env *Environment) readQIOLine(r *bufio.Reader, req *ioRequest, set *terminatorSet, pollOnly bool) ioStatus {
-	buf, size := req.p[0], req.p[1]&0xFFFF
-
+// readQIOLine reads q's line from r into its buffer (checked when the
+// request was made), ending at a terminator in its set, and returns the
+// request's completion status. With pollOnly it reads only what r
+// already holds (SS$_TIMEOUT if that runs out first). The process that
+// made the request (the one q's buffer is in) needn't be the one the CPU
+// is running when a pending read completes: the characters are stored
+// through env's address space.
+func (env *Environment) readQIOLine(r *bufio.Reader, q *qioRead, pollOnly bool) ioStatus {
 	var (
-		data       []byte
+		data       = []byte(q.initial)
 		terminator byte
 		status     = uint32(ssNormal)
 	)
 
-	for uint32(len(data)) < size {
+	size := q.maxData()
+	if len(data) > size {
+		data = data[:max(size, 0)]
+	}
+
+	for len(data) < size {
 		if pollOnly && r.Buffered() == 0 {
 			status = ssTimeout
 
@@ -331,13 +431,13 @@ func (env *Environment) readQIOLine(r *bufio.Reader, req *ioRequest, set *termin
 			break
 		}
 
-		if set.has(b) {
+		if q.set.has(b) {
 			terminator = b
 
 			break
 		}
 
-		if req.modified(ioModCvtLow) && b >= 'a' && b <= 'z' {
+		if q.upcase && b >= 'a' && b <= 'z' {
 			b -= 'a' - 'A'
 		}
 
@@ -351,7 +451,7 @@ func (env *Environment) readQIOLine(r *bufio.Reader, req *ioRequest, set *termin
 	if terminator != 0 {
 		terminatorSize = 1
 
-		if count < size {
+		if count < q.size {
 			data = append(data, terminator)
 		}
 	}
@@ -359,7 +459,7 @@ func (env *Environment) readQIOLine(r *bufio.Reader, req *ioRequest, set *termin
 	// The buffer was checked when the request was made, so a failure
 	// here is a program that unmapped it meanwhile, and VMS would lose
 	// the data too.
-	_ = env.storeOwn(buf, data)
+	_ = env.storeOwn(q.buf, data)
 
 	// The reply typed ends the terminal's line (terminalText).
 	env.files.SetLineOpen(false)
@@ -371,35 +471,40 @@ func (env *Environment) readQIOLine(r *bufio.Reader, req *ioRequest, set *termin
 // read's modifiers become the editor's parameters (docs/planning/PHASE-143
 // - terminal line editing.md, Decision 9), and its line completes the
 // request when the editor finishes it (serviceDriven), or now if the
-// type-ahead finishes it and no read is ahead. With IO$M_TIMED and a limit
-// of 0 it reads the type-ahead alone. IO$M_PURGE empties the type-ahead
-// when the read is armed.
-func (env *Environment) drivenQIORead(req *ioRequest, term *Terminal, prompt string, set terminatorSet) (ioStatus, uint32) {
+// type-ahead finishes it and no read is ahead. A timed read with a limit
+// of 0 reads the type-ahead alone. A purge empties the type-ahead when
+// the read is armed.
+func (env *Environment) drivenQIORead(req *ioRequest, term *Terminal, q *qioRead) (ioStatus, uint32) {
 	spec := readSpec{
-		prompt:    prompt,
-		maxLen:    int(req.p[1] & 0xFFFF),
-		qio:       true,
-		noEcho:    req.modified(ioModNoEcho),
-		trmNoEcho: req.modified(ioModTrmNoEcho),
-		noFilter:  req.modified(ioModNoFiltr),
-		escape:    req.modified(ioModEscape),
-		upcase:    req.modified(ioModCvtLow),
-		purge:     req.modified(ioModPurge),
-		passAll:   req.function == ioTTYReadAll || req.function == ioTTYReadPAll,
+		prompt:     q.prompt,
+		maxLen:     q.maxData(),
+		qio:        true,
+		noEcho:     q.noEcho,
+		trmNoEcho:  q.trmNoEcho,
+		noFilter:   q.noFilter,
+		escape:     q.escape,
+		upcase:     q.upcase,
+		purge:      q.purge,
+		passAll:    q.passAll,
+		noEdit:     q.noEdit,
+		noRecall:   q.noRecall,
+		initial:    q.initial,
+		echoFrom:   q.echoFrom,
+		escapeRoom: q.escapeRoom,
 	}
 
-	if req.p[3] != 0 {
-		mask := ttline.Set(set)
+	if q.ownSet {
+		mask := ttline.Set(q.set)
 		spec.terminators = &mask
 	}
 
-	finish := func(dr drivenResult) ioStatus { return env.drivenReadStatus(req, dr) }
+	finish := func(dr drivenResult) ioStatus { return env.drivenReadStatus(q, dr) }
 
-	if req.modified(ioModTimed) && req.p[2] == 0 {
+	if q.timed && q.seconds == 0 {
 		return finish(term.drv.poll(spec)), 0
 	}
 
-	r := &terminalRead{env: env, prompt: prompt, req: req, maxLen: spec.maxLen, spec: spec, finish: finish, limit: timedLimit(req)}
+	r := &terminalRead{env: env, prompt: q.prompt, req: req, maxLen: spec.maxLen, spec: spec, finish: finish, limit: q.limit()}
 
 	// With the scheduler off, the read waits here for its line.
 	if env.engine == nil {
@@ -425,28 +530,21 @@ func (env *Environment) drivenQIORead(req *ioRequest, term *Terminal, prompt str
 	return ioStatus{}, ioPending
 }
 
-// timedLimit is a read's time limit in VMS time units: p3 seconds with
-// IO$M_TIMED, else 0 for none. (A limit of 0 seconds is a read of the
-// type-ahead alone, which never waits.)
-func timedLimit(req *ioRequest) uint64 {
-	if !req.modified(ioModTimed) {
-		return 0
-	}
-
-	return uint64(req.p[2]) * vmsdef.TicksPerSecond
-}
-
-// drivenReadStatus stores a driven $QIO read's finished line in req's
-// buffer (p1, p2 bytes; checked when the request was made), its
-// terminator after it where there is room, and returns the request's
-// completion: the transfer count, which is the terminator's offset, and
-// the terminator's first character and its size, which is more than 1 for
-// an escape sequence (the I/O User's Reference Manual, 5.4). The status
-// is SS$_NORMAL, SS$_BADESCAPE or SS$_PARTESCAPE for an escape sequence
-// that ended the read, or the one the driver gave (SS$_HANGUP after a
-// hang-up, SS$_DATAOVERUN, SS$_TIMEOUT).
-func (env *Environment) drivenReadStatus(req *ioRequest, dr drivenResult) ioStatus {
-	buf, size := req.p[0], int(req.p[1]&0xFFFF)
+// drivenReadStatus stores a driven $QIO read's finished line in q's
+// buffer (checked when the request was made), its terminator after it
+// where there is room, and returns the request's completion: the transfer
+// count, which is the terminator's offset, and the terminator's first
+// character and its size, which is more than 1 for an escape sequence
+// (the I/O User's Reference Manual, 5.4). The status is SS$_NORMAL,
+// SS$_BADESCAPE or SS$_PARTESCAPE for an escape sequence that ended the
+// read, or the one the driver gave (SS$_HANGUP after a hang-up,
+// SS$_DATAOVERUN, SS$_TIMEOUT).
+//
+// An item-list read's IOSB has the terminator's size in a byte, and in
+// the byte after it how far the cursor was from the line's end when the
+// read ended (the manual's Figure 5.15, "Cursor Position from EOL").
+func (env *Environment) drivenReadStatus(q *qioRead, dr drivenResult) ioStatus {
+	size := int(q.size)
 	res := dr.res
 
 	status := uint32(ssNormal)
@@ -469,13 +567,18 @@ func (env *Environment) drivenReadStatus(req *ioRequest, dr drivenResult) ioStat
 	data = append(slices.Clone(data), res.Terminator[:min(len(res.Terminator), size-count)]...)
 
 	// As readQIOLine: a buffer unmapped meanwhile loses the data.
-	_ = env.storeOwn(buf, data)
+	_ = env.storeOwn(q.buf, data)
 
 	env.files.SetLineOpen(false)
 
 	var info uint32
 	if len(res.Terminator) > 0 {
 		info = uint32(res.Terminator[0]) | uint32(len(res.Terminator))<<16
+	}
+
+	if q.extended {
+		fromEnd := min(max(len(res.Line)-res.Cursor, 0), 0xFF)
+		info = info&0x00FFFFFF | uint32(fromEnd)<<24
 	}
 
 	return ioStatus{status: status, count: uint16(count), info: info}

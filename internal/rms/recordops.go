@@ -77,6 +77,8 @@ func findOnDevice(ctx *Context, rabAddr uint32, h *FileHandle) (uint32, error) {
 			return storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsEOF)
 		case TerminalTimedOut:
 			return storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsTimedOut)
+		case TerminalRefused:
+			return rabStatus(ctx, rabAddr, rec.Fault, rec.FaultSTV)
 		}
 
 		return storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsNormal)

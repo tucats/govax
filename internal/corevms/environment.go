@@ -446,6 +446,7 @@ func (env *Environment) rmsContext() *rms.Context {
 		ExpireTerminal:      env.ExpireTerminal,
 		ReadTerminal:        env.ReadTerminalRecord,
 		TerminalWidth:       env.TerminalWidth,
+		TerminalItems:       env.TerminalItems,
 		AwaitTerminalOutput: env.awaitTerminalOutput,
 
 		CountIO: func(buffered, direct uint32) {

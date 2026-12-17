@@ -187,8 +187,18 @@ type readSpec struct {
 	recall    []string
 	ownRecall bool
 
-	// initial is the text the line starts with: a command RECALL put back.
-	initial string
+	// initial is the text the line starts with: a command RECALL put
+	// back, or an item-list read's TRM$_INISTRNG, echoed from echoFrom
+	// (TRM$_INIOFFSET) on.
+	initial  string
+	echoFrom int
+
+	// An item-list read's own: noEdit turns line editing off
+	// (TRM$M_TM_NOEDIT), noRecall the recall of the last line
+	// (TRM$M_TM_NORECALL), and escapeRoom is the bytes past maxLen an
+	// escape sequence ending the read may use (TRM$_ESCTRMOVR).
+	noEdit, noRecall bool
+	escapeRoom       int
 
 	// key is a read of one key (ReadTerminalKey): a line read whose
 	// result is kept as a $QIO read's is (take), so that the key's
@@ -750,7 +760,7 @@ func (d *drivenState) params(spec readSpec) ttline.Params {
 	if !spec.ownRecall {
 		recall = nil
 
-		if d.last != "" && !spec.noEcho {
+		if d.last != "" && !spec.noEcho && !spec.noRecall {
 			recall = []string{d.last}
 		}
 	}
@@ -761,7 +771,7 @@ func (d *drivenState) params(spec readSpec) ttline.Params {
 		Terminators: spec.terminators,
 		NoEcho:      spec.noEcho || c.noEcho,
 		TrmNoEcho:   spec.trmNoEcho,
-		Editing:     c.editing,
+		Editing:     c.editing && !spec.noEdit,
 		Insert:      c.insert,
 		NoFilter:    spec.noFilter,
 		PassAll:     spec.passAll || c.passThru,
@@ -774,6 +784,8 @@ func (d *drivenState) params(spec readSpec) ttline.Params {
 		CLIRecall:   spec.ownRecall,
 		ANSI:        c.ansi,
 		Initial:     spec.initial,
+		EchoFrom:    spec.echoFrom,
+		EscapeRoom:  spec.escapeRoom,
 		Key:         spec.key,
 	}
 }
