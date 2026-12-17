@@ -1,6 +1,7 @@
 $ ! MNT191J.COM - mnt191's batch job (README.md). P1 names the case.
 $ ! Each case's MOUNT is a request the operator at OPA0: answers, or a
-$ ! refusal; DONE then shows the status and what the mount left.
+$ ! refusal; DONE then shows the status and what the mount left. $STATUS
+$ ! is a string symbol ("%X..."), so it is written as it is.
 $ SET NOON
 $ SET VERIFY
 $ S = 1
@@ -19,6 +20,10 @@ $ S = $STATUS
 $ GOTO DONE
 $H04:
 $ MOUNT DUA3: SCR191 WORK191
+$ S = $STATUS
+$ GOTO DONE
+$H07:
+$ MOUNT DUA3: SCR191
 $ S = $STATUS
 $ GOTO DONE
 $H05:
@@ -49,7 +54,8 @@ $P01:
 $ MOUNT DUA3: SCR191B /COMMENT="p01 comment"
 $ S = $STATUS
 $ GOTO DONE
-$ ! TESTER's case: what an account with no privileges may do.
+$ ! TESTER's case: what an account with no privileges may do (O01,
+$ ! and O02 with the drive's protection giving world access).
 $O:
 $ CALL TRY "MOUNT/NOASSIST DUA2: SCR191"
 $ CALL TRY "MOUNT/NOASSIST/SHARE DUA2: SCR191"
@@ -65,13 +71,14 @@ $ SET NOON
 $ WRITE SYS$OUTPUT "#TRY ", P1
 $ 'P1'
 $ T = $STATUS
-$ WRITE SYS$OUTPUT "#STATUS ", F$FAO("%X!XL", T)
+$ WRITE SYS$OUTPUT "#STATUS ", T
 $ IF F$GETDVI("DUA2", "MNT") THEN DISMOUNT/NOUNLOAD DUA2:
 $ EXIT 1
 $ ENDSUBROUTINE
 $DONE:
-$ WRITE SYS$OUTPUT "#STATUS ", F$FAO("%X!XL", S)
+$ WRITE SYS$OUTPUT "#STATUS ", S
 $ SHOW LOGICAL/FULL WORK191
 $ SHOW LOGICAL/FULL DISK$SCR191
-$ SHOW DEVICE DUA2:,DUA3:
+$ SHOW DEVICE DUA2:
+$ SHOW DEVICE DUA3:
 $ EXIT

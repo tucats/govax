@@ -74,21 +74,25 @@ wait for OPCOM's message that the mount is done, then press Ctrl/\\.
 | A01, A02 | SHOW DEVICE and $GETDVI of a loaded drive (DUA2), an empty one (DUA3), and one the system hasn't (DUA9) |
 | B01 | the right label: MOUNTED, DISK$SCR191, $GETDVI while mounted, and after DISMOUNT |
 | B03–B07 | a label in lower case; the wrong label; a host file's name (govax's old MOUNT); 15 characters; a trailing blank |
-| B08, B09 | no label: the prompt at the terminal; in a batch job |
+| B08, B10, B09 | no label: the prompts at the terminal (`_Label:`, `_Log name:`), Return at the second; both answered; in a batch job |
 | C01–C04 | the logical-name parameter for a private, system, group, and shared volume, and after DISMOUNT |
 | D01–D07 | `/OVERRIDE=IDENTIFICATION`: no label, a wrong one, a label position and a logical name, with /SYSTEM, /GROUP, /SHARE, /NOSHARE |
 | E01, E02 | `/NOASSIST` on the empty drive, and on DUA9 |
 | F01 | an assisted mount at OPA0 itself, the operator's terminal: the request seen twice, Ctrl/Y and EXIT |
 | G01 | the same with OPA0 disabled as an operator: NOOPR |
-| H01–H06 | a batch job's assisted mount, OPA0 answering: REPLY/STATUS and /ABORT; /TO with no volume; /TO "SUBSTITUTE DUA2" and "s dua2"; /PENDING then /ABORT; the job's /NOMESSAGE |
+| H01–H07 | a batch job's assisted mount, OPA0 answering: REPLY/STATUS and /ABORT; /TO with text and no volume; /TO "SUBSTITUTE DUA2" and "s dua2"; /PENDING then /ABORT; the job's /NOMESSAGE; /TO with no text and no volume |
 | L01 | the wrong volume, assisted: the request's text |
 | M01 | a drive another job has mounted, assisted |
 | N01 | a batch job with no operator: BATCHNOOPR |
-| O01 | TESTER: private, /SHARE, /OVERRIDE=IDENTIFICATION, /SYSTEM, /GROUP, /QUOTA, /NOQUOTA, and INITIALIZE of SYSTEM's volume |
+| O01, O02 | TESTER: private, /SHARE, /OVERRIDE=IDENTIFICATION, /SYSTEM, /GROUP, /QUOTA, /NOQUOTA, and INITIALIZE of SYSTEM's volume; O02 with DUA2's device protection giving world RWPL, put back to VMS's default afterwards |
 | Q01–Q03 | INITIALIZE of a drive with a volume mounted, of the empty drive, and SYSTEM's of the scratch volume |
 | Z01 | MOUNT after a DISMOUNT's default /UNLOAD (last, since it may leave DUA2 needing the operator) |
 | P01 | by hand: the volume put in the empty drive answers a waiting request |
 
-The capture is `vax/mnt191.capture`. multitest's `TestMNT191Oracle`
+The capture is `vax/mnt191.capture`. `vax/mnt191-run1.capture` is the
+first run (2026-12-17), before B10, H07, and O02, whose job logs show
+`#STATUS %X7FFEC964` for every status (the job file passed the string
+`$STATUS` to F$FAO's `!XL`, which wrote its address), and whose B08
+stopped at the second prompt it didn't expect, `_Log name:`. multitest's `TestMNT191Oracle`
 (subtask 15) runs the probe at govax with DUA2 attached to a fresh
 SCR191 volume and DUA3 empty, and holds every case but P01 to it.

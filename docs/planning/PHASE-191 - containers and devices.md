@@ -181,6 +181,107 @@ settles what the manuals leave open.
 - **`/UNLOAD` (the default) and `/NOUNLOAD`** say whether the volume is
   unloaded at its dismount. On a disk drive, unloading spins it down.
 
+### What VMS 7.1 did (the probe, `testdata/mnt191`, first run)
+
+The first run (2026-12-17, `vax/mnt191-run1.capture`) answered most of
+what the manuals left open. Its job logs' statuses are lost (the job
+file gave F$FAO a string), and B08 stopped at a second prompt; the
+second run repeats those, with three cases added (below).
+
+- **The drives.** A loaded drive never mounted and an empty one look
+  the same: SHOW DEVICE says `Online`; `F$GETDVI` says EXISTS, AVL, not
+  MNT, DEVSTS %X4, STS %X10, DEVCHAR %X1C454008, MAXBLOCK 0, VOLNAM
+  blank. Once a mount has brought a drive online, DEVCHAR has DEV$M_RCT
+  too (%X1C454108, govax's `diskDevChar`) and MAXBLOCK is the volume's
+  size, also after DISMOUNT. simh shows an empty RQ unit as an RX50
+  (its MEDIA_NAME and DEVTYPE), simh's own choice. A unit the system
+  hasn't is `%SYSTEM-W-NOSUCHDEV` to F$GETDVI and SHOW DEVICE.
+- **Device protection.** Every drive shows `Owner UIC [SYSTEM]` and
+  `Dev Prot S:RWPL,O:RWPL,G:R,W`: world has no access.
+- **Labels.** The label is compared exactly, as typed: an unquoted
+  label is upper case already, a quoted `"scr191"` is
+  `%MOUNT-F-INCVOLLABEL, incorrect volume label` (%X1072010C), and so
+  are `WRONG`, `"scr191.dsk"`, and 15 characters. A trailing blank
+  matches (labels are blank-padded to 12). INCVOLLABEL is followed by
+  `-MOUNT-I-VOLIDENT, label = 'SCR191      ', owner = '            ',
+  format = 'DECFILE11B  '`.
+- **The prompts.** With no label, MOUNT asks `_Label: ` and then
+  `_Log name: ` (the logical-name parameter prompts too). In a batch job
+  it is `%DCL-W-INSFPRM`.
+- **Logical names.** The logical-name parameter is defined beside
+  `DISK$label`, in the same table and mode: the job table [super] for a
+  private or shared volume, `LNM$GROUP_gggggg` [super] for /GROUP, the
+  system table [exec] for /SYSTEM. Both go at DISMOUNT.
+- **`/OVERRIDE=IDENTIFICATION`** mounts whatever the label, given or
+  not, and defines `DISK$` with the volume's real label; a label
+  position holds the place of a logical name (`... DUA2: X WORK191`).
+  With /SYSTEM, /GROUP, or /SHARE it is `%MOUNT-F-CONFQUAL, conflicting
+  qualifiers` (%X1072802C); /NOSHARE is accepted.
+- **The empty drive, `/NOASSIST`:** `%MOUNT-F-MEDOFL, medium is offline`
+  (%X107201A4). A drive the system hasn't: `%MOUNT-F-NOSUCHDEV`
+  (%X1072090C).
+- **The request** (operator classes DISKS and DEVICES). The operator
+  sees OPCOM's banner, `Request n, from user SYSTEM on SIMVAX`, `Please
+  mount volume SCR191 in device _SIMVAX$DUA3:`, and the comment. The
+  requester sees `%MOUNT-I-OPRQST, Please mount volume SCR191 in device
+  _SIMVAX$DUA3:` and the comment on the next line; with `/NOMESSAGE`,
+  nothing until the final message.
+- **Ctrl/Y and EXIT** at the waiting MOUNT: `%MOUNT-I-OPRQSTCAN,
+  operator request canceled`; the operator sees `Request n was
+  canceled`. `$STATUS` is left as it was before the MOUNT.
+- **No operator, interactive:** `%MOUNT-I-OPRQST, ...` then
+  `%MOUNT-I-NOOPR, no operator available to service request`, and a
+  wait; after Ctrl/Y and EXIT nothing more is shown (no request was
+  made). **No operator, batch:** `%MOUNT-I-OPRQST, ...` then
+  `%MOUNT-F-BATCHNOOPR, no operator available to service batch
+  request`. Request numbers are used by the attempt all the same (G01
+  used two).
+- **REPLY's answers**, as the job's log shows them:
+  - `/ABORT=n "text"`: `%MOUNT-I-OPREPLY, text`, the line `hh:mm:ss.cc,
+    request n was aborted by operator _SIMVAX$OPA0:`, a blank line,
+    `%MOUNT-F-OPRABORT, mount aborted by operator`. With no text,
+    `%MOUNT-I-OPREPLY, ` is followed by the same line.
+  - `/TO=n "SUBSTITUTE DUA2"` (and `"s dua2"`): `%MOUNT-I-OPREPLY,
+    SUBSTITUTE DUA2`, the completed line, then `%MOUNT-I-MOUNTED, SCR191
+    mounted on _SIMVAX$DUA2:`; the logical names point to DUA2.
+  - `/TO=n "h02 done"`, text that isn't SUBSTITUTE, with no volume put
+    in: `%MOUNT-I-OPREPLY`, then `%MOUNT-I-OPRQST, error in operator
+    reply, type = 9, status = 8029, ID = 1,  reply = /H02 DONE` and
+    `%MOUNT-F-BADREPLY, invalid operator reply message`, and a new
+    request is made (the operator sees the error as a message from the
+    user, then the new request). Plain `/TO=n` is the second run's H07.
+  - `/PENDING=n "text"`: `%MOUNT-I-OPREPLY, text` and `..., request n is
+    pending by operator _SIMVAX$OPA0:`; the wait goes on.
+  - A job stopped while it waits: `%JBC-F-JOBABORT`, then OPRQSTCAN; the
+    operator sees the request canceled.
+- **The wrong volume, assisted:** the operator gets a message (not a
+  request), `device _SIMVAX$DUA2: contains the wrong volume`, then the
+  request `Please mount volume WRONG in device _SIMVAX$DUA2:`; the
+  requester sees both as OPRQST lines. **A device another job has
+  mounted:** the request is `device _SIMVAX$DUA2: is not available for
+  mounting.`
+- **The volume put in the drive** (P01, simh's attach by hand): the
+  waiting MOUNT completes by itself, `%MOUNT-I-MOUNTED, SCR191B mounted
+  on _SIMVAX$DUA3:` and `%MOUNT-I-RQSTDON, operator request canceled;
+  mount completed successfully` (the Dictionary's OPRQSTDON wording is
+  VMS 7.3's); the operator sees `Request n was satisfied.`
+- **A DISMOUNT's default `/UNLOAD`** changes nothing on simh's drive:
+  MOUNT works again with no operator (Decision 10 holds without a
+  deviation).
+- **TESTER** (no privileges): every new mount is `%MOUNT-F-NOPRIV,
+  insufficient privilege or object protection violation`, private,
+  `/SHARE`, `/OVERRIDE=IDENTIFICATION`, `/QUOTA`, and `/NOQUOTA` alike
+  (the device protection above); `/SYSTEM` is `%MOUNT-F-NOSYSNAM,
+  operation requires SYSNAM privilege` and `/GROUP` `%MOUNT-F-NOGRPNAM,
+  operation requires GRPNAM privilege`, checked first. Joining a
+  volume SYSTEM mounted /SHARE was allowed (Phase 148's vol148).
+  `INITIALIZE DUA2: SCR191` is `%INIT-F-NOVOLPRO, operation requires
+  VOLPRO privilege`.
+- **INITIALIZE of a drive:** with a volume mounted, `%SYSTEM-F-DEVMOUNT,
+  device is already mounted` (%X6C); of the empty drive,
+  `%INIT-F-MEDOFL, medium is offline` (%X107501A4); SYSTEM's of the
+  scratch volume succeeds silently, leaving VMS's ten reserved files.
+
 ### simh's model
 
 simh's `attach rq2 file.dsk` puts a container in a drive; `detach rq2`
@@ -561,6 +662,25 @@ rq0 (the boot volume)."
    **Answer:** yes; devices and volumes may be added and changed, as
    long as rq0, the boot volume, is never harmed.
 
+9. **Device protection, again** (raised by the probe's first run,
+   2026-12-17). Question 6 left device protection for a later phase,
+   but VMS 7.1 refused TESTER every new mount, private included, with
+   `%MOUNT-F-NOPRIV`: a disk drive is owned by [SYSTEM] with
+   `S:RWPL,O:RWPL,G:R,W`, so an account outside the system group with
+   no privileges mounts nothing of its own. govax lets any user mount a
+   private volume. After this phase that means any remote user can
+   mount, and so allocate, a container the operator attached, and hold
+   it from everyone else. Options:
+   - (a) As answered: no device protection; logged as a deviation.
+   - (b) Disk drives get VMS's default owner and protection, and a new
+     mount and INITIALIZE check them (R or C, under the usual rules:
+     SYSPRV, BYPASS, the system group). `SET SECURITY/CLASS=DEVICE`
+     with /PROTECTION and /OWNER, and `SHOW SECURITY/CLASS=DEVICE`, let
+     an operator open a drive to users; the second run's O02 shows what
+     `W:RWPL` allows. Device ACLs and the rest of device security stay a
+     candidate phase. *Recommended*: it matches VMS 7.1, and it keeps
+     an attached container the operator's to hand out.
+
 ## The probe (`testdata/mnt191`)
 
 Run with `govax probe` (Phase 178) on VMS 7.1 on the author's simh VAX:
@@ -607,6 +727,10 @@ number for the REPLY. Every MOUNT but the assisted ones is `/NOASSIST`.
   mounted; `INITIALIZE DUA3: X` of the empty drive; TESTER's `INITIALIZE
   DUA2: SCR191` of SYSTEM's volume; SYSTEM's, which succeeds (the volume
   keeps its label, so the cases after it still find it).
+- **Added for the second run:** B10 (both prompts answered), H07
+  (`REPLY/TO=n` with no text and no volume), and O02 (TESTER again,
+  with DUA2's protection `W:RWPL` for the job, then VMS's default put
+  back).
 - **P. By hand** (INTERACT, the one case that needs Ctrl/E): a batch
   job's `MOUNT DUA3: SCR191B` waiting; the author stops simh, types
   `attach rq3` with the second container and `cont`, and the mount
@@ -713,7 +837,19 @@ tested by a multitest test of its own.
   and the connection `mnt191` in the default profile's root. Waiting on
   the author's run: `govax probe --connection mnt191 testdata/mnt191`.
 
+- The probe's first run (the author's, 2026-12-17): 41 cases, 40
+  passed and B08 recovered (it met a second prompt, `_Log name:`). Its
+  findings are in the survey's new section. Two faults of the probe's
+  own: the job file wrote `$STATUS`, a string symbol, with F$FAO's
+  `!XL`, so every job status shows as `%X7FFEC964`, the string's
+  address; and A01's `SHOW DEVICE DUA2:,DUA3:` isn't allowed (NOLIST).
+  Both are fixed, B08 answers both prompts, and B10, H07, and O02 are
+  added for a second run. The first capture is kept as
+  `vax/mnt191-run1.capture`. TESTER's NOPRIV on every new mount is
+  Question 9.
+
 ## Where things stand
 
-Planned and reviewed 2026-12-17. Subtask 2's probe is written and
-checked, and the simh side set up; next, the author's run of it.
+Planned and reviewed 2026-12-17. The probe's first run is read and its
+findings recorded; waiting on the author's answer to Question 9 and a
+second run of the probe.

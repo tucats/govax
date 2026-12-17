@@ -35,7 +35,8 @@ END RECOVER
 CLEANUP
     DCL_INTERRUPT
     DCL "REPLY/ENABLE"
-    DCL "DELETE 'T'MNT191J.COM;*,MNT191O.LOG;*"
+    DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(W) DUA2:"
+    DCL "DELETE 'T'MNT191J.COM;*,MNT191O.LOG;*,MNT191P.LOG;*"
     DCL "STOP/QUEUE/NEXT SYS$BATCH"
 END CLEANUP
 
@@ -98,7 +99,8 @@ END CASE
 ! A. The drives, loaded and empty, as SHOW DEVICE and $GETDVI see them.
 
 CASE A01 "SHOW DEVICE of a loaded drive (DUA2) and an empty one (DUA3)"
-    DCL "SHOW DEVICE DUA2:,DUA3:"
+    DCL "SHOW DEVICE DUA2:"
+    DCL "SHOW DEVICE DUA3:"
     DCL "SHOW DEVICE/FULL DUA2:"
     DCL "SHOW DEVICE/FULL DUA3:"
 END CASE
@@ -144,16 +146,33 @@ CASE B07 "the label with a trailing blank, quoted"
     DCL "DISMOUNT/NOUNLOAD DUA2:"
 END CASE
 
-CASE B08 "no label at the terminal: the prompt"
+CASE B08 "no label at the terminal: the prompts, Return at _Log name:"
     TYPE "MOUNT/NOASSIST DUA2:"
     WAIT FIRST TIMEOUT 15
         WHEN "abel: "
             TYPE "SCR191"
-            SYNC "<NUL>$ "
+            WAIT FIRST TIMEOUT 15
+                WHEN "name: "
+                    TYPE ""
+                    SYNC "<NUL>$ "
+                WHEN "<NUL>$ "
+                    NOTE "no second prompt"
+            END WAIT
         WHEN "<NUL>$ "
             NOTE "no prompt"
     END WAIT
     DCL "SHOW SYMBOL $STATUS"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END CASE
+
+CASE B10 "the label and a logical name given at the prompts"
+    TYPE "MOUNT/NOASSIST DUA2:"
+    WAIT "abel: " TIMEOUT 15
+    TYPE "SCR191"
+    WAIT "name: " TIMEOUT 15
+    TYPE "WORK191"
+    SYNC "<NUL>$ "
+    DCL "SHOW LOGICAL/FULL WORK191"
     DCL "DISMOUNT/NOUNLOAD DUA2:"
 END CASE
 
@@ -316,6 +335,16 @@ CASE H04 "REPLY/TO ""s dua2"", abbreviated in lower case"
     LOG "H04"
 END CASE
 
+CASE H07 "REPLY/TO with no text and no volume put in the drive"
+    JOB "H07"
+    REQUEST
+    DCL "REPLY/TO=<$req>"
+    SLEEP 20
+    DCL "REPLY/STATUS"
+    ENDJOB TIMEOUT 10
+    LOG "H07"
+END CASE
+
 CASE H05 "REPLY/PENDING, then REPLY/ABORT"
     JOB "H05"
     REQUEST
@@ -371,6 +400,20 @@ CASE O01 "TESTER: private, /SHARE, /OVERRIDE=ID, /SYSTEM, /GROUP, /[NO]QUOTA, IN
     ENDJOB TIMEOUT 120
     DCL "TYPE 'T'MNT191O.LOG"
     DCL "DELETE 'T'MNT191O.LOG;*"
+END CASE
+
+! O02 gives world access to DUA2 for the job, then puts back VMS's
+! default protection (CLEANUP does too, whatever happens).
+CASE O02 "TESTER again, the drive's protection giving world RWPL"
+    DCL "SHOW SECURITY/CLASS=DEVICE DUA2:"
+    DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(W:RWPL) DUA2:"
+    DCL "SHOW SECURITY/CLASS=DEVICE DUA2:"
+    DCL "SUBMIT/USER=TESTER/NOPRINTER/LOG_FILE='T'MNT191P/PARAMETERS=O 'T'MNT191J"
+    ENDJOB TIMEOUT 120
+    DCL "TYPE 'T'MNT191P.LOG"
+    DCL "DELETE 'T'MNT191P.LOG;*"
+    DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(W) DUA2:"
+    DCL "SHOW SECURITY/CLASS=DEVICE DUA2:"
 END CASE
 
 ! Q. INITIALIZE of a drive.
