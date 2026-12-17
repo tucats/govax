@@ -69,6 +69,7 @@ var DefinitionFamilies = map[string][]string{
 	"$STRDEF":    {"STR$"},
 	"$STSDEF":    {"STS$"},
 	"$SYIDEF":    {"SYI$"},
+	"$TRMDEF":    {"TRM$"}, // from Phase 190's probe (ProbedDefinitions)
 	"$TT2DEF":    {"TT2$"},
 	"$TTDEF":     {"TT$"},
 	"$XABDEF":    {"XAB$"},
@@ -85,17 +86,21 @@ type DefinitionConstant struct {
 }
 
 // DefinitionValues is every definition govax knows, in one table:
-// LibrarySymbols (STARLET.OLB's), Symbols, and GovaxDefinitions. The first
-// two differ in a few end-of-list markers, where Symbols, from the later
-// definitions, wins. It is a new map each call, the caller's to keep.
+// LibrarySymbols (STARLET.OLB's), Symbols, ProbedDefinitions, and
+// GovaxDefinitions. The first two differ in a few end-of-list markers,
+// where Symbols, from the later definitions, wins. It is a new map each call, the caller's to keep.
 func DefinitionValues() map[string]uint32 {
-	values := make(map[string]uint32, len(LibrarySymbols)+len(Symbols)+len(GovaxDefinitions))
+	values := make(map[string]uint32, len(LibrarySymbols)+len(Symbols)+len(ProbedDefinitions)+len(GovaxDefinitions))
 
 	for name, value := range LibrarySymbols {
 		values[name] = value
 	}
 
 	for name, value := range Symbols {
+		values[name] = value
+	}
+
+	for name, value := range ProbedDefinitions {
 		values[name] = value
 	}
 

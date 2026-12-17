@@ -121,10 +121,18 @@ must come from real VMS's output (the clean-room rules).
    Ctrl/Z, and the options CVT, RNE, RNF, PTA, CCO. (done 2026-12-17)
 4. The probe run on VMS 7.1 on the author's simh VAX; its answers
    folded in; an oracle (`TestGet190Oracle`). (done 2026-12-17)
-5. `$TRMDEF` from VMS's values (`starlet.mar`, `vmsdef`); item-list
-   reads, `$QIO`'s `IO$_READVBLK!IO$M_EXTEND` and RMS's RAB$V_ETO with
-   a XABTRM, read-verify mode included; a second probe round for them.
-6. The documents and the close-out.
+5. `$TRMDEF` from VMS's values: `testdata/get190/defined.txt`,
+   govax's macro library's `$TRMDEF`, `vmsdef.ProbedDefinitions` for
+   FORTRAN, PL/I, and LINK. (done 2026-12-17)
+6. Item-list reads: `$QIO`'s `IO$_READVBLK!IO$M_EXTEND`, its items in the
+   default edit mode (MODIFIERS, PROMPT, TERM, TIMEOUT, INISTRNG,
+   INIOFFSET, ESCTRMOVR, EDITMODE), and its IOSB.
+7. RMS's RAB$V_ETO with a XABTRM.
+8. Read-verify mode (TRM$K_EM_RDVERIFY): the picture, initial, and
+   fill strings, justification, AUTO_TAB, the arrows, TOGGLE.
+9. A second probe round for subtasks 6 to 8, run on VMS 7.1; its
+   answers folded in.
+10. The documents and the close-out.
 
 ## Progress log
 
@@ -186,6 +194,23 @@ needs ESCAPE), `TestDriven_interruptAtMargin` and `TestOutput_ctrlO`
 (the notices' starts), and `TestEDT169Oracle`'s list (edt169c C05's
 picture 7 now matches; DEVIATIONS.md's Phase 172 entry marked).
 
+**2026-12-17 — subtask 5.** The old subtask 5 (`$TRMDEF`, item-list
+reads, RAB$V_ETO, read verify, a probe round) is split into subtasks 5
+to 9. `$TRMDEF`: S01's 39 names and values are
+`testdata/get190/defined.txt`, the list `internal/bootdata/mkdefs`
+makes govax's `$TRMDEF` macro from, as earlier probes' lists made
+theirs. They are VMS's names, which neither VMS's definition files that
+`vmsdef`'s generated tables come from nor an earlier probe held, so
+`vmsdef` keeps them in a table of their own, `ProbedDefinitions`
+(`probeddefs.go`), apart from govax's own names (`GovaxDefinitions`):
+`DefinitionValues` merges it, so FORTRAN's `INCLUDE '($TRMDEF)'` and
+PL/I's `%INCLUDE $TRMDEF;` declare them (`$TRMDEF` in
+`DefinitionFamilies`), and LINK's `GovaxSymbols` resolves them.
+`TestTRMDEFValues` holds the table to the list. Only the names TRMVAL
+printed are defined: the `TRM$V_TM_` bit numbers and any `TRM$S_` or
+`TRM$_` code the manual doesn't name are not (unconfirmed). S01 now
+matches VMS, so `TestGet190Oracle` has no case pending.
+
 ## Where things stand
 
-Subtask 5 next: `$TRMDEF` from S01's values and the item-list reads.
+Subtask 6 next: item-list reads in the terminal driver.

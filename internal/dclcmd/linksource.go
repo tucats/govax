@@ -90,6 +90,14 @@ func GovaxSymbols(shims []corevms.ShimLink) *link.TableSource {
 		}
 	}
 
+	// VMS's names that only a probe gave values ($TRMDEF's), and govax's
+	// own constants (SYI$_BUILD_TIME), as if STARLET.OLB had them.
+	for name, v := range vmsdef.ProbedDefinitions {
+		if _, ok := src.Symbols[name]; !ok {
+			src.Symbols[name] = link.Definition{Value: v}
+		}
+	}
+
 	// govax's own constants (SYI$_BUILD_TIME), as if STARLET.OLB had them.
 	for name, v := range vmsdef.GovaxDefinitions {
 		if _, ok := src.Symbols[name]; !ok {

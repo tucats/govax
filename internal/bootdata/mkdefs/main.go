@@ -23,7 +23,9 @@
 // testdata/prt161/defined.txt ($LPDEF, the line printer's characteristics,
 // from the third run's object); and, since Phase 164,
 // testdata/dq164/defined.txt ($FIBDEF in full, with IO$_ACPCONTROL's
-// quota functions, from the probe's fourth pass). The
+// quota functions, from the probe's fourth pass); and, since Phase 190,
+// testdata/get190/defined.txt ($TRMDEF, the item-list read's codes, as
+// VMS 7.1's TRMVAL printed them). The
 // macros are generated from those lists, not written from VMS's own.
 //
 // A few families real MACRO's probes never covered come instead from
@@ -65,6 +67,7 @@ var defined = []string{
 	filepath.Join("..", "..", "testdata", "svc113", "defined.txt"),
 	filepath.Join("..", "..", "testdata", "for114", "defined.txt"),
 	filepath.Join("..", "..", "testdata", "prt161", "defined.txt"),
+	filepath.Join("..", "..", "testdata", "get190", "defined.txt"),
 }
 
 // libraryFamilies are the families taken from STARLET.OLB's definition

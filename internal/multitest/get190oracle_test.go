@@ -105,10 +105,9 @@ var get190Dir = filepath.Join("..", "..", "testdata", "get190")
 // running the tests in parallel may be late.
 const get190Tolerance = 150
 
-// get190Pending is the cases govax can't run yet, and why.
-var get190Pending = map[string]string{
-	"S01": "TRMVAL needs $TRMDEF, which govax doesn't have yet (subtask 5)",
-}
+// get190Pending is the cases govax can't run yet, and why: none since
+// govax has $TRMDEF (S01, Phase 190's subtask 5).
+var get190Pending = map[string]string{}
 
 // get190Elapsed is GT190's time field; get190Terminal SHOW TERMINAL's
 // output, up to DCL's next prompt.
