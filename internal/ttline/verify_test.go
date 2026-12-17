@@ -288,3 +288,36 @@ func TestVerify_anyTakesTab(t *testing.T) {
 		t.Errorf("PRINTABLE: %+v, want Tab the terminator at 0", r)
 	}
 }
+
+// TestVerify_returnAtAny: Return at an ANY position sends the cursor back
+// to the field's start, echoed as CR LF; in a full field it ends the read
+// (VMS 7.1: testdata/get190b's V43, V46 to V48).
+func TestVerify_returnAtAny(t *testing.T) {
+	t.Parallel()
+
+	any := Params{Prompt: []byte("> "), Width: 80, Initial: "  ",
+		Verify: &Verify{Picture: []byte{CVAny, CVAny}, Fill: ' ', Clear: ' '}}
+
+	cases := []struct {
+		keys, line, term, echo string
+	}{
+		{keys: "\rabc", line: "ab", term: "c", echo: "\r\nab"},
+		{keys: "ab\r", line: "ab", term: "\r", echo: "ab"},
+		{keys: "a\rbcX", line: "bc", term: "X", echo: "a\r\nbc"},
+	}
+
+	for _, c := range cases {
+		e, echo, done := verifyRun(any, c.keys)
+		if r := e.Result(); !done || string(r.Line) != c.line || string(r.Terminator) != c.term || r.Cursor != 2 {
+			t.Errorf("%q: done %v, %+v; want %q, %q the terminator at 2", c.keys, done, r, c.line, c.term)
+		}
+
+		if !strings.HasSuffix(echo, c.echo) {
+			t.Errorf("%q: echo %q, want it to end %q", c.keys, echo, c.echo)
+		}
+	}
+
+	if _, _, done := verifyRun(any, "\rX\rX\r"); done {
+		t.Error("Return, X, Return, X, Return ended the read (V43: it went on)")
+	}
+}

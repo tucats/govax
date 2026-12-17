@@ -132,7 +132,7 @@ must come from real VMS's output (the clean-room rules).
    fill strings, justification, AUTO_TAB, the arrows, TOGGLE. (done
    2026-12-17)
 9. A second probe round for subtasks 6 to 8, run on VMS 7.1; its
-   answers folded in.
+   answers folded in. (done 2026-12-17)
 10. The documents and the close-out.
 
 ## Progress log
@@ -489,7 +489,37 @@ recovered):
   a, b, c), ends a full field (V47: a, b, Return), and what it does at
   the second position (V48: a, Return, b, c).
 
+**2026-12-17 — subtask 9, VMS's fourth answers; the oracle.** The
+fourth run (`vax/get190b.capture`, 86 cases, V43 recovered as before)
+settled Return in an ANY field: it is neither data nor the terminator
+while the field has room, but is echoed as CR LF and sends the cursor
+back to the field's first position, the echo going on from the new
+row's first column (V46: Return, a, b, c stored "ab", c the
+terminator; V48: a, Return, b, c stored "bc"; V43: Return, X, Return, X,
+Return never filled the field). In a full field it ends the read as any
+key does (V47). Whether the characters before it are kept or cleared
+shows in none of the cases (unconfirmed: govax keeps them, to be
+written over). Ctrl/Y's notice after that row starts with "\r", as
+after a finished line's Return, so a running read whose echo ends a row
+with CR LF owes a carriage return (`echoEditor`; Return as data's the
+same, unconfirmed).
+
+multitest's `TestGet190bOracle` runs the probe at govax and holds every
+case to the capture byte for byte, but S00, one CR LF at either end of a
+case (the capture's split of a line DCL ends while CLEAN waits), and
+E07's output from the probe's closing commands on; V43 is recovered at
+govax as at VMS. No case is pending. Subtask 9 is done.
+
 ## Where things stand
 
-Subtask 9: the probe's fourth run is next on the simh VAX (V46 to V48),
-then the oracle (multitest's `TestGet190bOracle`).
+Subtask 10, the documents and the close-out: PLAN.md's row and summary,
+CLAUDE.md's sentence, VAX-VMS-INTERNALS.md's item-list and read-verify
+paragraphs brought to the probes' answers, and USERS-GUIDE.md or
+MACRO32-MANUAL.md where a program's view of $QIO or RMS changed. And a
+race: twice under the full suite's load (once in subtask 9's first
+round, once after its fourth), `TestGet190Oracle`'s G18+G19 lost the
+echo of the Return typed ahead to DCL ("D\r%DCL-W-ABVERB" where VMS has
+"D\r\n\r%DCL"), though the carriage return its finish owes was
+written; it passes alone. The echo is queued before the read finishes
+and Ctrl/O's discard keeps echoes, so the loss is elsewhere: to find
+under load.

@@ -248,6 +248,24 @@ func (e *Editor) verifyKey(b byte) {
 func (e *Editor) leftKey(b, c byte) {
 	s := e.v
 
+	// Return at an ANY position is neither data nor the terminator: it
+	// is echoed as CR LF and sends the cursor back to the field's first
+	// position, what is typed next written over what was there. VMS 7.1
+	// stored "bc" for a, Return, b, c in two ANY positions, and never
+	// ended a read typed Return, X, Return, X, Return (testdata/get190b's
+	// V48, V43, V46); in a full field Return ended the read (V47).
+	// Unconfirmed: whether the field's characters are kept or cleared
+	// (nothing typed showed them), and a right-justified field's.
+	// The field's echo goes on from the new row's first column (V43's X).
+	if b == keyCR && s.k < len(s.data) && e.p.Verify.Picture[s.data[s.k]]&CVAny != 0 {
+		e.write("\r\n")
+		e.startCol = 0
+		s.k = 0
+		s.pos = e.nextPos()
+
+		return
+	}
+
 	if s.k >= len(s.data) || !valid(e.p.Verify.Picture[s.data[s.k]], c) {
 		e.verifyFinish([]byte{b}, false)
 

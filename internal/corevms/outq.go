@@ -477,8 +477,13 @@ func (d *drivenState) echoEditor(echo []byte) {
 
 	d.queue(echo, true)
 
+	// A row the read's own Return ended (Return as data, or at a read-
+	// verify field's ANY position) owes a carriage return, as a finished
+	// line's does: VMS 7.1 wrote Ctrl/Y's notice after "\r" there
+	// (testdata/get190b's V43; Return as data's, unconfirmed).
 	col := d.editor.Column()
-	d.cursor = cursorState{col: col, open: col != 0, line: d.cursor.lines(echo).line}
+	d.cursor = cursorState{col: col, open: col != 0, line: d.cursor.lines(echo).line,
+		crOwed: col == 0 && bytes.HasSuffix(echo, []byte("\r\n"))}
 }
 
 // kick starts the drain if there is something to send and nothing stops

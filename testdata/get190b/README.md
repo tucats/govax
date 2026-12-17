@@ -64,3 +64,14 @@ V37 to V48), and `vax/get190b-run3.capture` (V1.2, without V46 to V48;
 V43 recovered, its read never ending).
 The run changes nothing on the VAX but the probe's own directory on the
 exchange volume.
+
+## The oracle
+
+`internal/multitest`'s `TestGet190bOracle` runs the probe at govax
+(`RunProbe`, the hardware clock, for Q06's time limit) and compares each
+case with the fourth run's capture, byte for byte. S00 (the version and
+the simh console's SHOW TERMINAL) is left out, one CR LF at either end
+of a case (where the capture splits a line DCL ends while CLEAN waits),
+and E07's output from the probe's closing commands on. V43 is recovered
+at govax as at VMS, its read never ending; no other case may fail. The
+list of cases that differ is empty and checked for stale entries.
