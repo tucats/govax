@@ -23,6 +23,7 @@ func TestMountOverride191(t *testing.T) {
 	}
 
 	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice}})
+	openDrives(t, s, "DUA2", "DUA3")
 
 	path := filepath.Join(t.TempDir(), "scr191.dsk")
 	if err := damage.BuildSample(path, "SCR191"); err != nil {
@@ -67,6 +68,7 @@ func TestMountQuota191(t *testing.T) {
 	}
 
 	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice}})
+	openDrives(t, s, "DUA2", "DUA3")
 
 	path := filepath.Join(t.TempDir(), "scr191.dsk")
 	if err := damage.BuildSample(path, "SCR191"); err != nil {

@@ -53,6 +53,22 @@ func (e ErrBadAccess) Error() string {
 // parentheses, and returns base with each category the text names set to
 // what the text gives it.
 func ParseProtection(text string, base Protection) (Protection, error) {
+	return ParseProtectionLetters(text, base, "RWED")
+}
+
+// DeviceLetters are a device's access letters, the protection bits in
+// order: read, write, physical I/O, and logical I/O, as VMS shows a
+// device's protection (S:RWPL,O:RWPL,G:R,W).
+const DeviceLetters = "RWPL"
+
+// DeviceAccessNames name a device's access bits in an ACE, as VMS's
+// device ACLs name them.
+var DeviceAccessNames = AccessNames{"READ", "WRITE", "PHYSICAL", "LOGICAL", "CONTROL"}
+
+// ParseProtectionLetters is ParseProtection for an object class whose
+// four access letters, bit 0 first, are letters: "RWED" for a file,
+// DeviceLetters for a device. A letter not among them is ErrBadAccess.
+func ParseProtectionLetters(text string, base Protection, letters string) (Protection, error) {
 	s := strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(text), " ", ""))
 	s = strings.TrimSuffix(strings.TrimPrefix(s, "("), ")")
 
@@ -65,7 +81,7 @@ func ParseProtection(text string, base Protection) (Protection, error) {
 	var seen [len(categoryNames)]bool
 
 	for _, item := range strings.Split(s, ",") {
-		name, letters, _ := strings.Cut(strings.Replace(item, "=", ":", 1), ":")
+		name, given, _ := strings.Cut(strings.Replace(item, "=", ":", 1), ":")
 
 		c, ok := categoryNamed(name)
 		if !ok {
@@ -78,7 +94,7 @@ func ParseProtection(text string, base Protection) (Protection, error) {
 
 		seen[c] = true
 
-		access, ok := accessFromLetters(letters)
+		access, ok := accessFromLetters(given, letters)
 		if !ok {
 			return 0, ErrBadAccess{Item: item}
 		}
@@ -104,24 +120,18 @@ func categoryNamed(name string) (Category, bool) {
 	return 0, false
 }
 
-// accessFromLetters reads a category's letters, R, W, E, and D, in any
-// order and repeated.
-func accessFromLetters(letters string) (Access, bool) {
+// accessFromLetters reads a category's letters, given, in any order and
+// repeated, each one of letters, whose positions are the access bits.
+func accessFromLetters(given, letters string) (Access, bool) {
 	var a Access
 
-	for _, l := range letters {
-		switch l {
-		case 'R':
-			a |= Read
-		case 'W':
-			a |= Write
-		case 'E':
-			a |= Execute
-		case 'D':
-			a |= Delete
-		default:
+	for _, l := range given {
+		i := strings.IndexRune(letters, l)
+		if i < 0 {
 			return 0, false
 		}
+
+		a |= 1 << i
 	}
 
 	return a, true

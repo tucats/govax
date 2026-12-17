@@ -100,6 +100,9 @@ func (c *Context) deviceExists(physical string) bool {
 //   - a volume another owns, without VOLPRO, %INIT-F-NOVOLPRO
 //     (%X107528AC, O01; the DCL Dictionary: a blank disk, or one the
 //     caller's UIC or [0,0] owns, needs nothing);
+//   - a drive whose protection gives the caller neither read nor control
+//     access, %INIT-F-NOPRIV (Decision 17; its place unconfirmed: only a
+//     privileged user reached it on VMS);
 //   - a write-locked drive, %INIT-F-WRITLCK (unconfirmed).
 //
 // INIT's statuses carry STS$M_INHIB_MSG, the message shown, as MOUNT's do.
@@ -140,6 +143,10 @@ func (c *Context) InitializeDevice(device, label string) error {
 	if id, volume := c.Mounts.AttachedIdentity(physical); volume && id.OwnerUIC != 0 &&
 		id.OwnerUIC != c.processUIC() && c.RTL != nil && c.RTL.CommandPrivilege("INITIALIZE") != 0 {
 		return mountFailure(vmserrors.INIT_NOVOLPRO)
+	}
+
+	if err := c.mayUseDevice(physical, vmserrors.INIT_NOPRIV); err != nil {
+		return err
 	}
 
 	if attachment.WriteLocked {

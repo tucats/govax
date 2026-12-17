@@ -140,6 +140,13 @@ func TestVolumeCommandPrivileges(t *testing.T) {
 		return strings.TrimSpace(strings.ReplaceAll(buf.String(), "\r", ""))
 	}
 
+	// PRIV94 is outside the system group, so DUA3 is opened to the world
+	// for its mount, as testdata/mnt191's O02 did; without that, the
+	// drive's protection refuses it (MOUNT-F-NOPRIV).
+	if out := dispatch("SET SECURITY/CLASS=DEVICE/PROTECTION=(W:RWPL) DUA3:"); out != "" {
+		t.Fatalf("opening DUA3: %s", out)
+	}
+
 	priv94Account.become(c)
 
 	dsk := filepath.Join(t.TempDir(), "vol94.dsk")

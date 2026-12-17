@@ -121,12 +121,113 @@ func findDeviceObject(env *Environment, name string) (securityObject, string, ui
 		return nil, "", st
 	}
 
-	d, found := env.Devices.Find(strings.TrimSuffix(strings.TrimPrefix(physical, "_"), ":"))
-	if !found {
+	// A drive nothing has made yet (one of the eight a controller has from
+	// the start) has a profile too, the default until one is set; asking
+	// for it doesn't make the drive, so that a container attached
+	// afterwards still chooses its type (FindDrive would make it empty).
+	bare := strings.TrimSuffix(strings.TrimPrefix(physical, "_"), ":")
+	if d, found := env.Devices.Find(bare); found {
+		return deviceObject{env: env, name: d.Name}, nodeDeviceName(env, d), ssNormal
+	}
+
+	if !StartingDrive(bare) {
 		return nil, "", ssNoSuchDev
 	}
 
-	return deviceObject{env: env, name: d.Name}, nodeDeviceName(env, d), ssNormal
+	if i := strings.LastIndexByte(bare, '$'); i >= 0 {
+		bare = bare[i+1:]
+	}
+
+	bare = strings.ToUpper(bare)
+
+	return deviceObject{env: env, name: bare}, "_" + env.NodeName + "$" + bare + ":", ssNormal
+}
+
+// DeviceSecurity is a device's security profile as SET SECURITY/CLASS=
+// DEVICE changes it (ChangeDeviceSecurity).
+type DeviceSecurity struct {
+	Owner      security.UIC
+	Protection security.Protection
+	ACL        []security.ACE
+}
+
+// DefaultDeviceSecurity is a device's profile until it is changed:
+// owner [SYSTEM], (S:RWPL,O:RWPL,G:R,W), and no ACL, VMS 7.1's (SET
+// SECURITY/CLASS=DEVICE/PROFILE=DEFAULT, unconfirmed: what VMS's
+// /DEFAULT gives a device).
+func DefaultDeviceSecurity() DeviceSecurity {
+	return DeviceSecurity{Owner: defaultDeviceProfile.owner, Protection: defaultDeviceProfile.protection}
+}
+
+// ShowDeviceSecurity is the profile of the device name names, for SHOW
+// SECURITY/CLASS=DEVICE (docs/planning/PHASE-191 - containers and
+// devices.md, Decision 17): the device's full name (_NODE$DUA2:) and its
+// profile, if the process may read it (read or control access), else
+// SS$_NOPRIV; a device the system hasn't is SS$_NOSUCHDEV, and a name
+// that isn't a device's SS$_IVDEVNAM.
+func (env *Environment) ShowDeviceSecurity(name string) (string, security.Profile, uint32) {
+	o, full, st := findDeviceObject(env, name)
+	if st != ssNormal {
+		return "", security.Profile{}, st
+	}
+
+	if !o.MayRead() {
+		return "", security.Profile{}, ssNoPrivilege
+	}
+
+	return full, o.Profile(), ssNormal
+}
+
+// ChangeDeviceSecurity changes the profile of the device name names, for
+// SET SECURITY/CLASS=DEVICE, as $SET_SECURITY does: change is given the
+// profile to change; the process needs control access, and to give the
+// device to another owner what security.CanChangeOwner asks; else
+// SS$_NOPRIV. It returns the device's full name, or the status that
+// refused it.
+func (env *Environment) ChangeDeviceSecurity(name string, change func(*DeviceSecurity) error) (string, error) {
+	o, full, st := findDeviceObject(env, name)
+	if st != ssNormal {
+		return "", queueStatus(st)
+	}
+
+	d := o.(deviceObject)
+	if !d.MayChange() {
+		return "", queueStatus(ssNoPrivilege)
+	}
+
+	old := d.Profile()
+	s := DeviceSecurity{Owner: old.Owner, Protection: old.Protection, ACL: old.ACL}
+
+	if err := change(&s); err != nil {
+		return "", err
+	}
+
+	if s.Owner != old.Owner && !security.CanChangeOwner(env.Credentials(), old, s.Owner) {
+		return "", queueStatus(ssNoPrivilege)
+	}
+
+	var acl []byte
+	for _, a := range s.ACL {
+		acl = append(acl, a.Data...)
+	}
+
+	d.set(func(p *deviceProfile) { p.owner, p.protection, p.acl = s.Owner, s.Protection, acl })
+
+	return full, nil
+}
+
+// MayUseDevice reports whether the process has read or control access to
+// the device name names (DUA2), as MOUNT and INITIALIZE ask of a drive
+// (Decision 17): its profile checked under the usual rules, the system
+// group's, SYSPRV's, BYPASS's, GRPPRV's, and the owner's. A device the
+// system hasn't is left to the command, true.
+func (env *Environment) MayUseDevice(name string) bool {
+	o, _, st := findDeviceObject(env, name)
+	if st != ssNormal {
+		return true
+	}
+
+	return o.MayRead()
 }
 
 // readOnlyObject is an object whose profile is read and never changed

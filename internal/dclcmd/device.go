@@ -259,9 +259,10 @@ func statusAndCount(status string, count uint32) string {
 // VMS 7.1's for a scratch volume, the extent cache's limit a tenth of the
 // free blocks, as VMS's was, and the cache named for the system device's;
 // the volume status is VMS 7.1's, whatever the volume (unconfirmed for a
-// volume initialized /NOHIGHWATER). The device protection is a disk's
-// default (diskProtection; docs/planning/PHASE-191 - containers and
-// devices.md). A RAM disk adds govax's own lines (showRAMDiskMemory).
+// volume initialized /NOHIGHWATER). The device's owner and protection
+// are its security profile's (SET SECURITY/CLASS=DEVICE; VMS's default
+// for a disk, diskProtection, until one is set). A RAM disk adds govax's
+// own lines (showRAMDiskMemory).
 func (c *Context) showDiskDeviceFull(d *iodev.Device) {
 	stats, mounted, statErr := c.Mounts.VolumeStats(d.Name)
 	live := mounted && statErr == nil
@@ -305,9 +306,18 @@ func (c *Context) showDiskDeviceFull(d *iodev.Device) {
 		operations = n
 	}
 
-	owner, ownerUIC := `""`, d.OwnUIC
+	owner, ownerUIC, protection := `""`, d.OwnUIC, uint32(diskProtection)
 	if ownerUIC == 0 {
 		ownerUIC = systemUIC
+	}
+
+	if c.RTL != nil {
+		p := c.RTL.DeviceProfile(d.Name)
+		protection = uint32(p.Protection)
+
+		if d.OwnUIC == 0 {
+			ownerUIC = uint32(p.Owner)
+		}
 	}
 
 	if d.Allocated() && c.RTL != nil {
@@ -319,7 +329,7 @@ func (c *Context) showDiskDeviceFull(d *iodev.Device) {
 
 	c.vmsRow("Error count", d.ErrCnt, "Operations completed", operations)
 	c.vmsRow("Owner process", owner, "Owner UIC", c.uicText(ownerUIC))
-	c.vmsRow("Owner process ID", fmt.Sprintf("%08X", d.PID), "Dev Prot", protectionText(diskProtection))
+	c.vmsRow("Owner process ID", fmt.Sprintf("%08X", d.PID), "Dev Prot", protectionText(protection))
 	// A disk's buffer is its block, 512 bytes, unless DEFINE/DEVICE says
 	// otherwise.
 	bufSize := d.DevBufSize

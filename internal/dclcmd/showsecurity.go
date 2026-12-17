@@ -43,7 +43,8 @@ var (
 )
 
 // ShowSecurity is SHOW SECURITY spec, with /CLASS's object class: FILE
-// (the default), VOLUME, LOGICAL_NAME_TABLE, or QUEUE (queuesecurity.go);
+// (the default), VOLUME, LOGICAL_NAME_TABLE, QUEUE (queuesecurity.go), or
+// DEVICE (devicesecurity.go);
 // another is DCL's IVKEYW (VMS 7.1 has more classes, which govax
 // doesn't).
 //
@@ -62,6 +63,10 @@ func (c *Context) ShowSecurity(spec, class string, sel SelectionQualifiers) erro
 
 	if isQueueClass(class) {
 		return c.showQueueSecurity(spec)
+	}
+
+	if isDeviceClass(class) {
+		return c.showDeviceSecurity(spec)
 	}
 
 	if c.ContainerSession == nil {

@@ -24,6 +24,7 @@ func assistSystem(t *testing.T) (s *multitest.System, a, c *multitest.Line, path
 	t.Helper()
 
 	s = multitest.New(t, multitest.Options{System: true, Homes: true, Accounts: []corevms.UserAccount{alice, operAccount(t)}})
+	openDrives(t, s, "DUA1", "DUA2", "DUA3")
 
 	path = filepath.Join(t.TempDir(), "scr191.dsk")
 	if err := damage.BuildSample(path, "SCR191"); err != nil {
@@ -47,6 +48,21 @@ func assistSystem(t *testing.T) (s *multitest.System, a, c *multitest.Line, path
 	}
 
 	return s, a, c, path
+}
+
+// openDrives gives the world every access to each drive, as
+// testdata/mnt191's O02 did with SET SECURITY/CLASS=DEVICE, so that an
+// unprivileged user may mount a volume there: VMS's default protection
+// for a disk gives the world none (Decision 17).
+func openDrives(t *testing.T, s *multitest.System, drives ...string) {
+	t.Helper()
+
+	for _, d := range drives {
+		cmd := "SET SECURITY/CLASS=DEVICE/PROTECTION=(W:RWPL) " + d + ":"
+		if out := s.Dispatch(cmd); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
+			t.Fatalf("%s: %s", cmd, out)
+		}
+	}
 }
 
 // attach attaches path to drive, as an operator's CONTAINER ATTACH does.

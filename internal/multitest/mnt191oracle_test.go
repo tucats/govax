@@ -164,10 +164,7 @@ func TestMNT191Oracle(t *testing.T) {
 
 // mnt191Pending are the cases later subtasks of Phase 191 finish, and
 // why they differ until then.
-var mnt191Pending = map[string]string{
-	"O01": "subtask 17: a drive's protection refuses TESTER's mounts (NOPRIV)",
-	"O02": "subtask 17: SET and SHOW SECURITY/CLASS=DEVICE",
-}
+var mnt191Pending = map[string]string{}
 
 // mnt191Differences are the cases govax answers otherwise than VMS 7.1,
 // and why (DEVIATIONS.md's Phase 191 entry).

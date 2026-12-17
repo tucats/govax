@@ -906,7 +906,8 @@ tested by a multitest test of its own.
     /OWNER, /ACL) and `SHOW SECURITY/CLASS=DEVICE`, SHOW DEVICE/FULL's
     owner and protection of a disk from the profile; tests in dclcmd and
     a multitest test of an unprivileged user refused, then allowed once
-    the operator opens the drive (the probe's O01 and O02).
+    the operator opens the drive (the probe's O01 and O02) (done
+    2026-12-17).
 18. **The security review**: the check above re-walked against the code;
     multitest tests of every path (the console, a remote OPER with the
     lock on and off, with and without a list, a batch job, SYSPRV
@@ -1386,6 +1387,44 @@ tested by a multitest test of its own.
   wasn't probed), WRITLCK's message, and a label over 12 characters
   (ods2's refusal, `%DCL-E-INITFAIL`).
 
+- Subtask 17: device protection. A disk drive's profile (corevms's
+  `deviceProfiles`, system-wide, VMS's default until changed) is now
+  used. MOUNT's new mounts (private, /SHARE's first, /GROUP, /SYSTEM,
+  /OVERRIDE=IDENTIFICATION, /CONTAINER) ask for read or control access
+  to the drive (corevms's `MayUseDevice`, `security.Check` over the
+  profile with its ACL), else `%MOUNT-F-NOPRIV` (%X10720024, O01),
+  after NOSYSNAM, NOGRPNAM, DEVALLOC, and DEVMOUNT and before MEDOFL;
+  with /CONTAINER, after OPER and before the container is put in the
+  drive, so a refused mount tells the operators nothing. A /SHARE that
+  joins a volume isn't checked, and a RAM disk (MDAn, the user's own)
+  isn't either. INITIALIZE asks after NOVOLPRO, `%INIT-F-NOPRIV`
+  (%X10750024). SET SECURITY/CLASS=DEVICE (/PROTECTION in a device's
+  letters, RWPL; /OWNER; /ACL with /AFTER, /REPLACE, /DELETE, the ACE
+  words READ, WRITE, PHYSICAL, LOGICAL, CONTROL; /DEFAULT; /LOG) and
+  SHOW SECURITY/CLASS=DEVICE (`dclcmd/devicesecurity.go`, as the QUEUE
+  class's) read and change it: showing needs read or control access,
+  changing control, and the owner follows $SET_SECURITY's rule; a
+  refusal is `%SYSTEM-F-NOPRIV` alone. SHOW DEVICE/FULL's Owner UIC and
+  Dev Prot are the profile's. `security.ParseProtectionLetters` parses
+  a code in any class's letters (`DeviceLetters`, `DeviceAccessNames`).
+  Asking for a drive's profile no longer makes the drive (`FindDrive`
+  made an empty RX50 record, and a container attached afterwards then
+  kept that type: TestEmptyDrive caught it); a starting drive's profile
+  is kept by its name. Tests: dclcmd's TestDeviceSecurity (O02's
+  layout, W:RWPL, /OWNER and /ACL, SHOW DEVICE/FULL, /DEFAULT/LOG, a
+  file's letter refused, NOSUCHDEV, an unmade drive's type kept),
+  multitest's TestDeviceProtection191 (ALICE refused MOUNT, /SHARE,
+  INITIALIZE, SHOW, and SET, then allowed once SYSTEM gives the world
+  RWPL on one drive and her an ACE on the other, still unable to change
+  the profile); the assist and override tests, which mount as ALICE,
+  first open their drives as O02 did (`openDrives`); the oracle, O01 and
+  O02 off its pending list, which is now empty. Unconfirmed, for
+  DEVIATIONS.md: MOUNT's NOPRIV ahead of MEDOFL, INITIALIZE's NOPRIV
+  after NOVOLPRO, SHOW SECURITY's refusal without read access (VMS's
+  TESTER wasn't asked), a device letter's syntax error, and the RAM disk
+  exemption (govax's own: a user's RAM disk is hers).
+
 ## Where things stand
 
-Subtasks 1 to 16 done 2026-12-17. Subtask 17 next.
+Subtasks 1 to 17 done 2026-12-17. Subtask 18 (the security review)
+next.

@@ -189,6 +189,9 @@ func hostCommandConsole(t *testing.T, key, sysprv bool) (string, func(string) st
 		"LIBRARY/CREATE/OBJECT " + h("hello.olb") + " " + h("hello.obj"),
 		"SET SECURITY/PROTECTION=(W:RWED) X.*",
 		"SET SECURITY/PROTECTION=(W:RWED) S.BCK",
+		// PRIV94 is outside the system group: a drive it mounts is
+		// opened to the world, as testdata/mnt191's O02 did.
+		"SET SECURITY/CLASS=DEVICE/PROTECTION=(W:RWPL) DUA2:",
 	} {
 		if out := dispatch(line); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
 			t.Fatalf("setup: %s:\n%s", line, out)

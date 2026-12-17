@@ -447,6 +447,13 @@ func (c *Context) mountDrive(physical, label, logical string, anyLabel bool, q M
 		return err
 	}
 
+	// A new mount needs read or control access to the drive, under its
+	// protection (Decision 17), as VMS 7.1 refused TESTER's
+	// (testdata/mnt191's O01); a /SHARE that joins one doesn't (above).
+	if err := c.mayUseDevice(physical, vmserrors.MOUNT_NOPRIV); err != nil {
+		return err
+	}
+
 	o := c.mountOwnership(kind, physical)
 
 	if _, attached := c.Mounts.AttachmentOf(physical); !attached {
@@ -589,6 +596,15 @@ func ifKnown(id rms.VolumeIdentity, known bool) *rms.VolumeIdentity {
 // (docs/planning/PHASE-191 - containers and devices.md, Decision 3 and
 // Question 1). A failed mount takes the container out again.
 func (c *Context) mountContainer(physical, label, logical string, q MountQualifiers, o rms.Ownership) error {
+	// The drive's protection is asked once OPER is known to be there, and
+	// before the container is put in the drive, so that a refused mount
+	// leaves the operators nothing to hear of (Decision 17).
+	if c.mayOperate(physical) == nil {
+		if err := c.mayUseDevice(physical, vmserrors.MOUNT_NOPRIV); err != nil {
+			return err
+		}
+	}
+
 	if _, err := c.AttachContainer(ContainerRequest{Device: physical, Name: q.Container, Kind: rms.AttachForMount}); err != nil {
 		return c.mountContainerFailure(err)
 	}
