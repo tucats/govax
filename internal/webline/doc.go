@@ -57,7 +57,9 @@
 // address, nor localhost, where it would bind every other server on the
 // user's computer), and the policy names wss: rather than ws:. With no
 // certificate, plain HTTP: cmd/govax gives one to a server off the
-// loopback. Plain HTTP at an HTTPS server, a browser given an address
+// loopback. A certificate renewed in its files, or govax's own near its
+// end, is taken up as the server runs (reload.go). Plain HTTP at an
+// HTTPS server, a browser given an address
 // with no scheme, is answered with a redirect to https:// at the same
 // host, port, and path (redirect.go).
 //

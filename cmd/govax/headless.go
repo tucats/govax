@@ -73,7 +73,7 @@ func runHeadless(c *console.Console) error {
 
 	event, problem := headlessWebReports(log, multiuser.verbose)
 
-	wl, err := startWebIfSet(sys, checker, os.Stdout, event, problem)
+	wl, err := startWebIfSet(sys, checker, os.Stdout, event, problem, webCertificateReports(sys, os.Stdout, log))
 	if err != nil {
 		return err
 	}

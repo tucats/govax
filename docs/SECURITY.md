@@ -575,7 +575,7 @@ umask 077
 if cmp -s "$FILE.new" "$FILE"; then
     rm "$FILE.new"; echo "unchanged"
 else
-    mv "$FILE.new" "$FILE"; echo "new certificate in $FILE: restart govax to use it"
+    mv "$FILE.new" "$FILE"; echo "new certificate in $FILE"
 fi
 ```
 
@@ -628,9 +628,11 @@ connects the devices directly when it can.
 
 **7. Renew it.** Let's Encrypt's certificates last 90 days or less,
 and `tailscale cert` gets a new one as the old one nears its end. Run
-the script every week or so, from cron or launchd. When it prints "new
-certificate", restart govax, which reads its certificate only when it
-starts.
+the script every week or so, from cron or launchd. The running server
+takes up a new certificate with no restart, as browsers connect a
+minute or two after it changes, and reports `%GOVAX-I-CERTRELOADED`
+(the user's guide's
+[The web server](USERS-GUIDE.md#the-web-server)).
 
 ---
 

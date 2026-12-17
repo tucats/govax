@@ -1851,6 +1851,31 @@ certificate again when it nears its end (it lasts 825 days) or when it
 doesn't name a host the server answers to: then the browser asks
 again.
 
+**A renewed certificate.** A certificate from an authority such as
+Let's Encrypt lasts 90 days or less, and its client renews it in its
+files every few weeks. The running server looks at the certificate's
+files at most once a minute, when a browser connects, and takes up a
+change once the files have stayed the same from one look to the next.
+Connections already open keep the certificate they began with. Each
+change is reported to the operator, whatever `--verbose` says, and a
+headless system logs it:
+
+```text
+%GOVAX-I-CERTRELOADED, web certificate reloaded from "/Users/smith/.govax/server_root/tailnet.pem"
+-GOVAX-I-CERTIFICATE, certificate SHA-256 fingerprint 3E:91:...:0C:7A
+```
+
+If the new files can't be used, the server goes on with the certificate
+it has, and says why. It tries again when the files change again:
+
+```text
+%GOVAX-W-CERTKEPT, web certificate "/Users/smith/.govax/server_root/tailnet.pem" not reloaded, old one kept
+-GOVAX-I-REASON, the files are not a certificate and its key in PEM
+```
+
+govax's own certificate is made again in the same way when it nears its
+end, reported with `%GOVAX-I-CERTMADE` as at the start.
+
 The certificate names, and the server answers to, IP addresses,
 `localhost`, this computer's name, and the host names in
 `vax.web.hosts`. A request that names any other host is refused, so

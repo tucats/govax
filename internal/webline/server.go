@@ -115,8 +115,21 @@ type Config struct {
 	Origins []string
 
 	// Certificate, if not nil, makes the server speak HTTPS
-	// (LoadCertificate); with none, plain HTTP.
+	// (LoadCertificate); with none, plain HTTP. A change in its files
+	// is taken up as the server runs (reload.go).
 	Certificate *Certificate
+
+	// CertificateInterval is how often, at most, the server looks at its
+	// certificate's files for a change (reload.go); 0 for
+	// DefaultCertificateInterval.
+	CertificateInterval time.Duration
+
+	// CertificateReloaded, if not nil, is told of each certificate the
+	// server takes up from its files once it is running (the certificate,
+	// nil), and of each change in them that it couldn't take up (nil,
+	// the error). It is called on a connection's goroutine, and must be
+	// safe for that.
+	CertificateReloaded func(c *Certificate, err error)
 
 	// Proxies are the addresses (and ranges) of the proxies in front of
 	// the server whose X-Forwarded-For and X-Forwarded-Proto headers are
@@ -139,6 +152,12 @@ type Server struct {
 	mu       sync.Mutex
 	listener net.Listener
 	closed   bool
+
+	// cert is the certificate the server presents, which a change in its
+	// files replaces; watch is the state of its looks at them
+	// (reload.go).
+	cert  atomic.Pointer[Certificate]
+	watch certificateWatch
 
 	// down is set by Close, for the lines (Line.shutdown): a session that
 	// ends after it ends with the system's shutdown.
@@ -169,6 +188,7 @@ func New(cfg Config) (*Server, error) {
 	cfg.LoginGrace = orDefault(cfg.LoginGrace, DefaultLoginGrace)
 	cfg.MaxPending = orDefault(cfg.MaxPending, DefaultMaxPending)
 	cfg.MaxPendingPerAddress = orDefault(cfg.MaxPendingPerAddress, DefaultMaxPendingPerAddress)
+	cfg.CertificateInterval = orDefault(cfg.CertificateInterval, DefaultCertificateInterval)
 
 	pages, err := fs.Sub(Files, "static")
 	if err != nil {
@@ -192,6 +212,11 @@ func New(cfg Config) (*Server, error) {
 		// (errorLog).
 	}
 	s.http.ErrorLog = log.New(&errorLog{s: s}, "", 0)
+
+	if cfg.Certificate != nil {
+		s.cert.Store(cfg.Certificate)
+		s.watch.seen = cfg.Certificate.stamp
+	}
 
 	return s, nil
 }
@@ -226,13 +251,16 @@ func (s *Server) Serve(l net.Listener) error {
 	var err error
 
 	if s.cfg.Certificate != nil {
+		// The certificate is presented through GetCertificate, which
+		// takes up a change in its files (reload.go).
+		//
 		// HTTP/1.1 only: a WebSocket's upgrade is HTTP/1.1's, and a
 		// browser that had agreed on HTTP/2 for the page would have to
 		// open another connection for it anyway.
 		s.http.TLSConfig = &tls.Config{
-			Certificates: []tls.Certificate{s.cfg.Certificate.cert},
-			MinVersion:   tls.VersionTLS12,
-			NextProtos:   []string{"http/1.1"},
+			GetCertificate: s.getCertificate,
+			MinVersion:     tls.VersionTLS12,
+			NextProtos:     []string{"http/1.1"},
 		}
 		s.http.TLSNextProto = map[string]func(*http.Server, *tls.Conn, http.Handler){}
 

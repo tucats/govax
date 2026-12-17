@@ -40,7 +40,9 @@ import (
 //
 // A certificate govax made is made again when it is near its end, or
 // when it doesn't name a host the server now answers to; one the
-// operator gave is used as it is.
+// operator gave is used as it is. A running server takes up a
+// certificate renewed in its files, and makes its own again as it nears
+// its end (reload.go).
 
 // Certificate is a loaded certificate and its key.
 type Certificate struct {
@@ -52,6 +54,15 @@ type Certificate struct {
 
 	// Made is whether LoadCertificate made the certificate.
 	Made bool
+
+	// What the certificate was loaded from, for a reload (reload.go):
+	// its files, the names it must cover, whether it is govax's own, and
+	// the files' stamp as they were read. certPath is "" for one not
+	// loaded from files.
+	certPath, keyPath string
+	names             []string
+	ours              bool
+	stamp             fileStamp
 
 	// NotAfter is when the certificate ends.
 	NotAfter time.Time
@@ -75,6 +86,10 @@ const (
 // ours, the files are the operator's and must exist. A key file that its
 // group or others may read or write is refused (on Unix).
 func LoadCertificate(certPath, keyPath string, names []string, ours bool) (*Certificate, error) {
+	// The stamp is taken before the files are read, so that a change
+	// while they are read is seen at the next look (reload.go).
+	stamp := stampOf(certPath, keyPath)
+
 	c, err := readCertificate(certPath, keyPath)
 
 	switch {
@@ -88,6 +103,8 @@ func LoadCertificate(certPath, keyPath string, names []string, ours bool) (*Cert
 		// govax's own, and near its end, naming too little, or spanning
 		// longer than Apple's systems accept: make it again.
 	default:
+		c.loadedFrom(certPath, keyPath, names, ours, stamp)
+
 		return c, nil
 	}
 
@@ -95,14 +112,22 @@ func LoadCertificate(certPath, keyPath string, names []string, ours bool) (*Cert
 		return nil, err
 	}
 
+	stamp = stampOf(certPath, keyPath)
+
 	c, err = readCertificate(certPath, keyPath)
 	if err != nil {
 		return nil, err
 	}
 
 	c.Made = true
+	c.loadedFrom(certPath, keyPath, names, ours, stamp)
 
 	return c, nil
+}
+
+// loadedFrom records what c was loaded from, for a reload.
+func (c *Certificate) loadedFrom(certPath, keyPath string, names []string, ours bool, stamp fileStamp) {
+	c.certPath, c.keyPath, c.names, c.ours, c.stamp = certPath, keyPath, slices.Clone(names), ours, stamp
 }
 
 // leaf is the certificate itself, parsed.
@@ -156,6 +181,18 @@ func covers(cert *x509.Certificate, names []string) bool {
 	return true
 }
 
+// ErrKeyExposed is the error, as errors.Is sees it, of a key file that
+// its group or others may read or write (checkKeyMode).
+var ErrKeyExposed = errors.New("the web server's key may be read or changed by others")
+
+// keyExposedError is checkKeyMode's error: its text names the file and
+// its mode, and errors.Is takes it for ErrKeyExposed.
+type keyExposedError string
+
+func (e keyExposedError) Error() string { return string(e) }
+
+func (e keyExposedError) Is(target error) bool { return target == ErrKeyExposed }
+
 // checkKeyMode refuses a key file that its group or others may read or
 // write. Windows' files have no such mode bits, and aren't checked.
 func checkKeyMode(path string) error {
@@ -169,8 +206,8 @@ func checkKeyMode(path string) error {
 	}
 
 	if info.Mode().Perm()&0o077 != 0 {
-		return fmt.Errorf("the web server's key %s may be read or changed by others (mode %04o): "+
-			"make it readable by its owner only, with chmod 600 %s", path, info.Mode().Perm(), path)
+		return keyExposedError(fmt.Sprintf("the web server's key %s may be read or changed by others (mode %04o): "+
+			"make it readable by its owner only, with chmod 600 %s", path, info.Mode().Perm(), path))
 	}
 
 	return nil

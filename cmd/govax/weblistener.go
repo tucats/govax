@@ -127,9 +127,13 @@ func loopback(host string) bool {
 // logins' tries checked by checker (newChecker), and the listening line
 // written to out, a URL the operator can open. event and problem, if not
 // nil, are told of the listener's events and of the requests it refuses
-// (webline.Config, webreport.go). It returns nil, and no error, when the
-// run has no web listener; a nil listener's close and wait do nothing.
-func startWebIfSet(sys *corevms.System, checker *breakin.Checker, out io.Writer, event func(string), problem func(webline.Problem)) (*listener, error) {
+// (webline.Config, webreport.go). certificate, if not nil, is given the
+// lines that tell of the certificate taken up again while the server
+// runs (webCertificateLines). It returns nil, and no error, when the run
+// has no web listener; a nil listener's close and wait do nothing.
+func startWebIfSet(sys *corevms.System, checker *breakin.Checker, out io.Writer, event func(string), problem func(webline.Problem),
+	certificate func(lines []string),
+) (*listener, error) {
 	if multiuser.webPort == 0 {
 		return nil, nil
 	}
@@ -154,6 +158,13 @@ func startWebIfSet(sys *corevms.System, checker *breakin.Checker, out io.Writer,
 	cfg.Login = func(l *webline.Line) error { return sys.PostLogin(l, l.Username()) }
 	cfg.Event = event
 	cfg.Problem = problem
+
+	if cfg.Certificate != nil && certificate != nil {
+		path := cfg.Certificate.CertificatePath()
+		cfg.CertificateReloaded = func(c *webline.Certificate, err error) {
+			certificate(webCertificateLines(c, path, err))
+		}
+	}
 
 	srv, err := webline.New(cfg)
 	if err != nil {

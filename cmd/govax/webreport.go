@@ -1,11 +1,14 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"strings"
 
 	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 	"github.com/tucats/govax/internal/webline"
 )
@@ -129,5 +132,68 @@ func headlessWebReports(log func(string), verbose bool) (event func(string), pro
 		for _, line := range webProblemLines(p) {
 			log(line)
 		}
+	}
+}
+
+// webCertificateLines are what the operator is told when the running web
+// server takes up its certificate's files again (webline's reload.go):
+// the certificate taken up, from path, or, with err, that a change in
+// them couldn't be, and why. govax's own certificate, made again as it
+// nears its end, is told as at the start.
+func webCertificateLines(c *webline.Certificate, path string, err error) []string {
+	if err != nil {
+		lines := []string{
+			fmt.Sprintf("%%GOVAX-W-CERTKEPT, web certificate %s not reloaded, old one kept", rms.QuoteHost(path)),
+			"-GOVAX-I-REASON, " + webCertificateReason(err),
+		}
+
+		if vmserrors.CauseShown() {
+			lines = append(lines, "-GOVAX-I-CAUSE, "+err.Error())
+		}
+
+		return lines
+	}
+
+	first := fmt.Sprintf("%%GOVAX-I-CERTRELOADED, web certificate reloaded from %s", rms.QuoteHost(path))
+	if c.Made {
+		first = fmt.Sprintf("%%GOVAX-I-CERTMADE, a new self-signed certificate for the web server was made in %s", path)
+	}
+
+	return []string{first, "-GOVAX-I-CERTIFICATE, certificate SHA-256 fingerprint " + c.Fingerprint}
+}
+
+// webCertificateReason is why a certificate's files couldn't be loaded,
+// in words.
+func webCertificateReason(err error) string {
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return "the certificate or its key is missing"
+	case errors.Is(err, fs.ErrPermission):
+		return "govax may not read the certificate or its key"
+	case errors.Is(err, webline.ErrKeyExposed):
+		return "the key file is open to others - chmod 600 it"
+	}
+
+	return "the files are not a certificate and its key in PEM"
+}
+
+// webCertificateReports is how the operator is told of a certificate
+// taken up while the web server runs, or of one that couldn't be, whatever
+// --verbose says: a change the operator made deserves an answer. With a
+// console, through sys, out the fallback; on a headless system, to its
+// log, a line each.
+func webCertificateReports(sys *corevms.System, out io.Writer, log func(string)) func(lines []string) {
+	if log != nil {
+		return func(lines []string) {
+			for _, line := range lines {
+				log(line)
+			}
+		}
+	}
+
+	return func(lines []string) {
+		sys.PostOperatorReport(lines, func(lines []string) {
+			_, _ = io.WriteString(out, strings.Join(lines, "\r\n")+"\r\n")
+		})
 	}
 }

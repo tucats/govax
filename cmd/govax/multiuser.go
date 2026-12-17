@@ -598,7 +598,7 @@ func runMultiuser(c *console.Console, plan consolePlan, systemHome string) error
 	// to the operator (webreport.go).
 	event, problem := webReports(sys, multiuser.verbose, os.Stdout)
 
-	wl, err := startWebIfSet(sys, checker, os.Stdout, event, problem)
+	wl, err := startWebIfSet(sys, checker, os.Stdout, event, problem, webCertificateReports(sys, os.Stdout, nil))
 	if err != nil {
 		return err
 	}
