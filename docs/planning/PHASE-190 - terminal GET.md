@@ -133,7 +133,7 @@ must come from real VMS's output (the clean-room rules).
    2026-12-17)
 9. A second probe round for subtasks 6 to 8, run on VMS 7.1; its
    answers folded in. (done 2026-12-17)
-10. The documents and the close-out.
+10. The documents and the close-out. (done 2026-12-17)
 
 ## Progress log
 
@@ -510,16 +510,46 @@ case (the capture's split of a line DCL ends while CLEAN waits), and
 E07's output from the probe's closing commands on; V43 is recovered at
 govax as at VMS. No case is pending. Subtask 9 is done.
 
+**2026-12-17 — subtask 10, the close-out.** VAX-VMS-INTERNALS.md's
+item-list paragraph has the probes' answers: TRM$_INIOFFSET counted from
+one, a starting text that fills the buffer, an own terminator set and
+Return as data, Right to the field's end, Tab and Return at an ANY
+position, a right-justified field's arrows and index, and the status
+byte's FIELD_FULL as AUTO_TAB's. MACRO32-MANUAL.md lists `$TRMDEF` among
+the definitions. PLAN.md has the phase's row and summary, CLAUDE.md its
+sentence and `ttline`'s read-verify fields. The user's manuals describe
+no terminal `$QIO` or RAB option this phase changed, and DEVIATIONS.md
+has no entry it resolves.
+
+The full suite found a regression of the third round's Ctrl/U rule:
+Up's recall, which redraws through the same routine, had written the
+prompt's carriage return too (cmd/govax's `TestScriptExamples`, the
+session example). VMS's tt143 record has both forms: Ctrl/U, Ctrl/X,
+and Ctrl/R wrote "\r\e[K\r\0$ ", Up "\r\e[K\0\0\0$ ". The redraw
+now takes the prompt's last row with its carriage return for Ctrl/U
+and Ctrl/R only (`redrawInPlace`).
+
+The G18+G19 race was looked for and not found. The bytes of the failure
+say the Return's echo was queued (the carriage return a finished line
+owes is set only when the cursor is at the margin after that echo) and
+then didn't reach the record; the drain writes the queue's chunks in
+order, Ctrl/O's discard keeps echoes, and the capture writer gives back
+every byte however a script event splits a line (a pending CR or a
+partial line is written out, `DecodeCapture` returns the same bytes).
+Three runs of `TestGet190Oracle` beside the console suite, and two
+alone, passed.
+
 ## Where things stand
 
-Subtask 10, the documents and the close-out: PLAN.md's row and summary,
-CLAUDE.md's sentence, VAX-VMS-INTERNALS.md's item-list and read-verify
-paragraphs brought to the probes' answers, and USERS-GUIDE.md or
-MACRO32-MANUAL.md where a program's view of $QIO or RMS changed. And a
-race: twice under the full suite's load (once in subtask 9's first
-round, once after its fourth), `TestGet190Oracle`'s G18+G19 lost the
-echo of the Return typed ahead to DCL ("D\r%DCL-W-ABVERB" where VMS has
-"D\r\n\r%DCL"), though the carriage return its finish owes was
-written; it passes alone. The echo is queued before the read finishes
-and Ctrl/O's discard keeps echoes, so the loss is elsewhere: to find
-under load.
+The phase is done. Follow-ups:
+
+- **The G18+G19 race** (above): seen twice under the full suite's load,
+  never alone or beside the console suite. A next look would log the
+  driven line's writes and the capture's events with times, in the
+  oracle's run, until it fails.
+- **Unconfirmed rules** this phase decided, each logged where it was
+  made: a read-verify INIOFFSET past the field; whether Return at an
+  ANY position keeps or clears the characters before it, and its rule
+  in a right-justified field; RMS's own buffer's size; Ctrl/R and DELETE under RAB$V_RNF;
+  a bad escape sequence's RMS$_RER; Return as data's owed carriage
+  return.

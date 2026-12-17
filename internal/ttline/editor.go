@@ -874,10 +874,10 @@ func (e *Editor) promptTail() []byte {
 	return p
 }
 
-// promptRowText is the prompt's last row as a redraw writes it: what
-// follows its last line feed, a carriage return after it included. VMS
-// 7.1's Ctrl/U wrote DCL's "\r\0$ " again after erasing a line typed
-// ahead (testdata/get190b's Q05, V07 to V09).
+// promptRowText is the prompt's last row as Ctrl/U's and Ctrl/R's redraw
+// writes it: what follows its last line feed, a carriage return after it
+// included. VMS 7.1's Ctrl/U wrote DCL's "\r\0$ " again after erasing a
+// line typed ahead (testdata/get190b's Q05, V07 to V09).
 func (e *Editor) promptRowText() []byte {
 	p := e.p.Prompt
 	if i := bytes.LastIndexByte(p, '\n'); i >= 0 {
@@ -1154,8 +1154,15 @@ func (e *Editor) setLine(text []byte) {
 // row is erased again after the prompt; with afterLine, after the line.
 // VMS redraws so for Ctrl/R and Ctrl/U with line editing on, and for
 // recall (the probe); the rows a wrapped line left stay as they were.
+// Ctrl/R and Ctrl/U (afterLine) write the prompt's last row with the
+// carriage return that starts it, recall without: VMS 7.1 wrote
+// "\r\e[K\r\0$ " for Ctrl/U and "\r\e[K\0\0\0$ " for Up
+// (testdata/tt143's record; get190b's Q05).
 func (e *Editor) redrawInPlace(afterPrompt, afterLine bool) {
-	tail := e.promptRowText()
+	tail := e.promptTail()
+	if afterLine {
+		tail = e.promptRowText()
+	}
 
 	e.write("\r" + echoes.eraseToEnd + string(tail))
 	e.startCol = e.columnAfter(0, tail)

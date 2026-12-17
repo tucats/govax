@@ -239,7 +239,7 @@ questions, and a progress log extended as that phase is worked.
 | 187 | [PHASE-187 - starting a multiuser system](PHASE-187%20-%20starting%20a%20multiuser%20system.md) | Starting a multiuser system: `--multiuser` a switch, `--ssh` and `--web [address:]port` its listeners (0 for none, over a key), `vax.multiuser.default`, `vax.multiuser.ssh`, and `vax.multiuser.web` a profile's, so a profile alone runs a headless server; `vax.multiuser.port`, `vax.multiuser.address`, `vax.web.port`, `vax.web.address`, and `--webserver` retired, each told with what replaced it — planned and done 2026-12-16, with the author's hands-on check |
 | 188 | [PHASE-188 - node name](PHASE-188%20-%20node%20name.md) | The node name: `vax.node.name` (1 to 15 letters, digits, and underscores), else the host's short name, in upper case, for $GETSYI, LIB$GET_HOSTNAME, SHOW SYSTEM and SHOW PROCESS, and every full device name and message that names the node — planned and done 2026-12-16 |
 | 189 | [PHASE-189 - READ time out](PHASE-189%20-%20READ%20time%20out.md) | READ/TIME_OUT: a read of the terminal limited to n seconds (0 to 255) from the prompt and between keys, as IO$M_TIMED limits a `$QIO` read, RMS$_TMO when the time runs out; READ's prompt written as VMS writes it; held to a probe of VMS 7.1 (`testdata/read189`, `TestRead189Oracle`); the web terminal's answerback taking control characters (`<CR>`) — planned and done 2026-12-16 |
-| 190 | [PHASE-190 - terminal GET](PHASE-190%20-%20terminal%20GET.md) | RMS's `$GET` of a terminal, every option: RAB$V_TMO and RAB$B_TMO, RAB$L_STV and the terminator, escape sequences in the record buffer, Ctrl/Z, CVT, RNE, RNF, PTA, CCO; `$TRMDEF` from VMS's values and item-list reads (`IO$M_EXTEND`, RAB$V_ETO with a XABTRM); held to probes of VMS 7.1 (`testdata/get190`) — planned 2026-12-17; subtasks 1 and 2 done 2026-12-17 |
+| 190 | [PHASE-190 - terminal GET](PHASE-190%20-%20terminal%20GET.md) | RMS's `$GET` of a terminal, every option: RAB$V_TMO and RAB$B_TMO, RAB$L_STV and the terminator, escape sequences in the record buffer, Ctrl/Z, CVT, RNE, RNF, PTA, CCO; `$TRMDEF` from VMS's values and item-list reads (`IO$M_EXTEND`, RAB$V_ETO with a XABTRM) and read-verify fields (TRM$K_EM_RDVERIFY); held to probes of VMS 7.1 (`testdata/get190`, `TestGet190Oracle`; `testdata/get190b`, four runs, `TestGet190bOracle`) — planned and done 2026-12-17 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3165,6 +3165,30 @@ run on VMS 7.1 on the author's simh VAX, settled each rule, and
 multitest's `TestRead189Oracle` holds govax to it. Alongside, the web
 terminal's answerback takes control characters, written `<CR>`, so an
 answerback can end a READ.
+
+## RMS's $GET of a terminal (Phase 190, done 2026-12-17)
+
+At the author's request, RAB$V_TMO limits a terminal `$GET` as Phase
+189's /TIME_OUT limits READ, and, at their word that gaps found are the
+phase's to finish, the rest of the terminal `$GET` came with it. A
+driven terminal's `$GET` is one terminal read with the RAB's options as
+its modifiers (CVT, RNE, RNF, PTA, CCO, TMO): RAB$L_STV is the read's
+IOSB's second longword, a single-character terminator isn't stored, an
+escape sequence is, after the data, and Ctrl/Z, RMS$_RTB, and RMS$_TNS
+follow VMS's answers. `$TRMDEF` came from VMS 7.1's own values (the probe
+printed them), in govax's macro library and for FORTRAN, PL/I, and
+LINK. `$QIO`'s item-list reads (`IO$_READVBLK!IO$M_EXTEND`: the prompt,
+terminators, time limit, initial string and offset, ESCTRMOVR, NOEDIT,
+NORECALL) and RMS's RAB$V_ETO with a XABTRM read through the same
+driver, and so do read-verify fields: a picture of character classes,
+fill and clear characters, left or right justification, AUTO_TAB, the
+arrows, and insert mode. The probe `testdata/get190` settled the record
+read, and `testdata/get190b`, run four times on VMS 7.1 on the author's
+simh VAX, the item lists and fields: their refusals, the IOSB's status
+and cursor bytes, the one-based INIOFFSET, Return at an ANY position,
+and the driver's carriage returns and line feeds around them. multitest's
+`TestGet190Oracle` and `TestGet190bOracle` run both probes at govax and
+hold every case to VMS's captures.
 
 ## Candidate phases
 

@@ -278,8 +278,8 @@ func (e *Editor) leftKey(b, c byte) {
 	if s.insert {
 		// The rest of the field shifts right, and the cursor stays on the
 		// character inserted: VMS 7.1 wrote "Xb." and three backspaces for
-		// X inserted before b, its IOSB's index 1 (testdata/get190b's V28).
-		// Decided here, unconfirmed: the next character goes in before it.
+		// X inserted before b, its IOSB's index 1 (testdata/get190b's V28),
+		// so the next character goes in before it (V44: "aYXb").
 		for i := len(s.data) - 1; i > s.k; i-- {
 			s.field[s.data[i]] = s.field[s.data[i-1]]
 		}

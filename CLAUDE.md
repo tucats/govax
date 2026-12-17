@@ -145,9 +145,15 @@ read of the terminal limited from the prompt and between keys, as
 IO$M_TIMED limits a `$QIO` read; held to `testdata/read189` by
 multitest's `TestRead189Oracle`; the web terminal's answerback taking
 control characters, written `<CR>`) was planned and done 2026-12-16;
-its doc is `docs/planning/PHASE-189 - READ time out.md`. PLAN.md's
-candidate phases (VMS's virtual terminals, SHUTDOWN.COM by hand) are
-the next ideas.
+its doc is `docs/planning/PHASE-189 - READ time out.md`. Phase 190
+(RMS's `$GET` of a terminal, every option: RAB$V_TMO, RAB$L_STV and
+the terminator, escape sequences, Ctrl/Z, CVT, RNE, RNF, PTA, CCO;
+`$TRMDEF` from VMS's values; item-list reads, RAB$V_ETO, and read-verify
+fields; held to `testdata/get190` and `get190b` by multitest's
+`TestGet190Oracle` and `TestGet190bOracle`) was planned and done
+2026-12-17; its doc is `docs/planning/PHASE-190 - terminal GET.md`.
+PLAN.md's candidate phases (VMS's virtual terminals, SHUTDOWN.COM by
+hand) are the next ideas.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
@@ -507,7 +513,10 @@ this is the map.
 - `internal/hostpty` — a host program on a host pseudo-terminal (macOS, Linux; Phase
   147): EDIT's editor for an SSH session, which sshline's line relays. A leaf.
 - `internal/ttline` — the terminal driver's line editing, a leaf: keys in, the edited
-  line and its echo out (insert and overstrike, recall, escape sequences, wrap).
+  line and its echo out (insert and overstrike, recall, escape sequences, wrap), and
+  read-verify fields (`verify.go`, TRM$K_EM_RDVERIFY). The driver's item-list reads
+  (`IO$M_EXTEND`) are corevms's `ttitemlist.go`; RMS's terminal `$GET` reads
+  through `corevms.ReadTerminalRecord` (`rms/terminal.go`, RAB$V_ETO `rms/eto.go`).
 - `internal/dcl` — the grammar engine over `console.dcl` and `debug.dcl`
   (`internal/bootdata/files`). `internal/help` — HELP's libraries and sessions.
 - `internal/debugger` — the VMS-style debugger (`debug.dcl`), reaching the machine

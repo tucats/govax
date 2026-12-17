@@ -1162,7 +1162,9 @@ code that the VAX MACRO versions generate. It contains the following:
   `$IODEF`, `$JPIDEF`, `$LCKDEF`, `$LIBDEF`, `$LKIDEF`, `$LNMDEF`,
   `$MSGDEF`, `$NAMDEF`, `$PQLDEF`, `$PRCDEF`, `$PRTDEF`, `$PRVDEF`,
   `$PSLDEF`, `$RABDEF`, `$RMSDEF`, `$SECDEF`, `$SSDEF`, `$SYIDEF`,
-  `$TTDEF`, `$QUIDEF`, `$SJCDEF`, `$JBCMSGDEF`, and the XAB definitions.
+  `$TRMDEF` (an item-list terminal read's items, modifiers, and
+  character classes), `$TTDEF`, `$QUIDEF`, `$SJCDEF`, `$JBCMSGDEF`, and
+  the XAB definitions.
 
 A system service macro's three forms differ in how they pass the
 arguments:

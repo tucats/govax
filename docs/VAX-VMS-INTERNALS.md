@@ -4962,27 +4962,39 @@ An *item-list read*, `IO$_READVBLK!IO$M_EXTEND` (`corevms/ttitemlist.go`),
 says the same things through a list of `$TRMDEF` items instead of
 modifiers and arguments: TRM$_MODIFIERS's bits, TRM$_PROMPT,
 TRM$_TERM, TRM$_TIMEOUT, and three of its own, TRM$_INISTRNG (the line's
-starting text, echoed from TRM$_INIOFFSET), TRM$_ESCTRMOVR (room in the
-buffer kept for an escape sequence that ends the read), and the
-modifiers NOEDIT and NORECALL. Both reads become one description
-(`qioRead`), carried out alike; an item-list read's IOSB adds a
-status byte (all ones but where it has something to say) and, in its
-last byte, how far the cursor was from the line's end (`extendedBytes`).
-With TRM$_EDITMODE TRM$K_EM_RDVERIFY the read is a form's field instead
-(`ttline/verify.go`): TRM$_INISTRNG is the field, TRM$_PICSTRNG a mask
-of character classes for each position (0 for a marker the user can't
-type in), and TRM$_INIOFFSET where typing starts (the field's end when
-the list doesn't say), the field up to there shown. Each key is checked
-as it is typed: one that passes is stored and echoed, the cursor going
-on over markers; one that fails, or any key once the field is full,
-ends the read, unechoed, as its terminator, the IOSB's last byte its
-index in the field. ESC is such a key unless the read takes escape
-sequences, and then the arrows can move. Fields are left- or
-right-justified, may end as they fill (AUTO_TAB), and take DELETE, the
-arrows, and Ctrl/A's insert mode as their modifiers allow; the status
-byte says whether the field was full and which mode it ended in when
-the arrows or Ctrl/A were allowed. A write that breaks through ends such
-a read with SS$_OPINCOMPL. A
+starting text), TRM$_ESCTRMOVR (room in the buffer kept for an escape
+sequence that ends the read), and the modifiers NOEDIT and NORECALL.
+TRM$_INIOFFSET counts from one: 0 echoes the prompt and the whole
+starting text, n echoes the text from its nth character and no prompt,
+the program having put the rest on the screen itself; a starting text
+that fills the buffer ends the read at once. A read's own terminator
+set (TRM$_TERM) is the whole set: with line editing on, a Return
+outside it is data, echoed as a new line. Both reads become one
+description (`qioRead`), carried out alike; an item-list read's IOSB
+adds a status byte (all ones but where it has something to say) and, in
+its last byte, how far the cursor was from the line's end
+(`extendedBytes`). With TRM$_EDITMODE TRM$K_EM_RDVERIFY the read is a
+form's field instead (`ttline/verify.go`): TRM$_INISTRNG is the field,
+TRM$_PICSTRNG a mask of character classes for each position (0 for a
+marker the user can't type in), and TRM$_INIOFFSET where typing starts
+(the field's end when the list doesn't say), the field up to there
+shown. Each key is checked as it is typed: one that passes is stored
+and echoed, the cursor going on over markers; one that fails, or any
+key once the field is full, ends the read, unechoed, as its terminator,
+the IOSB's last byte its index in the field. ESC is such a key unless
+the read takes escape sequences, and then the arrows can move: Right
+goes past the last position to the field's end before it can end the
+read. A position of class ANY takes Tab as data, and a Return typed
+there neither ends the read nor is stored: it is echoed as a new line
+and sends the cursor back to the field's first position. Fields are
+left- or right-justified, may end as they fill (AUTO_TAB), and take
+DELETE, the arrows, and Ctrl/A's insert mode as their modifiers allow;
+a right-justified field takes neither the arrows nor Ctrl/A, and its
+index is its last position's unless a character typed into the full
+field ended the read. The status byte says whether AUTO_TAB filled the
+field and which mode it ended in when the arrows or Ctrl/A were
+allowed. A write that breaks through ends such a read with
+SS$_OPINCOMPL. A
 process's own line read can carry the same limit (DCL's
 READ/TIME_OUT): when it runs out, the reader ends the edit, takes the
 line as far as it was typed, and ends the row with CR LF. A
