@@ -750,7 +750,8 @@ func bellRung(t *testing.T, b browsertest.Browser) int {
 // size, and the LEDs DECLL lights; the bell flashes, rings once for a
 // burst, and not at all when the settings say so; the settings panel
 // changes the font's size (and so the screen's), the bell, and the
-// answerback, keeps the keys typed in it from the host, and its choices
+// answerback (a control character in it written by name), keeps the keys
+// typed in it from the host, and its choices
 // are there when the page is loaded again.
 func TestBrowserFrame(t *testing.T) {
 	t.Parallel()
@@ -819,12 +820,12 @@ func TestBrowserFrame(t *testing.T) {
 
 	before := s.received()
 
-	if err := b.Type("ANS 1"); err != nil {
+	if err := b.Type("ANS 1<CR>"); err != nil {
 		t.Fatal(err)
 	}
 
 	eventually(t, func() string { return fmt.Sprintf("%+v", settingsOf(t, b)) },
-		func() bool { return settingsOf(t, b) == pageSettings{FontSize: 17, Bell: "none", Answerback: "ANS 1"} })
+		func() bool { return settingsOf(t, b) == pageSettings{FontSize: 17, Bell: "none", Answerback: "ANS 1<CR>"} })
 
 	// A larger font is a smaller screen, and the line hears of it.
 	eventually(t, func() string { return fmt.Sprintf("the screen at 17 pixels: %v", pageSize(t, b)) },
@@ -853,9 +854,10 @@ func TestBrowserFrame(t *testing.T) {
 
 	eventually(t, s.received, func() bool { return s.received() == before+"x" })
 
-	// ENQ is answered with the answerback; BEL rings nothing.
+	// ENQ is answered with the answerback, its <CR> a carriage return;
+	// BEL rings nothing.
 	_, _ = s.line.Write([]byte("\x05\x07"))
-	eventually(t, s.received, func() bool { return s.received() == before+"xANS 1" })
+	eventually(t, s.received, func() bool { return s.received() == before+"xANS 1\r" })
 
 	time.Sleep(150 * time.Millisecond)
 
@@ -870,7 +872,7 @@ func TestBrowserFrame(t *testing.T) {
 
 	h.session(t)
 
-	if got := settingsOf(t, b); got != (pageSettings{FontSize: 17, Bell: "none", Answerback: "ANS 1"}) {
+	if got := settingsOf(t, b); got != (pageSettings{FontSize: 17, Bell: "none", Answerback: "ANS 1<CR>"}) {
 		t.Errorf("the settings after a reload: %+v", got)
 	}
 

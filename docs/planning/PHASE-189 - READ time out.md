@@ -108,6 +108,22 @@ the prompt's row, after what was typed), and what /ERROR's label does
 at DCL's prompt (T16: govax leaves CLI$_USGOTO, %X10038148, with no
 message, as for any branch at the terminal).
 
+**2026-12-16 — the web terminal's answerback.** At the author's
+request, while the probe ran: a READ/TIME_OUT after ENQ can read a
+terminal's answerback, but the web terminal's answerback was printable
+ASCII only, so it couldn't end the READ with a Return. The VT100 User
+Guide's "Setting the Answerback Message" allows "up to 20 characters,
+including space and control characters". The settings now keep the
+answerback in terminal scripts' notation (`GOVAX<CR>`), and
+`answerbackBytes` (static/settings.js) sends its bytes: a control
+character's ASCII name, SP, LT, DEL, `<^X>`, or `<xHH>` below 80, in
+either case, one byte each; any other `<` is itself, so the field never
+refuses what is typed; at most 20 bytes are sent. The field takes up to
+100 characters, with a placeholder and a title saying how. Tests:
+jstest/settings.test.js, and TestBrowserFrame's answerback `ANS 1<CR>`
+answering ENQ with a carriage return. USERS-GUIDE.md's settings, and
+DEVIATIONS.md's web terminal entry marked resolved.
+
 ## Where things stand
 
 Waiting for the probe's run on VMS (subtask 3). Follow-ups: RMS's

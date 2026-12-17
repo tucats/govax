@@ -59,7 +59,9 @@
   </div>
   <div class="setting">
     <label class="name" for="answerback">Answerback</label>
-    <input id="answerback" type="text" autocomplete="off" spellcheck="false">
+    <input id="answerback" type="text" autocomplete="off" spellcheck="false"
+           placeholder="text, &lt;CR&gt;, &lt;^X&gt;"
+           title="What the terminal sends for ENQ, at most 20 characters. Write a control character by its name in angle brackets: &lt;CR&gt;, &lt;LF&gt;, &lt;ESC&gt;, &lt;^X&gt; for Ctrl/X, &lt;LT&gt; for &lt;.">
   </div>
   <div class="setting buttons">
     <button id="settings-close" type="button">Close</button>

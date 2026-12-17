@@ -25,10 +25,17 @@ export const MIN_FONT_SIZE = 8;
 export const MAX_FONT_SIZE = 36;
 
 /**
- * A VT100's answerback message is at most 20 characters, typed in
- * SET-UP (the guide's "Answerback Message").
+ * A VT100's answerback message is at most 20 characters, control
+ * characters among them, typed in SET-UP (the guide's "Setting the
+ * Answerback Message"). It is the bytes sent that are counted.
  */
 export const MAX_ANSWERBACK = 20;
+
+/**
+ * The longest answerback the settings keep as written: 20 bytes, each
+ * written with a name of up to five characters ("<ESC>").
+ */
+export const MAX_ANSWERBACK_TEXT = 5 * MAX_ANSWERBACK;
 
 /**
  * How the bell (BEL, Ctrl/G) rings: the screen flashes, the speaker
@@ -46,7 +53,8 @@ export const BELL_KINDS = ["flash", "sound", "none"];
  * @typedef {object} Settings
  * @property {number} fontSize the terminal font's size, in CSS pixels
  * @property {BellKind} bell how the bell rings
- * @property {string} answerback what ENQ is answered with
+ * @property {string} answerback what ENQ is answered with, as written
+ *   (answerbackBytes gives the bytes)
  * @property {boolean} keypad whether the on-screen keypad shows
  */
 
@@ -56,14 +64,91 @@ export function defaultSettings() {
 }
 
 /**
- * A text kept as an answerback: printable ASCII only (a VT100's SET-UP
- * takes nothing else), at most MAX_ANSWERBACK characters.
+ * A text kept as an answerback: the notation answerbackBytes reads, so
+ * printable ASCII only, at most MAX_ANSWERBACK_TEXT characters. A control
+ * character is written by its name, as terminal scripts write one.
  *
  * @param {string} text
  * @returns {string}
  */
 export function cleanAnswerback(text) {
-  return text.replace(/[^\x20-\x7e]/g, "").slice(0, MAX_ANSWERBACK);
+  return text.replace(/[^\x20-\x7e]/g, "").slice(0, MAX_ANSWERBACK_TEXT);
+}
+
+/**
+ * The ASCII names of the control characters 0x00 to 0x1F, in order: the
+ * names terminal scripts write them by (docs/SCRIPTING.md, section 9).
+ */
+const CONTROL_NAMES = [
+  "NUL", "SOH", "STX", "ETX", "EOT", "ENQ", "ACK", "BEL",
+  "BS", "HT", "LF", "VT", "FF", "CR", "SO", "SI",
+  "DLE", "DC1", "DC2", "DC3", "DC4", "NAK", "SYN", "ETB",
+  "CAN", "EM", "SUB", "ESC", "FS", "GS", "RS", "US",
+];
+
+/**
+ * The byte a name in angle brackets stands for, as terminal scripts read
+ * one: a control character's ASCII name (CR, ESC), SP, LT (the "<"
+ * itself), DEL; ^ and a key (^M, ^[, ^? for DEL); or x and two
+ * hexadecimal digits. Names are in either case. -1 for a name that
+ * isn't one, or a byte from 80 (hexadecimal) up, which a VT100's
+ * answerback can't hold.
+ *
+ * @param {string} name what is between the brackets
+ * @returns {number}
+ */
+function nameByte(name) {
+  const upper = name.toUpperCase();
+  const control = CONTROL_NAMES.indexOf(upper);
+  if (control >= 0) {
+    return control;
+  }
+  switch (upper) {
+    case "SP":
+      return 0x20;
+    case "LT":
+      return 0x3c;
+    case "DEL":
+      return 0x7f;
+  }
+  if (upper.length === 2 && upper[0] === "^") {
+    if (upper[1] === "?") {
+      return 0x7f;
+    }
+    const c = upper.charCodeAt(1);
+    return c >= 0x40 && c <= 0x5f ? c - 0x40 : -1;
+  }
+  if (/^X[0-7][0-9A-F]$/.test(upper)) {
+    return parseInt(upper.slice(1), 16);
+  }
+  return -1;
+}
+
+/**
+ * The answerback's bytes, one character each, from the text the settings
+ * keep: a name in angle brackets the notation knows is its byte (GOVAX<CR>
+ * ends with a carriage return), and every other character is itself, a
+ * "<" that starts no such name too, so that nothing typed is refused. At
+ * most MAX_ANSWERBACK bytes; the rest isn't sent.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+export function answerbackBytes(text) {
+  let out = "";
+  for (let i = 0; i < text.length && out.length < MAX_ANSWERBACK; i++) {
+    if (text[i] === "<") {
+      const end = text.indexOf(">", i + 1);
+      const b = end < 0 ? -1 : nameByte(text.slice(i + 1, end));
+      if (b >= 0) {
+        out += String.fromCharCode(b);
+        i = end;
+        continue;
+      }
+    }
+    out += text[i];
+  }
+  return out;
 }
 
 /**

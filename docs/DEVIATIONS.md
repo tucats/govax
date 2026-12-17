@@ -4361,6 +4361,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     is reset; while DECKPAM is set the keys show EDT's functions and GOLD functions.
   - **BREAK** is never sent: govax's terminal lines have no break condition.
   - The answerback is empty until set in the settings, printable ASCII up to 20 characters.
+    *(Resolved in Phase 189: control characters too, as a VT100's SET-UP takes them, each
+    written by its name in angle brackets, `<CR>`, as terminal scripts write one.)*
 - **Status**: open.
 
 

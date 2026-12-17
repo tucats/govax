@@ -9,9 +9,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  MAX_ANSWERBACK,
+  MAX_ANSWERBACK_TEXT,
   MAX_FONT_SIZE,
   MIN_FONT_SIZE,
   STORAGE_KEY,
+  answerbackBytes,
   checkSettings,
   cleanAnswerback,
   defaultSettings,
@@ -95,10 +98,40 @@ test("a storage that refuses is no storage", () => {
   assert.doesNotThrow(() => saveSettings(refusing, defaultSettings()));
 });
 
-test("the answerback: printable ASCII, at most 20 characters", () => {
+test("the answerback kept: printable ASCII, the notation's length", () => {
   assert.equal(cleanAnswerback("abc\r\x1b[2Jdef"), "abc[2Jdef");
   assert.equal(cleanAnswerback("caf\u00e9"), "caf");
-  assert.equal(cleanAnswerback("x".repeat(30)), "x".repeat(20));
+  assert.equal(cleanAnswerback("<CR>".repeat(30)), "<CR>".repeat(25));
+  assert.equal(MAX_ANSWERBACK_TEXT, 100);
+});
+
+test("the answerback's bytes: control characters by name, as scripts write them", () => {
+  assert.equal(answerbackBytes(""), "");
+  assert.equal(answerbackBytes("VT100 #7"), "VT100 #7");
+  assert.equal(answerbackBytes("GOVAX<CR>"), "GOVAX\r");
+  assert.equal(answerbackBytes("<cr><Lf><ESC>[c"), "\r\n\x1b[c");
+  assert.equal(answerbackBytes("<NUL><US><SP><DEL>"), "\x00\x1f \x7f");
+  assert.equal(answerbackBytes("<^M><^j><^[><^?><^@>"), "\r\n\x1b\x7f\x00");
+  assert.equal(answerbackBytes("<x0D><x7e>"), "\r~");
+  assert.equal(answerbackBytes("a<LT>b"), "a<b");
+});
+
+test("the answerback's bytes: a < that starts no name is itself", () => {
+  assert.equal(answerbackBytes("a<b"), "a<b");
+  assert.equal(answerbackBytes("<CR"), "<CR");
+  assert.equal(answerbackBytes("<CRLF>"), "<CRLF>");
+  assert.equal(answerbackBytes("<><CR>"), "<>\r");
+  assert.equal(answerbackBytes("<^1>"), "<^1>");
+  // A VT100's answerback is 7-bit: no CSI, no byte from 80 up.
+  assert.equal(answerbackBytes("<CSI><x9B>"), "<CSI><x9B>");
+  assert.equal(answerbackBytes("<<CR>"), "<\r");
+});
+
+test("the answerback's bytes: at most 20, the rest not sent", () => {
+  assert.equal(answerbackBytes("x".repeat(30)), "x".repeat(MAX_ANSWERBACK));
+  assert.equal(answerbackBytes("<CR>".repeat(25)), "\r".repeat(20));
+  assert.equal(answerbackBytes("x".repeat(19) + "<CR>"), "x".repeat(19) + "\r");
+  assert.equal(answerbackBytes("x".repeat(20) + "<CR>"), "x".repeat(20));
 });
 
 test("a line's height is the font's and a fifth, in whole pixels", () => {

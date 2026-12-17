@@ -10,12 +10,14 @@
 // show the on-screen keypad and take the page to full screen.
 //
 // The settings panel changes the font's size, how the bell rings, and
-// the answerback message; each change takes effect at once and is kept
+// the answerback message (control characters written by name: <CR>);
+// each change takes effect at once and is kept
 // (settings.js). Keys typed in the panel are the panel's: main.js sends
 // none of them to the host.
 
 import {
   BELL_KINDS,
+  MAX_ANSWERBACK_TEXT,
   MAX_FONT_SIZE,
   MIN_FONT_SIZE,
   cleanAnswerback,
@@ -161,7 +163,7 @@ export class SettingsPanel {
       });
     }
 
-    this.answerback.maxLength = 20;
+    this.answerback.maxLength = MAX_ANSWERBACK_TEXT;
     this.answerback.addEventListener("input", () => {
       const clean = cleanAnswerback(this.answerback.value);
       if (clean !== this.answerback.value) {

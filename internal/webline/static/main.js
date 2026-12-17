@@ -29,7 +29,7 @@ import { Renderer } from "./render.js";
 import { decodeKey, isMac, keyDescription, textBytes } from "./keyboard.js";
 import { Connection } from "./connection.js";
 import { STATE_HINTS, SettingsPanel, StatusBar } from "./status.js";
-import { lineHeightFor, loadSettings, saveSettings } from "./settings.js";
+import { answerbackBytes, lineHeightFor, loadSettings, saveSettings } from "./settings.js";
 import { Bell } from "./bell.js";
 import { Keypad } from "./keypad.js";
 import { Paster, copyText } from "./paste.js";
@@ -128,7 +128,7 @@ function fit() {
 
 let [columns, rows] = fit();
 const terminal = new Terminal(columns, rows);
-terminal.answerback = settings.answerback;
+terminal.answerback = answerbackBytes(settings.answerback);
 
 const renderer = new Renderer(screenElement, terminal);
 const status = new StatusBar();
@@ -355,7 +355,7 @@ const panel = new SettingsPanel(
     // The panel's own settings; the keypad's is the keypad button's.
     settings = { ...settings, fontSize: changed.fontSize, bell: changed.bell, answerback: changed.answerback };
     saveSettings(storage(), settings);
-    terminal.answerback = settings.answerback;
+    terminal.answerback = answerbackBytes(settings.answerback);
     bell.kind = settings.bell;
     bell.unlock(); // a click in the panel is a person's: the sound may start
     if (fontChanged) {

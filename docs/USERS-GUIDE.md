@@ -1987,7 +1987,12 @@ the browser's zoom does the same), the bell, and the answerback. The
 bell flashes the screen unless you choose a sound or nothing. The
 answerback is the text, at most 20 characters, that the terminal sends
 when a program asks for it (ENQ, Ctrl/E), as a VT100's answerback
-message set up at its keyboard; it is empty unless you set it. The
+message set up at its keyboard; it is empty unless you set it. As on a
+VT100, it can hold control characters: write one by its name in angle
+brackets, as terminal scripts do (`docs/SCRIPTING.md`, section 9):
+`<CR>` for a carriage return, `<LF>`, `<ESC>`, `<^X>` for Ctrl/X, and
+`<LT>` for `<` itself. `GOVAX<CR>` sends GOVAX and a Return, which ends
+a READ of the terminal. Each name counts as one of the 20 characters. The
 settings are kept by the browser, for this server's address.
 
 **Logging out, and in again.** After LOGOUT, the screen stays as it
