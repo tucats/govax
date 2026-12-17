@@ -205,13 +205,13 @@ func TestParse_restOfLine(t *testing.T) {
 }
 
 // TestParse_mount regresses Phase 22's MOUNT grammar addition: a bare
-// MOUNT with DEVICE and FILE parameters and no /WRITE parses cleanly, with
+// MOUNT with DEVICE and LABEL parameters and no /WRITE parses cleanly, with
 // WRITE reported absent (not negated -- an unspecified switch qualifier is
 // neither present nor negated, distinct from an explicit /NOWRITE).
 func TestParse_mount(t *testing.T) {
 	g := loadEvaxGrammar(t)
 
-	r, err := g.Parse("MOUNT DUA0 disk1.dsk")
+	r, err := g.Parse("MOUNT DUA0 disk1 work")
 	if err != nil {
 		t.Fatalf("Parse: %v", err)
 	}
@@ -225,9 +225,13 @@ func TestParse_mount(t *testing.T) {
 	}
 
 	// The line gets upcased outside quotes (matching every other DCL
-	// command), so an unquoted file name comes back upcased too.
-	if got := r.String("FILE"); got != "DISK1.DSK" {
-		t.Errorf("FILE=%q, want DISK1.DSK", got)
+	// command), so an unquoted label comes back upcased too.
+	if got := r.String("LABEL"); got != "DISK1" {
+		t.Errorf("LABEL=%q, want DISK1", got)
+	}
+
+	if got := r.String("LOGICAL_NAME"); got != "WORK" {
+		t.Errorf("LOGICAL_NAME=%q, want WORK", got)
 	}
 
 	if r.Present("WRITE") {

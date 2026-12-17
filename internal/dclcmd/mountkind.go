@@ -3,6 +3,7 @@ package dclcmd
 import (
 	"strings"
 
+	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -180,13 +181,13 @@ func (c *Context) settleAllocation(physical string, o rms.Ownership) {
 // A shared volume's DISK$label name goes in the job's table, as its
 // first MOUNT put it. A system or group volume's is in the system or
 // group table already, and a join defines none (unconfirmed).
-func (c *Context) joinShared(physical, file string, log bool) (bool, error) {
+func (c *Context) joinShared(physical, label, logical string, log bool) (bool, error) {
 	o, mounted := c.Mounts.Ownership(physical)
 	if !mounted || o.Kind == rms.MountPrivate || c.RTL == nil {
 		return false, nil
 	}
 
-	if file = strings.TrimSpace(file); file != "" && !c.namesVolume(physical, file) {
+	if label = strings.TrimSpace(label); label != "" && !c.namesVolume(physical, label) {
 		return true, mountFailure(vmserrors.MOUNT_DEVMOUNT)
 	}
 
@@ -198,6 +199,16 @@ func (c *Context) joinShared(physical, file string, log bool) (bool, error) {
 		c.defineVolumeName(physical)
 	}
 
+	// A logical name the join gives goes in the job's table, as a shared
+	// volume's DISK$label does (unconfirmed for a system or group
+	// volume's join).
+	if name := strings.ToUpper(strings.TrimSpace(logical)); name != "" && c.Logicals.JobTableName != "" {
+		eqv := []lnm.Equivalence{{Value: "_" + physical + ":", Attrs: lnm.AttrConcealed | lnm.AttrTerminal}}
+		if _, err := c.Logicals.Define(c.Logicals.JobTableName, name, lnm.Supervisor, 0, eqv); err == nil {
+			c.Mounts.SetMountName(physical, c.RTL.JobMaster(), name)
+		}
+	}
+
 	if log {
 		c.reportMounted(physical, false)
 	}
@@ -206,11 +217,12 @@ func (c *Context) joinShared(physical, file string, log bool) (bool, error) {
 }
 
 // namesVolume reports whether MOUNT's second parameter, file, names the
-// volume mounted on physical: its label, in any case, or its container
-// file.
+// volume mounted on physical: its label, exactly, as VMS compares one
+// (docs/planning/PHASE-191 - containers and devices.md, the probe's B03),
+// or, in the old form, its container file.
 func (c *Context) namesVolume(physical, file string) bool {
 	label, _ := c.Mounts.VolumeLabel(physical)
-	if strings.EqualFold(strings.TrimSpace(label), file) {
+	if strings.TrimRight(label, " ") == file {
 		return true
 	}
 

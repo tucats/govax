@@ -147,7 +147,9 @@ func TestLoadEvaxGrammar_verbCount(t *testing.T) {
 // grammar addition (internal/bootdata/files/evax.dcl only -- see
 // docs/planning/PHASE-22.md's "Grammar file" design decision): both verbs parse,
 // MOUNT takes a required DEVICE and FILE parameter plus an optional WRITE
-// switch, and DISMOUNT takes just a required DEVICE parameter.
+// switch, and DISMOUNT takes just a required DEVICE parameter. Since
+// Phase 191 MOUNT's parameters are VMS's: DEVICE, LABEL, and
+// LOGICAL_NAME.
 func TestLoadEvaxGrammar_mountDismount(t *testing.T) {
 	g := loadEvaxGrammar(t)
 
@@ -156,18 +158,20 @@ func TestLoadEvaxGrammar_mountDismount(t *testing.T) {
 		t.Fatal("missing verb MOUNT")
 	}
 
-	if len(mount.Parameters) != 2 {
-		t.Fatalf("MOUNT has %d parameters, want 2", len(mount.Parameters))
+	if len(mount.Parameters) != 3 {
+		t.Fatalf("MOUNT has %d parameters, want 3", len(mount.Parameters))
 	}
 
 	if mount.Parameters[0].Name != "DEVICE" || !mount.Parameters[0].required() {
 		t.Errorf("MOUNT parameter 0 = %+v, want required DEVICE", mount.Parameters[0])
 	}
 
-	// FILE is optional: a RAM disk's is its label, and MOUNT asks for a
-	// container file itself (Phase 96).
-	if mount.Parameters[1].Name != "FILE" || mount.Parameters[1].required() {
-		t.Errorf("MOUNT parameter 1 = %+v, want optional FILE", mount.Parameters[1])
+	// LABEL and LOGICAL_NAME are optional: MOUNT asks for them itself
+	// when they are wanted (Phase 191).
+	for i, name := range []string{"LABEL", "LOGICAL_NAME"} {
+		if p := mount.Parameters[i+1]; p.Name != name || p.required() {
+			t.Errorf("MOUNT parameter %d = %+v, want optional %s", i+1, p, name)
+		}
 	}
 
 	if _, _, err := mount.qualifier("WRITE"); err != nil {

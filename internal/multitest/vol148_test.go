@@ -11,6 +11,7 @@ import (
 
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/multitest"
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/testproc"
 )
 
@@ -21,10 +22,10 @@ import (
 //
 // The run is the rehearsal's: a system with a TESTER account in group
 // 200, SYS$BATCH started, the exchange volume mounted /SYSTEM on DUA1,
-// and the scratch volumes' containers in the working directory, named
-// V148A and V148B, so that the procedure's MOUNT DUA2: V148A mounts
-// them (on VMS the second parameter is the label). SYSTEM, at the
-// console, runs the procedure.
+// and the scratch volumes' containers, labeled V148A and V148B,
+// attached to DUA2 and DUA3 and not mounted, as the packs were in VMS's
+// drives, so that the procedure's MOUNT DUA2: V148A mounts one by its
+// label. SYSTEM, at the console, runs the procedure.
 //
 // What is compared is each case's answers, not its layout: the messages
 // (lines starting "%" or "-", and a message's " \SEGMENT\" line), the
@@ -140,8 +141,8 @@ func vol148Run(t *testing.T) (string, *multitest.System, *multitest.Line) {
 
 	for _, label := range []string{"V148A", "V148B"} {
 		setup = append(setup,
-			`INITIALIZE/CONTAINER "`+label+`" /DEVICE=RD53 `+label,
-			`MOUNT/WRITE DUA5 "`+label+`"`,
+			`INITIALIZE/CONTAINER "`+strings.ToLower(label)+`.dsk" /DEVICE=RD53 `+label,
+			`MOUNT/WRITE DUA5 "`+strings.ToLower(label)+`.dsk"`,
 			`COPY "`+filepath.Join(probe, "v148.txt")+`"/HOST DUA5:[000000]V148.TXT`,
 			"SET SECURITY/PROTECTION=(W:RE) DUA5:[000000]V148.TXT",
 			"SET SECURITY/PROTECTION=(W:RE) DUA5:[000000]000000.DIR",
@@ -154,6 +155,12 @@ func vol148Run(t *testing.T) (string, *multitest.System, *multitest.Line) {
 	for _, cmd := range setup {
 		if out := s.Dispatch(cmd); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
 			t.Fatalf("%s: %s", cmd, out)
+		}
+	}
+
+	for drive, file := range map[string]string{"DUA2": "v148a.dsk", "DUA3": "v148b.dsk"} {
+		if _, err := s.C.Mounts.Attach(drive, rms.AttachOptions{Name: file, Path: file, Kind: rms.AttachStanding}); err != nil {
+			t.Fatalf("attach %s to %s: %v", file, drive, err)
 		}
 	}
 

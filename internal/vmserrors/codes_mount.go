@@ -20,6 +20,7 @@ const (
 	mountBadHomBlk
 	mountUnkDev
 	mountQuotaFNF
+	mountVolIdent
 )
 
 // MOUNT facility status codes.
@@ -60,10 +61,10 @@ const (
 	// MOUNT_SYSUPDATED reports the files the refresh wrote on a system
 	// volume that was there already: newer copies, and missing files.
 	MOUNT_SYSUPDATED = MOUNTFacility<<FacilityPosition | mountSysUpdated<<MessagePosition | StatusInfo
-	// MOUNT_INCVOLLABEL reports a MOUNT whose label isn't the volume's,
-	// with SS$_INCVOLLABEL's text: a RAM disk mounted again under another
-	// label (docs/planning/PHASE-96 - RAM disk.md, Decision 6).
-	MOUNT_INCVOLLABEL = MOUNTFacility<<FacilityPosition | mountIncVolLabel<<MessagePosition | StatusSevere
+	// MOUNT_VOLIDENT follows INCVOLLABEL, naming the volume that is in
+	// the drive, each field blank-padded to 12 characters, as VMS 7.1
+	// showed it (testdata/mnt191's B03). Its number is govax's.
+	MOUNT_VOLIDENT = MOUNTFacility<<FacilityPosition | mountVolIdent<<MessagePosition | StatusInfo
 
 	// MOUNT_BADHOMBLK reports a container file that holds no ODS-2
 	// volume: VMS's MOUNT message for a disk whose home block is bad,
@@ -101,6 +102,17 @@ const (
 	// that isn't a device's, SS$_IVDEVNAM the same way (unconfirmed).
 	MOUNT_NOSUCHDEV = vmsMountFacility<<16 | 0x090C
 	MOUNT_IVDEVNAM  = vmsMountFacility<<16 | 0x0144
+
+	// MOUNT_INCVOLLABEL reports a MOUNT whose label isn't the volume's,
+	// SS$_INCVOLLABEL at severity F under MOUNT's facility, as VMS 7.1
+	// gave it (%X1072010C: testdata/mnt191's B03), and for a RAM disk or a
+	// default volume whose label isn't the one asked for.
+	MOUNT_INCVOLLABEL = vmsMountFacility<<16 | 0x010C
+
+	// MOUNT_MEDOFL is MOUNT's refusal of an empty drive, SS$_MEDOFL at
+	// severity F under MOUNT's facility (%X107201A4: testdata/mnt191's
+	// E01).
+	MOUNT_MEDOFL = vmsMountFacility<<16 | 0x01A4
 )
 
 // vmsMountFacility is VMS's number for MOUNT's facility, which its
@@ -120,6 +132,8 @@ func init() {
 	DefineMessage(MOUNT_SYSFILES, MOUNTFacility, "SYSFILES", "system volume !S could not be brought up to date")
 	DefineMessage(MOUNT_SYSKEPT, MOUNTFacility, "SYSKEPT", "!S was changed - the new version from this govax was not installed")
 	DefineMessage(MOUNT_INCVOLLABEL, MOUNTFacility, "INCVOLLABEL", "incorrect volume label")
+	DefineMessage(MOUNT_MEDOFL, MOUNTFacility, "MEDOFL", "medium is offline")
+	DefineMessage(MOUNT_VOLIDENT, MOUNTFacility, "VOLIDENT", "label = '!S', owner = '!S', format = '!S'")
 	DefineMessage(MOUNT_DEVALLOC, MOUNTFacility, "DEVALLOC", "device already allocated to another user")
 	DefineMessage(MOUNT_DEVMOUNT, MOUNTFacility, "DEVMOUNT", "device is already mounted")
 	DefineMessage(MOUNT_NOSUCHDEV, MOUNTFacility, "NOSUCHDEV", "no such device available")

@@ -853,6 +853,7 @@ tested by a multitest test of its own.
 6. **MOUNT's parameters**: the label and its check (INCVOLLABEL,
    VOLIDENT), the label prompt, the logical name and its table, the old
    form's second line; tests in dclcmd.
+   (done 2026-12-17)
 7. **`/OVERRIDE`**: IDENTIFICATION and its conflicts, the default kind
    it makes, the other keywords; tests.
 8. **`/CONTAINER`**: a mount's attachment, the refusal on an attached
@@ -1035,7 +1036,34 @@ tested by a multitest test of its own.
   typed (DCL upper-cases one not quoted), its trailing blanks ignored;
   Decision 2's "case-insensitively" was the plan's guess, corrected
   there.
+- Subtask 6: CONSOLE.DCL's MOUNT has VMS's parameters, device, label,
+  and logical_name, and `MountCommand` takes a `MountRequest`. The label
+  is checked against the home block of the volume in the drive
+  (`rms.AttachedIdentity`) before anything is mounted: a wrong one is
+  INCVOLLABEL, now at VMS's number (%X1072010C), with VOLIDENT under it
+  naming the volume (label, owner, and format, each padded to 12); a
+  drive with nothing in it is MEDOFL (%X107201A4); subtask 10 finishes
+  the empty drive. The mount is of the attachment
+  (`MountAttachedAs`), which DISMOUNT leaves. With no label, MOUNT asks
+  `_Label: ` (again while empty) and `_Log name: `, as B08 and B10
+  showed; Ctrl/Z drops the command, and no terminal is INSFPRM (B09).
+  The logical name goes beside DISK$label, in its table and mode
+  (`defineMountName`), is recorded on the volume for its job
+  (`rms.SetMountName`; job 0 for a system or group volume), and is
+  deleted wherever DISK$label is: DISMOUNT, a job's leaving, the base
+  dropped, the volume aborted. A shared volume's join puts the name in
+  the joining job's table (unconfirmed for a system or group volume's
+  join). The old form stays until subtask 14 rewrites the tree: a
+  second parameter that can't be a label (longer than 12, or with ".",
+  "/", "\\", "[", or ":") on a drive with nothing attached is a container
+  file attached for the mount, under the host gate as before. The
+  "_Container file: " prompt is gone. Tests: dclcmd's TestMountLabel,
+  TestMountLogicalName, TestMountEmptyDrive; console's TestMountPrompt
+  rewritten for the label prompts. multitest's vol148 setup now
+  attaches its two containers to DUA2 and DUA3, as the packs were in
+  VMS's drives, rather than naming files like labels; dcl's grammar
+  tests know MOUNT's three parameters. The suite passed.
 
 ## Where things stand
 
-Subtasks 1 to 5 done 2026-12-17. Subtask 6 next.
+Subtasks 1 to 6 done 2026-12-17. Subtask 7 next.

@@ -508,20 +508,98 @@ func (a *attachment) container(writable bool) diskimage.Container {
 // volume is mounted, its trailing blanks trimmed; and whether a drive
 // with a container has a home block there to read.
 func (t *MountTable) AttachedLabel(device string) (string, bool) {
+	id, ok := t.AttachedIdentity(device)
+
+	return strings.TrimRight(id.Label, " "), ok
+}
+
+// VolumeIdentity is what a volume's home block says of it: its label,
+// its owner's name, and its format, each blank-padded to 12 characters
+// as MOUNT's VOLIDENT shows them, and the owner's UIC (group<<16 |
+// member), whom MOUNT lets use what VOLPRO allows.
+type VolumeIdentity struct {
+	Label, Owner, Format string
+	OwnerUIC             uint32
+}
+
+// AttachedIdentity is the identity of the volume in device's drive, read
+// from its home block whether or not the volume is mounted; false for an
+// empty drive, or one whose container has no home block at LBN 1.
+func (t *MountTable) AttachedIdentity(device string) (VolumeIdentity, bool) {
 	a, ok := t.attached[normalizeDeviceName(device)]
 	if !ok || a.Blocks < 2 {
-		return "", false
+		return VolumeIdentity{}, false
 	}
 
 	buf := make([]byte, diskimage.BlockSize)
 	if err := (heldImage{a}).ReadBlock(1, buf); err != nil {
-		return "", false
+		return VolumeIdentity{}, false
 	}
 
 	home, err := ondisk.DecodeHomeBlock(buf)
 	if err != nil {
+		return VolumeIdentity{}, false
+	}
+
+	pad := func(s string) string { return fmt.Sprintf("%-12.12s", s) }
+
+	return VolumeIdentity{
+		Label:    pad(home.VolumeName),
+		Owner:    pad(home.OwnerName),
+		Format:   pad(home.Format),
+		OwnerUIC: uint32(home.VolumeOwner.Group)<<16 | uint32(home.VolumeOwner.Member),
+	}, true
+}
+
+// MountAttachedAs is MountAttached, for the volume's kind and owner o, as
+// MountAs is Mount.
+func (t *MountTable) MountAttachedAs(device string, writable bool, o Ownership) error {
+	kept, err := checkOwnership(o)
+	if err != nil {
+		return fmt.Errorf("rms: mounting %s: %w", normalizeDeviceName(device), err)
+	}
+
+	if err := t.MountAttached(device, writable); err != nil {
+		return err
+	}
+
+	t.mounts[normalizeDeviceName(device)].owner = kept
+
+	return nil
+}
+
+// SetMountName records name, the logical name MOUNT's third parameter
+// defined for the volume on device, for job (0 for a system or group
+// volume's own mount), so that its DISMOUNT can delete it; "" forgets it.
+func (t *MountTable) SetMountName(device string, job uint32, name string) {
+	entry, ok := t.mounts[normalizeDeviceName(device)]
+	if !ok {
+		return
+	}
+
+	if name == "" {
+		delete(entry.names, job)
+
+		return
+	}
+
+	if entry.names == nil {
+		entry.names = map[uint32]string{}
+	}
+
+	entry.names[job] = name
+}
+
+// MountName is the logical name MOUNT defined for job's mount of the
+// volume on device (0, a system or group volume's own), and whether there
+// is one.
+func (t *MountTable) MountName(device string, job uint32) (string, bool) {
+	entry, ok := t.mounts[normalizeDeviceName(device)]
+	if !ok {
 		return "", false
 	}
 
-	return strings.TrimRight(home.VolumeName, " "), true
+	name, ok := entry.names[job]
+
+	return name, ok
 }

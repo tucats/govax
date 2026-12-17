@@ -13,6 +13,7 @@ import (
 	"github.com/tucats/govax/internal/console"
 	"github.com/tucats/govax/internal/console/consoletest"
 	"github.com/tucats/govax/internal/dclcmd"
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/testproc"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -183,10 +184,11 @@ func TestRAMDisk(t *testing.T) {
 	})
 }
 
-// TestMountPrompt: MOUNT asks for a container file itself, now the
-// grammar doesn't (Decision 6), as DCL asked for it: again while the reply
-// is empty, the command dropped by Ctrl/Z, and in a procedure not at all
-// (INSFPRM). A RAM disk needs no file, so isn't asked for one.
+// TestMountPrompt: MOUNT asks for the label itself, as VMS 7.1's did
+// (Phase 191, testdata/mnt191's B08 and B10): again while the reply is
+// empty, then for a logical name, the command dropped by Ctrl/Z, and in a
+// procedure not at all (INSFPRM). A RAM disk needs no label, so isn't
+// asked for one.
 func TestMountPrompt(t *testing.T) {
 	t.Parallel()
 	var out bytes.Buffer
@@ -205,15 +207,19 @@ func TestMountPrompt(t *testing.T) {
 		t.Fatalf("INITIALIZE/CONTAINER: %v", err)
 	}
 
+	if _, err := c.Mounts.Attach("DUA5", rms.AttachOptions{Name: dsk, Path: dsk, Kind: rms.AttachStanding}); err != nil {
+		t.Fatalf("Attach DUA5: %v", err)
+	}
+
 	out.Reset()
 
-	c.In = strings.NewReader("\n\"" + dsk + "\"\n")
+	c.In = strings.NewReader("\nprompted\nwork5\n")
 
 	if err := d.Dispatch("MOUNT/NOLOG DUA5"); err != nil {
 		t.Fatalf("MOUNT DUA5: %v", err)
 	}
 
-	if got, want := out.String(), "_Container file: _Container file: "; got != want {
+	if got, want := out.String(), "_Label: _Label: _Log name: "; got != want {
 		t.Errorf("MOUNT DUA5: output %q, want %q", got, want)
 	}
 
@@ -221,12 +227,16 @@ func TestMountPrompt(t *testing.T) {
 		t.Errorf("DUA5's volume = %q, %v", label, ok)
 	}
 
+	if name, ok := c.Mounts.MountName("DUA5", 0); !ok || name != "WORK5" {
+		t.Errorf("DUA5's logical name = %q, %v", name, ok)
+	}
+
 	// Ctrl/Z drops the command with no message.
 	out.Reset()
 
 	c.In = strings.NewReader("")
 
-	if err := d.Dispatch("MOUNT DUA6"); err != nil || out.String() != "_Container file: " {
+	if err := d.Dispatch("MOUNT DUA6"); err != nil || out.String() != "_Label: " {
 		t.Errorf("MOUNT, Ctrl/Z: err %v, output %q", err, out.String())
 	}
 

@@ -250,14 +250,22 @@ func (c *Context) volumeNameTable(device string) string {
 // INITIALIZE/MEMORY makes process 1, aren't checked, and make system
 // volumes.
 //
-// For an MD device, a RAM disk, file is the volume label, and there is no
-// container file (mountRAMDisk; docs/planning/PHASE-96 - RAM disk.md,
-// Decision 6). For any other device a missing file is asked for at the
-// terminal ("_Container file: "), as DCL asked for it when the grammar
-// required it; a command not typed at the terminal gets DCL's
-// %DCL-W-INSFPRM instead, and Ctrl/Z at the prompt drops the command.
-func (c *Context) MountCommand(device, file string, q MountQualifiers) error {
-	return c.normalStatus(c.mountCommand(device, file, q))
+// The label is checked against the volume in the drive before it is
+// mounted (INCVOLLABEL), and a missing one asked for at the terminal
+// (askLabel). For an MD device, a RAM disk, the label names the volume,
+// and there is no container (mountRAMDisk; docs/planning/PHASE-96 - RAM
+// disk.md, Decision 6).
+func (c *Context) MountCommand(req MountRequest) error {
+	return c.normalStatus(c.mountCommand(req))
+}
+
+// MountRequest is a MOUNT command: VMS's parameters, the device, the
+// volume label, and a logical name for the volume (docs/planning/
+// PHASE-191 - containers and devices.md, Decision 2), and the
+// qualifiers.
+type MountRequest struct {
+	Device, Label, LogicalName string
+	Qualifiers                 MountQualifiers
 }
 
 // normalStatus makes $STATUS SS$_NORMAL when err is nil: VMS 7.1's
@@ -272,14 +280,15 @@ func (c *Context) normalStatus(err error) error {
 }
 
 // mountCommand is MountCommand's work.
-func (c *Context) mountCommand(device, file string, q MountQualifiers) error {
+func (c *Context) mountCommand(req MountRequest) error {
+	q := req.Qualifiers
 	kind := c.mountKind(q)
 
 	if err := c.mountPrivilege(kind); err != nil {
 		return err
 	}
 
-	device = c.ResolveUnit(device)
+	device := c.ResolveUnit(req.Device)
 
 	// A name that isn't a device's is MOUNT's IVDEVNAM, and one that can't
 	// be a device's MOUNT's NOSUCHDEV (deviceNameValid).
@@ -297,8 +306,12 @@ func (c *Context) mountCommand(device, file string, q MountQualifiers) error {
 		return mountFailure(vmserrors.MOUNT_NOSUCHDEV)
 	}
 
+	// The label as typed, its trailing blanks dropped: a label is
+	// blank-padded to 12 characters (the probe's B07).
+	label := strings.TrimRight(req.Label, " ")
+
 	if q.Share {
-		if joined, err := c.joinShared(physical, file, q.Log); joined {
+		if joined, err := c.joinShared(physical, label, req.LogicalName, q.Log); joined {
 			return err
 		}
 	}
@@ -310,40 +323,195 @@ func (c *Context) mountCommand(device, file string, q MountQualifiers) error {
 	o := c.mountOwnership(kind, physical)
 
 	if unit, ok := RAMDiskName(physical); ok {
-		if err := c.mountRAMDisk(unit, file, q.Write, q.Log, o); err != nil {
+		if err := c.mountRAMDisk(unit, label, q.Write, q.Log, o); err != nil {
 			return err
 		}
 
 		c.settleAllocation(physical, o)
+		c.defineMountName(physical, req.LogicalName)
 
 		return nil
 	}
 
-	if err := c.hostCommandPrivilege(); err != nil {
-		return err
-	}
-
-	if strings.TrimSpace(file) == "" {
-		reply, err := c.askContainerFile()
-		if err != nil || reply == "" {
+	// The old form, MOUNT device "container", until the tree is moved to
+	// /CONTAINER (the phase's subtask 14): a second parameter that can't
+	// be a label names a container file, attached for this mount.
+	if c.oldFormContainer(physical, label) {
+		if err := c.hostCommandPrivilege(); err != nil {
 			return err
 		}
 
-		file = reply
+		if err := c.mountAs(device, label, q.Write, o); err != nil {
+			return err
+		}
+
+		return c.mounted(physical, req.LogicalName, q, o, false)
 	}
 
-	if err := c.mountAs(device, file, q.Write, o); err != nil {
-		return err
+	logical := req.LogicalName
+
+	if label == "" {
+		asked, name, ok, err := c.askLabel(logical)
+		if err != nil || !ok {
+			return err
+		}
+
+		label, logical = asked, name
 	}
 
+	id, attached := c.Mounts.AttachedIdentity(physical)
+	if !attached {
+		return mountFailure(vmserrors.MOUNT_MEDOFL)
+	}
+
+	if strings.TrimRight(id.Label, " ") != label {
+		return incorrectLabel(id)
+	}
+
+	a, _ := c.Mounts.AttachmentOf(physical)
+
+	if err := c.Mounts.MountAttachedAs(physical, q.Write, o); err != nil {
+		return c.mountOpenFailure(err, a.Path, physical)
+	}
+
+	if _, found := c.Devices.Find(physical); !found {
+		c.Devices.Define(physical, c.mountedDiskOptions(physical))
+	}
+
+	c.defineVolumeName(physical)
+
+	return c.mounted(physical, logical, q, o, a.WriteLocked && q.Write)
+}
+
+// mounted finishes a mount of the volume on physical: the logical name
+// given, the private volume's allocation, the disk quotas, and the
+// MOUNTED message (after WRITELOCK when the drive is write-locked and
+// /WRITE was asked for).
+func (c *Context) mounted(physical, logical string, q MountQualifiers, o rms.Ownership, writeLocked bool) error {
+	c.defineMountName(physical, logical)
 	c.settleAllocation(physical, o)
 	c.mountQuotas(physical, q)
 
 	if q.Log {
-		c.reportMounted(device, false)
+		c.reportMounted(physical, writeLocked)
 	}
 
 	return nil
+}
+
+// incorrectLabel is MOUNT's refusal of a volume whose label isn't the
+// one given: INCVOLLABEL, and under it VOLIDENT, the volume in the
+// drive, as VMS 7.1 gave them (the probe's B03):
+//
+//	%MOUNT-F-INCVOLLABEL, incorrect volume label
+//	-MOUNT-I-VOLIDENT, label = 'SCR191      ', owner = '            ', format = 'DECFILE11B  '
+func incorrectLabel(id rms.VolumeIdentity) error {
+	head := vmserrors.New(vmserrors.MOUNT_INCVOLLABEL).Error()
+	ident := vmserrors.New(vmserrors.MOUNT_VOLIDENT, id.Label, id.Owner, id.Format).Error()
+
+	return vmserrors.ConditionError{
+		Status: vmserrors.MOUNT_INCVOLLABEL | stsInhibitMsg,
+		Text:   head + "\n-" + ident,
+	}
+}
+
+// oldFormContainer reports whether label, MOUNT's second parameter, is
+// the old form's container file rather than a label: one that can't be
+// a label (a ".", "/", "\\", "[", or ":" in it, or longer than 12), on a
+// drive with nothing attached.
+func (c *Context) oldFormContainer(physical, label string) bool {
+	if _, attached := c.Mounts.AttachmentOf(physical); attached {
+		return false
+	}
+
+	return len(label) > 12 || strings.ContainsAny(label, "./\\[:")
+}
+
+// askLabel asks for MOUNT's label at the terminal, again while the reply
+// is empty, then for a logical name unless logical was given (an empty
+// reply giving none), as VMS 7.1's MOUNT asked (the probe's B08 and
+// B10): "_Label: " and "_Log name: ". ok is false when Ctrl/Z ends a
+// prompt, which drops the command with $STATUS SS$_NORMAL, shown, as DCL
+// does. With no terminal to ask, the parameter is missing:
+// %DCL-W-INSFPRM (the probe's B09).
+func (c *Context) askLabel(logical string) (label, name string, ok bool, err error) {
+	if c.AskParameter == nil {
+		return "", "", false, vmserrors.New(vmserrors.CLI_INSFPRM)
+	}
+
+	canceled := func() (string, string, bool, error) {
+		if c.SetStatus != nil {
+			c.SetStatus(ssNormal | stsInhibitMsg)
+		}
+
+		return "", "", false, nil
+	}
+
+	for label == "" {
+		reply, more := c.AskParameter("_Label: ")
+		if !more {
+			return canceled()
+		}
+
+		label = strings.TrimRight(parameterText(strings.TrimSpace(reply)), " ")
+	}
+
+	if logical != "" {
+		return label, logical, true, nil
+	}
+
+	reply, more := c.AskParameter("_Log name: ")
+	if !more {
+		return canceled()
+	}
+
+	if reply = strings.TrimSpace(reply); reply != "" {
+		name = strings.ToUpper(reply)
+	}
+
+	return label, name, true, nil
+}
+
+// defineMountName defines name, MOUNT's third parameter, for the volume
+// just mounted on physical, beside its DISK$label name: in the same
+// table, in the same mode, translating to the device the same way (the
+// probe's C01 to C04), and records it so that DISMOUNT deletes it. ""
+// defines none.
+func (c *Context) defineMountName(physical, name string) {
+	name = strings.ToUpper(strings.TrimSpace(name))
+	if name == "" || c.Logicals == nil {
+		return
+	}
+
+	table := c.volumeNameTable(physical)
+	eqv := []lnm.Equivalence{{Value: "_" + physical + ":", Attrs: lnm.AttrConcealed | lnm.AttrTerminal}}
+
+	if _, err := c.Logicals.Define(table, name, volumeNameMode(table), 0, eqv); err != nil {
+		return
+	}
+
+	c.Mounts.SetMountName(physical, c.mountNameJob(physical), name)
+}
+
+// mountNameJob is the job a logical name MOUNT defines for the volume on
+// physical is recorded for: the caller's job for a shared or private
+// volume (its job table's), 0 for a system or group volume.
+func (c *Context) mountNameJob(physical string) uint32 {
+	o, _ := c.Mounts.Ownership(physical)
+	if c.RTL == nil || o.Kind == rms.MountSystem || o.Kind == rms.MountGroup {
+		return 0
+	}
+
+	return c.RTL.JobMaster()
+}
+
+// deleteMountName deletes the logical name MOUNT defined for job's mount
+// of the volume on physical from table, if it defined one.
+func (c *Context) deleteMountName(table, physical string, job uint32) {
+	if name, ok := c.Mounts.MountName(physical, job); ok {
+		c.deleteVolumeLogicalName(table, name, physical)
+		c.Mounts.SetMountName(physical, job, "")
+	}
 }
 
 // mountQuotas settles the disk quotas of the volume just mounted on
@@ -359,33 +527,6 @@ func (c *Context) mountQuotas(device string, q MountQualifiers) {
 		_ = c.Mounts.DisableQuotas(device)
 	case q.Quota && !c.Mounts.QuotasOn(device):
 		c.Printf("%%%s\n", vmserrors.Wrap(vmserrors.MOUNT_QUOTAFNF, vmserrors.New(ssNoSuchFile)))
-	}
-}
-
-// askContainerFile asks for MOUNT's container file at the terminal, again
-// while the reply is empty, as DCL asks for a required parameter. It
-// returns "" with no error when Ctrl/Z ends the prompt, which drops the
-// command with $STATUS SS$_NORMAL, shown, as DCL does
-// (dclshell.parseCommand). With no terminal to ask, the parameter is
-// missing: %DCL-W-INSFPRM.
-func (c *Context) askContainerFile() (string, error) {
-	if c.AskParameter == nil {
-		return "", vmserrors.New(vmserrors.CLI_INSFPRM)
-	}
-
-	for {
-		reply, ok := c.AskParameter("_Container file: ")
-		if !ok {
-			if c.SetStatus != nil {
-				c.SetStatus(ssNormal | stsInhibitMsg)
-			}
-
-			return "", nil
-		}
-
-		if reply = strings.TrimSpace(reply); reply != "" {
-			return parameterText(reply), nil
-		}
 	}
 }
 
@@ -610,12 +751,13 @@ func (c *Context) abortVolume(device string) error {
 	}
 
 	name, labeled := c.volumeLogicalName(physical)
+	base, _ := c.Mounts.MountName(physical, 0)
 
 	if err := c.Dismount(physical); err != nil {
 		return err
 	}
 
-	c.volumeGone(physical, o, name, labeled)
+	c.volumeGone(physical, o, name, labeled, base)
 
 	return nil
 }
@@ -661,6 +803,8 @@ func (c *Context) cannotDismount(physical string) error {
 func (c *Context) leaveVolume(physical string, o rms.Ownership) error {
 	job := c.RTL.JobMaster()
 	name, labeled := c.volumeLogicalName(physical)
+	own, named := c.Mounts.MountName(physical, job)
+	base, _ := c.Mounts.MountName(physical, 0)
 
 	dismounted, err := c.Mounts.Leave(physical, job, false)
 	if err != nil {
@@ -672,12 +816,21 @@ func (c *Context) leaveVolume(physical string, o rms.Ownership) error {
 		return vmserrors.Wrap(vmserrors.SS_NOMOUNT, rms.ExplainOwn(err, false), physical)
 	}
 
-	if labeled && o.MountsBy(job) == 1 && c.Logicals.JobTableName != "" {
-		c.deleteVolumeLogicalName(c.Logicals.JobTableName, name, physical)
+	if o.MountsBy(job) == 1 && c.Logicals.JobTableName != "" {
+		if labeled {
+			c.deleteVolumeLogicalName(c.Logicals.JobTableName, name, physical)
+		}
+
+		// The logical name MOUNT gave the job's mount goes with it (the
+		// probe's C01 and C04).
+		if named {
+			c.deleteVolumeLogicalName(c.Logicals.JobTableName, own, physical)
+			c.Mounts.SetMountName(physical, job, "")
+		}
 	}
 
 	if dismounted {
-		c.volumeGone(physical, o, name, labeled)
+		c.volumeGone(physical, o, name, labeled, base)
 	}
 
 	return nil
@@ -693,6 +846,7 @@ func (c *Context) dropBase(physical string, o rms.Ownership) error {
 	}
 
 	name, labeled := c.volumeLogicalName(physical)
+	base, _ := c.Mounts.MountName(physical, 0)
 
 	dismounted, err := c.Mounts.DropBase(physical, false)
 	if err != nil {
@@ -705,7 +859,7 @@ func (c *Context) dropBase(physical string, o rms.Ownership) error {
 	}
 
 	if dismounted {
-		c.volumeGone(physical, o, name, labeled)
+		c.volumeGone(physical, o, name, labeled, base)
 	}
 
 	return nil
@@ -713,15 +867,26 @@ func (c *Context) dropBase(physical string, o rms.Ownership) error {
 
 // volumeGone tidies after the volume o on physical has been dismounted,
 // its last mount gone: a system or group volume's DISK$label name goes
-// from its table, and a private volume's device is deallocated if MOUNT
-// allocated it.
-func (c *Context) volumeGone(physical string, o rms.Ownership, name string, labeled bool) {
-	if labeled {
-		switch o.Kind {
-		case rms.MountSystem:
-			c.deleteVolumeLogicalName(lnm.SystemTableName, name, physical)
-		case rms.MountGroup:
-			c.deleteVolumeLogicalName(fmt.Sprintf("LNM$GROUP_%06o", o.Group), name, physical)
+// from its table, and base, the logical name its own mount gave it, with
+// it; and a private volume's device is deallocated if MOUNT allocated
+// it.
+func (c *Context) volumeGone(physical string, o rms.Ownership, name string, labeled bool, base string) {
+	table := ""
+
+	switch o.Kind {
+	case rms.MountSystem:
+		table = lnm.SystemTableName
+	case rms.MountGroup:
+		table = fmt.Sprintf("LNM$GROUP_%06o", o.Group)
+	}
+
+	if table != "" {
+		if labeled {
+			c.deleteVolumeLogicalName(table, name, physical)
+		}
+
+		if base != "" {
+			c.deleteVolumeLogicalName(table, base, physical)
 		}
 	}
 
@@ -783,6 +948,7 @@ func (c *Context) Dismount(device string) error {
 
 	name, labeled := c.volumeLogicalName(device)
 	table := c.volumeNameTable(device)
+	own, named := c.Mounts.MountName(device, c.mountNameJob(device))
 
 	if err := c.Mounts.Dismount(device); err != nil {
 		var open *rms.FilesOpenError
@@ -795,6 +961,10 @@ func (c *Context) Dismount(device string) error {
 
 	if labeled {
 		c.deleteVolumeLogicalName(table, name, device)
+	}
+
+	if named {
+		c.deleteVolumeLogicalName(table, own, device)
 	}
 
 	return nil

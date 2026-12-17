@@ -850,7 +850,7 @@ func (d *Dispatcher) bindGrammar() {
 		// a negated qualifier too, so each asks that it isn't.
 		asserted := func(name string) bool { return r.Present(name) && !r.Negated(name) }
 
-		return d.Console.cmd().MountCommand(r.String("DEVICE"), r.String("FILE"), dclcmd.MountQualifiers{
+		q := dclcmd.MountQualifiers{
 			Write:   write,
 			Log:     log,
 			System:  asserted("SYSTEM"),
@@ -859,6 +859,13 @@ func (d *Dispatcher) bindGrammar() {
 			NoShare: r.Negated("SHARE"),
 			Quota:   asserted("QUOTA"),
 			NoQuota: r.Negated("QUOTA"),
+		}
+
+		return d.Console.cmd().MountCommand(dclcmd.MountRequest{
+			Device:      r.String("DEVICE"),
+			Label:       r.String("LABEL"),
+			LogicalName: r.String("LOGICAL_NAME"),
+			Qualifiers:  q,
 		})
 	})
 

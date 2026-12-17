@@ -561,12 +561,14 @@ grammar console
         parameter   device               -
                     /type=$name                 -
                     /prompt="Device"
-        ! FILE is a container file, or for an MD device (a RAM disk) the
-        ! volume label. It has no /prompt=, since a RAM disk needs none:
-        ! MOUNT asks for "Container file" itself for other devices
-        ! (internal/dclcmd/mount.go, Phase 96).
-        parameter   file                 -
+        ! LABEL is the volume's label, LOGICAL_NAME a name for the volume
+        ! (Phase 191, Decision 2). Neither has a /prompt=: MOUNT asks for
+        ! "Label" and "Log name" itself, when they are wanted
+        ! (internal/dclcmd/mount.go's askLabel).
+        parameter   label                -
                     /type=$string
+        parameter   logical_name         -
+                    /type=$any
         qualifier   write
         qualifier   log
         ! The kind of volume (Phase 148, Decision 3): every process's,

@@ -67,6 +67,11 @@ type mountedVolume struct {
 	// allocLocked is set while the volume is locked against allocation
 	// (volumelock.go): its keeper refuses processes' creates and extends.
 	allocLocked bool
+
+	// names are the logical names MOUNT's third parameter defined for
+	// the volume, by job (0 for a system or group volume's own mount):
+	// attach.go's SetMountName.
+	names map[uint32]string
 }
 
 // MountTable tracks which VAX device names currently have an ODS-2 volume
