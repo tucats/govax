@@ -919,7 +919,7 @@ tested by a multitest test of its own.
     command line, every example that mounts), HELP MOUNT, DISMOUNT,
     SYSMAN CONTAINER, and GOVAX, VAX-VMS-INTERNALS.md's volumes,
     SCRIPTING.md's exchange, DEVIATIONS.md (msg157's MOUNT item
-    resolved; the new deviations), CLAUDE.md.
+    resolved; the new deviations), CLAUDE.md (done 2026-12-17).
 20. **The author's hands-on check**: a checklist (attach and mount at
     the console; a remote operator's attach with and without a list; an
     assisted mount answered by an attach from another terminal; a VMS
@@ -1477,6 +1477,89 @@ tested by a multitest test of its own.
   its containers checked at the start), and 6 (step 2: a list for
   operators).
 
+- Subtask 19: the documents. USERS-GUIDE.md: the Containers section
+  rewritten (MOUNT/CONTAINER with a label; a new "Containers in drives":
+  SYSMAN's CONTAINER commands, static and dynamic containers, OPER,
+  the two ways a container is named, `containers.json`'s form and its
+  failing closed, regular files only, `--attach`); MOUNT and DISMOUNT
+  (the format with the label, logical name, /ASSIST, /OVERRIDE, and
+  /CONTAINER; the label check with VMS's INCVOLLABEL; an empty drive,
+  MEDOFL, and the operator-assisted mount, the single-user rule; who
+  may mount, the drive's protection; DISMOUNT and /UNLOAD; a join's
+  label only); the command line's `--attach` and `--attach-nowrite` rows
+  and the start's step 2; the host gate's paragraphs (a listed name
+  isn't a host path); Devices (eight drives a controller has, SHOW
+  DEVICE/FULL's owner and protection from the profile); SET SECURITY's
+  DEVICE class with VMS's default and an example, and SHOW SECURITY's.
+  Every MOUNTED message and SHOW DEVICES row of an example now names
+  the node (`_GOVAX$DUA1:`, `GOVAX$MDA0:`), as subtask 15 made govax
+  name a disk; the new examples were run at govax (HOME a scratch
+  directory, `vax.node.name` GOVAX). HELP: SET SECURITY's and SHOW
+  SECURITY's /CLASS=DEVICE, SYSMAN's CONTAINER commands and an example,
+  GOVAX's new Containers topic; SYSMANHELP's CONTAINER says the log
+  records a MOUNT/CONTAINER's host file (HELP MOUNT, DISMOUNT, and
+  INITIALIZE were their subtasks'). VAX-VMS-INTERNALS.md: 3.6's mount
+  table holds the drives' containers; 8's drives (empty drives, the
+  first mount's RCT and size); 9.2's "Containers in drives" (standing
+  and a mount's own attachments, the open file, identity, the one place
+  that decides, OPCOM) and MOUNT's label, MEDOFL, /ASSIST, and the
+  drive's protection. SCRIPTING.md's exchange was subtask 13's.
+  DEVIATIONS.md: msg157's MOUNT item marked resolved where written, and
+  a Phase 191 entry listing the deviations the log set aside (the
+  single-user rule, the request's repetition and words, a stopped job,
+  empty drives, names and fixed rows, MOUNT's and INITIALIZE's order of
+  checks, device protection's reach, the audit's dismount). CLAUDE.md:
+  the phase in the overview, device security among the candidates, and
+  rms's attachments and `containerlist` in the map. RELEASE.md, the
+  v1.2 notes, is left for the next release's notes.
+
 ## Where things stand
 
-Subtasks 1 to 18 done 2026-12-17. Subtask 19 (the documents) next.
+Subtasks 1 to 19 done 2026-12-17. Subtask 20, the author's hands-on
+check, next (the checklist below); then subtask 21, the close-out.
+
+**The hands-on checklist** (a fresh profile, `--profile p191`, so the
+default profile's system is untouched; `govax config remove p191`
+afterwards deletes its root):
+
+1. *At the console, single-user* (`govax --profile p191`):
+   - `INITIALIZE/CONTAINER "/tmp/p191/one.dsk" /DEVICE=RD53 ONE`, and
+     the same for `two.dsk` labeled TWO.
+   - `MOUNT/CONTAINER="/tmp/p191/one.dsk" DUA1: ONE` mounts;
+     `DISMOUNT DUA1:`; `SHOW DEVICE DUA1` shows an empty drive, on line.
+     The same MOUNT with the label `WRONG` is INCVOLLABEL with VOLIDENT.
+   - `MCR SYSMAN CONTAINER ATTACH DUA2 "/tmp/p191/two.dsk"` (an OPCOM
+     message), `MOUNT DUA2: TWO`, `DISMOUNT DUA2:`, `MOUNT DUA2: TWO`
+     again (the pack stayed in the drive), `DISMOUNT DUA2:`, `MCR SYSMAN
+     CONTAINER SHOW/FULL` (static, Path:).
+   - `MOUNT DUA3: X`: OPRQST, NOOPR, then MEDOFL (the single-user rule);
+     `MOUNT/NOASSIST DUA3: X`: MEDOFL alone.
+   - `INITIALIZE DUA2: NEWTWO`, then `MOUNT DUA2: NEWTWO` finds an empty
+     volume.
+   - `SHOW SECURITY/CLASS=DEVICE DUA2:` and `SHOW DEVICE/FULL DUA2:`
+     (Owner UIC [SYSTEM], Dev Prot S:RWPL,O:RWPL,G:R,W).
+2. *A remote operator* (an account OPUSER with OPER authorized and one
+   USER2 with no privileges, made with AUTHORIZE; then `govax --profile
+   p191 --multiuser --ssh 2222 --attach DUA4=/tmp/p191/one.dsk`, SYSTEM
+   at the console):
+   - OPUSER by SSH, `SET PROCESS/PRIVILEGE=OPER`: `MCR SYSMAN CONTAINER
+     ATTACH DUA2 "/tmp/p191/two.dsk"` is refused (the host is locked).
+   - Write `~/.govax/p191_root/containers.json`, mode 0600,
+     `{"Two": "/tmp/p191/two.dsk"}`. OPUSER's `CONTAINER ATTACH DUA2
+     TWO` works, and the console hears of it; the path form is NOTLISTED;
+     `CONTAINER SHOW/FULL` says `Container: Two` and no path.
+   - USER2's `MOUNT DUA2: TWO` is `%MOUNT-F-NOPRIV`; after SYSTEM's `SET
+     SECURITY/CLASS=DEVICE/PROTECTION=(W:RWPL) DUA2:` it mounts; then
+     `DISMOUNT DUA2:`.
+   - `chmod 666` the list: OPUSER's attach is BADLIST, and the console
+     is told why; `chmod 600` it back.
+3. *An assisted mount answered from another terminal*: OPUSER `REPLY
+   /ENABLE=DISKS` and `MCR SYSMAN CONTAINER DETACH DUA2`; SYSTEM opens
+   DUA3 as above; USER2's `MOUNT DUA3: TWO` waits, its request at
+   OPUSER's terminal; OPUSER's `MCR SYSMAN CONTAINER ATTACH DUA3 TWO`
+   answers it and USER2's mount completes. Again with `REPLY/ABORT=n`
+   instead: USER2's MOUNT fails, OPRQSTABO.
+4. *A VMS procedure unchanged*: a procedure with `$ MOUNT/SYSTEM DUA4:
+   ONE`, `$ DIRECTORY DISK$ONE:[000000]`, `$ DISMOUNT DUA4:` runs at the
+   console with DUA4 from `--attach`, as it would on VMS with a pack in
+   the drive.

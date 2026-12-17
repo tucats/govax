@@ -217,7 +217,7 @@ $ govax
 %GOVAX-I-ROOT, host root directory is "/Users/me/.govax/default_root"
 govax 1.2-1075
 %MOUNT-I-CREATED, container /Users/me/.govax/default_root/govax-system.dsk created as an RD54 volume labeled GOVAXSYS
-%MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
+%MOUNT-I-MOUNTED, GOVAXSYS mounted on _GOVAX$DUA0:
 %SYSTEM-S-INIT, Kernel initialized
 
 $
@@ -228,7 +228,7 @@ On later runs, it mounts the existing volume:
 ```text
 $ govax
 govax 1.2-1075
-%MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
+%MOUNT-I-MOUNTED, GOVAXSYS mounted on _GOVAX$DUA0:
 %SYSTEM-S-INIT, Kernel initialized
 
 $
@@ -398,9 +398,9 @@ and sets your default directory to `DUA1:[WORK]`:
 ```text
 $ govax
 govax 1.2-1075
-%MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
+%MOUNT-I-MOUNTED, GOVAXSYS mounted on _GOVAX$DUA0:
 %MOUNT-I-CREATED, container /Users/me/vax/work.dsk created as an RD54 volume labeled WORK
-%MOUNT-I-MOUNTED, WORK mounted on _DUA1:
+%MOUNT-I-MOUNTED, WORK mounted on _GOVAX$DUA1:
 %SYSTEM-S-INIT, Kernel initialized
 
 $ SHOW DEFAULT
@@ -433,8 +433,9 @@ Each time govax starts, it performs these steps:
 
 1. Mounts the system volume on `DUA0:`, creating it on the first run
    ([The system volume](#the-system-volume)).
-2. Mounts the containers named by the `--mount` and `--mount-write`
-   command line options.
+2. Puts the containers named by the `--attach` and `--attach-nowrite`
+   command line options in their drives, and mounts those named by
+   `--mount` and `--mount-write`.
 3. Mounts the default volume, if `vax.default.volume.file` is set.
 4. Runs `SYS$MANAGER:STARTUP.COM` from the system volume. This DCL
    command procedure is the govax equivalent of a system startup
@@ -512,7 +513,7 @@ $ govax --multiuser --ssh 2222
 %GOVAX-I-ROOT, host root directory is "/Users/me/.govax/default_root"
 govax 1.2-1439
 %MOUNT-I-CREATED, container /Users/me/.govax/default_root/govax-system.dsk created as an RD54 volume labeled GOVAXSYS
-%MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
+%MOUNT-I-MOUNTED, GOVAXSYS mounted on _GOVAX$DUA0:
 %SYSTEM-S-INIT, Kernel initialized
 
 %GOVAX-I-HOSTKEYMADE, a new SSH host key was made in /Users/me/.govax/default_root/ssh_host_ed25519_key
@@ -1030,6 +1031,8 @@ Global options precede the subcommand or command.
 | --- | --- |
 | `--mount DEV=FILE`, `-m` | Mount the container `FILE` read-only on device `DEV`. The mount happens after the system volume is mounted and before anything else. A device name with no unit number (`DUA`) selects the first unit on that controller that has nothing mounted on it. This option can be repeated. |
 | `--mount-write DEV=FILE` | Mount the container for reading and writing. This option can be repeated. |
+| `--attach DEV=FILE` | Put the container `FILE` in drive `DEV` and leave its volume unmounted, as SYSMAN's `CONTAINER ATTACH` does, so that a `MOUNT DEV: label` in a command procedure finds it ([Containers in drives](#containers-in-drives)). The container stays in the drive across `DISMOUNT`. Like `--mount`, it needs no privilege and ignores `containers.json`. This option can be repeated. |
+| `--attach-nowrite DEV=FILE` | The same, with the drive write-locked: every mount of the volume is read-only. |
 | `--system-file FILE` | Use `FILE` as the system volume's container for this run, instead of the one named by `vax.default.system.file` (by default, `govax-system.dsk` in the root directory of the profile). A relative path is from the current directory. The value `none` starts govax with no system volume, using its built-in files. |
 | `--system-device DEV` | Mount the system volume on device `DEV` (by default, `DUA0`). |
 | `--user NAME`, `-u` | Log process 1 in to the account `NAME` instead of SYSTEM ([Accounts and logging in](#accounts-and-logging-in)). govax doesn't ask for the account's password. With `--multiuser`, `--user` (or the `GOVAX_DEFAULT_USER` environment variable) names an account to log in at the console at boot, without it the console waits for a login, and `vax.default.user` is ignored; `--user` then needs a console with a terminal, and when `vax.console.logout.shutdown` is true, the account must be authorized SYSPRV or SETPRV. |
@@ -1689,7 +1692,7 @@ with the time, for each of the following:
 $ nohup govax --multiuser --ssh 0.0.0.0:2222 > govax.log &
 $ cat govax.log
 govax 1.2-1368
-%MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
+%MOUNT-I-MOUNTED, GOVAXSYS mounted on _GOVAX$DUA0:
 %SYSTEM-S-INIT, Kernel initialized
 
 %GOVAX-I-LISTENING, listening for SSH logins at 0.0.0.0:2222
@@ -2469,8 +2472,9 @@ unless you set `vax.multiuser.host` to true. A login with an SSH client
 or from a browser is *remote*, and so is everything it starts: its
 subprocesses, the detached processes it creates with `RUN/DETACHED`,
 and the batch jobs it submits. A remote process can't use a host file,
-run a host program, or name a container file, even with `SYSPRV` or
-every other privilege. A stolen password then gives no way into the
+run a host program, or name a container file by its host path, even
+with `SYSPRV` or every other privilege (an operator may still attach a
+container that `containers.json` lists). A stolen password then gives no way into the
 files of your computer:
 
 ```text
@@ -2761,7 +2765,7 @@ $ govax --profile test
 %GOVAX-I-ROOT, host root directory is "/Users/me/.govax/test_root"
 govax 1.2-1595
 %MOUNT-I-CREATED, container /Users/me/.govax/test_root/govax-system.dsk created as an RD54 volume labeled GOVAXSYS
-%MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
+%MOUNT-I-MOUNTED, GOVAXSYS mounted on _GOVAX$DUA0:
 %SYSTEM-S-INIT, Kernel initialized
 
 $
@@ -3292,8 +3296,11 @@ The restriction covers the following:
   library I/O (`LBR$OPEN`), and the input and output of a process it
   creates.
 - `SPAWN/HOST` and `EDIT`, which run a host program.
-- The container file named by `INITIALIZE/CONTAINER` and `MOUNT`, in
-  addition to the privileges those commands already require.
+- The container file named by `INITIALIZE/CONTAINER`, `MOUNT/CONTAINER`,
+  and SYSMAN's `CONTAINER ATTACH` by its host path, in addition to the
+  privileges those commands already require. A name that
+  `containers.json` lists isn't a host path, and needs only `OPER`
+  ([Containers in drives](#containers-in-drives)).
 - `ASM` and the debugger's log file.
 
 Without `SYSPRV`, an attempt to use a host file fails in the same way
@@ -3335,33 +3342,118 @@ gate](#host-programs-and-the-hosts-gate)).
 
 A container is a host file that holds a complete ODS-2 volume, block
 for block. This is the same "disk image" format that SIMH and other
-emulators use. You create a container with `INITIALIZE/CONTAINER`,
-attach it to a device with `MOUNT`, and detach it with `DISMOUNT`:
+emulators use. A container is to govax what a disk pack is to a VAX: it
+goes in a disk drive, and then `MOUNT` mounts the volume on it. You
+create a container with `INITIALIZE/CONTAINER`. `MOUNT/CONTAINER` puts
+it in a drive and mounts its volume in one step, and `DISMOUNT` takes
+it out again:
 
 ```text
 $ INITIALIZE/CONTAINER "project.dsk" /DEVICE=RD54 PROJECT
-$ MOUNT/CONTAINER="project.dsk" DUA1:
-%MOUNT-I-MOUNTED, PROJECT mounted on _DUA1:
+$ MOUNT/CONTAINER="project.dsk" DUA1: PROJECT
+%MOUNT-I-MOUNTED, PROJECT mounted on _GOVAX$DUA1:
 $ CREATE/DIRECTORY DUA1:[SRC]
 $ SET DEFAULT DUA1:[SRC]
 $ ...
 $ DISMOUNT DUA1:
 ```
 
-As on VMS, `MOUNT` defines `DISK$label` in the system logical name
-table, so you can also refer to the volume as `DISK$PROJECT:[SRC]`. A
-volume is mounted for writing unless you specify `/NOWRITE`. Changes are
-written to the container when you dismount the volume or leave govax.
-govax dismounts every volume when it exits, so you don't need to
-dismount volumes yourself.
+The second parameter of `MOUNT` is the volume's label, as on VMS, and
+`MOUNT` checks it ([MOUNT and DISMOUNT](#mount-and-dismount)). As on
+VMS, `MOUNT` defines `DISK$label`, so you can also refer to the volume
+as `DISK$PROJECT:[SRC]`. A volume is mounted for writing unless you
+specify `/NOWRITE`. Changes are written to the container when you
+dismount the volume or leave govax. govax dismounts every volume when
+it exits, so you don't need to dismount volumes yourself.
 
 A container created elsewhere (on SIMH, for example, or one that holds
 the files of a VMS distribution) is mounted the same way. Mount a volume
 with `/NOWRITE` if you don't want it changed.
 
-From the host shell, `--mount DEV=FILE` and `--mount-write DEV=FILE`
-mount containers before anything else happens. A script can use these
-options to run a program that needs a volume:
+#### Containers in drives
+
+A container can also stay in a drive while its volume is mounted and
+dismounted, as a pack stays in a drive on a VAX. An operator puts it
+there with SYSMAN's `CONTAINER ATTACH`, and then `MOUNT` needs only the
+drive and the label, exactly as on VMS, so a VMS command procedure runs
+unchanged:
+
+```text
+$ MCR SYSMAN CONTAINER ATTACH DUA2 "project.dsk"
+%%%%%%%%%%%  OPCOM  17-DEC-2026 14:49:25.69  %%%%%%%%%%%
+Message from user SYSTEM on GOVAX
+Container "project.dsk" attached to _GOVAX$DUA2:
+
+$ MOUNT DUA2: PROJECT
+%MOUNT-I-MOUNTED, PROJECT mounted on _GOVAX$DUA2:
+$ DISMOUNT DUA2:
+$ MCR SYSMAN CONTAINER SHOW
+
+Containers on node GOVAX
+
+Device               Container                Volume       Status
+_GOVAX$DUA0:         govax-system.dsk         GOVAXSYS     mounted, static
+_GOVAX$DUA2:         project.dsk              PROJECT      not mounted, static
+$ MCR SYSMAN CONTAINER DETACH DUA2
+%%%%%%%%%%%  OPCOM  17-DEC-2026 14:49:25.69  %%%%%%%%%%%
+Message from user SYSTEM on GOVAX
+Container "project.dsk" detached from _GOVAX$DUA2:
+
+```
+
+- `CONTAINER ATTACH device container` puts the container in an empty
+  drive; `/NOWRITE` write-locks the drive, so that every mount of the
+  volume is read-only. A drive the system hasn't yet is made, a disk of
+  the container's size. A container is in one drive at a time.
+- `CONTAINER DETACH device` takes it out. The volume must be dismounted
+  first.
+- `CONTAINER SHOW [device]` lists the drives' containers. A *static*
+  container (`CONTAINER ATTACH`'s, or the command line's) stays in its
+  drive when its volume is dismounted; a *dynamic* one
+  (`MOUNT/CONTAINER`'s) is taken out by `DISMOUNT`. `/FULL` adds each
+  container's host path.
+- Each attach and detach is an OPCOM message to the DISKS and DEVICES
+  operators, and a record in the operator log, which also records the
+  host file of each `MOUNT/CONTAINER`.
+
+`CONTAINER ATTACH`, `CONTAINER DETACH`, and `MOUNT/CONTAINER` require the
+`OPER` privilege, as loading a drive is an operator's job. The container
+is named in one of two ways:
+
+- **With no list**, it is the host file's path, and attaching it also
+  requires access to the host: on a multiuser system, `SYSPRV`, and a
+  local login unless `vax.multiuser.host` is true.
+- **With `containers.json`** in the profile's root, it is a name the
+  list gives, and nothing else, at the console too. The list is the
+  administrator's choice of the containers that operators may use, and
+  it lets an operator with no host access change media:
+
+  ```json
+  {
+      "project":   "disks/project.dsk",
+      "reference": {"path": "/srv/vms/ref.dsk", "write": false}
+  }
+  ```
+
+  Each entry maps a name to a path, relative to the root unless it is
+  absolute (or starts with `~/`), or to an object with the path and
+  `"write": false` for a container always attached write-locked. Names
+  are compared without regard to case. A list that can't be read, isn't
+  such an object, names a container twice, or that another host account
+  may write refuses every name (`-SYSMAN-E-BADLIST`), and the operators
+  are told why. Keep it mode 0600. govax reads it at each use, so a
+  change counts at once.
+
+Whichever way it is named, a container must be a regular file: a
+directory, a named pipe, or a device node is refused
+(`-SYSMAN-E-NOTREGULAR`).
+
+From the host shell, `--attach DEV=FILE` and `--attach-nowrite DEV=FILE`
+put containers in drives before anything else happens, with their
+volumes not mounted, and `--mount DEV=FILE` and `--mount-write DEV=FILE`
+mount them as well. These are the host user's choices, so they need no
+privilege and ignore `containers.json`. A script can use them to run a
+program that needs a volume:
 
 ```sh
 govax --mount-write DUA1=project.dsk run 'DUA1:[SRC]PROG.EXE'
@@ -3396,14 +3488,13 @@ gives each account a directory on it ([The scratch
 volume](#the-scratch-volume)).
 
 `DEFINE/DEVICE` creates a RAM disk of `/MAXBLOCK` blocks, and `MOUNT`
-mounts it. For a RAM disk, the second parameter of `MOUNT` is the volume
-label, not a container file:
+mounts it. The second parameter of `MOUNT` is the volume label:
 
 ```text
 $ DEFINE/DEVICE MDA /MAXBLOCK=20000
 %GOVAX-I-RAMDISK, _MDA1: defined, 20000 blocks
 $ MOUNT MDA1: WORKAREA
-%MOUNT-I-MOUNTED, WORKAREA mounted on _MDA1:
+%MOUNT-I-MOUNTED, WORKAREA mounted on _GOVAX$MDA1:
 $ CREATE/DIRECTORY MDA1:[TEMP]
 $ COPY BIG.DAT MDA1:[TEMP]
 ```
@@ -3463,8 +3554,10 @@ volume.
 
 #### RAM disks on a multiuser system
 
-On a multiuser system, an ordinary user can't mount a container file
-(it is a host file), but can define and mount RAM disks. A
+On a multiuser system, an ordinary user can't put a container in a
+drive (that is an operator's job), but can mount the volume of one that
+an operator attached, if the drive's protection allows, and can define
+and mount RAM disks. A
 `DEFINE/DEVICE` of an `MD` device by a user without `CMKRNL` defines a
 *user's RAM disk*, which differs from the others in these ways:
 
@@ -4174,19 +4267,25 @@ command line, as in `govax console show logical`.
 `SHOW DEVICES` lists the devices: the terminal `TTA0:`, the null device
 `NLA0:` (data written to it is discarded, and a read returns end of
 file), the line printer `LPA0:` (and `LPA1:` to `LPA7:` when they are
-configured; `HELP CONFIGURATION KEYS`), and each disk that has
-been mounted, including RAM disks ([RAM disks](#ram-disks)).
+configured; `HELP CONFIGURATION KEYS`), and the disk drives, including
+RAM disks ([RAM disks](#ram-disks)).
 `SHOW PRINTER LPA0:` displays a printer's characteristics, and
 `SET PRINTER` (with the OPER privilege) changes them: `/PAGE`,
 `/WIDTH`, `/[NO]LOWERCASE`, `/[NO]TRUNCATE`, `/[NO]WRAP`, and the rest
 (`HELP SET PRINTER`). govax's printers start lowercase, since a host
 printer prints lowercase letters. `ALLOCATE` reserves a device for your process
-([ALLOCATE and DEALLOCATE](#allocate-and-deallocate)). `MOUNT` creates a disk device the first time the
-device is named. Any disk name is accepted (`DUA0`, `DUA1`, `DKA0`),
-except that a name beginning with `MD` is a RAM disk, which you must
-first create with `DEFINE/DEVICE`. Programs can also create mailboxes
-(`$CREMBX`), which appear as `MBAn:`. `SHOW DEVICE/FULL DUA1` displays
-the details of a disk, which are read from the volume.
+([ALLOCATE and DEALLOCATE](#allocate-and-deallocate)). A disk
+controller has eight drives from the start, units 0 to 7 (`DUA0` to
+`DUA7`), each empty until a container is put in it; a drive is listed
+once it has had a container or has been named. Attaching a container to
+a higher unit, or to another controller (`DKA0`), makes the drive. A
+name beginning with `MD` is a RAM disk, which you must first create
+with `DEFINE/DEVICE`. Programs can also create mailboxes (`$CREMBX`),
+which appear as `MBAn:`. `SHOW DEVICE/FULL DUA1` displays the details
+of a disk, which are read from the volume; its `Owner UIC` and `Dev
+Prot` are the drive's security profile, which `SHOW SECURITY/CLASS=DEVICE`
+shows and `SET SECURITY/CLASS=DEVICE` changes ([MOUNT and
+DISMOUNT](#mount-and-dismount)).
 
 `DEFINE/DEVICE` defines a device with specified characteristics.
 STARTUP.COM uses it for `TTA0:`, `NLA0:`, and the printers, and SYSTARTUP_VMS.COM uses
@@ -4441,7 +4540,7 @@ read-only:
 
 ```text
 %MOUNT-I-SYSREADONLY, system volume /Users/me/.govax/default_root/govax-system.dsk in use by another govax session, mounted read-only
-%MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
+%MOUNT-I-MOUNTED, GOVAXSYS mounted on _GOVAX$DUA0:
 ```
 
 A read-only session doesn't update the volume's files and doesn't keep
@@ -5848,6 +5947,35 @@ jobs. The same access granted by an ACE applies to every job in the
 queue. Changing a queue's security profile requires control access or
 the OPER privilege, which grants all access to every queue.
 
+With `/CLASS=DEVICE`, the object is a disk drive, and the profile
+decides who may mount a volume in it ([MOUNT and
+DISMOUNT](#mount-and-dismount)). The access types for a device are:
+
+| Protection code letter | ACE access keyword | Access |
+| --- | --- | --- |
+| R | READ | Mount a volume in the drive, or initialize it; see its security profile. |
+| W | WRITE | Write to the device. Kept and shown, but not checked. |
+| P | PHYSICAL | Physical I/O. Kept and shown, but not checked: the `PHY_IO` privilege governs it. |
+| L | LOGICAL | Logical I/O. Kept and shown, but not checked: the `LOG_IO` privilege governs it. |
+| | CONTROL | Change the drive's security profile (and mount or initialize, as R does). |
+
+A drive's profile starts as VMS's default for a disk, owner [SYSTEM]
+and `(S:RWPL,O:RWPL,G:R,W)`, which keeps users outside the system group
+from mounting until the system manager opens the drive:
+
+```text
+$ SHOW SECURITY/CLASS=DEVICE DUA2:
+
+_GOVAX$DUA2: object of class DEVICE
+     Owner: [SYSTEM]
+     Protection: (System: RWPL, Owner: RWPL, Group: R, World)
+     Access Control List: <empty>
+$ SET SECURITY/CLASS=DEVICE/PROTECTION=(W:RWPL) DUA2:
+```
+
+`/DEFAULT` restores the default profile. A profile lasts until the
+system stops, so set it in `SYS$MANAGER:SYSTARTUP_VMS.COM` to keep it.
+
 `SET FILE/EXPIRATION_DATE=time` sets the expiration date of a file
 and, as on VMS, updates the file's revision date and count.
 `/NOEXPIRATION_DATE` removes the expiration date. `SET
@@ -5879,7 +6007,7 @@ $ SET DIRECTORY/VERSION_LIMIT=2/LOG [A...]
 #### SHOW SECURITY, SHOW ACL, and SHOW PROTECTION
 
 ```text
-SHOW SECURITY [/CLASS=FILE|VOLUME|LOGICAL_NAME_TABLE|QUEUE] object
+SHOW SECURITY [/CLASS=FILE|VOLUME|LOGICAL_NAME_TABLE|QUEUE|DEVICE] object
 SHOW ACL file
 SHOW PROTECTION
 ```
@@ -5893,6 +6021,9 @@ These commands display security information:
 - `SHOW SECURITY` for a batch queue displays its owner, protection, and
   ACL. This requires read or control access to the queue, or the OPER
   privilege.
+- `SHOW SECURITY` for a disk drive (`/CLASS=DEVICE`) displays its owner,
+  protection, and ACL. This requires read or control access to the
+  drive.
 - `SHOW ACL` displays only the ACL of a file.
 - `SHOW PROTECTION` displays the process's default protection for new
   files.
@@ -6019,21 +6150,68 @@ $ MOUNT DUA2: SCRATCH
 #### MOUNT and DISMOUNT
 
 ```text
-MOUNT [/SYSTEM | /GROUP | /SHARE | /NOSHARE] [/NOWRITE] [/[NO]QUOTA] [/NOLOG] [/NOASSIST] device "file"
-MOUNT [same qualifiers] MDcu: [label]
-DISMOUNT [/ABORT] device
+MOUNT [/SYSTEM | /GROUP | /SHARE | /NOSHARE] [/NOWRITE] [/[NO]QUOTA] [/NOLOG]
+      [/[NO]ASSIST] [/OVERRIDE=IDENTIFICATION] [/CONTAINER="container"]
+      device [label] [logical-name]
+DISMOUNT [/ABORT] [/[NO]UNLOAD] device
 ```
 
-`MOUNT` attaches a container to a device and creates the device if it
-doesn't exist. If you omit the file name at the terminal, `MOUNT`
-prompts for it (`_Container file:`). In a command procedure, the file
-name is required. For a RAM disk (`MDA0:`), the second parameter is the
-volume label, and there is no file ([RAM disks](#ram-disks)).
+`MOUNT` mounts the volume in a disk drive: the container an operator
+attached ([Containers in drives](#containers-in-drives)), or the one
+`/CONTAINER` names, which `MOUNT` puts in the drive for this mount
+alone. For a RAM disk (`MDA0:`), the label names the volume that the
+first mount creates ([RAM disks](#ram-disks)).
 
-If you specify a controller without a unit number, as in `MOUNT DUA
-"file"`, `MOUNT` selects the first unit on that controller that has
-nothing mounted on it. The `%MOUNT-I-MOUNTED` message shows which unit
-was selected.
+The second parameter is the volume's label. `MOUNT` reads the label
+from the volume and refuses one that differs, as VMS does:
+
+```text
+$ MOUNT/CONTAINER="project.dsk" DUA1: PROJ
+%MOUNT-F-INCVOLLABEL, incorrect volume label
+-MOUNT-I-VOLIDENT, label = 'PROJECT     ', owner = '            ', format = 'DECFILE11B  '
+```
+
+DCL converts a label that isn't quoted to uppercase, and trailing blanks
+are ignored. If you omit the label at the terminal, `MOUNT` prompts for
+it (`_Label:`); in a command procedure, it is required. With
+`/CONTAINER`, the label is optional, and with
+`/OVERRIDE=IDENTIFICATION`, which is allowed only for a private volume
+(as on VMS), it is ignored. The third parameter is a logical name for
+the volume, defined beside `DISK$label` in the same table.
+
+If you specify a controller without a unit number, as in `MOUNT
+DUA/CONTAINER="file" PROJECT`, `MOUNT` selects the first unit on that
+controller that has nothing mounted on it. The `%MOUNT-I-MOUNTED`
+message shows which unit was selected.
+
+**An empty drive.** A drive with no container is empty, as a drive
+with no pack is on VMS. `MOUNT/NOASSIST` of an empty drive fails with
+`%MOUNT-F-MEDOFL`. With `/ASSIST`, the default, `MOUNT` asks the
+operators enabled for DISKS (`REPLY/ENABLE=DISKS`) for the volume and
+waits:
+
+```text
+%MOUNT-I-OPRQST, Please mount volume PROJECT in device _GOVAX$DUA3:
+```
+
+An operator answers by attaching a container (`CONTAINER ATTACH`), and
+the mount goes on, or with `REPLY/ABORT=n` (`%MOUNT-F-OPRQSTABO`), or
+`REPLY/TO=n` with a text to substitute another drive or volume, as on
+VMS. Ctrl/Y ends the wait. With no operator enabled, `MOUNT` says
+`%MOUNT-I-NOOPR, no operator available to service request` and fails
+as with `/NOASSIST`. On a single-user govax, the console is the only
+terminal, so a request it makes itself can't be answered there: `MOUNT`
+shows the request and `NOOPR`, then fails. `/ASSIST` also asks for help
+with a wrong label and a drive another job has allocated.
+
+**Who may mount.** A new mount needs read or control access to the
+drive, under its security profile: by default owner [SYSTEM] and
+`(S:RWPL,O:RWPL,G:R,W)`, as on VMS, so a user outside the system group
+without `SYSPRV` is refused `%MOUNT-F-NOPRIV` until the system manager
+opens the drive (`SET SECURITY/CLASS=DEVICE`). Mounting a volume that
+another job mounted `/SHARE`, and a RAM disk of your own, need no
+access. `/CONTAINER` requires `OPER` and is subject to the container
+rules ([Containers in drives](#containers-in-drives)).
 
 A container file that can't be opened is `MOUNT`'s `OPENIN`, with
 RMS's condition under it, and a file that holds no volume is
@@ -6053,11 +6231,10 @@ unit that hasn't been defined is `%MOUNT-F-NOSUCHDEV`. `DISMOUNT` of a
 device that doesn't exist is `%SYSTEM-W-NOSUCHDEV`, and of a device
 with nothing mounted, `%SYSTEM-F-DEVNOTMOUNT`.
 
-When `vax.sysprv.host` is true, as it is on a multiuser system, mounting
-a container file requires `SYSPRV`, regardless of the kind of volume. A
-user without `SYSPRV` can mount a RAM disk. `/ASSIST` and `/NOASSIST` are
-accepted and have no effect: govax never asks an operator for help, so a
-mount that fails reports its error at once.
+`DISMOUNT` leaves a container that an operator attached in its drive,
+so that `MOUNT` can mount the volume again; a container that
+`MOUNT/CONTAINER` attached is taken out. `/UNLOAD` and `/NOUNLOAD` change
+neither.
 
 **Disk quotas.** A volume mounted for writing that has a quota file
 has its quotas on, with or without `/QUOTA`. `/NOQUOTA` leaves them off
@@ -6094,8 +6271,7 @@ makes the volume easier to name.
 **Mounting a volume again.** `MOUNT/SHARE` of a device that already has
 a shared, group, or system volume adds a mount for your job, and the
 other qualifiers are ignored. If you specify the second parameter, it
-must be the label of the volume or its container file
-(`%MOUNT-F-DEVMOUNT` otherwise). Every mount is counted: the
+must be the label of the volume (`%MOUNT-F-DEVMOUNT` otherwise). Every mount is counted: the
 `Mnt Cnt` column of `SHOW DEVICES` is the number of mounts that the
 volume has, and the volume remains mounted until the last one is
 dismounted. Your job can mount a volume more than once, and each mount
@@ -6155,18 +6331,18 @@ privately and the other shared:
 $ DEFINE/DEVICE MDA /MAXBLOCK=2000
 %GOVAX-I-RAMDISK, _MDA1: defined, 2000 blocks
 $ MOUNT MDA1: NOTES
-%MOUNT-I-MOUNTED, NOTES mounted on _MDA1:
+%MOUNT-I-MOUNTED, NOTES mounted on _GOVAX$MDA1:
 $ DEFINE/DEVICE MDA /MAXBLOCK=2000
 %GOVAX-I-RAMDISK, _MDA2: defined, 2000 blocks
 $ MOUNT/SHARE MDA2: PROJECT
-%MOUNT-I-MOUNTED, PROJECT mounted on _MDA2:
+%MOUNT-I-MOUNTED, PROJECT mounted on _GOVAX$MDA2:
 $ SHOW DEVICES MD
 
 Device                  Device           Error    Volume         Free  Trans Mnt
  Name                   Status           Count     Label        Blocks Count Cnt
-MDA0:                   Mounted              0  SCRATCH           3969     1   1
-MDA1:                   Mounted alloc        0  NOTES             1969     1   1
-MDA2:                   Mounted              0  PROJECT           1968     1   1
+GOVAX$MDA0:             Mounted              0  SCRATCH           3969     1   1
+GOVAX$MDA1:             Mounted alloc        0  NOTES             1969     1   1
+GOVAX$MDA2:             Mounted              0  PROJECT           1968     1   1
 ```
 
 BOB can't reach the private volume, but he can mount the shared one:
@@ -6178,12 +6354,12 @@ $ DIRECTORY MDA1:[000000]
 $ MOUNT/SHARE MDA1:
 %MOUNT-F-DEVALLOC, device already allocated to another user
 $ MOUNT/SHARE MDA2: PROJECT
-%MOUNT-I-MOUNTED, PROJECT mounted on _MDA2:
+%MOUNT-I-MOUNTED, PROJECT mounted on _GOVAX$MDA2:
 $ SHOW DEVICES MDA2
 
 Device                  Device           Error    Volume         Free  Trans Mnt
  Name                   Status           Count     Label        Blocks Count Cnt
-MDA2:                   Mounted              0  PROJECT           1968     1   2
+GOVAX$MDA2:             Mounted              0  PROJECT           1968     1   2
 $ SHOW LOGICAL DISK$*
 
 (LNM$PROCESS_TABLE)

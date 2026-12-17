@@ -152,8 +152,19 @@ the terminator, escape sequences, Ctrl/Z, CVT, RNE, RNF, PTA, CCO;
 fields; held to `testdata/get190` and `get190b` by multitest's
 `TestGet190Oracle` and `TestGet190bOracle`) was planned and done
 2026-12-17; its doc is `docs/planning/PHASE-190 - terminal GET.md`.
+Phase 191 (containers and devices: a container put in a disk drive as
+a pack is, SYSMAN's CONTAINER ATTACH, DETACH, and SHOW and govax's
+`--attach`; MOUNT's second parameter the volume's label, checked;
+`/CONTAINER` for one mount; an empty drive's MEDOFL and the
+operator-assisted mount through OPCOM; the root's `containers.json`,
+the one way through the host lock; OPER for attaching; INITIALIZE of
+an attached container; a drive's protection, SET and SHOW
+SECURITY/CLASS=DEVICE; held to `testdata/mnt191` by multitest's
+`TestMNT191Oracle`) was planned and carried out 2026-12-17, the
+author's hands-on check (subtask 20) to come; its doc is
+`docs/planning/PHASE-191 - containers and devices.md`.
 PLAN.md's candidate phases (VMS's virtual terminals, SHUTDOWN.COM by
-hand) are the next ideas.
+hand, device security) are the next ideas.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
@@ -364,8 +375,12 @@ this is the map.
   probe itself at govax (Phase 178).
 - `internal/rms` — RMS over real ODS-2 volumes (`ods2`) and host files: name
   processing, $PARSE/$SEARCH, sequential, relative, and indexed files, sharing and
-  record locks, the mount table, the host/volume decision (`Session.Locate`), and the
-  access checks (`access.go`; `TestNoUncheckedAccess`).
+  record locks, the mount table and the containers in the drives (`attach.go`:
+  standing attachments and a mount's own, each an open host file), the host/volume
+  decision (`Session.Locate`), and the access checks (`access.go`;
+  `TestNoUncheckedAccess`). Who may attach which container is decided in one place,
+  `dclcmd/containers.go` (Phase 191), over `internal/containerlist`, a leaf that reads
+  the root's `containers.json` and fails closed.
 - `internal/hfs` — the host file layer under RMS's host branches, EXE$OPEN,
   and HFSRTL: a host file open by records, bytes, or blocks, by-name
   operations, the one table of host openers (in RMS's mount table), and a

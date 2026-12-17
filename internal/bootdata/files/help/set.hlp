@@ -1683,8 +1683,8 @@
 
       /CLASS=class
 
-   The class of the object: FILE (the default), or QUEUE, the profile of
-   a batch queue.  The protection code of a queue grants R (read: see the
+   The class of the object: FILE (the default), QUEUE, the profile of a
+   batch queue, or DEVICE, the profile of a disk drive.  The protection code of a queue grants R (read: see the
    security and jobs of the queue), S (submit), M (manage: start, stop,
    change, or delete the queue, and perform any operation on its jobs; M
    implies R, S, and D), and D (delete: change or delete a job).  The R
@@ -1700,6 +1700,18 @@
 
      $ SET SECURITY/CLASS=QUEUE -
        /ACL=(IDENTIFIER=PAYROLL,ACCESS=READ+SUBMIT) SYS$BATCH
+
+   With /CLASS=DEVICE, the object is a disk drive.  Its protection code
+   grants R (read), W (write), P (physical I/O), and L (logical I/O),
+   and the access words of an ACE are READ, WRITE, PHYSICAL, LOGICAL,
+   and CONTROL.  A new MOUNT of a volume in the drive, and INITIALIZE,
+   require read or control access, so a drive's default profile,
+   [SYSTEM] and (S:RWPL,O:RWPL,G:R,W), keeps users outside the system
+   group out until the drive is opened to them.  Changing the profile
+   requires control access; /DEFAULT restores the default.  The profile
+   lasts until the system stops.
+
+     $ SET SECURITY/CLASS=DEVICE/PROTECTION=(W:RWPL) DUA2:
 
 /CONFIRM
 

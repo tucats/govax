@@ -41,7 +41,8 @@
        vax.multiuser.host key is true.
 
    A container is in one drive at a time.  Each attach and detach is sent
-   to the DISKS and DEVICES operators and written to the operator log.
+   to the DISKS and DEVICES operators and written to the operator log,
+   which also records the host file of each MOUNT/CONTAINER.
 
    An error is reported as returned from the node, with its cause on the
    line below it:

@@ -1,7 +1,7 @@
 1 SYSMAN
 
    Runs the System Management utility, which manages disk quotas on
-   the volumes of this node.  RUN SYS$SYSTEM:SYSMAN and MCR SYSMAN
+   the volumes of this node and puts containers in its disk drives.  RUN SYS$SYSTEM:SYSMAN and MCR SYSMAN
    start it; it prompts with SYSMAN> for commands until EXIT or Ctrl/Z.
    In a command procedure, it reads its commands from the data lines
    after the command that starts it.  SYSMAN requires the OPER
@@ -15,6 +15,16 @@
 
    The commands are:
 
+     CONTAINER ATTACH device container
+                         Put a container in an empty disk drive, its
+                         volume not mounted; /NOWRITE write-locks the
+                         drive
+     CONTAINER DETACH device
+                         Take the container out of a drive whose volume
+                         isn't mounted
+     CONTAINER SHOW [device]
+                         Show the drives' containers; /FULL their host
+                         paths
      DISKQUOTA CREATE    Create a volume's quota file, QUOTA.SYS, and
                          turn its quotas on
      DISKQUOTA ADD owner Add an entry: /PERMQUOTA=n and /OVERDRAFT=n,
@@ -39,6 +49,10 @@
      HELP [topic]        SYSMAN's own help, SYS$HELP:SYSMANHELP.HLB
      EXIT                End the session
 
+   A container is a name that the root's containers.json lists, or,
+   with no list, a host file's path in quotation marks, which requires
+   host access too.  SYSMAN's HELP CONTAINER has the rules.
+
    Each DISKQUOTA command takes /DEVICE=device: by default, the device
    SET PROFILE gave, or else the default device.  An owner is a UIC or
    an identifier.  Creating the quota file, and ENABLE and DISABLE,
@@ -56,3 +70,9 @@
 
    Gives DUA2's volume a quota file, counts what its owners have, and
    lets [200,1] use 100 blocks, 120 for a file that is open and growing.
+
+     $ MCR SYSMAN CONTAINER ATTACH DUA2 PROJECT
+     $ MOUNT DUA2: PROJECT
+
+   Puts the container that containers.json calls PROJECT in DUA2, and
+   mounts its volume, labeled PROJECT.

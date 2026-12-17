@@ -3394,7 +3394,10 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     Kept.
   - **MOUNT** makes the device that a container is mounted on, so a device name VMS doesn't
     have (DUA999) is one it may make, and its second parameter is a container file, not a
-    volume label (K08#3, #4). Kept.
+    volume label (K08#3, #4). Kept. *(Resolved in Phase 191: the second parameter is the
+    volume's label, checked as VMS checks it, and MOUNT of a unit above 7 that nothing has
+    made is `%SYSTEM-W-NOSUCHDEV`, as VMS's DUA999 was; K08 is off the oracle's list.
+    MOUNT/CONTAINER and SYSMAN's CONTAINER ATTACH, govax's own, still make a drive.)*
   - **The compilers' closing messages**: FORTRAN's and PL/I's ENDNOOBJ and ENDDIAGS take the
     worst diagnostic's severity, and the FORT and PLIG facility numbers are govax's (0xFFD,
     0xFFC). The VAX the probes ran on has no compiler. Unconfirmed.
@@ -4493,3 +4496,51 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     replay deletes the address's records and runs at LGI_BRK_LIM 6 so the operator's next
     login isn't refused, and I01's and I03's INTRUDER lines are SUSPECT ones.
 - **Status**: open (the job table's quota).
+
+### [Phase 191] Containers in drives, the operator-assisted mount, and device protection
+
+- **Where**: `internal/dclcmd/mount.go`, `assist.go`, `containers.go`, `initdevice.go`,
+  `devicesecurity.go`, `device.go`; `internal/rms/attach.go`; `internal/corevms/drives.go`,
+  `secobjects.go`, `containernotice.go`; held to `testdata/mnt191` by multitest's
+  `TestMNT191Oracle` (`mnt191Differences`).
+- **What** (each unconfirmed, or govax's own choice):
+  - **A single-user govax's own request**: the console is the requester and the only
+    operator, so MOUNT/ASSIST shows OPRQST and NOOPR, then fails as `/NOASSIST` does
+    (MEDOFL), where VMS would wait until Ctrl/Y. The author's choice (Question 4), so that a
+    procedure's error handling runs.
+  - **The request**: OPCOM repeats a request only when MOUNT asks again, after a change in
+    the drive; VMS's OPCOM showed H07's once more during the first SYNCHRONIZE, as it didn't
+    H02's on the same timeline (H07, a listed difference). OPCOM's word that a stopped job's
+    request was canceled comes after the stopper's prompt (masked). The request for
+    `/OVERRIDE=IDENTIFICATION`'s mount names no label ("Please mount a volume in device
+    ..."); a drive with a volume mounted (DEVMOUNT) isn't assisted; an operator enabled after
+    NOOPR isn't sent the request; the condition values of OPRQST, OPREPLY, NOOPR, OPRQSTCAN,
+    RQSTDON, and BADREPLY are govax's.
+  - **A stopped job**: STOP/QUEUE/ENTRY of a job in MOUNT's wait forces the image's exit and
+    the procedure goes on (H07's evidence); another VAX image stopped so wasn't probed, and
+    the stopped job's logout has no report.
+  - **Empty drives**: units 0 to 7 of a disk controller exist from the start, as empty RX50s
+    of no size; SHOW DEVICE D lists one only once it has been named. A drive's DEADMO bit
+    isn't set for a system or group volume, and the UNLOAD bit stays after MOUNT/NOUNLOAD
+    (VMS would clear it).
+  - **Names and lines**: a `DISK$label` name's equivalence has no node (RMS takes none in a
+    device name); SHOW DEVICE/FULL's cache rows are fixed figures; a job table's quota isn't
+    shown; a SYNCHRONIZE of a job already gone keeps Phase 98's end (VMS said NOSUCHENT).
+  - **MOUNT's checks**: `/OVERRIDE`'s keywords other than IDENTIFICATION change nothing (no
+    SECURITY.SYS, shadowing, or tapes), and their refusal, like `/QUOTA`'s and `/NOQUOTA`'s
+    for a shared first mount, is `%MOUNT-F-NOPRIV`; a RAM disk's keywords ask for VOLPRO
+    alone. The drive's protection is asked after NOSYSNAM, NOGRPNAM, DEVALLOC, and DEVMOUNT
+    and before MEDOFL, and with `/CONTAINER` after OPER and the host, before the container
+    is put in. A user's own RAM disk isn't checked (govax's: it is hers).
+  - **INITIALIZE of an attached container**: MEDOFL is asked before the volume's ownership,
+    NOVOLPRO before the drive's protection (`%INIT-F-NOPRIV`); a write-locked drive is
+    `%INIT-F-WRITLCK`; a label over 12 characters is ods2's refusal, `%DCL-E-INITFAIL`.
+  - **Device protection**: only read and control access are checked (MOUNT, INITIALIZE, SHOW
+    SECURITY); W, P, and L are kept and shown. ALLOCATE, `$ASSIGN`, and I/O don't ask the
+    profile, other device classes keep their own defaults, and a profile lasts until the
+    system stops (VMS keeps some in VMS$OBJECTS.DAT). SHOW SECURITY/CLASS=DEVICE without
+    read access is `%SYSTEM-F-NOPRIV` (VMS's TESTER wasn't asked). PLAN.md's candidate phase
+    "Device security" is the rest.
+  - **The audit**: a MOUNT/CONTAINER's attach is recorded in the operator log alone; the
+    dismount that ends it isn't recorded.
+- **Status**: open (all unconfirmed or govax's own; the single-user rule kept).

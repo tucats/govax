@@ -729,7 +729,8 @@ from the S0 pool (section 7).
 
 `rms.MountTable` (`rms/mount.go`) is the table of mounted volumes,
 device name to an `ods2` volume opened on a container file, shared by
-the console and every process. `rms.Session` (`rms/session.go`) is what
+the console and every process, and of the containers in the drives
+(`rms/attach.go`, section 9.2). `rms.Session` (`rms/session.go`) is what
 one process's file operations need: the mount table, its logical names,
 and its default directory. Section 9.7 follows a `$GET` from a program's
 RAB to a block of a container.
@@ -4569,11 +4570,16 @@ Three things make devices:
   (`^X180093B0`, `^X79001000`). The null device really
   is of class mailbox (160) and type 3 on VMS 7.1, which is why it's
   defined so, and why `$QIO` picks its driver by its type (8.3).
-- **MOUNT** defines the disk it mounts on (DUA0, DUA1, ...) if it isn't
-  defined yet, of class disk, and the volume's label as the logical name
-  `DISK$label`. The disk gets the characteristics VMS 7.1 gave a mounted
-  RD53, and its type and media name follow the container's size
-  (`io.DiskTypeForBlocks`), so that ALLOCATE/GENERIC RD53 finds it.
+- **A disk drive** exists once a container is put in it, or, for the
+  eight units 0 to 7 a controller has from the start, once it is named
+  (`corevms.FindDrive`): an empty drive is a record of an RX50 with no
+  size, on line and without `DEV$M_RCT`, as VMS 7.1 showed a drive never
+  mounted since boot. A container put in a drive nothing has made yet
+  gives it the type and media name of its size
+  (`io.DiskTypeForBlocks`), so that ALLOCATE/GENERIC RD53 finds it; the
+  first mount adds `DEV$M_RCT` and the volume's size, which stay after
+  a DISMOUNT, as VMS's did. MOUNT defines the volume's label as the
+  logical name `DISK$label`.
 - **`$CREMBX`** defines a mailbox, `MBAn`, the next unit number free after
   the last one used, and removes it again when the mailbox is deleted
   (`corevms/mailbox.go`).
@@ -5571,9 +5577,32 @@ holds it), and has no locking: one goroutine runs every process, switching
 only between instructions (section 7), so no two operations on it ever
 overlap.
 
-DCL's MOUNT (`dclcmd`) opens the container and mounts it on a device name,
-`DUA1` say, and defines the device in the device table if it isn't there
-yet, with the logical name `DISK$label` (section 8.1). Device names are
+**Containers in drives.** A container is to govax what a pack is to a
+disk drive. The mount table keeps, beside the mounted volumes, each
+drive's *attachment* (`rms/attach.go`): the container's name and host
+path, the open host file, whether the drive is write-locked, and how
+long it stays. A *standing* attachment (SYSMAN's CONTAINER ATTACH, or
+govax's `--attach` and `--mount`) stays across DISMOUNT; a mount's own
+(MOUNT/CONTAINER) goes with the dismount (`endMount`). The file is opened
+when it is attached, after checking that it is a regular file (with
+O_NONBLOCK, so that a named pipe can't make govax wait, and checked
+again once open), and that open file is what a mount reads: a file
+swapped on the host afterwards isn't the one mounted. One file can be
+in one drive only, compared by its identity (`os.SameFile`), not its
+name. Who may attach which container is decided in one place,
+`dclcmd/containers.go` (OPER, the root's `containers.json`, the host
+gate), and each attach and detach is an OPCOM message
+(`corevms/containernotice.go`).
+
+DCL's MOUNT (`dclcmd`) mounts the volume in the drive's container on the
+device name, `DUA1` say, after checking the label that its second
+parameter gives against the volume's, with the logical name
+`DISK$label` (section 8.1). A drive with no container is empty: MOUNT
+fails with `MOUNT-F-MEDOFL`, or with `/ASSIST` asks the operators
+through OPCOM and waits for a container to be attached or a reply
+(`dclcmd/assist.go`). A new mount also asks the drive's security
+profile for read or control access (`corevms/secobjects.go`'s device
+objects, VMS's default `(S:RWPL,O:RWPL,G:R,W)` owned by [SYSTEM]). Device names are
 compared after `normalizeDeviceName`, so `DUA1`, `dua1:`, `_DUA1:`, and
 `_GOVAX$DUA1:` are one entry. DISMOUNT refuses a volume a process has a
 file open on (`FilesOpenError`), and the system volume (section 11)

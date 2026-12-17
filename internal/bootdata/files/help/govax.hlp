@@ -106,6 +106,26 @@
    multiuser system" in docs/USERS-GUIDE.md.  The reference section is
    "A multiuser system".
 
+2 Containers
+
+   A container is a host file holding a disk volume, as a disk pack
+   holds one.  It is put in a disk drive, and MOUNT mounts its volume
+   (HELP MOUNT):
+
+     o MOUNT/CONTAINER="file" device label puts it in the drive for one
+       mount.
+     o SYSMAN's CONTAINER ATTACH leaves it in the drive across mounts,
+       as an operator loads a pack; MOUNT device label then mounts it.
+     o govax's --attach DEVICE=FILE and --mount DEVICE=FILE options put
+       containers in drives when the system starts, and --mount mounts
+       them too.
+
+   MOUNT/CONTAINER and CONTAINER ATTACH require OPER.  With the file
+   containers.json in the profile's root, they take only a name it
+   lists; without it, a host path, which also requires host access.
+   The command line's containers need neither.  A drive with no
+   container is empty: MOUNT asks the operators for the volume.
+
 2 Credits
 
    GOVAX is a project of Forest Edge Software.  GOVAX is an effort

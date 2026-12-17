@@ -720,8 +720,8 @@
  object
 
    The file, as one specification.  Wildcards are allowed, and a name
-   with no version selects the highest version.  With /CLASS=VOLUME,
-   specify a device.  With /CLASS=LOGICAL_NAME_TABLE, specify the name
+   with no version selects the highest version.  With /CLASS=VOLUME or
+   /CLASS=DEVICE, specify a device.  With /CLASS=LOGICAL_NAME_TABLE, specify the name
    of a table.  With /CLASS=QUEUE, specify the name of a batch queue.
 
 3 Qualifiers
@@ -764,6 +764,9 @@
      o QUEUE: the owner, protection (letters R, S, M, D), and ACL of a
        batch queue.  It requires read or control access to the queue,
        or the OPER privilege (HELP SET SECURITY /CLASS).
+     o DEVICE: the owner, protection (letters R, W, P, L), and ACL of a
+       disk drive, which decide who may mount a volume in it.  It
+       requires read or control access to the drive.
 
 /CREATED
 
