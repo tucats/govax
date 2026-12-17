@@ -132,3 +132,36 @@ func TestWithin(t *testing.T) {
 		}
 	}
 }
+
+// TestListedContainers checks that a multiuser start checks the modes of
+// the containers containers.json lists, those that exist, and of none
+// when the list can't be used.
+func TestListedContainers(t *testing.T) {
+	root := t.TempDir()
+	have := filepath.Join(root, "have.dsk")
+
+	if err := os.WriteFile(have, make([]byte, 512), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	list := filepath.Join(root, "containers.json")
+	if err := os.WriteFile(list, []byte(`{"have": "have.dsk", "missing": "missing.dsk"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := listedContainers(root); len(got) != 1 || got[0] != have {
+		t.Errorf("listedContainers = %v, want [%s]", got, have)
+	}
+
+	if err := os.WriteFile(list, []byte(`["have.dsk"]`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := listedContainers(root); len(got) != 0 {
+		t.Errorf("listedContainers of a list that can't be used = %v, want none", got)
+	}
+
+	if got := listedContainers(t.TempDir()); len(got) != 0 {
+		t.Errorf("listedContainers with no list = %v, want none", got)
+	}
+}

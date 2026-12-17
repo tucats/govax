@@ -844,6 +844,7 @@ tested by a multitest test of its own.
 4. **`containers.json`**: loading and validating it, failing closed,
    resolving names, the regular-file rule, the optional entry form
    (`"write": false`); the multiuser start's mode check; tests.
+   (done 2026-12-17)
 5. **SYSMAN's container commands**: grammar, OPER and the host gate or
    the list, the messages, OPCOM's events and the operator log, the
    prefix listing, SYSMANHELP's topics; tests in sysman.
@@ -983,6 +984,23 @@ tested by a multitest test of its own.
   passed but for TestGet190bOracle and webline's TestKeepAlive, which
   passed alone (the known flakes under load).
 
+- Subtask 4: `internal/containerlist`, a leaf (hfs's path rule only).
+  `Load(root)` gives nil and no error with no list, a `*List`, or an
+  `*Error` saying why the list can't be used: not a regular file,
+  writable by another host account (mode, not on Windows), over a
+  megabyte, not a JSON object, a name twice in any case (read token by
+  token, since Go's decoder keeps a repeated key's last value silently),
+  a name empty, blank-edged, over 255 characters, or with a control
+  character, an entry neither a string nor `{"path", "write"}` (unknown
+  fields refused), an empty path. Relative paths are from the root
+  (`hfs.FromRoot`). `Lookup` (any case), `Entries`, `NameOf` (by
+  identity). Whether a listed file exists and is regular is the
+  attach's check (subtask 3), at use. cmd/govax's multiuser start
+  checks the modes of the listed containers that exist
+  (`listedContainers`); the list itself is in the root, whose tree is
+  checked already. The list's read is named in
+  `TestNoUncheckedHostAccess`.
+
 ## Where things stand
 
-Subtasks 1 to 3 done 2026-12-17. Subtask 4 next.
+Subtasks 1 to 4 done 2026-12-17. Subtask 5 next.

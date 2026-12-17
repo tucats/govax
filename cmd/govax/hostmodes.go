@@ -11,6 +11,7 @@ import (
 
 	"github.com/tucats/gopackages/app-cli/cli"
 	"github.com/tucats/govax/internal/console"
+	"github.com/tucats/govax/internal/containerlist"
 )
 
 // The modes of govax's host files (docs/SECURITY.md, finding S1-11).
@@ -224,6 +225,28 @@ func multiuserHostFiles(c *console.Console) []string {
 
 	if c.Mounts != nil {
 		files = append(files, c.Mounts.ContainerPaths()...)
+	}
+
+	return append(files, listedContainers(c.HostRoot)...)
+}
+
+// listedContainers are the containers root's containers.json lists that
+// exist (docs/planning/PHASE-191 - containers and devices.md, Decision
+// 6), whose modes a multiuser start checks as it checks the mounted
+// ones'; the list itself is in the root, checked with it. A list that
+// can't be used is reported when it is used, not here.
+func listedContainers(root string) []string {
+	list, err := containerlist.Load(root)
+	if err != nil {
+		return nil
+	}
+
+	var files []string
+
+	for _, e := range list.Entries() {
+		if _, err := os.Stat(e.Path); err == nil {
+			files = append(files, e.Path)
+		}
 	}
 
 	return files
