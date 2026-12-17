@@ -2,6 +2,7 @@ package sysman
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"github.com/tucats/govax/internal/dcl"
@@ -121,6 +122,13 @@ func (u *Utility) containerShow(r *dcl.Result) error {
 	}
 
 	fmt.Fprintf(u.Out, "Containers on node %s\n\n", u.Node)
+
+	if r.Present("FULL") {
+		u.containerShowFull(list)
+
+		return nil
+	}
+
 	fmt.Fprintf(u.Out, "%-20s %-24s %-12s %s\n", "Device", "Container", "Volume", "Status")
 
 	for _, a := range list {
@@ -131,22 +139,61 @@ func (u *Utility) containerShow(r *dcl.Result) error {
 	return nil
 }
 
-// containerName is how SHOW names a's container: its name in the list,
-// or the host path to a process the host gate lets use the host, else
-// "(host file)".
-func (u *Utility) containerName(a rms.Attachment) string {
+// containerShowFull is CONTAINER SHOW/FULL: each drive's line without
+// the container, then on lines of their own, however long, the
+// container's name in the list (for a listed one) and its host path
+// ("Path:", to a process the host gate lets use the host), a blank line
+// between drives.
+func (u *Utility) containerShowFull(list []rms.Attachment) {
+	fmt.Fprintf(u.Out, "%-20s %-12s %s\n", "Device", "Volume", "Status")
+
+	for i, a := range list {
+		if i > 0 {
+			fmt.Fprintln(u.Out)
+		}
+
+		fmt.Fprintf(u.Out, "%-20s %-12s %s\n", "_"+u.Node+"$"+a.Device+":", u.containerLabel(a), u.containerStatus(a))
+
+		if name, listed := u.listedName(a); listed {
+			fmt.Fprintf(u.Out, "Container: %s\n", name)
+		}
+
+		switch {
+		case u.HostAllowed != nil && u.HostAllowed():
+			fmt.Fprintf(u.Out, "Path: %s\n", rms.QuoteHost(a.Path))
+		case a.Name == a.Path:
+			fmt.Fprintln(u.Out, "Path: (host file)")
+		}
+	}
+}
+
+// listedName is a's container's name in containers.json, and whether
+// the list names it.
+func (u *Utility) listedName(a rms.Attachment) (string, bool) {
 	if a.Name != a.Path {
-		return a.Name
+		return a.Name, true
 	}
 
 	if u.ContainerName != nil {
 		if name, ok := u.ContainerName(a.Path); ok {
-			return name
+			return name, true
 		}
 	}
 
+	return "", false
+}
+
+// containerName is how SHOW names a's container: its name in the list,
+// or, to a process the host gate lets use the host, the host file's
+// name and type alone (govax-system.dsk), the whole path being
+// /FULL's; else "(host file)".
+func (u *Utility) containerName(a rms.Attachment) string {
+	if name, listed := u.listedName(a); listed {
+		return name
+	}
+
 	if u.HostAllowed != nil && u.HostAllowed() {
-		return rms.QuoteHost(a.Path)
+		return filepath.Base(a.Path)
 	}
 
 	return "(host file)"
@@ -162,7 +209,9 @@ func (u *Utility) containerLabel(a rms.Attachment) string {
 }
 
 // containerStatus is a's state: mounted or not, write-locked, and
-// whether it goes with its mount.
+// static, an attachment that outlives its volume's mounts (CONTAINER
+// ATTACH's, the command line's), or dynamic, one that DISMOUNT ends
+// (MOUNT/CONTAINER's).
 func (u *Utility) containerStatus(a rms.Attachment) string {
 	var words []string
 
@@ -177,7 +226,9 @@ func (u *Utility) containerStatus(a rms.Attachment) string {
 	}
 
 	if a.Kind == rms.AttachForMount {
-		words = append(words, "for its mount")
+		words = append(words, "dynamic")
+	} else {
+		words = append(words, "static")
 	}
 
 	return strings.Join(words, ", ")

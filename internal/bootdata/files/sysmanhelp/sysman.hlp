@@ -89,10 +89,12 @@
 2 SHOW
 
    Shows the drives' containers: each drive, its container's name, the
-   volume's label, and whether the volume is mounted, the drive is
-   write-locked, or the container goes with its mount (MOUNT/CONTAINER).
-   A container attached by its host path is shown by its path only to a
-   process with host access.
+   volume's label, and whether the volume is mounted and the drive
+   write-locked.  A static container (CONTAINER ATTACH's, or govax's
+   command line's) stays in the drive when its volume is dismounted; a
+   dynamic one (MOUNT/CONTAINER's) is taken out by DISMOUNT.
+   A container attached by its host path is shown by the file's name
+   and type alone (work.dsk), and only to a process with host access.
 
    Format
 
@@ -103,6 +105,26 @@ device-name
 
    The drive, or the beginning of drives' names: DUA shows every DUA
    drive.  With none, every drive with a container is shown.
+
+3 Qualifiers
+/FULL
+
+   Shows each drive's container on lines of its own, below the drive's
+   line, however long its path, and a blank line between drives: the
+   container's name in containers.json, if it has one, and its host path
+   (Path:), to a process with host access.
+
+3 Example
+
+     SYSMAN> CONTAINER SHOW/FULL DUA
+     Containers on node GOVAX
+
+     Device               Volume       Status
+     _GOVAX$DUA0:         GOVAXSYS     mounted, static
+     Path: "/Users/vms/.govax/default_root/govax-system.dsk"
+
+     _GOVAX$DUA1:         WORK         mounted, dynamic
+     Path: "/Users/vms/work.dsk"
 
 1 DISKQUOTA
 

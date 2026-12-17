@@ -120,6 +120,7 @@ grammar sysman
     syntax container_show
         parameter   device              -
                     /type=$any
+        qualifier   full
 
     ! SET and SHOW's keywords.
     type set_types

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -60,7 +61,8 @@ func nodeName(s *consoletest.System) string {
 }
 
 // TestContainerAttachShowDetach attaches a container by its host path,
-// shows it, and detaches it; SHOW with none, and by a prefix.
+// shows it, and detaches it; SHOW with none, and by a prefix; SHOW the
+// file's name alone, /FULL its path on a line of its own.
 func TestContainerAttachShowDetach(t *testing.T) {
 	t.Parallel()
 
@@ -72,6 +74,7 @@ func TestContainerAttachShowDetach(t *testing.T) {
 		fmt.Sprintf(`CONTAINER ATTACH DUA2: "%s"`, one),
 		fmt.Sprintf(`CONTAINER ATTACH DUA3 "%s" /NOWRITE`, two),
 		"CONTAINER SHOW DUA2",
+		"CONTAINER SHOW/FULL DUA",
 		"CONTAINER DETACH DUA2:",
 		"CONTAINER SHOW DUA3",
 		"CONTAINER DETACH DUA3",
@@ -80,10 +83,19 @@ func TestContainerAttachShowDetach(t *testing.T) {
 	want := "%SYSMAN-I-NOCONTAINERS, no containers are attached\n" +
 		"Containers on node " + node + "\n\n" +
 		fmt.Sprintf("%-20s %-24s %-12s %s\n", "Device", "Container", "Volume", "Status") +
-		fmt.Sprintf("%-20s %-24s %-12s %s\n", "_"+node+"$DUA2:", `"`+one+`"`, "ONE", "not mounted") +
+		fmt.Sprintf("%-20s %-24s %-12s %s\n", "_"+node+"$DUA2:", "one.dsk", "ONE", "not mounted, static") +
+		"Containers on node " + node + "\n\n" +
+		fmt.Sprintf("%-20s %-12s %s\n", "Device", "Volume", "Status") +
+		fmt.Sprintf("%-20s %-12s %s\n", "_"+node+"$DUA2:", "ONE", "not mounted, static") +
+		`Path: "` + one + `"` + "\n\n" +
+		fmt.Sprintf("%-20s %-12s %s\n", "_"+node+"$DUA3:", "TWO", "not mounted, write-locked, static") +
+		`Path: "` + two + `"` + "\n" +
 		"Containers on node " + node + "\n\n" +
 		fmt.Sprintf("%-20s %-24s %-12s %s\n", "Device", "Container", "Volume", "Status") +
-		fmt.Sprintf("%-20s %-24s %-12s %s\n", "_"+node+"$DUA3:", `"`+two+`"`, "TWO", "not mounted, write-locked")
+		fmt.Sprintf("%-20s %-24s %-12s %s\n", "_"+node+"$DUA3:", "two.dsk", "TWO", "not mounted, write-locked, static")
+
+	// DUA0, the system volume's drive, is in /FULL's listing of DUA too.
+	got = regexp.MustCompile(`(?m)^_[A-Z0-9]+\$DUA0: .*\n(.*\n)*?\n`).ReplaceAllString(got, "")
 
 	if got != want {
 		t.Errorf("session:\n%s\nwant:\n%s", got, want)
@@ -166,10 +178,10 @@ func TestContainerList(t *testing.T) {
 		noderr + `-SYSMAN-E-NOTLISTED, no container called ` + one + ` is in the container list` + "\n" +
 		"Containers on node " + node + "\n\n" +
 		fmt.Sprintf("%-20s %-24s %-12s %s\n", "Device", "Container", "Volume", "Status") +
-		fmt.Sprintf("%-20s %-24s %-12s %s\n", "_"+node+"$DUA2:", "Data", "ONE", "not mounted") +
+		fmt.Sprintf("%-20s %-24s %-12s %s\n", "_"+node+"$DUA2:", "Data", "ONE", "not mounted, static") +
 		"Containers on node " + node + "\n\n" +
 		fmt.Sprintf("%-20s %-24s %-12s %s\n", "Device", "Container", "Volume", "Status") +
-		fmt.Sprintf("%-20s %-24s %-12s %s\n", "_"+node+"$DUA3:", "Reference", "TWO", "not mounted, write-locked")
+		fmt.Sprintf("%-20s %-24s %-12s %s\n", "_"+node+"$DUA3:", "Reference", "TWO", "not mounted, write-locked, static")
 
 	if got != want {
 		t.Errorf("session:\n%s\nwant:\n%s", got, want)

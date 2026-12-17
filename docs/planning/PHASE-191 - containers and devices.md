@@ -562,9 +562,14 @@ questions below, which are kept with their answers.
      and the system volume's device. It leaves the device, empty.
    - `CONTAINER SHOW [device[:]]` lists the attachments: the device, the
      container's name, whether it is write-locked, the volume's label and
-     whether it is mounted, and the kind. A device name may be a prefix
-     (`DUA` lists every DUA unit). The host path is shown only as the
-     security check says.
+     whether it is mounted, and the kind: static (it outlives its
+     volume's mounts) or dynamic (DISMOUNT ends it), the author's words
+     (2026-12-17). A device name may be a prefix (`DUA` lists every DUA
+     unit). A host file is named by its name and type alone; `/FULL`
+     gives its path on a line of its own under the drive's, "Path:",
+     however long, with a blank line between drives (the author's
+     layout, 2026-12-17). The host path is shown only as the security
+     check says.
 
    Each attach and detach is an OPCOM message and an operator log
    record. Messages use the SYSMAN facility, in the style guide's form.
@@ -1144,6 +1149,17 @@ tested by a multitest test of its own.
   labelSystem now attaches through `AttachContainer`, as SYSMAN does,
   so that the drive's device exists. The suite passed but for
   multitest's TestGet190bOracle, its known timing flake.
+
+- The author's review of CONTAINER SHOW (2026-12-17): a host path is
+  long, so the listing gives the file's name and type alone
+  (`govax-system.dsk`), and `CONTAINER SHOW/FULL` gives each drive's
+  line without the container, then "Container: NAME" for a listed one
+  and "Path: \"...\"" (to a process with host access, else "(host
+  file)" for a host-path one) on lines of their own, a blank line
+  between drives. The status's "for its mount" became the author's
+  "dynamic", and every other attachment says "static". SYSMANHELP's
+  SHOW has /FULL and an example. Tests: sysman's
+  TestContainerAttachShowDetach.
 
 ## Where things stand
 
