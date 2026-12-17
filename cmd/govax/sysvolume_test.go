@@ -185,3 +185,83 @@ func TestRun_mountNextUnit(t *testing.T) {
 		t.Errorf("DUA1 isn't the work volume:\n%s", buf.String())
 	}
 }
+
+// TestRun_attach checks --attach, --attach-nowrite, and --mount's
+// standing attachments (docs/planning/PHASE-191 - containers and
+// devices.md, Decision 9): --attach puts a container in its drive and
+// mounts nothing, so MOUNT by label finds it; --attach-nowrite's drive is
+// write-locked; --mount's container stays in its drive after DISMOUNT,
+// which MOUNT by label mounts again. None is looked up in the root's
+// containers.json, here a list that names nothing.
+func TestRun_attach(t *testing.T) {
+	dir := t.TempDir()
+	withSystemVolume(t, systemFlags{file: filepath.Join(dir, "govax-system.dsk")})
+
+	savedRoot, savedHost := rootOverride, hostRoot
+	rootOverride, hostRoot = dir, dir
+
+	t.Cleanup(func() { rootOverride, hostRoot = savedRoot, savedHost })
+
+	if err := os.WriteFile(filepath.Join(dir, "containers.json"), []byte("{}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	containers := map[string]string{}
+
+	for _, label := range []string{"WORKA", "WORKB", "WORKC"} {
+		path := filepath.Join(dir, strings.ToLower(label)+".dsk")
+		if err := rms.InitializeContainer(path, 0, label, 0, "RX50"); err != nil {
+			t.Fatal(err)
+		}
+
+		containers[label] = path
+	}
+
+	proc := filepath.Join(dir, "t12.com")
+	lines := []string{
+		"$ SET NOON",
+		"$ SHOW DEVICES DUA2",
+		"$ MOUNT/NOASSIST DUA2: WORKA",
+		"$ MOUNT/NOASSIST DUA3: WORKB",
+		"$ DISMOUNT DUA1:",
+		"$ MOUNT/NOASSIST DUA1: WORKC",
+		"$ D = \"DUA1\"",
+		"$ LOOP:",
+		"$ WRITE SYS$OUTPUT \"#\", D, \" \", F$GETDVI(D,\"MNT\"), \" \", F$GETDVI(D,\"VOLNAM\"), \" \", F$GETDVI(D,\"SWL\")",
+		"$ IF D .EQS. \"DUA3\" THEN EXIT",
+		"$ D = \"DUA\" + F$STRING(F$INTEGER(F$EXTRACT(3,1,D)) + 1)",
+		"$ GOTO LOOP",
+	}
+
+	if err := os.WriteFile(proc, []byte(strings.Join(lines, "\n")+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var buf bytes.Buffer
+
+	saved := mountRequests
+	mountRequests = []mountRequest{
+		{device: "DUA1", path: containers["WORKC"], write: true},
+		{device: "DUA2", path: containers["WORKA"], write: true, attachOnly: true},
+		{device: "DUA3", path: containers["WORKB"], attachOnly: true},
+	}
+
+	t.Cleanup(func() { mountRequests = saved })
+
+	if err := run(nil, 0, 0, &buf, emptyStdin(), []string{`@"` + proc + `"`}); err != nil {
+		t.Fatalf("run: %v\n%s", err, buf.String())
+	}
+
+	out := buf.String()
+
+	for _, want := range []string{
+		"DUA2:                   Online               0\n",
+		"#DUA1 TRUE WORKC FALSE\n",
+		"#DUA2 TRUE WORKA FALSE\n",
+		"#DUA3 TRUE WORKB TRUE\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q:\n%s", want, out)
+		}
+	}
+}

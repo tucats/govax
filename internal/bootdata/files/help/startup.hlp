@@ -4,9 +4,13 @@
 
      1. Mounts the system volume on DUA0:, and creates it the first time
         (see SYSTEM_VOLUME).
-     2. Mounts the containers that the --mount and --mount-write options
-        name, and the default volume (vax.default.volume.file), on DUA1:
-        unless configured otherwise.
+     2. Puts the containers that the --attach and --attach-nowrite
+        options name in their drives, without mounting them.  Mounts the
+        containers that the --mount and --mount-write options name, and
+        the default volume (vax.default.volume.file), on DUA1: unless
+        configured otherwise.  Each of these containers stays in its
+        drive after DISMOUNT, so that MOUNT device label mounts it
+        again (see CONTAINER in HELP SYSMAN).
      3. Runs SYS$MANAGER:STARTUP.COM from the system volume, at command
         level 1, as a login command procedure.  STARTUP.COM defines the
         system logical names, sizes the memory (INITIALIZE/VAX and

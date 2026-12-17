@@ -888,6 +888,7 @@ tested by a multitest test of its own.
 12. **The command line**: `--attach` and `--attach-nowrite`; `--mount`,
     the default volume, and the system volume as standing attachments;
     their exemption from the list; `HELP GOVAX`; tests in cmd/govax.
+    (done 2026-12-17)
 13. **The probes' exchange**: the govax connection's `--attach`,
     `RunProbe`'s option, EXCHANGE_MOUNT's one form; the oracles that run
     probes (`TestExit175Oracle` and the rest) still pass.
@@ -1218,6 +1219,27 @@ tested by a multitest test of its own.
   TestMountAssistSingleUser and TestEmptyDrive (DUA5 and DKB7 empty,
   DUA9 and DUA999 NOSUCHDEV). Lint: an unused `deleteMountName` gone.
 
+- Subtask 12: `--attach DEVICE=PATH` and `--attach-nowrite` (cmd/govax's
+  `addAttach`, dclcmd's `AttachStanding`) put a container in a drive, a
+  standing attachment, write-locked for the second, nothing mounted;
+  they are carried out with `--mount`'s, in the order given, after the
+  system volume. `--mount`, `--mount-write`, the default volume, and
+  the system volume are standing attachments now (`MountStanding`:
+  attached unless the container is in the drive already, then mounted,
+  the drive learning its RCT and size, `driveMounted`; a failed mount
+  takes the container out, and so does a wrong label of the system or
+  default volume), so CONTAINER SHOW calls them static, and DISMOUNT
+  then MOUNT by label mounts them again. A trusted attachment (the
+  command line's and the configuration's) isn't looked up in
+  containers.json and tells OPCOM nothing, as VMS's boot tells it
+  nothing of its drives. The old form's transitional rule takes a drive
+  holding that same container (`SameContainer`), so `DISMOUNT DUA1` and
+  `MOUNT DUA1 "same.dsk"` still work until subtask 14. HELP STARTUP's
+  step 2 names the options; HELP GOVAX lists no options (`govax --help`
+  is the grammar's). Test: cmd/govax's TestRun_attach (the three kinds,
+  with a containers.json that names nothing in the root). The suite
+  passed.
+
 ## Where things stand
 
-Subtasks 1 to 11 done 2026-12-17. Subtask 12 next.
+Subtasks 1 to 12 done 2026-12-17. Subtask 13 next.

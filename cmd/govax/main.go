@@ -466,8 +466,22 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		return err
 	}
 
+	// --attach and --mount put their containers in the drives, in the
+	// order given, as standing attachments; --mount mounts its volume,
+	// as a system volume with no label checked (docs/planning/PHASE-191 -
+	// containers and devices.md, Decision 9).
 	for _, m := range mountRequests {
-		if err := c.Commands().Mount(c.Commands().ResolveUnit(m.device), m.path, m.write); err != nil {
+		device := c.Commands().ResolveUnit(m.device)
+
+		if m.attachOnly {
+			if err := c.Commands().AttachStanding(device, m.path, m.write); err != nil {
+				return err
+			}
+
+			continue
+		}
+
+		if _, err := c.Commands().MountStanding(device, m.path, m.write); err != nil {
 			return err
 		}
 	}

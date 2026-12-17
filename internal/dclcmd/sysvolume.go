@@ -140,18 +140,22 @@ func (c *Context) MountSystemVolume(v SystemVolume) SystemVolumeResult {
 	writeLocked := false
 	result.Writable = !open.shared
 
-	if err := c.Mount(device, path, result.Writable); err != nil {
-		if !result.Writable || c.Mount(device, path, false) != nil {
-			_ = open.lock.Close()
+	// The container is a standing attachment (MountStanding), which
+	// DISMOUNT leaves in its drive.
+	writable, err := c.MountStanding(device, path, result.Writable)
+	if err != nil {
+		_ = open.lock.Close()
 
-			return c.noSystemVolume(path, err)
-		}
+		return c.noSystemVolume(path, err)
+	}
 
+	if result.Writable && !writable {
 		result.Writable, writeLocked = false, true
 	}
 
 	if label, _ := c.Mounts.VolumeLabel(device); !strings.EqualFold(strings.TrimSpace(label), sysvol.Label) {
 		_ = c.Dismount(device)
+		_ = c.Mounts.Detach(device)
 		_ = open.lock.Close()
 
 		return c.noSystemVolume(path, wrongVolumeLabel(strings.ToUpper(strings.TrimSpace(label)), sysvol.Label))

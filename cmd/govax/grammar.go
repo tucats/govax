@@ -20,8 +20,10 @@ var (
 	paths            []string
 	stats            bool
 
-	// mountRequests are the --mount and --mount-write options, in order,
-	// which run mounts before anything else but the system volume.
+	// mountRequests are the --mount, --mount-write, --attach, and
+	// --attach-nowrite options, in order, which put containers in drives
+	// (and mount the first two's) before anything else but the system
+	// volume.
 	mountRequests []mountRequest
 
 	// systemOptions are the --system-file, --system-device, and
@@ -176,6 +178,10 @@ type runFlags struct {
 type mountRequest struct {
 	device, path string
 	write        bool
+
+	// attachOnly is --attach's and --attach-nowrite's: the container put
+	// in the drive, its volume not mounted.
+	attachOnly bool
 }
 
 // systemFlags are the system volume's options. An empty string is an
@@ -273,6 +279,20 @@ var grammar = []cli.Option{
 		ParameterDescription: "device=container",
 		OptionType:           cli.StringType,
 		Action:               func(c *cli.Context) error { return addMount(c, "mount-write", true) },
+	},
+	{
+		LongName:             "attach",
+		Description:          "Put a container in a disk drive, its volume not mounted (DEVICE=container; repeatable)",
+		ParameterDescription: "device=container",
+		OptionType:           cli.StringType,
+		Action:               func(c *cli.Context) error { return addAttach(c, "attach", true) },
+	},
+	{
+		LongName:             "attach-nowrite",
+		Description:          "Put a container in a disk drive, write-locked, its volume not mounted (DEVICE=container; repeatable)",
+		ParameterDescription: "device=container",
+		OptionType:           cli.StringType,
+		Action:               func(c *cli.Context) error { return addAttach(c, "attach-nowrite", false) },
 	},
 	{
 		LongName:             "user",
@@ -1295,6 +1315,21 @@ func addMount(c *cli.Context, name string, write bool) error {
 	}
 
 	mountRequests = append(mountRequests, mountRequest{device: device, path: path, write: write})
+
+	return nil
+}
+
+// addAttach records one --attach or --attach-nowrite option, as addMount
+// records --mount.
+func addAttach(c *cli.Context, name string, write bool) error {
+	text, _ := c.String(name)
+
+	device, path, ok := strings.Cut(text, "=")
+	if !ok || device == "" || path == "" {
+		return fmt.Errorf("--%s %q: expected DEVICE=container", name, text)
+	}
+
+	mountRequests = append(mountRequests, mountRequest{device: device, path: path, write: write, attachOnly: true})
 
 	return nil
 }

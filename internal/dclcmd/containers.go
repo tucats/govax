@@ -52,7 +52,9 @@ type ContainerRequest struct {
 	Kind rms.AttachKind
 
 	// Trusted is set for the command line's and the configuration's
-	// containers: nothing is checked but the drive and the file.
+	// containers: nothing is checked but the drive and the file, and
+	// the operators aren't told, as VMS's boot tells them nothing of its
+	// drives.
 	Trusted bool
 }
 
@@ -243,7 +245,7 @@ func (c *Context) AttachContainer(req ContainerRequest) (rms.Attachment, error) 
 		}
 	}
 
-	if c.RTL != nil && req.Kind == rms.AttachStanding {
+	if c.RTL != nil && req.Kind == rms.AttachStanding && !req.Trusted {
 		c.RTL.ContainerAttached(device, a.Name, a.Path, a.WriteLocked)
 	}
 

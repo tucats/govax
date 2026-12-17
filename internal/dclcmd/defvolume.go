@@ -151,16 +151,13 @@ func (c *Context) MountDefaultVolume(v DefaultVolume) {
 
 	// Mount for writing if possible; a container that can only be read
 	// (a read-only host file, say) is mounted read-only instead.
-	writable := true
+	// The container is a standing attachment (MountStanding), which
+	// DISMOUNT leaves in its drive.
+	writable, err := c.MountStanding(device, path, true)
+	if err != nil {
+		c.warnDefaultVolume(path, err)
 
-	if err := c.Mount(device, path, true); err != nil {
-		if roErr := c.Mount(device, path, false); roErr != nil {
-			c.warnDefaultVolume(path, err)
-
-			return
-		}
-
-		writable = false
+		return
 	}
 
 	if d, found := c.Devices.Find(device); found && !predefined {
@@ -175,6 +172,7 @@ func (c *Context) MountDefaultVolume(v DefaultVolume) {
 
 	if labelRequired && volLabel != label {
 		_ = c.Dismount(device)
+		_ = c.Mounts.Detach(device)
 
 		c.warnDefaultVolume(path, wrongVolumeLabel(volLabel, label))
 

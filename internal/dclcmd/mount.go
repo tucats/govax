@@ -503,6 +503,66 @@ func (c *Context) driveMounted(physical string) {
 	}
 }
 
+// AttachStanding is --attach and --attach-nowrite (docs/planning/
+// PHASE-191 - containers and devices.md, Decision 9): the container at
+// path put in device's drive as a standing attachment, quietly, nothing
+// checked but the drive and the file, write-locked unless write asks
+// (and the file allows), and nothing mounted, as simh's attach puts a
+// pack in a drive. A refusal is MOUNT's message, as MOUNT/CONTAINER's.
+func (c *Context) AttachStanding(device, path string, write bool) error {
+	req := ContainerRequest{Device: device, Name: path, WriteLocked: !write, Kind: rms.AttachStanding, Trusted: true}
+	if _, err := c.AttachContainer(req); err != nil {
+		return c.mountContainerFailure(err)
+	}
+
+	return nil
+}
+
+// MountStanding is Mount for the command line's and the configuration's
+// containers (--mount, the default volume, the system volume;
+// docs/planning/PHASE-191 - containers and devices.md, Decision 9): the
+// container is put in the drive as a standing attachment, which DISMOUNT
+// leaves there, unless it is there already, quietly and with nothing
+// checked but the drive and the file (ContainerRequest.Trusted), then
+// its volume is mounted, for writing when write asks and the file
+// allows. It reports whether the volume was mounted for writing. A mount
+// that fails takes out the container it attached.
+func (c *Context) MountStanding(device, path string, write bool) (writable bool, err error) {
+	physical, err := c.mountDevice(device)
+	if err != nil {
+		return false, err
+	}
+
+	if _, mounted := c.Mounts.Lookup(physical); mounted {
+		return false, mountFailure(vmserrors.MOUNT_DEVMOUNT)
+	}
+
+	attached := false
+
+	if _, ok := c.Mounts.AttachmentOf(physical); !ok {
+		req := ContainerRequest{Device: physical, Name: path, WriteLocked: !write, Kind: rms.AttachStanding, Trusted: true}
+		if _, err := c.AttachContainer(req); err != nil {
+			return false, c.mountContainerFailure(err)
+		}
+
+		attached = true
+	}
+
+	a, _ := c.Mounts.AttachmentOf(physical)
+
+	if err := c.mountAs(physical, path, write && !a.WriteLocked, rms.Ownership{}); err != nil {
+		if attached {
+			_ = c.Mounts.Detach(physical)
+		}
+
+		return false, err
+	}
+
+	c.driveMounted(physical)
+
+	return write && !a.WriteLocked, nil
+}
+
 // ifKnown is &id when known, else nil.
 func ifKnown(id rms.VolumeIdentity, known bool) *rms.VolumeIdentity {
 	if !known {
@@ -644,13 +704,18 @@ func incorrectLabel(id rms.VolumeIdentity) error {
 // oldFormContainer reports whether label, MOUNT's second parameter, is
 // the old form's container file rather than a label: one that can't be
 // a label (a ".", "/", "\\", "[", or ":" in it, or longer than 12), on a
-// drive with nothing attached.
+// drive with nothing attached, or with that container in it (the
+// command line's, which DISMOUNT left there).
 func (c *Context) oldFormContainer(physical, label string) bool {
-	if _, attached := c.Mounts.AttachmentOf(physical); attached {
+	if len(label) <= 12 && !strings.ContainsAny(label, "./\\[:") {
 		return false
 	}
 
-	return len(label) > 12 || strings.ContainsAny(label, "./\\[:")
+	if _, attached := c.Mounts.AttachmentOf(physical); attached {
+		return c.Mounts.SameContainer(physical, label)
+	}
+
+	return true
 }
 
 // askLabel asks for MOUNT's label at the terminal, again while the reply
