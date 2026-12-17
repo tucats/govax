@@ -595,10 +595,15 @@ grammar console
         qualifier   group
         qualifier   share
         disallow    any2(system, group, share)
-        ! /ASSIST (VMS's default) asks an operator to help a mount that
-        ! fails; govax never does, so /ASSIST and /NOASSIST are accepted
-        ! and change nothing: a failed mount always returns its error.
+        ! /ASSIST (VMS's default) asks the DISKS and DEVICES operators to
+        ! help a mount that fails for want of the volume, and waits
+        ! (Phase 191, Decision 5); /NOASSIST fails at once. /COMMENT is a
+        ! line for the request, and /NOMESSAGE keeps the request's
+        ! messages from the requester.
         qualifier   assist
+        qualifier   comment              -
+                    /type=$string
+        qualifier   message
         qualifier   override             -
                     /type=mount_override/list
         ! /CONTAINER="name" attaches a container for this mount, as an

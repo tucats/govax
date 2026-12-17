@@ -83,9 +83,13 @@
    and the MOUNT/SHARE of every job.  The volume remains mounted until
    the last of them is dismounted.
 
-   A drive with no container is empty, and a MOUNT of it fails:
+   A drive with no container is empty.  MOUNT/NOASSIST of an empty
+   drive fails:
 
      %MOUNT-F-MEDOFL, medium is offline
+
+   With /ASSIST, the default, MOUNT asks the operators for the volume
+   instead (see /ASSIST).
 
    Mounting the volume of an attached container requires no privilege
    beyond those of the kind of volume.  Attaching a container is the
@@ -120,11 +124,42 @@
    /ASSIST (the default)
    /NOASSIST
 
-   On VMS, /ASSIST causes a mount that fails to ask an operator for
-   help, and to wait for the reply.  govax never asks.  A mount that
-   fails reports its error immediately, and both forms are accepted but
-   have no effect.  Use /NOASSIST in a procedure that is also intended
-   for VMS, so that VMS does not wait.
+   Controls whether a mount that fails for want of its volume asks the
+   operators for help.  The volume is wanted when the drive is empty,
+   when it holds another volume, and when another job has the device.
+   With /ASSIST, MOUNT sends a request to the operators enabled for the
+   DISKS and DEVICES classes, and waits:
+
+     %MOUNT-I-OPRQST, Please mount volume USERDISK in device _GOVAX$DUA3:
+
+   The other processes run while MOUNT waits.  When the operator
+   attaches a container to the drive, MOUNT mounts the volume:
+
+     %MOUNT-I-MOUNTED, USERDISK mounted on _DUA3:
+     %MOUNT-I-RQSTDON, operator request canceled; mount completed successfully
+
+   The operator can also answer the request with REPLY.  REPLY/ABORT
+   ends the mount with %MOUNT-F-OPRABORT.  REPLY/PENDING tells you to
+   keep waiting.  REPLY/TO with no text tries the mount again, and asks
+   again if it still fails.  REPLY/TO="SUBSTITUTE device" (or "S
+   device") mounts the volume in the drive that device names.  Press
+   Ctrl/Y and then type EXIT to cancel the request
+   (%MOUNT-I-OPRQSTCAN); $STATUS keeps its value.
+
+   With no operator enabled, an interactive MOUNT displays
+   %MOUNT-I-NOOPR and waits for the drive to change.  In a batch job, the
+   mount fails with %MOUNT-F-BATCHNOOPR.  In a single-user session, no
+   one else can answer, so after %MOUNT-I-OPRQST and %MOUNT-I-NOOPR the
+   mount fails as with /NOASSIST.
+
+   With /NOASSIST, a mount that fails reports its error immediately.
+
+/COMMENT
+
+   /COMMENT="text"
+
+   Adds a line of text to the request that an operator-assisted mount
+   sends to the operators.
 
 /CONTAINER
 
@@ -162,6 +197,15 @@
    /NOLOG omits the message, which is useful in a startup procedure
    that runs each time govax starts.  Errors are still displayed.  SET
    NOVERBOSE also omits the message.
+
+/MESSAGE
+
+   /MESSAGE (the default)
+   /NOMESSAGE
+
+   Controls whether you see the messages of an operator-assisted mount
+   (%MOUNT-I-OPRQST, %MOUNT-I-OPREPLY, and the rest).  The operators
+   receive the request either way.
 
 /OVERRIDE
 

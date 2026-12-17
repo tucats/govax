@@ -140,7 +140,7 @@ func (c *Context) containerDrive(device string) (string, error) {
 		name = name[i+1:]
 	}
 
-	if !deviceNameValid(name) || strings.IndexAny(name, "0123456789") < 0 {
+	if !deviceNameValid(name) || !strings.ContainsAny(name, "0123456789") {
 		return "", &ContainerError{Problem: ContainerBadDevice, Device: name, Status: ssNoSuchDev}
 	}
 

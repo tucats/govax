@@ -596,6 +596,12 @@ questions below, which are kept with their answers.
     NOSUCHDEV. Without that, an operator-assisted mount could never
     reach a drive nothing was ever attached to. This is a deviation,
     logged. A name that can't be a disk stays NOSUCHDEV.
+    *(Narrowed in subtask 11: only units 0 to 7 of a disk controller,
+    `D` and a letter, a controller letter, are empty drives from the
+    start, `driveExists`; a higher unit nothing has made is NOSUCHDEV,
+    as VMS 7.1's DUA9 was, E02, and VMS 7.3's DUA999, msg157's K08.
+    Otherwise an assisted MOUNT of DUA999 waited for an operator where
+    VMS refuses it. The eight are govax's choice.)*
 12. **SHOW DEVICE and `$GETDVI`** of an attached, unmounted drive and of
     an empty one say what VMS 7.1 says for a loaded drive and an empty
     one (the probe: the status column, `F$GETDVI`'s EXISTS, AVL, MNT,
@@ -878,6 +884,7 @@ tested by a multitest test of its own.
     SUBSTITUTE, Ctrl/Y, NOOPR and BATCHNOOPR, `/COMMENT`, `/NOMESSAGE`,
     WRONGVOL and NODEVAVL, the single-user rule (Question 4); multitest
     tests with an operator at one terminal and a user at another.
+    (done 2026-12-17)
 12. **The command line**: `--attach` and `--attach-nowrite`; `--mount`,
     the default volume, and the system volume as standing attachments;
     their exemption from the list; `HELP GOVAX`; tests in cmd/govax.
@@ -1161,6 +1168,56 @@ tested by a multitest test of its own.
   SHOW has /FULL and an example. Tests: sysman's
   TestContainerAttachShowDetach.
 
+- Subtask 11: the operator-assisted mount (dclcmd's `assist.go`,
+  corevms's `mountrequest.go`), held to the probe's F01 to P01. MOUNT
+  takes `/[NO]ASSIST`, `/COMMENT`, and `/[NO]MESSAGE` (MountQualifiers'
+  Assist, Comment, Message; ASSIST and MESSAGE default on). A mount of
+  the volume in a drive (`mountFromDrive`: the label asked for first,
+  then `mountDrive`, one try) that fails with MEDOFL, INCVOLLABEL, or
+  DEVALLOC asks the operators (`assistedMount`), unless /NOASSIST:
+  "Please mount volume LABEL in device _NODE$DUA3:" with /COMMENT's
+  line; the wrong volume told first in a "Message from user" ("device
+  _NODE$DUA2: contains the wrong volume", the requester shown it as
+  OPRQST too, L01); another job's drive "device _NODE$DUA2: is not
+  available for mounting." (M01). The request is OPCOM's, numbered, to
+  DISKS and DEVICES (`MountRequest`), and its answers carry REPLY's
+  kind, text, and line now (`OperatorAnswer.Kind`, `Reply`, `Line`).
+  MOUNT waits through dclshell's `CommandWait` until an answer comes or
+  the drive changes (`driveState`: the attachment, the mount, the
+  allocation), then tries again: done after a change, MOUNTED, RQSTDON,
+  and the operators told "Request n was satisfied." (P01). /ABORT is
+  OPREPLY, then OPRABORT (%X107281F4, H01; with /NOMESSAGE DCL shows it,
+  %X007281F4, H06); /PENDING is shown and the wait goes on (H05); /TO
+  with no text tries again, a new request if it still fails (H07);
+  "SUBSTITUTE dev" or any abbreviation, either case, mounts on dev
+  (H03, H04); other text is a bad reply, the operators sent "error in
+  operator reply, type = 9, status = 8029, ID = 1,  reply = /TEXT" with
+  the answer's line cut after "operator _", the requester shown the
+  same as OPRQST, then BADREPLY, then a new request (H02). Ctrl/Y and
+  EXIT give it up, OPRQSTCAN when a request was out, $STATUS kept
+  (`Context.KeepStatus`, dclshell's `KeepCommandStatus`; F01, G01). With
+  no operator, OPRQST then NOOPR and the wait for the drive (G01); a
+  process not interactive fails with BATCHNOOPR (%X107281FC, N01). In a
+  single-user system an interactive process's mount says OPRQST and
+  NOOPR and fails as /NOASSIST would (Question 4). A deleted process's
+  requests are canceled (`withdrawMountRequests`, H02 and H07's stopped
+  jobs). Decision 11 narrowed: units 0 to 7 of a disk controller are
+  empty drives from the start, a higher unit nothing made NOSUCHDEV
+  (`driveExists`), as VMS's DUA9 (E02) and DUA999 (msg157's K08, off
+  that oracle's list of differences now). MOUNT's HELP describes
+  /ASSIST, /COMMENT, and /MESSAGE. Unconfirmed, for DEVIATIONS.md: the
+  numbers of OPRQST, OPREPLY, NOOPR, OPRQSTCAN, RQSTDON, and BADREPLY
+  (govax's); the request's words for /OVERRIDE=IDENTIFICATION's mount,
+  which names no label ("Please mount a volume in device ..."); DEVMOUNT
+  (a volume mounted already) not assisted; an operator enabled after
+  NOOPR not sent the request; the mount tried again on any change in
+  the drive, the request kept while the trouble stays the same and
+  replaced when it changes; the single-user rule (a deviation).
+  Tests: multitest's TestMountAssistAttach191, Replies191, Cancel191,
+  Troubles191, NoOperator191, Batch191, and HangUp191; dclcmd's
+  TestMountAssistSingleUser and TestEmptyDrive (DUA5 and DKB7 empty,
+  DUA9 and DUA999 NOSUCHDEV). Lint: an unused `deleteMountName` gone.
+
 ## Where things stand
 
-Subtasks 1 to 10 done 2026-12-17. Subtask 11 next.
+Subtasks 1 to 11 done 2026-12-17. Subtask 12 next.

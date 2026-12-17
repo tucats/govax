@@ -43,9 +43,7 @@ func dvi(t *testing.T, s interface{ Run(string) string }, device string) []strin
 // isNumber reports whether text is a decimal integer, as WRITE shows an
 // integer.
 func isNumber(text string) bool {
-	if strings.HasPrefix(text, "-") {
-		text = text[1:]
-	}
+	text = strings.TrimPrefix(text, "-")
 
 	if text == "" {
 		return false
@@ -65,9 +63,10 @@ func isNumber(text string) bool {
 // B01): on line, no volume, DEV$M_RCT and the size from the first
 // mount (Z01); and
 // a drive the system hasn't is NOSUCHDEV. A MOUNT of an empty drive is
-// MEDOFL, and of a drive the system hasn't, which VMS 7.1 called
-// NOSUCHDEV, MEDOFL too (Decision 11, a deviation: an operator-assisted
-// mount must reach a drive nothing was ever attached to).
+// MEDOFL, and so is one of the eight drives a controller has from the
+// start that nothing has made yet (Decision 11: an operator-assisted
+// mount must reach a drive nothing was ever attached to); a higher unit
+// is NOSUCHDEV, as VMS 7.1's DUA9 was (E02).
 func TestEmptyDrive(t *testing.T) {
 	t.Parallel()
 
@@ -117,9 +116,15 @@ func TestEmptyDrive(t *testing.T) {
 		t.Errorf("SHOW DEVICE DUA9:\n%s", got)
 	}
 
-	for _, device := range []string{"DUA3", "DUA9"} {
-		if got := s.Run("MOUNT/NOASSIST " + device + ": SCR191"); got != "%MOUNT-F-MEDOFL, medium is offline\n" {
-			t.Errorf("MOUNT/NOASSIST %s:\n%s", device, got)
+	for _, c := range []struct{ device, want string }{
+		{"DUA3", "%MOUNT-F-MEDOFL, medium is offline\n"},
+		{"DUA5", "%MOUNT-F-MEDOFL, medium is offline\n"},
+		{"DKB7", "%MOUNT-F-MEDOFL, medium is offline\n"},
+		{"DUA9", "%MOUNT-F-NOSUCHDEV, no such device available\n"},
+		{"DUA999", "%MOUNT-F-NOSUCHDEV, no such device available\n"},
+	} {
+		if got := s.Run("MOUNT/NOASSIST " + c.device + ": SCR191"); got != c.want {
+			t.Errorf("MOUNT/NOASSIST %s:\n%s", c.device, got)
 		}
 	}
 

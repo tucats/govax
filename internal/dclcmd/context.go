@@ -153,6 +153,11 @@ type Context struct {
 	// waits, and must change nothing. Nil, as in tests, nothing waits.
 	Wait func(ready func() bool, limit time.Duration) (waited, interrupted bool)
 
+	// KeepStatus says the command leaves $STATUS as it was, as one a
+	// Ctrl/Y ended does (an operator-assisted MOUNT; dclshell's
+	// KeepCommandStatus). Nil, as in tests, $STATUS is set as usual.
+	KeepStatus func()
+
 	// Offload runs work, a command's computation, on a goroutine of its own
 	// while the command's process waits and the machine runs the others
 	// (dclshell's offload.go), and returns when work has. work is given its

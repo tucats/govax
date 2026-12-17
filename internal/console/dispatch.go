@@ -859,6 +859,15 @@ func (d *Dispatcher) bindGrammar() {
 			NoShare: r.Negated("SHARE"),
 			Quota:   asserted("QUOTA"),
 			NoQuota: r.Negated("QUOTA"),
+
+			// /ASSIST and /MESSAGE are VMS's defaults, turned off only by
+			// /NOASSIST and /NOMESSAGE.
+			Assist:  !r.Negated("ASSIST"),
+			Message: !r.Negated("MESSAGE"),
+		}
+
+		if asserted("COMMENT") {
+			q.Comment = r.String("COMMENT")
 		}
 
 		if asserted("OVERRIDE") {

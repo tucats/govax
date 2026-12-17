@@ -230,8 +230,6 @@ func init() {
 		"K03#7")
 	msg157Differ("the run's: the replay has no system volume, and govax's system root is [SYSTEM.], not VMS's [SYS0.SYSCOMMON.]",
 		"K05#1 K05#5 K05#7")
-	msg157Differ("govax's own: MOUNT makes the device a container is mounted on, so DUA999 is one it may make, and its second parameter is a container file, not a label",
-		"K08#3 K08#4")
 	msg157Differ("the run's: the replay's system has DUA1 alone; the VAX has its disks",
 		"S00#3")
 	msg157Differ("the run's: the directory's files differ (the replay has no MSG157H.COM; file IDs and sizes), and VMS's heading names the volume's logical name, GOVAX$DUA1",

@@ -37,6 +37,7 @@ func (c *Console) cmd() *dclcmd.Context {
 		Remote:           c.Remote(),
 		Yield:            c.CommandYield,
 		Wait:             c.CommandWait,
+		KeepStatus:       c.KeepCommandStatus,
 		Offload:          c.CommandOffload,
 	}
 }

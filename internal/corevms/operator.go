@@ -98,8 +98,13 @@ type operatorRequest struct {
 	classes uint32   // the operator classes it is for
 	lines   []string // its message, as the operators were shown it
 
-	// dcl is REQUEST's, which its DCL waits on; nil for $SNDOPR's.
+	// dcl is REQUEST's or MOUNT's, which its DCL waits on; nil for
+	// $SNDOPR's.
 	dcl *OperatorRequest
+
+	// owner is the process whose MOUNT made the request, which its
+	// deletion withdraws (withdrawMountRequests); nil for the rest.
+	owner *Environment
 }
 
 // serviceSysSndopr is SYS$SNDOPR:

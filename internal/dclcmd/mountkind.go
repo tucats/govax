@@ -51,6 +51,13 @@ type MountQualifiers struct {
 	// Container is /CONTAINER's container, a name in containers.json or
 	// a host path, attached for this mount; "" for none.
 	Container string
+
+	// Assist is /ASSIST, VMS's default: a mount that fails for want of
+	// the volume asks the operators for it and waits (assist.go).
+	// Message is /MESSAGE, also the default: the requester is shown the
+	// request's messages. Comment is /COMMENT's line for the request.
+	Assist, Message bool
+	Comment         string
 }
 
 // overrides reports whether q's /OVERRIDE has keyword.

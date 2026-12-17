@@ -118,6 +118,33 @@ func TestMountEmptyDrive(t *testing.T) {
 	}
 }
 
+// TestMountAssistSingleUser: in a single-user system, no one can answer
+// the console's own request, so an assisted MOUNT of an empty drive says
+// OPRQST and NOOPR, then fails as /NOASSIST does (docs/planning/
+// PHASE-191 - containers and devices.md, Question 4).
+func TestMountAssistSingleUser(t *testing.T) {
+	t.Parallel()
+
+	s := consoletest.NewSystem(t, nil)
+
+	got := s.Run(`MOUNT DUA3: SCR191 /COMMENT="a comment"`)
+	want := "%MOUNT-I-OPRQST, Please mount volume SCR191 in device _GOVAX$DUA3:\na comment\n" +
+		"%MOUNT-I-NOOPR, no operator available to service request\n" +
+		"%MOUNT-F-MEDOFL, medium is offline"
+
+	if !strings.HasPrefix(got, want) {
+		t.Errorf("MOUNT DUA3:\n%s\nwant\n%s", got, want)
+	}
+
+	if status := s.Run("SHOW SYMBOL $STATUS"); !strings.Contains(status, `"%X107201A4"`) {
+		t.Errorf("MOUNT DUA3: %s", status)
+	}
+
+	if got := s.Run("MOUNT/NOMESSAGE DUA3: SCR191"); !strings.HasPrefix(got, "%MOUNT-F-MEDOFL, medium is offline") {
+		t.Errorf("MOUNT/NOMESSAGE DUA3:\n%s", got)
+	}
+}
+
 // TestMountOverrideIdentification: /OVERRIDE=IDENTIFICATION mounts the
 // volume whatever the label, given or not, as a private volume; a label
 // position holds a logical name's place; /SYSTEM, /GROUP, and /SHARE

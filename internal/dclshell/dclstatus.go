@@ -226,6 +226,10 @@ func (c *Interpreter) branchStatus(v uint32, cause error) {
 // $STATUS as it was (the User's Manual's 13.15: SHOW SYMBOL, IF, ...).
 func (c *Interpreter) keepStatus() { c.commandStatus.keep = true }
 
+// KeepCommandStatus is keepStatus for a utility command (dclcmd's
+// Context.KeepStatus): an operator-assisted MOUNT a Ctrl/Y ended.
+func (c *Interpreter) KeepCommandStatus() { c.keepStatus() }
+
 // statusOf runs one command line (run) and sets $STATUS from what it
 // did. Each line DispatchConsole reads goes through it, so a command
 // inside another (IF's THEN, an alias) is part of the same command, and a

@@ -92,6 +92,14 @@ type OperatorAnswer struct {
 	Text   string
 	Final  bool
 	Status uint32
+
+	// Kind, Reply, and Line are the answer as MOUNT reads it: how REPLY
+	// answered, the operator's text as typed, and the line saying what
+	// was done ("22:26:32.43, request 1 was completed by operator
+	// _SIMVAX$OPA0:").
+	Kind  OperatorReplyKind
+	Reply string
+	Line  string
 }
 
 // Answered reports whether q has answers waiting.
@@ -203,7 +211,10 @@ func (env *Environment) answerRequest(r *operatorRequest, kind OperatorReplyKind
 
 	switch {
 	case r.dcl != nil:
-		a := OperatorAnswer{Text: opReplyPrefix + "\n" + text + "\n" + line + "\n", Final: kind != OperatorPending, Status: ssNormal}
+		a := OperatorAnswer{
+			Text: opReplyPrefix + "\n" + text + "\n" + line + "\n", Final: kind != OperatorPending, Status: ssNormal,
+			Kind: kind, Reply: text, Line: line,
+		}
 
 		switch kind {
 		case OperatorPending:

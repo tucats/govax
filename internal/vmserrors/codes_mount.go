@@ -31,6 +31,12 @@ const (
 	mountOpenIn
 	mountNoDisk
 	mountRAMDisk
+	mountOprqst
+	mountOpreply
+	mountNoOpr
+	mountOprqstCan
+	mountRqstDon
+	mountBadReply
 )
 
 // MountContainerCodes are MOUNT/CONTAINER's refusals, by ident, the same
@@ -149,6 +155,26 @@ const (
 	// protection refuses, and for an /OVERRIDE keyword without VOLPRO or
 	// the volume's ownership (unconfirmed there).
 	MOUNT_NOPRIV = vmsMountFacility<<16 | 0x0024
+
+	// MOUNT_OPRABORT and MOUNT_BATCHNOOPR end an operator-assisted mount:
+	// the operator's REPLY/ABORT (%X107281F4: testdata/mnt191's H01), and
+	// a batch job's request that no operator was enabled for (%X107281FC:
+	// N01).
+	MOUNT_OPRABORT   = vmsMountFacility<<16 | 0x81F4
+	MOUNT_BATCHNOOPR = vmsMountFacility<<16 | 0x81FC
+
+	// The messages of an operator-assisted mount as it goes (testdata/
+	// mnt191's F01 to P01): OPRQST, the request made (or the volume's
+	// trouble told); OPREPLY, an operator's answer; NOOPR, no operator to
+	// make it to; OPRQSTCAN, the request given up; RQSTDON, the mount made
+	// without an answer; BADREPLY, an answer MOUNT can't use. Their
+	// numbers are govax's; VMS's are unconfirmed.
+	MOUNT_OPRQST    = MOUNTFacility<<FacilityPosition | mountOprqst<<MessagePosition | StatusInfo
+	MOUNT_OPREPLY   = MOUNTFacility<<FacilityPosition | mountOpreply<<MessagePosition | StatusInfo
+	MOUNT_NOOPR     = MOUNTFacility<<FacilityPosition | mountNoOpr<<MessagePosition | StatusInfo
+	MOUNT_OPRQSTCAN = MOUNTFacility<<FacilityPosition | mountOprqstCan<<MessagePosition | StatusInfo
+	MOUNT_RQSTDON   = MOUNTFacility<<FacilityPosition | mountRqstDon<<MessagePosition | StatusInfo
+	MOUNT_BADREPLY  = MOUNTFacility<<FacilityPosition | mountBadReply<<MessagePosition | StatusSevere
 )
 
 // vmsMountFacility is VMS's number for MOUNT's facility, which its
@@ -194,5 +220,13 @@ func init() {
 	DefineMessage(MOUNT_UNKDEV, MOUNTFacility, "UNKDEV", "unknown device type")
 	DefineMessage(MOUNT_BADHOMBLK, MOUNTFacility, "BADHOMBLK", "bad home block encountered on volume")
 	DefineMessage(MOUNT_QUOTAFNF, MOUNTFacility, "QUOTAFNF", "quota file not found on volume")
+	DefineMessage(MOUNT_OPRABORT, MOUNTFacility, "OPRABORT", "mount aborted by operator")
+	DefineMessage(MOUNT_BATCHNOOPR, MOUNTFacility, "BATCHNOOPR", "no operator available to service batch request")
+	DefineMessage(MOUNT_OPRQST, MOUNTFacility, "OPRQST", "!S")
+	DefineMessage(MOUNT_OPREPLY, MOUNTFacility, "OPREPLY", "!S")
+	DefineMessage(MOUNT_NOOPR, MOUNTFacility, "NOOPR", "no operator available to service request")
+	DefineMessage(MOUNT_OPRQSTCAN, MOUNTFacility, "OPRQSTCAN", "operator request canceled")
+	DefineMessage(MOUNT_RQSTDON, MOUNTFacility, "RQSTDON", "operator request canceled; mount completed successfully")
+	DefineMessage(MOUNT_BADREPLY, MOUNTFacility, "BADREPLY", "invalid operator reply message")
 	DefineMessage(MOUNT_SYSUPDATED, MOUNTFacility, "SYSUPDATED", "!S on system volume !S updated by this govax")
 }

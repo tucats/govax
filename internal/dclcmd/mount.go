@@ -266,7 +266,19 @@ func (c *Context) volumeNameTable(device string) string {
 // and there is no container (mountRAMDisk; docs/planning/PHASE-96 - RAM
 // disk.md, Decision 6).
 func (c *Context) MountCommand(req MountRequest) error {
-	return c.normalStatus(c.mountCommand(req))
+	err := c.mountCommand(req)
+
+	// An operator-assisted mount a Ctrl/Y ended leaves $STATUS as it was
+	// (testdata/mnt191's F01 and G01).
+	if errors.Is(err, errMountCanceled) {
+		if c.KeepStatus != nil {
+			c.KeepStatus()
+		}
+
+		return nil
+	}
+
+	return c.normalStatus(err)
 }
 
 // MountRequest is a MOUNT command: VMS's parameters, the device, the
@@ -328,6 +340,13 @@ func (c *Context) mountCommand(req MountRequest) error {
 	// blank-padded to 12 characters (the probe's B07).
 	label := strings.TrimRight(req.Label, " ")
 
+	// A volume in the drive, the usual case; then /CONTAINER, a RAM
+	// disk, and the old form.
+	_, ramDisk := RAMDiskName(physical)
+	if q.Container == "" && !ramDisk && !c.oldFormContainer(physical, label) {
+		return c.mountFromDrive(physical, label, req.LogicalName, anyLabel, q, kind)
+	}
+
 	if q.Share {
 		if joined, err := c.joinShared(physical, label, req.LogicalName, q.Log); joined {
 			return err
@@ -366,20 +385,22 @@ func (c *Context) mountCommand(req MountRequest) error {
 	// The old form, MOUNT device "container", until the tree is moved to
 	// /CONTAINER (the phase's subtask 14): a second parameter that can't
 	// be a label names a container file, attached for this mount.
-	if c.oldFormContainer(physical, label) {
-		if err := c.hostCommandPrivilege(); err != nil {
-			return err
-		}
-
-		if err := c.mountAs(device, label, q.Write, o); err != nil {
-			return err
-		}
-
-		return c.mounted(physical, req.LogicalName, q, o, false)
+	if err := c.hostCommandPrivilege(); err != nil {
+		return err
 	}
 
-	logical := req.LogicalName
+	if err := c.mountAs(device, label, q.Write, o); err != nil {
+		return err
+	}
 
+	return c.mounted(physical, req.LogicalName, q, o, false)
+}
+
+// mountFromDrive mounts the volume that physical's drive holds, the
+// label asked for at the terminal when none is given (askLabel), as VMS
+// asks before MOUNT runs. A mount that fails for want of the volume asks
+// the operators for it, unless /NOASSIST (assistedMount).
+func (c *Context) mountFromDrive(physical, label, logical string, anyLabel bool, q MountQualifiers, kind rms.MountKind) error {
 	if label == "" && !anyLabel {
 		asked, name, ok, err := c.askLabel(logical)
 		if err != nil || !ok {
@@ -388,6 +409,35 @@ func (c *Context) mountCommand(req MountRequest) error {
 
 		label, logical = asked, name
 	}
+
+	if !c.driveExists(physical) {
+		return mountFailure(vmserrors.MOUNT_NOSUCHDEV)
+	}
+
+	err := c.mountDrive(physical, label, logical, anyLabel, q, kind)
+	if err == nil || !q.Assist {
+		return err
+	}
+
+	return c.assistedMount(physical, label, logical, anyLabel, q, kind, err)
+}
+
+// mountDrive is one try at mounting the volume in physical's drive:
+// joining a shareable volume mounted there (/SHARE), else the refusals
+// (another job's device, a volume mounted already), an empty drive
+// (MEDOFL), and mountInDrive.
+func (c *Context) mountDrive(physical, label, logical string, anyLabel bool, q MountQualifiers, kind rms.MountKind) error {
+	if q.Share {
+		if joined, err := c.joinShared(physical, label, logical, q.Log); joined {
+			return err
+		}
+	}
+
+	if err := c.mountRefusal(physical); err != nil {
+		return err
+	}
+
+	o := c.mountOwnership(kind, physical)
 
 	if _, attached := c.Mounts.AttachmentOf(physical); !attached {
 		return mountFailure(vmserrors.MOUNT_MEDOFL)
@@ -429,20 +479,28 @@ func (c *Context) mountInDrive(physical, label, logical string, anyLabel bool, q
 		}
 	}
 
-	if d, found := c.Devices.Find(physical); !found {
-		c.Devices.Define(physical, c.mountedDiskOptions(physical))
-	} else {
-		// The drive learns its RCT and its size (diskDevChar).
-		d.DevChar |= devRCT
-
-		if stats, mounted, err := c.Mounts.VolumeStats(physical); mounted && err == nil {
-			d.MaxBlock = stats.TotalBlocks
-		}
-	}
-
+	c.driveMounted(physical)
 	c.defineVolumeName(physical)
 
 	return c.mounted(physical, logical, q, o, a.WriteLocked && q.Write)
+}
+
+// driveMounted gives physical's drive, whose volume was just mounted,
+// its device if it has none, or what a drive learns at its first mount,
+// its RCT and its size (diskDevChar).
+func (c *Context) driveMounted(physical string) {
+	d, found := c.Devices.Find(physical)
+	if !found {
+		c.Devices.Define(physical, c.mountedDiskOptions(physical))
+
+		return
+	}
+
+	d.DevChar |= devRCT
+
+	if stats, mounted, err := c.Mounts.VolumeStats(physical); mounted && err == nil {
+		d.MaxBlock = stats.TotalBlocks
+	}
 }
 
 // ifKnown is &id when known, else nil.
@@ -671,15 +729,6 @@ func (c *Context) mountNameJob(physical string) uint32 {
 	}
 
 	return c.RTL.JobMaster()
-}
-
-// deleteMountName deletes the logical name MOUNT defined for job's mount
-// of the volume on physical from table, if it defined one.
-func (c *Context) deleteMountName(table, physical string, job uint32) {
-	if name, ok := c.Mounts.MountName(physical, job); ok {
-		c.deleteVolumeLogicalName(table, name, physical)
-		c.Mounts.SetMountName(physical, job, "")
-	}
 }
 
 // mountQuotas settles the disk quotas of the volume just mounted on
