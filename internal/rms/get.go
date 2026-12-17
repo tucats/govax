@@ -211,7 +211,11 @@ func getTerminal(ctx *Context, rabAddr uint32) (uint32, error) {
 
 	ctx.countIO(1, 0)
 
-	if status == rmsTerminatorNotStandard { // the record, with the warning
+	// A record cut at the buffer's end comes with its warning, and a read
+	// whose time ran out with what was typed: RAB$W_RSZ "always reports
+	// the amount of data returned, regardless of the completion status"
+	// (RMS Reference, $GET).
+	if status == rmsTerminatorNotStandard || status == rmsTimedOut {
 		if _, err := storeRecord(ctx, rabAddr, record); err != nil {
 			return 0, err
 		}

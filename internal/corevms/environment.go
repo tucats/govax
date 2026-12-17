@@ -443,6 +443,7 @@ func (env *Environment) rmsContext() *rms.Context {
 
 		AwaitTerminal:       env.AwaitTerminal,
 		TerminalDone:        env.TerminalDone,
+		ExpireTerminal:      env.ExpireTerminal,
 		AwaitTerminalOutput: env.awaitTerminalOutput,
 
 		CountIO: func(buffered, direct uint32) {

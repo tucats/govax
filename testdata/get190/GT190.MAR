@@ -1,0 +1,239 @@
+	.TITLE	GT190	Phase 190's probe: a terminal $GET and its RAB's options
+	.IDENT	/V1.0/
+;
+; Phase 190's probe (testdata/get190/README.md). GT190 opens TT: and
+; makes a $GET of it with the record-processing options its command
+; line asks for, then shows what the $GET returned. Run it as a foreign
+; command:
+;
+;   GT seconds [options]
+;
+; seconds, decimal, is RAB$B_TMO, set whether or not RAB$V_TMO is.
+; options are letters, in any order:
+;
+;   T  RAB$V_TMO: the time limit
+;   P  RAB$V_PMT: the prompt "G> "
+;   E  RAB$V_RNE: no echo
+;   U  RAB$V_CVT: upper case
+;   F  RAB$V_RNF: no filter
+;   X  RAB$V_PTA: purge the type-ahead
+;   O  RAB$V_CCO: cancel Ctrl/O
+;   S  a 5-byte buffer (RAB$W_USZ 5; 80 otherwise)
+;   2  a second $GET after the first: the prompt "2> " and nothing else
+;   A  first write START, wait 3 seconds, and write AFTER: keys typed
+;      meanwhile are type-ahead, and a Ctrl/O typed meanwhile is on
+;
+; After each $GET, GT190 writes, through LIB$PUT_OUTPUT,
+;
+;   #Gn STS=%Xsts RSZ=rsz STV=%Xstv T=hundredths D=bytes
+;
+; n being 1 or 2, sts RAB$L_STS, rsz RAB$W_RSZ, stv RAB$L_STV,
+; hundredths how long the $GET took, and bytes the buffer's first
+; RSZ + RAB$W_STV2 bytes (no more than the buffer holds), in hex: the
+; record, then the terminator or escape sequence the read stored after
+; it. GT190 always exits with SS$_NORMAL.
+;
+	$RABDEF
+
+	.PSECT	GT_DATA,NOEXE,WRT,LONG
+
+CMDBUF:	.BLKB	80			; the foreign command's text
+CMDD:	.WORD	80
+	.BYTE	14,1
+	.ADDRESS CMDBUF
+CMDLEN:	.WORD	0
+
+	.ALIGN	LONG
+TTFAB:	$FAB	FNM=<TT:>,FAC=GET
+TTRAB:	$RAB	FAB=TTFAB,UBF=BUF,USZ=80,PBF=PROMPT1,PSZ=3
+
+PROMPT1: .ASCII	/G> /
+PROMPT2: .ASCII	/2> /
+
+BUF:	.BLKB	88			; the user buffer
+USZ:	.LONG	80			; its size, as the RAB has it
+
+; The options' letters, and a bit in OPTS for each, the letter's place
+; in OPTCHR.
+OPTCHR:	.ASCII	/TPEUFXOS2A/
+NOPTS	= 10
+O_T	= 0
+O_P	= 1
+O_E	= 2
+O_U	= 3
+O_F	= 4
+O_X	= 5
+O_O	= 6
+O_S	= 7
+O_2	= 8
+O_A	= 9
+OPTS:	.LONG	0
+SECS:	.LONG	0
+
+T0:	.BLKQ	1			; the time before a $GET
+T1:	.BLKQ	1			; and after it
+DELTA:	.BLKQ	1
+DELTXT:	.ASCID	/0 00:00:03.00/
+STARTM:	.ASCID	/START/
+AFTERM:	.ASCID	/AFTER/
+
+FMT:	.ASCID	/#G!UL STS=%X!XL RSZ=!UW STV=%X!XL T=!UL D=/
+OPENF:	.ASCID	/#OPEN STS=%X!XL STV=%X!XL/
+HEX:	.ASCII	/0123456789ABCDEF/
+
+OUT:	.BLKB	320			; a line, as $FAO and the hex make it
+OUTD:	.WORD	320
+	.BYTE	14,1
+	.ADDRESS OUT
+OUTLEN:	.WORD	0
+LINED:	.WORD	0			; the line written: OUT, its length
+	.BYTE	14,1
+	.ADDRESS OUT
+
+	.PSECT	GT_CODE,EXE,NOWRT,LONG
+
+	.ENTRY	GT190,^M<R2,R3,R4,R5,R6,R7,R8,R9>
+	PUSHAW	CMDLEN
+	CLRL	-(SP)
+	PUSHAQ	CMDD
+	CALLS	#3,G^LIB$GET_FOREIGN
+	BSBW	PARSE
+
+	$OPEN	FAB=TTFAB
+	BLBC	R0,10$
+	$CONNECT RAB=TTRAB
+	BLBS	R0,20$
+10$:	$FAO_S	CTRSTR=OPENF,OUTLEN=OUTLEN,OUTBUF=OUTD,-
+		P1=R0,P2=TTFAB+FAB$L_STV
+	BSBW	EMIT
+	BRW	90$
+
+; The first $GET: the RAB's options from the command line.
+20$:	MOVB	SECS,TTRAB+RAB$B_TMO
+	CLRL	R2
+	BBC	#O_T,OPTS,21$
+	BISL2	#RAB$M_TMO,R2
+21$:	BBC	#O_P,OPTS,22$
+	BISL2	#RAB$M_PMT,R2
+22$:	BBC	#O_E,OPTS,23$
+	BISL2	#RAB$M_RNE,R2
+23$:	BBC	#O_U,OPTS,24$
+	BISL2	#RAB$M_CVT,R2
+24$:	BBC	#O_F,OPTS,25$
+	BISL2	#RAB$M_RNF,R2
+25$:	BBC	#O_X,OPTS,26$
+	BISL2	#RAB$M_PTA,R2
+26$:	BBC	#O_O,OPTS,27$
+	BISL2	#RAB$M_CCO,R2
+27$:	MOVL	R2,TTRAB+RAB$L_ROP
+	BBC	#O_S,OPTS,28$
+	MOVL	#5,USZ
+	MOVW	#5,TTRAB+RAB$W_USZ
+
+28$:	BBC	#O_A,OPTS,30$
+	PUSHAQ	STARTM
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	$BINTIM_S TIMBUF=DELTXT,TIMADR=DELTA
+	$SETIMR_S EFN=#2,DAYTIM=DELTA
+	$WAITFR_S EFN=#2
+	PUSHAQ	AFTERM
+	CALLS	#1,G^LIB$PUT_OUTPUT
+
+30$:	MOVL	#1,R6
+	BSBW	ONEGET
+
+; The second $GET, if asked for: a prompt, and nothing else.
+	BBC	#O_2,OPTS,90$
+	MOVL	#RAB$M_PMT,TTRAB+RAB$L_ROP
+	MOVAB	PROMPT2,TTRAB+RAB$L_PBF
+	MOVL	#80,USZ
+	MOVW	#80,TTRAB+RAB$W_USZ
+	MOVL	#2,R6
+	BSBW	ONEGET
+
+90$:	$CLOSE	FAB=TTFAB
+	MOVL	#1,R0
+	RET
+
+; PARSE reads the command line: the seconds into SECS, a bit in OPTS for
+; each option letter.
+PARSE:	MOVZWL	CMDLEN,R3		; characters left
+	MOVAB	CMDBUF,R4		; the next one
+	CLRL	SECS
+	CLRL	OPTS
+10$:	TSTL	R3			; spaces before the seconds
+	BEQL	50$
+	CMPB	(R4),#^A/ /
+	BNEQ	20$
+	INCL	R4
+	DECL	R3
+	BRB	10$
+20$:	TSTL	R3			; the seconds' digits
+	BEQL	50$
+	MOVZBL	(R4),R5
+	SUBL2	#^A/0/,R5
+	BLSS	30$
+	CMPL	R5,#9
+	BGTR	30$
+	MULL2	#10,SECS
+	ADDL2	R5,SECS
+	INCL	R4
+	DECL	R3
+	BRB	20$
+30$:	TSTL	R3			; the options
+	BEQL	50$
+	LOCC	(R4),#NOPTS,OPTCHR	; R0: the letters from it to the end
+	BEQL	40$
+	SUBL3	R0,#NOPTS,R5		; its place in OPTCHR
+	BBSS	R5,OPTS,40$
+40$:	INCL	R4
+	DECL	R3
+	BRB	30$
+50$:	RSB
+
+; ONEGET makes the $GET and writes its line; R6 is its number.
+ONEGET:	$GETTIM_S TIMADR=T0
+	$GET	RAB=TTRAB
+	$GETTIM_S TIMADR=T1
+	SUBL3	T0,T1,R0		; the time it took, in 100 ns units
+	MOVL	T1+4,R1
+	SBWC	T0+4,R1
+	EDIV	#100000,R0,R7,R8	; in hundredths
+	MOVZWL	TTRAB+RAB$W_RSZ,R9
+	$FAO_S	CTRSTR=FMT,OUTLEN=OUTLEN,OUTBUF=OUTD,-
+		P1=R6,P2=TTRAB+RAB$L_STS,P3=R9,P4=TTRAB+RAB$L_STV,P5=R7
+
+; The bytes: RSZ + STV2 of them, no more than the buffer holds.
+	MOVZWL	TTRAB+RAB$L_STV+2,R2
+	ADDL2	R9,R2
+	CMPL	R2,USZ
+	BLEQ	10$
+	MOVL	USZ,R2
+10$:	MOVZWL	OUTLEN,R3		; where the next character goes
+	CLRL	R4			; the byte's index
+20$:	CMPL	R4,R2
+	BGEQ	40$
+	TSTL	R4
+	BEQL	30$
+	MOVB	#^A/ /,OUT[R3]
+	INCL	R3
+30$:	MOVZBL	BUF[R4],R5
+	EXTZV	#4,#4,R5,R1
+	MOVB	HEX[R1],OUT[R3]
+	INCL	R3
+	EXTZV	#0,#4,R5,R1
+	MOVB	HEX[R1],OUT[R3]
+	INCL	R3
+	INCL	R4
+	BRB	20$
+40$:	MOVW	R3,OUTLEN
+	BSBW	EMIT
+	RSB
+
+; EMIT writes OUT's first OUTLEN characters.
+EMIT:	MOVW	OUTLEN,LINED
+	PUSHAQ	LINED
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RSB
+
+	.END	GT190

@@ -98,7 +98,8 @@ var (
 	// for (FAB$B_FAC); rmsNoCurrent RMS$_CUR, $UPDATE or $TRUNCATE with
 	// no current record; rmsInvalidRFA RMS$_RFA, an RFA that names no
 	// record; rmsTimedOut RMS$_TMO, a record lock not granted within
-	// RAB$B_TMO's seconds.
+	// RAB$B_TMO's seconds, or a terminal $GET whose time between keys
+	// ran out (terminal.go).
 	rmsFACNotAllowed = vmsConst("RMS$_FAC")
 	rmsNoCurrent     = vmsConst("RMS$_CUR")
 	rmsInvalidRFA    = vmsConst("RMS$_RFA")

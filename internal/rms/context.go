@@ -86,13 +86,21 @@ type Context struct {
 	NodeName string
 
 	// AwaitTerminal, if set, is asked before a terminal $GET reads a
-	// record of up to maxLen characters, with the read's prompt: it
+	// record (TerminalRead: its length, prompt, and time limit): it
 	// writes the prompt (once) and returns nil when the record can be
-	// read, or an error (the process waiting: the service is called
-	// again). TerminalDone is called when the record has been read.
-	// Unset, the prompt is written and the read waits in the host.
-	AwaitTerminal func(maxLen int, prompt string) error
+	// read, or a timed read's time has run out, or an error (the process
+	// waiting: the service is called again). TerminalDone is called when
+	// the record has been read. Unset, the prompt is written and the read
+	// waits in the host, with no time limit.
+	AwaitTerminal func(read TerminalRead) error
 	TerminalDone  func()
+
+	// ExpireTerminal, if set, is asked after AwaitTerminal let a timed
+	// read go ahead: if its time ran out before its record was there,
+	// it ends the read (TerminalDone need not be called) and returns
+	// what was typed, at most maxLen bytes, and true. Otherwise it
+	// returns false, and the record is read as any other.
+	ExpireTerminal func(maxLen int) (typed []byte, expired bool)
 
 	// AwaitTerminalOutput, if set, is asked before a record is written to
 	// the terminal: it returns nil when the record can go out, or an error

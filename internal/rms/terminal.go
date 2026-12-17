@@ -23,30 +23,52 @@ const ctrlZ = 0x1A
 // testdata/for81, round 3's FOR81T: 133 characters of a longer line). A Ctrl/Z ends a record too, but with nothing read before it
 // is end of file: status is RMS$_EOF, as it is at the end of the host's
 // input with nothing read. status is 0 for a record.
+//
+// With RAB$V_TMO in RAB$L_ROP, RAB$B_TMO is the read's time limit in
+// seconds (0 to 255): the time allowed from the prompt to the first key,
+// and then between keys (RMS Reference, RAB$B_TMO). When it runs out,
+// the record is what was typed and the status RMS$_TMO; a limit of 0
+// takes only what was typed ahead. Only a terminal with AwaitTerminal's
+// waits (the scheduler's) has a limit.
 func terminalRecord(ctx *Context, rabAddr uint32, capacity int) (record []byte, status uint32, err error) {
 	rop, err := ctx.loadLongword(rabAddr + rabROP)
 	if err != nil {
 		return nil, 0, err
 	}
 
-	prompt := ""
+	read := TerminalRead{MaxLen: capacity}
 
 	if rop&ropPMT != 0 {
-		if prompt, err = readPrompt(ctx, rabAddr); err != nil {
+		if read.Prompt, err = readPrompt(ctx, rabAddr); err != nil {
 			return nil, 0, err
 		}
 	}
 
-	if ctx.AwaitTerminal != nil {
-		if err := ctx.AwaitTerminal(capacity, prompt); err != nil {
+	if rop&ropTMO != 0 {
+		seconds, err := ctx.loadByte(rabAddr + rabTMO)
+		if err != nil {
 			return nil, 0, err
+		}
+
+		read.Timed, read.TimeLimit = true, int(seconds)
+	}
+
+	if ctx.AwaitTerminal != nil {
+		if err := ctx.AwaitTerminal(read); err != nil {
+			return nil, 0, err
+		}
+
+		if read.Timed && ctx.ExpireTerminal != nil {
+			if typed, expired := ctx.ExpireTerminal(capacity); expired {
+				return typed, rmsTimedOut, nil
+			}
 		}
 
 		if ctx.TerminalDone != nil {
 			defer ctx.TerminalDone()
 		}
-	} else if prompt != "" && ctx.Console != nil {
-		_, _ = io.WriteString(ctx.Console, prompt)
+	} else if read.Prompt != "" && ctx.Console != nil {
+		_, _ = io.WriteString(ctx.Console, read.Prompt)
 	}
 
 	r := ctx.ConsoleIn
@@ -85,6 +107,17 @@ func terminalRecord(ctx *Context, rabAddr uint32, capacity int) (record []byte, 
 	}
 
 	return record, rmsTerminatorNotStandard, nil
+}
+
+// TerminalRead is a terminal $GET's read, as AwaitTerminal is given it:
+// a record of at most MaxLen characters, the prompt written first (RAB$V_PMT's,
+// or none), and, if Timed (RAB$V_TMO), TimeLimit seconds allowed from
+// the prompt to the first key and then between keys (RAB$B_TMO).
+type TerminalRead struct {
+	MaxLen    int
+	Prompt    string
+	Timed     bool
+	TimeLimit int
 }
 
 // readPrompt reads a RAB's prompt (RAB$L_PBF, RAB$B_PSZ).

@@ -351,8 +351,9 @@ func (ctx *Context) awaitLock(h *FileHandle, l *lck.Lock) error {
 	return ctx.AwaitLock(func() bool { return l.State == lck.Granted || l.Deadlocked() }, h.locks.deadline)
 }
 
-// The RAB fields of a record lock wait's time limit: RAB$V_TMO asks for
-// one, RAB$B_TMO is its length in seconds (0 to 255; RMS manual).
+// The RAB fields of a time limit, a record lock wait's or a terminal
+// read's (terminal.go): RAB$V_TMO asks for one, RAB$B_TMO is its length
+// in seconds (0 to 255; RMS manual).
 var (
 	ropTMO = vmsConst("RAB$M_TMO")
 	rabTMO = rabOffset("TMO")

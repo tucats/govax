@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/tucats/govax/internal/registers"
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vm"
 	"github.com/tucats/govax/internal/vmsdef"
 )
@@ -359,12 +360,27 @@ func (env *Environment) readTerminalInput(prompt string, maxLen int, opts Termin
 
 // AwaitTerminal and TerminalDone are awaitTerminal and terminalDone
 // for a line read (lineEnd) by RMS's $GET of the terminal
-// (rms.Context's hooks).
-func (env *Environment) AwaitTerminal(maxLen int, prompt string) error {
-	return env.awaitTerminal(readSpec{prompt: prompt, maxLen: maxLen}, lineEnd)
+// (rms.Context's hooks). A timed read (RAB$V_TMO) carries its limit as
+// readTerminalInput's does, and ExpireTerminal ends it when the limit
+// has run out.
+func (env *Environment) AwaitTerminal(read rms.TerminalRead) error {
+	spec := readSpec{prompt: read.Prompt, maxLen: read.MaxLen}
+	if read.Timed {
+		spec.timed, spec.limit = true, uint64(max(read.TimeLimit, 0))*vmsdef.TicksPerSecond
+	}
+
+	return env.awaitTerminal(spec, lineEnd)
 }
 
 func (env *Environment) TerminalDone() { env.terminalDone() }
+
+// ExpireTerminal is rms.Context's: expireTerminalRead for RMS's timed
+// $GET of the terminal.
+func (env *Environment) ExpireTerminal(maxLen int) (typed []byte, expired bool) {
+	line, expired := env.expireTerminalRead(maxLen, lineEnd)
+
+	return []byte(line), expired
+}
 
 // TerminalReadReady reports whether env's line read of its terminal, one
 // that readTerminalInput began and that returned ErrWait, may be read

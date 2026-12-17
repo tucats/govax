@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/sched"
 	"github.com/tucats/govax/internal/vmsdef"
 )
@@ -266,5 +267,96 @@ func TestTimedLineRead_host(t *testing.T) {
 
 	if got, ok, err := read(); !errors.Is(err, ErrReadTimeout) || !ok || got != "ab" {
 		t.Errorf("the read after its limit: %q, %v, %v; want ab, ErrReadTimeout", got, ok, err)
+	}
+}
+
+// rmsTimedReader is timedLineReader for RMS's timed $GET (rms.Context's
+// hooks, as rms/terminal.go calls them): AwaitTerminal with the time
+// limit, then ExpireTerminal, and the line read if it came in time.
+func rmsTimedReader(t *testing.T, env *Environment, limit int) (*Environment, func() (string, bool, error)) {
+	t.Helper()
+
+	p := newProcess(t, env)
+	p.terminal = env.terminal
+
+	return p, func() (string, bool, error) {
+		err := p.AwaitTerminal(rms.TerminalRead{MaxLen: 80, Prompt: "> ", Timed: true, TimeLimit: limit})
+		p.enterWait(errors.Is(err, ErrWait))
+
+		if err != nil {
+			return "", false, err
+		}
+
+		if typed, expired := p.ExpireTerminal(80); expired {
+			return string(typed), true, nil
+		}
+
+		line, _ := readTerminalLine(p, 80)
+		p.TerminalDone()
+
+		return line, false, nil
+	}
+}
+
+// TestTimedGet_driven: RMS's timed $GET of a driven terminal is limited
+// as a timed line read is, from its prompt and between keys: when the
+// limit runs out, ExpireTerminal ends it with what was typed, the row
+// ended with CR LF.
+func TestTimedGet_driven(t *testing.T) {
+	env, line, _, _ := drivenFixture(t)
+
+	now := uint64(1_000_000_000)
+	env.Clock = func() uint64 { return now }
+
+	p, read := rmsTimedReader(t, env, 5)
+
+	if _, _, err := read(); !errors.Is(err, ErrWait) {
+		t.Fatalf("the $GET with nothing typed: %v, want ErrWait", err)
+	}
+
+	now += seconds(4)
+	line.Feed("ab")
+	env.pollEvents()
+
+	now += seconds(4)
+	env.pollEvents()
+	wantState(t, p, sched.StateLEF, sched.ResourceNone)
+
+	now += seconds(2)
+	env.pollEvents()
+	wantState(t, p, sched.StateCOM, sched.ResourceNone)
+
+	if got, expired, err := read(); err != nil || !expired || got != "ab" {
+		t.Errorf("the $GET after its limit: %q, %v, %v; want ab, expired", got, expired, err)
+	}
+
+	if len(env.terminal.queue) != 0 {
+		t.Error("the read is still in the terminal's queue")
+	}
+
+	if got := line.TakeOutput(); got != "\r> ab\r\n" {
+		t.Errorf("echoed %q, want the prompt and ab, the row ended", got)
+	}
+}
+
+// TestTimedGet_inTime: a line typed in time is the $GET's record.
+func TestTimedGet_inTime(t *testing.T) {
+	env, line, _, _ := drivenFixture(t)
+
+	now := uint64(1_000_000_000)
+	env.Clock = func() uint64 { return now }
+
+	_, read := rmsTimedReader(t, env, 5)
+
+	if _, _, err := read(); !errors.Is(err, ErrWait) {
+		t.Fatalf("the $GET with nothing typed: %v, want ErrWait", err)
+	}
+
+	now += seconds(3)
+	line.Feed("ok\r")
+	env.pollEvents()
+
+	if got, expired, err := read(); err != nil || expired || got != "ok" {
+		t.Errorf("the $GET: %q, %v, %v; want ok, in time", got, expired, err)
 	}
 }

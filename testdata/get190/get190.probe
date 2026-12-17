@@ -1,0 +1,15 @@
+! get190.probe: Phase 190's probe (README.md), what VMS 7.1's RMS does
+! with a $GET of the terminal and its RAB's options, and the values
+! VMS's $TRMDEF gives. "govax probe" sends GT190.COM, GT190.MAR, and
+! TRMVAL.MAR to the probe's directory on the exchange volume and runs
+! get190.script there.
+!
+!     govax probe --connection simh testdata/get190
+PROBE get190
+    SCRIPT "get190.script"
+    SEND "GT190.COM"
+    SEND "GT190.MAR"
+    SEND "TRMVAL.MAR"
+    CAPTURE "vax/get190.capture"
+    ACCOUNT SYSTEM
+END PROBE

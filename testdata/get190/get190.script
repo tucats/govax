@@ -1,0 +1,290 @@
+! get190.script - Phase 190's probe (README.md): what VMS 7.1's RMS
+! does with a $GET of the terminal and its RAB's options. "govax probe
+! --connection simh testdata/get190" runs it, logged in as SYSTEM at
+! OPA0:, its default directory the probe's.
+!
+! S00 runs GT190.COM, which assembles and links GT190 and TRMVAL and
+! defines the foreign command GT. S01 runs TRMVAL, $TRMDEF's values.
+! Every other case runs GT once: "GT seconds options" makes a $GET of
+! TT: (GT190.MAR has the options) and writes a line for it,
+!
+!   #G1 STS=%Xsts RSZ=rsz STV=%Xstv T=hundredths D=bytes
+!
+! and #G2 for a second $GET (option 2), whose prompt is "2> ".
+!
+! The cases are independent: each sets what it changes and sets it back,
+! so that govax's oracle can replay any one by itself.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 132 24
+SET TIMEOUT 60
+SET KEYDELAY 50
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+END RECOVER
+
+! FINISH waits for DCL's prompt; if a $GET is still waiting for keys
+! after 8 seconds, it types X and a Return, and waits again.
+PROCEDURE FINISH
+    WAIT FIRST TIMEOUT 8
+        WHEN "<NUL>$ "
+        WHEN TIMEOUT
+            TYPE "X"
+            WAIT FIRST TIMEOUT 8
+                WHEN "<NUL>$ "
+                WHEN TIMEOUT
+                    TYPE "X"
+                    WAIT "<NUL>$ " TIMEOUT 20
+            END WAIT
+    END WAIT
+END PROCEDURE
+
+CASE S00 "the starting point: VMS's version, the directory, GT190 and TRMVAL built"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+    DCL "SHOW DEFAULT"
+    DCL "@GT190" TIMEOUT 300
+END CASE
+
+CASE S01 "TRMVAL: the values $TRMDEF gives"
+    DCL "RUN TRMVAL" TIMEOUT 60
+END CASE
+
+! RAB$V_TMO.
+
+CASE G01 "TMO 3, the prompt, nothing typed"
+    TYPE "GT 3 TP"
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+CASE G02 "TMO 3, AB typed and no Return: RSZ and the buffer"
+    TYPE "GT 3 TP"
+    WAIT "G> " TIMEOUT 20
+    SEND "AB"
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+CASE G03 "TMO 5, a line typed in time: STV, the terminator"
+    TYPE "GT 5 TP"
+    WAIT "G> " TIMEOUT 20
+    SLEEP 1
+    TYPE "ABC"
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+CASE G04 "RAB$B_TMO 3 without RAB$V_TMO: no limit"
+    TYPE "GT 3 P"
+    WAIT "G> " TIMEOUT 20
+    SLEEP 6
+    TYPE "LATE"
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+CASE G05 "TMO 0, a line typed ahead"
+    TYPE "GT 0 TPA"
+    WAIT "START" TIMEOUT 20
+    SLEEP 1
+    TYPE "AHEAD"
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+CASE G06 "TMO 0, nothing typed"
+    TYPE "GT 0 TP"
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+CASE G07 "TMO 0, part of a line typed ahead"
+    TYPE "GT 0 TPA"
+    WAIT "START" TIMEOUT 20
+    SLEEP 1
+    SEND "PA"
+    WAIT "<NUL>$ " TIMEOUT 20
+    TYPE ""
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+CASE G08 "TMO 3, no prompt, nothing typed"
+    TYPE "GT 3 T"
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+CASE G09 "TMO 3 and RNE, AB typed: how a read with no echo ends its row"
+    TYPE "GT 3 TPE"
+    WAIT "G> " TIMEOUT 20
+    SEND "AB"
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+CASE G10 "TMO 3, AB typed, then a second $GET: where its prompt goes"
+    TYPE "GT 3 TP2"
+    WAIT "G> " TIMEOUT 20
+    SEND "AB"
+    WAIT "2> " TIMEOUT 20
+    TYPE "NEXT"
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+CASE G11 "TMO 5, keys 2 seconds apart: the time between keys"
+    TYPE "GT 5 TP"
+    WAIT "G> " TIMEOUT 20
+    SLEEP 2
+    SEND "A"
+    SLEEP 2
+    SEND "B"
+    SLEEP 2
+    SEND "C"
+    SLEEP 2
+    SEND "<CR>"
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+! Terminators and the buffer.
+
+CASE G12 "AB and Ctrl/G: another terminator in STV"
+    TYPE "GT 0 P"
+    WAIT "G> " TIMEOUT 20
+    SEND "AB<^G>"
+    FINISH
+END CASE
+
+CASE G13 "Ctrl/Z alone: end of file"
+    TYPE "GT 0 P"
+    WAIT "G> " TIMEOUT 20
+    KEY CTRL/Z
+    FINISH
+END CASE
+
+CASE G14 "AB and Ctrl/Z, then a second $GET"
+    TYPE "GT 0 P2"
+    WAIT "G> " TIMEOUT 20
+    SEND "AB"
+    KEY CTRL/Z
+    FINISH
+END CASE
+
+CASE G15 "a 5-byte buffer, ABCDEFG typed, then a second $GET"
+    TYPE "GT 0 PS2"
+    WAIT "G> " TIMEOUT 20
+    TYPE "ABCDEFG"
+    FINISH
+END CASE
+
+! The terminal options.
+
+CASE G16 "CVT, abc typed"
+    TYPE "GT 0 PU"
+    WAIT "G> " TIMEOUT 20
+    TYPE "abc"
+    FINISH
+END CASE
+
+CASE G17 "RNE, SECRET typed"
+    TYPE "GT 0 PE"
+    WAIT "G> " TIMEOUT 20
+    TYPE "SECRET"
+    FINISH
+END CASE
+
+CASE G18 "RNF: AB, Ctrl/U, C, DELETE, D, Return"
+    TYPE "GT 0 PF"
+    WAIT "G> " TIMEOUT 20
+    SEND "AB<^U>C<DEL>D<CR>"
+    FINISH
+END CASE
+
+CASE G19 "PTA, JUNK typed ahead, then REAL"
+    TYPE "GT 0 PXA"
+    WAIT "START" TIMEOUT 20
+    SLEEP 1
+    TYPE "JUNK"
+    WAIT "G> " TIMEOUT 20
+    SLEEP 1
+    TYPE "REAL"
+    FINISH
+END CASE
+
+CASE G20 "no PTA, JUNK typed ahead: the type-ahead read"
+    TYPE "GT 0 PA"
+    WAIT "START" TIMEOUT 20
+    SLEEP 1
+    TYPE "JUNK"
+    FINISH
+END CASE
+
+! Escape sequences.
+
+CASE G21 "AB and PF1, the terminal as it is, then a second $GET"
+    DCL "SHOW TERMINAL"
+    TYPE "GT 0 P2"
+    WAIT "G> " TIMEOUT 20
+    SEND "AB"
+    KEY PF1
+    FINISH
+END CASE
+
+CASE G22 "/ESCAPE: AB and PF1, then a second $GET"
+    DCL "SET TERMINAL/ESCAPE"
+    TYPE "GT 0 P2"
+    WAIT "G> " TIMEOUT 20
+    SEND "AB"
+    KEY PF1
+    FINISH
+    DCL "SET TERMINAL/NOESCAPE"
+END CASE
+
+CASE G23 "/ESCAPE, a 5-byte buffer: ABCD and PF1, then a second $GET"
+    DCL "SET TERMINAL/ESCAPE"
+    TYPE "GT 0 PS2"
+    WAIT "G> " TIMEOUT 20
+    SEND "ABCD"
+    KEY PF1
+    FINISH
+    DCL "SET TERMINAL/NOESCAPE"
+END CASE
+
+CASE G24 "/ESCAPE: AB, ESC, and Ctrl/A, then a second $GET"
+    DCL "SET TERMINAL/ESCAPE"
+    TYPE "GT 0 P2"
+    WAIT "G> " TIMEOUT 20
+    SEND "AB<ESC><^A>"
+    FINISH
+    DCL "SET TERMINAL/NOESCAPE"
+END CASE
+
+CASE G25 "/ESCAPE/NOLINE_EDITING: AB and Up, then a second $GET"
+    DCL "SET TERMINAL/ESCAPE/NOLINE_EDITING"
+    TYPE "GT 0 P2"
+    WAIT "G> " TIMEOUT 20
+    SEND "AB"
+    KEY UP
+    FINISH
+    DCL "SET TERMINAL/NOESCAPE/LINE_EDITING"
+END CASE
+
+! Ctrl/O.
+
+CASE G26 "Ctrl/O on before the $GET: its prompt"
+    TYPE "GT 0 PA"
+    WAIT "START" TIMEOUT 20
+    KEY CTRL/O
+    WAIT FIRST TIMEOUT 8
+        WHEN "G> "
+        WHEN TIMEOUT
+    END WAIT
+    TYPE "X"
+    FINISH
+END CASE
+
+CASE G27 "Ctrl/O on before the $GET, CCO: its prompt"
+    TYPE "GT 0 POA"
+    WAIT "START" TIMEOUT 20
+    KEY CTRL/O
+    WAIT FIRST TIMEOUT 8
+        WHEN "G> "
+        WHEN TIMEOUT
+    END WAIT
+    TYPE "X"
+    FINISH
+END CASE
