@@ -58,6 +58,16 @@ For case P01, the attach typed at `sim>` is
 
     attach rq3 /Users/tom/Projects/vax/data/scr191b.dsk
 
+## The script since the runs
+
+After the second run, the REQUEST procedure was changed for govax,
+where a batch job's mount request reaches OPA0 before SUBMIT's prompt
+rather than after it: REQUEST now types the SUBMIT itself (JOB's, the
+same keys), waits for the request's number, then for the prompt, so
+that it finds the request in either order. The keys the script types
+are as they were, so the capture in `vax/` stands; only the script's
+waits changed. multitest's `TestMNT191Oracle` runs the probe at govax.
+
 ## Running it
 
     govax probe --connection mnt191 testdata/mnt191
@@ -94,6 +104,17 @@ case passed). `vax/mnt191-run1.capture` is the
 first run (2026-12-17), before B10, H07, and O02, whose job logs show
 `#STATUS %X7FFEC964` for every status (the job file passed the string
 `$STATUS` to F$FAO's `!XL`, which wrote its address), and whose B08
-stopped at the second prompt it didn't expect, `_Log name:`. multitest's `TestMNT191Oracle`
-(subtask 15) runs the probe at govax with DUA2 attached to a fresh
-SCR191 volume and DUA3 empty, and holds every case but P01 to it.
+stopped at the second prompt it didn't expect, `_Log name:`.
+
+multitest's `TestMNT191Oracle` runs the probe at a multiuser govax's
+console, as the VAX's OPA0 was, with DUA2 attached to a fresh SCR191
+volume and DUA3 empty, and holds every case but S00 and P01 to the
+capture, masked as `mnt191Masks` says (OPCOM's times and numbers, the
+systems' own volumes and accounting figures, the carriage returns);
+`mnt191Pending` lists the cases later subtasks finish, and
+`mnt191Differences` the cases govax answers otherwise (H07's repeated
+request). `TestMNT191P01` is P01: a batch job's mount answered by
+SYSMAN's CONTAINER ATTACH typed at OPA0, its log held to VMS's.
+`TestMNT191StopJob` is H07's stop alone. `TestMNT191Diff` compares a
+capture of govax's run (`MNT191_DUMP`, then `MNT191_GOT`) case by case,
+for working on the oracle.

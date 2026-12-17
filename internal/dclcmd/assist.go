@@ -46,7 +46,8 @@ import (
 // A change in the drive tries the mount again: done, MOUNT says MOUNTED
 // and RQSTDON, and the operators are told the request "was satisfied".
 // Ctrl/Y, then EXIT (or any command but CONTINUE), gives the request up,
-// OPRQSTCAN, and leaves $STATUS as it was.
+// OPRQSTCAN, and leaves $STATUS as it was. A forced exit, a batch job's
+// STOP/QUEUE/ENTRY, gives it up with the exit's status (forced).
 //
 // With no operator enabled for DISKS or DEVICES, MOUNT says NOOPR and
 // waits for the drive to change; in a batch job (any process not
@@ -147,6 +148,12 @@ func (c *Context) assistedMount(physical, label, logical string, anyLabel bool, 
 		}, assistWait)
 
 		switch {
+		case interrupted && c.ForcedExit != nil:
+			if st, forced := c.ForcedExit(); forced {
+				return a.forced(st)
+			}
+
+			fallthrough
 		case interrupted:
 			if a.request != nil {
 				a.say(vmserrors.MOUNT_OPRQSTCAN)
@@ -177,6 +184,27 @@ func (c *Context) assistedMount(physical, label, logical string, anyLabel bool, 
 			return nil
 		}
 	}
+}
+
+// forced ends an assisted mount a forced exit ended, as the exit ends
+// MOUNT's image on VMS: the exit's status is shown, then OPRQSTCAN if the
+// operators were asked, and the mount fails with the status, its message
+// shown and $STATUS the status itself, without STS$M_INHIB_MSG. VMS
+// 7.1's batch job, stopped by STOP/QUEUE/ENTRY, said "%JBC-F-JOBABORT,
+// job aborted during execution" and OPRQSTCAN, and $STATUS was
+// %X00048084 (testdata/mnt191's H02 and H07).
+func (a *assistance) forced(status uint32) error {
+	text := strings.TrimPrefix(ConditionLine(status), "-")
+	a.c.Printf("%%%s\n", text)
+
+	if a.request != nil {
+		a.say(vmserrors.MOUNT_OPRQSTCAN)
+	}
+
+	a.end(false)
+	a.c.setStatus(status)
+
+	return vmserrors.InhibitMessage(vmserrors.ConditionError{Status: status, Text: text})
 }
 
 // ask tells the operators what the mount on device needs, and the
@@ -331,9 +359,14 @@ func (c *Context) interactive() bool {
 	return c.RTL.JobModeName() == "INTERACTIVE"
 }
 
-// driveName is physical's full name as the operators are told it,
-// "_NODE$DUA3:".
+// driveName is physical's full name, "_NODE$DUA3:", as MOUNT names it
+// to the operators and in its MOUNTED message; "_DUA3:" with no node or
+// no process (before INITIALIZE/MEMORY).
 func (c *Context) driveName(physical string) string {
+	if c.RTL == nil {
+		return "_" + physical + ":"
+	}
+
 	if node := c.RTL.NodeName; node != "" {
 		return "_" + strings.ToUpper(node) + "$" + physical + ":"
 	}

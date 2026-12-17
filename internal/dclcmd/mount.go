@@ -229,7 +229,7 @@ func (c *Context) volumeNameTable(device string) string {
 // is true (no /NOLOG) and the console is verbose, VMS's message saying
 // what was mounted where:
 //
-//	%MOUNT-I-MOUNTED, WORK mounted on _DUA0:
+//	%MOUNT-I-MOUNTED, WORK mounted on _GOVAX$DUA0:
 //
 // /NOLOG silences only that message; a failed mount is still reported.
 //
@@ -656,12 +656,21 @@ func (c *Context) mounted(physical, logical string, q MountQualifiers, o rms.Own
 	c.defineMountName(physical, logical)
 	c.settleAllocation(physical, o)
 	c.mountQuotas(physical, q)
+	c.countMount()
 
 	if q.Log {
 		c.reportMounted(physical, writeLocked)
 	}
 
 	return nil
+}
+
+// countMount counts a volume the process has mounted, for its
+// accounting's "Mounted volumes".
+func (c *Context) countMount() {
+	if c.RTL != nil && c.RTL.Process != nil {
+		c.RTL.Process.VolumesMounted++
+	}
 }
 
 // mayOverride checks what of q needs VOLPRO or the volume's ownership:
@@ -857,7 +866,8 @@ func (c *Context) reportMounted(device string, writeLocked bool) {
 		c.info(vmserrors.New(vmserrors.MOUNT_WRITELOCK))
 	}
 
-	c.info(vmserrors.New(vmserrors.MOUNT_MOUNTED, label, "_"+physical+":"))
+	// The device by its full name, with the node (testdata/mnt191's B01).
+	c.info(vmserrors.New(vmserrors.MOUNT_MOUNTED, label, c.driveName(physical)))
 }
 
 // mountDevice translates a MOUNT/DISMOUNT device argument into the

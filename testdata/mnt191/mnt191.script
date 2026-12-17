@@ -46,12 +46,17 @@ PROCEDURE JOB name
     DCL "SUBMIT/NOPRINTER/LOG_FILE='HERE'<$name>.LOG/PARAMETERS=<$name> 'HERE'MNT191J"
 END PROCEDURE
 
-! REQUEST waits for the operator's message of a mount request at OPA0,
-! and keeps its number as <$req>. With none, <$req> keeps its last
+! REQUEST submits MNT191J.COM's case name as JOB does, and waits for
+! the operator's message of its mount request at OPA0, keeping its number
+! as <$req>, then for DCL's prompt: the message may come before SUBMIT's
+! prompt (govax, whose job starts at once) or after it (VMS, which
+! writes the prompt again after it). With none, <$req> keeps its last
 ! value (SETUP's 0, or an earlier request's), so that the case goes on
 ! to the job's end and its log: REPLY then says there is no such request.
-PROCEDURE REQUEST
+PROCEDURE REQUEST name
+    TYPE "SUBMIT/NOPRINTER/LOG_FILE='HERE'<$name>.LOG/PARAMETERS=<$name> 'HERE'MNT191J"
     WAIT MATCH "(?i)request (\d+)\D" INTO req TIMEOUT 60 ELSE NOTE "no request came"
+    SYNC "<NUL>$ "
     SLEEP 3
 END PROCEDURE
 
@@ -301,8 +306,7 @@ END CASE
 ! H. An assisted mount from a batch job, OPA0 answering.
 
 CASE H01 "REPLY/STATUS shows the request; REPLY/ABORT"
-    JOB "H01"
-    REQUEST
+    REQUEST "H01"
     DCL "REPLY/STATUS"
     DCL "REPLY/ABORT=<$req> ""h01 aborted"""
     ENDJOB
@@ -310,8 +314,7 @@ CASE H01 "REPLY/STATUS shows the request; REPLY/ABORT"
 END CASE
 
 CASE H02 "REPLY/TO with no volume put in the drive"
-    JOB "H02"
-    REQUEST
+    REQUEST "H02"
     DCL "REPLY/TO=<$req> ""h02 done"""
     SLEEP 20
     DCL "REPLY/STATUS"
@@ -320,24 +323,21 @@ CASE H02 "REPLY/TO with no volume put in the drive"
 END CASE
 
 CASE H03 "REPLY/TO ""SUBSTITUTE DUA2"": the mount and WORK191 on DUA2"
-    JOB "H03"
-    REQUEST
+    REQUEST "H03"
     DCL "REPLY/TO=<$req> ""SUBSTITUTE DUA2"""
     ENDJOB
     LOG "H03"
 END CASE
 
 CASE H04 "REPLY/TO ""s dua2"", abbreviated in lower case"
-    JOB "H04"
-    REQUEST
+    REQUEST "H04"
     DCL "REPLY/TO=<$req> ""s dua2"""
     ENDJOB
     LOG "H04"
 END CASE
 
 CASE H07 "REPLY/TO with no text and no volume put in the drive"
-    JOB "H07"
-    REQUEST
+    REQUEST "H07"
     DCL "REPLY/TO=<$req>"
     SLEEP 20
     DCL "REPLY/STATUS"
@@ -346,8 +346,7 @@ CASE H07 "REPLY/TO with no text and no volume put in the drive"
 END CASE
 
 CASE H05 "REPLY/PENDING, then REPLY/ABORT"
-    JOB "H05"
-    REQUEST
+    REQUEST "H05"
     DCL "REPLY/PENDING=<$req> ""h05 wait"""
     SLEEP 5
     DCL "REPLY/ABORT=<$req>"
@@ -356,8 +355,7 @@ CASE H05 "REPLY/PENDING, then REPLY/ABORT"
 END CASE
 
 CASE H06 "/NOMESSAGE: the job's log without the request"
-    JOB "H06"
-    REQUEST
+    REQUEST "H06"
     DCL "REPLY/ABORT=<$req>"
     ENDJOB
     LOG "H06"
@@ -366,8 +364,7 @@ END CASE
 ! L, M, N. The wrong volume, a device not available, no operator.
 
 CASE L01 "the wrong volume, assisted: the request's text"
-    JOB "L01"
-    REQUEST
+    REQUEST "L01"
     DCL "REPLY/STATUS"
     DCL "REPLY/ABORT=<$req>"
     ENDJOB
@@ -376,8 +373,7 @@ END CASE
 
 CASE M01 "a device another job has mounted, assisted"
     DCL "MOUNT/NOASSIST DUA2: SCR191"
-    JOB "M01"
-    REQUEST
+    REQUEST "M01"
     DCL "REPLY/STATUS"
     DCL "REPLY/ABORT=<$req>"
     ENDJOB
@@ -450,8 +446,7 @@ END CASE
 ! P. By hand: the volume put in the drive answers the request.
 
 CASE P01 "the operator puts the volume in the drive: the mount completes"
-    JOB "P01"
-    REQUEST
+    REQUEST "P01"
     INTERACT "Press Ctrl/E; at sim> attach rq3 to the SCR191B container (README.md) and type CONT; when OPCOM says the mount is done, press Ctrl/\"
     ENDJOB
     LOG "P01"

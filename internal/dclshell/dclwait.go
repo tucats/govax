@@ -4,6 +4,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/cpu"
 
 	"github.com/tucats/govax/internal/dcl"
@@ -77,9 +78,18 @@ func (c *Interpreter) waitCommand(r *dcl.Result) error {
 // CONTINUE lets the command go on, the wait goes on, the time it was
 // paused not counted, as VMS 7.1's LIBRARIAN's went on (testdata/lbr155,
 // case H03); otherwise interrupted is true, and the command ends.
+//
+// STOP/QUEUE/ENTRY of the batch job (StopJobImage) ends the wait too,
+// interrupted, as $FORCEX ends an image: the command takes it
+// (TakeCommandForcedExit) and ends with its status.
 func (c *Interpreter) CommandWait(ready func() bool, limit time.Duration) (waited, interrupted bool) {
 	if c.RTL == nil || c.consoleCommands > 0 {
 		return false, false
+	}
+
+	if cli := c.subCLI; cli != nil {
+		cli.commandWaiting = true
+		defer func() { cli.commandWaiting = false }()
 	}
 
 	left := limit
@@ -93,10 +103,60 @@ func (c *Interpreter) CommandWait(ready func() bool, limit time.Duration) (waite
 
 		left -= time.Since(start)
 
-		if !c.commandInterrupted() {
+		if c.forcedExitPending() || !c.commandInterrupted() {
 			return true, true
 		}
 	}
+}
+
+// forcedExitPending reports whether a forced exit has ended the
+// waiting command of the subprocess or batch job DCL runs now
+// (StopJobImage).
+func (c *Interpreter) forcedExitPending() bool {
+	cli := c.subCLI
+
+	return cli != nil && cli.forced
+}
+
+// TakeCommandForcedExit is dclcmd's Context.ForcedExit: it takes the
+// forced exit that ended a command's wait (CommandWait), reporting its
+// status, or false if none ended it.
+func (c *Interpreter) TakeCommandForcedExit() (uint32, bool) {
+	if !c.forcedExitPending() {
+		return 0, false
+	}
+
+	cli := c.subCLI
+	cli.forced = false
+
+	return cli.forcedStatus, true
+}
+
+// StopJobImage is the machine's Hooks.StopImage, STOP/QUEUE/ENTRY's: a
+// subprocess's or batch job's command that stands for an image, waiting
+// (CommandWait), is ended with status, its wait over at its next look;
+// an image it runs is made to exit, as $FORCEX makes it. It reports
+// false for a process that runs neither, at its DCL.
+//
+// A waiting command isn't sent $FORCEX's AST: the process's DCL, not the
+// command, would take it, and end the process. A batch job stopped so
+// writes no logout report (subcli.go).
+func (c *Interpreter) StopJobImage(env *corevms.Environment, status uint32) bool {
+	switch cli := c.clis[env]; {
+	case cli == nil:
+		return false
+	case cli.commandWaiting:
+		cli.forced, cli.forcedStatus, cli.jobStopped = true, status, cli.batch != nil
+
+		return true
+	case cli.imageActive:
+		c.RTL.ForceExit(env, status)
+		cli.jobStopped = cli.batch != nil
+
+		return true
+	}
+
+	return false
 }
 
 // commandInterrupted acts on a Ctrl/Y or Ctrl/C that ended a long
@@ -168,13 +228,13 @@ func (c *Interpreter) waitUntil(ready func() bool, deadline time.Time) (interrup
 	// A subprocess's or a session's wait ends at a Ctrl/Y too, when the
 	// terminal is attached to it (subprocessAttention).
 	if cli := c.subCLI; cli != nil {
-		over := func() bool { return done() || cli.interrupted }
+		over := func() bool { return done() || cli.interrupted || c.forcedExitPending() }
 
 		for !over() {
 			cli.handBack(cliYield{kind: yieldTimer, over: over, deadline: c.machineDeadline(time.Until(deadline))})
 		}
 
-		return cli.interrupted
+		return cli.interrupted || c.forcedExitPending()
 	}
 
 	attention := func() bool { return c.machine.Engine != nil && isAttentionKey(c.machine.Engine.PendingAttention()) }

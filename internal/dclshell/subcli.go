@@ -345,6 +345,17 @@ type subprocessCLI struct {
 	fp, ap      uint32
 	imageExit   uint32
 
+	// commandWaiting is set while a command that stands for an image
+	// waits (CommandWait); forced, when STOP/QUEUE/ENTRY has ended the
+	// wait as it would end the image, with forcedStatus (StopJobImage).
+	commandWaiting bool
+	forced         bool
+	forcedStatus   uint32
+
+	// jobStopped is set once STOP/QUEUE/ENTRY has stopped the batch
+	// job's image (StopJobImage): its logout writes no report.
+	jobStopped bool
+
 	// stopAfterImage is set by STOP/EXIT=USER_MODE (dclcontroly.go):
 	// once the image it forced to exit has ended, the CLI logs out, its
 	// procedures ended, with the final status SS$_ABORT.
@@ -663,6 +674,15 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 		// for LOGOUT (VMS 7.3, testdata/mp/probe4 and probe5), then the
 		// final status.
 		switch {
+		// A batch job STOP/QUEUE/ENTRY stopped, its image made to exit
+		// and its procedure gone on to its end, writes no report: VMS
+		// 7.1's log ended at the procedure's EXIT (testdata/mnt191's
+		// H02 and H07), as a job deleted at its DCL ends where it was
+		// (testdata/bat98's case 178).
+		case cli.login && !cli.reported && cli.batch != nil && cli.jobStopped:
+			cli.reported = true
+
+			continue
 		case cli.login && !cli.reported && cli.batch != nil:
 			cli.reported = true
 			cli.output = append(cli.output, cli.env.LogoutReport(false, cli.logoutForm.full(false))...)

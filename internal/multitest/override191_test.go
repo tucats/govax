@@ -46,7 +46,7 @@ func TestMountOverride191(t *testing.T) {
 	}
 
 	wantAfter(t, "ALICE", a.Transcript(),
-		[2]string{"MOUNT/NOASSIST/OVERRIDE=LOCK DUA2: SCR191", "%MOUNT-F-NOPRIV, no privilege for attempted operation"},
+		[2]string{"MOUNT/NOASSIST/OVERRIDE=LOCK DUA2: SCR191", "%MOUNT-F-NOPRIV, insufficient privilege or object protection violation"},
 		[2]string{"MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2:", "%MOUNT-I-MOUNTED, SCR191 mounted on _"},
 		[2]string{"DISMOUNT DUA2:", ""},
 		[2]string{`MOUNT/CONTAINER="x.dsk" DUA3:`, "%MOUNT-F-NOOPER, /CONTAINER requires OPER privilege"})
@@ -91,7 +91,7 @@ func TestMountQuota191(t *testing.T) {
 		t.Fatalf("%v\n%s", err, a.Transcript())
 	}
 
-	const noPriv = "%MOUNT-F-NOPRIV, no privilege for attempted operation"
+	const noPriv = "%MOUNT-F-NOPRIV, insufficient privilege or object protection violation"
 
 	wantAfter(t, "ALICE", a.Transcript(),
 		[2]string{"MOUNT/NOASSIST/QUOTA DUA2: SCR191", "%MOUNT-W-QUOTAFNF, quota file not found on volume"},

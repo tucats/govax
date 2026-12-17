@@ -71,14 +71,14 @@ func TestRAMDisk(t *testing.T) {
 	ramDiskSteps(t, dispatch, []struct{ line, want string }{
 		// The plan's session.
 		{"DEFINE/DEVICE MDA /MAXBLOCK=20000", "%GOVAX-I-RAMDISK, _MDA0: defined, 20000 blocks"},
-		{"MOUNT MDA0: SCRATCH", "%MOUNT-I-MOUNTED, SCRATCH mounted on _MDA0:"},
+		{"MOUNT MDA0: SCRATCH", "%MOUNT-I-MOUNTED, SCRATCH mounted on _GOVAX$MDA0:"},
 		{"CREATE/DIRECTORY MDA0:[WORK]", ""},
 		{`COPY "` + login + `"/HOST MDA0:[WORK]LOGIN.COM`, ""},
 		{"SHOW DEVICE MDA", "Device                  Device           Error    Volume         Free  Trans Mnt\n" +
 			" Name                   Status           Count     Label        Blocks Count Cnt\n" +
-			"MDA0:                   Mounted              0  SCRATCH      ..."},
+			"GOVAX$MDA0:             Mounted              0  SCRATCH      ..."},
 		{"DISMOUNT MDA0:", ""},
-		{"MOUNT MDA0: SCRATCH", "%MOUNT-I-MOUNTED, SCRATCH mounted on _MDA0:"},
+		{"MOUNT MDA0: SCRATCH", "%MOUNT-I-MOUNTED, SCRATCH mounted on _GOVAX$MDA0:"},
 		{"DIRECTORY MDA0:[WORK]", "Directory MDA0:[WORK]\n\nLOGIN.COM;1\n\nTotal of 1 file."},
 		{"TYPE MDA0:[WORK]LOGIN.COM", `$ WRITE SYS$OUTPUT "LOGGED IN"`},
 
@@ -106,20 +106,20 @@ func TestRAMDisk(t *testing.T) {
 		// after a device, isn't part of one, nor is a thirteenth character.
 		{"MOUNT MDA1: PROJECT:", "%GOVAX-E-RAMLABEL, PROJECT: is not a volume label: give 1 to 12 letters, digits, $, _, or -"},
 		{"MOUNT MDA1: THIRTEENCHARS", "%GOVAX-E-RAMLABEL, THIRTEENCHARS is not a volume label: give 1 to 12 letters, digits, $, _, or -"},
-		{"MOUNT MDA", "%MOUNT-I-MOUNTED, MDA1 mounted on _MDA1:"},
-		{"MOUNT MDA", "%MOUNT-I-MOUNTED, THIRD mounted on _MDA3:"},
+		{"MOUNT MDA", "%MOUNT-I-MOUNTED, MDA1 mounted on _GOVAX$MDA1:"},
+		{"MOUNT MDA", "%MOUNT-I-MOUNTED, THIRD mounted on _GOVAX$MDA3:"},
 		{"MOUNT MDA", "%MOUNT-F-NOSUCHDEV, no such device available"},
 
 		// A later mount may be read-only.
 		{"DISMOUNT MDA1:", ""},
-		{"MOUNT/NOWRITE MDA1: MDA1", "%MOUNT-I-MOUNTED, MDA1 mounted on _MDA1:"},
+		{"MOUNT/NOWRITE MDA1: MDA1", "%MOUNT-I-MOUNTED, MDA1 mounted on _GOVAX$MDA1:"},
 		{"CREATE/DIRECTORY MDA1:[X]", "%CREATE-E-DIRNOTCRE, MDA1:[X] directory file not created\n-SYSTEM-F-WRITLCK, write lock error"},
 		{"DISMOUNT MDA1:", ""},
 		{"DISMOUNT MDA3:", ""},
 
 		// A redefinition starts over with an empty volume.
 		{"DEFINE/DEVICE MDA3 /MAXBLOCK=2000", "%GOVAX-I-RAMDISK, _MDA3: defined, 2000 blocks, previous contents discarded"},
-		{"MOUNT MDA3: FRESH", "%MOUNT-I-MOUNTED, FRESH mounted on _MDA3:"},
+		{"MOUNT MDA3: FRESH", "%MOUNT-I-MOUNTED, FRESH mounted on _GOVAX$MDA3:"},
 		{"DIRECTORY MDA3:[000000]", "Directory MDA3:[000000]\n\n000000.DIR;1        BACKUP.SYS;1        BADBLK.SYS;1        BADLOG.SYS;1\n" +
 			"BITMAP.SYS;1        CONTIN.SYS;1        CORIMG.SYS;1        INDEXF.SYS;1\nSECURITY.SYS;1      VOLSET.SYS;1\n\nTotal of 10 files."},
 	})
@@ -132,7 +132,7 @@ func TestRAMDisk(t *testing.T) {
 	// SHOW DEVICE/FULL names the type and adds the memory lines.
 	full := dispatch("SHOW DEVICE MDA0/FULL")
 	for _, want := range []string{
-		"Disk MDA0:, device type RAM_DISK, is online, mounted (READ/WRITE), file-oriented device.",
+		"Disk GOVAX$MDA0:, device type RAM_DISK, is online, mounted, file-oriented",
 		"Total blocks", "20000",
 		`Volume label`, `"SCRATCH"`,
 		"Host memory in use",

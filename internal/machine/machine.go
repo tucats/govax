@@ -365,6 +365,12 @@ type Hooks struct {
 	// it.
 	HandleAttention func(t *corevms.Terminal, key byte) bool
 
+	// StopImage makes the image a process's command interpreter runs, or
+	// a command that stands for one, exit with a status, reporting false
+	// if it runs none: what STOP/QUEUE/ENTRY does (corevms's
+	// System.StopImage).
+	StopImage func(env *corevms.Environment, status uint32) bool
+
 	// LibraryDir is the host directory of VMS's library files, where a
 	// shareable image is looked for after the volumes (ImageLocator); nil
 	// reads the vax.library setting.
@@ -567,6 +573,12 @@ func (m *Machine) newRTL() *corevms.Environment {
 	// An interrupt key typed at a terminal other than the console (the
 	// engine's key is the console's) is offered as the console's is.
 	sys.TerminalAttention = func(t *corevms.Terminal, key byte) bool { return m.Hooks.HandleAttention(t, key) }
+
+	// A stopped batch job's image is made to exit, the job going on
+	// (corevms's settleJobs).
+	sys.StopImage = func(env *corevms.Environment, status uint32) bool {
+		return m.Hooks.StopImage != nil && m.Hooks.StopImage(env, status)
+	}
 
 	// A deleted process's image state goes with it (docs/planning/PHASE-45.md,
 	// subtask 6), and so does whatever the console keeps for it.

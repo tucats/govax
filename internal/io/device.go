@@ -359,8 +359,10 @@ var KnownDeviceOptions = map[string]DeviceOptions{
 		DevClass:  DeviceClassDisk,
 	},
 	"RD53": {
-		Sectors:   17,
-		Cylinders: 1024,
+		Sectors: 17,
+		// VMS 7.1's SHOW DEVICE/FULL reports 1020 cylinders
+		// (testdata/vol148).
+		Cylinders: 1020,
 		MaxBlock:  138672,
 		DevClass:  DeviceClassDisk,
 	},

@@ -150,7 +150,7 @@ func TestVolumeCommandPrivileges(t *testing.T) {
 		{`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD51 VOL94`, nopriv},
 		{"SET PROCESS/PRIVILEGES=VOLPRO", ""},
 		{`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD51 VOL94`, ""},
-		{`MOUNT/NOLOG DUA3 /CONTAINER="` + dsk + `"`, nopriv},
+		{`MOUNT/NOLOG DUA3 /CONTAINER="` + dsk + `"`, "%MOUNT-F-NOSYSNAM, operation requires SYSNAM privilege"},
 		{"SET PROCESS/PRIVILEGES=SYSNAM", ""},
 		{`MOUNT/NOLOG DUA3 /CONTAINER="` + dsk + `"`, "%MOUNT-F-NOOPER, /CONTAINER requires OPER privilege"},
 		{"SET PROCESS/PRIVILEGES=OPER", ""},

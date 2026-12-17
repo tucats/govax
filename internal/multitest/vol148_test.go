@@ -31,8 +31,8 @@ import (
 // (lines starting "%" or "-", and a message's " \SEGMENT\" line), the
 // STATUS lines, CALL DVI's three lines, F$SEARCH's line, SHOW
 // LOGICAL/FULL's DISK$ lines, and the probe's own lines (MEDIA_NAME,
-// CONTROLLER, D04 DISMOUNTS). Node names, PIDs, and job tables' names
-// are normalized, and so is a DISK$ name's equivalence: VMS's is the
+// CONTROLLER, D04 DISMOUNTS). Node names (VMS's SIMVAX, govax's GOVAX),
+// PIDs, and job tables' names are normalized, and so is a DISK$ name's equivalence: VMS's is the
 // device's name with the node's ("SIMVAX$DUA2:"), govax's the physical
 // name ("_DUA2:"), which its file names take (a difference DEVIATIONS.md
 // lists). SHOW DEVICE's tables, SHOW DEVICE/FULL (whose layout is
@@ -57,7 +57,7 @@ func vol148Normalize(line string) string {
 		re   *regexp.Regexp
 		with string
 	}{
-		{regexp.MustCompile(`SIMVAX\$`), ""},
+		{regexp.MustCompile(`(SIMVAX|GOVAX)\$`), ""},
 		{regexp.MustCompile(`LNM\$JOB_[0-9A-F]+`), "LNM$JOB"},
 		{regexp.MustCompile(`"[0-9A-F]{8}"`), `"PID"`},
 		{regexp.MustCompile(`= "_(D[A-Z]A[0-9]+:)"`), `= "$1"`},

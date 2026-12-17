@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -49,12 +50,9 @@ func deviceNameValid(physical string) bool {
 // driveExists reports whether physical is a disk drive MOUNT may find
 // empty and ask the operators to load (docs/planning/PHASE-191 -
 // containers and devices.md, Decision 11): one the system has
-// (deviceExists), one with a container attached, or one of the first
-// eight units of a disk controller, which a govax system has from the
-// start, as a VAX has the drives its controllers were built with. A
-// higher unit nothing has made is NOSUCHDEV, as VMS 7.1's DUA9 was
-// (testdata/mnt191's E02). The eight are govax's choice; VMS's drives
-// are the hardware's.
+// (deviceExists), one with a container attached, or one it has from the
+// start (corevms.StartingDrive). A higher unit nothing has made is
+// NOSUCHDEV, as VMS 7.1's DUA9 was (testdata/mnt191's E02).
 func (c *Context) driveExists(physical string) bool {
 	if c.deviceExists(physical) {
 		return true
@@ -64,18 +62,8 @@ func (c *Context) driveExists(physical string) bool {
 		return true
 	}
 
-	name := strings.ToUpper(strings.TrimPrefix(physical, "_"))
-	if i := strings.LastIndexByte(name, '$'); i >= 0 {
-		name = name[i+1:]
-	}
-
-	return startingDrive.MatchString(name)
+	return corevms.StartingDrive(physical)
 }
-
-// startingDrive is the name of one of the drives a govax system has from
-// the start: a disk's device type (D and a letter), a controller letter,
-// and a unit from 0 to 7.
-var startingDrive = regexp.MustCompile(`^D[A-Z][A-Z][0-7]$`)
 
 // deviceExists reports whether the system has physical, a device name as
 // mountDevice gives it: a device with a record (MOUNT made one, or

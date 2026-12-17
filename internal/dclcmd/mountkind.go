@@ -104,16 +104,25 @@ func (c *Context) mountKind(q MountQualifiers) rms.MountKind {
 
 // mountPrivilege asks the gate for the privilege kind needs: SYSNAM for
 // a system volume, GRPNAM for a group's. A shared or private volume needs
-// none.
+// none. A refusal is MOUNT's NOSYSNAM or NOGRPNAM, as VMS 7.1's MOUNT
+// gave them (testdata/mnt191's O01).
 func (c *Context) mountPrivilege(kind rms.MountKind) error {
+	command, refusal := "", uint32(0)
+
 	switch kind {
 	case rms.MountSystem:
-		return c.commandPrivilege("MOUNT/SYSTEM")
+		command, refusal = "MOUNT/SYSTEM", vmserrors.MOUNT_NOSYSNAM
 	case rms.MountGroup:
-		return c.commandPrivilege("MOUNT/GROUP")
+		command, refusal = "MOUNT/GROUP", vmserrors.MOUNT_NOGRPNAM
 	default:
 		return nil
 	}
+
+	if err := c.commandPrivilege(command); err != nil {
+		return mountFailure(refusal)
+	}
+
+	return nil
 }
 
 // mountRefusal says why the device physical can't be mounted now (nil if
@@ -239,6 +248,8 @@ func (c *Context) joinShared(physical, label, logical string, log bool) (bool, e
 			c.Mounts.SetMountName(physical, c.RTL.JobMaster(), name)
 		}
 	}
+
+	c.countMount()
 
 	if log {
 		c.reportMounted(physical, false)

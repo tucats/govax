@@ -249,7 +249,7 @@ func TestShowDevices_mountedVolumeLine(t *testing.T) {
 		t.Fatalf("ShowDevices (unmounted): %v", err)
 	}
 
-	if !strings.Contains(buf.String(), "Disk DUA0:, is online, file-oriented device.") {
+	if !strings.Contains(buf.String(), "Disk GOVAX$DUA0:, is online, file-oriented device, shareable, available to\n") {
 		t.Errorf("ShowDevices (unmounted) output = %q, want the unmounted header (no mount clause)", buf.String())
 	}
 
@@ -264,7 +264,7 @@ func TestShowDevices_mountedVolumeLine(t *testing.T) {
 	}
 
 	out := buf.String()
-	if !strings.Contains(out, "Disk DUA0:, is online, mounted (READ/WRITE), file-oriented device.") {
+	if !strings.Contains(out, "Disk GOVAX$DUA0:, is online, mounted, file-oriented device, shareable, available\n") {
 		t.Errorf("ShowDevices (writable mount) output = %q, want a mounted (READ/WRITE) header", out)
 	}
 
@@ -287,7 +287,7 @@ func TestShowDevices_mountedVolumeLine(t *testing.T) {
 	}
 
 	out = buf.String()
-	if !strings.Contains(out, "Disk DUA0:, is online, mounted (READ ONLY), file-oriented device.") {
+	if !strings.Contains(out, "Disk GOVAX$DUA0:, is online, mounted, software write-locked, file-oriented\n") {
 		t.Errorf("ShowDevices (read-only mount) output = %q, want a mounted (READ ONLY) header", out)
 	}
 
@@ -339,11 +339,11 @@ func statValue(t *testing.T, out, label string) int {
 }
 
 // TestShowDevices_liveStatsReflectARealFile is this reformat's end-to-end
-// check: SHOW DEVICE/FULL's "Number of files"/"Free blocks" aren't just
-// display formatting over static fields, they come from actually scanning
+// check: SHOW DEVICE/FULL's "Free blocks" isn't just display formatting
+// over static fields, it comes from actually scanning
 // the mounted volume (internal/rms.MountTable.VolumeStats, backed by the
 // sibling ods2 module's volume.Stats) -- so creating a real file through
-// the ordinary COPY path must move both numbers.
+// the ordinary COPY path must move it.
 func TestShowDevices_liveStatsReflectARealFile(t *testing.T) {
 	t.Parallel()
 	c, buf := newTestConsole(t)
@@ -358,12 +358,7 @@ func TestShowDevices_liveStatsReflectARealFile(t *testing.T) {
 	}
 
 	before := buf.String()
-	filesBefore := statValue(t, before, "Number of files")
 	freeBefore := statValue(t, before, "Free blocks")
-
-	if filesBefore != 0 {
-		t.Errorf("Number of files on a freshly mounted, empty volume = %d, want 0", filesBefore)
-	}
 
 	hostPath := filepath.Join(t.TempDir(), "host.txt")
 	if err := os.WriteFile(hostPath, []byte("hello\n"), 0o644); err != nil {
@@ -381,12 +376,7 @@ func TestShowDevices_liveStatsReflectARealFile(t *testing.T) {
 	}
 
 	after := buf.String()
-	filesAfter := statValue(t, after, "Number of files")
 	freeAfter := statValue(t, after, "Free blocks")
-
-	if filesAfter != filesBefore+1 {
-		t.Errorf("Number of files after creating one file = %d, want %d", filesAfter, filesBefore+1)
-	}
 
 	if freeAfter >= freeBefore {
 		t.Errorf("Free blocks after creating a file = %d, want fewer than before (%d)", freeAfter, freeBefore)
@@ -499,7 +489,7 @@ func TestDispatch_mountMessage(t *testing.T) {
 		t.Fatalf("Dispatch MOUNT: %v", err)
 	}
 
-	if got, want := buf.String(), "%MOUNT-I-MOUNTED, TESTVOL mounted on _DUA2:\n"; got != want {
+	if got, want := buf.String(), "%MOUNT-I-MOUNTED, TESTVOL mounted on _GOVAX$DUA2:\n"; got != want {
 		t.Errorf("MOUNT output = %q, want %q", got, want)
 	}
 

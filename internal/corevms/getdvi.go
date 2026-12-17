@@ -652,7 +652,8 @@ func (env *Environment) dviTargetName(chanNum uint32, name string, named bool) (
 		return nil, st
 	}
 
-	d, found := env.Devices.Find(device)
+	// A drive the system has from the start is found empty (drives.go).
+	d, found := env.FindDrive(device)
 	if !found {
 		return nil, ssNoSuchDev
 	}

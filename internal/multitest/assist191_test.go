@@ -348,7 +348,7 @@ func TestMountAssistNoOperator191(t *testing.T) {
 	}
 
 	attach(t, s, "DUA2", other)
-	runUntil(t, s, "mounted on _DUA2", a, c)
+	runUntil(t, s, "mounted on _GOVAX$DUA2", a, c)
 
 	if strings.Count(a.Transcript(), "OPRQST") != 1 {
 		t.Errorf("ALICE: /NOMESSAGE's messages shown:\n%s", a.Transcript())

@@ -397,6 +397,15 @@ type System struct {
 	// signal's among them; the system loop reads it.
 	shutdown atomic.Bool
 
+	// StopImage, if set, makes the image env's command interpreter runs
+	// (or a command DCL runs in Go that stands for one, MOUNT waiting for
+	// an operator) exit with status, as $FORCEX does, and reports true;
+	// false if env runs none. STOP/QUEUE/ENTRY's job goes on when it
+	// does, and is deleted otherwise (settleJobs). It is called while the
+	// queue database is being changed, so it may not reach it. The
+	// machine sets it to its Hooks.StopImage.
+	StopImage func(env *Environment, status uint32) bool
+
 	// TerminalAttention, if set, is offered an interrupt key typed at a
 	// terminal t (Terminal.Interrupt): it returns true if something took
 	// it (a process's Ctrl/C or Ctrl/Y AST, or a command interpreter).

@@ -85,10 +85,10 @@ var mu151Masks = []oracleMask{
 	// then; govax has no DECdtss.
 	{re: regexp.MustCompile(`(?s)\n\a%{11}  OPCOM  [^\n]*%{11}\nMessage from user SYSTEM on GOVAX\nEvent: [^\n]*DTSS,.*?streamUid[^\n]*\n\n`), with: ""},
 	// The volume the V cases mount: the replay's MDA1, the VAX's DUA1,
-	// which VMS named with the node's name (a cluster's form), 12
-	// characters in SHOW DEVICE's column of 24.
+	// each named with its node's name in SHOW DEVICE's column of 24 (the
+	// VAX's SIMVAX, made GOVAX, a character shorter, by oracleMasks).
 	{re: regexp.MustCompile(`MDA1`), with: "DUA1"},
-	{re: regexp.MustCompile(`GOVAX\$DUA1: {12}`), with: "DUA1:                   "},
+	{re: regexp.MustCompile(`GOVAX\$DUA1: {12,13}`), with: "DUA1:                   "},
 	{re: regexp.MustCompile(`GOVAX\$DUA1:`), with: "DUA1:"},
 	{re: regexp.MustCompile(`(MU151 +)\d+ `), with: "MU151 nnnnnn "},
 	// SYS$LOGIN: the VAX's SYS$SYSROOT:[SYSMGR], the replay's

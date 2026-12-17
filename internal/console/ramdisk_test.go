@@ -153,7 +153,7 @@ func TestDefineRAMDisk(t *testing.T) {
 		t.Errorf("MDA0 has %d records, want 1", count)
 	}
 
-	if got := dispatch("SHOW DEVICE MDA0/FULL"); !strings.Contains(got, "Disk MDA0:, device type RAM_DISK, is online") {
+	if got := dispatch("SHOW DEVICE MDA0/FULL"); !strings.Contains(got, "Disk GOVAX$MDA0:, device type RAM_DISK, is online") {
 		t.Errorf("SHOW DEVICE/FULL:\n%s", got)
 	}
 

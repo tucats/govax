@@ -76,6 +76,7 @@ func NewInterpreter(m *machine.Machine, out io.Writer) *Interpreter {
 		ConsoleCommand:    c.consoleCommand,
 		RequestQuit:       func() { c.quit = true },
 		HandleAttention:   c.HandleAttention,
+		StopImage:         c.StopJobImage,
 	}
 
 	c.setStatus(ssNormal, nil)

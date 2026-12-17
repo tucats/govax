@@ -103,7 +103,7 @@ func (env *Environment) logoutAccounting() []string {
 		"  Accounting information:",
 		counts("Buffered I/O count:", int(p.BufferedIO), "Peak working set size:", int(env.WorkingSetPeak(env))),
 		counts("Direct I/O count:", int(p.DirectIO), "Peak page file size:", int(p.PageFilePeak)),
-		counts("Page faults:", int(p.PageFaults), "Mounted volumes:", 0),
+		counts("Page faults:", int(p.PageFaults), "Mounted volumes:", int(p.VolumesMounted)),
 		fmt.Sprintf("  Charged CPU time:%24s   Elapsed time:%18s", delta(env.CPUTime(env)), delta(elapsed)),
 	}
 }

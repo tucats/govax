@@ -156,6 +156,12 @@ const (
 	// the volume's ownership (unconfirmed there).
 	MOUNT_NOPRIV = vmsMountFacility<<16 | 0x0024
 
+	// MOUNT_NOSYSNAM and MOUNT_NOGRPNAM are SS$_NOSYSNAM and SS$_NOGRPNAM
+	// under MOUNT's facility: /SYSTEM without SYSNAM (%X10722814) and
+	// /GROUP without GRPNAM (%X1072281C), testdata/mnt191's O01.
+	MOUNT_NOSYSNAM = vmsMountFacility<<16 | 0x2814
+	MOUNT_NOGRPNAM = vmsMountFacility<<16 | 0x281C
+
 	// MOUNT_OPRABORT and MOUNT_BATCHNOOPR end an operator-assisted mount:
 	// the operator's REPLY/ABORT (%X107281F4: testdata/mnt191's H01), and
 	// a batch job's request that no operator was enabled for (%X107281FC:
@@ -211,7 +217,9 @@ func init() {
 		DefineMessage(MountContainerCodes[ident], MOUNTFacility, ident, text)
 	}
 	DefineMessage(MOUNT_CONFQUAL, MOUNTFacility, "CONFQUAL", "conflicting qualifiers")
-	DefineMessage(MOUNT_NOPRIV, MOUNTFacility, "NOPRIV", "no privilege for attempted operation")
+	DefineMessage(MOUNT_NOPRIV, MOUNTFacility, "NOPRIV", "insufficient privilege or object protection violation")
+	DefineMessage(MOUNT_NOSYSNAM, MOUNTFacility, "NOSYSNAM", "operation requires SYSNAM privilege")
+	DefineMessage(MOUNT_NOGRPNAM, MOUNTFacility, "NOGRPNAM", "operation requires GRPNAM privilege")
 	DefineMessage(MOUNT_VOLIDENT, MOUNTFacility, "VOLIDENT", "label = '!S', owner = '!S', format = '!S'")
 	DefineMessage(MOUNT_DEVALLOC, MOUNTFacility, "DEVALLOC", "device already allocated to another user")
 	DefineMessage(MOUNT_DEVMOUNT, MOUNTFacility, "DEVMOUNT", "device is already mounted")

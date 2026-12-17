@@ -74,7 +74,7 @@ func TestHostPathsNeedSYSPRV(t *testing.T) {
 					// VMS's MOUNT gives a privilege it lacks.
 					want := hostNOPRIV
 					if strings.HasPrefix(c.line, "MOUNT") {
-						want = "%MOUNT-F-NOPRIV, no privilege for attempted operation"
+						want = "%MOUNT-F-NOPRIV, insufficient privilege or object protection violation"
 					}
 
 					if got != want {

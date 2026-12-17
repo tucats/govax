@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/tucats/govax/internal/hfs"
+	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/ods2/diskimage"
 	"github.com/tucats/ods2/filespec"
 	"github.com/tucats/ods2/volume"
@@ -451,6 +452,29 @@ func (t *MountTable) VolumeLabel(device string) (string, bool) {
 	}
 
 	return entry.Volume.Devices[0].Home.VolumeName, true
+}
+
+// VolumeHome is what a mounted volume's home block says of it that SHOW
+// DEVICE/FULL shows: its owner, its protection (a VMS protection mask,
+// set bits deny), and its default extend quantity.
+type VolumeHome struct {
+	Owner      security.UIC
+	Protection uint16
+	Extend     uint16
+}
+
+// Home returns device's mounted volume's VolumeHome, read off its first
+// member's home block as VolumeLabel reads the label, and whether
+// anything is mounted there.
+func (t *MountTable) Home(device string) (VolumeHome, bool) {
+	entry, ok := t.mounts[normalizeDeviceName(device)]
+	if !ok {
+		return VolumeHome{}, false
+	}
+
+	h := entry.Volume.Devices[0].Home
+
+	return VolumeHome{Owner: uicOf(h.VolumeOwner), Protection: h.Protection, Extend: h.DefaultExtendSize}, true
 }
 
 // VolumeStats returns device's mounted volume's live space/file-count

@@ -259,6 +259,17 @@ func (sys *System) settleJobs(d *jobqueue.Database) []func() {
 		env := run.env
 
 		switch q := d.Queue(j.Queue); {
+		case j.Ending != 0 && j.Requeue == nil && sys.StopImage != nil && sys.StopImage(env, j.Ending):
+			// STOP/QUEUE/ENTRY (or DELETE/ENTRY) of a job running an
+			// image makes the image exit with the job's status, as
+			// $FORCEX does, and the job goes on: its procedure sees
+			// the status, and the job ends as the procedure ends it.
+			// VMS 7.1's job waiting in MOUNT for an operator said
+			// JOBABORT and OPRQSTCAN, and its procedure, SET NOON, went
+			// on to its EXIT, the job ending with success
+			// (testdata/mnt191's H02 and H07); one at its DCL, in a
+			// WAIT, was deleted (testdata/bat98's case 178).
+			j.Ending = 0
 		case j.Ending != 0 || j.Requeue != nil:
 			after = append(after, func() { sys.markForDeletion(env) })
 		case q != nil && q.State == jobqueue.QueuePaused:

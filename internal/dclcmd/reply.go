@@ -52,7 +52,14 @@ func (c *Context) Reply(opts ReplyOptions) error {
 		return vmserrors.New(vmserrors.CLI_NOVAX)
 	}
 
+	// An operator function that succeeds leaves $STATUS SS$_NORMAL, the
+	// REPLY image's, not DCL's CLI$_NORMAL (testdata/mnt191's G01:
+	// REPLY/STATUS of an operator disabled).
 	if done, err := c.replyOperator(opts); done || err != nil {
+		if err == nil {
+			c.setStatus(ssNormal)
+		}
+
 		return err
 	}
 

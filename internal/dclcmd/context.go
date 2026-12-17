@@ -153,6 +153,11 @@ type Context struct {
 	// waits, and must change nothing. Nil, as in tests, nothing waits.
 	Wait func(ready func() bool, limit time.Duration) (waited, interrupted bool)
 
+	// ForcedExit takes a forced exit (STOP/QUEUE/ENTRY of the batch job)
+	// that ended Wait, reporting its status, or false if none did
+	// (dclshell's TakeCommandForcedExit). Nil, as in tests, none does.
+	ForcedExit func() (uint32, bool)
+
 	// KeepStatus says the command leaves $STATUS as it was, as one a
 	// Ctrl/Y ended does (an operator-assisted MOUNT; dclshell's
 	// KeepCommandStatus). Nil, as in tests, $STATUS is set as usual.

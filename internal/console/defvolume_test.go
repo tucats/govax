@@ -50,7 +50,7 @@ func TestMountDefaultVolume_creates(t *testing.T) {
 	out := buf.String()
 	for _, want := range []string{
 		"%MOUNT-I-CREATED, container " + path + " created as an RX50 volume labeled WORK\n",
-		"%MOUNT-I-MOUNTED, WORK mounted on _DUA0:\n",
+		"%MOUNT-I-MOUNTED, WORK mounted on _GOVAX$DUA0:\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output %q lacks %q", out, want)
@@ -100,7 +100,7 @@ func TestMountDefaultVolume_existing(t *testing.T) {
 		}
 
 		for _, want := range []string{
-			"%MOUNT-I-MOUNTED, OLDVOL mounted on _DUA1:\n",
+			"%MOUNT-I-MOUNTED, OLDVOL mounted on _GOVAX$DUA1:\n",
 			"%MOUNT-W-NODIR, directory [SRC] not found on DUA1: - using [000000]\n",
 		} {
 			if !strings.Contains(out, want) {
@@ -156,7 +156,7 @@ func TestMountDefaultVolume_readOnly(t *testing.T) {
 	c.cmd().MountDefaultVolume(dclcmd.DefaultVolume{File: path})
 
 	out := buf.String()
-	if !strings.Contains(out, "%MOUNT-I-WRITELOCK, volume is write locked\n%MOUNT-I-MOUNTED, WORK mounted on _DUA0:\n") {
+	if !strings.Contains(out, "%MOUNT-I-WRITELOCK, volume is write locked\n%MOUNT-I-MOUNTED, WORK mounted on _GOVAX$DUA0:\n") {
 		t.Errorf("output = %q, want WRITELOCK then MOUNTED", out)
 	}
 

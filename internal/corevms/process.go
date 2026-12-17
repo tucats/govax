@@ -223,6 +223,11 @@ type Process struct {
 	PageFaults uint32
 	Faults     FaultCounts
 
+	// VolumesMounted counts the volumes the process has mounted, which
+	// the accounting at its end shows as "Mounted volumes"
+	// (testdata/mnt191's H03: a batch job that mounted one).
+	VolumesMounted uint32
+
 	// WSPeak is the most pages the process's working set has been seen
 	// to hold (PHD$W_WSPEAK, JPI$_WSPEAK; accounting.go's
 	// residentPages).

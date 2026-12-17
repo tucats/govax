@@ -22,7 +22,8 @@ func TestConsoleDefineAndShowDevices(t *testing.T) {
 		t.Fatalf("ShowDevices: %v", err)
 	}
 
-	if !strings.Contains(buf.String(), "\nDKA0:                   Online               0") {
+	// A disk is named with its node, as VMS names one.
+	if !strings.Contains(buf.String(), "\nGOVAX$DKA0:             Online               0") {
 		t.Errorf("ShowDevices output = %q, want DKA0's line in VMS's brief layout", buf.String())
 	}
 
@@ -31,15 +32,19 @@ func TestConsoleDefineAndShowDevices(t *testing.T) {
 	if err := c.cmd().ShowDevices("DKA0", true); err != nil {
 		t.Fatalf("ShowDevices full: %v", err)
 	}
-	
+
 	out := buf.String()
 
-	if !strings.Contains(out, "Disk DKA0:, is online, file-oriented device.") {
-		t.Errorf("ShowDevices /FULL output missing the VMS-style disk header: %q", out)
+	if !strings.Contains(out, "Disk GOVAX$DKA0:, is online, file-oriented device, shareable, available to\n"+
+		"    cluster, error logging is enabled.\n") {
+		t.Errorf("ShowDevices /FULL output missing VMS's disk sentence: %q", out)
 	}
 
-	if !strings.Contains(out, "Volume label") || !strings.Contains(out, `"SYSTEM"`) {
-		t.Errorf("ShowDevices /FULL output missing the (static, unmounted) volume label: %q", out)
+	// With nothing mounted, VMS shows the device's rows alone
+	// (testdata/mnt191's A01).
+	if !strings.Contains(out, "    Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W\n") ||
+		strings.Contains(out, "Volume label") {
+		t.Errorf("ShowDevices /FULL output not an unmounted disk's rows: %q", out)
 	}
 
 	buf.Reset()
@@ -77,7 +82,6 @@ func TestDispatch_defineAndShowDeviceViaDCL(t *testing.T) {
 	}
 }
 
-
 // TestShowDevices_allocated checks SHOW DEVICE/FULL reports a device
 // $ALLOC has allocated, and that image rundown releases a user-mode
 // allocation (docs/planning/PHASE-26.md).
@@ -96,7 +100,7 @@ func TestShowDevices_allocated(t *testing.T) {
 
 	out := buf.String()
 
-	if !strings.Contains(out, "Disk DKA0:, is online, allocated, file-oriented device.") {
+	if !strings.Contains(out, "Disk GOVAX$DKA0:, is online, allocated, file-oriented device, shareable,\n") {
 		t.Errorf("SHOW DEVICE/FULL output missing the allocated disk header: %q", out)
 	}
 
@@ -178,7 +182,7 @@ func TestShowDevices_briefLayout(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if out := buf.String(); !strings.Contains(out, "DUA0:                   Mounted              0  TESTVOL") {
+	if out := buf.String(); !strings.Contains(out, "GOVAX$DUA0:             Mounted              0  TESTVOL") {
 		t.Errorf("SHOW DEVICE DUA0, mounted:\n%s", out)
 	}
 }

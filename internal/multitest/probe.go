@@ -16,7 +16,8 @@ import (
 // probe VMS ran.
 
 // RunProbe runs the probe whose file is probeFile at the console's line,
-// which needs Options.DrivenConsole, through govax's built-in connection
+// which needs Options.DrivenConsole, or Options.ConsoleDialog with the
+// console logged in as the probe's account, through govax's built-in connection
 // (TRANSPORT GOVAX, its exchange a container on DUA1:). The exchange
 // volume is built in a temporary directory with the files the probe
 // sends; after the run, the files it fetches are copied off it into
@@ -32,11 +33,29 @@ func (s *System) RunProbe(probeFile, fetchInto string) (*termscript.Result, []st
 	return s.RunProbeWith(probeFile, fetchInto, cf)
 }
 
+// RunProbeSelecting is RunProbe running only the cases sel chooses, as
+// `govax probe --cases` and `--rerun` choose them: for a probe with a case
+// only a person at the VAX can run (an INTERACT), left out.
+func (s *System) RunProbeSelecting(probeFile, fetchInto string, sel termscript.Selection) (*termscript.Result, []string) {
+	s.t.Helper()
+
+	cf, _ := termscript.LibraryConnection("govax")
+
+	return s.runProbe(probeFile, fetchInto, cf, sel)
+}
+
 // RunProbeWith is RunProbe through the connection cf, which must be by
 // TRANSPORT GOVAX. Through one whose exchange is typed, nothing is built:
 // the files go in and come back at the terminal, a FETCH's host path
 // from fetchInto all the same.
 func (s *System) RunProbeWith(probeFile, fetchInto string, cf *termscript.ConnectionFile) (*termscript.Result, []string) {
+	s.t.Helper()
+
+	return s.runProbe(probeFile, fetchInto, cf, termscript.Selection{})
+}
+
+// runProbe is RunProbeWith running the cases sel chooses.
+func (s *System) runProbe(probeFile, fetchInto string, cf *termscript.ConnectionFile, sel termscript.Selection) (*termscript.Result, []string) {
 	s.t.Helper()
 
 	src, err := os.ReadFile(probeFile)
@@ -57,11 +76,15 @@ func (s *System) RunProbeWith(probeFile, fetchInto string, cf *termscript.Connec
 		s.t.Fatal(err)
 	}
 
+	if err := lp.Select(sel); err != nil {
+		s.t.Fatal(err)
+	}
+
 	p := lp.Probe
 	dir := filepath.Dir(probeFile)
 
 	if lp.Connection.Exchange == termscript.ExchangeTyped {
-		res := s.drive(filepath.Base(probeFile), func(sess *termscript.Session) error {
+		res := s.driveProbe(filepath.Base(probeFile), func(sess *termscript.Session) error {
 			lp.Run(sess)
 
 			return nil
@@ -88,7 +111,7 @@ func (s *System) RunProbeWith(probeFile, fetchInto string, cf *termscript.Connec
 		s.t.Fatalf("multitest: the exchange volume: %v", err)
 	}
 
-	res := s.drive(filepath.Base(probeFile), func(sess *termscript.Session) error {
+	res := s.driveProbe(filepath.Base(probeFile), func(sess *termscript.Session) error {
 		lp.Run(sess)
 
 		return nil
@@ -109,6 +132,19 @@ func (s *System) RunProbeWith(probeFile, fetchInto string, cf *termscript.Connec
 	}
 
 	return res, written
+}
+
+// driveProbe runs steps at the console: a multiuser one's
+// (Options.ConsoleDialog), where its session must be logged in already as
+// the probe's account, or single-user govax's (Options.DrivenConsole).
+func (s *System) driveProbe(name string, steps func(*termscript.Session) error) *termscript.Result {
+	s.t.Helper()
+
+	if s.console != nil {
+		return s.console.drive(name, steps)
+	}
+
+	return s.drive(name, steps)
 }
 
 // fromDir is a probe file's host path from a directory, unless it is

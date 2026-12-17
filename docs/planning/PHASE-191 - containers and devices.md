@@ -896,7 +896,8 @@ tested by a multitest test of its own.
 14. **The tree moved**: the rewrite tool, run over testdata, tests, and
     generators; tests that relied on an immediate refusal under the
     default `/ASSIST` made `/NOASSIST`; the full suite green (done 2026-12-17).
-15. **The oracle**: `TestMNT191Oracle` and case P's test.
+15. **The oracle**: `TestMNT191Oracle` and case P's test (done
+    2026-12-17).
 16. **INITIALIZE of an attached container** (Decision 16):
     VMS's `INITIALIZE device label` on an attachment, its privileges;
     tests.
@@ -1291,6 +1292,74 @@ tested by a multitest test of its own.
   TestGet190Oracle (in TestSystemMode), a known flake that passed
   alone.
 
+- Subtask 15: the oracle. multitest's `TestMNT191Oracle` runs the
+  probe at a multiuser govax's console, as the VAX's OPA0 was: in a
+  single-user session MOUNT's default kind is system (Phase 148's
+  Decision 3), not VMS's private, and EXIT at a Ctrl/Y level ends the
+  console's session (F01). The node is SIMVAX; TESTER is [200,201] with
+  a directory on the system disk; SYS$BATCH is started; DUA2 holds a
+  fresh SCR191 (a static attachment) and DUA3 nothing. P01 is skipped
+  there (`RunProbeSelecting`, a `termscript.Selection`) and is
+  `TestMNT191P01`: the batch job's MOUNT waits, SYSMAN's CONTAINER
+  ATTACH typed at OPA0 satisfies it, and the job's log reads as VMS's.
+  The script's REQUEST now submits the job itself and waits for its
+  request (govax's requests reached OPA0 before SUBMIT's prompt, VMS's
+  after it); README.md says so. `mnt191Masks` even out OPCOM's times and
+  numbers, the job tables' names and quotas, a volume logical name's
+  node, the systems' own volumes, the accounting figures, a prompt a
+  broadcast came to, SYNCHRONIZE's NOSUCHENT, govax's REASON line, and
+  the carriage returns. Case by case, the run found these, each fixed:
+  - SHOW DEVICE names a disk with the node, `SIMVAX$DUA2:`, as MOUNTED
+    does, `_SIMVAX$DUA2:` (`diskName`, `driveName`), and SHOW
+    DEVICE/FULL is VMS 7.1's layout: the sentence wrapped at 80
+    columns (`wrapSentence`), the rows in VMS's columns (`vmsRow`), the
+    drive's geometry, the volume's rows (owner, protection, and extend
+    quantity from its home block, rms's `Home`), XQP's cache rows as
+    VMS's fixed figures, and the Volume Status. A process without SHARE
+    sees DEVALLOC in place of the owner and protection row of another
+    job's volume, the rest shown, as vol148's J06 showed in its second
+    run. RD53s have VMS's 1020 cylinders (DISK-DEVICES.md corrected).
+  - A starting drive, D?? units 0 to 7, is found by its name wherever a
+    device is looked up (corevms's `FindDrive`: $GETDVI, SHOW DEVICE),
+    an empty RX50 until something is attached (A01, A02); F$GETDVI's
+    NOSUCHDEV has its segment line, as IVDEVNAM's.
+  - MOUNT's kinds are refused with MOUNT's NOSYSNAM and NOGRPNAM, as
+    VMS's (D05, D06), and its NOPRIV says VMS's text.
+  - The accounting's "Mounted volumes" counts the job's mounts (H03,
+    H04).
+  - REPLY's operator functions leave $STATUS SS$_NORMAL (G01).
+  - STOP/QUEUE/ENTRY (and DELETE/ENTRY) of a job running an image, or a
+    command that stands for one (MOUNT waiting for an operator), ends
+    the image as $FORCEX does and lets the job go on (H02, H07): MOUNT
+    says `%JBC-F-JOBABORT, job aborted during execution` and OPRQSTCAN,
+    $STATUS is %X00048084, the procedure (SET NOON) goes on to its
+    EXIT, the job ends with its own status, and its log has no logout
+    report. A job at its DCL is deleted as before (bat98's case 178).
+    corevms's `settleJobs` asks the machine's `StopImage` hook
+    (dclshell's `StopJobImage`): a waiting command is ended through
+    dclcmd's `Context.ForcedExit` (not $FORCEX's AST, which the
+    process's DCL would take), an image by `ForceExit`.
+    `TestMNT191StopJob` is H07's stop alone.
+
+  Tests changed for the device names and layout: cmd/govax's
+  TestRun_systemVolume and TestRun_attach (any node, the host's there),
+  console's device, mount, RAM disk, default-volume, and system-volume
+  tests, multitest's mount tests (NOSYSNAM, NOGRPNAM, the /FULL rows),
+  and the vol148 and mu151 oracles' node masks. `mnt191Pending` holds
+  O01, O02, Q02, and Q03 for subtasks 16 and 17; `mnt191Differences`
+  holds H07, whose VMS OPCOM repeated the request during the first
+  SYNCHRONIZE, as it didn't in H02 on the same timeline. For
+  DEVIATIONS.md (subtask 19), unconfirmed or govax's own: a DISK$ name's
+  equivalence has no node (RMS takes none in a device name); a
+  SYNCHRONIZE of a job already gone keeps Phase 98's end (VMS said
+  NOSUCHENT); when OPCOM repeats a request (H07); an empty drive's type,
+  RX50; the cache rows' fixed figures; SHOW DEVICE D lists a starting
+  drive only once it has been named; a job table's quota isn't shown;
+  VMS's CR LF CR lines compared without the CRs; OPCOM's word that a
+  stopped job's request was canceled comes after the stopper's prompt
+  (masked); and a stopped VAX image (only MOUNT's stop was probed) and
+  a stopped job's logout without its report.
+
 ## Where things stand
 
-Subtasks 1 to 14 done 2026-12-17. Subtask 15 next.
+Subtasks 1 to 15 done 2026-12-17. Subtask 16 next.

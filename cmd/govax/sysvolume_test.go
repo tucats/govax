@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -110,13 +111,13 @@ func TestRun_systemVolume(t *testing.T) {
 
 	t.Logf("first start, making an RD54 system volume: %v", time.Since(start))
 
-	for _, want := range []string{
-		"%MOUNT-I-CREATED, container " + path + " created as an RD54 volume labeled GOVAXSYS\n",
-		"%MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:\n",
-	} {
-		if !strings.Contains(buf.String(), want) {
-			t.Errorf("first start's output lacks %q:\n%s", want, buf.String())
-		}
+	if want := "%MOUNT-I-CREATED, container " + path + " created as an RD54 volume labeled GOVAXSYS\n"; !strings.Contains(buf.String(), want) {
+		t.Errorf("first start's output lacks %q:\n%s", want, buf.String())
+	}
+
+	// The device is named with the node's name, the host's here.
+	if !onDevice("GOVAXSYS", "DUA0").MatchString(buf.String()) {
+		t.Errorf("first start's output doesn't mount GOVAXSYS on DUA0:\n%s", buf.String())
 	}
 
 	// A one-shot command sees its files; the volume is mounted quietly.
@@ -149,7 +150,7 @@ func TestRun_systemVolume(t *testing.T) {
 		t.Errorf("output lacks %q:\n%s", want, buf.String())
 	}
 
-	if !strings.Contains(buf.String(), "GOVAXSYS mounted on _DUB0:") {
+	if !onDevice("GOVAXSYS", "DUB0").MatchString(buf.String()) {
 		t.Errorf("not mounted on DUB0:\n%s", buf.String())
 	}
 
@@ -254,8 +255,11 @@ func TestRun_attach(t *testing.T) {
 
 	out := buf.String()
 
+	if !regexp.MustCompile(`(?m)^[A-Z0-9_]+\$DUA2: +Online +0$`).MatchString(out) {
+		t.Errorf("DUA2: isn't online:\n%s", out)
+	}
+
 	for _, want := range []string{
-		"DUA2:                   Online               0\n",
 		"#DUA1 TRUE WORKC FALSE\n",
 		"#DUA2 TRUE WORKA FALSE\n",
 		"#DUA3 TRUE WORKB TRUE\n",
@@ -264,4 +268,10 @@ func TestRun_attach(t *testing.T) {
 			t.Errorf("no %q:\n%s", want, out)
 		}
 	}
+}
+
+// onDevice matches MOUNT's MOUNTED message for label on device, its name
+// the node's (the host's, in these tests) and the device's.
+func onDevice(label, device string) *regexp.Regexp {
+	return regexp.MustCompile(`%MOUNT-I-MOUNTED, ` + label + ` mounted on _[A-Z0-9_]+\$` + device + `:\n`)
 }

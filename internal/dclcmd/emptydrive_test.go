@@ -100,8 +100,9 @@ func TestEmptyDrive(t *testing.T) {
 			t.Errorf("F$GETDVI of %s:\n%s\nwant\n%s", c.device, strings.Join(got, "\n"), strings.Join(c.want, "\n"))
 		}
 
+		// The disk is named with its node, as VMS names one.
 		got := s.Run("SHOW DEVICE " + c.device + ":")
-		if !strings.Contains(got, c.device+":                   Online               0\n") {
+		if !strings.Contains(got, "GOVAX$"+c.device+":             Online               0\n") {
 			t.Errorf("SHOW DEVICE %s:\n%s", c.device, got)
 		}
 	}

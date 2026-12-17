@@ -59,7 +59,7 @@ func TestSystemVolumeCreated(t *testing.T) {
 	out := buf.String()
 	for _, want := range []string{
 		"%MOUNT-I-CREATED, container " + path + " created as an RD51 volume labeled GOVAXSYS\n",
-		"%MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:\n",
+		"%MOUNT-I-MOUNTED, GOVAXSYS mounted on _GOVAX$DUA0:\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output lacks %q:\n%s", want, out)
@@ -386,7 +386,7 @@ func TestDefaultVolumeBesideSystem(t *testing.T) {
 
 	c.cmd().MountDefaultVolume(dclcmd.DefaultVolume{File: filepath.Join(dir, "work.dsk"), Type: "RX50"})
 
-	if !strings.Contains(buf.String(), "%MOUNT-I-MOUNTED, WORK mounted on _DUA1:\n") {
+	if !strings.Contains(buf.String(), "%MOUNT-I-MOUNTED, WORK mounted on _GOVAX$DUA1:\n") {
 		t.Errorf("output:\n%s", buf)
 	}
 
@@ -427,7 +427,7 @@ func TestMountCommandNextUnit(t *testing.T) {
 		}
 
 		unit := fmt.Sprintf("DUA%d", i+1)
-		if want := "%MOUNT-I-MOUNTED, " + label + " mounted on _" + unit + ":\n"; buf.String() != want {
+		if want := "%MOUNT-I-MOUNTED, " + label + " mounted on _GOVAX$" + unit + ":\n"; buf.String() != want {
 			t.Errorf("output = %q, want %q", buf, want)
 		}
 

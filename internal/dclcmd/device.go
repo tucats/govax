@@ -47,6 +47,12 @@ func (c *Context) ShowDevices(name string, full bool) (err error) {
 	// one without is every device whose name begins with it.
 	exact := prefix != "" && prefix[len(prefix)-1] >= '0' && prefix[len(prefix)-1] <= '9'
 
+	// A drive the system has from the start, named alone, is shown
+	// empty though nothing has named it before (corevms.FindDrive).
+	if exact && c.RTL != nil {
+		c.RTL.FindDrive(prefix)
+	}
+
 	shown := 0
 
 	defer func() {
@@ -184,9 +190,12 @@ func (c *Context) showDeviceLine(d *iodev.Device, disk bool) {
 		return
 	}
 
+	// A disk is named with its node, as VMS names one (diskName).
+	name := c.diskName(d.Name) + ":"
+
 	stats, mounted, err := c.Mounts.VolumeStats(d.Name)
 	if !mounted || err != nil {
-		c.Printf("%-24s%s\n", d.Name+":", statusAndCount("Online"+alloc, d.ErrCnt))
+		c.Printf("%-24s%s\n", name, statusAndCount("Online"+alloc, d.ErrCnt))
 
 		return
 	}
@@ -199,7 +208,7 @@ func (c *Context) showDeviceLine(d *iodev.Device, disk bool) {
 	// volume with nothing open: testdata/vol148).
 	trans := 1 + c.Mounts.OpenFiles(d.Name)
 
-	c.Printf("%-24s%s  %-12s %9d %5d %3d\n", d.Name+":", statusAndCount("Mounted"+alloc, d.ErrCnt),
+	c.Printf("%-24s%s  %-12s %9d %5d %3d\n", name, statusAndCount("Mounted"+alloc, d.ErrCnt),
 		label, stats.FreeBlocks, trans, o.MountCount())
 }
 
@@ -209,80 +218,85 @@ func statusAndCount(status string, count uint32) string {
 	return fmt.Sprintf("%s%*d", status, max(22-len(status), 2), count)
 }
 
-// showDiskDeviceFull prints SHOW DEVICE/FULL's disk-class output in the
-// two-column layout real VMS uses, e.g.:
+// showDiskDeviceFull prints SHOW DEVICE/FULL of a disk in VMS 7.1's
+// layout, a blank line before and after: the sentence (wrapped at 80
+// columns, as a terminal's is), the device's rows, and, with a volume
+// mounted, the drive's geometry and the volume's rows and status. A
+// drive with nothing mounted (testdata/mnt191's A01):
 //
-//	Disk DUA0:, device type RD54, is online, mounted (READ/WRITE), file-oriented device.
+//	Disk SIMVAX$DUA2:, device type RD53, is online, file-oriented device, shareable,
+//	    available to cluster, error logging is enabled.
 //
-//	    Error count                    0    Operations completed              12887
-//	    Reference count               36    Default buffer size                 512
-//	    Total blocks              311200    Free blocks                         736
+//	    Error count                    0    Operations completed                  0
+//	    Owner process                 ""    Owner UIC                      [SYSTEM]
+//	    Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+//	    Reference count                0    Default buffer size                 512
 //
-//	    Volume label         "OPENVMS071"    Cluster size                         3
-//	    Number of files               353    Maximum files allowed            38900
+// A mounted volume adds (testdata/vol148's M01):
 //
-// "Operations completed" is, for a mounted volume, the logical I/O
-// operations (block reads and writes) ods2 has counted since the mount
-// (rms.MountTable.Operations), and d.OpCnt otherwise.
+//	  Total blocks              138672    Sectors per track                    17
+//	  Total cylinders             1020    Tracks per cylinder                   8
 //
-// "Reference count" is d.RefCnt, the count SYS$ASSIGN already maintains
-// (internal/corevms/devices.go) — the real VMS meaning of a device's
-// reference count (outstanding channel assigns), not anything specific to
-// the mounted ODS-2 volume.
+//	  Volume label             "V148A"    Relative volume number                0
+//	  Cluster size                   3    Transaction count                     1
+//	  Free blocks               138612    Maximum files allowed             17334
+//	  Extend quantity                5    Mount count                           1
+//	  Mount status             Process    Cache name      "_SIMVAX$DUA0:XQPCACHE"
+//	  Extent cache size             64    Maximum blocks in extent cache    13861
+//	  File ID cache size            64    Blocks currently in extent cache      0
+//	  Quota cache size               0    Maximum buffers in FCP cache        605
+//	  Volume owner UIC        [SYSTEM]    Vol Prot    S:RWCD,O:RWCD,G:RWCD,W:RWCD
 //
-// "Free blocks"/"Number of files"/"Total blocks"/"Cluster size"/"Maximum
-// files allowed" come live from c.Mounts.VolumeStats when d is actually
-// mounted (real, on-disk numbers via github.com/tucats/ods2/volume.Stats),
-// falling back to d's own static DEFINE/DEVICE fields — normally all
-// zero, since MOUNT's own auto-created device records never set them —
-// when nothing is mounted or the live scan fails. "Volume label"
-// similarly prefers the live c.Mounts.VolumeLabel over d.VolName.
+//	Volume Status:  subject to mount verification, file high-water marking, write-
+//	    back caching enabled.
 //
-// govax has no online/offline concept, so every disk device is reported
-// "is online" unconditionally; "allocated" follows it, as on VMS, when
-// $ALLOC has allocated the device (docs/planning/PHASE-26.md); "device type X" is omitted whenever
-// d.DevType doesn't map to a known name (iodev.DeviceTypeName) rather
-// than printing a placeholder — see that function's own doc comment.
+// The device is named with its node, as VMS names a disk (diskName). The
+// counts, the label, the free blocks, and the cluster size are the
+// volume's own (rms's VolumeStats, Operations, OpenFiles); its owner,
+// protection, and extend quantity its home block's (rms's Home). The
+// tracks per cylinder are the drive's blocks over its sectors and
+// cylinders. The caches are XQP's, which govax hasn't: their rows are
+// VMS 7.1's for a scratch volume, the extent cache's limit a tenth of the
+// free blocks, as VMS's was, and the cache named for the system device's;
+// the volume status is VMS 7.1's, whatever the volume (unconfirmed for a
+// volume initialized /NOHIGHWATER). The device protection is a disk's
+// default (diskProtection; docs/planning/PHASE-191 - containers and
+// devices.md). A RAM disk adds govax's own lines (showRAMDiskMemory).
 func (c *Context) showDiskDeviceFull(d *iodev.Device) {
 	stats, mounted, statErr := c.Mounts.VolumeStats(d.Name)
 	live := mounted && statErr == nil
 
-	clusterSize, maxFiles := d.Cluster, d.MaxFiles
-	totalBlocks, freeBlocks, fileCount := d.MaxBlock, d.FreeBlocks, uint32(0)
-	volLabel := d.VolName
-
-	if live {
-		clusterSize, maxFiles = uint32(stats.ClusterSize), stats.MaxFiles
-		totalBlocks, freeBlocks, fileCount = stats.TotalBlocks, stats.FreeBlocks, stats.FileCount
-		volLabel, _ = c.Mounts.VolumeLabel(d.Name)
-	}
-
-	typeClause := ""
+	phrases := []string{}
 	if typeName, ok := iodev.DeviceTypeName(d.DevClass, d.DevType); ok {
-		typeClause = fmt.Sprintf(", device type %s", typeName)
+		phrases = append(phrases, "device type "+typeName)
 	}
 
-	mountClause := ""
+	phrases = append(phrases, "is online")
 
-	if mounted {
-		access := "READ ONLY"
-		if c.Mounts.Writable(d.Name) {
-			access = "READ/WRITE"
-		}
-
-		mountClause = fmt.Sprintf(", mounted (%s)", access)
-	}
-
-	allocClause := ""
 	if d.Allocated() {
-		allocClause = ", allocated"
+		phrases = append(phrases, "allocated")
 
 		// MOUNT's own allocation goes with the volume (VMS 7.1's
 		// wording: testdata/vol148's M01).
 		if d.AllocMode == mountAllocationMode {
-			allocClause += ", deallocate on dismount"
+			phrases = append(phrases, "deallocate on dismount")
 		}
 	}
+
+	if mounted {
+		phrases = append(phrases, "mounted")
+
+		if !c.Mounts.Writable(d.Name) {
+			phrases = append(phrases, "software write-locked")
+		}
+	}
+
+	phrases = append(phrases, "file-oriented device", "shareable", "available to cluster",
+		"error logging is enabled")
+
+	c.Printf("\n")
+	c.wrapSentence("Disk " + c.diskName(d.Name) + ":, " + strings.Join(phrases, ", ") + ".")
+	c.Printf("\n")
 
 	// A mounted volume's operations are ods2's count of its block reads
 	// and writes; otherwise the device record's own (normally 0).
@@ -291,33 +305,161 @@ func (c *Context) showDiskDeviceFull(d *iodev.Device) {
 		operations = n
 	}
 
-	c.Printf("Disk %s:%s, is online%s%s, file-oriented device.\n\n", d.Name, typeClause, allocClause, mountClause)
-	c.statRow("Error count", d.ErrCnt, "Operations completed", operations)
-	c.statRow("Reference count", d.RefCnt, "Default buffer size", d.DevBufSize)
-	c.statRow("Total blocks", totalBlocks, "Free blocks", freeBlocks)
+	owner, ownerUIC := `""`, d.OwnUIC
+	if ownerUIC == 0 {
+		ownerUIC = systemUIC
+	}
+
+	if d.Allocated() && c.RTL != nil {
+		if env, found := c.RTL.FindProcess(d.PID); found {
+			owner = fmt.Sprintf("%q", env.Process.Name)
+			ownerUIC = env.Process.UIC
+		}
+	}
+
+	c.vmsRow("Error count", d.ErrCnt, "Operations completed", operations)
+	c.vmsRow("Owner process", owner, "Owner UIC", c.uicText(ownerUIC))
+	c.vmsRow("Owner process ID", fmt.Sprintf("%08X", d.PID), "Dev Prot", protectionText(diskProtection))
+	// A disk's buffer is its block, 512 bytes, unless DEFINE/DEVICE says
+	// otherwise.
+	bufSize := d.DevBufSize
+	if bufSize == 0 {
+		bufSize = 512
+	}
+
+	c.vmsRow("Reference count", d.RefCnt, "Default buffer size", bufSize)
+
+	// The volume's owner and protection on a device another job has
+	// allocated are refused to a process without SHARE privilege, as
+	// VMS 7.1 refused TESTER's (testdata/vol148's J06): the message is
+	// in their row's place, and the display goes on.
+	refused := mounted && d.Allocated() && c.RTL != nil && !c.RTL.InTreeOf(d.PID) && !c.RTL.MayShareDevice()
+
+	if live {
+		c.showVolumeFull(d, volumeFigures{
+			TotalBlocks: stats.TotalBlocks, FreeBlocks: stats.FreeBlocks,
+			ClusterSize: uint32(stats.ClusterSize), MaxFiles: stats.MaxFiles,
+		}, refused)
+	}
+
 	c.Printf("\n")
-	c.statRow("Volume label", fmt.Sprintf("%q", volLabel), "Cluster size", clusterSize)
-	c.statRow("Number of files", fileCount, "Maximum files allowed", maxFiles)
-
-	if o, ok := c.Mounts.Ownership(d.Name); ok {
-		c.statRow("Mount status", mountStatus(o.Kind), "Mount count", o.MountCount())
-	}
-
-	if d.Allocated() {
-		c.showDiskOwner(d)
-	}
-
-	// The volume's own details of a device another job has allocated are
-	// refused to a process without SHARE privilege, as VMS 7.1 refused
-	// TESTER's (testdata/vol148's J06): the message ends the display, and
-	// the command goes on.
-	if mounted && d.Allocated() && c.RTL != nil && !c.RTL.InTreeOf(d.PID) && !c.RTL.MayShareDevice() {
-		c.Printf("%%%s\n", vmserrors.New(vmserrors.SS_DEVALLOC))
-	}
 
 	if c.Mounts.IsMemory(d.Name) {
 		c.showRAMDiskMemory(d.Name)
 	}
+}
+
+// showVolumeFull is a mounted volume's part of SHOW DEVICE/FULL
+// (showDiskDeviceFull): the drive's geometry, the volume's rows, and its
+// status. With refused, the volume's owner and protection are
+// SS$_DEVALLOC.
+func (c *Context) showVolumeFull(d *iodev.Device, stats volumeFigures, refused bool) {
+	tracks := uint32(0)
+	if per := d.Sectors * d.Cylinders; per != 0 {
+		tracks = (stats.TotalBlocks + per/2) / per
+	}
+
+	c.vmsRow("Total blocks", stats.TotalBlocks, "Sectors per track", d.Sectors)
+	c.vmsRow("Total cylinders", d.Cylinders, "Tracks per cylinder", tracks)
+	c.Printf("\n")
+
+	label, _ := c.Mounts.VolumeLabel(d.Name)
+	home, _ := c.Mounts.Home(d.Name)
+	o, _ := c.Mounts.Ownership(d.Name)
+
+	cache := `""`
+	if system := c.Mounts.System(); system != "" {
+		cache = fmt.Sprintf("%q", c.driveName(system)+"XQPCACHE")
+	}
+
+	c.vmsRow("Volume label", fmt.Sprintf("%q", strings.TrimSpace(label)), "Relative volume number", 0)
+	c.vmsRow("Cluster size", stats.ClusterSize, "Transaction count", 1+c.Mounts.OpenFiles(d.Name))
+	c.vmsRow("Free blocks", stats.FreeBlocks, "Maximum files allowed", stats.MaxFiles)
+	c.vmsRow("Extend quantity", home.Extend, "Mount count", o.MountCount())
+	c.vmsRow("Mount status", mountStatus(o.Kind), "Cache name", cache)
+	c.vmsRow("Extent cache size", 64, "Maximum blocks in extent cache", stats.FreeBlocks/10)
+	c.vmsRow("File ID cache size", 64, "Blocks currently in extent cache", 0)
+	c.vmsRow("Quota cache size", 0, "Maximum buffers in FCP cache", 605)
+	if refused {
+		c.Printf("%%%s\n", vmserrors.New(vmserrors.SS_DEVALLOC))
+	} else {
+		c.vmsRow("Volume owner UIC", c.uicText(uint32(home.Owner)), "Vol Prot", volumeProtectionText(uint32(home.Protection)))
+	}
+
+	c.Printf("\n")
+	c.Printf("  Volume Status:  subject to mount verification, file high-water marking, write-\n")
+	c.Printf("      back caching enabled.\n")
+}
+
+// volumeProtectionText is a volume's protection mask as SHOW DEVICE/FULL
+// shows it, "S:RWCD,O:RWCD,G:RWCD,W:RWCD": a file's categories and
+// accesses, each bit denying read, write, create, and delete.
+func volumeProtectionText(mask uint32) string {
+	parts := make([]string, 0, 4)
+
+	for i, category := range []string{"S", "O", "G", "W"} {
+		field := mask >> (4 * i) & 0xF
+
+		allowed := ""
+
+		for bit, letter := range []string{"R", "W", "C", "D"} {
+			if field&(1<<bit) == 0 {
+				allowed += letter
+			}
+		}
+
+		if allowed == "" {
+			parts = append(parts, category)
+		} else {
+			parts = append(parts, category+":"+allowed)
+		}
+	}
+
+	return strings.Join(parts, ",")
+}
+
+// volumeFigures are a mounted volume's sizes, as rms's VolumeStats gives
+// them.
+type volumeFigures struct {
+	TotalBlocks, FreeBlocks, ClusterSize, MaxFiles uint32
+}
+
+// diskProtection is a disk's device protection as SHOW DEVICE/FULL shows
+// it, VMS's default for a disk, "S:RWPL,O:RWPL,G:R,W" (testdata/mnt191's
+// A01): system and owner may do anything, group read, world nothing.
+const diskProtection = 0xFE00
+
+// diskName is a disk's name as SHOW DEVICE shows it: with the node, as
+// VMS shows a disk, which is available to the cluster ("SIMVAX$DUA2";
+// testdata/mnt191's A01), and alone with no node.
+func (c *Context) diskName(name string) string {
+	if c.RTL != nil && c.RTL.NodeName != "" {
+		return strings.ToUpper(c.RTL.NodeName) + "$" + name
+	}
+
+	return name
+}
+
+// wrapSentence prints SHOW DEVICE/FULL's sentence a word at a time, a
+// line taking words while it stays within 80 columns, the lines after
+// the first indented four, as VMS wraps it.
+func (c *Context) wrapSentence(text string) {
+	words := strings.Fields(text)
+	line := words[0]
+
+	for _, w := range words[1:] {
+		if len(line)+1+len(w) > 80 {
+			c.Printf("%s\n", line)
+
+			line = "    " + w
+
+			continue
+		}
+
+		line += " " + w
+	}
+
+	c.Printf("%s\n", line)
 }
 
 // mountStatus is SHOW DEVICE/FULL's "Mount status" of a volume of kind
@@ -364,7 +506,6 @@ func (c *Context) showRAMDiskMemory(device string) {
 	defined, _ := c.Mounts.MemoryTotal()
 	limit := ramDiskSetting(RAMDiskLimitSetting, DefaultRAMDiskLimit)
 
-	c.Printf("\n")
 	c.statRow("Host memory in use", fmt.Sprintf("%d KB", c.Mounts.MemoryInUse(device)/1024),
 		"RAM disks total", fmt.Sprintf("%d of %d blocks", defined, limit))
 }
@@ -451,24 +592,9 @@ func (c *Context) showRecordDeviceFull(d *iodev.Device) {
 		}
 	}
 
-	words := strings.Fields(first + " " + d.Name + ":, " + strings.Join(phrases, ", ") + ".")
-	line := words[0]
-
 	c.Printf("\n")
-
-	for _, w := range words[1:] {
-		if len(line)+1+len(w) > 80 {
-			c.Printf("%s\n", line)
-
-			line = "    " + w
-
-			continue
-		}
-
-		line += " " + w
-	}
-
-	c.Printf("%s\n\n", line)
+	c.wrapSentence(first + " " + d.Name + ":, " + strings.Join(phrases, ", ") + ".")
+	c.Printf("\n")
 
 	owner := `""`
 

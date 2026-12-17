@@ -16,6 +16,8 @@ import (
 // among users.md, Decision 3).
 const (
 	mountNoPriv   = "%SYSTEM-F-NOPRIV, insufficient privilege or object protection violation"
+	mountNoSysnam = "%MOUNT-F-NOSYSNAM, operation requires SYSNAM privilege"
+	mountNoGrpnam = "%MOUNT-F-NOGRPNAM, operation requires GRPNAM privilege"
 	mountDevAlloc = "%SYSTEM-W-DEVALLOC, device already allocated to another user"
 	mountRefused  = "%MOUNT-F-DEVALLOC, device already allocated to another user"
 	mountDevMount = "%MOUNT-F-DEVMOUNT, device is already mounted"
@@ -136,8 +138,8 @@ func TestMountKinds(t *testing.T) {
 	wantAfter(t, "ALICE", a.Transcript(),
 		[2]string{"MOUNT MDA1: APRIV", ""},
 		[2]string{"MOUNT/SHARE MDA2: SHR", ""},
-		[2]string{"MOUNT/SYSTEM MDA3: X", mountNoPriv},
-		[2]string{"MOUNT/GROUP MDA3: X", mountNoPriv},
+		[2]string{"MOUNT/SYSTEM MDA3: X", mountNoSysnam},
+		[2]string{"MOUNT/GROUP MDA3: X", mountNoGrpnam},
 		[2]string{"MOUNT/SYSTEM/SHARE MDA3: X", mountConflict})
 
 	if o := ownership(t, s, "MDA1"); o.Kind != rms.MountPrivate || o.Owner != alicePID || o.Job != alicePID {
@@ -267,7 +269,7 @@ func TestMountSingleUser(t *testing.T) {
 	}
 
 	wantAfter(t, "ALICE", a.Transcript(),
-		[2]string{"MOUNT MDA1: X", mountNoPriv},
+		[2]string{"MOUNT MDA1: X", mountNoSysnam},
 		[2]string{"MOUNT/NOSHARE MDA1: X", ""})
 
 	if o := ownership(t, s, "MDA1"); o.Kind != rms.MountPrivate || o.Owner != a.Env.Process.PID {
@@ -844,7 +846,7 @@ func TestSubprocessAllocatedVolume(t *testing.T) {
 		t.Fatalf("%v\n%s", err, a.Transcript())
 	}
 
-	if flat := strings.ReplaceAll(a.Transcript(), "\n", ""); !strings.Contains(flat, "allocated, deallocate on dismount") {
+	if flat := strings.ReplaceAll(a.Transcript(), "\n", ""); !strings.Contains(flat, "allocated, deallocate on    dismount") {
 		t.Errorf("SHOW DEVICE/FULL doesn't say MOUNT's allocation:\n%s", a.Transcript())
 	}
 
@@ -904,13 +906,14 @@ func TestShowDeviceKinds(t *testing.T) {
 	// The terminal wraps SHOW DEVICE/FULL's lines at 80 columns.
 	flat := strings.ReplaceAll(got, "\n", "")
 	for _, want := range []string{
-		"Disk MDA1:, device type RAM_DISK, is online, allocated, deallocate on dismount, " +
-			"mounted (READ/WRITE), file-oriented device.",
-		`Owner process                   "ALICE"    Owner UIC                       [ALICE]`,
-		"Owner process ID               " + alicePID,
-		"Mount status                    Process    Mount count",
-		// BOB has no SHARE privilege (VMS 7.1's TESTER: J06).
-		"%SYSTEM-W-DEVALLOC, device already allocated to another user",
+		"Disk GOVAX$MDA1:, device type RAM_DISK, is online, allocated, deallocate on" +
+			"    dismount, mounted, file-oriented device,",
+		`Owner process            "ALICE"    Owner UIC                       [ALICE]`,
+		"Owner process ID        " + alicePID,
+		"Mount status             Process    Cache name",
+		// BOB has no SHARE privilege (VMS 7.1's TESTER: J06): the
+		// volume's owner and protection are refused.
+		"Maximum buffers in FCP cache        605%SYSTEM-W-DEVALLOC, device already allocated to another user",
 	} {
 		if !strings.Contains(flat, want) {
 			t.Errorf("BOB's SHOW DEVICE/FULL: no %q:\n%s", want, got)
@@ -918,9 +921,9 @@ func TestShowDeviceKinds(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		"\nMDA1:                   Mounted alloc        0  APRIV",
-		"\nMDA2:                   Mounted              0  SHR",
-		"\nMDA3:                   Online alloc         0\n",
+		"\nGOVAX$MDA1:             Mounted alloc        0  APRIV",
+		"\nGOVAX$MDA2:             Mounted              0  SHR",
+		"\nGOVAX$MDA3:             Online alloc         0\n",
 		"\nC2 2 C1 1\n",
 		"\nP1 " + alicePID + "\n",
 		"\nA1 TRUE A2 FALSE A3 TRUE\n",
