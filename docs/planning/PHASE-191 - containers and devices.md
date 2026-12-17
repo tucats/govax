@@ -856,9 +856,11 @@ tested by a multitest test of its own.
    (done 2026-12-17)
 7. **`/OVERRIDE`**: IDENTIFICATION and its conflicts, the default kind
    it makes, the other keywords; tests.
+   (done 2026-12-17)
 8. **`/CONTAINER`**: a mount's attachment, the refusal on an attached
    device, OPER and the gate or the list, the attachment ending with the
    volume; DISMOUNT and `/UNLOAD`; tests.
+   (done 2026-12-17)
 9. **`/QUOTA` and `/NOQUOTA`'s privilege**: VOLPRO, or the volume's
    owner; tests.
 10. **The empty drive**: `/NOASSIST`'s failure, the drives that exist
@@ -1063,7 +1065,47 @@ tested by a multitest test of its own.
   attaches its two containers to DUA2 and DUA3, as the packs were in
   VMS's drives, rather than naming files like labels; dcl's grammar
   tests know MOUNT's three parameters. The suite passed.
+- Subtask 7: `/OVERRIDE=(keyword,...)` takes the DCL Dictionary's ten
+  keywords (CONSOLE.DCL's `mount_override`). IDENTIFICATION skips the
+  label and its prompts, a label given holding the logical name's place
+  (D03), and makes a private volume in a single-user session too
+  (`mountKind`); with /SYSTEM, /GROUP, or /SHARE it is CONFQUAL
+  (%X1072802C), before any other check. ACCESSIBILITY, EXPIRATION,
+  LOCK, SECURITY, and SHADOW_MEMBERSHIP need the volume's ownership (the
+  home block's owner UIC, now in `rms.VolumeIdentity`) or VOLPRO
+  (corevms's new rule `MOUNT/OVERRIDE`, which subtask 9's `/QUOTA` will
+  share); without either, `%MOUNT-F-NOPRIV` (%X10720024). Otherwise the
+  keywords change nothing: govax neither write-locks a volume for its
+  errors nor has SECURITY.SYS, shadowing, or tapes. Unconfirmed, for
+  DEVIATIONS.md: NOPRIV as the refusal's status; the keywords' having no
+  effect, rather than VMS's on a disk; a RAM disk's keywords asking for
+  VOLPRO alone, its owner unknown before it is mounted. Tests: dclcmd's
+  TestMountOverrideIdentification (D01 to D07) and
+  TestMountOverrideKeywords; multitest's TestMountOverride191 (an
+  ordinary user's LOCK refused, IDENTIFICATION mounted).
+- Subtask 8 (committed with subtask 7, whose files it shares):
+  `MOUNT/CONTAINER="name"` attaches the container for the mount through
+  `AttachContainer` (OPER, then the list or the host gate; a drive
+  that holds a container refused, DRIVEFULL), then mounts it
+  (`mountInDrive`, the path every mount of an attached drive takes). The
+  label is optional with `/CONTAINER` and checked when given (Question
+  1); a mount that fails takes the container out again, and DISMOUNT
+  ends it with the volume. A refusal is the container message under
+  MOUNT's facility at severity F (`vmserrors.MountContainerCodes`, the
+  idents SYSMAN's share; NOOPER's text is "/CONTAINER requires OPER
+  privilege"), with its second lines, or the host gate's NOPRIV as
+  MOUNT's (%X10720024). A container whose home block can't be read
+  before the mount is left to the mount to explain, and its label
+  checked afterwards. `/UNLOAD` and `/NOUNLOAD` are taken by MOUNT and
+  DISMOUNT and change nothing (Decision 10). Tests: dclcmd's
+  TestMountContainer and TestMountContainerList; multitest's
+  TestMountOverride191 has an ordinary user's /CONTAINER refused.
+  MOUNT's and DISMOUNT's HELP describe the label, the logical name,
+  `/CONTAINER`, `/OVERRIDE`, and `/UNLOAD` now (TestEveryQualifierHasHelp
+  wants a line for each qualifier); the rest of the documents are
+  subtask 19's. The suite passed but for webline's
+  TestCertificateOwnRemade, a shutdown flake that passed alone.
 
 ## Where things stand
 
-Subtasks 1 to 6 done 2026-12-17. Subtask 7 next.
+Subtasks 1 to 8 done 2026-12-17. Subtask 9 next.

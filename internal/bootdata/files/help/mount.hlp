@@ -1,15 +1,15 @@
 1 MOUNT
 
-   Mounts a container, which is a host file that holds an ODS-2 volume,
-   on a disk device, so that the DCL commands, and programs through
-   RMS, can use its files.  MOUNT can also mount a RAM disk, a volume
+   Mounts the volume in a disk drive, so that the DCL commands, and
+   programs through RMS, can use its files.  A drive holds a container,
+   a host file that holds an ODS-2 volume, when an operator attaches one
+   (SYSMAN's CONTAINER ATTACH, or govax's --attach option), or for one
+   mount, with /CONTAINER.  MOUNT can also mount a RAM disk, a volume
    held in the memory of govax, which has no container.
 
    Format
 
-     MOUNT device-name container-file
-
-     MOUNT MDcu: [volume-label]
+     MOUNT device-name[:] [volume-label] [logical-name[:]]
 
 2 Parameters
 
@@ -19,32 +19,42 @@
    name is optional.  A logical name is translated to the device that it
    names; a leading underscore (_DUA1:) prevents the translation.  A
    controller with no unit number (DUA) selects its first unit that has
-   nothing mounted on it, which the %MOUNT-I-MOUNTED message names.
-   For example, with the system volume on DUA0, MOUNT DUA "foo.dsk"
-   mounts the container on DUA1.  If govax does not yet know the device,
-   MOUNT creates it as a disk.  An MD device (MDA0) is a RAM disk, which
-   DEFINE/DEVICE must have created.  MDA alone selects the lowest RAM
-   disk that has nothing mounted on it.
-
- container-file
-
-   The host file name of the container.  Enclose it in quotes if host
-   file names are case sensitive, or if the name contains blanks.
-   INITIALIZE/CONTAINER creates a new container.  If you omit the name
-   when you type the command at the terminal, MOUNT prompts for it
-   (_Container file:).  In a command procedure, the name is required.
+   nothing mounted on it, which the %MOUNT-I-MOUNTED message names.  An
+   MD device (MDA0) is a RAM disk, which DEFINE/DEVICE must have
+   created.  MDA alone selects the lowest RAM disk that has nothing
+   mounted on it.
 
  volume-label
 
-   For a RAM disk, the second parameter is the label of the volume, not
-   a file.  The first mount gives the disk a new, empty volume with this
-   label (or the label from the /VOLNAME qualifier of DEFINE/DEVICE, or
-   the name of the device).  The label must be 1 to 12 letters, digits,
-   $, _, or - (%GOVAX-E-RAMLABEL).  Do not type a colon after it, as you
-   would after a device.  A later mount finds the volume as the last
-   DISMOUNT left it.  A label that you specify must match the label of
-   the volume (%MOUNT-F-INCVOLLABEL).  Without a label, the volume
+   The label of the volume, 1 to 12 characters.  MOUNT reads the label
+   of the volume in the drive before it mounts it, and refuses a volume
+   whose label is not the one that you specify:
+
+     %MOUNT-F-INCVOLLABEL, incorrect volume label
+     -MOUNT-I-VOLIDENT, label = 'USERDISK    ', owner = '            ', format = 'DECFILE11B  '
+
+   The comparison is exact: DCL converts a label that is not quoted to
+   uppercase, and a quoted label must have the same case as the label of
+   the volume.  Trailing blanks are ignored.  If you omit the label when
+   you type the command at the terminal, MOUNT prompts for it (_Label:),
+   and then for a logical name (_Log name:; press Return for none).  In
+   a command procedure, the label is required (%DCL-W-INSFPRM).  The
+   label is optional with /CONTAINER, and ignored with
+   /OVERRIDE=IDENTIFICATION, where the position can hold any name, so
+   that a logical name can follow it.
+
+   For a RAM disk, the first mount gives the disk a new, empty volume
+   with this label (or the label from the /VOLNAME qualifier of
+   DEFINE/DEVICE, or the name of the device).  The label must be 1 to 12
+   letters, digits, $, _, or - (%GOVAX-E-RAMLABEL).  A later mount finds
+   the volume as the last DISMOUNT left it.  Without a label, a RAM disk
    mounts regardless of its label.
+
+ logical-name
+
+   A logical name for the volume, which MOUNT defines beside DISK$label,
+   in the same table and with the same translation, and which DISMOUNT
+   deletes.
 
 2 Description
 
@@ -73,11 +83,13 @@
    and the MOUNT/SHARE of every job.  The volume remains mounted until
    the last of them is dismounted.
 
-   A container file is a host file.  When the configuration key
-   vax.sysprv.host is true (as it is on a multiuser govax), mounting a
-   container therefore also requires the SYSPRV privilege
-   (%SYSTEM-F-NOPRIV), regardless of the kind of volume.  A user without
-   SYSPRV can mount a RAM disk.
+   A drive with no container is empty, and a MOUNT of it fails:
+
+     %MOUNT-F-MEDOFL, medium is offline
+
+   Mounting the volume of an attached container requires no privilege
+   beyond those of the kind of volume.  Attaching a container is the
+   operator's: MOUNT/CONTAINER requires the OPER privilege.
 
    As the VMS MOUNT command does, MOUNT defines the logical name
    DISK$label (DISK$USERDISK for a volume labeled USERDISK), so that you
@@ -114,6 +126,24 @@
    have no effect.  Use /NOASSIST in a procedure that is also intended
    for VMS, so that VMS does not wait.
 
+/CONTAINER
+
+   /CONTAINER="container"
+
+   Attaches the container to the drive for this mount, and mounts its
+   volume.  DISMOUNT takes the container out again, as does a mount that
+   fails.  Requires the OPER privilege (%MOUNT-F-NOOPER).  When the
+   profile has a container list (containers.json in its root
+   directory), the container must be a name from the list
+   (%MOUNT-F-NOTLISTED).  Otherwise, it is the host file name of the
+   container: enclose it in quotes if host file names are case
+   sensitive, or if the name contains blanks.  A host file also requires
+   access to the host (SYSPRV when the configuration key
+   vax.sysprv.host is true).  A drive that already holds a container
+   refuses another (%MOUNT-F-DRIVEFULL).  With /CONTAINER the volume
+   label is optional, and is checked when you specify it.
+   INITIALIZE/CONTAINER creates a new container.
+
 /GROUP
 
    Makes the volume known to every process in your UIC group.  Requires
@@ -132,6 +162,20 @@
    /NOLOG omits the message, which is useful in a startup procedure
    that runs each time govax starts.  Errors are still displayed.  SET
    NOVERBOSE also omits the message.
+
+/OVERRIDE
+
+   /OVERRIDE=(keyword[,...])
+
+   Inhibits checks that MOUNT makes.  IDENTIFICATION mounts the volume
+   whatever its label, and requires no privilege; the volume is private,
+   and IDENTIFICATION cannot be combined with /SYSTEM, /GROUP, or /SHARE
+   (%MOUNT-F-CONFQUAL).  MOUNT also accepts the other VMS keywords:
+   ACCESSIBILITY, EXPIRATION, LIMITED_SEARCH, LOCK, NO_FORCED_ERROR,
+   OWNER_IDENTIFIER, SECURITY, SETID, and SHADOW_MEMBERSHIP.  They have
+   no effect on a govax volume, but ACCESSIBILITY, EXPIRATION, LOCK,
+   SECURITY, and SHADOW_MEMBERSHIP require the VOLPRO privilege unless
+   you own the volume (%MOUNT-F-NOPRIV).
 
 /QUOTA
 
@@ -158,8 +202,8 @@
    has a volume mounted that is not private (shared, /GROUP, or
    /SYSTEM), your job mounts that volume too, adding one to its mount
    count, and the other qualifiers are ignored.  In that case, the
-   second parameter, if specified, must be the label of the volume or
-   its container file (otherwise, %MOUNT-F-DEVMOUNT).  Your job can
+   label, if specified, must be the label of the volume (otherwise,
+   %MOUNT-F-DEVMOUNT).  Your job can
    mount the volume more than once, and each mount requires its own
    DISMOUNT.  A shared volume remains mounted until the last of its
    mounts is dismounted.
@@ -173,6 +217,12 @@
    privilege.  The volumes that govax mounts itself (the system volume,
    and the volumes of the startup procedure) are mounted /SYSTEM.
 
+/UNLOAD
+
+      /[NO]UNLOAD
+
+   Accepted for compatibility with VMS, and has no effect.
+
 /WRITE
 
       /[NO]WRITE
@@ -183,15 +233,16 @@
 
 2 Examples
 
-   1.$ MOUNT DUA1 disk1.dsk
+   1.$ MOUNT DUA1 USERDISK
      %MOUNT-I-MOUNTED, USERDISK mounted on _DUA1:
 
-     Mounts the container disk1.dsk on DUA1.
+     Mounts the volume labeled USERDISK, which is in DUA1.
 
-   2.$ MOUNT/NOWRITE DUA2 "system disk.dsk"
+   2.$ MOUNT/CONTAINER="disk1.dsk" DUA2 USERDISK WORK
+     %MOUNT-I-MOUNTED, USERDISK mounted on _DUA2:
 
-     Mounts a container read-only; its name has a blank, so it is
-     quoted.
+     Attaches the container disk1.dsk to DUA2 for this mount, mounts its
+     volume, and defines WORK for it.
 
    3.$ DEFINE/DEVICE MDA /MAXBLOCK=20000
      %GOVAX-I-RAMDISK, _MDA1: defined, 20000 blocks

@@ -861,6 +861,14 @@ func (d *Dispatcher) bindGrammar() {
 			NoQuota: r.Negated("QUOTA"),
 		}
 
+		if asserted("OVERRIDE") {
+			q.Override = r.List("OVERRIDE")
+		}
+
+		if asserted("CONTAINER") {
+			q.Container = r.String("CONTAINER")
+		}
+
 		return d.Console.cmd().MountCommand(dclcmd.MountRequest{
 			Device:      r.String("DEVICE"),
 			Label:       r.String("LABEL"),

@@ -1,0 +1,57 @@
+package multitest_test
+
+import (
+	"path/filepath"
+	"testing"
+
+	"github.com/tucats/govax/internal/anldisk/damage"
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/multitest"
+	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/testproc"
+)
+
+// TestMountOverride191: an ordinary user may mount an attached volume
+// /OVERRIDE=IDENTIFICATION, which needs no privilege, but not
+// /OVERRIDE=LOCK of a volume the user doesn't own, which needs VOLPRO
+// (docs/planning/PHASE-191 - containers and devices.md, Decision 4; the
+// status unconfirmed); nor MOUNT/CONTAINER, which needs OPER (Decision
+// 7).
+func TestMountOverride191(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice}})
+
+	path := filepath.Join(t.TempDir(), "scr191.dsk")
+	if err := damage.BuildSample(path, "SCR191"); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := s.C.RTL.Mounts.Attach("DUA2", rms.AttachOptions{Name: path, Path: path, Kind: rms.AttachStanding}); err != nil {
+		t.Fatal(err)
+	}
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("MOUNT/NOASSIST/OVERRIDE=LOCK DUA2: SCR191", "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2:", "DISMOUNT DUA2:",
+		`MOUNT/CONTAINER="x.dsk" DUA3:`)
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	wantAfter(t, "ALICE", a.Transcript(),
+		[2]string{"MOUNT/NOASSIST/OVERRIDE=LOCK DUA2: SCR191", "%MOUNT-F-NOPRIV, no privilege for attempted operation"},
+		[2]string{"MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2:", "%MOUNT-I-MOUNTED, SCR191 mounted on _"},
+		[2]string{"DISMOUNT DUA2:", ""},
+		[2]string{`MOUNT/CONTAINER="x.dsk" DUA3:`, "%MOUNT-F-NOOPER, /CONTAINER requires OPER privilege"})
+
+	if _, ok := s.C.RTL.Mounts.AttachmentOf("DUA3"); ok {
+		t.Errorf("ALICE attached a container to DUA3")
+	}
+}

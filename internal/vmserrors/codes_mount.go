@@ -21,7 +21,33 @@ const (
 	mountUnkDev
 	mountQuotaFNF
 	mountVolIdent
+	mountNoOper
+	mountNotListed
+	mountBadList
+	mountDriveFull
+	mountInUse
+	mountNotRegular
+	mountNotBlocks
+	mountOpenIn
+	mountNoDisk
+	mountRAMDisk
 )
+
+// MountContainerCodes are MOUNT/CONTAINER's refusals, by ident, the same
+// idents as SYSMAN's CONTAINER ATTACH (dclcmd's ContainerMessage), with
+// govax's numbers under MOUNT's facility at severity F.
+var MountContainerCodes = map[string]uint32{
+	"NOOPER":     MOUNTFacility<<FacilityPosition | mountNoOper<<MessagePosition | StatusSevere,
+	"NOTLISTED":  MOUNTFacility<<FacilityPosition | mountNotListed<<MessagePosition | StatusSevere,
+	"BADLIST":    MOUNTFacility<<FacilityPosition | mountBadList<<MessagePosition | StatusSevere,
+	"DRIVEFULL":  MOUNTFacility<<FacilityPosition | mountDriveFull<<MessagePosition | StatusSevere,
+	"INUSE":      MOUNTFacility<<FacilityPosition | mountInUse<<MessagePosition | StatusSevere,
+	"NOTREGULAR": MOUNTFacility<<FacilityPosition | mountNotRegular<<MessagePosition | StatusSevere,
+	"NOTBLOCKS":  MOUNTFacility<<FacilityPosition | mountNotBlocks<<MessagePosition | StatusSevere,
+	"OPENIN":     MOUNTFacility<<FacilityPosition | mountOpenIn<<MessagePosition | StatusSevere,
+	"NODISK":     MOUNTFacility<<FacilityPosition | mountNoDisk<<MessagePosition | StatusSevere,
+	"RAMDISK":    MOUNTFacility<<FacilityPosition | mountRAMDisk<<MessagePosition | StatusSevere,
+}
 
 // MOUNT facility status codes.
 const (
@@ -113,6 +139,16 @@ const (
 	// severity F under MOUNT's facility (%X107201A4: testdata/mnt191's
 	// E01).
 	MOUNT_MEDOFL = vmsMountFacility<<16 | 0x01A4
+
+	// MOUNT_CONFQUAL is /OVERRIDE=IDENTIFICATION with /SYSTEM, /GROUP, or
+	// /SHARE (%X1072802C: testdata/mnt191's D04 to D06).
+	MOUNT_CONFQUAL = vmsMountFacility<<16 | 0x802C
+
+	// MOUNT_NOPRIV is SS$_NOPRIV under MOUNT's facility (%X10720024: the
+	// probe's device protection cases), for a mount the device's
+	// protection refuses, and for an /OVERRIDE keyword without VOLPRO or
+	// the volume's ownership (unconfirmed there).
+	MOUNT_NOPRIV = vmsMountFacility<<16 | 0x0024
 )
 
 // vmsMountFacility is VMS's number for MOUNT's facility, which its
@@ -133,6 +169,23 @@ func init() {
 	DefineMessage(MOUNT_SYSKEPT, MOUNTFacility, "SYSKEPT", "!S was changed - the new version from this govax was not installed")
 	DefineMessage(MOUNT_INCVOLLABEL, MOUNTFacility, "INCVOLLABEL", "incorrect volume label")
 	DefineMessage(MOUNT_MEDOFL, MOUNTFacility, "MEDOFL", "medium is offline")
+
+	for ident, text := range map[string]string{
+		"NOOPER":     "/CONTAINER requires OPER privilege",
+		"NOTLISTED":  "no container called !S is in the container list",
+		"BADLIST":    "the container list can't be used",
+		"DRIVEFULL":  "!S holds container !S - use CONTAINER DETACH first",
+		"INUSE":      "container !S is attached to !S",
+		"NOTREGULAR": "container !S is not a regular file",
+		"NOTBLOCKS":  "container !S is not a whole number of blocks",
+		"OPENIN":     "error opening !S as input",
+		"NODISK":     "!S is not a disk drive",
+		"RAMDISK":    "!S is a RAM disk, which holds no container",
+	} {
+		DefineMessage(MountContainerCodes[ident], MOUNTFacility, ident, text)
+	}
+	DefineMessage(MOUNT_CONFQUAL, MOUNTFacility, "CONFQUAL", "conflicting qualifiers")
+	DefineMessage(MOUNT_NOPRIV, MOUNTFacility, "NOPRIV", "no privilege for attempted operation")
 	DefineMessage(MOUNT_VOLIDENT, MOUNTFacility, "VOLIDENT", "label = '!S', owner = '!S', format = '!S'")
 	DefineMessage(MOUNT_DEVALLOC, MOUNTFacility, "DEVALLOC", "device already allocated to another user")
 	DefineMessage(MOUNT_DEVMOUNT, MOUNTFacility, "DEVMOUNT", "device is already mounted")

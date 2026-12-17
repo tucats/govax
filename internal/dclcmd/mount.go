@@ -282,6 +282,14 @@ func (c *Context) normalStatus(err error) error {
 // mountCommand is MountCommand's work.
 func (c *Context) mountCommand(req MountRequest) error {
 	q := req.Qualifiers
+	anyLabel := q.overrides("IDENTIFICATION")
+
+	// /OVERRIDE=IDENTIFICATION mounts a private volume only (the probe's
+	// D04 to D07).
+	if anyLabel && (q.System || q.Group || q.Share) {
+		return mountFailure(vmserrors.MOUNT_CONFQUAL)
+	}
+
 	kind := c.mountKind(q)
 
 	if err := c.mountPrivilege(kind); err != nil {
@@ -322,7 +330,19 @@ func (c *Context) mountCommand(req MountRequest) error {
 
 	o := c.mountOwnership(kind, physical)
 
+	if q.Container != "" {
+		return c.mountContainer(physical, label, req.LogicalName, q, o)
+	}
+
 	if unit, ok := RAMDiskName(physical); ok {
+		if err := c.mayOverride(q, nil); err != nil {
+			return err
+		}
+
+		if anyLabel {
+			label = ""
+		}
+
 		if err := c.mountRAMDisk(unit, label, q.Write, q.Log, o); err != nil {
 			return err
 		}
@@ -350,7 +370,7 @@ func (c *Context) mountCommand(req MountRequest) error {
 
 	logical := req.LogicalName
 
-	if label == "" {
+	if label == "" && !anyLabel {
 		asked, name, ok, err := c.askLabel(logical)
 		if err != nil || !ok {
 			return err
@@ -359,19 +379,44 @@ func (c *Context) mountCommand(req MountRequest) error {
 		label, logical = asked, name
 	}
 
-	id, attached := c.Mounts.AttachedIdentity(physical)
-	if !attached {
+	if _, attached := c.Mounts.AttachmentOf(physical); !attached {
 		return mountFailure(vmserrors.MOUNT_MEDOFL)
 	}
 
-	if strings.TrimRight(id.Label, " ") != label {
+	return c.mountInDrive(physical, label, logical, anyLabel, q, o)
+}
+
+// mountInDrive mounts the volume in physical's drive, which holds a
+// container: label checked against it unless anyLabel, the /OVERRIDE
+// keywords' privilege, then the mount, its device, and its names.
+func (c *Context) mountInDrive(physical, label, logical string, anyLabel bool, q MountQualifiers, o rms.Ownership) error {
+	// The volume's identity, read from its home block before anything is
+	// mounted. A container whose home block can't be read that way is
+	// left to the mount itself, which says why (BADHOMBLK and the rest),
+	// and its label checked once it is mounted.
+	id, known := c.Mounts.AttachedIdentity(physical)
+
+	if known && !anyLabel && strings.TrimRight(id.Label, " ") != label {
 		return incorrectLabel(id)
+	}
+
+	if err := c.mayOverride(q, ifKnown(id, known)); err != nil {
+		return err
 	}
 
 	a, _ := c.Mounts.AttachmentOf(physical)
 
 	if err := c.Mounts.MountAttachedAs(physical, q.Write, o); err != nil {
 		return c.mountOpenFailure(err, a.Path, physical)
+	}
+
+	if !known && !anyLabel {
+		if have, _ := c.Mounts.VolumeLabel(physical); strings.TrimRight(have, " ") != label {
+			_ = c.Mounts.Dismount(physical)
+
+			return incorrectLabel(rms.VolumeIdentity{Label: fmt.Sprintf("%-12.12s", have), Owner: strings.Repeat(" ", 12),
+				Format: strings.Repeat(" ", 12)})
+		}
 	}
 
 	if _, found := c.Devices.Find(physical); !found {
@@ -381,6 +426,81 @@ func (c *Context) mountCommand(req MountRequest) error {
 	c.defineVolumeName(physical)
 
 	return c.mounted(physical, logical, q, o, a.WriteLocked && q.Write)
+}
+
+// ifKnown is &id when known, else nil.
+func ifKnown(id rms.VolumeIdentity, known bool) *rms.VolumeIdentity {
+	if !known {
+		return nil
+	}
+
+	return &id
+}
+
+// mountContainer is MOUNT/CONTAINER: the container attached to
+// physical's drive for this mount (AttachContainer: OPER, and the
+// container list or the host gate; a drive that holds one refused), then
+// its volume mounted, the label checked only when one is given
+// (docs/planning/PHASE-191 - containers and devices.md, Decision 3 and
+// Question 1). A failed mount takes the container out again.
+func (c *Context) mountContainer(physical, label, logical string, q MountQualifiers, o rms.Ownership) error {
+	if _, err := c.AttachContainer(ContainerRequest{Device: physical, Name: q.Container, Kind: rms.AttachForMount}); err != nil {
+		return c.mountContainerFailure(err)
+	}
+
+	anyLabel := label == "" || q.overrides("IDENTIFICATION")
+
+	if err := c.mountInDrive(physical, label, logical, anyLabel, q, o); err != nil {
+		if _, mounted := c.Mounts.Lookup(physical); !mounted {
+			_ = c.Mounts.Detach(physical)
+		}
+
+		return err
+	}
+
+	return nil
+}
+
+// mountContainerFailure is a refusal of AttachContainer as MOUNT gives
+// it: the container message under MOUNT's facility, with its second
+// lines, or a system condition (the host gate's NOPRIV) under MOUNT's,
+// as VMS's MOUNT gives one.
+func (c *Context) mountContainerFailure(err error) error {
+	m, ok := c.ExplainContainer(err)
+	if !ok {
+		return err
+	}
+
+	var head string
+
+	status := m.Status
+
+	if m.Ident != "" {
+		status = vmserrors.MountContainerCodes[m.Ident]
+		args := make([]any, len(m.Args))
+
+		for i, a := range m.Args {
+			args[i] = a
+		}
+
+		head = vmserrors.New(status, args...).Error()
+	} else {
+		if status == ssNOPRIV {
+			status = vmserrors.MOUNT_NOPRIV
+		}
+
+		head = vmserrors.New(status).Error()
+		if _, own := vmserrors.Messages[status]; !own {
+			head = ConditionLine(status)[1:]
+		}
+	}
+
+	text := head
+	for _, line := range m.Lines {
+		text += "\n" + line
+	}
+
+	return vmserrors.ConditionError{Status: status | stsInhibitMsg, Text: text}
 }
 
 // mounted finishes a mount of the volume on physical: the logical name
@@ -394,6 +514,33 @@ func (c *Context) mounted(physical, logical string, q MountQualifiers, o rms.Own
 
 	if q.Log {
 		c.reportMounted(physical, writeLocked)
+	}
+
+	return nil
+}
+
+// mayOverride checks q's /OVERRIDE keywords that need VOLPRO or the
+// volume's ownership (volproOverrides): nil when there are none, the
+// process's UIC is the owner's in id, or it holds VOLPRO, else MOUNT's
+// NOPRIV. A nil id (a RAM disk, whose owner isn't known before it is
+// mounted) asks for VOLPRO alone.
+func (c *Context) mayOverride(q MountQualifiers, id *rms.VolumeIdentity) error {
+	wanted := false
+
+	for _, k := range volproOverrides {
+		wanted = wanted || q.overrides(k)
+	}
+
+	if !wanted || c.RTL == nil {
+		return nil
+	}
+
+	if id != nil && c.processUIC() == id.OwnerUIC {
+		return nil
+	}
+
+	if c.RTL.CommandPrivilege("MOUNT/OVERRIDE") != 0 {
+		return mountFailure(vmserrors.MOUNT_NOPRIV)
 	}
 
 	return nil

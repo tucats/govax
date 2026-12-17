@@ -114,3 +114,69 @@ func TestMountEmptyDrive(t *testing.T) {
 		t.Errorf("MOUNT DUA3: %s", status)
 	}
 }
+
+// TestMountOverrideIdentification: /OVERRIDE=IDENTIFICATION mounts the
+// volume whatever the label, given or not, as a private volume; a label
+// position holds a logical name's place; /SYSTEM, /GROUP, and /SHARE
+// conflict with it (testdata/mnt191's D01 to D07).
+func TestMountOverrideIdentification(t *testing.T) {
+	t.Parallel()
+
+	s := labelSystem(t)
+
+	for _, line := range []string{
+		"MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2:",
+		"MOUNT/NOASSIST/OVERRIDE=ID DUA2: WRONG",
+		"MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/NOSHARE DUA2:",
+	} {
+		got := s.Run(line)
+		if !strings.Contains(got, "%MOUNT-I-MOUNTED, SCR191 mounted on _") {
+			t.Errorf("%s:\n%s", line, got)
+		}
+
+		if o, _ := s.Console.Mounts.Ownership("DUA2"); o.Kind != rms.MountPrivate {
+			t.Errorf("%s: a %v volume, want private", line, o.Kind)
+		}
+
+		if got := s.Run("SHOW LOGICAL/FULL DISK$SCR191"); !strings.Contains(got, "(LNM$JOB_") {
+			t.Errorf("%s: DISK$SCR191:\n%s", line, got)
+		}
+
+		s.Quietly("DISMOUNT DUA2:")
+	}
+
+	got := s.Run("MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2: X WORK191")
+	if !strings.Contains(got, "MOUNTED") {
+		t.Errorf("MOUNT/OVERRIDE=IDENTIFICATION DUA2: X WORK191:\n%s", got)
+	}
+
+	if got := s.Run("SHOW LOGICAL/FULL WORK191"); !strings.Contains(got, `"WORK191" [super] = "`) || !strings.Contains(got, "(LNM$JOB_") {
+		t.Errorf("SHOW LOGICAL/FULL WORK191:\n%s", got)
+	}
+
+	s.Quietly("DISMOUNT DUA2:")
+
+	for _, kind := range []string{"SYSTEM", "GROUP", "SHARE"} {
+		line := "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/" + kind + " DUA2:"
+		if got := s.Run(line); got != "%MOUNT-F-CONFQUAL, conflicting qualifiers\n" {
+			t.Errorf("%s:\n%s", line, got)
+		}
+
+		if status := s.Run("SHOW SYMBOL $STATUS"); !strings.Contains(status, `"%X1072802C"`) {
+			t.Errorf("%s: %s", line, status)
+		}
+	}
+}
+
+// TestMountOverrideKeywords: /OVERRIDE's other keywords are taken, and
+// SYSTEM, who holds VOLPRO, may give the ones that need it.
+func TestMountOverrideKeywords(t *testing.T) {
+	t.Parallel()
+
+	s := labelSystem(t)
+
+	got := s.Run("MOUNT/NOASSIST/OVERRIDE=(LOCK,SECURITY,LIMITED_SEARCH,NO_FORCED_ERROR) DUA2: SCR191")
+	if !strings.Contains(got, "MOUNTED") {
+		t.Errorf("MOUNT/OVERRIDE=(LOCK,...):\n%s", got)
+	}
+}

@@ -286,6 +286,13 @@ var (
 	// new container needs nothing.
 	ruleMountSystem    = newRule("MOUNT/SYSTEM a volume for every process", "SYSNAM", "DCL Dictionary MOUNT/SYSTEM; the review, 4")
 	ruleMountGroup     = newRule("MOUNT/GROUP a volume for a UIC group", "GRPNAM", "DCL Dictionary MOUNT/GROUP; Phase 148, Decision 3")
+
+	// MOUNT/OVERRIDE's ACCESSIBILITY, EXPIRATION, LOCK, SECURITY, and
+	// SHADOW_MEMBERSHIP, and /QUOTA of a volume others share, need VOLPRO
+	// unless the process owns the volume, which MOUNT checks first
+	// (docs/planning/PHASE-191 - containers and devices.md, Decisions 4
+	// and 7).
+	ruleMountOverride = newRule("MOUNT/OVERRIDE or /QUOTA of a volume not owned", "VOLPRO", "DCL Dictionary MOUNT; Phase 191, Decisions 4 and 7")
 	ruleDismountSystem = newRule("DISMOUNT a volume every process knows", "SYSNAM",
 		"DCL Dictionary DISMOUNT; testdata/vol148's K08", refusedWith("SS$_NOSYSNAM"))
 	ruleDismountGroup = newRule("DISMOUNT a UIC group's volume", "GRPNAM",

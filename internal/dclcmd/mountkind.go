@@ -43,7 +43,30 @@ type MountQualifiers struct {
 	// Decision 5). Neither is the default, which turns them on when the
 	// volume has a quota file.
 	Quota, NoQuota bool
+
+	// Override is /OVERRIDE's keywords, by their full names
+	// (IDENTIFICATION, LOCK, ...).
+	Override []string
+
+	// Container is /CONTAINER's container, a name in containers.json or
+	// a host path, attached for this mount; "" for none.
+	Container string
 }
+
+// overrides reports whether q's /OVERRIDE has keyword.
+func (q MountQualifiers) overrides(keyword string) bool {
+	for _, k := range q.Override {
+		if k == keyword {
+			return true
+		}
+	}
+
+	return false
+}
+
+// volproOverrides are /OVERRIDE's keywords that need VOLPRO or the
+// volume's ownership (the DCL Dictionary's MOUNT).
+var volproOverrides = []string{"ACCESSIBILITY", "EXPIRATION", "LOCK", "SECURITY", "SHADOW_MEMBERSHIP"}
 
 // mountAllocationMode is the access mode MOUNT allocates a private
 // volume's device in: executive, more privileged than an ALLOCATE
@@ -55,7 +78,8 @@ const mountAllocationMode = uint32(registers.Executive)
 // INITIALIZE/MEMORY) every volume is a system one: there is no job or
 // group to give it to. With no qualifier, a multiuser system's MOUNT
 // makes a private volume, and a single-user session's a system one, as
-// it always has (Decision 3).
+// it always has (Decision 3). /OVERRIDE=IDENTIFICATION makes a private
+// volume in either (Phase 191, Decision 4), VMS's rule.
 func (c *Context) mountKind(q MountQualifiers) rms.MountKind {
 	switch {
 	case c.RTL == nil || q.System:
@@ -64,7 +88,7 @@ func (c *Context) mountKind(q MountQualifiers) rms.MountKind {
 		return rms.MountGroup
 	case q.Share:
 		return rms.MountShared
-	case q.NoShare || c.RTL.Multiuser():
+	case q.NoShare || c.RTL.Multiuser() || q.overrides("IDENTIFICATION"):
 		return rms.MountPrivate
 	default:
 		return rms.MountSystem

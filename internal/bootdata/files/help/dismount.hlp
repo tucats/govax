@@ -1,8 +1,10 @@
 1 DISMOUNT
 
-   Dismounts the volume mounted on a device, writes any pending data,
-   and closes the container file.  The device remains, and you can
-   mount another volume on it.
+   Dismounts the volume mounted on a device and writes any pending data.
+   A container that an operator attached stays in the drive, so that
+   MOUNT can mount its volume again; a container that MOUNT/CONTAINER
+   attached is taken out.  The device remains, and you can mount
+   another volume on it.
 
    Format
 
@@ -29,8 +31,9 @@
    remain.  If your job has mounted the volume, DISMOUNT removes one of
    the mounts of your job.  That mount can be a private volume, a shared
    volume, or your MOUNT/SHARE of a /GROUP or /SYSTEM volume, which
-   requires no privilege.  The DISK$label name of the volume is removed
-   from the table of your job with the last mount of your job.  The
+   requires no privilege.  The DISK$label name of the volume, and the
+   logical name that your MOUNT gave it, are removed from the table of
+   your job with the last mount of your job.  The
    device of a private volume is deallocated when the volume is
    dismounted.
 
@@ -61,6 +64,13 @@
    your job has also mounted it, and a /GROUP volume requires the GRPNAM
    privilege.  For a shared or private volume, your job must have
    mounted it.  Open files still prevent the dismount.
+
+/UNLOAD
+
+      /[NO]UNLOAD
+
+   Accepted for compatibility with VMS, and has no effect: a drive keeps
+   the container that an operator attached, either way.
 
 2 Examples
 

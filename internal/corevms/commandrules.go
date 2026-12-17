@@ -11,6 +11,7 @@ package corevms
 var commandRules = map[string]*PrivilegeRule{
 	"MOUNT/SYSTEM":                   ruleMountSystem,
 	"MOUNT/GROUP":                    ruleMountGroup,
+	"MOUNT/OVERRIDE":                 ruleMountOverride,
 	"DISMOUNT/SYSTEM":                ruleDismountSystem,
 	"DISMOUNT/GROUP":                 ruleDismountGroup,
 	"INITIALIZE/CONTAINER":           ruleInitContainer,

@@ -556,6 +556,22 @@ grammar console
     ! doing so would silently delete this block (and any other govax-native
     ! grammar added below it).
     !
+    ! /OVERRIDE's keywords, VMS's (the DCL Dictionary's MOUNT; Phase 191,
+    ! Decision 4): IDENTIFICATION skips the label check; the rest change
+    ! nothing on govax's disks, ACCESSIBILITY, EXPIRATION, LOCK, SECURITY,
+    ! and SHADOW_MEMBERSHIP asking for VOLPRO or the volume's ownership.
+    type mount_override
+        keyword accessibility
+        keyword expiration
+        keyword identification
+        keyword limited_search
+        keyword lock
+        keyword no_forced_error
+        keyword owner_identifier
+        keyword security
+        keyword setid
+        keyword shadow_membership
+
     verb mount
 
         parameter   device               -
@@ -583,6 +599,15 @@ grammar console
         ! fails; govax never does, so /ASSIST and /NOASSIST are accepted
         ! and change nothing: a failed mount always returns its error.
         qualifier   assist
+        qualifier   override             -
+                    /type=mount_override/list
+        ! /CONTAINER="name" attaches a container for this mount, as an
+        ! operator puts a pack in the drive (Phase 191, Decision 3): OPER,
+        ! and the container list or the host gate. /UNLOAD and /NOUNLOAD
+        ! are VMS's, accepted, and change nothing (Decision 10).
+        qualifier   container            -
+                    /type=$string
+        qualifier   unload
         ! Disk quotas (Phase 164, Decision 5): a volume with a quota file
         ! has them on unless /NOQUOTA; /QUOTA on a volume without one says
         ! QUOTAFNF and mounts it all the same.
@@ -611,6 +636,10 @@ grammar console
                     /prompt="Device"
         ! /ABORT ends every mount of the volume, not one (Phase 148, A.9).
         qualifier   abort
+        ! /UNLOAD (VMS's default) and /NOUNLOAD change nothing: a standing
+        ! attachment stays in the drive, a mount's own goes with its volume
+        ! (Phase 191, Decision 10).
+        qualifier   unload
 
     !
     ! govax-native extension (Phase 23, internal/console + internal/rms):
