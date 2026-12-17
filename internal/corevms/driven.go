@@ -190,6 +190,12 @@ type readSpec struct {
 	// shown is set once prompt has been given its carriage control
 	// (promptText), so that a read started again doesn't get it twice.
 	shown bool
+
+	// timed is a line read with a time limit, limit in VMS time units (0
+	// reads the type-ahead only): TerminalReadOptions.Timed. Its queue
+	// entry carries them (terminalRead).
+	timed bool
+	limit uint64
 }
 
 // promptText is the prompt spec's read writes, as VMS writes a line
@@ -800,6 +806,24 @@ func (d *drivenState) expire(r *terminalRead) drivenResult {
 	}
 
 	return drivenResult{res: ttline.Result{Line: typed}, status: ssTimeout}
+}
+
+// expireLine ends r, a timed line read whose time has run out, and
+// returns its line as far as it was typed. ended is false when r wasn't
+// being edited: its line may have finished meanwhile, for the read paths
+// to read. The machine's.
+func (d *drivenState) expireLine(r *terminalRead) (typed []byte, ended bool) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	if d.armed != r {
+		return nil, false
+	}
+
+	typed = []byte(d.editor.Line())
+	d.endRead()
+
+	return typed, true
 }
 
 // wait is take for a read with the scheduler off: it blocks until r's line

@@ -1033,6 +1033,38 @@ func (cli *subprocessCLI) readTerminalAs(prompt string, kind PromptKind) (string
 	}
 }
 
+// readTerminalTimed is readTerminal with a time limit: READ/TIME_OUT's
+// seconds from the prompt to the first key, and then between keys
+// (corevms.TerminalReadOptions.Timed). timedOut says the time ran out,
+// line then being what was typed. The process waits as for any read,
+// the time running out ending its wait.
+func (cli *subprocessCLI) readTerminalTimed(prompt string, seconds int) (line string, ok, timedOut bool) {
+	for {
+		err := cli.flush()
+		if err == nil {
+			break
+		}
+
+		cli.handBack(cliYield{kind: yieldWait, err: err})
+	}
+
+	for {
+		opts := cli.terminalOptions(false)
+		opts.Timed, opts.TimeLimit = true, seconds
+
+		line, ok, err := cli.env.ReadCommandLineWith(prompt, maxTerminalLine, opts)
+
+		switch {
+		case err == nil:
+			return line, ok, false
+		case errors.Is(err, corevms.ErrReadTimeout):
+			return line, true, true
+		}
+
+		cli.handBack(cliYield{kind: yieldWait, err: err})
+	}
+}
+
 // readInput is a line of SYS$INPUT for a command DCL does in Go that
 // reads its input (CREATE, TYPE SYS$INPUT, LINK's SYS$INPUT options): a
 // procedure's data line or a file's record, or a line typed at the

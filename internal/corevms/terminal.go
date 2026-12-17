@@ -83,10 +83,13 @@ type terminalRead struct {
 	// limit, in VMS time units; deadline, when it runs out, set when the
 	// read's turn comes and, on a driven terminal, again at each key (0
 	// before then). timeout, on a host-edited terminal, reads what is
-	// there when it runs out.
+	// there when it runs out. timed is a timed line read
+	// (TerminalReadOptions.Timed), whose limit may be 0: its deadline is
+	// then its turn, and it reads the type-ahead only.
 	limit    uint64
 	deadline uint64
 	timeout  func(r *bufio.Reader) ioStatus
+	timed    bool
 }
 
 // pushRead puts r at the end of t's queue. A terminal whose queue was
@@ -143,7 +146,7 @@ func (env *Environment) awaitTerminal(spec readSpec, ends func(byte) bool) error
 
 	i := slices.IndexFunc(term.queue, env.isSynchronousRead)
 	if i < 0 {
-		sys.pushRead(term, &terminalRead{env: env, prompt: spec.prompt, spec: spec})
+		sys.pushRead(term, &terminalRead{env: env, prompt: spec.prompt, spec: spec, limit: spec.limit, timed: spec.timed})
 		term.promptHead()
 		i = len(term.queue) - 1
 	}
@@ -155,7 +158,9 @@ func (env *Environment) awaitTerminal(spec readSpec, ends func(byte) bool) error
 	entry := term.queue[i]
 	r := env.consoleReader()
 	ready := func() bool {
-		return len(term.queue) > 0 && term.queue[0] == entry && lineReady(r, src, maxLen, ends)
+		// A timed read whose time has run out goes ahead, to be ended
+		// (expireTerminalRead).
+		return len(term.queue) > 0 && term.queue[0] == entry && (lineReady(r, src, maxLen, ends) || entry.expired())
 	}
 
 	if ready() {
@@ -189,7 +194,7 @@ func (t *Terminal) promptHead() {
 
 	// A timed read's time starts with its prompt (the I/O User's
 	// Reference Manual, table 5.6).
-	if r.limit != 0 {
+	if r.limit != 0 || r.timed {
 		r.deadline = r.env.Clock() + r.limit
 	}
 
@@ -330,6 +335,14 @@ func (sys *System) serviceTerminal(t *Terminal) {
 func (sys *System) serviceDriven(t *Terminal) {
 	for len(t.queue) > 0 {
 		r := t.queue[0]
+
+		// A key typed for a timed read starts its time again.
+		if t.drv.takeKeyed(r) && r.deadline != 0 {
+			r.deadline = r.env.Clock() + r.limit
+		}
+
+		// A line read is its process's to finish, or, when its time has
+		// run out, to end (expireTerminalRead).
 		if r.req == nil {
 			return
 		}
@@ -338,11 +351,6 @@ func (sys *System) serviceDriven(t *Terminal) {
 
 		if !r.req.done {
 			var ok bool
-
-			// A key typed for a timed read starts its time again.
-			if t.drv.takeKeyed(r) && r.limit != 0 {
-				r.deadline = r.env.Clock() + r.limit
-			}
 
 			if dr, ok = t.drv.take(r); !ok {
 				if !r.expired() {
@@ -367,6 +375,53 @@ func (sys *System) serviceDriven(t *Terminal) {
 // expired reports whether r is a timed read whose time has run out.
 func (r *terminalRead) expired() bool {
 	return r.deadline != 0 && r.env.Clock() >= r.deadline
+}
+
+// expireTerminalRead ends env's timed line read, at the head of its
+// terminal's queue, if its time has run out and its line hasn't come
+// (up to maxLen characters, ending at a character for which ends is
+// true): it returns the line as far as it was typed, and expired true.
+// On a driven terminal that is the editor's line, which goes no
+// further; on one the host edits, what the host has passed on. A line
+// that came as the time ran out is left for the read.
+func (env *Environment) expireTerminalRead(maxLen int, ends func(byte) bool) (typed string, expired bool) {
+	term := env.terminal
+	if term == nil || len(term.queue) == 0 {
+		return "", false
+	}
+
+	r := term.queue[0]
+	if !env.isSynchronousRead(r) || !r.expired() {
+		return "", false
+	}
+
+	src, ok := env.consoleIn().(TerminalSource)
+	if !ok {
+		return "", false
+	}
+
+	in := env.consoleReader()
+	if lineReady(in, src, maxLen, ends) {
+		return "", false
+	}
+
+	if term.drv != nil {
+		line, ended := term.drv.expireLine(r)
+		if !ended && lineReady(in, src, maxLen, ends) {
+			return "", false
+		}
+
+		typed = string(line)
+	} else {
+		// What has come, which lineReady found holds no line end.
+		b := make([]byte, min(in.Buffered(), maxLen))
+		n, _ := in.Read(b)
+		typed = string(b[:n])
+	}
+
+	env.terminalDone()
+
+	return typed, true
 }
 
 // nextTerminalDeadline is when the first timed read at the head of a

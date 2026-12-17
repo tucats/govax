@@ -102,14 +102,22 @@ import (
 // file's stream (keyedStream), and rms's dclkeyed.go turns them, WRITE, and
 // WRITE/UPDATE into the record services a program would call, records locked
 // as RMS locks them. Not here: record locking on the other organizations
-// (/NOLOCK changes nothing there), READ's /TIME_OUT (accepted; a read
-// waits), and WRITE's 1024-byte record buffer.
+// (/NOLOCK changes nothing there), and WRITE's 1024-byte record buffer.
+//
+// READ/TIME_OUT=n (docs/planning/PHASE-189 - READ time out.md) limits a
+// read of the terminal: n seconds, 0 to 255, from the prompt to the
+// first key and then between keys, as a $QIO read's IO$M_TIMED limits
+// it (corevms.TerminalReadOptions.Timed). When the time runs out the
+// READ fails with RMS$_TMO, its symbol left as it was, and /ERROR's
+// label is taken. A read of a file, or of a procedure's data lines,
+// has no limit.
 
 // The RMS statuses DCL's file I/O reports.
 var (
 	rmsNormalStatus = vmsdef.Symbols["RMS$_NORMAL"]
 	rmsEOFStatus    = vmsdef.Symbols["RMS$_EOF"]
 	rmsRTBStatus    = vmsdef.Symbols["RMS$_RTB"]
+	rmsTMOStatus    = vmsdef.Symbols["RMS$_TMO"]
 )
 
 // openSuccess is the status OPEN and INQUIRE leave: %X00000001 (VMS 7.3,
@@ -143,6 +151,32 @@ type dclStream interface {
 // streams read in sequence whatever READ's qualifiers say.
 type keyedStream interface {
 	Read(r rms.DCLRead) ([]byte, uint32)
+}
+
+// readTimeout is READ's /TIME_OUT: on, with the seconds a read of the
+// terminal may wait for a key.
+type readTimeout struct {
+	on      bool
+	seconds int
+}
+
+// maxReadTimeout is /TIME_OUT's largest value, in seconds (the DCL
+// Dictionary: 0 to 255).
+const maxReadTimeout = 255
+
+// readTimeOut reads READ's /TIME_OUT=n; /NOTIME_OUT, the default, is
+// none. A value outside 0 to 255 is CLI$_IVVALU.
+func readTimeOut(r *dcl.Result) (readTimeout, error) {
+	if !r.Present("TIME_OUT") || r.Negated("TIME_OUT") {
+		return readTimeout{}, nil
+	}
+
+	n := r.Int("TIME_OUT")
+	if n < 0 || n > maxReadTimeout {
+		return readTimeout{}, vmserrors.NewSegment(vmserrors.CLI_IVVALU, strconv.FormatInt(n, 10))
+	}
+
+	return readTimeout{on: true, seconds: int(n)}, nil
 }
 
 // readQualifiers reads READ's /KEY, /INDEX, /MATCH, /DELETE, and /NOLOCK. A
@@ -386,6 +420,39 @@ func (c *Interpreter) readTerminalAs(prompt string, kind PromptKind) (string, bo
 	}
 
 	return c.ReadReply()
+}
+
+// readTerminalTimed is readTerminal with a time limit: READ/TIME_OUT's
+// seconds from the prompt to the first key, and then between keys
+// (corevms.TerminalReadOptions.Timed). timedOut says the time ran out,
+// line then being what was typed. A console the host reads for DCL (not
+// driven) has no limit.
+func (c *Interpreter) readTerminalTimed(prompt string, seconds int) (line string, ok, timedOut bool) {
+	if cli := c.subCLI; cli != nil {
+		return cli.readTerminalTimed(prompt, seconds)
+	}
+
+	if !c.consoleDriven() {
+		line, ok = c.readTerminal(prompt)
+
+		return line, ok, false
+	}
+
+	opts := corevms.TerminalReadOptions{Timed: true, TimeLimit: seconds}
+
+	// The time running out ends the read as its line would.
+	line, ok, _ = c.readDrivenWith(func() (string, bool, error) {
+		line, ok, err := c.RTL.ReadCommandLineWith(prompt, maxTerminalLine, opts)
+		if errors.Is(err, corevms.ErrReadTimeout) {
+			timedOut = true
+
+			return line, true, nil
+		}
+
+		return line, ok, err
+	}, false, nil)
+
+	return line, ok, timedOut
 }
 
 // terminalNoEcho reports whether SYS$COMMAND, process 1's terminal, has
@@ -717,7 +784,7 @@ func (c *Interpreter) closeCommand(r *dcl.Result) error {
 
 // readCommand is READ[/END_OF_FILE=label][/ERROR=label][/PROMPT=string]
 // [/KEY=string][/INDEX=n][/MATCH=option][/DELETE][/[NO]LOCK]
-// logical-name symbol-name.
+// [/[NO]TIME_OUT=n] logical-name symbol-name.
 func (c *Interpreter) readCommand(r *dcl.Result) error {
 	errorLabel, err := qualifierLabel(r, "ERROR")
 	if err != nil {
@@ -748,7 +815,12 @@ func (c *Interpreter) readCommand(r *dcl.Result) error {
 		return err
 	}
 
-	record, sts, err := c.readDCLRecord(r.String("LOGICAL_NAME"), prompt, keyed)
+	timeout, err := readTimeOut(r)
+	if err != nil {
+		return err
+	}
+
+	record, sts, err := c.readDCLRecord(r.String("LOGICAL_NAME"), prompt, keyed, timeout)
 	if err != nil {
 		var unread *deleteFailed
 		if !errors.As(err, &unread) {
@@ -796,12 +868,13 @@ func (e *deleteFailed) Error() string { return fmt.Sprintf("READ/DELETE: status 
 
 // readDCLRecord reads READ's record from the file logical names (as
 // typed): one OPEN opened, or another process-permanent file (see the top
-// of this file), with keyed's qualifiers if the file takes them. It returns
-// the record and RMS$_NORMAL, or the RMS status
-// for why there is none (RMS$_EOF at the end of the file, RMS$_RTB with
-// the whole record for one too long), or err for a name that has no
-// file.
-func (c *Interpreter) readDCLRecord(logical, prompt string, keyed rms.DCLRead) (string, uint32, error) {
+// of this file), with keyed's qualifiers if the file takes them, and
+// timeout's limit if it is the terminal. It returns the record and
+// RMS$_NORMAL, or the RMS status for why there is none (RMS$_EOF at the
+// end of the file, RMS$_RTB with the whole record for one too long,
+// RMS$_TMO for the terminal's time run out), or err for a name that has
+// no file.
+func (c *Interpreter) readDCLRecord(logical, prompt string, keyed rms.DCLRead, timeout readTimeout) (string, uint32, error) {
 	var (
 		record string
 		sts    = rmsNormalStatus
@@ -809,7 +882,7 @@ func (c *Interpreter) readDCLRecord(logical, prompt string, keyed rms.DCLRead) (
 
 	switch f, e := c.dclTarget(logical); {
 	case f != nil && f.terminal:
-		return c.readTerminalRecord(prompt)
+		return c.readTerminalRecord(prompt, timeout)
 	case f != nil:
 		var data []byte
 
@@ -825,7 +898,7 @@ func (c *Interpreter) readDCLRecord(logical, prompt string, keyed rms.DCLRead) (
 	case e != nil && e == c.procedureInput:
 		level := c.currentLevel()
 		if level == nil || level.source.plain {
-			return c.readTerminalRecord(prompt)
+			return c.readTerminalRecord(prompt, timeout)
 		}
 
 		line, ok := level.source.readRecord()
@@ -838,7 +911,7 @@ func (c *Interpreter) readDCLRecord(logical, prompt string, keyed rms.DCLRead) (
 		data, s := c.RTL.GetPermanent(e)
 		record, sts = string(data), s
 	case e != nil, c.undefinedPermanent(logical, "SYS$INPUT", "SYS$COMMAND"):
-		return c.readTerminalRecord(prompt)
+		return c.readTerminalRecord(prompt, timeout)
 	default:
 		return "", 0, vmserrors.New(vmserrors.CLI_UNDFIL)
 	}
@@ -851,9 +924,24 @@ func (c *Interpreter) readDCLRecord(logical, prompt string, keyed rms.DCLRead) (
 }
 
 // readTerminalRecord is READ of the terminal: a line, prompted for,
-// RMS$_EOF at its end of file (Ctrl/Z).
-func (c *Interpreter) readTerminalRecord(prompt string) (string, uint32, error) {
-	line, ok := c.readTerminal(prompt)
+// RMS$_EOF at its end of file (Ctrl/Z), and with timeout on, RMS$_TMO
+// when the time between keys runs out, with what was typed.
+func (c *Interpreter) readTerminalRecord(prompt string, timeout readTimeout) (string, uint32, error) {
+	var (
+		line string
+		ok   bool
+	)
+
+	if timeout.on {
+		var timedOut bool
+
+		if line, ok, timedOut = c.readTerminalTimed(prompt, timeout.seconds); timedOut {
+			return line, rmsTMOStatus, nil
+		}
+	} else {
+		line, ok = c.readTerminal(prompt)
+	}
+
 	if !ok {
 		return "", rmsEOFStatus, nil
 	}

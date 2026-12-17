@@ -140,7 +140,11 @@ was planned and done 2026-12-16, with the author's hands-on check; its doc is
 Phase 188 (the node name: `vax.node.name`, else the host's short name,
 in upper case, for $GETSYI, LIB$GET_HOSTNAME, SHOW SYSTEM, and full
 device names) was planned and done 2026-12-16; its doc is
-`docs/planning/PHASE-188 - node name.md`. PLAN.md's
+`docs/planning/PHASE-188 - node name.md`. Phase 189 (READ/TIME_OUT: a
+read of the terminal limited from the prompt and between keys, as
+IO$M_TIMED limits a `$QIO` read; held to `testdata/read189`) was planned
+2026-12-16; its doc is `docs/planning/PHASE-189 - READ time out.md`,
+the probe's run on VMS pending. PLAN.md's
 candidate phases (VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.
 Before it came PL/I (Phases

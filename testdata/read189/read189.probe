@@ -1,0 +1,12 @@
+! read189.probe: Phase 189's probe (README.md), what VMS 7.1's DCL does
+! with READ/TIME_OUT: the status and message when the time runs out,
+! the procedure's ON action, the symbol, what was typed, how the time is
+! counted, and the qualifier's values.
+!
+!     govax probe --connection simh testdata/read189
+PROBE read189
+    SCRIPT "read189.script"
+    SEND "RTMO.COM"
+    CAPTURE "vax/read189.capture"
+    ACCOUNT SYSTEM
+END PROBE

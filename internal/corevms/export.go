@@ -1,11 +1,13 @@
 package corevms
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/vm"
+	"github.com/tucats/govax/internal/vmsdef"
 )
 
 // What an RTL package needs from the Environment (docs/planning/PHASE-34.md,
@@ -276,7 +278,22 @@ type TerminalReadOptions struct {
 	// return, as RMS's prompts are written (docs/planning/PHASE-177 -
 	// connections.md, subtask 3).
 	Command, PlainPrompt bool
+
+	// Timed is a read with a time limit, as IO$M_TIMED makes a $QIO
+	// read one: TimeLimit seconds may pass from the prompt to the first
+	// key, and then between keys, before the read ends with the line as
+	// far as it was typed and ErrReadTimeout (the I/O User's Reference
+	// Manual, table 5.6). A TimeLimit of 0 reads only what was typed
+	// ahead. On a terminal the host edits, the limit is the whole read's,
+	// as for a $QIO read there; with the scheduler off there is none.
+	// DCL's READ/TIME_OUT.
+	Timed     bool
+	TimeLimit int
 }
+
+// ErrReadTimeout is a timed line read's error (TerminalReadOptions.Timed)
+// when its time ran out: the line returned with it is what was typed.
+var ErrReadTimeout = errors.New("corevms: the terminal read's time ran out")
 
 // readPermanentLine is ReadInputLine for name, SYS$INPUT or SYS$COMMAND,
 // with opts for a read of the terminal.
@@ -313,8 +330,20 @@ func (env *Environment) readTerminalInput(prompt string, maxLen int, opts Termin
 		spec.prompt, spec.initial = prompt+opts.Initial, ""
 	}
 
+	if opts.Timed {
+		spec.timed, spec.limit = true, uint64(max(opts.TimeLimit, 0))*vmsdef.TicksPerSecond
+	}
+
 	if err := env.awaitTerminal(spec, lineEnd); err != nil {
 		return "", false, err
+	}
+
+	if spec.timed {
+		if typed, expired := env.expireTerminalRead(maxLen, lineEnd); expired {
+			env.countIO(false)
+
+			return typed, true, ErrReadTimeout
+		}
 	}
 
 	line, ok = readTerminalLine(env, maxLen)
@@ -365,7 +394,8 @@ func (env *Environment) TerminalReadReady() bool {
 		return term.drv.hasResult(r)
 	}
 
-	return i == 0 && lineReady(env.consoleReader(), src, term.queue[0].spec.maxLen, lineEnd)
+	// A timed read whose time has run out is read now, to end it.
+	return i == 0 && (lineReady(env.consoleReader(), src, term.queue[0].spec.maxLen, lineEnd) || term.queue[0].expired())
 }
 
 // ClearPendingWait forgets the wait a read that returned ErrWait began,

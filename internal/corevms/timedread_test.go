@@ -1,8 +1,10 @@
 package corevms
 
 import (
+	"errors"
 	"testing"
 
+	"github.com/tucats/govax/internal/sched"
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
@@ -102,5 +104,167 @@ func TestTimedRead_host(t *testing.T) {
 
 	if st, n, _ := readIOSB(a, iosb); st != uint16(ssTimeout) || n != 2 || a.readString(buf, 2) != "ab" {
 		t.Errorf("IOSB %d, %d; want SS$_TIMEOUT with ab", st, n)
+	}
+}
+
+// Timed line reads (docs/planning/PHASE-189 - READ time out.md):
+// TerminalReadOptions.Timed, DCL's READ/TIME_OUT, the same limit for a
+// process's own line read.
+
+// timedLineReader is a process on env's driven terminal, and a function
+// that makes its timed line read of SYS$COMMAND as DCL would: again
+// after each wait.
+func timedLineReader(t *testing.T, env *Environment, limit int) (*Environment, func() (string, bool, error)) {
+	t.Helper()
+
+	p := newProcess(t, env)
+	p.terminal = env.terminal
+
+	return p, func() (string, bool, error) {
+		line, ok, err := p.ReadCommandLineWith("> ", 80, TerminalReadOptions{Timed: true, TimeLimit: limit})
+		p.enterWait(errors.Is(err, ErrWait))
+
+		return line, ok, err
+	}
+}
+
+// TestTimedLineRead_driven: on a driven terminal a timed line read's
+// limit is the time between keys, from its prompt: each key starts it
+// again, and when it runs out the read gets what was typed, with
+// ErrReadTimeout, the process's wait over. A key typed after that is
+// type-ahead.
+func TestTimedLineRead_driven(t *testing.T) {
+	env, line, _, _ := drivenFixture(t)
+
+	now := uint64(1_000_000_000)
+	env.Clock = func() uint64 { return now }
+
+	p, read := timedLineReader(t, env, 5)
+
+	if _, _, err := read(); !errors.Is(err, ErrWait) {
+		t.Fatalf("the read with nothing typed: %v, want ErrWait", err)
+	}
+
+	if d, ok := env.nextTimer(); !ok || d != now+seconds(5) || !env.hostTimedWaiter() {
+		t.Errorf("next timer %d, %v; want the read's limit, a wait for the host's time", d, ok)
+	}
+
+	now += seconds(4)
+	line.Feed("ab")
+	env.pollEvents()
+
+	now += seconds(4)
+	env.pollEvents()
+	wantState(t, p, sched.StateLEF, sched.ResourceNone)
+
+	if _, _, err := read(); !errors.Is(err, ErrWait) {
+		t.Fatalf("the read 4 seconds after a key: %v, want ErrWait", err)
+	}
+
+	now += seconds(2)
+	env.pollEvents()
+	wantState(t, p, sched.StateCOM, sched.ResourceNone)
+
+	if got, ok, err := read(); !errors.Is(err, ErrReadTimeout) || !ok || got != "ab" {
+		t.Errorf("the read after its limit: %q, %v, %v; want ab, ErrReadTimeout", got, ok, err)
+	}
+
+	if _, ok := env.nextTimer(); ok || env.hostTimedWaiter() {
+		t.Error("the read is still a timer after it ended")
+	}
+
+	line.Feed("c")
+
+	if got := line.TakeOutput(); got != "\r> ab" {
+		t.Errorf("echoed %q, want the prompt and ab alone", got)
+	}
+}
+
+// TestTimedLineRead_inTime: a line typed within the limit is the read's,
+// as an untimed read's is.
+func TestTimedLineRead_inTime(t *testing.T) {
+	env, line, _, _ := drivenFixture(t)
+
+	now := uint64(1_000_000_000)
+	env.Clock = func() uint64 { return now }
+
+	_, read := timedLineReader(t, env, 5)
+
+	if _, _, err := read(); !errors.Is(err, ErrWait) {
+		t.Fatalf("the read with nothing typed: %v, want ErrWait", err)
+	}
+
+	now += seconds(3)
+	line.Feed("ok\r")
+	env.pollEvents()
+
+	if got, ok, err := read(); err != nil || !ok || got != "ok" {
+		t.Errorf("the read: %q, %v, %v; want ok", got, ok, err)
+	}
+}
+
+// TestTimedLineRead_zero: a limit of 0 reads the type-ahead only: a line
+// typed ahead is the read's, part of one is returned as far as it goes
+// with ErrReadTimeout, and nothing is an empty line timed out, all at
+// once.
+func TestTimedLineRead_zero(t *testing.T) {
+	for _, c := range []struct {
+		name, ahead, want string
+		err               error
+	}{
+		{"a line", "one\r", "one", nil},
+		{"part of a line", "pa", "pa", ErrReadTimeout},
+		{"nothing", "", "", ErrReadTimeout},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			env, line, _, _ := drivenFixture(t)
+			_, read := timedLineReader(t, env, 0)
+
+			line.Feed(c.ahead)
+
+			got, ok, err := read()
+			if !errors.Is(err, c.err) || !ok || got != c.want {
+				t.Errorf("the read: %q, %v, %v; want %q, %v", got, ok, err, c.want, c.err)
+			}
+
+			if len(env.terminal.queue) != 0 {
+				t.Error("the read is still in the terminal's queue")
+			}
+		})
+	}
+}
+
+// TestTimedLineRead_host: on a terminal the host edits, the limit is the
+// whole read's: when it runs out the read gets what has come.
+func TestTimedLineRead_host(t *testing.T) {
+	env, term, _, _, _ := pendingFixture(t)
+
+	now := uint64(1_000_000_000)
+	env.Clock = func() uint64 { return now }
+
+	read := func() (string, bool, error) {
+		line, ok, err := env.ReadCommandLineWith("> ", 80, TerminalReadOptions{Timed: true, TimeLimit: 5})
+		env.enterWait(errors.Is(err, ErrWait))
+
+		return line, ok, err
+	}
+
+	if _, _, err := read(); !errors.Is(err, ErrWait) {
+		t.Fatalf("the read with nothing typed: %v, want ErrWait", err)
+	}
+
+	term.typeIn("ab")
+	now += seconds(4)
+	env.pollEvents()
+
+	if _, _, err := read(); !errors.Is(err, ErrWait) {
+		t.Fatalf("the read before its limit: %v, want ErrWait", err)
+	}
+
+	now += seconds(1)
+	env.pollEvents()
+
+	if got, ok, err := read(); !errors.Is(err, ErrReadTimeout) || !ok || got != "ab" {
+		t.Errorf("the read after its limit: %q, %v, %v; want ab, ErrReadTimeout", got, ok, err)
 	}
 }

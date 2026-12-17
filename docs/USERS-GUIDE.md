@@ -8626,7 +8626,7 @@ instead.
 
 ```text
 OPEN [/READ] [/WRITE] [/APPEND] [/SHARE[=READ|WRITE]] [/ERROR=label] logical-name file
-READ [/END_OF_FILE=label] [/ERROR=label] [/PROMPT=string]
+READ [/END_OF_FILE=label] [/ERROR=label] [/PROMPT=string] [/TIME_OUT=n]
      [/KEY=string] [/INDEX=n] [/MATCH=EQ|GE|GT] [/DELETE] [/NOLOCK] logical-name symbol
 WRITE [/ERROR=label] [/UPDATE] [/SYMBOL] logical-name expression[,...]
 CLOSE [/ERROR=label] logical-name
@@ -8652,6 +8652,18 @@ position, as `READ` and `WRITE` do.
 `SYS$INPUT`, `SYS$OUTPUT`, `SYS$ERROR`, and `SYS$COMMAND` don't need to
 be opened. `READ SYS$COMMAND` and `INQUIRE` read from the terminal,
 even inside a procedure.
+
+`/TIME_OUT=n` limits a `READ` from the terminal to `n` seconds, from 0
+to 255: the time from the prompt to the first key, and then between
+keys. If the time runs out, the `READ` fails with `%RMS-W-TMO, timeout
+period expired`, the symbol keeps its old value, and the `/ERROR` label,
+if any, receives control. Because the status is a warning, a procedure's
+default `ON ERROR` action isn't taken. `/TIME_OUT=0` reads only what was
+typed ahead. A `READ` from a file isn't limited.
+
+```text
+$ READ/TIME_OUT=30/ERROR=NO_ANSWER/PROMPT="Continue? " SYS$COMMAND ANSWER
+```
 
 The file can also be a terminal. `OPEN/READ/WRITE T TT:` opens your own
 terminal: `READ T` reads a line typed there, and `WRITE T` writes to it.

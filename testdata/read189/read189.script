@@ -1,0 +1,183 @@
+! read189.script - Phase 189's probe (README.md): what VMS 7.1's DCL
+! does with READ/TIME_OUT. "govax probe --connection simh
+! testdata/read189" runs it, logged in as SYSTEM at OPA0:, its default
+! directory the probe's, where RTMO.COM is.
+!
+! Most cases run RTMO.COM, which makes one READ/TIME_OUT with the prompt
+! "T> " and then shows how long it took in hundredths of a second
+! (ELAPSED), its status, and its symbol, which starts as "OLD". A case
+! that waits for the time to run out waits for DCL's prompt by its text
+! (WAIT), not SYNC: at govax a SYNC would end as soon as the READ
+! waits for keys.
+!
+! The cases are independent: each defines what it uses, so that govax's
+! oracle can replay any one of them by itself.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 80 24
+SET TIMEOUT 60
+SET KEYDELAY 50
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+END RECOVER
+
+! RTMO runs RTMO.COM with seconds and a mode (RTMO.COM's P1 and P2),
+! up to its READ's prompt.
+PROCEDURE RTMO seconds mode=""
+    TYPE "@RTMO <$seconds> <$mode>"
+    WAIT "T> " TIMEOUT 20
+END PROCEDURE
+
+! VALUE makes a READ of the terminal with qualifiers (a /TIME_OUT
+! value, or none): if it prompts, a line is typed at once; if it
+! doesn't, the qualifier was refused, or the time ran out at once.
+! PV is the prompt, "V> ", kept out of the command's echo; it is
+! substituted inside quotes, which keep its space.
+PROCEDURE VALUE qualifiers
+    TYPE "READ<$qualifiers>/PROMPT=""''PV'"" SYS$COMMAND X"
+    WAIT FIRST TIMEOUT 15
+        WHEN "<NUL>$ "
+        WHEN "V> "
+            TYPE "LINE"
+            WAIT "<NUL>$ " TIMEOUT 20
+    END WAIT
+    DCL "SHOW SYMBOL $STATUS"
+END PROCEDURE
+
+CASE S00 "the starting point: VMS's version, the directory, the helper"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+    DCL "SHOW DEFAULT"
+    DCL "TYPE RTMO.COM"
+END CASE
+
+CASE T01 "READ/TIME_OUT=3 at DCL's prompt, nothing typed"
+    DCL "X = ""OLD"""
+    TYPE "READ/TIME_OUT=3 SYS$COMMAND X"
+    WAIT "<NUL>$ " TIMEOUT 20
+    DCL "SHOW SYMBOL $STATUS"
+    DCL "SHOW SYMBOL X"
+END CASE
+
+CASE T02 "in a procedure with no /ERROR, nothing typed: the ON action"
+    RTMO 3
+    WAIT "<NUL>$ " TIMEOUT 20
+    DCL "SHOW SYMBOL $STATUS"
+END CASE
+
+CASE T03 "with /ERROR=label, nothing typed"
+    RTMO 3 MODE ERR
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+CASE T04 "with /END_OF_FILE=label alone, nothing typed"
+    RTMO 3 MODE EOF
+    WAIT "<NUL>$ " TIMEOUT 20
+    DCL "SHOW SYMBOL $STATUS"
+END CASE
+
+CASE T05 "part of a line typed, no Return: the symbol"
+    RTMO 4 MODE ERR
+    SEND "ABC"
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+! If the time is the whole read's, it runs out 2 seconds after A, and
+! B and C are typed at DCL's prompt; the Return then runs them as a
+! command. If it is the time between keys, it runs out 5 seconds after
+! C (ELAPSED near 14 seconds), and the Return is an empty command.
+CASE T06 "keys 3 seconds apart with /TIME_OUT=5: the time between keys, or the whole read's?"
+    RTMO 5 MODE ERR
+    SLEEP 3
+    SEND "A"
+    SLEEP 3
+    SEND "B"
+    SLEEP 3
+    SEND "C"
+    WAIT "<NUL>$ " TIMEOUT 30
+    TYPE ""
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+CASE T07 "a line typed in time"
+    RTMO 5 MODE ERR
+    SLEEP 2
+    TYPE "HELLO"
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+CASE T08 "/TIME_OUT=0, nothing typed"
+    TYPE "@RTMO 0 ERR"
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+CASE T09 "/TIME_OUT=0, a line typed ahead"
+    TYPE "@RTMO 0 AHEAD"
+    WAIT "START"
+    SLEEP 1
+    TYPE "TYPED"
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+CASE T10 "/TIME_OUT=0, part of a line typed ahead"
+    TYPE "@RTMO 0 AHEAD"
+    WAIT "START"
+    SLEEP 1
+    SEND "PART"
+    WAIT "<NUL>$ " TIMEOUT 20
+    TYPE ""
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+CASE T11 "/TIME_OUT=1, twice: how long a second is"
+    RTMO 1 MODE ERR
+    WAIT "<NUL>$ " TIMEOUT 20
+    RTMO 1 MODE ERR
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+CASE T12 "the qualifier's values"
+    DCL "PV = ""V"" + ""> """
+    VALUE "/TIME_OUT=255"
+    VALUE "/TIME_OUT=256"
+    VALUE "/TIME_OUT=1000"
+    VALUE "/TIME_OUT=-1"
+    VALUE "/TIME_OUT"
+    VALUE "/TIME_OUT=ABC"
+    VALUE "/TIME_OUT=%X10"
+    VALUE "/NOTIME_OUT"
+END CASE
+
+CASE T13 "a file OPEN opened"
+    DCL "OPEN/READ F RTMO.COM"
+    DCL_STATUS "READ/TIME_OUT=1 F X"
+    DCL "SHOW SYMBOL X"
+    DCL "CLOSE F"
+END CASE
+
+CASE T14 "SYS$INPUT in a procedure: its data line"
+    TYPE "@RTMO 1 DATA"
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+CASE T15 "Ctrl/Z in a timed read"
+    RTMO 5 MODE EOF
+    KEY CTRL/Z
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE
+
+CASE T16 "at DCL's prompt with /ERROR=label"
+    TYPE "READ/TIME_OUT=2/ERROR=NOWHERE SYS$COMMAND X"
+    WAIT "<NUL>$ " TIMEOUT 20
+    DCL "SHOW SYMBOL $STATUS"
+END CASE
+
+CASE T17 "Ctrl/U in a timed read, then nothing: does an editing key count as a key?"
+    RTMO 4 MODE ERR
+    SLEEP 3
+    SEND "AB"
+    KEY CTRL/U
+    WAIT "<NUL>$ " TIMEOUT 20
+END CASE

@@ -100,8 +100,14 @@
 /TIME_OUT
 
       /TIME_OUT=n
+      /NOTIME_OUT (default)
 
-   Accepted, but has no effect.
+   Limits a READ from the terminal to n seconds, from 0 to 255: the
+   time from the prompt to the first key, and then between keys.  If
+   the time runs out, the READ fails with "%RMS-W-TMO, timeout period
+   expired", the symbol is left as it was, and the /ERROR label, if
+   any, receives control.  /TIME_OUT=0 reads only what was typed
+   ahead.  A READ from a file is not limited.
 
 2 Examples
 
