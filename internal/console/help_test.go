@@ -28,8 +28,8 @@ func TestHelpTopics(t *testing.T) {
 	}{
 		{[]string{"SHOW", "LOGICAL"}, []string{"logical names"}},
 		{[]string{"SH", "LOGI"}, []string{"logical names"}},
-		{[]string{"INITIALIZE"}, []string{"selected by its qualifier, which is"}},
-		{[]string{"INIT"}, []string{"selected by its qualifier, which is"}},
+		{[]string{"INITIALIZE"}, []string{"performs one of four other operations"}},
+		{[]string{"INIT"}, []string{"performs one of four other operations"}},
 		{[]string{"INITIALIZE", "/VAX"}, []string{"INITIALIZE/VAX pages"}},
 		{[]string{"INITIALIZE", "/CONTAINER"}, []string{"INITIALIZE/CONTAINER container-file"}},
 		{[]string{"DIRECTORY"}, []string{"Lists files on a mounted volume"}},

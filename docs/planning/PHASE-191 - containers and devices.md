@@ -900,7 +900,7 @@ tested by a multitest test of its own.
     2026-12-17).
 16. **INITIALIZE of an attached container** (Decision 16):
     VMS's `INITIALIZE device label` on an attachment, its privileges;
-    tests.
+    tests (done 2026-12-17).
 17. **Device protection** (Decision 17): MOUNT's and INITIALIZE's
     check of R or C access, `SET SECURITY/CLASS=DEVICE` (/PROTECTION,
     /OWNER, /ACL) and `SHOW SECURITY/CLASS=DEVICE`, SHOW DEVICE/FULL's
@@ -1360,6 +1360,32 @@ tested by a multitest test of its own.
   (masked); and a stopped VAX image (only MOUNT's stop was probed) and
   a stopped job's logout without its report.
 
+- Subtask 16: INITIALIZE of an attached container. `INITIALIZE device
+  label` writes a new volume over the container attached to the drive,
+  which keeps its size, through the attachment's own open file (rms's
+  `InitializeAttached`; ods2's `volume.Initialize` clears the fixed
+  structures itself, so the old volume's blocks there don't survive),
+  owned by the caller's UIC, VMS's default /OWNER_UIC; it says nothing
+  and leaves SS$_NORMAL (Q03). A missing label is asked for, `_Label: `.
+  The refusals, in order: IVDEVNAM and NOSUCHDEV, as before; a volume
+  mounted, SYSTEM-F-DEVMOUNT (Q01); an empty drive, `%INIT-F-MEDOFL`
+  (%X107501A4, Q02); another's volume without VOLPRO,
+  `%INIT-F-NOVOLPRO` (%X107528AC, O01's line; the DCL Dictionary's rule:
+  a blank disk, or a volume the caller's UIC or [0,0] owns, needs
+  nothing; corevms's rule INITIALIZE); a write-locked drive,
+  `%INIT-F-WRITLCK` (unconfirmed). INIT's statuses are VMS's numbers,
+  facility 117 (`vmserrors/codes_init.go`, `INITFacility`), the message
+  shown and STS$M_INHIB_MSG set, as MOUNT's. HELP INITIALIZE and the
+  guide's INITIALIZE section describe it (no longer "isn't carried
+  out"). Tests: dclcmd's TestInitializeDevice (Q01 to Q03, a size kept,
+  NOSUCHDEV, a write-locked drive) and TestInitializeDeviceOwner
+  (NOVOLPRO, a volume [0,0] or the caller owns, a blank disk, VOLPRO);
+  console's HELP test; the oracle, Q02 and Q03 off its pending list.
+  Unconfirmed, for DEVIATIONS.md: MEDOFL is asked before the volume's
+  ownership (VMS's order for an unprivileged user and an empty drive
+  wasn't probed), WRITLCK's message, and a label over 12 characters
+  (ods2's refusal, `%DCL-E-INITFAIL`).
+
 ## Where things stand
 
-Subtasks 1 to 15 done 2026-12-17. Subtask 16 next.
+Subtasks 1 to 16 done 2026-12-17. Subtask 17 next.

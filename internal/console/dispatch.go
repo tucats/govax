@@ -344,14 +344,14 @@ func (d *Dispatcher) bindGrammar() {
 	// does (a volume is INITIALIZE/CONTAINER's): DCL's INSFPRM, as SET,
 	// SHOW, and INSTALL alone give, where NOHANDLER was (Phase 113,
 	// subtask 11; unconfirmed against VMS, whose INITIALIZE alone asks for
-	// a device). INITIALIZE device label, VMS's form, is answered as VMS
-	// answers it for a device it can't initialize (InitializeDevice).
+	// a device). INITIALIZE device label, VMS's form, writes a volume over
+	// the container attached to the drive (InitializeDevice).
 	g.Bind("INITIALIZE", func(r *dcl.Result) error {
 		if !r.Present("DEVICE") {
 			return vmserrors.New(vmserrors.CLI_INSFPRM)
 		}
 
-		return d.Console.cmd().InitializeDevice(r.String("DEVICE"))
+		return d.Console.cmd().InitializeDevice(r.String("DEVICE"), r.String("LABEL"))
 	})
 	g.Bind("START", func(*dcl.Result) error { return vmserrors.New(vmserrors.CLI_INSFPRM) })
 

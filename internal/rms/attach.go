@@ -10,6 +10,7 @@ import (
 
 	"github.com/tucats/ods2/diskimage"
 	"github.com/tucats/ods2/ondisk"
+	"github.com/tucats/ods2/volume"
 )
 
 // Containers attached to disk drives (docs/planning/PHASE-191 - containers
@@ -602,4 +603,42 @@ func (t *MountTable) MountName(device string, job uint32) (string, bool) {
 	name, ok := entry.names[job]
 
 	return name, ok
+}
+
+// ErrDriveWriteLocked is InitializeAttached's refusal of a write-locked
+// drive.
+var ErrDriveWriteLocked = errors.New("the drive is write-locked")
+
+// InitializeAttached writes a new, empty volume labeled label, owned by
+// owner (group<<16 | member), over the container attached to device's
+// drive, which keeps its size: VMS's INITIALIZE device label
+// (docs/planning/PHASE-191 - containers and devices.md, Decision 16). The
+// volume is written through the attachment's own open file, so a host
+// path renamed or replaced since the attach changes nothing. It fails
+// with a *NoMediumError for an empty drive, ErrMounted for a drive with a
+// volume mounted, and ErrDriveWriteLocked for a write-locked one.
+func (t *MountTable) InitializeAttached(device, label string, owner uint32) error {
+	key := normalizeDeviceName(device)
+
+	a, ok := t.attached[key]
+	if !ok {
+		return &NoMediumError{Device: key}
+	}
+
+	if _, mounted := t.mounts[key]; mounted {
+		return ErrMounted
+	}
+
+	if a.WriteLocked {
+		return ErrDriveWriteLocked
+	}
+
+	opts := initializeOptions(label, 0)
+	opts.Owner = ondisk.Uic{Group: uint16(owner >> 16), Member: uint16(owner)}
+
+	if err := volume.Initialize(writableHeldImage{heldImage{a}}, opts); err != nil {
+		return fmt.Errorf("rms: initializing %s: %w", key, err)
+	}
+
+	return nil
 }

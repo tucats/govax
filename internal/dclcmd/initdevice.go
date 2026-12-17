@@ -5,15 +5,15 @@ import (
 	"strings"
 
 	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // This file holds the device checks MOUNT, DISMOUNT, and INITIALIZE make
 // before they look at a volume, and INITIALIZE device label, VMS's form
-// of the command, which govax doesn't carry out: a volume is made by
-// INITIALIZE/CONTAINER, in a host file (docs/planning/PHASE-157 -
-// normalized messages.md, subtask 7).
+// of the command, carried out on the container attached to the drive
+// (docs/planning/PHASE-191 - containers and devices.md, Decision 16).
 
 // The system's conditions these commands report, besides SS$_NOSUCHDEV
 // (vmserrors.SS_NOSUCHDEV): SS$_IVDEVNAM, "invalid device name";
@@ -83,25 +83,72 @@ func (c *Context) deviceExists(physical string) bool {
 	return found
 }
 
-// InitializeDevice is INITIALIZE device label, VMS's form, as VMS answers
-// it when it can't initialize the device: a device the system hasn't is
-// %SYSTEM-W-NOSUCHDEV (%X00000908, VMS 7.3: testdata/msg157's K08), one
-// with a volume mounted %SYSTEM-F-DEVMOUNT, and any other
-// %SYSTEM-F-MEDOFL, a drive with no medium in it, which is what a govax
-// device without a container is (both govax's choice). A name that isn't
-// a device's is %SYSTEM-F-IVDEVNAM.
-func (c *Context) InitializeDevice(device string) error {
+// InitializeDevice is INITIALIZE device label, VMS's form: a new, empty
+// volume labeled label is written over the container attached to the
+// device's drive, which keeps its size (docs/planning/PHASE-191 -
+// containers and devices.md, Decision 16; rms's InitializeAttached), owned
+// by the caller's UIC, as VMS's default /OWNER_UIC is. VMS 7.1 said
+// nothing and left $STATUS SS$_NORMAL (testdata/mnt191's Q03). A label
+// not given is asked for, "_Label: ", as DCL asks for a missing
+// parameter. The refusals, in order:
+//
+//   - a name that isn't a device's, %SYSTEM-F-IVDEVNAM, and a device the
+//     system hasn't, %SYSTEM-W-NOSUCHDEV (%X00000908, VMS 7.3:
+//     testdata/msg157's K08);
+//   - a device with a volume mounted, %SYSTEM-F-DEVMOUNT (Q01);
+//   - an empty drive, %INIT-F-MEDOFL (%X107501A4, Q02);
+//   - a volume another owns, without VOLPRO, %INIT-F-NOVOLPRO
+//     (%X107528AC, O01; the DCL Dictionary: a blank disk, or one the
+//     caller's UIC or [0,0] owns, needs nothing);
+//   - a write-locked drive, %INIT-F-WRITLCK (unconfirmed).
+//
+// INIT's statuses carry STS$M_INHIB_MSG, the message shown, as MOUNT's do.
+func (c *Context) InitializeDevice(device, label string) error {
+	label = strings.ToUpper(strings.TrimSpace(label))
+	for label == "" {
+		if c.AskParameter == nil {
+			return vmserrors.New(vmserrors.CLI_INSFPRM)
+		}
+
+		reply, more := c.AskParameter("_Label: ")
+		if !more {
+			c.setStatus(ssNormal | stsInhibitMsg)
+
+			return nil
+		}
+
+		label = strings.ToUpper(strings.TrimSpace(parameterText(strings.TrimSpace(reply))))
+	}
+
 	physical, err := c.mountDevice(device)
 	if err != nil {
 		return err
 	}
 
 	switch _, mounted := c.Mounts.Lookup(physical); {
-	case !c.deviceExists(physical):
+	case !c.driveExists(physical):
 		return vmserrors.New(vmserrors.SS_NOSUCHDEV)
 	case mounted:
 		return statusFailure(ssDevMount)
 	}
 
-	return statusFailure(ssMedOfl)
+	attachment, attached := c.Mounts.AttachmentOf(physical)
+	if !attached {
+		return mountFailure(vmserrors.INIT_MEDOFL)
+	}
+
+	if id, volume := c.Mounts.AttachedIdentity(physical); volume && id.OwnerUIC != 0 &&
+		id.OwnerUIC != c.processUIC() && c.RTL != nil && c.RTL.CommandPrivilege("INITIALIZE") != 0 {
+		return mountFailure(vmserrors.INIT_NOVOLPRO)
+	}
+
+	if attachment.WriteLocked {
+		return mountFailure(vmserrors.INIT_WRITLCK)
+	}
+
+	if err := c.Mounts.InitializeAttached(physical, label, c.processUIC()); err != nil {
+		return vmserrors.Wrap(vmserrors.CLI_INITFAIL, rms.ExplainOwn(err, true), device)
+	}
+
+	return c.normalStatus(nil)
 }

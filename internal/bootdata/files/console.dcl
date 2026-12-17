@@ -662,9 +662,9 @@ grammar console
     !
     verb initialize
 
-        ! VMS's INITIALIZE device label, which govax doesn't carry out:
-        ! a device the system hasn't is SS$_NOSUCHDEV, as on VMS
-        ! (internal/dclcmd/initdevice.go, Phase 157).
+        ! VMS's INITIALIZE device label: a volume written over the
+        ! container attached to the drive (internal/dclcmd/initdevice.go,
+        ! Phase 191).
         parameter   device               -
                     /type=$name
         parameter   label                -

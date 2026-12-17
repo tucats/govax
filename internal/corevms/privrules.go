@@ -307,6 +307,13 @@ var (
 	ruleInitContainer = newRule("INITIALIZE/CONTAINER an existing container", "VOLPRO",
 		"DCL Dictionary INITIALIZE; the review, 4")
 
+	// INITIALIZE device label of a volume someone else owns (the DCL
+	// Dictionary: a blank disk, or one the caller's UIC or [0,0] owns,
+	// needs nothing). VMS 7.1 refused TESTER's with %INIT-F-NOVOLPRO
+	// (testdata/mnt191's O01); dclcmd gives that message.
+	ruleInitVolume = newRule("INITIALIZE a volume another owns", "VOLPRO",
+		"DCL Dictionary INITIALIZE; testdata/mnt191's O01")
+
 	// INSTALL's ADD and REMOVE change the known file list every process's
 	// image activator reads (Decision 9); LIST needs nothing. VMS 7.1
 	// refused ADD with SS$_NOCMKRNL (PRIV94U, the INSTALLED sections).

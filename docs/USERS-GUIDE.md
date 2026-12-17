@@ -6000,11 +6000,21 @@ $ INITIALIZE/CONTAINER "nosuch/work.dsk" WORK /DEVICE=RD54
 -SYSTEM-W-NOSUCHFILE, no such file
 ```
 
-`INITIALIZE device-name volume-label`, the VMS form that formats a
-disk, isn't carried out, because a govax disk is a container. It is
-answered as VMS answers it for a device that it can't initialize: a
-device that doesn't exist is `%SYSTEM-W-NOSUCHDEV`, and a device with a
-volume mounted is `%SYSTEM-F-DEVMOUNT`.
+`INITIALIZE device-name volume-label`, VMS's form, writes a new, empty
+volume over the container attached to the drive (by MOUNT/CONTAINER or
+SYSMAN's CONTAINER ATTACH), which keeps its size; everything on the old
+volume is lost. The new volume is owned by your UIC and isn't mounted.
+Writing over a volume that another user owns requires VOLPRO
+(`%INIT-F-NOVOLPRO`); a blank disk, or a volume that your UIC or [0,0]
+owns, requires nothing. An empty drive is `%INIT-F-MEDOFL`, a device
+that doesn't exist `%SYSTEM-W-NOSUCHDEV`, and a device with a volume
+mounted `%SYSTEM-F-DEVMOUNT`.
+
+```text
+$ INITIALIZE DUA2: SCRATCH
+$ MOUNT DUA2: SCRATCH
+%MOUNT-I-MOUNTED, SCRATCH mounted on _GOVAX$DUA2:
+```
 
 #### MOUNT and DISMOUNT
 

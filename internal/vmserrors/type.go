@@ -36,6 +36,7 @@ const (
 	LIBRFacility  = 9  // The LIBRARY command, as VMS's LIBRARIAN names itself
 	EDITFacility  = 10 // The EDIT command and SET EDITOR
 	EDTFacility   = 11 // EDIT/EDT, the EDT editor (internal/edt); its statuses carry VMS's number, 133
+	INITFacility  = 12 // INITIALIZE of a device; its statuses carry VMS's number, 117
 	GOVAXFacility = 15 // govax's own messages, which belong to no VMS facility (Phase 157, D.8)
 
 	// Well known names for the severity field values. Note that, matching
@@ -115,6 +116,7 @@ var FacilityNames = map[uint32]string{
 	LIBRFacility:  "LIBRAR",
 	EDITFacility:  "EDIT",
 	EDTFacility:   "EDT",
+	INITFacility:  "INIT",
 	GOVAXFacility: "GOVAX", // govax's own messages, which belong to no VMS facility
 }
 
