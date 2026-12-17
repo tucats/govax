@@ -913,7 +913,8 @@ tested by a multitest test of its own.
     lock on and off, with and without a list, a batch job, SYSPRV
     without OPER, a malformed or open list, one file on two devices, a
     FIFO and a device node, a path swapped after the attach);
-    SECURITY.md's sections 1.3, 2.3, 3.2, 4.1, 4.3, and 6 updated.
+    SECURITY.md's sections 1.3, 2.3, 3.2, 4.1, 4.3, and 6 updated
+    (done 2026-12-17).
 19. **The documents**: USERS-GUIDE.md (MOUNT, DISMOUNT, SYSMAN, the
     command line, every example that mounts), HELP MOUNT, DISMOUNT,
     SYSMAN CONTAINER, and GOVAX, VAX-VMS-INTERNALS.md's volumes,
@@ -1424,7 +1425,58 @@ tested by a multitest test of its own.
   TESTER wasn't asked), a device letter's syntax error, and the RAM disk
   exemption (govax's own: a user's RAM disk is hers).
 
+- Subtask 18: the security review. The audit ("The security audit: the
+  lockdown holds") re-walked against the code, item by item:
+  - The two crossings hold (`dclcmd/containers.go`'s AttachContainer):
+    OPER first (`mayOperate`), then with a list only a listed name,
+    the lock not asked (Question 2), and without one the host gate
+    (`HostCommandAllowed`). `Trusted` is set only by the command line's
+    and the configuration's containers (cmd/govax).
+  - The list fails closed (`containerlist.Load`: unreadable, not an
+    object, a name twice in any case, an unknown entry, group or world
+    writable), the operators told (`ContainerNotice`). It lives in the
+    root, which the start's check repairs (S1-11); the containers it
+    lists are reported with the mounted ones (`listedContainers`).
+  - What a name reaches: `rms.openAttachment` stats the path, refuses
+    anything but a regular file, opens it with O_NONBLOCK (a FIFO
+    swapped in after the stat can't block govax), and checks the open
+    file again, by identity. One file under two names is refused by
+    identity (InUseError). MOUNT uses the attachment's open file.
+  - What is shown: CONTAINER SHOW gives a listed container's name and a
+    path only where the host gate allows; OPCOM's messages the name or
+    the file's base name.
+  - Found and fixed: a MOUNT/CONTAINER's attach (a mount's own, gone at
+    its dismount) left no record, though it reaches a host file. It is
+    now a record in the operator log alone, with the user, the drive,
+    and the host file (`corevms.ContainerMounted`): the terminals hear
+    nothing, as they hear nothing of VMS's mounts. The dismount that
+    ends it isn't recorded (rms ends it, below OPCOM).
+  - Device protection (subtask 17) comes after OPER and the host, before
+    the container is put in the drive, so a refused MOUNT/CONTAINER
+    leaves the drive empty and tells the operators nothing.
+
+  Tests (multitest's `containersec191_test.go`, every user at a remote
+  line): TestContainerSecurity191Locked (the lock on, no list: SYSTEM
+  with every privilege refused a path by SYSMAN and MOUNT/CONTAINER,
+  CAROL with OPER too, and SYSTEM's batch job, its log read; the console
+  attaches); TestContainerSecurity191Open (the lock off: SYSTEM attaches,
+  CAROL without SYSPRV refused the host, DAVE with SYSPRV and no OPER
+  NOOPER, ALICE NOOPER, a refused mount leaves the drive empty; the
+  operator log's records of SYSMAN's attach and a mount's);
+  TestContainerSecurity191List (the lock on, a list: CAROL attaches a
+  listed name, refused a path and an unlisted name, one file under two
+  names, a FIFO, and /dev/null; ALICE NOOPER; MOUNT/CONTAINER of a
+  listed name refused by the drive's protection with the drive left
+  empty; CONTAINER SHOW/FULL gives the name and no path; a file renamed
+  over the attached one's path isn't the one mounted);
+  TestContainerSecurity191BadList (not JSON, a name twice, mode 0666:
+  every name and a path refused BADLIST, the operator told). SECURITY.md:
+  section 1.3 (the list as the one way through the lock, and what a
+  container may be), 2.3 (OPER's row; a drive's protection), 3.2
+  (`containers.json`'s row), 4.1 (the list's row), 4.3 (the list and
+  its containers checked at the start), and 6 (step 2: a list for
+  operators).
+
 ## Where things stand
 
-Subtasks 1 to 17 done 2026-12-17. Subtask 18 (the security review)
-next.
+Subtasks 1 to 18 done 2026-12-17. Subtask 19 (the documents) next.

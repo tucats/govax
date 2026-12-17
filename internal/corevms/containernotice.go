@@ -36,6 +36,26 @@ func shownContainer(name, path string) string {
 	return name
 }
 
+// ContainerMounted records in the operator log alone that env's process
+// attached the container name (host file path) to device for a mount
+// (MOUNT/CONTAINER), which ends with the volume's dismount: a mount says
+// nothing to the operators' terminals, as VMS's doesn't, but a host
+// file reached is recorded, with who reached it (the phase's security
+// review, subtask 18).
+func (env *Environment) ContainerMounted(device, name, path string) {
+	if env.System == nil || env.System.Operator == nil || env.Process == nil {
+		return
+	}
+
+	lines := []string{"Message " + env.requesterLine(),
+		"Container " + shownContainer(name, path) + " attached to " + env.fullDeviceName(device) + " for a mount"}
+	if path != "" {
+		lines = append(lines, "Host file "+path)
+	}
+
+	env.writeOperatorLog(env.opcomBanner(), lines)
+}
+
 // ContainerDetached tells the operators that env's process took the
 // container name (host file path) out of device's drive.
 func (env *Environment) ContainerDetached(device, name, path string) {

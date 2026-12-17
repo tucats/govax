@@ -245,8 +245,12 @@ func (c *Context) AttachContainer(req ContainerRequest) (rms.Attachment, error) 
 		}
 	}
 
-	if c.RTL != nil && req.Kind == rms.AttachStanding && !req.Trusted {
+	switch {
+	case c.RTL == nil || req.Trusted:
+	case req.Kind == rms.AttachStanding:
 		c.RTL.ContainerAttached(device, a.Name, a.Path, a.WriteLocked)
+	default:
+		c.RTL.ContainerMounted(device, a.Name, a.Path)
 	}
 
 	return a, nil

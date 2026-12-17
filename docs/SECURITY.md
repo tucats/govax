@@ -92,6 +92,31 @@ console's sessions, STARTUP, and what they start are local.
 The lock is govax's most important protection for the host. Leave it on
 for any system that people outside your own host account can reach.
 
+The lock covers host paths. **`containers.json`** in the root is the one
+way through it, a file at a time: with that list there, an operator
+(`OPER`) attaches a container to a disk drive by a name the list gives
+(SYSMAN's `CONTAINER ATTACH`, `MOUNT/CONTAINER`), and the list says
+which host file that is. While the list exists, no other host file can
+be named, at the console either. A list that can't be read, isn't
+well formed, names one container twice, or that another host account
+may write refuses every name, and the operators are told why; it never
+falls back to host paths. Without a list, a container is a host path,
+which needs `OPER` and the host (`SYSPRV`, and the lock off for a remote
+process). A container named on the command line or in the profile
+(`--mount`, `--attach`, the system volume) is the host user's, and is
+checked for nothing.
+
+Whatever the list, a container must be a regular file: a directory, a
+named pipe, or a device node (a raw host disk) is refused. A file
+attached to one drive can't be attached to another under another name
+or path (it is compared by identity). The file is opened when it is
+attached, and that open file is what a mount uses: a file swapped on the
+host afterwards isn't the one mounted. CONTAINER SHOW and the operators'
+messages name a listed container by its name, and show a host path only
+to a process that the host gate allows; the operator log, the host
+user's, records each attach with its user, drive, and host file,
+MOUNT/CONTAINER's too.
+
 ---
 
 ## 2. What an attacker can try
@@ -207,11 +232,21 @@ These are as powerful as on VMS, plus what govax adds:
 | `SYSPRV` | System protection on every object, so AUTHORIZE (the authorization file) and every file. At the console, and remotely when `vax.multiuser.host` is true, the host: host files as the host user, host programs, and over SSH a host editor, whose shell escape is a shell on the host. |
 | `CMKRNL`, `CMEXEC` | Kernel or executive mode, and with it any privilege (`$SETPRV` from an inner mode). In kernel mode, a program can still halt the system (`HALT`, `XFC$HALT`), end govax (`XFC$QUIT_EMULATION`), and write to the operator's console. It can't cross the host lock. |
 | `SETPRV` | Every privilege. |
-| `OPER` | Operator functions: SHUTDOWN, `SET LOGINS`, `$BRKTHRU` to other users, queues. |
+| `OPER` | Operator functions: SHUTDOWN, `SET LOGINS`, `$BRKTHRU` to other users, queues. Attaching any container that `containers.json` lists to a drive, and taking out any that no one has mounted (section 1.3); with no list, and the host open to it, any container file. Mounting one still needs access to the drive. |
 | `SECURITY` | SHOW INTRUSION and DELETE/INTRUSION_RECORD. |
 
 Give a remote account any of these only if you would trust its owner
-with what the table says.
+with what the table says. `OPER` given to a remote account means trusting
+its owner with every container the list names.
+
+A disk drive has a security profile, as on VMS: owner [SYSTEM] and
+`S:RWPL,O:RWPL,G:R,W` by default, which `SET SECURITY/CLASS=DEVICE`
+changes. A new mount, and INITIALIZE, need read or control access to
+the drive, so a user outside the system group, without `SYSPRV`, mounts
+nothing in a drive until the operator opens it (`SET
+SECURITY/CLASS=DEVICE/PROTECTION=(W:RWPL)`, or an ACE). A user's own RAM
+disk needs no access. The profile lasts until the system stops: set it
+again in SYSTARTUP_VMS.COM.
 
 ### 2.4 On the host
 
@@ -250,6 +285,7 @@ value to use for a system that people outside your own account reach.
 | `vax.sysprv.fconfig` | true in a multiuser system, false otherwise | **true** | False lets every user read the configuration, which names host paths, the editor and printer commands, and anything else in the profile (S1-10). |
 | `vax.multiuser.maxusers` | 8 | What your users need | One account with no `/MAXJOBS` can take every unit. |
 | `vax.multiuser.idle` | 0 (no limit) | **15 to 60 minutes** | A session left open stays logged in for ever, for whoever finds the terminal (S1-10). A system that listens warns of 0 at its start. |
+| `containers.json` (a file, not a key) | none | **A list, or none** | A list lets an `OPER` user attach each container it names, through the host lock. Name in it only the containers you would hand to every operator. Without it, a host path needs the host. |
 | `vax.ramdisk.limit` | 512000 blocks (250 MB) | Lower on a small host | Users can define RAM disks, which take host memory, up to this total. |
 | `vax.editor.command`, `vax.printer.*.command` | per host | Commands you trust | govax runs these on the host: the editor for a user allowed `EDIT/HOST`, the printer command for any print job. |
 
@@ -310,6 +346,7 @@ root; a multiuser system tightens it at its start (section 4.3).
 | Web certificate key | the root, or `vax.web.key` | 0600, refused at start if group or others may read it | The web server's identity. |
 | Command histories (`*history.txt`) | the root, and users' own volumes | 0600 (an older govax made the console's 0644) | The commands SYSTEM and the host's account typed at the console. |
 | Print queue directories | `vax.printer.*.queue` | 0700, files 0600 | Print jobs waiting for the host's print command. |
+| Container list (`containers.json`) | the root | yours to make; refused if group or others may write it | The containers an operator may attach by name, and their host files (section 1.3). |
 
 ### 4.2 Could someone damage these files?
 
@@ -340,7 +377,8 @@ Yes, at each start of a multiuser system, before anyone can log in
   directly in it;
 - the profile's root, and everything in it, at any depth;
 - the authorization file, the queue file, and every container mounted
-  at the start, the system volume's among them, wherever they are.
+  at the start, the system volume's among them, wherever they are;
+- `containers.json`, and every container it lists, wherever it is.
 
 What govax keeps, `~/.govax` and the root and what is in them, it
 repairs without asking: a directory that the host's group or others may
@@ -423,7 +461,9 @@ find ~/.govax -perm +044 -print              # lists anything others may still r
 (On Linux, `find`'s test is `-perm /044`.)
 
 If you keep containers elsewhere, put them in a directory of mode 0700
-and make each 0600. A multiuser system does the same for `~/.govax`
+and make each 0600. To let operators change media without host access,
+list the containers they may use in the root's `containers.json`
+(section 1.3), mode 0600, and nothing more. A multiuser system does the same for `~/.govax`
 and the root at each start, and reports what else is open (section
 4.3); `--repair-permissions` repairs that too.
 
