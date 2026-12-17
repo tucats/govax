@@ -23,15 +23,20 @@ the rest of PLAN.md's candidate phase "Device security":
    units, OPA0:, and the printers are closed to ordinary users, and a
    user's own terminal is open to them.
 5. **Profiles kept across a boot.** Disks' profiles and the class
-   templates are kept, as VMS keeps them in VMS$OBJECTS.DAT; the other
-   devices' are made again at each boot.
+   templates are kept on the system volume, as VMS keeps them in
+   VMS$OBJECTS.DAT; the other devices' are made again at each boot.
+6. **Security alarms on devices.** SET AUDIT/ALARM and SHOW AUDIT, and
+   the alarms a device's access raises (by its class, or by an alarm ACE
+   on its ACL) and a mailbox's creation and deletion, sent to the
+   operators enabled for SECURITY, as AUDIT$SERVER sends them. The
+   alarm settings are kept across a boot.
 
 A probe of VMS 7.1 on the author's simh VAX (`testdata/dev192`) settles
-the templates and what the manual leaves open.
+the templates, the alarms' texts, and what the manuals leave open.
 
-Security alarms and audits on device access were also on the candidate
-list. They need VMS's auditing subsystem, which govax doesn't have
-(Question 1).
+Audits, the other half of VMS's security auditing (the journal
+SECURITY.AUDIT$JOURNAL and ANALYZE/AUDIT), and alarms for objects other
+than devices, are left to a candidate phase of their own (Question 1).
 
 ## Survey
 
@@ -167,8 +172,40 @@ list. They need VMS's auditing subsystem, which govax doesn't have
   ACL).
 - **Auditing** (4.8.3.7). For a device that isn't shareable, an access
   event at `$ASSIGN`; for a shareable one, at `$QIO`; creation and
-  deletion of a virtual device (a mailbox). Each needs SET AUDIT's
-  classes enabled and AUDIT$SERVER's journal (chapter 6).
+  deletion of a virtual device (a mailbox). Each is reported when SET
+  AUDIT has its event class enabled (chapter 6).
+
+### What VMS's alarms are (the DCL Dictionary's SET AUDIT; the guide's chapter 6)
+
+- **SET AUDIT** "provides the management interface to the security
+  auditing system" and needs SECURITY. `/ALARM` makes it apply to
+  alarms, "messages displayed on an operator terminal" enabled with
+  REPLY/ENABLE=SECURITY; `/AUDIT` to audits, records in the audit
+  journal. `/ENABLE` and `/DISABLE` (processed last) take the event
+  keywords; `/CLASS` names the object class for the object keywords,
+  FILE by default. "Values set by the command are saved so it is
+  unnecessary to set them each time the system starts up."
+- **The keywords** that concern devices: `ACCESS=(condition[:access,...])`,
+  every object of a class (conditions ALL, BYPASS, FAILURE, GRPPRV,
+  READALL, SUCCESS, SYSPRV; accesses READ, WRITE, LOGICAL, PHYSICAL,
+  CONTROL, and the others); `ACL`, "an event requested by an audit or
+  alarm ACE in the access control list of an object"; and the creation
+  and deletion of objects. The use of SET AUDIT itself is always
+  reported ("This category cannot be disabled", 6.1). The others
+  (BREAKIN, LOGIN, LOGFAILURE, AUTHORIZATION, PRIVILEGE, ...) are
+  events of logins and the system.
+- **An alarm's text** is AUDIT$SERVER's OPCOM message, which govax
+  already sends for the listeners' break-in alarms (`alarm.go`, Phase
+  150): "Security alarm (SECURITY) on node, system id: n", "Auditable
+  event: Object access", the time, PID, process name, username, process
+  owner, terminal, then "Object class name: DEVICE", "Object name:",
+  "Access requested:", "Status:", and "Privileges used:" (the guide's
+  example 6-5, an audit record of the same event). VMS 7.1's exact
+  fields for a device are the probe's.
+- **govax today** has REPLY/ENABLE=SECURITY (needing SECURITY,
+  `ruleReplySecurity`) and AUDIT$SERVER's message form, and sends the
+  listeners' break-in alarms whatever is set: no SET AUDIT decides
+  them.
 
 ### What the manual leaves open (for the probe)
 
@@ -187,8 +224,11 @@ list. They need VMS's auditing subsystem, which govax doesn't have
   LPA0:'s profiles; ALLOCATE of NLA0:.
 - `F$GETDVI`'s OWNUIC and VPROT for each class.
 - SET PROTECTION/DEVICE, the old form, on 7.1.
-- Whether a disk's changed profile and a changed template survive a
-  reboot (case G, by hand).
+- Whether a disk's changed profile, a changed template, and SET AUDIT's
+  settings survive a reboot (case G).
+- SHOW AUDIT's layout and VMS 7.1's alarm settings as shipped; the
+  text of a device's alarms (access, ACL, a mailbox made and deleted),
+  and of SET AUDIT's own; which access a refused `$ASSIGN` names.
 
 ## Decisions
 
@@ -251,23 +291,55 @@ below).
    rules (`ruleDiskLogical`, `ruleDiskPhysical`) are rewritten to match.
    A mailbox's logical I/O needs L or LOG_IO, physical P or PHY_IO. A
    refusal is `$QIO`'s R0, SS$_NOPRIV, as Phase 94's are.
-7. **Permanence: SYS$SYSTEM:VMS$OBJECTS.DAT** on the system volume,
-   VMS's file by name, govax's format by content (VMS's record layout
-   is not in the manuals: a sequential file of govax's own records, one
-   per disk profile or changed template, the format documented in the
-   code; unconfirmed). It is written on each change of a disk's profile
-   or of a template, and read when the system starts, before
-   STARTUP.COM, so that SYSTARTUP_VMS.COM sees the kept profiles. A
-   missing file is the templates as shipped; a file that can't be read
-   is the same, and the operator is told (OPCOM, and `--verbose`). Each
-   profile root has its own system volume, so each profile its own
-   objects (Phase 173). Disks only: govax has no tapes.
+7. **Permanence: SYS$SYSTEM:VMS$OBJECTS.DAT** on the system volume
+   (Question 2), VMS's file by name, govax's format by content (VMS's
+   record layout is not in the manuals: a sequential file of govax's
+   own records, one per disk profile or changed template, the format
+   documented in the code; unconfirmed). It is written on each change
+   of a disk's profile or of a template, and read when the system
+   starts, before STARTUP.COM, so that SYSTARTUP_VMS.COM sees the kept
+   profiles. A missing file is the templates as shipped; a file that
+   can't be read is the same, and the operator is told (OPCOM, and
+   `--verbose`). Each profile root has its own system volume, so each
+   profile its own objects (Phase 173). Disks only: govax has no tapes.
+   Only the system's own code writes the file; it is protected
+   (S:RWED,O:RWED,G,W), owned by [SYSTEM], so a user can't edit their
+   way to a device.
 8. **SET PROTECTION/DEVICE**, if VMS 7.1 still takes it (the probe's
    F), is SET SECURITY/CLASS=DEVICE/PROTECTION by another name.
-9. **Auditing is not in this phase** (Question 1): alarms and audits of
-   device access need SET AUDIT's event classes, AUDIT$SERVER, and the
-   journal, which serve files, logins, and privileges as much as
-   devices. PLAN.md gets a candidate phase "Security auditing".
+9. **Alarms are in this phase; audits aren't** (Question 1).
+   - **SET AUDIT/ALARM** with `/ENABLE`, `/DISABLE` (processed last),
+     and `/CLASS`, needing SECURITY, keeps every event keyword VMS 7.1
+     takes, so that SHOW AUDIT shows what was set. SHOW AUDIT (with
+     `/ALARM`, `/AUDIT`, `/ALL`) in VMS's layout, from the probe.
+   - **What raises an alarm here**: a device's access, by `ACCESS` with
+     `/CLASS=DEVICE` (the condition: success, failure, or the privilege
+     that granted it; the access asked) or by an alarm ACE on its ACL
+     with `ACL` enabled; a mailbox made or deleted, by the class's
+     creation and deletion keywords; and every SET AUDIT (VMS's AUDIT
+     event, which can't be disabled). The listeners' break-in alarms
+     (Phase 150) come under `BREAKIN` and are sent only while it is
+     enabled, its default VMS 7.1's as shipped.
+   - **Where access is checked**, so where an alarm is raised: at
+     `$ASSIGN` for a device that isn't shareable and at `$QIO` for a
+     shareable one (4.8.3.7), and at `$ALLOC`, SET and SHOW SECURITY,
+     MOUNT, and INITIALIZE. A device's profile is checked in one Go
+     function (`security.Check` behind it), which raises the alarm, so
+     no path can check without it (a test lists the callers, as
+     `TestNoUncheckedAccess` does for RMS).
+   - **The alarm** is AUDIT$SERVER's OPCOM message of the SECURITY
+     class, sent as `alarm.go` sends one, with the fields VMS 7.1 gave.
+     An alarm raised by a `$QIO` on every block would flood the
+     operators as on VMS; govax doesn't thin them.
+   - **Other classes' events** (files' access and ACL alarms, logins,
+     privileges, authorization) are kept by SET AUDIT and raise
+     nothing here; **`/AUDIT`** is kept and shown, and SET AUDIT/AUDIT
+     warns that govax keeps no journal (a govax message). Both are
+     PLAN.md's new candidate "Security auditing", with the journal and
+     ANALYZE/AUDIT.
+   - **The settings are kept across a boot**, as VMS keeps them, in
+     SYS$MANAGER:VMS$AUDIT_SERVER.DAT on the system volume (VMS's name,
+     govax's format, protected as VMS$OBJECTS.DAT is).
 10. **Nothing else changes for the console of a single-user govax.**
     Its process has SYSTEM's UIC and privileges, so the profiles never
     refuse it; the rules are the same in every system, as privileges
@@ -275,45 +347,48 @@ below).
 11. **What relied on the old openness** is fixed in the phase: tests
     and probes' govax sides that ALLOCATE or open a device as an
     unprivileged user, RUN/DETACH's `/INPUT` and `/OUTPUT` of a
-    terminal (Phase 174), WHAT, and the batch jobs' NLA0:.
+    terminal (Phase 174), WHAT, the batch jobs' NLA0:, and COPY to
+    LPA0: by a user outside the system group with no queue started
+    (Phase 161), now refused as on VMS (Question 4).
 
-## Questions for the author's review
+## Questions for the author's review, and the answers
+
+The author answered on 2026-12-17: "1. alarms should go in this phase
+2. on the system volume. 3. Yes, you can reboot the simh as part of the
+probe. 4. Keep VMS's rule".
 
 1. **Auditing.** Security alarms and audits on device access need VMS's
    auditing subsystem (SET and SHOW AUDIT, AUDIT$SERVER and
    SECURITY.AUDIT$JOURNAL, ANALYZE/AUDIT, alarm and audit ACEs firing
-   on files and devices alike). I recommend leaving it out of this phase
-   and adding a candidate phase "Security auditing" that does it for
-   every object class at once. Or should a first step (device alarms
-   only, to OPCOM's SECURITY class, as the listeners' break-in alarms
-   are sent) be done here?
-2. **Where the kept profiles live.** I recommend
-   SYS$SYSTEM:VMS$OBJECTS.DAT on the system volume (VMS's place, kept
-   with the system, backed up with it, and separate for each profile).
-   The other choice is a host file in the profile's root
-   (`objects.json`), easier to read and repair from the host but not
-   where a VMS administrator looks.
+   on files and devices alike). I recommended leaving it out and adding
+   a candidate phase "Security auditing", or else doing a first step
+   here: device alarms, to OPCOM's SECURITY class.
+   **Answer: alarms go in this phase** (Decision 9). Audits and other
+   classes' alarms are the candidate phase.
+2. **Where the kept profiles live**: SYS$SYSTEM:VMS$OBJECTS.DAT on the
+   system volume, or a host file in the profile's root.
+   **Answer: on the system volume** (Decision 7), and so are the alarm
+   settings.
 3. **The probe's by-hand steps.** Case G needs a reboot of the simh VAX
-   mid-probe (set a disk's profile and a template, SHUTDOWN, boot, look
-   again, put them back). Is a reboot all right, and does your simh VAX
-   have a tape drive (TQ, MUA0:) configured, so the TAPE template can be
-   seen on a device? If not, the manual's word stands, logged as
-   unconfirmed.
+   mid-probe. Is that all right, and is there a tape drive (MUA0:)?
+   **Answer: the reboot is all right.** The tape drive wasn't answered:
+   the probe looks for MUA0: and skips its cases if there is none.
 4. **Strictness for existing users.** With VMS's templates, an
-   unprivileged user can no longer ALLOCATE or open idle terminal units,
-   OPA0:, or a printer (COPY to LPA0: with no queue started, which
-   Phase 161 allowed). I recommend VMS's templates as they are; an
-   administrator opens a device with SET SECURITY, kept across a boot
-   for disks, in SYSTARTUP_VMS.COM for the rest. Or should a
-   configuration key loosen the printers?
+   unprivileged user can no longer ALLOCATE or open idle terminal
+   units, OPA0:, or a printer (COPY to LPA0: with no queue started,
+   which Phase 161 allowed). VMS's templates, or a configuration key
+   loosening the printers?
+   **Answer: keep VMS's rule** (Decision 11); no key.
 
 ## The probe (`testdata/dev192`)
 
 Run with `govax probe` on VMS 7.1 on the author's simh VAX: SYSTEM at
 OPA0:, TESTER (UIC [200,201], no privileges) as a batch job, as in
 `testdata/mnt191`. Programs in MACRO do the `$ASSIGN`, `$ALLOC`, and
-`$QIO` cases and write each status in hex. Every profile changed is put
-back at the end.
+`$QIO` cases and write each status in hex. SYSTEM is enabled for the
+SECURITY class (REPLY/ENABLE=SECURITY) throughout, so OPA0:'s capture
+holds every alarm. Every profile, template, and alarm setting changed is
+put back at the end. MUA0:'s cases run only if SHOW DEVICE MU finds it.
 
 - **A. Templates and profiles.** SHOW SECURITY/CLASS=SECURITY_CLASS
   DEVICE; SHOW SECURITY/CLASS=DEVICE and SHOW DEVICE/FULL of OPA0:,
@@ -341,9 +416,22 @@ back at the end.
   (NOPRIV?); the template put back.
 - **F. The old form.** SET PROTECTION=(W:R)/DEVICE TTA1:, and SHOW
   SECURITY after it.
-- **G. Across a boot** (by hand, Question 3): SYSTEM sets DUA3:'s
-  profile and the TERMINAL template, and TTA1:'s; reboot; SHOW SECURITY
-  of each; all put back.
+- **H. Alarms.** SHOW AUDIT/ALL as shipped; SET AUDIT/ALARM
+  /ENABLE=ACCESS=(FAILURE,SUCCESS)/CLASS=DEVICE, and OPA0:'s view of
+  TESTER's refused and granted `$ASSIGN` of TTA1:, a `$QIO` on SYSTEM's
+  mailbox, and SYSTEM's own (SYSPRV and BYPASS conditions, enabled one
+  at a time); `ACL` enabled and an alarm ACE on TTA1:
+  (`(ALARM=SECURITY,ACCESS=READ+WRITE+SUCCESS+FAILURE)`), the same
+  accesses; a mailbox made and deleted with the creation and deletion
+  keywords; SET AUDIT's own alarm; TESTER's SET AUDIT and SHOW AUDIT
+  (NOPRIV?); `/DISABLE` with `/ENABLE` on one line; SHOW AUDIT after
+  each; everything disabled again.
+- **G. Across a boot** (Question 3; last, as it reboots the VAX):
+  SYSTEM sets DUA3:'s profile, TTA1:'s, the TERMINAL template, and an
+  alarm (`ACCESS=FAILURE` for DEVICE); the script runs SHUTDOWN and
+  boots the VAX through the connection (the author's go-ahead,
+  2026-12-17), logs in again, and shows each with SHOW SECURITY and SHOW
+  AUDIT; then all are put back.
 
 multitest's `TestDEV192Oracle` runs the probe at govax with the drives
 and units matched, and holds every case but G to VMS's capture; G's
@@ -365,9 +453,9 @@ rule has a test of its own that restarts a system on the same root.
    SECURITY/CLASS=SECURITY_CLASS's templates, the class object's
    access, the services' items if any; tests in corevms and dclcmd.
 5. **`$ASSIGN`, `$ALLOC`, and ALLOCATE** (Decision 5): the checks and
-   their order; tests in corevms and a multitest test (ALICE refused
-   OPA0:, LPA0:, and an idle unit, then allowed once the operator opens
-   one).
+   their order, through the one checking function (Decision 9); tests
+   in corevms and a multitest test (ALICE refused OPA0:, LPA0:, and an
+   idle unit, then allowed once the operator opens one).
 6. **`$QIO`** (Decision 6): the function table, terminals' and
    printers' read and write, physical I/O, disks' L and P with LOG_IO
    and PHY_IO, mailboxes'; Phase 94's rules rewritten; tests.
@@ -375,21 +463,35 @@ rule has a test of its own that restarts a system on the same root.
 8. **VMS$OBJECTS.DAT** (Decision 7): the format, written on a change,
    read at start before STARTUP.COM, the missing and unreadable file;
    a multitest test across a restart on one root.
-9. **The tree** (Decision 11): what relied on the old openness fixed;
-   the full suite green.
-10. **The oracle**: `TestDEV192Oracle`.
-11. **The security review**: the experiment's findings (OPA0:, the
-    printers, idle units) re-walked; multitest tests of each path at a
-    remote terminal; SECURITY.md's devices and its survey's lists.
-12. **The documents**: USERS-GUIDE.md (SET and SHOW SECURITY, ALLOCATE,
-    SHOW DEVICE, the system manager's devices), HELP, VAX-VMS-INTERNALS.md
-    (a device's protection), DEVIATIONS.md (Phase 93's and Phase 191's
-    device bullets), PLAN.md's candidate "Security auditing", CLAUDE.md.
-13. **The author's hands-on check**: a checklist (an unprivileged user
+9. **SET AUDIT and SHOW AUDIT** (Decision 9): the grammar, every
+   keyword kept, SECURITY, `/ENABLE` and `/DISABLE`'s order, `/AUDIT`'s
+   warning, SHOW AUDIT's layout, SET AUDIT's own alarm,
+   VMS$AUDIT_SERVER.DAT; tests in dclcmd and corevms.
+10. **Device alarms** (Decision 9): the checking function raising them
+    (the condition and access matched against the settings and against
+    alarm ACEs), mailboxes made and deleted, the listeners' break-in
+    alarms under BREAKIN, the test that no device check goes around it;
+    multitest tests with a security operator at one terminal.
+11. **The tree** (Decision 11): what relied on the old openness fixed;
+    the full suite green.
+12. **The oracle**: `TestDEV192Oracle`.
+13. **The security review**: the experiment's findings (OPA0:, the
+    printers, idle units) re-walked; alarms that can't be silenced by a
+    user, nor raised in a flood by one (a `$QIO` loop) without the
+    operator having asked for them; the kept files' protection;
+    multitest tests of each path at a remote terminal; SECURITY.md's
+    devices, alarms, and its survey's lists.
+14. **The documents**: USERS-GUIDE.md (SET and SHOW SECURITY, SET and
+    SHOW AUDIT, ALLOCATE, SHOW DEVICE, the system manager's devices and
+    alarms), HELP, VAX-VMS-INTERNALS.md (a device's protection, alarms),
+    DEVIATIONS.md (Phase 93's and Phase 191's device bullets, Phase 150's
+    alarms), PLAN.md's candidate "Security auditing", CLAUDE.md.
+15. **The author's hands-on check**: a checklist (an unprivileged user
     refused a printer and OPA0:; the operator opens a device; a
-    template changed and a new mailbox; a disk's profile kept across a
+    template changed and a new mailbox; an alarm on a terminal seen at
+    the console; a disk's profile and an alarm setting kept across a
     restart).
-14. **The close-out**: PLAN.md's summary, "Where things stand".
+16. **The close-out**: PLAN.md's summary, "Where things stand".
 
 ## Progress log
 
@@ -401,7 +503,12 @@ rule has a test of its own that restarts a system on the same root.
   multitest test (not kept) showed an unprivileged user allocating
   OPA0: and LPA0: and opening an idle terminal unit, and a logged-in
   user's terminal already refused to others.
+- The author's review: alarms in this phase, the kept profiles on the
+  system volume, the simh VAX may be rebooted in the probe, VMS's rule
+  for printers. Folded into the goal, the survey (VMS's alarms, from
+  the DCL Dictionary's SET AUDIT and the guide's chapter 6), Decisions
+  7, 9, and 11, the probe's G and H, and subtasks 9, 10, and 13.
 
 ## Where things stand
 
-Planned 2026-12-17; the questions above wait for the author's review.
+Planned and reviewed 2026-12-17. Next: subtask 2, the probe.

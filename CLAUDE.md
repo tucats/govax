@@ -166,9 +166,9 @@ author's hands-on check; its doc is
 Phase 192 (device security: every device's profile from its class's
 template, `$ASSIGN`, `$ALLOC`, ALLOCATE, and `$QIO` asking it, a
 terminal's owner the user's at login, disks' profiles and the templates
-kept in VMS$OBJECTS.DAT; a probe, `testdata/dev192`) was planned
-2026-12-17; its doc is `docs/planning/PHASE-192 - device security.md`,
-its questions waiting for the author's review.
+kept in VMS$OBJECTS.DAT, SET AUDIT/ALARM and device alarms; a probe,
+`testdata/dev192`) was planned and reviewed 2026-12-17; its doc is
+`docs/planning/PHASE-192 - device security.md`.
 PLAN.md's candidate phases (VMS's virtual terminals, SHUTDOWN.COM by
 hand) are the next ideas.
 Before it came PL/I (Phases
