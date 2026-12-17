@@ -1,0 +1,658 @@
+# Phase 191: Containers and devices
+
+## Goal
+
+A container file is to a govax disk drive what a disk pack is to a
+VAX's drive: the operator puts it in, and MOUNT then mounts the volume
+on it, by its label, as VMS's MOUNT does. Today govax's MOUNT takes the
+container's host path where VMS's takes the volume label (`MOUNT DUA1
+"mydata.dsk"`), so a command procedure written on VMS (`MOUNT DUA1:
+MYDATA WORK`) doesn't run on govax unchanged. The author asked
+(2026-12-17) for:
+
+1. MOUNT with VMS's parameters, the container named by a qualifier of
+   govax's own: `MOUNT/CONTAINER="mydata.dsk" DUA1 MYDATA` mounts the
+   volume labeled MYDATA from that container on DUA1.
+   `/OVERRIDE=IDENTIFICATION` skips the label check, for a volume
+   mounted privately, as on VMS.
+2. Commands in SYSMAN that attach a container to a disk device without
+   mounting it, detach it, and list what is attached (all, one device,
+   or the devices whose names begin with a prefix such as `DUA`). With
+   a container attached, MOUNT needs no `/CONTAINER` and takes none.
+3. A MOUNT of a device with nothing attached works as a MOUNT of an
+   empty drive on VMS. With `/ASSIST`, VMS's default, the operator is
+   asked to mount the volume, which in govax means attaching its
+   container. With `/NOASSIST` it fails.
+4. `containers.json` in the profile's root: when present, only the
+   containers it names may be attached, each by its name, which maps
+   to the host path. When absent, the path given is used as it is.
+5. `/CONTAINER` and attaching need OPER, as an operator's hands put a
+   pack in a drive.
+6. The containers the command line and the configuration name (the
+   system volume, the default volume, `--mount`) are always allowed,
+   and are host paths, whether or not `containers.json` exists.
+
+The author also asked for three checks: that the design still lets an
+administrator lock the host down, against SECURITY.md and its surveys;
+that the assumptions about MOUNT/ASSIST hold, so that a VMS procedure can
+mount a volume with the operator's help when nothing is attached yet or
+the label doesn't match; and that MOUNT's privileges match VMS's for the
+operations that compare. The three checks are below, before the
+decisions. A probe of VMS 7.1 on the author's simh VAX (`testdata/mnt191`)
+settles what the manuals leave open.
+
+## Survey
+
+### What govax does today
+
+- **MOUNT's parameters** are `device` and `file`
+  (`internal/bootdata/files/console.dcl`, `verb mount`). The file is the
+  container's host path; for an MD device, a RAM disk, it is the volume
+  label. A missing file is asked for at the terminal ("_Container
+  file: "), or is `%DCL-W-INSFPRM` without one
+  (`dclcmd/mount.go`, `askContainerFile`). There is no logical-name
+  parameter, and the volume's label is never checked against anything:
+  `DISK$label` is defined from whatever label the volume has.
+  DEVIATIONS.md's msg157 entry keeps this ("its second parameter is a
+  container file, not a volume label (K08#3, #4). Kept.").
+- **`/ASSIST` and `/NOASSIST`** are accepted and change nothing (Phase
+  148): a failed mount returns its error at once. Phase 148's probe met
+  VMS's `/ASSIST` by accident (its M04 waited on the operator, the
+  console running the probe, with `%MOUNT-I-OPRQST, device
+  _SIMVAX$DUA2: is not available for mounting`) and moved every probe
+  MOUNT to `/NOASSIST`.
+- **The kinds of volume** (Phase 148): `/SYSTEM` needs SYSNAM, `/GROUP`
+  GRPNAM, `/SHARE` and a private volume nothing; with none, a multiuser
+  system's MOUNT is private and a single-user session's is system-wide.
+  `/QUOTA` and `/NOQUOTA` are unchecked ("VOLPRO or the volume's owner,
+  on VMS: unchecked here", `mountQuotas`).
+- **The host's gate.** A container is a host file, so MOUNT of one asks
+  `HostCommandAllowed`: SYSPRV when `vax.sysprv.host` is on (always, in
+  a multiuser system), and before that Phase 186's lock, which refuses a
+  remote job's process whatever its privileges while
+  `vax.multiuser.host` is false. A RAM disk isn't a host file and isn't
+  gated.
+- **The devices.** A disk device exists once DEFINE/DEVICE defines it or
+  a MOUNT makes it (`mountedDiskOptions`, sized from the container). A
+  name `deviceNameValid` rejects is `%MOUNT-F-NOSUCHDEV`.
+- **Containers from outside DCL.** The system volume
+  (`MountSystemVolume`), `--mount` and `--mount-write DEVICE=PATH`
+  (`cmd/govax/grammar.go`, mounted after the system volume, read-only
+  unless `-write`), and `vax.default.volume.*` (`MountDefaultVolume`).
+  None goes through the grammar or the gate.
+- **The probes' exchange** (Phase 178): `library/probe.inc`'s
+  EXCHANGE_MOUNT already has two forms. At VMS the connection attached
+  the container (simh's `attach rq1 %1`) and the probe mounts it by
+  label; at govax it types `MOUNT/SYSTEM device "path"`.
+- **One container on two devices.** `rms.MountTable.Mount` doesn't
+  refuse a container already mounted on another device: `MOUNT DUA1
+  "x.dsk"` and `MOUNT/WRITE DUA2 "x.dsk"` give two writers to one file,
+  each with its own copy of the volume's bitmaps, and the volume is
+  corrupted. `SameContainer` compares paths only for MOUNT/SHARE's
+  check. The system container is open to the same mistake. This phase
+  fixes it (Decision 1).
+- **SYSMAN** (`internal/sysman`, `sysman.dcl`) has SHUTDOWN NODE,
+  DISKQUOTA, SET and SHOW ENVIRONMENT and PROFILE, DO, SPAWN, and
+  **ATTACH**, VMS's: `ATTACH process-name` moves the terminal to another
+  process. A container ATTACH would share the verb (Question 3).
+- **OPCOM** (Phase 150, `corevms/opcom.go`, `opcomreply.go`) has numbered
+  requests, `REPLY/TO`, `/ABORT`, `/PENDING`, `/STATUS`, operator classes
+  (DISKS and DEVICES among them), the operator log, and REQUEST/REPLY's
+  wait (`dclshell/dclrequest.go`): the other processes run while it
+  waits, and Ctrl/Y ends it. The console starts enabled for every class
+  but REPLY and SOFTWARE (`defaultOperatorClasses`).
+- **How much uses the old form.** About 337 files hold `MOUNT device
+  "container"`: 228 `.cmd` files in `testdata` (most are the govax side
+  of a probe's file exchange), about 100 Go files (tests and
+  generators), USERS-GUIDE.md, three old phase docs, a help file, and a
+  few scripts.
+
+### What VMS's MOUNT does (the DCL Dictionary, OpenVMS 7.3-1)
+
+- **Format:** `MOUNT device-name[:][,...] [volume-label[,...]]
+  [logical-name[:]]`. A Files-11 label is 1 to 12 characters. "You must
+  include a device name and a volume label (unless you specify
+  /OVERRIDE=IDENTIFICATION or use the /FOREIGN or /NOLABEL qualifier)."
+  With those qualifiers, "to specify a logical name ... type any
+  alphanumeric characters in the volume-label parameter position."
+- **What MOUNT checks:** "that the device has not been allocated to
+  another user, that a volume is physically loaded on the device
+  specified, and that the label on the volume matches the label
+  specified." The default logical name is `DISK$volume-label`; a logical
+  name given is defined as well, "in the process logical name table,
+  unless you specify /GROUP or /SYSTEM".
+- **Privileges** (the Dictionary's table): `/GROUP` GRPNAM, `/SYSTEM`
+  SYSNAM, `/QUOTA` VOLPRO or the volume's owner, `/OVERRIDE=ACCESSIBILITY,
+  EXPIRATION, LOCK, SHADOW` and `/OWNER_UIC`, `/PROTECTION`, `/FOREIGN`
+  VOLPRO or the owner, `/ACCESSED`, `/CACHE`, `/WINDOWS`, `/PROCESSOR`
+  OPER. Every mount needs "read (R) or control (C) access to that
+  device". `/OVERRIDE=IDENTIFICATION` needs no privilege, but "the volume
+  must be mounted /NOSHARE (either explicitly or by default)", and it is
+  "incompatible with the /GROUP and /SYSTEM qualifiers". "Only the volume
+  identifier field is overridden. Volume protection, if any, is
+  preserved."
+- **`/ASSIST` (the default):** "If a failure occurs, the operator or user
+  can either abort the operation or correct the error condition to allow
+  the operation to continue." Disk requests go to DISK and DEVICE
+  operators. "If no operator terminal is enabled to receive and respond
+  to a mount assist request, a message is displayed informing the user
+  of the situation. If a volume is placed in the requested drive, no
+  additional operator response is necessary. If the mount request
+  originates from a batch job and no operator terminal is enabled to
+  receive messages, the mount is aborted."
+- **The examples** show the dialog:
+
+  ```
+  $ MOUNT DYA1: TESTSYS/COMMENT="Volume in cabinet 6."
+  %MOUNT-I-OPRQST, Please mount volume TESTSYS in device _DYA1:
+  Volume in cabinet 6.
+  %MOUNT-I-MOUNTED TESTSYS mounted on _DYA1:
+  %MOUNT-I-OPRQSTDON, operator request canceled - mount
+  ```
+
+  Ctrl/Y and EXIT give `%MOUNT-I-OPRQSTCAN, operator request canceled`.
+  A device allocated to another user gives `%MOUNT-I-OPRQST, Device
+  _DYA1: is not available for mounting.`, and MOUNT waits for it, then
+  asks for the volume. With no operator: `%MOUNT-I-NOOPR, no operator
+  available to service request`, and the user waits or presses Ctrl/Y.
+- **`/COMMENT=string`** (at most 78 characters) goes with the request to
+  the operator and to SYS$OUTPUT; **`/NOMESSAGE`** keeps the request
+  from SYS$OUTPUT.
+- **The operator's side** (REPLY): `REPLY/TO=n` completes the request,
+  `REPLY/ABORT=n` refuses it (`%MOUNT-F-OPRABORT, mount aborted by
+  operator`), and `REPLY/TO=n "SUBSTITUTE device-name"` (or `"S
+  device"`) redirects the mount to another drive, the user's logical
+  name then naming that one. REPLY's Example 4 shows a request as an
+  operator sees it:
+
+  ```
+  %%%%%%%%%% OPCOM, 24-DEC-2001 10:20:50.39 %%%%%%%%%%%
+  request 5 from user ROBINSON
+  Please mount volume GRAPHIC_FILES in device _DUA11:
+  Shelf 4 - slot B
+  ```
+
+- **The System Messages manual** adds `BATCHNOOPR, no operator available
+  to service batch request`, `WRONGVOL, device 'device-name' contains the
+  wrong volume` (with the SUBSTITUTE reply), `NODEVAVL, device
+  'device-name' is not available for mounting`, and `VOLIDENT, label =
+  'volume-label', owner = 'user-name', format = 'volume-format'`, shown
+  "after INCVOLLABEL or NOHOMEBLK errors occur on a MOUNT request".
+- **`/UNLOAD` (the default) and `/NOUNLOAD`** say whether the volume is
+  unloaded at its dismount. On a disk drive, unloading spins it down.
+
+### simh's model
+
+simh's `attach rq2 file.dsk` puts a container in a drive; `detach rq2`
+takes it out; VMS sees an RQ unit with nothing attached as a drive with
+no pack in it. The attachment outlives a DISMOUNT: the pack stays in the
+drive. The author's design follows it.
+
+## The three checks
+
+### MOUNT/ASSIST: the assumptions hold
+
+The author's assumption is that a VMS procedure's MOUNT, with nothing
+attached or the wrong volume attached, asks the operator, and that the
+operator's attach lets it go on. The Dictionary supports every part:
+
+- **Nothing attached** is VMS's "no volume physically loaded": with
+  `/ASSIST`, MOUNT sends "Please mount volume LABEL in device _DUA1:" to
+  the DISKS and DEVICES operators and waits.
+- **The attach is the answer.** "If a volume is placed in the requested
+  drive, no additional operator response is necessary": MOUNT notices
+  the volume, mounts it, and cancels its own request (OPRQSTDON). In
+  govax, SYSMAN's attach wakes the waiting MOUNT, so the operator needs
+  no REPLY. `REPLY/ABORT` ends the mount; `REPLY/TO=n "SUBSTITUTE DUA2"`
+  sends it to a drive that has the container already.
+- **The wrong label** is WRONGVOL: the operator is asked, and can detach
+  the wrong container and attach the right one, or substitute another
+  drive. A procedure with the wrong label in it is the user's to fix
+  (Ctrl/Y).
+- **A batch job** waits if an operator is enabled for DISKS or DEVICES
+  and fails with BATCHNOOPR if none is. **An interactive MOUNT** with no
+  operator shows NOOPR and waits.
+
+Four points need care in govax:
+
+1. **A single-user govax** has one terminal, the console, which is both
+   the requester and the only operator. Nothing can attach while its
+   MOUNT waits, so VMS's rule (wait until Ctrl/Y) only hangs a procedure
+   (Question 4).
+2. **`/ASSIST` covers more than an empty drive.** A device allocated to
+   another process or already mounted (NODEVAVL) is a request too (Phase
+   148's M04, the Dictionary's Example 5). govax's MOUNT refuses those at
+   once today (`mountRefusal`), and its tests rely on it under the
+   default `/ASSIST`. They move to `/NOASSIST`, as Phase 148's probe did.
+3. **The exact texts** (the operator's banner, the WRONGVOL and NODEVAVL
+   requests, what `REPLY/TO=n` with no attachment does, the `/NOASSIST`
+   failure for an empty drive, OPRQSTDON's second line, BATCHNOOPR's
+   status) are for the probe.
+4. **MOUNT is a Go command** (`dclcmd`, which knows nothing of DCL), but
+   the wait needs DCL's: the other processes must run, and Ctrl/Y must
+   end it. REQUEST/REPLY's wait in `dclshell` is the model; MOUNT gets a
+   hook from the shell for it.
+
+### MOUNT's privileges against VMS's
+
+| Operation | VMS | govax after this phase |
+| --- | --- | --- |
+| MOUNT, private or `/SHARE` | No privilege; R or C access to the device | No privilege. Device protection isn't modelled (Question 6) |
+| `/GROUP` | GRPNAM | GRPNAM (unchanged) |
+| `/SYSTEM` | SYSNAM | SYSNAM (unchanged) |
+| `/OVERRIDE=IDENTIFICATION` | No privilege; private only; not with `/GROUP`, `/SYSTEM`, or `/SHARE` | The same |
+| `/QUOTA`, `/NOQUOTA` | VOLPRO, or the user's UIC the volume's owner | The same (the gap Phase 164 left) |
+| `/OVERRIDE=LOCK`, `SECURITY` | VOLPRO, or the owner | The same check; no other effect (Decision 4) |
+| Answering a mount request (`REPLY/TO`, `/ABORT`) | OPER, at an operator terminal | OPER (unchanged, Phase 150) |
+| Putting a pack in a drive | No command: an operator's hands | `CONTAINER ATTACH` and `/CONTAINER`: OPER, as the person who answers mount requests holds OPER |
+| Taking a pack out | The same | `CONTAINER DETACH`: OPER |
+| MOUNT of a container today | (none) | The host gate. Now only `/CONTAINER` and ATTACH ask it, and with `containers.json` not at all (Decision 7) |
+
+What the table changes for users: a MOUNT of an attached volume asks no
+host gate, so an ordinary user, remote or not, may mount a volume that
+the operator attached, as a VMS user mounts a pack the operator loaded.
+Attaching becomes the only crossing to the host.
+
+### The security audit: the lockdown holds
+
+Taking SECURITY.md in order:
+
+- **The line between the VAX and the host (sections 1.1 and 1.3).**
+  Today the lock keeps a remote process away from container files
+  entirely. After the phase there are two ways to cross:
+  - *With no `containers.json`*, `/CONTAINER` and ATTACH take a host path
+    and need OPER **and** the host gate: SYSPRV in a multiuser system,
+    and with `vax.multiuser.host` false, nothing at all for a remote
+    process. That is narrower than today, which asks only the gate.
+  - *With `containers.json`*, a name chooses one of the files the
+    administrator listed, and no other host file can be named. Whether
+    the lock still applies to a listed name is Question 2. The
+    recommendation is that it doesn't: the list is the administrator's
+    explicit grant, and its purpose is to let an operator who has no
+    host access attach media. SECURITY.md's section 1.3 then says that
+    the lock covers host paths, and that `containers.json` is the one
+    way through it, file by file.
+- **Privileged users (section 2.3).** OPER's row gains "attach any
+  container `containers.json` lists, and with no list and host access,
+  any container file". Give OPER to a remote account only if you would
+  trust its owner with every listed container.
+- **The files in the root (section 4).** `containers.json` decides what
+  reaches the host, so it is kept like the authorization file. It lives
+  in the root (0700). A multiuser start checks its mode with the others
+  (S1-11, `cmd/govax/hostmodes.go`), and govax refuses to use a list
+  that another host account can write. The listed containers' modes are
+  checked as the mounted containers' are.
+- **Failing closed.** A `containers.json` that can't be read, isn't a
+  JSON object of strings (or of Question 2's entries), names one
+  container twice in different cases, or is writable by others refuses
+  every name, says why, and tells the operator (OPCOM). It never falls
+  back to host paths.
+- **What a name can reach.** Only a regular file, after symbolic links
+  are followed: a device node (a raw host disk) or a FIFO (a FIFO's open
+  would block govax) is refused, listed or not. A container already
+  attached to another device is refused by file identity, not by path
+  (Decision 1), which keeps the system container from being attached
+  twice.
+- **Time of check and time of use.** ATTACH opens the file and keeps it
+  open; MOUNT uses that open file. A file swapped on the host after the
+  attach isn't the one mounted.
+- **What is shown (S1-10).** `CONTAINER SHOW` and the messages name a
+  listed container by its name. A host path is shown only to a process
+  that the host gate allows: the console, or SYSPRV with the lock off.
+  `containers.json` isn't a configuration key, so `F$CONFIG` doesn't show
+  it.
+- **The ods2 reader (Survey 2).** Every container is read through the
+  same hardened code. A listed container is the administrator's; an
+  unlisted path needs host access, which already means the host account.
+- **The audit trail.** Each attach and detach is an OPCOM message to
+  the DISKS and DEVICES operators and a record in the operator log:
+  who, which device, which container (its name; its path only in the
+  log, which is the host user's).
+- **The command line (item 6).** Whoever writes the command line or the
+  profile is the host user, so the exemption opens nothing new.
+- **Denial of service.** A waiting MOUNT holds only its own process.
+  Mount requests can fill the operators' terminals as REQUEST already
+  can. An OPER user can attach a container to every free drive, and
+  detach only volumes that nobody has mounted.
+
+The conclusion: an administrator can still close the host completely
+(no `containers.json`, `vax.multiuser.host` false: no remote process
+can attach anything), open exactly a list (`containers.json`), or open
+it to SYSPRV (`vax.multiuser.host` true, no list). The phase's security
+review (subtask 17) checks this against the code and adds the tests.
+
+## Decisions
+
+Proposed, for the author's review. Questions follow; the decisions they
+bear on are marked.
+
+1. **The attachment.** A disk device's container is held in RMS's
+   mount table (`rms.MountTable`, where the host openers already are):
+   the device, the container's name as given, its host path, the open
+   file, whether the drive is write-locked, and its kind. A *standing*
+   attachment (SYSMAN's attach, `--attach`, `--mount`, the default
+   volume, the system volume) lasts until it is detached or the system
+   ends. A *mount's* attachment (`/CONTAINER`) ends when the volume's
+   last mount does, so that `MOUNT/CONTAINER ... DISMOUNT ...
+   MOUNT/CONTAINER` works. Attachments aren't saved across a restart:
+   standing ones come from the command line or from SYSTARTUP_VMS.COM's
+   SYSMAN lines, the VMS way. One container is attached to one device at
+   a time, by file identity (`os.SameFile` on the open file), which
+   fixes the two-writers hazard in the survey.
+2. **MOUNT's parameters are VMS's:** device, volume label, logical name.
+   The label is compared with the volume's, case-insensitively, after
+   trimming its trailing blanks (12 characters). A mismatch is
+   `%MOUNT-F-INCVOLLABEL`, with VOLIDENT if the probe shows it. A missing
+   label is asked for at the terminal with VMS's prompt (probe), or is
+   `%DCL-W-INSFPRM`. A logical name given is defined beside
+   `DISK$label`, in the table the probe shows for each kind. An MD
+   device's label works as today.
+3. **`/CONTAINER="name"`** attaches the container for this mount, then
+   mounts it. It is refused on a device that has an attachment
+   (`%MOUNT-F-...`, govax's text, naming `CONTAINER DETACH`). Who may
+   use it is Decision 7. Whether the label may be omitted with it is
+   Question 1.
+4. **`/OVERRIDE=IDENTIFICATION`** skips the label check, and the label
+   parameter may be omitted (or hold any name, for the logical name
+   after it). It makes a private volume, in a single-user session too,
+   and is refused with `/SHARE`, `/GROUP`, and `/SYSTEM` (VMS's message,
+   from the probe). It needs no privilege. The grammar takes VMS's other
+   keywords. LOCK and SECURITY ask for VOLPRO or ownership and otherwise
+   change nothing, since govax neither write-locks a volume for errors
+   nor has SECURITY.SYS. The tape keywords do what VMS does on a disk
+   (probe). Each such choice is logged as unconfirmed.
+5. **A drive with nothing attached is empty.** `/NOASSIST` fails with
+   VMS's message for an empty drive (the probe; `MEDOFL` is likely).
+   `/ASSIST`, the default, is VMS's operator-assisted mount:
+   - The request goes through OPCOM to the DISKS and DEVICES operators:
+     "Please mount volume LABEL in device _DUA1:", with `/COMMENT`'s
+     line. The requester sees `%MOUNT-I-OPRQST` unless `/NOMESSAGE`.
+   - The process waits as REQUEST/REPLY waits: the others run, and
+     Ctrl/Y cancels it (OPRQSTCAN).
+   - An attach to the device wakes MOUNT, which mounts the volume and
+     cancels its request (MOUNTED, OPRQSTDON, and the operator told that
+     the request was canceled).
+   - `REPLY/ABORT=n` gives OPRABORT, `REPLY/TO=n "SUBSTITUTE dev"` (or
+     `"S dev"`) retries on that device, `REPLY/PENDING` keeps the
+     request waiting, and plain `REPLY/TO=n` does what the probe shows.
+   - With no operator, an interactive MOUNT shows NOOPR and waits
+     (Question 4 for a single-user system), and a batch job, a detached
+     process, or STARTUP fails with BATCHNOOPR.
+   - The wrong volume (WRONGVOL) and a device not available (NODEVAVL)
+     are requests too.
+6. **`containers.json`** is `ROOT/containers.json`, a JSON object from
+   names to host paths. A path is taken from the root when relative
+   (`hfs.FromRoot`), as configuration keys' paths are. Names are compared
+   case-insensitively, since DCL uppercases an unquoted parameter. The
+   file is read at each use, so an administrator's change takes effect
+   at once, and it fails closed (the security check above). When
+   present, it binds everyone, the console included, for `/CONTAINER`
+   and `CONTAINER ATTACH`. The command line's and configuration's
+   containers aren't looked up in it (item 6). A named file must exist
+   and be a regular file; INITIALIZE/CONTAINER doesn't create listed
+   names (Question 5).
+7. **Who may attach.** `CONTAINER ATTACH`, `CONTAINER DETACH`, `CONTAINER
+   SHOW`, and `/CONTAINER` need OPER. With no `containers.json`, attaching
+   also asks the host gate (`HostCommandAllowed`). With one, see Question
+   2. MOUNT of an attached volume asks only VMS's privileges (the table
+   above), and no longer the host gate. `/QUOTA` and `/NOQUOTA` ask for
+   VOLPRO or ownership, as VMS does.
+8. **SYSMAN's container commands** (their names are Question 3; written
+   here as recommended):
+   - `CONTAINER ATTACH device[:] "name" [/NOWRITE]` makes the disk
+     device if the system hasn't one, sized from the container, as MOUNT
+     does today. `/NOWRITE` write-locks the drive: every mount of it is
+     read-only, with VMS's WRITELOCK message.
+   - `CONTAINER DETACH device[:]` refuses a device with a volume mounted
+     and the system volume's device. It leaves the device, empty.
+   - `CONTAINER SHOW [device[:]]` lists the attachments: the device, the
+     container's name, whether it is write-locked, the volume's label and
+     whether it is mounted, and the kind. A device name may be a prefix
+     (`DUA` lists every DUA unit). The host path is shown only as the
+     security check says.
+
+   Each attach and detach is an OPCOM message and an operator log
+   record. Messages use the SYSMAN facility, in the style guide's form.
+   The commands run in a procedure (`$ MCR SYSMAN CONTAINER ATTACH ...`)
+   as at SYSMAN's prompt.
+9. **The command line.** `--mount` and `--mount-write` keep their
+   meaning: a standing attachment, then a system mount with no label
+   check. A new `--attach DEVICE=PATH` (and `--attach-nowrite`, a
+   write-locked drive) attaches without mounting, as simh's `attach`
+   does, so that STARTUP or a script mounts by label. The default volume
+   and the system volume become standing attachments. None is looked up
+   in `containers.json`.
+10. **DISMOUNT** leaves a standing attachment in place, the pack still in
+    the drive, as simh leaves it, so that `DISMOUNT DUA1` and `MOUNT DUA1
+    LABEL` work again. A mount's attachment goes with its volume.
+    `/UNLOAD` and `/NOUNLOAD` are accepted on both commands. If the probe
+    shows VMS needing the operator again after a default `/UNLOAD`, that
+    is logged as a deliberate deviation: a govax drive has no spin-up
+    button.
+11. **Which drives exist.** A disk device exists once DEFINE/DEVICE, an
+    attach, or a mount has made it. A MOUNT of a disk name that
+    `deviceNameValid` accepts but the system hasn't is treated as an
+    empty drive (the request, or the `/NOASSIST` failure), not as
+    NOSUCHDEV. Without that, an operator-assisted mount could never
+    reach a drive nothing was ever attached to. This is a deviation,
+    logged. A name that can't be a disk stays NOSUCHDEV.
+12. **SHOW DEVICE and `$GETDVI`** of an attached, unmounted drive and of
+    an empty one say what VMS 7.1 says for a loaded drive and an empty
+    one (the probe: the status column, `F$GETDVI`'s EXISTS, AVL, MNT,
+    VOLNAM, MAXBLOCK, DEVSTS).
+13. **The old form goes.** The second parameter is a label. A label that
+    can't be one (with a `.`, a `/`, a `[`, or more than 12 characters)
+    gets VMS's refusal (probe), and a second line naming `/CONTAINER` (a
+    `vmserrors.Reason`), so that a user who types the old form learns
+    the new one. The tree's 337 uses are rewritten by a one-off tool
+    (Question 1 decides its output).
+14. **The probes' exchange.** The govax connection attaches the exchange
+    with `--attach`, and multitest's `RunProbe` does it with an option,
+    so EXCHANGE_MOUNT has one form: `MOUNT/SYSTEM device label` at both
+    targets.
+15. **Not in this phase:** `$MOUNT` (the system service; govax has
+    none), volume sets, `/FOREIGN`, `/BIND`, and VMS's other
+    OPER-and-VOLPRO qualifiers (`/WINDOWS`, `/CACHE`, `/PROCESSOR`,
+    `/OWNER_UIC`, `/PROTECTION`). The grammar refuses them as it does
+    today. Device protection is Question 6.
+
+## Questions for the author's review
+
+1. **The label with `/CONTAINER`.** Your example gives one (`MYDATA`).
+   May it be left out with `/CONTAINER`, meaning "whatever volume the
+   container holds"? `/CONTAINER` is govax's own, so no VMS procedure
+   uses it, and the rewrite of the tree's 337 uses becomes one for one:
+   `MOUNT DUA1 "x.dsk"` becomes `MOUNT/CONTAINER="x.dsk" DUA1`, each
+   volume of the same kind as before. Without it, the rewrite needs each
+   container's label, and many of the probes' containers are local-only
+   and can't be read; or it needs `/OVERRIDE=IDENTIFICATION`, which makes
+   every such volume private, and that breaks tests where a batch job
+   or another process reads it. *Recommended: optional with
+   `/CONTAINER`, checked when given; required otherwise, as on VMS.*
+2. **The lock and the list.** With `containers.json` present, may an
+   OPER process that the host gate refuses (a remote login while
+   `vax.multiuser.host` is false, or one without SYSPRV) attach a listed
+   container? *Recommended: yes.* That is the list's purpose, an
+   operator with no host access attaching media the administrator
+   allowed, and it reaches nothing but the listed files. SECURITY.md
+   says so plainly. A related choice: may an entry be
+   `{"path": "...", "write": false}` as well as a string, so that an
+   administrator can publish a reference volume no one can change?
+   *Recommended: yes; it costs little.*
+3. **SYSMAN's names.** SYSMAN already has VMS's `ATTACH process-name`.
+   Options:
+   - (a) `CONTAINER ATTACH`, `CONTAINER DETACH`, `CONTAINER SHOW`, a
+     component and a function, as `DISKQUOTA ADD` is. *Recommended.*
+   - (b) Your names, `ATTACH`, `DETACH`, and `CONTAINERS`, with ATTACH
+     taking a container when it has two parameters and a process when it
+     has one. A forgotten container name then tries to attach the
+     terminal to a process named DUA1.
+4. **A single-user system's own request.** In a single-user govax the
+   console is the requester and the only operator, and nothing can
+   attach while MOUNT waits. Options:
+   - (a) VMS's rule: OPRQST and NOOPR, then a wait that only Ctrl/Y ends.
+   - (b) OPRQST and NOOPR, then the `/NOASSIST` failure, so that a
+     procedure's error handling runs. *Recommended*, logged as a
+     deviation.
+
+   In a multiuser system the requester's own terminal counts as an
+   operator, as on VMS, since another operator may enable later.
+5. **INITIALIZE of an attached container.** VMS's `INITIALIZE DUA2:
+   LABEL` is `%SYSTEM-W-NOSUCHDEV` today (Phase 157). With attachments
+   it can be carried out on the attached container (ods2 initializes
+   volumes already), so a VMS procedure's `INITIALIZE` and `MOUNT` pair
+   runs, and an operator can attach a blank listed container that a user
+   then initializes. *Recommended: in this phase, as an extra subtask
+   (VMS's privileges: VOLPRO, or the owner of the volume being
+   written over).* Making a new listed container's file stays with
+   INITIALIZE/CONTAINER and the host gate.
+6. **Device protection.** VMS requires R or C access to the device to
+   mount on it. govax's devices have no protection
+   (`SET PROTECTION/DEVICE`, SHOW DEVICE/FULL's "Dev Prot"). It is a
+   subsystem of its own. *Recommended: a candidate phase; logged in
+   DEVIATIONS.md.*
+7. **The option's name.** `--attach DEVICE=PATH` and `--attach-nowrite`,
+   and no configuration key for standing attachments, since
+   SYSTARTUP_VMS.COM's SYSMAN lines are the VMS way and a headless
+   profile can carry `--attach` in its start. Or would you like a key
+   (`vax.attach`)?
+8. **The probe** needs a setup on your simh VAX: rq2 attached to a
+   scratch volume labeled `SCR191` (`INITIALIZE DUA2: SCR191` once), rq3
+   left empty, and for the one case done by hand a second scratch
+   container labeled `SCR191B`. Is that convenient?
+
+## The probe (`testdata/mnt191`)
+
+Run with `govax probe` (Phase 178) on VMS 7.1 on the author's simh VAX:
+SYSTEM at OPA0, the operator, enabled for every class; TESTER (UIC
+[200,201], no privileges) as a batch job; requests made from batch jobs
+so that OPA0 can answer them. `WAIT MATCH ... INTO` takes each request's
+number for the REPLY. Every MOUNT but the assisted ones is `/NOASSIST`.
+
+- **A. The drives.** SHOW DEVICE and SHOW DEVICE/FULL of DUA2 (loaded,
+  not mounted) and DUA3 (empty); `F$GETDVI`'s EXISTS, AVL, MNT, VOLNAM,
+  MAXBLOCK, DEVSTS, and MEDIA_NAME for both, and for DUA9 (no such unit).
+- **B. Labels.** `MOUNT DUA2: SCR191`; DISMOUNT; the same again, to see
+  whether a default `/UNLOAD` needs the operator; `/NOUNLOAD`; a label in
+  lower case, quoted; `WRONG` (INCVOLLABEL, VOLIDENT?); `"scr191.dsk"`; a
+  label of 13 characters; no label in a batch job; no label at the
+  terminal (the prompt's text).
+- **C. The logical name.** `MOUNT DUA2: SCR191 WORK191`, private,
+  `/SYSTEM`, `/GROUP`: `SHOW LOGICAL/FULL` of WORK191 and DISK$SCR191,
+  and after DISMOUNT.
+- **D. `/OVERRIDE=IDENTIFICATION`**: with no label; with a wrong one;
+  with a label position and a logical name; with `/SYSTEM`, `/GROUP`,
+  `/SHARE`; `DISK$SCR191` and `F$GETDVI`'s VOLNAM after it.
+- **E. The empty drive, `/NOASSIST`**: `MOUNT/NOASSIST DUA3: SCR191`, and
+  DUA9.
+- **F. Assisted, at OPA0 itself**: `MOUNT DUA3: SCR191/COMMENT="f191"`:
+  OPA0's two views, Ctrl/Y, EXIT (OPRQSTCAN), and what the operator is
+  shown at the cancel.
+- **G. No operator, interactive**: after `REPLY/DISABLE`, the same MOUNT
+  (NOOPR), Ctrl/Y; then `REPLY/ENABLE`.
+- **H.–K. Assisted, a batch job, OPA0 answering**: `REPLY/STATUS` showing
+  the request; `REPLY/ABORT=n` (OPRABORT, `$STATUS`); `REPLY/TO=n` with no
+  volume; `REPLY/TO=n "SUBSTITUTE DUA2"` and `"s dua2"` (where it
+  mounts, where WORK191 points); `REPLY/PENDING=n` then `/ABORT`;
+  `/NOMESSAGE`'s log.
+- **L. The wrong volume**, assisted: `MOUNT DUA2: WRONG` from a batch job
+  (the WRONGVOL request), aborted.
+- **M. A device not available**, assisted: DUA2 mounted privately at
+  OPA0, the batch job's MOUNT (the NODEVAVL request), aborted.
+- **N. No operator, batch**: after `REPLY/DISABLE`, BATCHNOOPR and
+  `$STATUS`.
+- **O. TESTER's privileges**: private, `/SHARE`, `/OVERRIDE=ID`,
+  `/SYSTEM`, `/GROUP`, `/QUOTA`, `/NOQUOTA`.
+- **P. By hand** (INTERACT, the one case that needs Ctrl/E): a batch
+  job's `MOUNT DUA3: SCR191B` waiting; the author stops simh, types
+  `attach rq3` with the second container and `cont`, and the mount
+  completes by itself (OPRQSTDON, the operator's view). Then DISMOUNT
+  and `detach rq3` the same way.
+
+multitest's `TestMNT191Oracle` runs the probe at govax, with govax's
+drives set up to match: DUA2 attached to a copy of the scratch volume,
+DUA3 empty. It holds every case but P to VMS's capture. P's rule is
+tested by a multitest test of its own.
+
+## Subtasks
+
+1. **The plan**: this doc, the PLAN.md row.
+2. **The probe**: `testdata/mnt191`'s probe, script, and README; the
+   author's run on the simh VAX; the findings folded into the decisions
+   and the unconfirmed rules settled.
+3. **Attachments in RMS**: the attachment table in `rms.MountTable`
+   (attach, detach, look up, the held file, the kinds, write lock), one
+   container on one device by file identity, a mount from an
+   attachment, `ContainerPaths` covering attachments; tests in rms.
+4. **`containers.json`**: loading and validating it, failing closed,
+   resolving names, the regular-file rule, the optional entry form
+   (Question 2); the multiuser start's mode check; tests.
+5. **SYSMAN's container commands**: grammar, OPER and the host gate or
+   the list, the messages, OPCOM's events and the operator log, the
+   prefix listing, SYSMANHELP's topics; tests in sysman.
+6. **MOUNT's parameters**: the label and its check (INCVOLLABEL,
+   VOLIDENT), the label prompt, the logical name and its table, the old
+   form's second line; tests in dclcmd.
+7. **`/OVERRIDE`**: IDENTIFICATION and its conflicts, the default kind
+   it makes, the other keywords; tests.
+8. **`/CONTAINER`**: a mount's attachment, the refusal on an attached
+   device, OPER and the gate or the list, the attachment ending with the
+   volume; DISMOUNT and `/UNLOAD`; tests.
+9. **`/QUOTA` and `/NOQUOTA`'s privilege**: VOLPRO, or the volume's
+   owner; tests.
+10. **The empty drive**: `/NOASSIST`'s failure, the drives that exist
+    (Decision 11), SHOW DEVICE and `$GETDVI` of loaded and empty drives;
+    tests.
+11. **The operator-assisted mount**: the request through OPCOM, the wait
+    in `dclshell`'s hands, waking on an attach, REPLY's answers and
+    SUBSTITUTE, Ctrl/Y, NOOPR and BATCHNOOPR, `/COMMENT`, `/NOMESSAGE`,
+    WRONGVOL and NODEVAVL, the single-user rule (Question 4); multitest
+    tests with an operator at one terminal and a user at another.
+12. **The command line**: `--attach` and `--attach-nowrite`; `--mount`,
+    the default volume, and the system volume as standing attachments;
+    their exemption from the list; `HELP GOVAX`; tests in cmd/govax.
+13. **The probes' exchange**: the govax connection's `--attach`,
+    `RunProbe`'s option, EXCHANGE_MOUNT's one form; the oracles that run
+    probes (`TestExit175Oracle` and the rest) still pass.
+14. **The tree moved**: the rewrite tool, run over testdata, tests, and
+    generators; tests that relied on an immediate refusal under the
+    default `/ASSIST` made `/NOASSIST`; the full suite green.
+15. **The oracle**: `TestMNT191Oracle` and case P's test.
+16. **INITIALIZE of an attached container** (if Question 5 says so):
+    VMS's `INITIALIZE device label` on an attachment, its privileges;
+    tests.
+17. **The security review**: the check above re-walked against the code;
+    multitest tests of every path (the console, a remote OPER with the
+    lock on and off, with and without a list, a batch job, SYSPRV
+    without OPER, a malformed or open list, one file on two devices, a
+    FIFO and a device node, a path swapped after the attach);
+    SECURITY.md's sections 1.3, 2.3, 3.2, 4.1, 4.3, and 6 updated.
+18. **The documents**: USERS-GUIDE.md (MOUNT, DISMOUNT, SYSMAN, the
+    command line, every example that mounts), HELP MOUNT, DISMOUNT,
+    SYSMAN CONTAINER, and GOVAX, VAX-VMS-INTERNALS.md's volumes,
+    SCRIPTING.md's exchange, DEVIATIONS.md (msg157's MOUNT item
+    resolved; the new deviations), CLAUDE.md.
+19. **The author's hands-on check**: a checklist (attach and mount at
+    the console; a remote operator's attach with and without a list; an
+    assisted mount answered by an attach from another terminal; a VMS
+    procedure run unchanged).
+20. **The close-out**: PLAN.md's summary, "Where things stand".
+
+## Progress log
+
+### 2026-12-17
+
+- Planned at the author's request. The survey read `dclcmd/mount.go`,
+  `mountkind.go`, `console.dcl`'s MOUNT, `cmd/govax`'s `--mount`,
+  SYSMAN, OPCOM, `library/probe.inc`, and SECURITY.md, and in the
+  manuals the DCL Dictionary's MOUNT, DISMOUNT, and REPLY, the System
+  Messages manual's MOUNT messages, and the User's Manual's 6.7.4.
+  Found on the way: one container can be mounted on two devices at
+  once, the system container included (Decision 1); SYSMAN's ATTACH is
+  VMS's process ATTACH (Question 3); `/QUOTA` and `/NOQUOTA` are
+  unchecked (Decision 7). Waiting on the author's review.
+
+## Where things stand
+
+Planned 2026-12-17, waiting on the author's answers to the questions
+above. No code has changed.
