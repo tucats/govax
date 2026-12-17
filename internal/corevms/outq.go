@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/tucats/govax/internal/sched"
+	"github.com/tucats/govax/internal/ttline"
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
@@ -648,6 +649,12 @@ func (d *drivenState) write(p []byte, w writeOpts, force bool) (uint32, bool) {
 // again after it only for IO$M_REFRESH; a timed read's time starts again.
 // d.mu is held.
 func (d *drivenState) emit(p []byte, w writeOpts) {
+	// A write that reaches the screen while a read-verify read waits
+	// ends it, SS$_OPINCOMPL (the I/O User's Reference Manual, 5.3.1.4).
+	if d.editor != nil && d.editor.Verifying() {
+		d.abortVerify()
+	}
+
 	over := d.editor != nil && !d.spec.noEcho
 
 	switch {
@@ -688,6 +695,17 @@ func (d *drivenState) emit(p []byte, w writeOpts) {
 	}
 
 	d.keyed, d.keyedFor = true, d.armed
+}
+
+// abortVerify ends the armed read, a read-verify read, with
+// SS$_OPINCOMPL: its result is the field as it stands. d.mu is held.
+func (d *drivenState) abortVerify() {
+	r, e := d.armed, d.editor
+	res := ttline.Result{Line: []byte(e.Line()), Cursor: e.Cursor(), Verify: true}
+
+	d.endRead()
+	d.result, d.resultFor = &drivenResult{res: res, status: ssOpIncompl}, r
+	d.changed.Broadcast()
 }
 
 // release queues the writes a read held, the read having ended. d.mu is

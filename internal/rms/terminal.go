@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"errors"
 	"io"
+
+	"github.com/tucats/govax/internal/ttline"
 )
 
 // ctrlZ is the character a terminal user types to end input: a $GET that
@@ -58,6 +60,10 @@ type TerminalRead struct {
 	Initial          string
 	EchoFrom         int
 	EscapeRoom       int
+
+	// Verify makes it a read-verify read (TRM$K_EM_RDVERIFY): the field
+	// Initial starts, checked as it is typed (ttline's verify.go).
+	Verify *ttline.Verify
 }
 
 // TerminalStatus is how a terminal read ended.
@@ -82,6 +88,10 @@ const (
 	// ended it was bad, or didn't fit (SS$_BADESCAPE, SS$_PARTESCAPE).
 	TerminalBadEscape
 	TerminalPartEscape
+
+	// TerminalIncomplete: a read-verify read a write broke into
+	// (SS$_OPINCOMPL), the field as it stood.
+	TerminalIncomplete
 
 	// TerminalRefused: the read wasn't made: its XABTRM is wrong, or its
 	// item list (TerminalRecord.Fault and FaultSTV).

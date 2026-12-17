@@ -37,6 +37,7 @@ func (env *Environment) ReadTerminalRecord(read rms.TerminalRead) (rec rms.Termi
 		// A XABTRM's (RAB$V_ETO, TerminalItems).
 		trmNoEcho: read.TrmNoEcho, escape: read.Escape, noEdit: read.NoEdit, noRecall: read.NoRecall,
 		initial: read.Initial, echoFrom: read.EchoFrom, escapeRoom: read.EscapeRoom,
+		verify: read.Verify,
 	}
 
 	if read.Terminators != nil {
@@ -108,6 +109,8 @@ func terminalRecordOf(dr drivenResult) rms.TerminalRecord {
 		rec.Status = rms.TerminalEndOfFile
 	case dr.status == ssTimeout:
 		rec.Status = rms.TerminalTimedOut
+	case dr.status == ssOpIncompl:
+		rec.Status = rms.TerminalIncomplete
 	case len(res.Line) == 0 && len(res.Terminator) == 1 && res.Terminator[0] == ctrlZ:
 		rec.Status = rms.TerminalEndOfFile
 	case res.Reason == ttline.Full:

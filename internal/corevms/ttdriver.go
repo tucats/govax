@@ -299,14 +299,17 @@ type qioRead struct {
 	echoFrom         int
 	escapeRoom       int
 
-	// Read-verify mode's (TRM$K_EM_RDVERIFY, subtask 8): verify, the
-	// TRM$_MODIFIERS bits as given, TRM$_PICSTRNG, TRM$_ALTECHSTR, and
-	// TRM$_FILLCHR.
+	// Read-verify mode's (TRM$K_EM_RDVERIFY): verify, the TRM$_MODIFIERS
+	// bits as given, TRM$_PICSTRNG, TRM$_ALTECHSTR, and TRM$_FILLCHR
+	// (fillSet when the list has it); field is the read verifyRead
+	// makes of them.
 	verify    bool
 	modifiers uint32
 	picture   string
 	altEcho   string
 	fill      uint32
+	fillSet   bool
+	field     *ttline.Verify
 }
 
 // maxData is how many bytes of data the read takes: its buffer, less
@@ -375,8 +378,14 @@ func (env *Environment) terminalRead(req *ioRequest, q *qioRead) (ioStatus, uint
 	}
 
 	// An item-list read's initial text is shown from its echo offset on;
-	// a host's terminal can't edit it, so it is the data's start.
-	prompt := q.prompt + q.initial[min(max(q.echoFrom, 0), len(q.initial)):]
+	// a host's terminal can't edit it, so it is the data's start. A
+	// read-verify read's field shows its first echoFrom characters.
+	from := min(max(q.echoFrom, 0), len(q.initial))
+
+	prompt := q.prompt + q.initial[from:]
+	if q.field != nil {
+		prompt = q.prompt + q.initial[:from]
+	}
 
 	if pollOnly {
 		term.write(prompt)
@@ -406,6 +415,10 @@ func (env *Environment) terminalRead(req *ioRequest, q *qioRead) (ioStatus, uint
 // is running when a pending read completes: the characters are stored
 // through env's address space.
 func (env *Environment) readQIOLine(r *bufio.Reader, q *qioRead, pollOnly bool) ioStatus {
+	if q.field != nil {
+		return env.readVerifyLine(r, q, pollOnly)
+	}
+
 	var (
 		data       = []byte(q.initial)
 		terminator byte
@@ -467,6 +480,41 @@ func (env *Environment) readQIOLine(r *bufio.Reader, q *qioRead, pollOnly bool) 
 	return ioStatus{status: status, count: uint16(count), info: uint32(terminator) | terminatorSize<<16}
 }
 
+// readVerifyLine is readQIOLine for a read-verify read: the host has
+// echoed the line already, so the field's editor (ttline's verify.go)
+// takes its characters with its echo thrown away, each checked as it
+// comes, until one ends the read.
+func (env *Environment) readVerifyLine(r *bufio.Reader, q *qioRead, pollOnly bool) ioStatus {
+	e, _ := ttline.New(ttline.Params{Initial: q.initial, EchoFrom: q.echoFrom, Upcase: q.upcase, NoEcho: true,
+		Verify: q.field})
+
+	var status uint32
+
+	for done := false; !done; {
+		if pollOnly && r.Buffered() == 0 {
+			status = ssTimeout
+
+			break
+		}
+
+		b, err := readTerminalByte(r)
+		if err != nil {
+			status = ssEndOfFile
+
+			break
+		}
+
+		_, done = e.Key(b)
+	}
+
+	res := e.Result()
+	if status != 0 {
+		res = ttline.Result{Line: []byte(e.Line()), Cursor: e.Cursor(), Verify: true}
+	}
+
+	return env.drivenReadStatus(q, drivenResult{res: res, status: status})
+}
+
 // drivenQIORead is terminalRead on a driven terminal (driven.go): the
 // read's modifiers become the editor's parameters (docs/planning/PHASE-143
 // - terminal line editing.md, Decision 9), and its line completes the
@@ -491,6 +539,7 @@ func (env *Environment) drivenQIORead(req *ioRequest, term *Terminal, q *qioRead
 		initial:    q.initial,
 		echoFrom:   q.echoFrom,
 		escapeRoom: q.escapeRoom,
+		verify:     q.field,
 	}
 
 	if q.ownSet {
@@ -576,7 +625,22 @@ func (env *Environment) drivenReadStatus(q *qioRead, dr drivenResult) ioStatus {
 		info = uint32(res.Terminator[0]) | uint32(len(res.Terminator))<<16
 	}
 
-	if q.extended {
+	switch {
+	case res.Verify:
+		// A read-verify read's: the status byte (TRM$V_ST_FIELD_FULL,
+		// and TRM$V_ST_OTHERWAY when the read could change its mode),
+		// then the cursor's index in the field (the manual's Table 5.30).
+		var st uint32
+		if res.FieldFull {
+			st |= 1 << trmStFieldFull
+		}
+
+		if res.OtherWay && q.modifiers&(tmArrows|tmToggle) != 0 {
+			st |= 1 << trmStOtherWay
+		}
+
+		info = info&0x00FF00FF | st<<8 | uint32(min(max(res.Cursor, 0), 0xFF))<<24
+	case q.extended:
 		fromEnd := min(max(len(res.Line)-res.Cursor, 0), 0xFF)
 		info = info&0x00FFFFFF | uint32(fromEnd)<<24
 	}

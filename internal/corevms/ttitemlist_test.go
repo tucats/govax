@@ -270,3 +270,145 @@ func TestItemListRead_record(t *testing.T) {
 		t.Errorf("an unknown item: %d, want SS$_BADPARAM", status)
 	}
 }
+
+// verifyItems is the item list of a read-verify read of a DD-MMM-YY
+// field (the manual's example's form), the fill a space shown as *, with
+// modifiers.
+func verifyItems(t *testing.T, a *arena, modifiers uint32) []item {
+	t.Helper()
+
+	n, l := byte(0x04), byte(0x03) // TRM$M_CV_NUMERIC; TRM$M_CV_UPPER!LOWER
+	picture := string([]byte{n, n, 0, l, l, l, 0, n, n})
+
+	return []item{
+		{code: trm(t, "TRM$_EDITMODE"), buf: vmsdef.ProbedDefinitions["TRM$K_EM_RDVERIFY"]},
+		{code: trm(t, "TRM$_MODIFIERS"), buf: modifiers},
+		{code: trm(t, "TRM$_PROMPT"), buflen: 3, buf: a.str("D: ")},
+		{code: trm(t, "TRM$_INISTRNG"), buflen: 9, buf: a.str("  -   -  ")},
+		{code: trm(t, "TRM$_PICSTRNG"), buflen: 9, buf: a.str(picture)},
+		{code: trm(t, "TRM$_FILLCHR"), buf: '*' | ' '<<8},
+	}
+}
+
+// TestItemListRead_verify: a read-verify read stores the field; AUTO_TAB
+// ends it as the field fills, the IOSB's status byte saying so and its
+// last byte the cursor's index; a character that fails ends it as its
+// terminator.
+func TestItemListRead_verify(t *testing.T) {
+	env, line, a, ch := drivenFixture(t)
+	iosb, buf := a.alloc(8), a.alloc(20)
+	m := vmsdef.ProbedDefinitions
+
+	line.Feed("12jan99")
+	wantR0(t, itemRead(t, env, a, ch, iosb, buf, 20, verifyItems(t, a, m["TRM$M_TM_CVTLOW"]|m["TRM$M_TM_AUTO_TAB"])...),
+		ssNormal)
+
+	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 9 || info != 0x09000100 {
+		t.Errorf("AUTO_TAB: IOSB = %d, %d, %#x; want SS$_NORMAL, 9, field full, the cursor at 9", st, n, info)
+	}
+
+	if got := a.readString(buf, 9); got != "12-JAN-99" {
+		t.Errorf("buffer %q, want 12-JAN-99", got)
+	}
+
+	if got := line.TakeOutput(); got != "D: 12-JAN-99" {
+		t.Errorf("echo %q, want the prompt and the field", got)
+	}
+
+	line.Feed("1x")
+	wantR0(t, itemRead(t, env, a, ch, iosb, buf, 20, verifyItems(t, a, 0)...), ssNormal)
+
+	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 9 || info != 0x01010078 {
+		t.Errorf("x: IOSB = %d, %d, %#x; want SS$_NORMAL, 9, x at 1", st, n, info)
+	}
+
+	if got := a.readString(buf, 9); got != "1 -   -  " {
+		t.Errorf("buffer %q, want 1 and the rest of the field", got)
+	}
+}
+
+// TestItemListRead_verifyBadParam: a read-verify read needs its initial
+// and picture strings, as long as each other, and fitting the buffer.
+func TestItemListRead_verifyBadParam(t *testing.T) {
+	env, _, a, ch := drivenFixture(t)
+	iosb, buf := a.alloc(8), a.alloc(20)
+
+	full := verifyItems(t, a, 0)
+	noPicture := append(append([]item{}, full[:4]...), full[5])
+
+	short := append([]item{}, full...)
+	short[4].buflen = 8
+
+	for name, list := range map[string][]item{"no picture": noPicture, "a short picture": short} {
+		if got := itemRead(t, env, a, ch, iosb, buf, 20, list...); got != ssBadParam {
+			t.Errorf("%s: R0 %d, want SS$_BADPARAM", name, got)
+		}
+	}
+
+	if got := itemRead(t, env, a, ch, iosb, buf, 8, full...); got != ssBadParam {
+		t.Errorf("a field past the buffer: R0 %d, want SS$_BADPARAM", got)
+	}
+}
+
+// TestItemListRead_verifyBrokenInto: a write that breaks through ends a
+// read-verify read with SS$_OPINCOMPL, the field as it stood.
+func TestItemListRead_verifyBrokenInto(t *testing.T) {
+	env, line, a, ch := drivenFixture(t)
+	iosb, buf, writeIOSB := a.alloc(8), a.alloc(20), a.alloc(8)
+
+	wantR0(t, itemRead(t, env, a, ch, iosb, buf, 20, verifyItems(t, a, 0)...), ssNormal)
+
+	line.Feed("1")
+	env.pollEvents()
+
+	wantR0(t, callQIO(t, env, qioArgs{efn: 2, channel: ch, function: fnWriteVBlk | modBreakthru, iosb: writeIOSB,
+		p: [6]uint32{a.str("news\n"), 5}}), ssNormal)
+	env.pollEvents()
+
+	if st, n, _ := readIOSB(a, iosb); st != uint16(ssOpIncompl) || n != 9 {
+		t.Errorf("IOSB = %d, %d; want SS$_OPINCOMPL, 9", st, n)
+	}
+
+	if got := a.readString(buf, 9); got != "1 -   -  " {
+		t.Errorf("buffer %q, want the field as it stood", got)
+	}
+}
+
+// TestItemListRead_verifyHost: at a terminal the host edits, the field's
+// rules take the line's characters.
+func TestItemListRead_verifyHost(t *testing.T) {
+	env, _, a, ch := qioFixture(t, "12jan99\n")
+	iosb, buf := a.alloc(8), a.alloc(20)
+
+	wantR0(t, itemRead(t, env, a, ch, iosb, buf, 20,
+		verifyItems(t, a, vmsdef.ProbedDefinitions["TRM$M_TM_CVTLOW"])...), ssNormal)
+
+	if st, n, info := readIOSB(a, iosb); st != ssNormal || n != 9 || info&0xFF != 0x0D {
+		t.Errorf("IOSB = %d, %d, %#x; want SS$_NORMAL, 9, ended by Return", st, n, info)
+	}
+
+	if got := a.readString(buf, 9); got != "12-JAN-99" {
+		t.Errorf("buffer %q, want 12-JAN-99", got)
+	}
+}
+
+// TestItemListRead_verifyRecord: a XABTRM's read-verify list makes RMS's
+// $GET a read-verify read; the record is the field.
+func TestItemListRead_verifyRecord(t *testing.T) {
+	env, line, a, _ := drivenFixture(t)
+	read := recordReader(t, env)
+
+	list := verifyItems(t, a, 0)
+
+	asked, status := env.TerminalItems(a.items(list...), uint32(12*len(list)), 80)
+	if status != 0 || asked.Verify == nil {
+		t.Fatalf("TerminalItems: %d, %+v; want a read-verify read", status, asked)
+	}
+
+	line.Feed("31DEC\r")
+
+	rec, err := read(asked)
+	if err != nil || string(rec.Data) != "31-DEC-  " || string(rec.Terminator) != "\r" || rec.Status != rms.TerminalEnded {
+		t.Errorf("the record %+v, %v; want the field, Return its terminator", rec, err)
+	}
+}

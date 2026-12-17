@@ -129,7 +129,8 @@ must come from real VMS's output (the clean-room rules).
    INIOFFSET, ESCTRMOVR, EDITMODE), and its IOSB. (done 2026-12-17)
 7. RMS's RAB$V_ETO with a XABTRM. (done 2026-12-17)
 8. Read-verify mode (TRM$K_EM_RDVERIFY): the picture, initial, and
-   fill strings, justification, AUTO_TAB, the arrows, TOGGLE.
+   fill strings, justification, AUTO_TAB, the arrows, TOGGLE. (done
+   2026-12-17)
 9. A second probe round for subtasks 6 to 8, run on VMS 7.1; its
    answers folded in.
 10. The documents and the close-out.
@@ -281,6 +282,53 @@ Tests: rms's `TestETO_itemList`, `TestETO_noXAB`, `TestETO_refused`
 a driven terminal: prompt, initial text from its offset, CVTLOW, PF1 in
 the ESCTRMOVR room).
 
+**2026-12-17 — subtask 8.** Read-verify mode, from the manual's
+5.3.1.4 and Table 5.7, is a mode of the line editor (`ttline/verify.go`,
+`Params.Verify`, a `Verify` of the picture, fill and clear characters,
+the modifiers, and the alternate echo): the field is `Params.Initial`,
+`Line` and `Cursor` give the field and the cursor's index in it, and
+the result says `Verify`, `FieldFull`, and `OtherWay`. The driver's
+`verifyRead` checks the list and makes the field; `drivenReadStatus`
+gives its IOSB (the status byte's TRM$V_ST_FIELD_FULL and
+TRM$V_ST_OTHERWAY, the cursor's index last); a write or a message that
+reaches the screen ends the read with SS$_OPINCOMPL (`abortVerify`,
+from `emit` and `message`); at a terminal the host edits the field's
+editor takes the line's characters (`readVerifyLine`); and RMS's
+RAB$V_ETO carries a field too (`TerminalRead.Verify`; RMS$_RER with
+SS$_OPINCOMPL when broken into, `TerminalIncomplete`).
+
+The manual's rules: each picture byte a mask of `TRM$M_CV_` classes, 0
+a marker; invalid characters not echoed, ending the read as its
+terminator; a left-justified field shown as the prompt and the first
+INIOFFSET characters, the leading markers always, the cursor at the
+first data position; a right-justified field's prompt and initial
+string, the cursor after it, the whole written again after each key;
+full field (left: the last data position typed; right: a non-fill in
+the first data position), AUTO_TAB ending it with no terminator, else
+the next character the terminator, its index one past the field
+(zero-based left, one-based right); DELETE the only editing; ARROWS,
+TERM_ARROW, TERM_DEL, TOGGLE, OTHERWAY, NOCLEAR; ALTECHSTR after the
+first character; SS$_OPINCOMPL. Decided, unconfirmed: the classes'
+edges (PRINTABLE space to tilde, ANY all but control characters and
+DEL; CVTLOW applied before the check, the terminator kept as typed);
+the IOSB's offset word the field's length and the terminator stored
+after the field where the buffer has room; FILLCHR's absence a space
+for both; NOCLEAR showing a fill to the right of a typed character as
+itself; an escape sequence the read doesn't take ending it; DELETE at
+the start without TERM_DEL ignored; a right-justified field's
+overstrike replacing its last position; the field longer than the
+buffer SS$_BADPARAM. INIOFFSET means two things in the manual: Table
+5.7's "the character in the initial string where echoing starts" (a
+default-mode read, subtask 6) and 5.3.1.4's "number of initial string
+characters" shown (read-verify); govax follows each where it is said,
+and the probe round asks both.
+
+Tests: ttline's `TestVerify_leftJustified`, `_full`, `_shown`,
+`_delete`, `_arrows`, `_toggle`, `_rightJustified`; corevms's
+`TestItemListRead_verify`, `_verifyBadParam`, `_verifyBrokenInto`,
+`_verifyHost`, `_verifyRecord`.
+
 ## Where things stand
 
-Subtask 8 next: read-verify mode.
+Subtask 9 next: the second probe round, for the author to run on the
+simh VAX.

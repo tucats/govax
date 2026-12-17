@@ -25,6 +25,8 @@ package rms
 //     as an escape sequence is. A bad one: RMS$_RER with SS$_BADESCAPE in
 //     RAB$L_STV, the record stored (govax's choice: RMS names no status
 //     of its own for it; unconfirmed).
+//   - A read-verify read (RAB$V_ETO's) a write broke into: RMS$_RER with
+//     SS$_OPINCOMPL, the field stored (unconfirmed).
 //   - A read RAB$V_ETO's XABTRM couldn't make: the status etoRead gave,
 //     RAB$W_RSZ 0.
 func storeTerminalRecord(ctx *Context, rabAddr uint32, usz int, rec TerminalRecord) (uint32, error) {
@@ -84,6 +86,8 @@ func storeTerminalRecord(ctx *Context, rabAddr uint32, usz int, rec TerminalReco
 		status = rmsPartialEscape
 	case TerminalBadEscape:
 		status, stv = rmsReadError, ssBadEscape
+	case TerminalIncomplete:
+		status, stv = rmsReadError, ssOpIncomplete
 	}
 
 	if err := ctx.storeLongword(rabAddr+rabSTS, status); err != nil {
@@ -99,8 +103,11 @@ func storeTerminalRecord(ctx *Context, rabAddr uint32, usz int, rec TerminalReco
 
 // The statuses of a terminal record's escape sequence: rmsPartialEscape
 // RMS$_PES, one that didn't fit; a bad one is rmsReadError, RMS$_RER
-// (recdevice.go), with ssBadEscape, SS$_BADESCAPE, in RAB$L_STV.
+// (recdevice.go), with ssBadEscape, SS$_BADESCAPE, in RAB$L_STV; a
+// read-verify read a write broke into is RMS$_RER with ssOpIncomplete,
+// SS$_OPINCOMPL.
 var (
 	rmsPartialEscape = vmsConst("RMS$_PES")
 	ssBadEscape      = vmsConst("SS$_BADESCAPE")
+	ssOpIncomplete   = vmsConst("SS$_OPINCOMPL")
 )

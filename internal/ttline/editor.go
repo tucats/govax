@@ -88,6 +88,10 @@ type Params struct {
 	Initial  string
 	EchoFrom int
 
+	// Verify makes the read a read-verify read (verify.go): Initial is
+	// the field, and the terminators and line editing are set aside.
+	Verify *Verify
+
 	// EscapeRoom is how many bytes past MaxLen an escape sequence that
 	// ends the line may use (an item-list read's TRM$_ESCTRMOVR): the
 	// data takes MaxLen, the terminator the room left in both.
@@ -141,8 +145,16 @@ type Result struct {
 	Reason Reason
 
 	// Cursor is the cursor's index in Line when the line ended: an
-	// item-list read's IOSB counts from it to the line's end.
+	// item-list read's IOSB counts from it to the line's end. In a
+	// read-verify read (Verify) it is the cursor's index in the field,
+	// one-based in a right-justified field.
 	Cursor int
+
+	// A read-verify read's: Verify says it was one, FieldFull that an
+	// AUTO_TAB field filled and ended it, OtherWay that it ended in the
+	// field's other mode (insert in a left-justified field, overstrike in
+	// a right-justified one).
+	Verify, FieldFull, OtherWay bool
 }
 
 // Editor is one line being edited: New starts it, Key takes each key.
@@ -189,6 +201,9 @@ type Editor struct {
 
 	// newRow says the line's end was echoed as a new row (Column).
 	newRow bool
+
+	// v is a read-verify read's field (verify.go); nil for any other.
+	v *verifyState
 }
 
 // New starts a line, and returns it with its first echo: the prompt, and
@@ -202,9 +217,15 @@ func New(p Params) (*Editor, []byte) {
 		e.set = DefaultSet()
 	}
 
-	e.editing = p.Editing && !p.NoEcho && !p.NoFilter && !p.PassAll && !p.Key
+	e.editing = p.Editing && !p.NoEcho && !p.NoFilter && !p.PassAll && !p.Key && p.Verify == nil
 	e.startCol = e.columnAfter(p.Column, p.Prompt)
 	e.out = append(e.out, p.Prompt...)
+
+	if p.Verify != nil {
+		e.startVerify()
+
+		return e, e.take()
+	}
 
 	if p.Initial != "" {
 		text := e.fit([]byte(p.Initial))
@@ -239,11 +260,28 @@ func (e *Editor) Key(b byte) (echo []byte, done bool) {
 // Result is the finished line: valid once Key has reported it done.
 func (e *Editor) Result() Result { return e.result }
 
-// Line is the text typed so far.
-func (e *Editor) Line() string { return string(e.line) }
+// Line is the text typed so far: a read-verify read's field.
+func (e *Editor) Line() string {
+	if e.v != nil {
+		return string(e.v.field)
+	}
 
-// Cursor is the cursor's index in the line.
-func (e *Editor) Cursor() int { return e.cursor }
+	return string(e.line)
+}
+
+// Cursor is the cursor's index in the line (in a read-verify read's
+// field).
+func (e *Editor) Cursor() int {
+	if e.v != nil {
+		return e.v.pos
+	}
+
+	return e.cursor
+}
+
+// Verifying reports whether the read is a read-verify read, which a
+// write that breaks through ends (SS$_OPINCOMPL) rather than redisplays.
+func (e *Editor) Verifying() bool { return e.v != nil }
 
 // Column is the screen column the cursor is at after the echo so far:
 // where the terminal's next output starts, for a caller that formats its
@@ -252,6 +290,10 @@ func (e *Editor) Cursor() int { return e.cursor }
 // the cursor stayed after the prompt.
 func (e *Editor) Column() int {
 	switch {
+	case e.v != nil:
+		// Each position of a field is a column; a right-justified
+		// field's cursor is after it.
+		return e.startCol + e.v.pos
 	case e.done && e.newRow:
 		return 0
 	case e.p.NoEcho:
@@ -270,6 +312,13 @@ func (e *Editor) Inserting() bool { return e.insert }
 // empty row: after a broadcast message, say. With no echo, it is only the
 // prompt.
 func (e *Editor) Redisplay() []byte {
+	if s := e.v; s != nil {
+		e.out = append(e.out, e.p.Prompt...)
+		e.write(e.showField(0, len(s.field)) + lefts(len(s.field)-s.pos))
+
+		return e.take()
+	}
+
 	e.redisplay()
 
 	return e.take()
@@ -293,6 +342,12 @@ func (e *Editor) write(s string) {
 // key handles one key: the escape sequence or UTF-8 character it
 // continues, if any, then the key itself.
 func (e *Editor) key(b byte) {
+	if e.v != nil {
+		e.verifyKey(b)
+
+		return
+	}
+
 	if e.esc.active() {
 		// In the middle of an escape sequence a control character is
 		// passed over, but Return, which makes the sequence a bad one and

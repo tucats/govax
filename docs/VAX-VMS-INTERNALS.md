@@ -4966,7 +4966,17 @@ starting text, echoed from TRM$_INIOFFSET), TRM$_ESCTRMOVR (room in the
 buffer kept for an escape sequence that ends the read), and the
 modifiers NOEDIT and NORECALL. Both reads become one description
 (`qioRead`), carried out alike; an item-list read's IOSB adds, in its
-last byte, how far the cursor was from the line's end. A
+last byte, how far the cursor was from the line's end. With
+TRM$_EDITMODE TRM$K_EM_RDVERIFY the read is a form's field instead
+(`ttline/verify.go`): TRM$_INISTRNG is the field, TRM$_PICSTRNG a mask
+of character classes for each position (0 for a marker the user can't
+type in), and each key is checked as it is typed: one that passes is
+stored and echoed, the cursor going on over markers; one that fails ends
+the read, unechoed, as its terminator, the IOSB's last byte its index in
+the field. Fields are left- or right-justified, may end as they fill
+(AUTO_TAB), and take DELETE, the arrows, and Ctrl/A's insert mode as
+their modifiers allow; a write that breaks through ends such a read
+with SS$_OPINCOMPL. A
 process's own line read can carry the same limit (DCL's
 READ/TIME_OUT): when it runs out, the reader ends the edit, takes the
 line as far as it was typed, and ends the row with CR LF. A

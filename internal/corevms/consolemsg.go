@@ -130,6 +130,11 @@ func (d *drivenState) message(text []byte) {
 
 	d.onMessage = false
 
+	// A message ends a read-verify read, as a write does (emit).
+	if d.editor != nil && d.editor.Verifying() {
+		d.abortVerify()
+	}
+
 	out := make([]byte, 0, len(text)+3)
 
 	if d.cursor.col != 0 || d.cursor.afterCR {

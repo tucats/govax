@@ -2,6 +2,7 @@ package corevms
 
 import (
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/ttline"
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
@@ -26,7 +27,7 @@ import (
 //     IO$M_ bits of the same names, at the same places (NOECHO, TIMED,
 //     CVTLOW, NOFILTR, DSABLMBX, PURGE, TRMNOECHO, ESCAPE), and NOEDIT
 //     and NORECALL turn line editing and recall off for this read. The
-//     rest are read-verify mode's (subtask 8).
+//     rest are read-verify mode's (verifyRead).
 //   - TRM$_PROMPT: the prompt, as IO$_READPROMPT's.
 //   - TRM$_TERM: the terminator set: with a length of 0 the value is the
 //     short form's mask of control characters, else the mask is length
@@ -107,6 +108,12 @@ var (
 	tmToggle    = trmCode("TRM$M_TM_TOGGLE")
 	tmOtherWay  = trmCode("TRM$M_TM_OTHERWAY")
 	tmNoClear   = trmCode("TRM$M_TM_NOCLEAR")
+)
+
+// The bits of a read-verify read's IOSB status byte (IOSB+5).
+var (
+	trmStFieldFull = trmCode("TRM$V_ST_FIELD_FULL")
+	trmStOtherWay  = trmCode("TRM$V_ST_OTHERWAY")
 )
 
 // tmKnown is every modifier bit the manual names; any other is an error.
@@ -260,7 +267,7 @@ func (env *Environment) applyItems(q *qioRead, items []readItem) uint32 {
 			q.escapeRoom = int(min(it.value, 0xFFFF))
 
 		case trmFillChar:
-			q.fill = it.value
+			q.fill, q.fillSet = it.value, true
 
 		default:
 			return ssBadParam
@@ -280,11 +287,40 @@ func (env *Environment) applyItems(q *qioRead, items []readItem) uint32 {
 	return 0
 }
 
-// verifyRead checks a read-verify read (TRM$K_EM_RDVERIFY): 0 when it
-// can go ahead. govax doesn't have read-verify mode yet (subtask 8), so
-// such a read is refused with SS$_BADPARAM.
+// verifyRead checks a read-verify read (TRM$K_EM_RDVERIFY) and makes its
+// field (q.field): 0 when it can go ahead. The initial and picture
+// strings must both be there, as long as each other (the manual's
+// TRM$_INISTRNG and TRM$_PICSTRNG), and the field must fit in the buffer
+// (govax's rule, unconfirmed); else SS$_BADPARAM. TRM$_FILLCHR's first
+// byte is the clear character, its second the fill; without it both are
+// spaces (unconfirmed).
 func (env *Environment) verifyRead(q *qioRead) uint32 {
-	return ssBadParam
+	if q.initial == "" || len(q.picture) != len(q.initial) || len(q.initial) > int(q.size) {
+		return ssBadParam
+	}
+
+	clear, fill := byte(' '), byte(' ')
+	if q.fillSet {
+		clear, fill = byte(q.fill), byte(q.fill>>8)
+	}
+
+	m := q.modifiers
+	q.field = &ttline.Verify{
+		Picture:      []byte(q.picture),
+		Fill:         fill,
+		Clear:        clear,
+		RightJustify: m&tmRJust != 0,
+		AutoTab:      m&tmAutoTab != 0,
+		Arrows:       m&tmArrows != 0,
+		TermArrow:    m&tmTermArrow != 0,
+		TermDel:      m&tmTermDel != 0,
+		Toggle:       m&tmToggle != 0,
+		OtherWay:     m&tmOtherWay != 0,
+		NoClear:      m&tmNoClear != 0,
+		AltEcho:      []byte(q.altEcho),
+	}
+
+	return 0
 }
 
 // TerminalItems is rms.Context's: the read a XABTRM's item list (items,
@@ -320,6 +356,7 @@ func (env *Environment) TerminalItems(items, length uint32, maxLen int) (rms.Ter
 		Initial:    q.initial,
 		EchoFrom:   q.echoFrom,
 		EscapeRoom: q.escapeRoom,
+		Verify:     q.field,
 	}
 
 	if q.ownSet {

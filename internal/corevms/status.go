@@ -24,4 +24,5 @@ const (
 	ssInvArg      = 4042
 	ssTooManyArgs = 10060
 	ssNoLogTab    = 8852
+	ssOpIncompl   = 724
 )

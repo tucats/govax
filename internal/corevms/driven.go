@@ -200,6 +200,10 @@ type readSpec struct {
 	noEdit, noRecall bool
 	escapeRoom       int
 
+	// verify makes the read a read-verify read: its field (ttline's
+	// verify.go), the initial text the field's starting contents.
+	verify *ttline.Verify
+
 	// key is a read of one key (ReadTerminalKey): a line read whose
 	// result is kept as a $QIO read's is (take), so that the key's
 	// escape sequence comes whole.
@@ -786,6 +790,7 @@ func (d *drivenState) params(spec readSpec) ttline.Params {
 		Initial:     spec.initial,
 		EchoFrom:    spec.echoFrom,
 		EscapeRoom:  spec.escapeRoom,
+		Verify:      spec.verify,
 		Key:         spec.key,
 	}
 }
