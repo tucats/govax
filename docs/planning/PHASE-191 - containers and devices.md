@@ -282,6 +282,44 @@ second run repeats those, with three cases added (below).
   `%INIT-F-MEDOFL, medium is offline` (%X107501A4); SYSTEM's of the
   scratch volume succeeds silently, leaving VMS's ten reserved files.
 
+### What VMS 7.1 did (the second run)
+
+The second run (2026-12-17, `vax/mnt191.capture`, the oracle's): 44
+cases, every one passed.
+
+- **`_Log name:` answered with Return** (B08): no logical name, and the
+  mount goes on, `%MOUNT-I-MOUNTED`. Both prompts answered (B10): the
+  name is defined, `"WORK191" [super] = "SIMVAX$DUA2:"
+  [concealed,terminal]` in the job table.
+- **Plain `REPLY/TO=n`** with the drive still empty (H07): the
+  operator's terminal shows `hh:mm:ss.cc, request n was completed by
+  operator _SIMVAX$OPA0:`; the requester sees `%MOUNT-I-OPREPLY, ` and
+  that line, then MOUNT looks at the drive again, finds it empty, and
+  makes a new request (`%MOUNT-I-OPRQST, Please mount ...` again; the
+  operator sees `Request n+1`). No error message: an empty reply isn't
+  BADREPLY.
+- **The statuses**: OPRABORT %X107281F4 (with `/NOMESSAGE`, %X007281F4,
+  the inhibit bit clear), BATCHNOOPR %X107281FC, NOPRIV %X10720024,
+  NOSYSNAM %X10722814, NOGRPNAM %X1072281C, INIT's NOVOLPRO %X107528AC,
+  INSFPRM %X00038048. A MOUNT ended by STOP/QUEUE/ENTRY leaves
+  `$STATUS` %X00048084 in the log, the job's own.
+- **SHOW SECURITY/CLASS=DEVICE DUA2:** a blank line, then
+  `_SIMVAX$DUA2: object of class DEVICE`, `     Owner: [SYSTEM]`,
+  `     Protection: (System: RWPL, Owner: RWPL, Group: R, World)`,
+  `     Access Control List: <empty>`. `SET SECURITY/CLASS=DEVICE
+  /PROTECTION=(W:RWPL) DUA2:` says nothing, and changes only world's
+  field.
+- **TESTER with world RWPL on the drive** (O02): private, `/SHARE`,
+  `/OVERRIDE=IDENTIFICATION`, `/QUOTA`, and `/NOQUOTA` mounts all
+  succeed. `/QUOTA` and `/NOQUOTA` need no VOLPRO for a private mount
+  (TESTER doesn't own SCR191): the manual's rule is not checked there.
+  `/QUOTA` on a volume without QUOTA.SYS is `%MOUNT-W-QUOTAFNF, quota
+  file not found on volume` and `-SYSTEM-W-NOSUCHFILE, no such file`,
+  then MOUNTED. `/SYSTEM` and `/GROUP` are still NOSYSNAM and NOGRPNAM.
+  `INITIALIZE DUA2: SCR191` is still `%INIT-F-NOVOLPRO`: INITIALIZE asks
+  VOLPRO (or the volume's ownership) whatever the drive's protection,
+  so with world access nothing changes for it.
+
 ### simh's model
 
 simh's `attach rq2 file.dsk` puts a container in a drive; `detach rq2`
@@ -342,7 +380,7 @@ Four points need care in govax:
 | `/GROUP` | GRPNAM | GRPNAM (unchanged) |
 | `/SYSTEM` | SYSNAM | SYSNAM (unchanged) |
 | `/OVERRIDE=IDENTIFICATION` | No privilege; private only; not with `/GROUP`, `/SYSTEM`, or `/SHARE` | The same |
-| `/QUOTA`, `/NOQUOTA` | VOLPRO, or the user's UIC the volume's owner | The same (the gap Phase 164 left) |
+| `/QUOTA`, `/NOQUOTA` | VOLPRO, or the user's UIC the volume's owner; not checked for a private mount (the probe's O02) | The same: checked for `/SYSTEM`, `/GROUP`, and `/SHARE`, not for a private mount (the gap Phase 164 left) |
 | `/OVERRIDE=LOCK`, `SECURITY` | VOLPRO, or the owner | The same check; no other effect (Decision 4) |
 | Answering a mount request (`REPLY/TO`, `/ABORT`) | OPER, at an operator terminal | OPER (unchanged, Phase 150) |
 | Putting a pack in a drive | No command: an operator's hands | `CONTAINER ATTACH` and `/CONTAINER`: OPER, as the person who answers mount requests holds OPER |
@@ -508,7 +546,10 @@ questions below, which are kept with their answers.
    (Question 2). MOUNT of an attached volume asks only VMS's privileges
    (the table above) and the device's protection (Decision 17), and no
    longer the host gate. `/QUOTA` and `/NOQUOTA` ask for VOLPRO or
-   ownership, as VMS does.
+   ownership for a mount others share (`/SYSTEM`, `/GROUP`, `/SHARE`;
+   `/SHARE` unconfirmed), and nothing for a private one (the probe's
+   O02), and MOUNT/QUOTA of a volume with no QUOTA.SYS warns
+   QUOTAFNF and mounts.
 8. **SYSMAN's container commands**, a component and its functions, as
    `DISKQUOTA ADD` is, since SYSMAN's ATTACH is VMS's process ATTACH
    (Question 3):
@@ -584,11 +625,14 @@ questions below, which are kept with their answers.
     - A new mount (private, `/SHARE`'s first, `/GROUP`, `/SYSTEM`,
       `/OVERRIDE=IDENTIFICATION`) and INITIALIZE need R or C access to
       the device under the usual rules (the system group, SYSPRV,
-      BYPASS, GRPPRV, the owner), else `%MOUNT-F-NOPRIV`, or for
-      INITIALIZE the message VMS gives (the second run's O02 settles
-      it). NOSYSNAM and NOGRPNAM come first, as VMS gave them. Joining
-      a shared mount is checked the same way (unconfirmed: the probe
-      has TESTER join none).
+      BYPASS, GRPPRV, the owner), else `%MOUNT-F-NOPRIV`. NOSYSNAM and
+      NOGRPNAM come first, as VMS gave them. Joining a volume another
+      mounted /SHARE isn't checked (Phase 148's vol148: TESTER joined
+      SYSTEM's with the default protection). INITIALIZE asks VOLPRO or
+      the volume's ownership first (`%INIT-F-NOVOLPRO` whatever the
+      drive's protection, O01 and O02), then the device access
+      (`%INIT-F-NOPRIV`'s place unconfirmed: only a privileged user
+      reaches it).
     - OPER does not grant the access: an operator outside the system
       group needs SYSPRV, or a drive opened to it, to mount, as on
       VMS. `CONTAINER ATTACH` and `DETACH` ask for OPER alone, since
@@ -791,7 +835,7 @@ tested by a multitest test of its own.
 1. **The plan**: this doc, the PLAN.md row. (done 2026-12-17)
 2. **The probe**: `testdata/mnt191`'s probe, script, and README; the
    author's run on the simh VAX; the findings folded into the decisions
-   and the unconfirmed rules settled.
+   and the unconfirmed rules settled. (done 2026-12-17)
 3. **Attachments in RMS**: the attachment table in `rms.MountTable`
    (attach, detach, look up, the held file, the kinds, write lock), one
    container on one device by file identity, a mount from an
@@ -909,8 +953,16 @@ tested by a multitest test of its own.
   minimum stays, ACLs included since the check reads them anyway; the
   rest is PLAN.md's new candidate phase, "Device security".
 
+- The probe's second run (the author's): 44 cases, all passed; its
+  capture `vax/mnt191.capture` is the oracle's. Settled: Return at
+  `_Log name:`, plain `REPLY/TO` (a new request), the statuses, SHOW and
+  SET SECURITY/CLASS=DEVICE's forms, and from O02 two corrections:
+  `/QUOTA` and `/NOQUOTA` need nothing for a private mount (Decision 7),
+  and INITIALIZE asks VOLPRO before the device (Decision 17). Subtask 2
+  done. The author asked for a run-through: subtask to subtask, a
+  commit each, stopping at the phase's end or when the author is
+  needed.
+
 ## Where things stand
 
-Planned and reviewed 2026-12-17. The probe's first run is read and its
-findings recorded; Question 9 answered (device protection in this
-phase). Waiting on the probe's second run.
+Planned, reviewed, and probed (two runs) 2026-12-17. Subtask 3 next.

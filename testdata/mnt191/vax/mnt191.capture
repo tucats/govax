@@ -1,0 +1,2922 @@
+# probe testdata/mnt191/mnt191.probe started
+# mnt191.connection:23 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-mnt191.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax-mnt191.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/mnt191.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/mnt191.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-mnt191.conf-3> attach rq2 /Users/tom/Projects/vax/data/scr191.dsk
+| %SIM-INFO: RQ2: /Users/tom/Projects/vax/data/scr191.dsk Contains ODS2 File system
+| %SIM-INFO: RQ2: Volume Name: SCR191       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-mnt191.conf-4> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 17-DEC-2026 10:52:38.63
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:52:41.25  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:52:41.25  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:52:41.25  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;132<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:52:41.25  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;132
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:52:41.43  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:52:41.43  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:52:41.43  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:52:41.43  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:52:41.64  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:52:46.98  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:52:47.02  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               17-DEC-2026 10:52:47.02
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 17-DEC-2026 10:52:47.09
+|
+:   Accounting information:
+# mnt191.connection:24 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1517         Peak working set size:     523
+|   Direct I/O count:               621         Peak page file size:      5017
+|   Page faults:                  10250         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.13   Elapsed time:
+# mnt191.connection:25 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:08.49<CR>
+# mnt191.connection:26 SYNC QUIET 2
+# mnt191.probe:1 LOGIN SYSTEM
+# mnt191.probe:1.2 LOGIN_DIALOG SYSTEM
+# mnt191.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# mnt191.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# mnt191.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# mnt191.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# mnt191.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Thursday, 17-DEC-2026 09:39
+:     Last non-interactive login on Thursday, 17-DEC-2026 09:46<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# mnt191.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# mnt191.probe:1.2.7 WHEN "<NUL>"
+# mnt191.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/mnt191.dsk"
+# mnt191.probe:2.4 TYPE "MOUNT/SYSTEM DUA1: PROBES"
+: MOUNT/SYSTEM DUA1: PROBES
+# mnt191.probe:2.6 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# mnt191.probe:2.6.1 WAIT FIRST TIMEOUT 60
+# mnt191.probe:2.6.2 WHEN "<NUL>$ "
+# mnt191.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# mnt191.probe:4 PROBE_DIRECTORY "DUA1:[MNT191]"
+# mnt191.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[MNT191]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[MNT191]
+# mnt191.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# mnt191.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# mnt191.probe:4.2.2 WHEN "<NUL>$ "
+# mnt191.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# mnt191.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[MNT191]"
+|
+: <CR><NUL>$<SP>
+# mnt191.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# mnt191.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/mnt191/mnt191.script started
+# 20 SET SIZE 80 24
+# 21 SET TIMEOUT 60
+# 23 SET KEYDELAY 50
+# 24 WATCH "sim> " STOP
+# 26 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 81 SETUP
+# 82 DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+# 82.1 TYPE "HERE = F$ENVIRONMENT(""DEFAULT"")"
+| HERE = F$ENVIRONMENT("DEFAULT")
+: <CR><NUL>$<SP>
+# 82.2 SYNC "<NUL>$ " TIMEOUT 60
+# 83 DCL "T = ""SYS$SYSDEVICE:[TESTER]"""
+# 83.1 TYPE "T = ""SYS$SYSDEVICE:[TESTER]"""
+| T = "SYS$SYSDEVICE:[TESTER]"
+: <CR><NUL>$<SP>
+# 83.2 SYNC "<NUL>$ " TIMEOUT 60
+# 84 TYPE "WRITE SYS$OUTPUT ""REQ"", ""UEST 0."""
+| WRITE SYS$OUTPUT "REQ", "UEST 0."
+: <CR>REQUEST 0.
+# 85 WAIT MATCH "(?i)request (\d+)\D" INTO req
+|
+: <CR><NUL>$<SP>
+# 86 SYNC "<NUL>$ "
+# 87 DCL "START/QUEUE SYS$BATCH"
+# 87.1 TYPE "START/QUEUE SYS$BATCH"
+| START/QUEUE SYS$BATCH
+: <CR><NUL>$<SP>
+# 87.2 SYNC "<NUL>$ " TIMEOUT 60
+# 88 DCL "COPY MNT191J.COM 'T'"
+# 88.1 TYPE "COPY MNT191J.COM 'T'"
+| COPY MNT191J.COM 'T'
+: <CR><NUL>$<SP>
+# 88.2 SYNC "<NUL>$ " TIMEOUT 60
+# 89 DCL "SET SECURITY/OWNER=TESTER 'T'MNT191J.COM"
+# 89.1 TYPE "SET SECURITY/OWNER=TESTER 'T'MNT191J.COM"
+| SET SECURITY/OWNER=TESTER 'T'MNT191J.COM
+: <CR><NUL>$<SP>
+# 89.2 SYNC "<NUL>$ " TIMEOUT 60
+# 90 END SETUP
+# 92 CASE S00 "the starting point: VMS's version, the drives, the operator"
+# 93 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+# 93.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION")
+| <CR>V7.1   <SP>
+: <CR><NUL>$<SP>
+# 93.2 SYNC "<NUL>$ " TIMEOUT 60
+# 94 DCL "SHOW DEVICE D"
+# 94.1 TYPE "SHOW DEVICE D"
+| SHOW DEVICE D
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DBA0:            Online               0
+| SIMVAX$DBA1:            Online               0
+| SIMVAX$DBA2:            Online               0
+| SIMVAX$DBA3:            Online               0
+| SIMVAX$DBA4:            Online               0
+| SIMVAX$DBA5:            Online               0
+| SIMVAX$DBA6:            Online               0
+| SIMVAX$DBA7:            Online               0
+| SIMVAX$DLA0:            Online               0
+| SIMVAX$DLA1:            Online               0
+| SIMVAX$DLA2:            Online               0
+| SIMVAX$DLA3:            Online               0
+| SIMVAX$DMA0:            Online               0
+| SIMVAX$DMA1:            Online               0
+| SIMVAX$DMA2:            Online               0
+| SIMVAX$DMA3:            Online               0
+| SIMVAX$DMA4:            Online               0
+| SIMVAX$DMA5:            Online               0
+| SIMVAX$DMA6:            Online               0
+| SIMVAX$DMA7:            Online               0
+| SIMVAX$DUA0:            Mounted              0  OPENVMS071        2580   159   1
+| <CR>SIMVAX$DUA1:            Mounted              0  PROBES          138603     1   1
+| <CR>SIMVAX$DUA2:            Online               0
+| SIMVAX$DUA3:            Online               0
+| SIMVAX$DYA0:            Online               0
+| SIMVAX$DYA1:            Online               0
+: <CR><NUL>$<SP>
+# 94.2 SYNC "<NUL>$ " TIMEOUT 60
+# 95 DCL "REPLY/STATUS"
+# 95.1 TYPE "REPLY/STATUS"
+| REPLY/STATUS
+| <CR><BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:53:06.54  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+: <CR><NUL>$<SP>
+# 95.2 SYNC "<NUL>$ " TIMEOUT 60
+# 96 DCL "SHOW QUEUE SYS$BATCH"
+# 96.1 TYPE "SHOW QUEUE SYS$BATCH"
+| SHOW QUEUE SYS$BATCH
+| <CR>Batch queue SYS$BATCH, idle, on SIMVAX::
+: <CR><NUL>$<SP>
+# 96.2 SYNC "<NUL>$ " TIMEOUT 60
+# 97 END CASE S00 passed
+# 101 CASE A01 "SHOW DEVICE of a loaded drive (DUA2) and an empty one (DUA3)"
+# 102 DCL "SHOW DEVICE DUA2:"
+# 102.1 TYPE "SHOW DEVICE DUA2:"
+| SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA2:            Online               0
+: <CR><NUL>$<SP>
+# 102.2 SYNC "<NUL>$ " TIMEOUT 60
+# 103 DCL "SHOW DEVICE DUA3:"
+# 103.1 TYPE "SHOW DEVICE DUA3:"
+| SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA3:            Online               0
+: <CR><NUL>$<SP>
+# 103.2 SYNC "<NUL>$ " TIMEOUT 60
+# 104 DCL "SHOW DEVICE/FULL DUA2:"
+# 104.1 TYPE "SHOW DEVICE/FULL DUA2:"
+| SHOW DEVICE/FULL DUA2:
+|
+| Disk SIMVAX$DUA2:, device type RD53, is online, file-oriented device, shareable,
+| <CR>    available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                  0
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                0    Default buffer size                 512
+|
+: <CR><NUL>$<SP>
+# 104.2 SYNC "<NUL>$ " TIMEOUT 60
+# 105 DCL "SHOW DEVICE/FULL DUA3:"
+# 105.1 TYPE "SHOW DEVICE/FULL DUA3:"
+| SHOW DEVICE/FULL DUA3:
+|
+| Disk SIMVAX$DUA3:, device type RX50, is online, file-oriented device, shareable,
+| <CR>    available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                  0
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                0    Default buffer size                 512
+|
+: <CR><NUL>$<SP>
+# 105.2 SYNC "<NUL>$ " TIMEOUT 60
+# 106 END CASE A01 passed
+# 108 CASE A02 "$GETDVI of the loaded drive, the empty one, and DUA9 (none)"
+# 109 DCL "@DVI191 DUA2:"
+# 109.1 TYPE "@DVI191 DUA2:"
+| @DVI191 DUA2:
+| <CR>#DVI DUA2:
+| #  EXISTS = TRUE
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  ALL = FALSE
+| #  SWL = FALSE
+| #  DEVSTS = %X00000004
+| #  STS = %X00000010
+| #  DEVCHAR = %X1C454008
+| #  VOLNAM =<SP>
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = RD53
+| #  DEVTYPE = %X0000001C
+| #  DEVCLASS = %X00000001
+: <CR><NUL>$<SP>
+# 109.2 SYNC "<NUL>$ " TIMEOUT 60
+# 110 DCL "@DVI191 DUA3:"
+# 110.1 TYPE "@DVI191 DUA3:"
+| @DVI191 DUA3:
+| <CR>#DVI DUA3:
+| #  EXISTS = TRUE
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  ALL = FALSE
+| #  SWL = FALSE
+| #  DEVSTS = %X00000004
+| #  STS = %X00000010
+| #  DEVCHAR = %X1C454008
+| #  VOLNAM =<SP>
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = RX50
+| #  DEVTYPE = %X0000001A
+| #  DEVCLASS = %X00000001
+: <CR><NUL>$<SP>
+# 110.2 SYNC "<NUL>$ " TIMEOUT 60
+# 111 DCL "@DVI191 DUA9:"
+# 111.1 TYPE "@DVI191 DUA9:"
+| @DVI191 DUA9:
+| <CR>#DVI DUA9:
+| #  EXISTS = FALSE
+| %SYSTEM-W-NOSUCHDEV, no such device available
+|  \DUA9:\
+| #  AVL = ?
+| %SYSTEM-W-NOSUCHDEV, no such device available
+|  \DUA9:\
+| #  MNT = ?
+| %SYSTEM-W-NOSUCHDEV, no such device available
+|  \DUA9:\
+| #  ALL = ?
+| %SYSTEM-W-NOSUCHDEV, no such device available
+|  \DUA9:\
+| #  SWL = ?
+| %SYSTEM-W-NOSUCHDEV, no such device available
+|  \DUA9:\
+| #  DEVSTS = ?
+| %SYSTEM-W-NOSUCHDEV, no such device available
+|  \DUA9:\
+| #  STS = ?
+| %SYSTEM-W-NOSUCHDEV, no such device available
+|  \DUA9:\
+| #  DEVCHAR = ?
+| %SYSTEM-W-NOSUCHDEV, no such device available
+|  \DUA9:\
+| #  VOLNAM = ?
+| %SYSTEM-W-NOSUCHDEV, no such device available
+|  \DUA9:\
+| #  MAXBLOCK = ?
+| %SYSTEM-W-NOSUCHDEV, no such device available
+|  \DUA9:\
+| #  MEDIA_NAME = ?
+| %SYSTEM-W-NOSUCHDEV, no such device available
+|  \DUA9:\
+| #  DEVTYPE = ?
+| %SYSTEM-W-NOSUCHDEV, no such device available
+|  \DUA9:\
+| #  DEVCLASS = ?
+: <CR><NUL>$<SP>
+# 111.2 SYNC "<NUL>$ " TIMEOUT 60
+# 112 DCL "SHOW DEVICE DUA9:"
+# 112.1 TYPE "SHOW DEVICE DUA9:"
+| SHOW DEVICE DUA9:
+| <CR>%SYSTEM-W-NOSUCHDEV, no such device available
+: <CR><NUL>$<SP>
+# 112.2 SYNC "<NUL>$ " TIMEOUT 60
+# 113 END CASE A02 passed
+# 117 CASE B01 "the right label: MOUNTED, DISK$SCR191, and $GETDVI while mounted"
+# 118 DCL_STATUS "MOUNT/NOASSIST DUA2: SCR191"
+# 118.1 DCL "MOUNT/NOASSIST DUA2: SCR191" TIMEOUT 60 PROMPT "<NUL>$ "
+# 118.1.1 TYPE "MOUNT/NOASSIST DUA2: SCR191"
+| MOUNT/NOASSIST DUA2: SCR191
+| <CR>%MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 118.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 118.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 118.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 118.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 119 DCL "SHOW LOGICAL/FULL DISK$SCR191"
+# 119.1 TYPE "SHOW LOGICAL/FULL DISK$SCR191"
+| SHOW LOGICAL/FULL DISK$SCR191
+| <CR>   "DISK$SCR191" [super] = "SIMVAX$DUA2:" [concealed,terminal] (LNM$JOB_81CCE7C0
+| )
+: <CR><NUL>$<SP>
+# 119.2 SYNC "<NUL>$ " TIMEOUT 60
+# 120 DCL "@DVI191 DUA2:"
+# 120.1 TYPE "@DVI191 DUA2:"
+| @DVI191 DUA2:
+| <CR>#DVI DUA2:
+| #  EXISTS = TRUE
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  ALL = TRUE
+| #  SWL = FALSE
+| #  DEVSTS = %X00000004
+| #  STS = %X00021C10
+| #  DEVCHAR = %X1CCD4108
+| #  VOLNAM = SCR191
+| #  MAXBLOCK = %X00021DB0
+| #  MEDIA_NAME = RD53
+| #  DEVTYPE = %X0000001C
+| #  DEVCLASS = %X00000001
+: <CR><NUL>$<SP>
+# 120.2 SYNC "<NUL>$ " TIMEOUT 60
+# 121 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 121.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 121.2 SYNC "<NUL>$ " TIMEOUT 60
+# 122 DCL "SHOW LOGICAL/FULL DISK$SCR191"
+# 122.1 TYPE "SHOW LOGICAL/FULL DISK$SCR191"
+| SHOW LOGICAL/FULL DISK$SCR191
+| <CR>%SHOW-S-NOTRAN, no translation for logical name DISK$SCR191
+: <CR><NUL>$<SP>
+# 122.2 SYNC "<NUL>$ " TIMEOUT 60
+# 123 END CASE B01 passed
+# 125 CASE B03 "the label in lower case, quoted"
+# 126 DCL_STATUS "MOUNT/NOASSIST DUA2: ""scr191"""
+# 126.1 DCL "MOUNT/NOASSIST DUA2: ""scr191""" TIMEOUT 60 PROMPT "<NUL>$ "
+# 126.1.1 TYPE "MOUNT/NOASSIST DUA2: ""scr191"""
+| MOUNT/NOASSIST DUA2: "scr191"
+| <CR>%MOUNT-F-INCVOLLABEL, incorrect volume label
+| -MOUNT-I-VOLIDENT, label = 'SCR191      ', owner = '            ', format = 'DEC
+| FILE11B  '
+: <CR><NUL>$<SP>
+# 126.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 126.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 126.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X1072010C"
+: <CR><NUL>$<SP>
+# 126.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 127 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 127.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+| <CR>%SYSTEM-F-DEVNOTMOUNT, device is not mounted
+: <CR><NUL>$<SP>
+# 127.2 SYNC "<NUL>$ " TIMEOUT 60
+# 128 END CASE B03 passed
+# 130 CASE B04 "the wrong label: INCVOLLABEL, and VOLIDENT?"
+# 131 DCL_STATUS "MOUNT/NOASSIST DUA2: WRONG"
+# 131.1 DCL "MOUNT/NOASSIST DUA2: WRONG" TIMEOUT 60 PROMPT "<NUL>$ "
+# 131.1.1 TYPE "MOUNT/NOASSIST DUA2: WRONG"
+| MOUNT/NOASSIST DUA2: WRONG
+| <CR>%MOUNT-F-INCVOLLABEL, incorrect volume label
+| -MOUNT-I-VOLIDENT, label = 'SCR191      ', owner = '            ', format = 'DEC
+| FILE11B  '
+: <CR><NUL>$<SP>
+# 131.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 131.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 131.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X1072010C"
+: <CR><NUL>$<SP>
+# 131.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 132 END CASE B04 passed
+# 134 CASE B05 "a label that is a host file's name (govax's old MOUNT)"
+# 135 DCL_STATUS "MOUNT/NOASSIST DUA2: ""scr191.dsk"""
+# 135.1 DCL "MOUNT/NOASSIST DUA2: ""scr191.dsk""" TIMEOUT 60 PROMPT "<NUL>$ "
+# 135.1.1 TYPE "MOUNT/NOASSIST DUA2: ""scr191.dsk"""
+| MOUNT/NOASSIST DUA2: "scr191.dsk"
+| <CR>%MOUNT-F-INCVOLLABEL, incorrect volume label
+| -MOUNT-I-VOLIDENT, label = 'SCR191      ', owner = '            ', format = 'DEC
+| FILE11B  '
+: <CR><NUL>$<SP>
+# 135.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 135.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 135.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X1072010C"
+: <CR><NUL>$<SP>
+# 135.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 136 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 136.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+| <CR>%SYSTEM-F-DEVNOTMOUNT, device is not mounted
+: <CR><NUL>$<SP>
+# 136.2 SYNC "<NUL>$ " TIMEOUT 60
+# 137 END CASE B05 passed
+# 139 CASE B06 "a label of 15 characters"
+# 140 DCL_STATUS "MOUNT/NOASSIST DUA2: SCR191ABCDEFGHI"
+# 140.1 DCL "MOUNT/NOASSIST DUA2: SCR191ABCDEFGHI" TIMEOUT 60 PROMPT "<NUL>$ "
+# 140.1.1 TYPE "MOUNT/NOASSIST DUA2: SCR191ABCDEFGHI"
+| MOUNT/NOASSIST DUA2: SCR191ABCDEFGHI
+| <CR>%MOUNT-F-INCVOLLABEL, incorrect volume label
+| -MOUNT-I-VOLIDENT, label = 'SCR191      ', owner = '            ', format = 'DEC
+| FILE11B  '
+: <CR><NUL>$<SP>
+# 140.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 140.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 140.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X1072010C"
+: <CR><NUL>$<SP>
+# 140.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 141 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 141.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+| <CR>%SYSTEM-F-DEVNOTMOUNT, device is not mounted
+: <CR><NUL>$<SP>
+# 141.2 SYNC "<NUL>$ " TIMEOUT 60
+# 142 END CASE B06 passed
+# 144 CASE B07 "the label with a trailing blank, quoted"
+# 145 DCL_STATUS "MOUNT/NOASSIST DUA2: ""SCR191 """
+# 145.1 DCL "MOUNT/NOASSIST DUA2: ""SCR191 """ TIMEOUT 60 PROMPT "<NUL>$ "
+# 145.1.1 TYPE "MOUNT/NOASSIST DUA2: ""SCR191 """
+| MOUNT/NOASSIST DUA2: "SCR191 "
+| <CR>%MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 145.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 145.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 145.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 145.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 146 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 146.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 146.2 SYNC "<NUL>$ " TIMEOUT 60
+# 147 END CASE B07 passed
+# 149 CASE B08 "no label at the terminal: the prompts, Return at _Log name:"
+# 150 TYPE "MOUNT/NOASSIST DUA2:"
+| MOUNT/NOASSIST DUA2:
+: <CR>_Label:<SP>
+# 151 WAIT FIRST TIMEOUT 15
+# 152 WHEN "abel: "
+# 153 TYPE "SCR191"
+| SCR191
+: <CR>_Log name:<SP>
+# 154 WAIT FIRST TIMEOUT 15
+# 155 WHEN "name: "
+# 156 TYPE ""
+|
+| <CR>%MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 157 SYNC "<NUL>$ "
+# 164 DCL "SHOW SYMBOL $STATUS"
+# 164.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 164.2 SYNC "<NUL>$ " TIMEOUT 60
+# 165 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 165.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 165.2 SYNC "<NUL>$ " TIMEOUT 60
+# 166 END CASE B08 passed
+# 168 CASE B10 "the label and a logical name given at the prompts"
+# 169 TYPE "MOUNT/NOASSIST DUA2:"
+| MOUNT/NOASSIST DUA2:
+: <CR>_Label:<SP>
+# 170 WAIT "abel: " TIMEOUT 15
+# 171 TYPE "SCR191"
+| SCR191
+: <CR>_Log name:<SP>
+# 172 WAIT "name: " TIMEOUT 15
+# 173 TYPE "WORK191"
+| WORK191
+| <CR>%MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 174 SYNC "<NUL>$ "
+# 175 DCL "SHOW LOGICAL/FULL WORK191"
+# 175.1 TYPE "SHOW LOGICAL/FULL WORK191"
+| SHOW LOGICAL/FULL WORK191
+| <CR>   "WORK191" [super] = "SIMVAX$DUA2:" [concealed,terminal] (LNM$JOB_81CCE7C0)
+: <CR><NUL>$<SP>
+# 175.2 SYNC "<NUL>$ " TIMEOUT 60
+# 176 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 176.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 176.2 SYNC "<NUL>$ " TIMEOUT 60
+# 177 END CASE B10 passed
+# 179 CASE B09 "no label in a batch job"
+# 180 JOB "B09"
+# 180.1 DCL "SUBMIT/NOPRINTER/LOG_FILE='HERE'B09.LOG/PARAMETERS=B09 'HERE'MNT191J"
+# 180.1.1 TYPE "SUBMIT/NOPRINTER/LOG_FILE='HERE'B09.LOG/PARAMETERS=B09 'HERE'MNT191J"
+| SUBMIT/NOPRINTER/LOG_FILE='HERE'B09.LOG/PARAMETERS=B09 'HERE'MNT191J
+| <CR>Job MNT191J (queue SYS$BATCH, entry 1) started on SYS$BATCH
+: <CR><NUL>$<SP>
+# 180.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 181 ENDJOB
+# 181.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 181.2 WAIT FIRST TIMEOUT 60
+# 181.3 WHEN "<NUL>$ "
+# 181.10 SLEEP 3
+# 182 LOG "B09"
+# 182.1 DCL "TYPE 'HERE'B09.LOG"
+# 182.1.1 TYPE "TYPE 'HERE'B09.LOG"
+| TYPE 'HERE'B09.LOG
+| <CR>$ S = 1
+| $ GOTO B09
+| $B09:
+| $ MOUNT/NOASSIST DUA2:
+| %DCL-W-INSFPRM, missing command parameters - supply all required parameters
+| $ S = $STATUS
+| $ GOTO DONE
+| $DONE:
+| $ WRITE SYS$OUTPUT "#STATUS ", S
+| #STATUS %X00038048
+| $ SHOW LOGICAL/FULL WORK191
+| %SHOW-S-NOTRAN, no translation for logical name WORK191
+| $ SHOW LOGICAL/FULL DISK$SCR191
+| %SHOW-S-NOTRAN, no translation for logical name DISK$SCR191
+| $ SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA2:            Online               0
+| $ SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA3:            Online               0
+| $ EXIT
+|   SYSTEM       job terminated at 17-DEC-2026 10:53:50.11
+|
+|   Accounting information:
+|   Buffered I/O count:              42         Peak working set size:     418
+|   Direct I/O count:                18         Peak page file size:      6071
+|   Page faults:                    936         Mounted volumes:             0
+|   Charged CPU time:           0 00:00:00.01   Elapsed time:     0 00:00:00.05
+: <CR><NUL>$<SP>
+# 182.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 182.2 DCL "DELETE 'HERE'B09.LOG;*"
+# 182.2.1 TYPE "DELETE 'HERE'B09.LOG;*"
+| DELETE 'HERE'B09.LOG;*
+: <CR><NUL>$<SP>
+# 182.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 183 END CASE B09 passed
+# 187 CASE C01 "a private volume's logical name, and after DISMOUNT"
+# 188 DCL_STATUS "MOUNT/NOASSIST DUA2: SCR191 WORK191"
+# 188.1 DCL "MOUNT/NOASSIST DUA2: SCR191 WORK191" TIMEOUT 60 PROMPT "<NUL>$ "
+# 188.1.1 TYPE "MOUNT/NOASSIST DUA2: SCR191 WORK191"
+| MOUNT/NOASSIST DUA2: SCR191 WORK191
+| <CR>%MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 188.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 188.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 188.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 188.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 189 DCL "SHOW LOGICAL/FULL WORK191"
+# 189.1 TYPE "SHOW LOGICAL/FULL WORK191"
+| SHOW LOGICAL/FULL WORK191
+| <CR>   "WORK191" [super] = "SIMVAX$DUA2:" [concealed,terminal] (LNM$JOB_81CCE7C0)
+: <CR><NUL>$<SP>
+# 189.2 SYNC "<NUL>$ " TIMEOUT 60
+# 190 DCL "SHOW LOGICAL/FULL DISK$SCR191"
+# 190.1 TYPE "SHOW LOGICAL/FULL DISK$SCR191"
+| SHOW LOGICAL/FULL DISK$SCR191
+| <CR>   "DISK$SCR191" [super] = "SIMVAX$DUA2:" [concealed,terminal] (LNM$JOB_81CCE7C0
+| )
+: <CR><NUL>$<SP>
+# 190.2 SYNC "<NUL>$ " TIMEOUT 60
+# 191 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 191.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 191.2 SYNC "<NUL>$ " TIMEOUT 60
+# 192 DCL "SHOW LOGICAL/FULL WORK191"
+# 192.1 TYPE "SHOW LOGICAL/FULL WORK191"
+| SHOW LOGICAL/FULL WORK191
+| <CR>%SHOW-S-NOTRAN, no translation for logical name WORK191
+: <CR><NUL>$<SP>
+# 192.2 SYNC "<NUL>$ " TIMEOUT 60
+# 193 DCL "SHOW LOGICAL/FULL DISK$SCR191"
+# 193.1 TYPE "SHOW LOGICAL/FULL DISK$SCR191"
+| SHOW LOGICAL/FULL DISK$SCR191
+| <CR>%SHOW-S-NOTRAN, no translation for logical name DISK$SCR191
+: <CR><NUL>$<SP>
+# 193.2 SYNC "<NUL>$ " TIMEOUT 60
+# 194 DCL "DEASSIGN WORK191"
+# 194.1 TYPE "DEASSIGN WORK191"
+| DEASSIGN WORK191
+| <CR>%SYSTEM-F-NOLOGNAM, no logical name match
+: <CR><NUL>$<SP>
+# 194.2 SYNC "<NUL>$ " TIMEOUT 60
+# 195 END CASE C01 passed
+# 197 CASE C02 "a system volume's logical name"
+# 198 DCL_STATUS "MOUNT/NOASSIST/SYSTEM DUA2: SCR191 WORK191"
+# 198.1 DCL "MOUNT/NOASSIST/SYSTEM DUA2: SCR191 WORK191" TIMEOUT 60 PROMPT "<NUL>$ "
+# 198.1.1 TYPE "MOUNT/NOASSIST/SYSTEM DUA2: SCR191 WORK191"
+| MOUNT/NOASSIST/SYSTEM DUA2: SCR191 WORK191
+| <CR>%MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 198.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 198.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 198.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 198.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 199 DCL "SHOW LOGICAL/FULL WORK191"
+# 199.1 TYPE "SHOW LOGICAL/FULL WORK191"
+| SHOW LOGICAL/FULL WORK191
+| <CR>   "WORK191" [exec] = "SIMVAX$DUA2:" [concealed,terminal] (LNM$SYSTEM_TABLE)
+: <CR><NUL>$<SP>
+# 199.2 SYNC "<NUL>$ " TIMEOUT 60
+# 200 DCL "SHOW LOGICAL/FULL DISK$SCR191"
+# 200.1 TYPE "SHOW LOGICAL/FULL DISK$SCR191"
+| SHOW LOGICAL/FULL DISK$SCR191
+| <CR>   "DISK$SCR191" [exec] = "SIMVAX$DUA2:" [concealed,terminal] (LNM$SYSTEM_TABLE)
+: <CR><NUL>$<SP>
+# 200.2 SYNC "<NUL>$ " TIMEOUT 60
+# 201 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 201.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 201.2 SYNC "<NUL>$ " TIMEOUT 60
+# 202 DCL "SHOW LOGICAL/FULL WORK191"
+# 202.1 TYPE "SHOW LOGICAL/FULL WORK191"
+| SHOW LOGICAL/FULL WORK191
+| <CR>%SHOW-S-NOTRAN, no translation for logical name WORK191
+: <CR><NUL>$<SP>
+# 202.2 SYNC "<NUL>$ " TIMEOUT 60
+# 203 END CASE C02 passed
+# 205 CASE C03 "a group volume's logical name"
+# 206 DCL_STATUS "MOUNT/NOASSIST/GROUP DUA2: SCR191 WORK191"
+# 206.1 DCL "MOUNT/NOASSIST/GROUP DUA2: SCR191 WORK191" TIMEOUT 60 PROMPT "<NUL>$ "
+# 206.1.1 TYPE "MOUNT/NOASSIST/GROUP DUA2: SCR191 WORK191"
+| MOUNT/NOASSIST/GROUP DUA2: SCR191 WORK191
+| <CR>%MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 206.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 206.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 206.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 206.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 207 DCL "SHOW LOGICAL/FULL WORK191"
+# 207.1 TYPE "SHOW LOGICAL/FULL WORK191"
+| SHOW LOGICAL/FULL WORK191
+| <CR>   "WORK191" [super] = "SIMVAX$DUA2:" [concealed,terminal] (LNM$GROUP_000001)
+: <CR><NUL>$<SP>
+# 207.2 SYNC "<NUL>$ " TIMEOUT 60
+# 208 DCL "SHOW LOGICAL/FULL DISK$SCR191"
+# 208.1 TYPE "SHOW LOGICAL/FULL DISK$SCR191"
+| SHOW LOGICAL/FULL DISK$SCR191
+| <CR>   "DISK$SCR191" [super] = "SIMVAX$DUA2:" [concealed,terminal] (LNM$GROUP_000001
+| )
+: <CR><NUL>$<SP>
+# 208.2 SYNC "<NUL>$ " TIMEOUT 60
+# 209 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 209.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 209.2 SYNC "<NUL>$ " TIMEOUT 60
+# 210 DCL "SHOW LOGICAL/FULL WORK191"
+# 210.1 TYPE "SHOW LOGICAL/FULL WORK191"
+| SHOW LOGICAL/FULL WORK191
+| <CR>%SHOW-S-NOTRAN, no translation for logical name WORK191
+: <CR><NUL>$<SP>
+# 210.2 SYNC "<NUL>$ " TIMEOUT 60
+# 211 END CASE C03 passed
+# 213 CASE C04 "a shared volume's logical name"
+# 214 DCL_STATUS "MOUNT/NOASSIST/SHARE DUA2: SCR191 WORK191"
+# 214.1 DCL "MOUNT/NOASSIST/SHARE DUA2: SCR191 WORK191" TIMEOUT 60 PROMPT "<NUL>$ "
+# 214.1.1 TYPE "MOUNT/NOASSIST/SHARE DUA2: SCR191 WORK191"
+| MOUNT/NOASSIST/SHARE DUA2: SCR191 WORK191
+| <CR>%MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 214.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 214.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 214.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 214.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 215 DCL "SHOW LOGICAL/FULL WORK191"
+# 215.1 TYPE "SHOW LOGICAL/FULL WORK191"
+| SHOW LOGICAL/FULL WORK191
+| <CR>   "WORK191" [super] = "SIMVAX$DUA2:" [concealed,terminal] (LNM$JOB_81CCE7C0)
+: <CR><NUL>$<SP>
+# 215.2 SYNC "<NUL>$ " TIMEOUT 60
+# 216 DCL "SHOW LOGICAL/FULL DISK$SCR191"
+# 216.1 TYPE "SHOW LOGICAL/FULL DISK$SCR191"
+| SHOW LOGICAL/FULL DISK$SCR191
+| <CR>   "DISK$SCR191" [super] = "SIMVAX$DUA2:" [concealed,terminal] (LNM$JOB_81CCE7C0
+| )
+: <CR><NUL>$<SP>
+# 216.2 SYNC "<NUL>$ " TIMEOUT 60
+# 217 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 217.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 217.2 SYNC "<NUL>$ " TIMEOUT 60
+# 218 DCL "SHOW LOGICAL/FULL WORK191"
+# 218.1 TYPE "SHOW LOGICAL/FULL WORK191"
+| SHOW LOGICAL/FULL WORK191
+| <CR>%SHOW-S-NOTRAN, no translation for logical name WORK191
+: <CR><NUL>$<SP>
+# 218.2 SYNC "<NUL>$ " TIMEOUT 60
+# 219 DCL "DEASSIGN WORK191"
+# 219.1 TYPE "DEASSIGN WORK191"
+| DEASSIGN WORK191
+| <CR>%SYSTEM-F-NOLOGNAM, no logical name match
+: <CR><NUL>$<SP>
+# 219.2 SYNC "<NUL>$ " TIMEOUT 60
+# 220 END CASE C04 passed
+# 224 CASE D01 "no label: the volume's label, DISK$SCR191, VOLNAM"
+# 225 DCL_STATUS "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2:"
+# 225.1 DCL "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2:" TIMEOUT 60 PROMPT "<NUL>$ "
+# 225.1.1 TYPE "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2:"
+| MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2:
+| <CR>%MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 225.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 225.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 225.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 225.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 226 DCL "SHOW LOGICAL/FULL DISK$*"
+# 226.1 TYPE "SHOW LOGICAL/FULL DISK$*"
+| SHOW LOGICAL/FULL DISK$*
+|
+| (LNM$PROCESS_TABLE)<HT>[kernel]
+| <HT><HT><HT>[no protection information]
+|
+| (LNM$JOB_81CCE7C0)<HT>[kernel]  [shareable]  [Quota=(3840,4096)]
+| <HT><HT><HT>[Protection=(RWCD,RWCD,,)]  [Owner=[SYSTEM]]
+|
+|   "DISK$SCR191" [super] = "SIMVAX$DUA2:" [concealed,terminal]
+|
+| (LNM$GROUP_000001)<HT>[kernel]  [shareable,group]
+| <HT><HT><HT>[Protection=(RWCD,R,R,)]  [Owner=[1,*]]
+|
+| (LNM$SYSTEM_TABLE)<HT>[kernel]  [shareable,system]
+| <HT><HT><HT>[Protection=(RWC,RWC,R,R)]  [Owner=[SYSTEM]]
+|
+|   "DISK$OPENVMS071" [exec] = "SIMVAX$DUA0:" [concealed,terminal]
+|   "DISK$PROBES" [exec] = "SIMVAX$DUA1:" [concealed,terminal]
+: <CR><NUL>$<SP>
+# 226.2 SYNC "<NUL>$ " TIMEOUT 60
+# 227 DCL "WRITE SYS$OUTPUT F$GETDVI(""DUA2"",""VOLNAM"")"
+# 227.1 TYPE "WRITE SYS$OUTPUT F$GETDVI(""DUA2"",""VOLNAM"")"
+| WRITE SYS$OUTPUT F$GETDVI("DUA2","VOLNAM")
+| <CR>SCR191
+: <CR><NUL>$<SP>
+# 227.2 SYNC "<NUL>$ " TIMEOUT 60
+# 228 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 228.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 228.2 SYNC "<NUL>$ " TIMEOUT 60
+# 229 END CASE D01 passed
+# 231 CASE D02 "a wrong label given"
+# 232 DCL_STATUS "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2: WRONG"
+# 232.1 DCL "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2: WRONG" TIMEOUT 60 PROMPT "<NUL>$ "
+# 232.1.1 TYPE "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2: WRONG"
+| MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2: WRONG
+| <CR>%MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 232.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 232.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 232.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 232.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 233 DCL "SHOW LOGICAL/FULL DISK$*"
+# 233.1 TYPE "SHOW LOGICAL/FULL DISK$*"
+| SHOW LOGICAL/FULL DISK$*
+|
+| (LNM$PROCESS_TABLE)<HT>[kernel]
+| <HT><HT><HT>[no protection information]
+|
+| (LNM$JOB_81CCE7C0)<HT>[kernel]  [shareable]  [Quota=(3840,4096)]
+| <HT><HT><HT>[Protection=(RWCD,RWCD,,)]  [Owner=[SYSTEM]]
+|
+|   "DISK$SCR191" [super] = "SIMVAX$DUA2:" [concealed,terminal]
+|
+| (LNM$GROUP_000001)<HT>[kernel]  [shareable,group]
+| <HT><HT><HT>[Protection=(RWCD,R,R,)]  [Owner=[1,*]]
+|
+| (LNM$SYSTEM_TABLE)<HT>[kernel]  [shareable,system]
+| <HT><HT><HT>[Protection=(RWC,RWC,R,R)]  [Owner=[SYSTEM]]
+|
+|   "DISK$OPENVMS071" [exec] = "SIMVAX$DUA0:" [concealed,terminal]
+|   "DISK$PROBES" [exec] = "SIMVAX$DUA1:" [concealed,terminal]
+: <CR><NUL>$<SP>
+# 233.2 SYNC "<NUL>$ " TIMEOUT 60
+# 234 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 234.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 234.2 SYNC "<NUL>$ " TIMEOUT 60
+# 235 END CASE D02 passed
+# 237 CASE D03 "a label position and a logical name"
+# 238 DCL_STATUS "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2: X WORK191"
+# 238.1 DCL "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2: X WORK191" TIMEOUT 60 PROMPT "<NUL>$ "
+# 238.1.1 TYPE "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2: X WORK191"
+| MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2: X WORK191
+| <CR>%MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 238.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 238.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 238.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 238.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 239 DCL "SHOW LOGICAL/FULL WORK191"
+# 239.1 TYPE "SHOW LOGICAL/FULL WORK191"
+| SHOW LOGICAL/FULL WORK191
+| <CR>   "WORK191" [super] = "SIMVAX$DUA2:" [concealed,terminal] (LNM$JOB_81CCE7C0)
+: <CR><NUL>$<SP>
+# 239.2 SYNC "<NUL>$ " TIMEOUT 60
+# 240 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 240.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 240.2 SYNC "<NUL>$ " TIMEOUT 60
+# 241 DCL "DEASSIGN WORK191"
+# 241.1 TYPE "DEASSIGN WORK191"
+| DEASSIGN WORK191
+| <CR>%SYSTEM-F-NOLOGNAM, no logical name match
+: <CR><NUL>$<SP>
+# 241.2 SYNC "<NUL>$ " TIMEOUT 60
+# 242 END CASE D03 passed
+# 244 CASE D04 "with /SYSTEM"
+# 245 DCL_STATUS "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/SYSTEM DUA2:"
+# 245.1 DCL "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/SYSTEM DUA2:" TIMEOUT 60 PROMPT "<NUL>$ "
+# 245.1.1 TYPE "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/SYSTEM DUA2:"
+| MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/SYSTEM DUA2:
+| <CR>%MOUNT-F-CONFQUAL, conflicting qualifiers
+: <CR><NUL>$<SP>
+# 245.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 245.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 245.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X1072802C"
+: <CR><NUL>$<SP>
+# 245.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 246 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 246.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+| <CR>%SYSTEM-F-DEVNOTMOUNT, device is not mounted
+: <CR><NUL>$<SP>
+# 246.2 SYNC "<NUL>$ " TIMEOUT 60
+# 247 END CASE D04 passed
+# 249 CASE D05 "with /GROUP"
+# 250 DCL_STATUS "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/GROUP DUA2:"
+# 250.1 DCL "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/GROUP DUA2:" TIMEOUT 60 PROMPT "<NUL>$ "
+# 250.1.1 TYPE "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/GROUP DUA2:"
+| MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/GROUP DUA2:
+| <CR>%MOUNT-F-CONFQUAL, conflicting qualifiers
+: <CR><NUL>$<SP>
+# 250.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 250.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 250.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X1072802C"
+: <CR><NUL>$<SP>
+# 250.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 251 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 251.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+| <CR>%SYSTEM-F-DEVNOTMOUNT, device is not mounted
+: <CR><NUL>$<SP>
+# 251.2 SYNC "<NUL>$ " TIMEOUT 60
+# 252 END CASE D05 passed
+# 254 CASE D06 "with /SHARE"
+# 255 DCL_STATUS "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/SHARE DUA2:"
+# 255.1 DCL "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/SHARE DUA2:" TIMEOUT 60 PROMPT "<NUL>$ "
+# 255.1.1 TYPE "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/SHARE DUA2:"
+| MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/SHARE DUA2:
+| <CR>%MOUNT-F-CONFQUAL, conflicting qualifiers
+: <CR><NUL>$<SP>
+# 255.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 255.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 255.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X1072802C"
+: <CR><NUL>$<SP>
+# 255.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 256 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 256.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+| <CR>%SYSTEM-F-DEVNOTMOUNT, device is not mounted
+: <CR><NUL>$<SP>
+# 256.2 SYNC "<NUL>$ " TIMEOUT 60
+# 257 END CASE D06 passed
+# 259 CASE D07 "with /NOSHARE"
+# 260 DCL_STATUS "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/NOSHARE DUA2:"
+# 260.1 DCL "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/NOSHARE DUA2:" TIMEOUT 60 PROMPT "<NUL>$ "
+# 260.1.1 TYPE "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/NOSHARE DUA2:"
+| MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/NOSHARE DUA2:
+| <CR>%MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 260.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 260.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 260.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 260.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 261 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 261.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 261.2 SYNC "<NUL>$ " TIMEOUT 60
+# 262 END CASE D07 passed
+# 266 CASE E01 "the empty drive, /NOASSIST"
+# 267 DCL_STATUS "MOUNT/NOASSIST DUA3: SCR191"
+# 267.1 DCL "MOUNT/NOASSIST DUA3: SCR191" TIMEOUT 60 PROMPT "<NUL>$ "
+# 267.1.1 TYPE "MOUNT/NOASSIST DUA3: SCR191"
+| MOUNT/NOASSIST DUA3: SCR191
+| <CR>%MOUNT-F-MEDOFL, medium is offline
+: <CR><NUL>$<SP>
+# 267.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 267.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 267.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X107201A4"
+: <CR><NUL>$<SP>
+# 267.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 268 END CASE E01 passed
+# 270 CASE E02 "a drive the system hasn't (DUA9), /NOASSIST"
+# 271 DCL_STATUS "MOUNT/NOASSIST DUA9: SCR191"
+# 271.1 DCL "MOUNT/NOASSIST DUA9: SCR191" TIMEOUT 60 PROMPT "<NUL>$ "
+# 271.1.1 TYPE "MOUNT/NOASSIST DUA9: SCR191"
+| MOUNT/NOASSIST DUA9: SCR191
+| <CR>%MOUNT-F-NOSUCHDEV, no such device available
+: <CR><NUL>$<SP>
+# 271.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 271.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 271.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X1072090C"
+: <CR><NUL>$<SP>
+# 271.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 272 END CASE E02 passed
+# 276 CASE F01 "assisted at OPA0: the request seen twice, Ctrl/Y, EXIT"
+# 277 TYPE "MOUNT DUA3: SCR191/COMMENT=""f01 comment"""
+| MOUNT DUA3: SCR191/COMMENT="f01 comment"
+| <CR><BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:55:18.48  %%%%%%%%%%%
+| Request 1, from user SYSTEM on SIMVAX
+| Please mount volume SCR191 in device _SIMVAX$DUA3:
+: f01 comment<LF>
+|
+: %MOUNT-I-OPRQST
+# 278 WAIT "OPRQST" TIMEOUT 30
+: , P
+# 279 SLEEP 5
+| lease mount volume SCR191 in device _SIMVAX$DUA3:
+: f01 comment<CR>
+# 280 DCL_INTERRUPT
+# 280.1 KEY CTRL/Y
+: <LF>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 280.2 SYNC "<NUL>$ " TIMEOUT 60
+# 281 DCL "EXIT"
+# 281.1 TYPE "EXIT"
+| EXIT
+| <CR>%MOUNT-I-OPRQSTCAN, operator request canceled
+: <CR><NUL>$<SP>
+# 281.2 SYNC "<NUL>$ " TIMEOUT 60
+# 282 SLEEP 3
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:55:23.71  %%%%%%%%%%%
+: Request 1 was canceled<LF>
+|
+: <CR><NUL>$<SP>
+# 283 DCL "SHOW SYMBOL $STATUS"
+# 283.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X1072090C"
+: <CR><NUL>$<SP>
+# 283.2 SYNC "<NUL>$ " TIMEOUT 60
+# 284 DCL "REPLY/STATUS"
+# 284.1 TYPE "REPLY/STATUS"
+| REPLY/STATUS
+| <CR><BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:55:28.29  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+: <CR><NUL>$<SP>
+# 284.2 SYNC "<NUL>$ " TIMEOUT 60
+# 285 END CASE F01 passed
+# 287 CASE G01 "assisted at OPA0 with no operator: NOOPR, Ctrl/Y"
+# 288 DCL "REPLY/DISABLE"
+# 288.1 TYPE "REPLY/DISABLE"
+| REPLY/DISABLE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:55:28.96  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been disabled, username SYSTEM<LF>
+|
+: <CR><NUL>$<SP>
+# 288.2 SYNC "<NUL>$ " TIMEOUT 60
+# 289 DCL "REPLY/STATUS"
+# 289.1 TYPE "REPLY/STATUS"
+| REPLY/STATUS
+| <CR><BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:55:29.58  %%%%%%%%%%%
+: An illegal operator request was made<LF>
+|
+: <CR><NUL>$<SP>
+# 289.2 SYNC "<NUL>$ " TIMEOUT 60
+# 290 TYPE "MOUNT DUA3: SCR191"
+| MOUNT DUA3: SCR191
+: <CR>%MOUNT-I-OPRQST
+# 291 WAIT "OPRQST" TIMEOUT 30
+| , Please mount volume SCR191 in device _SIMVAX$DUA3:
+: %MOUNT-I-NOOPR
+# 292 WAIT "NOOPR" TIMEOUT 20 ELSE NOTE "no NOOPR"
+# 293 SLEEP 5
+: , no operator available to service request<CR>
+# 294 DCL_INTERRUPT
+# 294.1 KEY CTRL/Y
+: <LF>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 294.2 SYNC "<NUL>$ " TIMEOUT 60
+# 295 DCL "EXIT"
+# 295.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 295.2 SYNC "<NUL>$ " TIMEOUT 60
+# 296 SLEEP 3
+# 297 DCL "SHOW SYMBOL $STATUS"
+# 297.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 297.2 SYNC "<NUL>$ " TIMEOUT 60
+# 298 DCL "REPLY/ENABLE"
+# 298.1 TYPE "REPLY/ENABLE"
+| REPLY/ENABLE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:55:40.29  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:55:40.29  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+: <CR><NUL>$<SP>
+# 298.2 SYNC "<NUL>$ " TIMEOUT 60
+# 299 END CASE G01 passed
+# 303 CASE H01 "REPLY/STATUS shows the request; REPLY/ABORT"
+# 304 JOB "H01"
+# 304.1 DCL "SUBMIT/NOPRINTER/LOG_FILE='HERE'H01.LOG/PARAMETERS=H01 'HERE'MNT191J"
+# 304.1.1 TYPE "SUBMIT/NOPRINTER/LOG_FILE='HERE'H01.LOG/PARAMETERS=H01 'HERE'MNT191J"
+| SUBMIT/NOPRINTER/LOG_FILE='HERE'H01.LOG/PARAMETERS=H01 'HERE'MNT191J
+| <CR>Job MNT191J (queue SYS$BATCH, entry 2) started on SYS$BATCH
+: <CR><NUL>$<SP>
+# 304.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 305 REQUEST
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:55:43.76  %%%%%%%%%%%
+: Request 4,
+# 305.1 WAIT MATCH "(?i)request (\d+)\D" INTO req TIMEOUT 60 ELSE NOTE "no request came"
+:  from
+# 305.2 SLEEP 3
+|  user SYSTEM on SIMVAX
+| Please mount volume SCR191 in device _SIMVAX$DUA3:
+: h01 comment<LF>
+|
+: <CR><NUL>$<SP>
+# 306 DCL "REPLY/STATUS"
+# 306.1 TYPE "REPLY/STATUS"
+| REPLY/STATUS
+| <CR><BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:55:47.38  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:55:43.76  %%%%%%%%%%%
+| Request 4, from user SYSTEM on SIMVAX
+| Please mount volume SCR191 in device _SIMVAX$DUA3:
+: h01 comment<LF>
+|
+: <CR><NUL>$<SP>
+# 306.2 SYNC "<NUL>$ " TIMEOUT 60
+# 307 DCL "REPLY/ABORT=<$req> ""h01 aborted"""
+# 307.1 TYPE "REPLY/ABORT=<$req> ""h01 aborted"""
+| REPLY/ABORT=4 "h01 aborted"
+| <CR><BEL>h01 aborted
+: 10:55:48.76, request 4 was aborted by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 307.2 SYNC "<NUL>$ " TIMEOUT 60
+# 308 ENDJOB
+# 308.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 308.2 WAIT FIRST TIMEOUT 60
+# 308.3 WHEN "<NUL>$ "
+# 308.10 SLEEP 3
+# 309 LOG "H01"
+# 309.1 DCL "TYPE 'HERE'H01.LOG"
+# 309.1.1 TYPE "TYPE 'HERE'H01.LOG"
+| TYPE 'HERE'H01.LOG
+| <CR>$ S = 1
+| $ GOTO H01
+| $H01:
+| $ MOUNT DUA3: SCR191 /COMMENT="h01 comment"
+| %MOUNT-I-OPRQST, Please mount volume SCR191 in device _SIMVAX$DUA3:
+| h01 comment
+| %MOUNT-I-OPREPLY, h01 aborted
+: 10:55:48.76, request 4 was aborted by operator _SIMVAX$OPA0:<LF>
+|
+| %MOUNT-F-OPRABORT, mount aborted by operator
+| $ S = $STATUS
+| $ GOTO DONE
+| $DONE:
+| $ WRITE SYS$OUTPUT "#STATUS ", S
+| #STATUS %X107281F4
+| $ SHOW LOGICAL/FULL WORK191
+| %SHOW-S-NOTRAN, no translation for logical name WORK191
+| $ SHOW LOGICAL/FULL DISK$SCR191
+| %SHOW-S-NOTRAN, no translation for logical name DISK$SCR191
+| $ SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA2:            Online               0
+| $ SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA3:            Online               0
+| $ EXIT
+|   SYSTEM       job terminated at 17-DEC-2026 10:55:48.78
+|
+|   Accounting information:
+|   Buffered I/O count:              58         Peak working set size:     512
+|   Direct I/O count:                 9         Peak page file size:      6071
+|   Page faults:                   1200         Mounted volumes:             0
+|   Charged CPU time:           0 00:00:00.02   Elapsed time:     0 00:00:05.05
+: <CR><NUL>$<SP>
+# 309.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 309.2 DCL "DELETE 'HERE'H01.LOG;*"
+# 309.2.1 TYPE "DELETE 'HERE'H01.LOG;*"
+| DELETE 'HERE'H01.LOG;*
+: <CR><NUL>$<SP>
+# 309.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 310 END CASE H01 passed
+# 312 CASE H02 "REPLY/TO with no volume put in the drive"
+# 313 JOB "H02"
+# 313.1 DCL "SUBMIT/NOPRINTER/LOG_FILE='HERE'H02.LOG/PARAMETERS=H02 'HERE'MNT191J"
+# 313.1.1 TYPE "SUBMIT/NOPRINTER/LOG_FILE='HERE'H02.LOG/PARAMETERS=H02 'HERE'MNT191J"
+| SUBMIT/NOPRINTER/LOG_FILE='HERE'H02.LOG/PARAMETERS=H02 'HERE'MNT191J
+| <CR>Job MNT191J (queue SYS$BATCH, entry 3) started on SYS$BATCH
+: <CR><NUL>$<SP>
+# 313.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 314 REQUEST
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:55:58.60  %%%%%%%%%%%
+: Request 5,
+# 314.1 WAIT MATCH "(?i)request (\d+)\D" INTO req TIMEOUT 60 ELSE NOTE "no request came"
+:  fro
+# 314.2 SLEEP 3
+| m user SYSTEM on SIMVAX
+: Please mount volume SCR191 in device _SIMVAX$DUA3:<LF>
+|
+: <CR><NUL>$<SP>
+# 315 DCL "REPLY/TO=<$req> ""h02 done"""
+# 315.1 TYPE "REPLY/TO=<$req> ""h02 done"""
+| REPLY/TO=5 "h02 done"
+| <CR><BEL>h02 done
+: 10:56:02.67, request 5 was completed by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 315.2 SYNC "<NUL>$ " TIMEOUT 60
+# 316 SLEEP 20
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:56:02.67  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| error in operator reply, type = 9, status = 8029, ID = 1,  reply = /H02 DONE
+: 10:56:02.67, request 5 was completed by operator _<LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:56:02.67  %%%%%%%%%%%
+| Request 6, from user SYSTEM on SIMVAX
+: Please mount volume SCR191 in device _SIMVAX$DUA3:<LF>
+|
+: <CR><NUL>$<SP>
+# 317 DCL "REPLY/STATUS"
+# 317.1 TYPE "REPLY/STATUS"
+| REPLY/STATUS
+| <CR><BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:56:23.29  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:56:02.67  %%%%%%%%%%%
+| Request 6, from user SYSTEM on SIMVAX
+: Please mount volume SCR191 in device _SIMVAX$DUA3:<LF>
+|
+: <CR><NUL>$<SP>
+# 317.2 SYNC "<NUL>$ " TIMEOUT 60
+# 318 ENDJOB TIMEOUT 10
+# 318.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+# 318.2 WAIT FIRST TIMEOUT 10
+# not met at line 318.2: "<NUL>$ " not seen within 10 seconds, so WHEN TIMEOUT runs
+# 318.4 WHEN TIMEOUT
+# 318.5 NOTE "the job didn't end by itself: stopped"
+# 318.6 DCL_INTERRUPT
+# 318.6.1 KEY CTRL/Y
+: <CR>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 318.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 318.7 DCL "STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
+# 318.7.1 TYPE "STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
+| STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH
+: <CR><NUL>$<SP>
+# 318.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 318.8 DCL "SYNCHRONIZE/ENTRY='$ENTRY'"
+# 318.8.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:56:36.38  %%%%%%%%%%%
+: Request 6 was canceled<LF>
+|
+: <CR><NUL>$<SP>
+# 318.8.2 SYNC "<NUL>$ " TIMEOUT 60
+: SYNCHRONIZE/ENTRY='$ENTRY'
+# 318.10 SLEEP 3
+|
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 319 LOG "H02"
+# 319.1 DCL "TYPE 'HERE'H02.LOG"
+# 319.1.1 TYPE "TYPE 'HERE'H02.LOG"
+| TYPE 'HERE'H02.LOG
+| <CR>$ S = 1
+| $ GOTO H02
+| $H02:
+| $ MOUNT DUA3: SCR191
+| %MOUNT-I-OPRQST, Please mount volume SCR191 in device _SIMVAX$DUA3:
+| %MOUNT-I-OPREPLY, h02 done
+: 10:56:02.67, request 5 was completed by operator _SIMVAX$OPA0:<LF>
+|
+| %MOUNT-I-OPRQST, error in operator reply, type = 9, status = 8029, ID = 1,  repl
+| y = /H02 DONE
+: 10:56:02.67, request 5 was completed by operator _SIMVAX$OPA0:<LF>
+|
+| %MOUNT-F-BADREPLY, invalid operator reply message
+| %MOUNT-I-OPRQST, Please mount volume SCR191 in device _SIMVAX$DUA3:
+| %JBC-F-JOBABORT, job aborted during execution
+| %MOUNT-I-OPRQSTCAN, operator request canceled
+| $ S = $STATUS
+| $ GOTO DONE
+| $DONE:
+| $ WRITE SYS$OUTPUT "#STATUS ", S
+| #STATUS %X00048084
+| $ SHOW LOGICAL/FULL WORK191
+| %SHOW-S-NOTRAN, no translation for logical name WORK191
+| $ SHOW LOGICAL/FULL DISK$SCR191
+| %SHOW-S-NOTRAN, no translation for logical name DISK$SCR191
+| $ SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA2:            Online               0
+| $ SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA3:            Online               0
+| $ EXIT
+: <CR><NUL>$<SP>
+# 319.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 319.2 DCL "DELETE 'HERE'H02.LOG;*"
+# 319.2.1 TYPE "DELETE 'HERE'H02.LOG;*"
+| DELETE 'HERE'H02.LOG;*
+: <CR><NUL>$<SP>
+# 319.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 320 END CASE H02 passed
+# 322 CASE H03 "REPLY/TO ""SUBSTITUTE DUA2"": the mount and WORK191 on DUA2"
+# 323 JOB "H03"
+# 323.1 DCL "SUBMIT/NOPRINTER/LOG_FILE='HERE'H03.LOG/PARAMETERS=H03 'HERE'MNT191J"
+# 323.1.1 TYPE "SUBMIT/NOPRINTER/LOG_FILE='HERE'H03.LOG/PARAMETERS=H03 'HERE'MNT191J"
+| SUBMIT/NOPRINTER/LOG_FILE='HERE'H03.LOG/PARAMETERS=H03 'HERE'MNT191J
+| <CR>Job MNT191J (queue SYS$BATCH, entry 4) started on SYS$BATCH
+: <CR><NUL>$<SP>
+# 323.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 324 REQUEST
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:56:46.21  %%%%%%%%%%%
+: Request 7,
+# 324.1 WAIT MATCH "(?i)request (\d+)\D" INTO req TIMEOUT 60 ELSE NOTE "no request came"
+:  fr
+# 324.2 SLEEP 3
+| om user SYSTEM on SIMVAX
+: Please mount volume SCR191 in device _SIMVAX$DUA3:<LF>
+|
+: <CR><NUL>$<SP>
+# 325 DCL "REPLY/TO=<$req> ""SUBSTITUTE DUA2"""
+# 325.1 TYPE "REPLY/TO=<$req> ""SUBSTITUTE DUA2"""
+| REPLY/TO=7 "SUBSTITUTE DUA2"
+| <CR><BEL>SUBSTITUTE DUA2
+: 10:56:50.63, request 7 was completed by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 325.2 SYNC "<NUL>$ " TIMEOUT 60
+# 326 ENDJOB
+# 326.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 326.2 WAIT FIRST TIMEOUT 60
+# 326.3 WHEN "<NUL>$ "
+# 326.10 SLEEP 3
+# 327 LOG "H03"
+# 327.1 DCL "TYPE 'HERE'H03.LOG"
+# 327.1.1 TYPE "TYPE 'HERE'H03.LOG"
+| TYPE 'HERE'H03.LOG
+| <CR>$ S = 1
+| $ GOTO H03
+| $H03:
+| $ MOUNT DUA3: SCR191 WORK191
+| %MOUNT-I-OPRQST, Please mount volume SCR191 in device _SIMVAX$DUA3:
+| %MOUNT-I-OPREPLY, SUBSTITUTE DUA2
+: 10:56:50.63, request 7 was completed by operator _SIMVAX$OPA0:<LF>
+|
+| %MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+| $ S = $STATUS
+| $ GOTO DONE
+| $DONE:
+| $ WRITE SYS$OUTPUT "#STATUS ", S
+| #STATUS %X00000001
+| $ SHOW LOGICAL/FULL WORK191
+|    "WORK191" [super] = "SIMVAX$DUA2:" [concealed,terminal] (LNM$JOB_81C47E40)
+| $ SHOW LOGICAL/FULL DISK$SCR191
+|    "DISK$SCR191" [super] = "SIMVAX$DUA2:" [concealed,terminal] (LNM$JOB_81C47E40
+| )
+| $ SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA2:            Mounted alloc        0  SCR191          138615     1   1
+| <CR>$ SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA3:            Online               0
+| $ EXIT
+|   SYSTEM       job terminated at 17-DEC-2026 10:56:50.66
+|
+|   Accounting information:
+|   Buffered I/O count:              59         Peak working set size:     512
+|   Direct I/O count:                22         Peak page file size:      5872
+|   Page faults:                   1230         Mounted volumes:             1
+|   Charged CPU time:           0 00:00:00.01   Elapsed time:     0 00:00:04.48
+: <CR><NUL>$<SP>
+# 327.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 327.2 DCL "DELETE 'HERE'H03.LOG;*"
+# 327.2.1 TYPE "DELETE 'HERE'H03.LOG;*"
+| DELETE 'HERE'H03.LOG;*
+: <CR><NUL>$<SP>
+# 327.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 328 END CASE H03 passed
+# 330 CASE H04 "REPLY/TO ""s dua2"", abbreviated in lower case"
+# 331 JOB "H04"
+# 331.1 DCL "SUBMIT/NOPRINTER/LOG_FILE='HERE'H04.LOG/PARAMETERS=H04 'HERE'MNT191J"
+# 331.1.1 TYPE "SUBMIT/NOPRINTER/LOG_FILE='HERE'H04.LOG/PARAMETERS=H04 'HERE'MNT191J"
+| SUBMIT/NOPRINTER/LOG_FILE='HERE'H04.LOG/PARAMETERS=H04 'HERE'MNT191J
+| <CR>Job MNT191J (queue SYS$BATCH, entry 5) started on SYS$BATCH
+: <CR><NUL>$<SP>
+# 331.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 332 REQUEST
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:57:00.47  %%%%%%%%%%%
+: Request 8,
+# 332.1 WAIT MATCH "(?i)request (\d+)\D" INTO req TIMEOUT 60 ELSE NOTE "no request came"
+:  fr
+# 332.2 SLEEP 3
+| om user SYSTEM on SIMVAX
+: Please mount volume SCR191 in device _SIMVAX$DUA3:<LF>
+|
+: <CR><NUL>$<SP>
+# 333 DCL "REPLY/TO=<$req> ""s dua2"""
+# 333.1 TYPE "REPLY/TO=<$req> ""s dua2"""
+| REPLY/TO=8 "s dua2"
+| <CR><BEL>s dua2
+: 10:57:04.44, request 8 was completed by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 333.2 SYNC "<NUL>$ " TIMEOUT 60
+# 334 ENDJOB
+# 334.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 334.2 WAIT FIRST TIMEOUT 60
+# 334.3 WHEN "<NUL>$ "
+# 334.10 SLEEP 3
+# 335 LOG "H04"
+# 335.1 DCL "TYPE 'HERE'H04.LOG"
+# 335.1.1 TYPE "TYPE 'HERE'H04.LOG"
+| TYPE 'HERE'H04.LOG
+| <CR>$ S = 1
+| $ GOTO H04
+| $H04:
+| $ MOUNT DUA3: SCR191 WORK191
+| %MOUNT-I-OPRQST, Please mount volume SCR191 in device _SIMVAX$DUA3:
+| %MOUNT-I-OPREPLY, s dua2
+: 10:57:04.44, request 8 was completed by operator _SIMVAX$OPA0:<LF>
+|
+| %MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+| $ S = $STATUS
+| $ GOTO DONE
+| $DONE:
+| $ WRITE SYS$OUTPUT "#STATUS ", S
+| #STATUS %X00000001
+| $ SHOW LOGICAL/FULL WORK191
+|    "WORK191" [super] = "SIMVAX$DUA2:" [concealed,terminal] (LNM$JOB_81C4CE80)
+| $ SHOW LOGICAL/FULL DISK$SCR191
+|    "DISK$SCR191" [super] = "SIMVAX$DUA2:" [concealed,terminal] (LNM$JOB_81C4CE80
+| )
+| $ SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA2:            Mounted alloc        0  SCR191          138615     1   1
+| <CR>$ SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA3:            Online               0
+| $ EXIT
+|   SYSTEM       job terminated at 17-DEC-2026 10:57:04.47
+|
+|   Accounting information:
+|   Buffered I/O count:              59         Peak working set size:     512
+|   Direct I/O count:                21         Peak page file size:      5872
+|   Page faults:                   1229         Mounted volumes:             1
+|   Charged CPU time:        17-NOV-1858 00:00:00.00   Elapsed time:     0 00:00:0
+| 4.03
+: <CR><NUL>$<SP>
+# 335.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 335.2 DCL "DELETE 'HERE'H04.LOG;*"
+# 335.2.1 TYPE "DELETE 'HERE'H04.LOG;*"
+| DELETE 'HERE'H04.LOG;*
+: <CR><NUL>$<SP>
+# 335.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 336 END CASE H04 passed
+# 338 CASE H07 "REPLY/TO with no text and no volume put in the drive"
+# 339 JOB "H07"
+# 339.1 DCL "SUBMIT/NOPRINTER/LOG_FILE='HERE'H07.LOG/PARAMETERS=H07 'HERE'MNT191J"
+# 339.1.1 TYPE "SUBMIT/NOPRINTER/LOG_FILE='HERE'H07.LOG/PARAMETERS=H07 'HERE'MNT191J"
+| SUBMIT/NOPRINTER/LOG_FILE='HERE'H07.LOG/PARAMETERS=H07 'HERE'MNT191J
+| <CR>Job MNT191J (queue SYS$BATCH, entry 6) started on SYS$BATCH
+: <CR><NUL>$<SP>
+# 339.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 340 REQUEST
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:57:14.28  %%%%%%%%%%%
+: Request 9,
+# 340.1 WAIT MATCH "(?i)request (\d+)\D" INTO req TIMEOUT 60 ELSE NOTE "no request came"
+:  f
+# 340.2 SLEEP 3
+| rom user SYSTEM on SIMVAX
+: Please mount volume SCR191 in device _SIMVAX$DUA3:<LF>
+|
+: <CR><NUL>$<SP>
+# 341 DCL "REPLY/TO=<$req>"
+# 341.1 TYPE "REPLY/TO=<$req>"
+| REPLY/TO=9
+| <CR><BEL>
+: 10:57:17.80, request 9 was completed by operator _SIMVAX$OPA0:<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:57:17.80  %%%%%%%%%%%
+| Request 10, from user SYSTEM on SIMVAX
+: Please mount volume SCR191 in device _SIMVAX$DUA3:<LF>
+|
+: <CR><NUL>$<SP>
+# 341.2 SYNC "<NUL>$ " TIMEOUT 60
+# 342 SLEEP 20
+# 343 DCL "REPLY/STATUS"
+# 343.1 TYPE "REPLY/STATUS"
+| REPLY/STATUS
+| <CR><BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:57:38.43  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:57:17.80  %%%%%%%%%%%
+| Request 10, from user SYSTEM on SIMVAX
+: Please mount volume SCR191 in device _SIMVAX$DUA3:<LF>
+|
+: <CR><NUL>$<SP>
+# 343.2 SYNC "<NUL>$ " TIMEOUT 60
+# 344 ENDJOB TIMEOUT 10
+# 344.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR><BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:57:17.80  %%%%%%%%%%%
+| Request 10, from user SYSTEM on SIMVAX
+: Please mount volume SCR191 in device _SIMVAX$DUA3:<LF>
+: <CR>
+# 344.2 WAIT FIRST TIMEOUT 10
+# not met at line 344.2: "<NUL>$ " not seen within 10 seconds, so WHEN TIMEOUT runs
+# 344.4 WHEN TIMEOUT
+# 344.5 NOTE "the job didn't end by itself: stopped"
+# 344.6 DCL_INTERRUPT
+# 344.6.1 KEY CTRL/Y
+: <LF>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 344.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 344.7 DCL "STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
+# 344.7.1 TYPE "STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
+| STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH
+: <CR><NUL>$<SP>
+# 344.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 344.8 DCL "SYNCHRONIZE/ENTRY='$ENTRY'"
+# 344.8.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:57:51.50  %%%%%%%%%%%
+: Request 10 was canceled<LF>
+|
+: <CR><NUL>$<SP>
+# 344.8.2 SYNC "<NUL>$ " TIMEOUT 60
+: SYNCHRONIZE/ENTRY='$ENTRY'
+# 344.10 SLEEP 3
+|
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 345 LOG "H07"
+# 345.1 DCL "TYPE 'HERE'H07.LOG"
+# 345.1.1 TYPE "TYPE 'HERE'H07.LOG"
+| TYPE 'HERE'H07.LOG
+| <CR>$ S = 1
+| $ GOTO H07
+| $H07:
+| $ MOUNT DUA3: SCR191
+| %MOUNT-I-OPRQST, Please mount volume SCR191 in device _SIMVAX$DUA3:
+| %MOUNT-I-OPREPLY,<SP>
+: 10:57:17.80, request 9 was completed by operator _SIMVAX$OPA0:<LF>
+|
+| %MOUNT-I-OPRQST, Please mount volume SCR191 in device _SIMVAX$DUA3:
+| %JBC-F-JOBABORT, job aborted during execution
+| %MOUNT-I-OPRQSTCAN, operator request canceled
+| $ S = $STATUS
+| $ GOTO DONE
+| $DONE:
+| $ WRITE SYS$OUTPUT "#STATUS ", S
+| #STATUS %X00048084
+| $ SHOW LOGICAL/FULL WORK191
+| %SHOW-S-NOTRAN, no translation for logical name WORK191
+| $ SHOW LOGICAL/FULL DISK$SCR191
+| %SHOW-S-NOTRAN, no translation for logical name DISK$SCR191
+| $ SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA2:            Online               0
+| $ SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA3:            Online               0
+| $ EXIT
+: <CR><NUL>$<SP>
+# 345.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 345.2 DCL "DELETE 'HERE'H07.LOG;*"
+# 345.2.1 TYPE "DELETE 'HERE'H07.LOG;*"
+| DELETE 'HERE'H07.LOG;*
+: <CR><NUL>$<SP>
+# 345.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 346 END CASE H07 passed
+# 348 CASE H05 "REPLY/PENDING, then REPLY/ABORT"
+# 349 JOB "H05"
+# 349.1 DCL "SUBMIT/NOPRINTER/LOG_FILE='HERE'H05.LOG/PARAMETERS=H05 'HERE'MNT191J"
+# 349.1.1 TYPE "SUBMIT/NOPRINTER/LOG_FILE='HERE'H05.LOG/PARAMETERS=H05 'HERE'MNT191J"
+| SUBMIT/NOPRINTER/LOG_FILE='HERE'H05.LOG/PARAMETERS=H05 'HERE'MNT191J
+| <CR>Job MNT191J (queue SYS$BATCH, entry 7) started on SYS$BATCH
+: <CR><NUL>$<SP>
+# 349.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 350 REQUEST
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:58:01.32  %%%%%%%%%%%
+: Request 11,
+# 350.1 WAIT MATCH "(?i)request (\d+)\D" INTO req TIMEOUT 60 ELSE NOTE "no request came"
+:  from<SP>
+# 350.2 SLEEP 3
+| user SYSTEM on SIMVAX
+: Please mount volume SCR191 in device _SIMVAX$DUA3:<LF>
+|
+: <CR><NUL>$<SP>
+# 351 DCL "REPLY/PENDING=<$req> ""h05 wait"""
+# 351.1 TYPE "REPLY/PENDING=<$req> ""h05 wait"""
+| REPLY/PENDING=11 "h05 wait"
+: <CR><NUL>$<SP>
+# 351.2 SYNC "<NUL>$ " TIMEOUT 60
+# 352 SLEEP 5
+# 353 DCL "REPLY/ABORT=<$req>"
+# 353.1 TYPE "REPLY/ABORT=<$req>"
+| REPLY/ABORT=11
+| <CR><BEL>
+: 10:58:11.41, request 11 was aborted by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 353.2 SYNC "<NUL>$ " TIMEOUT 60
+# 354 ENDJOB
+# 354.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 354.2 WAIT FIRST TIMEOUT 60
+# 354.3 WHEN "<NUL>$ "
+# 354.10 SLEEP 3
+# 355 LOG "H05"
+# 355.1 DCL "TYPE 'HERE'H05.LOG"
+# 355.1.1 TYPE "TYPE 'HERE'H05.LOG"
+| TYPE 'HERE'H05.LOG
+| <CR>$ S = 1
+| $ GOTO H05
+| $H05:
+| $ MOUNT DUA3: SCR191
+| %MOUNT-I-OPRQST, Please mount volume SCR191 in device _SIMVAX$DUA3:
+| %MOUNT-I-OPREPLY, h05 wait
+: 10:58:05.70, request 11 is pending by operator _SIMVAX$OPA0:<LF>
+|
+| %MOUNT-I-OPREPLY,<SP>
+: 10:58:11.41, request 11 was aborted by operator _SIMVAX$OPA0:<LF>
+|
+| %MOUNT-F-OPRABORT, mount aborted by operator
+| $ S = $STATUS
+| $ GOTO DONE
+| $DONE:
+| $ WRITE SYS$OUTPUT "#STATUS ", S
+| #STATUS %X107281F4
+| $ SHOW LOGICAL/FULL WORK191
+| %SHOW-S-NOTRAN, no translation for logical name WORK191
+| $ SHOW LOGICAL/FULL DISK$SCR191
+| %SHOW-S-NOTRAN, no translation for logical name DISK$SCR191
+| $ SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA2:            Online               0
+| $ SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA3:            Online               0
+| $ EXIT
+|   SYSTEM       job terminated at 17-DEC-2026 10:58:11.44
+|
+|   Accounting information:
+|   Buffered I/O count:              61         Peak working set size:     512
+|   Direct I/O count:                 8         Peak page file size:      6071
+|   Page faults:                   1200         Mounted volumes:             0
+|   Charged CPU time:           0 00:00:00.01   Elapsed time:     0 00:00:10.15
+: <CR><NUL>$<SP>
+# 355.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 355.2 DCL "DELETE 'HERE'H05.LOG;*"
+# 355.2.1 TYPE "DELETE 'HERE'H05.LOG;*"
+| DELETE 'HERE'H05.LOG;*
+: <CR><NUL>$<SP>
+# 355.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 356 END CASE H05 passed
+# 358 CASE H06 "/NOMESSAGE: the job's log without the request"
+# 359 JOB "H06"
+# 359.1 DCL "SUBMIT/NOPRINTER/LOG_FILE='HERE'H06.LOG/PARAMETERS=H06 'HERE'MNT191J"
+# 359.1.1 TYPE "SUBMIT/NOPRINTER/LOG_FILE='HERE'H06.LOG/PARAMETERS=H06 'HERE'MNT191J"
+| SUBMIT/NOPRINTER/LOG_FILE='HERE'H06.LOG/PARAMETERS=H06 'HERE'MNT191J
+| <CR>Job MNT191J (queue SYS$BATCH, entry 8) started on SYS$BATCH
+: <CR><NUL>$<SP>
+# 359.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 360 REQUEST
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:58:21.25  %%%%%%%%%%%
+: Request 12,
+# 360.1 WAIT MATCH "(?i)request (\d+)\D" INTO req TIMEOUT 60 ELSE NOTE "no request came"
+:  f
+# 360.2 SLEEP 3
+| rom user SYSTEM on SIMVAX
+| Please mount volume SCR191 in device _SIMVAX$DUA3:
+: h06 comment<LF>
+|
+: <CR><NUL>$<SP>
+# 361 DCL "REPLY/ABORT=<$req>"
+# 361.1 TYPE "REPLY/ABORT=<$req>"
+| REPLY/ABORT=12
+| <CR><BEL>
+: 10:58:24.97, request 12 was aborted by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 361.2 SYNC "<NUL>$ " TIMEOUT 60
+# 362 ENDJOB
+# 362.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 362.2 WAIT FIRST TIMEOUT 60
+# 362.3 WHEN "<NUL>$ "
+# 362.10 SLEEP 3
+# 363 LOG "H06"
+# 363.1 DCL "TYPE 'HERE'H06.LOG"
+# 363.1.1 TYPE "TYPE 'HERE'H06.LOG"
+| TYPE 'HERE'H06.LOG
+| <CR>$ S = 1
+| $ GOTO H06
+| $H06:
+| $ MOUNT/NOMESSAGE DUA3: SCR191 /COMMENT="h06 comment"
+| %MOUNT-F-OPRABORT, mount aborted by operator
+| $ S = $STATUS
+| $ GOTO DONE
+| $DONE:
+| $ WRITE SYS$OUTPUT "#STATUS ", S
+| #STATUS %X007281F4
+| $ SHOW LOGICAL/FULL WORK191
+| %SHOW-S-NOTRAN, no translation for logical name WORK191
+| $ SHOW LOGICAL/FULL DISK$SCR191
+| %SHOW-S-NOTRAN, no translation for logical name DISK$SCR191
+| $ SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA2:            Online               0
+| $ SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA3:            Online               0
+| $ EXIT
+|   SYSTEM       job terminated at 17-DEC-2026 10:58:25.00
+|
+|   Accounting information:
+|   Buffered I/O count:              56         Peak working set size:     512
+|   Direct I/O count:                 7         Peak page file size:      6071
+|   Page faults:                   1186         Mounted volumes:             0
+|   Charged CPU time:           0 00:00:00.02   Elapsed time:     0 00:00:03.77
+: <CR><NUL>$<SP>
+# 363.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 363.2 DCL "DELETE 'HERE'H06.LOG;*"
+# 363.2.1 TYPE "DELETE 'HERE'H06.LOG;*"
+| DELETE 'HERE'H06.LOG;*
+: <CR><NUL>$<SP>
+# 363.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 364 END CASE H06 passed
+# 368 CASE L01 "the wrong volume, assisted: the request's text"
+# 369 JOB "L01"
+# 369.1 DCL "SUBMIT/NOPRINTER/LOG_FILE='HERE'L01.LOG/PARAMETERS=L01 'HERE'MNT191J"
+# 369.1.1 TYPE "SUBMIT/NOPRINTER/LOG_FILE='HERE'L01.LOG/PARAMETERS=L01 'HERE'MNT191J"
+| SUBMIT/NOPRINTER/LOG_FILE='HERE'L01.LOG/PARAMETERS=L01 'HERE'MNT191J
+| <CR>Job MNT191J (queue SYS$BATCH, entry 9) started on SYS$BATCH
+: <CR><NUL>$<SP>
+# 369.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 370 REQUEST
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:58:34.81  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: device _SIMVAX$DUA2: contains the wrong volume<LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:58:34.81  %%%%%%%%%%%
+: Request 13,
+# 370.1 WAIT MATCH "(?i)request (\d+)\D" INTO req TIMEOUT 60 ELSE NOTE "no request came"
+:  f
+# 370.2 SLEEP 3
+| rom user SYSTEM on SIMVAX
+: Please mount volume WRONG in device _SIMVAX$DUA2:<LF>
+|
+: <CR><NUL>$<SP>
+# 371 DCL "REPLY/STATUS"
+# 371.1 TYPE "REPLY/STATUS"
+| REPLY/STATUS
+| <CR><BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:58:38.43  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:58:34.81  %%%%%%%%%%%
+| Request 13, from user SYSTEM on SIMVAX
+: Please mount volume WRONG in device _SIMVAX$DUA2:<LF>
+|
+: <CR><NUL>$<SP>
+# 371.2 SYNC "<NUL>$ " TIMEOUT 60
+# 372 DCL "REPLY/ABORT=<$req>"
+# 372.1 TYPE "REPLY/ABORT=<$req>"
+| REPLY/ABORT=13
+| <CR><BEL>
+: 10:58:39.15, request 13 was aborted by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 372.2 SYNC "<NUL>$ " TIMEOUT 60
+# 373 ENDJOB
+# 373.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 373.2 WAIT FIRST TIMEOUT 60
+# 373.3 WHEN "<NUL>$ "
+# 373.10 SLEEP 3
+# 374 LOG "L01"
+# 374.1 DCL "TYPE 'HERE'L01.LOG"
+# 374.1.1 TYPE "TYPE 'HERE'L01.LOG"
+| TYPE 'HERE'L01.LOG
+| <CR>$ S = 1
+| $ GOTO L01
+| $L01:
+| $ MOUNT DUA2: WRONG
+| %MOUNT-I-OPRQST, device _SIMVAX$DUA2: contains the wrong volume
+| %MOUNT-I-OPRQST, Please mount volume WRONG in device _SIMVAX$DUA2:
+| %MOUNT-I-OPREPLY,<SP>
+: 10:58:39.15, request 13 was aborted by operator _SIMVAX$OPA0:<LF>
+|
+| %MOUNT-F-OPRABORT, mount aborted by operator
+| $ S = $STATUS
+| $ GOTO DONE
+| $DONE:
+| $ WRITE SYS$OUTPUT "#STATUS ", S
+| #STATUS %X107281F4
+| $ SHOW LOGICAL/FULL WORK191
+| %SHOW-S-NOTRAN, no translation for logical name WORK191
+| $ SHOW LOGICAL/FULL DISK$SCR191
+| %SHOW-S-NOTRAN, no translation for logical name DISK$SCR191
+| $ SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA2:            Online               0
+| $ SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA3:            Online               0
+| $ EXIT
+|   SYSTEM       job terminated at 17-DEC-2026 10:58:39.18
+|
+|   Accounting information:
+|   Buffered I/O count:              56         Peak working set size:     512
+|   Direct I/O count:                 9         Peak page file size:      6071
+|   Page faults:                   1203         Mounted volumes:             0
+|   Charged CPU time:           0 00:00:00.01   Elapsed time:     0 00:00:04.40
+: <CR><NUL>$<SP>
+# 374.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 374.2 DCL "DELETE 'HERE'L01.LOG;*"
+# 374.2.1 TYPE "DELETE 'HERE'L01.LOG;*"
+| DELETE 'HERE'L01.LOG;*
+: <CR><NUL>$<SP>
+# 374.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 375 END CASE L01 passed
+# 377 CASE M01 "a device another job has mounted, assisted"
+# 378 DCL "MOUNT/NOASSIST DUA2: SCR191"
+# 378.1 TYPE "MOUNT/NOASSIST DUA2: SCR191"
+| MOUNT/NOASSIST DUA2: SCR191
+| <CR>%MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 378.2 SYNC "<NUL>$ " TIMEOUT 60
+# 379 JOB "M01"
+# 379.1 DCL "SUBMIT/NOPRINTER/LOG_FILE='HERE'M01.LOG/PARAMETERS=M01 'HERE'MNT191J"
+# 379.1.1 TYPE "SUBMIT/NOPRINTER/LOG_FILE='HERE'M01.LOG/PARAMETERS=M01 'HERE'MNT191J"
+| SUBMIT/NOPRINTER/LOG_FILE='HERE'M01.LOG/PARAMETERS=M01 'HERE'MNT191J
+| <CR>Job MNT191J (queue SYS$BATCH, entry 10) started on SYS$BATCH
+: <CR><NUL>$<SP>
+# 379.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 380 REQUEST
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:58:50.38  %%%%%%%%%%%
+: Request 14,
+# 380.1 WAIT MATCH "(?i)request (\d+)\D" INTO req TIMEOUT 60 ELSE NOTE "no request came"
+: <SP>
+# 380.2 SLEEP 3
+| from user SYSTEM on SIMVAX
+: device _SIMVAX$DUA2: is not available for mounting.<LF>
+|
+: <CR><NUL>$<SP>
+# 381 DCL "REPLY/STATUS"
+# 381.1 TYPE "REPLY/STATUS"
+| REPLY/STATUS
+| <CR><BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:58:54.00  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:58:50.38  %%%%%%%%%%%
+| Request 14, from user SYSTEM on SIMVAX
+: device _SIMVAX$DUA2: is not available for mounting.<LF>
+|
+: <CR><NUL>$<SP>
+# 381.2 SYNC "<NUL>$ " TIMEOUT 60
+# 382 DCL "REPLY/ABORT=<$req>"
+# 382.1 TYPE "REPLY/ABORT=<$req>"
+| REPLY/ABORT=14
+| <CR><BEL>
+: 10:58:54.72, request 14 was aborted by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 382.2 SYNC "<NUL>$ " TIMEOUT 60
+# 383 ENDJOB
+# 383.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 383.2 WAIT FIRST TIMEOUT 60
+# 383.3 WHEN "<NUL>$ "
+# 383.10 SLEEP 3
+# 384 LOG "M01"
+# 384.1 DCL "TYPE 'HERE'M01.LOG"
+# 384.1.1 TYPE "TYPE 'HERE'M01.LOG"
+| TYPE 'HERE'M01.LOG
+| <CR>$ S = 1
+| $ GOTO M01
+| $M01:
+| $ MOUNT DUA2: SCR191
+| %MOUNT-I-OPRQST, device _SIMVAX$DUA2: is not available for mounting.
+| %MOUNT-I-OPREPLY,<SP>
+: 10:58:54.72, request 14 was aborted by operator _SIMVAX$OPA0:<LF>
+|
+| %MOUNT-F-OPRABORT, mount aborted by operator
+| $ S = $STATUS
+| $ GOTO DONE
+| $DONE:
+| $ WRITE SYS$OUTPUT "#STATUS ", S
+| #STATUS %X107281F4
+| $ SHOW LOGICAL/FULL WORK191
+| %SHOW-S-NOTRAN, no translation for logical name WORK191
+| $ SHOW LOGICAL/FULL DISK$SCR191
+| %SHOW-S-NOTRAN, no translation for logical name DISK$SCR191
+| $ SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA2:            Mounted alloc        0  SCR191          138615     1   1
+| <CR>$ SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA3:            Online               0
+| $ EXIT
+|   SYSTEM       job terminated at 17-DEC-2026 10:58:54.75
+|
+|   Accounting information:
+|   Buffered I/O count:              54         Peak working set size:     512
+|   Direct I/O count:                 8         Peak page file size:      6071
+|   Page faults:                   1195         Mounted volumes:             0
+|   Charged CPU time:           0 00:00:00.01   Elapsed time:     0 00:00:04.40
+: <CR><NUL>$<SP>
+# 384.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 384.2 DCL "DELETE 'HERE'M01.LOG;*"
+# 384.2.1 TYPE "DELETE 'HERE'M01.LOG;*"
+| DELETE 'HERE'M01.LOG;*
+: <CR><NUL>$<SP>
+# 384.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 385 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 385.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 385.2 SYNC "<NUL>$ " TIMEOUT 60
+# 386 END CASE M01 passed
+# 388 CASE N01 "a batch job with no operator: BATCHNOOPR"
+# 389 DCL "REPLY/DISABLE"
+# 389.1 TYPE "REPLY/DISABLE"
+| REPLY/DISABLE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:59:02.92  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been disabled, username SYSTEM<LF>
+|
+: <CR><NUL>$<SP>
+# 389.2 SYNC "<NUL>$ " TIMEOUT 60
+# 390 JOB "N01"
+# 390.1 DCL "SUBMIT/NOPRINTER/LOG_FILE='HERE'N01.LOG/PARAMETERS=N01 'HERE'MNT191J"
+# 390.1.1 TYPE "SUBMIT/NOPRINTER/LOG_FILE='HERE'N01.LOG/PARAMETERS=N01 'HERE'MNT191J"
+| SUBMIT/NOPRINTER/LOG_FILE='HERE'N01.LOG/PARAMETERS=N01 'HERE'MNT191J
+| <CR>Job MNT191J (queue SYS$BATCH, entry 11) started on SYS$BATCH
+: <CR><NUL>$<SP>
+# 390.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 391 ENDJOB TIMEOUT 60
+# 391.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 391.2 WAIT FIRST TIMEOUT 60
+# 391.3 WHEN "<NUL>$ "
+# 391.10 SLEEP 3
+# 392 LOG "N01"
+# 392.1 DCL "TYPE 'HERE'N01.LOG"
+# 392.1.1 TYPE "TYPE 'HERE'N01.LOG"
+| TYPE 'HERE'N01.LOG
+| <CR>$ S = 1
+| $ GOTO N01
+| $N01:
+| $ MOUNT DUA3: SCR191
+| %MOUNT-I-OPRQST, Please mount volume SCR191 in device _SIMVAX$DUA3:
+| %MOUNT-F-BATCHNOOPR, no operator available to service batch request
+| $ S = $STATUS
+| $ GOTO DONE
+| $DONE:
+| $ WRITE SYS$OUTPUT "#STATUS ", S
+| #STATUS %X107281FC
+| $ SHOW LOGICAL/FULL WORK191
+| %SHOW-S-NOTRAN, no translation for logical name WORK191
+| $ SHOW LOGICAL/FULL DISK$SCR191
+| %SHOW-S-NOTRAN, no translation for logical name DISK$SCR191
+| $ SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA2:            Online               0
+| $ SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA3:            Online               0
+| $ EXIT
+|   SYSTEM       job terminated at 17-DEC-2026 10:59:06.40
+|
+|   Accounting information:
+|   Buffered I/O count:              56         Peak working set size:     512
+|   Direct I/O count:                 8         Peak page file size:      6071
+|   Page faults:                   1200         Mounted volumes:             0
+|   Charged CPU time:        17-NOV-1858 00:00:00.00   Elapsed time:     0 00:00:0
+| 0.07
+: <CR><NUL>$<SP>
+# 392.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 392.2 DCL "DELETE 'HERE'N01.LOG;*"
+# 392.2.1 TYPE "DELETE 'HERE'N01.LOG;*"
+| DELETE 'HERE'N01.LOG;*
+: <CR><NUL>$<SP>
+# 392.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 393 DCL "REPLY/ENABLE"
+# 393.1 TYPE "REPLY/ENABLE"
+| REPLY/ENABLE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:59:13.33  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 10:59:13.33  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+: <CR><NUL>$<SP>
+# 393.2 SYNC "<NUL>$ " TIMEOUT 60
+# 394 END CASE N01 passed
+# 398 CASE O01 "TESTER: private, /SHARE, /OVERRIDE=ID, /SYSTEM, /GROUP, /[NO]QUOTA, INITIALIZE"
+# 399 DCL "SUBMIT/USER=TESTER/NOPRINTER/LOG_FILE='T'MNT191O/PARAMETERS=O 'T'MNT191J"
+# 399.1 TYPE "SUBMIT/USER=TESTER/NOPRINTER/LOG_FILE='T'MNT191O/PARAMETERS=O 'T'MNT191J"
+| SUBMIT/USER=TESTER/NOPRINTER/LOG_FILE='T'MNT191O/PARAMETERS=O 'T'MNT191J
+| <CR>Job MNT191J (queue SYS$BATCH, entry 12) started on SYS$BATCH
+: <CR><NUL>$<SP>
+# 399.2 SYNC "<NUL>$ " TIMEOUT 60
+# 400 ENDJOB TIMEOUT 120
+# 400.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 400.2 WAIT FIRST TIMEOUT 120
+# 400.3 WHEN "<NUL>$ "
+# 400.10 SLEEP 3
+# 401 DCL "TYPE 'T'MNT191O.LOG"
+# 401.1 TYPE "TYPE 'T'MNT191O.LOG"
+| TYPE 'T'MNT191O.LOG
+| <CR>$ S = 1
+| $ GOTO O
+| $O:
+| $ CALL TRY "MOUNT/NOASSIST DUA2: SCR191"
+| $TRY: SUBROUTINE
+| $ SET NOON
+| $ WRITE SYS$OUTPUT "#TRY ", P1
+| #TRY MOUNT/NOASSIST DUA2: SCR191
+| $ MOUNT/NOASSIST DUA2: SCR191
+| %MOUNT-F-NOPRIV, insufficient privilege or object protection violation
+| $ T = $STATUS
+| $ WRITE SYS$OUTPUT "#STATUS ", T
+| #STATUS %X10720024
+| $ IF F$GETDVI("DUA2", "MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+| $ EXIT 1
+| $ CALL TRY "MOUNT/NOASSIST/SHARE DUA2: SCR191"
+| $TRY: SUBROUTINE
+| $ SET NOON
+| $ WRITE SYS$OUTPUT "#TRY ", P1
+| #TRY MOUNT/NOASSIST/SHARE DUA2: SCR191
+| $ MOUNT/NOASSIST/SHARE DUA2: SCR191
+| %MOUNT-F-NOPRIV, insufficient privilege or object protection violation
+| $ T = $STATUS
+| $ WRITE SYS$OUTPUT "#STATUS ", T
+| #STATUS %X10720024
+| $ IF F$GETDVI("DUA2", "MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+| $ EXIT 1
+| $ CALL TRY "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2:"
+| $TRY: SUBROUTINE
+| $ SET NOON
+| $ WRITE SYS$OUTPUT "#TRY ", P1
+| #TRY MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2:
+| $ MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2:
+| %MOUNT-F-NOPRIV, insufficient privilege or object protection violation
+| $ T = $STATUS
+| $ WRITE SYS$OUTPUT "#STATUS ", T
+| #STATUS %X10720024
+| $ IF F$GETDVI("DUA2", "MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+| $ EXIT 1
+| $ CALL TRY "MOUNT/NOASSIST/SYSTEM DUA2: SCR191"
+| $TRY: SUBROUTINE
+| $ SET NOON
+| $ WRITE SYS$OUTPUT "#TRY ", P1
+| #TRY MOUNT/NOASSIST/SYSTEM DUA2: SCR191
+| $ MOUNT/NOASSIST/SYSTEM DUA2: SCR191
+| %MOUNT-F-NOSYSNAM, operation requires SYSNAM privilege
+| $ T = $STATUS
+| $ WRITE SYS$OUTPUT "#STATUS ", T
+| #STATUS %X10722814
+| $ IF F$GETDVI("DUA2", "MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+| $ EXIT 1
+| $ CALL TRY "MOUNT/NOASSIST/GROUP DUA2: SCR191"
+| $TRY: SUBROUTINE
+| $ SET NOON
+| $ WRITE SYS$OUTPUT "#TRY ", P1
+| #TRY MOUNT/NOASSIST/GROUP DUA2: SCR191
+| $ MOUNT/NOASSIST/GROUP DUA2: SCR191
+| %MOUNT-F-NOGRPNAM, operation requires GRPNAM privilege
+| $ T = $STATUS
+| $ WRITE SYS$OUTPUT "#STATUS ", T
+| #STATUS %X1072281C
+| $ IF F$GETDVI("DUA2", "MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+| $ EXIT 1
+| $ CALL TRY "MOUNT/NOASSIST/QUOTA DUA2: SCR191"
+| $TRY: SUBROUTINE
+| $ SET NOON
+| $ WRITE SYS$OUTPUT "#TRY ", P1
+| #TRY MOUNT/NOASSIST/QUOTA DUA2: SCR191
+| $ MOUNT/NOASSIST/QUOTA DUA2: SCR191
+| %MOUNT-F-NOPRIV, insufficient privilege or object protection violation
+| $ T = $STATUS
+| $ WRITE SYS$OUTPUT "#STATUS ", T
+| #STATUS %X10720024
+| $ IF F$GETDVI("DUA2", "MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+| $ EXIT 1
+| $ CALL TRY "MOUNT/NOASSIST/NOQUOTA DUA2: SCR191"
+| $TRY: SUBROUTINE
+| $ SET NOON
+| $ WRITE SYS$OUTPUT "#TRY ", P1
+| #TRY MOUNT/NOASSIST/NOQUOTA DUA2: SCR191
+| $ MOUNT/NOASSIST/NOQUOTA DUA2: SCR191
+| %MOUNT-F-NOPRIV, insufficient privilege or object protection violation
+| $ T = $STATUS
+| $ WRITE SYS$OUTPUT "#STATUS ", T
+| #STATUS %X10720024
+| $ IF F$GETDVI("DUA2", "MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+| $ EXIT 1
+| $ CALL TRY "INITIALIZE DUA2: SCR191"
+| $TRY: SUBROUTINE
+| $ SET NOON
+| $ WRITE SYS$OUTPUT "#TRY ", P1
+| #TRY INITIALIZE DUA2: SCR191
+| $ INITIALIZE DUA2: SCR191
+| %INIT-F-NOVOLPRO, operation requires VOLPRO privilege
+| $ T = $STATUS
+| $ WRITE SYS$OUTPUT "#STATUS ", T
+| #STATUS %X107528AC
+| $ IF F$GETDVI("DUA2", "MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+| $ EXIT 1
+| $ GOTO DONE
+| $DONE:
+| $ WRITE SYS$OUTPUT "#STATUS ", S
+| #STATUS 1
+| $ SHOW LOGICAL/FULL WORK191
+| %SHOW-S-NOTRAN, no translation for logical name WORK191
+| $ SHOW LOGICAL/FULL DISK$SCR191
+| %SHOW-S-NOTRAN, no translation for logical name DISK$SCR191
+| $ SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA2:            Online               0
+| $ SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA3:            Online               0
+| $ EXIT
+|   TESTER       job terminated at 17-DEC-2026 10:59:17.13
+|
+|   Accounting information:
+|   Buffered I/O count:             120         Peak working set size:     512
+|   Direct I/O count:                28         Peak page file size:      6071
+|   Page faults:                   3010         Mounted volumes:             0
+|   Charged CPU time:        17-NOV-1858 00:00:00.00   Elapsed time:     0 00:00:0
+| 0.15
+: <CR><NUL>$<SP>
+# 401.2 SYNC "<NUL>$ " TIMEOUT 60
+# 402 DCL "DELETE 'T'MNT191O.LOG;*"
+# 402.1 TYPE "DELETE 'T'MNT191O.LOG;*"
+| DELETE 'T'MNT191O.LOG;*
+: <CR><NUL>$<SP>
+# 402.2 SYNC "<NUL>$ " TIMEOUT 60
+# 403 END CASE O01 passed
+# 407 CASE O02 "TESTER again, the drive's protection giving world RWPL"
+# 408 DCL "SHOW SECURITY/CLASS=DEVICE DUA2:"
+# 408.1 TYPE "SHOW SECURITY/CLASS=DEVICE DUA2:"
+| SHOW SECURITY/CLASS=DEVICE DUA2:
+|
+| _SIMVAX$DUA2: object of class DEVICE
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: R, World)
+|      Access Control List: <LT>empty>
+: <CR><NUL>$<SP>
+# 408.2 SYNC "<NUL>$ " TIMEOUT 60
+# 409 DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(W:RWPL) DUA2:"
+# 409.1 TYPE "SET SECURITY/CLASS=DEVICE/PROTECTION=(W:RWPL) DUA2:"
+| SET SECURITY/CLASS=DEVICE/PROTECTION=(W:RWPL) DUA2:
+: <CR><NUL>$<SP>
+# 409.2 SYNC "<NUL>$ " TIMEOUT 60
+# 410 DCL "SHOW SECURITY/CLASS=DEVICE DUA2:"
+# 410.1 TYPE "SHOW SECURITY/CLASS=DEVICE DUA2:"
+| SHOW SECURITY/CLASS=DEVICE DUA2:
+|
+| _SIMVAX$DUA2: object of class DEVICE
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: R, World: RWPL)
+|      Access Control List: <LT>empty>
+: <CR><NUL>$<SP>
+# 410.2 SYNC "<NUL>$ " TIMEOUT 60
+# 411 DCL "SUBMIT/USER=TESTER/NOPRINTER/LOG_FILE='T'MNT191P/PARAMETERS=O 'T'MNT191J"
+# 411.1 TYPE "SUBMIT/USER=TESTER/NOPRINTER/LOG_FILE='T'MNT191P/PARAMETERS=O 'T'MNT191J"
+| SUBMIT/USER=TESTER/NOPRINTER/LOG_FILE='T'MNT191P/PARAMETERS=O 'T'MNT191J
+| <CR>Job MNT191J (queue SYS$BATCH, entry 13) started on SYS$BATCH
+: <CR><NUL>$<SP>
+# 411.2 SYNC "<NUL>$ " TIMEOUT 60
+# 412 ENDJOB TIMEOUT 120
+# 412.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 412.2 WAIT FIRST TIMEOUT 120
+# 412.3 WHEN "<NUL>$ "
+# 412.10 SLEEP 3
+# 413 DCL "TYPE 'T'MNT191P.LOG"
+# 413.1 TYPE "TYPE 'T'MNT191P.LOG"
+| TYPE 'T'MNT191P.LOG
+| <CR>$ S = 1
+| $ GOTO O
+| $O:
+| $ CALL TRY "MOUNT/NOASSIST DUA2: SCR191"
+| $TRY: SUBROUTINE
+| $ SET NOON
+| $ WRITE SYS$OUTPUT "#TRY ", P1
+| #TRY MOUNT/NOASSIST DUA2: SCR191
+| $ MOUNT/NOASSIST DUA2: SCR191
+| %MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+| $ T = $STATUS
+| $ WRITE SYS$OUTPUT "#STATUS ", T
+| #STATUS %X00000001
+| $ IF F$GETDVI("DUA2", "MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+| $ EXIT 1
+| $ CALL TRY "MOUNT/NOASSIST/SHARE DUA2: SCR191"
+| $TRY: SUBROUTINE
+| $ SET NOON
+| $ WRITE SYS$OUTPUT "#TRY ", P1
+| #TRY MOUNT/NOASSIST/SHARE DUA2: SCR191
+| $ MOUNT/NOASSIST/SHARE DUA2: SCR191
+| %MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+| $ T = $STATUS
+| $ WRITE SYS$OUTPUT "#STATUS ", T
+| #STATUS %X00000001
+| $ IF F$GETDVI("DUA2", "MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+| $ EXIT 1
+| $ CALL TRY "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2:"
+| $TRY: SUBROUTINE
+| $ SET NOON
+| $ WRITE SYS$OUTPUT "#TRY ", P1
+| #TRY MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2:
+| $ MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2:
+| %MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+| $ T = $STATUS
+| $ WRITE SYS$OUTPUT "#STATUS ", T
+| #STATUS %X00000001
+| $ IF F$GETDVI("DUA2", "MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+| $ EXIT 1
+| $ CALL TRY "MOUNT/NOASSIST/SYSTEM DUA2: SCR191"
+| $TRY: SUBROUTINE
+| $ SET NOON
+| $ WRITE SYS$OUTPUT "#TRY ", P1
+| #TRY MOUNT/NOASSIST/SYSTEM DUA2: SCR191
+| $ MOUNT/NOASSIST/SYSTEM DUA2: SCR191
+| %MOUNT-F-NOSYSNAM, operation requires SYSNAM privilege
+| $ T = $STATUS
+| $ WRITE SYS$OUTPUT "#STATUS ", T
+| #STATUS %X10722814
+| $ IF F$GETDVI("DUA2", "MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+| $ EXIT 1
+| $ CALL TRY "MOUNT/NOASSIST/GROUP DUA2: SCR191"
+| $TRY: SUBROUTINE
+| $ SET NOON
+| $ WRITE SYS$OUTPUT "#TRY ", P1
+| #TRY MOUNT/NOASSIST/GROUP DUA2: SCR191
+| $ MOUNT/NOASSIST/GROUP DUA2: SCR191
+| %MOUNT-F-NOGRPNAM, operation requires GRPNAM privilege
+| $ T = $STATUS
+| $ WRITE SYS$OUTPUT "#STATUS ", T
+| #STATUS %X1072281C
+| $ IF F$GETDVI("DUA2", "MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+| $ EXIT 1
+| $ CALL TRY "MOUNT/NOASSIST/QUOTA DUA2: SCR191"
+| $TRY: SUBROUTINE
+| $ SET NOON
+| $ WRITE SYS$OUTPUT "#TRY ", P1
+| #TRY MOUNT/NOASSIST/QUOTA DUA2: SCR191
+| $ MOUNT/NOASSIST/QUOTA DUA2: SCR191
+| %MOUNT-W-QUOTAFNF, quota file not found on volume
+| -SYSTEM-W-NOSUCHFILE, no such file
+| %MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+| $ T = $STATUS
+| $ WRITE SYS$OUTPUT "#STATUS ", T
+| #STATUS %X00000001
+| $ IF F$GETDVI("DUA2", "MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+| $ EXIT 1
+| $ CALL TRY "MOUNT/NOASSIST/NOQUOTA DUA2: SCR191"
+| $TRY: SUBROUTINE
+| $ SET NOON
+| $ WRITE SYS$OUTPUT "#TRY ", P1
+| #TRY MOUNT/NOASSIST/NOQUOTA DUA2: SCR191
+| $ MOUNT/NOASSIST/NOQUOTA DUA2: SCR191
+| %MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+| $ T = $STATUS
+| $ WRITE SYS$OUTPUT "#STATUS ", T
+| #STATUS %X00000001
+| $ IF F$GETDVI("DUA2", "MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+| $ EXIT 1
+| $ CALL TRY "INITIALIZE DUA2: SCR191"
+| $TRY: SUBROUTINE
+| $ SET NOON
+| $ WRITE SYS$OUTPUT "#TRY ", P1
+| #TRY INITIALIZE DUA2: SCR191
+| $ INITIALIZE DUA2: SCR191
+| %INIT-F-NOVOLPRO, operation requires VOLPRO privilege
+| $ T = $STATUS
+| $ WRITE SYS$OUTPUT "#STATUS ", T
+| #STATUS %X107528AC
+| $ IF F$GETDVI("DUA2", "MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+| $ EXIT 1
+| $ GOTO DONE
+| $DONE:
+| $ WRITE SYS$OUTPUT "#STATUS ", S
+| #STATUS 1
+| $ SHOW LOGICAL/FULL WORK191
+| %SHOW-S-NOTRAN, no translation for logical name WORK191
+| $ SHOW LOGICAL/FULL DISK$SCR191
+| %SHOW-S-NOTRAN, no translation for logical name DISK$SCR191
+| $ SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA2:            Online               0
+| $ SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA3:            Online               0
+| $ EXIT
+|   TESTER       job terminated at 17-DEC-2026 10:59:33.13
+|
+|   Accounting information:
+|   Buffered I/O count:             189         Peak working set size:     512
+|   Direct I/O count:                99         Peak page file size:      6071
+|   Page faults:                   3519         Mounted volumes:             5
+|   Charged CPU time:           0 00:00:00.01   Elapsed time:     0 00:00:00.17
+: <CR><NUL>$<SP>
+# 413.2 SYNC "<NUL>$ " TIMEOUT 60
+# 414 DCL "DELETE 'T'MNT191P.LOG;*"
+# 414.1 TYPE "DELETE 'T'MNT191P.LOG;*"
+| DELETE 'T'MNT191P.LOG;*
+: <CR><NUL>$<SP>
+# 414.2 SYNC "<NUL>$ " TIMEOUT 60
+# 415 DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(W) DUA2:"
+# 415.1 TYPE "SET SECURITY/CLASS=DEVICE/PROTECTION=(W) DUA2:"
+| SET SECURITY/CLASS=DEVICE/PROTECTION=(W) DUA2:
+: <CR><NUL>$<SP>
+# 415.2 SYNC "<NUL>$ " TIMEOUT 60
+# 416 DCL "SHOW SECURITY/CLASS=DEVICE DUA2:"
+# 416.1 TYPE "SHOW SECURITY/CLASS=DEVICE DUA2:"
+| SHOW SECURITY/CLASS=DEVICE DUA2:
+|
+| _SIMVAX$DUA2: object of class DEVICE
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: R, World)
+|      Access Control List: <LT>empty>
+: <CR><NUL>$<SP>
+# 416.2 SYNC "<NUL>$ " TIMEOUT 60
+# 417 END CASE O02 passed
+# 421 CASE Q01 "INITIALIZE of a drive with a volume mounted"
+# 422 DCL "MOUNT/NOASSIST DUA2: SCR191"
+# 422.1 TYPE "MOUNT/NOASSIST DUA2: SCR191"
+| MOUNT/NOASSIST DUA2: SCR191
+| <CR>%MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 422.2 SYNC "<NUL>$ " TIMEOUT 60
+# 423 DCL_STATUS "INITIALIZE DUA2: SCR191"
+# 423.1 DCL "INITIALIZE DUA2: SCR191" TIMEOUT 60 PROMPT "<NUL>$ "
+# 423.1.1 TYPE "INITIALIZE DUA2: SCR191"
+| INITIALIZE DUA2: SCR191
+| <CR>%SYSTEM-F-DEVMOUNT, device is already mounted
+: <CR><NUL>$<SP>
+# 423.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 423.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 423.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X0000006C"
+: <CR><NUL>$<SP>
+# 423.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 424 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 424.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 424.2 SYNC "<NUL>$ " TIMEOUT 60
+# 425 END CASE Q01 passed
+# 427 CASE Q02 "INITIALIZE of the empty drive"
+# 428 DCL_STATUS "INITIALIZE DUA3: X191"
+# 428.1 DCL "INITIALIZE DUA3: X191" TIMEOUT 60 PROMPT "<NUL>$ "
+# 428.1.1 TYPE "INITIALIZE DUA3: X191"
+| INITIALIZE DUA3: X191
+| <CR>%INIT-F-MEDOFL, medium is offline
+: <CR><NUL>$<SP>
+# 428.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 428.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 428.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X107501A4"
+: <CR><NUL>$<SP>
+# 428.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 429 END CASE Q02 passed
+# 431 CASE Q03 "SYSTEM's INITIALIZE of the scratch volume, keeping its label"
+# 432 DCL_STATUS "INITIALIZE DUA2: SCR191"
+# 432.1 DCL "INITIALIZE DUA2: SCR191" TIMEOUT 60 PROMPT "<NUL>$ "
+# 432.1.1 TYPE "INITIALIZE DUA2: SCR191"
+| INITIALIZE DUA2: SCR191
+: <CR><NUL>$<SP>
+# 432.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 432.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 432.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 432.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 433 DCL_STATUS "MOUNT/NOASSIST DUA2: SCR191"
+# 433.1 DCL "MOUNT/NOASSIST DUA2: SCR191" TIMEOUT 60 PROMPT "<NUL>$ "
+# 433.1.1 TYPE "MOUNT/NOASSIST DUA2: SCR191"
+| MOUNT/NOASSIST DUA2: SCR191
+| <CR>%MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 433.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 433.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 433.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 433.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 434 DCL "DIRECTORY DUA2:[000000]"
+# 434.1 TYPE "DIRECTORY DUA2:[000000]"
+| DIRECTORY DUA2:[000000]
+|
+| Directory DUA2:[000000]
+|
+| 000000.DIR;1        BACKUP.SYS;1        BADBLK.SYS;1        BADLOG.SYS;1      <SP>
+| BITMAP.SYS;1        CONTIN.SYS;1        CORIMG.SYS;1        INDEXF.SYS;1      <SP>
+| SECURITY.SYS;1      VOLSET.SYS;1       <SP>
+|
+| Total of 10 files.
+: <CR><NUL>$<SP>
+# 434.2 SYNC "<NUL>$ " TIMEOUT 60
+# 435 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 435.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 435.2 SYNC "<NUL>$ " TIMEOUT 60
+# 436 END CASE Q03 passed
+# 441 CASE Z01 "MOUNT after a DISMOUNT that unloads"
+# 442 DCL "MOUNT/NOASSIST DUA2: SCR191"
+# 442.1 TYPE "MOUNT/NOASSIST DUA2: SCR191"
+| MOUNT/NOASSIST DUA2: SCR191
+| <CR>%MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 442.2 SYNC "<NUL>$ " TIMEOUT 60
+# 443 DCL_STATUS "DISMOUNT DUA2:"
+# 443.1 DCL "DISMOUNT DUA2:" TIMEOUT 60 PROMPT "<NUL>$ "
+# 443.1.1 TYPE "DISMOUNT DUA2:"
+| DISMOUNT DUA2:
+: <CR><NUL>$<SP>
+# 443.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 443.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 443.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 443.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 444 DCL "SHOW DEVICE DUA2:"
+# 444.1 TYPE "SHOW DEVICE DUA2:"
+| SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA2:            Online               0
+: <CR><NUL>$<SP>
+# 444.2 SYNC "<NUL>$ " TIMEOUT 60
+# 445 DCL "@DVI191 DUA2:"
+# 445.1 TYPE "@DVI191 DUA2:"
+| @DVI191 DUA2:
+| <CR>#DVI DUA2:
+| #  EXISTS = TRUE
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  ALL = FALSE
+| #  SWL = FALSE
+| #  DEVSTS = %X00000004
+| #  STS = %X00000010
+| #  DEVCHAR = %X1C454108
+| #  VOLNAM =<SP>
+| #  MAXBLOCK = %X00021DB0
+| #  MEDIA_NAME = RD53
+| #  DEVTYPE = %X0000001C
+| #  DEVCLASS = %X00000001
+: <CR><NUL>$<SP>
+# 445.2 SYNC "<NUL>$ " TIMEOUT 60
+# 446 DCL_STATUS "MOUNT/NOASSIST DUA2: SCR191"
+# 446.1 DCL "MOUNT/NOASSIST DUA2: SCR191" TIMEOUT 60 PROMPT "<NUL>$ "
+# 446.1.1 TYPE "MOUNT/NOASSIST DUA2: SCR191"
+| MOUNT/NOASSIST DUA2: SCR191
+| <CR>%MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 446.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 446.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 446.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 446.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 447 DCL "DISMOUNT/NOUNLOAD DUA2:"
+# 447.1 TYPE "DISMOUNT/NOUNLOAD DUA2:"
+| DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 447.2 SYNC "<NUL>$ " TIMEOUT 60
+# 448 END CASE Z01 passed
+# 452 CASE P01 "the operator puts the volume in the drive: the mount completes"
+# 453 JOB "P01"
+# 453.1 DCL "SUBMIT/NOPRINTER/LOG_FILE='HERE'P01.LOG/PARAMETERS=P01 'HERE'MNT191J"
+# 453.1.1 TYPE "SUBMIT/NOPRINTER/LOG_FILE='HERE'P01.LOG/PARAMETERS=P01 'HERE'MNT191J"
+| SUBMIT/NOPRINTER/LOG_FILE='HERE'P01.LOG/PARAMETERS=P01 'HERE'MNT191J
+| <CR>Job MNT191J (queue SYS$BATCH, entry 14) started on SYS$BATCH
+: <CR><NUL>$<SP>
+# 453.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 454 REQUEST
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 11:00:08.60  %%%%%%%%%%%
+: Request 16,
+# 454.1 WAIT MATCH "(?i)request (\d+)\D" INTO req TIMEOUT 60 ELSE NOTE "no request came"
+:  from u
+# 454.2 SLEEP 3
+| ser SYSTEM on SIMVAX
+| Please mount volume SCR191B in device _SIMVAX$DUA3:
+: p01 comment<LF>
+|
+: <CR><NUL>$<SP>
+# 455 INTERACT "Press Ctrl/E; at sim> attach rq3 to the SCR191B container (README.md) and type CONT; when OPCOM says the mount is done, press Ctrl/\"
+|
+| Simulation stopped, PC: 8193B94D (TSTL @#800053DC)
+| sim> <BEL><BEL>attach rq3 /Users/tom/Projects/vax/data/scr191b.dsk
+| %SIM-INFO: RQ3: /Users/tom/Projects/vax/data/scr191b.dsk Contains ODS2 File system
+| %SIM-INFO: RQ3: Volume Name: SCR191B      Format: DECFILE11B   Sectors In Volume: 138672
+| sim> cont
+# the operator handed the keyboard back
+# 456 ENDJOB
+# 456.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR><BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 11:00:23.60  %%%%%%%%%%%
+: Request 16 was satisfied.<LF>
+|
+: <CR><NUL>$<SP>
+# 456.2 WAIT FIRST TIMEOUT 60
+# 456.3 WHEN "<NUL>$ "
+# 456.10 SLEEP 3
+# 457 LOG "P01"
+# 457.1 DCL "TYPE 'HERE'P01.LOG"
+# 457.1.1 TYPE "TYPE 'HERE'P01.LOG"
+| TYPE 'HERE'P01.LOG
+| <CR>$ S = 1
+| $ GOTO P01
+| $P01:
+| $ MOUNT DUA3: SCR191B /COMMENT="p01 comment"
+| %MOUNT-I-OPRQST, Please mount volume SCR191B in device _SIMVAX$DUA3:
+| p01 comment
+| %MOUNT-I-MOUNTED, SCR191B mounted on _SIMVAX$DUA3:
+| %MOUNT-I-RQSTDON, operator request canceled; mount completed successfully
+| $ S = $STATUS
+| $ GOTO DONE
+| $DONE:
+| $ WRITE SYS$OUTPUT "#STATUS ", S
+| #STATUS %X00000001
+| $ SHOW LOGICAL/FULL WORK191
+| %SHOW-S-NOTRAN, no translation for logical name WORK191
+| $ SHOW LOGICAL/FULL DISK$SCR191
+| %SHOW-S-NOTRAN, no translation for logical name DISK$SCR191
+| $ SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA2:            Online               0
+| $ SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$DUA3:            Mounted alloc        0  SCR191B         138615     1   1
+| <CR>$ EXIT
+|   SYSTEM       job terminated at 17-DEC-2026 11:00:23.63
+|
+|   Accounting information:
+|   Buffered I/O count:              65         Peak working set size:     512
+|   Direct I/O count:                21         Peak page file size:      6071
+|   Page faults:                   1248         Mounted volumes:             1
+|   Charged CPU time:           0 00:00:00.02   Elapsed time:     0 00:00:15.06
+: <CR><NUL>$<SP>
+# 457.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 457.2 DCL "DELETE 'HERE'P01.LOG;*"
+# 457.2.1 TYPE "DELETE 'HERE'P01.LOG;*"
+| DELETE 'HERE'P01.LOG;*
+: <CR><NUL>$<SP>
+# 457.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 458 END CASE P01 passed
+# 35 CLEANUP
+# 36 DCL_INTERRUPT
+# 36.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 36.2 SYNC "<NUL>$ " TIMEOUT 60
+# 37 DCL "REPLY/ENABLE"
+# 37.1 TYPE "REPLY/ENABLE"
+| REPLY/ENABLE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 11:00:29.30  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+: <CR><NUL>$<SP>
+# 37.2 SYNC "<NUL>$ " TIMEOUT 60
+# 38 DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(W) DUA2:"
+# 38.1 TYPE "SET SECURITY/CLASS=DEVICE/PROTECTION=(W) DUA2:"
+| SET SECURITY/CLASS=DEVICE/PROTECTION=(W) DUA2:
+: <CR><NUL>$<SP>
+# 38.2 SYNC "<NUL>$ " TIMEOUT 60
+# 39 DCL "DELETE 'T'MNT191J.COM;*,MNT191O.LOG;*,MNT191P.LOG;*"
+# 39.1 TYPE "DELETE 'T'MNT191J.COM;*,MNT191O.LOG;*,MNT191P.LOG;*"
+| DELETE 'T'MNT191J.COM;*,MNT191O.LOG;*,MNT191P.LOG;*
+| <CR>%DELETE-W-SEARCHFAIL, error searching for SYS$SYSDEVICE:[TESTER]MNT191O.LOG;*
+| -RMS-E-FNF, file not found
+| %DELETE-W-SEARCHFAIL, error searching for SYS$SYSDEVICE:[TESTER]MNT191P.LOG;*
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 39.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40 DCL "STOP/QUEUE/NEXT SYS$BATCH"
+# 40.1 TYPE "STOP/QUEUE/NEXT SYS$BATCH"
+| STOP/QUEUE/NEXT SYS$BATCH
+: <CR><NUL>$<SP>
+# 40.2 SYNC "<NUL>$ " TIMEOUT 60
+# 41 END CLEANUP
+# mnt191.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# mnt191.probe:6 PROBE_DONE
+# mnt191.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# mnt191.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# mnt191.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# mnt191.probe:6.2.2 WHEN "<NUL>$ "
+# mnt191.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# mnt191.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# mnt191.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# mnt191.probe:6.4.2 WHEN "<NUL>$ "
+# mnt191.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# mnt191.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# mnt191.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# mnt191.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# mnt191.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# mnt191.probe:8.2.2 WHEN "<NUL>$ "
+# mnt191.connection:30 SET KEYDELAY 50
+# mnt191.connection:31 LOGIN SYSTEM
+# logged in as SYSTEM already
+# mnt191.connection:32 DCL_INTERRUPT
+# mnt191.connection:32.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# mnt191.connection:32.2 SYNC "<NUL>$ " TIMEOUT 60
+# mnt191.connection:33 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   11:00:42<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 11:00:42.50  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          Audit server shutting down
+| Event time:               17-DEC-2026 11:00:42.50
+| PID:                      0000011E       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 11:00:42.60  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# mnt191.connection:34 WAIT FIRST TIMEOUT 900
+:  - use co
+# mnt191.connection:36 WHEN "SHUTDOWN COMPLETE"
+| nsole to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 8185DAD3 (BRB 8185DAD3)
+: sim><SP>
+# mnt191.connection:37 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# mnt191.connection:39 SYNC QUIET 3
+# mnt191.connection:40 TYPE "EXIT"
+| EXIT
+| Goodbye
+# mnt191.connection:41 WAIT END TIMEOUT 30
+# probe testdata/mnt191/mnt191.probe ended, 0 failures
+# 44 cases: 44 passed

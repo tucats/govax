@@ -8,7 +8,7 @@ parameter, and `/OVERRIDE=IDENTIFICATION`; the operator-assisted mount
 `SUBSTITUTE` among them; and what an account with no privileges may
 mount and initialize. The DCL Dictionary's MOUNT and REPLY and the
 System Messages manual describe these; the cases ask what they leave
-open, which the phase doc logs as unconfirmed until this probe has run.
+open; the phase doc's survey records what both runs found.
 
 ## The files
 
@@ -89,7 +89,8 @@ wait for OPCOM's message that the mount is done, then press Ctrl/\\.
 | Z01 | MOUNT after a DISMOUNT's default /UNLOAD (last, since it may leave DUA2 needing the operator) |
 | P01 | by hand: the volume put in the empty drive answers a waiting request |
 
-The capture is `vax/mnt191.capture`. `vax/mnt191-run1.capture` is the
+The capture is `vax/mnt191.capture`, the second run (2026-12-17, every
+case passed). `vax/mnt191-run1.capture` is the
 first run (2026-12-17), before B10, H07, and O02, whose job logs show
 `#STATUS %X7FFEC964` for every status (the job file passed the string
 `$STATUS` to F$FAO's `!XL`, which wrote its address), and whose B08
