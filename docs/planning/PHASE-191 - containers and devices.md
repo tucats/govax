@@ -923,8 +923,9 @@ tested by a multitest test of its own.
 20. **The author's hands-on check**: a checklist (attach and mount at
     the console; a remote operator's attach with and without a list; an
     assisted mount answered by an attach from another terminal; a VMS
-    procedure run unchanged).
-21. **The close-out**: PLAN.md's summary, "Where things stand".
+    procedure run unchanged) (done 2026-12-17).
+21. **The close-out**: PLAN.md's summary, "Where things stand" (done
+    2026-12-17).
 
 ## Progress log
 
@@ -1513,53 +1514,29 @@ tested by a multitest test of its own.
   rms's attachments and `containerlist` in the map. RELEASE.md, the
   v1.2 notes, is left for the next release's notes.
 
+- Subtask 20: the author's hands-on check passed (the checklist that
+  was here: the console's attach and mount, a remote operator with and
+  without `containers.json`, an assisted mount answered from another
+  terminal, a VMS procedure run unchanged).
+- Subtask 21: the close-out. PLAN.md's index row and summary; CLAUDE.md;
+  this section, the follow-up list; `build -i`.
+
 ## Where things stand
 
-Subtasks 1 to 19 done 2026-12-17. Subtask 20, the author's hands-on
-check, next (the checklist below); then subtask 21, the close-out.
+Phase 191 done 2026-12-17: every subtask, with the author's hands-on
+check. The follow-ups:
 
-**The hands-on checklist** (a fresh profile, `--profile p191`, so the
-default profile's system is untouched; `govax config remove p191`
-afterwards deletes its root):
-
-1. *At the console, single-user* (`govax --profile p191`):
-   - `INITIALIZE/CONTAINER "/tmp/p191/one.dsk" /DEVICE=RD53 ONE`, and
-     the same for `two.dsk` labeled TWO.
-   - `MOUNT/CONTAINER="/tmp/p191/one.dsk" DUA1: ONE` mounts;
-     `DISMOUNT DUA1:`; `SHOW DEVICE DUA1` shows an empty drive, on line.
-     The same MOUNT with the label `WRONG` is INCVOLLABEL with VOLIDENT.
-   - `MCR SYSMAN CONTAINER ATTACH DUA2 "/tmp/p191/two.dsk"` (an OPCOM
-     message), `MOUNT DUA2: TWO`, `DISMOUNT DUA2:`, `MOUNT DUA2: TWO`
-     again (the pack stayed in the drive), `DISMOUNT DUA2:`, `MCR SYSMAN
-     CONTAINER SHOW/FULL` (static, Path:).
-   - `MOUNT DUA3: X`: OPRQST, NOOPR, then MEDOFL (the single-user rule);
-     `MOUNT/NOASSIST DUA3: X`: MEDOFL alone.
-   - `INITIALIZE DUA2: NEWTWO`, then `MOUNT DUA2: NEWTWO` finds an empty
-     volume.
-   - `SHOW SECURITY/CLASS=DEVICE DUA2:` and `SHOW DEVICE/FULL DUA2:`
-     (Owner UIC [SYSTEM], Dev Prot S:RWPL,O:RWPL,G:R,W).
-2. *A remote operator* (an account OPUSER with OPER authorized and one
-   USER2 with no privileges, made with AUTHORIZE; then `govax --profile
-   p191 --multiuser --ssh 2222 --attach DUA4=/tmp/p191/one.dsk`, SYSTEM
-   at the console):
-   - OPUSER by SSH, `SET PROCESS/PRIVILEGE=OPER`: `MCR SYSMAN CONTAINER
-     ATTACH DUA2 "/tmp/p191/two.dsk"` is refused (the host is locked).
-   - Write `~/.govax/p191_root/containers.json`, mode 0600,
-     `{"Two": "/tmp/p191/two.dsk"}`. OPUSER's `CONTAINER ATTACH DUA2
-     TWO` works, and the console hears of it; the path form is NOTLISTED;
-     `CONTAINER SHOW/FULL` says `Container: Two` and no path.
-   - USER2's `MOUNT DUA2: TWO` is `%MOUNT-F-NOPRIV`; after SYSTEM's `SET
-     SECURITY/CLASS=DEVICE/PROTECTION=(W:RWPL) DUA2:` it mounts; then
-     `DISMOUNT DUA2:`.
-   - `chmod 666` the list: OPUSER's attach is BADLIST, and the console
-     is told why; `chmod 600` it back.
-3. *An assisted mount answered from another terminal*: OPUSER `REPLY
-   /ENABLE=DISKS` and `MCR SYSMAN CONTAINER DETACH DUA2`; SYSTEM opens
-   DUA3 as above; USER2's `MOUNT DUA3: TWO` waits, its request at
-   OPUSER's terminal; OPUSER's `MCR SYSMAN CONTAINER ATTACH DUA3 TWO`
-   answers it and USER2's mount completes. Again with `REPLY/ABORT=n`
-   instead: USER2's MOUNT fails, OPRQSTABO.
-4. *A VMS procedure unchanged*: a procedure with `$ MOUNT/SYSTEM DUA4:
-   ONE`, `$ DIRECTORY DISK$ONE:[000000]`, `$ DISMOUNT DUA4:` runs at the
-   console with DUA4 from `--attach`, as it would on VMS with a pack in
-   the drive.
+- **Device security** beyond MOUNT and INITIALIZE (PLAN.md's candidate
+  phase): ALLOCATE, `$ASSIGN`, and I/O asking the profile, the W, P, and
+  L bits checked, each device class's default from a probe, profiles
+  kept across a boot, alarms and audits.
+- **`$MOUNT` and `$DISMOU`**, the system services (Decision 15).
+- **The unconfirmed rules** in DEVIATIONS.md's Phase 191 entry, for a
+  probe round when one is worth it: when OPCOM repeats a request (H07),
+  the order of MOUNT's and INITIALIZE's checks for an unprivileged user,
+  SHOW SECURITY/CLASS=DEVICE refused, a stopped image other than
+  MOUNT's.
+- **A dismount's end of a mount's own attachment** in the operator log
+  (rms ends it, below OPCOM).
+- **RELEASE.md**: the next release's notes say that MOUNT's second
+  parameter is a label, and that a drive's protection applies.

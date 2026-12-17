@@ -240,7 +240,7 @@ questions, and a progress log extended as that phase is worked.
 | 188 | [PHASE-188 - node name](PHASE-188%20-%20node%20name.md) | The node name: `vax.node.name` (1 to 15 letters, digits, and underscores), else the host's short name, in upper case, for $GETSYI, LIB$GET_HOSTNAME, SHOW SYSTEM and SHOW PROCESS, and every full device name and message that names the node — planned and done 2026-12-16 |
 | 189 | [PHASE-189 - READ time out](PHASE-189%20-%20READ%20time%20out.md) | READ/TIME_OUT: a read of the terminal limited to n seconds (0 to 255) from the prompt and between keys, as IO$M_TIMED limits a `$QIO` read, RMS$_TMO when the time runs out; READ's prompt written as VMS writes it; held to a probe of VMS 7.1 (`testdata/read189`, `TestRead189Oracle`); the web terminal's answerback taking control characters (`<CR>`) — planned and done 2026-12-16 |
 | 190 | [PHASE-190 - terminal GET](PHASE-190%20-%20terminal%20GET.md) | RMS's `$GET` of a terminal, every option: RAB$V_TMO and RAB$B_TMO, RAB$L_STV and the terminator, escape sequences in the record buffer, Ctrl/Z, CVT, RNE, RNF, PTA, CCO; `$TRMDEF` from VMS's values and item-list reads (`IO$M_EXTEND`, RAB$V_ETO with a XABTRM) and read-verify fields (TRM$K_EM_RDVERIFY); held to probes of VMS 7.1 (`testdata/get190`, `TestGet190Oracle`; `testdata/get190b`, four runs, `TestGet190bOracle`) — planned and done 2026-12-17 |
-| 191 | [PHASE-191 - containers and devices](PHASE-191%20-%20containers%20and%20devices.md) | Containers attached to drives: MOUNT with VMS's parameters (device, label, logical name) and `/CONTAINER`, `/OVERRIDE=IDENTIFICATION`; SYSMAN's attach, detach, and listing; VMS's operator-assisted mount (`/ASSIST`, OPCOM's requests, REPLY's SUBSTITUTE); `containers.json`, the administrator's list; a probe of VMS 7.1 (`testdata/mnt191`) — planned 2026-12-17 |
+| 191 | [PHASE-191 - containers and devices](PHASE-191%20-%20containers%20and%20devices.md) | Containers attached to drives: MOUNT with VMS's parameters (device, label, logical name) and `/CONTAINER`, `/OVERRIDE=IDENTIFICATION`; SYSMAN's attach, detach, and listing; VMS's operator-assisted mount (`/ASSIST`, OPCOM's requests, REPLY's SUBSTITUTE); `containers.json`, the administrator's list; INITIALIZE of an attached container; a drive's protection (SET and SHOW SECURITY/CLASS=DEVICE); held to a probe of VMS 7.1 (`testdata/mnt191`, `TestMNT191Oracle`) — planned and done 2026-12-17 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3190,6 +3190,34 @@ and cursor bytes, the one-based INIOFFSET, Return at an ANY position,
 and the driver's carriage returns and line feeds around them. multitest's
 `TestGet190Oracle` and `TestGet190bOracle` run both probes at govax and
 hold every case to VMS's captures.
+
+## Containers and devices (Phase 191, done 2026-12-17)
+
+At the author's request, a container is to govax what a disk pack is to
+a VAX: it goes in a disk drive, and MOUNT mounts the volume there with
+VMS's parameters, the device, the volume's label (checked, VMS's
+INCVOLLABEL and VOLIDENT for a wrong one), and a logical name. RMS's
+mount table holds each drive's attachment, an open host file: a
+standing one, SYSMAN's CONTAINER ATTACH or govax's `--attach` and
+`--mount`, stays across DISMOUNT; MOUNT/CONTAINER's own goes with it.
+SYSMAN's CONTAINER ATTACH, DETACH, and SHOW, and MOUNT/CONTAINER, need
+OPER; with `containers.json` in the root they take only the names it
+lists, the one way through the host lock, and without it a host path
+that the host gate allows. A list that can't be trusted fails closed,
+and the operators hear of each attach and detach. A drive with no
+container is empty: MOUNT/NOASSIST is MEDOFL, and /ASSIST asks the
+operators through OPCOM, as VMS 7.1 did (OPRQST, REPLY's /ABORT, /TO,
+and SUBSTITUTE, a batch job's BATCHNOOPR, STOP/QUEUE/ENTRY's forced
+exit); a single-user govax's console, its own only operator, says NOOPR
+and fails. INITIALIZE formats an attached container, and a drive's
+security profile decides who may mount or initialize there (SET and
+SHOW SECURITY/CLASS=DEVICE, VMS's default for a disk). Disks are named
+with their node, as VMS names them. The probe `testdata/mnt191`, run
+twice on VMS 7.1 on the author's simh VAX, settled the rules, and
+multitest's `TestMNT191Oracle` holds govax to it; a security review
+added a test of every path at a remote terminal and an operator-log
+record of each MOUNT/CONTAINER's host file. The rest of device security
+is a candidate phase below.
 
 ## Candidate phases
 

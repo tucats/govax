@@ -160,8 +160,8 @@ operator-assisted mount through OPCOM; the root's `containers.json`,
 the one way through the host lock; OPER for attaching; INITIALIZE of
 an attached container; a drive's protection, SET and SHOW
 SECURITY/CLASS=DEVICE; held to `testdata/mnt191` by multitest's
-`TestMNT191Oracle`) was planned and carried out 2026-12-17, the
-author's hands-on check (subtask 20) to come; its doc is
+`TestMNT191Oracle`) was planned and done 2026-12-17, with the
+author's hands-on check; its doc is
 `docs/planning/PHASE-191 - containers and devices.md`.
 PLAN.md's candidate phases (VMS's virtual terminals, SHUTDOWN.COM by
 hand, device security) are the next ideas.
