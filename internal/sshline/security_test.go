@@ -66,7 +66,7 @@ func TestSSHUnprivileged(t *testing.T) {
 		{`TYPE "/etc/hosts"`, rmsPriv},
 		{`SPAWN/HOST ls`, "%GOVAX-E-NOTREMOTE, SPAWN/HOST is not available on a remote terminal"},
 		{`EDIT/HOST X.TXT`, noPriv},
-		{`MOUNT DUA3: "/tmp/govax-probe.dsk"`, noPriv},
+		{`MOUNT/CONTAINER="/tmp/govax-probe.dsk" DUA3:`, "%MOUNT-F-NOOPER, /CONTAINER requires OPER privilege"},
 		{`INITIALIZE/CONTAINER "/tmp/govax-probe.dsk" /DEVICE=RX50 PROBE`, noPriv},
 		{`SET DEFAULT "/tmp"`, "%GOVAX-E-HOSTDEF"},
 

@@ -6,7 +6,7 @@
 !
 ! govax's save sets come back byte for byte (/BINARY) into govax/, as
 ! VMS read them, for TestBackup69Round2 to replay RUN2.COM on.
-MOUNT DUA1 "testdata/disks/backup69-round2.dsk"
+MOUNT/CONTAINER="testdata/disks/backup69-round2.dsk" DUA1
 COPY DUA1:[000000]RUN2.LOG "testdata/backup69/vax/round2/run2.log"/HOST/QUIET
 COPY DUA1:[RESULTS]TREE2.LST "testdata/backup69/vax/round2/tree2.lst"/HOST/QUIET
 COPY DUA1:[RESULTS]SETS2.LST "testdata/backup69/vax/round2/sets2.lst"/HOST/QUIET

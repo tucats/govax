@@ -43,7 +43,7 @@ func runIdx88(t *testing.T) string {
 	dsk := filepath.Join(t.TempDir(), "idx88.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD54 /CLUSTER=3 IDX88`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 	dispatch(`COPY "` + src + `"/HOST IDX88.MAR/QUIET`)
 
@@ -216,7 +216,7 @@ func TestXABKEYRefusals(t *testing.T) {
 	dsk := filepath.Join(dir, "x.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD51 X`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 
 	for _, c := range []struct{ line, want string }{

@@ -7,7 +7,7 @@
 ! ERR113B.COM initializes again.
 !
 INITIALIZE/CONTAINER "testdata/disks/err113b-exchange.dsk" /DEVICE=RD54 ERR113B
-MOUNT/WRITE DUA5: "testdata/disks/err113b-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/err113b-exchange.dsk"/WRITE DUA5:
 SET DEFAULT DUA5:[000000]
 COPY/QUIET "testdata/err113/err113b.com"/HOST ERR113B.COM
 CREATE/DIRECTORY DUA5:[ERR113]

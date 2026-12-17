@@ -4048,7 +4048,7 @@ func main() {
 !     govax console < testdata/for81/exchangef.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/for81f-exchange.dsk" /DEVICE=RD54 FOR81F
-MOUNT/WRITE DUA2 "testdata/disks/for81f-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/for81f-exchange.dsk"/WRITE DUA2
 COPY "testdata/for81/for81c.mar"/HOST DUA2:[000000]FOR81C.MAR
 COPY "testdata/for81/for81.opt"/HOST DUA2:[000000]FOR81.OPT
 COPY "testdata/for81/for81f.com"/HOST DUA2:[000000]FOR81F.COM
@@ -4061,7 +4061,7 @@ DISMOUNT DUA2
 !
 !     govax console < testdata/for81/copyoutf.cmd
 !
-MOUNT DUA2 "testdata/disks/for81f-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/for81f-exchange.dsk" DUA2
 COPY DUA2:[000000]FOR81F-VAX.TXT "testdata/for81/vax/for81f-vax.txt"/HOST
 COPY DUA2:[000000]FOR81F.LOG "testdata/for81/vax/for81f.log"/HOST
 DISMOUNT DUA2
@@ -4073,7 +4073,7 @@ DISMOUNT DUA2
 !     govax console < testdata/for81/exchangec.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/for81c-exchange.dsk" /DEVICE=RD54 FOR81C
-MOUNT/WRITE DUA2 "testdata/disks/for81c-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/for81c-exchange.dsk"/WRITE DUA2
 COPY "testdata/for81/for81c.mar"/HOST DUA2:[000000]FOR81C.MAR
 COPY "testdata/for81/for81d.mar"/HOST DUA2:[000000]FOR81D.MAR
 COPY "testdata/for81/for81x.mar"/HOST DUA2:[000000]FOR81X.MAR
@@ -4088,7 +4088,7 @@ DISMOUNT DUA2
 !
 !     govax console < testdata/for81/copyoutc.cmd
 !
-MOUNT DUA2 "testdata/disks/for81c-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/for81c-exchange.dsk" DUA2
 COPY DUA2:[000000]FOR81C-VAX.TXT "testdata/for81/vax/for81c-vax.txt"/HOST
 COPY DUA2:[000000]FOR81D-VAX.TXT "testdata/for81/vax/for81d-vax.txt"/HOST
 COPY DUA2:[000000]FOR81C.LOG "testdata/for81/vax/for81c.log"/HOST
@@ -4103,7 +4103,7 @@ DISMOUNT DUA2
 !     govax console < testdata/for81/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/for81-exchange.dsk" /DEVICE=RD54 FOR81
-MOUNT/WRITE DUA2 "testdata/disks/for81-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/for81-exchange.dsk"/WRITE DUA2
 COPY "testdata/for81/for81.mar"/HOST DUA2:[000000]FOR81.MAR
 COPY "testdata/for81/for81r.mar"/HOST DUA2:[000000]FOR81R.MAR
 COPY "testdata/for81/for81.opt"/HOST DUA2:[000000]FOR81.OPT
@@ -4117,7 +4117,7 @@ DISMOUNT DUA2
 !
 !     govax console < testdata/for81/copyout.cmd
 !
-MOUNT DUA2 "testdata/disks/for81-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/for81-exchange.dsk" DUA2
 COPY DUA2:[000000]FOR81-VAX.TXT "testdata/for81/vax/for81-vax.txt"/HOST
 COPY DUA2:[000000]FOR81R-VAX.TXT "testdata/for81/vax/for81r-vax.txt"/HOST
 COPY DUA2:[000000]FOR81.LOG "testdata/for81/vax/for81.log"/HOST
@@ -4612,7 +4612,7 @@ const exchangeK = `! EXCHANGEK.CMD - builds round 3b's exchange volume with gova
 !     govax console < testdata/for81/exchangek.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/for81k-exchange.dsk" /DEVICE=RD54 FOR81K
-MOUNT/WRITE DUA2 "testdata/disks/for81k-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/for81k-exchange.dsk"/WRITE DUA2
 COPY "testdata/for81/for81k.mar"/HOST DUA2:[000000]FOR81K.MAR
 COPY "testdata/for81/for81w.mar"/HOST DUA2:[000000]FOR81W.MAR
 COPY "testdata/for81/for81.opt"/HOST DUA2:[000000]FOR81.OPT
@@ -4627,7 +4627,7 @@ const copyoutK = `! COPYOUTK.CMD - copies round 3b's output off its exchange vol
 !
 !     govax console < testdata/for81/copyoutk.cmd
 !
-MOUNT DUA2 "testdata/disks/for81k-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/for81k-exchange.dsk" DUA2
 COPY DUA2:[000000]FOR81K-VAX.TXT "testdata/for81/vax/for81k-vax.txt"/HOST
 COPY DUA2:[000000]FOR81K.LOG "testdata/for81/vax/for81k.log"/HOST
 DISMOUNT DUA2

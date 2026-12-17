@@ -7,7 +7,7 @@
 !
 ! The scratch disk stays in testdata/disks, as the VAX left it.
 !
-MOUNT/NOWRITE DUA5: "testdata/disks/err113-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/err113-exchange.dsk"/NOWRITE DUA5:
 COPY/QUIET DUA5:[000000]ERR113.LOG "testdata/err113/vax/err113.log"/HOST
 COPY/QUIET DUA5:[ERR113]STR113.TXT "testdata/str113/vax/str113-vax.txt"/HOST
 COPY/QUIET DUA5:[ERR113]SVC113.TXT "testdata/svc113/vax/svc113-vax.txt"/HOST

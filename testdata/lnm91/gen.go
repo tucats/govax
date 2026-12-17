@@ -519,7 +519,7 @@ const exchange = `! EXCHANGE.CMD - builds Phase 91's probe exchange volume with 
 !     govax console < testdata/lnm91/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/lnm91-exchange.dsk" /DEVICE=RD51 LNM91
-MOUNT/WRITE DUA5 "testdata/disks/lnm91-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/lnm91-exchange.dsk"/WRITE DUA5
 COPY "testdata/lnm91/lnm91.mar"/HOST DUA5:[000000]LNM91.MAR
 COPY "testdata/lnm91/lnm91.com"/HOST DUA5:[000000]LNM91.COM
 DIRECTORY DUA5:[000000]
@@ -534,7 +534,7 @@ const copyout = `! COPYOUT.CMD - copies Phase 91's probe results off lnm91-excha
 !
 ! The image comes back byte for byte (/BINARY), so govax's oracle can run
 ! VMS's own image.
-MOUNT DUA5 "testdata/disks/lnm91-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/lnm91-exchange.dsk" DUA5
 COPY DUA5:[000000]LNM91.LOG "testdata/lnm91/vax/lnm91.log"/HOST/QUIET
 COPY/BINARY DUA5:[000000]LNM91.EXE "testdata/lnm91/vax/lnm91.exe"/HOST/QUIET
 DISMOUNT DUA5
@@ -717,7 +717,7 @@ const exchangeB = `! EXCHANGEB.CMD - builds round 2's exchange volume with govax
 !     govax console < testdata/lnm91/exchangeb.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/lnm91b-exchange.dsk" /DEVICE=RD51 LNM91B
-MOUNT/WRITE DUA5 "testdata/disks/lnm91b-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/lnm91b-exchange.dsk"/WRITE DUA5
 COPY "testdata/lnm91/lnm91.mar"/HOST DUA5:[000000]LNM91.MAR
 COPY "testdata/lnm91/lnm91b.com"/HOST DUA5:[000000]LNM91B.COM
 DIRECTORY DUA5:[000000]
@@ -730,7 +730,7 @@ const copyoutB = `! COPYOUTB.CMD - copies round 2's log off lnm91b-exchange.dsk 
 !
 !     govax console < testdata/lnm91/copyoutb.cmd
 !
-MOUNT DUA5 "testdata/disks/lnm91b-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/lnm91b-exchange.dsk" DUA5
 COPY DUA5:[000000]LNM91B.LOG "testdata/lnm91/vax/lnm91b.log"/HOST/QUIET
 DISMOUNT DUA5
 `

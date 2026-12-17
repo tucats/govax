@@ -233,7 +233,7 @@ func (c *Context) volumeNameTable(device string) string {
 //
 // /NOLOG silences only that message; a failed mount is still reported.
 //
-// A device given as a controller alone (MOUNT DUA "foo.dsk") is that
+// A device given as a controller alone (MOUNT/CONTAINER="foo.dsk" DUA) is that
 // controller's lowest unit with nothing mounted on it, and allocated to
 // no other process (ResolveUnit), and the message names the unit chosen.
 //
@@ -254,17 +254,23 @@ func (c *Context) volumeNameTable(device string) string {
 // another job's private volume's is, is %SYSTEM-W-DEVALLOC, and one with
 // a volume mounted %SYSTEM-F-DEVMOUNT.
 //
-// A container file is a host file, so with vax.sysprv.host on it needs
-// SYSPRV too (hostCommandPrivilege), of every kind: an ordinary user's
-// private volumes are RAM disks. STARTUP.COM's mounts, before
-// INITIALIZE/MEMORY makes process 1, aren't checked, and make system
-// volumes.
+// MOUNT mounts the volume in the drive (docs/planning/PHASE-191 -
+// containers and devices.md): the container attached to it, by SYSMAN's
+// CONTAINER ATTACH, the command line, or the configuration. Mounting it
+// asks only VMS's privileges for the kind of volume. /CONTAINER puts a
+// container in the drive for this mount, which needs OPER, and the
+// container list or the host gate (mountContainer). STARTUP.COM's
+// mounts, before INITIALIZE/MEMORY makes process 1, aren't checked, and
+// make system volumes.
 //
 // The label is checked against the volume in the drive before it is
 // mounted (INCVOLLABEL), and a missing one asked for at the terminal
-// (askLabel). For an MD device, a RAM disk, the label names the volume,
-// and there is no container (mountRAMDisk; docs/planning/PHASE-96 - RAM
-// disk.md, Decision 6).
+// (askLabel). A drive with nothing in it is MEDOFL, or, with /ASSIST,
+// the operators' (assist.go). A label that can't be one, as govax's
+// MOUNT once took a container file there, gets a line naming /CONTAINER
+// (containerHint). For an MD device, a RAM disk, the label names the
+// volume, and there is no container (mountRAMDisk; docs/planning/
+// PHASE-96 - RAM disk.md, Decision 6).
 func (c *Context) MountCommand(req MountRequest) error {
 	err := c.mountCommand(req)
 
@@ -340,15 +346,22 @@ func (c *Context) mountCommand(req MountRequest) error {
 	// blank-padded to 12 characters (the probe's B07).
 	label := strings.TrimRight(req.Label, " ")
 
-	// A volume in the drive, the usual case; then /CONTAINER, a RAM
-	// disk, and the old form.
+	// A volume in the drive, the usual case; then /CONTAINER, and a RAM
+	// disk.
 	_, ramDisk := RAMDiskName(physical)
-	if q.Container == "" && !ramDisk && !c.oldFormContainer(physical, label) {
+	if q.Container == "" && !ramDisk {
 		return c.mountFromDrive(physical, label, req.LogicalName, anyLabel, q, kind)
 	}
 
+	// A /SHARE that joins a volume mounted there already: the label, or
+	// else /CONTAINER's container, must name it.
 	if q.Share {
-		if joined, err := c.joinShared(physical, label, req.LogicalName, q.Log); joined {
+		name := label
+		if name == "" {
+			name = q.Container
+		}
+
+		if joined, err := c.joinShared(physical, name, req.LogicalName, q.Log); joined {
 			return err
 		}
 	}
@@ -382,18 +395,7 @@ func (c *Context) mountCommand(req MountRequest) error {
 		return nil
 	}
 
-	// The old form, MOUNT device "container", until the tree is moved to
-	// /CONTAINER (the phase's subtask 14): a second parameter that can't
-	// be a label names a container file, attached for this mount.
-	if err := c.hostCommandPrivilege(); err != nil {
-		return err
-	}
-
-	if err := c.mountAs(device, label, q.Write, o); err != nil {
-		return err
-	}
-
-	return c.mounted(physical, req.LogicalName, q, o, false)
+	return nil
 }
 
 // mountFromDrive mounts the volume that physical's drive holds, the
@@ -415,7 +417,15 @@ func (c *Context) mountFromDrive(physical, label, logical string, anyLabel bool,
 	}
 
 	err := c.mountDrive(physical, label, logical, anyLabel, q, kind)
-	if err == nil || !q.Assist {
+
+	switch {
+	case err == nil:
+		return nil
+	case notALabel(label):
+		// What govax's MOUNT once took for a container file: VMS's
+		// refusal, with no operator asked, and a line naming /CONTAINER.
+		return containerHint(err)
+	case !q.Assist:
 		return err
 	}
 
@@ -701,21 +711,28 @@ func incorrectLabel(id rms.VolumeIdentity) error {
 	}
 }
 
-// oldFormContainer reports whether label, MOUNT's second parameter, is
-// the old form's container file rather than a label: one that can't be
-// a label (a ".", "/", "\\", "[", or ":" in it, or longer than 12), on a
-// drive with nothing attached, or with that container in it (the
-// command line's, which DISMOUNT left there).
-func (c *Context) oldFormContainer(physical, label string) bool {
-	if len(label) <= 12 && !strings.ContainsAny(label, "./\\[:") {
-		return false
+// notALabel reports whether label, MOUNT's second parameter, can't be a
+// volume's label as govax writes one, and looks like the container file
+// govax's MOUNT once took there (docs/planning/PHASE-191 - containers and
+// devices.md, Decision 13): longer than 12 characters, or with a ".",
+// "/", "\\", "[", or ":" in it.
+func notALabel(label string) bool {
+	return len(label) > 12 || strings.ContainsAny(label, "./\\[:")
+}
+
+// containerHint is err, MOUNT's refusal of a label that is notALabel,
+// with a line saying how a container file is mounted.
+func containerHint(err error) error {
+	const hint = "\n-GOVAX-I-REASON, a container file is named by /CONTAINER: MOUNT/CONTAINER=\"file\" device"
+
+	var cond vmserrors.ConditionError
+	if errors.As(err, &cond) {
+		cond.Text += hint
+
+		return cond
 	}
 
-	if _, attached := c.Mounts.AttachmentOf(physical); attached {
-		return c.Mounts.SameContainer(physical, label)
-	}
-
-	return true
+	return err
 }
 
 // askLabel asks for MOUNT's label at the terminal, again while the reply

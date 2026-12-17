@@ -239,7 +239,7 @@ func writeExchange(cases []linkCase) {
 !     govax console < testdata/link82/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/link82-exchange.dsk" /DEVICE=RD54 LINK82
-MOUNT/WRITE DUA2 "testdata/disks/link82-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/link82-exchange.dsk"/WRITE DUA2
 `)
 
 	files, err := filepath.Glob(filepath.Join(dir, "*"))
@@ -264,7 +264,7 @@ MOUNT/WRITE DUA2 "testdata/disks/link82-exchange.dsk"
 !
 !     govax console < testdata/link82/copyout.cmd
 !
-MOUNT/NOWRITE DUA2 "testdata/disks/link82-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/link82-exchange.dsk"/NOWRITE DUA2
 COPY DUA2:[000000]LINK82.LOG "testdata/link82/vax/link82.log"/HOST
 COPY DUA2:[000000]LINK82.MLG "testdata/link82/vax/link82.mlg"/HOST
 `)

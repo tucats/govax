@@ -34,7 +34,8 @@ func labelSystem(t *testing.T) *consoletest.System {
 
 // TestMountLabel: MOUNT's second parameter is the volume's label,
 // compared exactly, trailing blanks ignored; a wrong one is VMS 7.1's
-// INCVOLLABEL with VOLIDENT under it (testdata/mnt191's B01 to B07).
+// INCVOLLABEL with VOLIDENT under it (testdata/mnt191's B01 to B07),
+// and a label that can't be one a line naming /CONTAINER.
 func TestMountLabel(t *testing.T) {
 	t.Parallel()
 
@@ -47,6 +48,13 @@ func TestMountLabel(t *testing.T) {
 			"-MOUNT-I-VOLIDENT, label = 'SCR191      ', owner = '") ||
 			!strings.Contains(got, "format = 'DECFILE11B  '") {
 			t.Errorf("MOUNT DUA2: %s:\n%s", label, got)
+		}
+
+		// What govax's MOUNT once took for a container file says how one
+		// is mounted now (Decision 13).
+		hint := strings.Contains(got, "\n-GOVAX-I-REASON, a container file is named by /CONTAINER: ")
+		if want := strings.Contains(label, ".") || len(label) > 12; hint != want {
+			t.Errorf("MOUNT DUA2: %s: the /CONTAINER line %v, want %v:\n%s", label, hint, want, got)
 		}
 
 		if status := s.Run("SHOW SYMBOL $STATUS"); !strings.Contains(status, `"%X1072010C"`) {

@@ -35,8 +35,8 @@ func TestLogicalNames_fileCommands(t *testing.T) {
 
 	// MOUNT defines DISK$label, concealed, in the system table.
 	mustDispatch(t, d,
-		fmt.Sprintf(`MOUNT DUA0 "%s"`, newTestContainer(t, "WORKA")),
-		fmt.Sprintf(`MOUNT DUA1: "%s"`, newTestContainer(t, "WORKB")))
+		fmt.Sprintf(`MOUNT/CONTAINER="%s" DUA0`, newTestContainer(t, "WORKA")),
+		fmt.Sprintf(`MOUNT/CONTAINER="%s" DUA1:`, newTestContainer(t, "WORKB")))
 
 	wantOutput(t, d, buf, "SHOW LOGICAL/FULL DISK$WORKB",
 		"   \"DISK$WORKB\" [exec] = \"_DUA1:\" [concealed,terminal] (LNM$SYSTEM_TABLE)\n")

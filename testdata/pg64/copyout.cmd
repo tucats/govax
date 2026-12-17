@@ -3,7 +3,7 @@
 !
 !     govax console < testdata/pg64/copyout.cmd
 !
-MOUNT DUA1 "testdata/disks/pg64-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/pg64-exchange.dsk" DUA1
 COPY DUA1:[000000]PG64.LOG "testdata/pg64/vax/pg64.log"/HOST/QUIET
 COPY DUA1:[000000]PG64Q1.OUT "testdata/pg64/vax/pg64q1.out"/HOST/QUIET
 COPY DUA1:[000000]PG64Q2.OUT "testdata/pg64/vax/pg64q2.out"/HOST/QUIET

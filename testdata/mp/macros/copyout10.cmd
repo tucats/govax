@@ -4,7 +4,7 @@
 !
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/mp/macros/copyout10.cmd
 !
-MOUNT DUA1 "testdata/disks/mp-macros.dsk"
+MOUNT/CONTAINER="testdata/disks/mp-macros.dsk" DUA1
 COPY DUA1:[000000]R10_SNDJBC.OBJ "testdata/mp/macros/vax/r10_sndjbc.obj"/HOST/BINARY/QUIET
 COPY DUA1:[000000]R10_SNDJBC.ANL "testdata/mp/macros/vax/r10_sndjbc.anl"/HOST/QUIET
 COPY DUA1:[000000]R10_SNDJBCW.OBJ "testdata/mp/macros/vax/r10_sndjbcw.obj"/HOST/BINARY/QUIET

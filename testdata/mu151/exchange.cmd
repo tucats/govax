@@ -4,7 +4,7 @@
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/mu151/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/mu151-exchange.dsk" /DEVICE=RD53 MU151
-MOUNT/WRITE DUA5 "testdata/disks/mu151-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/mu151-exchange.dsk"/WRITE DUA5
 COPY "testdata/mu151/mu151.com"/HOST DUA5:[000000]MU151.COM
 COPY "testdata/mu151/ttidle.mar"/HOST DUA5:[000000]TTIDLE.MAR
 COPY "testdata/mu151/callme.mar"/HOST DUA5:[000000]CALLME.MAR

@@ -8,7 +8,7 @@
 !     govax console < testdata/backup69/round2/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/backup69-round2.dsk" /DEVICE=RD54 /CLUSTER=3 BACKUP69
-MOUNT/WRITE DUA1 "testdata/disks/backup69-round2.dsk"
+MOUNT/CONTAINER="testdata/disks/backup69-round2.dsk"/WRITE DUA1
 SET DEFAULT DUA1:[000000]
 !
 ! Round 1's tree, as VMS saved it, with every saved attribute.

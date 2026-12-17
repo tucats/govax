@@ -6,7 +6,7 @@
 !
 ! The image comes back byte for byte (/BINARY), so govax's oracle can run
 ! VMS's own image.
-MOUNT DUA5 "testdata/disks/lnm91-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/lnm91-exchange.dsk" DUA5
 COPY DUA5:[000000]LNM91.LOG "testdata/lnm91/vax/lnm91.log"/HOST/QUIET
 COPY/BINARY DUA5:[000000]LNM91.EXE "testdata/lnm91/vax/lnm91.exe"/HOST/QUIET
 DISMOUNT DUA5

@@ -23,7 +23,7 @@ func TestMountQuota(t *testing.T) {
 
 	s := consoletest.NewSystem(t, nil)
 
-	got := s.Run(fmt.Sprintf(`MOUNT/QUOTA DUA1: "%s"`, path))
+	got := s.Run(fmt.Sprintf(`MOUNT/CONTAINER="%s"/QUOTA DUA1:`, path))
 	fnf := "%MOUNT-W-QUOTAFNF, quota file not found on volume\n" +
 		"-SYSTEM-W-NOSUCHFILE, no such file\n"
 
@@ -33,7 +33,7 @@ func TestMountQuota(t *testing.T) {
 
 	s.Quietly("DISMOUNT DUA1:")
 
-	got = s.Run(fmt.Sprintf(`MOUNT/NOQUOTA DUA1: "%s"`, path))
+	got = s.Run(fmt.Sprintf(`MOUNT/CONTAINER="%s"/NOQUOTA DUA1:`, path))
 	if strings.Contains(got, "QUOTA") || !strings.Contains(got, "MOUNTED") {
 		t.Errorf("MOUNT/NOQUOTA:\n%s", got)
 	}

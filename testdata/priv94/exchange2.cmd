@@ -3,7 +3,7 @@
 !
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/priv94/exchange2.cmd
 !
-MOUNT/WRITE DUA5 "testdata/disks/priv94-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/priv94-exchange.dsk"/WRITE DUA5
 COPY "testdata/priv94/priv94b.mar"/HOST DUA5:[000000]PRIV94B.MAR
 COPY "testdata/priv94/priv94r.com"/HOST DUA5:[000000]PRIV94R.COM
 COPY "testdata/priv94/priv94v.com"/HOST DUA5:[000000]PRIV94V.COM

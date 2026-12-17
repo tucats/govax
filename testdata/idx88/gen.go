@@ -2146,7 +2146,7 @@ const exchange = `! EXCHANGE.CMD - builds the Phase 88 probe's exchange volume w
 !     govax console < testdata/idx88/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/idx88-exchange.dsk" /DEVICE=RD54 IDX88
-MOUNT/WRITE DUA5 "testdata/disks/idx88-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/idx88-exchange.dsk"/WRITE DUA5
 COPY "testdata/idx88/idx88.mar"/HOST DUA5:[000000]IDX88.MAR
 COPY "testdata/idx88/idx88.com"/HOST DUA5:[000000]IDX88.COM
 COPY "testdata/idx88/idx88w.dat"/HOST DUA5:[000000]IDX88W.DAT
@@ -2166,7 +2166,7 @@ const copyout = `! COPYOUT.CMD - copies the VAX run's results off the exchange v
 !
 ! DEFS*.LOG and IDX88M.LOG, MACRO's own output, stay on the volume until the
 ! author has read them (the clean-room notes).
-MOUNT DUA5 "testdata/disks/idx88-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/idx88-exchange.dsk" DUA5
 COPY DUA5:[000000]IDX88.LOG "testdata/idx88/vax/idx88.log"/HOST/QUIET
 COPY DUA5:[000000]IDX88-VAX.TXT "testdata/idx88/vax/idx88-vax.txt"/HOST/QUIET
 COPY DUA5:[000000]IDX88DIR.TXT "testdata/idx88/vax/idx88dir.txt"/HOST/QUIET

@@ -6,7 +6,7 @@
 !
 ! The images come back byte for byte (/BINARY), so govax's oracle can
 ! run VMS's own images.
-MOUNT DUA2 "testdata/disks/trace73-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/trace73-exchange.dsk" DUA2
 COPY DUA2:[000000]TRACE73.LOG "testdata/trace73/vax/trace73.log"/HOST/QUIET
 COPY DUA2:[000000]TRACE73.MAP "testdata/trace73/vax/trace73.map"/HOST/QUIET
 COPY/BINARY DUA2:[000000]TRACE73.EXE "testdata/trace73/vax/trace73.exe"/HOST/QUIET

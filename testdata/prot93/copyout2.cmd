@@ -4,7 +4,7 @@
 !
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/prot93/copyout2.cmd
 !
-MOUNT DUA5 "testdata/disks/prot93-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/prot93-exchange.dsk" DUA5
 COPY DUA5:[PROT93LOG]PROT93R.LOG "testdata/prot93/vax/round2/prot93r.log"/HOST/QUIET
 COPY DUA5:[PROT93LOG]PROT93S.LOG "testdata/prot93/vax/round2/prot93s.log"/HOST/QUIET
 COPY DUA5:[PROT93LOG]PROT93V_PROT93A.LOG "testdata/prot93/vax/round2/prot93v_prot93a.log"/HOST/QUIET

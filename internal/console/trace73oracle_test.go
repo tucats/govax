@@ -49,7 +49,7 @@ func trace73Console(t *testing.T) func(string) string {
 	dsk := filepath.Join(t.TempDir(), "trace73.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD51 TRACE73`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 
 	for _, image := range []string{"TRACE73", "TRACE73NT", "TRACE73D", "TRACE73B"} {

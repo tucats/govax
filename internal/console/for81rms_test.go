@@ -52,7 +52,7 @@ func runFor81RMS(t *testing.T, name string) for81Run {
 	dsk := filepath.Join(t.TempDir(), "for81.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD54 FOR81`)
-	dispatch(`MOUNT/WRITE DUA2 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA2 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA2:[000000]")
 
 	src, err := filepath.Abs(filepath.Join(for81Dir, strings.ToLower(name)+".mar"))

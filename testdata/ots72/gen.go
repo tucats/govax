@@ -966,7 +966,7 @@ const exchange = `! EXCHANGE.CMD - builds the Phase 72 OTS$ probe's exchange vol
 !     govax console < testdata/ots72/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/ots72-exchange.dsk" /DEVICE=RD51 OTS72
-MOUNT/WRITE DUA2 "testdata/disks/ots72-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/ots72-exchange.dsk"/WRITE DUA2
 COPY "testdata/ots72/ots72.mar"/HOST DUA2:[000000]OTS72.MAR
 COPY "testdata/ots72/ots72t.mar"/HOST DUA2:[000000]OTS72T.MAR
 COPY "testdata/ots72/ots72.com"/HOST DUA2:[000000]OTS72.COM
@@ -982,7 +982,7 @@ const copyout = `! COPYOUT.CMD - copies the Phase 72 OTS$ probe's results off
 !
 !     govax console < testdata/ots72/copyout.cmd
 !
-MOUNT DUA2 "testdata/disks/ots72-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/ots72-exchange.dsk" DUA2
 COPY DUA2:[000000]OTS72.OUT "testdata/ots72/vax/ots72-vax.txt"/HOST/QUIET
 COPY DUA2:[000000]OTS72T.OUT "testdata/ots72/vax/ots72t-vax.txt"/HOST/QUIET
 COPY DUA2:[000000]OTS72.LOG "testdata/ots72/vax/ots72.log"/HOST/QUIET

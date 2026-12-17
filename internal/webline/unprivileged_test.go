@@ -46,7 +46,7 @@ func TestWebUnprivileged(t *testing.T) {
 		{`SPAWN/HOST ls`, "%GOVAX-E-NOTREMOTE, SPAWN/HOST is not available on a remote terminal"},
 		// A web line has no host terminal to relay a host editor to.
 		{`EDIT/HOST X.TXT`, "%GOVAX-E-NOTREMOTE, EDIT is not available on a remote terminal"},
-		{`MOUNT DUA3: "/tmp/govax-probe.dsk"`, noPriv},
+		{`MOUNT/CONTAINER="/tmp/govax-probe.dsk" DUA3:`, "%MOUNT-F-NOOPER, /CONTAINER requires OPER privilege"},
 		{`INITIALIZE/CONTAINER "/tmp/govax-probe.dsk" /DEVICE=RX50 PROBE`, noPriv},
 		{`SET DEFAULT "/tmp"`, "%GOVAX-E-HOSTDEF"},
 

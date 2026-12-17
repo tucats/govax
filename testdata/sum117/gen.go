@@ -1129,7 +1129,7 @@ func writeExchange() {
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/sum117/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/sum117-exchange.dsk" /DEVICE=RD53 SUM117
-MOUNT/WRITE DUA5 "testdata/disks/sum117-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/sum117-exchange.dsk"/WRITE DUA5
 CREATE/DIRECTORY DUA5:[SUM117]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 CREATE/DIRECTORY DUA5:[SUM117.IN]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 CREATE/DIRECTORY DUA5:[SUM117.IN2]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
@@ -1181,7 +1181,7 @@ func writeCopyout() {
 !     mkdir -p testdata/sum117/vax/out
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/sum117/copyout.cmd
 !
-MOUNT DUA5 "testdata/disks/sum117-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/sum117-exchange.dsk" DUA5
 DIRECTORY/SIZE DUA5:[SUM117],[SUM117.OUT],[SUM117.SCR]
 COPY DUA5:[SUM117]SUM117.LOG "testdata/sum117/vax/sum117.log"/HOST/QUIET
 COPY DUA5:[SUM117.OUT]*.* "testdata/sum117/vax/out/"/HOST/QUIET
@@ -1212,7 +1212,7 @@ func writeRound2Scripts() {
 !
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/sum117/exchange2.cmd
 !
-MOUNT/WRITE DUA5 "testdata/disks/sum117-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/sum117-exchange.dsk"/WRITE DUA5
 CREATE/DIRECTORY DUA5:[SUM117.IN.A_LONG_DIRECTORY_NAME_OF_THIRTY_NINE_CH]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 COPY "testdata/sum117/sum117b.com"/HOST DUA5:[SUM117]SUM117B.COM
 `)
@@ -1228,7 +1228,7 @@ COPY "testdata/sum117/sum117b.com"/HOST DUA5:[SUM117]SUM117B.COM
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/sum117/copyout2.cmd
 !     for f in testdata/sum117/vax/out/*\;*; do mv "$f" "${f%;*}"; done
 !
-MOUNT DUA5 "testdata/disks/sum117-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/sum117-exchange.dsk" DUA5
 DIRECTORY/SIZE DUA5:[SUM117],[SUM117.SCR]
 COPY DUA5:[SUM117]SUM117B.LOG "testdata/sum117/vax/sum117b.log"/HOST/QUIET
 COPY DUA5:[SUM117.OUT]*.* "testdata/sum117/vax/out/"/HOST/QUIET

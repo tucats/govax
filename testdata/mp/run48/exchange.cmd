@@ -4,7 +4,7 @@
 !     govax console < testdata/mp/run48/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/mp-run48.dsk" /DEVICE=RD53 MPRUN48
-MOUNT/WRITE DUA1 "testdata/disks/mp-run48.dsk"
+MOUNT/CONTAINER="testdata/disks/mp-run48.dsk"/WRITE DUA1
 COPY "testdata/mp/defs/def_cli.mar"/HOST DUA1:[000000]DEF_CLI.MAR
 COPY "testdata/mp/defs/def_lib.mar"/HOST DUA1:[000000]DEF_LIB.MAR
 COPY "testdata/mp/defs/defs.com"/HOST DUA1:[000000]DEFS.COM

@@ -4,7 +4,7 @@
 !
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/bat98/exchange2.cmd
 !
-MOUNT/WRITE DUA5 "testdata/disks/bat98-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/bat98-exchange.dsk"/WRITE DUA5
 COPY "testdata/bat98/bat98b.com"/HOST DUA5:[000000]BAT98B.COM
 COPY "testdata/bat98/bat98q.mar"/HOST DUA5:[000000]BAT98Q.MAR
 DIRECTORY/OWNER/PROTECTION DUA5:[000000]BAT98B.COM,BAT98Q.MAR

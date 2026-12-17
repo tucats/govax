@@ -121,7 +121,8 @@ func TestPriv94Tables(t *testing.T) {
 // TestVolumeCommandPrivileges: govax's MOUNT and DISMOUNT need SYSNAM, and
 // INITIALIZE/CONTAINER of a container that exists VOLPRO, a new one nothing
 // (the phase doc's Decision 10), for PRIV94, who holds neither until it
-// enables them.
+// enables them. MOUNT's /CONTAINER needs OPER too, asked after SYSNAM
+// (docs/planning/PHASE-191 - containers and devices.md, Decision 13).
 func TestVolumeCommandPrivileges(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -149,9 +150,11 @@ func TestVolumeCommandPrivileges(t *testing.T) {
 		{`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD51 VOL94`, nopriv},
 		{"SET PROCESS/PRIVILEGES=VOLPRO", ""},
 		{`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD51 VOL94`, ""},
-		{`MOUNT/NOLOG DUA3 "` + dsk + `"`, nopriv},
+		{`MOUNT/NOLOG DUA3 /CONTAINER="` + dsk + `"`, nopriv},
 		{"SET PROCESS/PRIVILEGES=SYSNAM", ""},
-		{`MOUNT/NOLOG DUA3 "` + dsk + `"`, ""},
+		{`MOUNT/NOLOG DUA3 /CONTAINER="` + dsk + `"`, "%MOUNT-F-NOOPER, /CONTAINER requires OPER privilege"},
+		{"SET PROCESS/PRIVILEGES=OPER", ""},
+		{`MOUNT/NOLOG DUA3 /CONTAINER="` + dsk + `"`, ""},
 		{"SET PROCESS/PRIVILEGES=NOSYSNAM", ""},
 		// VMS 7.1's DISMOUNT/ABORT (testdata/vol148's K08).
 		{"DISMOUNT DUA3", "%SYSTEM-F-NOSYSNAM, operation requires SYSNAM privilege"},

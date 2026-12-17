@@ -4,7 +4,7 @@
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/lib158/exchangeb.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/lib158b-exchange.dsk" /DEVICE=RD53 LIB158B
-MOUNT/WRITE DUA5 "testdata/disks/lib158b-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/lib158b-exchange.dsk"/WRITE DUA5
 COPY "testdata/lib158/lib158b.com"/HOST DUA5:[000000]LIB158B.COM
 COPY "testdata/lib158/l158w.com"/HOST DUA5:[000000]L158W.COM
 COPY "testdata/lib158/l158m.mar"/HOST DUA5:[000000]L158M.MAR

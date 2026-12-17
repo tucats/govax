@@ -108,7 +108,7 @@ func jobConsole(t *testing.T) (*Console, func(string) string) {
 
 	for _, line := range []string{
 		`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD53 BAT98`,
-		`MOUNT/WRITE DUA1 "` + dsk + `"`,
+		`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`,
 		"CREATE/DIRECTORY DUA1:[BAT98LOG]",
 		"DEFINE/SYSTEM/EXECUTIVE_MODE BAT98$DISK DUA1:",
 		"CREATE/DIRECTORY DUA1:[SYSMGR]",

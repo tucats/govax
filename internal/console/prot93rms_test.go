@@ -411,7 +411,7 @@ func prot93Console(t *testing.T, disk string, paging bool) (*Console, func(strin
 		return buf.String()
 	}
 
-	for _, line := range []string{`MOUNT/WRITE DUA1 "` + copied + `"`, "DEFINE PROT93$DISK DUA1:"} {
+	for _, line := range []string{`MOUNT/WRITE DUA1 /CONTAINER="` + copied + `"`, "DEFINE PROT93$DISK DUA1:"} {
 		if out := run(line); strings.Contains(out, "%") && !strings.Contains(out, "-I-") {
 			t.Fatalf("%s: %s", line, out)
 		}

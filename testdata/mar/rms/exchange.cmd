@@ -5,7 +5,7 @@
 !     govax console < testdata/mar/rms/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/rms-exchange.dsk" /DEVICE=RD53 RMSXCHG
-MOUNT/WRITE DUA1 "testdata/disks/rms-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/rms-exchange.dsk"/WRITE DUA1
 COPY "testdata/mar/rms/def_atr.mar"/HOST DUA1:[000000]DEF_ATR.MAR
 COPY "testdata/mar/rms/def_brk.mar"/HOST DUA1:[000000]DEF_BRK.MAR
 COPY "testdata/mar/rms/def_dev.mar"/HOST DUA1:[000000]DEF_DEV.MAR

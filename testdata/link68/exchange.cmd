@@ -4,7 +4,7 @@
 !     govax console < testdata/link68/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/link68-exchange.dsk" /DEVICE=RD51 LINK68
-MOUNT/WRITE DUA1 "testdata/disks/link68-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/link68-exchange.dsk"/WRITE DUA1
 COPY "testdata/link68/xfr1.mar"/HOST DUA1:[000000]XFR1.MAR
 COPY "testdata/link68/shr1.mar"/HOST DUA1:[000000]SHR1.MAR
 COPY "testdata/link68/shr2.mar"/HOST DUA1:[000000]SHR2.MAR

@@ -4,7 +4,7 @@
 !     govax console < testdata/link82/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/link82-exchange.dsk" /DEVICE=RD54 LINK82
-MOUNT/WRITE DUA2 "testdata/disks/link82-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/link82-exchange.dsk"/WRITE DUA2
 COPY "testdata/link82/attrg.opt"/HOST DUA2:[000000]ATTRG.OPT
 COPY "testdata/link82/attrq.opt"/HOST DUA2:[000000]ATTRQ.OPT
 COPY "testdata/link82/attrro.opt"/HOST DUA2:[000000]ATTRRO.OPT

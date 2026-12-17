@@ -155,7 +155,7 @@ func TestPPF71Oracle(t *testing.T) {
 	dsk := filepath.Join(dir, "ppf71.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD51 PPF71`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 
 	for _, f := range []string{"ppf71.mar", "ppf71.com", "ppf71s.com", "ppf71p.com"} {
 		src, err := filepath.Abs(filepath.Join(ppf71Dir, f))
@@ -217,7 +217,7 @@ func TestPPF71Terminal(t *testing.T) {
 	}
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD51 PPF71`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 	dispatch(`COPY "` + image + `"/HOST/BINARY DUA1:[000000]PPF71.EXE`)
 	dispatch("DEFINE PPF71_ALIAS SYS$OUTPUT")

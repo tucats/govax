@@ -121,7 +121,7 @@ func tb70SourceConsole(t *testing.T) func(string) string {
 	dsk := filepath.Join(t.TempDir(), "tb70.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD51 TB70`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 
 	return dispatch

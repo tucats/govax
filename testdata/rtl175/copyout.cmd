@@ -7,7 +7,7 @@
 !
 ! TB175.EXE and TB175D.EXE are VMS's LINK's images of the probe program,
 ! which the oracle runs on govax; they hold no VMS code.
-MOUNT DUA5 "testdata/disks/rtl175-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/rtl175-exchange.dsk" DUA5
 DIRECTORY/SIZE/DATE DUA5:[RTL175]
 COPY DUA5:[RTL175]TB175.EXE "testdata/rtl175/vax/tb175.exe"/HOST/BINARY/QUIET
 COPY DUA5:[RTL175]TB175D.EXE "testdata/rtl175/vax/tb175d.exe"/HOST/BINARY/QUIET

@@ -73,7 +73,7 @@ func buildPriv94(t *testing.T, dispatch func(string) string, programs []string) 
 	dsk := filepath.Join(t.TempDir(), "priv94.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD53 PRIV94`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("DEFINE/SYSTEM/EXECUTIVE_MODE PRIV94$DISK DUA1:")
 	dispatch("SET DEFAULT DUA1:[000000]")
 

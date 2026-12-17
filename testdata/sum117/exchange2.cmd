@@ -4,7 +4,7 @@
 !
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/sum117/exchange2.cmd
 !
-MOUNT/WRITE DUA5 "testdata/disks/sum117-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/sum117-exchange.dsk"/WRITE DUA5
 CREATE/DIRECTORY DUA5:[SUM117.IN.A_LONG_DIRECTORY_NAME_OF_THIRTY_NINE_CH]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 COPY "testdata/sum117/sum117b.com"/HOST DUA5:[SUM117]SUM117B.COM
 COPY "testdata/sum117/in/0440"/HOST DUA5:[SUM117.IN]K03A.UPD/QUIET

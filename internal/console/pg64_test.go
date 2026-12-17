@@ -62,7 +62,7 @@ func pg64Console(t *testing.T) (*console.Console, func(string) string) {
 
 	for _, cmd := range []string{
 		`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD54 PG64`,
-		`MOUNT/WRITE DUA1 "` + dsk + `"`,
+		`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`,
 	} {
 		dispatch(cmd)
 	}

@@ -2193,7 +2193,7 @@ func main() {
 !     govax console < testdata/for80/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/for80-exchange.dsk" /DEVICE=RD51 FOR80
-MOUNT/WRITE DUA2 "testdata/disks/for80-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/for80-exchange.dsk"/WRITE DUA2
 ` + copies.String() + `DIRECTORY DUA2:[000000]
 DISMOUNT DUA2
 `
@@ -2203,7 +2203,7 @@ DISMOUNT DUA2
 !
 !     govax console < testdata/for80/copyout.cmd
 !
-MOUNT DUA2 "testdata/disks/for80-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/for80-exchange.dsk" DUA2
 COPY DUA2:[000000]FOR80-VAX.TXT "testdata/for80/vax/for80-vax.txt"/HOST
 COPY DUA2:[000000]FOR80P.OUT "testdata/for80/vax/for80p-vax.txt"/HOST
 COPY DUA2:[000000]FOR80.LOG "testdata/for80/vax/for80.log"/HOST
@@ -2231,7 +2231,7 @@ DISMOUNT DUA2
 !     govax console < testdata/for80/exchangeb.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/for80b-exchange.dsk" /DEVICE=RD51 FOR80B
-MOUNT/WRITE DUA2 "testdata/disks/for80b-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/for80b-exchange.dsk"/WRITE DUA2
 ` + copies2.String() + `DIRECTORY DUA2:[000000]
 DISMOUNT DUA2
 `
@@ -2241,7 +2241,7 @@ DISMOUNT DUA2
 !
 !     govax console < testdata/for80/copyoutb.cmd
 !
-MOUNT DUA2 "testdata/disks/for80b-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/for80b-exchange.dsk" DUA2
 COPY DUA2:[000000]FOR80B-VAX.TXT "testdata/for80/vax/for80b-vax.txt"/HOST
 COPY DUA2:[000000]FOR80B.LOG "testdata/for80/vax/for80b.log"/HOST
 DISMOUNT DUA2
@@ -2269,7 +2269,7 @@ DISMOUNT DUA2
 !     govax console < testdata/for80/exchangec.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/for80c-exchange.dsk" /DEVICE=RD51 FOR80C
-MOUNT/WRITE DUA2 "testdata/disks/for80c-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/for80c-exchange.dsk"/WRITE DUA2
 ` + copies3.String() + `DIRECTORY DUA2:[000000]
 DISMOUNT DUA2
 `

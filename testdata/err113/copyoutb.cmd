@@ -5,7 +5,7 @@
 !     mkdir -p testdata/err113/vax/round2
 !     govax --profile tbprobe --system-file none console < testdata/err113/copyoutb.cmd
 !
-MOUNT/NOWRITE DUA5: "testdata/disks/err113b-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/err113b-exchange.dsk"/NOWRITE DUA5:
 COPY/QUIET DUA5:[000000]ERR113B.LOG "testdata/err113/vax/round2/err113b.log"/HOST
 COPY/QUIET DUA5:[ERR113]LNK113L.MAP "testdata/err113/vax/round2/lnk113l.map"/HOST
 COPY/QUIET/BINARY DUA5:[ERR113]LNK113L.EXE "testdata/err113/vax/round2/lnk113l.exe"/HOST

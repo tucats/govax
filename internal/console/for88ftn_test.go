@@ -28,7 +28,7 @@ func TestFor88OnFTNRTL(t *testing.T) {
 	dsk := filepath.Join(t.TempDir(), "for88.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD54 FOR88`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 
 	program, err := filepath.Abs(filepath.Join(for88Dir, "for88.mar"))
@@ -117,7 +117,7 @@ func TestFortranIndexedOpen(t *testing.T) {
 	dsk := filepath.Join(t.TempDir(), "ftn88.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD54 FTN88`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 
 	source := filepath.Join(t.TempDir(), "keyopen.for")
@@ -199,7 +199,7 @@ func TestFortranIndexedRecords(t *testing.T) {
 	dsk := filepath.Join(t.TempDir(), "ftn88.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD54 FTN88`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 
 	source := filepath.Join(t.TempDir(), "keyrec.for")

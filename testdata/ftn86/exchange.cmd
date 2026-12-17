@@ -4,7 +4,7 @@
 !     govax console < testdata/ftn86/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/ftn86-exchange.dsk" /DEVICE=RD54 FTN86
-MOUNT/WRITE DUA5: "testdata/disks/ftn86-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/ftn86-exchange.dsk"/WRITE DUA5:
 SET DEFAULT DUA5:[000000]
 COPY/QUIET "testdata/ftn86/ftn86.com"/HOST FTN86.COM
 CREATE/DIRECTORY DUA5:[FTN86]

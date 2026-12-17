@@ -3,6 +3,6 @@
 !
 !     govax console < testdata/mp/probe3/copyout.cmd
 !
-MOUNT DUA1 "testdata/disks/mp-probe3.dsk"
+MOUNT/CONTAINER="testdata/disks/mp-probe3.dsk" DUA1
 COPY DUA1:[000000]PROBE3.LOG "testdata/mp/probe3/vax/probe3.log"/HOST/QUIET
 DISMOUNT DUA1

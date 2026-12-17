@@ -10,7 +10,7 @@
 ! and run @DBGCMD/OUTPUT=DBGCMD.LOG.
 !
 INITIALIZE/CONTAINER "testdata/disks/dbgcmd-exchange.dsk" /DEVICE=RD51 DBGCMDX
-MOUNT/WRITE DUA1 "testdata/disks/dbgcmd-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/dbgcmd-exchange.dsk"/WRITE DUA1
 COPY "testdata/dbgcmd/dbgcmd.mar"/HOST DUA1:[000000]DBGCMD.MAR
 COPY "testdata/dbgcmd/dbgcmd.com"/HOST DUA1:[000000]DBGCMD.COM
 COPY "testdata/dbgcmd/break.dbg"/HOST DUA1:[000000]BREAK.DBG

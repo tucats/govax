@@ -7,7 +7,7 @@
 !     govax console < testdata/vms93/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/vms93-exchange.dsk" /DEVICE=RD54 /CLUSTER=3 VMS93
-MOUNT/WRITE DUA5 "testdata/disks/vms93-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/vms93-exchange.dsk"/WRITE DUA5
 SET DEFAULT DUA5:[000000]
 COPY/QUIET "testdata/vms93/vms93.com"/HOST VMS93.COM
 COPY/QUIET "testdata/vms93/vms93c.mar"/HOST VMS93C.MAR

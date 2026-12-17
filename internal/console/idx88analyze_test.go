@@ -98,7 +98,7 @@ func TestIdx88ReportsOracle(t *testing.T) {
 	}
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD54 /CLUSTER=3 IDX88`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 	dispatch(`BACKUP "` + save + `"/SAVE_SET [000000]`)
 

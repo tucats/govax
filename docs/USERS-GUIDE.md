@@ -696,7 +696,7 @@ example:
 ```text
 $ DEFINE/SYSTEM/EXECUTIVE_MODE SYS$ANNOUNCE "Authorized users only"
 $ DEFINE/SYSTEM SYS$WELCOME "Welcome to the project VAX"
-$ MOUNT/SYSTEM DUA2: "/Users/me/vax/project.dsk"
+$ MOUNT/CONTAINER="/Users/me/vax/project.dsk"/SYSTEM DUA2:
 $ exit
 ```
 
@@ -2478,7 +2478,7 @@ $ SET PROCESS/PRIVILEGES=ALL
 $ TYPE "/Users/me/notes.txt"
 %TYPE-W-OPENIN, error opening "/Users/me/notes.txt" as input
 -RMS-E-PRV, insufficient privilege or file protection violation
-$ MOUNT DUA2: "/Users/me/work.dsk"
+$ MOUNT/CONTAINER="/Users/me/work.dsk" DUA2:
 %SYSTEM-F-NOPRIV, insufficient privilege or object protection violation
 ```
 
@@ -3340,7 +3340,7 @@ attach it to a device with `MOUNT`, and detach it with `DISMOUNT`:
 
 ```text
 $ INITIALIZE/CONTAINER "project.dsk" /DEVICE=RD54 PROJECT
-$ MOUNT DUA1: "project.dsk"
+$ MOUNT/CONTAINER="project.dsk" DUA1:
 %MOUNT-I-MOUNTED, PROJECT mounted on _DUA1:
 $ CREATE/DIRECTORY DUA1:[SRC]
 $ SET DEFAULT DUA1:[SRC]
@@ -6031,10 +6031,10 @@ RMS's condition under it, and a file that holds no volume is
 is bad:
 
 ```text
-$ MOUNT DUA2: "nosuch.dsk"
+$ MOUNT/CONTAINER="nosuch.dsk" DUA2:
 %MOUNT-F-OPENIN, error opening "nosuch.dsk" as input
 -RMS-E-FNF, file not found
-$ MOUNT DUA2: "notes.txt"
+$ MOUNT/CONTAINER="notes.txt" DUA2:
 %MOUNT-F-BADHOMBLK, bad home block encountered on volume
 ```
 

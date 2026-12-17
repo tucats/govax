@@ -7,7 +7,7 @@
 ! The program and the definition objects come back byte for byte
 ! (/BINARY): a later oracle runs VMS's own image, and decode.go reads the
 ! objects' values.
-MOUNT DUA5 "testdata/disks/prot93-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/prot93-exchange.dsk" DUA5
 COPY DUA5:[PROT93LOG]PROT93.LOG "testdata/prot93/vax/prot93.log"/HOST/QUIET
 COPY DUA5:[PROT93LOG]PROT93U_PROT93A.LOG "testdata/prot93/vax/prot93u_prot93a.log"/HOST/QUIET
 COPY DUA5:[PROT93LOG]PROT93U_PROT93B.LOG "testdata/prot93/vax/prot93u_prot93b.log"/HOST/QUIET

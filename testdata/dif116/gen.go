@@ -1145,7 +1145,7 @@ func writeExchange() {
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/dif116/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/dif116-exchange.dsk" /DEVICE=RD53 DIF116
-MOUNT/WRITE DUA5 "testdata/disks/dif116-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/dif116-exchange.dsk"/WRITE DUA5
 CREATE/DIRECTORY DUA5:[DIF116]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 CREATE/DIRECTORY DUA5:[DIF116.IN]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 CREATE/DIRECTORY DUA5:[DIF116.OUT]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
@@ -1189,7 +1189,7 @@ func writeCopyout() {
 !     mkdir -p testdata/dif116/vax/out
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/dif116/copyout.cmd
 !
-MOUNT DUA5 "testdata/disks/dif116-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/dif116-exchange.dsk" DUA5
 DIRECTORY/SIZE DUA5:[DIF116],[DIF116.OUT]
 COPY DUA5:[DIF116]DIF116.LOG "testdata/dif116/vax/dif116.log"/HOST/QUIET
 COPY DUA5:[DIF116.OUT]*.DIF "testdata/dif116/vax/out/"/HOST/QUIET
@@ -1213,7 +1213,7 @@ func writeRound2Scripts() {
 !
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/dif116/exchange2.cmd
 !
-MOUNT/WRITE DUA5 "testdata/disks/dif116-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/dif116-exchange.dsk"/WRITE DUA5
 COPY "testdata/dif116/dif116b.com"/HOST DUA5:[DIF116]DIF116B.COM
 DIRECTORY/SIZE DUA5:[DIF116]
 DISMOUNT DUA5
@@ -1226,7 +1226,7 @@ DISMOUNT DUA5
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/dif116/copyout2.cmd
 !     for f in testdata/dif116/vax/out/*\;1; do mv "$f" "${f%;1}"; done
 !
-MOUNT DUA5 "testdata/disks/dif116-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/dif116-exchange.dsk" DUA5
 DIRECTORY/SIZE DUA5:[DIF116],[DIF116.OUT],[DIF116.SCR]
 COPY DUA5:[DIF116]DIF116B.LOG "testdata/dif116/vax/dif116b.log"/HOST/QUIET
 COPY DUA5:[DIF116.OUT]*.DIF "testdata/dif116/vax/out/"/HOST/QUIET

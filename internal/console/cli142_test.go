@@ -135,7 +135,7 @@ func cli142Volume(t *testing.T) (func(string) string, string) {
 
 	dsk := filepath.Join(t.TempDir(), "cli142.dsk")
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD53 CLI142`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("CREATE/DIRECTORY DUA1:[CLI142]")
 	dispatch("CREATE/DIRECTORY DUA1:[CLI142LOG]")
 

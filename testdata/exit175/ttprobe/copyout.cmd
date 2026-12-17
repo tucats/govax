@@ -7,7 +7,7 @@
 !
 ! EX175.EXE is VMS's LINK's image of the probe program, which the oracle
 ! runs on govax; it holds no VMS code.
-MOUNT DUA5 "testdata/disks/exit175-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/exit175-exchange.dsk" DUA5
 DIRECTORY/SIZE/DATE DUA5:[EXIT175]
 COPY DUA5:[EXIT175]EX175.EXE "testdata/exit175/vax/ex175.exe"/HOST/BINARY/QUIET
 COPY DUA5:[EXIT175]EX175.MAP "testdata/exit175/vax/ex175.map"/HOST

@@ -11,7 +11,7 @@
 ! the rest use VMS's, from the system disk.
 !
 INITIALIZE/CONTAINER "testdata/disks/mac-exchange.dsk" /DEVICE=RD51 MACXCHG
-MOUNT/WRITE DUA1 "testdata/disks/mac-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/mac-exchange.dsk"/WRITE DUA1
 COPY "testdata/mar/macros/usermac.mar"/HOST DUA1:[000000]USERMAC.MAR
 COPY "testdata/mar/macros/qiow.mar"/HOST DUA1:[000000]QIOW.MAR
 COPY "testdata/mar/macros/rmscopy.mar"/HOST DUA1:[000000]RMSCOPY.MAR
@@ -25,7 +25,7 @@ COPY "testdata/mar/macros/extra.mar"/HOST DUA1:[000000]EXTRA.MAR
 COPY "testdata/mar/macros/macros.com"/HOST DUA1:[000000]MACROS.COM
 SET DEFAULT DUA1:[000000]
 MACRO QIOW/OBJECT=GV_QIOW
-MOUNT DUA0 "testdata/disks/rq0-ra92.dsk"
+MOUNT/CONTAINER="testdata/disks/rq0-ra92.dsk" DUA0
 DEFINE SYS$LIBRARY DUA0:[VMS$COMMON.SYSLIB]
 MACRO USERMAC/OBJECT=GV_USERMAC
 MACRO RMSCOPY/OBJECT=GV_RMSCOPY

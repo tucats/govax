@@ -4,6 +4,6 @@
 !
 !     govax console < testdata/lnm91/copyoutb.cmd
 !
-MOUNT DUA5 "testdata/disks/lnm91b-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/lnm91b-exchange.dsk" DUA5
 COPY DUA5:[000000]LNM91B.LOG "testdata/lnm91/vax/lnm91b.log"/HOST/QUIET
 DISMOUNT DUA5

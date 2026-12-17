@@ -6,7 +6,7 @@
 !
 ! The save sets come back byte for byte (/BINARY). B69NONE.BCK, a save
 ! that selects no files, may not exist; then its line reports so.
-MOUNT DUA1 "testdata/disks/backup69-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/backup69-exchange.dsk" DUA1
 COPY DUA1:[000000]BACKUP69.LOG "testdata/backup69/vax/backup69.log"/HOST/QUIET
 COPY DUA1:[SETS]TREE.LST "testdata/backup69/vax/tree.lst"/HOST/QUIET
 COPY DUA1:[SETS]SETS.LST "testdata/backup69/vax/sets.lst"/HOST/QUIET

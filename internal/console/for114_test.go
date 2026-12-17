@@ -27,8 +27,8 @@ func runFor114OnFORRTL(t *testing.T, name string) string {
 	dsk := filepath.Join(t.TempDir(), "for114.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD54 FOR114`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
-	dispatch(`MOUNT/NOWRITE DUA5 "` + disk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
+	dispatch(`MOUNT/NOWRITE DUA5 /CONTAINER="` + disk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 	dispatch("DEFINE/NOLOG FORRTL DUA5:" + file)
 
@@ -180,7 +180,7 @@ func runFor114OnFTNRTL(t *testing.T, name string) string {
 	dsk := filepath.Join(t.TempDir(), "ftn114.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD54 FOR114`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 
 	for _, source := range []string{

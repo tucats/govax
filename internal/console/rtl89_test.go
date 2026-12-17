@@ -23,7 +23,7 @@ func rtl89Run(t *testing.T, qualifier string, names ...string) string {
 	dsk := filepath.Join(t.TempDir(), "rtl89.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD54 RTL89`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 
 	var modules []string

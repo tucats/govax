@@ -1813,7 +1813,7 @@ const exchange = `! EXCHANGE.CMD - builds the Phase 83 probe's exchange volume w
 !     govax console < testdata/for83/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/for83-exchange.dsk" /DEVICE=RD54 FOR83
-MOUNT/WRITE DUA2 "testdata/disks/for83-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/for83-exchange.dsk"/WRITE DUA2
 COPY "testdata/for83/for83.mar"/HOST DUA2:[000000]FOR83.MAR
 COPY "testdata/for83/for83b.mar"/HOST DUA2:[000000]FOR83B.MAR
 COPY "testdata/for83/for83c.mar"/HOST DUA2:[000000]FOR83C.MAR
@@ -1835,7 +1835,7 @@ func copyout() string {
 !
 !     govax console < testdata/for83/copyout.cmd
 !
-MOUNT DUA2 "testdata/disks/for83-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/for83-exchange.dsk" DUA2
 COPY DUA2:[000000]STR83-VAX.TXT "testdata/str83/vax/str83-vax.txt"/HOST
 `)
 

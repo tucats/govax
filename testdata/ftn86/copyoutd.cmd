@@ -4,7 +4,7 @@
 !
 !     govax console < testdata/ftn86/copyoutd.cmd
 !
-MOUNT/NOWRITE DUA5: "testdata/disks/ftn86-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/ftn86-exchange.dsk"/NOWRITE DUA5:
 COPY/QUIET DUA5:[000000]FTN86D.LOG "testdata/disks/ftn86d-round8.log"/HOST
 DISMOUNT DUA5:
 EXIT

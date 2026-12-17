@@ -2,7 +2,7 @@
 ! testdata/mar/list/vax/ (docs/PHASE-29.md, subtask 1). Run from the
 ! repository root: govax console < testdata/mar/list/copyout.cmd
 !
-MOUNT DUA1 "testdata/disks/list-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/list-exchange.dsk" DUA1
 COPY DUA1:[000000]BINARY.ANL "testdata/mar/list/vax/binary.anl"/HOST/QUIET
 COPY DUA1:[000000]BINARY.LIS "testdata/mar/list/vax/binary.lis"/HOST/QUIET
 COPY DUA1:[000000]BINARY.OBJ "testdata/mar/list/vax/binary.obj"/HOST/BINARY/QUIET

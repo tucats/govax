@@ -59,7 +59,7 @@ func for83Run(t *testing.T, dispatch func(string) string, program, source string
 	dsk := filepath.Join(dir, "for83.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD54 FOR83`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 
 	for _, name := range append([]string{source, "FOR83R.COM"}, files...) {
@@ -210,7 +210,7 @@ func TestFor83ContinueOnFORRTL(t *testing.T) {
 	disk, file := findFORRTL(t)
 	_, dispatch := wsDispatcher(t)
 
-	dispatch(`MOUNT/NOWRITE DUA5 "` + disk + `"`)
+	dispatch(`MOUNT/NOWRITE DUA5 /CONTAINER="` + disk + `"`)
 	dispatch("DEFINE/NOLOG FORRTL DUA5:" + file)
 
 	got := for83RunPart(t, dispatch, "FOR83E", 18, ",FOR83E/OPTIONS", "FOR83E.OPT", "FOR83F.DAT", "FOR83G.DAT", "FOR83H.DAT")
@@ -243,7 +243,7 @@ func TestFor83GoneOnFORRTL(t *testing.T) {
 	disk, file := findFORRTL(t)
 	_, dispatch := wsDispatcher(t)
 
-	dispatch(`MOUNT/NOWRITE DUA5 "` + disk + `"`)
+	dispatch(`MOUNT/NOWRITE DUA5 /CONTAINER="` + disk + `"`)
 	dispatch("DEFINE/NOLOG FORRTL DUA5:" + file)
 
 	got := for83RunPart(t, dispatch, "FOR83G", 9, ",FOR83E/OPTIONS", "FOR83E.OPT")
@@ -320,7 +320,7 @@ func TestFor83ASTEverywhere(t *testing.T) {
 	dsk := filepath.Join(dir, "for83.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD54 FOR83`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 
 	for _, name := range []string{"FOR83T.FOR", "FOR83U.MAR"} {
@@ -394,7 +394,7 @@ func TestFor83PartBOnFORRTL(t *testing.T) {
 	disk, file := findFORRTL(t)
 	_, dispatch := wsDispatcher(t)
 
-	dispatch(`MOUNT/NOWRITE DUA5 "` + disk + `"`)
+	dispatch(`MOUNT/NOWRITE DUA5 /CONTAINER="` + disk + `"`)
 	dispatch("DEFINE/NOLOG FORRTL DUA5:" + file)
 
 	got := for83PartBMask(for83RunPart(t, dispatch, "FOR83B", 64, ",FOR83E/OPTIONS", "FOR83E.OPT", "FOR83D.DAT", "FOR83E.DAT"))

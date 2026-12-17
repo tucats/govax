@@ -857,7 +857,7 @@ func exchange() string {
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/uaf95/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/uaf95-exchange.dsk" /DEVICE=RD53 UAF95
-MOUNT/WRITE DUA5 "testdata/disks/uaf95-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/uaf95-exchange.dsk"/WRITE DUA5
 CREATE/DIRECTORY DUA5:[UAF95LOG]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 CREATE/DIRECTORY DUA5:[UAF95SCR]/PROTECTION=(S:RWE,O:RWE,G,W)
 CREATE/DIRECTORY DUA5:[UAF95]
@@ -907,7 +907,7 @@ func copyout(script, into string, files []struct{ from, to string }) string {
 !`, strings.ToUpper(script), into, script)
 	b.WriteString(`
 ! A file the run didn't make is a message, and the rest go on.
-MOUNT DUA5 "testdata/disks/uaf95-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/uaf95-exchange.dsk" DUA5
 DIRECTORY DUA5:[UAF95LOG],[UAF95SCR]
 `)
 

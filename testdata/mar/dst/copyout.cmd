@@ -4,7 +4,7 @@
 !
 !     govax console < testdata/mar/dst/copyout.cmd
 !
-MOUNT DUA1 "testdata/disks/dst2-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/dst2-exchange.dsk" DUA1
 COPY DUA1:[000000]DSTSYM.OBJ "testdata/mar/dst/vax/dstsym.obj"/HOST/BINARY/QUIET
 COPY DUA1:[000000]DSTSYM.LIS "testdata/mar/dst/vax/dstsym.lis"/HOST/QUIET
 COPY DUA1:[000000]DSTSYM.ANL "testdata/mar/dst/vax/dstsym.anl"/HOST/QUIET

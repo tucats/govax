@@ -7,7 +7,7 @@
 ! gitignored) and copies the probe's sources and LIST.COM onto it.
 !
 INITIALIZE/CONTAINER "testdata/disks/list-exchange.dsk" /DEVICE=RD51 LISTXCHG
-MOUNT/WRITE DUA1 "testdata/disks/list-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/list-exchange.dsk"/WRITE DUA1
 COPY "testdata/mar/list/lctl.mar"/HOST DUA1:[000000]LCTL.MAR
 COPY "testdata/mar/list/binary.mar"/HOST DUA1:[000000]BINARY.MAR
 COPY "testdata/mar/list/symtab.mar"/HOST DUA1:[000000]SYMTAB.MAR

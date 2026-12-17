@@ -4,7 +4,7 @@
 !     govax console < testdata/idx88/exchanged.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/idx88d-exchange.dsk" /DEVICE=RD54 IDX88D
-MOUNT/WRITE DUA5 "testdata/disks/idx88d-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/idx88d-exchange.dsk"/WRITE DUA5
 COPY "testdata/idx88/idx88d.mar"/HOST DUA5:[000000]IDX88D.MAR
 COPY "testdata/idx88/idx88d.com"/HOST DUA5:[000000]IDX88D.COM
 DIRECTORY DUA5:[000000]

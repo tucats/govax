@@ -1235,7 +1235,7 @@ const exchange = `! EXCHANGE.CMD - builds the Phase 77 probe's exchange volume w
 !     govax console < testdata/mth77/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/mth77-exchange.dsk" /DEVICE=RD51 MTH77
-MOUNT/WRITE DUA2 "testdata/disks/mth77-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/mth77-exchange.dsk"/WRITE DUA2
 COPY "testdata/mth77/mth77.mar"/HOST DUA2:[000000]MTH77.MAR
 COPY "testdata/mth77/mth77.com"/HOST DUA2:[000000]MTH77.COM
 DIRECTORY DUA2:[000000]
@@ -1247,7 +1247,7 @@ const copyout = `! COPYOUT.CMD - copies the VAX run's output off the exchange vo
 !
 !     govax console < testdata/mth77/copyout.cmd
 !
-MOUNT DUA2 "testdata/disks/mth77-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/mth77-exchange.dsk" DUA2
 COPY DUA2:[000000]MTH77.OUT "testdata/mth77/vax/mth77-vax.txt"/HOST
 COPY DUA2:[000000]MTH77.LOG "testdata/mth77/vax/mth77.log"/HOST
 DISMOUNT DUA2

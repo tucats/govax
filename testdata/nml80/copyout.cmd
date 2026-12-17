@@ -3,7 +3,7 @@
 !
 !     govax console < testdata/nml80/copyout.cmd
 !
-MOUNT DUA2 "testdata/disks/nml80-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/nml80-exchange.dsk" DUA2
 COPY DUA2:[000000]NML80-VAX.TXT "testdata/nml80/vax/nml80-vax.txt"/HOST
 COPY DUA2:[000000]NML80E-VAX.TXT "testdata/nml80/vax/nml80e-vax.txt"/HOST
 COPY DUA2:[000000]NML80.LOG "testdata/nml80/vax/nml80.log"/HOST

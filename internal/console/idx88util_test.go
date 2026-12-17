@@ -47,7 +47,7 @@ func runIdx88C(t *testing.T) (string, *console.Console) {
 	dsk := filepath.Join(t.TempDir(), "idx88c.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD54 /CLUSTER=3 IDX88C`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 
 	for _, name := range []string{"idx88c.com", "idx88p.mar"} {

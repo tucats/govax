@@ -4,7 +4,7 @@
 !
 !     govax console < testdata/mp/macros/copyout.cmd
 !
-MOUNT DUA1 "testdata/disks/mp-macros.dsk"
+MOUNT/CONTAINER="testdata/disks/mp-macros.dsk" DUA1
 COPY DUA1:[000000]R5_MISC.OBJ "testdata/mp/macros/vax/r5_misc.obj"/HOST/BINARY/QUIET
 COPY DUA1:[000000]R5_MISC.ANL "testdata/mp/macros/vax/r5_misc.anl"/HOST/QUIET
 COPY DUA1:[000000]R6_CRMPSC.OBJ "testdata/mp/macros/vax/r6_crmpsc.obj"/HOST/BINARY/QUIET

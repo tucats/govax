@@ -32,12 +32,12 @@ func runFor81G(t *testing.T, onFORRTL bool) (out string, files map[string]string
 	dsk := filepath.Join(t.TempDir(), "for81g.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD54 FOR81G`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("CREATE/DIRECTORY DUA1:[FOR81G]")
 	dispatch("SET DEFAULT DUA1:[FOR81G]")
 
 	if onFORRTL {
-		dispatch(`MOUNT/NOWRITE DUA5 "` + disk + `"`)
+		dispatch(`MOUNT/NOWRITE DUA5 /CONTAINER="` + disk + `"`)
 		dispatch("DEFINE/NOLOG FORRTL DUA5:" + file)
 	}
 

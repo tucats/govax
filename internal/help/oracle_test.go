@@ -242,7 +242,7 @@ func compareHelp(t *testing.T, libs map[string]Library, cases []helpCase) {
 // test skips without them. HELPLIB.HLB is copied there from the local
 // VMS 7.1 system disk:
 //
-//	MOUNT DUA5 "testdata/disks/rq0-ra92.dsk"
+//	MOUNT/CONTAINER="testdata/disks/rq0-ra92.dsk" DUA5
 //	COPY DUA5:[VMS$COMMON.SYSHLP]HELPLIB.HLB "testdata/disks/help90-vms/HELPLIB.HLB"/HOST
 func TestHelp90VMSModules(t *testing.T) {
 	local := filepath.Join("..", "..", "testdata", "disks", "help90-vms")

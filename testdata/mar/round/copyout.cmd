@@ -4,7 +4,7 @@
 !
 !     govax console < testdata/mar/round/copyout.cmd
 !
-MOUNT DUA1 "testdata/disks/round-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/round-exchange.dsk" DUA1
 COPY DUA1:[000000]GVLCTL.ANL "testdata/mar/round/vax/gvlctl.anl"/HOST/QUIET
 COPY DUA1:[000000]GVBINARY.ANL "testdata/mar/round/vax/gvbinary.anl"/HOST/QUIET
 COPY DUA1:[000000]GVSYMTAB.ANL "testdata/mar/round/vax/gvsymtab.anl"/HOST/QUIET

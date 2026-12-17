@@ -5,7 +5,7 @@
 !     govax console < testdata/credir/libcrd.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/libcrd-exchange.dsk" /DEVICE=RD51 LIBCRD
-MOUNT/WRITE DUA1 "testdata/disks/libcrd-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/libcrd-exchange.dsk"/WRITE DUA1
 COPY "testdata/credir/libcrd.mar"/HOST DUA1:[000000]LIBCRD.MAR
 COPY "testdata/credir/libcrd.com"/HOST DUA1:[000000]LIBCRD.COM
 DIRECTORY DUA1:[000000]

@@ -4,7 +4,7 @@
 !
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/lib158/extractc.cmd
 !
-MOUNT DUA5 "testdata/disks/lib158c-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/lib158c-exchange.dsk" DUA5
 DIRECTORY/SIZE DUA5:[000000]
 COPY DUA5:[000000]LIB158E.OUT "testdata/lib158/vax/lib158e-vax.txt"/HOST
 COPY DUA5:[000000]LIB158O.OUT "testdata/lib158/vax/lib158o-vax.txt"/HOST

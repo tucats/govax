@@ -61,8 +61,8 @@ func TestOTS72TOracle(t *testing.T) {
 	dsk := filepath.Join(t.TempDir(), "ots72t.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD51 OTS72`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
-	dispatch(`MOUNT/NOWRITE DUA5 "` + disk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
+	dispatch(`MOUNT/NOWRITE DUA5 /CONTAINER="` + disk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 	dispatch("DEFINE/NOLOG FORRTL DUA5:" + file)
 

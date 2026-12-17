@@ -148,7 +148,7 @@ func sel139Volume(t *testing.T) (*console.Console, *bytes.Buffer, func(string) s
 	c.RTL.System.SetQueueFile(queues)
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD53 SEL139`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("CREATE/DIRECTORY DUA1:[SEL139LOG]")
 
 	for _, name := range []string{"sel139.com", "sel139b.com", "sel139t.com", "sel139c.com"} {

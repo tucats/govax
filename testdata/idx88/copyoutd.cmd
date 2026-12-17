@@ -5,6 +5,6 @@
 !
 ! IDX88DM.LOG, MACRO's own output, stays on the volume until the author has
 ! read it (the clean-room notes).
-MOUNT DUA5 "testdata/disks/idx88d-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/idx88d-exchange.dsk" DUA5
 COPY DUA5:[000000]IDX88D.LOG "testdata/idx88/vax/idx88d.log"/HOST/QUIET
 DISMOUNT DUA5

@@ -3128,7 +3128,7 @@ func exchange() string {
 !     govax console < testdata/help90/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/help90x-exchange.dsk" /DEVICE=RD54 HELP90
-MOUNT/WRITE DUA5 "testdata/disks/help90x-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/help90x-exchange.dsk"/WRITE DUA5
 `)
 	for _, f := range round3bFiles {
 		fmt.Fprintf(&b, "COPY \"%s/%s\"/HOST DUA5:[000000]%s\n", dir, f, strings.ToUpper(f))
@@ -3151,7 +3151,7 @@ func copyout() string {
 !
 !     govax console < testdata/help90/copyout.cmd
 !
-MOUNT DUA5 "testdata/disks/help90x-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/help90x-exchange.dsk" DUA5
 COPY DUA5:[000000]HELP90X.LOG "testdata/disks/help90-vms/round3b/help90x.log"/HOST
 COPY DUA5:[000000]H90X.BCK "testdata/disks/help90-vms/round3b/h90x.bck"/HOST/BINARY
 DISMOUNT DUA5

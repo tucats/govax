@@ -6,7 +6,7 @@
 ! REF.TXT is the file the C cases type into CREATE and compare with;
 ! TYPEME.TXT the file the T cases TYPE.
 INITIALIZE/CONTAINER "testdata/disks/xch178-exchange.dsk" /DEVICE=RD53 XCH178
-MOUNT/WRITE DUA5 "testdata/disks/xch178-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/xch178-exchange.dsk"/WRITE DUA5
 CREATE/DIRECTORY DUA5:[XCH178]
 COPY "testdata/xch178/ref.txt"/HOST DUA5:[XCH178]REF.TXT
 COPY "testdata/xch178/typeme.txt"/HOST DUA5:[XCH178]TYPEME.TXT

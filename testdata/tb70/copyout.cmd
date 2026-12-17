@@ -6,7 +6,7 @@
 !
 ! The images come back byte for byte (/BINARY), so govax's
 ! oracle can run VMS's own images.
-MOUNT DUA1 "testdata/disks/tb70-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/tb70-exchange.dsk" DUA1
 COPY DUA1:[000000]TB70.LOG "testdata/tb70/vax/tb70.log"/HOST/QUIET
 COPY DUA1:[000000]TB70.MAP "testdata/tb70/vax/tb70.map"/HOST/QUIET
 COPY DUA1:[000000]TB70NT.MAP "testdata/tb70/vax/tb70nt.map"/HOST/QUIET

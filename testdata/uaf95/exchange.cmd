@@ -4,7 +4,7 @@
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/uaf95/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/uaf95-exchange.dsk" /DEVICE=RD53 UAF95
-MOUNT/WRITE DUA5 "testdata/disks/uaf95-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/uaf95-exchange.dsk"/WRITE DUA5
 CREATE/DIRECTORY DUA5:[UAF95LOG]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 CREATE/DIRECTORY DUA5:[UAF95SCR]/PROTECTION=(S:RWE,O:RWE,G,W)
 CREATE/DIRECTORY DUA5:[UAF95]

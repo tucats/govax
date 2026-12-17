@@ -4,7 +4,7 @@
 !
 !     govax console < testdata/link82/copyout.cmd
 !
-MOUNT/NOWRITE DUA2 "testdata/disks/link82-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/link82-exchange.dsk"/NOWRITE DUA2
 COPY DUA2:[000000]LINK82.LOG "testdata/link82/vax/link82.log"/HOST
 COPY DUA2:[000000]LINK82.MLG "testdata/link82/vax/link82.mlg"/HOST
 COPY DUA2:[000000]C01.MAP "testdata/link82/vax/c01.map"/HOST

@@ -7,7 +7,7 @@
 !
 !     govax console < testdata/link68/round2/copyout.cmd
 !
-MOUNT DUA1 "testdata/disks/link68-round2.dsk"
+MOUNT/CONTAINER="testdata/disks/link68-round2.dsk" DUA1
 COPY DUA1:[000000]RUN2.LOG "testdata/link68/vax/round2/run2.log"/HOST/QUIET
 COPY DUA1:[000000]SHR1.AN2 "testdata/link68/vax/round2/shr1.an2"/HOST/QUIET
 COPY DUA1:[000000]SHR1A.AN2 "testdata/link68/vax/round2/shr1a.an2"/HOST/QUIET

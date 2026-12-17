@@ -327,7 +327,7 @@ func (s *System) makeHomes(accounts []corevms.UserAccount) {
 
 	for _, cmd := range []string{
 		`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD53 MULTI`,
-		`MOUNT/WRITE DUA1 "` + dsk + `"`,
+		`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`,
 	} {
 		if out := s.Dispatch(cmd); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
 			s.t.Fatalf("%s: %s", cmd, out)

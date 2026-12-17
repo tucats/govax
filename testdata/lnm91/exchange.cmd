@@ -4,7 +4,7 @@
 !     govax console < testdata/lnm91/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/lnm91-exchange.dsk" /DEVICE=RD51 LNM91
-MOUNT/WRITE DUA5 "testdata/disks/lnm91-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/lnm91-exchange.dsk"/WRITE DUA5
 COPY "testdata/lnm91/lnm91.mar"/HOST DUA5:[000000]LNM91.MAR
 COPY "testdata/lnm91/lnm91.com"/HOST DUA5:[000000]LNM91.COM
 DIRECTORY DUA5:[000000]

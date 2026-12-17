@@ -66,7 +66,7 @@ func runProbeProcedure(t *testing.T, dir string, sources []string, proc string, 
 	out := t.TempDir()
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD51 PROBE`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 
 	for _, name := range sources {

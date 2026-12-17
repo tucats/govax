@@ -4,7 +4,7 @@
 !
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/sel139/copyout.cmd
 !
-MOUNT DUA5 "testdata/disks/sel139-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/sel139-exchange.dsk" DUA5
 DIRECTORY DUA5:[SEL139LOG]
 COPY DUA5:[SEL139LOG]SEL139.LOG "testdata/sel139/vax/sel139.log"/HOST/QUIET
 DISMOUNT DUA5

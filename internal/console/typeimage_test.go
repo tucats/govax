@@ -41,7 +41,7 @@ func InstallTypeImage(t testing.TB, dispatch func(string) string) {
 
 	for _, line := range []string{
 		`INITIALIZE/CONTAINER "` + filepath.Join(dir, "sys.dsk") + `" /DEVICE=RD51 TYPESYS`,
-		`MOUNT/WRITE DUA7 "` + filepath.Join(dir, "sys.dsk") + `"`,
+		`MOUNT/WRITE DUA7 /CONTAINER="` + filepath.Join(dir, "sys.dsk") + `"`,
 		"CREATE/DIRECTORY DUA7:[SYSEXE]",
 		`COPY/BINARY "` + image + `"/HOST DUA7:[SYSEXE]TYPE.EXE/QUIET`,
 		// Every user may run it, as on the system volume.

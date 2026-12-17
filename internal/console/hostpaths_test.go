@@ -19,7 +19,7 @@ const hostNOPRIV = "%SYSTEM-F-NOPRIV, insufficient privilege or object protectio
 // TestHostFileCommands runs Locate's: with vax.sysprv.host on, as PRIV94
 // without SYSPRV, each refused with SS$_NOPRIV and nothing made on the
 // host; with SYSPRV turned on, and with the key off, each allowed.
-// PRIV94 turns on SYSNAM and VOLPRO first, so MOUNT and
+// PRIV94 turns on SYSNAM, VOLPRO, and OPER first, so MOUNT and
 // INITIALIZE/CONTAINER of an existing container are refused for SYSPRV
 // alone. EXE$OPEN is corevms's TestExeOpenHostAccess.
 func TestHostPathsNeedSYSPRV(t *testing.T) {
@@ -42,7 +42,7 @@ func TestHostPathsNeedSYSPRV(t *testing.T) {
 
 			// A container to mount, made while SYSPRV is on.
 			for _, line := range []string{
-				"SET PROCESS/PRIVILEGES=(SYSNAM,VOLPRO)",
+				"SET PROCESS/PRIVILEGES=(SYSNAM,VOLPRO,OPER)",
 				"INITIALIZE/CONTAINER " + h("old.dsk") + " /DEVICE=RD51 OLD97",
 			} {
 				if out := dispatch(line); out != "" {
@@ -63,15 +63,22 @@ func TestHostPathsNeedSYSPRV(t *testing.T) {
 			}{
 				{"INITIALIZE/CONTAINER " + h("new.dsk") + " /DEVICE=RD51 NEW97", ""},
 				{"INITIALIZE/CONTAINER " + h("old.dsk") + " /DEVICE=RD51 OLD97", ""},
-				{"MOUNT/NOLOG DUA2 " + h("old.dsk"), ""},
+				{"MOUNT/NOLOG DUA2 /CONTAINER=" + h("old.dsk"), ""},
 				{"SPAWN/HOST echo from-host", "from-host"},
 			} {
 				got := dispatch(c.line)
 				t.Logf("%s:\n%s", c.line, got)
 
 				if refused {
-					if got != hostNOPRIV {
-						t.Errorf("%s:\n got %q\nwant %q", c.line, got, hostNOPRIV)
+					// MOUNT gives the gate's refusal as its own NOPRIV, as
+					// VMS's MOUNT gives a privilege it lacks.
+					want := hostNOPRIV
+					if strings.HasPrefix(c.line, "MOUNT") {
+						want = "%MOUNT-F-NOPRIV, no privilege for attempted operation"
+					}
+
+					if got != want {
+						t.Errorf("%s:\n got %q\nwant %q", c.line, got, want)
 					}
 
 					continue

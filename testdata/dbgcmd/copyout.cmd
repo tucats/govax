@@ -6,7 +6,7 @@
 !     mkdir -p testdata/dbgcmd/vax
 !     govax console < testdata/dbgcmd/copyout.cmd
 !
-MOUNT DUA1 "testdata/disks/dbgcmd-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/dbgcmd-exchange.dsk" DUA1
 COPY DUA1:[000000]DBGCMD.LOG "testdata/dbgcmd/vax/dbgcmd.log"/HOST/QUIET
 COPY DUA1:[000000]DBGCMD.LIS "testdata/dbgcmd/vax/dbgcmd.lis"/HOST/QUIET
 COPY DUA1:[000000]DBGCMD.OBJ "testdata/dbgcmd/vax/dbgcmd.obj"/HOST/BINARY/QUIET

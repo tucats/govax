@@ -190,7 +190,7 @@ func TestProcedureFiles_volume(t *testing.T) {
 
 	mustDispatch(t, d,
 		`INITIALIZE/CONTAINER "`+filepath.Join(dir, "v.dsk")+`" /SIZE=800 PPF`,
-		`MOUNT/WRITE DUA1 "`+filepath.Join(dir, "v.dsk")+`"`)
+		`MOUNT/WRITE DUA1 /CONTAINER="`+filepath.Join(dir, "v.dsk")+`"`)
 
 	src := writeProcedure(t, dir, "vol.com", "$ CHECK", "$ TYPE SYS$INPUT", "data one", "data two", `$ WRITE SYS$OUTPUT "done"`)
 	mustDispatch(t, d, "COPY "+src+"/HOST DUA1:[000000]VOL.COM")

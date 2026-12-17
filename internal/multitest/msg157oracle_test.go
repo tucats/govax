@@ -182,7 +182,7 @@ func msg157TypeImage(t *testing.T, s *multitest.System) {
 
 	for _, line := range []string{
 		`INITIALIZE/CONTAINER "` + filepath.Join(dir, "sys.dsk") + `" /DEVICE=RD51 TYPESYS`,
-		`MOUNT/WRITE DUA7 "` + filepath.Join(dir, "sys.dsk") + `"`,
+		`MOUNT/WRITE DUA7 /CONTAINER="` + filepath.Join(dir, "sys.dsk") + `"`,
 		"CREATE/DIRECTORY DUA7:[SYSEXE]",
 		`COPY/BINARY "` + image + `"/HOST DUA7:[SYSEXE]TYPE.EXE/QUIET`,
 		"SET SECURITY/PROTECTION=(S:RWE,O:RWE,G:RE,W:RE) DUA7:[000000]SYSEXE.DIR",

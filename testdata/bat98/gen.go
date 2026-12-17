@@ -1891,7 +1891,7 @@ func exchange() string {
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/bat98/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/bat98-exchange.dsk" /DEVICE=RD53 BAT98
-MOUNT/WRITE DUA5 "testdata/disks/bat98-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/bat98-exchange.dsk"/WRITE DUA5
 CREATE/DIRECTORY DUA5:[BAT98LOG]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 CREATE/DIRECTORY DUA5:[BAT98SCR]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 `)
@@ -1925,7 +1925,7 @@ func copyout(script string, names []string, objects bool) string {
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/bat98/%s
 !
 ! A file the run didn't make is a message, and the rest go on.
-MOUNT DUA5 "testdata/disks/bat98-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/bat98-exchange.dsk" DUA5
 DIRECTORY DUA5:[BAT98LOG],[BAT98SCR],[000000]*.OBJ
 `, strings.ToUpper(script), script)
 
@@ -1980,7 +1980,7 @@ func exchangeTwo() string {
 !
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/bat98/exchange2.cmd
 !
-MOUNT/WRITE DUA5 "testdata/disks/bat98-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/bat98-exchange.dsk"/WRITE DUA5
 COPY "` + dir + `/bat98b.com"/HOST DUA5:[000000]BAT98B.COM
 COPY "` + dir + `/bat98q.mar"/HOST DUA5:[000000]BAT98Q.MAR
 DIRECTORY/OWNER/PROTECTION DUA5:[000000]BAT98B.COM,BAT98Q.MAR

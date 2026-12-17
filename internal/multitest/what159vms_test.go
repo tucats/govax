@@ -72,7 +72,7 @@ func TestWhat159OnVMSOracle(t *testing.T) {
 	exchange := filepath.Join(t.TempDir(), "exchange.dsk")
 	for _, cmd := range []string{
 		`INITIALIZE/CONTAINER "` + exchange + `" /DEVICE=RD53 WHAT159C`,
-		`MOUNT/WRITE DUA1 "` + exchange + `"`,
+		`MOUNT/WRITE DUA1 /CONTAINER="` + exchange + `"`,
 	} {
 		if out := s.Dispatch(cmd); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
 			t.Fatalf("%s: %s", cmd, out)

@@ -4,7 +4,7 @@
 !     govax console < testdata/tir111/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/tir111-exchange.dsk" /SIZE=20000 TIR111
-MOUNT/WRITE DUA5: "testdata/disks/tir111-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/tir111-exchange.dsk"/WRITE DUA5:
 SET DEFAULT DUA5:[000000]
 COPY/QUIET "testdata/tir111/tir111.com"/HOST TIR111.COM
 COPY/QUIET "testdata/tir111/tira.mar"/HOST TIRA.MAR

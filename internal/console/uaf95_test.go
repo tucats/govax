@@ -38,7 +38,7 @@ func TestUAF95Probe(t *testing.T) {
 	dsk := filepath.Join(t.TempDir(), "uaf95.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD53 UAF95`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("DEFINE/SYSTEM/EXECUTIVE_MODE UAF95$DISK DUA1:")
 	dispatch("CREATE/DIRECTORY DUA1:[UAF95LOG]")
 	dispatch("CREATE/DIRECTORY DUA1:[UAF95]")

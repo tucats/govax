@@ -68,7 +68,7 @@ func batchSession(t *testing.T, dsk, path string, fresh bool) (*console.Console,
 
 	setup := []string{
 		`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD53 BAT98`,
-		`MOUNT/WRITE DUA1 "` + dsk + `"`,
+		`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`,
 		"CREATE/DIRECTORY DUA1:[BAT98LOG]",
 		"CREATE/DIRECTORY DUA1:[BAT98SCR]",
 		"SET SECURITY/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE) DUA1:[000000]BAT98LOG.DIR",
@@ -82,7 +82,7 @@ func batchSession(t *testing.T, dsk, path string, fresh bool) (*console.Console,
 
 	if !fresh {
 		setup = []string{
-			`MOUNT/WRITE DUA1 "` + dsk + `"`,
+			`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`,
 			"DEFINE/SYSTEM/EXECUTIVE_MODE BAT98$DISK DUA1:",
 			"DEFINE/JOB/EXECUTIVE_MODE SYS$LOGIN DUA1:[SYSMGR]",
 			"SET DEFAULT DUA1:[SYSMGR]",

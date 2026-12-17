@@ -9,7 +9,7 @@
 ! it, make it the default directory, and run @DST/OUTPUT=DST.LOG.
 !
 INITIALIZE/CONTAINER "testdata/disks/dst2-exchange.dsk" /DEVICE=RD51 DST2XCHG
-MOUNT/WRITE DUA1 "testdata/disks/dst2-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/dst2-exchange.dsk"/WRITE DUA1
 COPY "testdata/mar/dst/dstsym.mar"/HOST DUA1:[000000]DSTSYM.MAR
 COPY "testdata/mar/dst/dstln1.mar"/HOST DUA1:[000000]DSTLN1.MAR
 COPY "testdata/mar/dst/dstln2.mar"/HOST DUA1:[000000]DSTLN2.MAR

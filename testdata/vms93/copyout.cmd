@@ -3,7 +3,7 @@
 !
 !     govax console < testdata/vms93/copyout.cmd
 !
-MOUNT/NOWRITE DUA5 "testdata/disks/vms93-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/vms93-exchange.dsk"/NOWRITE DUA5
 COPY/QUIET DUA5:[000000]VMS93.LOG "testdata/vms93/vax/vms93.log"/HOST
 COPY/QUIET DUA5:[000000]DISK.LIS "testdata/vms93/vax/disk.lis"/HOST
 COPY DUA5:[000000]VMS93C.EXE "testdata/vms93/vax/vms93c.exe"/HOST/BINARY/QUIET

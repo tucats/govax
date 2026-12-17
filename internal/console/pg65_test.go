@@ -40,7 +40,7 @@ func pg65Console(t *testing.T) (*console.Console, func(string) string) {
 	dsk := filepath.Join(t.TempDir(), "pg65.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD54 PG65`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 
 	src, err := filepath.Abs(filepath.Join(pg65Dir, "pg65.mar"))
 	if err != nil {

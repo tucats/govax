@@ -4,7 +4,7 @@
 !
 !     govax console < testdata/mp/run48/copyout.cmd
 !
-MOUNT DUA1 "testdata/disks/mp-run48.dsk"
+MOUNT/CONTAINER="testdata/disks/mp-run48.dsk" DUA1
 COPY DUA1:[000000]DEF_CLI.OBJ "testdata/mp/defs/vax/def_cli.obj"/HOST/BINARY/QUIET
 COPY DUA1:[000000]DEF_CLI.ANL "testdata/mp/defs/vax/def_cli.anl"/HOST/QUIET
 COPY DUA1:[000000]DEF_LIB.OBJ "testdata/mp/defs/vax/def_lib.obj"/HOST/BINARY/QUIET

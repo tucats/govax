@@ -82,7 +82,7 @@ def build_govax(kit, work, binary, qualifier):
     lists = ",".join(name.upper() + ".F" for name in others) + ",GAME.F+FIXTIME.FOR"
     modules = ",".join(name.upper() for name in SOURCES)
     commands = (
-        'INITIALIZE/CONTAINER "dun.dsk" /DEVICE=RD54 DUN\nMOUNT DUA1: "dun.dsk"\nSET DEFAULT DUA1:[000000]\n'
+        'INITIALIZE/CONTAINER "dun.dsk" /DEVICE=RD54 DUN\nMOUNT/CONTAINER="dun.dsk" DUA1:\nSET DEFAULT DUA1:[000000]\n'
         'COPY/QUIET "dindx"/HOST DINDX.DAT\n'
         'COPY/QUIET "dtext"/HOST DTEXT.DAT/BINARY/RECORD_FORMAT=FIXED/RECORD_SIZE=80\n'
         'COPY/QUIET "dparam.for"/HOST DPARAM.FOR\nCOPY/QUIET "fixtime.for"/HOST FIXTIME.FOR\n'
@@ -108,7 +108,7 @@ def play_govax(binary, work, script):
     left when a game ends can't reach DCL. Returns the output, and if it was cut off."""
     shutil.copy(work / "dun.clean", work / "dun.dsk")
     (work / "game.in").write_text(script)
-    commands = ('MOUNT DUA1: "dun.dsk"\nSET DEFAULT DUA1:[000000]\nCOPY/QUIET "game.in"/HOST GAME.IN\n'
+    commands = ('MOUNT/CONTAINER="dun.dsk" DUA1:\nSET DEFAULT DUA1:[000000]\nCOPY/QUIET "game.in"/HOST GAME.IN\n'
                 "DEFINE/USER_MODE SYS$INPUT GAME.IN\nRUN DUNGEON\nQUIT\n")
     try:
         out, cut = run_govax(binary, work, commands, LIMIT), False

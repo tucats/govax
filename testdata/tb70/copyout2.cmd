@@ -4,7 +4,7 @@
 !
 !     govax console < testdata/tb70/copyout2.cmd
 !
-MOUNT DUA1 "testdata/disks/tb70-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/tb70-exchange.dsk" DUA1
 COPY DUA1:[000000]TB70B.LOG "testdata/tb70/vax/tb70b.log"/HOST/QUIET
 COPY DUA1:[000000]TB70B.MAP "testdata/tb70/vax/tb70b.map"/HOST/QUIET
 COPY DUA1:[000000]TB70BNT.MAP "testdata/tb70/vax/tb70bnt.map"/HOST/QUIET

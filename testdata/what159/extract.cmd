@@ -4,7 +4,7 @@
 !
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/what159/extract.cmd
 !
-MOUNT DUA5 "testdata/disks/what159-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/what159-exchange.dsk" DUA5
 DIRECTORY/SIZE DUA5:[000000]
 COPY DUA5:[000000]W159W.OUT "testdata/what159/vax/w159w-vax.txt"/HOST
 DISMOUNT DUA5

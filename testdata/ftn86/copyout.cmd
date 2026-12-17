@@ -6,7 +6,7 @@
 !
 ! A run goes to vax/round8, beside the one the tests read in vax/, until it's checked;
 ! its mar/ is the sources it built, for TestFTN86Objects.
-MOUNT/NOWRITE DUA5: "testdata/disks/ftn86-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/ftn86-exchange.dsk"/NOWRITE DUA5:
 COPY/QUIET DUA5:[000000]FTN86.LOG "testdata/ftn86/vax/round8/ftn86.log"/HOST
 COPY/QUIET DUA5:[FTN86]FTNRTL.MAP "testdata/ftn86/vax/round8/ftnrtl.map"/HOST
 COPY/QUIET/BINARY DUA5:[FTN86]FTNRTL.EXE "testdata/ftn86/vax/round8/ftnrtl.exe"/HOST

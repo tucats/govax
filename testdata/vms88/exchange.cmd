@@ -4,7 +4,7 @@
 !     govax console < testdata/vms88/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/vms88-exchange.dsk" /DEVICE=RD54 /CLUSTER=3 VMS88
-MOUNT/WRITE DUA5 "testdata/disks/vms88-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/vms88-exchange.dsk"/WRITE DUA5
 SET DEFAULT DUA5:[000000]
 COPY/QUIET "testdata/vms88/vms88.com"/HOST VMS88.COM
 COPY/QUIET "testdata/vms88/vms88w.mar"/HOST VMS88W.MAR

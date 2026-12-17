@@ -12,7 +12,7 @@
 ! volume comes from VMS's libraries.
 !
 INITIALIZE/CONTAINER "testdata/disks/round-exchange.dsk" /DEVICE=RD51 ROUNDXCHG
-MOUNT/WRITE DUA1 "testdata/disks/round-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/round-exchange.dsk"/WRITE DUA1
 SET DEFAULT DUA1:[000000]
 !
 ! The sources, and ROUND.COM.

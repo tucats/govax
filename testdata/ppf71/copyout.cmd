@@ -6,7 +6,7 @@
 !
 ! The image comes back byte for byte (/BINARY), so govax's oracle can
 ! run VMS's own image.
-MOUNT DUA1 "testdata/disks/ppf71-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/ppf71-exchange.dsk" DUA1
 COPY DUA1:[000000]PPF71.LOG "testdata/ppf71/vax/ppf71.log"/HOST/QUIET
 COPY DUA1:[000000]PPF71S.LOG "testdata/ppf71/vax/ppf71s.log"/HOST/QUIET
 COPY DUA1:[000000]PPF71P.LOG "testdata/ppf71/vax/ppf71p.log"/HOST/QUIET

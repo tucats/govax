@@ -5,7 +5,7 @@
 !     govax console < testdata/for80/exchangec.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/for80c-exchange.dsk" /DEVICE=RD51 FOR80C
-MOUNT/WRITE DUA2 "testdata/disks/for80c-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/for80c-exchange.dsk"/WRITE DUA2
 COPY "testdata/for80/for80c.mar"/HOST DUA2:[000000]FOR80C.MAR
 COPY "testdata/for80/for80d.mar"/HOST DUA2:[000000]FOR80D.MAR
 COPY "testdata/for80/for80.opt"/HOST DUA2:[000000]FOR80.OPT

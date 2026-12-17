@@ -698,7 +698,7 @@ func exchangeCmd() string {
 !     govax console < testdata/mar/rms3/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/rms3-exchange.dsk" /DEVICE=RD51 RMSXCHG3
-MOUNT/WRITE DUA1 "testdata/disks/rms3-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/rms3-exchange.dsk"/WRITE DUA1
 `)
 	for _, p := range probes {
 		fmt.Fprintf(&b, "COPY \"%s/%s.mar\"/HOST DUA1:[000000]%s.MAR\n", dir, strings.ToLower(p), p)

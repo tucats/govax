@@ -65,7 +65,7 @@ CASE X01 "the exchange volume, attached at boot, mounted /SYSTEM"
         DCL "MOUNT/SYSTEM DUA1: XCH178"
     END IF
     IF TARGET GOVAX
-        DCL "MOUNT/SYSTEM DUA1: ""testdata/disks/xch178-exchange.dsk"""
+        DCL "MOUNT/CONTAINER=""/SYSTEM DUA1:testdata/disks/xch178-exchange.dsk"""
     END IF
     DCL "SET DEFAULT DUA1:[XCH178]"
     DCL "DIRECTORY/SIZE=ALL/OWNER/PROTECTION"

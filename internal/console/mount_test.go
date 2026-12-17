@@ -415,7 +415,7 @@ func TestDispatch_mountAndDismountViaDCL(t *testing.T) {
 	d, c := newTestDispatcher(t)
 	path := newTestContainer(t, "TESTVOL")
 
-	if err := d.Dispatch(fmt.Sprintf(`MOUNT DUA0 "%s"`, path)); err != nil {
+	if err := d.Dispatch(fmt.Sprintf(`MOUNT/CONTAINER="%s" DUA0`, path)); err != nil {
 		t.Fatalf("Dispatch MOUNT: %v", err)
 	}
 
@@ -450,7 +450,7 @@ func TestDispatch_mountNowriteViaDCL(t *testing.T) {
 	d, c := newTestDispatcher(t)
 	path := newTestContainer(t, "TESTVOL")
 
-	if err := d.Dispatch(fmt.Sprintf(`MOUNT/NOWRITE DUA0 "%s"`, path)); err != nil {
+	if err := d.Dispatch(fmt.Sprintf(`MOUNT/CONTAINER="%s"/NOWRITE DUA0`, path)); err != nil {
 		t.Fatalf("Dispatch MOUNT/NOWRITE: %v", err)
 	}
 
@@ -495,7 +495,7 @@ func TestDispatch_mountMessage(t *testing.T) {
 
 	buf.Reset()
 
-	if err := d.Dispatch(fmt.Sprintf(`MOUNT MYDISK "%s"`, newTestContainer(t, "TESTVOL"))); err != nil {
+	if err := d.Dispatch(fmt.Sprintf(`MOUNT/CONTAINER="%s" MYDISK`, newTestContainer(t, "TESTVOL"))); err != nil {
 		t.Fatalf("Dispatch MOUNT: %v", err)
 	}
 
@@ -507,7 +507,7 @@ func TestDispatch_mountMessage(t *testing.T) {
 
 	buf.Reset()
 
-	if err := d.Dispatch(fmt.Sprintf(`MOUNT DUA3 "%s"`, newTestContainer(t, "OTHER"))); err != nil {
+	if err := d.Dispatch(fmt.Sprintf(`MOUNT/CONTAINER="%s" DUA3`, newTestContainer(t, "OTHER"))); err != nil {
 		t.Fatalf("Dispatch MOUNT: %v", err)
 	}
 
@@ -528,7 +528,7 @@ func TestDispatch_mountNolog(t *testing.T) {
 
 	c.Verbose = true
 
-	if err := d.Dispatch(fmt.Sprintf(`MOUNT/NOLOG DUA2 "%s"`, newTestContainer(t, "TESTVOL"))); err != nil {
+	if err := d.Dispatch(fmt.Sprintf(`MOUNT/CONTAINER="%s"/NOLOG DUA2`, newTestContainer(t, "TESTVOL"))); err != nil {
 		t.Fatalf("Dispatch MOUNT/NOLOG: %v", err)
 	}
 
@@ -540,7 +540,7 @@ func TestDispatch_mountNolog(t *testing.T) {
 		t.Errorf("MOUNT/NOLOG didn't mount DUA2")
 	}
 
-	if err := d.Dispatch(fmt.Sprintf(`MOUNT/NOLOG DUA2 "%s"`, newTestContainer(t, "OTHER"))); err == nil {
+	if err := d.Dispatch(fmt.Sprintf(`MOUNT/CONTAINER="%s"/NOLOG DUA2`, newTestContainer(t, "OTHER"))); err == nil {
 		t.Errorf("MOUNT/NOLOG of a mounted device succeeded, want SS_DEVMOUNT")
 	}
 }

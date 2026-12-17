@@ -57,7 +57,7 @@ func TestBat98Probe(t *testing.T) {
 	dsk := filepath.Join(t.TempDir(), "bat98.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD53 BAT98`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 
 	for _, dir := range []string{"[BAT98LOG]", "[BAT98SCR]", "[BAT98]", "[BAT98O]", "[BAT98W]"} {
 		dispatch("CREATE/DIRECTORY DUA1:" + dir)

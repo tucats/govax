@@ -82,7 +82,7 @@ func pg66Console(t *testing.T) (*console.Console, func(string) string) {
 	dsk := filepath.Join(t.TempDir(), "pg66.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD54 PG66`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 
 	for _, image := range []string{"PG66", "PG66C"} {

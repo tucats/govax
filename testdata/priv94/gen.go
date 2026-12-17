@@ -2820,7 +2820,7 @@ const round2Exchange = `! EXCHANGE2.CMD - adds round 2 of Phase 94's probe to ro
 !
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/priv94/exchange2.cmd
 !
-MOUNT/WRITE DUA5 "testdata/disks/priv94-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/priv94-exchange.dsk"/WRITE DUA5
 COPY "testdata/priv94/priv94b.mar"/HOST DUA5:[000000]PRIV94B.MAR
 COPY "testdata/priv94/priv94r.com"/HOST DUA5:[000000]PRIV94R.COM
 COPY "testdata/priv94/priv94v.com"/HOST DUA5:[000000]PRIV94V.COM
@@ -2836,7 +2836,7 @@ const round2Copyout = `! COPYOUT2.CMD - copies round 2's results off priv94-exch
 !
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/priv94/copyout2.cmd
 !
-MOUNT DUA5 "testdata/disks/priv94-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/priv94-exchange.dsk" DUA5
 COPY DUA5:[PRIV94LOG]PRIV94R.LOG "testdata/priv94/vax/round2/priv94r.log"/HOST/QUIET
 COPY DUA5:[PRIV94LOG]PRIV94V.LOG "testdata/priv94/vax/round2/priv94v.log"/HOST/QUIET
 COPY DUA5:[PRIV94LOG]PRIV94Y.LOG "testdata/priv94/vax/round2/priv94y.log"/HOST/QUIET
@@ -2859,7 +2859,7 @@ func exchange() string {
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/priv94/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/priv94-exchange.dsk" /DEVICE=RD53 PRIV94
-MOUNT/WRITE DUA5 "testdata/disks/priv94-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/priv94-exchange.dsk"/WRITE DUA5
 CREATE/DIRECTORY DUA5:[PRIV94LOG]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 `)
 
@@ -2880,7 +2880,7 @@ const copyout = `! COPYOUT.CMD - copies Phase 94's probe results off priv94-exch
 !
 ! The images come back byte for byte (/BINARY): a later oracle may run
 ! VMS's own.
-MOUNT DUA5 "testdata/disks/priv94-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/priv94-exchange.dsk" DUA5
 COPY DUA5:[PRIV94LOG]PRIV94.LOG "testdata/priv94/vax/priv94.log"/HOST/QUIET
 COPY DUA5:[PRIV94LOG]PRIV94U_PRIV94.LOG "testdata/priv94/vax/priv94u_priv94.log"/HOST/QUIET
 COPY DUA5:[PRIV94LOG]PRIV94U_PRIV94N.LOG "testdata/priv94/vax/priv94u_priv94n.log"/HOST/QUIET

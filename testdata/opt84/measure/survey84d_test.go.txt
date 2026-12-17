@@ -23,7 +23,7 @@ func TestSurvey84Build(t *testing.T) {
 	if err := c.cmd().InitializeContainer(path, 60000, "BIG", 0, "RD54"); err != nil {
 		t.Fatal(err)
 	}
-	if err := d.Dispatch(`MOUNT DUA3: "` + path + `"`); err != nil {
+	if err := d.Dispatch(`MOUNT DUA3: /CONTAINER="` + path + `"`); err != nil {
 		t.Fatal(err)
 	}
 	if err := d.Dispatch("SET DEFAULT DUA3:[000000]"); err != nil {

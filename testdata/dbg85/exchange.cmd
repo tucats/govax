@@ -9,7 +9,7 @@
 ! it, make it the default directory, and run @DBG85/OUTPUT=DBG85.LOG.
 !
 INITIALIZE/CONTAINER "testdata/disks/dbg85-exchange.dsk" /DEVICE=RD51 DBG85
-MOUNT/WRITE DUA2 "testdata/disks/dbg85-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/dbg85-exchange.dsk"/WRITE DUA2
 SET DEFAULT DUA2:[000000]
 COPY "testdata/dbg85/dbg85.for"/HOST DUA2:[000000]DBG85.FOR
 COPY "testdata/dbg85/dbg85m.mar"/HOST DUA2:[000000]DBG85M.MAR

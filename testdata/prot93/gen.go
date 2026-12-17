@@ -1295,7 +1295,7 @@ func exchange() string {
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/prot93/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/prot93-exchange.dsk" /DEVICE=RD53 PROT93
-MOUNT/WRITE DUA5 "testdata/disks/prot93-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/prot93-exchange.dsk"/WRITE DUA5
 CREATE/DIRECTORY DUA5:[PROT93LOG]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 `)
 
@@ -1325,7 +1325,7 @@ func copyout() string {
 ! The program and the definition objects come back byte for byte
 ! (/BINARY): a later oracle runs VMS's own image, and decode.go reads the
 ! objects' values.
-MOUNT DUA5 "testdata/disks/prot93-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/prot93-exchange.dsk" DUA5
 `)
 
 	for _, l := range []string{"PROT93.LOG", "PROT93U_PROT93A.LOG", "PROT93U_PROT93B.LOG", "PROT93U_PROT93C.LOG", "PROT93Z.LOG"} {
@@ -1759,7 +1759,7 @@ func exchange3() string {
 !
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/prot93/exchange3.cmd
 !
-MOUNT/WRITE DUA5 "testdata/disks/prot93-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/prot93-exchange.dsk"/WRITE DUA5
 COPY "` + dir + `/prot93s.com"/HOST DUA5:[000000]PROT93S.COM
 DIRECTORY/OWNER/PROTECTION DUA5:[000000]PROT93*.*
 DISMOUNT DUA5
@@ -1778,7 +1778,7 @@ func exchange2() string {
 !
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/prot93/exchange2.cmd
 !
-MOUNT/WRITE DUA5 "testdata/disks/prot93-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/prot93-exchange.dsk"/WRITE DUA5
 `)
 
 	for _, f := range round2Files {
@@ -1799,7 +1799,7 @@ func copyout2() string {
 !
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/prot93/copyout2.cmd
 !
-MOUNT DUA5 "testdata/disks/prot93-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/prot93-exchange.dsk" DUA5
 `)
 
 	for _, l := range []string{"PROT93R.LOG", "PROT93S.LOG", "PROT93V_PROT93A.LOG", "PROT93V_PROT93B.LOG", "PROT93V_PROT93C.LOG", "PROT93Y.LOG"} {

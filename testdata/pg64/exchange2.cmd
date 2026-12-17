@@ -4,7 +4,7 @@
 !
 !     govax console < testdata/pg64/exchange2.cmd
 !
-MOUNT/WRITE DUA1 "testdata/disks/pg64-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/pg64-exchange.dsk"/WRITE DUA1
 COPY "testdata/pg64/pg64.mar"/HOST DUA1:[000000]PG64.MAR
 COPY "testdata/pg64/pg64x.com"/HOST DUA1:[000000]PG64X.COM
 COPY "testdata/pg64/pg64m.com"/HOST DUA1:[000000]PG64M.COM

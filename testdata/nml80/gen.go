@@ -1352,7 +1352,7 @@ func main() {
 !     govax console < testdata/nml80/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/nml80-exchange.dsk" /DEVICE=RD51 NML80
-MOUNT/WRITE DUA2 "testdata/disks/nml80-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/nml80-exchange.dsk"/WRITE DUA2
 COPY "testdata/nml80/nml80.mar"/HOST DUA2:[000000]NML80.MAR
 COPY "testdata/nml80/nml80r.com"/HOST DUA2:[000000]NML80R.COM
 COPY "testdata/nml80/nml80e.mar"/HOST DUA2:[000000]NML80E.MAR
@@ -1367,7 +1367,7 @@ DISMOUNT DUA2
 !
 !     govax console < testdata/nml80/copyout.cmd
 !
-MOUNT DUA2 "testdata/disks/nml80-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/nml80-exchange.dsk" DUA2
 COPY DUA2:[000000]NML80-VAX.TXT "testdata/nml80/vax/nml80-vax.txt"/HOST
 COPY DUA2:[000000]NML80E-VAX.TXT "testdata/nml80/vax/nml80e-vax.txt"/HOST
 COPY DUA2:[000000]NML80.LOG "testdata/nml80/vax/nml80.log"/HOST

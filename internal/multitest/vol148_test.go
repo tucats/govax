@@ -128,7 +128,7 @@ func vol148Run(t *testing.T) (string, *multitest.System, *multitest.Line) {
 	// The volumes, as exchange.cmd makes them.
 	setup := []string{
 		`INITIALIZE/CONTAINER "exchange.dsk" /DEVICE=RD53 VOL148`,
-		`MOUNT/WRITE DUA5 "exchange.dsk"`,
+		`MOUNT/CONTAINER="exchange.dsk"/WRITE DUA5`,
 		`CREATE/DIRECTORY DUA5:[VOL148LOG]`,
 	}
 
@@ -142,7 +142,7 @@ func vol148Run(t *testing.T) (string, *multitest.System, *multitest.Line) {
 	for _, label := range []string{"V148A", "V148B"} {
 		setup = append(setup,
 			`INITIALIZE/CONTAINER "`+strings.ToLower(label)+`.dsk" /DEVICE=RD53 `+label,
-			`MOUNT/WRITE DUA5 "`+strings.ToLower(label)+`.dsk"`,
+			`MOUNT/WRITE DUA5 /CONTAINER="`+strings.ToLower(label)+`.dsk"`,
 			`COPY "`+filepath.Join(probe, "v148.txt")+`"/HOST DUA5:[000000]V148.TXT`,
 			"SET SECURITY/PROTECTION=(W:RE) DUA5:[000000]V148.TXT",
 			"SET SECURITY/PROTECTION=(W:RE) DUA5:[000000]000000.DIR",
@@ -150,7 +150,7 @@ func vol148Run(t *testing.T) (string, *multitest.System, *multitest.Line) {
 	}
 
 	setup = append(setup, "START/QUEUE/MANAGER", "INITIALIZE/QUEUE/BATCH/START SYS$BATCH",
-		`MOUNT/SYSTEM DUA1: "exchange.dsk"`)
+		`MOUNT/CONTAINER="exchange.dsk"/SYSTEM DUA1:`)
 
 	for _, cmd := range setup {
 		if out := s.Dispatch(cmd); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {

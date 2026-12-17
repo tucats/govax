@@ -35,7 +35,7 @@ func TestShowQuota(t *testing.T) {
 		}
 	}
 
-	s.Run(fmt.Sprintf(`MOUNT DUA1: "%s"`, path))
+	s.Run(fmt.Sprintf(`MOUNT/CONTAINER="%s" DUA1:`, path))
 
 	system := security.SystemCredentials()
 	if err := s.Console.Mounts.CreateQuotaFile(system, "DUA1"); err != nil {

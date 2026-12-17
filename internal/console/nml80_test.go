@@ -29,7 +29,7 @@ func nml80Volume(t *testing.T, files ...string) (*console.Console, func(string) 
 	dsk := filepath.Join(t.TempDir(), "nml80.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD54 NML80`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 
 	for _, name := range files {
@@ -197,7 +197,7 @@ func TestNML80RunsOnFORRTL(t *testing.T) {
 	disk, file := findFORRTL(t)
 	c, dispatch := nml80Volume(t, "nml80.mar", "nml80r.com", "nml80e.mar", "nml80e.com")
 
-	dispatch(`MOUNT/NOWRITE DUA5 "` + disk + `"`)
+	dispatch(`MOUNT/NOWRITE DUA5 /CONTAINER="` + disk + `"`)
 	dispatch("DEFINE/NOLOG FORRTL DUA5:" + file)
 
 	opt := filepath.Join(t.TempDir(), "nml80.opt")

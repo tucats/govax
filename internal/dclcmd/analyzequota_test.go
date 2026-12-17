@@ -31,7 +31,7 @@ func TestAnalyzeDiskQuotas(t *testing.T) {
 	}
 
 	s := consoletest.NewSystem(t, nil)
-	if got := s.Run(fmt.Sprintf(`MOUNT DUA1: "%s"`, path)); !strings.Contains(got, "MOUNTED") {
+	if got := s.Run(fmt.Sprintf(`MOUNT/CONTAINER="%s" DUA1:`, path)); !strings.Contains(got, "MOUNTED") {
 		t.Fatalf("MOUNT:\n%s", got)
 	}
 

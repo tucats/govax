@@ -4,7 +4,7 @@
 !     govax console < testdata/trace73/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/trace73-exchange.dsk" /DEVICE=RD51 TRACE73
-MOUNT/WRITE DUA2 "testdata/disks/trace73-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/trace73-exchange.dsk"/WRITE DUA2
 COPY "testdata/trace73/trace73.mar"/HOST DUA2:[000000]TRACE73.MAR
 COPY "testdata/trace73/trace73.com"/HOST DUA2:[000000]TRACE73.COM
 COPY "testdata/trace73/trstep.dbg"/HOST DUA2:[000000]TRSTEP.DBG

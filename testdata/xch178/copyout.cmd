@@ -4,7 +4,7 @@
 ! simh stopped:
 !
 !     go run ./cmd/govax --profile xchprobe --system-file none console < testdata/xch178/copyout.cmd
-MOUNT DUA5 "testdata/disks/xch178-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/xch178-exchange.dsk" DUA5
 DIRECTORY/SIZE=ALL/DATE DUA5:[XCH178]
 COPY DUA5:[XCH178]C50.TXT "testdata/xch178/vax/c50.txt"/HOST
 COPY DUA5:[XCH178]C20.TXT "testdata/xch178/vax/c20.txt"/HOST

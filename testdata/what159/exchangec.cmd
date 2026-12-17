@@ -11,7 +11,7 @@
 ! it (as the PLI command compiles it, /OPTIMIZE).
 !
 INITIALIZE/CONTAINER "testdata/disks/what159c-exchange.dsk" /DEVICE=RD53 WHAT159C
-MOUNT/WRITE DUA5 "testdata/disks/what159c-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/what159c-exchange.dsk"/WRITE DUA5
 COPY "testdata/what159/what159c.com"/HOST DUA5:[000000]WHAT159C.COM
 COPY "testdata/what159/w159cb.com"/HOST DUA5:[000000]W159CB.COM
 COPY "testdata/what159/w159ch.mar"/HOST DUA5:[000000]W159CH.MAR

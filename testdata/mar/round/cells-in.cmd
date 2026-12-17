@@ -4,7 +4,7 @@
 !
 !     govax console < testdata/mar/round/cells-in.cmd
 !
-MOUNT/WRITE DUA1 "testdata/disks/round-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/round-exchange.dsk"/WRITE DUA1
 COPY "testdata/mar/round/cells.mar"/HOST DUA1:[000000]CELLS.MAR
 COPY "testdata/mar/round/cellsb.mar"/HOST DUA1:[000000]CELLSB.MAR
 COPY "testdata/mar/round/cells.com"/HOST DUA1:[000000]CELLS.COM

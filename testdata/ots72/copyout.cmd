@@ -5,7 +5,7 @@
 !
 !     govax console < testdata/ots72/copyout.cmd
 !
-MOUNT DUA2 "testdata/disks/ots72-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/ots72-exchange.dsk" DUA2
 COPY DUA2:[000000]OTS72.OUT "testdata/ots72/vax/ots72-vax.txt"/HOST/QUIET
 COPY DUA2:[000000]OTS72T.OUT "testdata/ots72/vax/ots72t-vax.txt"/HOST/QUIET
 COPY DUA2:[000000]OTS72.LOG "testdata/ots72/vax/ots72.log"/HOST/QUIET

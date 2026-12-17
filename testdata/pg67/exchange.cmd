@@ -4,7 +4,7 @@
 !     govax console < testdata/pg67/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/pg67-exchange.dsk" /DEVICE=RD51 PG67
-MOUNT/WRITE DUA1 "testdata/disks/pg67-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/pg67-exchange.dsk"/WRITE DUA1
 COPY "testdata/pg67/pg67.mar"/HOST DUA1:[000000]PG67.MAR
 COPY "testdata/pg67/pg67.com"/HOST DUA1:[000000]PG67.COM
 COPY "testdata/pg67/pg67s.opt"/HOST DUA1:[000000]PG67S.OPT

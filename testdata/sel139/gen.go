@@ -749,7 +749,7 @@ func writeExchange() {
 	w(`!     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/sel139/exchange.cmd`)
 	w(`!`)
 	w(`INITIALIZE/CONTAINER "testdata/disks/sel139-exchange.dsk" /DEVICE=RD53 SEL139`)
-	w(`MOUNT/WRITE DUA5 "testdata/disks/sel139-exchange.dsk"`)
+	w(`MOUNT/CONTAINER="testdata/disks/sel139-exchange.dsk"/WRITE DUA5`)
 	w(`CREATE/DIRECTORY DUA5:[SEL139LOG]`)
 
 	for _, p := range procedures {
@@ -774,7 +774,7 @@ func writeCopyout() {
 	w(`!`)
 	w(`!     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/sel139/copyout.cmd`)
 	w(`!`)
-	w(`MOUNT DUA5 "testdata/disks/sel139-exchange.dsk"`)
+	w(`MOUNT/CONTAINER="testdata/disks/sel139-exchange.dsk" DUA5`)
 	w(`DIRECTORY DUA5:[SEL139LOG]`)
 	w(`COPY DUA5:[SEL139LOG]SEL139.LOG "%s/vax/sel139.log"/HOST/QUIET`, dir)
 	w(`DISMOUNT DUA5`)
@@ -1270,7 +1270,7 @@ func writeRound2Scripts() {
 	w(`!`)
 	w(`!     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/sel139/exchange2.cmd`)
 	w(`!`)
-	w(`MOUNT/WRITE DUA5 "testdata/disks/sel139-exchange.dsk"`)
+	w(`MOUNT/CONTAINER="testdata/disks/sel139-exchange.dsk"/WRITE DUA5`)
 
 	for _, p := range procedures {
 		w(`COPY "%s/%s"/HOST DUA5:[000000]%s`, dir, p, strings.ToUpper(p))
@@ -1289,7 +1289,7 @@ func writeRound2Scripts() {
 	w(`!`)
 	w(`!     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/sel139/copyout2.cmd`)
 	w(`!`)
-	w(`MOUNT DUA5 "testdata/disks/sel139-exchange.dsk"`)
+	w(`MOUNT/CONTAINER="testdata/disks/sel139-exchange.dsk" DUA5`)
 	w(`DIRECTORY DUA5:[SEL139LOG]`)
 	w(`COPY DUA5:[SEL139LOG]SEL139C.LOG "%s/vax/sel139c.log"/HOST/QUIET`, dir)
 	w(`DISMOUNT DUA5`)

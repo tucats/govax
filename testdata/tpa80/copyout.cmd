@@ -4,7 +4,7 @@
 !
 !     govax console < testdata/tpa80/copyout.cmd
 !
-MOUNT/NOWRITE DUA2 "testdata/disks/tpa80-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/tpa80-exchange.dsk"/NOWRITE DUA2
 COPY DUA2:[000000]TPA80.OUT "testdata/tpa80/vax/tpa80-vax.txt"/HOST
 COPY DUA2:[000000]TPA80.LOG "testdata/tpa80/vax/tpa80.log"/HOST
 COPY DUA2:[000000]TPA80.MLG "testdata/tpa80/vax/tpa80.mlg"/HOST

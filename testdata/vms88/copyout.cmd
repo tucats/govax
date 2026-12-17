@@ -4,7 +4,7 @@
 !     mkdir -p testdata/vms88/vax/round2
 !     govax console < testdata/vms88/copyout.cmd
 !
-MOUNT/NOWRITE DUA5 "testdata/disks/vms88-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/vms88-exchange.dsk"/NOWRITE DUA5
 COPY/QUIET DUA5:[000000]VMS88.LOG "testdata/vms88/vax/round2/vms88.log"/HOST
 COPY/QUIET/BINARY DUA5:[000000]RESULTS.BCK "testdata/vms88/vax/round2/results.bck"/HOST
 COPY/QUIET/BINARY DUA5:[000000]CHANGED.BCK "testdata/vms88/vax/round2/changed.bck"/HOST

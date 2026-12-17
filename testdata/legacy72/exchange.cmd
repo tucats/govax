@@ -7,7 +7,7 @@
 ! The volume is DUA2, since the startup procedure may mount DUA1. The
 ! game's files are copied volume to volume, keeping their attributes.
 INITIALIZE/CONTAINER "testdata/disks/legacy72-exchange.dsk" /DEVICE=RD51 LEGACY72
-MOUNT/WRITE DUA2 "testdata/disks/legacy72-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/legacy72-exchange.dsk"/WRITE DUA2
 COPY "testdata/legacy72/legacy72.com"/HOST DUA2:[000000]LEGACY72.COM
 COPY "testdata/legacy72/dun72.dbg"/HOST DUA2:[000000]DUN72.DBG
 COPY DUA0:[WORK.DUNGEON]DUNGEON.EXE DUA2:[000000]DUNGEON.EXE

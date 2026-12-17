@@ -4,7 +4,7 @@
 !     mkdir -p testdata/f90r/vax/round5/mar testdata/f90r/vax/round5/fcalc
 !     govax console < testdata/f90r/copyout.cmd
 !
-MOUNT/NOWRITE DUA5: "testdata/disks/f90r-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/f90r-exchange.dsk"/NOWRITE DUA5:
 COPY/QUIET DUA5:[000000]F90R.LOG "testdata/f90r/vax/round5/f90r.log"/HOST
 COPY/QUIET DUA5:[FTNRTL]FTNRTL.MAP "testdata/f90r/vax/round5/ftnrtl.map"/HOST
 COPY/QUIET/BINARY DUA5:[FTNRTL]FTNRTL.EXE "testdata/f90r/vax/round5/ftnrtl.exe"/HOST

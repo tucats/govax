@@ -4,7 +4,7 @@
 !
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/prot93/exchange3.cmd
 !
-MOUNT/WRITE DUA5 "testdata/disks/prot93-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/prot93-exchange.dsk"/WRITE DUA5
 COPY "testdata/prot93/prot93s.com"/HOST DUA5:[000000]PROT93S.COM
 DIRECTORY/OWNER/PROTECTION DUA5:[000000]PROT93*.*
 DISMOUNT DUA5

@@ -27,7 +27,7 @@ func runTPA80(t *testing.T) []string {
 	dsk := filepath.Join(t.TempDir(), "tpa80.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD51 TPA80`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 
 	for _, name := range []string{"tpa80.mar", "tpa80b.mar"} {

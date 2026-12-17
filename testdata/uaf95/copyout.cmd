@@ -5,7 +5,7 @@
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/uaf95/copyout.cmd
 !
 ! A file the run didn't make is a message, and the rest go on.
-MOUNT DUA5 "testdata/disks/uaf95-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/uaf95-exchange.dsk" DUA5
 DIRECTORY DUA5:[UAF95LOG],[UAF95SCR]
 COPY DUA5:[UAF95LOG]UAF95.LOG "testdata/uaf95/vax/uaf95.log"/HOST/QUIET
 COPY DUA5:[UAF95LOG]UAF95DROP.LOG "testdata/uaf95/vax/uaf95drop.log"/HOST/QUIET

@@ -2770,7 +2770,7 @@ func exchange() string {
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/prot93/exchange-r3.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/sec93-exchange.dsk" /DEVICE=RD53 SEC93
-MOUNT/WRITE DUA5 "testdata/disks/sec93-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/sec93-exchange.dsk"/WRITE DUA5
 CREATE/DIRECTORY DUA5:[PROT93LOG]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 CREATE/DIRECTORY DUA5:[SEC93]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 CREATE/DIRECTORY DUA5:[SEC93MAC]
@@ -2804,7 +2804,7 @@ func exchangeRerun() string {
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/prot93/exchange-r3b.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/sec93-exchange.dsk" /DEVICE=RD53 SEC93
-MOUNT/WRITE DUA5 "testdata/disks/sec93-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/sec93-exchange.dsk"/WRITE DUA5
 CREATE/DIRECTORY DUA5:[PROT93LOG]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 CREATE/DIRECTORY DUA5:[SEC93]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 `)
@@ -2829,7 +2829,7 @@ func copyoutRerun() string {
 !
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/prot93/copyout-r3b.cmd
 !
-MOUNT DUA5 "testdata/disks/sec93-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/sec93-exchange.dsk" DUA5
 `)
 
 	for _, l := range []string{"SEC93B.LOG", "SEC93Y.LOG"} {
@@ -2851,7 +2851,7 @@ func copyout() string {
 !
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/prot93/copyout-r3.cmd
 !
-MOUNT DUA5 "testdata/disks/sec93-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/sec93-exchange.dsk" DUA5
 `)
 
 	logs := []string{"SEC93.LOG", "SEC93U.LOG", "SEC93X.LOG", "SEC93Y.LOG"}

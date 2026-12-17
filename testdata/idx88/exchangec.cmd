@@ -5,7 +5,7 @@
 !
 ! Round 1's files, the inputs, are restored from its save set into [IN].
 INITIALIZE/CONTAINER "testdata/disks/idx88c-exchange.dsk" /DEVICE=RD54 IDX88C
-MOUNT/WRITE DUA5 "testdata/disks/idx88c-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/idx88c-exchange.dsk"/WRITE DUA5
 COPY "testdata/idx88/idx88c.com"/HOST DUA5:[000000]IDX88C.COM
 COPY "testdata/idx88/idx88p.mar"/HOST DUA5:[000000]IDX88P.MAR
 CREATE/DIRECTORY DUA5:[IN]

@@ -176,7 +176,7 @@ func hostCommandConsole(t *testing.T, key, sysprv bool) (string, func(string) st
 	dsk := filepath.Join(t.TempDir(), "work.dsk")
 	for _, line := range []string{
 		`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD53 WORK97`,
-		`MOUNT/WRITE DUA1 "` + dsk + `"`,
+		`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`,
 		"CREATE/DIRECTORY DUA1:[PRIV]/OWNER=[200,3]",
 		"SET DEFAULT DUA1:[PRIV]",
 		"COPY " + h("notes.txt") + " X.TXT",

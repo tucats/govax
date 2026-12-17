@@ -2248,7 +2248,7 @@ func exchange() string {
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/prt161/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/prt161-exchange.dsk" /DEVICE=RD53 PRT161
-MOUNT/WRITE DUA5 "testdata/disks/prt161-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/prt161-exchange.dsk"/WRITE DUA5
 CREATE/DIRECTORY DUA5:[PRT161LOG]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 CREATE/DIRECTORY DUA5:[PRT161SCR]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 `)
@@ -2274,7 +2274,7 @@ func copyout() string {
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/prt161/copyout.cmd
 !
 ! An object the run didn't make is a message, and the rest go on.
-MOUNT DUA5 "testdata/disks/prt161-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/prt161-exchange.dsk" DUA5
 DIRECTORY DUA5:[000000]*.OBJ
 `)
 

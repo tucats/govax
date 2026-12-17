@@ -3,7 +3,7 @@
 !
 !     govax console < testdata/mth77/copyout.cmd
 !
-MOUNT DUA2 "testdata/disks/mth77-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/mth77-exchange.dsk" DUA2
 COPY DUA2:[000000]MTH77.OUT "testdata/mth77/vax/mth77-vax.txt"/HOST
 COPY DUA2:[000000]MTH77.LOG "testdata/mth77/vax/mth77.log"/HOST
 DISMOUNT DUA2

@@ -17,7 +17,7 @@ skip without it. Only what govax adds is here, and none of it quotes the game.
 To build it by hand, from a directory holding the kit, in govax's console:
 
     INITIALIZE/CONTAINER "dun.dsk" /DEVICE=RD54 DUN
-    MOUNT DUA1: "dun.dsk"
+    MOUNT/CONTAINER="dun.dsk" DUA1:
     SET DEFAULT DUA1:[000000]
     COPY "dindx"/HOST DINDX.DAT
     COPY "dtext"/HOST DTEXT.DAT/BINARY/RECORD_FORMAT=FIXED/RECORD_SIZE=80

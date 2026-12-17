@@ -5,7 +5,7 @@
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/dif116/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/dif116-exchange.dsk" /DEVICE=RD53 DIF116
-MOUNT/WRITE DUA5 "testdata/disks/dif116-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/dif116-exchange.dsk"/WRITE DUA5
 CREATE/DIRECTORY DUA5:[DIF116]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 CREATE/DIRECTORY DUA5:[DIF116.IN]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 CREATE/DIRECTORY DUA5:[DIF116.OUT]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)

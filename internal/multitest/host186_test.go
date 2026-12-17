@@ -53,7 +53,7 @@ func host186Commands(dir string) []string {
 		"TYPE " + notes,
 		`RUN "` + filepath.Join(dir, "prog.exe") + `"`,
 		"TYPE/HOST NOTES.TXT",
-		`MOUNT/NOASSIST DUA2: "` + filepath.Join(dir, "vol.dsk") + `"`,
+		`MOUNT/NOASSIST DUA2: /CONTAINER="` + filepath.Join(dir, "vol.dsk") + `"`,
 		`INITIALIZE/CONTAINER "` + filepath.Join(dir, "new.dsk") + `" NEW186`,
 		"SPAWN TYPE " + notes,
 	}

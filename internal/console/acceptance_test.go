@@ -50,7 +50,7 @@ func TestPhase23Acceptance_fullOperatorSession(t *testing.T) {
 
 	// ---- MOUNT ----
 
-	if err := d.Dispatch(`MOUNT DUA0 "` + containerPath + `"`); err != nil {
+	if err := d.Dispatch(`MOUNT DUA0 /CONTAINER="` + containerPath + `"`); err != nil {
 		t.Fatalf("Dispatch MOUNT: %v", err)
 	}
 

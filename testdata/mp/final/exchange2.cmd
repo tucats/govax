@@ -5,7 +5,7 @@
 !     govax console < testdata/mp/final/exchange2.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/mp-final2.dsk" /DEVICE=RD53 MPFINAL2
-MOUNT/WRITE DUA1 "testdata/disks/mp-final2.dsk"
+MOUNT/CONTAINER="testdata/disks/mp-final2.dsk"/WRITE DUA1
 COPY "testdata/mp/probe5/p5args.mar"/HOST DUA1:[000000]P5ARGS.MAR
 COPY "testdata/mp/probe5/p5args.com"/HOST DUA1:[000000]P5ARGS.COM
 DIRECTORY DUA1:[000000]

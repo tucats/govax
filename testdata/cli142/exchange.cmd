@@ -4,7 +4,7 @@
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/cli142/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/cli142-exchange.dsk" /DEVICE=RD53 CLI142
-MOUNT/WRITE DUA5 "testdata/disks/cli142-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/cli142-exchange.dsk"/WRITE DUA5
 CREATE/DIRECTORY DUA5:[CLI142]
 CREATE/DIRECTORY DUA5:[CLI142LOG]
 COPY "testdata/cli142/cli142.com"/HOST DUA5:[000000]CLI142.COM

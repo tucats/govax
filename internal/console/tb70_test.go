@@ -31,7 +31,7 @@ func tb70Console(t *testing.T) (*console.Console, func(string) string) {
 	dsk := filepath.Join(t.TempDir(), "tb70.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD54 TB70`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 
 	for _, image := range []string{"TB70", "TB70NT", "TB70D", "TB70SHR", "TB70B", "TB70BNT"} {

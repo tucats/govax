@@ -4,7 +4,7 @@
 !     govax console < testdata/mth77/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/mth77-exchange.dsk" /DEVICE=RD51 MTH77
-MOUNT/WRITE DUA2 "testdata/disks/mth77-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/mth77-exchange.dsk"/WRITE DUA2
 COPY "testdata/mth77/mth77.mar"/HOST DUA2:[000000]MTH77.MAR
 COPY "testdata/mth77/mth77.com"/HOST DUA2:[000000]MTH77.COM
 DIRECTORY DUA2:[000000]

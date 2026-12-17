@@ -4,7 +4,7 @@
 !
 !     govax console < testdata/mar/round/cells-out.cmd
 !
-MOUNT DUA1 "testdata/disks/round-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/round-exchange.dsk" DUA1
 COPY DUA1:[000000]CELLS.LOG "testdata/mar/round/vax/cells.log"/HOST/QUIET
 COPY DUA1:[000000]CELLS.LIS "testdata/mar/round/vax/cells.lis"/HOST/QUIET
 COPY DUA1:[000000]CELLS.OBJ "testdata/mar/round/vax/cells.obj"/HOST/BINARY/QUIET

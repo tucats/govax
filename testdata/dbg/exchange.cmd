@@ -12,7 +12,7 @@
 ! @DBG/OUTPUT=DBG.LOG.
 !
 INITIALIZE/CONTAINER "testdata/disks/dbg-exchange.dsk" /DEVICE=RD51 DBGXCHG
-MOUNT/WRITE DUA1 "testdata/disks/dbg-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/dbg-exchange.dsk"/WRITE DUA1
 COPY "testdata/dbg/dbgdis.mar"/HOST DUA1:[000000]DBGDIS.MAR
 COPY "testdata/dbg/dbgsub.mar"/HOST DUA1:[000000]DBGSUB.MAR
 COPY "testdata/mar/list/trace.mar"/HOST DUA1:[000000]TRACE.MAR

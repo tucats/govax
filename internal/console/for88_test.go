@@ -27,8 +27,8 @@ func runFor88OnFORRTL(t *testing.T) (out, saved string) {
 	dsk := filepath.Join(t.TempDir(), "for88.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD54 FOR88`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
-	dispatch(`MOUNT/NOWRITE DUA5 "` + disk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
+	dispatch(`MOUNT/NOWRITE DUA5 /CONTAINER="` + disk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 	dispatch("DEFINE/NOLOG FORRTL DUA5:" + file)
 

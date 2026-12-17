@@ -32,7 +32,7 @@ func TestDCLOpenFiles_partF(t *testing.T) {
 	}
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD54 PPF71`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 	dispatch(`COPY "` + image + `"/HOST/BINARY DUA1:[000000]PPF71.EXE`)
 

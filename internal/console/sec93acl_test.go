@@ -224,7 +224,7 @@ func sec93Console(t *testing.T) (*Console, func(string) string) {
 
 	for _, line := range []string{
 		`INITIALIZE/CONTAINER "` + disk + `" /SIZE=4000 SEC93`,
-		`MOUNT/WRITE DUA1 "` + disk + `"`,
+		`MOUNT/WRITE DUA1 /CONTAINER="` + disk + `"`,
 		"DEFINE PROT93$DISK DUA1:",
 		"DEFINE SEC93$CHG PROT93$DISK:[SEC93.CHG]",
 		"DEFINE SEC93$GET PROT93$DISK:[SEC93.GET]",

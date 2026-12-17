@@ -509,12 +509,12 @@ $ EXIT
 	x.WriteString("! with govax (testdata/mp/macros/README.md). Written by gen.go. Run from\n! the repository root:\n!\n")
 	x.WriteString("!     govax console < testdata/mp/macros/exchange.cmd\n!\n")
 	x.WriteString("INITIALIZE/CONTAINER \"testdata/disks/mp-macros.dsk\" /DEVICE=RD53 MPMACROS\n")
-	x.WriteString("MOUNT/WRITE DUA1 \"testdata/disks/mp-macros.dsk\"\n")
+	x.WriteString("MOUNT/WRITE DUA1 /CONTAINER=\"testdata/disks/mp-macros.dsk\"\n")
 
 	o.WriteString("! COPYOUT.CMD - copies the results of the system service macro probes off\n")
 	o.WriteString("! mp-macros.dsk into testdata/mp/macros/vax/ (README.md). Written by gen.go.\n! Run from the repository root:\n!\n")
 	o.WriteString("!     govax console < testdata/mp/macros/copyout.cmd\n!\n")
-	o.WriteString("MOUNT DUA1 \"testdata/disks/mp-macros.dsk\"\n")
+	o.WriteString("MOUNT DUA1 /CONTAINER=\"testdata/disks/mp-macros.dsk\"\n")
 
 	files := append([]string{}, names...)
 
@@ -549,7 +549,7 @@ $ EXIT
 	o10.WriteString("! COPYOUT10.CMD - copies round 10's results off mp-macros.dsk into\n")
 	o10.WriteString("! testdata/mp/macros/vax/ (README.md, \"Round 10\"). Written by gen.go.\n! Run from the repository root:\n!\n")
 	o10.WriteString("!     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/mp/macros/copyout10.cmd\n!\n")
-	o10.WriteString("MOUNT DUA1 \"testdata/disks/mp-macros.dsk\"\n")
+	o10.WriteString("MOUNT DUA1 /CONTAINER=\"testdata/disks/mp-macros.dsk\"\n")
 
 	for _, n := range round10 {
 		up := strings.ToUpper(n)

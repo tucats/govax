@@ -4,7 +4,7 @@
 !     mkdir -p testdata/pli137/vax/round3/mar testdata/pli137/vax/round3/pcalc
 !     govax --profile tbprobe --system-file none console < testdata/pli137/copyout.cmd
 !
-MOUNT/NOWRITE DUA5: "testdata/disks/pli137-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/pli137-exchange.dsk"/NOWRITE DUA5:
 COPY/QUIET DUA5:[000000]PLI137.LOG "testdata/pli137/vax/round3/pli137.log"/HOST
 COPY/QUIET DUA5:[PLIGRTL]PLIGRTL.MAP "testdata/pli137/vax/round3/pligrtl.map"/HOST
 COPY/QUIET/BINARY DUA5:[PLIGRTL]PLIGRTL.EXE "testdata/pli137/vax/round3/pligrtl.exe"/HOST

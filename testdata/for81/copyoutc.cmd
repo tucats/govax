@@ -3,7 +3,7 @@
 !
 !     govax console < testdata/for81/copyoutc.cmd
 !
-MOUNT DUA2 "testdata/disks/for81c-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/for81c-exchange.dsk" DUA2
 COPY DUA2:[000000]FOR81C-VAX.TXT "testdata/for81/vax/for81c-vax.txt"/HOST
 COPY DUA2:[000000]FOR81D-VAX.TXT "testdata/for81/vax/for81d-vax.txt"/HOST
 COPY DUA2:[000000]FOR81C.LOG "testdata/for81/vax/for81c.log"/HOST

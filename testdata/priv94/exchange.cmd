@@ -4,7 +4,7 @@
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/priv94/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/priv94-exchange.dsk" /DEVICE=RD53 PRIV94
-MOUNT/WRITE DUA5 "testdata/disks/priv94-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/priv94-exchange.dsk"/WRITE DUA5
 CREATE/DIRECTORY DUA5:[PRIV94LOG]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 COPY "testdata/priv94/priv94.mar"/HOST DUA5:[000000]PRIV94.MAR
 COPY "testdata/priv94/priv94h.mar"/HOST DUA5:[000000]PRIV94H.MAR

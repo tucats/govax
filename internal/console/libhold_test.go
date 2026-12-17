@@ -54,7 +54,7 @@ func libHoldConsole(t *testing.T, hold string) (c *console.Console, run func(str
 
 	for _, line := range []string{
 		`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD53 HOLD`,
-		`MOUNT/WRITE DUA1 "` + dsk + `"`,
+		`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`,
 		"SET DEFAULT DUA1:[000000]",
 		"LIBRARY/CREATE/TEXT T",
 		`COPY "` + two + `"/HOST TWO.TXT`,

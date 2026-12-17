@@ -4,7 +4,7 @@
 !     govax console < testdata/lib53/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/lib53-exchange.dsk" /DEVICE=RD51 LIB53
-MOUNT/WRITE DUA1 "testdata/disks/lib53-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/lib53-exchange.dsk"/WRITE DUA1
 COPY "testdata/lib53/lib53.mar"/HOST DUA1:[000000]LIB53.MAR
 COPY "testdata/lib53/lib53.com"/HOST DUA1:[000000]LIB53.COM
 DIRECTORY DUA1:[000000]

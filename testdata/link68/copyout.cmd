@@ -5,7 +5,7 @@
 !     govax console < testdata/link68/copyout.cmd
 !
 ! Error links that made no image (E1 to E9) report a missing file here.
-MOUNT DUA1 "testdata/disks/link68-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/link68-exchange.dsk" DUA1
 COPY DUA1:[000000]LINK68.LOG "testdata/link68/vax/link68.log"/HOST/QUIET
 COPY DUA1:[000000]FILES.LST "testdata/link68/vax/files.lst"/HOST/QUIET
 COPY DUA1:[000000]MYSHR.LIS "testdata/link68/vax/myshr.lis"/HOST/QUIET

@@ -4,7 +4,7 @@
 !     govax console < testdata/dcl50/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/dcl50.dsk" /DEVICE=RD53 DCL50
-MOUNT/WRITE DUA1 "testdata/disks/dcl50.dsk"
+MOUNT/CONTAINER="testdata/disks/dcl50.dsk"/WRITE DUA1
 COPY "testdata/dcl50/probe50.com"/HOST DUA1:[000000]PROBE50.COM
 COPY "testdata/dcl50/probe50s.com"/HOST DUA1:[000000]PROBE50S.COM
 COPY "testdata/dcl50/probe50r.com"/HOST DUA1:[000000]PROBE50R.COM

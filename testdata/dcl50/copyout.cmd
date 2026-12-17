@@ -15,6 +15,6 @@
 ! round 4's PROBE50Q session as vax/probe50q.log. (Round 6's R3 logs
 ! and R4's file need no copy: PROBE50A.LOG's DIRECTORY and DUMP show them.)
 !
-MOUNT DUA1 "testdata/disks/dcl50.dsk"
+MOUNT/CONTAINER="testdata/disks/dcl50.dsk" DUA1
 COPY DUA1:[000000]PROBE50A.LOG "testdata/dcl50/vax/probe50a.log"/HOST/QUIET
 DISMOUNT DUA1

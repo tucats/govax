@@ -1502,7 +1502,7 @@ func exchangeCmd() string {
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/cli142/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/cli142-exchange.dsk" /DEVICE=RD53 CLI142
-MOUNT/WRITE DUA5 "testdata/disks/cli142-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/cli142-exchange.dsk"/WRITE DUA5
 CREATE/DIRECTORY DUA5:[CLI142]
 CREATE/DIRECTORY DUA5:[CLI142LOG]
 COPY "testdata/cli142/cli142.com"/HOST DUA5:[000000]CLI142.COM
@@ -1538,7 +1538,7 @@ const copyoutCmd = `! COPYOUT.CMD - copies Phase 142's probe logs off cli142-exc
 !
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/cli142/copyout.cmd
 !
-MOUNT DUA5 "testdata/disks/cli142-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/cli142-exchange.dsk" DUA5
 DIRECTORY DUA5:[CLI142LOG]
 COPY DUA5:[CLI142LOG]CLI142.LOG "testdata/cli142/vax/cli142.log"/HOST/QUIET
 COPY DUA5:[CLI142LOG]CLIQ.MAP "testdata/cli142/vax/cliq.map"/HOST/QUIET

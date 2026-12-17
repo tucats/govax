@@ -4,7 +4,7 @@
 !
 !     govax console < testdata/trace73/copyout2.cmd
 !
-MOUNT DUA2 "testdata/disks/trace73-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/trace73-exchange.dsk" DUA2
 COPY DUA2:[000000]TRACE73B.LOG "testdata/trace73/vax/trace73b.log"/HOST/QUIET
 COPY DUA2:[000000]TRACE73B.MAP "testdata/trace73/vax/trace73b.map"/HOST/QUIET
 COPY/BINARY DUA2:[000000]TRACE73B.EXE "testdata/trace73/vax/trace73b.exe"/HOST/QUIET

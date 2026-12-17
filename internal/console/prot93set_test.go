@@ -62,7 +62,7 @@ func prot93SetConsole(t *testing.T) (*Console, func(string) string) {
 
 	for _, line := range []string{
 		`INITIALIZE/CONTAINER "` + disk + `" /SIZE=8000 PROT93`,
-		`MOUNT/WRITE DUA1 "` + disk + `"`,
+		`MOUNT/WRITE DUA1 /CONTAINER="` + disk + `"`,
 		"DEFINE PROT93$DISK DUA1:",
 		"SET SECURITY/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE) PROT93$DISK:[000000]000000.DIR",
 		"CREATE/DIRECTORY PROT93$DISK:[PROT93LOG]",

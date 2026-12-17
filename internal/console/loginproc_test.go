@@ -52,7 +52,7 @@ func newLoginSession(t *testing.T) *loginSession {
 
 	for _, line := range []string{
 		`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD53 UAF95`,
-		`MOUNT/WRITE DUA1 "` + dsk + `"`,
+		`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`,
 		"DEFINE/SYSTEM/EXECUTIVE_MODE UAF95$DISK DUA1:",
 		"CREATE/DIRECTORY DUA1:[UAF95]",
 		"SET DEFAULT DUA1:[000000]",

@@ -1464,7 +1464,7 @@ func exchange(sections []section) string {
 !     govax console < testdata/insn35/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/insn35-exchange.dsk" /DEVICE=RD51 INSN35
-MOUNT/WRITE DUA1 "testdata/disks/insn35-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/insn35-exchange.dsk"/WRITE DUA1
 `)
 
 	for _, s := range sections {

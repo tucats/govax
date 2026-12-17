@@ -895,7 +895,7 @@ tested by a multitest test of its own.
     (done 2026-12-17)
 14. **The tree moved**: the rewrite tool, run over testdata, tests, and
     generators; tests that relied on an immediate refusal under the
-    default `/ASSIST` made `/NOASSIST`; the full suite green.
+    default `/ASSIST` made `/NOASSIST`; the full suite green (done 2026-12-17).
 15. **The oracle**: `TestMNT191Oracle` and case P's test.
 16. **INITIALIZE of an attached container** (Decision 16):
     VMS's `INITIALIZE device label` on an attachment, its privileges;
@@ -1258,6 +1258,39 @@ tested by a multitest test of its own.
   changed), which pass. SCRIPTING.md's "The exchange" says so. The
   suite passed but for TestProbeAtGovax before its change.
 
+- Subtask 14: the tree moved to `/CONTAINER`. A one-off tool (Python,
+  not kept: three regular expressions over each line) rewrote
+  `MOUNT[/quals] DEV "file"` as `MOUNT/CONTAINER="file"[/quals] DEV`,
+  and the Go forms whose quote ends a string (`\"` + path, or a raw
+  string's `"` then backquote) as `MOUNT[/quals] DEV /CONTAINER="...`,
+  leaving RAM disks (MD), whose second parameter is a label, and lines
+  already with `/CONTAINER` or `/NOASSIST`. It ran over the 333 files
+  that had the old form (testdata, tests, generators, procedures;
+  testdata/mnt191, captures, and Markdown left out) and changed 329.
+  Two of its matches crossed a string's end (hostpaths_test's
+  `" + h(...)`, mountlabel_test's messages) and were put right by
+  hand. The guide's examples were rewritten too, its MOUNT chapter left
+  to subtask 19; the planning docs are history and keep the old form.
+  `mount.go` lost the old form's branch and `oldFormContainer`; a
+  /SHARE join names the volume by its label, else the `/CONTAINER`
+  file. A label that can't be one (`notALabel`: over 12 characters, or
+  with `.`, `/`, `\`, `[`, or `:`) is refused as VMS refuses it,
+  INCVOLLABEL, with `-GOVAX-I-REASON, a container file is named by
+  /CONTAINER: MOUNT/CONTAINER="file" device` under it
+  (`containerHint`), and no operator is asked. No test needed
+  `/NOASSIST` added: a single-user system's MOUNT gets no operator and
+  fails at once, and the multiuser tests' mounts name containers. Four
+  tests changed for `/CONTAINER`'s OPER, asked after the kind's SYSNAM
+  and before the host gate: console's TestVolumeCommandPrivileges
+  (SYSNAM, then NOOPER, then OPER) and TestHostPathsNeedSYSPRV (OPER
+  given, so the gate is what it tests; the gate's refusal under MOUNT
+  is `%MOUNT-F-NOPRIV`, as subtask 8 made it), and the unprivileged
+  reviews' sshline TestSSHUnprivileged and webline TestWebUnprivileged
+  (NOOPER: an unprivileged remote user never reaches the gate). dclcmd's
+  TestMountLabel checks the REASON line. The suite passed but for
+  TestGet190Oracle (in TestSystemMode), a known flake that passed
+  alone.
+
 ## Where things stand
 
-Subtasks 1 to 13 done 2026-12-17. Subtask 14 next.
+Subtasks 1 to 14 done 2026-12-17. Subtask 15 next.

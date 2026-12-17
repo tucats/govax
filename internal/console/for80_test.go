@@ -45,7 +45,7 @@ func TestFor80Assembles(t *testing.T) {
 	dsk := filepath.Join(t.TempDir(), "for80.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD51 FOR80`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 	copyFor80(t, dispatch)
 
@@ -69,8 +69,8 @@ func TestFor80RunsOnFORRTL(t *testing.T) {
 	dsk := filepath.Join(t.TempDir(), "for80.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD51 FOR80`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
-	dispatch(`MOUNT/NOWRITE DUA5 "` + disk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
+	dispatch(`MOUNT/NOWRITE DUA5 /CONTAINER="` + disk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 	dispatch("DEFINE/NOLOG FORRTL DUA5:" + file)
 	copyFor80(t, dispatch)
@@ -197,8 +197,8 @@ func TestFor80Messages(t *testing.T) {
 	dsk := filepath.Join(t.TempDir(), "for80.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD51 FOR80`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
-	dispatch(`MOUNT/NOWRITE DUA5 "` + disk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
+	dispatch(`MOUNT/NOWRITE DUA5 /CONTAINER="` + disk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 	dispatch("DEFINE/NOLOG FORRTL DUA5:" + file)
 	copyFor80(t, dispatch)
@@ -242,7 +242,7 @@ func TestFor80FTNRTLMessages(t *testing.T) {
 	dsk := filepath.Join(t.TempDir(), "for80.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD51 FOR80`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 
 	path, err := filepath.Abs(filepath.Join(for80Dir, "for80e.for"))
@@ -359,8 +359,8 @@ func TestFor80Round3(t *testing.T) {
 	dsk := filepath.Join(t.TempDir(), "for80.dsk")
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD51 FOR80`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
-	dispatch(`MOUNT/NOWRITE DUA5 "` + disk + `"`)
+	dispatch(`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`)
+	dispatch(`MOUNT/NOWRITE DUA5 /CONTAINER="` + disk + `"`)
 	dispatch("SET DEFAULT DUA1:[000000]")
 	dispatch("DEFINE/NOLOG FORRTL DUA5:" + file)
 

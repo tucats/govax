@@ -545,7 +545,7 @@ func main() {
 
 		exchange := header +
 			"INITIALIZE/CONTAINER \"testdata/disks/" + disk + "\" /DEVICE=RD53 " + label + "\n" +
-			"MOUNT/WRITE DUA1 \"testdata/disks/" + disk + "\"\n" +
+			"MOUNT/WRITE DUA1 /CONTAINER=\"testdata/disks/" + disk + "\"\n" +
 			strings.Join(copies, "\n") + "\n" +
 			"COPY \"" + dir + "/" + com + "\"/HOST DUA1:[000000]" + ucom + "\n" +
 			"COPY \"" + dir + "/" + errcom + "\"/HOST DUA1:[000000]" + uerr + "\n" +

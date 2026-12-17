@@ -5,7 +5,7 @@
 !
 !     govax console < testdata/dbg89/copyout.cmd
 !
-MOUNT DUA2 "testdata/disks/dbg89-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/dbg89-exchange.dsk" DUA2
 COPY DUA2:[000000]DBG89.LOG "testdata/dbg89/vax/dbg89.log"/HOST/QUIET
 COPY DUA2:[000000]DBG89F.MAR "testdata/dbg89/vax/dbg89f.mar"/HOST/QUIET
 COPY DUA2:[000000]DBG89.DLG "testdata/dbg89/vax/dbg89.dlg"/HOST/QUIET

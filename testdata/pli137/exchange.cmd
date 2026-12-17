@@ -4,7 +4,7 @@
 !     govax --profile tbprobe --system-file none console < testdata/pli137/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/pli137-exchange.dsk" /DEVICE=RD54 /HEADERS=6000 /DIRECTORIES=800 PLI137
-MOUNT/WRITE DUA5: "testdata/disks/pli137-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/pli137-exchange.dsk"/WRITE DUA5:
 SET DEFAULT DUA5:[000000]
 COPY/QUIET "testdata/pli137/pli137.com"/HOST PLI137.COM
 CREATE/DIRECTORY DUA5:[PLIGRTL]

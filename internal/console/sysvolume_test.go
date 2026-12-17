@@ -405,7 +405,7 @@ func TestDefaultVolumeBesideSystem(t *testing.T) {
 }
 
 // TestMountCommandNextUnit checks the MOUNT command's next-free-unit
-// rule: MOUNT DUA "file" mounts on the lowest DUA unit with nothing on
+// rule: MOUNT/CONTAINER="file" DUA mounts on the lowest DUA unit with nothing on
 // it, after the system volume's, and says which.
 func TestMountCommandNextUnit(t *testing.T) {
 	t.Parallel()
@@ -422,7 +422,7 @@ func TestMountCommandNextUnit(t *testing.T) {
 
 		buf.Reset()
 
-		if err := d.Dispatch(`MOUNT DUA "` + path + `"`); err != nil {
+		if err := d.Dispatch(`MOUNT DUA /CONTAINER="` + path + `"`); err != nil {
 			t.Fatalf("MOUNT DUA: %v\n%s", err, buf)
 		}
 

@@ -47,7 +47,7 @@ func analyzeDiskVolume(t *testing.T, harm func(*damage.Volume) error) (*consolet
 	}
 
 	s := consoletest.NewSystem(t, nil)
-	if got := s.Run(fmt.Sprintf(`MOUNT DUA1: "%s"`, path)); !strings.Contains(got, "MOUNTED") {
+	if got := s.Run(fmt.Sprintf(`MOUNT/CONTAINER="%s" DUA1:`, path)); !strings.Contains(got, "MOUNTED") {
 		t.Fatalf("MOUNT:\n%s", got)
 	}
 
@@ -157,7 +157,7 @@ func TestAnalyzeDiskStructureRepair(t *testing.T) {
 
 	s.Quietly("DISMOUNT DUA1:")
 
-	got := s.Run(fmt.Sprintf(`MOUNT/NOWRITE DUA1: "%s"`, container))
+	got := s.Run(fmt.Sprintf(`MOUNT/CONTAINER="%s"/NOWRITE DUA1:`, container))
 	if !strings.Contains(got, "MOUNTED") {
 		t.Fatalf("MOUNT/NOWRITE:\n%s", got)
 	}
@@ -171,7 +171,7 @@ func TestAnalyzeDiskStructureRepair(t *testing.T) {
 	}
 
 	s.Quietly("DISMOUNT DUA1:")
-	s.Run(fmt.Sprintf(`MOUNT DUA1: "%s"`, container))
+	s.Run(fmt.Sprintf(`MOUNT/CONTAINER="%s" DUA1:`, container))
 
 	got = s.Run("ANALYZE/DISK_STRUCTURE/REPAIR DUA1:")
 	start, rest, _ = strings.Cut(got, "\n\n")

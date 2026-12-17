@@ -4,7 +4,7 @@
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/bat98/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/bat98-exchange.dsk" /DEVICE=RD53 BAT98
-MOUNT/WRITE DUA5 "testdata/disks/bat98-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/bat98-exchange.dsk"/WRITE DUA5
 CREATE/DIRECTORY DUA5:[BAT98LOG]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 CREATE/DIRECTORY DUA5:[BAT98SCR]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 CREATE/DIRECTORY DUA5:[BAT98]

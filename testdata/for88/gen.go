@@ -1185,7 +1185,7 @@ const copyout = `! COPYOUT.CMD - copies the VAX run's output off the exchange vo
 !
 !     govax console < testdata/for88/copyout.cmd
 !
-MOUNT DUA5 "testdata/disks/for88-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/for88-exchange.dsk" DUA5
 COPY DUA5:[000000]FOR88-VAX.TXT "testdata/for88/vax/for88-vax.txt"/HOST
 COPY DUA5:[000000]FOR88.LOG "testdata/for88/vax/for88.log"/HOST
 COPY DUA5:[000000]FOR88.BCK "testdata/for88/vax/for88.bck"/HOST/BINARY
@@ -1198,7 +1198,7 @@ const exchange = `! EXCHANGE.CMD - builds round 2's exchange volume with govax.
 !     govax console < testdata/for88/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/for88-exchange.dsk" /DEVICE=RD54 FOR88
-MOUNT/WRITE DUA5 "testdata/disks/for88-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/for88-exchange.dsk"/WRITE DUA5
 COPY "testdata/for88/for88.mar"/HOST DUA5:[000000]FOR88.MAR
 COPY "testdata/for88/for88.opt"/HOST DUA5:[000000]FOR88.OPT
 COPY "testdata/for88/for88.com"/HOST DUA5:[000000]FOR88.COM

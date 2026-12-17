@@ -5,7 +5,7 @@
 !     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/sum117/exchange.cmd
 !
 INITIALIZE/CONTAINER "testdata/disks/sum117-exchange.dsk" /DEVICE=RD53 SUM117
-MOUNT/WRITE DUA5 "testdata/disks/sum117-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/sum117-exchange.dsk"/WRITE DUA5
 CREATE/DIRECTORY DUA5:[SUM117]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 CREATE/DIRECTORY DUA5:[SUM117.IN]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 CREATE/DIRECTORY DUA5:[SUM117.IN2]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)

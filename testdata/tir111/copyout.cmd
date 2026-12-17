@@ -4,7 +4,7 @@
 !     mkdir -p testdata/tir111/vax
 !     govax console < testdata/tir111/copyout.cmd
 !
-MOUNT/NOWRITE DUA5: "testdata/disks/tir111-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/tir111-exchange.dsk"/NOWRITE DUA5:
 COPY/QUIET DUA5:[000000]TIR111.LOG "testdata/tir111/vax/tir111.log"/HOST
 COPY/QUIET DUA5:[000000]TIRA.OBJ "testdata/tir111/vax/tira.obj"/HOST
 COPY/QUIET DUA5:[000000]TIRB.OBJ "testdata/tir111/vax/tirb.obj"/HOST

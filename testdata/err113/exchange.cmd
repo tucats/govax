@@ -5,7 +5,7 @@
 !
 INITIALIZE/CONTAINER "testdata/disks/err113-scratch.dsk" /DEVICE=RD51 SCR113
 INITIALIZE/CONTAINER "testdata/disks/err113-exchange.dsk" /DEVICE=RD54 ERR113
-MOUNT/WRITE DUA5: "testdata/disks/err113-exchange.dsk"
+MOUNT/CONTAINER="testdata/disks/err113-exchange.dsk"/WRITE DUA5:
 SET DEFAULT DUA5:[000000]
 COPY/QUIET "testdata/err113/err113.com"/HOST ERR113.COM
 CREATE/DIRECTORY DUA5:[ERR113]
