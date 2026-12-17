@@ -1,0 +1,19 @@
+! dev192.probe: Phase 192's probe (README.md), VMS 7.1's device
+! security: each device class's template and each device's profile,
+! what $ASSIGN, $ALLOC, ALLOCATE, and $QIO ask of them, SET AUDIT's
+! alarms on devices, and what a boot keeps. "govax probe" sends the
+! program and procedures to the probe's directory on the exchange volume
+! and runs dev192.script there. The connection must give the VAX DUA2:
+! with the scratch volume SCR191, DUA3: empty, and LPA0: (README.md).
+!
+!     govax probe --connection dev192 testdata/dev192
+PROBE dev192
+    SCRIPT "dev192.script"
+    SEND "DV192.MAR"
+    SEND "DEV192J.COM"
+    SEND "DEV192S.COM"
+    SEND "DEV192A.COM"
+    SEND "DEV192T.COM"
+    CAPTURE "vax/dev192.capture"
+    ACCOUNT SYSTEM
+END PROBE

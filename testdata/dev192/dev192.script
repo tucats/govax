@@ -1,0 +1,413 @@
+! dev192.script - Phase 192's probe (README.md): VMS 7.1's device
+! profiles and templates; what $ASSIGN, $ALLOC, ALLOCATE, and $QIO ask
+! of them; SET AUDIT's alarms on devices; and what is kept across a
+! boot. "govax probe --connection dev192 testdata/dev192" runs it, logged
+! in as SYSTEM at OPA0:, which is also an operator enabled for SECURITY;
+! its default directory is the probe's.
+!
+! TESTER (UIC [200,201], no privileges) is a batch job (DEV192J.COM, P1
+! the case), since the VAX has one terminal. DV is DV192.EXE, built in
+! SETUP: one service and its status a line (DV192.MAR).
+!
+! The devices: DUA2: holds the scratch volume SCR191, DUA3: is empty,
+! TTA1: and TTA2: are terminal units no one is logged in at, LPA0: is the
+! line printer, with no queue of the VAX's own started on it. MUA0: and
+! MTA0:, the tapes, are looked at if they are there.
+!
+! The probe changes only what it puts back (PUTBACK, run again by
+! CLEANUP however the run ends): each device's profile, the MAILBOX and
+! TERMINAL templates, and the alarm settings it enables. VMS keeps the
+! last two, and disks' profiles, across a boot. G01, last, reboots the
+! VAX (the author's go-ahead, 2026-12-17).
+
+INCLUDE "dcl.inc"
+
+SET SIZE 80 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+    DCL "STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
+END RECOVER
+
+CLEANUP
+    DCL_INTERRUPT
+    PUTBACK
+END CLEANUP
+
+! DEFS defines the symbols every case uses: HERE, the probe's directory;
+! T, TESTER's; DV, the program; TPL, a template's change (DEV192T.COM);
+! and shorter forms, so that each command fits on one of VMS's lines.
+! G01 runs it again after the boot.
+PROCEDURE DEFS
+    DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+    DCL "T = ""SYS$SYSDEVICE:[TESTER]"""
+    DCL "DV :== $'HERE'DV192.EXE"
+    DCL "TPL :== @'HERE'DEV192T"
+    DCL "SSD :== SET SECURITY/CLASS=DEVICE"
+    DCL "PRIVS = ""BYPASS,SYSPRV,LOG_IO,PHY_IO,READALL,GRPPRV"""
+    DCL "NOPRIVS = ""NOBYPASS,NOSYSPRV,NOLOG_IO,NOPHY_IO,NOREADALL,NOGRPPRV"""
+    DCL "ALARM = ""ALARM=SECURITY,ACCESS=READ+WRITE+SUCCESS+FAILURE"""
+    DCL "Q = ""DEV192_LPQ"""
+END PROCEDURE
+
+! PUTBACK puts back everything the probe changes; each command is
+! harmless when there is nothing to put back. The values are VMS's as
+! shipped (the Guide to System Security's 4.8.3.4), which A01 and S00
+! show for this VAX.
+PROCEDURE PUTBACK
+    DEFS
+    DCL "SET AUDIT/ALARM/DISABLE=ACCESS=(FAILURE,SUCCESS)/CLASS=DEVICE"
+    DCL "SET AUDIT/ALARM/DISABLE=(CREATE,DELETE,DEACCESS)/CLASS=DEVICE"
+    DCL "SET AUDIT/ALARM/DISABLE=MOUNT"
+    DCL "@'HERE'DEV192A ACLOFF"
+    DCL "TPL MAILBOX ""(S:RWPL,O:RWPL,G:RWPL,W:RWPL)"""
+    DCL "TPL TERMINAL ""(S:RWPL,O:RWPL,G,W)"""
+    DCL "SET PROCESS/PRIVILEGES=('PRIVS')"
+    DCL "DEALLOCATE TTA2:"
+    DCL "SET SECURITY/CLASS=DEVICE/ACL/DELETE=ALL TTA1:"
+    DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G,W) TTA1:"
+    DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G,W) TTA2:"
+    DCL "IF F$GETDVI(""DUA2"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:"
+    DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) DUA2:"
+    DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) DUA3:"
+    DCL "DV MD DEV192_MB0"
+    DCL "DV MD DEV192_MBP"
+    DCL "DV MD DEV192_MBT"
+    DCL "DV MD DEV192_MBC"
+    DCL "QN = F$GETQUI(""DISPLAY_QUEUE"",""QUEUE_NAME"",Q)"
+    DCL "IF QN .NES. """" THEN STOP/QUEUE/NEXT 'Q'"
+    DCL "IF QN .NES. """" THEN DELETE/QUEUE 'Q'"
+    DCL "DELETE 'T'DEV192J.COM;*,'T'DV192.EXE;*,'T'DEV192*.LOG;*"
+    DCL "SHOW AUDIT/ALARM"
+END PROCEDURE
+
+! TESTER runs DEV192J.COM's case name as TESTER, waits for its end,
+! and types its log.
+PROCEDURE TESTER name TIMEOUT=120
+    DCL "SUBMIT/USER=TESTER/NOPRINTER/LOG_FILE='T'DEV192<$name>/PARAMETERS=<$name> 'T'DEV192J"
+    ENDJOB TIMEOUT <$TIMEOUT>
+    DCL "TYPE 'T'DEV192<$name>.LOG"
+    DCL "DELETE 'T'DEV192<$name>.LOG;*"
+END PROCEDURE
+
+! ENDJOB waits for the job's end. A job still waiting after the time
+! given is stopped.
+PROCEDURE ENDJOB TIMEOUT=60
+    TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+    WAIT FIRST TIMEOUT <$TIMEOUT>
+        WHEN "<NUL>$ "
+        WHEN TIMEOUT
+            NOTE "the job didn't end by itself: stopped"
+            DCL_INTERRUPT
+            DCL "STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
+            DCL "SYNCHRONIZE/ENTRY='$ENTRY'"
+    END WAIT
+    SLEEP 3
+END PROCEDURE
+
+! PROTECT gives the device a protection and shows its profile.
+PROCEDURE PROTECT device protection
+    DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=<$protection> <$device>"
+    DCL "SHOW SECURITY/CLASS=DEVICE <$device>"
+END PROCEDURE
+
+! DISKJOB gives DUA2: a protection and runs TESTER's case D.
+PROCEDURE DISKJOB protection
+    PROTECT DUA2: "<$protection>"
+    TESTER D
+END PROCEDURE
+
+! REBOOT shuts VMS down and boots it again (simh's sim> prompt, the
+! configuration's BOOT RQ0), logs in as SYSTEM, and puts the probe's
+! directory back: the exchange volume mounted again, PROBE_DIR, the
+! default directory, the symbols.
+PROCEDURE REBOOT
+    TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""dev192 G01"""
+    WAIT FIRST TIMEOUT 900
+        WHEN "sim> "
+        WHEN "SHUTDOWN COMPLETE"
+            WAIT "sim> " TIMEOUT 30 ELSE INTERACT "The VAX didn't stop at sim>: press Ctrl/E, then Ctrl/\ (README.md)"
+    END WAIT
+    SYNC QUIET 3
+    TYPE "BOOT RQ0"
+    WAIT "Accounting information:" TIMEOUT 900
+    WAIT "Elapsed time:" TIMEOUT 30
+    SYNC QUIET 2
+    LOGIN_DIALOG SYSTEM
+    SYNC "<NUL>$ " TIMEOUT 120
+    DCL "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+    DCL "DEFINE/SYSTEM PROBE_DIR DUA1:[DEV192]"
+    DCL "SET DEFAULT PROBE_DIR"
+    DEFS
+END PROCEDURE
+
+! SETUP: the symbols, DV192 built and given to TESTER with the job, the
+! two mailboxes SYSTEM keeps for the cases (the MAILBOX template's
+! protection, and one closed to group and world), the alarm settings
+! saved, and a printer queue on LPA0:, not started.
+SETUP
+    DEFS
+    DCL "START/QUEUE SYS$BATCH"
+    DCL "MACRO DV192"
+    DCL "LINK DV192"
+    DCL "COPY DV192.EXE,DEV192J.COM 'T'"
+    DCL "SET SECURITY/OWNER=TESTER 'T'DV192.EXE;"
+    DCL "SET SECURITY/OWNER=TESTER 'T'DEV192J.COM;"
+    DCL "DV MP DEV192_MB0 0"
+    DCL "DV MP DEV192_MBP FF00"
+    DCL "@DEV192A SAVE"
+    DCL "IF F$GETDVI(""LPA0:"",""EXISTS"") THEN INITIALIZE/QUEUE/ON=LPA0: DEV192_LPQ"
+END SETUP
+
+CASE S00 "the starting point: VMS's version, the devices, the alarms, the printer's queues"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+    DCL "SHOW DEVICE"
+    DCL "SHOW AUDIT/ALL"
+    DCL "SHOW QUEUE/DEVICE/ALL"
+END CASE
+
+! A. Templates and profiles.
+
+CASE A01 "the device class's templates, and the security class's own"
+    DCL "SHOW SECURITY/CLASS=SECURITY_CLASS DEVICE"
+    DCL "SHOW SECURITY/CLASS=SECURITY_CLASS SECURITY_CLASS"
+END CASE
+
+CASE A02 "each device's profile, $GETDVI items, and SHOW DEVICE/FULL, as SYSTEM sees them"
+    FOR d IN OPA0: TTA1: TTA2: NLA0: MBA0: DEV192_MB0 DEV192_MBP LPA0: DUA0: DUA2: DUA3: MUA0: MTA0:
+        DCL "@DEV192S <$d>"
+    END FOR
+END CASE
+
+CASE A03 "each device's profile as TESTER sees it, and the templates"
+    TESTER A
+END CASE
+
+! B. $ASSIGN, $ALLOC, and ALLOCATE.
+
+CASE B01 "TESTER's $ASSIGN, $ALLOC, and ALLOCATE of each device; a write to LPA0: with its queue stopped"
+    TESTER B TIMEOUT 180
+END CASE
+
+CASE B02 "the same of LPA0: with its queue started"
+    DCL "START/QUEUE DEV192_LPQ"
+    DCL "SHOW DEVICE/FULL LPA0:"
+    TESTER L
+    DCL "STOP/QUEUE/NEXT DEV192_LPQ"
+    SLEEP 3
+    DCL "SHOW QUEUE DEV192_LPQ"
+END CASE
+
+CASE B03 "the same of DUA2: with its volume mounted /SYSTEM"
+    DCL "MOUNT/SYSTEM/NOASSIST DUA2: SCR191"
+    TESTER D2
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END CASE
+
+CASE B04 "TTA1: opened to TESTER: W:R, W:W, then an ACL granting TESTER READ"
+    PROTECT TTA1: "(W:R)"
+    TESTER T
+    PROTECT TTA1: "(W:W)"
+    TESTER T
+    PROTECT TTA1: "(W)"
+    DCL "SET SECURITY/CLASS=DEVICE/ACL=(IDENTIFIER=TESTER,ACCESS=READ) TTA1:"
+    DCL "SHOW SECURITY/CLASS=DEVICE TTA1:"
+    TESTER T
+    DCL "SET SECURITY/CLASS=DEVICE/ACL/DELETE=ALL TTA1:"
+    DCL "SHOW SECURITY/CLASS=DEVICE TTA1:"
+END CASE
+
+CASE B05 "TTA2: allocated to SYSTEM: TESTER refused for which reason, closed and open"
+    DCL "ALLOCATE TTA2:"
+    DCL "@DEV192S TTA2:"
+    TESTER T2
+    PROTECT TTA2: "(W:RWPL)"
+    TESTER T2
+    DCL "DEALLOCATE TTA2:"
+    PROTECT TTA2: "(W)"
+END CASE
+
+! C. $QIO's reads and writes.
+
+CASE C01 "TESTER's reads and writes of TTA1:, virtual, logical, and physical: W:R, W:W, W:RWPL"
+    PROTECT TTA1: "(W:R)"
+    TESTER C
+    PROTECT TTA1: "(W:W)"
+    TESTER C
+    PROTECT TTA1: "(W:RWPL)"
+    TESTER C
+    PROTECT TTA1: "(W)"
+END CASE
+
+CASE C02 "TESTER's reads and writes of SYSTEM's mailboxes, virtual and logical"
+    TESTER M
+    DCL "DV MR DEV192_MB0"
+    DCL "DV MR DEV192_MB0"
+END CASE
+
+! D. A disk's logical and physical I/O.
+
+CASE D01 "TESTER's block I/O on DUA2:, mounted, under six protections, then not mounted"
+    DCL "MOUNT/SYSTEM/NOASSIST DUA2: SCR191"
+    DISKJOB "(W)"
+    DISKJOB "(W:R)"
+    DISKJOB "(W:RL)"
+    DISKJOB "(W:RP)"
+    DISKJOB "(W:RWL)"
+    DISKJOB "(W:RWP)"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+    DISKJOB "(W:RWLP)"
+    PROTECT DUA2: "(W)"
+END CASE
+
+CASE D02 "SYSTEM's block I/O without BYPASS, SYSPRV, LOG_IO, and PHY_IO: the L and P bits, then each privilege"
+    DCL "MOUNT/SYSTEM/NOASSIST DUA2: SCR191"
+    PROTECT DUA2: "(S:R,O:R,G:R,W)"
+    DCL "SET PROCESS/PRIVILEGES=('NOPRIVS')"
+    DCL "SHOW PROCESS/PRIVILEGES"
+    DCL "DV DR DUA2:"
+    DCL "DV DP DUA2:"
+    DCL "SET PROCESS/PRIVILEGES=LOG_IO"
+    DCL "DV DR DUA2:"
+    DCL "DV DP DUA2:"
+    DCL "SET PROCESS/PRIVILEGES=(NOLOG_IO,PHY_IO)"
+    DCL "DV DR DUA2:"
+    DCL "DV DP DUA2:"
+    DCL "SET PROCESS/PRIVILEGES=NOPHY_IO"
+    PROTECT DUA2: "(S:RL,O:RL,G:RL,W)"
+    DCL "DV DR DUA2:"
+    DCL "DV DP DUA2:"
+    DCL "DV DW DUA2:"
+    PROTECT DUA2: "(S:RWPL,O:RWPL,G:RWPL,W)"
+    DCL "DV DR DUA2:"
+    DCL "DV DP DUA2:"
+    DCL "DV DW DUA2:"
+    DCL "DV DQ DUA2:"
+    DCL "SET PROCESS/PRIVILEGES=('PRIVS')"
+    PROTECT DUA2: "(S:RWPL,O:RWPL,G:R,W)"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END CASE
+
+! E. A template changed.
+
+CASE E01 "the MAILBOX template closed to group and world: a new mailbox, an old one, TESTER's attempt"
+    DCL "TPL MAILBOX ""(S:RWPL,O:RWPL,G,W)"""
+    DCL "SHOW SECURITY/CLASS=SECURITY_CLASS DEVICE"
+    DCL "DV MP DEV192_MBT 0"
+    DCL "@DEV192S DEV192_MBT"
+    DCL "@DEV192S DEV192_MB0"
+    TESTER E
+    DCL "TPL MAILBOX ""(S:RWPL,O:RWPL,G:RWPL,W:RWPL)"""
+    DCL "SHOW SECURITY/CLASS=SECURITY_CLASS DEVICE"
+    DCL "DV MD DEV192_MBT"
+END CASE
+
+! F. The old form.
+
+CASE F01 "SET PROTECTION/DEVICE"
+    DCL_STATUS "SET PROTECTION=(W:R)/DEVICE TTA1:"
+    DCL "SHOW SECURITY/CLASS=DEVICE TTA1:"
+    DCL_STATUS "SET PROTECTION=(W)/DEVICE TTA1:"
+    DCL "SHOW SECURITY/CLASS=DEVICE TTA1:"
+END CASE
+
+! H. Alarms. OPA0: is an operator enabled for SECURITY, so each alarm
+! is in the capture; every SET AUDIT raises one of its own.
+
+CASE H01 "SHOW AUDIT's forms"
+    DCL "SHOW AUDIT/ALARM"
+    DCL "SHOW AUDIT/AUDIT"
+    DCL "SHOW AUDIT"
+END CASE
+
+CASE H02 "ACCESS=FAILURE for DEVICE: TESTER refused TTA1:, OPA0:, DUA2:'s blocks, a mailbox"
+    DCL "MOUNT/SYSTEM/NOASSIST DUA2: SCR191"
+    DCL_STATUS "SET AUDIT/ALARM/ENABLE=ACCESS=FAILURE/CLASS=DEVICE"
+    DCL "SHOW AUDIT/ALARM"
+    TESTER Z
+    SLEEP 5
+    DCL "SET AUDIT/ALARM/DISABLE=ACCESS=FAILURE/CLASS=DEVICE"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END CASE
+
+CASE H03 "ACCESS=SUCCESS for DEVICE, briefly: SYSTEM's $ASSIGN, a block read, a mailbox write, $ALLOC"
+    DCL "MOUNT/SYSTEM/NOASSIST DUA2: SCR191"
+    DCL_STATUS "SET AUDIT/ALARM/ENABLE=ACCESS=SUCCESS/CLASS=DEVICE"
+    DCL "DV AS TTA1:"
+    DCL "DV DR DUA2:"
+    DCL "DV MW DEV192_MB0"
+    DCL "DV AL TTA2:"
+    DCL "SET AUDIT/ALARM/DISABLE=ACCESS=SUCCESS/CLASS=DEVICE"
+    SLEEP 5
+    DCL "DV MR DEV192_MB0"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END CASE
+
+CASE H04 "an alarm ACE on TTA1: and on a mailbox, ACL alarms enabled: TESTER's access and SYSTEM's"
+    DCL "@DEV192A ACLON"
+    DCL "SSD/ACL=('ALARM') TTA1:"
+    DCL "SSD/ACL=('ALARM') DEV192_MB0"
+    DCL "SHOW SECURITY/CLASS=DEVICE TTA1:"
+    TESTER Z2
+    DCL "DV AS TTA1:"
+    SLEEP 5
+    DCL "SET SECURITY/CLASS=DEVICE/ACL/DELETE=ALL TTA1:"
+    DCL "SET SECURITY/CLASS=DEVICE/ACL/DELETE=ALL DEV192_MB0"
+    DCL "@DEV192A ACLOFF"
+    DCL "DV MR DEV192_MB0"
+END CASE
+
+CASE H05 "CREATE, DELETE, and DEACCESS for DEVICE: a mailbox made and deleted, a channel deassigned"
+    DCL_STATUS "SET AUDIT/ALARM/ENABLE=(CREATE,DELETE,DEACCESS)/CLASS=DEVICE"
+    DCL "SHOW AUDIT/ALARM"
+    DCL "DV MP DEV192_MBC 0"
+    DCL "DV AS TTA1:"
+    DCL "DV MD DEV192_MBC"
+    SLEEP 5
+    DCL "SET AUDIT/ALARM/DISABLE=(CREATE,DELETE,DEACCESS)/CLASS=DEVICE"
+END CASE
+
+CASE H06 "MOUNT: a mount and a dismount"
+    DCL_STATUS "SET AUDIT/ALARM/ENABLE=MOUNT"
+    DCL "MOUNT/SYSTEM/NOASSIST DUA2: SCR191"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+    SLEEP 5
+    DCL "SET AUDIT/ALARM/DISABLE=MOUNT"
+END CASE
+
+CASE H07 "TESTER's SHOW AUDIT and SET AUDIT"
+    TESTER H
+    DCL "SET AUDIT/ALARM/DISABLE=MOUNT"
+END CASE
+
+CASE H08 "/ENABLE and /DISABLE of one keyword on one line"
+    DCL_STATUS "SET AUDIT/ALARM/ENABLE=MOUNT/DISABLE=MOUNT"
+    DCL "SHOW AUDIT/ALARM"
+    DCL "SET AUDIT/ALARM/DISABLE=MOUNT"
+END CASE
+
+! G. Across a boot: last, since it reboots the VAX.
+
+IF TARGET VMS
+    CASE G01 "across a boot: DUA3:'s profile, TTA1:'s, the TERMINAL template, an alarm"
+        PROTECT DUA3: "(W:R)"
+        PROTECT TTA1: "(W:R)"
+        DCL "TPL TERMINAL ""(S:RWPL,O:RWPL,G:R,W)"""
+        DCL "SET AUDIT/ALARM/ENABLE=ACCESS=FAILURE/CLASS=DEVICE"
+        DCL "SHOW SECURITY/CLASS=SECURITY_CLASS DEVICE"
+        DCL "SHOW AUDIT/ALARM"
+        REBOOT
+        DCL "SHOW SECURITY/CLASS=DEVICE DUA3:"
+        DCL "SHOW SECURITY/CLASS=DEVICE TTA1:"
+        DCL "SHOW SECURITY/CLASS=DEVICE TTA2:"
+        DCL "SHOW SECURITY/CLASS=DEVICE OPA0:"
+        DCL "SHOW SECURITY/CLASS=SECURITY_CLASS DEVICE"
+        DCL "SHOW AUDIT/ALARM"
+        DCL "SHOW LOGICAL DEV192_MB*"
+    END CASE
+END IF

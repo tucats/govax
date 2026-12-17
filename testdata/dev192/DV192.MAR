@@ -1,0 +1,291 @@
+	.TITLE	DV192	Phase 192's probe: one device service and its status
+	.IDENT	/V1.0/
+;
+; Phase 192's probe (testdata/dev192/README.md). DV192 makes one call of
+; a device's services, the one its command line names, and writes what
+; it returned. Run it as a foreign command:
+;
+;   DV op device [number]
+;
+; op is two letters, one of the table OPS below; device is a device's
+; name or a logical name for it; number is in hex. Each line it writes
+; starts with "#" and the op's name:
+;
+;   AS dev        $ASSIGN, then $DASSGN          #AS R0=%Xr0
+;   AL dev        $ALLOC, then $DALLOC           #AL R0=..., #DA R0=...
+;   TR TL TP dev  a read of a terminal, virtual, logical, or physical,
+;                 timed (2 seconds), 20 bytes
+;   TW TX TY dev  a write of a line to a terminal, virtual, logical, or
+;                 physical
+;   DR DP dev     a read of block 1 of a disk, logical or physical
+;   DW DQ dev     a read of block 2000 of a disk, logical or physical,
+;                 and, if it succeeds, the block written back unchanged
+;                 (#WB), so that the volume's contents never change
+;   MR ML dev     a read of a mailbox, virtual or logical, IO$M_NOW
+;   MW MX dev     a write to a mailbox, virtual or logical, IO$M_NOW
+;   MP name mask  $CREMBX of a permanent mailbox, its logical name name,
+;                 its protection mask mask (0 for none): #MP R0=... DEV=
+;   MD name       $DELMBX of the mailbox name names
+;
+; An I/O op first assigns a channel (its #AS line), then writes
+;
+;   #op R0=%Xr0 IOSB=%Xstatus N=count
+;
+; R0 the $QIOW's status, the IOSB cleared before it. DV192 always exits
+; with SS$_NORMAL; a command it doesn't know is "#BAD".
+
+	$IODEF
+	$DVIDEF
+
+; OP is one entry of the table: the op's two letters, the routine that
+; does it, the function, P3, the buffer's size, and a second function
+; (WRITE: a write of TEXT, or DW's write-back).
+	.MACRO	OP	NAME,ROUTINE,FUNC=0,P3=0,SIZE=0,WRITE=0
+	.ASCII	/NAME/
+	.ADDRESS ROUTINE
+	.LONG	FUNC,P3,SIZE,WRITE
+	.ENDM	OP
+
+O_ROUT	= 2				; an entry's fields
+O_FUNC	= 6
+O_P3	= 10
+O_SIZE	= 14
+O_WRITE	= 18
+OPSIZ	= 22
+
+	.PSECT	DV_DATA,NOEXE,WRT,LONG
+
+CMDBUF:	.BLKB	80			; the foreign command's text
+CMDD:	.LONG	80
+	.ADDRESS CMDBUF
+CMDLEN:	.WORD	0
+	.ALIGN	LONG
+DEVD:	.LONG	0			; the device's name, in CMDBUF
+	.LONG	0
+NUMBER:	.LONG	0
+CHAN:	.WORD	0
+	.ALIGN	LONG
+IOSB:	.QUAD	0
+BUF:	.BLKB	512
+TEXT:	.ASCII	/dev192 write/<13><10>
+TEXTLEN	= .-TEXT
+WBNAME:	.ASCII	/WB/
+DANAME:	.ASCII	/DA/
+ASNAME:	.ASCII	/AS/
+DEVNAM:	.BLKB	64
+DEVNAMLEN: .WORD 0
+	.ALIGN	LONG
+DVIITEMS: .WORD	64,DVI$_DEVNAM
+	.ADDRESS DEVNAM,DEVNAMLEN
+	.LONG	0
+
+CTL_R0:	.ASCID	/#!AD R0=%X!XL/
+CTL_IO:	.ASCID	/#!AD R0=%X!XL IOSB=%X!XW N=!UW/
+CTL_MP:	.ASCID	/#MP R0=%X!XL DEV=!AD/
+CTL_BAD: .ASCID	/#BAD !AD/
+PRM:	.BLKL	6			; $FAOL's arguments
+OUTBUF:	.BLKB	132
+OUTDSC:	.LONG	132			; $FAOL's buffer
+	.ADDRESS OUTBUF
+LINE:	.LONG	0			; the line made, for LIB$PUT_OUTPUT
+	.ADDRESS OUTBUF
+
+OPS:	OP	AS,DO_AS
+	OP	AL,DO_AL
+	OP	TR,DO_QIO,<IO$_READVBLK!IO$M_TIMED>,2,20
+	OP	TL,DO_QIO,<IO$_READLBLK!IO$M_TIMED>,2,20
+	OP	TP,DO_QIO,<IO$_READPBLK!IO$M_TIMED>,2,20
+	OP	TW,DO_QIO,IO$_WRITEVBLK,WRITE=1
+	OP	TX,DO_QIO,IO$_WRITELBLK,WRITE=1
+	OP	TY,DO_QIO,IO$_WRITEPBLK,WRITE=1
+	OP	DR,DO_QIO,IO$_READLBLK,1,512
+	OP	DP,DO_QIO,IO$_READPBLK,1,512
+	OP	DW,DO_WB,IO$_READLBLK,2000,512,IO$_WRITELBLK
+	OP	DQ,DO_WB,IO$_READPBLK,2000,512,IO$_WRITEPBLK
+	OP	MR,DO_QIO,<IO$_READVBLK!IO$M_NOW>,0,20
+	OP	ML,DO_QIO,<IO$_READLBLK!IO$M_NOW>,0,20
+	OP	MW,DO_QIO,<IO$_WRITEVBLK!IO$M_NOW>,WRITE=1
+	OP	MX,DO_QIO,<IO$_WRITELBLK!IO$M_NOW>,WRITE=1
+	OP	MP,DO_MP
+	OP	MD,DO_MD
+OPSEND:
+
+	.PSECT	DV_CODE,EXE,NOWRT,LONG
+
+; SHOW writes a line: CTL's directives (4(AP), by reference) with PRM's
+; arguments.
+	.ENTRY	SHOW,^M<>
+	$FAOL_S	CTRSTR=@4(AP), OUTLEN=LINE, OUTBUF=OUTDSC, PRMLST=PRM
+	PUSHAQ	LINE
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RET
+
+; STATUS writes "#name R0=%Xr0": the name's two letters at 4(AP), r0 at
+; 8(AP). It returns r0.
+	.ENTRY	STATUS,^M<>
+	MOVL	#2,PRM
+	MOVL	4(AP),PRM+4
+	MOVL	8(AP),PRM+8
+	PUSHAQ	CTL_R0
+	CALLS	#1,SHOW
+	MOVL	8(AP),R0
+	RET
+
+; ASSIGN assigns CHAN to the device and writes its #AS line; R0 is
+; $ASSIGN's status.
+	.ENTRY	ASSIGN,^M<>
+	$ASSIGN_S DEVNAM=DEVD, CHAN=CHAN
+	PUSHL	R0
+	PUSHAB	ASNAME
+	CALLS	#2,STATUS
+	RET
+
+; QIO makes a $QIOW for the entry at 4(AP) on CHAN, the function 8(AP),
+; and writes its line, named by the two letters at 12(AP). An entry whose
+; WRITE is 1 writes TEXT; any other reads into BUF, or writes BUF back
+; (DW's second function), the entry's size. R0 is the $QIOW's status,
+; or the IOSB's when that succeeded.
+	.ENTRY	QIO,^M<R6>
+	MOVL	4(AP),R6
+	CLRQ	IOSB
+	CMPL	O_WRITE(R6),#1
+	BEQL	10$
+	$QIOW_S	CHAN=CHAN, FUNC=8(AP), IOSB=IOSB, -
+		P1=BUF, P2=O_SIZE(R6), P3=O_P3(R6)
+	BRB	30$
+10$:	$QIOW_S	CHAN=CHAN, FUNC=8(AP), IOSB=IOSB, -
+		P1=TEXT, P2=#TEXTLEN, P3=O_P3(R6)
+30$:	MOVL	#2,PRM
+	MOVL	12(AP),PRM+4
+	MOVL	R0,PRM+8
+	MOVZWL	IOSB,PRM+12
+	MOVZWL	IOSB+2,PRM+16
+	PUSHL	R0
+	PUSHAQ	CTL_IO
+	CALLS	#1,SHOW
+	POPL	R0
+	BLBC	R0,40$
+	MOVZWL	IOSB,R0
+40$:	RET
+
+; DO_AS: $ASSIGN, and $DASSGN of the channel made.
+	.ENTRY	DO_AS,^M<>
+	CALLS	#0,ASSIGN
+	BLBC	R0,10$
+	$DASSGN_S CHAN=CHAN
+10$:	RET
+
+; DO_AL: $ALLOC, and $DALLOC of the device allocated.
+	.ENTRY	DO_AL,^M<R6>
+	MOVL	4(AP),R6
+	$ALLOC_S DEVNAM=DEVD
+	PUSHL	R0
+	PUSHL	R6
+	CALLS	#2,STATUS
+	BLBC	R0,10$
+	$DALLOC_S DEVNAM=DEVD
+	PUSHL	R0
+	PUSHAB	DANAME
+	CALLS	#2,STATUS
+10$:	RET
+
+; DO_QIO: a channel, the entry's one $QIOW, and $DASSGN.
+	.ENTRY	DO_QIO,^M<R6>
+	MOVL	4(AP),R6
+	CALLS	#0,ASSIGN
+	BLBC	R0,10$
+	PUSHL	R6			; the name
+	PUSHL	O_FUNC(R6)
+	PUSHL	R6
+	CALLS	#3,QIO
+	$DASSGN_S CHAN=CHAN
+10$:	RET
+
+; DO_WB: a channel, the entry's read, and, if it read the block, the
+; block written back with the entry's second function (#WB).
+	.ENTRY	DO_WB,^M<R6>
+	MOVL	4(AP),R6
+	CALLS	#0,ASSIGN
+	BLBC	R0,10$
+	PUSHL	R6
+	PUSHL	O_FUNC(R6)
+	PUSHL	R6
+	CALLS	#3,QIO
+	BLBC	R0,5$
+	PUSHAB	WBNAME
+	PUSHL	O_WRITE(R6)
+	PUSHL	R6
+	CALLS	#3,QIO
+5$:	$DASSGN_S CHAN=CHAN
+10$:	RET
+
+; DO_MP: a permanent mailbox, its logical name the command's device,
+; its protection mask NUMBER; the line shows its device's name.
+	.ENTRY	DO_MP,^M<>
+	CLRW	DEVNAMLEN
+	$CREMBX_S PRMFLG=#1, CHAN=CHAN, PROMSK=NUMBER, LOGNAM=DEVD
+	PUSHL	R0
+	BLBC	R0,10$
+	$GETDVIW_S CHAN=CHAN, ITMLST=DVIITEMS
+	$DASSGN_S CHAN=CHAN
+10$:	MOVL	(SP),PRM
+	MOVZWL	DEVNAMLEN,PRM+4
+	MOVAB	DEVNAM,PRM+8
+	PUSHAQ	CTL_MP
+	CALLS	#1,SHOW
+	POPL	R0
+	RET
+
+; DO_MD: a channel to the mailbox, and $DELMBX.
+	.ENTRY	DO_MD,^M<R6>
+	MOVL	4(AP),R6
+	CALLS	#0,ASSIGN
+	BLBC	R0,10$
+	$DELMBX_S CHAN=CHAN
+	PUSHL	R0
+	PUSHL	R6
+	CALLS	#2,STATUS
+	$DASSGN_S CHAN=CHAN
+10$:	RET
+
+; DV192: the command line parsed (op, device, number), and the op's
+; routine called with its entry.
+	.ENTRY	DV192,^M<R2,R3,R4,R5,R6,R7>
+	PUSHAW	CMDLEN
+	CLRL	-(SP)
+	PUSHAQ	CMDD
+	CALLS	#3,G^LIB$GET_FOREIGN
+	MOVZWL	CMDLEN,R7
+	CMPL	R7,#4
+	BLSS	BAD
+	SUBL3	#3,R7,R2		; the bytes after "op "
+	LOCC	#^A/ /,R2,CMDBUF+3	; R1: the blank after the device, or the end
+	MOVAB	CMDBUF+3,DEVD+4
+	SUBL3	DEVD+4,R1,DEVD		; the device's length
+	CLRL	NUMBER
+	TSTL	R0
+	BEQL	FIND
+	DECL	R0			; the number's length
+	BEQL	FIND
+	INCL	R1
+	PUSHAL	NUMBER
+	PUSHL	R1
+	PUSHL	R0
+	CALLS	#3,G^LIB$CVT_HTB
+FIND:	MOVAB	OPS,R6
+	MOVAB	OPSEND,R5
+NEXT:	CMPW	(R6),CMDBUF
+	BEQL	FOUND
+	ADDL2	#OPSIZ,R6
+	CMPL	R6,R5
+	BLSSU	NEXT
+BAD:	MOVZWL	CMDLEN,PRM
+	MOVAB	CMDBUF,PRM+4
+	PUSHAQ	CTL_BAD
+	CALLS	#1,SHOW
+	BRB	DONE
+FOUND:	PUSHL	R6
+	CALLS	#1,@O_ROUT(R6)
+DONE:	MOVL	#1,R0
+	RET
+	.END	DV192

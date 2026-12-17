@@ -437,13 +437,20 @@ multitest's `TestDEV192Oracle` runs the probe at govax with the drives
 and units matched, and holds every case but G to VMS's capture; G's
 rule has a test of its own that restarts a system on the same root.
 
+As written (subtask 2), the probe adds to these: D02, SYSTEM's block
+I/O with BYPASS, SYSPRV, LOG_IO, and PHY_IO turned off (the L and P
+bits for a process in the system category); H05's DEACCESS; and H06,
+the `MOUNT` event, an alarm Decision 9 leaves out unless the probe shows
+it worth having. `testdata/dev192/README.md` has the final list, the
+setup, and what the run changes and puts back.
+
 ## Subtasks
 
 1. **The plan**: this doc, the PLAN.md row, the candidate phase marked.
    (done 2026-12-17)
 2. **The probe**: `testdata/dev192`'s probe, scripts, programs, and
-   README; the author's run on the simh VAX; the findings folded into
-   the decisions and the open rules settled.
+   README (written 2026-12-17); the author's run on the simh VAX; the
+   findings folded into the decisions and the open rules settled.
 3. **One profile per device** (Decisions 1, 4): the table on the
    System, each device's profile made with it, mailboxes' and printers'
    protection folded in, a terminal's owner at login and logout,
@@ -508,7 +515,28 @@ rule has a test of its own that restarts a system on the same root.
   for printers. Folded into the goal, the survey (VMS's alarms, from
   the DCL Dictionary's SET AUDIT and the guide's chapter 6), Decisions
   7, 9, and 11, the probe's G and H, and subtasks 9, 10, and 13.
+- Subtask 2, the probe written: `testdata/dev192` (README.md, the probe
+  and script, DV192.MAR, and four procedures). DV192 makes one device
+  service a run (`DV op device [n]`): `$ASSIGN`, `$ALLOC`, a terminal's,
+  disk's, or mailbox's read or write, virtual, logical, or physical,
+  `$CREMBX` of a permanent mailbox, `$DELMBX`; a disk's writes put back
+  the block they read. TESTER's cases are a batch job, as in mnt191.
+  VMS keeps the templates, disks' profiles, and alarm settings across a
+  boot, so the script puts back all it changes (PUTBACK, from CLEANUP
+  too), ACL alarms only if they were off (`DEV192A.COM` reads SHOW
+  AUDIT's listing saved at SETUP; the Guide's 6.6.1 has them on as
+  shipped). G01 reboots through simh: SYSMAN's SHUTDOWN NODE, `BOOT
+  RQ0` at `sim>`, LOGIN_DIALOG, the exchange mounted again. The program
+  and procedures were run on a scratch govax for their syntax, and `govax
+  probe --check` passes with no warnings. Along the way govax showed
+  what the survey said: a new mailbox's SHOW SECURITY is the DISK
+  template while its SHOW DEVICE/FULL and `DVI$_VPROT` give its own
+  mask, and SHOW SECURITY/CLASS=SECURITY_CLASS is refused (IVKEYW).
+  Waiting for the author's run.
 
 ## Where things stand
 
-Planned and reviewed 2026-12-17. Next: subtask 2, the probe.
+Planned and reviewed 2026-12-17. Subtask 2's probe is written and
+waits for the author's run on the simh VAX (`testdata/dev192/README.md`
+has the setup: rq2's SCR191, the line printer enabled, the connection
+`dev192`).
