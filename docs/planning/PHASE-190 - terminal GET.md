@@ -409,8 +409,50 @@ clears what a case leaves typed ahead (CLEAN), types no key after a
 read VMS refused, and starts the cases that test classes from the
 field's start (INIOFFSET 0: V21, V24).
 
+**2026-12-17 — subtask 9, VMS's second answers.** The author ran the
+probe's second version (`vax/get190b-run2.capture`); every case ran.
+Where govax differed:
+
+- **INIOFFSET in a default-mode read is one-based:** 0 echoes the
+  prompt and the whole string; n echoes the string from its nth
+  character and no prompt, the prompt and what comes before taken to be
+  on the screen (Q02 "abc", Q23 "bc", Q24 "c" for "abc" and 1, 2, 3); an
+  offset past the string is SS$_BADPARAM (Q28). ttline's
+  `Params.Preloaded` and `preload`.
+- **An initial string that fills the buffer** ends the read at once,
+  no terminator (Q25), where govax had cut it to leave room for a key.
+- **Return outside a read's own terminator set** is data with line
+  editing on, echoed as a new line (Q21 stored "a\rb", Ctrl/G the
+  terminator): `returnAsData`. Ctrl/G with the default set did nothing
+  (Q27), and Down with NORECALL nothing (Q26), as govax had it.
+- **ANY takes Tab** (V21 stored "~\t", then X typed into the full field
+  ended it).
+- **Insert mode leaves the cursor on the character inserted** (V28:
+  "Xb." and three backspaces, the index 1).
+- **Right** moves over the last data position to the field's end, and
+  only there does TERM_ARROW end the read (V36: X the terminator at 9).
+  TRM$V_ST_FIELD_FULL stays clear there as it did in V10: in both runs
+  only AUTO_TAB set it (V29, E07).
+- **The modifiers VMS refuses together:** OTHERWAY without TOGGLE
+  (V32), TOGGLE without ARROWS (V35), TOGGLE in a right-justified field
+  (V30, V31; V23 by either).
+- **Confirmed as govax had them:** the arrows with TM_ESCAPE (V25, V26,
+  V27), INIOFFSET in a field (V33), AUTO_TAB's status byte valid with
+  ARROWS (V29, E07: %X09000100), E01's RNE set aside.
+
+- **The right-justified field's index** is its last position's while
+  any fill is left, the field's length once it is full: 2 for "  1"
+  (V34) and " 13" (V11) in a field of three, 3 for "123" (V12). govax
+  had counted the characters held, which V34 refuted.
+
+Still open: whether that index rule holds for an empty field and for
+two characters. The probe's third version asks it
+(V38 to V42), with R_JUST and ARROWS (V37), Return in an ANY position
+(V43), a second character inserted (V44), a full field typed with ARROWS
+valid (V45), INIOFFSET one past the string (Q29), and Ctrl/Z beside an
+own set (Q30).
+
 ## Where things stand
 
-Subtask 9: VMS's first answers are in govax; the probe's second run,
-with the new cases, is next on the simh VAX, then the oracle
-(multitest's `TestGet190bOracle`).
+Subtask 9: VMS's second answers are in govax; the probe's third run is
+next on the simh VAX, then the oracle (multitest's `TestGet190bOracle`).

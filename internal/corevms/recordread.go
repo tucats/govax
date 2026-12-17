@@ -36,7 +36,7 @@ func (env *Environment) ReadTerminalRecord(read rms.TerminalRead) (rec rms.Termi
 
 		// A XABTRM's (RAB$V_ETO, TerminalItems).
 		trmNoEcho: read.TrmNoEcho, escape: read.Escape, noEdit: read.NoEdit, noRecall: read.NoRecall,
-		initial: read.Initial, echoFrom: read.EchoFrom, escapeRoom: read.EscapeRoom,
+		initial: read.Initial, echoFrom: read.EchoFrom, preloaded: read.Initial != "", escapeRoom: read.EscapeRoom,
 		verify: read.Verify,
 	}
 

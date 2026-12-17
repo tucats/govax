@@ -525,6 +525,94 @@ CASE V35 "TOGGLE without ARROWS, INIOFFSET 0: ab, Ctrl/A, X, Return"
     END WAIT
 END CASE
 
+! The third round (the probe's third run): the right-justified field's
+! index, and edges the second run opened.
+
+CASE Q29 "INISTRNG abc, INIOFFSET 4, one past it: d, Return"
+    TYPE "IL Q29"
+    WAIT FIRST TIMEOUT 10
+        WHEN "<NUL>$ "
+        WHEN TIMEOUT
+            SEND "d<CR>"
+            FINISH
+    END WAIT
+END CASE
+
+CASE Q30 "TERM's short form, Ctrl/G alone: a, Ctrl/Z, b, Ctrl/G"
+    TYPE "IL Q21"
+    WAIT "Q> " TIMEOUT 20
+    SEND "a<^Z>b<^G>"
+    FINISH
+END CASE
+
+CASE V37 "right-justified, ARROWS: refused?"
+    TYPE "IL V37"
+    WAIT FIRST TIMEOUT 20
+        WHEN "V> "
+            SEND "1<CR>"
+            FINISH
+        WHEN "<NUL>$ "
+    END WAIT
+END CASE
+
+CASE V38 "the right-justified field: Return alone: the index"
+    TYPE "IL V11"
+    WAIT "V> " TIMEOUT 20
+    SEND "<CR>"
+    FINISH
+END CASE
+
+CASE V39 "the right-justified field: 12, Return: the index"
+    TYPE "IL V11"
+    WAIT "V> " TIMEOUT 20
+    SEND "12<CR>"
+    FINISH
+END CASE
+
+CASE V40 "the right-justified field: 1, DELETE, Return: the index"
+    TYPE "IL V11"
+    WAIT "V> " TIMEOUT 20
+    SEND "1<DEL><CR>"
+    FINISH
+END CASE
+
+CASE V41 "the right-justified field: 123, Return: the index"
+    TYPE "IL V11"
+    WAIT "V> " TIMEOUT 20
+    SEND "123<CR>"
+    FINISH
+END CASE
+
+CASE V42 "the right-justified field: 12, DELETE, DELETE, Return: the index"
+    TYPE "IL V11"
+    WAIT "V> " TIMEOUT 20
+    SEND "12<DEL><DEL><CR>"
+    FINISH
+END CASE
+
+CASE V43 "two ANY positions, INIOFFSET 0: Return"
+    TYPE "IL V21"
+    WAIT "V> " TIMEOUT 20
+    SEND "<CR>"
+    FINISH
+END CASE
+
+CASE V44 "insert mode: ab, Left, Ctrl/A, X, Y, Return"
+    TYPE "IL V28"
+    WAIT "V> " TIMEOUT 20
+    SEND "ab"
+    KEY LEFT
+    SEND "<^A>XY<CR>"
+    FINISH
+END CASE
+
+CASE V45 "ARROWS, ESCAPE: 12jan99 filling the field, then X"
+    TYPE "IL V25"
+    WAIT "V> " TIMEOUT 20
+    SEND "12jan99X"
+    FINISH
+END CASE
+
 ! RMS's RAB$V_ETO.
 
 CASE E01 "ETO and RNE, the list a prompt and CVTLOW: ab, Return"

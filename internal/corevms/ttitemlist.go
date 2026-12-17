@@ -277,8 +277,9 @@ func (env *Environment) applyItems(q *qioRead, items []readItem) uint32 {
 
 	// ESCTRMOVR, or an initial string, past the buffer is refused (VMS
 	// 7.1 refused an INISTRNG of 6 for a buffer of 3: testdata/get190b's
-	// Q17).
-	if q.escapeRoom > int(q.size) || len(q.initial) > int(q.size) {
+	// Q17), and so is an INIOFFSET past the initial string (Q28: 5 for
+	// "abc").
+	if q.escapeRoom > int(q.size) || len(q.initial) > int(q.size) || q.echoFrom > len(q.initial) {
 		return ssBadParam
 	}
 
@@ -301,11 +302,23 @@ func (env *Environment) applyItems(q *qioRead, items []readItem) uint32 {
 // field (q.field): 0 when it can go ahead. The initial and picture
 // strings must both be there, as long as each other (the manual's
 // TRM$_INISTRNG and TRM$_PICSTRNG), and the field must fit in the buffer
-// (govax's rule, unconfirmed); else SS$_BADPARAM. TRM$_FILLCHR's first
-// byte is the clear character, its second the fill; without it both are
-// spaces (unconfirmed).
+// (VMS 7.1: testdata/get190b's V17 to V19); else SS$_BADPARAM. So are
+// modifiers that don't go together, as VMS 7.1 refused them: OTHERWAY
+// without TOGGLE (the manual: "TRM$M_TM_TOGGLE must equal 1"), TOGGLE
+// without ARROWS, and TOGGLE in a right-justified field (V23, V30 to V32,
+// V35; V31's R_JUST, OTHERWAY, TOGGLE, and ARROWS too). TRM$_FILLCHR's
+// first byte is the clear character, its second the fill; without it
+// both are spaces (V13).
 func (env *Environment) verifyRead(q *qioRead) uint32 {
 	if q.initial == "" || len(q.picture) != len(q.initial) || len(q.initial) > int(q.size) {
+		return ssBadParam
+	}
+
+	m := q.modifiers
+	switch {
+	case m&tmOtherWay != 0 && m&tmToggle == 0,
+		m&tmToggle != 0 && m&tmArrows == 0,
+		m&tmToggle != 0 && m&tmRJust != 0:
 		return ssBadParam
 	}
 
@@ -314,7 +327,6 @@ func (env *Environment) verifyRead(q *qioRead) uint32 {
 		clear, fill = byte(q.fill), byte(q.fill>>8)
 	}
 
-	m := q.modifiers
 	q.field = &ttline.Verify{
 		Picture:      []byte(q.picture),
 		Fill:         fill,

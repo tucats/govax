@@ -30,9 +30,10 @@ import "slices"
 // whole field written again after each key; it is full once a character
 // other than the fill reaches its first data position. With
 // TRM$M_TM_AUTO_TAB a field that fills ends the read at once, with no
-// terminator (Reason Full, Result.FieldFull); a character typed into a
-// full field without it ends the read as its terminator, FieldFull not
-// set (V10's status byte 0).
+// terminator (Reason Full, Result.FieldFull); without it a character
+// typed into a full field ends the read as its terminator, FieldFull
+// clear whether the cursor started at the field's end (V10) or came there
+// by typing or Right (V36): only AUTO_TAB sets it.
 //
 // DELETE takes back the last character typed (left-justified: the
 // position before the cursor, the fill put back; right-justified: the
@@ -100,12 +101,19 @@ type verifyState struct {
 	// when the field is full); pos is the cursor's index in field.
 	k, pos int
 
+	// insert is insert mode; typed says a character has been taken
+	// (ALTECHSTR).
 	insert, typed bool
 }
 
-// valid reports whether c may be typed where the picture's mask is.
+// valid reports whether c may be typed where the picture's mask is. ANY
+// takes Tab (VMS 7.1 stored "~\t" in two ANY positions: testdata/get190b's
+// V21); the other control characters, and DEL, no class takes
+// (unconfirmed for ANY but Return, V04's terminator in a digit's place).
 func valid(mask, c byte) bool {
 	switch {
+	case c == keyTab && mask&CVAny != 0:
+		return true
 	case c < 0x20 || c == keyDEL:
 		return false
 	case mask&CVAny != 0:
@@ -249,15 +257,17 @@ func (e *Editor) leftKey(b, c byte) {
 	e.altEcho()
 
 	if s.insert {
+		// The rest of the field shifts right, and the cursor stays on the
+		// character inserted: VMS 7.1 wrote "Xb." and three backspaces for
+		// X inserted before b, its IOSB's index 1 (testdata/get190b's V28).
+		// Decided here, unconfirmed: the next character goes in before it.
 		for i := len(s.data) - 1; i > s.k; i-- {
 			s.field[s.data[i]] = s.field[s.data[i-1]]
 		}
 
 		s.field[p] = c
 		e.write(e.showField(p, len(s.field)))
-		s.k++
-		s.pos = e.nextPos()
-		e.write(lefts(len(s.field) - s.pos))
+		e.write(lefts(len(s.field) - p))
 	} else {
 		s.field[p] = c
 		e.write(string(e.show(p)))
@@ -424,7 +434,11 @@ func (e *Editor) verifySequence(seq []byte) {
 		return
 	}
 
-	if s.k+1 >= len(s.data) {
+	// Right goes on past the last data position, to the field's end, and
+	// only there does TERM_ARROW end the read: VMS 7.1 moved over the last
+	// position, then took X as the terminator at 9, TRM$V_ST_FIELD_FULL
+	// clear (testdata/get190b's V36: only AUTO_TAB sets it).
+	if s.k >= len(s.data) {
 		if s.v.TermArrow {
 			e.verifyFinish(seq, false)
 		}
@@ -433,7 +447,7 @@ func (e *Editor) verifySequence(seq []byte) {
 	}
 
 	s.k++
-	p := s.data[s.k]
+	p := e.nextPos()
 	e.write(e.showField(s.pos, p))
 	s.pos = p
 }
@@ -443,16 +457,21 @@ func (e *Editor) verifySequence(seq []byte) {
 func (e *Editor) verifyFinish(terminator []byte, full bool) {
 	s := e.v
 
-	// The cursor's index: zero-based in a left-justified field; in a
-	// right-justified one, how many characters it holds, which VMS 7.1
-	// gave (2 for " 13" and Return, 3 for "123" and 4: testdata/get190b's
-	// V11, V12) where the manual's 5.3.1.4 says only "one-based".
+	// The cursor's index: zero-based in a left-justified field. A
+	// right-justified one is typed into at its last position, so the
+	// index is that position's while any fill is left and the field's
+	// length once it is full: VMS 7.1 gave 2 for "  1" and " 13" in a
+	// field of three and 3 for "123" (testdata/get190b's V34, V11, V12),
+	// where the manual's 5.3.1.4 says only "one-based". Unconfirmed for
+	// an empty field (V38's question).
 	index := s.pos
 	if s.v.RightJustify {
-		index = 0
+		index = len(s.data)
 		for _, i := range s.data {
-			if s.field[i] != s.v.Fill {
-				index++
+			if s.field[i] == s.v.Fill {
+				index = len(s.data) - 1
+
+				break
 			}
 		}
 	}

@@ -76,8 +76,8 @@ func TestItemListRead_initial(t *testing.T) {
 		item{code: trm(t, "TRM$_INIOFFSET"), buf: 1},
 	), ssNormal)
 
-	if got := line.TakeOutput(); got != "> bc" {
-		t.Errorf("echo %q, want the prompt and bc", got)
+	if got := line.TakeOutput(); got != "abc" {
+		t.Errorf("echo %q, want abc and no prompt", got)
 	}
 
 	line.Feed("\x1b[D\x1b[D\r")
@@ -263,8 +263,8 @@ func TestItemListRead_record(t *testing.T) {
 		t.Errorf("the record %+v, %v; want xyA ended by PF1", rec, err)
 	}
 
-	if got := line.TakeOutput(); got != "E> A" {
-		t.Errorf("echoed %q, want the prompt and A", got)
+	if got := line.TakeOutput(); got != "yA" {
+		t.Errorf("echoed %q, want y and A, no prompt", got)
 	}
 
 	if _, status := env.TerminalItems(a.items(item{code: 99}), 12, 80); status != ssBadParam {
@@ -350,6 +350,25 @@ func TestItemListRead_verifyBadParam(t *testing.T) {
 
 	if got := itemRead(t, env, a, ch, iosb, buf, 8, full...); got != ssBadParam {
 		t.Errorf("a field past the buffer: R0 %d, want SS$_BADPARAM", got)
+	}
+
+	// The modifiers VMS 7.1 refused together (testdata/get190b's V23,
+	// V30 to V32, V35).
+	m := vmsdef.ProbedDefinitions
+	for name, mods := range map[string]uint32{
+		"OTHERWAY without TOGGLE": m["TRM$M_TM_OTHERWAY"],
+		"TOGGLE without ARROWS":   m["TRM$M_TM_TOGGLE"],
+		"R_JUST with TOGGLE":      m["TRM$M_TM_R_JUST"] | m["TRM$M_TM_TOGGLE"] | m["TRM$M_TM_ARROWS"],
+	} {
+		if got := itemRead(t, env, a, ch, iosb, buf, 20, verifyItems(t, a, mods)...); got != ssBadParam {
+			t.Errorf("%s: R0 %d, want SS$_BADPARAM", name, got)
+		}
+	}
+
+	// An INIOFFSET past the initial string (Q28).
+	past := append(verifyItems(t, a, 0)[:6], item{code: trm(t, "TRM$_INIOFFSET"), buf: 10})
+	if got := itemRead(t, env, a, ch, iosb, buf, 20, past...); got != ssBadParam {
+		t.Errorf("INIOFFSET 10 for a field of 9: R0 %d, want SS$_BADPARAM", got)
 	}
 }
 

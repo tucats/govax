@@ -5,8 +5,9 @@ import (
 	"testing"
 )
 
-// TestInitialEchoFrom: an initial text whose first part is on the screen
-// already echoes only the rest (an item-list read's TRM$_INIOFFSET), and
+// TestInitialEchoFrom: a TRM$_INISTRNG's TRM$_INIOFFSET is one-based: 0
+// echoes the prompt and the whole text, n the text from its nth
+// character and no prompt (VMS 7.1: testdata/get190b's Q02, Q22 to Q24);
 // the line holds all of it.
 func TestInitialEchoFrom(t *testing.T) {
 	t.Parallel()
@@ -17,9 +18,9 @@ func TestInitialEchoFrom(t *testing.T) {
 		echo     string
 	}{
 		{name: "all echoed", echoFrom: 0, echo: "> ABC"},
-		{name: "from 1", echoFrom: 1, echo: "> BC"},
-		{name: "none", echoFrom: 3, echo: "> "},
-		{name: "past the end", echoFrom: 9, echo: "> "},
+		{name: "from 1", echoFrom: 1, echo: "ABC"},
+		{name: "from 2", echoFrom: 2, echo: "BC"},
+		{name: "from 3", echoFrom: 3, echo: "C"},
 	}
 
 	for _, c := range cases {
@@ -27,6 +28,7 @@ func TestInitialEchoFrom(t *testing.T) {
 		p.Prompt = []byte("> ")
 		p.Initial = "ABC"
 		p.EchoFrom = c.echoFrom
+		p.Preloaded = true
 
 		e, echo := New(p)
 		if string(echo) != c.echo {
@@ -99,5 +101,48 @@ func TestResultCursor(t *testing.T) {
 
 	if r := e.Result(); string(r.Line) != "abcd" || r.Cursor != 2 {
 		t.Errorf("result %+v, want abcd with the cursor at 2", r)
+	}
+}
+
+// TestPreloadedFull: a TRM$_INISTRNG that fills the buffer ends the read
+// at once, with no terminator (VMS 7.1: testdata/get190b's Q25).
+func TestPreloadedFull(t *testing.T) {
+	t.Parallel()
+
+	p := plain()
+	p.Prompt, p.Initial, p.Preloaded, p.MaxLen = []byte("Q> "), "abc", true, 3
+
+	e, echo := New(p)
+	if r := e.Result(); string(echo) != "Q> abc" || string(r.Line) != "abc" || r.Reason != Full || r.Terminator != nil {
+		t.Errorf("echo %q, %+v; want the prompt and abc, the line full", echo, r)
+	}
+}
+
+// TestReturnAsData: with line editing and the read's own terminators,
+// Return not among them is data, echoed as a new line (get190b's Q21).
+func TestReturnAsData(t *testing.T) {
+	t.Parallel()
+
+	p := plain()
+	p.Editing = true
+	set := Set{}
+	set.Add(0x07)
+	p.Terminators = &set
+
+	e, _ := New(p)
+
+	var echo []byte
+
+	for _, b := range []byte("a\rb\x07") {
+		out, _ := e.Key(b)
+		echo = append(echo, out...)
+	}
+
+	if r := e.Result(); string(r.Line) != "a\rb" || string(r.Terminator) != "\x07" {
+		t.Errorf("%+v, want a, Return, b, ended by Ctrl/G", r)
+	}
+
+	if string(echo) != "a\r\nb\x07" {
+		t.Errorf("echo %q, want a, a new line, b, and the bell", echo)
 	}
 }

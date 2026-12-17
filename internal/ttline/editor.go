@@ -87,12 +87,20 @@ type Params struct {
 	ANSI bool
 
 	// Initial is text the line starts with, the cursor after it: a
-	// command that DCL's RECALL put back, or an item-list read's
-	// TRM$_INISTRNG. EchoFrom is the index in it where its echo starts
-	// (TRM$_INIOFFSET): the text before it is taken to be on the screen
-	// already, after the prompt, and isn't echoed.
-	Initial  string
-	EchoFrom int
+	// command that DCL's RECALL put back (cut to leave room for a key),
+	// or, with Preloaded, an item-list read's TRM$_INISTRNG.
+	//
+	// A TRM$_INISTRNG is the line whole, and one that fills MaxLen ends
+	// the read at once, Full (VMS 7.1: testdata/get190b's Q25). EchoFrom
+	// is its TRM$_INIOFFSET, one-based: 0 echoes the prompt and the whole
+	// text; n echoes the text from its nth character, and no prompt, the
+	// prompt and what comes before taken to be on the screen already
+	// (VMS 7.1 echoed "abc", "bc", and "c" for "abc" and 1, 2, and 3:
+	// get190b's Q02, Q23, Q24). In a read-verify read EchoFrom is instead
+	// the field's position where typing starts (verify.go).
+	Initial   string
+	EchoFrom  int
+	Preloaded bool
 
 	// Verify makes the read a read-verify read (verify.go): Initial is
 	// the field, and the terminators and line editing are set aside.
@@ -225,32 +233,57 @@ func New(p Params) (*Editor, []byte) {
 
 	e.editing = p.Editing && !p.NoEcho && !p.NoFilter && !p.PassAll && !p.Key && p.Verify == nil
 	e.startCol = e.columnAfter(p.Column, p.Prompt)
-	e.out = append(e.out, p.Prompt...)
-
 	if p.Verify != nil {
+		e.out = append(e.out, p.Prompt...)
 		e.startVerify()
 
 		return e, e.take()
 	}
 
+	if p.Preloaded && p.Initial != "" {
+		return e, e.preload()
+	}
+
+	e.out = append(e.out, p.Prompt...)
+
 	if p.Initial != "" {
-		text := e.fit([]byte(p.Initial))
-
-		if from := min(max(p.EchoFrom, 0), len(text)); from > 0 {
-			// The first part is on the screen already: only the rest is
-			// echoed, from where the first part leaves the cursor.
-			e.line = text
-			if !p.NoEcho {
-				e.out = append(e.out, e.render(text, e.layout(text), from, len(text), false)...)
-			}
-		} else {
-			e.replace(0, 0, text)
-		}
-
+		e.replace(0, 0, e.fit([]byte(p.Initial)))
 		e.cursor = len(e.line)
 	}
 
 	return e, e.take()
+}
+
+// preload starts the line with a TRM$_INISTRNG (Params.Preloaded), and
+// returns the first echo.
+func (e *Editor) preload() []byte {
+	text := []byte(e.p.Initial)
+	if e.p.MaxLen > 0 && len(text) > e.p.MaxLen {
+		text = text[:e.p.MaxLen]
+	}
+
+	if from := e.p.EchoFrom; from > 0 {
+		// The prompt and the text before the nth character are on the
+		// screen already: only the rest is echoed, from where they leave
+		// the cursor.
+		from = min(from-1, len(text))
+		e.line = text
+
+		if !e.p.NoEcho {
+			e.out = append(e.out, e.render(text, e.layout(text), from, len(text), false)...)
+		}
+	} else {
+		e.out = append(e.out, e.p.Prompt...)
+		e.replace(0, 0, text)
+	}
+
+	e.cursor = len(e.line)
+
+	if e.p.MaxLen > 0 && len(e.line) >= e.p.MaxLen {
+		e.finish(nil, Full)
+	}
+
+	return e.take()
 }
 
 // Key takes one key, and returns what to echo and whether the line has
@@ -480,8 +513,10 @@ func (e *Editor) single(b byte) {
 		case e.explicit && e.set.Has(b), !e.explicit && (b == keyCR || b == keyCtrlZ):
 			// A read's own terminator set is the whole of it: VMS 7.1's
 			// driver went on past Return in an item-list read whose set
-			// was Ctrl/A alone (testdata/get190b's Q21).
+			// was Ctrl/G alone (testdata/get190b's Q21).
 			e.finish([]byte{b}, Terminated)
+		case b == keyCR:
+			e.returnAsData()
 		case isControl(b) && b != keyTab:
 			// A control key with no editing function does nothing (the
 			// I/O User's Reference Manual, 5.1.1.6).
@@ -743,6 +778,23 @@ func (e *Editor) data(c []byte) {
 
 	e.cursor += len(c)
 	e.placeCursor()
+
+	if e.p.MaxLen > 0 && len(e.line) >= e.p.MaxLen {
+		e.finish(nil, Full)
+	}
+}
+
+// returnAsData takes Return in a line editing read whose own terminator
+// set doesn't have it: it is stored at the end of the line, as data, and
+// echoed as a new line (VMS 7.1 stored "a\rb" for a, Return, b, and
+// Ctrl/G, the set Ctrl/G alone, echoing "a\r\nb": testdata/get190b's
+// Q21). Decided here, unconfirmed: it goes at the line's end whatever the
+// cursor, and the editor takes the next row as the line's, so that
+// editing back across it isn't shown as VMS would show it.
+func (e *Editor) returnAsData() {
+	e.line = append(e.line, keyCR)
+	e.cursor = len(e.line)
+	e.write("\r\n")
 
 	if e.p.MaxLen > 0 && len(e.line) >= e.p.MaxLen {
 		e.finish(nil, Full)

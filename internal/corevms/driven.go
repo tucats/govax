@@ -188,10 +188,11 @@ type readSpec struct {
 	ownRecall bool
 
 	// initial is the text the line starts with: a command RECALL put
-	// back, or an item-list read's TRM$_INISTRNG, echoed from echoFrom
-	// (TRM$_INIOFFSET) on.
-	initial  string
-	echoFrom int
+	// back, or an item-list read's TRM$_INISTRNG (preloaded), echoed
+	// from echoFrom (TRM$_INIOFFSET; ttline's Params.Preloaded).
+	initial   string
+	echoFrom  int
+	preloaded bool
 
 	// An item-list read's own: noEdit turns line editing off
 	// (TRM$M_TM_NOEDIT), noRecall the recall of the last line
@@ -799,6 +800,7 @@ func (d *drivenState) params(spec readSpec) ttline.Params {
 		ANSI:        c.ansi,
 		Initial:     spec.initial,
 		EchoFrom:    spec.echoFrom,
+		Preloaded:   spec.preloaded,
 		EscapeRoom:  spec.escapeRoom,
 		Verify:      spec.verify,
 		Key:         spec.key,

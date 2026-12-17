@@ -377,14 +377,15 @@ func (env *Environment) terminalRead(req *ioRequest, q *qioRead) (ioStatus, uint
 		_, _ = r.Discard(r.Buffered())
 	}
 
-	// An item-list read's initial text is shown from its echo offset on;
-	// a host's terminal can't edit it, so it is the data's start. A
+	// An item-list read's initial text is shown from its echo offset on,
+	// one-based, the prompt with it only from 0 (ttline's preload); a
+	// host's terminal can't edit it, so it is the data's start. A
 	// read-verify read's field shows its first echoFrom characters.
-	from := min(max(q.echoFrom, 0), len(q.initial))
-
-	prompt := q.prompt + q.initial[from:]
-	if q.field != nil {
+	prompt := q.prompt + q.initial
+	if from := min(max(q.echoFrom, 0), len(q.initial)); q.field != nil {
 		prompt = q.prompt + q.initial[:from]
+	} else if from > 0 {
+		prompt = q.initial[from-1:]
 	}
 
 	if pollOnly {
@@ -550,6 +551,7 @@ func (env *Environment) drivenQIORead(req *ioRequest, term *Terminal, q *qioRead
 		noRecall:   q.noRecall,
 		initial:    q.initial,
 		echoFrom:   q.echoFrom,
+		preloaded:  q.initial != "",
 		escapeRoom: q.escapeRoom,
 		verify:     q.field,
 	}

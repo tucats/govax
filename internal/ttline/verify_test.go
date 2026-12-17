@@ -2,6 +2,7 @@ package ttline
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 )
 
@@ -190,6 +191,17 @@ func TestVerify_arrows(t *testing.T) {
 		t.Errorf("no ARROWS: done %v, %+v; want Left the terminator", done, r)
 	}
 
+	// Right goes past the last position to the field's end; there the
+	// next character is the terminator, FIELD_FULL clear (get190b's V36).
+	e, echo, done := verifyRun(escape(func(v *Verify) { v.Arrows, v.TermArrow = true, true }), "12jan9\x1b[CX")
+	if r := e.Result(); !done || string(r.Terminator) != "X" || r.Cursor != 9 || r.FieldFull {
+		t.Errorf("Right at the end: done %v, %+v; want X at 9, FIELD_FULL clear", done, r)
+	}
+
+	if !strings.HasSuffix(echo, "9*") {
+		t.Errorf("Right at the end: echo %q, want it over the last position", echo)
+	}
+
 	// Without escape sequences, ESC is a character no class takes: it
 	// ends the read alone (testdata/get190b's V07).
 	e, _, done = verifyRun(dateField(arrows), "12\x1b[D")
@@ -209,11 +221,12 @@ func TestVerify_toggle(t *testing.T) {
 			Toggle: true, Arrows: true}}
 
 	e, echo, _ := verifyRun(p, "ab\x1b[D\x01X\r")
-	if r := e.Result(); string(r.Line) != "aXb " || !r.OtherWay || r.Cursor != 2 {
-		t.Errorf("result %+v, want aXb, insert mode, the cursor at 2", r)
+	// The cursor stays on the X inserted (testdata/get190b's V28).
+	if r := e.Result(); string(r.Line) != "aXb " || !r.OtherWay || r.Cursor != 1 {
+		t.Errorf("result %+v, want aXb, insert mode, the cursor at 1", r)
 	}
 
-	if want := "> ab\bXb.\b\b"; echo != want {
+	if want := "> ab\bXb.\b\b\b"; echo != want {
 		t.Errorf("echo %q, want %q", echo, want)
 	}
 }
@@ -239,9 +252,38 @@ func TestVerify_rightJustified(t *testing.T) {
 		t.Errorf("field %q, want \" 13\"", e.Line())
 	}
 
+	// The index is the last position's while fill is left (get190b's
+	// V11, V34), the field's length once it is full (V12).
+	for keys, want := range map[string]int{"12\x7f3\r": 2, "1\r": 2, "\r": 2} {
+		e, _, _ := verifyRun(p, keys)
+		if r := e.Result(); r.Cursor != want {
+			t.Errorf("%q: the index %d, want %d", keys, r.Cursor, want)
+		}
+	}
+
 	e, _, done := verifyRun(p, "1234")
-	// The index is how many characters the field holds (get190b's V12).
 	if r := e.Result(); !done || string(r.Terminator) != "4" || r.Cursor != 3 || string(r.Line) != "123" {
 		t.Errorf("full: done %v, %+v; want 4 the terminator, the index 3", done, r)
+	}
+}
+
+// TestVerify_anyTakesTab: an ANY position takes Tab, a PRINTABLE one
+// doesn't (testdata/get190b's V21, V20).
+func TestVerify_anyTakesTab(t *testing.T) {
+	t.Parallel()
+
+	field := func(mask byte) Params {
+		return Params{Prompt: []byte("> "), Width: 80, Initial: "  ",
+			Verify: &Verify{Picture: []byte{mask, mask}, Fill: ' ', Clear: ' '}}
+	}
+
+	e, _, _ := verifyRun(field(CVAny), "~\tX")
+	if r := e.Result(); string(r.Line) != "~\t" || string(r.Terminator) != "X" || r.Cursor != 2 {
+		t.Errorf("ANY: %+v, want ~ and Tab, X the terminator at 2", r)
+	}
+
+	e, _, _ = verifyRun(field(CVPrintable), "\t")
+	if r := e.Result(); string(r.Terminator) != "\t" || r.Cursor != 0 {
+		t.Errorf("PRINTABLE: %+v, want Tab the terminator at 0", r)
 	}
 }
