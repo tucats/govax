@@ -19,6 +19,7 @@ Contents:
 - [4. govax's files on the host](#4-govaxs-files-on-the-host)
 - [5. Data at rest and encryption](#5-data-at-rest-and-encryption)
 - [6. Best practices: a deployment that is safe to open](#6-best-practices-a-deployment-that-is-safe-to-open)
+  - [6.1 How to use Tailscale for secure web connections](#61-how-to-use-tailscale-for-secure-web-connections)
 - [7. The risks that remain](#7-the-risks-that-remain)
 - [Appendix A. Surveys: the index and the method](#appendix-a-surveys-the-index-and-the-method)
 - [Appendix B. Survey 1: external threats to a multiuser system (2026-12-15)](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15)
@@ -454,6 +455,8 @@ at the loopback, and reach them through something you trust:
 
 - For SSH, a jump host or a VPN (WireGuard, Tailscale) that only your
   users can reach. Then only they can reach govax's port.
+- For browsers, Tailscale gives the host a name on your tailnet and a
+  certificate for it that every browser trusts (section 6.1).
 - For browsers, a reverse proxy (nginx, Caddy) on the same host that
   speaks HTTPS with a trusted certificate. Set `vax.web.insecure` true
   only if that proxy is on the loopback, and set `vax.web.proxy` to its
@@ -501,9 +504,133 @@ govax is stopped, and encrypt the backup.
 - [ ] Shared volumes have disk quotas; accounts have `/MAXJOBS`.
 - [ ] `vax.node.name` names the node, if the host's name shouldn't be shown.
 - [ ] The listeners are at the loopback behind a proxy or VPN, or at one address behind a firewall with rate limits.
-- [ ] Browsers see a trusted certificate, or users check the fingerprint.
+- [ ] Browsers see a trusted certificate (section 6.1 shows one way), or users check the fingerprint.
 - [ ] The log is collected and watched.
 - [ ] govax was built with the latest Go patch release, and `govulncheck ./...` finds nothing it calls.
+
+### 6.1 How to use Tailscale for secure web connections
+
+The certificate that govax makes for itself is signed by govax, so a
+browser doesn't trust it. Users must check its fingerprint and click
+past a warning, and some browsers won't let them: Safari on an iPad or
+iPhone refuses such a certificate outright. A certificate that browsers
+trust usually means owning a domain and running a certificate
+authority's client. Tailscale gives you both without either:
+
+- A private network (a *tailnet*) that only your own devices, and those
+  of people you invite, can reach. govax's port need not be open to
+  the internet at all.
+- A name for each machine on it, `vaxhost.tail1234.ts.net` (MagicDNS;
+  your tailnet has its own `tailNNNN` part).
+- A certificate for that name from Let's Encrypt, which every browser
+  trusts (`tailscale cert`).
+
+Users then open `https://vaxhost.tail1234.ts.net:8443/` with Tailscale
+running on their device, and see no warning.
+
+**What it protects, and what it doesn't.** Everyone on the tailnet can
+reach the port, so govax's accounts, passwords, and break-in detection
+still matter. Use the tailnet's access controls to let only the people
+who should log in reach the web port. govax sees each device's tailnet
+address (`100.x.y.z`), so its log and break-in detection tell devices
+apart. A certificate from Let's Encrypt is published in the public
+Certificate Transparency logs: the machine's tailnet name is then
+public, though nothing outside the tailnet can reach it.
+
+**1. Enable HTTPS for the tailnet.** In Tailscale's admin console,
+on the DNS page, turn on MagicDNS if it is off, and under HTTPS
+Certificates choose Enable HTTPS. This is done once for the tailnet.
+
+**2. Find the machine's name and address.** On the host that runs
+govax:
+
+```sh
+tailscale status --json | grep -m1 '"DNSName"'
+tailscale ip -4
+```
+
+The first shows the machine's MagicDNS name, `vaxhost.tail1234.ts.net.`
+(use it without the final dot), and the second its tailnet IPv4
+address, `100.x.y.z`. The machine's name is also on the Machines page
+of the admin console. On a Mac,
+the `tailscale` command is in the app,
+`/Applications/Tailscale.app/Contents/MacOS/Tailscale`, unless you
+have put it on your PATH.
+
+**3. Get the certificate.** Save this script in the profile's root,
+as `~/.govax/server_root/tailnet-cert.sh` for a profile named
+`server`, with your machine's name in `NAME`:
+
+```sh
+#!/bin/sh
+# Get or renew this machine's tailnet certificate for govax's web server.
+# The certificate, its chain, and the key go to one file, readable by
+# its owner only; govax reads that file for both.
+set -e
+NAME=vaxhost.tail1234.ts.net
+FILE=$HOME/.govax/server_root/tailnet.pem
+TAILSCALE=tailscale     # on a Mac: /Applications/Tailscale.app/Contents/MacOS/Tailscale
+umask 077
+"$TAILSCALE" cert --cert-file - --key-file - "$NAME" > "$FILE.new"
+if cmp -s "$FILE.new" "$FILE"; then
+    rm "$FILE.new"; echo "unchanged"
+else
+    mv "$FILE.new" "$FILE"; echo "new certificate in $FILE: restart govax to use it"
+fi
+```
+
+The script has `tailscale cert` write to its standard output, and the
+shell writes the file. That works with every edition of Tailscale,
+including the Mac App Store's, whose sandbox may keep it from writing a
+file in govax's root itself. Run it, and check what it wrote:
+
+```sh
+chmod +x ~/.govax/server_root/tailnet-cert.sh
+~/.govax/server_root/tailnet-cert.sh
+grep BEGIN ~/.govax/server_root/tailnet.pem
+openssl x509 -in ~/.govax/server_root/tailnet.pem -noout -subject -issuer -enddate
+```
+
+`grep` lists the certificate, then Let's Encrypt's chain (one or more
+certificates), then the private key. `openssl` shows the machine's
+name as the subject and Let's Encrypt as the issuer. The file's mode
+is 0600, which govax requires of a key file.
+
+**4. Configure govax.** Name the file as both the certificate and the
+key, add the name to the hosts the web server answers to, and listen at
+the tailnet address only:
+
+```sh
+govax -p server config set vax.web.certificate=tailnet.pem
+govax -p server config set vax.web.key=tailnet.pem
+govax -p server config set vax.web.hosts=vaxhost.tail1234.ts.net
+govax -p server config set vax.multiuser.web=100.x.y.z:8443
+```
+
+A relative path is from the profile's root. govax takes the
+certificates and the key from the one file by their kinds. Listening at
+`100.x.y.z` rather than `0.0.0.0` keeps the web server off the local
+network and every other interface. Then Tailscale must be running when
+govax starts, or govax can't listen there. The SSH listener can be put
+at the tailnet address the same way (`vax.multiuser.ssh=100.x.y.z:2222`).
+
+**5. Start govax.** It shows the certificate's fingerprint as it
+starts listening, and there is no `%GOVAX-I-CERTMADE` line, since
+govax uses your certificate rather than making its own.
+
+**6. Connect.** On each user's device (computer, iPad, or phone),
+install Tailscale, log in to the tailnet (or accept the machine shared
+with them), and open `https://vaxhost.tail1234.ts.net:8443/`. The
+address works without `https://` too: govax answers `http://` at its
+HTTPS port with a redirect. Use the tailnet name even on the same local
+network as the host: the certificate names nothing else, and Tailscale
+connects the devices directly when it can.
+
+**7. Renew it.** Let's Encrypt's certificates last 90 days or less,
+and `tailscale cert` gets a new one as the old one nears its end. Run
+the script every week or so, from cron or launchd. When it prints "new
+certificate", restart govax, which reads its certificate only when it
+starts.
 
 ---
 

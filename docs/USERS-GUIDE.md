@@ -872,7 +872,8 @@ of a multiuser system](#security-of-a-multiuser-system)):
   firewall.
 - **The web server's certificate.** Off the loopback address, the web
   server speaks HTTPS. Give your users the certificate's fingerprint,
-  or give govax a certificate that their browsers already trust. Behind
+  or give govax a certificate that their browsers already trust
+  ([SECURITY.md](SECURITY.md), section 6.1, gets one from Tailscale). Behind
   a proxy, set `vax.web.proxy` (see [The web server](#the-web-server)).
 - **Passwords.** Every account that can log in over SSH or from a
   browser has a password
