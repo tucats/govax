@@ -613,6 +613,34 @@ CASE V45 "ARROWS, ESCAPE: 12jan99 filling the field, then X"
     FINISH
 END CASE
 
+! The fourth round: Return in an ANY field neither ended V43's read nor
+! seemed to be stored. Each case's keys say which; CLEAN erases what a
+! read that ended sooner leaves typed ahead.
+
+CASE V46 "two ANY positions: Return, a, b, c (is Return stored?)"
+    TYPE "IL V21"
+    WAIT "V> " TIMEOUT 20
+    SEND "<CR>abc"
+    FINISH
+    CLEAN
+END CASE
+
+CASE V47 "two ANY positions: a, b, then Return into the full field"
+    TYPE "IL V21"
+    WAIT "V> " TIMEOUT 20
+    SEND "ab<CR>"
+    FINISH
+    CLEAN
+END CASE
+
+CASE V48 "two ANY positions: a, Return, then b, c"
+    TYPE "IL V21"
+    WAIT "V> " TIMEOUT 20
+    SEND "a<CR>bc"
+    FINISH
+    CLEAN
+END CASE
+
 ! RMS's RAB$V_ETO.
 
 CASE E01 "ETO and RNE, the list a prompt and CVTLOW: ab, Return"

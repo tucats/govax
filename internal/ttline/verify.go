@@ -102,8 +102,9 @@ type verifyState struct {
 	k, pos int
 
 	// insert is insert mode; typed says a character has been taken
-	// (ALTECHSTR).
-	insert, typed bool
+	// (ALTECHSTR); overflow that a character the field would take, typed
+	// into a full right-justified field, ended the read.
+	insert, typed, overflow bool
 }
 
 // valid reports whether c may be typed where the picture's mask is. ANY
@@ -295,6 +296,7 @@ func (e *Editor) rightKey(b, c byte) {
 	s := e.v
 
 	if len(s.data) == 0 || e.fieldFull() || !valid(e.p.Verify.Picture[s.data[len(s.data)-1]], c) {
+		s.overflow = len(s.data) > 0 && e.fieldFull() && valid(e.p.Verify.Picture[s.data[len(s.data)-1]], c)
 		e.verifyFinish([]byte{b}, false)
 
 		return
@@ -459,20 +461,16 @@ func (e *Editor) verifyFinish(terminator []byte, full bool) {
 
 	// The cursor's index: zero-based in a left-justified field. A
 	// right-justified one is typed into at its last position, so the
-	// index is that position's while any fill is left and the field's
-	// length once it is full: VMS 7.1 gave 2 for "  1" and " 13" in a
-	// field of three and 3 for "123" (testdata/get190b's V34, V11, V12),
-	// where the manual's 5.3.1.4 says only "one-based". Unconfirmed for
-	// an empty field (V38's question).
+	// index is that position's, past it only when a character typed
+	// into the full field ended the read: VMS 7.1 gave 2 for "", "  1",
+	// " 13", and "123" and Return in a field of three, and 3 for "123"
+	// and 4 (testdata/get190b's V38, V34, V11, V41, V12), where the
+	// manual's 5.3.1.4 says only "one-based".
 	index := s.pos
 	if s.v.RightJustify {
-		index = len(s.data)
-		for _, i := range s.data {
-			if s.field[i] == s.v.Fill {
-				index = len(s.data) - 1
-
-				break
-			}
+		index = max(len(s.data)-1, 0)
+		if s.overflow {
+			index = len(s.data)
 		}
 	}
 

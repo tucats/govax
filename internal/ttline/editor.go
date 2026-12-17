@@ -299,6 +299,11 @@ func (e *Editor) Key(b byte) (echo []byte, done bool) {
 // Result is the finished line: valid once Key has reported it done.
 func (e *Editor) Result() Result { return e.result }
 
+// Done reports whether the line has ended. A read can end before any key
+// does: an initial string that fills the buffer (Params.Preloaded) ends
+// it as New starts it, and its caller asks Done before waiting for keys.
+func (e *Editor) Done() bool { return e.done }
+
 // Line is the text typed so far: a read-verify read's field.
 func (e *Editor) Line() string {
 	if e.v != nil {
@@ -858,10 +863,24 @@ func (e *Editor) promptRow() bool {
 }
 
 // promptTail is the part of the prompt on its last row: what follows its
-// last carriage return or line feed.
+// last carriage return or line feed. Ctrl/H writes it again after a
+// carriage return (testdata/tt143's A07).
 func (e *Editor) promptTail() []byte {
 	p := e.p.Prompt
 	if i := bytes.LastIndexAny(p, "\r\n"); i >= 0 {
+		p = p[i+1:]
+	}
+
+	return p
+}
+
+// promptRowText is the prompt's last row as a redraw writes it: what
+// follows its last line feed, a carriage return after it included. VMS
+// 7.1's Ctrl/U wrote DCL's "\r\0$ " again after erasing a line typed
+// ahead (testdata/get190b's Q05, V07 to V09).
+func (e *Editor) promptRowText() []byte {
+	p := e.p.Prompt
+	if i := bytes.LastIndexByte(p, '\n'); i >= 0 {
 		p = p[i+1:]
 	}
 
@@ -1136,7 +1155,7 @@ func (e *Editor) setLine(text []byte) {
 // VMS redraws so for Ctrl/R and Ctrl/U with line editing on, and for
 // recall (the probe); the rows a wrapped line left stay as they were.
 func (e *Editor) redrawInPlace(afterPrompt, afterLine bool) {
-	tail := e.promptTail()
+	tail := e.promptRowText()
 
 	e.write("\r" + echoes.eraseToEnd + string(tail))
 	e.startCol = e.columnAfter(0, tail)

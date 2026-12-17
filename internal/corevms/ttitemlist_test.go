@@ -353,12 +353,13 @@ func TestItemListRead_verifyBadParam(t *testing.T) {
 	}
 
 	// The modifiers VMS 7.1 refused together (testdata/get190b's V23,
-	// V30 to V32, V35).
+	// V30 to V32, V35, V37).
 	m := vmsdef.ProbedDefinitions
 	for name, mods := range map[string]uint32{
 		"OTHERWAY without TOGGLE": m["TRM$M_TM_OTHERWAY"],
 		"TOGGLE without ARROWS":   m["TRM$M_TM_TOGGLE"],
 		"R_JUST with TOGGLE":      m["TRM$M_TM_R_JUST"] | m["TRM$M_TM_TOGGLE"] | m["TRM$M_TM_ARROWS"],
+		"R_JUST with ARROWS":      m["TRM$M_TM_R_JUST"] | m["TRM$M_TM_ARROWS"],
 	} {
 		if got := itemRead(t, env, a, ch, iosb, buf, 20, verifyItems(t, a, mods)...); got != ssBadParam {
 			t.Errorf("%s: R0 %d, want SS$_BADPARAM", name, got)

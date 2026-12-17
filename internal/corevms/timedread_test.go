@@ -53,11 +53,12 @@ func TestTimedRead_driven(t *testing.T) {
 		t.Error("the read is still a timer after it ended")
 	}
 
-	// A key typed now goes to the type-ahead: the read is over.
+	// A key typed now goes to the type-ahead: the read is over. Its row
+	// was ended as VMS ends a timed read's (testdata/get190b's Q06).
 	line.Feed("c")
 
-	if got := line.TakeOutput(); got != "ab" {
-		t.Errorf("echoed %q, want ab alone", got)
+	if got := line.TakeOutput(); got != "ab\r\n" {
+		t.Errorf("echoed %q, want ab and the row ended, c not echoed", got)
 	}
 }
 

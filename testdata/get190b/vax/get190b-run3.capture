@@ -1,0 +1,1448 @@
+# probe testdata/get190b/get190b.probe started
+# simh.connection:23 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/get190b.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/get190b.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 17-DEC-2026 07:31:04.90
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 07:31:07.54  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 07:31:07.54  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 07:31:07.54  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;129<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 07:31:07.54  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;129
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 07:31:07.73  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 07:31:07.73  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 07:31:07.73  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 07:31:07.73  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 07:31:07.95  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 07:31:13.31  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 07:31:13.35  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               17-DEC-2026 07:31:13.35
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 17-DEC-2026 07:31:13.42
+|
+:   Accounting information:
+# simh.connection:24 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1517         Peak working set size:     613
+|   Direct I/O count:               621         Peak page file size:      5017
+|   Page faults:                  10248         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.16   Elapsed time:
+# simh.connection:25 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:08.56<CR>
+# simh.connection:26 SYNC QUIET 2
+# get190b.probe:1 LOGIN SYSTEM
+# get190b.probe:1.2 LOGIN_DIALOG SYSTEM
+# get190b.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# get190b.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# get190b.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# get190b.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# get190b.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Thursday, 17-DEC-2026 07:15
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# get190b.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# get190b.probe:1.2.7 WHEN "<NUL>"
+# get190b.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/get190b.dsk"
+# get190b.probe:2.4 TYPE "MOUNT/SYSTEM DUA1: PROBES"
+: MOUNT/SYSTEM DUA1: PROBES
+# get190b.probe:2.6 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# get190b.probe:2.6.1 WAIT FIRST TIMEOUT 60
+# get190b.probe:2.6.2 WHEN "<NUL>$ "
+# get190b.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# get190b.probe:4 PROBE_DIRECTORY "DUA1:[GET190B]"
+# get190b.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[GET190B]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[GET190B]
+# get190b.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# get190b.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# get190b.probe:4.2.2 WHEN "<NUL>$ "
+# get190b.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# get190b.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[GET190B]"
+|
+: <CR><NUL>$<SP>
+# get190b.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# get190b.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/get190b/get190b.script started
+# 23 SET SIZE 132 24
+# 24 SET TIMEOUT 60
+# 25 SET KEYDELAY 50
+# 26 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 57 CASE S00 "the starting point: VMS's version, the terminal, IL190 built"
+# 58 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+# 58.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION")
+| <CR>V7.1   <SP>
+: <CR><NUL>$<SP>
+# 58.2 SYNC "<NUL>$ " TIMEOUT 60
+# 59 DCL "SHOW TERMINAL"
+# 59.1 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>Terminal: _OPA0:      Device_Type: VT100         Owner: SYSTEM
+|
+|    Input:     300     LFfill:  0      Width:  80      Parity: None
+|    Output:    300     CRfill:  0      Page:   24     <SP>
+|
+| Terminal Characteristics:
+|    Interactive        Echo               Type_ahead         No Escape
+|    No Hostsync        TTsync             Lowercase          Tab
+|    Wrap               Scope              No Remote          No Eightbit
+|    Broadcast          No Readsync        No Form            Fulldup
+|    No Modem           No Local_echo      No Autobaud        No Hangup
+|    No Brdcstmbx       No DMA             No Altypeahd       Set_speed
+|    No Commsync        Line Editing       Overstrike editing No Fallback
+|    No Dialup          No Secure server   No Disconnect      No Pasthru
+|    No Syspassword     No SIXEL Graphics  No Soft Characters No Printer Port
+|    Numeric Keypad     ANSI_CRT           No Regis           No Block_mode
+|    Advanced_video     No Edit_mode       DEC_CRT            No DEC_CRT2
+|    No DEC_CRT3        No DEC_CRT4        No DEC_CRT5        No Ansi_Color
+|    VMS Style Input
+: <CR><NUL>$<SP>
+# 59.2 SYNC "<NUL>$ " TIMEOUT 60
+# 60 DCL "@IL190" TIMEOUT 300
+# 60.1 TYPE "@IL190"
+| @IL190
+: <ESC>[?3h<ESC>><CR><NUL>$<SP>
+# 60.2 SYNC "<NUL>$ " TIMEOUT 300
+# 61 END CASE S00 passed
+# 65 CASE Q01 "the manual's example: CVTLOW, NOEDIT, Return and $ the terminators"
+# 66 TYPE "IL Q01"
+| IL Q01
+: Q><SP>
+# 67 WAIT "Q> " TIMEOUT 20
+# 68 SEND "ab$"
+: AB
+# 69 FINISH
+| $
+| #Q R0=%X00000001 IOSB=%X00020001 %X0001FF24 D=41 42 24 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 69.1 WAIT FIRST TIMEOUT 8
+# 69.2 WHEN "<NUL>$ "
+# 70 END CASE Q01 passed
+# 72 CASE Q02 "INISTRNG abc, INIOFFSET 1: what is echoed, and the line"
+# 73 TYPE "IL Q02"
+: IL Q02
+# 74 SLEEP 2
+|
+: abc
+# 75 SEND "d<CR>"
+: d
+# 76 FINISH
+|
+| <CR>#Q R0=%X00000001 IOSB=%X00040001 %X0001FF0D D=61 62 63 64 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 76.1 WAIT FIRST TIMEOUT 8
+# 76.2 WHEN "<NUL>$ "
+# 77 END CASE Q02 passed
+# 79 CASE Q03 "INISTRNG abcd, Left twice, Return: the cursor's place in the IOSB"
+# 80 TYPE "IL Q03"
+| IL Q03
+: Q><SP>
+# 81 WAIT "Q> " TIMEOUT 20
+: ab
+# 82 SLEEP 1
+: cd
+# 83 KEY LEFT
+# 84 KEY LEFT
+# 85 SEND "<CR>"
+# 86 FINISH
+| <BS><BS>
+| <CR>#Q R0=%X00000001 IOSB=%X00040001 %X0201FF0D D=61 62 63 64 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 86.1 WAIT FIRST TIMEOUT 8
+# 86.2 WHEN "<NUL>$ "
+# 87 END CASE Q03 passed
+# 89 CASE Q04 "ESCAPE, ESCTRMOVR 3, a 5-byte buffer: a, then PF1"
+# 90 TYPE "IL Q04"
+| IL Q04
+: Q><SP>
+# 91 WAIT "Q> " TIMEOUT 20
+# 92 SEND "a"
+# 93 KEY PF1
+# 94 FINISH
+| a
+| #Q R0=%X00000001 IOSB=%X00010001 %X0003FF1B D=61 1B 4F 50 2E
+: <CR><NUL>$<SP>
+# 94.1 WAIT FIRST TIMEOUT 8
+# 94.2 WHEN "<NUL>$ "
+# 95 END CASE Q04 passed
+# 97 CASE Q05 "ESCAPE, a 3-byte buffer, no ESCTRMOVR: a, then PF1"
+# 98 TYPE "IL Q05"
+| IL Q05
+: Q><SP>
+# 99 WAIT "Q> " TIMEOUT 20
+# 100 SEND "a"
+# 101 KEY PF1
+# 102 FINISH
+| a
+| #Q R0=%X00000001 IOSB=%X000101FC %X0002FF00 D=61 1B 4F
+: <CR><NUL>$<SP>
+# 102.1 WAIT FIRST TIMEOUT 8
+# 102.2 WHEN "<NUL>$ "
+# 103 CLEAN
+# 103.1 SLEEP 1
+: P
+# 103.2 SEND "<^U>"
+# 103.3 SLEEP 1
+: <CR>
+: <ESC>[K<CR><NUL>$<SP>
+: <ESC>[K
+# 104 END CASE Q05 passed
+# 106 CASE Q06 "TIMEOUT 3, nothing typed"
+# 107 TYPE "IL Q06"
+| IL Q06
+| Q><SP>
+| #Q R0=%X00000001 IOSB=%X0000022C %X0000FF00 D=2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 108 WAIT "<NUL>$ " TIMEOUT 20
+# 109 END CASE Q06 passed
+# 111 CASE Q07 "MODIFIERS TIMED without TIMEOUT, nothing typed"
+# 112 TYPE "IL Q07"
+: IL Q07
+# 113 FINISH
+|
+| Q><SP>
+| #Q R0=%X00000001 IOSB=%X0000022C %X0000FF00 D=2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 113.1 WAIT FIRST TIMEOUT 8
+# 113.2 WHEN "<NUL>$ "
+# 114 END CASE Q07 passed
+# 116 CASE Q08 "NORECALL: Up"
+# 117 TYPE "IL Q08"
+| IL Q08
+: Q><SP>
+# 118 WAIT "Q> " TIMEOUT 20
+# 119 KEY UP
+# 120 FINISH
+| <STX>
+| #Q R0=%X00000001 IOSB=%X00000001 %X0001FF02 D=02 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 120.1 WAIT FIRST TIMEOUT 8
+# 120.2 WHEN "<NUL>$ "
+# 121 END CASE Q08 passed
+# 123 CASE Q09 "the same without NORECALL: what Up recalls"
+# 124 TYPE "IL Q09"
+| IL Q09
+: Q><SP>
+# 125 WAIT "Q> " TIMEOUT 20
+# 126 KEY UP
+# 127 SEND "<CR>"
+# 128 FINISH
+: <CR>
+: <ESC>[KQ><SP>
+| <ESC>[KIL Q09
+| <CR>#Q R0=%X00000001 IOSB=%X00060001 %X0001FF0D D=49 4C 20 51 30 39 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 128.1 WAIT FIRST TIMEOUT 8
+# 128.2 WHEN "<NUL>$ "
+# 129 END CASE Q09 passed
+# 131 CASE Q10 "PROMPT twice in the list"
+# 132 TYPE "IL Q10"
+: IL Q10
+# 133 FINISH
+|
+| <CR>#Q R0=%X00000014 IOSB=%X00000000 %X00000000 D=2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 133.1 WAIT FIRST TIMEOUT 8
+# 133.2 WHEN "<NUL>$ "
+# 134 END CASE Q10 passed
+# 136 CASE Q11 "an item code that isn't one (99)"
+# 137 TYPE "IL Q11"
+: IL Q11
+# 138 FINISH
+|
+| <CR>#Q R0=%X00000014 IOSB=%X00000000 %X00000000 D=2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 138.1 WAIT FIRST TIMEOUT 8
+# 138.2 WHEN "<NUL>$ "
+# 139 END CASE Q11 passed
+# 141 CASE Q12 "a list 13 bytes long: not whole items"
+# 142 TYPE "IL Q12"
+: IL Q12
+# 143 FINISH
+|
+| <CR>#Q R0=%X00000014 IOSB=%X00000000 %X00000000 D=2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 143.1 WAIT FIRST TIMEOUT 8
+# 143.2 WHEN "<NUL>$ "
+# 144 END CASE Q12 passed
+# 146 CASE Q13 "IO$M_NOECHO beside IO$M_EXTEND"
+# 147 TYPE "IL Q13"
+: IL Q13
+# 148 FINISH
+|
+| <CR>#Q R0=%X00000014 IOSB=%X00000000 %X00000000 D=2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 148.1 WAIT FIRST TIMEOUT 8
+# 148.2 WHEN "<NUL>$ "
+# 149 END CASE Q13 passed
+# 151 CASE Q14 "MODIFIERS with a bit the manual doesn't name (1)"
+# 152 TYPE "IL Q14"
+: IL Q14
+# 153 FINISH
+|
+| <CR>#Q R0=%X00000014 IOSB=%X00000000 %X00000000 D=2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 153.1 WAIT FIRST TIMEOUT 8
+# 153.2 WHEN "<NUL>$ "
+# 154 END CASE Q14 passed
+# 156 CASE Q15 "MODIFIERS with a length of 4"
+# 157 TYPE "IL Q15"
+: IL Q15
+# 158 FINISH
+|
+| <CR>#Q R0=%X00000014 IOSB=%X00000000 %X00000000 D=2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 158.1 WAIT FIRST TIMEOUT 8
+# 158.2 WHEN "<NUL>$ "
+# 159 END CASE Q15 passed
+# 161 CASE Q16 "ESCTRMOVR 6 in a 5-byte buffer"
+# 162 TYPE "IL Q16"
+: IL Q16
+# 163 FINISH
+|
+| <CR>#Q R0=%X00000014 IOSB=%X00000000 %X00000000 D=2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 163.1 WAIT FIRST TIMEOUT 8
+# 163.2 WHEN "<NUL>$ "
+# 164 END CASE Q16 passed
+# 166 CASE Q17 "INISTRNG of 6 in a 3-byte buffer"
+# 167 TYPE "IL Q17"
+: IL Q17
+# 168 SLEEP 1
+|
+| <CR>#Q R0=%X00000014 IOSB=%X00000000 %X00000000 D=2E 2E 2E
+: <CR><NUL>$<SP>
+# 169 FINISH
+# 169.1 WAIT FIRST TIMEOUT 8
+# 169.2 WHEN "<NUL>$ "
+# 170 END CASE Q17 passed
+# 172 CASE Q18 "EDITMODE 7"
+# 173 TYPE "IL Q18"
+: IL Q18
+# 174 FINISH
+|
+| <CR>#Q R0=%X00000014 IOSB=%X00000000 %X00000000 D=2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 174.1 WAIT FIRST TIMEOUT 8
+# 174.2 WHEN "<NUL>$ "
+# 175 END CASE Q18 passed
+# 177 CASE Q19 "ESCAPE in a 20-byte buffer: a, PF1: the IOSB's last two bytes"
+# 178 TYPE "IL Q19"
+| IL Q19
+: Q><SP>
+# 179 WAIT "Q> " TIMEOUT 20
+# 180 SEND "a"
+# 181 KEY PF1
+# 182 FINISH
+| a
+| #Q R0=%X00000001 IOSB=%X00010001 %X0003FF1B D=61 1B 4F 50 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 182.1 WAIT FIRST TIMEOUT 8
+# 182.2 WHEN "<NUL>$ "
+# 183 END CASE Q19 passed
+# 185 CASE Q20 "an empty item list: ab, Return"
+# 186 TYPE "IL Q20"
+: IL Q20
+# 187 SLEEP 1
+|
+# 188 SEND "ab<CR>"
+: ab
+# 189 FINISH
+|
+| <CR>#Q R0=%X00000001 IOSB=%X00020001 %X0001FF0D D=61 62 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 189.1 WAIT FIRST TIMEOUT 8
+# 189.2 WHEN "<NUL>$ "
+# 190 END CASE Q20 passed
+# 192 CASE Q21 "TERM's short form, Ctrl/G alone: a, Return, b, Ctrl/G"
+# 193 TYPE "IL Q21"
+| IL Q21
+: Q><SP>
+# 194 WAIT "Q> " TIMEOUT 20
+# 195 SEND "a<CR>b<^G>"
+| a
+: b
+# 196 FINISH
+| <BEL>
+| #Q R0=%X00000001 IOSB=%X00030001 %X0001FF07 D=61 0D 62 07 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 196.1 WAIT FIRST TIMEOUT 8
+# 196.2 WHEN "<NUL>$ "
+# 197 END CASE Q21 passed
+# 199 CASE Q22 "INISTRNG abc, INIOFFSET 0: d, Return"
+# 200 TYPE "IL Q22"
+: IL Q22
+# 201 SLEEP 2
+|
+: Q> abc
+# 202 SEND "d<CR>"
+: d
+# 203 FINISH
+|
+| <CR>#Q R0=%X00000001 IOSB=%X00040001 %X0001FF0D D=61 62 63 64 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 203.1 WAIT FIRST TIMEOUT 8
+# 203.2 WHEN "<NUL>$ "
+# 204 END CASE Q22 passed
+# 206 CASE Q23 "INISTRNG abc, INIOFFSET 2: d, Return"
+# 207 TYPE "IL Q23"
+: IL Q23
+# 208 SLEEP 2
+|
+: bc
+# 209 SEND "d<CR>"
+: d
+# 210 FINISH
+|
+| <CR>#Q R0=%X00000001 IOSB=%X00040001 %X0001FF0D D=61 62 63 64 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 210.1 WAIT FIRST TIMEOUT 8
+# 210.2 WHEN "<NUL>$ "
+# 211 END CASE Q23 passed
+# 213 CASE Q24 "INISTRNG abc, INIOFFSET 3: d, Return"
+# 214 TYPE "IL Q24"
+: IL Q24
+# 215 SLEEP 2
+|
+: c
+# 216 SEND "d<CR>"
+: d
+# 217 FINISH
+|
+| <CR>#Q R0=%X00000001 IOSB=%X00040001 %X0001FF0D D=61 62 63 64 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 217.1 WAIT FIRST TIMEOUT 8
+# 217.2 WHEN "<NUL>$ "
+# 218 END CASE Q24 passed
+# 220 CASE Q28 "INISTRNG abc, INIOFFSET 5, past it: d, Return"
+# 221 TYPE "IL Q28"
+: IL Q28
+# 222 SLEEP 2
+|
+| <CR>#Q R0=%X00000014 IOSB=%X00000000 %X00000000 D=2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 223 SEND "d<CR>"
+: d
+# 224 FINISH
+|
+| <CR>%DCL-W-ABVERB, ambiguous command verb - supply more characters
+|  \D\
+: <CR><NUL>$<SP>
+# 224.1 WAIT FIRST TIMEOUT 8
+# 224.2 WHEN "<NUL>$ "
+# 225 END CASE Q28 passed
+# 227 CASE Q25 "INISTRNG abc filling a 3-byte buffer"
+# 228 TYPE "IL Q25"
+: IL Q25
+# 229 SLEEP 2
+|
+| Q> abc
+| #Q R0=%X00000001 IOSB=%X00030001 %X0000FF00 D=61 62 63
+: <CR><NUL>$<SP>
+# 230 FINISH
+# 230.1 WAIT FIRST TIMEOUT 8
+# 230.2 WHEN "<NUL>$ "
+# 231 END CASE Q25 passed
+# 233 CASE Q26 "NORECALL: Down"
+# 234 TYPE "IL Q08"
+| IL Q08
+: Q><SP>
+# 235 WAIT "Q> " TIMEOUT 20
+# 236 KEY DOWN
+# 237 FINISH
+# 237.1 WAIT FIRST TIMEOUT 8
+# not met at line 237.1: "<NUL>$ " not seen within 8 seconds, so WHEN TIMEOUT runs
+# 237.3 WHEN TIMEOUT
+# 237.4 SEND "X<CR>"
+| X
+| <CR>#Q R0=%X00000001 IOSB=%X00010001 %X0001FF0D D=58 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 237.5 WAIT FIRST TIMEOUT 8
+# 237.6 WHEN "<NUL>$ "
+# 238 END CASE Q26 passed
+# 240 CASE Q27 "line editing, the default terminators: a, Ctrl/G"
+# 241 TYPE "IL Q09"
+| IL Q09
+: Q><SP>
+# 242 WAIT "Q> " TIMEOUT 20
+# 243 SEND "a<^G>"
+: a
+# 244 FINISH
+# 244.1 WAIT FIRST TIMEOUT 8
+# not met at line 244.1: "<NUL>$ " not seen within 8 seconds, so WHEN TIMEOUT runs
+# 244.3 WHEN TIMEOUT
+# 244.4 SEND "X<CR>"
+| X
+| <CR>#Q R0=%X00000001 IOSB=%X00020001 %X0001FF0D D=61 58 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 244.5 WAIT FIRST TIMEOUT 8
+# 244.6 WHEN "<NUL>$ "
+# 245 END CASE Q27 passed
+# 249 CASE V01 "CVTLOW, AUTO_TAB: 12jan99 fills the field"
+# 250 TYPE "IL V01"
+| IL V01
+: V><SP>
+# 251 WAIT "V> " TIMEOUT 20
+# 252 SEND "12jan99"
+: 12-JAN-9
+# 253 FINISH
+| 9
+| #Q R0=%X00000001 IOSB=%X00090001 %X0000FF00 D=31 32 2D 4A 41 4E 2D 39 39 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 253.1 WAIT FIRST TIMEOUT 8
+# 253.2 WHEN "<NUL>$ "
+# 254 END CASE V01 passed
+# 256 CASE V02 "CVTLOW: 12jan99, then ! after the full field"
+# 257 TYPE "IL V02"
+| IL V02
+: V><SP>
+# 258 WAIT "V> " TIMEOUT 20
+# 259 SEND "12jan99!"
+: 12-JAN-99
+# 260 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00090001 %X0901FF21 D=31 32 2D 4A 41 4E 2D 39 39 21 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 260.1 WAIT FIRST TIMEOUT 8
+# 260.2 WHEN "<NUL>$ "
+# 261 END CASE V02 passed
+# 263 CASE V03 "1, then x where a digit goes"
+# 264 TYPE "IL V02"
+| IL V02
+: V><SP>
+# 265 WAIT "V> " TIMEOUT 20
+# 266 SEND "1x"
+: 1
+# 267 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00090001 %X0101FF78 D=31 20 2D 20 20 20 2D 20 20 78 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 267.1 WAIT FIRST TIMEOUT 8
+# 267.2 WHEN "<NUL>$ "
+# 268 END CASE V03 passed
+# 270 CASE V04 "1, then Return"
+# 271 TYPE "IL V02"
+| IL V02
+: V><SP>
+# 272 WAIT "V> " TIMEOUT 20
+# 273 SEND "1<CR>"
+: 1
+# 274 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00090001 %X0101FF0D D=31 20 2D 20 20 20 2D 20 20 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 274.1 WAIT FIRST TIMEOUT 8
+# 274.2 WHEN "<NUL>$ "
+# 275 END CASE V04 passed
+# 277 CASE V05 "INIOFFSET 9: the field shown; 1"
+# 278 TYPE "IL V05"
+| IL V05
+: V><SP>
+# 279 WAIT "V> " TIMEOUT 20
+# 280 SLEEP 1
+: **-***-**
+# 281 SEND "1"
+# 282 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00090001 %X0901FF31 D=20 20 2D 20 20 20 2D 20 20 31 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 282.1 WAIT FIRST TIMEOUT 8
+# 282.2 WHEN "<NUL>$ "
+# 283 END CASE V05 passed
+# 285 CASE V06 "TERM_DEL: DELETE at the field's start"
+# 286 TYPE "IL V06"
+| IL V06
+: V><SP>
+# 287 WAIT "V> " TIMEOUT 20
+# 288 SEND "<DEL>"
+# 289 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00090001 %X0001FF7F D=20 20 2D 20 20 20 2D 20 20 7F 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 289.1 WAIT FIRST TIMEOUT 8
+# 289.2 WHEN "<NUL>$ "
+# 290 END CASE V06 passed
+# 292 CASE V07 "ARROWS, no ESCAPE: 12, Left"
+# 293 TYPE "IL V07"
+| IL V07
+: V><SP>
+# 294 WAIT "V> " TIMEOUT 20
+# 295 SEND "12"
+: 1
+# 296 KEY LEFT
+# 297 FINISH
+| 2-
+| #Q R0=%X00000001 IOSB=%X00090001 %X0301001B D=31 32 2D 20 20 20 2D 20 20 1B 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 297.1 WAIT FIRST TIMEOUT 8
+# 297.2 WHEN "<NUL>$ "
+# 298 CLEAN
+# 298.1 SLEEP 1
+: [D
+# 298.2 SEND "<^U>"
+# 298.3 SLEEP 1
+: <CR>
+: <ESC>[K<CR><NUL>$<SP>
+: <ESC>[K
+# 299 END CASE V07 passed
+# 301 CASE V08 "ARROWS, TERM_ARROW, no ESCAPE: Left at the field's start"
+# 302 TYPE "IL V08"
+| IL V08
+: V><SP>
+# 303 WAIT "V> " TIMEOUT 20
+# 304 KEY LEFT
+# 305 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00090001 %X0001001B D=20 20 2D 20 20 20 2D 20 20 1B 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 305.1 WAIT FIRST TIMEOUT 8
+# 305.2 WHEN "<NUL>$ "
+# 306 CLEAN
+# 306.1 SLEEP 1
+: [D
+# 306.2 SEND "<^U>"
+# 306.3 SLEEP 1
+: <CR>
+: <ESC>[K<CR><NUL>$<SP>
+: <ESC>[K
+# 307 END CASE V08 passed
+# 309 CASE V09 "no ARROWS, no ESCAPE: 1, then Left"
+# 310 TYPE "IL V09"
+| IL V09
+: V><SP>
+# 311 WAIT "V> " TIMEOUT 20
+# 312 SEND "1"
+# 313 KEY LEFT
+# 314 FINISH
+| 1
+| #Q R0=%X00000001 IOSB=%X00090001 %X0101FF1B D=31 20 2D 20 20 20 2D 20 20 1B 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 314.1 WAIT FIRST TIMEOUT 8
+# 314.2 WHEN "<NUL>$ "
+# 315 CLEAN
+# 315.1 SLEEP 1
+: [D
+# 315.2 SEND "<^U>"
+# 315.3 SLEEP 1
+: <CR>
+: <ESC>[K<CR><NUL>$<SP>
+: <ESC>[K
+# 316 END CASE V09 passed
+# 318 CASE V10 "TOGGLE, ARROWS, a printable field of 4, no INIOFFSET: a"
+# 319 TYPE "IL V10"
+| IL V10
+: V><SP>
+# 320 WAIT "V> " TIMEOUT 20
+# 321 SEND "a"
+# 322 FINISH
+| ....
+| #Q R0=%X00000001 IOSB=%X00040001 %X04010061 D=20 20 20 20 61 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 322.1 WAIT FIRST TIMEOUT 8
+# 322.2 WHEN "<NUL>$ "
+# 323 END CASE V10 passed
+# 325 CASE V11 "a right-justified field of 3 digits: 12, DELETE, 3, Return"
+# 326 TYPE "IL V11"
+| IL V11
+: V><SP>
+# 327 WAIT "V> " TIMEOUT 20
+: _
+# 328 SEND "12<DEL>3<CR>"
+: __V> __1V> _12V> __1V> _13
+# 329 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00030001 %X0201FF0D D=20 31 33 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 329.1 WAIT FIRST TIMEOUT 8
+# 329.2 WHEN "<NUL>$ "
+# 330 END CASE V11 passed
+# 332 CASE V12 "the right-justified field: 1234"
+# 333 TYPE "IL V11"
+| IL V11
+: V><SP>
+# 334 WAIT "V> " TIMEOUT 20
+# 335 SEND "1234"
+: ___V> __1V> _12V> 123
+# 336 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00030001 %X0301FF34 D=31 32 33 34 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 336.1 WAIT FIRST TIMEOUT 8
+# 336.2 WHEN "<NUL>$ "
+# 337 END CASE V12 passed
+# 339 CASE V13 "no FILLCHR, INIOFFSET 9: 1"
+# 340 TYPE "IL V13"
+| IL V13
+: V><SP>
+# 341 WAIT "V> " TIMEOUT 20
+# 342 SLEEP 1
+:   -   - <SP>
+# 343 SEND "1"
+# 344 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00090001 %X0901FF31 D=20 20 2D 20 20 20 2D 20 20 31 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 344.1 WAIT FIRST TIMEOUT 8
+# 344.2 WHEN "<NUL>$ "
+# 345 END CASE V13 passed
+# 347 CASE V14 "NOCLEAR, INIOFFSET 9: 1"
+# 348 TYPE "IL V14"
+| IL V14
+: V><SP>
+# 349 WAIT "V> " TIMEOUT 20
+# 350 SLEEP 1
+: **-   - <SP>
+# 351 SEND "1"
+# 352 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00090001 %X0901FF31 D=20 20 2D 20 20 20 2D 20 20 31 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 352.1 WAIT FIRST TIMEOUT 8
+# 352.2 WHEN "<NUL>$ "
+# 353 END CASE V14 passed
+# 355 CASE V15 "ALTECHSTR !!: 12, Return"
+# 356 TYPE "IL V15"
+| IL V15
+: V><SP>
+# 357 WAIT "V> " TIMEOUT 20
+# 358 SEND "12<CR>"
+: !!12-
+# 359 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00090001 %X0301FF0D D=31 32 2D 20 20 20 2D 20 20 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 359.1 WAIT FIRST TIMEOUT 8
+# 359.2 WHEN "<NUL>$ "
+# 360 END CASE V15 passed
+# 362 CASE V16 "a write that breaks through, 3 seconds in: 1 typed"
+# 363 TYPE "IL V16"
+| IL V16
+: V><SP>
+# 364 WAIT "V> " TIMEOUT 20
+# 365 SEND "1"
+| 1
+: NEWS
+# 366 WAIT "NEWS" TIMEOUT 20
+|
+: <NUL>
+# 367 FINISH
+| <NUL>
+| #Q R0=%X00000001 IOSB=%X000902D4 %X0100FF00 D=31 20 2D 20 20 20 2D 20 20 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 367.1 WAIT FIRST TIMEOUT 8
+# 367.2 WHEN "<NUL>$ "
+# 368 END CASE V16 passed
+# 370 CASE V17 "no PICSTRNG"
+# 371 TYPE "IL V17"
+: IL V17
+# 372 FINISH
+|
+| <CR>#Q R0=%X00000014 IOSB=%X00000000 %X00000000 D=2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 372.1 WAIT FIRST TIMEOUT 8
+# 372.2 WHEN "<NUL>$ "
+# 373 END CASE V17 passed
+# 375 CASE V18 "PICSTRNG of 8 for INISTRNG of 9"
+# 376 TYPE "IL V18"
+: IL V18
+# 377 FINISH
+|
+| <CR>#Q R0=%X00000014 IOSB=%X00000000 %X00000000 D=2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 377.1 WAIT FIRST TIMEOUT 8
+# 377.2 WHEN "<NUL>$ "
+# 378 END CASE V18 passed
+# 380 CASE V19 "the field of 9 in a 5-byte buffer"
+# 381 TYPE "IL V19"
+: IL V19
+# 382 SLEEP 1
+|
+| <CR>#Q R0=%X00000014 IOSB=%X00000000 %X00000000 D=2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 383 FINISH
+# 383.1 WAIT FIRST TIMEOUT 8
+# 383.2 WHEN "<NUL>$ "
+# 384 END CASE V19 passed
+# 386 CASE V20 "a printable position: Tab"
+# 387 TYPE "IL V20"
+| IL V20
+: V><SP>
+# 388 WAIT "V> " TIMEOUT 20
+# 389 SEND "<^I>"
+: <SP>
+# 390 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00010001 %X0101FF09 D=20 09 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 390.1 WAIT FIRST TIMEOUT 8
+# 390.2 WHEN "<NUL>$ "
+# 391 END CASE V20 passed
+# 393 CASE V21 "two ANY positions, INIOFFSET 0: ~, then Tab"
+# 394 TYPE "IL V21"
+| IL V21
+: V><SP>
+# 395 WAIT "V> " TIMEOUT 20
+# 396 SEND "~<^I>"
+: ~
+# 397 FINISH
+: <HT>
+# 397.1 WAIT FIRST TIMEOUT 8
+# not met at line 397.1: "<NUL>$ " not seen within 8 seconds, so WHEN TIMEOUT runs
+# 397.3 WHEN TIMEOUT
+# 397.4 SEND "X<CR>"
+|
+| #Q R0=%X00000001 IOSB=%X00020001 %X0201FF58 D=7E 09 58 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 397.5 WAIT FIRST TIMEOUT 8
+# 397.6 WHEN "<NUL>$ "
+# 398 END CASE V21 passed
+# 400 CASE V22 "TERM with 1 alone: 1, then Return"
+# 401 TYPE "IL V22"
+|
+| <CR><NUL>$ IL V22
+: V><SP>
+# 402 WAIT "V> " TIMEOUT 20
+# 403 SEND "1<CR>"
+: 1
+# 404 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00090001 %X0101FF0D D=31 20 2D 20 20 20 2D 20 20 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 404.1 WAIT FIRST TIMEOUT 8
+# 404.2 WHEN "<NUL>$ "
+# 405 END CASE V22 passed
+# 407 CASE V23 "right-justified, OTHERWAY, TOGGLE: refused?"
+# 408 TYPE "IL V23"
+| IL V23
+| <CR>#Q R0=%X00000014 IOSB=%X00000000 %X00000000 D=2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 409 WAIT FIRST TIMEOUT 20
+# 413 WHEN "<NUL>$ "
+# 415 END CASE V23 passed
+# 417 CASE V24 "three NUMPUNC positions, INIOFFSET 0: +, -, ., then ,"
+# 418 TYPE "IL V24"
+| IL V24
+: V><SP>
+# 419 WAIT "V> " TIMEOUT 20
+# 420 SEND "+-.,"
+: +-.
+# 421 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00030001 %X0301FF2C D=2B 2D 2E 2C 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 421.1 WAIT FIRST TIMEOUT 8
+# 421.2 WHEN "<NUL>$ "
+# 422 END CASE V24 passed
+# 424 CASE V25 "ARROWS, ESCAPE: 12, Left, Left, 5, Return"
+# 425 TYPE "IL V25"
+| IL V25
+: V><SP>
+# 426 WAIT "V> " TIMEOUT 20
+# 427 SEND "12"
+: 1
+# 428 KEY LEFT
+# 429 KEY LEFT
+# 430 SEND "5<CR>"
+: 2-<BS><BS>
+# 431 FINISH
+| <BS>5
+| #Q R0=%X00000001 IOSB=%X00090001 %X0101000D D=35 32 2D 20 20 20 2D 20 20 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 431.1 WAIT FIRST TIMEOUT 8
+# 431.2 WHEN "<NUL>$ "
+# 432 END CASE V25 passed
+# 434 CASE V26 "ARROWS, TERM_ARROW, ESCAPE: Left at the field's start"
+# 435 TYPE "IL V26"
+| IL V26
+: V><SP>
+# 436 WAIT "V> " TIMEOUT 20
+# 437 KEY LEFT
+# 438 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00090001 %X0003001B D=20 20 2D 20 20 20 2D 20 20 1B 5B 44 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 438.1 WAIT FIRST TIMEOUT 8
+# 438.2 WHEN "<NUL>$ "
+# 439 END CASE V26 passed
+# 441 CASE V36 "ARROWS, TERM_ARROW, ESCAPE: 12jan9, Right at the field's end"
+# 442 TYPE "IL V26"
+| IL V26
+: V><SP>
+# 443 WAIT "V> " TIMEOUT 20
+# 444 SEND "12jan9"
+: 12-jan-
+# 445 KEY RIGHT
+# 446 FINISH
+: 9*
+# 446.1 WAIT FIRST TIMEOUT 8
+# not met at line 446.1: "<NUL>$ " not seen within 8 seconds, so WHEN TIMEOUT runs
+# 446.3 WHEN TIMEOUT
+# 446.4 SEND "X<CR>"
+|
+| #Q R0=%X00000001 IOSB=%X00090001 %X09010058 D=31 32 2D 6A 61 6E 2D 39 20 58 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 446.5 WAIT FIRST TIMEOUT 8
+# 446.6 WHEN "<NUL>$ "
+# 447 END CASE V36 passed
+# 449 CASE V27 "ESCAPE, no ARROWS: 1, then Left"
+# 450 TYPE "IL V27"
+|
+| <CR><NUL>$ IL V27
+: V><SP>
+# 451 WAIT "V> " TIMEOUT 20
+# 452 SEND "1"
+# 453 KEY LEFT
+# 454 FINISH
+| 1
+| #Q R0=%X00000001 IOSB=%X00090001 %X0103FF1B D=31 20 2D 20 20 20 2D 20 20 1B 5B 44 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 454.1 WAIT FIRST TIMEOUT 8
+# 454.2 WHEN "<NUL>$ "
+# 455 END CASE V27 passed
+# 457 CASE V28 "TOGGLE, ARROWS, ESCAPE, INIOFFSET 0: ab, Left, Ctrl/A, X, Return"
+# 458 TYPE "IL V28"
+| IL V28
+: V><SP>
+# 459 WAIT "V> " TIMEOUT 20
+# 460 SEND "ab"
+: a
+# 461 KEY LEFT
+# 462 SEND "<^A>X<CR>"
+: b<BS>Xb.<BS><BS><BS>
+# 463 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00040001 %X0101020D D=61 58 62 20 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 463.1 WAIT FIRST TIMEOUT 8
+# 463.2 WHEN "<NUL>$ "
+# 464 END CASE V28 passed
+# 466 CASE V29 "AUTO_TAB with ARROWS: 12jan99, the status byte valid"
+# 467 TYPE "IL V29"
+| IL V29
+: V><SP>
+# 468 WAIT "V> " TIMEOUT 20
+# 469 SEND "12jan99"
+: 12-JAN-9
+# 470 FINISH
+| 9
+| #Q R0=%X00000001 IOSB=%X00090001 %X09000100 D=31 32 2D 4A 41 4E 2D 39 39 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 470.1 WAIT FIRST TIMEOUT 8
+# 470.2 WHEN "<NUL>$ "
+# 471 END CASE V29 passed
+# 473 CASE V30 "right-justified, TOGGLE: refused?"
+# 474 TYPE "IL V30"
+| IL V30
+| <CR>#Q R0=%X00000014 IOSB=%X00000000 %X00000000 D=2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 475 WAIT FIRST TIMEOUT 20
+# 479 WHEN "<NUL>$ "
+# 481 END CASE V30 passed
+# 483 CASE V31 "right-justified, OTHERWAY, TOGGLE, ARROWS: refused?"
+# 484 TYPE "IL V31"
+| IL V31
+| <CR>#Q R0=%X00000014 IOSB=%X00000000 %X00000000 D=2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 485 WAIT FIRST TIMEOUT 20
+# 489 WHEN "<NUL>$ "
+# 491 END CASE V31 passed
+# 493 CASE V32 "left-justified, OTHERWAY without TOGGLE: refused?"
+# 494 TYPE "IL V32"
+| IL V32
+| <CR>#Q R0=%X00000014 IOSB=%X00000000 %X00000000 D=2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 495 WAIT FIRST TIMEOUT 20
+# 499 WHEN "<NUL>$ "
+# 501 END CASE V32 passed
+# 503 CASE V33 "INIOFFSET 3 in the date field: what is shown; 4, Return"
+# 504 TYPE "IL V33"
+| IL V33
+: V><SP>
+# 505 WAIT "V> " TIMEOUT 20
+# 506 SLEEP 1
+: **-
+# 507 SEND "4<CR>"
+|
+| #Q R0=%X00000001 IOSB=%X00090001 %X0301FF34 D=20 20 2D 20 20 20 2D 20 20 34 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 508 FINISH
+# 508.1 WAIT FIRST TIMEOUT 8
+# 508.2 WHEN "<NUL>$ "
+# 509 END CASE V33 passed
+# 511 CASE V34 "the right-justified field: 1, Return: the index"
+# 512 TYPE "IL V11"
+|
+| <CR><NUL>$ IL V11
+: V><SP>
+# 513 WAIT "V> " TIMEOUT 20
+# 514 SEND "1<CR>"
+: ___V> __1
+# 515 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00030001 %X0201FF0D D=20 20 31 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 515.1 WAIT FIRST TIMEOUT 8
+# 515.2 WHEN "<NUL>$ "
+# 516 END CASE V34 passed
+# 518 CASE V35 "TOGGLE without ARROWS, INIOFFSET 0: ab, Ctrl/A, X, Return"
+# 519 TYPE "IL V35"
+| IL V35
+| <CR>#Q R0=%X00000014 IOSB=%X00000000 %X00000000 D=2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 520 WAIT FIRST TIMEOUT 20
+# 524 WHEN "<NUL>$ "
+# 526 END CASE V35 passed
+# 531 CASE Q29 "INISTRNG abc, INIOFFSET 4, one past it: d, Return"
+# 532 TYPE "IL Q29"
+| IL Q29
+# 533 WAIT FIRST TIMEOUT 10
+# not met at line 533: "<NUL>$ " not seen within 10 seconds, so WHEN TIMEOUT runs
+# 535 WHEN TIMEOUT
+# 536 SEND "d<CR>"
+: d
+# 537 FINISH
+|
+| <CR>#Q R0=%X00000001 IOSB=%X00040001 %X0001FF0D D=61 62 63 64 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 537.1 WAIT FIRST TIMEOUT 8
+# 537.2 WHEN "<NUL>$ "
+# 539 END CASE Q29 passed
+# 541 CASE Q30 "TERM's short form, Ctrl/G alone: a, Ctrl/Z, b, Ctrl/G"
+# 542 TYPE "IL Q21"
+| IL Q21
+: Q><SP>
+# 543 WAIT "Q> " TIMEOUT 20
+# 544 SEND "a<^Z>b<^G>"
+: ab
+# 545 FINISH
+| <BEL>
+| #Q R0=%X00000001 IOSB=%X00020001 %X0001FF07 D=61 62 07 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 545.1 WAIT FIRST TIMEOUT 8
+# 545.2 WHEN "<NUL>$ "
+# 546 END CASE Q30 passed
+# 548 CASE V37 "right-justified, ARROWS: refused?"
+# 549 TYPE "IL V37"
+| IL V37
+| <CR>#Q R0=%X00000014 IOSB=%X00000000 %X00000000 D=2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 550 WAIT FIRST TIMEOUT 20
+# 554 WHEN "<NUL>$ "
+# 556 END CASE V37 passed
+# 558 CASE V38 "the right-justified field: Return alone: the index"
+# 559 TYPE "IL V11"
+| IL V11
+: V><SP>
+# 560 WAIT "V> " TIMEOUT 20
+# 561 SEND "<CR>"
+: ___
+# 562 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00030001 %X0201FF0D D=20 20 20 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 562.1 WAIT FIRST TIMEOUT 8
+# 562.2 WHEN "<NUL>$ "
+# 563 END CASE V38 passed
+# 565 CASE V39 "the right-justified field: 12, Return: the index"
+# 566 TYPE "IL V11"
+| IL V11
+: V><SP>
+# 567 WAIT "V> " TIMEOUT 20
+# 568 SEND "12<CR>"
+: ___V> __1V> _12
+# 569 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00030001 %X0201FF0D D=20 31 32 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 569.1 WAIT FIRST TIMEOUT 8
+# 569.2 WHEN "<NUL>$ "
+# 570 END CASE V39 passed
+# 572 CASE V40 "the right-justified field: 1, DELETE, Return: the index"
+# 573 TYPE "IL V11"
+| IL V11
+: V><SP>
+# 574 WAIT "V> " TIMEOUT 20
+# 575 SEND "1<DEL><CR>"
+: ___V> __1V> ___
+# 576 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00030001 %X0201FF0D D=20 20 20 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 576.1 WAIT FIRST TIMEOUT 8
+# 576.2 WHEN "<NUL>$ "
+# 577 END CASE V40 passed
+# 579 CASE V41 "the right-justified field: 123, Return: the index"
+# 580 TYPE "IL V11"
+| IL V11
+: V><SP>
+# 581 WAIT "V> " TIMEOUT 20
+# 582 SEND "123<CR>"
+: ___V> __1V> _12V> 123
+# 583 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00030001 %X0201FF0D D=31 32 33 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 583.1 WAIT FIRST TIMEOUT 8
+# 583.2 WHEN "<NUL>$ "
+# 584 END CASE V41 passed
+# 586 CASE V42 "the right-justified field: 12, DELETE, DELETE, Return: the index"
+# 587 TYPE "IL V11"
+| IL V11
+: V><SP>
+# 588 WAIT "V> " TIMEOUT 20
+# 589 SEND "12<DEL><DEL><CR>"
+: ___V> __1V> _12V> __1V> ___
+# 590 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00030001 %X0201FF0D D=20 20 20 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 590.1 WAIT FIRST TIMEOUT 8
+# 590.2 WHEN "<NUL>$ "
+# 591 END CASE V42 passed
+# 593 CASE V43 "two ANY positions, INIOFFSET 0: Return"
+# 594 TYPE "IL V21"
+| IL V21
+: V><SP>
+# 595 WAIT "V> " TIMEOUT 20
+# 596 SEND "<CR>"
+# 597 FINISH
+|
+# 597.1 WAIT FIRST TIMEOUT 8
+# not met at line 597.1: "<NUL>$ " not seen within 8 seconds, so WHEN TIMEOUT runs
+# 597.3 WHEN TIMEOUT
+# 597.4 SEND "X<CR>"
+| X
+# 597.5 WAIT FIRST TIMEOUT 8
+# not met at line 597.5: "<NUL>$ " not seen within 8 seconds, so WHEN TIMEOUT runs
+# 597.7 WHEN TIMEOUT
+# 597.8 SEND "X<CR>"
+| X
+# 597.9 WAIT "<NUL>$ " TIMEOUT 20
+# FAILED at line 597.9: "<NUL>$ " not seen within 20 seconds
+# 28 RECOVER
+# 29 DCL_INTERRUPT
+# 29.1 KEY CTRL/Y
+: <CR>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 29.2 SYNC "<NUL>$ " TIMEOUT 60
+# 30 END RECOVER
+# 598 END CASE V43 recovered
+# 600 CASE V44 "insert mode: ab, Left, Ctrl/A, X, Y, Return"
+# 601 TYPE "IL V28"
+| IL V28
+: V><SP>
+# 602 WAIT "V> " TIMEOUT 20
+# 603 SEND "ab"
+: a
+# 604 KEY LEFT
+# 605 SEND "<^A>XY<CR>"
+: b<BS>Xb.<BS><BS><BS>YXb<BS><BS><BS>
+# 606 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00040001 %X0101020D D=61 59 58 62 0D 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 606.1 WAIT FIRST TIMEOUT 8
+# 606.2 WHEN "<NUL>$ "
+# 607 END CASE V44 passed
+# 609 CASE V45 "ARROWS, ESCAPE: 12jan99 filling the field, then X"
+# 610 TYPE "IL V25"
+| IL V25
+: V><SP>
+# 611 WAIT "V> " TIMEOUT 20
+# 612 SEND "12jan99X"
+: 12-jan-99
+# 613 FINISH
+|
+| #Q R0=%X00000001 IOSB=%X00090001 %X09010058 D=31 32 2D 6A 61 6E 2D 39 39 58 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 613.1 WAIT FIRST TIMEOUT 8
+# 613.2 WHEN "<NUL>$ "
+# 614 END CASE V45 passed
+# 618 CASE E01 "ETO and RNE, the list a prompt and CVTLOW: ab, Return"
+# 619 TYPE "IL E01"
+| IL E01
+: Q><SP>
+# 620 WAIT "Q> " TIMEOUT 20
+# 621 SEND "ab<CR>"
+: AB
+# 622 FINISH
+|
+| <CR>#R STS=%X00010001 STV=%X0001FF0D RSZ=2 D=41 42 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 622.1 WAIT FIRST TIMEOUT 8
+# 622.2 WHEN "<NUL>$ "
+# 623 END CASE E01 passed
+# 625 CASE E02 "ETO, PMT, CVT, and no XABTRM"
+# 626 TYPE "IL E02"
+: IL E02
+# 627 FINISH
+|
+| <CR>#R STS=%X00018704 STV=%X00000000 RSZ=0 D=2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 627.1 WAIT FIRST TIMEOUT 8
+# 627.2 WHEN "<NUL>$ "
+# 628 END CASE E02 passed
+# 630 CASE E03 "ETO, the list an unknown item"
+# 631 TYPE "IL E03"
+: IL E03
+# 632 FINISH
+|
+| <CR>#R STS=%X0001C10C STV=%X00000014 RSZ=0 D=2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 632.1 WAIT FIRST TIMEOUT 8
+# 632.2 WHEN "<NUL>$ "
+# 633 END CASE E03 passed
+# 635 CASE E04 "ETO, the list V01's field: 12jan99"
+# 636 TYPE "IL E04"
+| IL E04
+: V><SP>
+# 637 WAIT "V> " TIMEOUT 20
+# 638 SEND "12jan99"
+: 12-JAN-9
+# 639 FINISH
+| 9
+| #R STS=%X000181B8 STV=%X0000FF00 RSZ=9 D=31 32 2D 4A 41 4E 2D 39 39 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 639.1 WAIT FIRST TIMEOUT 8
+# 639.2 WHEN "<NUL>$ "
+# 640 END CASE E04 passed
+# 642 CASE E05 "ETO, Q04's list, a 5-byte buffer: a, then PF1"
+# 643 TYPE "IL E05"
+| IL E05
+: Q><SP>
+# 644 WAIT "Q> " TIMEOUT 20
+# 645 SEND "a"
+# 646 KEY PF1
+# 647 FINISH
+| a
+| #R STS=%X00010001 STV=%X0003FF1B RSZ=1 D=61 1B 4F 50 2E
+: <CR><NUL>$<SP>
+# 647.1 WAIT FIRST TIMEOUT 8
+# 647.2 WHEN "<NUL>$ "
+# 648 END CASE E05 passed
+# 650 CASE E06 "ETO, TIMEOUT 3, nothing typed"
+# 651 TYPE "IL E06"
+| IL E06
+| Q><SP>
+| #R STS=%X000181B0 STV=%X00000000 RSZ=0 D=2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 652 WAIT "<NUL>$ " TIMEOUT 20
+# 653 END CASE E06 passed
+# 655 CASE E07 "ETO, V29's list, the status byte valid: 12jan99"
+# 656 TYPE "IL E07"
+| IL E07
+: V><SP>
+# 657 WAIT "V> " TIMEOUT 20
+# 658 SEND "12jan99"
+: 12-JAN-9
+# 659 FINISH
+| 9
+| #R STS=%X000181B8 STV=%X09000100 RSZ=9 D=31 32 2D 4A 41 4E 2D 39 39 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E
+: <CR><NUL>$<SP>
+# 659.1 WAIT FIRST TIMEOUT 8
+# 659.2 WHEN "<NUL>$ "
+# 660 END CASE E07 passed
+# get190b.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# get190b.probe:6 PROBE_DONE
+# get190b.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# get190b.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# get190b.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# get190b.probe:6.2.2 WHEN "<NUL>$ "
+# get190b.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# get190b.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# get190b.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# get190b.probe:6.4.2 WHEN "<NUL>$ "
+# get190b.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# get190b.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# get190b.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# get190b.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# get190b.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# get190b.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:30 SET KEYDELAY 50
+# simh.connection:31 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:32 DCL_INTERRUPT
+# simh.connection:32.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:32.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:33 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   07:33:56<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 07:33:56.42  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server shutting down
+| Event time:               17-DEC-2026 07:33:56.42
+| PID:                      00000110       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  17-DEC-2026 07:33:56.52  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:34 WAIT FIRST TIMEOUT 900
+:  - use cons
+# simh.connection:36 WHEN "SHUTDOWN COMPLETE"
+| ole to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 8185DAD3 (BRB 8185DAD3)
+: sim><SP>
+# simh.connection:37 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:39 SYNC QUIET 3
+# simh.connection:40 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:41 WAIT END TIMEOUT 30
+# probe testdata/get190b/get190b.probe ended, 1 failure
+# 83 cases: 82 passed, 1 recovered

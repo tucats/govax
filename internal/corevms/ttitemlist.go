@@ -277,9 +277,16 @@ func (env *Environment) applyItems(q *qioRead, items []readItem) uint32 {
 
 	// ESCTRMOVR, or an initial string, past the buffer is refused (VMS
 	// 7.1 refused an INISTRNG of 6 for a buffer of 3: testdata/get190b's
-	// Q17), and so is an INIOFFSET past the initial string (Q28: 5 for
-	// "abc").
-	if q.escapeRoom > int(q.size) || len(q.initial) > int(q.size) || q.echoFrom > len(q.initial) {
+	// Q17), and so is an INIOFFSET past the initial string. A default-mode
+	// read's offset is one-based, and one past the string echoes none of
+	// it (Q29: 4 for "abc" taken, Q28: 5 refused); a read-verify field's
+	// is an index into the field, its end the last (unconfirmed past it).
+	last := len(q.initial)
+	if !q.verify {
+		last++
+	}
+
+	if q.escapeRoom > int(q.size) || len(q.initial) > int(q.size) || q.echoFrom > last {
 		return ssBadParam
 	}
 
@@ -288,8 +295,6 @@ func (env *Environment) applyItems(q *qioRead, items []readItem) uint32 {
 	if q.verify && !offsetSet {
 		q.echoFrom = len(q.initial)
 	}
-
-	q.echoFrom = min(q.echoFrom, len(q.initial))
 
 	if q.verify {
 		return env.verifyRead(q)
@@ -305,8 +310,8 @@ func (env *Environment) applyItems(q *qioRead, items []readItem) uint32 {
 // (VMS 7.1: testdata/get190b's V17 to V19); else SS$_BADPARAM. So are
 // modifiers that don't go together, as VMS 7.1 refused them: OTHERWAY
 // without TOGGLE (the manual: "TRM$M_TM_TOGGLE must equal 1"), TOGGLE
-// without ARROWS, and TOGGLE in a right-justified field (V23, V30 to V32,
-// V35; V31's R_JUST, OTHERWAY, TOGGLE, and ARROWS too). TRM$_FILLCHR's
+// without ARROWS, and TOGGLE or ARROWS in a right-justified field (V23,
+// V30 to V32, V35, V37). TRM$_FILLCHR's
 // first byte is the clear character, its second the fill; without it
 // both are spaces (V13).
 func (env *Environment) verifyRead(q *qioRead) uint32 {
@@ -318,7 +323,7 @@ func (env *Environment) verifyRead(q *qioRead) uint32 {
 	switch {
 	case m&tmOtherWay != 0 && m&tmToggle == 0,
 		m&tmToggle != 0 && m&tmArrows == 0,
-		m&tmToggle != 0 && m&tmRJust != 0:
+		m&tmRJust != 0 && m&(tmToggle|tmArrows) != 0:
 		return ssBadParam
 	}
 

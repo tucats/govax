@@ -7,7 +7,8 @@ import (
 
 // TestInitialEchoFrom: a TRM$_INISTRNG's TRM$_INIOFFSET is one-based: 0
 // echoes the prompt and the whole text, n the text from its nth
-// character and no prompt (VMS 7.1: testdata/get190b's Q02, Q22 to Q24);
+// character and no prompt (VMS 7.1: testdata/get190b's Q02, Q22 to Q24,
+// Q29);
 // the line holds all of it.
 func TestInitialEchoFrom(t *testing.T) {
 	t.Parallel()
@@ -21,6 +22,7 @@ func TestInitialEchoFrom(t *testing.T) {
 		{name: "from 1", echoFrom: 1, echo: "ABC"},
 		{name: "from 2", echoFrom: 2, echo: "BC"},
 		{name: "from 3", echoFrom: 3, echo: "C"},
+		{name: "one past it", echoFrom: 4, echo: ""},
 	}
 
 	for _, c := range cases {

@@ -452,7 +452,44 @@ two characters. The probe's third version asks it
 valid (V45), INIOFFSET one past the string (Q29), and Ctrl/Z beside an
 own set (Q30).
 
+Comparing each case's whole output, not only its IOSB, showed three
+echo differences the second run had too, now as VMS has them: a $QIO
+read whose time runs out ends its row if it wrote on it, a prompt or an
+echo ("Q> \r\n", Q06; `expire`, as a line or record read's already
+did); a read its initial string fills is delivered as it starts, not at
+the next key, which it had swallowed (Q25; ttline's `Editor.Done`); and
+Ctrl/U's redraw on the prompt's row writes the prompt from its last line
+feed, its carriage return included ("\r\e[K\r\0$ \e[K" at DCL, Q05,
+V07 to V09), where Ctrl/H writes only what follows the carriage return
+(tt143's A07; `promptRowText` beside `promptTail`).
+
+**2026-12-17 — subtask 9, VMS's third answers.** The author ran the
+probe's third version (`vax/get190b-run3.capture`, 83 cases, V43
+recovered):
+
+- **INIOFFSET one past the string** is taken: Q29 (4 for "abc") echoed
+  only the "d" typed, the line "abcd"; 5 is refused (Q28). A read-verify
+  offset past the field stays refused (unconfirmed).
+- **R_JUST with ARROWS** is SS$_BADPARAM (V37), so a right-justified
+  field takes neither ARROWS nor TOGGLE.
+- **The right-justified index** is the last position's, past it only
+  when a character the field would take, typed into the full field,
+  ended the read: 2 for "", "12", and "123" with Return, and after
+  DELETEs (V38 to V42, V41's "123" refuting the rule of the second
+  answers), 3 for "123" and 4 (V12).
+- **Confirmed as govax had them:** a second character inserted goes in
+  before the first, the cursor staying put (V44: "aYXb"); a full field
+  with ARROWS ends at the next character, FIELD_FULL clear (V45);
+  Ctrl/Z outside an own set is neither data nor a terminator (Q30:
+  "ab" for a, Ctrl/Z, b, Ctrl/G).
+- **Return in an ANY field** didn't end V43's read: Return, X, Return,
+  X, Return were each echoed, Return as CR LF, and the read went on
+  until Ctrl/Y. govax ends the read at Return there, for now. The
+  probe's fourth version asks whether Return is stored (V46: Return,
+  a, b, c), ends a full field (V47: a, b, Return), and what it does at
+  the second position (V48: a, Return, b, c).
+
 ## Where things stand
 
-Subtask 9: VMS's second answers are in govax; the probe's third run is
-next on the simh VAX, then the oracle (multitest's `TestGet190bOracle`).
+Subtask 9: the probe's fourth run is next on the simh VAX (V46 to V48),
+then the oracle (multitest's `TestGet190bOracle`).

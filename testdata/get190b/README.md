@@ -49,7 +49,7 @@ leaves open, which the phase doc logs as unconfirmed.
 | V11, V12, V34, V38–V42 | a right-justified field: DELETE, full, the index |
 | V15, V16 | ALTECHSTR; a write that breaks through |
 | V17–V19 | no picture, a short picture, a field past the buffer |
-| V21, V22, V24, V43 | the ANY and NUMPUNC classes; TERM beside read verify; Return in an ANY position |
+| V21, V22, V24, V43, V46–V48 | the ANY and NUMPUNC classes; TERM beside read verify; Return in an ANY field |
 | V23, V30–V32, V35, V37 | the modes: R_JUST with OTHERWAY and TOGGLE, with TOGGLE, with all three and ARROWS; OTHERWAY without TOGGLE; TOGGLE without ARROWS; R_JUST with ARROWS |
 | V28, V29, V44, V45 | TOGGLE and the arrows, a second character inserted; AUTO_TAB with the status byte valid; a full field with it valid |
 | E01–E07 | RAB$V_ETO: the list's prompt and CVTLOW with RNE set; ETO with no XABTRM; a bad list; a read-verify list; ESCTRMOVR; TIMEOUT; the status byte valid |
@@ -57,9 +57,10 @@ leaves open, which the phase doc logs as unconfirmed.
 The capture is `vax/get190b.capture`. VMS's earlier runs, of the
 probe's earlier versions, are kept because the phase doc's decisions
 cite them: `vax/get190b-run1.capture` (V1.0 of IL190, without Q22 to
-Q30, V25 to V45, and E07; some of its cases disturbed by keys a case
+Q30, V25 to V48, and E07; some of its cases disturbed by keys a case
 before them left typed ahead, which the script now clears, CLEAN, or
-doesn't type) and `vax/get190b-run2.capture` (V1.1, without Q29, Q30,
-and V37 to V45).
+doesn't type), `vax/get190b-run2.capture` (V1.1, without Q29, Q30, and
+V37 to V48), and `vax/get190b-run3.capture` (V1.2, without V46 to V48;
+V43 recovered, its read never ending).
 The run changes nothing on the VAX but the probe's own directory on the
 exchange volume.

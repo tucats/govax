@@ -382,10 +382,10 @@ func (env *Environment) terminalRead(req *ioRequest, q *qioRead) (ioStatus, uint
 	// host's terminal can't edit it, so it is the data's start. A
 	// read-verify read's field shows its first echoFrom characters.
 	prompt := q.prompt + q.initial
-	if from := min(max(q.echoFrom, 0), len(q.initial)); q.field != nil {
-		prompt = q.prompt + q.initial[:from]
+	if from := max(q.echoFrom, 0); q.field != nil {
+		prompt = q.prompt + q.initial[:min(from, len(q.initial))]
 	} else if from > 0 {
-		prompt = q.initial[from-1:]
+		prompt = q.initial[min(from-1, len(q.initial)):]
 	}
 
 	if pollOnly {

@@ -252,9 +252,10 @@ func TestVerify_rightJustified(t *testing.T) {
 		t.Errorf("field %q, want \" 13\"", e.Line())
 	}
 
-	// The index is the last position's while fill is left (get190b's
-	// V11, V34), the field's length once it is full (V12).
-	for keys, want := range map[string]int{"12\x7f3\r": 2, "1\r": 2, "\r": 2} {
+	// The index is the last position's (get190b's V11, V34, V38, V41),
+	// past it when a character typed into the full field ended the read
+	// (V12).
+	for keys, want := range map[string]int{"12\x7f3\r": 2, "1\r": 2, "\r": 2, "123\r": 2} {
 		e, _, _ := verifyRun(p, keys)
 		if r := e.Result(); r.Cursor != want {
 			t.Errorf("%q: the index %d, want %d", keys, r.Cursor, want)

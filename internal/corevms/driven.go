@@ -730,6 +730,12 @@ func (d *drivenState) start(r *terminalRead, spec readSpec, echoPrompt bool) boo
 		d.echoEditor(echo)
 	}
 
+	// A read its initial string filled has ended already, before any key
+	// (testdata/get190b's Q25); the type-ahead stays for the next read.
+	if e.Done() {
+		return d.finish(e.Result())
+	}
+
 	pending := d.typeAhead
 	d.typeAhead = nil
 
@@ -866,16 +872,25 @@ func (d *drivenState) takeKeyed(r *terminalRead) bool {
 	return keyed
 }
 
-// expire ends r, a timed read whose time has run out: it gets the line as
-// far as it was typed, with SS$_TIMEOUT, unless its line finished
-// meanwhile. The machine's.
+// expire ends r, a timed $QIO read whose time has run out: it gets the
+// line as far as it was typed, with SS$_TIMEOUT, unless its line
+// finished meanwhile. A read that wrote on its row (a prompt or an echo)
+// has the row ended as a timed line read's is: VMS 7.1 wrote "Q> \r\n"
+// before the next record (testdata/get190b's Q06); one that wrote
+// nothing, a program's key with IO$M_NOECHO, leaves the row to the
+// program. The machine's.
 func (d *drivenState) expire(r *terminalRead) drivenResult {
 	d.mu.Lock()
 
 	var typed []byte
 	if d.armed == r {
+		spec := d.spec
 		typed = []byte(d.editor.Line())
 		d.endRead()
+
+		if !spec.noEcho || spec.prompt != "" {
+			d.endTimedRow()
+		}
 	}
 
 	d.mu.Unlock()
@@ -994,6 +1009,13 @@ func (d *drivenState) poll(spec readSpec) drivenResult {
 	}
 
 	echoed(echo)
+
+	if e.Done() {
+		d.last = string(e.Result().Line)
+		d.owe(spec, e.Result())
+
+		return drivenResult{res: e.Result()}
+	}
 
 	pending := d.typeAhead
 	d.typeAhead = nil
