@@ -1,0 +1,15 @@
+! mnt191.probe: Phase 191's probe (README.md), VMS 7.1's MOUNT of a
+! drive with the right volume, the wrong one, and none, the
+! operator-assisted mount, and REPLY's answers to it. "govax probe"
+! sends MNT191J.COM and DVI191.COM to the probe's directory on the
+! exchange volume and runs mnt191.script there. The connection must
+! give the VAX DUA2: with the scratch volume SCR191 and DUA3: empty.
+!
+!     govax probe --connection mnt191 testdata/mnt191
+PROBE mnt191
+    SCRIPT "mnt191.script"
+    SEND "MNT191J.COM"
+    SEND "DVI191.COM"
+    CAPTURE "vax/mnt191.capture"
+    ACCOUNT SYSTEM
+END PROBE

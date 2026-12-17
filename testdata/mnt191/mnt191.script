@@ -1,0 +1,415 @@
+! mnt191.script - Phase 191's probe (README.md): VMS 7.1's MOUNT of a
+! drive with the right volume, the wrong one, and none; its labels,
+! logical names, and /OVERRIDE=IDENTIFICATION; the operator-assisted
+! mount and REPLY's answers to it; an unprivileged account's MOUNT and
+! INITIALIZE. "govax probe --connection mnt191 testdata/mnt191" runs it,
+! logged in as SYSTEM at OPA0:, which is also the operator; its default
+! directory is the probe's.
+!
+! The drives: DUA2: holds a scratch volume labeled SCR191, and DUA3: is
+! empty. Every MOUNT that isn't an assisted one is /NOASSIST, and every
+! DISMOUNT but Z01's is /NOUNLOAD, so that DUA2 stays ready for the next
+! case (Z01 asks what a DISMOUNT's default /UNLOAD does). An assisted
+! mount is made by a batch job (MNT191J.COM, P1 the case), so that OPA0
+! can answer its request; P01 needs the author's hands at simh's sim>.
+!
+! Each case leaves DUA2 dismounted and OPA0 enabled as an operator.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 80 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+    WATCH "sim> " STOP
+END IF
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+    DCL "STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
+    DCL "REPLY/ENABLE"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END RECOVER
+
+CLEANUP
+    DCL_INTERRUPT
+    DCL "REPLY/ENABLE"
+    DCL "DELETE 'T'MNT191J.COM;*,MNT191O.LOG;*"
+    DCL "STOP/QUEUE/NEXT SYS$BATCH"
+END CLEANUP
+
+! JOB submits MNT191J.COM's case name as SYSTEM, its log in the probe's
+! directory; $ENTRY is its entry.
+PROCEDURE JOB name
+    DCL "SUBMIT/NOPRINTER/LOG_FILE='HERE'<$name>.LOG/PARAMETERS=<$name> 'HERE'MNT191J"
+END PROCEDURE
+
+! REQUEST waits for the operator's message of a mount request at OPA0,
+! and keeps its number as <$req>. With none, <$req> keeps its last
+! value (SETUP's 0, or an earlier request's), so that the case goes on
+! to the job's end and its log: REPLY then says there is no such request.
+PROCEDURE REQUEST
+    WAIT MATCH "(?i)request (\d+)\D" INTO req TIMEOUT 60 ELSE NOTE "no request came"
+    SLEEP 3
+END PROCEDURE
+
+! ENDJOB waits for the job's end. A job still waiting after the time
+! given is stopped, which cancels its request.
+PROCEDURE ENDJOB TIMEOUT=60
+    TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+    WAIT FIRST TIMEOUT <$TIMEOUT>
+        WHEN "<NUL>$ "
+        WHEN TIMEOUT
+            NOTE "the job didn't end by itself: stopped"
+            DCL_INTERRUPT
+            DCL "STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
+            DCL "SYNCHRONIZE/ENTRY='$ENTRY'"
+    END WAIT
+    SLEEP 3
+END PROCEDURE
+
+! LOG types a job's log and deletes it.
+PROCEDURE LOG name
+    DCL "TYPE 'HERE'<$name>.LOG"
+    DCL "DELETE 'HERE'<$name>.LOG;*"
+END PROCEDURE
+
+! SETUP: HERE is the probe's directory and T is TESTER's; <$req> starts
+! as 0, from output DCL makes in pieces (so that the echo can't match).
+SETUP
+    DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+    DCL "T = ""SYS$SYSDEVICE:[TESTER]"""
+    TYPE "WRITE SYS$OUTPUT ""REQ"", ""UEST 0."""
+    WAIT MATCH "(?i)request (\d+)\D" INTO req
+    SYNC "<NUL>$ "
+    DCL "START/QUEUE SYS$BATCH"
+    DCL "COPY MNT191J.COM 'T'"
+    DCL "SET SECURITY/OWNER=TESTER 'T'MNT191J.COM"
+END SETUP
+
+CASE S00 "the starting point: VMS's version, the drives, the operator"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+    DCL "SHOW DEVICE D"
+    DCL "REPLY/STATUS"
+    DCL "SHOW QUEUE SYS$BATCH"
+END CASE
+
+! A. The drives, loaded and empty, as SHOW DEVICE and $GETDVI see them.
+
+CASE A01 "SHOW DEVICE of a loaded drive (DUA2) and an empty one (DUA3)"
+    DCL "SHOW DEVICE DUA2:,DUA3:"
+    DCL "SHOW DEVICE/FULL DUA2:"
+    DCL "SHOW DEVICE/FULL DUA3:"
+END CASE
+
+CASE A02 "$GETDVI of the loaded drive, the empty one, and DUA9 (none)"
+    DCL "@DVI191 DUA2:"
+    DCL "@DVI191 DUA3:"
+    DCL "@DVI191 DUA9:"
+    DCL "SHOW DEVICE DUA9:"
+END CASE
+
+! B. Labels.
+
+CASE B01 "the right label: MOUNTED, DISK$SCR191, and $GETDVI while mounted"
+    DCL_STATUS "MOUNT/NOASSIST DUA2: SCR191"
+    DCL "SHOW LOGICAL/FULL DISK$SCR191"
+    DCL "@DVI191 DUA2:"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+    DCL "SHOW LOGICAL/FULL DISK$SCR191"
+END CASE
+
+CASE B03 "the label in lower case, quoted"
+    DCL_STATUS "MOUNT/NOASSIST DUA2: ""scr191"""
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END CASE
+
+CASE B04 "the wrong label: INCVOLLABEL, and VOLIDENT?"
+    DCL_STATUS "MOUNT/NOASSIST DUA2: WRONG"
+END CASE
+
+CASE B05 "a label that is a host file's name (govax's old MOUNT)"
+    DCL_STATUS "MOUNT/NOASSIST DUA2: ""scr191.dsk"""
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END CASE
+
+CASE B06 "a label of 15 characters"
+    DCL_STATUS "MOUNT/NOASSIST DUA2: SCR191ABCDEFGHI"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END CASE
+
+CASE B07 "the label with a trailing blank, quoted"
+    DCL_STATUS "MOUNT/NOASSIST DUA2: ""SCR191 """
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END CASE
+
+CASE B08 "no label at the terminal: the prompt"
+    TYPE "MOUNT/NOASSIST DUA2:"
+    WAIT FIRST TIMEOUT 15
+        WHEN "abel: "
+            TYPE "SCR191"
+            SYNC "<NUL>$ "
+        WHEN "<NUL>$ "
+            NOTE "no prompt"
+    END WAIT
+    DCL "SHOW SYMBOL $STATUS"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END CASE
+
+CASE B09 "no label in a batch job"
+    JOB "B09"
+    ENDJOB
+    LOG "B09"
+END CASE
+
+! C. The logical name, and the tables each kind puts it in.
+
+CASE C01 "a private volume's logical name, and after DISMOUNT"
+    DCL_STATUS "MOUNT/NOASSIST DUA2: SCR191 WORK191"
+    DCL "SHOW LOGICAL/FULL WORK191"
+    DCL "SHOW LOGICAL/FULL DISK$SCR191"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+    DCL "SHOW LOGICAL/FULL WORK191"
+    DCL "SHOW LOGICAL/FULL DISK$SCR191"
+    DCL "DEASSIGN WORK191"
+END CASE
+
+CASE C02 "a system volume's logical name"
+    DCL_STATUS "MOUNT/NOASSIST/SYSTEM DUA2: SCR191 WORK191"
+    DCL "SHOW LOGICAL/FULL WORK191"
+    DCL "SHOW LOGICAL/FULL DISK$SCR191"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+    DCL "SHOW LOGICAL/FULL WORK191"
+END CASE
+
+CASE C03 "a group volume's logical name"
+    DCL_STATUS "MOUNT/NOASSIST/GROUP DUA2: SCR191 WORK191"
+    DCL "SHOW LOGICAL/FULL WORK191"
+    DCL "SHOW LOGICAL/FULL DISK$SCR191"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+    DCL "SHOW LOGICAL/FULL WORK191"
+END CASE
+
+CASE C04 "a shared volume's logical name"
+    DCL_STATUS "MOUNT/NOASSIST/SHARE DUA2: SCR191 WORK191"
+    DCL "SHOW LOGICAL/FULL WORK191"
+    DCL "SHOW LOGICAL/FULL DISK$SCR191"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+    DCL "SHOW LOGICAL/FULL WORK191"
+    DCL "DEASSIGN WORK191"
+END CASE
+
+! D. /OVERRIDE=IDENTIFICATION.
+
+CASE D01 "no label: the volume's label, DISK$SCR191, VOLNAM"
+    DCL_STATUS "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2:"
+    DCL "SHOW LOGICAL/FULL DISK$*"
+    DCL "WRITE SYS$OUTPUT F$GETDVI(""DUA2"",""VOLNAM"")"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END CASE
+
+CASE D02 "a wrong label given"
+    DCL_STATUS "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2: WRONG"
+    DCL "SHOW LOGICAL/FULL DISK$*"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END CASE
+
+CASE D03 "a label position and a logical name"
+    DCL_STATUS "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2: X WORK191"
+    DCL "SHOW LOGICAL/FULL WORK191"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+    DCL "DEASSIGN WORK191"
+END CASE
+
+CASE D04 "with /SYSTEM"
+    DCL_STATUS "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/SYSTEM DUA2:"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END CASE
+
+CASE D05 "with /GROUP"
+    DCL_STATUS "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/GROUP DUA2:"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END CASE
+
+CASE D06 "with /SHARE"
+    DCL_STATUS "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/SHARE DUA2:"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END CASE
+
+CASE D07 "with /NOSHARE"
+    DCL_STATUS "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/NOSHARE DUA2:"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END CASE
+
+! E. The empty drive, without the operator.
+
+CASE E01 "the empty drive, /NOASSIST"
+    DCL_STATUS "MOUNT/NOASSIST DUA3: SCR191"
+END CASE
+
+CASE E02 "a drive the system hasn't (DUA9), /NOASSIST"
+    DCL_STATUS "MOUNT/NOASSIST DUA9: SCR191"
+END CASE
+
+! F, G. An assisted mount at OPA0 itself, the operator's terminal.
+
+CASE F01 "assisted at OPA0: the request seen twice, Ctrl/Y, EXIT"
+    TYPE "MOUNT DUA3: SCR191/COMMENT=""f01 comment"""
+    WAIT "OPRQST" TIMEOUT 30
+    SLEEP 5
+    DCL_INTERRUPT
+    DCL "EXIT"
+    SLEEP 3
+    DCL "SHOW SYMBOL $STATUS"
+    DCL "REPLY/STATUS"
+END CASE
+
+CASE G01 "assisted at OPA0 with no operator: NOOPR, Ctrl/Y"
+    DCL "REPLY/DISABLE"
+    DCL "REPLY/STATUS"
+    TYPE "MOUNT DUA3: SCR191"
+    WAIT "OPRQST" TIMEOUT 30
+    WAIT "NOOPR" TIMEOUT 20 ELSE NOTE "no NOOPR"
+    SLEEP 5
+    DCL_INTERRUPT
+    DCL "EXIT"
+    SLEEP 3
+    DCL "SHOW SYMBOL $STATUS"
+    DCL "REPLY/ENABLE"
+END CASE
+
+! H. An assisted mount from a batch job, OPA0 answering.
+
+CASE H01 "REPLY/STATUS shows the request; REPLY/ABORT"
+    JOB "H01"
+    REQUEST
+    DCL "REPLY/STATUS"
+    DCL "REPLY/ABORT=<$req> ""h01 aborted"""
+    ENDJOB
+    LOG "H01"
+END CASE
+
+CASE H02 "REPLY/TO with no volume put in the drive"
+    JOB "H02"
+    REQUEST
+    DCL "REPLY/TO=<$req> ""h02 done"""
+    SLEEP 20
+    DCL "REPLY/STATUS"
+    ENDJOB TIMEOUT 10
+    LOG "H02"
+END CASE
+
+CASE H03 "REPLY/TO ""SUBSTITUTE DUA2"": the mount and WORK191 on DUA2"
+    JOB "H03"
+    REQUEST
+    DCL "REPLY/TO=<$req> ""SUBSTITUTE DUA2"""
+    ENDJOB
+    LOG "H03"
+END CASE
+
+CASE H04 "REPLY/TO ""s dua2"", abbreviated in lower case"
+    JOB "H04"
+    REQUEST
+    DCL "REPLY/TO=<$req> ""s dua2"""
+    ENDJOB
+    LOG "H04"
+END CASE
+
+CASE H05 "REPLY/PENDING, then REPLY/ABORT"
+    JOB "H05"
+    REQUEST
+    DCL "REPLY/PENDING=<$req> ""h05 wait"""
+    SLEEP 5
+    DCL "REPLY/ABORT=<$req>"
+    ENDJOB
+    LOG "H05"
+END CASE
+
+CASE H06 "/NOMESSAGE: the job's log without the request"
+    JOB "H06"
+    REQUEST
+    DCL "REPLY/ABORT=<$req>"
+    ENDJOB
+    LOG "H06"
+END CASE
+
+! L, M, N. The wrong volume, a device not available, no operator.
+
+CASE L01 "the wrong volume, assisted: the request's text"
+    JOB "L01"
+    REQUEST
+    DCL "REPLY/STATUS"
+    DCL "REPLY/ABORT=<$req>"
+    ENDJOB
+    LOG "L01"
+END CASE
+
+CASE M01 "a device another job has mounted, assisted"
+    DCL "MOUNT/NOASSIST DUA2: SCR191"
+    JOB "M01"
+    REQUEST
+    DCL "REPLY/STATUS"
+    DCL "REPLY/ABORT=<$req>"
+    ENDJOB
+    LOG "M01"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END CASE
+
+CASE N01 "a batch job with no operator: BATCHNOOPR"
+    DCL "REPLY/DISABLE"
+    JOB "N01"
+    ENDJOB TIMEOUT 60
+    LOG "N01"
+    DCL "REPLY/ENABLE"
+END CASE
+
+! O. TESTER, with no privileges.
+
+CASE O01 "TESTER: private, /SHARE, /OVERRIDE=ID, /SYSTEM, /GROUP, /[NO]QUOTA, INITIALIZE"
+    DCL "SUBMIT/USER=TESTER/NOPRINTER/LOG_FILE='T'MNT191O/PARAMETERS=O 'T'MNT191J"
+    ENDJOB TIMEOUT 120
+    DCL "TYPE 'T'MNT191O.LOG"
+    DCL "DELETE 'T'MNT191O.LOG;*"
+END CASE
+
+! Q. INITIALIZE of a drive.
+
+CASE Q01 "INITIALIZE of a drive with a volume mounted"
+    DCL "MOUNT/NOASSIST DUA2: SCR191"
+    DCL_STATUS "INITIALIZE DUA2: SCR191"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END CASE
+
+CASE Q02 "INITIALIZE of the empty drive"
+    DCL_STATUS "INITIALIZE DUA3: X191"
+END CASE
+
+CASE Q03 "SYSTEM's INITIALIZE of the scratch volume, keeping its label"
+    DCL_STATUS "INITIALIZE DUA2: SCR191"
+    DCL_STATUS "MOUNT/NOASSIST DUA2: SCR191"
+    DCL "DIRECTORY DUA2:[000000]"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END CASE
+
+! Z. A DISMOUNT's default /UNLOAD: last, since it may leave DUA2 needing
+! the operator.
+
+CASE Z01 "MOUNT after a DISMOUNT that unloads"
+    DCL "MOUNT/NOASSIST DUA2: SCR191"
+    DCL_STATUS "DISMOUNT DUA2:"
+    DCL "SHOW DEVICE DUA2:"
+    DCL "@DVI191 DUA2:"
+    DCL_STATUS "MOUNT/NOASSIST DUA2: SCR191"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END CASE
+
+! P. By hand: the volume put in the drive answers the request.
+
+CASE P01 "the operator puts the volume in the drive: the mount completes"
+    JOB "P01"
+    REQUEST
+    INTERACT "Press Ctrl/E; at sim> attach rq3 to the SCR191B container (README.md) and type CONT; when OPCOM says the mount is done, press Ctrl/\"
+    ENDJOB
+    LOG "P01"
+END CASE

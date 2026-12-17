@@ -702,7 +702,18 @@ tested by a multitest test of its own.
   an attached container) and the probe's case Q are new. Subtask 1
   done.
 
+- Subtask 2 begun: `testdata/mnt191`'s probe, script (S00 to Z01, and
+  P01 by hand), batch job (`MNT191J.COM`), `$GETDVI` helper
+  (`DVI191.COM`), and README. `govax probe --check` passes with no
+  warnings. With the author's leave, the simh side is set up: two
+  RD53-sized scratch volumes made by govax, `scr191.dsk` (SCR191) and
+  `scr191b.dsk` (SCR191B), beside the system disk in
+  `~/Projects/vax/data`; `vax-mnt191.conf`, the usual configuration with
+  rq2 attached to SCR191 and rq3 left empty (rq0 as always, untouched);
+  and the connection `mnt191` in the default profile's root. Waiting on
+  the author's run: `govax probe --connection mnt191 testdata/mnt191`.
+
 ## Where things stand
 
-Planned and reviewed 2026-12-17. Next: subtask 2, the probe, which the
-author runs on the simh VAX.
+Planned and reviewed 2026-12-17. Subtask 2's probe is written and
+checked, and the simh side set up; next, the author's run of it.
