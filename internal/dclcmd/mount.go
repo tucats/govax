@@ -159,10 +159,20 @@ func (c *Context) mountedDiskOptions(device string) iodev.DeviceOptions {
 // scratch volumes' RD53s with nothing mounted (%X1C454108:
 // testdata/vol148's D02): random access, input and output, error
 // logging, available, shareable, file-oriented, directory-structured,
-// and RCT. $GETDVI adds DEV$M_MNT and DEV$M_ALL while they apply.
+// and RCT. $GETDVI adds DEV$M_MNT and DEV$M_ALL while they apply. A
+// drive has RCT (a replacement and caching table, read from the pack)
+// from its first mount on: VMS 7.1's drives never mounted since boot
+// lacked it (testdata/mnt191's A02), and kept it after a DISMOUNT
+// (vol148's D02), so an attached drive starts without it
+// (attachedDiskOptions) and a mount gives it (mountInDrive), with the
+// volume's size, which $GETDVI's MAXBLOCK gives only once RCT is there
+// (Z01).
 var diskDevChar = vmsdef.Symbols["DEV$M_RND"] | vmsdef.Symbols["DEV$M_ODV"] | vmsdef.Symbols["DEV$M_IDV"] |
 	vmsdef.Symbols["DEV$M_ELG"] | vmsdef.Symbols["DEV$M_AVL"] | vmsdef.Symbols["DEV$M_SHR"] |
 	vmsdef.Symbols["DEV$M_FOD"] | vmsdef.Symbols["DEV$M_RCT"] | vmsdef.Symbols["DEV$M_DIR"]
+
+// devRCT is DEV$M_RCT.
+var devRCT = vmsdef.Symbols["DEV$M_RCT"]
 
 // defineVolumeName defines DISK$label for the volume just mounted on
 // device, as VMS's MOUNT does, in the table its kind calls for
@@ -419,8 +429,15 @@ func (c *Context) mountInDrive(physical, label, logical string, anyLabel bool, q
 		}
 	}
 
-	if _, found := c.Devices.Find(physical); !found {
+	if d, found := c.Devices.Find(physical); !found {
 		c.Devices.Define(physical, c.mountedDiskOptions(physical))
+	} else {
+		// The drive learns its RCT and its size (diskDevChar).
+		d.DevChar |= devRCT
+
+		if stats, mounted, err := c.Mounts.VolumeStats(physical); mounted && err == nil {
+			d.MaxBlock = stats.TotalBlocks
+		}
 	}
 
 	c.defineVolumeName(physical)

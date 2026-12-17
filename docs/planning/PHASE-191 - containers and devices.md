@@ -867,6 +867,7 @@ tested by a multitest test of its own.
 10. **The empty drive**: `/NOASSIST`'s failure, the drives that exist
     (Decision 11), SHOW DEVICE and `$GETDVI` of loaded and empty drives;
     tests.
+    (done 2026-12-17)
 11. **The operator-assisted mount**: the request through OPCOM, the wait
     in `dclshell`'s hands, waking on an attach, REPLY's answers and
     SUBSTITUTE, Ctrl/Y, NOOPR and BATCHNOOPR, `/COMMENT`, `/NOMESSAGE`,
@@ -1120,6 +1121,30 @@ tested by a multitest test of its own.
   terminal timing flake (the line feed after a Ctrl/U's echo) that
   passed alone.
 
+- Subtask 10: MEDOFL for an empty drive was subtask 6's; a disk name
+  the system hasn't is an empty drive too (Decision 11's deviation;
+  VMS 7.1 said NOSUCHDEV, E02), so that the assisted mount of subtask 11
+  can reach it. `$GETDVI` of a disk now says what VMS 7.1's said of
+  its DUA drives, loaded or empty alike until a mount (A01, A02, B01):
+  DVI$_STS is UCB$V_ONLINE (%X10), and a mounted volume's adds VALID,
+  LCL_VALID, and UNLOAD, and DEADMO for a private volume (%X21C10;
+  corevms's `unitStatus`, the bits from the Internals book's UCB);
+  DVI$_DEVSTS has bit 2 for a DU disk (`devSts`; what it means is
+  unconfirmed); DEV$M_RCT and the drive's size come with its first
+  mount and stay after DISMOUNT (vol148's D02, mnt191's Z01), so an
+  attached drive starts without RCT (`attachedDiskOptions`),
+  `mountInDrive` gives it and records the volume's size, and
+  DVI$_MAXBLOCK is 0 for a drive that hasn't RCT (a RAM disk keeps its
+  size). SHOW
+  DEVICE's line was already VMS's ("Online"). Unconfirmed, for
+  DEVIATIONS.md: DEADMO's absence for a system or group volume, and the
+  UNLOAD bit's presence after MOUNT/NOUNLOAD (VMS would clear it).
+  Test: dclcmd's TestEmptyDrive (A02's items of a loaded drive, an
+  emptied one, and DUA9; SHOW DEVICE; MEDOFL; B01's of a mounted one).
+  labelSystem now attaches through `AttachContainer`, as SYSMAN does,
+  so that the drive's device exists. The suite passed but for
+  multitest's TestGet190bOracle, its known timing flake.
+
 ## Where things stand
 
-Subtasks 1 to 9 done 2026-12-17. Subtask 10 next.
+Subtasks 1 to 10 done 2026-12-17. Subtask 11 next.

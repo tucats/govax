@@ -7,11 +7,13 @@ import (
 
 	"github.com/tucats/govax/internal/anldisk/damage"
 	"github.com/tucats/govax/internal/console/consoletest"
+	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/rms"
 )
 
 // labelSystem is a govax with a container labeled SCR191 attached to
-// DUA2, as the probe testdata/mnt191 had one in its drive.
+// DUA2, as the probe testdata/mnt191 had one in its drive (an RX33,
+// where the probe's was an RD53).
 func labelSystem(t *testing.T) *consoletest.System {
 	t.Helper()
 
@@ -22,7 +24,8 @@ func labelSystem(t *testing.T) *consoletest.System {
 
 	s := consoletest.NewSystem(t, nil)
 
-	if _, err := s.Console.Mounts.Attach("DUA2", rms.AttachOptions{Name: path, Path: path, Kind: rms.AttachStanding}); err != nil {
+	req := dclcmd.ContainerRequest{Device: "DUA2", Name: path, Kind: rms.AttachStanding, Trusted: true}
+	if _, err := s.Console.Commands().AttachContainer(req); err != nil {
 		t.Fatalf("Attach DUA2: %v", err)
 	}
 

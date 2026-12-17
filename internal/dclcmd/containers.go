@@ -292,7 +292,8 @@ func attachedDiskOptions(blocks uint32) iodev.DeviceOptions {
 		}
 	}
 
-	opts.DevChar = diskDevChar
+	// A drive has RCT from its first mount on (diskDevChar).
+	opts.DevChar = diskDevChar &^ devRCT
 
 	return opts
 }

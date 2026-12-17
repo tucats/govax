@@ -54,8 +54,8 @@ var dviItemsByName = map[string]dviItemFunc{
 	"DVI$_DEVCHAR2":   dviLong(func(d *iodev.Device) uint32 { return d.DevChar2 }),
 	"DVI$_DEVDEPEND":  func(env *Environment, d *iodev.Device) itemValue { return itemLong(env.devDepend(d)) },
 	"DVI$_DEVDEPEND2": dviLong(func(d *iodev.Device) uint32 { return d.DevDepend2 }),
-	"DVI$_DEVSTS":     dviLong(func(d *iodev.Device) uint32 { return d.DevSts }),
-	"DVI$_STS":        dviLong(func(d *iodev.Device) uint32 { return d.STS }),
+	"DVI$_DEVSTS":     func(env *Environment, d *iodev.Device) itemValue { return itemLong(env.devSts(d)) },
+	"DVI$_STS":        func(env *Environment, d *iodev.Device) itemValue { return itemLong(env.unitStatus(d)) },
 	"DVI$_UNIT":       dviLong(unitNumber),
 
 	// Ownership and use.
@@ -239,6 +239,56 @@ func (env *Environment) devChar(d *iodev.Device) uint32 {
 	}
 
 	return c
+}
+
+// The bits of a unit's status, UCB$L_STS, that a disk's DVI$_STS shows
+// (*VAX/VMS Internals and Data Structures*, the UCB's layout).
+const (
+	ucbOnline   = 1 << 4  // UCB$V_ONLINE: the unit is on line
+	ucbDeadmo   = 1 << 10 // UCB$V_DEADMO: deallocate the device at dismount
+	ucbValid    = 1 << 11 // UCB$V_VALID: the volume is valid (mounted)
+	ucbUnload   = 1 << 12 // UCB$V_UNLOAD: unload the volume at dismount
+	ucbLclValid = 1 << 17 // UCB$V_LCL_VALID: the volume is valid on this node
+)
+
+// unitStatus is d's DVI$_STS. A disk drive is on line whether or not it
+// holds a volume, and a mounted volume's adds VALID, LCL_VALID, and
+// UNLOAD, and DEADMO for a private volume, whose device MOUNT
+// allocated, as VMS 7.1's showed: %X10 for a loaded drive and an empty
+// one, %X21C10 for a private volume (testdata/mnt191's A02 and B01; a
+// system or group volume's, without DEADMO, unconfirmed).
+func (env *Environment) unitStatus(d *iodev.Device) uint32 {
+	sts := d.STS
+	if d.DevClass != iodev.DeviceClassDisk {
+		return sts
+	}
+
+	sts |= ucbOnline
+
+	if env.Mounts != nil {
+		if o, mounted := env.Mounts.Ownership(d.Name); mounted {
+			sts |= ucbValid | ucbLclValid | ucbUnload
+
+			if o.Kind == rms.MountPrivate {
+				sts |= ucbDeadmo
+			}
+		}
+	}
+
+	return sts
+}
+
+// devSts is d's DVI$_DEVSTS: for a DU disk, an MSCP disk, bit 2 is set,
+// mounted or not, as VMS 7.1's DUA drives showed (testdata/mnt191's
+// A02 and B01; what the bit means is unconfirmed).
+func (env *Environment) devSts(d *iodev.Device) uint32 {
+	sts := d.DevSts
+
+	if d.DevClass == iodev.DeviceClassDisk && strings.HasPrefix(strings.TrimPrefix(d.Name, "_"), "DU") {
+		sts |= 1 << 2
+	}
+
+	return sts
 }
 
 // mountCount is d's DVI$_MOUNTCNT: the volume's mounts (every job's, and
@@ -430,6 +480,17 @@ func (env *Environment) volumeInfo(d *iodev.Device) volumeFacts {
 
 	stats, mounted, err := env.Mounts.VolumeStats(d.Name)
 	if !mounted || err != nil {
+		// A drive learns its size, as it does its RCT, at its first
+		// mount, and keeps it after DISMOUNT: VMS 7.1's DUA drives said
+		// MAXBLOCK 0 before any mount (testdata/mnt191's A02) and the
+		// volume's size after one (Z01). A drive without DEV$M_RCT has
+		// had no volume mounted (dclcmd's diskDevChar). A RAM disk keeps
+		// its own size.
+		if !mounted && d.DevClass == iodev.DeviceClassDisk && d.DevChar&vmsdef.Symbols["DEV$M_RCT"] == 0 &&
+			!strings.HasPrefix(strings.TrimPrefix(d.Name, "_"), "MD") {
+			v.maxBlock = 0
+		}
+
 		return v
 	}
 
