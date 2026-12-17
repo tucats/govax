@@ -142,9 +142,10 @@ in upper case, for $GETSYI, LIB$GET_HOSTNAME, SHOW SYSTEM, and full
 device names) was planned and done 2026-12-16; its doc is
 `docs/planning/PHASE-188 - node name.md`. Phase 189 (READ/TIME_OUT: a
 read of the terminal limited from the prompt and between keys, as
-IO$M_TIMED limits a `$QIO` read; held to `testdata/read189`) was planned
-2026-12-16; its doc is `docs/planning/PHASE-189 - READ time out.md`,
-the probe's run on VMS pending. PLAN.md's
+IO$M_TIMED limits a `$QIO` read; held to `testdata/read189` by
+multitest's `TestRead189Oracle`; the web terminal's answerback taking
+control characters, written `<CR>`) was planned and done 2026-12-16;
+its doc is `docs/planning/PHASE-189 - READ time out.md`. PLAN.md's
 candidate phases (VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.
 Before it came PL/I (Phases

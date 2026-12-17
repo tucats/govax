@@ -2523,7 +2523,7 @@ grammar console
                     /type=$string/nonegatable
         qualifier   lock
         qualifier   time_out            -
-                    /type=$integer
+                    /type=$number
         qualifier   key                 -
                     /type=$string/nonegatable
         qualifier   index               -

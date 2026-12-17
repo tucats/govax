@@ -811,7 +811,12 @@ func (d *drivenState) expire(r *terminalRead) drivenResult {
 // expireLine ends r, a timed line read whose time has run out, and
 // returns its line as far as it was typed. ended is false when r wasn't
 // being edited: its line may have finished meanwhile, for the read paths
-// to read. The machine's.
+// to read. The row the prompt and what was typed are on is ended with CR
+// LF, and the next record starts on the row after it with no carriage
+// return of its own, where one after a line Return ended has one: VMS
+// 7.1 wrote "T> ABC\r\nERROR LABEL" for a READ/TIME_OUT that ran out
+// (testdata/read189's T05; a read that doesn't echo ends it too,
+// unconfirmed). The machine's.
 func (d *drivenState) expireLine(r *terminalRead) (typed []byte, ended bool) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -822,6 +827,11 @@ func (d *drivenState) expireLine(r *terminalRead) (typed []byte, ended bool) {
 
 	typed = []byte(d.editor.Line())
 	d.endRead()
+	d.echo([]byte("\r\n"))
+
+	// DCL's prompt right after it has no carriage return either (T16's
+	// "Data:\t\r\n\x00$ ").
+	d.cursor.bare = true
 
 	return typed, true
 }

@@ -4954,6 +4954,9 @@ size, or `SS$_BADESCAPE` or `SS$_PARTESCAPE`. The modifiers become the
 editor's parameters (`IO$M_NOECHO`, `TRMNOECHO`, `NOFILTR`, `ESCAPE`,
 `CVTLOW`, a terminator mask, `IO$_TTYREADALL`), `IO$M_PURGE` empties the
 type-ahead at the arm, and `IO$M_TIMED` limits the time between keys. A
+process's own line read can carry the same limit (DCL's
+READ/TIME_OUT): when it runs out, the reader ends the edit, takes the
+line as far as it was typed, and ends the row with CR LF. A
 hang-up ends the line reads (the end of the input) and the `$QIO` reads
 (`SS$_ABORT`). DCL's reads give the editor the session's recall buffer
 (`internal/dclshell/recall.go`) and RECALL's text as the line's start;

@@ -156,6 +156,7 @@ type heldWrite struct {
 //     ("MK\r\n\rENDMARK"). An unformatted write between leaves it owed
 //     (SET TERMINAL's "\x1b[?3h\x1b>\r%DELETE").
 //   - bare: a notice (Interrupt, Output off) has just left a blank row,
+//     or a timed line read that ran out has ended its row (expireLine),
 //     and a prompt after it starts with no carriage return of its own.
 //
 // And line, the rows the terminal has moved down since the top of its

@@ -131,8 +131,8 @@ func timedLineReader(t *testing.T, env *Environment, limit int) (*Environment, f
 // TestTimedLineRead_driven: on a driven terminal a timed line read's
 // limit is the time between keys, from its prompt: each key starts it
 // again, and when it runs out the read gets what was typed, with
-// ErrReadTimeout, the process's wait over. A key typed after that is
-// type-ahead.
+// ErrReadTimeout, the process's wait over, the row ended with CR LF. A
+// key typed after that is type-ahead.
 func TestTimedLineRead_driven(t *testing.T) {
 	env, line, _, _ := drivenFixture(t)
 
@@ -175,8 +175,8 @@ func TestTimedLineRead_driven(t *testing.T) {
 
 	line.Feed("c")
 
-	if got := line.TakeOutput(); got != "\r> ab" {
-		t.Errorf("echoed %q, want the prompt and ab alone", got)
+	if got := line.TakeOutput(); got != "\r> ab\r\n" {
+		t.Errorf("echoed %q, want the prompt and ab, the row ended, and no c", got)
 	}
 }
 

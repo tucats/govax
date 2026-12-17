@@ -46,4 +46,31 @@ after it.
 The capture is `vax/read189.capture`. The run changes nothing on the
 VAX but the probe's own directory on the exchange volume.
 
-What govax does with the answers, and its oracle, are the phase doc's.
+## The run (2026-12-16)
+
+Run by the author on VMS 7.1 on the simh VAX: 18 cases, 0 failures.
+VMS's answers: a time run out is `%RMS-W-TMO, timeout period expired`
+(RMS$_TMO, a warning: the procedure's ON action isn't taken; /ERROR's
+label is, /END_OF_FILE's isn't), the symbol left as it was and what
+was typed dropped; the limit is the time between keys, Ctrl/U one of
+them (T06 ended 13.43 seconds in, T17 6.48); /TIME_OUT=0 reads the
+type-ahead only; files and data lines aren't limited. /TIME_OUT is a
+number in DCL's sense (`%X10` is 16): out of 0 to 255 is
+`%DCL-W-INVRANGE` with the value (`\256\`, `\-1\`), not a number
+`%DCL-W-NUMBER`. READ's prompt is written with no carriage return
+before it; a timed out read's row is ended with CR LF, the next record
+or prompt starting with no carriage return of its own. VMS's limits run
+on a once-a-second timer: its 1-second reads took 0.43 and 0.69
+seconds, its 3-second ones 2.44 to 2.97.
+
+RTMO.COM's STATUS line printed %X7FFEC964 for every READ at VMS:
+`S = $STATUS` copies `$STATUS`, a string symbol, and F$FAO's `!XL`
+printed the string's address (DEVIATIONS.md's Phase 116 F$FAO entry).
+The interactive cases' `SHOW SYMBOL $STATUS` lines show the statuses.
+
+## The oracle
+
+multitest's `TestRead189Oracle` runs the probe at govax, through the
+govax connection, and holds each case's output to VMS's byte for byte
+but S00 (the version), RTMO.COM's STATUS lines, and its ELAPSED times,
+which must be within 1.5 seconds of VMS's. It takes about two minutes.

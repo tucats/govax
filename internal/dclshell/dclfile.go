@@ -164,8 +164,10 @@ type readTimeout struct {
 // Dictionary: 0 to 255).
 const maxReadTimeout = 255
 
-// readTimeOut reads READ's /TIME_OUT=n; /NOTIME_OUT, the default, is
-// none. A value outside 0 to 255 is CLI$_IVVALU.
+// readTimeOut reads READ's /TIME_OUT=n, a $NUMBER (%X10 is 16, and a
+// value that isn't a number CLI$_NUMBER); /NOTIME_OUT, the default, is
+// none. A value outside 0 to 255 is CLI$_INVRANGE with the value, as VMS
+// 7.1 gave \256\ and \-1\ (testdata/read189's T12).
 func readTimeOut(r *dcl.Result) (readTimeout, error) {
 	if !r.Present("TIME_OUT") || r.Negated("TIME_OUT") {
 		return readTimeout{}, nil
@@ -173,7 +175,7 @@ func readTimeOut(r *dcl.Result) (readTimeout, error) {
 
 	n := r.Int("TIME_OUT")
 	if n < 0 || n > maxReadTimeout {
-		return readTimeout{}, vmserrors.NewSegment(vmserrors.CLI_IVVALU, strconv.FormatInt(n, 10))
+		return readTimeout{}, vmserrors.NewSegment(vmserrors.CLI_INVRANGE, strconv.FormatInt(n, 10))
 	}
 
 	return readTimeout{on: true, seconds: int(n)}, nil
@@ -422,7 +424,8 @@ func (c *Interpreter) readTerminalAs(prompt string, kind PromptKind) (string, bo
 	return c.ReadReply()
 }
 
-// readTerminalTimed is readTerminal with a time limit: READ/TIME_OUT's
+// readTerminalTimed is READ's read of the terminal, its prompt written
+// as it is (PromptPlain), with a time limit: READ/TIME_OUT's
 // seconds from the prompt to the first key, and then between keys
 // (corevms.TerminalReadOptions.Timed). timedOut says the time ran out,
 // line then being what was typed. A console the host reads for DCL (not
@@ -433,12 +436,12 @@ func (c *Interpreter) readTerminalTimed(prompt string, seconds int) (line string
 	}
 
 	if !c.consoleDriven() {
-		line, ok = c.readTerminal(prompt)
+		line, ok = c.readTerminalAs(prompt, PromptPlain)
 
 		return line, ok, false
 	}
 
-	opts := corevms.TerminalReadOptions{Timed: true, TimeLimit: seconds}
+	opts := corevms.TerminalReadOptions{Timed: true, TimeLimit: seconds, PlainPrompt: true}
 
 	// The time running out ends the read as its line would.
 	line, ok, _ = c.readDrivenWith(func() (string, bool, error) {
@@ -925,7 +928,9 @@ func (c *Interpreter) readDCLRecord(logical, prompt string, keyed rms.DCLRead, t
 
 // readTerminalRecord is READ of the terminal: a line, prompted for,
 // RMS$_EOF at its end of file (Ctrl/Z), and with timeout on, RMS$_TMO
-// when the time between keys runs out, with what was typed.
+// when the time between keys runs out, with what was typed. The prompt
+// is written as it is, with no carriage return before it, as VMS 7.1's
+// READ wrote "T> " after a record's CR LF (testdata/read189).
 func (c *Interpreter) readTerminalRecord(prompt string, timeout readTimeout) (string, uint32, error) {
 	var (
 		line string
@@ -939,7 +944,7 @@ func (c *Interpreter) readTerminalRecord(prompt string, timeout readTimeout) (st
 			return line, rmsTMOStatus, nil
 		}
 	} else {
-		line, ok = c.readTerminal(prompt)
+		line, ok = c.readTerminalAs(prompt, PromptPlain)
 	}
 
 	if !ok {

@@ -39,8 +39,9 @@ terminal doesn't look at RAB$V_TMO (only a record lock's wait does).
 
 ## Decisions
 
-govax's answers before VMS's; the probe (subtask 1) asks each, its case
-named.
+Made before VMS's answers and checked against them (subtask 4): each
+names the probe's case; VMS confirmed 1 to 5, 7, and 8, and changed 6;
+9 and 10 are its answers.
 
 1. **A line read with a time limit** (`corevms.TerminalReadOptions`'s
    `Timed` and `TimeLimit`). The terminal's synchronous read carries
@@ -61,10 +62,11 @@ named.
    what was typed is dropped.
 5. **/TIME_OUT=0** (T08–T10): the type-ahead only. A whole line typed
    ahead is read; part of one, or nothing, times out at once.
-6. **The values** (T12): 0 to 255; another number is CLI$_IVVALU with
-   the number (`\256\`); no value is CLI$_VALREQ and a value that isn't
-   a number BADINTEGER, as the grammar already said; /NOTIME_OUT is no
-   limit.
+6. **The values** (T12): a $NUMBER (`%X10` is 16), 0 to 255; another
+   number is CLI$_INVRANGE with the number (`\256\`, `\-1\`), a value
+   that isn't one CLI$_NUMBER (`\ABC\`), none CLI$_VALREQ; /NOTIME_OUT
+   is no limit. (Before VMS's answer: an $INTEGER, CLI$_IVVALU and
+   BADINTEGER.)
 7. **Not the terminal** (T13, T14): a file OPEN opened, and a
    procedure's data lines, are read with no limit, the qualifier
    accepted.
@@ -73,6 +75,16 @@ named.
    session's or subprocess's DCL (`subprocessCLI.readTerminalTimed`).
    A console the host reads for DCL, not driven (none but some tests'),
    has no limit.
+9. **READ's prompt** (every case's `T> `, T12's `V> `, with or without
+   /TIME_OUT): written as it is, with no carriage return before it
+   (PromptPlain), where govax wrote a line read's after one.
+10. **The row a timed out read leaves** (T01, T05, T08, T16): ended with
+    CR LF (`expireLine`), and what comes next starts with no carriage
+    return of its own, a record (`ABC\r\nERROR LABEL`) or DCL's prompt
+    (`Data:\t\r\n\x00$ `, the cursor `bare`), where after a line Return
+    ended the next record starts with one (T07). A read that doesn't
+    echo ends the row too (unconfirmed). A timed `$QIO` read's end is
+    unchanged (Phase 143's, unconfirmed).
 
 ## Subtasks
 
@@ -85,10 +97,11 @@ named.
    decisions above. (done 2026-12-16)
 3. The probe run on VMS 7.1 on the author's simh VAX: `govax probe
    --connection simh testdata/read189`, its capture
-   `vax/read189.capture`.
+   `vax/read189.capture`. (done 2026-12-16)
 4. The answers folded in; an oracle replaying the capture at govax
    (`TestRead189Oracle`, the timings held to a tolerance); HELP READ,
    USERS-GUIDE.md's READ, DEVIATIONS.md's READ entry; the close-out.
+   (done 2026-12-16)
 
 ## Progress log
 
@@ -124,8 +137,26 @@ jstest/settings.test.js, and TestBrowserFrame's answerback `ANS 1<CR>`
 answering ENQ with a carriage return. USERS-GUIDE.md's settings, and
 DEVIATIONS.md's web terminal entry marked resolved.
 
+**2026-12-16 — subtasks 3 and 4, the phase done.** The author ran the
+probe on the simh VAX: 18 cases, 0 failures (README.md, "The run").
+VMS confirmed the status and message, the ON action, the labels, the
+symbol, the time between keys (T06 13.43 seconds, T17 6.48 after
+Ctrl/U), /TIME_OUT=0, and the files and data lines. What it changed:
+the qualifier is a $NUMBER refused with INVRANGE (Decision 6; console.dcl's
+`/type=$number`, `readTimeOut`); READ's prompt is written as it is
+(Decision 9; `readTerminalRecord`, `readTerminalTimed`); a timed out
+read's row is ended with CR LF and the cursor left `bare` (Decision 10;
+`expireLine`). VMS's limits run on a once-a-second timer, so its reads
+ended up to a second early (1 second: 0.43 and 0.69). RTMO.COM's
+STATUS line printed a string's address at VMS (DEVIATIONS.md's Phase
+116 F$FAO entry). multitest's `TestRead189Oracle` runs the probe at
+govax (a 5-minute budget; it takes about 1¾) and holds every case to
+VMS's bytes but S00, the STATUS lines, and ELAPSED, held within 1.5
+seconds. DEVIATIONS.md's READ bullet marked resolved, and its F$FAO
+entry given this probe.
+
 ## Where things stand
 
-Waiting for the probe's run on VMS (subtask 3). Follow-ups: RMS's
-`$GET` of a terminal with RAB$V_TMO, a program's READ/TIME_OUT, the
-same limit through the RAB.
+Done. Unconfirmed: a no-echo read's timeout ending its row; a timed
+`$QIO` read's end. Follow-up: RMS's `$GET` of a terminal with
+RAB$V_TMO, a program's READ/TIME_OUT, the same limit through the RAB.

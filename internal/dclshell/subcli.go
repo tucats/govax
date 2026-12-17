@@ -1033,7 +1033,8 @@ func (cli *subprocessCLI) readTerminalAs(prompt string, kind PromptKind) (string
 	}
 }
 
-// readTerminalTimed is readTerminal with a time limit: READ/TIME_OUT's
+// readTerminalTimed is READ's read of the terminal, its prompt written
+// as it is, with a time limit: READ/TIME_OUT's
 // seconds from the prompt to the first key, and then between keys
 // (corevms.TerminalReadOptions.Timed). timedOut says the time ran out,
 // line then being what was typed. The process waits as for any read,
@@ -1050,7 +1051,7 @@ func (cli *subprocessCLI) readTerminalTimed(prompt string, seconds int) (line st
 
 	for {
 		opts := cli.terminalOptions(false)
-		opts.Timed, opts.TimeLimit = true, seconds
+		opts.Timed, opts.TimeLimit, opts.PlainPrompt = true, seconds, true
 
 		line, ok, err := cli.env.ReadCommandLineWith(prompt, maxTerminalLine, opts)
 

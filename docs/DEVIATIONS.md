@@ -1559,7 +1559,9 @@ choices no fixture has confirmed yet.
   - TYPE shares a file as every operation (SHR GET, PUT, UPD, DEL).
   - CLOSE of SYS$INPUT and the other process-permanent names is UNDFIL.
   - A missing parameter at the terminal is INSFPRM; DCL would prompt.
-  - READ's 2048-byte limit (RMS$_RTB, the record cut) and /TIME_OUT,
+  - READ's 2048-byte limit (RMS$_RTB, the record cut) and /TIME_OUT
+    *(Resolved in Phase 189 for /TIME_OUT: held to VMS 7.1 by
+    `testdata/read189`)*,
     WRITE's 1024-byte buffer, record locks, indexed files, OPEN of a
     mailbox or terminal (NL: works), and an image's access to a file
     DCL has open are not done or not checked. (Phase 71 did the last:
@@ -2264,7 +2266,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   converted the string to its value and printed the status. The probe's second round wrote the
   string itself. The opr150 probe (Phase 150) shows the same: its `F$FAO("!XL",$STATUS)` after
   each command printed one value throughout, the string's address, so its status lines are
-  masked in the oracle (`$STATUS` itself is a string symbol in govax too, since Phase 50).
+  masked in the oracle (`$STATUS` itself is a string symbol in govax too, since Phase 50). So
+  does the read189 probe (Phase 189): RTMO.COM's `S = $STATUS` copies the string, and its
+  `F$FAO("!XL", S)` printed %X7FFEC964 for every READ; `TestRead189Oracle` leaves the line out.
 - **Status**: open; a procedure that depends on VMS's answer is unlikely.
 
 ### [Phase 117] EDIT/SUM and MACRO/UPDATE beside VMS 7.1's

@@ -1,0 +1,786 @@
+# probe testdata/read189/read189.probe started
+# simh.connection:23 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/read189.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/read189.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 16-DEC-2026 19:39:40.11
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  16-DEC-2026 19:39:42.75  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  16-DEC-2026 19:39:42.75  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  16-DEC-2026 19:39:42.75  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;125<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  16-DEC-2026 19:39:42.75  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;125
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  16-DEC-2026 19:39:42.94  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  16-DEC-2026 19:39:42.94  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  16-DEC-2026 19:39:42.94  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  16-DEC-2026 19:39:42.94  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  16-DEC-2026 19:39:43.17  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  16-DEC-2026 19:39:48.53  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  16-DEC-2026 19:39:48.57  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               16-DEC-2026 19:39:48.57
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 16-DEC-2026 19:39:48.65
+|
+:   Accounting information:
+# simh.connection:24 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1517         Peak working set size:     523
+|   Direct I/O count:               621         Peak page file size:      5017
+|   Page faults:                  10207         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.27   Elapsed time:
+# simh.connection:25 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:08.57<CR>
+# simh.connection:26 SYNC QUIET 2
+# read189.probe:1 LOGIN SYSTEM
+# read189.probe:1.2 LOGIN_DIALOG SYSTEM
+# read189.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# read189.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# read189.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# read189.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# read189.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 15-DEC-2026 13:33
+:     Last non-interactive login on Saturday, 12-DEC-2026 22:21<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# read189.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# read189.probe:1.2.7 WHEN "<NUL>"
+# read189.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/read189.dsk"
+# read189.probe:2.4 TYPE "MOUNT/SYSTEM DUA1: PROBES"
+: MOUNT/SYSTEM DUA1: PROBES
+# read189.probe:2.6 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# read189.probe:2.6.1 WAIT FIRST TIMEOUT 60
+# read189.probe:2.6.2 WHEN "<NUL>$ "
+# read189.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# read189.probe:4 PROBE_DIRECTORY "DUA1:[READ189]"
+# read189.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[READ189]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[READ189]
+# read189.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# read189.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# read189.probe:4.2.2 WHEN "<NUL>$ "
+# read189.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# read189.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[READ189]"
+|
+: <CR><NUL>$<SP>
+# read189.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# read189.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/read189/read189.script started
+# 18 SET SIZE 80 24
+# 19 SET TIMEOUT 60
+# 20 SET KEYDELAY 50
+# 21 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 50 CASE S00 "the starting point: VMS's version, the directory, the helper"
+# 51 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+# 51.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION")
+| <CR>V7.1   <SP>
+: <CR><NUL>$<SP>
+# 51.2 SYNC "<NUL>$ " TIMEOUT 60
+# 52 DCL "SHOW DEFAULT"
+# 52.1 TYPE "SHOW DEFAULT"
+| SHOW DEFAULT
+| <CR>  DUA1:[READ189]
+: <CR><NUL>$<SP>
+# 52.2 SYNC "<NUL>$ " TIMEOUT 60
+# 53 DCL "TYPE RTMO.COM"
+# 53.1 TYPE "TYPE RTMO.COM"
+| TYPE RTMO.COM
+| <CR>$ ! RTMO.COM - testdata/read189's helper (README.md): one READ/TIME_OUT,
+| $ ! with how long it took (in hundredths of a second), its status, and
+| $ ! what it left in its symbol.
+| $ !   P1  the READ's /TIME_OUT value
+| $ !   P2  how the READ is made:
+| $ !       ""       of SYS$COMMAND alone: the procedure's ON action as it is
+| $ !       "ERR"    of SYS$COMMAND, with /ERROR=ERR
+| $ !       "EOF"    of SYS$COMMAND, with /END_OF_FILE=EOF
+| $ !       "AHEAD"  as ERR, after a 3-second WAIT for keys typed ahead
+| $ !       "DATA"   of SYS$INPUT, this procedure's data line after it
+| $ X = "OLD"
+| $ WRITE SYS$OUTPUT "START"
+| $ IF P2 .EQS. "AHEAD" THEN WAIT 00:00:03
+| $ T0 = F$TIME()
+| $ IF P2 .EQS. "ERR" .OR. P2 .EQS. "AHEAD" THEN GOTO WITH_ERROR
+| $ IF P2 .EQS. "EOF" THEN GOTO WITH_EOF
+| $ IF P2 .EQS. "DATA" THEN GOTO WITH_DATA
+| $ READ/TIME_OUT='P1'/PROMPT="T> " SYS$COMMAND X
+| $ S = $STATUS
+| $ R = "READ ENDED"
+| $ GOTO SHOW
+| $ WITH_ERROR:
+| $ READ/TIME_OUT='P1'/PROMPT="T> "/ERROR=ERR SYS$COMMAND X
+| $ S = $STATUS
+| $ R = "READ ENDED"
+| $ GOTO SHOW
+| $ WITH_EOF:
+| $ READ/TIME_OUT='P1'/PROMPT="T> "/END_OF_FILE=EOF SYS$COMMAND X
+| $ S = $STATUS
+| $ R = "READ ENDED"
+| $ GOTO SHOW
+| $ WITH_DATA:
+| $ READ/TIME_OUT='P1' SYS$INPUT X
+| DATA LINE
+| $ S = $STATUS
+| $ R = "READ ENDED"
+| $ GOTO SHOW
+| $ ERR:
+| $ S = $STATUS
+| $ R = "ERROR LABEL"
+| $ GOTO SHOW
+| $ EOF:
+| $ S = $STATUS
+| $ R = "EOF LABEL"
+| $ SHOW:
+| $ T1 = F$TIME()
+| $ H0 = ((F$INTEGER(F$CVTIME(T0,,"HOUR"))*60 + F$INTEGER(F$CVTIME(T0,,"MINUTE")))
+| *60 + F$INTEGER(F$CVTIME(T0,,"SECOND")))*100 + F$INTEGER(F$CVTIME(T0,,"HUNDREDTH
+| "))
+| $ H1 = ((F$INTEGER(F$CVTIME(T1,,"HOUR"))*60 + F$INTEGER(F$CVTIME(T1,,"MINUTE")))
+| *60 + F$INTEGER(F$CVTIME(T1,,"SECOND")))*100 + F$INTEGER(F$CVTIME(T1,,"HUNDREDTH
+| "))
+| $ WRITE SYS$OUTPUT R
+| $ WRITE SYS$OUTPUT "ELAPSED=", H1 - H0
+| $ WRITE SYS$OUTPUT "STATUS=%X", F$FAO("!XL", S)
+| $ WRITE SYS$OUTPUT "X=[", X, "] LENGTH=", F$LENGTH(X)
+| $ EXIT
+: <CR><NUL>$<SP>
+# 53.2 SYNC "<NUL>$ " TIMEOUT 60
+# 54 END CASE S00 passed
+# 56 CASE T01 "READ/TIME_OUT=3 at DCL's prompt, nothing typed"
+# 57 DCL "X = ""OLD"""
+# 57.1 TYPE "X = ""OLD"""
+| X = "OLD"
+: <CR><NUL>$<SP>
+# 57.2 SYNC "<NUL>$ " TIMEOUT 60
+# 58 TYPE "READ/TIME_OUT=3 SYS$COMMAND X"
+| READ/TIME_OUT=3 SYS$COMMAND X
+| Data:<HT>
+| %RMS-W-TMO, timeout period expired
+: <CR><NUL>$<SP>
+# 59 WAIT "<NUL>$ " TIMEOUT 20
+# 60 DCL "SHOW SYMBOL $STATUS"
+# 60.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X000181B0"
+: <CR><NUL>$<SP>
+# 60.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61 DCL "SHOW SYMBOL X"
+# 61.1 TYPE "SHOW SYMBOL X"
+| SHOW SYMBOL X
+| <CR>  X = "OLD"
+: <CR><NUL>$<SP>
+# 61.2 SYNC "<NUL>$ " TIMEOUT 60
+# 62 END CASE T01 passed
+# 64 CASE T02 "in a procedure with no /ERROR, nothing typed: the ON action"
+# 65 RTMO 3
+# 65.1 TYPE "@RTMO 3 "
+| @RTMO 3<SP>
+| <CR>START
+: T><SP>
+# 65.2 WAIT "T> " TIMEOUT 20
+|
+| %RMS-W-TMO, timeout period expired
+| READ ENDED
+| ELAPSED=297
+| STATUS=%X7FFEC964
+| X=[OLD] LENGTH=3
+: <CR><NUL>$<SP>
+# 66 WAIT "<NUL>$ " TIMEOUT 20
+# 67 DCL "SHOW SYMBOL $STATUS"
+# 67.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10010001"
+: <CR><NUL>$<SP>
+# 67.2 SYNC "<NUL>$ " TIMEOUT 60
+# 68 END CASE T02 passed
+# 70 CASE T03 "with /ERROR=label, nothing typed"
+# 71 RTMO 3 MODE ERR
+# 71.1 TYPE "@RTMO 3 ERR"
+| @RTMO 3 ERR
+| <CR>START
+: T><SP>
+# 71.2 WAIT "T> " TIMEOUT 20
+|
+| ERROR LABEL
+| ELAPSED=247
+| STATUS=%X7FFEC964
+| X=[OLD] LENGTH=3
+: <CR><NUL>$<SP>
+# 72 WAIT "<NUL>$ " TIMEOUT 20
+# 73 END CASE T03 passed
+# 75 CASE T04 "with /END_OF_FILE=label alone, nothing typed"
+# 76 RTMO 3 MODE EOF
+# 76.1 TYPE "@RTMO 3 EOF"
+| @RTMO 3 EOF
+| <CR>START
+: T><SP>
+# 76.2 WAIT "T> " TIMEOUT 20
+|
+| %RMS-W-TMO, timeout period expired
+| READ ENDED
+| ELAPSED=244
+| STATUS=%X7FFEC964
+| X=[OLD] LENGTH=3
+: <CR><NUL>$<SP>
+# 77 WAIT "<NUL>$ " TIMEOUT 20
+# 78 DCL "SHOW SYMBOL $STATUS"
+# 78.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10010001"
+: <CR><NUL>$<SP>
+# 78.2 SYNC "<NUL>$ " TIMEOUT 60
+# 79 END CASE T04 passed
+# 81 CASE T05 "part of a line typed, no Return: the symbol"
+# 82 RTMO 4 MODE ERR
+# 82.1 TYPE "@RTMO 4 ERR"
+| @RTMO 4 ERR
+| <CR>START
+: T><SP>
+# 82.2 WAIT "T> " TIMEOUT 20
+# 83 SEND "ABC"
+| ABC
+| ERROR LABEL
+| ELAPSED=347
+| STATUS=%X7FFEC964
+| X=[OLD] LENGTH=3
+: <CR><NUL>$<SP>
+# 84 WAIT "<NUL>$ " TIMEOUT 20
+# 85 END CASE T05 passed
+# 91 CASE T06 "keys 3 seconds apart with /TIME_OUT=5: the time between keys, or the whole read's?"
+# 92 RTMO 5 MODE ERR
+# 92.1 TYPE "@RTMO 5 ERR"
+| @RTMO 5 ERR
+| <CR>START
+: T><SP>
+# 92.2 WAIT "T> " TIMEOUT 20
+# 93 SLEEP 3
+# 94 SEND "A"
+# 95 SLEEP 3
+: A
+# 96 SEND "B"
+# 97 SLEEP 3
+: B
+# 98 SEND "C"
+| C
+| ERROR LABEL
+| ELAPSED=1343
+| STATUS=%X7FFEC964
+| X=[OLD] LENGTH=3
+: <CR><NUL>$<SP>
+# 99 WAIT "<NUL>$ " TIMEOUT 30
+# 100 TYPE ""
+|
+: <CR><NUL>$<SP>
+# 101 WAIT "<NUL>$ " TIMEOUT 20
+# 102 END CASE T06 passed
+# 104 CASE T07 "a line typed in time"
+# 105 RTMO 5 MODE ERR
+# 105.1 TYPE "@RTMO 5 ERR"
+| @RTMO 5 ERR
+| <CR>START
+: T><SP>
+# 105.2 WAIT "T> " TIMEOUT 20
+# 106 SLEEP 2
+# 107 TYPE "HELLO"
+| HELLO
+| <CR>READ ENDED
+| ELAPSED=226
+| STATUS=%X7FFEC964
+| X=[HELLO] LENGTH=5
+: <CR><NUL>$<SP>
+# 108 WAIT "<NUL>$ " TIMEOUT 20
+# 109 END CASE T07 passed
+# 111 CASE T08 "/TIME_OUT=0, nothing typed"
+# 112 TYPE "@RTMO 0 ERR"
+| @RTMO 0 ERR
+| <CR>START
+| T><SP>
+| ERROR LABEL
+| ELAPSED=0
+| STATUS=%X7FFEC964
+| X=[OLD] LENGTH=3
+: <CR><NUL>$<SP>
+# 113 WAIT "<NUL>$ " TIMEOUT 20
+# 114 END CASE T08 passed
+# 116 CASE T09 "/TIME_OUT=0, a line typed ahead"
+# 117 TYPE "@RTMO 0 AHEAD"
+| @RTMO 0 AHEAD
+: <CR>START
+# 118 WAIT "START"
+: <CR>
+# 119 SLEEP 1
+# 120 TYPE "TYPED"
+: <LF>
+| T> TYPED
+| <CR>READ ENDED
+| ELAPSED=0
+| STATUS=%X7FFEC964
+| X=[TYPED] LENGTH=5
+: <CR><NUL>$<SP>
+# 121 WAIT "<NUL>$ " TIMEOUT 20
+# 122 END CASE T09 passed
+# 124 CASE T10 "/TIME_OUT=0, part of a line typed ahead"
+# 125 TYPE "@RTMO 0 AHEAD"
+| @RTMO 0 AHEAD
+: <CR>START
+# 126 WAIT "START"
+: <CR>
+# 127 SLEEP 1
+# 128 SEND "PART"
+: <LF>
+| T> PART
+| ERROR LABEL
+| ELAPSED=0
+| STATUS=%X7FFEC964
+| X=[OLD] LENGTH=3
+: <CR><NUL>$<SP>
+# 129 WAIT "<NUL>$ " TIMEOUT 20
+# 130 TYPE ""
+|
+: <CR><NUL>$<SP>
+# 131 WAIT "<NUL>$ " TIMEOUT 20
+# 132 END CASE T10 passed
+# 134 CASE T11 "/TIME_OUT=1, twice: how long a second is"
+# 135 RTMO 1 MODE ERR
+# 135.1 TYPE "@RTMO 1 ERR"
+| @RTMO 1 ERR
+| <CR>START
+: T><SP>
+# 135.2 WAIT "T> " TIMEOUT 20
+|
+| ERROR LABEL
+| ELAPSED=69
+| STATUS=%X7FFEC964
+| X=[OLD] LENGTH=3
+: <CR><NUL>$<SP>
+# 136 WAIT "<NUL>$ " TIMEOUT 20
+# 137 RTMO 1 MODE ERR
+# 137.1 TYPE "@RTMO 1 ERR"
+| @RTMO 1 ERR
+| <CR>START
+: T><SP>
+# 137.2 WAIT "T> " TIMEOUT 20
+|
+| ERROR LABEL
+| ELAPSED=43
+| STATUS=%X7FFEC964
+| X=[OLD] LENGTH=3
+: <CR><NUL>$<SP>
+# 138 WAIT "<NUL>$ " TIMEOUT 20
+# 139 END CASE T11 passed
+# 141 CASE T12 "the qualifier's values"
+# 142 DCL "PV = ""V"" + ""> """
+# 142.1 TYPE "PV = ""V"" + ""> """
+| PV = "V" + "> "
+: <CR><NUL>$<SP>
+# 142.2 SYNC "<NUL>$ " TIMEOUT 60
+# 143 VALUE "/TIME_OUT=255"
+# 143.1 TYPE "READ/TIME_OUT=255/PROMPT=""''PV'"" SYS$COMMAND X"
+| READ/TIME_OUT=255/PROMPT="''PV'" SYS$COMMAND X
+: V><SP>
+# 143.2 WAIT FIRST TIMEOUT 15
+# 143.4 WHEN "V> "
+# 143.5 TYPE "LINE"
+| LINE
+: <CR><NUL>$<SP>
+# 143.6 WAIT "<NUL>$ " TIMEOUT 20
+# 143.8 DCL "SHOW SYMBOL $STATUS"
+# 143.8.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00030001"
+: <CR><NUL>$<SP>
+# 143.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 144 VALUE "/TIME_OUT=256"
+# 144.1 TYPE "READ/TIME_OUT=256/PROMPT=""''PV'"" SYS$COMMAND X"
+| READ/TIME_OUT=256/PROMPT="''PV'" SYS$COMMAND X
+| <CR>%DCL-W-INVRANGE, field specification is out of bounds - check sign and size
+|  \256\
+: <CR><NUL>$<SP>
+# 144.2 WAIT FIRST TIMEOUT 15
+# 144.3 WHEN "<NUL>$ "
+# 144.8 DCL "SHOW SYMBOL $STATUS"
+# 144.8.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00038228"
+: <CR><NUL>$<SP>
+# 144.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 145 VALUE "/TIME_OUT=1000"
+# 145.1 TYPE "READ/TIME_OUT=1000/PROMPT=""''PV'"" SYS$COMMAND X"
+| READ/TIME_OUT=1000/PROMPT="''PV'" SYS$COMMAND X
+| <CR>%DCL-W-INVRANGE, field specification is out of bounds - check sign and size
+|  \1000\
+: <CR><NUL>$<SP>
+# 145.2 WAIT FIRST TIMEOUT 15
+# 145.3 WHEN "<NUL>$ "
+# 145.8 DCL "SHOW SYMBOL $STATUS"
+# 145.8.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00038228"
+: <CR><NUL>$<SP>
+# 145.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 146 VALUE "/TIME_OUT=-1"
+# 146.1 TYPE "READ/TIME_OUT=-1/PROMPT=""''PV'"" SYS$COMMAND X"
+| READ/TIME_OUT=-1/PROMPT="''PV'" SYS$COMMAND X
+| <CR>%DCL-W-INVRANGE, field specification is out of bounds - check sign and size
+|  \-1\
+: <CR><NUL>$<SP>
+# 146.2 WAIT FIRST TIMEOUT 15
+# 146.3 WHEN "<NUL>$ "
+# 146.8 DCL "SHOW SYMBOL $STATUS"
+# 146.8.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00038228"
+: <CR><NUL>$<SP>
+# 146.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 147 VALUE "/TIME_OUT"
+# 147.1 TYPE "READ/TIME_OUT/PROMPT=""''PV'"" SYS$COMMAND X"
+| READ/TIME_OUT/PROMPT="''PV'" SYS$COMMAND X
+| <CR>%DCL-W-VALREQ, missing qualifier or keyword value - supply all required values
+|  \TIME_OUT\
+: <CR><NUL>$<SP>
+# 147.2 WAIT FIRST TIMEOUT 15
+# 147.3 WHEN "<NUL>$ "
+# 147.8 DCL "SHOW SYMBOL $STATUS"
+# 147.8.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00038150"
+: <CR><NUL>$<SP>
+# 147.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 148 VALUE "/TIME_OUT=ABC"
+# 148.1 TYPE "READ/TIME_OUT=ABC/PROMPT=""''PV'"" SYS$COMMAND X"
+| READ/TIME_OUT=ABC/PROMPT="''PV'" SYS$COMMAND X
+| <CR>%DCL-W-NUMBER, invalid numeric value - supply an integer
+|  \ABC\
+: <CR><NUL>$<SP>
+# 148.2 WAIT FIRST TIMEOUT 15
+# 148.3 WHEN "<NUL>$ "
+# 148.8 DCL "SHOW SYMBOL $STATUS"
+# 148.8.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X000380E8"
+: <CR><NUL>$<SP>
+# 148.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 149 VALUE "/TIME_OUT=%X10"
+# 149.1 TYPE "READ/TIME_OUT=%X10/PROMPT=""''PV'"" SYS$COMMAND X"
+| READ/TIME_OUT=%X10/PROMPT="''PV'" SYS$COMMAND X
+: V><SP>
+# 149.2 WAIT FIRST TIMEOUT 15
+# 149.4 WHEN "V> "
+# 149.5 TYPE "LINE"
+| LINE
+: <CR><NUL>$<SP>
+# 149.6 WAIT "<NUL>$ " TIMEOUT 20
+# 149.8 DCL "SHOW SYMBOL $STATUS"
+# 149.8.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00030001"
+: <CR><NUL>$<SP>
+# 149.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 150 VALUE "/NOTIME_OUT"
+# 150.1 TYPE "READ/NOTIME_OUT/PROMPT=""''PV'"" SYS$COMMAND X"
+| READ/NOTIME_OUT/PROMPT="''PV'" SYS$COMMAND X
+: V><SP>
+# 150.2 WAIT FIRST TIMEOUT 15
+# 150.4 WHEN "V> "
+# 150.5 TYPE "LINE"
+| LINE
+: <CR><NUL>$<SP>
+# 150.6 WAIT "<NUL>$ " TIMEOUT 20
+# 150.8 DCL "SHOW SYMBOL $STATUS"
+# 150.8.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00030001"
+: <CR><NUL>$<SP>
+# 150.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 151 END CASE T12 passed
+# 153 CASE T13 "a file OPEN opened"
+# 154 DCL "OPEN/READ F RTMO.COM"
+# 154.1 TYPE "OPEN/READ F RTMO.COM"
+| OPEN/READ F RTMO.COM
+: <CR><NUL>$<SP>
+# 154.2 SYNC "<NUL>$ " TIMEOUT 60
+# 155 DCL_STATUS "READ/TIME_OUT=1 F X"
+# 155.1 DCL "READ/TIME_OUT=1 F X" TIMEOUT 60 PROMPT "<NUL>$ "
+# 155.1.1 TYPE "READ/TIME_OUT=1 F X"
+| READ/TIME_OUT=1 F X
+: <CR><NUL>$<SP>
+# 155.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 155.2 DCL "SHOW SYMBOL $STATUS" PROMPT "<NUL>$ "
+# 155.2.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00030001"
+: <CR><NUL>$<SP>
+# 155.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 156 DCL "SHOW SYMBOL X"
+# 156.1 TYPE "SHOW SYMBOL X"
+| SHOW SYMBOL X
+| <CR>  X = "$ ! RTMO.COM - testdata/read189's helper (README.md): one READ/TIME_OUT,"
+: <CR><NUL>$<SP>
+# 156.2 SYNC "<NUL>$ " TIMEOUT 60
+# 157 DCL "CLOSE F"
+# 157.1 TYPE "CLOSE F"
+| CLOSE F
+: <CR><NUL>$<SP>
+# 157.2 SYNC "<NUL>$ " TIMEOUT 60
+# 158 END CASE T13 passed
+# 160 CASE T14 "SYS$INPUT in a procedure: its data line"
+# 161 TYPE "@RTMO 1 DATA"
+| @RTMO 1 DATA
+| <CR>START
+| READ ENDED
+| ELAPSED=0
+| STATUS=%X7FFEC964
+| X=[DATA LINE] LENGTH=9
+: <CR><NUL>$<SP>
+# 162 WAIT "<NUL>$ " TIMEOUT 20
+# 163 END CASE T14 passed
+# 165 CASE T15 "Ctrl/Z in a timed read"
+# 166 RTMO 5 MODE EOF
+# 166.1 TYPE "@RTMO 5 EOF"
+| @RTMO 5 EOF
+| <CR>START
+: T><SP>
+# 166.2 WAIT "T> " TIMEOUT 20
+# 167 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>EOF LABEL
+| ELAPSED=1
+| STATUS=%X7FFEC964
+| X=[OLD] LENGTH=3
+: <CR><NUL>$<SP>
+# 168 WAIT "<NUL>$ " TIMEOUT 20
+# 169 END CASE T15 passed
+# 171 CASE T16 "at DCL's prompt with /ERROR=label"
+# 172 TYPE "READ/TIME_OUT=2/ERROR=NOWHERE SYS$COMMAND X"
+| READ/TIME_OUT=2/ERROR=NOWHERE SYS$COMMAND X
+| Data:<HT>
+: <NUL>$<SP>
+# 173 WAIT "<NUL>$ " TIMEOUT 20
+# 174 DCL "SHOW SYMBOL $STATUS"
+# 174.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10038148"
+: <CR><NUL>$<SP>
+# 174.2 SYNC "<NUL>$ " TIMEOUT 60
+# 175 END CASE T16 passed
+# 177 CASE T17 "Ctrl/U in a timed read, then nothing: does an editing key count as a key?"
+# 178 RTMO 4 MODE ERR
+# 178.1 TYPE "@RTMO 4 ERR"
+| @RTMO 4 ERR
+| <CR>START
+: T><SP>
+# 178.2 WAIT "T> " TIMEOUT 20
+# 179 SLEEP 3
+# 180 SEND "AB"
+: A
+# 181 KEY CTRL/U
+: B<CR>
+: <ESC>[KT><SP>
+| <ESC>[K
+| ERROR LABEL
+| ELAPSED=648
+| STATUS=%X7FFEC964
+| X=[OLD] LENGTH=3
+: <CR><NUL>$<SP>
+# 182 WAIT "<NUL>$ " TIMEOUT 20
+# 183 END CASE T17 passed
+# read189.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# read189.probe:6 PROBE_DONE
+# read189.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# read189.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# read189.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# read189.probe:6.2.2 WHEN "<NUL>$ "
+# read189.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# read189.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# read189.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# read189.probe:6.4.2 WHEN "<NUL>$ "
+# read189.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# read189.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# read189.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# read189.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# read189.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# read189.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:30 SET KEYDELAY 50
+# simh.connection:31 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:32 DCL_INTERRUPT
+# simh.connection:32.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:32.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:33 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   19:41:38<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  16-DEC-2026 19:41:39.00  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          Audit server shutting down
+| Event time:               16-DEC-2026 19:41:39.00
+| PID:                      00000110       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  16-DEC-2026 19:41:39.10  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:34 WAIT FIRST TIMEOUT 900
+:  - use console to<SP>
+# simh.connection:36 WHEN "SHUTDOWN COMPLETE"
+| halt system<CR><NUL><NUL>
+| Infinite loop, PC: 8185DAD3 (BRB 8185DAD3)
+: sim><SP>
+# simh.connection:37 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:39 SYNC QUIET 3
+# simh.connection:40 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:41 WAIT END TIMEOUT 30
+# probe testdata/read189/read189.probe ended, 0 failures
+# 18 cases: 18 passed
