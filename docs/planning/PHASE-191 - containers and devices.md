@@ -338,7 +338,7 @@ Four points need care in govax:
 
 | Operation | VMS | govax after this phase |
 | --- | --- | --- |
-| MOUNT, private or `/SHARE` | No privilege; R or C access to the device | No privilege. Device protection isn't modelled (Question 6) |
+| MOUNT, private or `/SHARE` | No privilege; R or C access to the device | The same: the device's protection checked (Decision 17) |
 | `/GROUP` | GRPNAM | GRPNAM (unchanged) |
 | `/SYSTEM` | SYSNAM | SYSNAM (unchanged) |
 | `/OVERRIDE=IDENTIFICATION` | No privilege; private only; not with `/GROUP`, `/SYSTEM`, or `/SHARE` | The same |
@@ -350,9 +350,12 @@ Four points need care in govax:
 | MOUNT of a container today | (none) | The host gate. Now only `/CONTAINER` and ATTACH ask it, and with `containers.json` not at all (Decision 7) |
 
 What the table changes for users: a MOUNT of an attached volume asks no
-host gate, so an ordinary user, remote or not, may mount a volume that
-the operator attached, as a VMS user mounts a pack the operator loaded.
-Attaching becomes the only crossing to the host.
+host gate, so a user, remote or not, with R or C access to the drive may
+mount the volume the operator attached, as a VMS user mounts a pack the
+operator loaded. A drive's default protection gives that access to the
+system group only (Decision 17), so the operator opens a drive to other
+users with SET SECURITY. Attaching becomes the only crossing to the
+host.
 
 ### The security audit: the lockdown holds
 
@@ -419,7 +422,7 @@ The conclusion: an administrator can still close the host completely
 (no `containers.json`, `vax.multiuser.host` false: no remote process
 can attach anything), open exactly a list (`containers.json`), or open
 it to SYSPRV (`vax.multiuser.host` true, no list). The phase's security
-review (subtask 17) checks this against the code and adds the tests.
+review (subtask 18) checks this against the code and adds the tests.
 
 ## Decisions
 
@@ -503,8 +506,9 @@ questions below, which are kept with their answers.
    name needs OPER alone, the host gate not asked, so that an operator
    with no host access can attach what the administrator allowed
    (Question 2). MOUNT of an attached volume asks only VMS's privileges
-   (the table above), and no longer the host gate. `/QUOTA` and
-   `/NOQUOTA` ask for VOLPRO or ownership, as VMS does.
+   (the table above) and the device's protection (Decision 17), and no
+   longer the host gate. `/QUOTA` and `/NOQUOTA` ask for VOLPRO or
+   ownership, as VMS does.
 8. **SYSMAN's container commands**, a component and its functions, as
    `DISKQUOTA ADD` is, since SYSMAN's ATTACH is VMS's process ATTACH
    (Question 3):
@@ -564,8 +568,8 @@ questions below, which are kept with their answers.
     none), volume sets, `/FOREIGN`, `/BIND`, and VMS's other
     OPER-and-VOLPRO qualifiers (`/WINDOWS`, `/CACHE`, `/PROCESSOR`,
     `/OWNER_UIC`, `/PROTECTION`). The grammar refuses them as it does
-    today. Device protection is a candidate phase, logged in
-    DEVIATIONS.md (Question 6).
+    today. Device ACLs in MOUNT's check, and device protection kept
+    across a reboot, are a candidate phase (Decision 17).
 16. **INITIALIZE of an attached container** (Question 5): VMS's
     `INITIALIZE device[:] label` is carried out on the container
     attached to the device, which keeps its size, with VMS's
@@ -573,6 +577,34 @@ questions below, which are kept with their answers.
     device with a volume mounted, or with nothing attached, is refused
     as VMS refuses it (the probe). A write-locked attachment refuses
     it.
+17. **Device protection** (Question 9). A disk drive's security profile
+    already exists, system-wide (`corevms/secobjects.go`): VMS's
+    default, owner [SYSTEM] and `S:RWPL,O:RWPL,G:R,W`, until
+    `$SET_SECURITY` changes it. This phase puts it to use:
+    - A new mount (private, `/SHARE`'s first, `/GROUP`, `/SYSTEM`,
+      `/OVERRIDE=IDENTIFICATION`) and INITIALIZE need R or C access to
+      the device under the usual rules (the system group, SYSPRV,
+      BYPASS, GRPPRV, the owner), else `%MOUNT-F-NOPRIV`, or for
+      INITIALIZE the message VMS gives (the second run's O02 settles
+      it). NOSYSNAM and NOGRPNAM come first, as VMS gave them. Joining
+      a shared mount is checked the same way (unconfirmed: the probe
+      has TESTER join none).
+    - OPER does not grant the access: an operator outside the system
+      group needs SYSPRV, or a drive opened to it, to mount, as on
+      VMS. `CONTAINER ATTACH` and `DETACH` ask for OPER alone, since
+      loading a pack is no access to the device.
+    - `SET SECURITY/CLASS=DEVICE` with `/PROTECTION` and `/OWNER`, and
+      `SHOW SECURITY/CLASS=DEVICE`, reach the profile under
+      `$SET_SECURITY`'s and `$GET_SECURITY`'s rules (CONTROL access to
+      change it). `/ACL` on a device is accepted and kept, as
+      `$SET_SECURITY` keeps it today, but MOUNT's check reads the
+      protection and the owner only; ACLs in the check are a candidate
+      phase.
+    - SHOW DEVICE/FULL's "Dev Prot" and "Owner UIC" for a disk come
+      from the profile.
+    - The profile lasts until the system stops, not across a boot
+      (VMS keeps some in VMS$OBJECTS.DAT; a govax operator sets them in
+      SYSTARTUP_VMS.COM). Unconfirmed, logged in DEVIATIONS.md.
 
 ## Questions for the author's review, and the answers
 
@@ -646,7 +678,8 @@ rq0 (the boot volume)."
    subsystem of its own. *Recommended: a candidate phase; logged in
    DEVIATIONS.md.*
 
-   **Answer:** a candidate phase, logged in DEVIATIONS.md.
+   **Answer:** a candidate phase, logged in DEVIATIONS.md. *(Revisited
+   in Question 9: the protection is in this phase.)*
 7. **The option's name.** `--attach DEVICE=PATH` and `--attach-nowrite`,
    and no configuration key for standing attachments, since
    SYSTARTUP_VMS.COM's SYSMAN lines are the VMS way and a headless
@@ -680,6 +713,8 @@ rq0 (the boot volume)."
      `W:RWPL` allows. Device ACLs and the rest of device security stay a
      candidate phase. *Recommended*: it matches VMS 7.1, and it keeps
      an attached container the operator's to hand out.
+
+   **Answer:** (b), in this phase (Decision 17, subtask 17).
 
 ## The probe (`testdata/mnt191`)
 
@@ -789,22 +824,28 @@ tested by a multitest test of its own.
 16. **INITIALIZE of an attached container** (Decision 16):
     VMS's `INITIALIZE device label` on an attachment, its privileges;
     tests.
-17. **The security review**: the check above re-walked against the code;
+17. **Device protection** (Decision 17): MOUNT's and INITIALIZE's
+    check of R or C access, `SET SECURITY/CLASS=DEVICE` (/PROTECTION,
+    /OWNER, /ACL) and `SHOW SECURITY/CLASS=DEVICE`, SHOW DEVICE/FULL's
+    owner and protection of a disk from the profile; tests in dclcmd and
+    a multitest test of an unprivileged user refused, then allowed once
+    the operator opens the drive (the probe's O01 and O02).
+18. **The security review**: the check above re-walked against the code;
     multitest tests of every path (the console, a remote OPER with the
     lock on and off, with and without a list, a batch job, SYSPRV
     without OPER, a malformed or open list, one file on two devices, a
     FIFO and a device node, a path swapped after the attach);
     SECURITY.md's sections 1.3, 2.3, 3.2, 4.1, 4.3, and 6 updated.
-18. **The documents**: USERS-GUIDE.md (MOUNT, DISMOUNT, SYSMAN, the
+19. **The documents**: USERS-GUIDE.md (MOUNT, DISMOUNT, SYSMAN, the
     command line, every example that mounts), HELP MOUNT, DISMOUNT,
     SYSMAN CONTAINER, and GOVAX, VAX-VMS-INTERNALS.md's volumes,
     SCRIPTING.md's exchange, DEVIATIONS.md (msg157's MOUNT item
     resolved; the new deviations), CLAUDE.md.
-19. **The author's hands-on check**: a checklist (attach and mount at
+20. **The author's hands-on check**: a checklist (attach and mount at
     the console; a remote operator's attach with and without a list; an
     assisted mount answered by an attach from another terminal; a VMS
     procedure run unchanged).
-20. **The close-out**: PLAN.md's summary, "Where things stand".
+21. **The close-out**: PLAN.md's summary, "Where things stand".
 
 ## Progress log
 
@@ -847,9 +888,16 @@ tested by a multitest test of its own.
   added for a second run. The first capture is kept as
   `vax/mnt191-run1.capture`. TESTER's NOPRIV on every new mount is
   Question 9.
+- The author's answer to Question 9: device protection is in this phase.
+  The survey found most of it there already: a disk's profile, VMS's
+  default, held system-wide and changed by `$SET_SECURITY`; what's
+  missing is MOUNT's and INITIALIZE's check, SET and SHOW SECURITY's
+  DEVICE class, and SHOW DEVICE/FULL's reading of the profile. Decision
+  17 and subtask 17 are new; the later subtasks are renumbered. The
+  author is running the probe a second time.
 
 ## Where things stand
 
 Planned and reviewed 2026-12-17. The probe's first run is read and its
-findings recorded; waiting on the author's answer to Question 9 and a
-second run of the probe.
+findings recorded; Question 9 answered (device protection in this
+phase). Waiting on the probe's second run.
