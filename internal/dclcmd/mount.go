@@ -335,7 +335,7 @@ func (c *Context) mountCommand(req MountRequest) error {
 	}
 
 	if unit, ok := RAMDiskName(physical); ok {
-		if err := c.mayOverride(q, nil); err != nil {
+		if err := c.mayOverride(q, o.Kind, nil); err != nil {
 			return err
 		}
 
@@ -400,7 +400,7 @@ func (c *Context) mountInDrive(physical, label, logical string, anyLabel bool, q
 		return incorrectLabel(id)
 	}
 
-	if err := c.mayOverride(q, ifKnown(id, known)); err != nil {
+	if err := c.mayOverride(q, o.Kind, ifKnown(id, known)); err != nil {
 		return err
 	}
 
@@ -519,13 +519,17 @@ func (c *Context) mounted(physical, logical string, q MountQualifiers, o rms.Own
 	return nil
 }
 
-// mayOverride checks q's /OVERRIDE keywords that need VOLPRO or the
-// volume's ownership (volproOverrides): nil when there are none, the
-// process's UIC is the owner's in id, or it holds VOLPRO, else MOUNT's
-// NOPRIV. A nil id (a RAM disk, whose owner isn't known before it is
-// mounted) asks for VOLPRO alone.
-func (c *Context) mayOverride(q MountQualifiers, id *rms.VolumeIdentity) error {
-	wanted := false
+// mayOverride checks what of q needs VOLPRO or the volume's ownership:
+// the /OVERRIDE keywords that do (volproOverrides), and /QUOTA or
+// /NOQUOTA of a volume of kind others share, system, group, or shared
+// (docs/planning/PHASE-191 - containers and devices.md, Decision 7; a
+// private mount's quotas ask nothing, as VMS 7.1's didn't, the probe's
+// O02). It is nil when nothing needs it, the process's UIC is the
+// owner's in id, or the process holds VOLPRO, else MOUNT's NOPRIV. A nil
+// id (a RAM disk, whose owner isn't known before it is mounted) asks for
+// VOLPRO alone.
+func (c *Context) mayOverride(q MountQualifiers, kind rms.MountKind, id *rms.VolumeIdentity) error {
+	wanted := (q.Quota || q.NoQuota) && kind != rms.MountPrivate
 
 	for _, k := range volproOverrides {
 		wanted = wanted || q.overrides(k)
@@ -664,8 +668,8 @@ func (c *Context) deleteMountName(table, physical string, job uint32) {
 // mountQuotas settles the disk quotas of the volume just mounted on
 // device (docs/planning/PHASE-164 - disk quotas.md, Decision 5). The
 // mount turned them on if the volume has a quota file; /NOQUOTA turns
-// them off again, for this mount (VOLPRO or the volume's owner, on VMS:
-// unchecked here). /QUOTA on a volume without a quota file is VMS 7.1's
+// them off again, for this mount (VOLPRO or the volume's ownership for a
+// volume others share, mayOverride). /QUOTA on a volume without a quota file is VMS 7.1's
 // warning, QUOTAFNF over SS$_NOSUCHFILE, and the mount stands
 // (testdata/dq164's D0A).
 func (c *Context) mountQuotas(device string, q MountQualifiers) {

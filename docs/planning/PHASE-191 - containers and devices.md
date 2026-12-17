@@ -863,6 +863,7 @@ tested by a multitest test of its own.
    (done 2026-12-17)
 9. **`/QUOTA` and `/NOQUOTA`'s privilege**: VOLPRO, or the volume's
    owner; tests.
+   (done 2026-12-17)
 10. **The empty drive**: `/NOASSIST`'s failure, the drives that exist
     (Decision 11), SHOW DEVICE and `$GETDVI` of loaded and empty drives;
     tests.
@@ -1106,6 +1107,19 @@ tested by a multitest test of its own.
   subtask 19's. The suite passed but for webline's
   TestCertificateOwnRemade, a shutdown flake that passed alone.
 
+- Subtask 9: `/QUOTA` and `/NOQUOTA` of a volume others share
+  (/SYSTEM, /GROUP, /SHARE) need the volume's ownership or VOLPRO,
+  checked with /OVERRIDE's keywords in `mayOverride` before the mount,
+  the same rule (`MOUNT/OVERRIDE`) and the same refusal, MOUNT's
+  NOPRIV; a private mount's need nothing (O02). A /SHARE that joins a
+  mounted volume ignores the other qualifiers, as before, so is not
+  checked. Unconfirmed, for DEVIATIONS.md: /SHARE's check, and NOPRIV
+  as the status. Test: multitest's TestMountQuota191 (ALICE's private
+  /QUOTA warns QUOTAFNF and mounts, /NOQUOTA mounts, /SHARE with either
+  is refused). The suite passed but for multitest's TestGet190Oracle, a
+  terminal timing flake (the line feed after a Ctrl/U's echo) that
+  passed alone.
+
 ## Where things stand
 
-Subtasks 1 to 8 done 2026-12-17. Subtask 9 next.
+Subtasks 1 to 9 done 2026-12-17. Subtask 10 next.
