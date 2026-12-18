@@ -64,8 +64,9 @@ and exchange (rq1):
   `/Users/tom/Projects/vax/data/scr191.dsk`); DUA3: stays empty;
 - **the line printer** enabled, so VMS finds LPA0: at boot, printing to
   a new host file;
-- **a tape drive**, if simh's VAX 8600 has one to enable; the cases look
-  at MUA0: and MTA0: only if VMS finds them.
+- **the tape drives**, which simh's VAX 8600 has enabled as it comes
+  (TQ, TS, TU: VMS's MUA0:, MSA0:, MTA0:), no tape in them; the cases
+  look at MUA0: and MTA0: only if VMS finds them.
 
 simh's configuration file `/Users/tom/Projects/vax/bin/vax-dev192.conf`:
 
@@ -97,6 +98,12 @@ logs in again, and mounts the exchange volume again. If the VAX doesn't
 stop at `sim>` by itself, the script hands over the keyboard: press
 Ctrl/E, then Ctrl/\\, and it boots. The whole run should take about
 half an hour, most of it the batch jobs and the boot.
+
+G01 can be run again by itself, into a capture of its own, the first
+run's kept:
+
+    govax probe --connection dev192 --case G01 \
+        --output testdata/dev192/vax/dev192-g01.capture testdata/dev192
 
 ## The cases
 

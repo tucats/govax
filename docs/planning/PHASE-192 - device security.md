@@ -534,9 +534,31 @@ setup, and what the run changes and puts back.
   mask, and SHOW SECURITY/CLASS=SECURITY_CLASS is refused (IVKEYW).
   Waiting for the author's run.
 
+### 2026-12-18
+
+- **Subtask 2, the first run.** The author ran the probe on the simh
+  VAX (`testdata/dev192/vax/dev192.capture`): 23 cases of 24 ran
+  through, MUA0:, MSA0:, and MTA0: there (simh's VAX 8600 has its tape
+  controllers enabled as it comes). G01 shut down and booted, then
+  failed after the login: LOGIN_DIALOG's end had seen DCL's first
+  prompt, and REBOOT's SYNC waited for a second. The cleanup ran
+  outside the probe's directory, the exchange not mounted again, so
+  DEV192T.COM, DEV192A.COM, and DV192.EXE weren't found: the TERMINAL
+  template G01 set (G:R) wasn't put back (the alarms were, and ACL
+  alarms were on from the start, as S00 shows; the profiles were;
+  the mailboxes went with the boot). Fixed in the script: REBOOT
+  doesn't wait for a second prompt; REMOUNT, called by REBOOT and
+  first by PUTBACK, mounts the exchange and defines PROBE_DIR again
+  where a boot took them away; RECOVER stops a batch job only where
+  `$ENTRY` is defined. G01 is run again by itself
+  (`--case G01`, into `vax/dev192-g01.capture`); its PUTBACK puts the
+  TERMINAL template back. Seen on the way: VMS's accounting report shows
+  a CPU time too small to measure as `17-NOV-1858 00:00:00.00`; govax
+  shows `0 00:00:00.00` (TestAccountingDelta), and the oracle masks the
+  line.
+
 ## Where things stand
 
-Planned and reviewed 2026-12-17. Subtask 2's probe is written and
-waits for the author's run on the simh VAX (`testdata/dev192/README.md`
-has the setup: rq2's SCR191, the line printer enabled, the connection
-`dev192`).
+Planned and reviewed 2026-12-17. Subtask 2's probe has run once
+(2026-12-18): every case but G01, which runs again by itself; then the
+findings are folded into the decisions.

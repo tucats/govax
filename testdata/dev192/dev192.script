@@ -29,9 +29,10 @@ IF TARGET VMS
 END IF
 LOGIN SYSTEM
 
+! A batch job still running is stopped. A reboot leaves $ENTRY undefined.
 RECOVER
     DCL_INTERRUPT
-    DCL "STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
+    DCL "IF F$TYPE($ENTRY) .NES. """" THEN STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
 END RECOVER
 
 CLEANUP
@@ -55,11 +56,22 @@ PROCEDURE DEFS
     DCL "Q = ""DEV192_LPQ"""
 END PROCEDURE
 
+! REMOUNT puts the probe's directory back where a boot took it away:
+! the exchange volume mounted, PROBE_DIR, the default directory. Where
+! PROBE_DIR is defined it changes nothing but the default directory.
+PROCEDURE REMOUNT
+    DCL "IF F$TRNLNM(""PROBE_DIR"") .EQS. """" THEN MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+    DCL "IF F$TRNLNM(""PROBE_DIR"") .EQS. """" THEN DEFINE/SYSTEM PROBE_DIR DUA1:[DEV192]"
+    DCL "SET DEFAULT PROBE_DIR"
+END PROCEDURE
+
 ! PUTBACK puts back everything the probe changes; each command is
 ! harmless when there is nothing to put back. The values are VMS's as
 ! shipped (the Guide to System Security's 4.8.3.4), which A01 and S00
-! show for this VAX.
+! show for this VAX. REMOUNT first, since a cleanup may follow a boot
+! that G01 didn't get past (its first run, 2026-12-18).
 PROCEDURE PUTBACK
+    REMOUNT
     DEFS
     DCL "SET AUDIT/ALARM/DISABLE=ACCESS=(FAILURE,SUCCESS)/CLASS=DEVICE"
     DCL "SET AUDIT/ALARM/DISABLE=(CREATE,DELETE,DEACCESS)/CLASS=DEVICE"
@@ -125,7 +137,9 @@ END PROCEDURE
 ! REBOOT shuts VMS down and boots it again (simh's sim> prompt, the
 ! configuration's BOOT RQ0), logs in as SYSTEM, and puts the probe's
 ! directory back: the exchange volume mounted again, PROBE_DIR, the
-! default directory, the symbols.
+! default directory, the symbols. LOGIN_DIALOG's end has seen DCL's
+! first prompt already, so no SYNC waits for it (G01's first run waited
+! for a second one that never came).
 PROCEDURE REBOOT
     TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""dev192 G01"""
     WAIT FIRST TIMEOUT 900
@@ -139,10 +153,8 @@ PROCEDURE REBOOT
     WAIT "Elapsed time:" TIMEOUT 30
     SYNC QUIET 2
     LOGIN_DIALOG SYSTEM
-    SYNC "<NUL>$ " TIMEOUT 120
-    DCL "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
-    DCL "DEFINE/SYSTEM PROBE_DIR DUA1:[DEV192]"
-    DCL "SET DEFAULT PROBE_DIR"
+    SYNC QUIET 2
+    REMOUNT
     DEFS
 END PROCEDURE
 
