@@ -179,12 +179,44 @@ type Device struct {
 	// allocations. Meaningful only while Allocated().
 	AllocMode uint32
 
+	// Security is the device's security profile: who owns it, its
+	// protection, its ACL. The system gives every device one when the
+	// table makes it (DeviceTable.Made), from its class's template
+	// (docs/planning/PHASE-192 - device security.md, Decision 1).
+	Security SecurityProfile
+
 	// Permanent is a terminal's permanent characteristics, which VMS
 	// keeps in the UCB apart from the current ones (DevType, DevBufSize,
 	// DevDepend, DevDepend2 above): the set IO$_SETCHAR and SET
 	// TERMINAL/PERMANENT change, and a terminal returns to when its
 	// session ends. internal/corevms's termchars.go keeps it.
 	Permanent TerminalChars
+}
+
+// SecurityProfile is a device's security profile, as VMS keeps it in the
+// device's object rights block: its owner's UIC, its protection mask
+// (four 4-bit fields, system's lowest, a set bit denying that access:
+// read, write, physical, logical), and its ACL in the form $SET_SECURITY
+// takes (each ACE's bytes, one after another). Given says the system has
+// given the device its profile.
+//
+// The owner here is the security owner. It isn't always the device's
+// OwnUIC: a channel assigned to a terminal makes the assigner its OwnUIC
+// (the implicit allocation) without making it the owner its protection
+// is checked against, as VMS 7.1 showed (testdata/dev192's C01).
+type SecurityProfile struct {
+	Owner      uint32
+	Protection uint32
+	ACL        []byte
+	Given      bool
+}
+
+// Copy is p with an ACL of its own, so that changing one doesn't change
+// the other.
+func (p SecurityProfile) Copy() SecurityProfile {
+	p.ACL = append([]byte(nil), p.ACL...)
+
+	return p
 }
 
 // TerminalChars is a terminal's set of characteristics, laid out as the
@@ -275,6 +307,12 @@ type DeviceTable struct {
 	// C source's linked list, so a name defined twice resolves to its
 	// most recent definition).
 	devices []*Device
+
+	// Made, when set, is called with each device Define makes, after it
+	// is in the table: the system gives it its security profile there
+	// (internal/corevms's devprofile.go). Redefine of a device already in
+	// the table keeps its profile and doesn't call it.
+	Made func(*Device)
 }
 
 // DiskTypeOptions returns the DeviceOptions for a disk of the well-known
@@ -479,6 +517,10 @@ func (t *DeviceTable) Define(name string, opts DeviceOptions) *Device {
 	classDefaults(d)
 
 	t.devices = append([]*Device{d}, t.devices...)
+
+	if t.Made != nil {
+		t.Made(d)
+	}
 
 	return d
 }

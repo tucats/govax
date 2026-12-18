@@ -172,14 +172,19 @@ func TestMailboxProtection_setprot(t *testing.T) {
 
 	wantR0(t, mbxQIO(t, groupmate, 0, gch, fnSetProt, 0, 0, 0, 0xFF00), ssNoPriv)
 
-	if m := mailboxOn(t, env, ch); m.Protection != 0 {
-		t.Fatalf("protection %04X after a refused IO$M_SETPROT", m.Protection)
+	if m := mailboxOn(t, env, ch); m.Device.Security.Protection != 0 {
+		t.Fatalf("protection %04X after a refused IO$M_SETPROT", m.Device.Security.Protection)
+	}
+
+	// The mailbox's profile is its creator's (Phase 192, Decision 1).
+	if m := mailboxOn(t, env, ch); m.Device.Security.Owner != env.Process.UIC {
+		t.Errorf("the mailbox's owner %08X, want its creator's %08X", m.Device.Security.Owner, env.Process.UIC)
 	}
 
 	wantR0(t, mbxQIO(t, env, 0, ch, fnSetProt, 0, 0, 0, 0xFF00), ssNormal)
 
-	if m := mailboxOn(t, env, ch); m.Protection != 0xFF00 {
-		t.Errorf("protection %04X, want FF00", m.Protection)
+	if m := mailboxOn(t, env, ch); m.Device.Security.Protection != 0xFF00 {
+		t.Errorf("protection %04X, want FF00", m.Device.Security.Protection)
 	}
 
 	// Group and world are shut out now; the channel already assigned

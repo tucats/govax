@@ -376,13 +376,13 @@ func mbxSetMode(env *Environment, req *ioRequest) (ioStatus, uint32) {
 
 	if req.modified(ioModSetProt) {
 		p := env.Process
-		if p.UIC != m.Device.OwnUIC {
+		if p.UIC != m.Device.Security.Owner {
 			if st := env.requirePrivilege(ruleMailboxSetProt); st != 0 {
 				return ioStatus{}, st
 			}
 		}
 
-		m.Protection = req.p[1] & 0xFFFF
+		m.Device.Security.Protection = req.p[1] & 0xFFFF
 
 		return ioStatus{status: ssNormal}, 0
 	}

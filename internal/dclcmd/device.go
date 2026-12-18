@@ -620,15 +620,15 @@ func (c *Context) showRecordDeviceFull(d *iodev.Device) {
 		owner = fmt.Sprintf("%q", d.Holder)
 	}
 
+	// The device's profile's protection (internal/corevms's
+	// devprofile.go); without a system, its class's template's.
 	protection := uint32(nullProtection)
 
 	switch {
+	case c.RTL != nil:
+		protection = uint32(c.RTL.DeviceProfile(d.Name).Protection)
 	case d.DevClass == iodev.DeviceClassTT || d.DevClass == iodev.DeviceClassLP:
 		protection = terminalProtection
-	case c.RTL != nil:
-		if m, ok := c.RTL.Mailboxes.For(d); ok {
-			protection = m.Protection
-		}
 	}
 
 	c.vmsRow("Error count", d.ErrCnt, "Operations completed", d.OpCnt)

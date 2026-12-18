@@ -66,6 +66,12 @@ type Terminal struct {
 	// process is deleted. Nil for a terminal no job owns.
 	owner *Job
 
+	// saved is the terminal's device profile as it was before a login
+	// made the user its owner, put back when the session ends; held says
+	// it holds one (devprofile.go's loginProfile).
+	saved iodev.SecurityProfile
+	held  bool
+
 	// sys is the System whose table the terminal is in (AddTerminal),
 	// told when an interrupt key is typed at it; nil for one in none.
 	sys *System

@@ -95,9 +95,9 @@ type Mailbox struct {
 	Permanent, DeletePending bool
 
 	// MaxMsg is the largest message it takes, and BufQuo how many bytes
-	// of messages it can hold. Protection is $CREMBX's promsk, checked
-	// against the owner, Device.OwnUIC (the creator's UIC).
-	MaxMsg, BufQuo, Protection uint32
+	// of messages it can hold. Its protection is its device's profile
+	// (Device.Security): $CREMBX's promsk, owned by the creator's UIC.
+	MaxMsg, BufQuo uint32
 
 	// The logical name $CREMBX gave it, if any: deleted with it. The
 	// table is the one the name went in (LNM$JOB_xxxxxxxx, not
@@ -315,7 +315,13 @@ func serviceSysCrembx(env *Environment, argv []uint32) (uint32, error) {
 		OwnUIC:     env.Process.UIC,
 	})
 
-	m := &Mailbox{Device: d, Unit: unit, Permanent: prmflg == 1, MaxMsg: maxmsg, BufQuo: bufquo, Protection: promsk & 0xFFFF}
+	// Its profile is the creator's, with promsk's protection, whatever
+	// the MAILBOX template says: VMS 7.1 gave a mailbox made with promsk
+	// 0 every access with the template closed to group and world
+	// (testdata/dev192's E01).
+	d.Security.Owner, d.Security.Protection = env.Process.UIC, promsk&0xFFFF
+
+	m := &Mailbox{Device: d, Unit: unit, Permanent: prmflg == 1, MaxMsg: maxmsg, BufQuo: bufquo}
 
 	if name != "" {
 		tables, err := env.Logicals.ResolveTables(table, lnm.User)
@@ -365,9 +371,11 @@ func (env *Environment) namedMailbox(table, name string) (*iodev.Device, bool) {
 // (accessRead, accessWrite) to the mailbox on d, by its protection. A
 // device that isn't a mailbox has no protection here.
 func (env *Environment) mailboxAccess(d *iodev.Device, want uint32) bool {
-	m, ok := env.Mailboxes.For(d)
+	if _, ok := env.Mailboxes.For(d); !ok {
+		return true
+	}
 
-	return !ok || env.uicAccess(d.Name, d.OwnUIC, uint16(m.Protection), want)
+	return env.uicAccess(d.Name, d.Security.Owner, uint16(d.Security.Protection), want)
 }
 
 // mayAssign reports whether env's process may assign a channel to d: for

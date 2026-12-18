@@ -442,25 +442,23 @@ func (env *Environment) deviceOwner(d *iodev.Device) owner {
 	return o
 }
 
-// deviceProtection is d's protection mask (DVI$_VPROT): a mailbox's
-// (mailbox.go), a printer's VMS 7.1's for LPA0:, "SYSTEM=RWED,
-// OWNER=RWED, GROUP, WORLD" (testdata/prt161's D03), and 0 for any other
-// device, whose protection govax doesn't model.
+// deviceProtection is d's protection mask (DVI$_VPROT): its profile's
+// (devprofile.go), but a mounted disk's is its volume's. VMS 7.1 gave
+// DUA0:, mounted, its volume's (S:RWCD,O:RWCD,G:RWCD,W:RWCD), and DUA2:,
+// not mounted, its device's (S:RWPL,O:RWPL,G:R,W) (testdata/dev192's A02).
 func (env *Environment) deviceProtection(d *iodev.Device) uint32 {
-	if m, ok := env.Mailboxes.For(d); ok {
-		return m.Protection
+	if d.DevClass == iodev.DeviceClassDisk && env.Mounts != nil && env.Session != nil {
+		if _, mounted := env.Mounts.Lookup(d.Name); mounted {
+			if _, _, protection, err := env.Session.VolumeProfile(d.Name + ":"); err == nil {
+				return uint32(protection)
+			}
+		}
 	}
 
-	if d.DevClass == iodev.DeviceClassLP {
-		return printerProtection
-	}
+	env.giveProfile(d)
 
-	return 0
+	return d.Security.Protection
 }
-
-// printerProtection is a printer's protection mask: system and owner may
-// do anything, group and world nothing.
-const printerProtection = 0xFF00
 
 // volumeFacts are a disk's volume items.
 type volumeFacts struct {

@@ -136,14 +136,16 @@ func (c *Context) setDeviceSecurity(opts SecurityOptions) error {
 func (ch *securityChange) changeDevice(s *corevms.DeviceSecurity) ([]byte, bool) {
 	opts := ch.opts
 
-	if opts.Default {
-		*s = corevms.DefaultDeviceSecurity()
+	if opts.Default && s.Template != nil {
+		t := s.Template
+		*s = *t
+		s.Template = t
 	}
 
 	if opts.HasProtection {
 		code := codeText(opts.Protection)
-		if code == "" {
-			s.Protection = corevms.DefaultDeviceSecurity().Protection
+		if code == "" && s.Template != nil {
+			s.Protection = s.Template.Protection
 		} else {
 			s.Protection, _ = security.ParseProtectionLetters(code, s.Protection, security.DeviceLetters)
 		}

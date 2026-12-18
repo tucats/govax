@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 
+	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/security"
 )
 
@@ -12,33 +13,23 @@ import (
 // subtask 13b): devices, volumes, logical name tables, and security
 // classes. Only a device's profile may be changed; the others are read.
 
-// deviceProfile is a device's owner, protection, and ACL.
-type deviceProfile struct {
-	owner      security.UIC
-	protection security.Protection
-	acl        []byte
-}
-
-// defaultDeviceProfile is a device's profile until $SET_SECURITY changes
-// it: VMS 7.1's disks', [1,4] and (S:RWPL,O:RWPL,G:R,W), with no ACL
-// (cases 411 to 416; other devices' unconfirmed).
-var defaultDeviceProfile = deviceProfile{owner: security.SystemUIC, protection: 0xFE00}
-
-// deviceObject is a device as a security object.
+// deviceObject is a device as a security object: its profile is the
+// device record's (devprofile.go), or, for a disk drive nothing has made
+// yet, the profile kept for it.
 type deviceObject struct {
 	env  *Environment
 	name string // the device's name, DUA1
 }
 
-// profile is the device's profile, the default if it has none of its own.
-func (d deviceObject) profile() *deviceProfile {
-	if p := d.env.deviceProfiles[d.name]; p != nil {
-		return p
+// profile is a copy of the device's profile.
+func (d deviceObject) profile() iodev.SecurityProfile {
+	if dev, found := d.env.findDevice(d.name); found {
+		d.env.giveProfile(dev)
+
+		return dev.Security.Copy()
 	}
 
-	p := defaultDeviceProfile
-
-	return &p
+	return d.env.startingDriveProfile(d.name)
 }
 
 // DeviceProfile is the profile of the device called name (DUA1), for
@@ -49,12 +40,12 @@ func (env *Environment) DeviceProfile(name string) security.Profile {
 
 func (d deviceObject) Profile() security.Profile {
 	p := d.profile()
-	acl, _ := security.DecodeACL(p.acl)
+	acl, _ := security.DecodeACL(p.ACL)
 
-	return security.Profile{Owner: p.owner, Protection: p.protection, ACL: acl, Name: d.name}
+	return security.Profile{Owner: security.UIC(p.Owner), Protection: security.Protection(p.Protection), ACL: acl, Name: d.name}
 }
 
-func (d deviceObject) ACL() []byte { return d.profile().acl }
+func (d deviceObject) ACL() []byte { return d.profile().ACL }
 
 func (d deviceObject) MayRead() bool {
 	return mayAny(d.env.Credentials(), d.Profile(), security.Read, security.Control)
@@ -64,30 +55,36 @@ func (d deviceObject) MayChange() bool {
 	return mayAny(d.env.Credentials(), d.Profile(), security.Control)
 }
 
-// set keeps the device's changed profile.
-func (d deviceObject) set(change func(*deviceProfile)) {
-	p := *d.profile()
+// set changes the device's profile. A disk's changed profile is kept by
+// name too, for the drive made afterwards; a drive nothing has made yet
+// has only that.
+func (d deviceObject) set(change func(*iodev.SecurityProfile)) {
+	p := d.profile()
 	change(&p)
+	p.Given = true
 
-	if d.env.deviceProfiles == nil {
-		d.env.deviceProfiles = map[string]*deviceProfile{}
+	dev, found := d.env.findDevice(d.name)
+	if found {
+		dev.Security = p.Copy()
 	}
 
-	d.env.deviceProfiles[d.name] = &p
+	if !found || dev.DevClass == iodev.DeviceClassDisk {
+		d.env.keepProfile(d.name, p)
+	}
 }
 
 func (d deviceObject) SetACL(acl []byte) error {
-	d.set(func(p *deviceProfile) { p.acl = append([]byte(nil), acl...) })
+	d.set(func(p *iodev.SecurityProfile) { p.ACL = append([]byte(nil), acl...) })
 
 	return nil
 }
 
 func (d deviceObject) SetOwnerProtection(owner security.UIC, protection security.Protection) error {
-	if owner != d.profile().owner && !security.CanChangeOwner(d.env.Credentials(), d.Profile(), owner) {
+	if uint32(owner) != d.profile().Owner && !security.CanChangeOwner(d.env.Credentials(), d.Profile(), owner) {
 		return errNoChange
 	}
 
-	d.set(func(p *deviceProfile) { p.owner, p.protection = owner, protection })
+	d.set(func(p *iodev.SecurityProfile) { p.Owner, p.Protection = uint32(owner), uint32(protection) })
 
 	return nil
 }
@@ -144,19 +141,14 @@ func findDeviceObject(env *Environment, name string) (securityObject, string, ui
 }
 
 // DeviceSecurity is a device's security profile as SET SECURITY/CLASS=
-// DEVICE changes it (ChangeDeviceSecurity).
+// DEVICE changes it (ChangeDeviceSecurity). Template is the profile the
+// device's class's template gives, what /PROFILE=DEFAULT puts back; it is
+// for reading, and its own Template is nil.
 type DeviceSecurity struct {
 	Owner      security.UIC
 	Protection security.Protection
 	ACL        []security.ACE
-}
-
-// DefaultDeviceSecurity is a device's profile until it is changed:
-// owner [SYSTEM], (S:RWPL,O:RWPL,G:R,W), and no ACL, VMS 7.1's (SET
-// SECURITY/CLASS=DEVICE/PROFILE=DEFAULT, unconfirmed: what VMS's
-// /DEFAULT gives a device).
-func DefaultDeviceSecurity() DeviceSecurity {
-	return DeviceSecurity{Owner: defaultDeviceProfile.owner, Protection: defaultDeviceProfile.protection}
+	Template   *DeviceSecurity
 }
 
 // ShowDeviceSecurity is the profile of the device name names, for SHOW
@@ -196,7 +188,7 @@ func (env *Environment) ChangeDeviceSecurity(name string, change func(*DeviceSec
 	}
 
 	old := d.Profile()
-	s := DeviceSecurity{Owner: old.Owner, Protection: old.Protection, ACL: old.ACL}
+	s := DeviceSecurity{Owner: old.Owner, Protection: old.Protection, ACL: old.ACL, Template: env.deviceTemplate(d)}
 
 	if err := change(&s); err != nil {
 		return "", err
@@ -211,9 +203,28 @@ func (env *Environment) ChangeDeviceSecurity(name string, change func(*DeviceSec
 		acl = append(acl, a.Data...)
 	}
 
-	d.set(func(p *deviceProfile) { p.owner, p.protection, p.acl = s.Owner, s.Protection, acl })
+	d.set(func(p *iodev.SecurityProfile) { p.Owner, p.Protection, p.ACL = uint32(s.Owner), uint32(s.Protection), acl })
 
 	return full, nil
+}
+
+// deviceTemplate is the profile d's class's template gives it, as SET
+// SECURITY/PROFILE=DEFAULT puts it back: a template owned by the creator
+// gives the device's own owner.
+func (env *Environment) deviceTemplate(d deviceObject) *DeviceSecurity {
+	class := iodev.DeviceClassDisk
+	owner := uint32(0)
+
+	if dev, found := env.findDevice(d.name); found {
+		class, owner = dev.DevClass, dev.OwnUIC
+	}
+
+	p := env.templateFor(class).profile
+	if p.Owner == creatorUIC {
+		p.Owner = owner
+	}
+
+	return &DeviceSecurity{Owner: security.UIC(p.Owner), Protection: security.Protection(p.Protection)}
 }
 
 // MayUseDevice reports whether the process has read or control access to

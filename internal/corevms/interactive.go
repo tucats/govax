@@ -472,6 +472,7 @@ func (sys *System) startSession(line Line, l *Login, class JobClass, unit string
 	if rec := t.record(); rec != nil {
 		rec.PID = child.Process.PID
 		rec.OwnUIC = child.Process.UIC
+		t.loginProfile(rec, child.Process.UIC)
 	}
 
 	child.session = t
@@ -576,6 +577,7 @@ func (sys *System) removeTerminal(t *Terminal) {
 
 	if t.device != sys.ConsoleDevice() {
 		sys.idleUnit(t.device)
+		t.logoutProfile()
 
 		return
 	}
@@ -584,6 +586,7 @@ func (sys *System) removeTerminal(t *Terminal) {
 		rec.PID = 0
 		rec.OwnUIC = idleUnitOwnUIC
 		restorePermanent(rec)
+		t.logoutProfile()
 	}
 }
 

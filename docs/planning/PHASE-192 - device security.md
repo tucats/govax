@@ -371,7 +371,12 @@ The author's review is folded in; so is the probe (2026-12-18).
    nothing at `$CREMBX`, as on VMS 7.1 (E01). `findDeviceObject`, SHOW SECURITY, `$GET_SECURITY`,
    `$SET_SECURITY`, `$CHECK_ACCESS`, and `$CHKPRO` all read it. A
    mailbox's protection and owner move into its profile, and
-   `printerProtection` goes; `DVI$_VPROT` and SHOW DEVICE/FULL's "Dev
+   `printerProtection` goes. The profile's owner is its own field
+   (`iodev.Device.Security`), not the device's OwnUIC: a channel
+   assigned to a terminal makes the assigner its OwnUIC (the implicit
+   allocation) but not the owner its protection is checked against, or
+   TESTER's channel at (W:R) would have written as owner (C01). A login
+   sets both; `DVI$_VPROT` and SHOW DEVICE/FULL's "Dev
    Prot" and "Owner UIC" come from the profile where the probe says VMS
    took them from it (it does: A02), VPROT in a file's letters. A device deleted (a mailbox, a TTW unit retired)
    takes its profile with it; a disk's stays (Decision 7).
@@ -609,6 +614,7 @@ setup, and what the run changes and puts back.
    protection folded in, a terminal's owner at login and logout,
    profiles going with deleted devices; SHOW SECURITY, SHOW
    DEVICE/FULL, and `$GETDVI` from it; tests in corevms.
+   (done 2026-12-18)
 4. **The templates** (Decisions 2, 3): the class table, SHOW and SET
    SECURITY/CLASS=SECURITY_CLASS's templates, the class object's
    access, the services' items if any; tests in corevms and dclcmd.
@@ -729,7 +735,30 @@ setup, and what the run changes and puts back.
   a mailbox's write needs L; a terminal's protection at an ordinary
   user's login.
 
+- **Subtask 3 done: one profile per device.** `iodev.Device.Security`
+  holds each device's profile (owner, protection, ACL), so a deleted
+  mailbox takes its profile with it; the device table calls the System
+  when it makes a device (`DeviceTable.Made`), and `devprofile.go`
+  gives it its class's template, a template owned by the creator ([0,0],
+  MAILBOX's) giving the device's own owner (NLA0:'s [1,1], a mailbox's
+  creator). The eleven templates are VMS 7.1's, in its order (changed by
+  subtask 4). A disk's changed profile is kept by name
+  (`System.keptProfiles`, for subtask 8 to write), so a drive made
+  afterwards takes it; the old map of changed profiles is gone. A
+  mailbox's protection moved from `Mailbox.Protection` into its
+  profile, `$CREMBX`'s `promsk` whatever the template. A login makes
+  the user the terminal's owner and keeps the profile it had, put back
+  at logout (`loginProfile`, `logoutProfile`). `DVI$_VPROT` (and the
+  DIB's) and SHOW DEVICE/FULL's "Dev Prot" are the profile's; a
+  mounted disk's VPROT its volume's, as A02 showed. SET
+  SECURITY/PROFILE=DEFAULT puts back the device's own class's template
+  (`DeviceSecurity.Template`), not the DISK template for every device.
+  Tests: `devprofile_test.go` (the templates, a profile per class,
+  Redefine, a disk's kept profile, a terminal's at login), a mailbox's
+  owner in `mbxprot_test.go`. corevms, dclcmd, console, and multitest
+  pass unchanged: no oracle held a terminal's or printer's VPROT.
+
 ## Where things stand
 
 Planned and reviewed 2026-12-17; the probe run and its findings folded
-in 2026-12-18. Next: subtask 3, one profile per device.
+in 2026-12-18; subtask 3 done. Next: subtask 4, the templates.

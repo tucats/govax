@@ -99,10 +99,12 @@ type System struct {
 	// (printdirect.go).
 	directs []*directRun
 
-	// deviceProfiles are the devices' security profiles $SET_SECURITY
-	// has changed, by device name (secobjects.go); a device not here has
-	// the default.
-	deviceProfiles map[string]*deviceProfile
+	// keptProfiles are the disks' security profiles that have been
+	// changed, by device name, kept for a drive made afterwards as
+	// VMS$OBJECTS.DAT keeps them; templates are the DEVICE class's
+	// templates, nil for VMS's as shipped (devprofile.go).
+	keptProfiles map[string]iodev.SecurityProfile
+	templates    []deviceTemplate
 
 	// sectionFiles counts the sections using each file (filesec.go).
 	sectionFiles map[PageSource]*sectionFile
@@ -457,6 +459,10 @@ func NewSystem(cpu *registers.CPU, mem *vm.Memory, devices *iodev.DeviceTable, m
 		procs:             newProcessTable(),
 		sched:             sched.New(DefaultProcessQuantum),
 	}
+
+	// Every device the table makes gets its security profile from its
+	// class's template (devprofile.go).
+	sys.watchDevices()
 
 	// Deadlock detection (internal/lck's deadlock.go) measures its waits
 	// by the system clock, which tests may replace.
