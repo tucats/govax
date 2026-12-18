@@ -230,29 +230,159 @@ than devices, are left to a candidate phase of their own (Question 1).
   text of a device's alarms (access, ACL, a mailbox made and deleted),
   and of SET AUDIT's own; which access a refused `$ASSIGN` names.
 
+### What the probe showed (VMS 7.1, 2026-12-18)
+
+`testdata/dev192/vax/dev192.capture` (every case but G01) and
+`dev192-g01.capture` (G01 run again by itself). TESTER is [200,201]
+(group PROT93), SYSTEM [1,4]; the drives are as the README sets them,
+MUA0:, MSA0:, and MTA0: there with no tape.
+
+- **The templates (A01)** are the guide's, eleven of them, in this
+  order: DISK, TAPE, COMMUNICATION, TERMINAL, CARDREADER, PRINTER,
+  WORKSTATION, REALTIME, BUS, MAILBOX, DEFAULT. Each is owned by
+  [SYSTEM] but MAILBOX, owned by **[0,0]** (the creator, at `$CREMBX`).
+  The DEVICE class object is [SYSTEM] (S:RW,O:RW,G:R,W:R), and the
+  SECURITY_CLASS class object has one template, DEFAULT, the same.
+  SHOW SECURITY/CLASS=SECURITY_CLASS DEVICE prints the class object's
+  profile, then each template indented two ("  Template: DISK") with its
+  owner, protection, and ACL indented six.
+- **The profiles (A02).** Idle TTA1: and TTA2:, OPA0: (SYSTEM logged in),
+  LPA0:: the TERMINAL and PRINTER templates, owner [SYSTEM]; the disks
+  and tapes: DISK and TAPE's. **NLA0: is owned by [1,1]**, the DEFAULT
+  template's protection. **MBA0: doesn't exist** (`F$GETDVI`'s EXISTS is
+  false). A mailbox's owner is its creator's UIC, and its protection is
+  `promsk`'s: 0 gives (S:RWPL,O:RWPL,G:RWPL,W:RWPL), FF00 gives
+  (S:RWPL,O:RWPL,G,W). SHOW DEVICE/FULL's "Owner UIC" and "Dev Prot"
+  and `F$GETDVI`'s OWNUIC and VPROT are the profile's, VPROT written
+  with a file's letters ("SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD":
+  P is E, L is D). A terminal's DEVTYPE is 0 until a user sets it.
+- **SHOW SECURITY of a device (A03)** asks READ access
+  (`$GET_SECURITY`'s ACL alarm in H04 says so): TESTER is refused
+  (NOPRIV) every device whose world category has nothing, and shown
+  NLA0: and DEV192_MB0. The templates' SHOW needs the class object's
+  READ, which the world has.
+- **`$ASSIGN` and `$ALLOC` (B01–B05)**, TESTER's:
+  - A device allocated to another process (OPA0: at SYSTEM's login,
+    TTA2: allocated by SYSTEM, LPA0: held by its started queue's
+    symbiont) is **DEVALLOC**, before the protection is asked: TTA2: at
+    (W:RWPL) is still DEVALLOC.
+  - A nonshareable device (a terminal, LPA0:, a tape) without R, W, or
+    C access: `$ASSIGN` and `$ALLOC` NOPRIV. TTA1: at (W:R), at (W:W),
+    or with an ACE granting TESTER READ: both succeed.
+  - A shareable device (a disk, NLA0:, a mailbox): `$ASSIGN` succeeds
+    whatever the protection (DUA2: at (G:R,W), DEV192_MBP at (G,W));
+    `$ALLOC` asks the protection (NOPRIV for both).
+  - `$ALLOC` of a mounted disk is **DEVMOUNT**, of NLA0: **DEVALLOC**
+    (govax says DEVMOUNT), and of a mailbox the world may use succeeds.
+  - DCL's ALLOCATE gives the same statuses; RMS's OPEN of LPA0: is
+    RMS$_PRV with its queue stopped and **RMS$_DNR** with it started.
+- **`$QIO` to a terminal (C01)**, TESTER's channel to TTA1:: virtual
+  and logical reads need R, virtual and logical writes W, checked at
+  each `$QIO` (a channel assigned at (W:R) can't write). Physical reads
+  and writes are **NOPRIV even at (W:RWPL)**: privilege only.
+- **`$QIO` to a mailbox (C02).** At (G,W), TESTER's `$ASSIGN` succeeds
+  and every read and write, virtual or logical, is NOPRIV; at the
+  template's protection all succeed.
+- **Block I/O on a disk (D01, D02)** needs privilege whatever the
+  profile. TESTER's logical and physical reads of DUA2: are NOPRIV at
+  (W), (W:R), (W:RL), (W:RP), (W:RWL), (W:RWP), mounted, and at
+  (W:RWLP) not mounted. SYSTEM with BYPASS, SYSPRV, READALL, GRPPRV,
+  LOG_IO, and PHY_IO turned off is refused at (S:R), (S:RL), and
+  (S:RWPL); LOG_IO gives the logical read, not the physical; PHY_IO
+  gives both. The L and P bits gave nothing anywhere the probe looked;
+  a `/FOREIGN` mount was not tried.
+- **A changed template (E01)** reaches no mailbox: with MAILBOX at
+  (G,W), a new mailbox with `promsk` 0 is still (G:RWPL,W:RWPL), and an
+  old one unchanged. TESTER's change of a template is NOPRIV (the class
+  object gives the world R only).
+- **SET PROTECTION=(W:R)/DEVICE (F01)** works on 7.1, $STATUS
+  %X10000001, and changes only the categories given, as SET
+  SECURITY/PROTECTION does ((W:R) on (S:RWPL,O:RWPL,G,W) is
+  (S:RWPL,O:RWPL,G,W:R)).
+- **SHOW AUDIT (S00, H01)**: `/ALARM` lists "System security alarms
+  currently enabled for:", `/AUDIT` the audits, neither both; `/ALL`
+  adds the journal, the server, and archiving first. As shipped on this
+  VAX, alarms and audits are ACL, Authorization, Audit: illformed,
+  Breakin: dialup,local,remote,network,detached, Logfailure:
+  batch,dialup,local,remote,network,subprocess,detached. A class's
+  settings follow as "  DEVICE access:" and "    Failure:     read,..."
+  or "    Other:       create,deaccess,delete".
+- **SET AUDIT/ALARM (H02, H05–H08)** raises its own alarm, "Security
+  alarm state set", heading "Security alarm (SECURITY) and security
+  audit (SECURITY)" (the AUDIT event is audited too). With `/CLASS` it
+  names "Object class name: DEVICE" and "Alarm flags:" that class's
+  (`FAILURE: (READ,WRITE,PHYSICAL,LOGICAL,CONTROL)` for an ACCESS keyword
+  without accesses, `OTHER: (CREATE,DEACCESS,DELETE)`, or `none`);
+  without, every system flag enabled after the change
+  (`ACL,MOUNT,AUTHORIZATION`, then BREAKIN:, LOGFAIL:, AUDIT: lines,
+  continued 27 columns in). `/ENABLE=MOUNT/DISABLE=MOUNT` raises two,
+  the enable then the disable, and leaves it disabled. TESTER's SHOW
+  AUDIT and SET AUDIT: **NOSECURITY** (%X10002934), not NOPRIV.
+- **A device's access alarm (H02–H04)**, heading "Security alarm
+  (SECURITY) on node, system id: n", is "Auditable event: Object
+  access", an "Event information:" line for `$ASSIGN` ("channel
+  assignment request ($ASSIGN)"), `$ALLOC` ("device allocation request
+  ($ALLOC)"), and `$GET_SECURITY` ("object security profile display
+  request ($GET_SECURITY)") but none for a `$QIO`; Event time, PID,
+  Process name, Username, Process owner, "Terminal name:" for an
+  interactive process only, Image name, Object class name, Object name
+  (`_node$dev:`); for a failure, "Object owner:" and "Object protection:
+  SYSTEM:RWPL, OWNER:RWPL, GROUP:, WORLD:"; Access requested; Status.
+  What raised one:
+  - ACCESS=FAILURE: a refused `$ASSIGN` of TTA1: (Access requested
+    READ) and a refused mailbox read. **No alarm** for DEVALLOC (OPA0:)
+    nor for a disk read refused for want of LOG_IO: only the profile's
+    refusals are alarms.
+  - ACCESS=SUCCESS: SYSTEM's `$ASSIGN` of TTA1: (READ,WRITE), a disk's
+    logical read (READ, at the `$QIO`; the `$ASSIGN` of a shareable
+    device raises none), a mailbox write (two alarms, WRITE and then
+    LOGICAL), `$ALLOC` of TTA2: (READ,WRITE). VMS's own SET AUDIT image
+    raises some through its mailboxes; govax's SET AUDIT has none.
+  - ACL, with an ACE `(ALARM=SECURITY,ACCESS=READ+WRITE+SUCCESS+FAILURE)`:
+    the matching accesses only (SYSTEM's SHOW SECURITY, TESTER's
+    refused `$ASSIGN`, TESTER's mailbox write, SYSTEM's `$ASSIGN`), not
+    SET SECURITY/ACL, which asks CONTROL.
+  - CREATE and DELETE: "Object creation" (no Access requested) at
+    `$CREMBX` of a permanent mailbox, "Object deletion" (Access
+    requested: LOGICAL) at `$DELMBX`. **DEACCESS raised nothing** at a
+    terminal's `$DASSGN`.
+  - MOUNT (a system event, not a class's): "Volume mount", Object class
+    name VOLUME, the volume's owner and protection, Volume name, Device
+    name, Mount flags (`/NOASSIST/MESSAGE/SYSTEM`); "Volume dismount"
+    with Logical name and Dismount flags.
+  - No "Privileges used:" line appeared: no access in the probe was
+    granted by a privilege.
+- **Across a boot (G01).** DUA3:'s profile, the TERMINAL template, and
+  the alarm settings are kept. TTA1:'s profile is not: after the boot
+  every terminal, OPA0: included, has the TERMINAL template as changed.
+  The permanent mailboxes are gone.
+
 ## Decisions
 
-These are recommendations until the author's review (the questions
-below).
+The author's review is folded in; so is the probe (2026-12-18).
 
 1. **One profile for every device.** The System's table of profiles,
    keyed by device name, holds one for each device that exists. A
    device gets its profile when it is made: `iodev` Define of a disk,
-   a terminal unit at login or at startup, `$CREMBX`'s mailbox, NLA0:,
-   a printer. `findDeviceObject`, SHOW SECURITY, `$GET_SECURITY`,
+   a terminal unit at login or at startup, `$CREMBX`'s mailbox, NLA0:
+   (owner [1,1], the DEFAULT template's protection), a printer. A
+   mailbox's profile is its creator's UIC and `promsk`'s protection, 0
+   meaning (S:RWPL,O:RWPL,G:RWPL,W:RWPL); the MAILBOX template decides
+   nothing at `$CREMBX`, as on VMS 7.1 (E01). `findDeviceObject`, SHOW SECURITY, `$GET_SECURITY`,
    `$SET_SECURITY`, `$CHECK_ACCESS`, and `$CHKPRO` all read it. A
    mailbox's protection and owner move into its profile, and
    `printerProtection` goes; `DVI$_VPROT` and SHOW DEVICE/FULL's "Dev
    Prot" and "Owner UIC" come from the profile where the probe says VMS
-   took them from it. A device deleted (a mailbox, a TTW unit retired)
+   took them from it (it does: A02), VPROT in a file's letters. A device deleted (a mailbox, a TTW unit retired)
    takes its profile with it; a disk's stays (Decision 7).
-2. **The templates** are the guide's table, as the probe confirms them,
-   in a table keyed by device class (the table-driven way govax models
-   such things). govax has disks, terminals, printers, mailboxes, and
-   NL:, so DISK, TERMINAL, PRINTER, MAILBOX, and DEFAULT are used; TAPE
-   and the rest are shown and changeable and decide nothing, since
-   govax makes no such devices. A changed template reaches devices made
-   afterwards only, as on VMS.
+2. **The templates** are VMS 7.1's eleven, in its order (A01), in a
+   table keyed by device class (the table-driven way govax models such
+   things); MAILBOX's owner is [0,0]. govax has disks, terminals,
+   printers, mailboxes, and NL:, so DISK, TERMINAL, and PRINTER decide
+   profiles; MAILBOX and DEFAULT, like TAPE and the rest, are shown and
+   changeable and decide nothing (A02, E01). A changed template reaches
+   devices made afterwards only, and every terminal at the next boot
+   (G01).
 3. **SHOW and SET SECURITY/CLASS=SECURITY_CLASS** gain DEVICE's
    templates: SHOW lists the class object's profile, then each template,
    in VMS's layout (from the probe); `SET ... /PROFILE=TEMPLATE=name
@@ -267,30 +397,39 @@ below).
    the template while idle; a login sets its owner to the user's UIC
    (the profile's owner and the device's `OwnUIC` the same field, not
    two), and logout puts the template's owner back. The protection
-   doesn't change at login unless the probe shows it does. OPA0: is a
-   terminal like the others. TTW units, made per browser, are terminals
+   doesn't change at login (the probe could show only SYSTEM's own
+   login; the guide's rule, unconfirmed beyond it). OPA0: is a terminal
+   like the others. A terminal's profile is made again at each start
+   from the template (G01). TTW units, made per browser, are terminals
    cloned from a template; their profile is the TERMINAL template
    (VMS's TTW-like units, LTA and RTA, cloned from a template device
    whose profile is the template's).
 5. **`$ASSIGN`, `$ALLOC`, and ALLOCATE** ask the profile under
    `security.Check`: for `$ASSIGN`, a device that isn't shareable needs
-   R, W, or C access, a shareable one (a disk, NL:, a mailbox) nothing
-   beyond what a mailbox asks today (its read or write check stays,
-   now over its profile); for `$ALLOC` and ALLOCATE, R, W, or C for any
-   device. The refusal is SS$_NOPRIV, after DEVALLOC or before it as
-   the probe shows. govax's own processes that hold devices (a
+   R, W, or C access, a shareable one (a disk, NL:, a mailbox) nothing:
+   the mailbox's `$ASSIGN` check goes, its reads and writes asked at
+   the `$QIO` instead (B01, C02). For `$ALLOC` and ALLOCATE, R, W, or C
+   for any device. The order (B): allocated to another process,
+   DEVALLOC; mounted, DEVMOUNT; then the profile, NOPRIV; then, for
+   `$ALLOC`, a device another process has a channel to, DEVALLOC (NLA0:;
+   where this falls against NOPRIV is unconfirmed, NLA0: being open to
+   all). govax's own processes that hold devices (a
    symbiont's printer, the login's terminal) don't go through `$ASSIGN`
    and aren't asked.
 6. **`$QIO`** asks the profile through one table, function code to the
-   access it needs, beside the drivers' own function tables: for a
-   device that isn't shareable, Table 4-3's read and write functions
-   need R and W (checked at each `$QIO` or at `$ASSIGN`, as the probe
-   shows), and physical I/O needs PHY_IO. For a disk, logical I/O needs
-   L or P access with R or W, physical I/O P with R or W; whether LOG_IO
-   and PHY_IO replace or join these is the probe's D, and Phase 94's
-   rules (`ruleDiskLogical`, `ruleDiskPhysical`) are rewritten to match.
-   A mailbox's logical I/O needs L or LOG_IO, physical P or PHY_IO. A
-   refusal is `$QIO`'s R0, SS$_NOPRIV, as Phase 94's are.
+   access it needs, beside the drivers' own function tables: Table
+   4-3's read and write functions need R and W, at each `$QIO` (C01),
+   on a terminal, a printer, and a mailbox; physical I/O to a terminal
+   or printer needs PHY_IO whatever the profile (C01). A disk's block
+   I/O keeps Phase 94's rules (`ruleDiskLogical`, `ruleDiskPhysical`:
+   LOG_IO or PHY_IO, and PHY_IO), the profile asking nothing more (D01,
+   D02); virtual I/O stays the file's and volume's. A mailbox's write
+   also raises a LOGICAL access event (H03); whether L access is needed
+   beside W the probe can't say (its mailboxes had L), so govax asks
+   R or W only and reports the LOGICAL event as an alarm where L is
+   granted (unconfirmed). A refusal is `$QIO`'s R0, SS$_NOPRIV, as
+   Phase 94's are. RMS's open of a printer held by its symbiont is
+   RMS$_DNR (B02).
 7. **Permanence: SYS$SYSTEM:VMS$OBJECTS.DAT** on the system volume
    (Question 2), VMS's file by name, govax's format by content (VMS's
    record layout is not in the manuals: a sequential file of govax's
@@ -305,30 +444,42 @@ below).
    Only the system's own code writes the file; it is protected
    (S:RWED,O:RWED,G,W), owned by [SYSTEM], so a user can't edit their
    way to a device.
-8. **SET PROTECTION/DEVICE**, if VMS 7.1 still takes it (the probe's
-   F), is SET SECURITY/CLASS=DEVICE/PROTECTION by another name.
+8. **SET PROTECTION/DEVICE** is SET SECURITY/CLASS=DEVICE/PROTECTION
+   by another name, the categories given changed and the rest kept
+   (F01); its $STATUS %X10000001.
 9. **Alarms are in this phase; audits aren't** (Question 1).
-   - **SET AUDIT/ALARM** with `/ENABLE`, `/DISABLE` (processed last),
-     and `/CLASS`, needing SECURITY, keeps every event keyword VMS 7.1
+   - **SET AUDIT/ALARM** with `/ENABLE`, `/DISABLE` (processed last,
+     each raising its own alarm: H08), and `/CLASS`, needing SECURITY
+     (refused NOSECURITY: H07), keeps every event keyword VMS 7.1
      takes, so that SHOW AUDIT shows what was set. SHOW AUDIT (with
-     `/ALARM`, `/AUDIT`, `/ALL`) in VMS's layout, from the probe.
-   - **What raises an alarm here**: a device's access, by `ACCESS` with
-     `/CLASS=DEVICE` (the condition: success, failure, or the privilege
-     that granted it; the access asked) or by an alarm ACE on its ACL
-     with `ACL` enabled; a mailbox made or deleted, by the class's
-     creation and deletion keywords; and every SET AUDIT (VMS's AUDIT
-     event, which can't be disabled). The listeners' break-in alarms
-     (Phase 150) come under `BREAKIN` and are sent only while it is
-     enabled, its default VMS 7.1's as shipped.
+     `/ALARM`, `/AUDIT`, `/ALL`) in VMS's layout (S00, H01), and SHOW
+     AUDIT itself needs SECURITY. The settings as shipped are this
+     VAX's (S00), alarms and audits alike.
+   - **What raises an alarm here**: a device's access granted or
+     refused by its profile, by `ACCESS` with `/CLASS=DEVICE` (the
+     condition: success, failure, or the privilege that granted it; the
+     access asked) or by an alarm ACE on its ACL with `ACL` enabled; not
+     a DEVALLOC or DEVMOUNT, nor a refusal for want of LOG_IO or PHY_IO
+     (H02); a permanent mailbox made or deleted, by CREATE and DELETE
+     (H05); a volume mounted or dismounted, by MOUNT (H06, a system
+     event the probe showed cheap to have); and every SET AUDIT
+     (VMS's AUDIT event, which can't be disabled). DEACCESS is kept and
+     raises nothing for a device, as on VMS 7.1 (H05). The listeners'
+     break-in alarms (Phase 150) come under `BREAKIN` and are sent only
+     while it is enabled, as it is as shipped.
    - **Where access is checked**, so where an alarm is raised: at
-     `$ASSIGN` for a device that isn't shareable and at `$QIO` for a
-     shareable one (4.8.3.7), and at `$ALLOC`, SET and SHOW SECURITY,
+     `$ASSIGN` for a device that isn't shareable, at `$QIO` (each read
+     and write, H03), at `$ALLOC`, at SHOW SECURITY (READ, with
+     `$GET_SECURITY`'s event information) and SET SECURITY (CONTROL),
      MOUNT, and INITIALIZE. A device's profile is checked in one Go
      function (`security.Check` behind it), which raises the alarm, so
      no path can check without it (a test lists the callers, as
      `TestNoUncheckedAccess` does for RMS).
    - **The alarm** is AUDIT$SERVER's OPCOM message of the SECURITY
-     class, sent as `alarm.go` sends one, with the fields VMS 7.1 gave.
+     class, sent as `alarm.go` sends one, with the fields VMS 7.1 gave
+     (the survey's last section): the event information line for
+     `$ASSIGN`, `$ALLOC`, and `$GET_SECURITY`, the terminal for an
+     interactive process, the owner and protection for a failure.
      An alarm raised by a `$QIO` on every block would flood the
      operators as on VMS; govax doesn't thin them.
    - **Other classes' events** (files' access and ACL alarms, logins,
@@ -426,7 +577,8 @@ put back at the end. MUA0:'s cases run only if SHOW DEVICE MU finds it.
   keywords; SET AUDIT's own alarm; TESTER's SET AUDIT and SHOW AUDIT
   (NOPRIV?); `/DISABLE` with `/ENABLE` on one line; SHOW AUDIT after
   each; everything disabled again.
-- **G. Across a boot** (Question 3; last, as it reboots the VAX):
+- **G. Across a boot** (Question 3; last, as it reboots the VAX; run
+  again by itself after the first run, 2026-12-18):
   SYSTEM sets DUA3:'s profile, TTA1:'s, the TERMINAL template, and an
   alarm (`ACCESS=FAILURE` for DEVICE); the script runs SHUTDOWN and
   boots the VAX through the connection (the author's go-ahead,
@@ -451,6 +603,7 @@ setup, and what the run changes and puts back.
 2. **The probe**: `testdata/dev192`'s probe, scripts, programs, and
    README (written 2026-12-17); the author's run on the simh VAX; the
    findings folded into the decisions and the open rules settled.
+   (done 2026-12-18)
 3. **One profile per device** (Decisions 1, 4): the table on the
    System, each device's profile made with it, mailboxes' and printers'
    protection folded in, a terminal's owner at login and logout,
@@ -557,8 +710,26 @@ setup, and what the run changes and puts back.
   shows `0 00:00:00.00` (TestAccountingDelta), and the oracle masks the
   line.
 
+- **Subtask 2, G01 run again** by itself (`vax/dev192-g01.capture`):
+  through the boot this time. A disk's profile, a template, and the
+  alarm settings are kept; a terminal's profile is made again from the
+  template; permanent mailboxes are gone. The cleanup put everything
+  back.
+- **Subtask 2 done: the findings folded in.** The survey's new section
+  "What the probe showed" and Decisions 1, 2, 4, 5, 6, 8, and 9. What
+  the probe changed: a mailbox's profile is its `promsk`'s, the
+  template deciding nothing; `$ASSIGN` of a shareable device asks
+  nothing, a mailbox's reads and writes asked at the `$QIO`; the order
+  DEVALLOC, DEVMOUNT, NOPRIV; physical I/O to a terminal needs PHY_IO
+  whatever the profile; a disk's block I/O keeps Phase 94's privilege
+  rules, the L and P bits deciding nothing; SET AUDIT and SHOW AUDIT
+  need SECURITY (NOSECURITY); only the profile's refusals are alarms;
+  DEACCESS raises nothing; MOUNT alarms are cheap and kept. Unconfirmed:
+  where a channel-held `$ALLOC`'s DEVALLOC falls against NOPRIV; whether
+  a mailbox's write needs L; a terminal's protection at an ordinary
+  user's login.
+
 ## Where things stand
 
-Planned and reviewed 2026-12-17. Subtask 2's probe has run once
-(2026-12-18): every case but G01, which runs again by itself; then the
-findings are folded into the decisions.
+Planned and reviewed 2026-12-17; the probe run and its findings folded
+in 2026-12-18. Next: subtask 3, one profile per device.

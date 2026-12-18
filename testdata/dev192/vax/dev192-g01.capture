@@ -1,0 +1,1162 @@
+# probe testdata/dev192/dev192.probe started
+# dev192.connection:26 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-dev192.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax-dev192.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/dev192.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/dev192.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-dev192.conf-3> attach rq2 /Users/tom/Projects/vax/data/scr191.dsk
+| %SIM-INFO: RQ2: /Users/tom/Projects/vax/data/scr191.dsk Contains ODS2 File system
+| %SIM-INFO: RQ2: Volume Name: SCR191       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-dev192.conf-5> attach -n lpt /Users/tom/Projects/vax/data/dev192.lpt
+| %SIM-INFO: LPT: creating new file: /Users/tom/Projects/vax/data/dev192.lpt
+| /Users/tom/Projects/vax/bin/vax-dev192.conf-6> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 18-DEC-2026 06:23:07.84
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:23:10.44  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:23:10.44  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:23:10.46  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;135<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:23:10.46  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;135
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:23:10.63  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:23:10.63  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:23:10.63  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:23:10.63  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:23:10.84  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:23:16.18  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:23:16.22  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               18-DEC-2026 06:23:16.21
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 18-DEC-2026 06:23:16.29
+|
+:   Accounting information:
+# dev192.connection:27 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1517         Peak working set size:     656
+|   Direct I/O count:               630         Peak page file size:      5017
+|   Page faults:                   9270         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.26   Elapsed time:
+# dev192.connection:28 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:08.45<CR>
+# dev192.connection:29 SYNC QUIET 2
+# dev192.probe:1 LOGIN SYSTEM
+# dev192.probe:1.2 LOGIN_DIALOG SYSTEM
+# dev192.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# dev192.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# dev192.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# dev192.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# dev192.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Friday, 18-DEC-2026 06:16
+:     Last non-interactive login on Thursday, 17-DEC-2026 11:00<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# dev192.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# dev192.probe:1.2.7 WHEN "<NUL>"
+# dev192.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/dev192.dsk"
+# dev192.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# dev192.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# dev192.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# dev192.probe:2.2.2 WHEN "<NUL>$ "
+# dev192.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# dev192.probe:4 PROBE_DIRECTORY "DUA1:[DEV192]"
+# dev192.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[DEV192]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[DEV192]
+# dev192.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# dev192.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# dev192.probe:4.2.2 WHEN "<NUL>$ "
+# dev192.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# dev192.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[DEV192]"
+|
+: <CR><NUL>$<SP>
+# dev192.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# dev192.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/dev192/dev192.script started
+# 25 SET SIZE 80 24
+# 26 SET TIMEOUT 60
+# 28 SET KEYDELAY 50
+# 30 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 179 CASE S00 "the starting point: VMS's version, the devices, the alarms, the printer's queues" skipped
+# 188 CASE A01 "the device class's templates, and the security class's own" skipped
+# 193 CASE A02 "each device's profile, $GETDVI items, and SHOW DEVICE/FULL, as SYSTEM sees them" skipped
+# 199 CASE A03 "each device's profile as TESTER sees it, and the templates" skipped
+# 205 CASE B01 "TESTER's $ASSIGN, $ALLOC, and ALLOCATE of each device; a write to LPA0: with its queue stopped" skipped
+# 209 CASE B02 "the same of LPA0: with its queue started" skipped
+# 218 CASE B03 "the same of DUA2: with its volume mounted /SYSTEM" skipped
+# 224 CASE B04 "TTA1: opened to TESTER: W:R, W:W, then an ACL granting TESTER READ" skipped
+# 237 CASE B05 "TTA2: allocated to SYSTEM: TESTER refused for which reason, closed and open" skipped
+# 249 CASE C01 "TESTER's reads and writes of TTA1:, virtual, logical, and physical: W:R, W:W, W:RWPL" skipped
+# 259 CASE C02 "TESTER's reads and writes of SYSTEM's mailboxes, virtual and logical" skipped
+# 267 CASE D01 "TESTER's block I/O on DUA2:, mounted, under six protections, then not mounted" skipped
+# 280 CASE D02 "SYSTEM's block I/O without BYPASS, SYSPRV, LOG_IO, and PHY_IO: the L and P bits, then each privilege" skipped
+# 310 CASE E01 "the MAILBOX template closed to group and world: a new mailbox, an old one, TESTER's attempt" skipped
+# 324 CASE F01 "SET PROTECTION/DEVICE" skipped
+# 334 CASE H01 "SHOW AUDIT's forms" skipped
+# 340 CASE H02 "ACCESS=FAILURE for DEVICE: TESTER refused TTA1:, OPA0:, DUA2:'s blocks, a mailbox" skipped
+# 350 CASE H03 "ACCESS=SUCCESS for DEVICE, briefly: SYSTEM's $ASSIGN, a block read, a mailbox write, $ALLOC" skipped
+# 363 CASE H04 "an alarm ACE on TTA1: and on a mailbox, ACL alarms enabled: TESTER's access and SYSTEM's" skipped
+# 377 CASE H05 "CREATE, DELETE, and DEACCESS for DEVICE: a mailbox made and deleted, a channel deassigned" skipped
+# 387 CASE H06 "MOUNT: a mount and a dismount" skipped
+# 395 CASE H07 "TESTER's SHOW AUDIT and SET AUDIT" skipped
+# 400 CASE H08 "/ENABLE and /DISABLE of one keyword on one line" skipped
+# 165 SETUP
+# 166 DEFS
+# 166.1 DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+# 166.1.1 TYPE "HERE = F$ENVIRONMENT(""DEFAULT"")"
+| HERE = F$ENVIRONMENT("DEFAULT")
+: <CR><NUL>$<SP>
+# 166.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 166.2 DCL "T = ""SYS$SYSDEVICE:[TESTER]"""
+# 166.2.1 TYPE "T = ""SYS$SYSDEVICE:[TESTER]"""
+| T = "SYS$SYSDEVICE:[TESTER]"
+: <CR><NUL>$<SP>
+# 166.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 166.3 DCL "DV :== $'HERE'DV192.EXE"
+# 166.3.1 TYPE "DV :== $'HERE'DV192.EXE"
+| DV :== $'HERE'DV192.EXE
+: <CR><NUL>$<SP>
+# 166.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 166.4 DCL "TPL :== @'HERE'DEV192T"
+# 166.4.1 TYPE "TPL :== @'HERE'DEV192T"
+| TPL :== @'HERE'DEV192T
+: <CR><NUL>$<SP>
+# 166.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 166.5 DCL "SSD :== SET SECURITY/CLASS=DEVICE"
+# 166.5.1 TYPE "SSD :== SET SECURITY/CLASS=DEVICE"
+| SSD :== SET SECURITY/CLASS=DEVICE
+: <CR><NUL>$<SP>
+# 166.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 166.6 DCL "PRIVS = ""BYPASS,SYSPRV,LOG_IO,PHY_IO,READALL,GRPPRV"""
+# 166.6.1 TYPE "PRIVS = ""BYPASS,SYSPRV,LOG_IO,PHY_IO,READALL,GRPPRV"""
+| PRIVS = "BYPASS,SYSPRV,LOG_IO,PHY_IO,READALL,GRPPRV"
+: <CR><NUL>$<SP>
+# 166.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 166.7 DCL "NOPRIVS = ""NOBYPASS,NOSYSPRV,NOLOG_IO,NOPHY_IO,NOREADALL,NOGRPPRV"""
+# 166.7.1 TYPE "NOPRIVS = ""NOBYPASS,NOSYSPRV,NOLOG_IO,NOPHY_IO,NOREADALL,NOGRPPRV"""
+| NOPRIVS = "NOBYPASS,NOSYSPRV,NOLOG_IO,NOPHY_IO,NOREADALL,NOGRPPRV"
+: <CR><NUL>$<SP>
+# 166.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 166.8 DCL "ALARM = ""ALARM=SECURITY,ACCESS=READ+WRITE+SUCCESS+FAILURE"""
+# 166.8.1 TYPE "ALARM = ""ALARM=SECURITY,ACCESS=READ+WRITE+SUCCESS+FAILURE"""
+| ALARM = "ALARM=SECURITY,ACCESS=READ+WRITE+SUCCESS+FAILURE"
+: <CR><NUL>$<SP>
+# 166.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 166.9 DCL "Q = ""DEV192_LPQ"""
+# 166.9.1 TYPE "Q = ""DEV192_LPQ"""
+| Q = "DEV192_LPQ"
+: <CR><NUL>$<SP>
+# 166.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 167 DCL "START/QUEUE SYS$BATCH"
+# 167.1 TYPE "START/QUEUE SYS$BATCH"
+| START/QUEUE SYS$BATCH
+: <CR><NUL>$<SP>
+# 167.2 SYNC "<NUL>$ " TIMEOUT 60
+# 168 DCL "MACRO DV192"
+# 168.1 TYPE "MACRO DV192"
+| MACRO DV192
+: <CR><NUL>$<SP>
+# 168.2 SYNC "<NUL>$ " TIMEOUT 60
+# 169 DCL "LINK DV192"
+# 169.1 TYPE "LINK DV192"
+| LINK DV192
+: <CR><NUL>$<SP>
+# 169.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170 DCL "COPY DV192.EXE,DEV192J.COM 'T'"
+# 170.1 TYPE "COPY DV192.EXE,DEV192J.COM 'T'"
+| COPY DV192.EXE,DEV192J.COM 'T'
+: <CR><NUL>$<SP>
+# 170.2 SYNC "<NUL>$ " TIMEOUT 60
+# 171 DCL "SET SECURITY/OWNER=TESTER 'T'DV192.EXE;"
+# 171.1 TYPE "SET SECURITY/OWNER=TESTER 'T'DV192.EXE;"
+| SET SECURITY/OWNER=TESTER 'T'DV192.EXE;
+: <CR><NUL>$<SP>
+# 171.2 SYNC "<NUL>$ " TIMEOUT 60
+# 172 DCL "SET SECURITY/OWNER=TESTER 'T'DEV192J.COM;"
+# 172.1 TYPE "SET SECURITY/OWNER=TESTER 'T'DEV192J.COM;"
+| SET SECURITY/OWNER=TESTER 'T'DEV192J.COM;
+: <CR><NUL>$<SP>
+# 172.2 SYNC "<NUL>$ " TIMEOUT 60
+# 173 DCL "DV MP DEV192_MB0 0"
+# 173.1 TYPE "DV MP DEV192_MB0 0"
+| DV MP DEV192_MB0 0
+| <CR>#MP R0=%X00000001 DEV=_MBA19:
+: <CR><NUL>$<SP>
+# 173.2 SYNC "<NUL>$ " TIMEOUT 60
+# 174 DCL "DV MP DEV192_MBP FF00"
+# 174.1 TYPE "DV MP DEV192_MBP FF00"
+| DV MP DEV192_MBP FF00
+| <CR>#MP R0=%X00000001 DEV=_MBA20:
+: <CR><NUL>$<SP>
+# 174.2 SYNC "<NUL>$ " TIMEOUT 60
+# 175 DCL "@DEV192A SAVE"
+# 175.1 TYPE "@DEV192A SAVE"
+| @DEV192A SAVE
+| <CR>System security alarms currently enabled for:
+|   ACL
+|   Authorization
+|   Audit:         illformed
+|   Breakin:       dialup,local,remote,network,detached
+|   Logfailure:    batch,dialup,local,remote,network,subprocess,detached
+: <CR><NUL>$<SP>
+# 175.2 SYNC "<NUL>$ " TIMEOUT 60
+# 176 DCL "IF F$GETDVI(""LPA0:"",""EXISTS"") THEN INITIALIZE/QUEUE/ON=LPA0: DEV192_LPQ"
+# 176.1 TYPE "IF F$GETDVI(""LPA0:"",""EXISTS"") THEN INITIALIZE/QUEUE/ON=LPA0: DEV192_LPQ"
+| IF F$GETDVI("LPA0:","EXISTS") THEN INITIALIZE/QUEUE/ON=LPA0: DEV192_LPQ
+: <CR><NUL>$<SP>
+# 176.2 SYNC "<NUL>$ " TIMEOUT 60
+# 177 END SETUP
+# 409 CASE G01 "across a boot: DUA3:'s profile, TTA1:'s, the TERMINAL template, an alarm"
+# 410 PROTECT DUA3: "(W:R)"
+# 410.1 DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(W:R) DUA3:"
+# 410.1.1 TYPE "SET SECURITY/CLASS=DEVICE/PROTECTION=(W:R) DUA3:"
+| SET SECURITY/CLASS=DEVICE/PROTECTION=(W:R) DUA3:
+: <CR><NUL>$<SP>
+# 410.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 410.2 DCL "SHOW SECURITY/CLASS=DEVICE DUA3:"
+# 410.2.1 TYPE "SHOW SECURITY/CLASS=DEVICE DUA3:"
+| SHOW SECURITY/CLASS=DEVICE DUA3:
+|
+| _SIMVAX$DUA3: object of class DEVICE
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: R, World: R)
+|      Access Control List: <LT>empty>
+: <CR><NUL>$<SP>
+# 410.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 411 PROTECT TTA1: "(W:R)"
+# 411.1 DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(W:R) TTA1:"
+# 411.1.1 TYPE "SET SECURITY/CLASS=DEVICE/PROTECTION=(W:R) TTA1:"
+| SET SECURITY/CLASS=DEVICE/PROTECTION=(W:R) TTA1:
+: <CR><NUL>$<SP>
+# 411.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 411.2 DCL "SHOW SECURITY/CLASS=DEVICE TTA1:"
+# 411.2.1 TYPE "SHOW SECURITY/CLASS=DEVICE TTA1:"
+| SHOW SECURITY/CLASS=DEVICE TTA1:
+|
+| _SIMVAX$TTA1: object of class DEVICE
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: R, World: R)
+|      Access Control List: <LT>empty>
+: <CR><NUL>$<SP>
+# 411.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 412 DCL "TPL TERMINAL ""(S:RWPL,O:RWPL,G:R,W)"""
+# 412.1 TYPE "TPL TERMINAL ""(S:RWPL,O:RWPL,G:R,W)"""
+| TPL TERMINAL "(S:RWPL,O:RWPL,G:R,W)"
+| <CR>#STATUS %X00000001
+: <CR><NUL>$<SP>
+# 412.2 SYNC "<NUL>$ " TIMEOUT 60
+# 413 DCL "SET AUDIT/ALARM/ENABLE=ACCESS=FAILURE/CLASS=DEVICE"
+# 413.1 TYPE "SET AUDIT/ALARM/ENABLE=ACCESS=FAILURE/CLASS=DEVICE"
+| SET AUDIT/ALARM/ENABLE=ACCESS=FAILURE/CLASS=DEVICE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:24:07.67  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          Security alarm state set
+| Event time:               18-DEC-2026 06:24:07.67
+| PID:                      0000010F       <SP>
+| Username:                 SYSTEM         <SP>
+| Object class name:        DEVICE
+: Alarm flags:              FAILURE: (READ,WRITE,PHYSICAL,LOGICAL,CONTROL)<LF>
+|
+: <CR><NUL>$<SP>
+# 413.2 SYNC "<NUL>$ " TIMEOUT 60
+# 414 DCL "SHOW SECURITY/CLASS=SECURITY_CLASS DEVICE"
+# 414.1 TYPE "SHOW SECURITY/CLASS=SECURITY_CLASS DEVICE"
+| SHOW SECURITY/CLASS=SECURITY_CLASS DEVICE
+|
+| DEVICE object of class SECURITY_CLASS
+|      Owner: [SYSTEM]
+|      Protection: (System: RW, Owner: RW, Group: R, World: R)
+|      Access Control List: <LT>empty>
+|
+|   Template: DISK
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: R, World)
+|      Access Control List: <LT>empty>
+|
+|   Template: TAPE
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: R, World)
+|      Access Control List: <LT>empty>
+|
+|   Template: COMMUNICATION
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group, World)
+|      Access Control List: <LT>empty>
+|
+|   Template: TERMINAL
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: R, World)
+|      Access Control List: <LT>empty>
+|
+|   Template: CARDREADER
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group, World)
+|      Access Control List: <LT>empty>
+|
+|   Template: PRINTER
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group, World)
+|      Access Control List: <LT>empty>
+|
+|   Template: WORKSTATION
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: RWPL, World: RWPL)
+|      Access Control List: <LT>empty>
+|
+|   Template: REALTIME
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: RWPL, World: RWPL)
+|      Access Control List: <LT>empty>
+|
+|   Template: BUS
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group, World)
+|      Access Control List: <LT>empty>
+|
+|   Template: MAILBOX
+|      Owner: [0,0]
+|      Protection: (System: RWPL, Owner: RWPL, Group: RWPL, World: RWPL)
+|      Access Control List: <LT>empty>
+|
+|   Template: DEFAULT
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: RWPL, World: RWPL)
+|      Access Control List: <LT>empty>
+: <CR><NUL>$<SP>
+# 414.2 SYNC "<NUL>$ " TIMEOUT 60
+# 415 DCL "SHOW AUDIT/ALARM"
+# 415.1 TYPE "SHOW AUDIT/ALARM"
+| SHOW AUDIT/ALARM
+| <CR>System security alarms currently enabled for:
+|   ACL
+|   Authorization
+|   Audit:         illformed
+|   Breakin:       dialup,local,remote,network,detached
+|   Logfailure:    batch,dialup,local,remote,network,subprocess,detached
+|   DEVICE access:
+|     Failure:     read,write,physical,logical,control
+: <CR><NUL>$<SP>
+# 415.2 SYNC "<NUL>$ " TIMEOUT 60
+# 416 REBOOT
+# 416.1 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""dev192 G01"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="dev192 G01"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   06:24:14<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| dev192 G01<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:24:14.06  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          Audit server shutting down
+| Event time:               18-DEC-2026 06:24:14.06
+| PID:                      00000110       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:24:14.17  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# 416.2 WAIT FIRST TIMEOUT 900
+:  - use console to
+# 416.4 WHEN "SHUTDOWN COMPLETE"
+|  halt system<CR><NUL><NUL>
+| Infinite loop, PC: 8185DAD3 (BRB 8185DAD3)
+: sim><SP>
+# 416.5 WAIT "sim> " TIMEOUT 30 ELSE INTERACT "The VAX didn't stop at sim>: press Ctrl/E, then Ctrl/\ (README.md)"
+# 416.7 SYNC QUIET 3
+# 416.8 TYPE "BOOT RQ0"
+| BOOT RQ0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 18-DEC-2026 06:24:38.60
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:24:40.99  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:24:40.99  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:24:40.99  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;136<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:24:40.99  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;136
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:24:41.12  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:24:41.12  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:24:41.12  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:24:41.12  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:24:41.27  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:24:46.71  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:24:46.74  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               18-DEC-2026 06:24:46.73
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 18-DEC-2026 06:24:46.78
+|
+:   Accounting information:
+# 416.9 WAIT "Accounting information:" TIMEOUT 900
+|
+|   Buffered I/O count:            1517         Peak working set size:     783
+|   Direct I/O count:               622         Peak page file size:      5017
+|   Page faults:                   8330         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.88   Elapsed time:
+# 416.10 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:08.19<CR>
+# 416.11 SYNC QUIET 2
+# 416.12 LOGIN_DIALOG SYSTEM
+# 416.12.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 416.12.2 WAIT "Username: " TIMEOUT 60
+# 416.12.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# 416.12.4 WAIT "Password: " TIMEOUT 30
+# 416.12.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Friday, 18-DEC-2026 06:23
+:     Last non-interactive login on Thursday, 17-DEC-2026 11:00<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# 416.12.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# 416.12.7 WHEN "<NUL>"
+# 416.13 SYNC QUIET 2
+# 416.14 REMOUNT
+# 416.14.1 DCL "IF F$TRNLNM(""PROBE_DIR"") .EQS. """" THEN MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+# 416.14.1.1 TYPE "IF F$TRNLNM(""PROBE_DIR"") .EQS. """" THEN MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+| IF F$TRNLNM("PROBE_DIR") .EQS. "" THEN MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# 416.14.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 416.14.2 DCL "IF F$TRNLNM(""PROBE_DIR"") .EQS. """" THEN DEFINE/SYSTEM PROBE_DIR DUA1:[DEV192]"
+# 416.14.2.1 TYPE "IF F$TRNLNM(""PROBE_DIR"") .EQS. """" THEN DEFINE/SYSTEM PROBE_DIR DUA1:[DEV192]"
+| IF F$TRNLNM("PROBE_DIR") .EQS. "" THEN DEFINE/SYSTEM PROBE_DIR DUA1:[DEV192]
+: <CR><NUL>$<SP>
+# 416.14.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 416.14.3 DCL "SET DEFAULT PROBE_DIR"
+# 416.14.3.1 TYPE "SET DEFAULT PROBE_DIR"
+| SET DEFAULT PROBE_DIR
+: <CR><NUL>$<SP>
+# 416.14.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 416.15 DEFS
+# 416.15.1 DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+# 416.15.1.1 TYPE "HERE = F$ENVIRONMENT(""DEFAULT"")"
+| HERE = F$ENVIRONMENT("DEFAULT")
+: <CR><NUL>$<SP>
+# 416.15.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 416.15.2 DCL "T = ""SYS$SYSDEVICE:[TESTER]"""
+# 416.15.2.1 TYPE "T = ""SYS$SYSDEVICE:[TESTER]"""
+| T = "SYS$SYSDEVICE:[TESTER]"
+: <CR><NUL>$<SP>
+# 416.15.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 416.15.3 DCL "DV :== $'HERE'DV192.EXE"
+# 416.15.3.1 TYPE "DV :== $'HERE'DV192.EXE"
+| DV :== $'HERE'DV192.EXE
+: <CR><NUL>$<SP>
+# 416.15.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 416.15.4 DCL "TPL :== @'HERE'DEV192T"
+# 416.15.4.1 TYPE "TPL :== @'HERE'DEV192T"
+| TPL :== @'HERE'DEV192T
+: <CR><NUL>$<SP>
+# 416.15.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 416.15.5 DCL "SSD :== SET SECURITY/CLASS=DEVICE"
+# 416.15.5.1 TYPE "SSD :== SET SECURITY/CLASS=DEVICE"
+| SSD :== SET SECURITY/CLASS=DEVICE
+: <CR><NUL>$<SP>
+# 416.15.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 416.15.6 DCL "PRIVS = ""BYPASS,SYSPRV,LOG_IO,PHY_IO,READALL,GRPPRV"""
+# 416.15.6.1 TYPE "PRIVS = ""BYPASS,SYSPRV,LOG_IO,PHY_IO,READALL,GRPPRV"""
+| PRIVS = "BYPASS,SYSPRV,LOG_IO,PHY_IO,READALL,GRPPRV"
+: <CR><NUL>$<SP>
+# 416.15.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 416.15.7 DCL "NOPRIVS = ""NOBYPASS,NOSYSPRV,NOLOG_IO,NOPHY_IO,NOREADALL,NOGRPPRV"""
+# 416.15.7.1 TYPE "NOPRIVS = ""NOBYPASS,NOSYSPRV,NOLOG_IO,NOPHY_IO,NOREADALL,NOGRPPRV"""
+| NOPRIVS = "NOBYPASS,NOSYSPRV,NOLOG_IO,NOPHY_IO,NOREADALL,NOGRPPRV"
+: <CR><NUL>$<SP>
+# 416.15.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 416.15.8 DCL "ALARM = ""ALARM=SECURITY,ACCESS=READ+WRITE+SUCCESS+FAILURE"""
+# 416.15.8.1 TYPE "ALARM = ""ALARM=SECURITY,ACCESS=READ+WRITE+SUCCESS+FAILURE"""
+| ALARM = "ALARM=SECURITY,ACCESS=READ+WRITE+SUCCESS+FAILURE"
+: <CR><NUL>$<SP>
+# 416.15.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 416.15.9 DCL "Q = ""DEV192_LPQ"""
+# 416.15.9.1 TYPE "Q = ""DEV192_LPQ"""
+| Q = "DEV192_LPQ"
+: <CR><NUL>$<SP>
+# 416.15.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 417 DCL "SHOW SECURITY/CLASS=DEVICE DUA3:"
+# 417.1 TYPE "SHOW SECURITY/CLASS=DEVICE DUA3:"
+| SHOW SECURITY/CLASS=DEVICE DUA3:
+|
+| _SIMVAX$DUA3: object of class DEVICE
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: R, World: R)
+|      Access Control List: <LT>empty>
+: <CR><NUL>$<SP>
+# 417.2 SYNC "<NUL>$ " TIMEOUT 60
+# 418 DCL "SHOW SECURITY/CLASS=DEVICE TTA1:"
+# 418.1 TYPE "SHOW SECURITY/CLASS=DEVICE TTA1:"
+| SHOW SECURITY/CLASS=DEVICE TTA1:
+|
+| _SIMVAX$TTA1: object of class DEVICE
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: R, World)
+|      Access Control List: <LT>empty>
+: <CR><NUL>$<SP>
+# 418.2 SYNC "<NUL>$ " TIMEOUT 60
+# 419 DCL "SHOW SECURITY/CLASS=DEVICE TTA2:"
+# 419.1 TYPE "SHOW SECURITY/CLASS=DEVICE TTA2:"
+| SHOW SECURITY/CLASS=DEVICE TTA2:
+|
+| _SIMVAX$TTA2: object of class DEVICE
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: R, World)
+|      Access Control List: <LT>empty>
+: <CR><NUL>$<SP>
+# 419.2 SYNC "<NUL>$ " TIMEOUT 60
+# 420 DCL "SHOW SECURITY/CLASS=DEVICE OPA0:"
+# 420.1 TYPE "SHOW SECURITY/CLASS=DEVICE OPA0:"
+| SHOW SECURITY/CLASS=DEVICE OPA0:
+|
+| _SIMVAX$OPA0: object of class DEVICE
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: R, World)
+|      Access Control List: <LT>empty>
+: <CR><NUL>$<SP>
+# 420.2 SYNC "<NUL>$ " TIMEOUT 60
+# 421 DCL "SHOW SECURITY/CLASS=SECURITY_CLASS DEVICE"
+# 421.1 TYPE "SHOW SECURITY/CLASS=SECURITY_CLASS DEVICE"
+| SHOW SECURITY/CLASS=SECURITY_CLASS DEVICE
+|
+| DEVICE object of class SECURITY_CLASS
+|      Owner: [SYSTEM]
+|      Protection: (System: RW, Owner: RW, Group: R, World: R)
+|      Access Control List: <LT>empty>
+|
+|   Template: DISK
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: R, World)
+|      Access Control List: <LT>empty>
+|
+|   Template: TAPE
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: R, World)
+|      Access Control List: <LT>empty>
+|
+|   Template: COMMUNICATION
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group, World)
+|      Access Control List: <LT>empty>
+|
+|   Template: TERMINAL
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: R, World)
+|      Access Control List: <LT>empty>
+|
+|   Template: CARDREADER
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group, World)
+|      Access Control List: <LT>empty>
+|
+|   Template: PRINTER
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group, World)
+|      Access Control List: <LT>empty>
+|
+|   Template: WORKSTATION
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: RWPL, World: RWPL)
+|      Access Control List: <LT>empty>
+|
+|   Template: REALTIME
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: RWPL, World: RWPL)
+|      Access Control List: <LT>empty>
+|
+|   Template: BUS
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group, World)
+|      Access Control List: <LT>empty>
+|
+|   Template: MAILBOX
+|      Owner: [0,0]
+|      Protection: (System: RWPL, Owner: RWPL, Group: RWPL, World: RWPL)
+|      Access Control List: <LT>empty>
+|
+|   Template: DEFAULT
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: RWPL, World: RWPL)
+|      Access Control List: <LT>empty>
+: <CR><NUL>$<SP>
+# 421.2 SYNC "<NUL>$ " TIMEOUT 60
+# 422 DCL "SHOW AUDIT/ALARM"
+# 422.1 TYPE "SHOW AUDIT/ALARM"
+| SHOW AUDIT/ALARM
+| <CR>System security alarms currently enabled for:
+|   ACL
+|   Authorization
+|   Audit:         illformed
+|   Breakin:       dialup,local,remote,network,detached
+|   Logfailure:    batch,dialup,local,remote,network,subprocess,detached
+|   DEVICE access:
+|     Failure:     read,write,physical,logical,control
+: <CR><NUL>$<SP>
+# 422.2 SYNC "<NUL>$ " TIMEOUT 60
+# 423 DCL "SHOW LOGICAL DEV192_MB*"
+# 423.1 TYPE "SHOW LOGICAL DEV192_MB*"
+| SHOW LOGICAL DEV192_MB*
+|
+| (LNM$PROCESS_TABLE)
+|
+| (LNM$JOB_81CB3380)
+|
+| (LNM$GROUP_000001)
+|
+| (LNM$SYSTEM_TABLE)
+| %SHOW-S-NOTRAN, no translation for logical name DEV192_MB*
+: <CR><NUL>$<SP>
+# 423.2 SYNC "<NUL>$ " TIMEOUT 60
+# 424 END CASE G01 passed
+# 38 CLEANUP
+# 39 DCL_INTERRUPT
+# 39.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 39.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40 PUTBACK
+# 40.1 REMOUNT
+# 40.1.1 DCL "IF F$TRNLNM(""PROBE_DIR"") .EQS. """" THEN MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+# 40.1.1.1 TYPE "IF F$TRNLNM(""PROBE_DIR"") .EQS. """" THEN MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+| IF F$TRNLNM("PROBE_DIR") .EQS. "" THEN MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+: <CR><NUL>$<SP>
+# 40.1.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.1.2 DCL "IF F$TRNLNM(""PROBE_DIR"") .EQS. """" THEN DEFINE/SYSTEM PROBE_DIR DUA1:[DEV192]"
+# 40.1.2.1 TYPE "IF F$TRNLNM(""PROBE_DIR"") .EQS. """" THEN DEFINE/SYSTEM PROBE_DIR DUA1:[DEV192]"
+| IF F$TRNLNM("PROBE_DIR") .EQS. "" THEN DEFINE/SYSTEM PROBE_DIR DUA1:[DEV192]
+: <CR><NUL>$<SP>
+# 40.1.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.1.3 DCL "SET DEFAULT PROBE_DIR"
+# 40.1.3.1 TYPE "SET DEFAULT PROBE_DIR"
+| SET DEFAULT PROBE_DIR
+: <CR><NUL>$<SP>
+# 40.1.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.2 DEFS
+# 40.2.1 DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+# 40.2.1.1 TYPE "HERE = F$ENVIRONMENT(""DEFAULT"")"
+| HERE = F$ENVIRONMENT("DEFAULT")
+: <CR><NUL>$<SP>
+# 40.2.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.2.2 DCL "T = ""SYS$SYSDEVICE:[TESTER]"""
+# 40.2.2.1 TYPE "T = ""SYS$SYSDEVICE:[TESTER]"""
+| T = "SYS$SYSDEVICE:[TESTER]"
+: <CR><NUL>$<SP>
+# 40.2.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.2.3 DCL "DV :== $'HERE'DV192.EXE"
+# 40.2.3.1 TYPE "DV :== $'HERE'DV192.EXE"
+| DV :== $'HERE'DV192.EXE
+: <CR><NUL>$<SP>
+# 40.2.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.2.4 DCL "TPL :== @'HERE'DEV192T"
+# 40.2.4.1 TYPE "TPL :== @'HERE'DEV192T"
+| TPL :== @'HERE'DEV192T
+: <CR><NUL>$<SP>
+# 40.2.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.2.5 DCL "SSD :== SET SECURITY/CLASS=DEVICE"
+# 40.2.5.1 TYPE "SSD :== SET SECURITY/CLASS=DEVICE"
+| SSD :== SET SECURITY/CLASS=DEVICE
+: <CR><NUL>$<SP>
+# 40.2.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.2.6 DCL "PRIVS = ""BYPASS,SYSPRV,LOG_IO,PHY_IO,READALL,GRPPRV"""
+# 40.2.6.1 TYPE "PRIVS = ""BYPASS,SYSPRV,LOG_IO,PHY_IO,READALL,GRPPRV"""
+| PRIVS = "BYPASS,SYSPRV,LOG_IO,PHY_IO,READALL,GRPPRV"
+: <CR><NUL>$<SP>
+# 40.2.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.2.7 DCL "NOPRIVS = ""NOBYPASS,NOSYSPRV,NOLOG_IO,NOPHY_IO,NOREADALL,NOGRPPRV"""
+# 40.2.7.1 TYPE "NOPRIVS = ""NOBYPASS,NOSYSPRV,NOLOG_IO,NOPHY_IO,NOREADALL,NOGRPPRV"""
+| NOPRIVS = "NOBYPASS,NOSYSPRV,NOLOG_IO,NOPHY_IO,NOREADALL,NOGRPPRV"
+: <CR><NUL>$<SP>
+# 40.2.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.2.8 DCL "ALARM = ""ALARM=SECURITY,ACCESS=READ+WRITE+SUCCESS+FAILURE"""
+# 40.2.8.1 TYPE "ALARM = ""ALARM=SECURITY,ACCESS=READ+WRITE+SUCCESS+FAILURE"""
+| ALARM = "ALARM=SECURITY,ACCESS=READ+WRITE+SUCCESS+FAILURE"
+: <CR><NUL>$<SP>
+# 40.2.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.2.9 DCL "Q = ""DEV192_LPQ"""
+# 40.2.9.1 TYPE "Q = ""DEV192_LPQ"""
+| Q = "DEV192_LPQ"
+: <CR><NUL>$<SP>
+# 40.2.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.3 DCL "SET AUDIT/ALARM/DISABLE=ACCESS=(FAILURE,SUCCESS)/CLASS=DEVICE"
+# 40.3.1 TYPE "SET AUDIT/ALARM/DISABLE=ACCESS=(FAILURE,SUCCESS)/CLASS=DEVICE"
+| SET AUDIT/ALARM/DISABLE=ACCESS=(FAILURE,SUCCESS)/CLASS=DEVICE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:26:02.36  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          Security alarm state set
+| Event time:               18-DEC-2026 06:26:02.35
+| PID:                      0000010F       <SP>
+| Username:                 SYSTEM         <SP>
+| Object class name:        DEVICE
+: Alarm flags:              none<LF>
+|
+: <CR><NUL>$<SP>
+# 40.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.4 DCL "SET AUDIT/ALARM/DISABLE=(CREATE,DELETE,DEACCESS)/CLASS=DEVICE"
+# 40.4.1 TYPE "SET AUDIT/ALARM/DISABLE=(CREATE,DELETE,DEACCESS)/CLASS=DEVICE"
+| SET AUDIT/ALARM/DISABLE=(CREATE,DELETE,DEACCESS)/CLASS=DEVICE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:26:05.71  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          Security alarm state set
+| Event time:               18-DEC-2026 06:26:05.71
+| PID:                      0000010F       <SP>
+| Username:                 SYSTEM         <SP>
+| Object class name:        DEVICE
+: Alarm flags:              none<LF>
+|
+: <CR><NUL>$<SP>
+# 40.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.5 DCL "SET AUDIT/ALARM/DISABLE=MOUNT"
+# 40.5.1 TYPE "SET AUDIT/ALARM/DISABLE=MOUNT"
+| SET AUDIT/ALARM/DISABLE=MOUNT
+| <CR><BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:26:07.30  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          Security alarm state set
+| Event time:               18-DEC-2026 06:26:07.30
+| PID:                      0000010F       <SP>
+| Username:                 SYSTEM         <SP>
+| Alarm flags:              ACL,AUTHORIZATION
+|                           BREAKIN: (DIALUP,LOCAL,REMOTE,NETWORK,DETACHED)
+|                           LOGFAIL: (BATCH,DIALUP,LOCAL,REMOTE,NETWORK,SUBPROCESS
+| ,
+|                           DETACHED)
+:                           AUDIT: (ILLFORMED)<LF>
+|
+: <CR><NUL>$<SP>
+# 40.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.6 DCL "@'HERE'DEV192A ACLOFF"
+# 40.6.1 TYPE "@'HERE'DEV192A ACLOFF"
+| @'HERE'DEV192A ACLOFF
+| <CR>#ACL alarms were on: left as they are
+: <CR><NUL>$<SP>
+# 40.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.7 DCL "TPL MAILBOX ""(S:RWPL,O:RWPL,G:RWPL,W:RWPL)"""
+# 40.7.1 TYPE "TPL MAILBOX ""(S:RWPL,O:RWPL,G:RWPL,W:RWPL)"""
+| TPL MAILBOX "(S:RWPL,O:RWPL,G:RWPL,W:RWPL)"
+| <CR>#STATUS %X00000001
+: <CR><NUL>$<SP>
+# 40.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.8 DCL "TPL TERMINAL ""(S:RWPL,O:RWPL,G,W)"""
+# 40.8.1 TYPE "TPL TERMINAL ""(S:RWPL,O:RWPL,G,W)"""
+| TPL TERMINAL "(S:RWPL,O:RWPL,G,W)"
+| <CR>#STATUS %X00000001
+: <CR><NUL>$<SP>
+# 40.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.9 DCL "SET PROCESS/PRIVILEGES=('PRIVS')"
+# 40.9.1 TYPE "SET PROCESS/PRIVILEGES=('PRIVS')"
+| SET PROCESS/PRIVILEGES=('PRIVS')
+: <CR><NUL>$<SP>
+# 40.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.10 DCL "DEALLOCATE TTA2:"
+# 40.10.1 TYPE "DEALLOCATE TTA2:"
+| DEALLOCATE TTA2:
+| <CR>%SYSTEM-W-DEVNOTALLOC, device not allocated
+: <CR><NUL>$<SP>
+# 40.10.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.11 DCL "SET SECURITY/CLASS=DEVICE/ACL/DELETE=ALL TTA1:"
+# 40.11.1 TYPE "SET SECURITY/CLASS=DEVICE/ACL/DELETE=ALL TTA1:"
+| SET SECURITY/CLASS=DEVICE/ACL/DELETE=ALL TTA1:
+: <CR><NUL>$<SP>
+# 40.11.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.12 DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G,W) TTA1:"
+# 40.12.1 TYPE "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G,W) TTA1:"
+| SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G,W) TTA1:
+: <CR><NUL>$<SP>
+# 40.12.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.13 DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G,W) TTA2:"
+# 40.13.1 TYPE "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G,W) TTA2:"
+| SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G,W) TTA2:
+: <CR><NUL>$<SP>
+# 40.13.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.14 DCL "IF F$GETDVI(""DUA2"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:"
+# 40.14.1 TYPE "IF F$GETDVI(""DUA2"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:"
+| IF F$GETDVI("DUA2","MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 40.14.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.15 DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) DUA2:"
+# 40.15.1 TYPE "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) DUA2:"
+| SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) DUA2:
+: <CR><NUL>$<SP>
+# 40.15.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.16 DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) DUA3:"
+# 40.16.1 TYPE "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) DUA3:"
+| SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) DUA3:
+: <CR><NUL>$<SP>
+# 40.16.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.17 DCL "DV MD DEV192_MB0"
+# 40.17.1 TYPE "DV MD DEV192_MB0"
+| DV MD DEV192_MB0
+| <CR>#AS R0=%X00000144
+: <CR><NUL>$<SP>
+# 40.17.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.18 DCL "DV MD DEV192_MBP"
+# 40.18.1 TYPE "DV MD DEV192_MBP"
+| DV MD DEV192_MBP
+| <CR>#AS R0=%X00000144
+: <CR><NUL>$<SP>
+# 40.18.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.19 DCL "DV MD DEV192_MBT"
+# 40.19.1 TYPE "DV MD DEV192_MBT"
+| DV MD DEV192_MBT
+| <CR>#AS R0=%X00000144
+: <CR><NUL>$<SP>
+# 40.19.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.20 DCL "DV MD DEV192_MBC"
+# 40.20.1 TYPE "DV MD DEV192_MBC"
+| DV MD DEV192_MBC
+| <CR>#AS R0=%X00000144
+: <CR><NUL>$<SP>
+# 40.20.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.21 DCL "QN = F$GETQUI(""DISPLAY_QUEUE"",""QUEUE_NAME"",Q)"
+# 40.21.1 TYPE "QN = F$GETQUI(""DISPLAY_QUEUE"",""QUEUE_NAME"",Q)"
+| QN = F$GETQUI("DISPLAY_QUEUE","QUEUE_NAME",Q)
+: <CR><NUL>$<SP>
+# 40.21.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.22 DCL "IF QN .NES. """" THEN STOP/QUEUE/NEXT 'Q'"
+# 40.22.1 TYPE "IF QN .NES. """" THEN STOP/QUEUE/NEXT 'Q'"
+| IF QN .NES. "" THEN STOP/QUEUE/NEXT 'Q'
+: <CR><NUL>$<SP>
+# 40.22.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.23 DCL "IF QN .NES. """" THEN DELETE/QUEUE 'Q'"
+# 40.23.1 TYPE "IF QN .NES. """" THEN DELETE/QUEUE 'Q'"
+| IF QN .NES. "" THEN DELETE/QUEUE 'Q'
+: <CR><NUL>$<SP>
+# 40.23.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.24 DCL "DELETE 'T'DEV192J.COM;*,'T'DV192.EXE;*,'T'DEV192*.LOG;*"
+# 40.24.1 TYPE "DELETE 'T'DEV192J.COM;*,'T'DV192.EXE;*,'T'DEV192*.LOG;*"
+| DELETE 'T'DEV192J.COM;*,'T'DV192.EXE;*,'T'DEV192*.LOG;*
+| <CR>%DELETE-W-SEARCHFAIL, error searching for SYS$SYSDEVICE:[TESTER]DEV192*.LOG;*
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 40.24.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40.25 DCL "SHOW AUDIT/ALARM"
+# 40.25.1 TYPE "SHOW AUDIT/ALARM"
+| SHOW AUDIT/ALARM
+| <CR>System security alarms currently enabled for:
+|   ACL
+|   Authorization
+|   Audit:         illformed
+|   Breakin:       dialup,local,remote,network,detached
+|   Logfailure:    batch,dialup,local,remote,network,subprocess,detached
+: <CR><NUL>$<SP>
+# 40.25.2 SYNC "<NUL>$ " TIMEOUT 60
+# 41 END CLEANUP
+# dev192.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# dev192.probe:6 PROBE_DONE
+# dev192.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# dev192.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# dev192.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# dev192.probe:6.2.2 WHEN "<NUL>$ "
+# dev192.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# dev192.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# dev192.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# dev192.probe:6.4.2 WHEN "<NUL>$ "
+# dev192.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# dev192.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# dev192.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# dev192.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# dev192.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# dev192.probe:8.2.2 WHEN "<NUL>$ "
+# dev192.connection:33 SET KEYDELAY 50
+# dev192.connection:34 LOGIN SYSTEM
+# logged in as SYSTEM already
+# dev192.connection:35 DCL_INTERRUPT
+# dev192.connection:35.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# dev192.connection:35.2 SYNC "<NUL>$ " TIMEOUT 60
+# dev192.connection:36 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   06:26:56<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:26:56.48  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          Audit server shutting down
+| Event time:               18-DEC-2026 06:26:56.47
+| PID:                      00000110       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  18-DEC-2026 06:26:56.54  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# dev192.connection:37 WAIT FIRST TIMEOUT 900
+:  - use con
+# dev192.connection:39 WHEN "SHUTDOWN COMPLETE"
+| sole to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 8185DAD3 (BRB 8185DAD3)
+: sim><SP>
+# dev192.connection:40 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# dev192.connection:42 SYNC QUIET 3
+# dev192.connection:43 TYPE "EXIT"
+| EXIT
+| Goodbye
+# dev192.connection:44 WAIT END TIMEOUT 30
+# probe testdata/dev192/dev192.probe ended, 0 failures
+# 24 cases: 1 passed, 23 skipped
