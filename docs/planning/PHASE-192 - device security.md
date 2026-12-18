@@ -649,6 +649,7 @@ setup, and what the run changes and puts back.
     (done 2026-12-18)
 11. **The tree** (Decision 11): what relied on the old openness fixed;
     the full suite green.
+    (done 2026-12-18)
 12. **The oracle**: `TestDEV192Oracle`.
 13. **The security review**: the experiment's findings (OPA0:, the
     printers, idle units) re-walked; alarms that can't be silenced by a
@@ -1019,8 +1020,21 @@ setup, and what the run changes and puts back.
   terminal, the operator's MOUNT and DISMOUNT of a RAM disk, each its
   alarm at CAROL's terminal and none at ALICE's).
 
+- **Subtask 11 done: the tree.** What relied on the old openness was
+  fixed as subtask 5 found it (multitest's RAM disks opened to the
+  world by the operator, `openRAMDisks`; TestTerminalFiles's terminal
+  write refused with RMS$_PRV; mbxprot's and devices' mailbox cases).
+  `go vet ./...` is clean, and `go test ./...` passes but for two of
+  webline's timing tests under the whole suite's load (TestKeepAlive's
+  answering browser taken to be lost, TestConn177Oracle's login echo
+  not yet written), which pass alone and three times over: the known
+  keep-alive flakes. Every oracle, the probes' govax sides among them
+  (RUN/DETACH's run174, WHAT's, the batch jobs' NLA0:, Phase 161's
+  printing, which prints as SYSTEM or through its queue), passes
+  unchanged.
+
 ## Where things stand
 
 Planned and reviewed 2026-12-17; the probe run and its findings folded
-in 2026-12-18; subtasks 3 to 10 done. Next: subtask 11, the tree with
-the full suite green.
+in 2026-12-18; subtasks 3 to 11 done. Next: subtask 12, the oracle
+TestDEV192Oracle.
