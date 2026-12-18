@@ -73,6 +73,18 @@ func CommandError(err error) error {
 				return vmserrors.NewSegment(vmserrors.CLI_ABKEYW, word)
 			}
 		}
+	case (ve.Status == vmserrors.CLI_UNRECOGNIZED || ve.Status == vmserrors.CLI_AMBIGUOUS) &&
+		len(ve.Arguments) == 2 && ve.Arguments[0] == "keyword":
+		// A keyword type whose keywords take values reads them itself
+		// (keywords.go), its refusal not under BADQUALIFIER: the same
+		// messages (SET AUDIT/ENABLE=(MOUNT,BOGUS), testdata/dev192).
+		word, _ := ve.Arguments[1].(string)
+
+		if ve.Status == vmserrors.CLI_AMBIGUOUS {
+			return vmserrors.NewSegment(vmserrors.CLI_ABKEYW, word)
+		}
+
+		return vmserrors.NewSegment(vmserrors.CLI_IVKEYW, word)
 	case ve.Status == vmserrors.CLI_NOQUALIFIERVALUE && len(ve.Arguments) == 1:
 		name, _ := ve.Arguments[0].(string)
 

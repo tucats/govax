@@ -122,3 +122,49 @@ func TestSecurityObjectsAcrossBoot(t *testing.T) {
 		t.Errorf("the operator wasn't told of the bad file:\n%s", log)
 	}
 }
+
+// TestAuditSettingsAcrossBoot: SET AUDIT's settings outlive a boot, kept
+// in SYS$MANAGER:VMS$AUDIT_SERVER.DAT on the system volume, as VMS 7.1
+// kept them (testdata/dev192's G01).
+func TestAuditSettingsAcrossBoot(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	opts := multitest.Options{
+		SystemVolume:     true,
+		SystemVolumeFile: filepath.Join(t.TempDir(), "system.dsk"),
+	}
+
+	s := multitest.New(t, opts)
+
+	for _, cmd := range []string{
+		"SET AUDIT/ALARM/ENABLE=ACCESS=(FAILURE:READ,WRITE)/CLASS=DEVICE",
+		"SET AUDIT/ALARM/ENABLE=MOUNT/DISABLE=BREAKIN=DIALUP",
+	} {
+		if out := s.Dispatch(cmd); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") || strings.Contains(out, "-W-") {
+			t.Fatalf("%s: %s", cmd, out)
+		}
+	}
+
+	before := s.Dispatch("SHOW AUDIT/ALARM")
+
+	listing := s.Dispatch("DIRECTORY/SECURITY DUA0:[SYSTEM.SYSMGR]VMS$AUDIT_SERVER.DAT")
+	if !strings.Contains(listing, "VMS$AUDIT_SERVER.DAT;") || !strings.Contains(listing, "[SYSTEM]") ||
+		!strings.Contains(listing, "(RWED,RWED,,)") {
+		t.Errorf("the file:\n%s", listing)
+	}
+
+	if err := s.C.Mounts.DismountAll(); err != nil {
+		t.Fatal(err)
+	}
+
+	s = multitest.New(t, opts)
+
+	after := s.Dispatch("SHOW AUDIT/ALARM")
+	if after != before || !strings.Contains(after, "  Mount\n") ||
+		!strings.Contains(after, "  Breakin:       local,remote,network,detached\n") ||
+		!strings.Contains(after, "    Failure:     read,write\n") {
+		t.Errorf("after the boot:\n%s\nbefore:\n%s", after, before)
+	}
+}

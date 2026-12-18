@@ -33,6 +33,7 @@ var commandRules = map[string]*PrivilegeRule{
 	"SHOW INTRUSION":                 ruleShowIntrusion,
 	"DELETE/INTRUSION_RECORD":        ruleDeleteIntrusion,
 	"DELETE/INTRUSION_RECORD/CMKRNL": ruleDeleteIntrusionKernel,
+	"SET AUDIT":                      ruleAudit,
 }
 
 // CommandPrivilege is the gate for one of govax's own DCL commands (a

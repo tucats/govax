@@ -638,6 +638,7 @@ setup, and what the run changes and puts back.
    keyword kept, SECURITY, `/ENABLE` and `/DISABLE`'s order, `/AUDIT`'s
    warning, SHOW AUDIT's layout, SET AUDIT's own alarm,
    VMS$AUDIT_SERVER.DAT; tests in dclcmd and corevms.
+   (done 2026-12-18)
 10. **Device alarms** (Decision 9): the checking function raising them
     (the condition and access matched against the settings and against
     alarm ACEs), mailboxes made and deleted, the listeners' break-in
@@ -909,8 +910,55 @@ setup, and what the run changes and puts back.
   the report), in both modes. Console, multitest, corevms, dclcmd,
   dclshell, machine, cmd/govax, sshline, webline pass.
 
+- **Subtask 9 done: SET AUDIT and SHOW AUDIT.** `corevms/audit.go` is
+  the events: the flags (ACL, CONNECTION, INSTALL, MOUNT, NCP, SYSGEN,
+  TIME, AUTHORIZATION, IDENTIFIER), the options with keywords (AUDIT,
+  BREAKIN, LOGIN, LOGFAILURE, LOGOUT, PRIVILEGE, PROCESS), and each
+  class's ACCESS conditions and kinds of access and its CREATE,
+  DEACCESS, DELETE; shipped as VMS 7.1's (S00: ACL, AUTHORIZATION,
+  AUDIT=ILLFORMED, BREAKIN's five, LOGFAILURE's seven), alarms and
+  audits alike. `auditset.go` is SET AUDIT (SECURITY, else
+  SS$_NOSECURITY, H07; every keyword checked before anything changes;
+  /ENABLE then /DISABLE, each its own "Security alarm state set" alarm,
+  H08) and SHOW AUDIT (S00, H01, H02, H05's layout). The alarm is an
+  OPCOM message of the SECURITY class from AUDIT$SERVER: the head,
+  then "Alarm flags:" with the flags, BREAKIN, LOGFAIL (its list broken
+  after a comma), and AUDIT last (H07, H08); for a class's events,
+  "Object class name:" and the class's own events, `FAILURE: (READ,...)`,
+  `OTHER: (CREATE,DEACCESS,DELETE)`, or `none` (H02, H04, H05).
+  `auditfile.go` keeps both sets in SYS$MANAGER:VMS$AUDIT_SERVER.DAT
+  (DUA0:[SYSTEM.SYSMGR]), text records after `GOVAX$AUDIT 1`, written
+  as VMS$OBJECTS.DAT is and read with it at the machine's start
+  (`LoadSecurityFiles`); a file that can't be read is the shipped
+  settings and a report to the operator.
+- The grammar: SET AUDIT's /ENABLE and /DISABLE are a keyword type,
+  `audit_events`, whose keywords take `$any` lists, so that DCL reads
+  `(ACCESS=(SUCCESS:READ,WRITE),MOUNT)` (a plain `$any` list ended
+  ACCESS's value at the colon's list, MAXPARM). `dcl.Result`'s new
+  `KeywordTexts` gives each keyword as typed with its value, as
+  CLI$GET_VALUE does; corevms takes `=` or `:` after a keyword. A
+  keyword the type hasn't, read on that path, reached DCL unwrapped as
+  govax's UNRECOGNIZED: `dcl.CommandError` now makes it IVKEYW (ABKEYW
+  for an ambiguous one), as on the plain path.
+- `dclcmd/audit.go`: /ENABLE or /DISABLE without /ALARM or /AUDIT is
+  CLI's INSFPRM; /AUDIT's settings are kept and `%GOVAX-I-NOJOURNAL,
+  audit settings kept, but no audit journal is written` (a new
+  message). HELP SET AUDIT and HELP SHOW AUDIT.
+- Unconfirmed: the places of the options and conditions VMS 7.1 didn't
+  show (LOGIN, LOGOUT, PRIVILEGE, PROCESS; BYPASS, GRPPRV, READALL,
+  SYSPRV), the classes' kinds of access but DEVICE's, the alarm's
+  wrapping width (56, which breaks LOGFAIL's where VMS did), the system
+  id (0: govax has no SCSSYSTEMID), SHOW AUDIT/ALL's server sections (VMS's
+  values as shipped), INSFPRM, the "Security audit state set" alarm for
+  /AUDIT, a line naming both a class's events and the system's raising
+  the class's alarm only, an option keyword with no value (all its
+  values), and PRIVILEGE's privilege names (not kept).
+- Tests: corevms's `TestShowAuditShipped`, `TestAuditApply`,
+  `TestAuditAlarmFlags` (H08's lines), `TestAuditFileRoundTrip`,
+  `TestSetAuditAlarm`; dclcmd's `TestSetShowAudit`; multitest's
+  `TestAuditSettingsAcrossBoot`.
+
 ## Where things stand
 
 Planned and reviewed 2026-12-17; the probe run and its findings folded
-in 2026-12-18; subtasks 3 to 8 done. Next: subtask 9, SET and SHOW
-AUDIT.
+in 2026-12-18; subtasks 3 to 9 done. Next: subtask 10, device alarms.

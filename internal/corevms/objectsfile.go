@@ -241,24 +241,43 @@ func (sys *System) saveSecurityObjects() {
 	}
 
 	if err != nil {
-		sys.reportObjects("written", err)
+		sys.reportSecurityFile(objectsName, "written", err)
 	}
 }
 
-// reportObjects tells the operator that VMS$OBJECTS.DAT couldn't be read
-// or written (what: "read", "written"), and why.
-func (sys *System) reportObjects(what string, err error) {
-	sys.PostOperatorReport(ObjectsReport(what, err), nil)
-}
-
-// ObjectsReport is the operator's message that VMS$OBJECTS.DAT couldn't
-// be read or written (what: "read", "written"), and why:
+// reportSecurityFile tells the operator that file couldn't be read or
+// written (what: "read", "written"), and why:
 //
 //	%GOVAX-W-OBJECTS, VMS$OBJECTS.DAT not read
 //	-GOVAX-I-REASON, not a file of security objects: record 3
-func ObjectsReport(what string, err error) []string {
-	return []string{
-		"%" + vmserrors.New(vmserrors.GOVAX_OBJECTS, what).Error(),
+//
+// fallback, if not nil, is given the lines when there is no operator to
+// tell (PostOperatorReport).
+func (sys *System) reportSecurityFile(file, what string, err error, fallback ...func([]string)) {
+	lines := []string{
+		"%" + vmserrors.New(vmserrors.GOVAX_OBJECTS, file, what).Error(),
 		"-GOVAX-I-REASON, " + err.Error(),
+	}
+
+	var f func([]string)
+	if len(fallback) > 0 {
+		f = fallback[0]
+	}
+
+	sys.PostOperatorReport(lines, f)
+}
+
+// LoadSecurityFiles reads the security settings kept across a boot from
+// the system volume on device, as the machine makes the System, before
+// STARTUP.COM: VMS$OBJECTS.DAT (LoadSecurityObjects) and
+// VMS$AUDIT_SERVER.DAT (loadAuditSettings). One that can't be read is
+// told to the operator, fallback given the lines when there is none.
+func (sys *System) LoadSecurityFiles(device string, fallback func([]string)) {
+	if err := sys.LoadSecurityObjects(device); err != nil {
+		sys.reportSecurityFile(objectsName, "read", err, fallback)
+	}
+
+	if err := sys.loadAuditSettings(device); err != nil {
+		sys.reportSecurityFile(auditFileName, "read", err, fallback)
 	}
 }

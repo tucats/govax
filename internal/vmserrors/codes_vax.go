@@ -253,6 +253,9 @@ const (
 	// VMS$OBJECTS.DAT not read or not written (docs/planning/PHASE-192 -
 	// device security.md, Decision 7).
 	vaxObjects
+
+	// SET AUDIT/AUDIT: govax keeps no audit journal (Decision 9).
+	vaxNoJournal
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -631,11 +634,15 @@ const (
 	GOVAX_KEYRETIRED = GOVAXFacility<<FacilityPosition | vaxKeyRetired<<MessagePosition | StatusWarning
 	GOVAX_KEYSET     = GOVAXFacility<<FacilityPosition | vaxKeySet<<MessagePosition | StatusInfo
 
-	// GOVAX_OBJECTS is VMS$OBJECTS.DAT, the security objects kept across
-	// a boot, not read as the system started (the device templates as
-	// shipped then) or not written after a change; a -GOVAX-I-REASON line
-	// says why.
+	// GOVAX_OBJECTS is a file of the security settings kept across a
+	// boot (VMS$OBJECTS.DAT, VMS$AUDIT_SERVER.DAT) not read as the system
+	// started (the settings as shipped then) or not written after a
+	// change; a -GOVAX-I-REASON line says why.
 	GOVAX_OBJECTS = GOVAXFacility<<FacilityPosition | vaxObjects<<MessagePosition | StatusWarning
+
+	// GOVAX_NOJOURNAL is SET AUDIT/AUDIT's word that govax records no
+	// audits: the settings are kept and shown, and no journal written.
+	GOVAX_NOJOURNAL = GOVAXFacility<<FacilityPosition | vaxNoJournal<<MessagePosition | StatusInfo
 )
 
 func init() {
@@ -800,5 +807,6 @@ func init() {
 	DefineMessage(GOVAX_NOTCOPIED, GOVAXFacility, "NOTCOPIED", "!S not copied, so that the profiles don't share !S")
 	DefineMessage(GOVAX_KEYRETIRED, GOVAXFacility, "KEYRETIRED", "configuration key !S is retired")
 	DefineMessage(GOVAX_KEYSET, GOVAXFacility, "KEYSET", "the same system needs !S")
-	DefineMessage(GOVAX_OBJECTS, GOVAXFacility, "OBJECTS", "VMS$OBJECTS.DAT not !S")
+	DefineMessage(GOVAX_OBJECTS, GOVAXFacility, "OBJECTS", "!S not !S")
+	DefineMessage(GOVAX_NOJOURNAL, GOVAXFacility, "NOJOURNAL", "audit settings kept, but no audit journal is written")
 }

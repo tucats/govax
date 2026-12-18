@@ -231,6 +231,21 @@ func (r *Result) List(name string) []string {
 	return []string{v.str}
 }
 
+// KeywordTexts returns a keyword-typed /list parameter's or qualifier's
+// keywords as the line gave them, each with its own value when it has
+// one ("ACCESS=(FAILURE:READ,WRITE)", "MOUNT"), in the order given: what
+// CLI$GET_VALUE gives of them (query.go's values). Nil if absent or not
+// keyword-typed. SET AUDIT reads its events this way, their values being
+// its own to check (corevms's audit.go).
+func (r *Result) KeywordTexts(name string) []string {
+	v, ok := r.values[upcase(name)]
+	if !ok || len(v.keys) == 0 {
+		return nil
+	}
+
+	return values(v)
+}
+
 // setList records a /list value: its elements, plus the first element as
 // the item's plain String/Keyword value.
 func (r *Result) setList(name string, vals []Value) {

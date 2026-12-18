@@ -11,6 +11,47 @@
    stack of the machine, and the string pool of the console.  For those,
    type DEBUG, and then HELP SHOW.
 
+2 AUDIT
+
+   Displays the events that raise security alarms and security audits,
+   as SET AUDIT set them.  SHOW AUDIT requires the SECURITY privilege
+   (%SYSTEM-F-NOSECURITY).
+
+   Format
+
+     SHOW AUDIT
+
+3 Qualifiers
+/ALARM
+
+      /ALARM
+
+   Displays only the events that raise alarms.
+
+/ALL
+
+      /ALL
+
+   Displays the audit server's settings too, before the events.
+
+/AUDIT
+
+      /AUDIT
+
+   Displays only the events that raise audits.
+
+3 Examples
+
+   1.$ SHOW AUDIT/ALARM
+     System security alarms currently enabled for:
+       ACL
+       Authorization
+       Audit:         illformed
+       Breakin:       dialup,local,remote,network,detached
+       Logfailure:    batch,dialup,local,remote,network,subprocess,detached
+
+     The events that raise alarms as the system is shipped.
+
 2 BROADCAST
 
    Displays the classes of broadcast message that SET BROADCAST disabled

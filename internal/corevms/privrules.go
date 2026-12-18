@@ -273,6 +273,11 @@ var (
 	ruleDiskLogical  = newRule("disk logical block I/O", "LOG_IO PHY_IO", "I/O User's Reference; probe 271 to 273, 277", anyOf)
 	ruleDiskPhysical = newRule("disk physical block I/O", "PHY_IO", "I/O User's Reference; probe 274 to 276")
 
+	// SET AUDIT and SHOW AUDIT: SECURITY, refused SS$_NOSECURITY
+	// (testdata/dev192's H07).
+	ruleAudit = newRule("SET AUDIT and SHOW AUDIT", "SECURITY", "DCL Dictionary SET AUDIT; testdata/dev192's H07",
+		refusedWith("SS$_NOSECURITY"))
+
 	// A terminal's physical reads and writes: VMS 7.1 refused them to a
 	// process without PHY_IO whatever the terminal's profile
 	// (docs/planning/PHASE-192 - device security.md, Decision 6).

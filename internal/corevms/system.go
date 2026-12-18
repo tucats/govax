@@ -106,6 +106,10 @@ type System struct {
 	keptProfiles map[string]iodev.SecurityProfile
 	templates    []deviceTemplate
 
+	// alarms and audits are SET AUDIT's events (audit.go), nil until
+	// set or read: VMS 7.1's as shipped.
+	alarms, audits *auditEvents
+
 	// consoleUser is the process logged in at a console that isn't a
 	// session's (a single-user govax's process 1), which owns the
 	// console's terminal however late STARTUP.COM defines it

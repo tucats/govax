@@ -385,6 +385,9 @@ grammar console
         ! PROTECTION (docs/planning/PHASE-93 - file protection.md,
         ! subtask 5): the process's default file protection.
         keyword         protection      /syntax=show_protection
+        ! AUDIT (docs/planning/PHASE-192 - device security.md, Decision
+        ! 9): the security alarms and audits enabled.
+        keyword         audit           /syntax=show_audit
         ! SECURITY and ACL (docs/planning/PHASE-93 - file protection.md,
         ! subtask 12): a file's owner, protection, and ACL.
         keyword         security        /syntax=show_security
@@ -513,6 +516,10 @@ grammar console
                         /type=$any/list/default=""
             qualifier   cluster
         syntax          show_protection
+        syntax          show_audit
+            qualifier   alarm
+            qualifier   audit
+            qualifier   all
         ! SHOW SECURITY file [/CLASS=FILE|VOLUME] and SHOW ACL file: one
         ! specification (wildcards allowed; a list is DCL's NOLIST, as on
         ! VMS 7.1), internal/dclcmd/showsecurity.go.
@@ -2720,6 +2727,32 @@ grammar console
     ! BASE, ...) to the debugger's SET; VERBOSE takes NO, the rest don't.
     ! (SET name=value, the console's old symbol and register assignment,
     ! gave way to DCL's assignments, docs/PHASE-50.)
+    ! SET AUDIT's events (the DCL Dictionary's SET AUDIT): each keyword
+    ! as typed, with its value, goes to internal/corevms/audit.go, which
+    ! reads the values.
+    type audit_events
+        keyword all/nonegatable
+        keyword access/nonegatable/type=$any/list
+        keyword acl/nonegatable
+        keyword audit/nonegatable/type=$any/list
+        keyword authorization/nonegatable
+        keyword breakin/nonegatable/type=$any/list
+        keyword connection/nonegatable
+        keyword create/nonegatable
+        keyword deaccess/nonegatable
+        keyword delete/nonegatable
+        keyword identifier/nonegatable
+        keyword install/nonegatable
+        keyword logfailure/nonegatable/type=$any/list
+        keyword login/nonegatable/type=$any/list
+        keyword logout/nonegatable/type=$any/list
+        keyword mount/nonegatable
+        keyword ncp/nonegatable
+        keyword privilege/nonegatable/type=$any/list
+        keyword process/nonegatable/type=$any/list
+        keyword sysgen/nonegatable
+        keyword time/nonegatable
+
     type set_types
         keyword     radix               /syntax=set_radix/nonegatable
         keyword     debug               /syntax=set_debug/nonegatable
@@ -2739,6 +2772,9 @@ grammar console
         ! protection.md, subtask 5): SET PROTECTION=(code)/DEFAULT, the
         ! process's default file protection, and SET PROCESS/PRIVILEGES.
         keyword     protection          /syntax=set_protection/nonegatable/value
+        ! AUDIT (docs/planning/PHASE-192 - device security.md, Decision
+        ! 9): the security alarms and audits, internal/dclcmd/audit.go.
+        keyword     audit               /syntax=set_audit/nonegatable
         keyword     process             /syntax=set_process/nonegatable
         ! TERMINAL (docs/planning/PHASE-94 - privileges.md, subtask 6): a
         ! terminal's characteristics, /PERMANENT with LOG_IO or PHY_IO.
@@ -2806,6 +2842,16 @@ grammar console
     ! PROTECTION[=(code)] file changes a file's protection, VMS's obsolete
     ! form (internal/dclcmd/security.go); with no code, the file gets the
     ! process's default protection.
+    syntax set_audit
+        qualifier   alarm/nonegatable
+        qualifier   audit/nonegatable
+        qualifier   enable/nonegatable  -
+                    /type=audit_events/list
+        qualifier   disable/nonegatable -
+                    /type=audit_events/list
+        qualifier   class/nonegatable   -
+                    /type=$any
+
     syntax set_protection
         parameter   code                -
                     /type=$protection

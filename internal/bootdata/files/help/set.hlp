@@ -78,6 +78,89 @@
 
      Lets SMITH read LEDGER.DAT.
 
+2 AUDIT
+
+   Enables or disables the events that raise security alarms (/ALARM)
+   or security audits (/AUDIT).  An alarm is a message to the operators
+   who enabled the SECURITY class (REPLY/ENABLE=SECURITY), and to the
+   operator's log.  SET AUDIT requires the SECURITY privilege
+   (%SYSTEM-F-NOSECURITY).  SHOW AUDIT displays the settings.
+
+   Every SET AUDIT raises an alarm of its own, "Security alarm state
+   set", which cannot be disabled.  The settings are kept on the system
+   volume, in SYS$MANAGER:VMS$AUDIT_SERVER.DAT, and a restarted system
+   has them again.  govax writes no audit journal: /AUDIT's settings are
+   kept and displayed, and the command reports
+
+     %GOVAX-I-NOJOURNAL, audit settings kept, but no audit journal is
+     written
+
+   The events are the system's, ACL, AUDIT=ILLFORMED, AUTHORIZATION,
+   BREAKIN=(class,...), CONNECTION, IDENTIFIER, INSTALL,
+   LOGFAILURE=(class,...), LOGIN=(class,...), LOGOUT=(class,...), MOUNT,
+   NCP, PRIVILEGE=(SUCCESS,FAILURE), PROCESS=(service,...), SYSGEN, and
+   TIME, and an object class's, which /CLASS names: ACCESS=(condition
+   [:access,...],...), CREATE, DEACCESS, and DELETE.  ALL is every
+   event.  A login's classes are BATCH, DIALUP, LOCAL, REMOTE, NETWORK,
+   SUBPROCESS, DETACHED, and SERVER (ALL for each); ACCESS's conditions
+   are BYPASS, FAILURE, GRPPRV, READALL, SUCCESS, and SYSPRV, each with
+   the kinds of access that it counts, or every kind with none named.  A
+   device's kinds of access are READ, WRITE, PHYSICAL, LOGICAL, and
+   CONTROL.
+
+   Format
+
+     SET AUDIT/ALARM/ENABLE=(event,...)
+     SET AUDIT/AUDIT/DISABLE=(event,...)
+
+3 Qualifiers
+/ALARM
+
+      /ALARM
+
+   Changes the events that raise alarms.  /ALARM or /AUDIT is required
+   with /ENABLE or /DISABLE (%CLI-F-INSFPRM).
+
+/AUDIT
+
+      /AUDIT
+
+   Changes the events that raise audits.  govax keeps these settings but
+   writes no journal.
+
+/CLASS
+
+      /CLASS=class
+
+   Names the object class whose events ACCESS, CREATE, DEACCESS, and
+   DELETE change: CAPABILITY, COMMON_EVENT_CLUSTER, DEVICE, FILE (the
+   default), GROUP_GLOBAL_SECTION, LOGICAL_NAME_TABLE, QUEUE,
+   RESOURCE_DOMAIN, SECURITY_CLASS, SYSTEM_GLOBAL_SECTION, or VOLUME.
+
+/DISABLE
+
+      /DISABLE=(event,...)
+
+   Disables the events.  With /ENABLE on the same command, /DISABLE is
+   carried out last.
+
+/ENABLE
+
+      /ENABLE=(event,...)
+
+   Enables the events.
+
+3 Examples
+
+   1.$ SET AUDIT/ALARM/ENABLE=ACCESS=(FAILURE)/CLASS=DEVICE
+
+     Raises an alarm whenever a process is refused access to a device.
+
+   2.$ SET AUDIT/ALARM/ENABLE=(ACCESS=(SUCCESS:WRITE),DELETE)/CLASS=DEVICE
+
+     Raises an alarm whenever a process writes to a device or deletes
+     a mailbox.
+
 2 BROADCAST
 
    Selects the classes of broadcast message that your terminal displays.

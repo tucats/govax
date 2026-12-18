@@ -230,6 +230,21 @@ func (d *Dispatcher) bindGrammar() {
 	// file protection.md, subtask 5): the default file protection and the
 	// privileges of the process whose DCL runs the command.
 	g.Bind("SHOW_PROTECTION", func(r *dcl.Result) error { return d.Console.cmd().ShowProtection() })
+
+	// SET AUDIT and SHOW AUDIT (docs/planning/PHASE-192 - device
+	// security.md, Decision 9).
+	g.Bind("SET_AUDIT", func(r *dcl.Result) error {
+		return d.Console.cmd().SetAudit(dclcmd.AuditOptions{
+			Alarm: r.Present("ALARM"), Audit: r.Present("AUDIT"), Class: r.String("CLASS"),
+			Enable: r.KeywordTexts("ENABLE"), Disable: r.KeywordTexts("DISABLE"),
+			HasEnable: r.Present("ENABLE"), HasDisable: r.Present("DISABLE"),
+		})
+	})
+	g.Bind("SHOW_AUDIT", func(r *dcl.Result) error {
+		return d.Console.cmd().ShowAudit(dclcmd.AuditOptions{
+			Alarm: r.Present("ALARM"), Audit: r.Present("AUDIT"), All: r.Present("ALL"),
+		})
+	})
 	g.Bind("SET_PROTECTION", func(r *dcl.Result) error {
 		return d.Console.cmd().SetProtection(r.List("CODE"), r.Present("DEFAULT"), r.Present("DEVICE"), r.String("FILE"))
 	})
