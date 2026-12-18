@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/tucats/govax/internal/corevms"
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/rms"
@@ -391,6 +392,7 @@ func (c *Context) mountCommand(req MountRequest) error {
 
 		c.settleAllocation(physical, o)
 		c.defineMountName(physical, req.LogicalName)
+		c.raiseMountAlarm(physical, q)
 
 		return nil
 	}
@@ -673,6 +675,7 @@ func (c *Context) mounted(physical, logical string, q MountQualifiers, o rms.Own
 	c.settleAllocation(physical, o)
 	c.mountQuotas(physical, q)
 	c.countMount()
+	c.raiseMountAlarm(physical, q)
 
 	if q.Log {
 		c.reportMounted(physical, writeLocked)
@@ -977,8 +980,26 @@ func (c *Context) hostCommandPrivilege() error {
 // needs SYSNAM even when the job has a mount of its own (VMS 7.1 refused
 // TESTER with %SYSTEM-F-NOSYSNAM: testdata/vol148's K08), and a group
 // volume GRPNAM (unconfirmed).
-func (c *Context) DismountCommand(device string, abort bool) error {
-	return c.normalStatus(c.dismountCommand(device, abort))
+//
+// A DISMOUNT that succeeds raises the volume's dismount alarm
+// (volumealarm.go); noUnload is /NOUNLOAD, which the alarm names.
+func (c *Context) DismountCommand(device string, abort, noUnload bool) error {
+	var (
+		volume  corevms.VolumeAlarm
+		mounted bool
+	)
+
+	if physical, err := c.mountDevice(device); err == nil {
+		volume, mounted = c.mountedVolumeOn(physical)
+	}
+
+	err := c.dismountCommand(device, abort)
+	if err == nil && mounted {
+		volume.Flags = dismountFlags(abort, noUnload)
+		c.RTL.RaiseVolumeAlarm(true, volume)
+	}
+
+	return c.normalStatus(err)
 }
 
 // dismountCommand is DismountCommand's work.

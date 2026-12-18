@@ -30,7 +30,11 @@ import (
 // name, the address's field, and the system id (0, govax having no
 // SCSSYSTEMID) are govax's choices: unconfirmed. Logins, logouts, and
 // failed passwords raise no alarm, as VMS raises none for them unless its
-// audit alarms are set for them (govax has no SET AUDIT).
+// audit alarms are set for them (SET AUDIT keeps those events, and
+// raises nothing for them here). The break-in alarms are sent while SET
+// AUDIT/ALARM's BREAKIN event is enabled for their class, as it is as
+// shipped: LOCAL for a try at the console, NETWORK for a listener's
+// (docs/planning/PHASE-192 - device security.md, Decision 9).
 
 // securityAlarm is an alarm posted and not yet sent.
 type securityAlarm struct {
@@ -82,6 +86,15 @@ func (sys *System) sendAlarms() {
 	}
 
 	for _, a := range alarms {
+		class := "NETWORK"
+		if IsTerminalSource(a.address) {
+			class = "LOCAL"
+		}
+
+		if !sys.alarmEvents().Option("BREAKIN", class) {
+			continue
+		}
+
 		stamp, _ := formatVMSTime(env.Clock(), false)
 		field := func(label, value string) string { return fmt.Sprintf("%-26s%s", label+":", value) }
 

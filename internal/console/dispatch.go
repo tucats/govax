@@ -917,7 +917,7 @@ func (d *Dispatcher) bindGrammar() {
 	})
 
 	g.Bind("DISMOUNT", func(r *dcl.Result) error {
-		return d.Console.cmd().DismountCommand(r.String("DEVICE"), r.Present("ABORT"))
+		return d.Console.cmd().DismountCommand(r.String("DEVICE"), r.Present("ABORT"), r.Negated("UNLOAD"))
 	})
 
 	// Phase 23 (docs/planning/PHASE-23.md, subtask 1): INITIALIZE/VAX carries

@@ -346,6 +346,7 @@ func serviceSysCrembx(env *Environment, argv []uint32) (uint32, error) {
 	// its DVI$_PID is 0, from either side (VMS 7.3, testdata/mp/probe3).
 	env.Mailboxes.byDevice[d] = m
 	env.storeNewChannel(chanAdr, device, d, mode)
+	env.mailboxEventAlarm(d, false)
 
 	return ssNormal, nil
 }
@@ -375,11 +376,11 @@ func (env *Environment) namedMailbox(table, name string) (*iodev.Device, bool) {
 func (env *Environment) mayOpenMailbox(d *iodev.Device, fac byte) bool {
 	p := deviceObject{env: env, name: d.Name}.Profile()
 
-	if fac&fabFACGet != 0 && !env.deviceAccess(d.Name, p, eventAssign, security.Read) {
+	if fac&fabFACGet != 0 && !env.deviceAccess(d.Name, p, eventQIO, security.Read) {
 		return false
 	}
 
-	return fac&fabFACPut == 0 || env.deviceAccess(d.Name, p, eventAssign, security.Write)
+	return fac&fabFACPut == 0 || env.deviceAccess(d.Name, p, eventQIO, security.Write)
 }
 
 // mayAssign reports whether env's process may assign a channel to d: a
@@ -443,12 +444,17 @@ func serviceSysDelmbx(env *Environment, argv []uint32) (uint32, error) {
 // releaseMailbox deletes the mailbox on d, if d is one whose last channel
 // has just gone and that should go: a temporary mailbox, or a permanent
 // one marked for deletion. Its device record and logical name go with
-// it, and any messages in it are lost.
+// it, and any messages in it are lost. DELETE's alarm is raised here,
+// when it goes, for a temporary mailbox as for a permanent one
+// (devalarm.go's mailboxEventAlarm; whether VMS raises a permanent one's
+// at $DELMBX or here is unconfirmed).
 func (env *Environment) releaseMailbox(d *iodev.Device) {
 	m, ok := env.Mailboxes.For(d)
 	if !ok || d.RefCnt > 0 || (m.Permanent && !m.DeletePending) {
 		return
 	}
+
+	env.mailboxEventAlarm(d, true)
 
 	delete(env.Mailboxes.byDevice, d)
 	env.Devices.Remove(d)

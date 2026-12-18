@@ -466,7 +466,9 @@ The author's review is folded in; so is the probe (2026-12-18).
      access asked) or by an alarm ACE on its ACL with `ACL` enabled; not
      a DEVALLOC or DEVMOUNT, nor a refusal for want of LOG_IO or PHY_IO
      (H02); a permanent mailbox made or deleted, by CREATE and DELETE
-     (H05); a volume mounted or dismounted, by MOUNT (H06, a system
+     (H05; *any* mailbox, as subtask 10 found: VMS 7.1 raised them for
+     its SET AUDIT image's temporary mailboxes too); a volume mounted
+     or dismounted, by MOUNT (H06, a system
      event the probe showed cheap to have); and every SET AUDIT
      (VMS's AUDIT event, which can't be disabled). DEACCESS is kept and
      raises nothing for a device, as on VMS 7.1 (H05). The listeners'
@@ -644,6 +646,7 @@ setup, and what the run changes and puts back.
     alarm ACEs), mailboxes made and deleted, the listeners' break-in
     alarms under BREAKIN, the test that no device check goes around it;
     multitest tests with a security operator at one terminal.
+    (done 2026-12-18)
 11. **The tree** (Decision 11): what relied on the old openness fixed;
     the full suite green.
 12. **The oracle**: `TestDEV192Oracle`.
@@ -958,7 +961,66 @@ setup, and what the run changes and puts back.
   `TestSetAuditAlarm`; dclcmd's `TestSetShowAudit`; multitest's
   `TestAuditSettingsAcrossBoot`.
 
+- **Subtask 10 done: device alarms.** `corevms/devalarm.go`:
+  `deviceAccess` now decides through `checkDevice` (each access asked
+  in turn, so that an alarm names what was granted: SYSTEM's `$ASSIGN`
+  "READ,WRITE", CONTROL left out when anything else was; a refusal the
+  first asked, "READ") and raises the alarm the settings or an alarm
+  ACE ask for: ACCESS's conditions (SUCCESS, FAILURE, and BYPASS,
+  READALL, SYSPRV, GRPPRV by what gave the access) and kinds, or with
+  ACL enabled an alarm ACE whose accesses and SUCCESS or FAILURE match.
+  The alarm is "Object access" in VMS 7.1's form (H02 to H04): the
+  event information for `$ASSIGN`, `$ALLOC`, and `$GET_SECURITY` (and
+  `$SET_SECURITY`, govax's guess), PID, process name, and username in
+  15 columns, the process's owner, the terminal for an interactive
+  process, the image (govax's utilities name theirs: SETSHOSECUR.EXE,
+  VMOUNT.EXE), the device's full name, its owner and protection for a
+  failure, the access, and the status. Every caller of a device's
+  profile goes through it: `$ASSIGN`, `$ALLOC` and ALLOCATE, `$QIO`,
+  RMS's open of a terminal, printer, or mailbox (a mailbox's as a
+  `$QIO`'s, without event information), `$GET_SECURITY` and SHOW
+  SECURITY, `$SET_SECURITY` and SET SECURITY (deviceObject's MayRead
+  and MayChange, which had asked mayAny), MOUNT's and INITIALIZE's
+  check (`MayUseDevice`, no event information). corevms's
+  `TestNoUncheckedDeviceAccess` fails any function that reaches a
+  device's profile and checks a profile itself, and any caller of
+  `checkDevice` but deviceAccess and `observeDevice`.
+- `observeDevice` reports an access a privilege decides, as the
+  profile would have: a mailbox's read or write asks LOGICAL after its
+  READ or WRITE, two alarms as VMS 7.1 gave (H03; an ACE for READ and
+  WRITE raises only the first, H04), and a disk's block read or write,
+  after the driver's privilege check passes, READ or WRITE (H03's
+  logical read). Only a granted access is reported; one the profile
+  refuses is neither refused nor reported (unconfirmed).
+- Mailboxes: "Object creation" at `$CREMBX`, "Object deletion" (Access
+  requested: LOGICAL) when the mailbox goes, temporary or permanent
+  (H05; whether VMS raises a permanent one's at `$DELMBX` is
+  unconfirmed). DEACCESS is kept and raises nothing.
+- Volumes (`dclcmd/volumealarm.go`, corevms's `RaiseVolumeAlarm`):
+  "Volume mount" after a MOUNT (from a drive, a container, or a RAM
+  disk; a /SHARE that joins a mount raises none, unconfirmed), with the
+  volume's owner and protection (RWCD), the label in 15 columns, the
+  device without its underscore in 64, and the flags; "Volume dismount"
+  after a DISMOUNT that succeeds, the device with its underscore, the
+  DISK$ logical name, and the flags. VMS 7.1 gave
+  "/NOASSIST/MESSAGE/SYSTEM" and "/NOUNLOAD"; the other flags' names and
+  places (by name, NO aside), plain DISMOUNT's "/UNLOAD", and /ABORT's
+  are unconfirmed. DismountCommand takes /NOUNLOAD for it.
+- The listeners' break-in alarms (`alarm.go`) are sent only while
+  BREAKIN is enabled for their class: NETWORK, or LOCAL for a try at
+  the console.
+- An alarm raised while one is sent is dropped (`System.alarming`), so
+  that writing an alarm can't raise another.
+- Tests: corevms's `TestAccessFailureAlarm`, `TestAccessSuccessAlarm`,
+  `TestACLAlarm`, `TestMailboxEventAlarms`, `TestBreakinAlarmGated`,
+  `TestProtectionText`, `TestNoUncheckedDeviceAccess`; multitest's
+  `TestDeviceAlarms` (CAROL, with OPER and SECURITY, the security
+  operator: ALICE's SHOW SECURITY of OPA0: and ALLOCATE of an idle
+  terminal, the operator's MOUNT and DISMOUNT of a RAM disk, each its
+  alarm at CAROL's terminal and none at ALICE's).
+
 ## Where things stand
 
 Planned and reviewed 2026-12-17; the probe run and its findings folded
-in 2026-12-18; subtasks 3 to 9 done. Next: subtask 10, device alarms.
+in 2026-12-18; subtasks 3 to 10 done. Next: subtask 11, the tree with
+the full suite green.

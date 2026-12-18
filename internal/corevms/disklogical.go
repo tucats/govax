@@ -1,6 +1,7 @@
 package corevms
 
 import (
+	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/govax/internal/vm"
 )
 
@@ -57,6 +58,10 @@ func (env *Environment) diskBlockRead(req *ioRequest, rule *PrivilegeRule) (ioSt
 		return ioStatus{}, st
 	}
 
+	// The privilege decides; the profile's READ is only reported, as VMS
+	// 7.1's alarm did for SYSTEM's logical read (testdata/dev192's H03).
+	env.observeDevice(req.channel.Device, security.Read)
+
 	size := req.p[1] & 0xFFFF
 	if !env.accessible(req.p[0], size, vm.AccessWrite) {
 		return ioStatus{}, ssAccVio
@@ -84,6 +89,8 @@ func (env *Environment) diskBlockWrite(req *ioRequest, rule *PrivilegeRule) (ioS
 	if st := env.requirePrivilege(rule); st != 0 {
 		return ioStatus{}, st
 	}
+
+	env.observeDevice(req.channel.Device, security.Write)
 
 	size := req.p[1] & 0xFFFF
 	if !env.accessible(req.p[0], size, vm.AccessRead) {

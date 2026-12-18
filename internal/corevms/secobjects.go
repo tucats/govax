@@ -47,12 +47,15 @@ func (d deviceObject) Profile() security.Profile {
 
 func (d deviceObject) ACL() []byte { return d.profile().ACL }
 
+// MayRead is $GET_SECURITY's check of a device, read or control access,
+// with its alarm (VMS 7.1's named READ: testdata/dev192's H04).
 func (d deviceObject) MayRead() bool {
-	return mayAny(d.env.Credentials(), d.Profile(), security.Read, security.Control)
+	return d.env.deviceAccess(d.name, d.Profile(), eventGetSecurity, security.Read, security.Control)
 }
 
+// MayChange is $SET_SECURITY's check of a device, control access.
 func (d deviceObject) MayChange() bool {
-	return mayAny(d.env.Credentials(), d.Profile(), security.Control)
+	return d.env.deviceAccess(d.name, d.Profile(), eventSetSecurity, security.Control)
 }
 
 // set changes the device's profile. A disk's changed profile is kept by
@@ -241,7 +244,12 @@ func (env *Environment) MayUseDevice(name string) bool {
 		return true
 	}
 
-	return o.MayRead()
+	d, ok := o.(deviceObject)
+	if !ok {
+		return o.MayRead()
+	}
+
+	return env.deviceAccess(d.name, d.Profile(), eventUse, security.Read, security.Control)
 }
 
 // readOnlyObject is an object whose profile is read and never changed

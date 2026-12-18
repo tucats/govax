@@ -82,5 +82,11 @@ func (env *Environment) qioAccess(d *iodev.Device, function uint32) uint32 {
 		return ssNoPriv
 	}
 
+	// A mailbox's read or write asks LOGICAL access too, as VMS 7.1's
+	// alarms named it after the READ or WRITE (testdata/dev192's H03).
+	if d.DevClass == iodev.DeviceClassMailbox {
+		env.observeDevice(d, security.Logical)
+	}
+
 	return 0
 }

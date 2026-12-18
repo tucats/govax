@@ -7,8 +7,9 @@ import (
 
 // A device's profile asked (docs/planning/PHASE-192 - device security.md,
 // Decisions 5, 6, and 9). Every check of a device's access goes through
-// deviceAccess, so that an alarm the check should raise (subtask 10)
-// can't be missed by a path that checks on its own.
+// deviceAccess, so that the alarm the check should raise (devalarm.go)
+// can't be missed by a path that checks on its own
+// (TestNoUncheckedDeviceAccess lists the checks).
 
 // deviceEvent is what asked for access to a device, which the alarm a
 // check raises names ("channel assignment request ($ASSIGN)").
@@ -26,11 +27,23 @@ const (
 // deviceAccess reports whether the process has any of wants to the
 // device called name, whose profile is p, under the usual rules (the
 // system group's, the owner's, the ACL's, SYSPRV's, BYPASS's, GRPPRV's,
-// READALL's).
+// READALL's), and raises the alarm the check calls for (devalarm.go),
+// event saying what asked.
 func (env *Environment) deviceAccess(name string, p security.Profile, event deviceEvent, wants ...security.Access) bool {
-	_, _ = name, event
+	check := checkDevice(env.Credentials(), p, wants...)
+	env.raiseAccessAlarm(deviceObjectName(env, name), p, event, check)
 
-	return mayAny(env.Credentials(), p, wants...)
+	return check.granted
+}
+
+// deviceObjectName is the device called name as an alarm's "Object
+// name:" gives it, its full name: _SIMVAX$TTA1:.
+func deviceObjectName(env *Environment, name string) string {
+	if d, found := env.Devices.Find(name); found {
+		return nodeDeviceName(env, d)
+	}
+
+	return "_" + env.NodeName + "$" + name + ":"
 }
 
 // mayUseDevice reports whether the process has read, write, or control

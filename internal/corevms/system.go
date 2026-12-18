@@ -110,6 +110,10 @@ type System struct {
 	// set or read: VMS 7.1's as shipped.
 	alarms, audits *auditEvents
 
+	// alarming is set while an alarm is sent, so that an alarm a check
+	// raises while it is written isn't sent too (devalarm.go).
+	alarming bool
+
 	// consoleUser is the process logged in at a console that isn't a
 	// session's (a single-user govax's process 1), which owns the
 	// console's terminal however late STARTUP.COM defines it
