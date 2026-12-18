@@ -1531,6 +1531,7 @@ check. The follow-ups:
   L bits checked, each device class's default from a probe, profiles
   kept across a boot, alarms and audits.
 - **`$MOUNT` and `$DISMOU`**, the system services (Decision 15).
+  *(Taken up as Phase 193, planned 2026-12-18.)*
 - **The unconfirmed rules** in DEVIATIONS.md's Phase 191 entry, for a
   probe round when one is worth it: when OPCOM repeats a request (H07),
   the order of MOUNT's and INITIALIZE's checks for an unprivileged user,

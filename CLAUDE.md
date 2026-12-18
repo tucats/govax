@@ -171,6 +171,11 @@ multitest's `TestDEV192Oracle`) was planned and reviewed 2026-12-17 and
 done 2026-12-18, with the author's hands-on check; its doc's "Where
 things stand" is the follow-up list; its doc is
 `docs/planning/PHASE-192 - device security.md`.
+Phase 193 (the `$MOUNT` and `$DISMOU` services: MOUNTSHR.EXE, one
+mount engine for the services and DCL's commands, the item list and
+flags, a volume marked for dismount, held to `testdata/mnt193`) was
+planned 2026-12-18 and awaits the author's review; its doc is
+`docs/planning/PHASE-193 - mount services.md`.
 PLAN.md's candidate phases (security auditing, VMS's virtual terminals,
 SHUTDOWN.COM by hand) are the next ideas.
 Before it came PL/I (Phases
