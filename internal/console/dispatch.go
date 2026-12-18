@@ -231,7 +231,7 @@ func (d *Dispatcher) bindGrammar() {
 	// privileges of the process whose DCL runs the command.
 	g.Bind("SHOW_PROTECTION", func(r *dcl.Result) error { return d.Console.cmd().ShowProtection() })
 	g.Bind("SET_PROTECTION", func(r *dcl.Result) error {
-		return d.Console.cmd().SetProtection(r.List("CODE"), r.Present("DEFAULT"), r.String("FILE"))
+		return d.Console.cmd().SetProtection(r.List("CODE"), r.Present("DEFAULT"), r.Present("DEVICE"), r.String("FILE"))
 	})
 
 	// SET SECURITY, SET FILE/PROTECTION and /OWNER_UIC, and SET ACL

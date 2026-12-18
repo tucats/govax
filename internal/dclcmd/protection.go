@@ -39,9 +39,38 @@ func (c *Context) ShowProtection() error {
 // Without /DEFAULT the command changes file's protection, VMS's obsolete
 // form of SET SECURITY/PROTECTION (security.go); with no code the file
 // gets the process's default protection (A.4, answer 11).
-func (c *Context) SetProtection(code []string, isDefault bool, file string) error {
+//
+// With /DEVICE, file names a device, and the command is SET
+// SECURITY/CLASS=DEVICE/PROTECTION by another name: the categories the
+// code names change, the rest are kept, and $STATUS is %X10000001, as
+// VMS 7.1 showed (testdata/dev192's F01; docs/planning/PHASE-192 - device
+// security.md, Decision 8). *Unconfirmed:* /DEVICE with no code, which
+// changes nothing here (a file's default protection means nothing to a
+// device), and /DEVICE with /DEFAULT, which is DCL's CONFLICT.
+func (c *Context) SetProtection(code []string, isDefault, device bool, file string) error {
 	if c.RTL == nil {
 		return vmserrors.New(vmserrors.CLI_NOVAX)
+	}
+
+	if device {
+		switch {
+		case isDefault:
+			return vmserrors.New(vmserrors.CLI_CONFLICT)
+		case file == "":
+			return vmserrors.New(vmserrors.CLI_INSFPRM)
+		case len(code) == 0:
+			return nil
+		}
+
+		if err := c.SetSecurity(SecurityOptions{
+			Class: "DEVICE", Files: []string{file}, Protection: code, HasProtection: true,
+		}); err != nil {
+			return err
+		}
+
+		c.SetStatus(ssNormal | stsInhibitMsg)
+
+		return nil
 	}
 
 	if !isDefault {

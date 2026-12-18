@@ -1142,10 +1142,18 @@
    the file receives the default protection of the process.  It requires
    control access to the file.
 
+   With /DEVICE, SET PROTECTION=(code)/DEVICE device changes the
+   protection of a device, as SET SECURITY/CLASS=DEVICE/PROTECTION does:
+   the categories that the code names change, and the others keep their
+   access.  A device's access letters are R (read), W (write), P
+   (physical I/O), and L (logical I/O).  It requires control access to
+   the device.
+
    Format
 
      SET PROTECTION[=(code)]/DEFAULT
      SET PROTECTION[=(code)] file
+     SET PROTECTION=(code)/DEVICE device
 
 3 Qualifiers
 /DEFAULT
@@ -1153,6 +1161,15 @@
       /DEFAULT
 
    Changes the default protection of the process.
+
+/DEVICE
+
+      /DEVICE
+
+   Changes the protection of the device that the parameter names, not
+   of a file.
+
+     $ SET PROTECTION=(W:R)/DEVICE TTA1:
 
 3 Examples
 

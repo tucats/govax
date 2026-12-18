@@ -629,6 +629,7 @@ setup, and what the run changes and puts back.
    and PHY_IO, mailboxes'; Phase 94's rules rewritten; tests.
    (done 2026-12-18)
 7. **SET PROTECTION/DEVICE** (Decision 8), if the probe shows it.
+   (done 2026-12-18)
 8. **VMS$OBJECTS.DAT** (Decision 7): the format, written on a change,
    read at start before STARTUP.COM, the missing and unreadable file;
    a multitest test across a restart on one root.
@@ -863,8 +864,17 @@ setup, and what the run changes and puts back.
   `TestConsoleDialogScript` ran out of its minute, and passed alone and
   in a rerun of `TestSystemMode` (a flake, to watch).
 
+- **Subtask 7 done: SET PROTECTION/DEVICE.** CONSOLE.DCL's SET
+  PROTECTION gains /DEVICE; `dclcmd.SetProtection` takes it to SET
+  SECURITY/CLASS=DEVICE/PROTECTION, the categories given changed and the
+  rest kept, $STATUS %X10000001 (F01). Unconfirmed: /DEVICE with no code
+  changes nothing, and /DEVICE with /DEFAULT is CLI's CONFLICT. HELP SET
+  PROTECTION gains the form and /DEVICE. dclcmd's
+  `TestSetProtectionDevice`; the console suite passes (/DE, now
+  ambiguous, is in no test or procedure).
+
 ## Where things stand
 
 Planned and reviewed 2026-12-17; the probe run and its findings folded
-in 2026-12-18; subtasks 3 to 6 done. Next: subtask 7, SET
-PROTECTION/DEVICE.
+in 2026-12-18; subtasks 3 to 7 done. Next: subtask 8,
+VMS$OBJECTS.DAT.

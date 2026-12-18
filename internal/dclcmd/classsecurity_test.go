@@ -92,3 +92,37 @@ func TestDeviceTemplates(t *testing.T) {
 		t.Errorf("an unknown template: %q", got)
 	}
 }
+
+// TestSetProtectionDevice: SET PROTECTION=(code)/DEVICE is SET
+// SECURITY/CLASS=DEVICE/PROTECTION by another name: the categories given
+// change, the rest are kept, $STATUS %X10000001 (testdata/dev192's F01).
+func TestSetProtectionDevice(t *testing.T) {
+	t.Parallel()
+
+	s := labelSystem(t)
+	s.Quietly("DEFINE/DEVICE TTA5/DEVCLASS=TERM")
+
+	if got := s.Run("SET PROTECTION=(W:R)/DEVICE TTA5:"); got != "" {
+		t.Errorf("SET PROTECTION=(W:R)/DEVICE TTA5: said %q", got)
+	}
+
+	if got := s.Run("SHOW SYMBOL $STATUS"); !strings.Contains(got, `$STATUS == "%X10000001"`) {
+		t.Errorf("$STATUS: %q", got)
+	}
+
+	want := "     Protection: (System: RWPL, Owner: RWPL, Group, World: R)\n"
+	if got := s.Run("SHOW SECURITY/CLASS=DEVICE TTA5:"); !strings.Contains(got, want) {
+		t.Errorf("after SET PROTECTION=(W:R)/DEVICE:\n%s\nwant %q", got, want)
+	}
+
+	// No code changes nothing; /DEFAULT with /DEVICE conflicts.
+	s.Quietly("SET PROTECTION/DEVICE TTA5:")
+
+	if got := s.Run("SHOW SECURITY/CLASS=DEVICE TTA5:"); !strings.Contains(got, want) {
+		t.Errorf("after SET PROTECTION/DEVICE:\n%s", got)
+	}
+
+	if got := s.Run("SET PROTECTION=(W)/DEVICE/DEFAULT TTA5:"); !strings.Contains(got, "CONFLICT") {
+		t.Errorf("/DEVICE/DEFAULT: %q", got)
+	}
+}

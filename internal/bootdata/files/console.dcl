@@ -2812,6 +2812,7 @@ grammar console
         parameter   file                -
                     /type=$string
         qualifier   default/nonegatable
+        qualifier   device/nonegatable
 
     ! SET SECURITY file: a file's profile changed, one specification
     ! (wildcards allowed; a list is DCL's NOLIST, as on VMS 7.1), with
