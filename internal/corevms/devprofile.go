@@ -134,6 +134,32 @@ func (sys *System) giveProfile(d *iodev.Device) {
 
 	p.Given = true
 	d.Security = p
+
+	if env := sys.consoleUser; env != nil && d.Name == sys.ConsoleDevice() {
+		env.ownTerminal(d)
+	}
+}
+
+// OwnConsoleTerminal makes env, a process logged in at the console
+// without a session's login (a single-user govax's process 1), the owner
+// of the console's terminal, as a login at a terminal line is
+// (Terminal.loginProfile): its owner process, its owner UIC, and its
+// profile's owner, so that the user's own programs may read and write it
+// ($QIO asks its profile) and another's are refused it. A terminal the
+// device table doesn't have yet gets them when it is made.
+func (env *Environment) OwnConsoleTerminal() {
+	sys := env.System
+	sys.consoleUser = env
+
+	if d, found := sys.findDevice(sys.ConsoleDevice()); found {
+		env.ownTerminal(d)
+	}
+}
+
+// ownTerminal makes env the owner of its terminal d.
+func (env *Environment) ownTerminal(d *iodev.Device) {
+	d.PID, d.OwnUIC = env.Process.PID, env.Process.UIC
+	d.Security.Owner = env.Process.UIC
 }
 
 // watchDevices has the System give a profile to every device its table

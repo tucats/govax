@@ -272,7 +272,8 @@ func (env *Environment) waitOnIO(req *ioRequest) error {
 //     privileged access mode than the caller's.
 //  3. Clear the IOSB, if given: SS$_ACCVIO if it can't be written.
 //  4. Find the function (func's low 6 bits) in the device's driver:
-//     SS$_ILLIOFUNC if it has none.
+//     SS$_ILLIOFUNC if it has none; then ask the device's profile, and
+//     the privileges, for it (qioaccess.go): SS$_NOPRIV.
 //  5. Perform it. The driver may still reject the request (SS$_ACCVIO
 //     for a buffer the caller can't access), or keep it pending.
 //
@@ -345,6 +346,10 @@ func (env *Environment) queueIO(argv []uint32) (uint32, *ioRequest) {
 	perform, ok := driverFor(c.Device)[req.function]
 	if !ok {
 		return reject(ssIllIoFunc)
+	}
+
+	if st := env.qioAccess(c.Device, req.function); st != 0 {
+		return reject(st)
 	}
 
 	// Step 5: perform it.

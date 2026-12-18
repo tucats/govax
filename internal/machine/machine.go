@@ -664,6 +664,7 @@ func (m *Machine) newRTL() *corevms.Environment {
 	// login recorded.
 	if m.login != nil {
 		env.LogIn(m.login)
+		env.OwnConsoleTerminal()
 	}
 
 	// LOGINOUT's step: the console terminal as process 1's SYS$INPUT,

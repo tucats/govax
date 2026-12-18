@@ -627,6 +627,7 @@ setup, and what the run changes and puts back.
 6. **`$QIO`** (Decision 6): the function table, terminals' and
    printers' read and write, physical I/O, disks' L and P with LOG_IO
    and PHY_IO, mailboxes'; Phase 94's rules rewritten; tests.
+   (done 2026-12-18)
 7. **SET PROTECTION/DEVICE** (Decision 8), if the probe shows it.
 8. **VMS$OBJECTS.DAT** (Decision 7): the format, written on a change,
    read at start before STARTUP.COM, the missing and unreadable file;
@@ -822,7 +823,48 @@ setup, and what the run changes and puts back.
   opened by the operator. The whole console and multitest suites pass,
   and sshline, webline, consoledialog, cmd/govax.
 
+- **Subtask 6 done: `$QIO`.** `corevms/qioaccess.go`: one table,
+  device class and function code to the access it needs, asked at
+  `$QIO`'s step 4 (after the function is found, SS$_ILLIOFUNC first)
+  through `deviceAccess`, a refusal `$QIO`'s R0 SS$_NOPRIV with the
+  event flag set and nothing queued. A terminal's virtual and logical
+  reads (READVBLK, READLBLK, TTYREADALL, TTYREADPALL, READPROMPT) need
+  R and its writes W, at each `$QIO` (C01); its physical reads and
+  writes need PHY_IO whatever the profile (`ruleTerminalPhysical`,
+  C01; whether P is also asked of a process with PHY_IO is
+  unconfirmed, govax asking nothing more, as D01 showed of a disk's L
+  and P). A mailbox's reads and writes, and WRITEOF, need R and W by
+  its profile: the driver's own checks (by UIC and mask alone) moved
+  into the table, so an ACL on a mailbox now counts too; physical
+  functions as virtual, unconfirmed. RMS's open of a mailbox asks the
+  same through `mayOpenMailbox`. The null device asks nothing. A
+  disk's block I/O keeps Phase 94's rules in its driver
+  (`ruleDiskLogical`, `ruleDiskPhysical`), the profile asking nothing
+  more (D01, D02): nothing to rewrite. Printers have no `$QIO` driver
+  in govax (LP isn't in `ioDrivers`), so there is nothing to ask yet;
+  the table takes a printer's row when one comes. Sense and set mode
+  ask the profile nothing (their privileges are the drivers').
+- A single-user govax's process 1 never logged in at a terminal line,
+  so its terminal (TTA0:) kept [SYSTEM] as owner and no owner process:
+  a `--user` outside the system group would have been refused its own
+  terminal's `$QIO`. `Environment.OwnConsoleTerminal`, called by the
+  machine's LogIn and at each VMINIT's process 1, makes the user the
+  terminal's owner process, owner UIC, and profile owner, now or when
+  STARTUP.COM defines the device (`System.consoleUser`, asked by
+  `giveProfile`). SHOW DEVICE/FULL TT: now shows SYSTEM as the owner
+  process, as VMS shows the console's user.
+- Tests: corevms's `TestQIOAsksProfile` (W:R refuses the writes, W:W
+  the reads, on a channel already assigned; physical writes with and
+  without PHY_IO; the null device) and `TestOwnConsoleTerminal` (the
+  device defined before and after the login). The mailbox protection
+  tests pass unchanged. Console, multitest, corevms, dclcmd, dclshell,
+  sshline, webline, machine, cmd/govax, debugger, and edt pass; once,
+  under load from three suites at once, system mode's
+  `TestConsoleDialogScript` ran out of its minute, and passed alone and
+  in a rerun of `TestSystemMode` (a flake, to watch).
+
 ## Where things stand
 
 Planned and reviewed 2026-12-17; the probe run and its findings folded
-in 2026-12-18; subtasks 3 to 5 done. Next: subtask 6, `$QIO`.
+in 2026-12-18; subtasks 3 to 6 done. Next: subtask 7, SET
+PROTECTION/DEVICE.

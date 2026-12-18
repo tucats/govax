@@ -273,6 +273,11 @@ var (
 	ruleDiskLogical  = newRule("disk logical block I/O", "LOG_IO PHY_IO", "I/O User's Reference; probe 271 to 273, 277", anyOf)
 	ruleDiskPhysical = newRule("disk physical block I/O", "PHY_IO", "I/O User's Reference; probe 274 to 276")
 
+	// A terminal's physical reads and writes: VMS 7.1 refused them to a
+	// process without PHY_IO whatever the terminal's profile
+	// (docs/planning/PHASE-192 - device security.md, Decision 6).
+	ruleTerminalPhysical = newRule("terminal physical I/O", "PHY_IO", "testdata/dev192's C01")
+
 	// govax's own volume commands (Decision 10, the review's question 4):
 	// MOUNT/SYSTEM makes a volume known to every process, and
 	// MOUNT/GROUP to a UIC group's, as on VMS; a shared or private mount
@@ -399,7 +404,7 @@ var (
 var serviceRules = func() map[string][]*PrivilegeRule {
 	lnmWrite := []*PrivilegeRule{ruleLnmSystemTable, ruleLnmGroupTable, ruleLnmInnerMode}
 	affects := []*PrivilegeRule{ruleProcessInGroup, ruleProcessOtherGroup}
-	qio := []*PrivilegeRule{ruleDiskLogical, ruleDiskPhysical, ruleMailboxSetProt, ruleTerminalSetChar}
+	qio := []*PrivilegeRule{ruleDiskLogical, ruleDiskPhysical, ruleTerminalPhysical, ruleMailboxSetProt, ruleTerminalSetChar}
 
 	m := map[string][]*PrivilegeRule{
 		"SYS$CRELNM": lnmWrite,

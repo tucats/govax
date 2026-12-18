@@ -89,16 +89,7 @@ func (env *Environment) OpenRecordDevice(device string, fac byte) (rms.RecordDev
 	mbx, isMailbox := env.Mailboxes.For(d)
 
 	if isMailbox {
-		want := uint32(0)
-		if fac&fabFACGet != 0 {
-			want |= accessRead
-		}
-
-		if fac&fabFACPut != 0 {
-			want |= accessWrite
-		}
-
-		if !env.mailboxAccess(d, want) {
+		if !env.mayOpenMailbox(d, fac) {
 			return nil, true, ssNoPriv
 		}
 	}

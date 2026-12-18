@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	iodev "github.com/tucats/govax/internal/io"
+	"github.com/tucats/govax/internal/vmsdef"
 )
 
 // The cases here are VMS 7.1's, from testdata/dev192 (its B01 to B05 and
@@ -185,4 +186,90 @@ func TestOpenRecordDeviceNeedsAccess(t *testing.T) {
 	}
 
 	dev.Close()
+}
+
+// TestQIOAsksProfile: a terminal's reads need read access and its writes
+// write access, asked at each $QIO, not when the channel was assigned;
+// its physical reads and writes need PHY_IO whatever the profile; a
+// refusal is $QIO's R0 (testdata/dev192's C01). The null device asks
+// nothing.
+func TestQIOAsksProfile(t *testing.T) {
+	t.Parallel()
+
+	env, _ := fixture()
+	a := newArena(t, env)
+	tt := defineTestDevice(env, "TTA3", iodev.DeviceClassTT)
+	user := stranger(t, env)
+
+	tt.Security.Protection = 0xEF00 // W:R
+	ch := assignCall(t, user, a, "TTA3:", 0)
+	text, iosb := a.str("x"), a.alloc(8)
+
+	write := vmsdef.Symbols["IO$_WRITEVBLK"]
+	logical := vmsdef.Symbols["IO$_WRITELBLK"]
+	physical := vmsdef.Symbols["IO$_WRITEPBLK"]
+	read := vmsdef.Symbols["IO$_READVBLK"] | vmsdef.Symbols["IO$M_TIMED"]
+
+	wantR0(t, mbxQIO(t, user, 0, ch, write, iosb, 0, text, 1), ssNoPriv)
+	wantR0(t, mbxQIO(t, user, 0, ch, logical, iosb, 0, text, 1), ssNoPriv)
+
+	// W:W, the channel already assigned: writes now, reads no longer.
+	tt.Security.Protection = 0xDF00
+	wantR0(t, mbxQIO(t, user, 0, ch, write, iosb, 0, text, 1), ssNormal)
+	wantR0(t, mbxQIO(t, user, 0, ch, logical, iosb, 0, text, 1), ssNormal)
+	wantR0(t, mbxQIO(t, user, 0, ch, read, iosb, 0, a.alloc(8), 8), ssNoPriv)
+
+	// W:RWPL: physical I/O still needs PHY_IO.
+	tt.Security.Protection = 0x0F00
+	wantR0(t, mbxQIO(t, user, 0, ch, physical, iosb, 0, text, 1), ssNoPriv)
+
+	user.Process.CurrentPrivileges |= privPHYIO
+	wantR0(t, mbxQIO(t, user, 0, ch, physical, iosb, 0, text, 1), ssNormal)
+
+	// The null device asks nothing, whatever its profile.
+	nla := defineTestDevice(env, "NLA0", iodev.DeviceClassMailbox)
+	nla.DevType = iodev.DeviceTypeNull
+	nla.Security.Protection = 0xFF00
+
+	other := stranger(t, env)
+	other.Process.CurrentPrivileges |= privilegeBit("SHARE")
+	nl := assignCall(t, other, a, "NLA0:", 0)
+	wantR0(t, mbxQIO(t, other, 0, nl, write, iosb, 0, text, 1), ssNormal)
+}
+
+// TestOwnConsoleTerminal: a single-user govax's process 1, logged in as
+// a user outside the system group, owns the console's terminal, whether
+// the terminal was defined before the login or after it (STARTUP.COM
+// defines it after a VMINIT's), and may write to it.
+func TestOwnConsoleTerminal(t *testing.T) {
+	t.Parallel()
+
+	for _, before := range []bool{true, false} {
+		env, _ := fixture()
+		a := newArena(t, env)
+		env.Process.UIC, env.Process.CurrentPrivileges = uic(0o200, 1), privTMPMBX
+
+		name := env.System.ConsoleDevice()
+
+		var tt *iodev.Device
+		if before {
+			tt = defineTestDevice(env, name, iodev.DeviceClassTT)
+		}
+
+		env.OwnConsoleTerminal()
+
+		if !before {
+			tt = defineTestDevice(env, name, iodev.DeviceClassTT)
+		}
+
+		if tt.Security.Owner != env.Process.UIC || tt.PID != env.Process.PID || tt.OwnUIC != env.Process.UIC {
+			t.Errorf("defined before the login %v: owner %o, PID %08X, OwnUIC %o", before, tt.Security.Owner, tt.PID, tt.OwnUIC)
+		}
+
+		ch := assignCall(t, env, a, name+":", 0)
+		wantR0(t, mbxQIO(t, env, 0, ch, vmsdef.Symbols["IO$_WRITEVBLK"], a.alloc(8), 0, a.str("x"), 1), ssNormal)
+
+		// Another user is refused it: it's the console user's.
+		wantR0(t, callLNM(t, stranger(t, env), serviceSysAssign, a.desc(name+":"), a.alloc(2)), ssDevAlloc)
+	}
 }

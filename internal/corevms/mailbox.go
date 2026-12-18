@@ -5,6 +5,7 @@ import (
 
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/lnm"
+	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
@@ -367,15 +368,18 @@ func (env *Environment) namedMailbox(table, name string) (*iodev.Device, bool) {
 	return d, isMailbox
 }
 
-// mailboxAccess reports whether env's process may have the access in want
-// (accessRead, accessWrite) to the mailbox on d, by its protection. A
-// device that isn't a mailbox has no protection here.
-func (env *Environment) mailboxAccess(d *iodev.Device, want uint32) bool {
-	if _, ok := env.Mailboxes.For(d); !ok {
-		return true
+// mayOpenMailbox reports whether env's process may open the mailbox on d
+// for RMS's records with access fac: read access by its profile to get
+// them, and write access to put them, as its $QIO reads and writes ask
+// (qioaccess.go).
+func (env *Environment) mayOpenMailbox(d *iodev.Device, fac byte) bool {
+	p := deviceObject{env: env, name: d.Name}.Profile()
+
+	if fac&fabFACGet != 0 && !env.deviceAccess(d.Name, p, eventAssign, security.Read) {
+		return false
 	}
 
-	return env.uicAccess(d.Name, d.Security.Owner, uint16(d.Security.Protection), want)
+	return fac&fabFACPut == 0 || env.deviceAccess(d.Name, p, eventAssign, security.Write)
 }
 
 // mayAssign reports whether env's process may assign a channel to d: a

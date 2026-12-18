@@ -162,10 +162,6 @@ func (m *Mailbox) queuedBytes() uint32 {
 // With IO$M_NOW, an empty mailbox completes the read with SS$_ENDOFFILE
 // instead of leaving it pending. See this file's opening comment.
 func mbxRead(env *Environment, req *ioRequest) (ioStatus, uint32) {
-	if !env.mailboxAccess(req.channel.Device, accessRead) {
-		return ioStatus{}, ssNoPriv
-	}
-
 	m := env.mailboxFor(req)
 	size := req.p[1] & 0xFFFF
 
@@ -241,10 +237,6 @@ func (env *Environment) receive(reader *ioRequest, msg *mailboxMessage) ioStatus
 //
 // See this file's opening comment.
 func mbxWrite(env *Environment, req *ioRequest) (ioStatus, uint32) {
-	if !env.mailboxAccess(req.channel.Device, accessWrite) {
-		return ioStatus{}, ssNoPriv
-	}
-
 	m := env.mailboxFor(req)
 	size := req.p[1] & 0xFFFF
 
@@ -267,10 +259,6 @@ func mbxWrite(env *Environment, req *ioRequest) (ioStatus, uint32) {
 // mbxWriteEOF is IO$_WRITEOF: an end-of-file message, which its reader
 // gets as SS$_ENDOFFILE. It is otherwise a write of no data.
 func mbxWriteEOF(env *Environment, req *ioRequest) (ioStatus, uint32) {
-	if !env.mailboxAccess(req.channel.Device, accessWrite) {
-		return ioStatus{}, ssNoPriv
-	}
-
 	return env.send(env.mailboxFor(req), req, &mailboxMessage{eof: true, pid: env.Process.PID})
 }
 

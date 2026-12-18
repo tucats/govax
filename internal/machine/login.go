@@ -17,6 +17,7 @@ func (m *Machine) LogIn(username string, interactive bool) (*corevms.Login, erro
 	}
 
 	m.processOne.LogIn(l)
+	m.processOne.OwnConsoleTerminal()
 	m.login = l
 
 	// An interactive login asks its terminal what it is, as a multiuser
