@@ -121,6 +121,12 @@ func (env *Environment) openTerminalUnit(device string, d *iodev.Device) (rms.Re
 		return nil, true, ssDevAlloc
 	}
 
+	// An idle unit is the TERMINAL template's, closed to a user outside
+	// the system group (Phase 192, Decision 5).
+	if !env.mayAssign(d) {
+		return nil, true, ssNoPriv
+	}
+
 	c := env.newChannel(device, d, uint32(registers.Executive))
 
 	return &recordDevice{env: env, ch: c, idleUnit: true}, true, ssNormal

@@ -258,7 +258,7 @@ func TestServiceSysAllocErrors(t *testing.T) {
 	}{
 		{"TTA1", 0, ssDevAlloc},
 		{"DUA0", 0, ssDevMount},
-		{"MBA1", 0, ssDevMount},
+		{"MBA1", 0, ssNormal}, // a mailbox may be allocated (testdata/dev192's B01)
 		{"NOSUCH0", 0, ssNoSuchDev},
 		{"", 0, ssIvLogNam},
 		{strings.Repeat("X", 64), 0, ssIvLogNam},

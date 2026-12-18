@@ -43,6 +43,22 @@ func defineRAMDisks(t *testing.T, s *multitest.System, n int) {
 	}
 }
 
+// openRAMDisks has the operator open the RAM disks MDA1 to MDA(n) to
+// every user (W:RWPL), so that users outside the system group may
+// allocate them: the DISK template gives the world nothing, and VMS 7.1
+// refused TESTER's ALLOCATE of an unmounted drive (testdata/dev192's
+// B01; docs/planning/PHASE-192 - device security.md, Decision 5).
+func openRAMDisks(t *testing.T, s *multitest.System, n int) {
+	t.Helper()
+
+	for unit := 1; unit <= n; unit++ {
+		cmd := "SET SECURITY/CLASS=DEVICE/PROTECTION=(W:RWPL) MDA" + string(rune('0'+unit)) + ":"
+		if out := s.Dispatch(cmd); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
+			t.Fatalf("%s: %s", cmd, out)
+		}
+	}
+}
+
 // ownership is how the volume on device was mounted, failing the test
 // if nothing is.
 func ownership(t *testing.T, s *multitest.System, device string) rms.Ownership {
@@ -698,6 +714,7 @@ func TestAllocate(t *testing.T) {
 
 	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice, bob}})
 	defineRAMDisks(t, s, 3)
+	openRAMDisks(t, s, 3)
 
 	a, err := s.Login("ALICE")
 	if err != nil {
@@ -784,6 +801,7 @@ func TestSubprocessAllocatedVolume(t *testing.T) {
 
 	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice}})
 	defineRAMDisks(t, s, 1)
+	openRAMDisks(t, s, 1)
 
 	a, err := s.Login("ALICE")
 	if err != nil {
@@ -873,6 +891,7 @@ func TestShowDeviceKinds(t *testing.T) {
 
 	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice, bob}})
 	defineRAMDisks(t, s, 3)
+	openRAMDisks(t, s, 3)
 
 	a, err := s.Login("ALICE")
 	if err != nil {

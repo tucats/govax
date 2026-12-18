@@ -647,13 +647,24 @@ func (c *Interpreter) openTerminalFile(spec string, access rms.DCLAccess) (*dclO
 	// closed (corevms's printdirect.go).
 	// One it refuses (SS$_DEVALLOC) is left to the volume's path, which
 	// finds no volume there: RMS$_DNR, as VMS 7.1's OPEN said (M11).
-	if e, dev, printer, status := c.RTL.OpenPrinterFile(spec, access.FAC()); printer && status&1 != 0 {
+	// One its profile refuses (SS$_NOPRIV) is RMS$_PRV, as VMS 7.1's
+	// OPEN/WRITE of LPA0: was for TESTER (testdata/dev192's B01).
+	e, dev, printer, status := c.RTL.OpenPrinterFile(spec, access.FAC())
+	if printer && status&1 != 0 {
 		return &dclOpenFile{name: e.EquivalenceString(), stream: printerStream{dev}, entry: e, env: c.RTL}, true, nil
+	}
+
+	if printer && status == vmsdef.Symbols["SS$_NOPRIV"] {
+		return nil, true, deviceRefused(spec, access)
 	}
 
 	e, own, terminal, status := c.RTL.OpenTerminalFile(spec, access.FAC())
 	if !terminal {
 		return nil, false, nil
+	}
+
+	if status == vmsdef.Symbols["SS$_NOPRIV"] {
+		return nil, true, deviceRefused(spec, access)
 	}
 
 	if status&1 == 0 {
@@ -729,6 +740,16 @@ func hostDeniedFile(err error) *rms.DCLFileError {
 	}
 
 	return nil
+}
+
+// deviceRefused is OPEN's failure for a record device its profile
+// closes to the process: OPENIN or OPENOUT over RMS$_PRV, $STATUS
+// %X1001829A as VMS 7.1 gave it (testdata/dev192's B01). *Unconfirmed:*
+// the name the message shows; govax shows the device as typed.
+func deviceRefused(spec string, access rms.DCLAccess) error {
+	name := strings.ToUpper(strings.TrimSpace(spec))
+
+	return openFailure(&rms.DCLFileError{Name: name, Status: vmsdef.Symbols["RMS$_PRV"]}, access)
 }
 
 // openFailure is OPEN's message for a file it couldn't open, as DCL

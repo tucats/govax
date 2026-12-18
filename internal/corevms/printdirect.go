@@ -88,6 +88,14 @@ func (env *Environment) openPrinter(d *iodev.Device) (*printerOutput, uint32) {
 		return nil, ssDevAlloc
 	}
 
+	// A printer is the PRINTER template's, closed to a user outside the
+	// system group: VMS 7.1's OPEN/WRITE of LPA0: with its queue stopped
+	// was RMS$_PRV for TESTER (testdata/dev192's B01; Phase 192,
+	// Decision 11).
+	if !env.mayAssign(d) {
+		return nil, ssNoPriv
+	}
+
 	return &printerOutput{sys: env.System, device: d}, ssNormal
 }
 

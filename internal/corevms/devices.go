@@ -64,8 +64,11 @@ func (env *Environment) ChannelFile(number uint32) (*rms.ACPFile, uint32) {
 }
 
 // serviceSysAssign is SYS$ASSIGN: given a device name, creates and returns a
-// channel number bound to that device. A mailbox the process may neither
-// read nor write, by its protection (mailbox.go), is SS$_NOPRIV.
+// channel number bound to that device. A device held by another process
+// is SS$_DEVALLOC, and then one that isn't shareable is SS$_NOPRIV
+// without read, write, or control access by its profile; a shareable one
+// (a disk, a mailbox, NL:) asks nothing, its reads and writes asked at
+// each $QIO (docs/planning/PHASE-192 - device security.md, Decision 5).
 func serviceSysAssign(env *Environment, argv []uint32) (uint32, error) {
 	if len(argv) < 2 {
 		return ssInsfArg, nil
@@ -98,10 +101,10 @@ func serviceSysAssign(env *Environment, argv []uint32) (uint32, error) {
 		return ssNoSuchDev, nil // VMS 7.1's for XYZ7: (testdata/lib55)
 	}
 
-	// A device allocated to another process is refused, unless env is a
+	// A device another process holds is refused, unless env is a
 	// subprocess of that process, at any depth (the Internals book,
 	// section 18.1.1.1, step 1), or has SHARE privilege.
-	if dp.Allocated() && !env.InTreeOf(dp.PID) {
+	if env.ownedByAnother(dp) {
 		if st := env.requirePrivilege(ruleShareDevice); st != 0 {
 			return st, nil
 		}
@@ -328,8 +331,11 @@ func (env *Environment) AllocatableDevices(prefix string) []string {
 }
 
 // allocatable reports why the calling process can't allocate dp (0 if it
-// can): SS$_DEVALRALLOC if it already has, SS$_DEVALLOC if another
-// process has, SS$_DEVMOUNT if it's mounted or a mailbox.
+// can), in the order VMS 7.1 showed (testdata/dev192's B01 to B05):
+// SS$_DEVALRALLOC if it already has; SS$_DEVALLOC if another process
+// holds it; SS$_DEVMOUNT if it's mounted; SS$_NOPRIV without read, write,
+// or control access by its profile; SS$_DEVALLOC if another process has
+// a channel to it (NLA0:). A mailbox may be allocated.
 func (env *Environment) allocatable(dp *iodev.Device) uint32 {
 	if dp.Allocated() {
 		if dp.PID == env.Process.PID {
@@ -339,7 +345,11 @@ func (env *Environment) allocatable(dp *iodev.Device) uint32 {
 		return ssDevAlloc
 	}
 
-	if dp.DevChar&(devMounted|devMailbox) != 0 {
+	if env.ownedByAnother(dp) {
+		return ssDevAlloc
+	}
+
+	if dp.DevChar&devMounted != 0 {
 		return ssDevMount
 	}
 
@@ -347,6 +357,14 @@ func (env *Environment) allocatable(dp *iodev.Device) uint32 {
 		if _, mounted := env.Mounts.Lookup(dp.Name); mounted {
 			return ssDevMount
 		}
+	}
+
+	if !env.mayUseDevice(dp, eventAlloc) {
+		return ssNoPriv
+	}
+
+	if env.othersChannels(dp) {
+		return ssDevAlloc
 	}
 
 	return 0

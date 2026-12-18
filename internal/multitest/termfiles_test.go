@@ -14,6 +14,10 @@ import (
 // is at works, and a WRITE to it goes nowhere, as on VMS (testdata/mu151,
 // case T02); OPEN of the user's own terminal by name (TT:) writes to it;
 // OPEN of a terminal someone else is at is refused (govax's choice).
+// mu151 ran as SYSTEM; a user outside the system group is refused an
+// idle unit at the TERMINAL template's profile (RMS$_PRV, as
+// testdata/dev192's B01 refused TESTER LPA0:), so the operator opens
+// TTA7: to the world first.
 // RENAME of a terminal, an idle one or the user's own, finds no file, the
 // name shown with its device as typed.
 func TestTerminalFiles(t *testing.T) {
@@ -34,7 +38,12 @@ func TestTerminalFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	if out := s.Dispatch("SET SECURITY/CLASS=DEVICE/PROTECTION=(W:RWPL) TTA7:"); strings.Contains(out, "-F-") {
+		t.Fatal(out)
+	}
+
 	a.Type(
+		"OPEN/WRITE R TTA6:",
 		"OPEN/WRITE X TT:",
 		`WRITE X "to tt"`,
 		"SHOW LOGICAL X",
@@ -58,6 +67,7 @@ func TestTerminalFiles(t *testing.T) {
 	got := a.Transcript()
 
 	for _, want := range []string{
+		"$ OPEN/WRITE R TTA6:\n%DCL-E-OPENOUT, error opening TTA6: as output\n-RMS-E-PRV, insufficient privilege or file protection violation\n",
 		"$ WRITE X \"to tt\"\nto tt\n",
 		`"X" = "_GOVAX$TTA0:" (LNM$PROCESS_TABLE)`,
 		"$ OPEN/WRITE T02 TTA7:\n$ WRITE T02 \"mu151 t02\"\n$ SHOW LOGICAL T02\n",

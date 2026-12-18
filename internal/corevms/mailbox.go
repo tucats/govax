@@ -378,13 +378,18 @@ func (env *Environment) mailboxAccess(d *iodev.Device, want uint32) bool {
 	return env.uicAccess(d.Name, d.Security.Owner, uint16(d.Security.Protection), want)
 }
 
-// mayAssign reports whether env's process may assign a channel to d: for
-// a mailbox, if it has read or write access. *Unconfirmed:* the System
-// Services manual says $ASSIGN fails with SS$_NOPRIV when the process
-// lacks the privilege to use the device; govax takes either access as
-// enough, leaving the other to be checked by each read or write.
+// mayAssign reports whether env's process may assign a channel to d: a
+// shareable device (a mailbox, a disk, NL:) asks nothing, its reads and
+// writes checked at each $QIO, as VMS 7.1 let TESTER assign a mailbox
+// closed to the world and refused its reads and writes (testdata/dev192's
+// B01, C02); one that isn't shareable needs read, write, or control
+// access by its profile (devaccess.go).
 func (env *Environment) mayAssign(d *iodev.Device) bool {
-	return env.mailboxAccess(d, accessRead) || env.mailboxAccess(d, accessWrite)
+	if d.DevChar&devShareable != 0 {
+		return true
+	}
+
+	return env.mayUseDevice(d, eventAssign)
 }
 
 // storeNewChannel assigns a channel to d from mode and stores its number

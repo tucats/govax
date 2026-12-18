@@ -88,25 +88,33 @@ func otherUser(t *testing.T, env *Environment, u uint32, privs uint64) *Environm
 // iosbStatus is the status word of the IOSB at iosb.
 func iosbStatus(a *arena, iosb uint32) uint32 { return a.readLong(iosb) & 0xFFFF }
 
-// TestMailboxProtection_assign: $ASSIGN, and $CREMBX of an existing
-// name, need read or write access by the mailbox's protection.
+// TestMailboxProtection_assign: a mailbox is shareable, so $ASSIGN, and
+// $CREMBX of an existing name, ask nothing of its protection; its reads
+// and writes are asked at each $QIO. VMS 7.1 let TESTER assign a mailbox
+// closed to the world and refused each read and write (testdata/dev192's
+// B01, C02; Phase 192, Decision 5).
 func TestMailboxProtection_assign(t *testing.T) {
 	env, a, _ := protFixture(t, 0xF200) // group: no write; world: nothing
 
 	stranger := otherUser(t, env, uic(0o200, 1), privTMPMBX)
 	chanAdr := a.alloc(2)
 
-	wantR0(t, callLNM(t, stranger, serviceSysAssign, a.desc("PIPE"), chanAdr), ssNoPriv)
-	wantR0(t, callLNM(t, stranger, serviceSysAssign, a.desc("MBA1:"), chanAdr), ssNoPriv)
-	wantR0(t, callLNM(t, stranger, serviceSysCrembx, 0, chanAdr, 0, 0, 0, 0, a.desc("PIPE")), ssNoPriv)
+	wantR0(t, callLNM(t, stranger, serviceSysAssign, a.desc("PIPE"), chanAdr), ssNormal)
+	wantR0(t, callLNM(t, stranger, serviceSysAssign, a.desc("MBA1:"), chanAdr), ssNormal)
+	wantR0(t, callLNM(t, stranger, serviceSysCrembx, 0, chanAdr, 0, 0, 0, 0, a.desc("PIPE")), ssNormal)
 
 	if n := len(env.Mailboxes.All()); n != 1 {
-		t.Errorf("%d mailboxes, want 1: a refused $CREMBX made one", n)
+		t.Errorf("%d mailboxes, want 1: $CREMBX of the name made another", n)
 	}
 
-	if d := mailboxOn(t, env, 8).Device; d.RefCnt != 1 {
-		t.Errorf("refcnt %d after refused assignments, want 1", d.RefCnt)
+	if d := mailboxOn(t, env, 8).Device; d.RefCnt != 4 {
+		t.Errorf("refcnt %d after three assignments, want 4", d.RefCnt)
 	}
+
+	sch := uint32(a.readLong(chanAdr) & 0xFFFF)
+	buf := a.alloc(16)
+	wantR0(t, mbxQIO(t, stranger, 0, sch, fnReadNow, 0, 0, buf, 16), ssNoPriv)
+	wantR0(t, mbxQIO(t, stranger, 0, sch, fnWriteNow, 0, 0, a.str("x"), 1), ssNoPriv)
 
 	// A privilege that reaches a category with access lets it in.
 	for _, priv := range []uint64{privBYPASS, privSYSPRV} {
@@ -187,9 +195,9 @@ func TestMailboxProtection_setprot(t *testing.T) {
 		t.Errorf("protection %04X, want FF00", m.Device.Security.Protection)
 	}
 
-	// Group and world are shut out now; the channel already assigned
-	// keeps working only as far as the new mask allows.
-	wantR0(t, callLNM(t, groupmate, serviceSysAssign, a.desc("PIPE"), a.alloc(2)), ssNoPriv)
+	// Group and world are shut out now: a channel is still assigned, and
+	// each read and write is refused.
+	wantR0(t, callLNM(t, groupmate, serviceSysAssign, a.desc("PIPE"), a.alloc(2)), ssNormal)
 	wantR0(t, mbxQIO(t, groupmate, 0, gch, fnWriteNow, 0, 0, a.str("x"), 1), ssNoPriv)
 
 	groupmate.Process.CurrentPrivileges = privSYSPRV

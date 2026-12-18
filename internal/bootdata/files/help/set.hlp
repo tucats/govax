@@ -1684,7 +1684,9 @@
       /CLASS=class
 
    The class of the object: FILE (the default), QUEUE, the profile of a
-   batch queue, or DEVICE, the profile of a disk drive.  The protection code of a queue grants R (read: see the
+   batch queue, DEVICE, the profile of a device, or SECURITY_CLASS, a
+   class itself and its templates (/PROFILE).  The protection code of a
+   queue grants R (read: see the
    security and jobs of the queue), S (submit), M (manage: start, stop,
    change, or delete the queue, and perform any operation on its jobs; M
    implies R, S, and D), and D (delete: change or delete a job).  The R
@@ -1798,6 +1800,22 @@
 
    Makes the UIC or identifier the owner of the file: [200,1], [SMITH],
    SMITH, or a general identifier.
+
+/PROFILE
+
+      /PROFILE=TEMPLATE[=name]
+
+   With /CLASS=SECURITY_CLASS, changes one of the templates of the class
+   that the object names, instead of the class itself.  For the DEVICE
+   class, the templates are DISK, TAPE, COMMUNICATION, TERMINAL,
+   CARDREADER, PRINTER, WORKSTATION, REALTIME, BUS, MAILBOX, and DEFAULT
+   (the default); each device of a class takes its profile from the
+   template of its class when it is made.  Changing a template requires
+   write or control access to the class, and does not change devices that
+   already exist.
+
+     $ SET SECURITY/CLASS=SECURITY_CLASS -
+       /PROFILE=TEMPLATE=TERMINAL/PROTECTION=(G:R) DEVICE
 
 /PROTECTION
 

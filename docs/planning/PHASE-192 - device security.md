@@ -623,6 +623,7 @@ setup, and what the run changes and puts back.
    their order, through the one checking function (Decision 9); tests
    in corevms and a multitest test (ALICE refused OPA0:, LPA0:, and an
    idle unit, then allowed once the operator opens one).
+   (done 2026-12-18)
 6. **`$QIO`** (Decision 6): the function table, terminals' and
    printers' read and write, physical I/O, disks' L and P with LOG_IO
    and PHY_IO, mailboxes'; Phase 94's rules rewritten; tests.
@@ -779,9 +780,49 @@ setup, and what the run changes and puts back.
   /PROFILE=TEMPLATE alone, SECURITY_CLASS's own, an unknown name),
   corevms's `TestDeviceTemplateAccess` (an ordinary user reads and is
   refused a change).
+- Subtask 4's CONSOLE.DCL /PROFILE had no help line, which the console
+  suite's `TestEveryQualifierHasHelp` caught after the commit (the
+  subtask's run was filtered): SET SECURITY's /PROFILE and /CLASS's
+  SECURITY_CLASS added to `set.hlp` with subtask 5. Lesson kept: the
+  console suite runs whole before each commit.
+
+- **Subtask 5 done: `$ASSIGN`, `$ALLOC`, and ALLOCATE.**
+  `corevms/devaccess.go`: `deviceAccess`, the one function every
+  device check goes through (subtask 10 raises its alarms), with the
+  event that asked (`$ASSIGN`, `$ALLOC`, `$QIO`, the security services,
+  MOUNT); `mayUseDevice` (R, W, or C by the device's profile);
+  `ownedByAnother` (allocated to another process outside the tree, or
+  a device that isn't shareable owned by one: a logged-in user's
+  terminal, a symbiont's printer); `othersChannels`. `$ASSIGN`: a
+  device another holds is DEVALLOC (SHARE still passes), then one that
+  isn't shareable needs R, W, or C, else NOPRIV; a shareable one (a
+  disk, NL:, a mailbox) asks nothing, so the mailbox's old `$ASSIGN`
+  check (Phase 144, unconfirmed) went: C02 showed TESTER assigning a
+  mailbox closed to it and refused each read and write, which the
+  existing `$QIO` checks already did. `$ALLOC`'s order: DEVALRALLOC,
+  DEVALLOC (held by another), DEVMOUNT (a mailbox no longer is: B01
+  allocated one), NOPRIV (the profile), DEVALLOC (another's channel:
+  the Internals book's 18.2.1, "the device reference count is
+  nonzero"; the caller's own channels don't count, unconfirmed; NLA0:
+  always counts, as B01's was). RMS's and DCL's opens of an idle
+  terminal unit or a printer ask the same as `$ASSIGN` (NOPRIV, which
+  RMS gives as RMS$_PRV); DCL's OPEN shows it as OPENIN or OPENOUT over
+  RMS$_PRV, $STATUS %X1001829A as B01's (the name shown as typed,
+  unconfirmed). A started queue's printer is its symbiont's, DEVALLOC
+  first, so OPEN is RMS$_DNR as B02's.
+- Tests: corevms's `devaccess_test.go` (`TestAssignNeedsAccess`,
+  `TestAssignOwnedByAnother`, `TestAllocOrder`: B01's devices in its
+  order, `TestOpenRecordDeviceNeedsAccess`); the mailbox tests brought
+  to C02 (`TestMailboxProtection_assign`, `_setprot`), and
+  `TestServiceSysAllocErrors`' mailbox now allocated. multitest: the
+  tests where ALICE and BOB allocate RAM disks have the operator open
+  the drives first (`openRAMDisks`), as VMS's DISK template refuses
+  them (B01's DUA2:); `TestTerminalFiles` (mu151 ran as SYSTEM) has
+  ALICE refused an idle TTA6: with OPENOUT and RMS$_PRV, and TTA7:
+  opened by the operator. The whole console and multitest suites pass,
+  and sshline, webline, consoledialog, cmd/govax.
 
 ## Where things stand
 
 Planned and reviewed 2026-12-17; the probe run and its findings folded
-in 2026-12-18; subtasks 3 and 4 done. Next: subtask 5, `$ASSIGN`,
-`$ALLOC`, and ALLOCATE.
+in 2026-12-18; subtasks 3 to 5 done. Next: subtask 6, `$QIO`.
