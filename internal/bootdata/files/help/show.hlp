@@ -814,8 +814,12 @@
        batch queue.  It requires read or control access to the queue,
        or the OPER privilege (HELP SET SECURITY /CLASS).
      o DEVICE: the owner, protection (letters R, W, P, L), and ACL of a
-       disk drive, which decide who may mount a volume in it.  It
-       requires read or control access to the drive.
+       device, which decide who may allocate, open, read, and write it,
+       and mount a volume in a drive; for a drive with a volume mounted,
+       the volume's profile follows.  It requires read or control access
+       to the device.
+     o SECURITY_CLASS: the profile of a class, and then each of its
+       templates (for DEVICE, VMS's eleven).
 
 /CREATED
 

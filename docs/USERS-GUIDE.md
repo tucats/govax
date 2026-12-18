@@ -2581,6 +2581,18 @@ Before you let other people log in, consider the following:
   multiuser system those `XFC` functions are refused outside kernel
   mode (`XFC$CONSOLE_CMD` in every mode), and `CHMK` and `CHME` return
   `SS$_ILLSER` (`HELP XFC`).
+- **Devices are protected.** Each device has a security profile from
+  its class's template, as on VMS: users outside the system group can't
+  use the console's terminal, the printers, idle terminal units, or a
+  disk drive until you open it to them, and a user's terminal is theirs
+  while they're logged in at it (see [SET
+  SECURITY](#set-security-set-acl-set-file-and-set-protection)). Open a
+  printer to users by starting its queue, or by changing its profile.
+- **Security alarms.** `SET AUDIT/ALARM` chooses which security events
+  are reported to the operator terminals enabled for SECURITY: VMS's
+  defaults, and device access, mailboxes, and mounts if you ask for
+  them (see [SET AUDIT](#set-audit)). Enable only what you will read: a
+  user can send alarms, and `REQUEST`s, in a loop.
 - **A failing command ends alone.** If one of govax's own commands
   fails inside govax (a bug that a damaged file might reach), the
   command ends with `%GOVAX-F-CMDPANIC, internal error in the command
@@ -4282,9 +4294,12 @@ a higher unit, or to another controller (`DKA0`), makes the drive. A
 name beginning with `MD` is a RAM disk, which you must first create
 with `DEFINE/DEVICE`. Programs can also create mailboxes (`$CREMBX`),
 which appear as `MBAn:`. `SHOW DEVICE/FULL DUA1` displays the details
-of a disk, which are read from the volume; its `Owner UIC` and `Dev
-Prot` are the drive's security profile, which `SHOW SECURITY/CLASS=DEVICE`
-shows and `SET SECURITY/CLASS=DEVICE` changes ([MOUNT and
+of a disk, which are read from the volume. Every device's `Owner UIC`
+and `Dev Prot` in `SHOW DEVICE/FULL` are its security profile, which
+`SHOW SECURITY/CLASS=DEVICE` shows and `SET SECURITY/CLASS=DEVICE`
+changes, and which decides who may allocate, open, read, and write it,
+and mount a volume in a drive ([SET
+SECURITY](#set-security-set-acl-set-file-and-set-protection), [MOUNT and
 DISMOUNT](#mount-and-dismount)).
 
 `DEFINE/DEVICE` defines a device with specified characteristics.
@@ -5947,21 +5962,35 @@ jobs. The same access granted by an ACE applies to every job in the
 queue. Changing a queue's security profile requires control access or
 the OPER privilege, which grants all access to every queue.
 
-With `/CLASS=DEVICE`, the object is a disk drive, and the profile
-decides who may mount a volume in it ([MOUNT and
+With `/CLASS=DEVICE`, the object is a device: a disk drive, a
+terminal, a printer, a mailbox, or the null device. Its profile decides
+who may allocate it, assign a channel to it, read and write it, and,
+for a drive, mount a volume in it ([MOUNT and
 DISMOUNT](#mount-and-dismount)). The access types for a device are:
 
 | Protection code letter | ACE access keyword | Access |
 | --- | --- | --- |
-| R | READ | Mount a volume in the drive, or initialize it; see its security profile. |
-| W | WRITE | Write to the device. Kept and shown, but not checked. |
-| P | PHYSICAL | Physical I/O. Kept and shown, but not checked: the `PHY_IO` privilege governs it. |
-| L | LOGICAL | Logical I/O. Kept and shown, but not checked: the `LOG_IO` privilege governs it. |
-| | CONTROL | Change the drive's security profile (and mount or initialize, as R does). |
+| R | READ | Read from the device; allocate it or assign a channel to it; mount a volume in a drive, or initialize it; see its security profile. |
+| W | WRITE | Write to the device; allocate it or assign a channel to it. |
+| P | PHYSICAL | Physical I/O. A terminal's or a printer's also needs the `PHY_IO` privilege, and a disk's block I/O is governed by `PHY_IO` alone. |
+| L | LOGICAL | Logical I/O. A disk's block I/O is governed by the `LOG_IO` and `PHY_IO` privileges. |
+| | CONTROL | Change the device's security profile; allocate it or assign a channel to it. |
 
-A drive's profile starts as VMS's default for a disk, owner [SYSTEM]
-and `(S:RWPL,O:RWPL,G:R,W)`, which keeps users outside the system group
-from mounting until the system manager opens the drive:
+A disk, a mailbox, and the null device are shareable: assigning a
+channel to one asks nothing of its profile, and each read and write
+of a mailbox asks for R or W. A terminal or a printer can be assigned
+or allocated only with read, write, or control access, and each read
+and write asks again.
+
+Each device's profile starts as its class's *template*, as on VMS. A
+drive's is owner [SYSTEM] and `(S:RWPL,O:RWPL,G:R,W)`, which keeps users
+outside the system group from mounting until the system manager opens
+the drive. A terminal's and a printer's are `(S:RWPL,O:RWPL,G,W)`, so
+only the system group may use an idle terminal unit, the console's
+terminal, or a printer. While a user is logged in at a terminal, its
+owner is that user, who may use it and change its profile; at logout
+the template's owner returns. A mailbox's profile is its creator's
+UIC and the protection `$CREMBX` gave it.
 
 ```text
 $ SHOW SECURITY/CLASS=DEVICE DUA2:
@@ -5973,8 +6002,29 @@ _GOVAX$DUA2: object of class DEVICE
 $ SET SECURITY/CLASS=DEVICE/PROTECTION=(W:RWPL) DUA2:
 ```
 
-`/DEFAULT` restores the default profile. A profile lasts until the
-system stops, so set it in `SYS$MANAGER:SYSTARTUP_VMS.COM` to keep it.
+A drive with a volume mounted on it shows the volume's profile after
+its own. `SET PROTECTION=(code)/DEVICE device` is
+`SET SECURITY/CLASS=DEVICE/PROTECTION=(code)` by another name.
+`/DEFAULT` gives the device its class's template again. A disk drive's
+profile is kept across a restart, in `SYS$SYSTEM:VMS$OBJECTS.DAT`;
+every other device's starts again from its template.
+
+With `/CLASS=SECURITY_CLASS`, the object is a class itself, and
+`/PROFILE=TEMPLATE=name` names one of its templates: for the DEVICE
+class, DISK, TAPE, COMMUNICATION, TERMINAL, CARDREADER, PRINTER,
+WORKSTATION, REALTIME, BUS, MAILBOX, and DEFAULT, VMS's eleven.
+Changing a template requires write or control access to the class
+(owner [SYSTEM], `(S:RW,O:RW,G:R,W:R)`), and reaches the devices made
+afterwards; terminals take it at the next restart. govax's disks,
+terminals, and printers take their profiles from DISK, TERMINAL, and
+PRINTER; the others are kept and shown. Changed templates are kept in
+`VMS$OBJECTS.DAT` too.
+
+```text
+$ SET SECURITY/CLASS=SECURITY_CLASS -
+_$ /PROFILE=TEMPLATE=PRINTER/PROTECTION=(G:RW) DEVICE
+$ SHOW SECURITY/CLASS=SECURITY_CLASS DEVICE
+```
 
 `SET FILE/EXPIRATION_DATE=time` sets the expiration date of a file
 and, as on VMS, updates the file's revision date and count.
@@ -6007,7 +6057,7 @@ $ SET DIRECTORY/VERSION_LIMIT=2/LOG [A...]
 #### SHOW SECURITY, SHOW ACL, and SHOW PROTECTION
 
 ```text
-SHOW SECURITY [/CLASS=FILE|VOLUME|LOGICAL_NAME_TABLE|QUEUE|DEVICE] object
+SHOW SECURITY [/CLASS=FILE|VOLUME|LOGICAL_NAME_TABLE|QUEUE|DEVICE|SECURITY_CLASS] object
 SHOW ACL file
 SHOW PROTECTION
 ```
@@ -6021,9 +6071,11 @@ These commands display security information:
 - `SHOW SECURITY` for a batch queue displays its owner, protection, and
   ACL. This requires read or control access to the queue, or the OPER
   privilege.
-- `SHOW SECURITY` for a disk drive (`/CLASS=DEVICE`) displays its owner,
-  protection, and ACL. This requires read or control access to the
-  drive.
+- `SHOW SECURITY` for a device (`/CLASS=DEVICE`) displays its owner,
+  protection, and ACL, and for a drive with a volume mounted, the
+  volume's too. This requires read or control access to the device.
+- `SHOW SECURITY/CLASS=SECURITY_CLASS` for a class displays the class's
+  profile and then each of its templates.
 - `SHOW ACL` displays only the ACL of a file.
 - `SHOW PROTECTION` displays the process's default protection for new
   files.
@@ -6390,7 +6442,11 @@ DEALLOCATE/ALL
 
 `ALLOCATE` reserves a device for your process. No other process can use
 it or mount a volume on it until you deallocate it or your process
-ends. `ALLOCATE` requires no privilege.
+ends. `ALLOCATE` requires no privilege, but it does require read,
+write, or control access to the device by its security profile (see
+[SET SECURITY](#set-security-set-acl-set-file-and-set-protection)), so
+an ordinary user can't allocate the console's terminal, an idle
+terminal unit, or a printer (`%SYSTEM-F-NOPRIV`).
 
 - A name without a unit number (`DUA`) selects the first free device
   whose name begins with it. With a list, each name is tried in turn,
@@ -6398,8 +6454,8 @@ ends. `ALLOCATE` requires no privilege.
 - `/GENERIC` treats the first parameter as a device type, such as
   `RD53`, and allocates the first free device of that type.
 - The logical name, if you specify one, is defined in your process table
-  in supervisor mode, with the device name as its value. It remains
-  defined after `DEALLOCATE`.
+  in supervisor mode, with the device's full name (`_GOVAX$DUA2:`) as
+  its value. It remains defined after `DEALLOCATE`.
 - A device that another process has allocated can't be allocated
   (`%SYSTEM-W-DEVALLOC`), and neither can a device with a volume mounted
   (`%SYSTEM-F-DEVMOUNT`). Allocating a device that you have already
@@ -6411,7 +6467,7 @@ isn't allocated is `%SYSTEM-W-DEVNOTALLOC`.
 
 ```text
 $ ALLOCATE DUA2: WORK
-%DCL-I-ALLOC, _DUA2: allocated
+%DCL-I-ALLOC, _GOVAX$DUA2: allocated
 $ DEALLOCATE WORK
 ```
 
@@ -7403,6 +7459,73 @@ currently exist` when there are none:
 $ DELETE/INTRUSION_RECORD "127.0.0.1::CAROL"
 $ SHOW INTRUSION
 %SHOW-F-NOINTRUDERS, no intrusion records match specification
+```
+
+#### SET AUDIT
+
+```text
+SET AUDIT /ALARM|/AUDIT /ENABLE=(keyword[,...]) [/CLASS=class]
+SET AUDIT /ALARM|/AUDIT /DISABLE=(keyword[,...]) [/CLASS=class]
+```
+
+`SET AUDIT` chooses the security events that are reported, and
+requires the SECURITY privilege. With `/ALARM`, an event is sent as an
+OPCOM message of class SECURITY, from `AUDIT$SERVER`, to each operator
+terminal that is enabled for SECURITY (`REPLY/ENABLE=SECURITY`) and to
+the operator log. `/AUDIT` keeps the settings for an audit journal,
+which govax doesn't write (`%GOVAX-I-NOJOURNAL`). The settings are kept
+across a restart, in `SYS$MANAGER:VMS$AUDIT_SERVER.DAT`, and as shipped
+they are VMS 7.1's: ACL, authorization, break-ins, and login failures.
+
+The keywords are VMS's, and govax keeps every one, so that `SHOW
+AUDIT` displays it. These raise alarms in govax:
+
+| Keyword | The events |
+| --- | --- |
+| `ACCESS=(condition[:access,...])` with `/CLASS=DEVICE` | A device's access granted or refused by its profile, by condition (`SUCCESS`, `FAILURE`, or the privilege that granted it) and access (`READ`, `WRITE`, `PHYSICAL`, `LOGICAL`, `CONTROL`): at `$ASSIGN`, `$ALLOC`, each `$QIO` read and write, and `SHOW` and `SET SECURITY`. |
+| `CREATE`, `DELETE` with `/CLASS=DEVICE` | A mailbox made or deleted. |
+| `ACL` | Access to any object whose ACL has an alarm ACE that matches it, `(ALARM=SECURITY,ACCESS=access+condition)`. |
+| `MOUNT` | A volume mounted or dismounted. |
+| `BREAKIN=(type,...)` | The start of break-in evasion, and each login it refuses, by the kind of source (`LOCAL` for the console, `NETWORK`). |
+
+Each `SET AUDIT` raises an alarm of its own, "Security alarm state
+set", which can't be disabled. With `/ENABLE` and `/DISABLE` on one
+command, `/DISABLE` is carried out last, and each raises its alarm. Without SECURITY, the command is refused with
+`%SYSTEM-F-NOSECURITY`.
+
+```text
+$ SET AUDIT/ALARM/ENABLE=ACCESS=FAILURE/CLASS=DEVICE
+$ SET AUDIT/ALARM/ENABLE=(ACCESS=(SUCCESS:WRITE),DELETE)/CLASS=DEVICE
+```
+
+Enable only what you will read. `ACCESS=SUCCESS` reports every read and
+write of every device. A user may put an alarm ACE on an object they
+control, their own terminal among them, and raise alarms with it while
+ACL is enabled; `SET AUDIT/ALARM/DISABLE=ACL` stops them, and the alarms
+of your own ACEs with them.
+
+#### SHOW AUDIT
+
+```text
+SHOW AUDIT [/ALARM] [/AUDIT] [/ALL] [/[NO]OUTPUT[=file]]
+```
+
+`SHOW AUDIT` displays the security events that are enabled, the
+alarms' (`/ALARM`), the audits' (`/AUDIT`), or both (the default), and
+requires the SECURITY privilege. `/ALL` displays the audit server's
+settings too, before the events. `/OUTPUT` writes the display to a file
+(`SHOW.LIS` by default).
+
+```text
+$ SHOW AUDIT/ALARM
+System security alarms currently enabled for:
+  ACL
+  Authorization
+  Audit:         illformed
+  Breakin:       dialup,local,remote,network,detached
+  Logfailure:    batch,dialup,local,remote,network,subprocess,detached
+  DEVICE access:
+    Failure:     read,write,physical,logical,control
 ```
 
 #### SET PASSWORD

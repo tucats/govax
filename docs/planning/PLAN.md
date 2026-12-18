@@ -3225,8 +3225,21 @@ is a candidate phase below.
 Ideas the author and Claude have discussed and judged worth a phase of
 their own, not yet planned.
 
+- **Security auditing** (left by Phase 192, 2026-12-18). Phase 192 gave
+  SET and SHOW AUDIT, their settings kept in VMS$AUDIT_SERVER.DAT, and
+  security alarms to the operators for devices (access, mailboxes made
+  and deleted, volumes mounted and dismounted) and the listeners'
+  break-ins. The rest of VMS's auditing: the audit journal
+  (SECURITY.AUDIT$JOURNAL, which `/AUDIT`'s settings would fill; today
+  SET AUDIT/AUDIT warns that none is written), ANALYZE/AUDIT to report
+  it, and the other classes' events as alarms and audits: files'
+  access, alarm and audit ACEs on files, logins, logouts and login
+  failures, privileges, AUTHORIZE's changes, processes. A probe of VMS
+  7.1's alarm texts for each event, and of the journal's reports, comes
+  first; the journal's format would be govax's own.
 - **Device security** (left by Phase 191, 2026-12-17; taken up as Phase
-  192, planned 2026-12-17, but for audits). Phase 191 checks
+  192, planned 2026-12-17, but for audits, now
+  "Security auditing" above). Phase 191 checks
   a disk drive's profile (owner, protection, ACL) at MOUNT and
   INITIALIZE, and SET and SHOW SECURITY reach it. The rest: ALLOCATE,
   `$ASSIGN`, and `$ALLOC` checking the device's profile; logical and

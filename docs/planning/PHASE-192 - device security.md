@@ -664,6 +664,7 @@ setup, and what the run changes and puts back.
     alarms), HELP, VAX-VMS-INTERNALS.md (a device's protection, alarms),
     DEVIATIONS.md (Phase 93's and Phase 191's device bullets, Phase 150's
     alarms), PLAN.md's candidate "Security auditing", CLAUDE.md.
+    (done 2026-12-18)
 15. **The author's hands-on check**: a checklist (an unprivileged user
     refused a printer and OPA0:; the operator opens a device; a
     template changed and a new mailbox; an alarm on a terminal seen at
@@ -1116,7 +1117,33 @@ setup, and what the run changes and puts back.
   protection), a new 3.5 on security alarms, and 7's floods. Survey 1
   and 2 have no device findings to update.
 
+- **Subtask 14 done: the documents.** USERS-GUIDE.md: SET
+  SECURITY/CLASS=DEVICE for every device (the access each command and
+  service asks, shareable devices, the templates, a terminal owned at
+  login, the volume shown after its drive, SET PROTECTION/DEVICE,
+  /DEFAULT the class's template, VMS$OBJECTS.DAT) and
+  /CLASS=SECURITY_CLASS with /PROFILE=TEMPLATE; SHOW SECURITY's classes;
+  ALLOCATE's profile and full name; SHOW DEVICE/FULL's reference count;
+  the multiuser chapter's devices and alarms; new sections SET AUDIT and
+  SHOW AUDIT. Its examples were run at govax (a scratch multitest
+  session). HELP: SET SECURITY's and SHOW SECURITY's device class for
+  every device, and SECURITY_CLASS. VAX-VMS-INTERNALS.md's 8.1: `$ALLOC`'s
+  order and the reference count, and new paragraphs on protection (the
+  profile, the templates, `deviceAccess`, `qioaccess.go`, the kept
+  files) and alarms (the settings, `wantsAlarm`, the form, the broadcast
+  backlog); 8.2's `$ASSIGN`. DEVIATIONS.md: Phase 26's `$ALLOC`
+  NOPRIV and DEVALLOC and the SHARE bullet, Phase 93's profile and
+  auditing bullets, and Phase 191's device protection marked resolved
+  (in part where the rest stays: volumes, file alarms, audits), Phase
+  153's login-failure alarms noted (SET AUDIT keeps them, nothing
+  raised); a new Phase 192 entry gathers the phase's unconfirmed rules
+  and its own choices. PLAN.md: the candidate "Security auditing" (the
+  journal, ANALYZE/AUDIT, other classes' alarms and audits), Device
+  security marked taken up. CLAUDE.md: the phase's line and corevms's
+  map.
+
 ## Where things stand
 
 Planned and reviewed 2026-12-17; the probe run and its findings folded
-in 2026-12-18; subtasks 3 to 13 done. Next: subtask 14, the documents.
+in 2026-12-18; subtasks 3 to 14 done. Next: subtask 15, the author's
+hands-on check, then the close-out.

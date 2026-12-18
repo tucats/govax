@@ -166,11 +166,12 @@ author's hands-on check; its doc is
 Phase 192 (device security: every device's profile from its class's
 template, `$ASSIGN`, `$ALLOC`, ALLOCATE, and `$QIO` asking it, a
 terminal's owner the user's at login, disks' profiles and the templates
-kept in VMS$OBJECTS.DAT, SET AUDIT/ALARM and device alarms; a probe,
-`testdata/dev192`) was planned and reviewed 2026-12-17; its doc is
+kept in VMS$OBJECTS.DAT, SET AUDIT/ALARM and device alarms; held to `testdata/dev192` by
+multitest's `TestDEV192Oracle`) was planned and reviewed 2026-12-17 and
+carried out 2026-12-18; its doc is
 `docs/planning/PHASE-192 - device security.md`.
-PLAN.md's candidate phases (VMS's virtual terminals, SHUTDOWN.COM by
-hand) are the next ideas.
+PLAN.md's candidate phases (security auditing, VMS's virtual terminals,
+SHUTDOWN.COM by hand) are the next ideas.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
@@ -351,7 +352,10 @@ this is the map.
   `Environment` (per process), process creation and deletion, scheduling glue, waits
   and events, ASTs, conditions and traceback, mailboxes, global and file sections,
   the pager's VMS side (working sets, page file, writer), privileges and protection
-  checks, the queue manager, batch jobs, CPU time accounting and the null process.
+  checks, device profiles and their templates (`devprofile.go`; one check,
+  `deviceAccess`, `TestNoUncheckedDeviceAccess`), SET AUDIT's settings and
+  security alarms (`audit.go`, `devalarm.go`, `alarm.go`), the queue
+  manager, batch jobs, CPU time accounting and the null process.
   The host's gate is `hostaccess.go`: `HostAllowed` and
   `HostCommandAllowed`, SYSPRV under `vax.sysprv.host` (always on in a
   multiuser system), and before it the lock of Phase 186: with

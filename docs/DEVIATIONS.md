@@ -136,11 +136,15 @@ changed as a result.
   check them against:
   - `SS$_DEVOFFLINE`: devices have no online/offline state.
   - `SS$_NOPRIV`: no privileges or device protection; no spooled devices
-    (`ALLSPOOL`).
+    (`ALLSPOOL`). *(Device protection resolved in Phase 192: `$ALLOC`
+    asks the device's profile for read, write, or control access, and
+    refuses with SS$_NOPRIV; spooled devices stay out.)*
   - `SS$_TEMPLATEDEV`, `SS$_NONLOCAL`, and the `$ENQ` statuses: no template
     devices, cluster, or lock manager.
   - `SS$_DEVALLOC` for "other processes had channels assigned" to a
-    shareable device: there is only one process.
+    shareable device: there is only one process. *(Resolved in Phase
+    192: another process's channel is SS$_DEVALLOC, as the Internals
+    book's 18.2.1 has it, the caller's own channels not counting.)*
 
   Also, a generic allocation (`flags` bit 0) matches `devnam` only against
   device-type names (`RA81`), not against a generic device name such as
@@ -555,6 +559,8 @@ changed as a result.
     services; out of scope by Phase 94's review, question 5) check
     nothing, and SHARE (assigning a channel to a device another process
     has allocated) isn't checked: govax has no device allocation.
+    *(SHARE resolved in Phase 192: `$ASSIGN` to a device another process
+    has allocated is SS$_DEVALLOC unless the assigner holds SHARE.)*
 - **Status**: open, by design.
 
 ### [Phase 26] Operator and broadcast simplifications
@@ -1981,9 +1987,13 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **ACCESS_NAMES**' descriptors point at copies of the names in the caller's buffer, where VMS's point into system
     space.
   - **A device's profile** is VMS 7.1's disks' ([1,4], `(S:RWPL,O:RWPL,G:R,W)`) for every device; a volume's,
-    a logical name table's, and a security class's can be read and not changed.
+    a logical name table's, and a security class's can be read and not changed. *(Devices and security classes
+    resolved in Phase 192: each device takes its class's template, VMS's eleven, and DEVICE's templates can be
+    changed; a volume's and a logical name table's profiles still can't.)*
   - **No auditing**: alarm and audit ACEs are kept, shown, and matched as VMS 7.1 matches them, and do nothing; and no
-    volume protection: a volume's code is shown and decides nothing.
+    volume protection: a volume's code is shown and decides nothing. *(Alarms resolved in Phase 192: SET AUDIT's
+    ACCESS settings and a device's alarm ACEs raise security alarms at the operators' terminals; an audit ACE, and
+    an alarm ACE on a file, still do nothing, and a volume's code still decides nothing.)*
 - **Status**: kept until a probe shows otherwise. `testdata/vms93` (Phase 93's subtask 14, 2026-11-15) agreed with
   govax on every file's listing and access, and settled the user file open's sharing rule, which govax now follows
   (round 3's case 458, once listed here).
@@ -3305,7 +3315,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     passwords (`PWD2_EXPIRED`), `Username: NAME/NEW_PASSWORD`, access times and primary
     days, and `$GETUAI`/`$SETUAI`. The security audit's OPCOM messages at a login failure
     and a password change, which AUDIT$SERVER sent VMS's console in the probe, are not
-    sent (govax has no security auditing).
+    sent (govax has no security auditing). *(Phase 192 added SET AUDIT: its LOGFAILURE
+    and AUTHORIZATION settings are kept and shown, and still raise nothing.)*
   - **The oracle's own differences** are the run's: the VAX's console was 132 columns
     wide, the replay's session 80 (M01#5).
 - **Status**: open.
@@ -4540,7 +4551,49 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     profile, other device classes keep their own defaults, and a profile lasts until the
     system stops (VMS keeps some in VMS$OBJECTS.DAT). SHOW SECURITY/CLASS=DEVICE without
     read access is `%SYSTEM-F-NOPRIV` (VMS's TESTER wasn't asked). PLAN.md's candidate phase
-    "Device security" is the rest.
+    "Device security" is the rest. *(Resolved in Phase 192: ALLOCATE, `$ASSIGN`, and `$QIO`
+    ask the profile, every device takes its class's template, and a disk's profile is kept
+    in VMS$OBJECTS.DAT; SHOW SECURITY's NOPRIV was VMS 7.1's (A03). Its own unconfirmed
+    rules are Phase 192's entry.)*
   - **The audit**: a MOUNT/CONTAINER's attach is recorded in the operator log alone; the
     dismount that ends it isn't recorded.
 - **Status**: open (all unconfirmed or govax's own; the single-user rule kept).
+
+### [Phase 192] Device security and security alarms
+
+- **Where**: `internal/corevms` (`devprofile.go`, `devaccess.go`, `qioaccess.go`, `devalarm.go`,
+  `templates.go`, `objectsfile.go`, `audit.go`, `auditset.go`, `auditfile.go`, `outq.go`);
+  `internal/dclcmd` (`devicesecurity.go`, `classsecurity.go`, `audit.go`, `volumealarm.go`); held to
+  `testdata/dev192` by multitest's `TestDEV192Oracle` (`dev192Differences`). The phase's decisions
+  are `docs/planning/PHASE-192 - device security.md`.
+- **What** (each unconfirmed, or govax's own choice):
+  - **Profiles**: a terminal's protection doesn't change at an ordinary user's login, only its
+    owner (the probe showed only SYSTEM's); a security class's own profile is [SYSTEM],
+    `(S:RW,O:RW,G:R,W:R)` for every class, as DEVICE's and SECURITY_CLASS's were; only DEVICE and
+    SECURITY_CLASS have templates; an unknown template is NOSUCHOBJECT. VMS$OBJECTS.DAT has
+    VMS's name and govax's own records (VMS's layout isn't in the manuals).
+  - **`$ALLOC`**: where a device another process has a channel to (DEVALLOC) falls against the
+    profile's NOPRIV, and the caller's own channels not counting.
+  - **`$QIO`**: a mailbox's write asks R or W, not L as well, and its LOGICAL event is raised as
+    an alarm only where L is granted; physical functions on a mailbox are asked as virtual ones;
+    a terminal's physical I/O asks PHY_IO and nothing of the profile; an access the profile
+    refuses after a privilege granted it is neither refused nor reported.
+  - **SET PROTECTION/DEVICE**: with no code it changes nothing; with /DEFAULT it is CONFLICT.
+  - **SET AUDIT**: the places of the options and conditions VMS 7.1 didn't show (LOGIN, LOGOUT,
+    PRIVILEGE, PROCESS; BYPASS, GRPPRV, READALL, SYSPRV), the classes' kinds of access but
+    DEVICE's, an option keyword with no value (all its values), INSFPRM, the "Security audit
+    state set" alarm for `/AUDIT`, SHOW AUDIT/ALL's server sections (VMS's values as shipped);
+    no audit journal is written (`%GOVAX-I-NOJOURNAL`), and only BREAKIN, ACCESS (devices),
+    CREATE, DELETE, and MOUNT raise alarms.
+  - **Alarms**: the wrapping width (56), the system id (0: govax has no SCSSYSTEMID), the event
+    information of `$SET_SECURITY`, the image of govax's utilities (SETSHOSECUR.EXE,
+    VMOUNT.EXE); "Object deletion" for a permanent mailbox at its deletion; no "Volume mount"
+    for a /SHARE that joins a mount; the dismount flags but `/NOUNLOAD` and the mount flags but
+    `/NOASSIST/MESSAGE/SYSTEM`.
+  - **A broadcast's backlog**: a broadcast (an alarm, OPCOM's messages, `$BRKTHRU`, REPLY) is
+    dropped at a terminal whose output queue already holds 64 KB, the terminal counted as
+    refusing it; VMS gives up after `$BRKTHRU`'s timeout and counts it in the IOSB's third
+    word. govax's own, so that a terminal that doesn't drain can't hold a flood in the host's
+    memory.
+  - **The oracle's differences**: B02, VMS's print symbiont a process owning LPA0:.
+- **Status**: open (all unconfirmed or govax's own).

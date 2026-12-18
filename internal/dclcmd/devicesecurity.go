@@ -24,9 +24,11 @@ import (
 //
 // A device's letters are R (read), W (write), P (physical I/O), and L
 // (logical I/O); an ACE's access words READ, WRITE, PHYSICAL, LOGICAL,
-// and CONTROL. A refusal is its condition alone, as a queue's is
-// (unconfirmed for a device: the probe's SYSTEM was never refused). A
-// profile lasts until the system stops.
+// and CONTROL. A refusal is its condition alone, as a queue's is, and as
+// VMS 7.1's SHOW SECURITY refused TESTER (testdata/dev192's A03). A disk's
+// profile is kept across a restart, in SYS$SYSTEM:VMS$OBJECTS.DAT
+// (corevms's objectsfile.go); other devices' are made again from their
+// classes' templates (docs/planning/PHASE-192 - device security.md).
 
 // isDeviceClass reports whether /CLASS's value names the DEVICE class.
 func isDeviceClass(class string) bool {
@@ -78,8 +80,8 @@ func (c *Context) showDeviceSecurity(spec string) error {
 
 // setDeviceSecurity is SET SECURITY/CLASS=DEVICE device: /PROTECTION (a
 // device's letters), /OWNER, /ACL with /AFTER, /REPLACE, and /DELETE,
-// /DEFAULT (VMS's default profile for a disk, [SYSTEM] and
-// (S:RWPL,O:RWPL,G:R,W), with no ACL), and /LOG. /LIKE, /EXCLUDE, and
+// /DEFAULT (the template of the device's class, as a new device of the
+// class has it), and /LOG. /LIKE, /EXCLUDE, and
 // /BY_OWNER choose among files, and are DCL's CONFLICT here, as for a
 // queue (unconfirmed).
 func (c *Context) setDeviceSecurity(opts SecurityOptions) error {

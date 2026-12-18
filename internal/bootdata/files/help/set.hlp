@@ -1803,15 +1803,22 @@
      $ SET SECURITY/CLASS=QUEUE -
        /ACL=(IDENTIFIER=PAYROLL,ACCESS=READ+SUBMIT) SYS$BATCH
 
-   With /CLASS=DEVICE, the object is a disk drive.  Its protection code
-   grants R (read), W (write), P (physical I/O), and L (logical I/O),
-   and the access words of an ACE are READ, WRITE, PHYSICAL, LOGICAL,
-   and CONTROL.  A new MOUNT of a volume in the drive, and INITIALIZE,
-   require read or control access, so a drive's default profile,
-   [SYSTEM] and (S:RWPL,O:RWPL,G:R,W), keeps users outside the system
-   group out until the drive is opened to them.  Changing the profile
-   requires control access; /DEFAULT restores the default.  The profile
-   lasts until the system stops.
+   With /CLASS=DEVICE, the object is a device: a disk drive, a
+   terminal, a printer, a mailbox, or the null device.  Its protection
+   code grants R (read), W (write), P (physical I/O), and L (logical
+   I/O), and the access words of an ACE are READ, WRITE, PHYSICAL,
+   LOGICAL, and CONTROL.  Allocating a device, or assigning a channel
+   to a terminal or a printer, requires read, write, or control access;
+   each read and write of a terminal, a printer, or a mailbox asks for
+   R or W; a new MOUNT of a volume in a drive, and INITIALIZE, require
+   read or control access.  A device's profile starts as its class's
+   template: a drive's is [SYSTEM] and (S:RWPL,O:RWPL,G:R,W), a
+   terminal's and a printer's [SYSTEM] and (S:RWPL,O:RWPL,G,W), so
+   users outside the system group are kept out until a device is opened
+   to them.  A user logged in at a terminal is its owner.  Changing a
+   profile requires control access; /DEFAULT gives the device its
+   class's template again.  A drive's profile is kept across a restart,
+   in SYS$SYSTEM:VMS$OBJECTS.DAT.
 
      $ SET SECURITY/CLASS=DEVICE/PROTECTION=(W:RWPL) DUA2:
 

@@ -4605,7 +4605,7 @@ disk's characteristics get `DEV$M_MNT` and `DEV$M_SHR` (and `DEV$M_SWL`
 if the volume is read-only), and its label, size, and free blocks come
 from the volume. Its mount count is the number of mounts (9.2). Its
 reference count is its channels, plus 1 for the mount and 1 for each
-open file, plus 1 if it is allocated; its transaction count is 1 and the
+open file, plus 1 if it is allocated (any device's allocation counts); its transaction count is 1 and the
 open files. `DVI$_LOGVOLNAM`, the `DISK$label` name, is reported as VMS
 7.1 reported it: always for a system or group volume, but for a shared
 or private one only to a job with exactly one mount of it. A mailbox's
@@ -4616,10 +4616,60 @@ the same service.
 **`$ALLOC` and `$DALLOC`** mark a device for one process's use: `DEV$M_ALL`
 in its characteristics, its PID and the access mode of the allocation.
 Another process's `$ASSIGN` is then `SS$_DEVALLOC`, unless that process
-holds the SHARE privilege. A mounted disk or a mailbox can't be
-allocated (`SS$_DEVMOUNT`). Image rundown deallocates what the image
-allocated in user mode, and a process's deletion everything it
-allocated. A private MOUNT's allocation is in executive mode (9.2).
+holds the SHARE privilege. `$ALLOC` refuses in VMS 7.1's order: a device
+another process has (`SS$_DEVALLOC`), a mounted one (`SS$_DEVMOUNT`),
+one its profile gives no read, write, or control access (`SS$_NOPRIV`),
+and one another process has a channel to (`SS$_DEVALLOC`; the null
+device always counts as in use). An allocation is a reference, as the
+book's 18.2.1 counts it, so `$GETDVI`'s reference count adds 1 for it
+whatever the class; the record's `RefCnt` counts channels only. Image
+rundown deallocates what the image allocated in user mode, and a
+process's deletion everything it allocated; a device deallocated with
+no channel left has no owner. A private MOUNT's allocation is in
+executive mode (9.2).
+
+**Protection.** Every device has a security profile, as VMS's ORB gives
+one: an owner, a protection mask of four letters per category (R, W,
+P, L: read, write, physical, logical), and an ACL, in the record's
+`Security` field. Its owner is its own, not `OwnUIC`: a channel to a
+terminal makes the assigner its `OwnUIC` but not the owner its
+protection is checked against. A device takes its first profile from its
+class's *template* (`corevms/devprofile.go`, `System.templateFor`):
+VMS's eleven, DISK, TERMINAL, PRINTER, MAILBOX, and the rest, shown and
+changed as SECURITY_CLASS objects. A disk's is [SYSTEM] and
+`(S:RWPL,O:RWPL,G:R,W)`, a terminal's and a printer's
+`(S:RWPL,O:RWPL,G,W)`; a mailbox's is its creator's UIC and `$CREMBX`'s
+protection. A login makes the user the owner of their terminal, and
+logout puts back the profile it had before. The disks' profiles and the
+changed templates are written to `SYS$SYSTEM:VMS$OBJECTS.DAT` at each
+change and read before STARTUP.COM (`corevms/objectsfile.go`).
+
+One function asks a profile, `Environment.deviceAccess`
+(`corevms/devaccess.go`), on top of `security.Check`, so that every
+path asks alike and raises the same alarms; a test lists its callers
+(`TestNoUncheckedDeviceAccess`). `$ASSIGN` asks it for a device that
+isn't shareable (R, W, or control), `$ALLOC` for any; `$QIO` asks per
+function from a table beside the drivers' (`corevms/qioaccess.go`: a
+read wants R, a write W, a physical function P and `PHY_IO`), for a
+terminal, a printer, and a mailbox; a disk's block I/O keeps its
+privileges (`LOG_IO`, `PHY_IO`) alone, as VMS 7.1 did. SHOW SECURITY
+wants R or control, and SET SECURITY control.
+
+**Alarms.** When `deviceAccess` decides, it asks whether the decision is
+an alarm (`System.wantsAlarm`, `corevms/devalarm.go`): the condition and
+the access against SET AUDIT's `ACCESS` settings for the DEVICE class,
+or, while ACL is enabled, against the profile's alarm ACEs. An alarm is
+AUDIT$SERVER's OPCOM message of class SECURITY, with VMS 7.1's fields
+(`objectAlarmHead`): the event and its information (`$ASSIGN`,
+`$ALLOC`, `$GET_SECURITY`), the process, the object, and for a failure
+its owner and protection. Mailboxes made and deleted (CREATE, DELETE)
+and volumes mounted and dismounted (MOUNT) are alarms of their own. The
+settings are `corevms/audit.go`'s tables, changed by SET AUDIT
+(`auditset.go`) and kept in `SYS$MANAGER:VMS$AUDIT_SERVER.DAT`
+(`auditfile.go`). A broadcast, an alarm among them, never waits at a
+terminal's output queue, so one is dropped at a terminal whose queue
+already holds 64 KB (`noticeBacklog`, `corevms/outq.go`), as VMS's
+OPCOM gives up on a terminal whose write times out.
 
 ### 8.2 Channels
 
@@ -4641,8 +4691,9 @@ type channel struct {
 ```
 
 `$ASSIGN` (`serviceSysAssign`) finds the device, checks that another
-process hasn't allocated it and that the process may use it (a mailbox's
-protection; 7.9), and makes the channel: numbered 8 more than the last
+process hasn't allocated it and, for a device that isn't shareable,
+that its profile gives the process read, write, or control access
+(8.1), and makes the channel: numbered 8 more than the last
 one this process made, from the access mode given or the caller's,
 whichever is less privileged, the device's reference count up by one.
 The number goes back to the program in a word. A channel's mode guards
