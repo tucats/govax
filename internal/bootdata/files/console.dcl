@@ -2846,6 +2846,11 @@ grammar console
         qualifier   log
         qualifier   class/nonegatable   -
                     /type=$any
+        ! /PROFILE=TEMPLATE[=name]: with /CLASS=SECURITY_CLASS, the
+        ! class's template changed (docs/planning/PHASE-192 - device
+        ! security.md, Decision 3; internal/dclcmd/classsecurity.go).
+        qualifier   profile/nonegatable -
+                    /type=$any/list/default=""
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the files are changed.
         qualifier   exclude -

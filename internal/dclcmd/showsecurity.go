@@ -69,6 +69,10 @@ func (c *Context) ShowSecurity(spec, class string, sel SelectionQualifiers) erro
 		return c.showDeviceSecurity(spec)
 	}
 
+	if isSecurityClass(class) {
+		return c.showClassSecurity(spec)
+	}
+
 	if c.ContainerSession == nil {
 		return vmserrors.New(vmserrors.CLI_NOVAX)
 	}

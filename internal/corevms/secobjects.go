@@ -203,7 +203,9 @@ func (env *Environment) ChangeDeviceSecurity(name string, change func(*DeviceSec
 		acl = append(acl, a.Data...)
 	}
 
-	d.set(func(p *iodev.SecurityProfile) { p.Owner, p.Protection, p.ACL = uint32(s.Owner), uint32(s.Protection), acl })
+	d.set(func(p *iodev.SecurityProfile) {
+		p.Owner, p.Protection, p.ACL = uint32(s.Owner), uint32(s.Protection), acl
+	})
 
 	return full, nil
 }
@@ -301,12 +303,14 @@ func findTableObject(env *Environment, name string) (securityObject, string, uin
 
 // findClassObject is the security class called name, its OBJECT_NAME its
 // whole name; a name that isn't a class's is SS$_NOCLASS (VMS 7.1's for a
-// file's name). Its profile is [1,4]'s with every access (unconfirmed).
+// file's name). Its profile is [SYSTEM]'s, (S:RW,O:RW,G:R,W:R), as VMS
+// 7.1 showed DEVICE's and SECURITY_CLASS's (testdata/dev192's A01;
+// templates.go).
 func findClassObject(_ *Environment, name string) (securityObject, string, uint32) {
 	c := classNamed(name)
 	if c == nil {
 		return nil, "", ssNoClass
 	}
 
-	return readOnlyObject{security.Profile{Owner: security.SystemUIC}}, c.name, ssNormal
+	return readOnlyObject{classProfile(c.name)}, c.name, ssNormal
 }

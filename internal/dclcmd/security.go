@@ -104,6 +104,13 @@ type SecurityOptions struct {
 	// Log is /LOG: each file changed is reported, %SET-I-MODIFIED.
 	Log bool
 
+	// Template is /PROFILE=TEMPLATE=name's template ("" for /PROFILE=
+	// TEMPLATE alone, the DEFAULT template), HasProfile whether
+	// /PROFILE named a template: with /CLASS=SECURITY_CLASS, the
+	// template changed (classsecurity.go).
+	Template   string
+	HasProfile bool
+
 	// Selection is the file selection qualifiers: which of the files
 	// found are changed.
 	Selection SelectionQualifiers
@@ -268,6 +275,10 @@ func (c *Context) SetSecurity(opts SecurityOptions) error {
 
 	if isDeviceClass(opts.Class) {
 		return c.setDeviceSecurity(opts)
+	}
+
+	if isSecurityClass(opts.Class) {
+		return c.setClassSecurity(opts)
 	}
 
 	if c.ContainerSession == nil {

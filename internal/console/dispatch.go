@@ -1613,6 +1613,14 @@ func securityOptions(r *dcl.Result, form dclcmd.SecurityForm, files []string) (d
 
 	opts.CopyAttributes = r.List("COPY_ATTRIBUTE")
 
+	// /PROFILE=TEMPLATE[=name]: a security class's template (Phase 192).
+	for _, item := range r.List("PROFILE") {
+		key, name, _ := strings.Cut(item, "=")
+		if key != "" && strings.HasPrefix("TEMPLATE", strings.ToUpper(key)) {
+			opts.Template, opts.HasProfile = name, true
+		}
+	}
+
 	return opts, nil
 }
 

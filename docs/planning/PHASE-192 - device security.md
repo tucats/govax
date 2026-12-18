@@ -618,6 +618,7 @@ setup, and what the run changes and puts back.
 4. **The templates** (Decisions 2, 3): the class table, SHOW and SET
    SECURITY/CLASS=SECURITY_CLASS's templates, the class object's
    access, the services' items if any; tests in corevms and dclcmd.
+   (done 2026-12-18)
 5. **`$ASSIGN`, `$ALLOC`, and ALLOCATE** (Decision 5): the checks and
    their order, through the one checking function (Decision 9); tests
    in corevms and a multitest test (ALICE refused OPA0:, LPA0:, and an
@@ -758,7 +759,29 @@ setup, and what the run changes and puts back.
   owner in `mbxprot_test.go`. corevms, dclcmd, console, and multitest
   pass unchanged: no oracle held a terminal's or printer's VPROT.
 
+- **Subtask 4 done: the templates.** `corevms/templates.go`: every
+  security class's own profile is [SYSTEM], (S:RW,O:RW,G:R,W:R), as A01
+  showed DEVICE's and SECURITY_CLASS's (it was every access before,
+  unconfirmed); `ShowClassSecurity` gives a class's profile and its
+  templates (DEVICE's eleven as they are now, SECURITY_CLASS's DEFAULT,
+  none for the others, unconfirmed), and `ChangeDeviceTemplate` changes
+  one of DEVICE's with write or control access to the class, else
+  NOPRIV; an unknown template is NOSUCHOBJECT (unconfirmed). DCL:
+  `dclcmd/classsecurity.go`, SHOW SECURITY/CLASS=SECURITY_CLASS in A01's
+  layout, and SET SECURITY/CLASS=SECURITY_CLASS/PROFILE=TEMPLATE[=name]
+  with /PROTECTION, /OWNER, and /ACL (no name is DEFAULT, the DCL
+  Dictionary's rule); CONSOLE.DCL's SET SECURITY gains /PROFILE. A
+  class's own profile and other classes' templates can't be changed
+  (NOPRIV). `$GET_SECURITY` and `$SET_SECURITY` have no template items
+  in the manuals, so templates are DCL's only. Tests: dclcmd's
+  `TestDeviceTemplates` (the layout and order, a template changed
+  reaching a terminal made afterwards and not one made before,
+  /PROFILE=TEMPLATE alone, SECURITY_CLASS's own, an unknown name),
+  corevms's `TestDeviceTemplateAccess` (an ordinary user reads and is
+  refused a change).
+
 ## Where things stand
 
 Planned and reviewed 2026-12-17; the probe run and its findings folded
-in 2026-12-18; subtask 3 done. Next: subtask 4, the templates.
+in 2026-12-18; subtasks 3 and 4 done. Next: subtask 5, `$ASSIGN`,
+`$ALLOC`, and ALLOCATE.

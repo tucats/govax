@@ -167,3 +167,27 @@ func TestTerminalProfileAtLogin(t *testing.T) {
 		t.Errorf("after logout: owner %08X protection %04X, want [1,4] FF00", rec.Security.Owner, rec.Security.Protection)
 	}
 }
+
+// TestDeviceTemplateAccess: anyone may read the DEVICE class's templates
+// (the world has R), but only the system and the owner change one: a
+// user outside the system group is refused, as VMS 7.1 refused TESTER
+// (testdata/dev192's E01).
+func TestDeviceTemplateAccess(t *testing.T) {
+	t.Parallel()
+
+	env, _ := fixture()
+	env.Process.UIC, env.Process.CurrentPrivileges = uic(0o200, 1), 0
+
+	if _, _, templates, st := env.ShowClassSecurity("DEVICE"); st != ssNormal || len(templates) != 11 {
+		t.Errorf("an ordinary user's SHOW: %08X, %d templates", st, len(templates))
+	}
+
+	err := env.ChangeDeviceTemplate("MAILBOX", func(s *DeviceSecurity) error { s.Protection = 0xFF00; return nil })
+	if QueueErrorStatus(err) != ssNoPrivilege {
+		t.Errorf("an ordinary user's change: %v, want SS$_NOPRIV", err)
+	}
+
+	if p := env.templateFor(iodev.DeviceClassMailbox).profile; p.Protection != 0 {
+		t.Errorf("the MAILBOX template is %04X after a refused change", p.Protection)
+	}
+}
