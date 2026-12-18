@@ -70,6 +70,7 @@ func (d deviceObject) set(change func(*iodev.SecurityProfile)) {
 
 	if !found || dev.DevClass == iodev.DeviceClassDisk {
 		d.env.keepProfile(d.name, p)
+		d.env.System.saveSecurityObjects()
 	}
 }
 

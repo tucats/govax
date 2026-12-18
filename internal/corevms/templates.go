@@ -120,6 +120,7 @@ func (env *Environment) ChangeDeviceTemplate(template string, change func(*Devic
 	}
 
 	templates[i].profile = iodev.SecurityProfile{Owner: uint32(s.Owner), Protection: uint32(s.Protection), ACL: data}
+	env.System.saveSecurityObjects()
 
 	return nil
 }

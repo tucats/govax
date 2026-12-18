@@ -249,6 +249,10 @@ const (
 	// - starting a multiuser system.md).
 	vaxKeyRetired
 	vaxKeySet
+
+	// VMS$OBJECTS.DAT not read or not written (docs/planning/PHASE-192 -
+	// device security.md, Decision 7).
+	vaxObjects
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -626,6 +630,12 @@ const (
 	// as the retired keys made it.
 	GOVAX_KEYRETIRED = GOVAXFacility<<FacilityPosition | vaxKeyRetired<<MessagePosition | StatusWarning
 	GOVAX_KEYSET     = GOVAXFacility<<FacilityPosition | vaxKeySet<<MessagePosition | StatusInfo
+
+	// GOVAX_OBJECTS is VMS$OBJECTS.DAT, the security objects kept across
+	// a boot, not read as the system started (the device templates as
+	// shipped then) or not written after a change; a -GOVAX-I-REASON line
+	// says why.
+	GOVAX_OBJECTS = GOVAXFacility<<FacilityPosition | vaxObjects<<MessagePosition | StatusWarning
 )
 
 func init() {
@@ -790,4 +800,5 @@ func init() {
 	DefineMessage(GOVAX_NOTCOPIED, GOVAXFacility, "NOTCOPIED", "!S not copied, so that the profiles don't share !S")
 	DefineMessage(GOVAX_KEYRETIRED, GOVAXFacility, "KEYRETIRED", "configuration key !S is retired")
 	DefineMessage(GOVAX_KEYSET, GOVAXFacility, "KEYSET", "the same system needs !S")
+	DefineMessage(GOVAX_OBJECTS, GOVAXFacility, "OBJECTS", "VMS$OBJECTS.DAT not !S")
 }

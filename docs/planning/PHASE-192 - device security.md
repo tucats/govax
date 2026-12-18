@@ -633,6 +633,7 @@ setup, and what the run changes and puts back.
 8. **VMS$OBJECTS.DAT** (Decision 7): the format, written on a change,
    read at start before STARTUP.COM, the missing and unreadable file;
    a multitest test across a restart on one root.
+   (done 2026-12-18)
 9. **SET AUDIT and SHOW AUDIT** (Decision 9): the grammar, every
    keyword kept, SECURITY, `/ENABLE` and `/DISABLE`'s order, `/AUDIT`'s
    warning, SHOW AUDIT's layout, SET AUDIT's own alarm,
@@ -873,8 +874,43 @@ setup, and what the run changes and puts back.
   `TestSetProtectionDevice`; the console suite passes (/DE, now
   ambiguous, is in no test or procedure).
 
+- **Subtask 8 done: VMS$OBJECTS.DAT.** `corevms/objectsfile.go`:
+  SYS$SYSTEM:VMS$OBJECTS.DAT (DUA0:[SYSTEM.SYSEXE] on the system
+  volume), text records, the first `GOVAX$OBJECTS 1`, then one record
+  an object: `DISK name owner protection acl` for each kept disk
+  profile, and `TEMPLATE name ...` for each DEVICE template that
+  differs from VMS's as shipped, the owner and mask in hexadecimal and
+  the ACL's entries as VMS lays them out in hexadecimal, or `-`.
+  Written on each change of a disk's profile (`deviceObject.set`) or a
+  template (`ChangeDeviceTemplate`): a new version owned by [SYSTEM],
+  (S:RWED,O:RWED,G,W), and the old purged. Read when the machine makes
+  each System (`machine.newRTL`, at STARTUP.COM's VMINIT, before its
+  DEFINE/DEVICEs and SYSTARTUP_VMS.COM; RunStartup's start was too
+  early, no System yet), and every device already made but a mailbox
+  takes its profile again from what was read. Both go through a
+  session of the system's own (`objectsSession`, system credentials),
+  so that a user's change, or a single-user `--user`, doesn't need
+  SYS$SYSTEM. A missing file is the templates as shipped; one that
+  can't be read (`decodeObjects`: the header, five fields, the hex, an
+  ACL that decodes, a known template and kind) is the same, and the
+  operator is told, `%GOVAX-W-OBJECTS, VMS$OBJECTS.DAT not read` with a
+  REASON line (a new message), through `PostOperatorReport`: OPCOM's
+  NETWORK class and OPERATOR.LOG, the idle console, or the console's
+  output. A write that fails is told the same way ("not written").
+- multitest's `Options.SystemVolumeFile` names the system volume's
+  host file, so that two Systems boot from one volume.
+- Tests: corevms's `TestObjectsRoundTrip` and `TestObjectsBadFile`;
+  multitest's `TestSecurityObjectsAcrossBoot` (a RAM disk's protection,
+  DUA0:'s ACL, and the TERMINAL template changed; the file one version,
+  [SYSTEM], (RWED,RWED,,); a second boot on the volume: the RAM disk
+  defined again takes its kept profile, DUA0: has its ACL, the template
+  is changed and ALICE's terminal has it with ALICE its owner; the file
+  damaged, a third boot's MDA1: is the template's and OPERATOR.LOG has
+  the report), in both modes. Console, multitest, corevms, dclcmd,
+  dclshell, machine, cmd/govax, sshline, webline pass.
+
 ## Where things stand
 
 Planned and reviewed 2026-12-17; the probe run and its findings folded
-in 2026-12-18; subtasks 3 to 7 done. Next: subtask 8,
-VMS$OBJECTS.DAT.
+in 2026-12-18; subtasks 3 to 8 done. Next: subtask 9, SET and SHOW
+AUDIT.

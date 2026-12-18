@@ -133,6 +133,13 @@ type Options struct {
 	// and the rest are there, and each login runs SYLOGIN.COM.
 	SystemVolume bool
 
+	// SystemVolumeFile, with SystemVolume, is the host file the system
+	// volume is in, made if it isn't there; "" for one in a temporary
+	// directory of the test's. Two Systems given one file, the first
+	// shut down (its volume dismounted) before the second is made, are a
+	// system booted twice, for what a system keeps across a boot.
+	SystemVolumeFile string
+
 	// BootFiles, with SystemVolume, are text files written on the
 	// system volume before STARTUP.COM runs, one record a line, each
 	// keyed by its directory and name on DUA0 (sysvol.SysMgr +
@@ -232,8 +239,13 @@ func New(t testing.TB, opts Options) *System {
 	if opts.SystemVolume {
 		t.Cleanup(func() { _ = c.Mounts.DismountAll() })
 
+		file := opts.SystemVolumeFile
+		if file == "" {
+			file = filepath.Join(t.TempDir(), "govax-system.dsk")
+		}
+
 		r := c.Commands().MountSystemVolume(dclcmd.SystemVolume{
-			File: filepath.Join(t.TempDir(), "govax-system.dsk"),
+			File: file,
 			Type: consoletest.SystemType,
 		})
 		if !r.Mounted {

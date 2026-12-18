@@ -566,6 +566,20 @@ func (m *Machine) newRTL() *corevms.Environment {
 		fmt.Fprintf(m.Hooks.Output(), "%%GOVAX-W-QUEUES, batch jobs of the old system not ended\n%s\n", rms.CauseLines(err, true))
 	}
 
+	// The security objects kept across a boot, VMS$OBJECTS.DAT on the
+	// system volume (docs/planning/PHASE-192 - device security.md,
+	// Decision 7): the disks' profiles and the device templates, read
+	// as the System is made, before STARTUP.COM defines its devices. One
+	// that can't be read leaves the templates as shipped, and the
+	// operator is told.
+	if device := m.Mounts.System(); device != "" {
+		if err := sys.LoadSecurityObjects(device); err != nil {
+			sys.PostOperatorReport(corevms.ObjectsReport("read", err), func(lines []string) {
+				fmt.Fprintln(m.Hooks.Output(), strings.Join(lines, "\n"))
+			})
+		}
+	}
+
 	// A process $CREPRC creates activates its image with the console's
 	// image activator (docs/planning/PHASE-45.md, subtask 5).
 	sys.ActivateImage = m.ActivateCreatedImage
