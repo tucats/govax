@@ -207,12 +207,18 @@ func (c *Context) showVolumeSecurity(spec string) error {
 		return FileFailure(err, spec)
 	}
 
-	c.Printf("\n%s object of class VOLUME\n", label)
-	c.Printf("     Owner: %s\n", security.IdentifierText(uint32(owner), rightsNames{c}))
-	c.Printf("     Protection: %s\n", ProtectionDisplay(protection, "RWCD"))
-	c.Printf("     Access Control List: <empty>\n")
+	c.printVolumeProfile(label, uint32(owner), protection)
 
 	return nil
+}
+
+// printVolumeProfile writes a volume's profile as SHOW SECURITY shows
+// it, under /CLASS=VOLUME or after its device's (showDeviceSecurity).
+func (c *Context) printVolumeProfile(label string, owner uint32, protection security.Protection) {
+	c.Printf("\n%s object of class VOLUME\n", label)
+	c.Printf("     Owner: %s\n", security.IdentifierText(owner, rightsNames{c}))
+	c.Printf("     Protection: %s\n", ProtectionDisplay(protection, "RWCD"))
+	c.Printf("     Access Control List: <empty>\n")
 }
 
 // showTableSecurity is SHOW SECURITY/CLASS=LOGICAL_NAME_TABLE table: the

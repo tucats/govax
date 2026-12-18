@@ -268,11 +268,19 @@ func (d *Device) Allocate(pid, mode uint32) {
 	d.AllocMode = mode
 }
 
-// Deallocate clears d's allocation. d.PID is left alone: SYS$ASSIGN also
-// stamps it, so it isn't only an allocation owner.
+// Deallocate clears d's allocation. SYS$ASSIGN also stamps d.PID, so
+// it isn't only an allocation's owner: while a channel still holds the
+// device (RefCnt), d.PID stays; with none, the device has no owner left,
+// and d.PID is cleared. A PID left behind would outlive its process and
+// keep others from the device (testdata/dev192's B04: TESTER's DEALLOCATE
+// of TTA1:, then SS$_DEVALLOC for every later $ASSIGN of it).
 func (d *Device) Deallocate() {
 	d.DevChar &^= devAllocated
 	d.AllocMode = 0
+
+	if d.RefCnt == 0 {
+		d.PID = 0
+	}
 }
 
 // DeviceOptions carries define_device's own settable fields — everything

@@ -90,6 +90,52 @@ func TestAssignOwnedByAnother(t *testing.T) {
 	assignCall(t, child, a, "TTA2:", 0)
 }
 
+// TestDeallocateLeavesNoOwner: a device allocated and deallocated, with
+// no channel to it left, has no owner: another process may assign it
+// (testdata/dev192's B04, then C01: TESTER's ALLOCATE and DEALLOCATE of
+// TTA1:, then its $ASSIGN in the next job). A device still held by a
+// channel keeps its owner.
+func TestDeallocateLeavesNoOwner(t *testing.T) {
+	t.Parallel()
+
+	env, _ := fixture()
+	a := newArena(t, env)
+	tt := defineTestDevice(env, "TTA6", iodev.DeviceClassTT)
+	tt.Security.Protection = 0 // W:RWPL
+
+	first := stranger(t, env)
+	if st := first.DeallocateDevice("TTA6:"); st != ssDevNotAlloc {
+		t.Fatalf("DEALLOCATE before ALLOCATE = %#x, want SS$_DEVNOTALLOC", st)
+	}
+
+	if _, st := first.AllocateDevice("TTA6:", false); st != ssNormal {
+		t.Fatalf("ALLOCATE TTA6: = %#x", st)
+	}
+
+	if st := first.DeallocateDevice("TTA6:"); st != ssNormal {
+		t.Fatalf("DEALLOCATE TTA6: = %#x", st)
+	}
+
+	if tt.PID != 0 {
+		t.Errorf("TTA6: owned by %08X after DEALLOCATE, want no owner", tt.PID)
+	}
+
+	second := stranger(t, env)
+	assignCall(t, second, a, "TTA6:", 0)
+
+	// The second's channel holds TTA6: now; its own ALLOCATE and
+	// DEALLOCATE leave it the channel's owner still.
+	if _, st := second.AllocateDevice("TTA6:", false); st != ssNormal {
+		t.Fatalf("second's ALLOCATE TTA6: = %#x", st)
+	}
+
+	tt.Deallocate()
+
+	if tt.PID != second.Process.PID {
+		t.Errorf("TTA6: owned by %08X with a channel to it, want %08X", tt.PID, second.Process.PID)
+	}
+}
+
 // TestAllocOrder: $ALLOC's refusals in VMS 7.1's order.
 func TestAllocOrder(t *testing.T) {
 	t.Parallel()

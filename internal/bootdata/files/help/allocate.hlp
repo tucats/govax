@@ -55,13 +55,13 @@
    /LOG (the default) displays the name of the device allocated, and
    reports when the logical name replaces an earlier definition:
 
-     %DCL-I-ALLOC, _DUA2: allocated
+     %DCL-I-ALLOC, _GOVAX$DUA2: allocated
      %DCL-I-SUPERSEDE, previous value of WORK has been superseded
 
 2 Examples
 
    1.$ ALLOCATE DUA2: WORK
-     %DCL-I-ALLOC, _DUA2: allocated
+     %DCL-I-ALLOC, _GOVAX$DUA2: allocated
 
      Allocates DUA2 and defines WORK as its name.
 

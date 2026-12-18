@@ -734,13 +734,13 @@ func TestAllocate(t *testing.T) {
 	}
 
 	wantAfter(t, "ALICE", a.Transcript(),
-		[2]string{"ALLOCATE MDA1: WORK", "%DCL-I-ALLOC, _MDA1: allocated"},
-		[2]string{`WRITE SYS$OUTPUT "W1 ", F$TRNLNM("WORK","LNM$PROCESS")`, "W1 _MDA1:"},
-		[2]string{"ALLOCATE MDA1:", "%DCL-I-ALLOC, _MDA1: allocated"},
+		[2]string{"ALLOCATE MDA1: WORK", "%DCL-I-ALLOC, _GOVAX$MDA1: allocated"},
+		[2]string{`WRITE SYS$OUTPUT "W1 ", F$TRNLNM("WORK","LNM$PROCESS")`, "W1 _GOVAX$MDA1:"},
+		[2]string{"ALLOCATE MDA1:", "%DCL-I-ALLOC, _GOVAX$MDA1: allocated"},
 		// VMS 7.1's $STATUS for a device the process had already
 		// (testdata/vol148's A04).
 		[2]string{`WRITE SYS$OUTPUT "S1 ", $STATUS`, "S1 %X00030001"},
-		[2]string{"ALLOCATE MDA2: WORK", "%DCL-I-ALLOC, _MDA2: allocated\n%DCL-I-SUPERSEDE, previous value of WORK has been superseded"})
+		[2]string{"ALLOCATE MDA2: WORK", "%DCL-I-ALLOC, _GOVAX$MDA2: allocated\n%DCL-I-SUPERSEDE, previous value of WORK has been superseded"})
 
 	b.Type("ALLOCATE MDA1:", "MOUNT MDA1: X", "DEALLOCATE MDA1:", "ALLOCATE MD,MDA2")
 
@@ -752,7 +752,7 @@ func TestAllocate(t *testing.T) {
 		[2]string{"ALLOCATE MDA1:", mountDevAlloc},
 		[2]string{"MOUNT MDA1: X", mountRefused},
 		[2]string{"DEALLOCATE MDA1:", "%SYSTEM-W-DEVNOTALLOC"},
-		[2]string{"ALLOCATE MD,MDA2", "%DCL-I-ALLOC, _MDA3: allocated"})
+		[2]string{"ALLOCATE MD,MDA2", "%DCL-I-ALLOC, _GOVAX$MDA3: allocated"})
 
 	a.Type("MOUNT MDA1: APRIV", "DEALLOCATE MDA1:", "DISMOUNT MDA1:")
 

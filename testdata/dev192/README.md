@@ -137,6 +137,15 @@ run's kept:
 Every SET AUDIT raises an alarm of its own, so OPA0:'s view of each is in
 the capture too.
 
-The capture is `vax/dev192.capture`, from the author's run (not yet
-made). multitest's `TestDEV192Oracle` (Phase 192's subtask 12) will run
-the probe at govax and hold every case but G01 to it.
+The capture is `vax/dev192.capture`, from the author's run on
+2026-12-18 (G01 run again the same day). multitest's `TestDEV192Oracle`
+runs the probe at govax, set up as the VAX was (`dev192System`), and
+holds every case but S00 (each system's own setup) and G01 (a reboot;
+`TestSecurityObjectsAcrossBoot` and `TestAuditSettingsAcrossBoot` hold
+its rule) to it, after masks for what each system has of its own (PIDs,
+times, the system volume, the VAX's DECnet rights, its SET AUDIT image's
+own mailboxes). A02 is compared on its profiles and security items
+only, the rest being the simh VAX's hardware; B02 is listed as
+differing (VMS's print symbiont is a process that owns LPA0:).
+`TestDEV192Diff` compares a saved govax capture (`DEV192_DUMP`,
+`DEV192_GOT`) case by case, for working on the oracle.

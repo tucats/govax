@@ -40,6 +40,14 @@
 
    Displays only the events that raise audits.
 
+/OUTPUT
+
+      /OUTPUT[=filespec]
+      /NOOUTPUT
+
+   Writes the display to a file instead of SYS$OUTPUT.  The default file
+   name is SHOW, and the default type is .LIS.  /NOOUTPUT writes nothing.
+
 3 Examples
 
    1.$ SHOW AUDIT/ALARM

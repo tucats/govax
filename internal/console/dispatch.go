@@ -241,9 +241,20 @@ func (d *Dispatcher) bindGrammar() {
 		})
 	})
 	g.Bind("SHOW_AUDIT", func(r *dcl.Result) error {
-		return d.Console.cmd().ShowAudit(dclcmd.AuditOptions{
+		opts := dclcmd.AuditOptions{
 			Alarm: r.Present("ALARM"), Audit: r.Present("AUDIT"), All: r.Present("ALL"),
-		})
+			NoOutput: r.Negated("OUTPUT"),
+		}
+
+		// /OUTPUT with no file is SHOW.LIS, as SHOW INTRUSION's.
+		if r.Present("OUTPUT") && !r.Negated("OUTPUT") && !r.Defaulted("OUTPUT") {
+			opts.Output = r.String("OUTPUT")
+			if opts.Output == "" {
+				opts.Output = "SHOW.LIS"
+			}
+		}
+
+		return d.Console.cmd().ShowAudit(opts)
 	})
 	g.Bind("SET_PROTECTION", func(r *dcl.Result) error {
 		return d.Console.cmd().SetProtection(r.List("CODE"), r.Present("DEFAULT"), r.Present("DEVICE"), r.String("FILE"))

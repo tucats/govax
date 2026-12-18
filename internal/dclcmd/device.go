@@ -337,7 +337,7 @@ func (c *Context) showDiskDeviceFull(d *iodev.Device) {
 		bufSize = 512
 	}
 
-	c.vmsRow("Reference count", d.RefCnt, "Default buffer size", bufSize)
+	c.vmsRow("Reference count", c.referenceCount(d), "Default buffer size", bufSize)
 
 	// The volume's owner and protection on a device another job has
 	// allocated are refused to a process without SHARE privilege, as
@@ -634,7 +634,7 @@ func (c *Context) showRecordDeviceFull(d *iodev.Device) {
 	c.vmsRow("Error count", d.ErrCnt, "Operations completed", d.OpCnt)
 	c.vmsRow("Owner process", owner, "Owner UIC", c.uicText(d.OwnUIC))
 	c.vmsRow("Owner process ID", fmt.Sprintf("%08X", d.PID), "Dev Prot", protectionText(protection))
-	c.vmsRow("Reference count", d.RefCnt, "Default buffer size", d.DevBufSize)
+	c.vmsRow("Reference count", c.referenceCount(d), "Default buffer size", d.DevBufSize)
 
 	if d.DevClass == iodev.DeviceClassLP {
 		c.vmsRow("Page width", d.DevBufSize, "Page Length", d.DevDepend>>24)
@@ -681,6 +681,18 @@ const systemUIC = 1<<16 | 4
 // the rights database has one ("[TOM]" for TOM's terminal, the author's
 // VMS system, 2026-12-06), "[SYSTEM]" for [1,4] without a database, and
 // otherwise "[group,member]" in octal, as VMS 7.1 showed NLA0:'s [1,1].
+// referenceCount is d's reference count as SHOW DEVICE/FULL shows it:
+// $GETDVI's DVI$_REFCNT, which counts an allocation and a disk's mount
+// and open files with the channels, as VMS 7.1's did (testdata/dev192's
+// B05).
+func (c *Context) referenceCount(d *iodev.Device) uint32 {
+	if c.RTL == nil {
+		return d.RefCnt
+	}
+
+	return c.RTL.ReferenceCount(d)
+}
+
 func (c *Context) uicText(uic uint32) string {
 	if c.RTL != nil {
 		if name, ok := c.RTL.IdentifierName(uic); ok && name != "" {

@@ -7,7 +7,8 @@
 ;      the value written back to newadr,
 ;   2. grows the working-set limit by 10 pages ($ADJWSL), and checks the
 ;      new limit returned (the default 512, plus 10),
-;   3. allocates TTA0 ($ALLOC), and checks the physical name returned,
+;   3. allocates TTA0 ($ALLOC), and checks the full name returned
+;      (the node's name and the device's, "_GOVAX$TTA0:"),
 ;   4. associates common event flag cluster "CLUSTER" with cluster 2
 ;      ($ASCEFC), sets flag 65 in it ($SETEF, which was clear), and reads
 ;      it back ($READEF, which finds it set and returns the cluster's
@@ -58,11 +59,11 @@ ok4:
 	beql	ok5
 	brw	fail
 ok5:
-	cmpw	@#phylen, #6
+	cmpw	@#phylen, #12
 	beql	ok6
 	brw	fail
 ok6:
-	cmpc3	#6, @#phystr, @#physexp
+	cmpc3	#12, @#phystr, @#physexp
 	beql	ok7
 	brw	fail
 ok7:
@@ -104,7 +105,7 @@ fail:	movl	#0, r0
 spval:	.long	^X5000
 wslimit: .long	0
 devnam:	.ascid	"TTA0"
-physexp: .ascii	"_TTA0:"
+physexp: .ascii	"_GOVAX$TTA0:"
 phylen:	.word	0
 phybuf:	.word	^D16
 	.word	0

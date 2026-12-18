@@ -219,7 +219,7 @@ func (env *Environment) sendAlarm(lines []string) {
 // objectAlarmHead is the lines an alarm of an object's event begins with
 // (H02 to H06): AUDIT$SERVER's message, the event and its information
 // ("" for none), the time, and who: the PID, process name, and username
-// in 15 columns each, the process's owner, its terminal if it is
+// in 16 columns each, the process's owner, its terminal if it is
 // interactive, and the image it runs, if one.
 func (env *Environment) objectAlarmHead(event, information string) []string {
 	stamp, _ := formatVMSTime(env.Clock(), false)
@@ -238,9 +238,9 @@ func (env *Environment) objectAlarmHead(event, information string) []string {
 
 	lines = append(lines,
 		alarmField("Event time", stamp),
-		alarmField("PID", fmt.Sprintf("%-15s", fmt.Sprintf("%08X", p.PID))),
-		alarmField("Process name", fmt.Sprintf("%-15s", p.Name)),
-		alarmField("Username", fmt.Sprintf("%-15s", strings.TrimSpace(p.Username))),
+		alarmField("PID", fmt.Sprintf("%-16s", fmt.Sprintf("%08X", p.PID))),
+		alarmField("Process name", fmt.Sprintf("%-16s", p.Name)),
+		alarmField("Username", fmt.Sprintf("%-16s", strings.TrimSpace(p.Username))),
 		alarmField("Process owner", env.OwnerText(p.UIC)))
 
 	if env.jobMode() == jpiInteractive && p.Terminal != "" {
@@ -349,7 +349,7 @@ type VolumeAlarm struct {
 // enabled, in VMS 7.1's form (H06): of the VOLUME class, a mount naming
 // the volume's owner and protection and the device without its
 // underscore, a dismount the device with it and the volume's logical
-// name; the label in 15 columns, the device in 64.
+// name; the label in 16 columns, the device in 64.
 func (env *Environment) RaiseVolumeAlarm(dismount bool, v VolumeAlarm) {
 	sys := env.System
 	if sys == nil || sys.alarming || !sys.alarmEvents().Flag("MOUNT") {
@@ -374,7 +374,7 @@ func (env *Environment) RaiseVolumeAlarm(dismount bool, v VolumeAlarm) {
 	}
 
 	lines = append(lines,
-		alarmField("Volume name", fmt.Sprintf("%-15s", v.Label)),
+		alarmField("Volume name", fmt.Sprintf("%-16s", v.Label)),
 		alarmField("Device name", fmt.Sprintf("%-64s", device)))
 
 	if dismount {

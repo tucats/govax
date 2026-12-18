@@ -53,8 +53,10 @@ var unitless = regexp.MustCompile(`^_?[A-Z]{1,4}$`)
 // Allocate is ALLOCATE: the first device of req.Devices that can be
 // allocated is allocated to the process, and %DCL-I-ALLOC names it:
 //
-//	%DCL-I-ALLOC, _DUA1: allocated
+//	%DCL-I-ALLOC, _NODE$DUA1: allocated
 //
+// The device's full name, as VMS 7.1's was (testdata/vol148's A03), is
+// also the logical name's value.
 // A device the process has allocated already is reported the same way.
 // $STATUS is DCL's CLI$_NORMAL, or SS$_NORMAL when a logical name was
 // defined that wasn't there (DefineLogicalName's), as VMS 7.1 left it

@@ -185,8 +185,8 @@ func TestServiceSysAlloc(t *testing.T) {
 	r0, phy := allocCall(t, env, a, "TTA0", 0, 0)
 	wantR0(t, r0, ssNormal)
 
-	if phy != testTerminalDevice {
-		t.Errorf("physical name = %q, want _TTA0:", phy)
+	if phy != "_GOVAX$TTA0:" {
+		t.Errorf("physical name = %q, want _GOVAX$TTA0:", phy)
 	}
 
 	if !dp.Allocated() || dp.PID != env.Process.PID || dp.AllocMode != uint32(registers.Kernel) {
@@ -199,8 +199,8 @@ func TestServiceSysAlloc(t *testing.T) {
 	r0, phy = allocCall(t, env, a, "SYS$OUTPUT", 0, 0)
 	wantR0(t, r0, ssDevAlrAlloc)
 
-	if phy != testTerminalDevice {
-		t.Errorf("physical name via SYS$OUTPUT = %q, want _TTA0:", phy)
+	if phy != "_GOVAX$TTA0:" {
+		t.Errorf("physical name via SYS$OUTPUT = %q, want _GOVAX$TTA0:", phy)
 	}
 
 	// Only devnam is required.
@@ -297,8 +297,8 @@ func TestServiceSysAllocBufferOverflow(t *testing.T) {
 	phybuf, buf := a.outDesc(3)
 	wantR0(t, callLNM(t, env, serviceSysAlloc, a.desc("TTA0"), phylen, phybuf), ssBufferOvf)
 
-	if n, _ := env.mem.LoadWord(env.cpu, phylen); n != 3 || a.readString(buf, 3) != "_TT" {
-		t.Errorf("phylen = %d, phybuf = %q, want 3 and the truncated _TT", n, a.readString(buf, 3))
+	if n, _ := env.mem.LoadWord(env.cpu, phylen); n != 3 || a.readString(buf, 3) != "_GO" {
+		t.Errorf("phylen = %d, phybuf = %q, want 3 and the truncated _GO", n, a.readString(buf, 3))
 	}
 
 	if !dp.Allocated() {
@@ -321,15 +321,15 @@ func TestServiceSysAllocGeneric(t *testing.T) {
 	r0, phy := allocCall(t, env, a, "RA81", 0, allocGeneric)
 	wantR0(t, r0, ssNormal)
 
-	if phy != "_DUA1:" || !dua1.Allocated() {
-		t.Errorf("generic RA81 got %q, want _DUA1:", phy)
+	if phy != "_GOVAX$DUA1:" || !dua1.Allocated() {
+		t.Errorf("generic RA81 got %q, want _GOVAX$DUA1:", phy)
 	}
 
 	r0, phy = allocCall(t, env, a, "ra81", 0, allocGeneric)
 	wantR0(t, r0, ssNormal)
 
-	if phy != "_DUA2:" || !dua2.Allocated() {
-		t.Errorf("second generic RA81 got %q, want _DUA2:", phy)
+	if phy != "_GOVAX$DUA2:" || !dua2.Allocated() {
+		t.Errorf("second generic RA81 got %q, want _GOVAX$DUA2:", phy)
 	}
 
 	// None left: those this process holds don't count as available.

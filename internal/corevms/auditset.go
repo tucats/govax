@@ -166,7 +166,7 @@ func alarmField(label, value string) string {
 
 // alarmHead is the lines an alarm of env's begins with: AUDIT$SERVER's
 // message, the event, its time, and the process's PID and username,
-// each padded to 15 columns as VMS 7.1 padded them. alsoAudit says the
+// each padded to 16 columns as VMS 7.1 padded them. alsoAudit says the
 // event is an audit too ("Security alarm (SECURITY) and security audit
 // (SECURITY)"), as SET AUDIT's own always is. The system id is 0: govax
 // has no SCSSYSTEMID.
@@ -184,8 +184,8 @@ func (env *Environment) alarmHead(event string, alsoAudit bool) []string {
 		fmt.Sprintf("%s on %s, system id: 0", kind, node),
 		alarmField("Auditable event", event),
 		alarmField("Event time", stamp),
-		alarmField("PID", fmt.Sprintf("%-15s", fmt.Sprintf("%08X", env.Process.PID))),
-		alarmField("Username", fmt.Sprintf("%-15s", strings.TrimSpace(env.Process.Username))),
+		alarmField("PID", fmt.Sprintf("%-16s", fmt.Sprintf("%08X", env.Process.PID))),
+		alarmField("Username", fmt.Sprintf("%-16s", strings.TrimSpace(env.Process.Username))),
 	}
 }
 

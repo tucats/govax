@@ -203,9 +203,11 @@ const maxDeviceNameLength = 63
 // serviceSysAlloc is SYS$ALLOC: allocates a device to the calling process
 // (env.Process) for its exclusive use, marking it DEV$M_ALL with the
 // process's PID and the allocation's access mode. devnam may be a logical
-// name. The physical name ("_DUA0:") is returned through phylen/phybuf
-// (both optional). acmode is maximized with the caller's mode. flags bit 0
-// asks for the first available device of the type devnam names.
+// name. The device's full name, with the node's ("_NODE$DUA0:"), is
+// returned through phylen/phybuf (both optional), as VMS 7.1's was
+// (testdata/vol148's A03, dev192's B04). acmode is maximized with the
+// caller's mode. flags bit 0 asks for the first available device of the
+// type devnam names.
 //
 // A device already allocated to this process succeeds with
 // SS$_DEVALRALLOC; one allocated to another PID fails with SS$_DEVALLOC.
@@ -236,7 +238,7 @@ func serviceSysAlloc(env *Environment, argv []uint32) (uint32, error) {
 		return status, nil
 	}
 
-	phyName := "_" + dp.Name + ":"
+	phyName := nodeDeviceName(env, dp)
 
 	if phybuf != 0 {
 		n, truncated, err := storeDescriptor(env, phybuf, phyName)
@@ -298,7 +300,7 @@ func (env *Environment) allocateDevice(name string, generic bool, mode uint32) (
 // AllocateDevice is $ALLOC for DCL's ALLOCATE (internal/dclcmd), from
 // supervisor mode, so that the allocation outlasts the image: name is a
 // device's name, or a logical name for one, or with generic a device
-// type (RD53). It returns the device's physical name ("_DUA1:") and
+// type (RD53). It returns the device's full name ("_NODE$DUA1:") and
 // SS$_NORMAL or SS$_DEVALRALLOC, or "" and the refusal's status.
 func (env *Environment) AllocateDevice(name string, generic bool) (string, uint32) {
 	dp, st := env.allocateDevice(name, generic, uint32(dclMode))
@@ -306,7 +308,7 @@ func (env *Environment) AllocateDevice(name string, generic bool) (string, uint3
 		return "", st
 	}
 
-	return "_" + dp.Name + ":", st
+	return nodeDeviceName(env, dp), st
 }
 
 // AllocatableDevices returns the names of the devices whose names begin

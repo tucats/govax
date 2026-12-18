@@ -65,7 +65,9 @@ func (env *Environment) DVIItem(device, name string) (data string, status uint32
 		return "", st
 	}
 
-	d, found := env.Devices.Find(physical)
+	// A drive the system has from the start is found empty, as $GETDVI
+	// finds it (drives.go; testdata/dev192's A02: DUA3:).
+	d, found := env.FindDrive(physical)
 	if !found {
 		return "", ssNoSuchDev
 	}

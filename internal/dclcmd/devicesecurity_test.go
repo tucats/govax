@@ -89,7 +89,22 @@ func TestDeviceSecurity(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	s.Quietly(`MOUNT/NOLOG/CONTAINER="`+other+`" DUA5:`, "DISMOUNT DUA5:")
+	s.Quietly(`MOUNT/NOLOG/CONTAINER="` + other + `" DUA5:`)
+
+	// A drive with a volume mounted on it shows the volume's profile
+	// after its own, as VMS 7.1's did (testdata/dev192's A02, D01).
+	if got := show("DUA5:"); !strings.Contains(got, "_GOVAX$DUA5: object of class DEVICE\n") ||
+		!strings.Contains(got, "\nOTHER object of class VOLUME\n") ||
+		!strings.Contains(got, "     Protection: (System: RWCD,") ||
+		strings.Index(got, "class VOLUME") < strings.Index(got, "class DEVICE") {
+		t.Errorf("DUA5: mounted: %q", got)
+	}
+
+	s.Quietly("DISMOUNT DUA5:")
+
+	if got := show("DUA5:"); strings.Contains(got, "class VOLUME") {
+		t.Errorf("DUA5: dismounted still shows a volume: %q", got)
+	}
 
 	if got := dvi(t, s, "DUA5"); !strings.Contains(strings.Join(got, "\n"), "MEDIA_NAME = RX33") {
 		t.Errorf("DUA5's type after a profile was asked for:\n%s", strings.Join(got, "\n"))

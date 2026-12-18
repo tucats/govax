@@ -231,7 +231,7 @@ func TestSetAuditAlarm(t *testing.T) {
 	for _, line := range []string{
 		"Message from user AUDIT$SERVER on ",
 		"Security alarm (SECURITY) and security audit (SECURITY) on ",
-		"Username:                 SYSTEM         \n",
+		"Username:                 SYSTEM          \n",
 		"                          DETACHED)\n",
 		"                          AUDIT: (ILLFORMED)\n",
 	} {

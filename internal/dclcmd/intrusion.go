@@ -149,7 +149,8 @@ func (c *Context) DeleteIntrusionRecord(source string) error {
 // intrusionPrivilege asks the privilege gate about command, refused as
 // VMS 7.1's images refused it: the message shown, and $STATUS the status
 // with the bit that says so (%X10002934 for SS$_NOSECURITY,
-// testdata/fit184's I02).
+// testdata/fit184's I02, and SET and SHOW AUDIT's, testdata/dev192's
+// H07).
 func (c *Context) intrusionPrivilege(command string) error {
 	if c.RTL == nil {
 		return nil

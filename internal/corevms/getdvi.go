@@ -51,7 +51,7 @@ var dviItemsByName = map[string]dviItemFunc{
 	"DVI$_DEVTYPE":    dviLong(func(d *iodev.Device) uint32 { return d.DevType }),
 	"DVI$_DEVBUFSIZ":  dviLong(func(d *iodev.Device) uint32 { return d.DevBufSize }),
 	"DVI$_DEVCHAR":    func(env *Environment, d *iodev.Device) itemValue { return itemLong(env.devChar(d)) },
-	"DVI$_DEVCHAR2":   dviLong(func(d *iodev.Device) uint32 { return d.DevChar2 }),
+	"DVI$_DEVCHAR2":   func(env *Environment, d *iodev.Device) itemValue { return itemLong(devChar2(d)) },
 	"DVI$_DEVDEPEND":  func(env *Environment, d *iodev.Device) itemValue { return itemLong(env.devDepend(d)) },
 	"DVI$_DEVDEPEND2": dviLong(func(d *iodev.Device) uint32 { return d.DevDepend2 }),
 	"DVI$_DEVSTS":     func(env *Environment, d *iodev.Device) itemValue { return itemLong(env.devSts(d)) },
@@ -196,6 +196,23 @@ func dviItem(code uint16) (dviItemFunc, bool) {
 // "_TTA0:".
 func physicalName(d *iodev.Device) string { return "_" + d.Name + ":" }
 
+// devNNM is DEV$M_NNM, the DEVCHAR2 bit that says a device's full name
+// has the node's in front.
+var devNNM = vmsdef.Symbols["DEV$M_NNM"]
+
+// devChar2 is d's DEVCHAR2 as $GETDVI reports it: with DEV$M_NNM for
+// every device but the null device, whose full name has no node's
+// (nodeDeviceName), as VMS 7.1's were (testdata/dev192's A02: a
+// terminal, a mailbox, a printer, and a tape had %X00000200, NLA0:
+// none).
+func devChar2(d *iodev.Device) uint32 {
+	if d.Name == nullDeviceName {
+		return d.DevChar2
+	}
+
+	return d.DevChar2 | devNNM
+}
+
 // nodeDeviceName is d's name with the node's: "_GOVAX$TTA0:"; the null
 // device's has none, "_NLA0:", as VMS 7.1's DVI$_FULLDEVNAM had none
 // (testdata/ppf71's subprocess; a mailbox's is unconfirmed).
@@ -304,14 +321,21 @@ func (env *Environment) mountCount(d *iodev.Device) uint32 {
 	return d.MountCount
 }
 
-// refCount is d's DVI$_REFCNT: the channels assigned to it, and, for a
-// disk, one more for a volume mounted on it, one for each file open on
-// the volume (each a channel on VMS), and one for an allocation, as VMS
+// refCount is d's DVI$_REFCNT: the channels assigned to it, one for an
+// allocation, and, for a disk, one more for a volume mounted on it and
+// one for each file open on the volume (each a channel on VMS), as VMS
 // 7.1 counted (testdata/vol148: 2 for a private volume's device, 1 for
 // an allocated device with nothing mounted, 3 for the exchange volume
-// with two files open).
+// with two files open; dev192's B05: 1 for a terminal allocated). An
+// allocation is a reference (the Internals book, 18.2.1, step 4), though
+// govax's record counts channels only.
 func (env *Environment) refCount(d *iodev.Device) uint32 {
 	n := d.RefCnt
+
+	if d.Allocated() {
+		n++
+	}
+
 	if d.DevClass != iodev.DeviceClassDisk {
 		return n
 	}
@@ -322,12 +346,12 @@ func (env *Environment) refCount(d *iodev.Device) uint32 {
 		}
 	}
 
-	if d.Allocated() {
-		n++
-	}
-
 	return n
 }
+
+// ReferenceCount is d's reference count as $GETDVI's DVI$_REFCNT gives
+// it (refCount), for SHOW DEVICE/FULL.
+func (env *Environment) ReferenceCount(d *iodev.Device) uint32 { return env.refCount(d) }
 
 // transactionCount is d's DVI$_TRANSCNT: for a mounted volume, one, and
 // one more for each file open on it; 0 with nothing mounted (VMS 7.1's
@@ -421,10 +445,24 @@ func (env *Environment) deviceOwner(d *iodev.Device) owner {
 		o.pid = 0
 	}
 
-	// A disk with no owner UIC of its own is the system's, [1,4]: VMS
-	// 7.1 gave [SYSTEM] for its scratch volumes' devices, mounted or not.
-	if d.DevClass == iodev.DeviceClassDisk && o.uic == 0 && env.Multiuser() {
-		o.uic = systemUIC
+	// A mailbox no channel holds has no owner process, though govax's
+	// record keeps its creator's: VMS 7.1 gave none for its permanent
+	// mailboxes once their creator's image had exited (testdata/dev192's
+	// A02 and E01).
+	if _, isMailbox := env.Mailboxes.For(d); isMailbox && d.RefCnt == 0 {
+		o.pid = 0
+	}
+
+	// A device with no owner UIC of its own has its profile's owner:
+	// VMS 7.1 gave [SYSTEM] for its scratch volumes' devices, mounted or
+	// not (testdata/vol148), and for its tapes (dev192's A02), each its
+	// class's template's owner.
+	if o.uic == 0 && env.Multiuser() {
+		env.giveProfile(d)
+
+		if o.uic = d.Security.Owner; o.uic == 0 && d.DevClass == iodev.DeviceClassDisk {
+			o.uic = systemUIC
+		}
 	}
 
 	if o.pid != 0 || o.uic != 0 || env.Mounts == nil || env.Multiuser() {

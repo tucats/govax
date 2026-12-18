@@ -62,6 +62,15 @@ func (c *Context) showDeviceSecurity(spec string) error {
 		}
 	}
 
+	// A disk with a volume mounted on it shows the volume's profile
+	// after its own, as VMS 7.1's did (testdata/dev192's A02 and D01).
+	// A volume the process can't see shows nothing (unconfirmed).
+	if c.ContainerSession != nil {
+		if label, owner, protection, err := c.ContainerSession.VolumeProfile(spec); err == nil {
+			c.printVolumeProfile(label, uint32(owner), protection)
+		}
+	}
+
 	c.SetStatus(ssNormal)
 
 	return nil

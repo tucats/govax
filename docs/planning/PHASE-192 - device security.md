@@ -651,6 +651,7 @@ setup, and what the run changes and puts back.
     the full suite green.
     (done 2026-12-18)
 12. **The oracle**: `TestDEV192Oracle`.
+    (done 2026-12-18)
 13. **The security review**: the experiment's findings (OPA0:, the
     printers, idle units) re-walked; alarms that can't be silenced by a
     user, nor raised in a flood by one (a `$QIO` loop) without the
@@ -1033,8 +1034,52 @@ setup, and what the run changes and puts back.
   printing, which prints as SYSTEM or through its queue), passes
   unchanged.
 
+- **Subtask 12 done: the oracle.** multitest's `TestDEV192Oracle` runs
+  the probe at govax, at a multiuser console set up as the VAX was
+  (`dev192System`: node SIMVAX, SCR191 attached to DUA2, the idle
+  units TTA1 and TTA2, the tapes defined, LPA0: upper case as VMS's
+  LP11 was, TESTER [200,201] and the identifier PROT93 for group 200),
+  and holds every case but S00 and G01 to VMS's capture. The masks even
+  out PIDs, times, the alarms' system id and image, mailbox units, the
+  system volume's label and owner, I/O counts and accounting, the VAX's
+  DECnet rights (NET$MANAGE, SYS$NODE_SIMVAX), a SYNCHRONIZE of a job
+  gone, a command's first letter echoed before an alarm broke into the
+  read, and the alarms of VMS's SETAUDIT.EXE's own mailboxes. H03's
+  program line after a mailbox write is evened out alone (VMS's
+  AUDIT$SERVER sent the write's second alarm after it). A02 is compared
+  on its profiles and security items only (`dev192Focus`); the rest is
+  the simh VAX's hardware (RD54, TU81, TE16, MSCP's DEVCHAR2 bits).
+  B02 is listed as differing: VMS's print symbiont is a process owning
+  LPA0:. `TestDEV192Diff` compares a saved capture case by case.
+- What the oracle found, fixed:
+  - An alarm's PID, process name, username, and volume name are padded
+    to 16 columns, not 15 (H02–H06).
+  - SET AUDIT's `$STATUS` is SS$_NORMAL; SET AUDIT and SHOW AUDIT
+    without SECURITY show %SYSTEM-F-NOSECURITY with `$STATUS`
+    %X10002934, as SHOW INTRUSION does (H07); SHOW AUDIT has `/OUTPUT`.
+  - A device deallocated with no channel to it has no owner left
+    (`iodev.Device.Deallocate`): the PID a deleted process left on TTA1:
+    had refused every later `$ASSIGN` with SS$_DEVALLOC (B04, C01).
+  - `$ALLOC` and ALLOCATE give the device's full name,
+    `_SIMVAX$TTA1:`, in the message and the logical name's value, as
+    VMS 7.1 did here and in vol148's A03.
+  - SHOW SECURITY/CLASS=DEVICE of a disk with a volume mounted shows
+    the volume's profile after the device's (A02, D01, D02).
+  - F$GETDVI finds the drives the system has from the start (DUA3:,
+    empty, existed to `$GETDVI` but not to DCL).
+  - DVI$_DEVCHAR2 has DEV$M_NNM for every device but NLA0:; DVI$_OWNUIC
+    is the profile's owner when the record has none (the tapes); a
+    mailbox no channel holds reports no owner PID (E01); DVI$_REFCNT and
+    SHOW DEVICE/FULL count an allocation for every class (the Internals
+    book, 18.2.1, step 4; B05: 1 for a terminal SYSTEM allocated).
+  - F$GETJPI's UIC, and DVI$_OWNUIC's text, name the group's
+    identifier when the group has one, `[PROT93,TESTER]`.
+- Unconfirmed: a volume the process can't see shows nothing after its
+  device under SHOW SECURITY/CLASS=DEVICE; govax's record still counts
+  channels only (the allocation is added where the count is reported).
+
 ## Where things stand
 
 Planned and reviewed 2026-12-17; the probe run and its findings folded
-in 2026-12-18; subtasks 3 to 11 done. Next: subtask 12, the oracle
-TestDEV192Oracle.
+in 2026-12-18; subtasks 3 to 12 done. Next: subtask 13, the security
+review.

@@ -520,6 +520,8 @@ grammar console
             qualifier   alarm
             qualifier   audit
             qualifier   all
+            qualifier   output              -
+                        /type=$string/default=""
         ! SHOW SECURITY file [/CLASS=FILE|VOLUME] and SHOW ACL file: one
         ! specification (wildcards allowed; a list is DCL's NOLIST, as on
         ! VMS 7.1), internal/dclcmd/showsecurity.go.

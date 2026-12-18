@@ -56,7 +56,8 @@ const (
 	FormBuildTime
 
 	// FormUIC is a UIC, written by identifier where the rights database
-	// has one ("[SYSTEM]"), as numbers otherwise ("[1,4]").
+	// has one ("[SYSTEM]"), with its group's where the group has one
+	// ("[PROT93,TESTER]"), as numbers otherwise ("[1,4]").
 	FormUIC
 
 	// FormBoolean is TRUE or FALSE, by the value's low bit.
@@ -279,7 +280,10 @@ func (env *Environment) ItemText(form ItemForm, data string, s Style) string {
 
 		return text
 	case FormUIC:
-		return env.IdentifierText(ItemLongword(data))
+		// With the group's identifier when the group has one,
+		// "[PROT93,TESTER]", as VMS 7.1's F$GETJPI gave it
+		// (testdata/dev192's #JOB lines).
+		return env.OwnerText(ItemLongword(data))
 	case FormBoolean:
 		if ItemLongword(data)&1 != 0 {
 			return "TRUE"
