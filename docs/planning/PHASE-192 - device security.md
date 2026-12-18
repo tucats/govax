@@ -658,6 +658,7 @@ setup, and what the run changes and puts back.
     operator having asked for them; the kept files' protection;
     multitest tests of each path at a remote terminal; SECURITY.md's
     devices, alarms, and its survey's lists.
+    (done 2026-12-18)
 14. **The documents**: USERS-GUIDE.md (SET and SHOW SECURITY, SET and
     SHOW AUDIT, ALLOCATE, SHOW DEVICE, the system manager's devices and
     alarms), HELP, VAX-VMS-INTERNALS.md (a device's protection, alarms),
@@ -1078,8 +1079,44 @@ setup, and what the run changes and puts back.
   device under SHOW SECURITY/CLASS=DEVICE; govax's record still counts
   channels only (the allocation is added where the count is reported).
 
+- **Subtask 13 done: the security review.** multitest's
+  `TestDeviceSecurityReview` walks the survey's experiment again at a
+  remote terminal: ALICE, an ordinary user, is refused OPA0: (NOPRIV
+  with no one logged in at the console; DEVALLOC with SYSTEM there, the
+  oracle's B01), LPA0: (NOPRIV), an idle unit's OPEN/WRITE (RMS$_PRV),
+  BOB's terminal (DEVALLOC), a change to OPA0:'s profile, SET AUDIT and
+  SHOW AUDIT (NOSECURITY), and TYPE and DELETE of VMS$OBJECTS.DAT and
+  VMS$AUDIT_SERVER.DAT (RMS$_PRV); her own terminal is hers to show and
+  to put an alarm ACE on; SYSTEM's settings stand after her tries.
+- **Found and fixed: a flood held in the host's memory.** A broadcast
+  (`notice`, `breakThrough`: OPCOM's messages, alarms among them,
+  `$BRKTHRU`, REPLY) never waits at the output queue's water marks, so a
+  terminal whose line didn't drain (Ctrl/S held, a quiet connection)
+  queued every message sent to it in the host's memory, without end.
+  Any user can send operators messages (REQUEST), and raise alarms where
+  they are enabled. A broadcast now goes to a driven terminal only while
+  its queue holds less than `noticeBacklog` (64 KB, 16 times the high-water
+  mark); one past it is dropped, the terminal counted as refusing it, as
+  VMS's OPCOM gives up on a terminal whose `$BRKTHRU` write times out
+  (unconfirmed: VMS's `$BRKTHRU` counts a timeout in the IOSB's third
+  word; govax counts it refused). Tests: corevms's
+  `TestBroadcast_backlog` (2000 `$BRKTHRU`s at a held terminal) and
+  multitest's `TestOperatorFloodBounded` (600 REQUESTs from ALICE at
+  CAROL's held terminal). This bounds memory, and thins nothing at a
+  terminal that drains (Decision 9 stands).
+- **Alarm ACEs.** The *Guide to System Security* (VMS 6.0, 3.10.2) lets
+  a user add an alarm or audit ACE to an object they own or control,
+  and the ACL class is enabled as shipped, so a user can raise alarms
+  of their own in a loop; govax follows VMS. What a flood still costs
+  (the operators' screens, OPERATOR.LOG on the system volume, as a
+  REQUEST loop already could) and the remedies (disable ACL, REPLY/LOG,
+  watch the volume) are SECURITY.md's 2.2, 3.5, and 7.
+- **SECURITY.md**: 2.2's devices and floods, 2.3's SECURITY privilege
+  and every device's profile (kept across a restart, the kept files'
+  protection), a new 3.5 on security alarms, and 7's floods. Survey 1
+  and 2 have no device findings to update.
+
 ## Where things stand
 
 Planned and reviewed 2026-12-17; the probe run and its findings folded
-in 2026-12-18; subtasks 3 to 12 done. Next: subtask 13, the security
-review.
+in 2026-12-18; subtasks 3 to 13 done. Next: subtask 14, the documents.

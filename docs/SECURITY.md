@@ -208,6 +208,25 @@ MACRO-32 included. They can:
   quotas), the login units (use `/MAXJOBS`), RAM disks (bounded in total
   by `vax.ramdisk.limit`), the page file (each process's page file
   quota), and the print queues.
+- **Use another user's devices, or the system's.** Every device has a
+  security profile, from its class's template as on VMS. An ordinary
+  user is refused the console's terminal (`OPA0:`), the printers, idle
+  terminal units, and another user's terminal, whether to allocate,
+  assign, open, read, or write them; and a disk drive until the
+  operator opens it. A user's own terminal is theirs while they are
+  logged in at it. A mailbox has the protection its creator gave it.
+- **Flood the operators.** Any user can send the operators a message
+  (`REQUEST`), and a user's actions raise security alarms where the
+  security administrator has asked for them: device access refused or
+  granted (`SET AUDIT/ALARM/ENABLE=ACCESS`), or any access to an object
+  with an alarm ACE while the ACL class is enabled, as it is as
+  shipped. A user may put an alarm ACE on an object they control, their
+  own terminal or mailbox among them, as on VMS. In a loop, either sends
+  messages as fast as the program runs. A terminal whose output is backed
+  up (held by Ctrl/S, or a slow connection) past 64 KB is sent none
+  until it drains, so a flood can't fill the host's memory. It still
+  fills the operators' screens and `OPERATOR.LOG` on the system volume
+  (section 7).
 - **Read what the configuration says.** `F$CONFIG` shows every
   configuration key, host paths included, to a user with `SYSPRV`, or
   to every user if the operator sets `vax.sysprv.fconfig` false (S1-10).
@@ -233,20 +252,28 @@ These are as powerful as on VMS, plus what govax adds:
 | `CMKRNL`, `CMEXEC` | Kernel or executive mode, and with it any privilege (`$SETPRV` from an inner mode). In kernel mode, a program can still halt the system (`HALT`, `XFC$HALT`), end govax (`XFC$QUIT_EMULATION`), and write to the operator's console. It can't cross the host lock. |
 | `SETPRV` | Every privilege. |
 | `OPER` | Operator functions: SHUTDOWN, `SET LOGINS`, `$BRKTHRU` to other users, queues. Attaching any container that `containers.json` lists to a drive, and taking out any that no one has mounted (section 1.3); with no list, and the host open to it, any container file. Mounting one still needs access to the drive. |
-| `SECURITY` | SHOW INTRUSION and DELETE/INTRUSION_RECORD. |
+| `SECURITY` | SHOW INTRUSION and DELETE/INTRUSION_RECORD; SET AUDIT and SHOW AUDIT, which choose the security alarms; `REPLY/ENABLE=SECURITY`, which receives them (with `OPER`). |
 
 Give a remote account any of these only if you would trust its owner
 with what the table says. `OPER` given to a remote account means trusting
 its owner with every container the list names.
 
-A disk drive has a security profile, as on VMS: owner [SYSTEM] and
-`S:RWPL,O:RWPL,G:R,W` by default, which `SET SECURITY/CLASS=DEVICE`
-changes. A new mount, and INITIALIZE, need read or control access to
-the drive, so a user outside the system group, without `SYSPRV`, mounts
-nothing in a drive until the operator opens it (`SET
+Every device has a security profile, as on VMS, made from its class's
+template (`SHOW SECURITY/CLASS=SECURITY_CLASS DEVICE`): a disk drive's
+owner is [SYSTEM] and its protection `S:RWPL,O:RWPL,G:R,W`; a terminal's
+and a printer's `S:RWPL,O:RWPL,G,W`. `SET SECURITY/CLASS=DEVICE` (or `SET
+PROTECTION/DEVICE`) changes one, with control access to it. A new
+mount, and INITIALIZE, need read or control access to the drive, so a
+user outside the system group, without `SYSPRV`, mounts nothing in a
+drive until the operator opens it (`SET
 SECURITY/CLASS=DEVICE/PROTECTION=(W:RWPL)`, or an ACE). A user's own RAM
-disk needs no access. The profile lasts until the system stops: set it
-again in SYSTARTUP_VMS.COM.
+disk needs no access. The disks' profiles and the templates are kept
+across a restart in `SYS$SYSTEM:VMS$OBJECTS.DAT`, and the alarm settings
+in `SYS$MANAGER:VMS$AUDIT_SERVER.DAT`, both on the system volume and
+both [SYSTEM]'s, `S:RWED,O:RWED,G,W`: a user can't read or change their
+way to a device or to quieter alarms. `SYSPRV` and `BYPASS` (and
+`READALL`, to read) reach past the files' protection, as they reach
+past any file's.
 
 ### 2.4 On the host
 
@@ -319,6 +346,25 @@ The other two follow VMS, and are the site's to set for each account
 
 3. New accounts have `/MAXJOBS=0`, unlimited, as on VMS.
 4. New accounts' minimum password length is 6, VMS's.
+
+### 3.5 Security alarms
+
+govax sends VMS's security alarms, as AUDIT$SERVER's messages, to the
+operators' terminals enabled for SECURITY (`REPLY/ENABLE=SECURITY`) and
+to `OPERATOR.LOG`. As shipped, the alarms are VMS 7.1's: ACL,
+authorization, break-ins, and login failures (`SHOW AUDIT/ALARM`).
+`SET AUDIT/ALARM/ENABLE` adds others: device access by condition
+(`ACCESS=FAILURE` with `/CLASS=DEVICE`), mailboxes made and deleted
+(`CREATE`, `DELETE`), and volumes mounted (`MOUNT`). govax keeps no
+audit journal, so `SET AUDIT/AUDIT` is kept and shown, and does nothing.
+Only a user with `SECURITY` can see or change the settings, and every
+change raises an alarm of its own, which can't be turned off.
+
+Enable what you will read. `ACCESS=SUCCESS` for devices raises an alarm
+at every read and write of every device, a flood by itself. If your
+users shouldn't be able to raise alarms with ACEs of their own, disable
+the ACL class (`SET AUDIT/ALARM/DISABLE=ACL`); the alarms of ACEs you
+put on objects go with it.
 
 ---
 
@@ -699,6 +745,12 @@ internet. Each is an open finding in Appendix B with a recommendation.
 - **Nothing is encrypted at rest** (section 5).
 - **Kernel mode can still stop the system.** Anyone you give `CMKRNL`
   can halt govax. That is the trust `CMKRNL` means on VMS too.
+- **Operators' messages can come in a flood.** A user can send
+  `REQUEST`s, or raise security alarms (section 3.5), as fast as a
+  program runs. govax bounds what each terminal holds, but the
+  operators' screens and `OPERATOR.LOG` take them all, as on VMS. Watch
+  the system volume's free space, start a new log (`REPLY/LOG`), and
+  disable the alarms you don't need.
 
 ---
 

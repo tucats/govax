@@ -125,13 +125,18 @@ func (t *Terminal) refusesBroadcast(sys *System, class uint32) bool {
 // breakThrough writes text, its carriage control applied, to t as a
 // broadcast of class (this file's opening comment), with the line being
 // typed written again after it if refresh. It reports whether t took it:
-// false if t refuses the class, and the message isn't written.
+// false if t refuses the class, or its queue is backed up past
+// noticeBacklog, and the message isn't written.
 func (sys *System) breakThrough(t *Terminal, text []byte, class uint32, refresh bool) bool {
 	if t.refusesBroadcast(sys, class) {
 		return false
 	}
 
 	if t.drv != nil {
+		if !t.drv.takesNotice() {
+			return false
+		}
+
 		_, _ = t.drv.write(text, writeOpts{breakthru: true, canCtrlO: true, refresh: refresh}, true)
 
 		return true
@@ -150,13 +155,18 @@ func (sys *System) breakThrough(t *Terminal, text []byte, class uint32, refresh 
 // cursor is mid-row, after a carriage return if not, as VMS 7.1's
 // broadcasts did (the opr150 probe's N01, C02, S00, B09, and B14, tt143's
 // G02); a line being typed is written again after it. It reports whether
-// t took it. A terminal that isn't driven gets text as it is.
+// t took it: not when it refuses the class or its queue is backed up
+// past noticeBacklog. A terminal that isn't driven gets text as it is.
 func (sys *System) notice(t *Terminal, text string, class uint32) bool {
 	if t.refusesBroadcast(sys, class) {
 		return false
 	}
 
 	if t.drv != nil {
+		if !t.drv.takesNotice() {
+			return false
+		}
+
 		_, _ = t.drv.write([]byte(text), writeOpts{breakthru: true, canCtrlO: true, refresh: true, ownRow: true}, true)
 
 		return true

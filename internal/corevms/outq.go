@@ -78,6 +78,27 @@ const (
 	lowWater  = 1024
 )
 
+// noticeBacklog is the most a terminal's queue may hold for a broadcast
+// to be queued after it (govax's choice, 16 times highWater: about sixty
+// of OPCOM's alarms). A broadcast never waits at the water marks, so a
+// terminal whose line doesn't drain (Ctrl/S held, a connection gone
+// quiet) would otherwise take every message sent to it into the host's
+// memory. One past it is dropped, the terminal counted as refusing it,
+// as VMS's OPCOM gives up on a terminal whose $BRKTHRU write times out
+// (docs/planning/PHASE-192 - device security.md, subtask 13: a security
+// alarm or a REQUEST sent in a loop).
+const noticeBacklog = 16 * highWater
+
+// takesNotice reports whether the queue has room for a broadcast:
+// it holds less than noticeBacklog, or a write would go nowhere (a
+// hang-up, Ctrl/O).
+func (d *drivenState) takesNotice() bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	return d.hung || d.discard || d.pendingBytes < noticeBacklog
+}
+
 // outputEcho is the echo of Ctrl/O, which turns output off and on: "Output
 // off" or "Output on" (ttline.Notice) on a line of its own, as
 // interruptEcho writes Interrupt, a blank row after it. The probe saw

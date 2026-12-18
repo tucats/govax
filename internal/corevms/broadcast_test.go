@@ -192,3 +192,50 @@ func TestBroadcast_targets(t *testing.T) {
 		t.Errorf("a user not logged in: status %#x, sent %d", st, sent)
 	}
 }
+
+// TestBroadcast_backlog: a terminal whose output doesn't drain (Ctrl/S
+// held) takes broadcasts until its queue holds noticeBacklog bytes; the
+// rest are refused, not queued in the host's memory without end. Ctrl/Q
+// sends what was queued, and broadcasts are taken again.
+func TestBroadcast_backlog(t *testing.T) {
+	f := newOutputFixture(t)
+	iosb := f.a.alloc(8)
+	text := strings.Repeat("x", 70)
+	msg := f.a.desc(text)
+
+	f.line.Feed("\x13")
+
+	const tries = 2000
+
+	sent, refused := 0, 0
+
+	for range tries {
+		wantR0(t, callLNM(t, f.env, serviceSysBrkthru, 0, msg, 0, 0, iosb), ssNormal)
+
+		_, s, _, r := brkthruIOSB(f.a, iosb)
+		sent += int(s)
+		refused += int(r)
+	}
+
+	// Each message is its text and a row's ends, under 80 bytes.
+	if sent+refused != tries || refused == 0 || sent > noticeBacklog/70+1 {
+		t.Errorf("%d broadcasts at a held terminal: %d sent, %d refused, want at most %d sent",
+			tries, sent, refused, noticeBacklog/70+1)
+	}
+
+	if got := f.line.TakeOutput(); got != "" {
+		t.Fatalf("output while Ctrl/S held it: %d bytes", len(got))
+	}
+
+	f.line.Feed("\x11")
+
+	if got := strings.Count(f.line.TakeOutput(), text); got != sent {
+		t.Errorf("after Ctrl/Q: %d messages, want the %d taken", got, sent)
+	}
+
+	wantR0(t, callLNM(t, f.env, serviceSysBrkthru, 0, f.a.desc("again"), 0, 0, iosb), ssNormal)
+
+	if _, s, _, _ := brkthruIOSB(f.a, iosb); s != 1 {
+		t.Errorf("a broadcast once drained: sent %d, want 1", s)
+	}
+}
