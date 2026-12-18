@@ -168,7 +168,8 @@ template, `$ASSIGN`, `$ALLOC`, ALLOCATE, and `$QIO` asking it, a
 terminal's owner the user's at login, disks' profiles and the templates
 kept in VMS$OBJECTS.DAT, SET AUDIT/ALARM and device alarms; held to `testdata/dev192` by
 multitest's `TestDEV192Oracle`) was planned and reviewed 2026-12-17 and
-carried out 2026-12-18; its doc is
+done 2026-12-18, with the author's hands-on check; its doc's "Where
+things stand" is the follow-up list; its doc is
 `docs/planning/PHASE-192 - device security.md`.
 PLAN.md's candidate phases (security auditing, VMS's virtual terminals,
 SHUTDOWN.COM by hand) are the next ideas.

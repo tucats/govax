@@ -241,7 +241,7 @@ questions, and a progress log extended as that phase is worked.
 | 189 | [PHASE-189 - READ time out](PHASE-189%20-%20READ%20time%20out.md) | READ/TIME_OUT: a read of the terminal limited to n seconds (0 to 255) from the prompt and between keys, as IO$M_TIMED limits a `$QIO` read, RMS$_TMO when the time runs out; READ's prompt written as VMS writes it; held to a probe of VMS 7.1 (`testdata/read189`, `TestRead189Oracle`); the web terminal's answerback taking control characters (`<CR>`) — planned and done 2026-12-16 |
 | 190 | [PHASE-190 - terminal GET](PHASE-190%20-%20terminal%20GET.md) | RMS's `$GET` of a terminal, every option: RAB$V_TMO and RAB$B_TMO, RAB$L_STV and the terminator, escape sequences in the record buffer, Ctrl/Z, CVT, RNE, RNF, PTA, CCO; `$TRMDEF` from VMS's values and item-list reads (`IO$M_EXTEND`, RAB$V_ETO with a XABTRM) and read-verify fields (TRM$K_EM_RDVERIFY); held to probes of VMS 7.1 (`testdata/get190`, `TestGet190Oracle`; `testdata/get190b`, four runs, `TestGet190bOracle`) — planned and done 2026-12-17 |
 | 191 | [PHASE-191 - containers and devices](PHASE-191%20-%20containers%20and%20devices.md) | Containers attached to drives: MOUNT with VMS's parameters (device, label, logical name) and `/CONTAINER`, `/OVERRIDE=IDENTIFICATION`; SYSMAN's attach, detach, and listing; VMS's operator-assisted mount (`/ASSIST`, OPCOM's requests, REPLY's SUBSTITUTE); `containers.json`, the administrator's list; INITIALIZE of an attached container; a drive's protection (SET and SHOW SECURITY/CLASS=DEVICE); held to a probe of VMS 7.1 (`testdata/mnt191`, `TestMNT191Oracle`) — planned and done 2026-12-17 |
-| 192 | [PHASE-192 - device security](PHASE-192%20-%20device%20security.md) | Device security: every device's profile from its class's template (DISK, TERMINAL, PRINTER, MAILBOX, DEFAULT), SHOW and SET SECURITY/CLASS=SECURITY_CLASS's templates; `$ASSIGN`, `$ALLOC`, ALLOCATE, and `$QIO` asking the profile (the R, W, L, and P bits with LOG_IO and PHY_IO); a terminal's owner the user's at login; disks' profiles and the templates kept across a boot in VMS$OBJECTS.DAT; SET AUDIT/ALARM and device alarms to the security operators; a probe of VMS 7.1 (`testdata/dev192`) — planned 2026-12-17 |
+| 192 | [PHASE-192 - device security](PHASE-192%20-%20device%20security.md) | Device security: every device's profile from its class's template (DISK, TERMINAL, PRINTER, MAILBOX, DEFAULT), SHOW and SET SECURITY/CLASS=SECURITY_CLASS's templates; `$ASSIGN`, `$ALLOC`, ALLOCATE, and `$QIO` asking the profile (the R, W, L, and P bits with LOG_IO and PHY_IO); a terminal's owner the user's at login; disks' profiles and the templates kept across a boot in VMS$OBJECTS.DAT; SET AUDIT/ALARM and device alarms to the security operators; a probe of VMS 7.1 (`testdata/dev192`) — planned 2026-12-17, done 2026-12-18 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3220,6 +3220,35 @@ added a test of every path at a remote terminal and an operator-log
 record of each MOUNT/CONTAINER's host file. The rest of device security
 is a candidate phase below.
 
+## Device security (Phase 192, done 2026-12-18)
+
+Every device has a security profile, an owner, a protection of R, W,
+P, and L, and an ACL, taken when it is made from its class's template,
+VMS's eleven (DISK, TERMINAL, PRINTER, MAILBOX, DEFAULT, ...), which
+SHOW and SET SECURITY/CLASS=SECURITY_CLASS/PROFILE=TEMPLATE show and
+change. One check asks a profile, so every path asks alike: `$ASSIGN`
+of a device that isn't shareable, `$ALLOC` and ALLOCATE (VMS 7.1's
+order: DEVALLOC, DEVMOUNT, NOPRIV, another's channel), RMS's and DCL's
+opens of a terminal, printer, or mailbox, and `$QIO` by a table of
+function codes beside the drivers' (a read R, a write W, a physical
+function PHY_IO); a disk's block I/O keeps its privileges. A login
+makes the user the owner of their terminal; an unprivileged user is
+refused a printer, OPA0:, idle units, and others' terminals until the
+operator opens one (SET SECURITY/CLASS=DEVICE, SET PROTECTION/DEVICE).
+Disks' profiles and changed templates are kept across a boot in
+SYS$SYSTEM:VMS$OBJECTS.DAT. SET AUDIT and SHOW AUDIT, their settings
+kept in SYS$MANAGER:VMS$AUDIT_SERVER.DAT, raise security alarms in VMS
+7.1's form at the terminals enabled for SECURITY: device access by the
+settings or a device's alarm ACEs, mailboxes made and deleted, volumes
+mounted and dismounted, and the listeners' break-ins. The probe
+`testdata/dev192`, run on VMS 7.1 on the author's simh VAX, settled the
+templates, the order of the refusals, and the alarms' texts; multitest's
+`TestDEV192Oracle` holds govax to it. A security review re-walked
+every path at a remote terminal and bounded a broadcast flood at a
+terminal that doesn't drain (64 KB queued, then dropped). Audits, the
+journal, and other classes' alarms are the candidate "Security
+auditing" below.
+
 ## Candidate phases
 
 Ideas the author and Claude have discussed and judged worth a phase of
@@ -3238,7 +3267,7 @@ their own, not yet planned.
   7.1's alarm texts for each event, and of the journal's reports, comes
   first; the journal's format would be govax's own.
 - **Device security** (left by Phase 191, 2026-12-17; taken up as Phase
-  192, planned 2026-12-17, but for audits, now
+  192, planned 2026-12-17 and done 2026-12-18, but for audits, now
   "Security auditing" above). Phase 191 checks
   a disk drive's profile (owner, protection, ACL) at MOUNT and
   INITIALIZE, and SET and SHOW SECURITY reach it. The rest: ALLOCATE,

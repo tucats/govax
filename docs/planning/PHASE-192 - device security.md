@@ -670,7 +670,9 @@ setup, and what the run changes and puts back.
     template changed and a new mailbox; an alarm on a terminal seen at
     the console; a disk's profile and an alarm setting kept across a
     restart).
+    (done 2026-12-18)
 16. **The close-out**: PLAN.md's summary, "Where things stand".
+    (done 2026-12-18)
 
 ## Progress log
 
@@ -1142,8 +1144,42 @@ setup, and what the run changes and puts back.
   security marked taken up. CLAUDE.md: the phase's line and corevms's
   map.
 
+- **Subtask 15 done: the author's hands-on check** passed, every item
+  of the checklist: an unprivileged user refused a printer and OPA0:
+  (and an idle unit, her own terminal hers); the operator opening a
+  device to her with SET SECURITY and closing it with SET
+  PROTECTION/DEVICE; the MAILBOX template changed and a new mailbox
+  taking it; an "Object access" alarm from her refused ALLOCATE seen at
+  the console enabled for SECURITY; a drive's profile and the SET AUDIT
+  setting kept across a restart, and the two kept files refused her.
+- **Subtask 16 done: the close-out.** PLAN.md's summary and row,
+  CLAUDE.md, this section; `build -i`.
+
 ## Where things stand
 
-Planned and reviewed 2026-12-17; the probe run and its findings folded
-in 2026-12-18; subtasks 3 to 14 done. Next: subtask 15, the author's
-hands-on check, then the close-out.
+Phase 192 done 2026-12-18: every subtask, with the author's hands-on
+check. The follow-ups:
+
+- **Security auditing** (PLAN.md's candidate phase): the audit journal
+  that `/AUDIT`'s settings would fill, ANALYZE/AUDIT, and the other
+  classes' events as alarms and audits (files' access and their alarm
+  and audit ACEs, logins, logouts and login failures, privileges,
+  AUTHORIZE, processes). SET AUDIT keeps their settings today and raises
+  nothing for them.
+- **The unconfirmed rules** in DEVIATIONS.md's Phase 192 entry, for a
+  probe round when one is worth it: an ordinary user's terminal
+  protection at login, where a channel-held `$ALLOC` falls against
+  NOPRIV, a mailbox's write and L access, SET AUDIT's options VMS 7.1
+  didn't show, the dismount and mount flags' names.
+- **The broadcast backlog** (`noticeBacklog`, 64 KB): govax's own; a
+  `$BRKTHRU` timeout counted as VMS counts it (the IOSB's third word)
+  would need its `timout` honored (Phase 150's bullet).
+- **The print symbiont as a process** (B02, the oracle's one listed
+  difference): VMS's symbiont is a process with channels to LPA0:, its
+  owner (SHOW DEVICE/FULL's owner process and reference count 2);
+  govax's symbiont is no process, and LPA0: shows no owner.
+- **Volumes' and logical name tables' profiles** can still be read and
+  not changed (Phase 93's bullet).
+- **RELEASE.md**: the next release's notes say that every device has a
+  profile, that ALLOCATE and opens of terminals and printers ask it,
+  and that SET AUDIT raises security alarms.
