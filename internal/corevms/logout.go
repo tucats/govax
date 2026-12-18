@@ -79,20 +79,6 @@ func (env *Environment) logoutAccounting() []string {
 		return fmt.Sprintf("  %s%*d%9s%s%*d", left, 35-len(left), l, "", right, 30-len(right), r)
 	}
 
-	// delta is a time in VMS's delta format, without its padding.
-	delta := func(t uint64) string {
-		if t == 0 {
-			return "0 00:00:00.00" // a delta time of 0 has no negative form
-		}
-
-		s, ok := formatVMSTime(uint64(-int64(t)), false)
-		if !ok {
-			return "****************"
-		}
-
-		return strings.TrimSpace(s)
-	}
-
 	elapsed := uint64(0)
 	if now > p.LoginTime {
 		elapsed = now - p.LoginTime
@@ -104,6 +90,27 @@ func (env *Environment) logoutAccounting() []string {
 		counts("Buffered I/O count:", int(p.BufferedIO), "Peak working set size:", int(env.WorkingSetPeak(env))),
 		counts("Direct I/O count:", int(p.DirectIO), "Peak page file size:", int(p.PageFilePeak)),
 		counts("Page faults:", int(p.PageFaults), "Mounted volumes:", int(p.VolumesMounted)),
-		fmt.Sprintf("  Charged CPU time:%24s   Elapsed time:%18s", delta(env.CPUTime(env)), delta(elapsed)),
+		fmt.Sprintf("  Charged CPU time:%24s   Elapsed time:%18s", accountingDelta(env.CPUTime(env)), accountingDelta(elapsed)),
 	}
+}
+
+// accountingDelta is a time, in 100-nanosecond units, in VMS's delta
+// format without its padding, as the accounting report shows it.
+//
+// A time of zero is "0 00:00:00.00". VMS itself formats a zero CPU time
+// as an absolute time, "17-NOV-1858 00:00:00.00" (the base date), since
+// $ASCTIM takes a quadword of 0 for a date rather than a delta: a batch
+// job too quick for its clock to measure shows it. govax doesn't copy
+// that slip.
+func accountingDelta(t uint64) string {
+	if t == 0 {
+		return "0 00:00:00.00"
+	}
+
+	s, ok := formatVMSTime(uint64(-int64(t)), false)
+	if !ok {
+		return "****************"
+	}
+
+	return strings.TrimSpace(s)
 }
