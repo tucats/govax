@@ -529,7 +529,12 @@ func applyCreateXABs(f *volume.File, in xabInputs, alq uint32) error {
 			id.RevisionDate = in.Revised
 		}
 
-		id.ExpirationDate = in.Expires
+		// A XABDAT's expiration date, when it gives one; otherwise the
+		// volume's retention set the date, or none (retention.go).
+		if in.Expires != 0 {
+			id.ExpirationDate = in.Expires
+		}
+
 		id.BackupDate = in.Backup
 
 		if in.HasAll {
@@ -562,6 +567,8 @@ func applyCloseXABs(f *volume.File, in xabInputs, now vmstime.VMSTime) error {
 		} else {
 			id.RevisionDate = now
 			id.Revision++
+
+			retainRevised(f, id, now)
 		}
 
 		if in.HasPro {

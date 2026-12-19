@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/ods2/ondisk"
@@ -253,6 +254,13 @@ func (t *MountTable) ACPAccessWith(device string, fid FileID, mode ACPAccessMode
 	}
 
 	f := a.File
+
+	// A read moves a file's expiration date when it's due (retention.go),
+	// on a volume that can be written. A date that can't be moved doesn't
+	// keep the file from being read.
+	if !mode.Write && t.Writable(device) {
+		_ = retainRead(f, time.Now())
+	}
 
 	// An access for writing charges the file's growth for the process
 	// (quota.go), with an overdraft mark of its own.

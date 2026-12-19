@@ -2,6 +2,7 @@ package rms
 
 import (
 	"strconv"
+	"time"
 
 	"github.com/tucats/ods2/ondisk"
 	"github.com/tucats/ods2/volume"
@@ -318,6 +319,12 @@ func openFID(ctx *Context, fac, shr byte, device string, vol *volume.Volume, fid
 	// open's.
 	if mode.Write {
 		a.File.Requester = NewQuotaRequester(ctx.Identity())
+	}
+
+	// A read moves the file's expiration date when it's due, as the
+	// ACP's access does (acp.go, retention.go).
+	if !mode.Write && ctx.Mounts.Writable(device) {
+		_ = retainRead(a.File, time.Now())
 	}
 
 	h := &FileHandle{File: a.File, Accessor: a, Mode: mode, Share: effectiveSharing(fac, shr), Writable: wantsWrite, Access: fac, claim: claim}

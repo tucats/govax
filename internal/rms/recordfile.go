@@ -968,6 +968,10 @@ func (s *Session) createVolumeRecordsAllocated(text string, attr ondisk.RecAttr,
 	}
 
 	f, err := vol.CreateFileVersionWith(dir, fullName, version, attr, profile, bm, ib)
+	if err == nil {
+		err = retainNewFile(vol, f)
+	}
+
 	if err != nil {
 		return FileLocation{}, err
 	}

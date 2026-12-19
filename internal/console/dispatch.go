@@ -1219,6 +1219,9 @@ func (d *Dispatcher) bindGrammar() {
 		}
 
 		// VMS 7.1's DELETE left %X10000001 (testdata/sum117's C31).
+		// /ERASE: each file's blocks written over as it goes (Phase 194).
+		selection.Erase = r.Present("ERASE") && !r.Negated("ERASE")
+
 		return d.utilityStatus(d.Console.cmd().DeleteSelected(r.List("SPEC"), r.Present("LOG") && !r.Negated("LOG"), selection), ssNormal|stsInhibitMsg)
 	})
 
@@ -1252,6 +1255,9 @@ func (d *Dispatcher) bindGrammar() {
 		if err != nil {
 			return err
 		}
+
+		// /ERASE: each version's blocks written over as it goes.
+		selection.Erase = r.Present("ERASE") && !r.Negated("ERASE")
 
 		// VMS 7.1's PURGE left %X10000001 (testdata/sel139's Z07).
 		return d.utilityStatus(d.Console.cmd().PurgeSelected(r.String("SPEC"), limit, r.Present("LOG") && !r.Negated("LOG"), selection), ssNormal|stsInhibitMsg)
@@ -1728,6 +1734,10 @@ func securityOptions(r *dcl.Result, form dclcmd.SecurityForm, files []string) (d
 		HasVersionLimit: r.Present("VERSION_LIMIT") && !r.Defaulted("VERSION_LIMIT"),
 		Class:           r.String("CLASS"),
 	}
+
+	// SET FILE/[NO]ERASE_ON_DELETE (Phase 194).
+	opts.HasEraseOnDelete = r.Present("ERASE_ON_DELETE")
+	opts.EraseOnDelete = !r.Negated("ERASE_ON_DELETE")
 
 	for _, item := range r.List("LIKE") {
 		if key, file, ok := strings.Cut(item, "="); ok && strings.HasPrefix("NAME", strings.ToUpper(key)) {

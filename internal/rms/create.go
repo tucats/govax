@@ -596,6 +596,10 @@ func createOnVolume(ctx *Context, fabAddr uint32, fac byte, p parsedName, cif bo
 		return 0, found, false, nil, rmsCreateFailed, stv, nil
 	}
 
+	if err == nil {
+		err = retainNewFile(vol, f)
+	}
+
 	if err != nil {
 		// Any other ods2/volume-layer failure (a
 		// directory-lookup problem past what ResolveDirectory already

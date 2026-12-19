@@ -845,6 +845,17 @@
 
    /BEFORE and /SINCE test the creation date of each file (the default).
 
+/ERASE_ON_DELETE
+
+      /ERASE_ON_DELETE
+      /NOERASE_ON_DELETE
+
+   Sets or clears each file's erase setting.  When it is set, DELETE
+   and PURGE erase the file: the blocks that it held are written over
+   before they are returned to the volume.  DIRECTORY/FULL shows the
+   setting as "Erase before deletion" among the file attributes.  See
+   also DELETE /ERASE.
+
 /EXCLUDE
 
       /EXCLUDE=(filespec[,...])

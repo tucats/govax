@@ -74,6 +74,14 @@ func (c *Context) DirectoryTo(specText string, opts rms.DirectoryOptions, output
 
 	opts.Selection = selection
 
+	// At a terminal, /FULL's file attributes line keeps within its width
+	// (rms's writeAttributeItems); in a file it doesn't.
+	if output == "" && c.RTL != nil {
+		if s, st := c.RTL.TerminalSettings("SYS$OUTPUT"); st == 0 {
+			opts.Width = int(s.Width)
+		}
+	}
+
 	// Owners and ACEs are named from the rights database, as VMS 7.1's
 	// DIRECTORY named them ("[PROT93,PROT93A]": docs/planning/PHASE-93 -
 	// file protection.md, A.4's "Display").

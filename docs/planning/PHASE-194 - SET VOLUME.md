@@ -654,7 +654,7 @@ Decision 7 (rename needs D).
 8. **The fields' effects** (Decision 6): extension, retention, erase on
    delete with DELETE/ERASE, PURGE/ERASE, and SET FILE/[NO]ERASE_ON_DELETE,
    and high-water marking; ods2's second tag if needed; tests in ods2,
-   rms, and `dclcmd`.
+   rms, and `dclcmd`. (done 2026-12-19)
 9. **The oracle**: `TestVOL194Oracle`; mnt193b's V01 off its list; what
    the comparison finds fixed, or listed as a difference with its
    reason.
@@ -962,9 +962,60 @@ giving C, its removal).
 At govax the probe's F01 to F06 match VMS's capture, every operation
 and status.
 
+Subtask 8 (done), the fields' effects, no ods2 tag needed:
+
+- **Extension** was already the volume's where a file's own is 0
+  (`autoextend.go`): B05's file grown by records matched VMS's sizes
+  with no change.
+- **Retention** (`rms/retention.go`), I01's rules: a file made gets its
+  creation plus the maximum, at each of the five places rms makes a
+  file (RMS's `$CREATE`, DCL's files, COPY, the ACP's create, the record
+  files); a `$CREATE`'s XABDAT date, when it gives one, wins. A written
+  file's close (`applyCloseXABs`, which DCL's OPEN/APPEND reaches too)
+  sets the revision plus the maximum, whatever the date was. A read, at
+  the ACP's access and RMS's `$OPEN`, on a volume mounted for writing,
+  moves a date due within the minimum to now plus the maximum and
+  leaves any other: I01's read, 2½ minutes into 5, left it, and the
+  rule for a due date is the *Guide to OpenVMS System Security*'s,
+  **unconfirmed** (whether a file with no date gets one at a read is
+  unconfirmed too: here it does, its date being "before" any time).
+  With retention 0, nothing is set.
+- **Erase on delete:** DELETE/ERASE and PURGE/ERASE (grammar `erase`,
+  carried as `rms.FileSelection.Erase`) set the file's FCH$V_ERASE just
+  before the delete (`eraseBeforeDelete`), and ods2's delete writes
+  zeros over the blocks it frees, as it already did for the file's or
+  the volume's mark; a file still open to a reader keeps the mark until
+  its last close. SET FILE/[NO]ERASE_ON_DELETE sets or clears
+  FCH$V_ERASE (`SecurityObject.SetEraseOnDelete`, write access needed),
+  revising the file once as SET's other changes do (J03's revision 2,
+  %X10000001). The pattern VMS writes isn't seen: zeros stay
+  **unconfirmed**. HELP has SET FILE /ERASE_ON_DELETE, PURGE /ERASE, and
+  DELETE's /ERASE among DELETE's qualifiers (VMS keeps it under DELETE's
+  "file" subtopic, which govax's DELETE help doesn't have).
+- **DIRECTORY/FULL** shows "Erase before deletion" among the file
+  attributes, and at a terminal breaks that line between items at the
+  terminal's width, the line before ending without its comma, as VMS
+  did at 80 columns (I01, J03: "No version limit" on a line of its
+  own). In a file or a batch job's log every item stays on one line,
+  as VMS's logs have them (sel139's, 111 columns). Whether an item
+  ending at exactly the width fits is **unconfirmed** (here it does).
+- **High-water marking** needs nothing: ods2 always reads a block past
+  a file's high-water mark as zeros, so /NOHIGHWATER_MARKING changes
+  what's kept and shown, not what a reader sees. A choice: govax never
+  shows a reader another file's old data.
+
+Tests: rms's `TestRetention` (made by DCL's way and by `$CREATE`, a
+read not due and due, a write, no retention), `TestEraseOnDelete` (a
+plain DELETE keeps the data; DELETE/ERASE, a file marked by SET FILE,
+and PURGE/ERASE's old version leave zeros), `TestAttributeItems` (80
+columns and none). At govax the probe's I01 and J01 to J05 match VMS's
+capture apart from times, file IDs, the blocks a file is given (J05),
+and LBN 0, the boot block VMS's INITIALIZE writes and govax's doesn't
+(J01, J03, J04's "LB SHOW" of block 0 after the marker is gone).
+
 ## Where things stand
 
 Planned and reviewed 2026-12-19. The probe has run (39 cases passed);
 its findings are folded into the decisions; ods2 is at v0.1.43; SET
-VOLUME, SET SECURITY/CLASS=VOLUME, and volume protection are in. Next:
-subtask 8, the fields' effects.
+VOLUME, SET SECURITY/CLASS=VOLUME, volume protection, and the fields'
+effects are in. Next: subtask 9, the oracle.

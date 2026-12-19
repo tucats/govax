@@ -169,6 +169,10 @@ func (t *MountTable) ACPCreate(device string, req ACPCreateRequest) (ACPCreated,
 		f, result, err = createInDirectory(vol, req, bm, ib)
 	}
 
+	if err == nil {
+		err = retainNewFile(vol, f)
+	}
+
 	if err != nil {
 		return ACPCreated{}, err
 	}

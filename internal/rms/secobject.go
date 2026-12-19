@@ -406,6 +406,25 @@ func (o *SecurityObject) SetVersionLimit(limit uint16) error {
 	return volume.SetVersionLimit(o.file, limit)
 }
 
+// SetEraseOnDelete sets or clears the file's erase characteristic,
+// FCH$V_ERASE (SET FILE/[NO]ERASE_ON_DELETE): set, DELETE and PURGE write
+// over its blocks before they're freed, as the volume's own erase
+// characteristic has them do for every file. It's a change to the file,
+// so the protection must give write access.
+func (o *SecurityObject) SetEraseOnDelete(on bool) error {
+	if !o.writable || !unchecked(o.creds) && !may(o.creds, o.vol, &o.file.Header, security.Write) {
+		return ErrNoPrivilege
+	}
+
+	return volume.UpdateHeader(o.file, func(h *ondisk.FileHeader, _ *ondisk.Ident) {
+		if on {
+			h.FileCharacteristics |= ondisk.FchErase
+		} else {
+			h.FileCharacteristics &^= ondisk.FchErase
+		}
+	})
+}
+
 // VersionLimit is the file's version limit, a directory's for the files
 // made in it (0 for none).
 func (o *SecurityObject) VersionLimit() uint16 { return o.file.Header.RecordAttributes.VersionLimit }

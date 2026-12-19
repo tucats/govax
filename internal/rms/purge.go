@@ -220,6 +220,12 @@ func (s *Session) purgeOnVolume(vol *volume.Volume, r resolvedSpec, keep uint16,
 					continue
 				}
 
+				if sel.Erase && openErr == nil {
+					if eraseErr := eraseBeforeDelete(f); eraseErr != nil {
+						return purged, eraseErr
+					}
+				}
+
 				if delErr := volume.DeleteFile(dir, name, version, bm, ib); delErr != nil {
 					return purged, fmt.Errorf("volume: purging %s: %w", name, delErr)
 				}

@@ -72,6 +72,12 @@ type FileSelection struct {
 	// commands' rule: /SINCE and /BEFORE never take such a file (VMS
 	// 7.1, testdata/sel139's D07, D09, X11).
 	NeverSetBefore bool
+
+	// Erase is DELETE's and PURGE's /ERASE: each file the selection takes
+	// is erased as it's deleted, its blocks written over before they're
+	// freed, whatever the file's and the volume's erase characteristics
+	// (eraseBeforeDelete). It chooses nothing.
+	Erase bool
 }
 
 // SelectFile is what a FileSelection needs to know of one file: its name

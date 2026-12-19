@@ -73,6 +73,18 @@
    /BEFORE and /SINCE test the creation date of each file (the
    default).
 
+/ERASE
+
+      /ERASE
+      /NOERASE (the default)
+
+   Erases each version as it is purged: the blocks that the version
+   held are written over before they are returned to the volume, so
+   that what it held can't be read from them afterwards.  Without
+   /ERASE, a version is erased only when its own erase setting (SET
+   FILE/ERASE_ON_DELETE) or its volume's (SET VOLUME/ERASE_ON_DELETE)
+   asks for it.
+
 /EXCLUDE
 
       /EXCLUDE=(filespec[,...])

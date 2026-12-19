@@ -39,6 +39,11 @@ type SelectionQualifiers struct {
 	// Confirm is /CONFIRM: each file selected is asked about, at the
 	// terminal (AskConfirm), before the command acts on it (confirm.go).
 	Confirm bool
+
+	// Erase is DELETE's and PURGE's /ERASE, which chooses no files but
+	// rides with the qualifiers that do: each file deleted has its blocks
+	// erased (rms.FileSelection's Erase).
+	Erase bool
 }
 
 // FileSelection reads the qualifiers' values: the times through
@@ -47,7 +52,7 @@ type SelectionQualifiers struct {
 // owner that isn't one CLI-F-NOSUCHID, and an /EXCLUDE with a device
 // CLI-F-INVQUAVAL.
 func (c *Context) FileSelection(q SelectionQualifiers) (rms.FileSelection, error) {
-	sel := rms.FileSelection{Date: q.Date}
+	sel := rms.FileSelection{Date: q.Date, Erase: q.Erase}
 
 	if q.Confirm {
 		sel.Confirm = c.confirmer()

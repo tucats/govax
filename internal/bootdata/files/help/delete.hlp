@@ -90,6 +90,18 @@
 
    /BEFORE and /SINCE test the creation date of each file (the default).
 
+/ERASE
+
+      /ERASE
+      /NOERASE (the default)
+
+   Erases each file as it is deleted: the blocks that the file held are
+   written over before they are returned to the volume, so that what
+   the file held can't be read from them afterwards.  Without /ERASE, a
+   file is erased only when its own erase setting (SET FILE
+   /ERASE_ON_DELETE) or its volume's (SET VOLUME/ERASE_ON_DELETE) asks
+   for it.
+
 /EXCLUDE
 
       /EXCLUDE=(filespec[,...])

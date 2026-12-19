@@ -384,6 +384,12 @@ func (s *Session) deleteOnVolume(vol *volume.Volume, r resolvedSpec, specText st
 				continue
 			}
 
+			if sel.Erase && openErr == nil {
+				if eraseErr := eraseBeforeDelete(f); eraseErr != nil {
+					return deleted, eraseErr
+				}
+			}
+
 			if delErr := volume.DeleteFile(dir, fullName, m.Version, bm, ib); delErr != nil {
 				return deleted, delErr
 			}

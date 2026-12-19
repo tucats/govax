@@ -41,6 +41,11 @@ import (
 // DirectoryOptions selects what DIRECTORY shows of each file, by its
 // qualifiers. Full implies the others but Versions and the layout ones.
 type DirectoryOptions struct {
+	// Width is the width of the terminal the listing goes to, which
+	// /FULL's file attributes line keeps within (writeAttributeItems);
+	// 0 for a file or a batch job's log, which have no limit.
+	Width int
+
 	Full bool
 	File bool
 	Size bool
@@ -640,8 +645,7 @@ func writeFullEntry(b *strings.Builder, name string, m filespec.Match, a FileAtt
 	}
 
 	b.WriteString("Shelved state:      Online \n")
-	fmt.Fprintf(b, "File attributes:    Allocation: %d, Extend: %d, %sGlobal buffer count: %d, %s%s\n",
-		a.Allocated, a.Extend, bucketText(a), a.GlobalBuffers, limit, characteristicsText(a.Characteristics))
+	writeAttributeItems(b, attributeItems(a, limit), opts.Width)
 	fmt.Fprintf(b, "Record format:      %s\n", recordFormatText(a))
 	fmt.Fprintf(b, "Record attributes:  %s\n", recordAttributesText(a.RecordAttributes))
 	b.WriteString("RMS attributes:     None\n")
@@ -772,7 +776,8 @@ func bucketText(a FileAttributes) string {
 // far as the examples go): testdata/pg64's page file shows ", Backups
 // disabled, MoveFile disabled", and testdata/backup69's tree shows
 // "Contiguous best try", "Contiguous", and "Directory file" (a directory
-// says ", Contiguous, Directory file"). The other characteristics' words
+// says ", Contiguous, Directory file"), and testdata/vol194's J03 "Erase
+// before deletion" (SET FILE/ERASE_ON_DELETE). The other characteristics' words
 // aren't known, so they show nothing.
 var characteristicWords = []struct {
 	bit  uint32
@@ -782,7 +787,58 @@ var characteristicWords = []struct {
 	{ondisk.FchContigB, "Contiguous best try"},
 	{ondisk.FchContig, "Contiguous"},
 	{ondisk.FchDirectory, "Directory file"},
+	{ondisk.FchErase, "Erase before deletion"},
 	{fchNoMove, "MoveFile disabled"},
+}
+
+// attributeItems are the items of /FULL's file attributes line, in VMS's
+// order: the allocation, the extension, an indexed or relative file's
+// bucket size, the global buffer count, the version limit (limit), and
+// the words for the file's characteristics.
+func attributeItems(a FileAttributes, limit string) []string {
+	items := []string{fmt.Sprintf("Allocation: %d", a.Allocated), fmt.Sprintf("Extend: %d", a.Extend)}
+
+	if bucket := bucketText(a); bucket != "" {
+		items = append(items, strings.TrimSuffix(bucket, ", "))
+	}
+
+	items = append(items, fmt.Sprintf("Global buffer count: %d", a.GlobalBuffers), limit)
+
+	for _, w := range characteristicWords {
+		if a.Characteristics&w.bit != 0 {
+			items = append(items, w.text)
+		}
+	}
+
+	return items
+}
+
+// writeAttributeItems writes /FULL's file attributes line: the items
+// joined by commas after "File attributes:", as long as they fit in
+// width. An item that would take the line past width starts a new line
+// under the first item, the line before it ending without its comma
+// (VMS 7.1 at an 80-column terminal: testdata/vol194's I01 and J03).
+// A width of 0 (a file, a batch job's log) puts every item on one line,
+// as VMS's listings in files have it (testdata/sel139's logs, 111
+// columns). Whether an item ending at exactly the width fits is
+// unconfirmed: here it does.
+func writeAttributeItems(b *strings.Builder, items []string, width int) {
+	const indent = "                    "
+
+	line := "File attributes:    " + items[0]
+
+	for _, item := range items[1:] {
+		if width > 0 && len(line)+len(", ")+len(item) > width {
+			b.WriteString(line + "\n")
+			line = indent + item
+
+			continue
+		}
+
+		line += ", " + item
+	}
+
+	b.WriteString(line + "\n")
 }
 
 // characteristicsText is what /FULL's file attributes line adds for a

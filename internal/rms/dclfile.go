@@ -416,6 +416,10 @@ func createDCLFile(ctx *Context, fac, shr byte, attr ondisk.RecAttr, p parsedNam
 		return nil, found, rmsCreateFailed
 	}
 
+	if err == nil {
+		err = retainNewFile(vol, file)
+	}
+
 	if err != nil {
 		return nil, found, rmsDeviceError
 	}

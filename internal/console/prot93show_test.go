@@ -52,6 +52,12 @@ func TestProt93TreeOracle(t *testing.T) {
 		}
 	}
 
+	// The logs are batch jobs', written to a file, where DIRECTORY/FULL
+	// keeps its file attributes on one line; at the console's 80-column
+	// terminal it would break them (rms's writeAttributeItems). 132
+	// columns hold the longest.
+	run("SET TERMINAL/WIDTH=132")
+
 	lines := 0
 
 	for log, commands := range map[string][]string{"prot93z.log": prot93TreeCommands, "prot93.log": prot93FCommands} {

@@ -880,6 +880,9 @@ grammar console
                     /type=$file/list          -
                     /prompt="File specification"
         qualifier   log
+        ! /ERASE (Phase 194): each file's blocks written over as it's
+        ! deleted, whatever the file's and the volume's erase settings.
+        qualifier   erase
         ! DELETE/QUEUE (Phase 98): a stopped queue and its jobs.
         qualifier   queue/syntax=delete_queue
         ! DELETE/CHARACTERISTIC (Phase 158): a queue characteristic.
@@ -1023,6 +1026,9 @@ grammar console
         qualifier   keep                -
                     /type=$integer
         qualifier   log
+        ! /ERASE (Phase 194): each version's blocks written over as it's
+        ! deleted.
+        qualifier   erase
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the files found are taken.
         qualifier   exclude -
@@ -2986,6 +2992,9 @@ grammar console
         ! value 32767, as SET DIRECTORY's).
         qualifier   version_limit/nonegatable -
                     /type=$string/default=""
+        ! /[NO]ERASE_ON_DELETE (Phase 194): the file's erase
+        ! characteristic, which has DELETE and PURGE erase its blocks.
+        qualifier   erase_on_delete
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md), all but /EXPIRED, as the DCL
         ! Dictionary gives SET FILE: which of the files are changed.

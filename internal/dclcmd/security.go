@@ -101,6 +101,13 @@ type SecurityOptions struct {
 	VersionLimit    string
 	HasVersionLimit bool
 
+	// EraseOnDelete is SET FILE/ERASE_ON_DELETE (true) or
+	// /NOERASE_ON_DELETE (false), HasEraseOnDelete whether either was
+	// given: the file's erase characteristic, FCH$V_ERASE, which has
+	// DELETE and PURGE erase its blocks.
+	EraseOnDelete    bool
+	HasEraseOnDelete bool
+
 	// Log is /LOG: each file changed is reported, %SET-I-MODIFIED.
 	Log bool
 
@@ -772,6 +779,18 @@ func (ch *securityChange) change(report *securityReport, o *rms.SecurityObject) 
 		changed = true
 
 		if err := o.SetVersionLimit(ch.versionLimit); err != nil {
+			report.message(setWriteErr, "SET-F-WRITEERR, error writing "+o.Name, ssNOPRIV)
+
+			return
+		}
+	}
+
+	// /ERASE_ON_DELETE revised the file, as the rest do (VMS 7.1:
+	// testdata/vol194's J03, revision 2).
+	if opts.HasEraseOnDelete {
+		changed = true
+
+		if err := o.SetEraseOnDelete(opts.EraseOnDelete); err != nil {
 			report.message(setWriteErr, "SET-F-WRITEERR, error writing "+o.Name, ssNOPRIV)
 
 			return

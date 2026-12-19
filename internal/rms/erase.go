@@ -5,6 +5,7 @@ import (
 
 	"github.com/tucats/govax/internal/security"
 
+	"github.com/tucats/ods2/ondisk"
 	"github.com/tucats/ods2/volume"
 )
 
@@ -166,4 +167,17 @@ func eraseOnVolume(ctx *Context, p parsedName) (foundFile, uint32, error) {
 	}
 
 	return found, 0, flushBitmaps(bm, ib)
+}
+
+// eraseBeforeDelete marks f to be erased when it's deleted (DELETE/ERASE,
+// PURGE/ERASE): the file's erase characteristic, FCH$V_ERASE, set in its
+// header, which ods2's delete honors by writing zeros over each block it
+// frees (VMS 7.1 left none of the probe's marker in them: testdata/vol194's
+// J04 and J05). A file still open to a reader keeps the mark until its
+// last close frees the blocks. What VMS writes over them isn't seen in
+// the probe; zeros are unconfirmed.
+func eraseBeforeDelete(f *volume.File) error {
+	return volume.UpdateHeader(f, func(h *ondisk.FileHeader, _ *ondisk.Ident) {
+		h.FileCharacteristics |= ondisk.FchErase
+	})
 }
