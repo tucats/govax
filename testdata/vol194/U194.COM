@@ -8,6 +8,9 @@ $ !   CLEANF   what case F's operations make in [VOL194] deleted
 $ !   MARK     the global symbol M set to a marker made for this run,
 $ !            ending in P2, so no block an earlier run left counts
 $ !   PUTBACK  everything the probe changes put back
+$ !   AUTH     TESTER's privileges set to P2 by AUTHORIZE, run from
+$ !            SYS$SYSTEM (where it finds SYSUAF.DAT), the default
+$ !            directory put back afterwards
 $ SET NOON
 $ GOTO 'P1'
 $ON:
@@ -56,5 +59,10 @@ $ SET SECURITY/PROTECTION=(S:RWED,O:RWED,G:RWE,W:RWE) -
      DUA2:[000000]VOL194.DIR;1
 $ DELETE DUA2:[000000]VOL194.DIR;1
 $ IF F$GETDVI("DUA2","MNT") THEN DISMOUNT/NOUNLOAD DUA2:
-$ MC AUTHORIZE MODIFY TESTER/PRIVILEGES=NOVOLPRO
+$ P2 = "NOVOLPRO"
+$AUTH:
+$ D = F$ENVIRONMENT("DEFAULT")
+$ SET DEFAULT SYS$SYSTEM
+$ MC AUTHORIZE MODIFY TESTER/PRIVILEGES='P2'
+$ SET DEFAULT 'D'
 $ EXIT

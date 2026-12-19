@@ -583,6 +583,16 @@ match the saved ones, except the revision date, if that changes.
   default). mountcmd's `TestImagesRun` covers both; the mount oracles
   and `TestDEV192Oracle` stay green.
 
+The author's first run stopped at SETUP: VMS's AUTHORIZE opens
+SYSUAF.DAT in the default directory, and the probe ran it from its
+own, so AUTHORIZE asked whether to create a new file. U194.COM's AUTH
+label runs it from SYS$SYSTEM and puts the default back; SETUP and
+PUTBACK go through it. The run at govax hadn't shown it, since govax's
+AUTHORIZE reaches the authorization database whatever the default
+directory (an older difference from VMS, not this phase's: VMS's
+AUTHORIZE takes the logical name SYSUAF, else SYSUAF.DAT in the
+default directory).
+
 ## Where things stand
 
 Planned and reviewed 2026-12-19. The probe waits for the author's run

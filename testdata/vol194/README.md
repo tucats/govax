@@ -53,7 +53,8 @@ volume's home block and security profile then decide.
 - `MRK194.COM` — `@MRK194 file marker`: eighty records of the marker
   repeated, so that every block of the file holds it.
 - `U194.COM` — the script's housekeeping (mount, dismount, the values
-  put back, PUTBACK), so that the lines the script types fit the screen.
+  put back, PUTBACK, and AUTH, AUTHORIZE run from SYS$SYSTEM, where it
+  finds SYSUAF.DAT), so that the lines the script types fit the screen.
 - `VOL194J.COM` — the batch jobs: TESTER's E1 to E4, E4P, and F, and
   SYSTEM's S.
 
@@ -65,7 +66,7 @@ TESTER, UIC [200,201], with TMPMBX and NETMBX.
     govax probe --connection mnt191 testdata/vol194
 
 SETUP grants TESTER VOLPRO as an authorized privilege (`MODIFY
-TESTER/PRIVILEGES=VOLPRO`, not a default one) and makes `DUA2:[VOL194]`,
+TESTER/PRIVILEGES=VOLPRO`, not a default one, through U194's AUTH) and makes `DUA2:[VOL194]`,
 TESTER's, open to the world, with KEEP.TXT and APP.TXT. Each case
 starts by mounting SCR191 /SYSTEM and ends by dismounting it, giving
 back what it changed (U194's RESTORE: label SCR191, owner [1,4],

@@ -1,0 +1,434 @@
+# probe testdata/vol194/vol194.probe started
+# mnt191.connection:23 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-mnt191.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax-mnt191.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/vol194.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/vol194.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-mnt191.conf-3> attach rq2 /Users/tom/Projects/vax/data/scr191.dsk
+| %SIM-INFO: RQ2: /Users/tom/Projects/vax/data/scr191.dsk Contains ODS2 File system
+| %SIM-INFO: RQ2: Volume Name: SCR191       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-mnt191.conf-4> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 19-DEC-2026 13:28:38.68
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  19-DEC-2026 13:28:41.31  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  19-DEC-2026 13:28:41.31  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  19-DEC-2026 13:28:41.31  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;141<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  19-DEC-2026 13:28:41.31  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;141
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  19-DEC-2026 13:28:41.38  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  19-DEC-2026 13:28:41.38  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  19-DEC-2026 13:28:41.38  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  19-DEC-2026 13:28:41.38  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  19-DEC-2026 13:28:41.46  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  19-DEC-2026 13:28:46.52  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  19-DEC-2026 13:28:46.56  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               19-DEC-2026 13:28:46.56
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 19-DEC-2026 13:28:46.64
+|
+:   Accounting information:
+# mnt191.connection:24 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1517         Peak working set size:     516
+|   Direct I/O count:               630         Peak page file size:      5017
+|   Page faults:                  10647         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.18   Elapsed time:
+# mnt191.connection:25 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:08.02<CR>
+# mnt191.connection:26 SYNC QUIET 2
+# vol194.probe:1 LOGIN SYSTEM
+# vol194.probe:1.2 LOGIN_DIALOG SYSTEM
+# vol194.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# vol194.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# vol194.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# vol194.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# vol194.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Saturday, 19-DEC-2026 12:41
+:     Last non-interactive login on Saturday, 19-DEC-2026 09:46<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# vol194.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# vol194.probe:1.2.7 WHEN "<NUL>"
+# vol194.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/vol194.dsk"
+# vol194.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# vol194.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# vol194.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# vol194.probe:2.2.2 WHEN "<NUL>$ "
+# vol194.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# vol194.probe:4 PROBE_DIRECTORY "DUA1:[VOL194]"
+# vol194.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[VOL194]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[VOL194]
+# vol194.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# vol194.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# vol194.probe:4.2.2 WHEN "<NUL>$ "
+# vol194.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# vol194.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[VOL194]"
+|
+: <CR><NUL>$<SP>
+# vol194.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# vol194.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/vol194/vol194.script started
+# 12 SET SIZE 80 24
+# 13 SET TIMEOUT 60
+# 15 SET KEYDELAY 50
+# 16 WATCH "sim> " STOP
+# 18 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 139 SETUP
+# 140 DEFS
+# 140.1 DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+# 140.1.1 TYPE "HERE = F$ENVIRONMENT(""DEFAULT"")"
+| HERE = F$ENVIRONMENT("DEFAULT")
+: <CR><NUL>$<SP>
+# 140.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 140.2 DCL "T = ""SYS$SYSDEVICE:[TESTER]"""
+# 140.2.1 TYPE "T = ""SYS$SYSDEVICE:[TESTER]"""
+| T = "SYS$SYSDEVICE:[TESTER]"
+: <CR><NUL>$<SP>
+# 140.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 140.3 DCL "LB :== $'HERE'LB194.EXE"
+# 140.3.1 TYPE "LB :== $'HERE'LB194.EXE"
+| LB :== $'HERE'LB194.EXE
+: <CR><NUL>$<SP>
+# 140.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 140.4 DCL "HOM :== @'HERE'HOM194"
+# 140.4.1 TYPE "HOM :== @'HERE'HOM194"
+| HOM :== @'HERE'HOM194
+: <CR><NUL>$<SP>
+# 140.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 140.5 DCL "MRK :== @'HERE'MRK194"
+# 140.5.1 TYPE "MRK :== @'HERE'MRK194"
+| MRK :== @'HERE'MRK194
+: <CR><NUL>$<SP>
+# 140.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 140.6 DCL "U :== @'HERE'U194"
+# 140.6.1 TYPE "U :== @'HERE'U194"
+| U :== @'HERE'U194
+: <CR><NUL>$<SP>
+# 140.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 140.7 DCL "V = ""DUA2:[VOL194]"""
+# 140.7.1 TYPE "V = ""DUA2:[VOL194]"""
+| V = "DUA2:[VOL194]"
+: <CR><NUL>$<SP>
+# 140.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 140.8 DCL "SUBT :== SUBMIT/USER=TESTER/NOPRINTER"
+# 140.8.1 TYPE "SUBT :== SUBMIT/USER=TESTER/NOPRINTER"
+| SUBT :== SUBMIT/USER=TESTER/NOPRINTER
+: <CR><NUL>$<SP>
+# 140.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 141 DCL "START/QUEUE SYS$BATCH"
+# 141.1 TYPE "START/QUEUE SYS$BATCH"
+| START/QUEUE SYS$BATCH
+: <CR><NUL>$<SP>
+# 141.2 SYNC "<NUL>$ " TIMEOUT 60
+# 142 DCL "MACRO LB194"
+# 142.1 TYPE "MACRO LB194"
+| MACRO LB194
+: <CR><NUL>$<SP>
+# 142.2 SYNC "<NUL>$ " TIMEOUT 60
+# 143 DCL "LINK LB194"
+# 143.1 TYPE "LINK LB194"
+| LINK LB194
+: <CR><NUL>$<SP>
+# 143.2 SYNC "<NUL>$ " TIMEOUT 60
+# 144 DCL "COPY VOL194J.COM 'T'"
+# 144.1 TYPE "COPY VOL194J.COM 'T'"
+| COPY VOL194J.COM 'T'
+: <CR><NUL>$<SP>
+# 144.2 SYNC "<NUL>$ " TIMEOUT 60
+# 145 DCL "SET SECURITY/OWNER=TESTER 'T'VOL194J.COM;"
+# 145.1 TYPE "SET SECURITY/OWNER=TESTER 'T'VOL194J.COM;"
+| SET SECURITY/OWNER=TESTER 'T'VOL194J.COM;
+: <CR><NUL>$<SP>
+# 145.2 SYNC "<NUL>$ " TIMEOUT 60
+# 146 DCL "MC AUTHORIZE MODIFY TESTER/PRIVILEGES=VOLPRO"
+# 146.1 TYPE "MC AUTHORIZE MODIFY TESTER/PRIVILEGES=VOLPRO"
+| MC AUTHORIZE MODIFY TESTER/PRIVILEGES=VOLPRO
+| <CR>%UAF-E-NAOFIL, unable to open system authorization file (SYSUAF.DAT)
+| -RMS-E-FNF, file not found
+: Do you want to create a new file?<SP>
+# 146.2 SYNC "<NUL>$ " TIMEOUT 60
+# FAILED at line 146.2: "<NUL>$ " not seen within 60 seconds
+# 30 CLEANUP
+# 31 DCL_INTERRUPT
+# 31.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 31.2 SYNC "<NUL>$ " TIMEOUT 60
+# 32 PUTBACK
+# 32.1 DEFS
+# 32.1.1 DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+# 32.1.1.1 TYPE "HERE = F$ENVIRONMENT(""DEFAULT"")"
+| HERE = F$ENVIRONMENT("DEFAULT")
+: <CR><NUL>$<SP>
+# 32.1.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 32.1.2 DCL "T = ""SYS$SYSDEVICE:[TESTER]"""
+# 32.1.2.1 TYPE "T = ""SYS$SYSDEVICE:[TESTER]"""
+| T = "SYS$SYSDEVICE:[TESTER]"
+: <CR><NUL>$<SP>
+# 32.1.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 32.1.3 DCL "LB :== $'HERE'LB194.EXE"
+# 32.1.3.1 TYPE "LB :== $'HERE'LB194.EXE"
+| LB :== $'HERE'LB194.EXE
+: <CR><NUL>$<SP>
+# 32.1.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 32.1.4 DCL "HOM :== @'HERE'HOM194"
+# 32.1.4.1 TYPE "HOM :== @'HERE'HOM194"
+| HOM :== @'HERE'HOM194
+: <CR><NUL>$<SP>
+# 32.1.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 32.1.5 DCL "MRK :== @'HERE'MRK194"
+# 32.1.5.1 TYPE "MRK :== @'HERE'MRK194"
+| MRK :== @'HERE'MRK194
+: <CR><NUL>$<SP>
+# 32.1.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 32.1.6 DCL "U :== @'HERE'U194"
+# 32.1.6.1 TYPE "U :== @'HERE'U194"
+| U :== @'HERE'U194
+: <CR><NUL>$<SP>
+# 32.1.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 32.1.7 DCL "V = ""DUA2:[VOL194]"""
+# 32.1.7.1 TYPE "V = ""DUA2:[VOL194]"""
+| V = "DUA2:[VOL194]"
+: <CR><NUL>$<SP>
+# 32.1.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 32.1.8 DCL "SUBT :== SUBMIT/USER=TESTER/NOPRINTER"
+# 32.1.8.1 TYPE "SUBT :== SUBMIT/USER=TESTER/NOPRINTER"
+| SUBT :== SUBMIT/USER=TESTER/NOPRINTER
+: <CR><NUL>$<SP>
+# 32.1.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 32.2 DCL "U PUTBACK"
+# 32.2.1 TYPE "U PUTBACK"
+| U PUTBACK
+| <CR>%MOUNT-I-MOUNTED, SCR191 mounted on _SIMVAX$DUA2:
+| %SET-E-OPENOUT, error opening DUA2:[VOL194]*.*;* as output
+| -RMS-E-DNF, directory not found
+| -SYSTEM-W-NOSUCHFILE, no such file
+| %DELETE-W-SEARCHFAIL, error searching for DUA2:[VOL194]*.*;*
+| -RMS-E-DNF, directory not found
+| -SYSTEM-W-NOSUCHFILE, no such file
+| %SET-E-OPENOUT, error opening DUA2:[000000]VOL194.DIR;1 as output
+| -RMS-E-FNF, file not found
+| %DELETE-W-SEARCHFAIL, error searching for DUA2:[000000]VOL194.DIR;1
+| -RMS-E-FNF, file not found
+| %UAF-E-NAOFIL, unable to open system authorization file (SYSUAF.DAT)
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 32.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 32.3 DCL "DELETE 'T'V194*.LOG;*,'T'VOL194J.COM;*"
+# 32.3.1 TYPE "DELETE 'T'V194*.LOG;*,'T'VOL194J.COM;*"
+| DELETE 'T'V194*.LOG;*,'T'VOL194J.COM;*
+| <CR>%DELETE-W-SEARCHFAIL, error searching for SYS$SYSDEVICE:[TESTER]V194*.LOG;*
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 32.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 32.4 DCL "DELETE 'HERE'V194*.LOG;*"
+# 32.4.1 TYPE "DELETE 'HERE'V194*.LOG;*"
+| DELETE 'HERE'V194*.LOG;*
+| <CR>%DELETE-W-SEARCHFAIL, error searching for DUA1:[VOL194]V194*.LOG;*
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 32.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 33 END CLEANUP
+# vol194.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# vol194.probe:6 PROBE_DONE
+# vol194.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# vol194.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# vol194.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# vol194.probe:6.2.2 WHEN "<NUL>$ "
+# vol194.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# vol194.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# vol194.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# vol194.probe:6.4.2 WHEN "<NUL>$ "
+# vol194.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# vol194.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# vol194.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# vol194.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# vol194.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# vol194.probe:8.2.2 WHEN "<NUL>$ "
+# mnt191.connection:30 SET KEYDELAY 50
+# mnt191.connection:31 LOGIN SYSTEM
+# logged in as SYSTEM already
+# mnt191.connection:32 DCL_INTERRUPT
+# mnt191.connection:32.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# mnt191.connection:32.2 SYNC "<NUL>$ " TIMEOUT 60
+# mnt191.connection:33 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   13:30:32<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  19-DEC-2026 13:30:33.03  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 74
+| Auditable event:          Audit server shutting down
+| Event time:               19-DEC-2026 13:30:33.03
+| PID:                      00000110       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  19-DEC-2026 13:30:33.13  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# mnt191.connection:34 WAIT FIRST TIMEOUT 900
+:  - use console to h
+# mnt191.connection:36 WHEN "SHUTDOWN COMPLETE"
+| alt system<CR><NUL><NUL>
+| Infinite loop, PC: 8185DAD3 (BRB 8185DAD3)
+: sim><SP>
+# mnt191.connection:37 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# mnt191.connection:39 SYNC QUIET 3
+# mnt191.connection:40 TYPE "EXIT"
+| EXIT
+| Goodbye
+# mnt191.connection:41 WAIT END TIMEOUT 30
+# probe testdata/vol194/vol194.probe ended, 1 failure
+# 39 cases: 39 not run
