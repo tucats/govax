@@ -430,6 +430,7 @@ on VMS, and finds there a stub whose XFC hands the call to Go (section
 | `librtl` | LIBRTL.EXE's LIB$ and STR$ routines, and the C library routines a program may call. |
 | `mthrtl` | MTHRTL.EXE, the mathematics library; its functions' arithmetic, which the PL/I compiler also folds constants with, is `mthrtl/mthfn`. |
 | `lbrrtl` | LBRSHR.EXE, the librarian's routines. |
+| `mountrtl` | MOUNTSHR.EXE's `$MOUNT` and DISMNTSHR.EXE's `$DISMOU`, the services VMS keeps in shareable images. |
 | `hfsrtl` | HFSRTL, govax's own library (VMS has none like it): the `HFS$` routines that let a program open, read, write, search, and manage host files, over `hfs`. |
 | `vmheap` | The heap's mechanisms beneath LIB$GET_VM and its zones. |
 | `ftnrtl` | FTNRTL.EXE, the FORTRAN run-time library: unlike the others, real VAX code, written in MACRO-32, assembled and linked by govax, and carried inside it. |
@@ -6887,7 +6888,8 @@ about, still runs the programs linked against an earlier one.
 
 govax's libraries are shareable images too, in `SYS$SHARE` where VMS's
 are: LIBRTL, LIBRTL2, MTHRTL, LBRSHR, SECURESHR and SECURESHRP, HFSRTL
-(govax's own host file library), DECC$SHR, and CMA$TIS_SHR. govax's own
+(govax's own host file library), DECC$SHR, CMA$TIS_SHR, and MOUNTSHR and
+DISMNTSHR (the `$MOUNT` and `$DISMOU` services). govax's own
 MACRO and LINK build them from MACRO-32 sources, which ship in
 `SYS$SOURCES` with a build procedure for each (`internal/rtlimage`), and
 `STARTUP.COM` installs them as VMS's startup installs VMS's. Each one's
@@ -6918,7 +6920,7 @@ the library's source, `$RTL_SHIM LIB$GET_EF,03B0`
 
 The *key* is the library's number in its high word (1 LIBRTL, 2 LIBRTL2,
 3 MTHRTL, 4 LBRSHR, 5 SECURESHR, 6 SECURESHRP, 7 HFSRTL, 8 DECC$SHR, 9
-CMA$TIS_SHR) and the routine's vector offset in its low word.
+CMA$TIS_SHR, 10 MOUNTSHR, 11 DISMNTSHR) and the routine's vector offset in its low word.
 `XFC$RTLSHIM` runs the Go function bound to the key
 (`corevms/rtlkey.go`; `machine/rtlkeys.go` binds every routine in
 `machine.ShimTable` to its key), with the caller's argument list at AP;
@@ -6994,6 +6996,7 @@ The codes say whose a routine is:
 | 5000 on | LBRSHR's, 5000 plus the entry's offset (`internal/lbrrtl`) |
 | 6000 on | SECURESHR's, 6000 plus the entry's offset (`internal/securertl`) |
 | 7000 on | HFSRTL's, 7000 plus the entry's offset (`internal/hfsrtl`) |
+| 8000 on, 8500 on | MOUNTSHR's and DISMNTSHR's, the base plus the entry's offset (`internal/mountrtl`) |
 | 10000 on | a routine of a library govax stands for that no table has, made on first use when an image's fixup names it, which signals NOTIMPL with the library and offset (`machine/unresolved.go`) |
 
 EXE$ASTRET, the AST exit (section 7.7), takes a stub's slot after the

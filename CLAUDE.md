@@ -372,14 +372,15 @@ this is the map.
   whatever its privileges. RMS's host context asks the same gate.
 - `internal/librtl` — LIBRTL's LIB$/STR$/OTS$/CVT$ routines as shims (`Routines`
   table; missing entries signal NOTIMPL). `internal/mthrtl` (MTHRTL), `internal/lbrrtl`
-  (LBRSHR), `internal/securertl` (SECURESHR) are built the same way, and so is
+  (LBRSHR), `internal/securertl` (SECURESHR), `internal/mountrtl` (MOUNTSHR's
+  `$MOUNT` and DISMNTSHR's `$DISMOU`, Phase 193) are built the same way, and so is
   `internal/hfsrtl` (HFSRTL, govax's own host file library: `HFS$` routines over
   `hfs`, Phase 156). MTHRTL's
   functions' arithmetic is `internal/mthrtl/mthfn`, a leaf the PL/I compiler folds
   constants with.
 - `internal/rtlimage` — the run-time libraries as images in SYS$SHARE (Phase
   175): LIBRTL, LIBRTL2, MTHRTL, LBRSHR, SECURESHR(P), HFSRTL, DECC$SHR,
-  CMA$TIS_SHR, each with VMS's transfer vector and GSMATCH, built by `go
+  CMA$TIS_SHR, MOUNTSHR, DISMNTSHR, each with VMS's transfer vector and GSMATCH, built by `go
   generate` from MACRO-32 sources (`src/rtlshim.mar`'s macros) that ship in
   SYS$SOURCES with a BUILDname.COM. Most entries are a stub whose XFC
   (`XFC$RTLSHIM` 06, `XFC$RTLJSB` 07) passes a key, library<<16|offset,

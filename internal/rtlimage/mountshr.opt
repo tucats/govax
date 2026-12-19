@@ -1,0 +1,15 @@
+! MOUNTSHR.OPT - the options that link MOUNTSHR.EXE, govax's mount
+! services library. BUILDMOUNTSHR.COM links it with
+!
+!	$ LINK/SHAREABLE=MOUNTSHR/NOSYSLIB/NOTRACEBACK MOUNTSHR/OPTIONS
+!
+! PROTECT=YES protects the clusters after it, so both modules are in
+! the one cluster, the vector first: every image section is protected,
+! as VMS's are. GSMATCH and IDENTIFICATION are VMS 7.1's own for
+! MOUNTSHR.EXE: never change them. The UNIVERSAL= line names the
+! service VMS's global symbol table makes a plain symbol.
+PROTECT=YES
+CLUSTER=MOUNTSHR_VECTOR,,,MNT_VECTOR.OBJ,MNT_SHIMS.OBJ
+GSMATCH=LEQUAL,1,1
+IDENTIFICATION="X-1"
+UNIVERSAL=SYS$VMOUNT

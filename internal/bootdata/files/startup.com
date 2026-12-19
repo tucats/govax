@@ -204,6 +204,10 @@ $    if f$search("SYS$SHARE:SECURESHRP.EXE") .nes. "" then -
         install add sys$share:secureshrp/open/header_resident/shared/protected
 $    if f$search("SYS$SHARE:SECURESHR.EXE") .nes. "" then -
         install add sys$share:secureshr/open/header_resident/shared
+$    if f$search("SYS$SHARE:MOUNTSHR.EXE") .nes. "" then -
+        install add sys$share:mountshr/open/header_resident/shared/protected
+$    if f$search("SYS$SHARE:DISMNTSHR.EXE") .nes. "" then -
+        install add sys$share:dismntshr/open/header_resident/shared/protected/nopurge
 $    if f$search("SYS$SHARE:HFSRTL.EXE") .nes. "" then -
         install add sys$share:hfsrtl/open/header_resident/shared
 $    if f$search("SYS$SHARE:DECC$SHR.EXE") .nes. "" then -

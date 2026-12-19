@@ -1,0 +1,17 @@
+	.TITLE	DMT_VECTOR - DISMNTSHR.EXE's transfer vector
+	.IDENT	/V1.0/
+;
+; DISMNTSHR.EXE is govax's copy of VMS's dismount services library:
+; $DISMOU, which VMS keeps in a shareable image rather than in the
+; system service vector, and which a program calls as it calls any
+; service. VMS 7.1's has one entry, SYS$DISMOU at ^X0.
+;
+; The entry jumps to its routine in DMT_SHIMS.MAR. RTLSHIM.MAR's macros
+; explain the forms, and BUILDDISMNTSHR.COM how to move a routine to VAX
+; code.
+;
+	$RTL_LIBRARY	11
+	$RTL_VECTOR
+
+	$RTL_CALL	SYS$DISMOU,0000
+	.END

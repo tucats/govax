@@ -452,7 +452,8 @@ Each time govax starts, it performs these steps:
    - installs the shareable images that govax supplies in `SYS$SHARE`
      (the run-time libraries `LIBRTL`, `LIBRTL2`, `MTHRTL`, `LBRSHR`,
      `SECURESHR`, `SECURESHRP`, `HFSRTL`, `DECC$SHR`, and `CMA$TIS_SHR`,
-     and `FTNRTL`, `PLIGRTL`, and `DCLSHR`) with `INSTALL ADD
+     the volume services `MOUNTSHR` and `DISMNTSHR`, and `FTNRTL`,
+     `PLIGRTL`, and `DCLSHR`) with `INSTALL ADD
      /OPEN/SHARED/HEADER_RESIDENT`, as VMS's startup installs its own, so that an
      image installed with privileges can use them,
    - and finally runs `SYS$MANAGER:SYSTARTUP_VMS.COM`, which is the
@@ -4324,7 +4325,7 @@ sparse host file and occupies only the space that its files use.
 | `[SYSTEM.SYSEXE]` | `SYS$SYSTEM` | `FCALC.EXE`, the calculator (see [FCALC](#fcalc-a-calculator)), and `PCALC.EXE`, the same program written in PL/I. `TYPE.EXE`, the TYPE command (see [TYPE](#type)). `WHAT.EXE`, the WHAT command (see [WHAT](#what-who-is-running-what)). `PAGEFILE.SYS`, the page file, when paging is on. |
 | `[SYSTEM.SYSMGR]` | `SYS$MANAGER` | `STARTUP.COM`, `SYSTARTUP_VMS.COM`, `SYLOGIN.COM`, `SYSHUTDWN.COM`, and `ADDUSER.COM`. `CONSOLE.DCL` and `DEBUG.DCL`, the command grammars for the console and the debugger. |
 | `[SYSTEM.SYSHLP]` | `SYS$HELP` | `HELPLIB.HLB`, `DBG$HELP.HLB`, and `UAFHELP.HLB`, the help libraries for DCL, the debugger, and AUTHORIZE. The help source files are in `[.SOURCES]` (the debugger's `DEBUG.HLP` and `SYSDEBUG.HLP` in `[.SOURCES.DEBUG]`, and AUTHORIZE's `AUTHORIZE.HLP` in `[.SOURCES.AUTHORIZE]`). `[.EXAMPLES]`, which is `SYS$EXAMPLES`, holds WHAT's source, command definition, help, build procedure, and `WHAT.TXT`, which explains how to turn it on. `[.EXAMPLES.FCALC]` holds the Fortran 90 sources for fcalc and `BUILDFCALC.COM`. `[.EXAMPLES.PCALC]` holds the PL/I sources and include files for PCALC and `BUILDPCALC.COM`. `[.EXAMPLES.CLI]` holds LEDGER, a PL/I example of SET COMMAND and the CLI$ routines, with its command definition files and a `README.TXT` that builds and runs it. `[.EXAMPLES.DCLSHR]` holds the PL/I sources of `TYPE.EXE` and `DCLSHR.EXE`, `BUILDDCLSHR.COM`, `MYTYPE.CLD`, and a `README.TXT` on changing TYPE. |
-| `[SYSTEM.SYSLIB]` | `SYS$LIBRARY`, `SYS$SHARE` | `STARLET.MLB`, the system macro library. `FORSYSDEF.TLB`, the FORTRAN definition modules. `PLIGSYSDEF.TLB`, the PL/I definition modules. `LIBRTL.EXE`, `LIBRTL2.EXE`, `MTHRTL.EXE`, `LBRSHR.EXE`, `SECURESHR.EXE`, `SECURESHRP.EXE`, `DECC$SHR.EXE`, and `CMA$TIS_SHR.EXE`, the run-time libraries, and `HFSRTL.EXE`, the host file library (see [Rebuilding a run-time library](#rebuilding-a-run-time-library)). `FTNRTL.EXE`, the FORTRAN run-time library. `PLIGRTL.EXE`, the PL/I run-time library. `DCLSHR.EXE`, routines for DCL commands written as programs, which TYPE uses. |
+| `[SYSTEM.SYSLIB]` | `SYS$LIBRARY`, `SYS$SHARE` | `STARLET.MLB`, the system macro library. `FORSYSDEF.TLB`, the FORTRAN definition modules. `PLIGSYSDEF.TLB`, the PL/I definition modules. `LIBRTL.EXE`, `LIBRTL2.EXE`, `MTHRTL.EXE`, `LBRSHR.EXE`, `SECURESHR.EXE`, `SECURESHRP.EXE`, `DECC$SHR.EXE`, and `CMA$TIS_SHR.EXE`, the run-time libraries, `MOUNTSHR.EXE` and `DISMNTSHR.EXE`, the `$MOUNT` and `$DISMOU` services, and `HFSRTL.EXE`, the host file library (see [Rebuilding a run-time library](#rebuilding-a-run-time-library)). `FTNRTL.EXE`, the FORTRAN run-time library. `PLIGRTL.EXE`, the PL/I run-time library. `DCLSHR.EXE`, routines for DCL commands written as programs, which TYPE uses. |
 | `[SYSTEM.SOURCES]` | `SYS$SOURCES` | `KERNEL.ASM` and `SSDEF.ASM`, the microkernel. The FTNRTL sources (`FTN_*.MAR`, `FTNRTL.OPT`) and `BUILDFTN.COM`. The PLIGRTL sources (`PLIRTL_*.MAR`, `PLIGRTL.OPT`) and `BUILDPLIGRTL.COM`. `STARLET.MAR`, `STARLETDEF.MAR`, and `BUILDSTARLET.COM`. The run-time libraries' sources: `RTLSHIM.MAR`, the macros they are built from, and for each library its modules (`LIB_*.MAR` for LIBRTL, `MTH_*.MAR` for MTHRTL, ...), its options file (`LIBRTL.OPT`), and its build procedure (`BUILDLIBRTL.COM`). `BUILDHELP.COM`, which rebuilds the help libraries. |
 | `[SYSTEM]` | `SYS$SYSROOT:[000000]` | `GOVAX$FILES.DAT`, the list of files that govax supplied. `GOVAX$UPDATE.LOG`, the log of the updates made at each start. |
 
@@ -4515,7 +4516,8 @@ change the copies built into govax itself.
 #### Rebuilding a run-time library
 
 The run-time libraries in `SYS$SHARE` (LIBRTL, LIBRTL2, MTHRTL, LBRSHR,
-SECURESHR, SECURESHRP, HFSRTL, DECC$SHR, and CMA$TIS_SHR) are built by
+SECURESHR, SECURESHRP, HFSRTL, DECC$SHR, CMA$TIS_SHR, MOUNTSHR, and
+DISMNTSHR) are built by
 govax's own `MACRO` and `LINK` from sources in `SYS$SOURCES`, and each
 has a procedure that rebuilds it:
 

@@ -1,0 +1,23 @@
+	.TITLE	MNT_VECTOR - MOUNTSHR.EXE's transfer vector
+	.IDENT	/V1.0/
+;
+; MOUNTSHR.EXE is govax's copy of VMS's mount services library: $MOUNT,
+; which VMS keeps in a shareable image rather than in the system service
+; vector, and which a program calls as it calls any service. VMS 7.1's
+; has two entries, each 8 bytes here at the offset VMS gives it:
+; SYS$MOUNT at ^X0, an entry point, and SYS$VMOUNT at ^X8, which VMS's
+; global symbol table makes a plain symbol. SYS$VMOUNT is the way in of
+; VMS's own MOUNT command, which no manual documents; govax's MOUNT
+; command calls SYS$MOUNT, so its routine, MNT$VMOUNT, signals
+; LIB$_NOTIMPL.
+;
+; Each entry jumps to its routine in MNT_SHIMS.MAR. RTLSHIM.MAR's macros
+; explain the forms, and BUILDMOUNTSHR.COM how to move a routine to VAX
+; code.
+;
+	$RTL_LIBRARY	10
+	$RTL_VECTOR
+
+	$RTL_CALL	SYS$MOUNT,0000
+	$RTL_CALL_PLAIN	SYS$VMOUNT,0008,MNT$VMOUNT
+	.END

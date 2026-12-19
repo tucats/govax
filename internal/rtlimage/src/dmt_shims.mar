@@ -1,0 +1,18 @@
+	.TITLE	DMT_SHIMS - DISMNTSHR.EXE's routines carried out in Go
+	.IDENT	/V1.0/
+;
+; DISMNTSHR.EXE's routine: $RTL_SHIM makes a routine a few bytes long
+; that hands govax the entry's key (DISMNTSHR's number, 11, and the
+; entry's offset in the vector) with an XFC instruction, which govax
+; answers by running the Go routine (internal/mountrtl) and coming back
+; with its status in R0 (RTLSHIM.MAR).
+;
+; To carry the routine out in VAX code instead, delete its line here,
+; add a module with the routine (an .ENTRY of the same name) to
+; DISMNTSHR.OPT and BUILDDISMNTSHR.COM, and rebuild.
+;
+	$RTL_LIBRARY	11
+	$RTL_CODE
+
+	$RTL_SHIM	SYS$DISMOU,0000
+	.END

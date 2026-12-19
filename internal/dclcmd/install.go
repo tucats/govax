@@ -46,7 +46,10 @@ type InstallOptions struct {
 // with privileges, and Lnkbl, a shareable image. Open, Hdr, Shar, Prv, and
 // Lnkbl's columns are VMS 7.1's (testdata/priv94, testdata/legacy72, and
 // testdata/what159's round 3: "Open Hdr Shar          Lnkbl ", Lnkbl after
-// the blanks of Prv and Prot); the others' places are govax's, after them
+// the blanks of Prv and Prot), and so is Nopurg's, an image installed
+// /NOPURGE, 15 columns after Lnkbl's (testdata/mnt193's A01, DISMNTSHR:
+// "Open Hdr Shar     Prot Lnkbl                Nopurg"); the places of
+// the three columns between them, and of Exe after it, are govax's
 // (unconfirmed).
 var InstallAttributes = []struct {
 	Qualifier, Column string
@@ -59,8 +62,9 @@ var InstallAttributes = []struct {
 	{"", "Lnkbl"},
 	{"WRITEABLE", "Wrt"},
 	{"ACCOUNTING", "Acnt"},
-	{"EXECUTE_ONLY", "Exe"},
 	{"RESIDENT", "Resid"},
+	{"PURGE", "Nopurg"}, // shown for /NOPURGE (installColumns)
+	{"EXECUTE_ONLY", "Exe"},
 }
 
 // INSTALL's own messages. INSTALL's facility number and the values are
@@ -171,9 +175,15 @@ func (c *Context) installAdd(kf corevms.KnownFile, found rms.FileLocation, opts 
 		}
 	}
 
+	// The attributes given, by name; /PURGE is the default, so only
+	// /NOPURGE is recorded, as NOPURGE.
 	kf.Attributes = map[string]bool{}
 	for name, on := range opts.Attributes {
-		if on {
+		switch {
+		case name == "PURGE" && !on:
+			kf.Attributes["NOPURGE"] = true
+		case name == "PURGE":
+		case on:
 			kf.Attributes[name] = true
 		}
 	}
@@ -329,6 +339,8 @@ func installColumns(kf corevms.KnownFile) string {
 			has = kf.Privileges != 0
 		case "Lnkbl":
 			has = kf.Linkable
+		case "Nopurg":
+			has = kf.Attributes["NOPURGE"]
 		default:
 			has = kf.Attributes[a.Qualifier]
 		}

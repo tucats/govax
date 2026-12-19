@@ -16,6 +16,7 @@ import (
 	"github.com/tucats/govax/internal/lbrrtl"
 	"github.com/tucats/govax/internal/librtl"
 	"github.com/tucats/govax/internal/lnm"
+	"github.com/tucats/govax/internal/mountrtl"
 	"github.com/tucats/govax/internal/mthrtl"
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/respath"
@@ -529,6 +530,7 @@ func (m *Machine) newRTL() *corevms.Environment {
 	mthrtl.Register(sys.Shims())    // MTHRTL.EXE's (docs/planning/PHASE-77 - MTHRTL.md)
 	lbrrtl.Register(sys.Shims())    // LBRSHR.EXE's (docs/planning/PHASE-90 - VMS help.md)
 	securertl.Register(sys.Shims()) // SECURESHR.EXE's (docs/planning/PHASE-93 - file protection.md)
+	mountrtl.Register(sys.Shims())  // MOUNTSHR.EXE's and DISMNTSHR.EXE's (docs/planning/PHASE-193 - mount services.md)
 	hfsrtl.Register(sys.Shims())    // HFSRTL's, govax's own (docs/planning/PHASE-156 - host file system library.md)
 	bindRTLKeys(sys.Shims())        // the same routines by key, for the images (rtlkeys.go)
 	m.unresolved = unresolvedStubs{}

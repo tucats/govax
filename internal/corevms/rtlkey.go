@@ -41,6 +41,8 @@ var RTLImages = []string{
 	"HFSRTL",
 	"DECC$SHR",
 	"CMA$TIS_SHR",
+	"MOUNTSHR",
+	"DISMNTSHR",
 }
 
 // RTLKey is the key of the routine at offset in library's transfer

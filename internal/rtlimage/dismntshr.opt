@@ -1,0 +1,13 @@
+! DISMNTSHR.OPT - the options that link DISMNTSHR.EXE, govax's dismount
+! services library. BUILDDISMNTSHR.COM links it with
+!
+!	$ LINK/SHAREABLE=DISMNTSHR/NOSYSLIB/NOTRACEBACK DISMNTSHR/OPTIONS
+!
+! PROTECT=YES protects the clusters after it, so both modules are in
+! the one cluster, the vector first: every image section is protected,
+! as VMS's are. GSMATCH and IDENTIFICATION are VMS 7.1's own for
+! DISMNTSHR.EXE: never change them.
+PROTECT=YES
+CLUSTER=DISMNTSHR_VECTOR,,,DMT_VECTOR.OBJ,DMT_SHIMS.OBJ
+GSMATCH=LEQUAL,1,1
+IDENTIFICATION="X-2"

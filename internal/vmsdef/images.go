@@ -120,6 +120,39 @@ var SharedImageSections = map[string][]SharedImageSection{
 		{Offset: 0xCE00, Pages: 14, Flags: 4<<24 | isdWRT | isdCRF},
 		{Offset: 0xEA00, Pages: 6, Flags: 2<<24 | isdWRT | isdFixupVec},
 	},
+	// MOUNTSHR and DISMNTSHR, from VMS 7.1's images (govax analyze
+	// --image, docs/planning/PHASE-193 - mount services.md, A.1): every
+	// section protected; the type in the high byte (1 shared fixed, 2
+	// private fixed, 3 shared position-independent, 4 private
+	// position-independent).
+	"MOUNTSHR": {
+		{Offset: 0, Pages: 1, Flags: 4<<24 | isdProtect},
+		{Offset: 0x200, Pages: 1, Flags: 4<<24 | isdVector | isdProtect},
+		{Offset: 0x400, Pages: 159, Flags: 1<<24 | isdProtect},
+		{Offset: 0x14200, Pages: 1, Flags: 3<<24 | isdProtect},
+		{Offset: 0x14400, Pages: 3, Flags: 1<<24 | isdVector | isdProtect},
+		{Offset: 0x14A00, Pages: 1, Flags: 4<<24 | isdCRF | isdWRT | isdVector | isdProtect},
+		{Offset: 0x14C00, Pages: 3, Flags: 1<<24 | isdCRF | isdWRT | isdProtect},
+		{Offset: 0x15200, Pages: 19, Flags: 1<<24 | isdCRF | isdWRT | isdProtect},
+		{Offset: 0x17800, Pages: 230, Flags: 2<<24 | isdCRF | isdWRT | isdProtect},
+		{Offset: 0x34400, Pages: 2, Flags: 2<<24 | isdCRF | isdWRT | isdFixupVec | isdProtect},
+	},
+	"DISMNTSHR": {
+		{Offset: 0, Pages: 1, Flags: 4<<24 | isdProtect},
+		{Offset: 0x200, Pages: 1, Flags: 4<<24 | isdVector | isdProtect},
+		{Offset: 0x400, Pages: 1, Flags: 1<<24 | isdProtect},
+		{Offset: 0x600, Pages: 2, Flags: 4<<24 | isdProtect},
+		{Offset: 0xA00, Pages: 2, Flags: 4<<24 | isdVector | isdProtect},
+		{Offset: 0xE00, Pages: 1, Flags: 1<<24 | isdProtect},
+		{Offset: 0x1000, Pages: 1, Flags: 4<<24 | isdProtect},
+		{Offset: 0x1200, Pages: 1, Flags: 4<<24 | isdVector | isdProtect},
+		{Offset: 0x1400, Pages: 1, Flags: 1<<24 | isdProtect},
+		{Offset: 0x1600, Pages: 1, Flags: 2<<24 | isdCRF | isdWRT | isdProtect},
+		{Offset: 0x1800, Pages: 9, Flags: 2<<24 | isdCRF | isdWRT | isdProtect},
+		{Offset: 0x2A00, Pages: 14, Flags: 2<<24 | isdProtect},
+		{Offset: 0x4600, Pages: 1, Flags: 3<<24 | isdProtect},
+		{Offset: 0x4800, Pages: 1, Flags: 2<<24 | isdCRF | isdWRT | isdFixupVec | isdProtect},
+	},
 	"SECURESHRP": {
 		{Offset: 0, Pages: 1, Flags: 3<<24 | isdProtect},
 		{Offset: 0x200, Pages: 1, Flags: 3<<24 | isdProtect},
@@ -155,11 +188,15 @@ const (
 // 7.1's map of TB175.EXE (testdata/rtl175/vax/tb175.map), their symbol
 // counts from their global symbol tables (DECC$SHR's names its routines
 // twice, the second in lowercase, which govax's image of it doesn't).
+// MOUNTSHR and DISMNTSHR are from VMS 7.1's images themselves
+// (docs/planning/PHASE-193 - mount services.md, A.1).
 var KnownImages = map[string]SharedImage{
 	"SECURESHR":   {Pages: 2, MajorID: 1, MinorID: 2, Match: 2, Sections: 6},
 	"SECURESHRP":  {Pages: 1, MajorID: 1, MinorID: 1, Match: 2, Sections: 8},
 	"DECC$SHR":    {Pages: 16, MajorID: 2, MinorID: 1, Match: 2, Symbols: 1411, Psects: 1, Sections: 10},
 	"CMA$TIS_SHR": {Pages: 3, MajorID: 1, MinorID: 5, Match: 2, Symbols: 61, Psects: 1, Sections: 4},
+	"MOUNTSHR":    {Pages: 1, MajorID: 1, MinorID: 1, Match: 2, Symbols: 2, Psects: 1, Sections: 10},
+	"DISMNTSHR":   {Pages: 1, MajorID: 1, MinorID: 1, Match: 2, Symbols: 1, Psects: 1, Sections: 14},
 }
 
 // ImageUses names, for a shareable image in SharedImages or KnownImages,

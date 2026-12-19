@@ -1,0 +1,23 @@
+	.TITLE	MNT_SHIMS - MOUNTSHR.EXE's routines carried out in Go
+	.IDENT	/V1.0/
+;
+; Every routine of MOUNTSHR.EXE has a line here: $RTL_SHIM makes a
+; routine a few bytes long that hands govax the entry's key (MOUNTSHR's
+; number, 10, and the entry's offset in the vector) with an XFC
+; instruction, which govax answers by running the Go routine
+; (internal/mountrtl) and coming back with its status in R0
+; (RTLSHIM.MAR). SYS$VMOUNT's routine is named MNT$VMOUNT
+; (MNT_VECTOR.MAR).
+;
+; To carry a routine out in VAX code instead, delete its line here, add
+; a module with the routine (an .ENTRY of the same name) to MOUNTSHR.OPT
+; and BUILDMOUNTSHR.COM, and rebuild.
+;
+; The lines are in the vector's order.
+;
+	$RTL_LIBRARY	10
+	$RTL_CODE
+
+	$RTL_SHIM	SYS$MOUNT,0000
+	$RTL_SHIM	MNT$VMOUNT,0008
+	.END

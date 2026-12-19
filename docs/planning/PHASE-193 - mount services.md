@@ -298,18 +298,26 @@ What this settles or changes:
    The P1 vector is left alone, as VMS's is. The Go routines are a new
    package, `internal/mountrtl`, registered by `machine` as `securertl`
    is.
-2. **One engine, in `mountrtl`.** The work in `dclcmd`'s `mount.go`,
-   `mountkind.go`, `assist.go`, and `volumealarm.go` moves to
-   `mountrtl`, where it runs on an `Environment` alone (its logical
-   names, the System's mount and device tables). It takes a request,
-   the item list as a Go value (devices, labels, logical name, flags,
-   comment, owner, protection), and returns a condition value; what it
-   writes goes to the process's SYS$OUTPUT. `SYS$MOUNT` and
-   `SYS$DISMOU` are its only callers from VAX code. The mounts govax
+2. **One engine, in `dclcmd`, reached through the System** (revised
+   2026-12-19, at subtask 5). The work in `dclcmd`'s `mount.go`,
+   `mountkind.go`, `assist.go`, and `volumealarm.go` stays in `dclcmd`,
+   where the device checks, the containers' one place
+   (`containers.go`), the alarms, and the RAM disk it uses already are,
+   but becomes an engine whose request is the item list as a Go value
+   (devices, labels, logical name, the flags, comment, owner,
+   protection) rather than MOUNT's qualifiers, run on a `Context` made
+   from the calling process's `Environment` (its logical names, the
+   System's mount and device tables, its SYS$OUTPUT). It returns a
+   condition value and writes only what the service writes
+   (Decision 6). `corevms.System` carries it as an interface,
+   `VolumeServices`, which `dclshell` sets when it starts a system, as
+   it sets the System's other hooks, so that `mountrtl` (and through it
+   `machine`) never imports `dclcmd` and its compilers. `SYS$MOUNT` and
+   `SYS$DISMOU` are its only callers from VAX code; the mounts govax
    makes itself (the system volume at boot, `vax.default.volume.*`,
-   `--attach`) call its Go entry, so that their tables and rules are
-   the same. `mountrtl` imports `corevms` and `rms`, and no import cycle
-   arises.
+   `--attach`) call it directly, so that their tables and rules are the
+   same. Moving the engine into `mountrtl`, as first planned, would have
+   pulled most of `dclcmd`'s helpers with it.
 3. **`/CONTAINER` stays out of the item list.** No item code reaches a
    host file, so a program's `$MOUNT` can't reach the host, which keeps
    Phase 186's lock simple. MOUNT/CONTAINER puts the container in the
@@ -752,11 +760,11 @@ What the first left open, for the author's run:
    vectors, the options, the builds, `RTLImages`, LINK's descriptions,
    and STARTUP.COM; a program calling `SYS$MOUNT` and `SYS$DISMOU`
    links and reaches the stubs (NOTIMPL until subtasks 6 and 8);
-   `TestCommittedImage`.
-5. **The engine** (Decision 2): `internal/mountrtl` with the code
-   moved out of `dclcmd`, `dclcmd`'s MOUNT and DISMOUNT its callers for
-   now, and nothing changed in what they do. The full suite and
-   `TestMNT191Oracle` stay green.
+   `TestCommittedImage`. (done 2026-12-19)
+5. **The engine** (Decision 2): `dclcmd`'s mount code as an engine
+   over the item list, `corevms.VolumeServices` and `dclshell` setting
+   it, MOUNT and DISMOUNT its callers for now, and nothing changed in
+   what they do. The full suite and `TestMNT191Oracle` stay green.
 6. **`$MOUNT`** (Decisions 4 to 6, 11): MOUNT's messages and codes
    (mnt193b's M02), the item list, each item's
    rule, OWNER and VPROT, the statuses, the messages, alarms, and
@@ -864,6 +872,18 @@ What the first left open, for the author's run:
   golden `process_services` was stale since Phase 192's fixture change
   (a full device name six bytes longer), rewritten.
 
+- Subtask 4: MOUNTSHR.EXE and DISMNTSHR.EXE. `internal/mountrtl`
+  (entries, `Register`, `Links`, codes 8000 and 8500 on), images 10 and
+  11 in `RTLImages`, `rtlimage`'s `mnt_*.mar` and `dmt_*.mar`, the
+  options (`PROTECT=YES`, VMS 7.1's GSMATCH and idents, SYS$VMOUNT a
+  plain symbol), the build procedures, and the committed images; LINK's
+  descriptions from VMS's images (`KnownImages`,
+  `SharedImageSections`); STARTUP.COM installs both protected,
+  DISMNTSHR `/NOPURGE`. INSTALL LIST had no Nopurg column (a gap): its
+  place is VMS's from A01, 15 columns after Lnkbl, Exe moved after it.
+  mountrtl's tests link a program calling both services, whose map
+  names both images and whose calls reach the stubs (NOTIMPL for now).
+
 ## Where things stand
 
 mnt193's findings are folded into the decisions. The second probe,
@@ -871,5 +891,5 @@ mnt193's findings are folded into the decisions. The second probe,
 
     govax probe --connection mnt191 testdata/mnt193b
 
-Subtasks 1 and 3 are done; 4 and 5 go on meanwhile (they need nothing
+Subtasks 1, 3, and 4 are done; 5 goes on meanwhile (it needs nothing
 from mnt193b).

@@ -357,7 +357,7 @@ func (d *Dispatcher) bindGrammar() {
 				opts.Privileges = append([]string{}, r.List("PRIVILEGED")...)
 			}
 
-			for _, a := range append(dclcmd.InstallAttributes, struct{ Qualifier, Column string }{"PURGE", ""}) {
+			for _, a := range dclcmd.InstallAttributes {
 				if a.Qualifier != "" && r.Present(a.Qualifier) {
 					opts.Attributes[a.Qualifier] = !r.Negated(a.Qualifier)
 				}
