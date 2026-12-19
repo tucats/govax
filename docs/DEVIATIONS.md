@@ -1993,11 +1993,15 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **A device's profile** is VMS 7.1's disks' ([1,4], `(S:RWPL,O:RWPL,G:R,W)`) for every device; a volume's,
     a logical name table's, and a security class's can be read and not changed. *(Devices and security classes
     resolved in Phase 192: each device takes its class's template, VMS's eleven, and DEVICE's templates can be
-    changed; a volume's and a logical name table's profiles still can't.)*
+    changed; a volume's and a logical name table's profiles still can't.)* *(Volumes resolved in Phase 194:
+    SET SECURITY/CLASS=VOLUME and SET VOLUME change a volume's owner, protection, and ACL, in its home block and
+    SECURITY.SYS; a logical name table's profile still can't be changed.)*
   - **No auditing**: alarm and audit ACEs are kept, shown, and matched as VMS 7.1 matches them, and do nothing; and no
     volume protection: a volume's code is shown and decides nothing. *(Alarms resolved in Phase 192: SET AUDIT's
     ACCESS settings and a device's alarm ACEs raise security alarms at the operators' terminals; an audit ACE, and
-    an alarm ACE on a file, still do nothing, and a volume's code still decides nothing.)*
+    an alarm ACE on a file, still do nothing, and a volume's code still decides nothing.)* *(Volume protection
+    resolved in Phase 194: a volume's code and ACL are checked before a file's, R, W, C, and D, held to
+    `testdata/vol194`'s F cases.)*
 - **Status**: kept until a probe shows otherwise. `testdata/vms93` (Phase 93's subtask 14, 2026-11-15) agreed with
   govax on every file's listing and access, and settled the user file open's sharing rule, which govax now follows
   (round 3's case 458, once listed here).
@@ -2932,7 +2936,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     rule govax copies without an explanation. A disk's owner UIC is [1,4] unless it has
     one.
   - **SET VOLUME** is missing (`%DCL-W-IVKEYW`); the probe's first command was SET
-    VOLUME/PROTECTION.
+    VOLUME/PROTECTION. *(Resolved in Phase 194: SET VOLUME, every qualifier, held to
+    `testdata/vol194`.)*
   - **Users' RAM disks** are govax's own (VMS has no such quota): an ordinary user's
     DEFINE/DEVICE of an MD device, its `vax.ramdisk.user` quota and `%GOVAX-E-RAMQUOTA`, its
     device's kernel-mode allocation to the job, `%SYSTEM-W-DEVALLOC` for another job's disk,
@@ -2948,7 +2953,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     file; COPY/LOG to NL: names the output as given and counts records, `copied to NL:
     (12 records)`, as govax's does since step 6f; NEWFILES follows a wildcard's.)*
 - **Status**: open. The probe settled most of it. Kept: the BADQUALIFIERCOMBO and DISK$ name
-  differences (the follow-up list in Phase 151's doc), SET VOLUME (missing), and the rules
+  differences (the follow-up list in Phase 151's doc), SET VOLUME (missing; resolved in
+  Phase 194), and the rules
   that need a second job, in the Phase 151 entry's list.
 
 ### [Phase 149] The debugger in any process (the multiuser program)
@@ -4544,7 +4550,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     device name); SHOW DEVICE/FULL's cache rows are fixed figures; a job table's quota isn't
     shown; a SYNCHRONIZE of a job already gone keeps Phase 98's end (VMS said NOSUCHENT).
   - **MOUNT's checks**: `/OVERRIDE`'s keywords other than IDENTIFICATION change nothing (no
-    SECURITY.SYS, shadowing, or tapes), and their refusal, like `/QUOTA`'s and `/NOQUOTA`'s
+    SECURITY.SYS, shadowing, or tapes; Phase 194 brought SECURITY.SYS, and `/OVERRIDE=SECURITY`
+    still changes nothing), and their refusal, like `/QUOTA`'s and `/NOQUOTA`'s
     for a shared first mount, is `%MOUNT-F-NOPRIV`; a RAM disk's keywords ask for VOLPRO
     alone. The drive's protection is asked after NOSYSNAM, NOGRPNAM, DEVALLOC, and DEVMOUNT
     and before MEDOFL, and with `/CONTAINER` after OPER and the host, before the container
@@ -4624,3 +4631,28 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     a private volume is 0 to a job that hasn't mounted it; SHOW DEVICE/FULL's Volume Status of
     a volume marked for dismount without `/NOUNLOAD`.
 - **Status**: open (govax's own).
+
+### [Phase 194] SET VOLUME and a volume's protection
+
+- **Where**: `internal/rms` (`setvolume.go`, `volsecurity.go`, `volaccess.go`,
+  `retention.go`, `erase.go`), `internal/dclcmd`'s SET VOLUME and SET
+  SECURITY/CLASS=VOLUME, ods2's home block and SECURITY.SYS; held to `testdata/vol194`. The
+  phase's decisions are `docs/planning/PHASE-194 - SET VOLUME.md`.
+- **What** (unconfirmed rules no probe case settles, and govax's own choices):
+  - **Who may use SET VOLUME**: the volume's owner and the SYSTEM category, by the
+    protection code alone, as VMS 7.1 refused CONTROL by the volume's ACL and VOLPRO; whether
+    SYSPRV and a system UIC are alike there is unconfirmed.
+  - **Volume protection**: CONTROL of a file asks nothing of the volume; the ACP's enter of
+    an existing file and BACKUP's replace of one ask no C access.
+  - **Retention at a read**: a file read on a volume mounted for writing whose expiration
+    date is sooner than the minimum from now gets now plus the maximum, the *Guide to
+    OpenVMS System Security*'s rule; a file with no date gets one at a read.
+  - **Erasing**: DELETE/ERASE, and a file or volume marked to erase, write zeros over the
+    freed blocks; VMS's pattern isn't seen.
+  - **DIRECTORY/FULL**: an attribute item that ends at exactly the terminal's width stays
+    on its line.
+  - **The boot block**: govax's INITIALIZE leaves LBN 0 empty, where VMS's writes a boot
+    block; a program reading the volume's first block sees zeros.
+  - **SECURITY.SYS's profile**: its second item is 0208 as ods2 writes it, where one of the
+    eleven VMS volumes in testdata had 0200.
+- **Status**: open (unconfirmed or govax's own).

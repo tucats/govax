@@ -3675,8 +3675,9 @@ UIC such as `[200,1]`), a protection code, and an optional access
 control list (ACL). govax checks the profile on every access, following
 the rules in DIGITAL's *Guide to System Security*. The RMS services, the
 ACP I/O functions, the image activator, and every DCL utility all use
-the same check. Host files have no security profile. The protection of
-a volume itself is displayed but not enforced.
+the same check. Host files have no security profile. A volume has a
+profile of its own, which govax checks before the file's ([Volume
+protection](#volume-protection)).
 
 A protection code grants each of four categories of user some
 combination of read (R), write (W), execute (E), and delete (D) access:
@@ -3769,6 +3770,61 @@ SYSTEM and the identifiers that an ACL can name ([Accounts and logging
 in](#accounts-and-logging-in)). Alarm and audit entries are stored and
 displayed but have no effect. For the other operations that each
 privilege controls, see [Privileges](#privileges) in section 11.
+
+### Volume protection
+
+A volume also has an owner, a protection code, and an optional ACL.
+The volume's home block records its owner and protection, and the file
+`[000000]SECURITY.SYS` holds the whole profile, the ACL included. Every
+access that checks a file's profile checks the volume's first. A
+volume's protection code grants four kinds of access:
+
+| Protection code letter | ACE access keyword | Access |
+| --- | --- | --- |
+| R | READ | Look up, read, and run the files on the volume. |
+| W | WRITE | Write the files on the volume. |
+| C | CREATE | Create files and directories on the volume. |
+| D | DELETE | Delete or rename the files on the volume. |
+| | CONTROL | Change the volume's profile. |
+
+A new file needs C access to the volume as well as write access to its
+directory. The categories are a file's, the volume's owner taking the
+OWNER category. SYSPRV places a process in the SYSTEM category and
+READALL grants read access, as for a file, so a volume whose every
+category has only R access lets no one but a BYPASS process create a
+file there. BYPASS alone passes every check.
+
+A volume that INITIALIZE creates grants all access to every category,
+`(S:RWCD,O:RWCD,G:RWCD,W:RWCD)`, so its protection limits nothing until
+someone changes it. The volume's owner can always change its
+protection, so an owner who takes away their own access can give it
+back. govax's own work on a volume runs with BYPASS, so a narrowed
+volume, the system volume included, never stops the system.
+
+MOUNT's `/OWNER_UIC` and `/PROTECTION` replace the volume's owner and
+protection for one mount ([MOUNT and DISMOUNT](#mount-and-dismount)).
+`SET VOLUME/OWNER_UIC` and `/PROTECTION` change the volume itself, and
+`SET SECURITY/CLASS=VOLUME` changes its ACL too ([SET
+VOLUME](#set-volume) and [SET SECURITY, SET ACL, SET FILE, and SET
+PROTECTION](#set-security-set-acl-set-file-and-set-protection)). `SHOW
+SECURITY/CLASS=VOLUME` displays the profile:
+
+```text
+$ SET VOLUME/PROTECTION=(S:RWCD,O:RWCD,G:RC,W:R)/OWNER_UIC=[200,1] DUA2:
+$ SET SECURITY/CLASS=VOLUME -
+_$ /ACL=(IDENTIFIER=[300,*],ACCESS=READ+WRITE+CREATE) DUA2:
+$ SHOW SECURITY/CLASS=VOLUME DUA2:
+
+WORK2 object of class VOLUME
+     Owner: [200,1]
+     Protection: (System: RWCD, Owner: RWCD, Group: RC, World: R)
+     Access Control List:
+          (IDENTIFIER=[300,*],ACCESS=READ+WRITE+CREATE)
+```
+
+Here group 200 may read and create files on the volume but not write
+or delete them, other users may only read, and the users in group 300
+may read, write, and create.
 
 ### Accounts and logging in
 
@@ -4771,7 +4827,9 @@ access control list.)
 
 `/BRIEF`, the default, lists only the names, and `/FULL` lists
 everything in each file's header. If you specify both, the last one
-counts. `/TOTAL` lists only each directory's heading and total, and
+counts. At a terminal, `/FULL`'s "File attributes" line is broken
+between its items at the terminal's width, as VMS breaks it; in a file
+or a batch job's log it stays on one line. `/TOTAL` lists only each directory's heading and total, and
 `/GRAND_TOTAL` only the grand total of every directory listed, even if
 there is only one. With `/SIZE` or `/FULL`, each total includes the
 blocks:
@@ -5255,7 +5313,7 @@ $ APPEND/LOG A.TXT,B.TXT ALL.TXT
 #### DELETE
 
 ```text
-DELETE [/LOG] file-spec;version[,...]
+DELETE [/LOG] [/ERASE] file-spec;version[,...]
 ```
 
 Deletes volume files. As on VMS, a version is required (`;3`, `;*`, or
@@ -5263,15 +5321,21 @@ Deletes volume files. As on VMS, a version is required (`;3`, `;*`, or
 `%DELETE-E-DELVER, explicit version number or wild card required`. When
 you list several specifications separated by commas, each takes its
 missing fields from the previous one: `DELETE A.TXT;1,;2,B;1`.
+`/ERASE` writes zeros over the file's blocks as they are freed, so no
+later file can read the data, as the volume's `/ERASE_ON_DELETE` ([SET
+VOLUME](#set-volume)) and the file's own `SET FILE/ERASE_ON_DELETE` do
+at every delete. A file that someone still has open keeps its blocks,
+and they are erased at its last close.
 
 #### PURGE
 
 ```text
-PURGE [/KEEP=n] [/LOG] [file-spec]
+PURGE [/KEEP=n] [/LOG] [/ERASE] [file-spec]
 ```
 
 Deletes all versions of each file except the newest `n` (the default is
-1). PURGE normally displays nothing. With `/LOG`, it displays the full
+1). `/ERASE` erases each deleted version's blocks, as DELETE/ERASE
+does. PURGE normally displays nothing. With `/LOG`, it displays the full
 name and size of each file it deletes, or `%PURGE-I-NOFILPURG, no files
 purged` when there was nothing to delete. `/KEEP=0` produces
 `%PURGE-F-BADVALUE, '0' is an invalid keyword value`. As on VMS, DCL
@@ -5970,7 +6034,7 @@ SET SECURITY [/OWNER=uic] [/PROTECTION=(code)] [/ACL[=(ace[,...])]]
              [/LIKE=NAME=file] [/DEFAULT] [/BY_OWNER=uic] [/EXCLUDE=(...)] file
 SET ACL /ACL=(ace[,...]) file                 ! SET SECURITY/ACL's older form
 SET FILE /OWNER_UIC[=uic] /PROTECTION[=(code)] /[NO]EXPIRATION_DATE[=time]
-         /VERSION_LIMIT[=n] file[,...]
+         /VERSION_LIMIT[=n] /[NO]ERASE_ON_DELETE file[,...]
 SET PROTECTION[=(code)] file
 SET PROTECTION[=(code)]/DEFAULT
 ```
@@ -6065,6 +6129,18 @@ terminals, and printers take their profiles from DISK, TERMINAL, and
 PRINTER; the others are kept and shown. Changed templates are kept in
 `VMS$OBJECTS.DAT` too.
 
+With `/CLASS=VOLUME`, the object is the volume mounted on a device: its
+owner and protection, written in its home block, and its ACL, all
+written in its `SECURITY.SYS` ([Volume
+protection](#volume-protection)). The access types are R (read), W
+(write), C (create), and D (delete), and an ACE's are READ, WRITE,
+CREATE, DELETE, and CONTROL. Changing the profile requires control
+access, which the volume's owner and the SYSTEM category have, or
+VOLPRO; for a volume mounted `/SYSTEM`, VOLPRO needs SYSNAM too.
+Without it, the command fails with `%SYSTEM-F-NOPRIV`. A volume mounted
+`/NOWRITE` can't be changed. `/LIKE`, `/DEFAULT`, and the file
+selection qualifiers have no meaning for a volume.
+
 ```text
 $ SET SECURITY/CLASS=SECURITY_CLASS -
 _$ /PROFILE=TEMPLATE=PRINTER/PROTECTION=(G:RW) DEVICE
@@ -6076,7 +6152,11 @@ and, as on VMS, updates the file's revision date and count.
 `/NOEXPIRATION_DATE` removes the expiration date. `SET
 FILE/VERSION_LIMIT[=n]` sets the version limit of the file itself. A
 value of 0 means no limit, and omitting the value sets the limit to
-32,767. Existing versions are kept.
+32,767. Existing versions are kept. `SET FILE/ERASE_ON_DELETE` marks a
+file to have its blocks erased whenever it is deleted, as DELETE/ERASE
+erases them once, and `DIRECTORY/FULL` shows the mark as "Erase before
+deletion". `/NOERASE_ON_DELETE` removes the mark. Either requires write
+access to the file.
 
 #### SET DIRECTORY
 
@@ -6533,6 +6613,81 @@ $ DISMOUNT MDA0:
 
 When ALICE dismounts `MDA2:`, the volume remains mounted for BOB, with a
 mount count of 1.
+
+#### SET VOLUME
+
+```text
+SET VOLUME device[:][,...]
+    /LABEL=label  /OWNER_UIC[=uic]  /PROTECTION=(code)  /FILE_PROTECTION=(code)
+    /EXTENSION[=n]  /RETENTION=(min[,max])  /[NO]ERASE_ON_DELETE
+    /[NO]HIGHWATER_MARKING  /USER_NAME[=name]  /WINDOWS[=n]  /ACCESSED[=n]
+    /[NO]DATA_CHECK[=(keyword[,...])]  /[NO]MOUNT_VERIFICATION  /[NO]UNLOAD
+    /[NO]SUBSYSTEM  /[NO]WRITETHROUGH  /REBUILD[=FORCE]  /[NO]LOG
+```
+
+Changes a mounted volume. Most qualifiers change the volume's home
+block, every copy of it, and the change remains at later mounts;
+`/MOUNT_VERIFICATION`, `/UNLOAD`, `/SUBSYSTEM`, and `/WRITETHROUGH`
+change only the present mount. You must own the volume or be in the
+SYSTEM category (a system UIC or SYSPRV). VOLPRO, which lets you
+change a volume's profile with `SET SECURITY/CLASS=VOLUME`, doesn't let
+you use SET VOLUME. `/ACCESSED` also requires OPER, and `/SUBSYSTEM`
+SECURITY. `HELP SET VOLUME` describes every qualifier.
+
+```text
+$ SET VOLUME/LABEL=WORK2/LOG DUA2:
+%SET-I-MODIFIED, _DUA2: modified
+$ SET VOLUME/LABEL=OTHER DUA3:
+%SET-E-NOTMOD, DUA3: not modified
+-SYSTEM-F-DEVNOTMOUNT, device is not mounted
+```
+
+What each qualifier changes:
+
+- `/LABEL` changes the label that SHOW DEVICES and `F$GETDVI`'s `VOLNAM`
+  display at once. The logical name `DISK$label` that MOUNT defined
+  keeps the old label until the volume is mounted again, and that
+  MOUNT must name the new label.
+- `/OWNER_UIC` and `/PROTECTION` change the volume's profile ([Volume
+  protection](#volume-protection)), in the home block and in
+  `SECURITY.SYS`. They replace a mount's own `/OWNER_UIC` or
+  `/PROTECTION` at once.
+- `/EXTENSION` is the number of blocks a file grows by when RMS needs
+  more space and the file sets no extension of its own.
+- `/RETENTION=(min,max)` gives the volume's files expiration dates,
+  which `DIRECTORY/FULL` shows as "Expires". A
+  new file expires at its creation time plus the maximum, and a file
+  written expires at the time it is closed plus the maximum. When a
+  file is read on a volume mounted for writing, an expiration date
+  sooner than the minimum from now moves to now plus the maximum.
+  Without a maximum, it is twice the minimum or the minimum plus 7
+  days, whichever is less. `/RETENTION=0` removes the periods, and
+  files get no expiration dates. The selection qualifiers'
+  `/EXPIRED` selects files by these dates.
+- `/ERASE_ON_DELETE` erases every file's blocks when it is deleted, as
+  DELETE/ERASE does for one file.
+- `/HIGHWATER_MARKING` is recorded and displayed. govax always reads a
+  block that a file hasn't written as zeros, so a file never reads
+  another's old data, with or without it.
+- `/FILE_PROTECTION`, `/USER_NAME`, `/WINDOWS`, `/ACCESSED`,
+  `/DATA_CHECK`, and the mount's qualifiers are recorded and displayed
+  (SHOW DEVICES/FULL, `F$GETDVI`). A new file's protection comes from
+  your process ([File protection](#file-protection)), not from the
+  volume's `/FILE_PROTECTION`, as on VMS. `/REBUILD` does nothing, since
+  a govax volume never needs rebuilding.
+
+A device with no volume, or a volume mounted `/NOWRITE`, isn't changed.
+SET VOLUME with several devices tries each, and `$STATUS` is the
+first one's. SET VOLUME with no qualifiers does nothing.
+
+```text
+$ SET VOLUME/RETENTION=(7-,30-) DUA2:
+$ SHOW DEVICES/FULL DUA2:
+   ...
+    Min ret. period    7-00:00:00.00    Max ret. period          30-00:00:00.00
+    Volume owner UIC         [200,1]    Vol Prot         S:RWCD,O:RWCD,G:RC,W:R
+   ...
+```
 
 #### ALLOCATE and DEALLOCATE
 
@@ -10957,7 +11112,7 @@ under its own message, or alone.
 | SYSNAM | Writing to the system logical name table when its protection doesn't permit it. Creating any logical name in an access mode more privileged than the caller's (without SYSNAM, the name is created in the caller's mode, with no message). `$MOUNT`'s system volumes (`MOUNT/SYSTEM`) and `$DISMOU` of one (`%SYSTEM-F-NOSYSNAM`), and of another group's group volume. |
 | GRPNAM | Writing to the logical name table of your group when its protection doesn't permit it. `$MOUNT`'s group volumes (`MOUNT/GROUP`) and `$DISMOU` of your group's (`%SYSTEM-F-NOGRPNAM`). |
 | SYSPRV | Membership in the SYSTEM category of every object: files, logical name tables, mailboxes, and sections. (Shareable logical name tables are created in `LNM$SYSTEM_DIRECTORY`, so creating one requires SYSPRV or a system UIC.) The name of a permanent mailbox. |
-| BYPASS, READALL, GRPPRV | File protection (section 5) and the protection of other objects. `IO$_SETPROTECTION` on another user's mailbox requires BYPASS or SYSPRV. |
+| BYPASS, READALL, GRPPRV | File protection (section 5) and the protection of other objects. Only BYPASS passes a volume's protection entirely. `IO$_SETPROTECTION` on another user's mailbox requires BYPASS or SYSPRV. |
 | GROUP, WORLD | Operations on another process: `$WAKE`, `$SCHDWK`, `$CANWAK`, `$SUSPND`, `$RESUME`, `$SETPRI`, `$GETJPI`, `$FORCEX`, `$DELPRC`, and, from DCL, `STOP`, `SET PROCESS`, `SHOW PROCESS`, `F$GETJPI`, and `F$PID`. A process in your group requires GROUP (or WORLD), and any other process requires WORLD. A system UIC confers no additional access. `$GETLKI` for a lock in another group requires WORLD (`SS$_NOWORLD`). |
 | ALTPRI | Setting a priority above your base priority. Without ALTPRI, `$SETPRI` and `$CREPRC` lower the requested priority to your base priority with no error, and `SET PROCESS/PRIORITY` displays `%SET-E-NOTSET, need ALTPRI privilege to elevate above base priority`. |
 | TMPMBX, PRMMBX | `$CREMBX` for a temporary or a permanent mailbox. `$DELMBX` requires PRMMBX from any mode except kernel. An operator-assisted `$MOUNT` (either privilege, for the reply's mailbox). |
@@ -10969,10 +11124,10 @@ under its own message, or alone.
 | PSWAPM | `$LCKPAG`, `$SETSWM`, and the `PRC$M_PSWAPM` flag of `$CREPRC`. |
 | ACNT | The `PRC$M_NOACNT` flag of `$CREPRC`. |
 | NETMBX | `$CREPRC` for a network process. |
-| OPER | The operator functions of `$SNDOPR`, and `$BRKTHRU` to another user or to every terminal (`SS$_NOOPER`). `$MOUNT`'s operator items (`MNT$_EXTENT`, `MNT$_FILEID`, `MNT$_QUOTA`, `MNT$_WINDOW`, and `MNT$_PROCESSOR`, which is `%MOUNT-F-NOOPER`). Attaching a container to a drive (`CONTAINER ATTACH`, `MOUNT/CONTAINER`, `GOVAX$MOUNT_CONTAINER`). |
+| OPER | The operator functions of `$SNDOPR`, and `$BRKTHRU` to another user or to every terminal (`SS$_NOOPER`). `$MOUNT`'s operator items (`MNT$_EXTENT`, `MNT$_FILEID`, `MNT$_QUOTA`, `MNT$_WINDOW`, and `MNT$_PROCESSOR`, which is `%MOUNT-F-NOOPER`). Attaching a container to a drive (`CONTAINER ATTACH`, `MOUNT/CONTAINER`, `GOVAX$MOUNT_CONTAINER`). `SET VOLUME/ACCESSED`. |
 | LOG_IO, PHY_IO | Logical block I/O on a disk (either privilege) and physical block I/O (PHY_IO). `IO$_SETCHAR` on a terminal and `SET TERMINAL/PERMANENT` (either privilege). |
 | CMKRNL, CMEXEC | `$CMKRNL` (CMKRNL) and `$CMEXEC` (either privilege). `INSTALL ADD` and `REMOVE` (CMKRNL; `%SYSTEM-F-NOCMKRNL`). |
-| VOLPRO | `INITIALIZE/CONTAINER` on a container that already exists. `$MOUNT`'s owner and protection (`/OWNER_UIC`, `/PROTECTION`) and `/OVERRIDE`'s keywords for a shared, group, or system volume that you don't own, and `DISMOUNT/ABORT` of another job's shared volume (`%SYSTEM-F-NOVOLPRO`). |
+| VOLPRO | `INITIALIZE/CONTAINER` on a container that already exists. `$MOUNT`'s owner and protection (`/OWNER_UIC`, `/PROTECTION`) and `/OVERRIDE`'s keywords for a shared, group, or system volume that you don't own, and `DISMOUNT/ABORT` of another job's shared volume (`%SYSTEM-F-NOVOLPRO`). `SET SECURITY/CLASS=VOLUME` of a volume that you don't control (with SYSNAM too for a volume mounted `/SYSTEM`); it doesn't let you use SET VOLUME. |
 
 A caller that is already in a more privileged access mode needs no
 privilege for `$CMKRNL`, `$CMEXEC`, `$SETPRV`, the SYSLCK check in

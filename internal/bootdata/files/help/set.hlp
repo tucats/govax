@@ -1795,8 +1795,9 @@
       /CLASS=class
 
    The class of the object: FILE (the default), QUEUE, the profile of a
-   batch queue, DEVICE, the profile of a device, or SECURITY_CLASS, a
-   class itself and its templates (/PROFILE).  The protection code of a
+   batch queue, DEVICE, the profile of a device, VOLUME, the profile of
+   a mounted volume, or SECURITY_CLASS, a class itself and its templates
+   (/PROFILE).  The protection code of a
    queue grants R (read: see the
    security and jobs of the queue), S (submit), M (manage: start, stop,
    change, or delete the queue, and perform any operation on its jobs; M
@@ -1832,6 +1833,23 @@
    in SYS$SYSTEM:VMS$OBJECTS.DAT.
 
      $ SET SECURITY/CLASS=DEVICE/PROTECTION=(W:RWPL) DUA2:
+
+   With /CLASS=VOLUME, the object is the volume mounted on a device:
+   its owner and protection, written in its home block, and its access
+   control list, all written in its SECURITY.SYS.  Its protection code
+   grants R (read: look up, read, and run its files), W (write them), C
+   (create files and directories), and D (delete or rename files), and
+   the access words of an ACE are READ, WRITE, CREATE, DELETE, and
+   CONTROL.  Every access to a file on the volume asks the volume's
+   profile first; only BYPASS passes it entirely.  Changing the profile
+   requires control access (the volume's owner, the SYSTEM category, the
+   CONTROL access of an ACE) or VOLPRO, which for a volume mounted
+   /SYSTEM requires SYSNAM too; a refusal causes %SYSTEM-F-NOPRIV.  A
+   volume mounted /NOWRITE can't be changed.  /DEFAULT, /LIKE, and the
+   file selection qualifiers can't be used with a volume.
+
+     $ SET SECURITY/CLASS=VOLUME -
+       /ACL=(IDENTIFIER=[300,*],ACCESS=READ+WRITE+CREATE) DUA2:
 
 /CONFIRM
 
@@ -2500,6 +2518,13 @@
    delta times.  If you omit the maximum, it is twice the minimum or the
    minimum plus 7 days, whichever is less.  0 removes the periods.  SHOW
    DEVICE/FULL displays them.
+
+   The periods give files expiration dates: a new file expires at its
+   creation time plus the maximum, and a file written expires at its
+   close plus the maximum.  When a file is read on a volume mounted for
+   writing, an expiration date sooner than the minimum from now becomes
+   now plus the maximum.  DIRECTORY/FULL shows the date, and /EXPIRED
+   selects files by it.
 
 /SUBSYSTEM
 

@@ -671,7 +671,7 @@ Decision 7 (rename needs D).
     - VAX-VMS-INTERNALS.md: the home block's copies and SECURITY.SYS;
     - DEVIATIONS.md: Phase 148's SET VOLUME bullet, and Phase 93's
       volume profile and volume protection bullets, marked resolved;
-    - CLAUDE.md.
+    - CLAUDE.md. (done 2026-12-19)
 12. **The author's hands-on check**: a checklist.
 13. **The close-out**: PLAN.md's summary and "Where things stand".
 
@@ -1086,11 +1086,41 @@ fix; it's held by tests:
 SECURITY.md's section 2.2 has "Change a volume", and 2.3 a paragraph on
 volume protection, BYPASS, govax's own work, and a damaged SECURITY.SYS.
 
+Subtask 11 (done), the documents:
+
+- **USERS-GUIDE.md**: chapter 5's "Volume protection" (R, W, C, D,
+  BYPASS alone passing, INITIALIZE's open volumes, the owner who can
+  always give access back, govax's own work, an example run at govax);
+  "File protection" no longer says a volume's code is only shown. In
+  chapter 6, "SET VOLUME" after MOUNT and DISMOUNT (who may, each
+  qualifier's effect, the label and DISK$, retention's dates, examples
+  run at govax), SET SECURITY's `/CLASS=VOLUME`, DELETE's and PURGE's
+  `/ERASE`, SET FILE's `/ERASE_ON_DELETE`, and DIRECTORY/FULL's line
+  broken at a terminal's width. The privilege table's VOLPRO, OPER, and
+  BYPASS rows.
+- **HELP**: HELP SET VOLUME was subtask 4's; its /RETENTION now says
+  what the periods do to files' dates. HELP SET SECURITY's /CLASS
+  didn't name VOLUME, a gap since subtask 6: it now has a paragraph and
+  an example.
+- **VAX-VMS-INTERNALS.md**: 9.1's home block copies (where INITIALIZE
+  puts them, `UpdateHome`, a damaged copy left alone) and SECURITY.SYS
+  (the tenth reserved file, its header and check, both places for the
+  owner and protection, the decoder); 9.13's volume check before the
+  file's.
+- **DEVIATIONS.md**: Phase 93's volume profile and volume protection
+  bullets and Phase 148's SET VOLUME bullet marked resolved, Phase
+  191's SECURITY.SYS note corrected; a new Phase 194 entry for the
+  unconfirmed rules a program could notice (who may use SET VOLUME,
+  retention at a read, zeros for erasing, the empty boot block, the
+  profile's 0208).
+- **CLAUDE.md**: rms's entry names the volume check and SET VOLUME's
+  files.
+
 ## Where things stand
 
 Planned and reviewed 2026-12-19. The probe has run (39 cases passed);
 its findings are folded into the decisions; ods2 is at v0.1.43; SET
 VOLUME, SET SECURITY/CLASS=VOLUME, volume protection, and the fields'
 effects are in, held to the probe by `TestVOL194Oracle` with no
-differences, and reviewed for security. Next: subtask 11, the
-documents.
+differences, reviewed for security, and documented. Next: subtask 12,
+the author's hands-on check.

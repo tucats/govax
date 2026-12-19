@@ -5540,6 +5540,31 @@ a block the home block's fields locate directly, which breaks the circle:
 from there the rest of INDEXF.SYS can be mapped like any file, and then any
 other file's header found through it.
 
+**The home block's copies.** The home block isn't one block. INITIALIZE
+writes it into INDEXF.SYS's virtual blocks 2 through three times the
+cluster factor: the rest of the boot block's cluster, the primary's
+cluster, and the secondary's, so a volume whose primary is damaged can
+still be mounted from another copy. Each copy records its own place
+(its LBN and VBN), so the copies differ only there and in their
+checksums. SET VOLUME changes the volume's settings (its label, owner,
+protection, extension, retention, and the rest) through ods2's
+`Device.UpdateHome`, which rereads the primary from the disk, applies
+the change, and writes every copy, each keeping its own place. A copy
+that isn't a valid home block where it lies is left as it is, so that
+ANALYZE/DISK_STRUCTURE still sees the damage. The change also goes to
+the mounted device's copy in memory, so the mount sees it at once.
+
+**SECURITY.SYS**, file (10,10,0), the tenth reserved file VMS 7.3's
+INITIALIZE makes, holds the volume's security profile: one block of
+items (an owner, a protection code, ACEs, the label), led by a header
+with the items' total length and an XOR check of the rest.
+The home block keeps the owner and protection too, which an older VMS
+read, so a change to either is written in both places. ods2 reads the
+profile with `Volume.Profile` and writes it with `Volume.SetProfile`;
+its decoder (`ondisk.DecodeVolumeProfile`) checks every length against
+the block, and a block that doesn't decode is read as no profile at
+all.
+
 **A file** is named, at this level, by its *file ID* (FID): the file's
 number in the index file, a sequence number bumped each time the slot is
 reused (so a stale FID is caught), and a relative volume number. Its header
@@ -6452,6 +6477,23 @@ call to call. `$PARSE_ACL`, `$FORMAT_ACL`, `$CHANGE_ACL`, and
 `$CHECK_ACCESS` are SECURESHR.EXE's on VMS, so here they are a shareable
 image's routines, `internal/securertl`, at the transfer vector offsets a
 program linked on VMS holds.
+
+**The volume's profile** comes first. Before any of a file's checks,
+`may` asks the volume (`rms/volaccess.go`, `volumeAllows`): the file's R
+or E needs the volume's R, its W the volume's W, and its D the volume's
+D, and a new file or directory needs the volume's C as well (VMS's
+fourth volume access, CREATE, in place of a file's execute). The check
+is `security.Check` again, over the volume's owner and protection as the
+mount sees them (a mount's own `/OWNER_UIC` or `/PROTECTION` replaces
+the home block's) and the ACL from SECURITY.SYS, which the mount table
+keeps by volume from the mount on. Volumes that govax's INITIALIZE makes
+grant everything, protection 0, and then the check costs one
+comparison. A BYPASS process skips it like the file's, so govax's own
+work, which runs with BYPASS, is never stopped by a volume's
+protection. Changing the profile is control of the volume (its owner,
+the SYSTEM category, an ACE's CONTROL, or VOLPRO, which needs SYSNAM
+too for a volume mounted for the whole system); SET VOLUME asks only
+the protection code's control, as VMS 7.1 was found to.
 
 ### 9.14 Disk quotas
 

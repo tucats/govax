@@ -406,7 +406,11 @@ this is the map.
   record locks, the mount table and the containers in the drives (`attach.go`:
   standing attachments and a mount's own, each an open host file), the host/volume
   decision (`Session.Locate`), and the access checks (`access.go`;
-  `TestNoUncheckedAccess`). Who may attach which container is decided in one place,
+  `TestNoUncheckedAccess`), the volume's profile asked first
+  (`volaccess.go`). SET VOLUME and SET SECURITY/CLASS=VOLUME change a
+  mounted volume's home block, every copy, and SECURITY.SYS through
+  ods2 (`setvolume.go`, `volsecurity.go`, Phase 194); retention dates
+  and erase on delete are `retention.go` and `erase.go`. Who may attach which container is decided in one place,
   `dclcmd/containers.go` (Phase 191), over `internal/containerlist`, a leaf that reads
   the root's `containers.json` and fails closed.
 - `internal/hfs` — the host file layer under RMS's host branches, EXE$OPEN,
