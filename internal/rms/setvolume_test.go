@@ -9,8 +9,10 @@ import (
 )
 
 // TestSetVolume: SetVolume writes the volume's home block and the mount
-// sees the change at once, but for the label, which the mount keeps and
-// the next mount reads; a mount's /OWNER_UIC override is never written.
+// sees the change at once. A new label is shown at once (CurrentLabel),
+// but the mount's DISK$ name and record locks keep the old one
+// (VolumeLabel) until the next mount, as VMS 7.1 did (testdata/vol194's
+// H01); a mount's /OWNER_UIC override is never written.
 func TestSetVolume(t *testing.T) {
 	t.Parallel()
 
@@ -34,6 +36,10 @@ func TestSetVolume(t *testing.T) {
 
 	if label, _ := mt.VolumeLabel("DUA0:"); label != "OLDLABEL" {
 		t.Errorf("the mount's label = %q, want OLDLABEL", label)
+	}
+
+	if label, _ := mt.CurrentLabel("DUA0:"); label != "NEWLABEL" {
+		t.Errorf("the label shown = %q, want NEWLABEL", label)
 	}
 
 	home, _ := mt.Home("DUA0:")
@@ -197,4 +203,48 @@ func TestMayControlVolume(t *testing.T) {
 			t.Errorf("%s: MayControlVolume = %v, want %v", tc.name, got, tc.want)
 		}
 	}
+}
+
+// TestMaySetVolume holds SET VOLUME's check to VMS 7.1's (testdata/vol194's
+// E01 to E04P): the owner and a system user, but not CONTROL by the
+// volume's ACL, which SET SECURITY/CLASS=VOLUME's check takes (E03), nor
+// VOLPRO, even over a volume that isn't /SYSTEM.
+func TestMaySetVolume(t *testing.T) {
+	t.Parallel()
+
+	mt := NewMountTable()
+
+	if err := mt.MountAs("DUA1:", newTestVolumeFile(t, "GRP"), true, Ownership{Kind: MountGroup, Group: 0o300}); err != nil {
+		t.Fatalf("MountAs group: %v", err)
+	}
+
+	// The volume is SYSTEM's; its ACL gives [200,201] CONTROL, the ACE
+	// VMS wrote in the probe's G01.
+	ace := []byte{0x0C, 0x01, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x81, 0x00, 0x80, 0x00}
+	if err := mt.SetVolumeProfile("DUA1:", func(p *ondisk.VolumeProfile) { p.SetItem(profileACL, ace) }); err != nil {
+		t.Fatalf("SetVolumeProfile: %v", err)
+	}
+
+	tester := security.Credentials{UIC: security.NewUIC(0o200, 0o201)}
+	volpro := security.Credentials{UIC: security.NewUIC(0o300, 1), Privileges: security.PrivVOLPRO}
+	system := security.Credentials{UIC: security.NewUIC(1, 4)}
+
+	check := func(name string, f func(security.Credentials, string) (bool, error), creds security.Credentials, want bool) {
+		t.Helper()
+
+		got, err := f(creds, "DUA1:")
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+
+		if got != want {
+			t.Errorf("%s = %v, want %v", name, got, want)
+		}
+	}
+
+	check("MayControlVolume, ACL", mt.MayControlVolume, tester, true)
+	check("MaySetVolume, ACL", mt.MaySetVolume, tester, false)
+	check("MayControlVolume, VOLPRO", mt.MayControlVolume, volpro, true)
+	check("MaySetVolume, VOLPRO", mt.MaySetVolume, volpro, false)
+	check("MaySetVolume, the owner", mt.MaySetVolume, system, true)
 }

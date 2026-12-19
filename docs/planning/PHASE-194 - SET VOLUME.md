@@ -267,7 +267,7 @@ Sources: the DCL Dictionary (7.3-1), SET VOLUME and SHOW SECURITY; the
      `initialize.go`. `(*Volume).Profile()` reads it, and
      `(*Volume).SetProfile` writes it.
    - **The volume characteristics bits** named in ondisk, from the
-     probe's dumps (open item 2).
+     probe's dumps (open item 2). *(Confirmed.)*
    - **Erase and high-water marking** (Answer 2):
      - delete and truncate overwrite released blocks with VMS's
        pattern (open item 10) when the volume's erase bit or the file's
@@ -290,7 +290,9 @@ Sources: the DCL Dictionary (7.3-1), SET VOLUME and SHOW SECURITY; the
      lookups (VOLALRMNT, joining a shared mount), as VMS keeps its
      device-lock name.
    - F$GETDVI's VOLNAM, SHOW DEVICE, and SHOW SECURITY show the new
-     label (unconfirmed until open item 7).
+     label (unconfirmed until open item 7). *(Confirmed by H01:
+     `MountTable.CurrentLabel` gives the new label, `VolumeLabel` the
+     mount's.)*
    - MOUNT reads SECURITY.SYS's profile, as VMS does. If it and the
      home block disagree, the probe says which wins.
    - New calls: `MountTable.SetVolume(creds, device, change)` and
@@ -302,7 +304,13 @@ Sources: the DCL Dictionary (7.3-1), SET VOLUME and SHOW SECURITY; the
    - VOLPRO, except on a /SYSTEM volume without SYSNAM (A.38).
 
    `/ACCESSED` also needs OPER and `/SUBSYSTEM` needs SECURITY. A
-   volume mounted /NOWRITE is refused. The statuses, messages, and
+   volume mounted /NOWRITE is refused.
+
+   *(Amended after the probe, open item 5: that is SET
+   SECURITY/CLASS=VOLUME's rule, `MayControlVolume`. SET VOLUME's is
+   narrower, `MaySetVolume`: the owner and a system user only, neither
+   VOLPRO nor an ACL's CONTROL reaching it. OPER for `/ACCESSED` is
+   checked first.)* The statuses, messages, and
    order come from the probe (open items 5 and 6). The check is a
    method of rms's mount table, beside `mayManage`, so SET VOLUME, SET
    SECURITY/CLASS=VOLUME, and `$SET_SECURITY` ask the same question.
@@ -315,7 +323,8 @@ Sources: the DCL Dictionary (7.3-1), SET VOLUME and SHOW SECURITY; the
      OWNER_UIC, PROTECTION, and LABEL also go into SECURITY.SYS if the
      probe shows VMS writes them there.
    - **The mount's state:** MOUNT_VERIFICATION and UNLOAD, and
-     SUBSYSTEM and WRITETHROUGH if 7.1 has them, kept in rms's mount
+     SUBSYSTEM and WRITETHROUGH if 7.1 has them (it has both, the
+     probe's A01), kept in rms's mount
      entry and shown in SHOW DEVICE/FULL's Volume Status. DISMOUNT's
      `/UNLOAD` default comes from it.
    - **REBUILD:** taken and checked, with nothing to rebuild, since
@@ -346,7 +355,7 @@ Sources: the DCL Dictionary (7.3-1), SET VOLUME and SHOW SECURITY; the
    - R to look a name up or to read;
    - W to write;
    - C to create;
-   - D to delete.
+   - D to delete, and to rename (its remove step; the probe's F04).
 
    The privileges apply as VMS applies them (open item 8). The check
    stays in the same layer, so `TestNoUncheckedAccess` holds it there
@@ -487,12 +496,138 @@ match the saved ones, except the revision date, if that changes.
   and PURGE/ERASE, each followed by the same look at its blocks; HELP
   DELETE, PURGE, and SET FILE for their qualifiers in 7.1.
 
+## The probe's findings (the author's run, 2026-12-19)
+
+`testdata/vol194/vax/vol194.capture`: 39 cases, all passed, VMS 7.1 VAX.
+By the open items above:
+
+1. **The qualifiers.** HELP lists ACCESSED, DATA_CHECK, ERASE_ON_DELETE,
+   EXTENSION, FILE_PROTECTION, HIGHWATER_MARKING, LABEL, LOG,
+   MOUNT_VERIFICATION, OWNER_UIC, PROTECTION, REBUILD, RETENTION,
+   SUBSYSTEM, UNLOAD, USER_NAME, and WINDOWS. `/WRITETHROUGH` and
+   `/NOWRITETHROUGH` are taken too, though HELP doesn't list them, and
+   say MODIFIED. `/STRUCTURE_LEVEL` and `/VOLUME_CHARACTERISTICS` are
+   IVQUAL (%X00038240).
+2. **Where each goes.**
+   - VOLCHAR's bits: READCHECK 01, WRITECHECK 02, ERASE 04, NOHIGHWATER
+     08 (ondisk's `Vch*` confirmed). `/DATA_CHECK` alone is WRITE;
+     `=READ` sets the read bit and leaves the write bit as it was;
+     NOREAD and NOWRITE clear.
+   - EXTENSION is HM2$W_EXTEND (0 to 65535; no value is 5), ACCESSED
+     HM2$B_LRU_LIM (0 to 255; no value is 3), WINDOWS HM2$B_WINDOW (7 to
+     80; no value is 7), USER_NAME HM2$T_OWNERNAME (at most 12; no value
+     is the process's username), FILE_PROTECTION HM2$W_FILEPROT.
+     RETENTION is the two delta times; `=3-` makes the maximum twice the
+     minimum (6 days), `=(1-,2-)` gives both, `=0` clears both. Out of
+     range is `%SET-E-SYNTAX, error parsing '65536'` /
+     `-SET-E-VALERR, specified value is out of legal range`
+     (%X107710FA), a label or user name too long the SYNTAX line alone.
+     A label is upcased; `A.B` is taken.
+   - OWNER_UIC (a UIC, an identifier, or none: the process's) and
+     PROTECTION (a value required: VALREQ without one) go into both the
+     home block and SECURITY.SYS's items, its check rewritten. The
+     protection item keeps each category's other bits (W:R is
+     FFFFFFFE). LABEL goes into the home block only: SECURITY.SYS keeps
+     the label from INITIALIZE (as rq0-ra92.dsk's does).
+   - The revision date isn't touched.
+3. **The mount's state:** MOUNT_VERIFICATION, UNLOAD, SUBSYSTEM (and
+   WRITETHROUGH) change no field and are gone at the next mount. REBUILD
+   and REBUILD=FORCE say MODIFIED and change nothing.
+4. **A mount's own owner and protection** (D02) stay the mount's: SET
+   VOLUME/EXTENSION wrote neither into the home block. rms's design
+   holds.
+5. **Who may.**
+   - SET VOLUME: the volume's owner (E02), and SYSTEM. Refused with
+     `%SET-E-NOTSET, error modifying _DUA2:` /
+     `-RMS-E-PRV, insufficient privilege or file protection violation`
+     to a stranger (E01), to TESTER with CONTROL by the volume's ACL
+     (E03), and to TESTER with VOLPRO, on the /SYSTEM volume without
+     SYSNAM (E04) and on a private volume it mounted itself (E04P).
+     So VOLPRO and an ACL's CONTROL don't reach SET VOLUME, whatever the
+     Guide and the HELP text say. Whether SYSPRV (or a system UIC)
+     reaches it the probe doesn't show; govax lets the owner and a
+     system user (`security`'s ownership rule) have it, **unconfirmed**.
+   - `/ACCESSED` needs OPER first: `%SYSTEM-F-NOOPER, operation requires
+     OPER privilege`, even for the owner (E02).
+   - SET SECURITY/CLASS=VOLUME: the owner (E02) and CONTROL by the ACL
+     (E03) may; VOLPRO without SYSNAM on a /SYSTEM volume may not (E04).
+     Refused with `%SYSTEM-F-NOPRIV, insufficient privilege or object
+     protection violation`.
+6. **The errors.** A device with nothing mounted, NL:, or a terminal:
+   `%SET-E-NOTMOD, DUA3: not modified` / `-SYSTEM-F-DEVNOTMOUNT, device
+   is not mounted` (%X10778122), the name as typed. No such device:
+   `%SYSTEM-W-NOSUCHDEV, no such device available` before the same two
+   lines. Mounted /NOWRITE: `%SET-E-NOTSET, error modifying _DUA2:` /
+   `-RMS-E-WLK, device currently write locked` (%X1077808A). Success:
+   `%SET-I-MODIFIED, _DUA2: modified` (%X107781AB, the device's name
+   without the node), only with /LOG. No qualifier at all: nothing, and
+   %X10000001; /LOG alone: MODIFIED. Several devices are each tried and
+   reported; `$STATUS` is the last one's. A bad value anywhere stops the
+   command before any device.
+7. **A new label** (H01) shows at once in F$GETDVI's VOLNAM and SHOW
+   DEVICE; LOGVOLNAM and the DISK$ name keep the old one. MOUNT with
+   the old label is `%MOUNT-F-INCVOLLABEL` / `-MOUNT-I-VOLIDENT, label =
+   'NEW194      ', owner = 'PROBE194D   ', format = 'DECFILE11B  '`;
+   with the new one it mounts, as DISK$NEW194.
+8. **Volume protection** (F01 to F06, TESTER in the world category):
+   none refuses DIRECTORY (`%DIRECT-E-OPENIN` / `-RMS-E-PRV`); R gives
+   DIRECTORY and TYPE; W:RW still refuses CREATE (`%CREATE-E-OPENOUT` /
+   `-RMS-E-PRV`); W:RWC gives CREATE, COPY in and out, and OPEN/APPEND,
+   but RENAME is `%RENAME-E-OPENIN` / `-RMS-F-RMV, ACP remove function
+   failed` / `-SYSTEM-F-NOPRIV`; W:RWD refuses CREATE. With every
+   category R, SYSTEM without privileges and with SYSPRV or READALL
+   can't CREATE; BYPASS can do everything (create, copy, append,
+   rename, SET SECURITY of a file, delete). (A job stops at its first
+   error, so each case shows the operations up to its first refusal.)
+9. **Retention** (I01, 2 and 5 minutes): a file made gets an expiration
+   date of its creation plus the maximum; a read 2½ minutes later
+   leaves it; a write moves it to the revision time plus the maximum.
+   With retention 0, a new file has none ("<None specified>").
+10. **Erase on delete:** the volume's ERASE (J01), SET
+    FILE/ERASE_ON_DELETE (J03, DIRECTORY/FULL's "Erase before
+    deletion"), DELETE/ERASE (J04; HELP has no entry for it), and
+    PURGE/ERASE of the older version (J05) each leave none of the
+    marker's 35 blocks; without them (J02) all 35 stay. The pattern
+    isn't seen (LB SHOW had no block to show), so zeros stay
+    **unconfirmed**.
+11. **SHOW DEVICE/FULL.** Volume Status, in this order: "subject to mount
+    verification", "protected subsystems enabled", "do not unload on
+    dismount", "erase on delete", "file high-water marking",
+    "write-back caching enabled". The first line gains "data check on
+    reads" and "data check on writes" after "mounted,". With
+    retention, "Min ret. period    3-00:00:00.00    Max ret. period
+    6-00:00:00.00" comes before "Volume owner UIC".
+12. **SET SECURITY/CLASS=VOLUME** writes both places: /PROTECTION the
+    home block's PROTECT and SECURITY.SYS's item 9, /OWNER the home
+    block's VOLOWNER and item 0C. The ACL is SECURITY.SYS item 000E,
+    an ACE (`0C 01 00 00 10 00 00 00 81 00 80 00`: IDENTIFIER=[200,201],
+    ACCESS=CONTROL), placed before the label's item; header word 12 is
+    the item count (6, then 7). It survives a dismount; `/ACL/DELETE`
+    takes the item away. Success is silent, %X00000001.
+
+Other findings:
+
+- SECURITY.SYS's item 2 is `02 00` on SCR191 (last initialized by VMS
+  7.1, mnt191's Q03) and `02 08` on rq0-ra92.dsk. ods2 writes `02 08`;
+  what bit 0800 means no manual says. Left as it is, **unconfirmed**;
+  the oracle lists the line.
+- A file made on the volume takes the process's default protection,
+  not the volume's FILE_PROTECTION (B04).
+- With EXTENSION=20, the marker file (80 records, 35 blocks) is 36/36
+  (B05): the cluster's rounding, the extension unseen.
+
+The decisions these change, amended in place below: Decision 3 (the
+label shown at once, the DISK$ name kept), Decision 4 (two checks: SET
+VOLUME's and SET SECURITY's), Decision 5 (WRITETHROUGH taken), and
+Decision 7 (rename needs D).
+
 ## Subtasks
 
 1. **The plan**: this doc, the PLAN.md row, CLAUDE.md, and PLAN.md's
    candidate entry pointed here. (done 2026-12-19)
 2. **The probe**: `testdata/vol194`'s probe, script, procedures, and
    README; the author's run; the findings folded into the decisions.
+   (done 2026-12-19)
 3. **ods2's home block and profile** (Decision 2): `UpdateHome` and
    `homeCopies`, `ondisk.VolumeProfile`, `Profile` and `SetProfile`,
    and the characteristics bits; ods2's tests (every copy rewritten,
@@ -672,7 +807,25 @@ the next mount's label), `TestSetVolumeRefusals`,
 `TestVolumeProfileAtMount`, and `TestMayControlVolume` (eight cases).
 rms's and security's suites pass.
 
+Subtask 2 (done): the author's second run, 39 cases passed; "The
+probe's findings" above has them by open item, with the decisions they
+amend. Folded in at once:
+
+- rms: `CurrentLabel` (a label SET VOLUME gave, for SHOW DEVICE and
+  $GETDVI's VOLNAM, both switched to it) beside `VolumeLabel` (the
+  mount's, for DISK$, LOGVOLNAM, and record locks), as H01 showed.
+- rms: two checks. `MayControlVolume` (SET SECURITY/CLASS=VOLUME) now
+  reads the ACL from SECURITY.SYS's 000E items; `MaySetVolume` (SET
+  VOLUME) is the protection code's control alone, as E01 to E04P
+  showed. `TestMaySetVolume` holds the split.
+- ods2 (eef2327, committed, not tagged): the item count in header word
+  12, `ProfileACL`, `SetACL` and `ACL`, the bits' comment confirmed;
+  `TestVolumeProfileItemCount` encodes G01's block byte for byte. rms
+  uses its own `profileACL` until the tag (v0.1.43).
+
 ## Where things stand
 
-Planned and reviewed 2026-12-19. The probe waits for the author's run
-on the simh VAX.
+Planned and reviewed 2026-12-19. The probe has run (39 cases passed);
+its findings are folded into the decisions. ods2 v0.1.43 (the profile's
+item count and ACL) waits for the author's leave to tag. Next: subtask
+5, SET VOLUME.

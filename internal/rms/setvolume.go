@@ -27,10 +27,11 @@ import (
 // home block on the volume, never from that view, so a mount's overrides
 // never become permanent; and it applies the change to the view
 // afterwards, so what SET VOLUME set takes effect at once. The label is
-// the exception: the mount keeps the label it was mounted with, since the
-// record locks of files open on the volume, its DISK$ logical name, and
-// the mount table's lookups are built from it. The new label is the next
-// mount's.
+// kept apart: SHOW DEVICE and $GETDVI's VOLNAM show a new label at once
+// (CurrentLabel), but the volume's DISK$ logical name and LOGVOLNAM keep
+// the label it was mounted with, as VMS 7.1 kept them (testdata/vol194's
+// H01), and so do the record locks of files open on it, whose names are
+// built from it (VolumeLabel). The next mount is under the new label.
 
 // VolumeWriteLockedError is a change to a volume mounted /NOWRITE (SET
 // VOLUME's SS$_WRITLCK).
@@ -69,10 +70,30 @@ func (t *MountTable) SetVolume(device string, change func(h *ondisk.HomeBlock)) 
 			return fmt.Errorf("rms: setting the volume on %s: %w", device, err)
 		}
 
-		dev.Home.VolumeName = label
+		if dev.Home.VolumeName != label {
+			entry.label = dev.Home.VolumeName
+			dev.Home.VolumeName = label
+		}
 	}
 
 	return nil
+}
+
+// CurrentLabel is the label of device's mounted volume as SHOW DEVICE
+// and $GETDVI's VOLNAM give it: one SET VOLUME/LABEL gave it since the
+// mount, else the label it was mounted with (VolumeLabel). It reports
+// whether anything is mounted there.
+func (t *MountTable) CurrentLabel(device string) (string, bool) {
+	entry, ok := t.mounts[normalizeDeviceName(device)]
+	if !ok {
+		return "", false
+	}
+
+	if entry.label != "" {
+		return entry.label, true
+	}
+
+	return entry.Volume.Devices[0].Home.VolumeName, true
 }
 
 // VolumeHomeBlock is the home block of device's mounted volume as the
@@ -161,26 +182,47 @@ func (entry *mountedVolume) readVolumeProfile() {
 	}
 }
 
+// profileACL is the item type of SECURITY.SYS's ACL: each item an ACE
+// in VMS's form (testdata/vol194's G01).
+const profileACL uint16 = 0x0E
+
 // volumeObjectProfile is the volume's security profile as an access check
 // reads it: the owner and protection of the mount's view of the home
 // block (which a mount's /OWNER_UIC and /PROTECTION set), named by the
-// volume's label.
-func (entry *mountedVolume) volumeObjectProfile() security.Profile {
+// volume's label, and with withACL the ACL from SECURITY.SYS.
+func (entry *mountedVolume) volumeObjectProfile(withACL bool) security.Profile {
 	home := entry.Volume.Devices[0].Home
 
-	return security.Profile{
+	p := security.Profile{
 		Owner:      uicOf(home.VolumeOwner),
 		Protection: security.Protection(home.Protection),
 		Name:       home.VolumeName,
 	}
+
+	if withACL && entry.hasProfile {
+		var raw []byte
+
+		for _, item := range entry.profile.Items {
+			if item.Type == profileACL {
+				raw = append(raw, item.Value...)
+			}
+		}
+
+		if len(raw) > 0 {
+			p.ACL, _ = security.DecodeACL(raw)
+		}
+	}
+
+	return p
 }
 
-// MayControlVolume reports whether creds may change device's mounted
-// volume (SET VOLUME, SET SECURITY/CLASS=VOLUME): the Guide to System
-// Security's rule for the volume class (4.8.10, A.38). Control is the
-// owner's and a system user's, as for any object; and VOLPRO's, always,
-// but over a volume mounted /SYSTEM only with SYSNAM too. A device with
-// nothing mounted is a *NotMountedError.
+// MayControlVolume reports whether creds have control of device's
+// mounted volume, which SET SECURITY/CLASS=VOLUME needs: the Guide to
+// System Security's rule for the volume class (4.8.10, A.38). Control is
+// the owner's and a system user's, as for any object, and an ACL's that
+// gives CONTROL (testdata/vol194's E03); and VOLPRO's, but over a volume
+// mounted /SYSTEM only with SYSNAM too (E04). A device with nothing
+// mounted is a *NotMountedError.
 func (t *MountTable) MayControlVolume(creds security.Credentials, device string) (bool, error) {
 	entry, ok := t.mounts[normalizeDeviceName(device)]
 	if !ok {
@@ -192,5 +234,22 @@ func (t *MountTable) MayControlVolume(creds security.Credentials, device string)
 		return true, nil
 	}
 
-	return security.Check(creds, entry.volumeObjectProfile(), security.Control).Granted, nil
+	return security.Check(creds, entry.volumeObjectProfile(true), security.Control).Granted, nil
+}
+
+// MaySetVolume reports whether creds may change device's mounted volume
+// with SET VOLUME. VMS 7.1 let the volume's owner and SYSTEM, and refused
+// CONTROL by the volume's ACL and VOLPRO, even over a private volume the
+// process had mounted itself (testdata/vol194's E01 to E04P), whatever
+// HELP SET VOLUME says of control. So control here is the protection
+// code's alone, without the ACL or VOLPRO: the owner and a system user
+// (a system UIC or SYSPRV, which the probe didn't separate:
+// unconfirmed). A device with nothing mounted is a *NotMountedError.
+func (t *MountTable) MaySetVolume(creds security.Credentials, device string) (bool, error) {
+	entry, ok := t.mounts[normalizeDeviceName(device)]
+	if !ok {
+		return false, &NotMountedError{Device: device}
+	}
+
+	return security.Check(creds, entry.volumeObjectProfile(false), security.Control).Granted, nil
 }

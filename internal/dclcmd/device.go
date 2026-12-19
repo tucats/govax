@@ -260,7 +260,7 @@ func (c *Context) showDeviceLine(d *iodev.Device, disk bool) {
 		return
 	}
 
-	label, _ := c.Mounts.VolumeLabel(d.Name)
+	label, _ := c.Mounts.CurrentLabel(d.Name)
 	o, _ := c.Mounts.Ownership(d.Name)
 
 	// The transaction count is the volume's own, one, and each file open
@@ -454,7 +454,7 @@ func (c *Context) showVolumeFull(d *iodev.Device, stats volumeFigures, refused b
 	c.vmsRow("Total cylinders", d.Cylinders, "Tracks per cylinder", tracks)
 	c.Printf("\n")
 
-	label, _ := c.Mounts.VolumeLabel(d.Name)
+	label, _ := c.Mounts.CurrentLabel(d.Name)
 	home, _ := c.Mounts.Home(d.Name)
 	o, _ := c.Mounts.Ownership(d.Name)
 

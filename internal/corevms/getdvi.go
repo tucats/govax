@@ -567,7 +567,7 @@ func (env *Environment) volumeInfo(d *iodev.Device) volumeFacts {
 	v.maxBlock, v.freeBlocks = stats.TotalBlocks, stats.FreeBlocks
 	v.cluster, v.maxFiles = uint32(stats.ClusterSize), stats.MaxFiles
 
-	if label, ok := env.Mounts.VolumeLabel(d.Name); ok {
+	if label, ok := env.Mounts.CurrentLabel(d.Name); ok {
 		v.label = label
 	}
 

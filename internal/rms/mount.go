@@ -27,6 +27,12 @@ type mountedVolume struct {
 	profile    ondisk.VolumeProfile
 	hasProfile bool
 
+	// label is the label SET VOLUME/LABEL gave the volume while it's
+	// mounted, "" if none: what SHOW DEVICE and $GETDVI's VOLNAM show
+	// (CurrentLabel). The mount keeps the label it began with in the
+	// device's home block, for its DISK$ name and record locks.
+	label string
+
 	// Writable records how this volume was mounted (Mount's own writable
 	// argument), so a later SYS$CREATE/SYS$PUT handler can reject a write
 	// attempt against a read-only mount with a clear RMS-level error (see
