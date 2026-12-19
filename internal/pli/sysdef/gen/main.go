@@ -23,7 +23,8 @@
 //
 // Two more sources trim what VSI says to what VMS 7.3 had. The services
 // are those in govax's system service vector (vmsdef.P1VectorTable),
-// less its data cells, spare entries, and second halves. And where
+// less its data cells, spare entries, and second halves, and those VMS
+// puts in shareable images (vmsdef.ImageServices). And where
 // govax's own MACRO library (internal/bootdata/files/starlet.mar, written
 // from DIGITAL's manuals and real MACRO's output) has a $name_S macro,
 // a service's arguments are cut to the macro's count: an argument VSI
@@ -112,7 +113,9 @@ func writeServices(dir, macros, out string) error {
 		return err
 	}
 
-	var names []string
+	// The services: the vector's, less what no program calls by name, and
+	// those VMS puts in shareable images (SECURESHR's, $MOUNT, $DISMOU).
+	var candidates []string
 
 	for _, e := range vmsdef.P1VectorTable {
 		if e.DataCell() || e.Jmp || strings.Contains(e.Name, "SPARE") || strings.Contains(e.Name, "DUMMY") ||
@@ -120,17 +123,25 @@ func writeServices(dir, macros, out string) error {
 			continue
 		}
 
-		if _, ok := m.args[e.Name]; !ok {
-			fmt.Fprintln(os.Stderr, "gen: not in the manual:", e.Name)
+		candidates = append(candidates, e.Name)
+	}
+
+	candidates = append(candidates, vmsdef.ImageServiceNames()...)
+
+	var names []string
+
+	for _, name := range candidates {
+		if _, ok := m.args[name]; !ok {
+			fmt.Fprintln(os.Stderr, "gen: not in the manual:", name)
 
 			continue
 		}
 
-		if cut, ok := macroArgs[e.Name]; ok && len(m.args[e.Name]) > len(cut) {
-			m.args[e.Name] = m.args[e.Name][:len(cut)]
+		if cut, ok := macroArgs[name]; ok && len(m.args[name]) > len(cut) {
+			m.args[name] = m.args[name][:len(cut)]
 		}
 
-		names = append(names, e.Name)
+		names = append(names, name)
 	}
 
 	var b strings.Builder

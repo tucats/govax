@@ -56,6 +56,23 @@ var generatedServices = []Service{
 		{Name: "tm_name", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor--fixed-length string descriptor"},
 		{Name: "bid", Usage: "branch_id", Type: "octaword (unsigned)", Access: "write only", Mechanism: "by reference"},
 	}},
+	{Name: "SYS$ADD_HOLDER", Args: []ServiceArg{
+		{Name: "id", Usage: "rights_id", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value"},
+		{Name: "holder", Usage: "rights_holder", Type: "quadword (unsigned)", Access: "read only", Mechanism: "by reference"},
+		{Name: "attrib", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+	}},
+	{Name: "SYS$ADD_IDENT", Args: []ServiceArg{
+		{Name: "name", Usage: "char-string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor"},
+		{Name: "id", Usage: "rights_id", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+		{Name: "attrib", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+		{Name: "resid", Usage: "rights_id", Type: "longword (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
+	}},
+	{Name: "SYS$ADD_PROXY", Args: []ServiceArg{
+		{Name: "rem_node", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor"},
+		{Name: "rem_user", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor"},
+		{Name: "local_user", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed length string descriptor"},
+		{Name: "flags", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+	}},
 	{Name: "SYS$ADJSTK", Args: []ServiceArg{
 		{Name: "acmode", Usage: "access_mode", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
 		{Name: "adjust", Usage: "word_signed", Type: "word (signed)", Access: "read only", Mechanism: "by value", Optional: true},
@@ -162,6 +179,16 @@ var generatedServices = []Service{
 		{Name: "reqidt", Usage: "user_arg", Type: "quadword", Access: "read only", Mechanism: "by value", Optional: true},
 		{Name: "acmode", Usage: "access_mode", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
 	}},
+	{Name: "SYS$CHECK_ACCESS", Args: []ServiceArg{
+		{Name: "objtyp", Usage: "longword_unsigned", Type: "longword (unsigned)", Access: "read only", Mechanism: "by reference", Optional: true},
+		{Name: "objnam", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor", Optional: true},
+		{Name: "usrnam", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor", Optional: true},
+		{Name: "itmlst", Usage: "item_list_3", Type: "longword (unsigned)", Access: "read only", Mechanism: "by reference"},
+		{Name: "contxt", Usage: "longword", Type: "longword (unsigned)", Access: "read-write", Mechanism: "by reference", Optional: true},
+		{Name: "clsnam", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor", Optional: true},
+		{Name: "objpro", Usage: "char_string", Type: "opaque byte stream or object handle", Access: "read only", Mechanism: "by descriptor", Optional: true},
+		{Name: "usrpro", Usage: "char_string", Type: "opaque byte stream", Access: "read only", Mechanism: "by descriptor", Optional: true},
+	}},
 	{Name: "SYS$CHECK_PRIVILEGE", Args: []ServiceArg{
 		{Name: "efn", Usage: "ef_number", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
 		{Name: "prvadr", Usage: "mask_quadword", Type: "quadword (unsigned)", Access: "read only", Mechanism: "by reference"},
@@ -204,8 +231,19 @@ var generatedServices = []Service{
 		{Name: "routin", Usage: "procedure", Type: "procedure value", Access: "call without stack unwinding", Mechanism: "by reference"},
 		{Name: "arglst", Usage: "arg_list", Type: "longword (unsigned)", Access: "read only", Mechanism: "by reference", Optional: true},
 	}},
+	{Name: "SYS$CREATE_RDB", Args: []ServiceArg{
+		{Name: "sysid", Usage: "system_access_id", Type: "quadword (unsigned)", Access: "read only", Mechanism: "by reference", Optional: true},
+	}},
 	{Name: "SYS$CREATE_UID", Args: []ServiceArg{
 		{Name: "uid", Usage: "uid", Type: "octaword (unsigned)", Access: "write only", Mechanism: "by reference"},
+	}},
+	{Name: "SYS$CREATE_USER_PROFILE", Args: []ServiceArg{
+		{Name: "usrnam", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor"},
+		{Name: "itmlst", Usage: "item_list_3", Type: "longword (unsigned)", Access: "read only", Mechanism: "by reference", Optional: true},
+		{Name: "flags", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+		{Name: "usrpro", Usage: "char_string", Type: "opaque byte stream", Access: "write only", Mechanism: "by descriptor"},
+		{Name: "usrprolen", Usage: "word", Type: "word (unsigned)", Access: "read/write", Mechanism: "by reference"},
+		{Name: "contxt", Usage: "longword", Type: "longword (unsigned)", Access: "modify", Mechanism: "by reference", Optional: true},
 	}},
 	{Name: "SYS$CRELNM", Args: []ServiceArg{
 		{Name: "attr", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by 32- or 64-bit reference", Optional: true},
@@ -323,6 +361,16 @@ var generatedServices = []Service{
 	{Name: "SYS$DELETE_BUFOBJ", Args: []ServiceArg{
 		{Name: "buffer_handle_64", Usage: "handle", Type: "quadword (unsigned)", Access: "read only", Mechanism: "by 32- or 64-bit reference"},
 	}},
+	{Name: "SYS$DELETE_INTRUSION", Args: []ServiceArg{
+		{Name: "user_criteria", Usage: "char_string or item_list_3", Type: "character-coded text string or longword (unsigned)", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor or by reference"},
+		{Name: "flags", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+	}},
+	{Name: "SYS$DELETE_PROXY", Args: []ServiceArg{
+		{Name: "rem_node", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor"},
+		{Name: "rem_user", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor"},
+		{Name: "local_user", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor", Optional: true},
+		{Name: "flags", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+	}},
 	{Name: "SYS$DELLNM", Args: []ServiceArg{
 		{Name: "tabnam", Usage: "logical_name", Type: "character-coded text string", Access: "read only", Mechanism: "by 32- or 64-bit descriptor–fixed-length string descriptor"},
 		{Name: "lognam", Usage: "logical_name", Type: "character-coded text string", Access: "read only", Mechanism: "by 32- or 64-bit descriptor–fixed-length string descriptor", Optional: true},
@@ -357,6 +405,21 @@ var generatedServices = []Service{
 		{Name: "flags", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
 		{Name: "gsdnam", Usage: "section_name", Type: "character-coded text string", Access: "read only", Mechanism: "by 32- or 64-bit descriptor–fixed-length string descriptor"},
 		{Name: "ident", Usage: "section_id", Type: "quadword (unsigned)", Access: "read only", Mechanism: "by 32- or 64-bit reference", Optional: true},
+	}},
+	{Name: "SYS$DISMOU", Args: []ServiceArg{
+		{Name: "devnam", Usage: "device_name", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor"},
+		{Name: "flags", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+	}},
+	{Name: "SYS$DISPLAY_PROXY", Args: []ServiceArg{
+		{Name: "rem_node", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor"},
+		{Name: "rem_user", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor"},
+		{Name: "buffer_sizes", Usage: "return length block", Type: "array of 4 words (unsigned)", Access: "write only", Mechanism: "by reference"},
+		{Name: "proxy_node", Usage: "char_string", Type: "character-coded text string", Access: "write only", Mechanism: "by descriptor–fixed-length string descriptor"},
+		{Name: "proxy_user", Usage: "char_string", Type: "character-coded text string", Access: "write only", Mechanism: "by descriptor–fixed-length string descriptor"},
+		{Name: "default_user", Usage: "char_string", Type: "character-coded text string", Access: "write only", Mechanism: "by descriptor–fixed-length string descriptor"},
+		{Name: "local_users", Usage: "buffer", Type: "array of 0 to 16 user name buffers", Access: "write only", Mechanism: "by reference"},
+		{Name: "flags", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value"},
+		{Name: "context", Usage: "context", Type: "longword (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
 	}},
 	{Name: "SYS$DLCEFC", Args: []ServiceArg{
 		{Name: "name", Usage: "ef_cluster_name", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor"},
@@ -455,6 +518,18 @@ var generatedServices = []Service{
 		{Name: "auxout", Usage: "char_string", Type: "character-coded text string", Access: "write only", Mechanism: "by descriptor–fixed-length string descriptor", Optional: true},
 		{Name: "retlen", Usage: "word_unsigned", Type: "word (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
 	}},
+	{Name: "SYS$FIND_HELD", Args: []ServiceArg{
+		{Name: "holder", Usage: "rights_holder", Type: "quadword (unsigned)", Access: "read only", Mechanism: "by reference"},
+		{Name: "id", Usage: "rights_id", Type: "longword (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
+		{Name: "attrib", Usage: "mask_longword", Type: "longword (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
+		{Name: "contxt", Usage: "context", Type: "longword (unsigned)", Access: "modify", Mechanism: "by reference", Optional: true},
+	}},
+	{Name: "SYS$FIND_HOLDER", Args: []ServiceArg{
+		{Name: "id", Usage: "rights_id", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value"},
+		{Name: "holder", Usage: "rights_holder", Type: "quadword (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
+		{Name: "attrib", Usage: "mask_longword", Type: "longword (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
+		{Name: "contxt", Usage: "context", Type: "longword (unsigned)", Access: "modify", Mechanism: "by reference", Optional: true},
+	}},
 	{Name: "SYS$FINISH_RDB", Args: []ServiceArg{
 		{Name: "contxt", Usage: "context", Type: "longword (unsigned)", Access: "modify", Mechanism: "by 32- or 64-bit reference"},
 	}},
@@ -478,6 +553,26 @@ var generatedServices = []Service{
 		{Name: "astadr", Usage: "ast_procedure", Type: "procedure entry mask", Access: "call without stack unwinding", Mechanism: "by reference", Optional: true},
 		{Name: "astprm", Usage: "user_arg", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
 		{Name: "rm_id", Usage: "identifier", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value"},
+	}},
+	{Name: "SYS$FORMAT_ACL", Args: []ServiceArg{
+		{Name: "aclent", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor"},
+		{Name: "acllen", Usage: "word_unsigned", Type: "word (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
+		{Name: "aclstr", Usage: "char_string", Type: "character-coded text string", Access: "write only", Mechanism: "by descriptor–fixed-length string descriptor"},
+		{Name: "width", Usage: "word_unsigned", Type: "word (unsigned)", Access: "read only", Mechanism: "by reference", Optional: true},
+		{Name: "trmdsc", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor", Optional: true},
+		{Name: "indent", Usage: "word_unsigned", Type: "word (unsigned)", Access: "read only", Mechanism: "by reference", Optional: true},
+		{Name: "accnam", Usage: "access_bit_names", Type: "longword (unsigned)", Access: "read only", Mechanism: "by reference", Optional: true},
+		{Name: "nullarg", Usage: "null_arg", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+	}},
+	{Name: "SYS$FORMAT_AUDIT", Args: []ServiceArg{
+		{Name: "fmttyp", Usage: "longword_unsigned", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value"},
+		{Name: "audmsg", Usage: "char_string", Type: "byte stream (unsigned)", Access: "read only", Mechanism: "by reference"},
+		{Name: "outlen", Usage: "word_unsigned", Type: "word (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
+		{Name: "outbuf", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor"},
+		{Name: "width", Usage: "word_unsigned", Type: "word (unsigned)", Access: "read only", Mechanism: "by reference", Optional: true},
+		{Name: "trmdsc", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor", Optional: true},
+		{Name: "routin", Usage: "procedure", Type: "procedure value", Access: "read only", Mechanism: "by reference", Optional: true},
+		{Name: "fmtflg", Usage: "longword (unsigned)", Type: "mask_longword", Access: "read only", Mechanism: "by value", Optional: true},
 	}},
 	{Name: "SYS$GETDVI", Args: []ServiceArg{
 		{Name: "efn", Usage: "ef_number", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
@@ -581,6 +676,15 @@ var generatedServices = []Service{
 	{Name: "SYS$GETTIM", Args: []ServiceArg{
 		{Name: "timadr", Usage: "date_time", Type: "quadword (unsigned)", Access: "write only", Mechanism: "by 32- or 64-bit reference"},
 	}},
+	{Name: "SYS$GETUAI", Args: []ServiceArg{
+		{Name: "nullarg", Usage: "null_arg", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+		{Name: "contxt", Usage: "longword", Type: "longword (unsigned)", Access: "modify", Mechanism: "by reference", Optional: true},
+		{Name: "usrnam", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor"},
+		{Name: "itmlst", Usage: "item_list_3", Type: "longword (unsigned)", Access: "read only", Mechanism: "by reference"},
+		{Name: "nullarg", Usage: "null_arg", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+		{Name: "nullarg", Usage: "null_arg", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+		{Name: "nullarg", Usage: "null_arg", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+	}},
 	{Name: "SYS$GETUTC", Args: []ServiceArg{
 		{Name: "utcadr", Usage: "coordinated universal time", Type: "utc_date_time", Access: "write only", Mechanism: "by 32- or 64-bit reference (Alpha and IA-64)"},
 	}},
@@ -664,6 +768,22 @@ var generatedServices = []Service{
 		{Name: "ident", Usage: "section_id", Type: "quadword (unsigned)", Access: "read only", Mechanism: "by reference", Optional: true},
 		{Name: "relpag", Usage: "longword_unsigned", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
 	}},
+	{Name: "SYS$MOD_HOLDER", Args: []ServiceArg{
+		{Name: "id", Usage: "rights_id", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value"},
+		{Name: "holder", Usage: "rights_holder", Type: "quadword (unsigned)", Access: "read only", Mechanism: "by reference"},
+		{Name: "set_attrib", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+		{Name: "clr_attrib", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+	}},
+	{Name: "SYS$MOD_IDENT", Args: []ServiceArg{
+		{Name: "id", Usage: "rights_id", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value"},
+		{Name: "set_attrib", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+		{Name: "clr_attrib", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+		{Name: "new_name", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor—fixed-length string descriptor", Optional: true},
+		{Name: "new_value", Usage: "rights_id", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+	}},
+	{Name: "SYS$MOUNT", Args: []ServiceArg{
+		{Name: "itmlst", Usage: "item_list_3", Type: "longword (unsigned)", Access: "read only", Mechanism: "by reference"},
+	}},
 	{Name: "SYS$MTACCESS", Args: []ServiceArg{
 		{Name: "lblnam", Usage: "address", Type: "longword (unsigned)", Access: "read only", Mechanism: "by reference"},
 		{Name: "uic", Usage: "uic", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
@@ -679,6 +799,29 @@ var generatedServices = []Service{
 	{Name: "SYS$NUMUTC", Args: []ServiceArg{
 		{Name: "timbuf", Usage: "vector_word_unsigned", Type: "word", Access: "write only", Mechanism: "by 32- or 64-bit reference (Alpha and IA-64)"},
 		{Name: "utcadr", Usage: "coordinated universal time", Type: "utc_date_time", Access: "read only", Mechanism: "by 32- or 64-bit reference (Alpha and IA-64)", Optional: true},
+	}},
+	{Name: "SYS$PARSE_ACL", Args: []ServiceArg{
+		{Name: "aclstr", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor—fixed-length string descriptor"},
+		{Name: "aclent", Usage: "char_string", Type: "character-coded text string", Access: "write only", Mechanism: "by descriptor—fixed-length string descriptor"},
+		{Name: "errpos", Usage: "word_unsigned", Type: "word (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
+		{Name: "accnam", Usage: "access_bit_names", Type: "longword (unsigned)", Access: "read only", Mechanism: "by reference", Optional: true},
+		{Name: "nullarg", Usage: "null_arg", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+	}},
+	{Name: "SYS$PERSONA_ASSUME", Args: []ServiceArg{
+		{Name: "persona", Usage: "persona", Type: "longword (unsigned)", Access: "read only", Mechanism: "by reference"},
+		{Name: "flags", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+		{Name: "previous", Usage: "persona", Type: "longword (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
+		{Name: "acmode", Usage: "access_mode", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+	}},
+	{Name: "SYS$PERSONA_CREATE", Args: []ServiceArg{
+		{Name: "persona", Usage: "persona", Type: "longword (unsigned)", Access: "write only", Mechanism: "by reference"},
+		{Name: "usrnam", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor - fixed-length descriptor", Optional: true},
+		{Name: "flags", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+		{Name: "usrpro", Usage: "char_string", Type: "opaque byte stream", Access: "read only", Mechanism: "by descriptor", Optional: true},
+		{Name: "itmlst", Usage: "item_list_3", Type: "longword", Access: "read only", Mechanism: "by reference", Optional: true},
+	}},
+	{Name: "SYS$PERSONA_DELETE", Args: []ServiceArg{
+		{Name: "persona", Usage: "persona", Type: "longword (unsigned)", Access: "read only", Mechanism: "by reference"},
 	}},
 	{Name: "SYS$PROCESS_SCAN", Args: []ServiceArg{
 		{Name: "pidctx", Usage: "process_id", Type: "longword (unsigned)", Access: "modify", Mechanism: "by 32- or 64-bit reference (Alpha and IA-64)"},
@@ -725,6 +868,13 @@ var generatedServices = []Service{
 		{Name: "efn", Usage: "ef_number", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value"},
 		{Name: "state", Usage: "mask_longword", Type: "longword (unsigned)", Access: "write only", Mechanism: "by 32- or 64-bit reference (Alpha and IA-64)"},
 	}},
+	{Name: "SYS$REM_HOLDER", Args: []ServiceArg{
+		{Name: "id", Usage: "rights_id", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value"},
+		{Name: "holder", Usage: "rights_holder", Type: "quadword (unsigned)", Access: "read only", Mechanism: "by reference"},
+	}},
+	{Name: "SYS$REM_IDENT", Args: []ServiceArg{
+		{Name: "id", Usage: "rights_id", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value"},
+	}},
 	{Name: "SYS$RESCHED", Args: []ServiceArg{}},
 	{Name: "SYS$RESUME", Args: []ServiceArg{
 		{Name: "pidadr", Usage: "process_id", Type: "longword (unsigned)", Access: "modify", Mechanism: "by reference", Optional: true},
@@ -740,6 +890,19 @@ var generatedServices = []Service{
 	{Name: "SYS$RMSRUNDWN", Args: []ServiceArg{
 		{Name: "buf-addr", Usage: "char_string", Type: "character-coded text string", Access: "write only", Mechanism: "by descriptor"},
 		{Name: "type-value", Usage: "byte_unsigned", Type: "byte (unsigned)", Access: "read only", Mechanism: "by value"},
+	}},
+	{Name: "SYS$SCAN_INTRUSION", Args: []ServiceArg{
+		{Name: "logfail_status", Usage: "status code", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value"},
+		{Name: "failed_user", Usage: "char_string or item_list_3", Type: "character-coded text string or longword (unsigned)", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor or by reference"},
+		{Name: "job_type", Usage: "job type", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value"},
+		{Name: "source_terminal", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor", Optional: true},
+		{Name: "source_node", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor", Optional: true},
+		{Name: "source_user", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor", Optional: true},
+		{Name: "source_addr", Usage: "node address", Type: "descriptor", Access: "read only", Mechanism: "by reference", Optional: true},
+		{Name: "failed_password", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor", Optional: true},
+		{Name: "parent_user", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor", Optional: true},
+		{Name: "parent_id", Usage: "process_id", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+		{Name: "flags", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
 	}},
 	{Name: "SYS$SCHDWK", Args: []ServiceArg{
 		{Name: "pidadr", Usage: "process_id", Type: "longword (unsigned)", Access: "modify", Mechanism: "by reference", Optional: true},
@@ -833,6 +996,15 @@ var generatedServices = []Service{
 	{Name: "SYS$SETSWM", Args: []ServiceArg{
 		{Name: "swpflg", Usage: "longword_unsigned", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
 	}},
+	{Name: "SYS$SETUAI", Args: []ServiceArg{
+		{Name: "nullarg", Usage: "null_arg", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+		{Name: "contxt", Usage: "longword", Type: "longword (unsigned)", Access: "modify", Mechanism: "by reference", Optional: true},
+		{Name: "usrnam", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor-fixed length string descriptor"},
+		{Name: "itmlst", Usage: "item_list_3", Type: "longword (unsigned)", Access: "read only", Mechanism: "by reference"},
+		{Name: "nullarg", Usage: "null_arg", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+		{Name: "nullarg", Usage: "null_arg", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+		{Name: "nullarg", Usage: "null_arg", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+	}},
 	{Name: "SYS$SET_DEFAULT_TRANS", Args: []ServiceArg{
 		{Name: "efn", Usage: "ef_number", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
 		{Name: "flags", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
@@ -867,6 +1039,14 @@ var generatedServices = []Service{
 		{Name: "itmlst", Usage: "item_list_3", Type: "longword (unsigned)", Access: "read only", Mechanism: "by reference", Optional: true},
 		{Name: "contxt", Usage: "context", Type: "longword (unsigned)", Access: "modify", Mechanism: "by reference", Optional: true},
 		{Name: "acmode", Usage: "access_mode", Type: "longword (unsigned)", Access: "read only", Mechanism: "by reference", Optional: true},
+	}},
+	{Name: "SYS$SHOW_INTRUSION", Args: []ServiceArg{
+		{Name: "user_criteria", Usage: "char_string or item_list_3", Type: "character-coded text string or longword (unsigned)", Access: "read only", Mechanism: "by descriptor–fixed length string descriptor"},
+		{Name: "intruder", Usage: "char_string", Type: "character-coded text string", Access: "write only", Mechanism: "by descriptor–fixed length string descriptor"},
+		{Name: "intruder_len", Usage: "string length", Type: "longword (unsigned)", Access: "write only", Mechanism: "by reference"},
+		{Name: "breakin_block", Usage: "record", Type: "block of 2 longwords (unsigned) and 1 quadword (unsigned)", Access: "write only", Mechanism: "by reference"},
+		{Name: "flags", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+		{Name: "context", Usage: "context", Type: "longword (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
 	}},
 	{Name: "SYS$SNDERR", Args: []ServiceArg{
 		{Name: "msgbuf", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor"},
@@ -1022,6 +1202,14 @@ var generatedServices = []Service{
 		{Name: "iosb", Usage: "io_status_block", Type: "quadword (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
 		{Name: "astadr", Usage: "ast_procedure", Type: "procedure value", Access: "call without stack unwinding", Mechanism: "by reference—procedure reference or descriptor", Optional: true},
 		{Name: "astprm", Usage: "user_arg", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+	}},
+	{Name: "SYS$VERIFY_PROXY", Args: []ServiceArg{
+		{Name: "rem_node", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor"},
+		{Name: "rem_user", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor"},
+		{Name: "proposed_user", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor–fixed-length string descriptor", Optional: true},
+		{Name: "local_user", Usage: "char_string", Type: "character-coded text string", Access: "write only", Mechanism: "by descriptor–fixed-length string descriptor"},
+		{Name: "local_user_length", Usage: "output length", Type: "word (unsigned)", Access: "write only", Mechanism: "by reference"},
+		{Name: "flags", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
 	}},
 	{Name: "SYS$WAITFR", Args: []ServiceArg{
 		{Name: "efn", Usage: "ef_number", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value"},

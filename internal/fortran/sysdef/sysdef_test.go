@@ -152,14 +152,15 @@ func TestNames(t *testing.T) {
 }
 
 // TestServices checks $SYSSRVNAM: every service, as a function and EXTERNAL,
-// without the vector's cells and spares.
+// without the vector's cells and spares, and with the shareable images'.
 func TestServices(t *testing.T) {
 	lines, ok := Module("$SYSSRVNAM")
 	if !ok {
 		t.Fatal("no $SYSSRVNAM")
 	}
 
-	for _, want := range []string{"      INTEGER*4 SYS$ASCTIM", "      EXTERNAL SYS$ASCTIM", "      EXTERNAL SYS$QIOW", "      EXTERNAL SYS$OPEN"} {
+	for _, want := range []string{"      INTEGER*4 SYS$ASCTIM", "      EXTERNAL SYS$ASCTIM", "      EXTERNAL SYS$QIOW", "      EXTERNAL SYS$OPEN",
+		"      INTEGER*4 SYS$MOUNT", "      EXTERNAL SYS$MOUNT", "      EXTERNAL SYS$DISMOU", "      EXTERNAL SYS$CHECK_ACCESS"} {
 		if !slices.Contains(lines, want) {
 			t.Errorf("no %q", want)
 		}

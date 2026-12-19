@@ -148,6 +148,30 @@ func TestServiceCoverage(t *testing.T) {
 			t.Errorf("%s has a module but is listed as undocumented", s.Name)
 		}
 	}
+
+	// The services VMS puts in shareable images have modules too, but for
+	// the ones VSI's text leaves out.
+	imageUndocumented := map[string]bool{}
+	for _, name := range strings.Fields(`AUTHENTICATE AUTHENTICATEW CHANGE_ACL CHANGE_CLASS
+		CREATE_PROXY FORMAT_CLASS LOGON LOGONW PARSE_CLASS SEND_SECSRV_MESSAGE SET_PASSWORD
+		SET_PASSWORDW`) {
+		imageUndocumented["SYS$"+name] = true
+	}
+
+	for _, name := range vmsdef.ImageServiceNames() {
+		_, ok := Module(name)
+		if !ok && !imageUndocumented[name] {
+			t.Errorf("no module for %s", name)
+		} else if ok && imageUndocumented[name] {
+			t.Errorf("%s has a module but is listed as undocumented", name)
+		}
+	}
+
+	for _, name := range []string{"SYS$MOUNT", "SYS$DISMOU"} {
+		if _, ok := Module(name); !ok {
+			t.Errorf("no module for %s", name)
+		}
+	}
 }
 
 // printedModules are the service modules the manuals print, each as its

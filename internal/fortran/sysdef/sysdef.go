@@ -135,7 +135,9 @@ func iostatNumber(condition uint32) uint32 {
 // serviceLines is $SYSSRVNAM: each service an INTEGER*4 function named in an
 // EXTERNAL statement. Left out of vmsdef's vector are what no program calls by
 // name: its data cells, its spare entries, the second halves of services with
-// two (SYS$QIOW_2), and SYS$SRCHANDLER, reached by a JMP.
+// two (SYS$QIOW_2), and SYS$SRCHANDLER, reached by a JMP. The services VMS
+// puts in shareable images (vmsdef.ImageServices: SECURESHR's, $MOUNT,
+// $DISMOU) are declared with them, as VMS's module declares them.
 func serviceLines() []string {
 	var names []string
 
@@ -144,6 +146,8 @@ func serviceLines() []string {
 			names = append(names, entry.Name)
 		}
 	}
+
+	names = append(names, vmsdef.ImageServiceNames()...)
 
 	sort.Strings(names)
 

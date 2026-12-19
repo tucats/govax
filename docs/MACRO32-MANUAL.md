@@ -1156,11 +1156,12 @@ code that the VAX MACRO versions generate. It contains the following:
   `$CRMPSC`, `$MGBLSC`, `$DGBLSC`, `$UPDSEC(W)`, `$ENQ(W)`, `$DEQ`,
   `$GETLKI(W)`, `$CMKRNL`, `$CMEXEC`, `$SETEXV`, `$UNWIND`, `$SYNCH`,
   `$SETRWM`, `$ASCTOID`, `$IDTOASC`, `$CANWAK`, `$DCLCMH`, `$SETSFM`,
-  `$SNDJBC(W)`, `$GETQUI(W)`, `$CREATE_UID`.
+  `$SNDJBC(W)`, `$GETQUI(W)`, `$CREATE_UID`, `$MOUNT`, and `$DISMOU`.
 - **Definitions**: `$ACCDEF`, `$ATRDEF`, `$BRKDEF`, `$CLIDEF`, `$DCDEF`,
-  `$DEVDEF`, `$DSCDEF`, `$DVIDEF`, `$FABDEF`, `$FIBDEF`, `$FORDEF`,
-  `$IODEF`, `$JPIDEF`, `$LCKDEF`, `$LIBDEF`, `$LKIDEF`, `$LNMDEF`,
-  `$MSGDEF`, `$NAMDEF`, `$PQLDEF`, `$PRCDEF`, `$PRTDEF`, `$PRVDEF`,
+  `$DEVDEF`, `$DMTDEF` (`$DISMOU`'s flags), `$DSCDEF`, `$DVIDEF`,
+  `$FABDEF`, `$FIBDEF`, `$FORDEF`, `$IODEF`, `$JPIDEF`, `$LCKDEF`,
+  `$LIBDEF`, `$LKIDEF`, `$LNMDEF`, `$MNTDEF` (`$MOUNT`'s item codes and
+  flags), `$MSGDEF`, `$NAMDEF`, `$PQLDEF`, `$PRCDEF`, `$PRTDEF`, `$PRVDEF`,
   `$PSLDEF`, `$RABDEF`, `$RMSDEF`, `$SECDEF`, `$SSDEF`, `$SYIDEF`,
   `$TRMDEF` (an item-list terminal read's items, modifiers, and
   character classes), `$TTDEF`, `$QUIDEF`, `$SJCDEF`, `$JBCMSGDEF`, and

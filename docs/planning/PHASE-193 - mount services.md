@@ -414,23 +414,25 @@ What this settles or changes:
    second `$DISMOU` of a marked volume does, and when its names go, is
    mnt193b's K01 and K02. The system volume is never marked.
 10. **The definitions** (revised after the probe). `$MNTDEF` (MNT$_,
-    MNT$M_, MNT$V_, MNT2$) and `$DMTDEF` (DMT$) are merged into vmsdef
-    by `go run ./internal/vmsdef/gen -values` from
+    MNT$M_, MNT$V_, MNT2$) and `$DMTDEF` (DMT$) come from
     `testdata/mnt193/defined.txt`, the values VMS 7.1's MACRO gave MN193
-    (B01), as `testdata/mar/rms/defined.txt` was made from real MACRO's
-    output; each `V_` is its `M_`'s bit. MOUNT's (114) and DISMOUNT's
-    (115) condition values and texts come from the probes (mnt193's
-    statuses, mnt193b's M01 and M02), merged into `Messages`, and
-    their symbols as `MOUNT$_name` and `DISM$_name`, each name its
-    message's (unconfirmed for DISM: no probe can show a symbol's name
-    but by its message's). No
-    licensed file is needed, so the gen run is mine. `DefinitionFamilies`
-    gains the modules, which gives FORTRAN and PL/I theirs. starlet.mar
-    gains `$MNTDEF`, `$DMTDEF`, `$MOUNT_S`, `$MOUNT_G`, `$DISMOU_S`, and
-    `$DISMOU_G`, written from the manual's argument lists and the
-    probe's values. `$SYSSRVNAM` gains the services of the shareable
-    images (MOUNTSHR's, DISMNTSHR's, and SECURESHR's), a gap found in
-    this survey. MN193 assembled at govax must give B01's lines.
+    (B01), as `$TRMDEF`'s came from Phase 190's probe: vmsdef's
+    `ProbedDefinitions` holds them, and `mkdefs` makes the two macros
+    from the list. Each `V_` is its `M_`'s bit. No licensed file is
+    needed, so no run of vmsdef's gen. `DefinitionFamilies` gains the
+    modules, which gives FORTRAN and PL/I theirs, and LINK's table has
+    the names. MOUNT's (114) and DISMOUNT's (115) condition values and
+    texts come from the probes (mnt193's statuses, mnt193b's M01 and
+    M02), merged into `Messages` when mnt193b has run; their symbols are
+    `MOUNT$_name` and `DISM$_name`, each name its message's (unconfirmed
+    for DISM: no probe shows a symbol's name but by its message's).
+    starlet.mar gains `$MOUNT_S`, `$MOUNT_G`, `$DISMOU_S`, and
+    `$DISMOU_G`, written from the manual's argument lists.
+    `vmsdef.ImageServices` lists the services VMS puts in shareable
+    images (SECURESHR's, `$MOUNT`, `$DISMOU`), which FORTRAN's
+    `$SYSSRVNAM` and PL/I's service modules declare with the vector's,
+    a gap found in this survey. MN193 assembled at govax gives B01's
+    values.
 11. **Alarms and accounting** move with the engine. A program's mount
     raises the MOUNT alarm and counts in `$GETJPI`'s VOLUMES, as the
     command's does (the probe, J01 and D). VOLUMES counts mounts and is
@@ -740,10 +742,12 @@ What the first left open, for the author's run:
    procedures, and README; the author's run; the findings folded into
    the decisions; `testdata/mnt193b`, the second probe, for what the
    first left open, and its findings.
-3. **The definitions** (Decision 10): the generated symbols (gen
-   `-values` from the probe's values), `DefinitionFamilies`, starlet's macros,
-   `$SYSSRVNAM`; tests in vmsdef, asm, fortran, and pli; MN193.MAR
-   assembles on govax and its DEFS match VMS's.
+3. **The definitions** (Decision 10): the probe's values in
+   `ProbedDefinitions` and the macros, `DefinitionFamilies`, starlet's
+   macros, `ImageServices` in `$SYSSRVNAM` and PL/I's modules; tests in
+   vmsdef, asm, fortran, and pli; MN193.MAR assembles on govax with
+   B01's values. The MOUNT and DISM messages wait for mnt193b and go
+   with subtasks 6 and 8. (done 2026-12-19)
 4. **MOUNTSHR.EXE and DISMNTSHR.EXE** (Decision 1): the sources, the
    vectors, the options, the builds, `RTLImages`, LINK's descriptions,
    and STARTUP.COM; a program calling `SYS$MOUNT` and `SYS$DISMOU`
@@ -753,15 +757,17 @@ What the first left open, for the author's run:
    moved out of `dclcmd`, `dclcmd`'s MOUNT and DISMOUNT its callers for
    now, and nothing changed in what they do. The full suite and
    `TestMNT191Oracle` stay green.
-6. **`$MOUNT`** (Decisions 4 to 6, 11): the item list, each item's
+6. **`$MOUNT`** (Decisions 4 to 6, 11): MOUNT's messages and codes
+   (mnt193b's M02), the item list, each item's
    rule, OWNER and VPROT, the statuses, the messages, alarms, and
    accounting; tests in `mountrtl` and a MACRO program run in console
    tests.
 7. **The assisted mount as a service wait** (Decision 7): `Begin`,
    `Ready`, and `Next`; ErrWait; Ctrl/Y, rundown, `$FORCEX`, and
    deletion; multitest tests with an operator at another terminal.
-8. **`$DISMOU`** (Decision 8): the flags, rules, and statuses; the
-   command's checks; tests.
+8. **`$DISMOU`** (Decision 8): the DISMOUNT facility's messages and
+   codes (mnt193b's M01); the flags, rules, and statuses; the checks
+   and their messages; tests.
 9. **Marked for dismount** (Decision 9): rms's state, DEV$M_DMT, opens
    refused, the last close's dismount; tests in rms and corevms.
 10. **VMOUNT.EXE and DISMOUNT.EXE** (Decisions 3 and 12):
@@ -844,6 +850,20 @@ What the first left open, for the author's run:
   TESTER's VOLPRO options with SCR191's world control access taken
   away (MNT193J.COM's new case V). `govax probe --check` passes both.
 
+- Subtask 3: the definitions, from the probe's values rather than VMS's
+  definition files (Decision 10 revised): `testdata/mnt193/defined.txt`
+  from B01's lines (each `V_` its `M_`'s bit), vmsdef's
+  `ProbedDefinitions` and `DefinitionFamilies` (`$MNTDEF`, `$DMTDEF`),
+  `mkdefs`' macros; starlet's `$MOUNT` and `$DISMOU` in their three
+  forms; `vmsdef.ImageServices`, SECURESHR's, MOUNTSHR's, and
+  DISMNTSHR's services, now in FORTRAN's `$SYSSRVNAM` and PL/I's modules
+  (PL/I's gen rerun, which also brought in the LIB$ routines added
+  since its last run, LIB$FIND_IMAGE_SYMBOL among them). asm's
+  `TestMN193Assembles` assembles the probe's program with govax's
+  library and holds every name to the list. Found on the way: asm's
+  golden `process_services` was stale since Phase 192's fixture change
+  (a full device name six bytes longer), rewritten.
+
 ## Where things stand
 
 mnt193's findings are folded into the decisions. The second probe,
@@ -851,6 +871,5 @@ mnt193's findings are folded into the decisions. The second probe,
 
     govax probe --connection mnt191 testdata/mnt193b
 
-Subtask 3 goes on meanwhile: the values come from mnt193's B01, real
-MACRO's output, so no licensed definition file (and no run by the
-author) is needed.
+Subtasks 1 and 3 are done; 4 and 5 go on meanwhile (they need nothing
+from mnt193b).

@@ -47,6 +47,24 @@ func TestTables(t *testing.T) {
 	}
 }
 
+// TestImageServices holds vmsdef's list of SECURESHR's services, which
+// FORTRAN's $SYSSRVNAM and PL/I's modules declare, to the transfer
+// vector's entries, in order.
+func TestImageServices(t *testing.T) {
+	listed := vmsdef.ImageServices[Library]
+	links := Links()
+
+	if len(listed) != len(links) {
+		t.Fatalf("vmsdef lists %d services, the vector has %d", len(listed), len(links))
+	}
+
+	for i, l := range links {
+		if listed[i] != l.Name {
+			t.Errorf("entry %d: vmsdef has %s, the vector %s", i, listed[i], l.Name)
+		}
+	}
+}
+
 // TestFirstACE: what $FORMAT_ACL takes from its descriptor (round 3b's
 // cases 150 to 157).
 func TestFirstACE(t *testing.T) {

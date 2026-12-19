@@ -4762,6 +4762,59 @@ LABEL:
 	CALLG	LST,G^SYS$SET_SECURITY
 	.ENDM	$SET_SECURITY_G
 
+; The volume services (docs/planning/PHASE-193 - mount services.md,
+; subtask 3), $MOUNT in MOUNTSHR.EXE and $DISMOU in DISMNTSHR.EXE,
+; written from the System Services manuals' argument lists on the
+; security services' model: an address pushed alone, a flags longword by
+; value. Real MACRO's objects haven't shown either macro, so the sizes
+; (the item list a longword, the device name a quadword descriptor) and
+; the required arguments (itmlst, devnam: the manuals bracket neither)
+; are unconfirmed. The item codes and flags are $MNTDEF's and $DMTDEF's.
+
+; $MOUNT itmlst
+	.MACRO	$MOUNT_S ITMLST
+	.GLOBL	SYS$MOUNT
+	.IF	B,<ITMLST>
+	.ERROR	; MISSING REQUIRED ARGUMENT ITMLST;
+	.MEXIT
+	.ENDC
+	$PUSHADR ITMLST,CONTEXT=L
+	CALLS	#1,G^SYS$MOUNT
+	.ENDM	$MOUNT_S
+
+	.MACRO	$MOUNT ITMLST=0
+	.LONG	1
+	.ADDRESS	ITMLST
+	.ENDM	$MOUNT
+
+	.MACRO	$MOUNT_G LST
+	.GLOBL	SYS$MOUNT
+	CALLG	LST,G^SYS$MOUNT
+	.ENDM	$MOUNT_G
+
+; $DISMOU devnam, [flags]
+	.MACRO	$DISMOU_S DEVNAM,FLAGS=#0
+	.GLOBL	SYS$DISMOU
+	.IF	B,<DEVNAM>
+	.ERROR	; MISSING REQUIRED ARGUMENT DEVNAM;
+	.MEXIT
+	.ENDC
+	PUSHL	FLAGS
+	$PUSHADR DEVNAM,CONTEXT=Q
+	CALLS	#2,G^SYS$DISMOU
+	.ENDM	$DISMOU_S
+
+	.MACRO	$DISMOU DEVNAM=0,FLAGS=0
+	.LONG	2
+	.ADDRESS	DEVNAM
+	.ADDRESS	FLAGS
+	.ENDM	$DISMOU
+
+	.MACRO	$DISMOU_G LST
+	.GLOBL	SYS$DISMOU
+	CALLG	LST,G^SYS$DISMOU
+	.ENDM	$DISMOU_G
+
 ; The queue services (docs/planning/PHASE-98 - batch queues.md, subtask
 ; 3): $SNDJBC, $SNDJBCW, $GETQUI, and $GETQUIW, written from the System
 ; Services manuals' argument lists on $GETJPI's model, and held to real

@@ -81,6 +81,11 @@ var starletCalls = []string{
 	"$QIO_S\tCHAN=CHAN,FUNC=#IO$_WRITEVBLK,P1=@#^X200,P2=#5",
 	"$CREATE_UID_S\tUID=IOSB",
 	"$CREATE_UID_S\t(R3)+",
+	"$MOUNT_S\tITMLST=IOSB",
+	"$MOUNT_S\t(R2)",
+	"$DISMOU_S\tDEVNAM=TTNAME",
+	"$DISMOU_S\tTTNAME,FLAGS=#1",
+	"$DISMOU_S\tDEVNAM=(R2),FLAGS=R3",
 }
 
 // TestGovaxStarletAssembles: a program calling each of govax's system
@@ -103,7 +108,7 @@ func TestGovaxStarletAssembles(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, sym := range []string{"SYS$EXIT", "SYS$ASSIGN", "SYS$DASSGN", "SYS$QIO", "SYS$QIOW"} {
+	for _, sym := range []string{"SYS$EXIT", "SYS$ASSIGN", "SYS$DASSGN", "SYS$QIO", "SYS$QIOW", "SYS$MOUNT", "SYS$DISMOU"} {
 		if s, ok := a.symbols.find(sym); !ok || s.defined() {
 			t.Errorf("%s isn't an external reference", sym)
 		}

@@ -45,6 +45,13 @@ var generatedRoutines = []Routine{
 		{Name: "position", Usage: "longword_signed", Type: "longword integer (signed)", Access: "read only", Mechanism: "by reference"},
 		{Name: "bit-zero-address", Usage: "unspecified", Type: "address", Access: "read only", Mechanism: "by value"},
 	}},
+	{Name: "LIB$BUILD_NODESPEC", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
+		{Name: "primary-nodename", Usage: "char_string", Type: "character string", Access: "read only", Mechanism: "by descriptor"},
+		{Name: "nodespec", Usage: "", Type: "", Access: "", Mechanism: ""},
+		{Name: "acs", Usage: "char_string", Type: "character string", Access: "read only", Mechanism: "dy descriptor", Optional: true},
+		{Name: "secondary-nodename", Usage: "char_string", Type: "character string", Access: "read only", Mechanism: "dy descriptor", Optional: true},
+		{Name: "nodespec-length", Usage: "unsigned_word", Type: "word (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
+	}},
 	{Name: "LIB$CALLG", Returns: ServiceArg{Usage: "longword_unsigned", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
 		{Name: "argument-list", Usage: "arg_list", Type: "unspecified", Access: "read only", Mechanism: "by reference, array reference"},
 		{Name: "user-procedure", Usage: "procedure", Type: "procedure value", Access: "function call (before return)", Mechanism: "by value"},
@@ -52,6 +59,16 @@ var generatedRoutines = []Routine{
 	{Name: "LIB$CHAR", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
 		{Name: "one-character-string", Usage: "char_string", Type: "character string", Access: "write only", Mechanism: "by descriptor"},
 		{Name: "ascii-code", Usage: "byte_unsigned", Type: "byte (unsigned)", Access: "read only", Mechanism: "by reference"},
+	}},
+	{Name: "LIB$COMPARE_NODENAME", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
+		{Name: "nodename1", Usage: "char_string", Type: "character string", Access: "read only", Mechanism: "by descriptor"},
+		{Name: "nodename2", Usage: "char_string", Type: "character string", Access: "read only", Mechanism: "by descriptor"},
+		{Name: "comparison-result", Usage: "longword_unsigned", Type: "longword (unsigned)", Access: "write only", Mechanism: "by reference"},
+	}},
+	{Name: "LIB$COMPRESS_NODENAME", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
+		{Name: "nodename", Usage: "char_string", Type: "character string", Access: "read only", Mechanism: "by descriptor"},
+		{Name: "compressed-nodename", Usage: "char_string", Type: "character string", Access: "write only", Mechanism: "by descriptor"},
+		{Name: "resultant-length", Usage: "word_unsigned", Type: "word (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
 	}},
 	{Name: "LIB$CONVERT_DATE_STRING", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
 		{Name: "date-string", Usage: "time_name", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor"},
@@ -163,6 +180,13 @@ var generatedRoutines = []Routine{
 		{Name: "user-time", Usage: "date_time", Type: "quadword (unsigned)", Access: "read only", Mechanism: "by reference", Optional: true},
 		{Name: "day-number", Usage: "longword_unsigned", Type: "longword (unsigned)", Access: "write only", Mechanism: "by reference"},
 	}},
+	{Name: "LIB$DECODE_FAULT", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
+		{Name: "signal-arguments", Usage: "vector_longword_unsigned", Type: "unspecified", Access: "read only", Mechanism: "by reference, array reference"},
+		{Name: "mechanism-arguments", Usage: "vector_longword_unsigned", Type: "unspecified", Access: "read only", Mechanism: "by reference, array reference"},
+		{Name: "user-procedure", Usage: "procedure", Type: "procedure value", Access: "call after stack unwind", Mechanism: "by descriptor, procedure descriptor"},
+		{Name: "unspecified-user-argument", Usage: "user_arg", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+		{Name: "instruction-definitions", Usage: "vector_byte_unsigned", Type: "byte (unsigned)", Access: "read only", Mechanism: "by reference, array reference", Optional: true},
+	}},
 	{Name: "LIB$DEC_OVER", Returns: ServiceArg{Usage: "longword_unsigned", Type: "longword integer (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
 		{Name: "new-setting", Usage: "", Type: "", Access: "", Mechanism: ""},
 	}},
@@ -240,6 +264,11 @@ var generatedRoutines = []Routine{
 	{Name: "LIB$ESTABLISH", Returns: ServiceArg{Usage: "routine", Type: "procedure value", Access: "write only", Mechanism: "by reference"}, Args: []ServiceArg{
 		{Name: "new-handler", Usage: "procedure", Type: "procedure value", Access: "read only", Mechanism: "by value"},
 	}},
+	{Name: "LIB$EXPAND_NODENAME", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by reference"}, Args: []ServiceArg{
+		{Name: "nodename", Usage: "char_string", Type: "character string", Access: "read only", Mechanism: "by descriptor"},
+		{Name: "fullname", Usage: "char_string", Type: "character string", Access: "write only", Mechanism: "by descriptor"},
+		{Name: "resultant-length", Usage: "word_unsigned", Type: "word (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
+	}},
 	{Name: "LIB$EXTV", Returns: ServiceArg{Usage: "longword_signed", Type: "longword integer (signed)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
 		{Name: "position", Usage: "longword_signed", Type: "longword integer (signed)", Access: "read only", Mechanism: "by reference"},
 		{Name: "size", Usage: "byte_unsigned", Type: "byte (unsigned)", Access: "read only", Mechanism: "by reference"},
@@ -292,9 +321,22 @@ var generatedRoutines = []Routine{
 	{Name: "LIB$FIND_FILE_END", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
 		{Name: "context", Usage: "context", Type: "longword (unsigned)", Access: "read only", Mechanism: "by reference"},
 	}},
+	{Name: "LIB$FIND_IMAGE_SYMBOL", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
+		{Name: "filename", Usage: "char_string", Type: "character string", Access: "read only", Mechanism: "by descriptor"},
+		{Name: "symbol", Usage: "char_string", Type: "character string", Access: "read only", Mechanism: "by descriptor"},
+		{Name: "symbol-value", Usage: "longword_signed", Type: "longword (signed)", Access: "write only", Mechanism: "by reference"},
+		{Name: "image-name", Usage: "char_string", Type: "character string", Access: "read only", Mechanism: "by descriptor", Optional: true},
+		{Name: "flags", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+	}},
 	{Name: "LIB$FIND_VM_ZONE", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
 		{Name: "context", Usage: "context", Type: "longword (unsigned)", Access: "modify", Mechanism: "by reference"},
 		{Name: "zone-id", Usage: "identifier", Type: "longword (unsigned)", Access: "write only", Mechanism: "by reference"},
+	}},
+	{Name: "LIB$FIT_NODENAME", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
+		{Name: "nodename", Usage: "char_string", Type: "character string", Access: "read only", Mechanism: "by descriptor"},
+		{Name: "output-buffer", Usage: "char_string", Type: "character string", Access: "write only", Mechanism: "by descriptor"},
+		{Name: "output-width", Usage: "word_unsigned", Type: "word (unsigned)", Access: "read only", Mechanism: "by reference", Optional: true},
+		{Name: "resultant-length", Usage: "word_unsigned", Type: "word (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
 	}},
 	{Name: "LIB$FIXUP_FLT", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
 		{Name: "signal-arguments", Usage: "vector_longword_unsigned", Type: "unspecified", Access: "read only", Mechanism: "by reference, array reference"},
@@ -358,6 +400,16 @@ var generatedRoutines = []Routine{
 		{Name: "resultant-string", Usage: "char_string", Type: "character string", Access: "write only", Mechanism: "by descriptor", Optional: true},
 		{Name: "resultant-length", Usage: "word_unsigned", Type: "word (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
 	}},
+	{Name: "LIB$GETQUI", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
+		{Name: "function-code", Usage: "longword_signed", Type: "longword (signed)", Access: "read only", Mechanism: "by reference"},
+		{Name: "item-code", Usage: "longword_signed", Type: "longword (signed)", Access: "read only", Mechanism: "by reference", Optional: true},
+		{Name: "search-number", Usage: "longword_signed", Type: "longword integer (signed)", Access: "read only", Mechanism: "by reference", Optional: true},
+		{Name: "search-name", Usage: "char_string", Type: "character string", Access: "read only", Mechanism: "by descriptor", Optional: true},
+		{Name: "search-flags", Usage: "longword_unsigned", Type: "longword integer (unsigned)", Access: "read only", Mechanism: "by reference", Optional: true},
+		{Name: "resultant-value", Usage: "varying_arg", Type: "unspecified", Access: "write only", Mechanism: "by reference", Optional: true},
+		{Name: "resultant-string", Usage: "char_string", Type: "character string", Access: "write only", Mechanism: "by descriptor", Optional: true},
+		{Name: "resultant-length", Usage: "word_signed", Type: "word integer (signed)", Access: "write only", Mechanism: "by reference", Optional: true},
+	}},
 	{Name: "LIB$GETSYI", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
 		{Name: "item-code", Usage: "longword_signed", Type: "longword (signed)", Access: "read only", Mechanism: "by reference"},
 		{Name: "resultant-value", Usage: "varying_arg", Type: "unspecified", Access: "write only", Mechanism: "by reference", Optional: true},
@@ -369,6 +421,10 @@ var generatedRoutines = []Routine{
 	{Name: "LIB$GET_ACCNAM", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
 		{Name: "clsnam", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor", Optional: true},
 		{Name: "objnam", Usage: "char_string", Type: "character-coded text string", Access: "read only", Mechanism: "by descriptor", Optional: true},
+		{Name: "accnam", Usage: "access_names", Type: "longword (unsigned)", Access: "write only", Mechanism: "by reference"},
+	}},
+	{Name: "LIB$GET_ACCNAM_BY_CONTEXT", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
+		{Name: "contxt", Usage: "context", Type: "longword (unsigned)", Access: "read only", Mechanism: "by reference"},
 		{Name: "accnam", Usage: "access_names", Type: "longword (unsigned)", Access: "write only", Mechanism: "by reference"},
 	}},
 	{Name: "LIB$GET_COMMAND", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
@@ -393,10 +449,29 @@ var generatedRoutines = []Routine{
 		{Name: "resultant-length", Usage: "word_unsigned", Type: "word (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
 		{Name: "flags", Usage: "mask_longword", Type: "longword (unsigned)", Access: "modify", Mechanism: "by reference", Optional: true},
 	}},
+	{Name: "LIB$GET_FULLNAME_OFFSET", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
+		{Name: "fullname", Usage: "char_string", Type: "character string", Access: "read only", Mechanism: "by descriptor"},
+		{Name: "offset", Usage: "word_unsigned", Type: "word (unsigned)", Access: "write only", Mechanism: "by reference"},
+	}},
+	{Name: "LIB$GET_HOSTNAME", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
+		{Name: "hostname", Usage: "char_string", Type: "character string", Access: "write only", Mechanism: "by descriptor"},
+		{Name: "resultant-length", Usage: "word_unsigned", Type: "word (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
+		{Name: "flags", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by value", Optional: true},
+	}},
 	{Name: "LIB$GET_INPUT", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
 		{Name: "resultant-string", Usage: "char_string", Type: "character string", Access: "write only", Mechanism: "by descriptor"},
 		{Name: "prompt-string", Usage: "char_string", Type: "character string", Access: "read only", Mechanism: "by descriptor", Optional: true},
 		{Name: "resultant-length", Usage: "word_unsigned", Type: "word (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
+	}},
+	{Name: "LIB$GET_LOGICAL", Returns: ServiceArg{Usage: "cond_value", Type: "longword", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
+		{Name: "logical-name", Usage: "char_string", Type: "character string", Access: "read only", Mechanism: "by descriptor"},
+		{Name: "resultant-string", Usage: "char_string", Type: "character string", Access: "write only", Mechanism: "by descriptor", Optional: true},
+		{Name: "resultant-length", Usage: "word_unsigned", Type: "word (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
+		{Name: "table-name", Usage: "char_string", Type: "character string", Access: "read only", Mechanism: "by descriptor", Optional: true},
+		{Name: "max-index", Usage: "longword_signed", Type: "longword (signed)", Access: "write only", Mechanism: "by reference", Optional: true},
+		{Name: "index", Usage: "longword_signed", Type: "longword (signed)", Access: "read only", Mechanism: "by reference", Optional: true},
+		{Name: "acmode", Usage: "access_mode", Type: "byte (unsigned)", Access: "read only", Mechanism: "by reference", Optional: true},
+		{Name: "flags", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by reference", Optional: true},
 	}},
 	{Name: "LIB$GET_LUN", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
 		{Name: "logical-unit-number", Usage: "longword_signed", Type: "longword integer (signed)", Access: "write only", Mechanism: "by reference"},
@@ -439,6 +514,15 @@ var generatedRoutines = []Routine{
 	{Name: "LIB$INIT_TIMER", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
 		{Name: "context", Usage: "context", Type: "longword (unsigned)", Access: "modify", Mechanism: "by reference", Optional: true},
 	}},
+	{Name: "LIB$INSERT_TREE", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
+		{Name: "treehead", Usage: "address", Type: "address", Access: "modify", Mechanism: "by reference"},
+		{Name: "symbol", Usage: "user_arg", Type: "longword (unsigned)", Access: "unspecified", Mechanism: "unspecified"},
+		{Name: "flags", Usage: "mask_longword", Type: "longword (unsigned)", Access: "read only", Mechanism: "by reference"},
+		{Name: "user-compare-routine", Usage: "procedure", Type: "procedure value", Access: "function call (before return)", Mechanism: "by value"},
+		{Name: "user-allocation-procedure", Usage: "procedure", Type: "procedure value", Access: "function call (before return)", Mechanism: "by value"},
+		{Name: "new-node", Usage: "address", Type: "longword (unsigned)", Access: "write only", Mechanism: "by reference"},
+		{Name: "user-data", Usage: "user_arg", Type: "unspecified", Access: "unspecified", Mechanism: "by value", Optional: true},
+	}},
 	{Name: "LIB$INSQHI", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
 		{Name: "entry", Usage: "unspecified", Type: "unspecified", Access: "modify", Mechanism: "by reference, array reference"},
 		{Name: "header", Usage: "quadword_signed", Type: "quadword integer (signed)", Access: "modify", Mechanism: "by reference"},
@@ -471,6 +555,12 @@ var generatedRoutines = []Routine{
 		{Name: "key-value", Usage: "longword_unsigned", Type: "longword (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
 		{Name: "keyword-string", Usage: "char_string", Type: "character string", Access: "write only", Mechanism: "by descriptor", Optional: true},
 		{Name: "resultant-length", Usage: "word_unsigned", Type: "word (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
+	}},
+	{Name: "LIB$LOOKUP_TREE", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
+		{Name: "treehead", Usage: "address", Type: "address", Access: "read only", Mechanism: "by reference"},
+		{Name: "symbol", Usage: "user_arg", Type: "longword (unsigned)", Access: "unspecified", Mechanism: "unspecified"},
+		{Name: "user-compare-routine", Usage: "procedure", Type: "procedure value", Access: "function call (before return)", Mechanism: "by value"},
+		{Name: "new-node", Usage: "address", Type: "longword (unsigned)", Access: "write only", Mechanism: "by reference"},
 	}},
 	{Name: "LIB$LP_LINES", Returns: ServiceArg{Usage: "longword_signed", Type: "longword integer (signed)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{}},
 	{Name: "LIB$MATCHC", Returns: ServiceArg{Usage: "longword_unsigned", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
@@ -658,6 +748,10 @@ var generatedRoutines = []Routine{
 		{Name: "signal-arguments", Usage: "vector_longword_unsigned", Type: "unspecified", Access: "modify", Mechanism: "by reference, array reference"},
 		{Name: "mechanism-arguments", Usage: "structure", Type: "unspecified", Access: "read only", Mechanism: "by reference"},
 	}},
+	{Name: "LIB$SIM_TRAP", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
+		{Name: "signal-arguments", Usage: "vector_longword_unsigned", Type: "unspecified", Access: "modify", Mechanism: "by reference, array reference"},
+		{Name: "mechanism-arguments", Usage: "vector_longword_unsigned", Type: "unspecified", Access: "read only", Mechanism: "by reference, array reference"},
+	}},
 	{Name: "LIB$SKPC", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
 		{Name: "character-string", Usage: "char_string", Type: "character string", Access: "read only", Mechanism: "by descriptor"},
 		{Name: "source-string", Usage: "char_string", Type: "character string", Access: "read only", Mechanism: "by descriptor"},
@@ -737,6 +831,11 @@ var generatedRoutines = []Routine{
 		{Name: "state-table", Usage: "unspecified", Type: "unspecified", Access: "modify", Mechanism: "by reference"},
 		{Name: "key-table", Usage: "unspecified", Type: "unspecified", Access: "modify", Mechanism: "by reference"},
 	}},
+	{Name: "LIB$TRAVERSE_TREE", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
+		{Name: "treehead", Usage: "address", Type: "address", Access: "read only", Mechanism: "by reference"},
+		{Name: "user-action-procedure", Usage: "procedure", Type: "procedure value", Access: "function call (before return)", Mechanism: "by value"},
+		{Name: "user-data-address", Usage: "user_arg", Type: "longword (unsigned)", Access: "read only", Mechanism: "by reference", Optional: true},
+	}},
 	{Name: "LIB$TRA_ASC_EBC", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
 		{Name: "source-string", Usage: "char_string", Type: "character string", Access: "read only", Mechanism: "by descriptor"},
 		{Name: "byte-integer-dest-string", Usage: "char_string", Type: "character string", Access: "write only", Mechanism: "by descriptor"},
@@ -749,6 +848,12 @@ var generatedRoutines = []Routine{
 		{Name: "old-filespec", Usage: "char_string", Type: "character string", Access: "read only", Mechanism: "by descriptor"},
 		{Name: "new-filespec", Usage: "char_string", Type: "character string", Access: "write only", Mechanism: "by descriptor"},
 		{Name: "word-integer-width", Usage: "word_unsigned", Type: "word (unsigned)", Access: "read only", Mechanism: "by reference", Optional: true},
+		{Name: "resultant-length", Usage: "word_unsigned", Type: "word (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
+	}},
+	{Name: "LIB$TRIM_FULLNAME", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{
+		{Name: "fullname", Usage: "char_string", Type: "character string", Access: "read only", Mechanism: "by descriptor"},
+		{Name: "trimmed-nodename", Usage: "char_string", Type: "character string", Access: "write only", Mechanism: "by descriptor"},
+		{Name: "output-width", Usage: "word_unsigned", Type: "word (unsigned)", Access: "read only", Mechanism: "by reference", Optional: true},
 		{Name: "resultant-length", Usage: "word_unsigned", Type: "word (unsigned)", Access: "write only", Mechanism: "by reference", Optional: true},
 	}},
 	{Name: "LIB$VERIFY_VM_ZONE", Returns: ServiceArg{Usage: "cond_value", Type: "longword (unsigned)", Access: "write only", Mechanism: "by value"}, Args: []ServiceArg{

@@ -9,11 +9,18 @@ import (
 	"testing"
 )
 
-// TestTRMDEFValues holds ProbedDefinitions to the list Phase 190's probe
-// gave (testdata/get190/defined.txt): the same names, the same values,
-// and none of them already in the generated tables.
-func TestTRMDEFValues(t *testing.T) {
-	f, err := os.Open(filepath.Join("..", "..", "testdata", "get190", "defined.txt"))
+// probedLists are the probes' lists ProbedDefinitions is made from, each
+// "NAME = 0xVALUE" lines (a line "NAME undefined" is a name VMS lacks).
+var probedLists = []string{
+	filepath.Join("..", "..", "testdata", "get190", "defined.txt"),
+	filepath.Join("..", "..", "testdata", "mnt193", "defined.txt"),
+}
+
+// readProbedList returns the names and values one list gives.
+func readProbedList(t *testing.T, path string) map[string]uint32 {
+	t.Helper()
+
+	f, err := os.Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,14 +37,38 @@ func TestTRMDEFValues(t *testing.T) {
 
 		v, err := strconv.ParseUint(value, 16, 32)
 		if err != nil {
-			t.Fatalf("%s: %v", name, err)
+			t.Fatalf("%s: %s: %v", path, name, err)
 		}
 
 		listed[name] = uint32(v)
 	}
 
+	if err := scanner.Err(); err != nil {
+		t.Fatal(err)
+	}
+
+	return listed
+}
+
+// TestProbedDefinitionValues holds ProbedDefinitions to the lists the
+// probes gave (Phase 190's testdata/get190/defined.txt, Phase 193's
+// testdata/mnt193/defined.txt): the same names, the same values, and none
+// of them already in the generated tables or govax's own.
+func TestProbedDefinitionValues(t *testing.T) {
+	listed := map[string]uint32{}
+
+	for _, path := range probedLists {
+		for name, value := range readProbedList(t, path) {
+			if _, dup := listed[name]; dup {
+				t.Errorf("%s is in two lists", name)
+			}
+
+			listed[name] = value
+		}
+	}
+
 	if len(listed) != len(ProbedDefinitions) {
-		t.Errorf("the probe lists %d names, ProbedDefinitions has %d", len(listed), len(ProbedDefinitions))
+		t.Errorf("the probes list %d names, ProbedDefinitions has %d", len(listed), len(ProbedDefinitions))
 	}
 
 	for name, want := range listed {
@@ -60,8 +91,50 @@ func TestTRMDEFValues(t *testing.T) {
 			t.Errorf("%s is govax's own too", name)
 		}
 	}
+}
 
-	if got := DefinitionModuleOf("TRM$_PROMPT"); got != "$TRMDEF" {
-		t.Errorf("TRM$_PROMPT's module is %q, want $TRMDEF", got)
+// TestProbedDefinitionModules checks that each probe's names are in the
+// module VMS defines them in.
+func TestProbedDefinitionModules(t *testing.T) {
+	for name, want := range map[string]string{
+		"TRM$_PROMPT":      "$TRMDEF",
+		"MNT$_DEVNAM":      "$MNTDEF",
+		"MNT$M_SYSTEM":     "$MNTDEF",
+		"MNT2$M_DISKQ":     "$MNTDEF",
+		"DMT$M_OVR_CHECKS": "$DMTDEF",
+	} {
+		if got := DefinitionModuleOf(name); got != want {
+			t.Errorf("%s's module is %q, want %s", name, got, want)
+		}
+	}
+}
+
+// TestMNTDEFValues spot-checks $MNTDEF's and $DMTDEF's values against the
+// probe's capture as read by hand (testdata/mnt193/vax/mnt193.capture,
+// case B01), and the V_ names their M_ names imply.
+func TestMNTDEFValues(t *testing.T) {
+	for name, want := range map[string]uint32{
+		"MNT$_DEVNAM":      1,
+		"MNT$_FLAGS":       4,
+		"MNT$_COMMENT":     0x14,
+		"MNT$_UCS":         0x29,
+		"MNT$M_SYSTEM":     0x4000,
+		"MNT$M_MESSAGE":    0x2000,
+		"MNT$V_MESSAGE":    13,
+		"MNT$M_MULTI_VOL":  0x80000000,
+		"MNT$V_MULTI_VOL":  31,
+		"MNT2$M_DISKQ":     1,
+		"DMT$M_OVR_CHECKS": 0x20,
+		"DMT$V_OVR_CHECKS": 5,
+	} {
+		if got, ok := ProbedDefinitions[name]; !ok || got != want {
+			t.Errorf("%s = %#x (%v), want %#x", name, got, ok, want)
+		}
+	}
+
+	for _, name := range []string{"MNT$M_INCLUDE", "DMT$M_FORCE", "DMT$M_MINICOPY_REQUIRED"} {
+		if _, ok := ProbedDefinitions[name]; ok {
+			t.Errorf("%s is defined; VMS 7.1 doesn't define it", name)
+		}
 	}
 }

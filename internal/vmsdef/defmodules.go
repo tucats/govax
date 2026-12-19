@@ -28,6 +28,7 @@ var DefinitionFamilies = map[string][]string{
 	"$CLIMSGDEF": {"CLI$_"},
 	"$DCDEF":     {"DC$", "DT$"},
 	"$DEVDEF":    {"DEV$"},
+	"$DMTDEF":    {"DMT$"}, // from Phase 193's probe (ProbedDefinitions)
 	"$DIBDEF":    {"DIB$"},
 	"$DSCDEF":    {"DSC$"},
 	"$DVIDEF":    {"DVI$"},
@@ -47,6 +48,7 @@ var DefinitionFamilies = map[string][]string{
 	"$LKIDEF":    {"LKI$", "LKISND$", "LKIUSR$"},
 	"$LNMDEF":    {"LNM$"},
 	"$LPDEF":     {"LP$"},
+	"$MNTDEF":    {"MNT$", "MNT2$"}, // from Phase 193's probe (ProbedDefinitions)
 	"$MSGDEF":    {"MSG$"},
 	"$MTHDEF":    {"MTH$"},
 	"$NAMDEF":    {"NAM$"},
