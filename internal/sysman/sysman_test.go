@@ -207,11 +207,14 @@ func TestSysmanFrame(t *testing.T) {
 		t.Errorf("QLIST.LIS:\n%s", listing)
 	}
 
-	// Without OPER, SYSMAN won't run.
+	// Without OPER, SYSMAN won't run, and DCL skips the command it left
+	// unread, with SKPDAT, before the failure ends the procedure (VMS
+	// 7.1's rule after CREATE: testdata/vol194's F02).
 	s.Run("SET PROCESS/PRIVILEGES=NOOPER")
 
 	got = session(t, s, "SHOW TIMEOUT")
-	if got != "%SYSMAN-F-NOOPER, SYSMAN requires OPER privilege\n" {
+	if got != "%SYSMAN-F-NOOPER, SYSMAN requires OPER privilege\n"+
+		"%DCL-W-SKPDAT, image data (records not beginning with \"$\") ignored\n" {
 		t.Errorf("without OPER:\n%s", got)
 	}
 

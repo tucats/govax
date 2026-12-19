@@ -86,6 +86,14 @@ Case I01 waits two and a half minutes. Case J reads the whole volume
 
 ## The run
 
-*(The author's run on VMS 7.1 at the simh VAX goes in
-`vax/vol194.capture`.)* multitest's `TestVOL194Oracle` runs the probe at
-govax and, once the capture is here, holds govax to it.
+The author ran the probe on VMS 7.1 at the simh VAX on 2026-12-19
+(39 cases); `vax/vol194.capture` is that run. multitest's
+`TestVOL194Oracle` runs the probe at govax and compares each case with
+it, S00 (each system's own setup) left out. What can't read the same on
+two systems is masked first (`vol194Masks`): the volume's creation date,
+the profile's check (its first longword, the XOR of the rest), its item
+2 (0200 on SCR191 alone, 0208 as ods2 writes it), file IDs and times,
+the boot block at LBN 0, where the files' blocks are, HELP's texts, and
+a SYNCHRONIZE of a job VMS had already lost. Every case matches after
+that; `TestVOL194Diff` compares a saved govax capture (`VOL194_DUMP`,
+`VOL194_GOT`) without running the probe again.

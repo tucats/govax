@@ -657,7 +657,7 @@ Decision 7 (rename needs D).
    rms, and `dclcmd`. (done 2026-12-19)
 9. **The oracle**: `TestVOL194Oracle`; mnt193b's V01 off its list; what
    the comparison finds fixed, or listed as a difference with its
-   reason.
+   reason. (done 2026-12-19)
 10. **The security review**: SET VOLUME and SET SECURITY/CLASS=VOLUME
     at a remote terminal; each privilege refused; the system volume
     under VOLPRO without SYSNAM; volume protection never locking out
@@ -1013,9 +1013,45 @@ capture apart from times, file IDs, the blocks a file is given (J05),
 and LBN 0, the boot block VMS's INITIALIZE writes and govax's doesn't
 (J01, J03, J04's "LB SHOW" of block 0 after the marker is gone).
 
+Subtask 9 (done), the oracle. `TestVOL194Oracle` runs the whole probe
+at govax (about three minutes) and compares each case with VMS's
+capture, S00 left out; `TestVOL194Diff` compares a saved capture.
+mnt193b's V01 came off its list in subtask 5. After the masks every
+case matches, so `vol194Differences` is empty. The masks
+(`vol194Masks`, after mnt193's), each a difference by nature:
+
+- the volume's creation date; SECURITY.SYS's profile check, its first
+  longword, the XOR of the rest, which item 2's difference changes (the
+  "#SEC header" line and G01's DUMP);
+- the profile's item 2, 0200 on SCR191 alone of the eleven VMS volumes
+  in testdata/disks, 0208 as ods2 writes it;
+- file IDs, SHOW TIME, and the files' dates (rms's `TestRetention`
+  holds their arithmetic);
+- LB194's blocks: the boot block at LBN 0, which VMS's INITIALIZE writes
+  and govax's leaves zero; the marker's contents, which hold the time;
+  and FIND's first and last blocks, where each allocator put the files
+  (the count, the erase evidence, is compared);
+- the system's own volumes' DISK$ names, and a volume's equivalence
+  name (mnt191's rule);
+- HELP's texts for the erase qualifiers, govax's own words (VMS keeps
+  DELETE's /ERASE under DELETE's "file" subtopic, so HELP DELETE /ERASE
+  found nothing there);
+- a SYNCHRONIZE of a job VMS had already lost: govax keeps a job's end
+  until a SYNCHRONIZE has it (Phase 98's model) and shows the job's
+  final status, which VMS's job ended with too (its log is the same).
+
+One thing the comparison found was fixed: after an image that fails in
+a procedure, DCL skips the data lines after it, with one
+%DCL-W-SKPDAT, *before* the ON action the failure sets off (F02, F03,
+F05, F06: CREATE's data line, then the subroutine's exit). govax unwound
+first. `dclshell`'s `skipImageData` now runs before the action, for an
+exit and a THEN command alike; console's
+`TestProcedureInput_dataAfterFailure`.
+
 ## Where things stand
 
 Planned and reviewed 2026-12-19. The probe has run (39 cases passed);
 its findings are folded into the decisions; ods2 is at v0.1.43; SET
 VOLUME, SET SECURITY/CLASS=VOLUME, volume protection, and the fields'
-effects are in. Next: subtask 9, the oracle.
+effects are in, held to the probe by `TestVOL194Oracle` with no
+differences. Next: subtask 10, the security review.

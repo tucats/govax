@@ -873,6 +873,12 @@ func (c *Interpreter) procedureLine(level *commandLevel, dispatch func(string) e
 
 		command, exits, act := level.on.take(status)
 
+		// The data lines after an image that failed are skipped before
+		// the ON action, as after one that didn't (skipImageData).
+		if act {
+			c.skipImageData(level)
+		}
+
 		switch {
 		case !act:
 		case exits:
@@ -883,6 +889,32 @@ func (c *Interpreter) procedureLine(level *commandLevel, dispatch func(string) e
 	}
 
 	return procedureExit{}, false
+}
+
+// skipImageData skips the data lines that come next in level's
+// procedure after an image that left them unread, with one CLI$_SKPDAT
+// warning, when the image's status sets off the level's ON action: VMS
+// 7.1 warned of CREATE's data line before its error ended the
+// subroutine (testdata/vol194's F02, %CREATE-E-OPENOUT then
+// %DCL-W-SKPDAT). Where the action goes on in the procedure, the lines
+// are gone, as the loop in runLevel would skip them. $STATUS stays the
+// image's.
+func (c *Interpreter) skipImageData(level *commandLevel) {
+	source := level.source
+	if !c.imageRan || source == nil || source.plain || source.deck != nil || c.readingInput() {
+		return
+	}
+
+	skipped := false
+
+	for source.next < source.end && !strings.HasPrefix(source.records[source.next], "$") {
+		source.next++
+		skipped = true
+	}
+
+	if skipped {
+		c.procedureMessage(level, vmserrors.New(vmserrors.CLI_SKPDAT))
+	}
 }
 
 // readingInput reports whether something other than DCL reads the

@@ -2,6 +2,7 @@ package console
 
 import (
 	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -142,6 +143,46 @@ func TestProcedureInput_data(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := runInputProcedure(t, tc.lines...); got != tc.want {
 				t.Errorf("output:\n%s\nwant:\n%s", got, tc.want)
+			}
+		})
+	}
+}
+
+// TestProcedureInput_dataAfterFailure: the data lines after an image
+// that failed are skipped, with one SKPDAT warning, before the ON action
+// that the failure sets off: VMS 7.1 warned of CREATE's data line before
+// its error ended the subroutine (testdata/vol194's F02).
+func TestProcedureInput_dataAfterFailure(t *testing.T) {
+	t.Parallel()
+
+	missing := `TYPE "` + filepath.Join(t.TempDir(), "MISSING.TXT") + `"`
+
+	for _, tc := range []struct {
+		name  string
+		lines []string
+		after string
+	}{
+		{
+			// The action ends the procedure: the warning, and nothing
+			// after it.
+			name:  "exit",
+			lines: []string{"$ ON WARNING THEN EXIT", "$ " + missing, "data", "more", `$ WRITE SYS$OUTPUT "b"`},
+			after: skpdatLine,
+		},
+		{
+			// The action goes on in the procedure: the lines are gone,
+			// warned of once.
+			name: "goto",
+			lines: []string{"$ ON WARNING THEN GOTO L", "$ " + missing, "data", `$ WRITE SYS$OUTPUT "b"`,
+				`$L: WRITE SYS$OUTPUT "at L"`},
+			after: skpdatLine + "at L\n",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := runInputProcedure(t, tc.lines...)
+
+			if i := strings.Index(got, "%DCL-W-SKPDAT"); i < 0 || !strings.HasPrefix(got[:i], "%TYPE-") || got[i:] != tc.after {
+				t.Errorf("output:\n%s\nwant TYPE's message, then:\n%s", got, tc.after)
 			}
 		})
 	}
