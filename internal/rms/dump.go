@@ -121,16 +121,17 @@ func (d *DumpFile) indexedRecords() ([]DumpRecord, error) {
 	return records, err
 }
 
-// lastUsedBlock is the "End of file block" DUMP shows for f. An indexed
-// file's header ends at the block after its allocation, byte 0, and VMS 7.1's
-// DUMP/RECORD showed that as the allocation, "End of file block 27 / Allocated
-// 27" for a header's 28 (testdata/idx88's round 4); its DUMP of a relative file
-// so ended showed the header's 4 of 3 (testdata/for81). Which of the file's
-// organization and /RECORD made the difference is unconfirmed: here it's the
-// organization.
+// lastUsedBlock is the "End of file block" DUMP shows for f: the last
+// block holding data. A file whose header ends at a block's byte 0 shows
+// the block before: VMS 7.1's DUMP/RECORD of an indexed file showed "End
+// of file block 27 / Allocated 27" for a header's 28 (testdata/idx88's
+// round 4), and its DUMP of SECURITY.SYS, whose header every volume VMS
+// made gives as block 2, byte 0, showed 1 (testdata/vol194's S00 and
+// G01). Its DUMP of a relative file so ended showed the header's 4 of 3
+// (testdata/for81), so a relative file shows the header's block.
 func lastUsedBlock(f *volume.File) uint32 {
 	ra := f.Header.RecordAttributes
-	if isIndexed(f) && ra.FirstFreeByte == 0 && ra.EndOfFileBlock > 0 {
+	if !isRelative(f) && ra.FirstFreeByte == 0 && ra.EndOfFileBlock > 0 {
 		return ra.EndOfFileBlock - 1
 	}
 

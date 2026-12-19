@@ -1,17 +1,20 @@
 package corevms
 
 import (
+	"bytes"
 	"errors"
 	"strings"
 
 	iodev "github.com/tucats/govax/internal/io"
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/security"
 )
 
 // The objects other than files whose profiles $GET_SECURITY and
 // $SET_SECURITY reach (docs/planning/PHASE-93 - file protection.md,
 // subtask 13b): devices, volumes, logical name tables, and security
-// classes. Only a device's profile may be changed; the others are read.
+// classes. A device's and a volume's profiles may be changed; the others
+// are read.
 
 // deviceObject is a device as a security object: its profile is the
 // device record's (devprofile.go), or, for a disk drive nothing has made
@@ -253,8 +256,7 @@ func (env *Environment) MayUseDevice(name string) bool {
 }
 
 // readOnlyObject is an object whose profile is read and never changed
-// here: a volume (whose protection govax shows and doesn't enforce, the
-// review's answer 4), a logical name table, or a security class.
+// here: a logical name table or a security class.
 type readOnlyObject struct{ profile security.Profile }
 
 func (o readOnlyObject) Profile() security.Profile { return o.profile }
@@ -267,8 +269,19 @@ func (o readOnlyObject) SetOwnerProtection(security.UIC, security.Protection) er
 	return errNoChange
 }
 
-// findVolumeObject is the volume on name's device: its label (its
-// OBJECT_NAME), owner, and protection.
+// volumeObject is a mounted volume as a security object (docs/planning/
+// PHASE-194 - SET VOLUME.md, Decision 8): its owner and protection the
+// home block's, its ACL SECURITY.SYS's, each read afresh, and a change
+// written to both (rms's ChangeVolumeSecurity).
+type volumeObject struct {
+	env  *Environment
+	spec string // the device, DUA2:
+}
+
+// findVolumeObject is the volume mounted on name's device (a device name
+// or a logical name for one; anything after its colon is ignored). Its
+// OBJECT_NAME is the volume's label. A device with nothing mounted is
+// SS$_NOSUCHDEV.
 func findVolumeObject(env *Environment, name string) (securityObject, string, uint32) {
 	if env.Session == nil {
 		return nil, "", ssNoSuchObj
@@ -279,12 +292,142 @@ func findVolumeObject(env *Environment, name string) (securityObject, string, ui
 		device = device[:i]
 	}
 
-	label, owner, protection, err := env.Session.VolumeProfile(device + ":")
+	v := volumeObject{env: env, spec: device + ":"}
+
+	o, err := env.Session.VolumeObject(v.spec)
 	if err != nil {
 		return nil, "", ssNoSuchDev
 	}
 
-	return readOnlyObject{security.Profile{Owner: owner, Protection: protection}}, label, ssNormal
+	return v, o.Label, ssNormal
+}
+
+func (v volumeObject) Profile() security.Profile {
+	o, err := v.env.Session.VolumeObject(v.spec)
+	if err != nil {
+		return security.Profile{}
+	}
+
+	return o.Profile
+}
+
+func (v volumeObject) ACL() []byte {
+	var acl []byte
+	for _, a := range v.Profile().ACL {
+		acl = append(acl, a.Data...)
+	}
+
+	return acl
+}
+
+// MayRead lets any process read a volume's profile, as govax always has
+// (unconfirmed: the probe read volumes' profiles only as SYSTEM).
+func (v volumeObject) MayRead() bool { return true }
+
+// MayChange is control of the volume: its owner, a system user, an ACL's
+// CONTROL, or VOLPRO (with SYSNAM for a volume mounted /SYSTEM), rms's
+// MayControlVolume (testdata/vol194's E cases). The check raises the
+// $SET_SECURITY alarm that SET AUDIT/ALARM=ACCESS's VOLUME class or an
+// alarm ACE asks for, as a device's does; the alarm names the volume by
+// its label and no privilege among its conditions (unconfirmed: the
+// probe raised no volume alarm).
+func (v volumeObject) MayChange() bool {
+	o, err := v.env.Session.VolumeObject(v.spec)
+	if err != nil {
+		return false
+	}
+
+	ok, err := v.env.Session.MayControlVolume(v.spec)
+	if err != nil {
+		return false
+	}
+
+	check := accessCheck{granted: ok, access: security.Control, conditions: []string{"FAILURE"}}
+	if ok {
+		check.conditions = []string{"SUCCESS"}
+	}
+
+	v.env.raiseClassAlarm("VOLUME", security.VolumeLetters, o.Label, o.Profile, eventSetSecurity, check)
+
+	return ok
+}
+
+func (v volumeObject) SetACL(acl []byte) error {
+	if acl == nil {
+		acl = []byte{}
+	}
+
+	return v.env.Session.ChangeVolumeSecurity(v.spec, rms.VolumeSecurityChange{ACL: acl})
+}
+
+// SetOwnerProtection gives the volume owner and protection. A new owner
+// is one the process may give, as for a device (security.CanChangeOwner).
+func (v volumeObject) SetOwnerProtection(owner security.UIC, protection security.Protection) error {
+	p := v.Profile()
+	if owner != p.Owner && !security.CanChangeOwner(v.env.Credentials(), p, owner) {
+		return errNoChange
+	}
+
+	return v.env.Session.ChangeVolumeSecurity(v.spec, rms.VolumeSecurityChange{Owner: &owner, Protection: &protection})
+}
+
+// ChangeVolumeSecurity changes the profile of the volume mounted on the
+// device name names, for SET SECURITY/CLASS=VOLUME, as $SET_SECURITY
+// does (docs/planning/PHASE-194 - SET VOLUME.md, Decision 8): change is
+// given the profile (owner and protection the home block's, the ACL
+// SECURITY.SYS's; no Template); the process needs control of the volume
+// (volumeObject's MayChange, with its alarm), and to give the volume to
+// another owner what security.CanChangeOwner asks; else SS$_NOPRIV. Only
+// what change altered is written, so a mount's own owner or protection
+// isn't written to the volume. It returns the volume's label, or the
+// status that refused it: SS$_NOSUCHDEV for a device with nothing
+// mounted, an rms.VolumeWriteLockedError for a volume mounted /NOWRITE.
+func (env *Environment) ChangeVolumeSecurity(name string, change func(*DeviceSecurity) error) (string, error) {
+	o, label, st := findVolumeObject(env, name)
+	if st != ssNormal {
+		return "", queueStatus(st)
+	}
+
+	v := o.(volumeObject)
+	if !v.MayChange() {
+		return "", queueStatus(ssNoPrivilege)
+	}
+
+	old := v.Profile()
+	s := DeviceSecurity{Owner: old.Owner, Protection: old.Protection, ACL: old.ACL}
+
+	if err := change(&s); err != nil {
+		return "", err
+	}
+
+	if s.Owner != old.Owner && !security.CanChangeOwner(env.Credentials(), old, s.Owner) {
+		return "", queueStatus(ssNoPrivilege)
+	}
+
+	var ch rms.VolumeSecurityChange
+
+	if s.Owner != old.Owner {
+		ch.Owner = &s.Owner
+	}
+
+	if s.Protection != old.Protection {
+		ch.Protection = &s.Protection
+	}
+
+	acl := []byte{}
+	for _, a := range s.ACL {
+		acl = append(acl, a.Data...)
+	}
+
+	if !bytes.Equal(acl, v.ACL()) {
+		ch.ACL = acl
+	}
+
+	if ch.Owner == nil && ch.Protection == nil && ch.ACL == nil {
+		return label, nil
+	}
+
+	return label, env.Session.ChangeVolumeSecurity(v.spec, ch)
 }
 
 // findTableObject is the logical name table called name, with its own

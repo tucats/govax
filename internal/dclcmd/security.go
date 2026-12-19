@@ -253,12 +253,13 @@ type securityChange struct {
 
 	// access names the access bits in an ACE's text: nil for a file's
 	// (READ, WRITE, EXECUTE, DELETE, CONTROL), a queue's for /CLASS=QUEUE,
-	// a device's for /CLASS=DEVICE. queue says the object is a queue,
-	// whose code's letters are R, S, M, and D; device that it is a device,
-	// whose letters are R, W, P, and L.
-	access security.AccessNames
-	queue  bool
-	device bool
+	// a device's for /CLASS=DEVICE, a volume's for /CLASS=VOLUME. queue
+	// says the object is a queue, whose code's letters are R, S, M, and
+	// D; letters are a device's (RWPL) or a volume's (RWCD) protection
+	// letters, "" for a file's or a queue's.
+	access  security.AccessNames
+	queue   bool
+	letters string
 }
 
 // SetSecurity is SET SECURITY, and with opts.Form its obsolete forms:
@@ -279,6 +280,10 @@ func (c *Context) SetSecurity(opts SecurityOptions) error {
 
 	if isSecurityClass(opts.Class) {
 		return c.setClassSecurity(opts)
+	}
+
+	if isVolumeClass(opts.Class) {
+		return c.setVolumeSecurity(opts)
 	}
 
 	if c.ContainerSession == nil {
@@ -399,9 +404,10 @@ func (ch *securityChange) read(c *Context) error {
 			if _, err := jobqueue.ParseProtection(code, 0); err != nil {
 				return syntaxError(code, libSyntaxErr)
 			}
-		case ch.device:
-			// A device's letters (unconfirmed, as a queue's).
-			if _, err := security.ParseProtectionLetters(code, 0, security.DeviceLetters); err != nil {
+		case ch.letters != "":
+			// A device's or a volume's letters (unconfirmed, as a
+			// queue's).
+			if _, err := security.ParseProtectionLetters(code, 0, ch.letters); err != nil {
 				return protectionSyntax(err, code)
 			}
 		default:

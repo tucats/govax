@@ -415,10 +415,12 @@ func (c *Context) showDiskDeviceFull(d *iodev.Device) {
 		}
 	}
 
+	// An allocated disk names its owner process, but its owner UIC stays
+	// the device's: VMS 7.1 showed [SYSTEM] for a disk TESTER's batch job
+	// had mounted privately (testdata/vol194's E04).
 	if d.Allocated() && c.RTL != nil {
 		if env, found := c.RTL.FindProcess(d.PID); found {
 			owner = fmt.Sprintf("%q", env.Process.Name)
-			ownerUIC = env.Process.UIC
 		}
 	}
 

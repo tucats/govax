@@ -647,7 +647,7 @@ Decision 7 (rename needs D).
    default needed nothing, see the log)
 6. **The volume's profile** (Decision 8): SET SECURITY/CLASS=VOLUME,
    `$SET_SECURITY`'s VOLUME class, the volume's ACL, SHOW SECURITY, the
-   alarm; tests in `dclcmd` and `corevms`.
+   alarm; tests in `dclcmd` and `corevms`. (done 2026-12-19)
 7. **Volume protection** (Decision 7): rms's
    checked layer, the statuses, the privileges; tests in rms; the full
    suite green.
@@ -871,8 +871,65 @@ unconfirmed value; subtask 9 lists it). mnt193b's V01 now matches VMS,
 and its oracle's check for stale entries said so: it is off the list
 (subtask 9's item, done here). The console and multitest suites pass.
 
+Subtask 6 (done), the volume's profile:
+
+- rms (`volsecurity.go`): `Session.VolumeObject` (the label as it is
+  now, the owner and protection the mount checks with, SECURITY.SYS's
+  ACL), `MayControlVolume` with the session's credentials, and
+  `ChangeVolumeSecurity`, whose `VolumeSecurityChange` names only the
+  parts it changes: an owner or protection goes to the home block's
+  every copy and to SECURITY.SYS, an ACL to SECURITY.SYS's 000E items.
+  A part not named isn't written, so a mount's own /PROTECTION never
+  reaches the volume when only its ACL changes. A damaged ACL is
+  refused before anything is written.
+- corevms: the volume is no longer a read-only object. `volumeObject`
+  reads afresh each time; its MayChange is rms's MayControlVolume, and
+  raises the `$SET_SECURITY` alarm through `raiseClassAlarm`, Phase
+  192's device alarm given a class and its letters (an alarm names the
+  volume by its label: unconfirmed, the probe raised none). Who may
+  read a volume's profile is unchanged: anyone (unconfirmed).
+  `ChangeVolumeSecurity` is SET SECURITY's way in, as
+  `ChangeDeviceSecurity` is a device's. `securityError` now gives
+  NOPRIV for a change the process may not make (it gave ACLFULL) and
+  WRITLCK for a /NOWRITE volume (unconfirmed).
+- dclcmd: SET SECURITY/CLASS=VOLUME (`volumesecurity.go`) over it, its
+  letters RWCD and access names a volume's (`security.VolumeLetters`,
+  `VolumeAccessNames`; `securityChange.letters` replaced the `device`
+  flag), success silent and %X00000001. /LIKE, /DEFAULT, and the
+  selection qualifiers are CONFLICT (unconfirmed). SHOW SECURITY of a
+  volume, alone or after its device's, shows the ACL and the current
+  label.
+- What the G and E cases found besides, fixed here:
+  - `SHOW SECURITY DUA2:` (no name, no type) names no file: VMS 7.1's
+    was SHOW-F-READERR for `DUA2:[VOL194].;` with RMS-E-FNF, where
+    govax listed the directory (`Session.SecurityObjects`).
+  - DUMP's "End of file block" is the last block holding data for any
+    file but a relative one: SECURITY.SYS's header gives block 2, byte
+    0, on every volume VMS made that is at hand, and VMS's DUMP showed
+    1 (S00, G01). `lastUsedBlock` did that only for indexed files.
+  - SET PROCESS leaves %X10000001 (E04, after /PRIVILEGES), not
+    CLI$_NORMAL: SET.EXE's status. The other qualifiers are given the
+    same (unconfirmed).
+  - SHOW DEVICE/FULL of an allocated disk keeps the device's owner UIC
+    and names the allocating process (E04: TESTER's private mount
+    showed [SYSTEM]). multitest's `TestShowDeviceKinds`, which expected
+    the allocating user's UIC on no VMS evidence, follows it.
+- SECURITY.SYS's item 2 is `02 08` on all ten other volumes VMS made
+  that are at hand (`testdata/disks`), and `02 00` only on SCR191; ods2
+  keeps `02 08`, and the oracle will list SCR191's.
+
+Tests: rms's `TestChangeVolumeSecurity`, corevms's `TestVolumeObject`
+(the services' methods, the refusal and its alarm), and dclcmd's
+`TestVolumeSecurity` (G01's sequence: both places written, the ACE's
+bytes and place, the ACL kept over a new mount, /ACL/DELETE, /LOG, the
+label after SET VOLUME/LABEL) and `TestVolumeSecurityMountOverride`.
+At govax the probe's G01 and E01 to E04 match VMS's capture but for
+item 2, DUMP's paging, and what differs by nature (entry numbers,
+PIDs, a batch job ended before SYNCHRONIZE on VMS).
+
 ## Where things stand
 
 Planned and reviewed 2026-12-19. The probe has run (39 cases passed);
 its findings are folded into the decisions; ods2 is at v0.1.43; SET
-VOLUME is in. Next: subtask 6, the volume's profile.
+VOLUME and SET SECURITY/CLASS=VOLUME are in. Next: subtask 7, volume
+protection.

@@ -408,7 +408,11 @@ func (d *Dispatcher) bindGrammar() {
 			opts.Privileges = append([]string{}, r.List("PRIVILEGES")...)
 		}
 
-		return d.Console.cmd().SetProcess(opts)
+		// SET PROCESS is SET.EXE's, which leaves SS$_NORMAL with its
+		// message inhibited, %X10000001 (testdata/vol194's E04, after
+		// /PRIVILEGES; the other qualifiers end the same way,
+		// unconfirmed).
+		return d.utilityStatus(d.Console.cmd().SetProcess(opts), ssNormal|stsInhibitMsg)
 	})
 
 	// INSTALL (docs/planning/PHASE-94 - privileges.md, Decision 9): the

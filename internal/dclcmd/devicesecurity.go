@@ -68,8 +68,8 @@ func (c *Context) showDeviceSecurity(spec string) error {
 	// after its own, as VMS 7.1's did (testdata/dev192's A02 and D01).
 	// A volume the process can't see shows nothing (unconfirmed).
 	if c.ContainerSession != nil {
-		if label, owner, protection, err := c.ContainerSession.VolumeProfile(spec); err == nil {
-			c.printVolumeProfile(label, uint32(owner), protection)
+		if o, err := c.ContainerSession.VolumeObject(spec); err == nil {
+			c.printVolumeProfile(o)
 		}
 	}
 
@@ -89,7 +89,7 @@ func (c *Context) setDeviceSecurity(opts SecurityOptions) error {
 		return vmserrors.New(vmserrors.CLI_CONFLICT)
 	}
 
-	ch := &securityChange{opts: opts, names: rightsNames{c}, access: security.DeviceAccessNames, device: true}
+	ch := &securityChange{opts: opts, names: rightsNames{c}, access: security.DeviceAccessNames, letters: security.DeviceLetters}
 	if c.RTL != nil {
 		ch.creds = c.RTL.Credentials()
 	}
@@ -158,7 +158,7 @@ func (ch *securityChange) changeDevice(s *corevms.DeviceSecurity) ([]byte, bool)
 		if code == "" && s.Template != nil {
 			s.Protection = s.Template.Protection
 		} else {
-			s.Protection, _ = security.ParseProtectionLetters(code, s.Protection, security.DeviceLetters)
+			s.Protection, _ = security.ParseProtectionLetters(code, s.Protection, ch.letters)
 		}
 	}
 

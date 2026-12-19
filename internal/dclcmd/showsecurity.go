@@ -187,17 +187,17 @@ func (c *Context) eachShownObject(spec string, sel rms.FileSelection, show func(
 }
 
 // showVolumeSecurity is SHOW SECURITY/CLASS=VOLUME device: the volume's
-// label, owner, and protection, its letters a volume's (C, create, in
-// place of a file's E), as VMS 7.1's:
+// label (a label SET VOLUME gave it, at once), owner, protection, and
+// ACL, its letters a volume's (C, create, in place of a file's E), as
+// VMS 7.1's (testdata/vol194's G01):
 //
-//	PROT93 object of class VOLUME
-//	     Owner: [SYSTEM]
-//	     Protection: (System: RWCD, Owner: RWCD, Group: RWCD, World: RWCD)
-//	     Access Control List: <empty>
-//
-// govax keeps no ACL for a volume.
+//	SCR191 object of class VOLUME
+//	     Owner: [PROT93,TESTER]
+//	     Protection: (System: RWCD, Owner: RWCD, Group: RWCD, World: RW)
+//	     Access Control List:
+//	          (IDENTIFIER=[PROT93,TESTER],ACCESS=CONTROL)
 func (c *Context) showVolumeSecurity(spec string) error {
-	label, owner, protection, err := c.ContainerSession.VolumeProfile(spec)
+	o, err := c.ContainerSession.VolumeObject(spec)
 	if err != nil {
 		var notMounted *rms.NotMountedError
 		if errors.As(err, &notMounted) {
@@ -207,18 +207,31 @@ func (c *Context) showVolumeSecurity(spec string) error {
 		return FileFailure(err, spec)
 	}
 
-	c.printVolumeProfile(label, uint32(owner), protection)
+	c.printVolumeProfile(o)
 
 	return nil
 }
 
 // printVolumeProfile writes a volume's profile as SHOW SECURITY shows
 // it, under /CLASS=VOLUME or after its device's (showDeviceSecurity).
-func (c *Context) printVolumeProfile(label string, owner uint32, protection security.Protection) {
-	c.Printf("\n%s object of class VOLUME\n", label)
-	c.Printf("     Owner: %s\n", security.IdentifierText(owner, rightsNames{c}))
-	c.Printf("     Protection: %s\n", ProtectionDisplay(protection, "RWCD"))
-	c.Printf("     Access Control List: <empty>\n")
+func (c *Context) printVolumeProfile(o rms.VolumeObject) {
+	names := rightsNames{c}
+
+	c.Printf("\n%s object of class VOLUME\n", o.Label)
+	c.Printf("     Owner: %s\n", security.IdentifierText(uint32(o.Profile.Owner), names))
+	c.Printf("     Protection: %s\n", ProtectionDisplay(o.Profile.Protection, security.VolumeLetters))
+
+	if len(o.Profile.ACL) == 0 {
+		c.Printf("     Access Control List: <empty>\n")
+
+		return
+	}
+
+	c.Printf("     Access Control List:\n")
+
+	for _, e := range o.Profile.ACL {
+		c.Printf("          %s\n", security.FormatACE(e.Data, names, security.VolumeAccessNames))
+	}
 }
 
 // showTableSecurity is SHOW SECURITY/CLASS=LOGICAL_NAME_TABLE table: the

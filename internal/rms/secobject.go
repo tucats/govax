@@ -176,6 +176,13 @@ func (s *Session) SecurityObjects(spec string) ([]*SecurityObject, error) {
 	var found []*SecurityObject
 
 	err = s.eachSpec(spec, func(vol *volume.Volume, r resolvedSpec) error {
+		// No name and no type names no file: VMS 7.1's SHOW SECURITY
+		// DUA2: was RMS-E-FNF for DUA2:[VOL194].; (testdata/vol194's
+		// G01), there being no default name to fill them in.
+		if r.Spec.Name == "" && r.Spec.Type == "" {
+			return &NotFoundError{Spec: spec}
+		}
+
 		matches, err := s.globChecked(vol, r.Spec)
 		if _, denied := IsDenied(err); denied {
 			return err

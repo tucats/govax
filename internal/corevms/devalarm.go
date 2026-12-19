@@ -142,14 +142,15 @@ func privilegeConditions(c security.Credentials, sources security.Source) []stri
 	return conds
 }
 
-// wantsAlarm reports whether the alarm settings, or an alarm ACE on p's
-// ACL with ACL alarms enabled, ask for an alarm of check.
-func (sys *System) wantsAlarm(p security.Profile, check accessCheck) bool {
+// wantsAlarm reports whether the alarm settings for class (DEVICE,
+// VOLUME), or an alarm ACE on p's ACL with ACL alarms enabled, ask for an
+// alarm of check.
+func (sys *System) wantsAlarm(class string, p security.Profile, check accessCheck) bool {
 	alarms := sys.alarmEvents()
 
 	for _, cond := range check.conditions {
 		for _, a := range deviceAccessList(check.access) {
-			if alarms.Access("DEVICE", cond, a) {
+			if alarms.Access(class, cond, a) {
 				return true
 			}
 		}
@@ -180,20 +181,26 @@ func (sys *System) wantsAlarm(p security.Profile, check accessCheck) bool {
 // raiseAccessAlarm sends check's alarm, if one is wanted, for the device
 // whose full name is object.
 func (env *Environment) raiseAccessAlarm(object string, p security.Profile, event deviceEvent, check accessCheck) {
+	env.raiseClassAlarm("DEVICE", security.DeviceLetters, object, p, event, check)
+}
+
+// raiseClassAlarm is raiseAccessAlarm for an object of class (DEVICE,
+// VOLUME), whose protection's letters are letters (RWPL, RWCD).
+func (env *Environment) raiseClassAlarm(class, letters, object string, p security.Profile, event deviceEvent, check accessCheck) {
 	sys := env.System
-	if sys == nil || sys.alarming || !sys.wantsAlarm(p, check) {
+	if sys == nil || sys.alarming || !sys.wantsAlarm(class, p, check) {
 		return
 	}
 
 	lines := env.objectAlarmHead("Object access", eventInformation[event])
-	lines = append(lines, alarmField("Object class name", "DEVICE"), alarmField("Object name", object))
+	lines = append(lines, alarmField("Object class name", class), alarmField("Object name", object))
 
 	status := uint32(ssNormal)
 	if !check.granted {
 		status = ssNoPriv
 		lines = append(lines,
 			alarmField("Object owner", env.OwnerText(uint32(p.Owner))),
-			alarmField("Object protection", protectionText(p.Protection, "RWPL")))
+			alarmField("Object protection", protectionText(p.Protection, letters)))
 	}
 
 	lines = append(lines,

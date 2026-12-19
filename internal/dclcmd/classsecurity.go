@@ -97,7 +97,7 @@ func (c *Context) setClassSecurity(opts SecurityOptions) error {
 		return vmserrors.New(vmserrors.CLI_CONFLICT)
 	}
 
-	ch := &securityChange{opts: opts, names: rightsNames{c}, access: security.DeviceAccessNames, device: true}
+	ch := &securityChange{opts: opts, names: rightsNames{c}, access: security.DeviceAccessNames, letters: security.DeviceLetters}
 	ch.creds = c.RTL.Credentials()
 
 	if err := ch.read(c); err != nil {

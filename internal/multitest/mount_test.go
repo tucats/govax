@@ -927,7 +927,9 @@ func TestShowDeviceKinds(t *testing.T) {
 	for _, want := range []string{
 		"Disk GOVAX$MDA1:, device type RAM_DISK, is online, allocated, deallocate on" +
 			"    dismount, mounted, file-oriented device,",
-		`Owner process            "ALICE"    Owner UIC                       [ALICE]`,
+		// The owner process is ALICE's, the owner UIC the device's
+		// (VMS 7.1's for TESTER's private mount: testdata/vol194's E04).
+		`Owner process            "ALICE"    Owner UIC                      [SYSTEM]`,
 		"Owner process ID        " + alicePID,
 		"Mount status             Process    Cache name",
 		// BOB has no SHARE privilege (VMS 7.1's TESTER: J06): the

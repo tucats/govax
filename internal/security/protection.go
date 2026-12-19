@@ -65,6 +65,14 @@ const DeviceLetters = "RWPL"
 // device ACLs name them.
 var DeviceAccessNames = AccessNames{"READ", "WRITE", "PHYSICAL", "LOGICAL", "CONTROL"}
 
+// VolumeLetters are a volume's access letters: read, write, create, and
+// delete, as VMS shows a volume's protection (S:RWCD,O:RWCD,G:RW,W:R).
+const VolumeLetters = "RWCD"
+
+// VolumeAccessNames name a volume's access bits in an ACE (the Guide to
+// System Security's volume class).
+var VolumeAccessNames = AccessNames{"READ", "WRITE", "CREATE", "DELETE", "CONTROL"}
+
 // ParseProtectionLetters is ParseProtection for an object class whose
 // four access letters, bit 0 first, are letters: "RWED" for a file,
 // DeviceLetters for a device. A letter not among them is ErrBadAccess.

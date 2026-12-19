@@ -400,8 +400,15 @@ func (c *securityCall) apply() uint32 {
 
 // securityError is the status for an error changing an object.
 func securityError(err error) uint32 {
-	if errors.Is(err, rms.ErrNoPrivilege) {
+	if errors.Is(err, rms.ErrNoPrivilege) || errors.Is(err, errNoChange) {
 		return ssNoPrivilege
+	}
+
+	// A volume mounted /NOWRITE (unconfirmed: VMS 7.1's SET SECURITY of
+	// one wasn't probed).
+	var locked *rms.VolumeWriteLockedError
+	if errors.As(err, &locked) {
+		return vmsdef.Symbols["SS$_WRITLCK"]
 	}
 
 	if st := QueueErrorStatus(err); st != 0 {
