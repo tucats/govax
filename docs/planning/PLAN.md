@@ -243,7 +243,7 @@ questions, and a progress log extended as that phase is worked.
 | 191 | [PHASE-191 - containers and devices](PHASE-191%20-%20containers%20and%20devices.md) | Containers attached to drives: MOUNT with VMS's parameters (device, label, logical name) and `/CONTAINER`, `/OVERRIDE=IDENTIFICATION`; SYSMAN's attach, detach, and listing; VMS's operator-assisted mount (`/ASSIST`, OPCOM's requests, REPLY's SUBSTITUTE); `containers.json`, the administrator's list; INITIALIZE of an attached container; a drive's protection (SET and SHOW SECURITY/CLASS=DEVICE); held to a probe of VMS 7.1 (`testdata/mnt191`, `TestMNT191Oracle`) — planned and done 2026-12-17 |
 | 192 | [PHASE-192 - device security](PHASE-192%20-%20device%20security.md) | Device security: every device's profile from its class's template (DISK, TERMINAL, PRINTER, MAILBOX, DEFAULT), SHOW and SET SECURITY/CLASS=SECURITY_CLASS's templates; `$ASSIGN`, `$ALLOC`, ALLOCATE, and `$QIO` asking the profile (the R, W, L, and P bits with LOG_IO and PHY_IO); a terminal's owner the user's at login; disks' profiles and the templates kept across a boot in VMS$OBJECTS.DAT; SET AUDIT/ALARM and device alarms to the security operators; a probe of VMS 7.1 (`testdata/dev192`) — planned 2026-12-17, done 2026-12-18 |
 | 193 | [PHASE-193 - mount services](PHASE-193%20-%20mount%20services.md) | The `$MOUNT` and `$DISMOU` services: MOUNTSHR.EXE and DISMNTSHR.EXE in SYS$SHARE with VMS's transfer vectors (`internal/mountrtl`); one mount engine, `dclcmd`'s, behind them and behind govax's own mounts; MOUNT and DISMOUNT made images (VMOUNT.EXE, DISMOUNT.EXE, in PL/I, `internal/mountcmd`) that call the services, as VMS's do; `$MOUNT`'s item list and `$DISMOU`'s flags under VMS 7.1's rules and statuses; `GOVAX$MOUNT_CONTAINER` for MOUNT/CONTAINER; the operator-assisted mount as a service wait; a volume marked for dismount; `$MNTDEF`, `$DMTDEF`, and starlet's macros; SHOW SYSTEM's selections and SHOW DEVICE/FILES; two probes of VMS 7.1 (`testdata/mnt193`, `mnt193b`) and their oracles; a security review — planned 2026-12-18, reviewed 2026-12-19, done 2026-12-19 |
-| 194 | [PHASE-194 - SET VOLUME](PHASE-194%20-%20SET%20VOLUME.md) | SET VOLUME: a mounted volume's home block changed, every copy, through new `ods2` API (a tagged release), with every qualifier VMS 7.1 takes under its rules (the owner, control access, VOLPRO; OPER for `/ACCESSED`); SECURITY.SYS's volume profile read and written; SET SECURITY/CLASS=VOLUME and `$SET_SECURITY`'s VOLUME class; the fields' effects (volume protection checked, retention times, erase on delete with DELETE/ERASE, PURGE/ERASE, and SET FILE/ERASE_ON_DELETE, high-water marking); SHOW DEVICE/FULL's Volume Status; a probe of VMS 7.1 (`testdata/vol194`) — planned and reviewed 2026-12-19 |
+| 194 | [PHASE-194 - SET VOLUME](PHASE-194%20-%20SET%20VOLUME.md) | SET VOLUME: a mounted volume's home block changed, every copy, through new `ods2` API (a tagged release), with every qualifier VMS 7.1 takes under its rules (the owner, control access, VOLPRO; OPER for `/ACCESSED`); SECURITY.SYS's volume profile read and written; SET SECURITY/CLASS=VOLUME and `$SET_SECURITY`'s VOLUME class; the fields' effects (volume protection checked, retention times, erase on delete with DELETE/ERASE, PURGE/ERASE, and SET FILE/ERASE_ON_DELETE, high-water marking); SHOW DEVICE/FULL's Volume Status; a probe of VMS 7.1 (`testdata/vol194`) and its oracle; a security review — planned and reviewed 2026-12-19, done 2026-12-19 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3285,6 +3285,38 @@ texts for shared messages under another facility. A security review
 walked a program's calls at a remote terminal under the host lock. SET
 VOLUME, foreign mounts, and `$INIT_VOL` are candidate phases below.
 
+## SET VOLUME (Phase 194, done 2026-12-19)
+
+At the author's request, SET VOLUME changes a mounted volume, with every
+qualifier VMS 7.1 takes. New `ods2` API (v0.1.42 and v0.1.43) rewrites
+the home block, every copy INITIALIZE made, from what the disk holds,
+and reads and writes SECURITY.SYS's profile, its decoder checking every
+length. The label, owner, protection, file protection, extension,
+retention, windows, user name, data check, and the erase and high-water
+marks go in the home block and stay; mount verification, unload,
+subsystems, and write-through are the mount's alone; `/ACCESSED` asks
+OPER and `/SUBSYSTEM` SECURITY. Who may use it was VMS 7.1's answer:
+the volume's owner and the SYSTEM category, not the volume's ACL or
+VOLPRO. A new label shows at once but keeps the mount's DISK$ name and
+RMS's lock names until the next mount. SET SECURITY/CLASS=VOLUME and
+`$SET_SECURITY` change the owner, protection, and ACL, in the home block
+and SECURITY.SYS, under control of the volume or VOLPRO (with SYSNAM for
+a /SYSTEM volume). The fields now do what they say: a volume's
+protection and ACL are checked before every file's (R, W, C, D, BYPASS
+alone passing, so govax's own work is never stopped); retention gives
+files expiration dates when made, written, and read; DELETE/ERASE,
+PURGE/ERASE, SET FILE/ERASE_ON_DELETE, and the volume's mark erase
+freed blocks; high-water marking needed nothing, as ods2 never shows a
+reader old data. A probe of VMS 7.1 on the author's simh VAX,
+`testdata/vol194` (39 cases), settled the messages, statuses, and
+rules, and multitest's `TestVOL194Oracle` holds govax to it with no
+differences after masks for what two systems can't share; it also
+found DCL's skip of a failed image's data lines (SKPDAT). A security
+review held remote users, a narrowed volume, a label changed under
+record locks, and a damaged SECURITY.SYS to tests. The phase doc's
+"Where things stand" lists the unconfirmed rules and the boot block
+INITIALIZE doesn't write.
+
 ## Candidate phases
 
 Ideas the author and Claude have discussed and judged worth a phase of
@@ -3315,7 +3347,7 @@ their own, not yet planned.
   or the volume's ownership. govax has no SET VOLUME (DEVIATIONS.md's
   Phase 148 entry). It needs new `ods2` API to rewrite a mounted
   volume's home block and its copy, so a tagged `ods2` release first. *(Taken up as Phase 194,
-  planned 2026-12-19.)*
+  planned and done 2026-12-19.)*
 
 - **Security auditing** (left by Phase 192, 2026-12-18). Phase 192 gave
   SET and SHOW AUDIT, their settings kept in VMS$AUDIT_SERVER.DAT, and

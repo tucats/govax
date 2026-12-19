@@ -672,8 +672,9 @@ Decision 7 (rename needs D).
     - DEVIATIONS.md: Phase 148's SET VOLUME bullet, and Phase 93's
       volume profile and volume protection bullets, marked resolved;
     - CLAUDE.md. (done 2026-12-19)
-12. **The author's hands-on check**: a checklist.
+12. **The author's hands-on check**: a checklist. (done 2026-12-19)
 13. **The close-out**: PLAN.md's summary and "Where things stand".
+    (done 2026-12-19)
 
 ## Progress log
 
@@ -1116,11 +1117,51 @@ Subtask 11 (done), the documents:
 - **CLAUDE.md**: rms's entry names the volume check and SET VOLUME's
   files.
 
+Subtask 12 (done), the author's hands-on check, at a fresh profile:
+a container's label changed and the old one refused at the next
+MOUNT; the volume's owner, protection, and ACL set by SET VOLUME and
+SET SECURITY/CLASS=VOLUME and kept across a remount; at a remote
+login, a user with no privilege could list the volume but neither
+create a file there nor change it; retention's expiration date and
+SHOW DEVICES/FULL's periods; SET FILE/ERASE_ON_DELETE's mark, and
+DELETE/ERASE and PURGE/ERASE; DIRECTORY/FULL's line broken at 80
+columns and whole in a file; HELP SET VOLUME /RETENTION and HELP SET
+SECURITY /CLASS. Passed.
+
+Subtask 13 (done), the close-out: PLAN.md's phase index and summary,
+CLAUDE.md, and the list below.
+
 ## Where things stand
 
-Planned and reviewed 2026-12-19. The probe has run (39 cases passed);
-its findings are folded into the decisions; ods2 is at v0.1.43; SET
-VOLUME, SET SECURITY/CLASS=VOLUME, volume protection, and the fields'
-effects are in, held to the probe by `TestVOL194Oracle` with no
-differences, reviewed for security, and documented. Next: subtask 12,
-the author's hands-on check.
+Done 2026-12-19. SET VOLUME, every qualifier VMS 7.1 takes; SET
+SECURITY/CLASS=VOLUME and `$SET_SECURITY`'s VOLUME class; volume
+protection checked before every file's; retention dates; erase on
+delete; ods2 v0.1.43's home block and SECURITY.SYS API. Held to
+`testdata/vol194` by multitest's `TestVOL194Oracle`, with no
+differences, reviewed for security (`volsec194_test.go`, rms's
+`TestVolumeProfileDamaged` and `TestRecordLock_labelChanged`), and
+checked by hand.
+
+The follow-up list:
+
+- **Unconfirmed rules** (DEVIATIONS.md's Phase 194 entry): whether
+  SYSPRV and a system UIC are alike for SET VOLUME; CONTROL of a file
+  asking nothing of the volume, and the ACP's enter and BACKUP's replace
+  asking no C; retention at a read (a due date moved, a file with no
+  date given one); zeros as the erase pattern; an attribute item ending
+  at exactly the terminal's width; who may read a volume's profile
+  (anyone); an alarm naming the volume by its label; WRITLCK for
+  `$SET_SECURITY` of a /NOWRITE volume; CONFLICT for SET
+  SECURITY/CLASS=VOLUME's /LIKE, /DEFAULT, and selection qualifiers; SET's
+  other qualifiers leaving %X10000001. A later probe could settle each.
+- **The boot block**: VMS's INITIALIZE writes one at LBN 0, govax's
+  leaves the block empty; the oracle masks it. It belongs with
+  INITIALIZE's volume qualifiers (`/OWNER_UIC`, `/PROTECTION`,
+  `/HIGHWATER`, ...), in the `$INIT_VOL` candidate phase.
+- **A file's extension** isn't raised to the volume's default, as the
+  *Guide to OpenVMS File Applications* (3.2.1.3.1) says RMS does; the
+  volume's is used only where the file's is 0, which B05 matched.
+- **`/OVERRIDE=SECURITY`** at MOUNT still changes nothing now that
+  SECURITY.SYS is read.
+- **A logical name table's profile** still can't be changed (Phase 93's
+  DEVIATIONS bullet).
