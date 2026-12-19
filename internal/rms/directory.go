@@ -82,10 +82,13 @@ type DirectoryOptions struct {
 	// files, 3669 blocks.", testdata/idx88's idx88c log).
 	Total bool
 
-	// GrandTotal is /GRAND_TOTAL: the grand total line alone, "Grand
-	// total of 1 directory, 3 files.", with no headings, files, or
-	// directory totals, after one directory as after several (the DCL
-	// Dictionary; its form after one directory unconfirmed).
+	// GrandTotal is /GRAND_TOTAL: the grand total line alone, after a
+	// blank line, with no headings, files, or directory totals, after one
+	// directory as after several: VMS's DIRECTORY/GRAND/SIZE wrote
+	// "Grand total of 1 directory, 4 files, 6 blocks." for one directory,
+	// and "Grand total of 2 directories, 285 files, 6303 blocks." for
+	// SYS$MANAGER, a search list of two (the author's simh session,
+	// 2026-12-19).
 	GrandTotal bool
 
 	// OwnerName writes an owner's UIC (group in the high word) as /OWNER

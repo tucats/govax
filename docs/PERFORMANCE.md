@@ -1211,9 +1211,10 @@ the two DIRECTORY gaps. R3 is rejected. R6 waits.
   97-block file before, three per block). `govax --system-initialize
   'SHOW TIME'`: 0.63 and 0.55 → 0.13 and 0.12 s.
 - **DIRECTORY** (2026-12-19). `/GRAND_TOTAL` lists only the grand
-  total line, after one directory as after several (the DCL Dictionary;
-  the form after one directory is unconfirmed, VMS's own not yet
-  captured). `/TOTAL` with `/SIZE` or `/FULL` sums the files' blocks, as
+  total line, after one directory as after several (the DCL Dictionary).
+  The author's simh session confirmed the form: "Grand total of 1
+  directory, 4 files, 6 blocks." for one directory, and 2 directories
+  for `SYS$MANAGER`, whose `SYS$SYSROOT` is a search list of two. `/TOTAL` with `/SIZE` or `/FULL` sums the files' blocks, as
   VMS 7.1 did (idx88c's log). `TestSession_directoryTotals`.
 - **R1 and R2** (2026-12-19). The refresh stamp, `FILE.refreshed` beside
   the container (`dclcmd/sysstamp.go`), as R1 describes. Its identity is

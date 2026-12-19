@@ -283,7 +283,9 @@ func TestSession_directorySizeQualifier(t *testing.T) {
 // forms: /TOTAL's directory totals count blocks when sizes are shown, as
 // VMS 7.1's did ("Total of 109 files, 3669 blocks.", testdata/idx88's
 // idx88c log); /GRAND_TOTAL is the grand total line alone, after one
-// directory as after two (the DCL Dictionary).
+// directory as after two (the DCL Dictionary; VMS's own form, the
+// author's simh session of 2026-12-19: "\nGrand total of 1 directory,
+// 4 files, 6 blocks.").
 func TestSession_directoryTotals(t *testing.T) {
 	s, _ := newDirectoryTestSession(t)
 
