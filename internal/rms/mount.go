@@ -12,6 +12,7 @@ import (
 	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/ods2/diskimage"
 	"github.com/tucats/ods2/filespec"
+	"github.com/tucats/ods2/ondisk"
 	"github.com/tucats/ods2/volume"
 )
 
@@ -538,6 +539,112 @@ func (t *MountTable) VolumeStats(device string) (volume.VolumeStats, bool, error
 	stats, err := volume.Stats(entry.Volume.Devices[0])
 
 	return stats, true, err
+}
+
+// VolumeSpace is VolumeStats without the file count (FileCount is
+// always 0): the cluster size, maximum files, total blocks, and free
+// blocks, for every caller that doesn't show how many files the volume
+// holds. Counting files reads every file header slot up to the volume's
+// maximum, 38,900 on an RD54, a few milliseconds each time; this reads
+// the storage control block and the storage bitmap only. A drive asks
+// for its size at every mount, and $GETDVI and SHOW DEVICE at every
+// call (docs/PERFORMANCE.md, "Check: the system volume's refresh at
+// every start", R4).
+//
+// The total is the storage control block's (VBN 1 of BITMAP.SYS), as
+// VolumeStats has it. The free blocks are counted from the volume's
+// in-memory bitmap when it is mounted for writing, which has what this
+// session allocated and freed, whether flushed or not; on a read-only
+// volume, which nothing changes, the bitmap is read from the volume.
+func (t *MountTable) VolumeSpace(device string) (volume.VolumeStats, bool, error) {
+	entry, ok := t.mounts[normalizeDeviceName(device)]
+	if !ok {
+		return volume.VolumeStats{}, false, nil
+	}
+
+	dev := entry.Volume.Devices[0]
+
+	// BITMAP.SYS, by its fixed file ID: VBN 1 is the storage control
+	// block, the bitmap's bits start at VBN 2.
+	bitmap, err := entry.Volume.OpenFID(ondisk.BitmapFileFid)
+	if err != nil {
+		return volume.VolumeStats{}, true, err
+	}
+
+	block := make([]byte, ondisk.BlockSize)
+	if err := bitmap.ReadBlock(1, block); err != nil {
+		return volume.VolumeStats{}, true, fmt.Errorf("reading the storage control block: %w", err)
+	}
+
+	scb, err := ondisk.DecodeStorageControlBlock(block)
+	if err != nil {
+		return volume.VolumeStats{}, true, err
+	}
+
+	stats := volume.VolumeStats{
+		ClusterSize: dev.Home.ClusterSize,
+		MaxFiles:    dev.Home.MaxFiles,
+		TotalBlocks: scb.VolumeSize,
+	}
+
+	clusterSize := uint32(dev.Home.ClusterSize)
+	if clusterSize == 0 {
+		return volume.VolumeStats{}, true, errors.New("the home block's cluster size is zero")
+	}
+
+	// A writable volume's bitmap is the one its allocations use, kept in
+	// memory (ods2's Device.Bitmap loads it once per mount).
+	if entry.Writable {
+		bm, err := dev.Bitmap()
+		if err != nil {
+			return volume.VolumeStats{}, true, err
+		}
+
+		stats.FreeBlocks = bm.FreeClusters() * clusterSize
+
+		return stats, true, nil
+	}
+
+	free, err := freeClusters(bitmap, scb, clusterSize, dev.Container.Blocks())
+	if err != nil {
+		return volume.VolumeStats{}, true, err
+	}
+
+	stats.FreeBlocks = free * clusterSize
+
+	return stats, true, nil
+}
+
+// freeClusters counts the clusters a read-only volume's storage bitmap,
+// the file bitmap, shows free: a set bit is a free cluster. The bitmap
+// covers the smaller of the volume's size and the container's blocks
+// (containerBlocks), as ods2 reads it, so a damaged control block claiming
+// more blocks than the container has can't make this read past it.
+func freeClusters(bitmap *volume.File, scb ondisk.StorageControlBlock, clusterSize uint32, containerBlocks uint32) (uint32, error) {
+	volumeSize := min(uint64(scb.VolumeSize), uint64(containerBlocks))
+	total := uint32((volumeSize + uint64(clusterSize) - 1) / uint64(clusterSize))
+
+	block := make([]byte, ondisk.BlockSize)
+
+	var free uint32
+
+	// Each bitmap block holds 4,096 clusters' bits, the last block's
+	// trailing bits past the volume's end not counted.
+	const bitsPerBlock = ondisk.BlockSize * 8
+
+	for first := uint32(0); first < total; first += bitsPerBlock {
+		if err := bitmap.ReadBlock(2+first/bitsPerBlock, block); err != nil {
+			return 0, fmt.Errorf("reading the storage bitmap: %w", err)
+		}
+
+		for c := uint32(0); c < bitsPerBlock && first+c < total; c++ {
+			if ondisk.BitmapTest(block, c) {
+				free++
+			}
+		}
+	}
+
+	return free, nil
 }
 
 // Operations returns how many logical I/O operations (block reads and

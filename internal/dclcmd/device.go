@@ -253,7 +253,7 @@ func (c *Context) showDeviceLine(d *iodev.Device, disk bool) {
 	// A disk is named with its node, as VMS names one (diskName).
 	name := c.diskName(d.Name) + ":"
 
-	stats, mounted, err := c.Mounts.VolumeStats(d.Name)
+	stats, mounted, err := c.Mounts.VolumeSpace(d.Name)
 	if !mounted || err != nil {
 		c.Printf("%-24s%s\n", name, statusAndCount("Online"+alloc, d.ErrCnt))
 

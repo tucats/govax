@@ -142,7 +142,7 @@ func (c *Context) mountOpenFailure(err error, path, device string) error {
 func (c *Context) mountedDiskOptions(device string) iodev.DeviceOptions {
 	opts := iodev.DeviceOptions{DevClass: iodev.DeviceClassDisk}
 
-	if stats, mounted, err := c.Mounts.VolumeStats(device); mounted && err == nil {
+	if stats, mounted, err := c.Mounts.VolumeSpace(device); mounted && err == nil {
 		if name, ok := iodev.DiskTypeForBlocks(stats.TotalBlocks); ok {
 			if known, ok := iodev.DiskTypeOptions(name); ok {
 				opts = known
@@ -610,7 +610,7 @@ func (c *Context) driveMounted(physical string) {
 
 	d.DevChar |= devRCT
 
-	if stats, mounted, err := c.Mounts.VolumeStats(physical); mounted && err == nil {
+	if stats, mounted, err := c.Mounts.VolumeSpace(physical); mounted && err == nil {
 		d.MaxBlock = stats.TotalBlocks
 	}
 }

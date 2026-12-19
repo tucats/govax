@@ -196,6 +196,7 @@ var checkedAccess = map[string]string{
 
 	// Outside any process's protection (Decision 6's exceptions).
 	"mount.go:DirectoryExists":       "MOUNT's and SET DEFAULT's existence test: VMS checks no access there",
+	"mount.go:VolumeSpace":           "the volume's size and free space from BITMAP.SYS, as $GETDVI and SHOW DEVICE give them to anyone",
 	"pagefile.go:openVolumePageFile": "the page file: the system's, through the ACP as SYSTEM",
 	"verify.go:VerifyVolume":         "volume verification, the system's",
 }

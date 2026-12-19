@@ -548,7 +548,7 @@ func (env *Environment) volumeInfo(d *iodev.Device) volumeFacts {
 		return v
 	}
 
-	stats, mounted, err := env.Mounts.VolumeStats(d.Name)
+	stats, mounted, err := env.Mounts.VolumeSpace(d.Name)
 	if !mounted || err != nil {
 		// A drive learns its size, as it does its RCT, at its first
 		// mount, and keeps it after DISMOUNT: VMS 7.1's DUA drives said

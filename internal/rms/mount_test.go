@@ -244,9 +244,86 @@ func TestMountTable_volumeStats(t *testing.T) {
 	if stats.FileCount != 0 {
 		t.Errorf("VolumeStats.FileCount on a freshly initialized volume = %d, want 0", stats.FileCount)
 	}
-	
+
 	if stats.MaxFiles == 0 || stats.TotalBlocks == 0 {
 		t.Errorf("VolumeStats = %+v, want nonzero MaxFiles/TotalBlocks", stats)
+	}
+}
+
+// TestMountTable_volumeSpace holds VolumeSpace to VolumeStats: the same
+// cluster size, maximum files, total, and free blocks, with no file
+// count, on a volume mounted for writing (before and after files are
+// made and one is deleted, its allocations in the in-memory bitmap) and
+// on the same volume mounted read-only (its bitmap read from the volume).
+func TestMountTable_volumeSpace(t *testing.T) {
+	s, _ := newDirectoryTestSession(t)
+	mt := s.Mounts
+
+	if _, mounted, err := mt.VolumeSpace("DUA1"); mounted || err != nil {
+		t.Errorf("VolumeSpace with nothing mounted = mounted=%v, err=%v, want mounted=false, err=nil", mounted, err)
+	}
+
+	same := func(when string) {
+		t.Helper()
+
+		want, _, err := mt.VolumeStats("DUA0")
+		if err != nil {
+			t.Fatalf("%s: VolumeStats: %v", when, err)
+		}
+
+		got, mounted, err := mt.VolumeSpace("DUA0")
+		if !mounted || err != nil {
+			t.Fatalf("%s: VolumeSpace = mounted=%v, err=%v", when, mounted, err)
+		}
+
+		want.FileCount = 0
+		if got != want {
+			t.Errorf("%s: VolumeSpace = %+v, want %+v", when, got, want)
+		}
+	}
+
+	same("a new volume")
+
+	// Files of a few blocks each, then one deleted: the free blocks move
+	// both ways.
+	record := make([]byte, 400)
+
+	for _, name := range []string{"DUA0:[000000]A.DAT", "DUA0:[000000]B.DAT", "DUA0:[000000]C.DAT"} {
+		if _, err := s.CreateRecordFile(FileLocation{Name: name}, TextRecords, [][]byte{record, record, record}); err != nil {
+			t.Fatalf("CreateRecordFile %s: %v", name, err)
+		}
+	}
+
+	same("after three files")
+
+	before, _, _ := mt.VolumeSpace("DUA0")
+
+	if _, err := s.Delete("DUA0:[000000]B.DAT;*"); err != nil {
+		t.Fatalf("Delete: %v", err)
+	}
+
+	same("after a delete")
+
+	after, _, _ := mt.VolumeSpace("DUA0")
+	if after.FreeBlocks <= before.FreeBlocks {
+		t.Errorf("free blocks after a delete = %d, before %d: want more", after.FreeBlocks, before.FreeBlocks)
+	}
+
+	// The same volume read-only: its bitmap as the dismount flushed it.
+	path, _ := mt.ContainerPath("DUA0")
+
+	if err := mt.Dismount("DUA0"); err != nil {
+		t.Fatalf("Dismount: %v", err)
+	}
+
+	if err := mt.Mount("DUA0", path, false); err != nil {
+		t.Fatalf("Mount read-only: %v", err)
+	}
+
+	same("read-only")
+
+	if got, _, _ := mt.VolumeSpace("DUA0"); got.FreeBlocks != after.FreeBlocks {
+		t.Errorf("read-only free blocks = %d, want %d, as it was mounted for writing", got.FreeBlocks, after.FreeBlocks)
 	}
 }
 

@@ -1178,6 +1178,21 @@ recommended.
 refuses `/GRAND_TOTAL` (IVQUAL), which VMS's DIRECTORY has, and
 `DIRECTORY/SIZE/TOTAL` reports "0 blocks" in its totals.
 
+**Decisions** (the author, 2026-12-19). Do R4, R5, R1, and R2, and fix
+the two DIRECTORY gaps. R3 is rejected. R6 waits.
+
+**Implementation log.**
+
+- **R4** (2026-12-19). `rms.MountTable.VolumeSpace` is VolumeStats
+  without the file count. It reads the storage control block, and counts
+  free blocks from the in-memory bitmap on a writable volume or from
+  BITMAP.SYS on a read-only one. The drive's size at a mount
+  (`driveMounted`, `mountedDiskOptions`), `$GETDVI`'s volume items, and
+  SHOW DEVICE's brief listing use it. SHOW DEVICE/FULL, which shows the
+  file count, keeps VolumeStats. `TestMountTable_volumeSpace` holds the
+  two to the same numbers. `govax 'SHOW TIME'`: 70.4 and 68.2 → 60.6 and
+  59.6 ms (dev build, means of 20 runs, alternating).
+
 ## Deferred design issues
 
 **Clock, console output, and context switching (from Study 1, 2026-10-06).**
