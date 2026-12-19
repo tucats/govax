@@ -11,6 +11,24 @@
    stack of the machine, and the string pool of the console.  For those,
    type DEBUG, and then HELP SHOW.
 
+2 ACL
+
+   Displays the access control list of a file: a heading with the name of
+   the file and the time, followed by each entry.  This is the older VMS
+   form of SHOW SECURITY.  It requires read or control access to the
+   file.
+
+   Format
+
+     SHOW ACL file
+
+3 Parameter
+
+ file
+
+   The file, as one specification.  Wildcards are allowed, and a name
+   with no version selects the highest version.
+
 2 AUDIT
 
    Displays the events that raise security alarms and security audits,
@@ -168,6 +186,47 @@
    Format
 
      SHOW EDITOR
+
+2 ENTRY
+
+   Displays batch jobs, by entry number, or every job that you own (or
+   that the user named by /USER_NAME owns), each with its status and
+   queue.  A job that you are not allowed to read is displayed as "no
+   privilege".
+
+   Format
+
+     SHOW ENTRY [entry[,...]]
+
+3 Parameter
+
+ entry
+
+   The entry numbers of the jobs to display.
+
+3 Qualifiers
+/BRIEF
+
+   Displays each job on one line, with its queue (the default).
+
+/FULL
+
+   Adds the time at which each job was submitted, its options, and its
+   files.
+
+/USER_NAME
+
+      /USER_NAME=username
+
+   Displays the jobs of that user.
+
+3 Examples
+
+   1.$ SHOW ENTRY 18
+       Entry  Jobname         Username     Blocks  Status
+       -----  -------         --------     ------  ------
+          18  BAT98OK         SYSTEM               Pending
+              On stopped batch queue BAT98_B
 
 2 INTRUSION
 
@@ -512,106 +571,6 @@
 
      SHOW PROTECTION
 
-2 ACL
-
-   Displays the access control list of a file: a heading with the name of
-   the file and the time, followed by each entry.  This is the older VMS
-   form of SHOW SECURITY.  It requires read or control access to the
-   file.
-
-   Format
-
-     SHOW ACL file
-
-3 Parameter
-
- file
-
-   The file, as one specification.  Wildcards are allowed, and a name
-   with no version selects the highest version.
-
-2 ENTRY
-
-   Displays batch jobs, by entry number, or every job that you own (or
-   that the user named by /USER_NAME owns), each with its status and
-   queue.  A job that you are not allowed to read is displayed as "no
-   privilege".
-
-   Format
-
-     SHOW ENTRY [entry[,...]]
-
-3 Parameter
-
- entry
-
-   The entry numbers of the jobs to display.
-
-3 Qualifiers
-/BRIEF
-
-   Displays each job on one line, with its queue (the default).
-
-/FULL
-
-   Adds the time at which each job was submitted, its options, and its
-   files.
-
-/USER_NAME
-
-      /USER_NAME=username
-
-   Displays the jobs of that user.
-
-3 Examples
-
-   1.$ SHOW ENTRY 18
-       Entry  Jobname         Username     Blocks  Status
-       -----  -------         --------     ------  ------
-          18  BAT98OK         SYSTEM               Pending
-              On stopped batch queue BAT98_B
-
-2 QUOTA
-
-   Displays the disk quota of a user (or of a resource identifier) on a
-   volume whose disk quotas are enabled: the blocks used, those still
-   available, the permanent quota, and the overdraft.  Usage over the
-   permanent quota is shown as "n OVERDRAWN".  See HELP SYSMAN DISKQUOTA
-   for setting quotas.
-
-   Format
-
-     SHOW QUOTA
-
-3 Qualifiers
-/DISK
-
-      /DISK[=device-name[:]]
-
-   The volume, by its device or a logical name.  Without /DISK, or with
-   no device, the device of the current default directory (SYS$DISK).
-   A volume whose quotas are off causes %SYSTEM-F-QFNOTACT.
-
-/USER
-
-      /USER=owner
-
-   The owner: a UIC ([200,201] or [PROT93,TESTER]), a user name, or a
-   resource identifier's name.  The default is your own UIC.  Seeing
-   another owner's quota needs read access to the volume's
-   [000000]QUOTA.SYS (%SYSTEM-F-NOPRIV otherwise).  An owner with no
-   entry causes %SYSTEM-F-NODISKQUOTA.
-
-3 Examples
-
-     $ SHOW QUOTA/DISK=DUA1:
-       User [SYSTEM] has 29 blocks used, 971 available,
-       of 1000 authorized and permitted overdraft of 100 blocks on DUA1
-
-     $ SHOW QUOTA/DISK=DUA1:/USER=[300,1]
-       User [300,1] has 21 blocks used, 11 OVERDRAWN,
-       of 10 authorized and permitted overdraft of 7 blocks on DUA1
-
 2 QUEUE
 
    Displays queues.  For each queue, it displays its kind, name, state
@@ -706,6 +665,47 @@
      Batch queue SYS$BATCH, idle, on GOVAX::
        /BASE_PRIORITY=4 /JOB_LIMIT=1 /OWNER=[SYSTEM] /PROTECTION=(S:M,O:D,G:R,W:S)
 
+2 QUOTA
+
+   Displays the disk quota of a user (or of a resource identifier) on a
+   volume whose disk quotas are enabled: the blocks used, those still
+   available, the permanent quota, and the overdraft.  Usage over the
+   permanent quota is shown as "n OVERDRAWN".  See HELP SYSMAN DISKQUOTA
+   for setting quotas.
+
+   Format
+
+     SHOW QUOTA
+
+3 Qualifiers
+/DISK
+
+      /DISK[=device-name[:]]
+
+   The volume, by its device or a logical name.  Without /DISK, or with
+   no device, the device of the current default directory (SYS$DISK).
+   A volume whose quotas are off causes %SYSTEM-F-QFNOTACT.
+
+/USER
+
+      /USER=owner
+
+   The owner: a UIC ([200,201] or [PROT93,TESTER]), a user name, or a
+   resource identifier's name.  The default is your own UIC.  Seeing
+   another owner's quota needs read access to the volume's
+   [000000]QUOTA.SYS (%SYSTEM-F-NOPRIV otherwise).  An owner with no
+   entry causes %SYSTEM-F-NODISKQUOTA.
+
+3 Examples
+
+     $ SHOW QUOTA/DISK=DUA1:
+       User [SYSTEM] has 29 blocks used, 971 available,
+       of 1000 authorized and permitted overdraft of 100 blocks on DUA1
+
+     $ SHOW QUOTA/DISK=DUA1:/USER=[300,1]
+       User [300,1] has 21 blocks used, 11 OVERDRAWN,
+       of 10 authorized and permitted overdraft of 7 blocks on DUA1
+
 2 RADIX
 
    Displays the radix of the console, as a number (10, 16, or 8), which
@@ -714,50 +714,6 @@
    Format
 
      SHOW RADIX
-
-2 SYMBOL
-
-   Displays DCL symbols, as the SHOW SYMBOL command of DCL does.  A
-   global symbol is displayed with "==" and a local one with "=".  An "*"
-   marks the shortest abbreviation of the name.  An integer is displayed
-   in decimal, hexadecimal, and octal.  To display the symbol table of
-   the machine (the symbols of ASM, and the predefined ones), use the
-   SHOW SYMBOL command of the debugger.
-
-   Format
-
-     SHOW SYMBOL [symbol-name]
-
-3 Parameter
-
- symbol-name
-
-   The symbol to display, or an abbreviation that it allows.  SHOW SYMBOL
-   looks it up in the local symbol table, then in the global one, and
-   displays the first one found.  With the wildcards * and %, every
-   symbol whose name matches is displayed, local symbols first.
-
-3 Qualifiers
-/ALL
-
-   Displays every symbol in the table: the local table, unless you
-   specify /GLOBAL.
-
-/GLOBAL
-
-   Searches only the global symbol table.
-
-/LOCAL
-
-   Searches only the local symbol table of the current command level.
-
-3 Examples
-
-   1.$ SHOW SYMBOL *
-       FO*RTH == "$DUA1:[TOOLS]FORTH.EXE"
-       N = 42   Hex = 0000002A  Octal = 00000000052
-
-     Shows every symbol.
 
 2 SECURITY
 
@@ -871,6 +827,50 @@
           Protection: (System: RWED, Owner: RWED, Group: R, World)
           Access Control List:
                (IDENTIFIER=[ACCOUNTS,JONES],ACCESS=READ+WRITE)
+
+2 SYMBOL
+
+   Displays DCL symbols, as the SHOW SYMBOL command of DCL does.  A
+   global symbol is displayed with "==" and a local one with "=".  An "*"
+   marks the shortest abbreviation of the name.  An integer is displayed
+   in decimal, hexadecimal, and octal.  To display the symbol table of
+   the machine (the symbols of ASM, and the predefined ones), use the
+   SHOW SYMBOL command of the debugger.
+
+   Format
+
+     SHOW SYMBOL [symbol-name]
+
+3 Parameter
+
+ symbol-name
+
+   The symbol to display, or an abbreviation that it allows.  SHOW SYMBOL
+   looks it up in the local symbol table, then in the global one, and
+   displays the first one found.  With the wildcards * and %, every
+   symbol whose name matches is displayed, local symbols first.
+
+3 Qualifiers
+/ALL
+
+   Displays every symbol in the table: the local table, unless you
+   specify /GLOBAL.
+
+/GLOBAL
+
+   Searches only the global symbol table.
+
+/LOCAL
+
+   Searches only the local symbol table of the current command level.
+
+3 Examples
+
+   1.$ SHOW SYMBOL *
+       FO*RTH == "$DUA1:[TOOLS]FORTH.EXE"
+       N = 42   Hex = 0000002A  Octal = 00000000052
+
+     Shows every symbol.
 
 2 SYSTEM
 
