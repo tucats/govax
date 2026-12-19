@@ -409,6 +409,7 @@ root; a multiuser system tightens it at its start (section 4.3).
 | Authorization file (`sysuaf.json`) | the root, or `vax.authorization.file` | 0600; every save written to a temporary file and renamed | Accounts, privileges, Argon2id password hashes. |
 | Queue file (`qman.json`) | the root, or `vax.queue.file` | 0600, saved the same way | Queues, jobs, their files' names. |
 | System volume | `govax-system.dsk` in the root | 0600 (before Survey 1, 0644) | Every file on the system disk: users' home directories, logs, mail. |
+| System volume's refresh stamp | `govax-system.dsk.refreshed`, beside the container | 0600; written to a temporary file and renamed | Which govax executable last brought the system volume up to date (its version, path, size, and time), and the container's size and time then. A forged stamp can only make a start skip that comparison, and anyone who can write it beside the container can usually write the container too. |
 | Other containers | where you name them | 0600, a default volume's directory 0700 (before Survey 1, 0644 and 0755) | The files on that volume. |
 | Page file | the root | 0600 | Pages of processes' memory. |
 | SSH host key | the root, or `vax.multiuser.hostkey` | 0600, refused at start if group or others may use it | The server's identity. |

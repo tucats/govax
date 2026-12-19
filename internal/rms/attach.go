@@ -291,7 +291,7 @@ func (t *MountTable) Detach(device string) error {
 		return &VolumeMountedError{Device: key}
 	}
 
-	delete(t.attached, key)
+	t.removeAttachment(key, a)
 
 	if err := a.file.Close(); err != nil {
 		return fmt.Errorf("rms: detaching %s: %w", key, err)
@@ -385,7 +385,7 @@ func (t *MountTable) endMount(key string) error {
 		return nil
 	}
 
-	delete(t.attached, key)
+	t.removeAttachment(key, a)
 
 	if err := a.file.Close(); err != nil {
 		return fmt.Errorf("rms: dismounting %s: closing the container: %w", key, err)
@@ -404,7 +404,7 @@ func (t *MountTable) DetachAll() error {
 			continue
 		}
 
-		delete(t.attached, key)
+		t.removeAttachment(key, a)
 
 		if err := a.file.Close(); err != nil {
 			errs = append(errs, fmt.Errorf("rms: detaching %s: %w", key, err))
@@ -503,19 +503,35 @@ func (h writableHeldImage) WriteBlock(lbn uint32, buf []byte) error {
 	return err
 }
 
-// BlocksWritten is how many blocks have been written to the container
-// in device's drive since it was attached, every write counted (a file's
-// data, its header, the directories, the bitmaps, the home block), and
-// whether the drive has a container. govax's start asks whether anything
-// wrote to the system volume after its refresh (internal/dclcmd's
-// sysstamp.go).
+// BlocksWritten is how many blocks have been written to the containers
+// in device's drive since the mount table was made, every write counted
+// (a file's data, its header, the directories, the bitmaps, the home
+// block), those of containers since taken out of the drive too, and
+// whether the drive has had a container. govax asks, as a session ends,
+// whether anything wrote to the system volume after its refresh
+// (internal/dclcmd's sysstamp.go), when the volume has been dismounted
+// and its container may have left the drive.
 func (t *MountTable) BlocksWritten(device string) (uint64, bool) {
-	a, ok := t.attached[normalizeDeviceName(device)]
-	if !ok {
-		return 0, false
+	key := normalizeDeviceName(device)
+	n, had := t.retiredWrites[key]
+
+	if a, ok := t.attached[key]; ok {
+		return n + a.written.Load(), true
 	}
 
-	return a.written.Load(), true
+	return n, had
+}
+
+// removeAttachment takes a, attached to the drive key, out of the table,
+// its block writes kept in retiredWrites (BlocksWritten).
+func (t *MountTable) removeAttachment(key string, a *attachment) {
+	if t.retiredWrites == nil {
+		t.retiredWrites = map[string]uint64{}
+	}
+
+	t.retiredWrites[key] += a.written.Load()
+
+	delete(t.attached, key)
 }
 
 // container is the attachment as a container for a mount.

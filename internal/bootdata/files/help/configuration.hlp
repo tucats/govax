@@ -117,6 +117,8 @@
        --system-initialize creates the volume again from the govax files,
        and keeps the old container beside it as FILE.old.  Use it to
        recover from a system volume that no longer works.
+       --system-refresh brings the files up to date at that start, even
+       when the volume's FILE.refreshed says that nothing has changed.
 
        vax.default.system.file       The host path of the container, or
                                      none.  Default govax-system.dsk in

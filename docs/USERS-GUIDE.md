@@ -1056,6 +1056,7 @@ Global options precede the subcommand or command.
 | `--script FILE` | Run the terminal script `FILE` at the console: govax boots as usual, but the console is a virtual VT100 that the script types at, and everything the console is sent is written to a capture. govax exits with status 0 if every wait and check in the script was met, and 1 otherwise. `--script` can't be used with `--multiuser` or with a command. See [Terminal scripts](#14-terminal-scripts). |
 | `--script-output FILE` | With `--script`, write the capture to `FILE`. By default it is the script's name with the type `.out`. |
 | `--system-initialize` | Re-create the system volume from the current built-in files. |
+| `--system-refresh` | Compare the system volume's files with the built-in files at this start, and update them, even if nothing seems to have changed since the last comparison (see [When govax is upgraded](#when-govax-is-upgraded)). |
 | `--path DIR,...` | Search these host directories for files that govax and its commands name (grammars, `@` procedures, MACRO sources, ...). The directories are searched after the name as given and before the copies on the system volume. |
 | `--profile NAME` | Use the configuration profile `NAME` instead of the default profile (section 4). |
 | `--instruction-limit N`, `-i` | Stop a program after it has executed `N` VAX instructions. |
@@ -4447,8 +4448,10 @@ the previous version.
 
 #### When govax is upgraded
 
-At each start, govax compares the files on the volume with the files
-built into the executable, using the list in `GOVAX$FILES.DAT`:
+govax compares the files on the volume with the files built into the
+executable, using the list in `GOVAX$FILES.DAT`. It compares them at
+the first start of a new or different govax executable, and at the
+start after any session that wrote to the volume:
 
 - A file that is missing is written again.
 - A file that you haven't changed, and for which this version of govax
@@ -4487,6 +4490,22 @@ log; a later start creates it again when needed.
 ```
 
 A start that has nothing to update writes nothing.
+
+When nothing can have changed, govax skips the comparison, which
+would otherwise read every file on the volume. A host file beside the
+container, `govax-system.dsk.refreshed`, records which govax executable
+last brought the volume up to date and the state of the container at
+the end of that session. govax deletes it when it mounts the volume for
+writing. At the end of a session, govax writes the file again if
+nothing wrote to the volume after the comparison. A session that
+creates, changes, or deletes a file on the volume leaves no such file,
+so the next start compares again (and so writes a supplied file that you
+deleted again). To compare the files at a start anyway, use the
+`--system-refresh` option:
+
+```text
+govax --system-refresh
+```
 
 #### Rebuilding FTNRTL, PLIGRTL, and the macro library
 

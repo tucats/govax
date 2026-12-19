@@ -24,9 +24,11 @@
 //   - the manifest (manifest.go), the volume's record of what govax
 //     supplied, by which later versions of govax tell a file the user
 //     changed from one they didn't;
-//   - Refresh (populate.go), run at every start on a volume mounted for
+//   - Refresh (populate.go), run at a start on a volume mounted for
 //     writing, which brings it up to date with this govax's files, and
-//     Populate, the same on a newly made volume.
+//     Populate, the same on a newly made volume. (internal/dclcmd's
+//     sysstamp.go skips it at a start where nothing can have changed
+//     since the last one.)
 //
 // Two kinds of file go on the volume. A supplied file (Supplied) is
 // govax's: listed in the manifest, and replaced by a newer govax's copy

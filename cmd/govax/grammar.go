@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -26,9 +27,10 @@ var (
 	// volume.
 	mountRequests []mountRequest
 
-	// systemOptions are the --system-file, --system-device, and
-	// --system-initialize options (docs/planning/PHASE-87 - system volume.md),
-	// which take precedence over the vax.default.system.* settings.
+	// systemOptions are the --system-file, --system-device,
+	// --system-initialize, and --system-refresh options
+	// (docs/planning/PHASE-87 - system volume.md), which take precedence
+	// over the vax.default.system.* settings.
 	systemOptions systemFlags
 
 	// macro holds the macro subcommand's options.
@@ -187,8 +189,8 @@ type mountRequest struct {
 // systemFlags are the system volume's options. An empty string is an
 // option not given, which leaves its setting (or default) in force.
 type systemFlags struct {
-	file, device string
-	initialize   bool
+	file, device        string
+	initialize, refresh bool
 }
 
 // systemVolume is the system volume to mount: each option given, else
@@ -224,7 +226,33 @@ func systemVolume() dclcmd.SystemVolume {
 		Device:     pick(systemOptions.device, "vax.default.system.device"),
 		Type:       settings.Get("vax.default.system.type"),
 		Initialize: systemOptions.initialize,
+		Refresh:    systemOptions.refresh,
+		Identity:   executableIdentity(),
 	}
+}
+
+// executableIdentity names this govax for the system volume's refresh
+// stamp (dclcmd's sysstamp.go): its version and build time, and its
+// executable's path, size, and modification time, so a new build, an
+// upgrade, or another copy is another govax, whose files may differ. It
+// is empty, and the volume refreshed at every start, when the executable
+// can't be found.
+func executableIdentity() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+
+	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = resolved
+	}
+
+	info, err := os.Stat(exe)
+	if err != nil {
+		return ""
+	}
+
+	return fmt.Sprintf("%s %s %s %d %d", BuildVersion, BuildTime, exe, info.Size(), info.ModTime().UnixNano())
 }
 
 var grammar = []cli.Option{
@@ -338,6 +366,16 @@ var grammar = []cli.Option{
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
 			systemOptions.device, _ = c.String("system-device")
+
+			return nil
+		},
+	},
+	{
+		LongName:    "system-refresh",
+		Description: "Bring the system volume's files up to date with this govax's at this start, even if nothing seems to have changed",
+		OptionType:  cli.BooleanType,
+		Action: func(c *cli.Context) error {
+			systemOptions.refresh = true
 
 			return nil
 		},

@@ -54,6 +54,18 @@ type SystemVolume struct {
 	// Initialize is --system-initialize: the volume is made again even if
 	// it exists, the old container kept beside it as FILE.old.
 	Initialize bool
+
+	// Refresh is --system-refresh: the volume, mounted for writing, is
+	// brought up to date in full even when its refresh stamp says it is
+	// current (sysstamp.go).
+	Refresh bool
+
+	// Identity names the running govax for the refresh stamp: a start
+	// whose identity is the stamp's, and whose container is as the stamp
+	// describes it, skips the refresh (sysstamp.go). cmd/govax gives the
+	// executable's version, path, size, and modification time. Empty, no
+	// stamp is read or made, and every writable mount refreshes in full.
+	Identity string
 }
 
 // SystemVolumeResult says what MountSystemVolume did.
@@ -78,6 +90,16 @@ type SystemVolumeResult struct {
 	// Created is whether it was made by this call (for the first time,
 	// or again by Initialize).
 	Created bool
+
+	// Refreshed is whether its files were brought up to date in full
+	// (sysvol.Refresh); a writable volume whose refresh stamp said it
+	// was current wasn't.
+	Refreshed bool
+
+	// Stamp makes the volume's refresh stamp as the session ends
+	// (SystemStamp.Finish, after the volumes are dismounted); nil when
+	// none is to be made.
+	Stamp *SystemStamp
 }
 
 // MountSystemVolume mounts the system volume v describes, making it
@@ -194,10 +216,21 @@ func (c *Context) MountSystemVolume(v SystemVolume) SystemVolumeResult {
 	c.reportMounted(device, writeLocked)
 
 	// A volume mounted for writing is filled, if it's new, or brought up
-	// to date with this govax's files (Decision 3); a read-only one is
-	// used as it is.
+	// to date with this govax's files (Decision 3), unless its refresh
+	// stamp says nothing has changed since its last refresh (sysstamp.go);
+	// a read-only one is used as it is.
 	if result.Writable {
-		c.refreshSystemVolume(device, open.created)
+		current := beginStamp(path, v.Identity, open.created, v.Refresh)
+
+		ok := true
+		if !current {
+			ok = c.refreshSystemVolume(device, open.created)
+			result.Refreshed = ok
+		}
+
+		if ok {
+			result.Stamp = c.armStamp(device, path, v.Identity)
+		}
 	}
 
 	return result
@@ -209,12 +242,14 @@ func (c *Context) MountSystemVolume(v SystemVolume) SystemVolumeResult {
 // once; and, when the console is verbose, how many files were written on
 // a volume that was there already (a new one's CREATED says enough). A
 // failure is SYSFILES's warning, and the volume stays mounted as it is.
-func (c *Context) refreshSystemVolume(device string, created bool) {
+// It reports whether the refresh was done (an update log it couldn't
+// write doesn't count against it).
+func (c *Context) refreshSystemVolume(device string, created bool) bool {
 	report, err := sysvol.Refresh(c.systemFiles(device))
 	if err != nil {
 		c.Printf("%%%s\n", vmserrors.Wrap(vmserrors.MOUNT_SYSFILES, systemFilesCause(err), device+":"))
 
-		return
+		return false
 	}
 
 	for _, change := range report.Changes {
@@ -245,6 +280,8 @@ func (c *Context) refreshSystemVolume(device string, created bool) {
 
 		c.info(vmserrors.New(vmserrors.MOUNT_SYSUPDATED, files, device+":"))
 	}
+
+	return true
 }
 
 // logSystemUpdates adds a line for each of updates to the update log on

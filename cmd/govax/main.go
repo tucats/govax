@@ -423,11 +423,20 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	// process 1 left open are closed. Then the RAM disks' memory is let
 	// go (docs/planning/PHASE-96 - RAM disk.md): the process's end would
 	// free it anyway, but tests that start many sessions shouldn't hold it.
+	//
+	// Then the system volume's refresh stamp is made, if nothing wrote
+	// to the volume since its refresh, so the next start can skip the
+	// refresh (dclcmd's sysstamp.go). A dismount that failed may have
+	// left writes behind, and makes none.
+	var systemStamp *dclcmd.SystemStamp
+
 	defer func() {
 		c.EndSession()
 
 		if err := c.Mounts.DismountAll(); err != nil {
 			fmt.Fprintln(out, "%"+err.Error())
+		} else {
+			systemStamp.Finish(c.Mounts)
 		}
 
 		if err := c.Mounts.ReleaseMemory(); err != nil {
@@ -444,6 +453,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	// controller alone ("DUA") for its next free unit. Mounting it needs
 	// no grammar: it is RMS's and ods2's work, in Go.
 	system := c.Commands().MountSystemVolume(systemVolume())
+	systemStamp = system.Stamp
 
 	// The grammars and help files, the system volume's copies before
 	// govax's own (grammarfiles.go).

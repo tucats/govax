@@ -1176,7 +1176,8 @@ recommended.
 
 **Aside.** Two DCL gaps turned up while sizing the volume. DIRECTORY
 refuses `/GRAND_TOTAL` (IVQUAL), which VMS's DIRECTORY has, and
-`DIRECTORY/SIZE/TOTAL` reports "0 blocks" in its totals.
+`DIRECTORY/SIZE/TOTAL` reports "0 blocks" in its totals. *(Both fixed
+2026-12-19; see the implementation log.)*
 
 **Decisions** (the author, 2026-12-19). Do R4, R5, R1, and R2, and fix
 the two DIRECTORY gaps. R3 is rejected. R6 waits.
@@ -1209,6 +1210,32 @@ the two DIRECTORY gaps. R3 is rejected. R6 waits.
   a new file to about one block written per block of the file (393 for a
   97-block file before, three per block). `govax --system-initialize
   'SHOW TIME'`: 0.63 and 0.55 → 0.13 and 0.12 s.
+- **DIRECTORY** (2026-12-19). `/GRAND_TOTAL` lists only the grand
+  total line, after one directory as after several (the DCL Dictionary;
+  the form after one directory is unconfirmed, VMS's own not yet
+  captured). `/TOTAL` with `/SIZE` or `/FULL` sums the files' blocks, as
+  VMS 7.1 did (idx88c's log). `TestSession_directoryTotals`.
+- **R1 and R2** (2026-12-19). The refresh stamp, `FILE.refreshed` beside
+  the container (`dclcmd/sysstamp.go`), as R1 describes. Its identity is
+  `executableIdentity` (version, build time, path, size, modification
+  time). It is deleted at a writable mount and written by
+  `SystemStamp.Finish` after `DismountAll` if the container's block
+  writes and modification time are as they were after the refresh. The
+  first version found the stamp never made: the system volume's
+  attachment leaves the mount table at `DismountAll`, taking its count
+  with it. `BlocksWritten` now keeps a departed container's writes
+  under its drive. `--system-refresh` is R2. A page file written under
+  memory pressure counts as a write, so a session that paged leaves no
+  stamp, and the next start refreshes once more (40 ms); not worth
+  telling apart. `TestSystemVolumeStamp` walks the rules through twelve
+  starts (made, current, another govax, a delete and its restoration,
+  `--system-refresh`, a touched container, a damaged stamp, no identity).
+  cmd/govax's `TestRun_systemVolume` checks the stamp through `run`.
+  `govax 'SHOW TIME'` on a volume the same build refreshed (dev build,
+  means of 20 runs): 77.1 and 70.7 ms before all three changes, 24.1
+  and 24.6 ms after; with `--system-refresh` 60.6 ms; with no system
+  volume 19.8 ms. A one-shot command now pays ~4 ms for the system
+  volume, and that no longer grows with the files govax supplies.
 
 ## Deferred design issues
 

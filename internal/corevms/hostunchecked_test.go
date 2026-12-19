@@ -158,6 +158,8 @@ var hostAccessReasons = map[string]string{
 	"dclcmd/edit.go:writeScratch":              "the editor's scratch copy, vax.editor.scratch",
 	"dclcmd/edit.go:readScratch":               "the editor's scratch copy, vax.editor.scratch",
 	"dclcmd/syslib.go:Context.readLibraryFile": "vax.library's STARLET.MLB, IMAGELIB.OLB, STARLET.OLB",
+	"dclcmd/sysstamp.go:stampCurrent":          "the system volume's refresh stamp beside its container, the configuration's, read at the start before anyone logs in",
+	"dclcmd/sysstamp.go:SystemStamp.Finish":    "the system volume's refresh stamp beside its container, written as the session ends",
 	"hostlock/hostlock.go:TryLock":             "lock files beside the system's own files",
 	"hostlock/hostlock.go:Wait":                "lock files beside the system's own files",
 	"respath/respath.go:Resolver.search":       "--path directories; callers ask MayUseHost for the current directory (ReadConfigured)",

@@ -120,6 +120,12 @@ func TestRun_systemVolume(t *testing.T) {
 		t.Errorf("first start's output doesn't mount GOVAXSYS on DUA0:\n%s", buf.String())
 	}
 
+	// The session wrote nothing to the volume after making it, so it left
+	// the refresh stamp, for the next start to skip the refresh.
+	if _, err := os.Stat(path + ".refreshed"); err != nil {
+		t.Errorf("no refresh stamp after the first start: %v", err)
+	}
+
 	// A one-shot command sees its files; the volume is mounted quietly.
 	buf.Reset()
 
@@ -136,6 +142,18 @@ func TestRun_systemVolume(t *testing.T) {
 
 	if strings.Contains(out, "%MOUNT-") {
 		t.Errorf("a one-shot command shows mount messages:\n%s", out)
+	}
+
+	// --system-refresh refreshes in full, and leaves the stamp again.
+	withSystemVolume(t, systemFlags{file: path, refresh: true})
+	buf.Reset()
+
+	if err := run(nil, 0, 0, &buf, emptyStdin(), []string{"SHOW TIME"}); err != nil {
+		t.Fatalf("run --system-refresh: %v\n%s", err, buf.String())
+	}
+
+	if _, err := os.Stat(path + ".refreshed"); err != nil {
+		t.Errorf("no refresh stamp after --system-refresh: %v", err)
 	}
 
 	// --system-initialize, and the device moved by --system-device.

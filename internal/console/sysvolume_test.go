@@ -149,7 +149,8 @@ func TestSystemVolumeReused(t *testing.T) {
 		t.Fatalf("second start = %+v; output:\n%s", r, buf)
 	}
 
-	// The refresh reads every file at every start (Decision 3).
+	// With no identity, as here, the refresh reads every file at every
+	// start (Decision 3; TestSystemVolumeStamp has the stamp that skips it).
 	t.Logf("mounted and refreshed in %v", time.Since(start))
 
 	if strings.Contains(buf.String(), "CREATED") || strings.Contains(buf.String(), "SYSUPDATED") {
@@ -160,6 +161,129 @@ func TestSystemVolumeReused(t *testing.T) {
 	names, err := c.ContainerSession.Search("DUA0:" + sysvol.SysMgr + "STARTUP.COM;*")
 	if err != nil || len(names) != 1 {
 		t.Errorf("STARTUP.COM's versions: %v, %v", names, err)
+	}
+}
+
+// TestSystemVolumeStamp holds the refresh stamp (dclcmd's sysstamp.go;
+// docs/PERFORMANCE.md's check of the refresh, R1) to its rules: a start
+// skips the refresh only when the stamp names the same govax and the
+// container is as the stamp left it; the stamp is gone while the volume
+// is mounted for writing and comes back at a session's end only if
+// nothing wrote to the volume after its refresh; a session that changed
+// the volume, another govax, a container changed outside govax, a
+// damaged stamp, and --system-refresh each mean a full refresh, which
+// restores a supplied file the user deleted; with no identity there is
+// no stamp at all.
+func TestSystemVolumeStamp(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "govax-system.dsk")
+	stampPath := path + ".refreshed"
+
+	// start mounts the volume as govax identity would, refreshing in
+	// full when refresh is set (--system-refresh).
+	start := func(identity string, refresh bool) (*Console, dclcmd.SystemVolumeResult) {
+		t.Helper()
+
+		c, buf, r := mountTestSystemVolume(t, dclcmd.SystemVolume{File: path, Identity: identity, Refresh: refresh})
+		if !r.Mounted || !r.Writable {
+			t.Fatalf("not mounted for writing: %+v\n%s", r, buf)
+		}
+
+		if _, err := os.Stat(stampPath); err == nil {
+			t.Fatal("the stamp is there while the volume is mounted for writing")
+		}
+
+		return c, r
+	}
+
+	// end ends the session as cmd/govax does: the volumes dismounted,
+	// then the stamp made.
+	end := func(c *Console, r dclcmd.SystemVolumeResult) {
+		t.Helper()
+
+		if err := c.Mounts.DismountAll(); err != nil {
+			t.Fatal(err)
+		}
+
+		r.Stamp.Finish(c.Mounts)
+	}
+
+	stamped := func() bool {
+		_, err := os.Stat(stampPath)
+
+		return err == nil
+	}
+
+	steps := []struct {
+		what          string
+		identity      string
+		refresh       bool
+		before        func(t *testing.T)             // before the start
+		during        func(t *testing.T, c *Console) // while mounted
+		wantRefreshed bool
+		wantStamped   bool
+		check         func(t *testing.T, c *Console) // while mounted, after the refresh
+	}{
+		{what: "made", identity: "A", wantRefreshed: true, wantStamped: true},
+		{what: "the same govax, nothing changed", identity: "A", wantRefreshed: false, wantStamped: true},
+		{what: "again", identity: "A", wantRefreshed: false, wantStamped: true},
+		{what: "another govax", identity: "B", wantRefreshed: true, wantStamped: true},
+		{what: "a file deleted in the session", identity: "B", wantRefreshed: false, wantStamped: false,
+			during: func(t *testing.T, c *Console) {
+				if _, err := c.ContainerSession.Delete("DUA0:" + sysvol.SysExe + "FCALC.EXE;*"); err != nil {
+					t.Fatal(err)
+				}
+			}},
+		{what: "after the delete", identity: "B", wantRefreshed: true, wantStamped: true,
+			check: func(t *testing.T, c *Console) {
+				if names, err := c.ContainerSession.Search("DUA0:" + sysvol.SysExe + "FCALC.EXE;*"); err != nil || len(names) != 1 {
+					t.Errorf("FCALC.EXE not restored: %v, %v", names, err)
+				}
+			}},
+		{what: "current again", identity: "B", wantRefreshed: false, wantStamped: true},
+		{what: "--system-refresh", identity: "B", refresh: true, wantRefreshed: true, wantStamped: true},
+		{what: "the container touched", identity: "B", wantRefreshed: true, wantStamped: true,
+			before: func(t *testing.T) {
+				later := time.Now().Add(time.Hour)
+				if err := os.Chtimes(path, later, later); err != nil {
+					t.Fatal(err)
+				}
+			}},
+		{what: "a damaged stamp", identity: "B", wantRefreshed: true, wantStamped: true,
+			before: func(t *testing.T) {
+				if err := os.WriteFile(stampPath, []byte("govax system volume refresh stamp\nidentity B\n"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}},
+		{what: "no identity", identity: "", wantRefreshed: true, wantStamped: false},
+		{what: "after no identity", identity: "B", wantRefreshed: true, wantStamped: true},
+	}
+
+	for _, step := range steps {
+		if step.before != nil {
+			step.before(t)
+		}
+
+		c, r := start(step.identity, step.refresh)
+
+		if r.Refreshed != step.wantRefreshed {
+			t.Errorf("%s: refreshed %v, want %v", step.what, r.Refreshed, step.wantRefreshed)
+		}
+
+		if step.check != nil {
+			step.check(t, c)
+		}
+
+		if step.during != nil {
+			step.during(t, c)
+		}
+
+		end(c, r)
+
+		if got := stamped(); got != step.wantStamped {
+			t.Errorf("%s: stamped %v, want %v", step.what, got, step.wantStamped)
+		}
 	}
 }
 

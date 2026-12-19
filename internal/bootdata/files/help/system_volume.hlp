@@ -75,6 +75,15 @@
    The log is created when it is first needed, and is appended to after
    that.
 
+   govax compares the files only when there may be something to update:
+   at the first start of a new or different govax, and after a session
+   that wrote to the volume.  A host file beside the container,
+   FILE.refreshed, records that the volume is up to date.  When
+   nothing has changed, the next start skips the comparison.  A
+   supplied file that you delete is therefore written again at the next
+   start.  The option --system-refresh compares the files at that start
+   anyway.
+
 2 Protection
 
    Every directory and file on the volume is owned by [SYSTEM], [1,4].
@@ -94,4 +103,6 @@
    starts from its built-in files, as it does with the option
    --system-file none.  --system-initialize creates the volume again
    from the files built into govax, and keeps the old container as
-   FILE.old.  See CONFIGURATION KEYS for the settings.
+   FILE.old.  --system-refresh brings the files up to date at that
+   start even if nothing seems to have changed (see Updates).  See
+   CONFIGURATION KEYS for the settings.

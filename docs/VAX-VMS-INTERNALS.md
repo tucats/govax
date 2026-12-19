@@ -7587,7 +7587,8 @@ needs no grammar: it's RMS's and `ods2`'s work in Go. In order:
    per system, `[SYS0.]`; govax has one system and one root, and VMS's two
    halves of it are the same root.
 5. On a volume mounted for writing, it brings the files up to date
-   (`sysvol.Refresh`, `sysvol/populate.go`).
+   (`sysvol.Refresh`, `sysvol/populate.go`), unless the volume's refresh
+   stamp says nothing has changed since the last time (below).
 
 **The refresh** is how a newer govax gets its files onto an older volume
 without losing the user's changes. Each file is either *supplied*, govax's
@@ -7611,6 +7612,28 @@ this govax's copy:
 A help library is compared module by module, so the user's own module in
 `HELPLIB.HLB` doesn't stop the rest of it from being refreshed. What a
 refresh writes is logged in `[SYSTEM]GOVAX$UPDATE.LOG`.
+
+**The refresh stamp** (`dclcmd/sysstamp.go`) saves the refresh where it
+can't find anything to do. The refresh reads every file govax supplied
+and govax's own copy of each, tens of milliseconds that a one-shot
+command would pay at every start. It can find something to do only if
+govax's files changed (another executable) or the volume did (a file the
+user changed or deleted). A host file beside the container,
+`govax-system.dsk.refreshed`, records the executable's identity (cmd/govax's
+`executableIdentity`: version, build time, path, size, modification
+time) and the container's size and modification time. A start that finds
+the same identity and the container as recorded skips the refresh. The
+stamp is deleted as soon as the volume is mounted for writing, and
+`SystemStamp.Finish` writes it again after the session's volumes are
+dismounted, only if nothing wrote to the volume since its refresh. The
+test is two ways round: the mount table's count of the container's block
+writes (`rms.MountTable.BlocksWritten`, kept across the container
+leaving its drive) is unchanged, and so is the container's modification
+time. A session that wrote to the volume, or that crashed, leaves no
+stamp, so a supplied file the user deleted is still restored at the next
+start. `--system-refresh` (`SystemVolume.Refresh`) refreshes whatever the
+stamp says, and a system with no identity (the tests' own) refreshes at
+every start and makes no stamp.
 
 The refresh also gives every directory and file its owner and protection
 (`sysvol/profile.go`): owner `[1,4]`, files (S:RWED,O:RWED,G:RE,W:RE),

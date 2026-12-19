@@ -136,6 +136,11 @@ type MountTable struct {
 	// name (attach.go): nil until the first is attached.
 	attached map[string]*attachment
 
+	// retiredWrites is, by normalized device name, the blocks written to
+	// containers that have since left the drive (BlocksWritten): nil until
+	// the first leaves.
+	retiredWrites map[string]uint64
+
 	// dismountHold reports whether something outside the volume's open
 	// files keeps a volume marked for dismount mounted (marked.go's
 	// SetDismountHold); nil for nothing.
