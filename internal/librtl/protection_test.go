@@ -168,6 +168,16 @@ func TestParseSogwProt(t *testing.T) {
 		t.Errorf("custom table: %#x, %#04x, %#04x", r0, word(t, env, 0x1010), word(t, env, 0x1012))
 	}
 
+	// A file's letters are taken with any class's table, at the file
+	// access's bit (the VSI LIB$ manual): E is ALPHA's table's bit 2,
+	// whose name is the default's, and R bit 0.
+	putDescriptor(t, env, 0x1000, 0x1100, "S:RE,W:A")
+
+	if r0 := call(t, env, "LIB$PARSE_SOGW_PROT", 0x1000, 0x2400, 0x1010, 0x1012); r0 != ssNormal ||
+		word(t, env, 0x1010) != 0xEFFA || word(t, env, 0x1012) != 0xF00F {
+		t.Errorf("file letters with a custom table: %#x, %#04x, %#04x", r0, word(t, env, 0x1010), word(t, env, 0x1012))
+	}
+
 	for _, c := range []struct {
 		argv []uint32
 		want uint32

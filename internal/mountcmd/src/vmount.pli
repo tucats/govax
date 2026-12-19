@@ -95,14 +95,19 @@ VMOUNT: PROCEDURE OPTIONS(MAIN);
 %INCLUDE LIB$GETSYI;
 %INCLUDE LIB$FIND_IMAGE_SYMBOL;
 
-/* Three routines whose optional arguments MOUNT leaves out, declared
- * here with those arguments passed by value: a zero is an argument left
- * out, as the calling standard has it. LIB$GETDVI's channel is left out
- * (the device is named), LIB$PARSE_SOGW_PROT's access names (a file's,
- * R, W, E, and D, are the default), and LIB$CALLG is given the address
- * of the routine it calls. */
+/* Four routines whose optional arguments MOUNT leaves out, or passes as
+ * an address it holds, declared here with those arguments passed by
+ * value: a zero is an argument left out, as the calling standard has it.
+ * LIB$GETDVI's channel is left out (the device is named);
+ * LIB$GET_ACCNAM's object name is left out; LIB$PARSE_SOGW_PROT is given
+ * the address of the VOLUME class's access names (R, W, C, D), which
+ * LIB$GET_ACCNAM returns; and LIB$CALLG is given the address of the
+ * routine it calls. */
 DECLARE LIB$GETDVI ENTRY(FIXED BINARY(31), FIXED BINARY(31) VALUE,
                          CHARACTER(*), FIXED BINARY(31))
+        RETURNS(FIXED BINARY(31));
+DECLARE LIB$GET_ACCNAM ENTRY(CHARACTER(*), FIXED BINARY(31) VALUE,
+                             FIXED BINARY(31))
         RETURNS(FIXED BINARY(31));
 DECLARE LIB$PARSE_SOGW_PROT ENTRY(CHARACTER(*), FIXED BINARY(31) VALUE,
                                   FIXED BINARY(15), FIXED BINARY(15))
@@ -557,19 +562,22 @@ END READ_OWNER;
 
 
 /* READ_PROTECTION reads /PROTECTION's value, a list of categories and
- * their access (S:RWED, O:RWED, G:RE, W), into VPROT, the mask whose
+ * their access (S:RWCD, O:RWCD, G:RC, W), into VPROT, the mask whose
  * bits deny access: DCL gives the list's items one at a time, which
  * READ_PROTECTION puts together again, separated by commas, for
- * LIB$PARSE_SOGW_PROT. A category the list leaves out is denied all
- * access, as the DCL Dictionary says of MOUNT/PROTECTION. A value the
- * routine can't read is MOUNT's BADPARAM. */
+ * LIB$PARSE_SOGW_PROT with a volume's access names, R, W, C, and D (a
+ * file's letters are taken too, E for C). A category the list leaves
+ * out is denied all access, as the DCL Dictionary says of
+ * MOUNT/PROTECTION. A value the routine can't read is MOUNT's
+ * BADPARAM. */
 READ_PROTECTION: PROCEDURE;
 
 DECLARE TEXT      CHARACTER(255),
         TEXT_LEN  FIXED BINARY(15),
         PART      CHARACTER(64),
         PART_LEN  FIXED BINARY(15),
-        OWNERSHIP FIXED BINARY(15);
+        OWNERSHIP FIXED BINARY(15),
+        ACCNAM    FIXED BINARY(31);
 
 TEXT_LEN = 0;
 STATUS = CLI$GET_VALUE('PROTECTION', PART, PART_LEN);
@@ -585,7 +593,10 @@ DO WHILE (MOD(STATUS, 2) = 1);
     STATUS = CLI$GET_VALUE('PROTECTION', PART, PART_LEN);
 END;
 
-STATUS = LIB$PARSE_SOGW_PROT(SUBSTR(TEXT, 1, TEXT_LEN), 0, VPROT, OWNERSHIP);
+ACCNAM = 0;
+STATUS = LIB$GET_ACCNAM('VOLUME', 0, ACCNAM);
+STATUS = LIB$PARSE_SOGW_PROT(SUBSTR(TEXT, 1, TEXT_LEN), ACCNAM, VPROT,
+                             OWNERSHIP);
 IF MOD(STATUS, 2) = 0 THEN
     STATUS = SYS$EXIT(MOUNT_BADPARAM);
 

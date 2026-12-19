@@ -94,6 +94,27 @@ func TestImagesRun(t *testing.T) {
 		t.Errorf("SHOW DEVICE/FULL MDA4:\n%s", got)
 	}
 
+	// A volume's letters, C in place of a file's E (the VOLUME class's
+	// access names; testdata/vol194's D02 found them refused).
+	s.Quietly("DISMOUNT MDA4:")
+
+	got = s.Run("MOUNT/PROTECTION=(S:RWCD,O:RWCD,G:RWCD,W:R) MDA4: OWNED")
+	if !strings.Contains(got, "%MOUNT-I-MOUNTED, OWNED mounted on _") {
+		t.Errorf("MOUNT/PROTECTION=(...,W:R):\n%s", got)
+	}
+
+	got = s.Run("SHOW DEVICE/FULL MDA4:")
+	if !strings.Contains(got, "S:RWCD,O:RWCD,G:RWCD,W:R") {
+		t.Errorf("SHOW DEVICE/FULL MDA4: after /PROTECTION=(...,W:R):\n%s", got)
+	}
+
+	s.Quietly("DISMOUNT MDA4:")
+
+	got = s.Run("MOUNT/PROTECTION=(S:RWXD) MDA4: OWNED")
+	if !strings.Contains(got, "%MOUNT-F-BADPARAM") {
+		t.Errorf("MOUNT/PROTECTION=(S:RWXD):\n%s", got)
+	}
+
 	// An owner the image can't read is MOUNT's BADPARAM.
 	got = s.Run("MOUNT/OWNER_UIC=[9999,1] MDA4: OWNED")
 	if !strings.Contains(got, "%MOUNT-F-BADPARAM") {

@@ -263,19 +263,20 @@ func letterRun(s string, i int) int {
 
 // accessBits returns the access mask the letters of word grant (bit n
 // for the access whose letter is letters[n], case blind), and false if
-// one of them is no access's letter.
-func accessBits(word string, letters [categoryBits]byte) (uint16, bool) {
+// one of them is no access's letter. With fileToo, a letter the class's
+// table doesn't have may be a file's (R, W, E, D), at the file access's
+// bit: "file access names are valid for any protected object class",
+// VSI's LIB$ manual says of LIB$PARSE_SOGW_PROT, so a volume's
+// protection may be written RWED as well as RWCD. Of LIB$PARSE_ACCESS_CODE
+// it says the names are "specific to each of the different object
+// classes", so that routine passes fileToo false.
+func accessBits(word string, letters [categoryBits]byte, fileToo bool) (uint16, bool) {
 	var granted uint16
 
 	for i := range len(word) {
-		bit := -1
-
-		for n, letter := range letters {
-			if upper(word[i]) == letter {
-				bit = n
-
-				break
-			}
+		bit := letterBit(word[i], letters)
+		if bit < 0 && fileToo {
+			bit = letterBit(word[i], fileLetters)
 		}
 
 		if bit < 0 {
@@ -286,6 +287,22 @@ func accessBits(word string, letters [categoryBits]byte) (uint16, bool) {
 	}
 
 	return granted, true
+}
+
+// fileLetters are the FILE class's access letters, fileAccessNames'
+// first letters.
+var fileLetters = [categoryBits]byte{'R', 'W', 'E', 'D'}
+
+// letterBit is the bit of the access whose letter in letters is ch (case
+// blind), or -1.
+func letterBit(ch byte, letters [categoryBits]byte) int {
+	for n, letter := range letters {
+		if upper(ch) == letter {
+			return n
+		}
+	}
+
+	return -1
 }
 
 // parseProtection is PARSE_SOGW_PROT's work on s, read as VMS 7.1 read
@@ -330,7 +347,7 @@ func parseProtection(s string, letters [categoryBits]byte) (protection, ownershi
 			start := i + 1
 			i = letterRun(s, start)
 
-			granted, ok := accessBits(s[start:i], letters)
+			granted, ok := accessBits(s[start:i], letters, true)
 			if !ok {
 				return 0, 0, &protectionError{start, libSyntaxErr}
 			}
@@ -473,7 +490,7 @@ func libParseAccessCode(env *corevms.Environment, argv []uint32) (uint32, error)
 	}
 
 	for i := range len(s) {
-		if _, ok := accessBits(s[i:i+1], letters); !ok {
+		if _, ok := accessBits(s[i:i+1], letters, false); !ok {
 			if err := storeOptionalWord(env, endAddr, uint16(i)); err != nil {
 				return memoryFault(env, writing(err))
 			}
@@ -482,7 +499,7 @@ func libParseAccessCode(env *corevms.Environment, argv []uint32) (uint32, error)
 		}
 	}
 
-	granted, _ := accessBits(s, letters)
+	granted, _ := accessBits(s, letters, false)
 
 	old, err := mem.LoadWord(cpu, maskAddr)
 	if err != nil {

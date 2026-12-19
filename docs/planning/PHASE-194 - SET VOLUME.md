@@ -572,6 +572,16 @@ match the saved ones, except the revision date, if that changes.
   the code with LIB$PARSE_SOGW_PROT without an access name table, so the
   FILE class's letters (R, W, E, D) are the only ones taken. It goes in
   as its own commit (subtask 5's).
+- The VMOUNT fix: READ_PROTECTION asks LIB$GET_ACCNAM for the VOLUME
+  class's access names and passes them to LIB$PARSE_SOGW_PROT. That
+  routine now also takes a file's letters with any class's table, at
+  the file access's bit, as VSI's LIB$ manual says ("file access names
+  are valid for any protected object class"), so `/PROTECTION=(S:RWED)`
+  still works; LIB$PARSE_ACCESS_CODE, whose names the manual calls
+  "specific to each of the different object classes", doesn't
+  (unconfirmed on VMS 7.1 for a class's table: lib55 tried only the
+  default). mountcmd's `TestImagesRun` covers both; the mount oracles
+  and `TestDEV192Oracle` stay green.
 
 ## Where things stand
 
