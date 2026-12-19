@@ -594,7 +594,8 @@ directory (an older difference from VMS, not this phase's: VMS's
 AUTHORIZE takes the logical name SYSUAF, else SYSUAF.DAT in the
 default directory).
 
-Subtask 3, ods2's part, committed in ods2 (dad332e), not yet tagged:
+Subtask 3, ods2's part, tagged v0.1.42 and pushed with the author's
+leave, govax's go.mod pinned to it:
 
 - `(*Device).UpdateHome` rereads the primary home block, applies the
   change, and writes every copy: INDEXF.SYS VBNs 2 to 3 × cluster,
@@ -641,8 +642,8 @@ six kinds of damage, too large, VMS's volume, read and write through a
 mount), `TestUpdateHome*` (every copy at cluster factors 1, 3, and 4,
 seen by the device and by a new mount; unnamed bytes kept and a damaged
 copy left; refusals), and `TestEraseOnDelete`. ods2's suite, vet, and
-lint are clean, and govax builds over it through go.work. The tag
-(v0.1.42) waits for the author.
+lint are clean, and govax builds over it with `GOWORK=off`. The
+characteristics bits may need a second tag once the probe has run.
 
 ## Where things stand
 
