@@ -107,6 +107,19 @@ be run again by itself, into a capture of its own:
 | J01 | the MOUNT alarm: a program's mount and dismount, then the commands' |
 | Z01 | `$DISMOU` with no flags, then `$MOUNT` again (last, since it may unload the drive) |
 
-The capture will be `vax/mnt193.capture`. multitest's
-`TestMNT193Oracle` (subtask 11) is to run the probe at govax and hold
-it to the capture.
+## The run
+
+`vax/mnt193.capture` is the author's run on VMS 7.1 at the simh VAX,
+2026-12-19, every case passing. G08 in it isn't valid: the job ran the
+probe directory's MNT193J.COM, whose MN193 TESTER couldn't activate
+(`-RMS-E-PRV`). REQUEST now submits the copy in the log's directory,
+and `testdata/mnt193b` runs G08 again, with the questions the run left
+open. What the run showed is in the phase doc's "What the probe
+showed".
+
+In batch, MNT193D.COM's PID line prints an address (`%X7FFEC96C`): the
+PID is a string of hex digits, so F$TYPE calls it INTEGER, and F$FAO's
+`!XL` takes the string's address. The oracle masks that line.
+
+multitest's `TestMNT193Oracle` (subtask 11) is to run the probe at
+govax and hold it to the capture.

@@ -1,7 +1,7 @@
 $ ! MNT193J.COM - mnt193's batch jobs and subprocess (README.md). P1
 $ ! names the case. MN is MN193, beside this procedure; each of its lines
 $ ! starts with "#" (MN193.MAR says what they hold). TESTER's cases are
-$ ! T, TW, H, S, S2, and M; SYSTEM's are G, GS, and GM, a batch job's
+$ ! T, TW, V, H, S, S2, and M; SYSTEM's are G, GS, and GM, a batch job's
 $ ! operator-assisted $MOUNT; ALLOC is SYSTEM's subprocess (F06).
 $ SET NOON
 $ SET VERIFY
@@ -41,6 +41,21 @@ $ CALL TRY "DEV=DUA2: VOL=WRONG NOASSIST ACCESSED=10"
 $ CALL TRY "DEV=DUA2: NOASSIST GROUP ACCESSED=10"
 $ CALL TRY "DEV=DUA3: VOL=SCR191 NOASSIST SYSTEM"
 $ CALL TRY "DEV=DUA3: VOL=SCR191 NOASSIST"
+$ GOTO DONE
+$ !
+$ ! V: TESTER's $MOUNT of the options the manual gives to VOLPRO or the
+$ ! volume's owner, with SCR191's volume protection taking the world's
+$ ! control access away (mnt193b's V01 sets it), DUA2 open to the world.
+$V:
+$ CALL TRY "DEV=DUA2: VOL=SCR191 NOASSIST"
+$ CALL TRY "DEV=DUA2: VOL=SCR191 NOASSIST NODISKQ"
+$ CALL TRY "DEV=DUA2: VOL=SCR191 NOASSIST DISKQ"
+$ CALL TRY "DEV=DUA2: VOL=SCR191 NOASSIST OWNER=800081"
+$ CALL TRY "DEV=DUA2: VOL=SCR191 NOASSIST VPROT=FA00"
+$ CALL TRY "DEV=DUA2: NOASSIST OVR_IDENT"
+$ CALL TRY "DEV=DUA2: VOL=SCR191 NOASSIST OVR_LOCK"
+$ CALL TRY "DEV=DUA2: VOL=SCR191 NOASSIST NOCACHE"
+$ CALL TRY "DEV=DUA2: VOL=SCR191 NOASSIST ACCESSED=10"
 $ GOTO DONE
 $ !
 $ ! H: TESTER's $DISMOU of a volume SYSTEM mounted (the script says

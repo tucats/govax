@@ -331,32 +331,45 @@ What this settles or changes:
      OVR_IDENT, NOUNLOAD), COMMENT, and OWNER and VPROT (Answer 2): the
      mount's owner and protection override the home block's for the
      mount, so RMS's volume checks use them. They need VOLPRO or the
-     volume's ownership. DCL's MOUNT gains `/OWNER_UIC` and
-     `/PROTECTION`.
+     volume's ownership by the manual; VMS 7.1 let TESTER give them
+     with neither (D09), which mnt193b's V01 is to explain. DCL's
+     MOUNT gains `/OWNER_UIC` and `/PROTECTION`.
    - **Checked for their privilege, then without effect**: govax's
-     disks have no caches or ACPs to tune. These are ACCESSED, EXTENT,
-     FILEID, QUOTA, WINDOW, and PROCESSOR (OPER), EXTENSION and LIMIT,
+     disks have no caches or ACPs to tune. These are EXTENT, FILEID,
+     QUOTA, and WINDOW (OPER, refused NOPRIV), PROCESSOR (OPER, refused
+     NOOPER, earlier), ACCESSED (no check in 7.1), EXTENSION and LIMIT,
      the flags NOCACHE, NOREBUILD, WRITETHRU, READCHECK, WRITECHECK,
      NOMNTVER, and OVR_LOCK, and CLUSTER (no cluster).
    - **Refused, with VMS 7.1's status for a disk (the probe)**: the
-     tape items, the shadow-set items, VOLSET and a second DEVNAM (no
-     volume sets in ods2), and FOREIGN and NOLABEL (Answer 3: foreign
-     mounts are a candidate phase).
-   A buffer too short is truncated, as the manual says.
+     tape items (BLOCKSIZE and RECORDSIZ ILLOPT, DENSITY ILLQUAL), the
+     shadow-set items (SHAMEM alone BADPARAM, with SHANAM DEVCOUNT),
+     VOLSET (DUPVOLNAM) and a second DEVNAM (NOTVOLSET or DEVCOUNT: no
+     volume sets in ods2), NOLABEL (ILLOPT), and FOREIGN. VMS mounts a
+     disk foreign; govax refuses it (Answer 3: foreign mounts are a
+     candidate phase) with ILLOPT, a deviation in DEVIATIONS.md.
+   - The codes `$MNTDEF` doesn't name get what mnt193b's N01 shows.
+   A buffer too short is truncated, as the manual says. A FLAGS item of
+   four bytes is taken.
 5. **The rules, in VMS's order.** The checks move from command rules
    to the engine's own rules in `privrules.go`, named for the service
    ("$MOUNT MNT$M_SYSTEM", "$DISMOU of a system volume"), so that
-   SHOW's privilege tables and the gate name what VMS names. The
-   statuses are what the probe shows the service returning. If they are
-   MOUNT's facility codes, the command's messages stay exactly as they
-   are now.
-6. **Messages.** What the probe shows the service writing (MOUNTED,
-   WRITELOCK, QUOTAFNF, the operator-request lines under MESSAGE) is
-   written by the engine to the process's SYS$OUTPUT, through its RMS
-   output stream. What the probe shows only the command writing,
-   VMOUNT.EXE and DISMOUNT.EXE write themselves, and each exits with the
-   service's status, so that DCL's message for a failure and `$STATUS`
-   are VMS's.
+   SHOW's privilege tables and the gate name what VMS names. The order
+   is the probe's: the item list, the kind's privilege, PROCESSOR's
+   OPER, the device and its protection, the OPER items, the medium,
+   the label. The statuses are MOUNT's facility codes, a system
+   condition recast with MOUNT's facility and a fatal severity, as the
+   table in "What the probe showed" lists, so the command's messages
+   stay as they are now.
+6. **Messages** (revised after the probe). The service writes every
+   message, the command none. Under MNT$M_MESSAGE, `$MOUNT` writes
+   MOUNTED, WRITELOCK, QUOTAFNF and its NOSUCHFILE, a failure's message
+   (and VOLIDENT after INCVOLLABEL), OPRQST, OPREPLY, and OPRQSTCAN, to
+   the process's SYS$OUTPUT through its RMS output stream, and sets the
+   inhibit bit of a failure's status. Without it, nothing. `$DISMOU`
+   writes its DISM messages always (Decision 8). VMOUNT.EXE sets
+   MESSAGE and exits with the service's status; DISMOUNT.EXE exits with
+   `$DISMOU`'s. DCL then writes nothing more (the inhibit bit), and
+   `$STATUS` is VMS's.
 7. **The operator-assisted mount as a service wait.** The engine's
    assisted mount becomes a value that is started, tested, and taken
    up again (`Begin`, `Ready`, `Next`) instead of a Go loop. `SYS$MOUNT`
@@ -369,40 +382,59 @@ What this settles or changes:
    today for a deleted process. TMPMBX or PRMMBX is checked for an
    assisted mount. With the commands images (Decision 12), this is the
    only path, and DCL's `CommandWait` for MOUNT goes.
-8. **`$DISMOU`.** The flags are ABORT, NOUNLOAD and UNLOAD (accepted,
-   changing nothing, as DCL's are), UNIT (no volume sets, so the
-   same), OVR_CHECKS, and CLUSTER (no effect). FORCE and the MINICOPY
-   flags get the probe's status. The rules are Phase 148's A.9, now the
-   engine's. Statuses are SS$ codes, as the manual lists. The checks the
-   probe shows to be the command's (CANNOTDMT, USERFILES, INSWPGFIL)
-   are DISMOUNT.EXE's to write. How the image learns of them (the
-   service's status and messages, or `$GETDVI`) is for the probe to
-   show. DISMOUNT gains `/OVERRIDE=CHECKS`.
+8. **`$DISMOU`** (revised after the probe). The flags are ABORT,
+   NOUNLOAD and UNLOAD (accepted, changing nothing, as DCL's are), UNIT
+   (no volume sets, so the same), OVR_CHECKS, and CLUSTER (no effect).
+   VMS 7.1 has no FORCE or MINICOPY flags, and a bit it doesn't define
+   is ignored (unconfirmed). The rules are Phase 148's A.9, now the
+   engine's, with the probe's statuses: SS$ codes (NOSYSNAM for another's
+   system volume and another group's group volume, DEVALLOC for
+   another's private one, NOVOLPRO for ABORT of another's shared one).
+   The checks are the service's, and it writes their messages itself:
+   CANNOTDMT and USERFILES (`%X10739030`, the volume left mounted),
+   INSTIMAGE (`%X10739028`), INSWPGFIL, and CANNOTDMT then DEVNOTMOUNT
+   for a shared volume the caller hasn't mounted; with OVR_CHECKS,
+   USERFILES as information and MARKEDDMT (`%X1073A003`). The returned
+   status is the last message's, inhibited. The DISMOUNT facility (115)
+   and its codes come from mnt193b's M01. DISMOUNT gains
+   `/OVERRIDE=CHECKS`. USERFILES counts the open files less the
+   installed images, as VMS's does, but never below zero: VMS's 65535
+   is an underflow, not a rule (a deviation by choice).
 9. **Marked for dismount** (Answer 5: in this phase).
    `rms.MountTable` gets a volume marked for dismount. Its last mount is
    gone and its logical names deleted, but files are still open on it.
-   `$GETDVI` sets DEV$M_DMT, and F$GETDVI's DMT is TRUE. A new open on
-   it is refused with the probe's status, and a new channel may still
-   be assigned. The close of its last file dismounts it and does what a
-   dismount does then: the private device deallocated, the memory
-   disk's release, the dismount alarm. Marking happens only where the
-   probe shows VMS marking: `$DISMOU` with OVR_CHECKS, DISMOUNT
-   /OVERRIDE=CHECKS, and perhaps a plain `$DISMOU`. The system volume
-   is never marked.
-10. **The definitions.** `$MNTDEF` (MNT$_, MNT$M_, MNT$V_, MNT2$),
-    `$DMTDEF` (DMT$), and `$MOUNDEF` (MOUNT$_) are merged into vmsdef
-    by `go run ./internal/vmsdef/gen` from the author's local
-    definition files. The clean-room hook refuses a command that names
-    them, so the author runs it. `DefinitionFamilies` gains the three
-    modules, which gives FORTRAN and PL/I theirs. starlet.mar gains
-    `$MOUNT_S`, `$MOUNT_G`, `$DISMOU_S`, and `$DISMOU_G`, written from
-    the manual's argument lists. `$SYSSRVNAM` gains the services of
-    the shareable images (MOUNTSHR's, DISMNTSHR's, and SECURESHR's), a
-    gap found in this survey. The probe's `MN193 DEFS` writes the values
-    VMS's MACRO gave it, to check the merge against.
+   `$GETDVI` sets DEV$M_DMT, and F$GETDVI's DMT is TRUE, MNT TRUE,
+   and MOUNTCNT 0; SHOW DEVICE shows "Mounted dismount". A new open on
+   it is refused with RMS$_DNR, while a new channel may still be
+   assigned and a directory search still lists its files. The close of
+   its last file dismounts it and does what a dismount does then: the
+   private device deallocated, the memory disk's release, the dismount
+   alarm. Marking happens only with OVR_CHECKS (`$DISMOU`, DISMOUNT
+   /OVERRIDE=CHECKS); a plain `$DISMOU` refuses. What a `$MOUNT` or a
+   second `$DISMOU` of a marked volume does, and when its names go, is
+   mnt193b's K01 and K02. The system volume is never marked.
+10. **The definitions** (revised after the probe). `$MNTDEF` (MNT$_,
+    MNT$M_, MNT$V_, MNT2$) and `$DMTDEF` (DMT$) are merged into vmsdef
+    by `go run ./internal/vmsdef/gen -values` from
+    `testdata/mnt193/defined.txt`, the values VMS 7.1's MACRO gave MN193
+    (B01), as `testdata/mar/rms/defined.txt` was made from real MACRO's
+    output; each `V_` is its `M_`'s bit. MOUNT's (114) and DISMOUNT's
+    (115) condition values and texts come from the probes (mnt193's
+    statuses, mnt193b's M01 and M02), merged into `Messages`, and
+    their symbols as `MOUNT$_name` and `DISM$_name`, each name its
+    message's (unconfirmed for DISM: no probe can show a symbol's name
+    but by its message's). No
+    licensed file is needed, so the gen run is mine. `DefinitionFamilies`
+    gains the modules, which gives FORTRAN and PL/I theirs. starlet.mar
+    gains `$MNTDEF`, `$DMTDEF`, `$MOUNT_S`, `$MOUNT_G`, `$DISMOU_S`, and
+    `$DISMOU_G`, written from the manual's argument lists and the
+    probe's values. `$SYSSRVNAM` gains the services of the shareable
+    images (MOUNTSHR's, DISMNTSHR's, and SECURESHR's), a gap found in
+    this survey. MN193 assembled at govax must give B01's lines.
 11. **Alarms and accounting** move with the engine. A program's mount
     raises the MOUNT alarm and counts in `$GETJPI`'s VOLUMES, as the
-    command's does, unless the probe shows otherwise.
+    command's does (the probe, J01 and D). VOLUMES counts mounts and is
+    never decremented by a dismount.
 12. **The commands are images** (Answer 4). MOUNT runs
     SYS$SYSTEM:VMOUNT.EXE and DISMOUNT runs SYS$SYSTEM:DISMOUNT.EXE, as
     on VMS: CONSOLE.DCL's verbs name them (`/image=`, as TYPE's does).
@@ -419,8 +451,9 @@ What this settles or changes:
     - **What they do**: read the parameters and qualifiers with
       CLI$PRESENT and CLI$GET_VALUE; ask "_Label:" and "_Log name:"
       with LIB$GET_INPUT where mnt191's B08 and B10 show VMS asking;
-      build the item list; call the service; write what the probe shows
-      the command writing; and exit with the service's status. A
+      build the item list, with MNT$M_MESSAGE; call the service; and
+      exit with its status. The service writes every message
+      (Decision 6). A
       single-user govax's default of `/SYSTEM` comes from a govax
       `$GETSYI` item, `SYI$_MULTIUSER` (`govaxdefs.go`). On VMS that
       item is BADPARAM, which VMOUNT takes as a multiuser system, VMS's
@@ -516,15 +549,199 @@ OWNUIC, PID, ...) and F$GETJPI's VOLUMES.
 multitest's `TestMNT193Oracle` runs the probe at govax, as
 `TestMNT191Oracle` does, and holds it to VMS's capture.
 
+## What the probe showed (2026-12-19)
+
+The author ran `testdata/mnt193` on VMS 7.1 at the simh VAX on
+2026-12-19, every case passing (`vax/mnt193.capture`). G08 wasn't
+valid (its job ran a copy of MN193 TESTER couldn't activate) and is run
+again in `testdata/mnt193b`, the second probe (below).
+
+**The definitions (B01).** MN193's tables give VMS 7.1's values, the
+check for subtask 3's merge:
+
+- MNT$_ items: DEVNAM 1, VOLNAM 2, LOGNAM 3, FLAGS 4, ACCESSED 5,
+  PROCESSOR 6, VOLSET 7, BLOCKSIZE 8, DENSITY 9, EXTENT `^XA`, FILEID
+  `^XB`, LIMIT `^XC`, OWNER `^XD`, VPROT `^XE`, QUOTA `^XF`, RECORDSIZ
+  `^X10`, WINDOW `^X11`, EXTENSION `^X12`, COMMENT `^X14`, SHANAM
+  `^X19`, SHAMEM `^X1A`, SHAMEM_MGCOPY `^X1B`, SHAMEM_COPY `^X1C`, UCS
+  `^X29`. The codes between them that MN193 doesn't name are mnt193b's
+  N01.
+- MNT$M_ flags: FOREIGN 1, GROUP 2, NOASSIST 4, NODISKQ 8, NOHDR3
+  `^X10`, NOLABEL `^X20`, NOWRITE `^X40`, OVR_ACCESS `^X80`, OVR_EXP
+  `^X100`, OVR_IDENT `^X200`, OVR_SETID `^X400`, READCHECK `^X800`,
+  SHARE `^X1000`, MESSAGE `^X2000`, SYSTEM `^X4000`, WRITECHECK
+  `^X8000`, WRITETHRU `^X10000`, NOCACHE `^X20000`, OVR_LOCK
+  `^X40000`, NOMNTVER `^X80000`, NOUNLOAD `^X100000`, TAPE_DATA_WRITE
+  `^X200000`, NOCOPY `^X400000`, NOAUTO `^X800000`, INIT_CONT
+  `^X2000000`, OVR_VOLO `^X4000000`, CLUSTER `^X10000000`, NOREBUILD
+  `^X20000000`, OVR_SHAMEM `^X40000000`, MULTI_VOL `^X80000000`. VMS
+  7.1 has no EXTENT, INCLUDE, MINICOPY_OPTIONAL, QUOTA,
+  REQUIRE_MEMBERS, or VERIFY_LABEL flag.
+- MNT2$M_: DISKQ 1, COMPACTION 2, OVR_NOFE `^X10`, CDROM `^X40`, XAR
+  `^X80`, SUBSYSTEM `^X200`, NOCOMPACTION `^X400`, OVR_SECURITY `^X800`.
+- DMT$M_: NOUNLOAD 1, UNIT 2, ABORT 4, CLUSTER 8, UNLOAD `^X10`,
+  OVR_CHECKS `^X20`. VMS 7.1 has no FORCE or MINICOPY flags.
+
+**`$MOUNT`'s statuses** are the MOUNT facility's (114, `^X72`), never
+SS$ codes, except SS$_NORMAL for success. A system condition is
+recast as MOUNT's, its severity fatal, its text the system's: NOSUCHDEV
+is `%X0072090C`, "%MOUNT-F-NOSUCHDEV, no such device available".
+What each case returned:
+
+| Status | Code | When |
+| ------ | ---- | ---- |
+| ACCVIO | `0072000C` | no list, an unreadable list, an unreadable buffer |
+| BADPARAM | `00720014` | no DEVNAM; a length of zero; an unknown code or 0; no VOLNAM without OVR_IDENT; SHAMEM alone |
+| INCVOLLABEL | `0072010C` | VOLNAM truncated, 15 characters, lower case, or wrong |
+| CONFQUAL | `0072802C` | OVR_IDENT with SHARE, SYSTEM, or GROUP |
+| NOTVOLSET | `0072099C` | two DEVNAMs, two VOLNAMs |
+| DEVCOUNT | `0072818C` | two DEVNAMs, one VOLNAM; SHANAM with SHAMEM |
+| ILLOPT | `00728034` | BLOCKSIZE, RECORDSIZ, NOLABEL on a disk |
+| ILLQUAL | `0072812C` | DENSITY on a disk |
+| DUPVOLNAM | `007281AC` | VOLSET with the volume's own label |
+| NOTFILEDEV | `007201CC` | OPA0: |
+| DEVALLOC | `00720844` | NLA0: |
+| NOSUCHDEV | `0072090C` | DUA9: |
+| NONLOCAL | `007208F4` | "DUA2::X" |
+| MEDOFL | `007201A4` | the empty drive, NOASSIST |
+| NOPRIV | `00720024` | the drive's protection; an OPER item without OPER; TESTER's SHARE, OVR_IDENT, ... under the drive's default protection |
+| NOGRPNAM | `0072281C` | GROUP without GRPNAM |
+| NOSYSNAM | `00722814` | SYSTEM without SYSNAM |
+| NOOPER | `00722894` | PROCESSOR without OPER |
+| OPRABORT | `007281F4` | REPLY/ABORT of the request |
+| BATCHNOOPR | `007281FC` | a batch job's assisted mount, no operator |
+
+FOREIGN mounts succeed on VMS 7.1, with or without a label: govax
+refuses them (Answer 3), a deviation logged in DEVIATIONS.md. A FLAGS
+item four bytes long, and one with no flag set, are taken. A DEVNAM
+that is a logical name is translated.
+
+**The order of the checks** (C, D08, D09). First the item list (ACCVIO,
+BADPARAM, CONFQUAL, the device counts, ILLOPT and ILLQUAL, an
+unreadable label); then the kind's privilege (SYSNAM for SYSTEM even on
+DUA9: or with a wrong label, GRPNAM for GROUP; "DEV=DUA2: GROUP" with
+no label is BADPARAM, not NOGRPNAM); then PROCESSOR's OPER; then the
+device (NOSUCHDEV, NOTFILEDEV, NONLOCAL, DEVALLOC, and the drive's
+protection, NOPRIV, which comes before MEDOFL); then the OPER items
+WINDOW, EXTENT, FILEID, and QUOTA (NOPRIV, not NOOPER); then the medium
+(MEDOFL) and the label (INCVOLLABEL).
+
+**What TESTER may do with the drive open to the world (D09).** A
+private mount, SHARE, OVR_IDENT, NODISKQ, DISKQ, OWNER, VPROT,
+ACCESSED, EXTENSION, NOCACHE, and OVR_LOCK all succeed, though the
+manual gives NODISKQ, DISKQ, OWNER, VPROT, and OVR_IDENT to VOLPRO or
+the volume's owner. SCR191's own protection gives the world control
+access (`W:RWCD`), which may be why: mnt193b's V01 runs them again with
+it taken away. ACCESSED is not an OPER item in 7.1. With the drive's
+default protection (D08, `W` none) every one of them is NOPRIV.
+
+**Messages (E).** Without MNT$M_MESSAGE `$MOUNT` writes nothing. With
+it, the service writes MOUNTED ("%MOUNT-I-MOUNTED, SCR191 mounted on
+_SIMVAX$DUA2:"), WRITELOCK, QUOTAFNF ("%MOUNT-W-QUOTAFNF, quota file
+not found on volume" and "-SYSTEM-W-NOSUCHFILE, no such file", the
+call still returning 1), and a failure's message, followed for a wrong
+label by "-MOUNT-I-VOLIDENT, label = 'SCR191      ', owner =
+'            ', format = 'DECFILE11B  '", and then returns the status
+with the inhibit bit (`^X10000000`) set: `%X1072010C`, `%X107201A4`.
+The MOUNT command's output is the same, line for line, and its
+`$STATUS` the inhibited code: VMOUNT.EXE is `$MOUNT` with MESSAGE
+(J01's alarm shows "Mount flags: /NOASSIST/MESSAGE" for the command,
+"/NOASSIST" for MN193).
+
+**Kinds and names (D, F).** A private volume is allocated to the
+process (owner PID the process's, or a subprocess's master process
+in F05), its DISK$label in the job table in supervisor mode. A shared
+volume is not allocated and has no owner PID, its name in the job
+table too ("Mount status Process"). GROUP's name is in the group
+table, supervisor mode; SYSTEM's in the system table, executive mode.
+LOGNAM goes in the same table and mode as DISK$label, and both are
+deleted at the dismount. NOWRITE sets SWL ("software write-locked").
+OWNER and VPROT show in SHOW DEVICE/FULL ("Volume owner UIC
+[PROT93,TESTER]", "Vol Prot S:RWCD,O:RWCD,G:RC,W"). A private volume's
+dismount deallocates the drive. F06: a subprocess that allocated the
+drive and mounted it privately, then ended, leaves the volume "Mounted
+alloc", and the master process's `$DISMOU` takes it down.
+F$GETJPI's VOLUMES counts mounts and is never decremented, `$MOUNT`'s
+and the command's alike.
+
+**Operator assistance (G).** At OPA0: without MESSAGE the request
+reaches OPCOM ("Request 1, from user SYSTEM on SIMVAX", "Please mount
+volume SCR191 in device _SIMVAX$DUA3:", the comment) and the requester
+sees nothing; Ctrl/Y and EXIT cancel it ("Request 1 was canceled",
+`$STATUS` `%X10000858`). With MESSAGE the requester sees
+"%MOUNT-I-OPRQST, Please mount volume SCR191 in device _SIMVAX$DUA3:"
+and the comment, and an EXIT after Ctrl/Y writes "%MOUNT-I-OPRQSTCAN,
+operator request canceled" (the image's status 1). A batch job waits
+in LEF. REPLY/ABORT returns OPRABORT, and with MESSAGE the log has
+"%MOUNT-I-OPREPLY, " and the reply's text, then "%MOUNT-F-OPRABORT,
+mount aborted by operator", the status inhibited. REPLY/TO "SUBSTITUTE
+DUA2" mounts DUA2 instead. A job stopped while it waits cancels the
+request. With no operator, BATCHNOOPR.
+
+**`$DISMOU` (H).** Its statuses are SS$ codes: NOSUCHDEV `^X908`,
+NONLOCAL `^X8F0`, NOTFILEDEV `^X1CC` (OPA0:, NLA0:), DEVNOTMOUNT `^X7C`
+(the empty drive, a drive not mounted), ACCVIO `^XC`. Every flag
+dismounts SYSTEM's private volume. TESTER's `$DISMOU` of SYSTEM's
+system volume is NOSYSNAM, plain or ABORT, and of a group volume in
+another group NOSYSNAM too; of a private volume DEVALLOC `^X840`. Of a
+shared volume TESTER hasn't mounted, the service writes
+"%DISM-W-CANNOTDMT, DUA2: cannot be dismounted" and returns DEVNOTMOUNT;
+with ABORT, NOVOLPRO `^X28AC`. A shared volume's MOUNTCNT counts the
+jobs that mounted it; each one's `$DISMOU` takes its own mount, a job
+ending takes its mount with it, and the last one's dismounts the volume.
+
+**Open files (I).** A plain `$DISMOU` of a volume with a file open,
+another job's or the caller's, writes "%DISM-W-CANNOTDMT, DUA2: cannot
+be dismounted" and "%DISM-W-USERFILES, 1 user file open on volume",
+leaves the volume mounted, and returns USERFILES inhibited,
+`%X10739030` (the DISMOUNT facility, 115). With OVR_CHECKS it writes
+"%DISM-I-USERFILES, 1 user file open on volume" and "%DISM-I-MARKEDDMT,
+DUA2: has been marked for dismount" and returns `%X1073A003`: MNT and
+DMT TRUE, MOUNTCNT 0, SHOW DEVICE "Mounted dismount". A new open is
+refused with RMS$_DNR ("device not ready, not mounted, or
+unavailable"), a channel is still assigned, and a directory search
+still lists the volume's files. When the holder's file closes (its job
+stopped), the volume is dismounted. The DISMOUNT command and
+/OVERRIDE=CHECKS write the same lines and leave the same `$STATUS`:
+DISMOUNT.EXE is `$DISMOU` and nothing more. An installed image on the
+volume adds "%DISM-W-INSTIMAGE, 1 image installed on volume" and
+returns `%X10739028`, the status the last message's; USERFILES then
+reads 65535, VMS's open count less the installed images underflowing.
+Z01: a `$DISMOU` with no flags leaves the simh drive online.
+
+**Alarms (J).** `$MOUNT` and `$DISMOU` raise the "Volume mount" and
+"Volume dismount" alarms as the commands do, "Image name" the
+program's (VMOUNT.EXE, DISMOUNT.EXE for the commands), the mount's
+"Mount flags", the dismount's "Logical name: DISK$SCR191" and
+"Dismount flags: /NOUNLOAD".
+
+### The second probe (`testdata/mnt193b`)
+
+What the first left open, for the author's run:
+
+- **M01, M02**: every message of the DISMOUNT (115) and MOUNT (114)
+  facilities F$MESSAGE knows, with its number, so that CANNOTDMT,
+  INSWPGFIL, and the rest the services write have VMS's codes.
+- **N01**: the item codes between `$MNTDEF`'s named ones (`^X13`,
+  `^X15` to `^X18`, `^X1D` to `^X28`, `^X2A`), BADPARAM or taken.
+- **G08**: TESTER's assisted mount without TMPMBX, again.
+- **K01, K02**: a volume marked for dismount: its DISK$ name; a
+  `$MOUNT` of each kind and a `$DISMOU` plain, OVR_CHECKS, and ABORT
+  while it is marked; a private volume marked with its own file open,
+  and the drive's allocation after the close.
+- **V01**: TESTER's NODISKQ, DISKQ, OWNER, VPROT, OVR_IDENT, and the
+  rest of D09 with the world's control access to SCR191 taken away.
+
 ## Subtasks
 
 1. **The plan**: this doc, the PLAN.md row, CLAUDE.md, and Phase 191's
    follow-up pointed here. (done 2026-12-18)
 2. **The probe**: `testdata/mnt193`'s probe, script, program,
    procedures, and README; the author's run; the findings folded into
-   the decisions.
-3. **The definitions** (Decision 10): the generated symbols (the
-   author's run of gen), `DefinitionFamilies`, starlet's macros,
+   the decisions; `testdata/mnt193b`, the second probe, for what the
+   first left open, and its findings.
+3. **The definitions** (Decision 10): the generated symbols (gen
+   `-values` from the probe's values), `DefinitionFamilies`, starlet's macros,
    `$SYSSRVNAM`; tests in vmsdef, asm, fortran, and pli; MN193.MAR
    assembles on govax and its DEFS match VMS's.
 4. **MOUNTSHR.EXE and DISMNTSHR.EXE** (Decision 1): the sources, the
@@ -613,7 +830,27 @@ multitest's `TestMNT193Oracle` runs the probe at govax, as
   a bad token each came out as meant. It can't run at govax for real
   until subtasks 3 and 4.
 
+- The author's run of mnt193 (`vax/mnt193.capture`, every case
+  passing), read case by case: "What the probe showed". The MOUNT
+  command is `$MOUNT` with MNT$M_MESSAGE, and DISMOUNT is `$DISMOU`,
+  line for line and status for status: the services write every
+  message, DISM's included, so the images do no more than build the
+  item list and exit with the status. Decisions 4, 5, 6, 8, 9, 11, and
+  12 revised. FOREIGN, which VMS mounts, and USERFILES' wrapped count
+  logged in DEVIATIONS.md. G08 ran the wrong copy of MNT193J.COM
+  (REQUEST fixed). The second probe, `testdata/mnt193b`, written for
+  what is left: the DISMOUNT and MOUNT facilities' messages and codes,
+  the unnamed item codes, G08, a marked volume's names and mounts, and
+  TESTER's VOLPRO options with SCR191's world control access taken
+  away (MNT193J.COM's new case V). `govax probe --check` passes both.
+
 ## Where things stand
 
-The decisions are revised after the author's review. The probe is
-written and waits for the author's run on the simh VAX.
+mnt193's findings are folded into the decisions. The second probe,
+`testdata/mnt193b`, waits for the author's run:
+
+    govax probe --connection mnt191 testdata/mnt193b
+
+Subtask 3 goes on meanwhile: the values come from mnt193's B01, real
+MACRO's output, so no licensed definition file (and no run by the
+author) is needed.

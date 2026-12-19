@@ -109,7 +109,7 @@ END PROCEDURE
 ! (the message may come before SUBMIT's prompt or after it). With none,
 ! <$req> keeps its last value, and the case goes on to the job's end.
 PROCEDURE REQUEST name AS="" LOGDIR="'HERE'" TIMEOUT=60
-    TYPE "SUBMIT<$AS>/NOPRINTER/LOG_FILE=<$LOGDIR>MNT193<$name>/PARAMETERS=<$name> 'HERE'MNT193J"
+    TYPE "SUBMIT<$AS>/NOPRINTER/LOG_FILE=<$LOGDIR>MNT193<$name>/PARAMETERS=<$name> <$LOGDIR>MNT193J"
     WAIT MATCH "(?i)request (\d+)\D" INTO req TIMEOUT <$TIMEOUT> ELSE NOTE "no request came"
     SYNC "<NUL>$ "
     SLEEP 3

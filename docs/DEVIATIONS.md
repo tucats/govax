@@ -1000,7 +1000,9 @@ choices no fixture has confirmed yet.
   - `$ERASE` of a file another process writes is RMS$_FLK (no
     FAB$V_ERL in VMS 7.3's definitions); an open FAB is RMS$_IFI.
   - DISMOUNT with files open is refused (VMS marks the volume for
-    dismount instead).
+    dismount instead). (Phase 193's probe, `testdata/mnt193`: VMS 7.1
+    refuses it too, CANNOTDMT and USERFILES, and marks the volume only
+    with /OVERRIDE=CHECKS, which Phase 193's subtask 9 carries out.)
   - Host files get no arbitration.
 - **Status**: unconfirmed; candidates for a VMS 7.3 probe round.
 
@@ -4597,3 +4599,17 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     memory.
   - **The oracle's differences**: B02, VMS's print symbiont a process owning LPA0:.
 - **Status**: open (all unconfirmed or govax's own).
+
+### [Phase 193] The `$MOUNT` and `$DISMOU` services
+
+- **Where**: `internal/mountrtl` (from subtask 5), MOUNTSHR.EXE and DISMNTSHR.EXE
+  (`internal/rtlimage`), VMOUNT.EXE and DISMOUNT.EXE (`internal/mountcmd`); held to
+  `testdata/mnt193` and `testdata/mnt193b`. The phase's decisions are
+  `docs/planning/PHASE-193 - mount services.md`.
+- **What** (govax's own choices, against VMS 7.1's probe):
+  - **Foreign mounts**: VMS 7.1 mounts a disk with MNT$M_FOREIGN, with or without a label;
+    govax refuses it with MOUNT's ILLOPT. A candidate phase.
+  - **USERFILES' count**: with an image installed from the volume, VMS's DISM-W-USERFILES
+    counts 65535 files, the open files less the installed images wrapping below zero; govax's
+    count stops at zero.
+- **Status**: open (govax's own).

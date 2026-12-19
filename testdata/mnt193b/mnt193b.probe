@@ -1,0 +1,17 @@
+! mnt193b.probe: Phase 193's second probe (README.md), what mnt193 left
+! open: the DISMOUNT and MOUNT messages, $MNTDEF's unnamed item codes,
+! mnt193's G08 again, and a volume marked for dismount. MN193 and the
+! procedures are mnt193's. The connection must give the VAX DUA2: with
+! SCR191 and DUA3: empty, as mnt191's does.
+!
+!     govax probe --connection mnt191 testdata/mnt193b
+PROBE mnt193b
+    SCRIPT "mnt193b.script"
+    SEND "../mnt193/MN193.MAR" AS "MN193.MAR"
+    SEND "../mnt193/MNT193J.COM" AS "MNT193J.COM"
+    SEND "../mnt193/MNT193D.COM" AS "MNT193D.COM"
+    SEND "../mnt193/MNT193H.COM" AS "MNT193H.COM"
+    SEND "MSG193.COM"
+    CAPTURE "vax/mnt193b.capture"
+    ACCOUNT SYSTEM
+END PROBE
