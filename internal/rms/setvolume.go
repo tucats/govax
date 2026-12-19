@@ -182,10 +182,6 @@ func (entry *mountedVolume) readVolumeProfile() {
 	}
 }
 
-// profileACL is the item type of SECURITY.SYS's ACL: each item an ACE
-// in VMS's form (testdata/vol194's G01).
-const profileACL uint16 = 0x0E
-
 // volumeObjectProfile is the volume's security profile as an access check
 // reads it: the owner and protection of the mount's view of the home
 // block (which a mount's /OWNER_UIC and /PROTECTION set), named by the
@@ -199,16 +195,9 @@ func (entry *mountedVolume) volumeObjectProfile(withACL bool) security.Profile {
 		Name:       home.VolumeName,
 	}
 
+	// The ACL is SECURITY.SYS's ProfileACL items (testdata/vol194's G01).
 	if withACL && entry.hasProfile {
-		var raw []byte
-
-		for _, item := range entry.profile.Items {
-			if item.Type == profileACL {
-				raw = append(raw, item.Value...)
-			}
-		}
-
-		if len(raw) > 0 {
+		if raw := entry.profile.ACL(); len(raw) > 0 {
 			p.ACL, _ = security.DecodeACL(raw)
 		}
 	}

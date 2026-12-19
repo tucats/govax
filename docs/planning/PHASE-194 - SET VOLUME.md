@@ -818,14 +818,14 @@ amend. Folded in at once:
   reads the ACL from SECURITY.SYS's 000E items; `MaySetVolume` (SET
   VOLUME) is the protection code's control alone, as E01 to E04P
   showed. `TestMaySetVolume` holds the split.
-- ods2 (eef2327, committed, not tagged): the item count in header word
-  12, `ProfileACL`, `SetACL` and `ACL`, the bits' comment confirmed;
+- ods2 v0.1.43, tagged and pushed with the author's leave, govax
+  pinned to it: the item count in header word 12, `ProfileACL`,
+  `SetACL` and `ACL`, the bits' comment confirmed;
   `TestVolumeProfileItemCount` encodes G01's block byte for byte. rms
-  uses its own `profileACL` until the tag (v0.1.43).
+  reads the ACL through `ACL`.
 
 ## Where things stand
 
 Planned and reviewed 2026-12-19. The probe has run (39 cases passed);
-its findings are folded into the decisions. ods2 v0.1.43 (the profile's
-item count and ACL) waits for the author's leave to tag. Next: subtask
-5, SET VOLUME.
+its findings are folded into the decisions; ods2 is at v0.1.43. Next:
+subtask 5, SET VOLUME.

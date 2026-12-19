@@ -221,7 +221,7 @@ func TestMaySetVolume(t *testing.T) {
 	// The volume is SYSTEM's; its ACL gives [200,201] CONTROL, the ACE
 	// VMS wrote in the probe's G01.
 	ace := []byte{0x0C, 0x01, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x81, 0x00, 0x80, 0x00}
-	if err := mt.SetVolumeProfile("DUA1:", func(p *ondisk.VolumeProfile) { p.SetItem(profileACL, ace) }); err != nil {
+	if err := mt.SetVolumeProfile("DUA1:", func(p *ondisk.VolumeProfile) { p.SetACL([][]byte{ace}) }); err != nil {
 		t.Fatalf("SetVolumeProfile: %v", err)
 	}
 
