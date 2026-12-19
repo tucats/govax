@@ -14,10 +14,9 @@
      3. Runs SYS$MANAGER:STARTUP.COM from the system volume, at command
         level 1, as a login command procedure.  STARTUP.COM defines the
         system logical names, sizes the memory (INITIALIZE/VAX and
-        INITIALIZE/MEMORY, from the vax.memory.* settings), loads
-        SYS$SYSTEM:DEFAULT.ROM, assembles and starts
-        SYS$SOURCES:KERNEL.ASM, defines TTA0: and NLA0:, and finally
-        runs SYS$MANAGER:SYSTARTUP_VMS.COM.
+        INITIALIZE/MEMORY, from the vax.memory.* settings), assembles
+        and starts SYS$SOURCES:KERNEL.ASM, defines TTA0: and NLA0:, and
+        finally runs SYS$MANAGER:SYSTARTUP_VMS.COM.
      4. Installs the page file, with paging on.
      5. Runs the procedure that vax.startup.procedure names, if any.
         Like STARTUP.COM, it runs as SYSTEM, with every privilege.

@@ -198,7 +198,7 @@ func TestFileTable(t *testing.T) {
 		SysHlp + "HELPLIB.HLB", SysHlp + "DBG$HELP.HLB",
 		HelpSources + "COPY.HLP", DebugHelpSources + "DEBUG.HLP", Sources + "BUILDHELP.COM",
 		SysLib + "FTNRTL.EXE", SysLib + "FORSYSDEF.TLB", SysLib + "PLIGSYSDEF.TLB",
-		SysExe + "DEFAULT.ROM", SysExe + "WHAT.EXE",
+		SysExe + "FCALC.EXE", SysExe + "WHAT.EXE",
 		Examples + "WHAT.PLI", Examples + "WHAT.CLD", Examples + "WHAT.HLP", Examples + "BUILDWHAT.COM", Examples + "WHAT.TXT",
 		Sources + "FTN_VECTOR.MAR", Sources + "FTNRTL.OPT", Sources + "BUILDFTN.COM",
 		SysLib + "PLIGRTL.EXE",

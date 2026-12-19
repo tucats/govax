@@ -13,7 +13,7 @@ import (
 // romMagic is the exact 8-byte header a binary ROM image file starts with —
 // ";ROMIMG\r" (note the trailing CR, not LF: a holdover from the original
 // 1997-99 Mac development this project's own reference material notes
-// elsewhere, confirmed against testdata/rom/xdefault.rom's actual bytes).
+// elsewhere).
 // console_rom's own reader only fgets 7 bytes of this ("read up to n-1"),
 // leaving the CR for load_rom's first read to consume — this port just
 // treats the whole 8 bytes as one fixed magic value.

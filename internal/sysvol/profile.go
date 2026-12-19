@@ -14,7 +14,7 @@ import (
 // files) may change them. Once govax has accounts other than SYSTEM,
 // the same must hold on its system volume: a user can read
 // SYS$MANAGER:SYLOGIN.COM to run it, or SYS$LIBRARY:STARLET.MLB to
-// assemble with it, but not delete SYS$SYSTEM:DEFAULT.ROM.
+// assemble with it, but not delete SYS$SYSTEM:FCALC.EXE.
 //
 // A protection code has four categories, SYSTEM, OWNER, GROUP, and WORLD,
 // each given some of read (R), write (W), execute (E), and delete (D)

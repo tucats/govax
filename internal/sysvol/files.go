@@ -195,7 +195,6 @@ var pliDefinitionTime = time.Date(2026, time.December, 1, 0, 0, 0, 0, time.UTC)
 // writes them: directory by directory, as Directories lists them.
 func Files() []File {
 	files := []File{
-		{Directory: SysExe, Name: "DEFAULT.ROM", Format: Binary, read: boot("default.rom")},
 		{Directory: SysExe, Name: "FCALC.EXE", Format: Binary, read: fcalcFile(fcalc.ImageFile)},
 		{Directory: SysExe, Name: "PCALC.EXE", Format: Binary, read: pcalcFile(pcalc.ImageFile)},
 		// TYPE (docs/planning/PHASE-154 - native TYPE.md): DCL runs it for

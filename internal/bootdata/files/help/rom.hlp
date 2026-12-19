@@ -1,9 +1,0 @@
-1 ROM
-
-   Reserved for booting the virtual VAX from its console ROM.  Booting
-   is not yet supported, and ROM reports %DCL-E-NEEDDEP.  LOAD/ROM and
-   SAVE/ROM read and write the contents of the ROM.
-
-   Format
-
-     ROM

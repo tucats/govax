@@ -9,8 +9,8 @@
 
 2 Contents
 
-     [SYSTEM.SYSEXE]   SYS$SYSTEM     DEFAULT.ROM, FCALC.EXE (see
-                                      FCALC), PAGEFILE.SYS
+     [SYSTEM.SYSEXE]   SYS$SYSTEM     FCALC.EXE (see FCALC),
+                                      PAGEFILE.SYS
      [SYSTEM.SYSMGR]   SYS$MANAGER    STARTUP.COM, SYSTARTUP_VMS.COM,
                                       SYLOGIN.COM, CONSOLE.DCL,
                                       DEBUG.DCL

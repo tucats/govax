@@ -40,18 +40,12 @@ $!
 $    define/system/executive_mode sys$sylogin "SYS$MANAGER:SYLOGIN"
 $ endif
 $!
-$!  The microkernel and the console ROM. On the system volume they are
-$!  SYS$SOURCES:KERNEL.ASM (which includes SSDEF.ASM from beside it) and
-$!  SYS$SYSTEM:DEFAULT.ROM, so an edited kernel is the one that boots.
-$!  Without one, they are govax's built-in kernel.asm and default.rom.
+$!  The microkernel. On the system volume it is SYS$SOURCES:KERNEL.ASM
+$!  (which includes SSDEF.ASM from beside it), so an edited kernel is the
+$!  one that boots. Without one, it is govax's built-in kernel.asm.
 $!
 $ kernel = """kernel.asm"""
-$ rom = ""
-$ if system_volume
-$ then
-$    kernel = "sys$sources:kernel.asm"
-$    rom = "sys$system:default.rom"
-$ endif
+$ if system_volume then kernel = "sys$sources:kernel.asm"
 $!
 $!  The memory's sizes, all in 512-byte pages. Each is the default here
 $!  unless govax's configuration sets its vax.memory.* item (see HELP

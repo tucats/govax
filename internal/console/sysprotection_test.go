@@ -201,7 +201,7 @@ func TestSystemVolumeAsUser(t *testing.T) {
 	}
 
 	for _, line := range []string{
-		"DELETE SYS$SYSTEM:DEFAULT.ROM;*",
+		"DELETE SYS$SYSTEM:FCALC.EXE;*",
 		"CREATE SYS$MANAGER:MINE.COM",
 		"SET SECURITY/PROTECTION=(W:RWED) SYS$MANAGER:STARTUP.COM",
 		"COPY SYS$MANAGER:STARTUP.COM SYS$MANAGER:STARTUP.COM",
@@ -226,7 +226,7 @@ func TestSystemVolumeAsUser(t *testing.T) {
 		t.Errorf("STARTUP.COM: %v", got)
 	}
 
-	if names, err := c.ContainerSession.Search("DUA0:" + sysvol.SysExe + "DEFAULT.ROM;*"); err != nil || len(names) != 1 {
-		t.Errorf("DEFAULT.ROM: %v, %v", names, err)
+	if names, err := c.ContainerSession.Search("DUA0:" + sysvol.SysExe + "FCALC.EXE;*"); err != nil || len(names) != 1 {
+		t.Errorf("FCALC.EXE: %v, %v", names, err)
 	}
 }
