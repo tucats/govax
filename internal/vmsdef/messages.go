@@ -67,6 +67,14 @@ func LookupMessage(code uint32) (Message, bool) {
 	}
 
 	if !ok {
+		m, ok = mountMessages[code&messageKeyMask]
+	}
+
+	if !ok {
+		m, ok = dismountMessages[code&messageKeyMask]
+	}
+
+	if !ok {
 		m, ok = cvtMessages[code&messageKeyMask]
 	}
 
@@ -284,38 +292,39 @@ func sharedMessage(code uint32) (Message, bool) {
 // !AS as input" for %X1064109C, "%DUMP-E-NOMSG, Message number
 // 10CD810A" for a message of DUMP's own).
 var otherFacilities = map[uint32]string{
-	JBCFacility:  "JBC",
-	PLIFacility:  "PLI",
-	HFSFacility:  "HFS",
-	DIFFFacility: "DIFF",
-	CDUFacility:  "CDU",
-	FORTFacility: "FORT",
-	PLIGFacility: "PLIG",
-	100:          "LINK",
-	103:          "COPY",
-	114:          "MOUNT",  // testdata/vol148: %MOUNT-F-DEVALLOC, %X10720844
-	113:          "APPEND", // testdata/sel139's round 2, C.5
-	119:          "SET",
-	120:          "SHOW",
-	121:          "DIRECT",
-	133:          "EDT", // testdata/edt171b's C17: %EDT-F-NOMSG, %X008580A4
-	134:          "LIBRAR",
-	144:          "RENAME",
-	146:          "DIRECT",
-	147:          "DELETE",
-	149:          "TYPE",
-	163:          "BACKUP",
-	177:          "ANALYZE",
-	178:          "CONV",
-	180:          "FDL",
-	191:          "PRINT",
-	RunFacility:  "RUN",
-	193:          "SUBMIT",
-	205:          "DUMP",
-	215:          "SEARCH",
-	251:          "QUEMAN",
-	PSMFacility:  "PSM",
-	CFacility:    "C",
+	JBCFacility:      "JBC",
+	PLIFacility:      "PLI",
+	HFSFacility:      "HFS",
+	DIFFFacility:     "DIFF",
+	CDUFacility:      "CDU",
+	FORTFacility:     "FORT",
+	PLIGFacility:     "PLIG",
+	100:              "LINK",
+	103:              "COPY",
+	MountFacility:    "MOUNT",  // testdata/vol148: %MOUNT-F-DEVALLOC, %X10720844
+	DismountFacility: "DISM",   // testdata/mnt193b's M01
+	113:              "APPEND", // testdata/sel139's round 2, C.5
+	119:              "SET",
+	120:              "SHOW",
+	121:              "DIRECT",
+	133:              "EDT", // testdata/edt171b's C17: %EDT-F-NOMSG, %X008580A4
+	134:              "LIBRAR",
+	144:              "RENAME",
+	146:              "DIRECT",
+	147:              "DELETE",
+	149:              "TYPE",
+	163:              "BACKUP",
+	177:              "ANALYZE",
+	178:              "CONV",
+	180:              "FDL",
+	191:              "PRINT",
+	RunFacility:      "RUN",
+	193:              "SUBMIT",
+	205:              "DUMP",
+	215:              "SEARCH",
+	251:              "QUEMAN",
+	PSMFacility:      "PSM",
+	CFacility:        "C",
 }
 
 // CFacility is the C run-time library's facility number. Its C$_EXITn

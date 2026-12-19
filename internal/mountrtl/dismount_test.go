@@ -181,11 +181,104 @@ func TestDismountService(t *testing.T) {
 		t.Errorf("DIRECTORY of a marked volume:\n%s", got)
 	}
 
+	// While it is marked, every $MOUNT is DEVMOUNT and every $DISMOU
+	// DEVNOTMOUNT, with no message written (testdata/mnt193b's K01).
+	mounts, written := runMounts(t, s, "DMTM", []mountCall{
+		{Name: "SYSTEM", Items: []mountItem{dev("MDA3:"), vol("RAMT"), flags("MNT$M_NOASSIST!MNT$M_SYSTEM!MNT$M_MESSAGE")}},
+		{Name: "SHARE", Items: []mountItem{dev("MDA3:"), vol("RAMT"), flags("MNT$M_NOASSIST!MNT$M_SHARE")}},
+		{Name: "PRIVATE", Items: []mountItem{dev("MDA3:"), vol("RAMT"), flags("MNT$M_NOASSIST")}},
+	})
+
+	for _, name := range []string{"SYSTEM", "SHARE", "PRIVATE"} {
+		// MNT$M_MESSAGE shows the refusal, inhibited; the others don't.
+		want := "0072006C"
+		if name == "SYSTEM" {
+			want = "1072006C"
+		}
+
+		if mounts[name] != want {
+			t.Errorf("$MOUNT %s of a marked volume: %%X%s, want %%X%s", name, mounts[name], want)
+		}
+	}
+
+	if strings.Join(written, "\n") != "%MOUNT-F-DEVMOUNT, device is already mounted" {
+		t.Errorf("the $MOUNTs wrote:\n%s", strings.Join(written, "\n"))
+	}
+
+	again, written := runDismounts(t, s, "DMTA", []dismountCall{
+		{Name: "PLAIN", Device: "MDA3:"},
+		{Name: "CHECKS", Device: "MDA3:", Flags: "DMT$M_OVR_CHECKS"},
+		{Name: "ABORT", Device: "MDA3:", Flags: "DMT$M_ABORT"},
+	})
+
+	for _, name := range []string{"PLAIN", "CHECKS", "ABORT"} {
+		if again[name] != "0000007C" {
+			t.Errorf("$DISMOU %s of a marked volume: %%X%s, want %%X0000007C", name, again[name])
+		}
+	}
+
+	if len(written) != 0 {
+		t.Errorf("the $DISMOUs of a marked volume wrote:\n%s", strings.Join(written, "\n"))
+	}
+
 	// The last close dismounts it.
 	s.Quietly("CLOSE HELD")
 
 	if got := strings.TrimSpace(s.Run(`WRITE SYS$OUTPUT F$GETDVI("MDA3:","MNT")`)); got != "FALSE" {
 		t.Errorf("after the last close, MNT is %s\n%s", got, s.Run("SHOW DEVICE MDA3:"))
+	}
+}
+
+// TestMarkedPrivateVolume: a private volume marked for dismount with its
+// own job's file open (testdata/mnt193b's K02): its logical name and
+// DISK$label go at once, the device stays allocated ("Mounted dismount
+// alloc"), and the last close dismounts it and deallocates the device.
+func TestMarkedPrivateVolume(t *testing.T) {
+	t.Parallel()
+
+	s := consoletest.NewSystem(t, nil)
+	ramDisk(t, s)
+
+	mounts, _ := runMounts(t, s, "PRVM", []mountCall{
+		{Name: "PRIVATE", Items: []mountItem{dev("MDA3:"), vol("RAMT"), {Code: "LOGNAM", Text: "WORK193", Length: -1}, flags("MNT$M_NOASSIST")}},
+	})
+	if mounts["PRIVATE"] != "00000001" {
+		t.Fatalf("$MOUNT of MDA3: %%X%s", mounts["PRIVATE"])
+	}
+
+	s.Quietly("CREATE MDA3:[000000]HELD.TXT", "OPEN/READ HELD MDA3:[000000]HELD.TXT")
+
+	statuses, _ := runDismounts(t, s, "PRVD", []dismountCall{{Name: "MARKED", Device: "MDA3:", Flags: "DMT$M_OVR_CHECKS"}})
+	if statuses["MARKED"] != "1073A003" {
+		t.Fatalf("$DISMOU OVR_CHECKS: %%X%s", statuses["MARKED"])
+	}
+
+	for expr, want := range map[string]string{
+		`F$TRNLNM("WORK193")`:     "",
+		`F$TRNLNM("DISK$RAMT")`:   "",
+		`F$GETDVI("MDA3:","MNT")`: "TRUE",
+		`F$GETDVI("MDA3:","DMT")`: "TRUE",
+		`F$GETDVI("MDA3:","ALL")`: "TRUE",
+	} {
+		if got := strings.TrimSpace(s.Run("WRITE SYS$OUTPUT " + expr)); got != want {
+			t.Errorf("marked: %s = %q, want %q", expr, got, want)
+		}
+	}
+
+	if got := s.Run("SHOW DEVICE MDA3:"); !strings.Contains(got, "Mounted dismount") || !strings.Contains(got, "alloc") {
+		t.Errorf("SHOW DEVICE MDA3: while marked:\n%s", got)
+	}
+
+	s.Quietly("CLOSE HELD")
+
+	for expr, want := range map[string]string{
+		`F$GETDVI("MDA3:","MNT")`: "FALSE",
+		`F$GETDVI("MDA3:","DMT")`: "FALSE",
+		`F$GETDVI("MDA3:","ALL")`: "FALSE",
+	} {
+		if got := strings.TrimSpace(s.Run("WRITE SYS$OUTPUT " + expr)); got != want {
+			t.Errorf("after the close: %s = %q, want %q", expr, got, want)
+		}
 	}
 }
 

@@ -126,6 +126,14 @@ func (c *Context) assistedMount(physical, label, logical string, anyLabel bool, 
 		return failure
 	}
 
+	// The operator's reply needs a mailbox: TMPMBX or PRMMBX, else
+	// MOUNT's NOPRIV and no request (testdata/mnt193b's G08). Asked when
+	// a request would be made, not for every mount without /NOASSIST
+	// (unconfirmed).
+	if err := c.operPrivilege("MOUNT/ASSIST", vmserrors.MOUNT_NOPRIV); err != nil {
+		return err
+	}
+
 	m := &MountWait{
 		a:        &assistance{c: c, q: q, label: label},
 		c:        c,

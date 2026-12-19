@@ -57,13 +57,22 @@ const (
 	// itemTape: a tape's items, MOUNT's ILLOPT for a disk.
 	itemTape
 
-	// itemDensity: MNT$_DENSITY, MOUNT's ILLQUAL for a disk.
-	itemDensity
+	// itemIllQual: MNT$_DENSITY, and codes $MNTDEF leaves unnamed that
+	// VMS 7.1 refused the same way: MOUNT's ILLQUAL for a disk.
+	itemIllQual
+
+	// itemConfQual: codes $MNTDEF leaves unnamed that VMS 7.1 refused
+	// with MOUNT's CONFQUAL.
+	itemConfQual
 )
 
 // mountItemRules are $MNTDEF's item codes, VMS 7.1's (the probe's B01),
 // and what $MOUNT does with each. A code not here is BADPARAM, as an
-// unknown code was (C03).
+// unknown code was (C03). The numbers $MNTDEF leaves unnamed are what
+// VMS 7.1's $MOUNT did with each, given a longword of 0 (testdata/
+// mnt193b's N01): ILLQUAL, CONFQUAL, or ILLOPT; 13, 15 to 17, 1D, and 27
+// were BADPARAM, and aren't here. What another value does is
+// unconfirmed.
 var mountItemRules = map[uint16]mountItemRule{
 	itemCode("DEVNAM"):        itemTaken,
 	itemCode("VOLNAM"):        itemTaken,
@@ -88,7 +97,20 @@ var mountItemRules = map[uint16]mountItemRule{
 	itemCode("BLOCKSIZE"):     itemTape,
 	itemCode("RECORDSIZ"):     itemTape,
 	itemCode("UCS"):           itemTape,
-	itemCode("DENSITY"):       itemDensity,
+	itemCode("DENSITY"):       itemIllQual,
+
+	0x18: itemIllQual,
+	0x1F: itemIllQual,
+	0x20: itemIllQual,
+	0x21: itemIllQual,
+	0x23: itemIllQual,
+	0x1E: itemConfQual,
+	0x22: itemConfQual,
+	0x25: itemConfQual,
+	0x26: itemConfQual,
+	0x24: itemTape,
+	0x28: itemTape,
+	0x2A: itemTape,
 }
 
 // mountState is the image's $MOUNT waiting for an operator, if one is
@@ -246,7 +268,7 @@ func littleEndian(data []byte, at int) uint32 {
 func checkMountItems(items corevms.MountItems, needLabel bool) uint32 {
 	flag := func(name string) bool { return items.Flags&mountFlag(name) != 0 }
 
-	var shadowName, shadowMember, tape, density bool
+	var shadowName, shadowMember, tape, illQual, confQual bool
 
 	for _, code := range items.Items {
 		switch mountItemRules[code] {
@@ -258,8 +280,10 @@ func checkMountItems(items corevms.MountItems, needLabel bool) uint32 {
 			}
 		case itemTape:
 			tape = true
-		case itemDensity:
-			density = true
+		case itemIllQual:
+			illQual = true
+		case itemConfQual:
+			confQual = true
 		}
 	}
 
@@ -272,7 +296,7 @@ func checkMountItems(items corevms.MountItems, needLabel bool) uint32 {
 		return vmserrors.MOUNT_BADPARAM
 	case len(items.Labels) == 0 && !flag("OVR_IDENT") && needLabel:
 		return vmserrors.MOUNT_BADPARAM
-	case flag("OVR_IDENT") && (flag("SHARE") || flag("SYSTEM") || flag("GROUP")):
+	case flag("OVR_IDENT") && (flag("SHARE") || flag("SYSTEM") || flag("GROUP")), confQual:
 		return vmserrors.MOUNT_CONFQUAL
 	case len(items.Devices) > 1 && len(items.Labels) == 1:
 		return vmserrors.MOUNT_DEVCOUNT
@@ -284,7 +308,7 @@ func checkMountItems(items corevms.MountItems, needLabel bool) uint32 {
 		return vmserrors.MOUNT_ILLOPT
 	case tape || flag("NOLABEL"):
 		return vmserrors.MOUNT_ILLOPT
-	case density:
+	case illQual:
 		return vmserrors.MOUNT_ILLQUAL
 	case flag("FOREIGN"):
 		// VMS 7.1 mounts a disk foreign; govax refuses it (the author's

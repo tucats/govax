@@ -337,7 +337,7 @@ func TestSystemVolumeDismountRefused(t *testing.T) {
 		t.Fatal("DISMOUNT of the system volume succeeded")
 	}
 
-	want := "%DISM-W-CANNOTDMT, DUA0: cannot be dismounted\n%DISM-W-SYSDISK, device is the system volume\n"
+	want := "%DISM-W-CANNOTDMT, DUA0: cannot be dismounted\n%DISM-W-SYSDEV, The system device cannot be dismounted\n"
 	if buf.String() != want {
 		t.Errorf("output = %q, want %q", buf, want)
 	}

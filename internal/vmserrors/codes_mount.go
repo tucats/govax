@@ -106,9 +106,9 @@ const (
 
 	// MOUNT_UNKDEV reports a default or system volume configured with a
 	// device type govax doesn't have: VMS's MOUNT message "unknown device
-	// type" (its HELP/MESSAGE list, testdata/msg157). Its number and
-	// severity are govax's; VMS's are unconfirmed.
-	MOUNT_UNKDEV = MOUNTFacility<<FacilityPosition | mountUnkDev<<MessagePosition | StatusSevere
+	// type", VMS 7.1's number (testdata/mnt193b's M02). Its severity, F,
+	// is govax's choice.
+	MOUNT_UNKDEV = vmsMountFacility<<16 | 0x804C
 
 	// MOUNT_QUOTAFNF reports MOUNT/QUOTA of a volume without a quota
 	// file, a warning over SS$_NOSUCHFILE, after which the volume is
@@ -198,14 +198,16 @@ const (
 	// mnt191's F01 to P01): OPRQST, the request made (or the volume's
 	// trouble told); OPREPLY, an operator's answer; NOOPR, no operator to
 	// make it to; OPRQSTCAN, the request given up; RQSTDON, the mount made
-	// without an answer; BADREPLY, an answer MOUNT can't use. Their
-	// numbers are govax's; VMS's are unconfirmed.
+	// without an answer; BADREPLY, an answer MOUNT can't use. BADREPLY's
+	// number is VMS 7.1's (testdata/mnt193b's M02), its severity F
+	// govax's choice; the others' numbers are govax's, outside the
+	// ranges M02 listed (unconfirmed).
 	MOUNT_OPRQST    = MOUNTFacility<<FacilityPosition | mountOprqst<<MessagePosition | StatusInfo
 	MOUNT_OPREPLY   = MOUNTFacility<<FacilityPosition | mountOpreply<<MessagePosition | StatusInfo
 	MOUNT_NOOPR     = MOUNTFacility<<FacilityPosition | mountNoOpr<<MessagePosition | StatusInfo
 	MOUNT_OPRQSTCAN = MOUNTFacility<<FacilityPosition | mountOprqstCan<<MessagePosition | StatusInfo
 	MOUNT_RQSTDON   = MOUNTFacility<<FacilityPosition | mountRqstDon<<MessagePosition | StatusInfo
-	MOUNT_BADREPLY  = MOUNTFacility<<FacilityPosition | mountBadReply<<MessagePosition | StatusSevere
+	MOUNT_BADREPLY  = vmsMountFacility<<16 | 0x8304
 )
 
 // vmsMountFacility is VMS's number for MOUNT's facility, which its

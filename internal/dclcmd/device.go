@@ -209,14 +209,20 @@ func (c *Context) showDeviceLine(d *iodev.Device, disk bool) {
 	trans := 1 + c.Mounts.OpenFiles(d.Name)
 
 	// A volume marked for dismount is "Mounted dismount", its mount
-	// count 0 (testdata/mnt193's I cases; after "alloc" for a private
-	// volume, unconfirmed).
+	// count 0 (testdata/mnt193's I cases). A private volume's "alloc"
+	// goes on a line of its own under it, padded to the status's 16
+	// columns, as VMS 7.1 wrote it (testdata/mnt193b's K02).
+	status, more := "Mounted"+alloc, ""
 	if c.Mounts.MarkedForDismount(d.Name) {
-		alloc += " dismount"
+		status, more = "Mounted dismount", strings.TrimSpace(alloc)
 	}
 
-	c.Printf("%-24s%s  %-12s %9d %5d %3d\n", name, statusAndCount("Mounted"+alloc, d.ErrCnt),
+	c.Printf("%-24s%s  %-12s %9d %5d %3d\n", name, statusAndCount(status, d.ErrCnt),
 		label, stats.FreeBlocks, trans, o.MountCount())
+
+	if more != "" {
+		c.Printf("%-24s%-16s\n", "", more)
+	}
 }
 
 // statusAndCount is the brief layout's status and error count, in the

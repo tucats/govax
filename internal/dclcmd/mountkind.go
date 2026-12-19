@@ -256,6 +256,12 @@ func (c *Context) joinShared(physical, label, logical string, log bool) (bool, e
 		return false, nil
 	}
 
+	// A volume marked for dismount takes no new mount (testdata/mnt193b's
+	// K01: DEVMOUNT for /SHARE as for any other).
+	if c.Mounts.MarkedForDismount(physical) {
+		return true, mountFailure(vmserrors.MOUNT_DEVMOUNT)
+	}
+
 	if label = strings.TrimSpace(label); label != "" && !c.namesVolume(physical, label) {
 		return true, mountFailure(vmserrors.MOUNT_DEVMOUNT)
 	}

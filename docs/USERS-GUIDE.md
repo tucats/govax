@@ -6368,7 +6368,7 @@ volume can't be dismounted:
 ```text
 $ DISMOUNT DUA0:
 %DISM-W-CANNOTDMT, DUA0: cannot be dismounted
-%DISM-W-SYSDISK, device is the system volume
+%DISM-W-SYSDEV, The system device cannot be dismounted
 ```
 
 **The end of a job.** When a job ends (at `LOGOUT`, or when a batch job

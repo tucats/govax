@@ -312,6 +312,12 @@ var (
 		refusedWith("SS$_NOOPER"))
 	ruleMountOperItems = newRule("$MOUNT with MNT$_WINDOW, EXTENT, FILEID, or QUOTA", "OPER",
 		"SSRM $MOUNT; testdata/mnt193's D08")
+	// An operator-assisted mount needs TMPMBX or PRMMBX, for the mailbox
+	// the operator's reply comes to (the DCL Dictionary's MOUNT); VMS
+	// 7.1 refused TESTER's without either with MOUNT's NOPRIV, before
+	// any request was made (testdata/mnt193b's G08).
+	ruleMountAssist = newRule("MOUNT with an operator's assistance", "TMPMBX PRMMBX",
+		"DCL Dictionary MOUNT; testdata/mnt193b's G08", anyOf)
 	ruleDismountSystem = newRule("DISMOUNT a volume every process knows", "SYSNAM",
 		"DCL Dictionary DISMOUNT; testdata/vol148's K08", refusedWith("SS$_NOSYSNAM"))
 	// $DISMOU's DMT$M_ABORT of a shared volume the caller's job hasn't

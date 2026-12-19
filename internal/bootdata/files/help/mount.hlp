@@ -217,9 +217,11 @@
    (%MOUNT-F-CONFQUAL).  MOUNT also accepts the other VMS keywords:
    ACCESSIBILITY, EXPIRATION, LIMITED_SEARCH, LOCK, NO_FORCED_ERROR,
    OWNER_IDENTIFIER, SECURITY, SETID, and SHADOW_MEMBERSHIP.  They have
-   no effect on a govax volume, but ACCESSIBILITY, EXPIRATION, LOCK,
-   SECURITY, and SHADOW_MEMBERSHIP require the VOLPRO privilege unless
-   you own the volume (%MOUNT-F-NOPRIV).
+   no effect on a govax volume.  For a volume mounted /SHARE, /GROUP, or
+   /SYSTEM, ACCESSIBILITY, EXPIRATION, LOCK, SECURITY, and
+   SHADOW_MEMBERSHIP require the VOLPRO privilege unless you own the
+   volume (%MOUNT-F-NOPRIV).  A private mount requires no privilege for
+   them.
 
 /OWNER_UIC
 
@@ -227,8 +229,8 @@
 
    Makes the UIC the owner of the volume for this mount, in place of the
    owner that the volume records.  The group and member numbers are
-   octal.  Requires the VOLPRO privilege unless you own the volume
-   (%MOUNT-F-NOPRIV).
+   octal.  For a volume mounted /SHARE, /GROUP, or /SYSTEM, requires the
+   VOLPRO privilege unless you own the volume (%MOUNT-F-NOPRIV).
 
 /PROTECTION
 
@@ -238,8 +240,9 @@
    protection that the volume records.  The categories are SYSTEM,
    OWNER, GROUP, and WORLD, and the access is any of R (read), W
    (write), E (execute, which is create on a volume), and D (delete).
-   A category that you leave out has no access.  Requires the VOLPRO
-   privilege unless you own the volume (%MOUNT-F-NOPRIV).
+   A category that you leave out has no access.  For a volume mounted
+   /SHARE, /GROUP, or /SYSTEM, requires the VOLPRO privilege unless you
+   own the volume (%MOUNT-F-NOPRIV).
 
 /QUOTA
 

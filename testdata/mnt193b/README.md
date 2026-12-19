@@ -63,4 +63,20 @@ device protection, and leaves DUA2 dismounted.
 | K02 | a private volume marked for dismount, its own file open |
 | V01 | TESTER's VOLPRO-or-owner options, the world's control access to SCR191 taken away |
 
-The capture will be `vax/mnt193b.capture`.
+## The run
+
+`vax/mnt193b.capture` is the author's run on VMS 7.1 at the simh VAX,
+2026-12-19, every case passing. What it showed is in the phase doc's
+"What the second probe showed": M01 and M02 are vmsdef's
+`mntmessages.go`; N01 is mountrtl's `mountItemRules` and
+`TestUnnamedItemCodes`; G08 is the MOUNT/ASSIST rule (TMPMBX or
+PRMMBX); K01 and K02 are mountrtl's `TestDismountService` and
+`TestMarkedPrivateVolume`; V01 is dclcmd's `mayOverride`, a private
+mount asking no privilege.
+
+In G08 no request reached the operators, so its WAIT for one ran its
+ELSE ("no request came") and REPLY/ABORT=0 found no such request: the
+case passed, as it was written to.
+
+multitest's `TestMNT193Oracle` (subtask 11) is to run the probe at
+govax and hold it to the capture.

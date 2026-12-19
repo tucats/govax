@@ -63,6 +63,19 @@ func TestImagesRun(t *testing.T) {
 		t.Errorf("MOUNT DUA7: in a procedure:\n%s", got)
 	}
 
+	// A mount that would ask the operators needs TMPMBX or PRMMBX, for
+	// the reply's mailbox: without them it is MOUNT's NOPRIV, no request
+	// made (testdata/mnt193b's G08).
+	s.Quietly("SET PROCESS/PRIVILEGES=(NOTMPMBX,NOPRMMBX)")
+
+	got = s.Run("MOUNT DUA6: SCR193")
+	if !strings.Contains(got, "%MOUNT-F-NOPRIV, insufficient privilege") || strings.Contains(got, "OPRQST") {
+		t.Errorf("MOUNT DUA6: without TMPMBX:\n%s", got)
+	}
+
+	status(t, s, "MOUNT without TMPMBX", "%X10720024")
+	s.Quietly("SET PROCESS/PRIVILEGES=(TMPMBX,PRMMBX)")
+
 	// /OWNER_UIC and /PROTECTION, read by the image into $MOUNT's items.
 	// The RAM disk MDA4:, its first mount giving it a volume.
 	if got = s.Run("DEFINE/DEVICE MDA4 /MAXBLOCK=2000"); !strings.Contains(got, "RAMDISK") {

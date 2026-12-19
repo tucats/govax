@@ -344,7 +344,9 @@ What this settles or changes:
      mount's owner and protection override the home block's for the
      mount, so RMS's volume checks use them. They need VOLPRO or the
      volume's ownership by the manual; VMS 7.1 let TESTER give them
-     with neither (D09), which mnt193b's V01 is to explain. DCL's
+     with neither (D09), and V01 showed why: a private mount asks no
+     privilege for them (revised 2026-12-19; a shared, group, or system
+     volume's still need it, unconfirmed). DCL's
      MOUNT gains `/OWNER_UIC` and `/PROTECTION`.
    - **Checked for their privilege, then without effect**: govax's
      disks have no caches or ACPs to tune. These are EXTENT, FILEID,
@@ -652,7 +654,7 @@ ACCESSED, EXTENSION, NOCACHE, and OVR_LOCK all succeed, though the
 manual gives NODISKQ, DISKQ, OWNER, VPROT, and OVR_IDENT to VOLPRO or
 the volume's owner. SCR191's own protection gives the world control
 access (`W:RWCD`), which may be why: mnt193b's V01 runs them again with
-it taken away. ACCESSED is not an OPER item in 7.1. With the drive's
+it taken away. *(It wasn't: V01's mounts succeeded without it.)* ACCESSED is not an OPER item in 7.1. With the drive's
 default protection (D08, `W` none) every one of them is NOPRIV.
 
 **Messages (E).** Without MNT$M_MESSAGE `$MOUNT` writes nothing. With
@@ -752,6 +754,51 @@ What the first left open, for the author's run:
 - **V01**: TESTER's NODISKQ, DISKQ, OWNER, VPROT, OVR_IDENT, and the
   rest of D09 with the world's control access to SCR191 taken away.
 
+### What the second probe showed (2026-12-19)
+
+The author's run, every case passing (`testdata/mnt193b/vax`).
+
+- **M01, M02: the messages.** F$MESSAGE knows the facilities' shared
+  part (numbers 0 to 1,023, the system messages under MOUNT's and DISM's
+  names) and their own messages: MOUNT's 106 from `%X00728008` (BADDATCHK)
+  to `%X00728370` (SHADUNSTABLE), DISMOUNT's 16 from `%X00738008`
+  (MAXDEV) to `%X0073A010` (RMTDMTSUCC). DISMOUNT's: SYSDEV
+  `%X00738010` ("The system device cannot be dismounted"), CANNOTDMT
+  `%X00739010`, INSWPGFIL `%X00739018` ("!UW swap or page file!%S
+  installed on volume": with `!%S`, not the Dictionary's plural),
+  SPOOLEDEV `%X00739020`, INSTIMAGE `%X00739028`, USERFILES
+  `%X00739030`, FILESOPEN `%X00739038`, MARKEDDMT `%X0073A000`. govax's
+  numbers for CANNOTDMT (`9018`) and INSWPGFIL (`9020`) were wrong.
+  Every facility-114 code govax had matches. MOUNT's UNKDEV is
+  `%X00728048` and BADREPLY `%X00728300`; MOUNTED, WRITELOCK, OPRQST,
+  OPREPLY, NOOPR, OPRQSTCAN, RQSTDON, VOLIDENT, QUOTAFNF, and BADHOMBLK
+  aren't in the ranges listed, so their numbers stay govax's. MOUNT
+  also has DEVDMT ("device is marked for dismount"), which K01 shows
+  `$MOUNT` doesn't return for a marked volume.
+- **N01: the unnamed item codes**, each with a longword of 0: 13, 15,
+  16, 17, 1D, and 27 BADPARAM (as an unknown code); 18, 1F, 20, 21, and
+  23 ILLQUAL; 1E, 22, 25, and 26 CONFQUAL; 24, 28, and 2A ILLOPT.
+- **G08: TMPMBX.** TESTER without TMPMBX and PRMMBX: `$MOUNT` of the
+  empty drive, assisted, is MOUNT's NOPRIV (`%X00720024`), and no
+  request reaches the operators.
+- **K01: a system volume marked**, another job's file open. Its
+  DISK$SCR191 goes at once. F$GETDVI: MNT and DMT true, MOUNTCNT 0,
+  REFCNT and TRANSCNT 2, VOLNAM SCR191, DEVCHAR with DEV$M_DMT; SHOW
+  DEVICE/FULL "volume is marked for dismount", "Mount count 0". A
+  `$MOUNT` of every kind (SYSTEM, SHARE, private) is DEVMOUNT; a
+  `$DISMOU` plain, OVR_CHECKS, or ABORT is SS$_DEVNOTMOUNT (`%X7C`),
+  no message written. The job's end dismounts it.
+- **K02: a private volume marked**, its own file open. Its LOGNAM
+  (WORK193) and DISK$SCR191 go at once; the device stays allocated (ALL
+  true, PID the owner's), SHOW DEVICE "Mounted dismount", and "alloc" on
+  the next line under it, padded to the status's 16 columns. The CLOSE
+  dismounts it and deallocates the device.
+- **V01: VOLPRO or owner.** With the world's control access to SCR191
+  taken away (W:RWD), TESTER's private mounts with NODISKQ, DISKQ,
+  OWNER, VPROT (which took effect), OVR_IDENT, OVR_LOCK, NOCACHE, and
+  ACCESSED all succeed. Control access wasn't the reason D09 passed:
+  VMS 7.1's `$MOUNT` asks no privilege for these on a private mount.
+
 ## Subtasks
 
 1. **The plan**: this doc, the PLAN.md row, CLAUDE.md, and Phase 191's
@@ -759,7 +806,7 @@ What the first left open, for the author's run:
 2. **The probe**: `testdata/mnt193`'s probe, script, program,
    procedures, and README; the author's run; the findings folded into
    the decisions; `testdata/mnt193b`, the second probe, for what the
-   first left open, and its findings.
+   first left open, and its findings. (done 2026-12-19)
 3. **The definitions** (Decision 10): the probe's values in
    `ProbedDefinitions` and the macros, `DefinitionFamilies`, starlet's
    macros, `ImageServices` in `$SYSSRVNAM` and PL/I's modules; tests in
@@ -785,7 +832,7 @@ What the first left open, for the author's run:
 7. **The assisted mount as a service wait** (Decision 7): `Begin`,
    `Ready`, and `Next`; ErrWait; Ctrl/Y, rundown, `$FORCEX`, and
    deletion; multitest tests with an operator at another terminal.
-   (done 2026-12-19; the TMPMBX check waits for mnt193b's G08)
+   (done 2026-12-19; the TMPMBX check with subtask 2's mnt193b, the same day)
 8. **`$DISMOU`** (Decision 8): the DISMOUNT facility's messages and
    codes (mnt193b's M01); the flags, rules, and statuses; the checks
    and their messages; tests. (done 2026-12-19; M01's codes to fold in)
@@ -1108,16 +1155,41 @@ What the first left open, for the author's run:
     the cross-check of the images on VMS. Ctrl/Y STOP keeps `$STATUS`
     as EXIT does. The rundown's order is every image's, not MOUNT's
     alone.
+- **Subtask 2 finished: mnt193b's findings** ("What the second probe
+  showed").
+  - **Messages.** `vmsdef/mntmessages.go`: MOUNT's and DISMOUNT's own
+    messages, every one M01 and M02 listed, in `LookupMessage`, and
+    DISMOUNT's facility named (`otherFacilities`), so F$MESSAGE and
+    `$GETMSG` give VMS's text. corevms's `volumeMessage` fallback goes;
+    vmserrors's `TestVolumeCodesAreVMSs` holds every MOUNT and DISMOUNT
+    code govax returns to one VMS has, by name. `codes_dism.go`:
+    CANNOTDMT and INSWPGFIL VMS's numbers, INSWPGFIL's `!%S`, and SYSDEV,
+    which DISMOUNT of the system volume now writes after CANNOTDMT,
+    returning it inhibited (in place of govax's own "SYSDISK, device is
+    the system volume"; the status unconfirmed). MOUNT's UNKDEV and
+    BADREPLY take VMS's numbers (their severity F unconfirmed).
+  - **Item codes** (`mountItemRules`): N01's codes ILLQUAL, CONFQUAL,
+    and ILLOPT; the BADPARAM ones stay out of the table. What another
+    value does is unconfirmed. `TestUnnamedItemCodes`.
+  - **TMPMBX** (`MOUNT/ASSIST`, `ruleMountAssist`, TMPMBX or PRMMBX):
+    asked when an assisted mount would make its request, MOUNT's NOPRIV
+    without (whether VMS asks for every mount without NOASSIST is
+    unconfirmed). `TestImagesRun`'s case.
+  - **Marked volumes.** A marked volume takes no MOUNT/SHARE join
+    (DEVMOUNT, `joinShared`), and any `$DISMOU` of it is DEVNOTMOUNT
+    with no message (`dismountCommand`). SHOW DEVICE's marked private
+    volume puts "alloc" on a line of its own. mountrtl's
+    `TestDismountService` gains K01's calls; `TestMarkedPrivateVolume`
+    is K02.
+  - **VOLPRO or owner** (`mayOverride`): a private mount asks nothing,
+    /OVERRIDE's ACCESSIBILITY, EXPIRATION, LOCK, SECURITY, and
+    SHADOW_MEMBERSHIP included (LOCK V01's; the rest unconfirmed); a
+    shared, group, or system volume's still need VOLPRO or ownership
+    (unconfirmed). multitest's `TestMountOverride191` moves its refusal
+    to MOUNT/SHARE/OVERRIDE=LOCK; MOUNT's HELP says so.
 
 ## Where things stand
 
-mnt193's findings are folded into the decisions. The second probe,
-`testdata/mnt193b`, waits for the author's run:
-
-    govax probe --connection mnt191 testdata/mnt193b
-
-Subtasks 1, 3 to 10 are done. From mnt193b: M01's and M02's
-DISMOUNT and MOUNT message codes (CANNOTDMT, OPRQST, and the others
-govax numbers itself), N01's item codes, V01's rule for OWNER, VPROT,
-and the quota flags, G08's TMPMBX check, and K01 and K02 for a marked
-volume, each a change to subtasks 6 to 9's tables when it has run.
+Both probes' findings are folded in. Subtasks 1 to 10 are done; the
+oracle, `TestMNT193Oracle` (subtask 11), is next, then the security
+review, the documents, the author's hands-on check, and the close-out.

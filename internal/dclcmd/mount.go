@@ -773,20 +773,25 @@ func (c *Context) countMount() {
 // mayOverride checks what of q needs VOLPRO or the volume's ownership:
 // the /OVERRIDE keywords that do (volproOverrides), and /QUOTA,
 // /NOQUOTA, or an owner or protection for the mount ($MOUNT's MNT$_OWNER
-// and MNT$_VPROT, by the same rule, unconfirmed: testdata/mnt193b's V01)
-// of a volume of kind others share, system, group, or shared
-// (docs/planning/PHASE-191 - containers and devices.md, Decision 7; a
-// private mount's quotas ask nothing, as VMS 7.1's didn't, the probe's
-// O02). It is nil when nothing needs it, the process's UIC is the
-// owner's in id, or the process holds VOLPRO, else MOUNT's NOPRIV. A nil
-// id (a RAM disk, whose owner isn't known before it is mounted) asks for
-// VOLPRO alone.
+// and MNT$_VPROT), of a volume of kind others share, system, group, or
+// shared (docs/planning/PHASE-191 - containers and devices.md, Decision
+// 7). A private mount asks nothing: VMS 7.1 let TESTER mount SCR191
+// privately with NODISKQ, DISKQ, OWNER, VPROT, and OVR_LOCK, neither
+// holding VOLPRO nor owning the volume, the world without control access
+// to it (testdata/mnt193b's V01, and mnt193's O02 for the quotas); the
+// other overrides V01 didn't try are taken to be the same (unconfirmed).
+// It is nil when nothing needs it, the process's UIC is the owner's in
+// id, or the process holds VOLPRO, else MOUNT's NOPRIV. A nil id (a RAM
+// disk, whose owner isn't known before it is mounted) asks for VOLPRO
+// alone.
 func (c *Context) mayOverride(q MountQualifiers, kind rms.MountKind, id *rms.VolumeIdentity) error {
-	wanted := (q.Quota || q.NoQuota || q.HasOwner || q.HasProtection) && kind != rms.MountPrivate
+	wanted := q.Quota || q.NoQuota || q.HasOwner || q.HasProtection
 
 	for _, k := range volproOverrides {
 		wanted = wanted || q.overrides(k)
 	}
+
+	wanted = wanted && kind != rms.MountPrivate
 
 	if !wanted || c.RTL == nil {
 		return nil
@@ -1108,6 +1113,13 @@ func (c *Context) DismountVolume(device string, abort, noUnload, overrideChecks 
 func (c *Context) dismountCommand(device string, abort bool) error {
 	if c.RTL == nil {
 		return c.Dismount(device)
+	}
+
+	// A volume marked for dismount has no mounts left to take away: any
+	// dismount of it, ABORT and OVR_CHECKS too, is DEVNOTMOUNT, with no
+	// message of DISMOUNT's (testdata/mnt193b's K01).
+	if physical, err := c.mountDevice(device); err == nil && c.Mounts.MarkedForDismount(physical) {
+		return vmserrors.New(vmserrors.SS_DEVNOTMOUNT)
 	}
 
 	if abort {
@@ -1476,14 +1488,17 @@ func (c *Context) Dismount(device string) error {
 	}
 
 	// The system volume stays mounted for the whole session, as VMS's
-	// system disk does (docs/planning/PHASE-87 - system volume.md). The second
-	// line's wording is govax's: VMS's for this case is unconfirmed.
+	// system disk does (docs/planning/PHASE-87 - system volume.md), with
+	// VMS's DISMOUNT messages for it (testdata/mnt193b's M01). That the
+	// refusal is CANNOTDMT, then SYSDEV, SYSDEV the status as USERFILES
+	// is for open files, is unconfirmed.
 	if c.Mounts.IsSystem(device) {
-		head := fmt.Sprintf("DISM-W-CANNOTDMT, %s: cannot be dismounted", device)
-		c.Printf("%%%s\n", head)
-		c.Printf("%%DISM-W-SYSDISK, device is the system volume\n")
+		c.Printf("%%%s\n", vmserrors.New(vmserrors.DISM_CANNOTDMT, device+":"))
 
-		return vmserrors.InhibitMessage(errors.New(head))
+		err := vmserrors.New(vmserrors.DISM_SYSDEV)
+		c.Printf("%%%s\n", err)
+
+		return vmserrors.InhibitMessage(err)
 	}
 
 	name, labeled := c.volumeLogicalName(device)
@@ -1517,7 +1532,7 @@ func (c *Context) Dismount(device string) error {
 // shows VMS's:
 //
 //	%DISM-W-CANNOTDMT, DUA1: cannot be dismounted
-//	%DISM-W-INSWPGFIL, 1 swap or page files installed on volume
+//	%DISM-W-INSWPGFIL, 1 swap or page file installed on volume
 //	%DISM-W-USERFILES, 2 user files open on volume
 //	%DISM-W-INSTIMAGE, 1 image installed on volume
 //

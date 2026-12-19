@@ -12,11 +12,11 @@ import (
 )
 
 // TestMountOverride191: an ordinary user may mount an attached volume
-// /OVERRIDE=IDENTIFICATION, which needs no privilege, but not
-// /OVERRIDE=LOCK of a volume the user doesn't own, which needs VOLPRO
-// (docs/planning/PHASE-191 - containers and devices.md, Decision 4; the
-// status unconfirmed); nor MOUNT/CONTAINER, which needs OPER (Decision
-// 7).
+// /OVERRIDE=IDENTIFICATION, which needs no privilege, and privately
+// /OVERRIDE=LOCK, as VMS 7.1's TESTER did (testdata/mnt193b's V01), but
+// not /SHARE/OVERRIDE=LOCK of a volume the user doesn't own, which needs
+// VOLPRO (docs/planning/PHASE-191 - containers and devices.md, Decision
+// 4; unconfirmed); nor MOUNT/CONTAINER, which needs OPER (Decision 7).
 func TestMountOverride191(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -39,7 +39,9 @@ func TestMountOverride191(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	a.Type("MOUNT/NOASSIST/OVERRIDE=LOCK DUA2: SCR191", "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2:", "DISMOUNT DUA2:",
+	a.Type("MOUNT/NOASSIST/OVERRIDE=LOCK DUA2: SCR191", "DISMOUNT/NOUNLOAD DUA2:",
+		"MOUNT/NOASSIST/SHARE/OVERRIDE=LOCK DUA2: SCR191",
+		"MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2:", "DISMOUNT DUA2:",
 		`MOUNT/CONTAINER="x.dsk" DUA3:`)
 
 	if err := s.Run(); err != nil {
@@ -47,7 +49,9 @@ func TestMountOverride191(t *testing.T) {
 	}
 
 	wantAfter(t, "ALICE", a.Transcript(),
-		[2]string{"MOUNT/NOASSIST/OVERRIDE=LOCK DUA2: SCR191", "%MOUNT-F-NOPRIV, insufficient privilege or object protection violation"},
+		[2]string{"MOUNT/NOASSIST/OVERRIDE=LOCK DUA2: SCR191", "%MOUNT-I-MOUNTED, SCR191 mounted on _"},
+		[2]string{"DISMOUNT/NOUNLOAD DUA2:", ""},
+		[2]string{"MOUNT/NOASSIST/SHARE/OVERRIDE=LOCK DUA2: SCR191", "%MOUNT-F-NOPRIV, insufficient privilege or object protection violation"},
 		[2]string{"MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2:", "%MOUNT-I-MOUNTED, SCR191 mounted on _"},
 		[2]string{"DISMOUNT DUA2:", ""},
 		[2]string{`MOUNT/CONTAINER="x.dsk" DUA3:`, "%MOUNT-F-NOOPER, /CONTAINER requires OPER privilege"})

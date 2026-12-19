@@ -65,6 +65,46 @@ func TestCheckMountItems(t *testing.T) {
 	}
 }
 
+// TestUnnamedItemCodes: the item codes $MNTDEF leaves unnamed, each
+// given as a longword of 0 beside DEVNAM, VOLNAM, and NOASSIST, and what
+// VMS 7.1's $MOUNT answered (testdata/mnt193b's N01). A code the table
+// doesn't have is BADPARAM when the list is decoded.
+func TestUnnamedItemCodes(t *testing.T) {
+	t.Parallel()
+
+	want := map[uint16]uint32{
+		0x13: vmserrors.MOUNT_BADPARAM, 0x15: vmserrors.MOUNT_BADPARAM,
+		0x16: vmserrors.MOUNT_BADPARAM, 0x17: vmserrors.MOUNT_BADPARAM,
+		0x18: vmserrors.MOUNT_ILLQUAL, 0x1D: vmserrors.MOUNT_BADPARAM,
+		0x1E: vmserrors.MOUNT_CONFQUAL, 0x1F: vmserrors.MOUNT_ILLQUAL,
+		0x20: vmserrors.MOUNT_ILLQUAL, 0x21: vmserrors.MOUNT_ILLQUAL,
+		0x22: vmserrors.MOUNT_CONFQUAL, 0x23: vmserrors.MOUNT_ILLQUAL,
+		0x24: vmserrors.MOUNT_ILLOPT, 0x25: vmserrors.MOUNT_CONFQUAL,
+		0x26: vmserrors.MOUNT_CONFQUAL, 0x27: vmserrors.MOUNT_BADPARAM,
+		0x28: vmserrors.MOUNT_ILLOPT, 0x2A: vmserrors.MOUNT_ILLOPT,
+	}
+
+	for code, status := range want {
+		if _, known := mountItemRules[code]; !known {
+			if status != vmserrors.MOUNT_BADPARAM {
+				t.Errorf("item %X: BADPARAM, want %%X%08X", code, status)
+			}
+
+			continue
+		}
+
+		items := corevms.MountItems{
+			Devices: []string{"DUA2:"},
+			Labels:  []string{"SCR191"},
+			Flags:   mountFlag("NOASSIST"),
+			Items:   []uint16{itemCode("DEVNAM"), itemCode("VOLNAM"), itemCode("FLAGS"), code},
+		}
+		if got := checkMountItems(items, true); got != status {
+			t.Errorf("item %X: %%X%08X, want %%X%08X", code, got, status)
+		}
+	}
+}
+
 // TestMountStatus: a system condition as $MOUNT returns it, MOUNT's
 // facility at severity F (testdata/mnt193's table).
 func TestMountStatus(t *testing.T) {

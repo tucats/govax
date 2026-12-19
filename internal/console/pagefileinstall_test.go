@@ -39,7 +39,7 @@ func TestPageFileInstalledAtStartup(t *testing.T) {
 		t.Errorf("%d page file blocks in use at startup, want none", pf.Map.UsedBlocks())
 	}
 
-	want := "%DISM-W-CANNOTDMT, DUA1: cannot be dismounted|%DISM-W-INSWPGFIL, 1 swap or page files installed on volume"
+	want := "%DISM-W-CANNOTDMT, DUA1: cannot be dismounted|%DISM-W-INSWPGFIL, 1 swap or page file installed on volume"
 	if got := dispatch("DISMOUNT DUA1:"); got != want {
 		t.Errorf("DISMOUNT DUA1: at startup:\n got %q\nwant %q", got, want)
 	}
