@@ -112,7 +112,8 @@ settles what the manuals leave open:
   `HighWaterMark` (`writefile.go`, `access.go`, `truncate.go`). Whether
   any read path returns zeros past the mark, as VMS guarantees with
   high-water marking on, has to be checked in subtask 8. Nothing seen
-  so far does.
+  so far does. *(Corrected in subtask 3: ods2's `File.ReadBlock` gives
+  zeros at and past a file's high-water mark on every volume.)*
 - **Retention times are encoded and ignored.** No create or access in
   rms sets a file's expiration date from the volume's `RetentionMin`
   and `RetentionMax`.
@@ -592,6 +593,56 @@ AUTHORIZE reaches the authorization database whatever the default
 directory (an older difference from VMS, not this phase's: VMS's
 AUTHORIZE takes the logical name SYSUAF, else SYSUAF.DAT in the
 default directory).
+
+Subtask 3, ods2's part, committed in ods2 (dad332e), not yet tagged:
+
+- `(*Device).UpdateHome` rereads the primary home block, applies the
+  change, and writes every copy: INDEXF.SYS VBNs 2 to 3 × cluster,
+  found by `homeCopies`, which Initialize now uses too. Each copy keeps
+  its own LBN and VBN and the bytes `HomeBlock` has no field for
+  (`ondisk.EncodeHomeBlockOver`, new: `EncodeHomeBlock` starts from
+  zeros, which would have dropped what VMS wrote in fields ods2 doesn't
+  decode). A copy that isn't a valid home block where it lies is left
+  alone, for ANALYZE to find. A change to the layout fields is refused,
+  and a read-only device is `ErrNotWritable`. The change is then applied
+  to `Device.Home` too, which leaves a mount's overrides in the other
+  fields as they were.
+- `ondisk.VolumeProfile` decodes SECURITY.SYS's block with every length
+  checked against the block and the check, and encodes it with a new
+  check and total length. Items it doesn't name are kept. `SetProtection`
+  keeps each category's other bits (control). INITIALIZE writes through
+  `NewVolumeProfile`, the same bytes as before. `(*Volume).Profile` and
+  `SetProfile` read and write it, raising the file's high-water mark if
+  block 1 counted as unwritten.
+- A finding from rq0-ra92.dsk, a volume VMS initialized: its
+  SECURITY.SYS still holds the label from INITIALIZE (VAXVMSV71), while
+  its home block holds OPENVMS071. `Encode` gives its profile back byte
+  for byte, owner and protection matching the home block's. Whether SET
+  VOLUME/LABEL changes the profile's label is H01's question (HOM194
+  prints SECURITY.SYS's items).
+- `ondisk.Vch*`: READCHECK 01, WRITCHECK 02, ERASE 04, NOHIGHWATER 08,
+  CLASS_PROT 10, as the Files-11 structure is commonly described. They
+  are **unconfirmed** until the probe's B cases dump VOLCHAR after each
+  qualifier.
+- Erase on delete: a file's freed blocks, on delete and on truncate,
+  are written with zeros when the file's `FchErase` or the volume's
+  `VchErase` is set (VMS's pattern is zeros on a disk, open item 10,
+  which the J cases check).
+- High-water marking: `File.ReadBlock` already gives zeros past a
+  file's high-water mark (see the survey's correction), on every volume.
+  With `/NOHIGHWATER_MARKING`, govax keeps doing that rather than
+  showing a file's reader what an earlier file left. The bit is kept and
+  shown, and only the cost VMS saves is gone. This is a choice made for
+  security over matching VMS, logged here as unconfirmed against the
+  probe (the B cases don't read past a mark).
+
+Tests: ods2's `TestVolumeProfile*` (INITIALIZE's bytes, a round trip,
+six kinds of damage, too large, VMS's volume, read and write through a
+mount), `TestUpdateHome*` (every copy at cluster factors 1, 3, and 4,
+seen by the device and by a new mount; unnamed bytes kept and a damaged
+copy left; refusals), and `TestEraseOnDelete`. ods2's suite, vet, and
+lint are clean, and govax builds over it through go.work. The tag
+(v0.1.42) waits for the author.
 
 ## Where things stand
 
