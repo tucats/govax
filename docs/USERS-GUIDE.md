@@ -4733,7 +4733,8 @@ selects no files.
 DIRECTORY [file-spec[,...]]   (or file-spec+file-spec)
     /SIZE[=USED|ALLOCATION|ALL]  /DATE[=(keyword[,...])]  /OWNER  /PROTECTION
     /SECURITY  /ACL
-    /FILE  /BRIEF  /FULL  /TOTAL  /VERSIONS=n  /[NO]HEADING  /[NO]TRAILING  /OUTPUT[=file]
+    /FILE  /BRIEF  /FULL  /TOTAL  /GRAND_TOTAL  /VERSIONS=n  /[NO]HEADING  /[NO]TRAILING
+    /OUTPUT[=file]
 ```
 
 Lists the files on a volume in the VMS format. With no file
@@ -4751,7 +4752,18 @@ access control list.)
 
 `/BRIEF`, the default, lists only the names, and `/FULL` lists
 everything in each file's header. If you specify both, the last one
-counts. `/OUTPUT=file` writes the listing to a file, with the default
+counts. `/TOTAL` lists only each directory's heading and total, and
+`/GRAND_TOTAL` only the grand total of every directory listed, even if
+there is only one. With `/SIZE` or `/FULL`, each total includes the
+blocks:
+
+```text
+$ DIRECTORY/SIZE/GRAND_TOTAL DUA0:[SYSTEM...]
+
+Grand total of 18 directories, 350 files, 14268 blocks.
+```
+
+`/OUTPUT=file` writes the listing to a file, with the default
 type `.LIS`. A device or directory alone (`/OUTPUT=[KIER]`) writes
 `DIRECTORY.LIS` there. `/OUTPUT` with no file writes the listing to
 `SYS$OUTPUT`, and `/OUTPUT=` with nothing after it is

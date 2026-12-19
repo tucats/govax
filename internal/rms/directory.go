@@ -77,8 +77,16 @@ type DirectoryOptions struct {
 	// full name, one to a line; NoTrailing is /NOTRAILING: no totals.
 	NoHeading, NoTrailing bool
 
-	// Total is /TOTAL: each directory's heading and total, and no files.
+	// Total is /TOTAL: each directory's heading and total, and no files;
+	// with /SIZE or /FULL the total has its blocks (VMS 7.1: "Total of 109
+	// files, 3669 blocks.", testdata/idx88's idx88c log).
 	Total bool
+
+	// GrandTotal is /GRAND_TOTAL: the grand total line alone, "Grand
+	// total of 1 directory, 3 files.", with no headings, files, or
+	// directory totals, after one directory as after several (the DCL
+	// Dictionary; its form after one directory unconfirmed).
+	GrandTotal bool
 
 	// OwnerName writes an owner's UIC (group in the high word) as /OWNER
 	// and /FULL show it, "[SYSTEM]"; nil writes it as numbers, "[1,4]".
@@ -233,7 +241,7 @@ func (s *Session) Directory(specText string, opts DirectoryOptions) (string, boo
 
 	l.endDirectory()
 
-	if l.dirs > 1 && !opts.NoTrailing {
+	if (l.dirs > 1 || opts.GrandTotal && l.dirs > 0) && !opts.NoTrailing {
 		fmt.Fprintf(&l.b, "\nGrand total of %s, %s%s.\n", countText(l.dirs, "directory"), countText(l.files, "file"), blocksText(cols, l.totalUsed, l.totalAlloc))
 	}
 
@@ -311,13 +319,33 @@ func (l *directoryListing) list(vol *volume.Volume, dirName string, listed []fil
 		l.endDirectory()
 		l.dir = dirName
 
-		if !opts.NoHeading {
+		if !opts.NoHeading && !opts.GrandTotal {
 			fmt.Fprintf(&l.b, "\nDirectory %s\n\n", dirName)
 		}
 	}
 
-	if opts.Total {
+	// /TOTAL and /GRAND_TOTAL count the files, and their blocks when
+	// sizes are shown, and list none.
+	if opts.Total || opts.GrandTotal {
 		l.count += len(listed)
+
+		if !l.cols.Size {
+			return nil
+		}
+
+		for _, m := range listed {
+			if !readable(l.creds, vol, m) {
+				continue
+			}
+
+			a, err := matchAttributes(vol, m)
+			if err != nil {
+				return err
+			}
+
+			l.used += a.Used()
+			l.alloc += a.Allocated
+		}
 
 		return nil
 	}
@@ -395,7 +423,7 @@ func (l *directoryListing) endDirectory() {
 	l.totalUsed += l.used
 	l.totalAlloc += l.alloc
 
-	if !l.opts.NoTrailing {
+	if !l.opts.NoTrailing && !l.opts.GrandTotal {
 		if !l.opts.Full && !l.opts.Total {
 			l.b.WriteString("\n")
 		}

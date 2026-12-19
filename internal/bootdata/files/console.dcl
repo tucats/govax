@@ -830,6 +830,9 @@ grammar console
         qualifier   heading
         qualifier   trailing
         qualifier   total
+        ! /GRAND_TOTAL: the grand total line alone, every directory's
+        ! files counted.
+        qualifier   grand_total
         ! /SECURITY and /ACL (docs/planning/PHASE-93 - file protection.md,
         ! subtask 12): the owner and protection with each file's ACEs, and
         ! the ACEs alone.

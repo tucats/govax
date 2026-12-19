@@ -110,6 +110,12 @@
    blocks used and allocated, owner, dates, organization, record format
    and attributes, protection, and access control list.
 
+/GRAND_TOTAL
+
+   Displays only the grand total: the number of directories and files
+   listed, and with /SIZE or /FULL their blocks.  No directory
+   headings, files, or directory totals are displayed.
+
 /HEADING
 
       /[NO]HEADING
@@ -173,7 +179,7 @@
       /TOTAL
 
    Displays only the heading of each directory and its total of
-   files.
+   files, and with /SIZE or /FULL their blocks.
 
 /TRAILING
 

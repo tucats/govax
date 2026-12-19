@@ -2,6 +2,9 @@ package rms
 
 import (
 	"errors"
+	"fmt"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -273,6 +276,83 @@ func TestSession_directorySizeQualifier(t *testing.T) {
 
 	if strings.Contains(out, "Stream_LF") {
 		t.Errorf("Directory/SIZE output = %q, want it to NOT contain the record format (that's /FULL-only)", out)
+	}
+}
+
+// TestSession_directoryTotals holds /TOTAL and /GRAND_TOTAL to their
+// forms: /TOTAL's directory totals count blocks when sizes are shown, as
+// VMS 7.1's did ("Total of 109 files, 3669 blocks.", testdata/idx88's
+// idx88c log); /GRAND_TOTAL is the grand total line alone, after one
+// directory as after two (the DCL Dictionary).
+func TestSession_directoryTotals(t *testing.T) {
+	s, _ := newDirectoryTestSession(t)
+
+	if _, err := s.CreateDirectory("DUA0:[SUB]", CreateDirectoryOptions{}); err != nil {
+		t.Fatal(err)
+	}
+
+	block := make([]byte, 500)
+
+	for _, f := range []struct {
+		name    string
+		records int
+	}{{"DUA0:[000000]A.DAT", 3}, {"DUA0:[000000]B.DAT", 1}, {"DUA0:[SUB]C.DAT", 2}} {
+		records := make([][]byte, f.records)
+		for i := range records {
+			records[i] = block
+		}
+
+		if _, err := s.CreateRecordFile(FileLocation{Name: f.name}, TextRecords, records); err != nil {
+			t.Fatalf("%s: %v", f.name, err)
+		}
+	}
+
+	// The blocks the files use, as /SIZE's listing totals them.
+	used := func(spec string) int {
+		out, _, err := s.Directory(spec, DirectoryOptions{Size: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		m := regexp.MustCompile(`Total of \d+ files?, (\d+) blocks?\.`).FindStringSubmatch(out)
+		if m == nil {
+			t.Fatalf("no total with blocks in %q", out)
+		}
+
+		blocks, _ := strconv.Atoi(m[1])
+
+		return blocks
+	}
+
+	root, sub := used("DUA0:[000000]*.DAT"), used("DUA0:[SUB]*.DAT")
+
+	cases := []struct {
+		what string
+		spec string
+		opts DirectoryOptions
+		want string
+	}{
+		{"/TOTAL", "DUA0:[000000]*.DAT", DirectoryOptions{Total: true},
+			"\nDirectory DUA0:[000000]\n\nTotal of 2 files.\n"},
+		{"/SIZE/TOTAL", "DUA0:[000000]*.DAT", DirectoryOptions{Size: true, Total: true},
+			fmt.Sprintf("\nDirectory DUA0:[000000]\n\nTotal of 2 files, %d blocks.\n", root)},
+		{"/GRAND_TOTAL, one directory", "DUA0:[000000]*.DAT", DirectoryOptions{GrandTotal: true},
+			"\nGrand total of 1 directory, 2 files.\n"},
+		{"/GRAND_TOTAL, two", "DUA0:[000000...]*.DAT", DirectoryOptions{GrandTotal: true},
+			"\nGrand total of 2 directories, 3 files.\n"},
+		{"/SIZE/GRAND_TOTAL", "DUA0:[000000...]*.DAT", DirectoryOptions{Size: true, GrandTotal: true},
+			fmt.Sprintf("\nGrand total of 2 directories, 3 files, %d blocks.\n", root+sub)},
+	}
+
+	for _, tc := range cases {
+		out, found, err := s.Directory(tc.spec, tc.opts)
+		if err != nil || !found {
+			t.Fatalf("%s: found %v, %v", tc.what, found, err)
+		}
+
+		if out != tc.want {
+			t.Errorf("%s: %q, want %q", tc.what, out, tc.want)
+		}
 	}
 }
 

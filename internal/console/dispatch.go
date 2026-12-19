@@ -1038,6 +1038,7 @@ func (d *Dispatcher) bindGrammar() {
 			NoHeading:  r.Negated("HEADING"),
 			NoTrailing: r.Negated("TRAILING"),
 			Total:      r.Present("TOTAL") && !r.Negated("TOTAL"),
+			GrandTotal: r.Present("GRAND_TOTAL") && !r.Negated("GRAND_TOTAL"),
 		}
 
 		// /DATE's keywords: the dates shown, each a column (VMS 7.1's,
