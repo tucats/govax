@@ -45,6 +45,11 @@ func (v volumeServices) context(env *corevms.Environment) *dclcmd.Context {
 	}
 }
 
+// NeedsLabel is the engine's MountNeedsLabel for env's process.
+func (v volumeServices) NeedsLabel(env *corevms.Environment, device string) bool {
+	return v.context(env).MountNeedsLabel(device)
+}
+
 // Mount is $MOUNT of items. Without MNT$M_MESSAGE the service writes
 // nothing (testdata/mnt193's E cases), so the engine's output goes
 // nowhere; with it, the engine writes what MOUNT writes (MOUNTED,
@@ -147,17 +152,18 @@ func mountRequest(items corevms.MountItems) dclcmd.MountRequest {
 	req := dclcmd.MountRequest{
 		LogicalName: items.LogicalName,
 		Qualifiers: dclcmd.MountQualifiers{
-			Write:   !flag("NOWRITE"),
-			Log:     flag("MESSAGE"),
-			System:  flag("SYSTEM"),
-			Group:   flag("GROUP"),
-			Share:   flag("SHARE"),
-			NoShare: !flag("SYSTEM") && !flag("GROUP") && !flag("SHARE"),
-			Quota:   flag2("DISKQ"),
-			NoQuota: flag("NODISKQ"),
-			Assist:  !flag("NOASSIST"),
-			Message: flag("MESSAGE"),
-			Comment: items.Comment,
+			Write:     !flag("NOWRITE"),
+			Log:       flag("MESSAGE"),
+			System:    flag("SYSTEM"),
+			Group:     flag("GROUP"),
+			Share:     flag("SHARE"),
+			NoShare:   !flag("SYSTEM") && !flag("GROUP") && !flag("SHARE"),
+			Quota:     flag2("DISKQ"),
+			NoQuota:   flag("NODISKQ"),
+			Assist:    !flag("NOASSIST"),
+			Message:   flag("MESSAGE"),
+			Comment:   items.Comment,
+			Container: items.Container,
 		},
 	}
 

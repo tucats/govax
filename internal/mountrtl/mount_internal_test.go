@@ -59,7 +59,7 @@ func TestCheckMountItems(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		if got := checkMountItems(c.items); got != c.want {
+		if got := checkMountItems(c.items, true); got != c.want {
 			t.Errorf("%s: %%X%08X, want %%X%08X", c.what, got, c.want)
 		}
 	}

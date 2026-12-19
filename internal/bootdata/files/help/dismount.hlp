@@ -21,9 +21,13 @@
 2 Description
 
    It is an error to dismount a device that has nothing mounted on it,
-   or a volume that has open files.  A process that the console stopped
-   might still have files open.  Close the files, or STOP the process,
-   first.  You can't dismount the system volume or the volume that holds
+   or a volume that has open files:
+
+     %DISM-W-CANNOTDMT, DUA2: cannot be dismounted
+     %DISM-W-USERFILES, 1 user file open on volume
+
+   Close the files, or STOP the process that has them open, first, or
+   mark the volume for dismount with /OVERRIDE=CHECKS.  You can't dismount the system volume or the volume that holds
    the page file.  When govax exits, it dismounts every volume.
 
    MOUNT counts each MOUNT and each MOUNT/SHARE of a volume.  DISMOUNT
@@ -63,8 +67,25 @@
    Dismounts the volume for every job at once, removing all of its
    mounts.  A /SYSTEM volume requires the SYSNAM privilege, even when
    your job has also mounted it, and a /GROUP volume requires the GRPNAM
-   privilege.  For a shared or private volume, your job must have
-   mounted it.  Open files still prevent the dismount.
+   privilege.  A private volume requires a mount by your job.  The
+   shared volume of another job requires the VOLPRO privilege, or that
+   you own the volume (%SYSTEM-F-NOVOLPRO).  Open files still prevent
+   the dismount.
+
+/OVERRIDE
+
+   /OVERRIDE=CHECKS
+
+   Marks a volume that has open files for dismount, instead of refusing
+   it:
+
+     %DISM-I-USERFILES, 1 user file open on volume
+     %DISM-I-MARKEDDMT, DUA2: has been marked for dismount
+
+   The volume's logical names are removed at once, and no new file can
+   be opened on it.  The files that are open stay usable, and the volume
+   is dismounted when the last of them is closed.  The other checks of
+   DISMOUNT still apply.
 
 /UNLOAD
 

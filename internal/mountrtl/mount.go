@@ -129,17 +129,17 @@ func mount(env *corevms.Environment, argv []uint32) (uint32, error) {
 		list = argv[0]
 	}
 
+	if env.System == nil || env.System.Volumes == nil {
+		return report(env, 0, vmserrors.MOUNT_BADPARAM), nil
+	}
+
 	items, status := decodeMountItems(env, list)
 	if status == 0 {
-		status = checkMountItems(items)
+		status = checkMountItems(items, labelNeeded(env, items))
 	}
 
 	if status != 0 {
 		return report(env, items.Flags, status), nil
-	}
-
-	if env.System == nil || env.System.Volumes == nil {
-		return report(env, items.Flags, vmserrors.MOUNT_BADPARAM), nil
 	}
 
 	status, pending := env.System.Volumes.Mount(env, items)
@@ -241,8 +241,9 @@ func littleEndian(data []byte, at int) uint32 {
 // SHANAM alone BADPARAM, as SHAMEM alone was; one device and two labels
 // NOTVOLSET, as two of each were; VOLSET naming no label it is given
 // ILLOPT (govax has no volume sets), with its own label DUPVOLNAM; UCS
-// ILLOPT, a tape's.
-func checkMountItems(items corevms.MountItems) uint32 {
+// ILLOPT, a tape's. needLabel is false for a mount that may leave the
+// label out (labelNeeded).
+func checkMountItems(items corevms.MountItems, needLabel bool) uint32 {
 	flag := func(name string) bool { return items.Flags&mountFlag(name) != 0 }
 
 	var shadowName, shadowMember, tape, density bool
@@ -269,7 +270,7 @@ func checkMountItems(items corevms.MountItems) uint32 {
 		return vmserrors.MOUNT_DEVCOUNT
 	case shadowName || shadowMember:
 		return vmserrors.MOUNT_BADPARAM
-	case len(items.Labels) == 0 && !flag("OVR_IDENT"):
+	case len(items.Labels) == 0 && !flag("OVR_IDENT") && needLabel:
 		return vmserrors.MOUNT_BADPARAM
 	case flag("OVR_IDENT") && (flag("SHARE") || flag("SYSTEM") || flag("GROUP")):
 		return vmserrors.MOUNT_CONFQUAL
@@ -292,6 +293,21 @@ func checkMountItems(items corevms.MountItems) uint32 {
 	}
 
 	return 0
+}
+
+// labelNeeded reports whether items' mount must name a label: not for a
+// container's (GOVAX$MOUNT_CONTAINER, whose volume is mounted whatever
+// its label) nor a RAM disk's (VolumeServices.NeedsLabel).
+func labelNeeded(env *corevms.Environment, items corevms.MountItems) bool {
+	if items.Container != "" {
+		return false
+	}
+
+	if len(items.Devices) == 0 {
+		return true
+	}
+
+	return env.System.Volumes.NeedsLabel(env, items.Devices[0])
 }
 
 // labelGiven reports whether name, its trailing blanks dropped, is one

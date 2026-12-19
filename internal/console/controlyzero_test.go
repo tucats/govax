@@ -20,7 +20,8 @@ import (
 // while an image runs at command level 0 (Phase 149): DCL reads the
 // Ctrl/Y level, with the image paused, as VMS's DCL does, and govax goes
 // on. CONTINUE lets the image finish; STOP ends it, quietly, $STATUS
-// SS$_CONTROLY; a RUN typed there ends it and then runs; DEBUG opens the
+// as it was (VMS 7.1 keeps it after Ctrl/Y and EXIT, testdata/mnt191's
+// F01); a RUN typed there ends it and then runs; DEBUG opens the
 // machine debugger on it where it stopped, whose EXIT ends it; and a
 // Ctrl/Y during the debugger's GO reads the Ctrl/Y level too, DEBUG
 // returning to DBG> and EXIT ending the image and the session.
@@ -67,8 +68,6 @@ func TestControlY_levelZero(t *testing.T) {
 		return out.String()
 	}
 
-	const ssControlY = 0x611
-
 	t.Run("STOP", func(t *testing.T) {
 		if testproc.Isolate(t) {
 			return
@@ -76,10 +75,18 @@ func TestControlY_levelZero(t *testing.T) {
 
 		c, d, out, forever, _ := setup(t)
 
+		// A failure's status first, which STOP leaves as $STATUS.
+		_ = d.Dispatch("SHOW SYMBOL NO_SUCH_SYMBOL")
+		before := c.Status()
+
+		if before&1 != 0 {
+			t.Fatalf("SHOW SYMBOL NO_SUCH_SYMBOL: $STATUS %08X, want a failure", before)
+		}
+
 		got := typeDuring(c, d, out, "STOP\n", `RUN "`+forever+`"`)
-		if strings.Contains(got, "ATTENTION") || c.ImageActive() || c.Status() != ssControlY || !c.Running() {
+		if strings.Contains(got, "ATTENTION") || c.ImageActive() || c.Status() != before || !c.Running() {
 			t.Errorf("output %q, image active %v, $STATUS %08X, running %v; want no ATTENTION, false, %08X, true",
-				got, c.ImageActive(), c.Status(), c.Running(), ssControlY)
+				got, c.ImageActive(), c.Status(), c.Running(), before)
 		}
 	})
 
@@ -115,10 +122,12 @@ func TestControlY_levelZero(t *testing.T) {
 			in.typeUntilRead(0, ctrlY, stop)
 		}()
 
+		before := c.Status()
+
 		_ = d.Dispatch(`RUN "` + forever + `"`)
 
-		if got := out.String(); strings.Count(got, c.Prompt()) != 2 || c.ImageActive() || c.Status() != ssControlY {
-			t.Errorf("output %q, image active %v, $STATUS %08X; want two prompts, false, %08X", got, c.ImageActive(), c.Status(), ssControlY)
+		if got := out.String(); strings.Count(got, c.Prompt()) != 2 || c.ImageActive() || c.Status() != before {
+			t.Errorf("output %q, image active %v, $STATUS %08X; want two prompts, false, %08X", got, c.ImageActive(), c.Status(), before)
 		}
 	})
 
@@ -154,12 +163,14 @@ func TestControlY_levelZero(t *testing.T) {
 			t.Fatalf("after GO, Ctrl/Y, DEBUG: in the debugger %v, image active %v; want both", c.InDebugger(), c.ImageActive())
 		}
 
-		// And EXIT at the Ctrl/Y level ends the image and the session.
+		// And EXIT at the Ctrl/Y level ends the image and the session,
+		// $STATUS as it was.
+		before := c.Status()
 		got = typeDuring(c, d, out, "EXIT\n", "GO")
 
-		if c.InDebugger() || c.ImageActive() || c.Status() != ssControlY || !c.Running() {
+		if c.InDebugger() || c.ImageActive() || c.Status() != before || !c.Running() {
 			t.Errorf("after GO, Ctrl/Y, EXIT: output %q, in the debugger %v, image active %v, $STATUS %08X, running %v; want false, false, %08X, true",
-				got, c.InDebugger(), c.ImageActive(), c.Status(), c.Running(), ssControlY)
+				got, c.InDebugger(), c.ImageActive(), c.Status(), c.Running(), before)
 		}
 	})
 }

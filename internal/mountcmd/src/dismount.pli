@@ -1,0 +1,79 @@
+/* DISMOUNT.PLI - the DISMOUNT command: a volume dismounted with $DISMOU.
+ *
+ *     $ DISMOUNT device [/ABORT] [/[NO]UNLOAD] [/OVERRIDE=CHECKS]
+ *
+ * DISMOUNT takes away the mount of the volume on a device, as the system
+ * service $DISMOU does: a program that dismounts a volume calls the same
+ * service, with the same rules. The qualifiers are the service's flags:
+ *
+ *   /ABORT            every mount of the volume, not only the job's own
+ *                     (DMT$M_ABORT);
+ *   /NOUNLOAD         the volume stays in the drive (DMT$M_NOUNLOAD),
+ *                     and /UNLOAD, the default, unloads it
+ *                     (DMT$M_UNLOAD); on govax a drive's container stays
+ *                     or goes by how it was put there, either way;
+ *   /OVERRIDE=CHECKS  a volume with files open, or images installed from
+ *                     it, is marked for dismount rather than refused
+ *                     (DMT$M_OVR_CHECKS): no one may open a file on it
+ *                     again, and it goes when the last is closed.
+ *
+ * Every check is the service's, and so is every message: $DISMOU writes
+ * the DISMOUNT facility's messages itself (%DISM-W-CANNOTDMT, why the
+ * volume can't go, %DISM-I-MARKEDDMT), and returns their status with the
+ * bit set that says they have been shown. DISMOUNT exits with the
+ * service's status, so DCL shows any other message ($DISMOU's
+ * %SYSTEM-F-NOSYSNAM, say), and $STATUS is the status: SS$_NORMAL when
+ * the volume is dismounted. DISMOUNT needs no privilege of its own.
+ *
+ * DISMOUNT is a program, SYS$SYSTEM:DISMOUNT.EXE, which DCL runs for the
+ * command (the DISMOUNT verb in DCL's tables names it). DCL has parsed
+ * the command when DISMOUNT starts, so DISMOUNT asks DCL what it said,
+ * through the CLI$ routines. It uses only what VMS itself gives a
+ * program, so it runs on VMS as well, built there from the MACRO
+ * govax's compiler makes of it.
+ */
+
+DISMOUNT: PROCEDURE OPTIONS(MAIN);
+
+%INCLUDE $DMTDEF;
+%INCLUDE $CLIMSGDEF;
+%INCLUDE SYS$EXIT;
+%INCLUDE CLI$PRESENT;
+%INCLUDE CLI$GET_VALUE;
+
+/* $DISMOU's flags are a longword, given by value: DISMOUNT declares the
+ * service with the flags as a FIXED BINARY(31), the sum of the DMT$M_
+ * masks it wants, each a bit of its own. */
+DECLARE SYS$DISMOU ENTRY(CHARACTER(*), FIXED BINARY(31) VALUE)
+        RETURNS(FIXED BINARY(31));
+
+DECLARE DEVICE     CHARACTER(255),       /* the device, as typed */
+        DEVICE_LEN FIXED BINARY(15),
+        FLAGS      FIXED BINARY(31),     /* $DISMOU's DMT$M_ flags */
+        STATUS     FIXED BINARY(31);
+
+/* The device: DCL asked for it ("_Device: ") if the line had none. */
+STATUS = CLI$GET_VALUE('DEVICE', DEVICE, DEVICE_LEN);
+
+FLAGS = 0;
+
+IF CLI$PRESENT('ABORT') = CLI$_PRESENT THEN
+    FLAGS = FLAGS + DMT$M_ABORT;
+
+/* /UNLOAD is the default: only a qualifier typed sets a flag. */
+STATUS = CLI$PRESENT('UNLOAD');
+IF STATUS = CLI$_NEGATED THEN
+    FLAGS = FLAGS + DMT$M_NOUNLOAD;
+ELSE IF STATUS = CLI$_PRESENT THEN
+    FLAGS = FLAGS + DMT$M_UNLOAD;
+
+/* /OVERRIDE's keyword, asked for by its name after the qualifier's. */
+IF CLI$PRESENT('OVERRIDE.CHECKS') = CLI$_PRESENT THEN
+    FLAGS = FLAGS + DMT$M_OVR_CHECKS;
+
+STATUS = SYS$DISMOU(SUBSTR(DEVICE, 1, DEVICE_LEN), FLAGS);
+
+/* The service's status is the command's. */
+STATUS = SYS$EXIT(STATUS);
+
+END DISMOUNT;

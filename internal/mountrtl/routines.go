@@ -47,10 +47,13 @@ func (e entry) code() uint32 { return e.codeBase() + e.offset }
 // global symbol tables, docs/planning/PHASE-193 - mount services.md,
 // A.1): MOUNTSHR's SYS$MOUNT at ^X0 and SYS$VMOUNT at ^X8, DISMNTSHR's
 // SYS$DISMOU at ^X0. A program linked by govax's LINK gets these
-// offsets, and one VMS's LINK made runs the same routines.
+// offsets, and one VMS's LINK made runs the same routines. MOUNTSHR's
+// ^X10 on are govax's own, after VMS's slots: GOVAX$MOUNT_CONTAINER,
+// MOUNT/CONTAINER's way in (container.go).
 var entries = []entry{
 	{library: MountLibrary, name: "SYS$MOUNT", offset: 0x0, fn: mount},
 	{library: MountLibrary, name: "SYS$VMOUNT", offset: 0x8},
+	{library: MountLibrary, name: "GOVAX$MOUNT_CONTAINER", offset: 0x10, fn: mountContainer},
 	{library: DismountLibrary, name: "SYS$DISMOU", offset: 0x0, fn: dismount},
 }
 

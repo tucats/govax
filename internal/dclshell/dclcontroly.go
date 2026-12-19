@@ -492,6 +492,9 @@ func (c *Interpreter) interruptProcessOne() bool {
 		c.interruptEnd = interruptEnd
 	}
 
+	// $STATUS as the Ctrl/Y level leaves it, for FinishInterrupt: the
+	// RUN line the image ran from sets its own when the run stops.
+	c.interruptStatus, c.interruptStatusErr = c.status, c.statusErr
 	c.controlYTaken = true
 
 	return false
@@ -502,7 +505,10 @@ func (c *Interpreter) interruptProcessOne() bool {
 // console calls it after each line. DEBUG opens the machine debugger on
 // the image where it stopped (machine.ActivateResume), unless a session
 // is open, whose DBG> prompt comes back. The image's end ends a session
-// too, runs the image down, and makes $STATUS SS$_CONTROLY.
+// too, runs the image down, and gives $STATUS back as the Ctrl/Y level
+// left it (interruptStatus): VMS's DCL keeps it after Ctrl/Y and EXIT
+// (testdata/mnt191's F01 and G01), and STOP is taken to keep it too
+// (unconfirmed).
 func (c *Interpreter) FinishInterrupt() {
 	// A command typed at the Ctrl/Y level is done, not the run.
 	action := c.interruptEnd
@@ -532,7 +538,7 @@ func (c *Interpreter) FinishInterrupt() {
 
 	// The line's own status has been set: this one is set after it.
 	c.RunDownAbandonedImage()
-	c.setStatus(ssControlY, nil)
+	c.setStatus(c.interruptStatus, c.interruptStatusErr)
 }
 
 // forgetAttention forgets the attention key typed, and the one that

@@ -80,10 +80,18 @@ func (c *Interpreter) runSystemImage(image, text string) error {
 //
 // The dispatcher asks only about a command that has a Go handler bound to
 // it as well as an image: the image runs when it is there, the handler
-// when it isn't (docs/planning/PHASE-154 - native TYPE.md, D.1).
+// when it isn't (docs/planning/PHASE-154 - native TYPE.md, D.1). Process
+// 1 of a multiuser system runs no image (ProcessOneOnly's CALL), so
+// there the handler runs: SYSHUTDWN.COM's DISMOUNT or TYPE, and the
+// commands a test gives process 1 (docs/planning/PHASE-193 - mount
+// services.md).
 func (c *Interpreter) imageThere(image string) bool {
 	spec := strings.Trim(strings.TrimSpace(image), `"`)
 	if spec == "" {
+		return false
+	}
+
+	if c.subCLI == nil && c.Multiuser() {
 		return false
 	}
 

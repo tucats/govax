@@ -503,12 +503,3 @@ func (env *Environment) ImageData(key any, create func() any) any {
 type ImageRundowner interface {
 	Rundown()
 }
-
-// rundownImageData runs each image data value's Rundown.
-func (env *Environment) rundownImageData() {
-	for _, v := range env.imageData {
-		if r, ok := v.(ImageRundowner); ok {
-			r.Rundown()
-		}
-	}
-}

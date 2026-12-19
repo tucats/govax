@@ -13,6 +13,7 @@ import (
 	"github.com/tucats/govax/internal/fcalc"
 	"github.com/tucats/govax/internal/fortran/sysdef"
 	"github.com/tucats/govax/internal/ftnrtl"
+	"github.com/tucats/govax/internal/mountcmd"
 	"github.com/tucats/govax/internal/pcalc"
 	plisysdef "github.com/tucats/govax/internal/pli/sysdef"
 	"github.com/tucats/govax/internal/plirtl"
@@ -68,7 +69,10 @@ const (
 // DCLSHRExamples the sources of SYS$SHARE:DCLSHR.EXE and
 // SYS$SYSTEM:TYPE.EXE (internal/dclshr), with BUILDDCLSHR.COM, MYTYPE.CLD,
 // and a README.TXT (docs/planning/PHASE-154 - native TYPE.md, D.8).
-// Examples itself, SYS$EXAMPLES, holds WHAT's sources, with
+// MountExamples the sources of SYS$SYSTEM:VMOUNT.EXE and DISMOUNT.EXE,
+// the MOUNT and DISMOUNT commands (internal/mountcmd), with
+// BUILDMOUNT.COM (docs/planning/PHASE-193 - mount services.md, Decision
+// 12). Examples itself, SYS$EXAMPLES, holds WHAT's sources, with
 // BUILDWHAT.COM, WHAT.CLD, WHAT.HLP, and WHAT.TXT (internal/what;
 // docs/planning/PHASE-159 - WHAT utility.md, D.9).
 const (
@@ -77,6 +81,7 @@ const (
 	PcalcExamples  = "[SYSTEM.SYSHLP.EXAMPLES.PCALC]"
 	CLIExamples    = "[SYSTEM.SYSHLP.EXAMPLES.CLI]"
 	DCLSHRExamples = "[SYSTEM.SYSHLP.EXAMPLES.DCLSHR]"
+	MountExamples  = "[SYSTEM.SYSHLP.EXAMPLES.MOUNT]"
 )
 
 // cliExampleFiles are CLIExamples' files, internal/bootdata's
@@ -86,7 +91,7 @@ var cliExampleFiles = []string{"ledger.pli", "ledger.cld", "ledgercmd.cld", "rea
 // Directories lists every directory on the volume, each after its parent,
 // the order they are made in.
 var Directories = []string{Root, SysExe, SysMgr, SysHlp, HelpSources, DebugHelpSources, UAFHelpSources,
-	SysmanHelpSources, DiskquotaHelpSources, EDTHelpSources, Examples, FcalcExamples, PcalcExamples, CLIExamples, DCLSHRExamples, SysLib, Sources}
+	SysmanHelpSources, DiskquotaHelpSources, EDTHelpSources, Examples, FcalcExamples, PcalcExamples, CLIExamples, DCLSHRExamples, MountExamples, SysLib, Sources}
 
 // PageFile is the default page file's place on the volume, by directory
 // and name (Decision 8). It isn't one of Files(): the page file's own
@@ -199,6 +204,10 @@ func Files() []File {
 		// WHAT (docs/planning/PHASE-159 - WHAT utility.md): off until a
 		// manager installs it and gives SET COMMAND for it (WHAT.TXT).
 		{Directory: SysExe, Name: "WHAT.EXE", Format: Binary, read: whatFile(what.ImageFile)},
+		// MOUNT and DISMOUNT (docs/planning/PHASE-193 - mount
+		// services.md, Decision 12): DCL runs them for the commands.
+		{Directory: SysExe, Name: mountcmd.Mount.ImageName(), Format: Binary, read: mountcmdFile(mountcmd.Mount.Image)},
+		{Directory: SysExe, Name: mountcmd.Dismount.ImageName(), Format: Binary, read: mountcmdFile(mountcmd.Dismount.Image)},
 
 		{Directory: SysMgr, Name: "STARTUP.COM", Format: Text, read: boot("startup.com")},
 		{Directory: SysMgr, Name: "SYSTARTUP_VMS.COM", Format: Text, Kind: Seeded, read: boot("systartup_vms.com")},
@@ -281,6 +290,17 @@ func Files() []File {
 			Name:      what.VolumeName(name),
 			Format:    Text,
 			read:      whatFile(name),
+		})
+	}
+
+	// MOUNT's and DISMOUNT's sources, and the procedure that builds
+	// them.
+	for _, name := range mountcmd.ExampleFiles() {
+		files = append(files, File{
+			Directory: MountExamples,
+			Name:      mountcmd.VolumeName(name),
+			Format:    Text,
+			read:      mountcmdFile(name),
 		})
 	}
 
@@ -430,6 +450,11 @@ func fcalcSources() []string {
 	}
 
 	return names
+}
+
+// mountcmdFile returns a reader of one of internal/mountcmd's files.
+func mountcmdFile(name string) func() ([]byte, error) {
+	return func() ([]byte, error) { return fs.ReadFile(mountcmd.Files, name) }
 }
 
 // whatFile returns a reader of one of internal/what's files.

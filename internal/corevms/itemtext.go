@@ -157,6 +157,7 @@ var jpiForms = map[string]forms{
 // hexadecimal in LIB$GETSYI as F$GETSYI does (testdata/lib55).
 var syiForms = map[string]forms{
 	"SYI$_BUILD_TIME":     both(FormBuildTime),
+	"SYI$_MULTIUSER":      both(FormBoolean),
 	"SYI$_VERSION":        both(FormString),
 	"SYI$_NODE_SWVERS":    both(FormString),
 	"SYI$_NODE_SWTYPE":    both(FormString),

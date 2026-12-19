@@ -96,6 +96,7 @@ const maxNodeNameLength = 15
 //     fragment (unconfirmed).
 var syiItemsByName = map[string]func(env *Environment) itemValue{
 	"SYI$_BUILD_TIME":     func(env *Environment) itemValue { return itemPadded(BuildTime, 14) },
+	"SYI$_MULTIUSER":      func(env *Environment) itemValue { return itemByte(multiuserByte(env)) },
 	"SYI$_VERSION":        func(env *Environment) itemValue { return itemPadded(VersionString, 8) },
 	"SYI$_NODE_SWVERS":    func(env *Environment) itemValue { return itemPadded(VersionString, 4) },
 	"SYI$_NODE_SWTYPE":    func(env *Environment) itemValue { return itemPadded(vmsSoftwareType, 4) },
@@ -369,4 +370,14 @@ func (env *Environment) nodeTargetName(csidadr uint32, name string, named bool) 
 func registerSYIServices(t *ServiceTable) {
 	t.Register("SYS$GETSYI", serviceSysGetsyi)
 	t.Register("SYS$GETSYIW", serviceSysGetsyi)
+}
+
+// multiuserByte is SYI$_MULTIUSER's value for env's system: 1 when it is
+// multiuser, 0 when it is a single-user govax.
+func multiuserByte(env *Environment) uint8 {
+	if env.Multiuser() {
+		return 1
+	}
+
+	return 0
 }

@@ -1272,6 +1272,10 @@ func (c *Interpreter) subprocessRun(cli *subprocessCLI, image, commandLine strin
 
 	cli.handBack(cliYield{kind: yieldImage, driver: driver})
 
+	// The image's rundown, once its status is shown (endCLIImage): last
+	// of all, whatever this command does with the image's end.
+	defer cli.env.FinishImageRundown()
+
 	// DEBUG at the Ctrl/Y level: the image runs on under the process's
 	// debugger, whose session this command's turn is now
 	// (armResumedImage).
@@ -1279,17 +1283,14 @@ func (c *Interpreter) subprocessRun(cli *subprocessCLI, image, commandLine strin
 		return c.debugCLIImage(cli, machine.Activation{Kind: machine.ActivateResume})
 	}
 
-	// A Ctrl/Y ended the image (imageInterrupted): in a procedure, the
-	// procedure acts on it, $STATUS as it was, as for process 1's
-	// images; at level 0 the command's status is SS$_CONTROLY.
+	// A Ctrl/Y ended the image (imageInterrupted): $STATUS stays as it
+	// was, in a procedure, which acts on the Ctrl/Y, and at command level
+	// 0, where VMS 7.1 left it so after Ctrl/Y and EXIT of MOUNT's image
+	// (testdata/mnt191's F01 and G01; docs/planning/PHASE-193 - mount
+	// services.md).
 	if cli.abandoned {
 		cli.abandoned = false
-
-		if c.currentLevel() != nil {
-			c.keepStatus()
-		} else {
-			c.SetCommandStatus(ssControlY, nil)
-		}
+		c.keepStatus()
 
 		return nil
 	}
@@ -1310,7 +1311,12 @@ func (c *Interpreter) subprocessRun(cli *subprocessCLI, image, commandLine strin
 		return nil
 	}
 
-	return c.statusFailure(status)
+	// A failure's message is shown now, before the image's rundown
+	// finishes, as VMS's DCL shows it (EndImageRundown).
+	err := c.statusFailure(status)
+	c.showError(err)
+
+	return vmserrors.InhibitMessage(err)
 }
 
 // cliActivate activates image in the CLI's process, with commandLine as
@@ -1473,9 +1479,11 @@ func (c *Interpreter) endCLIImage(cli *subprocessCLI) {
 
 	// Image rundown, as for process 1's images (ImageRundown): the
 	// user-mode logical names in the process table, then everything
-	// corevms keeps per image.
+	// corevms keeps per image, but for the RTL packages' own rundown,
+	// which subprocessRun finishes once it has shown the image's status
+	// (EndImageRundown).
 	_, _ = env.Logicals.Delete(lnm.ProcessTableName, "", lnm.User)
-	env.ImageRundown()
+	env.EndImageRundown()
 	env.CommandLine = ""
 
 	c.machine.CPU.SetGPR(registers.FP, cli.fp)

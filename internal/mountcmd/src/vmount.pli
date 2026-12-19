@@ -1,0 +1,621 @@
+/* VMOUNT.PLI - the MOUNT command: a volume mounted with $MOUNT.
+ *
+ *     $ MOUNT device [label] [logical-name] [qualifiers]
+ *
+ * MOUNT makes the volume in a disk drive known to the system, as the
+ * system service $MOUNT does: a program that mounts a volume calls the
+ * same service, with the same rules. MOUNT turns the command into the
+ * service's item list, a list of the things the mount is given, each an
+ * item code and a value:
+ *
+ *   device             MNT$_DEVNAM, the drive;
+ *   label              MNT$_VOLNAM, the volume's label, which must be the
+ *                      volume's own (or anything, with
+ *                      /OVERRIDE=IDENTIFICATION);
+ *   logical-name       MNT$_LOGNAM, a name for the volume beside its
+ *                      DISK$label;
+ *   /COMMENT="text"    MNT$_COMMENT, a line for the operators, should the
+ *                      mount need their help;
+ *   /OWNER_UIC=uic     MNT$_OWNER, an owner for this mount in place of the
+ *                      volume's own;
+ *   /PROTECTION=code   MNT$_VPROT, a protection for this mount in place of
+ *                      the volume's own, a category left out getting no
+ *                      access;
+ *
+ * and the service's flags, MNT$_FLAGS, two longwords of MNT$M_ and
+ * MNT2$M_ bits:
+ *
+ *   /SYSTEM, /GROUP, /SHARE    the kind of volume: every process's, a UIC
+ *                      group's, or the jobs' that mount it (MNT$M_SYSTEM,
+ *                      MNT$M_GROUP, MNT$M_SHARE); with none, or /NOSHARE,
+ *                      the job's own;
+ *   /NOWRITE           read only (MNT$M_NOWRITE);
+ *   /NOASSIST          no operator asked for help (MNT$M_NOASSIST);
+ *   /MESSAGE           the service writes MOUNT's messages (MNT$M_MESSAGE),
+ *                      the default: with /NOMESSAGE, or govax's /NOLOG, it
+ *                      writes none, and DCL shows a failure's when MOUNT
+ *                      exits;
+ *   /QUOTA, /NOQUOTA   disk quotas on or off (MNT2$M_DISKQ, MNT$M_NODISKQ);
+ *   /NOUNLOAD          MNT$M_NOUNLOAD;
+ *   /OVERRIDE=keyword  a check left out: IDENTIFICATION (MNT$M_OVR_IDENT),
+ *                      ACCESSIBILITY, EXPIRATION, LOCK, SETID,
+ *                      SHADOW_MEMBERSHIP, OWNER_IDENTIFIER, SECURITY, and
+ *                      NO_FORCED_ERROR.
+ *
+ * On a single-user govax a volume of no kind given is a system volume, as
+ * govax's MOUNT has always made one: MOUNT asks $GETSYI whether the
+ * system is multiuser (SYI$_MULTIUSER, an item of govax's). On VMS, which
+ * hasn't the item, the answer is an error, which MOUNT takes for a
+ * multiuser system, VMS's own default of the job's volume.
+ *
+ * With no label, MOUNT asks for one ("_Label: ", and then "_Log name: "
+ * unless a logical name was given) when the device is a disk drive and
+ * the command is typed at a terminal; in a command procedure or a batch
+ * job there's no one to ask, and the parameter is missing
+ * (%DCL-W-INSFPRM). Ctrl/Z at either prompt ends the command. A RAM disk
+ * (DEFINE/DEVICE) needs no label, nor does a container's mount.
+ *
+ * /CONTAINER="name" puts a container in the drive for the mount, as an
+ * operator puts a disk pack in one. No item code of $MOUNT names a host
+ * file, so MOUNT calls govax's own routine for it,
+ * GOVAX$MOUNT_CONTAINER, which takes the item list and the container's
+ * name, asks what SYSMAN's CONTAINER ATTACH asks (OPER, then the system's
+ * list of containers or its host gate), and mounts the volume, whatever
+ * its label when none is given. MOUNT finds the routine in MOUNTSHR, the
+ * mount services' shareable image, with LIB$FIND_IMAGE_SYMBOL, and only
+ * for /CONTAINER, so the program runs on VMS too, without it.
+ *
+ * Every check is the service's, and so is every message (with /MESSAGE):
+ * %MOUNT-I-MOUNTED, %MOUNT-W-WRITELOCK, an operator's request and reply,
+ * and a refusal's message, whose status the service returns with the
+ * bit set that says it has been shown. MOUNT exits with the service's
+ * status, so $STATUS is it: SS$_NORMAL when the volume is mounted.
+ * MOUNT needs no privilege of its own.
+ *
+ * MOUNT is a program, SYS$SYSTEM:VMOUNT.EXE, which DCL runs for the
+ * command (the MOUNT verb in DCL's tables names it). DCL has parsed the
+ * command when MOUNT starts, so MOUNT asks DCL what it said, through the
+ * CLI$ routines. It uses only what VMS itself gives a program.
+ */
+
+VMOUNT: PROCEDURE OPTIONS(MAIN);
+
+%INCLUDE $MNTDEF;
+%INCLUDE $CLIMSGDEF;
+%INCLUDE $SSDEF;
+%INCLUDE $RMSDEF;
+%INCLUDE $SYIDEF;
+%INCLUDE $DVIDEF;
+%INCLUDE $DCDEF;
+%INCLUDE SYS$MOUNT;
+%INCLUDE SYS$EXIT;
+%INCLUDE CLI$PRESENT;
+%INCLUDE CLI$GET_VALUE;
+%INCLUDE LIB$GET_INPUT;
+%INCLUDE LIB$GETSYI;
+%INCLUDE LIB$FIND_IMAGE_SYMBOL;
+
+/* Three routines whose optional arguments MOUNT leaves out, declared
+ * here with those arguments passed by value: a zero is an argument left
+ * out, as the calling standard has it. LIB$GETDVI's channel is left out
+ * (the device is named), LIB$PARSE_SOGW_PROT's access names (a file's,
+ * R, W, E, and D, are the default), and LIB$CALLG is given the address
+ * of the routine it calls. */
+DECLARE LIB$GETDVI ENTRY(FIXED BINARY(31), FIXED BINARY(31) VALUE,
+                         CHARACTER(*), FIXED BINARY(31))
+        RETURNS(FIXED BINARY(31));
+DECLARE LIB$PARSE_SOGW_PROT ENTRY(CHARACTER(*), FIXED BINARY(31) VALUE,
+                                  FIXED BINARY(15), FIXED BINARY(15))
+        RETURNS(FIXED BINARY(31));
+DECLARE LIB$CALLG ENTRY(ANY, FIXED BINARY(31) VALUE)
+        RETURNS(FIXED BINARY(31));
+DECLARE LIB$PUT_OUTPUT ENTRY(CHARACTER(*))
+        RETURNS(FIXED BINARY(31));
+
+/* Statuses MOUNT makes itself: MOUNT's BADPARAM, for an owner or a
+ * protection it can't read, and SS$_NORMAL with the bit that says its
+ * message is shown (STS$M_INHIB_MSG), for a command ended by Ctrl/Z. */
+%REPLACE MOUNT_BADPARAM BY 7471124;      /* %X00720014 */
+%REPLACE NORMAL_SHOWN   BY 268435457;    /* %X10000001 */
+
+/* MOUNT's INCVOLLABEL, a label that isn't the volume's, and the bit that
+ * says a status's message is shown (STS$M_INHIB_MSG). */
+%REPLACE MOUNT_INCVOLLABEL BY 7471372;   /* %X0072010C */
+%REPLACE INHIB_MSG         BY 268435456; /* %X10000000 */
+
+/* The item list $MOUNT reads: an entry for each item, then a longword of
+ * zero, which ITEM(COUNT + 1)'s first two words are. Each entry gives
+ * the item's length, its code, the address of its value, and the
+ * address of a word for a length returned (none here). */
+DECLARE 1 ITEM(12),
+          2 LENGTH FIXED BINARY(15),
+          2 CODE   FIXED BINARY(15),
+          2 BUFFER POINTER,
+          2 RETLEN POINTER;
+
+DECLARE COUNT FIXED BINARY(31);          /* the entries filled in */
+
+/* The items' values, which stay where they are while $MOUNT reads them. */
+DECLARE DEVICE      CHARACTER(255),
+        DEVICE_LEN  FIXED BINARY(15),
+        LABEL       CHARACTER(255),
+        LABEL_LEN   FIXED BINARY(15),
+        LOGNAM      CHARACTER(255),
+        LOGNAM_LEN  FIXED BINARY(15),
+        COMMENT     CHARACTER(255),
+        COMMENT_LEN FIXED BINARY(15),
+        FLAGS(2)    FIXED BINARY(31),    /* MNT$M_, then MNT2$M_ */
+        OWNER       FIXED BINARY(31),    /* a UIC: group, then member */
+        VPROT       FIXED BINARY(15);    /* a protection mask */
+
+DECLARE CONTAINER     CHARACTER(255),
+        CONTAINER_LEN FIXED BINARY(15),
+        HAS_CONTAINER BIT(1),
+        ANY_LABEL     BIT(1),            /* /OVERRIDE=IDENTIFICATION */
+        MULTIUSER     FIXED BINARY(31),
+        SHOWN         BIT(1),            /* the service shows messages */
+        IGNORED       FIXED BINARY(31),
+        STATUS        FIXED BINARY(31);
+
+/* GOVAX$MOUNT_CONTAINER's address, and the argument list LIB$CALLG
+ * passes it: the count, the item list, and the container's name by
+ * descriptor (a fixed-length string's: its length, the type of text
+ * DSC$K_DTYPE_T, 14, the class DSC$K_CLASS_S, 1, and its address). */
+DECLARE MOUNT_CONTAINER FIXED BINARY(31);
+
+DECLARE 1 NAME_DSC,
+          2 LENGTH  FIXED BINARY(15),
+          2 DTYPE   FIXED BINARY(7),
+          2 CLASS   FIXED BINARY(7),
+          2 ADDRESS POINTER;
+
+DECLARE 1 ARGS,
+          2 COUNT    FIXED BINARY(31),
+          2 ITEMLIST POINTER,
+          2 NAME     POINTER;
+
+/* The parameters. DCL asked for the device ("_Device: ") if the line had
+ * none. */
+STATUS = CLI$GET_VALUE('DEVICE', DEVICE, DEVICE_LEN);
+
+LABEL_LEN = 0;
+IF CLI$PRESENT('LABEL') = CLI$_PRESENT THEN
+    STATUS = CLI$GET_VALUE('LABEL', LABEL, LABEL_LEN);
+LABEL_LEN = TRIMMED(LABEL, LABEL_LEN);
+
+LOGNAM_LEN = 0;
+IF CLI$PRESENT('LOGICAL_NAME') = CLI$_PRESENT THEN
+    STATUS = CLI$GET_VALUE('LOGICAL_NAME', LOGNAM, LOGNAM_LEN);
+
+HAS_CONTAINER = ASSERTED('CONTAINER');
+IF HAS_CONTAINER THEN
+    STATUS = CLI$GET_VALUE('CONTAINER', CONTAINER, CONTAINER_LEN);
+
+ANY_LABEL = ASSERTED('OVERRIDE.IDENTIFICATION');
+
+/* With no label, ask for one where VMS's MOUNT asks. */
+IF LABEL_LEN = 0 & ^HAS_CONTAINER & ^ANY_LABEL &
+   IS_DRIVE(SUBSTR(DEVICE, 1, DEVICE_LEN)) THEN
+    CALL ASK_LABEL;
+
+/* The flags. */
+FLAGS(1) = 0;
+FLAGS(2) = 0;
+
+/* SYI$_MULTIUSER is a byte: MULTIUSER is cleared first, for the call to
+ * fill in its low byte. */
+MULTIUSER = 0;
+STATUS = LIB$GETSYI(SYI$_MULTIUSER, MULTIUSER);
+IF MOD(STATUS, 2) = 0 THEN
+    MULTIUSER = 1;
+
+IF ASSERTED('SYSTEM') THEN
+    FLAGS(1) = FLAGS(1) + MNT$M_SYSTEM;
+ELSE IF ASSERTED('GROUP') THEN
+    FLAGS(1) = FLAGS(1) + MNT$M_GROUP;
+ELSE IF ASSERTED('SHARE') THEN
+    FLAGS(1) = FLAGS(1) + MNT$M_SHARE;
+ELSE IF ^NEGATED('SHARE') & ^ANY_LABEL & MULTIUSER = 0 THEN
+    FLAGS(1) = FLAGS(1) + MNT$M_SYSTEM;
+
+IF NEGATED('WRITE') THEN
+    FLAGS(1) = FLAGS(1) + MNT$M_NOWRITE;
+
+/* A container's mount never waits for an operator. */
+IF NEGATED('ASSIST') | HAS_CONTAINER THEN
+    FLAGS(1) = FLAGS(1) + MNT$M_NOASSIST;
+
+SHOWN = ^NEGATED('MESSAGE') & ^NEGATED('LOG');
+IF SHOWN THEN
+    FLAGS(1) = FLAGS(1) + MNT$M_MESSAGE;
+
+IF ASSERTED('QUOTA') THEN
+    FLAGS(2) = FLAGS(2) + MNT2$M_DISKQ;
+ELSE IF NEGATED('QUOTA') THEN
+    FLAGS(1) = FLAGS(1) + MNT$M_NODISKQ;
+
+IF NEGATED('UNLOAD') THEN
+    FLAGS(1) = FLAGS(1) + MNT$M_NOUNLOAD;
+
+IF ANY_LABEL THEN
+    FLAGS(1) = FLAGS(1) + MNT$M_OVR_IDENT;
+IF ASSERTED('OVERRIDE.ACCESSIBILITY') THEN
+    FLAGS(1) = FLAGS(1) + MNT$M_OVR_ACCESS;
+IF ASSERTED('OVERRIDE.EXPIRATION') THEN
+    FLAGS(1) = FLAGS(1) + MNT$M_OVR_EXP;
+IF ASSERTED('OVERRIDE.LOCK') THEN
+    FLAGS(1) = FLAGS(1) + MNT$M_OVR_LOCK;
+IF ASSERTED('OVERRIDE.SETID') THEN
+    FLAGS(1) = FLAGS(1) + MNT$M_OVR_SETID;
+IF ASSERTED('OVERRIDE.SHADOW_MEMBERSHIP') THEN
+    FLAGS(1) = FLAGS(1) + MNT$M_OVR_SHAMEM;
+IF ASSERTED('OVERRIDE.OWNER_IDENTIFIER') THEN
+    FLAGS(1) = FLAGS(1) + MNT$M_OVR_VOLO;
+IF ASSERTED('OVERRIDE.SECURITY') THEN
+    FLAGS(2) = FLAGS(2) + MNT2$M_OVR_SECURITY;
+IF ASSERTED('OVERRIDE.NO_FORCED_ERROR') THEN
+    FLAGS(2) = FLAGS(2) + MNT2$M_OVR_NOFE;
+
+/* The item list. */
+COUNT = 0;
+CALL ADD_ITEM(MNT$_DEVNAM, DEVICE_LEN, ADDR(DEVICE));
+IF LABEL_LEN > 0 THEN
+    CALL ADD_ITEM(MNT$_VOLNAM, LABEL_LEN, ADDR(LABEL));
+IF LOGNAM_LEN > 0 THEN
+    CALL ADD_ITEM(MNT$_LOGNAM, LOGNAM_LEN, ADDR(LOGNAM));
+CALL ADD_ITEM(MNT$_FLAGS, 8, ADDR(FLAGS));
+
+IF ASSERTED('COMMENT') THEN DO;
+    STATUS = CLI$GET_VALUE('COMMENT', COMMENT, COMMENT_LEN);
+    IF COMMENT_LEN > 0 THEN
+        CALL ADD_ITEM(MNT$_COMMENT, COMMENT_LEN, ADDR(COMMENT));
+END;
+
+IF ASSERTED('OWNER_UIC') THEN DO;
+    CALL READ_OWNER;
+    CALL ADD_ITEM(MNT$_OWNER, 4, ADDR(OWNER));
+END;
+
+IF ASSERTED('PROTECTION') THEN DO;
+    CALL READ_PROTECTION;
+    CALL ADD_ITEM(MNT$_VPROT, 2, ADDR(VPROT));
+END;
+
+/* The list's end. */
+ITEM(COUNT + 1).LENGTH = 0;
+ITEM(COUNT + 1).CODE = 0;
+
+IF HAS_CONTAINER THEN
+    STATUS = MOUNT_WITH_CONTAINER();
+ELSE
+    STATUS = SYS$MOUNT(ITEM);
+
+/* A label that can't be one, a file's name, say, is refused as any wrong
+ * label is; with the refusal shown, a line tells how a container file is
+ * mounted, as govax's MOUNT tells it (a line of govax's own, not VMS's). */
+IF SHOWN & MOD(STATUS, INHIB_MSG) = MOUNT_INCVOLLABEL & LABEL_LEN > 0 THEN
+    IF LABEL_LEN > 12 | FILE_LIKE(SUBSTR(LABEL, 1, LABEL_LEN)) THEN
+        IGNORED = LIB$PUT_OUTPUT('-GOVAX-I-REASON, a container file is ' ||
+            'named by /CONTAINER: MOUNT/CONTAINER="file" device');
+
+/* The service's status is the command's. */
+STATUS = SYS$EXIT(STATUS);
+
+
+/* FILE_LIKE reports whether a label has a character a host file's name
+ * has and a volume's label doesn't (a label longer than twelve characters
+ * can't be one either; its caller asks that, since LENGTH here is the
+ * item list's). */
+FILE_LIKE: PROCEDURE(TEXT) RETURNS(BIT(1));
+
+DECLARE TEXT CHARACTER(*);
+
+RETURN(INDEX(TEXT, '.') > 0 | INDEX(TEXT, '/') > 0 |
+       INDEX(TEXT, '\') > 0 | INDEX(TEXT, '[') > 0 | INDEX(TEXT, ':') > 0);
+
+END FILE_LIKE;
+
+
+/* ADD_ITEM puts an item in the list: its code, its value's length, and
+ * the value's address. */
+ADD_ITEM: PROCEDURE(ITEM_CODE, ITEM_LENGTH, ITEM_BUFFER);
+
+DECLARE ITEM_CODE   FIXED BINARY(31),
+        ITEM_LENGTH FIXED BINARY(15),
+        ITEM_BUFFER POINTER;
+
+COUNT = COUNT + 1;
+ITEM(COUNT).LENGTH = ITEM_LENGTH;
+ITEM(COUNT).CODE = ITEM_CODE;
+ITEM(COUNT).BUFFER = ITEM_BUFFER;
+ITEM(COUNT).RETLEN = NULL();
+
+END ADD_ITEM;
+
+
+/* ASSERTED says whether the command has the qualifier or keyword NAME,
+ * and NEGATED whether it has its negation (/NONAME). One that isn't on
+ * the line is neither. */
+ASSERTED: PROCEDURE(NAME) RETURNS(BIT(1));
+
+DECLARE NAME CHARACTER(*);
+
+RETURN(CLI$PRESENT(NAME) = CLI$_PRESENT);
+
+END ASSERTED;
+
+NEGATED: PROCEDURE(NAME) RETURNS(BIT(1));
+
+DECLARE NAME CHARACTER(*);
+
+RETURN(CLI$PRESENT(NAME) = CLI$_NEGATED);
+
+END NEGATED;
+
+
+/* IS_DRIVE says whether NAME is a disk drive the system has, a RAM disk
+ * excepted: a mount from one needs a label. A device that isn't there,
+ * or isn't a disk, is left to $MOUNT, which says what is wrong with it. */
+IS_DRIVE: PROCEDURE(NAME) RETURNS(BIT(1));
+
+DECLARE NAME     CHARACTER(*),
+        DEVCLASS FIXED BINARY(31),
+        DEVTYPE  FIXED BINARY(31);
+
+IF MOD(LIB$GETDVI(DVI$_DEVCLASS, 0, NAME, DEVCLASS), 2) = 0 THEN
+    RETURN('0'B);
+
+IF DEVCLASS ^= DC$_DISK THEN
+    RETURN('0'B);
+
+IF MOD(LIB$GETDVI(DVI$_DEVTYPE, 0, NAME, DEVTYPE), 2) = 0 THEN
+    RETURN('0'B);
+
+RETURN(DEVTYPE ^= DT$_RAM_DISK);
+
+END IS_DRIVE;
+
+
+/* ASK_LABEL asks for the label at the terminal, again while the reply
+ * is empty, and then for a logical name, unless one was given: an empty
+ * reply gives none. A reply is read as DCL reads a parameter typed on
+ * the line: in quotation marks as it is, otherwise in upper case. With
+ * no terminal to ask at (SYS$INPUT isn't one), the parameter is missing,
+ * as DCL says of one; Ctrl/Z at either prompt ends the command. */
+ASK_LABEL: PROCEDURE;
+
+DECLARE REPLY     CHARACTER(255),
+        REPLY_LEN FIXED BINARY(15),
+        TERMINAL  FIXED BINARY(31);
+
+TERMINAL = 0;
+STATUS = LIB$GETDVI(DVI$_TRM, 0, 'SYS$INPUT', TERMINAL);
+IF MOD(STATUS, 2) = 0 | TERMINAL = 0 THEN
+    STATUS = SYS$EXIT(CLI$_INSFPRM);
+
+DO WHILE (LABEL_LEN = 0);
+    STATUS = LIB$GET_INPUT(REPLY, '_Label: ', REPLY_LEN);
+    CALL END_AT(STATUS);
+    CALL PARAMETER_TEXT(REPLY, REPLY_LEN, LABEL, LABEL_LEN);
+END;
+
+IF LOGNAM_LEN > 0 THEN
+    RETURN;
+
+STATUS = LIB$GET_INPUT(REPLY, '_Log name: ', REPLY_LEN);
+CALL END_AT(STATUS);
+
+REPLY_LEN = TRIMMED(REPLY, REPLY_LEN);
+IF REPLY_LEN > 0 THEN DO;
+    LOGNAM = UPPER(SUBSTR(REPLY, 1, REPLY_LEN));
+    LOGNAM_LEN = REPLY_LEN;
+END;
+
+END ASK_LABEL;
+
+
+/* END_AT ends the command after a prompt's read: Ctrl/Z (RMS$_EOF) ends
+ * it as DCL ends a command at its own prompt, SS$_NORMAL with nothing
+ * shown; any other failure is the command's status. */
+END_AT: PROCEDURE(READ_STATUS);
+
+DECLARE READ_STATUS FIXED BINARY(31),
+        IGNORED     FIXED BINARY(31);
+
+IF READ_STATUS = RMS$_EOF THEN
+    IGNORED = SYS$EXIT(NORMAL_SHOWN);
+
+IF MOD(READ_STATUS, 2) = 0 THEN
+    IGNORED = SYS$EXIT(READ_STATUS);
+
+END END_AT;
+
+
+/* PARAMETER_TEXT reads a reply as a parameter's value: its blanks at
+ * either end dropped; in quotation marks, what is between them, with ""
+ * one quotation mark; otherwise in upper case. */
+PARAMETER_TEXT: PROCEDURE(TEXT, TEXT_LEN, RESULT, RESULT_LEN);
+
+DECLARE TEXT       CHARACTER(*),
+        TEXT_LEN   FIXED BINARY(15),
+        RESULT     CHARACTER(*),
+        RESULT_LEN FIXED BINARY(15),
+        FIRST      FIXED BINARY(31),
+        LAST       FIXED BINARY(31),
+        I          FIXED BINARY(31);
+
+FIRST = 1;
+LAST = TEXT_LEN;
+DO WHILE (FIRST <= LAST & SUBSTR(TEXT, FIRST, 1) = ' ');
+    FIRST = FIRST + 1;
+END;
+DO WHILE (LAST >= FIRST & SUBSTR(TEXT, LAST, 1) = ' ');
+    LAST = LAST - 1;
+END;
+
+RESULT_LEN = 0;
+
+IF LAST - FIRST >= 1 & SUBSTR(TEXT, FIRST, 1) = '"' &
+   SUBSTR(TEXT, LAST, 1) = '"' THEN DO;
+    I = FIRST + 1;
+    DO WHILE (I < LAST);
+        RESULT_LEN = RESULT_LEN + 1;
+        SUBSTR(RESULT, RESULT_LEN, 1) = SUBSTR(TEXT, I, 1);
+        IF SUBSTR(TEXT, I, 1) = '"' THEN
+            I = I + 1;
+        I = I + 1;
+    END;
+END;
+ELSE IF LAST >= FIRST THEN DO;
+    RESULT_LEN = LAST - FIRST + 1;
+    SUBSTR(RESULT, 1, RESULT_LEN) = UPPER(SUBSTR(TEXT, FIRST, RESULT_LEN));
+END;
+
+RESULT_LEN = TRIMMED(RESULT, RESULT_LEN);
+
+END PARAMETER_TEXT;
+
+
+/* TRIMMED is the length of the first TEXT_LEN characters of TEXT without
+ * the blanks at their end: a label is padded with blanks to twelve
+ * characters, and its blanks aren't part of it. */
+TRIMMED: PROCEDURE(TEXT, TEXT_LEN) RETURNS(FIXED BINARY(15));
+
+DECLARE TEXT     CHARACTER(*),
+        TEXT_LEN FIXED BINARY(15),
+        N        FIXED BINARY(15);
+
+N = TEXT_LEN;
+DO WHILE (N > 0);
+    IF SUBSTR(TEXT, N, 1) ^= ' ' THEN
+        RETURN(N);
+    N = N - 1;
+END;
+
+RETURN(0);
+
+END TRIMMED;
+
+
+/* UPPER is TEXT in upper case. */
+UPPER: PROCEDURE(TEXT) RETURNS(CHARACTER(255) VARYING);
+
+DECLARE TEXT CHARACTER(*);
+
+RETURN(TRANSLATE(TEXT, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+                       'abcdefghijklmnopqrstuvwxyz'));
+
+END UPPER;
+
+
+/* READ_OWNER reads /OWNER_UIC's value, a UIC written [group,member] in
+ * octal, into OWNER: the group in the high word, the member in the low.
+ * Any other value is MOUNT's BADPARAM. */
+READ_OWNER: PROCEDURE;
+
+DECLARE TEXT     CHARACTER(64),
+        TEXT_LEN FIXED BINARY(15),
+        PART     FIXED BINARY(31),       /* 1 the group, 2 the member */
+        VALUE(2) FIXED BINARY(31),
+        DIGITS   FIXED BINARY(31),
+        C        CHARACTER(1),
+        I        FIXED BINARY(31);
+
+STATUS = CLI$GET_VALUE('OWNER_UIC', TEXT, TEXT_LEN);
+TEXT_LEN = TRIMMED(TEXT, TEXT_LEN);
+
+IF TEXT_LEN < 5 | SUBSTR(TEXT, 1, 1) ^= '[' |
+   SUBSTR(TEXT, TEXT_LEN, 1) ^= ']' THEN
+    STATUS = SYS$EXIT(MOUNT_BADPARAM);
+
+PART = 1;
+VALUE(1) = 0;
+VALUE(2) = 0;
+DIGITS = 0;
+
+DO I = 2 TO TEXT_LEN - 1;
+    C = SUBSTR(TEXT, I, 1);
+    IF C = ',' & PART = 1 & DIGITS > 0 THEN DO;
+        PART = 2;
+        DIGITS = 0;
+    END;
+    ELSE IF C >= '0' & C <= '7' THEN DO;
+        VALUE(PART) = VALUE(PART) * 8 + INDEX('01234567', C) - 1;
+        DIGITS = DIGITS + 1;
+    END;
+    ELSE
+        STATUS = SYS$EXIT(MOUNT_BADPARAM);
+END;
+
+/* A group and a member are each at most a word: 177777 in octal. */
+IF PART ^= 2 | DIGITS = 0 | VALUE(1) > 65535 | VALUE(2) > 65535 THEN
+    STATUS = SYS$EXIT(MOUNT_BADPARAM);
+
+OWNER = VALUE(1) * 65536 + VALUE(2);
+
+END READ_OWNER;
+
+
+/* READ_PROTECTION reads /PROTECTION's value, a list of categories and
+ * their access (S:RWED, O:RWED, G:RE, W), into VPROT, the mask whose
+ * bits deny access: DCL gives the list's items one at a time, which
+ * READ_PROTECTION puts together again, separated by commas, for
+ * LIB$PARSE_SOGW_PROT. A category the list leaves out is denied all
+ * access, as the DCL Dictionary says of MOUNT/PROTECTION. A value the
+ * routine can't read is MOUNT's BADPARAM. */
+READ_PROTECTION: PROCEDURE;
+
+DECLARE TEXT      CHARACTER(255),
+        TEXT_LEN  FIXED BINARY(15),
+        PART      CHARACTER(64),
+        PART_LEN  FIXED BINARY(15),
+        OWNERSHIP FIXED BINARY(15);
+
+TEXT_LEN = 0;
+STATUS = CLI$GET_VALUE('PROTECTION', PART, PART_LEN);
+
+DO WHILE (MOD(STATUS, 2) = 1);
+    IF TEXT_LEN > 0 THEN DO;
+        TEXT_LEN = TEXT_LEN + 1;
+        SUBSTR(TEXT, TEXT_LEN, 1) = ',';
+    END;
+
+    SUBSTR(TEXT, TEXT_LEN + 1, PART_LEN) = SUBSTR(PART, 1, PART_LEN);
+    TEXT_LEN = TEXT_LEN + PART_LEN;
+    STATUS = CLI$GET_VALUE('PROTECTION', PART, PART_LEN);
+END;
+
+STATUS = LIB$PARSE_SOGW_PROT(SUBSTR(TEXT, 1, TEXT_LEN), 0, VPROT, OWNERSHIP);
+IF MOD(STATUS, 2) = 0 THEN
+    STATUS = SYS$EXIT(MOUNT_BADPARAM);
+
+END READ_PROTECTION;
+
+
+/* MOUNT_WITH_CONTAINER calls GOVAX$MOUNT_CONTAINER with the item list and
+ * the container's name, through LIB$CALLG, and returns its status. The
+ * routine is found in MOUNTSHR by its name; where there is none (on
+ * VMS), LIB$FIND_IMAGE_SYMBOL's status is the command's. */
+MOUNT_WITH_CONTAINER: PROCEDURE RETURNS(FIXED BINARY(31));
+
+DECLARE FOUND FIXED BINARY(31);
+
+FOUND = LIB$FIND_IMAGE_SYMBOL('MOUNTSHR', 'GOVAX$MOUNT_CONTAINER',
+                              MOUNT_CONTAINER);
+IF MOD(FOUND, 2) = 0 THEN
+    RETURN(FOUND);
+
+NAME_DSC.LENGTH = CONTAINER_LEN;
+NAME_DSC.DTYPE = 14;
+NAME_DSC.CLASS = 1;
+NAME_DSC.ADDRESS = ADDR(CONTAINER);
+
+ARGS.COUNT = 2;
+ARGS.ITEMLIST = ADDR(ITEM);
+ARGS.NAME = ADDR(NAME_DSC);
+
+RETURN(LIB$CALLG(ARGS, MOUNT_CONTAINER));
+
+END MOUNT_WITH_CONTAINER;
+
+END VMOUNT;

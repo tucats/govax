@@ -117,7 +117,8 @@ func TestSessionNoControlY(t *testing.T) {
 // TestSessionControlYLevel is the Ctrl/Y level at a session's command
 // level 0 (Phase 149, subtask 7): the image a Ctrl/Y interrupted waits,
 // paused, while DCL's own commands run; a command that runs an image
-// ends it first, then runs; and STOP ends it, $STATUS SS$_CONTROLY.
+// ends it first, then runs; and STOP ends it, $STATUS as it was (VMS
+// 7.1 keeps it after Ctrl/Y and EXIT, testdata/mnt191's F01).
 func TestSessionControlYLevel(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -157,7 +158,8 @@ func TestSessionControlYLevel(t *testing.T) {
 	for _, want := range []string{
 		"$ RUN LOOP\n" + interrupt + "$ X = 7\n$ RUN QUIET\n$ WRITE",
 		"\nQUIET RAN %X00000001 X 7\n",
-		"$ STOP\n$ WRITE SYS$OUTPUT \"STOPPED \", $STATUS\nSTOPPED %X00000611\n",
+		// $STATUS as the WRITE before RUN LOOP left it, RMS$_NORMAL.
+		"$ STOP\n$ WRITE SYS$OUTPUT \"STOPPED \", $STATUS\nSTOPPED %X00010001\n",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the transcript lacks %q", want)

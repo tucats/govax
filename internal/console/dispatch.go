@@ -8,6 +8,7 @@ import (
 
 	"github.com/tucats/govax/internal/anl"
 	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/security"
 
 	"github.com/tucats/govax/internal/dcl"
 	"github.com/tucats/govax/internal/dclcmd"
@@ -904,6 +905,26 @@ func (d *Dispatcher) bindGrammar() {
 			q.Container = r.String("CONTAINER")
 		}
 
+		// /OWNER_UIC and /PROTECTION (Phase 193, Answer 2): a category
+		// /PROTECTION leaves out gets no access, by the DCL Dictionary.
+		if asserted("OWNER_UIC") {
+			uic, err := security.ParseUIC(r.String("OWNER_UIC"), nil)
+			if err != nil {
+				return vmserrors.New(vmserrors.MOUNT_BADPARAM)
+			}
+
+			q.Owner, q.HasOwner = uic, true
+		}
+
+		if asserted("PROTECTION") {
+			p, err := security.ParseProtection(strings.Join(r.List("PROTECTION"), ","), security.Protection(0xFFFF))
+			if err != nil {
+				return vmserrors.New(vmserrors.MOUNT_BADPARAM)
+			}
+
+			q.Protection, q.HasProtection = uint16(p), true
+		}
+
 		return d.Console.cmd().MountCommand(dclcmd.MountRequest{
 			Device:      r.String("DEVICE"),
 			Label:       r.String("LABEL"),
@@ -928,7 +949,8 @@ func (d *Dispatcher) bindGrammar() {
 	})
 
 	g.Bind("DISMOUNT", func(r *dcl.Result) error {
-		return d.Console.cmd().DismountCommand(r.String("DEVICE"), r.Present("ABORT"), r.Negated("UNLOAD"))
+		return d.Console.cmd().DismountCommand(r.String("DEVICE"), r.Present("ABORT"), r.Negated("UNLOAD"),
+			slices.Contains(r.List("OVERRIDE"), "CHECKS"))
 	})
 
 	// Phase 23 (docs/planning/PHASE-23.md, subtask 1): INITIALIZE/VAX carries

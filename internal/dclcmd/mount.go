@@ -316,6 +316,27 @@ func (c *Context) normalStatus(err error) error {
 // MNT$_VOLNAM is.
 func (c *Context) MountVolume(req MountRequest) error { return c.mountCommand(req) }
 
+// MountNeedsLabel reports whether a $MOUNT of device must name the
+// volume's label: a mount from a disk drive the system has, which isn't
+// a RAM disk. A RAM disk's label is its DEFINE/DEVICE label or its
+// unit's name when none is given (mountRAMDisk), a govax device VMS
+// hasn't. A device that isn't there, or isn't a disk, gets its own
+// refusal (NOSUCHDEV, NOTFILEDEV, ...) rather than BADPARAM
+// (unconfirmed: VMS 7.1's probe gave no case of both), and VMOUNT.EXE
+// asks for a label by the same rule.
+func (c *Context) MountNeedsLabel(device string) bool {
+	physical, err := c.mountDevice(c.ResolveUnit(device))
+	if err != nil || !deviceNameValid(physical) {
+		return false
+	}
+
+	if _, ramDisk := RAMDiskName(physical); ramDisk {
+		return false
+	}
+
+	return c.driveExists(physical) && !c.notDisk(physical)
+}
+
 // mountCommand is MountCommand's work.
 func (c *Context) mountCommand(req MountRequest) error {
 	q := req.Qualifiers
@@ -443,7 +464,14 @@ func (c *Context) mountCommand(req MountRequest) error {
 // the operators for it, unless /NOASSIST (assistedMount).
 func (c *Context) mountFromDrive(physical, label, logical string, anyLabel bool, q MountQualifiers, kind rms.MountKind) error {
 	if label == "" && !anyLabel {
+		// A service's mount names no label for a drive the system
+		// hasn't: the drive's NOSUCHDEV, as VMOUNT.EXE asks for a label
+		// only for a drive there is (MountNeedsLabel).
 		if c.Service {
+			if !c.driveExists(physical) {
+				return mountFailure(vmserrors.MOUNT_NOSUCHDEV)
+			}
+
 			return mountFailure(vmserrors.MOUNT_BADPARAM)
 		}
 
@@ -1041,9 +1069,10 @@ func (c *Context) hostCommandPrivilege() error {
 // volume GRPNAM (unconfirmed).
 //
 // A DISMOUNT that succeeds raises the volume's dismount alarm
-// (volumealarm.go); noUnload is /NOUNLOAD, which the alarm names.
-func (c *Context) DismountCommand(device string, abort, noUnload bool) error {
-	return c.normalStatus(c.DismountVolume(device, abort, noUnload, false))
+// (volumealarm.go); noUnload is /NOUNLOAD, which the alarm names, and
+// overrideChecks /OVERRIDE=CHECKS (DismountVolume).
+func (c *Context) DismountCommand(device string, abort, noUnload, overrideChecks bool) error {
+	return c.normalStatus(c.DismountVolume(device, abort, noUnload, overrideChecks))
 }
 
 // DismountVolume is the mount engine's dismount (docs/planning/PHASE-193
@@ -1228,7 +1257,9 @@ func (c *Context) ownsVolume(physical string) bool {
 // %SYSTEM-W-NOSUCHDEV for a device the system hasn't (%X00000908, VMS
 // 7.3: testdata/msg157's K08), %SYSTEM-F-DEVNOTMOUNT for one it has.
 func (c *Context) notMounted(physical string) error {
-	if !c.deviceExists(physical) {
+	// An empty drive is a device the system has (DEVNOTMOUNT, VMS 7.1's
+	// for DUA3: in testdata/mnt193's H cases), as MOUNT's MEDOFL says.
+	if !c.driveExists(physical) {
 		return vmserrors.New(vmserrors.SS_NOSUCHDEV)
 	}
 

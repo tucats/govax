@@ -11,6 +11,12 @@
 ; command calls SYS$MOUNT, so its routine, MNT$VMOUNT, signals
 ; LIB$_NOTIMPL.
 ;
+; ^X10 on are govax's own routines, after VMS's slots: a program that
+; calls one runs only on govax. GOVAX$MOUNT_CONTAINER(itmlst, container)
+; is $MOUNT with a container put in the drive for the mount, MOUNT's
+; /CONTAINER; VMOUNT.EXE finds it with LIB$FIND_IMAGE_SYMBOL. A new one
+; goes at the end.
+;
 ; Each entry jumps to its routine in MNT_SHIMS.MAR. RTLSHIM.MAR's macros
 ; explain the forms, and BUILDMOUNTSHR.COM how to move a routine to VAX
 ; code.
@@ -20,4 +26,5 @@
 
 	$RTL_CALL	SYS$MOUNT,0000
 	$RTL_CALL_PLAIN	SYS$VMOUNT,0008,MNT$VMOUNT
+	$RTL_CALL	GOVAX$MOUNT_CONTAINER,0010
 	.END

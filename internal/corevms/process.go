@@ -503,6 +503,22 @@ func serviceSysAdjwsl(env *Environment, argv []uint32) (uint32, error) {
 // image started by RUN returns or exits (and does its own logical-name
 // rundown alongside).
 func (env *Environment) ImageRundown() {
+	env.EndImageRundown()
+	env.FinishImageRundown()
+}
+
+// EndImageRundown is ImageRundown but for its last step, the RTL
+// packages' own rundown of the image's data (ImageData's
+// ImageRundowner), which FinishImageRundown takes. A process's CLI shows
+// a failed image's status between them, as VMS's DCL shows an image's
+// status before the image is run down: a MOUNT that waited for an
+// operator, stopped by STOP/QUEUE/ENTRY, wrote %JBC-F-JOBABORT, then
+// its request's cancel, %MOUNT-I-OPRQSTCAN (testdata/mnt191's H02).
+func (env *Environment) EndImageRundown() {
+	// What an earlier image left, should no FinishImageRundown have
+	// followed its EndImageRundown.
+	env.FinishImageRundown()
+
 	env.residentPages(env) // the working set's peak, before the image's pages go
 	env.CloseFiles()
 	env.deassignUserChannels()
@@ -527,9 +543,21 @@ func (env *Environment) ImageRundown() {
 	env.qiowWaits = nil
 	env.enqWaits = nil
 	env.releaseHeap()
-	env.rundownImageData()
-	env.imageData = nil
+	env.endedImageData, env.imageData = env.imageData, nil
 	env.Process.ImageName = ""
+}
+
+// FinishImageRundown runs down the data the RTL packages kept for the
+// image EndImageRundown ended (ImageRundowner), once.
+func (env *Environment) FinishImageRundown() {
+	data := env.endedImageData
+	env.endedImageData = nil
+
+	for _, v := range data {
+		if r, ok := v.(ImageRundowner); ok {
+			r.Rundown()
+		}
+	}
 }
 
 // The small process-control services (docs/planning/PHASE-26.md subtask 30):

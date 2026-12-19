@@ -407,10 +407,12 @@
    FREE_GBLPAGES, and CONTIG_GBLPAGES), and IJOBLIM, the largest number
    of interactive logins that the system accepts at once.
 
-   One item, BUILD_TIME, is a govax extension.  It returns the time at
+   Two items are govax extensions.  BUILD_TIME returns the time at
    which this govax was built, as a local date and time ("27-NOV-2026
    16:01:14"), or 14 blanks for a govax built without a build time.  Its
    $GETSYI item code, SYI$_BUILD_TIME, is %X7001, which $SYIDEF defines.
+   MULTIUSER returns TRUE on a multiuser system (govax --multiuser) and
+   FALSE on a single-user one; its item code, SYI$_MULTIUSER, is %X7002.
 
    Example:
 

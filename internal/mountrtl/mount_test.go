@@ -195,7 +195,7 @@ func TestMountService(t *testing.T) {
 	calls := []mountCall{
 		{Name: "NOLIST", NoList: true},
 		{Name: "NODEV", Items: []mountItem{vol("RAMT"), none}},
-		{Name: "NOVOL", Items: []mountItem{dev("MDA3:"), none}},
+		{Name: "NOVOL", Items: []mountItem{dev("DUA7:"), none}},
 		{Name: "ZEROLEN", Items: []mountItem{{Code: "DEVNAM", Text: "MDA3:", Length: 0}, vol("RAMT")}},
 		{Name: "UNKNOWN", Items: []mountItem{dev("MDA3:"), vol("RAMT"), {Code: "99", Long: "0", Length: -1}}},
 		{Name: "CONFQUAL", Items: []mountItem{dev("MDA3:"), flags("MNT$M_OVR_IDENT!MNT$M_SHARE")}},

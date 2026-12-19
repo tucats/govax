@@ -86,6 +86,14 @@ var GovaxDefinitions = withHFS(map[string]uint32{
 	// time as YYYYMMDDHHMMSS (cmd/govax's BuildTime, set at link time by
 	// build.sh), which F$GETSYI shows as a local time in VMS's form.
 	"SYI$_BUILD_TIME": 0x7001,
+
+	// SYI$_MULTIUSER is whether the system is multiuser (govax
+	// --multiuser): a byte, 1 or 0, which F$GETSYI shows as TRUE or
+	// FALSE. VMOUNT.EXE reads it for MOUNT's default kind of volume, a
+	// system volume on a single-user govax (docs/planning/PHASE-193 -
+	// mount services.md, Decision 12); on VMS, which hasn't the item,
+	// $GETSYI's BADPARAM is taken as a multiuser system.
+	"SYI$_MULTIUSER": 0x7002,
 })
 
 // withHFS is defs with HFSDefinitions added: HFSRTL's names, kept in

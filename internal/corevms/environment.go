@@ -181,6 +181,11 @@ type Environment struct {
 	// VMS, so ImageRundown forgets it.
 	imageData map[any]any
 
+	// endedImageData is the ended image's imageData, between
+	// EndImageRundown and FinishImageRundown: its RTL packages' own
+	// rundown, which a CLI runs once it has shown the image's status.
+	endedImageData map[any]any
+
 	// heapPages is the image's page pool, which LIB$GET_VM_PAGE and
 	// the zones take P0 pages from (memory.go), and defaultHeap and
 	// stringHeap the zones the RTL makes for itself, the default zone

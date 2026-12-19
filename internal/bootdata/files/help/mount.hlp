@@ -221,6 +221,26 @@
    SECURITY, and SHADOW_MEMBERSHIP require the VOLPRO privilege unless
    you own the volume (%MOUNT-F-NOPRIV).
 
+/OWNER_UIC
+
+   /OWNER_UIC=[group,member]
+
+   Makes the UIC the owner of the volume for this mount, in place of the
+   owner that the volume records.  The group and member numbers are
+   octal.  Requires the VOLPRO privilege unless you own the volume
+   (%MOUNT-F-NOPRIV).
+
+/PROTECTION
+
+   /PROTECTION=(category[:access][,...])
+
+   Gives the volume a protection for this mount, in place of the
+   protection that the volume records.  The categories are SYSTEM,
+   OWNER, GROUP, and WORLD, and the access is any of R (read), W
+   (write), E (execute, which is create on a volume), and D (delete).
+   A category that you leave out has no access.  Requires the VOLPRO
+   privilege unless you own the volume (%MOUNT-F-NOPRIV).
+
 /QUOTA
 
       /[NO]QUOTA

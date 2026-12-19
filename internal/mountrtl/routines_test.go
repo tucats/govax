@@ -1,6 +1,7 @@
 package mountrtl
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/tucats/govax/internal/corevms"
@@ -58,7 +59,8 @@ func TestTables(t *testing.T) {
 
 // TestImageServices holds vmsdef's lists of the two images' services,
 // which FORTRAN's $SYSSRVNAM and PL/I's modules declare, to the vectors:
-// every documented entry (SYS$VMOUNT is VMS's MOUNT command's own).
+// every documented entry (SYS$VMOUNT is VMS's MOUNT command's own, and
+// GOVAX$MOUNT_CONTAINER govax's, not a service).
 func TestImageServices(t *testing.T) {
 	t.Parallel()
 
@@ -66,7 +68,7 @@ func TestImageServices(t *testing.T) {
 		var want []string
 
 		for _, e := range entries {
-			if e.library == library && e.name != "SYS$VMOUNT" {
+			if e.library == library && e.name != "SYS$VMOUNT" && strings.HasPrefix(e.name, "SYS$") {
 				want = append(want, e.name)
 			}
 		}

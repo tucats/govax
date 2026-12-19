@@ -150,10 +150,18 @@ type Shell struct {
 	// decided for the image it interrupted, once the run it stopped is
 	// over (FinishInterrupt): the debugger, or the image's end.
 	interruptEnd interruptAction
-	stopping            bool
-	stopExit            procedureExit
-	controlYUnwind      *commandLevel
-	afterStop           func() error
+
+	// interruptStatus is $STATUS, and the error it came from, as the
+	// Ctrl/Y level left it when it ended the image: FinishInterrupt
+	// gives it back once the run is over, as VMS's DCL keeps $STATUS
+	// after Ctrl/Y and EXIT (testdata/mnt191's F01).
+	interruptStatus    uint32
+	interruptStatusErr error
+
+	stopping       bool
+	stopExit       procedureExit
+	controlYUnwind *commandLevel
+	afterStop      func() error
 
 	// control is the process's SET [NO]CONTROL settings (dclcontroly.go),
 	// which LIB$DISABLE_CTRL and LIB$ENABLE_CTRL change too (libcli.go).

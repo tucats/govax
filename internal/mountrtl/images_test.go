@@ -80,7 +80,7 @@ func TestEngineThroughSystem(t *testing.T) {
 		items corevms.MountItems
 		want  uint32
 	}{
-		{"no label", corevms.MountItems{Devices: []string{"DUA9:"}, Flags: 4}, 0x00720014},
+		{"no label", corevms.MountItems{Devices: []string{"DUA7:"}, Flags: 4}, 0x00720014},
 		{"no such drive", corevms.MountItems{Devices: []string{"DUA9:"}, Labels: []string{"WORK"}, Flags: 4}, 0x0072090C},
 	}
 

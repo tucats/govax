@@ -6,6 +6,7 @@ import (
 
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/vmsdef"
+	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // $GETMSG and $PUTMSG (docs/planning/PHASE-26.md subtask 25): the text of a
@@ -82,6 +83,10 @@ const (
 // file's, and NONAME otherwise.
 func messageFor(code uint32) (m vmsdef.Message, found bool) {
 	if m, ok := vmsdef.SystemMessage(code); ok {
+		return m, true
+	}
+
+	if m, ok := volumeMessage(code); ok {
 		return m, true
 	}
 
@@ -515,4 +520,72 @@ func (env *Environment) cancelPutmsgCalls() {
 func registerMessageServices(t *ServiceTable) {
 	t.Register("SYS$GETMSG", serviceSysGetmsg)
 	t.Register("SYS$PUTMSG", serviceSysPutmsg)
+}
+
+// The MOUNT and DISMOUNT facilities' numbers (bits 16-27 of a condition
+// value): the volume services' messages.
+const (
+	mountFacility    = 114
+	dismountFacility = 115
+)
+
+// volumeMessage is the message of a MOUNT or DISMOUNT condition value,
+// from govax's own definitions of them (internal/vmserrors), which the
+// mount engine writes: so a status VMOUNT.EXE or DISMOUNT.EXE exits
+// with, or a program gives $PUTMSG, reads as the service writes it
+// (docs/planning/PHASE-193 - mount services.md). A code it hasn't is
+// false.
+func volumeMessage(code uint32) (vmsdef.Message, bool) {
+	code &^= stsInhibitMsg
+
+	switch code >> 16 & 0xFFF {
+	case mountFacility, dismountFacility:
+	default:
+		return vmsdef.Message{}, false
+	}
+
+	line, ok := vmserrors.Messages[code]
+	if !ok {
+		return vmsdef.Message{}, false
+	}
+
+	// The line is "FACILITY-S-IDENT, text".
+	head, text, _ := strings.Cut(line, ", ")
+	parts := strings.Split(head, "-")
+
+	return vmsdef.Message{Facility: parts[0], Ident: vmserrors.MessageNames[code], Text: text, FAOCount: faoArguments(text)}, true
+}
+
+// faoArguments counts the arguments the FAO directives of text take:
+// one for each string or number (!AS, !UL, !XW, !%D, ...), two for !AD
+// and !AF, none for the rest (!%S, !/, !!, ...).
+func faoArguments(text string) int {
+	n := 0
+
+	for i := 0; i < len(text); i++ {
+		if text[i] != '!' {
+			continue
+		}
+
+		j := i + 1
+		for j < len(text) && (text[j] >= '0' && text[j] <= '9' || text[j] == '#') {
+			j++
+		}
+
+		if j+1 >= len(text) {
+			break
+		}
+
+		switch d := text[j : j+2]; {
+		case d == "AD" || d == "AF":
+			n += 2
+		case d[0] == 'A' || strings.IndexByte("UOXZS", d[0]) >= 0 && strings.IndexByte("BWL", d[1]) >= 0 ||
+			d == "%D" || d == "%T" || d == "%U" || d == "%I":
+			n++
+		}
+
+		i = j + 1
+	}
+
+	return n
 }

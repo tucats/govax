@@ -536,7 +536,9 @@ Follow-ups found in subtask 4, for later subtasks or a later phase:
 - **$STATUS after Ctrl/Y and EXIT or STOP at command level 0** is
   SS$_CONTROLY (`%X00000611`), as when Ctrl/Y ended the image there
   before subtask 7. Unconfirmed: VMS's LIB$PAUSE gives SS$_NORMAL in
-  process 1 (testdata/lib57), and a probe of Ctrl/Y would settle it.
+  process 1 (testdata/lib57), and a probe of Ctrl/Y would settle it. *(Resolved in Phase 193: VMS 7.1 keeps `$STATUS`
+  after Ctrl/Y and EXIT, testdata/mnt191's F01 and G01, and govax now
+  does, in every process; STOP is taken to keep it too.)*
 - **DEBUG after LIB$PAUSE** takes the same path as after Ctrl/Y (the
   pause is a tail call of the Ctrl/Y AST's routine), but no test makes
   it.

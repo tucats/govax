@@ -33,6 +33,11 @@ type MountItems struct {
 
 	// Items are the item codes, in the list's order.
 	Items []uint16
+
+	// Container is the container GOVAX$MOUNT_CONTAINER puts in the drive
+	// for the mount (internal/mountrtl's container.go); no item code
+	// gives one, so a $MOUNT never reaches a host file.
+	Container string
 }
 
 // VolumeServices is the mount engine as the volume services call it.
@@ -42,6 +47,10 @@ type MountItems struct {
 // process's SYS$OUTPUT. A mount that waits for an operator returns a
 // MountPending instead of a value.
 type VolumeServices interface {
+	// NeedsLabel reports whether a $MOUNT of device must name the
+	// volume's label (MNT$_VOLNAM): a RAM disk, govax's own, needn't.
+	NeedsLabel(env *Environment, device string) bool
+
 	Mount(env *Environment, items MountItems) (uint32, MountPending)
 	Dismount(env *Environment, device string, flags uint32) uint32
 }

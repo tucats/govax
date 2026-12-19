@@ -83,7 +83,7 @@ func TestPlannedModules(t *testing.T) {
 	t.Parallel()
 
 	counts := map[string]int{
-		"$SSDEF": 731, "$IODEF": 547, "$JPIDEF": 222, "$SYIDEF": 446, "$DVIDEF": 187, "$RMSDEF": 268,
+		"$SSDEF": 731, "$IODEF": 547, "$JPIDEF": 222, "$SYIDEF": 447, "$DVIDEF": 187, "$RMSDEF": 268,
 		"$LIBDEF": 117, "$DSCDEF": 138, "$STSDEF": 32, "$LNMDEF": 40, "$PSLDEF": 39, "$PRVDEF": 43,
 		"$PQLDEF": 16, "$SECDEF": 67, "$CHFDEF": 11, "$PLIDEF": 129,
 	}

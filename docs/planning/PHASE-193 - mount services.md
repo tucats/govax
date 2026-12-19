@@ -326,13 +326,17 @@ What this settles or changes:
    offset of govax's own after VMS's slots (as LIB$GET_LOGICAL is
    LIBRTL's). It asks exactly what SYSMAN's CONTAINER ATTACH asks, in
    `dclcmd/containers.go`'s one place: OPER, then the container list or
-   the host gate. The attachment is held for the caller's next
-   `$MOUNT` of that drive, which makes it the mount's own (Phase 191's
-   rule: the container goes out with the mount). If no mount takes it
-   up, `GOVAX$DISMOUNT_CONTAINER` or the image's rundown takes it out
-   again. VMOUNT.EXE finds the routine with LIB$FIND_IMAGE_SYMBOL, and
-   only when `/CONTAINER` is given, so that the image links without it
-   (Decision 12).
+   the host gate. *(Revised in subtask 10, 2026-12-19: no attachment
+   is held between two calls.)* The routine takes `$MOUNT`'s item list
+   and the container's name, `GOVAX$MOUNT_CONTAINER(itmlst, container)`,
+   and does the whole mount: the engine attaches the container for the
+   mount, which makes it the mount's own (Phase 191's rule: the
+   container goes out with the mount), and a refused mount leaves the
+   drive empty. That needs no `GOVAX$DISMOUNT_CONTAINER` and no
+   attachment for a rundown to clear. The item list is checked as
+   `$MOUNT` checks it, except that no label is needed. VMOUNT.EXE finds
+   the routine with LIB$FIND_IMAGE_SYMBOL, and only when `/CONTAINER` is
+   given, so that the image links without it (Decision 12).
 4. **The item list.** Every item code of VMS 7.1's `$MNTDEF` is known.
    - **Carried out**: DEVNAM, VOLNAM, LOGNAM, FLAGS (SYSTEM, GROUP,
      SHARE, NOWRITE, NOASSIST, MESSAGE, NODISKQ and MNT2$M_DISKQ,
@@ -455,9 +459,9 @@ What this settles or changes:
     - **A new package, `internal/mountcmd`**, laid out as
       `internal/what`: `src/vmount.pli`, `src/dismount.pli`, a build
       procedure, the committed images, `go generate`, and a
-      `TestCommittedImage`. The images are on the system volume and
-      built into govax (`builtinimage`), so that MOUNT works before any
-      volume is mounted.
+      `TestCommittedImage`. The images are on the system volume.
+      *(Revised in subtask 10: not built into govax. Where the image
+      isn't found, the command's Go handler runs, as TYPE's does.)*
     - **What they do**: read the parameters and qualifiers with
       CLI$PRESENT and CLI$GET_VALUE; ask "_Label:" and "_Log name:"
       with LIB$GET_INPUT where mnt191's B08 and B10 show VMS asking;
@@ -474,11 +478,17 @@ What this settles or changes:
       apart from govax's services, for a later probe round.
     - **Not installed with privileges**: every check is the service's,
       so nothing is gained by privileging the command.
-    - **No Go fallback.** `dclcmd`'s MOUNT and DISMOUNT go once the
-      images carry `TestMNT191Oracle`. A second parser of MOUNT's
-      qualifiers in Go would drift from the image's. The subtask
-      measures what running an image for each MOUNT costs the console
-      suite.
+    - **The Go handler as the fallback** *(revised in subtask 10,
+      2026-12-19; the plan was no Go fallback)*. Process 1 of a
+      multiuser system, the job controller, runs no image
+      (`ProcessOneOnly`'s CALL, GOVAX_NOTMULTI), and it runs
+      SYSHUTDWN.COM, whose seeded example is `$ dismount dua1:`. So
+      `dclcmd`'s MOUNT and DISMOUNT stay, bound to the verbs, and run
+      where the image can't: there, and where SYS$SYSTEM has no image
+      (Phase 154's D.1, as TYPE). Everyone else's MOUNT and DISMOUNT is
+      the image. The two paths share the engine, so only the reading
+      of the qualifiers is doubled; the handler reads `/OWNER_UIC`,
+      `/PROTECTION`, and `/OVERRIDE=CHECKS` too.
 
 ## Answers (the author, 2026-12-19)
 
@@ -784,11 +794,12 @@ What the first left open, for the author's run:
    (done 2026-12-19, with subtask 8; K01 and K02 to fold in)
 10. **VMOUNT.EXE and DISMOUNT.EXE** (Decisions 3 and 12):
     `internal/mountcmd`, the PL/I sources, the builds, the system
-    volume and `builtinimage`, CONSOLE.DCL's `/image=`, `/OWNER_UIC`,
+    volume, CONSOLE.DCL's `/image=`, `/OWNER_UIC`,
     `/PROTECTION`, and `/OVERRIDE=CHECKS`, `GOVAX$MOUNT_CONTAINER`,
-    `SYI$_MULTIUSER`; `dclcmd`'s MOUNT and DISMOUNT removed; the full
-    suite, `TestMNT191Oracle`, and `TestDEV192Oracle` green with the
-    images; the suite's time measured.
+    `SYI$_MULTIUSER`; `dclcmd`'s MOUNT and DISMOUNT the fallback
+    (revised); the full suite, `TestMNT191Oracle`, and
+    `TestDEV192Oracle` green with the images; the time an image costs
+    measured. (done 2026-12-19)
 11. **The oracle**: `TestMNT193Oracle`.
 12. **The security review**: a program's `$MOUNT` and `$DISMOU` at a
     remote terminal under the host lock; no host file reached through
@@ -1016,6 +1027,87 @@ What the first left open, for the author's run:
   shared one) with them. The full suite: only the known timing flakes
   (`TestMix184`'s shutdown warnings, `TestWeb180Oracle`'s P0Z), each
   passing three runs alone.
+- **Subtask 10, VMOUNT.EXE and DISMOUNT.EXE.** `internal/mountcmd`,
+  laid out as `internal/what`: `src/vmount.pli` and `src/dismount.pli`,
+  `src/buildmount.com`, `build` (`/NOTRACEBACK`), `mkmount`, the
+  committed images (8192 and 2048 bytes), `TestCommittedImages` and
+  `TestImageShape` (each image's shareable images: PLIGRTL, and
+  MOUNTSHR or DISMNTSHR), embedzip's target, and the system volume
+  (SYS$SYSTEM, the sources in `[SYSHLP.EXAMPLES.MOUNT]`). CONSOLE.DCL's
+  MOUNT and DISMOUNT name the images (`/image=`), with `/OWNER_UIC`
+  (`$uic`), `/PROTECTION` (`$protection`), and `/OVERRIDE=CHECKS`
+  (`dismount_override`), which the Go handlers read too.
+  - **VMOUNT** reads the command with CLI$PRESENT and CLI$GET_VALUE,
+    asks "_Label: " and "_Log name: " with LIB$GET_INPUT where mnt191
+    shows VMS asking (an existing disk drive, not a RAM disk, with no
+    label, `/CONTAINER`, or `/OVERRIDE=IDENTIFICATION`), ends with
+    CLI's INSFPRM when SYS$INPUT isn't a terminal (mnt191's B09) and
+    with `%X10000001` at Ctrl/Z, builds the item list (DEVNAM, VOLNAM,
+    LOGNAM, FLAGS, COMMENT, OWNER, VPROT), and exits with the service's
+    status. The owner is read as octal `[g,m]`, the protection with
+    LIB$PARSE_SOGW_PROT; either unreadable is MOUNT's BADPARAM. A
+    single-user govax's default `/SYSTEM` comes from `SYI$_MULTIUSER`
+    (`%X7002`, a byte, `govaxdefs.go`, F$GETSYI's MULTIUSER, LEXICALS
+    help); a failed `$GETSYI` is taken as a multiuser system.
+    `/CONTAINER` calls `GOVAX$MOUNT_CONTAINER` (MOUNTSHR's offset
+    `%X10`, `mountrtl/container.go`) through LIB$FIND_IMAGE_SYMBOL and
+    LIB$CALLG, Decision 3 as revised. After INCVOLLABEL for a label
+    that can't be one (longer than 12, or with `.`, `/`, `\`, `[`, `:`),
+    VMOUNT writes Phase 191's `-GOVAX-I-REASON` line naming
+    `/CONTAINER`, which dclcmd's handler writes in its own path.
+  - **DISMOUNT** maps `/ABORT`, `/[NO]UNLOAD`, and `/OVERRIDE=CHECKS`
+    to `$DISMOU`'s flags and exits with its status.
+  - **The label rule moves to the engine** (`dclcmd.MountNeedsLabel`,
+    `VolumeServices.NeedsLabel`): a label is needed only for an
+    existing disk drive that isn't a RAM disk. A device that isn't
+    there gives NOSUCHDEV, not BADPARAM, and a container takes any
+    label. DISMOUNT of an empty drive is DEVNOTMOUNT (`driveExists`),
+    as mnt191's H cases show.
+  - **The Go handler as the fallback** (Decision 12 revised): DCL's
+    image verbs run the handler where the image isn't found and in
+    process 1 of a multiuser system (`imageThere`), which multitest's
+    `Dispatch` and SYSHUTDWN.COM use.
+  - **What running MOUNT as an image showed in DCL.** (1) After Ctrl/Y
+    ends an image, `$STATUS` is kept, at every level and in every
+    process (mnt191's F01, where E02's `%X1072090C` survives Ctrl/Y and
+    EXIT, and G01). DCL had set SS$_CONTROLY at command level 0, Phase
+    149's unconfirmed choice, now marked resolved there: a session's or
+    subprocess's DCL keeps the status (`subprocessRun`), and
+    single-user process 1 gives back the status the Ctrl/Y level left
+    (`interruptStatus`, set in `interruptProcessOne`, given back by
+    `FinishInterrupt`). The Ctrl/Y tests are held to it
+    (`TestControlY_levelZero`, `TestSubprocessControlY_levelZero`,
+    multitest's `TestSessionControlYLevel`). (2) An image's failing
+    status is shown before its rundown's messages (mnt191's H02:
+    JOBABORT, then OPRQSTCAN). The rundown is now in two parts,
+    `EndImageRundown` (the image's state ended, its data kept aside)
+    and `FinishImageRundown` (the `ImageRundowner`s), with the status's
+    message between them; `ImageRundown` is both. (3) A status of the
+    MOUNT or DISMOUNT facility an image exits with is shown with its
+    text (`corevms/message.go`'s `volumeMessage`, from vmserrors),
+    where DCL had written NOMSG; M02 replaces it with VMS's messages.
+  - **HELP.** MOUNT's `/OWNER_UIC` and `/PROTECTION`, DISMOUNT's
+    `/OVERRIDE=CHECKS`, its refusal of a volume with open files (the
+    probe's CANNOTDMT and USERFILES), and `/ABORT`'s NOVOLPRO
+    (`TestEveryQualifierHasHelp`). USERS-GUIDE.md waits for subtask 13.
+  - **The time an image costs.** A MOUNT and DISMOUNT of a RAM disk
+    take 2.1 ms as the images and 50 µs through the Go handlers (a
+    scratch test, twenty pairs each way). The console suite's few
+    MOUNTs don't notice it.
+  - **Tests.** `internal/mountcmd`'s `TestImagesRun` (MOUNT/CONTAINER,
+    DISMOUNT, INSFPRM in a procedure, `/OWNER_UIC` and `/PROTECTION`
+    shown by SHOW DEVICE/FULL, an unreadable owner). mountrtl's tests
+    name an existing empty drive (DUA7:) for a missing label;
+    `TestImageServices` counts only VMS's `SYS$` entries. The `$SYIDEF`
+    counts in the compilers' sysdef tests go to 447.
+  - **Unconfirmed choices.** `/NOMESSAGE` or `/NOLOG` leaves out
+    MNT$M_MESSAGE, so MOUNTED isn't shown either. MOUNT asks for the
+    label before the service checks privileges. A protection category
+    left out gets no access (the DCL Dictionary's rule for
+    `/PROTECTION`). LIB$PARSE_SOGW_PROT on VMS 7.1 is unchecked, for
+    the cross-check of the images on VMS. Ctrl/Y STOP keeps `$STATUS`
+    as EXIT does. The rundown's order is every image's, not MOUNT's
+    alone.
 
 ## Where things stand
 
@@ -1024,7 +1116,7 @@ mnt193's findings are folded into the decisions. The second probe,
 
     govax probe --connection mnt191 testdata/mnt193b
 
-Subtasks 1, 3 to 9 are done. From mnt193b: M01's and M02's
+Subtasks 1, 3 to 10 are done. From mnt193b: M01's and M02's
 DISMOUNT and MOUNT message codes (CANNOTDMT, OPRQST, and the others
 govax numbers itself), N01's item codes, V01's rule for OWNER, VPROT,
 and the quota flags, G08's TMPMBX check, and K01 and K02 for a marked

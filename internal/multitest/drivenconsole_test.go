@@ -31,7 +31,6 @@ func TestDrivenConsole(t *testing.T) {
 		t.Fatalf("the script stalled:\n%q", got)
 	}
 
-
 	for _, want := range []string{"$ WRITE SYS$OUTPUT \"HELLO\"\nHELLO\n$ LOGOUT\n"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the console's transcript lacks %q:\n%q", want, got)
@@ -90,7 +89,10 @@ func TestDrivenConsoleKeys(t *testing.T) {
 		"$ INQUIRE X \"NAME\"\nNAME: BOB\n$ WRITE SYS$OUTPUT \"X=\",X\nX=BOB\n",
 		"$ HALF TYPED\n" + interrupt + "$ MACRO LOOP\n",
 		"$ RUN LOOP\n" + interrupt + "$ STOP\n",
-		"STATUS %X00000611\n",
+		// $STATUS as LINK LOOP left it: a Ctrl/Y's STOP keeps it, as
+		// VMS 7.1's DCL keeps it after Ctrl/Y and EXIT (testdata/mnt191's
+		// F01).
+		"STATUS %X10000001\n",
 		"$ WAIT 0:10:00\n" + interrupt + "$ ",
 		"Exit",
 	} {

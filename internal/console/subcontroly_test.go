@@ -19,10 +19,6 @@ import (
 // on down a chain of SPAWNs), whose DCL takes it by the rules process 1's
 // DCL follows in a procedure (dclcontroly.go).
 
-// ssControlY is SS$_CONTROLY, the status of an image a Ctrl/Y ended at a
-// subprocess's command level 0.
-const ssControlY = 0x611
-
 // subControlY runs SPAWN line in a console with the scheduler on, with
 // typed as the terminal's input and a Ctrl/Y typed after delay (from
 // another goroutine, as the terminal's keys arrive). The procedures in
@@ -156,17 +152,18 @@ func TestSubprocessControlY_wait(t *testing.T) {
 // TestSubprocessControlY_levelZero: outside a procedure, a subprocess's
 // Ctrl/Y interrupts the image it runs, and its DCL reads the Ctrl/Y level
 // at command level 0, as VMS's DCL prompts with the image paused (Phase
-// 149, subtask 7). The input's end there is EXIT, which ends the image
-// with SS$_CONTROLY, and the DCL goes on: SPAWN of one command logs out,
-// and SPAWN's status is SS$_CONTROLY.
+// 149, subtask 7). The input's end there is EXIT, which ends the image,
+// $STATUS as it was (VMS 7.1 keeps it after Ctrl/Y and EXIT,
+// testdata/mnt191's F01), and the DCL goes on: SPAWN of one command logs
+// out, and SPAWN's status is the subprocess's, SS$_NORMAL.
 func TestSubprocessControlY_levelZero(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
 	}
 	got, c, _ := subControlY(t, "", `SPAWN RUN "FOREVER"`, nil)
 
-	if want := spawnedOne + "$ " + returnedOne; got != want || c.Status() != ssControlY {
-		t.Errorf("output %q, $STATUS %08X; want %q, %08X", got, c.Status(), want, ssControlY)
+	if want := spawnedOne + "$ " + returnedOne; got != want || c.Status() != 1 {
+		t.Errorf("output %q, $STATUS %08X; want %q, 00000001", got, c.Status(), want)
 	}
 }
 

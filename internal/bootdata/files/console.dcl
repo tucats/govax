@@ -569,6 +569,9 @@ grammar console
     ! Decision 4): IDENTIFICATION skips the label check; the rest change
     ! nothing on govax's disks, ACCESSIBILITY, EXPIRATION, LOCK, SECURITY,
     ! and SHADOW_MEMBERSHIP asking for VOLPRO or the volume's ownership.
+    type dismount_override
+        keyword checks
+
     type mount_override
         keyword accessibility
         keyword expiration
@@ -581,7 +584,11 @@ grammar console
         keyword setid
         keyword shadow_membership
 
-    verb mount
+    ! MOUNT is SYS$SYSTEM:VMOUNT.EXE and DISMOUNT SYS$SYSTEM:DISMOUNT.EXE,
+    ! PL/I programs that call $MOUNT and $DISMOU (internal/mountcmd;
+    ! docs/planning/PHASE-193 - mount services.md, Decision 12), as on
+    ! VMS: every check and message is the service's.
+    verb mount/image=SYS$SYSTEM:VMOUNT.EXE
 
         parameter   device               -
                     /type=$name                 -
@@ -589,7 +596,8 @@ grammar console
         ! LABEL is the volume's label, LOGICAL_NAME a name for the volume
         ! (Phase 191, Decision 2). Neither has a /prompt=: MOUNT asks for
         ! "Label" and "Log name" itself, when they are wanted
-        ! (internal/dclcmd/mount.go's askLabel).
+        ! (VMOUNT.PLI's ASK_LABEL; internal/dclcmd/mount.go's askLabel for
+        ! the command's Go handler, where the image doesn't run).
         parameter   label                -
                     /type=$string
         parameter   logical_name         -
@@ -622,6 +630,14 @@ grammar console
         qualifier   container            -
                     /type=$string
         qualifier   unload
+        ! /OWNER_UIC and /PROTECTION give the volume an owner and a
+        ! protection for this mount, in place of its home block's: VOLPRO
+        ! or the volume's ownership, by the DCL Dictionary (Phase 193,
+        ! Answer 2). A category /PROTECTION leaves out gets no access.
+        qualifier   owner_uic            -
+                    /type=$uic
+        qualifier   protection           -
+                    /type=$protection
         ! Disk quotas (Phase 164, Decision 5): a volume with a quota file
         ! has them on unless /NOQUOTA; /QUOTA on a volume without one says
         ! QUOTAFNF and mounts it all the same.
@@ -643,7 +659,7 @@ grammar console
                     /type=$any
         qualifier   all
 
-    verb dismount
+    verb dismount/image=SYS$SYSTEM:DISMOUNT.EXE
 
         parameter   device               -
                     /type=$name                 -
@@ -654,6 +670,11 @@ grammar console
         ! attachment stays in the drive, a mount's own goes with its volume
         ! (Phase 191, Decision 10).
         qualifier   unload
+        ! /OVERRIDE=CHECKS: a volume with files open or images installed
+        ! is marked for dismount, and goes when the last is closed
+        ! (Phase 193, Decision 9).
+        qualifier   override             -
+                    /type=dismount_override/list
 
     !
     ! govax-native extension (Phase 23, internal/console + internal/rms):
