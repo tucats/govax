@@ -3,6 +3,8 @@ package dclcmd
 import (
 	"strings"
 
+	"github.com/tucats/govax/internal/security"
+
 	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/rms"
@@ -58,6 +60,22 @@ type MountQualifiers struct {
 	// request's messages. Comment is /COMMENT's line for the request.
 	Assist, Message bool
 	Comment         string
+
+	// Owner and Protection are the volume's owner and protection for
+	// this mount, in place of its home block's, when HasOwner and
+	// HasProtection ($MOUNT's MNT$_OWNER and MNT$_VPROT; docs/planning/
+	// PHASE-193 - mount services.md, Decision 4). Protection is a VMS
+	// protection mask, set bits denying.
+	Owner         security.UIC
+	HasOwner      bool
+	Protection    uint16
+	HasProtection bool
+
+	// Processor is $MOUNT's MNT$_PROCESSOR, which needs OPER and changes
+	// nothing; OperItems is any of MNT$_WINDOW, EXTENT, FILEID, and
+	// QUOTA, which need OPER too, checked after the device's protection,
+	// and change nothing on govax's disks (Decisions 4 and 5).
+	Processor, OperItems bool
 }
 
 // overrides reports whether q's /OVERRIDE has keyword.
@@ -118,6 +136,17 @@ func (c *Context) mountPrivilege(kind rms.MountKind) error {
 		return nil
 	}
 
+	if err := c.commandPrivilege(command); err != nil {
+		return mountFailure(refusal)
+	}
+
+	return nil
+}
+
+// operPrivilege is $MOUNT's OPER: refusal (MOUNT's NOOPER for
+// MNT$_PROCESSOR, NOPRIV for the OPER items, as VMS 7.1 returned them,
+// testdata/mnt193's D cases) unless the process holds it.
+func (c *Context) operPrivilege(command string, refusal uint32) error {
 	if err := c.commandPrivilege(command); err != nil {
 		return mountFailure(refusal)
 	}

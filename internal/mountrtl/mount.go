@@ -1,0 +1,274 @@
+package mountrtl
+
+import (
+	"encoding/binary"
+	"strings"
+
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/vmsdef"
+	"github.com/tucats/govax/internal/vmserrors"
+)
+
+// SYS$MOUNT (docs/planning/PHASE-193 - mount services.md, Decisions 4
+// to 6): the item list read and checked here, the rest of the mount the
+// engine's (corevms.VolumeServices), in the order VMS 7.1's service
+// checked them (the probe, testdata/mnt193's C and D cases):
+//
+//  1. the item list: ACCVIO, BADPARAM, CONFQUAL, the counts of devices
+//     and labels, the items and flags no disk takes (this file);
+//  2. the volume's kind's privilege, SYSNAM or GRPNAM;
+//  3. MNT$_PROCESSOR's OPER;
+//  4. the device, and its protection;
+//  5. the OPER items, WINDOW, EXTENT, FILEID, and QUOTA;
+//  6. the medium, and the label (2 to 6 the engine's).
+//
+// Every status is MOUNT's (facility 114): a system condition at severity
+// F under MOUNT's facility, as VMS returns them. With MNT$M_MESSAGE the
+// service writes a failure's message to the process's SYS$OUTPUT and
+// returns the status with its inhibit bit set (report).
+
+// itemCode is the value of $MNTDEF's MNT$_name.
+func itemCode(name string) uint16 { return uint16(vmsdef.ProbedDefinitions["MNT$_"+name]) }
+
+// mountFlag is the value of $MNTDEF's MNT$M_name.
+func mountFlag(name string) uint32 { return vmsdef.ProbedDefinitions["MNT$M_"+name] }
+
+// stsInhibitMsg is STS$M_INHIB_MSG: the message is shown already.
+const stsInhibitMsg = 0x10000000
+
+// mountItemRule is what $MOUNT does with one item code.
+type mountItemRule int
+
+const (
+	// itemTaken: the item is carried out (decodeItem).
+	itemTaken mountItemRule = iota
+
+	// itemIgnored: taken, and changes nothing on govax's disks, which
+	// have no caches or ACPs to tune (ACCESSED, EXTENSION, LIMIT).
+	itemIgnored
+
+	// itemOper: the OPER items (WINDOW, EXTENT, FILEID, QUOTA), which
+	// the engine checks after the device and which change nothing.
+	itemOper
+
+	// itemShadow: a shadow set's items; govax has no shadow sets.
+	itemShadow
+
+	// itemTape: a tape's items, MOUNT's ILLOPT for a disk.
+	itemTape
+
+	// itemDensity: MNT$_DENSITY, MOUNT's ILLQUAL for a disk.
+	itemDensity
+)
+
+// mountItemRules are $MNTDEF's item codes, VMS 7.1's (the probe's B01),
+// and what $MOUNT does with each. A code not here is BADPARAM, as an
+// unknown code was (C03).
+var mountItemRules = map[uint16]mountItemRule{
+	itemCode("DEVNAM"):        itemTaken,
+	itemCode("VOLNAM"):        itemTaken,
+	itemCode("LOGNAM"):        itemTaken,
+	itemCode("FLAGS"):         itemTaken,
+	itemCode("COMMENT"):       itemTaken,
+	itemCode("OWNER"):         itemTaken,
+	itemCode("VPROT"):         itemTaken,
+	itemCode("PROCESSOR"):     itemTaken,
+	itemCode("VOLSET"):        itemTaken,
+	itemCode("ACCESSED"):      itemIgnored,
+	itemCode("EXTENSION"):     itemIgnored,
+	itemCode("LIMIT"):         itemIgnored,
+	itemCode("WINDOW"):        itemOper,
+	itemCode("EXTENT"):        itemOper,
+	itemCode("FILEID"):        itemOper,
+	itemCode("QUOTA"):         itemOper,
+	itemCode("SHANAM"):        itemShadow,
+	itemCode("SHAMEM"):        itemShadow,
+	itemCode("SHAMEM_MGCOPY"): itemShadow,
+	itemCode("SHAMEM_COPY"):   itemShadow,
+	itemCode("BLOCKSIZE"):     itemTape,
+	itemCode("RECORDSIZ"):     itemTape,
+	itemCode("UCS"):           itemTape,
+	itemCode("DENSITY"):       itemDensity,
+}
+
+// mount is SYS$MOUNT(itmlst): the item list at argv[0] decoded and
+// checked, then the engine's mount.
+func mount(env *corevms.Environment, argv []uint32) (uint32, error) {
+	var list uint32
+	if len(argv) > 0 {
+		list = argv[0]
+	}
+
+	items, status := decodeMountItems(env, list)
+	if status == 0 {
+		status = checkMountItems(items)
+	}
+
+	if status != 0 {
+		return report(env, items.Flags, status), nil
+	}
+
+	if env.System == nil || env.System.Volumes == nil {
+		return report(env, items.Flags, vmserrors.MOUNT_BADPARAM), nil
+	}
+
+	return env.System.Volumes.Mount(env, items), nil
+}
+
+// decodeMountItems reads the item list at list into MountItems: each
+// string item's text, MNT$_FLAGS' two longwords (a FLAGS item of four
+// bytes gives the first alone, as VMS 7.1 took one, the probe's C07),
+// OWNER's UIC and VPROT's mask. A list or buffer it can't read is
+// ACCVIO; a length of 0, a code of 0, or a code $MNTDEF doesn't have is
+// BADPARAM (C02 to C04). Items is every code, in order, for
+// checkMountItems and the engine.
+func decodeMountItems(env *corevms.Environment, list uint32) (corevms.MountItems, uint32) {
+	var items corevms.MountItems
+
+	raw, status := env.ReadInputItems(list)
+	if status != 0 {
+		return items, mountStatus(status)
+	}
+
+	// The flags first, so that a refusal later in the list is reported
+	// as MNT$M_MESSAGE asks.
+	for _, it := range raw {
+		if it.Code == itemCode("FLAGS") && len(it.Data) > 0 {
+			items.Flags = littleEndian(it.Data, 0)
+			items.Flags2 = littleEndian(it.Data, 4)
+		}
+	}
+
+	for _, it := range raw {
+		if _, known := mountItemRules[it.Code]; !known || len(it.Data) == 0 {
+			return items, vmserrors.MOUNT_BADPARAM
+		}
+
+		items.Items = append(items.Items, it.Code)
+		text := string(it.Data)
+
+		switch it.Code {
+		case itemCode("DEVNAM"):
+			items.Devices = append(items.Devices, text)
+		case itemCode("VOLNAM"):
+			items.Labels = append(items.Labels, text)
+		case itemCode("VOLSET"):
+			items.VolumeSet = text
+		case itemCode("LOGNAM"):
+			items.LogicalName = text
+		case itemCode("COMMENT"):
+			items.Comment = text
+		case itemCode("OWNER"):
+			items.Owner, items.HasOwner = littleEndian(it.Data, 0), true
+		case itemCode("VPROT"):
+			items.Protection, items.HasProtection = uint16(littleEndian(it.Data[:min(len(it.Data), 2)], 0)), true
+		}
+	}
+
+	return items, 0
+}
+
+// littleEndian is the longword at data[at:], as many of its bytes as data
+// holds (none: 0).
+func littleEndian(data []byte, at int) uint32 {
+	var b [4]byte
+
+	if at < len(data) {
+		copy(b[:], data[at:])
+	}
+
+	return binary.LittleEndian.Uint32(b[:])
+}
+
+// checkMountItems is the rest of the item list's step: what the items
+// and flags ask for together, in VMS 7.1's statuses (the probe's C and D
+// cases). Its choices where the probe has no case are unconfirmed:
+// SHANAM alone BADPARAM, as SHAMEM alone was; one device and two labels
+// NOTVOLSET, as two of each were; VOLSET naming no label it is given
+// ILLOPT (govax has no volume sets), with its own label DUPVOLNAM; UCS
+// ILLOPT, a tape's.
+func checkMountItems(items corevms.MountItems) uint32 {
+	flag := func(name string) bool { return items.Flags&mountFlag(name) != 0 }
+
+	var shadowName, shadowMember, tape, density bool
+
+	for _, code := range items.Items {
+		switch mountItemRules[code] {
+		case itemShadow:
+			if code == itemCode("SHANAM") {
+				shadowName = true
+			} else {
+				shadowMember = true
+			}
+		case itemTape:
+			tape = true
+		case itemDensity:
+			density = true
+		}
+	}
+
+	switch {
+	case len(items.Devices) == 0:
+		return vmserrors.MOUNT_BADPARAM
+	case shadowName && shadowMember:
+		return vmserrors.MOUNT_DEVCOUNT
+	case shadowName || shadowMember:
+		return vmserrors.MOUNT_BADPARAM
+	case len(items.Labels) == 0 && !flag("OVR_IDENT"):
+		return vmserrors.MOUNT_BADPARAM
+	case flag("OVR_IDENT") && (flag("SHARE") || flag("SYSTEM") || flag("GROUP")):
+		return vmserrors.MOUNT_CONFQUAL
+	case len(items.Devices) > 1 && len(items.Labels) == 1:
+		return vmserrors.MOUNT_DEVCOUNT
+	case len(items.Devices) > 1 || len(items.Labels) > 1:
+		return vmserrors.MOUNT_NOTVOLSET
+	case items.VolumeSet != "" && labelGiven(items, items.VolumeSet):
+		return vmserrors.MOUNT_DUPVOLNAM
+	case items.VolumeSet != "":
+		return vmserrors.MOUNT_ILLOPT
+	case tape || flag("NOLABEL"):
+		return vmserrors.MOUNT_ILLOPT
+	case density:
+		return vmserrors.MOUNT_ILLQUAL
+	case flag("FOREIGN"):
+		// VMS 7.1 mounts a disk foreign; govax refuses it (the author's
+		// answer 3: a candidate phase), a deviation in DEVIATIONS.md.
+		return vmserrors.MOUNT_ILLOPT
+	}
+
+	return 0
+}
+
+// labelGiven reports whether name, its trailing blanks dropped, is one
+// of items' labels.
+func labelGiven(items corevms.MountItems, name string) bool {
+	name = strings.TrimRight(name, " ")
+
+	for _, label := range items.Labels {
+		if strings.TrimRight(label, " ") == name {
+			return true
+		}
+	}
+
+	return false
+}
+
+// mountStatus is a system condition as $MOUNT returns it: its message
+// number under MOUNT's facility, at severity F (the probe: SS$_ACCVIO is
+// %X0072000C, SS$_NOSUCHDEV %X0072090C).
+func mountStatus(status uint32) uint32 {
+	return vmserrors.MOUNT_BADPARAM&0x0FFF0000 | status&0xFFF8 | 4
+}
+
+// report is status as $MOUNT returns it: with MNT$M_MESSAGE in flags,
+// its message written to the process's SYS$OUTPUT and its inhibit bit
+// set; without, status alone.
+func report(env *corevms.Environment, flags, status uint32) uint32 {
+	if flags&mountFlag("MESSAGE") == 0 {
+		return status
+	}
+
+	_, _ = env.PutOutput("%" + vmserrors.New(status).Error())
+
+	return status | stsInhibitMsg
+}

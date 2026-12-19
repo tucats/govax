@@ -16,8 +16,9 @@ type MountItems struct {
 	// Devices are the MNT$_DEVNAM items, Labels the MNT$_VOLNAM items.
 	Devices, Labels []string
 
-	// LogicalName is MNT$_LOGNAM's, and Comment MNT$_COMMENT's.
-	LogicalName, Comment string
+	// LogicalName is MNT$_LOGNAM's, Comment MNT$_COMMENT's, and
+	// VolumeSet MNT$_VOLSET's.
+	LogicalName, Comment, VolumeSet string
 
 	// Flags is MNT$_FLAGS' first longword (MNT$M_), Flags2 its second
 	// (MNT2$M_), zero when the item is shorter.

@@ -316,7 +316,8 @@
    PAGEFLTS, WSSIZE, WSQUOTA, WSEXTENT, PGFLQUOTA, PAGFILCNT, FREP0VA and
    FREP1VA (the first free addresses of the address space, as eight
    hexadecimal digits; FREP0VA is "" when there are no P0 pages),
-   FREPTECNT, VIRTPEAK, and the quotas and limits.
+   FREPTECNT, VIRTPEAK, VOLUMES (the volumes the process has mounted),
+   and the quotas and limits.
 
    To read the items of another process, you need the GROUP privilege for
    a process in your UIC group, or the WORLD privilege for any other

@@ -216,7 +216,7 @@ var (
 		"DCL Dictionary RUN (Process); run174 T06", anyOf)
 	ruleCreprcTrusted = newRule("$CREPRC PRC$M_TCB", "DETACH",
 		"VSI $CREPRC; run174 T04")
-	ruleCreprcPrivileges  = newRule("$CREPRC privileges beyond the creator's", "SETPRV",
+	ruleCreprcPrivileges = newRule("$CREPRC privileges beyond the creator's", "SETPRV",
 		"SSRM $CREPRC; probe 207 to 211")
 	ruleCreprcHigherPriority = newRule("$CREPRC base priority above the creator's", "ALTPRI",
 		"SSRM $CREPRC; probe 224, 225")
@@ -294,8 +294,8 @@ var (
 	// INITIALIZE/CONTAINER of a container that exists writes over
 	// another's volume, as INITIALIZE does without VOLPRO on VMS. Making a
 	// new container needs nothing.
-	ruleMountSystem    = newRule("MOUNT/SYSTEM a volume for every process", "SYSNAM", "DCL Dictionary MOUNT/SYSTEM; the review, 4")
-	ruleMountGroup     = newRule("MOUNT/GROUP a volume for a UIC group", "GRPNAM", "DCL Dictionary MOUNT/GROUP; Phase 148, Decision 3")
+	ruleMountSystem = newRule("MOUNT/SYSTEM a volume for every process", "SYSNAM", "DCL Dictionary MOUNT/SYSTEM; the review, 4")
+	ruleMountGroup  = newRule("MOUNT/GROUP a volume for a UIC group", "GRPNAM", "DCL Dictionary MOUNT/GROUP; Phase 148, Decision 3")
 
 	// MOUNT/OVERRIDE's ACCESSIBILITY, EXPIRATION, LOCK, SECURITY, and
 	// SHADOW_MEMBERSHIP, and /QUOTA of a volume others share, need VOLPRO
@@ -303,6 +303,15 @@ var (
 	// (docs/planning/PHASE-191 - containers and devices.md, Decisions 4
 	// and 7).
 	ruleMountOverride = newRule("MOUNT/OVERRIDE or /QUOTA of a volume not owned", "VOLPRO", "DCL Dictionary MOUNT; Phase 191, Decisions 4 and 7")
+
+	// $MOUNT's MNT$_PROCESSOR, and its WINDOW, EXTENT, FILEID, and QUOTA
+	// items, need OPER (the System Services manual's $MOUNT); VMS 7.1
+	// refused the first with NOOPER and the others with NOPRIV
+	// (testdata/mnt193's D cases). Each changes nothing on govax's disks.
+	ruleMountProcessor = newRule("$MOUNT with MNT$_PROCESSOR", "OPER", "SSRM $MOUNT; testdata/mnt193's D cases",
+		refusedWith("SS$_NOOPER"))
+	ruleMountOperItems = newRule("$MOUNT with MNT$_WINDOW, EXTENT, FILEID, or QUOTA", "OPER",
+		"SSRM $MOUNT; testdata/mnt193's D08")
 	ruleDismountSystem = newRule("DISMOUNT a volume every process knows", "SYSNAM",
 		"DCL Dictionary DISMOUNT; testdata/vol148's K08", refusedWith("SS$_NOSYSNAM"))
 	ruleDismountGroup = newRule("DISMOUNT a UIC group's volume", "GRPNAM",

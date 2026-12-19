@@ -49,7 +49,7 @@ func (e entry) code() uint32 { return e.codeBase() + e.offset }
 // SYS$DISMOU at ^X0. A program linked by govax's LINK gets these
 // offsets, and one VMS's LINK made runs the same routines.
 var entries = []entry{
-	{library: MountLibrary, name: "SYS$MOUNT", offset: 0x0},
+	{library: MountLibrary, name: "SYS$MOUNT", offset: 0x0, fn: mount},
 	{library: MountLibrary, name: "SYS$VMOUNT", offset: 0x8},
 	{library: DismountLibrary, name: "SYS$DISMOU", offset: 0x0},
 }

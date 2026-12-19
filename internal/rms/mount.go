@@ -477,6 +477,34 @@ func (t *MountTable) Home(device string) (VolumeHome, bool) {
 	return VolumeHome{Owner: uicOf(h.VolumeOwner), Protection: h.Protection, Extend: h.DefaultExtendSize}, true
 }
 
+// SetVolumeHome gives device's mounted volume, for this mount, the owner
+// and protection a mount asked for ($MOUNT's MNT$_OWNER and MNT$_VPROT,
+// MOUNT's /OWNER_UIC and /PROTECTION; docs/planning/PHASE-193 - mount
+// services.md, Decision 4), each when its has is true. They replace what
+// the volume's home block says in the copy read at the mount, which the
+// access checks (headerProfile's VolumeOwner) and Home read; the home
+// block on the volume is never written (ods2 writes one only when it
+// initializes a volume), so the next mount reads the volume's own again.
+// It reports whether anything is mounted there.
+func (t *MountTable) SetVolumeHome(device string, owner security.UIC, hasOwner bool, protection uint16, hasProtection bool) bool {
+	entry, ok := t.mounts[normalizeDeviceName(device)]
+	if !ok {
+		return false
+	}
+
+	for _, dev := range entry.Volume.Devices {
+		if hasOwner {
+			dev.Home.VolumeOwner = diskUIC(owner)
+		}
+
+		if hasProtection {
+			dev.Home.Protection = protection
+		}
+	}
+
+	return true
+}
+
 // VolumeStats returns device's mounted volume's live space/file-count
 // statistics (github.com/tucats/ods2/volume's own Stats, read straight
 // off the on-disk bitmaps -- see that function's doc comment for why it

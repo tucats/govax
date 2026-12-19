@@ -354,7 +354,12 @@ func (c *Context) mountRAMDisk(unit, label string, write, log bool, o rms.Owners
 		return mountFailure(vmserrors.MOUNT_DEVMOUNT)
 	}
 
-	label = strings.ToUpper(strings.TrimSpace(label))
+	// The label as given, for a later mount's check: a label must be the
+	// volume's exactly, as a drive's must ($MOUNT's VOLNAM in lower case
+	// was VMS 7.1's INCVOLLABEL, testdata/mnt193's C cases; MOUNT's
+	// grammar has made a label typed unquoted upper case already).
+	given := strings.TrimSpace(label)
+	label = strings.ToUpper(given)
 	first := !c.Mounts.MemoryHasVolume(unit)
 
 	opts := rms.MemoryVolume{Label: label, Owner: security.UIC(c.processUIC())}
@@ -390,9 +395,9 @@ func (c *Context) mountRAMDisk(unit, label string, write, log bool, o rms.Owners
 
 	// A later mount's label is checked against the volume's, which can
 	// only be read once it's mounted.
-	if !first && label != "" {
+	if !first && given != "" {
 		have, _ := c.Mounts.VolumeLabel(unit)
-		if strings.ToUpper(strings.TrimSpace(have)) != label {
+		if strings.TrimSpace(have) != given {
 			_ = c.Mounts.Dismount(unit)
 
 			return vmserrors.New(vmserrors.MOUNT_INCVOLLABEL)

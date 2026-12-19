@@ -167,3 +167,47 @@ func (env *Environment) storeItem(e itemListEntry, v itemValue) uint32 {
 
 	return env.setRetLen(e, n)
 }
+
+// InputItem is one entry of an item list that gives a service its input
+// (as $MOUNT's does): the item code and the bytes of its buffer.
+type InputItem struct {
+	Code uint16
+	Data []byte
+}
+
+// maxInputItems bounds the entries ReadInputItems reads, so that a list
+// with no terminator in a large readable region ends with BADPARAM
+// rather than a walk through all of it. No service has a tenth as many
+// item codes.
+const maxInputItems = 1024
+
+// ReadInputItems reads the item list at ptr, for a service in another
+// package (internal/mountrtl's $MOUNT): every entry up to the zero
+// longword that ends it, each with its buffer's bytes. The status is 0,
+// or SS$_ACCVIO when the list or a buffer can't be read (a list at 0
+// too), or SS$_BADPARAM past maxInputItems entries. An entry with a
+// length of 0 is returned with no bytes, for the service's own rules.
+func (env *Environment) ReadInputItems(ptr uint32) ([]InputItem, uint32) {
+	if ptr == 0 {
+		return nil, ssAccVio
+	}
+
+	var items []InputItem
+
+	status := env.walkItemList(ptr, func(e itemListEntry) uint32 {
+		if len(items) == maxInputItems {
+			return ssBadParam
+		}
+
+		data, status := env.itemBytes(e)
+		if status != 0 {
+			return status
+		}
+
+		items = append(items, InputItem{Code: e.ItemCode, Data: data})
+
+		return 0
+	})
+
+	return items, status
+}

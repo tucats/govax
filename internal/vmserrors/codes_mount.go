@@ -168,6 +168,25 @@ const (
 	MOUNT_NOSYSNAM = vmsMountFacility<<16 | 0x2814
 	MOUNT_NOGRPNAM = vmsMountFacility<<16 | 0x281C
 
+	// $MOUNT's other refusals, as VMS 7.1 returned them
+	// (testdata/mnt193's C and D cases, their texts its $GETMSG's): an
+	// item list it can't read (ACCVIO), two devices or labels where
+	// govax has no volume sets (NOTVOLSET, DEVCOUNT, DUPVOLNAM), an item
+	// or flag no disk takes (ILLOPT, ILLQUAL), a device that holds no
+	// volume (NOTFILEDEV) or isn't this system's (NONLOCAL), and
+	// MNT$_PROCESSOR without OPER (NOOPER). The system conditions are
+	// SS$ codes at severity F under MOUNT's facility; the rest are
+	// MOUNT's own.
+	MOUNT_ACCVIO     = vmsMountFacility<<16 | 0x000C
+	MOUNT_NOTVOLSET  = vmsMountFacility<<16 | 0x099C
+	MOUNT_DEVCOUNT   = vmsMountFacility<<16 | 0x818C
+	MOUNT_ILLOPT     = vmsMountFacility<<16 | 0x8034
+	MOUNT_ILLQUAL    = vmsMountFacility<<16 | 0x812C
+	MOUNT_DUPVOLNAM  = vmsMountFacility<<16 | 0x81AC
+	MOUNT_NOTFILEDEV = vmsMountFacility<<16 | 0x01CC
+	MOUNT_NONLOCAL   = vmsMountFacility<<16 | 0x08F4
+	MOUNT_NOOPER     = vmsMountFacility<<16 | 0x2894
+
 	// MOUNT_OPRABORT and MOUNT_BATCHNOOPR end an operator-assisted mount:
 	// the operator's REPLY/ABORT (%X107281F4: testdata/mnt191's H01), and
 	// a batch job's request that no operator was enabled for (%X107281FC:
@@ -235,6 +254,15 @@ func init() {
 	DefineMessage(MOUNT_UNKDEV, MOUNTFacility, "UNKDEV", "unknown device type")
 	DefineMessage(MOUNT_BADHOMBLK, MOUNTFacility, "BADHOMBLK", "bad home block encountered on volume")
 	DefineMessage(MOUNT_QUOTAFNF, MOUNTFacility, "QUOTAFNF", "quota file not found on volume")
+	DefineMessage(MOUNT_ACCVIO, MOUNTFacility, "ACCVIO", "access violation, reason mask=!XB, virtual address=!XL, PC=!XL, PSL=!XL")
+	DefineMessage(MOUNT_NOTVOLSET, MOUNTFacility, "NOTVOLSET", "volume is not part of a volume set")
+	DefineMessage(MOUNT_DEVCOUNT, MOUNTFacility, "DEVCOUNT", "number of devices must match number of volumes")
+	DefineMessage(MOUNT_ILLOPT, MOUNTFacility, "ILLOPT", "qualifier(s) not appropriate to this device")
+	DefineMessage(MOUNT_ILLQUAL, MOUNTFacility, "ILLQUAL", "invalid qualifier")
+	DefineMessage(MOUNT_DUPVOLNAM, MOUNTFacility, "DUPVOLNAM", "volume label already present in set")
+	DefineMessage(MOUNT_NOTFILEDEV, MOUNTFacility, "NOTFILEDEV", "device is not file structured")
+	DefineMessage(MOUNT_NONLOCAL, MOUNTFacility, "NONLOCAL", "device is not a local device")
+	DefineMessage(MOUNT_NOOPER, MOUNTFacility, "NOOPER", "operation requires OPER privilege")
 	DefineMessage(MOUNT_OPRABORT, MOUNTFacility, "OPRABORT", "mount aborted by operator")
 	DefineMessage(MOUNT_BATCHNOOPR, MOUNTFacility, "BATCHNOOPR", "no operator available to service batch request")
 	DefineMessage(MOUNT_OPRQST, MOUNTFacility, "OPRQST", "!S")

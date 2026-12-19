@@ -1,7 +1,10 @@
 package console
 
 import (
+	"io"
 	"strings"
+
+	"github.com/tucats/govax/internal/security"
 
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/dclcmd"
@@ -36,12 +39,36 @@ func (v volumeServices) context(env *corevms.Environment) *dclcmd.Context {
 		HostRoot:         m.HostRoot,
 		ShimLinks:        machine.ShimTable,
 		Service:          true,
+		Verbose:          true,
 	}
 }
 
-// Mount is $MOUNT of items.
+// Mount is $MOUNT of items. Without MNT$M_MESSAGE the service writes
+// nothing (testdata/mnt193's E cases), so the engine's output goes
+// nowhere; with it, the engine writes what MOUNT writes (MOUNTED,
+// WRITELOCK, QUOTAFNF) and a failure's message is written here, its
+// status returned with the inhibit bit set, as VMS 7.1's was.
 func (v volumeServices) Mount(env *corevms.Environment, items corevms.MountItems) uint32 {
-	return serviceStatus(v.context(env).MountVolume(mountRequest(items)))
+	message := items.Flags&vmsdef.ProbedDefinitions["MNT$M_MESSAGE"] != 0
+
+	ctx := v.context(env)
+	if !message {
+		ctx.Out = io.Discard
+	}
+
+	err := ctx.MountVolume(mountRequest(items))
+	if err == nil {
+		return ssNormal
+	}
+
+	status := dclshell.ConditionValue(err) &^ stsInhibitMsg
+	if !message {
+		return status
+	}
+
+	_, _ = processOutput{env}.Write([]byte("%" + err.Error() + "\n"))
+
+	return status | stsInhibitMsg
 }
 
 // Dismount is $DISMOU of device with flags.
@@ -91,8 +118,24 @@ func mountRequest(items corevms.MountItems) dclcmd.MountRequest {
 		req.Qualifiers.Override = append(req.Qualifiers.Override, "LOCK")
 	}
 
+	q := &req.Qualifiers
+	q.Owner, q.HasOwner = security.UIC(items.Owner), items.HasOwner
+	q.Protection, q.HasProtection = items.Protection, items.HasProtection
+
+	for _, code := range items.Items {
+		switch code {
+		case mountItem("PROCESSOR"):
+			q.Processor = true
+		case mountItem("WINDOW"), mountItem("EXTENT"), mountItem("FILEID"), mountItem("QUOTA"):
+			q.OperItems = true
+		}
+	}
+
 	return req
 }
+
+// mountItem is the value of $MNTDEF's MNT$_name.
+func mountItem(name string) uint16 { return uint16(vmsdef.ProbedDefinitions["MNT$_"+name]) }
 
 // serviceStatus is the condition value a service returns for err, the
 // engine's result: SS$_NORMAL for none, and otherwise err's value with no

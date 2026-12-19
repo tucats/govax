@@ -770,7 +770,8 @@ What the first left open, for the author's run:
    (mnt193b's M02), the item list, each item's
    rule, OWNER and VPROT, the statuses, the messages, alarms, and
    accounting; tests in `mountrtl` and a MACRO program run in console
-   tests.
+   tests. (done 2026-12-19; M02's codes, N01, and V01 to fold in when
+   mnt193b has run)
 7. **The assisted mount as a service wait** (Decision 7): `Begin`,
    `Ready`, and `Next`; ErrWait; Ctrl/Y, rundown, `$FORCEX`, and
    deletion; multitest tests with an operator at another terminal.
@@ -901,7 +902,48 @@ What the first left open, for the author's run:
   condition value without the inhibit bit. The console sets the hook
   rather than `dclshell`, as first written: the console has the
   machine's tables at hand. mountrtl's `TestEngineThroughSystem` calls
-  it as the services will.
+  it as the services will. The full suite found that a procedure's
+  MOUNT has no AskParameter either (TestMountPrompt, mnt191's B09:
+  INSFPRM), so a service's context is marked by `Context.Service`
+  instead.
+
+- Subtask 6: `$MOUNT`. `SYS$MOUNT` (`mountrtl/mount.go`) reads the item
+  list through corevms's new `ReadInputItems` (ACCVIO for a list or
+  buffer it can't read, BADPARAM past 1,024 entries) and checks it as
+  VMS 7.1 did: a length or code of 0 or a code `$MNTDEF` hasn't
+  BADPARAM; no DEVNAM, or no VOLNAM without OVR_IDENT, BADPARAM (before
+  the kind's privilege, as "DEV=DUA2: GROUP" was); CONFQUAL; DEVCOUNT
+  and NOTVOLSET; SHAMEM alone BADPARAM and with SHANAM DEVCOUNT;
+  BLOCKSIZE, RECORDSIZ, and NOLABEL ILLOPT, DENSITY ILLQUAL; VOLSET
+  with a label it's given DUPVOLNAM; FOREIGN ILLOPT (the deviation).
+  Unconfirmed choices, where the probe has no case: SHANAM alone
+  BADPARAM, one device with two labels NOTVOLSET, VOLSET naming another
+  label ILLOPT, UCS ILLOPT; the codes between `$MNTDEF`'s named ones
+  BADPARAM until mnt193b's N01. The engine gets the rest in the probe's
+  order: MNT$_PROCESSOR's OPER (NOOPER) after the kind's privilege,
+  the OPER items' (NOPRIV) after the drive's protection and before its
+  medium, a RAM disk's after its refusals; two command rules,
+  `MOUNT/PROCESSOR` and `MOUNT/OPER_ITEMS`. The statuses are MOUNT's,
+  with VMS's texts from the capture (`MOUNT_ACCVIO`, `NOTVOLSET`,
+  `DEVCOUNT`, `ILLOPT`, `ILLQUAL`, `DUPVOLNAM`, `NOTFILEDEV`, `NONLOCAL`,
+  `NOOPER`). With MNT$M_MESSAGE the service writes MOUNTED, WRITELOCK,
+  QUOTAFNF, and a failure's message, and returns the status inhibited;
+  without it the engine's output goes nowhere. A volume name longer
+  than 12 characters gets no /CONTAINER hint from the service.
+  MNT$_OWNER and MNT$_VPROT: `rms.MountTable.SetVolumeHome` puts them in
+  the home block's copy read at the mount, which the access checks and
+  SHOW DEVICE read (ods2 writes a home block only when it initializes a
+  volume, so the next mount reads the volume's own); they need VOLPRO
+  or the volume's ownership for a volume others share, as /QUOTA does
+  (unconfirmed: V01). The volume's protection is shown and decides
+  nothing, Phase 93's deviation. Gaps found and closed: a RAM disk's
+  later mount compared its label ignoring case (VMS's INCVOLLABEL for
+  a lower-case VOLNAM); its mount wasn't counted in VOLUMES; and
+  `$GETJPI` and F$GETJPI had no JPI$_VOLUMES. mountrtl's
+  `TestCheckMountItems` and `TestMountStatus`, and `TestMountService`
+  and `TestMountServicePrivileges`, a MACRO program's calls on a RAM
+  disk, cover them. MOUNT's message codes of govax's own numbering
+  (OPRQST and the rest) wait for mnt193b's M02.
 
 ## Where things stand
 
@@ -910,5 +952,7 @@ mnt193's findings are folded into the decisions. The second probe,
 
     govax probe --connection mnt191 testdata/mnt193b
 
-Subtasks 1, 3, 4, and 5 are done; 6 waits for mnt193b's M02 only
-for MOUNT's message codes, and goes on meanwhile.
+Subtasks 1, 3, 4, 5, and 6 are done. From mnt193b: M02's MOUNT
+message codes (OPRQST and the others govax numbers itself), N01's item
+codes, and V01's rule for OWNER, VPROT, and the quota flags, each a
+change to subtask 6's tables when it has run.

@@ -333,6 +333,12 @@ func (c *Context) mountCommand(req MountRequest) error {
 		return err
 	}
 
+	if q.Processor {
+		if err := c.operPrivilege("MOUNT/PROCESSOR", vmserrors.MOUNT_NOOPER); err != nil {
+			return err
+		}
+	}
+
 	device := c.ResolveUnit(req.Device)
 
 	// A name that isn't a device's is MOUNT's IVDEVNAM, and one that can't
@@ -379,6 +385,12 @@ func (c *Context) mountCommand(req MountRequest) error {
 		return err
 	}
 
+	if q.OperItems {
+		if err := c.operPrivilege("MOUNT/OPER_ITEMS", vmserrors.MOUNT_NOPRIV); err != nil {
+			return err
+		}
+	}
+
 	o := c.mountOwnership(kind, physical)
 
 	if q.Container != "" {
@@ -399,7 +411,9 @@ func (c *Context) mountCommand(req MountRequest) error {
 		}
 
 		c.settleAllocation(physical, o)
+		c.Mounts.SetVolumeHome(physical, q.Owner, q.HasOwner, q.Protection, q.HasProtection)
 		c.defineMountName(physical, req.LogicalName)
+		c.countMount()
 		c.raiseMountAlarm(physical, q)
 
 		return nil
@@ -435,7 +449,7 @@ func (c *Context) mountFromDrive(physical, label, logical string, anyLabel bool,
 	switch {
 	case err == nil:
 		return nil
-	case notALabel(label):
+	case notALabel(label) && !c.Service:
 		// What govax's MOUNT once took for a container file: VMS's
 		// refusal, with no operator asked, and a line naming /CONTAINER.
 		return containerHint(err)
@@ -466,6 +480,14 @@ func (c *Context) mountDrive(physical, label, logical string, anyLabel bool, q M
 	// (testdata/mnt191's O01); a /SHARE that joins one doesn't (above).
 	if err := c.mayUseDevice(physical, vmserrors.MOUNT_NOPRIV); err != nil {
 		return err
+	}
+
+	// $MOUNT's OPER items, after the drive's protection and before its
+	// medium (testdata/mnt193's D08).
+	if q.OperItems {
+		if err := c.operPrivilege("MOUNT/OPER_ITEMS", vmserrors.MOUNT_NOPRIV); err != nil {
+			return err
+		}
 	}
 
 	o := c.mountOwnership(kind, physical)
@@ -685,6 +707,7 @@ func (c *Context) mountContainerFailure(err error) error {
 func (c *Context) mounted(physical, logical string, q MountQualifiers, o rms.Ownership, writeLocked bool) error {
 	c.defineMountName(physical, logical)
 	c.settleAllocation(physical, o)
+	c.Mounts.SetVolumeHome(physical, q.Owner, q.HasOwner, q.Protection, q.HasProtection)
 	c.mountQuotas(physical, q)
 	c.countMount()
 	c.raiseMountAlarm(physical, q)
@@ -705,8 +728,10 @@ func (c *Context) countMount() {
 }
 
 // mayOverride checks what of q needs VOLPRO or the volume's ownership:
-// the /OVERRIDE keywords that do (volproOverrides), and /QUOTA or
-// /NOQUOTA of a volume of kind others share, system, group, or shared
+// the /OVERRIDE keywords that do (volproOverrides), and /QUOTA,
+// /NOQUOTA, or an owner or protection for the mount ($MOUNT's MNT$_OWNER
+// and MNT$_VPROT, by the same rule, unconfirmed: testdata/mnt193b's V01)
+// of a volume of kind others share, system, group, or shared
 // (docs/planning/PHASE-191 - containers and devices.md, Decision 7; a
 // private mount's quotas ask nothing, as VMS 7.1's didn't, the probe's
 // O02). It is nil when nothing needs it, the process's UIC is the
@@ -714,7 +739,7 @@ func (c *Context) countMount() {
 // id (a RAM disk, whose owner isn't known before it is mounted) asks for
 // VOLPRO alone.
 func (c *Context) mayOverride(q MountQualifiers, kind rms.MountKind, id *rms.VolumeIdentity) error {
-	wanted := (q.Quota || q.NoQuota) && kind != rms.MountPrivate
+	wanted := (q.Quota || q.NoQuota || q.HasOwner || q.HasProtection) && kind != rms.MountPrivate
 
 	for _, k := range volproOverrides {
 		wanted = wanted || q.overrides(k)
