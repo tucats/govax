@@ -352,15 +352,6 @@
 
    Accepted, but has no effect.
 
-2 NVRAM
-
-   Displays the NVRAM image that LOAD/NVRAM loaded: its file and its
-   addresses in physical memory, or "No NVRAM initialized".
-
-   Format
-
-     SHOW NVRAM
-
 2 PRINTER
 
    Displays the characteristics of a line printer, as SET PRINTER sets

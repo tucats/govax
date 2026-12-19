@@ -272,14 +272,6 @@ func TestDispatch_clearInterrupt(t *testing.T) {
 	}
 }
 
-func TestDispatch_saveLoadROMRequiresQualifier(t *testing.T) {
-	t.Parallel()
-	d, _ := newTestDispatcher(t)
-	if err := d.Dispatch("SAVE foo.vax"); err == nil {
-		t.Error("expected an error for plain SAVE without /ROM or /NVRAM")
-	}
-}
-
 func TestDispatch_help(t *testing.T) {
 	t.Parallel()
 	c, _ := newTestConsole(t)
