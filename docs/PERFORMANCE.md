@@ -981,6 +981,203 @@ code) could be static tables, and `golang.org/x/text/message` could be
 replaced by a small number formatter (about 0.25 MB). pclntab can't be
 reduced, and UPX-style packers are unreliable on arm64 macOS.
 
+## Check: the system volume's refresh at every start (2026-12-19)
+
+**The question.** Every govax start that mounts the system volume for
+writing brings it up to date with this govax's files
+(`dclcmd.refreshSystemVolume`, `sysvol.Refresh`;
+`planning/PHASE-87 - system volume.md`, Decision 3). The list of
+supplied files grows with almost every phase. Does the refresh slow down
+govax used as a one-shot command (`govax 'SHOW TIME'`, `govax run`,
+`govax macro`, `govax pli`, `govax link`)? Every one of those goes through
+`main.run` and mounts the volume.
+
+**Environment.** Commit `8d2bffa38`, Apple M5 Max, Go 1.26.12. A scratch
+`HOME` with the default profile. A dev build (`go build`) and a release
+build (`cmd/govax/build.sh`: stripped, compressed embedded files). The
+volume was made once by the first run; every later run found nothing to
+update.
+
+**What the refresh does.** It does the whole job on every start, even
+when nothing has changed since the last one. For each of the volume's
+350 files (about 14,000 blocks, 7 MiB), it:
+
+1. opens the file on the volume by a full wildcard lookup, which walks the
+   directory tree from the MFD for each file;
+2. reads every record, one `pread` per block;
+3. puts the records in canonical form and hashes them (SHA-256);
+4. reads govax's own copy, which a release build inflates from its
+   archive, and hashes that too;
+5. compares the two digests with the manifest's.
+
+A refresh that finds nothing to do writes nothing: the container's bytes
+and mtime are unchanged after the run.
+
+**Timings.** Means of 20 runs of `govax 'SHOW TIME'`. The rows after the
+first come from a throwaway build whose environment switches skipped
+parts of the startup (the method's temporary instrumentation; not
+committed):
+
+| | ms |
+|---|---:|
+| Today (dev build) | 73.4 |
+| Refresh skipped | 31.6 |
+| Refresh skipped, and no `VolumeStats` at the mount (O3) | 24.8 |
+| `--system-file none` | 20.6 |
+
+`/usr/bin/time` gave the same picture for the release build: 80 ms
+against 60 ms for the dev build. The difference is the inflating in step 4.
+
+**Observations.** From the pprof profiles of 40 runs of each build,
+merged:
+
+- **O1. With nothing to update, the refresh takes about 42 ms of each
+  one-shot command's 73**, more than everything else govax does to start
+  and run `SHOW TIME` put together. Its parts, per run (release build):
+  - reading the volume's copies, ~30 ms: the per-file lookup walking the
+    directories (`filespec.Glob` → `walkDirs` → `OpenDirectory`), ~18 ms;
+    the records read one block per `pread` (`heldImage.ReadBlock`), ~11 ms;
+  - govax's own copies (`File.Contents`), ~13 ms: inflating the archives,
+    ~7 ms (release builds only); building FORSYSDEF.TLB and PLIGSYSDEF.TLB
+    from code, ~5 ms;
+  - hashing, ~1 ms.
+- **O2. The cost grows with the volume**, at about 0.1 ms per file plus
+  about 4 ms per MiB. Each phase that ships a library image, its sources,
+  and its build procedure adds to it. At the present rate of growth, a
+  one-shot command's startup roughly doubles for every 350 files added.
+- **O3. Every volume mounted pays a scan of its index file.**
+  `driveMounted` (`dclcmd/mount.go`) calls `MountTable.VolumeStats` only
+  to set the drive's `MaxBlock`. `ods2`'s `volume.Stats` counts the
+  files by reading and decoding every file header slot up to the
+  volume's maximum (38,900 on the RD54 system volume; `countFiles`). That
+  is ~7 ms per mount on every start, and more with `--mount` or the
+  default volume, all to read a number the storage control block already
+  holds.
+- **O4. Creating a file on a volume extends it one block at a time.**
+  `rms.createVolumeRecordsAllocated` never sets the file's
+  `ExtendQuantity`. So every block `putRecords` writes past the end calls
+  `volume.Extend` for one block, which writes a bitmap block
+  (`Bitmap.Flush`) and the file header. Making the system volume
+  (`Populate`) takes ~0.5 s, 73% of it in those bitmap writes and 84% in
+  `pwrite` overall. This is the first start of a profile and
+  `--system-initialize`, and every test system: about 70 test sites
+  (`consoletest.NewSystem`, multitest's `SystemVolume`) make a fresh
+  volume each. The same path writes MACRO, FORTRAN, and PL/I objects,
+  LINK's images, LIBRARY's libraries, COPY's output, and more
+  (`CreateRecordFile` has ~30 callers).
+- **O5. A refresh that finds nothing to do still costs as much as one
+  that updates.** Its only results are a deleted supplied file or
+  directory restored, a damaged or deleted manifest rebuilt, and the
+  manifest's records corrected. Each of those needs a change to the
+  volume since the last refresh. When govax's files haven't changed since
+  the last full refresh either, a supplied file the user edited is Kept
+  with no new SYSKEPT, since the manifest already records the copy the
+  user was told of.
+
+**Recommendations**, ranked by gain against risk:
+
+- **R1. Skip the refresh when neither side can have changed.**
+  *Expected: 73 → ~32 ms per one-shot command (measured with the
+  refresh skipped), and no further growth with the file count.* Keep a
+  small stamp on the host, beside the container (for example
+  `govax-system.dsk.refreshed`). It says that the volume, as it stood,
+  was fully refreshed by this govax. Steady state then costs a stat of
+  the executable, a stat of the container, and a read of the stamp.
+  - *govax's side*: the executable's identity: `os.Executable`'s path,
+    size, and mtime, with `BuildVersion`. A rebuild or an upgrade
+    changes it, so a developer's every `go build` still refreshes, as
+    today. `go run` links a new temporary binary each time, so it always
+    refreshes. A digest computed at build time would be more exact, but
+    it goes stale when a developer edits `internal/bootdata` without
+    `go generate`.
+  - *the volume's side*: delete the stamp when the volume is mounted for
+    writing. Write it again at a clean dismount (after `DismountAll`
+    flushes) only if a full refresh ran in this session and nothing wrote
+    to the volume after it. That needs a write count or dirty flag on the
+    mount; find one in `rms` or add it. Record the container's inode,
+    size, and mtime in the stamp, and check them at the next start, so
+    that a write from outside this rule also forces a full refresh (a
+    container replaced, `--mount-write` of it from another profile, a
+    host tool). A session that wrote the volume (an edit, a DELETE)
+    leaves no stamp, and a crash leaves none. So the next start refreshes
+    fully, and a deleted supplied file is restored exactly as it is now
+    (O5).
+  - *Risk*: low. A wrong "current" verdict only puts the updates off
+    until the next new binary, or until R2's option is used. The stamp is
+    a new host file in the root: list it in SECURITY.md's host files.
+- **R2. A command-line option that forces the full refresh**, which the
+  author proposed as `--upgrade`. With R1, it is the escape hatch: it
+  ignores the stamp, refreshes fully, and writes the stamp afresh. It is
+  for someone who doubts the stamp, or who changed the container by means
+  the stamp can't see. Without R1 it has no use, since every start
+  already refreshes fully. Consider naming it `--system-refresh`, beside
+  `--system-file`, `--system-device`, and `--system-initialize` (the
+  heavy version, which makes the volume again): `--upgrade` reads as
+  upgrading govax itself. *Cost*: small; the option and a `Force` field
+  on `dclcmd.SystemVolume`.
+- **R3. A `vax.autoupdate` setting: not recommended as a plain on/off
+  switch.** Off, it would save the 42 ms with no other change. But the
+  volume's copies are what govax runs from: CONSOLE.DCL and DEBUG.DCL
+  (read from the volume before govax's own, `sysvol.Resolved`),
+  STARTUP.COM, the images DCL runs for its verbs (TYPE.EXE, VMOUNT.EXE,
+  DISMOUNT.EXE), and the run-time library images in SYS$SHARE. A newer
+  govax with the switch off would run an older grammar that lacks the new
+  verbs, or names images that aren't there. Worse, images its own LINK
+  makes would fail to activate against older libraries in SYS$SHARE that
+  lack the new entries. With R1 in place, the switch could save only the
+  one refresh after each new binary, at that risk. If a knob is wanted
+  later, for example to pin a curated volume shared by several users, it
+  should be a policy, `vax.autoupdate` = `auto` (R1, the default) or
+  `manual`. `manual` would refresh only with R2's option, and at each start
+  where the stamp's identity isn't this govax's, give a warning that the
+  system volume's files are from another govax. That is a cheap check,
+  given R1. A new key also needs its `configKeys` entry and HELP
+  CONFIGURATION KEYS text.
+- **R4. Take the drive's size without counting files** (O3). *Measured:
+  ~7 ms per mounted volume per start.* Read the total from the storage
+  control block or the home block, through a cheap accessor in `rms` (and
+  in `ods2` if it has none). Use `volume.Stats` only where its file count
+  is shown (SHOW DEVICE/FULL). *Risk*: very low.
+- **R5. Extend a new file to its known size at once** (O4). The records
+  are all in hand when `createVolumeRecordsAllocated` is called. Set
+  `f.ExtendQuantity` to the blocks they need, or extend once before
+  `putRecords`, as `dclfile.go` does for DCL's files
+  (`sequentialExtendSize`). *Estimate*: making the system volume
+  ~0.5 → ~0.1 s; a few seconds off the test suite; faster objects,
+  images, and copies, and more contiguous files. *Risk*: low. Keep the
+  disk-quota and device-full behavior (`DeviceFullError`, err113's FULL)
+  for a file that can't have its whole size: fall back to block-at-a-time
+  extension when the large extension fails.
+- **R6. Make the full refresh itself cheaper.** It still runs once per
+  new binary, which for a developer is every build, so this matters after
+  R1. *Estimate*: ~42 → ~10–15 ms.
+  - Look each directory up once. Have the `systemFiles` adapter (or
+    `sysvol`, through a new `Volume` method) list a directory's files a
+    single time, and open each file by its FID, not by a wildcard walk
+    from the MFD (~18 ms).
+  - Read a contiguous extent with one `ReadAt`, not a `pread` per block.
+    This needs a multi-block read in `ods2`'s container interface, used by
+    `readExtents`. It cuts ~14,000 syscalls to a few hundred, and helps
+    every file govax reads from a volume (RUN's image activation, TYPE,
+    LINK's input). It is an `ods2` change: tag, push, and `go get` (see
+    CLAUDE.md).
+  - FORSYSDEF.TLB and PLIGSYSDEF.TLB could be built by `go generate` and
+    committed, with a `TestCommittedImage`-style check, not built at each
+    refresh (~5 ms). Low priority once R1 is in.
+
+**Order.** R4 and R5 are small, self-contained fixes with no change to
+what the user sees. R1 and R2 go together, as a subtask with tests: a
+second start skips; an edit, a delete, a new binary, or a touched
+container each forces the full refresh; R2's option forces it; a crash
+leaves no stamp. Then a USERS-GUIDE.md note on the option, and
+VAX-VMS-INTERNALS.md if it describes the refresh. R6 is for whenever
+the full refresh's once-per-build cost starts to matter. R3 is not
+recommended.
+
+**Aside.** Two DCL gaps turned up while sizing the volume. DIRECTORY
+refuses `/GRAND_TOTAL` (IVQUAL), which VMS's DIRECTORY has, and
+`DIRECTORY/SIZE/TOTAL` reports "0 blocks" in its totals.
+
 ## Deferred design issues
 
 **Clock, console output, and context switching (from Study 1, 2026-10-06).**
