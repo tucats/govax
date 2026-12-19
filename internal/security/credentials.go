@@ -60,6 +60,10 @@ var (
 	// of a volume mounted /SYSTEM (rms's MayControlVolume).
 	PrivVOLPRO = privilege("VOLPRO")
 	PrivSYSNAM = privilege("SYSNAM")
+
+	// OPER and SECURITY are SET VOLUME's /ACCESSED's and /SUBSYSTEM's.
+	PrivOPER     = privilege("OPER")
+	PrivSECURITY = privilege("SECURITY")
 )
 
 // AllPrivileges is every bit of a privilege mask: VMS's ALL is all 64

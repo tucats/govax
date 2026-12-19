@@ -2832,6 +2832,10 @@ grammar console
         keyword     security            /syntax=set_security/nonegatable
         keyword     file                /syntax=set_file/nonegatable
         keyword     directory           /syntax=set_directory/nonegatable
+        ! VOLUME (docs/planning/PHASE-194 - SET VOLUME.md): a mounted
+        ! volume's home block and the mount's state, internal/dclcmd's
+        ! setvolume.go.
+        keyword     volume              /syntax=set_volume/nonegatable
         keyword     acl                 /syntax=set_acl/nonegatable
         ! QUEUE (docs/planning/PHASE-98 - batch queues.md): a batch
         ! queue's attributes.
@@ -2998,6 +3002,45 @@ grammar console
         qualifier   modified
         ! /CONFIRM: each file selected is asked about first.
         qualifier   confirm
+
+    ! SET VOLUME (docs/planning/PHASE-194 - SET VOLUME.md): the
+    ! qualifiers VMS 7.1 VAX's SET VOLUME took (testdata/vol194's A01
+    ! and S00), WRITETHROUGH among them though HELP doesn't list it.
+    ! Each value is checked by internal/dclcmd/setvolume.go, as SET's own
+    ! SYNTAX and VALERR say a bad one.
+    syntax set_volume
+        parameter   devices             -
+                    /type=$string/list          -
+                    /prompt="Device"
+        qualifier   accessed/nonegatable -
+                    /type=$string/default=""
+        qualifier   data_check -
+                    /type=$any/list/default=""
+        qualifier   erase_on_delete
+        qualifier   extension/nonegatable -
+                    /type=$string/default=""
+        qualifier   file_protection/nonegatable -
+                    /type=$protection
+        qualifier   highwater_marking
+        qualifier   label/nonegatable -
+                    /type=$string
+        qualifier   log
+        qualifier   mount_verification
+        qualifier   owner_uic/nonegatable -
+                    /type=$uic/default=""
+        qualifier   protection/nonegatable -
+                    /type=$protection
+        qualifier   rebuild/nonegatable -
+                    /type=$any/default=""
+        qualifier   retention/nonegatable -
+                    /type=$string/list
+        qualifier   subsystem
+        qualifier   unload
+        qualifier   user_name/nonegatable -
+                    /type=$string/default=""
+        qualifier   windows/nonegatable -
+                    /type=$string/default=""
+        qualifier   writethrough
 
     ! SET DIRECTORY (docs/planning/PHASE-139 - file selection
     ! qualifiers.md, subtask 11; internal/dclcmd/setdir.go): a

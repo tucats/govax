@@ -121,10 +121,9 @@ var mnt193Differences = map[string]string{
 	"I04": "DISMOUNT's USERFILES with an image installed and no file open: VMS 7.1 counted 65535, govax shows none (dismountRefusal)",
 }
 
-// mnt193bDifferences are mnt193b's.
-var mnt193bDifferences = map[string]string{
-	"V01": "SET VOLUME/PROTECTION, which govax hasn't (DEVIATIONS.md's Phase 148 entry; it writes the volume's home block)",
-}
+// mnt193bDifferences are mnt193b's: none since Phase 194 gave govax SET
+// VOLUME, which V01 uses.
+var mnt193bDifferences = map[string]string{}
 
 // mnt193Masks even out what can't read the same on two systems, after
 // mnt191Masks (carriage returns gone), in order:

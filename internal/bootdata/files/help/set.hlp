@@ -2355,6 +2355,191 @@
 
      Shows data lines, but not command lines.
 
+2 VOLUME
+
+   Changes the characteristics of mounted Files-11 volumes, recorded in
+   each volume's home block: its label, owner, protection, the defaults
+   for the files created on it, and how files on it are deleted and
+   allocated.  Some qualifiers change only the present mount; they are
+   lost when the volume is dismounted.  You must be the volume's owner
+   or have the SYSPRV privilege.  The changes take effect at once and,
+   except those of the mount, remain at later mounts.
+
+   With /LOG, each volume changed is reported:
+
+     %SET-I-MODIFIED, _DUA2: modified
+
+   A device with no volume mounted, or one that is not a disk, is not
+   changed:
+
+     %SET-E-NOTMOD, DUA3: not modified
+     -SYSTEM-F-DEVNOTMOUNT, device is not mounted
+
+   You can specify several devices; each one is tried, and $STATUS is
+   the first one's.  SET VOLUME with no qualifiers does nothing.  To
+   change a volume's owner, protection, or access control list as an
+   object, use SET SECURITY/CLASS=VOLUME.
+
+   Format
+
+     SET VOLUME device-name[:][,...]
+
+3 Qualifiers
+/ACCESSED
+
+      /ACCESSED[=n]
+
+   The number of directories the file system keeps in its cache for the
+   volume, from 0 to 255 (3 if you omit the value).  Requires the OPER
+   privilege.
+
+/DATA_CHECK
+
+      /DATA_CHECK[=(keyword[,...])]
+      /NODATA_CHECK
+
+   Whether the volume's reads and writes are checked: READ, NOREAD,
+   WRITE (the default), and NOWRITE.  SHOW DEVICE/FULL displays "data
+   check on reads" and "data check on writes".  /NODATA_CHECK checks
+   neither.
+
+/ERASE_ON_DELETE
+
+      /ERASE_ON_DELETE
+      /NOERASE_ON_DELETE
+
+   Whether a file's blocks are erased when the file is deleted or
+   truncated, as DELETE/ERASE does for one file.
+
+/EXTENSION
+
+      /EXTENSION[=n]
+
+   The number of blocks a file on the volume is extended by when RMS
+   needs more space and the file sets no extension of its own, from 0
+   to 65535 (5 if you omit the value).
+
+/FILE_PROTECTION
+
+      /FILE_PROTECTION=code
+
+   The default protection recorded for the files created on the volume.
+   A new file takes your process's default protection (SET PROTECTION
+   /DEFAULT), so the volume's is not used by RMS.
+
+/HIGHWATER_MARKING
+
+      /HIGHWATER_MARKING
+      /NOHIGHWATER_MARKING
+
+   Whether the volume keeps a file from reading the blocks it has not
+   written.  govax always reads such blocks as zeros.
+
+/LABEL
+
+      /LABEL=volume-label
+
+   The volume's label, up to 12 characters, in upper case.  F$GETDVI's
+   VOLNAM and SHOW DEVICE display the new label at once; the logical
+   name DISK$label that MOUNT defined keeps the old one until the volume
+   is mounted again, which must then name the new label.
+
+/LOG
+
+      /LOG
+      /NOLOG (the default)
+
+   Reports each volume changed.
+
+/MOUNT_VERIFICATION
+
+      /MOUNT_VERIFICATION
+      /NOMOUNT_VERIFICATION
+
+   Whether the mount is subject to mount verification.  Changes only the
+   present mount.
+
+/OWNER_UIC
+
+      /OWNER_UIC[=uic]
+
+   The volume's owner, written in the home block and in the volume's
+   security profile.  If you omit the UIC, your own is used.
+
+/PROTECTION
+
+      /PROTECTION=code
+
+   The volume's protection, written in the home block and in the
+   volume's security profile.  Read access lets a user look up and read
+   files on the volume, write access write them, create access create
+   them, and delete access delete or rename them.
+
+/REBUILD
+
+      /REBUILD[=FORCE]
+
+   Accepted, and does nothing: a govax volume never needs rebuilding.
+
+/RETENTION
+
+      /RETENTION=(min[,max])
+
+   The minimum and maximum retention periods of the files on the volume,
+   delta times.  If you omit the maximum, it is twice the minimum or the
+   minimum plus 7 days, whichever is less.  0 removes the periods.  SHOW
+   DEVICE/FULL displays them.
+
+/SUBSYSTEM
+
+      /SUBSYSTEM
+      /NOSUBSYSTEM
+
+   Whether protected subsystems are enabled on the volume.  Changes only
+   the present mount, and requires the SECURITY privilege.
+
+/UNLOAD
+
+      /UNLOAD
+      /NOUNLOAD
+
+   Whether the volume is unloaded when it is dismounted.  Changes only
+   the present mount.
+
+/USER_NAME
+
+      /USER_NAME[=name]
+
+   The user name recorded in the home block, up to 12 characters.  If
+   you omit the name, yours is used.
+
+/WINDOWS
+
+      /WINDOWS[=n]
+
+   The number of mapping pointers in a file's window, from 7 to 80 (7
+   if you omit the value).
+
+/WRITETHROUGH
+
+      /WRITETHROUGH
+      /NOWRITETHROUGH
+
+   Whether the mount's cache writes through to the volume.  Changes only
+   the present mount.
+
+3 Examples
+
+   1.$ SET VOLUME/LABEL=WORK2/LOG DUA2:
+     %SET-I-MODIFIED, _DUA2: modified
+
+     Gives the volume on DUA2: the label WORK2.
+
+   2.$ SET VOLUME/PROTECTION=(S:RWCD,O:RWCD,G:R,W)/ERASE_ON_DELETE DUA2:
+
+     Lets the volume's group read it and the world nothing, and erases
+     each file deleted from it.
+
 2 WORKING_SET
 
    Changes the working set values of the current process, within the

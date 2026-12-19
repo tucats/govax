@@ -562,8 +562,9 @@ By the open items above:
    `%SET-I-MODIFIED, _DUA2: modified` (%X107781AB, the device's name
    without the node), only with /LOG. No qualifier at all: nothing, and
    %X10000001; /LOG alone: MODIFIED. Several devices are each tried and
-   reported; `$STATUS` is the last one's. A bad value anywhere stops the
-   command before any device.
+   reported; `$STATUS` is the first one's (C01: `DUA2:,DUA3:` left
+   MODIFIED, `DUA3:,DUA2:` NOTMOD; read as the last one's at first). A
+   bad value anywhere stops the command before any device.
 7. **A new label** (H01) shows at once in F$GETDVI's VOLNAM and SHOW
    DEVICE; LOGVOLNAM and the DISK$ name keep the old one. MOUNT with
    the old label is `%MOUNT-F-INCVOLLABEL` / `-MOUNT-I-VOLIDENT, label =
@@ -642,7 +643,8 @@ Decision 7 (rename needs D).
    messages, several devices, the mount's own state, SHOW DEVICE/FULL's
    Volume Status, DISMOUNT's unload default; tests in `dclcmd`. With
    it, VMOUNT's `/PROTECTION` taking a volume's letters (RWCD), which
-   the probe's D02 found refused.
+   the probe's D02 found refused. (done 2026-12-19; DISMOUNT's unload
+   default needed nothing, see the log)
 6. **The volume's profile** (Decision 8): SET SECURITY/CLASS=VOLUME,
    `$SET_SECURITY`'s VOLUME class, the volume's ACL, SHOW SECURITY, the
    alarm; tests in `dclcmd` and `corevms`.
@@ -824,8 +826,53 @@ amend. Folded in at once:
   `TestVolumeProfileItemCount` encodes G01's block byte for byte. rms
   reads the ACL through `ACL`.
 
+Subtask 5 (done), SET VOLUME:
+
+- The grammar: CONSOLE.DCL's `set_volume`, VMS 7.1's 17 qualifiers and
+  /WRITETHROUGH, nothing else (A01's two are IVQUAL). A qualifier whose
+  value may be left out (/EXTENSION, /ACCESSED, /WINDOWS, /USER_NAME,
+  /OWNER_UIC, /DATA_CHECK, /REBUILD) has `/default=""`, so the console
+  asks `given` (typed, not defaulted) for each.
+- `dclcmd/setvolume.go`: every value read and checked before any
+  device (SET-E-SYNTAX, with SET-E-VALERR under it for a number out of
+  range; $STATUS inhibited, B01's %X107710FA), the defaults VMS gave a
+  qualifier without its value, /RETENTION's maximum (twice the
+  minimum, at most the minimum plus 7 days; 0 clears both),
+  /DATA_CHECK's keywords added to and taken from the volume's bits
+  (B09: =READ after /DATA_CHECK left %X0003), then each device: no such
+  device (NOSUCHDEV, then NOTMOD), nothing mounted or not a disk
+  (NOTMOD with DEVNOTMOUNT, the name as typed), refused (NOTSET with
+  RMS-E-PRV), /NOWRITE (NOTSET with RMS-E-WLK), changed (MODIFIED with
+  /LOG). A drive the system starts with but nothing has made a record
+  of (DUA3) exists (`driveExists`, as MOUNT's). /ACCESSED without OPER
+  is SYSTEM-F-NOOPER before any device (E01). /SUBSYSTEM asks SECURITY,
+  as the DCL Dictionary says (unconfirmed: the probe's SYSTEM had
+  every privilege).
+- The mount's own state (`rms.VolumeState`) for /MOUNT_VERIFICATION,
+  /SUBSYSTEM, /UNLOAD, and /WRITETHROUGH, gone at the next mount.
+- SHOW DEVICE/FULL: the data checks after "mounted," on the first line,
+  the retention line before the owner's, and Volume Status from the
+  mount's state and the volume's bits in VMS's order. "write-through
+  caching enabled" for /WRITETHROUGH is the Dictionary's wording
+  (unconfirmed: A01 took it back before its SHOW DEVICE).
+- DISMOUNT's unload default: nothing to change. Unloading does nothing
+  in govax but name /NOUNLOAD in the dismount alarm, whose flags VMS
+  takes from the DISMOUNT, not the volume. SHOW DEVICE/FULL tells "do
+  not unload on dismount".
+- HELP SET VOLUME.
+
+Tests: `dclcmd`'s `TestSetVolume` (each qualifier to its field, the
+SHOW DEVICE/FULL lines, the mount's state shown and gone at the next
+mount) and `TestSetVolumeMessages` (C01's devices and statuses, the
+bad values, /NOWRITE). Run at govax, the probe's A to D cases match
+the capture but for what differs by nature (dates, operation counts)
+and INITIALIZE's item 2 (`02 08` against VMS's `02 00`, Decision 2's
+unconfirmed value; subtask 9 lists it). mnt193b's V01 now matches VMS,
+and its oracle's check for stale entries said so: it is off the list
+(subtask 9's item, done here). The console and multitest suites pass.
+
 ## Where things stand
 
 Planned and reviewed 2026-12-19. The probe has run (39 cases passed);
-its findings are folded into the decisions; ods2 is at v0.1.43. Next:
-subtask 5, SET VOLUME.
+its findings are folded into the decisions; ods2 is at v0.1.43; SET
+VOLUME is in. Next: subtask 6, the volume's profile.

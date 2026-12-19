@@ -242,3 +242,45 @@ func (t *MountTable) MaySetVolume(creds security.Credentials, device string) (bo
 
 	return security.Check(creds, entry.volumeObjectProfile(false), security.Control).Granted, nil
 }
+
+// VolumeState is what SET VOLUME sets of a mount rather than of the
+// volume: no home block field holds it, and the next mount starts again
+// from MOUNT's defaults (testdata/vol194's A01, B13, and D01).
+type VolumeState struct {
+	// MountVerification is /[NO]MOUNT_VERIFICATION, on at the mount.
+	MountVerification bool
+
+	// NoUnload is /NOUNLOAD: DISMOUNT's default becomes /NOUNLOAD.
+	NoUnload bool
+
+	// Subsystem is /SUBSYSTEM: protected subsystems' ACEs honored.
+	Subsystem bool
+
+	// Writethrough is /WRITETHROUGH: no write-back caching.
+	Writethrough bool
+}
+
+// MountState is device's mount's VolumeState, and whether anything is
+// mounted there.
+func (t *MountTable) MountState(device string) (VolumeState, bool) {
+	entry, ok := t.mounts[normalizeDeviceName(device)]
+	if !ok {
+		return VolumeState{}, false
+	}
+
+	return entry.state, true
+}
+
+// SetMountState changes device's mount's VolumeState. A device with
+// nothing mounted is a *NotMountedError; the mount's state changes on a
+// volume mounted /NOWRITE too, since nothing is written.
+func (t *MountTable) SetMountState(device string, change func(s *VolumeState)) error {
+	entry, ok := t.mounts[normalizeDeviceName(device)]
+	if !ok {
+		return &NotMountedError{Device: device}
+	}
+
+	change(&entry.state)
+
+	return nil
+}

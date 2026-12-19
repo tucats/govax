@@ -317,6 +317,61 @@ func (d *Dispatcher) bindGrammar() {
 		// VMS 7.1's SET DIRECTORY left %X10000001 (testdata/sel139's Z18).
 		return d.utilityStatus(d.Console.cmd().SetDirectory(opts), ssNormal|stsInhibitMsg)
 	})
+	// SET VOLUME (docs/planning/PHASE-194 - SET VOLUME.md): a mounted
+	// volume's home block and the mount's state.
+	g.Bind("SET_VOLUME", func(r *dcl.Result) error {
+		switchOf := func(name string) *bool {
+			if !r.Present(name) {
+				return nil
+			}
+
+			on := !r.Negated(name)
+
+			return &on
+		}
+
+		// given, not Present: /default="" makes the qualifier present
+		// whether typed or not.
+		dataCheck := given(r, "DATA_CHECK")
+
+		opts := dclcmd.SetVolumeOptions{
+			Devices:           nonEmpty(r.List("DEVICES")),
+			Accessed:          r.String("ACCESSED"),
+			HasAccessed:       given(r, "ACCESSED"),
+			DataCheck:         nonEmpty(r.List("DATA_CHECK")),
+			HasDataCheck:      dataCheck && !r.Negated("DATA_CHECK"),
+			NoDataCheck:       dataCheck && r.Negated("DATA_CHECK"),
+			Extension:         r.String("EXTENSION"),
+			HasExtension:      given(r, "EXTENSION"),
+			FileProtection:    strings.Join(r.List("FILE_PROTECTION"), ","),
+			HasFileProtection: given(r, "FILE_PROTECTION"),
+			Label:             r.String("LABEL"),
+			HasLabel:          given(r, "LABEL"),
+			Owner:             r.String("OWNER_UIC"),
+			HasOwner:          given(r, "OWNER_UIC"),
+			Protection:        strings.Join(r.List("PROTECTION"), ","),
+			HasProtection:     given(r, "PROTECTION"),
+			Rebuild:           r.String("REBUILD"),
+			HasRebuild:        given(r, "REBUILD"),
+			Retention:         nonEmpty(r.List("RETENTION")),
+			HasRetention:      given(r, "RETENTION"),
+			UserName:          r.String("USER_NAME"),
+			HasUserName:       given(r, "USER_NAME"),
+			Windows:           r.String("WINDOWS"),
+			HasWindows:        given(r, "WINDOWS"),
+			EraseOnDelete:     switchOf("ERASE_ON_DELETE"),
+			HighwaterMarking:  switchOf("HIGHWATER_MARKING"),
+			MountVerification: switchOf("MOUNT_VERIFICATION"),
+			Subsystem:         switchOf("SUBSYSTEM"),
+			Unload:            switchOf("UNLOAD"),
+			Writethrough:      switchOf("WRITETHROUGH"),
+			Log:               r.Present("LOG") && !r.Negated("LOG"),
+		}
+
+		// VMS 7.1's SET VOLUME with nothing to report left %X10000001
+		// (testdata/vol194's B15).
+		return d.utilityStatus(d.Console.cmd().SetVolume(opts), ssNormal|stsInhibitMsg)
+	})
 	g.Bind("SET_ACL", func(r *dcl.Result) error {
 		opts, err := securityOptions(r, dclcmd.FormACL, []string{r.String("FILE")})
 		if err != nil {

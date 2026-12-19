@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/tucats/ods2/ondisk"
+
 	"github.com/tucats/govax/internal/corevms"
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/rms"
@@ -368,6 +370,18 @@ func (c *Context) showDiskDeviceFull(d *iodev.Device) {
 			phrases = append(phrases, "volume is marked for dismount")
 		}
 
+		// The volume's data checks, after "mounted," (testdata/vol194's
+		// B09; their place beside the marks above is unconfirmed).
+		if home, ok := c.Mounts.Home(d.Name); ok {
+			if home.Characteristics&ondisk.VchReadCheck != 0 {
+				phrases = append(phrases, "data check on reads")
+			}
+
+			if home.Characteristics&ondisk.VchWriteCheck != 0 {
+				phrases = append(phrases, "data check on writes")
+			}
+		}
+
 		if !c.Mounts.Writable(d.Name) {
 			phrases = append(phrases, "software write-locked")
 		}
@@ -478,26 +492,64 @@ func (c *Context) showVolumeFull(d *iodev.Device, stats volumeFigures, refused b
 	c.vmsRow("Extent cache size", 64, "Maximum blocks in extent cache", stats.FreeBlocks/10)
 	c.vmsRow("File ID cache size", 64, "Blocks currently in extent cache", 0)
 	c.vmsRow("Quota cache size", 0, "Maximum buffers in FCP cache", 605)
+	// The retention periods, when the volume has them (testdata/vol194's
+	// B08).
+	if home.RetainMin != 0 || home.RetainMax != 0 {
+		c.vmsRow("Min ret. period", volumeDeltaText(home.RetainMin), "Max ret. period", volumeDeltaText(home.RetainMax))
+	}
+
 	if refused {
 		c.Printf("%%%s\n", vmserrors.New(vmserrors.SS_DEVALLOC))
 	} else {
 		c.vmsRow("Volume owner UIC", c.uicText(uint32(home.Owner)), "Vol Prot", volumeProtectionText(uint32(home.Protection)))
 	}
 
-	// A volume marked for dismount isn't subject to mount verification
-	// any longer, and tells a dismount's NOUNLOAD (K01; a mark without
-	// NOUNLOAD is unconfirmed).
-	volumeStatus := "subject to mount verification, file high-water marking, write-back caching enabled."
+	c.Printf("\n")
+	c.wrapVolumeStatus(c.volumeStatus(d.Name, home) + ".")
+}
 
-	switch {
-	case c.Mounts.MarkedNoUnload(d.Name):
-		volumeStatus = "do not unload on dismount, file high-water marking, write-back caching enabled."
-	case c.Mounts.MarkedForDismount(d.Name):
-		volumeStatus = "file high-water marking, write-back caching enabled."
+// volumeStatus is SHOW DEVICE/FULL's Volume Status words for the volume
+// on device, in VMS 7.1's order (testdata/vol194's A01, B10, B11, B13,
+// D01): the mount's verification, protected subsystems, and unloading,
+// then the volume's erase on delete and high-water marking, then the
+// caching. A volume marked for dismount isn't subject to mount
+// verification any longer, and tells a dismount's NOUNLOAD
+// (testdata/mnt193b's K01). /WRITETHROUGH's "write-through caching
+// enabled" is the DCL Dictionary's (unconfirmed: the probe's
+// WRITETHROUGH was taken back before SHOW DEVICE).
+func (c *Context) volumeStatus(device string, home rms.VolumeHome) string {
+	state, _ := c.Mounts.MountState(device)
+	marked := c.Mounts.MarkedForDismount(device)
+
+	var words []string
+
+	if state.MountVerification && !marked {
+		words = append(words, "subject to mount verification")
 	}
 
-	c.Printf("\n")
-	c.wrapVolumeStatus(volumeStatus)
+	if state.Subsystem {
+		words = append(words, "protected subsystems enabled")
+	}
+
+	if state.NoUnload || c.Mounts.MarkedNoUnload(device) {
+		words = append(words, "do not unload on dismount")
+	}
+
+	if home.Characteristics&ondisk.VchErase != 0 {
+		words = append(words, "erase on delete")
+	}
+
+	if home.Characteristics&ondisk.VchNoHighWater == 0 {
+		words = append(words, "file high-water marking")
+	}
+
+	if state.Writethrough {
+		words = append(words, "write-through caching enabled")
+	} else {
+		words = append(words, "write-back caching enabled")
+	}
+
+	return strings.Join(words, ", ")
 }
 
 // wrapVolumeStatus writes SHOW DEVICE/FULL's "Volume Status:" sentence,

@@ -27,6 +27,10 @@ type mountedVolume struct {
 	profile    ondisk.VolumeProfile
 	hasProfile bool
 
+	// state is what SET VOLUME sets of the mount rather than the volume
+	// (setvolume.go's VolumeState), gone at the dismount.
+	state VolumeState
+
 	// label is the label SET VOLUME/LABEL gave the volume while it's
 	// mounted, "" if none: what SHOW DEVICE and $GETDVI's VOLNAM show
 	// (CurrentLabel). The mount keeps the label it began with in the
@@ -322,7 +326,7 @@ func (t *MountTable) mountContainer(key string, container diskimage.Container, w
 		return err
 	}
 
-	entry := &mountedVolume{Volume: vol, Writable: writable}
+	entry := &mountedVolume{Volume: vol, Writable: writable, state: VolumeState{MountVerification: true}}
 	t.mounts[key] = entry
 
 	// VMS reads the volume's security profile when it mounts it
@@ -492,6 +496,12 @@ type VolumeHome struct {
 	Owner      security.UIC
 	Protection uint16
 	Extend     uint16
+
+	// Characteristics is the home block's volume characteristics, the
+	// ondisk.Vch* bits; RetainMin and RetainMax its retention periods,
+	// VMS delta times (negative, in 100 ns units; 0 for none).
+	Characteristics      uint16
+	RetainMin, RetainMax int64
 }
 
 // Home returns device's mounted volume's VolumeHome, read off its first
@@ -505,7 +515,10 @@ func (t *MountTable) Home(device string) (VolumeHome, bool) {
 
 	h := entry.Volume.Devices[0].Home
 
-	return VolumeHome{Owner: uicOf(h.VolumeOwner), Protection: h.Protection, Extend: h.DefaultExtendSize}, true
+	return VolumeHome{
+		Owner: uicOf(h.VolumeOwner), Protection: h.Protection, Extend: h.DefaultExtendSize,
+		Characteristics: h.VolumeCharacteristics, RetainMin: int64(h.RetentionMin), RetainMax: int64(h.RetentionMax),
+	}, true
 }
 
 // SetVolumeHome gives device's mounted volume, for this mount, the owner
