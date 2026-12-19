@@ -106,6 +106,10 @@ type Context struct {
 	// parameter instead (docs/planning/PHASE-193 - mount services.md).
 	Service bool
 
+	// overrideChecks is the dismount's DMT$M_OVR_CHECKS
+	// (DismountVolume): a volume in use is marked for dismount.
+	overrideChecks bool
+
 	// AskConfirm asks /CONFIRM's question about one file (confirm.go): it
 	// shows prompt at the terminal and reads the reply, ok false at the
 	// terminal's end of file (Ctrl/Z). Unlike AskParameter, it asks in a

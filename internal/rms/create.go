@@ -366,7 +366,7 @@ func createOnVolume(ctx *Context, fabAddr uint32, fac byte, p parsedName, cif bo
 	// A device with no volume: RMS$_DEV for a name the system has no
 	// device of, RMS$_DNR otherwise, as $OPEN says (unmountedStatus;
 	// testdata/msg157's O04).
-	vol, ok := ctx.lookupVolume(spec.Device)
+	vol, ok := ctx.lookupVolumeToOpen(spec.Device)
 	if !ok {
 		return 0, found, false, nil, ctx.unmountedStatus(spec.Device), 0, nil
 	}

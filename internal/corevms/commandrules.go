@@ -16,6 +16,7 @@ var commandRules = map[string]*PrivilegeRule{
 	"MOUNT/OPER_ITEMS":               ruleMountOperItems,
 	"DISMOUNT/SYSTEM":                ruleDismountSystem,
 	"DISMOUNT/GROUP":                 ruleDismountGroup,
+	"DISMOUNT/ABORT":                 ruleDismountAbort,
 	"INITIALIZE/CONTAINER":           ruleInitContainer,
 	"INITIALIZE":                     ruleInitVolume,
 	"INSTALL":                        ruleInstall,

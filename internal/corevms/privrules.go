@@ -314,6 +314,13 @@ var (
 		"SSRM $MOUNT; testdata/mnt193's D08")
 	ruleDismountSystem = newRule("DISMOUNT a volume every process knows", "SYSNAM",
 		"DCL Dictionary DISMOUNT; testdata/vol148's K08", refusedWith("SS$_NOSYSNAM"))
+	// $DISMOU's DMT$M_ABORT of a shared volume the caller's job hasn't
+	// mounted takes every job's mount away: VOLPRO, unless the caller owns
+	// the volume, which DISMOUNT checks first (DCL Dictionary DISMOUNT
+	// /ABORT); VMS 7.1 refused TESTER's with NOVOLPRO (testdata/mnt193's
+	// H cases).
+	ruleDismountAbort = newRule("DISMOUNT/ABORT a shared volume others mounted", "VOLPRO",
+		"DCL Dictionary DISMOUNT/ABORT; testdata/mnt193's H cases", refusedWith("SS$_NOVOLPRO"))
 	ruleDismountGroup = newRule("DISMOUNT a UIC group's volume", "GRPNAM",
 		"DCL Dictionary DISMOUNT; Phase 148, Decision 6 (status unconfirmed)", refusedWith("SS$_NOGRPNAM"))
 

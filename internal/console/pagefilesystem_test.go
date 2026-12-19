@@ -58,7 +58,7 @@ func TestDismountPageFileVolume(t *testing.T) {
 	const (
 		cannot   = "%DISM-W-CANNOTDMT, DUA1: cannot be dismounted"
 		pageFile = "%DISM-W-INSWPGFIL, 1 swap or page files installed on volume"
-		userFile = "%DISM-W-USERFILES, 1 user files open on volume"
+		userFile = "%DISM-W-USERFILES, 1 user file open on volume"
 	)
 
 	for _, tt := range []struct{ line, want string }{

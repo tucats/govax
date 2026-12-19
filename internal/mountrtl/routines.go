@@ -51,7 +51,7 @@ func (e entry) code() uint32 { return e.codeBase() + e.offset }
 var entries = []entry{
 	{library: MountLibrary, name: "SYS$MOUNT", offset: 0x0, fn: mount},
 	{library: MountLibrary, name: "SYS$VMOUNT", offset: 0x8},
-	{library: DismountLibrary, name: "SYS$DISMOU", offset: 0x0},
+	{library: DismountLibrary, name: "SYS$DISMOU", offset: 0x0, fn: dismount},
 }
 
 // Register adds every entry's routine to t under its code; an entry govax

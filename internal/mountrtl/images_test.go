@@ -55,9 +55,9 @@ func TestProgramLinksServices(t *testing.T) {
 		}
 	}
 
-	// Until $DISMOU is carried out, its stub signals NOTIMPL, naming the
-	// service.
-	if got := s.Run("RUN M193"); !strings.Contains(got, "NOTIMPL") || !strings.Contains(got, "SYS$DISMOU") {
+	// Both calls reach the services: $DISMOU of DUA9: returns NOSUCHDEV,
+	// and $MOUNT of an empty item list BADPARAM, the program's status.
+	if got := s.Run("RUN M193"); !strings.Contains(got, "%MOUNT-F-BADPARAM") {
 		t.Errorf("RUN M193:\n%s", got)
 	}
 }

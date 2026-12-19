@@ -218,6 +218,23 @@ func (e VMSError) message() string {
 	argIndex := 0
 
 	for i := 0; i < len(msg); i++ {
+		// FAO's !%S: an "s" when the last number formatted isn't 1, in
+		// the case of the letter before it ("1 user file", "2 user
+		// files"). It takes no argument of its own.
+		if strings.HasPrefix(msg[i:], "!%S") && argIndex > 0 {
+			if n, ok := toUint64(e.Arguments[argIndex-1]); ok && n != 1 {
+				if i > 0 && msg[i-1] >= 'A' && msg[i-1] <= 'Z' {
+					b.WriteByte('S')
+				} else {
+					b.WriteByte('s')
+				}
+			}
+
+			i += 2
+
+			continue
+		}
+
 		if msg[i] != '!' || i+1 >= len(msg) || argIndex >= len(e.Arguments) {
 			b.WriteByte(msg[i])
 

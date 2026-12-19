@@ -48,6 +48,11 @@ const (
 	// Values and texts as internal/vmsdef's Symbols and Messages.
 	sysNonExpr uint32 = 285  // SS$_NONEXPR:  2280 >> 3
 	sysIvIdent uint32 = 1092 // SS$_IVIDENT:  8740 >> 3
+
+	// Volume codes (docs/planning/PHASE-193 - mount services.md): $DISMOU
+	// of a device on another node, and of one with no file structure.
+	sysNonLocal   uint32 = 286 // SS$_NONLOCAL:   2288 >> 3
+	sysNotFileDev uint32 = 57  // SS$_NOTFILEDEV:  460 >> 3
 )
 
 // SYS facility status codes -- SS_ prefix, matching real VMS's own SS$_
@@ -131,6 +136,13 @@ const (
 	// a hexadecimal number.
 	SS_NONEXPR = SYSFacility<<FacilityPosition | sysNonExpr<<MessagePosition | StatusWarning
 	SS_IVIDENT = SYSFacility<<FacilityPosition | sysIvIdent<<MessagePosition | StatusSevere
+
+	// SS_NONLOCAL is SS$_NONLOCAL, "device is not a local device" (a
+	// warning), and SS_NOTFILEDEV SS$_NOTFILEDEV, "device is not file
+	// structured": $DISMOU's of "DUA2::X" and of OPA0: (testdata/mnt193's
+	// H cases).
+	SS_NONLOCAL   = SYSFacility<<FacilityPosition | sysNonLocal<<MessagePosition | StatusWarning
+	SS_NOTFILEDEV = SYSFacility<<FacilityPosition | sysNotFileDev<<MessagePosition | StatusSevere
 )
 
 func init() {
@@ -156,4 +168,6 @@ func init() {
 	DefineMessage(SS_NOLOGTAB, SYSFacility, "NOLOGTAB", "no logical name table name match")
 	DefineMessage(SS_NONEXPR, SYSFacility, "NONEXPR", "nonexistent process")
 	DefineMessage(SS_IVIDENT, SYSFacility, "IVIDENT", "invalid identifier format")
+	DefineMessage(SS_NONLOCAL, SYSFacility, "NONLOCAL", "device is not a local device")
+	DefineMessage(SS_NOTFILEDEV, SYSFacility, "NOTFILEDEV", "device is not file structured")
 }

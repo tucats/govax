@@ -315,3 +315,30 @@ func (env *Environment) StartImage(name string) {
 		p.CurrentPrivileges = p.ProcessPrivileges | priv
 	}
 }
+
+// ImagesInstalledOn is how many images the known file list has from the
+// volume on device (a device name, with or without its colon): DISMOUNT's
+// INSTIMAGE, which refuses a dismount ending the volume
+// (docs/planning/PHASE-193 - mount services.md, Decision 8).
+func (l *KnownFileList) ImagesInstalledOn(device string) int {
+	if l == nil {
+		return 0
+	}
+
+	prefix := strings.ToUpper(strings.TrimSuffix(strings.TrimPrefix(device, "_"), ":")) + ":"
+	n := 0
+
+	for _, kf := range l.Entries() {
+		if strings.HasPrefix(strings.ToUpper(strings.TrimPrefix(kf.Name, "_")), prefix) {
+			n++
+		}
+	}
+
+	return n
+}
+
+// imagesInstalledOn reports whether an image is installed from the volume
+// on device, which keeps a volume marked for dismount mounted.
+func (sys *System) imagesInstalledOn(device string) bool {
+	return sys.KnownFiles.ImagesInstalledOn(device) > 0
+}

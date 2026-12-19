@@ -240,7 +240,7 @@ func SysOpen(ctx *Context, argv []uint32) (uint32, error) {
 func openOnVolume(ctx *Context, fac, shr byte, p parsedName) (ifi uint16, found foundFile, failStatus uint32, err error) {
 	spec := p.spec()
 
-	vol, ok := ctx.lookupVolume(spec.Device)
+	vol, ok := ctx.lookupVolumeToOpen(spec.Device)
 	if !ok {
 		return 0, found, ctx.unmountedStatus(spec.Device), nil
 	}

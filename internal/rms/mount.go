@@ -73,6 +73,12 @@ type mountedVolume struct {
 	// the volume, by job (0 for a system or group volume's own mount):
 	// attach.go's SetMountName.
 	names map[uint32]string
+
+	// marked is set for a volume marked for dismount (marked.go): its
+	// mounts are gone, but files are still open on it. markDone is what
+	// its dismount, at the last file's close, does next.
+	marked   bool
+	markDone func()
 }
 
 // MountTable tracks which VAX device names currently have an ODS-2 volume
@@ -123,6 +129,11 @@ type MountTable struct {
 	// attached is the containers in the drives, by normalized device
 	// name (attach.go): nil until the first is attached.
 	attached map[string]*attachment
+
+	// dismountHold reports whether something outside the volume's open
+	// files keeps a volume marked for dismount mounted (marked.go's
+	// SetDismountHold); nil for nothing.
+	dismountHold func(device string) bool
 }
 
 // HostOpeners is the system's table of host file openers, nil for a nil
@@ -346,15 +357,8 @@ func (t *MountTable) dismount(device string, force bool) error {
 		return fmt.Errorf("rms: %s: not mounted", key)
 	}
 
-	// The quota file the mount holds open isn't a user's, and closes
-	// with the mount.
-	n := entry.Volume.OpenFiles()
-	if entry.quotas != nil {
-		n--
-	}
-
-	if n > 0 && !force {
-		return &FilesOpenError{Device: key, PageFiles: entry.pageFiles, UserFiles: max(n-entry.pageFiles, 0)}
+	if open := t.filesOpen(key, entry); open != nil && !force {
+		return open
 	}
 
 	if err := entry.closeQuotas(); err != nil {
@@ -543,6 +547,33 @@ func (t *MountTable) Operations(device string) (uint32, bool) {
 	}
 
 	return uint32(entry.Volume.Devices[0].Operations()), true
+}
+
+// FilesOpen is what is open on device's mounted volume that refuses a
+// dismount ending it, as a dismount would refuse it, or nil when nothing
+// is (or nothing is mounted there): for DISMOUNT's checks before it asks
+// for the dismount (docs/planning/PHASE-193 - mount services.md,
+// Decision 8).
+func (t *MountTable) FilesOpen(device string) *FilesOpenError {
+	key := normalizeDeviceName(device)
+
+	entry, ok := t.mounts[key]
+	if !ok {
+		return nil
+	}
+
+	return t.filesOpen(key, entry)
+}
+
+// filesOpen is FilesOpen of entry, mounted on key. The quota file the
+// mount holds open isn't a user's, and closes with the mount.
+func (t *MountTable) filesOpen(key string, entry *mountedVolume) *FilesOpenError {
+	n := t.userFilesOpen(entry)
+	if n <= 0 {
+		return nil
+	}
+
+	return &FilesOpenError{Device: key, PageFiles: entry.pageFiles, UserFiles: max(n-entry.pageFiles, 0)}
 }
 
 // OpenFiles returns how many files are open on device's mounted volume

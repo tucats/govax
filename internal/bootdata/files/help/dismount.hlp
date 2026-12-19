@@ -42,8 +42,9 @@
      o DISMOUNT of a /SYSTEM volume removes its /SYSTEM mount, and
        requires the SYSNAM privilege (%SYSTEM-F-NOSYSNAM).
      o DISMOUNT of a /GROUP volume removes its /GROUP mount, and
-       requires the GRPNAM privilege (%SYSTEM-F-NOGRPNAM).  You must
-       also be a member of the group of the volume.
+       requires the GRPNAM privilege (%SYSTEM-F-NOGRPNAM).  For a
+       volume of another group, it requires the SYSNAM privilege
+       instead (%SYSTEM-F-NOSYSNAM).
      o You can't dismount a shared volume that your job hasn't mounted,
        or the private volume of another job when you have the SHARE
        privilege:

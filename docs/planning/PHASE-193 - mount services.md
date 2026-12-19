@@ -778,9 +778,10 @@ What the first left open, for the author's run:
    (done 2026-12-19; the TMPMBX check waits for mnt193b's G08)
 8. **`$DISMOU`** (Decision 8): the DISMOUNT facility's messages and
    codes (mnt193b's M01); the flags, rules, and statuses; the checks
-   and their messages; tests.
+   and their messages; tests. (done 2026-12-19; M01's codes to fold in)
 9. **Marked for dismount** (Decision 9): rms's state, DEV$M_DMT, opens
    refused, the last close's dismount; tests in rms and corevms.
+   (done 2026-12-19, with subtask 8; K01 and K02 to fold in)
 10. **VMOUNT.EXE and DISMOUNT.EXE** (Decisions 3 and 12):
     `internal/mountcmd`, the PL/I sources, the builds, the system
     volume and `builtinimage`, CONSOLE.DCL's `/image=`, `/OWNER_UIC`,
@@ -968,6 +969,54 @@ What the first left open, for the author's run:
   MACRO program against CAROL, an operator, as Phase 191's tests run
   the command.
 
+- Subtasks 8 and 9, together (OVR_CHECKS needs the marked state):
+  `$DISMOU` and a volume marked for dismount. rms (`marked.go`):
+  `MarkForDismount` takes every mount away and keeps the volume, with
+  a `done` for its dismount; `MarkedForDismount`; `DismountMarked`
+  dismounts each marked volume with no file open and nothing holding
+  it (`SetDismountHold`: corevms's known file list, an installed image
+  from the volume), asked by RMS's `$CLOSE`, a process-permanent file's
+  close (DCL's CLOSE, `ClosePermanentFile`), and before each scheduling
+  choice (`pollEvents`) for the rest; `FilesOpen`, the open files'
+  refusal before a dismount asks for it. A new open of a file on a
+  marked volume (`$OPEN`, `$CREATE`, an open by file ID, DCL's OPEN:
+  `lookupVolumeToOpen`) is RMS$_DNR, STV SS$_DEVNOTMOUNT (unconfirmed);
+  a lookup, so a directory search, still finds it. `$GETDVI` sets
+  DEV$M_DMT; SHOW DEVICE shows "Mounted dismount". The engine
+  (`DismountVolume` gains `overrideChecks`): a dismount that would end
+  a volume first checks what keeps it in use (`endingChecks`: files
+  open, images installed); refused, it writes CANNOTDMT, INSWPGFIL,
+  USERFILES, and INSTIMAGE and returns the last one's status
+  inhibited (`%X10739030`, `%X10739028`), and with OVR_CHECKS writes
+  the informational USERFILES and MARKEDDMT, marks the volume, deletes
+  its names, and leaves the device's release (deallocation, a RAM
+  disk's end) to the dismount; the alarm is raised when it is marked
+  (unconfirmed). The DISMOUNT facility, `vmserrors.DISMFacility`
+  (`codes_dism.go`): the probe's USERFILES, INSTIMAGE, and MARKEDDMT,
+  and govax's numbers for CANNOTDMT, INSWPGFIL, and the informational
+  USERFILES until M01; the messages count with FAO's `!%S`, which
+  vmserrors gains ("1 user file", "2 user files"). The statuses: a
+  device on another node ("DUA2::X") is NONLOCAL (`$MOUNT`'s
+  MOUNT_NONLOCAL), a terminal or NL: NOTFILEDEV (`$MOUNT` of NL:
+  DEVALLOC, as VMS 7.1's), another group's group volume needs SYSNAM
+  (NOSYSNAM), and ABORT of another's shared volume VOLPRO or the
+  volume's ownership (NOVOLPRO, a new command rule `DISMOUNT/ABORT`);
+  `SS_NONLOCAL` and `SS_NOTFILEDEV` join vmserrors. `SYS$DISMOU`
+  (`mountrtl/dismount.go`) reads the device's descriptor (ACCVIO
+  unreadable) and calls the engine; the service writes the DISM
+  messages always, and returns the status of a refusal it wrote
+  inhibited and any other condition as it is. mountrtl's
+  `TestDismountService` (a program's calls, a file held open by DCL's
+  OPEN, marked, a new open refused, the directory still listed, the
+  close dismounting it) and `TestDismountInstalledImage`; rms's
+  `TestMarkForDismount`. Older tests held to the probe: multitest's
+  `TestDismountKinds` (another group's group volume NOSYSNAM, not
+  NOGRPNAM; "1 user file") and console's page file tests; DISMOUNT's
+  HELP and USERS-GUIDE.md's rules (another group's volume, ABORT of a
+  shared one) with them. The full suite: only the known timing flakes
+  (`TestMix184`'s shutdown warnings, `TestWeb180Oracle`'s P0Z), each
+  passing three runs alone.
+
 ## Where things stand
 
 mnt193's findings are folded into the decisions. The second probe,
@@ -975,7 +1024,8 @@ mnt193's findings are folded into the decisions. The second probe,
 
     govax probe --connection mnt191 testdata/mnt193b
 
-Subtasks 1, 3 to 7 are done. From mnt193b: M02's MOUNT
-message codes (OPRQST and the others govax numbers itself), N01's item
-codes, and V01's rule for OWNER, VPROT, and the quota flags, each a
-change to subtask 6's tables when it has run.
+Subtasks 1, 3 to 9 are done. From mnt193b: M01's and M02's
+DISMOUNT and MOUNT message codes (CANNOTDMT, OPRQST, and the others
+govax numbers itself), N01's item codes, V01's rule for OWNER, VPROT,
+and the quota flags, G08's TMPMBX check, and K01 and K02 for a marked
+volume, each a change to subtasks 6 to 9's tables when it has run.

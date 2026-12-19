@@ -46,6 +46,10 @@ func (env *Environment) PermanentEntryFor(ifi uint16) (*rms.PermanentEntry, bool
 func (env *Environment) ClosePermanentFile(e *rms.PermanentEntry) error {
 	_, err := env.files.ClosePermanent(e.IFI())
 
+	// The last file of a volume marked for dismount closed: the volume
+	// goes now (internal/rms's marked.go).
+	env.Mounts.DismountMarked()
+
 	return err
 }
 

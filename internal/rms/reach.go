@@ -18,8 +18,13 @@ import "github.com/tucats/ods2/volume"
 // it: a MountTable lookup anywhere else must be named there, with its
 // reason.
 
-// ssDevAlloc is the status VolumeReach refuses with.
-var ssDevAlloc = vmsConst("SS$_DEVALLOC")
+// ssDevAlloc is the status VolumeReach refuses with, and ssDevNotMount
+// the refusal of a new open of a file on a volume marked for dismount
+// (marked.go).
+var (
+	ssDevAlloc    = vmsConst("SS$_DEVALLOC")
+	ssDevNotMount = vmsConst("SS$_DEVNOTMOUNT")
+)
 
 // reach is VolumeReach's answer for device: 0 if the session's process
 // may reach the volume mounted there (or nothing is), else the status
@@ -75,10 +80,11 @@ func (ctx *Context) lookupVolume(device string) (*volume.Volume, bool) {
 
 // refusedStatus is the RMS status for a device lookupVolume didn't find:
 // RMS$_DNR for another job's private volume, which VMS 7.1's $OPEN and
-// $SEARCH gave (testdata/vol148's J01, J04, J05); otherwise fallback,
-// the caller's own status for a device with nothing mounted.
+// $SEARCH gave (testdata/vol148's J01, J04, J05), and for a volume
+// marked for dismount (lookupVolumeToOpen); otherwise fallback, the
+// caller's own status for a device with nothing mounted.
 func (ctx *Context) refusedStatus(fallback uint32) uint32 {
-	if ctx.unreachable == ssDevAlloc {
+	if ctx.unreachable == ssDevAlloc || ctx.unreachable == ssDevNotMount {
 		return rmsDeviceNotReady
 	}
 

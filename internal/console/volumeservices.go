@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/tucats/govax/internal/security"
+	"github.com/tucats/govax/internal/vmserrors"
 
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/dclcmd"
@@ -113,12 +114,28 @@ func (p pendingMount) Next() (uint32, bool) {
 
 func (p pendingMount) Cancel() { p.wait.Cancel() }
 
-// Dismount is $DISMOU of device with flags.
+// Dismount is $DISMOU of device with flags (docs/planning/PHASE-193 -
+// mount services.md, Decision 8): DMT$M_ABORT, NOUNLOAD, and OVR_CHECKS
+// carried out; UNLOAD, UNIT, and CLUSTER change nothing, and a bit VMS
+// 7.1 doesn't define is ignored (unconfirmed). The service writes its
+// DISM messages always, and returns the status of a refusal it wrote
+// inhibited (USERFILES, MARKEDDMT); any other condition, a system
+// service's (NOSUCHDEV, DEVALLOC, NOSYSNAM, ...), is returned as it is,
+// for its caller to show.
 func (v volumeServices) Dismount(env *corevms.Environment, device string, flags uint32) uint32 {
-	abort := flags&vmsdef.ProbedDefinitions["DMT$M_ABORT"] != 0
-	noUnload := flags&vmsdef.ProbedDefinitions["DMT$M_NOUNLOAD"] != 0
+	flag := func(name string) bool { return flags&vmsdef.ProbedDefinitions["DMT$M_"+name] != 0 }
 
-	return serviceStatus(v.context(env).DismountVolume(device, abort, noUnload))
+	err := v.context(env).DismountVolume(device, flag("ABORT"), flag("NOUNLOAD"), flag("OVR_CHECKS"))
+	if err == nil {
+		return ssNormal
+	}
+
+	status := dclshell.ConditionValue(err)
+	if !vmserrors.MessageInhibited(err) {
+		status &^= stsInhibitMsg
+	}
+
+	return status
 }
 
 // mountRequest is the MOUNT request items stand for: the first device

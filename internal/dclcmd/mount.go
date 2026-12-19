@@ -350,7 +350,22 @@ func (c *Context) mountCommand(req MountRequest) error {
 			return mountFailure(vmserrors.MOUNT_IVDEVNAM)
 		}
 
+		if errors.Is(err, vmserrors.New(vmserrors.SS_NONLOCAL)) {
+			return mountFailure(vmserrors.MOUNT_NONLOCAL)
+		}
+
 		return err
+	}
+
+	// A device the system has that holds no volume: NOTFILEDEV for a
+	// terminal, and DEVALLOC for NL:, as VMS 7.1's $MOUNT returned them
+	// (testdata/mnt193's D cases).
+	if c.notDisk(physical) {
+		if strings.HasPrefix(physical, "NL") {
+			return mountFailure(vmserrors.MOUNT_DEVALLOC)
+		}
+
+		return mountFailure(vmserrors.MOUNT_NOTFILEDEV)
 	}
 
 	if !deviceNameValid(physical) {
@@ -929,6 +944,13 @@ func (c *Context) reportMounted(device string, writeLocked bool) {
 // mountDevice translates a MOUNT/DISMOUNT device argument into the
 // physical device it names.
 func (c *Context) mountDevice(text string) (string, error) {
+	// A device on another node ("DUA2::X") is no device of this system's:
+	// VMS 7.1's $MOUNT and $DISMOU said NONLOCAL (testdata/mnt193's D and
+	// H cases).
+	if strings.Contains(text, "::") {
+		return "", vmserrors.New(vmserrors.SS_NONLOCAL)
+	}
+
 	device, err := rms.PhysicalDevice(c.Logicals, text)
 	if err != nil {
 		if lnmErr := logicalNameFailure(err); lnmErr != nil {
@@ -1021,13 +1043,16 @@ func (c *Context) hostCommandPrivilege() error {
 // A DISMOUNT that succeeds raises the volume's dismount alarm
 // (volumealarm.go); noUnload is /NOUNLOAD, which the alarm names.
 func (c *Context) DismountCommand(device string, abort, noUnload bool) error {
-	return c.normalStatus(c.DismountVolume(device, abort, noUnload))
+	return c.normalStatus(c.DismountVolume(device, abort, noUnload, false))
 }
 
 // DismountVolume is the mount engine's dismount (docs/planning/PHASE-193
 // - mount services.md, Decision 2): DismountCommand's work, which $DISMOU
-// calls too, without what is the command's own ($STATUS).
-func (c *Context) DismountVolume(device string, abort, noUnload bool) error {
+// calls too, without what is the command's own ($STATUS). overrideChecks
+// is DMT$M_OVR_CHECKS (DISMOUNT/OVERRIDE=CHECKS): a volume with files
+// open, or images installed from it, is marked for dismount instead of
+// refused (Decision 9). A volume marked is a dismount too, for the alarm.
+func (c *Context) DismountVolume(device string, abort, noUnload, overrideChecks bool) error {
 	var (
 		volume  corevms.VolumeAlarm
 		mounted bool
@@ -1037,8 +1062,12 @@ func (c *Context) DismountVolume(device string, abort, noUnload bool) error {
 		volume, mounted = c.mountedVolumeOn(physical)
 	}
 
+	c.overrideChecks = overrideChecks
+
 	err := c.dismountCommand(device, abort)
-	if err == nil && mounted {
+
+	var marked markedForDismount
+	if (err == nil || errors.As(err, &marked)) && mounted {
 		volume.Flags = dismountFlags(abort, noUnload)
 		c.RTL.RaiseVolumeAlarm(true, volume)
 	}
@@ -1076,12 +1105,8 @@ func (c *Context) dismountCommand(device string, abort bool) error {
 			return vmserrors.New(vmserrors.SS_DEVALLOC)
 		}
 	case rms.MountGroup:
-		if err := c.commandPrivilege("DISMOUNT/GROUP"); err != nil {
+		if err := c.groupVolumePrivilege(o); err != nil {
 			return err
-		}
-
-		if c.RTL.UICGroup() != o.Group {
-			return vmserrors.New(vmserrors.SS_NOPRIV)
 		}
 
 		if !o.BaseGone {
@@ -1101,11 +1126,13 @@ func (c *Context) dismountCommand(device string, abort bool) error {
 }
 
 // abortVolume is DISMOUNT/ABORT of device: the volume's every mount goes,
-// if the caller may take it: with SYSNAM for a system volume, GRPNAM and
-// its group for a group volume, and a mount of the job's own for a
-// shared or private volume (otherwise DISMOUNT's answer for a volume it
-// has no mount of). Files open refuse it, as they refuse any dismount
-// that ends a volume (unconfirmed for /ABORT).
+// if the caller may take it: with SYSNAM for a system volume, GRPNAM for
+// its own group's volume and SYSNAM for another's (groupVolumePrivilege),
+// and for a shared or private volume a mount of the job's own; else
+// another's private volume is DEVALLOC, and another's shared volume
+// needs VOLPRO or the volume's ownership, NOVOLPRO without (VMS 7.1:
+// testdata/mnt193's H cases). Files open, and images installed, refuse
+// it as they refuse any dismount that ends a volume (endingChecks).
 func (c *Context) abortVolume(device string) error {
 	physical, err := c.mountDevice(device)
 	if err != nil {
@@ -1123,12 +1150,8 @@ func (c *Context) abortVolume(device string) error {
 			return err
 		}
 	case rms.MountGroup:
-		if err := c.commandPrivilege("DISMOUNT/GROUP"); err != nil {
+		if err := c.groupVolumePrivilege(o); err != nil {
 			return err
-		}
-
-		if c.RTL.UICGroup() != o.Group {
-			return vmserrors.New(vmserrors.SS_NOPRIV)
 		}
 	default:
 		if o.MountsBy(c.RTL.JobMaster()) == 0 {
@@ -1136,12 +1159,29 @@ func (c *Context) abortVolume(device string) error {
 				return vmserrors.New(vmserrors.SS_DEVALLOC)
 			}
 
-			return c.cannotDismount(physical)
+			if o.Kind == rms.MountShared && !c.ownsVolume(physical) {
+				if err := c.commandPrivilege("DISMOUNT/ABORT"); err != nil {
+					return err
+				}
+			}
 		}
+	}
+
+	if c.Mounts.IsSystem(physical) {
+		return c.Dismount(physical)
 	}
 
 	name, labeled := c.volumeLogicalName(physical)
 	base, _ := c.Mounts.MountName(physical, 0)
+
+	mark, err := c.endingChecks(physical)
+	if err != nil {
+		return err
+	}
+
+	if mark {
+		return c.markVolume(physical, o, name, labeled, base)
+	}
 
 	if err := c.Dismount(physical); err != nil {
 		return err
@@ -1152,12 +1192,50 @@ func (c *Context) abortVolume(device string) error {
 	return nil
 }
 
+// groupVolumePrivilege is what a dismount of the group volume o asks:
+// GRPNAM for a volume of the caller's own UIC group, SYSNAM for another
+// group's (VMS 7.1 refused TESTER's with NOSYSNAM: testdata/mnt193's H
+// cases).
+func (c *Context) groupVolumePrivilege(o rms.Ownership) error {
+	if c.RTL.UICGroup() != o.Group {
+		return c.commandPrivilege("DISMOUNT/SYSTEM")
+	}
+
+	return c.commandPrivilege("DISMOUNT/GROUP")
+}
+
+// notDisk reports whether physical is a device the system has that
+// isn't a disk.
+func (c *Context) notDisk(physical string) bool {
+	if c.Devices == nil {
+		return false
+	}
+
+	d, found := c.Devices.Find(physical)
+
+	return found && d.DevClass != iodev.DeviceClassDisk
+}
+
+// ownsVolume reports whether the caller's UIC is the owner of the volume
+// mounted on physical.
+func (c *Context) ownsVolume(physical string) bool {
+	home, ok := c.Mounts.Home(physical)
+
+	return ok && uint32(home.Owner) == c.processUIC()
+}
+
 // notMounted is DISMOUNT's answer for physical, a device with no volume:
 // %SYSTEM-W-NOSUCHDEV for a device the system hasn't (%X00000908, VMS
 // 7.3: testdata/msg157's K08), %SYSTEM-F-DEVNOTMOUNT for one it has.
 func (c *Context) notMounted(physical string) error {
 	if !c.deviceExists(physical) {
 		return vmserrors.New(vmserrors.SS_NOSUCHDEV)
+	}
+
+	// A device that holds no volume, a terminal or NL: (VMS 7.1's
+	// NOTFILEDEV: testdata/mnt193's H cases).
+	if c.notDisk(physical) {
+		return vmserrors.New(vmserrors.SS_NOTFILEDEV)
 	}
 
 	return vmserrors.New(vmserrors.SS_DEVNOTMOUNT)
@@ -1196,14 +1274,29 @@ func (c *Context) leaveVolume(physical string, o rms.Ownership) error {
 	own, named := c.Mounts.MountName(physical, job)
 	base, _ := c.Mounts.MountName(physical, 0)
 
-	dismounted, err := c.Mounts.Leave(physical, job, false)
-	if err != nil {
-		var open *rms.FilesOpenError
-		if errors.As(err, &open) {
-			return c.dismountRefusal(open)
-		}
+	// The job's last mount, and nothing else's: the dismount ends the
+	// volume, if nothing keeps it in use.
+	mark := false
 
-		return vmserrors.Wrap(vmserrors.SS_NOMOUNT, rms.ExplainOwn(err, false), physical)
+	if o.MountCount() == 1 {
+		var err error
+		if mark, err = c.endingChecks(physical); err != nil {
+			return err
+		}
+	}
+
+	dismounted := false
+
+	if !mark {
+		var err error
+		if dismounted, err = c.Mounts.Leave(physical, job, false); err != nil {
+			var open *rms.FilesOpenError
+			if errors.As(err, &open) {
+				return c.dismountRefusal(physical, open, 0)
+			}
+
+			return vmserrors.Wrap(vmserrors.SS_NOMOUNT, rms.ExplainOwn(err, false), physical)
+		}
 	}
 
 	if o.MountsBy(job) == 1 && c.Logicals.JobTableName != "" {
@@ -1217,6 +1310,10 @@ func (c *Context) leaveVolume(physical string, o rms.Ownership) error {
 			c.deleteVolumeLogicalName(c.Logicals.JobTableName, own, physical)
 			c.Mounts.SetMountName(physical, job, "")
 		}
+	}
+
+	if mark {
+		return c.markVolume(physical, o, name, labeled, base)
 	}
 
 	if dismounted {
@@ -1238,11 +1335,22 @@ func (c *Context) dropBase(physical string, o rms.Ownership) error {
 	name, labeled := c.volumeLogicalName(physical)
 	base, _ := c.Mounts.MountName(physical, 0)
 
+	if o.MountCount() == 1 {
+		mark, err := c.endingChecks(physical)
+		if err != nil {
+			return err
+		}
+
+		if mark {
+			return c.markVolume(physical, o, name, labeled, base)
+		}
+	}
+
 	dismounted, err := c.Mounts.DropBase(physical, false)
 	if err != nil {
 		var open *rms.FilesOpenError
 		if errors.As(err, &open) {
-			return c.dismountRefusal(open)
+			return c.dismountRefusal(physical, open, 0)
 		}
 
 		return vmserrors.Wrap(vmserrors.SS_NOMOUNT, rms.ExplainOwn(err, false), physical)
@@ -1256,11 +1364,17 @@ func (c *Context) dropBase(physical string, o rms.Ownership) error {
 }
 
 // volumeGone tidies after the volume o on physical has been dismounted,
-// its last mount gone: a system or group volume's DISK$label name goes
-// from its table, and base, the logical name its own mount gave it, with
-// it; and a private volume's device is deallocated if MOUNT allocated
-// it.
+// its last mount gone: its names go (forgetVolumeNames), and its device
+// is released (releaseDevice).
 func (c *Context) volumeGone(physical string, o rms.Ownership, name string, labeled bool, base string) {
+	c.forgetVolumeNames(o, physical, name, labeled, base)
+	c.releaseDevice(physical, o)
+}
+
+// forgetVolumeNames deletes the names of the volume o on physical whose
+// last mount is gone: a system or group volume's DISK$label name from
+// its table, and base, the logical name its own mount gave it, with it.
+func (c *Context) forgetVolumeNames(o rms.Ownership, physical, name string, labeled bool, base string) {
 	table := ""
 
 	switch o.Kind {
@@ -1279,7 +1393,12 @@ func (c *Context) volumeGone(physical string, o rms.Ownership, name string, labe
 			c.deleteVolumeLogicalName(table, base, physical)
 		}
 	}
+}
 
+// releaseDevice is what the dismount of the volume o on physical does to
+// its device: a private volume's device is deallocated if MOUNT
+// allocated it, and a user's RAM disk whose owner's job has ended goes.
+func (c *Context) releaseDevice(physical string, o rms.Ownership) {
 	if o.Kind == rms.MountPrivate && c.Devices != nil {
 		if d, found := c.Devices.Find(physical); found && d.Allocated() && d.AllocMode == mountAllocationMode {
 			d.Deallocate()
@@ -1343,7 +1462,7 @@ func (c *Context) Dismount(device string) error {
 	if err := c.Mounts.Dismount(device); err != nil {
 		var open *rms.FilesOpenError
 		if errors.As(err, &open) {
-			return c.dismountRefusal(open)
+			return c.dismountRefusal(device, open, 0)
 		}
 
 		return vmserrors.Wrap(vmserrors.SS_NOMOUNT, rms.ExplainOwn(err, false), device)
@@ -1360,30 +1479,103 @@ func (c *Context) Dismount(device string) error {
 	return nil
 }
 
-// dismountRefusal shows why a volume with files open can't be
-// dismounted, a message for each kind of file, as the DCL Dictionary's
-// DISMOUNT example shows VMS's:
+// dismountRefusal shows why the volume on physical, with files open
+// (open, which may be nil) or images installed from it, can't be
+// dismounted, a message for each, as VMS 7.1 wrote them
+// (testdata/mnt193's I cases) and the DCL Dictionary's DISMOUNT example
+// shows VMS's:
 //
 //	%DISM-W-CANNOTDMT, DUA1: cannot be dismounted
 //	%DISM-W-INSWPGFIL, 1 swap or page files installed on volume
 //	%DISM-W-USERFILES, 2 user files open on volume
+//	%DISM-W-INSTIMAGE, 1 image installed on volume
 //
-// (VMS 7.3's wording; VMS 7.1's is unconfirmed, as no probe can install a
-// page file on a volume it may dismount.) It returns the first message,
-// already shown, as the command's failure.
-func (c *Context) dismountRefusal(open *rms.FilesOpenError) error {
-	head := fmt.Sprintf("DISM-W-CANNOTDMT, %s: cannot be dismounted", open.Device)
-	c.Printf("%%%s\n", head)
+// ("1 user file" for one: VMS's text counts with FAO's !%S; the swap
+// and page files' text, the DCL Dictionary's, doesn't.)
+// It returns the last message's status as the failure, the messages
+// shown (%X10739030 for USERFILES). VMS 7.1's USERFILES counted the
+// open files less the installed images, and showed 65535 for an image
+// installed with no file open; govax counts the files, and shows none
+// then (a deviation by choice).
+func (c *Context) dismountRefusal(physical string, open *rms.FilesOpenError, images int) error {
+	var messages []uint32
 
-	if open.PageFiles > 0 {
-		c.Printf("%%DISM-W-INSWPGFIL, %d swap or page files installed on volume\n", open.PageFiles)
+	say := func(status uint32, args ...any) {
+		c.Printf("%%%s\n", vmserrors.New(status, args...))
+		messages = append(messages, status)
 	}
 
-	if open.UserFiles > 0 {
-		c.Printf("%%DISM-W-USERFILES, %d user files open on volume\n", open.UserFiles)
+	say(vmserrors.DISM_CANNOTDMT, physical+":")
+
+	if open != nil && open.PageFiles > 0 {
+		say(vmserrors.DISM_INSWPGFIL, open.PageFiles)
 	}
 
-	return vmserrors.InhibitMessage(errors.New(head))
+	if open != nil && open.UserFiles > 0 {
+		say(vmserrors.DISM_USERFILES, open.UserFiles)
+	}
+
+	if images > 0 {
+		say(vmserrors.DISM_INSTIMAGE, images)
+	}
+
+	last := messages[len(messages)-1]
+
+	return vmserrors.InhibitMessage(vmserrors.ConditionError{Status: last | stsInhibitMsg, Text: vmserrors.New(last).Error()})
+}
+
+// endingChecks are a dismount's checks of what keeps the volume on
+// physical in use when the dismount would end it: files open, and images
+// installed from it (docs/planning/PHASE-193 - mount services.md,
+// Decision 8). With nothing in use, mark is false and err nil: the
+// dismount goes ahead. Otherwise, without DMT$M_OVR_CHECKS, err is the
+// refusal (dismountRefusal); with it, the files' messages are written as
+// information and mark is true: the caller marks the volume for
+// dismount (markVolume). The system volume is never marked.
+func (c *Context) endingChecks(physical string) (mark bool, err error) {
+	open := c.Mounts.FilesOpen(physical)
+
+	images := 0
+	if c.RTL != nil && c.RTL.System != nil {
+		images = c.RTL.System.KnownFiles.ImagesInstalledOn(physical)
+	}
+
+	if open == nil && images == 0 {
+		return false, nil
+	}
+
+	if !c.overrideChecks || c.Mounts.IsSystem(physical) {
+		return false, c.dismountRefusal(physical, open, images)
+	}
+
+	if open != nil && open.UserFiles > 0 {
+		c.Printf("%%%s\n", vmserrors.New(vmserrors.DISM_USERFILESI, open.UserFiles))
+	}
+
+	return true, nil
+}
+
+// markedForDismount is the result of a dismount that marked its volume
+// for dismount: MARKEDDMT, shown (%X1073A003, testdata/mnt193's I
+// cases). A success, which the dismount alarm counts.
+type markedForDismount struct{ vmserrors.ConditionError }
+
+// Unwrap is the condition, for errors.As.
+func (m markedForDismount) Unwrap() error { return m.ConditionError }
+
+// markVolume marks the volume o on physical for dismount (rms's
+// marked.go): its mounts go, and with them its names, as a dismount's
+// do (name, labeled, and base are volumeGone's); the device's release
+// waits for the dismount itself, at the last file's close. It writes
+// MARKEDDMT and returns it.
+func (c *Context) markVolume(physical string, o rms.Ownership, name string, labeled bool, base string) error {
+	c.Mounts.MarkForDismount(physical, func() { c.releaseDevice(physical, o) })
+	c.forgetVolumeNames(o, physical, name, labeled, base)
+
+	text := vmserrors.New(vmserrors.DISM_MARKEDDMT, physical+":").Error()
+	c.Printf("%%%s\n", text)
+
+	return vmserrors.InhibitMessage(markedForDismount{vmserrors.ConditionError{Status: vmserrors.DISM_MARKEDDMT | stsInhibitMsg, Text: text}})
 }
 
 // deleteVolumeLogicalName deletes name from table (volumeNameTable's) if

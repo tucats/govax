@@ -30,6 +30,8 @@ func TestSysCodes_matchSSDEF(t *testing.T) {
 		"SS$_NOLOGTAB":    SS_NOLOGTAB,
 		"SS$_NONEXPR":     SS_NONEXPR,
 		"SS$_IVIDENT":     SS_IVIDENT,
+		"SS$_NONLOCAL":    SS_NONLOCAL,
+		"SS$_NOTFILEDEV":  SS_NOTFILEDEV,
 	}
 
 	for name, got := range codes {

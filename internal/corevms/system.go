@@ -483,6 +483,12 @@ func NewSystem(cpu *registers.CPU, mem *vm.Memory, devices *iodev.DeviceTable, m
 	// class's template (devprofile.go).
 	sys.watchDevices()
 
+	// A volume marked for dismount stays mounted while an image installed
+	// from it is known (knownfiles.go; internal/rms's marked.go).
+	if mounts != nil {
+		mounts.SetDismountHold(sys.imagesInstalledOn)
+	}
+
 	// Deadlock detection (internal/lck's deadlock.go) measures its waits
 	// by the system clock, which tests may replace.
 	sys.Locks.Now = func() uint64 { return sys.Clock() }

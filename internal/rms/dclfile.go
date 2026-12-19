@@ -343,7 +343,7 @@ func createDCLFile(ctx *Context, fac, shr byte, attr ondisk.RecAttr, p parsedNam
 
 	spec := p.spec()
 
-	vol, ok := ctx.lookupVolume(spec.Device)
+	vol, ok := ctx.lookupVolumeToOpen(spec.Device)
 	if !ok {
 		return nil, found, ctx.unmountedStatus(spec.Device)
 	}
@@ -650,7 +650,13 @@ func (f *DCLFile) Close() error {
 
 	defer f.ctx.Files.Release(f.ifi)
 
-	return closeVolumeFile(f.handle, f.handle.closeRevision)
+	err := closeVolumeFile(f.handle, f.handle.closeRevision)
+
+	// The last file of a volume marked for dismount closed: the volume
+	// goes now (marked.go).
+	f.ctx.Mounts.DismountMarked()
+
+	return err
 }
 
 // hostDCLFile is a host file DCL has open: lines of text, through the host

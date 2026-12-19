@@ -501,9 +501,9 @@ func TestVolumeNames(t *testing.T) {
 // DEVNOTMOUNT); a job leaving a shared volume others keep loses its name
 // and the count drops, with no need to close files; the last job's
 // DISMOUNT ends the volume, refused while a file is open; a private
-// volume's DISMOUNT deallocates its device. A group volume needs GRPNAM
-// and the group (%SYSTEM-F-NOGRPNAM), a system volume SYSNAM
-// (%SYSTEM-F-NOSYSNAM).
+// volume's DISMOUNT deallocates its device. A group volume of another
+// group, like a system volume, needs SYSNAM (%SYSTEM-F-NOSYSNAM,
+// testdata/mnt193's H cases).
 func TestDismountKinds(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -550,7 +550,7 @@ func TestDismountKinds(t *testing.T) {
 		[2]string{"MOUNT/SHARE MDA2:", ""},
 		[2]string{"OPEN/READ F MDA2:[000000]S.TXT", ""},
 		[2]string{"DISMOUNT MDA1:", mountDevAlloc},
-		[2]string{"DISMOUNT MDA3:", "%SYSTEM-F-NOGRPNAM, operation requires GRPNAM privilege"},
+		[2]string{"DISMOUNT MDA3:", "%SYSTEM-F-NOSYSNAM, operation requires SYSNAM privilege"},
 		[2]string{"DISMOUNT MDA4:", "%SYSTEM-F-NOSYSNAM, operation requires SYSNAM privilege"},
 		[2]string{`WRITE SYS$OUTPUT "B1 ", F$TRNLNM("DISK$SHR","LNM$JOB")`, "B1 \n"})
 
@@ -589,7 +589,7 @@ func TestDismountKinds(t *testing.T) {
 	}
 
 	got := a.Transcript()
-	if !strings.Contains(got, "%DISM-W-CANNOTDMT, MDA2: cannot be dismounted\n%DISM-W-USERFILES, 1 user files open on volume") {
+	if !strings.Contains(got, "%DISM-W-CANNOTDMT, MDA2: cannot be dismounted\n%DISM-W-USERFILES, 1 user file open on volume") {
 		t.Errorf("ALICE's DISMOUNT with a file open:\n%s", got)
 	}
 

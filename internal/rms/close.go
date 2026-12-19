@@ -138,6 +138,10 @@ func SysClose(ctx *Context, argv []uint32) (uint32, error) {
 		}
 
 		ctx.submitAtClose(handle, fop)
+
+		// The last file of a volume marked for dismount closed: the
+		// volume goes now (marked.go).
+		ctx.Mounts.DismountMarked()
 		ctx.printAtClose(handle, fop)
 	}
 

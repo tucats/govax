@@ -238,8 +238,8 @@ func unitNumber(d *iodev.Device) uint32 {
 }
 
 // devChar is d's DEVCHAR, with DEV$M_MNT set while a volume is mounted
-// on it and DEV$M_SWL (software write-locked) when that mount is read
-// only: MOUNT (internal/rms's MountTable) doesn't set them on the record.
+// on it, DEV$M_SWL (software write-locked) when that mount is read
+// only, and DEV$M_DMT when the volume is marked for dismount: MOUNT (internal/rms's MountTable) doesn't set them on the record.
 // A mounted volume's device is shareable (DEV$M_SHR), whatever its kind:
 // VMS 7.1 set it for a private volume too (testdata/vol148's M01).
 func (env *Environment) devChar(d *iodev.Device) uint32 {
@@ -251,6 +251,12 @@ func (env *Environment) devChar(d *iodev.Device) uint32 {
 
 			if !env.Mounts.Writable(d.Name) {
 				c |= vmsdef.Symbols["DEV$M_SWL"]
+			}
+
+			// A volume marked for dismount (testdata/mnt193's I cases:
+			// MNT and DMT both TRUE).
+			if env.Mounts.MarkedForDismount(d.Name) {
+				c |= vmsdef.Symbols["DEV$M_DMT"]
 			}
 		}
 	}

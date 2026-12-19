@@ -215,7 +215,8 @@ func (env *Environment) reportEvent(class sched.Class) {
 // happens on time whichever process it belongs to, not only when that
 // process next runs), pending terminal reads whose lines have been
 // typed complete (serviceTerminals), and then every waiting process is
-// tested (wakeWaiters).
+// tested (wakeWaiters). A volume marked for dismount with no file open
+// any more is dismounted.
 func (sys *System) pollEvents() {
 	for _, env := range sys.procs.slots {
 		if env != nil {
@@ -232,6 +233,12 @@ func (sys *System) pollEvents() {
 	sys.pollSyncWaits()
 	sys.serviceLogins()
 	sys.serviceIdle()
+
+	// A volume marked for dismount goes when its last file has closed
+	// and no image installed from it is left (internal/rms's marked.go).
+	if sys.Mounts != nil {
+		sys.Mounts.DismountMarked()
+	}
 
 	if sys.wakeWaiters() {
 		sys.idleSpinning = false

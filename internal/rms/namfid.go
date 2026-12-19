@@ -91,7 +91,7 @@ func (ctx *Context) openByNAM(fab, nam uint32, fac byte, chain []xabEntry, xabSt
 		return 0, true, err
 	}
 
-	vol, ok := ctx.lookupVolume(device)
+	vol, ok := ctx.lookupVolumeToOpen(device)
 	if !ok {
 		return fail(ctx.refusedStatus(rmsDeviceError))
 	}

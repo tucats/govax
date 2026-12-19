@@ -6342,7 +6342,8 @@ and removes one mount of the volume:
 - Otherwise, `DISMOUNT` of a system volume removes the `/SYSTEM` mount
   and requires `SYSNAM` (`%SYSTEM-F-NOSYSNAM`). `DISMOUNT` of a group
   volume removes the `/GROUP` mount and requires `GRPNAM`
-  (`%SYSTEM-F-NOGRPNAM`) and membership in the volume's group.
+  (`%SYSTEM-F-NOGRPNAM`), or `SYSNAM` (`%SYSTEM-F-NOSYSNAM`) for a
+  volume of another group.
 - A shared volume that your job hasn't mounted can't be dismounted, and
   neither can another job's private volume if you hold `SHARE`:
 
@@ -6356,8 +6357,9 @@ and removes one mount of the volume:
 
 `DISMOUNT/ABORT` removes every mount of the volume at once. A system
 volume requires `SYSNAM` and a group volume `GRPNAM`, even if your job
-has also mounted it. A shared or private volume requires a mount by your
-job.
+has also mounted it. A private volume requires a mount by your job.
+Another job's shared volume requires `VOLPRO` or that you own the
+volume (`%SYSTEM-F-NOVOLPRO`).
 
 Open files stop only a `DISMOUNT` that would end the volume. Removing
 one of several mounts doesn't require any files to be closed. The system

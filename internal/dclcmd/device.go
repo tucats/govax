@@ -208,6 +208,13 @@ func (c *Context) showDeviceLine(d *iodev.Device, disk bool) {
 	// volume with nothing open: testdata/vol148).
 	trans := 1 + c.Mounts.OpenFiles(d.Name)
 
+	// A volume marked for dismount is "Mounted dismount", its mount
+	// count 0 (testdata/mnt193's I cases; after "alloc" for a private
+	// volume, unconfirmed).
+	if c.Mounts.MarkedForDismount(d.Name) {
+		alloc += " dismount"
+	}
+
 	c.Printf("%-24s%s  %-12s %9d %5d %3d\n", name, statusAndCount("Mounted"+alloc, d.ErrCnt),
 		label, stats.FreeBlocks, trans, o.MountCount())
 }
