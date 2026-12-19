@@ -1,0 +1,526 @@
+# Phase 194: SET VOLUME
+
+## Goal
+
+SET VOLUME changes a mounted Files-11 volume's characteristics as VMS
+7.1's does: its label, owner, protection, default file protection,
+extension quantity, retention times, user name, the directories and
+windows it keeps, its data checks, erase on delete, and high-water
+marking. Each change goes into the volume's home block, every copy of
+it, and survives a dismount. govax has no SET VOLUME today
+(`%DCL-W-IVKEYW`, DEVIATIONS.md's Phase 148 entry). mnt193b's V01 needed
+it and couldn't run at govax.
+
+1. **ods2 rewrites a mounted volume's home block.** ods2 writes a home
+   block only when it initializes a volume. A new tagged release gives
+   it the API to write every copy of a mounted volume's home block, as
+   INITIALIZE wrote them. It also reads and writes the volume's security
+   profile in SECURITY.SYS. ods2's INITIALIZE already writes that
+   profile, but nothing reads it back.
+2. **SET VOLUME**, every qualifier VMS 7.1 has, under VMS's rules: the
+   volume's owner, or control access to the volume, or VOLPRO; OPER for
+   `/ACCESSED`. The messages come from VMS (`%SET-I-MODIFIED` under
+   `/LOG`).
+3. **The volume's profile can be changed.** DEVIATIONS.md's Phase 93
+   entry says a volume's profile "can be read and not changed". This
+   phase adds SET SECURITY/CLASS=VOLUME and `$SET_SECURITY`'s VOLUME
+   class: owner, protection, and ACL, written through the same path as
+   SET VOLUME's.
+4. **What the fields mean takes effect.** The *Guide to System
+   Security* (4.8.10, 5.5) says a volume's protection "prevents a user
+   from accessing any part of the volume, regardless of the protection
+   code on the directory or the file". govax shows a volume's
+   protection and decides nothing by it (Phase 93's answer 4 deferred
+   it). The same goes for retention times, erase on delete, and
+   high-water marking. Questions 1 to 3 ask how far this phase goes.
+
+A probe of VMS 7.1 on the author's simh VAX (`testdata/vol194`)
+settles what the manuals leave open:
+
+- the qualifiers VMS 7.1 VAX takes;
+- which bytes of the home block and SECURITY.SYS each qualifier
+  changes (seen in dumps before and after);
+- the privileges, the order of the checks, and the messages;
+- what takes effect at once and what waits for the next mount;
+- what volume protection refuses, and with which status.
+
+## Survey
+
+### What govax does today
+
+- **No SET VOLUME.** CONSOLE.DCL's SET has no VOLUME keyword, so the
+  command is `%DCL-W-IVKEYW`. multitest's `TestMNT193bOracle` lists
+  mnt193b's V01 as a difference for that reason
+  (`internal/multitest/mnt193oracle_test.go`).
+- **ods2 writes a home block in one place: Initialize.**
+  `initWriter.writeHomeBlocks` (`ods2/volume/initialize.go`) writes
+  every copy:
+  - the rest of the boot block's cluster;
+  - all of home block 1's cluster;
+  - all of home block 2's cluster.
+
+  Those are INDEXF.SYS's VBNs 2 to 3 × the cluster size, and each copy
+  records its own LBN and VBN. `Mount` reads the first valid block in
+  LBNs 1 to 100 (`findHomeBlock`) and keeps it in `Device.Home`.
+  `ondisk.EncodeHomeBlock` already encodes every field, with both
+  checksums: the volume characteristics, retention times, window size,
+  directory pre-access limit, owner name, and the rest.
+- **ANALYZE/DISK_STRUCTURE/REPAIR rewrites one copy**
+  (`anldisk/stage1.go`'s `homeCopy`, a `RewriteHome` repair) through its
+  own disk, not through a mounted volume.
+- **SECURITY.SYS holds the volume's profile.** ods2's INITIALIZE writes
+  its first block (`writeSecurity`, `securityProfile`) as an object
+  rights block in VMS's packed type-length-value form: owner (type
+  `^X0C`), protection (`^X09`, a longword per category), and label
+  (`^X14`), "which VMS reads when it mounts the volume". Nothing in
+  ods2 or govax reads it back, and nothing changes it after
+  INITIALIZE.
+- **`Device.Home` holds two things.** It is the volume's home block,
+  and it is also the mount's overrides: `rms.MountTable.SetVolumeHome`
+  (`$MOUNT`'s `MNT$_OWNER` and `MNT$_VPROT`, Phase 193's Decision 4)
+  changes the copy in memory and never writes it. Writing `Device.Home`
+  back as it stands would therefore make a mount's `/OWNER_UIC`
+  permanent. Its readers:
+  - the label: `VolumeLabel` (`mount.go`) and `VolumeProfile`
+    (`secobject.go`);
+  - the record lock resource names, built from `Home.VolumeName`
+    (`recordlock.go`), so a label changed in place would change the
+    names of locks already held;
+  - the owner, in the access checks (`access.go`'s `headerProfile`,
+    `profile.go`, `quotaentry.go`, `diskrepair.go`);
+  - the extension quantity (`relative.go`, SHOW DEVICE's "Extend
+    quantity");
+  - the file protection, as an FDL's default XABPRO (`fdlcreate.go`);
+  - the cluster size and maximum files.
+- **A volume's protection decides nothing.** It is shown by SHOW
+  SECURITY/CLASS=VOLUME and SHOW DEVICE/FULL's "Vol Prot"
+  (`showsecurity.go`, `device.go`), but rms's checked layer (`may`,
+  `headerProfile`) checks only the file's own profile. That is Phase
+  93's answer 4, "out of scope, logged for the identities phase", and
+  DEVIATIONS.md's Phase 93 entry.
+- **A volume's profile is read-only.** SET SECURITY/CLASS=VOLUME is
+  IVKEYW (`security.go`: only FILE, QUEUE, DEVICE, and SECURITY_CLASS
+  are taken). `$GET_SECURITY`'s VOLUME class is a `readOnlyObject`
+  (`corevms/secobjects.go`'s `findVolumeObject`). govax keeps no ACL for
+  a volume.
+- **SHOW DEVICE/FULL's Volume Status is fixed text**: "subject to mount
+  verification, file high-water marking, write-back caching enabled."
+  It changes only for a volume marked for dismount. High-water marking
+  is shown whatever the volume says.
+- **High-water marks are kept, not enforced.** ods2 keeps each file's
+  `HighWaterMark` (`writefile.go`, `access.go`, `truncate.go`). Whether
+  any read path returns zeros past the mark, as VMS guarantees with
+  high-water marking on, has to be checked in subtask 8. Nothing seen
+  so far does.
+- **Retention times are encoded and ignored.** No create or access in
+  rms sets a file's expiration date from the volume's `RetentionMin`
+  and `RetentionMax`.
+- **Nothing erases.** ondisk has `FchErase` (FCH$V_ERASE), and rms's
+  `FileAttributes.Erase` reads it. No delete or truncate overwrites
+  released blocks, and the volume's own erase bit isn't named
+  anywhere.
+- **The extension quantity** is read for relative files and shown.
+  `autoextend.go`'s comment says the *Guide to OpenVMS File
+  Applications* (3.2.1.3.1) raises a file's extension to the volume's
+  default, which govax doesn't do.
+- **INITIALIZE device label** has none of VMS's volume qualifiers
+  (`/OWNER_UIC`, `/PROTECTION`, `/HIGHWATER`, ...). Those belong to the
+  `$INIT_VOL` candidate phase, not this one.
+- **Pieces to reuse:**
+  - SET's MODIFIED message is in `dclcmd`, with VMS's code
+    (`devicesecurity.go`, `security.go`).
+  - `rms`'s `mayManage` is a pattern for owner-or-privilege checks
+    (`volumelock.go`, `quotaentry.go`).
+  - DUMP of `[000000]INDEXF.SYS`'s VBN 2 and of SECURITY.SYS shows the
+    home block and the profile at govax as at VMS, so the probe and the
+    oracle can compare field by field.
+
+### What VMS does
+
+Sources: the DCL Dictionary (7.3-1), SET VOLUME and SHOW SECURITY; the
+*OpenVMS VAX 6.0 Guide to System Security*, 4.8.10 (the volume class),
+5.5, and A.38 (VOLPRO).
+
+| Qualifier | Value, default | What the manual says |
+| --------- | -------------- | -------------------- |
+| `/ACCESSED[=n]` | 0–255, 3 | Directories kept in system space. A larger value takes effect at once, a smaller one at the next mount. Needs OPER. |
+| `/DATA_CHECK[=(opt)]` | `[NO]READ`, `[NO]WRITE` (WRITE by default) | Default data checks after reads and writes. |
+| `/[NO]ERASE_ON_DELETE` | NO | A deleted file's space is overwritten with "a system-specified pattern". |
+| `/EXTENSION[=n]` | 0–65,535, 0 | The default extension for files on the volume. |
+| `/FILE_PROTECTION=` | a code | Default file protection. "Not used while the volume is in use on an OpenVMS system" (RSX only). |
+| `/[NO]HIGHWATER_MARKING` | | The FHM attribute: "a user cannot read data that was not written by the user". |
+| `/LABEL=` | 1–12 characters, upper-cased | Kept until changed. The DISK$ name and the device-lock name are **not** changed. |
+| `/LOG` | NOLOG | `%SET-I-MODIFIED, _NODE$DKA2: modified`. |
+| `/[NO]MOUNT_VERIFICATION` | | Mount verification on or off. |
+| `/OWNER_UIC[=uic]` | the process's UIC | The volume's owner. |
+| `/PROTECTION=` | a code in R, W, C, D | The volume's protection. The default is every access to every category. |
+| `/REBUILD[=FORCE]` | | Recovers caching limits after an improper dismount. |
+| `/RETENTION=(min[,max])` | max = the smaller of 2 × min and min + 7 days; 0 turns retention off | A file's expiration date: set to now + max when it's created, and to now + min when it's accessed, if that is later. |
+| `/STRUCTURE_LEVEL=n` | | Sets ODS-5. Alpha only. |
+| `/[NO]SUBSYSTEM` | | Protected subsystems. Needs SECURITY. |
+| `/[NO]UNLOAD` | UNLOAD | Spun down at DISMOUNT. |
+| `/USER_NAME[=name]` | up to 12 characters, the process's user name | Recorded on the volume. |
+| `/VOLUME_CHARACTERISTICS=` | | 7.3-1 Alpha. |
+| `/WINDOWS[=n]` | 7–80, 7 | Mapping pointers per file window. |
+| `/[NO]WRITETHROUGH` | | Deferred writes of file headers. |
+
+- **Who may:** "If you are not the owner of the volume, requires control
+  access to the volume" (the Dictionary).
+- **The volume class:**
+  - Its access types are Read, Write, Create, Delete, and Control.
+  - Control is "the right to change the protection and ownership
+    elements of the volume".
+  - "Although you might have access to the directories and files on the
+    volume, you cannot access them if you do not have access to the
+    volume itself" (4.8.10).
+  - Read gives the right to examine names and to read and copy files.
+    Write gives the right to modify existing files and needs Read.
+    Create gives the right to make files and needs Read and Write.
+    Delete gives the right to delete files and needs Read.
+  - The template is DEFAULT: `[0,0]` (the creator's UIC replaces it),
+    `S:RWCD,O:RWCD,G:RWCD,W:RWCD`.
+- **VOLPRO:**
+  - "Users with the VOLPRO privilege always have control access to a
+    volume" (4.8.10.4).
+  - VOLPRO "permits control only over volumes that the user's process
+    can mount or initialize. Volumes mounted with the /SYSTEM qualifier
+    are safe from a process with the VOLPRO privilege as long as the
+    process does not also have the SYSNAM privilege" (A.38).
+- **SHOW SECURITY of a disk** shows the device's profile, then the
+  volume's: "RES17SEP object of class VOLUME", with its owner,
+  protection, and ACL (the Dictionary's example 2). SET
+  SECURITY/CLASS=VOLUME changes them.
+
+### What the manuals leave open (for the probe)
+
+1. Which qualifiers VMS 7.1 VAX's SET VOLUME takes. `/STRUCTURE_LEVEL`,
+   `/VOLUME_CHARACTERISTICS`, and perhaps `/WRITETHROUGH` and
+   `/SUBSYSTEM` are later or Alpha-only. HELP SET VOLUME on the VAX,
+   and each one tried, settle it.
+2. Where each qualifier's value goes: which home block field, which
+   volume characteristics bit (ods2 names none of them), whether
+   SECURITY.SYS changes too (owner, protection, label), and whether
+   the revision date changes. Seen in dumps of INDEXF.SYS's VBN 2 and
+   of SECURITY.SYS before and after each change.
+3. Which qualifiers are the mount's and not the volume's
+   (`/MOUNT_VERIFICATION`, `/UNLOAD`, `/SUBSYSTEM`, `/WRITETHROUGH`),
+   and which survive a dismount and a mount.
+4. A mount's own owner or protection (`MOUNT/OWNER_UIC`,
+   `/PROTECTION`): does a later SET VOLUME of another field write the
+   mount's values into the home block, or the volume's own?
+5. The privilege check: the owner; control by the protection code's
+   system and owner categories; control by an ACL entry; VOLPRO, and
+   VOLPRO on a /SYSTEM volume without SYSNAM; OPER for `/ACCESSED`. The
+   message for each refusal and its `$STATUS`. Whether the check comes
+   before or after the device's.
+6. The errors: a device not mounted, no such device, not a disk (NL:,
+   a terminal), a volume mounted /NOWRITE, a label too long or with
+   characters outside the recommended set, values out of range, no
+   qualifiers at all. With several devices, whether one failure stops
+   the rest.
+7. `/LABEL`'s reach. After a change: F$GETDVI's VOLNAM and LOGVOLNAM,
+   the DISK$ name (the manual says it stays), SHOW DEVICE's label
+   column, and the next MOUNT with the old label and with the new one.
+8. What volume protection refuses a user who isn't the owner, and with
+   which RMS status: DIRECTORY, TYPE, CREATE, COPY in and out, APPEND
+   to an existing file, DELETE, RENAME, SET SECURITY of a file. Each
+   for W:R, W:RW, W:RWC, W:RWD, and W: (none). How the system and owner
+   categories and SYSPRV, BYPASS, and READALL apply.
+9. Retention: a file created after `/RETENTION` (its expiration date in
+   DIRECTORY/FULL), then the date after an open for read and after an
+   open for write; `/RETENTION=0`.
+10. Erase on delete: the pattern VMS writes. A file's LBNs are seen in
+    DUMP/HEADER. After a DELETE, MOUNT/FOREIGN and DUMP/BLOCK of the
+    device show what is left there.
+11. SHOW DEVICE/FULL's Volume Status words for each characteristic, and
+    their order.
+12. SET SECURITY/CLASS=VOLUME: which of the home block and SECURITY.SYS
+    it writes; where a volume's ACL is kept (SECURITY.SYS, by its
+    form), and whether the ACL survives a dismount; and the messages.
+
+## Decisions (proposed, for the author's review)
+
+1. **SET VOLUME is a Go command in `dclcmd`** (`setvolume.go`), as SET
+   SECURITY is. On VMS, SET.EXE reaches the file system through the
+   XQP's interface for modifying a volume, which none of the manuals
+   the clean-room rules allow describes. Unlike `$MOUNT`, there is no
+   documented service for a program to call, so there is nothing for
+   an image to be a caller of (Question 5). The checks, their order,
+   and the messages are VMS 7.1's, from the probe.
+2. **ods2's new API**, in a tagged release (`v0.1.42`), pushed before
+   govax uses it, by CLAUDE.md's rule:
+   - **`(*Device).UpdateHome(change func(*ondisk.HomeBlock)) error`.**
+     It reads the device's primary home block from the volume, not
+     from `Device.Home`, applies the change, and writes every copy
+     INITIALIZE writes. Each copy's LBN comes from INDEXF.SYS's map,
+     and each records its own LBN and VBN. Then the same change is
+     applied to `Device.Home`. INITIALIZE's per-copy loop and this one
+     share a helper (`homeCopies`), so the two can't disagree. A copy
+     that doesn't read back as this volume's home block (one VMS skipped
+     as a bad block) is left as it is (unconfirmed).
+   - **`ondisk.VolumeProfile`**: SECURITY.SYS's object rights block
+     decoded and encoded, owner, protection, label, and ACL, every
+     length bounded by the block, as Survey 2 asks of every binary
+     format govax reads. `securityProfile` moves there from
+     `initialize.go`. `(*Volume).Profile()` reads it, and
+     `(*Volume).SetProfile` writes it.
+   - **The volume characteristics bits** named in ondisk, from the
+     probe's dumps (open item 2).
+   - **Erase and high-water marking**, if Question 2 says yes:
+     - delete and truncate overwrite released blocks with VMS's
+       pattern (open item 10) when the volume's erase bit or the file's
+       FCH$V_ERASE is set;
+     - a read of a block at or past a file's high-water mark gives
+       zeros while the volume marks high water.
+
+     That may be a second tag.
+
+   A home block write is serialized like ods2's other writes to the
+   volume. Subtask 3 confirms how govax's processes reach a volume
+   (one machine loop, or something to lock).
+3. **rms keeps the volume's home block apart from the mount's view of
+   it.**
+   - `UpdateHome` reads from the volume, so a mount's `MNT$_OWNER` and
+     `MNT$_VPROT` stay in memory unless SET VOLUME names the field.
+     Open item 4 confirms that, or makes rms write the mount's values.
+   - The label rms mounted with is kept in the mount entry for the
+     lock resource names, the DISK$ name, and the mount table's
+     lookups (VOLALRMNT, joining a shared mount), as VMS keeps its
+     device-lock name.
+   - F$GETDVI's VOLNAM, SHOW DEVICE, and SHOW SECURITY show the new
+     label (unconfirmed until open item 7).
+   - MOUNT reads SECURITY.SYS's profile, as VMS does. If it and the
+     home block disagree, the probe says which wins.
+   - New calls: `MountTable.SetVolume(creds, device, change)` and
+     `SetVolumeProfile`.
+4. **Who may.** Allowed are:
+   - the volume's owner;
+   - a process with control access by the volume's profile (protection
+     code categories and ACL, in `security.Check`);
+   - VOLPRO, except on a /SYSTEM volume without SYSNAM (A.38).
+
+   `/ACCESSED` also needs OPER and `/SUBSYSTEM` needs SECURITY. A
+   volume mounted /NOWRITE is refused. The statuses, messages, and
+   order come from the probe (open items 5 and 6). The check is a
+   method of rms's mount table, beside `mayManage`, so SET VOLUME, SET
+   SECURITY/CLASS=VOLUME, and `$SET_SECURITY` ask the same question.
+5. **Every qualifier VMS 7.1 VAX takes, and only those** (open item 1).
+   A qualifier it lacks is left out of the grammar, so govax says
+   IVQUAL as VMS 7.1 does. Where each one goes:
+   - **The home block:** LABEL, OWNER_UIC, PROTECTION,
+     FILE_PROTECTION, EXTENSION, ACCESSED, WINDOWS, RETENTION,
+     USER_NAME, DATA_CHECK, ERASE_ON_DELETE, and HIGHWATER_MARKING.
+     OWNER_UIC, PROTECTION, and LABEL also go into SECURITY.SYS if the
+     probe shows VMS writes them there.
+   - **The mount's state:** MOUNT_VERIFICATION and UNLOAD, and
+     SUBSYSTEM and WRITETHROUGH if 7.1 has them, kept in rms's mount
+     entry and shown in SHOW DEVICE/FULL's Volume Status. DISMOUNT's
+     `/UNLOAD` default comes from it.
+   - **REBUILD:** taken and checked, with nothing to rebuild, since
+     govax keeps no caches. `/LOG` still says MODIFIED.
+
+   Several devices are taken in turn, each reported, as the probe shows
+   (open item 6).
+6. **What each field does in govax:**
+   - **Protection:** checked at every access, if Question 1 says yes
+     (Decision 7).
+   - **Extension:** used where the Guide to OpenVMS File Applications
+     uses it. A file's extension is raised to the volume's
+     (`autoextend.go`), and the probe's file grown by records checks
+     the rule.
+   - **Retention:** an expiration date at create and at access, if
+     Question 3 says yes. Set in rms's create and open paths, shown
+     by DIRECTORY/FULL, and selected by `/EXPIRED`.
+   - **Erase on delete and high-water marking:** in ods2 (Decision 2),
+     if Question 2 says yes.
+   - **ACCESSED, WINDOWS, DATA_CHECK, USER_NAME, and FILE_PROTECTION:**
+     kept and shown, with nothing to do. govax has no directory cache,
+     window turns, or data checks, and VMS doesn't use the default file
+     protection.
+7. **Volume protection is checked in rms's checked layer** (if Question
+   1 says yes). `may` checks the volume's profile before the file's:
+   - R to look a name up or to read;
+   - W to write;
+   - C to create;
+   - D to delete.
+
+   The privileges apply as VMS applies them (open item 8). The check
+   stays in the same layer, so `TestNoUncheckedAccess` holds it there
+   unchanged. govax's own work (`unchecked(creds)`) is never refused,
+   so a narrowed system volume can't stop the system. Every volume
+   govax makes today has protection 0, no restriction, so nothing
+   changes for them until someone sets one.
+8. **SET SECURITY/CLASS=VOLUME and `$SET_SECURITY`'s VOLUME class**
+   change the owner, protection, and ACL through rms's
+   `SetVolumeProfile`. The ACL is kept where the probe shows VMS keeps
+   it (SECURITY.SYS, by its form; open item 12). `findVolumeObject`
+   becomes writable. SHOW SECURITY shows the ACL, and Decision 7's
+   check reads it. Changes raise Phase 192's `$SET_SECURITY` alarm as
+   other classes' do.
+9. **SHOW DEVICE/FULL's Volume Status** is built from the volume's
+   characteristics and the mount's state, in VMS's words and order
+   (open item 11), keeping the dismount marks Phase 193 found.
+10. **The oracle.** multitest's `TestVOL194Oracle` runs `testdata/vol194`
+    at govax and holds it to VMS's capture. Fields that differ between
+    the two volumes by nature (creation date, serial number, the LBNs)
+    are masked in the dumps and named in the oracle. mnt193b's V01
+    comes off `TestMNT193bOracle`'s list of differences.
+
+## Questions for the author's review
+
+1. **Volume protection enforced in this phase?** SET VOLUME/PROTECTION
+   and SET SECURITY/CLASS=VOLUME mean little if the code decides
+   nothing. Phase 93 deferred enforcement rather than deciding against
+   it, and "match VMS by default" points the same way. The risk is
+   small: every volume govax makes has protection 0, so only a volume
+   someone narrows is affected. I recommend yes (Decision 7).
+2. **Erase on delete and high-water marking carried out?** Both are ods2
+   work: an overwrite on delete and truncate, and zeros past a file's
+   high-water mark. Without them `/ERASE_ON_DELETE` and
+   `/NOHIGHWATER_MARKING` change one bit and a line of SHOW DEVICE.
+   High-water marking is the larger of the two and touches security: a
+   new file's unwritten blocks may hold a deleted file's data today. I
+   recommend both. The file-level commands (DELETE/ERASE, PURGE/ERASE,
+   SET FILE/[NO]ERASE_ON_DELETE) would then be small additions; in this
+   phase, or a follow-up?
+3. **Retention times carried out?** An expiration date at create and
+   at access, in rms's paths. I recommend yes. It is small, and
+   DIRECTORY's `/EXPIRED` already reads the date.
+4. **The probe's identities.** Case E needs a process with VOLPRO that
+   isn't the volume's owner. May the probe's setup give TESTER VOLPRO
+   as an authorized (not default) privilege and take it back in
+   PUTBACK, or would you rather add a second account?
+5. **SET VOLUME as a Go command.** VMS's SET.EXE calls an undocumented
+   XQP function, so an image would have nothing documented to call. I
+   recommend Go in `dclcmd` (Decision 1). Agreed?
+
+## The probe (`testdata/vol194`)
+
+Run with `govax probe --connection mnt191` on VMS 7.1 on the author's
+simh VAX, as mnt193 was: SYSTEM at OPA0:, the scratch volume SCR191 in
+DUA2:, DUA3: empty, and TESTER (UIC [200,201], no privileges) in batch
+jobs. Before anything changes, SETUP saves:
+
+- `DUMP/BLOCK=(START:2,COUNT:1) DUA2:[000000]INDEXF.SYS` (the home
+  block);
+- `DUMP/BLOCK=(COUNT:1) DUA2:[000000]SECURITY.SYS`;
+- SHOW DEVICE/FULL and SHOW SECURITY/CLASS=VOLUME.
+
+Each case ends with what it changed put back. PUTBACK checks the dumps
+match the saved ones, except the revision date, if that changes.
+
+- **S. The system.** VMS's version, the drives, HELP SET VOLUME.
+- **A. The qualifiers VMS 7.1 takes.** Each of `/STRUCTURE_LEVEL`,
+  `/VOLUME_CHARACTERISTICS`, `/WRITETHROUGH`, and `/SUBSYSTEM`, tried.
+- **B. Each qualifier alone**, with `/LOG`, then the two dumps, SHOW
+  DEVICE/FULL, and F$GETDVI's VOLNAM and VPROT:
+  - LABEL: lower case, 12 characters, 13, a character outside the set;
+  - OWNER_UIC: with a value, without one, and in identifier form;
+  - PROTECTION;
+  - FILE_PROTECTION, and then a file created and its protection;
+  - EXTENSION: the default, 65,535, 65,536, and then a file grown by
+    records;
+  - ACCESSED: the default, 255, 256;
+  - WINDOWS: the default, 6, 80, 81;
+  - RETENTION: `3-`, `(1-,2-)`, `0`;
+  - DATA_CHECK: each keyword;
+  - `[NO]ERASE_ON_DELETE` and `[NO]HIGHWATER_MARKING`;
+  - USER_NAME: the default and 13 characters;
+  - `[NO]MOUNT_VERIFICATION`, `[NO]UNLOAD`;
+  - REBUILD and REBUILD=FORCE;
+  - no qualifier at all.
+- **C. Errors.** DUA3: (not mounted), DUA9: (none), NL:, TT:, the
+  volume mounted /NOWRITE, `DUA2:,DUA3:` together, and several
+  qualifiers at once with one bad value.
+- **D. Persistence.** Every home block qualifier set, then DISMOUNT,
+  MOUNT, and the dumps. Then MOUNT/PROTECTION and MOUNT/OWNER_UIC
+  followed by SET VOLUME/LABEL, DISMOUNT, and MOUNT: which protection
+  and owner are on the volume.
+- **E. Privileges** (TESTER):
+  - SET VOLUME/EXTENSION on SCR191 owned by [SYSTEM];
+  - again with SCR191 owned by TESTER;
+  - with an ACL entry granting TESTER CONTROL;
+  - with VOLPRO (Question 4), with SCR191 mounted privately and then
+    /SYSTEM;
+  - `/ACCESSED` without OPER.
+- **F. Volume protection** (TESTER, a world-writable directory on
+  SCR191). For W:, W:R, W:RW, W:RWC, and W:RWD, set by SYSTEM: TESTER's
+  DIRECTORY, TYPE, CREATE, COPY in and out, APPEND, DELETE, RENAME, and
+  SET SECURITY of its own file, each status shown.
+- **G. SET SECURITY/CLASS=VOLUME.** `/OWNER`, `/PROTECTION`, and
+  `/ACL=(IDENTIFIER=TESTER,ACCESS=CONTROL)`, each followed by SHOW
+  SECURITY and the two dumps; then DISMOUNT, MOUNT, and SHOW SECURITY
+  again; `/ACL/DELETE`.
+- **H. The label.** After `/LABEL=NEW194`: F$GETDVI's VOLNAM and
+  LOGVOLNAM, SHOW LOGICAL DISK$*, SHOW DEVICE; DISMOUNT; MOUNT DUA2:
+  SCR191 (the old label) and MOUNT DUA2: NEW194; the label put back.
+- **I. Retention.** `/RETENTION=(0-00:02,0-00:05)`, then a file created
+  and DIRECTORY/FULL; after a WAIT, an open for read and DIRECTORY/FULL;
+  again for write; `/RETENTION=0`.
+- **J. Erase on delete.** `/ERASE_ON_DELETE`, then a file of a known
+  pattern written, DUMP/HEADER for its LBNs, and DELETE. Then DISMOUNT,
+  MOUNT/FOREIGN, DUMP/BLOCK of those LBNs of DUA2:, DISMOUNT, and MOUNT
+  again; `/NOERASE_ON_DELETE`.
+
+## Subtasks
+
+1. **The plan**: this doc, the PLAN.md row, CLAUDE.md, and PLAN.md's
+   candidate entry pointed here. (done 2026-12-19)
+2. **The probe**: `testdata/vol194`'s probe, script, procedures, and
+   README; the author's run; the findings folded into the decisions.
+3. **ods2's home block and profile** (Decision 2): `UpdateHome` and
+   `homeCopies`, `ondisk.VolumeProfile`, `Profile` and `SetProfile`,
+   and the characteristics bits; ods2's tests (every copy rewritten,
+   `Mount` and ANALYZE/DISK_STRUCTURE still happy, a profile with an
+   ACL read back, bounded decodes); tag and push, then `GOWORK=off go
+   get` in govax.
+4. **rms** (Decision 3): `SetVolume` and `SetVolumeProfile`; the
+   mount's label and overrides kept apart; SECURITY.SYS read at MOUNT;
+   the privilege check (Decision 4); tests in rms.
+5. **SET VOLUME** (Decisions 1, 5, 9): the grammar, `setvolume.go`, the
+   messages, several devices, the mount's own state, SHOW DEVICE/FULL's
+   Volume Status, DISMOUNT's unload default; tests in `dclcmd`.
+6. **The volume's profile** (Decision 8): SET SECURITY/CLASS=VOLUME,
+   `$SET_SECURITY`'s VOLUME class, the volume's ACL, SHOW SECURITY, the
+   alarm; tests in `dclcmd` and `corevms`.
+7. **Volume protection** (Decision 7, if Question 1 says yes): rms's
+   checked layer, the statuses, the privileges; tests in rms; the full
+   suite green.
+8. **The fields' effects** (Decision 6): extension, retention, erase on
+   delete, and high-water marking, as the questions decide; ods2's
+   second tag if needed; tests in ods2 and rms.
+9. **The oracle**: `TestVOL194Oracle`; mnt193b's V01 off its list; what
+   the comparison finds fixed, or listed as a difference with its
+   reason.
+10. **The security review**: SET VOLUME and SET SECURITY/CLASS=VOLUME
+    at a remote terminal; each privilege refused; the system volume
+    under VOLPRO without SYSNAM; volume protection never locking out
+    govax's own work; a label changed under held record locks;
+    SECURITY.SYS's decode against a damaged block. SECURITY.md updated.
+11. **The documents**:
+    - USERS-GUIDE.md: SET VOLUME, SET SECURITY/CLASS=VOLUME, volume
+      protection;
+    - HELP SET VOLUME;
+    - VAX-VMS-INTERNALS.md: the home block's copies and SECURITY.SYS;
+    - DEVIATIONS.md: Phase 148's SET VOLUME bullet, and Phase 93's
+      volume profile and volume protection bullets, marked resolved;
+    - CLAUDE.md.
+12. **The author's hands-on check**: a checklist.
+13. **The close-out**: PLAN.md's summary and "Where things stand".
+
+## Progress log
+
+### 2026-12-19
+
+- Subtask 1: the survey (govax, ods2, the DCL Dictionary, the Guide to
+  System Security), the proposed decisions, five questions for the
+  author, the probe's outline, and the subtasks. The survey found
+  SECURITY.SYS's profile, which ods2's INITIALIZE writes and nothing
+  reads; the mount's overrides living in `Device.Home`; record lock
+  names built from the label in memory; and high-water marks kept but
+  not enforced.
+
+## Where things stand
+
+Planned 2026-12-19; the decisions and questions wait for the author's
+review, and the probe for its run.
