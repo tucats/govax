@@ -308,6 +308,14 @@ func (c *Context) normalStatus(err error) error {
 	return err
 }
 
+// MountVolume is the mount engine (docs/planning/PHASE-193 - mount
+// services.md, Decision 2): MountCommand's work, which $MOUNT calls too,
+// without what is the command's own ($STATUS, and a Ctrl/Y's end of an
+// assisted mount). A service's Context (Service true) asks nothing: a
+// drive's mount with no label is MOUNT's BADPARAM, as $MOUNT without
+// MNT$_VOLNAM is.
+func (c *Context) MountVolume(req MountRequest) error { return c.mountCommand(req) }
+
 // mountCommand is MountCommand's work.
 func (c *Context) mountCommand(req MountRequest) error {
 	q := req.Qualifiers
@@ -406,6 +414,10 @@ func (c *Context) mountCommand(req MountRequest) error {
 // the operators for it, unless /NOASSIST (assistedMount).
 func (c *Context) mountFromDrive(physical, label, logical string, anyLabel bool, q MountQualifiers, kind rms.MountKind) error {
 	if label == "" && !anyLabel {
+		if c.Service {
+			return mountFailure(vmserrors.MOUNT_BADPARAM)
+		}
+
 		asked, name, ok, err := c.askLabel(logical)
 		if err != nil || !ok {
 			return err
@@ -984,6 +996,13 @@ func (c *Context) hostCommandPrivilege() error {
 // A DISMOUNT that succeeds raises the volume's dismount alarm
 // (volumealarm.go); noUnload is /NOUNLOAD, which the alarm names.
 func (c *Context) DismountCommand(device string, abort, noUnload bool) error {
+	return c.normalStatus(c.DismountVolume(device, abort, noUnload))
+}
+
+// DismountVolume is the mount engine's dismount (docs/planning/PHASE-193
+// - mount services.md, Decision 2): DismountCommand's work, which $DISMOU
+// calls too, without what is the command's own ($STATUS).
+func (c *Context) DismountVolume(device string, abort, noUnload bool) error {
 	var (
 		volume  corevms.VolumeAlarm
 		mounted bool
@@ -999,7 +1018,7 @@ func (c *Context) DismountCommand(device string, abort, noUnload bool) error {
 		c.RTL.RaiseVolumeAlarm(true, volume)
 	}
 
-	return c.normalStatus(err)
+	return err
 }
 
 // dismountCommand is DismountCommand's work.

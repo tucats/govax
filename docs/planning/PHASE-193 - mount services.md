@@ -310,8 +310,8 @@ What this settles or changes:
    System's mount and device tables, its SYS$OUTPUT). It returns a
    condition value and writes only what the service writes
    (Decision 6). `corevms.System` carries it as an interface,
-   `VolumeServices`, which `dclshell` sets when it starts a system, as
-   it sets the System's other hooks, so that `mountrtl` (and through it
+   `VolumeServices`, which the console sets through the machine's
+   `Hooks`, as the machine's other hooks are set, so that `mountrtl` (and through it
    `machine`) never imports `dclcmd` and its compilers. `SYS$MOUNT` and
    `SYS$DISMOU` are its only callers from VAX code; the mounts govax
    makes itself (the system volume at boot, `vax.default.volume.*`,
@@ -762,9 +762,10 @@ What the first left open, for the author's run:
    links and reaches the stubs (NOTIMPL until subtasks 6 and 8);
    `TestCommittedImage`. (done 2026-12-19)
 5. **The engine** (Decision 2): `dclcmd`'s mount code as an engine
-   over the item list, `corevms.VolumeServices` and `dclshell` setting
-   it, MOUNT and DISMOUNT its callers for now, and nothing changed in
+   over the item list, `corevms.VolumeServices` and the console setting
+   it (through the machine's `Hooks`), MOUNT and DISMOUNT its callers for now, and nothing changed in
    what they do. The full suite and `TestMNT191Oracle` stay green.
+   (done 2026-12-19)
 6. **`$MOUNT`** (Decisions 4 to 6, 11): MOUNT's messages and codes
    (mnt193b's M02), the item list, each item's
    rule, OWNER and VPROT, the statuses, the messages, alarms, and
@@ -884,6 +885,24 @@ What the first left open, for the author's run:
   mountrtl's tests link a program calling both services, whose map
   names both images and whose calls reach the stubs (NOTIMPL for now).
 
+- Subtask 5: the engine. Decision 2 revised: the engine stays in
+  `dclcmd` (moving it would have pulled most of `dclcmd`'s helpers
+  along) as `MountVolume` and `DismountVolume`, MountCommand's and
+  DismountCommand's work without what is the command's own ($STATUS, a
+  Ctrl/Y's end of an assisted mount). With no terminal to ask at, a
+  drive's mount without a label is MOUNT's BADPARAM (`MOUNT_BADPARAM`,
+  `%X00720014`), as `$MOUNT` without MNT$_VOLNAM is. `corevms`'s
+  `MountItems` (the item list decoded) and `VolumeServices`, the
+  System's `Volumes`, which the machine takes from `Hooks.Volumes`,
+  set by the console to `volumeServices` (`console/volumeservices.go`):
+  a context made from the calling process (its logical names, session,
+  and SYS$OUTPUT a record a line), the item list turned into a MOUNT
+  request for now (subtask 6 gives each item its rule), and the
+  condition value without the inhibit bit. The console sets the hook
+  rather than `dclshell`, as first written: the console has the
+  machine's tables at hand. mountrtl's `TestEngineThroughSystem` calls
+  it as the services will.
+
 ## Where things stand
 
 mnt193's findings are folded into the decisions. The second probe,
@@ -891,5 +910,5 @@ mnt193's findings are folded into the decisions. The second probe,
 
     govax probe --connection mnt191 testdata/mnt193b
 
-Subtasks 1, 3, and 4 are done; 5 goes on meanwhile (it needs nothing
-from mnt193b).
+Subtasks 1, 3, 4, and 5 are done; 6 waits for mnt193b's M02 only
+for MOUNT's message codes, and goes on meanwhile.

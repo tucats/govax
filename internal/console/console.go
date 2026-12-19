@@ -88,5 +88,9 @@ func New(out io.Writer) *Console {
 	}
 	c.SystemDebugger = c.runSystemDebugger
 
+	// $MOUNT and $DISMOU run the mount engine on the calling process
+	// (docs/planning/PHASE-193 - mount services.md, Decision 2).
+	m.Hooks.Volumes = volumeServices{c}
+
 	return c
 }

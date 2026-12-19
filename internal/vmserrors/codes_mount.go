@@ -150,6 +150,12 @@ const (
 	// /SHARE (%X1072802C: testdata/mnt191's D04 to D06).
 	MOUNT_CONFQUAL = vmsMountFacility<<16 | 0x802C
 
+	// MOUNT_BADPARAM is SS$_BADPARAM under MOUNT's facility (%X00720014:
+	// testdata/mnt193's C cases), $MOUNT's refusal of an item list it
+	// can't take: no MNT$_DEVNAM, an unknown item code, no MNT$_VOLNAM
+	// without MNT$M_OVR_IDENT.
+	MOUNT_BADPARAM = vmsMountFacility<<16 | 0x0014
+
 	// MOUNT_NOPRIV is SS$_NOPRIV under MOUNT's facility (%X10720024: the
 	// probe's device protection cases), for a mount the device's
 	// protection refuses, and for an /OVERRIDE keyword without VOLPRO or
@@ -217,6 +223,7 @@ func init() {
 		DefineMessage(MountContainerCodes[ident], MOUNTFacility, ident, text)
 	}
 	DefineMessage(MOUNT_CONFQUAL, MOUNTFacility, "CONFQUAL", "conflicting qualifiers")
+	DefineMessage(MOUNT_BADPARAM, MOUNTFacility, "BADPARAM", "bad parameter value")
 	DefineMessage(MOUNT_NOPRIV, MOUNTFacility, "NOPRIV", "insufficient privilege or object protection violation")
 	DefineMessage(MOUNT_NOSYSNAM, MOUNTFacility, "NOSYSNAM", "operation requires SYSNAM privilege")
 	DefineMessage(MOUNT_NOGRPNAM, MOUNTFacility, "NOGRPNAM", "operation requires GRPNAM privilege")

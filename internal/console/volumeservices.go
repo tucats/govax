@@ -1,0 +1,122 @@
+package console
+
+import (
+	"strings"
+
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/dclcmd"
+	"github.com/tucats/govax/internal/dclshell"
+	"github.com/tucats/govax/internal/machine"
+	"github.com/tucats/govax/internal/vmsdef"
+)
+
+// volumeServices is the mount engine as $MOUNT and $DISMOU call it
+// (corevms.VolumeServices; docs/planning/PHASE-193 - mount services.md,
+// Decision 2): dclcmd's MountVolume and DismountVolume, run on a context
+// made from the calling process rather than from the DCL running at the
+// console.
+type volumeServices struct{ c *Console }
+
+// context is the engine's context for env's process: its logical names,
+// its RMS session, and its SYS$OUTPUT, with the machine's tables. It has
+// no terminal to ask at and no $STATUS to set: a service only returns
+// its condition value.
+func (v volumeServices) context(env *corevms.Environment) *dclcmd.Context {
+	m := v.c.Machine
+
+	return &dclcmd.Context{
+		Out:              processOutput{env},
+		ContainerSession: env.Session,
+		Logicals:         env.Logicals,
+		RTL:              env,
+		Mounts:           m.Mounts,
+		Devices:          m.Devices,
+		Paths:            m.Paths,
+		HostLibrary:      v.c.HostLibrary,
+		HostRoot:         m.HostRoot,
+		ShimLinks:        machine.ShimTable,
+		Service:          true,
+	}
+}
+
+// Mount is $MOUNT of items.
+func (v volumeServices) Mount(env *corevms.Environment, items corevms.MountItems) uint32 {
+	return serviceStatus(v.context(env).MountVolume(mountRequest(items)))
+}
+
+// Dismount is $DISMOU of device with flags.
+func (v volumeServices) Dismount(env *corevms.Environment, device string, flags uint32) uint32 {
+	abort := flags&vmsdef.ProbedDefinitions["DMT$M_ABORT"] != 0
+	noUnload := flags&vmsdef.ProbedDefinitions["DMT$M_NOUNLOAD"] != 0
+
+	return serviceStatus(v.context(env).DismountVolume(device, abort, noUnload))
+}
+
+// mountRequest is the MOUNT request items stand for: the first device
+// and label, and the qualifiers the flags are.
+func mountRequest(items corevms.MountItems) dclcmd.MountRequest {
+	flag := func(name string) bool { return items.Flags&vmsdef.ProbedDefinitions["MNT$M_"+name] != 0 }
+	flag2 := func(name string) bool { return items.Flags2&vmsdef.ProbedDefinitions["MNT2$M_"+name] != 0 }
+
+	req := dclcmd.MountRequest{
+		LogicalName: items.LogicalName,
+		Qualifiers: dclcmd.MountQualifiers{
+			Write:   !flag("NOWRITE"),
+			Log:     flag("MESSAGE"),
+			System:  flag("SYSTEM"),
+			Group:   flag("GROUP"),
+			Share:   flag("SHARE"),
+			NoShare: !flag("SYSTEM") && !flag("GROUP") && !flag("SHARE"),
+			Quota:   flag2("DISKQ"),
+			NoQuota: flag("NODISKQ"),
+			Assist:  !flag("NOASSIST"),
+			Message: flag("MESSAGE"),
+			Comment: items.Comment,
+		},
+	}
+
+	if len(items.Devices) > 0 {
+		req.Device = items.Devices[0]
+	}
+
+	if len(items.Labels) > 0 {
+		req.Label = items.Labels[0]
+	}
+
+	if flag("OVR_IDENT") {
+		req.Qualifiers.Override = append(req.Qualifiers.Override, "IDENTIFICATION")
+	}
+
+	if flag("OVR_LOCK") {
+		req.Qualifiers.Override = append(req.Qualifiers.Override, "LOCK")
+	}
+
+	return req
+}
+
+// serviceStatus is the condition value a service returns for err, the
+// engine's result: SS$_NORMAL for none, and otherwise err's value with no
+// inhibit bit, since nothing has shown its message.
+func serviceStatus(err error) uint32 {
+	if err == nil {
+		return ssNormal
+	}
+
+	return dclshell.ConditionValue(err) &^ stsInhibitMsg
+}
+
+// processOutput writes to a process's SYS$OUTPUT a record a line, as a
+// service's messages are written.
+type processOutput struct{ env *corevms.Environment }
+
+func (o processOutput) Write(p []byte) (int, error) {
+	for _, line := range strings.SplitAfter(string(p), "\n") {
+		if line = strings.TrimSuffix(line, "\n"); line != "" {
+			if _, err := o.env.PutOutput(line); err != nil {
+				return 0, err
+			}
+		}
+	}
+
+	return len(p), nil
+}

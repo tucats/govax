@@ -346,6 +346,10 @@ type Hooks struct {
 	// ProcessDeleted is told of each process the System deletes.
 	ProcessDeleted func(env *corevms.Environment)
 
+	// Volumes is the mount engine $MOUNT and $DISMOU call
+	// (corevms.VolumeServices), given to the System; nil for none.
+	Volumes corevms.VolumeServices
+
 	// Input is the terminal's input, for XFC$CONSOLE_READ.
 	Input func() io.Reader
 
@@ -583,6 +587,10 @@ func (m *Machine) newRTL() *corevms.Environment {
 	// A process $CREPRC creates activates its image with the console's
 	// image activator (docs/planning/PHASE-45.md, subtask 5).
 	sys.ActivateImage = m.ActivateCreatedImage
+
+	// $MOUNT and $DISMOU (MOUNTSHR's and DISMNTSHR's routines) call the
+	// console's mount engine (docs/planning/PHASE-193 - mount services.md).
+	sys.Volumes = m.Hooks.Volumes
 
 	// An interrupt key typed at a terminal other than the console (the
 	// engine's key is the console's) is offered as the console's is.

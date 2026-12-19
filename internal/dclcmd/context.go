@@ -100,6 +100,12 @@ type Context struct {
 	// container file).
 	AskParameter func(prompt string) (reply string, ok bool)
 
+	// Service is true when the context serves a system service ($MOUNT,
+	// $DISMOU) rather than a command: what the command would have DCL
+	// ask for, or report as a missing parameter, is the service's bad
+	// parameter instead (docs/planning/PHASE-193 - mount services.md).
+	Service bool
+
 	// AskConfirm asks /CONFIRM's question about one file (confirm.go): it
 	// shows prompt at the terminal and reads the reply, ok false at the
 	// terminal's end of file (Ctrl/Z). Unlike AskParameter, it asks in a

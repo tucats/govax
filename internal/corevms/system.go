@@ -422,6 +422,11 @@ type System struct {
 	// machine sets it to its Hooks.StopImage.
 	StopImage func(env *Environment, status uint32) bool
 
+	// Volumes is the mount engine the volume services, $MOUNT and
+	// $DISMOU, call (volumeservices.go); nil until the console sets it, when
+	// both return SS$_UNSUPPORTED.
+	Volumes VolumeServices
+
 	// TerminalAttention, if set, is offered an interrupt key typed at a
 	// terminal t (Terminal.Interrupt): it returns true if something took
 	// it (a process's Ctrl/C or Ctrl/Y AST, or a command interpreter).
