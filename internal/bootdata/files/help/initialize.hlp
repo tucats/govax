@@ -125,29 +125,6 @@
 
      Makes a volume of 2,000 blocks, in clusters of 3.
 
-2 /VAX
-
-   Sets the size of the physical memory of the machine, and clears the
-   machine.  The memory belongs to the govax host process.
-
-   Format
-
-     INITIALIZE/VAX pages
-
-3 Parameter
-
- pages
-
-   The number of 512-byte pages of memory.  The number is in the
-   console radix, which is hexadecimal unless SET RADIX changed it.
-   Write ^D16384 for decimal.
-
-3 Examples
-
-   1.$ INITIALIZE/VAX ^D16384
-
-     Gives the machine 8 MB of memory.
-
 2 /MEMORY
 
    Lays out virtual memory: the P0, P1, and S0 regions and the stacks
@@ -557,3 +534,26 @@
    2.$ INITIALIZE/QUEUE/ON=LPA0:/START SYS$PRINT
 
      Makes SYS$PRINT, a printer queue on LPA0:, and starts it.
+
+2 /VAX
+
+   Sets the size of the physical memory of the machine, and clears the
+   machine.  The memory belongs to the govax host process.
+
+   Format
+
+     INITIALIZE/VAX pages
+
+3 Parameter
+
+ pages
+
+   The number of 512-byte pages of memory.  The number is in the
+   console radix, which is hexadecimal unless SET RADIX changed it.
+   Write ^D16384 for decimal.
+
+3 Examples
+
+   1.$ INITIALIZE/VAX ^D16384
+
+     Gives the machine 8 MB of memory.

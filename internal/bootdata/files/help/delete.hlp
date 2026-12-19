@@ -141,45 +141,6 @@
 
      Deletes every version of A.LIS, B.LIS, and C.OBJ, showing each.
 
-2 /SYMBOL
-
-   Deletes a DCL symbol, or every symbol in a table.
-
-   Format
-
-     DELETE/SYMBOL [symbol-name]
-
-3 Parameter
-
- symbol-name
-
-   The symbol to delete, in any abbreviation that the symbol allows (see
-   SYMBOL).  The name is required unless you specify /ALL.
-
-3 Qualifiers
-/ALL
-
-   Deletes every symbol in the table, instead of one.
-
-/GLOBAL
-
-   Deletes from the global symbol table.
-
-/LOCAL
-
-   Deletes from the local symbol table of the current command level
-   (the default).
-
-3 Examples
-
-   1.$ DELETE/SYMBOL COUNT
-
-     Deletes the local symbol COUNT.
-
-   2.$ DELETE/SYMBOL/GLOBAL/ALL
-
-     Deletes every global symbol.
-
 2 /CHARACTERISTIC
 
    Deletes the name of a queue characteristic that DEFINE/CHARACTERISTIC
@@ -216,6 +177,67 @@
      $ DEFINE/CHARACTERISTIC BLUE 7
 
      Renames characteristic 7.
+
+2 /ENTRY
+
+   Deletes batch jobs by entry number.  To delete a job that you did not
+   submit, you need delete access to it through an ACE, or manage access
+   to its queue (-JBC-E-NOPRIV).  For an entry that does not exist (or
+   is not in the specified queue), DELETE reports %DELETE-E-NOTDELETED
+   followed by -JBC-E-NOSUCHJOB.
+
+   Format
+
+     DELETE/ENTRY=(entry[,...]) [queue-name]
+
+3 Parameter
+
+ queue-name
+
+   The queue that the jobs must be in.  If you omit it, the jobs can be
+   in any queue.
+
+3 Qualifiers
+/ENTRY
+
+      /ENTRY=(entry[,...])
+
+   The entry numbers of the jobs to delete.
+
+3 Examples
+
+   1.$ DELETE/ENTRY=(19,20)
+
+     Deletes jobs 19 and 20.
+
+2 /FORM
+
+   Deletes a form that DEFINE/FORM defined.  DEFAULT, and a form that a
+   queue or job uses, cannot be deleted (%JBC-E-REFERENCED).
+   DELETE/FORM requires the OPER privilege (%JBC-E-NOOPER).
+
+   Format
+
+     DELETE/FORM form-name
+
+3 Parameter
+
+ form-name
+
+   The form to delete.  One that is not defined is
+   %DELETE-W-SEARCHFAIL with %JBC-E-NOSUCHFORM.
+
+3 Qualifiers
+/FORM
+
+   Selects DELETE/FORM.
+
+/LOG
+
+      /LOG
+      /NOLOG (default)
+
+   Displays the name of the form when it is deleted.
 
 2 /INTRUSION_RECORD
 
@@ -267,67 +289,6 @@
      Ends the evasion of the address 192.0.2.9, whose clients tried six
      usernames that have no account.
 
-2 /FORM
-
-   Deletes a form that DEFINE/FORM defined.  DEFAULT, and a form that a
-   queue or job uses, cannot be deleted (%JBC-E-REFERENCED).
-   DELETE/FORM requires the OPER privilege (%JBC-E-NOOPER).
-
-   Format
-
-     DELETE/FORM form-name
-
-3 Parameter
-
- form-name
-
-   The form to delete.  One that is not defined is
-   %DELETE-W-SEARCHFAIL with %JBC-E-NOSUCHFORM.
-
-3 Qualifiers
-/FORM
-
-   Selects DELETE/FORM.
-
-/LOG
-
-      /LOG
-      /NOLOG (default)
-
-   Displays the name of the form when it is deleted.
-
-2 /ENTRY
-
-   Deletes batch jobs by entry number.  To delete a job that you did not
-   submit, you need delete access to it through an ACE, or manage access
-   to its queue (-JBC-E-NOPRIV).  For an entry that does not exist (or
-   is not in the specified queue), DELETE reports %DELETE-E-NOTDELETED
-   followed by -JBC-E-NOSUCHJOB.
-
-   Format
-
-     DELETE/ENTRY=(entry[,...]) [queue-name]
-
-3 Parameter
-
- queue-name
-
-   The queue that the jobs must be in.  If you omit it, the jobs can be
-   in any queue.
-
-3 Qualifiers
-/ENTRY
-
-      /ENTRY=(entry[,...])
-
-   The entry numbers of the jobs to delete.
-
-3 Examples
-
-   1.$ DELETE/ENTRY=(19,20)
-
-     Deletes jobs 19 and 20.
-
 2 /QUEUE
 
    Deletes a batch queue and the jobs in it.  The queue must be stopped
@@ -355,3 +316,42 @@
      $ DELETE/QUEUE TESTQ
 
      Stops TESTQ and deletes it.
+
+2 /SYMBOL
+
+   Deletes a DCL symbol, or every symbol in a table.
+
+   Format
+
+     DELETE/SYMBOL [symbol-name]
+
+3 Parameter
+
+ symbol-name
+
+   The symbol to delete, in any abbreviation that the symbol allows (see
+   SYMBOL).  The name is required unless you specify /ALL.
+
+3 Qualifiers
+/ALL
+
+   Deletes every symbol in the table, instead of one.
+
+/GLOBAL
+
+   Deletes from the global symbol table.
+
+/LOCAL
+
+   Deletes from the local symbol table of the current command level
+   (the default).
+
+3 Examples
+
+   1.$ DELETE/SYMBOL COUNT
+
+     Deletes the local symbol COUNT.
+
+   2.$ DELETE/SYMBOL/GLOBAL/ALL
+
+     Deletes every global symbol.

@@ -310,6 +310,12 @@
 
      Edits a host file with vim.
 
+2 /SLP
+
+   The same as /SUM.  /SLP is a govax name for SUMSLP, the name that
+   older VMS versions used.  (On VMS 7.1, EDIT/SLP runs another
+   utility.)
+
 2 /SUM
 
    Runs SUMSLP, a batch editor.  SUMSLP updates one input file with the
@@ -415,9 +421,3 @@
 
      Makes COPY.TXT, the same as NEW.TXT, from OLD.TXT and the update
      file DIFFERENCES wrote.
-
-2 /SLP
-
-   The same as /SUM.  /SLP is a govax name for SUMSLP, the name that
-   older VMS versions used.  (On VMS 7.1, EDIT/SLP runs another
-   utility.)
