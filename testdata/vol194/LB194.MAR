@@ -1,0 +1,314 @@
+	.TITLE	LB194	Phase 194's probe: a volume's logical blocks
+	.IDENT	/V1.0/
+;
+; Phase 194's probe (testdata/vol194/README.md). LB194 reads a mounted
+; disk's logical blocks with IO$_READLBLK (LOG_IO), so that case J can
+; see what is left in a file's blocks after it is deleted, without
+; mounting the volume foreign. Run it as a foreign command:
+;
+;   LB FIND device marker   every block of the volume read; the blocks
+;                           holding the marker (its text, upper case,
+;                           anywhere in the block) counted, and the
+;                           first and last of them; the local symbols
+;                           LB_COUNT and LB_FIRST set to the count and
+;                           the first block's LBN, in decimal
+;   LB SHOW device lbn      one block (lbn in decimal): its first 64
+;                           bytes in hex, lowest first, and whether
+;                           every byte of it is the same
+;
+; What it writes, each line starting with "#":
+;
+;   #FIND count=n first=lbn last=lbn
+;   #LBN lbn
+;   #  hex...               32 bytes a line
+;   #  uniform=%Xbb         (or uniform=no)
+;   #name R0=%Xr0           a call that failed, then its message
+;   #BAD text               a command line it doesn't understand
+;
+; LB194 always exits with SS$_NORMAL, so that DCL writes nothing of its
+; own.
+
+CHUNK	= 64				; blocks read by one $QIOW
+
+	.PSECT	LB_DATA,NOEXE,WRT,LONG
+
+CMDBUF:	.BLKB	256			; the foreign command's text
+CMDD:	.LONG	256
+	.ADDRESS CMDBUF
+CMDLEN:	.WORD	0
+	.ALIGN	LONG
+DEVD:	.LONG	0			; the device's name
+	.ADDRESS 0
+MARKA:	.LONG	0			; FIND's marker
+MARKL:	.LONG	0
+CHAN:	.WORD	0
+	.ALIGN	LONG
+IOSB:	.QUAD	0
+MAXBLK:	.LONG	0			; the volume's blocks
+DVIL:	.WORD	4,DVI$_MAXBLOCK		; $GETDVIW's item list
+	.ADDRESS MAXBLK
+	.LONG	0
+	.LONG	0
+LBN:	.LONG	0			; the next block to read
+COUNT:	.LONG	0
+FIRST:	.LONG	0
+LAST:	.LONG	0
+NUM:	.LONG	0			; a decimal number converted
+CTL_R0:	.ASCID	/#!AC R0=%X!XL/
+CTL_MSG: .ASCID	/#  !AD/
+CTL_BAD: .ASCID	/#BAD !AD/
+CTL_FIND: .ASCID /#FIND count=!UL first=!UL last=!UL/
+CTL_LBN: .ASCID	/#LBN !UL/
+CTL_HEX: .ASCID	/#  !32(XB)/
+CTL_UNI: .ASCID	/#  uniform=%X!XB/
+CTL_NOU: .ASCID	/#  uniform=no/
+CTL_UL:	.ASCID	/!UL/
+N_ASSIGN: .ASCIC /ASSIGN/
+N_GETDVI: .ASCIC /GETDVI/
+N_QIO:	.ASCIC	/READLBLK/
+N_CVT:	.ASCIC	/CVT_DTB/
+S_COUNT: .ASCID	/LB_COUNT/
+S_FIRST: .ASCID	/LB_FIRST/
+PRM:	.BLKL	34			; $FAOL's arguments
+OUTBUF:	.BLKB	160
+OUTDSC:	.LONG	160			; $FAOL's buffer
+	.ADDRESS OUTBUF
+LINE:	.LONG	0			; the line made
+	.ADDRESS OUTBUF
+MSGBUF:	.BLKB	256
+MSGD:	.LONG	256
+	.ADDRESS MSGBUF
+MSGLEN:	.WORD	0
+	.ALIGN	LONG
+BUF:	.BLKB	CHUNK*512		; the blocks read
+
+	.PSECT	LB_CODE,EXE,NOWRT,LONG
+
+; SHOW writes a line: CTL's directives (4(AP), by reference) with PRM's
+; arguments.
+	.ENTRY	SHOW,^M<>
+	$FAOL_S	CTRSTR=@4(AP), OUTLEN=LINE, OUTBUF=OUTDSC, PRMLST=PRM
+	PUSHAQ	LINE
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RET
+
+; REPORT writes "#name R0=%Xr0" and the status's message: the name
+; counted at 4(AP), r0 at 8(AP).
+	.ENTRY	REPORT,^M<>
+	MOVL	4(AP),PRM
+	MOVL	8(AP),PRM+4
+	PUSHAQ	CTL_R0
+	CALLS	#1,SHOW
+	CLRW	MSGLEN
+	$GETMSG_S MSGID=8(AP), MSGLEN=MSGLEN, BUFADR=MSGD, FLAGS=#15
+	MOVZWL	MSGLEN,PRM
+	MOVAB	MSGBUF,PRM+4
+	PUSHAQ	CTL_MSG
+	CALLS	#1,SHOW
+	RET
+
+; SETSYM sets the local symbol whose descriptor is at 4(AP) to the
+; longword 8(AP), in decimal.
+	.ENTRY	SETSYM,^M<>
+	MOVL	8(AP),PRM
+	$FAOL_S	CTRSTR=CTL_UL, OUTLEN=LINE, OUTBUF=OUTDSC, PRMLST=PRM
+	PUSHAQ	LINE
+	PUSHL	4(AP)
+	CALLS	#2,G^LIB$SET_SYMBOL
+	RET
+
+; NEXTTOK: the next token of the command line, from R6 (R7 bytes left):
+; R8 its address and R9 its length, and R0 1; R0 0 at the end. A JSB
+; routine; R1 changed too.
+NEXTTOK:
+10$:	TSTL	R7
+	BEQL	90$
+	CMPB	(R6),#^A/ /
+	BNEQ	20$
+	INCL	R6
+	DECL	R7
+	BRB	10$
+20$:	MOVL	R6,R8
+	LOCC	#^A/ /,R7,(R6)		; R1: the blank after it, or the end
+	SUBL3	R8,R1,R9
+	MOVL	R1,R6
+	MOVL	R0,R7
+	MOVL	#1,R0
+	RSB
+90$:	CLRL	R0
+	RSB
+
+; OPEN: the next token is the device; a channel assigned to it. R0 the
+; status (0 for a missing token, already reported). A JSB routine.
+OPEN:	JSB	NEXTTOK
+	BLBC	R0,80$
+	MOVL	R9,DEVD
+	MOVL	R8,DEVD+4
+	$ASSIGN_S DEVNAM=DEVD, CHAN=CHAN
+	BLBS	R0,90$
+	PUSHL	R0
+	PUSHAB	N_ASSIGN
+	CALLS	#2,REPORT
+	CLRL	R0
+	RSB
+80$:	JSB	BAD
+	CLRL	R0
+90$:	RSB
+
+; BAD writes "#BAD" and the whole command line. A JSB routine.
+BAD:	MOVZWL	CMDLEN,PRM
+	MOVAB	CMDBUF,PRM+4
+	PUSHAQ	CTL_BAD
+	CALLS	#1,SHOW
+	RSB
+
+; READ reads R2 blocks from LBN into BUF; R0 1, or 0 when it failed
+; (reported). A JSB routine; R0 and R1 changed.
+READ:	MULL3	#512,R2,R1
+	$QIOW_S	CHAN=CHAN, FUNC=#IO$_READLBLK, IOSB=IOSB, -
+		P1=BUF, P2=R1, P3=LBN
+	BLBC	R0,80$
+	MOVZWL	IOSB,R0
+	BLBC	R0,80$
+	MOVL	#1,R0
+	RSB
+80$:	PUSHL	R0
+	PUSHAB	N_QIO
+	CALLS	#2,REPORT
+	CLRL	R0
+	RSB
+
+; DO_FIND: LB FIND device marker.
+	.ENTRY	DO_FIND,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	MOVAB	CMDBUF,R6		; past the command's name
+	MOVZWL	CMDLEN,R7
+	JSB	NEXTTOK
+	JSB	OPEN
+	BLBS	R0,10$
+	RET
+10$:	JSB	NEXTTOK
+	BLBS	R0,20$
+	JSB	BAD
+	RET
+20$:	MOVL	R8,MARKA
+	MOVL	R9,MARKL
+	$GETDVIW_S CHAN=CHAN, ITMLST=DVIL
+	BLBS	R0,30$
+	PUSHL	R0
+	PUSHAB	N_GETDVI
+	CALLS	#2,REPORT
+	RET
+30$:	CLRL	LBN
+	CLRL	COUNT
+	CLRL	FIRST
+	CLRL	LAST
+40$:	SUBL3	LBN,MAXBLK,R2		; R2: the blocks this read
+	BLEQ	90$
+	CMPL	R2,#CHUNK
+	BLEQ	50$
+	MOVL	#CHUNK,R2
+50$:	MOVL	R2,R10			; R10: blocks left in BUF
+	JSB	READ
+	BLBC	R0,90$
+	MOVAB	BUF,R11			; R11: the block looked at
+	MOVL	LBN,R9			; R9: its LBN
+60$:	MATCHC	MARKL,@MARKA,#512,(R11)
+	BNEQ	70$
+	TSTL	COUNT
+	BNEQ	65$
+	MOVL	R9,FIRST
+65$:	INCL	COUNT
+	MOVL	R9,LAST
+70$:	ADDL2	#512,R11
+	INCL	R9
+	SOBGTR	R10,60$
+	MOVL	R9,LBN
+	BRB	40$
+90$:	MOVL	COUNT,PRM
+	MOVL	FIRST,PRM+4
+	MOVL	LAST,PRM+8
+	PUSHAQ	CTL_FIND
+	CALLS	#1,SHOW
+	PUSHL	COUNT
+	PUSHAQ	S_COUNT
+	CALLS	#2,SETSYM
+	PUSHL	FIRST
+	PUSHAQ	S_FIRST
+	CALLS	#2,SETSYM
+	RET
+
+; DO_SHOW: LB SHOW device lbn.
+	.ENTRY	DO_SHOW,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	MOVAB	CMDBUF,R6
+	MOVZWL	CMDLEN,R7
+	JSB	NEXTTOK
+	JSB	OPEN
+	BLBS	R0,10$
+	RET
+10$:	JSB	NEXTTOK
+	BLBS	R0,20$
+	JSB	BAD
+	RET
+20$:	PUSHAL	NUM
+	PUSHL	R8
+	PUSHL	R9
+	CALLS	#3,G^LIB$CVT_DTB
+	BLBS	R0,30$
+	PUSHL	R0
+	PUSHAB	N_CVT
+	CALLS	#2,REPORT
+	RET
+30$:	MOVL	NUM,LBN
+	MOVL	#1,R2
+	JSB	READ
+	BLBS	R0,40$
+	RET
+40$:	MOVL	LBN,PRM
+	PUSHAQ	CTL_LBN
+	CALLS	#1,SHOW
+	MOVAB	BUF,R11			; two lines of 32 bytes
+	MOVL	#2,R10
+50$:	MOVAL	PRM,R8
+	MOVL	#32,R9
+60$:	MOVZBL	(R11)+,(R8)+
+	SOBGTR	R9,60$
+	PUSHAQ	CTL_HEX
+	CALLS	#1,SHOW
+	SOBGTR	R10,50$
+	SKPC	BUF,#512,BUF		; every byte the first one?
+	BNEQ	70$
+	MOVZBL	BUF,PRM
+	PUSHAQ	CTL_UNI
+	CALLS	#1,SHOW
+	RET
+70$:	PUSHAQ	CTL_NOU
+	CALLS	#1,SHOW
+	RET
+
+; LB194: the command's name, then its routine.
+	.ENTRY	LB194,^M<R2,R3,R4,R5,R6,R7,R8,R9>
+	PUSHAW	CMDLEN
+	CLRL	-(SP)
+	PUSHAQ	CMDD
+	CALLS	#3,G^LIB$GET_FOREIGN
+	MOVAB	CMDBUF,R6
+	MOVZWL	CMDLEN,R7
+	JSB	NEXTTOK
+	BLBC	R0,80$
+	CMPL	R9,#4
+	BNEQ	80$
+	CMPC3	#4,(R8),N_FIND
+	BNEQ	20$
+	CALLS	#0,DO_FIND
+	BRB	90$
+20$:	CMPC3	#4,(R8),N_SHOW
+	BNEQ	80$
+	CALLS	#0,DO_SHOW
+	BRB	90$
+80$:	JSB	BAD
+90$:	MOVL	#1,R0
+	RET
+
+N_FIND:	.ASCII	/FIND/
+N_SHOW:	.ASCII	/SHOW/
+	.END	LB194

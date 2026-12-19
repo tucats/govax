@@ -1,0 +1,643 @@
+! vol194.script - Phase 194's probe (README.md): SET VOLUME. Every
+! qualifier VMS 7.1 takes, and where its value goes (the home block and
+! SECURITY.SYS, decoded by HOM194); errors, persistence across a mount,
+! a mount's own owner and protection; SET SECURITY/CLASS=VOLUME; who may
+! (TESTER as owner, by an ACL, with VOLPRO); what the volume's
+! protection refuses; the label; retention; erase on delete. "govax
+! probe --connection mnt191 testdata/vol194" runs it, logged in as
+! SYSTEM at OPA0:, as mnt193 was.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 80 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+    WATCH "sim> " STOP
+END IF
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+    DCL "IF F$TYPE($ENTRY) .NES. """" THEN STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
+    DEFS
+    OFF
+    ONANY
+    RESTORE
+    OFF
+END RECOVER
+
+CLEANUP
+    DCL_INTERRUPT
+    PUTBACK
+END CLEANUP
+
+! DEFS defines the symbols every case uses: HERE, the probe's
+! directory; T, TESTER's; LB, the block reader; HOM, the look at the
+! home block and SECURITY.SYS; MRK, the marked file; U, U194's
+! housekeeping; V, the world's directory on SCR191; SUBT, a job of
+! TESTER's.
+PROCEDURE DEFS
+    DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+    DCL "T = ""SYS$SYSDEVICE:[TESTER]"""
+    DCL "LB :== $'HERE'LB194.EXE"
+    DCL "HOM :== @'HERE'HOM194"
+    DCL "MRK :== @'HERE'MRK194"
+    DCL "U :== @'HERE'U194"
+    DCL "V = ""DUA2:[VOL194]"""
+    DCL "SUBT :== SUBMIT/USER=TESTER/NOPRINTER"
+END PROCEDURE
+
+! ON mounts SCR191 /SYSTEM unless DUA2 has a volume mounted; ONANY
+! is ON, or the volume under case H's label; OFF dismounts DUA2 if a
+! volume is mounted there (U194.COM).
+PROCEDURE ON
+    DCL "U ON"
+END PROCEDURE
+
+PROCEDURE ONANY
+    DCL "U ONANY"
+END PROCEDURE
+
+PROCEDURE OFF
+    DCL "U OFF"
+END PROCEDURE
+
+! LOOK: the home block and SECURITY.SYS, then SHOW DEVICE/FULL.
+PROCEDURE LOOK
+    DCL "HOM DUA2:"
+    DCL "SHOW DEVICE/FULL DUA2:"
+END PROCEDURE
+
+! SETV is SET VOLUME with the qualifiers given and /LOG, then $STATUS.
+PROCEDURE SETV q
+    DCL_STATUS "SET VOLUME<$q>/LOG DUA2:"
+END PROCEDURE
+
+! RESTORE gives SCR191 back every value the cases change; its user
+! name stays as case B12 leaves it (README.md). CLEANF deletes what
+! case F's operations make. PUTBACK puts back everything the probe
+! changes; each of its commands is harmless when there is nothing to
+! put back (U194.COM).
+PROCEDURE RESTORE
+    DCL "U RESTORE"
+END PROCEDURE
+
+PROCEDURE CLEANF
+    DCL "U CLEANF"
+END PROCEDURE
+
+PROCEDURE PUTBACK
+    DEFS
+    DCL "U PUTBACK"
+    DCL "DELETE 'T'V194*.LOG;*,'T'VOL194J.COM;*"
+    DCL "DELETE 'HERE'V194*.LOG;*"
+END PROCEDURE
+
+! ENDJOB waits for the job's end. A job still running after the time
+! given is stopped.
+PROCEDURE ENDJOB TIMEOUT=120
+    TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+    WAIT FIRST TIMEOUT <$TIMEOUT>
+        WHEN "<NUL>$ "
+        WHEN TIMEOUT
+            NOTE "the job didn't end by itself: stopped"
+            DCL_INTERRUPT
+            DCL "STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
+            DCL "SYNCHRONIZE/ENTRY='$ENTRY'"
+    END WAIT
+    SLEEP 3
+END PROCEDURE
+
+! TESTER runs VOL194J.COM's case name as TESTER, waits for its end,
+! and types its log.
+PROCEDURE TESTER name TIMEOUT=180
+    DCL "SUBT/LOG_FILE='T'V194<$name>/PARAMETERS=<$name> 'T'VOL194J"
+    ENDJOB TIMEOUT <$TIMEOUT>
+    DCL "TYPE 'T'V194<$name>.LOG"
+    DCL "DELETE 'T'V194<$name>.LOG;*"
+END PROCEDURE
+
+! MARKED writes the file name full of a marker made for this run (so
+! no block an earlier run left counts), with the letter given at its
+! end, and counts the blocks that hold it.
+PROCEDURE MARKED name letter
+    DCL "U MARK <$letter>"
+    DCL "MRK <$name> 'M'"
+    DCL "LB FIND DUA2: 'M'" TIMEOUT 600
+END PROCEDURE
+
+! AFTER counts the marker's blocks again and shows the first one.
+PROCEDURE AFTER
+    DCL "LB FIND DUA2: 'M'" TIMEOUT 600
+    DCL "LB SHOW DUA2: 'LB_FIRST'"
+END PROCEDURE
+
+! SETUP: the symbols; LB194 built; the job given to TESTER; TESTER
+! granted VOLPRO (not by default); SYS$BATCH started; [VOL194], the
+! world's directory on SCR191, with KEEP.TXT and APP.TXT, TESTER's.
+SETUP
+    DEFS
+    DCL "START/QUEUE SYS$BATCH"
+    DCL "MACRO LB194"
+    DCL "LINK LB194"
+    DCL "COPY VOL194J.COM 'T'"
+    DCL "SET SECURITY/OWNER=TESTER 'T'VOL194J.COM;"
+    DCL "MC AUTHORIZE MODIFY TESTER/PRIVILEGES=VOLPRO"
+    ON
+    DCL "CREATE/DIRECTORY/OWNER_UIC=[200,201] 'V'"
+    DCL "SET SECURITY/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE) DUA2:[000000]VOL194.DIR"
+    DCL_FILE "'V'KEEP.TXT" "kept"
+    DCL "COPY NL: 'V'APP.TXT"
+    DCL "SET SECURITY/OWNER=[200,201] 'V'*.TXT;*"
+    DCL "SET SECURITY/PROTECTION=(S:RWED,O:RWED,G:RWED,W:RWED) 'V'*.TXT;*"
+    OFF
+END SETUP
+
+CASE S00 "the starting point: VMS's version, the drives, SET VOLUME's help, SCR191 as it is"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+    DCL "SHOW DEVICE DUA"
+    DCL "HELP/NOPROMPT/OUTPUT=VOL194H.LIS SET VOLUME"
+    DCL "TYPE VOL194H.LIS"
+    DCL "DELETE VOL194H.LIS;*"
+    ON
+    LOOK
+    DCL "DUMP/BLOCK=(START:2,COUNT:1) DUA2:[000000]INDEXF.SYS"
+    DCL "DUMP/BLOCK=(COUNT:1) DUA2:[000000]SECURITY.SYS"
+    DCL "SHOW SECURITY/CLASS=VOLUME DUA2:"
+    OFF
+END CASE
+
+! A. The qualifiers later versions have.
+
+CASE A01 "STRUCTURE_LEVEL, VOLUME_CHARACTERISTICS, WRITETHROUGH, SUBSYSTEM"
+    ON
+    SETV "/STRUCTURE_LEVEL=2"
+    SETV "/VOLUME_CHARACTERISTICS=NOHARDLINKS"
+    SETV "/WRITETHROUGH"
+    SETV "/NOWRITETHROUGH"
+    SETV "/SUBSYSTEM"
+    DCL "SHOW DEVICE/FULL DUA2:"
+    SETV "/NOSUBSYSTEM"
+    LOOK
+    OFF
+END CASE
+
+! B. Each qualifier alone.
+
+CASE B01 "LABEL: lower case, 13 characters, a period, then back"
+    ON
+    SETV "/LABEL=scr194x"
+    LOOK
+    DCL "WRITE SYS$OUTPUT F$GETDVI(""DUA2"",""VOLNAM"")"
+    SETV "/LABEL=ABCDEFGHIJKLM"
+    SETV "/LABEL=A.B"
+    SETV "/LABEL=SCR191"
+    DCL "HOM DUA2:"
+    OFF
+END CASE
+
+CASE B02 "OWNER_UIC: a UIC, none (the process's), an identifier"
+    ON
+    SETV "/OWNER_UIC=[200,201]"
+    LOOK
+    SETV "/OWNER_UIC"
+    DCL "HOM DUA2:"
+    SETV "/OWNER_UIC=TESTER"
+    DCL "HOM DUA2:"
+    RESTORE
+    OFF
+END CASE
+
+CASE B03 "PROTECTION: a code, none"
+    ON
+    SETV "/PROTECTION=(S:RWCD,O:RWCD,G:RW,W:R)"
+    LOOK
+    DCL "SHOW SECURITY/CLASS=VOLUME DUA2:"
+    SETV "/PROTECTION"
+    DCL "HOM DUA2:"
+    RESTORE
+    OFF
+END CASE
+
+CASE B04 "FILE_PROTECTION, then a file made on the volume"
+    ON
+    SETV "/FILE_PROTECTION=(S:RWED,O:RWED,G,W)"
+    DCL "HOM DUA2:"
+    DCL "COPY NL: 'V'FP.TXT"
+    DCL "DIRECTORY/SECURITY 'V'FP.TXT"
+    DCL "DELETE 'V'FP.TXT;*"
+    RESTORE
+    OFF
+END CASE
+
+CASE B05 "EXTENSION: 20 and a file written by records, none, 65535, 65536"
+    ON
+    SETV "/EXTENSION=20"
+    LOOK
+    DCL "MRK 'V'EXT.TXT EXTENSION"
+    DCL "DIRECTORY/SIZE=ALL 'V'EXT.TXT"
+    DCL "DELETE 'V'EXT.TXT;*"
+    SETV "/EXTENSION"
+    DCL "HOM DUA2:"
+    SETV "/EXTENSION=65535"
+    DCL "HOM DUA2:"
+    SETV "/EXTENSION=65536"
+    RESTORE
+    OFF
+END CASE
+
+CASE B06 "ACCESSED: 10, none, 255, 256"
+    ON
+    SETV "/ACCESSED=10"
+    LOOK
+    SETV "/ACCESSED"
+    DCL "HOM DUA2:"
+    SETV "/ACCESSED=255"
+    DCL "HOM DUA2:"
+    SETV "/ACCESSED=256"
+    RESTORE
+    OFF
+END CASE
+
+CASE B07 "WINDOWS: 20, none, 6, 80, 81"
+    ON
+    SETV "/WINDOWS=20"
+    LOOK
+    SETV "/WINDOWS"
+    DCL "HOM DUA2:"
+    SETV "/WINDOWS=6"
+    SETV "/WINDOWS=80"
+    DCL "HOM DUA2:"
+    SETV "/WINDOWS=81"
+    RESTORE
+    OFF
+END CASE
+
+CASE B08 "RETENTION: 3-, (1-,2-), 0"
+    ON
+    SETV "/RETENTION=3-"
+    LOOK
+    SETV "/RETENTION=(1-,2-)"
+    DCL "HOM DUA2:"
+    SETV "/RETENTION=0"
+    DCL "HOM DUA2:"
+    OFF
+END CASE
+
+CASE B09 "DATA_CHECK: none, READ, (READ,WRITE), (NOREAD,NOWRITE)"
+    ON
+    SETV "/DATA_CHECK"
+    LOOK
+    SETV "/DATA_CHECK=READ"
+    DCL "HOM DUA2:"
+    SETV "/DATA_CHECK=(READ,WRITE)"
+    LOOK
+    SETV "/DATA_CHECK=(NOREAD,NOWRITE)"
+    DCL "HOM DUA2:"
+    OFF
+END CASE
+
+CASE B10 "ERASE_ON_DELETE and NOERASE_ON_DELETE"
+    ON
+    SETV "/ERASE_ON_DELETE"
+    LOOK
+    SETV "/NOERASE_ON_DELETE"
+    LOOK
+    OFF
+END CASE
+
+CASE B11 "NOHIGHWATER_MARKING and HIGHWATER_MARKING"
+    ON
+    SETV "/NOHIGHWATER_MARKING"
+    LOOK
+    SETV "/HIGHWATER_MARKING"
+    LOOK
+    OFF
+END CASE
+
+CASE B12 "USER_NAME: a name, none (the process's), 13 characters"
+    ON
+    SETV "/USER_NAME=PROBE194"
+    LOOK
+    SETV "/USER_NAME=ABCDEFGHIJKLM"
+    SETV "/USER_NAME"
+    DCL "HOM DUA2:"
+    OFF
+END CASE
+
+CASE B13 "MOUNT_VERIFICATION and UNLOAD, each way"
+    ON
+    SETV "/NOMOUNT_VERIFICATION"
+    DCL "SHOW DEVICE/FULL DUA2:"
+    SETV "/MOUNT_VERIFICATION"
+    SETV "/NOUNLOAD"
+    LOOK
+    SETV "/UNLOAD"
+    DCL "SHOW DEVICE/FULL DUA2:"
+    OFF
+END CASE
+
+CASE B14 "REBUILD and REBUILD=FORCE"
+    ON
+    SETV "/REBUILD"
+    SETV "/REBUILD=FORCE"
+    DCL "HOM DUA2:"
+    OFF
+END CASE
+
+CASE B15 "no qualifier at all, then /LOG alone"
+    ON
+    DCL_STATUS "SET VOLUME DUA2:"
+    DCL_STATUS "SET VOLUME/LOG DUA2:"
+    DCL "HOM DUA2:"
+    OFF
+END CASE
+
+! C. Errors.
+
+CASE C01 "a drive not mounted, no such drive, NL:, a terminal, two drives each way, one bad value among several"
+    ON
+    DCL_STATUS "SET VOLUME/EXTENSION=6/LOG DUA3:"
+    DCL_STATUS "SET VOLUME/EXTENSION=6/LOG DUA9:"
+    DCL_STATUS "SET VOLUME/EXTENSION=6/LOG NL:"
+    DCL_STATUS "SET VOLUME/EXTENSION=6/LOG TT:"
+    DCL_STATUS "SET VOLUME/EXTENSION=7/LOG DUA2:,DUA3:"
+    DCL_STATUS "SET VOLUME/EXTENSION=8/LOG DUA3:,DUA2:"
+    DCL "HOM DUA2:"
+    DCL_STATUS "SET VOLUME/EXTENSION=9/WINDOWS=81/LOG DUA2:"
+    DCL_STATUS "SET VOLUME/WINDOWS=81/EXTENSION=9/LOG DUA2:"
+    DCL "HOM DUA2:"
+    RESTORE
+    OFF
+END CASE
+
+CASE C02 "the volume mounted /NOWRITE"
+    DCL "MOUNT/SYSTEM/NOASSIST/NOWRITE DUA2: SCR191"
+    SETV "/EXTENSION=6"
+    DCL "HOM DUA2:"
+    OFF
+END CASE
+
+! D. What a dismount keeps.
+
+CASE D01 "every qualifier set, then a dismount and a mount"
+    ON
+    SETV "/EXTENSION=11/ACCESSED=9/WINDOWS=12/RETENTION=(2-,4-)"
+    SETV "/DATA_CHECK=READ/ERASE_ON_DELETE/NOHIGHWATER_MARKING"
+    SETV "/FILE_PROTECTION=(S:RWED,O:RWED,G:R,W)/USER_NAME=PROBE194D"
+    SETV "/PROTECTION=(S:RWCD,O:RWCD,G:RWCD,W:RW)"
+    SETV "/NOMOUNT_VERIFICATION/NOUNLOAD"
+    LOOK
+    OFF
+    ON
+    LOOK
+    RESTORE
+    LOOK
+    OFF
+END CASE
+
+CASE D02 "a mount's own owner and protection, then SET VOLUME of another field, then a mount"
+    DCL "PR = ""(S:RWCD,O:RWCD,G:RWCD,W:R)"""
+    DCL "MOUNT/SYSTEM/NOASSIST/OWNER_UIC=[200,201]/PROTECTION='PR' DUA2: SCR191"
+    LOOK
+    SETV "/EXTENSION=6"
+    LOOK
+    OFF
+    ON
+    LOOK
+    RESTORE
+    OFF
+END CASE
+
+! G. SET SECURITY/CLASS=VOLUME.
+
+CASE G01 "its protection, owner, and ACL; then a dismount and a mount"
+    ON
+    DCL_STATUS "SET SECURITY/CLASS=VOLUME/PROTECTION=(W:RW) DUA2:"
+    DCL "SHOW SECURITY/CLASS=VOLUME DUA2:"
+    DCL "HOM DUA2:"
+    DCL_STATUS "SET SECURITY/CLASS=VOLUME/OWNER=[200,201] DUA2:"
+    DCL "SHOW SECURITY/CLASS=VOLUME DUA2:"
+    DCL "HOM DUA2:"
+    DCL_STATUS "SET SECURITY/CLASS=VOLUME/ACL=(IDENTIFIER=TESTER,ACCESS=CONTROL) DUA2:"
+    DCL "SHOW SECURITY/CLASS=VOLUME DUA2:"
+    DCL "HOM DUA2:"
+    DCL "DUMP/BLOCK=(COUNT:1) DUA2:[000000]SECURITY.SYS"
+    OFF
+    ON
+    DCL "SHOW SECURITY/CLASS=VOLUME DUA2:"
+    DCL "SHOW SECURITY DUA2:"
+    DCL_STATUS "SET SECURITY/CLASS=VOLUME/ACL/DELETE DUA2:"
+    DCL "SHOW SECURITY/CLASS=VOLUME DUA2:"
+    DCL "HOM DUA2:"
+    RESTORE
+    OFF
+END CASE
+
+! E. Who may.
+
+CASE E01 "TESTER, neither the owner nor privileged"
+    ON
+    TESTER E1
+    DCL "HOM DUA2:"
+    RESTORE
+    OFF
+END CASE
+
+CASE E02 "TESTER, the volume's owner"
+    ON
+    DCL "SET VOLUME/OWNER_UIC=[200,201] DUA2:"
+    TESTER E2
+    DCL "HOM DUA2:"
+    RESTORE
+    OFF
+END CASE
+
+CASE E03 "TESTER, CONTROL by the volume's ACL"
+    ON
+    DCL "SET SECURITY/CLASS=VOLUME/ACL=(IDENTIFIER=TESTER,ACCESS=CONTROL) DUA2:"
+    TESTER E3
+    DCL "HOM DUA2:"
+    DCL "SET SECURITY/CLASS=VOLUME/ACL/DELETE DUA2:"
+    RESTORE
+    OFF
+END CASE
+
+CASE E04 "TESTER with VOLPRO: a /SYSTEM volume without SYSNAM, then a private volume it mounted"
+    ON
+    TESTER E4
+    DCL "HOM DUA2:"
+    RESTORE
+    OFF
+    DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W:RWPL) DUA2:"
+    TESTER E4P
+    DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) DUA2:"
+    ON
+    DCL "HOM DUA2:"
+    RESTORE
+    OFF
+END CASE
+
+! F. What the volume's protection refuses the world (TESTER), then
+! the system (SYSTEM without its privileges, then with each of three).
+
+CASE F01 "the world: no access"
+    ON
+    DCL "SET VOLUME/PROTECTION=(S:RWCD,O:RWCD,G:RWCD,W) DUA2:"
+    TESTER F
+    CLEANF
+    RESTORE
+    OFF
+END CASE
+
+CASE F02 "the world: R"
+    ON
+    DCL "SET VOLUME/PROTECTION=(S:RWCD,O:RWCD,G:RWCD,W:R) DUA2:"
+    TESTER F
+    CLEANF
+    RESTORE
+    OFF
+END CASE
+
+CASE F03 "the world: RW"
+    ON
+    DCL "SET VOLUME/PROTECTION=(S:RWCD,O:RWCD,G:RWCD,W:RW) DUA2:"
+    TESTER F
+    CLEANF
+    RESTORE
+    OFF
+END CASE
+
+CASE F04 "the world: RWC"
+    ON
+    DCL "SET VOLUME/PROTECTION=(S:RWCD,O:RWCD,G:RWCD,W:RWC) DUA2:"
+    TESTER F
+    CLEANF
+    RESTORE
+    OFF
+END CASE
+
+CASE F05 "the world: RWD"
+    ON
+    DCL "SET VOLUME/PROTECTION=(S:RWCD,O:RWCD,G:RWCD,W:RWD) DUA2:"
+    TESTER F
+    CLEANF
+    RESTORE
+    OFF
+END CASE
+
+CASE F06 "every category R: SYSTEM without privileges, then with SYSPRV, READALL, BYPASS"
+    ON
+    DCL "SET VOLUME/PROTECTION=(S:R,O:R,G:R,W:R) DUA2:"
+    DCL "SUBMIT/NOPRINTER/LOG_FILE='HERE'VOL194S/PARAMETERS=S 'HERE'VOL194J"
+    ENDJOB TIMEOUT 300
+    DCL "TYPE 'HERE'VOL194S.LOG"
+    DCL "DELETE 'HERE'VOL194S.LOG;*"
+    CLEANF
+    RESTORE
+    OFF
+END CASE
+
+! H. The label's reach.
+
+CASE H01 "a new label: VOLNAM, LOGVOLNAM, DISK$, SHOW DEVICE; mounted again under each label"
+    ON
+    SETV "/LABEL=NEW194"
+    DCL "WRITE SYS$OUTPUT F$GETDVI(""DUA2"",""VOLNAM"")"
+    DCL "WRITE SYS$OUTPUT F$GETDVI(""DUA2"",""LOGVOLNAM"")"
+    DCL "SHOW LOGICAL DISK$*"
+    DCL "SHOW DEVICE DUA2:"
+    OFF
+    DCL_STATUS "MOUNT/SYSTEM/NOASSIST DUA2: SCR191"
+    DCL_STATUS "MOUNT/SYSTEM/NOASSIST DUA2: NEW194"
+    DCL "SHOW DEVICE DUA2:"
+    DCL "SHOW LOGICAL DISK$*"
+    SETV "/LABEL=SCR191"
+    OFF
+    ON
+    DCL "SHOW DEVICE DUA2:"
+    OFF
+END CASE
+
+! I. Retention.
+
+CASE I01 "a file's expiration date: made, read, written, with retention of 2 and 5 minutes"
+    ON
+    SETV "/RETENTION=(0-00:02,0-00:05)"
+    DCL "SHOW TIME"
+    DCL "COPY NL: 'V'RET.TXT"
+    DCL "DIRECTORY/FULL 'V'RET.TXT"
+    SLEEP 150
+    DCL "SHOW TIME"
+    DCL "TYPE 'V'RET.TXT"
+    DCL "DIRECTORY/FULL 'V'RET.TXT"
+    DCL "OPEN/APPEND R 'V'RET.TXT"
+    DCL "WRITE R ""written"""
+    DCL "CLOSE R"
+    DCL "DIRECTORY/FULL 'V'RET.TXT"
+    SETV "/RETENTION=0"
+    DCL "COPY NL: 'V'RET2.TXT"
+    DCL "DIRECTORY/FULL 'V'RET2.TXT"
+    DCL "DELETE 'V'RET*.TXT;*"
+    OFF
+END CASE
+
+! J. Erase on delete: what a deleted file's blocks hold afterwards.
+
+CASE J01 "the volume's ERASE_ON_DELETE, then DELETE"
+    ON
+    SETV "/ERASE_ON_DELETE"
+    MARKED "'V'ERA.TXT" "A"
+    DCL "DELETE 'V'ERA.TXT;*"
+    AFTER
+    SETV "/NOERASE_ON_DELETE"
+    OFF
+END CASE
+
+CASE J02 "neither the volume's nor the file's: DELETE"
+    ON
+    MARKED "'V'ERB.TXT" "B"
+    DCL "DELETE 'V'ERB.TXT;*"
+    AFTER
+    OFF
+END CASE
+
+CASE J03 "SET FILE/ERASE_ON_DELETE, then DELETE"
+    ON
+    DCL "HELP/NOPROMPT/OUTPUT=VOL194H.LIS SET FILE /ERASE_ON_DELETE"
+    DCL "TYPE VOL194H.LIS"
+    MARKED "'V'ERC.TXT" "C"
+    DCL_STATUS "SET FILE/ERASE_ON_DELETE 'V'ERC.TXT"
+    DCL "DIRECTORY/FULL 'V'ERC.TXT"
+    DCL "DELETE 'V'ERC.TXT;*"
+    AFTER
+    DCL "DELETE VOL194H.LIS;*"
+    OFF
+END CASE
+
+CASE J04 "DELETE/ERASE"
+    ON
+    DCL "HELP/NOPROMPT/OUTPUT=VOL194H.LIS DELETE /ERASE"
+    DCL "TYPE VOL194H.LIS"
+    MARKED "'V'ERD.TXT" "D"
+    DCL_STATUS "DELETE/ERASE 'V'ERD.TXT;*"
+    AFTER
+    DCL "DELETE VOL194H.LIS;*"
+    OFF
+END CASE
+
+CASE J05 "PURGE/ERASE of two versions"
+    ON
+    DCL "HELP/NOPROMPT/OUTPUT=VOL194H.LIS PURGE /ERASE"
+    DCL "TYPE VOL194H.LIS"
+    DCL "U MARK E"
+    DCL "MRK 'V'ERE.TXT 'M'"
+    DCL "MRK 'V'ERE.TXT 'M'"
+    DCL "LB FIND DUA2: 'M'" TIMEOUT 600
+    DCL_STATUS "PURGE/ERASE 'V'ERE.TXT"
+    AFTER
+    DCL "DELETE 'V'ERE.TXT;*"
+    DCL "DELETE VOL194H.LIS;*"
+    OFF
+END CASE

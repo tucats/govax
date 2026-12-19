@@ -1,0 +1,97 @@
+$ ! VOL194J.COM - vol194's batch jobs (README.md). P1 names the case.
+$ ! TESTER's are E1 to E4 (SET VOLUME's privileges) and F (what the
+$ ! volume's protection lets the world do); SYSTEM's is S (the same
+$ ! operations with its privileges taken away, then each of SYSPRV,
+$ ! READALL, and BYPASS alone). Each operation's line starts "#OP", and
+$ ! "#ST" gives the $STATUS it left.
+$ SET NOON
+$ SET VERIFY
+$ HERE = F$PARSE(F$ENVIRONMENT("PROCEDURE"),,, "DEVICE") + -
+         F$PARSE(F$ENVIRONMENT("PROCEDURE"),,, "DIRECTORY")
+$ WRITE SYS$OUTPUT "#JOB ", P1, " ", F$GETJPI("", "USERNAME"), " ", F$GETJPI("", "UIC")
+$ GOTO 'P1'
+$ !
+$ ! E1: the volume [SYSTEM]'s, TESTER neither its owner nor privileged.
+$ ! E2: the volume TESTER's. E3: an ACL entry giving TESTER CONTROL.
+$E1:
+$E2:
+$E3:
+$ CALL OP "SET VOLUME/EXTENSION=7/LOG DUA2:"
+$ CALL OP "SET VOLUME/ACCESSED=4/LOG DUA2:"
+$ CALL OP "SET VOLUME/PROTECTION=(S:RWCD,O:RWCD,G:RWCD,W:RWCD)/LOG DUA2:"
+$ CALL OP "SET VOLUME/LABEL=SCR191/LOG DUA2:"
+$ CALL OP "SET SECURITY/CLASS=VOLUME/PROTECTION=(W:RWCD) DUA2:"
+$ EXIT
+$ !
+$ ! E4: VOLPRO, granted to TESTER for the probe: SCR191 mounted
+$ ! /SYSTEM by SYSTEM, then mounted privately by TESTER itself.
+$E4:
+$ CALL OP "SET PROCESS/PRIVILEGES=VOLPRO"
+$ CALL OP "SET VOLUME/EXTENSION=7/LOG DUA2:"
+$ CALL OP "SET VOLUME/ACCESSED=4/LOG DUA2:"
+$ CALL OP "SET SECURITY/CLASS=VOLUME/PROTECTION=(W:RWCD) DUA2:"
+$ EXIT
+$E4P:
+$ CALL OP "MOUNT/NOASSIST DUA2: SCR191"
+$ CALL OP "SET VOLUME/EXTENSION=7/LOG DUA2:"
+$ CALL OP "SET PROCESS/PRIVILEGES=VOLPRO"
+$ CALL OP "SET VOLUME/EXTENSION=7/LOG DUA2:"
+$ CALL OP "SET VOLUME/OWNER_UIC=[200,201]/LOG DUA2:"
+$ CALL OP "SHOW DEVICE/FULL DUA2:"
+$ CALL OP "SET VOLUME/OWNER_UIC=[1,4]/EXTENSION=5/LOG DUA2:"
+$ CALL OP "DISMOUNT/NOUNLOAD DUA2:"
+$ EXIT
+$ !
+$ ! F: the world's operations on DUA2:[VOL194], TESTER's directory, in
+$ ! whatever protection the script gave the volume.
+$F:
+$ CALL OPS
+$ EXIT
+$ !
+$ ! S: SYSTEM's, its privileges taken away, then one at a time.
+$S:
+$ SET PROCESS/PRIVILEGES=ALL
+$ SET PROCESS/PRIVILEGES=(NOALL,TMPMBX,NETMBX)
+$ WRITE SYS$OUTPUT "#PRIV none"
+$ CALL OPS
+$ PRIVS = "SYSPRV,READALL,BYPASS"
+$ I = 0
+$SL:
+$ P = F$ELEMENT(I, ",", PRIVS)
+$ IF P .EQS. "," THEN EXIT
+$ SET PROCESS/PRIVILEGES=ALL
+$ SET PROCESS/PRIVILEGES=(NOALL,TMPMBX,NETMBX,'P')
+$ WRITE SYS$OUTPUT "#PRIV ", P
+$ CALL OPS
+$ I = I + 1
+$ GOTO SL
+$ !
+$ ! OPS: each operation, the files it makes deleted again by the script.
+$OPS: SUBROUTINE
+$ D = "DUA2:[VOL194]"
+$ CALL OP "DIRECTORY ''D'"
+$ CALL OP "TYPE ''D'KEEP.TXT"
+$ WRITE SYS$OUTPUT "#OP CREATE ''D'NEW.TXT"
+$ CREATE 'D'NEW.TXT
+new
+$ WRITE SYS$OUTPUT "#ST ", $STATUS
+$ CALL OP "COPY ''D'KEEP.TXT SYS$LOGIN:K194.TXT"
+$ CALL OP "COPY ''HERE'VOL194J.COM ''D'IN.COM"
+$ WRITE SYS$OUTPUT "#OP OPEN/APPEND ''D'APP.TXT"
+$ OPEN/APPEND/ERROR=NOAPP A 'D'APP.TXT
+$ WRITE A "appended"
+$ CLOSE A
+$NOAPP:
+$ WRITE SYS$OUTPUT "#ST ", $STATUS
+$ CALL OP "RENAME ''D'NEW.TXT ''D'NEW2.TXT"
+$ CALL OP "SET SECURITY/PROTECTION=(W:RE) ''D'APP.TXT"
+$ CALL OP "DELETE ''D'NEW*.TXT;*,IN.COM;*"
+$ DELETE SYS$LOGIN:K194.TXT;*
+$ ENDSUBROUTINE
+$ !
+$ ! OP runs P1 and shows the status it left.
+$OP: SUBROUTINE
+$ WRITE SYS$OUTPUT "#OP ", P1
+$ 'P1'
+$ WRITE SYS$OUTPUT "#ST ", $STATUS
+$ ENDSUBROUTINE

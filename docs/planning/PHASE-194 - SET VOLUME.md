@@ -503,7 +503,9 @@ match the saved ones, except the revision date, if that changes.
    the privilege check (Decision 4); tests in rms.
 5. **SET VOLUME** (Decisions 1, 5, 9): the grammar, `setvolume.go`, the
    messages, several devices, the mount's own state, SHOW DEVICE/FULL's
-   Volume Status, DISMOUNT's unload default; tests in `dclcmd`.
+   Volume Status, DISMOUNT's unload default; tests in `dclcmd`. With
+   it, VMOUNT's `/PROTECTION` taking a volume's letters (RWCD), which
+   the probe's D02 found refused.
 6. **The volume's profile** (Decision 8): SET SECURITY/CLASS=VOLUME,
    `$SET_SECURITY`'s VOLUME class, the volume's ACL, SHOW SECURITY, the
    alarm; tests in `dclcmd` and `corevms`.
@@ -550,6 +552,28 @@ match the saved ones, except the revision date, if that changes.
   conditions, and the file-level erase commands joined Decision 6,
   subtask 8, and the probe's case J.
 
+- Subtask 2, the probe written: `testdata/vol194` (the script, HOM194,
+  LB194, MRK194, U194, VOL194J, the README) and multitest's
+  `TestVOL194Oracle`, which runs it at govax (every case runs to its
+  end there, SET VOLUME refused as IVKEYW for now) and will hold govax
+  to the capture. Changed from the outline:
+  - The home block and SECURITY.SYS are decoded field by field by a DCL
+    procedure (HOM194, F$CVUI on the records READ gives), so that the
+    oracle compares fields, not dumps; S00 keeps raw dumps of both.
+  - Case J doesn't mount the volume foreign, which govax can't: LB194
+    reads the mounted volume's logical blocks (LOG_IO) and finds a
+    marker made for the run, so it sees what a deleted file's blocks
+    hold afterwards on both systems.
+  - D01 sets its qualifiers in five commands, each line fitting the
+    screen.
+
+  Running it at govax found a Phase 193 bug: MOUNT/PROTECTION with a
+  volume's letters, `(S:RWCD,...)`, is MOUNT's BADPARAM. VMOUNT parses
+  the code with LIB$PARSE_SOGW_PROT without an access name table, so the
+  FILE class's letters (R, W, E, D) are the only ones taken. It goes in
+  as its own commit (subtask 5's).
+
 ## Where things stand
 
-Planned and reviewed 2026-12-19. Next is subtask 2, the probe.
+Planned and reviewed 2026-12-19. The probe waits for the author's run
+on the simh VAX.

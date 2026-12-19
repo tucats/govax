@@ -1,0 +1,17 @@
+! vol194.probe: Phase 194's probe (README.md), SET VOLUME: every
+! qualifier and where its value goes, errors, persistence, SET
+! SECURITY/CLASS=VOLUME, who may, the volume's protection, the label,
+! retention, and erase on delete. The connection must give the VAX
+! DUA2: with SCR191 and DUA3: empty, as mnt191's does.
+!
+!     govax probe --connection mnt191 testdata/vol194
+PROBE vol194
+    SCRIPT "vol194.script"
+    SEND "HOM194.COM"
+    SEND "LB194.MAR"
+    SEND "MRK194.COM"
+    SEND "U194.COM"
+    SEND "VOL194J.COM"
+    CAPTURE "vax/vol194.capture"
+    ACCOUNT SYSTEM
+END PROBE
