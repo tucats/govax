@@ -5646,19 +5646,65 @@ name. Who may attach which container is decided in one place,
 gate), and each attach and detach is an OPCOM message
 (`corevms/containernotice.go`).
 
-DCL's MOUNT (`dclcmd`) mounts the volume in the drive's container on the
-device name, `DUA1` say, after checking the label that its second
-parameter gives against the volume's, with the logical name
-`DISK$label` (section 8.1). A drive with no container is empty: MOUNT
-fails with `MOUNT-F-MEDOFL`, or with `/ASSIST` asks the operators
-through OPCOM and waits for a container to be attached or a reply
-(`dclcmd/assist.go`). A new mount also asks the drive's security
+**The services and the engine.** A mount is `$MOUNT`'s, and a dismount
+`$DISMOU`'s, whoever asks: MOUNT and DISMOUNT are VAX programs,
+`SYS$SYSTEM:VMOUNT.EXE` and `DISMOUNT.EXE` (PL/I, `internal/mountcmd`),
+that read the command with the CLI$ routines, build the item list, call
+the service, and exit with its status. The services are in shareable
+images, MOUNTSHR.EXE and DISMNTSHR.EXE, as on VMS; their stubs run
+`internal/mountrtl`, which decodes the item list into a
+`corevms.MountItems` and calls the *mount engine* through the System's
+`VolumeServices` (`corevms/volumeservices.go`). The engine is
+`dclcmd`'s (`MountVolume`, `DismountVolume`), where the device checks,
+the containers, and the alarms already were; the console sets it on
+the System (`console/volumeservices.go`, a `dclcmd.Context` made from
+the calling process's `Environment`, its `Service` set), so that
+`mountrtl` never imports `dclcmd`. The engine writes the service's
+messages, when `MNT$M_MESSAGE` asks, and returns a condition value with
+the inhibit bit set once its message is out, so DCL writes nothing
+more. The mounts govax makes itself (the system volume, the startup
+volumes, `--attach`) call the engine directly, and the command's Go
+handlers stay as the fallback where no image can run (process 1 of a
+multiuser system, which runs `SYSHUTDWN.COM`, or a system volume
+without the images), the same engine under both. `GOVAX$MOUNT_CONTAINER`,
+govax's own MOUNTSHR entry, is MOUNT/CONTAINER's: no item code names a
+host file, so a program's `$MOUNT` can't reach the host, and the
+routine asks what CONTAINER ATTACH asks before the engine attaches the
+container for that mount.
+
+The engine mounts the volume in the drive's container on the
+device name, `DUA1` say, after checking the label that `MNT$_VOLNAM`
+gives against the volume's, with the logical name `DISK$label` (section
+8.1). A drive with no container is empty: MOUNT
+fails with `MOUNT-F-MEDOFL`, or without `MNT$M_NOASSIST` asks the
+operators through OPCOM and waits for a container to be attached or a
+reply (`dclcmd/assist.go`). That wait is a service's (section 7.6): the
+engine returns a `MountPending` (`dclcmd.MountWait`), which `$MOUNT`
+keeps on the `Environment` and returns `ErrWait` with its `Ready` as the
+wait's test; each time the XFC runs again, `Next` takes the mount up
+where it stopped. The process waits while the others run, Ctrl/Y
+interrupts it, and an image's rundown or the process's deletion cancels
+the request (OPRQSTCAN). An assisted mount needs TMPMBX or PRMMBX, for
+the reply's mailbox. A new mount also asks the drive's security
 profile for read or control access (`corevms/secobjects.go`'s device
 objects, VMS's default `(S:RWPL,O:RWPL,G:R,W)` owned by [SYSTEM]). Device names are
 compared after `normalizeDeviceName`, so `DUA1`, `dua1:`, `_DUA1:`, and
-`_GOVAX$DUA1:` are one entry. DISMOUNT refuses a volume a process has a
-file open on (`FilesOpenError`), and the system volume (section 11)
-altogether; the page file's volume says so in its refusal.
+`_GOVAX$DUA1:` are one entry. `$DISMOU` refuses a volume a process has a
+file open on (`FilesOpenError`, DISM's CANNOTDMT and USERFILES), and the
+system volume (section 11) altogether; the page file's volume says so in
+its refusal.
+
+**Marked for dismount.** With `DMT$M_OVR_CHECKS` (DISMOUNT
+/OVERRIDE=CHECKS), a volume with files open is *marked* instead
+(`rms/marked.go`): its mounts and logical names go at once, but the
+`ods2` volume stays open for the files already open on it.
+`lookupVolumeToOpen` refuses a new open with `RMS$_DNR` (STV
+`SS$_DEVNOTMOUNT`), every `$MOUNT` of it is DEVMOUNT, `$GETDVI` reports
+DEV$M_DMT with a mount count of 0, and SHOW DEVICE says "Mounted
+dismount". The close of its last file (the openers' count in
+`rms/sharing.go`, which also gives SHOW DEVICE/FILES its list) runs the
+dismount that was put off, with what a dismount does then: the private
+device deallocated, the alarm raised.
 
 A volume mounted read-only takes `$OPEN`s that only read; a `$CREATE`, or
 an `$OPEN` asking to write, is `RMS$_PRV`.
@@ -7279,7 +7325,8 @@ and runs it if the file is there, or calls the Go handler if it isn't.
 A native program can therefore replace a command govax provides in Go,
 and the Go code remains as the fallback.
 
-TYPE is the first such command: `CONSOLE.DCL`'s verb names
+MOUNT and DISMOUNT are two more (VMOUNT.EXE and DISMOUNT.EXE, over the
+services: section 9.2). TYPE was the first: `CONSOLE.DCL`'s verb names
 `SYS$SYSTEM:TYPE.EXE`, a PL/I program, and TYPE in Go stays bound to it
 (`internal/dclshr`). A VAX program reaches only what RMS gives it, and
 RMS gives it no host file, so the handler also runs for a command the

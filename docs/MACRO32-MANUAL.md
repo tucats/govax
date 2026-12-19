@@ -1185,6 +1185,11 @@ GETARGS:
 Each takes the service's arguments as keyword arguments, named as in
 the *System Services Reference Manual*, and leaves the service's status
 in R0. A few services, `$EXIT` among them, have only the `_S` form.
+`$MOUNT` and `$DISMOU` are in shareable images, as on VMS
+(`SYS$SHARE:MOUNTSHR.EXE` and `DISMNTSHR.EXE`), which LINK finds by
+itself, so a program calls them as it calls any other service (the
+[User's Guide](USERS-GUIDE.md#mounting-a-volume-from-a-program) has an
+example).
 
 If you have the VMS system macro library, govax can use it instead
 (see [Using the VMS libraries](#using-the-vms-libraries)), and every VMS

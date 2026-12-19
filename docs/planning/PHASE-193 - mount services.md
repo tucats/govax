@@ -862,7 +862,7 @@ The author's run, every case passing (`testdata/mnt193b/vax`).
     mounts), MACRO32-MANUAL.md (the macros), FORTRAN-MANUAL.md and
     PLI-MANUAL.md (the modules), VAX-VMS-INTERNALS.md (services in
     privileged shareable images, commands as images over them), HELP,
-    DEVIATIONS.md (Phase 94's bullet), CLAUDE.md.
+    DEVIATIONS.md (Phase 94's bullet), CLAUDE.md. (done 2026-12-19)
 14. **The author's hands-on check**: a checklist.
 15. **The close-out**: PLAN.md's summary and "Where things stand";
     candidate phases for foreign mounts and `$INIT_VOL`.
@@ -1284,13 +1284,67 @@ calls, `GOVAX$MOUNT_CONTAINER` asking what CONTAINER ATTACH asks),
 2.2 (mounting and dismounting, marked volumes, the assisted mount's one
 request at a time), 2.3 (OPER's `$MOUNT` items).
 
+**Subtask 13 finished: the documents.**
+- USERS-GUIDE.md's MOUNT and DISMOUNT: the commands as programs over the
+  services, with the inhibited `$STATUS`; the whole syntax (`/COMMENT`,
+  `/NOMESSAGE`, `/OVERRIDE`'s keywords, `/OWNER_UIC`, `/PROTECTION`,
+  `/[NO]UNLOAD`, DISMOUNT's `/OVERRIDE=CHECKS`); TMPMBX for an assisted
+  mount; `/OWNER_UIC` and `/PROTECTION` free on a private volume, VOLPRO
+  or ownership on the others; USERFILES and the volume marked for
+  dismount. A new section in chapter 11, "Mounting a volume from a
+  program": the images, the item list, the definition modules, an
+  example (WORK.MAR, run at govax), what is carried out, ignored, and
+  refused, the assisted wait, and `GOVAX$MOUNT_CONTAINER`. The
+  privileges table: SYSNAM, GRPNAM, TMPMBX, OPER, and VOLPRO's mount
+  rules. Found while writing: the guide said a MOUNT with no operator
+  enabled fails; it waits for the drive (a batch job's fails with
+  BATCHNOOPR), as HELP and `assist.go` say. Fixed in the guide.
+- MACRO32-MANUAL.md (the services in shareable images, LINK finding
+  them), FORTRAN-MANUAL.md and PLI-MANUAL.md (`$MNTDEF`, `$DMTDEF`).
+- VAX-VMS-INTERNALS.md's 9.2: the services and the engine, the
+  assisted mount as a service wait, marked volumes; 10's commands as
+  images names MOUNT and DISMOUNT.
+- HELP: MOUNT and DISMOUNT as programs over the services, TMPMBX under
+  /ASSIST; helplib.hlb regenerated.
+- DEVIATIONS.md: Phase 26's `$MOUNT` bullet and Phase 94's messages
+  bullet marked resolved; the phase's unconfirmed rules listed in its
+  own entry.
+- CLAUDE.md: `internal/mountcmd` on the map and in `go generate`'s list,
+  and the phase's status.
+
+**Subtask 14: the checklist for the author's hands-on check.** A fresh
+multiuser profile (`--profile`), the console's SYSTEM as the operator, and
+two remote users (SSH or the web terminal), ALICE unprivileged:
+1. As SYSTEM: attach a container to DUA2 (`SYSMAN CONTAINER ATTACH`),
+   open the drive (`SET SECURITY/CLASS=DEVICE/PROTECTION=(W:RWPL) DUA2:`),
+   and `REPLY/ENABLE=DISKS`.
+2. As ALICE: `MOUNT/SYSTEM DUA2: label` is refused with one message,
+   and `SHOW SYMBOL $STATUS` has the inhibit bit (`%X1...`). Then
+   `MOUNT DUA2: label`, `SHOW DEVICES DUA2` (Mounted alloc), and
+   `DISMOUNT DUA2:`.
+3. As ALICE: `MOUNT DUA3: NOSUCH` on an empty drive: SYSTEM's console
+   shows the request; answer it with `REPLY/ABORT=n`; mount again and
+   press Ctrl/Y and EXIT: the console shows the request canceled.
+4. As ALICE: `MOUNT/CONTAINER="/tmp/x.dsk" DUA4:` is refused
+   (`%MOUNT-F-NOPRIV`), the drive left empty.
+5. Marked volume: SYSTEM mounts DUA2 `/SYSTEM`; ALICE `OPEN/READ F
+   DUA2:[dir]file`; SYSTEM's `DISMOUNT DUA2:` is CANNOTDMT and USERFILES,
+   `DISMOUNT/OVERRIDE=CHECKS DUA2:` marks it; `SHOW DEVICES DUA2`, `SHOW
+   DEVICE/FULL DUA2`, `SHOW DEVICE/FILES DUA2`; ALICE reads on, a second
+   OPEN fails; ALICE closes, and the volume is gone.
+6. The guide's WORK.MAR ("Mounting a volume from a program") as ALICE,
+   at a RAM disk: the MOUNTED message, then DEVMOUNT the second time.
+7. `HELP MOUNT` and `HELP DISMOUNT` read well; `SHOW SYSTEM/BATCH`,
+   `/INTERACTIVE`, `/NOHEADING` with a batch job running.
+8. Add `$ DISMOUNT DUA2:` to `SYS$MANAGER:SYSHUTDWN.COM`, mount DUA2
+   `/SYSTEM`, and shut the system down: the DISMOUNT (process 1's, the
+   Go fallback) runs without an error.
+
 ## Where things stand
 
 Both probes' findings are folded in, and both are held by their
-oracles. Subtasks 1 to 12 are done; next are the documents (13; with
-SHOW SYSTEM's qualifiers and SHOW DEVICE/FILES, already in
-USERS-GUIDE.md and HELP), the author's
-hands-on check, and the close-out. Follow-ups the oracles found:
+oracles. Subtasks 1 to 13 are done; next are the author's hands-on
+check (subtask 14) and the close-out. Follow-ups the oracles found:
 
 - SET VOLUME (`/PROTECTION`, `/OWNER_UIC`, `/LABEL`, ...), which writes
   a volume's home block: new ods2 API.

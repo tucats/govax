@@ -27,8 +27,13 @@
      %DISM-W-USERFILES, 1 user file open on volume
 
    Close the files, or STOP the process that has them open, first, or
-   mark the volume for dismount with /OVERRIDE=CHECKS.  You can't dismount the system volume or the volume that holds
-   the page file.  When govax exits, it dismounts every volume.
+   mark the volume for dismount with /OVERRIDE=CHECKS.  You can't
+   dismount the system volume or the volume that holds the page file.
+   When govax exits, it dismounts every volume.
+
+   DISMOUNT is a program, SYS$SYSTEM:DISMOUNT.EXE, which calls the
+   $DISMOU system service.  The service makes every check and writes
+   every message, and DISMOUNT exits with its status.
 
    MOUNT counts each MOUNT and each MOUNT/SHARE of a volume.  DISMOUNT
    removes one mount, and the volume is dismounted when no mounts

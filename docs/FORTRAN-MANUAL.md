@@ -1418,6 +1418,7 @@ names of the VMS definition file of the same name, with their values, as
 | `$IODEF`, `$TTDEF`, `$TT2DEF`, `$DCDEF`, `$DEVDEF`, `$MSGDEF`, `$FIBDEF`, `$ATRDEF` | I/O functions, devices, and the disk ACP |
 | `$FABDEF`, `$RABDEF`, `$NAMDEF`, `$XABDEF` | RMS's blocks, as constants |
 | `$DSCDEF`, `$STSDEF`, `$PSLDEF`, `$PRVDEF`, `$PRTDEF`, `$STATEDEF` | Descriptors, condition fields, the PSL, privileges, protections, process states |
+| `$MNTDEF`, `$DMTDEF` | `$MOUNT`'s item codes and flags, and `$DISMOU`'s flags |
 | `$SECDEF`, `$PRCDEF`, `$PQLDEF`, `$LCKDEF`, `$ACCDEF`, `$BRKDEF`, `$OPCDEF` | Other services' flags and blocks |
 | `$LIBCLIDEF`, `$LIBDCFDEF`, `$LIBDTDEF`, `$LIBVMDEF`, `$SMGDEF` | The run-time library's other constants |
 

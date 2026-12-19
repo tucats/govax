@@ -4522,7 +4522,8 @@ There are three kinds of module:
 - **Constants**: one module for each family of VMS values: `$SSDEF`
   (the `SS$_` status codes), `$RMSDEF`, `$IODEF` (the `IO$_` function
   codes and `IO$M_` modifiers), `$JPIDEF`, `$DVIDEF`, `$SYIDEF`,
-  `$LNMDEF`, `$PSLDEF`, `$PRVDEF`, `$SECDEF`, `$LIBDEF`, ..., and
+  `$LNMDEF`, `$PSLDEF`, `$PRVDEF`, `$SECDEF`, `$LIBDEF`, `$MNTDEF` and
+  `$DMTDEF` (`$MOUNT`'s items and flags, `$DISMOU`'s flags), ..., and
   `$PLIDEF`, the PL/I condition values. Each name is defined by a
   `%REPLACE` as a constant, so it can be used wherever only a constant is
   allowed, including in the INITIAL attribute of a STATIC variable:

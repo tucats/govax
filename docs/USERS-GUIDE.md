@@ -6214,9 +6214,11 @@ $ MOUNT DUA2: SCRATCH
 
 ```text
 MOUNT [/SYSTEM | /GROUP | /SHARE | /NOSHARE] [/NOWRITE] [/[NO]QUOTA] [/NOLOG]
-      [/[NO]ASSIST] [/OVERRIDE=IDENTIFICATION] [/CONTAINER="container"]
+      [/[NO]ASSIST] [/COMMENT="text"] [/NOMESSAGE]
+      [/OVERRIDE=(keyword[,...])] [/OWNER_UIC=uic] [/PROTECTION=(code)]
+      [/CONTAINER="container"] [/[NO]UNLOAD]
       device [label] [logical-name]
-DISMOUNT [/ABORT] [/[NO]UNLOAD] device
+DISMOUNT [/ABORT] [/[NO]UNLOAD] [/OVERRIDE=CHECKS] device
 ```
 
 `MOUNT` mounts the volume in a disk drive: the container an operator
@@ -6224,6 +6226,16 @@ attached ([Containers in drives](#containers-in-drives)), or the one
 `/CONTAINER` names, which `MOUNT` puts in the drive for this mount
 alone. For a RAM disk (`MDA0:`), the label names the volume that the
 first mount creates ([RAM disks](#ram-disks)).
+
+As on VMS, `MOUNT` and `DISMOUNT` are programs, `SYS$SYSTEM:VMOUNT.EXE`
+and `SYS$SYSTEM:DISMOUNT.EXE`, which call the system services `$MOUNT`
+and `$DISMOU`. The services make every check and write every message,
+and the command exits with the service's status, so a program that
+calls them itself is held to the same rules (see [Mounting a volume
+from a program](#mounting-a-volume-from-a-program)). A failure's
+`$STATUS` has the bit set that says its message has been shown
+(`%X10720024` for `%MOUNT-F-NOPRIV`). The commands need no privilege of
+their own.
 
 The second parameter is the volume's label. `MOUNT` reads the label
 from the volume and refuses one that differs, as VMS does:
@@ -6260,11 +6272,12 @@ waits:
 An operator answers by attaching a container (`CONTAINER ATTACH`), and
 the mount goes on, or with `REPLY/ABORT=n` (`%MOUNT-F-OPRQSTABO`), or
 `REPLY/TO=n` with a text to substitute another drive or volume, as on
-VMS. Ctrl/Y ends the wait. With no operator enabled, `MOUNT` says
-`%MOUNT-I-NOOPR, no operator available to service request` and fails
-as with `/NOASSIST`. On a single-user govax, the console is the only
+VMS. Ctrl/Y ends the wait. With no operator enabled, an interactive
+`MOUNT` says `%MOUNT-I-NOOPR, no operator available to service request`
+and waits for the drive to change; in a batch job, it fails with
+`%MOUNT-F-BATCHNOOPR`. On a single-user govax, the console is the only
 terminal, so a request it makes itself can't be answered there: `MOUNT`
-shows the request and `NOOPR`, then fails. `/ASSIST` also asks for help
+shows the request and `NOOPR`, then fails as with `/NOASSIST`. `/ASSIST` also asks for help
 with a wrong label and a drive another job has allocated.
 
 **Who may mount.** A new mount needs read or control access to the
@@ -6274,7 +6287,23 @@ without `SYSPRV` is refused `%MOUNT-F-NOPRIV` until the system manager
 opens the drive (`SET SECURITY/CLASS=DEVICE`). Mounting a volume that
 another job mounted `/SHARE`, and a RAM disk of your own, need no
 access. `/CONTAINER` requires `OPER` and is subject to the container
-rules ([Containers in drives](#containers-in-drives)).
+rules ([Containers in drives](#containers-in-drives)). A mount that
+would ask the operators for help (`/ASSIST`) needs `TMPMBX` or
+`PRMMBX`, for the mailbox the reply comes back to; without either, it
+fails with `%MOUNT-F-NOPRIV` and asks no one.
+
+`/OWNER_UIC` and `/PROTECTION` give the volume an owner and a
+protection for this mount, in place of the ones its home block
+records; the files' checks use them until the volume is dismounted. A
+category that `/PROTECTION` leaves out gets no access. For a private
+volume they need no privilege, as VMS 7.1 allowed; for a shared, group,
+or system volume they need `VOLPRO` or the volume's ownership. The
+other `/OVERRIDE` keywords than `IDENTIFICATION` (`ACCESSIBILITY`,
+`EXPIRATION`, `LOCK`, `SECURITY`, `SHADOW_MEMBERSHIP`, and the rest)
+change nothing on govax's disks, but those VMS checks for `VOLPRO` or
+the volume's ownership still ask for it. `/COMMENT` adds a line to an
+operator's request, and `/NOMESSAGE` keeps the request's messages from
+your terminal.
 
 A container file that can't be opened is `MOUNT`'s `OPENIN`, with
 RMS's condition under it, and a file that holds no volume is
@@ -6371,8 +6400,34 @@ Another job's shared volume requires `VOLPRO` or that you own the
 volume (`%SYSTEM-F-NOVOLPRO`).
 
 Open files stop only a `DISMOUNT` that would end the volume. Removing
-one of several mounts doesn't require any files to be closed. The system
-volume can't be dismounted:
+one of several mounts doesn't require any files to be closed. A volume
+with files open, or an image installed from it, isn't dismounted:
+
+```text
+$ DISMOUNT DUA2:
+%DISM-W-CANNOTDMT, DUA2: cannot be dismounted
+%DISM-W-USERFILES, 1 user file open on volume
+```
+
+`/OVERRIDE=CHECKS` marks such a volume for dismount instead:
+
+```text
+$ DISMOUNT/OVERRIDE=CHECKS DUA2:
+%DISM-I-USERFILES, 1 user file open on volume
+%DISM-I-MARKEDDMT, DUA2: has been marked for dismount
+```
+
+A volume marked for dismount has no mounts left, and its logical names
+are gone, but the files that were open stay open, to be read, written,
+and closed. No one can open another file on it (`RMS-E-DNR`) or mount
+it (`%MOUNT-F-DEVMOUNT`), though a directory of it still lists its
+files. `SHOW DEVICES` shows it as `Mounted dismount`, `SHOW
+DEVICE/FULL` says "volume is marked for dismount", and `SHOW
+DEVICE/FILES` lists the files still open, with the process that has
+each. When the last file is closed, the volume is dismounted, as
+`DISMOUNT` would have done it.
+
+The system volume can't be dismounted, marked or not:
 
 ```text
 $ DISMOUNT DUA0:
@@ -10225,6 +10280,94 @@ doesn't have, through govax's own host file library, HFSRTL, whose
 routines are called in the same way (see [The host file
 library](#the-host-file-library-hfsrtl)).
 
+### Mounting a volume from a program
+
+`$MOUNT` and `$DISMOU` are in shareable images, as on VMS:
+`SYS$SHARE:MOUNTSHR.EXE` and `SYS$SHARE:DISMNTSHR.EXE`, installed
+protected at startup. A plain `LINK` finds both. MOUNT and DISMOUNT are
+programs over the same services ([MOUNT and
+DISMOUNT](#mount-and-dismount)), so a program's own mount is held to
+every rule and privilege of the command's, and writes the same messages
+when it asks for them.
+
+`$MOUNT` takes an item list: `MNT$_DEVNAM`, the drive; `MNT$_VOLNAM`,
+the label; `MNT$_LOGNAM`, a logical name; `MNT$_FLAGS`, a longword of
+`MNT$M_` flags (`SYSTEM`, `GROUP`, `SHARE`, `NOWRITE`, `NOASSIST`,
+`MESSAGE`, `OVR_IDENT`, `NOUNLOAD`, ...); `MNT$_COMMENT`, a line for
+the operator; and `MNT$_OWNER` and `MNT$_VPROT`, the mount's owner and
+protection. With none of `SYSTEM`, `GROUP`, and `SHARE`, the volume is
+private. `MNT$M_MESSAGE` has the service write its messages, and a
+failure's status then has the bit set that says it was shown. Without
+it, the service writes nothing. `$MNTDEF` (MACRO-32), `$MNTDEF` in
+`FORSYSDEF` (FORTRAN), and `$MNTDEF` in `PLIGSYSDEF` (PL/I) define the
+codes and flags, and `$DMTDEF` defines `$DISMOU`'s flags (`DMT$M_ABORT`,
+`DMT$M_NOUNLOAD`, `DMT$M_UNLOAD`, `DMT$M_OVR_CHECKS`, ...).
+
+This program mounts a RAM disk's volume:
+
+```text
+        .TITLE  WORK    Mount a RAM disk's volume
+        $MNTDEF                         ; MNT$_ item codes and MNT$M_ flags
+
+        .PSECT  DATA,NOEXE,WRT,LONG
+DEVICE: .ASCII  /MDA1:/
+LABEL:  .ASCII  /WORK/
+FLAGS:  .LONG   MNT$M_MESSAGE!MNT$M_NOASSIST
+ITEMS:  .WORD   5, MNT$_DEVNAM          ; the drive
+        .ADDRESS DEVICE
+        .LONG   0
+        .WORD   4, MNT$_VOLNAM          ; the volume's label
+        .ADDRESS LABEL
+        .LONG   0
+        .WORD   4, MNT$_FLAGS           ; how to mount it
+        .ADDRESS FLAGS
+        .LONG   0
+        .LONG   0                       ; the end of the list
+
+        .PSECT  CODE,EXE,NOWRT
+        .ENTRY  START, ^M<>
+        $MOUNT_S ITMLST=ITEMS
+        RET                             ; with $MOUNT's status in R0
+        .END    START
+```
+
+```text
+$ MACRO WORK
+$ LINK WORK
+$ DEFINE/DEVICE MDA /MAXBLOCK=1000
+%GOVAX-I-RAMDISK, _MDA1: defined, 1000 blocks
+$ RUN WORK
+%MOUNT-I-MOUNTED, WORK mounted on _GOVAX$MDA1:
+$ SHOW DEVICES MDA1
+
+Device                  Device           Error    Volume         Free  Trans Mnt
+ Name                   Status           Count     Label        Blocks Count Cnt
+GOVAX$MDA1:             Mounted alloc        0  WORK               969     1   1
+$ RUN WORK
+%MOUNT-F-DEVMOUNT, device is already mounted
+$ SHOW SYMBOL $STATUS
+  $STATUS == "%X1072006C"
+```
+
+The volume is private to the job, so its device is allocated. Each of
+VMS 7.1's item codes is known: the ones that tune caches and ACPs,
+which govax's disks don't have (`MNT$_EXTENT`, `MNT$_WINDOW`,
+`MNT$M_NOCACHE`, ...), are checked for their privilege and change
+nothing. Tape items, shadow sets, volume sets, and foreign mounts
+(`MNT$M_FOREIGN`) are refused with VMS's status for a disk. An
+operator-assisted mount (no `MNT$M_NOASSIST`) waits in the service for
+the operator's reply, as the command does: other processes run, and
+Ctrl/Y interrupts the program. An image's exit, or its process's,
+cancels the request.
+
+No item names a host file. MOUNT's `/CONTAINER` calls govax's own
+routine in MOUNTSHR, `GOVAX$MOUNT_CONTAINER(itmlst, container)`: the
+item list as `$MOUNT` takes it, and the container's name by descriptor.
+It checks what SYSMAN's `CONTAINER ATTACH` checks, then mounts the
+volume in the drive the list names, with the container in the drive
+for this mount only. MOUNT finds it with `LIB$FIND_IMAGE_SYMBOL`, so
+that the program also runs on VMS, which has no such routine.
+
 ### Commands of your own
 
 A VAX program can use the DCL command parser, as VMS programs do. There
@@ -10777,13 +10920,13 @@ under its own message, or alone.
 
 | Privilege | Controls |
 | --- | --- |
-| SYSNAM | Writing to the system logical name table when its protection doesn't permit it. Creating any logical name in an access mode more privileged than the caller's (without SYSNAM, the name is created in the caller's mode, with no message). `MOUNT` and `DISMOUNT` (every volume that govax mounts is available to every process). |
-| GRPNAM | Writing to the logical name table of your group when its protection doesn't permit it. |
+| SYSNAM | Writing to the system logical name table when its protection doesn't permit it. Creating any logical name in an access mode more privileged than the caller's (without SYSNAM, the name is created in the caller's mode, with no message). `$MOUNT`'s system volumes (`MOUNT/SYSTEM`) and `$DISMOU` of one (`%SYSTEM-F-NOSYSNAM`), and of another group's group volume. |
+| GRPNAM | Writing to the logical name table of your group when its protection doesn't permit it. `$MOUNT`'s group volumes (`MOUNT/GROUP`) and `$DISMOU` of your group's (`%SYSTEM-F-NOGRPNAM`). |
 | SYSPRV | Membership in the SYSTEM category of every object: files, logical name tables, mailboxes, and sections. (Shareable logical name tables are created in `LNM$SYSTEM_DIRECTORY`, so creating one requires SYSPRV or a system UIC.) The name of a permanent mailbox. |
 | BYPASS, READALL, GRPPRV | File protection (section 5) and the protection of other objects. `IO$_SETPROTECTION` on another user's mailbox requires BYPASS or SYSPRV. |
 | GROUP, WORLD | Operations on another process: `$WAKE`, `$SCHDWK`, `$CANWAK`, `$SUSPND`, `$RESUME`, `$SETPRI`, `$GETJPI`, `$FORCEX`, `$DELPRC`, and, from DCL, `STOP`, `SET PROCESS`, `SHOW PROCESS`, `F$GETJPI`, and `F$PID`. A process in your group requires GROUP (or WORLD), and any other process requires WORLD. A system UIC confers no additional access. `$GETLKI` for a lock in another group requires WORLD (`SS$_NOWORLD`). |
 | ALTPRI | Setting a priority above your base priority. Without ALTPRI, `$SETPRI` and `$CREPRC` lower the requested priority to your base priority with no error, and `SET PROCESS/PRIORITY` displays `%SET-E-NOTSET, need ALTPRI privilege to elevate above base priority`. |
-| TMPMBX, PRMMBX | `$CREMBX` for a temporary or a permanent mailbox. `$DELMBX` requires PRMMBX from any mode except kernel. |
+| TMPMBX, PRMMBX | `$CREMBX` for a temporary or a permanent mailbox. `$DELMBX` requires PRMMBX from any mode except kernel. An operator-assisted `$MOUNT` (either privilege, for the reply's mailbox). |
 | PRMCEB | Creating a permanent common event flag cluster, and `$DLCEFC` for a cluster that another process created. |
 | SYSGBL, PRMGBL | A system-wide or a permanent global section: `$CRMPSC` and `$DGBLSC`. |
 | SYSLCK | `$ENQ` and `$GETLKI` for a system-wide resource from user or supervisor mode (`SS$_NOSYSLCK`). |
@@ -10792,10 +10935,10 @@ under its own message, or alone.
 | PSWAPM | `$LCKPAG`, `$SETSWM`, and the `PRC$M_PSWAPM` flag of `$CREPRC`. |
 | ACNT | The `PRC$M_NOACNT` flag of `$CREPRC`. |
 | NETMBX | `$CREPRC` for a network process. |
-| OPER | The operator functions of `$SNDOPR`, and `$BRKTHRU` to another user or to every terminal (`SS$_NOOPER`). |
+| OPER | The operator functions of `$SNDOPR`, and `$BRKTHRU` to another user or to every terminal (`SS$_NOOPER`). `$MOUNT`'s operator items (`MNT$_EXTENT`, `MNT$_FILEID`, `MNT$_QUOTA`, `MNT$_WINDOW`, and `MNT$_PROCESSOR`, which is `%MOUNT-F-NOOPER`). Attaching a container to a drive (`CONTAINER ATTACH`, `MOUNT/CONTAINER`, `GOVAX$MOUNT_CONTAINER`). |
 | LOG_IO, PHY_IO | Logical block I/O on a disk (either privilege) and physical block I/O (PHY_IO). `IO$_SETCHAR` on a terminal and `SET TERMINAL/PERMANENT` (either privilege). |
 | CMKRNL, CMEXEC | `$CMKRNL` (CMKRNL) and `$CMEXEC` (either privilege). `INSTALL ADD` and `REMOVE` (CMKRNL; `%SYSTEM-F-NOCMKRNL`). |
-| VOLPRO | `INITIALIZE/CONTAINER` on a container that already exists. |
+| VOLPRO | `INITIALIZE/CONTAINER` on a container that already exists. `$MOUNT`'s owner and protection (`/OWNER_UIC`, `/PROTECTION`) and `/OVERRIDE`'s keywords for a shared, group, or system volume that you don't own, and `DISMOUNT/ABORT` of another job's shared volume (`%SYSTEM-F-NOVOLPRO`). |
 
 A caller that is already in a more privileged access mode needs no
 privilege for `$CMKRNL`, `$CMEXEC`, `$SETPRV`, the SYSLCK check in

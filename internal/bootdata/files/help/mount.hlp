@@ -91,6 +91,11 @@
    With /ASSIST, the default, MOUNT asks the operators for the volume
    instead (see /ASSIST).
 
+   MOUNT is a program, SYS$SYSTEM:VMOUNT.EXE, which calls the $MOUNT
+   system service.  The service makes every check and writes every
+   message, and MOUNT exits with its status, so a program that calls
+   $MOUNT itself is held to the same rules.
+
    Mounting the volume of an attached container requires no privilege
    beyond those of the kind of volume.  Attaching a container is the
    operator's: MOUNT/CONTAINER requires the OPER privilege.
@@ -153,6 +158,10 @@
    mount fails as with /NOASSIST.
 
    With /NOASSIST, a mount that fails reports its error immediately.
+
+   A mount that would ask the operators requires the TMPMBX or PRMMBX
+   privilege, for the mailbox that the reply comes back to
+   (%MOUNT-F-NOPRIV).
 
 /COMMENT
 

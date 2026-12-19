@@ -174,9 +174,12 @@ things stand" is the follow-up list; its doc is
 Phase 193 (the `$MOUNT` and `$DISMOU` services: MOUNTSHR.EXE and
 DISMNTSHR.EXE, one mount engine behind them, MOUNT and DISMOUNT made
 PL/I images that call the services, the item list and flags, a volume
-marked for dismount, held to `testdata/mnt193`) was planned 2026-12-18
-and reviewed 2026-12-19; its probe is written and waits for the
-author's run; its doc is `docs/planning/PHASE-193 - mount services.md`.
+marked for dismount, held to `testdata/mnt193` and `mnt193b` by
+multitest's `TestMNT193Oracle` and `TestMNT193bOracle`; the security
+review `mountsec193_test.go`) was planned 2026-12-18 and reviewed
+2026-12-19; its subtasks to the documents are done, and the author's
+hands-on check is next; its doc is
+`docs/planning/PHASE-193 - mount services.md`.
 PLAN.md's candidate phases (security auditing, VMS's virtual terminals,
 SHUTDOWN.COM by hand) are the next ideas.
 Before it came PL/I (Phases
@@ -294,7 +297,7 @@ one as `planning/PHASE-nn - topic.md`.
 - Compiler tests belong in the compiler's own packages or `internal/dclcmd` where
   possible; the console suite is the slow path.
 - Committed images are rebuilt by `go generate`: `./internal/ftnrtl`,
-  `./internal/plirtl`, `./internal/fcalc`, `./internal/pcalc`, `./internal/dclshr`, `./internal/what`, `./internal/rtlimage`,
+  `./internal/plirtl`, `./internal/fcalc`, `./internal/pcalc`, `./internal/dclshr`, `./internal/what`, `./internal/mountcmd`, `./internal/rtlimage`,
   `./internal/bootdata` (starlet.mlb, help libraries); each has a `TestCommittedImage`-style check. Raise an RTL's GSMATCH
   minor id with each new entry.
 - Release builds (`tools/build`, `cmd/govax/build.sh`) are stripped (`-s -w
@@ -595,6 +598,14 @@ this is the map.
   `dcl.Result.NeedsHandler`, stays for a qualifier only Go can carry out).
   `GOVAX_TYPE_IMAGE=1 go test ./internal/console` runs the console's oracles
   against TYPE.EXE (`console.InstallTypeImage`).
+- `internal/mountcmd` — SYS$SYSTEM:VMOUNT.EXE and DISMOUNT.EXE, the MOUNT
+  and DISMOUNT commands as PL/I programs over `$MOUNT` and `$DISMOU`
+  (Phase 193), sources in `src/`, built by `mkmount` (`go generate`),
+  shipped on the system volume; CONSOLE.DCL's verbs name them. `dclcmd`'s
+  MOUNT and DISMOUNT are the fallback where no image runs (process 1 of a
+  multiuser system); both paths share `dclcmd`'s mount engine
+  (`MountVolume`, `DismountVolume`), which the services reach through
+  `corevms.VolumeServices`.
 - `internal/what` — WHAT.EXE, a PL/I utility showing what each user runs
   ($GETJPIW over every process; Phase 159), with its CLD, help, and build
   procedure, sources in `src/`, built by `build/`; linked /NOTRACEBACK, to be

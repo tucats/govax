@@ -561,6 +561,8 @@ changed as a result.
     has allocated) isn't checked: govax has no device allocation.
     *(SHARE resolved in Phase 192: `$ASSIGN` to a device another process
     has allocated is SS$_DEVALLOC unless the assigner holds SHARE.)*
+    *(`$MOUNT` resolved in Phase 193: `$MOUNT` and `$DISMOU` are services,
+    in MOUNTSHR.EXE and DISMNTSHR.EXE, and check what VMS 7.1 checked.)*
 - **Status**: open, by design.
 
 ### [Phase 26] Operator and broadcast simplifications
@@ -2040,7 +2042,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **Other processes**: SET PROCESS/SUSPEND of the process itself does nothing; SHOW PROCESS of the process itself
     shows its default directory.
   - **Messages**: SET's NOTSET and INSTALL's messages have govax's facility and message numbers; MOUNT's,
-    DISMOUNT's, and INITIALIZE/CONTAINER's refusal is `%SYSTEM-F-NOPRIV` alone.
+    DISMOUNT's, and INITIALIZE/CONTAINER's refusal is `%SYSTEM-F-NOPRIV` alone. *(MOUNT's and DISMOUNT's resolved
+    in Phase 193: `$MOUNT`'s refusals are MOUNT's facility codes, `%MOUNT-F-NOPRIV` and the rest, and `$DISMOU`'s
+    the system's `NOSYSNAM`, `NOGRPNAM`, `NOVOLPRO`, and `DEVALLOC`, as VMS 7.1 gave them.)*
   - **Installed images**: an entry is for the version installed, so a later version runs unprivileged until
     reinstalled; ADD of an installed file is `-INSTALL-E-KFEXISTS`; LIST's columns past `Prv` and its shared counts
     are govax's reading; the list lasts for the session, and the qualifiers but `/PRIVILEGED` change nothing.
@@ -4612,4 +4616,11 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **USERFILES' count**: with an image installed from the volume, VMS's DISM-W-USERFILES
     counts 65535 files, the open files less the installed images wrapping below zero; govax's
     count stops at zero.
+  - **Unconfirmed rules** (no probe case settles them): `MNT$_OWNER` and `MNT$_VPROT` need
+    VOLPRO or the volume's ownership for a shared, group, or system volume (a private one's
+    need nothing, as VMS 7.1 showed); a `$DISMOU` flag bit VMS 7.1 doesn't define is ignored;
+    the DISMOUNT facility's symbols are named for their messages; `$STATUS` after Ctrl/Y and
+    EXIT, or STOP, keeps a failure with its inhibit bit set in every process; `DVI$_VPROT` of
+    a private volume is 0 to a job that hasn't mounted it; SHOW DEVICE/FULL's Volume Status of
+    a volume marked for dismount without `/NOUNLOAD`.
 - **Status**: open (govax's own).
