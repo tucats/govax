@@ -508,7 +508,7 @@ func createOnVolume(ctx *Context, fabAddr uint32, fac byte, p parsedName, cif bo
 	// Anything else makes an entry in the directory, and a new version
 	// asks more of the versions already there (newVersionAllowed); FOP
 	// SUP replaces the version named, if it's there (supersede).
-	if !needChange.allows(creds, vol, dir) {
+	if !needCreate.allows(creds, vol, dir) {
 		return 0, found, false, nil, ctx.denied(), 0, nil
 	}
 

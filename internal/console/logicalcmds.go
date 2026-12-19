@@ -49,11 +49,19 @@ func bindLogicalCommands(g *dcl.Grammar, c *Console) {
 	// A bare CREATE makes a text file from SYS$INPUT (createfile.go);
 	// /FDL (createfdl.go), /DIRECTORY (create.go), and /NAME_TABLE are
 	// below.
+	//
+	// CREATE is CREATE.EXE's, which leaves SS$_NORMAL, %X00000001, not
+	// DCL's CLI$_NORMAL (testdata/vol194's F04 and F06).
 	g.Bind("CREATE", func(r *dcl.Result) error {
-		return c.cmd().CreateFile(dclcmd.CreateFileRequest{
+		err := c.cmd().CreateFile(dclcmd.CreateFileRequest{
 			File: r.String("FILE"), Host: r.ParamPresent("FILE", "HOST"), Log: r.Present("LOG") && !r.Negated("LOG"),
 			OwnerUIC: r.String("OWNER_UIC"), Protection: r.List("PROTECTION"),
 		})
+		if err == nil {
+			c.SetCommandStatus(ssNormal, nil)
+		}
+
+		return err
 	})
 
 	g.Bind("CREATE_FDL", func(r *dcl.Result) error {

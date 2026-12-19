@@ -135,7 +135,7 @@ func (t *MountTable) CreateQuotaFile(creds security.Credentials, device string) 
 			return ErrNoPrivilege
 		}
 
-		if _, err := directoryFor(creds, entry.Volume, nil, needChange); err != nil {
+		if _, err := directoryFor(creds, entry.Volume, nil, needCreate); err != nil {
 			return err
 		}
 	}

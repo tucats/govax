@@ -401,6 +401,7 @@ func (t *MountTable) dismount(device string, force bool) error {
 	}
 
 	delete(t.mounts, key)
+	forgetVolumeACL(entry.Volume)
 
 	if key == t.system {
 		t.system = ""

@@ -223,7 +223,7 @@ func createAllowed(who creator, vol *volume.Volume, dir *volume.Directory, name 
 		return nil
 	}
 
-	if !needChange.allows(creds, vol, dir) || version == 0 && !newVersionAllowed(creds, vol, dir, name) {
+	if !needCreate.allows(creds, vol, dir) || version == 0 && !newVersionAllowed(creds, vol, dir, name) {
 		return &DeniedError{Output: true}
 	}
 

@@ -79,10 +79,15 @@ func headerProfile(vol *volume.Volume, h *ondisk.FileHeader) security.Profile {
 }
 
 // may reports whether creds give every access in want to the object
-// whose header is h.
+// whose header is h: the volume's protection first (volaccess.go), then
+// the object's own.
 func may(creds security.Credentials, vol *volume.Volume, h *ondisk.FileHeader, want security.Access) bool {
 	if unchecked(creds) {
 		return true
+	}
+
+	if !volumeAllows(creds, vol, volumeAccessFor(want)) {
+		return false
 	}
 
 	return security.Check(creds, headerProfile(vol, h), want).Granted
@@ -111,6 +116,11 @@ const (
 	// giving W and E, and allowed them with R and W (the probe's A.4,
 	// "Directories").
 	needChange
+
+	// needCreate is needChange for a new file or directory, which needs
+	// the volume's C too (volaccess.go; testdata/vol194's F03 and F05:
+	// W:RW and W:RWD refused CREATE).
+	needCreate
 )
 
 // allows reports whether creds give the access n needs to the directory
@@ -121,6 +131,9 @@ func (n dirNeed) allows(creds security.Credentials, vol *volume.Volume, dir *vol
 		return may(creds, vol, &dir.Header, security.Read)
 	case needChange:
 		return may(creds, vol, &dir.Header, security.Read|security.Write)
+	case needCreate:
+		return may(creds, vol, &dir.Header, security.Read|security.Write) &&
+			(unchecked(creds) || volumeAllows(creds, vol, volumeCreate))
 	default:
 		return mayEither(creds, vol, &dir.Header, security.Read, security.Execute)
 	}

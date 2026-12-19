@@ -218,7 +218,7 @@ func (s *Session) CreateDirectory(specText string, opts CreateDirectoryOptions) 
 			return nil, fmt.Errorf("create directory: %w", err)
 		}
 
-		if !needChange.allows(who.creds, vol, first) {
+		if !needCreate.allows(who.creds, vol, first) {
 			return nil, fmt.Errorf("create directory: %w", ErrNoPrivilege)
 		}
 

@@ -261,7 +261,7 @@ func createInDirectory(vol *volume.Volume, req ACPCreateRequest, bm *volume.Bitm
 	// (the probe's [.DW]). A supersede needs W and D on the file it
 	// replaces, a new version what RMS's does (newVersionAllowed).
 	creds := req.creator().creds
-	if !needChange.allows(creds, vol, dir) {
+	if !needCreate.allows(creds, vol, dir) {
 		return nil, result, ErrNoPrivilege
 	}
 

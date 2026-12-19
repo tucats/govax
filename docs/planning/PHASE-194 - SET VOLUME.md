@@ -650,7 +650,7 @@ Decision 7 (rename needs D).
    alarm; tests in `dclcmd` and `corevms`. (done 2026-12-19)
 7. **Volume protection** (Decision 7): rms's
    checked layer, the statuses, the privileges; tests in rms; the full
-   suite green.
+   suite green. (done 2026-12-19)
 8. **The fields' effects** (Decision 6): extension, retention, erase on
    delete with DELETE/ERASE, PURGE/ERASE, and SET FILE/[NO]ERASE_ON_DELETE,
    and high-water marking; ods2's second tag if needed; tests in ods2,
@@ -927,9 +927,44 @@ At govax the probe's G01 and E01 to E04 match VMS's capture but for
 item 2, DUMP's paging, and what differs by nature (entry numbers,
 PIDs, a batch job ended before SYNCHRONIZE on VMS).
 
+Subtask 7 (done), volume protection (`rms/volaccess.go`):
+
+- `may`, through which every checked access to a file or directory
+  goes, asks the volume first (`volumeAllows`): a file's R or E needs
+  the volume's R, W its W, D its D; CONTROL of a file asks nothing of
+  the volume (unconfirmed). A new file or directory needs the volume's
+  C too: `needCreate`, needChange's R and W on the directory and the
+  volume's C, at RMS's `$CREATE`, the ACP's create, CREATE/DIRECTORY,
+  the utilities' `createAllowed`, and QUOTA.SYS's creation. The ACP's
+  enter of an existing file and BACKUP's replace stay needChange (no C:
+  unconfirmed). A rename's remove step asks D of the old file, so the
+  volume's refusal is RMS$_RMV with SS$_NOPRIV, as F04's was, without
+  anything new.
+- The check is `security.Check` over the volume's owner and protection
+  as the mount sees them and its ACL: SYSPRV and READALL give what they
+  give any object (the system category, reading), so with every
+  category R neither creates, and BYPASS, the process the check skips
+  (`unchecked`), does everything, as F06 showed. govax's own work is
+  BYPASS, so a narrowed system volume can't stop the system. A volume
+  with protection 0 and no ACL, every volume govax makes, costs one
+  comparison.
+- The ACL is kept by volume in `volumeACLs`, which the mount table sets
+  at each mount and SECURITY.SYS change and empties at the dismount:
+  the checks are functions of an ods2 Volume, which has no place for
+  it, and the mount table isn't at hand where they're made.
+- CREATE leaves %X00000001, CREATE.EXE's SS$_NORMAL, not CLI$_NORMAL
+  (F04, F06).
+
+Tests: rms's `TestVolumeProtection` (F01 to F05's world: a read, a
+write, a create, a rename's RMS$_RMV, a delete),
+`TestVolumeProtectionPrivileges` (F06), and `TestVolumeACL` (an ACE
+giving C, its removal).
+At govax the probe's F01 to F06 match VMS's capture, every operation
+and status.
+
 ## Where things stand
 
 Planned and reviewed 2026-12-19. The probe has run (39 cases passed);
 its findings are folded into the decisions; ods2 is at v0.1.43; SET
-VOLUME and SET SECURITY/CLASS=VOLUME are in. Next: subtask 7, volume
-protection.
+VOLUME, SET SECURITY/CLASS=VOLUME, and volume protection are in. Next:
+subtask 8, the fields' effects.

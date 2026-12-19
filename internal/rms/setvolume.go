@@ -170,6 +170,7 @@ func (t *MountTable) SetVolumeProfile(device string, change func(p *ondisk.Volum
 	}
 
 	entry.profile, entry.hasProfile = p, true
+	noteVolumeACL(entry.Volume, p.ACL())
 
 	return nil
 }
@@ -179,6 +180,7 @@ func (t *MountTable) SetVolumeProfile(device string, change func(p *ondisk.Volum
 func (entry *mountedVolume) readVolumeProfile() {
 	if p, err := entry.Volume.Profile(); err == nil {
 		entry.profile, entry.hasProfile = p, true
+		noteVolumeACL(entry.Volume, p.ACL())
 	}
 }
 
