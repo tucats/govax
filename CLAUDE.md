@@ -183,8 +183,8 @@ things stand" the follow-up list.
 Phase 194 (SET VOLUME: a mounted volume's home block rewritten, every
 copy, through new `ods2` API; SECURITY.SYS's volume profile; SET
 SECURITY/CLASS=VOLUME; volume protection, retention, erase on delete,
-and high-water marking as the author's review decides; held to
-`testdata/vol194`) was planned 2026-12-19; its doc is
+and high-water marking carried out; held to `testdata/vol194`) was
+planned and reviewed 2026-12-19; its doc is
 `docs/planning/PHASE-194 - SET VOLUME.md`.
 PLAN.md's candidate phases (foreign mounts, `$INIT_VOL`, security
 auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are the next

@@ -32,7 +32,8 @@ it and couldn't run at govax.
    code on the directory or the file". govax shows a volume's
    protection and decides nothing by it (Phase 93's answer 4 deferred
    it). The same goes for retention times, erase on delete, and
-   high-water marking. Questions 1 to 3 ask how far this phase goes.
+   high-water marking. This phase makes all of them take effect
+   (Answers 1 to 3).
 
 A probe of VMS 7.1 on the author's simh VAX (`testdata/vol194`)
 settles what the manuals leave open:
@@ -238,14 +239,14 @@ Sources: the DCL Dictionary (7.3-1), SET VOLUME and SHOW SECURITY; the
     it writes; where a volume's ACL is kept (SECURITY.SYS, by its
     form), and whether the ACL survives a dismount; and the messages.
 
-## Decisions (proposed, for the author's review)
+## Decisions (2026-12-19, after the author's review)
 
 1. **SET VOLUME is a Go command in `dclcmd`** (`setvolume.go`), as SET
    SECURITY is. On VMS, SET.EXE reaches the file system through the
    XQP's interface for modifying a volume, which none of the manuals
    the clean-room rules allow describes. Unlike `$MOUNT`, there is no
    documented service for a program to call, so there is nothing for
-   an image to be a caller of (Question 5). The checks, their order,
+   an image to be a caller of (Answer 5). The checks, their order,
    and the messages are VMS 7.1's, from the probe.
 2. **ods2's new API**, in a tagged release (`v0.1.42`), pushed before
    govax uses it, by CLAUDE.md's rule:
@@ -266,7 +267,7 @@ Sources: the DCL Dictionary (7.3-1), SET VOLUME and SHOW SECURITY; the
      `(*Volume).SetProfile` writes it.
    - **The volume characteristics bits** named in ondisk, from the
      probe's dumps (open item 2).
-   - **Erase and high-water marking**, if Question 2 says yes:
+   - **Erase and high-water marking** (Answer 2):
      - delete and truncate overwrite released blocks with VMS's
        pattern (open item 10) when the volume's erase bit or the file's
        FCH$V_ERASE is set;
@@ -322,23 +323,25 @@ Sources: the DCL Dictionary (7.3-1), SET VOLUME and SHOW SECURITY; the
    Several devices are taken in turn, each reported, as the probe shows
    (open item 6).
 6. **What each field does in govax:**
-   - **Protection:** checked at every access, if Question 1 says yes
-     (Decision 7).
+   - **Protection:** checked at every access (Decision 7, Answer 1).
    - **Extension:** used where the Guide to OpenVMS File Applications
      uses it. A file's extension is raised to the volume's
      (`autoextend.go`), and the probe's file grown by records checks
      the rule.
-   - **Retention:** an expiration date at create and at access, if
-     Question 3 says yes. Set in rms's create and open paths, shown
-     by DIRECTORY/FULL, and selected by `/EXPIRED`.
-   - **Erase on delete and high-water marking:** in ods2 (Decision 2),
-     if Question 2 says yes.
+   - **Retention:** an expiration date at create and at access
+     (Answer 3). Set in rms's create and open paths, shown by
+     DIRECTORY/FULL, and selected by `/EXPIRED`.
+   - **Erase on delete and high-water marking:** in ods2 (Decision 2,
+     Answer 2). The file-level commands come with them: DELETE/ERASE,
+     PURGE/ERASE, and SET FILE/[NO]ERASE_ON_DELETE (the file's
+     FCH$V_ERASE), with the qualifiers VMS 7.1 has for them (the
+     probe's case J).
    - **ACCESSED, WINDOWS, DATA_CHECK, USER_NAME, and FILE_PROTECTION:**
      kept and shown, with nothing to do. govax has no directory cache,
      window turns, or data checks, and VMS doesn't use the default file
      protection.
-7. **Volume protection is checked in rms's checked layer** (if Question
-   1 says yes). `may` checks the volume's profile before the file's:
+7. **Volume protection is checked in rms's checked layer** (Answer
+   1). `may` checks the volume's profile before the file's:
    - R to look a name up or to read;
    - W to write;
    - C to create;
@@ -394,6 +397,24 @@ Sources: the DCL Dictionary (7.3-1), SET VOLUME and SHOW SECURITY; the
    XQP function, so an image would have nothing documented to call. I
    recommend Go in `dclcmd` (Decision 1). Agreed?
 
+## Answers (the author, 2026-12-19)
+
+The author took every recommendation:
+
+1. Volume protection is enforced in this phase (Decision 7).
+2. Erase on delete and high-water marking are carried out in ods2
+   (Decision 2). Question 2 also asked whether the file-level commands
+   (DELETE/ERASE, PURGE/ERASE, SET FILE/[NO]ERASE_ON_DELETE) come in
+   this phase or a follow-up, without a recommendation. They are this
+   phase's, as omissions found while working a phase are (Decision 6).
+3. Retention times set expiration dates at create and at access.
+4. TESTER gets VOLPRO as an authorized privilege for the probe: the
+   probe's SETUP grants it (`MODIFY TESTER/PRIVILEGES=VOLPRO`, not
+   `/DEFPRIVILEGES`), case E's batch job enables it (SET
+   PROCESS/PRIVILEGES=VOLPRO), and PUTBACK takes it back
+   (`/PRIVILEGES=NOVOLPRO`), so later probes find TESTER as before.
+5. SET VOLUME is a Go command in `dclcmd` (Decision 1).
+
 ## The probe (`testdata/vol194`)
 
 Run with `govax probe --connection mnt191` on VMS 7.1 on the author's
@@ -440,8 +461,8 @@ match the saved ones, except the revision date, if that changes.
   - SET VOLUME/EXTENSION on SCR191 owned by [SYSTEM];
   - again with SCR191 owned by TESTER;
   - with an ACL entry granting TESTER CONTROL;
-  - with VOLPRO (Question 4), with SCR191 mounted privately and then
-    /SYSTEM;
+  - with VOLPRO, granted in SETUP and enabled in the job (Answer 4),
+    with SCR191 mounted privately and then /SYSTEM, without SYSNAM;
   - `/ACCESSED` without OPER.
 - **F. Volume protection** (TESTER, a world-writable directory on
   SCR191). For W:, W:R, W:RW, W:RWC, and W:RWD, set by SYSTEM: TESTER's
@@ -460,7 +481,10 @@ match the saved ones, except the revision date, if that changes.
 - **J. Erase on delete.** `/ERASE_ON_DELETE`, then a file of a known
   pattern written, DUMP/HEADER for its LBNs, and DELETE. Then DISMOUNT,
   MOUNT/FOREIGN, DUMP/BLOCK of those LBNs of DUA2:, DISMOUNT, and MOUNT
-  again; `/NOERASE_ON_DELETE`.
+  again; `/NOERASE_ON_DELETE`. Then the file-level forms on a volume
+  without the bit: SET FILE/ERASE_ON_DELETE and DELETE, DELETE/ERASE,
+  and PURGE/ERASE, each followed by the same look at its blocks; HELP
+  DELETE, PURGE, and SET FILE for their qualifiers in 7.1.
 
 ## Subtasks
 
@@ -483,12 +507,13 @@ match the saved ones, except the revision date, if that changes.
 6. **The volume's profile** (Decision 8): SET SECURITY/CLASS=VOLUME,
    `$SET_SECURITY`'s VOLUME class, the volume's ACL, SHOW SECURITY, the
    alarm; tests in `dclcmd` and `corevms`.
-7. **Volume protection** (Decision 7, if Question 1 says yes): rms's
+7. **Volume protection** (Decision 7): rms's
    checked layer, the statuses, the privileges; tests in rms; the full
    suite green.
 8. **The fields' effects** (Decision 6): extension, retention, erase on
-   delete, and high-water marking, as the questions decide; ods2's
-   second tag if needed; tests in ods2 and rms.
+   delete with DELETE/ERASE, PURGE/ERASE, and SET FILE/[NO]ERASE_ON_DELETE,
+   and high-water marking; ods2's second tag if needed; tests in ods2,
+   rms, and `dclcmd`.
 9. **The oracle**: `TestVOL194Oracle`; mnt193b's V01 off its list; what
    the comparison finds fixed, or listed as a difference with its
    reason.
@@ -520,7 +545,11 @@ match the saved ones, except the revision date, if that changes.
   names built from the label in memory; and high-water marks kept but
   not enforced.
 
+- The author's review: every recommendation taken, and TESTER given
+  VOLPRO for the probe (the Answers). The decisions lost their
+  conditions, and the file-level erase commands joined Decision 6,
+  subtask 8, and the probe's case J.
+
 ## Where things stand
 
-Planned 2026-12-19; the decisions and questions wait for the author's
-review, and the probe for its run.
+Planned and reviewed 2026-12-19. Next is subtask 2, the probe.
