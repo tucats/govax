@@ -973,6 +973,9 @@ quotes its file names for you, which preserves their case.
 | `govax help` | | Show the command-line help. |
 | `govax version` | | Show the govax version. |
 
+`govax help` doesn't list `script` and `probe`, which are tools for
+testing govax against VMS; `docs/SCRIPTING.md` describes them.
+
 The options for each subcommand mirror the DCL qualifiers. To list
 them, use `govax SUBCOMMAND --help`:
 

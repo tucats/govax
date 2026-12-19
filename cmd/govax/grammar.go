@@ -415,6 +415,8 @@ var grammar = []cli.Option{
 		ParameterDescription: "library [input...]",
 		Value:                libraryGrammar,
 	},
+	// script is left out of "govax -h" (Private), as a developer's tool;
+	// docs/SCRIPTING.md documents it.
 	{
 		LongName:             "script",
 		Description:          "Run a terminal script against a VMS a connection reaches (simh's VAX, a VAX by telnet, govax)",
@@ -423,7 +425,10 @@ var grammar = []cli.Option{
 		ParametersExpected:   -99,
 		ParameterDescription: "file",
 		Value:                hostScriptGrammar,
+		Private:              true,
 	},
+	// probe is left out of "govax -h" (Private), as a developer's tool;
+	// docs/SCRIPTING.md documents it.
 	{
 		LongName:             "probe",
 		Description:          "Run a probe, a directory with a NAME.probe file and its scripts and files, through a connection to VMS",
@@ -432,6 +437,7 @@ var grammar = []cli.Option{
 		ParametersExpected:   -99,
 		ParameterDescription: "directory...",
 		Value:                probeGrammar,
+		Private:              true,
 	},
 	{
 		LongName:             "run",
