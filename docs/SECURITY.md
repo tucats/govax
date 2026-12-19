@@ -235,6 +235,20 @@ MACRO-32 included. They can:
   instead, and while it is marked no one opens a new file on it or
   mounts it, the open files are read and closed as before, and the last
   close dismounts it.
+- **Change a volume.** SET VOLUME rewrites a mounted volume's home
+  block: its label, owner, protection, default file protection,
+  extension, retention, and the rest. Only the volume's owner and a
+  system user may; neither `VOLPRO` nor an ACL entry giving `CONTROL`
+  reaches it, as on VMS. `/ACCESSED` needs `OPER`, and `/SUBSYSTEM`
+  `SECURITY`. SET SECURITY/CLASS=VOLUME changes the volume's owner,
+  protection, and ACL (the home block and `SECURITY.SYS`) with control
+  of it: the owner, a system user, an ACL entry giving `CONTROL`, and
+  `VOLPRO`, but `VOLPRO` over a volume mounted /SYSTEM only with
+  `SYSNAM` too. A volume mounted /NOWRITE can't be changed. A new label
+  is written to the volume and shown at once; the mount keeps the label
+  it began with for its `DISK$` name and its files' record locks, so
+  processes that opened a file before and after the change still lock
+  each other out of its records.
 - **Flood the operators.** Any user can send the operators a message
   (`REQUEST`), and a user's actions raise security alarms where the
   security administrator has asked for them: device access refused or
@@ -297,6 +311,27 @@ both [SYSTEM]'s, `S:RWED,O:RWED,G,W`: a user can't read or change their
 way to a device or to quieter alarms. `SYSPRV` and `BYPASS` (and
 `READALL`, to read) reach past the files' protection, as they reach
 past any file's.
+
+A volume's own protection (SET VOLUME/PROTECTION, SET
+SECURITY/CLASS=VOLUME) and ACL are checked at every access to a file
+on it, before the file's: R to look up and read, W to write, C to
+create, and D to delete and rename. `SYSPRV` and `READALL` give what
+they give for any object, the system category's access and reading, so
+a volume whose every category is R can't be written even with them;
+only `BYPASS` passes it. govax's own work on a volume runs as SYSTEM
+with every privilege, `BYPASS` among them, so a narrowed volume, the
+system volume too, never stops the system, and the volume's owner
+and a system user can always change its protection back, whatever it
+says. Every volume govax makes has protection 0 and no ACL, which
+costs one comparison per access. A volume's ACL is read from
+`SECURITY.SYS` at the mount. A `SECURITY.SYS` whose first block is
+damaged (a bad check, lengths outside the block) is read as no profile:
+the home block's owner and protection decide, and the ACL is dropped,
+so an ACL entry that denied someone no longer does. `SECURITY.SYS` is
+the volume owner's, with the volume's default file protection, which
+as INITIALIZE gives it (`S:RWED,O:RWED,G:RE,W`) lets neither the group
+nor the world write: only the owner, a system user, or someone with the
+container on the host can damage it.
 
 ### 2.4 On the host
 

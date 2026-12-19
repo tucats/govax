@@ -663,6 +663,7 @@ Decision 7 (rename needs D).
     under VOLPRO without SYSNAM; volume protection never locking out
     govax's own work; a label changed under held record locks;
     SECURITY.SYS's decode against a damaged block. SECURITY.md updated.
+    (done 2026-12-19)
 11. **The documents**:
     - USERS-GUIDE.md: SET VOLUME, SET SECURITY/CLASS=VOLUME, volume
       protection;
@@ -1048,10 +1049,48 @@ first. `dclshell`'s `skipImageData` now runs before the action, for an
 exit and a THEN command alike; console's
 `TestProcedureInput_dataAfterFailure`.
 
+Subtask 10 (done), the security review. Nothing it looked at needed a
+fix; it's held by tests:
+
+- **At a remote terminal** (multitest's `TestVolumeSecurity194Remote`,
+  each user at a remote line as an SSH or web user is): ALICE, with no
+  privilege, is refused SET VOLUME (NOTSET over RMS$_PRV) on ONE,
+  mounted /SYSTEM, and on DUA1, the users' homes, for the label,
+  protection, owner, and extension; /ACCESSED is NOOPER first; SET
+  SECURITY/CLASS=VOLUME's owner, protection, and ACL are NOPRIV. VERA,
+  with VOLPRO and no SYSNAM, is refused SET SECURITY on ONE and every
+  SET VOLUME. No home block or profile changed.
+- **No lockout** (`TestVolumeSecurity194Lockout`): ALICE, given ONE,
+  takes every access from every category, her own too, and can make
+  nothing there, but SET VOLUME puts the protection back (the owner's
+  control isn't the protection's to give), and then she can. With
+  DUA1's protection R for everyone, a user logs in and can make no
+  file in her own directory, while SYSTEM, whose BYPASS is govax's own
+  work's, still makes a directory there and widens it again.
+- **A label changed under held record locks** (rms's
+  `TestRecordLock_labelChanged`): RMS's file lock, the parent of a
+  record's, is named with the volume's label, but the mount keeps the
+  label it began with (SetVolume), so a process that opens the file
+  after SET VOLUME/LABEL still meets a lock taken before it.
+- **A damaged SECURITY.SYS** (rms's `TestVolumeProfileDamaged`): zeros,
+  ones, a bad check, a total past the block or inside the header, item
+  lengths too short or past the total, and ACEs of garbage, each mounts
+  without a panic or a read past the block; ods2's decoder checks every
+  length. A block that doesn't decode is no profile: the home block's
+  owner and protection decide control, and SET SECURITY/CLASS=VOLUME
+  writes a whole new profile. Undecodable ACEs are no ACL, so damage can
+  drop an entry that denied: written into SECURITY.md, with who can
+  write SECURITY.SYS (its owner and system users, by INITIALIZE's
+  default file protection).
+
+SECURITY.md's section 2.2 has "Change a volume", and 2.3 a paragraph on
+volume protection, BYPASS, govax's own work, and a damaged SECURITY.SYS.
+
 ## Where things stand
 
 Planned and reviewed 2026-12-19. The probe has run (39 cases passed);
 its findings are folded into the decisions; ods2 is at v0.1.43; SET
 VOLUME, SET SECURITY/CLASS=VOLUME, volume protection, and the fields'
 effects are in, held to the probe by `TestVOL194Oracle` with no
-differences. Next: subtask 10, the security review.
+differences, and reviewed for security. Next: subtask 11, the
+documents.

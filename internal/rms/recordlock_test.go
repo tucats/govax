@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/tucats/govax/internal/lck"
+	"github.com/tucats/ods2/ondisk"
 )
 
 var errTestWait = errors.New("waiting")
@@ -334,4 +335,45 @@ func TestRecordLock_errorUnlocks(t *testing.T) {
 	a.close()
 	b.close()
 	c.close()
+}
+
+// TestRecordLock_labelChanged: SET VOLUME/LABEL while a record is locked
+// (docs/planning/PHASE-194 - SET VOLUME.md, the security review). The
+// file's lock is named for the volume's label, and the mount keeps the
+// label it began with for that (SetVolume), so a process that opens the
+// file after the change still meets the lock taken before it, and RMS's
+// locking between them holds.
+func TestRecordLock_labelChanged(t *testing.T) {
+	p, mounts, _ := newLockingSharers(t, 2)
+	a, b := p[0], p[1]
+
+	writeFile(t, mounts, "LBL.DAT", "R0", "R1")
+
+	a.mustOpen("LBL.DAT", facGet|facUpd, shrAll, false, 0)
+
+	if rec, sts := a.get(); rec != "R0" || sts != rmsNormal {
+		t.Fatalf("A's $GET: %q, %#x", rec, sts)
+	}
+
+	if err := mounts.SetVolume("DUA0", func(h *ondisk.HomeBlock) { h.VolumeName = "RELABELED" }); err != nil {
+		t.Fatal(err)
+	}
+
+	if label, _ := mounts.CurrentLabel("DUA0"); label != "RELABELED" {
+		t.Fatalf("the label after SET VOLUME/LABEL: %q", label)
+	}
+
+	b.mustOpen("LBL.DAT", facGet|facUpd, shrAll, false, 0)
+
+	if _, sts := b.get(); sts != rmsRecordLocked {
+		t.Errorf("B's $GET of A's record after the label changed: %#x, want RMS$_RLK", sts)
+	}
+
+	a.close()
+
+	if rec, sts := b.get(); rec != "R0" || sts != rmsNormal {
+		t.Errorf("B's $GET after A closed: %q, %#x", rec, sts)
+	}
+
+	b.close()
 }
