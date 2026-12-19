@@ -707,14 +707,6 @@
    an option leaves the others unchanged.  The default is
    /SHOW=(SOURCE,TERMINAL); /SHOW alone is /SHOW=ALL.
 
-/WARNINGS
-
-      /[NO]WARNINGS
-
-   /NOWARNINGS keeps warnings off the terminal.  Informational messages
-   are still displayed, and the warnings still count in the summary and
-   the status, and appear in the listing.  The default is /WARNINGS.
-
 /VARIANT
 
       /VARIANT[=string]
@@ -727,6 +719,14 @@
    A value without quotes is converted to uppercase, and a quoted value
    is kept as typed.  Without the qualifier, or without a value,
    VARIANT() returns ''.
+
+/WARNINGS
+
+      /[NO]WARNINGS
+
+   /NOWARNINGS keeps warnings off the terminal.  Informational messages
+   are still displayed, and the warnings still count in the summary and
+   the status, and appear in the listing.  The default is /WARNINGS.
 
 2 Examples
 

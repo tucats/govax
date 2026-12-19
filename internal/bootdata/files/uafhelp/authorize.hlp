@@ -991,16 +991,16 @@
    The account, by the name of its UIC identifier.
 
 2 Qualifiers
-/IDENTIFIER
-
-   Required, because GRANT has only this form.
-
 /ATTRIBUTES
 
       /ATTRIBUTES=(attribute[,...])
 
    The attributes of the holder, limited to those that the identifier
    has.
+
+/IDENTIFIER
+
+   Required, because GRANT has only this form.
 
 1 HELP
 

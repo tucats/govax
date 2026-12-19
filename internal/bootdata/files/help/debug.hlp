@@ -13,16 +13,6 @@
 
      DEBUG [/SYSTEM]
 
-2 Qualifiers
-/SYSTEM
-
-      /SYSTEM
-
-   Starts the machine debugger, which has the SYSDBG> prompt and the
-   govax commands that operate on the machine (SHOW TB, SET PSL, ASM,
-   and so on).  It is the same as SYSDEBUG, and has the same rules (see
-   SYSDEBUG).
-
 2 Description
 
    The prompt changes to DBG>.  The debugger has its own command set,
@@ -44,6 +34,16 @@
    GO or CALL command reaches a breakpoint, when you use RUN/DEBUG, or
    when you run an image linked with /DEBUG.  A program that runs to its
    end returns to the $ prompt.
+
+2 Qualifiers
+/SYSTEM
+
+      /SYSTEM
+
+   Starts the machine debugger, which has the SYSDBG> prompt and the
+   govax commands that operate on the machine (SHOW TB, SET PSL, ASM,
+   and so on).  It is the same as SYSDEBUG, and has the same rules (see
+   SYSDEBUG).
 
 2 Examples
 

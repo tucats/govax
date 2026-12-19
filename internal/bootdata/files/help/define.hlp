@@ -270,6 +270,12 @@
 
    The free blocks reported when no volume is mounted.
 
+/LOCKID
+
+      /LOCKID=n
+
+   The lock ID of the device, DVI$_LOCKID.
+
 /LOG
 
       /[NO]LOG
@@ -278,12 +284,6 @@
    and its size:
 
      %GOVAX-I-RAMDISK, _MDA0: defined, 20000 blocks
-
-/LOCKID
-
-      /LOCKID=n
-
-   The lock ID of the device, DVI$_LOCKID.
 
 /MAXBLOCK
 

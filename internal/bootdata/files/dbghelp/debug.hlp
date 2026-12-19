@@ -598,21 +598,21 @@
 
    A longword.
 
-/DATE_TIME
-
-   A quadword VMS time, from a date and time ("11-OCT-2026 14:03").
-
 /D_FLOAT
 
    A D_floating value.
 
-/FLOAT
+/DATE_TIME
 
-   An F_floating value.  /F_FLOAT is the same.
+   A quadword VMS time, from a date and time ("11-OCT-2026 14:03").
 
 /F_FLOAT
 
    The same as /FLOAT.
+
+/FLOAT
+
+   An F_floating value.  /F_FLOAT is the same.
 
 /G_FLOAT
 
@@ -819,6 +819,10 @@
    With /INSTRUCTION (a govax extension), names a constant operand by the
    symbol that defines it (MOVL S^#DBGDIS\LIMIT,R2).
 
+/D_FLOAT
+
+   Each item a D_floating value (8 bytes).  See /FLOAT.
+
 /DATE_TIME
 
    A quadword as a VMS date and time, 11-OCT-2026 14:03:22.17.
@@ -831,9 +835,9 @@
 
    Integers in the output radix (the default).
 
-/D_FLOAT
+/F_FLOAT
 
-   Each item a D_floating value (8 bytes).  See /FLOAT.
+   The same as /FLOAT.
 
 /FLOAT
 
@@ -842,21 +846,17 @@
    and other values with an exponent, 1.9117807E-38.  /F_FLOAT is the
    same.
 
-/F_FLOAT
-
-   The same as /FLOAT.
-
 /G_FLOAT
 
    Each item a G_floating value (8 bytes).  See /FLOAT.
 
-/HEXADECIMAL
-
-   Integers in hexadecimal, for this command.
-
 /H_FLOAT
 
    Each item an H_floating value (16 bytes).  See /FLOAT.
+
+/HEXADECIMAL
+
+   Integers in hexadecimal, for this command.
 
 /INSTRUCTION
 

@@ -483,6 +483,13 @@ device-name
      SHUTDOWN NODE
 
 3 Qualifiers
+/AUTOMATIC_REBOOT
+
+   Taken, and changes nothing, as are /CLUSTER_SHUTDOWN,
+   /DISABLE_AUTOSTART, /POWER_OFF, /REBOOT_CHECK, /REMOVE_NODE,
+   /SAVE_FEEDBACK, and /SPIN_DOWN_DISKS: govax can't restart itself,
+   and is no cluster.
+
 /INVOKE_SYSHUTDOWN
 
       /INVOKE_SYSHUTDOWN (default)
@@ -512,13 +519,6 @@ device-name
 
    When the system will be back, in the warnings' "back up" sentence:
    "later" by default.
-
-/AUTOMATIC_REBOOT
-
-   Taken, and changes nothing, as are /CLUSTER_SHUTDOWN,
-   /DISABLE_AUTOSTART, /POWER_OFF, /REBOOT_CHECK, /REMOVE_NODE,
-   /SAVE_FEEDBACK, and /SPIN_DOWN_DISKS: govax can't restart itself,
-   and is no cluster.
 
 3 Example
 

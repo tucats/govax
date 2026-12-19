@@ -103,14 +103,6 @@
    Enters only the files whose owner is the specified UIC.  If you omit
    the UIC, your own UIC is used.
 
-/CPUTIME
-
-      /CPUTIME=limit
-
-   The CPU time limit of the job: hh:mm:ss, NONE (the default of the
-   queue), or INFINITE.  It can't be more than the /CPUMAXIMUM of the
-   queue.
-
 /CONFIRM
 
       /CONFIRM
@@ -127,6 +119,14 @@
    answer causes %CLI-W-INVALANS (XYZ is an invalid answer), and the
    question is asked again.  A batch job, which has no terminal to ask
    at, selects no file.
+
+/CPUTIME
+
+      /CPUTIME=limit
+
+   The CPU time limit of the job: hh:mm:ss, NONE (the default of the
+   queue), or INFINITE.  It can't be more than the /CPUMAXIMUM of the
+   queue.
 
 /CREATED
 

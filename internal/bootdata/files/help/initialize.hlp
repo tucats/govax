@@ -329,24 +329,16 @@
    underscores.
 
 3 Qualifiers
-/BATCH
-
-   Creates a batch queue.  Without /BATCH, the queue is a printer queue.
-
-/QUEUE
-
-   Selects INITIALIZE/QUEUE.
-
-/START
-
-   Starts the queue once it is created.
-
 /BASE_PRIORITY
 
       /BASE_PRIORITY=n
 
    The base priority, 0 to 31, of the processes of the jobs in the
    queue.  The default is 4.
+
+/BATCH
+
+   Creates a batch queue.  Without /BATCH, the queue is a printer queue.
 
 /BLOCK_LIMIT
 
@@ -475,6 +467,10 @@
    SECURITY/CLASS=QUEUE also changes the protection, and the ACL of the
    queue.
 
+/QUEUE
+
+   Selects INITIALIZE/QUEUE.
+
 /RECORD_BLOCKING
 
       /RECORD_BLOCKING (default)
@@ -504,6 +500,10 @@
 
    The pages a printer queue prints around every job, whatever the job
    asks for: FLAG, BURST, and TRAILER, each with its NO form.
+
+/START
+
+   Starts the queue once it is created.
 
 /WSDEFAULT
 
