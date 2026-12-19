@@ -55,6 +55,11 @@ var (
 	PrivSYSPRV  = privilege("SYSPRV")
 	PrivGRPPRV  = privilege("GRPPRV")
 	PrivREADALL = privilege("READALL")
+
+	// VOLPRO gives control of any volume, and SYSNAM with it control
+	// of a volume mounted /SYSTEM (rms's MayControlVolume).
+	PrivVOLPRO = privilege("VOLPRO")
+	PrivSYSNAM = privilege("SYSNAM")
 )
 
 // AllPrivileges is every bit of a privilege mask: VMS's ALL is all 64

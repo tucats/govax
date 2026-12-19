@@ -21,6 +21,12 @@ import (
 type mountedVolume struct {
 	Volume *volume.Volume
 
+	// profile is the volume's security profile from SECURITY.SYS, read
+	// at the mount and kept as SetVolumeProfile writes it; hasProfile
+	// says there is one (setvolume.go).
+	profile    ondisk.VolumeProfile
+	hasProfile bool
+
 	// Writable records how this volume was mounted (Mount's own writable
 	// argument), so a later SYS$CREATE/SYS$PUT handler can reject a write
 	// attempt against a read-only mount with a clear RMS-level error (see
@@ -312,6 +318,10 @@ func (t *MountTable) mountContainer(key string, container diskimage.Container, w
 
 	entry := &mountedVolume{Volume: vol, Writable: writable}
 	t.mounts[key] = entry
+
+	// VMS reads the volume's security profile when it mounts it
+	// (setvolume.go).
+	entry.readVolumeProfile()
 
 	// A volume with a quota file has its quotas on (quota.go).
 	entry.startQuotas()

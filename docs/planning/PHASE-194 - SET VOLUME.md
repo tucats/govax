@@ -501,7 +501,8 @@ match the saved ones, except the revision date, if that changes.
    get` in govax.
 4. **rms** (Decision 3): `SetVolume` and `SetVolumeProfile`; the
    mount's label and overrides kept apart; SECURITY.SYS read at MOUNT;
-   the privilege check (Decision 4); tests in rms.
+   the privilege check (Decision 4); tests in rms. (done 2026-12-19;
+   the ACL's part in the check is subtask 6's)
 5. **SET VOLUME** (Decisions 1, 5, 9): the grammar, `setvolume.go`, the
    messages, several devices, the mount's own state, SHOW DEVICE/FULL's
    Volume Status, DISMOUNT's unload default; tests in `dclcmd`. With
@@ -644,6 +645,32 @@ seen by the device and by a new mount; unnamed bytes kept and a damaged
 copy left; refusals), and `TestEraseOnDelete`. ods2's suite, vet, and
 lint are clean, and govax builds over it with `GOWORK=off`. The
 characteristics bits may need a second tag once the probe has run.
+
+Subtask 4 (done), `internal/rms/setvolume.go`:
+
+- `MountTable.SetVolume(device, change)` writes through ods2's
+  `UpdateHome`, so the volume's home block changes and so does the
+  mount's view of it, but the label stays the one the mount began with
+  (record locks, DISK$, and lookups are built from it), and a mount's
+  `/OWNER_UIC` or `/PROTECTION` override is never written, since
+  UpdateHome starts from the disk. `VolumeHomeBlock` reads the volume's
+  own copy, the new label included. A /NOWRITE volume is a
+  `*VolumeWriteLockedError` (SS$_WRITLCK, to be checked against C02).
+- SECURITY.SYS's profile is read at every mount (`readVolumeProfile`)
+  and kept with it; `VolumeSecurity` gives it, and `SetVolumeProfile`
+  changes a copy, writes it, and keeps it. A volume whose SECURITY.SYS
+  can't be read as a profile gets INITIALIZE's from its home block on
+  its first change.
+- `MayControlVolume(creds, device)`: VOLPRO, but over a /SYSTEM mount
+  only with SYSNAM; otherwise control by `security.Check` over the
+  mount's owner and protection (the owner and system users).
+  `security.PrivVOLPRO` and `PrivSYSNAM` are new. The ACL's part waits
+  for G01, which shows the item SECURITY.SYS keeps an ACL in.
+
+Tests: `TestSetVolume` (label kept, extend seen, override not written,
+the next mount's label), `TestSetVolumeRefusals`,
+`TestVolumeProfileAtMount`, and `TestMayControlVolume` (eight cases).
+rms's and security's suites pass.
 
 ## Where things stand
 
