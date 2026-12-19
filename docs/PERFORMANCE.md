@@ -1214,7 +1214,10 @@ the two DIRECTORY gaps. R3 is rejected. R6 waits.
   total line, after one directory as after several (the DCL Dictionary).
   The author's simh session confirmed the form: "Grand total of 1
   directory, 4 files, 6 blocks." for one directory, and 2 directories
-  for `SYS$MANAGER`, whose `SYS$SYSROOT` is a search list of two. `/TOTAL` with `/SIZE` or `/FULL` sums the files' blocks, as
+  for `SYS$MANAGER`, whose `SYS$SYSROOT` is a search list of two. It
+  also confirmed `/GRAND/FULL` ("6/12 blocks"), `/GRAND/NOTRAILING`
+  (nothing), and `/GRAND/TOTAL` and `/GRAND/HEADING` (the grand total
+  alone), all as govax had them. `/TOTAL` with `/SIZE` or `/FULL` sums the files' blocks, as
   VMS 7.1 did (idx88c's log). `TestSession_directoryTotals`.
 - **R1 and R2** (2026-12-19). The refresh stamp, `FILE.refreshed` beside
   the container (`dclcmd/sysstamp.go`), as R1 describes. Its identity is

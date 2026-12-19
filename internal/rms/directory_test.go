@@ -328,6 +328,21 @@ func TestSession_directoryTotals(t *testing.T) {
 
 	root, sub := used("DUA0:[000000]*.DAT"), used("DUA0:[SUB]*.DAT")
 
+	// The used/allocated blocks, as /SIZE=ALL totals them.
+	usedAlloc := func(spec string) string {
+		out, _, err := s.Directory(spec, DirectoryOptions{Size: true, SizeMode: SizeAll})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		m := regexp.MustCompile(`Total of \d+ files?, (\d+/\d+) blocks?\.`).FindStringSubmatch(out)
+		if m == nil {
+			t.Fatalf("no used/allocated total in %q", out)
+		}
+
+		return m[1]
+	}
+
 	cases := []struct {
 		what string
 		spec string
@@ -344,6 +359,16 @@ func TestSession_directoryTotals(t *testing.T) {
 			"\nGrand total of 2 directories, 3 files.\n"},
 		{"/SIZE/GRAND_TOTAL", "DUA0:[000000...]*.DAT", DirectoryOptions{Size: true, GrandTotal: true},
 			fmt.Sprintf("\nGrand total of 2 directories, 3 files, %d blocks.\n", root+sub)},
+
+		// The combinations VMS was asked (the author's simh session,
+		// 2026-12-19): /FULL's used/allocated blocks ("4 files, 6/12
+		// blocks."), /NOTRAILING nothing at all, /TOTAL the grand total
+		// alone.
+		{"/FULL/GRAND_TOTAL", "DUA0:[000000]*.DAT", DirectoryOptions{Full: true, GrandTotal: true},
+			fmt.Sprintf("\nGrand total of 1 directory, 2 files, %s blocks.\n", usedAlloc("DUA0:[000000]*.DAT"))},
+		{"/GRAND_TOTAL/NOTRAILING", "DUA0:[000000]*.DAT", DirectoryOptions{GrandTotal: true, NoTrailing: true}, ""},
+		{"/GRAND_TOTAL/TOTAL", "DUA0:[000000]*.DAT", DirectoryOptions{GrandTotal: true, Total: true},
+			"\nGrand total of 1 directory, 2 files.\n"},
 	}
 
 	for _, tc := range cases {
