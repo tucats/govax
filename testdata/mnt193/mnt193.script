@@ -1,0 +1,658 @@
+! mnt193.script - Phase 193's probe (README.md): VMS 7.1's $MOUNT and
+! $DISMOU services, called by a program: the item list and its errors,
+! each kind of volume and its privileges, the messages the service
+! writes, the logical names, the operator-assisted mount, $DISMOU's
+! flags, a volume with files open, and the MOUNT alarm, each beside
+! the MOUNT or DISMOUNT command where the two may differ. "govax probe
+! --connection mnt193 testdata/mnt193" runs it, logged in as SYSTEM at
+! OPA0:, which is also the operator; its default directory is the
+! probe's.
+!
+! MN is MN193.EXE, built in SETUP: one service call a run, its item
+! list from named tokens (MN193.MAR). LOOK is MNT193D.COM, F$GETDVI's
+! items for a drive. TESTER (UIC [200,201], no privileges) is a batch
+! job (MNT193J.COM, P1 the case), since the VAX has one terminal; so is
+! SYSTEM's operator-assisted mount, so that OPA0 can answer it.
+!
+! The drives: DUA2: holds the scratch volume SCR191, and DUA3: is
+! empty. Every mount but an assisted one is NOASSIST, and every
+! dismount but Z01's is NOUNLOAD, so that DUA2 stays ready (Z01, last,
+! asks what a $DISMOU with no flags does). Each case leaves DUA2
+! dismounted and OPA0 enabled as an operator. PUTBACK, run again by
+! CLEANUP however the run ends, puts back what the probe changes:
+! DUA2's protection, the MOUNT alarm, the files case I writes on SCR191,
+! TESTER's copies.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 80 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+    WATCH "sim> " STOP
+END IF
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+    DCL "IF F$TYPE($ENTRY) .NES. """" THEN STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
+    DCL "REPLY/ENABLE"
+    OFF
+END RECOVER
+
+CLEANUP
+    DCL_INTERRUPT
+    PUTBACK
+END CLEANUP
+
+! DEFS defines the symbols every case uses: HERE, the probe's
+! directory; T, TESTER's; MN, the program; LOOK, a drive's items.
+PROCEDURE DEFS
+    DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+    DCL "T = ""SYS$SYSDEVICE:[TESTER]"""
+    DCL "MN :== $'HERE'MN193.EXE"
+    DCL "LOOK :== @'HERE'MNT193D"
+END PROCEDURE
+
+! OFF dismounts DUA2 if it is mounted, by $DISMOU, and deallocates it.
+PROCEDURE OFF
+    DCL "IF F$GETDVI(""DUA2"",""MNT"") THEN MN DISMOU DUA2: NOUNLOAD"
+    DCL "DEALLOCATE DUA2:"
+END PROCEDURE
+
+! TRYM is MN MOUNT with the tokens given, then a look at DUA2 and OFF.
+PROCEDURE TRYM tokens
+    DCL "MN MOUNT <$tokens>"
+    DCL "LOOK DUA2:"
+    OFF
+END PROCEDURE
+
+! TRYD mounts DUA2 privately, then $DISMOU with the flags given, and
+! looks at what is left; then OFF.
+PROCEDURE TRYD flags
+    DCL "MN MOUNT DEV=DUA2: VOL=SCR191 NOASSIST"
+    DCL "MN DISMOU DUA2: <$flags>"
+    DCL "LOOK DUA2:"
+    OFF
+END PROCEDURE
+
+! PUTBACK puts back everything the probe changes; each command is
+! harmless when there is nothing to put back.
+PROCEDURE PUTBACK
+    DEFS
+    DCL "REPLY/ENABLE"
+    DCL "SET AUDIT/ALARM/DISABLE=MOUNT"
+    DCL "IF F$GETDVI(""DUA2"",""MNT"") THEN MN DISMOU DUA2: NOUNLOAD OVR_CHECKS ABORT"
+    DCL "IF F$GETDVI(""DUA2"",""MNT"") THEN DISMOUNT/ABORT/NOUNLOAD DUA2:"
+    DCL "DEALLOCATE DUA2:"
+    DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) DUA2:"
+    DCL "MOUNT/SYSTEM/NOASSIST DUA2: SCR191"
+    DCL "INSTALL REMOVE DUA2:[000000]MN193.EXE"
+    DCL "DELETE DUA2:[000000]MN193*.*;*"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+    DCL "DEASSIGN SCR_DEV"
+    DCL "DEASSIGN WORK193"
+    DCL "DEASSIGN/JOB WORK193"
+    DCL "DELETE 'T'MNT193J.COM;*,'T'MNT193D.COM;*,'T'MN193.EXE;*,'T'MNT193*.LOG;*"
+    DCL "DELETE 'HERE'MNT193*.LOG;*"
+END PROCEDURE
+
+! JOB submits MNT193J.COM's case name as SYSTEM, its log in the probe's
+! directory; $ENTRY is its entry.
+PROCEDURE JOB name
+    DCL "SUBMIT/NOPRINTER/LOG_FILE='HERE'MNT193<$name>/PARAMETERS=<$name> 'HERE'MNT193J"
+END PROCEDURE
+
+! REQUEST submits MNT193J.COM's case name, as SYSTEM or (AS "/USER=
+! TESTER", LOGDIR "'T'") as TESTER, and waits for the operator's message of its mount
+! request at OPA0, keeping its number as <$req>, then for DCL's prompt
+! (the message may come before SUBMIT's prompt or after it). With none,
+! <$req> keeps its last value, and the case goes on to the job's end.
+PROCEDURE REQUEST name AS="" LOGDIR="'HERE'" TIMEOUT=60
+    TYPE "SUBMIT<$AS>/NOPRINTER/LOG_FILE=<$LOGDIR>MNT193<$name>/PARAMETERS=<$name> 'HERE'MNT193J"
+    WAIT MATCH "(?i)request (\d+)\D" INTO req TIMEOUT <$TIMEOUT> ELSE NOTE "no request came"
+    SYNC "<NUL>$ "
+    SLEEP 3
+END PROCEDURE
+
+! ENDJOB waits for the job's end. A job still waiting after the time
+! given is stopped, which cancels its request.
+PROCEDURE ENDJOB TIMEOUT=60
+    TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+    WAIT FIRST TIMEOUT <$TIMEOUT>
+        WHEN "<NUL>$ "
+        WHEN TIMEOUT
+            NOTE "the job didn't end by itself: stopped"
+            DCL_INTERRUPT
+            DCL "STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
+            DCL "SYNCHRONIZE/ENTRY='$ENTRY'"
+    END WAIT
+    SLEEP 3
+END PROCEDURE
+
+! LOG types a SYSTEM job's log and deletes it.
+PROCEDURE LOG name
+    DCL "TYPE 'HERE'MNT193<$name>.LOG"
+    DCL "DELETE 'HERE'MNT193<$name>.LOG;*"
+END PROCEDURE
+
+! TESTER runs MNT193J.COM's case name as TESTER, waits for its end,
+! and types its log.
+PROCEDURE TESTER name TIMEOUT=180
+    DCL "SUBMIT/USER=TESTER/NOPRINTER/LOG_FILE='T'MNT193<$name>/PARAMETERS=<$name> 'T'MNT193J"
+    ENDJOB TIMEOUT <$TIMEOUT>
+    DCL "TYPE 'T'MNT193<$name>.LOG"
+    DCL "DELETE 'T'MNT193<$name>.LOG;*"
+END PROCEDURE
+
+! TESTERH mounts DUA2 as SYSTEM with the tokens given and runs TESTER's
+! case H against it; then OFF.
+PROCEDURE TESTERH tokens
+    DCL "MN MOUNT DEV=DUA2: VOL=SCR191 NOASSIST <$tokens>"
+    TESTER H
+    DCL "LOOK DUA2:"
+    OFF
+END PROCEDURE
+
+! SETUP: the symbols; MN193 built with a full map, and given to TESTER
+! with the procedures; <$req> starts as 0, from output DCL makes in
+! pieces (so that the echo can't match); SYS$BATCH started.
+SETUP
+    DEFS
+    DCL "START/QUEUE SYS$BATCH"
+    DCL "MACRO MN193"
+    DCL "LINK/MAP/FULL MN193"
+    DCL "COPY MN193.EXE,MNT193J.COM,MNT193D.COM 'T'"
+    DCL "SET SECURITY/OWNER=TESTER 'T'MN193.EXE;"
+    DCL "SET SECURITY/OWNER=TESTER 'T'MNT193J.COM;"
+    DCL "SET SECURITY/OWNER=TESTER 'T'MNT193D.COM;"
+    TYPE "WRITE SYS$OUTPUT ""REQ"", ""UEST 0."""
+    WAIT MATCH "(?i)request (\d+)\D" INTO req
+    SYNC "<NUL>$ "
+END SETUP
+
+CASE S00 "the starting point: VMS's version, the drives, the operator, SYS$BATCH"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+    DCL "SHOW DEVICE D"
+    DCL "REPLY/STATUS"
+    DCL "SHOW QUEUE SYS$BATCH"
+    DCL "LOOK DUA2:"
+    DCL "LOOK DUA3:"
+END CASE
+
+! A, B. The images and the definitions.
+
+CASE A01 "MOUNTSHR and DISMNTSHR: MN193's map, INSTALL LIST, IMAGELIB"
+    DCL "SEARCH MN193.MAP MOUNTSHR,DISMNTSHR,SYS$MOUNT,SYS$DISMOU,SYS$VMOUNT"
+    DCL "INSTALL LIST/FULL SYS$SHARE:MOUNTSHR"
+    DCL "INSTALL LIST/FULL SYS$SHARE:DISMNTSHR"
+    DCL "LIBRARY/LIST/ONLY=(MOUNTSHR,DISMNTSHR) SYS$LIBRARY:IMAGELIB.OLB"
+END CASE
+
+CASE B01 "the values of $MNTDEF's and $DMTDEF's names, as MACRO gave them to MN193"
+    DCL "MN DEFS"
+END CASE
+
+! C. The item list.
+
+CASE C01 "no item list, and one $MOUNT can't read"
+    DCL "MN MOUNT NOLIST"
+    DCL "MN MOUNT BADLIST"
+END CASE
+
+CASE C02 "no DEVNAM"
+    DCL "MN MOUNT VOL=SCR191 NOASSIST"
+    DCL "MN MOUNT VOL=SCR191 NOASSIST LOG=WORK193"
+END CASE
+
+CASE C03 "a length of zero: COMMENT, then DEVNAM"
+    TRYM "DEV=DUA2: VOL=SCR191 NOASSIST ZERO=COMMENT"
+    TRYM "DEV=DUA2: TRUNC=0 VOL=SCR191 NOASSIST"
+END CASE
+
+CASE C04 "an unknown item code (7FFF), and code 0 with a length"
+    TRYM "DEV=DUA2: VOL=SCR191 NOASSIST ITEM=7FFF"
+    TRYM "DEV=DUA2: VOL=SCR191 NOASSIST ITEM=0"
+END CASE
+
+CASE C05 "a buffer $MOUNT can't read (the first item's, DEVNAM's)"
+    TRYM "DEV=DUA2: VOL=SCR191 NOASSIST BADBUF"
+END CASE
+
+CASE C06 "VOLNAM truncated to 3, of 15 characters, in lower case"
+    TRYM "DEV=DUA2: VOL=SCR191 TRUNC=3 NOASSIST"
+    TRYM "DEV=DUA2: VOL=SCR191ABCDEFGHI NOASSIST"
+    TRYM "DEV=DUA2: VOL=""scr191"" NOASSIST"
+END CASE
+
+CASE C07 "no VOLNAM, without and with OVR_IDENT; OVR_IDENT with a wrong one"
+    TRYM "DEV=DUA2: NOASSIST"
+    TRYM "DEV=DUA2: NOASSIST OVR_IDENT"
+    DCL "SHOW LOGICAL/FULL DISK$*"
+    TRYM "DEV=DUA2: VOL=WRONG NOASSIST OVR_IDENT"
+END CASE
+
+CASE C08 "OVR_IDENT with SHARE, SYSTEM, and GROUP"
+    TRYM "DEV=DUA2: NOASSIST OVR_IDENT SHARE"
+    TRYM "DEV=DUA2: NOASSIST OVR_IDENT SYSTEM"
+    TRYM "DEV=DUA2: NOASSIST OVR_IDENT GROUP"
+END CASE
+
+CASE C09 "two DEVNAMs and two VOLNAMs; two DEVNAMs and one VOLNAM"
+    TRYM "DEV=DUA2: DEV=DUA3: VOL=SCR191 VOL=SCR191B NOASSIST"
+    TRYM "DEV=DUA2: DEV=DUA3: VOL=SCR191 NOASSIST"
+END CASE
+
+CASE C10 "a disk with tape items: BLOCKSIZE, DENSITY, RECORDSIZ"
+    TRYM "DEV=DUA2: VOL=SCR191 NOASSIST BLOCKSIZE=800"
+    TRYM "DEV=DUA2: VOL=SCR191 NOASSIST DENSITY=640"
+    TRYM "DEV=DUA2: VOL=SCR191 NOASSIST RECORDSIZ=200"
+END CASE
+
+CASE C11 "a disk with shadow-set items, VOLSET, FOREIGN, and NOLABEL"
+    TRYM "DEV=DUA2: VOL=SCR191 NOASSIST SHANAM=DSA193: SHAMEM=DUA2:"
+    TRYM "DEV=DUA2: VOL=SCR191 NOASSIST SHAMEM=DUA2:"
+    TRYM "DEV=DUA2: VOL=SCR191 NOASSIST VOLSET=SCR191"
+    TRYM "DEV=DUA2: VOL=SCR191 NOASSIST FOREIGN"
+    TRYM "DEV=DUA2: NOASSIST FOREIGN"
+    TRYM "DEV=DUA2: VOL=SCR191 NOASSIST NOLABEL"
+END CASE
+
+CASE C12 "MNT$_FLAGS four bytes long, and with no flag in it"
+    TRYM "DEV=DUA2: VOL=SCR191 NOASSIST SYSTEM FLAGS4"
+    TRYM "DEV=DUA2: VOL=SCR191 FLAGS"
+END CASE
+
+CASE C13 "DEVNAM a logical name, a terminal, the null device, DUA9, a bad name"
+    DCL "DEFINE SCR_DEV DUA2:"
+    TRYM "DEV=SCR_DEV VOL=SCR191 NOASSIST"
+    DCL "DEASSIGN SCR_DEV"
+    TRYM "DEV=OPA0: VOL=SCR191 NOASSIST"
+    TRYM "DEV=NLA0: VOL=SCR191 NOASSIST"
+    TRYM "DEV=DUA9: VOL=SCR191 NOASSIST"
+    TRYM "DEV=DUA2::X VOL=SCR191 NOASSIST"
+    TRYM "DEV=DUA3: VOL=SCR191 NOASSIST"
+END CASE
+
+! D. Each kind of volume, with SYSTEM's privileges, beside the command.
+
+PROCEDURE SIDE tokens command
+    DCL "MN MOUNT DEV=DUA2: VOL=SCR191 NOASSIST <$tokens>"
+    DCL "LOOK DUA2:"
+    DCL "SHOW DEVICE/FULL DUA2:"
+    DCL "SHOW LOGICAL/FULL DISK$SCR191"
+    OFF
+    DCL_STATUS "MOUNT/NOASSIST<$command> DUA2: SCR191"
+    DCL "LOOK DUA2:"
+    DCL "SHOW DEVICE/FULL DUA2:"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+    DCL "DEALLOCATE DUA2:"
+END PROCEDURE
+
+CASE D01 "no flags: $MOUNT's default, and MOUNT's"
+    SIDE "" ""
+END CASE
+
+CASE D02 "SHARE"
+    SIDE "SHARE" "/SHARE"
+END CASE
+
+CASE D03 "GROUP"
+    SIDE "GROUP" "/GROUP"
+END CASE
+
+CASE D04 "SYSTEM"
+    SIDE "SYSTEM" "/SYSTEM"
+END CASE
+
+CASE D05 "NOWRITE"
+    SIDE "NOWRITE" "/NOWRITE"
+END CASE
+
+CASE D06 "NODISKQ, and MNT2$M_DISKQ"
+    SIDE "NODISKQ" "/NOQUOTA"
+    SIDE "DISKQ" "/QUOTA"
+END CASE
+
+CASE D07 "OWNER [200,201] and VPROT (S:RWED,O:RWED,G:RE,W)"
+    SIDE "OWNER=800081 VPROT=FA00" "/OWNER=[200,201]/PROTECTION=(S:RWED,O:RWED,G:RE,W)"
+END CASE
+
+CASE D08 "TESTER: each kind, the OPER items, OWNER and VPROT, two problems at once"
+    TESTER T
+END CASE
+
+CASE D09 "the same with DUA2's protection giving world RWPL"
+    DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(W:RWPL) DUA2:"
+    TESTER TW
+    DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) DUA2:"
+END CASE
+
+! E. The messages $MOUNT writes itself.
+
+CASE E01 "a mount, without and with MESSAGE"
+    TRYM "DEV=DUA2: VOL=SCR191 NOASSIST"
+    TRYM "DEV=DUA2: VOL=SCR191 NOASSIST MESSAGE"
+END CASE
+
+CASE E02 "the wrong label, without and with MESSAGE"
+    TRYM "DEV=DUA2: VOL=WRONG NOASSIST"
+    TRYM "DEV=DUA2: VOL=WRONG NOASSIST MESSAGE"
+END CASE
+
+CASE E03 "NOWRITE and DISKQ with MESSAGE"
+    TRYM "DEV=DUA2: VOL=SCR191 NOASSIST NOWRITE MESSAGE"
+    TRYM "DEV=DUA2: VOL=SCR191 NOASSIST DISKQ MESSAGE"
+END CASE
+
+CASE E04 "the empty drive, NOASSIST, without and with MESSAGE"
+    DCL "MN MOUNT DEV=DUA3: VOL=SCR191 NOASSIST"
+    DCL "MN MOUNT DEV=DUA3: VOL=SCR191 NOASSIST MESSAGE"
+END CASE
+
+! F. Logical names.
+
+PROCEDURE NAMES tokens deassign
+    DCL "MN MOUNT DEV=DUA2: VOL=SCR191 LOG=WORK193 NOASSIST <$tokens>"
+    DCL "SHOW LOGICAL/FULL WORK193"
+    DCL "SHOW LOGICAL/FULL DISK$SCR191"
+    DCL "MN DISMOU DUA2: NOUNLOAD"
+    DCL "SHOW LOGICAL/FULL WORK193"
+    DCL "SHOW LOGICAL/FULL DISK$SCR191"
+    DCL "DEASSIGN<$deassign> WORK193"
+    OFF
+END PROCEDURE
+
+CASE F01 "a private volume's LOGNAM, after the mount and after the dismount"
+    NAMES "" ""
+    DCL "DEASSIGN/JOB WORK193"
+END CASE
+
+CASE F02 "a shared volume's"
+    NAMES "SHARE" ""
+    DCL "DEASSIGN/JOB WORK193"
+END CASE
+
+CASE F03 "a group volume's"
+    NAMES "GROUP" "/GROUP"
+END CASE
+
+CASE F04 "a system volume's"
+    NAMES "SYSTEM" "/SYSTEM"
+END CASE
+
+CASE F05 "a subprocess's private mount: the names, the owner, the dismount"
+    DCL "SPAWN/NOLOG MN MOUNT DEV=DUA2: VOL=SCR191 LOG=WORK193 NOASSIST"
+    DCL "SHOW LOGICAL/FULL WORK193"
+    DCL "SHOW LOGICAL/FULL DISK$SCR191"
+    DCL "LOOK DUA2:"
+    DCL "MN DISMOU DUA2: NOUNLOAD"
+    DCL "LOOK DUA2:"
+    DCL "SHOW LOGICAL/FULL WORK193"
+    DCL "DEASSIGN WORK193"
+    DCL "DEASSIGN/JOB WORK193"
+    OFF
+END CASE
+
+CASE F06 "a subprocess that allocated the drive itself, then ended"
+    DCL "SPAWN/NOLOG @'HERE'MNT193J ALLOC"
+    DCL "LOOK DUA2:"
+    DCL "SHOW DEVICE DUA2:"
+    DCL "MN DISMOU DUA2: NOUNLOAD"
+    DCL "LOOK DUA2:"
+    OFF
+END CASE
+
+! G. The operator-assisted $MOUNT.
+
+CASE G01 "assisted at OPA0: the request, Ctrl/Y, EXIT"
+    TYPE "MN MOUNT DEV=DUA3: VOL=SCR191 COMMENT=G01_COMMENT"
+    WAIT MATCH "(?i)request (\d+)\D" INTO req TIMEOUT 30 ELSE NOTE "no request came"
+    SLEEP 5
+    DCL_INTERRUPT
+    DCL "EXIT"
+    SLEEP 3
+    DCL "SHOW SYMBOL $STATUS"
+    DCL "REPLY/STATUS"
+END CASE
+
+CASE G02 "assisted at OPA0 with MESSAGE: Ctrl/Y, CONTINUE, Ctrl/Y, EXIT"
+    TYPE "MN MOUNT DEV=DUA3: VOL=SCR191 MESSAGE COMMENT=G02_COMMENT"
+    WAIT MATCH "(?i)request (\d+)\D" INTO req TIMEOUT 30 ELSE NOTE "no request came"
+    SLEEP 5
+    DCL_INTERRUPT
+    TYPE "CONTINUE"
+    SLEEP 10
+    DCL_INTERRUPT
+    DCL "EXIT"
+    SLEEP 3
+    DCL "SHOW SYMBOL $STATUS"
+    DCL "REPLY/STATUS"
+END CASE
+
+CASE G03 "a batch job's: the waiting process's state, REPLY/STATUS, REPLY/ABORT"
+    REQUEST "G"
+    DCL "SHOW SYSTEM/BATCH"
+    DCL "REPLY/STATUS"
+    DCL "REPLY/ABORT=<$req> ""g03 aborted"""
+    ENDJOB
+    LOG "G"
+END CASE
+
+CASE G04 "REPLY/TO ""SUBSTITUTE DUA2"": the mount and WORK193 on DUA2"
+    REQUEST "GS"
+    DCL "REPLY/TO=<$req> ""SUBSTITUTE DUA2"""
+    ENDJOB
+    LOG "GS"
+END CASE
+
+CASE G05 "MESSAGE: the request in the job's log"
+    REQUEST "GM"
+    DCL "REPLY/ABORT=<$req>"
+    ENDJOB
+    LOG "GM"
+END CASE
+
+CASE G06 "the job stopped while it waits: the request afterwards"
+    REQUEST "G"
+    DCL "STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
+    SLEEP 5
+    DCL "REPLY/STATUS"
+    DCL "SYNCHRONIZE/ENTRY='$ENTRY'"
+    LOG "G"
+END CASE
+
+CASE G07 "a batch job with no operator"
+    DCL "REPLY/DISABLE"
+    JOB "G"
+    ENDJOB TIMEOUT 90
+    LOG "G"
+    DCL "REPLY/ENABLE"
+END CASE
+
+CASE G08 "TESTER's assisted mount without TMPMBX and PRMMBX"
+    REQUEST "M" AS "/USER=TESTER" LOGDIR "'T'" TIMEOUT 30
+    DCL "REPLY/STATUS"
+    DCL "REPLY/ABORT=<$req>"
+    ENDJOB
+    DCL "TYPE 'T'MNT193M.LOG"
+    DCL "DELETE 'T'MNT193M.LOG;*"
+END CASE
+
+! H. $DISMOU.
+
+CASE H01 "each flag, on SYSTEM's private volume"
+    TRYD "NOUNLOAD"
+    TRYD "NOUNLOAD ABORT"
+    TRYD "NOUNLOAD UNIT"
+    TRYD "NOUNLOAD CLUSTER"
+    TRYD "NOUNLOAD FORCE"
+    TRYD "NOUNLOAD MINICOPY_REQUIRED"
+    TRYD "NOUNLOAD MINICOPY_OPTIONAL"
+    TRYD "NOUNLOAD OVR_CHECKS"
+    TRYD "NOUNLOAD UNLOAD"
+END CASE
+
+CASE H02 "the device's errors: DUA9, a bad name, a terminal, NLA0, the empty drive, not mounted, unreadable"
+    DCL "MN DISMOU DUA9: NOUNLOAD"
+    DCL "MN DISMOU DUA2::X NOUNLOAD"
+    DCL "MN DISMOU OPA0: NOUNLOAD"
+    DCL "MN DISMOU NLA0: NOUNLOAD"
+    DCL "MN DISMOU DUA3: NOUNLOAD"
+    DCL "MN DISMOU DUA2: NOUNLOAD"
+    DCL "MN DISMOU DUA2: NOUNLOAD BADDEV"
+END CASE
+
+CASE H03 "a logical name for the device"
+    DCL "DEFINE SCR_DEV DUA2:"
+    DCL "MN MOUNT DEV=DUA2: VOL=SCR191 NOASSIST"
+    DCL "MN DISMOU SCR_DEV NOUNLOAD"
+    DCL "LOOK DUA2:"
+    DCL "DEASSIGN SCR_DEV"
+    OFF
+END CASE
+
+CASE H04 "TESTER's $DISMOU of SYSTEM's system volume"
+    TESTERH "SYSTEM"
+END CASE
+
+CASE H05 "of SYSTEM's group volume (group 1, not TESTER's)"
+    TESTERH "GROUP"
+END CASE
+
+CASE H06 "of SYSTEM's private volume"
+    TESTERH ""
+END CASE
+
+CASE H07 "of SYSTEM's shared volume"
+    TESTERH "SHARE"
+END CASE
+
+CASE H08 "a volume two jobs share: the mount count at each step, and a job ending with its mount"
+    DCL "MN MOUNT DEV=DUA2: VOL=SCR191 NOASSIST SHARE"
+    DCL "LOOK DUA2:"
+    TESTER S
+    DCL "LOOK DUA2:"
+    TESTER S2
+    DCL "LOOK DUA2:"
+    DCL "MN DISMOU DUA2: NOUNLOAD"
+    DCL "LOOK DUA2:"
+    OFF
+END CASE
+
+! I. A volume with files open.
+
+! OPENB opens another file on DUA2, shows the status, and closes it;
+! then a new channel to DUA2.
+PROCEDURE OPENB
+    DCL "OPEN/READ B DUA2:[000000]MN193B.DAT"
+    DCL "SHOW SYMBOL $STATUS"
+    DCL "CLOSE B"
+    DCL "MN ASSIGN DUA2:"
+END PROCEDURE
+
+! HOLD mounts DUA2 /SYSTEM, makes the two files, and starts the holder
+! job, which holds MN193.DAT open; then SHOW DEVICE/FILES.
+PROCEDURE HOLD
+    DCL "MN MOUNT DEV=DUA2: VOL=SCR191 NOASSIST SYSTEM"
+    DCL "COPY NL: DUA2:[000000]MN193.DAT"
+    DCL "COPY NL: DUA2:[000000]MN193B.DAT"
+    DCL "SUBMIT/NOPRINTER/LOG_FILE='HERE'MNT193HOLD 'HERE'MNT193H"
+    SLEEP 15
+    DCL "SHOW DEVICE/FILES DUA2:"
+END PROCEDURE
+
+! RELEASE stops the holder and looks at the drive again.
+PROCEDURE RELEASE
+    DCL "STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
+    DCL "SYNCHRONIZE/ENTRY='$ENTRY'"
+    SLEEP 5
+    DCL "LOOK DUA2:"
+    DCL "SHOW DEVICE DUA2:"
+    DCL "TYPE 'HERE'MNT193HOLD.LOG"
+    DCL "DELETE 'HERE'MNT193HOLD.LOG;*"
+END PROCEDURE
+
+CASE I01 "another job's file open: $DISMOU, then with OVR_CHECKS; an open and a channel; the job stopped"
+    HOLD
+    DCL "MN DISMOU DUA2: NOUNLOAD"
+    DCL "LOOK DUA2:"
+    DCL "SHOW DEVICE DUA2:"
+    DCL "SHOW LOGICAL/FULL DISK$SCR191"
+    OPENB
+    DCL "IF F$GETDVI(""DUA2"",""MNT"") THEN MN DISMOU DUA2: NOUNLOAD OVR_CHECKS"
+    DCL "LOOK DUA2:"
+    DCL "SHOW DEVICE DUA2:"
+    OPENB
+    DCL "DIRECTORY DUA2:[000000]MN193*.*"
+    RELEASE
+    OFF
+END CASE
+
+CASE I02 "the same with DISMOUNT, then DISMOUNT/OVERRIDE=CHECKS"
+    HOLD
+    DCL_STATUS "DISMOUNT/NOUNLOAD DUA2:"
+    DCL "LOOK DUA2:"
+    DCL_STATUS "DISMOUNT/NOUNLOAD/OVERRIDE=CHECKS DUA2:"
+    DCL "LOOK DUA2:"
+    DCL "SHOW DEVICE DUA2:"
+    OPENB
+    RELEASE
+    OFF
+END CASE
+
+CASE I03 "SYSTEM's own file open: $DISMOU, the close"
+    DCL "MN MOUNT DEV=DUA2: VOL=SCR191 NOASSIST SYSTEM"
+    DCL "OPEN/READ H DUA2:[000000]MN193.DAT"
+    DCL "MN DISMOU DUA2: NOUNLOAD"
+    DCL "LOOK DUA2:"
+    DCL "CLOSE H"
+    DCL "LOOK DUA2:"
+    OFF
+END CASE
+
+CASE I04 "an installed image on the volume: $DISMOU and DISMOUNT"
+    DCL "MN MOUNT DEV=DUA2: VOL=SCR191 NOASSIST SYSTEM"
+    DCL "COPY MN193.EXE DUA2:[000000]"
+    DCL "INSTALL ADD DUA2:[000000]MN193.EXE"
+    DCL "MN DISMOU DUA2: NOUNLOAD"
+    DCL "LOOK DUA2:"
+    DCL_STATUS "DISMOUNT/NOUNLOAD DUA2:"
+    DCL "INSTALL REMOVE DUA2:[000000]MN193.EXE"
+    DCL "IF F$GETDVI(""DUA2"",""MNT"") THEN DELETE DUA2:[000000]MN193*.*;*"
+    DCL "LOOK DUA2:"
+    OFF
+    DCL "MOUNT/SYSTEM/NOASSIST DUA2: SCR191"
+    DCL "DELETE DUA2:[000000]MN193*.*;*"
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+END CASE
+
+! J. The MOUNT alarm.
+
+CASE J01 "SET AUDIT/ALARM/ENABLE=MOUNT: a program's mount and dismount, then the commands'"
+    DCL "SET AUDIT/ALARM/ENABLE=MOUNT"
+    SLEEP 3
+    DCL "MN MOUNT DEV=DUA2: VOL=SCR191 NOASSIST"
+    SLEEP 3
+    DCL "MN DISMOU DUA2: NOUNLOAD"
+    SLEEP 3
+    DCL "MOUNT/NOASSIST DUA2: SCR191"
+    SLEEP 3
+    DCL "DISMOUNT/NOUNLOAD DUA2:"
+    SLEEP 3
+    DCL "SET AUDIT/ALARM/DISABLE=MOUNT"
+    SLEEP 3
+    OFF
+END CASE
+
+! Z. Last: a $DISMOU with no flags, which may unload the drive.
+
+CASE Z01 "$DISMOU with no flags, then $MOUNT again"
+    DCL "MN MOUNT DEV=DUA2: VOL=SCR191 NOASSIST"
+    DCL "MN DISMOU DUA2:"
+    DCL "LOOK DUA2:"
+    DCL "SHOW DEVICE DUA2:"
+    DCL "MN MOUNT DEV=DUA2: VOL=SCR191 NOASSIST"
+    DCL "LOOK DUA2:"
+    OFF
+END CASE

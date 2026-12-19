@@ -1,0 +1,17 @@
+! mnt193.probe: Phase 193's probe (README.md), VMS 7.1's $MOUNT and
+! $DISMOU services called by a program, beside the MOUNT and DISMOUNT
+! commands. "govax probe" sends the program and procedures to the
+! probe's directory on the exchange volume and runs mnt193.script
+! there. The connection must give the VAX DUA2: with the scratch volume
+! SCR191 and DUA3: empty, as mnt191's does (README.md).
+!
+!     govax probe --connection mnt191 testdata/mnt193
+PROBE mnt193
+    SCRIPT "mnt193.script"
+    SEND "MN193.MAR"
+    SEND "MNT193J.COM"
+    SEND "MNT193D.COM"
+    SEND "MNT193H.COM"
+    CAPTURE "vax/mnt193.capture"
+    ACCOUNT SYSTEM
+END PROBE

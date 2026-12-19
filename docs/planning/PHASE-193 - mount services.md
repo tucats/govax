@@ -11,17 +11,22 @@ operator-assisted mount, the drive's protection, alarms. The services
 are what Phase 191 left (its Decision 15 and follow-up list). Today a
 program that calls either one doesn't even link: govax has neither.
 
-1. **MOUNTSHR.EXE.** VMS doesn't put these two services in the system
-   image. They live in MOUNTSHR.EXE, a privileged shareable image in
-   SYS$SHARE (*VAX/VMS Internals and Data Structures*, 21.1.1, "system
-   service procedures that are not part of the system image (for
-   example, $MOUNT and $DISMOU)"). govax builds it as Phase 175 built
-   SECURESHR, with VMS's transfer vector and GSMATCH, so that a program
-   linked on VMS runs on govax and one linked on govax runs on VMS.
-2. **One mount, two callers.** The work DCL's MOUNT and DISMOUNT do now
-   becomes the services' own code. The commands become callers of the
-   services, as VMS's MOUNT and DISMOUNT commands are. A volume is
-   mounted one way, and every rule is checked in one place.
+1. **MOUNTSHR.EXE and DISMNTSHR.EXE.** VMS doesn't put these two
+   services in the system image. They live in privileged shareable
+   images in SYS$SHARE (*VAX/VMS Internals and Data Structures*,
+   21.1.1, "system service procedures that are not part of the system
+   image (for example, $MOUNT and $DISMOU)"): `$MOUNT` in MOUNTSHR.EXE,
+   `$DISMOU` in DISMNTSHR.EXE (VMS 7.1's images, A.1 below). govax
+   builds both as Phase 175 built SECURESHR, with VMS's transfer vectors
+   and GSMATCH, so that a program linked on VMS runs on govax and one
+   linked on govax runs on VMS.
+2. **The commands are images that call the services.** The work DCL's
+   MOUNT and DISMOUNT do now in Go becomes the services' own code. The
+   commands become VAX programs, SYS$SYSTEM:VMOUNT.EXE and
+   SYS$SYSTEM:DISMOUNT.EXE as on VMS, written in PL/I, that read their
+   qualifiers and call `SYS$MOUNT` and `SYS$DISMOU`. Every MOUNT and
+   DISMOUNT typed then tests the services. A volume is mounted one way,
+   and every rule is checked in one place.
 3. **`$MOUNT`'s item list.** Every item code of VMS 7.1's `$MNTDEF` is
    read. The ones govax can carry out are carried out. The others are
    checked for their privileges and then either ignored, if they only
@@ -34,7 +39,8 @@ program that calls either one doesn't even link: govax has neither.
 
 A probe of VMS 7.1 on the author's simh VAX (`testdata/mnt193`) settles
 what the manuals leave open: the statuses a program gets back, which
-messages the service writes itself, and the order of the checks.
+messages the service writes itself, the order of the checks, and where
+a program's `$MOUNT` and the MOUNT command differ.
 
 ## Survey
 
@@ -51,10 +57,11 @@ messages the service writes itself, and the order of the checks.
   DISMOUNT.EXE as images installed with privilege, linked with SYS.STB,
   and 21.1.1 places `$MOUNT` and `$DISMOU` in a privileged shareable
   image. VMS 7.1's INSTALL LIST (`testdata/legacy72/vax/global.lis`,
-  line 157) shows `SYS$LIBRARY:MOUNTSHR.EXE` installed with five
-  sections, ident `01000001`. A program reaches the services through
-  MOUNTSHR's transfer vector, and VMS's LINK finds it through
-  IMAGELIB.
+  lines 157 and 198) shows `SYS$LIBRARY:MOUNTSHR.EXE` installed with
+  five global sections and `DISMNTSHR.EXE` with eleven, ident
+  `01000001` both. A program reaches each service through its image's
+  transfer vector, and VMS's LINK finds the images through IMAGELIB
+  (A.1 below; the probe's map checks it).
 - **The precedent is SECURESHR.** `SYS$CHECK_ACCESS`, `SYS$ADD_IDENT`,
   and SECURESHR's other services are already built that way, the ones
   govax lacks (`SYS$GETUAI`) signalling NOTIMPL
@@ -65,8 +72,8 @@ messages the service writes itself, and the order of the checks.
   link maps, and its entries in `machine.ShimTable` through
   `securertl.Links()`, which is how govax's LINK resolves them;
   STARTUP.COM installs it). Each stub's XFC passes the key
-  library<<16|offset (`corevms/rtlkey.go`). MOUNTSHR would be image 10
-  in `RTLImages`. SECURESHR's offsets came from its global symbol table,
+  library<<16|offset (`corevms/rtlkey.go`). MOUNTSHR and DISMNTSHR
+  would be images 10 and 11 in `RTLImages`. SECURESHR's offsets came from its global symbol table,
   which Phase 175 was allowed to read.
 - **DCL's MOUNT** is Go, in `dclcmd`: `mount.go` (1,357 lines),
   `mountkind.go` (the kinds of volume, the device's allocation,
@@ -123,6 +130,47 @@ messages the service writes itself, and the order of the checks.
   PL/I's `%INCLUDE $xxxDEF` come from `vmsdef.DefinitionFamilies`, so a
   family added there reaches both. FORTRAN's `$SYSSRVNAM` lists the P1
   vector's services only, so it lacks SECURESHR's too.
+
+### A.1 What VMS 7.1's images showed (2026-12-19)
+
+With the author's leave (Question 1), the images were copied from the
+VMS 7.1 system disk (`testdata/disks/rq0-ra92.dsk`, `[VMS$COMMON.SYSLIB]`
+and `[VMS$COMMON.SYSEXE]`, linked 24-NOV-1996) to the session's scratch
+directory, never the tree, with ods2's own `copy /binary`. They were
+read with `govax analyze --image`: header, sections, global symbol
+table, fixup section. Each vector slot's form was taken from its first
+bytes only, as in Phase 175's A.6. No routine's code was read.
+
+| Image | Ident, file ident | Sections | GST | Vector | Uses |
+| --- | --- | --- | --- | --- | --- |
+| MOUNTSHR | 1,1 LEQUAL, `X-1` | 10, every one protected; 5 shared (159 pages of code); a vector page at `^X200` | 2: `SYS$MOUNT`, an entry point at `^X0`, mask `^M<R2,R3,R4,R5,R6,R7>`; `SYS$VMOUNT`, a plain symbol at `^X8` | `^X0` a C slot (mask, `JMP`); `^X8` an inner-mode dispatch (mask, `CHMK`) | none |
+| DISMNTSHR | 1,1 LEQUAL, `X-2` | 14, every one protected; vector pages at `^X200`, `^X1000`, `^X1200` | 1: `SYS$DISMOU`, an entry point at `^X0`, mask `^M<R2,...,R11>` | `^X0` an inner-mode dispatch | none |
+| VMOUNT (the MOUNT command) | an executable, `X-2` | — | — | — | LIBRTL (13 references), MOUNTSHR (one) |
+| DISMOUNT (the DISMOUNT command) | an executable, `X-4` | — | — | — | LIBRTL (7), DISMNTSHR (one) |
+| INIT$SHR (INITIALIZE's) | 1,1 LEQUAL, `X-2` | 13 | 3: `SYS$INIT_VOL` at `^X0`, `$INIT_VOL_EXEC` at `^X8`, `$INIT_VOL_CLEANUP` at `^X10` | — | none |
+
+What this settles or changes:
+
+- **`$DISMOU` is not MOUNTSHR's.** It is DISMNTSHR.EXE's, its only
+  universal symbol. So govax builds two images, and `RTLImages` gains
+  two entries.
+- **MOUNTSHR has a second entry, `SYS$VMOUNT`,** which no manual names.
+  VMS's MOUNT command, VMOUNT.EXE, makes one reference to MOUNTSHR, and
+  `SYS$VMOUNT` is presumably the entry it calls, the command's own way
+  in. govax's VMOUNT.EXE calls the documented `SYS$MOUNT` instead
+  (Decision 12), so govax's `SYS$VMOUNT` is a NOTIMPL entry at VMS's
+  offset, its symbol in the GST as VMS's is (a plain symbol).
+- **Both images are installed protected,** every section with
+  ISD$V_PROTECT: VMS's inner-mode code runs in the shareable image
+  itself. govax's run in Go behind an XFC, so its images need only the
+  vector and the GSMATCH. They are still installed `/PROTECTED`, as
+  SECURESHRP is, so that SHOW and INSTALL LIST show what VMS shows.
+- **The GSMATCH is 1,1 LEQUAL for both.** A program linked on VMS 7.1
+  against either image activates against govax's.
+- **VMS's commands are images over the services,** as the DCL
+  Dictionary says of DISMOUNT ("which invokes the $DISMOU system
+  service"). That is the model for Decision 12.
+- **`$INIT_VOL` is INIT$SHR's,** for the candidate phase (Question 6).
 
 ### What VMS does (VSI's system services text, `$MOUNT` and `$DISMOU`; the DCL Dictionary's MOUNT and DISMOUNT)
 
@@ -193,9 +241,10 @@ messages the service writes itself, and the order of the checks.
 
 ### What the manuals leave open (for the probe)
 
-1. MOUNTSHR's transfer vector: `SYS$MOUNT`'s and `SYS$DISMOU`'s
-   offsets, the GSMATCH, the image sections, and the other universal
-   symbols, if there are any.
+1. *(Settled by the images, A.1.)* The transfer vectors, the GSMATCH,
+   the sections, and the universal symbols. The probe still keeps a
+   map of a program linked against both, to see that a plain LINK finds
+   them through IMAGELIB.
 2. The values of `$MNTDEF`, `$DMTDEF`, and `$MOUNDEF` in VMS 7.1.
 3. Whether `$MOUNT` writes MOUNTED, and the operator-request messages,
    itself (with and without MNT$M_MESSAGE), or whether VMS's MOUNT
@@ -221,44 +270,69 @@ messages the service writes itself, and the order of the checks.
     `$FORCEX`.
 12. Whether a program's `$MOUNT` raises the same MOUNT alarm as the
     command.
+13. Where a program's `$MOUNT` and the MOUNT command differ, case by
+    case, since govax's command will be a caller of `$MOUNT` (Decision
+    12): the prompts, the messages, the defaults (MNT$M_MESSAGE), and
+    `$STATUS`.
+14. Which of DISMOUNT's refusals and messages (CANNOTDMT, USERFILES,
+    INSWPGFIL, the installed-image and spooled-device checks) are
+    `$DISMOU`'s, and which the DISMOUNT command's own.
+15. What `$DISMOU` with no flags does to the drive (DMT$M_UNLOAD and
+    DMT$M_NOUNLOAD both exist), and how each kind of mount counts in
+    `$GETJPI`'s VOLUMES.
 
-## Decisions (proposed, for the author's review)
+## Decisions (2026-12-19, after the author's review)
 
-1. **MOUNTSHR.EXE, an image in SYS$SHARE.** `internal/rtlimage` gets
-   `mnt_vector.mar`, `mnt_shims.mar`, `mountshr.opt` (VMS 7.1's
-   GSMATCH and IDENTIFICATION), and `buildmountshr.com`. `RTLImages`
-   gains MOUNTSHR at its end. `vmsdef`'s `KnownImages`,
-   `SharedImageSections` describe it from the probe's link map, and
-   `mountrtl.Links()` joins `machine.ShimTable`, so a plain `LINK`
-   resolves `SYS$MOUNT` as it resolves SECURESHR's services. STARTUP.COM installs it `/OPEN/HEADER_RESIDENT/SHARED/
-   PROTECTED`. The P1 vector is left alone, as VMS's is. The Go
-   routines are a new package, `internal/mountrtl`, registered by
-   `machine` as `securertl` is.
-2. **One engine.** The work in `dclcmd`'s `mount.go`, `mountkind.go`,
-   `assist.go`, and `volumealarm.go` moves to `mountrtl`. There it runs
-   on an `Environment` alone (its logical names, the System's mount and
-   device tables), with its output given by the caller. `mountrtl` takes
-   a request: the item list as a Go value (devices, labels, logical
-   name, flags, comment, owner, protection). It returns a condition
-   value and the messages written. `SYS$MOUNT` reads the item list into
-   that request. DCL's MOUNT builds the same request from its
-   parameters and qualifiers and calls `mountrtl` directly, as VMS's
-   MOUNT command calls the service. `dclcmd` imports `mountrtl`, and
-   `mountrtl` imports `corevms` and `rms`, so there is no import cycle
-   and no hook. What stays DCL's is what happens before the service:
-   the grammar, the "_Label:" and "_Log name:" prompts, a single-user
-   session's default of `/SYSTEM` (the command sets MNT$M_SYSTEM; the
-   service's default is private, as on VMS), and `/CONTAINER` (below).
-3. **`/CONTAINER` stays a command's.** MOUNT/CONTAINER attaches the
-   container to the drive (OPER, the container list or the host gate,
-   as now), calls the engine to mount what's in the drive, and takes
-   the container out again if that fails. No item code reaches a host
-   file, so a program's `$MOUNT` can't reach the host. That keeps
-   Phase 186's lock simple.
+1. **Two images, MOUNTSHR.EXE and DISMNTSHR.EXE, in SYS$SHARE** (A.1).
+   `internal/rtlimage` gets each one's vector, shims, options (VMS
+   7.1's GSMATCH, `LEQUAL,1,1`, and its image name), and build
+   procedure: `mnt_vector.mar`, `mnt_shims.mar`, `mountshr.opt`,
+   `buildmountshr.com`, and the same four for DISMNTSHR. MOUNTSHR's
+   vector is VMS's: `SYS$MOUNT` at `^X0`, an entry point, and
+   `SYS$VMOUNT` at `^X8`, a plain symbol whose slot is a NOTIMPL entry.
+   DISMNTSHR's is `SYS$DISMOU` at `^X0`. `RTLImages` gains both at its
+   end. `vmsdef`'s `KnownImages` and `SharedImageSections` describe
+   them, and `mountrtl.Links()` joins `machine.ShimTable`, so a plain
+   `LINK` resolves both services as it resolves SECURESHR's.
+   STARTUP.COM installs both `/OPEN/HEADER_RESIDENT/SHARED/PROTECTED`.
+   The P1 vector is left alone, as VMS's is. The Go routines are a new
+   package, `internal/mountrtl`, registered by `machine` as `securertl`
+   is.
+2. **One engine, in `mountrtl`.** The work in `dclcmd`'s `mount.go`,
+   `mountkind.go`, `assist.go`, and `volumealarm.go` moves to
+   `mountrtl`, where it runs on an `Environment` alone (its logical
+   names, the System's mount and device tables). It takes a request,
+   the item list as a Go value (devices, labels, logical name, flags,
+   comment, owner, protection), and returns a condition value; what it
+   writes goes to the process's SYS$OUTPUT. `SYS$MOUNT` and
+   `SYS$DISMOU` are its only callers from VAX code. The mounts govax
+   makes itself (the system volume at boot, `vax.default.volume.*`,
+   `--attach`) call its Go entry, so that their tables and rules are
+   the same. `mountrtl` imports `corevms` and `rms`, and no import cycle
+   arises.
+3. **`/CONTAINER` stays out of the item list.** No item code reaches a
+   host file, so a program's `$MOUNT` can't reach the host, which keeps
+   Phase 186's lock simple. MOUNT/CONTAINER puts the container in the
+   drive first, through a govax routine, then calls `SYS$MOUNT` for the
+   drive. The routine, `GOVAX$MOUNT_CONTAINER`, is MOUNTSHR's, at an
+   offset of govax's own after VMS's slots (as LIB$GET_LOGICAL is
+   LIBRTL's). It asks exactly what SYSMAN's CONTAINER ATTACH asks, in
+   `dclcmd/containers.go`'s one place: OPER, then the container list or
+   the host gate. The attachment is held for the caller's next
+   `$MOUNT` of that drive, which makes it the mount's own (Phase 191's
+   rule: the container goes out with the mount). If no mount takes it
+   up, `GOVAX$DISMOUNT_CONTAINER` or the image's rundown takes it out
+   again. VMOUNT.EXE finds the routine with LIB$FIND_IMAGE_SYMBOL, and
+   only when `/CONTAINER` is given, so that the image links without it
+   (Decision 12).
 4. **The item list.** Every item code of VMS 7.1's `$MNTDEF` is known.
    - **Carried out**: DEVNAM, VOLNAM, LOGNAM, FLAGS (SYSTEM, GROUP,
      SHARE, NOWRITE, NOASSIST, MESSAGE, NODISKQ and MNT2$M_DISKQ,
-     OVR_IDENT, NOUNLOAD), and COMMENT.
+     OVR_IDENT, NOUNLOAD), COMMENT, and OWNER and VPROT (Answer 2): the
+     mount's owner and protection override the home block's for the
+     mount, so RMS's volume checks use them. They need VOLPRO or the
+     volume's ownership. DCL's MOUNT gains `/OWNER_UIC` and
+     `/PROTECTION`.
    - **Checked for their privilege, then without effect**: govax's
      disks have no caches or ACPs to tune. These are ACCESSED, EXTENT,
      FILEID, QUOTA, WINDOW, and PROCESSOR (OPER), EXTENSION and LIMIT,
@@ -266,45 +340,50 @@ messages the service writes itself, and the order of the checks.
      NOMNTVER, and OVR_LOCK, and CLUSTER (no cluster).
    - **Refused, with VMS 7.1's status for a disk (the probe)**: the
      tape items, the shadow-set items, VOLSET and a second DEVNAM (no
-     volume sets in ods2), and FOREIGN and NOLABEL (Question 3).
-   - **OWNER and VPROT** depend on Question 2.
+     volume sets in ods2), and FOREIGN and NOLABEL (Answer 3: foreign
+     mounts are a candidate phase).
    A buffer too short is truncated, as the manual says.
 5. **The rules, in VMS's order.** The checks move from command rules
    to the engine's own rules in `privrules.go`, named for the service
    ("$MOUNT MNT$M_SYSTEM", "$DISMOU of a system volume"), so that
-   SHOW's privilege tables and the gate name what VMS names. Both
-   callers ask them alike. The statuses are what the probe shows the
-   service returning. If they are MOUNT's facility codes, DCL's
-   messages stay exactly as they are now.
+   SHOW's privilege tables and the gate name what VMS names. The
+   statuses are what the probe shows the service returning. If they are
+   MOUNT's facility codes, the command's messages stay exactly as they
+   are now.
 6. **Messages.** What the probe shows the service writing (MOUNTED,
    WRITELOCK, QUOTAFNF, the operator-request lines under MESSAGE) is
-   written by the engine to SYS$OUTPUT: the process's, through its RMS
-   output stream, for a program, and the console's `Out` for DCL. What
-   VMS's command writes stays in `dclcmd`.
+   written by the engine to the process's SYS$OUTPUT, through its RMS
+   output stream. What the probe shows only the command writing,
+   VMOUNT.EXE and DISMOUNT.EXE write themselves, and each exits with the
+   service's status, so that DCL's message for a failure and `$STATUS`
+   are VMS's.
 7. **The operator-assisted mount as a service wait.** The engine's
    assisted mount becomes a value that is started, tested, and taken
-   up again (`Begin`, `Ready`, `Next`) instead of a Go loop. DCL's
-   MOUNT drives it with `CommandWait`, as it waits today. `SYS$MOUNT`
+   up again (`Begin`, `Ready`, `Next`) instead of a Go loop. `SYS$MOUNT`
    keeps it on the `Environment` and returns `ErrWait` with its `Ready`
    as the wait's test. The process waits in the state the probe shows,
    other processes run, ASTs are delivered, and the XFC takes the
-   assistance up again. Image rundown, `$FORCEX`, and process deletion
-   cancel an outstanding request (OPRQSTCAN), as
-   `withdrawMountRequests` does today for a deleted process.
-   TMPMBX or PRMMBX is checked for an assisted mount.
+   assistance up again. Ctrl/Y interrupts the image as any wait is
+   interrupted. Image rundown, `$FORCEX`, and process deletion cancel
+   an outstanding request (OPRQSTCAN), as `withdrawMountRequests` does
+   today for a deleted process. TMPMBX or PRMMBX is checked for an
+   assisted mount. With the commands images (Decision 12), this is the
+   only path, and DCL's `CommandWait` for MOUNT goes.
 8. **`$DISMOU`.** The flags are ABORT, NOUNLOAD and UNLOAD (accepted,
    changing nothing, as DCL's are), UNIT (no volume sets, so the
    same), OVR_CHECKS, and CLUSTER (no effect). FORCE and the MINICOPY
    flags get the probe's status. The rules are Phase 148's A.9, now the
-   engine's. Statuses are SS$ codes, as the manual lists. DCL's
-   DISMOUNT calls the engine, and keeps its CANNOTDMT, USERFILES, and
-   INSWPGFIL messages, from the checks the probe shows to be the
-   command's. It gains `/OVERRIDE=CHECKS`.
-9. **Marked for dismount.** `rms.MountTable` gets a volume marked for
-   dismount. Its last mount is gone and its logical names deleted, but
-   files are still open on it. `$GETDVI` sets DEV$M_DMT. A new open on
-   it is refused with the probe's status. A new channel may still be
-   assigned. The close of its last file dismounts it and does what a
+   engine's. Statuses are SS$ codes, as the manual lists. The checks the
+   probe shows to be the command's (CANNOTDMT, USERFILES, INSWPGFIL)
+   are DISMOUNT.EXE's to write. How the image learns of them (the
+   service's status and messages, or `$GETDVI`) is for the probe to
+   show. DISMOUNT gains `/OVERRIDE=CHECKS`.
+9. **Marked for dismount** (Answer 5: in this phase).
+   `rms.MountTable` gets a volume marked for dismount. Its last mount is
+   gone and its logical names deleted, but files are still open on it.
+   `$GETDVI` sets DEV$M_DMT, and F$GETDVI's DMT is TRUE. A new open on
+   it is refused with the probe's status, and a new channel may still
+   be assigned. The close of its last file dismounts it and does what a
    dismount does then: the private device deallocated, the memory
    disk's release, the dismount alarm. Marking happens only where the
    probe shows VMS marking: `$DISMOU` with OVR_CHECKS, DISMOUNT
@@ -318,133 +397,179 @@ messages the service writes itself, and the order of the checks.
     modules, which gives FORTRAN and PL/I theirs. starlet.mar gains
     `$MOUNT_S`, `$MOUNT_G`, `$DISMOU_S`, and `$DISMOU_G`, written from
     the manual's argument lists. `$SYSSRVNAM` gains the services of
-    the shareable images (MOUNTSHR's and SECURESHR's), a gap found in
-    this survey.
+    the shareable images (MOUNTSHR's, DISMNTSHR's, and SECURESHR's), a
+    gap found in this survey. The probe's `MN193 DEFS` writes the values
+    VMS's MACRO gave it, to check the merge against.
 11. **Alarms and accounting** move with the engine. A program's mount
-    raises the MOUNT alarm and counts in "Mounted volumes", as the
+    raises the MOUNT alarm and counts in `$GETJPI`'s VOLUMES, as the
     command's does, unless the probe shows otherwise.
+12. **The commands are images** (Answer 4). MOUNT runs
+    SYS$SYSTEM:VMOUNT.EXE and DISMOUNT runs SYS$SYSTEM:DISMOUNT.EXE, as
+    on VMS: CONSOLE.DCL's verbs name them (`/image=`, as TYPE's does).
+    - **PL/I**, as TYPE.EXE and WHAT.EXE are: a reader can follow the
+      qualifiers to the item list, and the compiler gets more use. The
+      two shareable images stay MACRO-32, the stubs every library image
+      in `rtlimage` is made of.
+    - **A new package, `internal/mountcmd`**, laid out as
+      `internal/what`: `src/vmount.pli`, `src/dismount.pli`, a build
+      procedure, the committed images, `go generate`, and a
+      `TestCommittedImage`. The images are on the system volume and
+      built into govax (`builtinimage`), so that MOUNT works before any
+      volume is mounted.
+    - **What they do**: read the parameters and qualifiers with
+      CLI$PRESENT and CLI$GET_VALUE; ask "_Label:" and "_Log name:"
+      with LIB$GET_INPUT where mnt191's B08 and B10 show VMS asking;
+      build the item list; call the service; write what the probe shows
+      the command writing; and exit with the service's status. A
+      single-user govax's default of `/SYSTEM` comes from a govax
+      `$GETSYI` item, `SYI$_MULTIUSER` (`govaxdefs.go`). On VMS that
+      item is BADPARAM, which VMOUNT takes as a multiuser system, VMS's
+      default of a private volume.
+    - **Only what VMS 7.1 has**, as WHAT.EXE: built on VMS from the
+      MACRO govax's compiler makes, VMOUNT.EXE and DISMOUNT.EXE run
+      against VMS's own services. That is a cross-check of the images
+      apart from govax's services, for a later probe round.
+    - **Not installed with privileges**: every check is the service's,
+      so nothing is gained by privileging the command.
+    - **No Go fallback.** `dclcmd`'s MOUNT and DISMOUNT go once the
+      images carry `TestMNT191Oracle`. A second parser of MOUNT's
+      qualifiers in Go would drift from the image's. The subtask
+      measures what running an image for each MOUNT costs the console
+      suite.
 
-## Questions for the author's review
+## Answers (the author, 2026-12-19)
 
-1. **MOUNTSHR's facts.** The probe's `LINK/MAP/FULL` of a program that
-   calls both services gives their offsets, MOUNTSHR's sections, and
-   its GSMATCH, which is all LINK needs (as SECURESHR's came from a
-   map). Is that enough, or may your local copy of VMS's MOUNTSHR.EXE
-   be read for its structure (its global symbol table, not its code),
-   as Phase 175 allowed for the RTLs? That would show any other
-   universal symbols it has.
-2. **MNT$_OWNER and MNT$_VPROT** (and DCL's `/OWNER_UIC` and
-   `/PROTECTION`, which Phase 191's Decision 15 left out). Should they
-   be carried out (the mount's owner and protection override the home
-   block's for the mount, so RMS's volume checks use them), or checked
-   for VOLPRO and then refused? I recommend carrying them out in both
-   callers. It is small once the engine is one, and it completes MOUNT.
-3. **Foreign mounts** (MNT$M_FOREIGN, `/FOREIGN`): a volume mounted for
-   logical I/O only, which BACKUP's image save sets and disk utilities
-   use. They are outside this phase as I see it. I'd refuse them with
-   VMS's status for a feature not there and add a candidate phase. Do
-   you want them here instead?
-4. **The commands as images.** VMS's MOUNT and DISMOUNT run VMOUNT.EXE
-   and DISMOUNT.EXE, which call the services. govax could do the same
-   in PL/I or MACRO, as TYPE.EXE was done in Phase 154. I recommend
-   keeping them as Go commands that call the engine: the behaviour is
-   identical, and the prompts and `/CONTAINER` stay simple.
-5. **Marked for dismount** (Decision 9) is RMS work, beyond the
-   services themselves. Is it in this phase? I recommend it, because
-   `$DISMOU`'s meaning depends on it.
-6. **`$INIT_VOL`** (INITIALIZE's service) is related, and is in a
-   shareable image of its own. Should it be in this phase or a candidate
-   phase? I recommend a candidate phase.
+1. **MOUNTSHR's facts.** Inspect the local MOUNTSHR.EXE: symbolic
+   values and structure may be derived by inspection, but none of VMS's
+   code is used. Done (A.1), which found DISMNTSHR.EXE as well.
+2. **MNT$_OWNER and MNT$_VPROT** are carried out, with DCL's
+   `/OWNER_UIC` and `/PROTECTION` (Decision 4).
+3. **Foreign mounts** are refused and left to a candidate phase.
+4. **The commands as images**: yes, MOUNT and DISMOUNT become images,
+   "to verify the functionality of the services" (Decision 12). The
+   language is left to me: PL/I for the commands, MACRO-32 for the
+   shareable images.
+5. **Marked for dismount** is in this phase (Decision 9).
+6. **`$INIT_VOL`** is a candidate phase.
 
 ## The probe (`testdata/mnt193`)
 
-Run with `govax probe` on VMS 7.1 on the author's simh VAX. SYSTEM is
-at OPA0:, enabled as an operator for DISKS and SECURITY. TESTER (UIC
-[200,201], no privileges) runs as a batch job, as in `testdata/mnt191`
-and `dev192`. The scratch volumes are on DUA2: and DUA3:, initialized
-in SETUP. MN193.MAR, a foreign command, does one call per run:
-`MN193 MOUNT device [label] [logname] /flags /items...` or
-`MN193 DISMOU device flags`. It writes R0 in hex, then `$GETDVI`'s
-DEVCHAR, MOUNTCNT, and OWNUIC for the device. Each case ends with the
-volume dismounted, and everything changed is put back.
+Run with `govax probe` on VMS 7.1 on the author's simh VAX, set up as
+for `testdata/dev192` (no printer needed): SYSTEM at OPA0:, enabled as
+an operator; TESTER (UIC [200,201], no privileges) as batch jobs; the
+scratch volume SCR191 on DUA2:, DUA3: empty. MN193.MAR, a foreign
+command, makes one service call a run, its arguments named:
 
-- **A. MOUNTSHR.** `LINK/MAP/FULL` of MN193 (the map kept), ANALYZE
-  /IMAGE of SYS$SHARE:MOUNTSHR.EXE, and `INSTALL LIST/FULL` of it.
-- **B. The definitions.** A MACRO listing of `$MNTDEF`, `$DMTDEF`, and
-  `$MOUNDEF`'s symbol table (`/LIST/CROSS`), the values only.
-- **C. Item lists.** No DEVNAM; a zero length; an unknown code; an
-  unreadable list and buffer; a short VOLNAM; a missing VOLNAM, with
-  and without OVR_IDENT; OVR_IDENT with SHARE; two DEVNAMs and
-  VOLNAMs of unbound volumes; a tape item and a shadow item on a disk;
-  FOREIGN.
-- **D. Kinds and privileges** (SYSTEM, then TESTER): no flags, SHARE,
-  GROUP, SYSTEM; NODISKQ, OWNER, and VPROT; ACCESSED, WINDOW, and
-  PROCESSOR without OPER; a drive with `(W)` protection. The order of
-  the refusals when an item list has several problems.
-- **E. Messages.** A mount with and without MNT$M_MESSAGE, a
-  write-locked volume, and QUOTAFNF: what SYS$OUTPUT shows.
-- **F. Names.** LOGNAM, then SHOW LOGICAL/FULL of the label and the
-  name in each table, after the mount and after the dismount, for a
-  private, shared, group, and system volume, mounted by a subprocess
-  (SPAWN) and by the master process.
-- **G. Operator assistance.** An empty drive without NOASSIST: OPA0:'s
-  request, SHOW SYSTEM's state of the waiting process, REPLY/ABORT,
-  REPLY/TO "SUBSTITUTE DUA3"; Ctrl/Y and EXIT in the middle; TESTER's
-  batch job (BATCHNOOPR?).
-- **H. `$DISMOU`.** Each flag; a volume another job mounted shared, a
-  system volume without SYSNAM, another job's private volume (with and
-  without SHARE); NOSUCHDEV, IVDEVNAM, a terminal (NOTFILEDEV).
-- **I. Open files.** A file held open by a detached process, then
-  `$DISMOU` without and with OVR_CHECKS: the status, `$GETDVI`'s
-  DEVCHAR (DMT), SHOW DEVICE, an open of another file on the volume,
-  a new channel, then the hold released and SHOW DEVICE again.
-- **J. Alarms.** SET AUDIT/ALARM/ENABLE=MOUNT, and a program's mount
-  and dismount at OPA0:.
+    MN MOUNT DEV=DUA2: VOL=SCR191 LOG=WORK193 SYSTEM NOASSIST ...
+    MN DISMOU DUA2: NOUNLOAD ...
+    MN ASSIGN DUA2:
+    MN DEFS
+
+It writes R0 and the message `$GETMSG` gives for it. Each name is
+looked up in tables built from `$MNTDEF` and `$DMTDEF` with `.IF DF`, so
+a name VMS 7.1 doesn't define is reported, not assembled as zero.
+MNT193D.COM writes F$GETDVI's items for a drive (MNT, DMT, MOUNTCNT,
+OWNUIC, PID, ...) and F$GETJPI's VOLUMES.
+
+- **S, A. The start and the images.** The version, the drives, the
+  operator; `MN DEFS`; MN193's map searched for the two images and
+  services; INSTALL LIST/FULL of both images; IMAGELIB's modules.
+- **C. Item lists.** No list; an unreadable list; no DEVNAM; a zero
+  length; an unknown code; an unreadable buffer; VOLNAM truncated, too
+  long, missing, with and without OVR_IDENT; OVR_IDENT with SHARE and
+  SYSTEM; two DEVNAMs and VOLNAMs; tape, shadow-set, and VOLSET items;
+  FOREIGN and NOLABEL; FLAGS four bytes long; DEVNAM a logical name, a
+  terminal, the null device, a drive the VAX hasn't, and a bad name.
+- **D. Kinds and privileges.** SYSTEM: no flags, SHARE, GROUP, SYSTEM,
+  NOWRITE, NODISKQ, OWNER and VPROT, each beside the MOUNT command's
+  equivalent, with MNT193D and SHOW DEVICE/FULL. TESTER: each kind,
+  the OPER items, OWNER and VPROT, and refusals with two problems at
+  once (privilege and device, privilege and label), under the drive's
+  default protection and under W:RWPL.
+- **E. Messages.** A mount and a refused mount with and without
+  MNT$M_MESSAGE; NOWRITE; MNT2$M_DISKQ on a volume without a quota
+  file.
+- **F. Names.** LOGNAM for a private, shared, group, and system
+  volume: SHOW LOGICAL/FULL after the mount and after the dismount. A
+  mount from a subprocess (SPAWN), and from one that allocated the
+  drive itself.
+- **G. Operator assistance.** At OPA0: Ctrl/Y and REPLY/STATUS, then
+  EXIT. From a batch job: SHOW SYSTEM's state of the waiting process,
+  REPLY/ABORT, REPLY/TO "SUBSTITUTE DUA2", with and without
+  MNT$M_MESSAGE, the job stopped while it waits, and no operator.
+  TESTER without TMPMBX.
+- **H. `$DISMOU`.** Each flag; the drive's errors (DUA9, a bad name, a
+  terminal, the null device, an empty drive, an unreadable name);
+  TESTER's dismount of SYSTEM's system, group, private, and shared
+  volumes, with and without ABORT; a volume shared by two jobs, the
+  mount count at each step, and a job ending with its mount.
+- **I. Open files.** A file held open by a batch job: `$DISMOU`
+  without and with OVR_CHECKS, F$GETDVI's DMT, SHOW DEVICE, an open on
+  the volume, a new channel, the job stopped, SHOW DEVICE again. The
+  same with DISMOUNT and DISMOUNT/OVERRIDE=CHECKS; an installed image
+  on the volume.
+- **J. Alarms.** SET AUDIT/ALARM/ENABLE=MOUNT: a program's mount and
+  dismount, and the commands', as OPA0 shows them.
+- **Z. The unload.** `$DISMOU` with no flags, then MOUNT: what the
+  drive is left as (last, since it may need the operator).
 
 multitest's `TestMNT193Oracle` runs the probe at govax, as
-`TestMNT191Oracle` does, and holds it to VMS's capture. Case A's map is
-held to govax's LINK of the same program.
+`TestMNT191Oracle` does, and holds it to VMS's capture.
 
 ## Subtasks
 
 1. **The plan**: this doc, the PLAN.md row, CLAUDE.md, and Phase 191's
    follow-up pointed here. (done 2026-12-18)
-2. **The probe**: `testdata/mnt193`'s probe, scripts, program, and
-   README; the author's run; the findings folded into the decisions.
+2. **The probe**: `testdata/mnt193`'s probe, script, program,
+   procedures, and README; the author's run; the findings folded into
+   the decisions.
 3. **The definitions** (Decision 10): the generated symbols (the
    author's run of gen), `DefinitionFamilies`, starlet's macros,
-   `$SYSSRVNAM`; tests in vmsdef, asm, fortran, and pli.
-4. **MOUNTSHR.EXE** (Decision 1): the sources, the vector, the
-   options, the build, `RTLImages`, LINK's description, IMAGELIB, and
-   STARTUP.COM; a program calling `SYS$MOUNT` links and reaches the
-   stub (NOTIMPL until subtask 6); `TestCommittedImage`.
+   `$SYSSRVNAM`; tests in vmsdef, asm, fortran, and pli; MN193.MAR
+   assembles on govax and its DEFS match VMS's.
+4. **MOUNTSHR.EXE and DISMNTSHR.EXE** (Decision 1): the sources, the
+   vectors, the options, the builds, `RTLImages`, LINK's descriptions,
+   and STARTUP.COM; a program calling `SYS$MOUNT` and `SYS$DISMOU`
+   links and reaches the stubs (NOTIMPL until subtasks 6 and 8);
+   `TestCommittedImage`.
 5. **The engine** (Decision 2): `internal/mountrtl` with the code
-   moved out of `dclcmd`, DCL's MOUNT and DISMOUNT its callers, and
-   nothing changed in what they do. The full suite and
+   moved out of `dclcmd`, `dclcmd`'s MOUNT and DISMOUNT its callers for
+   now, and nothing changed in what they do. The full suite and
    `TestMNT191Oracle` stay green.
 6. **`$MOUNT`** (Decisions 4 to 6, 11): the item list, each item's
-   rule, the statuses, the messages, alarms, and accounting; tests in
-   `mountrtl` and a MACRO program run in console tests.
+   rule, OWNER and VPROT, the statuses, the messages, alarms, and
+   accounting; tests in `mountrtl` and a MACRO program run in console
+   tests.
 7. **The assisted mount as a service wait** (Decision 7): `Begin`,
-   `Ready`, and `Next`; ErrWait; rundown, `$FORCEX`, and deletion;
-   multitest tests with an operator at another terminal.
-8. **`$DISMOU`** (Decision 8): the flags, rules, and statuses;
-   DISMOUNT `/OVERRIDE=CHECKS`; tests.
+   `Ready`, and `Next`; ErrWait; Ctrl/Y, rundown, `$FORCEX`, and
+   deletion; multitest tests with an operator at another terminal.
+8. **`$DISMOU`** (Decision 8): the flags, rules, and statuses; the
+   command's checks; tests.
 9. **Marked for dismount** (Decision 9): rms's state, DEV$M_DMT, opens
    refused, the last close's dismount; tests in rms and corevms.
-10. **The oracle**: `TestMNT193Oracle`.
-11. **The security review**: a program's `$MOUNT` and `$DISMOU` at a
+10. **VMOUNT.EXE and DISMOUNT.EXE** (Decisions 3 and 12):
+    `internal/mountcmd`, the PL/I sources, the builds, the system
+    volume and `builtinimage`, CONSOLE.DCL's `/image=`, `/OWNER_UIC`,
+    `/PROTECTION`, and `/OVERRIDE=CHECKS`, `GOVAX$MOUNT_CONTAINER`,
+    `SYI$_MULTIUSER`; `dclcmd`'s MOUNT and DISMOUNT removed; the full
+    suite, `TestMNT191Oracle`, and `TestDEV192Oracle` green with the
+    images; the suite's time measured.
+11. **The oracle**: `TestMNT193Oracle`.
+12. **The security review**: a program's `$MOUNT` and `$DISMOU` at a
     remote terminal under the host lock; no host file reached through
-    the services; each privilege refused; an operator-request flood
-    from a program looping on `$MOUNT`; a marked volume and another
-    job's files. SECURITY.md updated.
-12. **The documents**: USERS-GUIDE.md (MOUNT, DISMOUNT
-    `/OVERRIDE=CHECKS`, a program's mounts), MACRO32-MANUAL.md (the
-    macros), FORTRAN-MANUAL.md and PLI-MANUAL.md (the modules),
-    VAX-VMS-INTERNALS.md (services in a privileged shareable image),
-    HELP, DEVIATIONS.md (Phase 94's bullet), CLAUDE.md.
-13. **The author's hands-on check**: a checklist.
-14. **The close-out**: PLAN.md's summary and "Where things stand".
+    the services, and `GOVAX$MOUNT_CONTAINER` refused as CONTAINER
+    ATTACH is; each privilege refused; an operator-request flood from a
+    program looping on `$MOUNT`; a marked volume and another job's
+    files. SECURITY.md updated.
+13. **The documents**: USERS-GUIDE.md (MOUNT and DISMOUNT as images,
+    `/OWNER_UIC`, `/PROTECTION`, `/OVERRIDE=CHECKS`, a program's
+    mounts), MACRO32-MANUAL.md (the macros), FORTRAN-MANUAL.md and
+    PLI-MANUAL.md (the modules), VAX-VMS-INTERNALS.md (services in
+    privileged shareable images, commands as images over them), HELP,
+    DEVIATIONS.md (Phase 94's bullet), CLAUDE.md.
+14. **The author's hands-on check**: a checklist.
+15. **The close-out**: PLAN.md's summary and "Where things stand";
+    candidate phases for foreign mounts and `$INIT_VOL`.
 
 ## Progress log
 
@@ -461,7 +586,34 @@ held to govax's LINK of the same program.
   sections and ident. Waiting for the author's review of the decisions
   and questions before the probe is written.
 
+### 2026-12-19
+
+- The author's review (Answers): the local MOUNTSHR.EXE may be read
+  for its structure and values; OWNER and VPROT carried out; foreign
+  mounts and `$INIT_VOL` left to candidate phases; marked for dismount
+  in this phase; and MOUNT and DISMOUNT made images that call the
+  services, so that every MOUNT typed tests them. The language is left
+  to me: PL/I for the commands, MACRO-32 for the shareable images.
+- A.1: the images read. `$DISMOU` is DISMNTSHR.EXE's, not MOUNTSHR's,
+  and MOUNTSHR has a second, undocumented entry, `SYS$VMOUNT`, which
+  VMS's MOUNT command presumably calls. Both images are 1,1 LEQUAL and
+  installed protected. Decisions 1, 2, 3, 7, 8, and 12 revised to
+  match; Decision 12 is new.
+- Subtask 2 begun: the probe written (`testdata/mnt193`), for the
+  author to run with mnt191's connection: MN193.MAR, one service call a
+  run, its item list from named tokens looked up in tables built from
+  `$MNTDEF` and `$DMTDEF` with `.IF DF` (a name VMS 7.1 lacks is
+  reported, not assembled as zero); MNT193J.COM, the batch jobs and a
+  subprocess; MNT193D.COM, a drive's F$GETDVI items; MNT193H.COM, a
+  job holding a file open; 57 cases, S00 to Z01. `govax probe --check`
+  and `govax script --check` (both targets) pass. MN193's token
+  parsing was tried at govax with stand-in definitions and a stub
+  `SYS$MOUNT` that printed the item list (scratch only): items, flags,
+  TRUNC, ITEM, ZERO, BADBUF, NOLIST, BADLIST, an undefined name, and
+  a bad token each came out as meant. It can't run at govax for real
+  until subtasks 3 and 4.
+
 ## Where things stand
 
-Planned; the decisions and questions are waiting for the author's
-review.
+The decisions are revised after the author's review. The probe is
+written and waits for the author's run on the simh VAX.

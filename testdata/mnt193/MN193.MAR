@@ -1,0 +1,707 @@
+	.TITLE	MN193	Phase 193's probe: one $MOUNT or $DISMOU and its status
+	.IDENT	/V1.0/
+;
+; Phase 193's probe (testdata/mnt193/README.md). MN193 makes one call of
+; the mount services, the one its command line names, and writes what
+; it returned. Run it as a foreign command:
+;
+;   MN MOUNT  token...      $MOUNT with the item list the tokens make
+;   MN DISMOU device flag...  $DISMOU of the device with DMT$M_ flags
+;   MN ASSIGN device        $ASSIGN of a channel to it, then $DASSGN
+;   MN DEFS                 the value of every name it knows
+;
+; MOUNT's tokens, in any order, each separated by a blank:
+;
+;   NAME=text     a string item: DEVNAM, VOLNAM, LOGNAM, COMMENT, and
+;                 the rest of the ITEMS table's kind 0 (DEV, VOL, LOG
+;                 are short for the first three); text may be quoted,
+;                 to keep its case, but holds no blank
+;   NAME=hex      a longword item, the ITEMS table's kind 1 (OWNER,
+;                 VPROT, ACCESSED, ...), its value in hex
+;   FLAGNAME      a bit of MNT$_FLAGS: MNT$M_FLAGNAME in its first
+;                 longword, or MNT2$M_FLAGNAME in its second
+;   TRUNC=hex     the last string item's length set to hex
+;   ITEM=hex      a longword item whose code is hex, its value 0
+;   ZERO=NAME     the item NAME with a length of 0
+;   NOLIST        $MOUNT called with no item list (0)
+;   BADLIST       $MOUNT called with an item list it can't read
+;   BADBUF        the first item's buffer one it can't read
+;   FLAGS         MNT$_FLAGS given even with no flag named
+;   FLAGS4        MNT$_FLAGS given four bytes long, not eight
+;
+; The items go in the list in the order given; MNT$_FLAGS, when there
+; is one, goes last. DISMOU's tokens are DMT$M_ flags' names, and BADDEV
+; (the device's name one $DISMOU can't read).
+;
+; Each name is looked up in the tables below, built from $MNTDEF and
+; $DMTDEF with .IF DF, so a name this VMS doesn't define is reported
+; ("#UNDEF name") and left out, never assembled as zero. A token it
+; doesn't know is "#BAD token", and then nothing is called.
+;
+; What it writes, each line starting with "#":
+;
+;   #MOUNT R0=%Xr0          the service and its status, then
+;   #  text                 the message $GETMSG gives for the status
+;   #DEF MNT$_DEVNAM %X...  DEFS: a name and its value
+;   #DEF MNT$M_XAR undefined
+;
+; MN193 always exits with SS$_NORMAL, so that DCL writes nothing of
+; its own.
+
+	$MNTDEF
+	$DMTDEF
+
+; An entry of a table: the name, counted, in 20 bytes; the value; the
+; kind; 1 if the name is defined.
+E_VAL	= 20
+E_KIND	= 24
+E_DEF	= 25
+ENTSIZ	= 28
+
+; The kinds. ITEMS: K_STR a string item, K_LONG a longword item, K_FLG
+; MNT$_FLAGS (DEFS only); the special tokens TRUNC, ITEM, ZERO, and the
+; short names DEV, VOL, LOG. FLAGS: K_W0 and K_W1 the flags' first and
+; second longwords; then the special tokens. DEFS shows kinds below
+; K_SPECIAL only.
+K_STR	= 0
+K_LONG	= 1
+K_FLG	= 2
+K_W0	= 0
+K_W1	= 1
+K_SPECIAL = 3
+K_TRUNC	= 3
+K_ITEM	= 4
+K_ZERO	= 5
+K_DEV	= 6
+K_VOL	= 7
+K_LOG	= 8
+K_NOLIST = 3
+K_BADLIST = 4
+K_BADBUF = 5
+K_FLAGS4 = 6
+K_FLAGS	= 7
+K_BADDEV = 3
+
+	.MACRO	NAMEFLD	NAME
+	.NCHR	$$N,<NAME>
+	.BYTE	$$N
+	.ASCII	/NAME/
+	.BLKB	19-$$N
+	.ENDM	NAMEFLD
+
+; ITEM NAME,KIND: MNT$_NAME, a string or a longword.
+	.MACRO	ITEM	NAME,KIND
+	NAMEFLD	NAME
+	.IF	DF MNT$_'NAME
+	.LONG	MNT$_'NAME
+	.BYTE	KIND,1
+	.IFF
+	.LONG	0
+	.BYTE	KIND,0
+	.ENDC
+	.WORD	0
+	.ENDM	ITEM
+
+; FLAG NAME: MNT$M_NAME, in the first longword.
+	.MACRO	FLAG	NAME
+	NAMEFLD	NAME
+	.IF	DF MNT$M_'NAME
+	.LONG	MNT$M_'NAME
+	.BYTE	K_W0,1
+	.IFF
+	.LONG	0
+	.BYTE	K_W0,0
+	.ENDC
+	.WORD	0
+	.ENDM	FLAG
+
+; FLAG2 NAME: MNT2$M_NAME, in the second longword.
+	.MACRO	FLAG2	NAME
+	NAMEFLD	NAME
+	.IF	DF MNT2$M_'NAME
+	.LONG	MNT2$M_'NAME
+	.BYTE	K_W1,1
+	.IFF
+	.LONG	0
+	.BYTE	K_W1,0
+	.ENDC
+	.WORD	0
+	.ENDM	FLAG2
+
+; DFLAG NAME: DMT$M_NAME.
+	.MACRO	DFLAG	NAME
+	NAMEFLD	NAME
+	.IF	DF DMT$M_'NAME
+	.LONG	DMT$M_'NAME
+	.BYTE	K_W0,1
+	.IFF
+	.LONG	0
+	.BYTE	K_W0,0
+	.ENDC
+	.WORD	0
+	.ENDM	DFLAG
+
+; SPECIAL NAME,KIND,VALUE: a token of MN193's own.
+	.MACRO	SPECIAL	NAME,KIND,VALUE=0
+	NAMEFLD	NAME
+	.LONG	VALUE
+	.BYTE	KIND,1
+	.WORD	0
+	.ENDM	SPECIAL
+
+MAXI	= 24				; items in a list, at most
+
+	.PSECT	MN_DATA,NOEXE,WRT,LONG
+
+CMDBUF:	.BLKB	256			; the foreign command's text
+CMDD:	.LONG	256
+	.ADDRESS CMDBUF
+CMDLEN:	.WORD	0
+	.ALIGN	LONG
+DEVD:	.LONG	0			; DISMOU's and ASSIGN's device
+	.LONG	0
+CHAN:	.WORD	0
+	.ALIGN	LONG
+ILIST:	.BLKL	<4*MAXI>+1		; the item list
+ILEND:
+VALS:	.BLKL	MAXI			; the longword items' values
+ZEROL:	.LONG	0			; ITEM's and ZERO's buffer
+FLAGQ:	.QUAD	0			; MNT$_FLAGS's buffer
+FLAGLEN: .LONG	8
+FLAGSEEN: .LONG	0			; 1: MNT$_FLAGS goes in the list
+MODE:	.LONG	0			; 0, NOLIST, or BADLIST
+BADBUF:	.LONG	0			; 1: BADBUF
+LASTS:	.LONG	0			; the last string item, for TRUNC
+VALA:	.LONG	0			; a keyed token's text
+VALL:	.LONG	0
+NUM:	.LONG	0			; a hex number converted
+DFLAGS:	.LONG	0			; DISMOU's flags
+BADDEV:	.LONG	0			; 1: BADDEV
+
+CTL_R0:	.ASCID	/#!AC R0=%X!XL/
+CTL_MSG: .ASCID	/#  !AD/
+CTL_DEF: .ASCID	/#DEF !AC!AC %X!XL/
+CTL_UDF: .ASCID	/#DEF !AC!AC undefined/
+CTL_UNDEF: .ASCID /#UNDEF !AD/
+CTL_BAD: .ASCID	/#BAD !AD/
+PRM:	.BLKL	6			; $FAOL's arguments
+OUTBUF:	.BLKB	160
+OUTDSC:	.LONG	160			; $FAOL's buffer
+	.ADDRESS OUTBUF
+LINE:	.LONG	0			; the line made, for LIB$PUT_OUTPUT
+	.ADDRESS OUTBUF
+MSGBUF:	.BLKB	256
+MSGD:	.LONG	256
+	.ADDRESS MSGBUF
+MSGLEN:	.WORD	0
+	.ALIGN	LONG
+
+N_MOUNT: .ASCIC	/MOUNT/
+N_DISMOU: .ASCIC /DISMOU/
+N_ASSIGN: .ASCIC /ASSIGN/
+P_ITEM:	.ASCIC	/MNT$_/
+P_FLAG:	.ASCIC	/MNT$M_/
+P_FLAG2: .ASCIC	/MNT2$M_/
+P_DMT:	.ASCIC	/DMT$M_/
+
+; The ops: the name, the routine.
+OPS:	NAMEFLD	MOUNT
+	.ADDRESS DO_MOUNT
+	.LONG	0
+	NAMEFLD	DISMOU
+	.ADDRESS DO_DISMOU
+	.LONG	0
+	NAMEFLD	ASSIGN
+	.ADDRESS DO_ASSIGN
+	.LONG	0
+	NAMEFLD	DEFS
+	.ADDRESS DO_DEFS
+	.LONG	0
+OPSEND:
+
+; $MOUNT's items (the manuals' list, VMS 7.1's and VSI's).
+ITEMS:	ITEM	DEVNAM,K_STR
+	ITEM	VOLNAM,K_STR
+	ITEM	LOGNAM,K_STR
+	ITEM	COMMENT,K_STR
+	ITEM	PROCESSOR,K_STR
+	ITEM	VOLSET,K_STR
+	ITEM	SHANAM,K_STR
+	ITEM	SHAMEM,K_STR
+	ITEM	SHAMEM_COPY,K_STR
+	ITEM	SHAMEM_MGCOPY,K_STR
+	ITEM	UCS,K_STR
+	ITEM	ACCESSED,K_LONG
+	ITEM	BLOCKSIZE,K_LONG
+	ITEM	DENSITY,K_LONG
+	ITEM	EXTENSION,K_LONG
+	ITEM	EXTENT,K_LONG
+	ITEM	FILEID,K_LONG
+	ITEM	LIMIT,K_LONG
+	ITEM	OWNER,K_LONG
+	ITEM	VPROT,K_LONG
+	ITEM	QUOTA,K_LONG
+	ITEM	RECORDSIZ,K_LONG
+	ITEM	WINDOW,K_LONG
+	ITEM	FLAGS,K_FLG
+	SPECIAL	TRUNC,K_TRUNC
+	SPECIAL	ITEM,K_ITEM
+	SPECIAL	ZERO,K_ZERO
+	SPECIAL	DEV,K_DEV
+	SPECIAL	VOL,K_VOL
+	SPECIAL	LOG,K_LOG
+ITEMSEND:
+
+; MNT$_FLAGS's bits.
+FLAGS:	FLAG	CLUSTER
+	FLAG	EXTENT
+	FLAG	FOREIGN
+	FLAG	GROUP
+	FLAG	INCLUDE
+	FLAG	INIT_CONT
+	FLAG	MESSAGE
+	FLAG	MINICOPY_OPTIONAL
+	FLAG	MULTI_VOL
+	FLAG	NOASSIST
+	FLAG	NOAUTO
+	FLAG	NOCACHE
+	FLAG	NOCOPY
+	FLAG	NODISKQ
+	FLAG	NOHDR3
+	FLAG	NOLABEL
+	FLAG	NOMNTVER
+	FLAG	NOREBUILD
+	FLAG	NOUNLOAD
+	FLAG	NOWRITE
+	FLAG	OVR_ACCESS
+	FLAG	OVR_EXP
+	FLAG	OVR_IDENT
+	FLAG	OVR_LOCK
+	FLAG	OVR_SETID
+	FLAG	OVR_SHAMEM
+	FLAG	OVR_VOLO
+	FLAG	QUOTA
+	FLAG	READCHECK
+	FLAG	REQUIRE_MEMBERS
+	FLAG	SHARE
+	FLAG	SYSTEM
+	FLAG	TAPE_DATA_WRITE
+	FLAG	VERIFY_LABEL
+	FLAG	WRITECHECK
+	FLAG	WRITETHRU
+	FLAG2	CDROM
+	FLAG2	COMPACTION
+	FLAG2	DISKQ
+	FLAG2	NOCOMPACTION
+	FLAG2	OVR_NOFE
+	FLAG2	OVR_SECURITY
+	FLAG2	SUBSYSTEM
+	FLAG2	XAR
+	SPECIAL	NOLIST,K_NOLIST
+	SPECIAL	BADLIST,K_BADLIST
+	SPECIAL	BADBUF,K_BADBUF
+	SPECIAL	FLAGS4,K_FLAGS4
+	SPECIAL	FLAGS,K_FLAGS
+FLAGSEND:
+
+; $DISMOU's flags.
+DMTS:	DFLAG	ABORT
+	DFLAG	CLUSTER
+	DFLAG	FORCE
+	DFLAG	MINICOPY_OPTIONAL
+	DFLAG	MINICOPY_REQUIRED
+	DFLAG	NOUNLOAD
+	DFLAG	OVR_CHECKS
+	DFLAG	UNIT
+	DFLAG	UNLOAD
+	SPECIAL	BADDEV,K_BADDEV
+DMTSEND:
+
+	.PSECT	MN_CODE,EXE,NOWRT,LONG
+
+; SHOW writes a line: CTL's directives (4(AP), by reference) with PRM's
+; arguments.
+	.ENTRY	SHOW,^M<>
+	$FAOL_S	CTRSTR=@4(AP), OUTLEN=LINE, OUTBUF=OUTDSC, PRMLST=PRM
+	PUSHAQ	LINE
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RET
+
+; REPORT writes "#name R0=%Xr0" and the status's message: the name
+; counted at 4(AP), r0 at 8(AP).
+	.ENTRY	REPORT,^M<>
+	MOVL	4(AP),PRM
+	MOVL	8(AP),PRM+4
+	PUSHAQ	CTL_R0
+	CALLS	#1,SHOW
+	CLRW	MSGLEN
+	$GETMSG_S MSGID=8(AP), MSGLEN=MSGLEN, BUFADR=MSGD, FLAGS=#15
+	MOVZWL	MSGLEN,PRM
+	MOVAB	MSGBUF,PRM+4
+	PUSHAQ	CTL_MSG
+	CALLS	#1,SHOW
+	RET
+
+; TOKLINE writes CTL (4(AP), by reference) with the token R9 bytes at
+; R8 (8(AP) and 12(AP)).
+	.ENTRY	TOKLINE,^M<>
+	MOVL	8(AP),PRM
+	MOVL	12(AP),PRM+4
+	PUSHL	4(AP)
+	CALLS	#1,SHOW
+	RET
+
+; NEXTTOK: the next token of the command line, from R6 (R7 bytes left):
+; R8 its address and R9 its length, and R0 1; R0 0 at the end. A JSB
+; routine; R1 changed too.
+NEXTTOK:
+10$:	TSTL	R7
+	BEQL	90$
+	CMPB	(R6),#^A/ /
+	BNEQ	20$
+	INCL	R6
+	DECL	R7
+	BRB	10$
+20$:	MOVL	R6,R8
+	LOCC	#^A/ /,R7,(R6)		; R1: the blank after it, or the end
+	SUBL3	R8,R1,R9
+	MOVL	R1,R6
+	MOVL	R0,R7
+	MOVL	#1,R0
+	RSB
+90$:	CLRL	R0
+	RSB
+
+; LOOKUP: the entry from R2 to R3 whose name is the R5 bytes at R4:
+; R2 the entry, or 0. A JSB routine; R0 and R1 changed.
+LOOKUP:
+10$:	CMPL	R2,R3
+	BGEQU	80$
+	CMPB	R5,(R2)
+	BNEQ	20$
+	PUSHR	#^M<R2,R3,R4,R5>
+	CMPC3	R5,(R4),1(R2)
+	POPR	#^M<R2,R3,R4,R5>
+	BEQL	90$
+20$:	ADDL2	#ENTSIZ,R2
+	BRB	10$
+80$:	CLRL	R2
+90$:	RSB
+
+; HEX: the VALL bytes at VALA as a hex number, in NUM. A JSB routine;
+; R0 and R1 changed.
+HEX:	CLRL	NUM
+	PUSHAL	NUM
+	PUSHL	VALA
+	PUSHL	VALL
+	CALLS	#3,G^LIB$CVT_HTB
+	RSB
+
+; ADDSTR: a string item, code R3, the text VALA and VALL (its quotes
+; taken off), at R10. A JSB routine; R0 and R1 changed.
+ADDSTR:	CMPL	VALL,#2
+	BLSS	10$
+	MOVL	VALA,R1
+	CMPB	(R1),#^A/"/
+	BNEQ	10$
+	ADDL3	VALL,VALA,R0
+	CMPB	-1(R0),#^A/"/
+	BNEQ	10$
+	INCL	VALA
+	SUBL2	#2,VALL
+10$:	MOVW	VALL,(R10)
+	MOVW	R3,2(R10)
+	MOVL	VALA,4(R10)
+	CLRL	8(R10)
+	MOVL	R10,LASTS
+	ADDL2	#12,R10
+	RSB
+
+; DO_MOUNT: the item list from the tokens, then $MOUNT.
+	.ENTRY	DO_MOUNT,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	MOVAL	ILIST,R10
+	MOVAL	VALS,R11
+	CLRL	LASTS
+	CLRQ	FLAGQ
+	MOVL	#8,FLAGLEN
+	CLRL	FLAGSEEN
+	CLRL	MODE
+	CLRL	BADBUF
+TOKEN:	JSB	NEXTTOK
+	BLBS	R0,5$
+	BRW	CALL
+5$:	MOVAL	ILEND,R0		; room for one more and MNT$_FLAGS
+	SUBL2	#28,R0
+	CMPL	R10,R0
+	BLSSU	6$
+	BRW	BAD
+6$:	LOCC	#^A/=/,R9,(R8)
+	TSTL	R0
+	BNEQ	KEYED
+	BRW	BARE
+KEYED:	MOVL	R8,R4			; the name
+	SUBL3	R8,R1,R5
+	ADDL3	#1,R1,VALA		; the text after "="
+	SUBL3	#1,R0,VALL
+	MOVAB	ITEMS,R2
+	MOVAB	ITEMSEND,R3
+	JSB	LOOKUP
+	TSTL	R2
+	BNEQ	10$
+	BRW	BAD
+10$:	BLBS	E_DEF(R2),15$
+	BRW	UNDEF
+15$:	CASEB	E_KIND(R2),#0,#8
+20$:	.WORD	K0-20$, K1-20$, K2-20$, K3-20$, K4-20$, K5-20$
+	.WORD	K6-20$, K7-20$, K8-20$
+K2:	BRW	BAD
+K0:	MOVL	E_VAL(R2),R3		; a string item
+	JSB	ADDSTR
+	BRW	TOKEN
+K6:	MOVL	#MNT$_DEVNAM,R3
+	JSB	ADDSTR
+	BRW	TOKEN
+K7:	MOVL	#MNT$_VOLNAM,R3
+	JSB	ADDSTR
+	BRW	TOKEN
+K8:	MOVL	#MNT$_LOGNAM,R3
+	JSB	ADDSTR
+	BRW	TOKEN
+K1:	JSB	HEX			; a longword item
+	MOVL	NUM,(R11)
+	MOVW	#4,(R10)
+	MOVW	E_VAL(R2),2(R10)
+	MOVL	R11,4(R10)
+	CLRL	8(R10)
+	ADDL2	#4,R11
+	ADDL2	#12,R10
+	BRW	TOKEN
+K3:	JSB	HEX			; TRUNC
+	TSTL	LASTS
+	BEQL	30$
+	MOVW	NUM,@LASTS
+30$:	BRW	TOKEN
+K4:	JSB	HEX			; ITEM
+	MOVW	#4,(R10)
+	MOVW	NUM,2(R10)
+	MOVAL	ZEROL,4(R10)
+	CLRL	8(R10)
+	ADDL2	#12,R10
+	BRW	TOKEN
+K5:	MOVL	VALA,R4			; ZERO: the item named
+	MOVL	VALL,R5
+	MOVAB	ITEMS,R2
+	MOVAB	ITEMSEND,R3
+	JSB	LOOKUP
+	TSTL	R2
+	BNEQ	40$
+	BRW	BAD
+40$:	BLBS	E_DEF(R2),45$
+	BRW	UNDEF
+45$:	CLRW	(R10)
+	MOVW	E_VAL(R2),2(R10)
+	MOVAL	ZEROL,4(R10)
+	CLRL	8(R10)
+	ADDL2	#12,R10
+	BRW	TOKEN
+BARE:	MOVL	R8,R4
+	MOVL	R9,R5
+	MOVAB	FLAGS,R2
+	MOVAB	FLAGSEND,R3
+	JSB	LOOKUP
+	TSTL	R2
+	BNEQ	50$
+	BRW	BAD
+50$:	BLBS	E_DEF(R2),55$
+	BRW	UNDEF
+55$:	CASEB	E_KIND(R2),#0,#7
+60$:	.WORD	B0-60$, B1-60$, B2-60$, B3-60$, B4-60$, B5-60$
+	.WORD	B6-60$, B7-60$
+B2:	BRW	BAD
+B0:	BISL2	E_VAL(R2),FLAGQ		; a flag, first longword
+	MOVL	#1,FLAGSEEN
+	BRW	TOKEN
+B1:	BISL2	E_VAL(R2),FLAGQ+4	; second longword
+	MOVL	#1,FLAGSEEN
+	BRW	TOKEN
+B3:	MOVL	#1,MODE			; NOLIST
+	BRW	TOKEN
+B4:	MOVL	#2,MODE			; BADLIST
+	BRW	TOKEN
+B5:	MOVL	#1,BADBUF		; BADBUF
+	BRW	TOKEN
+B6:	MOVL	#4,FLAGLEN		; FLAGS4
+	MOVL	#1,FLAGSEEN
+	BRW	TOKEN
+B7:	MOVL	#1,FLAGSEEN		; FLAGS
+	BRW	TOKEN
+UNDEF:	PUSHL	R8			; a name this VMS doesn't define
+	PUSHL	R9
+	PUSHAQ	CTL_UNDEF
+	CALLS	#3,TOKLINE
+	BRW	TOKEN
+BAD:	PUSHL	R8
+	PUSHL	R9
+	PUSHAQ	CTL_BAD
+	CALLS	#3,TOKLINE
+	RET
+CALL:	BLBC	FLAGSEEN,70$		; MNT$_FLAGS last
+	MOVW	FLAGLEN,(R10)
+	MOVW	#MNT$_FLAGS,2(R10)
+	MOVAQ	FLAGQ,4(R10)
+	CLRL	8(R10)
+	ADDL2	#12,R10
+70$:	CLRL	(R10)
+	BLBC	BADBUF,75$
+	MOVL	#4,ILIST+4		; page 0: no access
+75$:	CMPL	MODE,#1
+	BNEQ	80$
+	PUSHL	#0			; NOLIST
+	BRB	90$
+80$:	CMPL	MODE,#2
+	BNEQ	85$
+	PUSHL	#4			; BADLIST
+	BRB	90$
+85$:	PUSHAL	ILIST
+90$:	CALLS	#1,G^SYS$MOUNT
+	PUSHL	R0
+	PUSHAB	N_MOUNT
+	CALLS	#2,REPORT
+	RET
+
+; GETDEV: the next token as DEVD; R0 0 if there is none. A JSB routine.
+GETDEV:	JSB	NEXTTOK
+	BLBC	R0,10$
+	MOVL	R9,DEVD
+	MOVL	R8,DEVD+4
+10$:	RSB
+
+; DO_DISMOU: the device, the flags, then $DISMOU.
+	.ENTRY	DO_DISMOU,^M<R2,R3,R4,R5,R6,R7,R8,R9>
+	JSB	GETDEV
+	BLBC	R0,BADD
+	CLRL	DFLAGS
+	CLRL	BADDEV
+DLOOP:	JSB	NEXTTOK
+	BLBC	R0,CALLD
+	MOVL	R8,R4
+	MOVL	R9,R5
+	MOVAB	DMTS,R2
+	MOVAB	DMTSEND,R3
+	JSB	LOOKUP
+	TSTL	R2
+	BEQL	BADD
+	BLBC	E_DEF(R2),UNDEFD
+	CMPB	E_KIND(R2),#K_BADDEV
+	BEQL	20$
+	BISL2	E_VAL(R2),DFLAGS
+	BRB	DLOOP
+20$:	MOVL	#1,BADDEV
+	BRB	DLOOP
+UNDEFD:	PUSHL	R8
+	PUSHL	R9
+	PUSHAQ	CTL_UNDEF
+	CALLS	#3,TOKLINE
+	BRB	DLOOP
+BADD:	MOVZWL	CMDLEN,R9
+	MOVAB	CMDBUF,R8
+	PUSHL	R8
+	PUSHL	R9
+	PUSHAQ	CTL_BAD
+	CALLS	#3,TOKLINE
+	RET
+CALLD:	PUSHL	DFLAGS
+	BLBC	BADDEV,30$
+	PUSHL	#4			; page 0: no access
+	BRB	40$
+30$:	PUSHAQ	DEVD
+40$:	CALLS	#2,G^SYS$DISMOU
+	PUSHL	R0
+	PUSHAB	N_DISMOU
+	CALLS	#2,REPORT
+	RET
+
+; DO_ASSIGN: $ASSIGN of a channel to the device, then $DASSGN.
+	.ENTRY	DO_ASSIGN,^M<R2,R3,R4,R5,R6,R7,R8,R9>
+	JSB	GETDEV
+	BLBC	R0,BADD
+	$ASSIGN_S DEVNAM=DEVD, CHAN=CHAN
+	PUSHL	R0
+	PUSHL	R0
+	PUSHAB	N_ASSIGN
+	CALLS	#2,REPORT
+	POPL	R0
+	BLBC	R0,10$
+	$DASSGN_S CHAN=CHAN
+10$:	RET
+
+; DEFTAB writes a table's names and values, R2 to R3, below K_SPECIAL:
+; the prefix counted at 4(AP), the second-longword flags' at 8(AP).
+	.ENTRY	DEFTAB,^M<R2,R3>
+10$:	CMPL	R2,R3
+	BGEQU	90$
+	CMPB	E_KIND(R2),#K_SPECIAL
+	BGEQU	40$
+	MOVL	4(AP),PRM
+	CMPB	E_KIND(R2),#K_W1
+	BNEQ	20$
+	TSTL	8(AP)
+	BEQL	20$
+	MOVL	8(AP),PRM
+20$:	MOVL	R2,PRM+4
+	MOVL	E_VAL(R2),PRM+8
+	BLBC	E_DEF(R2),30$
+	PUSHAQ	CTL_DEF
+	BRB	35$
+30$:	PUSHAQ	CTL_UDF
+35$:	CALLS	#1,SHOW
+40$:	ADDL2	#ENTSIZ,R2
+	BRB	10$
+90$:	RET
+
+; DO_DEFS: every table's names and values.
+	.ENTRY	DO_DEFS,^M<R2,R3>
+	MOVAB	ITEMS,R2
+	MOVAB	ITEMSEND,R3
+	CLRL	-(SP)
+	PUSHAB	P_ITEM
+	CALLS	#2,DEFTAB
+	MOVAB	FLAGS,R2
+	MOVAB	FLAGSEND,R3
+	PUSHAB	P_FLAG2
+	PUSHAB	P_FLAG
+	CALLS	#2,DEFTAB
+	MOVAB	DMTS,R2
+	MOVAB	DMTSEND,R3
+	CLRL	-(SP)
+	PUSHAB	P_DMT
+	CALLS	#2,DEFTAB
+	RET
+
+; MN193: the command line read, its first token the op, and the op's
+; routine called.
+	.ENTRY	MN193,^M<R2,R3,R4,R5,R6,R7,R8,R9>
+	PUSHAW	CMDLEN
+	CLRL	-(SP)
+	PUSHAQ	CMDD
+	CALLS	#3,G^LIB$GET_FOREIGN
+	MOVAB	CMDBUF,R6
+	MOVZWL	CMDLEN,R7
+	JSB	NEXTTOK
+	BLBC	R0,BADOP
+	MOVL	R8,R4
+	MOVL	R9,R5
+	MOVAB	OPS,R2
+	MOVAB	OPSEND,R3
+	JSB	LOOKUP
+	TSTL	R2
+	BEQL	BADOP
+	CALLS	#0,@E_VAL(R2)
+	BRB	DONE
+BADOP:	MOVZWL	CMDLEN,PRM
+	MOVAB	CMDBUF,PRM+4
+	PUSHAQ	CTL_BAD
+	CALLS	#1,SHOW
+DONE:	MOVL	#1,R0
+	RET
+	.END	MN193
