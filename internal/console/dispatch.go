@@ -189,7 +189,19 @@ func (d *Dispatcher) bindGrammar() {
 	g.Bind("SHOW_DEFAULT", func(r *dcl.Result) error { return d.Console.cmd().ShowDefault() })
 
 	// SHOW SYSTEM and SHOW PROCESS (docs/planning/PHASE-44.md, subtask 10).
-	g.Bind("SHOW_SYSTEM", func(r *dcl.Result) error { return d.Console.cmd().ShowSystem() })
+	g.Bind("SHOW_SYSTEM", func(r *dcl.Result) error {
+		return d.Console.cmd().ShowSystem(dclcmd.SystemOptions{
+			HasBatch: r.Present("BATCH"), Batch: !r.Negated("BATCH"),
+			HasInteractive: r.Present("INTERACTIVE"), Interactive: !r.Negated("INTERACTIVE"),
+			HasNetwork: r.Present("NETWORK"), Network: !r.Negated("NETWORK"),
+			HasSubprocess: r.Present("SUBPROCESS"), Subprocess: !r.Negated("SUBPROCESS"),
+			Process:        r.String("PROCESS"),
+			Identification: r.String("IDENTIFICATION"),
+			OwnerUIC:       r.String("OWNER_UIC"),
+			State:          r.String("STATE"),
+			NoHeading:      r.Negated("HEADING"),
+		})
+	})
 	g.Bind("SHOW_USERS", func(r *dcl.Result) error {
 		opts := dclcmd.UsersOptions{
 			Username:       r.String("USERNAME"),
@@ -680,7 +692,7 @@ func (d *Dispatcher) bindGrammar() {
 			"TO": corevms.OperatorComplete, "PENDING": corevms.OperatorPending, "ABORT": corevms.OperatorAbort,
 		} {
 			if r.Present(name) {
-				opts.Answer, opts.Request = kind, uint32(r.Int(name))
+				opts.HasAnswer, opts.Answer, opts.Request = true, kind, uint32(r.Int(name))
 			}
 		}
 
@@ -807,6 +819,10 @@ func (d *Dispatcher) bindGrammar() {
 
 	// Phase 09 (internal/io): device abstraction and logical name tables.
 	g.Bind("SHOW_DEVICE", func(r *dcl.Result) error {
+		if r.Present("FILES") {
+			return d.Console.cmd().ShowDeviceFiles(r.String("NAME"))
+		}
+
 		return d.Console.cmd().ShowDevices(r.String("NAME"), r.Present("FULL"))
 	})
 

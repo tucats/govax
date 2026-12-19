@@ -28,10 +28,11 @@ import (
 
 // MarkForDismount marks device's volume for dismount: every mount of it
 // is taken away, and done is called once it has been dismounted, after
-// the last file open on it closes (DismountMarked). It reports whether
+// the last file open on it closes (DismountMarked). noUnload is the
+// marking dismount's DMT$M_NOUNLOAD (MarkedNoUnload). It reports whether
 // anything is mounted there. The caller deletes the volume's logical
 // names, as a dismount does.
-func (t *MountTable) MarkForDismount(device string, done func()) bool {
+func (t *MountTable) MarkForDismount(device string, noUnload bool, done func()) bool {
 	entry, ok := t.mounts[normalizeDeviceName(device)]
 	if !ok {
 		return false
@@ -42,7 +43,7 @@ func (t *MountTable) MarkForDismount(device string, done func()) bool {
 		entry.owner.BaseGone = true
 	}
 
-	entry.marked, entry.markDone = true, done
+	entry.marked, entry.markDone, entry.markNoUnload = true, done, noUnload
 
 	return true
 }
@@ -53,6 +54,14 @@ func (t *MountTable) MarkedForDismount(device string) bool {
 	entry, ok := t.mounts[normalizeDeviceName(device)]
 
 	return ok && entry.marked
+}
+
+// MarkedNoUnload reports whether device's volume is marked for dismount
+// by a dismount that asked that it not be unloaded.
+func (t *MountTable) MarkedNoUnload(device string) bool {
+	entry, ok := t.mounts[normalizeDeviceName(device)]
+
+	return ok && entry.marked && entry.markNoUnload
 }
 
 // SetDismountHold gives the table held, which reports whether something

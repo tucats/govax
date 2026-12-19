@@ -137,6 +137,21 @@
    process to which it is allocated, with its UIC and process ID.
 
 3 Qualifiers
+/FILES
+
+   Lists the files open on the volume of each mounted disk, with the
+   name and process ID of the process that has each one open:
+
+     Files accessed on device GOVAX$DUA2: on 19-DEC-2026 07:34:09.83
+
+     Process name      PID     File name
+                     00000000  [000000]INDEXF.SYS;1
+     BATCH_15        00000120  [000000]MN193.DAT;1
+
+   The index file, which the file system holds open while the volume is
+   mounted, has no process.  A file that a process opens more than once
+   is listed once for each open.
+
 /FULL
 
    Displays all the details of each device.  For a disk with a mounted
@@ -883,9 +898,86 @@
    working set (with paging off, the pages of its address space that are
    in memory).
 
+   A subprocess is marked S in a last column, and a batch job's process
+   B.
+
    Format
 
      SHOW SYSTEM
+
+3 Qualifiers
+/BATCH
+
+      /BATCH
+      /NOBATCH
+
+   Lists batch jobs' processes.  When you specify any of /BATCH,
+   /INTERACTIVE, /NETWORK, and /SUBPROCESS, only the kinds of process
+   that you specify are listed; with none of them, every process is
+   listed.  /NOBATCH omits batch jobs' processes.
+
+/HEADING
+
+      /HEADING (default)
+      /NOHEADING
+
+   /NOHEADING omits the first line and the column headings.
+
+/IDENTIFICATION
+
+      /IDENTIFICATION=pid
+
+   Lists only the process with this process ID, in hexadecimal.
+
+/INTERACTIVE
+
+      /INTERACTIVE
+      /NOINTERACTIVE
+
+   Lists interactive processes: logins at a terminal, including the
+   console and logins over SSH or the web.  /NOINTERACTIVE omits them.
+
+/NETWORK
+
+      /NETWORK
+      /NONETWORK
+
+   Lists network processes.  govax has none, so /NETWORK alone lists no
+   process.
+
+/OWNER_UIC
+
+      /OWNER_UIC=uic
+
+   Lists only the processes with this UIC, given in any of its forms
+   ([200,201], [TESTER]).
+
+/PROCESS
+
+      /PROCESS=name
+
+   Lists only the processes with this name, which may contain the
+   wildcards * and %.
+
+/STATE
+
+      /STATE=state
+
+   Lists only the processes in this scheduling state (LEF, HIB, CUR,
+   ...), which may contain the wildcards * and %.
+
+/SUBPROCESS
+
+      /SUBPROCESS
+      /NOSUBPROCESS
+
+   Lists subprocesses.  /NOSUBPROCESS omits them.
+
+3 Example
+
+     $ SHOW SYSTEM/BATCH/NOHEADING
+
+   Lists the processes of batch jobs, with no first line or headings.
 
 2 TERMINAL
 

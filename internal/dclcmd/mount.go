@@ -552,6 +552,14 @@ func (c *Context) mountInDrive(physical, label, logical string, anyLabel bool, q
 	// and its label checked once it is mounted.
 	id, known := c.Mounts.AttachedIdentity(physical)
 
+	// A mount that has read the pack gives its drive RCT, whatever it
+	// finds: VMS 7.1's drive had it after a $MOUNT refused with
+	// INCVOLLABEL, and not after one refused before the read
+	// (testdata/mnt193's C05 and C06).
+	if known {
+		c.driveRead(physical)
+	}
+
 	if known && !anyLabel && strings.TrimRight(id.Label, " ") != label {
 		return incorrectLabel(id)
 	}
@@ -579,6 +587,14 @@ func (c *Context) mountInDrive(physical, label, logical string, anyLabel bool, q
 	c.defineVolumeName(physical)
 
 	return c.mounted(physical, logical, q, o, a.WriteLocked && q.Write)
+}
+
+// driveRead gives physical's drive, whose pack a mount has read, the RCT
+// a drive learns then (diskDevChar), if the drive has a device.
+func (c *Context) driveRead(physical string) {
+	if d, found := c.Devices.Find(physical); found {
+		d.DevChar |= devRCT
+	}
 }
 
 // driveMounted gives physical's drive, whose volume was just mounted,
@@ -1096,7 +1112,7 @@ func (c *Context) DismountVolume(device string, abort, noUnload, overrideChecks 
 		volume, mounted = c.mountedVolumeOn(physical)
 	}
 
-	c.overrideChecks = overrideChecks
+	c.overrideChecks, c.noUnload = overrideChecks, noUnload
 
 	err := c.dismountCommand(device, abort)
 
@@ -1615,7 +1631,7 @@ func (m markedForDismount) Unwrap() error { return m.ConditionError }
 // waits for the dismount itself, at the last file's close. It writes
 // MARKEDDMT and returns it.
 func (c *Context) markVolume(physical string, o rms.Ownership, name string, labeled bool, base string) error {
-	c.Mounts.MarkForDismount(physical, func() { c.releaseDevice(physical, o) })
+	c.Mounts.MarkForDismount(physical, c.noUnload, func() { c.releaseDevice(physical, o) })
 	c.forgetVolumeNames(o, physical, name, labeled, base)
 
 	text := vmserrors.New(vmserrors.DISM_MARKEDDMT, physical+":").Error()

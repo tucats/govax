@@ -80,7 +80,7 @@ var mountMessages = map[uint32]Message{
 	0x007281F8: {Facility: "MOUNT", Ident: "BATCHNOOPR", Text: "no operator available to service batch request"},
 	0x00728200: {Facility: "MOUNT", Ident: "MOUNEWVOL", Text: "MOUNT new relative volume !ZB (!AD) on !AD!/", FAOCount: 5},
 	0x00728208: {Facility: "MOUNT", Ident: "REMOUVOL", Text: "REMOUNT relative volume !ZB (!AD) on !AD!/", FAOCount: 5},
-	0x00728210: {Facility: "MOUNT", Ident: "OBSOLETE", Text: ""},
+	0x00728210: {Facility: "MOUNT", Ident: "OBSOLETE", Text: " "},
 	0x00728218: {Facility: "MOUNT", Ident: "VOLOERR", Text: "must override owner identifier field in VOL1 label on !AD!/", FAOCount: 2},
 	0x00728220: {Facility: "MOUNT", Ident: "BADINIT", Text: "unknown keyword on /INITIALIZE qualifier"},
 	0x00728228: {Facility: "MOUNT", Ident: "DISMAL", Text: "all of the volumes have been dismounted"},

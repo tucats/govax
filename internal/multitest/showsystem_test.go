@@ -1,6 +1,7 @@
 package multitest_test
 
 import (
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -87,4 +88,82 @@ func TestShowSystemSessions(t *testing.T) {
 	if diff := int64(up) - int64(charged+null); diff < 0 || diff > 10_000 {
 		t.Errorf("charged %d + null %d is not the uptime %d", charged, null, up)
 	}
+}
+
+// TestShowSystemQualifiers is SHOW SYSTEM's selection qualifiers
+// (docs/planning/PHASE-193 - mount services.md): a batch job's process
+// marked B and chosen by /BATCH, as VMS 7.1 showed one (testdata/mnt193's
+// G03), and left out by /NOBATCH; /INTERACTIVE, /PROCESS, /STATE,
+// /OWNER_UIC, /IDENTIFICATION, and /NOHEADING.
+func TestShowSystemQualifiers(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Homes: true, Accounts: []corevms.UserAccount{alice}})
+
+	if _, err := s.Login("ALICE"); err != nil {
+		t.Fatal(err)
+	}
+
+	queues := filepath.Join(t.TempDir(), "qman.json")
+	s.C.QueueFile = queues
+	s.C.RTL.System.SetQueueFile(queues)
+
+	s.WriteFile("DUA1:[ALICE]LONG.COM", "$ WAIT 01:00:00")
+
+	for _, cmd := range []string{
+		"START/QUEUE/MANAGER", "INITIALIZE/QUEUE/BATCH/START SYS193_Q",
+		"SUBMIT/QUEUE=SYS193_Q/NOPRINTER/NOLOG/USER=ALICE DUA1:[ALICE]LONG.COM",
+	} {
+		if out := s.Dispatch(cmd); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
+			t.Fatalf("%s: %s", cmd, out)
+		}
+	}
+
+	if err := s.RunUntil(func() bool { return s.C.RTL.System.ExecutingJobs() == 1 }); err != nil {
+		t.Fatal(err)
+	}
+
+	batch := regexp.MustCompile(`(?m)^([0-9A-F]{8}) BATCH_\d+ +\S+ +.*  B$`)
+	alicePID := ""
+
+	for _, tc := range []struct {
+		cmd       string
+		want, not []string
+	}{
+		{cmd: "SHOW SYSTEM", want: []string{batch.String(), `(?m)^[0-9A-F]{8} ALICE `, `Pid    Process Name`}},
+		{cmd: "SHOW SYSTEM/BATCH", want: []string{batch.String(), `Pid    Process Name`}, not: []string{`(?m)^[0-9A-F]{8} ALICE `, `(?m)^[0-9A-F]{8} JOB_CONTROL`}},
+		{cmd: "SHOW SYSTEM/NOBATCH", want: []string{`(?m)^[0-9A-F]{8} ALICE `, `(?m)^[0-9A-F]{8} JOB_CONTROL`}, not: []string{`BATCH_`}},
+		{cmd: "SHOW SYSTEM/INTERACTIVE/NOHEADING", want: []string{`(?m)^[0-9A-F]{8} ALICE `}, not: []string{`BATCH_`, `JOB_CONTROL`, `Pid`, `Uptime`}},
+		{cmd: "SHOW SYSTEM/PROCESS=AL%CE", want: []string{`(?m)^[0-9A-F]{8} ALICE `}, not: []string{`BATCH_`, `JOB_CONTROL`}},
+		{cmd: "SHOW SYSTEM/STATE=L%F", want: []string{`(?m)^[0-9A-F]{8} ALICE `, `BATCH_`}, not: []string{`JOB_CONTROL`}},
+		{cmd: "SHOW SYSTEM/OWNER_UIC=[ALICE]", want: []string{`(?m)^[0-9A-F]{8} ALICE `, `BATCH_`}, not: []string{`JOB_CONTROL`}},
+		{cmd: "SHOW SYSTEM/IDENTIFICATION=XYZ", want: []string{`%SYSTEM-F-IVIDENT`}},
+	} {
+		got := s.Dispatch(tc.cmd)
+
+		for _, w := range tc.want {
+			if !regexp.MustCompile(w).MatchString(got) {
+				t.Errorf("%s: no line like %s:\n%s", tc.cmd, w, got)
+			}
+		}
+
+		for _, n := range tc.not {
+			if regexp.MustCompile(n).MatchString(got) {
+				t.Errorf("%s: a line like %s:\n%s", tc.cmd, n, got)
+			}
+		}
+
+		if m := regexp.MustCompile(`(?m)^([0-9A-F]{8}) ALICE `).FindStringSubmatch(got); m != nil {
+			alicePID = m[1]
+		}
+	}
+
+	got := s.Dispatch("SHOW SYSTEM/NOHEADING/IDENTIFICATION=" + alicePID)
+	if strings.Count(got, "\n") != 1 || !strings.HasPrefix(got, alicePID+" ALICE ") {
+		t.Errorf("SHOW SYSTEM/IDENTIFICATION=%s: want ALICE's line alone:\n%s", alicePID, got)
+	}
+
+	s.Dispatch("STOP/QUEUE/ENTRY=1 SYS193_Q")
 }

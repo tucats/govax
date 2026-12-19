@@ -154,6 +154,7 @@ grammar console
     syntax show_device
         parameter name/type=$name
         qualifier full
+        qualifier files
         
     type dev_class
         keyword disk
@@ -482,12 +483,29 @@ grammar console
         ! "govax-native extension" comment at MOUNT's definition below.
         syntax          show_default
 
-        ! SHOW SYSTEM and SHOW PROCESS [name] [/IDENTIFICATION=pid]
+        ! SHOW SYSTEM [/[NO]BATCH] [/[NO]INTERACTIVE] [/[NO]NETWORK]
+        ! [/[NO]SUBPROCESS] [/PROCESS=name] [/IDENTIFICATION=pid]
+        ! [/OWNER_UIC=uic] [/STATE=state] [/NOHEADING] (docs/planning/
+        ! PHASE-193 - mount services.md) and SHOW PROCESS [name]
+        ! [/IDENTIFICATION=pid]
         ! [/PRIVILEGES] [/RIGHTS] [/QUOTAS] [/SUBPROCESSES] (docs/PHASE-44.md,
         ! subtask 10; /RIGHTS and /QUOTAS docs/planning/PHASE-95 -
         ! authentication.md; /SUBPROCESSES docs/planning/PHASE-174 - RUN
         ! process.md); internal/dclcmd/showsys.go.
         syntax          show_system
+            qualifier   batch
+            qualifier   interactive
+            qualifier   network
+            qualifier   subprocess
+            qualifier   heading
+            qualifier   process             -
+                        /type=$string/default=""
+            qualifier   identification      -
+                        /type=$string
+            qualifier   owner_uic           -
+                        /type=$string
+            qualifier   state               -
+                        /type=$string
         syntax          show_process
             qualifier   identification      -
                         /type=$string

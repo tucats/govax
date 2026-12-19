@@ -110,6 +110,10 @@ type Context struct {
 	// (DismountVolume): a volume in use is marked for dismount.
 	overrideChecks bool
 
+	// noUnload is the dismount's DMT$M_NOUNLOAD (DismountVolume), which
+	// a volume marked for dismount keeps.
+	noUnload bool
+
 	// AskConfirm asks /CONFIRM's question about one file (confirm.go): it
 	// shows prompt at the terminal and reads the reply, ok false at the
 	// terminal's end of file (Ctrl/Z). Unlike AskParameter, it asks in a

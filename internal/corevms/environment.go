@@ -503,6 +503,7 @@ func (env *Environment) UseSession(s *rms.Session) {
 
 	if s != nil {
 		s.Credentials = env.Credentials
+		s.PID = env.Process.PID
 		s.HostAccess = func() bool { return env.HostAllowed() == 0 }
 		s.VolumeReach = env.VolumeReach
 		s.Terminals = env

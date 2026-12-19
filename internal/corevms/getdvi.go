@@ -374,12 +374,16 @@ func (env *Environment) transactionCount(d *iodev.Device) uint32 {
 	return uint32(1 + env.Mounts.OpenFiles(d.Name))
 }
 
-// logicalVolumeName is d's DVI$_LOGVOLNAM: the DISK$label name MOUNT
-// gave the volume, "" with nothing mounted. VMS 7.1 gave it for a system
-// or group volume to every process, and for a shared or private one only
-// to a job with one mount of it: "" to another job, and "" to a job that
-// had mounted it twice (testdata/vol148's M03, J12, J14, D01). govax
-// follows that rule; why VMS has it is unconfirmed.
+// logicalVolumeName is d's DVI$_LOGVOLNAM: the logical name MOUNT's
+// third parameter (MNT$_LOGNAM) gave the volume, as VMS 7.1 gave WORK193
+// for a subprocess's private mount (testdata/mnt193's F05), else the
+// DISK$label name MOUNT gave it; "" with nothing mounted. A system or
+// group volume's own name is taken the same way (unconfirmed). VMS 7.1
+// gave it for a system or group volume to every process, and for a
+// shared or private one only to a job with one mount of it: "" to
+// another job, and "" to a job that had mounted it twice
+// (testdata/vol148's M03, J12, J14, D01). govax follows that rule; why
+// VMS has it is unconfirmed.
 func (env *Environment) logicalVolumeName(d *iodev.Device) string {
 	if env.Mounts == nil {
 		return ""
@@ -395,8 +399,24 @@ func (env *Environment) logicalVolumeName(d *iodev.Device) string {
 		return ""
 	}
 
-	if (o.Kind == rms.MountShared || o.Kind == rms.MountPrivate) && o.MountsBy(env.JobMaster()) != 1 {
+	// A volume marked for dismount has lost its names, as VMS 7.1 gave
+	// one "" (testdata/mnt193's I01).
+	if env.Mounts.MarkedForDismount(d.Name) {
 		return ""
+	}
+
+	job := uint32(0)
+
+	if o.Kind == rms.MountShared || o.Kind == rms.MountPrivate {
+		if o.MountsBy(env.JobMaster()) != 1 {
+			return ""
+		}
+
+		job = env.JobMaster()
+	}
+
+	if name, ok := env.Mounts.MountName(d.Name, job); ok && name != "" {
+		return name
 	}
 
 	return "DISK$" + label
@@ -490,9 +510,17 @@ func (env *Environment) deviceOwner(d *iodev.Device) owner {
 // (devprofile.go), but a mounted disk's is its volume's. VMS 7.1 gave
 // DUA0:, mounted, its volume's (S:RWCD,O:RWCD,G:RWCD,W:RWCD), and DUA2:,
 // not mounted, its device's (S:RWPL,O:RWPL,G:R,W) (testdata/dev192's A02).
+// A private volume's is 0 to a job that hasn't mounted it, as VMS 7.1
+// gave TESTER's batch job for SYSTEM's private volume, where it gave the
+// volume's own for a shared one (testdata/mnt193's H06 and H07); why is
+// unconfirmed.
 func (env *Environment) deviceProtection(d *iodev.Device) uint32 {
 	if d.DevClass == iodev.DeviceClassDisk && env.Mounts != nil && env.Session != nil {
 		if _, mounted := env.Mounts.Lookup(d.Name); mounted {
+			if o, ok := env.Mounts.Ownership(d.Name); ok && o.Kind == rms.MountPrivate && o.MountsBy(env.JobMaster()) == 0 {
+				return 0
+			}
+
 			if _, _, protection, err := env.Session.VolumeProfile(d.Name + ":"); err == nil {
 				return uint32(protection)
 			}

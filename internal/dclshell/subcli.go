@@ -1286,11 +1286,16 @@ func (c *Interpreter) subprocessRun(cli *subprocessCLI, image, commandLine strin
 	// A Ctrl/Y ended the image (imageInterrupted): $STATUS stays as it
 	// was, in a procedure, which acts on the Ctrl/Y, and at command level
 	// 0, where VMS 7.1 left it so after Ctrl/Y and EXIT of MOUNT's image
-	// (testdata/mnt191's F01 and G01; docs/planning/PHASE-193 - mount
-	// services.md).
+	// (testdata/mnt191's F01 and G01), a failure marked as shown
+	// (keptStatus; docs/planning/PHASE-193 - mount services.md).
 	if cli.abandoned {
 		cli.abandoned = false
-		c.keepStatus()
+
+		if len(c.levels) > 0 {
+			c.keepStatus()
+		} else {
+			c.SetCommandStatus(keptStatus(c.status), c.statusErr)
+		}
 
 		return nil
 	}

@@ -92,18 +92,21 @@ type creator struct {
 	// mounts is the mount table the new file's volume is in, where its
 	// creator's opener claim goes (newfile.go); nil takes none.
 	mounts *MountTable
+
+	// pid is the creating process's, for its opener claim.
+	pid uint32
 }
 
 // creator returns the session's process as a file's creator, asking for
 // explicit.
 func (s *Session) creator(explicit ExplicitProfile) creator {
-	return creator{creds: s.Identity(), explicit: explicit, mounts: s.Mounts}
+	return creator{creds: s.Identity(), explicit: explicit, mounts: s.Mounts, pid: s.PID}
 }
 
 // creator returns the calling process as a file's creator, asking for
 // explicit.
 func (c *Context) creator(explicit ExplicitProfile) creator {
-	return creator{creds: c.Identity(), explicit: explicit, mounts: c.Mounts}
+	return creator{creds: c.Identity(), explicit: explicit, mounts: c.Mounts, pid: c.PID}
 }
 
 // newFileProfile is the profile of a file named name (NAME.TYP, no

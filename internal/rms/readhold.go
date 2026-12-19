@@ -78,7 +78,7 @@ func (r ReaderSharing) hostOps() hfs.Ops {
 func (s *Session) holdToRead(device string, m filespec.Match, shr byte, name string) (*ACPFile, error) {
 	fid := fileIDFrom(m.Fid)
 
-	claim := s.Mounts.claimOpen(device, fid, facGet, shr)
+	claim := s.Mounts.claimOpen(device, fid, facGet, shr, s.PID)
 	if claim == nil {
 		return nil, &LockedError{Name: name}
 	}

@@ -847,7 +847,10 @@ The author's run, every case passing (`testdata/mnt193b/vax`).
     (revised); the full suite, `TestMNT191Oracle`, and
     `TestDEV192Oracle` green with the images; the time an image costs
     measured. (done 2026-12-19)
-11. **The oracle**: `TestMNT193Oracle`.
+11. **The oracle**: `TestMNT193Oracle` and `TestMNT193bOracle`, each
+    probe run at govax and compared case by case; what the comparison
+    found fixed, or listed as a difference with its reason. (done
+    2026-12-19)
 12. **The security review**: a program's `$MOUNT` and `$DISMOU` at a
     remote terminal under the host lock; no host file reached through
     the services, and `GOVAX$MOUNT_CONTAINER` refused as CONTAINER
@@ -1188,8 +1191,73 @@ The author's run, every case passing (`testdata/mnt193b/vax`).
     (unconfirmed). multitest's `TestMountOverride191` moves its refusal
     to MOUNT/SHARE/OVERRIDE=LOCK; MOUNT's HELP says so.
 
+- **Subtask 11 finished: the oracles.** multitest's
+  `mnt193oracle_test.go`: `TestMNT193Oracle` and `TestMNT193bOracle` run
+  each probe at govax (`RunProbeSelecting`, on mnt191's system, with
+  PROT93 named in the rights database as on the VAX) and compare each
+  case with VMS's capture after mnt191's masks and `mnt193Masks` (PIDs,
+  an alarm's system id and image, the batch jobs' names, the system and
+  probes' disks, SHOW SYSTEM's counts, accounting, VOLUMES, INSTALL's
+  screen setup). `TestMNT193Diff` writes the cases' texts for diff
+  (`MNT193_GOT`, `MNT193_OUT`). Each probe takes three minutes and one.
+  What the comparison found, fixed:
+  - **`$STATUS` after Ctrl/Y and EXIT** at command level 0 keeps the
+    last status with STS$M_INHIB_MSG set when it's a failure
+    (DEALLOCATE's %X00000858 became %X10000858; a success stays as it
+    was: G01, G02); dclshell's `keptStatus`, for a session's process
+    and process 1, STOP too (unconfirmed).
+  - **DVI$_LOGVOLNAM** is the mount's own logical name when it gave one
+    (WORK193, F05), and "" for a volume marked for dismount (I01).
+    **DVI$_VPROT** of a private volume is 0 to a job that hasn't mounted
+    it (H06; a shared one's is its own, H07; why, unconfirmed).
+  - **RCT** comes to a drive once a mount has read its pack, a refused
+    one too (INCVOLLABEL, C06; not BADBUF, C05): `driveRead`.
+  - **SHOW DEVICE/FULL** names an owner with its group's identifier
+    ("[PROT93,TESTER]", D07; `uicText` over `OwnerText`), and a volume
+    marked for dismount as K01 showed one: "volume is marked for
+    dismount", Mount status Process, Volume Status "do not unload on
+    dismount" for a NOUNLOAD mark (without, unconfirmed), wrapped as
+    VMS wraps it (`wrapVolumeStatus`; rms's `MarkedNoUnload`).
+  - **SHOW SYSTEM**'s qualifiers (G03 ran SHOW SYSTEM/BATCH): /BATCH,
+    /INTERACTIVE, /NETWORK, /SUBPROCESS and their negatives,
+    /PROCESS, /IDENTIFICATION, /OWNER_UIC, /STATE, /NOHEADING; a batch
+    job's process marked B. corevms's `SelectedSystemReport`,
+    dclcmd's `systemSelection`; multitest's `TestShowSystemQualifiers`.
+    /FULL, /CLUSTER, /NODE, /OUTPUT, and /PAGE are left out.
+  - **SHOW DEVICE/FILES** (I01): a volume's open files, the index file
+    first with no process, then each RMS opener with its process's name
+    and PID. rms's openers carry their PID (`claimOpen`, the Session's
+    `PID` set by `UseSession`), `OpenFileList` names their files by
+    their back links. A file opened by no RMS open (an image's
+    sections) isn't listed. multitest's `TestShowDeviceFiles`.
+  - **REPLY/ABORT=0** (and /TO, /PENDING) is OPCOM's "No such request",
+    not DCL's VALREQ (mnt193b's G08; `ReplyOptions.HasAnswer`).
+  - **Shared messages under another facility's name**: VMS 7.1 on a
+    VAX's texts for the 51 whose words differ from the message file
+    govax's tables were made from ("PC=!XL, PSL=!XL" for the Alpha's
+    "PC=!XH, PS=!XL", three identifiers cut to 15 characters;
+    `vaxMessages`), and none for the 117 numbers VMS 7.1 hadn't
+    (`laterSharedMessages`; M01, M02).
+  - The differences, each checked to still differ: A01 (the LINK map's
+    line for a shareable image, which on VMS names its ident, file,
+    link date, and linker, and SEARCH's matches in bold at a terminal),
+    C11 (FOREIGN, Answer 3), mnt193's G08 (the probe corrected after
+    that run; mnt193b's G08 is the corrected one), I04 (USERFILES'
+    65535), and mnt193b's V01 (SET VOLUME, which govax hasn't:
+    DEVIATIONS.md's Phase 148 entry).
+
 ## Where things stand
 
-Both probes' findings are folded in. Subtasks 1 to 10 are done; the
-oracle, `TestMNT193Oracle` (subtask 11), is next, then the security
-review, the documents, the author's hands-on check, and the close-out.
+Both probes' findings are folded in, and both are held by their
+oracles. Subtasks 1 to 11 are done; next are the security review
+(subtask 12), the documents (13; with SHOW SYSTEM's qualifiers and SHOW
+DEVICE/FILES, already in USERS-GUIDE.md and HELP), the author's
+hands-on check, and the close-out. Follow-ups the oracles found:
+
+- SET VOLUME (`/PROTECTION`, `/OWNER_UIC`, `/LABEL`, ...), which writes
+  a volume's home block: new ods2 API.
+- The LINK map's synopsis line for a shareable image: its ident, file,
+  link date, and linker read from the image (A01).
+- SEARCH's highlighting: VMS 7.1 bolded the matches at a terminal,
+  though the DCL Dictionary gives /NOHIGHLIGHT as the default (A01).
+- SHOW SYSTEM's /FULL, /OUTPUT, /PAGE, and /CLUSTER.

@@ -267,6 +267,12 @@ func sharedMessage(code uint32) (Message, bool) {
 		return Message{}, false
 	}
 
+	// Under another facility's name, the system messages VMS 7.1 had:
+	// not those added after it (laterSharedMessages).
+	if fac != 0 && laterSharedMessages[code&0x7FF8] {
+		return Message{}, false
+	}
+
 	m, ok := sharedMessages[code&0x7FF8]
 	if !ok && fac != 0 {
 		if m, ok = vaxMessages[code&0x7FF8]; !ok {
@@ -281,6 +287,38 @@ func sharedMessage(code uint32) (Message, bool) {
 	m.Facility = name
 
 	return m, true
+}
+
+// laterSharedMessages are the system messages, by number, that the
+// message file govax's tables were made from has and VMS 7.1 on a VAX
+// hadn't: its F$MESSAGE gave none of them under MOUNT's or DISMOUNT's
+// name (testdata/mnt193b's M01 and M02, numbers 0 to 1,535). SYSTEM's
+// own keep them.
+var laterSharedMessages = map[uint32]bool{
+	0x0720: true, 0x0728: true, 0x0730: true, 0x0738: true, 0x0740: true,
+	0x0B20: true, 0x0B28: true, 0x0B30: true, 0x0B38: true, 0x0B40: true,
+	0x0B48: true, 0x0B50: true, 0x0B58: true, 0x0B60: true, 0x0B68: true,
+	0x0B70: true, 0x0C68: true, 0x0C70: true, 0x0C78: true, 0x0C80: true,
+	0x0C88: true, 0x0C90: true, 0x2778: true, 0x2780: true, 0x2788: true,
+	0x2790: true, 0x2798: true, 0x27A0: true, 0x27A8: true, 0x27B0: true,
+	0x27B8: true, 0x27C0: true, 0x27C8: true, 0x27D0: true, 0x27D8: true,
+	0x27E0: true, 0x27E8: true, 0x27F0: true, 0x27F8: true, 0x2B08: true,
+	0x2B70: true, 0x2B78: true, 0x2BC0: true, 0x2BC8: true, 0x2C80: true,
+	0x2C88: true, 0x2C90: true, 0x2C98: true, 0x2CA0: true, 0x2CA8: true,
+	0x2CB0: true, 0x2CB8: true, 0x2CC0: true, 0x2CC8: true, 0x2CD0: true,
+	0x2CD8: true, 0x2CE0: true, 0x2CE8: true, 0x2CF0: true, 0x2CF8: true,
+	0x2D00: true, 0x2D08: true, 0x2D10: true, 0x2D18: true, 0x2D20: true,
+	0x2D28: true, 0x2D30: true, 0x2D38: true, 0x2D40: true, 0x2D48: true,
+	0x2D50: true, 0x2D58: true, 0x2D60: true, 0x2D68: true, 0x2D70: true,
+	0x2D78: true, 0x2D80: true, 0x2D88: true, 0x2D90: true, 0x2D98: true,
+	0x2DA0: true, 0x2DA8: true, 0x2DB0: true, 0x2DB8: true, 0x2DC0: true,
+	0x2DC8: true, 0x2DD0: true, 0x2DD8: true, 0x2DE0: true, 0x2DE8: true,
+	0x2DF0: true, 0x2DF8: true, 0x2E00: true, 0x2E08: true, 0x2E10: true,
+	0x2E18: true, 0x2E20: true, 0x2E28: true, 0x2E30: true, 0x2E38: true,
+	0x2E40: true, 0x2E48: true, 0x2E50: true, 0x2E58: true, 0x2E60: true,
+	0x2E68: true, 0x2E70: true, 0x2E78: true, 0x2E80: true, 0x2E88: true,
+	0x2E90: true, 0x2E98: true, 0x2EA0: true, 0x2EA8: true, 0x2EB0: true,
+	0x2EB8: true, 0x2EC0: true,
 }
 
 // otherFacilities are facilities' names the system message file govax's
@@ -376,6 +414,62 @@ var vaxMessages = map[uint32]Message{
 	0x000004B0: {Facility: "SYSTEM", Ident: "FLTOVF_F", Text: "arithmetic fault, floating overflow at PC=!XL, PSL=!XL", FAOCount: 2},
 	0x000004B8: {Facility: "SYSTEM", Ident: "FLTDIV_F", Text: "arithmetic fault, floating divide by zero at PC=!XL, PSL=!XL", FAOCount: 2},
 	0x000004C0: {Facility: "SYSTEM", Ident: "FLTUND_F", Text: "arithmetic fault, floating underflow at PC=!XL, PSL=!XL", FAOCount: 2},
+
+	// The rest of the shared messages whose text VMS 7.1 on a VAX gave
+	// otherwise, as its F$MESSAGE gave each under MOUNT's name
+	// (testdata/mnt193b's M02; DISMOUNT's M01 gave the same), and three
+	// whose identifiers it gave cut to 15 characters.
+	0x00000AD8: {Facility: "SYSTEM", Ident: "TARGET_GOTO_UNW", Text: "target invocation for $GOTO_UNWIND"},
+	0x00000FB0: {Facility: "SYSTEM", Ident: "WAIT_CALLERS_MO", Text: "system service dispatcher will wait in callers mode"},
+	0x00002570: {Facility: "SYSTEM", Ident: "SLICING_DISABLE", Text: "image slicing is disabled"},
+	0x000002B8: {Facility: "SYSTEM", Ident: "MCHECK", Text: "detected hardware error, PC=!XL, PSL=!XL", FAOCount: 2},
+	0x000002F0: {Facility: "SYSTEM", Ident: "IVPROTECT", Text: "invalid page protection code"},
+	0x00000408: {Facility: "SYSTEM", Ident: "ASTFLT", Text: "AST fault, SP=!XL, param=!XL, PC=!XL, PSL=!XL, target PC=!XL, PSL=!XL", FAOCount: 6},
+	0x00000410: {Facility: "SYSTEM", Ident: "BREAK", Text: "breakpoint fault at PC=!XL, PSL=!XL", FAOCount: 2},
+	0x00000418: {Facility: "SYSTEM", Ident: "CMODSUPR", Text: "change mode to supervisor trap, code=!XL, PC=!XL, PSL=!XL", FAOCount: 3},
+	0x00000420: {Facility: "SYSTEM", Ident: "CMODUSER", Text: "change mode to user trap, code=!XL, PC=!XL, PSL=!XL", FAOCount: 3},
+	0x00000428: {Facility: "SYSTEM", Ident: "COMPAT", Text: "compatibility mode fault (code !UB) at PC=!XL, PSL=!XL", FAOCount: 3},
+	0x00000440: {Facility: "SYSTEM", Ident: "PAGRDERR", Text: "page read error, reason mask=!XB, virtual address=!XL, PC=!XL, PSL=!XL", FAOCount: 4},
+	0x00000458: {Facility: "SYSTEM", Ident: "SSFAIL", Text: "system service failure exception, status=!XL, PC=!XL, PSL=!XL", FAOCount: 3},
+	0x00000468: {Facility: "SYSTEM", Ident: "DEBUG", Text: "command interpreter debugger signal at PC=!XL, PSL=!XL", FAOCount: 2},
+	0x000004C8: {Facility: "SYSTEM", Ident: "INHCHMK", Text: "inhibited CHMKernel trap, code=!XL, PC=!XL, PSL=!XL", FAOCount: 3},
+	0x000004D0: {Facility: "SYSTEM", Ident: "INHCHME", Text: "inhibited CHMExecutive trap, code=!XL, PC=!XL, PSL=!XL", FAOCount: 3},
+	0x000004D8: {Facility: "SYSTEM", Ident: "VECDIS", Text: "vector disabled fault, code=!XL ,PC=!XL, PSL=!XL", FAOCount: 3},
+	0x000004E0: {Facility: "SYSTEM", Ident: "VARITH", Text: "vector arithmetic fault, summary=!XL, mask=!XL, PC=!XL, PSL=!XL", FAOCount: 4},
+	0x000004E8: {Facility: "SYSTEM", Ident: "ILLVECOP", Text: "illegal vector opcode fault, opcode=!XW, PC=!XL, PSL=!XL", FAOCount: 3},
+	0x000004F0: {Facility: "SYSTEM", Ident: "VECALIGN", Text: "vector alignment exception, reason mask=!XB, virtual address=!XL, PC=!XL, PSL=!XL", FAOCount: 4},
+	0x000004F8: {Facility: "SYSTEM", Ident: "IMGDMP", Text: "dynamic image dump signal at PC=!XL, PSL=!XL", FAOCount: 2},
+	0x00000500: {Facility: "SYSTEM", Ident: "HPARITH", Text: "high performance arithmetic trap, Imask=!XL, Fmask=!XL, summary=!XB, PC=!XL, PS=!XL", FAOCount: 5},
+	0x00000508: {Facility: "SYSTEM", Ident: "ALIGN", Text: "data alignment trap, virtual address=!XL, register=!XL, PC=!XL, PS=!XL", FAOCount: 4},
+	0x00000510: {Facility: "SYSTEM", Ident: "UNALIGN_SP_LOAD", Text: "unaligned load of SP, virtual address=!XL, PC=!XL, PS=!XL", FAOCount: 3},
+	0x00000518: {Facility: "SYSTEM", Ident: "GENTRAP", Text: "software trap, code=!XL, PC=!XL, PS=!XL", FAOCount: 3},
+	0x00000520: {Facility: "SYSTEM", Ident: "FLTINV", Text: "floating invalid operand, PC=!XL, PS=!XL", FAOCount: 2},
+	0x00000528: {Facility: "SYSTEM", Ident: "FLTINE", Text: "floating inexact result, PC=!XL, PS=!XL", FAOCount: 2},
+	0x00000530: {Facility: "SYSTEM", Ident: "DECDIV", Text: "decimal divide by zero, PC=!XL, PS=!XL", FAOCount: 2},
+	0x00000538: {Facility: "SYSTEM", Ident: "DECINV", Text: "decimal invalid operand, PC=!XL, PS=!XL", FAOCount: 2},
+	0x00000540: {Facility: "SYSTEM", Ident: "ASSERTERR", Text: "assertion error, PC=!XL, PS=!XL", FAOCount: 2},
+	0x00000548: {Facility: "SYSTEM", Ident: "NULPTRERR", Text: "null pointer error, PC=!XL, PS=!XL", FAOCount: 2},
+	0x00000550: {Facility: "SYSTEM", Ident: "STKOVF", Text: "stack overflow, PC=!XL, PS=!XL", FAOCount: 2},
+	0x00000558: {Facility: "SYSTEM", Ident: "STRLENERR", Text: "string length error, PC=!XL, PS=!XL", FAOCount: 2},
+	0x00000560: {Facility: "SYSTEM", Ident: "SUBSTRERR", Text: "substring error, PC=!XL, PS=!XL", FAOCount: 2},
+	0x00000568: {Facility: "SYSTEM", Ident: "RANGEERR", Text: "range error, PC=!XL, PS=!XL", FAOCount: 2},
+	0x00000570: {Facility: "SYSTEM", Ident: "SUBRNG1", Text: "subscript 1 range error, PC=!XL, PS=!XL", FAOCount: 2},
+	0x00000578: {Facility: "SYSTEM", Ident: "SUBRNG2", Text: "subscript 2 range error, PC=!XL, PS=!XL", FAOCount: 2},
+	0x00000580: {Facility: "SYSTEM", Ident: "SUBRNG3", Text: "subscript 3 range error, PC=!XL, PS=!XL", FAOCount: 2},
+	0x00000588: {Facility: "SYSTEM", Ident: "SUBRNG4", Text: "subscript 4 range error, PC=!XL, PS=!XL", FAOCount: 2},
+	0x00000590: {Facility: "SYSTEM", Ident: "SUBRNG5", Text: "subscript 5 range error, PC=!XL, PS=!XL", FAOCount: 2},
+	0x00000598: {Facility: "SYSTEM", Ident: "SUBRNG6", Text: "subscript 6 range error, PC=!XL, PS=!XL", FAOCount: 2},
+	0x000005A0: {Facility: "SYSTEM", Ident: "SUBRNG7", Text: "subscript 7 range error, PC=!XL, PS=!XL", FAOCount: 2},
+	0x000005A8: {Facility: "SYSTEM", Ident: "PAGRDERRXM", Text: "page read error across access modes, reason mask=!XB, virtual address=!XL, PC=!XL, PSL=!XL", FAOCount: 4},
+	0x000005B0: {Facility: "SYSTEM", Ident: "ILLEGAL_SHADOW", Text: "illegal formed trap shadow, PC=!XL, PS=!XL", FAOCount: 2},
+	0x000005B8: {Facility: "SYSTEM", Ident: "FLTINV_F", Text: "floating invalid fault, PC=!XL, PS=!XL", FAOCount: 2},
+	0x000005C0: {Facility: "SYSTEM", Ident: "FLTINE_F", Text: "floating inexact fault, PC=!XL, PS=!XL", FAOCount: 2},
+	0x000005C8: {Facility: "SYSTEM", Ident: "INTOVF_F", Text: "integer overflow fault, PC=!XL, PS=!XL", FAOCount: 2},
+	0x00000C30: {Facility: "SYSTEM", Ident: "CPUSTOPPING", Text: "CPU !UL stopping", FAOCount: 1},
+	0x000011F8: {Facility: "SYSTEM", Ident: "CONFDEL", Text: "!/!AS, delete? (Y or N):", FAOCount: 1},
+	0x000025D8: {Facility: "SYSTEM", Ident: "SIG_ARGMISMATCH", Text: "signature block & OpenVMS arglist have mismatched argument datatypes; PDA: !XL", FAOCount: 1},
+	0x00002AF8: {Facility: "SYSTEM", Ident: "EXBUFOBJLM", Text: "exceeded systemwide buffer object page limit"},
+	0x00002C78: {Facility: "SYSTEM", Ident: "NOSHPTS", Text: "service cannot accept a shared page table region@MSG193 114 4096 4351"},
 }
 
 // observedMessages are messages the system message file govax's tables

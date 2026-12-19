@@ -6,6 +6,8 @@ import (
 
 	"github.com/tucats/govax/internal/corevms"
 	iodev "github.com/tucats/govax/internal/io"
+	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -14,20 +16,138 @@ import (
 // process table and the scheduler; these commands find the process and
 // print.
 
+// SystemOptions are SHOW SYSTEM's qualifiers. Each Has field says its
+// qualifier was given, and the field beside it whether it was given in
+// its positive form (/BATCH) or its negative one (/NOBATCH).
+type SystemOptions struct {
+	HasBatch, Batch             bool
+	HasInteractive, Interactive bool
+	HasNetwork, Network         bool
+	HasSubprocess, Subprocess   bool
+
+	// Process is /PROCESS's name, which may have the wildcards * and %;
+	// "" for every process.
+	Process string
+
+	// Identification is /IDENTIFICATION's PID, in hexadecimal.
+	Identification string
+
+	// OwnerUIC is /OWNER_UIC's UIC, in any of its forms.
+	OwnerUIC string
+
+	// State is /STATE's scheduling state (LEF, HIB, CUR, ...), which may
+	// have wildcards.
+	State string
+
+	// NoHeading is /NOHEADING: the title and the column headings left out.
+	NoHeading bool
+}
+
+// The kinds of process SHOW SYSTEM's class qualifiers choose among. A
+// process that is none of them (a detached process, one $CREPRC made) is
+// chosen unless a class is asked for by its positive form.
+const (
+	systemInteractive = iota
+	systemSubprocess
+	systemBatch
+	systemNetwork
+	systemKinds
+)
+
 // ShowSystem is SHOW SYSTEM: a line for each process, with its state,
 // priority, and CPU time. Its title names the system as govax and its
 // version, and the node by its name (corevms.System.NodeName: the
 // configuration's vax.node.name, else the host's short name).
-func (c *Context) ShowSystem() error {
+//
+// The qualifiers choose the processes, as the DCL Dictionary describes
+// them: /BATCH, /INTERACTIVE, /NETWORK, and /SUBPROCESS show only the
+// kinds given (with none of them, every process), their negative forms
+// leave theirs out, and /PROCESS, /IDENTIFICATION, /OWNER_UIC, and
+// /STATE narrow the list further. A network process is a DECnet one,
+// which govax hasn't; an SSH or web login is interactive.
+func (c *Context) ShowSystem(opts SystemOptions) error {
 	if c.RTL == nil {
 		return vmserrors.New(vmserrors.CLI_NOVAX)
 	}
 
-	for _, line := range c.RTL.SystemReport(systemName(), c.RTL.NodeName) {
+	keep, err := c.systemSelection(opts)
+	if err != nil {
+		return err
+	}
+
+	for _, line := range c.RTL.SelectedSystemReport(systemName(), c.RTL.NodeName, keep, !opts.NoHeading) {
 		c.Printf("%s\n", line)
 	}
 
 	return nil
+}
+
+// systemSelection turns SHOW SYSTEM's qualifiers into the test of which
+// processes to show. A bad /IDENTIFICATION or /OWNER_UIC is an error, as
+// it is for SHOW PROCESS.
+func (c *Context) systemSelection(opts SystemOptions) (func(*corevms.Environment) bool, error) {
+	given := [systemKinds]bool{opts.HasInteractive, opts.HasSubprocess, opts.HasBatch, opts.HasNetwork}
+	sense := [systemKinds]bool{opts.Interactive, opts.Subprocess, opts.Batch, opts.Network}
+
+	positive := false
+	for k := range systemKinds {
+		positive = positive || given[k] && sense[k]
+	}
+
+	var pid uint64
+
+	if text := strings.TrimSpace(opts.Identification); text != "" {
+		v, err := strconv.ParseUint(text, 16, 32)
+		if err != nil {
+			return nil, vmserrors.New(vmserrors.SS_IVIDENT)
+		}
+
+		pid = v
+	}
+
+	var owner *security.UIC
+
+	if text := strings.TrimSpace(opts.OwnerUIC); text != "" {
+		uic, err := security.ParseUIC(text, c.identifierLookup())
+		if err != nil {
+			return nil, vmserrors.New(vmserrors.SS_IVIDENT)
+		}
+
+		owner = &uic
+	}
+
+	name := strings.ToUpper(strings.TrimSpace(opts.Process))
+	state := strings.ToUpper(strings.TrimSpace(opts.State))
+
+	return func(env *corevms.Environment) bool {
+		kind := -1
+
+		switch {
+		case env.Process.Owner != 0:
+			kind = systemSubprocess
+		case env.JobModeName() == "BATCH":
+			kind = systemBatch
+		case env.JobModeName() == "INTERACTIVE":
+			kind = systemInteractive
+		}
+
+		switch {
+		case positive && (kind < 0 || !(given[kind] && sense[kind])):
+			return false
+		case kind >= 0 && given[kind] && !sense[kind]:
+			return false
+		case pid != 0 && uint64(env.Process.PID) != pid:
+			return false
+		case owner != nil && env.Process.UIC != uint32(*owner):
+			return false
+		case name != "" && !rms.WildMatch(name, strings.ToUpper(env.Process.Name)):
+			return false
+		case state != "" && !rms.WildMatch(state, c.RTL.System.ProcessState(env)):
+			return false
+		}
+
+		return true
+	}, nil
 }
 
 // ShowProcess is SHOW PROCESS: one process's details. With neither a name

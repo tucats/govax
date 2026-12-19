@@ -436,7 +436,7 @@ func createDCLFile(ctx *Context, fac, shr byte, attr ondisk.RecAttr, p parsedNam
 
 	h := &FileHandle{
 		File: file, Accessor: a, Mode: mode, Share: effectiveSharing(fac, shr), Writable: true, Access: fac,
-		claim: ctx.Mounts.claimOpen(spec.Device, fileIDFrom(file.Header.Fid), fac, shr),
+		claim: ctx.Mounts.claimOpen(spec.Device, fileIDFrom(file.Header.Fid), fac, shr, ctx.PID),
 	}
 
 	return h, found, 0

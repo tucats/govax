@@ -971,7 +971,7 @@ func (s *Session) createVolumeRecordsAllocated(text string, attr ondisk.RecAttr,
 		return FileLocation{}, err
 	}
 
-	hold, err := s.Mounts.holdNewFile(vol, f)
+	hold, err := s.Mounts.holdNewFile(vol, f, s.PID)
 	if err != nil {
 		return FileLocation{}, err
 	}

@@ -37,10 +37,13 @@ type ReplyOptions struct {
 	// Status is /STATUS. Log is /LOG and NoLog /NOLOG.
 	Status, Log, NoLog bool
 
-	// Answer is /TO, /PENDING, or /ABORT, when Request is not 0: the
-	// request answered.
-	Answer  corevms.OperatorReplyKind
-	Request uint32
+	// Answer is /TO, /PENDING, or /ABORT, when HasAnswer is set: Request
+	// is the request answered. A request number of 0, which no request
+	// has, is OPCOM's "No such request", as VMS 7.1 answered REPLY/ABORT=0
+	// (testdata/mnt193b's G08).
+	HasAnswer bool
+	Answer    corevms.OperatorReplyKind
+	Request   uint32
 }
 
 // maxReplyText is the longest message REPLY sends (the DCL Dictionary).
@@ -110,7 +113,7 @@ func (c *Context) replyOperator(opts ReplyOptions) (bool, error) {
 		done = true
 	}
 
-	if opts.Request != 0 {
+	if opts.HasAnswer {
 		for _, line := range c.RTL.ReplyAnswer(opts.Answer, opts.Request, opts.Text) {
 			c.Printf("%s\n", line)
 		}

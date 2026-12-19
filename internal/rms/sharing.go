@@ -1,8 +1,12 @@
 package rms
 
 import (
+	"cmp"
 	"errors"
+	"maps"
+	"slices"
 
+	"github.com/tucats/ods2/ondisk"
 	"github.com/tucats/ods2/volume"
 )
 
@@ -151,9 +155,11 @@ func accessMode(fac, shr byte) volume.AccessMode {
 }
 
 // opener is one RMS open of a file, for the arbitration: its access and
-// sharing.
+// sharing, and the process whose open it is (0 when it isn't known), for
+// SHOW DEVICE/FILES (OpenFileList).
 type opener struct {
 	access, share opSet
+	pid           uint32
 }
 
 // compatible reports whether openers a and b may have one file open
@@ -170,16 +176,17 @@ type openerClaim struct {
 	o   *opener
 }
 
-// claimOpen adds an opener with access fac and sharing shr to the file
-// with ID fid on the volume mounted on device, if it's compatible with
-// the file's other RMS openers; a nil claim means it isn't (RMS$_FLK).
-func (t *MountTable) claimOpen(device string, fid FileID, fac, shr byte) *openerClaim {
+// claimOpen adds an opener with access fac and sharing shr, for process
+// pid, to the file with ID fid on the volume mounted on device, if it's
+// compatible with the file's other RMS openers; a nil claim means it
+// isn't (RMS$_FLK).
+func (t *MountTable) claimOpen(device string, fid FileID, fac, shr byte, pid uint32) *openerClaim {
 	m, ok := t.mounts[normalizeDeviceName(device)]
 	if !ok {
 		return &openerClaim{}
 	}
 
-	o := &opener{access: accessOps(fac), share: sharingOps(fac, shr)}
+	o := &opener{access: accessOps(fac), share: sharingOps(fac, shr), pid: pid}
 
 	for _, other := range m.openers[fid] {
 		if !o.compatible(*other) {
@@ -238,4 +245,50 @@ func accessStatus(err error) uint32 {
 // at the file's end of file as it is then (ods2's Writer.SetShared).
 func sharedStream(mode volume.AccessMode) bool {
 	return !mode.NoRead || !mode.NoWrite
+}
+
+// OpenFile is a file open on a volume, as SHOW DEVICE/FILES lists it: the
+// process whose open it is (0 for the file system's own) and the file's
+// name, "[DIR]NAME.TYP;n".
+type OpenFile struct {
+	PID  uint32
+	Spec string
+}
+
+// OpenFileList is the files open on the volume mounted on device, for
+// SHOW DEVICE/FILES: first the index file, which the file system holds
+// open while the volume is mounted (PID 0), as VMS 7.1 listed it, then
+// each RMS opener of each file, in file ID order and, for one file, in
+// the order they opened it (testdata/mnt193's I01). A file opened by
+// none of RMS's opens (an image's sections) isn't listed. nil with
+// nothing mounted.
+func (t *MountTable) OpenFileList(device string) []OpenFile {
+	m, ok := t.mounts[normalizeDeviceName(device)]
+	if !ok {
+		return nil
+	}
+
+	index := ondisk.IndexFileFid
+	list := []OpenFile{{Spec: "[000000]INDEXF.SYS;1"}}
+
+	if spec, _, err := t.ACPFileSpec(device, fileIDFrom(index), nil); err == nil {
+		list[0].Spec = spec
+	}
+
+	fids := slices.SortedFunc(maps.Keys(m.openers), func(a, b FileID) int {
+		return cmp.Or(cmp.Compare(a.Rvn, b.Rvn), cmp.Compare(uint32(a.Nmx)<<16|uint32(a.Num), uint32(b.Nmx)<<16|uint32(b.Num)))
+	})
+
+	for _, fid := range fids {
+		spec, _, err := t.ACPFileSpec(device, fid, nil)
+		if err != nil {
+			continue
+		}
+
+		for _, o := range m.openers[fid] {
+			list = append(list, OpenFile{PID: o.pid, Spec: spec})
+		}
+	}
+
+	return list
 }

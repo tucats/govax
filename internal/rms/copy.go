@@ -1661,7 +1661,7 @@ func createVersion(who creator, destVol *volume.Volume, destDir *volume.Director
 		return nil, nil, fmt.Errorf("creating %s: %w", fullName, err)
 	}
 
-	hold, err := who.mounts.holdNewFile(destVol, dst)
+	hold, err := who.mounts.holdNewFile(destVol, dst, who.pid)
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating %s: %w", fullName, err)
 	}

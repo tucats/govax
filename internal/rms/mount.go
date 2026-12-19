@@ -79,6 +79,11 @@ type mountedVolume struct {
 	// its dismount, at the last file's close, does next.
 	marked   bool
 	markDone func()
+
+	// markNoUnload says the dismount that marked the volume asked that
+	// the volume not be unloaded (DMT$M_NOUNLOAD), which SHOW
+	// DEVICE/FULL tells (MarkedNoUnload).
+	markNoUnload bool
 }
 
 // MountTable tracks which VAX device names currently have an ODS-2 volume

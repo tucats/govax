@@ -128,6 +128,11 @@ type Session struct {
 	// (Environment.UseSession). nil is SYSTEM's; Identity reads it.
 	Credentials func() security.Credentials
 
+	// PID is the session's process's ID (corevms's UseSession sets it),
+	// which the files it opens are listed under in SHOW DEVICE/FILES
+	// (OpenFileList); 0 for none known.
+	PID uint32
+
 	// HostAccess, if set, reports whether the session's process may use
 	// a host file now (docs/planning/PHASE-97 - host file access.md,
 	// Decision 3): corevms sets it with Credentials (UseSession), asking

@@ -33,10 +33,10 @@ import "github.com/tucats/ods2/volume"
 
 // holdNewFile takes the creator's hold (see above) on f, a file just made
 // on vol, which no one else can have accessed yet. vol is found in t's
-// mount table for the opener claim; a volume not in it (or a nil t) gets
-// the access alone. The caller writes f and then releases the hold
+// mount table for the opener claim, made for process pid; a volume not in
+// it (or a nil t) gets the access alone. The caller writes f and then releases the hold
 // (releaseNewFile).
-func (t *MountTable) holdNewFile(vol *volume.Volume, f *volume.File) (*ACPFile, error) {
+func (t *MountTable) holdNewFile(vol *volume.Volume, f *volume.File, pid uint32) (*ACPFile, error) {
 	mode := accessMode(facPut, shrNil)
 
 	a, err := vol.AccessFile(f, mode)
@@ -51,7 +51,7 @@ func (t *MountTable) holdNewFile(vol *volume.Volume, f *volume.File) (*ACPFile, 
 		for device, m := range t.mounts {
 			if m.Volume == vol {
 				hold.mount = m
-				hold.claim = t.claimOpen(device, fid, facPut, shrNil)
+				hold.claim = t.claimOpen(device, fid, facPut, shrNil, pid)
 
 				break
 			}

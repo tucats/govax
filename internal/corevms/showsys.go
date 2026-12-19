@@ -235,9 +235,25 @@ func systemLine(pid uint32, name, state string, pri int, io uint32, cpu uint64, 
 // in its working set, PPGCNT and GPGCNT together, accounting.go), after
 // the title (naming system and node) and the column headings.
 func (sys *System) SystemReport(system, node string) []string {
-	lines := []string{systemTitle(system, node, sys.Clock(), sys.BootTime), systemHeadings}
+	return sys.SelectedSystemReport(system, node, nil, true)
+}
+
+// SelectedSystemReport is SystemReport for the processes keep chooses
+// (every process with keep nil), its title and headings left out with
+// heading false (SHOW SYSTEM's qualifiers). A batch job's process is
+// marked B, as VMS 7.1 showed one (testdata/mnt193's G03).
+func (sys *System) SelectedSystemReport(system, node string, keep func(*Environment) bool, heading bool) []string {
+	var lines []string
+
+	if heading {
+		lines = []string{systemTitle(system, node, sys.Clock(), sys.BootTime), systemHeadings}
+	}
 
 	for _, env := range sys.Processes() {
+		if keep != nil && !keep(env) {
+			continue
+		}
+
 		state, pri := sys.processState(env)
 		io := env.Process.BufferedIO + env.Process.DirectIO
 		process, global := sys.residentPages(env)
@@ -246,8 +262,11 @@ func (sys *System) SystemReport(system, node string) []string {
 
 		// A subprocess has an S in a last column, as VMS 7.1 showed one
 		// (testdata/usr144's log, testdata/run174's R09).
-		if env.Process.Owner != 0 {
+		switch {
+		case env.Process.Owner != 0:
 			line += "  S"
+		case env.jobMode() == jpiBatch:
+			line += "  B"
 		}
 
 		lines = append(lines, line)

@@ -506,9 +506,9 @@ func (c *Interpreter) interruptProcessOne() bool {
 // the image where it stopped (machine.ActivateResume), unless a session
 // is open, whose DBG> prompt comes back. The image's end ends a session
 // too, runs the image down, and gives $STATUS back as the Ctrl/Y level
-// left it (interruptStatus): VMS's DCL keeps it after Ctrl/Y and EXIT
-// (testdata/mnt191's F01 and G01), and STOP is taken to keep it too
-// (unconfirmed).
+// left it (interruptStatus, keptStatus): VMS's DCL keeps it after Ctrl/Y
+// and EXIT (testdata/mnt191's F01 and G01), and STOP is taken to keep it
+// too (unconfirmed).
 func (c *Interpreter) FinishInterrupt() {
 	// A command typed at the Ctrl/Y level is done, not the run.
 	action := c.interruptEnd
@@ -538,7 +538,21 @@ func (c *Interpreter) FinishInterrupt() {
 
 	// The line's own status has been set: this one is set after it.
 	c.RunDownAbandonedImage()
-	c.setStatus(c.interruptStatus, c.interruptStatusErr)
+	c.setStatus(keptStatus(c.interruptStatus), c.interruptStatusErr)
+}
+
+// keptStatus is the $STATUS an image Ctrl/Y interrupted leaves at command
+// level 0 when EXIT or STOP ends it: the status the last command left,
+// with STS$M_INHIB_MSG set when it's a failure. VMS 7.1 left a
+// DEALLOCATE's %X00000858 as %X10000858 and a success as it was
+// (testdata/mnt193's G01 and G02); why it sets the bit, and whether STOP
+// does too, is unconfirmed.
+func keptStatus(v uint32) uint32 {
+	if v&1 == 0 {
+		return v | stsInhibitMsg
+	}
+
+	return v
 }
 
 // forgetAttention forgets the attention key typed, and the one that

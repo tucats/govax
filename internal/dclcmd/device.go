@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/tucats/govax/internal/corevms"
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmsdef"
@@ -117,6 +118,65 @@ func (c *Context) ShowDevices(name string, full bool) (err error) {
 		c.Printf("    PID=%08X        OWNUIC=%08X\n", d.PID, d.OwnUIC)
 		c.Printf("    LOCKID=%08X\n", d.LockID)
 		c.Printf("    REFCNT=%d\n", d.RefCnt)
+	}
+
+	return nil
+}
+
+// ShowDeviceFiles is SHOW DEVICE/FILES: for each mounted disk the name
+// selects (as for ShowDevices), the files open on its volume, each with
+// the name and PID of the process whose open it is, as VMS 7.1 showed
+// them (testdata/mnt193's I01):
+//
+//	Files accessed on device SIMVAX$DUA2: on 19-DEC-2026 07:34:09.83
+//
+//	Process name      PID     File name
+//	                00000000  [000000]INDEXF.SYS;1
+//	BATCH_15        00000120  [000000]MN193.DAT;1
+//
+// after a blank line. The index file is the file system's, with no
+// process (rms.OpenFileList). A device that isn't a mounted disk is left
+// out; when nothing is shown for a device named alone, the command is
+// %SYSTEM-W-DEVNOTMOUNT (unconfirmed).
+func (c *Context) ShowDeviceFiles(name string) error {
+	if c.RTL == nil || c.Mounts == nil {
+		return vmserrors.New(vmserrors.CLI_NOVAX)
+	}
+
+	prefix := c.showDeviceName(name)
+	prefix = strings.TrimPrefix(prefix, strings.ToUpper(c.RTL.NodeName)+"$")
+	exact := prefix != "" && prefix[len(prefix)-1] >= '0' && prefix[len(prefix)-1] <= '9'
+	node := strings.ToUpper(c.RTL.NodeName)
+	date, _ := corevms.FormatTime(c.now(), false)
+	shown := 0
+
+	for _, d := range c.Devices.Sorted() {
+		if !strings.HasPrefix(d.Name, prefix) || exact && d.Name != prefix || d.DevClass != iodev.DeviceClassDisk {
+			continue
+		}
+
+		files := c.Mounts.OpenFileList(d.Name)
+		if files == nil {
+			continue
+		}
+
+		shown++
+
+		c.Printf("\nFiles accessed on device %s$%s: on %s\n\n", node, d.Name, date)
+		c.Printf("Process name      PID     File name\n")
+
+		for _, f := range files {
+			process := ""
+			if p, ok := c.RTL.System.FindProcess(f.PID); ok && f.PID != 0 {
+				process = p.Process.Name
+			}
+
+			c.Printf("%-16s%08X  %s\n", process, f.PID, f.Spec)
+		}
+	}
+
+	if shown == 0 && exact {
+		return vmserrors.New(vmserrors.SS_DEVNOTMOUNT)
 	}
 
 	return nil
@@ -297,8 +357,16 @@ func (c *Context) showDiskDeviceFull(d *iodev.Device) {
 		}
 	}
 
+	marked := mounted && c.Mounts.MarkedForDismount(d.Name)
+
 	if mounted {
 		phrases = append(phrases, "mounted")
+
+		// As VMS 7.1 showed a system volume marked (testdata/mnt193b's
+		// K01).
+		if marked {
+			phrases = append(phrases, "volume is marked for dismount")
+		}
 
 		if !c.Mounts.Writable(d.Name) {
 			phrases = append(phrases, "software write-locked")
@@ -399,7 +467,14 @@ func (c *Context) showVolumeFull(d *iodev.Device, stats volumeFigures, refused b
 	c.vmsRow("Cluster size", stats.ClusterSize, "Transaction count", 1+c.Mounts.OpenFiles(d.Name))
 	c.vmsRow("Free blocks", stats.FreeBlocks, "Maximum files allowed", stats.MaxFiles)
 	c.vmsRow("Extend quantity", home.Extend, "Mount count", o.MountCount())
-	c.vmsRow("Mount status", mountStatus(o.Kind), "Cache name", cache)
+	// A volume marked for dismount has no mounts left: VMS 7.1 showed a
+	// system volume marked as a process's (K01).
+	status := mountStatus(o.Kind)
+	if c.Mounts.MarkedForDismount(d.Name) {
+		status = "Process"
+	}
+
+	c.vmsRow("Mount status", status, "Cache name", cache)
 	c.vmsRow("Extent cache size", 64, "Maximum blocks in extent cache", stats.FreeBlocks/10)
 	c.vmsRow("File ID cache size", 64, "Blocks currently in extent cache", 0)
 	c.vmsRow("Quota cache size", 0, "Maximum buffers in FCP cache", 605)
@@ -409,9 +484,58 @@ func (c *Context) showVolumeFull(d *iodev.Device, stats volumeFigures, refused b
 		c.vmsRow("Volume owner UIC", c.uicText(uint32(home.Owner)), "Vol Prot", volumeProtectionText(uint32(home.Protection)))
 	}
 
+	// A volume marked for dismount isn't subject to mount verification
+	// any longer, and tells a dismount's NOUNLOAD (K01; a mark without
+	// NOUNLOAD is unconfirmed).
+	volumeStatus := "subject to mount verification, file high-water marking, write-back caching enabled."
+
+	switch {
+	case c.Mounts.MarkedNoUnload(d.Name):
+		volumeStatus = "do not unload on dismount, file high-water marking, write-back caching enabled."
+	case c.Mounts.MarkedForDismount(d.Name):
+		volumeStatus = "file high-water marking, write-back caching enabled."
+	}
+
 	c.Printf("\n")
-	c.Printf("  Volume Status:  subject to mount verification, file high-water marking, write-\n")
-	c.Printf("      back caching enabled.\n")
+	c.wrapVolumeStatus(volumeStatus)
+}
+
+// wrapVolumeStatus writes SHOW DEVICE/FULL's "Volume Status:" sentence,
+// wrapped at 80 columns as VMS 7.1 wrapped it, a word broken at a hyphen
+// if it has one ("write-" and "back caching", K01's "write-back" whole
+// on the first line when it fits), each line after the first indented
+// six.
+func (c *Context) wrapVolumeStatus(text string) {
+	const width = 80
+
+	line := "  Volume Status:  "
+	words := strings.Fields(text)
+
+	for i, w := range words {
+		sep := " "
+		if i == 0 {
+			sep = ""
+		}
+
+		if len(line)+len(sep)+len(w) <= width {
+			line += sep + w
+
+			continue
+		}
+
+		// A hyphenated word may be broken after its hyphen.
+		if h := strings.IndexByte(w, '-'); h > 0 && len(line)+len(sep)+h+1 <= width {
+			c.Printf("%s\n", line+sep+w[:h+1])
+			line = "      " + w[h+1:]
+
+			continue
+		}
+
+		c.Printf("%s\n", line)
+		line = "      " + w
+	}
+
+	c.Printf("%s\n", line)
 }
 
 // volumeProtectionText is a volume's protection mask as SHOW DEVICE/FULL
@@ -690,10 +814,6 @@ func recordDeviceTypeName(d *iodev.Device) string {
 // systemUIC is [1,4], the SYSTEM account's UIC.
 const systemUIC = 1<<16 | 4
 
-// uicText is a UIC as SHOW DEVICE/FULL shows it: by its identifier where
-// the rights database has one ("[TOM]" for TOM's terminal, the author's
-// VMS system, 2026-12-06), "[SYSTEM]" for [1,4] without a database, and
-// otherwise "[group,member]" in octal, as VMS 7.1 showed NLA0:'s [1,1].
 // referenceCount is d's reference count as SHOW DEVICE/FULL shows it:
 // $GETDVI's DVI$_REFCNT, which counts an allocation and a disk's mount
 // and open files with the channels, as VMS 7.1's did (testdata/dev192's
@@ -706,10 +826,19 @@ func (c *Context) referenceCount(d *iodev.Device) uint32 {
 	return c.RTL.ReferenceCount(d)
 }
 
+// uicText is a UIC as SHOW DEVICE/FULL shows it: by its identifier where
+// the rights database has one ("[TOM]" for TOM's terminal, the author's
+// VMS system, 2026-12-06), with its group's identifier too when the group
+// has one ("[PROT93,TESTER]", as VMS 7.1 showed a volume's owner,
+// testdata/mnt193's D07; corevms's OwnerText), "[SYSTEM]" for [1,4]
+// without a database, and otherwise "[group,member]" in octal, as VMS 7.1
+// showed NLA0:'s [1,1].
 func (c *Context) uicText(uic uint32) string {
+	numeric := fmt.Sprintf("[%o,%o]", uic>>16, uic&0xFFFF)
+
 	if c.RTL != nil {
-		if name, ok := c.RTL.IdentifierName(uic); ok && name != "" {
-			return "[" + name + "]"
+		if text := c.RTL.OwnerText(uic); text != numeric {
+			return text
 		}
 	}
 
@@ -717,7 +846,7 @@ func (c *Context) uicText(uic uint32) string {
 		return "[SYSTEM]"
 	}
 
-	return fmt.Sprintf("[%o,%o]", uic>>16, uic&0xFFFF)
+	return numeric
 }
 
 // protectionText is a protection mask (corevms's uicprot.go: four 4-bit

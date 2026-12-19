@@ -296,7 +296,7 @@ func openFID(ctx *Context, fac, shr byte, device string, vol *volume.Volume, fid
 
 	mode := accessMode(fac, shr)
 
-	claim := ctx.Mounts.claimOpen(device, fileIDFrom(fid), fac, shr)
+	claim := ctx.Mounts.claimOpen(device, fileIDFrom(fid), fac, shr, ctx.PID)
 	if claim == nil {
 		ctx.lockedByOpener = true
 

@@ -740,8 +740,14 @@ GOVAX 1.2-1439  on node MYMAC   7-DEC-2026 15:35:00.88  Uptime  0 00:00:00
 ```
 
 - `SHOW USERS` lists who is logged in, and `SHOW SYSTEM` lists every
-  process, including subprocesses and batch jobs. `JOB_CONTROL` is
-  process 1, which has no terminal in a multiuser system.
+  process, including subprocesses (marked `S` in a last column) and
+  batch jobs (marked `B`). `JOB_CONTROL` is process 1, which has no
+  terminal in a multiuser system. SHOW SYSTEM's qualifiers choose the
+  processes: `/BATCH`, `/INTERACTIVE`, `/NETWORK`, and `/SUBPROCESS`
+  list only the kinds given (their negative forms leave theirs out),
+  and `/PROCESS=name`, `/IDENTIFICATION=pid`, `/OWNER_UIC=uic`, and
+  `/STATE=state` narrow the list; `/NOHEADING` leaves out the first two
+  lines (`HELP SHOW SYSTEM`).
 - `SHOW TERMINAL TTA0:` shows a user's terminal, and its size, which
   follows the user's window.
 - `SET CONTROL=T` lets Ctrl/T display a status line for the process
@@ -4295,7 +4301,10 @@ a higher unit, or to another controller (`DKA0`), makes the drive. A
 name beginning with `MD` is a RAM disk, which you must first create
 with `DEFINE/DEVICE`. Programs can also create mailboxes (`$CREMBX`),
 which appear as `MBAn:`. `SHOW DEVICE/FULL DUA1` displays the details
-of a disk, which are read from the volume. Every device's `Owner UIC`
+of a disk, which are read from the volume, and `SHOW DEVICE/FILES DUA1`
+lists the files open on its volume, each with the name and process ID
+of the process that has it open (the index file, which the file system
+keeps open, with none). Every device's `Owner UIC`
 and `Dev Prot` in `SHOW DEVICE/FULL` are its security profile, which
 `SHOW SECURITY/CLASS=DEVICE` shows and `SET SECURITY/CLASS=DEVICE`
 changes, and which decides who may allocate, open, read, and write it,

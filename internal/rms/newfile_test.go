@@ -88,7 +88,7 @@ func manyRecords(n, size int) [][]byte {
 // read; LBR$OPEN's hold to read and to update), or the first way that
 // wasn't.
 func lockedFromOthers(other *Session, fid FileID, name string) string {
-	if c := other.Mounts.claimOpen("DUA0", fid, facGet, shrGet|shrPut|shrUpd|shrDel); c != nil {
+	if c := other.Mounts.claimOpen("DUA0", fid, facGet, shrGet|shrPut|shrUpd|shrDel, 0); c != nil {
 		c.release()
 
 		return "an RMS open to read"
@@ -125,7 +125,7 @@ func checkReleased(t *testing.T, other *Session, vol *volume.Volume, fid FileID,
 		t.Errorf("%s is still accessed after it was written", name)
 	}
 
-	c := other.Mounts.claimOpen("DUA0", fid, facGet, shrGet)
+	c := other.Mounts.claimOpen("DUA0", fid, facGet, shrGet, 0)
 	if c == nil {
 		t.Errorf("%s: an RMS open is refused after it was written", name)
 	}

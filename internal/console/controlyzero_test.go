@@ -75,7 +75,8 @@ func TestControlY_levelZero(t *testing.T) {
 
 		c, d, out, forever, _ := setup(t)
 
-		// A failure's status first, which STOP leaves as $STATUS.
+		// A failure's status first, which STOP leaves as $STATUS, marked
+		// as shown (STS$M_INHIB_MSG, dclshell's keptStatus).
 		_ = d.Dispatch("SHOW SYMBOL NO_SUCH_SYMBOL")
 		before := c.Status()
 
@@ -83,10 +84,12 @@ func TestControlY_levelZero(t *testing.T) {
 			t.Fatalf("SHOW SYMBOL NO_SUCH_SYMBOL: $STATUS %08X, want a failure", before)
 		}
 
+		want := before | 0x10000000
+
 		got := typeDuring(c, d, out, "STOP\n", `RUN "`+forever+`"`)
-		if strings.Contains(got, "ATTENTION") || c.ImageActive() || c.Status() != before || !c.Running() {
+		if strings.Contains(got, "ATTENTION") || c.ImageActive() || c.Status() != want || !c.Running() {
 			t.Errorf("output %q, image active %v, $STATUS %08X, running %v; want no ATTENTION, false, %08X, true",
-				got, c.ImageActive(), c.Status(), c.Running(), before)
+				got, c.ImageActive(), c.Status(), c.Running(), want)
 		}
 	})
 

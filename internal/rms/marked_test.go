@@ -19,7 +19,7 @@ func TestMarkForDismount(t *testing.T) {
 	}
 
 	done := 0
-	if !mt.MarkForDismount("DUA0", func() { done++ }) {
+	if !mt.MarkForDismount("DUA0", false, func() { done++ }) {
 		t.Fatal("MarkForDismount found nothing mounted")
 	}
 
