@@ -242,7 +242,7 @@ questions, and a progress log extended as that phase is worked.
 | 190 | [PHASE-190 - terminal GET](PHASE-190%20-%20terminal%20GET.md) | RMS's `$GET` of a terminal, every option: RAB$V_TMO and RAB$B_TMO, RAB$L_STV and the terminator, escape sequences in the record buffer, Ctrl/Z, CVT, RNE, RNF, PTA, CCO; `$TRMDEF` from VMS's values and item-list reads (`IO$M_EXTEND`, RAB$V_ETO with a XABTRM) and read-verify fields (TRM$K_EM_RDVERIFY); held to probes of VMS 7.1 (`testdata/get190`, `TestGet190Oracle`; `testdata/get190b`, four runs, `TestGet190bOracle`) — planned and done 2026-12-17 |
 | 191 | [PHASE-191 - containers and devices](PHASE-191%20-%20containers%20and%20devices.md) | Containers attached to drives: MOUNT with VMS's parameters (device, label, logical name) and `/CONTAINER`, `/OVERRIDE=IDENTIFICATION`; SYSMAN's attach, detach, and listing; VMS's operator-assisted mount (`/ASSIST`, OPCOM's requests, REPLY's SUBSTITUTE); `containers.json`, the administrator's list; INITIALIZE of an attached container; a drive's protection (SET and SHOW SECURITY/CLASS=DEVICE); held to a probe of VMS 7.1 (`testdata/mnt191`, `TestMNT191Oracle`) — planned and done 2026-12-17 |
 | 192 | [PHASE-192 - device security](PHASE-192%20-%20device%20security.md) | Device security: every device's profile from its class's template (DISK, TERMINAL, PRINTER, MAILBOX, DEFAULT), SHOW and SET SECURITY/CLASS=SECURITY_CLASS's templates; `$ASSIGN`, `$ALLOC`, ALLOCATE, and `$QIO` asking the profile (the R, W, L, and P bits with LOG_IO and PHY_IO); a terminal's owner the user's at login; disks' profiles and the templates kept across a boot in VMS$OBJECTS.DAT; SET AUDIT/ALARM and device alarms to the security operators; a probe of VMS 7.1 (`testdata/dev192`) — planned 2026-12-17, done 2026-12-18 |
-| 193 | [PHASE-193 - mount services](PHASE-193%20-%20mount%20services.md) | The `$MOUNT` and `$DISMOU` services: MOUNTSHR.EXE and DISMNTSHR.EXE in SYS$SHARE with VMS's transfer vectors; one engine (`internal/mountrtl`) behind them; MOUNT and DISMOUNT made images (VMOUNT.EXE, DISMOUNT.EXE, in PL/I) that call the services, as VMS's do; `$MOUNT`'s item list and `$DISMOU`'s flags under the commands' rules; the operator-assisted mount as a service wait; a volume marked for dismount; `$MNTDEF`, `$DMTDEF`, `$MOUNDEF`, and starlet's macros; a probe of VMS 7.1 (`testdata/mnt193`) — planned 2026-12-18, reviewed 2026-12-19 |
+| 193 | [PHASE-193 - mount services](PHASE-193%20-%20mount%20services.md) | The `$MOUNT` and `$DISMOU` services: MOUNTSHR.EXE and DISMNTSHR.EXE in SYS$SHARE with VMS's transfer vectors (`internal/mountrtl`); one mount engine, `dclcmd`'s, behind them and behind govax's own mounts; MOUNT and DISMOUNT made images (VMOUNT.EXE, DISMOUNT.EXE, in PL/I, `internal/mountcmd`) that call the services, as VMS's do; `$MOUNT`'s item list and `$DISMOU`'s flags under VMS 7.1's rules and statuses; `GOVAX$MOUNT_CONTAINER` for MOUNT/CONTAINER; the operator-assisted mount as a service wait; a volume marked for dismount; `$MNTDEF`, `$DMTDEF`, and starlet's macros; SHOW SYSTEM's selections and SHOW DEVICE/FILES; two probes of VMS 7.1 (`testdata/mnt193`, `mnt193b`) and their oracles; a security review — planned 2026-12-18, reviewed 2026-12-19, done 2026-12-19 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3250,10 +3250,70 @@ terminal that doesn't drain (64 KB queued, then dropped). Audits, the
 journal, and other classes' alarms are the candidate "Security
 auditing" below.
 
+## The mount services (Phase 193, done 2026-12-19)
+
+At the author's request, `$MOUNT` and `$DISMOU` are system services, as
+on VMS, and MOUNT and DISMOUNT are programs that call them. The
+services are in shareable images, MOUNTSHR.EXE and DISMNTSHR.EXE, with
+VMS 7.1's transfer vectors and GSMATCH (their structure and values read
+from VMS's images, no code), installed protected at startup, so a plain
+LINK finds them. Behind both is one engine, `dclcmd`'s, reached through
+`corevms.VolumeServices`, which govax's own mounts (the system volume,
+the startup volumes, `--attach`) call too. VMOUNT.EXE and DISMOUNT.EXE
+are PL/I programs (`internal/mountcmd`) that read the command with the
+CLI$ routines, build the item list, and exit with the service's status;
+the service writes every message, its status inhibited once shown, and
+the commands' Go handlers stay as the fallback where no image runs.
+Every item code and flag of VMS 7.1 is known: the ones govax's disks
+can carry out are (the label, logical name, kind, `MNT$_OWNER` and
+`MNT$_VPROT`, ...), the cache and ACP items are checked for their
+privilege and change nothing, and tape, shadow-set, volume-set, and
+foreign mounts are refused with VMS's statuses. No item names a host
+file: MOUNT/CONTAINER calls govax's own `GOVAX$MOUNT_CONTAINER`, which
+asks what CONTAINER ATTACH asks. The operator-assisted mount is a
+service wait, canceled when its image or process goes; `$DISMOU`
+refuses a volume with files open (DISM's CANNOTDMT and USERFILES), and
+with `DMT$M_OVR_CHECKS` marks it for dismount, closed to new opens and
+mounts until its last file closes. Two probes of VMS 7.1 on the
+author's simh VAX, `testdata/mnt193` and `mnt193b`, settled the order of
+the checks, the statuses and messages, and the definitions' values;
+multitest's `TestMNT193Oracle` and `TestMNT193bOracle` hold govax to
+them, and what they found came in too: SHOW SYSTEM's selections, SHOW
+DEVICE/FILES, `$STATUS` kept after Ctrl/Y, a drive's RCT, VMS 7.1's
+texts for shared messages under another facility. A security review
+walked a program's calls at a remote terminal under the host lock. SET
+VOLUME, foreign mounts, and `$INIT_VOL` are candidate phases below.
+
 ## Candidate phases
 
 Ideas the author and Claude have discussed and judged worth a phase of
 their own, not yet planned.
+
+- **Foreign mounts** (left by Phase 193, 2026-12-19, Answer 3). VMS 7.1
+  mounts a disk with `MNT$M_FOREIGN` (MOUNT/FOREIGN), with or without a
+  label, and the volume is then reached only by logical and physical
+  block I/O, not RMS; govax refuses it with ILLOPT. What it needs: a
+  mounted state with no `ods2` volume, `$QIO`'s block functions on it
+  under the drive's L and P bits and LOG_IO and PHY_IO, `$GETDVI`'s and
+  SHOW DEVICE's forms for it (Mounted foreign), DISMOUNT's, and the
+  rules for FOREIGN's privilege (VOLPRO, or the volume's ownership, by
+  the manual), from a probe of VMS 7.1. It would let a program such as
+  BACKUP/IMAGE or a volume checker read a whole container.
+- **`$INIT_VOL`** (left by Phase 193, 2026-12-19, Question 6). VMS puts
+  INITIALIZE's work in a service, `SYS$INIT_VOL`, in INIT$SHR.EXE
+  (`^X0`, with `$INIT_VOL_EXEC` and `$INIT_VOL_CLEANUP` beside it, its
+  vector read from VMS's image in Phase 193's survey). As with MOUNT:
+  the service over `dclcmd`'s INITIALIZE, its item list (`INIT$_`, from
+  a probe), INITIALIZE made an image that calls it, and the same rules
+  for a drive's protection, the containers, and VOLPRO.
+- **SET VOLUME** (left by Phase 193, 2026-12-19; mnt193b's V01). VMS's
+  SET VOLUME changes a mounted volume's home block: `/LABEL`,
+  `/OWNER_UIC`, `/PROTECTION`, `/FILE_PROTECTION`, `/ACCESSED`,
+  `/EXTENSION`, `/RETENTION`, `/USER_NAME`, `/DATA_CHECK`,
+  `/[NO]HIGHWATER_MARKING`, `/ERASE_ON_DELETE`, and the rest, with VOLPRO
+  or the volume's ownership. govax has no SET VOLUME (DEVIATIONS.md's
+  Phase 148 entry). It needs new `ods2` API to rewrite a mounted
+  volume's home block and its copy, so a tagged `ods2` release first.
 
 - **Security auditing** (left by Phase 192, 2026-12-18). Phase 192 gave
   SET and SHOW AUDIT, their settings kept in VMS$AUDIT_SERVER.DAT, and

@@ -863,9 +863,10 @@ The author's run, every case passing (`testdata/mnt193b/vax`).
     PLI-MANUAL.md (the modules), VAX-VMS-INTERNALS.md (services in
     privileged shareable images, commands as images over them), HELP,
     DEVIATIONS.md (Phase 94's bullet), CLAUDE.md. (done 2026-12-19)
-14. **The author's hands-on check**: a checklist.
+14. **The author's hands-on check**: a checklist. (done 2026-12-19)
 15. **The close-out**: PLAN.md's summary and "Where things stand";
-    candidate phases for foreign mounts and `$INIT_VOL`.
+    candidate phases for foreign mounts and `$INIT_VOL`. (done
+    2026-12-19)
 
 ## Progress log
 
@@ -1340,16 +1341,33 @@ two remote users (SSH or the web terminal), ALICE unprivileged:
    `/SYSTEM`, and shut the system down: the DISMOUNT (process 1's, the
    Go fallback) runs without an error.
 
+**Subtask 14 done: the author's hands-on check** passed, every item of
+the checklist above.
+
+**Subtask 15 done: the close-out.** PLAN.md: the phase index's row
+brought up to date (the engine `dclcmd`'s, `internal/mountcmd`, the
+second probe, the security review; `$MOUNDEF`, never made, dropped), a
+summary, "The mount services", and three candidate phases: foreign
+mounts, `$INIT_VOL`, and SET VOLUME (new `ods2` API first). CLAUDE.md's
+status. Phase 193 done 2026-12-19: every subtask, with the author's
+hands-on check.
+
 ## Where things stand
 
-Both probes' findings are folded in, and both are held by their
-oracles. Subtasks 1 to 13 are done; next are the author's hands-on
-check (subtask 14) and the close-out. Follow-ups the oracles found:
+Phase 193 is done. `$MOUNT` and `$DISMOU` are services in MOUNTSHR.EXE
+and DISMNTSHR.EXE, MOUNT and DISMOUNT are VMOUNT.EXE and DISMOUNT.EXE
+over them, and both probes are held by their oracles. Follow-ups:
 
-- SET VOLUME (`/PROTECTION`, `/OWNER_UIC`, `/LABEL`, ...), which writes
-  a volume's home block: new ods2 API.
+- **Candidate phases** (PLAN.md): foreign mounts (Answer 3, refused
+  today with ILLOPT), `$INIT_VOL` and INITIALIZE as an image (Answer 6),
+  and SET VOLUME, which writes a volume's home block and needs new
+  `ods2` API (mnt193b's V01).
 - The LINK map's synopsis line for a shareable image: its ident, file,
   link date, and linker read from the image (A01).
 - SEARCH's highlighting: VMS 7.1 bolded the matches at a terminal,
   though the DCL Dictionary gives /NOHIGHLIGHT as the default (A01).
 - SHOW SYSTEM's /FULL, /OUTPUT, /PAGE, and /CLUSTER.
+- The unconfirmed rules DEVIATIONS.md's Phase 193 entry lists, for a
+  later probe round; and VMOUNT.EXE and DISMOUNT.EXE built on VMS from
+  govax's MACRO and run against VMS's own services (Decision 12), a
+  cross-check of the images apart from govax's services.

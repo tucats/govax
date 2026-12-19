@@ -176,12 +176,13 @@ DISMNTSHR.EXE, one mount engine behind them, MOUNT and DISMOUNT made
 PL/I images that call the services, the item list and flags, a volume
 marked for dismount, held to `testdata/mnt193` and `mnt193b` by
 multitest's `TestMNT193Oracle` and `TestMNT193bOracle`; the security
-review `mountsec193_test.go`) was planned 2026-12-18 and reviewed
-2026-12-19; its subtasks to the documents are done, and the author's
-hands-on check is next; its doc is
-`docs/planning/PHASE-193 - mount services.md`.
-PLAN.md's candidate phases (security auditing, VMS's virtual terminals,
-SHUTDOWN.COM by hand) are the next ideas.
+review `mountsec193_test.go`) was planned 2026-12-18, reviewed
+2026-12-19, and done the same day, with the author's hands-on check;
+its doc is `docs/planning/PHASE-193 - mount services.md`, its "Where
+things stand" the follow-up list.
+PLAN.md's candidate phases (foreign mounts, `$INIT_VOL`, SET VOLUME,
+security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
+the next ideas.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
