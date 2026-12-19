@@ -106,6 +106,16 @@ process). A container named on the command line or in the profile
 (`--mount`, `--attach`, the system volume) is the host user's, and is
 checked for nothing.
 
+A program's own calls go no further. `$MOUNT`'s item list has no item
+that names a host file, and a device name that is a host path, or a
+file's name, names no device (`SS$_NOSUCHDEV`). MOUNT is a program over
+`$MOUNT`, and its `/CONTAINER` calls govax's own routine in MOUNTSHR,
+`GOVAX$MOUNT_CONTAINER`, which any program may call too; it asks
+exactly what `CONTAINER ATTACH` asks (`OPER`, then the list, or the
+host gate without one). A remote process with every privilege is
+refused a host path while the lock is on, and a path to no file is
+refused the same way, so the refusal tells nothing of the host's files.
+
 Whatever the list, a container must be a regular file: a directory, a
 named pipe, or a device node (a raw host disk) is refused. A file
 attached to one drive can't be attached to another under another name
@@ -215,6 +225,16 @@ MACRO-32 included. They can:
   assign, open, read, or write them; and a disk drive until the
   operator opens it. A user's own terminal is theirs while they are
   logged in at it. A mailbox has the protection its creator gave it.
+- **Mount and dismount volumes.** A program calls `$MOUNT` and
+  `$DISMOU` itself, and they ask what VMS asks: read or control access
+  to the drive, `SYSNAM` for a system volume, `GRPNAM` for a group
+  volume, `VOLPRO` or the volume's ownership to override its
+  protection or to dismount another user's, and `OPER` for the
+  operator's items. A volume another job has files open on can't be
+  dismounted under it; a privileged `DISMOUNT/OVERRIDE=CHECKS` marks it
+  instead, and while it is marked no one opens a new file on it or
+  mounts it, the open files are read and closed as before, and the last
+  close dismounts it.
 - **Flood the operators.** Any user can send the operators a message
   (`REQUEST`), and a user's actions raise security alarms where the
   security administrator has asked for them: device access refused or
@@ -222,8 +242,11 @@ MACRO-32 included. They can:
   with an alarm ACE while the ACL class is enabled, as it is as
   shipped. A user may put an alarm ACE on an object they control, their
   own terminal or mailbox among them, as on VMS. In a loop, either sends
-  messages as fast as the program runs. A terminal whose output is backed
-  up (held by Ctrl/S, or a slow connection) past 64 KB is sent none
+  messages as fast as the program runs. An operator-assisted `$MOUNT`
+  (a volume asked for) is slower: it needs `TMPMBX`, each call waits
+  for the operator's reply, so a process has one request out at a time,
+  and the request is canceled when the process goes. A terminal whose
+  output is backed up (held by Ctrl/S, or a slow connection) past 64 KB is sent none
   until it drains, so a flood can't fill the host's memory. It still
   fills the operators' screens and `OPERATOR.LOG` on the system volume
   (section 7).
@@ -251,7 +274,7 @@ These are as powerful as on VMS, plus what govax adds:
 | `SYSPRV` | System protection on every object, so AUTHORIZE (the authorization file) and every file. At the console, and remotely when `vax.multiuser.host` is true, the host: host files as the host user, host programs, and over SSH a host editor, whose shell escape is a shell on the host. |
 | `CMKRNL`, `CMEXEC` | Kernel or executive mode, and with it any privilege (`$SETPRV` from an inner mode). In kernel mode, a program can still halt the system (`HALT`, `XFC$HALT`), end govax (`XFC$QUIT_EMULATION`), and write to the operator's console. It can't cross the host lock. |
 | `SETPRV` | Every privilege. |
-| `OPER` | Operator functions: SHUTDOWN, `SET LOGINS`, `$BRKTHRU` to other users, queues. Attaching any container that `containers.json` lists to a drive, and taking out any that no one has mounted (section 1.3); with no list, and the host open to it, any container file. Mounting one still needs access to the drive. |
+| `OPER` | Operator functions: SHUTDOWN, `SET LOGINS`, `$BRKTHRU` to other users, queues, `$MOUNT`'s operator items. Attaching any container that `containers.json` lists to a drive, and taking out any that no one has mounted (section 1.3); with no list, and the host open to it, any container file. Mounting one still needs access to the drive. |
 | `SECURITY` | SHOW INTRUSION and DELETE/INTRUSION_RECORD; SET AUDIT and SHOW AUDIT, which choose the security alarms; `REPLY/ENABLE=SECURITY`, which receives them (with `OPER`). |
 
 Give a remote account any of these only if you would trust its owner

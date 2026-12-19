@@ -856,7 +856,7 @@ The author's run, every case passing (`testdata/mnt193b/vax`).
     the services, and `GOVAX$MOUNT_CONTAINER` refused as CONTAINER
     ATTACH is; each privilege refused; an operator-request flood from a
     program looping on `$MOUNT`; a marked volume and another job's
-    files. SECURITY.md updated.
+    files. SECURITY.md updated. (done 2026-12-19)
 13. **The documents**: USERS-GUIDE.md (MOUNT and DISMOUNT as images,
     `/OWNER_UIC`, `/PROTECTION`, `/OVERRIDE=CHECKS`, a program's
     mounts), MACRO32-MANUAL.md (the macros), FORTRAN-MANUAL.md and
@@ -1246,12 +1246,50 @@ The author's run, every case passing (`testdata/mnt193b/vax`).
     65535), and mnt193b's V01 (SET VOLUME, which govax hasn't:
     DEVIATIONS.md's Phase 148 entry).
 
+**Subtask 12 finished: the security review.** multitest's
+`mountsec193_test.go`, every user at a remote line with the host lock
+on, each running a MACRO-32 program of its own (`mountSecProgram`: a
+list of `SYS$MOUNT` and `GOVAX$MOUNT_CONTAINER` calls, the routine
+found in MOUNTSHR by LIB$FIND_IMAGE_SYMBOL, each call's status
+written):
+- `TestMountSecurity193Host`: SYSTEM with every privilege calls
+  `GOVAX$MOUNT_CONTAINER` with a host path, a /SYSTEM mount too:
+  %X00720024 (MOUNT-F-NOPRIV, as CONTAINER ATTACH), the drive left
+  empty; a path to no file is refused the same, so the refusal says
+  nothing of the host. `$MOUNT` with a DEVNAM that is a host path, a
+  file's name, or `~/one.dsk`: %X0072090C (NOSUCHDEV). The host user's
+  own call is mountcmd's `TestImagesRun`.
+- `TestMountSecurity193List`: with `containers.json`, CAROL (OPER)
+  mounts a listed name and is refused a path and a missing name
+  (govax's NOTLISTED under MOUNT's facility); ALICE, without OPER,
+  NOOPER.
+- `TestMountSecurity193Flood`: a program looping on an assisted
+  `$MOUNT` 50 times: one request, the call waiting for the reply while
+  the system runs on; REPLY/ABORT returns OPRABORT (%X007281F4) and the
+  next call asks again; the hang-up cancels the request.
+- `TestMountSecurity193Marked`: ALICE, without SYSNAM, is refused
+  DISMOUNT and DISMOUNT/OVERRIDE=CHECKS of a system volume (NOSYSNAM),
+  which stays mounted and unmarked; the operator's
+  DISMOUNT/OVERRIDE=CHECKS marks it while ALICE has a file open, which
+  she reads on; her new open is OPENIN and her mount DEVMOUNT; her
+  close dismounts it.
+- Held elsewhere: the services' privileges by mountrtl's
+  `TestMountServicePrivileges` (SYSNAM, GRPNAM, OPER's items, the
+  window items) and `TestDismountService`, the images' by the oracles
+  (mnt193's C, H, and I cases, vol148's K08); TMPMBX for an assisted
+  mount by mountcmd's `TestImagesRun`; MOUNT/CONTAINER at a remote line
+  (VMOUNT.EXE over `GOVAX$MOUNT_CONTAINER`) by containersec191's tests.
+The review found no hole. SECURITY.md: section 1.3 (a program's own
+calls, `GOVAX$MOUNT_CONTAINER` asking what CONTAINER ATTACH asks),
+2.2 (mounting and dismounting, marked volumes, the assisted mount's one
+request at a time), 2.3 (OPER's `$MOUNT` items).
+
 ## Where things stand
 
 Both probes' findings are folded in, and both are held by their
-oracles. Subtasks 1 to 11 are done; next are the security review
-(subtask 12), the documents (13; with SHOW SYSTEM's qualifiers and SHOW
-DEVICE/FILES, already in USERS-GUIDE.md and HELP), the author's
+oracles. Subtasks 1 to 12 are done; next are the documents (13; with
+SHOW SYSTEM's qualifiers and SHOW DEVICE/FILES, already in
+USERS-GUIDE.md and HELP), the author's
 hands-on check, and the close-out. Follow-ups the oracles found:
 
 - SET VOLUME (`/PROTECTION`, `/OWNER_UIC`, `/LABEL`, ...), which writes
