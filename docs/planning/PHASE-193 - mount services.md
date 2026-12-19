@@ -775,6 +775,7 @@ What the first left open, for the author's run:
 7. **The assisted mount as a service wait** (Decision 7): `Begin`,
    `Ready`, and `Next`; ErrWait; Ctrl/Y, rundown, `$FORCEX`, and
    deletion; multitest tests with an operator at another terminal.
+   (done 2026-12-19; the TMPMBX check waits for mnt193b's G08)
 8. **`$DISMOU`** (Decision 8): the DISMOUNT facility's messages and
    codes (mnt193b's M01); the flags, rules, and statuses; the checks
    and their messages; tests.
@@ -945,6 +946,28 @@ What the first left open, for the author's run:
   disk, cover them. MOUNT's message codes of govax's own numbering
   (OPRQST and the rest) wait for mnt193b's M02.
 
+- Subtask 7: the assisted mount as a service wait. `dclcmd`'s
+  assisted mount is now a value, `MountWait`: `assistedMount` makes it
+  and readies the first wait (`prepare`: the request asked, the drive's
+  state noted); `Ready` is the wait's test (an answer, or the drive
+  changed); `Next` takes the answers, tries the mount again, and ends it
+  or readies the next wait; `Cancel` gives it up (OPRQSTCAN, the
+  request canceled). The command waits on it in `Context.Wait`'s loop
+  as before; a service's context returns it as the mount's error.
+  `VolumeServices.Mount` returns it as a `corevms.MountPending`, its
+  condition values made as the finished mount's are (MNT$M_MESSAGE's
+  messages and the inhibit bit). `SYS$MOUNT` keeps it in the image's
+  data (`ImageData`) and waits with `WaitFor` (LEF, no deadline, as a
+  lock's wait); the call made again takes it up. Image rundown (a
+  Ctrl/Y's EXIT, a forced exit, the process's deletion) cancels it
+  through the data's `Rundown`. A service's output kept no empty
+  records, which lost the blank line VMS writes after an operator's
+  reply (mnt191's H01): `processOutput` writes them now. multitest's
+  `TestMountServiceAttach193`, `TestMountServiceAbort193` (with and
+  without MNT$M_MESSAGE), and `TestMountServiceCancel193` run ALICE's
+  MACRO program against CAROL, an operator, as Phase 191's tests run
+  the command.
+
 ## Where things stand
 
 mnt193's findings are folded into the decisions. The second probe,
@@ -952,7 +975,7 @@ mnt193's findings are folded into the decisions. The second probe,
 
     govax probe --connection mnt191 testdata/mnt193b
 
-Subtasks 1, 3, 4, 5, and 6 are done. From mnt193b: M02's MOUNT
+Subtasks 1, 3 to 7 are done. From mnt193b: M02's MOUNT
 message codes (OPRQST and the others govax numbers itself), N01's item
 codes, and V01's rule for OWNER, VPROT, and the quota flags, each a
 change to subtask 6's tables when it has run.

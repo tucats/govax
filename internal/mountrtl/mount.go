@@ -91,9 +91,39 @@ var mountItemRules = map[uint16]mountItemRule{
 	itemCode("DENSITY"):       itemDensity,
 }
 
+// mountState is the image's $MOUNT waiting for an operator, if one is
+// (ImageData): the call is made again when the wait is over (the XFC
+// runs again), and takes it up. Image rundown, a Ctrl/Y's EXIT, a forced
+// exit, or the process's deletion, gives it up (Rundown): OPRQSTCAN, and
+// the request canceled, as VMS 7.1's MOUNT image gave it up
+// (testdata/mnt193's G cases).
+type mountState struct {
+	pending corevms.MountPending
+}
+
+// mountStateKey is mountState's ImageData key.
+type mountStateKey struct{}
+
+// Rundown gives up the mount waiting, if any.
+func (s *mountState) Rundown() {
+	if s.pending != nil {
+		s.pending.Cancel()
+		s.pending = nil
+	}
+}
+
 // mount is SYS$MOUNT(itmlst): the item list at argv[0] decoded and
-// checked, then the engine's mount.
+// checked, then the engine's mount. An operator-assisted mount waits in
+// the calling process, in LEF as VMS 7.1's batch job did, the other
+// processes running (docs/planning/PHASE-193 - mount services.md,
+// Decision 7).
 func mount(env *corevms.Environment, argv []uint32) (uint32, error) {
+	st := env.ImageData(mountStateKey{}, func() any { return &mountState{} }).(*mountState)
+
+	if st.pending != nil {
+		return st.next(env)
+	}
+
 	var list uint32
 	if len(argv) > 0 {
 		list = argv[0]
@@ -112,7 +142,32 @@ func mount(env *corevms.Environment, argv []uint32) (uint32, error) {
 		return report(env, items.Flags, vmserrors.MOUNT_BADPARAM), nil
 	}
 
-	return env.System.Volumes.Mount(env, items), nil
+	status, pending := env.System.Volumes.Mount(env, items)
+	if pending != nil {
+		st.pending = pending
+
+		return 0, env.WaitFor(pending.Ready, 0)
+	}
+
+	return status, nil
+}
+
+// next is the call made again while the mount waits: still waiting
+// unless the wait's test is met, then the mount taken up, which ends it
+// or waits again.
+func (s *mountState) next(env *corevms.Environment) (uint32, error) {
+	if !s.pending.Ready() {
+		return 0, env.WaitFor(s.pending.Ready, 0)
+	}
+
+	status, done := s.pending.Next()
+	if !done {
+		return 0, env.WaitFor(s.pending.Ready, 0)
+	}
+
+	s.pending = nil
+
+	return status, nil
 }
 
 // decodeMountItems reads the item list at list into MountItems: each

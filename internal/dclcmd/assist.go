@@ -117,73 +117,145 @@ type assistance struct {
 
 // assistedMount is a mount that failed with failure, helped by the
 // operators (see above). physical, label, logical, anyLabel, q, and kind
-// are the mount's (mountFromDrive).
+// are the mount's (mountFromDrive). The command waits here, the other
+// processes running (Context.Wait); a service's mount (Context.Service)
+// returns a *MountWait instead, which $MOUNT waits on in the calling
+// process (docs/planning/PHASE-193 - mount services.md, Decision 7).
 func (c *Context) assistedMount(physical, label, logical string, anyLabel bool, q MountQualifiers, kind rms.MountKind, failure error) error {
-	if c.RTL == nil || c.Wait == nil || troubleOf(failure) == troubleNone {
+	if c.RTL == nil || (c.Wait == nil && !c.Service) || troubleOf(failure) == troubleNone {
 		return failure
 	}
 
-	a := &assistance{c: c, q: q, label: label}
+	m := &MountWait{
+		a:        &assistance{c: c, q: q, label: label},
+		c:        c,
+		physical: physical, label: label, logical: logical,
+		anyLabel: anyLabel, q: q, kind: kind, failure: failure,
+	}
+
+	if done, err := m.prepare(); done {
+		return err
+	}
+
+	if c.Service {
+		return m
+	}
 
 	for {
-		trouble := troubleOf(failure)
-		if trouble == troubleNone {
-			a.end(false)
-
-			return failure
-		}
-
-		if !a.asked || a.device != physical || a.trouble != trouble {
-			a.end(false)
-
-			if err := a.ask(physical, trouble, failure); err != nil {
-				return err
-			}
-		}
-
-		before := c.driveState(physical)
-
-		waited, interrupted := c.Wait(func() bool {
-			return (a.request != nil && a.request.Answered()) || c.driveState(physical) != before
-		}, assistWait)
+		waited, interrupted := c.Wait(m.Ready, assistWait)
 
 		switch {
 		case interrupted && c.ForcedExit != nil:
 			if st, forced := c.ForcedExit(); forced {
-				return a.forced(st)
+				return m.a.forced(st)
 			}
 
 			fallthrough
 		case interrupted:
-			if a.request != nil {
-				a.say(vmserrors.MOUNT_OPRQSTCAN)
-			}
-
-			a.end(false)
+			m.Cancel()
 
 			return errMountCanceled
 		case !waited:
-			a.end(false)
+			m.a.end(false)
 
-			return failure
+			return m.failure
 		}
 
-		next, err := a.takeAnswers(physical)
-		if err != nil {
+		if done, err := m.Next(); done {
 			return err
 		}
+	}
+}
 
-		physical = next
+// MountWait is an operator-assisted mount waiting for an operator's
+// answer or a change in the drive: the error a service's mount returns
+// in place of waiting (assistedMount), so that $MOUNT can wait in the
+// calling process, the other processes running, and take the mount up
+// again. Ready is the wait's test, Next the mount taken up again, and
+// Cancel the request given up.
+type MountWait struct {
+	a *assistance
+	c *Context
 
-		if failure = c.mountDrive(physical, label, logical, anyLabel, q, kind); failure == nil {
-			if a.request != nil {
-				a.say(vmserrors.MOUNT_RQSTDON)
-				a.end(true)
-			}
+	physical, label, logical string
+	anyLabel                 bool
+	q                        MountQualifiers
+	kind                     rms.MountKind
 
-			return nil
+	// failure is the last try's failure, and before the drive's state
+	// when the wait began (driveState).
+	failure error
+	before  string
+}
+
+func (m *MountWait) Error() string { return "an operator-assisted mount is waiting" }
+
+// prepare readies the next wait after a try that failed with m.failure:
+// a failure no operator can help ends the mount; a new trouble, or the
+// first, asks the operators (ask). done is true when the mount ends,
+// with err its result.
+func (m *MountWait) prepare() (done bool, err error) {
+	trouble := troubleOf(m.failure)
+	if trouble == troubleNone {
+		m.a.end(false)
+
+		return true, m.failure
+	}
+
+	a := m.a
+	if !a.asked || a.device != m.physical || a.trouble != trouble {
+		a.end(false)
+
+		if err := a.ask(m.physical, trouble, m.failure); err != nil {
+			return true, err
 		}
 	}
+
+	m.before = m.c.driveState(m.physical)
+
+	return false, nil
+}
+
+// Ready reports whether the wait is over: an operator has answered, or
+// the drive has changed.
+func (m *MountWait) Ready() bool {
+	return (m.a.request != nil && m.a.request.Answered()) || m.c.driveState(m.physical) != m.before
+}
+
+// Next takes the mount up again after Ready: the answers acted on
+// (takeAnswers), the mount tried again, and, failing still, the next
+// wait readied. done is true when the mount ends, with err its result:
+// nil when it was made (RQSTDON, the operators told the request was
+// satisfied).
+func (m *MountWait) Next() (done bool, err error) {
+	next, err := m.a.takeAnswers(m.physical)
+	if err != nil {
+		return true, err
+	}
+
+	m.physical = next
+
+	if m.failure = m.c.mountDrive(m.physical, m.label, m.logical, m.anyLabel, m.q, m.kind); m.failure == nil {
+		if m.a.request != nil {
+			m.a.say(vmserrors.MOUNT_RQSTDON)
+			m.a.end(true)
+		}
+
+		return true, nil
+	}
+
+	return m.prepare()
+}
+
+// Cancel gives the mount up, as a Ctrl/Y and EXIT do: OPRQSTCAN if the
+// operators were asked, and the request ended, the operators told it was
+// canceled.
+func (m *MountWait) Cancel() {
+	if m.a.request != nil {
+		m.a.say(vmserrors.MOUNT_OPRQSTCAN)
+	}
+
+	m.a.end(false)
 }
 
 // forced ends an assisted mount a forced exit ended, as the exit ends

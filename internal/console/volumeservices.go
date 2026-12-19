@@ -1,6 +1,7 @@
 package console
 
 import (
+	"errors"
 	"io"
 	"strings"
 
@@ -46,30 +47,71 @@ func (v volumeServices) context(env *corevms.Environment) *dclcmd.Context {
 // Mount is $MOUNT of items. Without MNT$M_MESSAGE the service writes
 // nothing (testdata/mnt193's E cases), so the engine's output goes
 // nowhere; with it, the engine writes what MOUNT writes (MOUNTED,
-// WRITELOCK, QUOTAFNF) and a failure's message is written here, its
-// status returned with the inhibit bit set, as VMS 7.1's was.
-func (v volumeServices) Mount(env *corevms.Environment, items corevms.MountItems) uint32 {
-	message := items.Flags&vmsdef.ProbedDefinitions["MNT$M_MESSAGE"] != 0
+// WRITELOCK, QUOTAFNF, an assisted mount's OPRQST and the rest) and a
+// failure's message is written here, its status returned with the
+// inhibit bit set, as VMS 7.1's was. An assisted mount's wait is
+// returned as a MountPending.
+func (v volumeServices) Mount(env *corevms.Environment, items corevms.MountItems) (uint32, corevms.MountPending) {
+	r := mountResult{env: env, message: items.Flags&vmsdef.ProbedDefinitions["MNT$M_MESSAGE"] != 0}
 
 	ctx := v.context(env)
-	if !message {
+	if !r.message {
 		ctx.Out = io.Discard
 	}
 
 	err := ctx.MountVolume(mountRequest(items))
+
+	var wait *dclcmd.MountWait
+	if errors.As(err, &wait) {
+		return 0, pendingMount{wait: wait, result: r}
+	}
+
+	return r.status(err), nil
+}
+
+// mountResult turns the engine's result into $MOUNT's condition value
+// for env's process.
+type mountResult struct {
+	env     *corevms.Environment
+	message bool
+}
+
+// status is err's condition value: SS$_NORMAL for none; else, with
+// MNT$M_MESSAGE, its message written and the inhibit bit set, and
+// without, the value alone.
+func (r mountResult) status(err error) uint32 {
 	if err == nil {
 		return ssNormal
 	}
 
 	status := dclshell.ConditionValue(err) &^ stsInhibitMsg
-	if !message {
+	if !r.message {
 		return status
 	}
 
-	_, _ = processOutput{env}.Write([]byte("%" + err.Error() + "\n"))
+	_, _ = processOutput{r.env}.Write([]byte("%" + err.Error() + "\n"))
 
 	return status | stsInhibitMsg
 }
+
+// pendingMount is a MountWait as corevms.MountPending.
+type pendingMount struct {
+	wait   *dclcmd.MountWait
+	result mountResult
+}
+
+func (p pendingMount) Ready() bool { return p.wait.Ready() }
+
+func (p pendingMount) Next() (uint32, bool) {
+	done, err := p.wait.Next()
+	if !done {
+		return 0, false
+	}
+
+	return p.result.status(err), true
+}
+
+func (p pendingMount) Cancel() { p.wait.Cancel() }
 
 // Dismount is $DISMOU of device with flags.
 func (v volumeServices) Dismount(env *corevms.Environment, device string, flags uint32) uint32 {
@@ -149,15 +191,18 @@ func serviceStatus(err error) uint32 {
 }
 
 // processOutput writes to a process's SYS$OUTPUT a record a line, as a
-// service's messages are written.
+// service's messages are written: an empty line is an empty record, as
+// the blank line after an operator's reply is (testdata/mnt191's H01).
 type processOutput struct{ env *corevms.Environment }
 
 func (o processOutput) Write(p []byte) (int, error) {
 	for _, line := range strings.SplitAfter(string(p), "\n") {
-		if line = strings.TrimSuffix(line, "\n"); line != "" {
-			if _, err := o.env.PutOutput(line); err != nil {
-				return 0, err
-			}
+		if line == "" {
+			continue // after the last newline
+		}
+
+		if _, err := o.env.PutOutput(strings.TrimSuffix(line, "\n")); err != nil {
+			return 0, err
 		}
 	}
 

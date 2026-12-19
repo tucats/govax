@@ -39,8 +39,21 @@ type MountItems struct {
 // Mount carries out a $MOUNT of items for env's process, and Dismount a
 // $DISMOU of device with DMT$M_ flags; each returns the service's
 // condition value, having written what the service writes to the
-// process's SYS$OUTPUT.
+// process's SYS$OUTPUT. A mount that waits for an operator returns a
+// MountPending instead of a value.
 type VolumeServices interface {
-	Mount(env *Environment, items MountItems) uint32
+	Mount(env *Environment, items MountItems) (uint32, MountPending)
 	Dismount(env *Environment, device string, flags uint32) uint32
+}
+
+// MountPending is an operator-assisted mount waiting for an operator's
+// answer or a change in the drive (docs/planning/PHASE-193 - mount
+// services.md, Decision 7). $MOUNT waits in the calling process until
+// Ready reports true, then calls Next, which takes the mount up again:
+// done with the service's condition value, or waiting again. Cancel
+// gives it up, as image rundown does (OPRQSTCAN, the request canceled).
+type MountPending interface {
+	Ready() bool
+	Next() (status uint32, done bool)
+	Cancel()
 }

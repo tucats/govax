@@ -85,7 +85,7 @@ func TestEngineThroughSystem(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		if got := env.Volumes.Mount(env, c.items); got != c.want {
+		if got, _ := env.Volumes.Mount(env, c.items); got != c.want {
 			t.Errorf("%s: %%X%08X, want %%X%08X", c.what, got, c.want)
 		}
 	}
