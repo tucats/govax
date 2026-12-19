@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -982,10 +983,35 @@ func (s *Session) createVolumeRecordsAllocated(text string, attr ondisk.RecAttr,
 	// and the directory is opened again after.
 	y := s.blocks()
 
+	// The file is given the blocks its records need, or the allocation
+	// asked for if that is more, in one extension before they are
+	// written: extended a block at a time as each block is written, every
+	// block would cost a bitmap block and the file header written too
+	// (docs/PERFORMANCE.md, "Check: the system volume's refresh at every
+	// start", R5). It is done only where the blocks are those the block at
+	// a time extension would have taken (inPlaceExtension), so a file's
+	// place on the volume is what it was. An extension the volume or the
+	// owner's disk quota hasn't room for is left out, and the records are
+	// written as before, the file extended block by block until the
+	// volume fills.
+	reserved := max(recordBlocks(records), alloc)
+	if reserved > 0 && inPlaceExtension(f, bm, reserved) {
+		_ = volume.Extend(f, bm, ib, reserved)
+	}
+
 	// A volume that fills as the records are written leaves the file made,
 	// as VMS 7.1's CREATE left it (testdata/err113's FULL): a
 	// *DeviceFullError naming it with its version.
 	err = putRecords(f, records, y)
+
+	// What the records didn't use of the extension goes back, so the file
+	// keeps the blocks they take (and the allocation asked for), as it
+	// would have extended a block at a time.
+	if keep := max(f.UsedBlocks(), alloc); f.Blocks() > keep {
+		if terr := volume.Truncate(f, bm, keep); terr != nil && err == nil {
+			err = terr
+		}
+	}
 
 	if y.gaveUp() {
 		if rerr := reopenDirectory(vol, &dir); rerr != nil && err == nil {
@@ -1044,6 +1070,48 @@ func newRecordAttributes(kind RecordKind, records [][]byte) ondisk.RecAttr {
 	}
 
 	return attr
+}
+
+// inPlaceExtension reports whether extending the new, empty file f by
+// blocks in one extension takes the blocks a block at a time extension
+// would: the first free clusters on the volume, one run long enough for
+// them all. Extended a block at a time, a file takes the first free
+// cluster each time, so on a fragmented volume it fills the holes in
+// order; one extension takes the largest free runs first. The two agree
+// only when the first free run holds the whole extension. ANALYZE's
+// damage sample (internal/anldisk/damage) builds a file in holes this
+// way, whose layout VMS's analysis of it was probed against.
+func inPlaceExtension(f *volume.File, bm *volume.Bitmap, blocks uint32) bool {
+	cluster := max(uint32(f.Device.Home.ClusterSize), 1)
+
+	first, err := bm.FindFree(1)
+	if err != nil {
+		return false
+	}
+
+	run, err := bm.FindFree((blocks + cluster - 1) / cluster)
+
+	return err == nil && run.StartLBN == first.StartLBN
+}
+
+// recordBlocks estimates the blocks records take in a sequential file,
+// for the one extension a new file is given before they are written:
+// each record's bytes with four more, room for a variable-length record's
+// count word, a VFC header, and the pad byte that keeps the next record
+// on a word boundary. A fixed-length file's 512-byte records come out a
+// little over, which the truncate after the writing gives back; an
+// estimate short of the records only means the last blocks are extended
+// one at a time, as they were before.
+func recordBlocks(records [][]byte) uint32 {
+	var bytes uint64
+
+	for _, r := range records {
+		bytes += uint64(len(r)) + 4
+	}
+
+	blocks := (bytes + ondisk.BlockSize - 1) / ondisk.BlockSize
+
+	return uint32(min(blocks, math.MaxUint32))
 }
 
 // putRecords writes records to a file just created, and closes it.

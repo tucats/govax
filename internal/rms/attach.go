@@ -7,6 +7,7 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"sync/atomic"
 
 	"github.com/tucats/ods2/diskimage"
 	"github.com/tucats/ods2/ondisk"
@@ -101,6 +102,10 @@ type attachment struct {
 
 	// rawCD is set for a raw CD-ROM sector dump (2352-byte sectors).
 	rawCD bool
+
+	// written counts the blocks written to the container since it was
+	// attached (BlocksWritten).
+	written atomic.Uint64
 }
 
 // AttachedError is an attach to a drive that has a container already:
@@ -491,8 +496,26 @@ func (h writableHeldImage) WriteBlock(lbn uint32, buf []byte) error {
 	}
 
 	_, err := h.a.file.WriteAt(buf[:diskimage.BlockSize], int64(lbn)*diskimage.BlockSize)
+	if err == nil {
+		h.a.written.Add(1)
+	}
 
 	return err
+}
+
+// BlocksWritten is how many blocks have been written to the container
+// in device's drive since it was attached, every write counted (a file's
+// data, its header, the directories, the bitmaps, the home block), and
+// whether the drive has a container. govax's start asks whether anything
+// wrote to the system volume after its refresh (internal/dclcmd's
+// sysstamp.go).
+func (t *MountTable) BlocksWritten(device string) (uint64, bool) {
+	a, ok := t.attached[normalizeDeviceName(device)]
+	if !ok {
+		return 0, false
+	}
+
+	return a.written.Load(), true
 }
 
 // container is the attachment as a container for a mount.

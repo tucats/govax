@@ -1192,6 +1192,23 @@ the two DIRECTORY gaps. R3 is rejected. R6 waits.
   file count, keeps VolumeStats. `TestMountTable_volumeSpace` holds the
   two to the same numbers. `govax 'SHOW TIME'`: 70.4 and 68.2 → 60.6 and
   59.6 ms (dev build, means of 20 runs, alternating).
+- **R5** (2026-12-19). `createVolumeRecordsAllocated` extends a new file
+  once, by an estimate of its records' blocks (`recordBlocks`, each
+  record's bytes plus four) or the allocation asked for if that is more.
+  It truncates what the records didn't use, so each file keeps the
+  allocation it had before. The one extension is made only where it
+  takes the blocks a block-at-a-time extension would: the first free run
+  holds it all (`inPlaceExtension`). Otherwise the file is extended a
+  block at a time as before, so a file written into a fragmented volume
+  keeps its place. ANALYZE's damage sample builds MANY.DAT in holes and
+  is held to VMS's analysis of it; the first version, without the rule,
+  failed anldisk's `TestListing` and `TestProbeRepairOracle`. An extension
+  the volume or a disk quota can't give is left out, so a volume that
+  fills is err113's FULL as before. `rms.MountTable.BlocksWritten` counts
+  a container's block writes, and `TestCreateRecordFileExtendsOnce` holds
+  a new file to about one block written per block of the file (393 for a
+  97-block file before, three per block). `govax --system-initialize
+  'SHOW TIME'`: 0.63 and 0.55 → 0.13 and 0.12 s.
 
 ## Deferred design issues
 
