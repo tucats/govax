@@ -204,9 +204,10 @@ func directoryOpenFailure(name string, status, stv uint32) error {
 
 // directoryOutputName is DIRECTORY's /OUTPUT file output, DIRECTORY its
 // name when output gives a device or directory and no name, as the DCL
-// Dictionary says (/OUTPUT=[KIER]). A host name is used as given.
+// Dictionary says (/OUTPUT=[KIER]). A host name and the null device
+// (writeDirectoryListing) are used as given.
 func directoryOutputName(output string) string {
-	if strings.HasPrefix(output, `"`) {
+	if strings.HasPrefix(output, `"`) || nullDevice(output) {
 		return output
 	}
 
@@ -221,8 +222,14 @@ func directoryOutputName(output string) string {
 // file name names, its type LIS unless it gives one. A file that can't be
 // made is the OPENOUT of the utility whose message prefix is prefix
 // ("DIRECT-F", "SEARCH-E": outputFailure), or for prefix "" (BACKUP/LIST,
-// whose messages are BACKUP's own) RMS's condition.
+// whose messages are BACKUP's own) RMS's condition. The null device, NL:,
+// takes the text and keeps none of it, as VMS's does (VMS 7.1:
+// BACKUP/LIST=NL: in testdata/bck196's A01 and B cases).
 func (c *Context) writeDirectoryListing(prefix, name, text string) error {
+	if nullDevice(name) {
+		return nil
+	}
+
 	s := c.ContainerSession
 
 	out, err := s.LocateOutput(name, false)

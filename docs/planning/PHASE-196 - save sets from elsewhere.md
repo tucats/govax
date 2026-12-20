@@ -347,7 +347,7 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
     name as typed or as a logical name gives it (`_NODE$SYS$SYSDEVICE:`,
     `_NODE$SYS$SYSROOT:`; found making G196.BCK, subtask 2). (done 2026-12-20)
 11. BACKUP/LIST=NL: (a listing to a device that isn't a disk): govax
-    refuses it with `%RMS-F-DEV` (found in subtask 2's dry run).
+    refuses it with `%RMS-F-DEV` (found in subtask 2's dry run). (done 2026-12-20)
 12. The oracle complete. Documents: USERS-GUIDE.md (BACKUP, SET FILE,
     bringing a save set in), HELP BACKUP and HELP SET FILE, DEVIATIONS.md,
     PLAN.md's summary, its candidate entry marked "taken up as Phase
@@ -579,3 +579,15 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
   names the save set in BACKUP's messages. Test: dclcmd's
   `TestBackupWrittenOn` (an output through SYS$SYSDEVICE and through a
   logical name of the user's own).
+
+### 2026-12-20 — BACKUP/LIST=NL: (subtask 11)
+
+- `writeDirectoryListing`, the writer BACKUP/LIST, DIRECTORY/OUTPUT, and
+  SEARCH/OUTPUT share, takes a listing for the null device (NL:, NLA0:,
+  `_NLA0:`) and keeps none of it; BACKUP's messages still go to
+  SYS$OUTPUT. DIRECTORY no longer gives NL: a default name
+  (`NL:DIRECTORY`). The oracle's A01, B01 to B14, C01, D07, and D08 now
+  match VMS: the record check of subtask 5 shows in each as VMS's does.
+  Test: dclcmd's `TestListingToNL`.
+- What's left of the oracle's differences: C03 (permanent), C04
+  (subtask 16), D01, D02, and D09 (subtask 14).
