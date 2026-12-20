@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"testing"
 
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/rtlimage"
 )
 
@@ -14,14 +15,18 @@ func TestCommittedImages(t *testing.T) {
 	t.Parallel()
 
 	for _, lib := range rtlimage.Libraries {
-		built, err := Build(rtlimage.Files, lib)
+		committed, err := fs.ReadFile(rtlimage.Files, lib.ImageFile())
 		if err != nil {
 			t.Errorf("%s: %v", lib.Name, err)
 
 			continue
 		}
 
-		committed, err := fs.ReadFile(rtlimage.Files, lib.ImageFile())
+		// The committed image built again with the version it names
+		// (buildver.Committed), so a new govax build breaks nothing.
+		built, err := buildver.Committed(committed, func(version string) ([]byte, error) {
+			return Build(rtlimage.Files, lib, version)
+		})
 		if err != nil {
 			t.Errorf("%s: %v", lib.Name, err)
 

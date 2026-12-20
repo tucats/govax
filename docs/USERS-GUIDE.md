@@ -13818,6 +13818,18 @@ You can change each component in either of two places:
 | WHAT | `SYS$EXAMPLES` | `@SYS$EXAMPLES:BUILDWHAT` | `internal/what/src/` | `go generate ./internal/what` |
 | STARLET.MLB | `SYS$SOURCES:STARLET.MAR`, `STARLETDEF.MAR` | `@SYS$SOURCES:BUILDSTARLET` | `internal/bootdata/files/` | `go generate ./internal/bootdata` |
 
+An image built in the source tree names the govax build that made it,
+as an image linked at a govax prompt does: ANALYZE/IMAGE shows its
+linker identification as `GOVAX V1.3-1778`, for example. `go generate`
+writes an image only when its sources, or the govax tools that build
+it, have changed, and then names the version in
+`cmd/govax/tools/buildver.txt`. An image that hasn't changed keeps the
+version it names, so different images can name different builds. To
+stamp every image with the present version, run `GOVAX_RESTAMP=1 go
+generate ./...`. The linker identification holds at most 15 characters;
+a longer version drops `GOVAX`, then the `V`, so the version is always
+there.
+
 #### FTNRTL and PLIGRTL
 
 The two compiler run-time libraries are built in the same way. Edit a

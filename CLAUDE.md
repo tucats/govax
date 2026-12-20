@@ -189,6 +189,12 @@ multitest's `TestVOL194Oracle`; the security review
 the author's hands-on check; its doc is
 `docs/planning/PHASE-194 - SET VOLUME.md`, its "Where things stand"
 the follow-up list.
+Phase 195 (build versions: each image `go generate` makes names the govax
+build that made it, stamped from `cmd/govax/tools/buildver.txt` only
+when what builds it changed, `internal/buildver`; the linker
+identification's 15 characters keep the version before "GOVAX" and the
+"V") was planned and done 2026-12-19; its doc is
+`docs/planning/PHASE-195 - build versions.md`.
 PLAN.md's candidate phases (foreign mounts, `$INIT_VOL`, security
 auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are the next
 ideas.
@@ -309,7 +315,12 @@ one as `planning/PHASE-nn - topic.md`.
 - Committed images are rebuilt by `go generate`: `./internal/ftnrtl`,
   `./internal/plirtl`, `./internal/fcalc`, `./internal/pcalc`, `./internal/dclshr`, `./internal/what`, `./internal/mountcmd`, `./internal/rtlimage`,
   `./internal/bootdata` (starlet.mlb, help libraries); each has a `TestCommittedImage`-style check. Raise an RTL's GSMATCH
-  minor id with each new entry.
+  minor id with each new entry. An image names the govax build that made it
+  (Phase 195, `internal/buildver`): a generator rebuilds it with the version the
+  committed image names and keeps it if nothing changed, else stamps it with
+  `cmd/govax/tools/buildver.txt`'s version; the tests rebuild with the image's own
+  version, so `build -i` changes no image. A build package's `Build` takes the
+  version; `GOVAX_RESTAMP=1 go generate ./...` stamps every image anew.
 - Release builds (`tools/build`, `cmd/govax/build.sh`) are stripped (`-s -w
   -trimpath`; `-g` keeps the debug information) and compress the embedded files
   (Phase 160): after `go generate`, `go run ./internal/embedzip/gen` writes each
@@ -600,7 +611,10 @@ this is the map.
 - `internal/macgen` — the MACRO writer and instruction passes both compilers share.
   `internal/flow` — the control flow graph, dominators, and natural loops both
   optimizers share, generic over a compiler's block type. A leaf.
-  `internal/rtlbuild` — the reproducible RTL build. `internal/builtinimage` — the
+  `internal/rtlbuild` — the reproducible RTL build. `internal/buildver` — govax's
+  version in its tools' names (`LinkerID`, `Tool`, shared with dclcmd's commands)
+  and the generators' stamping rule (`Generate`, `Committed`; Phase 195).
+  `internal/builtinimage` — the
   images built into govax (FTNRTL, PLIGRTL, DCLSHR), found last by RUN and LINK.
 - `internal/fcalc` — FCALC.EXE, the Fortran 90 milestone program, shipped.
   `internal/pcalc` — PCALC.EXE, the PL/I milestone program (fcalc in PL/I), shipped.

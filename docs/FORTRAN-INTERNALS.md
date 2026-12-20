@@ -2100,10 +2100,15 @@ never stores an address. (For example, FTN$STOP builds the descriptor of
 `internal/ftnrtl/build` assembles each module with `internal/asm` and links
 the modules with `internal/link`, the code behind the MACRO and LINK
 commands, as `LINK/SHAREABLE=FTNRTL/NOSYSLIB FTNRTL/OPTIONS` would. The
-times and the names of the tools are fixed, so the same sources always
-produce the same image, byte for byte. `go generate ./internal/ftnrtl`
-writes `ftnrtl.exe`, which is committed and embedded in govax, and a test
-checks it against a fresh build. `/NOSYSLIB` keeps all VMS libraries out:
+times are fixed, and the tools' names carry a govax version (`GOVAX MACRO
+V1.3-1778` in each object, `GOVAX V1.3-1778` as the image's linker), so
+the same sources and version always produce the same image, byte for
+byte. `go generate ./internal/ftnrtl` writes `ftnrtl.exe`, which is
+committed and embedded in govax, only when it changes: it first builds
+the image with the version the committed image names, keeps the committed
+image if the two match, and otherwise builds it with the version in
+`cmd/govax/tools/buildver.txt` (`internal/buildver`). A test checks the
+committed image against a fresh build with the version it names. `/NOSYSLIB` keeps all VMS libraries out:
 the references that FTNRTL makes to LIBRTL and the system services are
 resolved through the govax tables.
 
@@ -8308,9 +8313,10 @@ fcalc ships with govax (`SYS$SYSTEM:FCALC.EXE` on the system volume), and
 its image is built the way the FTNRTL image is (section 14).
 `internal/fcalc/build` compiles, assembles, and links in Go. It keeps the
 text of each module in memory for the next USE (with a `sema.ModuleFinder`
-of its own) instead of in files, and fixes the times and tool names, so that
-`TestCommittedImage` can check the committed image against the sources, byte
-for byte.
+of its own) instead of in files, fixes the times, and names the compiler
+(`GOVAX FORTRAN V…`, as the FORTRAN command does) and the linker with the
+version the image records, so that `TestCommittedImage` can check the
+committed image against the sources, byte for byte.
 
 ### One line: `a + (-b)`
 

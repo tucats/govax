@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"testing"
 
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmsimage"
 	"github.com/tucats/govax/internal/what"
@@ -16,12 +17,18 @@ import (
 func TestCommittedImage(t *testing.T) {
 	t.Parallel()
 
-	built, err := Build(what.Files)
+	// The committed image built again with the version it names
+	// (buildver.Committed), so a new govax build breaks nothing.
+	committed := what.Image()
+
+	built, err := buildver.Committed(committed, func(version string) ([]byte, error) {
+		return Build(what.Files, version)
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if committed := what.Image(); !bytes.Equal(built, committed) {
+	if !bytes.Equal(built, committed) {
 		t.Errorf("internal/what/%s (%d bytes) isn't what its source builds (%d bytes): run go generate ./internal/what",
 			what.ImageFile, len(committed), len(built))
 	}

@@ -190,18 +190,39 @@ func Stamp(committed []byte, build Builder, current func() (string, error)) (ima
 	return image, !bytes.Equal(image, committed), nil
 }
 
+// RestampVariable names the environment variable that, set to anything
+// but "", has Generate stamp every image with buildver.txt's version,
+// changed or not: "GOVAX_RESTAMP=1 go generate ./...". (An image can't
+// be restamped by deleting it: its package embeds the file, so neither
+// the package nor its generator builds without it.)
+const RestampVariable = "GOVAX_RESTAMP"
+
 // Generate is a generator's work for one image: it reads the committed
 // image in file (which may not exist yet), stamps it by Stamp's rule
-// with buildver.txt's version, and writes the file if the image
+// with buildver.txt's version (or with that version whatever the rule
+// says, if RestampVariable is set), and writes the file if the image
 // changed. It reports whether it wrote the file.
 func Generate(file string, build Builder) (bool, error) {
+	return generate(file, build, Current, os.Getenv(RestampVariable) != "")
+}
+
+// generate is Generate, given where the current version comes from and
+// whether every image is to be stamped with it.
+func generate(file string, build Builder, current func() (string, error), restamp bool) (bool, error) {
 	committed, err := os.ReadFile(file)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return false, err
 	}
 
-	image, changed, err := Stamp(committed, build, Current)
-	if err != nil || !changed {
+	stamped := committed
+	if restamp {
+		// With no committed image to compare, Stamp builds with the
+		// current version; changed is still measured against the file.
+		stamped = nil
+	}
+
+	image, _, err := Stamp(stamped, build, current)
+	if err != nil || bytes.Equal(image, committed) {
 		return false, err
 	}
 

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"testing"
 
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/fortran/sema"
 	"github.com/tucats/govax/internal/ftnrtl"
 	"github.com/tucats/govax/internal/link"
@@ -12,14 +13,18 @@ import (
 // TestCommittedImage checks that the committed ftnrtl.exe is what its
 // sources build: run "go generate ./internal/ftnrtl" after changing them.
 func TestCommittedImage(t *testing.T) {
-	built, err := Build(ftnrtl.Files)
-	if err != nil {
-		t.Fatal(err)
-	}
-
 	committed, ok := ftnrtl.Image("ftnrtl")
 	if !ok {
 		t.Fatal("no built-in FTNRTL")
+	}
+
+	// The committed image built again with the version it names
+	// (buildver.Committed), so a new govax build breaks nothing.
+	built, err := buildver.Committed(committed, func(version string) ([]byte, error) {
+		return Build(ftnrtl.Files, version)
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 
 	if !bytes.Equal(built, committed) {

@@ -33,6 +33,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/asm"
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/link"
 	"github.com/tucats/govax/internal/obj"
@@ -42,33 +43,27 @@ import (
 	"github.com/tucats/govax/internal/what"
 )
 
-// The fixed names and times a build records.
-var (
-	// buildTime is the source's compile and creation time and the link
-	// time.
-	buildTime = time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC)
-
-	// compiler names the compiler in the MACRO file's heading and the
-	// language processor in the object's header, and linker the linker
-	// in the image header (15 characters at most).
-	compiler = "GOVAX PL/I"
-	linker   = "GOVAX"
-)
+// buildTime is the source's compile and creation time and the link time,
+// fixed so the same sources always make the same image. The compiler's and
+// linker's names carry the govax version Build is given.
+var buildTime = time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC)
 
 // Build builds WHAT.EXE from the source in fsys (laid out as
-// internal/what's Files are) and returns the image.
-func Build(fsys fs.FS) ([]byte, error) {
+// internal/what's Files are) and returns the image, naming the
+// compiler (in the object's header and the MACRO file's heading) and the
+// linker with govax's version ("1.3-1777"; "" for none).
+func Build(fsys fs.FS, version string) ([]byte, error) {
 	macros, err := asm.SystemMacros()
 	if err != nil {
 		return nil, err
 	}
 
-	macro, err := compile(fsys)
+	macro, err := compile(fsys, version)
 	if err != nil {
 		return nil, err
 	}
 
-	module, err := assemble(macro, macros)
+	module, err := assemble(macro, macros, buildver.Tool("PL/I", version))
 	if err != nil {
 		return nil, err
 	}
@@ -76,7 +71,7 @@ func Build(fsys fs.FS) ([]byte, error) {
 	img, err := link.Link([]link.Input{{File: what.Name + ".OBJ", Module: module}}, link.Options{
 		ImageName: what.Name,
 		Time:      buildTime,
-		LinkerID:  linker,
+		LinkerID:  buildver.LinkerID(version),
 		Traceback: false,
 		Sources:   dclcmd.BuiltinSources(nil),
 	})
@@ -100,7 +95,7 @@ func Build(fsys fs.FS) ([]byte, error) {
 
 // compile compiles WHAT.PLI, /OPTIMIZE, and returns its MACRO file. Any
 // message is an error: the source draws none.
-func compile(fsys fs.FS) ([]string, error) {
+func compile(fsys fs.FS, version string) ([]string, error) {
 	text, err := fs.ReadFile(fsys, what.SourceFile)
 	if err != nil {
 		return nil, err
@@ -108,7 +103,7 @@ func compile(fsys fs.FS) ([]string, error) {
 
 	result := pli.Compile(pli.Options{
 		Opener:      modules{},
-		Version:     compiler,
+		Version:     version,
 		Compiled:    buildTime,
 		CommandLine: "PLI " + what.Name,
 		Optimize:    true,
@@ -158,7 +153,7 @@ func lines(text []byte) []string {
 
 // assemble assembles WHAT's MACRO file into an object module. A warning
 // is an error here, as it is for the compiler.
-func assemble(macro []string, macros asm.MacroLibrary) (*obj.Module, error) {
+func assemble(macro []string, macros asm.MacroLibrary, language string) (*obj.Module, error) {
 	a := asm.New(false)
 	a.SetDialect(asm.DialectMACRO)
 	a.SetMacroLibraries(macros)
@@ -176,7 +171,7 @@ func assemble(macro []string, macros asm.MacroLibrary) (*obj.Module, error) {
 		return nil, fmt.Errorf("WHAT.MAR: %w", errors.Join(w...))
 	}
 
-	m, err := a.Object(asm.ObjectOptions{Created: buildTime, Language: compiler})
+	m, err := a.Object(asm.ObjectOptions{Created: buildTime, Language: language})
 	if err != nil {
 		return nil, fmt.Errorf("WHAT.MAR: %w", err)
 	}

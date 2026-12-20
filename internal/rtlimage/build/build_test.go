@@ -71,7 +71,7 @@ var tstExpect = Expect{
 func TestBuildTestLibrary(t *testing.T) {
 	t.Parallel()
 
-	image, err := Build(tstFiles(t, nil), tstLibrary)
+	image, err := Build(tstFiles(t, nil), tstLibrary, "")
 	if err != nil {
 		t.Fatalf("Build: %v", err)
 	}
@@ -99,7 +99,7 @@ func TestBuildTestLibrary(t *testing.T) {
 	}
 
 	// The same sources make the same image.
-	again, err := Build(tstFiles(t, nil), tstLibrary)
+	again, err := Build(tstFiles(t, nil), tstLibrary, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +113,7 @@ func TestBuildTestLibrary(t *testing.T) {
 func TestCheckFindsMistakes(t *testing.T) {
 	t.Parallel()
 
-	image, err := Build(tstFiles(t, nil), tstLibrary)
+	image, err := Build(tstFiles(t, nil), tstLibrary, "")
 	if err != nil {
 		t.Fatalf("Build: %v", err)
 	}
@@ -159,7 +159,7 @@ func TestCheckFindsAStubWithAnotherKey(t *testing.T) {
 
 	image, err := Build(tstFiles(t, func(name, text string) string {
 		return strings.Replace(text, "$RTL_SHIM	TST$SHORT,0038", "$RTL_SHIM	TST$SHORT,0008", 1)
-	}), tstLibrary)
+	}), tstLibrary, "")
 	if err != nil {
 		t.Fatalf("Build: %v", err)
 	}
@@ -185,7 +185,7 @@ func TestCheckFindsErrorPaths(t *testing.T) {
 		text = strings.Replace(text, "$RTL_JSB_SHIM	TST$TWO_R1,0010", "$RTL_JSB_SHIM_SIGNAL	TST$TWO_R1,0010,TST$ERROR", 1)
 
 		return strings.Replace(text, "\t.END", "\t.ENTRY\tTST$ERROR,^M<>\n\tRET\n\t.END", 1)
-	}), tstLibrary)
+	}), tstLibrary, "")
 	if err != nil {
 		t.Fatalf("Build: %v", err)
 	}
@@ -222,7 +222,7 @@ func TestBuildRefusesAMisplacedEntry(t *testing.T) {
 
 	_, err := Build(tstFiles(t, func(name, text string) string {
 		return strings.Replace(text, "$RTL_CALL	TST$NATIVE,0020", "$RTL_CALL	TST$NATIVE,0028", 1)
-	}), tstLibrary)
+	}), tstLibrary, "")
 	if err == nil || !strings.Contains(err.Error(), "isn't at ^X0028") {
 		t.Errorf("Build = %v, want the misplaced entry's error", err)
 	}

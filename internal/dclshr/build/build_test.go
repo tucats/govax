@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"testing"
 
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/dclshr"
 	"github.com/tucats/govax/internal/link"
 	"github.com/tucats/govax/internal/vmsimage"
@@ -14,19 +15,31 @@ import (
 // ./internal/dclshr" after changing the sources, or after a change to the
 // compiler, MACRO, or LINK that changes what they make of them.
 func TestCommittedImage(t *testing.T) {
-	built, err := Build(dclshr.Files)
+	// Each committed image built again with the version it names
+	// (buildver.Committed), so a new govax build breaks nothing: DCLSHR,
+	// then TYPE against the DCLSHR built.
+	committed, _ := dclshr.Image(dclshr.Name)
+
+	shr, err := buildver.Committed(committed, func(version string) ([]byte, error) {
+		return Shareable(dclshr.Files, version)
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	committed, _ := dclshr.Image(dclshr.Name)
+	program, err := buildver.Committed(dclshr.TypeImage(), func(version string) ([]byte, error) {
+		return Type(dclshr.Files, shr, version)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	for _, f := range []struct {
 		file             string
 		built, committed []byte
 	}{
-		{dclshr.ImageFile, built.DCLSHR, committed},
-		{dclshr.TypeImageFile, built.Type, dclshr.TypeImage()},
+		{dclshr.ImageFile, shr, committed},
+		{dclshr.TypeImageFile, program, dclshr.TypeImage()},
 	} {
 		if !bytes.Equal(f.built, f.committed) {
 			t.Errorf("internal/dclshr/%s (%d bytes) isn't what its sources build (%d bytes): run go generate ./internal/dclshr",

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/tucats/govax/internal/bootdata"
+	"github.com/tucats/govax/internal/ftnrtl"
 	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/plirtl"
 	"github.com/tucats/govax/internal/rms"
@@ -101,7 +102,11 @@ func TestSystemFTNRTL(t *testing.T) {
 			t.Errorf("FTNRTL came from %q, want %q", spec, first)
 		}
 
+		builtin, _ := ftnrtl.Image(ftnrtl.Name)
+		restore := asBuiltBy(builtin)
 		out := run("@SYS$SOURCES:BUILDFTN")
+		restore()
+
 		if !strings.HasSuffix(out, "FTNRTL.EXE built and installed in SYS$SHARE\n") {
 			t.Fatalf("BUILDFTN:\n%s", out)
 		}
@@ -169,7 +174,11 @@ func TestSystemPLIRTL(t *testing.T) {
 			t.Errorf("PLIGRTL came from %q, want %q", spec, first)
 		}
 
+		builtin, _ := plirtl.Image(plirtl.Name)
+		restore := asBuiltBy(builtin)
 		out := run("@SYS$SOURCES:BUILDPLIGRTL")
+		restore()
+
 		if !strings.HasSuffix(out, "PLIGRTL.EXE built and installed in SYS$SHARE\n") {
 			t.Fatalf("BUILDPLIGRTL:\n%s", out)
 		}

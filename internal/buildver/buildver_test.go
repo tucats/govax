@@ -302,3 +302,41 @@ func TestGenerate(t *testing.T) {
 		t.Errorf("second: wrote %v, %v", wrote, err)
 	}
 }
+
+// TestRestamp: with every image to be stamped, an unchanged image is
+// built again with the current version, and the file is written only if
+// that differs.
+func TestRestamp(t *testing.T) {
+	t.Parallel()
+
+	file := filepath.Join(t.TempDir(), "stamp.exe")
+	if err := os.WriteFile(file, image(t, "1.3-1700"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// Without restamping, nothing changed: the file stays.
+	b := &builder{t: t}
+	if wrote, err := generate(file, b.build, current("1.3-1777"), false); err != nil || wrote {
+		t.Errorf("no restamp: wrote %v, %v", wrote, err)
+	}
+
+	// Restamped: built once, with the current version, and written.
+	b = &builder{t: t}
+	if wrote, err := generate(file, b.build, current("1.3-1777"), true); err != nil || !wrote {
+		t.Errorf("restamp: wrote %v, %v", wrote, err)
+	}
+
+	if strings.Join(b.versions, ",") != "1.3-1777" {
+		t.Errorf("restamp: built with %q", b.versions)
+	}
+
+	data, _ := os.ReadFile(file)
+	if v := FromImage(data); v != "1.3-1777" {
+		t.Errorf("restamp: the file names %q", v)
+	}
+
+	// Restamped again with the same version: the same bytes, not written.
+	if wrote, err := generate(file, b.build, current("1.3-1777"), true); err != nil || wrote {
+		t.Errorf("restamp again: wrote %v, %v", wrote, err)
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"testing"
 
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/pcalc"
 	"github.com/tucats/govax/internal/vmsimage"
 )
@@ -13,7 +14,11 @@ import (
 // changing PCALC's sources, or after a change to the compiler, MACRO, or
 // LINK that changes what they make of them.
 func TestCommittedImage(t *testing.T) {
-	built, err := Build(pcalc.Files)
+	// The committed image built again with the version it names
+	// (buildver.Committed), so a new govax build breaks nothing.
+	built, err := buildver.Committed(pcalc.Image(), func(version string) ([]byte, error) {
+		return Build(pcalc.Files, version)
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -10,10 +10,11 @@
 //
 // The options file names the modules; each comes from <SourceDir>/<name>.mar.
 // Everything that would vary from build to build (the modules' creation
-// time, the link time, the assembler's and linker's names, which carry
-// govax's version in the commands) is fixed, so the same sources always
-// make the same image, byte for byte, and the committed image can be
-// checked against them. /NOSYSLIB keeps VMS's libraries out of it: the
+// time, the link time) is fixed, and the assembler's and linker's names
+// carry the govax version Build is given, so the same sources and version
+// always make the same image, byte for byte, and the committed image can
+// be checked against them (internal/buildver: the generator gives the
+// version the committed image names, unless the image changed). /NOSYSLIB keeps VMS's libraries out of it: the
 // image's references (LIB$PUT_OUTPUT, the system services) resolve
 // through govax's own tables, wherever it's built.
 //
@@ -33,6 +34,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/asm"
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/link"
@@ -65,16 +67,10 @@ type Library struct {
 	NoTraceback bool
 }
 
-// The fixed names a build records: assembler names the language processor
-// in each module's header, and linker the linker in the image header (15
-// characters at most).
-const (
-	assembler = "GOVAX MACRO"
-	linker    = "GOVAX"
-)
-
-// Build builds lib's image from the sources in fsys and returns it.
-func Build(fsys fs.FS, lib Library) ([]byte, error) {
+// Build builds lib's image from the sources in fsys and returns it,
+// naming the assembler in each module's header and the linker in the
+// image header with govax's version ("1.3-1777"; "" for none).
+func Build(fsys fs.FS, lib Library, version string) ([]byte, error) {
 	options, err := readOptions(fsys, lib)
 	if err != nil {
 		return nil, err
@@ -103,7 +99,7 @@ func Build(fsys fs.FS, lib Library) ([]byte, error) {
 			return nil, fmt.Errorf("%s: %s: only object modules may be named", lib.OptionsFile, f.Name)
 		}
 
-		m, err := assemble(fsys, lib, moduleName(f.Name), macros)
+		m, err := assemble(fsys, lib, moduleName(f.Name), macros, buildver.Tool("MACRO", version))
 		if err != nil {
 			return nil, err
 		}
@@ -114,7 +110,7 @@ func Build(fsys fs.FS, lib Library) ([]byte, error) {
 	img, err := link.Link(modules, link.Options{
 		ImageName:  lib.Name,
 		Time:       lib.Time,
-		LinkerID:   linker,
+		LinkerID:   buildver.LinkerID(version),
 		Traceback:  !lib.NoTraceback,
 		Sources:    []link.SymbolSource{dclcmd.GovaxSymbols(nil)},
 		Ident:      options.Ident,
@@ -226,9 +222,10 @@ func moduleName(file string) string {
 	return strings.ToLower(file)
 }
 
-// assemble assembles <SourceDir>/<name>.mar into an object module. A
-// warning is an error here: a library's own sources should draw none.
-func assemble(fsys fs.FS, lib Library, name string, macros []asm.MacroLibrary) (*obj.Module, error) {
+// assemble assembles <SourceDir>/<name>.mar into an object module, its
+// language processor header language. A warning is an error here: a
+// library's own sources should draw none.
+func assemble(fsys fs.FS, lib Library, name string, macros []asm.MacroLibrary, language string) (*obj.Module, error) {
 	file := path.Join(lib.SourceDir, name+".mar")
 
 	text, err := fs.ReadFile(fsys, file)
@@ -253,7 +250,7 @@ func assemble(fsys fs.FS, lib Library, name string, macros []asm.MacroLibrary) (
 		return nil, fmt.Errorf("%s: %w", file, errors.Join(w...))
 	}
 
-	m, err := a.Object(asm.ObjectOptions{Created: lib.Time, Language: assembler})
+	m, err := a.Object(asm.ObjectOptions{Created: lib.Time, Language: language})
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", file, err)
 	}

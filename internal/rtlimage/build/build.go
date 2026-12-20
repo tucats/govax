@@ -33,8 +33,9 @@ import (
 var buildTime = time.Date(2026, time.December, 13, 0, 0, 0, 0, time.UTC)
 
 // Build builds lib's image from the sources in fsys (laid out as
-// rtlimage.Files are) and returns it.
-func Build(fsys fs.FS, lib rtlimage.Library) ([]byte, error) {
+// rtlimage.Files are) and returns it, naming the assembler and linker
+// with govax's version ("" for none).
+func Build(fsys fs.FS, lib rtlimage.Library, version string) ([]byte, error) {
 	return rtlbuild.Build(fsys, rtlbuild.Library{
 		Name:         lib.Name,
 		OptionsFile:  lib.OptionsFile(),
@@ -42,7 +43,7 @@ func Build(fsys fs.FS, lib rtlimage.Library) ([]byte, error) {
 		Time:         buildTime,
 		MacroLibrary: rtlimage.MacroSource,
 		NoTraceback:  true,
-	})
+	}, version)
 }
 
 // Entry is one entry an image must have: a routine or table at Offset in

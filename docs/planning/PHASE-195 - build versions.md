@@ -78,8 +78,11 @@ new build.
 2. **An image with no version is restamped.** A committed image whose
    linker identification holds no version (every image before this
    phase), and a missing one, are built with the current version. So
-   the first `go generate` after this phase stamps every image once, and
-   deleting an image and running `go generate` restamps it.
+   the first `go generate` after this phase stamps every image once.
+   `GOVAX_RESTAMP=1 go generate ./...` stamps every image with the
+   current version, changed or not (`buildver.RestampVariable`; added in
+   subtask 2: deleting an image doesn't work, since its package embeds
+   the file and neither it nor its generator builds without it).
 3. **The committed-image tests rebuild with the image's own version.**
    Each reads the version from the committed image's header and builds
    with it, so it checks "these sources make this image", whatever
@@ -116,7 +119,7 @@ new build.
    version; the compilers' `Version` the bare version (FCALC's and the
    PL/I builds' "VGOVAX" gone); `go generate` once, every image stamped;
    CLAUDE.md's Build & test, PLAN.md, the documents that describe the
-   images' fixed names.
+   images' fixed names. (done 2026-12-19)
 
 ## Progress log
 
@@ -144,6 +147,56 @@ test's `dclcmd.BuildVersion` unset) a tool is now "GOVAX MACRO", not
 the version as optional. A govax program always has one (cmd/govax's
 default is 0.0-0).
 
+**2026-12-19, subtask 2.** Each build package's `Build` takes the
+version: `rtlbuild.Build(fsys, lib, version)` (and so
+`ftnrtl/build`, `plirtl/build`, `rtlimage/build`), `fcalc/build`,
+`pcalc/build`, `what/build`, `mountcmd/build`. `dclshr/build`'s `Build`
+became `Shareable(fsys, version)` and `Type(fsys, shr, version)`, since
+TYPE.EXE links against the DCLSHR.EXE just built and each image is
+stamped by its own version. The fixed `compiler`, `assembler`, and
+`linker` names are gone: objects name their tool as the commands do
+(`buildver.Tool`: "GOVAX MACRO V…" for MACRO modules, "GOVAX FORTRAN V…"
+for FCALC's, which said "GOVAX MACRO" before, "GOVAX PL/I V…" for the
+PL/I builds'), the images their linker by `buildver.LinkerID`, and the
+compilers' `Version` is the bare version (FCALC's MACRO headings said
+"GOVAX FORTRAN VGOVAX", the PL/I builds' "govax PL/I VGOVAX PL/I").
+Each generator (`mkftnrtl`, `mkplirtl`, `mkrtl`, `mkfcalc`, `mkpcalc`,
+`mkdclshr`, `mkmount`, `mkwhat`) calls `buildver.Generate` per image;
+each committed-image test builds through `buildver.Committed`. Before
+stamping, every test passed against the unstamped images built with no
+version, which showed that an object's language processor header never
+reaches an image (it goes only to LINK's map) and that the only change
+stamping makes is the linker's name: the header's IHI$T_LINKID and, in
+a shareable image, the global symbol table's "Linker" header. Then `go
+generate` stamped all twenty images GOVAX V1.3-1778. Checked by hand: a
+second `go generate` writes nothing; with `buildver.txt` raised to
+1.3-9999, `go generate` writes nothing; `GOVAX_RESTAMP=1` at the same
+version writes the same bytes. Trying a deleted image as Decision 2 had
+it found that the package won't compile without its embedded file, so
+`GOVAX_RESTAMP` was added (`generate`, `TestRestamp`), and
+`TestNoUncheckedHostAccess` lists `generate` (build tooling). A system
+volume made before this phase refreshes the twenty images once, their
+contents having changed. The full suite then found eleven console
+tests that build a library again at the prompt (MACRO and LINK, or a
+BUILDname.COM) and compare it with the built-in image, allowing 32
+bytes for the times and the linker's name: `TestFTNRTL`, `TestPLIRTL`,
+`TestSystemFTNRTL`, `TestSystemPLIRTL`, and the seven
+`TestSystem…` of `syslibrtl_test.go` (`rebuildLibrary`). Their LINK,
+with no version, named itself "GOVAX", and a shareable image's global
+symbol table carries the linker's name in a header record, so the
+longer "GOVAX V1.3-1778" moved what follows it (3,449 bytes of FTNRTL).
+They now build with the version the built-in image names (`asBuiltBy`,
+`syslibrtl_test.go`, which sets `dclcmd.BuildVersion` for the build in
+these isolated tests), as a govax at that build would. Docs: USERS-GUIDE.md's Appendix E (the version
+an image names, `GOVAX_RESTAMP`), FORTRAN-INTERNALS.md (FTNRTL's build,
+fcalc's), PLI-INTERNALS.md (PLIGRTL's build), CLAUDE.md (Build & test,
+the phase list, `internal/buildver`), PLAN.md.
+
 ## Where things stand
 
-Planned.
+Done. Every image `go generate` makes names the govax build that last
+changed it. Nothing here is a VMS rule but the linker identification's
+15 characters. The macro library and help libraries `internal/bootdata`
+makes name their librarian "GOVAX Librarian" with no version; they
+weren't in this phase's scope (assembles, compiles, and links) and could
+take buildver's rule the same way.

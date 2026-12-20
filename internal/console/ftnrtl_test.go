@@ -179,7 +179,12 @@ func ftnrtlBuild(t *testing.T, d *Dispatcher, c *Console) {
 		shareFindRun(t, d, "DELETE "+name+";*") // the volume is small
 	}
 
-	if err := d.Dispatch("LINK/SHAREABLE=FTNRTL/NOSYSLIB FTNRTL/OPTIONS"); err != nil && !vmserrors.MessageInhibited(err) {
+	builtin, _ := ftnrtl.Image(ftnrtl.Name)
+	restore := asBuiltBy(builtin)
+	err = d.Dispatch("LINK/SHAREABLE=FTNRTL/NOSYSLIB FTNRTL/OPTIONS")
+	restore()
+
+	if err != nil && !vmserrors.MessageInhibited(err) {
 		t.Fatalf("LINK/SHAREABLE: %v", err)
 	}
 

@@ -31,7 +31,8 @@ var library = rtlbuild.Library{
 }
 
 // Build builds PLIGRTL.EXE from the sources in fsys (laid out as
-// internal/plirtl's Files are) and returns the image.
-func Build(fsys fs.FS) ([]byte, error) {
-	return rtlbuild.Build(fsys, library)
+// internal/plirtl's Files are) and returns the image, naming the
+// assembler and linker with govax's version ("" for none).
+func Build(fsys fs.FS, version string) ([]byte, error) {
+	return rtlbuild.Build(fsys, library, version)
 }

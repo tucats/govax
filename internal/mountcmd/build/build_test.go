@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"testing"
 
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/mountcmd"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmsimage"
@@ -17,12 +18,18 @@ func TestCommittedImages(t *testing.T) {
 	t.Parallel()
 
 	for _, p := range mountcmd.Programs {
-		built, err := Build(mountcmd.Files, p)
+		// Each committed image built again with the version it names
+		// (buildver.Committed), so a new govax build breaks nothing.
+		committed := p.Bytes()
+
+		built, err := buildver.Committed(committed, func(version string) ([]byte, error) {
+			return Build(mountcmd.Files, p, version)
+		})
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		if committed := p.Bytes(); !bytes.Equal(built, committed) {
+		if !bytes.Equal(built, committed) {
 			t.Errorf("internal/mountcmd/%s (%d bytes) isn't what its source builds (%d bytes): run go generate ./internal/mountcmd",
 				p.Image, len(committed), len(built))
 		}

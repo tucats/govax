@@ -226,12 +226,15 @@ result is the same on every machine:
 The `internal/rtlbuild` package performs this build for both run-time
 libraries. It receives a `Library` (its name, options file, sources, and
 a fixed link time), assembles each module with `internal/asm`, and links
-the modules with `internal/link`, as `LINK/SHAREABLE/NOSYSLIB` would. The
-command `go generate ./internal/plirtl` (the `mkplirtl` command) writes
-the result to `plirtl.exe`, which is committed and embedded in govax. A
-test, `TestCommittedImage`, builds the image again and checks that
-nothing changed, so that the committed image cannot drift from its
-sources.
+the modules with `internal/link`, as `LINK/SHAREABLE/NOSYSLIB` would,
+naming the assembler and linker with a govax version. The command `go
+generate ./internal/plirtl` (the `mkplirtl` command) writes the result to
+`plirtl.exe`, which is committed and embedded in govax, when it changes:
+an image that the version it names still builds unchanged is kept, and a
+changed one is named for the version in `cmd/govax/tools/buildver.txt`
+(`internal/buildver`). A test, `TestCommittedImage`, builds the image
+again with the version it names and checks that nothing changed, so that
+the committed image cannot drift from its sources.
 
 The first module in the image is the **transfer vector**
 (`plirtl_vector.mar`). It holds one small entry for each routine, made

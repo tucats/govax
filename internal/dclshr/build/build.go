@@ -18,10 +18,12 @@
 // files read from the same tree, and its %INCLUDE modules ($FABDEF,
 // SYS$OPEN, ...) from govax's system definitions, as
 // SYS$LIBRARY:PLIGSYSDEF.TLB has them. Everything that would vary from
-// build to build (the compile, assembly, and link times, and the tools'
-// names, which carry govax's version) is fixed, so the same sources
-// always make the same images, byte for byte, and the committed images
-// can be checked against them. The links' other symbols are govax's own
+// build to build (the compile, assembly, and link times) is fixed, and
+// the tools' names carry the govax version each image is built with, so
+// the same sources and version always make the same image, byte for
+// byte, and the committed images can be checked against them
+// (internal/buildver: each image is stamped by its own version, the one
+// it names unless it changed). The links' other symbols are govax's own
 // (dclcmd.BuiltinSources): PLIGRTL from the image built into govax, and
 // LIBRTL and HFSRTL (hfsrtl.Links, the host file routines) from govax's
 // tables, so the images are the same wherever they are built.
@@ -39,6 +41,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/asm"
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/dclshr"
 	"github.com/tucats/govax/internal/hfsrtl"
@@ -49,52 +52,41 @@ import (
 	"github.com/tucats/govax/internal/pli/sysdef"
 )
 
-// The fixed names and times a build records.
-var (
-	// buildTime is each source's compile and creation time and the link
-	// time.
-	buildTime = time.Date(2026, time.December, 7, 0, 0, 0, 0, time.UTC)
-
-	// compiler names the compiler in the MACRO files' headings and the
-	// language processor in each PL/I object's header, assembler the
-	// MACRO module's, and linker the linker in the image header (15
-	// characters at most).
-	compiler  = "GOVAX PL/I"
-	assembler = "GOVAX MACRO"
-	linker    = "GOVAX"
-)
+// buildTime is each source's compile and creation time and the link
+// time, fixed so the same sources always make the same images.
+var buildTime = time.Date(2026, time.December, 7, 0, 0, 0, 0, time.UTC)
 
 // TypeName is TYPE.EXE's name, as its image header has it.
 const TypeName = "TYPE"
 
-// Images are the images a build makes.
-type Images struct {
-	DCLSHR, Type []byte
-}
-
-// Build builds DCLSHR.EXE and TYPE.EXE from the sources in fsys (laid out
-// as internal/dclshr's Files are) and returns them.
-func Build(fsys fs.FS) (Images, error) {
+// Shareable builds DCLSHR.EXE from the sources in fsys (laid out as
+// internal/dclshr's Files are), naming the tools in its objects' headers
+// and the linker in its image header with govax's version ("1.3-1777";
+// "" for none).
+func Shareable(fsys fs.FS, version string) ([]byte, error) {
 	macros, err := asm.SystemMacros()
 	if err != nil {
-		return Images{}, err
+		return nil, err
 	}
 
-	shr, err := buildShareable(fsys, macros)
+	return buildShareable(fsys, macros, version)
+}
+
+// Type builds TYPE.EXE from the sources in fsys, linked against shr, the
+// DCLSHR.EXE Shareable built, naming the tools with version as Shareable
+// does. Each image has a version of its own: TYPE.EXE is stamped anew
+// only when it changes, and a new DCLSHR.EXE need not change it.
+func Type(fsys fs.FS, shr []byte, version string) ([]byte, error) {
+	macros, err := asm.SystemMacros()
 	if err != nil {
-		return Images{}, err
+		return nil, err
 	}
 
-	program, err := buildType(fsys, macros, shr)
-	if err != nil {
-		return Images{}, err
-	}
-
-	return Images{DCLSHR: shr, Type: program}, nil
+	return buildType(fsys, macros, shr, version)
 }
 
 // buildShareable links DCLSHR.EXE from DCLSHR.OPT's modules.
-func buildShareable(fsys fs.FS, macros asm.MacroLibrary) ([]byte, error) {
+func buildShareable(fsys fs.FS, macros asm.MacroLibrary, version string) ([]byte, error) {
 	options, err := readOptions(fsys, dclshr.OptionsFile, true)
 	if err != nil {
 		return nil, err
@@ -107,7 +99,7 @@ func buildShareable(fsys fs.FS, macros asm.MacroLibrary) ([]byte, error) {
 			return nil, fmt.Errorf("%s: %s: only object modules may be named", dclshr.OptionsFile, f.Name)
 		}
 
-		m, err := module(fsys, moduleName(f.Name), macros)
+		m, err := module(fsys, moduleName(f.Name), macros, version)
 		if err != nil {
 			return nil, err
 		}
@@ -118,7 +110,7 @@ func buildShareable(fsys fs.FS, macros asm.MacroLibrary) ([]byte, error) {
 	img, err := link.Link(modules, link.Options{
 		ImageName:  dclshr.Name,
 		Time:       buildTime,
-		LinkerID:   linker,
+		LinkerID:   buildver.LinkerID(version),
 		Traceback:  true,
 		Sources:    dclcmd.BuiltinSources(hfsrtl.Links()),
 		Ident:      options.Ident,
@@ -139,7 +131,7 @@ func buildShareable(fsys fs.FS, macros asm.MacroLibrary) ([]byte, error) {
 
 // buildType links TYPE.EXE from TYPE.OPT: its module, and DCLSHR.EXE,
 // shr, the image just built.
-func buildType(fsys fs.FS, macros asm.MacroLibrary, shr []byte) ([]byte, error) {
+func buildType(fsys fs.FS, macros asm.MacroLibrary, shr []byte, version string) ([]byte, error) {
 	options, err := readOptions(fsys, dclshr.TypeOptions, false)
 	if err != nil {
 		return nil, err
@@ -175,7 +167,7 @@ func buildType(fsys fs.FS, macros asm.MacroLibrary, shr []byte) ([]byte, error) 
 			return nil, fmt.Errorf("%s: %s: only object modules and DCLSHR may be named", dclshr.TypeOptions, f.Name)
 
 		default:
-			m, err := module(fsys, moduleName(f.Name), macros)
+			m, err := module(fsys, moduleName(f.Name), macros, version)
 			if err != nil {
 				return nil, err
 			}
@@ -187,7 +179,7 @@ func buildType(fsys fs.FS, macros asm.MacroLibrary, shr []byte) ([]byte, error) 
 	img, err := link.Link(modules, link.Options{
 		ImageName: TypeName,
 		Time:      buildTime,
-		LinkerID:  linker,
+		LinkerID:  buildver.LinkerID(version),
 		Traceback: true,
 		Sources:   append(sources, dclcmd.BuiltinSources(hfsrtl.Links())...),
 		Clusters:  options.Clusters,
@@ -252,23 +244,25 @@ func moduleName(file string) string {
 }
 
 // module makes the object module name: assembled from its MACRO source if
-// it has one, else compiled from its PL/I source and assembled.
-func module(fsys fs.FS, name string, macros asm.MacroLibrary) (*obj.Module, error) {
+// it has one, else compiled from its PL/I source and assembled. Its
+// header names the assembler or the compiler with govax's version, as
+// the MACRO and PLI commands name themselves.
+func module(fsys fs.FS, name string, macros asm.MacroLibrary, version string) (*obj.Module, error) {
 	if text, err := fs.ReadFile(fsys, dclshr.SourceFile(name, true)); err == nil {
-		return assemble(name, assembler, lines(text), macros)
+		return assemble(name, buildver.Tool("MACRO", version), lines(text), macros)
 	}
 
-	macro, err := compile(fsys, name)
+	macro, err := compile(fsys, name, version)
 	if err != nil {
 		return nil, err
 	}
 
-	return assemble(name, compiler, macro, macros)
+	return assemble(name, buildver.Tool("PL/I", version), macro, macros)
 }
 
 // compile compiles the PL/I source name, /OPTIMIZE, and returns its MACRO
 // file. Any message is an error: the sources draw none.
-func compile(fsys fs.FS, name string) ([]string, error) {
+func compile(fsys fs.FS, name string, version string) ([]string, error) {
 	file := dclshr.SourceFile(name, false)
 
 	text, err := fs.ReadFile(fsys, file)
@@ -278,7 +272,7 @@ func compile(fsys fs.FS, name string) ([]string, error) {
 
 	result := pli.Compile(pli.Options{
 		Opener:      includes{fsys: fsys},
-		Version:     compiler,
+		Version:     version,
 		Compiled:    buildTime,
 		CommandLine: "PLI " + name,
 		Optimize:    true,

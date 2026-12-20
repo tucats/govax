@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tucats/govax/internal/buildver"
+	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/rtlimage"
 	"github.com/tucats/govax/internal/testproc"
 )
@@ -66,12 +68,16 @@ func librarySpec(c *Console, name string) string {
 func rebuildLibrary(t *testing.T, c *Console, run func(string) string, name, spec string) {
 	t.Helper()
 
+	committed, _ := rtlimage.Image(name)
+	restore := asBuiltBy(committed)
+
 	out := run("@SYS$SOURCES:BUILD" + name)
+	restore()
+
 	if !strings.HasSuffix(out, name+".EXE built and put in SYS$SHARE\n") {
 		t.Fatalf("BUILD%s:\n%s", name, out)
 	}
 
-	committed, _ := rtlimage.Image(name)
 	built := readVolume(t, c, spec)
 
 	if len(built) != len(committed) {
@@ -108,6 +114,19 @@ func rebuildLibrary(t *testing.T, c *Console, run func(string) string, name, spe
 	if got := run("INSTALL LIST SYS$SHARE:" + name); !strings.Contains(got, version+" ") {
 		t.Errorf("INSTALL LIST after the build:\n%s\nwant %s installed", got, version)
 	}
+}
+
+// asBuiltBy sets dclcmd.BuildVersion to the govax version image names,
+// so that a library built again at the prompt names its linker as the
+// generator named the committed image's (internal/buildver), and
+// returns a function that sets it back. The linker's name is in the
+// global symbol table's header, where a longer name moves what follows.
+// Only a test in a process of its own (testproc.Isolate) may use it.
+func asBuiltBy(image []byte) func() {
+	saved := dclcmd.BuildVersion
+	dclcmd.BuildVersion = buildver.FromImage(image)
+
+	return func() { dclcmd.BuildVersion = saved }
 }
 
 // sourceText is one of LIBRTL's committed sources, as lines.
@@ -527,7 +546,7 @@ FMT:	.ASCIZ	/%s %d %d %d/<10>
 // runs against SYS$SHARE's files, which STARTUP.COM installs
 // (CMA$TIS_SHR without /SHARED, as on VMS); and each library's build
 // procedure makes a new version from SYS$SOURCES, which the program then
-// uses. 'A''s class bits are 961 (^X3C1).
+// uses. 'A”s class bits are 961 (^X3C1).
 func TestSystemDECCSHR(t *testing.T) {
 	if testproc.Isolate(t) {
 		return

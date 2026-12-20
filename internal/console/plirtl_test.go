@@ -158,7 +158,12 @@ func plirtlBuild(t *testing.T, d *Dispatcher, c *Console) {
 		shareFindRun(t, d, "MACRO "+strings.TrimSuffix(name, ".MAR"))
 	}
 
-	if err := d.Dispatch("LINK/SHAREABLE=PLIGRTL/NOSYSLIB PLIGRTL/OPTIONS"); err != nil && !vmserrors.MessageInhibited(err) {
+	builtin, _ := plirtl.Image(plirtl.Name)
+	restore := asBuiltBy(builtin)
+	err = d.Dispatch("LINK/SHAREABLE=PLIGRTL/NOSYSLIB PLIGRTL/OPTIONS")
+	restore()
+
+	if err != nil && !vmserrors.MessageInhibited(err) {
 		t.Fatalf("LINK/SHAREABLE: %v", err)
 	}
 

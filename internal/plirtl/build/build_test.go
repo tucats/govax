@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"testing"
 
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/link"
 	"github.com/tucats/govax/internal/plirtl"
 )
@@ -13,14 +14,18 @@ import (
 func TestCommittedImage(t *testing.T) {
 	t.Parallel()
 
-	built, err := Build(plirtl.Files)
-	if err != nil {
-		t.Fatal(err)
-	}
-
 	committed, ok := plirtl.Image(plirtl.Name)
 	if !ok {
 		t.Fatal("no built-in PLIGRTL")
+	}
+
+	// The committed image built again with the version it names
+	// (buildver.Committed), so a new govax build breaks nothing.
+	built, err := buildver.Committed(committed, func(version string) ([]byte, error) {
+		return Build(plirtl.Files, version)
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 
 	if !bytes.Equal(built, committed) {
