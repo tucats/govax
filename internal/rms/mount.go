@@ -161,6 +161,10 @@ type MountTable struct {
 	// files keeps a volume marked for dismount mounted (marked.go's
 	// SetDismountHold); nil for nothing.
 	dismountHold func(device string) bool
+
+	// tapeUnits is the tape drives' units, by normalized device name
+	// (tapeunit.go): nil until the first is asked for.
+	tapeUnits map[string]*TapeUnit
 }
 
 // HostOpeners is the system's table of host file openers, nil for a nil

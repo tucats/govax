@@ -568,6 +568,34 @@ func (t *Tape) SpaceFiles(n int, leot bool) (count int, st Status, err error) {
 	return count, StatusOK, nil
 }
 
+// BetweenTapeMarks reports whether the tape is positioned between two
+// tape marks: the object just behind the position is a tape mark, and so
+// is the next one ahead. That is where a space over files watching for
+// the logical end of the tape stops (StatusLEOT), and a space that
+// starts there goes nowhere. Nothing moves; err is a host failure.
+func (t *Tape) BetweenTapeMarks() (bool, error) {
+	if t.pos < wordSize {
+		return false, nil
+	}
+
+	w, ok, err := t.word(t.pos - wordSize)
+	if err != nil || !ok || w != wordTapeMark {
+		return false, err
+	}
+
+	// Look ahead by stepping over the next object, then put everything
+	// back as it was: forward changes only these three fields (and the
+	// end of data, when it meets the end of medium at once, which a
+	// peek mustn't change either).
+	pos, start, notUpdated, end := t.pos, t.start, t.notUpdated, t.end
+
+	obj, err := t.forward(false)
+
+	t.pos, t.start, t.notUpdated, t.end = pos, start, notUpdated, end
+
+	return err == nil && obj.status == StatusTapeMark, err
+}
+
 // spaceFilesReverse is SpaceFiles in reverse: over records back to and
 // before a tape mark, n times, stopping at BOT.
 func (t *Tape) spaceFilesReverse(n int) (count int, st Status, err error) {

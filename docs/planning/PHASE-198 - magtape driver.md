@@ -1,12 +1,11 @@
 # Phase 198 — The magtape driver
 
-**Status:** drafted 2026-12-20 with the tape program's plan, to reserve
-the number; not started. The program's plan, decisions, and the
+**Status:** started 2026-12-20. The program's plan, decisions, and the
 author's review are in
 [Phase 197](PHASE-197%20-%20tapes%20plan%20and%20containers.md) (Parts A
-to C). When this phase starts, its survey and decisions are written
-here, and the subtasks below are revised from what the phases before it
-found.
+to C). This doc's survey, decisions, and subtasks were written when the
+phase started, from the I/O manual, tp197's capture and reels, and the
+code Phase 197 left.
 
 ## Goal
 
@@ -20,55 +19,251 @@ items 2 to 4).
 
 ## Survey
 
-To be written when the phase starts, from the probe and the fixtures
-the phases before it left.
+### What the I/O manual says (chapter 3, Appendix A.3)
+
+- **Functions.** Logical: READLBLK, WRITELBLK, WRITEOF, SKIPFILE,
+  SKIPRECORD, REWIND, REWINDOFF, UNLOAD, SENSEMODE, SETMODE, FLUSH.
+  Physical: READPBLK, WRITEPBLK, SENSECHAR, SETCHAR, PACKACK,
+  AVAILABLE, DSE. Virtual: READVBLK and WRITEVBLK, which become logical
+  on a tape mounted foreign, and the ACP's functions (Phase 199).
+  "Foreign-mounted devices do not require privileges to perform logical
+  and virtual I/O requests." A logical or virtual function to a volume
+  not mounted returns "device not mounted" or "invalid volume".
+- **Blocks** are 14 to 65,535 bytes. A write under 14 bytes is "a bad
+  parameter status for the QIO request". A read never sees a block
+  under 14 bytes: "noise blocks ... are completely ignored by the
+  driver".
+- **Reads.** A tape mark, forward or reverse, is ENDOFFILE with a count
+  of 0, and so is a reverse read at BOT. A block larger than the buffer
+  is DATAOVERUN: the buffer gets the first part (in reverse, the last
+  part, at the top of the buffer), and the count is the block's whole
+  size. At or past EOT a read's status is still SS$_NORMAL.
+- **Writes and WRITEOF** at or past EOT, or entering it, return
+  ENDOFTAPE, the block written. IO$M_ERASE on WRITELBLK and WRITEPBLK
+  erases from the position to past EOT and rewinds (TMSCP), as IO$_DSE
+  does.
+- **Skips.** P1 is a signed count (at most 32,767). The IOSB's count is
+  the blocks or files skipped, unsigned; a SKIPRECORD ended by a tape
+  mark counts it ("plus 1"). SKIPFILE ends at BOT in reverse, and a
+  reverse SKIPFILE leaves the tape before the tape mark. **Logical
+  end-of-volume:** a forward skip that meets two tape marks in a row
+  stops between them with SS$_ENDOFVOLUME and the count before the
+  second; another skip there does nothing and returns ENDOFVOLUME with
+  0; a READLBLK there reads the second mark (ENDOFFILE) and moves past
+  it. A forward SKIPRECORD that *starts* between two marks stops at
+  once too.
+- **Sense and set mode.** SENSEMODE (LOG_IO) and SENSECHAR (PHY_IO)
+  return the characteristics in the IOSB's second longword, and, given
+  P1 and P2 (8 or 12), in a buffer: the class, type, and buffer size;
+  the characteristics; and, with 12, the extended characteristics.
+  SETMODE (LOG_IO) and SETCHAR (PHY_IO) take a buffer of 8 bytes (or
+  12); SETCHAR's first longword sets the type and buffer size. Density
+  only changes at BOT. The manual's sequence is sense, modify, set.
+- **PACKACK** sets volume valid and "must be the first function issued
+  when a volume is placed in a magnetic tape drive" (INITIALIZE and
+  MOUNT issue it). **AVAILABLE** clears it and rewinds, without
+  unloading. **REWINDOFF** and **UNLOAD** rewind and unload.
+- **The IOSB**: the status, the count (bytes, or blocks or files
+  skipped), and the device-dependent characteristics, DEVDEPEND.
+- **Statuses** (A.3): ABORT, CANCEL, CTRLERR, DATACHECK, DATAOVERUN,
+  DEVOFFLINE, DRVERR, ENDOFFILE, ENDOFTAPE, ENDOFVOLUME, FORMAT,
+  ILLIOFUNC, MEDOFL, NONEXDRV, NORMAL, OPINCOMPL, PARITY, SERIOUSEXCP,
+  TIMEOUT, UNSAFE, VOLINV, WRITLCK.
+
+### What TAPE-FORMAT.md says the TQ does (§§7–9)
+
+One write is one record; a tape mark one tape mark; TMSCP's erase an
+end-of-medium marker and a rewind. Reads ask for at most 65,536 bytes.
+A record carrying the error flag, an invalid record, and the end of
+medium are each a TMSCP error that marks the position lost. Writes past
+the capacity succeed with EOT, and one that ends there raises a serious
+exception. LEOT detection is the double-tape-mark rule. An unload
+detaches the reel (TAPE-FORMAT says so of the TS; tp197's U01 showed it
+of the TQ).
+
+### What tp197 showed (its capture and reels)
+
+- **DEVDEPEND.** %X4C0 (1600 bpi, Normal-11) until the drive has read
+  a reel; %X8105C0 (6250, BOT, bit 23) mounted foreign at BOT; with a
+  write-locked reel %X8905C0 (MT$M_HWL too); %X8004C0 after the unload
+  (1600 again, bit 23 kept, no BOT). Bit 23 has no name in the manual.
+- **DEVCHAR.** %X0C444038 (ODV, IDV, ELG, AVL, FOD, SQD, SDI, DIR)
+  never mounted; %X0DCC4021 mounted foreign (FOR, ALL, MNT, REC; SDI and
+  DIR gone); %X0FCC4021 write-locked (SWL); %X0C444038 again after a
+  labeled mount's dismount, %X0C444021 after a foreign one's.
+- **DEVBUFSIZ** 2048, 512 mounted foreign (and after its dismount).
+- **DEVSTS** 0 never used; %X38 once used and mounted, or dismounted
+  with the reel in; %X18 after the unload; %X2038 with a write-locked
+  reel mounted. Its bits' names are unknown.
+- **STS** %X10 dismounted; %X1C10 mounted foreign (ONLINE, DEADMO,
+  VALID, UNLOAD).
+- **MOUNT/FOREIGN** of a blank reel:
+  `%MOUNT-I-MOUNTED,  mounted on _SIMVAX$MUA0:` (an empty label, two
+  spaces); of a write-locked one,
+  `%MOUNT-I-WRITELOCK, volume is write locked` first. `F$GETDVI`: MNT,
+  FOR, ALL TRUE, LOGVOLNAM `TAPE$`, VOLNUMBER 1, VOLCOUNT 0, REFCNT 2,
+  TRANSCNT 1, MOUNTCNT 1, the owner's PID. SHOW DEVICE/FULL: "allocated,
+  deallocate on dismount, mounted foreign, [software write-locked,]
+  record-oriented device", the volume lines (label `"      "`, relative
+  volume 0, record size 0, transaction count 1, mount status Process,
+  mount count 1, ACP process name `""`), and "Volume status:
+  beginning-of-tape, [write-locked,] odd parity." A tape mounted without
+  /NOUNLOAD loses "no-unload on dismount".
+- **MOUNT by a label** of a blank or unlabeled reel: NOTLABELMT (Phase
+  199's). INITIALIZE of a write-locked reel: `%INIT-F-WRITLCK`.
+- **DISMOUNT** without /NOUNLOAD takes the reel out of the drive.
+  MOUNT/FOREIGN of the emptied drive waited, with no message and no
+  operator request, for 60 seconds until Ctrl/Y (U02).
+
+### What govax has (Phase 197)
+
+`internal/tapeimage` (the format, positions, reads both ways, spaces
+with LEOT, writes, EOM markers, capacity and EOT, the write lock);
+rms's reels in drives (`rms/tapeattach.go`, `MountTable.Tape`); the
+drives MUA0: to MUA3: from STARTUP.COM with tp197's values; `$MTDEF` and
+`$MT2DEF`; SHOW DEVICE/FULL of an unmounted drive. `$QIO` to a tape
+drive is ILLIOFUNC (no driver), MOUNT of one NOTFILEDEV, `$MOUNT`'s
+MNT$M_FOREIGN ILLOPT. `corevms/qio.go`'s `ioDrivers` maps a class to a
+function table; `qioaccess.go` holds who may (Phase 192); the disk
+driver's logical I/O asks LOG_IO or PHY_IO in the driver
+(`disklogical.go`).
+
+### What the manual and tp197 leave to drv198
+
+The statuses and IOSB contents of everything above as the TQ gives
+them: a write under 14 bytes (R0 or IOSB), a record with the error
+flag, a read at the end of the data (blank tape included), the noise
+blocks, a record over 65,535 bytes, position lost and what clears it,
+EOT on writes and tape marks, a read there, the serious exception if it
+shows at all; SKIPRECORD's count with a tape mark in each direction;
+SENSEMODE's buffer; SETMODE's density away from BOT; DEVDEPEND's EOF
+and EOT bits as each operation leaves them; logical and physical
+functions on a drive not mounted and on one without PACKACK; IO$_UNLOAD
+from a program, and the mount afterwards; who may issue each function
+with no privileges, against the drive's L and P bits; SHOW DEVICE (brief
+and /FULL) of a foreign tape in each state; DISMOUNT/UNLOAD and
+/NOUNLOAD; `TAPE$`, defined or not; and Phase 197's questions: how long
+MOUNT, INITIALIZE, and a `$QIO` wait on an empty drive, and whether a
+reel loaded meanwhile lets them go on.
 
 ## Decisions
 
-The program's are Phase 197's Part B. This phase's own are written here
-when it starts.
+The program's are Phase 197's Part B. This phase's own:
 
-## Subtasks (draft)
+1. **The tape unit is rms's** (Part B, Decision 7): `rms.TapeUnit`, one
+   per tape drive, made the first time anything names the drive's unit,
+   outliving its reels. It holds what a TMSCP drive holds: volume
+   valid, the density, the EOF, EOT, BOT, and LOST conditions the last
+   operation left, and the reel (the attachment's `tapeimage.Tape`),
+   whose position is the reel's own. Its operations take and return
+   govax's own terms (`TapeResult`: what happened, a count, the data);
+   VMS's statuses are the driver's.
+2. **The driver is corevms's `tapedriver.go`**, a function table in
+   `ioDrivers` for DC$_TAPE. It decodes each `$QIO`, calls the unit, and
+   turns the result into an IOSB: the status, the count, and DEVDEPEND,
+   which it keeps current on the device record after every function,
+   with DEVSTS (`$GETDVI`, SHOW DEVICE, and F$GETDVI read them there).
+3. **The manual first, the probe to settle.** Where the manual gives a
+   status, govax gives it from the start; where it doesn't, govax makes
+   the TQ's likeliest choice and logs it as unconfirmed, until drv198's
+   run settles it. Those choices: a write under 14 bytes is $QIO's R0
+   BADPARAM, nothing written; a read at the end of the data, or of a
+   record with the error flag or an invalid one, is SS$_DATACHECK with
+   LOST set (the TQ's data error), a flagged record's data delivered;
+   while LOST, every function but REWIND, REWINDOFF, UNLOAD, AVAILABLE,
+   PACKACK, and the sense functions is SS$_TAPEPOSLOST; a record over
+   65,536 bytes, which the TQ won't read (TAPE-FORMAT.md §9), is
+   SS$_FORMAT with LOST; noise blocks are skipped by reads and counted
+   by skips; a SKIPRECORD stopped by a tape mark is SS$_ENDOFFILE, by
+   EOT SS$_ENDOFTAPE, and by BOT SS$_NORMAL; a reverse SKIPFILE counts
+   the BOT it stops at as a file, as the manual's words have it.
+4. **Volume valid.** A logical or virtual function to a drive with no
+   mounted volume is SS$_DEVNOTMOUNT; a physical one before a PACKACK
+   (volume not valid) is SS$_VOLINV, and to an empty drive SS$_MEDOFL.
+   MOUNT/FOREIGN makes the volume valid as its PACKACK does; an unload
+   (IO$_UNLOAD, REWINDOFF, DISMOUNT's) and AVAILABLE end it.
+5. **An unload takes the reel out**, as simh's TQ did in tp197's U01:
+   the attachment is detached, the operators told as for SYSMAN's
+   CONTAINER DETACH, the drive empty afterwards. The container list and
+   the host lock aren't asked: the reel leaves, nothing is opened.
+6. **Capacity** (Part B, Decision 5): `vax.tape.capacity`, in millions
+   of bytes as simh's `SET TQn CAPACITY=m` counts them, 0 for no EOT,
+   unset for the TU81's 188,743,680 bytes; and SYSMAN's CONTAINER
+   ATTACH `/CAPACITY=m` for one reel. The probe sets simh's to 1 for
+   its EOT cases, through a CAPACITY argument to the connections'
+   TAPE_LOAD.
+7. **The serious exception isn't modelled** until drv198 shows it: VMS's
+   driver clears TMSCP's serious exception with the next command, so a
+   program sees only the status of the command that raised it.
+8. **A foreign mount is a tape mount in rms's mount table**
+   (`MountTable.MountTapeForeign`, its Ownership as a disk's), so that
+   the mount engine's kinds, allocation, and dismount apply to it. The
+   device record takes tp197's values (DEVCHAR's FOR, MNT, ALL, REC,
+   SWL; DEVBUFSIZ 512; STS's VALID, UNLOAD, DEADMO); a labeled mount is
+   Phase 199's.
+9. **An empty tape drive refuses a mount at once** (MEDOFL, or with
+   /ASSIST the operators' request), as an empty disk drive does, until
+   drv198 says how long VMS waits and whether a reel loaded meanwhile
+   lets the mount go on; then the author decides whether govax waits.
 
-1. The tape unit in rms: position, BOT, EOF, EOT, LOST, the serious
-   exception, density, volume valid, over `tapeimage`.
-2. The driver's function table: IO$_READLBLK, READPBLK, READVBLK
-   (forward and IO$M_REVERSE; overrun's partial data and full count;
-   noise blocks under 14 bytes skipped), IO$_WRITELBLK, WRITEPBLK,
-   WRITEVBLK (under 14 bytes BADPARAM, at most 65,535), IO$_WRITEOF.
-3. IO$_SKIPRECORD and IO$_SKIPFILE (counts in the IOSB, a tape mark's
-   plus one, logical end-of-volume detection and SS$_ENDOFVOLUME),
-   IO$_REWIND, IO$_UNLOAD and REWINDOFF, IO$_AVAILABLE, IO$_PACKACK,
-   IO$_DSE and IO$M_ERASE (an EOM marker and a rewind, as simh's TQ
-   erase), IO$_FLUSH.
-4. IO$_SENSEMODE, SENSECHAR, SETMODE, SETCHAR (density only at BOT), the
-   IOSB's second longword, DVI$_DEVDEPEND kept current.
-5. EOT and capacity: the EOT status on writes and tape marks past it, a
-   read's normal status there, TMSCP's serious exception and what clears
-   it, position lost after a bad record or EOM.
-6. Who may: the functions' privileges (LOG_IO, PHY_IO) and the drive's
-   L and P bits through Phase 192's table; a function on a tape not
-   mounted (the manual's "device not mounted" or "invalid volume").
-7. MOUNT/FOREIGN of a tape (and `$MOUNT` with MNT$M_FOREIGN on a tape),
-   DISMOUNT with /UNLOAD and /NOUNLOAD, SHOW DEVICE of a foreign tape,
-   the drive's state after an unload.
-8. The probe drv198: a MACRO-32 program run on simh doing every function
-   and modifier, its IOSBs logged, its tape fetched; `TestDRV198Oracle`
-   runs it at govax and compares the logs and the tapes byte for byte.
-   The round trip: govax's tapes scanned clean by simh's `ATTACH -V -L`,
-   and read by the same program there.
-9. The documents.
+## Subtasks
+
+1. **The tape unit in rms** (`rms/tapeunit.go`): the unit per drive,
+   volume valid, density, the BOT, EOF, EOT, and LOST conditions, over
+   `tapeimage`; reads both ways with overrun and noise blocks, writes,
+   tape marks, skips with logical end-of-volume, rewind, unload (the
+   reel detached), erase; DEVDEPEND as the unit gives it. Tests.
+   (done 2026-12-20)
+2. **The driver's function table** (`corevms/tapedriver.go`):
+   IO$_READLBLK, READPBLK, READVBLK (forward and IO$M_REVERSE; overrun's
+   partial data and full count; noise blocks), IO$_WRITELBLK,
+   WRITEPBLK, WRITEVBLK (under 14 bytes BADPARAM, at most 65,535),
+   IO$_WRITEOF; the IOSB with DEVDEPEND; the device record kept current.
+3. **Positioning and the volume**: IO$_SKIPRECORD and IO$_SKIPFILE
+   (counts, a tape mark's plus one, logical end-of-volume and
+   SS$_ENDOFVOLUME), IO$_REWIND, IO$_UNLOAD and REWINDOFF,
+   IO$_AVAILABLE, IO$_PACKACK, IO$_DSE and IO$M_ERASE, IO$_FLUSH.
+4. **Sense and set**: IO$_SENSEMODE, SENSECHAR, SETMODE, SETCHAR
+   (density only at BOT, SETCHAR's type and buffer size), the buffer's
+   8 and 12 bytes, DVI$_DEVDEPEND kept current.
+5. **EOT, capacity, and position lost**: the EOT status on writes and
+   tape marks at or past it, a read's normal status there,
+   `vax.tape.capacity` and CONTAINER ATTACH/CAPACITY, position lost
+   after a bad record or the end of the data and what clears it.
+6. **Who may**: the functions' privileges (LOG_IO, PHY_IO) and the
+   drive's L and P bits through Phase 192's table; a function on a tape
+   not mounted, or not valid.
+7. **MOUNT/FOREIGN of a tape** (and `$MOUNT` with MNT$M_FOREIGN on a
+   tape), DISMOUNT with /UNLOAD and /NOUNLOAD, SHOW DEVICE (brief and
+   /FULL) and `F$GETDVI` of a foreign tape, the drive's state after an
+   unload.
+8. **The probe drv198**: DRV198.MAR, a program that takes a function
+   and its arguments a line at a time and writes R0 and the IOSB; the
+   script's cases doing every function and modifier on fixtures and
+   blank reels; the reels brought back. Run at govax first, then on
+   simh by the author; `TestDRV198Oracle` holds govax to the capture
+   and the reels byte for byte, and the code is brought to what VMS
+   did. The round trip: a reel govax wrote loaded at simh (its attach
+   scan clean in the capture) and read by the same program.
+9. **The documents**: USERS-GUIDE.md (tapes mounted foreign, DISMOUNT,
+   CONTAINER ATTACH/CAPACITY), HELP, VAX-VMS-INTERNALS.md's tape
+   section, MACRO32-MANUAL.md's example if one fits, the drv198 README,
+   PLAN.md.
 
 ## Probe
 
 `drv198`, run on the author's simh VAX by `govax probe` (Phase 197,
-subtask 6) before the code it settles; its captures and its `.tap` files
-are committed in `testdata/drv198`, and its oracle compares both (Phase
-197, Decision 11).
+subtask 6); its captures and its `.tap` files are committed in
+`testdata/drv198`, and its oracle compares both (Phase 197, Decision
+11). Unlike Phase 197's, it is written after the code it tests has a
+first form from the manual, so that it can be run at govax before the
+author runs it on simh: a probe that fails on its own mistakes costs a
+run.
 
 ## Where things stand
 
-Drafted; not started.
+Started 2026-12-20; the survey, the decisions, and the subtasks are
+written.
 
 ## Progress log
 
@@ -89,3 +284,31 @@ Drafted; not started.
   %X8105C0 after (density 6250, BOT, and bit 23, which the manual
   names nothing for); the default buffer size is 2048 unmounted and 512
   mounted foreign.
+
+### 2026-12-20 (the phase starts)
+
+- Read the I/O manual's chapter 3 and Appendix A.3 again, tp197's
+  capture for the foreign mounts, the write-locked reel, and the
+  unload, and the code: `ioDrivers`, the disk driver's block I/O,
+  `qioaccess.go`, the mount engine (`dclcmd/mount.go`, `mountrtl`), and
+  rms's attachments. Wrote the survey, Decisions 1 to 9, and the
+  subtasks, revised from the draft: the probe moves after the code's
+  first form (subtask 8), so that it runs at govax before simh.
+- Subtask 1: `rms/tapeunit.go`. `MountTable.TapeUnit` makes a drive's
+  unit the first time it is asked for, keyed as the attachments are;
+  the reel is whatever the drive holds when an operation starts. The
+  unit keeps volume valid, a "used" mark (VMS 7.1's DEVDEPEND bit 23
+  and DEVSTS bits stayed once a reel had been acknowledged), the
+  density (the drive's PE 1600, GCR 6250 once a reel is acknowledged,
+  as tp197 showed for every reel), EOF, and LOST; BOT, EOT, and the
+  write lock come from the reel. Its operations give a `TapeResult`
+  (an outcome of the unit's own, a count, the record whole): reads
+  both ways passing over noise blocks, overrun, a flagged record's
+  data error, a format error over 65,536 bytes, the end of the data
+  losing the position; writes and tape marks; skips counting a tape
+  mark as one more, logical end-of-volume for both skips
+  (`tapeimage.Tape.BetweenTapeMarks`, new), a forward SKIPRECORD
+  stopping at EOT, a reverse SKIPFILE counting BOT; rewind (which
+  finds a lost position), AVAILABLE, PACKACK, unload (the reel
+  detached whatever is mounted, `detachReel`), erase (an EOM marker and
+  a rewind), and density only at BOT. Tests: `tapeunit_test.go`.
