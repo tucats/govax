@@ -160,6 +160,10 @@ func (c *Context) saveSaveSet(cmd BackupCommand) error {
 		return err
 	}
 
+	if cmd.Verify {
+		s.verifySave(data.Bytes())
+	}
+
 	s.record()
 
 	return s.finish()
@@ -207,6 +211,10 @@ type backupSave struct {
 	// time the save began, the backup date it records.
 	savedFiles []*rms.SaveFile
 	began      uint64
+
+	// written are the files written to the save set, in order, for
+	// /VERIFY's pass (verifySave).
+	written []queuedFile
 }
 
 // isDeniedErr reports whether err is a refusal by the process's
@@ -322,6 +330,10 @@ func (s *backupSave) file(f *rms.SaveFile) error {
 
 	s.queued = append(s.queued, queuedFile{name: f.Name, headerOnly: headerOnly})
 	s.any = true
+
+	if s.cmd.Verify {
+		s.written = append(s.written, queuedFile{name: f.Name, headerOnly: headerOnly})
+	}
 
 	if s.cmd.Record && !a.Directory() {
 		s.savedFiles = append(s.savedFiles, f)

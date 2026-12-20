@@ -67,6 +67,10 @@ type BackupCommand struct {
 	// the time the save began (backupSave.record).
 	Record bool
 
+	// Verify is /VERIFY: a save or a restore compares what it wrote once
+	// it has written it (backupverify.go).
+	Verify bool
+
 	IgnoreInterlock bool
 
 	// The input save-set qualifiers: /CRC (check each block's CRC) and

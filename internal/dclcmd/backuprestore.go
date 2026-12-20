@@ -85,6 +85,8 @@ func (c *Context) restoreSaveSet(cmd BackupCommand) error {
 	r := &backupRestore{c: c, log: cmd.Log}
 	selection := newBackupSelection(cmd.Select, cmd.Selection.Exclude)
 
+	var created []verifyTarget
+
 	for _, f := range in.Set.Files {
 		carried, ok := selection.selected(f.Name)
 		if !ok {
@@ -94,7 +96,14 @@ func (c *Context) restoreSaveSet(cmd BackupCommand) error {
 		// Between two files the machine may be given up (context.go).
 		c.yieldPoint()
 
-		r.restore(f, target.location(parseSavedName(f.Name), carried), opts)
+		loc := target.location(parseSavedName(f.Name), carried)
+		if r.restore(f, loc, opts) {
+			created = append(created, verifyTarget{file: f, loc: loc})
+		}
+	}
+
+	if cmd.Verify {
+		r.verify(created)
 	}
 
 	return r.finish(in)
@@ -326,7 +335,7 @@ type backupRestore struct {
 }
 
 // restore makes f at loc, with BACKUP's messages.
-func (r *backupRestore) restore(f *backup.File, loc rms.FileLocation, opts rms.RestoreOptions) {
+func (r *backupRestore) restore(f *backup.File, loc rms.FileLocation, opts rms.RestoreOptions) (created bool) {
 	result, err := r.c.ContainerSession.RestoreFile(loc, f, opts)
 
 	if r.log && len(result.Directories) > 0 {
@@ -336,7 +345,7 @@ func (r *backupRestore) restore(f *backup.File, loc rms.FileLocation, opts rms.R
 	if err != nil {
 		r.openOutFailure(loc, err)
 
-		return
+		return false
 	}
 
 	// A saved directory file is restored as a directory, which CREDIR
@@ -346,11 +355,11 @@ func (r *backupRestore) restore(f *backup.File, loc rms.FileLocation, opts rms.R
 	if f.Directory() {
 		r.files++
 
-		return
+		return false
 	}
 
 	if !result.Created {
-		return
+		return false
 	}
 
 	for _, m := range f.Missing() {
@@ -362,6 +371,8 @@ func (r *backupRestore) restore(f *backup.File, loc rms.FileLocation, opts rms.R
 	if r.log {
 		r.message(vmsdef.BackupCreated, shownFileName(loc, result.Name))
 	}
+
+	return true
 }
 
 // openOutFailure is OPENOUT for a file a restore couldn't make at loc,

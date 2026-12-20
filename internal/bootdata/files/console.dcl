@@ -1014,6 +1014,10 @@ grammar console
         ! /RECORD: a save sets each file's backup date (docs/planning/
         ! PHASE-139 - file selection qualifiers.md, subtask 9d).
         qualifier   record
+        ! /VERIFY: a save or a restore compares what it wrote afterwards
+        ! (docs/planning/PHASE-196 - save sets from elsewhere.md,
+        ! Decision 3); on a listing it changes nothing.
+        qualifier   verify
         disallow    full and brief
 
     verb purge

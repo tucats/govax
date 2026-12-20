@@ -40,8 +40,8 @@ func TestBCK196Oracle(t *testing.T) {
 
 	s := multitest.New(t, multitest.Options{DrivenConsole: true, SystemVolume: true})
 
-	// D2, D3, D4, and F20.BCK are made with qualifiers govax doesn't take
-	// until subtasks 6 to 8 (bck196Differences).
+	// D2, D3, and F20.BCK are made with qualifiers govax doesn't take
+	// until subtasks 7 and 8 (bck196Differences).
 	s.FetchesMayBeMissing = true
 
 	res, _ := s.RunProbe(filepath.Join(bck196Dir, "bck196.probe"), t.TempDir())
@@ -122,10 +122,7 @@ var bck196Differences = map[string]string{
 	"D01": "directory files saved only when the pattern names them (subtask 14)",
 	"D02": "/INTERCHANGE (subtasks 7, 14)",
 	"D03": "/INTERCHANGE (subtask 7)",
-	"D04": "/VERIFY on a save (subtask 6)",
-	"D05": "/VERIFY on a restore (subtask 6)",
-	"D06": "/VERIFY with /NEW_VERSION (subtask 6)",
-	"D07": "/VERIFY on a list (subtask 6)",
+	"D07": "/VERIFY on a listing to NL: (subtask 11)",
 	"D08": "/INTERCHANGE on a list (subtask 7)",
 	"D09": "/INTERCHANGE on a restore (subtasks 7, 16)",
 
@@ -146,7 +143,7 @@ var bck196Differences = map[string]string{
 	"F14": "/MEDIA_FORMAT (subtask 8)",
 	"F15": "/INITIALIZE (subtask 8)",
 	"F16": "/NOREWIND (subtask 8)",
-	"F20": "the kit's command: /COMMENT on the verb, /LABEL, /VERIFY, /INTERCHANGE (subtasks 6, 7, 8)",
+	"F20": "the kit's command: /COMMENT on the verb, /LABEL, /INTERCHANGE (subtasks 7, 8)",
 }
 
 // bck196Masks even out what can't read the same on two systems, in

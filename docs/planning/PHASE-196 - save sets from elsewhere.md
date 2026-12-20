@@ -336,7 +336,7 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
 5. BACKUP's record check (Question 1): NOTSAVESET by VMS's rule, the
    repair line, tests. Phase 69's Decision 3 marked resolved, and
    `TestBackup69Round2`'s HOST.BCK difference removed. (done 2026-12-20)
-6. BACKUP/VERIFY on a save and a restore, tests.
+6. BACKUP/VERIFY on a save and a restore, tests. (done 2026-12-20)
 7. BACKUP/INTERCHANGE, tests.
 8. The tape qualifiers (Question 2), BADQUAL and BUFFQUAL, /COMMENT
    after the verb, tests.
@@ -500,3 +500,21 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
   tree alone is OPENIN rather than NOFILES (unconfirmed for a name alone;
   the log's was in a list). `$STATUS` after such a list is the
   listing's (unconfirmed). Test: dclcmd's `TestDirectoryMissingElement`.
+
+### 2026-12-20 — BACKUP/VERIFY (subtask 6)
+
+- `/VERIFY`, a command qualifier (`Verify` in `BackupCommand`), and
+  `backupverify.go`: once a save or a restore has written everything,
+  STARTVERIFY (VMS 7.1's text, govax's code 0x1FEC, shown with or
+  without /LOG as STARTRECORD is), then each file through the compare
+  engine (`compareFile`, compare's work less its skipping of directory
+  files). A save reads its save set's bytes back and compares every
+  file it wrote with the file it came from, directory files included
+  (D04); header-only files are left out (unconfirmed). A restore
+  compares the files it created by their saved names and versions, so
+  `/NEW_VERSION` compares the old version (D05, D06). On a listing it
+  changes nothing.
+- The oracle's D04 to D06 match VMS; D07 waits on `/LIST=NL:`. HELP
+  BACKUP describes `/VERIFY`. Test: dclcmd's `TestBackupVerify` (the
+  messages and what is compared; VERIFYERR itself is the compare
+  engine's, held by its tests and the backup69 oracles).

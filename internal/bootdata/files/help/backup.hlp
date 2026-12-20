@@ -255,6 +255,21 @@
    Input file-selection: saves only the files dated since the time,
    which has the same form as for /BEFORE.
 
+/VERIFY
+
+   Command (a save or a restore): once everything is written, compares
+   what was written, after reporting
+
+     %BACKUP-I-STARTVERIFY, starting verification pass
+
+   A save compares every file it saved, its directory files included,
+   with the save set.  A restore compares each file it created with the
+   save set, by the name and version that the save set gives it: with
+   /NEW_VERSION, the version that was there before is the one compared.
+   As with /COMPARE, a block that differs is %BACKUP-E-VERIFYERR, and
+   /LOG reports each file compared.  With /LIST, /VERIFY changes
+   nothing.
+
 2 Examples
 
    1.$ BACKUP/LIST DUA1:[SETS]B69.BCK/SAVE_SET

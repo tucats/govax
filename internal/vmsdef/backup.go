@@ -89,6 +89,10 @@ var (
 	BackupInvRecSiz  = backupCode(0x1059, 2)
 	BackupInvBlkSize = backupCode(0x1FEE, 2)
 	BackupInvRecTyp  = backupCode(0x1FED, 2)
+
+	// /VERIFY's second pass (Phase 196, Decision 3): VMS 7.1's text
+	// (testdata/bck196's D04), govax's code.
+	BackupStartVerify = backupCode(0x1FEC, 3)
 )
 
 // backupMessages are BACKUP's messages, keyed as Messages is.
@@ -130,6 +134,7 @@ func init() {
 		BackupInvRecSiz:   {"INVRECSIZ", "invalid record size in save set"},
 		BackupInvBlkSize:  {"INVBLKSIZE", "invalid block size in save set"},
 		BackupInvRecTyp:   {"INVRECTYP", "invalid record type in save set"},
+		BackupStartVerify: {"STARTVERIFY", "starting verification pass"},
 	} {
 		backupMessages[code&messageKeyMask] = Message{
 			Facility: "BACKUP", Ident: m.ident, Text: m.text, FAOCount: strings.Count(m.text, "!") - strings.Count(m.text, "!%S"),

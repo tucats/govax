@@ -78,6 +78,13 @@ func (r *backupRestore) compare(f *backup.File, loc rms.FileLocation) {
 		return
 	}
 
+	r.compareFile(f, loc)
+}
+
+// compareFile holds f up against the file at loc, a directory file too,
+// with BACKUP's messages: compare's work, and /VERIFY's after a save,
+// which compares the directory files it saved with themselves.
+func (r *backupRestore) compareFile(f *backup.File, loc rms.FileLocation) {
 	result, err := r.c.ContainerSession.CompareFile(loc, f)
 	if err != nil {
 		r.openInFailure(loc, err)

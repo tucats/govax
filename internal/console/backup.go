@@ -34,6 +34,7 @@ func backupCommand(r *dcl.Result, line string) (dclcmd.BackupCommand, error) {
 		Log:      r.Present("LOG") && !r.Negated("LOG"),
 		Compare:  r.Present("COMPARE") && !r.Negated("COMPARE"),
 		Record:   r.Present("RECORD") && !r.Negated("RECORD"),
+		Verify:   r.Present("VERIFY") && !r.Negated("VERIFY"),
 
 		CheckCRC: r.ParamPresent(in, "CRC") && !r.ParamNegated(in, "CRC"),
 		Select:   r.ParamList(in, "SELECT"),
