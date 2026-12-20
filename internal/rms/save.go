@@ -488,9 +488,13 @@ type SaveSetOptions struct {
 type SaveSetOutput struct {
 	// Name is the file's full name with its version,
 	// "DUA1:[SETS]B69.BCK;1", or the host path; Device the volume's
-	// device as named ("DUA1"), "" for a host file.
-	Name   string
-	Device string
+	// device as named ("DUA1", or "SYS$SYSDEVICE" through a logical
+	// name), "" for a host file; Physical the device it is ("DUA0"),
+	// which BACKUP's summary records (VMS 7.1: "_SIMVAX$DUA0:" for a
+	// save set made at SYS$SYSDEVICE, testdata/bck196's G196.BCK).
+	Name     string
+	Device   string
+	Physical string
 
 	host    *hfs.File    // a host save set's file, whole when it's closed
 	hostCtx *hfs.Context // the host file layer's context it was opened in
@@ -585,7 +589,7 @@ func (s *Session) CreateSaveSet(loc FileLocation, opts SaveSetOptions) (*SaveSet
 
 	spec.Version = fmt.Sprint(made)
 
-	return &SaveSetOutput{Name: spec.String(), Device: spec.Device, file: f, bm: bm, ib: ib, opts: opts, hold: hold}, nil
+	return &SaveSetOutput{Name: spec.String(), Device: spec.Device, Physical: device, file: f, bm: bm, ib: ib, opts: opts, hold: hold}, nil
 }
 
 // Release lets the save set's file go, as Finish does, for a save that

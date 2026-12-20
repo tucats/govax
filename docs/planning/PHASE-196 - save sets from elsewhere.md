@@ -345,7 +345,7 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
 10. BACKUP's summary names the device a save set was written on as
     VMS does, the physical device (`_SIMVAX$DUA0:`): govax records the
     name as typed or as a logical name gives it (`_NODE$SYS$SYSDEVICE:`,
-    `_NODE$SYS$SYSROOT:`; found making G196.BCK, subtask 2).
+    `_NODE$SYS$SYSROOT:`; found making G196.BCK, subtask 2). (done 2026-12-20)
 11. BACKUP/LIST=NL: (a listing to a device that isn't a disk): govax
     refuses it with `%RMS-F-DEV` (found in subtask 2's dry run).
 12. The oracle complete. Documents: USERS-GUIDE.md (BACKUP, SET FILE,
@@ -569,3 +569,13 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
   (`dclcontroly.go`). The oracle's E01 and E02 match VMS. Tests:
   dclcmd's `TestRecordedCommand` (E01 and E02's commands), multitest's
   `TestContinuedPrompt` (a user's terminal; the console's is E01).
+
+### 2026-12-20 — The device in "Written on" (subtask 10)
+
+- `rms.SaveSetOutput.Physical` is the device the save set's volume is
+  mounted on, whatever logical name the output was named through, and
+  the summary's "Written on" is its full name (`_GOVAX$DUA0:`), as
+  `F$GETDVI`'s FULLDEVNAM gives it. `Device`, the name as typed, still
+  names the save set in BACKUP's messages. Test: dclcmd's
+  `TestBackupWrittenOn` (an output through SYS$SYSDEVICE and through a
+  logical name of the user's own).

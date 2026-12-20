@@ -62,3 +62,32 @@ func TestBackupTapeQualifiers(t *testing.T) {
 		t.Errorf("/BUFFER_COUNT's save set:\n%s", got)
 	}
 }
+
+// TestBackupWrittenOn: a save set's summary names the physical device it
+// was written on, whatever logical name the output went through (VMS
+// 7.1: "_SIMVAX$DUA0:" for testdata/bck196's G196.BCK, made at
+// SYS$SYSDEVICE; docs/planning/PHASE-196 - save sets from elsewhere.md,
+// subtask 10).
+func TestBackupWrittenOn(t *testing.T) {
+	t.Parallel()
+
+	s := consoletest.NewSystem(t, nil)
+
+	s.Quietly("CREATE/DIRECTORY SYS$SYSDEVICE:[W196]")
+	s.WriteText("[W196]A.TXT", "alpha")
+	s.Quietly("BACKUP SYS$SYSDEVICE:[W196]A.TXT SYS$SYSDEVICE:[W196]W.BCK/SAVE_SET")
+	s.Quietly("DEFINE W196 SYS$SYSDEVICE:[W196]")
+	s.Quietly("BACKUP SYS$SYSDEVICE:[W196]A.TXT W196:V.BCK/SAVE_SET")
+
+	device := strings.TrimSpace(s.Run(`WRITE SYS$OUTPUT F$GETDVI("SYS$SYSDEVICE","FULLDEVNAM")`))
+	if !strings.HasPrefix(device, "_") || strings.Contains(device, "SYS$") {
+		t.Fatalf("SYS$SYSDEVICE's full name: %q", device)
+	}
+
+	for _, set := range []string{"SYS$SYSDEVICE:[W196]W.BCK", "W196:V.BCK"} {
+		got := s.Run("BACKUP/LIST " + set + "/SAVE_SET")
+		if want := "Written on:        " + device + "\n"; !strings.Contains(got, want) {
+			t.Errorf("%s: want %q in:\n%s", set, want, got)
+		}
+	}
+}

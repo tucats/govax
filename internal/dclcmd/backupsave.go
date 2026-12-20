@@ -121,7 +121,7 @@ func (c *Context) saveSaveSet(cmd BackupCommand) error {
 	defer out.Release()
 
 	summary.Name = saveSetName(out.Name, loc.Host)
-	summary.Device = c.writtenOn(out.Device)
+	summary.Device = c.writtenOn(out.Physical)
 
 	var data bytes.Buffer
 
@@ -488,9 +488,10 @@ func saveSetName(full string, host bool) string {
 	return name
 }
 
-// writtenOn is the summary's device: the output's full device name
-// ("_SIMVAX$DUA1:", as $GETDVI's FULLDEVNAM writes it, with a colon), or
-// for a host save set govax's HOST in its place.
+// writtenOn is the summary's device: the output's physical device's full
+// name ("_SIMVAX$DUA1:", as $GETDVI's FULLDEVNAM writes it, with a colon,
+// whatever logical name the output was named through), or for a host
+// save set govax's HOST in its place.
 func (c *Context) writtenOn(device string) string {
 	if device == "" {
 		device = "HOST"
