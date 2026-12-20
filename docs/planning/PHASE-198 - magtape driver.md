@@ -75,3 +75,17 @@ Drafted; not started.
 ### 2026-12-20
 
 - Drafted from Phase 197's plan, to reserve the number.
+
+### 2026-12-20 (from Phase 197's tp197)
+
+- For this phase's probe, from tp197's second run: a MOUNT/FOREIGN of
+  a tape drive with no reel (its reel taken out by DISMOUNT's unload)
+  waited with no message and no operator request until Ctrl/Y 60
+  seconds later. Ask, timed on purpose: MOUNT by a label and foreign of
+  a drive never loaded (MUA2:), INITIALIZE of one, a `$QIO` to one, and
+  how long each waits; and whether loading a reel while it waits lets
+  it go on.
+- Also from tp197: DEVDEPEND is %X4C0 before the tape is first read and
+  %X8105C0 after (density 6250, BOT, and bit 23, which the manual
+  names nothing for); the default buffer size is 2048 unmounted and 512
+  mounted foreign.

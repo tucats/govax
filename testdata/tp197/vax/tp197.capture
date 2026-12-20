@@ -1,0 +1,2135 @@
+# probe testdata/tp197/tp197.probe started
+# simh.connection:23 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/bin/vax8650.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/bin/vax8650.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: SIMVAX       Format: DECFILE11B   Sectors In Volume: 2940951
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/tp197.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/tp197.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+: %SYSBOOT-I-SYSBOOT SYSDUMP.DMP on System Disk successfully mapped <CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 20-DEC-2026 14:52:30.68
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 14:52:33.26  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 14:52:33.26  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 14:52:33.26  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;7<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 14:52:33.26  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;7
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000020A
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 14:52:33.31  %%%%%%%%%%%
+| Message from user JOB_CONTROL on SIMVAX
+: %JBC-E-OPENERR, error opening SYS$COMMON:[SYSEXE]QMAN$MASTER.DAT;<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 14:52:33.31  %%%%%%%%%%%
+| Message from user JOB_CONTROL on SIMVAX
+: -RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 14:52:33.36  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 14:52:33.36  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 14:52:33.36  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 14:52:33.36  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 14:52:33.43  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 14:52:33.45  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| Warning: DECdtm log file not found (SYS$JOURNAL:SYSTEM$SIMVAX.LM$JOURNAL)
+|         %RMS-E-FNF, file not found
+|         TP server process waiting
+: <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 14:52:33.48  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server starting up
+| Event time:               20-DEC-2026 14:52:33.48
+| PID:                      00000203       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 20-DEC-2026 14:52:33.55
+|
+:   Accounting information:
+# simh.connection:24 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1015         Peak working set size:     765
+|   Direct I/O count:               650         Peak page file size:      4267
+|   Page faults:                   3790         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.36   Elapsed time:
+# simh.connection:25 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:02.88<CR>
+# simh.connection:26 SYNC QUIET 2
+# tp197.probe:1 LOGIN SYSTEM
+# tp197.probe:1.2 LOGIN_DIALOG SYSTEM
+# tp197.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# tp197.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# tp197.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# tp197.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# tp197.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Sunday, 20-DEC-2026 14:39<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# tp197.probe:1.2.6 WAIT FIRST TIMEOUT 120
+# tp197.probe:1.2.7 WHEN "<NUL>"
+# tp197.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/tp197.dsk"
+# tp197.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: $ MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# tp197.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# tp197.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# tp197.probe:2.2.2 WHEN "<NUL>$ "
+# tp197.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# tp197.probe:4 TAPE_LOAD 0 "/Users/tom/.govax/default_root/exchange/tp197-first.tap"
+# tp197.probe:4.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# tp197.probe:4.2 WAIT "sim> " TIMEOUT 30
+# tp197.probe:4.6 TYPE "ATTACH TQ0 /Users/tom/.govax/default_root/exchange/tp197-first.tap"
+| ATTACH TQ0 /Users/tom/.govax/default_root/exchange/tp197-first.tap
+| %SIM-INFO: TQ0: Tape Image '/Users/tom/.govax/default_root/exchange/tp197-first.tap' scanned as SIMH format
+: sim><SP>
+# tp197.probe:4.8 WAIT "sim> " TIMEOUT 30
+# tp197.probe:4.9 TYPE "CONTINUE"
+| CONTINUE
+# tp197.probe:4.10 SYNC QUIET 1
+# tp197.probe:5 PROBE_DIRECTORY "DUA1:[TP197]"
+# tp197.probe:5.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[TP197]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[TP197]
+# tp197.probe:5.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# tp197.probe:5.2.1 WAIT FIRST TIMEOUT 60
+# tp197.probe:5.2.2 WHEN "<NUL>$ "
+# tp197.probe:5.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# tp197.probe:5.4 DCL_CHECKED "the default directory can't be set to DUA1:[TP197]"
+|
+: <CR><NUL>$<SP>
+# tp197.probe:5.4.1 WAIT FIRST TIMEOUT 60
+# tp197.probe:5.4.2 WHEN "<NUL>$ "
+# script testdata/tp197/tp197.script started
+# 23 SET SIZE 80 24
+# 24 SET TIMEOUT 60
+# 26 SET KEYDELAY 50
+# 28 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 73 SETUP
+# 74 DEFS
+# 74.1 DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+# 74.1.1 TYPE "HERE = F$ENVIRONMENT(""DEFAULT"")"
+| HERE = F$ENVIRONMENT("DEFAULT")
+: <CR><NUL>$<SP>
+# 74.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 74.2 DCL "D :== @'HERE'TP197D"
+# 74.2.1 TYPE "D :== @'HERE'TP197D"
+| D :== @'HERE'TP197D
+: <CR><NUL>$<SP>
+# 74.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 75 DCL "MACRO TPVAL"
+# 75.1 TYPE "MACRO TPVAL"
+| MACRO TPVAL
+: <CR><NUL>$<SP>
+# 75.2 SYNC "<NUL>$ " TIMEOUT 60
+# 76 DCL "LINK TPVAL"
+# 76.1 TYPE "LINK TPVAL"
+| LINK TPVAL
+: <CR><NUL>$<SP>
+# 76.2 SYNC "<NUL>$ " TIMEOUT 60
+# 77 DCL "CONVERT/FDL=TP197V TP197T.TXT TP197V.TXT"
+# 77.1 TYPE "CONVERT/FDL=TP197V TP197T.TXT TP197V.TXT"
+| CONVERT/FDL=TP197V TP197T.TXT TP197V.TXT
+: <CR><NUL>$<SP>
+# 77.2 SYNC "<NUL>$ " TIMEOUT 60
+# 78 END SETUP
+# 80 CASE S00 "the starting point: VMS's version, the directory, the tape drives"
+# 81 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+# 81.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION")
+| <CR>V7.1   <SP>
+: <CR><NUL>$<SP>
+# 81.2 SYNC "<NUL>$ " TIMEOUT 60
+# 82 DCL "DIRECTORY/SIZE=ALL"
+# 82.1 TYPE "DIRECTORY/SIZE=ALL"
+| DIRECTORY/SIZE=ALL
+|
+| Directory DUA1:[TP197]
+|
+| TP197B.BIN;1               4/6     <SP>
+| TP197D.COM;1               3/3     <SP>
+| TP197T.TXT;1               1/3     <SP>
+| TP197V.FDL;1               1/3     <SP>
+| TP197V.TXT;1               1/3     <SP>
+| TPVAL.EXE;1                6/6     <SP>
+| TPVAL.MAR;1                4/6     <SP>
+| TPVAL.OBJ;1                4/6     <SP>
+|
+| Total of 8 files, 24/36 blocks.
+: <CR><NUL>$<SP>
+# 82.2 SYNC "<NUL>$ " TIMEOUT 60
+# 83 DCL "SHOW DEVICE MU"
+# 83.1 TYPE "SHOW DEVICE MU"
+| SHOW DEVICE MU
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA0:            Online               0
+| SIMVAX$MUA1:            Online               0
+| SIMVAX$MUA2:            Online               0
+| SIMVAX$MUA3:            Online               0
+: <CR><NUL>$<SP>
+# 83.2 SYNC "<NUL>$ " TIMEOUT 60
+# 84 END CASE S00 passed
+# 86 CASE S01 "TPVAL: the values $MTDEF and $MT2DEF give"
+# 87 DCL "RUN TPVAL"
+# 87.1 TYPE "RUN TPVAL"
+| RUN TPVAL
+| <CR>MT$V_LOST=%X00000014
+| MT$M_LOST=%X00100000
+| MT$V_HWL=%X00000013
+| MT$M_HWL=%X00080000
+| MT$V_EOT=%X00000012
+| MT$M_EOT=%X00040000
+| MT$V_EOF=%X00000011
+| MT$M_EOF=%X00020000
+| MT$V_BOT=%X00000010
+| MT$M_BOT=%X00010000
+| MT$V_PARITY=%X00000003
+| MT$M_PARITY=%X00000008
+| MT$V_DENSITY=%X00000008
+| MT$S_DENSITY=%X00000005
+| MT$M_DENSITY=%X00001F00
+| MT$V_FORMAT=%X00000004
+| MT$S_FORMAT=%X00000004
+| MT$M_FORMAT=%X000000F0
+| MT$K_DEFAULT=%X00000000
+| MT$K_GCR_6250=%X00000005
+| MT$K_PE_1600=%X00000004
+| MT$K_NRZI_800=%X00000003
+| MT$K_BLK_833=%X00000011
+| MT$K_NORMAL11=%X0000000C
+| MT2$V_WBC_ENABLE=%X00000010
+| MT2$M_WBC_ENABLE=%X00010000
+| MT2$V_RDC_DISABLE=%X00000011
+| MT2$M_RDC_DISABLE=%X00020000
+: <CR><NUL>$<SP>
+# 87.2 SYNC "<NUL>$ " TIMEOUT 60
+# 88 END CASE S01 passed
+# 92 CASE D01 "a drive loaded with a blank reel (MUA0:) and an empty one (MUA1:)"
+# 93 DCL "D MUA0:"
+# 93.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = 3A3041554D245841564D49535F
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0C444038
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X000004C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000800
+| #  DEVSTS = %X00000000
+| #  STS = %X00000010
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = FALSE
+| #  SPL = FALSE
+| #  DIR = TRUE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000000
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000000
+| #  TRANSCNT = %X00000000
+| #  MOUNTCNT = %X00000000
+| #  OWNUIC = [SYSTEM]
+| #  PID =<SP>
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM =<SP>
+| #  VOLNUMBER = %X00000000
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                  0
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                0    Default buffer size                2048
+|     Density                     1600    Format                        Normal-11
+|
+|   Volume status:  no-unload on dismount, odd parity.
+|
+: <CR><NUL>$<SP>
+# 93.2 SYNC "<NUL>$ " TIMEOUT 60
+# 94 DCL "D MUA1:"
+# 94.1 TYPE "D MUA1:"
+| D MUA1:
+| <CR>#DEV MUA1:
+| #  FULLDEVNAM = _SIMVAX$MUA1:
+| #  DEVNAM = _MUA1:
+| #  ALLDEVNAM = _SIMVAX$MUA1:
+| #  DEVLOCKNAM = 3A3141554D245841564D49535F
+| #  UNIT = %X00000001
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0C444038
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X000004C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000800
+| #  DEVSTS = %X00000000
+| #  STS = %X00000010
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = FALSE
+| #  SPL = FALSE
+| #  DIR = TRUE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000000
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000000
+| #  TRANSCNT = %X00000000
+| #  MOUNTCNT = %X00000000
+| #  OWNUIC = [SYSTEM]
+| #  PID =<SP>
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM =<SP>
+| #  VOLNUMBER = %X00000000
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA1:, device type TU81, is online, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                  0
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                0    Default buffer size                2048
+|     Density                     1600    Format                        Normal-11
+|
+|   Volume status:  no-unload on dismount, odd parity.
+|
+: <CR><NUL>$<SP>
+# 94.2 SYNC "<NUL>$ " TIMEOUT 60
+# 95 DCL "SHOW SECURITY/CLASS=DEVICE MUA0:"
+# 95.1 TYPE "SHOW SECURITY/CLASS=DEVICE MUA0:"
+| SHOW SECURITY/CLASS=DEVICE MUA0:
+|
+| _SIMVAX$MUA0: object of class DEVICE
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: R, World)
+|      Access Control List: <LT>empty>
+: <CR><NUL>$<SP>
+# 95.2 SYNC "<NUL>$ " TIMEOUT 60
+# 96 END CASE D01 passed
+# 98 CASE D02 "ALLOCATE of a drive, of the class's first free one, and by type"
+# 99 DCL "ALLOCATE MUA1:"
+# 99.1 TYPE "ALLOCATE MUA1:"
+| ALLOCATE MUA1:
+| <CR>%DCL-I-ALLOC, _SIMVAX$MUA1: allocated
+: <CR><NUL>$<SP>
+# 99.2 SYNC "<NUL>$ " TIMEOUT 60
+# 100 DCL "SHOW DEVICE MUA1:"
+# 100.1 TYPE "SHOW DEVICE MUA1:"
+| SHOW DEVICE MUA1:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA1:            Online alloc         0
+: <CR><NUL>$<SP>
+# 100.2 SYNC "<NUL>$ " TIMEOUT 60
+# 101 DCL "D MUA1:"
+# 101.1 TYPE "D MUA1:"
+| D MUA1:
+| <CR>#DEV MUA1:
+| #  FULLDEVNAM = _SIMVAX$MUA1:
+| #  DEVNAM = _MUA1:
+| #  ALLDEVNAM = _SIMVAX$MUA1:
+| #  DEVLOCKNAM = 3A3141554D245841564D49535F
+| #  UNIT = %X00000001
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0CC44038
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X000004C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000800
+| #  DEVSTS = %X00000000
+| #  STS = %X00000010
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = TRUE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000000
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000001
+| #  TRANSCNT = %X00000000
+| #  MOUNTCNT = %X00000000
+| #  OWNUIC = [SYSTEM]
+| #  PID = 0000020E
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM =<SP>
+| #  VOLNUMBER = %X00000000
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA1:, device type TU81, is online, allocated, file-oriented
+|     device, available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                  0
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020E    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                1    Default buffer size                2048
+|     Density                     1600    Format                        Normal-11
+|
+|   Volume status:  no-unload on dismount, odd parity.
+|
+: <CR><NUL>$<SP>
+# 101.2 SYNC "<NUL>$ " TIMEOUT 60
+# 102 DCL "DEALLOCATE MUA1:"
+# 102.1 TYPE "DEALLOCATE MUA1:"
+| DEALLOCATE MUA1:
+: <CR><NUL>$<SP>
+# 102.2 SYNC "<NUL>$ " TIMEOUT 60
+# 103 DCL "ALLOCATE MU: TAPE"
+# 103.1 TYPE "ALLOCATE MU: TAPE"
+| ALLOCATE MU: TAPE
+| <CR>%DCL-I-ALLOC, _SIMVAX$MUA0: allocated
+: <CR><NUL>$<SP>
+# 103.2 SYNC "<NUL>$ " TIMEOUT 60
+# 104 DCL "SHOW LOGICAL TAPE"
+# 104.1 TYPE "SHOW LOGICAL TAPE"
+| SHOW LOGICAL TAPE
+| <CR>   "TAPE" = "_SIMVAX$MUA0:" (LNM$PROCESS_TABLE)
+: <CR><NUL>$<SP>
+# 104.2 SYNC "<NUL>$ " TIMEOUT 60
+# 105 DCL "SHOW DEVICE MU"
+# 105.1 TYPE "SHOW DEVICE MU"
+| SHOW DEVICE MU
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA0:            Online alloc         0
+| SIMVAX$MUA1:            Online               0
+| SIMVAX$MUA2:            Online               0
+| SIMVAX$MUA3:            Online               0
+: <CR><NUL>$<SP>
+# 105.2 SYNC "<NUL>$ " TIMEOUT 60
+# 106 DCL "ALLOCATE/GENERIC TU81 TAPE2"
+# 106.1 TYPE "ALLOCATE/GENERIC TU81 TAPE2"
+| ALLOCATE/GENERIC TU81 TAPE2
+| <CR>%DCL-I-ALLOC, _SIMVAX$MUA1: allocated
+: <CR><NUL>$<SP>
+# 106.2 SYNC "<NUL>$ " TIMEOUT 60
+# 107 DCL "SHOW LOGICAL TAPE2"
+# 107.1 TYPE "SHOW LOGICAL TAPE2"
+| SHOW LOGICAL TAPE2
+| <CR>   "TAPE2" = "_SIMVAX$MUA1:" (LNM$PROCESS_TABLE)
+: <CR><NUL>$<SP>
+# 107.2 SYNC "<NUL>$ " TIMEOUT 60
+# 108 DCL "DEALLOCATE/ALL"
+# 108.1 TYPE "DEALLOCATE/ALL"
+| DEALLOCATE/ALL
+: <CR><NUL>$<SP>
+# 108.2 SYNC "<NUL>$ " TIMEOUT 60
+# 109 DCL "SHOW DEVICE MU"
+# 109.1 TYPE "SHOW DEVICE MU"
+| SHOW DEVICE MU
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA0:            Online               0
+| SIMVAX$MUA1:            Online               0
+| SIMVAX$MUA2:            Online               0
+| SIMVAX$MUA3:            Online               0
+: <CR><NUL>$<SP>
+# 109.2 SYNC "<NUL>$ " TIMEOUT 60
+# 110 END CASE D02 passed
+# 112 CASE D03 "MOUNT of a blank reel, by a label and foreign"
+# 113 DCL "MOUNT/NOASSIST MUA0: FIRST1"
+# 113.1 TYPE "MOUNT/NOASSIST MUA0: FIRST1"
+| MOUNT/NOASSIST MUA0: FIRST1
+| <CR>%MOUNT-F-NOTLABELMT, tape is not labeled
+: <CR><NUL>$<SP>
+# 113.2 SYNC "<NUL>$ " TIMEOUT 60
+# 114 DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
+# 114.1 TYPE "MOUNT/NOASSIST/FOREIGN MUA0:"
+| MOUNT/NOASSIST/FOREIGN MUA0:
+| <CR>%MOUNT-I-MOUNTED,  mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 114.2 SYNC "<NUL>$ " TIMEOUT 60
+# 115 DCL "D MUA0:"
+# 115.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = 3A3041554D245841564D49535F
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0DCC4021
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008105C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000200
+| #  DEVSTS = %X00000038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = TRUE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = FALSE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000018
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [SYSTEM]
+| #  PID = 0000020E
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM = TAPE$
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted foreign, record-oriented device, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                 24
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020E    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                2    Default buffer size                 512
+|
+|     Volume label            "      "    Relative volume no.                   0
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name              ""
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  beginning-of-tape, odd parity.
+|
+: <CR><NUL>$<SP>
+# 115.2 SYNC "<NUL>$ " TIMEOUT 60
+# 116 DCL "DISMOUNT/NOUNLOAD MUA0:"
+# 116.1 TYPE "DISMOUNT/NOUNLOAD MUA0:"
+| DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 116.2 SYNC "<NUL>$ " TIMEOUT 60
+# 117 END CASE D03 passed
+# 121 CASE I01 "INITIALIZE of a blank reel"
+# 122 DCL "INITIALIZE MUA0: FIRST1" TIMEOUT 120
+# 122.1 TYPE "INITIALIZE MUA0: FIRST1"
+| INITIALIZE MUA0: FIRST1
+: <CR><NUL>$<SP>
+# 122.2 SYNC "<NUL>$ " TIMEOUT 120
+# 123 DCL "D MUA0:"
+# 123.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = 3A3041554D245841564D49535F
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0C444021
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008105C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000800
+| #  DEVSTS = %X00000038
+| #  STS = %X00000010
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = FALSE
+| #  SPL = FALSE
+| #  DIR = FALSE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X0000002C
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000000
+| #  TRANSCNT = %X00000000
+| #  MOUNTCNT = %X00000000
+| #  OWNUIC = [SYSTEM]
+| #  PID =<SP>
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM =<SP>
+| #  VOLNUMBER = %X00000000
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, record-oriented device, file-
+| <CR>    oriented device, available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                 44
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                0    Default buffer size                2048
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  no-unload on dismount, beginning-of-tape, odd parity.
+|
+: <CR><NUL>$<SP>
+# 123.2 SYNC "<NUL>$ " TIMEOUT 60
+# 124 END CASE I01 passed
+# 126 CASE I02 "MOUNT of the initialized reel: by its label, a wrong label, and overriding it"
+# 127 DCL "MOUNT/NOASSIST MUA0: FIRST1"
+# 127.1 TYPE "MOUNT/NOASSIST MUA0: FIRST1"
+| MOUNT/NOASSIST MUA0: FIRST1
+| <CR>%MOUNT-I-MOUNTED, FIRST1 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 127.2 SYNC "<NUL>$ " TIMEOUT 60
+# 128 DCL "D MUA0:"
+# 128.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = %X7FFEC96C
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0CCC4038
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008105C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000800
+| #  DEVSTS = %X00000038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = TRUE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000039
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [SYSTEM]
+| #  PID = 0000020E
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=RWED, WORLD=RWED
+| #  RECSIZ = %X00000000
+| #  VOLNAM = FIRST1
+| #  LOGVOLNAM = TAPE$FIRST1
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted, file-oriented device, available to cluster, error logging
+| <CR>    is enabled.
+|
+|     Error count                    0    Operations completed                 57
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020E    Dev Prot    S:RWPL,O:RWPL,G:RWPL,W:RWPL
+|     Reference count                2    Default buffer size                2048
+|
+|     Volume label            "FIRST1"    Relative volume no.                   1
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name      "MUA0AACP"
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  beginning-of-tape, subject to mount verification, odd parity.
+|
+: <CR><NUL>$<SP>
+# 128.2 SYNC "<NUL>$ " TIMEOUT 60
+# 129 DCL "DIRECTORY MUA0:"
+# 129.1 TYPE "DIRECTORY MUA0:"
+| DIRECTORY MUA0:
+| <CR>%DIRECT-W-NOFILES, no files found
+: <CR><NUL>$<SP>
+# 129.2 SYNC "<NUL>$ " TIMEOUT 60
+# 130 DCL "DIRECTORY/FULL MUA0:"
+# 130.1 TYPE "DIRECTORY/FULL MUA0:"
+| DIRECTORY/FULL MUA0:
+| <CR>%DIRECT-W-NOFILES, no files found
+: <CR><NUL>$<SP>
+# 130.2 SYNC "<NUL>$ " TIMEOUT 60
+# 131 DCL "DISMOUNT/NOUNLOAD MUA0:"
+# 131.1 TYPE "DISMOUNT/NOUNLOAD MUA0:"
+| DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 131.2 SYNC "<NUL>$ " TIMEOUT 60
+# 132 DCL "MOUNT/NOASSIST MUA0: WRONG1"
+# 132.1 TYPE "MOUNT/NOASSIST MUA0: WRONG1"
+| MOUNT/NOASSIST MUA0: WRONG1
+| <CR>%MOUNT-F-INCVOLLABEL, incorrect volume label
+: <CR><NUL>$<SP>
+# 132.2 SYNC "<NUL>$ " TIMEOUT 60
+# 133 DCL "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION MUA0:"
+# 133.1 TYPE "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION MUA0:"
+| MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION MUA0:
+| <CR>%MOUNT-I-MOUNTED, FIRST1 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 133.2 SYNC "<NUL>$ " TIMEOUT 60
+# 134 DCL "SHOW DEVICE MUA0:"
+# 134.1 TYPE "SHOW DEVICE MUA0:"
+| SHOW DEVICE MUA0:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA0:            Mounted alloc        0     FIRST1            0     1   1
+: <CR><NUL>$<SP>
+# 134.2 SYNC "<NUL>$ " TIMEOUT 60
+# 135 DCL "DISMOUNT/NOUNLOAD MUA0:"
+# 135.1 TYPE "DISMOUNT/NOUNLOAD MUA0:"
+| DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 135.2 SYNC "<NUL>$ " TIMEOUT 60
+# 136 END CASE I02 passed
+# 138 TAPE_UNLOAD 0
+# 138.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 138.2 WAIT "sim> " TIMEOUT 30
+# 138.3 TYPE "DETACH TQ0"
+| DETACH TQ0
+: sim><SP>
+# 138.4 WAIT "sim> " TIMEOUT 30
+# 138.5 TYPE "CONTINUE"
+| CONTINUE
+# 138.6 SYNC QUIET 1
+# 139 TAPE_LOAD 0 "/Users/tom/.govax/default_root/exchange/tp197-files.tap"
+# 139.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 139.2 WAIT "sim> " TIMEOUT 30
+# 139.6 TYPE "ATTACH TQ0 /Users/tom/.govax/default_root/exchange/tp197-files.tap"
+| ATTACH TQ0 /Users/tom/.govax/default_root/exchange/tp197-files.tap
+| %SIM-INFO: TQ0: Tape Image '/Users/tom/.govax/default_root/exchange/tp197-files.tap' scanned as SIMH format
+: sim><SP>
+# 139.8 WAIT "sim> " TIMEOUT 30
+# 139.9 TYPE "CONTINUE"
+| CONTINUE
+# 139.10 SYNC QUIET 1
+# 143 CASE F01 "COPY to a tape: stream and variable text, undefined, variable, and fixed records, a long name"
+# 144 DCL "INITIALIZE MUA0: FILES1" TIMEOUT 120
+# 144.1 TYPE "INITIALIZE MUA0: FILES1"
+| INITIALIZE MUA0: FILES1
+: <CR><NUL>$<SP>
+# 144.2 SYNC "<NUL>$ " TIMEOUT 120
+# 145 DCL "MOUNT/NOASSIST MUA0: FILES1"
+# 145.1 TYPE "MOUNT/NOASSIST MUA0: FILES1"
+| MOUNT/NOASSIST MUA0: FILES1
+| <CR>%MOUNT-I-MOUNTED, FILES1 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 145.2 SYNC "<NUL>$ " TIMEOUT 60
+# 146 DCL "DIRECTORY/FULL TP197T.TXT,TP197V.TXT,TP197B.BIN,TPVAL.OBJ,TPVAL.EXE"
+# 146.1 TYPE "DIRECTORY/FULL TP197T.TXT,TP197V.TXT,TP197B.BIN,TPVAL.OBJ,TPVAL.EXE"
+| DIRECTORY/FULL TP197T.TXT,TP197V.TXT,TP197B.BIN,TPVAL.OBJ,TPVAL.EXE
+|
+| Directory DUA1:[TP197]
+|
+| TP197T.TXT;1                  File ID:  (14,1,0)             <SP>
+| Size:            1/3          Owner:    [SYSTEM]
+| Created:   20-DEC-2026 14:52:19.26
+| Revised:   20-DEC-2026 14:52:19.26 (1)
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 3, Extend: 0, Global buffer count: 0
+|                     No version limit
+| Record format:      Stream_LF, maximum 0 bytes, longest 0 bytes
+| Record attributes:  None
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RE, World:RWED
+| Access Cntrl List:  None
+|
+| TP197V.TXT;1                  File ID:  (19,1,0)             <SP>
+| Size:            1/3          Owner:    [SYSTEM]
+| Created:   20-DEC-2026 14:52:48.22
+| Revised:   20-DEC-2026 14:52:48.22 (1)
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 3, Extend: 0, Global buffer count: 0
+|                     No version limit
+| Record format:      Variable length, maximum 0 bytes, longest 200 bytes
+| Record attributes:  Carriage return carriage control
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RE, World:
+| Access Cntrl List:  None
+|
+| TP197B.BIN;1                  File ID:  (16,1,0)             <SP>
+| Size:            4/6          Owner:    [SYSTEM]
+| Created:   20-DEC-2026 14:52:19.26
+| Revised:   20-DEC-2026 14:52:19.26 (1)
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 6, Extend: 0, Global buffer count: 0
+|                     No version limit
+| Record format:      Undefined, maximum 512 bytes, longest 0 bytes
+| Record attributes:  None
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RE, World:RWED
+| Access Cntrl List:  None
+|
+| TPVAL.OBJ;1                   File ID:  (17,1,0)             <SP>
+| Size:            4/6          Owner:    [SYSTEM]
+| Created:   20-DEC-2026 14:52:45.57
+| Revised:   20-DEC-2026 14:52:45.62 (1)
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 6, Extend: 20, Global buffer count: 0
+|                     No version limit
+| Record format:      Variable length, maximum 0 bytes, longest 462 bytes
+| Record attributes:  None
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RE, World:
+| Access Cntrl List:  None
+|
+| TPVAL.EXE;1                   File ID:  (18,1,0)             <SP>
+| Size:            6/6          Owner:    [SYSTEM]
+| Created:   20-DEC-2026 14:52:46.17
+| Revised:   20-DEC-2026 14:52:46.18 (1)
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 6, Extend: 0, Global buffer count: 0
+|                     No version limit, Contiguous best try
+| Record format:      Fixed length 512 byte records
+| Record attributes:  None
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RE, World:
+| Access Cntrl List:  None
+|
+| Total of 5 files, 16/24 blocks.
+: <CR><NUL>$<SP>
+# 146.2 SYNC "<NUL>$ " TIMEOUT 60
+# 147 DCL "COPY/LOG TP197T.TXT MUA0:" TIMEOUT 120
+# 147.1 TYPE "COPY/LOG TP197T.TXT MUA0:"
+| COPY/LOG TP197T.TXT MUA0:
+| <CR>%COPY-S-COPIED, DUA1:[TP197]TP197T.TXT;1 copied to MUA0:[]TP197T.TXT;1 (8 record
+| s)
+: <CR><NUL>$<SP>
+# 147.2 SYNC "<NUL>$ " TIMEOUT 120
+# 148 DCL "COPY/LOG TP197V.TXT MUA0:" TIMEOUT 120
+# 148.1 TYPE "COPY/LOG TP197V.TXT MUA0:"
+| COPY/LOG TP197V.TXT MUA0:
+| <CR>%COPY-S-COPIED, DUA1:[TP197]TP197V.TXT;1 copied to MUA0:[]TP197V.TXT;1 (8 record
+| s)
+: <CR><NUL>$<SP>
+# 148.2 SYNC "<NUL>$ " TIMEOUT 120
+# 149 DCL "COPY/LOG TP197B.BIN MUA0:" TIMEOUT 120
+# 149.1 TYPE "COPY/LOG TP197B.BIN MUA0:"
+| COPY/LOG TP197B.BIN MUA0:
+| <CR>%COPY-S-COPIED, DUA1:[TP197]TP197B.BIN;1 copied to MUA0:[]TP197B.BIN;1 (4 record
+| s)
+: <CR><NUL>$<SP>
+# 149.2 SYNC "<NUL>$ " TIMEOUT 120
+# 150 DCL "COPY/LOG TPVAL.OBJ MUA0:" TIMEOUT 120
+# 150.1 TYPE "COPY/LOG TPVAL.OBJ MUA0:"
+| COPY/LOG TPVAL.OBJ MUA0:
+| <CR>%COPY-S-COPIED, DUA1:[TP197]TPVAL.OBJ;1 copied to MUA0:[]TPVAL.OBJ;1 (24 records
+| )
+: <CR><NUL>$<SP>
+# 150.2 SYNC "<NUL>$ " TIMEOUT 120
+# 151 DCL "COPY/LOG TPVAL.EXE MUA0:" TIMEOUT 120
+# 151.1 TYPE "COPY/LOG TPVAL.EXE MUA0:"
+| COPY/LOG TPVAL.EXE MUA0:
+| <CR>%COPY-S-COPIED, DUA1:[TP197]TPVAL.EXE;1 copied to MUA0:[]TPVAL.EXE;1 (6 records)
+: <CR><NUL>$<SP>
+# 151.2 SYNC "<NUL>$ " TIMEOUT 120
+# 152 DCL "COPY/LOG TP197T.TXT MUA0:TP197_A_LONGER_NAME.TXT" TIMEOUT 120
+# 152.1 TYPE "COPY/LOG TP197T.TXT MUA0:TP197_A_LONGER_NAME.TXT"
+| COPY/LOG TP197T.TXT MUA0:TP197_A_LONGER_NAME.TXT
+| <CR>%COPY-S-COPIED, DUA1:[TP197]TP197T.TXT;1 copied to MUA0:[]TP197_A_LONGER_NAME.TX
+| T;0 (8 records)
+: <CR><NUL>$<SP>
+# 152.2 SYNC "<NUL>$ " TIMEOUT 120
+# 153 DCL "DIRECTORY MUA0:" TIMEOUT 120
+# 153.1 TYPE "DIRECTORY MUA0:"
+| DIRECTORY MUA0:
+|
+| Directory MUA0:[]
+|
+| TP197T.TXT;1        TP197V.TXT;1        TP197B.BIN;1        TPVAL.OBJ;1       <SP>
+| TPVAL.EXE;1         TP197_A_LONGER_NAME.TXT;1              <SP>
+|
+| Total of 6 files.
+: <CR><NUL>$<SP>
+# 153.2 SYNC "<NUL>$ " TIMEOUT 120
+# 154 DCL "DIRECTORY/FULL MUA0:" TIMEOUT 120
+# 154.1 TYPE "DIRECTORY/FULL MUA0:"
+| DIRECTORY/FULL MUA0:
+|
+| Directory MUA0:[]
+|
+| TP197T.TXT;1                  File ID:  (1,1,1)           <SP>
+| Size:            1/1          Owner:    [SYSTEM]
+| Created:   20-DEC-2026 00:00:00.00
+| Revised:   <LT>None specified>
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 1, Extend: 0, Global buffer count: 0
+|                     Version limit: 0
+| Record format:      Stream_LF, maximum 0 bytes, longest 0 bytes
+| Record attributes:  Carriage return carriage control, Non-spanned
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RWED, World:RWED
+| Access Cntrl List:  None
+|
+| TP197V.TXT;1                  File ID:  (2,1,1)           <SP>
+| Size:            1/1          Owner:    [SYSTEM]
+| Created:   20-DEC-2026 00:00:00.00
+| Revised:   <LT>None specified>
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 1, Extend: 0, Global buffer count: 0
+|                     Version limit: 0
+| Record format:      Variable length, maximum 0 bytes, longest 200 bytes
+| Record attributes:  Carriage return carriage control, Non-spanned
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RWED, World:RWED
+| Access Cntrl List:  None
+|
+| TP197B.BIN;1                  File ID:  (3,1,1)           <SP>
+| Size:            1/1          Owner:    [SYSTEM]
+| Created:   20-DEC-2026 00:00:00.00
+| Revised:   <LT>None specified>
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 1, Extend: 0, Global buffer count: 0
+|                     Version limit: 0
+| Record format:      Undefined, maximum 512 bytes, longest 0 bytes
+| Record attributes:  No carriage control, Non-spanned
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RWED, World:RWED
+| Access Cntrl List:  None
+|
+| TPVAL.OBJ;1                   File ID:  (4,1,1)           <SP>
+| Size:            1/1          Owner:    [SYSTEM]
+| Created:   20-DEC-2026 00:00:00.00
+| Revised:   <LT>None specified>
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 1, Extend: 20, Global buffer count: 0
+|                     Version limit: 0
+| Record format:      Variable length, maximum 0 bytes, longest 462 bytes
+| Record attributes:  No carriage control, Non-spanned
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RWED, World:RWED
+| Access Cntrl List:  None
+|
+| TPVAL.EXE;1                   File ID:  (5,1,1)           <SP>
+| Size:            2/2          Owner:    [SYSTEM]
+| Created:   20-DEC-2026 00:00:00.00
+| Revised:   <LT>None specified>
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 2, Extend: 0, Global buffer count: 0
+|                     Version limit: 0
+| Record format:      Fixed length 512 byte records
+| Record attributes:  No carriage control, Non-spanned
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RWED, World:RWED
+| Access Cntrl List:  None
+|
+| TP197_A_LONGER_NAME.TXT;1                 File ID:  (6,1,1)           <SP>
+| Size:            1/1          Owner:    [SYSTEM]
+| Created:   20-DEC-2026 00:00:00.00
+| Revised:   <LT>None specified>
+| Expires:   20-DEC-2026 00:00:00.00
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 1, Extend: 0, Global buffer count: 0
+|                     Version limit: 0
+| Record format:      Stream_LF, maximum 0 bytes, longest 0 bytes
+| Record attributes:  Carriage return carriage control, Non-spanned
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RWED, World:RWED
+| Access Cntrl List:  None
+|
+| Total of 6 files, 7/7 blocks.
+: <CR><NUL>$<SP>
+# 154.2 SYNC "<NUL>$ " TIMEOUT 120
+# 155 END CASE F01 passed
+# 157 CASE F02 "COPY from the tape, and the copies compared; TYPE of a file on the tape"
+# 158 DCL "COPY MUA0:TP197T.TXT TP197R.TXT" TIMEOUT 120
+# 158.1 TYPE "COPY MUA0:TP197T.TXT TP197R.TXT"
+| COPY MUA0:TP197T.TXT TP197R.TXT
+: <CR><NUL>$<SP>
+# 158.2 SYNC "<NUL>$ " TIMEOUT 120
+# 159 DCL "DIFFERENCES TP197T.TXT TP197R.TXT"
+# 159.1 TYPE "DIFFERENCES TP197T.TXT TP197R.TXT"
+| DIFFERENCES TP197T.TXT TP197R.TXT
+| <CR>Number of difference sections found: 0
+| Number of difference records found: 0
+|
+| DIFFERENCES /IGNORE=()/MERGED=1-
+|     DUA1:[TP197]TP197T.TXT;1-
+|     DUA1:[TP197]TP197R.TXT;1
+: <CR><NUL>$<SP>
+# 159.2 SYNC "<NUL>$ " TIMEOUT 60
+# 160 DCL "COPY MUA0:TP197V.TXT TP197W.TXT" TIMEOUT 120
+# 160.1 TYPE "COPY MUA0:TP197V.TXT TP197W.TXT"
+| COPY MUA0:TP197V.TXT TP197W.TXT
+: <CR><NUL>$<SP>
+# 160.2 SYNC "<NUL>$ " TIMEOUT 120
+# 161 DCL "DIFFERENCES TP197V.TXT TP197W.TXT"
+# 161.1 TYPE "DIFFERENCES TP197V.TXT TP197W.TXT"
+| DIFFERENCES TP197V.TXT TP197W.TXT
+| <CR>Number of difference sections found: 0
+| Number of difference records found: 0
+|
+| DIFFERENCES /IGNORE=()/MERGED=1-
+|     DUA1:[TP197]TP197V.TXT;1-
+|     DUA1:[TP197]TP197W.TXT;1
+: <CR><NUL>$<SP>
+# 161.2 SYNC "<NUL>$ " TIMEOUT 60
+# 162 DCL "COPY MUA0:TP197B.BIN TP197S.BIN" TIMEOUT 120
+# 162.1 TYPE "COPY MUA0:TP197B.BIN TP197S.BIN"
+| COPY MUA0:TP197B.BIN TP197S.BIN
+: <CR><NUL>$<SP>
+# 162.2 SYNC "<NUL>$ " TIMEOUT 120
+# 163 DCL "DIFFERENCES TP197B.BIN TP197S.BIN"
+# 163.1 TYPE "DIFFERENCES TP197B.BIN TP197S.BIN"
+| DIFFERENCES TP197B.BIN TP197S.BIN
+| <CR>************
+| File DUA1:[TP197]TP197B.BIN;1
+:     1   <xB0><SOH><STX><ETX><EOT><ENQ><ACK><BEL><BS><HT><LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+: <CR><SO><SI><DLE><DC1><DC2><DC3><DC4><NAK><SYN><ETB><CAN><EM><SUB><ESC><FS><GS><RS><US> !"#$%&'()*+,-./0123456789:;<LT>=
+| >?@ABCDEFG
+:     2   <xB1><SOH><STX><ETX><EOT><ENQ><ACK><BEL><BS><HT><LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <CR><SO><SI><DLE><DC1><DC2><DC3><DC4><NAK><SYN><ETB><CAN><EM><SUB><ESC><FS><GS><RS><US> !"#$%&'()*+,-./0123456789:;<LT>=
+| >?@ABCDEFG
+:     3   <xB2><SOH><STX><ETX><EOT><ENQ><ACK><BEL><BS><HT><LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <CR><SO><SI><DLE><DC1><DC2><DC3><DC4><NAK><SYN><ETB><CAN><EM><SUB><ESC><FS><GS><RS><US> !"#$%&'()*+,-./0123456789:;<LT>=
+| >?@ABCDEFG
+:     4   <xB3><SOH><STX><ETX><EOT><ENQ><ACK><BEL><BS><HT><LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <CR><SO><SI><DLE><DC1><DC2><DC3><DC4><NAK><SYN><ETB><CAN><EM><SUB><ESC><FS><GS><RS><US> !"#$%&'()*+,-./0123456789:;<LT>=
+| >?@ABCDEFG
+| ******
+| File DUA1:[TP197]TP197S.BIN;1
+:     1   <xB0><SOH><STX><ETX><EOT><ENQ><ACK><BEL><BS><HT><LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+: <LF>
+: <CR><SO><SI><DLE><DC1><DC2><DC3><DC4><NAK><SYN><ETB><CAN><EM><SUB><ESC><FS><GS><RS><US> !"#$%&'()*+,-./0123456789:;<LT>=
+| >?@ABCDEFG
+| ************
+|
+| Number of difference sections found: 1
+| Number of difference records found: 4
+|
+| DIFFERENCES /IGNORE=()/MERGED=1-
+|     DUA1:[TP197]TP197B.BIN;1-
+|     DUA1:[TP197]TP197S.BIN;1
+: <CR><NUL>$<SP>
+# 163.2 SYNC "<NUL>$ " TIMEOUT 60
+# 164 DCL "COPY MUA0:TPVAL.EXE TP197E.EXE" TIMEOUT 120
+# 164.1 TYPE "COPY MUA0:TPVAL.EXE TP197E.EXE"
+| COPY MUA0:TPVAL.EXE TP197E.EXE
+: <CR><NUL>$<SP>
+# 164.2 SYNC "<NUL>$ " TIMEOUT 120
+# 165 DCL "DIFFERENCES TPVAL.EXE TP197E.EXE"
+# 165.1 TYPE "DIFFERENCES TPVAL.EXE TP197E.EXE"
+| DIFFERENCES TPVAL.EXE TP197E.EXE
+| <CR>Number of difference sections found: 0
+| Number of difference records found: 0
+|
+| DIFFERENCES /IGNORE=()/MERGED=1-
+|     DUA1:[TP197]TPVAL.EXE;1-
+|     DUA1:[TP197]TP197E.EXE;1
+: <CR><NUL>$<SP>
+# 165.2 SYNC "<NUL>$ " TIMEOUT 60
+# 166 DCL "DIRECTORY/FULL TP197R.TXT,TP197W.TXT,TP197S.BIN,TP197E.EXE"
+# 166.1 TYPE "DIRECTORY/FULL TP197R.TXT,TP197W.TXT,TP197S.BIN,TP197E.EXE"
+| DIRECTORY/FULL TP197R.TXT,TP197W.TXT,TP197S.BIN,TP197E.EXE
+|
+| Directory DUA1:[TP197]
+|
+| TP197R.TXT;1                  File ID:  (20,1,0)             <SP>
+| Size:            1/3          Owner:    [SYSTEM]
+| Created:   20-DEC-2026 14:55:06.08
+| Revised:   20-DEC-2026 14:55:06.08 (1)
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 3, Extend: 0, Global buffer count: 0
+|                     No version limit
+| Record format:      Stream_LF, maximum 0 bytes, longest 200 bytes
+| Record attributes:  Carriage return carriage control
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RE, World:
+| Access Cntrl List:  None
+|
+| TP197W.TXT;1                  File ID:  (21,1,0)             <SP>
+| Size:            1/3          Owner:    [SYSTEM]
+| Created:   20-DEC-2026 14:55:09.32
+| Revised:   20-DEC-2026 14:55:09.32 (1)
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 3, Extend: 0, Global buffer count: 0
+|                     No version limit, Erase before deletion
+| Record format:      Variable length, maximum 0 bytes, longest 200 bytes
+| Record attributes:  Carriage return carriage control
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RE, World:
+| Access Cntrl List:  None
+|
+| TP197S.BIN;1                  File ID:  (22,1,0)             <SP>
+| Size:            4/6          Owner:    [SYSTEM]
+| Created:   20-DEC-2026 14:55:12.57
+| Revised:   20-DEC-2026 14:55:12.57 (1)
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 6, Extend: 0, Global buffer count: 0
+|                     No version limit
+| Record format:      Undefined, maximum 512 bytes, longest 2048 bytes
+| Record attributes:  None
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RE, World:
+| Access Cntrl List:  None
+|
+| TP197E.EXE;1                  File ID:  (23,1,0)             <SP>
+| Size:            6/6          Owner:    [SYSTEM]
+| Created:   20-DEC-2026 14:55:15.78
+| Revised:   20-DEC-2026 14:55:15.78 (1)
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 6, Extend: 0, Global buffer count: 0
+|                     No version limit
+| Record format:      Fixed length 512 byte records
+| Record attributes:  None
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RE, World:
+| Access Cntrl List:  None
+|
+| Total of 4 files, 12/18 blocks.
+: <CR><NUL>$<SP>
+# 166.2 SYNC "<NUL>$ " TIMEOUT 60
+# 167 DCL "TYPE MUA0:TP197T.TXT" TIMEOUT 120
+# 167.1 TYPE "TYPE MUA0:TP197T.TXT"
+| TYPE MUA0:TP197T.TXT
+| <CR>TP197T.TXT - a text file for Phase 197's probe (README.md).
+|
+| The quick brown fox jumps over the lazy dog.
+| A
+| BC
+| A line of 132 characters: 012345678901234567890123456789012345678901234567890123
+| 4567890123456789012345678901234567890123456789012345
+| A line of 200 characters: abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzab
+| cdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcd
+| efghijklmnopqrstuvwxyzabcdefghijklmnopqr
+| The end.
+: <CR><NUL>$<SP>
+# 167.2 SYNC "<NUL>$ " TIMEOUT 120
+# 168 END CASE F02 passed
+# 170 CASE F03 "DISMOUNT/NOUNLOAD: the reel stays in its drive"
+# 171 DCL "DISMOUNT/NOUNLOAD MUA0:" TIMEOUT 120
+# 171.1 TYPE "DISMOUNT/NOUNLOAD MUA0:"
+| DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 171.2 SYNC "<NUL>$ " TIMEOUT 120
+# 172 DCL "D MUA0:"
+# 172.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = 3A3041554D245841564D49535F
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0C444038
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008105C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000800
+| #  DEVSTS = %X00000038
+| #  STS = %X00000010
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = FALSE
+| #  SPL = FALSE
+| #  DIR = TRUE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000255
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000000
+| #  TRANSCNT = %X00000000
+| #  MOUNTCNT = %X00000000
+| #  OWNUIC = [SYSTEM]
+| #  PID =<SP>
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM =<SP>
+| #  VOLNUMBER = %X00000000
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                597
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                0    Default buffer size                2048
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  no-unload on dismount, beginning-of-tape, odd parity.
+|
+: <CR><NUL>$<SP>
+# 172.2 SYNC "<NUL>$ " TIMEOUT 60
+# 173 END CASE F03 passed
+# 175 TAPE_UNLOAD 0
+# 175.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 175.2 WAIT "sim> " TIMEOUT 30
+# 175.3 TYPE "DETACH TQ0"
+| DETACH TQ0
+: sim><SP>
+# 175.4 WAIT "sim> " TIMEOUT 30
+# 175.5 TYPE "CONTINUE"
+| CONTINUE
+# 175.6 SYNC QUIET 1
+# 176 TAPE_LOAD 0 "/Users/tom/.govax/default_root/exchange/tp197-saveset.tap"
+# 176.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 176.2 WAIT "sim> " TIMEOUT 30
+# 176.6 TYPE "ATTACH TQ0 /Users/tom/.govax/default_root/exchange/tp197-saveset.tap"
+| ATTACH TQ0 /Users/tom/.govax/default_root/exchange/tp197-saveset.tap
+| %SIM-INFO: TQ0: Tape Image '/Users/tom/.govax/default_root/exchange/tp197-saveset.tap' scanned as SIMH format
+: sim><SP>
+# 176.8 WAIT "sim> " TIMEOUT 30
+# 176.9 TYPE "CONTINUE"
+| CONTINUE
+# 176.10 SYNC QUIET 1
+# 180 CASE B01 "a BACKUP save set on an initialized reel mounted foreign, and its listing"
+# 181 DCL "INITIALIZE MUA0: SAVE01" TIMEOUT 120
+# 181.1 TYPE "INITIALIZE MUA0: SAVE01"
+| INITIALIZE MUA0: SAVE01
+: <CR><NUL>$<SP>
+# 181.2 SYNC "<NUL>$ " TIMEOUT 120
+# 182 DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
+# 182.1 TYPE "MOUNT/NOASSIST/FOREIGN MUA0:"
+| MOUNT/NOASSIST/FOREIGN MUA0:
+| <CR>%MOUNT-I-MOUNTED, SAVE01 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 182.2 SYNC "<NUL>$ " TIMEOUT 60
+# 183 BACKUP "BACKUP/LOG TP197T.TXT,TP197B.BIN MUA0:TP197.BCK/SAVE_SET/REWIND/LABEL=SAVE01"
+# 183.1 TYPE "BACKUP/LOG TP197T.TXT,TP197B.BIN MUA0:TP197.BCK/SAVE_SET/REWIND/LABEL=SAVE01"
+| BACKUP/LOG TP197T.TXT,TP197B.BIN MUA0:TP197.BCK/SAVE_SET/REWIND/LABEL=SAVE01
+| <CR>%BACKUP-S-COPIED, copied DUA1:[TP197]TP197T.TXT;1
+| %BACKUP-S-COPIED, copied DUA1:[TP197]TP197B.BIN;1
+: <CR><NUL>$<SP>
+# 183.2 WAIT FIRST TIMEOUT 300
+# 183.3 WHEN "<NUL>$ "
+# 184 BACKUP "BACKUP/LIST MUA0:TP197.BCK/SAVE_SET/REWIND"
+# 184.1 TYPE "BACKUP/LIST MUA0:TP197.BCK/SAVE_SET/REWIND"
+| BACKUP/LIST MUA0:TP197.BCK/SAVE_SET/REWIND
+| <CR>Listing of save set(s)
+|
+| Save set:          TP197.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              20-DEC-2026 14:55:51.72
+| Command:           BACKUP/LOG TP197T.TXT,TP197B.BIN MUA0:TP197.BCK/SAVE_SET/REWI
+| ND/LABEL=SAVE01
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA0:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+| [TP197]TP197T.TXT;1                                         1  20-DEC-2026 14:52
+| <CR>[TP197]TP197B.BIN;1                                         4  20-DEC-2026 14:52
+|
+| Total of 2 files, 5 blocks
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 184.2 WAIT FIRST TIMEOUT 300
+# 184.3 WHEN "<NUL>$ "
+# 185 END CASE B01 passed
+# 187 CASE B02 "a second save set after the first, the volume's label given, and the listings of both"
+# 188 BACKUP "BACKUP/LOG TPVAL.OBJ MUA0:TP197B.BCK/SAVE_SET/LABEL=SAVE01"
+# 188.1 TYPE "BACKUP/LOG TPVAL.OBJ MUA0:TP197B.BCK/SAVE_SET/LABEL=SAVE01"
+| BACKUP/LOG TPVAL.OBJ MUA0:TP197B.BCK/SAVE_SET/LABEL=SAVE01
+| <CR>%BACKUP-S-COPIED, copied DUA1:[TP197]TPVAL.OBJ;1
+: <CR><NUL>$<SP>
+# 188.2 WAIT FIRST TIMEOUT 300
+# 188.3 WHEN "<NUL>$ "
+# 189 BACKUP "BACKUP/LIST MUA0:TP197B.BCK/SAVE_SET/REWIND"
+# 189.1 TYPE "BACKUP/LIST MUA0:TP197B.BCK/SAVE_SET/REWIND"
+| BACKUP/LIST MUA0:TP197B.BCK/SAVE_SET/REWIND
+| <CR>Listing of save set(s)
+|
+| Save set:          TP197B.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              20-DEC-2026 14:56:06.78
+| Command:           BACKUP/LOG TPVAL.OBJ MUA0:TP197B.BCK/SAVE_SET/LABEL=SAVE01
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA0:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+| [TP197]TPVAL.OBJ;1                                          4  20-DEC-2026 14:52
+|
+| Total of 1 file, 4 blocks
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 189.2 WAIT FIRST TIMEOUT 300
+# 189.3 WHEN "<NUL>$ "
+# 190 BACKUP "BACKUP/LIST MUA0:TP197.BCK/SAVE_SET/REWIND"
+# 190.1 TYPE "BACKUP/LIST MUA0:TP197.BCK/SAVE_SET/REWIND"
+| BACKUP/LIST MUA0:TP197.BCK/SAVE_SET/REWIND
+| <CR>Listing of save set(s)
+|
+| Save set:          TP197.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              20-DEC-2026 14:55:51.72
+| Command:           BACKUP/LOG TP197T.TXT,TP197B.BIN MUA0:TP197.BCK/SAVE_SET/REWI
+| ND/LABEL=SAVE01
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA0:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+| [TP197]TP197T.TXT;1                                         1  20-DEC-2026 14:52
+| <CR>[TP197]TP197B.BIN;1                                         4  20-DEC-2026 14:52
+|
+| Total of 2 files, 5 blocks
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 190.2 WAIT FIRST TIMEOUT 300
+# 190.3 WHEN "<NUL>$ "
+# 191 END CASE B02 passed
+# 196 CASE B03 "a save set appended with no /LABEL, /NOASSIST: BACKUP's question at the terminal"
+# 197 BACKUP "BACKUP/LOG/NOASSIST TPVAL.OBJ MUA0:TP197C.BCK/SAVE_SET"
+# 197.1 TYPE "BACKUP/LOG/NOASSIST TPVAL.OBJ MUA0:TP197C.BCK/SAVE_SET"
+| BACKUP/LOG/NOASSIST TPVAL.OBJ MUA0:TP197C.BCK/SAVE_SET
+| %BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA0 was not mounted because<SP>
+|  its label does not match the one requested
+:  specify option
+# 197.2 WAIT FIRST TIMEOUT 300
+:  (Q
+# 197.4 WHEN "specify option"
+# 197.5 NOTE "BACKUP asked about the tape: QUIT"
+| UIT, NEW tape or OVERWRITE tape)
+: BACKUP><SP>
+# 197.6 SYNC QUIET 2
+# 197.7 TYPE "QUIT"
+| QUIT
+| <CR>%BACKUP-F-ABORT, operator requested abort on fatal error
+: <CR><NUL>$<SP>
+# 197.8 SYNC "<NUL>$ " TIMEOUT 120
+# 198 BACKUP "BACKUP/LIST MUA0:TP197C.BCK/SAVE_SET/REWIND"
+# 198.1 TYPE "BACKUP/LIST MUA0:TP197C.BCK/SAVE_SET/REWIND"
+| BACKUP/LIST MUA0:TP197C.BCK/SAVE_SET/REWIND
+| <CR>Listing of save set(s)
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 14:58:31.27  %%%%%%%%%%%
+| Request 1, from user SYSTEM on SIMVAX
+| Please mount volume TP197C in device _SIMVAX$MUA0:
+: BACKUP requests: Saveset TP197C.BCK, Volume number 01, for read<LF>
+|
+| %MOUNT-I-OPRQST, Please mount volume TP197C in device _SIMVAX$MUA0:
+: BACKUP requests: Saveset TP197C.BCK, Volume number 01, for read<CR>
+# 198.2 WAIT FIRST TIMEOUT 300
+# FAILED at line 198.2: "<NUL>$ " or "specify option" not seen within 300 seconds
+# 30 RECOVER
+# 31 DCL_INTERRUPT
+# 31.1 KEY CTRL/Y
+: <LF>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 31.2 SYNC "<NUL>$ " TIMEOUT 60
+# 32 END RECOVER
+# 199 END CASE B03 recovered
+# 201 CASE U01 "DISMOUNT, which unloads the reel, and the drive after it"
+# 202 DCL "DISMOUNT MUA0:" TIMEOUT 120
+# 202.1 TYPE "DISMOUNT MUA0:"
+| DISMOUNT MUA0:
+| <CR>%MOUNT-I-OPRQSTCAN, operator request canceled
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 15:01:26.97  %%%%%%%%%%%
+: Request 1 was canceled<LF>
+|
+| %SYSTEM-F-DEVNOTMOUNT, device is not mounted
+: <CR><NUL>$<SP>
+# 202.2 SYNC "<NUL>$ " TIMEOUT 120
+# 203 DCL "D MUA0:"
+# 203.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = 3A3041554D245841564D49535F
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0C444021
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008004C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000200
+| #  DEVSTS = %X00000018
+| #  STS = %X00000010
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = FALSE
+| #  SPL = FALSE
+| #  DIR = FALSE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X000003AE
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000000
+| #  TRANSCNT = %X00000000
+| #  MOUNTCNT = %X00000000
+| #  OWNUIC = [SYSTEM]
+| #  PID =<SP>
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM =<SP>
+| #  VOLNUMBER = %X00000000
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, record-oriented device, file-
+| <CR>    oriented device, available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                942
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                0    Default buffer size                 512
+|     Density                     1600    Format                        Normal-11
+|
+|   Volume status:  no-unload on dismount, odd parity.
+|
+: <CR><NUL>$<SP>
+# 203.2 SYNC "<NUL>$ " TIMEOUT 60
+# 204 END CASE U01 passed
+# 209 CASE U02 "MOUNT and INITIALIZE of a drive whose reel was unloaded, and of one never loaded"
+# 210 DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
+# 210.1 TYPE "MOUNT/NOASSIST/FOREIGN MUA0:"
+| MOUNT/NOASSIST/FOREIGN MUA0:
+# 210.2 SYNC "<NUL>$ " TIMEOUT 60
+# FAILED at line 210.2: "<NUL>$ " not seen within 60 seconds
+# 30 RECOVER
+# 31 DCL_INTERRUPT
+# 31.1 KEY CTRL/Y
+: <CR>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 31.2 SYNC "<NUL>$ " TIMEOUT 60
+# 32 END RECOVER
+# 215 END CASE U02 recovered
+# 217 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/tp197-notansi.tap" LOCKED YES
+# 217.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 217.2 WAIT "sim> " TIMEOUT 30
+# 217.4 TYPE "ATTACH -R TQ1 /Users/tom/.govax/default_root/exchange/tp197-notansi.tap"
+| ATTACH -R TQ1 /Users/tom/.govax/default_root/exchange/tp197-notansi.tap
+| %SIM-INFO: TQ1: unit is read only
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/tp197-notansi.tap' scanned as SIMH format
+: sim><SP>
+# 217.8 WAIT "sim> " TIMEOUT 30
+# 217.9 TYPE "CONTINUE"
+| CONTINUE
+# 217.10 SYNC QUIET 1
+# 221 CASE W01 "a write-locked reel with no labels: MOUNT by a label, foreign, and INITIALIZE"
+# 222 DCL "D MUA1:"
+# 222.1 TYPE "D MUA1:"
+| D MUA1:
+| <CR>#DEV MUA1:
+| #  FULLDEVNAM = _SIMVAX$MUA1:
+| #  DEVNAM = _MUA1:
+| #  ALLDEVNAM = _SIMVAX$MUA1:
+| #  DEVLOCKNAM = 3A3141554D245841564D49535F
+| #  UNIT = %X00000001
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0C444038
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X000004C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000800
+| #  DEVSTS = %X00000000
+| #  STS = %X00000010
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = FALSE
+| #  SPL = FALSE
+| #  DIR = TRUE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000000
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000000
+| #  TRANSCNT = %X00000000
+| #  MOUNTCNT = %X00000000
+| #  OWNUIC = [SYSTEM]
+| #  PID =<SP>
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM =<SP>
+| #  VOLNUMBER = %X00000000
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA1:, device type TU81, is online, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                  0
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                0    Default buffer size                2048
+|     Density                     1600    Format                        Normal-11
+|
+|   Volume status:  no-unload on dismount, odd parity.
+|
+: <CR><NUL>$<SP>
+# 222.2 SYNC "<NUL>$ " TIMEOUT 60
+# 223 DCL "MOUNT/NOASSIST MUA1: NOTANS"
+# 223.1 TYPE "MOUNT/NOASSIST MUA1: NOTANS"
+| MOUNT/NOASSIST MUA1: NOTANS
+| <CR>%MOUNT-F-NOTLABELMT, tape is not labeled
+: <CR><NUL>$<SP>
+# 223.2 SYNC "<NUL>$ " TIMEOUT 60
+# 224 DCL "MOUNT/NOASSIST/FOREIGN MUA1:"
+# 224.1 TYPE "MOUNT/NOASSIST/FOREIGN MUA1:"
+| MOUNT/NOASSIST/FOREIGN MUA1:
+| <CR>%MOUNT-I-WRITELOCK, volume is write locked
+| %MOUNT-I-MOUNTED,  mounted on _SIMVAX$MUA1:
+: <CR><NUL>$<SP>
+# 224.2 SYNC "<NUL>$ " TIMEOUT 60
+# 225 DCL "D MUA1:"
+# 225.1 TYPE "D MUA1:"
+| D MUA1:
+| <CR>#DEV MUA1:
+| #  FULLDEVNAM = _SIMVAX$MUA1:
+| #  DEVNAM = _MUA1:
+| #  ALLDEVNAM = _SIMVAX$MUA1:
+| #  DEVLOCKNAM = 3A3141554D245841564D49535F
+| #  UNIT = %X00000001
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0FCC4021
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008905C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000200
+| #  DEVSTS = %X00002038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = TRUE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = FALSE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000018
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [SYSTEM]
+| #  PID = 0000020E
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM = TAPE$
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA1:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted foreign, software write-locked, record-oriented device,
+|     file-oriented device, available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                 24
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020E    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                2    Default buffer size                 512
+|
+|     Volume label            "      "    Relative volume no.                   0
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name              ""
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  beginning-of-tape, write-locked, odd parity.
+|
+: <CR><NUL>$<SP>
+# 225.2 SYNC "<NUL>$ " TIMEOUT 60
+# 226 DCL "DISMOUNT/NOUNLOAD MUA1:"
+# 226.1 TYPE "DISMOUNT/NOUNLOAD MUA1:"
+| DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 226.2 SYNC "<NUL>$ " TIMEOUT 60
+# 227 DCL "INITIALIZE MUA1: NOTANS" TIMEOUT 120
+# 227.1 TYPE "INITIALIZE MUA1: NOTANS"
+| INITIALIZE MUA1: NOTANS
+| <CR>%INIT-F-WRITLCK, write lock error
+: <CR><NUL>$<SP>
+# 227.2 SYNC "<NUL>$ " TIMEOUT 120
+# 228 END CASE W01 passed
+# 230 TAPE_UNLOAD 1
+# 230.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 230.2 WAIT "sim> " TIMEOUT 30
+# 230.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 230.4 WAIT "sim> " TIMEOUT 30
+# 230.5 TYPE "CONTINUE"
+| CONTINUE
+# 230.6 SYNC QUIET 1
+# 37 CLEANUP
+# 38 DCL_INTERRUPT
+# 38.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 38.2 SYNC "<NUL>$ " TIMEOUT 60
+# 39 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 39.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 39.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+# 40.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 40.2 SYNC "<NUL>$ " TIMEOUT 60
+# 41 DCL "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+# 41.1 TYPE "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+| IF F$GETDVI("MUA2:","MNT") THEN DISMOUNT/NOUNLOAD MUA2:
+: <CR><NUL>$<SP>
+# 41.2 SYNC "<NUL>$ " TIMEOUT 60
+# 42 DCL "DEALLOCATE/ALL"
+# 42.1 TYPE "DEALLOCATE/ALL"
+| DEALLOCATE/ALL
+: <CR><NUL>$<SP>
+# 42.2 SYNC "<NUL>$ " TIMEOUT 60
+# 43 END CLEANUP
+# tp197.probe:6 LOGIN SYSTEM
+# logged in as SYSTEM already
+# tp197.probe:7 PROBE_DONE
+# tp197.probe:7.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# tp197.probe:7.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# tp197.probe:7.2.1 WAIT FIRST TIMEOUT 60
+# tp197.probe:7.2.2 WHEN "<NUL>$ "
+# tp197.probe:7.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# tp197.probe:7.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# tp197.probe:7.4.1 WAIT FIRST TIMEOUT 60
+# tp197.probe:7.4.2 WHEN "<NUL>$ "
+# tp197.probe:8 TAPE_UNLOAD 0
+# tp197.probe:8.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# tp197.probe:8.2 WAIT "sim> " TIMEOUT 30
+# tp197.probe:8.3 TYPE "DETACH TQ0"
+| DETACH TQ0
+| Unit not attached
+: sim><SP>
+# tp197.probe:8.4 WAIT "sim> " TIMEOUT 30
+# tp197.probe:8.5 TYPE "CONTINUE"
+| CONTINUE
+# tp197.probe:8.6 SYNC QUIET 1
+# tp197.probe:9 LOGIN SYSTEM
+# logged in as SYSTEM already
+# tp197.probe:10 EXCHANGE_DISMOUNT "DUA1:"
+# tp197.probe:10.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# tp197.probe:10.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# tp197.probe:10.2.1 WAIT FIRST TIMEOUT 120
+# tp197.probe:10.2.2 WHEN "<NUL>$ "
+# simh.connection:30 SET KEYDELAY 50
+# simh.connection:31 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:32 DCL_INTERRUPT
+# simh.connection:32.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:32.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:33 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 15:03:22.63  %%%%%%%%%%%
+| Message from user JOB_CONTROL on SIMVAX
+: %JBC-E-OPENERR, error opening SYS$COMMON:[SYSEXE]QMAN$MASTER.DAT;<LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 15:03:22.63  %%%%%%%%%%%
+| Message from user JOB_CONTROL on SIMVAX
+: -RMS-E-FNF, file not found<LF>
+|
+| <CR><NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   15:03:22<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 15:03:33.45  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          Audit server shutting down
+| Event time:               20-DEC-2026 15:03:33.45
+| PID:                      00000212       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 15:03:33.55  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:34 WAIT FIRST TIMEOUT 900
+:  - use console to
+# simh.connection:36 WHEN "SHUTDOWN COMPLETE"
+|  halt system<CR><NUL><NUL>
+| Infinite loop, PC: 804A8CD3 (BRB 804A8CD3)
+: sim><SP>
+# simh.connection:37 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:39 SYNC QUIET 3
+# simh.connection:40 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:41 WAIT END TIMEOUT 30
+# probe testdata/tp197/tp197.probe ended, 2 failures
+# 16 cases: 14 passed, 2 recovered

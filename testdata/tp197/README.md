@@ -115,7 +115,29 @@ terminal. That run also showed:
 - a text file sent to the exchange is Stream_LF at VMS, so TP197V.TXT
   was added for VMS's usual text file.
 
-The second run's capture and reels replaced the first's.
+## The second run (2026-12-20)
+
+The capture (`vax/tp197.capture`) and the reels are the second run's,
+the script as it stands. Every case passed but two, each recovered by
+Ctrl/Y, and each a finding:
+
+- **B03**: BACKUP/NOASSIST asked its question at the terminal, as
+  hoped (`specify option (QUIT, NEW tape or OVERWRITE tape)`, then the
+  prompt `BACKUP> `), and QUIT ended it (`%BACKUP-F-ABORT, operator
+  requested abort on fatal error`), nothing written. The case's second
+  command then listed TP197C.BCK, the save set QUIT never wrote:
+  BACKUP/LIST, with /ASSIST, asked an operator through OPCOM for a
+  volume labelled for it (`Please mount volume TP197C in device
+  _SIMVAX$MUA0:`, `BACKUP requests: Saveset TP197C.BCK, Volume number
+  01, for read`), and waited until the Ctrl/Y.
+- **U02**: MOUNT/NOASSIST/FOREIGN of MUA0:, its reel taken out by U01's
+  unload, neither failed nor asked anyone: it waited, with nothing
+  written, until the Ctrl/Y 60 seconds later. The case's other
+  commands (MUA2:, never loaded, by a label and foreign, and its
+  INITIALIZE) didn't run; Phase 198's probe asks them, and how long
+  VMS waits.
+
+The oracle compares neither case's waiting command.
 
 The capture is `vax/tp197.capture`; the reels are `vax/*.tap`. The
 oracle, multitest's `TestTP197Oracle`, holds govax's drives to the D

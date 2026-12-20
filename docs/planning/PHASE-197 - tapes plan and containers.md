@@ -361,7 +361,8 @@ ones that are the author's to make.
    sweep of what VMS writes, kept as fixtures for the later phases'
    design (INITIALIZE; MOUNT; COPY of a text file and a binary file;
    DIRECTORY/FULL; a small BACKUP save set), each tape fetched. Its
-   oracle, `TestTP197Oracle`, holds govax's drives to it.
+   oracle, `TestTP197Oracle`, holds govax's drives to it. (done
+   2026-12-20: two runs; the oracle comes with subtasks 4 and 5.)
 8. **`govax tape`**, a host subcommand: `list` (each object, record
    sizes and counts, tape marks, the end of data, a stale tail: what
    simh's `ATTACH -V -L` shows), `check` (well-formed or not, and
@@ -742,3 +743,17 @@ Reviewed; Phase 197's subtasks under way.
   drive and of MUA2:, never loaded), and TP197V.TXT, a variable-length
   text file made by CONVERT/FDL, copied to the tape and back. Handed back
   for a second run.
+- tp197's second run (the author's, 2026-12-20), its capture and reels
+  committed: 16 cases, 14 passed. B03's question came at the terminal
+  under /NOASSIST and QUIT ended it, nothing written; its second
+  command, BACKUP/LIST of the save set never written, asked an operator
+  for a volume labelled TP197C and waited (the probe's mistake, kept as
+  a finding). U02's MOUNT/NOASSIST/FOREIGN of the drive U01 unloaded
+  waited, without a message or a request, until Ctrl/Y 60 seconds
+  later: a tape drive with no reel doesn't refuse a mount as govax's
+  empty disk drive does (MEDOFL). MUA2:'s mounts and INITIALIZE, which
+  didn't run, and how long VMS waits, go to Phase 198's probe. The
+  reels: FIRST (INITIALIZE's labels and its empty file), FILES (six
+  files: Stream_LF and variable text, undefined, variable binary, and
+  fixed records, a long name split across HDR1 and HDR4), SAVESET (two
+  save sets, 8192-byte blocks). Subtask 7 done; no third run.
