@@ -141,7 +141,7 @@ func (r *backupRestore) finish(in *SaveSetInput) error {
 // default, is the process's UIC (VMS gave OWNED.TXT, saved as [200,201],
 // SYSTEM's [1,4]); ORIGINAL, the default with no option, the saved
 // owner; PARENT the directory's owner; or a UIC. A bad UIC is
-// SS$_IVIDENT (VMS's message unconfirmed).
+// SS$_IVIDENT (VMS's message unconfirmed). /INTERCHANGE is passed on.
 func (c *Context) restoreOptions(cmd BackupCommand) (rms.RestoreOptions, error) {
 	opts := rms.RestoreOptions{Existing: map[BackupExisting]rms.ExistingFile{
 		BackupKeepExisting: rms.ExistingRefused,
@@ -149,6 +149,8 @@ func (c *Context) restoreOptions(cmd BackupCommand) (rms.RestoreOptions, error) 
 		BackupOverlay:      rms.ExistingOverlay,
 		BackupReplace:      rms.ExistingReplace,
 	}[cmd.Existing]}
+
+	opts.Interchange = cmd.Interchange
 
 	option := "DEFAULT"
 	if cmd.OutputOwner != nil {

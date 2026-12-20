@@ -337,7 +337,7 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
    repair line, tests. Phase 69's Decision 3 marked resolved, and
    `TestBackup69Round2`'s HOST.BCK difference removed. (done 2026-12-20)
 6. BACKUP/VERIFY on a save and a restore, tests. (done 2026-12-20)
-7. BACKUP/INTERCHANGE, tests.
+7. BACKUP/INTERCHANGE, tests. (done 2026-12-20)
 8. The tape qualifiers (Question 2), BADQUAL and BUFFQUAL, /COMMENT
    after the verb, tests.
 9. The recorded command's join (case E), and the continuation prompt
@@ -518,3 +518,19 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
   BACKUP describes `/VERIFY`. Test: dclcmd's `TestBackupVerify` (the
   messages and what is compared; VERIFYERR itself is the compare
   engine's, held by its tests and the backup69 oracles).
+
+### 2026-12-20 — BACKUP/INTERCHANGE (subtask 7)
+
+- `/INTERCHANGE`, a command qualifier (`Interchange` in
+  `BackupCommand`): a save writes no ACL (the file's attributes copied
+  without one), and a restore sets none (`rms.RestoreOptions.Interchange`,
+  the file restored from a copy without its ACL). The directories a
+  restore makes above a file under `/INTERCHANGE` take the process's
+  default protection with delete denied to every category (D09's
+  (RWE,RWE,RE,)); without it they still take what the parent passes on,
+  until subtask 16. On a listing it changes nothing.
+- The oracle's D03 matches VMS. D02 and D09 differ now only by the
+  directory files govax saves where VMS doesn't (subtask 14: D1.BCK
+  holds SUB1.DIR and SUB2.DIR at govax, which D09 restores with their
+  saved protection); D08 waits on `/LIST=NL:`. HELP BACKUP describes
+  `/INTERCHANGE`. Test: dclcmd's `TestBackupInterchange`.

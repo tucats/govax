@@ -1018,6 +1018,9 @@ grammar console
         ! (docs/planning/PHASE-196 - save sets from elsewhere.md,
         ! Decision 3); on a listing it changes nothing.
         qualifier   verify
+        ! /INTERCHANGE: a save or a restore leaves out what another system
+        ! might not take, the files' ACLs (Phase 196)
+        qualifier   interchange
         disallow    full and brief
 
     verb purge

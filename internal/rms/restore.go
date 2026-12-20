@@ -60,6 +60,13 @@ type RestoreOptions struct {
 	// (BACKUP's output file qualifiers). It applies to a volume target
 	// with a version; a saved directory that exists is always left alone.
 	Existing ExistingFile
+
+	// Interchange is BACKUP's /INTERCHANGE: the file gets no ACL, as if
+	// the save set held none, and a directory made above it takes the
+	// process's default protection less delete for every category
+	// rather than what its parent passes on (VMS 7.1's probe
+	// testdata/bck196, D09: (RWE,RWE,RE,) from (RWED,RWED,RE,)).
+	Interchange bool
 }
 
 // ExistingFile is what a restore does with a file that's already there:
@@ -191,6 +198,14 @@ func (s *Session) restoreToVolume(text string, file *backup.File, opts RestoreOp
 		return RestoreResult{}, fmt.Errorf("restore: %w", err)
 	}
 
+	// /INTERCHANGE restores the file as if it had no ACL: a copy of its
+	// attributes without one, the caller's left as it was.
+	if opts.Interchange && len(file.ACL) > 0 {
+		bare := *file
+		bare.ACL = nil
+		file = &bare
+	}
+
 	w := &volumeRestore{vol: vol, dev: dev, bm: bm, ib: ib, name: r, file: file, who: s.creator(ExplicitProfile{})}
 	result, restoreErr := w.restore(spec, version, opts)
 
@@ -255,7 +270,7 @@ func (w *volumeRestore) restore(spec filespec.Spec, version uint16, opts Restore
 		return result, err
 	}
 
-	made, err := w.makeDirectories(spec.Dirs)
+	made, err := w.makeDirectories(spec.Dirs, opts)
 	result.Directories = made
 
 	if err != nil {
@@ -585,10 +600,17 @@ func (w *volumeRestore) restoreDirectory(parent *volume.Directory, spec filespec
 
 // makeDirectories makes each directory of dirs that doesn't exist, top
 // down, with what a new directory inherits from its parent, and returns
-// the ones it made.
-func (w *volumeRestore) makeDirectories(dirs []string) ([]CreatedDirectory, error) {
+// the ones it made. Under opts.Interchange each takes the process's
+// default protection less delete instead of its parent's.
+func (w *volumeRestore) makeDirectories(dirs []string, opts RestoreOptions) ([]CreatedDirectory, error) {
 	options := func(parent *volume.Directory) volume.DirectoryOptions {
 		d, _ := newDirectoryProfile(w.who, w.vol, parent) // no explicit owner to refuse
+
+		if opts.Interchange {
+			mask := uint16(w.who.creds.DefaultProtection) | ondisk.ProtectionNoDeleteAll
+			d.Protection = &mask
+		}
+
 		return d
 	}
 

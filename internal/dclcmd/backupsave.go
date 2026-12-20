@@ -274,6 +274,12 @@ func (s *backupSave) file(f *rms.SaveFile) error {
 
 	a := f.Attributes
 
+	// /INTERCHANGE saves no ACL (VMS 7.1: no ACLSEGMENT attribute in the
+	// probe testdata/bck196's D2.BCK, A.TXT's ACL left behind).
+	if s.cmd.Interchange {
+		a.ACL = nil
+	}
+
 	if !f.Walked && !s.filter.takes(a) {
 		return nil
 	}

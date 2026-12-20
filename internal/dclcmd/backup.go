@@ -71,6 +71,12 @@ type BackupCommand struct {
 	// it has written it (backupverify.go).
 	Verify bool
 
+	// Interchange is /INTERCHANGE: a save writes no file's ACL, and a
+	// restore sets none; the directories a restore creates take the
+	// process's default protection, less delete, not the save set's
+	// (backupRestore.restore, rms.RestoreOptions.Interchange).
+	Interchange bool
+
 	IgnoreInterlock bool
 
 	// The input save-set qualifiers: /CRC (check each block's CRC) and

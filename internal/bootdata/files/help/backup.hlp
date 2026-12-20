@@ -183,6 +183,15 @@
    that another process has open for writing, in its current state.
    Otherwise, such a file is not saved.
 
+/INTERCHANGE
+
+   Command (a save or a restore): leaves out what another system might
+   not take.  A save writes no file's access control list, and a
+   restore sets none.  The directories that a restore creates take the
+   process's default protection without delete access, not the
+   protection that the save set records for them.  With /LIST,
+   /INTERCHANGE changes nothing.
+
 /LIST
 
       /LIST[=filespec]
