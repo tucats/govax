@@ -51,6 +51,10 @@ func TestItemText(t *testing.T) {
 		{FormOwner, itemLong(0x2A).data, StyleDCL, "0000002A"},
 		{FormPrivileges, itemQuad(1 << 5 | 1 << 9 | 1 << 13).data, StyleLIB, "IMPERSONATE,DETACH,NOACNT,SETPRI"},
 		{FormPrivileges, itemQuad(1 << 5 | 1 << 9 | 1 << 13).data, StyleDCL, "DETACH,ACNT,ALTPRI"},
+		// A device's lock name, its bytes last first (testdata/tp197's
+		// D01).
+		{FormHexBytes, "_SIMVAX$MUA0:", StyleDCL, "3A3041554D245841564D49535F"},
+		{FormHexBytes, "", StyleDCL, ""},
 	}
 
 	for _, c := range cases {
@@ -84,6 +88,8 @@ func TestItemForms(t *testing.T) {
 		{DVIItemForm("DVI$_VPROT", StyleDCL), FormProtection, "VPROT"},
 		{DVIItemForm("DVI$_ACPTYPE", StyleLIB), FormACP, "ACPTYPE"},
 		{DVIItemForm("DVI$_DEVCLASS", StyleLIB), FormNumber, "DEVCLASS"},
+		{DVIItemForm("DVI$_DEVLOCKNAM", StyleDCL), FormHexBytes, "DEVLOCKNAM"},
+		{DVIItemForm("DVI$_MEDIA_ID", StyleDCL), FormNumber, "MEDIA_ID"},
 		{queueItemNamedForm(t, "CONDITION_VECTOR"), FormHex, "CONDITION_VECTOR"},
 	}
 

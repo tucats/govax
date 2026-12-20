@@ -225,7 +225,11 @@ ones that are the author's to make.
    by STARTUP.COM with DEFINE/DEVICE, not made on the fly as a disk
    drive is the first time something names it (Phase 191's `FindDrive`),
    so an administrator may define more, fewer, or none; a drive must be
-   defined before a reel can be attached to it.
+   defined before a reel can be attached to it. STARTUP.COM is govax's
+   and is replaced when govax refreshes the system volume, so the count
+   is a configuration key, `vax.tape.drives` (0 to 16, default 4),
+   which STARTUP.COM reads with F$CONFIG, as it reads the printers'
+   keys; drives of other kinds a site defines in SYSTARTUP_VMS.COM.
 5. **Capacity and EOT as simh's TU81 by default**: 188,743,680 bytes of
    file position, metadata included; writes past it succeed and report
    EOT. A configuration key gives the default, and an attach may name
@@ -337,7 +341,9 @@ ones that are the author's to make.
    STARTUP.COM using DEFINE/DEVICE, such that an administrator could
    decide to change the number of devices or simply not define any at
    all. Devices would not be created on the fly, but have to have been
-   defined before they can have a container attached, etc.
+   defined before they can have a container attached, etc. (done
+   2026-12-20: STARTUP.COM defines `vax.tape.drives` of them, 4 by
+   default; see the log.)
 5. **Reels in drives**: a `.tap` as a container in a tape drive. rms's
    mount table holds a tape attachment (an open `tapeimage`), SYSMAN
    CONTAINER ATTACH, DETACH, and SHOW take tape drives, `--attach
@@ -764,3 +770,32 @@ Reviewed; Phase 197's subtasks under way.
   regenerated). `TestMTDEFValues` spot-checks them and reads tp197's two
   DEVDEPEND values by them. TPVAL.MAR assembled, linked, and run at govax
   prints S01's 28 lines exactly.
+- Subtask 4, the drives. STARTUP.COM defines MUA0: to MUA3: with
+  DEFINE/DEVICE, TU81s with tp197's values (DEVCHAR %X0C444038,
+  DEVCHAR2 %X2221, DEVDEPEND %X4C0, DEVDEPEND2 %X104, a 2048-byte
+  buffer, owner [1,4], media TU81 and MU); how many is
+  `vax.tape.drives` (Decision 4, revised: STARTUP.COM is replaced at a
+  refresh, so an edit there wouldn't last), 0 to 16, default 4, in
+  `configKeys` and HELP CONFIGURATION KEYS. DEFINE/DEVICE's /DEVTYPE
+  learned the magtapes' types (TE16 to TZ30, VMS's DT$_ codes).
+  F$GETDVI and `$GETDVI` learned four items tp197 asked for: MEDIA_ID
+  (the media name and type packed as DIGITAL packs them: TU81 and MU
+  are %X6D695051), DEVLOCKNAM (the full device name; F$GETDVI writes
+  its bytes in hexadecimal last first, a new item form, FormHexBytes),
+  VOLNUMBER, and VOLCOUNT; a tape drive's STS is %X10, on line, loaded
+  or empty. SHOW DEVICE gives a tape drive the disk's brief layout
+  (the volume's columns, the node in the name) under a heading of its
+  own, and a /FULL of its own ("Magtape ...", with its density and
+  format from DEVDEPEND's $MTDEF fields, and "Volume status:
+  no-unload on dismount, odd parity."). The profile (the TAPE
+  template's S:RWPL,O:RWPL,G:R,W), SHOW SECURITY, and ALLOCATE (a
+  unit, MU:, /GENERIC TU81) needed nothing new. A scratch run of D01
+  and D02's commands matched VMS's capture but for the node, a PID, and
+  the 80-column heading's wrap that the oracles already allow.
+  `TestTapeDrives` (dclcmd), `TestGetdvi_tapeDrive` and `TestMediaID`
+  (corevms), and multitest's `TestTapeDriveCount` (2 drives, and none).
+  Unconfirmed, and left for the probes of Phases 198 and 199: a disk's
+  DEVLOCKNAM (here its full name, as a tape drive's); VOLCOUNT 1 for a
+  mounted disk; the density names other than 1600, and formats other
+  than Normal-11; what makes "no-unload on dismount"; a mounted tape's
+  brief and /FULL lines.

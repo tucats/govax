@@ -223,6 +223,26 @@ grammar console
         keyword lp11
         keyword la11
         keyword la180
+        ! The magtapes' types, DT$_TE16 to DT$_TZ30 (Phase 197): MUA0:
+        ! to MUA3: are TU81s, as simh's TQ drives are on VMS 7.1.
+        keyword te16
+        keyword tu45
+        keyword tu77
+        keyword ts11
+        keyword tu78
+        keyword ta78
+        keyword tu80
+        keyword tu81
+        keyword ta81
+        keyword tk50
+        keyword tk70
+        keyword tk60
+        keyword ta79
+        keyword tape9
+        keyword ta90
+        keyword tf30
+        keyword tf70
+        keyword tz30
         
     syntax define_device
         parameter name/type=$name/prompt="Name"

@@ -102,6 +102,13 @@ const (
 	// written as the file ID: "(21,1,0)", VMS 7.1's F$GETQUI
 	// (testdata/prt161's second run, M09A).
 	FormFileID
+
+	// FormHexBytes is a string written as the hexadecimal digits of its
+	// bytes, the last byte first, as if the string were one long number:
+	// VMS 7.1's F$GETDVI wrote DVI$_DEVLOCKNAM so,
+	// 3A3041554D245841564D49535F for "_SIMVAX$MUA0:"
+	// (testdata/tp197's D01; LIB$GETDVI's the same, unconfirmed).
+	FormHexBytes
 )
 
 // Style is which caller's conventions an item's text follows.
@@ -186,6 +193,7 @@ var dviForms = map[string]forms{
 	"DVI$_OWNUIC":       both(FormUIC),
 	"DVI$_ACPTYPE":      both(FormACP),
 	"DVI$_VPROT":        both(FormProtection),
+	"DVI$_DEVLOCKNAM":   both(FormHexBytes),
 }
 
 // dviBooleans are the $GETDVI items that are truths but neither a
@@ -250,6 +258,13 @@ func (env *Environment) ItemText(form ItemForm, data string, s Style) string {
 		return data
 	case FormHex:
 		return fmt.Sprintf("%08X", ItemLongword(data))
+	case FormHexBytes:
+		var b strings.Builder
+		for i := len(data) - 1; i >= 0; i-- {
+			fmt.Fprintf(&b, "%02X", data[i])
+		}
+
+		return b.String()
 	case FormOwner:
 		if s == StyleDCL && ItemLongword(data) == 0 {
 			return ""

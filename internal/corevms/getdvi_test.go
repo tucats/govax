@@ -138,6 +138,77 @@ func TestGetdvi_items(t *testing.T) {
 	}
 }
 
+// TestGetdvi_tapeDrive: a TU81 tape drive with nothing mounted, as
+// STARTUP.COM defines MUA0: and VMS 7.1 answered for simh's
+// (testdata/tp197's D01): on line, its lock name its full name, no volume
+// set, and its media ID TU81 and MU packed.
+func TestGetdvi_tapeDrive(t *testing.T) {
+	env, _ := fixture()
+	a := newArena(t, env)
+
+	env.Devices.Define("MUA0", iodev.DeviceOptions{
+		DevClass: iodev.DeviceClassTape, DevType: 8, DevBufSize: 2048,
+		DevChar: 0x0C444038, DevChar2: 0x2221, DevDepend: 0x4C0, DevDepend2: 0x104,
+		OwnUIC: 1<<16 | 4, MediaName: "TU81", MediaType: "MU",
+	})
+
+	cases := []struct {
+		name, want string
+	}{
+		{"DVI$_STS", long(0x10)},
+		{"DVI$_DEVSTS", long(0)},
+		{"DVI$_DEVCHAR", long(0x0C444038)},
+		{"DVI$_DEVCHAR2", long(0x2221)},
+		{"DVI$_DEVLOCKNAM", "_GOVAX$MUA0:"},
+		{"DVI$_VOLNUMBER", long(0)},
+		{"DVI$_VOLCOUNT", long(0)},
+		{"DVI$_MEDIA_ID", long(0x6D695051)},
+		{"DVI$_MEDIA_NAME", "TU81"},
+		{"DVI$_MEDIA_TYPE", "MU"},
+	}
+
+	names := make([]string, len(cases))
+	for i, c := range cases {
+		names[i] = c.name
+	}
+
+	got := dviValues(t, env, a, 0, a.desc("MUA0:"), names...)
+	for i, c := range cases {
+		if got[i] != c.want {
+			t.Errorf("%s = %q, want %q", c.name, got[i], c.want)
+		}
+	}
+}
+
+// TestMediaID: DVI$_MEDIA_ID's packing of a media name and type, the
+// TU81 VMS 7.1 showed (testdata/tp197's D01), and names that aren't
+// letters then a number.
+func TestMediaID(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct {
+		name, kind string
+		want       uint32
+	}{
+		// 81, then T (20) at bit 17 and U (21) at bit 12, then M (13)
+		// at bit 27 and U at bit 22.
+		{"TU81", "MU", 0x6D695051},
+		{"tu81", "mu", 0x6D695051},
+		{"", "", 0},
+		// Three letters fill the field at bit 7; a fourth is dropped.
+		{"RRD40", "DK", 4<<27 | 11<<22 | 18<<17 | 18<<12 | 4<<7 | 40},
+		// A number too big for 7 bits keeps its low ones.
+		{"RA200", "DU", 4<<27 | 21<<22 | 18<<17 | 1<<12 | 200&0x7F},
+		// A character that isn't a letter is none.
+		{"T-81", "M", 13<<27 | 20<<17 | 81},
+	} {
+		d := &iodev.Device{MediaName: c.name, MediaType: c.kind}
+		if got := mediaID(d); got != c.want {
+			t.Errorf("mediaID(%q, %q) = %#x, want %#x", c.name, c.kind, got, c.want)
+		}
+	}
+}
+
 // TestGetdvi_registry: every DVI$_TT_ item and DEVCHAR bit is supported,
 // and every registered name is a real $DVIDEF code.
 func TestGetdvi_registry(t *testing.T) {

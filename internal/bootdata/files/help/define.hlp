@@ -261,8 +261,9 @@
       /DEVTYPE=keyword
 
    The device type: the model of a disk (RD54, RA92, RX50, and so on),
-   RAM_DISK for an MD device, VT100 for a terminal, or NULL for the null
-   device.
+   RAM_DISK for an MD device, the model of a tape drive (TU81, TK50,
+   TA81, and so on), LP11 for a printer, VT100 for a terminal, or NULL
+   for the null device.
 
 /FREEBLOCKS
 

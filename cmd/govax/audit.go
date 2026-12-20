@@ -171,6 +171,11 @@ var configKeys = func() []settings.Key {
 		keys = append(keys, settings.Key{Name: key})
 	}
 
+	// The tape drives STARTUP.COM defines (docs/planning/PHASE-197 -
+	// tapes plan and containers.md, Decision 4), read there by F$CONFIG.
+	keys = append(keys, settings.Key{Name: dclcmd.TapeDrivesSetting, Kind: settings.Int,
+		Validate: parsed(dclcmd.ParseTapeDrives, fmt.Sprintf("must be a number of drives from 0 to %d", dclcmd.MaxTapeDrives))})
+
 	// RAM disks (docs/planning/PHASE-96 - RAM disk.md): internal/dclcmd's
 	// ramdisk.go reads them.
 	for _, key := range dclcmd.RAMDiskKeys() {

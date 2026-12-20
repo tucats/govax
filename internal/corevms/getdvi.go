@@ -80,6 +80,13 @@ var dviItemsByName = map[string]dviItemFunc{
 	"DVI$_ROOTDEVNAM": dviString(func(_ *Environment, d *iodev.Device) string { return d.RootDevName }),
 	"DVI$_MEDIA_NAME": dviString(func(_ *Environment, d *iodev.Device) string { return d.MediaName }),
 	"DVI$_MEDIA_TYPE": dviString(func(_ *Environment, d *iodev.Device) string { return d.MediaType }),
+	"DVI$_MEDIA_ID":   dviLong(mediaID),
+
+	// The device's lock name: its full name, which F$GETDVI writes as
+	// the hexadecimal digits of its bytes, last byte first (VMS 7.1's
+	// MUA0: said 3A3041554D245841564D49535F, "_SIMVAX$MUA0:" backwards;
+	// testdata/tp197's D01). That a disk's is the same is unconfirmed.
+	"DVI$_DEVLOCKNAM": dviString(nodeDeviceName),
 	"DVI$_TT_PHYDEVNAM": dviString(func(_ *Environment, d *iodev.Device) string {
 		if d.DevClass == iodev.DeviceClassTT {
 			return physicalName(d)
@@ -101,6 +108,14 @@ var dviItemsByName = map[string]dviItemFunc{
 	},
 	"DVI$_CLUSTER":  func(env *Environment, d *iodev.Device) itemValue { return itemLong(env.volumeInfo(d).cluster) },
 	"DVI$_MAXFILES": func(env *Environment, d *iodev.Device) itemValue { return itemLong(env.volumeInfo(d).maxFiles) },
+
+	// A volume's place in its volume set, and the set's size: 0 and 0
+	// for a drive with nothing mounted, as VMS 7.1's tape drives said
+	// (testdata/tp197's D01), and a mounted disk, a set of one, 0 and 1
+	// (SHOW DEVICE/FULL's "Relative volume number 0"; the count
+	// unconfirmed).
+	"DVI$_VOLNUMBER": func(*Environment, *iodev.Device) itemValue { return itemLong(0) },
+	"DVI$_VOLCOUNT":  func(env *Environment, d *iodev.Device) itemValue { return itemLong(env.volumeCount(d)) },
 
 	// Clusters: a single node, serving its own devices.
 	"DVI$_ALLOCLASS":     func(*Environment, *iodev.Device) itemValue { return itemLong(0) },
@@ -224,6 +239,52 @@ func nodeDeviceName(env *Environment, d *iodev.Device) string {
 	return "_" + env.NodeName + "$" + d.Name + ":"
 }
 
+// mediaID is d's DVI$_MEDIA_ID, its media name and type packed in a
+// longword as DIGITAL packs them: the name's number in bits 0 to 6, up to
+// three letters of the name before it in the 5-bit fields at bits 17, 12,
+// and 7 (first letter highest), and the type's two letters at bits 27 and
+// 22, each letter its place in the alphabet (A is 1) and a missing one 0.
+// A TU81 drive of type MU is %X6D695051: 81, then T, U, none, then M, U,
+// as VMS 7.1's MUA0: said (testdata/tp197's D01). A name or type that
+// isn't letters and a number gives what it can: a character that isn't a
+// letter counts as none.
+func mediaID(d *iodev.Device) uint32 {
+	name := strings.ToUpper(d.MediaName)
+
+	// The name's letters are its leading non-digits; its number the
+	// digits after them.
+	i := 0
+	for i < len(name) && (name[i] < '0' || name[i] > '9') {
+		i++
+	}
+
+	letters, number := name[:i], name[i:]
+
+	n, _ := strconv.ParseUint(number, 10, 32)
+	id := uint32(n) & 0x7F
+
+	for k, shift := range []uint{17, 12, 7} {
+		id |= mediaLetter(letters, k) << shift
+	}
+
+	mediaType := strings.ToUpper(d.MediaType)
+	for k, shift := range []uint{27, 22} {
+		id |= mediaLetter(mediaType, k) << shift
+	}
+
+	return id
+}
+
+// mediaLetter is the kth character of s as a media ID's 5-bit letter:
+// 1 for A to 26 for Z, and 0 past the end of s or for anything else.
+func mediaLetter(s string, k int) uint32 {
+	if k >= len(s) || s[k] < 'A' || s[k] > 'Z' {
+		return 0
+	}
+
+	return uint32(s[k]-'A') + 1
+}
+
 // unitNumber is the unit number in d's name: the digits it ends with
 // (TTA0 is unit 0, DUA12 unit 12).
 func unitNumber(d *iodev.Device) uint32 {
@@ -280,8 +341,15 @@ const (
 // allocated, as VMS 7.1's showed: %X10 for a loaded drive and an empty
 // one, %X21C10 for a private volume (testdata/mnt191's A02 and B01; a
 // system or group volume's, without DEADMO, unconfirmed).
+//
+// A tape drive is on line too, loaded or empty: VMS 7.1's MUA0:, with a
+// reel, and MUA1:, without one, both said %X10 (testdata/tp197's D01).
 func (env *Environment) unitStatus(d *iodev.Device) uint32 {
 	sts := d.STS
+	if d.DevClass == iodev.DeviceClassTape {
+		return sts | ucbOnline
+	}
+
 	if d.DevClass != iodev.DeviceClassDisk {
 		return sts
 	}
@@ -536,6 +604,21 @@ func (env *Environment) deviceProtection(d *iodev.Device) uint32 {
 type volumeFacts struct {
 	label                                   string
 	maxBlock, freeBlocks, cluster, maxFiles uint32
+}
+
+// volumeCount is d's DVI$_VOLCOUNT: 1 for a mounted disk, a volume set
+// of one, and 0 for anything else (volume sets and tapes' mounts are
+// later work).
+func (env *Environment) volumeCount(d *iodev.Device) uint32 {
+	if env.Mounts == nil || d.DevClass != iodev.DeviceClassDisk {
+		return 0
+	}
+
+	if _, mounted := env.Mounts.Ownership(d.Name); mounted {
+		return 1
+	}
+
+	return 0
 }
 
 // volumeInfo returns d's volume items: from the volume mounted on it, if

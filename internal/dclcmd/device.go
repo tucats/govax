@@ -73,7 +73,7 @@ func (c *Context) ShowDevices(name string, full bool) (err error) {
 		}
 	}()
 
-	disks := -1 // the kind of device the last brief heading was for
+	disks := -1 // the kind of device the last brief heading was for (briefKind)
 
 	for _, d := range c.Devices.Sorted() {
 		if !strings.HasPrefix(d.Name, prefix) || exact && d.Name != prefix {
@@ -83,19 +83,28 @@ func (c *Context) ShowDevices(name string, full bool) (err error) {
 		shown++
 
 		if !full {
-			disk := d.DevClass == iodev.DeviceClassDisk
-			if kind := map[bool]int{false: 0, true: 1}[disk]; kind != disks {
+			// Disks and tape drives, which hold volumes, have the
+			// volume's columns, each class under a heading of its own
+			// (testdata/tp197's S00: SHOW DEVICE MU).
+			kind := briefKind(d)
+			if kind != disks {
 				disks = kind
-				c.showDeviceHeading(disk)
+				c.showDeviceHeading(kind != briefOther)
 			}
 
-			c.showDeviceLine(d, disk)
+			c.showDeviceLine(d, kind != briefOther)
 
 			continue
 		}
 
 		if d.DevClass == iodev.DeviceClassDisk {
 			c.showDiskDeviceFull(d)
+
+			continue
+		}
+
+		if d.DevClass == iodev.DeviceClassTape {
+			c.showTapeDeviceFull(d)
 
 			continue
 		}
@@ -228,6 +237,26 @@ const (
 	diskHeading2   = "     Label        Blocks Count Cnt"
 )
 
+// The kinds of device the brief layout heads separately: a disk and a
+// tape drive have the volume's columns, anything else hasn't.
+const (
+	briefOther = iota
+	briefDisk
+	briefTape
+)
+
+// briefKind is d's kind in the brief layout.
+func briefKind(d *iodev.Device) int {
+	switch d.DevClass {
+	case iodev.DeviceClassDisk:
+		return briefDisk
+	case iodev.DeviceClassTape:
+		return briefTape
+	}
+
+	return briefOther
+}
+
 // showDeviceHeading prints the brief layout's heading.
 func (c *Context) showDeviceHeading(disk bool) {
 	if disk {
@@ -252,8 +281,17 @@ func (c *Context) showDeviceLine(d *iodev.Device, disk bool) {
 		return
 	}
 
-	// A disk is named with its node, as VMS names one (diskName).
+	// A disk is named with its node, as VMS names one (diskName), and
+	// so is a tape drive (testdata/tp197's S00).
 	name := c.diskName(d.Name) + ":"
+
+	// A tape drive's volume columns are empty until mounting a tape is
+	// possible (Phase 199).
+	if d.DevClass == iodev.DeviceClassTape {
+		c.Printf("%-24s%s\n", name, statusAndCount("Online"+alloc, d.ErrCnt))
+
+		return
+	}
 
 	stats, mounted, err := c.Mounts.VolumeSpace(d.Name)
 	if !mounted || err != nil {

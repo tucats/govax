@@ -682,6 +682,17 @@
                                      defines them.  Default 65536 (one
                                      disk of the default size).
 
+   Tape drives
+
+       SYS$MANAGER:STARTUP.COM defines the tape drives, TU81s named
+       MUA0:, MUA1:, and so on, empty until SYSMAN's CONTAINER ATTACH
+       puts a reel in one.  To have drives of another kind as well,
+       define them with DEFINE/DEVICE in SYSTARTUP_VMS.COM.
+
+       vax.tape.drives               How many tape drives STARTUP.COM
+                                     defines, from 0 (none) to 16.
+                                     Default 4, MUA0: to MUA3:.
+
    The node name
 
        The node name is the system's name: F$GETSYI("NODENAME") and

@@ -169,6 +169,30 @@ $ if printer_unit .lt. 8 then goto printer_loop
 $ delete/symbol printer_unit
 $ delete/symbol printer_key
 $!
+$! The tape drives: MUA0: up to as many as vax.tape.drives says, 4 if
+$! it says nothing, none for 0 (HELP CONFIGURATION KEYS). A reel is put
+$! in one by SYSMAN's CONTAINER ATTACH, and only a drive defined here, or
+$! by DEFINE/DEVICE in SYSTARTUP_VMS.COM, can take one. Each is a TU81,
+$! as VMS 7.1 showed simh's MUA0: (testdata/tp197): 205799480 is
+$! 0C444038 hex (DIR, SDI, SQD, FOD, AVL, ELG, IDV, ODV), 8737 is 2221
+$! hex (CLU, MSCP, NNM, LOC), 1216 is 4C0 hex (1600 bits per inch,
+$! Normal-11 format), DEVDEPEND2 260 is 104 hex, VMS's, and the buffer
+$! 2048 bytes. Its owner is [1,4], SYSTEM.
+$ tape_drives = f$config("vax.tape.drives")
+$ if tape_drives .eqs. "" then tape_drives = "4"
+$ tape_drives = f$integer(tape_drives)
+$ tape_unit = 0
+$ tape_loop:
+$    if tape_unit .ge. tape_drives then goto tape_done
+$    define/device mua'tape_unit'/devclass=tape/devtype=tu81/devbufsiz=2048 -
+        /devchar=205799480/devchar2=8737/devdepend=1216/devdepend2=260 -
+        /ownuic=65540/medianame=TU81/mediatype=MU
+$    tape_unit = tape_unit + 1
+$    goto tape_loop
+$ tape_done:
+$ delete/symbol tape_unit
+$ delete/symbol tape_drives
+$!
 $! TT (the console, TTA0: or OPA0:) and SYS$INPUT/OUTPUT/ERROR/COMMAND
 $! (the terminal as process-permanent files, _GOVAX$TTA0:) are predefined.
 $!
