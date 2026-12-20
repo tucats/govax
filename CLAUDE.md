@@ -204,8 +204,10 @@ Before it came PL/I (Phases
 
 **Docs.** `docs/` holds what a user or a developer learning govax reads;
 `docs/planning/` holds the planning record (PLAN.md, every phase doc,
-DEVIATIONS-RESOLVED.md). New phase docs go in `docs/planning/`; a doc in `docs/` names
-one as `planning/PHASE-nn - topic.md`.
+DEVIATIONS-RESOLVED.md, FLAKY-TESTS.md). New phase docs go in `docs/planning/`; a doc in `docs/` names
+one as `planning/PHASE-nn - topic.md`. A test that fails in a full run and passes
+alone goes in `docs/planning/FLAKY-TESTS.md` (or gets the date added to its
+entry), with its message, before moving on: the list of suspects to run to ground.
 
 - `docs/USERS-GUIDE.md` — the user's manual: command line, configuration, every DCL
   command, procedures, MACRO, LINK, LIBRARY, RUN, the debugger, EDT, and terminal

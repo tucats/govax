@@ -1,0 +1,105 @@
+# Flaky tests: the suspects and the causes found
+
+Tests that have failed under the full suite's load (`go test ./...`) and
+passed when run alone. This is the list to work through when we run them
+to ground. Each entry says when the test failed, what it said, how often
+it came back, and what is known of the cause. An open entry stays open
+until a fix holds; a fixed one moves to "Fixed", with its cause and fix,
+so the lessons stay with it.
+
+When a full run fails a test that passes alone, add it here (or add the
+date to its entry) before moving on, with the failure's message: a later
+look needs the message more than anything.
+
+## Working a flake
+
+- **Find the real message and date first.** Past failures are in Claude
+  Code's session transcripts for this project
+  (`~/.claude/projects/<this project>/*.jsonl`: the Bash results'
+  `--- FAIL:` lines, with timestamps). This host's `grep` is ugrep, so a
+  short Python script reads them more reliably.
+- **Reproduce with stalls, not load.** Plain CPU load rarely lands in a
+  50 ms window. Stop and continue the test binary (`kill -STOP`,
+  `kill -CONT`), or put a temporary sleep at the suspected point.
+- **A console test spinning at 100% CPU:** `ps` names the subtest in the
+  child's `-test.run`; `kill -QUIT` the child for its goroutines' stacks.
+- **The patterns the fixes so far share** (each under "Fixed" below):
+  - A test that sets a package variable (`dclcmd.BuildVersion`, ...)
+    runs in a process of its own (`testproc.Isolate`).
+  - A test that needs a SPAWN/NOWAIT subprocess to reach a point waits
+    for it with `lendUntil` (`internal/console/dcllend_test.go`), not a
+    level-0 `Dispatch`'s 50 ms lend.
+  - A test waits on the event it means (a queue empty, a job ended), not
+    on a host file that appears before the event.
+  - A Ctrl/Y that must land during a command is typed again and again
+    until a marker host file appears (`typeCtrlYUntil`,
+    `dclcontroly_test.go`); one meant for a read is typed until DCL's
+    next read (`cueReader`, `controlyzero_test.go`). One Ctrl/Y on a
+    timer races.
+  - A timing allowance (a keep-alive, a CPU time bound) has room for a
+    goroutine stalled tens of milliseconds.
+
+## Open
+
+| Test | Failure | Seen | Notes |
+| --- | --- | --- | --- |
+| `internal/webline` `TestBrowserPasteCopy` | "it didn't come: 882 bytes of the paste" (2026-12-15); "a paste of 1,000 bytes was sent at once" (2026-12-16, `browser_test.go:1335`, the pacing check); the 2026-12-19 messages weren't kept (failed after 9.3 s and 14.8 s) | 2026-12-15, 2026-12-16, 2026-12-19 ×2 | The most frequent. Passes alone every time and in whole-package runs (8 clean on 2026-12-15). |
+| `internal/webline` `TestBrowserPage` | "Chrome didn't open its DevTools port in 30s" | 2026-12-15 | Same run as a `TestBrowserPasteCopy` failure (the Go 1.26.12 toolchain check). Passed alone ×3 and in 8 whole-package runs. |
+| `internal/webline` `TestWeb180Oracle` | case P0C: govax wrote "Error reading command input / Timeout period expired" after `Password: ` (2026-12-14); case D02, after `<DEL>` (2026-12-15) | 2026-12-14, 2026-12-15 | The first with Phase 182's Chrome tests new in the package; the second in a webline run right after a full suite. The dialog's retry window is `oracleRetry`, 2 s. 8 whole-package runs clean afterwards under go1.26.12 and go1.26.0. |
+| `internal/multitest` `TestGet190Oracle` | cases G18+G19: govax wrote `C\b \bD\r%DCL-W-ABVERB` where VMS has `D\r\n\r%DCL`: the echo of a Return typed ahead to DCL lost | 2026-12-17 ×2 | Phase 190 subtask 9, its first and fourth rounds. The carriage return a finished line owes is written; only the editor's queued `\r\n` is lost. Looked for and not found (Phase 190's doc, "Where things stand": a next look would log the driven line's writes and the capture's events with times until it fails). |
+| `internal/multitest` `TestMNT193Oracle` (in `TestSystemMode`) | case G03: SHOW SYSTEM/BATCH shows the batch job's state COM where VMS's record has LEF | 2026-12-19 | The job is caught before it reaches its operator-assisted mount wait. `TestSystemMode` passed alone. |
+| `internal/console` `TestSubprocessControlY_noControl` | failed after 20.3 s; only the FAIL line was kept | 2026-12-19 | Passed alone ×3 in 1.6 s. Likely another Ctrl/Y timer race (see the patterns above). |
+| `internal/sshline` `TestPendingLimits` | "the second connection read \"\", i/o timeout; want it closed at once" | 2026-12-14 | Phase 182. Passed alone and in the next full run. |
+| `internal/multitest` `TestScriptTerminalWaitInput` | "WaitingForInput held while LOOP.COM was writing" (`scriptterm_test.go:117`) | 2026-12-13 | Phase 175 subtask 11. Passed alone ×3 and with its package. |
+| `cmd/govax` `TestConsoleTerminalKeys` | "govax never wrote \"$ \"" after 30 s, at its HALF/Interrupt step | 2026-12-13 | Phase 175 subtask 4. Passed alone in 1.7 s. |
+
+## Fixed
+
+- **`internal/console` `TestLink_*`, `TestLinkShareable`,
+  `TestLinkAgainstGovaxShareableImages`** (an image header differing at
+  0xA8). Tests set `dclcmd.BuildVersion` while others linked. Fixed in
+  c0b21bc9 (2026-12-02): a test that sets a package variable runs in a
+  process of its own (`testproc.Isolate`).
+- **`internal/console` `TestStopImage`, `TestSpawnCommand`** (the
+  subprocess not far enough along). A level-0 `Dispatch` lends the CPU
+  for at most 50 ms of host time (`promptLendLimit`), and a host stall
+  ends it early. Fixed in 0618dd39 with `lendUntil`
+  (`internal/console/dcllend_test.go`).
+- **`internal/multitest` `TestSystemMode` / `TestShowSystemSessions`**
+  ("the null process's time grew by N units across a WAIT of 0.3
+  seconds"; N was 2,995,003 once). The test assumed the null process gets
+  the whole wait, but DCL's instructions between setting WAIT's timer and
+  waiting are charged to SYSTEM, and a host stall stretches them. Given a
+  10 ms allowance 2026-12-06 (Phase 150 subtask 8).
+- **`internal/sshline` `TestRunHostProgram`** (the test's timeout, in
+  `readUntil`). Its first `readUntil` could take both lines ("TERM=..."
+  and "24 80") in one read, and the helper keeps nothing past its
+  target, so the second wait never ended. Fixed 2026-12-06 (Phase 150
+  subtask 6). The other `readUntil` pairs in sshline wait on events
+  triggered between them.
+- **`internal/multitest` `TestPrintingMultiuser`** (its 60 s budget out
+  on "Total of 1 file."). A print job's host copy appears before the job
+  controller sees the command end and deletes /DELETE files, and the
+  test's one DIRECTORY ran between. Fixed 2026-12-10 (108cfad1) with
+  `TypeWhen` on SYS$PRINT empty in the queue database: a print test
+  waits for the job, not the host file.
+- **`internal/sshline` `TestSSHIdleAndKeepAlive`** (EOF at its first
+  wait; twice 2026-12-12, Phase 172). Keep-alives every 20 ms with
+  KeepAliveMax 2 dropped a client goroutine stalled about 40 ms. Fixed the
+  same day: 100 ms keep-alives, KeepAliveMax 3, a 1 s wait.
+- **`internal/console` `TestWait`** ("WAIT interrupted: <nil> after
+  1m0s"; 2026-12-13, Phase 178 subtask 3). Its Ctrl/Y fired 50 ms after
+  the procedure started, which under a stall was before the procedure
+  reached `WAIT 00:01:00`, so the whole minute passed. Fixed 2026-12-15:
+  `typeCtrlYUntil` (`dclcontroly_test.go`) types Ctrl/Y every 10 ms until
+  a host file the procedure makes after WAIT exists, with 20 CONTINUE
+  lines for early prompts; `TestWait_advancesClock` too.
+- **`internal/console` `TestControlY_levelZero/CONTINUE`** (no message:
+  the child spun at 100% CPU until the 25-minute timeout; 2026-12-15,
+  Phase 184's close-out). Its two Ctrl/Ys were 50 ms apart on a timer;
+  under load the second landed while DCL was still taking the first, so
+  CONTINUE resumed the endless image for good. Fixed 2026-12-15: the
+  test's `cueReader` (`controlyzero_test.go`) types each Ctrl/Y again
+  and again until DCL's next read, under a lock (a key typed while DCL
+  reads its Ctrl/Y level is dropped, so a cue at the read itself doesn't
+  work).
