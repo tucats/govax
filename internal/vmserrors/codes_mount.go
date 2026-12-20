@@ -151,6 +151,13 @@ const (
 	// E01).
 	MOUNT_MEDOFL = vmsMountFacility<<16 | 0x01A4
 
+	// MOUNT_NOTLABELMT is MOUNT's refusal, without /FOREIGN, of a tape
+	// that has no VOL1 label, SS$_NOTLABELMT at severity F under MOUNT's
+	// facility, as VMS 7.1 wrote it for a blank reel and one of records
+	// (testdata/tp197's D03 and W01; the value, by MEDOFL's rule, is
+	// unconfirmed).
+	MOUNT_NOTLABELMT = vmsMountFacility<<16 | 0x01DC
+
 	// MOUNT_CONFQUAL is /OVERRIDE=IDENTIFICATION with /SYSTEM, /GROUP, or
 	// /SHARE (%X1072802C: testdata/mnt191's D04 to D06).
 	MOUNT_CONFQUAL = vmsMountFacility<<16 | 0x802C
@@ -233,6 +240,7 @@ func init() {
 	DefineMessage(MOUNT_SYSKEPT, MOUNTFacility, "SYSKEPT", "!S was changed - the new version from this govax was not installed")
 	DefineMessage(MOUNT_INCVOLLABEL, MOUNTFacility, "INCVOLLABEL", "incorrect volume label")
 	DefineMessage(MOUNT_MEDOFL, MOUNTFacility, "MEDOFL", "medium is offline")
+	DefineMessage(MOUNT_NOTLABELMT, MOUNTFacility, "NOTLABELMT", "tape is not labeled")
 
 	for ident, text := range map[string]string{
 		"NOOPER":     "/CONTAINER requires OPER privilege",

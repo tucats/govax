@@ -29,6 +29,10 @@ type TapeMount struct {
 
 	// Owner is the mount's kind and who made it, as a disk volume's.
 	Owner Ownership
+
+	// LogicalName is the logical name MOUNT defined for the tape (its
+	// third parameter), in LogicalTable; "" for none.
+	LogicalName, LogicalTable string
 }
 
 // TapeMountedError is a tape mount of a drive that has one already.
@@ -42,7 +46,8 @@ func (e *TapeMountedError) Error() string {
 
 // MountTapeForeign records m as device's mount, its reel acknowledged
 // (PackAck) as a mount's first step. It fails with a *NoMediumError for
-// an empty drive and a *TapeMountedError for one mounted already.
+// an empty drive, a *TapeMountedError for one mounted already, and
+// ErrNoJob for a private or shared mount without a job.
 func (t *MountTable) MountTapeForeign(device string, m TapeMount) error {
 	key := normalizeDeviceName(device)
 
@@ -61,6 +66,15 @@ func (t *MountTable) MountTapeForeign(device string, m TapeMount) error {
 
 	m.Foreign = true
 
+	// The mount's owner kept as a disk volume's is: a private mount's
+	// owner its job's master unless given, and its jobs listed.
+	owner, err := checkOwnership(m.Owner)
+	if err != nil {
+		return err
+	}
+
+	m.Owner = owner
+
 	if t.tapeMounts == nil {
 		t.tapeMounts = map[string]*TapeMount{}
 	}
@@ -78,6 +92,14 @@ func (t *MountTable) TapeMounted(device string) (TapeMount, bool) {
 	}
 
 	return *m, true
+}
+
+// SetTapeMountName records the logical name MOUNT defined, in table,
+// for device's tape mount, for DISMOUNT to delete.
+func (t *MountTable) SetTapeMountName(device, table, name string) {
+	if m, ok := t.tapeMounts[normalizeDeviceName(device)]; ok {
+		m.LogicalTable, m.LogicalName = table, name
+	}
 }
 
 // DismountTape ends device's tape mount, leaving the reel where it is

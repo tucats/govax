@@ -38,7 +38,7 @@ func mountContainer(env *corevms.Environment, argv []uint32) (uint32, error) {
 	}
 
 	if status == 0 {
-		status = checkMountItems(items, false)
+		status = checkMountItems(items, false, false)
 	}
 
 	if status != 0 {

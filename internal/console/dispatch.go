@@ -980,6 +980,29 @@ func (d *Dispatcher) bindGrammar() {
 			q.Container = r.String("CONTAINER")
 		}
 
+		// A foreign tape's qualifiers (Phase 198): /FOREIGN, /NOUNLOAD,
+		// /BLOCKSIZE=n, and /DENSITY=DEFAULT or bits per inch.
+		q.Foreign = asserted("FOREIGN")
+		q.NoUnload = r.Negated("UNLOAD")
+
+		if asserted("BLOCKSIZE") {
+			n, err := strconv.ParseUint(r.String("BLOCKSIZE"), 10, 32)
+			if err != nil || n == 0 {
+				return vmserrors.New(vmserrors.MOUNT_BADPARAM)
+			}
+
+			q.BlockSize = uint32(n)
+		}
+
+		if asserted("DENSITY") {
+			density, ok := dclcmd.ParseTapeDensity(r.String("DENSITY"))
+			if !ok {
+				return vmserrors.New(vmserrors.MOUNT_BADPARAM)
+			}
+
+			q.Density, q.HasDensity = density, true
+		}
+
 		// /OWNER_UIC and /PROTECTION (Phase 193, Answer 2): a category
 		// /PROTECTION leaves out gets no access, by the DCL Dictionary.
 		if asserted("OWNER_UIC") {

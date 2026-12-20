@@ -245,6 +245,7 @@ The program's are Phase 197's Part B. This phase's own:
    tape), DISMOUNT with /UNLOAD and /NOUNLOAD, SHOW DEVICE (brief and
    /FULL) and `F$GETDVI` of a foreign tape, the drive's state after an
    unload.
+   (done 2026-12-20)
 8. **The probe drv198**: DRV198.MAR, a program that takes a function
    and its arguments a line at a time and writes R0 and the IOSB; the
    script's cases doing every function and modifier on fixtures and
@@ -384,3 +385,47 @@ written.
   nothing of DSE. Tests: `TestTapeDriver_profile` (a stranger at
   (W:RWPL), (W:R), and (W:), and BYPASS) and
   `TestTapeDriver_privileges`.
+- Subtask 7: MOUNT/FOREIGN and DISMOUNT of a tape. The engine sends a
+  tape drive to `dclcmd/tapemount.go` (`mountTape`, `dismountTape`)
+  before its disk checks. A foreign mount: DEVALLOC and DEVMOUNT as a
+  disk's; MEDOFL at once for an empty drive (Decision 9); the device's
+  protection (MOUNT's NOPRIV); `rms.MountTapeForeign` (the mount's
+  Ownership now kept as a disk volume's, `checkOwnership`); the device
+  record changed as tp197 showed (DEV$M_MNT, FOR, REC, SWL for a
+  mount that can't write, DIR and SDI cleared; DEVBUFSIZ 512 or
+  /BLOCKSIZE; OPCNT up 24); a private mount allocates the drive, to be
+  deallocated at the dismount; MOUNT's logical name defined
+  (`SetTapeMountName`) and deleted at the dismount; `%MOUNT-I-MOUNTED,
+   mounted on ...`, WRITELOCK first for a locked reel. Without
+  /FOREIGN the reel's first block is read: no VOL1, NOTLABELMT (new,
+  `MOUNT_NOTLABELMT`, %X107201DC by MEDOFL's rule); a VOL1 reel is
+  ILLOPT until Phase 199. DISMOUNT unloads the reel (the drive left
+  empty, record-oriented, its buffer size the mount's, as tp197's
+  U01), or rewinds it for DISMOUNT/NOUNLOAD or MOUNT/NOUNLOAD.
+  `$GETDVI` (corevms `getdvi.go`): STS's VALID, UNLOAD (not for
+  /NOUNLOAD), DEADMO (private); REFCNT one more for the mount;
+  MOUNTCNT, TRANSCNT, VOLNUMBER 1; LOGVOLNAM TAPE$. SHOW DEVICE/FULL:
+  "mounted foreign", "software write-locked", "record-oriented
+  device", the volume's rows, and the volume status from DEVDEPEND
+  (beginning-of-tape, write-locked; "no-unload on dismount" unless
+  mounted to unload); the brief line "Mounted" with the labeled
+  tape's columns. /FOREIGN, /BLOCKSIZE, and /DENSITY in CONSOLE.DCL,
+  the console's binding, VMOUNT.PLI (MNT$M_FOREIGN, MNT$_BLOCKSIZE,
+  MNT$_DENSITY), and `$MOUNT`: `checkMountItems` takes FOREIGN, and a
+  foreign mount's BLOCKSIZE and DENSITY, on a tape drive
+  (`VolumeServices.TapeDrive`), a disk's FOREIGN still ILLOPT. HELP
+  MOUNT and DISMOUNT tell the qualifiers. tp197's D03 and W01 join
+  `TestTP197Oracle`'s cases, matching VMS's capture as they stand.
+  Tests: dclcmd's `TestTapeForeignMount`,
+  `TestTapeForeignMountQualifiers`, `TestTapeLabeledMount`,
+  `TestParseTapeDensity`; mountrtl's `TestMountServiceForeignTape`.
+  *Unconfirmed*, for drv198: how the 24 operations divide between the
+  refused labeled mount and the foreign one (tp197 had both each
+  time); the brief SHOW DEVICE line of a foreign tape; whether a
+  logical name given takes TAPE$'s place in LOGVOLNAM, and whether
+  TAPE$ is defined; a foreign tape's /SYSTEM, /GROUP, and /SHARE
+  mounts (govax: system and group leave the drive unallocated, shared
+  as private); /DENSITY=800 on a TU81 (govax: BADPARAM); the words for
+  EOF, EOT, and position lost in "Volume status:"; the status of
+  /FOREIGN with /QUOTA or /PROCESSOR (govax: CONFQUAL); and whether a
+  DISMOUNT of another job's foreign tape asks what a disk's does.

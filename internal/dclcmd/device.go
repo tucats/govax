@@ -285,9 +285,17 @@ func (c *Context) showDeviceLine(d *iodev.Device, disk bool) {
 	// so is a tape drive (testdata/tp197's S00).
 	name := c.diskName(d.Name) + ":"
 
-	// A tape drive's volume columns are empty until mounting a tape is
-	// possible (Phase 199).
+	// A tape drive's volume columns are empty unless a tape is mounted.
+	// A foreign tape's are its label's six blanks, no free blocks, and a
+	// transaction and mount count of 1 each, as a labeled tape's were
+	// shown (testdata/tp197's F01; a foreign tape's line is unconfirmed).
 	if d.DevClass == iodev.DeviceClassTape {
+		if _, mounted := c.Mounts.TapeMounted(d.Name); mounted {
+			c.Printf("%-24s%s  %-12s %9d %5d %3d\n", name, statusAndCount("Mounted"+alloc, d.ErrCnt), "", 0, 1, 1)
+
+			return
+		}
+
 		c.Printf("%-24s%s\n", name, statusAndCount("Online"+alloc, d.ErrCnt))
 
 		return

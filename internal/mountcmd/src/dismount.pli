@@ -10,7 +10,8 @@
  *                     (DMT$M_ABORT);
  *   /NOUNLOAD         the volume stays in the drive (DMT$M_NOUNLOAD),
  *                     and /UNLOAD, the default, unloads it
- *                     (DMT$M_UNLOAD); on govax a drive's container stays
+ *                     (DMT$M_UNLOAD): a foreign tape's reel taken
+ *                     out of its drive; a disk drive's container stays
  *                     or goes by how it was put there, either way;
  *   /OVERRIDE=CHECKS  a volume with files open, or images installed from
  *                     it, is marked for dismount rather than refused

@@ -50,6 +50,11 @@ func (v volumeServices) NeedsLabel(env *corevms.Environment, device string) bool
 	return v.context(env).MountNeedsLabel(device)
 }
 
+// TapeDrive is the engine's MountsTape for env's process.
+func (v volumeServices) TapeDrive(env *corevms.Environment, device string) bool {
+	return v.context(env).MountsTape(device)
+}
+
 // Mount is $MOUNT of items. Without MNT$M_MESSAGE the service writes
 // nothing (testdata/mnt193's E cases), so the engine's output goes
 // nowhere; with it, the engine writes what MOUNT writes (MOUNTED,
@@ -164,6 +169,12 @@ func mountRequest(items corevms.MountItems) dclcmd.MountRequest {
 			Message:   flag("MESSAGE"),
 			Comment:   items.Comment,
 			Container: items.Container,
+			Foreign:   flag("FOREIGN"),
+			NoUnload:  flag("NOUNLOAD"),
+			BlockSize: items.BlockSize,
+			Density:   items.Density,
+
+			HasDensity: items.HasDensity,
 		},
 	}
 

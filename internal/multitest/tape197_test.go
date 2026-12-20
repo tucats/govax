@@ -59,11 +59,12 @@ var tp197Dir = filepath.Join("..", "..", "testdata", "tp197")
 
 // tp197Run are the cases of testdata/tp197 that govax runs as VMS 7.1
 // did, so far: TPVAL's $MTDEF and $MT2DEF values (S01), the drives with
-// and without a reel (D01), and ALLOCATE (D02). The cases after them
-// mount, initialize, write, and read tapes, which Phases 198 to 201 add
-// to this list as they come. S00 shows each system's own setup (its
+// and without a reel (D01), ALLOCATE (D02), and, from Phase 198, MOUNT of
+// a blank reel by a label and foreign (D03) and a write-locked reel's
+// (W01). The other cases initialize, write, and read labeled tapes,
+// which Phases 199 to 201 add to this list as they come. S00 shows each system's own setup (its
 // version, its files' sizes) and is never compared.
-const tp197Run = "S01,D01,D02"
+const tp197Run = "S01,D01,D02,D03,W01"
 
 // TestTP197Oracle holds govax's tape drives to testdata/tp197, VMS
 // 7.1's on simh (docs/planning/PHASE-197 - tapes plan and containers.md,

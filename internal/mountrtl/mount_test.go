@@ -2,12 +2,15 @@ package mountrtl_test
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/tucats/govax/internal/console/consoletest"
+	"github.com/tucats/govax/internal/rms"
 )
 
 // atoi is text's number, which the test fails without.
@@ -317,6 +320,64 @@ func TestMountServicePrivileges(t *testing.T) {
 	for name, status := range want {
 		if statuses[name] != status {
 			t.Errorf("%s: %%X%s, want %%X%s", name, statuses[name], status)
+		}
+	}
+}
+
+// TestMountServiceForeignTape: $MOUNT of a tape drive (docs/planning/
+// PHASE-198 - magtape driver.md, subtask 7). Without MNT$M_FOREIGN a
+// blank reel is NOTLABELMT; a foreign mount takes MNT$_BLOCKSIZE and
+// MNT$_DENSITY, which set the drive's buffer size and density, and
+// refuses a labeled tape's item (MNT$_RECORDSIZ, ILLOPT); a second mount
+// is DEVMOUNT.
+func TestMountServiceForeignTape(t *testing.T) {
+	t.Parallel()
+
+	s := consoletest.NewSystem(t, nil)
+	s.Quietly("CREATE/DIRECTORY SYS$SYSDEVICE:[M193]", "SET DEFAULT SYS$SYSDEVICE:[M193]")
+
+	path := filepath.Join(t.TempDir(), "reel.tap")
+	if err := os.WriteFile(path, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := s.Console.RTL.Mounts.Attach("MUA0", rms.AttachOptions{Name: path, Path: path, Tape: true,
+		Kind: rms.AttachStanding}); err != nil {
+		t.Fatal(err)
+	}
+
+	foreign := flags("MNT$M_NOASSIST!MNT$M_FOREIGN")
+
+	calls := []mountCall{
+		{Name: "LABELED", Items: []mountItem{dev("MUA0:"), vol("FIRST1"), flags("MNT$M_NOASSIST")}},
+		{Name: "RECORDSIZ", Items: []mountItem{dev("MUA0:"), foreign, {Code: "RECORDSIZ", Long: "80", Length: -1}}},
+		{Name: "FOREIGN", Items: []mountItem{dev("MUA0:"), foreign,
+			{Code: "BLOCKSIZE", Long: "1024", Length: -1}, {Code: "DENSITY", Long: "1600", Length: -1}}},
+		{Name: "AGAIN", Items: []mountItem{dev("MUA0:"), foreign}},
+	}
+
+	statuses, other := runMounts(t, s, "MNTF", calls)
+
+	want := map[string]string{
+		"LABELED":   "007201DC",
+		"RECORDSIZ": "00728034",
+		"FOREIGN":   "00000001",
+		"AGAIN":     "0072006C",
+	}
+
+	for name, status := range want {
+		if statuses[name] != status {
+			t.Errorf("%s: %%X%s, want %%X%s", name, statuses[name], status)
+		}
+	}
+
+	if len(other) != 0 {
+		t.Errorf("the program wrote, with no MNT$M_MESSAGE:\n%s", strings.Join(other, "\n"))
+	}
+
+	for item, want := range map[string]string{"DEVBUFSIZ": "1024", "DEVDEPEND": "8455360", "MNT": "TRUE", "FOR": "TRUE"} {
+		if got := strings.TrimSpace(s.Run(`WRITE SYS$OUTPUT F$GETDVI("MUA0:","` + item + `")`)); got != want {
+			t.Errorf("F$GETDVI(MUA0:, %s) = %s, want %s", item, got, want)
 		}
 	}
 }

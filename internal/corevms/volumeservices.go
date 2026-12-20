@@ -34,6 +34,12 @@ type MountItems struct {
 	// Items are the item codes, in the list's order.
 	Items []uint16
 
+	// BlockSize is MNT$_BLOCKSIZE's value, 0 when the list has none;
+	// Density MNT$_DENSITY's, in bits per inch, when HasDensity.
+	BlockSize  uint32
+	Density    uint32
+	HasDensity bool
+
 	// Container is the container GOVAX$MOUNT_CONTAINER puts in the drive
 	// for the mount (internal/mountrtl's container.go); no item code
 	// gives one, so a $MOUNT never reaches a host file.
@@ -50,6 +56,10 @@ type VolumeServices interface {
 	// NeedsLabel reports whether a $MOUNT of device must name the
 	// volume's label (MNT$_VOLNAM): a RAM disk, govax's own, needn't.
 	NeedsLabel(env *Environment, device string) bool
+
+	// TapeDrive reports whether device is a tape drive, whose mount
+	// may be foreign (MNT$M_FOREIGN) and take a tape's items.
+	TapeDrive(env *Environment, device string) bool
 
 	Mount(env *Environment, items MountItems) (uint32, MountPending)
 	Dismount(env *Environment, device string, flags uint32) uint32

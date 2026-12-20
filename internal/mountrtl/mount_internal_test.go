@@ -59,7 +59,7 @@ func TestCheckMountItems(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		if got := checkMountItems(c.items, true); got != c.want {
+		if got := checkMountItems(c.items, true, false); got != c.want {
 			t.Errorf("%s: %%X%08X, want %%X%08X", c.what, got, c.want)
 		}
 	}
@@ -99,7 +99,7 @@ func TestUnnamedItemCodes(t *testing.T) {
 			Flags:   mountFlag("NOASSIST"),
 			Items:   []uint16{itemCode("DEVNAM"), itemCode("VOLNAM"), itemCode("FLAGS"), code},
 		}
-		if got := checkMountItems(items, true); got != status {
+		if got := checkMountItems(items, true, false); got != status {
 			t.Errorf("item %X: %%X%08X, want %%X%08X", code, got, status)
 		}
 	}

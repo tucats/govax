@@ -96,8 +96,12 @@
 
       /[NO]UNLOAD
 
-   Accepted for compatibility with VMS, and has no effect: a drive keeps
-   the container that an operator attached, either way.
+   Controls whether DISMOUNT unloads the reel of a tape that is
+   mounted with /FOREIGN.  /UNLOAD (the default) unloads the reel,
+   which leaves the tape drive empty.  /NOUNLOAD leaves the reel in the
+   drive, rewound, as MOUNT/NOUNLOAD does.  For a disk, /UNLOAD and
+   /NOUNLOAD have no effect.  The drive keeps the container that an
+   operator attached either way.
 
 2 Examples
 

@@ -21,6 +21,10 @@
  *   /PROTECTION=code   MNT$_VPROT, a protection for this mount in place of
  *                      the volume's own, a category left out getting no
  *                      access;
+ *   /BLOCKSIZE=n       MNT$_BLOCKSIZE, a foreign tape's default block
+ *                      size (512 without it);
+ *   /DENSITY=d         MNT$_DENSITY, a foreign tape's density in bits per
+ *                      inch, 1600 or 6250, or DEFAULT (0), the drive's;
  *
  * and the service's flags, MNT$_FLAGS, two longwords of MNT$M_ and
  * MNT2$M_ bits:
@@ -36,7 +40,11 @@
  *                      writes none, and DCL shows a failure's when MOUNT
  *                      exits;
  *   /QUOTA, /NOQUOTA   disk quotas on or off (MNT2$M_DISKQ, MNT$M_NODISKQ);
- *   /NOUNLOAD          MNT$M_NOUNLOAD;
+ *   /FOREIGN           a tape for a program to read and write block by
+ *                      block, with no volume of VMS's on it
+ *                      (MNT$M_FOREIGN);
+ *   /NOUNLOAD          a tape's reel left in its drive at the dismount
+ *                      (MNT$M_NOUNLOAD);
  *   /OVERRIDE=keyword  a check left out: IDENTIFICATION (MNT$M_OVR_IDENT),
  *                      ACCESSIBILITY, EXPIRATION, LOCK, SETID,
  *                      SHADOW_MEMBERSHIP, OWNER_IDENTIFIER, SECURITY, and
@@ -151,7 +159,9 @@ DECLARE DEVICE      CHARACTER(255),
         COMMENT_LEN FIXED BINARY(15),
         FLAGS(2)    FIXED BINARY(31),    /* MNT$M_, then MNT2$M_ */
         OWNER       FIXED BINARY(31),    /* a UIC: group, then member */
-        VPROT       FIXED BINARY(15);    /* a protection mask */
+        VPROT       FIXED BINARY(15),    /* a protection mask */
+        BLOCKSIZE   FIXED BINARY(31),    /* bytes */
+        DENSITY     FIXED BINARY(31);    /* bits per inch, 0 the default */
 
 DECLARE CONTAINER     CHARACTER(255),
         CONTAINER_LEN FIXED BINARY(15),
@@ -242,6 +252,9 @@ ELSE IF NEGATED('QUOTA') THEN
 IF NEGATED('UNLOAD') THEN
     FLAGS(1) = FLAGS(1) + MNT$M_NOUNLOAD;
 
+IF ASSERTED('FOREIGN') THEN
+    FLAGS(1) = FLAGS(1) + MNT$M_FOREIGN;
+
 IF ANY_LABEL THEN
     FLAGS(1) = FLAGS(1) + MNT$M_OVR_IDENT;
 IF ASSERTED('OVERRIDE.ACCESSIBILITY') THEN
@@ -284,6 +297,16 @@ END;
 IF ASSERTED('PROTECTION') THEN DO;
     CALL READ_PROTECTION;
     CALL ADD_ITEM(MNT$_VPROT, 2, ADDR(VPROT));
+END;
+
+IF ASSERTED('BLOCKSIZE') THEN DO;
+    BLOCKSIZE = READ_NUMBER('BLOCKSIZE');
+    CALL ADD_ITEM(MNT$_BLOCKSIZE, 4, ADDR(BLOCKSIZE));
+END;
+
+IF ASSERTED('DENSITY') THEN DO;
+    DENSITY = READ_NUMBER('DENSITY');
+    CALL ADD_ITEM(MNT$_DENSITY, 4, ADDR(DENSITY));
 END;
 
 /* The list's end. */
@@ -601,6 +624,44 @@ IF MOD(STATUS, 2) = 0 THEN
     STATUS = SYS$EXIT(MOUNT_BADPARAM);
 
 END READ_PROTECTION;
+
+
+/* READ_NUMBER reads a qualifier's value, a number written in decimal,
+ * as /BLOCKSIZE and /DENSITY give them; /DENSITY=DEFAULT is 0, the
+ * drive's own density. Any other value is MOUNT's BADPARAM. Whether the
+ * number is one the tape can have is the service's to say. */
+READ_NUMBER: PROCEDURE(NAME) RETURNS(FIXED BINARY(31));
+
+DECLARE NAME     CHARACTER(*),
+        TEXT     CHARACTER(32),
+        TEXT_LEN FIXED BINARY(15),
+        VALUE    FIXED BINARY(31),
+        C        CHARACTER(1),
+        I        FIXED BINARY(31);
+
+STATUS = CLI$GET_VALUE(NAME, TEXT, TEXT_LEN);
+TEXT_LEN = TRIMMED(TEXT, TEXT_LEN);
+
+IF TEXT_LEN = 7 THEN
+    IF UPPER(SUBSTR(TEXT, 1, 7)) = 'DEFAULT' THEN
+        RETURN(0);
+
+/* At most nine digits, which a longword holds. */
+IF TEXT_LEN = 0 | TEXT_LEN > 9 THEN
+    STATUS = SYS$EXIT(MOUNT_BADPARAM);
+
+VALUE = 0;
+
+DO I = 1 TO TEXT_LEN;
+    C = SUBSTR(TEXT, I, 1);
+    IF C < '0' | C > '9' THEN
+        STATUS = SYS$EXIT(MOUNT_BADPARAM);
+    VALUE = VALUE * 10 + INDEX('0123456789', C) - 1;
+END;
+
+RETURN(VALUE);
+
+END READ_NUMBER;
 
 
 /* MOUNT_WITH_CONTAINER calls GOVAX$MOUNT_CONTAINER with the item list and

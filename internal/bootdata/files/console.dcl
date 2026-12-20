@@ -663,11 +663,20 @@ grammar console
                     /type=mount_override/list
         ! /CONTAINER="name" attaches a container for this mount, as an
         ! operator puts a pack in the drive (Phase 191, Decision 3): OPER,
-        ! and the container list or the host gate. /UNLOAD and /NOUNLOAD
-        ! are VMS's, accepted, and change nothing (Decision 10).
+        ! and the container list or the host gate. /NOUNLOAD leaves a
+        ! tape's reel in its drive at the dismount (Phase 198); for a disk
+        ! /UNLOAD and /NOUNLOAD change nothing (Phase 191, Decision 10).
         qualifier   container            -
                     /type=$string
         qualifier   unload
+        ! /FOREIGN mounts a tape for a program to read and write block by
+        ! block (Phase 198, Decision 8), with /BLOCKSIZE its default
+        ! block size and /DENSITY (DEFAULT, 1600, or 6250) its density.
+        qualifier   foreign
+        qualifier   blocksize            -
+                    /type=$number
+        qualifier   density              -
+                    /type=$any
         ! /OWNER_UIC and /PROTECTION give the volume an owner and a
         ! protection for this mount, in place of its home block's: VOLPRO
         ! or the volume's ownership, by the DCL Dictionary (Phase 193,
@@ -704,9 +713,11 @@ grammar console
                     /prompt="Device"
         ! /ABORT ends every mount of the volume, not one (Phase 148, A.9).
         qualifier   abort
-        ! /UNLOAD (VMS's default) and /NOUNLOAD change nothing: a standing
-        ! attachment stays in the drive, a mount's own goes with its volume
-        ! (Phase 191, Decision 10).
+        ! /UNLOAD (VMS's default) unloads a foreign tape's reel, which
+        ! leaves the drive empty, and /NOUNLOAD leaves it there (Phase
+        ! 198). For a disk they change nothing: a standing attachment
+        ! stays in the drive, a mount's own goes with its volume (Phase
+        ! 191, Decision 10).
         qualifier   unload
         ! /OVERRIDE=CHECKS: a volume with files open or images installed
         ! is marked for dismount, and goes when the last is closed

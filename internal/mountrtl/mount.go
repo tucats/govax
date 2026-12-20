@@ -157,7 +157,7 @@ func mount(env *corevms.Environment, argv []uint32) (uint32, error) {
 
 	items, status := decodeMountItems(env, list)
 	if status == 0 {
-		status = checkMountItems(items, labelNeeded(env, items))
+		status = checkMountItems(items, labelNeeded(env, items), onTape(env, items))
 	}
 
 	if status != 0 {
@@ -239,6 +239,10 @@ func decodeMountItems(env *corevms.Environment, list uint32) (corevms.MountItems
 			items.Owner, items.HasOwner = littleEndian(it.Data, 0), true
 		case itemCode("VPROT"):
 			items.Protection, items.HasProtection = uint16(littleEndian(it.Data[:min(len(it.Data), 2)], 0)), true
+		case itemCode("BLOCKSIZE"):
+			items.BlockSize = littleEndian(it.Data, 0)
+		case itemCode("DENSITY"):
+			items.Density, items.HasDensity = littleEndian(it.Data, 0), true
 		}
 	}
 
@@ -265,12 +269,24 @@ func littleEndian(data []byte, at int) uint32 {
 // ILLOPT (govax has no volume sets), with its own label DUPVOLNAM; UCS
 // ILLOPT, a tape's. needLabel is false for a mount that may leave the
 // label out (labelNeeded).
-func checkMountItems(items corevms.MountItems, needLabel bool) uint32 {
+//
+// tapeDrive says the device is a tape drive (docs/planning/PHASE-198 -
+// magtape driver.md, subtask 7): its mount may be foreign, and a foreign
+// one takes MNT$_BLOCKSIZE and MNT$_DENSITY, which the engine checks.
+// A tape's other items, and a tape's mount without MNT$M_FOREIGN, are
+// Phase 199's labeled tapes', ILLOPT until then.
+func checkMountItems(items corevms.MountItems, needLabel, tapeDrive bool) uint32 {
 	flag := func(name string) bool { return items.Flags&mountFlag(name) != 0 }
 
 	var shadowName, shadowMember, tape, illQual, confQual bool
 
+	foreignTape := tapeDrive && flag("FOREIGN")
+
 	for _, code := range items.Items {
+		if foreignTape && (code == itemCode("BLOCKSIZE") || code == itemCode("DENSITY")) {
+			continue
+		}
+
 		switch mountItemRules[code] {
 		case itemShadow:
 			if code == itemCode("SHANAM") {
@@ -310,7 +326,7 @@ func checkMountItems(items corevms.MountItems, needLabel bool) uint32 {
 		return vmserrors.MOUNT_ILLOPT
 	case illQual:
 		return vmserrors.MOUNT_ILLQUAL
-	case flag("FOREIGN"):
+	case flag("FOREIGN") && !tapeDrive:
 		// VMS 7.1 mounts a disk foreign; govax refuses it (the author's
 		// answer 3: a candidate phase), a deviation in DEVIATIONS.md.
 		return vmserrors.MOUNT_ILLOPT
@@ -332,6 +348,16 @@ func labelNeeded(env *corevms.Environment, items corevms.MountItems) bool {
 	}
 
 	return env.System.Volumes.NeedsLabel(env, items.Devices[0])
+}
+
+// onTape reports whether items' mount is of a tape drive
+// (VolumeServices.TapeDrive).
+func onTape(env *corevms.Environment, items corevms.MountItems) bool {
+	if len(items.Devices) == 0 {
+		return false
+	}
+
+	return env.System.Volumes.TapeDrive(env, items.Devices[0])
 }
 
 // labelGiven reports whether name, its trailing blanks dropped, is one

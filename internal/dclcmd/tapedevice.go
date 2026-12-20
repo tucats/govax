@@ -30,8 +30,9 @@ import (
 //
 // with a blank line before and after, as a disk's has. The density and
 // format are the drive's DEVDEPEND fields (MT$M_DENSITY and MT$M_FORMAT,
-// $MTDEF's), the parity its MT$M_PARITY bit. A mounted tape's lines are
-// Phase 199's.
+// $MTDEF's), the parity its MT$M_PARITY bit. A tape mounted foreign adds
+// its volume's lines (showTapeDeviceFull); a labeled tape's are Phase
+// 199's.
 
 // The $MTDEF fields of a tape drive's DEVDEPEND that SHOW DEVICE/FULL
 // shows, as VMS 7.1's MACRO gave them (testdata/tp197's S01;
@@ -84,18 +85,52 @@ func tapeFormat(devDepend uint32) string {
 	return fmt.Sprint(code)
 }
 
-// tapeVolumeStatus is the "Volume status:" line's list for a tape drive
-// with nothing mounted: "no-unload on dismount", as VMS 7.1 wrote it for
-// a loaded drive and an empty one alike, and the parity, odd unless
-// DEVDEPEND has MT$M_PARITY (testdata/tp197's D01; what sets the first,
-// and "even parity", unconfirmed).
-func tapeVolumeStatus(devDepend uint32) string {
+// The $MTDEF bits of DEVDEPEND that a tape's "Volume status:" line
+// tells (vmsdef.ProbedDefinitions).
+var (
+	mtBOT  = vmsdef.ProbedDefinitions["MT$M_BOT"]
+	mtEOF  = vmsdef.ProbedDefinitions["MT$M_EOF"]
+	mtEOT  = vmsdef.ProbedDefinitions["MT$M_EOT"]
+	mtHWL  = vmsdef.ProbedDefinitions["MT$M_HWL"]
+	mtLost = vmsdef.ProbedDefinitions["MT$M_LOST"]
+)
+
+// tapeVolumeStatus is the "Volume status:" line's list for a tape drive.
+// VMS 7.1 wrote "no-unload on dismount" for a drive with nothing mounted,
+// loaded or empty, and left it out for a tape mounted without /NOUNLOAD;
+// "beginning-of-tape" with DEVDEPEND's MT$M_BOT, "write-locked" with
+// MT$M_HWL; and the parity, odd unless DEVDEPEND has MT$M_PARITY
+// (testdata/tp197's D01, D03, F03, U01, and W01). The words for
+// MT$M_EOF, MT$M_EOT, and MT$M_LOST ("end-of-file", "end-of-tape",
+// "position lost"), and their places, are unconfirmed, as are "even
+// parity" and the phrase for a mount made /NOUNLOAD.
+func tapeVolumeStatus(devDepend uint32, unload bool) string {
+	words := []string{}
+	if !unload {
+		words = append(words, "no-unload on dismount")
+	}
+
+	for _, w := range []struct {
+		bit  uint32
+		word string
+	}{
+		{mtBOT, "beginning-of-tape"},
+		{mtEOF, "end-of-file"},
+		{mtEOT, "end-of-tape"},
+		{mtLost, "position lost"},
+		{mtHWL, "write-locked"},
+	} {
+		if devDepend&w.bit != 0 {
+			words = append(words, w.word)
+		}
+	}
+
 	parity := "odd parity"
 	if devDepend&mtParity != 0 {
 		parity = "even parity"
 	}
 
-	return "no-unload on dismount, " + parity
+	return strings.Join(append(words, parity), ", ")
 }
 
 // showTapeDeviceFull prints SHOW DEVICE/FULL of a tape drive, as this
@@ -104,7 +139,33 @@ func tapeVolumeStatus(devDepend uint32) string {
 // owner process is the one that allocated it ("SYSTEM", testdata/tp197's
 // D02), and its owner and protection its security profile's (the TAPE
 // template's S:RWPL,O:RWPL,G:R,W until SET SECURITY says otherwise).
+//
+// A tape mounted foreign (docs/planning/PHASE-198 - magtape driver.md,
+// subtask 7) is shown as VMS 7.1 showed one (tp197's D03 and W01):
+//
+//	Magtape SIMVAX$MUA0:, device type TU81, is online, allocated, deallocate on
+//	    dismount, mounted foreign, record-oriented device, file-oriented device,
+//	    available to cluster, error logging is enabled.
+//
+//	    Error count                    0    Operations completed                 24
+//	    Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+//	    Owner process ID        0000020E    Dev Prot            S:RWPL,O:RWPL,G:R,W
+//	    Reference count                2    Default buffer size                 512
+//
+//	    Volume label            "      "    Relative volume no.                   0
+//	    Record size                    0    Transaction count                     1
+//	    Mount status             Process    Mount count                           1
+//	    ACP process name              ""
+//	    Density                     6250    Format                        Normal-11
+//
+//	  Volume status:  beginning-of-tape, odd parity.
+//
+// "software write-locked" follows "mounted foreign" for a mount that
+// can't write, and the drive is "record-oriented" from its first
+// foreign mount on (tp197's U01).
 func (c *Context) showTapeDeviceFull(d *iodev.Device) {
+	m, mounted := c.Mounts.TapeMounted(d.Name)
+
 	phrases := []string{}
 	if typeName, ok := iodev.DeviceTypeName(d.DevClass, d.DevType); ok {
 		phrases = append(phrases, "device type "+typeName)
@@ -114,6 +175,22 @@ func (c *Context) showTapeDeviceFull(d *iodev.Device) {
 
 	if d.Allocated() {
 		phrases = append(phrases, "allocated")
+
+		if d.AllocMode == mountAllocationMode {
+			phrases = append(phrases, "deallocate on dismount")
+		}
+	}
+
+	if mounted {
+		phrases = append(phrases, "mounted foreign")
+
+		if !m.Writable {
+			phrases = append(phrases, "software write-locked")
+		}
+	}
+
+	if d.DevChar&devCharRecord != 0 {
+		phrases = append(phrases, "record-oriented device")
 	}
 
 	phrases = append(phrases, "file-oriented device", "available to cluster", "error logging is enabled")
@@ -146,9 +223,19 @@ func (c *Context) showTapeDeviceFull(d *iodev.Device) {
 	c.vmsRow("Owner process", owner, "Owner UIC", c.uicText(ownerUIC))
 	c.vmsRow("Owner process ID", fmt.Sprintf("%08X", d.PID), "Dev Prot", protectionText(protection))
 	c.vmsRow("Reference count", c.referenceCount(d), "Default buffer size", d.DevBufSize)
+
+	if mounted {
+		// A foreign tape's label is the ANSI label's six blanks.
+		c.Printf("\n")
+		c.vmsRow("Volume label", `"      "`, "Relative volume no.", 0)
+		c.vmsRow("Record size", d.RecSize, "Transaction count", 1)
+		c.vmsRow("Mount status", mountStatus(m.Owner.Kind), "Mount count", 1)
+		c.Printf("    %s%*s\n", "ACP process name", 32-len("ACP process name"), `""`)
+	}
+
 	c.vmsRow("Density", tapeDensity(d.DevDepend), "Format", tapeFormat(d.DevDepend))
 	c.Printf("\n")
-	c.Printf("  Volume status:  %s.\n", tapeVolumeStatus(d.DevDepend))
+	c.Printf("  Volume status:  %s.\n", tapeVolumeStatus(d.DevDepend, mounted && !m.NoUnload))
 	c.Printf("\n")
 }
 

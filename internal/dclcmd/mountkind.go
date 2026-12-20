@@ -76,6 +76,20 @@ type MountQualifiers struct {
 	// QUOTA, which need OPER too, checked after the device's protection,
 	// and change nothing on govax's disks (Decisions 4 and 5).
 	Processor, OperItems bool
+
+	// Foreign is /FOREIGN (MNT$M_FOREIGN): a tape mounted for a program
+	// to read and write block by block, with no volume of VMS's on it
+	// (docs/planning/PHASE-198 - magtape driver.md, Decision 8).
+	// NoUnload is /NOUNLOAD (MNT$M_NOUNLOAD): DISMOUNT leaves the reel in
+	// the drive.
+	Foreign, NoUnload bool
+
+	// BlockSize is /BLOCKSIZE (MNT$_BLOCKSIZE), a foreign tape's default
+	// block size, 0 for none given (512). Density is /DENSITY
+	// (MNT$_DENSITY) in bits per inch, 0 for DEFAULT, when HasDensity.
+	BlockSize  uint32
+	Density    uint32
+	HasDensity bool
 }
 
 // overrides reports whether q's /OVERRIDE has keyword.

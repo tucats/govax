@@ -2,10 +2,13 @@
 
    Mounts the volume in a disk drive, so that the DCL commands, and
    programs through RMS, can use its files.  A drive holds a container,
-   a host file that holds an ODS-2 volume, when an operator attaches one
-   (SYSMAN's CONTAINER ATTACH, or govax's --attach option), or for one
-   mount, with /CONTAINER.  MOUNT can also mount a RAM disk, a volume
-   held in the memory of govax, which has no container.
+   a host file that holds an ODS-2 volume, when an operator attaches
+   one with the SYSMAN command CONTAINER ATTACH or the govax option
+   --attach.  /CONTAINER attaches a container for a single mount.
+
+   MOUNT can also mount a RAM disk, which is a volume that govax holds
+   in memory, with no container.  With /FOREIGN, MOUNT mounts the reel
+   in a tape drive (MUA0 to MUA3) for a program to read and write.
 
    Format
 
@@ -17,7 +20,7 @@
 
    The device to mount the volume on, such as DUA1.  A colon after the
    name is optional.  A logical name is translated to the device that it
-   names; a leading underscore (_DUA1:) prevents the translation.  A
+   names.  A leading underscore (_DUA1:) prevents the translation.  A
    controller with no unit number (DUA) selects its first unit that has
    nothing mounted on it, which the %MOUNT-I-MOUNTED message names.  An
    MD device (MDA0) is a RAM disk, which DEFINE/DEVICE must have
@@ -33,7 +36,7 @@
      %MOUNT-F-INCVOLLABEL, incorrect volume label
      -MOUNT-I-VOLIDENT, label = 'USERDISK    ', owner = '            ', format = 'DECFILE11B  '
 
-   The comparison is exact: DCL converts a label that is not quoted to
+   The comparison is exact.  DCL converts a label that is not quoted to
    uppercase, and a quoted label must have the same case as the label of
    the volume.  Trailing blanks are ignored.  If you omit the label when
    you type the command at the terminal, MOUNT prompts for it (_Label:),
@@ -89,7 +92,8 @@
      %MOUNT-F-MEDOFL, medium is offline
 
    With /ASSIST, the default, MOUNT asks the operators for the volume
-   instead (see /ASSIST).
+   instead (see /ASSIST).  A tape drive with no reel is different:
+   MOUNT of an empty tape drive fails immediately, even with /ASSIST.
 
    MOUNT is a program, SYS$SYSTEM:VMOUNT.EXE, which calls the $MOUNT
    system service.  The service makes every check and writes every
@@ -97,8 +101,8 @@
    $MOUNT itself is held to the same rules.
 
    Mounting the volume of an attached container requires no privilege
-   beyond those of the kind of volume.  Attaching a container is the
-   operator's: MOUNT/CONTAINER requires the OPER privilege.
+   beyond those of the kind of volume.  Attaching a container is an
+   operator task, so MOUNT/CONTAINER requires the OPER privilege.
 
    As the VMS MOUNT command does, MOUNT defines the logical name
    DISK$label (DISK$USERDISK for a volume labeled USERDISK), so that you
@@ -129,8 +133,8 @@
    /ASSIST (the default)
    /NOASSIST
 
-   Controls whether a mount that fails for want of its volume asks the
-   operators for help.  The volume is wanted when the drive is empty,
+   Controls whether a mount that fails because its volume is missing
+   asks the operators for help.  The volume is wanted when the drive is empty,
    when it holds another volume, and when another job has the device.
    With /ASSIST, MOUNT sends a request to the operators enabled for the
    DISKS and DEVICES classes, and waits:
@@ -163,6 +167,16 @@
    privilege, for the mailbox that the reply comes back to
    (%MOUNT-F-NOPRIV).
 
+/BLOCKSIZE
+
+   /BLOCKSIZE=n
+
+   Specifies the default block size, in bytes, of a tape that is
+   mounted with /FOREIGN.  The value is from 18 to 65534; any other
+   value causes %MOUNT-F-BADPARAM.  $GETDVI and SHOW DEVICE/FULL report
+   the block size as the default buffer size of the drive.  Without
+   /BLOCKSIZE, the block size is 512.
+
 /COMMENT
 
    /COMMENT="text"
@@ -187,6 +201,38 @@
    refuses another (%MOUNT-F-DRIVEFULL).  With /CONTAINER the volume
    label is optional, and is checked when you specify it.
    INITIALIZE/CONTAINER creates a new container.
+
+/DENSITY
+
+   /DENSITY=density
+
+   Sets the density of a tape that is mounted with /FOREIGN.  The
+   density is DEFAULT, 1600, or 6250 bits per inch.  DEFAULT is the
+   density of the drive, which is 6250 for a TU81.  A TU81 supports no
+   other density, so /DENSITY=800 causes %MOUNT-F-BADPARAM, and the
+   tape is not mounted.
+
+/FOREIGN
+
+   Mounts the reel in a tape drive for a program to read and write
+   block by block, with the $QIO functions of the magnetic tape driver.
+   A foreign tape holds no files that VMS reads.  The volume label is
+   optional, and MOUNT ignores it.
+
+   MOUNT rewinds the tape.  For a private mount, MOUNT allocates the
+   drive to you, and DISMOUNT deallocates it.  While the tape is
+   mounted, any process that the protection of the drive allows can
+   read and write the tape, without the LOG_IO privilege.  A reel
+   without its write ring (CONTAINER ATTACH/NOWRITE) is mounted
+   read-only, and MOUNT displays %MOUNT-I-WRITELOCK.
+
+   Without /FOREIGN, MOUNT reads the first block of the tape to find
+   the VOL1 label of an ANSI labeled tape.  A reel without one, blank or
+   not, causes %MOUNT-F-NOTLABELMT.  Mounting a labeled tape is not yet
+   supported.
+
+   /FOREIGN applies only to tapes.  A disk mounted with /FOREIGN causes
+   %MOUNT-F-ILLOPT.
 
 /GROUP
 
@@ -221,7 +267,7 @@
    /OVERRIDE=(keyword[,...])
 
    Inhibits checks that MOUNT makes.  IDENTIFICATION mounts the volume
-   whatever its label, and requires no privilege; the volume is private,
+   regardless of its label, and requires no privilege; the volume is private,
    and IDENTIFICATION cannot be combined with /SYSTEM, /GROUP, or /SHARE
    (%MOUNT-F-CONFQUAL).  MOUNT also accepts the other VMS keywords:
    ACCESSIBILITY, EXPIRATION, LIMITED_SEARCH, LOCK, NO_FORCED_ERROR,
@@ -245,7 +291,7 @@
 
    /PROTECTION=(category[:access][,...])
 
-   Gives the volume a protection for this mount, in place of the
+   Assigns the volume a protection for this mount, in place of the
    protection that the volume records.  The categories are SYSTEM,
    OWNER, GROUP, and WORLD, and the access is any of R (read), W
    (write), E (execute, which is create on a volume), and D (delete).
@@ -297,7 +343,10 @@
 
       /[NO]UNLOAD
 
-   Accepted for compatibility with VMS, and has no effect.
+   Controls whether DISMOUNT unloads the reel of a tape.  By default,
+   DISMOUNT unloads the reel, which leaves the drive empty.  /NOUNLOAD
+   leaves the reel in the drive, rewound.  For a disk, /UNLOAD and
+   /NOUNLOAD have no effect.
 
 /WRITE
 
@@ -327,3 +376,9 @@
 
      Makes a RAM disk of 20000 blocks and mounts it with a new volume
      labeled WORKAREA.
+
+   4.$ MOUNT/FOREIGN/BLOCKSIZE=8192 MUA0:
+     %MOUNT-I-MOUNTED,  mounted on _GOVAX$MUA0:
+
+     Mounts the reel in MUA0 for a program to read and write, with a
+     default block size of 8192 bytes.

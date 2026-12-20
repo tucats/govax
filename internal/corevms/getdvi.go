@@ -111,10 +111,10 @@ var dviItemsByName = map[string]dviItemFunc{
 
 	// A volume's place in its volume set, and the set's size: 0 and 0
 	// for a drive with nothing mounted, as VMS 7.1's tape drives said
-	// (testdata/tp197's D01), and a mounted disk, a set of one, 0 and 1
+	// (testdata/tp197's D01), a mounted disk, a set of one, 0 and 1
 	// (SHOW DEVICE/FULL's "Relative volume number 0"; the count
-	// unconfirmed).
-	"DVI$_VOLNUMBER": func(*Environment, *iodev.Device) itemValue { return itemLong(0) },
+	// unconfirmed), and a tape mounted foreign 1 and 0 (tp197's D03).
+	"DVI$_VOLNUMBER": func(env *Environment, d *iodev.Device) itemValue { return itemLong(env.volumeNumber(d)) },
 	"DVI$_VOLCOUNT":  func(env *Environment, d *iodev.Device) itemValue { return itemLong(env.volumeCount(d)) },
 
 	// Clusters: a single node, serving its own devices.
@@ -343,11 +343,12 @@ const (
 // system or group volume's, without DEADMO, unconfirmed).
 //
 // A tape drive is on line too, loaded or empty: VMS 7.1's MUA0:, with a
-// reel, and MUA1:, without one, both said %X10 (testdata/tp197's D01).
+// reel, and MUA1:, without one, both said %X10 (testdata/tp197's D01);
+// a tape mounted foreign adds its mount's bits (tapeMountStatus).
 func (env *Environment) unitStatus(d *iodev.Device) uint32 {
 	sts := d.STS
 	if d.DevClass == iodev.DeviceClassTape {
-		return sts | ucbOnline
+		return sts | ucbOnline | env.tapeMountStatus(d)
 	}
 
 	if d.DevClass != iodev.DeviceClassDisk {
@@ -386,6 +387,10 @@ func (env *Environment) devSts(d *iodev.Device) uint32 {
 // a system or group volume's own), and the device record's (0) with
 // nothing mounted (Decision 9, as VMS 7.1 counted: the phase doc's A.9).
 func (env *Environment) mountCount(d *iodev.Device) uint32 {
+	if _, mounted := env.tapeMount(d); mounted {
+		return 1
+	}
+
 	if env.Mounts != nil {
 		if o, mounted := env.Mounts.Ownership(d.Name); mounted {
 			return uint32(o.MountCount())
@@ -408,6 +413,13 @@ func (env *Environment) refCount(d *iodev.Device) uint32 {
 
 	if d.Allocated() {
 		n++
+	}
+
+	// A tape mounted foreign is referred to by its mount, as a disk's
+	// volume is (VMS 7.1's REFCNT 2 for one allocated by its mount:
+	// testdata/tp197's D03).
+	if _, mounted := env.tapeMount(d); mounted {
+		return n + 1
 	}
 
 	if d.DevClass != iodev.DeviceClassDisk {
@@ -435,6 +447,11 @@ func (env *Environment) transactionCount(d *iodev.Device) uint32 {
 		return 0
 	}
 
+	// A tape mounted foreign: 1, as VMS 7.1's (testdata/tp197's D03).
+	if _, mounted := env.tapeMount(d); mounted {
+		return 1
+	}
+
 	if _, mounted := env.Mounts.Lookup(d.Name); !mounted {
 		return 0
 	}
@@ -455,6 +472,14 @@ func (env *Environment) transactionCount(d *iodev.Device) uint32 {
 func (env *Environment) logicalVolumeName(d *iodev.Device) string {
 	if env.Mounts == nil {
 		return ""
+	}
+
+	// A tape mounted foreign has no label, and VMS 7.1 gave TAPE$
+	// (testdata/tp197's D03). Whether a logical name MOUNT gave it
+	// takes its place, as a disk's does, is unconfirmed: govax gives
+	// TAPE$ always.
+	if _, mounted := env.tapeMount(d); mounted {
+		return "TAPE$"
 	}
 
 	o, mounted := env.Mounts.Ownership(d.Name)
@@ -831,4 +856,48 @@ func (env *Environment) operationCount(d *iodev.Device) uint32 {
 	}
 
 	return d.OpCnt
+}
+
+// tapeMount is the mount of the tape drive d, if d is one with a tape
+// mounted.
+func (env *Environment) tapeMount(d *iodev.Device) (rms.TapeMount, bool) {
+	if d.DevClass != iodev.DeviceClassTape || env.Mounts == nil {
+		return rms.TapeMount{}, false
+	}
+
+	return env.Mounts.TapeMounted(d.Name)
+}
+
+// tapeMountStatus is the unit status a tape drive's mount adds: VALID,
+// DEADMO for a private mount, whose drive MOUNT allocated, and UNLOAD
+// unless the mount was /NOUNLOAD, as VMS 7.1's showed %X1C10 for a
+// private foreign mount (testdata/tp197's D03 and W01; the others
+// unconfirmed). A drive with no tape mounted adds nothing.
+func (env *Environment) tapeMountStatus(d *iodev.Device) uint32 {
+	m, mounted := env.tapeMount(d)
+	if !mounted {
+		return 0
+	}
+
+	sts := uint32(ucbValid)
+
+	if !m.NoUnload {
+		sts |= ucbUnload
+	}
+
+	if m.Owner.Kind == rms.MountPrivate || m.Owner.Kind == rms.MountShared {
+		sts |= ucbDeadmo
+	}
+
+	return sts
+}
+
+// volumeNumber is d's DVI$_VOLNUMBER: 1 for a tape mounted foreign, the
+// first volume of its set, and 0 otherwise (the items' comment).
+func (env *Environment) volumeNumber(d *iodev.Device) uint32 {
+	if _, mounted := env.tapeMount(d); mounted {
+		return 1
+	}
+
+	return 0
 }

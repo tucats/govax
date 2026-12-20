@@ -378,6 +378,11 @@ func (c *Context) mountCommand(req MountRequest) error {
 		return err
 	}
 
+	// A tape drive's mount (tapemount.go).
+	if d, tape := c.tapeDrive(physical); tape {
+		return c.mountTape(d, physical, strings.TrimRight(req.Label, " "), req.LogicalName, q, kind)
+	}
+
 	// A device the system has that holds no volume: NOTFILEDEV for a
 	// terminal, and DEVALLOC for NL:, as VMS 7.1's $MOUNT returned them
 	// (testdata/mnt193's D cases).
@@ -1139,6 +1144,13 @@ func (c *Context) dismountCommand(device string, abort bool) error {
 	// message of DISMOUNT's (testdata/mnt193b's K01).
 	if physical, err := c.mountDevice(device); err == nil && c.Mounts.MarkedForDismount(physical) {
 		return vmserrors.New(vmserrors.SS_DEVNOTMOUNT)
+	}
+
+	// A tape drive's dismount (tapemount.go), /ABORT or not.
+	if physical, err := c.mountDevice(device); err == nil {
+		if d, tape := c.tapeDrive(physical); tape {
+			return c.dismountTape(d, physical, c.noUnload)
+		}
 	}
 
 	if abort {
