@@ -31,7 +31,7 @@ end of the file treated as the end of the medium.
 - Guest: OpenVMS VAX V7.1
 - TQ as it comes, with no SET commands for it in the configuration
   file. VMS sees TQ0 as MUA0:, a TU81.
-- Host: macOS
+- Host: macOS 27.3
 
 ## How to reproduce it
 
@@ -71,7 +71,7 @@ After the writes, the image is 96 bytes:
 
 ## What we saw
 
-We first met this in a longer test of VMS's magnetic tape driver. A
+I first saw this in a longer test of VMS's magnetic tape driver. A
 program issued `IO$_SKIPRECORD` with a count of 1, one call at a time,
 on a tape that VMS had written: six records, a tape mark, a record, and
 two tape marks. The space over the second tape mark completed with
@@ -81,8 +81,30 @@ the summary.
 In the same test, two `IO$_READLBLK` calls at the end of the same
 image each returned status `%X01F4` (position lost) without trouble.
 
-TQEOF's own output on simh (to be added after it is run):
+TQEOF's own output on simh:
 
 ```text
-(output here)
+$ MACRO TQEOF
+$ LINK TQEOF
+$ MOUNT/FOREIGN MUA0:
+%MOUNT-I-MOUNTED,  mounted on _SIMVAX$MUA0:
+$ RUN TQEOF
+$ASSIGN MUA0:: R0=%X00000001
+REWIND: R0=%X00000001 IOSB status=%X0001 count=0
+WRITELBLK of 80 bytes: R0=%X00000001 IOSB status=%X0001 count=80
+WRITEOF: R0=%X00000001 IOSB status=%X0001 count=0
+WRITEOF: R0=%X00000001 IOSB status=%X0001 count=0
+REWIND: R0=%X00000001 IOSB status=%X0001 count=0
+SKIPRECORD 1 over the record: R0=%X00000001 IOSB status=%X0001 count=1
+SKIPRECORD 1 over the first tape mark: R0=%X00000001 IOSB status=%X0870 count=1
+SKIPRECORD 1 over the second tape mark: R0=%X00000001 IOSB status=%X0870 count=1
+Next: SKIPRECORD 1 from the end of the data
+%SIM-ERROR: Unexpected internal error while processing event for TQ0 which returned 66 - I/O error
+
+I/O error, PC: 80590F5B (BBS R1,@#80004EC0,80590F47)
+sim> cont
+
+SKIPRECORD 1 from the end of the data: R0=%X00000001 IOSB status=%X008C count=1
+$ 
+
 ```
