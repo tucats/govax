@@ -20,7 +20,9 @@
                          Put a container in an empty disk drive, or a
                          reel in an empty tape drive, without mounting
                          it (/NOWRITE write-locks the drive, /CREATE
-                         creates a blank reel)
+                         creates a blank reel, /CAPACITY=m gives the
+                         reel an end of tape after m million bytes, 0
+                         for none)
      CONTAINER DETACH device
                          Take the container out of a drive whose volume
                          isn't mounted

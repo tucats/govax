@@ -240,8 +240,31 @@ That run showed more of what govax does otherwise, among them:
 
 ## The oracle
 
-The oracle is not written yet. It is to be multitest's
-`TestDRV198Oracle`, which runs the probe at govax, holds the cases to
-VMS's captures, S00 to L01 to `vax/drv198.capture` and O01 on to
-`vax/drv198b.capture`, and holds the reels govax writes to `vax/*.tap`,
-byte for byte.
+Multitest's `TestDRV198Oracle` runs the probe at govax, a multiuser
+system with the node name SIMVAX, and compares each case but S00 (each
+system's own setup) with VMS's captures. Cases S00 to L01 are compared
+with `vax/drv198.capture`, and O01 on with `vax/drv198b.capture`. The
+reels that govax writes are compared with `vax/*.tap`, byte for byte.
+
+Before the comparison, `drv198Masks` replaces what each system makes
+its own:
+
+- process IDs, the owner process ID, and the created process's ID;
+- SHOW TIME's date and time;
+- the name of the job's logical name table, `LNM$JOB_` and an address;
+- the `$STATUS` that another job's DISMOUNT left in G03 (VMS's
+  `%X7FFEC964` is an address in P1 space, not a condition value);
+- the buffer of a sense that failed, which the driver leaves as it was;
+- the loading of a reel in the empty MUA2: (the Y cases), which is
+  simh's console stop and ATTACH on VMS, and SYSMAN's CONTAINER ATTACH
+  at govax, both replaced by "(a reel loaded)".
+
+`drv198Differ` lists the cases that still differ, each with its reason,
+and the oracle fails when a listed case starts to match. Only Y02 is
+listed. VMS's MOUNT/FOREIGN of an empty drive waited for a reel, and
+continued when the reel was loaded. govax's MOUNT fails at once with
+`%MOUNT-F-MEDOFL`, as it does for an empty disk drive (the phase doc's
+Decision 9).
+
+To see govax's whole capture, set `DRV198_DUMP` to a file name, and
+the oracle writes it there.

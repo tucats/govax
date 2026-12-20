@@ -4592,10 +4592,9 @@ Three things make devices:
   the last one used, and removes it again when the mailbox is deleted
   (`corevms/mailbox.go`).
 
-The class decides the driver: terminal (66), disk (1), or mailbox (160).
-A device of any other class, which DEFINE/DEVICE can make, has no driver,
-and every `$QIO` to it is `SS$_ILLIOFUNC`; a tape drive (class 2) is
-such a device for now (8.9).
+The class decides the driver: terminal (66), disk (1), tape (2), or
+mailbox (160). A device of any other class, which DEFINE/DEVICE can
+make, has no driver, and every `$QIO` to it is `SS$_ILLIOFUNC`.
 
 **Names.** A program names a device as VMS lets it: `TTA0:`, `TT:`,
 `SYS$OUTPUT`, `_DUA1:`, `GOVAX$DUA1:`. `Environment.deviceName`
@@ -5498,6 +5497,64 @@ the reel, so that a reel has one position. A loaded drive answers
 `$GETDVI` and SHOW DEVICE as an empty one does, on line, as VMS 7.1's
 did until a program used the tape.
 
+**The tape unit** (`rms.TapeUnit`, `rms/tapeunit.go`) is the drive's
+state over the reel, one per drive: whether the volume is *valid*
+(acknowledged since the reel was loaded), the density the drive
+reports, and what the last operation met (BOT, a tape mark, EOT, or a
+*lost position*). Each operation is a method that moves the reel and
+returns an outcome: a record read, a tape mark met, BOT reached, a
+record too long. The unit knows no VMS statuses. Its `State` gives
+the drive's DEVDEPEND longword (`MT$M_BOT`, `MT$M_EOF`, `MT$M_EOT`,
+`MT$M_LOST`, `MT$M_HWL`, the density and format), which a TU81
+reported in every I/O status block.
+
+**The driver** (`corevms/tapedriver.go`) is a function table like the
+disk's (8.3). Each function passes one gate (`tapeUnit`), then calls
+the unit and builds the IOSB: the status in the first word, the count
+of bytes or of records and files skipped in the second, and DEVDEPEND
+in the second longword. After every function it copies the drive's
+state to the device record, where `$GETDVI` and SHOW DEVICE read it.
+The gate decides, in order:
+
+1. **Who may.** A logical function (READLBLK, WRITELBLK, WRITEOF, the
+   skips, REWIND, UNLOAD, SENSEMODE, SETMODE) needs `LOG_IO` or
+   `PHY_IO`. On a tape mounted foreign, logical (L) access to the drive
+   allows it instead. A physical function (READPBLK, WRITEPBLK,
+   SENSECHAR, SETCHAR, PACKACK, AVAILABLE, DSE, NOP) needs `PHY_IO`, or
+   `LOG_IO` on a tape mounted foreign. A virtual function (READVBLK,
+   WRITEVBLK) is a logical one on a tape mounted foreign, and
+   `SS$_NOPRIV` on one not mounted. A refusal is the `$QIO`'s R0.
+2. **Writing.** A tape mounted `/NOWRITE` refuses every function that
+   writes, in R0, with `SS$_WRITLCK`.
+3. **Validity.** Until a PACKACK makes the volume valid, and again after
+   an AVAILABLE or an unload, a logical function completes with
+   `SS$_VOLINV` and a physical one with `SS$_MEDOFL`, reel or no reel.
+   A program that uses a tape it hasn't mounted issues IO$_PACKACK
+   first, as MOUNT does.
+
+A transfer of 0 bytes completes at once with a count of 0; one of 1 to
+13 bytes, less than a TU81's shortest record, is `SS$_BADPARAM`. A read
+of a record longer than the buffer is `SS$_DATAOVERUN`, with the
+record's first bytes and its full length. A reverse read puts the record
+at the start of the buffer, in forward order. A record over 65,535
+bytes, which no TU81 could write, is `SS$_CTRLERR`, and the position is
+lost. A lost position refuses nothing, but stays reported until a
+rewind.
+
+The density follows what VMS 7.1 showed on simh's TU81: a sense reports
+1600 bits per inch, and a set, a foreign mount, or the first record
+read or written at BOT after a PACKACK changes it to 6250. BOT shows in
+DEVDEPEND only after an operation meets it, such as a REWIND or a
+reverse skip that stops there.
+
+**MOUNT/FOREIGN** (`dclcmd/tapemount.go`) acknowledges the reel, records
+the mount in RMS's mount table as a private mount of the job, allocates
+the drive, and defines the logical name (`TAPE$` without one). The
+device record takes the values VMS's MOUNT gave: `DEV$M_FOR` and
+`DEV$M_MNT`, record-oriented, the default buffer size from `/BLOCKSIZE`,
+and the operations VMS's MOUNT counted. A labeled tape's mount, through
+the tape ACP, is not yet supported.
+
 ### 8.10 What's VMS's and what isn't
 
 - **No I/O hardware and no interrupts.** No device interrupts, IRPs, fork
@@ -5506,9 +5563,9 @@ did until a program used the tape.
 - **The UCB, the CCB, and the IRP are Go records**, not in VAX memory, so
   a privileged program looking for VMS's I/O database finds none. Channel
   numbers are 8, 16, 24, ..., not offsets into a CCB table in P1.
-- **Four drivers**: terminal, null, mailbox, disk. Tape drives hold
-  reels (8.9) but have no driver: `$QIO` to one is `SS$_ILLIOFUNC`, and
-  MOUNT and INITIALIZE of a reel are refused. No printers,
+- **Five drivers**: terminal, null, mailbox, disk, and tape (8.9). A
+  tape can be mounted only foreign: labeled tapes, the tape ACP, and
+  INITIALIZE of a reel are not yet supported. No printers,
   network devices, or associated mailboxes (`$ASSIGN`'s mailbox name is
   kept and not used).
 - **No I/O quotas** charged: BIOLM, DIOLM, BYTLM, and ASTLM never refuse a

@@ -179,11 +179,19 @@ The program's are Phase 197's Part B. This phase's own:
    by skips; a SKIPRECORD stopped by a tape mark is SS$_ENDOFFILE, by
    EOT SS$_ENDOFTAPE, and by BOT SS$_NORMAL; a reverse SKIPFILE counts
    the BOT it stops at as a file, as the manual's words have it.
+   *(Settled by drv198, mostly otherwise: a lost position refuses
+   nothing, a long record is CTRLERR, noise blocks are records, a read's
+   buffer of 0 bytes is NORMAL, skips cross the logical end and EOT, and
+   a reverse SKIPFILE doesn't count BOT; see the progress log's
+   subtask 8. A record with the error flag stays unconfirmed.)*
 4. **Volume valid.** A logical or virtual function to a drive with no
    mounted volume is SS$_DEVNOTMOUNT; a physical one before a PACKACK
    (volume not valid) is SS$_VOLINV, and to an empty drive SS$_MEDOFL.
    MOUNT/FOREIGN makes the volume valid as its PACKACK does; an unload
    (IO$_UNLOAD, REWINDOFF, DISMOUNT's) and AVAILABLE end it.
+   *(Settled by drv198 otherwise: until a PACKACK a logical function is
+   VOLINV and a physical one MEDOFL, reel or not, and both work on a
+   valid drive not mounted; see the progress log's subtask 8.)*
 5. **An unload takes the reel out**, as simh's TQ did in tp197's U01:
    the attachment is detached and the drive is empty afterwards. The
    container list and the host lock aren't asked: the reel leaves,
@@ -259,6 +267,7 @@ The program's are Phase 197's Part B. This phase's own:
    CONTAINER ATTACH/CAPACITY), HELP, VAX-VMS-INTERNALS.md's tape
    section, MACRO32-MANUAL.md's example if one fits, the drv198 README,
    PLAN.md.
+   (done 2026-12-20)
 
 ## Probe
 
@@ -272,8 +281,23 @@ run.
 
 ## Where things stand
 
-Started 2026-12-20; the survey, the decisions, and the subtasks are
-written.
+Done 2026-12-20. The driver, MOUNT/FOREIGN, and DISMOUNT of a tape
+match VMS 7.1's drv198 captures and reels, but for Y02. The follow-ups:
+
+- **Decision 9, the author's call.** VMS's MOUNT/FOREIGN of an empty
+  tape drive waited for a reel and continued when one was loaded (Y02);
+  govax's fails at once with MEDOFL, as an empty disk drive's mount
+  does. If govax is to wait, it is for the operator's CONTAINER ATTACH,
+  and Y02 leaves `drv198Differ`.
+- **Unconfirmed:** a record with the error flag (Decision 3: PARITY
+  with LOST), which simh's TQ can't play (`testdata/simh/tqflag`); the
+  one operation that a mount refused for its /BLOCKSIZE counts.
+- **simh's defects**: `testdata/simh/tqeof` and `tqflag` are reports
+  for simh's developers, the author's to send.
+- **/PROCESSOR** without /FOREIGN requires OPER and has no other effect,
+  as govax has no ACPs.
+- **INITIALIZE of a reel**, labeled tapes, and READVBLK and WRITEVBLK
+  through the tape ACP are Phase 199's.
 
 ## Progress log
 
@@ -562,3 +586,15 @@ written.
   simh can't play one). HELP MOUNT tells it: /BLOCKSIZE's limit and
   SZTOOBIG, /DENSITY's 800, a foreign tape's label, private mount,
   TAPE$, and access, and /PROCESSOR (OPER, no other effect on govax).
+- Subtask 9: the documents. USERS-GUIDE.md: MOUNT's format with
+  /FOREIGN, /BLOCKSIZE, /DENSITY, and /PROCESSOR; "Tapes mounted
+  foreign" (an example run at govax, the label, the private mount,
+  TAPE$, the qualifiers, access, the unload, an empty drive);
+  CONTAINER ATTACH/CAPACITY and `vax.tape.capacity`; `$MOUNT`'s
+  foreign tape items. HELP: MOUNT (reviewed against STYLE-GUIDE.md,
+  its chained sentences split), DISMOUNT (another job's foreign tape),
+  SYSMAN (/CAPACITY). VAX-VMS-INTERNALS.md's 8.9: the tape unit, the
+  driver and its gate, transfers, the density and BOT, MOUNT/FOREIGN;
+  8.1 and 8.10 count the tape driver. MACRO32-MANUAL.md: "Reading and
+  writing a tape" (TAPES.MAR, run at govax) and `$MTDEF` among the
+  definitions. The drv198 README's oracle section, PLAN.md, CLAUDE.md.

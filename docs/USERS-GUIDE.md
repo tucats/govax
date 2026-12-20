@@ -3484,6 +3484,12 @@ Container "project.dsk" detached from _GOVAX$DUA2:
     doesn't become a blank tape.
   - A write-locked tape drive behaves like a reel without its write
     ring.
+  - `/CAPACITY=m` gives the reel an end of tape after m million bytes
+    of its file, and 0 gives it none. Writes past the end of tape
+    continue, with the end-of-tape warning. Without `/CAPACITY`, the
+    configuration key `vax.tape.capacity` sets the capacity, and if it
+    isn't set, a reel has the capacity of a TU81 reel, 188,743,680
+    bytes.
 - `CONTAINER DETACH device` takes it out. The volume must be dismounted
   first.
 - `CONTAINER SHOW [device]` lists the drives' containers. A *static*
@@ -6458,7 +6464,8 @@ $ MOUNT DUA2: SCRATCH
 MOUNT [/SYSTEM | /GROUP | /SHARE | /NOSHARE] [/NOWRITE] [/[NO]QUOTA] [/NOLOG]
       [/[NO]ASSIST] [/COMMENT="text"] [/NOMESSAGE]
       [/OVERRIDE=(keyword[,...])] [/OWNER_UIC=uic] [/PROTECTION=(code)]
-      [/CONTAINER="container"] [/[NO]UNLOAD]
+      [/CONTAINER="container"] [/[NO]UNLOAD] [/PROCESSOR=keyword]
+      [/FOREIGN [/BLOCKSIZE=n] [/DENSITY=density]]
       device [label] [logical-name]
 DISMOUNT [/ABORT] [/[NO]UNLOAD] [/OVERRIDE=CHECKS] device
 ```
@@ -6467,7 +6474,9 @@ DISMOUNT [/ABORT] [/[NO]UNLOAD] [/OVERRIDE=CHECKS] device
 attached ([Containers in drives](#containers-in-drives)), or the one
 `/CONTAINER` names, which `MOUNT` puts in the drive for this mount
 alone. For a RAM disk (`MDA0:`), the label names the volume that the
-first mount creates ([RAM disks](#ram-disks)).
+first mount creates ([RAM disks](#ram-disks)). `MOUNT/FOREIGN` mounts
+the reel in a tape drive for a program to read and write (see
+**Tapes mounted foreign**, below).
 
 As on VMS, `MOUNT` and `DISMOUNT` are programs, `SYS$SYSTEM:VMOUNT.EXE`
 and `SYS$SYSTEM:DISMOUNT.EXE`, which call the system services `$MOUNT`
@@ -6567,8 +6576,72 @@ with nothing mounted, `%SYSTEM-F-DEVNOTMOUNT`.
 
 `DISMOUNT` leaves a container that an operator attached in its drive,
 so that `MOUNT` can mount the volume again; a container that
-`MOUNT/CONTAINER` attached is taken out. `/UNLOAD` and `/NOUNLOAD` change
-neither.
+`MOUNT/CONTAINER` attached is taken out. For a disk, `/UNLOAD` and
+`/NOUNLOAD` change neither.
+
+`/PROCESSOR` selects a disk volume's ancillary control process (ACP)
+on VMS. govax has no ACPs, so `/PROCESSOR` requires `OPER` and has no
+other effect.
+
+**Tapes mounted foreign.** `MOUNT/FOREIGN` mounts the reel in a tape
+drive (`MUA0:` to `MUA3:`) for a program to read and write block by
+block, with the `$QIO` functions of the magnetic tape driver. A foreign
+tape holds no files that VMS reads, so `DIRECTORY` and `COPY` can't use
+it. Mounting an ANSI labeled tape, without `/FOREIGN`, is not yet
+supported. Without `/FOREIGN`, `MOUNT` reads the first block of the
+reel, and a reel with no VOL1 label is `%MOUNT-F-NOTLABELMT`.
+
+```text
+$ MOUNT/FOREIGN MUA0: SCRTCH
+%MOUNT-I-MOUNTED, SCRTCH mounted on _GOVAX$MUA0:
+$ SHOW DEVICE MUA0:
+
+Device                  Device           Error    Volume         Free  Trans Mnt
+ Name                   Status           Count     Label        Blocks Count Cnt
+GOVAX$MUA0:             Mounted alloc        0     SCRTCH            0     1   1
+                        foreign
+$ SHOW LOGICAL TAPE$
+   "TAPE$" = "GOVAX$MUA0:" (LNM$JOB_80000100)
+```
+
+The following rules apply to a foreign tape, as they did on VMS 7.1:
+
+- The label is optional. `MOUNT` doesn't read a label from the tape. It
+  keeps the label that you specify as the name of the volume, which
+  `SHOW DEVICE` and `F$GETDVI(...,"VOLNAM")` report.
+- `MOUNT` rewinds the tape. The mount is always private: `MOUNT`
+  allocates the drive to your job, and `DISMOUNT` deallocates it.
+  `/SYSTEM`, `/GROUP`, and `/SHARE` are `%MOUNT-F-ILLOPT`, and `/QUOTA`
+  and `/PROCESSOR` conflict with `/FOREIGN`. To another job, the tape is
+  not mounted, so its `DISMOUNT` fails with `%SYSTEM-F-DEVNOTMOUNT`,
+  regardless of its privileges.
+- `MOUNT` defines a logical name for the drive in the job table: the
+  third parameter, or `TAPE$` if you omit it. `DISMOUNT` deletes it.
+- `/BLOCKSIZE=n` sets the default buffer size of the drive, 512 without
+  it. A value over 65534 is `%MOUNT-F-SZTOOBIG`. `/DENSITY` accepts
+  `DEFAULT`, 800, 1600, and 6250. A TU81 records only at 6250 bits per
+  inch, so the drive reports 6250 after the mount regardless of the
+  density that you specify.
+- A reel without its write ring (`CONTAINER ATTACH/NOWRITE`) is
+  mounted read-only, with `%MOUNT-I-WRITELOCK`. A tape mounted
+  `/NOWRITE` can't be written either.
+- While the tape is mounted, a program can use the driver's logical
+  I/O functions without the `LOG_IO` privilege. A process without
+  `LOG_IO` or `PHY_IO` needs logical (L) access to the drive, which the
+  drive's protection grants. The physical I/O functions require
+  `PHY_IO`, or `LOG_IO` on a foreign tape.
+- `DISMOUNT` unloads the reel, which leaves the drive empty.
+  `DISMOUNT/NOUNLOAD`, or a mount made with `/NOUNLOAD`, rewinds the
+  reel and leaves it in the drive. The container stays attached either
+  way.
+- `MOUNT/FOREIGN` of an empty tape drive fails at once with
+  `%MOUNT-F-MEDOFL`, even with `/ASSIST`. VMS's `MOUNT` waits for a
+  reel instead.
+
+`SHOW DEVICE/FULL` of a tape drive displays its density, its format,
+and the volume status that the driver reports (beginning-of-tape,
+end-of-file, end-of-tape, position lost, and write-locked). The
+`VAX-VMS-INTERNALS.md` tutorial describes the driver's functions.
 
 **Disk quotas.** A volume mounted for writing that has a quota file
 has its quotas on, with or without `/QUOTA`. `/NOQUOTA` leaves them off
@@ -10670,8 +10743,10 @@ The volume is private to the job, so its device is allocated. Each of
 VMS 7.1's item codes is known: the ones that tune caches and ACPs,
 which govax's disks don't have (`MNT$_EXTENT`, `MNT$_WINDOW`,
 `MNT$M_NOCACHE`, ...), are checked for their privilege and change
-nothing. Tape items, shadow sets, volume sets, and foreign mounts
-(`MNT$M_FOREIGN`) are refused with VMS's status for a disk. An
+nothing. A foreign mount (`MNT$M_FOREIGN`) of a tape drive takes
+`MNT$_BLOCKSIZE` and `MNT$_DENSITY`, as `MOUNT/FOREIGN` does. Labeled
+tape items, shadow sets, volume sets, and a foreign mount of a disk
+are refused with VMS's status for a disk. An
 operator-assisted mount (no `MNT$M_NOASSIST`) waits in the service for
 the operator's reply, as the command does: other processes run, and
 Ctrl/Y interrupts the program. An image's exit, or its process's,

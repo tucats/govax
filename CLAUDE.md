@@ -215,8 +215,14 @@ draft docs reserving their numbers. Phase 197 (`internal/tapeimage`;
 them; reels attached as containers, SYSMAN's CONTAINER ATTACH/CREATE
 and `--attach-create`; tapes in `govax probe`; `govax tape`; the probe
 `testdata/tp197`, held to by multitest's `TestTP197Oracle`) was done
-2026-12-20; its doc's "Where things stand" is the follow-up list, and
-Phase 198, the magtape driver, is next.
+2026-12-20; its doc's "Where things stand" is the follow-up list.
+Phase 198 (the magtape driver: `rms.TapeUnit` and
+`corevms/tapedriver.go`, every TU81 `$QIO` function, MOUNT/FOREIGN and
+DISMOUNT of a tape, CONTAINER ATTACH/CAPACITY; held to
+`testdata/drv198` by multitest's `TestDRV198Oracle`; `testdata/simh`,
+reproducers of simh's defects) was planned and done 2026-12-20; its
+doc's "Where things stand" is the follow-up list, and Phase 199, ANSI
+labels, is next.
 PLAN.md's candidate phases (foreign mounts, `$INIT_VOL`, security
 auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are the next
 ideas.
@@ -410,7 +416,9 @@ this is the map.
   checks, device profiles and their templates (`devprofile.go`; one check,
   `deviceAccess`, `TestNoUncheckedDeviceAccess`), SET AUDIT's settings and
   security alarms (`audit.go`, `devalarm.go`, `alarm.go`), the queue
-  manager, batch jobs, CPU time accounting and the null process.
+  manager, batch jobs, CPU time accounting and the null process, and
+  the magtape driver (`tapedriver.go`, Phase 198: the TU81's `$QIO`
+  functions over `rms.TapeUnit`).
   The host's gate is `hostaccess.go`: `HostAllowed` and
   `HostCommandAllowed`, SYSPRV under `vax.sysprv.host` (always on in a
   multiuser system), and before it the lock of Phase 186: with
@@ -443,7 +451,8 @@ this is the map.
   processing, $PARSE/$SEARCH, sequential, relative, and indexed files, sharing and
   record locks, the mount table and the containers in the drives (`attach.go`:
   standing attachments and a mount's own, each an open host file; a
-  tape drive's reel, an open `tapeimage.Tape`, `tapeattach.go`), the host/volume
+  tape drive's reel, an open `tapeimage.Tape`, `tapeattach.go`; its
+  drive's state, `TapeUnit`, `tapeunit.go`, Phase 198), the host/volume
   decision (`Session.Locate`), and the access checks (`access.go`;
   `TestNoUncheckedAccess`), the volume's profile asked first
   (`volaccess.go`). SET VOLUME and SET SECURITY/CLASS=VOLUME change a

@@ -247,7 +247,7 @@ questions, and a progress log extended as that phase is worked.
 | 195 | [PHASE-195 - build versions](PHASE-195%20-%20build%20versions.md) | The govax build named in the images `go generate` makes: each generator reads `cmd/govax/tools/buildver.txt`, an image stamped with it only when what builds it changes (the committed image rebuilt with its own version first), the committed-image tests rebuilding with the image's version; the linker identification's 15 characters keeping the version before "GOVAX" and the "V" (`internal/buildver`, shared with LINK's command); the libraries' librarian names by the same rule, FORSYSDEF.TLB and PLIGSYSDEF.TLB committed (`internal/sysdeflib`) — planned and done 2026-12-19 |
 | 196 | [PHASE-196 - save sets from elsewhere](PHASE-196%20-%20save%20sets%20from%20elsewhere.md) | Save sets from elsewhere (the BLISS-32 kit from VSI's freeware site, files from the host): SET FILE/ATTRIBUTE as VMS 7.3-1's; BACKUP refusing a save set whose records VMS refuses (NOTSAVESET), with the repair named; BACKUP/VERIFY and /INTERCHANGE; the tape qualifiers on a disk save set; the recorded command's join; a probe of VMS 7.1 (`testdata/bck196`) and its oracle — planned and done 2026-12-20 |
 | 197 | [PHASE-197 - tapes plan and containers](PHASE-197%20-%20tapes%20plan%20and%20containers.md) | The tape program's plan (Phases 197–203: simh's `.tap` images as tapes, VMS 7.1 on simh the benchmark, byte-for-byte compatible files), reviewed by the author; `internal/tapeimage`, the SIMH format; `$MTDEF`; the drives MUA0: to MUA3:, TU81s; reels attached as containers; tapes in `govax probe` and the simh connection; the probe `testdata/tp197` and `TestTP197Oracle`; `vax.tape.drives`; SYSMAN's CONTAINER ATTACH/CREATE and `--attach-create`; `govax tape` — planned, reviewed, and done 2026-12-20 |
-| 198 | [PHASE-198 - magtape driver](PHASE-198%20-%20magtape%20driver.md) | The magtape driver: `$QIO`'s logical and physical functions on a tape, EOT and capacity, position lost, who may issue each; MOUNT/FOREIGN of a tape, DISMOUNT/UNLOAD; the probe `testdata/drv198` — drafted 2026-12-20 |
+| 198 | [PHASE-198 - magtape driver](PHASE-198%20-%20magtape%20driver.md) | The magtape driver: `$QIO`'s logical and physical functions on a tape, EOT and capacity, position lost, who may issue each; MOUNT/FOREIGN of a tape, DISMOUNT/UNLOAD; the probe `testdata/drv198`, three runs on simh, and `TestDRV198Oracle`; `testdata/simh`, reproducers of two simh TQ defects — planned and done 2026-12-20 |
 | 199 | [PHASE-199 - ANSI tape volumes](PHASE-199%20-%20ANSI%20tape%20volumes.md) | ANSI volumes: the labels (`internal/ansilabel`), INITIALIZE and MOUNT of a labeled tape, the tape ACP's file and positioning functions; the probe `testdata/ans199` — drafted 2026-12-20 |
 | 200 | [PHASE-200 - RMS and DCL on tape](PHASE-200%20-%20RMS%20and%20DCL%20on%20tape.md) | RMS's sequential files on tape (blocking F and D, HDR3, `$SEARCH`), COPY, DIRECTORY, TYPE, and the refusals, volume sets for RMS files; the probe `testdata/rms200` — drafted 2026-12-20 |
 | 201 | [PHASE-201 - BACKUP on tape](PHASE-201%20-%20BACKUP%20on%20tape.md) | BACKUP to and from tape: its labels and blocks, the tape qualifiers, restore, list, and compare from tape, XOR repair, multivolume save sets; the probe `testdata/bck201` — drafted 2026-12-20 |
@@ -3414,7 +3414,22 @@ lists, checks, creates, and trims reels on the host. The probe
 `testdata/tp197`, run twice on the author's simh, recorded the drives
 and a first sweep of what VMS writes on tape (INITIALIZE, MOUNT, COPY,
 BACKUP), its reels committed for the later phases; `TestTP197Oracle`
-holds govax's drives to it. Phase 198, the driver, is next.
+holds govax's drives to it.
+
+Phase 198, the magtape driver, was done the same day. `rms.TapeUnit` is
+a drive's state over its reel (validity, density, BOT, EOF, EOT, a lost
+position), and `corevms/tapedriver.go` the driver: every logical,
+physical, and virtual function of a TU81, the IOSB with DEVDEPEND, and
+one gate for who may (`LOG_IO`, `PHY_IO`, the drive's L access on a
+foreign tape) and whether the volume is valid. MOUNT/FOREIGN and
+DISMOUNT of a tape (`dclcmd/tapemount.go`, VMOUNT and `$MOUNT` too),
+SHOW DEVICE and `$GETDVI` of a mounted tape, and CONTAINER
+ATTACH/CAPACITY with `vax.tape.capacity`. The probe `testdata/drv198`
+took three runs on the author's simh, which stopped twice on defects of
+simh's TQ (`testdata/simh` has a reproducer and a report for each);
+`TestDRV198Oracle` holds govax to its captures and reels, all but Y02,
+an empty drive's MOUNT/FOREIGN, which VMS let wait for a reel (Decision
+9, the author's to settle). Phase 199, ANSI labels, is next.
 
 ## Candidate phases
 

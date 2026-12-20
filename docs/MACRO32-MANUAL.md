@@ -1164,7 +1164,8 @@ code that the VAX MACRO versions generate. It contains the following:
   flags), `$MSGDEF`, `$NAMDEF`, `$PQLDEF`, `$PRCDEF`, `$PRTDEF`, `$PRVDEF`,
   `$PSLDEF`, `$RABDEF`, `$RMSDEF`, `$SECDEF`, `$SSDEF`, `$SYIDEF`,
   `$TRMDEF` (an item-list terminal read's items, modifiers, and
-  character classes), `$TTDEF`, `$QUIDEF`, `$SJCDEF`, `$JBCMSGDEF`, and
+  character classes), `$MTDEF` (the magnetic tape driver's
+  characteristics: the DEVDEPEND bits, densities, and formats), `$TTDEF`, `$QUIDEF`, `$SJCDEF`, `$JBCMSGDEF`, and
   the XAB definitions.
 
 A system service macro's three forms differ in how they pass the
@@ -1264,7 +1265,8 @@ or start govax with `--system-file none`.
 
 The programs in this section show the techniques that most MACRO
 programs need: loops and recursion, formatting text, reading files
-with RMS, and handling conditions. Each is complete and can be built
+with RMS, reading and writing a tape with `$QIO`, and handling
+conditions. Each is complete and can be built
 with `MACRO`, `LINK`, and `RUN`.
 
 ### Loops, recursion, and $FAO
@@ -1455,6 +1457,123 @@ Notes:
   around the code with `BRW`, as this example does.
 - `!AF` formats counted text. It takes a length (`P2`) and an address
   (`P3`).
+
+### Reading and writing a tape
+
+A program reads and writes a tape mounted with `/FOREIGN` a block at
+a time, through the magnetic tape driver. Each `IO$_WRITELBLK` writes
+one record at the position of the tape, and `IO$_WRITEOF` writes a tape
+mark, which ends a file. Each `IO$_READLBLK` reads the next record, or
+completes with `SS$_ENDOFFILE` when it meets a tape mark. The second
+word of the I/O status block is the length of the record, and the
+second longword is the DEVDEPEND characteristics of the drive.
+
+```asm
+        .TITLE  TAPES   Write records to a tape and read them back
+        .IDENT  /V1.0/
+
+; Writes three records and a tape mark at the start of the tape that
+; TAPE$ names, rewinds it, and reads the records back until the tape
+; mark, displaying the length of each.
+
+        $IODEF                          ; the I/O function codes
+        $SSDEF                          ; the system statuses
+
+        .PSECT  DATA, WRT, NOEXE, LONG
+
+TAPE:   .ASCID  /TAPE$/                 ; the drive, by MOUNT's logical name
+CHAN:   .BLKW   1                       ; the channel $ASSIGN assigns
+IOSB:   .BLKQ   1                       ; status, count, and DEVDEPEND
+SIZES:  .LONG   80, 512, 2048           ; the lengths of the records
+BUFFER: .BLKB   2048
+CTRSTR: .ASCID  /Record of !UL bytes/
+ENDSTR: .ASCID  /Tape mark, DEVDEPEND %X!XL/
+OUTBUF: .BLKB   80
+OUTDSC: .LONG   80
+        .ADDRESS OUTBUF
+
+        .PSECT  CODE, NOWRT, EXE, LONG
+
+        .ENTRY  TAPES, ^M<R2,R3>
+        $ASSIGN_S DEVNAM=TAPE, CHAN=CHAN
+        BLBS    R0, 5$
+        BRW     90$
+5$:     BSBW    REWIND
+
+        CLRL    R2                      ; the index of the next size
+10$:    $QIOW_S CHAN=CHAN, FUNC=#IO$_WRITELBLK, IOSB=IOSB, -
+                P1=BUFFER, P2=SIZES[R2]
+        BSBW    CHECK
+        AOBLSS  #3, R2, 10$
+        $QIOW_S CHAN=CHAN, FUNC=#IO$_WRITEOF, IOSB=IOSB
+        BSBW    CHECK
+        BSBW    REWIND
+
+20$:    $QIOW_S CHAN=CHAN, FUNC=#IO$_READLBLK, IOSB=IOSB, -
+                P1=BUFFER, P2=#2048
+        BLBC    R0, 90$
+        CMPW    IOSB, #SS$_ENDOFFILE    ; the tape mark ends the file
+        BEQL    30$
+        MOVZWL  IOSB, R0
+        BLBC    R0, 90$
+        MOVZWL  IOSB+2, R3              ; the length of the record
+        MOVL    #80, OUTDSC
+        $FAO_S  CTRSTR=CTRSTR, OUTLEN=OUTDSC, OUTBUF=OUTDSC, P1=R3
+        BSBW    SHOW
+        BRB     20$
+
+30$:    MOVL    #80, OUTDSC
+        $FAO_S  CTRSTR=ENDSTR, OUTLEN=OUTDSC, OUTBUF=OUTDSC, -
+                P1=IOSB+4
+        BSBW    SHOW
+        MOVL    #SS$_NORMAL, R0
+90$:    RET
+
+; REWIND rewinds the tape, and CHECK returns from TAPES with the
+; status of a $QIOW that failed, in R0 or in the IOSB.
+REWIND: $QIOW_S CHAN=CHAN, FUNC=#IO$_REWIND, IOSB=IOSB
+CHECK:  BLBC    R0, 95$
+        MOVZWL  IOSB, R0
+        BLBC    R0, 95$
+        RSB
+95$:    RET
+
+SHOW:   PUSHAQ  OUTDSC
+        CALLS   #1, G^LIB$PUT_OUTPUT
+        RSB
+
+        .END    TAPES
+```
+
+```text
+$ MOUNT/FOREIGN MUA0:
+%MOUNT-I-MOUNTED,  mounted on _GOVAX$MUA0:
+$ MACRO TAPES
+$ LINK TAPES
+$ RUN TAPES
+Record of 80 bytes
+Record of 512 bytes
+Record of 2048 bytes
+Tape mark, DEVDEPEND %X008205C0
+$ DISMOUNT MUA0:
+```
+
+Notes:
+
+- `MOUNT/FOREIGN` without a logical name defines `TAPE$`, which the
+  program assigns its channel by. A program that uses a tape it hasn't
+  mounted needs the `LOG_IO` privilege, and must issue `IO$_PACKACK`
+  before anything else, as `MOUNT` does.
+- A `$QIOW` can fail in two places. R0 reports a request that the
+  driver refused, such as a privilege that the process lacks. The IOSB
+  reports the status of a function that the driver carried out.
+  `CHECK` tests both.
+- The DEVDEPEND longword has `MT$M_EOF` set after the tape mark, and
+  shows the density, 6250 bits per inch (`MT$K_GCR_6250`), in its
+  `MT$V_DENSITY` field. `$MTDEF` defines the names.
+- `RET` in a subroutine reached by `BSBW` returns from the procedure
+  that called it, because `RET` restores the stack from the frame
+  pointer. `CHECK` uses this to return a failure from `TAPES` itself.
 
 ### A condition handler
 

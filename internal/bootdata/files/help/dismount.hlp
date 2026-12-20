@@ -62,9 +62,12 @@
      %SYSTEM-F-DEVNOTMOUNT, device is not mounted
 
    For the private volume of another job, without the SHARE privilege,
-   DISMOUNT reports %SYSTEM-W-DEVALLOC.  Open files prevent only a
-   DISMOUNT that removes the last mount of the volume.  Removing one
-   mount of several does not require the files to be closed.
+   DISMOUNT reports %SYSTEM-W-DEVALLOC.  A tape mounted with /FOREIGN
+   is different.  To another job, the tape is not mounted
+   (%SYSTEM-F-DEVNOTMOUNT), regardless of the privileges of the job. 
+   Open files prevent only a DISMOUNT that removes the last mount of
+   the volume.  Removing one mount of several does not require the
+   files to be closed.
 
 2 Qualifiers
 /ABORT
