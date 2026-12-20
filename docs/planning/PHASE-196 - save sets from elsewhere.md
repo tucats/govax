@@ -358,7 +358,7 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
 14. A directory file saved only when the pattern matches it (Decision
     10, probe D01), tests. (done 2026-12-20)
 15. A compare reading the whole last block (Decision 11, probe C03), a
-    unit test.
+    unit test. (done 2026-12-20)
 16. The protection of a directory a restore creates (Decision 12, probe
     C04, D09), tests.
 
@@ -606,3 +606,12 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
   `TestSaveSearchDirectoryFiles`.
 - What's left of the oracle's differences: C03 (permanent) and C04
   (subtask 16).
+
+### 2026-12-20 — A compare's last block (subtask 15)
+
+- `CompareFile` already compares each block whole, as the volume holds
+  it, so the last block's bytes past the end of file are compared, as
+  VMS's are. rms's `TestCompareWholeLastBlock` holds it: a file restored
+  from b69.bck compares clean, and after only its bytes past the end of
+  file are changed on the volume, its last block, and only that, is a
+  difference. C03 stays a difference of the oracle (Decision 11).
