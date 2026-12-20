@@ -152,7 +152,14 @@ machine nor corevms imports dclcmd.
     built by `go generate` and committed beside its tables, stamped by
     plan A, held to them by a committed-file test, and the system volume
     takes the committed file (which PERFORMANCE.md had suggested, to save
-    building them at each refresh).
+    building them at each refresh). The two are committed together in a
+    package of their own, `internal/sysdeflib`, not in the sysdef
+    packages: the compilers never read the libraries (each has its
+    modules built in), and so need not embed 1.2 MB of them, and
+    embedzip's `TestTargetsComplete` finds a package with an
+    `embed_zip.go` one level below `internal/`. The sysdef packages'
+    commands, `mkforsysdef` and `mkpligsysdef`, are the generators, so
+    the manuals' command lines still write a library.
 
 ## Subtasks
 
@@ -179,7 +186,7 @@ machine nor corevms imports dclcmd.
 5. FORSYSDEF.TLB and PLIGSYSDEF.TLB committed: a generator each, the
    embedded files (and `internal/embedzip/gen`'s targets), committed-file
    tests, `internal/sysvol` taking the committed files; `go generate`
-   once; the documents; the phase closed again.
+   once; the documents; the phase closed again. (done 2026-12-19)
 
 ## Progress log
 
@@ -298,9 +305,37 @@ Librarian V1.3-1780; a second run, and one with buildver.txt at
 (LIBRARY/LIST's creator, the 31 characters, an edited library keeping
 its creator).
 
+**2026-12-19, subtask 5.** `fortran/sysdef.Library(when, version)` and
+`pli/sysdef.Library(when, version)` name the librarian; each package's
+`LibraryTime` is the fixed time sysvol held before (`definitionTime`,
+`pliDefinitionTime`, now gone). `mkforsysdef` and `mkpligsysdef` write
+their file through `buildver.Generate` at `LibraryTime`, so a library is
+written only when its modules or the librarian changed; outside
+`go generate` they still write `FORSYSDEF.TLB` or `PLIGSYSDEF.TLB` in
+the current directory (in the source tree, where `buildver.txt` is
+found). The new package `internal/sysdeflib` (Decision 10) runs both
+from its `//go:generate` lines and embeds `forsysdef.tlb` and
+`pligsysdef.tlb` (`embed_files.go`, `embed_zip.go`, a target in
+`internal/embedzip/gen`); `TestCommittedLibraries` holds each to its
+modules through `buildver.Committed`, and `TestLibrariesShape` checks
+it is a text library with every module, naming a govax build. The
+sysdef packages' `TestLibrary` checks the librarian's name.
+`internal/sysvol` reads the committed files (`sysdefFile`), so a refresh
+builds neither library. `go generate ./internal/sysdeflib` wrote both,
+GOVAX Librarian V1.3-1781; a second run, and one with buildver.txt at
+1.3-9999, wrote nothing. Documents: USERS-GUIDE.md's Appendix E (the two
+libraries have no sources on the volume; `go generate
+./internal/sysdeflib`), FORTRAN-INTERNALS.md and PLI-INTERNALS.md (the
+committed copy), PERFORMANCE.md's suggestion marked resolved, PLAN.md,
+CLAUDE.md (the `go generate` list, the package).
+
 ## Where things stand
 
-Subtasks 1 and 2 are done: every image `go generate` makes names the
-govax build that last changed it. Nothing there is a VMS rule but the
-linker identification's 15 characters. Subtasks 3 to 5, the libraries,
-are under way.
+The phase is done (2026-12-19). Every image and library `go generate`
+makes names the govax build that last changed it: an image in its
+linker identification, a library as its librarian, LIBRARY/LIST's
+creator; LIBRARY/CREATE and `LBR$OPEN` name the running govax's.
+FORSYSDEF.TLB and PLIGSYSDEF.TLB are committed in `internal/sysdeflib`.
+Nothing here is a VMS rule but the two fields' sizes, 15 and 31
+characters. A system volume made before the phase takes the changed
+images and libraries once, at the first start of a new govax.

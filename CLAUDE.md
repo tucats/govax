@@ -189,7 +189,7 @@ multitest's `TestVOL194Oracle`; the security review
 the author's hands-on check; its doc is
 `docs/planning/PHASE-194 - SET VOLUME.md`, its "Where things stand"
 the follow-up list.
-Phase 195 (build versions: each image `go generate` makes names the govax
+Phase 195 (build versions: each image and library `go generate` makes names the govax
 build that made it, stamped from `cmd/govax/tools/buildver.txt` only
 when what builds it changed, `internal/buildver`; the linker
 identification's 15 characters keep the version before "GOVAX" and the
@@ -316,9 +316,9 @@ entry), with its message, before moving on: the list of suspects to run to groun
   possible; the console suite is the slow path.
 - Committed images are rebuilt by `go generate`: `./internal/ftnrtl`,
   `./internal/plirtl`, `./internal/fcalc`, `./internal/pcalc`, `./internal/dclshr`, `./internal/what`, `./internal/mountcmd`, `./internal/rtlimage`,
-  `./internal/bootdata` (starlet.mlb, help libraries); each has a `TestCommittedImage`-style check. Raise an RTL's GSMATCH
-  minor id with each new entry. An image names the govax build that made it
-  (Phase 195, `internal/buildver`): a generator rebuilds it with the version the
+  `./internal/sysdeflib` (FORSYSDEF.TLB, PLIGSYSDEF.TLB), `./internal/bootdata` (starlet.mlb, help libraries); each has a `TestCommittedImage`-style check. Raise an RTL's GSMATCH
+  minor id with each new entry. An image or library names the govax build that made it
+  (Phase 195, `internal/buildver`; a library as its librarian): a generator rebuilds it with the version the
   committed image names and keeps it if nothing changed, else stamps it with
   `cmd/govax/tools/buildver.txt`'s version; the tests rebuild with the image's own
   version, so `build -i` changes no image. A build package's `Build` takes the
@@ -457,6 +457,8 @@ this is the map.
   volume's stages as findings with VMS's ANALDISK messages (Phase 163);
   `anldisk/damage` makes a volume's problems for its tests and probes.
 - `internal/sysvol` — the system volume's contents and manifest.
+  `internal/sysdeflib` — the committed FORSYSDEF.TLB and PLIGSYSDEF.TLB it
+  carries, written by the sysdef packages' `mkforsysdef` and `mkpligsysdef`.
 
 ### Front ends and DCL
 

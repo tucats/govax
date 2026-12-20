@@ -237,7 +237,7 @@ func TestFortranBuiltinLibrary(t *testing.T) {
 	}
 	d, buf := fortranLibraryConsole(t, map[string]string{"B.FOR": builtinSSDEF})
 
-	data, err := sysdef.Library(time.Date(2026, time.November, 1, 12, 0, 0, 0, time.UTC))
+	data, err := sysdef.Library(time.Date(2026, time.November, 1, 12, 0, 0, 0, time.UTC), "")
 	if err != nil {
 		t.Fatal(err)
 	}

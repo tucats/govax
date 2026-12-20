@@ -28,6 +28,7 @@ import (
 	"github.com/tucats/govax/internal/pcalc"
 	"github.com/tucats/govax/internal/plirtl"
 	"github.com/tucats/govax/internal/rtlimage"
+	"github.com/tucats/govax/internal/sysdeflib"
 	"github.com/tucats/govax/internal/termscript"
 	"github.com/tucats/govax/internal/webline"
 	"github.com/tucats/govax/internal/what"
@@ -51,6 +52,7 @@ var targets = []target{
 	{"internal/pcalc", pcalc.Files},
 	{"internal/plirtl", plirtl.Files},
 	{"internal/rtlimage", rtlimage.Files},
+	{"internal/sysdeflib", sysdeflib.Files},
 	{"internal/termscript", termscript.Library},
 	{"internal/webline", webline.Files},
 	{"internal/what", what.Files},

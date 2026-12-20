@@ -444,7 +444,10 @@ special apart from the search. The lexer, the parser, and semantic
 analysis read the 1,463 lines of `$SSDEF` just as they read a program. A
 file of 3,000 such statements compiles in a few hundredths of a second, so
 nothing here needs to be more clever than that. `mkforsysdef` writes the
-same text as a `.TLB` file.
+same text as a `.TLB` file, made at the fixed `LibraryTime`; `go generate
+./internal/sysdeflib` runs it to write the committed copy that the
+system volume carries as `SYS$LIBRARY:FORSYSDEF.TLB`, which keeps the
+govax version its librarian names until the modules change.
 
 The command `FORTRAN A+B` calls `ReadAll`, which reads each file at depth 0
 in turn into one `Program`. Nothing ends a program unit at the end of a

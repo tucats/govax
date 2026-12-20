@@ -3600,9 +3600,11 @@ say a module holds.
   families, less any name that a structure uses for a member.
 - **Entries**, from `services_generated.go` and `routines_generated.go`.
 
-`Library` lays out the modules as a text library, which the system
-volume carries as `SYS$LIBRARY:PLIGSYSDEF.TLB`, and which `mkpligsysdef`
-writes to a host file.
+`Library` lays out the modules as a text library, made at the fixed
+`LibraryTime`, which `mkpligsysdef` writes to a host file. `go generate
+./internal/sysdeflib` runs it to write the committed copy that the
+system volume carries as `SYS$LIBRARY:PLIGSYSDEF.TLB`, which keeps the
+govax version its librarian names until the modules change.
 
 ### 14.2 Service declarations from the VSI text
 

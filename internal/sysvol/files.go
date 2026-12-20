@@ -6,18 +6,16 @@ import (
 	"path"
 	"sort"
 	"strings"
-	"time"
 
 	"github.com/tucats/govax/internal/bootdata"
 	"github.com/tucats/govax/internal/dclshr"
 	"github.com/tucats/govax/internal/fcalc"
-	"github.com/tucats/govax/internal/fortran/sysdef"
 	"github.com/tucats/govax/internal/ftnrtl"
 	"github.com/tucats/govax/internal/mountcmd"
 	"github.com/tucats/govax/internal/pcalc"
-	plisysdef "github.com/tucats/govax/internal/pli/sysdef"
 	"github.com/tucats/govax/internal/plirtl"
 	"github.com/tucats/govax/internal/rtlimage"
+	"github.com/tucats/govax/internal/sysdeflib"
 	"github.com/tucats/govax/internal/what"
 )
 
@@ -181,16 +179,6 @@ func (f File) Contents() ([]byte, error) {
 	return Canonical(data, f.Format), nil
 }
 
-// definitionTime is FORSYSDEF.TLB's creation, revision, and insertion
-// time, fixed so that the library's bytes don't change unless its modules
-// do (as STARLET.MLB's are, internal/bootdata's starletTime). A library
-// made with the time of each start would differ every time, and look to
-// the manifest like a new version.
-var definitionTime = time.Date(2026, time.November, 3, 0, 0, 0, 0, time.UTC)
-
-// pliDefinitionTime is PLIGSYSDEF.TLB's, fixed for the same reason.
-var pliDefinitionTime = time.Date(2026, time.December, 1, 0, 0, 0, 0, time.UTC)
-
 // Files returns every file on the system volume, in the order Populate
 // writes them: directory by directory, as Directories lists them.
 func Files() []File {
@@ -227,15 +215,12 @@ func Files() []File {
 		{Directory: SysLib, Name: "FTNRTL.EXE", Format: Binary, read: ftnrtlFile(ftnrtl.ImageFile)},
 		{Directory: SysLib, Name: plirtl.Name + ".EXE", Format: Binary, read: plirtlFile(plirtl.ImageFile)},
 		{Directory: SysLib, Name: dclshr.Name + ".EXE", Format: Binary, read: dclshrFile(dclshr.ImageFile)},
-		{Directory: SysLib, Name: "FORSYSDEF.TLB", Format: Binary, read: func() ([]byte, error) {
-			return sysdef.Library(definitionTime)
-		}},
+		// The definition modules' libraries, committed (internal/sysdeflib).
+		{Directory: SysLib, Name: "FORSYSDEF.TLB", Format: Binary, read: sysdefFile(sysdeflib.FortranFile)},
 		// PL/I's modules, named so that a copy of VMS's PLISYSDEF.TLB put
 		// in SYS$LIBRARY is never replaced (docs/planning/PHASE-130 - PLI
 		// and VMS.md, A.7).
-		{Directory: SysLib, Name: "PLIGSYSDEF.TLB", Format: Binary, read: func() ([]byte, error) {
-			return plisysdef.Library(pliDefinitionTime)
-		}},
+		{Directory: SysLib, Name: "PLIGSYSDEF.TLB", Format: Binary, read: sysdefFile(sysdeflib.PLIFile)},
 	}
 
 	// The help libraries' sources, which BUILDHELP.COM builds them from.
@@ -454,6 +439,11 @@ func fcalcSources() []string {
 // mountcmdFile returns a reader of one of internal/mountcmd's files.
 func mountcmdFile(name string) func() ([]byte, error) {
 	return func() ([]byte, error) { return fs.ReadFile(mountcmd.Files, name) }
+}
+
+// sysdefFile returns a reader of one of internal/sysdeflib's libraries.
+func sysdefFile(name string) func() ([]byte, error) {
+	return func() ([]byte, error) { return sysdeflib.Read(name) }
 }
 
 // whatFile returns a reader of one of internal/what's files.

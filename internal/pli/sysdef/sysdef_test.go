@@ -188,7 +188,7 @@ func TestHandlerLayouts(t *testing.T) {
 func TestLibrary(t *testing.T) {
 	t.Parallel()
 
-	data, err := Library(time.Date(2026, time.December, 1, 12, 0, 0, 0, time.UTC))
+	data, err := Library(time.Date(2026, time.December, 1, 12, 0, 0, 0, time.UTC), "1.3-1781")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -200,6 +200,10 @@ func TestLibrary(t *testing.T) {
 
 	if lib.Type != lbr.TypeText {
 		t.Fatalf("a %s library", lib.Type)
+	}
+
+	if want := "GOVAX Librarian V1.3-1781"; lib.Librarian != want {
+		t.Errorf("librarian %q, want %q", lib.Librarian, want)
 	}
 
 	for _, name := range Names() {

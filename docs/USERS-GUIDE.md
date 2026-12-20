@@ -13832,6 +13832,10 @@ most 15 characters, and the librarian's name 31; a longer version drops
 `GOVAX`, then the `V`, so the version is always there. A library that
 LIBRARY changes keeps the creator it was made with.
 
+`FORSYSDEF.TLB` and `PLIGSYSDEF.TLB` have no sources on the system
+volume: the compilers make their modules from govax's own tables, and
+`go generate ./internal/sysdeflib` writes the copies the volume carries.
+
 #### FTNRTL and PLIGRTL
 
 The two compiler run-time libraries are built in the same way. Edit a

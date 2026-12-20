@@ -1163,7 +1163,8 @@ merged:
     CLAUDE.md).
   - FORSYSDEF.TLB and PLIGSYSDEF.TLB could be built by `go generate` and
     committed, with a `TestCommittedImage`-style check, not built at each
-    refresh (~5 ms). Low priority once R1 is in.
+    refresh (~5 ms). Low priority once R1 is in. *(Resolved in Phase 195:
+    `internal/sysdeflib`.)*
 
 **Order.** R4 and R5 are small, self-contained fixes with no change to
 what the user sees. R1 and R2 go together, as a subtask with tests: a
