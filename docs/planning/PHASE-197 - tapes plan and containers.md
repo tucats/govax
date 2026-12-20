@@ -725,3 +725,20 @@ Reviewed; Phase 197's subtasks under way.
   FILES, and SAVESET blank, brought back to `vax/`; NOTANSI a copy of
   `fixtures/notansi.tap`, written by hand from TAPE-FORMAT.md. Handed to
   the author to run on simh.
+- tp197's first run (the author's, 2026-12-20): every case but B02
+  passed. B02's BACKUP had no /LABEL, so BACKUP wanted a volume labelled
+  for the save set's name, refused SAVE01, and asked an operator through
+  OPCOM, which the script couldn't answer; it timed out and interrupted
+  BACKUP. What the run showed for subtasks 3 to 5: `$MTDEF`'s values
+  (S01); an empty drive answers F$GETDVI and SHOW DEVICE as a loaded
+  one does ("online"), until a MOUNT or INITIALIZE tries it; DEVDEPEND
+  is %X4C0 (density 1600, format Normal-11) until the tape is first
+  read, then %X8105C0 (6250, BOT, and bit 23, which no name of the
+  manual's covers); a DISMOUNT without /NOUNLOAD has simh take the reel
+  out (the probe's DETACH afterwards: "Unit not attached"); a text file
+  sent to the exchange is Stream_LF at VMS. The probe revised: B02 with
+  /LABEL, B03 (the same append with /NOASSIST, its question at the
+  terminal, answered QUIT), U02 (MOUNT and INITIALIZE of the unloaded
+  drive and of MUA2:, never loaded), and TP197V.TXT, a variable-length
+  text file made by CONVERT/FDL, copied to the tape and back. Handed back
+  for a second run.

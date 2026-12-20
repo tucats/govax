@@ -12,6 +12,7 @@ PROBE tp197
     SEND "TPVAL.MAR"
     SEND "TP197D.COM"
     SEND "TP197T.TXT"
+    SEND "TP197V.FDL"
     SEND "tp197b.bin" BINARY
     TAPE FIRST AS "vax/first.tap"
     TAPE FILES AS "vax/files.tap"

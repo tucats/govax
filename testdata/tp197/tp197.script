@@ -38,6 +38,7 @@ CLEANUP
     DCL_INTERRUPT
     DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
     DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+    DCL "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
     DCL "DEALLOCATE/ALL"
 END CLEANUP
 
@@ -49,25 +50,31 @@ PROCEDURE DEFS
 END PROCEDURE
 
 ! BACKUP types a BACKUP command and waits for DCL's prompt. If BACKUP
-! asks what to do with the tape (its "BACKUP>" prompt), the case notes
-! the question and answers OVERWRITE, the answer for a reel the probe
-! has just initialized.
+! asks at the terminal what to do with the tape ("specify option",
+! which a BACKUP/NOASSIST asks there, as the first run's B02 showed an
+! operator asked it through OPCOM), the case notes the question and
+! answers QUIT, so that nothing on the tape changes.
 PROCEDURE BACKUP command
     TYPE "<$command>"
     WAIT FIRST TIMEOUT 300
         WHEN "<NUL>$ "
-        WHEN "BACKUP> "
-            NOTE "BACKUP asked about the tape: OVERWRITE"
-            TYPE "OVERWRITE"
-            SYNC "<NUL>$ " TIMEOUT 300
+        WHEN "specify option"
+            NOTE "BACKUP asked about the tape: QUIT"
+            SYNC QUIET 2
+            TYPE "QUIT"
+            SYNC "<NUL>$ " TIMEOUT 120
     END WAIT
 END PROCEDURE
 
-! SETUP: the symbols, and TPVAL built.
+! SETUP: the symbols, TPVAL built, and TP197V.TXT made: TP197T.TXT's
+! lines as variable-length records with carriage-return carriage
+! control, VMS's usual text file (the exchange makes a text file
+! Stream_LF).
 SETUP
     DEFS
     DCL "MACRO TPVAL"
     DCL "LINK TPVAL"
+    DCL "CONVERT/FDL=TP197V TP197T.TXT TP197V.TXT"
 END SETUP
 
 CASE S00 "the starting point: VMS's version, the directory, the tape drives"
@@ -133,11 +140,12 @@ TAPE_LOAD 0 "<$TAPE_FILES>"
 
 ! F. Files on a tape: reel FILES.
 
-CASE F01 "COPY to a tape: text, undefined, variable, and fixed records, and a long name"
+CASE F01 "COPY to a tape: stream and variable text, undefined, variable, and fixed records, a long name"
     DCL "INITIALIZE MUA0: FILES1" TIMEOUT 120
     DCL "MOUNT/NOASSIST MUA0: FILES1"
-    DCL "DIRECTORY/FULL TP197T.TXT,TP197B.BIN,TPVAL.OBJ,TPVAL.EXE"
+    DCL "DIRECTORY/FULL TP197T.TXT,TP197V.TXT,TP197B.BIN,TPVAL.OBJ,TPVAL.EXE"
     DCL "COPY/LOG TP197T.TXT MUA0:" TIMEOUT 120
+    DCL "COPY/LOG TP197V.TXT MUA0:" TIMEOUT 120
     DCL "COPY/LOG TP197B.BIN MUA0:" TIMEOUT 120
     DCL "COPY/LOG TPVAL.OBJ MUA0:" TIMEOUT 120
     DCL "COPY/LOG TPVAL.EXE MUA0:" TIMEOUT 120
@@ -149,11 +157,13 @@ END CASE
 CASE F02 "COPY from the tape, and the copies compared; TYPE of a file on the tape"
     DCL "COPY MUA0:TP197T.TXT TP197R.TXT" TIMEOUT 120
     DCL "DIFFERENCES TP197T.TXT TP197R.TXT"
+    DCL "COPY MUA0:TP197V.TXT TP197W.TXT" TIMEOUT 120
+    DCL "DIFFERENCES TP197V.TXT TP197W.TXT"
     DCL "COPY MUA0:TP197B.BIN TP197S.BIN" TIMEOUT 120
     DCL "DIFFERENCES TP197B.BIN TP197S.BIN"
     DCL "COPY MUA0:TPVAL.EXE TP197E.EXE" TIMEOUT 120
     DCL "DIFFERENCES TPVAL.EXE TP197E.EXE"
-    DCL "DIRECTORY/FULL TP197R.TXT,TP197S.BIN,TP197E.EXE"
+    DCL "DIRECTORY/FULL TP197R.TXT,TP197W.TXT,TP197S.BIN,TP197E.EXE"
     DCL "TYPE MUA0:TP197T.TXT" TIMEOUT 120
 END CASE
 
@@ -174,15 +184,34 @@ CASE B01 "a BACKUP save set on an initialized reel mounted foreign, and its list
     BACKUP "BACKUP/LIST MUA0:TP197.BCK/SAVE_SET/REWIND"
 END CASE
 
-CASE B02 "a second save set after the first, and the listings of both"
-    BACKUP "BACKUP/LOG TPVAL.OBJ MUA0:TP197B.BCK/SAVE_SET"
+CASE B02 "a second save set after the first, the volume's label given, and the listings of both"
+    BACKUP "BACKUP/LOG TPVAL.OBJ MUA0:TP197B.BCK/SAVE_SET/LABEL=SAVE01"
     BACKUP "BACKUP/LIST MUA0:TP197B.BCK/SAVE_SET/REWIND"
     BACKUP "BACKUP/LIST MUA0:TP197.BCK/SAVE_SET/REWIND"
+END CASE
+
+! The first run's B02 had no /LABEL: BACKUP wanted a volume labelled
+! for the save set's name, refused SAVE01, and asked an operator through
+! OPCOM. /NOASSIST asks at the terminal, and the case answers QUIT.
+CASE B03 "a save set appended with no /LABEL, /NOASSIST: BACKUP's question at the terminal"
+    BACKUP "BACKUP/LOG/NOASSIST TPVAL.OBJ MUA0:TP197C.BCK/SAVE_SET"
+    BACKUP "BACKUP/LIST MUA0:TP197C.BCK/SAVE_SET/REWIND"
 END CASE
 
 CASE U01 "DISMOUNT, which unloads the reel, and the drive after it"
     DCL "DISMOUNT MUA0:" TIMEOUT 120
     DCL "D MUA0:"
+END CASE
+
+! The first run showed that simh takes the reel out at the unload (the
+! probe's DETACH after it: "Unit not attached"), and that an empty
+! drive answers F$GETDVI as a loaded one does.
+CASE U02 "MOUNT and INITIALIZE of a drive whose reel was unloaded, and of one never loaded"
+    DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
+    DCL "MOUNT/NOASSIST MUA2: EMPTY1"
+    DCL "MOUNT/NOASSIST/FOREIGN MUA2:"
+    DCL "INITIALIZE MUA2: EMPTY1" TIMEOUT 120
+    DCL "SHOW DEVICE MU"
 END CASE
 
 TAPE_LOAD 1 "<$TAPE_NOTANSI>" LOCKED YES

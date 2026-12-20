@@ -1,0 +1,9 @@
+TITLE	"TP197V: a sequential file of variable-length records (tp197, README.md)"
+
+FILE
+	ORGANIZATION		sequential
+
+RECORD
+	CARRIAGE_CONTROL	carriage_return
+	FORMAT			variable
+	SIZE			0

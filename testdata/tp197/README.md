@@ -25,7 +25,11 @@ committed.
   and field size. govax's own `$MTDEF` is made from its output (S01).
 - `TP197D.COM` — `@TP197D drive`: the drive's `F$GETDVI` items, a line
   each (`?` where F$GETDVI refuses one), then SHOW DEVICE/FULL.
-- `TP197T.TXT` — a text file: lines of 0 to 200 characters.
+- `TP197T.TXT` — a text file: lines of 0 to 200 characters. The
+  exchange makes it Stream_LF at VMS.
+- `TP197V.FDL` — SETUP converts TP197T.TXT by it into TP197V.TXT:
+  variable-length records with carriage-return carriage control, VMS's
+  usual text file.
 - `tp197b.bin` — a binary file, sent as one (`BINARY`: an
   undefined-format file at VMS, its bytes as they are): four blocks, byte *i* being *i* mod 256 but each block's
   first, which is its number plus `%XB0`.
@@ -38,8 +42,8 @@ committed.
 | Reel | Made as | In | Brought back to |
 | ---- | ------- | -- | --------------- |
 | FIRST | blank | MUA0: from the start (the probe's LOAD) | `vax/first.tap`: INITIALIZE's labels (I01) after D03's foreign mount |
-| FILES | blank | MUA0:, after I02 | `vax/files.tap`: an ANSI volume with five files (F01) |
-| SAVESET | blank | MUA0:, after F03 | `vax/saveset.tap`: two save sets (B01, B02) |
+| FILES | blank | MUA0:, after I02 | `vax/files.tap`: an ANSI volume with six files (F01) |
+| SAVESET | blank | MUA0:, after F03 | `vax/saveset.tap`: two save sets (B01, B02), and whatever B03 leaves |
 | NOTANSI | a copy of `fixtures/notansi.tap` | MUA1:, write-locked, before W01 | not brought back; the fixture is never written |
 
 The script changes reels between cases with the connection's
@@ -77,16 +81,41 @@ The run asks for SYSTEM's password. It should take a few minutes.
 | D03 | MOUNT of the blank reel by a label (refused) and foreign; the drive mounted foreign |
 | I01 | INITIALIZE of the blank reel; the drive after it |
 | I02 | MOUNT by its label: the drive mounted, DIRECTORY and DIRECTORY/FULL of the empty volume; MOUNT by a wrong label, and with /OVERRIDE=IDENTIFICATION |
-| F01 | a reel initialized and mounted; the files' attributes on disk; COPY to it of TP197T.TXT (variable-length text), TP197B.BIN (undefined), TPVAL.OBJ (variable-length binary), TPVAL.EXE (fixed 512), and TP197T.TXT under a name longer than 17 characters; DIRECTORY and DIRECTORY/FULL of the tape |
-| F02 | COPY back from the tape of the text file, the undefined one, and the image, each copy compared with DIFFERENCES, the copies' attributes (DIRECTORY/FULL), TYPE of a file on the tape |
+| F01 | a reel initialized and mounted; the files' attributes on disk; COPY to it of TP197T.TXT (Stream_LF text), TP197V.TXT (variable-length text), TP197B.BIN (undefined), TPVAL.OBJ (variable-length binary), TPVAL.EXE (fixed 512), and TP197T.TXT under a name longer than 17 characters; DIRECTORY and DIRECTORY/FULL of the tape |
+| F02 | COPY back from the tape of the two text files, the undefined one, and the image, each copy compared with DIFFERENCES, the copies' attributes (DIRECTORY/FULL), TYPE of a file on the tape |
 | F03 | DISMOUNT/NOUNLOAD: the drive after it, its reel still in it |
 | B01 | a reel initialized and mounted foreign; BACKUP of two files to a save set with /REWIND/LABEL; BACKUP/LIST of it |
-| B02 | a second save set written after the first; BACKUP/LIST of each |
+| B02 | a second save set written after the first, the volume's label given (/LABEL); BACKUP/LIST of each |
+| B03 | a save set appended with no /LABEL, /NOASSIST: BACKUP's question at the terminal, answered QUIT |
 | U01 | DISMOUNT, which unloads the reel; the drive after it |
+| U02 | MOUNT, by a label and foreign, and INITIALIZE of the drive U01 unloaded and of MUA2:, never loaded; SHOW DEVICE MU |
 | W01 | a write-locked reel with no labels in MUA1:: its items, MOUNT by a label (refused), MOUNT/FOREIGN, INITIALIZE (refused) |
 
-If BACKUP asks what to do with a tape (its `BACKUP>` prompt), the case
-notes the question in the capture and answers OVERWRITE.
+If BACKUP asks at the terminal what to do with a tape ("specify
+option"), the case notes the question in the capture and answers QUIT.
+
+## The first run (2026-12-20)
+
+The author's first run, of a version without B03, U02, and TP197V,
+passed every case but B02, whose BACKUP had no /LABEL: BACKUP wanted a
+volume labelled for the save set's name, refused SAVE01
+(`%BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA0 was not mounted because
+its label does not match the one requested`), and asked an operator
+through OPCOM (`specify option (QUIT, NEW tape or OVERWRITE tape)`), a
+request the script couldn't answer; it timed out and interrupted
+BACKUP. B02 now gives /LABEL, and B03 asks the question at the
+terminal. That run also showed:
+
+- an empty drive answers `F$GETDVI` and SHOW DEVICE as a loaded one
+  does, until a MOUNT or INITIALIZE tries it;
+- DEVDEPEND's density is 1600 until the tape is first read, 6250
+  afterwards;
+- a DISMOUNT without /NOUNLOAD has simh take the reel out of the drive
+  (the probe's own `DETACH TQ0` afterwards: "Unit not attached");
+- a text file sent to the exchange is Stream_LF at VMS, so TP197V.TXT
+  was added for VMS's usual text file.
+
+The second run's capture and reels replaced the first's.
 
 The capture is `vax/tp197.capture`; the reels are `vax/*.tap`. The
 oracle, multitest's `TestTP197Oracle`, holds govax's drives to the D
