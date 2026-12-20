@@ -291,7 +291,8 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
     PLAN.md's summary, its candidate entry marked "taken up as Phase
     196", CLAUDE.md's phase list.
 13. The author's hands-on check: the BLISS-32 kit installed by
-    VMSINSTAL on the simh VAX from save sets govax made or repaired.
+    VMSINSTAL on the simh VAX from save sets govax made or repaired. (done 2026-12-20,
+    from REPACK.COM's save sets)
 
 ## Progress log
 
@@ -329,3 +330,16 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
   BACKUP/LIST=NL: is `%RMS-F-DEV`. The cases for the qualifiers govax
   lacks failed as expected (IVQUAL, IVKEYW).
 - Paused for the author's run on the simh VAX.
+
+### 2026-12-20 — The kit installed on VMS (subtask 13)
+
+- While the probe ran, the author installed the BLISS-32 V4.7 compiler
+  on the simh VAX (OpenVMS V7.1, rebuilt from scratch this day) by
+  VMSINSTAL from the save sets REPACK.COM made with govax's BACKUP
+  (BLS32047.A and .B, fixed 32256-byte records). So govax's save set
+  format is sound for VMS's BACKUP and VMSINSTAL, its tighter packing
+  included (the survey's "VMS packs less"). The kit as downloaded
+  failed only because of its record attributes (undefined, 512).
+- The rebuilt simh VAX has no TESTER account, and nothing else that
+  earlier probes left there. bck196 needs only SYSTEM. A later probe
+  that needs a second user will recreate TESTER first.
