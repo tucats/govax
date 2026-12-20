@@ -8,12 +8,13 @@ Releases are listed newest first.
 
 Version 1.2 filled the sky with STARs: a timesharing VAX that users
 reached over SSH. Version 1.3 sends them out in every direction. There
-are lots of juicy new features, all of which are explainable. Users
-can now log in from a **web browser**, at a VT100 terminal that govax
-serves itself. They can log in at the **console**, which is now a
-terminal like any other. And at any of those terminals they can edit
-with **EDT**, VMS's own editor, in keypad mode, at the size of their
-window.
+are lots of juicy new features, all of which are explainable. 
+
+Users can now log in from a **web browser**, at a VT100 terminal
+that served from govax. They can log in at the **console**, which is
+now a terminal like any other. And at any of those terminals they can
+edit with **EDT**, VMS's own editor, in keypad mode, at whatever their
+window size is set to.
 
 Underneath, the system has grown toward the VMS that a system manager
 knows. Containers go in disk drives as disk packs do, `$MOUNT` and
