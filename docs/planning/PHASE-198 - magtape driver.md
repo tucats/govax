@@ -168,8 +168,10 @@ The program's are Phase 197's Part B. This phase's own:
    the TQ's likeliest choice and logs it as unconfirmed, until drv198's
    run settles it. Those choices: a write under 14 bytes is $QIO's R0
    BADPARAM, nothing written; a read at the end of the data, or of a
-   record with the error flag or an invalid one, is SS$_DATACHECK with
-   LOST set (the TQ's data error), a flagged record's data delivered;
+   record with the error flag or an invalid one, is SS$_PARITY with
+   LOST set (the TQ's data error, as an MSCP disk's data error is
+   PARITY), a flagged record's data delivered; a read's buffer under 14
+   bytes is BADPARAM as a write's is;
    while LOST, every function but REWIND, REWINDOFF, UNLOAD, AVAILABLE,
    PACKACK, and the sense functions is SS$_TAPEPOSLOST; a record over
    65,536 bytes, which the TQ won't read (TAPE-FORMAT.md §9), is
@@ -219,6 +221,7 @@ The program's are Phase 197's Part B. This phase's own:
    partial data and full count; noise blocks), IO$_WRITELBLK,
    WRITEPBLK, WRITEVBLK (under 14 bytes BADPARAM, at most 65,535),
    IO$_WRITEOF; the IOSB with DEVDEPEND; the device record kept current.
+   (done 2026-12-20)
 3. **Positioning and the volume**: IO$_SKIPRECORD and IO$_SKIPFILE
    (counts, a tape mark's plus one, logical end-of-volume and
    SS$_ENDOFVOLUME), IO$_REWIND, IO$_UNLOAD and REWINDOFF,
@@ -312,3 +315,22 @@ written.
   finds a lost position), AVAILABLE, PACKACK, unload (the reel
   detached whatever is mounted, `detachReel`), erase (an EOM marker and
   a rewind), and density only at BOT. Tests: `tapeunit_test.go`.
+- Subtask 2: `corevms/tapedriver.go`, DC$_TAPE's table in `ioDrivers`:
+  the three reads and three writes and IO$_WRITEOF. One gate
+  (`tapeUnit`) decides who may and whether the tape is mounted as the
+  function needs: a physical function asks PHY_IO (`ruleTapePhysical`),
+  a logical one LOG_IO or PHY_IO (`ruleTapeLogical`) unless the tape is
+  mounted foreign, and logical and virtual ones need the mount
+  (DEVNOTMOUNT) and, to write, a writable one (WRITLCK); the unit's
+  refusals are MEDOFL, VOLINV, TAPEPOSLOST, and WRITLCK. Reads place a
+  reverse block at the top of the buffer and keep an overrun's first
+  (or, in reverse, last) part. Every completion brings the device
+  record up to date (`updateTapeDevice`) and puts DEVDEPEND in the
+  IOSB: an untouched drive keeps STARTUP.COM's values; from its first
+  PACKACK on, the density, bit 23, and BOT, EOF, EOT, LOST, and HWL;
+  DEVSTS's %X18, %X20, and %X2000 as tp197 showed them.
+  `UpdateTapeDevice` does the same for MOUNT's PACKACK and DISMOUNT's
+  unload (subtask 7). rms has the foreign mount's record
+  (`rms/tapemount.go`: `MountTapeForeign`, `TapeMounted`,
+  `DismountTape`), kept apart from the disks' mounts, which are
+  Files-11 volumes. Tests: `tapedriver_test.go`.

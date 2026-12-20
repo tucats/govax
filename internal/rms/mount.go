@@ -165,6 +165,10 @@ type MountTable struct {
 	// tapeUnits is the tape drives' units, by normalized device name
 	// (tapeunit.go): nil until the first is asked for.
 	tapeUnits map[string]*TapeUnit
+
+	// tapeMounts is the tapes mounted foreign, by normalized device name
+	// (tapemount.go): nil until the first.
+	tapeMounts map[string]*TapeMount
 }
 
 // HostOpeners is the system's table of host file openers, nil for a nil
