@@ -256,3 +256,151 @@ func TestTapeDriver_noWrite(t *testing.T) {
 		}
 	}
 }
+
+// The positioning and volume function codes.
+var (
+	fnSkipRecord = vmsdef.Symbols["IO$_SKIPRECORD"]
+	fnSkipFile   = vmsdef.Symbols["IO$_SKIPFILE"]
+	fnRewind     = vmsdef.Symbols["IO$_REWIND"]
+	fnUnload     = vmsdef.Symbols["IO$_UNLOAD"]
+	fnRewindOff  = vmsdef.Symbols["IO$_REWINDOFF"]
+	fnAvailable  = vmsdef.Symbols["IO$_AVAILABLE"]
+	fnPackAck    = vmsdef.Symbols["IO$_PACKACK"]
+	fnDSE        = vmsdef.Symbols["IO$_DSE"]
+	fnFlush      = vmsdef.Symbols["IO$_FLUSH"]
+	modErase     = vmsdef.Symbols["IO$M_ERASE"]
+	modRetension = vmsdef.Symbols["IO$M_RETENSION"]
+)
+
+// writeTape writes, through the driver, a block of size bytes for each
+// positive entry of layout and a tape mark for each 0, then rewinds.
+func writeTape(t *testing.T, env *Environment, a *arena, ch uint32, layout ...int) {
+	t.Helper()
+
+	buf := a.alloc(2048)
+
+	for _, size := range layout {
+		fn, p := fnWriteOF, []uint32(nil)
+		if size > 0 {
+			fn, p = fnWriteLBlk, []uint32{buf, uint32(size)}
+		}
+
+		if _, st, _, _ := tapeQIO(t, env, a, ch, fn, p...); st != ssNormal {
+			t.Fatalf("writing the layout: %#x", st)
+		}
+	}
+
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnRewind); st != ssNormal {
+		t.Fatalf("IO$_REWIND: %#x", st)
+	}
+}
+
+// TestTapeDriver_skips: SKIPRECORD and SKIPFILE's statuses and counts
+// (negative counts in P1, a tape mark one more, the logical end of the
+// volume), as the I/O manual's 3.3.4 to 3.3.5.1 have them.
+func TestTapeDriver_skips(t *testing.T) {
+	env, a, ch, _ := tapeFixture(t, true, true)
+	writeTape(t, env, a, ch, 20, 20, 20, 0, 30, 0, 0)
+
+	minus := func(n int) uint32 { return uint32(int32(-n)) }
+
+	checks := []struct {
+		name string
+		fn   uint32
+		p1   uint32
+		st   uint32
+		n    uint16
+	}{
+		{"SKIPRECORD 2", fnSkipRecord, 2, ssNormal, 2},
+		{"SKIPRECORD 5 to the tape mark", fnSkipRecord, 5, ssEndOfFile, 2},
+		{"SKIPRECORD -5 back over it", fnSkipRecord, minus(5), ssEndOfFile, 1},
+		{"SKIPRECORD -5 to BOT", fnSkipRecord, minus(5), ssNormal, 3},
+		{"SKIPFILE 5 to the logical end", fnSkipFile, 5, ssEndOfVolume, 2},
+		{"SKIPFILE 1 there", fnSkipFile, 1, ssEndOfVolume, 0},
+		{"SKIPRECORD 1 there", fnSkipRecord, 1, ssEndOfVolume, 0},
+		{"SKIPFILE -1", fnSkipFile, minus(1), ssNormal, 1},
+		{"SKIPFILE -5 to BOT", fnSkipFile, minus(5), ssNormal, 2},
+	}
+
+	for _, ck := range checks {
+		if _, st, n, _ := tapeQIO(t, env, a, ch, ck.fn, ck.p1); uint32(st) != ck.st || n != ck.n {
+			t.Errorf("%s = %#x, %d; want %#x, %d", ck.name, st, n, ck.st, ck.n)
+		}
+	}
+}
+
+// TestTapeDriver_volume: PACKACK, AVAILABLE, the unloads, DSE and
+// IO$M_ERASE, FLUSH, and RETENSION refused.
+func TestTapeDriver_volume(t *testing.T) {
+	env, a, ch, d := tapeFixture(t, true, true)
+	writeTape(t, env, a, ch, 20, 20, 0)
+	buf := a.alloc(2048)
+
+	if r0, _, _, _ := tapeQIO(t, env, a, ch, fnRewind|modRetension); r0 != ssIllIoFunc {
+		t.Errorf("REWIND with RETENSION: R0 %#x, want ILLIOFUNC", r0)
+	}
+
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnFlush); st != ssNormal {
+		t.Errorf("FLUSH: %#x", st)
+	}
+
+	// DSE after the first block: an end-of-medium marker there, and BOT.
+	tapeQIO(t, env, a, ch, fnSkipRecord, 1)
+
+	if _, st, _, dep := tapeQIO(t, env, a, ch, fnDSE); st != ssNormal || dep&mtBOT == 0 {
+		t.Errorf("DSE = %#x, DEVDEPEND %#x; want NORMAL at BOT", st, dep)
+	}
+
+	tapeQIO(t, env, a, ch, fnSkipRecord, 1)
+
+	if _, st, _, dep := tapeQIO(t, env, a, ch, fnReadLBlk, buf, 2048); uint32(st) != ssParity || dep&mtLost == 0 {
+		t.Errorf("a read past the erase = %#x, %#x; want PARITY, LOST", st, dep)
+	}
+
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnSkipRecord, 1); uint32(st) != ssTapePosLost {
+		t.Errorf("a skip with the position lost = %#x, want TAPEPOSLOST", st)
+	}
+
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnWriteLBlk|modErase); uint32(st) != ssTapePosLost {
+		t.Errorf("WRITELBLK with ERASE and the position lost = %#x, want TAPEPOSLOST", st)
+	}
+
+	// A rewind finds the position again, and an erase there works.
+	if _, st, _, dep := tapeQIO(t, env, a, ch, fnRewind); st != ssNormal || dep&(mtLost|mtBOT) != mtBOT {
+		t.Errorf("REWIND with the position lost = %#x, %#x; want NORMAL, BOT", st, dep)
+	}
+
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnWriteLBlk|modErase); st != ssNormal {
+		t.Errorf("WRITELBLK with ERASE = %#x", st)
+	}
+
+	// AVAILABLE ends the volume's validity: a physical read is then
+	// VOLINV, until PACKACK.
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnAvailable); st != ssNormal {
+		t.Errorf("AVAILABLE: %#x", st)
+	}
+
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnReadPBlk, buf, 2048); uint32(st) != ssVolInv {
+		t.Errorf("a physical read after AVAILABLE = %#x, want VOLINV", st)
+	}
+
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnPackAck); st != ssNormal {
+		t.Errorf("PACKACK: %#x", st)
+	}
+
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnUnload); st != ssNormal {
+		t.Errorf("UNLOAD: %#x", st)
+	}
+
+	if _, ok := env.Mounts.AttachmentOf("MUA0"); ok {
+		t.Error("the reel is still in the drive after UNLOAD")
+	}
+
+	if d.DevDepend != 0x8004C0 {
+		t.Errorf("DEVDEPEND after the unload = %#x, want %#x", d.DevDepend, 0x8004C0)
+	}
+
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnRewindOff); uint32(st) != ssMedOfl {
+		t.Errorf("REWINDOFF of an empty drive = %#x, want MEDOFL", st)
+	}
+}

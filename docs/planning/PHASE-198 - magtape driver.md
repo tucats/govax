@@ -185,9 +185,11 @@ The program's are Phase 197's Part B. This phase's own:
    MOUNT/FOREIGN makes the volume valid as its PACKACK does; an unload
    (IO$_UNLOAD, REWINDOFF, DISMOUNT's) and AVAILABLE end it.
 5. **An unload takes the reel out**, as simh's TQ did in tp197's U01:
-   the attachment is detached, the operators told as for SYSMAN's
-   CONTAINER DETACH, the drive empty afterwards. The container list and
-   the host lock aren't asked: the reel leaves, nothing is opened.
+   the attachment is detached and the drive is empty afterwards. The
+   container list and the host lock aren't asked: the reel leaves,
+   nothing is opened. Unlike SYSMAN's CONTAINER DETACH, an unload tells
+   the operators nothing, as VMS's says nothing (and the probe's
+   console, an operator's terminal, would show what VMS's didn't).
 6. **Capacity** (Part B, Decision 5): `vax.tape.capacity`, in millions
    of bytes as simh's `SET TQn CAPACITY=m` counts them, 0 for no EOT,
    unset for the TU81's 188,743,680 bytes; and SYSMAN's CONTAINER
@@ -226,6 +228,7 @@ The program's are Phase 197's Part B. This phase's own:
    (counts, a tape mark's plus one, logical end-of-volume and
    SS$_ENDOFVOLUME), IO$_REWIND, IO$_UNLOAD and REWINDOFF,
    IO$_AVAILABLE, IO$_PACKACK, IO$_DSE and IO$M_ERASE, IO$_FLUSH.
+   (done 2026-12-20)
 4. **Sense and set**: IO$_SENSEMODE, SENSECHAR, SETMODE, SETCHAR
    (density only at BOT, SETCHAR's type and buffer size), the buffer's
    8 and 12 bytes, DVI$_DEVDEPEND kept current.
@@ -334,3 +337,13 @@ written.
   (`rms/tapemount.go`: `MountTapeForeign`, `TapeMounted`,
   `DismountTape`), kept apart from the disks' mounts, which are
   Files-11 volumes. Tests: `tapedriver_test.go`.
+- Subtask 3: SKIPRECORD and SKIPFILE (P1's low word a signed count;
+  the statuses NORMAL, ENDOFFILE for a tape mark, ENDOFVOLUME,
+  ENDOFTAPE, PARITY past the data; the counts unsigned), REWIND (which
+  finds a lost position), UNLOAD and REWINDOFF (the reel out, quietly:
+  Decision 5 revised, since VMS tells no operator of an unload and the
+  probe's console would show govax's notice), AVAILABLE and PACKACK
+  (physical), DSE and a logical or physical write with IO$M_ERASE (an
+  erase, nothing written), FLUSH (nothing to wait for), RETENSION
+  refused as ILLIOFUNC in R0 (unconfirmed). An erase with the position
+  lost is refused, as Decision 3 lists. Tests in `tapedriver_test.go`.

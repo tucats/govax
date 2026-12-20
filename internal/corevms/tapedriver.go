@@ -1,6 +1,8 @@
 package corevms
 
 import (
+	"cmp"
+
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vm"
@@ -59,6 +61,16 @@ var tapeFunctions = map[uint32]ioFunc{
 	ioCode("IO$_WRITEPBLK"): tapeWritePhysical,
 	ioCode("IO$_WRITEVBLK"): tapeWriteVirtual,
 	ioCode("IO$_WRITEOF"):   tapeWriteMark,
+
+	ioCode("IO$_SKIPRECORD"): tapeSkipRecord,
+	ioCode("IO$_SKIPFILE"):   tapeSkipFile,
+	ioCode("IO$_REWIND"):     tapeRewind,
+	ioCode("IO$_REWINDOFF"):  tapeUnload,
+	ioCode("IO$_UNLOAD"):     tapeUnload,
+	ioCode("IO$_AVAILABLE"):  tapeAvailable,
+	ioCode("IO$_PACKACK"):    tapePackAck,
+	ioCode("IO$_DSE"):        tapeErase,
+	ioCode("IO$_FLUSH"):      tapeFlush,
 }
 
 // The statuses the driver gives that this package names nowhere else.
@@ -74,9 +86,11 @@ var (
 	ssWritLckTape = vmsdef.Symbols["SS$_WRITLCK"]
 )
 
-// The modifier the driver reads so far.
+// The modifiers the driver reads.
 var (
-	ioModReverse = ioCode("IO$M_REVERSE")
+	ioModReverse   = ioCode("IO$M_REVERSE")
+	ioModErase     = ioCode("IO$M_ERASE")
+	ioModRetension = ioCode("IO$M_RETENSION")
 )
 
 // tapeAccess is a function's kind, by who may issue it (this file's
@@ -264,7 +278,15 @@ func tapeWriteVirtual(env *Environment, req *ioRequest) (ioStatus, uint32) {
 // the QIO request"; R0 rather than the IOSB is unconfirmed). A write
 // that leaves the tape at or past EOT is SS$_ENDOFTAPE, the block
 // written; the count is the block's size.
+//
+// With IO$M_ERASE (logical and physical writes only) it writes nothing
+// and erases the tape instead, as IO$_DSE does (tapeErase): the modifier
+// "takes no arguments".
 func (env *Environment) tapeWrite(req *ioRequest, access tapeAccess) (ioStatus, uint32) {
+	if req.modified(ioModErase) && access != tapeVirtual {
+		return env.tapeEraseAs(req, access)
+	}
+
 	unit, done, reject := env.tapeUnit(req, access, true)
 	if unit == nil {
 		return done, reject
@@ -319,6 +341,182 @@ func (env *Environment) tapeWritten(req *ioRequest, unit *rms.TapeUnit, r rms.Ta
 	}
 
 	return env.tapeDone(req, unit, status, r.Count)
+}
+
+// tapeSkipCount is a skip's P1: a count of blocks or files, forward when
+// positive and in reverse when negative, at most 32,767 either way (the
+// I/O manual, 3.3). The driver takes the low word as a signed number
+// (unconfirmed: what VMS makes of a count beyond a word).
+func tapeSkipCount(p1 uint32) int { return int(int16(p1)) }
+
+// tapeSkipStatus is the status of a skip that ended as r: SS$_NORMAL for
+// one that skipped all it was asked to, or ran back to BOT; a tape mark
+// SS$_ENDOFFILE; the logical end of the volume SS$_ENDOFVOLUME; EOT
+// SS$_ENDOFTAPE; the end of the data SS$_PARITY (the phase doc's
+// Decision 3 for those the manual doesn't name).
+func tapeSkipStatus(r rms.TapeResult) uint32 {
+	if st, refused := tapeRefusal(r.Outcome); refused {
+		return st
+	}
+
+	switch r.Outcome {
+	case rms.TapeMark:
+		return ssEndOfFile
+	case rms.TapeEndOfVolume:
+		return ssEndOfVolume
+	case rms.TapeEOT:
+		return ssEndOfTape
+	case rms.TapeDataError:
+		return ssParity
+	}
+
+	return ssNormal
+}
+
+// tapeSkipRecord is IO$_SKIPRECORD: skip p1 blocks (rms.TapeUnit's
+// SkipRecords). The IOSB's count is the blocks skipped, unsigned, and a
+// tape mark that stopped the skip counts as one more.
+func tapeSkipRecord(env *Environment, req *ioRequest) (ioStatus, uint32) {
+	unit, done, reject := env.tapeUnit(req, tapeLogical, false)
+	if unit == nil {
+		return done, reject
+	}
+
+	r, err := unit.SkipRecords(tapeSkipCount(req.p[0]))
+	if err != nil {
+		return env.tapeDone(req, unit, ssParity, r.Count), 0
+	}
+
+	return env.tapeDone(req, unit, tapeSkipStatus(r), r.Count), 0
+}
+
+// tapeSkipFile is IO$_SKIPFILE: skip p1 files (rms.TapeUnit's
+// SkipFiles), the IOSB's count the files skipped. Forward, two tape
+// marks in a row stop it between them with SS$_ENDOFVOLUME (the I/O
+// manual, 3.3.5.1). IO$M_ALLOWFAST, the SCSI drives' faster skip, is
+// the same skip on a TU81.
+func tapeSkipFile(env *Environment, req *ioRequest) (ioStatus, uint32) {
+	unit, done, reject := env.tapeUnit(req, tapeLogical, false)
+	if unit == nil {
+		return done, reject
+	}
+
+	r, err := unit.SkipFiles(tapeSkipCount(req.p[0]))
+	if err != nil {
+		return env.tapeDone(req, unit, ssParity, r.Count), 0
+	}
+
+	return env.tapeDone(req, unit, tapeSkipStatus(r), r.Count), 0
+}
+
+// tapeRewind is IO$_REWIND: the tape to BOT, which finds a lost position
+// again. IO$M_NOWAIT changes nothing here (a rewind is done at once);
+// IO$M_RETENSION, which a TU81 can't do, is SS$_ILLIOFUNC (the I/O
+// manual, 3.3.3; R0 rather than the IOSB is unconfirmed).
+func tapeRewind(env *Environment, req *ioRequest) (ioStatus, uint32) {
+	if req.modified(ioModRetension) {
+		return ioStatus{}, ssIllIoFunc
+	}
+
+	unit, done, reject := env.tapeUnit(req, tapeLogical, false)
+	if unit == nil {
+		return done, reject
+	}
+
+	r := unit.Rewind()
+	st, _ := tapeRefusal(r.Outcome)
+
+	return env.tapeDone(req, unit, cmp.Or(st, ssNormal), 0), 0
+}
+
+// tapeUnload is IO$_UNLOAD and IO$_REWINDOFF, which the I/O manual makes
+// the same: rewind the tape and unload it. The reel leaves the drive
+// (rms.TapeUnit's Unload, the phase doc's Decision 5), as simh's TQ
+// took it out; the drive is empty afterwards.
+func tapeUnload(env *Environment, req *ioRequest) (ioStatus, uint32) {
+	if req.modified(ioModRetension) {
+		return ioStatus{}, ssIllIoFunc
+	}
+
+	unit, done, reject := env.tapeUnit(req, tapeLogical, false)
+	if unit == nil {
+		return done, reject
+	}
+
+	r, err := unit.Unload()
+	st, _ := tapeRefusal(r.Outcome)
+
+	if err != nil {
+		st = ssParity
+	}
+
+	return env.tapeDone(req, unit, cmp.Or(st, ssNormal), 0), 0
+}
+
+// tapeAvailable is IO$_AVAILABLE, a physical function: the volume no
+// longer valid, the tape rewound and left in the drive.
+func tapeAvailable(env *Environment, req *ioRequest) (ioStatus, uint32) {
+	unit, done, reject := env.tapeUnit(req, tapePhysical, false)
+	if unit == nil {
+		return done, reject
+	}
+
+	r := unit.Available()
+	st, _ := tapeRefusal(r.Outcome)
+
+	return env.tapeDone(req, unit, cmp.Or(st, ssNormal), 0), 0
+}
+
+// tapePackAck is IO$_PACKACK, a physical function: the reel in the drive
+// acknowledged, its volume valid ("the first function issued when a
+// volume is placed in a magnetic tape drive", the I/O manual, 3.3.14).
+func tapePackAck(env *Environment, req *ioRequest) (ioStatus, uint32) {
+	unit, done, reject := env.tapeUnit(req, tapePhysical, false)
+	if unit == nil {
+		return done, reject
+	}
+
+	r := unit.PackAck()
+	st, _ := tapeRefusal(r.Outcome)
+
+	return env.tapeDone(req, unit, cmp.Or(st, ssNormal), 0), 0
+}
+
+// tapeErase is IO$_DSE, data security erase, a physical function: the
+// tape erased from its position to its end, then rewound (rms.TapeUnit's
+// Erase: an end-of-medium marker, as simh's TQ erases).
+func tapeErase(env *Environment, req *ioRequest) (ioStatus, uint32) {
+	return env.tapeEraseAs(req, tapePhysical)
+}
+
+// tapeEraseAs is an erase asked for as a function of kind access: IO$_DSE,
+// or a write with IO$M_ERASE.
+func (env *Environment) tapeEraseAs(req *ioRequest, access tapeAccess) (ioStatus, uint32) {
+	unit, done, reject := env.tapeUnit(req, access, true)
+	if unit == nil {
+		return done, reject
+	}
+
+	r, err := unit.Erase()
+	st, _ := tapeRefusal(r.Outcome)
+
+	if err != nil {
+		st = ssParity
+	}
+
+	return env.tapeDone(req, unit, cmp.Or(st, ssNormal), 0), 0
+}
+
+// tapeFlush is IO$_FLUSH: wait until the drive's cache is on the tape. A
+// govax reel's writes are in its file when each write completes, so
+// there is nothing to wait for.
+func tapeFlush(env *Environment, req *ioRequest) (ioStatus, uint32) {
+	unit, done, reject := env.tapeUnit(req, tapeLogical, false)
+	if unit == nil {
+		return done, reject
+	}
+
+	return env.tapeDone(req, unit, ssNormal, 0), 0
 }
 
 // The $MTDEF fields of DEVDEPEND the driver keeps (vmsdef's
