@@ -308,6 +308,55 @@ func TestLibrary_volume(t *testing.T) {
 	}
 }
 
+// TestLibrary_librarianVersion: LIBRARY/CREATE names the librarian with
+// govax's version in the library's header ("GOVAX Librarian V1.2-34",
+// as VMS's says "VAX-11 Librarian V04-00"), and a library a later govax
+// changes keeps the name it was made with.
+func TestLibrary_librarianVersion(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	c, _ := newTestConsole(t)
+	mountFreshContainer(t, c, "DUA0")
+
+	src := filepath.Join(t.TempDir(), "macros.mar")
+	writeHostFile(t, src, libMacros)
+
+	saved := dclcmd.BuildVersion
+	defer func() { dclcmd.BuildVersion = saved }()
+
+	dclcmd.BuildVersion = "1.2-34"
+
+	if err := c.cmd().Library(dclcmd.LibraryOptions{Library: "DUA0:[000000]MINE", Create: true, Macro: true, Inputs: []string{src}}); err != nil {
+		t.Fatalf("LIBRARY/CREATE: %v", err)
+	}
+
+	if l := openLibrary(t, c, rms.FileLocation{Name: "DUA0:[000000]MINE.MLB"}); l.Librarian != "GOVAX Librarian V1.2-34" {
+		t.Errorf("the new library's librarian is %q", l.Librarian)
+	}
+
+	// A later build edits it: the name stays the creator's.
+	dclcmd.BuildVersion = "1.2-35"
+
+	if err := c.cmd().Library(dclcmd.LibraryOptions{Library: "DUA0:[000000]MINE.MLB", Delete: []string{"CLEAR"}}); err != nil {
+		t.Fatalf("LIBRARY/DELETE: %v", err)
+	}
+
+	if l := openLibrary(t, c, rms.FileLocation{Name: "DUA0:[000000]MINE.MLB"}); l.Librarian != "GOVAX Librarian V1.2-34" {
+		t.Errorf("after an edit, the librarian is %q", l.Librarian)
+	}
+
+	// And a library it creates names it.
+	if err := c.cmd().Library(dclcmd.LibraryOptions{Library: "DUA0:[000000]NEW", Create: true, Text: true}); err != nil {
+		t.Fatalf("LIBRARY/CREATE/TEXT: %v", err)
+	}
+
+	if l := openLibrary(t, c, rms.FileLocation{Name: "DUA0:[000000]NEW.TLB"}); l.Librarian != "GOVAX Librarian V1.2-35" {
+		t.Errorf("the second library's librarian is %q", l.Librarian)
+	}
+}
+
 // TestLibrary_errorsLeaveLibrary checks that a failed LIBRARY doesn't
 // change the library.
 func TestLibrary_errorsLeaveLibrary(t *testing.T) {

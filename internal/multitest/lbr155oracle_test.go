@@ -60,7 +60,7 @@ var lbr155Masks = []oracleMask{
 	{re: regexp.MustCompile(`(?s)\a%{11}  OPCOM  [^\n]*%{11}\nMessage from user SYSTEM on GOVAX\nEvent: [^\n]*DTSS,.*?streamUid[^\n]*\n\n\n`), with: ""},
 	// The librarian that made the library: VMS's LIBRARIAN's version,
 	// govax's name.
-	{re: regexp.MustCompile(`Creator:  GOVAX Librarian`), with: "Creator:  Librarian T09-20"},
+	{re: regexp.MustCompile(`Creator:  GOVAX Librarian( V\S*)?`), with: "Creator:  Librarian T09-20"},
 	// The replay's times, VMS's again.
 	{fn: func(piece string) string {
 		for _, t := range lbr155Times {

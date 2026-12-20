@@ -10059,7 +10059,7 @@ $ LIBRARY/CREATE/LOG MATHLIB ROUTINES
 %LIBRAR-S-INSERTED, module ROUTINES inserted in DUA1:[SHR]MATHLIB.OLB;1
 $ LIBRARY/LIST/FULL/NAMES MATHLIB
 Directory of OBJECT library DUA1:[SHR]MATHLIB.OLB;1 on 20-OCT-2026 10:10:06
-Creation date:  20-OCT-2026 10:10:06      Creator:  GOVAX Librarian
+Creation date:  20-OCT-2026 10:10:06      Creator:  GOVAX Librarian V1.3-1779
 Revision date:  20-OCT-2026 10:10:06      Library format:   3.0
 Number of modules:      1                 Max. key length:  31
 Other entries:          2                 Preallocated index blocks:     49

@@ -614,8 +614,9 @@ this is the map.
   `internal/flow` — the control flow graph, dominators, and natural loops both
   optimizers share, generic over a compiler's block type. A leaf.
   `internal/rtlbuild` — the reproducible RTL build. `internal/buildver` — govax's
-  version in its tools' names (`LinkerID`, `Tool`, shared with dclcmd's commands)
-  and the generators' stamping rule (`Generate`, `Committed`; Phase 195).
+  version in its tools' names (`LinkerID`, `Tool`, `Librarian`, shared with
+  dclcmd's commands and LBRSHR) and the generators' stamping rule for images and
+  libraries (`Generate`, `Committed`, `Of`; Phase 195).
   `internal/builtinimage` — the
   images built into govax (FTNRTL, PLIGRTL, DCLSHR), found last by RUN and LINK.
 - `internal/fcalc` — FCALC.EXE, the Fortran 90 milestone program, shipped.

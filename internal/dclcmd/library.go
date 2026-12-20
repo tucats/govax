@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmsdef"
@@ -276,6 +277,10 @@ func (l *library) run() error {
 			return l.failed(err, loc.Name)
 		}
 
+		// The header names the librarian with govax's version, as VMS's
+		// says "VAX-11 Librarian V04-00"; a library LIBRARY edits keeps
+		// the name it was made with.
+		l.b.Librarian = buildver.Librarian(BuildVersion)
 		l.b.Created, l.b.Updated = l.now, l.now
 		l.found, l.changed = loc, true
 	} else {

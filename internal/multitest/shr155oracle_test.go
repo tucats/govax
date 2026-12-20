@@ -44,7 +44,7 @@ var shr155Times = []struct{ vms, govax string }{
 // lbr155Masks).
 var shr155Masks = []oracleMask{
 	{re: regexp.MustCompile(`(?s)\a%{11}  OPCOM  [^\n]*%{11}\nMessage from user SYSTEM on GOVAX\nEvent: [^\n]*DTSS,.*?streamUid[^\n]*\n\n\n`), with: ""},
-	{re: regexp.MustCompile(`Creator:  GOVAX Librarian`), with: "Creator:  Librarian T09-20"},
+	{re: regexp.MustCompile(`Creator:  GOVAX Librarian( V\S*)?`), with: "Creator:  Librarian T09-20"},
 	{fn: func(piece string) string {
 		for _, t := range shr155Times {
 			piece = strings.ReplaceAll(piece, t.govax, t.vms)

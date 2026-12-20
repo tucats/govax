@@ -231,6 +231,13 @@ type System struct {
 	// false, locks the host. It means nothing without remote logins.
 	HostLocked bool
 
+	// GovaxVersion is govax's build version ("1.3-1779"), for what names
+	// govax's own tools: a library LBR$OPEN creates names its librarian
+	// with it (buildver.Librarian), as LIBRARY/CREATE does. NewSystem
+	// leaves it "" (no version); the machine sets it from
+	// Machine.BuildVersion, which cmd/govax gives it.
+	GovaxVersion string
+
 	// FConfigRequiresSYSPRV is the configuration key vax.sysprv.fconfig
 	// (hostaccess.go): true makes F$CONFIG need SYSPRV. NewSystem leaves
 	// it false; the machine sets it from the key.

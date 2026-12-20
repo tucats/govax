@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/asm"
+	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/link"
 )
 
@@ -338,5 +339,112 @@ func TestRestamp(t *testing.T) {
 	// Restamped again with the same version: the same bytes, not written.
 	if wrote, err := generate(file, b.build, current("1.3-1777"), true); err != nil || wrote {
 		t.Errorf("restamp again: wrote %v, %v", wrote, err)
+	}
+}
+
+func TestLibrarian(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct{ version, want string }{
+		{"", "GOVAX Librarian"},
+		{"1.3-1779", "GOVAX Librarian V1.3-1779"},                               // 25
+		{"1.3-10000000", "GOVAX Librarian V1.3-10000000"},                       // 29
+		{"1.3-10000000000", "GOVAX Librarian 1.3-10000000000"},                  // 31 without the V
+		{"10.30-1000000000", "Librarian V10.30-1000000000"},                     // then without GOVAX
+		{"100.300-100000000000000", "100.300-100000000000000"},                  // 23: "Librarian 100..." is 33
+		{"1000.3000-1000000000000000000000", "1000.3000-100000000000000000000"}, // cut to 31
+	} {
+		got := Librarian(c.version)
+		if got != c.want {
+			t.Errorf("Librarian(%q) = %q, want %q", c.version, got, c.want)
+		}
+
+		if len(got) > LibrarianLength {
+			t.Errorf("Librarian(%q) = %q, longer than %d", c.version, got, LibrarianLength)
+		}
+
+		if len(c.version) <= LibrarianLength {
+			if back := VersionOfLibrarian(got); back != c.version {
+				t.Errorf("VersionOfLibrarian(%q) = %q, want %q", got, back, c.version)
+			}
+		}
+	}
+
+	// Another librarian's name holds no govax version.
+	for _, name := range []string{"VAX-11 Librarian V04-00", "Librarian T09-20", "GOVAX Librarian"} {
+		if v := VersionOfLibrarian(name); v != "" {
+			t.Errorf("VersionOfLibrarian(%q) = %q", name, v)
+		}
+	}
+}
+
+// library makes a one-module text library whose librarian is named with
+// version, as a generator's build would.
+func library(t *testing.T, version string) []byte {
+	t.Helper()
+
+	b, err := lbr.Create(lbr.TypeText)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	b.Librarian = Librarian(version)
+
+	if err := b.Insert(lbr.TextModule("STAMP", [][]byte{[]byte("a line")})); err != nil {
+		t.Fatal(err)
+	}
+
+	return b.Bytes()
+}
+
+func TestFromLibraryAndOf(t *testing.T) {
+	t.Parallel()
+
+	for _, v := range []string{"", "1.3-1779"} {
+		lib := library(t, v)
+		if got := FromLibrary(lib); got != v {
+			t.Errorf("FromLibrary(library of %q) = %q", v, got)
+		}
+
+		if got := Of(lib); got != v {
+			t.Errorf("Of(library of %q) = %q", v, got)
+		}
+
+		if got := Of(image(t, v)); got != v {
+			t.Errorf("Of(image of %q) = %q", v, got)
+		}
+	}
+
+	// An image isn't a library.
+	if got := FromLibrary(image(t, "1.3-1779")); got != "" {
+		t.Errorf("FromLibrary(an image) = %q", got)
+	}
+}
+
+// TestStampLibrary: Stamp's rule for a library, its version read from
+// the librarian's name.
+func TestStampLibrary(t *testing.T) {
+	t.Parallel()
+
+	var versions []string
+
+	build := func(version string) ([]byte, error) {
+		versions = append(versions, version)
+
+		return library(t, version), nil
+	}
+
+	committed := library(t, "1.3-1700")
+
+	got, changed, err := Stamp(committed, build, current("1.3-1779"))
+	if err != nil || changed || string(got) != string(committed) || strings.Join(versions, ",") != "1.3-1700" {
+		t.Errorf("unchanged: changed %v, built with %q, %v", changed, versions, err)
+	}
+
+	versions = nil
+
+	got, changed, err = Stamp(library(t, ""), build, current("1.3-1779"))
+	if err != nil || !changed || FromLibrary(got) != "1.3-1779" || strings.Join(versions, ",") != "1.3-1779" {
+		t.Errorf("unversioned: changed %v, built with %q, %v", changed, versions, err)
 	}
 }

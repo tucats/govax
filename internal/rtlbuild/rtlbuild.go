@@ -84,7 +84,7 @@ func Build(fsys fs.FS, lib Library, version string) ([]byte, error) {
 	macros := []asm.MacroLibrary{system}
 
 	if lib.MacroLibrary != "" {
-		own, err := sourceMacros(fsys, path.Join(lib.SourceDir, lib.MacroLibrary), lib.Time)
+		own, err := sourceMacros(fsys, path.Join(lib.SourceDir, lib.MacroLibrary), lib.Time, version)
 		if err != nil {
 			return nil, err
 		}
@@ -168,10 +168,10 @@ func readOptions(fsys fs.FS, lib Library) (*link.OptionsFile, error) {
 }
 
 // sourceMacros builds the macro library LIBRARY/CREATE/MACRO would
-// make of the MACRO source file in fsys, at time when, and returns it
-// for the assembler to search. A warning from the librarian is an
+// make of the MACRO source file in fsys, at time when, its librarian
+// named with govax's version, and returns it for the assembler to search. A warning from the librarian is an
 // error: a library's own sources should draw none.
-func sourceMacros(fsys fs.FS, file string, when time.Time) (asm.MacroLibrary, error) {
+func sourceMacros(fsys fs.FS, file string, when time.Time, version string) (asm.MacroLibrary, error) {
 	text, err := fs.ReadFile(fsys, file)
 	if err != nil {
 		return nil, err
@@ -183,6 +183,7 @@ func sourceMacros(fsys fs.FS, file string, when time.Time) (asm.MacroLibrary, er
 	}
 
 	stamp := vmsdef.Time(when)
+	b.Librarian = buildver.Librarian(version)
 	b.Created, b.Updated = stamp, stamp
 
 	lines := strings.Split(strings.TrimSuffix(strings.ReplaceAll(string(text), "\r\n", "\n"), "\n"), "\n")

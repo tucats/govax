@@ -17,6 +17,11 @@ The author chose (2026-12-19) to stamp an image only when it changes
 (plan A below), and set the rule for a field too short for the whole
 name: keep the version, drop "GOVAX" first, then the "V".
 
+After subtask 2 the author asked (2026-12-19) for the same treatment of
+the library builds: a library's header names its librarian
+(LHD$T_LBRVER, "VAX-11 Librarian V04-00" in VMS's), and govax's said
+"GOVAX Librarian" with no version, whoever made it. Subtasks 3 to 5.
+
 ## The survey (2026-12-19)
 
 **Where a version can go.** A generator assembles, compiles, and links
@@ -108,6 +113,47 @@ new build.
    commit's. That's accepted: the build that ran the generator is the
    one it names.
 
+### The libraries (2026-12-19)
+
+**Survey.** Every library starts in `lbr.Create` (or `lbr.CreateWith`,
+`lbr.NewUpdater`), which gave `lbr.LibrarianName`, "GOVAX Librarian";
+`lbr.Edit` and `lbr.Rebuild` keep the name the library has. The makers:
+LIBRARY/CREATE (`dclcmd/library.go`); LBRSHR's `LBR$OPEN` creating a
+library (`lbrrtl/control.go`); `internal/bootdata`'s generators, the
+system macro library (`mkstarlet`, `BuildStarlet`) and the seven help
+libraries (`mkhelp`, `BuildHelp`), both of which BUILDSTARLET.COM's and
+BUILDHELP.COM's libraries are held to by console tests
+(`BuildStarletAt`, `BuildHelpAt`); FORSYSDEF.TLB and PLIGSYSDEF.TLB
+(`fortran/sysdef.Library`, `pli/sysdef.Library`), which `internal/sysvol`
+builds at each refresh of the system volume, at fixed times, and never
+commits; and rtlbuild's macro library of a library's own macros
+(`rtlshim.mar`), made in memory for its build. The name field is a
+counted string of 31 characters at most. The version can't reach LBRSHR
+through `dclcmd.BuildVersion`: lbrrtl runs under corevms, and neither the
+machine nor corevms imports dclcmd.
+
+8. **The librarian's name.** `GOVAX Librarian V1.3-1779`, after VMS's
+   form, by `buildver.Librarian`: within 31 characters, the version kept
+   before "GOVAX" and the "V" as in Decision 4. With no version it is
+   "GOVAX Librarian". A library a govax edits keeps the name it was made
+   with, as before.
+9. **Who names it with which version.** LIBRARY/CREATE and `LBR$OPEN`'s
+   new library: the running govax's (`dclcmd.BuildVersion`; for LBRSHR,
+   a `Machine.BuildVersion` cmd/govax sets as it sets the node's name,
+   which the machine gives each System as `System.GovaxVersion`). The
+   generators' libraries: plan A, as the images (Decisions 1 to 3), the
+   version read back from the library's header (`buildver.FromLibrary`;
+   `buildver.Of` reads an image's or a library's). rtlbuild's in-memory
+   macro library: the version its image is built with.
+10. **FORSYSDEF.TLB and PLIGSYSDEF.TLB committed** (the author's choice,
+    2026-12-19). Stamped with the running version at each refresh, they
+    would change with every build and every system volume would take
+    new copies; left unversioned, they'd be the exception. So each is
+    built by `go generate` and committed beside its tables, stamped by
+    plan A, held to them by a committed-file test, and the system volume
+    takes the committed file (which PERFORMANCE.md had suggested, to save
+    building them at each refresh).
+
 ## Subtasks
 
 1. `internal/buildver`: the linker identification's and the tools'
@@ -120,6 +166,20 @@ new build.
    PL/I builds' "VGOVAX" gone); `go generate` once, every image stamped;
    CLAUDE.md's Build & test, PLAN.md, the documents that describe the
    images' fixed names. (done 2026-12-19)
+3. The librarian's name: `buildver.Librarian`, `FromLibrary`, and `Of`
+   (Stamp and Committed reading either kind of file); LIBRARY/CREATE and
+   `LBR$OPEN` naming the running version (`Machine.BuildVersion`,
+   `System.GovaxVersion`); rtlbuild's macro library; tests. (done
+   2026-12-19)
+4. The system macro library and the help libraries stamped by plan A:
+   `BuildStarlet`, `BuildHelp`, and their `…At` forms take the version,
+   `mkstarlet` and `mkhelp` call `buildver.Generate`, the committed-file
+   tests and the console tests of BUILDSTARLET.COM and BUILDHELP.COM
+   build with the right version; `go generate` once.
+5. FORSYSDEF.TLB and PLIGSYSDEF.TLB committed: a generator each, the
+   embedded files (and `internal/embedzip/gen`'s targets), committed-file
+   tests, `internal/sysvol` taking the committed files; `go generate`
+   once; the documents; the phase closed again.
 
 ## Progress log
 
@@ -192,11 +252,36 @@ an image names, `GOVAX_RESTAMP`), FORTRAN-INTERNALS.md (FTNRTL's build,
 fcalc's), PLI-INTERNALS.md (PLIGRTL's build), CLAUDE.md (Build & test,
 the phase list, `internal/buildver`), PLAN.md.
 
+**2026-12-19, reopened.** At the author's request, subtasks 3 to 5 give
+the libraries the same treatment (the survey and Decisions 8 to 10
+above).
+
+**2026-12-19, subtask 3.** `buildver`: `Librarian` and
+`VersionOfLibrarian` (Decision 8; `LinkerID` and `Librarian` now share
+`named`, the shortening rule), `FromLibrary` over `lbr.Open`, and `Of`,
+which `Stamp` and `Committed` now use, so they take an image or a
+library. LIBRARY/CREATE sets the new library's `Librarian` from
+`dclcmd.BuildVersion` (`dclcmd/library.go`); an edited one keeps its own
+(`lbr.Edit` and `lbr.Rebuild` as before). `LBR$OPEN`'s new library
+(`lbrrtl/control.go`) takes `buildver.Librarian(env.GovaxVersion)`:
+`corevms.System.GovaxVersion`, set by `Machine.newRTL` from
+`Machine.BuildVersion`, which cmd/govax sets beside `NodeName`. rtlbuild's
+macro library of `rtlshim.mar` names the version its image is built
+with (the SYS$SHARE images unchanged: the library goes only to the
+assembler). Tests: buildver's `TestLibrarian` (each form, read back),
+`TestFromLibraryAndOf`, `TestStampLibrary`; console's
+`TestLibrary_librarianVersion` (made at 1.2-34, edited at 1.2-35 and
+still 1.2-34, a new library 1.2-35) and `TestLBROpenLibrarianVersion`
+(LBR90X's case 6 creating X6.TLB with a version on the System);
+machine's `TestBuildVersion`. The creator masks of multitest's
+`lbr155oracle_test.go` and `shr155oracle_test.go`, and console's
+`sharelib_test.go`, take the version. USERS-GUIDE.md's and
+MACRO32-MANUAL.md's LIBRARY/LIST examples show "Creator:  GOVAX
+Librarian V1.3-1779".
+
 ## Where things stand
 
-Done. Every image `go generate` makes names the govax build that last
-changed it. Nothing here is a VMS rule but the linker identification's
-15 characters. The macro library and help libraries `internal/bootdata`
-makes name their librarian "GOVAX Librarian" with no version; they
-weren't in this phase's scope (assembles, compiles, and links) and could
-take buildver's rule the same way.
+Subtasks 1 and 2 are done: every image `go generate` makes names the
+govax build that last changed it. Nothing there is a VMS rule but the
+linker identification's 15 characters. Subtasks 3 to 5, the libraries,
+are under way.

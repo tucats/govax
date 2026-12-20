@@ -5,6 +5,7 @@ import (
 	"path"
 	"strings"
 
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/help"
 	"github.com/tucats/govax/internal/lbr"
@@ -22,7 +23,7 @@ const (
 	rmsPRV   = 0x0001829A // RMS$_PRV
 	ssNoFile = 0x00000910 // SS$_NOSUCHFILE, RMS$_FNF's status value
 
-	rmsFLK   = 0x0001828A // RMS$_FLK
+	rmsFLK = 0x0001828A // RMS$_FLK
 
 	lbrNormal    = 0x00268001
 	lbrNulIdx    = 0x00268810
@@ -498,7 +499,7 @@ func openCreate(env *corevms.Environment, argv []uint32, c *control, n uint32) (
 		History:   int(cre[creLuhMax/4]),
 		IndexOpts: int(cre[creIdxOpt/4]),
 		V2:        cre[creVerTyp/4] == creVMSV2,
-		Librarian: lbr.LibrarianName,
+		Librarian: buildver.Librarian(env.GovaxVersion),
 		Created:   now,
 	})
 	if err != nil {

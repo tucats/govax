@@ -1,20 +1,22 @@
 // Package buildver names govax's tools with govax's version, in the
-// objects and images they make, and lets the generators that build the
-// committed images ("go generate") record the version too.
+// objects, images, and libraries they make, and lets the generators that
+// build the committed images and libraries ("go generate") record the
+// version too.
 //
 // govax's version ("1.3-1777", MAJOR.MINOR-BUILD) lives in
 // cmd/govax/tools/buildver.txt. The govax program learns it when it is
 // built (cmd/govax/build.sh passes it to Go's linker), and gives it to
-// dclcmd, whose MACRO, FORTRAN, PL/I, SET COMMAND, and LINK commands name
-// themselves with it, as VMS's tools name theirs ("VAX MACRO V5.4-3",
-// a linker identification "05-13"). A generator is a program of its own,
-// so it reads the file (Current).
+// dclcmd, whose MACRO, FORTRAN, PL/I, SET COMMAND, LINK, and LIBRARY
+// commands name themselves with it, as VMS's tools name theirs ("VAX
+// MACRO V5.4-3", a linker identification "05-13", "VAX-11 Librarian
+// V04-00"), and to the machine, for LBRSHR's routines. A generator is a
+// program of its own, so it reads the file (Current).
 //
-// The committed images are stamped only when they change (Generate,
-// Stamp): a generator rebuilds an image with the version the committed
-// image already records, and keeps that image if nothing differs. So an
-// image names the govax build that last built it, and raising the build
-// number changes no image (docs/planning/PHASE-195 - build versions.md).
+// The committed files are stamped only when they change (Generate,
+// Stamp): a generator rebuilds an image or library with the version the
+// committed one already records (Of), and keeps it if nothing differs. So
+// a file names the govax build that last built it, and raising the build
+// number changes none (docs/planning/PHASE-195 - build versions.md).
 package buildver
 
 import (
@@ -27,6 +29,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/vmsimage"
 )
 
@@ -51,22 +54,38 @@ var versionForm = regexp.MustCompile(`^[0-9]+\.[0-9]+-[0-9]+$`)
 // "1.3-10000", and then the version cut to fit. With no version it is
 // "GOVAX".
 func LinkerID(version string) string {
-	if version == "" {
-		return prefix
+	return named("", version, LinkerIDLength)
+}
+
+// named is a tool's name with govax's version, in at most limit
+// characters: "GOVAX" and tool ("" for the linker, whose name is just
+// GOVAX) and "V" and the version, if it fits, else the same without the
+// V, then without GOVAX, then without the V again, then the version cut
+// to fit (the author's rule: the version first, GOVAX the first to go).
+func named(tool, version string, limit int) string {
+	name := prefix
+	if tool != "" {
+		name += " " + tool
 	}
 
-	for _, id := range []string{
-		prefix + " V" + version,
-		prefix + " " + version,
-		"V" + version,
-		version,
-	} {
-		if len(id) <= LinkerIDLength {
-			return id
+	if version == "" {
+		return name[:min(len(name), limit)]
+	}
+
+	forms := []string{name + " V" + version, name + " " + version}
+	if tool != "" {
+		forms = append(forms, tool+" V"+version, tool+" "+version)
+	} else {
+		forms = append(forms, "V"+version)
+	}
+
+	for _, form := range append(forms, version) {
+		if len(form) <= limit {
+			return form
 		}
 	}
 
-	return version[:LinkerIDLength]
+	return version[:limit]
 }
 
 // VersionOfLinkerID is the version a linker identification LinkerID made
@@ -95,6 +114,53 @@ func Tool(name, version string) string {
 	}
 
 	return prefix + " " + name + " V" + version
+}
+
+// LibrarianLength is the most characters a library header's librarian
+// name (LHD$T_LBRVER, a counted string in 32 bytes) holds.
+const LibrarianLength = 31
+
+// librarian is the librarian's own name, after VMS's "VAX-11 Librarian
+// V04-00".
+const librarian = "Librarian"
+
+// Librarian is how a library's header names the librarian that made it,
+// for govax's version: "GOVAX Librarian V1.3-1779", or with no version
+// "GOVAX Librarian". Within 31 characters the version is kept before
+// "GOVAX" and the "V", as in LinkerID.
+func Librarian(version string) string {
+	return named(librarian, version, LibrarianLength)
+}
+
+// VersionOfLibrarian is the version a librarian name Librarian made
+// holds, or "" if it holds none.
+func VersionOfLibrarian(name string) string {
+	v := strings.TrimPrefix(name, prefix)
+	v = strings.TrimPrefix(v, " ")
+	v = strings.TrimPrefix(v, librarian)
+
+	return VersionOfLinkerID(strings.TrimPrefix(v, " "))
+}
+
+// FromLibrary is the version a library's header names its librarian
+// with, or "" if it names none, or the data isn't a library.
+func FromLibrary(library []byte) string {
+	l, err := lbr.Open(library)
+	if err != nil {
+		return ""
+	}
+
+	return VersionOfLibrarian(l.Librarian)
+}
+
+// Of is the version a committed file names its maker with: a library's
+// librarian (FromLibrary) or an image's linker (FromImage).
+func Of(file []byte) string {
+	if _, err := lbr.Open(file); err == nil {
+		return FromLibrary(file)
+	}
+
+	return FromImage(file)
 }
 
 // FromImage is the version an image's header names its linker with, or
@@ -156,17 +222,18 @@ func parse(name string, data []byte) (string, error) {
 	return v, nil
 }
 
-// A Builder builds an image, naming govax's tools with version.
+// A Builder builds an image or a library, naming govax's tools with
+// version.
 type Builder func(version string) ([]byte, error)
 
-// Stamp decides what image to commit, given the committed one (nil if
-// there is none) and a way to build it. If the committed image names a
-// version, and building with that version gives the committed image
-// byte for byte, nothing has changed and the committed image is
-// returned. Otherwise the image is built with current's version.
-// changed reports whether the result differs from the committed image.
+// Stamp decides what image or library to commit, given the committed one
+// (nil if there is none) and a way to build it. If the committed file
+// names a version (Of), and building with that version gives the
+// committed file byte for byte, nothing has changed and the committed
+// file is returned. Otherwise it is built with current's version.
+// changed reports whether the result differs from the committed file.
 func Stamp(committed []byte, build Builder, current func() (string, error)) (image []byte, changed bool, err error) {
-	if v := FromImage(committed); v != "" {
+	if v := Of(committed); v != "" {
 		again, err := build(v)
 		if err != nil {
 			return nil, false, err
@@ -197,10 +264,10 @@ func Stamp(committed []byte, build Builder, current func() (string, error)) (ima
 // the package nor its generator builds without it.)
 const RestampVariable = "GOVAX_RESTAMP"
 
-// Generate is a generator's work for one image: it reads the committed
-// image in file (which may not exist yet), stamps it by Stamp's rule
-// with buildver.txt's version (or with that version whatever the rule
-// says, if RestampVariable is set), and writes the file if the image
+// Generate is a generator's work for one image or library: it reads the
+// committed one in file (which may not exist yet), stamps it by Stamp's
+// rule with buildver.txt's version (or with that version whatever the
+// rule says, if RestampVariable is set), and writes the file if it
 // changed. It reports whether it wrote the file.
 func Generate(file string, build Builder) (bool, error) {
 	return generate(file, build, Current, os.Getenv(RestampVariable) != "")
@@ -229,10 +296,10 @@ func generate(file string, build Builder, current func() (string, error), restam
 	return true, os.WriteFile(file, image, 0o644)
 }
 
-// Committed is what a committed-image test builds to compare with the
-// committed image: the image built with the version the committed image
-// names, so the test checks that the sources make the image, whichever
-// build of govax made it.
+// Committed is what a committed-file test builds to compare with the
+// committed image or library: the file built with the version the
+// committed one names (Of), so the test checks that the sources make
+// it, whichever build of govax made it.
 func Committed(committed []byte, build Builder) ([]byte, error) {
-	return build(FromImage(committed))
+	return build(Of(committed))
 }

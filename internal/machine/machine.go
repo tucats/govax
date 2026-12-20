@@ -95,6 +95,12 @@ type Machine struct {
 	// console) keeps the System's own, GOVAX.
 	NodeName string
 
+	// BuildVersion is govax's build version ("1.3-1779"), which cmd/govax
+	// gives it: each System the machine makes carries it
+	// (corevms.System.GovaxVersion), for the libraries LBRSHR's LBR$OPEN
+	// creates. "" (every test's) names no version.
+	BuildVersion string
+
 	Engine *cpu.Engine
 	CPU    *registers.CPU
 	Mem    *vm.Memory
@@ -544,6 +550,7 @@ func (m *Machine) newRTL() *corevms.Environment {
 	m.otherImages = nil
 
 	m.nameNode(sys)
+	sys.GovaxVersion = m.BuildVersion
 	sys.SetProcessSettings(processSettings())
 	sys.SetSysgen(sysgenSettings(m.paging))
 	sys.HostRequiresSYSPRV = settings.GetBool(corevms.HostSYSPRVSetting)
