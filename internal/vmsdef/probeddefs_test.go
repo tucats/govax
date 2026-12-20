@@ -14,6 +14,7 @@ import (
 var probedLists = []string{
 	filepath.Join("..", "..", "testdata", "get190", "defined.txt"),
 	filepath.Join("..", "..", "testdata", "mnt193", "defined.txt"),
+	filepath.Join("..", "..", "testdata", "tp197", "defined.txt"),
 }
 
 // readProbedList returns the names and values one list gives.
@@ -52,7 +53,7 @@ func readProbedList(t *testing.T, path string) map[string]uint32 {
 
 // TestProbedDefinitionValues holds ProbedDefinitions to the lists the
 // probes gave (Phase 190's testdata/get190/defined.txt, Phase 193's
-// testdata/mnt193/defined.txt): the same names, the same values, and none
+// testdata/mnt193/defined.txt, Phase 197's testdata/tp197/defined.txt): the same names, the same values, and none
 // of them already in the generated tables or govax's own.
 func TestProbedDefinitionValues(t *testing.T) {
 	listed := map[string]uint32{}
@@ -102,6 +103,9 @@ func TestProbedDefinitionModules(t *testing.T) {
 		"MNT$M_SYSTEM":     "$MNTDEF",
 		"MNT2$M_DISKQ":     "$MNTDEF",
 		"DMT$M_OVR_CHECKS": "$DMTDEF",
+		"MT$M_BOT":         "$MTDEF",
+		"MT$K_PE_1600":     "$MTDEF",
+		"MT2$M_WBC_ENABLE": "$MT2DEF",
 	} {
 		if got := DefinitionModuleOf(name); got != want {
 			t.Errorf("%s's module is %q, want %s", name, got, want)
@@ -136,5 +140,42 @@ func TestMNTDEFValues(t *testing.T) {
 		if _, ok := ProbedDefinitions[name]; ok {
 			t.Errorf("%s is defined; VMS 7.1 doesn't define it", name)
 		}
+	}
+}
+
+// TestMTDEFValues spot-checks $MTDEF's and $MT2DEF's values against the
+// probe's capture as read by hand (testdata/tp197/vax/tp197.capture, case
+// S01), and against what the same capture's drives showed: DEVDEPEND
+// %X4C0 for a drive at 1600 bits/inch in Normal-11 format, and %X8105C0
+// once the tape had been read at 6250, at the beginning of the tape.
+func TestMTDEFValues(t *testing.T) {
+	for name, want := range map[string]uint32{
+		"MT$M_BOT":          0x10000,
+		"MT$V_HWL":          19,
+		"MT$M_LOST":         0x100000,
+		"MT$V_DENSITY":      8,
+		"MT$S_DENSITY":      5,
+		"MT$K_GCR_6250":     5,
+		"MT$K_NORMAL11":     12,
+		"MT2$M_RDC_DISABLE": 0x20000,
+	} {
+		if got, ok := ProbedDefinitions[name]; !ok || got != want {
+			t.Errorf("%s = %#x (%v), want %#x", name, got, ok, want)
+		}
+	}
+
+	field := func(value uint32, v, s string) uint32 {
+		return value >> ProbedDefinitions[v] & (1<<ProbedDefinitions[s] - 1)
+	}
+
+	d := ProbedDefinitions
+
+	if field(0x4C0, "MT$V_DENSITY", "MT$S_DENSITY") != d["MT$K_PE_1600"] ||
+		field(0x4C0, "MT$V_FORMAT", "MT$S_FORMAT") != d["MT$K_NORMAL11"] {
+		t.Error("DEVDEPEND 0x4C0 isn't 1600 bits/inch, Normal-11")
+	}
+
+	if field(0x8105C0, "MT$V_DENSITY", "MT$S_DENSITY") != d["MT$K_GCR_6250"] || 0x8105C0&d["MT$M_BOT"] == 0 {
+		t.Error("DEVDEPEND 0x8105C0 isn't 6250 bits/inch at the beginning of the tape")
 	}
 }

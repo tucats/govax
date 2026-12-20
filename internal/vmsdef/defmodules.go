@@ -49,6 +49,8 @@ var DefinitionFamilies = map[string][]string{
 	"$LNMDEF":    {"LNM$"},
 	"$LPDEF":     {"LP$"},
 	"$MNTDEF":    {"MNT$", "MNT2$"}, // from Phase 193's probe (ProbedDefinitions)
+	"$MT2DEF":    {"MT2$"},          // from Phase 197's probe (ProbedDefinitions)
+	"$MTDEF":     {"MT$"},           // the same
 	"$MSGDEF":    {"MSG$"},
 	"$MTHDEF":    {"MTH$"},
 	"$NAMDEF":    {"NAM$"},

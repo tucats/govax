@@ -11,7 +11,11 @@ package vmsdef
 // holds them to the probe's list. And $MNTDEF and $DMTDEF, the item
 // codes and flags of $MOUNT and $DISMOU, as VMS 7.1's MACRO gave them to
 // Phase 193's probe (testdata/mnt193, case B01; its defined.txt);
-// TestMNTDEFValues holds them to it.
+// TestMNTDEFValues holds them to it. And $MTDEF and $MT2DEF, the bits
+// and fields of a tape drive's characteristics (DVI$_DEVDEPEND and
+// DEVDEPEND2, IO$_SENSEMODE and SETMODE), as VMS 7.1 printed them in
+// Phase 197's probe (testdata/tp197, case S01; its defined.txt);
+// TestMTDEFValues holds them to it.
 //
 // They reach what VMS's definitions reach: the FORTRAN and PL/I
 // definition modules (DefinitionValues, $TRMDEF in DefinitionFamilies)
@@ -170,4 +174,34 @@ var ProbedDefinitions = map[string]uint32{
 	"MNT2$V_OVR_SECURITY":   0xb,
 	"MNT2$V_SUBSYSTEM":      0x9,
 	"MNT2$V_XAR":            0x7,
+
+	// $MTDEF and $MT2DEF (testdata/tp197/defined.txt).
+	"MT$K_BLK_833":      0x11,
+	"MT$K_DEFAULT":      0x0,
+	"MT$K_GCR_6250":     0x5,
+	"MT$K_NORMAL11":     0xc,
+	"MT$K_NRZI_800":     0x3,
+	"MT$K_PE_1600":      0x4,
+	"MT$M_BOT":          0x10000,
+	"MT$M_DENSITY":      0x1f00,
+	"MT$M_EOF":          0x20000,
+	"MT$M_EOT":          0x40000,
+	"MT$M_FORMAT":       0xf0,
+	"MT$M_HWL":          0x80000,
+	"MT$M_LOST":         0x100000,
+	"MT$M_PARITY":       0x8,
+	"MT$S_DENSITY":      0x5,
+	"MT$S_FORMAT":       0x4,
+	"MT$V_BOT":          0x10,
+	"MT$V_DENSITY":      0x8,
+	"MT$V_EOF":          0x11,
+	"MT$V_EOT":          0x12,
+	"MT$V_FORMAT":       0x4,
+	"MT$V_HWL":          0x13,
+	"MT$V_LOST":         0x14,
+	"MT$V_PARITY":       0x3,
+	"MT2$M_RDC_DISABLE": 0x20000,
+	"MT2$M_WBC_ENABLE":  0x10000,
+	"MT2$V_RDC_DISABLE": 0x11,
+	"MT2$V_WBC_ENABLE":  0x10,
 }

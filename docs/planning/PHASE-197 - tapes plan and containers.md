@@ -327,7 +327,7 @@ ones that are the author's to make.
    files `vmsdef/gen` reads (STARLET.OLB has no module for it), so its
    values come as `$TRMDEF`'s and `$MNTDEF`'s did, from VMS's MACRO in
    the probe (tp197), into `ProbedDefinitions`; that part follows the
-   probe.
+   probe. (done 2026-12-20)
 4. **The drives**: `MUA0:` to `MUA3:` as starting drives (`FindDrive`),
    empty; their `$GETDVI` items (DEVCLASS, DEVTYPE, DEVCHAR, DEVCHAR2,
    DEVDEPEND, DEVBUFSIZ, ...), SHOW DEVICE (brief, /FULL) and `F$GETDVI`
@@ -757,3 +757,10 @@ Reviewed; Phase 197's subtasks under way.
   files: Stream_LF and variable text, undefined, variable binary, and
   fixed records, a long name split across HDR1 and HDR4), SAVESET (two
   save sets, 8192-byte blocks). Subtask 7 done; no third run.
+- Subtask 3, second part: `$MTDEF` and `$MT2DEF` from tp197's S01
+  (`testdata/tp197/defined.txt`, 28 names) into `ProbedDefinitions`,
+  `defmodules.go` (FORTRAN's and PL/I's definition modules), and govax's
+  system macros (mkdefs; the macro library and FORSYSDEF and PLIGSYSDEF
+  regenerated). `TestMTDEFValues` spot-checks them and reads tp197's two
+  DEVDEPEND values by them. TPVAL.MAR assembled, linked, and run at govax
+  prints S01's 28 lines exactly.

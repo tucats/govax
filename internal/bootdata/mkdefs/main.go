@@ -27,7 +27,9 @@
 // testdata/get190/defined.txt ($TRMDEF, the item-list read's codes, as
 // VMS 7.1's TRMVAL printed them); and, since Phase 193,
 // testdata/mnt193/defined.txt ($MNTDEF and $DMTDEF, $MOUNT's item codes
-// and flags and $DISMOU's flags, as VMS 7.1's MACRO gave them to MN193).
+// and flags and $DISMOU's flags, as VMS 7.1's MACRO gave them to MN193);
+// and, since Phase 197, testdata/tp197/defined.txt ($MTDEF and $MT2DEF,
+// a tape drive's characteristics, as VMS 7.1's TPVAL printed them).
 // The
 // macros are generated from those lists, not written from VMS's own.
 //
@@ -72,6 +74,7 @@ var defined = []string{
 	filepath.Join("..", "..", "testdata", "prt161", "defined.txt"),
 	filepath.Join("..", "..", "testdata", "get190", "defined.txt"),
 	filepath.Join("..", "..", "testdata", "mnt193", "defined.txt"),
+	filepath.Join("..", "..", "testdata", "tp197", "defined.txt"),
 }
 
 // libraryFamilies are the families taken from STARLET.OLB's definition
