@@ -481,3 +481,100 @@ func TestTapeDriver_senseAndSet(t *testing.T) {
 		t.Errorf("SETCHAR = %#x, buffer size %d; want NORMAL, 8192", st, d.DevBufSize)
 	}
 }
+
+// TestTapeDriver_profile: a tape's reads ask R of the drive's profile and
+// its writes W, as $QIO's R0 (SS$_NOPRIV), whatever their kind, the
+// request never queued; its other functions ask the profile nothing
+// (qioaccess.go). A stranger with no privileges uses a tape mounted
+// foreign at (W:RWPL), then at (W:R), then at (W:).
+func TestTapeDriver_profile(t *testing.T) {
+	env, _, own, d := tapeFixture(t, true, true)
+	d.Security.Protection = 0 // W:RWPL
+
+	// The fixture's channel gives the drive up, so that the stranger may
+	// assign it (a tape drive isn't shareable).
+	wantR0(t, callLNM(t, env, serviceSysDassgn, own), ssNormal)
+
+	user := stranger(t, env)
+	user.Process.CurrentPrivileges = 0
+	ua := newArena(t, user)
+	ch := assignCall(t, user, ua, "MUA0", uint32(registers.User))
+
+	buf := ua.alloc(100)
+
+	if r0, st, _, _ := tapeQIO(t, user, ua, ch, fnWriteLBlk, buf, 100); r0 != ssNormal || st != ssNormal {
+		t.Fatalf("WRITELBLK at (W:RWPL) = R0 %#x, IOSB %#x", r0, st)
+	}
+
+	// W:R: reads and skips go on; writes and tape marks are refused at
+	// $QIO, whether logical or virtual.
+	d.Security.Protection = 0xE000
+
+	for _, fn := range []uint32{fnWriteLBlk, fnWriteVBlkTape, fnWriteOF} {
+		if r0, _, _, _ := tapeQIO(t, user, ua, ch, fn, buf, 100); r0 != ssNoPriv {
+			t.Errorf("function %#x at (W:R) = R0 %#x, want SS$_NOPRIV", fn, r0)
+		}
+	}
+
+	if r0, st, _, _ := tapeQIO(t, user, ua, ch, fnRewind); r0 != ssNormal || st != ssNormal {
+		t.Fatalf("REWIND at (W:R) = R0 %#x, IOSB %#x", r0, st)
+	}
+
+	if r0, st, n, _ := tapeQIO(t, user, ua, ch, fnReadLBlk, buf, 100); r0 != ssNormal || st != ssNormal || n != 100 {
+		t.Errorf("READLBLK at (W:R) = R0 %#x, IOSB %#x %d", r0, st, n)
+	}
+
+	// W: nothing read either; a skip still goes on.
+	d.Security.Protection = 0xF000
+
+	for _, fn := range []uint32{fnReadLBlk, fnReadVBlkTape, fnReadLBlk | modReverse} {
+		if r0, _, _, _ := tapeQIO(t, user, ua, ch, fn, buf, 100); r0 != ssNoPriv {
+			t.Errorf("function %#x at (W:) = R0 %#x, want SS$_NOPRIV", fn, r0)
+		}
+	}
+
+	if r0, st, _, _ := tapeQIO(t, user, ua, ch, fnSkipRecord, 0xFFFF); r0 != ssNormal || st != ssNormal {
+		t.Errorf("SKIPRECORD -1 at (W:) = R0 %#x, IOSB %#x", r0, st)
+	}
+
+	// BYPASS reads and writes whatever the profile says.
+	user.Process.CurrentPrivileges = privilegeBit("BYPASS")
+
+	if r0, st, _, _ := tapeQIO(t, user, ua, ch, fnReadLBlk, buf, 100); r0 != ssNormal || st != ssNormal {
+		t.Errorf("READLBLK with BYPASS at (W:) = R0 %#x, IOSB %#x", r0, st)
+	}
+}
+
+// TestTapeDriver_privileges: on a tape that isn't mounted foreign, a
+// logical function needs LOG_IO or PHY_IO and a physical one PHY_IO, as
+// $QIO's R0; the privilege is asked before the mount is.
+func TestTapeDriver_privileges(t *testing.T) {
+	env, a, ch, _ := tapeFixture(t, false, false)
+	all := env.Process.CurrentPrivileges
+
+	buf := a.alloc(100)
+
+	for _, ck := range []struct {
+		name   string
+		privs  uint64
+		fn     uint32
+		r0, st uint32
+	}{
+		{"READLBLK, none", 0, fnReadLBlk, ssNoPriv, 0},
+		{"READLBLK, LOG_IO", privilegeBit("LOG_IO"), fnReadLBlk, ssNormal, ssDevNotMnt},
+		{"READLBLK, PHY_IO", privilegeBit("PHY_IO"), fnReadLBlk, ssNormal, ssDevNotMnt},
+		{"SENSEMODE, none", 0, fnSenseMode, ssNoPriv, 0},
+		{"PACKACK, LOG_IO", privilegeBit("LOG_IO"), fnPackAck, ssNoPriv, 0},
+		{"PACKACK, PHY_IO", privilegeBit("PHY_IO"), fnPackAck, ssNormal, ssNormal},
+		{"READPBLK, PHY_IO", privilegeBit("PHY_IO"), fnReadPBlk, ssNormal, ssParity},
+	} {
+		env.Process.CurrentPrivileges = ck.privs
+
+		r0, st, _, _ := tapeQIO(t, env, a, ch, ck.fn, buf, 100)
+		if r0 != ck.r0 || (r0 == ssNormal && uint32(st) != ck.st) {
+			t.Errorf("%s: R0 %#x, IOSB %#x; want %#x, %#x", ck.name, r0, st, ck.r0, ck.st)
+		}
+	}
+
+	env.Process.CurrentPrivileges = all
+}

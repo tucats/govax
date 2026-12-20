@@ -240,6 +240,7 @@ The program's are Phase 197's Part B. This phase's own:
 6. **Who may**: the functions' privileges (LOG_IO, PHY_IO) and the
    drive's L and P bits through Phase 192's table; a function on a tape
    not mounted, or not valid.
+   (done 2026-12-20)
 7. **MOUNT/FOREIGN of a tape** (and `$MOUNT` with MNT$M_FOREIGN on a
    tape), DISMOUNT with /UNLOAD and /NOUNLOAD, SHOW DEVICE (brief and
    /FULL) and `F$GETDVI` of a foreign tape, the drive's state after an
@@ -368,3 +369,18 @@ written.
   isn't one), with SYSMAN's HELP; `rms.NoTapeCapacity` for a reel with
   no end. Tests: SYSMAN's `TestContainerReelCapacity`, dclcmd's
   `TestParseTapeCapacity`.
+- Subtask 6: who may. The privileges were the driver's gate from
+  subtask 2 (`tapeUnit`: PHY_IO for a physical function, LOG_IO or
+  PHY_IO for a logical one unless the tape is mounted foreign, asked
+  before the mount; DEVNOTMOUNT, VOLINV, and MEDOFL after). New here:
+  the drive's profile, through Phase 192's `qioAccessNeeded`: a tape's
+  reads (virtual, logical, physical, either way) ask R and its writes
+  and tape marks W, as `$QIO`'s R0, SS$_NOPRIV; rewind, skips, sense
+  and set, and the rest ask nothing, as the System Services manual's
+  `$QIO` says ("read or write access is generally required"). The L
+  and P bits are asked nothing, as a disk's are (Phase 192's D01);
+  *unconfirmed* until drv198, with what an erase (IO$_DSE,
+  IO$M_ERASE) asks: govax asks W of a WRITELBLK with IO$M_ERASE and
+  nothing of DSE. Tests: `TestTapeDriver_profile` (a stranger at
+  (W:RWPL), (W:R), and (W:), and BYPASS) and
+  `TestTapeDriver_privileges`.

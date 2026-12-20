@@ -44,6 +44,22 @@ var qioAccessNeeded = map[iodev.DeviceClass]map[uint32]security.Access{
 		ioCode("IO$_WRITEPBLK"): security.Write,
 		ioCode("IO$_WRITEOF"):   security.Write,
 	},
+
+	// A tape's reads ask R and its writes W, whatever their kind, as a
+	// mailbox's do (docs/planning/PHASE-198 - magtape driver.md, subtask
+	// 6); its other functions ask the profile nothing. The privileges
+	// its logical and physical functions need are its driver's
+	// (tapedriver.go's tapeUnit). Unconfirmed until testdata/drv198:
+	// whether VMS asks the L and P bits as well, and what an erase asks.
+	iodev.DeviceClassTape: {
+		ioCode("IO$_READVBLK"):  security.Read,
+		ioCode("IO$_READLBLK"):  security.Read,
+		ioCode("IO$_READPBLK"):  security.Read,
+		ioCode("IO$_WRITEVBLK"): security.Write,
+		ioCode("IO$_WRITELBLK"): security.Write,
+		ioCode("IO$_WRITEPBLK"): security.Write,
+		ioCode("IO$_WRITEOF"):   security.Write,
+	},
 }
 
 // qioPrivileged is, for each device class, the functions that need a
