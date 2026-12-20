@@ -315,7 +315,7 @@ ones that are the author's to make.
    space by records and files; the attach scan and its end-of-data
    mark; "position not updated"; capacity and EOT; the write lock; the
    tail left in place. Tests: TAPE-FORMAT.md §4's dumps and §11 item 9's
-   vectors, round trips, a fuzz test of the reader.
+   vectors, round trips, a fuzz test of the reader. (done 2026-12-20)
 3. **`$MTDEF` and `$MT2DEF`** in `vmsdef` (from `reference/vms` through
    `vmsdef/gen`, as the other definitions came), and the tape class and
    types in `internal/io` (DeviceClassTape, TU81, TK50, TA81, ...).
@@ -324,7 +324,9 @@ ones that are the author's to make.
    DEVDEPEND, DEVBUFSIZ, ...), SHOW DEVICE (brief, /FULL) and `F$GETDVI`
    as tp197 shows simh's, their profile from the TAPE template, and
    ALLOCATE and DEALLOCATE (a unit, and the generic forms as VMS takes
-   them).
+   them). **author's note** Let's have the devices be created in the
+   STARTUP.COM using DEFINE/DEVICE, such that an adminsitrator could
+   decide to 
 5. **Reels in drives**: a `.tap` as a container in a tape drive. rms's
    mount table holds a tape attachment (an open `tapeimage`), SYSMAN
    CONTAINER ATTACH, DETACH, and SHOW take tape drives, `--attach
@@ -604,3 +606,24 @@ Reviewed; Phase 197's subtasks under way.
   Part B. PLAN.md's index rows and the program's summary added, and,
   at the author's request, draft docs for Phases 198 to 203 written to
   reserve their numbers. Subtask 1 done.
+- Subtask 2: `internal/tapeimage`, a leaf. A `Tape` over a `Medium`
+  (`io.ReaderAt` and `io.WriterAt`: an `*os.File`, or the package's
+  in-memory `Buffer`) keeps the position as a byte offset and an end of
+  data, which `Open`'s attach scan (`Walk`) sets at the first
+  end-of-medium marker, end of file, or malformed object, and which
+  writes ending beyond it move. Reads forward and in reverse, single and
+  counted spaces over records and files (with logical end-of-tape
+  detection), writes of records, tape marks, and end-of-medium markers,
+  capacity and EOT, the write lock, and simh's "position not updated"
+  retry. Statuses are the package's own. Choices the format left open,
+  unconfirmed until a probe or simh says otherwise: `WriteEOM` sets the
+  end of data to the position at once (simh reaches the same state at
+  the next read, which no file byte shows); a reverse space skipped by
+  the retry idiom reports one record of length 0; an invalid object met
+  after skipping a gap leaves the position past the gap, at the object.
+  Tests: §4's four dumps, §11 item 9's vectors (an empty tape, a lone
+  tape mark, odd sizes, 65,535 and 65,536 bytes, flagged, mismatched,
+  cut-off, reserved, partial-word images, gaps and both half-gap cases
+  laid out as §6.3 draws them), writes in the middle, spacing, a random
+  round trip, a host file, `TestLeaf`, and `FuzzTape` (41 million runs
+  in a minute, no failure).

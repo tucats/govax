@@ -451,6 +451,11 @@ this is the map.
   host error's RMS condition. Knows nothing of the VAX (imports only
   `vmsdef`). A host file's content is reached only through it
   (`corevms`'s `TestNoUncheckedHostAccess` lists the exceptions).
+- `internal/tapeimage` — simh's `.tap` tape images (Phase 197,
+  `docs/planning/TAPE-FORMAT.md`): a `Tape` over a file, its position a
+  byte offset, the attach scan's end of data (`Open`, `Walk`), reads and
+  spaces both ways, writes of records, tape marks, and end-of-medium
+  markers, capacity and EOT. A leaf (`TestLeaf`), fuzzed.
 - `internal/hostprint` — the host side of the line printers LPA0: to LPA7:
   (Phase 161): the `vax.printer.lpaN.*` keys and their `vax.printer.default.*`
   fallbacks, the queue directory and its host files' names, the print
