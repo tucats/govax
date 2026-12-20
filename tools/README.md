@@ -178,3 +178,40 @@ directory, beside a last screenshot, `NN-end.png`. LOGIN SYSTEM types
 the password look gave SYSTEM; another account's is
 `GOVAX_LOOK_PASSWORD`'s. With no host to ask whether govax is reading,
 a SYNC waits for its text, as at VMS.
+
+## dockertest
+
+`tools/dockertest/run.sh` runs govax's tests on Linux (Debian), in a
+Docker container, from a Mac or any host with Docker running. It catches
+what a Mac hides: a case-sensitive host file system, and the timing of a
+different kernel's pseudo-terminals.
+
+    tools/dockertest/run.sh [-c] [-s] [-l FILE] [GO-TEST-ARGUMENT ...]
+
+With no arguments it runs `go test -count=1 ./...`; any arguments after
+the script's own options are go test's:
+
+    tools/dockertest/run.sh -count=1 -run TestLexicalHostFiles ./internal/dclshell
+    tools/dockertest/run.sh -l linux.log -count=1 -v ./...
+
+`-l FILE` also writes go test's output to FILE, `-c` tests the committed
+tree (`git archive HEAD`) instead of the working tree, and `-s` starts a
+shell in the container, the source in place, to look around or run go
+test by hand.
+
+The script builds the image from `tools/dockertest/Dockerfile` (Go's
+Debian image, node 22 for the web terminal's JavaScript tests, and a
+user, `tester`; no browser, so the browser tests skip) and copies the
+source into the container's own file system as a tar stream. It never
+mounts the tree: a directory mounted from macOS keeps macOS's case-blind
+file system. Only the files git knows of are sent, tracked files as they
+stand in the working tree and untracked files that aren't ignored, so
+nothing `.gitignore` keeps out of the repository leaves the machine's own
+file system. The tests run as `tester`, not root, since root passes host
+permission checks that some tests expect to be refused, and in UTC (no
+`TZ`), which catches a test that counts on the host's time zone. There is no
+`go.work` in the container: the sibling modules are the tagged releases
+`go.mod` names, and `GOTOOLCHAIN=auto` fetches the toolchain `go.mod`
+names. The module and build caches are Docker volumes
+(`govax-dockertest-gomod`, `govax-dockertest-gobuild`), kept between
+runs; `docker volume rm` them to start clean.
