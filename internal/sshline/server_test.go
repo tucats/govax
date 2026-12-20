@@ -654,7 +654,10 @@ func (f *freezer) pass(src, dst net.Conn) {
 func TestKeepAlive(t *testing.T) {
 	t.Parallel()
 
-	ts := startServer(t, Config{KeepAliveInterval: 50 * time.Millisecond, KeepAliveMax: 3}, "")
+	// 200 ms intervals: the client must answer within three (600 ms),
+	// room for its goroutine, or the freezer's, stalled on a busy host
+	// (50 ms intervals failed a Linux full run, 2026-12-19).
+	ts := startServer(t, Config{KeepAliveInterval: 200 * time.Millisecond, KeepAliveMax: 3}, "")
 	f := newFreezer(t, ts.addr())
 
 	client, err := ssh.Dial("tcp", f.addr, &ssh.ClientConfig{
@@ -683,7 +686,7 @@ func TestKeepAlive(t *testing.T) {
 	})
 
 	// A client that answers is kept: several intervals pass.
-	time.Sleep(300 * time.Millisecond)
+	time.Sleep(time.Second)
 
 	ts.mu.Lock()
 	hung := ts.hungUp

@@ -79,6 +79,13 @@ look needs the message more than anything.
   Serve then returned `net.ErrClosed`; a Serve after Close now closes
   its listener and returns nil, as its comment says.
 
+- **`internal/sshline` `TestKeepAlive`** ("a client that answers was
+  hung up", `server_test.go:693`; 2026-12-19, a full run on the author's
+  Linux x86-64 box after the fixes above). With 50 ms keep-alives and
+  KeepAliveMax 3 the client had 150 ms to answer, and a client or relay
+  goroutine stalled longer was dropped: `TestSSHIdleAndKeepAlive`'s
+  cause. Fixed the same day: 200 ms intervals (600 ms to answer) and a
+  1 s wait; webline's `TestKeepAlive` (40 ms, 120 ms to answer) the same.
 - **`internal/console` `TestLink_*`, `TestLinkShareable`,
   `TestLinkAgainstGovaxShareableImages`** (an image header differing at
   0xA8). Tests set `dclcmd.BuildVersion` while others linked. Fixed in

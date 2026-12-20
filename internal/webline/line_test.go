@@ -317,7 +317,11 @@ func TestPendingAndGrace(t *testing.T) {
 func TestKeepAlive(t *testing.T) {
 	t.Parallel()
 
-	addr, sessions := loginServer(t, Config{KeepAliveInterval: 40 * time.Millisecond, KeepAliveMax: 3}, "")
+	// 200 ms intervals: the answering browser must answer within three
+	// (600 ms), room for its reading goroutine stalled on a busy host
+	// (sshline's TestKeepAlive failed a Linux full run at 50 ms,
+	// 2026-12-19).
+	addr, sessions := loginServer(t, Config{KeepAliveInterval: 200 * time.Millisecond, KeepAliveMax: 3}, "")
 
 	answering, err := dial(t, addr, "")
 	if err != nil {
