@@ -6,6 +6,7 @@ import (
 
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/govax/internal/vm"
 	"github.com/tucats/govax/internal/vmsdef"
 )
@@ -31,15 +32,20 @@ import (
 //
 //   - logical functions (READLBLK, WRITELBLK, WRITEOF, the skips, rewind,
 //     unload, sense and set mode) need LOG_IO or PHY_IO, unless the tape
-//     is mounted foreign, when any process that may use the drive may
-//     issue them; either way, the tape must be mounted (SS$_DEVNOTMOUNT);
+//     is mounted foreign, when L access to the drive does instead
+//     (testdata/drv198's X02);
 //   - physical functions (READPBLK, WRITEPBLK, sense and set
-//     characteristics, PACKACK, AVAILABLE, DSE) need PHY_IO, and work
-//     on a reel that isn't mounted, once PACKACK has made it valid
-//     (SS$_VOLINV before, SS$_MEDOFL with no reel);
+//     characteristics, PACKACK, AVAILABLE, DSE, NOP) need PHY_IO, or
+//     LOG_IO on a tape mounted foreign (testdata/drv198's X01);
 //   - virtual functions (READVBLK, WRITEVBLK) are logical ones on a tape
-//     mounted foreign; on a labeled tape they go through the tape ACP
-//     (Phase 199).
+//     mounted foreign, and refused (SS$_NOPRIV) on a tape not mounted;
+//     on a labeled tape they go through the tape ACP (Phase 199).
+//
+// Logical and physical functions alike work on a reel that isn't
+// mounted, once PACKACK has made it valid. Until then, and after an
+// AVAILABLE or an unload, a logical function is SS$_VOLINV and a
+// physical one SS$_MEDOFL, whether there's a reel in the drive or not
+// (testdata/drv198's V01, Y01, and O06).
 //
 // # Who does what
 //
@@ -50,8 +56,8 @@ import (
 // characteristics, which it also keeps on the device record after every
 // function (updateTapeDevice), where $GETDVI, F$GETDVI, and SHOW DEVICE
 // read them. Which statuses VMS's TU81 on simh's TQ gives where the
-// manual is silent are the phase doc's Decision 3, unconfirmed until the
-// probe testdata/drv198 settles them.
+// manual is silent were settled by the probe testdata/drv198; the few
+// it didn't reach are the phase doc's Decision 3, unconfirmed.
 
 // tapeFunctions is the magtape driver's function table (ioDrivers).
 var tapeFunctions = map[uint32]ioFunc{
@@ -72,6 +78,7 @@ var tapeFunctions = map[uint32]ioFunc{
 	ioCode("IO$_PACKACK"):    tapePackAck,
 	ioCode("IO$_DSE"):        tapeErase,
 	ioCode("IO$_FLUSH"):      tapeFlush,
+	ioCode("IO$_NOP"):        tapeNop,
 
 	ioCode("IO$_SENSEMODE"): tapeSenseMode,
 	ioCode("IO$_SENSECHAR"): tapeSenseChar,
@@ -81,10 +88,10 @@ var tapeFunctions = map[uint32]ioFunc{
 
 // The statuses the driver gives that this package names nowhere else.
 var (
+	ssCtrlErr     = vmsdef.Symbols["SS$_CTRLERR"]
 	ssDataOverrun = vmsdef.Symbols["SS$_DATAOVERUN"]
 	ssEndOfTape   = vmsdef.Symbols["SS$_ENDOFTAPE"]
 	ssEndOfVolume = vmsdef.Symbols["SS$_ENDOFVOLUME"]
-	ssFormat      = vmsdef.Symbols["SS$_FORMAT"]
 	ssMedOfl      = vmsdef.Symbols["SS$_MEDOFL"]
 	ssParity      = vmsdef.Symbols["SS$_PARITY"]
 	ssTapePosLost = vmsdef.Symbols["SS$_TAPEPOSLOST"]
@@ -109,13 +116,30 @@ const (
 	tapeVirtual
 )
 
+// tapeNeeds is what a function asks of the drive beyond its kind.
+type tapeNeeds int
+
+const (
+	// tapeReads: nothing more.
+	tapeReads tapeNeeds = iota
+
+	// tapeWrites: the function writes, which a tape mounted /NOWRITE (or
+	// write-locked when it was mounted) refuses in R0 with SS$_WRITLCK,
+	// whatever the function's kind (testdata/drv198's O05).
+	tapeWrites
+
+	// tapeAnyVolume: the function works whether the volume is valid or
+	// not (PACKACK and AVAILABLE); the unit refuses it for an empty
+	// drive.
+	tapeAnyVolume
+)
+
 // tapeUnit is the gate every tape function passes: who may issue it,
-// and whether the tape is mounted as it needs. It returns the drive's
-// unit, or the request's end: reject for $QIO's R0 (SS$_NOPRIV), or a
-// completion status when the function can't go on (SS$_DEVNOTMOUNT).
-// writing says the function writes, which a tape mounted /NOWRITE
-// refuses (SS$_WRITLCK).
-func (env *Environment) tapeUnit(req *ioRequest, access tapeAccess, writing bool) (*rms.TapeUnit, ioStatus, uint32) {
+// and whether the drive is ready for it. It returns the drive's unit, or
+// the request's end: reject for $QIO's R0 (SS$_NOPRIV, SS$_WRITLCK), or
+// a completion status when the function can't go on (SS$_VOLINV,
+// SS$_MEDOFL), the IOSB's DEVDEPEND the device's as it was.
+func (env *Environment) tapeUnit(req *ioRequest, access tapeAccess, needs tapeNeeds) (*rms.TapeUnit, ioStatus, uint32) {
 	d := req.channel.Device
 
 	if env.Mounts == nil {
@@ -127,29 +151,56 @@ func (env *Environment) tapeUnit(req *ioRequest, access tapeAccess, writing bool
 
 	switch access {
 	case tapePhysical:
-		if st := env.requirePrivilege(ruleTapePhysical); st != 0 {
+		rule := ruleTapePhysical
+		if foreign {
+			rule = ruleTapePhysicalForeign
+		}
+
+		if st := env.requirePrivilege(rule); st != 0 {
 			return nil, ioStatus{}, st
 		}
 
-	case tapeLogical, tapeVirtual:
-		// A foreign tape's logical and virtual functions need no
-		// privilege; a virtual one never does (the ACP decides).
-		if access == tapeLogical && !foreign {
-			if st := env.requirePrivilege(ruleTapeLogical); st != 0 {
-				return nil, ioStatus{}, st
+	case tapeLogical:
+		// A foreign tape's logical functions need L access to the drive
+		// of a process without the privilege.
+		switch {
+		case env.holdsPrivilege(ruleTapeLogical):
+		case !foreign:
+			return nil, ioStatus{}, ruleTapeLogical.Status
+		default:
+			o := deviceObject{env: env, name: d.Name}
+			if !env.deviceAccess(d.Name, o.Profile(), eventQIO, security.Logical) {
+				return nil, ioStatus{}, ssNoPriv
 			}
 		}
 
+	case tapeVirtual:
+		// A virtual function needs no privilege on a mounted tape (the
+		// ACP decides), and is refused on one that isn't mounted, as VMS
+		// 7.1 refused it (testdata/drv198's V01).
 		if !mounted {
-			return nil, ioStatus{status: ssDevNotMnt}, 0
-		}
-
-		if writing && !mount.Writable {
-			return nil, ioStatus{status: ssWritLckTape}, 0
+			return nil, ioStatus{}, ssNoPriv
 		}
 	}
 
-	return env.Mounts.TapeUnit(d.Name), ioStatus{}, 0
+	if needs == tapeWrites && mounted && !mount.Writable {
+		return nil, ioStatus{}, ssWritLckTape
+	}
+
+	unit := env.Mounts.TapeUnit(d.Name)
+
+	if needs != tapeAnyVolume {
+		if s := unit.State(); !s.Loaded || !s.Valid {
+			status := uint32(ssVolInv)
+			if access == tapePhysical {
+				status = ssMedOfl
+			}
+
+			return nil, env.tapeDone(req, unit, status, 0), 0
+		}
+	}
+
+	return unit, ioStatus{}, 0
 }
 
 // tapeRefusal is the status of an operation the unit refused, and
@@ -193,35 +244,57 @@ func tapeReadVirtual(env *Environment, req *ioRequest) (ioStatus, uint32) {
 	return env.tapeRead(req, tapeVirtual)
 }
 
+// tapeTransfer is the check a read or a write makes of its buffer, p2
+// bytes long, before anything else: a transfer of 0 bytes is done at
+// once, successfully, the IOSB's DEVDEPEND 0; one of 1 to 13 bytes is
+// $QIO's SS$_BADPARAM (the I/O manual, 3.3: "a bad parameter status").
+// VMS 7.1 answered both before it looked at the drive
+// (testdata/drv198's R01 and W01). done says the request is over, with
+// status and reject.
+func tapeTransfer(size uint32) (status ioStatus, reject uint32, done bool) {
+	switch {
+	case size == 0:
+		return ioStatus{status: ssNormal}, 0, true
+	case size < rms.MinTapeBlock:
+		return ioStatus{}, ssBadParam, true
+	}
+
+	return ioStatus{}, 0, false
+}
+
 // tapeRead reads the next block into the buffer at p1, p2 bytes long
 // (14 to 65,535), forward or, with IO$M_REVERSE, backward.
 //
-// Forward, the block's first bytes fill the buffer from p1. In reverse
-// the drive fills the buffer from its top down, so the block ends at
-// p1+p2: "the start of the block is at P1 plus P2 minus the length read"
-// (the I/O manual, 3.3.1). A block larger than the buffer is
-// SS$_DATAOVERUN with the part that fits (the first part forward, the
-// last in reverse) and the block's whole size as the count. A tape mark,
-// and a reverse read at BOT, are SS$_ENDOFFILE with a count of 0. At or
-// past EOT a read's status is still SS$_NORMAL.
+// Either way, the block fills the buffer from p1, its bytes in the order
+// they are on the tape. (The I/O manual has a reverse read fill the
+// buffer from its top down, the block ending at p1+p2; VMS 7.1's TU81 on
+// simh's TQ put it at p1, testdata/drv198's R02.) A block larger than
+// the buffer is SS$_DATAOVERUN with the block's first bytes, either
+// way, and its whole size as the count (R02, Q01). A tape mark, and a
+// reverse read at BOT, are SS$_ENDOFFILE with a count of 0. At or past
+// EOT a read's status is still SS$_NORMAL. A block longer than the TQ
+// reads is SS$_CTRLERR, its size as the count (the IOSB's word keeps
+// the low 16 bits), the position lost (Q01).
 func (env *Environment) tapeRead(req *ioRequest, access tapeAccess) (ioStatus, uint32) {
-	unit, done, reject := env.tapeUnit(req, access, false)
-	if unit == nil {
+	addr, size := req.p[0], req.p[1]&0xFFFF
+	if done, reject, over := tapeTransfer(size); over {
 		return done, reject
 	}
 
-	addr, size := req.p[0], req.p[1]&0xFFFF
-	if size < rms.MinTapeBlock {
-		return ioStatus{}, ssBadParam
+	unit, done, reject := env.tapeUnit(req, access, tapeReads)
+	if unit == nil {
+		if access == tapePhysical && done.status == ssMedOfl {
+			done.info = env.tapeHideBOT(req)
+		}
+
+		return done, reject
 	}
 
 	if !env.accessible(addr, size, vm.AccessWrite) {
 		return ioStatus{}, ssAccVio
 	}
 
-	reverse := req.modified(ioModReverse)
-
-	r, err := unit.Read(reverse, int(size))
+	r, err := unit.Read(req.modified(ioModReverse), int(size))
 	if err != nil {
 		return env.tapeDone(req, unit, ssParity, 0), 0
 	}
@@ -236,7 +309,7 @@ func (env *Environment) tapeRead(req *ioRequest, access tapeAccess) (ioStatus, u
 	case rms.TapeMark, rms.TapeBOT:
 		return env.tapeDone(req, unit, ssEndOfFile, 0), 0
 	case rms.TapeFormatError:
-		return env.tapeDone(req, unit, ssFormat, 0), 0
+		return env.tapeDone(req, unit, ssCtrlErr, r.Count), 0
 	case rms.TapeOverrun:
 		status = ssDataOverrun
 	case rms.TapeDataError:
@@ -244,24 +317,26 @@ func (env *Environment) tapeRead(req *ioRequest, access tapeAccess) (ioStatus, u
 	}
 
 	if data := r.Data; len(data) > 0 {
-		at := addr
-
 		if len(data) > int(size) {
-			if reverse {
-				data = data[len(data)-int(size):]
-			} else {
-				data = data[:size]
-			}
+			data = data[:size]
 		}
 
-		if reverse {
-			at = addr + size - uint32(len(data))
-		}
-
-		_ = env.mem.Store(env.cpu, at, data)
+		_ = env.mem.Store(env.cpu, addr, data)
 	}
 
 	return env.tapeDone(req, unit, status, r.Count), 0
+}
+
+// tapeHideBOT is a physical transfer refused because the drive's volume
+// isn't valid: the drive no longer reports BOT (rms.TapeUnit's HideBOT),
+// and the device's DEVDEPEND, which it returns for the IOSB, shows it.
+func (env *Environment) tapeHideBOT(req *ioRequest) uint32 {
+	d := req.channel.Device
+	unit := env.Mounts.TapeUnit(d.Name)
+	unit.HideBOT()
+	updateTapeDevice(d, unit.State())
+
+	return d.DevDepend
 }
 
 // tapeWriteLogical is IO$_WRITELBLK, tapeWritePhysical IO$_WRITEPBLK, and
@@ -279,11 +354,9 @@ func tapeWriteVirtual(env *Environment, req *ioRequest) (ioStatus, uint32) {
 }
 
 // tapeWrite writes the p2 bytes at p1 (14 to 65,535) as one block at the
-// tape's position. A block under 14 bytes is $QIO's SS$_BADPARAM,
-// nothing written (the I/O manual, 3.3.2: "a bad parameter status for
-// the QIO request"; R0 rather than the IOSB is unconfirmed). A write
-// that leaves the tape at or past EOT is SS$_ENDOFTAPE, the block
-// written; the count is the block's size.
+// tape's position (tapeTransfer for 0 to 13 bytes). A write that leaves
+// the tape at or past EOT is SS$_ENDOFTAPE, the block written; the count
+// is the block's size.
 //
 // With IO$M_ERASE (logical and physical writes only) it writes nothing
 // and erases the tape instead, as IO$_DSE does (tapeErase): the modifier
@@ -293,14 +366,18 @@ func (env *Environment) tapeWrite(req *ioRequest, access tapeAccess) (ioStatus, 
 		return env.tapeEraseAs(req, access)
 	}
 
-	unit, done, reject := env.tapeUnit(req, access, true)
-	if unit == nil {
+	addr, size := req.p[0], req.p[1]&0xFFFF
+	if done, reject, over := tapeTransfer(size); over {
 		return done, reject
 	}
 
-	addr, size := req.p[0], req.p[1]&0xFFFF
-	if size < rms.MinTapeBlock {
-		return ioStatus{}, ssBadParam
+	unit, done, reject := env.tapeUnit(req, access, tapeWrites)
+	if unit == nil {
+		if access == tapePhysical && done.status == ssMedOfl {
+			done.info = env.tapeHideBOT(req)
+		}
+
+		return done, reject
 	}
 
 	if !env.accessible(addr, size, vm.AccessRead) {
@@ -320,7 +397,7 @@ func (env *Environment) tapeWrite(req *ioRequest, access tapeAccess) (ioStatus, 
 // tapeWriteMark is IO$_WRITEOF: a tape mark at the position, its status
 // SS$_ENDOFTAPE at or past EOT.
 func tapeWriteMark(env *Environment, req *ioRequest) (ioStatus, uint32) {
-	unit, done, reject := env.tapeUnit(req, tapeLogical, true)
+	unit, done, reject := env.tapeUnit(req, tapeLogical, tapeWrites)
 	if unit == nil {
 		return done, reject
 	}
@@ -383,7 +460,7 @@ func tapeSkipStatus(r rms.TapeResult) uint32 {
 // SkipRecords). The IOSB's count is the blocks skipped, unsigned, and a
 // tape mark that stopped the skip counts as one more.
 func tapeSkipRecord(env *Environment, req *ioRequest) (ioStatus, uint32) {
-	unit, done, reject := env.tapeUnit(req, tapeLogical, false)
+	unit, done, reject := env.tapeUnit(req, tapeLogical, tapeReads)
 	if unit == nil {
 		return done, reject
 	}
@@ -402,7 +479,7 @@ func tapeSkipRecord(env *Environment, req *ioRequest) (ioStatus, uint32) {
 // manual, 3.3.5.1). IO$M_ALLOWFAST, the SCSI drives' faster skip, is
 // the same skip on a TU81.
 func tapeSkipFile(env *Environment, req *ioRequest) (ioStatus, uint32) {
-	unit, done, reject := env.tapeUnit(req, tapeLogical, false)
+	unit, done, reject := env.tapeUnit(req, tapeLogical, tapeReads)
 	if unit == nil {
 		return done, reject
 	}
@@ -417,16 +494,17 @@ func tapeSkipFile(env *Environment, req *ioRequest) (ioStatus, uint32) {
 
 // tapeRewind is IO$_REWIND: the tape to BOT, which finds a lost position
 // again. IO$M_NOWAIT changes nothing here (a rewind is done at once);
-// IO$M_RETENSION, which a TU81 can't do, is SS$_ILLIOFUNC (the I/O
-// manual, 3.3.3; R0 rather than the IOSB is unconfirmed).
+// IO$M_RETENSION, which a TU81 can't do, is SS$_ILLIOFUNC in the IOSB,
+// the tape left where it is (the I/O manual, 3.3.3; testdata/drv198's
+// N01).
 func tapeRewind(env *Environment, req *ioRequest) (ioStatus, uint32) {
-	if req.modified(ioModRetension) {
-		return ioStatus{}, ssIllIoFunc
-	}
-
-	unit, done, reject := env.tapeUnit(req, tapeLogical, false)
+	unit, done, reject := env.tapeUnit(req, tapeLogical, tapeReads)
 	if unit == nil {
 		return done, reject
+	}
+
+	if req.modified(ioModRetension) {
+		return env.tapeDone(req, unit, ssIllIoFunc, 0), 0
 	}
 
 	r := unit.Rewind()
@@ -440,13 +518,13 @@ func tapeRewind(env *Environment, req *ioRequest) (ioStatus, uint32) {
 // (rms.TapeUnit's Unload, the phase doc's Decision 5), as simh's TQ
 // took it out; the drive is empty afterwards.
 func tapeUnload(env *Environment, req *ioRequest) (ioStatus, uint32) {
-	if req.modified(ioModRetension) {
-		return ioStatus{}, ssIllIoFunc
-	}
-
-	unit, done, reject := env.tapeUnit(req, tapeLogical, false)
+	unit, done, reject := env.tapeUnit(req, tapeLogical, tapeReads)
 	if unit == nil {
 		return done, reject
+	}
+
+	if req.modified(ioModRetension) {
+		return env.tapeDone(req, unit, ssIllIoFunc, 0), 0
 	}
 
 	r, err := unit.Unload()
@@ -462,7 +540,7 @@ func tapeUnload(env *Environment, req *ioRequest) (ioStatus, uint32) {
 // tapeAvailable is IO$_AVAILABLE, a physical function: the volume no
 // longer valid, the tape rewound and left in the drive.
 func tapeAvailable(env *Environment, req *ioRequest) (ioStatus, uint32) {
-	unit, done, reject := env.tapeUnit(req, tapePhysical, false)
+	unit, done, reject := env.tapeUnit(req, tapePhysical, tapeAnyVolume)
 	if unit == nil {
 		return done, reject
 	}
@@ -477,7 +555,7 @@ func tapeAvailable(env *Environment, req *ioRequest) (ioStatus, uint32) {
 // acknowledged, its volume valid ("the first function issued when a
 // volume is placed in a magnetic tape drive", the I/O manual, 3.3.14).
 func tapePackAck(env *Environment, req *ioRequest) (ioStatus, uint32) {
-	unit, done, reject := env.tapeUnit(req, tapePhysical, false)
+	unit, done, reject := env.tapeUnit(req, tapePhysical, tapeAnyVolume)
 	if unit == nil {
 		return done, reject
 	}
@@ -498,7 +576,7 @@ func tapeErase(env *Environment, req *ioRequest) (ioStatus, uint32) {
 // tapeEraseAs is an erase asked for as a function of kind access: IO$_DSE,
 // or a write with IO$M_ERASE.
 func (env *Environment) tapeEraseAs(req *ioRequest, access tapeAccess) (ioStatus, uint32) {
-	unit, done, reject := env.tapeUnit(req, access, true)
+	unit, done, reject := env.tapeUnit(req, access, tapeWrites)
 	if unit == nil {
 		return done, reject
 	}
@@ -517,7 +595,18 @@ func (env *Environment) tapeEraseAs(req *ioRequest, access tapeAccess) (ioStatus
 // govax reel's writes are in its file when each write completes, so
 // there is nothing to wait for.
 func tapeFlush(env *Environment, req *ioRequest) (ioStatus, uint32) {
-	unit, done, reject := env.tapeUnit(req, tapeLogical, false)
+	unit, done, reject := env.tapeUnit(req, tapeLogical, tapeReads)
+	if unit == nil {
+		return done, reject
+	}
+
+	return env.tapeDone(req, unit, ssNormal, 0), 0
+}
+
+// tapeNop is IO$_NOP: nothing done, a physical function's checks made
+// (SS$_MEDOFL before a PACKACK, testdata/drv198's V01 and N01).
+func tapeNop(env *Environment, req *ioRequest) (ioStatus, uint32) {
+	unit, done, reject := env.tapeUnit(req, tapePhysical, tapeReads)
 	if unit == nil {
 		return done, reject
 	}
@@ -536,46 +625,43 @@ func tapeSenseChar(env *Environment, req *ioRequest) (ioStatus, uint32) {
 	return env.tapeSense(req, tapePhysical)
 }
 
-// tapeCharsLength is the length of a sense or set function's buffer: p2,
-// where 0 means 8 bytes; 8 to 11 bytes are 8, and 12 or more 12 (the I/O
-// manual, 3.3.9 and 3.3.10, which names only 8 and 12; what VMS does with
-// the others is unconfirmed). Under 8 bytes is 0, a bad parameter.
+// tapeCharsLength is the length of a sense or set function's buffer:
+// 12 bytes for a p2 of 12 or more, else 8 (the I/O manual, 3.3.9 and
+// 3.3.10, which names only 8 and 12). VMS 7.1 wrote 8 bytes for a p2 of
+// 4 as for 8 (testdata/drv198's P01); what it does with 1 to 3 is
+// unconfirmed, and 8 here.
 func tapeCharsLength(p2 uint32) uint32 {
-	switch p2 &= 0xFFFF; {
-	case p2 == 0:
-		return 8
-	case p2 >= 12:
+	if p2&0xFFFF >= 12 {
 		return 12
-	case p2 >= 8:
-		return 8
 	}
 
-	return 0
+	return 8
 }
 
 // tapeSense senses the drive's characteristics (the I/O manual, 3.3.9).
-// The IOSB's second longword is DEVDEPEND, as every function's is. With
-// a buffer at p1 (p2 bytes, tapeCharsLength), the buffer gets, as Figure
-// 3.3 lays it out: the device class (DC$_TAPE) in its first byte, the
-// type in its second, and the default buffer size in its high word;
-// DEVDEPEND; and, in 12 bytes, the extended characteristics, which the
-// manual makes the same as DVI$_DEVDEPEND2. (How VMS packs "the tape
-// densities that the drive supports" in that longword is unconfirmed;
-// govax gives DEVDEPEND2 as it is, %X104 for a TU81.)
+// The IOSB's second longword is DEVDEPEND, as every function's is, its
+// density PE 1600 after a sense (rms.TapeDensity). With a buffer at p1
+// (p2 bytes, tapeCharsLength), the buffer gets, as Figure 3.3 lays it
+// out: the device class (DC$_TAPE) in its first byte, the type in its
+// second, and the default buffer size in its high word; DEVDEPEND; and,
+// in 12 bytes, the extended characteristics, which the manual makes the
+// same as DVI$_DEVDEPEND2. (How VMS packs "the tape densities that the
+// drive supports" in that longword is unconfirmed; govax gives
+// DEVDEPEND2 as it is, %X104 for a TU81.) A sense the drive refuses
+// leaves the buffer alone; VMS 7.1 wrote something meaningless there.
 func (env *Environment) tapeSense(req *ioRequest, access tapeAccess) (ioStatus, uint32) {
-	unit, done, reject := env.tapeUnit(req, access, false)
+	unit, done, reject := env.tapeUnit(req, access, tapeReads)
 	if unit == nil {
 		return done, reject
 	}
+
+	unit.Sensed()
 
 	d := req.channel.Device
 	updateTapeDevice(d, unit.State())
 
 	if req.p[0] != 0 {
 		n := tapeCharsLength(req.p[1])
-		if n == 0 {
-			return ioStatus{}, ssBadParam
-		}
 
 		if !env.accessible(req.p[0], n, vm.AccessWrite) {
 			return ioStatus{}, ssAccVio
@@ -604,36 +690,28 @@ func tapeSetChar(env *Environment, req *ioRequest) (ioStatus, uint32) {
 	return env.tapeSet(req, tapePhysical)
 }
 
-// The densities a TU81 records: PE 1600 and GCR 6250, and MT$K_DEFAULT,
-// the drive's choice ($MTDEF's codes).
-var tapeDensities = map[uint32]bool{
-	vmsdef.ProbedDefinitions["MT$K_DEFAULT"]:  true,
-	vmsdef.ProbedDefinitions["MT$K_PE_1600"]:  true,
-	vmsdef.ProbedDefinitions["MT$K_GCR_6250"]: true,
-}
-
 // tapeSet sets the drive's characteristics from the buffer at p1, p2
-// bytes long (tapeCharsLength; 8 by default), as the I/O manual's 3.3.10
-// lays it out. The second longword's density takes effect only at BOT
-// (elsewhere it is ignored, unconfirmed), and a density a TU81 doesn't
-// record (NRZI 800, a cartridge's 833) is SS$_BADPARAM (unconfirmed).
-// The format is always Normal-11, the only one, and even parity, which
-// only NRZI recording has, is ignored, as the manual says it is for PE
-// and GCR. A 12-byte buffer's extended characteristics are a TU81-Plus's
-// caching, which a TU81 hasn't: ignored. SETCHAR's first longword sets
-// the drive's type (its second byte) and default buffer size (its high
-// word) as well.
+// bytes long (tapeCharsLength), as the I/O manual's 3.3.10 lays it out.
+// Whatever density the second longword asks for, NRZI 800 included, the
+// drive takes the set, and reports GCR 6250 afterwards
+// (rms.TapeDensity; testdata/drv198's P01). The format is always
+// Normal-11, the only one, and even parity, which only NRZI recording
+// has, is ignored, as the manual says it is for PE and GCR. A 12-byte
+// buffer's extended characteristics are a TU81-Plus's caching, which a
+// TU81 hasn't: ignored. The first longword's high word sets the
+// default buffer size (P01), and SETCHAR's second byte the drive's type
+// as well.
 //
 // The manual's way to change one characteristic is to sense them all,
 // change it, and set them back: a set replaces them all.
 func (env *Environment) tapeSet(req *ioRequest, access tapeAccess) (ioStatus, uint32) {
-	unit, done, reject := env.tapeUnit(req, access, false)
+	unit, done, reject := env.tapeUnit(req, access, tapeReads)
 	if unit == nil {
 		return done, reject
 	}
 
 	n := tapeCharsLength(req.p[1])
-	if n == 0 || req.p[0] == 0 {
+	if req.p[0] == 0 {
 		return ioStatus{}, ssBadParam
 	}
 
@@ -646,20 +724,14 @@ func (env *Environment) tapeSet(req *ioRequest, access tapeAccess) (ioStatus, ui
 		return ioStatus{}, ssAccVio
 	}
 
-	chars := binary.LittleEndian.Uint32([]byte(b[4:8]))
+	unit.SetCharacteristics()
 
-	density := chars & mtDensity >> mtDensityPos
-	if !tapeDensities[density] {
-		return env.tapeDone(req, unit, ssBadParam, 0), 0
-	}
-
-	unit.SetDensity(density)
+	first := binary.LittleEndian.Uint32([]byte(b[0:4]))
+	d := req.channel.Device
+	d.DevBufSize = first >> 16
 
 	if access == tapePhysical {
-		first := binary.LittleEndian.Uint32([]byte(b[0:4]))
-		d := req.channel.Device
 		d.DevType = first >> 8 & 0xFF
-		d.DevBufSize = first >> 16
 	}
 
 	return env.tapeDone(req, unit, ssNormal, 0), 0
@@ -681,8 +753,10 @@ var (
 )
 
 // The DEVSTS bits VMS 7.1 showed for a tape drive (tp197): %X18 once the
-// drive had acknowledged a reel, %X20 more while that reel was valid,
-// and %X2000 more while it was write-locked. Their names are unknown.
+// drive had acknowledged a reel, %X20 more while the reel in it had been
+// acknowledged since it was loaded (an AVAILABLE didn't clear it,
+// testdata/drv198's V02), and %X2000 more while it was write-locked.
+// Their names are unknown.
 const (
 	tapeStsUsed   = 0x18
 	tapeStsValid  = 0x20
@@ -722,7 +796,7 @@ func updateTapeDevice(d *iodev.Device, s rms.TapeState) {
 	sts := d.DevSts &^ (tapeStsUsed | tapeStsValid | tapeStsLocked)
 	sts |= tapeStsUsed
 
-	if s.Loaded && s.Valid {
+	if s.Loaded && s.Acknowledged {
 		sts |= tapeStsValid
 
 		if s.WriteLocked {

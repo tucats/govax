@@ -985,6 +985,9 @@ func (d *Dispatcher) bindGrammar() {
 		q.Foreign = asserted("FOREIGN")
 		q.NoUnload = r.Negated("UNLOAD")
 
+		// /PROCESSOR (MNT$_PROCESSOR) needs OPER and changes nothing.
+		q.Processor = asserted("PROCESSOR")
+
 		if asserted("BLOCKSIZE") {
 			n, err := strconv.ParseUint(r.String("BLOCKSIZE"), 10, 32)
 			if err != nil || n == 0 {

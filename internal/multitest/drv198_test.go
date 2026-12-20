@@ -34,35 +34,11 @@ func drv198Capture(id string) string {
 // listed here that matches is an error, so that the list shrinks as
 // govax is brought to VMS.
 var drv198Differ = map[string]string{
-	"E01": "not yet brought to VMS (subtask 8)",
-	"E02": "not yet brought to VMS (subtask 8)",
-	"G01": "not yet brought to VMS (subtask 8)",
-	"G02": "not yet brought to VMS (subtask 8)",
-	"G03": "not yet brought to VMS (subtask 8)",
-	"K01": "not yet brought to VMS (subtask 8)",
-	"K02": "not yet brought to VMS (subtask 8)",
-	"L01": "not yet brought to VMS (subtask 8)",
-	"M01": "not yet brought to VMS (subtask 8)",
-	"N01": "not yet brought to VMS (subtask 8)",
-	"O01": "not yet brought to VMS (subtask 8)",
-	"O02": "not yet brought to VMS (subtask 8)",
-	"O04": "not yet brought to VMS (subtask 8)",
-	"O05": "not yet brought to VMS (subtask 8)",
-	"O06": "not yet brought to VMS (subtask 8)",
-	"P01": "not yet brought to VMS (subtask 8)",
-	"R01": "not yet brought to VMS (subtask 8)",
-	"R02": "not yet brought to VMS (subtask 8)",
-	"Q01": "not yet brought to VMS (subtask 8)",
-	"T01": "not yet brought to VMS (subtask 8)",
-	"V01": "not yet brought to VMS (subtask 8)",
-	"V02": "not yet brought to VMS (subtask 8)",
-	"W01": "not yet brought to VMS (subtask 8)",
-	"X01": "not yet brought to VMS (subtask 8)",
-	"X02": "not yet brought to VMS (subtask 8)",
-	"Y01": "not yet brought to VMS (subtask 8)",
-	"Y02": "not yet brought to VMS (subtask 8)",
-	"Y03": "not yet brought to VMS (subtask 8)",
-	"Z01": "not yet brought to VMS (subtask 8)",
+	// VMS 7.1's MOUNT/FOREIGN of an empty drive waited for a reel and
+	// went on when one was loaded; govax's refuses it at once with
+	// MEDOFL, as an empty disk drive's mount is refused (Decision 9,
+	// the author's to settle).
+	"Y02": "MOUNT/FOREIGN of an empty drive refused, not waiting for a reel (Decision 9)",
 }
 
 // TestDRV198Oracle holds govax's magnetic tape driver, and MOUNT/FOREIGN
@@ -178,13 +154,26 @@ var drv198Masks = []struct {
 	{regexp.MustCompile(`\d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d(\.\d\d)?`), "dd-MMM-yyyy hh:mm:ss"},
 	// Carriage returns, as tp197's oracle drops them.
 	{regexp.MustCompile(`\r`), ""},
+	// A job's logical name table, named for an address of the system's.
+	{regexp.MustCompile(`LNM\$JOB_[0-9A-F]{8}`), "LNM$JOB_........"},
+	// The $STATUS another job's DISMOUNT left (G03): VMS 7.1's was
+	// %X7FFEC964, an address in the process's P1 space, not a condition
+	// value, though F$MESSAGE still found DEVNOTMOUNT's text for it,
+	// which the next line compares; govax's is DEVNOTMOUNT's own.
+	{regexp.MustCompile(`DISMOUNT status %X[0-9A-F]{8}`), "DISMOUNT status %X........"},
+	// The operator's loading of a reel in an empty drive (the Y cases),
+	// which each connection does its own way: simh's console, stopped
+	// for an ATTACH, and govax's SYSMAN at the session's terminal.
+	{regexp.MustCompile(`\nSimulation stopped, PC: [^\n]*\nsim> ATTACH TQ\d [^\n]*\n%SIM-INFO: [^\n]*\nsim> CONTINUE\n`),
+		"(a reel loaded)\n"},
+	{regexp.MustCompile(`MCR SYSMAN CONTAINER ATTACH (?s:.*?)attached to _[^\n]*\n\n\x00\$ `), "(a reel loaded)\n"},
 }
 
 // drv198SenseFailed finds a SENSEMODE or SENSECHAR that failed and the
 // buffer line after it: VMS writes the buffer even then, with what was
 // in the driver's packet (a system address among it), which govax can't
 // reproduce and which tells nothing.
-var drv198SenseFailed = regexp.MustCompile(`(?m)^(SENSE(?:MODE|CHAR) \d+\nR0=%X[0-9A-F]{8} IOSB=%X[0-9A-F]{3}[02468ACE] .*\n  BUF=).*$`)
+var drv198SenseFailed = regexp.MustCompile(`(?m)^((?:DRV> )?SENSE(?:MODE|CHAR) \d+\nR0=%X[0-9A-F]{8} IOSB=%X[0-9A-F]{3}[02468ACE] .*\n  BUF=).*$`)
 
 // drv198Cases is each case's output, by case id, with drv198Masks
 // applied.

@@ -162,6 +162,11 @@ const (
 	// /SHARE (%X1072802C: testdata/mnt191's D04 to D06).
 	MOUNT_CONFQUAL = vmsMountFacility<<16 | 0x802C
 
+	// MOUNT_SZTOOBIG is MOUNT/BLOCKSIZE over 65,534 bytes, at severity F,
+	// as VMS 7.1 wrote it (testdata/drv198's G02; the value MOUNT's
+	// message file gives, %X00728178, with the severity's bits).
+	MOUNT_SZTOOBIG = vmsMountFacility<<16 | 0x817C
+
 	// MOUNT_BADPARAM is SS$_BADPARAM under MOUNT's facility (%X00720014:
 	// testdata/mnt193's C cases), $MOUNT's refusal of an item list it
 	// can't take: no MNT$_DEVNAM, an unknown item code, no MNT$_VOLNAM
@@ -274,6 +279,7 @@ func init() {
 	DefineMessage(MOUNT_NOTVOLSET, MOUNTFacility, "NOTVOLSET", "volume is not part of a volume set")
 	DefineMessage(MOUNT_DEVCOUNT, MOUNTFacility, "DEVCOUNT", "number of devices must match number of volumes")
 	DefineMessage(MOUNT_ILLOPT, MOUNTFacility, "ILLOPT", "qualifier(s) not appropriate to this device")
+	DefineMessage(MOUNT_SZTOOBIG, MOUNTFacility, "SZTOOBIG", "record size or block size greater than 65534")
 	DefineMessage(MOUNT_ILLQUAL, MOUNTFacility, "ILLQUAL", "invalid qualifier")
 	DefineMessage(MOUNT_DUPVOLNAM, MOUNTFacility, "DUPVOLNAM", "volume label already present in set")
 	DefineMessage(MOUNT_NOTFILEDEV, MOUNTFacility, "NOTFILEDEV", "device is not file structured")

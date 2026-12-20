@@ -96,7 +96,8 @@ func (c *Context) deviceExists(physical string) bool {
 //     system hasn't, %SYSTEM-W-NOSUCHDEV (%X00000908, VMS 7.3:
 //     testdata/msg157's K08);
 //   - a device with a volume mounted, %SYSTEM-F-DEVMOUNT (Q01);
-//   - an empty drive, %INIT-F-MEDOFL (%X107501A4, Q02);
+//   - an empty drive, %INIT-F-MEDOFL (%X107501A4, Q02), and an empty tape
+//     drive %SYSTEM-F-MEDOFL (testdata/drv198's Y03);
 //   - a volume another owns, without VOLPRO, %INIT-F-NOVOLPRO
 //     (%X107528AC, O01; the DCL Dictionary: a blank disk, or one the
 //     caller's UIC or [0,0] owns, needs nothing);
@@ -137,6 +138,10 @@ func (c *Context) InitializeDevice(device, label string) error {
 
 	attachment, attached := c.Mounts.AttachmentOf(physical)
 	if !attached {
+		if _, tape := c.tapeDrive(physical); tape {
+			return statusFailure(ssMedOfl)
+		}
+
 		return mountFailure(vmserrors.INIT_MEDOFL)
 	}
 

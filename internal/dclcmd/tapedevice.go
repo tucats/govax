@@ -100,10 +100,11 @@ var (
 // loaded or empty, and left it out for a tape mounted without /NOUNLOAD;
 // "beginning-of-tape" with DEVDEPEND's MT$M_BOT, "write-locked" with
 // MT$M_HWL; and the parity, odd unless DEVDEPEND has MT$M_PARITY
-// (testdata/tp197's D01, D03, F03, U01, and W01). The words for
-// MT$M_EOF, MT$M_EOT, and MT$M_LOST ("end-of-file", "end-of-tape",
-// "position lost"), and their places, are unconfirmed, as are "even
-// parity" and the phrase for a mount made /NOUNLOAD.
+// (testdata/tp197's D01, D03, F03, U01, and W01), and "position lost"
+// with MT$M_LOST, after "write-locked" (testdata/drv198's Q01 and R01).
+// The words for MT$M_EOF and MT$M_EOT ("end-of-file", "end-of-tape"),
+// and their places, are unconfirmed, as are "even parity" and the
+// phrase for a mount made /NOUNLOAD.
 func tapeVolumeStatus(devDepend uint32, unload bool) string {
 	words := []string{}
 	if !unload {
@@ -117,8 +118,8 @@ func tapeVolumeStatus(devDepend uint32, unload bool) string {
 		{mtBOT, "beginning-of-tape"},
 		{mtEOF, "end-of-file"},
 		{mtEOT, "end-of-tape"},
-		{mtLost, "position lost"},
 		{mtHWL, "write-locked"},
+		{mtLost, "position lost"},
 	} {
 		if devDepend&w.bit != 0 {
 			words = append(words, w.word)
@@ -225,9 +226,10 @@ func (c *Context) showTapeDeviceFull(d *iodev.Device) {
 	c.vmsRow("Reference count", c.referenceCount(d), "Default buffer size", d.DevBufSize)
 
 	if mounted {
-		// A foreign tape's label is the ANSI label's six blanks.
+		// A foreign tape's label is the one MOUNT was given, padded to
+		// an ANSI label's six characters (testdata/drv198's M01).
 		c.Printf("\n")
-		c.vmsRow("Volume label", `"      "`, "Relative volume no.", 0)
+		c.vmsRow("Volume label", fmt.Sprintf("%q", fmt.Sprintf("%-6s", m.Label)), "Relative volume no.", 0)
 		c.vmsRow("Record size", d.RecSize, "Transaction count", 1)
 		c.vmsRow("Mount status", mountStatus(m.Owner.Kind), "Mount count", 1)
 		c.Printf("    %s%*s\n", "ACP process name", 32-len("ACP process name"), `""`)

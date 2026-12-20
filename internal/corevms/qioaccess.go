@@ -47,10 +47,12 @@ var qioAccessNeeded = map[iodev.DeviceClass]map[uint32]security.Access{
 
 	// A tape's reads ask R and its writes W, whatever their kind, as a
 	// mailbox's do (docs/planning/PHASE-198 - magtape driver.md, subtask
-	// 6); its other functions ask the profile nothing. The privileges
-	// its logical and physical functions need are its driver's
-	// (tapedriver.go's tapeUnit). Unconfirmed until testdata/drv198:
-	// whether VMS asks the L and P bits as well, and what an erase asks.
+	// 6); its other functions ask the profile nothing here. The
+	// privileges its logical and physical functions need are its
+	// driver's (tapedriver.go's tapeUnit), which asks L access of a
+	// process without LOG_IO on a tape mounted foreign
+	// (testdata/drv198's X02). P access gave nothing without PHY_IO
+	// (X02); what an erase asks is unconfirmed.
 	iodev.DeviceClassTape: {
 		ioCode("IO$_READVBLK"):  security.Read,
 		ioCode("IO$_READLBLK"):  security.Read,

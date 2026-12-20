@@ -118,7 +118,9 @@ const mountAllocationMode = uint32(registers.Executive)
 // group to give it to. With no qualifier, a multiuser system's MOUNT
 // makes a private volume, and a single-user session's a system one, as
 // it always has (Decision 3). /OVERRIDE=IDENTIFICATION makes a private
-// volume in either (Phase 191, Decision 4), VMS's rule.
+// volume in either (Phase 191, Decision 4), VMS's rule, and so does
+// /FOREIGN: VMS 7.1 mounted a foreign tape for the job only
+// (testdata/drv198's G01).
 func (c *Context) mountKind(q MountQualifiers) rms.MountKind {
 	switch {
 	case c.RTL == nil || q.System:
@@ -127,7 +129,7 @@ func (c *Context) mountKind(q MountQualifiers) rms.MountKind {
 		return rms.MountGroup
 	case q.Share:
 		return rms.MountShared
-	case q.NoShare || c.RTL.Multiuser() || q.overrides("IDENTIFICATION"):
+	case q.NoShare || c.RTL.Multiuser() || q.overrides("IDENTIFICATION") || q.Foreign:
 		return rms.MountPrivate
 	default:
 		return rms.MountSystem

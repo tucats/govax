@@ -286,12 +286,26 @@ func (c *Context) showDeviceLine(d *iodev.Device, disk bool) {
 	name := c.diskName(d.Name) + ":"
 
 	// A tape drive's volume columns are empty unless a tape is mounted.
-	// A foreign tape's are its label's six blanks, no free blocks, and a
-	// transaction and mount count of 1 each, as a labeled tape's were
-	// shown (testdata/tp197's F01; a foreign tape's line is unconfirmed).
+	// A foreign tape's are the label MOUNT was given, after three blanks,
+	// no free blocks, and a transaction and mount count of 1 each, and a
+	// second line says "foreign", and "wrtlck" when the mount can't
+	// write, padded to the status's 16 columns (testdata/drv198's M01
+	// and O06).
 	if d.DevClass == iodev.DeviceClassTape {
-		if _, mounted := c.Mounts.TapeMounted(d.Name); mounted {
-			c.Printf("%-24s%s  %-12s %9d %5d %3d\n", name, statusAndCount("Mounted"+alloc, d.ErrCnt), "", 0, 1, 1)
+		if m, mounted := c.Mounts.TapeMounted(d.Name); mounted {
+			label := ""
+			if m.Label != "" {
+				label = "   " + m.Label
+			}
+
+			c.Printf("%-24s%s  %-12s %9d %5d %3d\n", name, statusAndCount("Mounted"+alloc, d.ErrCnt), label, 0, 1, 1)
+
+			more := "foreign"
+			if !m.Writable {
+				more += " wrtlck"
+			}
+
+			c.Printf("%-24s%-16s\n", "", more)
 
 			return
 		}
@@ -689,21 +703,35 @@ func (c *Context) diskName(name string) string {
 
 // wrapSentence prints SHOW DEVICE/FULL's sentence a word at a time, a
 // line taking words while it stays within 80 columns, the lines after
-// the first indented four, as VMS wraps it.
+// the first indented four, as VMS wraps it. A word that doesn't fit is
+// broken after a hyphen when its part up to the hyphen does, as VMS 7.1
+// broke "file-oriented" ("file-" ending one line, testdata/vol148's
+// D01 and testdata/drv198's O06).
 func (c *Context) wrapSentence(text string) {
 	words := strings.Fields(text)
 	line := words[0]
 
 	for _, w := range words[1:] {
-		if len(line)+1+len(w) > 80 {
-			c.Printf("%s\n", line)
-
-			line = "    " + w
+		if len(line)+1+len(w) <= 80 {
+			line += " " + w
 
 			continue
 		}
 
-		line += " " + w
+		// The room left after the line and a blank, for the word's part.
+		room := min(len(w), max(80-len(line)-1, 0))
+
+		if i := strings.LastIndex(w[:room], "-"); i > 0 {
+			c.Printf("%s %s\n", line, w[:i+1])
+
+			line = "    " + w[i+1:]
+
+			continue
+		}
+
+		c.Printf("%s\n", line)
+
+		line = "    " + w
 	}
 
 	c.Printf("%s\n", line)

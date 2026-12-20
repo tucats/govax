@@ -152,23 +152,25 @@ func TestTapeDriver_readWrite(t *testing.T) {
 		t.Errorf("reverse READLBLK of the tape mark = %#x, want ENDOFFILE", st)
 	}
 
-	// In reverse, the block ends at the top of the buffer: 81 bytes in a
-	// buffer of 2048 begin at 2048-81.
+	// In reverse, the block fills the buffer from its start, in the
+	// order it is on the tape, as VMS 7.1 read it (testdata/drv198's
+	// R02).
 	if _, st, n, _ := tapeQIO(t, env, a, ch, fnReadLBlk|modReverse, big, 2048); st != ssNormal || n != 81 {
 		t.Fatalf("reverse READLBLK = %#x, %d", st, n)
 	}
 
-	if got := readBytes(t, env, big+2048-81, 81); !bytes.Equal(got, block2) {
-		t.Error("a reverse read's block isn't at the top of the buffer")
+	if got := readBytes(t, env, big, 81); !bytes.Equal(got, block2) {
+		t.Error("a reverse read's block isn't at the start of the buffer")
 	}
 
-	// An overrun in reverse keeps the block's last part.
-	if _, st, n, _ := tapeQIO(t, env, a, ch, fnReadLBlk|modReverse, small, 50); uint32(st) != ssDataOverrun || n != 100 {
-		t.Errorf("reverse READLBLK of 100 bytes into 50 = %#x, %d", st, n)
+	// An overrun in reverse keeps the block's first part.
+	if _, st, n, dep := tapeQIO(t, env, a, ch, fnReadLBlk|modReverse, small, 50); uint32(st) != ssDataOverrun ||
+		n != 100 || dep&mtBOT != 0 {
+		t.Errorf("reverse READLBLK of 100 bytes into 50 = %#x, %d, %#x; want DATAOVERUN, 100, no BOT", st, n, dep)
 	}
 
-	if got := readBytes(t, env, small, 50); !bytes.Equal(got, block1[50:]) {
-		t.Error("a reverse overrun's buffer doesn't hold the block's last part")
+	if got := readBytes(t, env, small, 50); !bytes.Equal(got, block1[:50]) {
+		t.Error("a reverse overrun's buffer doesn't hold the block's first part")
 	}
 
 	if _, st, n, dep := tapeQIO(t, env, a, ch, fnReadLBlk|modReverse, big, 2048); uint32(st) != ssEndOfFile || n != 0 ||
@@ -179,12 +181,20 @@ func TestTapeDriver_readWrite(t *testing.T) {
 	if r0, _, _, _ := tapeQIO(t, env, a, ch, fnReadLBlk, big, 13); r0 != ssBadParam {
 		t.Errorf("READLBLK into 13 bytes = R0 %#x, want BADPARAM", r0)
 	}
+
+	// A transfer of no bytes is done at once, DEVDEPEND 0 (R01, W01).
+	for _, fn := range []uint32{fnReadLBlk, fnWriteLBlk} {
+		if r0, st, n, dep := tapeQIO(t, env, a, ch, fn, big, 0); r0 != ssNormal || st != ssNormal || n != 0 || dep != 0 {
+			t.Errorf("function %#x of 0 bytes = R0 %#x, IOSB %#x %d %#x; want NORMAL, NORMAL 0 0", fn, r0, st, n, dep)
+		}
+	}
 }
 
 // TestTapeDriver_notMounted: a tape not mounted refuses logical I/O
-// without LOG_IO or PHY_IO, and with it, SS$_DEVNOTMOUNT; virtual I/O is
-// SS$_DEVNOTMOUNT whatever the privileges; physical I/O needs PHY_IO
-// and a valid volume (SS$_VOLINV), and an empty drive is SS$_MEDOFL.
+// without LOG_IO or PHY_IO, and with it, until the volume is valid,
+// SS$_VOLINV; virtual I/O is $QIO's SS$_NOPRIV whatever the privileges;
+// physical I/O needs PHY_IO, and is SS$_MEDOFL until the volume is
+// valid, a reel in the drive or not (testdata/drv198's V01 and Y01).
 func TestTapeDriver_notMounted(t *testing.T) {
 	env, a, ch, d := tapeFixture(t, false, false)
 	buf := a.alloc(2048)
@@ -197,10 +207,12 @@ func TestTapeDriver_notMounted(t *testing.T) {
 		r0, st uint32
 	}{
 		{"logical with neither", all &^ (privLOGIO | privPHYIO), fnReadLBlk, ssNoPriv, 0},
-		{"logical with LOG_IO", all &^ privPHYIO, fnReadLBlk, ssNormal, ssDevNotMnt},
-		{"virtual with neither", all &^ (privLOGIO | privPHYIO), fnReadVBlkTape, ssNormal, ssDevNotMnt},
+		{"logical with LOG_IO", all &^ privPHYIO, fnReadLBlk, ssNormal, ssVolInv},
+		{"virtual with neither", all &^ (privLOGIO | privPHYIO), fnReadVBlkTape, ssNoPriv, 0},
+		{"virtual with both", all, fnReadVBlkTape, ssNoPriv, 0},
 		{"physical with LOG_IO", all &^ privPHYIO, fnReadPBlk, ssNoPriv, 0},
-		{"physical, not valid", all, fnReadPBlk, ssNormal, ssVolInv},
+		{"physical, not valid", all, fnReadPBlk, ssNormal, ssMedOfl},
+		{"NOP, not valid", all, vmsdef.Symbols["IO$_NOP"], ssNormal, ssMedOfl},
 	}
 
 	for _, ck := range checks {
@@ -224,19 +236,31 @@ func TestTapeDriver_notMounted(t *testing.T) {
 	if _, st, _, _ := tapeQIO(t, env, a, ch, fnReadPBlk, buf, 2048); uint32(st) != ssMedOfl {
 		t.Errorf("physical read of an empty drive = %#x, want MEDOFL", st)
 	}
+
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnReadLBlk, buf, 2048); uint32(st) != ssVolInv {
+		t.Errorf("logical read of an empty drive = %#x, want VOLINV", st)
+	}
+
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnPackAck); uint32(st) != ssMedOfl {
+		t.Errorf("PACKACK of an empty drive = %#x, want MEDOFL", st)
+	}
 }
 
 // TestTapeDriver_physical: once the volume is valid, physical reads and
-// writes work on a tape that isn't mounted.
+// writes work on a tape that isn't mounted, and the first record
+// written at BOT sets the density to 6250 (testdata/drv198's V02).
 func TestTapeDriver_physical(t *testing.T) {
 	env, a, ch, _ := tapeFixture(t, false, false)
-	env.Mounts.TapeUnit("MUA0").PackAck()
+
+	if _, st, _, dep := tapeQIO(t, env, a, ch, fnPackAck); st != ssNormal || dep != 0x8104C0 {
+		t.Fatalf("PACKACK = %#x, %#x; want NORMAL, %#x", st, dep, 0x8104C0)
+	}
 
 	buf := a.alloc(20)
 	putBytes(t, env, buf, countingBlock(20, 7))
 
-	if _, st, n, _ := tapeQIO(t, env, a, ch, fnWritePBlk, buf, 20); st != ssNormal || n != 20 {
-		t.Fatalf("WRITEPBLK = %#x, %d", st, n)
+	if _, st, n, dep := tapeQIO(t, env, a, ch, fnWritePBlk, buf, 20); st != ssNormal || n != 20 || dep != 0x8005C0 {
+		t.Fatalf("WRITEPBLK = %#x, %d, %#x; want NORMAL, 20, %#x", st, n, dep, 0x8005C0)
 	}
 
 	if _, st, n, _ := tapeQIO(t, env, a, ch, fnReadPBlk|modReverse, buf, 20); st != ssNormal || n != 20 {
@@ -244,15 +268,16 @@ func TestTapeDriver_physical(t *testing.T) {
 	}
 }
 
-// TestTapeDriver_noWrite: a tape mounted /NOWRITE refuses logical and
-// virtual writes and tape marks with SS$_WRITLCK.
+// TestTapeDriver_noWrite: a tape mounted /NOWRITE refuses writes, tape
+// marks, and erases with $QIO's SS$_WRITLCK, whatever their kind
+// (testdata/drv198's O05).
 func TestTapeDriver_noWrite(t *testing.T) {
 	env, a, ch, _ := tapeFixture(t, true, false)
 	buf := a.alloc(20)
 
-	for _, fn := range []uint32{fnWriteLBlk, fnWriteVBlkTape, fnWriteOF} {
-		if _, st, _, _ := tapeQIO(t, env, a, ch, fn, buf, 20); uint32(st) != ssWritLckTape {
-			t.Errorf("function %#x on a /NOWRITE tape = %#x, want WRITLCK", fn, st)
+	for _, fn := range []uint32{fnWriteLBlk, fnWriteVBlkTape, fnWritePBlk, fnWriteOF, fnDSE} {
+		if r0, _, _, _ := tapeQIO(t, env, a, ch, fn, buf, 20); r0 != ssWritLckTape {
+			t.Errorf("function %#x on a /NOWRITE tape = R0 %#x, want WRITLCK", fn, r0)
 		}
 	}
 }
@@ -297,7 +322,9 @@ func writeTape(t *testing.T, env *Environment, a *arena, ch uint32, layout ...in
 
 // TestTapeDriver_skips: SKIPRECORD and SKIPFILE's statuses and counts
 // (negative counts in P1, a tape mark one more, the logical end of the
-// volume), as the I/O manual's 3.3.4 to 3.3.5.1 have them.
+// volume), as the I/O manual's 3.3.4 to 3.3.5.1 have them and VMS 7.1
+// gave them (testdata/drv198's K01 and K02: SKIPRECORD crosses the
+// second of the two marks at the logical end; BOT isn't counted).
 func TestTapeDriver_skips(t *testing.T) {
 	env, a, ch, _ := tapeFixture(t, true, true)
 	writeTape(t, env, a, ch, 20, 20, 20, 0, 30, 0, 0)
@@ -317,7 +344,7 @@ func TestTapeDriver_skips(t *testing.T) {
 		{"SKIPRECORD -5 to BOT", fnSkipRecord, minus(5), ssNormal, 3},
 		{"SKIPFILE 5 to the logical end", fnSkipFile, 5, ssEndOfVolume, 2},
 		{"SKIPFILE 1 there", fnSkipFile, 1, ssEndOfVolume, 0},
-		{"SKIPRECORD 1 there", fnSkipRecord, 1, ssEndOfVolume, 0},
+		{"SKIPRECORD 1 there", fnSkipRecord, 1, ssEndOfFile, 1},
 		{"SKIPFILE -1", fnSkipFile, minus(1), ssNormal, 1},
 		{"SKIPFILE -5 to BOT", fnSkipFile, minus(5), ssNormal, 2},
 	}
@@ -330,25 +357,27 @@ func TestTapeDriver_skips(t *testing.T) {
 }
 
 // TestTapeDriver_volume: PACKACK, AVAILABLE, the unloads, DSE and
-// IO$M_ERASE, FLUSH, and RETENSION refused.
+// IO$M_ERASE, FLUSH, and RETENSION refused, as VMS 7.1 gave them
+// (testdata/drv198's N01, X01, Z01, and T01).
 func TestTapeDriver_volume(t *testing.T) {
 	env, a, ch, d := tapeFixture(t, true, true)
 	writeTape(t, env, a, ch, 20, 20, 0)
 	buf := a.alloc(2048)
 
-	if r0, _, _, _ := tapeQIO(t, env, a, ch, fnRewind|modRetension); r0 != ssIllIoFunc {
-		t.Errorf("REWIND with RETENSION: R0 %#x, want ILLIOFUNC", r0)
+	if r0, st, _, _ := tapeQIO(t, env, a, ch, fnRewind|modRetension); r0 != ssNormal || uint32(st) != ssIllIoFunc {
+		t.Errorf("REWIND with RETENSION: R0 %#x, IOSB %#x; want NORMAL, ILLIOFUNC", r0, st)
 	}
 
 	if _, st, _, _ := tapeQIO(t, env, a, ch, fnFlush); st != ssNormal {
 		t.Errorf("FLUSH: %#x", st)
 	}
 
-	// DSE after the first block: an end-of-medium marker there, and BOT.
+	// DSE after the first block: an end-of-medium marker there, and the
+	// tape rewound, though BOT isn't reported.
 	tapeQIO(t, env, a, ch, fnSkipRecord, 1)
 
-	if _, st, _, dep := tapeQIO(t, env, a, ch, fnDSE); st != ssNormal || dep&mtBOT == 0 {
-		t.Errorf("DSE = %#x, DEVDEPEND %#x; want NORMAL at BOT", st, dep)
+	if _, st, _, dep := tapeQIO(t, env, a, ch, fnDSE); st != ssNormal || dep&mtBOT != 0 {
+		t.Errorf("DSE = %#x, DEVDEPEND %#x; want NORMAL, BOT not reported", st, dep)
 	}
 
 	tapeQIO(t, env, a, ch, fnSkipRecord, 1)
@@ -357,12 +386,9 @@ func TestTapeDriver_volume(t *testing.T) {
 		t.Errorf("a read past the erase = %#x, %#x; want PARITY, LOST", st, dep)
 	}
 
-	if _, st, _, _ := tapeQIO(t, env, a, ch, fnSkipRecord, 1); uint32(st) != ssTapePosLost {
-		t.Errorf("a skip with the position lost = %#x, want TAPEPOSLOST", st)
-	}
-
-	if _, st, _, _ := tapeQIO(t, env, a, ch, fnWriteLBlk|modErase); uint32(st) != ssTapePosLost {
-		t.Errorf("WRITELBLK with ERASE and the position lost = %#x, want TAPEPOSLOST", st)
+	// With the position lost, a read tries again, and LOST stays.
+	if _, st, _, dep := tapeQIO(t, env, a, ch, fnReadLBlk, buf, 2048); uint32(st) != ssParity || dep&mtLost == 0 {
+		t.Errorf("a read with the position lost = %#x, %#x; want PARITY, LOST", st, dep)
 	}
 
 	// A rewind finds the position again, and an erase there works.
@@ -374,18 +400,27 @@ func TestTapeDriver_volume(t *testing.T) {
 		t.Errorf("WRITELBLK with ERASE = %#x", st)
 	}
 
-	// AVAILABLE ends the volume's validity: a physical read is then
-	// VOLINV, until PACKACK.
-	if _, st, _, _ := tapeQIO(t, env, a, ch, fnAvailable); st != ssNormal {
-		t.Errorf("AVAILABLE: %#x", st)
+	// AVAILABLE ends the volume's validity: a logical read is then
+	// VOLINV and a physical one MEDOFL, which also hides BOT, until
+	// PACKACK.
+	if _, st, _, dep := tapeQIO(t, env, a, ch, fnAvailable); st != ssNormal || dep&mtBOT == 0 {
+		t.Errorf("AVAILABLE: %#x, %#x; want NORMAL, BOT", st, dep)
 	}
 
-	if _, st, _, _ := tapeQIO(t, env, a, ch, fnReadPBlk, buf, 2048); uint32(st) != ssVolInv {
-		t.Errorf("a physical read after AVAILABLE = %#x, want VOLINV", st)
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnReadLBlk, buf, 2048); uint32(st) != ssVolInv {
+		t.Errorf("a logical read after AVAILABLE = %#x, want VOLINV", st)
 	}
 
-	if _, st, _, _ := tapeQIO(t, env, a, ch, fnPackAck); st != ssNormal {
-		t.Errorf("PACKACK: %#x", st)
+	if _, st, _, dep := tapeQIO(t, env, a, ch, fnReadPBlk, buf, 2048); uint32(st) != ssMedOfl || dep&mtBOT != 0 {
+		t.Errorf("a physical read after AVAILABLE = %#x, %#x; want MEDOFL, BOT not reported", st, dep)
+	}
+
+	if d.DevSts&tapeStsValid == 0 {
+		t.Errorf("DEVSTS after AVAILABLE = %#x, want %#x still", d.DevSts, tapeStsValid)
+	}
+
+	if _, st, _, dep := tapeQIO(t, env, a, ch, fnPackAck); st != ssNormal || dep&mtBOT == 0 {
+		t.Errorf("PACKACK: %#x, %#x; want NORMAL, BOT", st, dep)
 	}
 
 	if _, st, _, _ := tapeQIO(t, env, a, ch, fnUnload); st != ssNormal {
@@ -396,12 +431,13 @@ func TestTapeDriver_volume(t *testing.T) {
 		t.Error("the reel is still in the drive after UNLOAD")
 	}
 
-	if d.DevDepend != 0x8004C0 {
-		t.Errorf("DEVDEPEND after the unload = %#x, want %#x", d.DevDepend, 0x8004C0)
+	// The density is what it was (T01).
+	if d.DevDepend != 0x8005C0 {
+		t.Errorf("DEVDEPEND after the unload = %#x, want %#x", d.DevDepend, 0x8005C0)
 	}
 
-	if _, st, _, _ := tapeQIO(t, env, a, ch, fnRewindOff); uint32(st) != ssMedOfl {
-		t.Errorf("REWINDOFF of an empty drive = %#x, want MEDOFL", st)
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnRewindOff); uint32(st) != ssVolInv {
+		t.Errorf("REWINDOFF of an empty drive = %#x, want VOLINV", st)
 	}
 }
 
@@ -413,30 +449,31 @@ var (
 )
 
 // TestTapeDriver_senseAndSet: the characteristics in the IOSB and in a
-// buffer of 8 or 12 bytes; SETMODE's density only at BOT, a density a
-// TU81 doesn't record refused; SETCHAR's buffer size; and the privileges
-// (SENSECHAR and SETCHAR PHY_IO, the mode functions none on a tape
-// mounted foreign).
+// buffer of 4, 8, or 12 bytes; the density a sense and a set report;
+// the buffer size SETMODE and SETCHAR set; and the privileges (SENSECHAR
+// and SETCHAR PHY_IO or LOG_IO, the mode functions none on a tape
+// mounted foreign), as VMS 7.1 gave them (testdata/drv198's P01 and
+// X01).
 func TestTapeDriver_senseAndSet(t *testing.T) {
 	env, a, ch, d := tapeFixture(t, true, true)
 	d.DevDepend2 = 0x104
 	all := env.Process.CurrentPrivileges
 	env.Process.CurrentPrivileges = 0
 
-	if _, st, n, dep := tapeQIO(t, env, a, ch, fnSenseMode); st != ssNormal || n != 0 || dep != 0x8105C0 {
-		t.Errorf("SENSEMODE = %#x, %d, %#x; want NORMAL, 0, %#x", st, n, dep, 0x8105C0)
+	if _, st, n, dep := tapeQIO(t, env, a, ch, fnSenseMode); st != ssNormal || n != 0 || dep != 0x8104C0 {
+		t.Errorf("SENSEMODE = %#x, %d, %#x; want NORMAL, 0, %#x", st, n, dep, 0x8104C0)
 	}
 
 	buf := a.alloc(12)
 
-	for _, size := range []uint32{8, 12} {
+	for _, size := range []uint32{4, 8, 12} {
 		putBytes(t, env, buf, make([]byte, 12))
 
 		if _, st, _, _ := tapeQIO(t, env, a, ch, fnSenseMode, buf, size); st != ssNormal {
 			t.Fatalf("SENSEMODE into %d bytes: %#x", size, st)
 		}
 
-		want := []uint32{2 | 8<<8 | 2048<<16, 0x8105C0, 0}
+		want := []uint32{2 | 8<<8 | 2048<<16, 0x8104C0, 0}
 		if size == 12 {
 			want[2] = 0x104
 		}
@@ -449,28 +486,48 @@ func TestTapeDriver_senseAndSet(t *testing.T) {
 	}
 
 	if r0, _, _, _ := tapeQIO(t, env, a, ch, fnSenseChar); r0 != ssNoPriv {
-		t.Errorf("SENSECHAR without PHY_IO: R0 %#x, want NOPRIV", r0)
+		t.Errorf("SENSECHAR without PHY_IO or LOG_IO: R0 %#x, want NOPRIV", r0)
 	}
 
-	// Density 1600 at BOT; then, away from BOT, 6250 is ignored.
-	putLongword(t, env, buf+4, 4<<8|0xC0)
+	env.Process.CurrentPrivileges = privilegeBit("LOG_IO")
 
-	if _, st, _, dep := tapeQIO(t, env, a, ch, fnSetMode, buf, 8); st != ssNormal || dep&0x1F00 != 0x400 {
-		t.Errorf("SETMODE to 1600 at BOT = %#x, DEVDEPEND %#x", st, dep)
+	if r0, st, _, _ := tapeQIO(t, env, a, ch, fnSenseChar); r0 != ssNormal || st != ssNormal {
+		t.Errorf("SENSECHAR with LOG_IO on a tape mounted foreign: R0 %#x, IOSB %#x", r0, st)
 	}
 
+	env.Process.CurrentPrivileges = 0
+
+	// Whatever density a set asks for, 800 included, at BOT or away
+	// from it, the drive reports 6250 afterwards; a sense, 1600.
 	writeTape(t, env, a, ch, 20)
-	tapeQIO(t, env, a, ch, fnSkipRecord, 1)
-	putLongword(t, env, buf+4, 5<<8|0xC0)
 
-	if _, st, _, dep := tapeQIO(t, env, a, ch, fnSetMode, buf, 8); st != ssNormal || dep&0x1F00 != 0x400 {
-		t.Errorf("SETMODE to 6250 away from BOT = %#x, DEVDEPEND %#x; want the density kept", st, dep)
+	for _, ck := range []struct {
+		name    string
+		density uint32
+		skip    bool
+	}{
+		{"1600 at BOT", 4, false}, {"800 at BOT", 3, false}, {"1600 away from BOT", 4, true},
+	} {
+		if ck.skip {
+			tapeQIO(t, env, a, ch, fnSkipRecord, 1)
+		}
+
+		putLongword(t, env, buf+4, ck.density<<8|0xC0)
+
+		if _, st, _, dep := tapeQIO(t, env, a, ch, fnSetMode, buf, 8); st != ssNormal || dep&0x1F00 != 0x500 {
+			t.Errorf("SETMODE to %s = %#x, DEVDEPEND %#x; want NORMAL, 6250", ck.name, st, dep)
+		}
+
+		if _, _, _, dep := tapeQIO(t, env, a, ch, fnSenseMode); dep&0x1F00 != 0x400 {
+			t.Errorf("SENSEMODE after SETMODE to %s: DEVDEPEND %#x; want 1600", ck.name, dep)
+		}
 	}
 
-	putLongword(t, env, buf+4, 3<<8|0xC0)
+	// SETMODE sets the default buffer size.
+	putLongword(t, env, buf, 2|8<<8|4096<<16)
 
-	if _, st, _, _ := tapeQIO(t, env, a, ch, fnSetMode, buf); st != ssBadParam {
-		t.Errorf("SETMODE to NRZI 800 = %#x, want BADPARAM", st)
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnSetMode, buf, 8); st != ssNormal || d.DevBufSize != 4096 {
+		t.Errorf("SETMODE = %#x, buffer size %d; want NORMAL, 4096", st, d.DevBufSize)
 	}
 
 	env.Process.CurrentPrivileges = all
@@ -484,9 +541,10 @@ func TestTapeDriver_senseAndSet(t *testing.T) {
 
 // TestTapeDriver_profile: a tape's reads ask R of the drive's profile and
 // its writes W, as $QIO's R0 (SS$_NOPRIV), whatever their kind, the
-// request never queued; its other functions ask the profile nothing
-// (qioaccess.go). A stranger with no privileges uses a tape mounted
-// foreign at (W:RWPL), then at (W:R), then at (W:).
+// request never queued (qioaccess.go); and on a tape mounted foreign a
+// process without LOG_IO needs L access for every logical function
+// (testdata/drv198's X02). A stranger with no privileges uses a tape
+// mounted foreign at (W:RWPL), then at (W:RL), then at (W:R).
 func TestTapeDriver_profile(t *testing.T) {
 	env, _, own, d := tapeFixture(t, true, true)
 	d.Security.Protection = 0 // W:RWPL
@@ -506,39 +564,46 @@ func TestTapeDriver_profile(t *testing.T) {
 		t.Fatalf("WRITELBLK at (W:RWPL) = R0 %#x, IOSB %#x", r0, st)
 	}
 
-	// W:R: reads and skips go on; writes and tape marks are refused at
+	// W:RL: reads and skips go on; writes and tape marks are refused at
 	// $QIO, whether logical or virtual.
-	d.Security.Protection = 0xE000
+	d.Security.Protection = 0x6000
 
 	for _, fn := range []uint32{fnWriteLBlk, fnWriteVBlkTape, fnWriteOF} {
+		if r0, _, _, _ := tapeQIO(t, user, ua, ch, fn, buf, 100); r0 != ssNoPriv {
+			t.Errorf("function %#x at (W:RL) = R0 %#x, want SS$_NOPRIV", fn, r0)
+		}
+	}
+
+	if r0, st, _, _ := tapeQIO(t, user, ua, ch, fnRewind); r0 != ssNormal || st != ssNormal {
+		t.Fatalf("REWIND at (W:RL) = R0 %#x, IOSB %#x", r0, st)
+	}
+
+	if r0, st, n, _ := tapeQIO(t, user, ua, ch, fnReadLBlk, buf, 100); r0 != ssNormal || st != ssNormal || n != 100 {
+		t.Errorf("READLBLK at (W:RL) = R0 %#x, IOSB %#x %d", r0, st, n)
+	}
+
+	// W:R: no logical function, a skip or a rewind as much as a read.
+	d.Security.Protection = 0xE000
+
+	for _, fn := range []uint32{fnReadLBlk, fnReadLBlk | modReverse, fnRewind, fnSkipRecord} {
 		if r0, _, _, _ := tapeQIO(t, user, ua, ch, fn, buf, 100); r0 != ssNoPriv {
 			t.Errorf("function %#x at (W:R) = R0 %#x, want SS$_NOPRIV", fn, r0)
 		}
 	}
 
-	if r0, st, _, _ := tapeQIO(t, user, ua, ch, fnRewind); r0 != ssNormal || st != ssNormal {
-		t.Fatalf("REWIND at (W:R) = R0 %#x, IOSB %#x", r0, st)
-	}
-
-	if r0, st, n, _ := tapeQIO(t, user, ua, ch, fnReadLBlk, buf, 100); r0 != ssNormal || st != ssNormal || n != 100 {
-		t.Errorf("READLBLK at (W:R) = R0 %#x, IOSB %#x %d", r0, st, n)
-	}
-
-	// W: nothing read either; a skip still goes on.
+	// W: not a virtual read either.
 	d.Security.Protection = 0xF000
 
-	for _, fn := range []uint32{fnReadLBlk, fnReadVBlkTape, fnReadLBlk | modReverse} {
-		if r0, _, _, _ := tapeQIO(t, user, ua, ch, fn, buf, 100); r0 != ssNoPriv {
-			t.Errorf("function %#x at (W:) = R0 %#x, want SS$_NOPRIV", fn, r0)
-		}
-	}
-
-	if r0, st, _, _ := tapeQIO(t, user, ua, ch, fnSkipRecord, 0xFFFF); r0 != ssNormal || st != ssNormal {
-		t.Errorf("SKIPRECORD -1 at (W:) = R0 %#x, IOSB %#x", r0, st)
+	if r0, _, _, _ := tapeQIO(t, user, ua, ch, fnReadVBlkTape, buf, 100); r0 != ssNoPriv {
+		t.Errorf("READVBLK at (W:) = R0 %#x, want SS$_NOPRIV", r0)
 	}
 
 	// BYPASS reads and writes whatever the profile says.
 	user.Process.CurrentPrivileges = privilegeBit("BYPASS")
+
+	if r0, st, _, _ := tapeQIO(t, user, ua, ch, fnRewind); r0 != ssNormal || st != ssNormal {
+		t.Errorf("REWIND with BYPASS at (W:) = R0 %#x, IOSB %#x", r0, st)
+	}
 
 	if r0, st, _, _ := tapeQIO(t, user, ua, ch, fnReadLBlk, buf, 100); r0 != ssNormal || st != ssNormal {
 		t.Errorf("READLBLK with BYPASS at (W:) = R0 %#x, IOSB %#x", r0, st)
@@ -547,7 +612,7 @@ func TestTapeDriver_profile(t *testing.T) {
 
 // TestTapeDriver_privileges: on a tape that isn't mounted foreign, a
 // logical function needs LOG_IO or PHY_IO and a physical one PHY_IO, as
-// $QIO's R0; the privilege is asked before the mount is.
+// $QIO's R0; the privilege is asked before the volume's validity is.
 func TestTapeDriver_privileges(t *testing.T) {
 	env, a, ch, _ := tapeFixture(t, false, false)
 	all := env.Process.CurrentPrivileges
@@ -561,8 +626,8 @@ func TestTapeDriver_privileges(t *testing.T) {
 		r0, st uint32
 	}{
 		{"READLBLK, none", 0, fnReadLBlk, ssNoPriv, 0},
-		{"READLBLK, LOG_IO", privilegeBit("LOG_IO"), fnReadLBlk, ssNormal, ssDevNotMnt},
-		{"READLBLK, PHY_IO", privilegeBit("PHY_IO"), fnReadLBlk, ssNormal, ssDevNotMnt},
+		{"READLBLK, LOG_IO", privilegeBit("LOG_IO"), fnReadLBlk, ssNormal, ssVolInv},
+		{"READLBLK, PHY_IO", privilegeBit("PHY_IO"), fnReadLBlk, ssNormal, ssVolInv},
 		{"SENSEMODE, none", 0, fnSenseMode, ssNoPriv, 0},
 		{"PACKACK, LOG_IO", privilegeBit("LOG_IO"), fnPackAck, ssNoPriv, 0},
 		{"PACKACK, PHY_IO", privilegeBit("PHY_IO"), fnPackAck, ssNormal, ssNormal},

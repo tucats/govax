@@ -57,7 +57,9 @@
 
    A logical name for the volume, which MOUNT defines beside DISK$label,
    in the same table and with the same translation, and which DISMOUNT
-   deletes.
+   deletes.  For a tape mounted with /FOREIGN, MOUNT defines the name
+   (or TAPE$, without one) in the job table, and the name translates to
+   the drive.
 
 2 Description
 
@@ -172,8 +174,8 @@
    /BLOCKSIZE=n
 
    Specifies the default block size, in bytes, of a tape that is
-   mounted with /FOREIGN.  The value is from 18 to 65534; any other
-   value causes %MOUNT-F-BADPARAM.  $GETDVI and SHOW DEVICE/FULL report
+   mounted with /FOREIGN.  The value can be at most 65534.  A larger
+   value causes %MOUNT-F-SZTOOBIG.  $GETDVI and SHOW DEVICE/FULL report
    the block size as the default buffer size of the drive.  Without
    /BLOCKSIZE, the block size is 512.
 
@@ -206,25 +208,38 @@
 
    /DENSITY=density
 
-   Sets the density of a tape that is mounted with /FOREIGN.  The
-   density is DEFAULT, 1600, or 6250 bits per inch.  DEFAULT is the
-   density of the drive, which is 6250 for a TU81.  A TU81 supports no
-   other density, so /DENSITY=800 causes %MOUNT-F-BADPARAM, and the
-   tape is not mounted.
+   Specifies the density of a tape that is mounted with /FOREIGN.  The
+   density is DEFAULT, 800, 1600, or 6250 bits per inch.  Any other
+   value causes %MOUNT-F-BADPARAM.  A TU81 records only at 6250 bits per
+   inch, so the drive reports a density of 6250 after the mount,
+   whatever density you specify.
 
 /FOREIGN
 
    Mounts the reel in a tape drive for a program to read and write
    block by block, with the $QIO functions of the magnetic tape driver.
    A foreign tape holds no files that VMS reads.  The volume label is
-   optional, and MOUNT ignores it.
+   optional.  MOUNT doesn't read a label from the tape.  It keeps the
+   label that you specify as the name of the volume, which SHOW DEVICE
+   displays.
 
-   MOUNT rewinds the tape.  For a private mount, MOUNT allocates the
-   drive to you, and DISMOUNT deallocates it.  While the tape is
-   mounted, any process that the protection of the drive allows can
-   read and write the tape, without the LOG_IO privilege.  A reel
-   without its write ring (CONTAINER ATTACH/NOWRITE) is mounted
-   read-only, and MOUNT displays %MOUNT-I-WRITELOCK.
+   MOUNT rewinds the tape.  A foreign tape is always a private volume.
+   MOUNT allocates the drive to your job, and DISMOUNT deallocates it.
+   /SYSTEM, /GROUP, and /SHARE cause %MOUNT-F-ILLOPT.  /QUOTA and
+   /PROCESSOR conflict with /FOREIGN, and DCL refuses the command.
+
+   MOUNT defines a logical name for the drive in the job table.  The
+   name is the logical-name parameter, or TAPE$ if you omit it.
+   DISMOUNT deletes the name.
+
+   While the tape is mounted, a program can use the logical I/O
+   functions of the driver without the LOG_IO privilege.  Without
+   LOG_IO or PHY_IO, the protection of the drive must give the process
+   logical (L) access.  The physical I/O functions require the PHY_IO
+   privilege, or LOG_IO.  A reel without its write ring (CONTAINER
+   ATTACH/NOWRITE) is mounted read-only, and MOUNT displays
+   %MOUNT-I-WRITELOCK.  A tape mounted with /NOWRITE can't be written
+   either.
 
    Without /FOREIGN, MOUNT reads the first block of the tape to find
    the VOL1 label of an ANSI labeled tape.  A reel without one, blank or
@@ -286,6 +301,15 @@
    owner that the volume records.  The group and member numbers are
    octal.  For a volume mounted /SHARE, /GROUP, or /SYSTEM, requires the
    VOLPRO privilege unless you own the volume (%MOUNT-F-NOPRIV).
+
+/PROCESSOR
+
+   /PROCESSOR=keyword
+
+   Selects the ancillary control process (ACP) of a disk volume on VMS.
+   Requires the OPER privilege (%MOUNT-F-NOOPER).  govax has no ACPs,
+   so /PROCESSOR has no other effect.  /PROCESSOR conflicts with
+   /FOREIGN.
 
 /PROTECTION
 
@@ -377,8 +401,9 @@
      Makes a RAM disk of 20000 blocks and mounts it with a new volume
      labeled WORKAREA.
 
-   4.$ MOUNT/FOREIGN/BLOCKSIZE=8192 MUA0:
-     %MOUNT-I-MOUNTED,  mounted on _GOVAX$MUA0:
+   4.$ MOUNT/FOREIGN/BLOCKSIZE=8192 MUA0: SCRTCH
+     %MOUNT-I-MOUNTED, SCRTCH mounted on _GOVAX$MUA0:
 
      Mounts the reel in MUA0 for a program to read and write, with a
-     default block size of 8192 bytes.
+     default block size of 8192 bytes.  The volume is named SCRTCH, and
+     TAPE$ is the logical name of the drive.

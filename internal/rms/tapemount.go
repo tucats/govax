@@ -30,6 +30,11 @@ type TapeMount struct {
 	// Owner is the mount's kind and who made it, as a disk volume's.
 	Owner Ownership
 
+	// Label is the label MOUNT was given (its second parameter), which a
+	// foreign mount keeps as the volume's name without reading one from
+	// the tape (testdata/drv198's M01); "" for none.
+	Label string
+
 	// LogicalName is the logical name MOUNT defined for the tape (its
 	// third parameter), in LogicalTable; "" for none.
 	LogicalName, LogicalTable string
@@ -45,7 +50,8 @@ func (e *TapeMountedError) Error() string {
 }
 
 // MountTapeForeign records m as device's mount, its reel acknowledged
-// (PackAck) as a mount's first step. It fails with a *NoMediumError for
+// (PackAck) as a mount's first step and its first block read, as MOUNT
+// reads it for a label, which sets the density (TapeDensity). It fails with a *NoMediumError for
 // an empty drive, a *TapeMountedError for one mounted already, and
 // ErrNoJob for a private or shared mount without a job.
 func (t *MountTable) MountTapeForeign(device string, m TapeMount) error {
@@ -59,6 +65,8 @@ func (t *MountTable) MountTapeForeign(device string, m TapeMount) error {
 	if r := u.PackAck(); r.Outcome == TapeNoReel {
 		return &NoMediumError{Device: key}
 	}
+
+	u.labelRead()
 
 	if tape, ok := t.Tape(key); ok && tape.WriteLocked() {
 		m.Writable = false

@@ -276,9 +276,12 @@ var (
 	// Tape I/O (docs/planning/PHASE-198 - magtape driver.md): a tape's
 	// logical functions need LOG_IO or PHY_IO unless it is mounted
 	// foreign, and its physical ones PHY_IO (the I/O User's Reference
-	// Manual, 3.3 and 3.3.9).
-	ruleTapeLogical  = newRule("tape logical I/O", "LOG_IO PHY_IO", "I/O User's Reference, 3.3", anyOf)
-	ruleTapePhysical = newRule("tape physical I/O", "PHY_IO", "I/O User's Reference, 3.3")
+	// Manual, 3.3 and 3.3.9), or LOG_IO on a tape mounted foreign, as
+	// VMS 7.1 allowed them (testdata/drv198's X01).
+	ruleTapeLogical         = newRule("tape logical I/O", "LOG_IO PHY_IO", "I/O User's Reference, 3.3", anyOf)
+	ruleTapePhysical        = newRule("tape physical I/O", "PHY_IO", "I/O User's Reference, 3.3")
+	ruleTapePhysicalForeign = newRule("tape physical I/O, mounted foreign", "PHY_IO LOG_IO",
+		"testdata/drv198's X01", anyOf)
 
 	// SET AUDIT and SHOW AUDIT: SECURITY, refused SS$_NOSECURITY
 	// (testdata/dev192's H07).
@@ -439,7 +442,7 @@ var serviceRules = func() map[string][]*PrivilegeRule {
 	lnmWrite := []*PrivilegeRule{ruleLnmSystemTable, ruleLnmGroupTable, ruleLnmInnerMode}
 	affects := []*PrivilegeRule{ruleProcessInGroup, ruleProcessOtherGroup}
 	qio := []*PrivilegeRule{ruleDiskLogical, ruleDiskPhysical, ruleTerminalPhysical, ruleMailboxSetProt, ruleTerminalSetChar,
-		ruleTapeLogical, ruleTapePhysical}
+		ruleTapeLogical, ruleTapePhysical, ruleTapePhysicalForeign}
 
 	m := map[string][]*PrivilegeRule{
 		"SYS$CRELNM": lnmWrite,

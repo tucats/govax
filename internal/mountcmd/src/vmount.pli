@@ -24,7 +24,11 @@
  *   /BLOCKSIZE=n       MNT$_BLOCKSIZE, a foreign tape's default block
  *                      size (512 without it);
  *   /DENSITY=d         MNT$_DENSITY, a foreign tape's density in bits per
- *                      inch, 1600 or 6250, or DEFAULT (0), the drive's;
+ *                      inch, 800, 1600, or 6250, or DEFAULT (0), the
+ *                      drive's;
+ *   /PROCESSOR=k       MNT$_PROCESSOR, the ACP process or block cache the
+ *                      volume gets (UNIQUE, SAME:device, or an ACP's
+ *                      image), which needs OPER;
  *
  * and the service's flags, MNT$_FLAGS, two longwords of MNT$M_ and
  * MNT2$M_ bits:
@@ -51,7 +55,8 @@
  *                      NO_FORCED_ERROR.
  *
  * On a single-user govax a volume of no kind given is a system volume, as
- * govax's MOUNT has always made one: MOUNT asks $GETSYI whether the
+ * govax's MOUNT has always made one, except a foreign one, which is the
+ * job's own, as VMS mounts one: MOUNT asks $GETSYI whether the
  * system is multiuser (SYI$_MULTIUSER, an item of govax's). On VMS, which
  * hasn't the item, the answer is an error, which MOUNT takes for a
  * multiuser system, VMS's own default of the job's volume.
@@ -161,7 +166,9 @@ DECLARE DEVICE      CHARACTER(255),
         OWNER       FIXED BINARY(31),    /* a UIC: group, then member */
         VPROT       FIXED BINARY(15),    /* a protection mask */
         BLOCKSIZE   FIXED BINARY(31),    /* bytes */
-        DENSITY     FIXED BINARY(31);    /* bits per inch, 0 the default */
+        DENSITY     FIXED BINARY(31),    /* bits per inch, 0 the default */
+        PROCESSOR     CHARACTER(255),
+        PROCESSOR_LEN FIXED BINARY(15);
 
 DECLARE CONTAINER     CHARACTER(255),
         CONTAINER_LEN FIXED BINARY(15),
@@ -230,7 +237,8 @@ ELSE IF ASSERTED('GROUP') THEN
     FLAGS(1) = FLAGS(1) + MNT$M_GROUP;
 ELSE IF ASSERTED('SHARE') THEN
     FLAGS(1) = FLAGS(1) + MNT$M_SHARE;
-ELSE IF ^NEGATED('SHARE') & ^ANY_LABEL & MULTIUSER = 0 THEN
+ELSE IF ^NEGATED('SHARE') & ^ANY_LABEL & ^ASSERTED('FOREIGN') &
+        MULTIUSER = 0 THEN
     FLAGS(1) = FLAGS(1) + MNT$M_SYSTEM;
 
 IF NEGATED('WRITE') THEN
@@ -307,6 +315,11 @@ END;
 IF ASSERTED('DENSITY') THEN DO;
     DENSITY = READ_NUMBER('DENSITY');
     CALL ADD_ITEM(MNT$_DENSITY, 4, ADDR(DENSITY));
+END;
+
+IF ASSERTED('PROCESSOR') THEN DO;
+    STATUS = CLI$GET_VALUE('PROCESSOR', PROCESSOR, PROCESSOR_LEN);
+    CALL ADD_ITEM(MNT$_PROCESSOR, PROCESSOR_LEN, ADDR(PROCESSOR));
 END;
 
 /* The list's end. */

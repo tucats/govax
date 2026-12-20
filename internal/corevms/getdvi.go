@@ -474,12 +474,11 @@ func (env *Environment) logicalVolumeName(d *iodev.Device) string {
 		return ""
 	}
 
-	// A tape mounted foreign has no label, and VMS 7.1 gave TAPE$
-	// (testdata/tp197's D03). Whether a logical name MOUNT gave it
-	// takes its place, as a disk's does, is unconfirmed: govax gives
-	// TAPE$ always.
-	if _, mounted := env.tapeMount(d); mounted {
-		return "TAPE$"
+	// A tape mounted foreign: the logical name MOUNT defined for it,
+	// its third parameter or TAPE$ (testdata/tp197's D03,
+	// testdata/drv198's M01).
+	if m, mounted := env.tapeMount(d); mounted {
+		return m.LogicalName
 	}
 
 	o, mounted := env.Mounts.Ownership(d.Name)
@@ -868,18 +867,24 @@ func (env *Environment) tapeMount(d *iodev.Device) (rms.TapeMount, bool) {
 	return env.Mounts.TapeMounted(d.Name)
 }
 
-// tapeMountStatus is the unit status a tape drive's mount adds: VALID,
-// DEADMO for a private mount, whose drive MOUNT allocated, and UNLOAD
-// unless the mount was /NOUNLOAD, as VMS 7.1's showed %X1C10 for a
-// private foreign mount (testdata/tp197's D03 and W01; the others
-// unconfirmed). A drive with no tape mounted adds nothing.
+// tapeMountStatus is the unit status a tape drive's mount adds: VALID
+// while the volume is valid, DEADMO for a private mount, whose drive
+// MOUNT allocated, and UNLOAD unless the mount was /NOUNLOAD, as VMS
+// 7.1's showed %X1C10 for a private foreign mount, and %X1410 once the
+// program had unloaded the reel (testdata/tp197's D03 and W01,
+// testdata/drv198's T01; the others unconfirmed). A drive with no tape
+// mounted adds nothing.
 func (env *Environment) tapeMountStatus(d *iodev.Device) uint32 {
 	m, mounted := env.tapeMount(d)
 	if !mounted {
 		return 0
 	}
 
-	sts := uint32(ucbValid)
+	sts := uint32(0)
+
+	if s := env.Mounts.TapeUnit(d.Name).State(); s.Loaded && s.Valid {
+		sts |= ucbValid
+	}
 
 	if !m.NoUnload {
 		sts |= ucbUnload

@@ -31,9 +31,10 @@ import (
 //
 // The unit speaks in its own terms (TapeOutcome); turning them into VMS
 // statuses (SS$_ENDOFFILE, SS$_DATAOVERUN, ...) is the driver's work.
-// Which outcome VMS's TU81 on simh's TQ gives for which tape is settled
-// by the probe testdata/drv198; where the I/O manual doesn't say, the
-// choices here are the phase doc's Decision 3, unconfirmed until then.
+// Which outcome VMS's TU81 on simh's TQ gives for which tape was settled
+// by the probe testdata/drv198; where neither the I/O manual nor the
+// probe says, the choices here are the phase doc's Decision 3,
+// unconfirmed.
 
 // TapeOutcome is how a tape operation ended.
 type TapeOutcome int
@@ -55,8 +56,9 @@ const (
 	// there and didn't move.
 	TapeEndOfVolume
 
-	// TapeEOT: a forward skip over records stopped at the end-of-tape
-	// marker (the reel's capacity).
+	// TapeEOT: an operation stopped at the end-of-tape marker (the
+	// reel's capacity). No operation of a unit gives it now: VMS 7.1's
+	// skips went past the marker (testdata/drv198's E02).
 	TapeEOT
 
 	// TapeOverrun: the record read was larger than the buffer. Data
@@ -71,11 +73,15 @@ const (
 
 	// TapeFormatError: a record larger than the drive can read (more than
 	// MaxTapeRead bytes). The drive loses its position, as for a data
-	// error.
+	// error, but the tape stays where it was, before the record; Count
+	// is the record's size.
 	TapeFormatError
 
 	// TapePositionLost: refused, because the drive doesn't know where the
-	// tape is; only a rewind (or an unload) brings it back.
+	// tape is. No operation of a unit gives it now: VMS's TU81 went on
+	// reading, skipping, and writing from wherever the tape was
+	// (testdata/drv198's L01 and R01), the position still lost until a
+	// rewind.
 	TapePositionLost
 
 	// TapeWriteLocked: refused, because the reel is write-locked (loaded
@@ -116,8 +122,11 @@ func (o TapeOutcome) String() string {
 }
 
 // MinTapeBlock is the smallest block a tape driver reads or writes: 14
-// bytes (the I/O User's Reference Manual, 3.3). A shorter record on a
-// reel is a "noise block", which reads pass over as if it weren't there.
+// bytes (the I/O User's Reference Manual, 3.3), the smallest buffer a
+// read takes. A shorter record on a reel, which the manual calls a
+// "noise block", is read as any other record is: VMS 7.1's TU81 on
+// simh's TQ delivered records of 8 bytes and of 1 (testdata/drv198's
+// O01).
 const MinTapeBlock = 14
 
 // MaxTapeRead is the largest record simh's TQ reads: 65,536 bytes
@@ -138,17 +147,19 @@ type TapeResult struct {
 	Data []byte
 }
 
-// TapeDensity is the density of a TU81 on simh's TQ as VMS 7.1 showed
-// it (testdata/tp197): the drive's own, PE 1600 bits per inch, before it
-// has acknowledged a reel and after a reel is unloaded; and, once a reel
-// is acknowledged, GCR 6250, whatever the reel holds (a blank one, a
-// hand-written one). The values are $MTDEF's MT$K_ codes, which the
-// driver puts in DEVDEPEND's density field. (Why VMS showed 6250 for
-// every reel is unconfirmed: the TQ's answer to the drive's "online"
-// presumably names it.)
+// TapeDensity is the density VMS 7.1 showed for a TU81 on simh's TQ
+// (testdata/drv198's density rule): whatever the drive last reported,
+// which depends on what was asked of it, not on the reel. It is PE 1600
+// bits per inch (TapeDensitySensed) on an untouched drive and after
+// every successful sense of the drive's characteristics; and GCR 6250
+// (TapeDensitySet) after a set of them, whatever density the set asked
+// for, after MOUNT, and after the first record read or written at BOT
+// once a reel has become valid. Nothing else changes it: not reads,
+// skips, or writes elsewhere, not an unload. The values are $MTDEF's
+// MT$K_ codes, which the driver puts in DEVDEPEND's density field.
 const (
-	TapeDensityDrive = 4 // MT$K_PE_1600
-	TapeDensityReel  = 5 // MT$K_GCR_6250
+	TapeDensitySensed = 4 // MT$K_PE_1600
+	TapeDensitySet    = 5 // MT$K_GCR_6250
 )
 
 // TapeState is a unit's state, as DEVDEPEND and the device's status
@@ -159,8 +170,14 @@ type TapeState struct {
 	Loaded, WriteLocked bool
 
 	// Valid says the reel has been acknowledged (PackAck) since it was
-	// loaded: volume valid.
+	// loaded and not made available since: volume valid.
 	Valid bool
+
+	// Acknowledged says the reel in the drive has been acknowledged since
+	// it was loaded, whatever has happened since: an AVAILABLE ends the
+	// volume's validity but not this (DEVSTS's %X20 in testdata/drv198's
+	// V02).
+	Acknowledged bool
 
 	// Used says the drive has acknowledged a reel since the system
 	// started: VMS 7.1's DEVDEPEND and DEVSTS kept bits from then on,
@@ -170,10 +187,10 @@ type TapeState struct {
 	// Density is the density's MT$K_ code.
 	Density uint32
 
-	// BOT says the tape is at the beginning of the tape; EOT that it is
-	// at or past the end-of-tape marker; EOF that the last operation to
-	// move it met a tape mark; Lost that the drive doesn't know where the
-	// tape is.
+	// BOT says the drive reports the tape at the beginning of the tape
+	// (TapeUnit's bot); EOT that it is at or past the end-of-tape marker;
+	// EOF that the last operation to move it met a tape mark; Lost that
+	// the drive doesn't know where the tape is.
 	BOT, EOT, EOF, Lost bool
 }
 
@@ -182,9 +199,28 @@ type TapeUnit struct {
 	table  *MountTable
 	device string
 
-	valid, used bool
-	density     uint32
-	eof, lost   bool
+	// valid, used, and acked are TapeState's Valid, Used, and
+	// Acknowledged.
+	valid, used, acked bool
+
+	// density is the density's MT$K_ code (TapeDensitySensed and
+	// TapeDensitySet); fresh says the reel has become valid since the
+	// last record read or written at BOT, the next of which sets the
+	// density to TapeDensitySet.
+	density uint32
+	fresh   bool
+
+	// eof and lost are TapeState's EOF and Lost.
+	eof, lost bool
+
+	// bot says the drive reports the tape at BOT. VMS 7.1 showed BOT
+	// only once an operation had met it (a rewind, an AVAILABLE, a
+	// PACKACK, an operation in reverse that ran into it), not after a
+	// reverse read that left the tape there (testdata/drv198's Q01), nor
+	// after an erase, which rewinds (Z01), nor after a physical transfer
+	// the drive refused (X01). The tape itself being at BOT is the
+	// reel's AtBOT.
+	bot bool
 }
 
 // TapeUnit is device's tape unit, made the first time it is asked for.
@@ -201,7 +237,7 @@ func (t *MountTable) TapeUnit(device string) *TapeUnit {
 		t.tapeUnits = map[string]*TapeUnit{}
 	}
 
-	u := &TapeUnit{table: t, device: key, density: TapeDensityDrive}
+	u := &TapeUnit{table: t, device: key, density: TapeDensitySensed}
 	t.tapeUnits[key] = u
 
 	return u
@@ -214,12 +250,12 @@ func (u *TapeUnit) reel() (*tapeimage.Tape, bool) {
 
 // State is the unit's state now.
 func (u *TapeUnit) State() TapeState {
-	s := TapeState{Valid: u.valid, Used: u.used, Density: u.density, EOF: u.eof, Lost: u.lost}
+	s := TapeState{Valid: u.valid, Used: u.used, Acknowledged: u.acked, Density: u.density, EOF: u.eof, Lost: u.lost}
 
 	if tape, ok := u.reel(); ok {
 		s.Loaded = true
 		s.WriteLocked = tape.WriteLocked()
-		s.BOT = tape.AtBOT() && !u.lost
+		s.BOT = u.bot && tape.AtBOT() && !u.lost
 		s.EOT = tape.EOT()
 	}
 
@@ -250,12 +286,12 @@ func (u *TapeUnit) ready() (*tapeimage.Tape, TapeOutcome) {
 	return tape, TapeOK
 }
 
-// moving is the check an operation that moves the tape from where it is
-// makes: ready's, and the position known.
+// moving is the check an operation that moves the tape makes: ready's.
+// The operation no longer reports BOT, nor a tape mark met before it.
 func (u *TapeUnit) moving() (*tapeimage.Tape, TapeOutcome) {
 	tape, outcome := u.ready()
-	if outcome == TapeOK && u.lost {
-		return nil, TapePositionLost
+	if outcome == TapeOK {
+		u.bot, u.eof = false, false
 	}
 
 	return tape, outcome
@@ -263,16 +299,58 @@ func (u *TapeUnit) moving() (*tapeimage.Tape, TapeOutcome) {
 
 // PackAck acknowledges the reel in the drive, making the volume valid:
 // what IO$_PACKACK does, and what MOUNT and INITIALIZE do first. The
-// reel stays where it is. An empty drive is TapeNoReel.
+// reel stays where it is. An empty drive is TapeNoReel. A volume valid
+// already is left as it is (testdata/drv198's X01); one made valid
+// reports BOT if the tape is there, and its next record read or
+// written at BOT sets the density (TapeDensity).
 func (u *TapeUnit) PackAck() TapeResult {
-	if _, ok := u.reel(); !ok {
+	tape, ok := u.reel()
+	if !ok {
 		return TapeResult{Outcome: TapeNoReel}
 	}
 
-	u.valid, u.used = true, true
-	u.density = TapeDensityReel
+	if !u.valid {
+		u.valid, u.fresh = true, true
+		u.bot = tape.AtBOT()
+	}
+
+	u.used, u.acked = true, true
 
 	return TapeResult{}
+}
+
+// labelRead is what MOUNT's read of the reel's first block leaves
+// behind: the density set (TapeDensity), whatever the block was.
+func (u *TapeUnit) labelRead() {
+	u.density, u.fresh = TapeDensitySet, false
+}
+
+// HideBOT is a physical transfer the drive refused because the volume
+// wasn't valid: the drive no longer reports BOT (testdata/drv198's V02
+// and X01) until something meets it again.
+func (u *TapeUnit) HideBOT() {
+	u.bot = false
+}
+
+// Sensed is a successful sense of the drive's characteristics: the
+// density reported as TapeDensitySensed (TapeDensity).
+func (u *TapeUnit) Sensed() {
+	u.density = TapeDensitySensed
+}
+
+// SetCharacteristics is a successful set of the drive's
+// characteristics: the density reported as TapeDensitySet, whatever
+// density the set asked for (TapeDensity).
+func (u *TapeUnit) SetCharacteristics() {
+	u.density = TapeDensitySet
+}
+
+// transferred is a record read or written successfully, which sets the
+// density (TapeDensity) when it started at BOT on a fresh volume.
+func (u *TapeUnit) transferred(atBOT bool) {
+	if u.fresh && atBOT {
+		u.density, u.fresh = TapeDensitySet, false
+	}
 }
 
 // Available ends the volume's validity and rewinds the reel, leaving it
@@ -284,7 +362,7 @@ func (u *TapeUnit) Available() TapeResult {
 	}
 
 	tape.Rewind()
-	u.valid, u.eof, u.lost = false, false, false
+	u.valid, u.eof, u.lost, u.bot = false, false, false, true
 
 	return TapeResult{}
 }
@@ -298,7 +376,7 @@ func (u *TapeUnit) Rewind() TapeResult {
 	}
 
 	tape.Rewind()
-	u.eof, u.lost = false, false
+	u.eof, u.lost, u.bot = false, false, true
 
 	return TapeResult{}
 }
@@ -306,8 +384,9 @@ func (u *TapeUnit) Rewind() TapeResult {
 // Unload rewinds the reel and takes it out of the drive (IO$_UNLOAD,
 // IO$_REWINDOFF, and DISMOUNT's unload), which detaches it, as simh's TQ
 // did (testdata/tp197's U01; the phase doc's Decision 5): the drive is
-// empty afterwards, its density the drive's own again. err is a host
-// failure closing the reel's file, which is detached anyway.
+// empty afterwards, its density what it was (testdata/drv198's T01).
+// err is a host failure closing the reel's file, which is detached
+// anyway.
 func (u *TapeUnit) Unload() (TapeResult, error) {
 	tape, outcome := u.ready()
 	if outcome != TapeOK {
@@ -315,8 +394,7 @@ func (u *TapeUnit) Unload() (TapeResult, error) {
 	}
 
 	tape.Rewind()
-	u.valid, u.eof, u.lost = false, false, false
-	u.density = TapeDensityDrive
+	u.valid, u.acked, u.fresh, u.eof, u.lost, u.bot = false, false, false, false, false, false
 
 	return TapeResult{}, u.table.detachReel(u.device)
 }
@@ -336,8 +414,7 @@ func (t *MountTable) detachReel(device string) error {
 }
 
 // Read reads the next record, forward or (reverse) backward, for a
-// buffer of size bytes (65,535 at most from a $QIO). Records shorter than
-// MinTapeBlock are passed over, as VMS's driver ignores noise blocks.
+// buffer of size bytes (65,535 at most from a $QIO).
 //
 // The outcomes: TapeOK with the record; TapeOverrun with the record
 // when it's larger than size; TapeMark (the tape past the mark forward,
@@ -345,57 +422,65 @@ func (t *MountTable) detachReel(device string) error {
 // tape; TapeDataError, the position lost, for a record recorded with an
 // error (its data in Data), a malformed object, or the end of the data;
 // TapeFormatError, the position lost, for a record over MaxTapeRead
-// bytes; and ready's and moving's refusals. err is a host failure,
-// which loses the position too.
+// bytes read forward, the tape left before it (testdata/drv198's Q01);
+// and ready's refusals. err is a host failure, which loses the position
+// too.
 func (u *TapeUnit) Read(reverse bool, size int) (TapeResult, error) {
 	tape, outcome := u.moving()
 	if outcome != TapeOK {
 		return TapeResult{Outcome: outcome}, nil
 	}
 
-	u.eof = false
+	atBOT := tape.AtBOT()
 
-	for {
-		var (
-			data []byte
-			st   tapeimage.Status
-			err  error
-		)
+	var (
+		data []byte
+		st   tapeimage.Status
+		err  error
+	)
 
-		if reverse {
-			data, st, err = tape.ReadReverse()
-		} else {
-			data, st, err = tape.ReadForward()
-		}
+	if reverse {
+		data, st, err = tape.ReadReverse()
+	} else {
+		data, st, err = tape.ReadForward()
+	}
 
-		if err != nil {
-			u.lost = true
-
-			return TapeResult{Outcome: TapeDataError}, err
-		}
-
-		switch st {
-		case tapeimage.StatusOK, tapeimage.StatusDataError:
-			if len(data) < MinTapeBlock {
-				continue // a noise block
-			}
-
-			return u.delivered(data, st == tapeimage.StatusDataError, size), nil
-
-		case tapeimage.StatusTapeMark:
-			u.eof = true
-
-			return TapeResult{Outcome: TapeMark}, nil
-
-		case tapeimage.StatusBOT:
-			return TapeResult{Outcome: TapeBOT}, nil
-		}
-
-		// The end of the data, or a malformed object.
+	if err != nil {
 		u.lost = true
 
-		return TapeResult{Outcome: TapeDataError}, nil
+		return TapeResult{Outcome: TapeDataError}, err
 	}
+
+	switch st {
+	case tapeimage.StatusOK, tapeimage.StatusDataError:
+		r := u.delivered(data, st == tapeimage.StatusDataError, size)
+
+		switch r.Outcome {
+		case TapeOK, TapeOverrun:
+			u.transferred(atBOT && !reverse)
+		case TapeFormatError:
+			if !reverse {
+				_, _, err = tape.SpaceRecord(false)
+			}
+		}
+
+		return r, err
+
+	case tapeimage.StatusTapeMark:
+		u.eof = true
+
+		return TapeResult{Outcome: TapeMark}, nil
+
+	case tapeimage.StatusBOT:
+		u.bot = true
+
+		return TapeResult{Outcome: TapeBOT}, nil
+	}
+
+	// The end of the data, or a malformed object.
+	u.lost = true
+
+	return TapeResult{Outcome: TapeDataError}, nil
 }
 
 // delivered is the result of reading a record, data, into a buffer of
@@ -406,7 +491,7 @@ func (u *TapeUnit) delivered(data []byte, flagged bool, size int) TapeResult {
 	switch {
 	case len(data) > MaxTapeRead:
 		u.lost = true
-		r = TapeResult{Outcome: TapeFormatError}
+		r = TapeResult{Outcome: TapeFormatError, Count: len(data)}
 	case flagged:
 		u.lost = true
 		r.Outcome = TapeDataError
@@ -418,20 +503,26 @@ func (u *TapeUnit) delivered(data []byte, flagged bool, size int) TapeResult {
 }
 
 // Write writes data as one record at the position: TapeOK, the count
-// its size, or TapeWriteLocked and ready's and moving's refusals. Its
-// size is the driver's to check (MinTapeBlock to 65,535 bytes). Whatever
-// was on the reel after it is gone as far as any read can tell
-// (tapeimage's tail). Whether the tape is at EOT afterwards is the
-// state's.
+// its size, or TapeWriteLocked and ready's refusals. Its size is the
+// driver's to check (MinTapeBlock to 65,535 bytes). Whatever was on the
+// reel after it is gone as far as any read can tell (tapeimage's tail).
+// Whether the tape is at EOT afterwards is the state's.
 func (u *TapeUnit) Write(data []byte) (TapeResult, error) {
 	tape, outcome := u.moving()
 	if outcome != TapeOK {
 		return TapeResult{Outcome: outcome}, nil
 	}
 
+	atBOT := tape.AtBOT()
+
 	st, err := tape.WriteRecord(data, false)
 
-	return u.written(st, err, len(data))
+	r, err := u.written(st, err, len(data))
+	if err == nil && r.Outcome == TapeOK {
+		u.transferred(atBOT)
+	}
+
+	return r, err
 }
 
 // WriteTapeMark writes a tape mark at the position (IO$_WRITEOF), with
@@ -459,16 +550,15 @@ func (u *TapeUnit) written(st tapeimage.Status, err error, n int) (TapeResult, e
 		return TapeResult{Outcome: TapeWriteLocked}, nil
 	}
 
-	u.eof = false
-
 	return TapeResult{Count: n}, nil
 }
 
 // Erase erases the reel from the position to its end and rewinds it, as
 // simh's TQ carries out TMSCP's erase (TAPE-FORMAT.md §9): an
 // end-of-medium marker at the position, the rest of the file left as it
-// is but past the end of the data. IO$_DSE and IO$M_ERASE do this.
-// Erasing a lost position is refused (unconfirmed).
+// is but past the end of the data. IO$_DSE and IO$M_ERASE do this. The
+// drive doesn't report BOT afterwards (the unit's bot), as VMS 7.1's
+// didn't (testdata/drv198's Z01).
 func (u *TapeUnit) Erase() (TapeResult, error) {
 	tape, outcome := u.moving()
 	if outcome != TapeOK {
@@ -487,32 +577,17 @@ func (u *TapeUnit) Erase() (TapeResult, error) {
 
 // SkipRecords skips n records, forward for a positive n and in reverse
 // for a negative one, counting the records it passes over (noise blocks
-// among them) in the result. A forward skip that starts between two tape
-// marks doesn't move (TapeEndOfVolume, 0). One that meets a tape mark
-// stops past it (in reverse, before it) with TapeMark, the mark counted
-// as one more, as the I/O manual has it ("plus 1"); one that reaches the
-// end-of-tape marker going forward stops there (TapeEOT); one that
-// reaches BOT in reverse stops there (TapeBOT); one that runs off the
-// end of the data loses the position (TapeDataError).
+// among them) in the result. One that meets a tape mark stops past it
+// (in reverse, before it) with TapeMark, the mark counted as one more,
+// as the I/O manual has it ("plus 1"), even the second of the two that
+// end the volume (testdata/drv198's K01); the end-of-tape marker doesn't
+// stop it (E02); one that reaches BOT in reverse stops there (TapeBOT);
+// one that runs off the end of the data loses the position
+// (TapeDataError).
 func (u *TapeUnit) SkipRecords(n int) (TapeResult, error) {
 	tape, outcome := u.moving()
 	if outcome != TapeOK {
 		return TapeResult{Outcome: outcome}, nil
-	}
-
-	u.eof = false
-
-	if n > 0 {
-		between, err := tape.BetweenTapeMarks()
-		if err != nil {
-			u.lost = true
-
-			return TapeResult{Outcome: TapeDataError}, err
-		}
-
-		if between {
-			return TapeResult{Outcome: TapeEndOfVolume}, nil
-		}
 	}
 
 	forward := n > 0
@@ -523,10 +598,6 @@ func (u *TapeUnit) SkipRecords(n int) (TapeResult, error) {
 	count := 0
 
 	for count < n {
-		if forward && tape.EOT() {
-			return TapeResult{Outcome: TapeEOT, Count: count}, nil
-		}
-
 		_, st, err := tape.SpaceRecord(forward)
 		if err != nil {
 			u.lost = true
@@ -546,6 +617,8 @@ func (u *TapeUnit) SkipRecords(n int) (TapeResult, error) {
 			return TapeResult{Outcome: TapeMark, Count: count + 1}, nil
 
 		case tapeimage.StatusBOT:
+			u.bot = true
+
 			return TapeResult{Outcome: TapeBOT, Count: count}, nil
 		}
 
@@ -566,15 +639,14 @@ func (u *TapeUnit) SkipRecords(n int) (TapeResult, error) {
 // it; running off the end of the data loses the position
 // (TapeDataError). In reverse it stops before the n-th tape mark, or at
 // BOT (TapeBOT), which the I/O manual counts as a file ("only tape marks
-// ... and the BOT marker (when the tape moves in reverse) are counted";
-// unconfirmed).
+// ... and the BOT marker (when the tape moves in reverse) are counted")
+// but VMS 7.1 didn't (testdata/drv198's K01). A skip of files leaves
+// DEVDEPEND's EOF clear, whatever it passed (K01 and K02).
 func (u *TapeUnit) SkipFiles(n int) (TapeResult, error) {
 	tape, outcome := u.moving()
 	if outcome != TapeOK {
 		return TapeResult{Outcome: outcome}, nil
 	}
-
-	u.eof = false
 
 	count, st, err := tape.SpaceFiles(n, n > 0)
 	if err != nil {
@@ -583,39 +655,18 @@ func (u *TapeUnit) SkipFiles(n int) (TapeResult, error) {
 		return TapeResult{Outcome: TapeDataError, Count: count}, err
 	}
 
-	if count > 0 {
-		u.eof = true
-	}
-
 	switch st {
 	case tapeimage.StatusOK:
 		return TapeResult{Count: count}, nil
 	case tapeimage.StatusLEOT:
-		u.eof = true
-
 		return TapeResult{Outcome: TapeEndOfVolume, Count: count}, nil
 	case tapeimage.StatusBOT:
-		return TapeResult{Outcome: TapeBOT, Count: count + 1}, nil
+		u.bot = true
+
+		return TapeResult{Outcome: TapeBOT, Count: count}, nil
 	}
 
 	u.lost = true
 
 	return TapeResult{Outcome: TapeDataError, Count: count}, nil
-}
-
-// SetDensity sets the density for the reel's next writes to code (an
-// MT$K_ code), which a drive takes only at the beginning of the tape (the
-// I/O manual, Table 3.5); elsewhere it is ignored (unconfirmed). MT$K_
-// DEFAULT (0) is the drive's own.
-func (u *TapeUnit) SetDensity(code uint32) {
-	tape, ok := u.reel()
-	if !ok || !tape.AtBOT() {
-		return
-	}
-
-	if code == 0 {
-		code = TapeDensityReel
-	}
-
-	u.density = code
 }

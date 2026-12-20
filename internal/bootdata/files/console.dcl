@@ -671,12 +671,20 @@ grammar console
         qualifier   unload
         ! /FOREIGN mounts a tape for a program to read and write block by
         ! block (Phase 198, Decision 8), with /BLOCKSIZE its default
-        ! block size and /DENSITY (DEFAULT, 1600, or 6250) its density.
+        ! block size and /DENSITY (DEFAULT, 800, 1600, or 6250) its
+        ! density. /QUOTA and /PROCESSOR, which are a volume's, conflict
+        ! with it, DCL's refusal naming FOREIGN (testdata/drv198's G02).
+        ! /PROCESSOR (MNT$_PROCESSOR) needs OPER and changes nothing:
+        ! govax has no ACP processes and no block caches to give a volume.
         qualifier   foreign
         qualifier   blocksize            -
                     /type=$number
         qualifier   density              -
                     /type=$any
+        qualifier   processor            -
+                    /type=$any
+        disallow    foreign and quota /conflict
+        disallow    foreign and processor /conflict
         ! /OWNER_UIC and /PROTECTION give the volume an owner and a
         ! protection for this mount, in place of its home block's: VOLPRO
         ! or the volume's ownership, by the DCL Dictionary (Phase 193,

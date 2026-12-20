@@ -31,11 +31,13 @@ func loadReel(t *testing.T, s *consoletest.System, drive string, locked bool) st
 }
 
 // TestTapeForeignMount: MOUNT/FOREIGN of a tape and DISMOUNT
-// (docs/planning/PHASE-198 - magtape driver.md, subtask 7). A single-user
-// govax's mount is a system mount: the drive isn't allocated, and its
-// unit status has VALID and UNLOAD. DISMOUNT unloads the reel, leaving
-// the drive empty, record-oriented, and its buffer size the mount's, as
-// VMS 7.1's after tp197's U01; a second MOUNT is then MEDOFL.
+// (docs/planning/PHASE-198 - magtape driver.md, subtask 7). A foreign
+// mount is the job's, even in a single-user govax: the drive is
+// allocated, to be deallocated at the dismount, and its unit status has
+// VALID, DEADMO, and UNLOAD; TAPE$ names it (testdata/drv198's M01).
+// DISMOUNT unloads the reel, leaving the drive empty, record-oriented,
+// and its buffer size the mount's, as VMS 7.1's after tp197's U01; a
+// second MOUNT is then MEDOFL.
 func TestTapeForeignMount(t *testing.T) {
 	t.Parallel()
 
@@ -51,10 +53,10 @@ func TestTapeForeignMount(t *testing.T) {
 	}
 
 	for _, c := range []struct{ item, want string }{
-		{"DEVCHAR", "%X0D4C4021"}, // no DEV$M_ALL: a system mount
+		{"DEVCHAR", "%X0DCC4021"},
 		{"DEVBUFSIZ", "%X00000200"},
 		{"DEVDEPEND", "%X008105C0"},
-		{"STS", "%X00001810"},
+		{"STS", "%X00001C10"},
 		{"MNT", "TRUE"},
 		{"FOR", "TRUE"},
 		{"MOUNTCNT", "%X00000001"},
@@ -65,11 +67,17 @@ func TestTapeForeignMount(t *testing.T) {
 		}
 	}
 
-	if got := s.Run("SHOW DEVICE MUA0:"); !strings.Contains(got, "GOVAX$MUA0:             Mounted              0                       0     1   1\n") {
+	if got := s.Run("SHOW DEVICE MUA0:"); !strings.Contains(got,
+		"GOVAX$MUA0:             Mounted alloc        0                       0     1   1\n"+
+			"                        foreign         \n") {
 		t.Errorf("SHOW DEVICE MUA0: of a foreign tape:\n%s", got)
 	}
 
-	if got := s.Run("SHOW DEVICE/FULL MUA0:"); !strings.Contains(got, "    Mount status              System    Mount count                           1\n") ||
+	if got := s.Run("SHOW LOGICAL TAPE$"); !strings.Contains(got, `"TAPE$" = "GOVAX$MUA0:" (LNM$JOB_`) {
+		t.Errorf("SHOW LOGICAL TAPE$:\n%s", got)
+	}
+
+	if got := s.Run("SHOW DEVICE/FULL MUA0:"); !strings.Contains(got, "    Mount status             Process    Mount count                           1\n") ||
 		!strings.Contains(got, "  Volume status:  beginning-of-tape, odd parity.\n") {
 		t.Errorf("SHOW DEVICE/FULL MUA0: of a foreign tape:\n%s", got)
 	}
@@ -82,10 +90,15 @@ func TestTapeForeignMount(t *testing.T) {
 		t.Error("the reel is in the drive after DISMOUNT, which unloads it")
 	}
 
+	if got := s.Run("SHOW LOGICAL TAPE$"); !strings.Contains(got, "no translation") {
+		t.Errorf("TAPE$ after DISMOUNT:\n%s", got)
+	}
+
+	// The density is what the mount left (testdata/drv198's T01).
 	for _, c := range []struct{ item, want string }{
 		{"DEVCHAR", "%X0C444021"},
 		{"DEVBUFSIZ", "%X00000200"},
-		{"DEVDEPEND", "%X008004C0"},
+		{"DEVDEPEND", "%X008005C0"},
 		{"DEVSTS", "%X00000018"},
 		{"STS", "%X00000010"},
 		{"MNT", "FALSE"},
@@ -107,31 +120,44 @@ func TestTapeForeignMount(t *testing.T) {
 
 // TestTapeForeignMountQualifiers: MOUNT/NOUNLOAD leaves the reel in the
 // drive at the dismount, rewound, and so does DISMOUNT/NOUNLOAD;
-// /BLOCKSIZE sets the drive's buffer size and /DENSITY its density, a
-// density the TU81 hasn't, or a block size out of range, refusing the
-// mount; MOUNT's logical name is defined for the mount and deleted at the
-// dismount; and /NOWRITE mounts the tape software write-locked.
+// /BLOCKSIZE sets the drive's buffer size, and /DENSITY is taken,
+// whatever it asks, the drive reporting 6250 afterwards; MOUNT's label
+// is kept and its logical name defined for the mount and deleted at the
+// dismount; /NOWRITE mounts the tape software write-locked; and a block
+// size over 65,534, /SYSTEM, /GROUP, /SHARE, /QUOTA, and /PROCESSOR are
+// refused (testdata/drv198's G01, G02, and M01).
 func TestTapeForeignMountQualifiers(t *testing.T) {
 	t.Parallel()
 
 	s := consoletest.NewSystem(t, nil)
 	loadReel(t, s, "MUA1", false)
 
-	s.Run("MOUNT/FOREIGN/NOUNLOAD/BLOCKSIZE=4096/DENSITY=1600/NOWRITE MUA1: \"\" SCRATCH")
+	want := "%MOUNT-I-MOUNTED, SCRTCH mounted on _GOVAX$MUA1:\n"
+	if got := s.Run("MOUNT/FOREIGN/NOUNLOAD/BLOCKSIZE=4096/DENSITY=1600/NOWRITE MUA1: SCRTCH SCRATCH"); got != want {
+		t.Errorf("MOUNT/FOREIGN/NOWRITE MUA1: SCRTCH SCRATCH:\n%s\nwant\n%s", got, want)
+	}
 
 	for _, c := range []struct{ item, want string }{
 		{"DEVBUFSIZ", "%X00001000"},
-		{"DEVDEPEND", "%X008104C0"},
-		{"STS", "%X00000810"}, // VALID, no UNLOAD
+		{"DEVDEPEND", "%X008105C0"},
+		{"STS", "%X00000C10"}, // VALID, DEADMO, no UNLOAD
 		{"SWL", "TRUE"},
+		{"VOLNAM", "SCRTCH"},
+		{"LOGVOLNAM", "SCRATCH"},
 	} {
 		if got := tapeDVI(s, "MUA1:", c.item); got != c.want {
 			t.Errorf("mounted: F$GETDVI(MUA1:, %s) = %q, want %q", c.item, got, c.want)
 		}
 	}
 
-	if got := s.Run("SHOW LOGICAL SCRATCH"); !strings.Contains(got, `"SCRATCH" = "_MUA1:"`) {
+	if got := s.Run("SHOW LOGICAL SCRATCH"); !strings.Contains(got, `"SCRATCH" = "GOVAX$MUA1:"`) {
 		t.Errorf("SHOW LOGICAL SCRATCH:\n%s", got)
+	}
+
+	if got := s.Run("SHOW DEVICE MUA1:"); !strings.Contains(got,
+		"GOVAX$MUA1:             Mounted alloc        0     SCRTCH            0     1   1\n"+
+			"                        foreign wrtlck  \n") {
+		t.Errorf("SHOW DEVICE MUA1: mounted /NOWRITE with a label:\n%s", got)
 	}
 
 	// The sentence unwrapped, to find its phrases.
@@ -158,18 +184,31 @@ func TestTapeForeignMountQualifiers(t *testing.T) {
 		t.Error("DISMOUNT/NOUNLOAD's reel is gone")
 	}
 
-	for _, line := range []string{
-		"MOUNT/FOREIGN/DENSITY=800 MUA1:",
-		"MOUNT/FOREIGN/DENSITY=556 MUA1:",
-		"MOUNT/FOREIGN/BLOCKSIZE=10 MUA1:",
-		"MOUNT/FOREIGN/BLOCKSIZE=70000 MUA1:",
-	} {
-		if got := s.Run(line); !strings.Contains(got, "BADPARAM") {
+	s.Run("DISMOUNT/NOUNLOAD MUA1:")
+
+	for _, line := range []string{"MOUNT/FOREIGN/DENSITY=800 MUA1:", "MOUNT/FOREIGN/BLOCKSIZE=10 MUA1:"} {
+		if got := s.Run(line); !strings.Contains(got, "%MOUNT-I-MOUNTED") {
 			t.Errorf("%s:\n%s", line, got)
 		}
 
+		s.Run("DISMOUNT/NOUNLOAD MUA1:")
+	}
+
+	for _, c := range []struct{ line, want string }{
+		{"MOUNT/FOREIGN/DENSITY=556 MUA1:", "%MOUNT-F-BADPARAM"},
+		{"MOUNT/FOREIGN/BLOCKSIZE=70000 MUA1:", "%MOUNT-F-SZTOOBIG, record size or block size greater than 65534"},
+		{"MOUNT/FOREIGN/SYSTEM MUA1:", "%MOUNT-F-ILLOPT"},
+		{"MOUNT/FOREIGN/GROUP MUA1:", "%MOUNT-F-ILLOPT"},
+		{"MOUNT/FOREIGN/SHARE MUA1:", "%MOUNT-F-ILLOPT"},
+		{"MOUNT/FOREIGN/QUOTA MUA1:", "%DCL-W-CONFLICT, illegal combination of command elements - check documentation\n \\FOREIGN\\"},
+		{"MOUNT/FOREIGN/PROCESSOR=UNIQUE MUA1:", "\\FOREIGN\\"},
+	} {
+		if got := s.Run(c.line); !strings.Contains(got, c.want) {
+			t.Errorf("%s:\n%s\nwant %s", c.line, got, c.want)
+		}
+
 		if got := tapeDVI(s, "MUA1:", "MNT"); got != "FALSE" {
-			t.Errorf("after %s, the tape is mounted", line)
+			t.Errorf("after %s, the tape is mounted", c.line)
 		}
 	}
 }

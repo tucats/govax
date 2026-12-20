@@ -254,6 +254,7 @@ The program's are Phase 197's Part B. This phase's own:
    and the reels byte for byte, and the code is brought to what VMS
    did. The round trip: a reel govax wrote loaded at simh (its attach
    scan clean in the capture) and read by the same program.
+   (done 2026-12-20)
 9. **The documents**: USERS-GUIDE.md (tapes mounted foreign, DISMOUNT,
    CONTAINER ATTACH/CAPACITY), HELP, VAX-VMS-INTERNALS.md's tape
    section, MACRO32-MANUAL.md's example if one fits, the drv198 README,
@@ -483,3 +484,81 @@ written.
   delivered as records, SKIPFILE stopping at the logical end and not
   counting BOT, DCL's CONFLICT for /QUOTA and /PROCESSOR with /FOREIGN,
   SZTOOBIG, a second job's DISMOUNT refused) are in the README.
+- Subtask 8 finished: `TestDRV198Oracle` (multitest) runs the whole
+  probe at govax, a multiuser system named SIMVAX, and holds every case
+  but S00 to VMS's two captures (the third run's for the cases from
+  O01) and the reels to VMS's byte for byte. Only Y02 differs (below).
+  The masks cover what each system makes its own: PIDs, times, the job
+  table's name (`LNM$JOB_` and an address), the $STATUS another job's
+  DISMOUNT left (VMS's %X7FFEC964 is an address in P1 space, not a
+  condition value; F$MESSAGE still found DEVNOTMOUNT's text), a failed
+  sense's buffer (left as it was), and the operator's loading of a reel,
+  simh's console stop and ATTACH against govax's SYSMAN, both "(a reel
+  loaded)". What VMS did and govax now does:
+  - **Validity.** Until a PACKACK, after an AVAILABLE, and after an
+    unload, a logical function is VOLINV and a physical one (IO$_NOP
+    too, now in the table) MEDOFL, reel or not, the IOSB carrying
+    DEVDEPEND; a physical transfer's MEDOFL clears BOT in its IOSB. A
+    PACKACK of an empty drive is MEDOFL; READVBLK of a drive not
+    mounted is R0's NOPRIV. Logical functions work on a drive not
+    mounted once it is valid. DEVSTS's %X20 says the reel has been
+    acknowledged since it was loaded (an AVAILABLE leaves it), and STS's
+    VALID follows the unit's validity.
+  - **Density.** DEVDEPEND shows 1600 for an untouched drive and after
+    every sense; 6250 after a SETMODE or SETCHAR (whatever density it
+    asks), MOUNT/FOREIGN (any /DENSITY, 800 too), and the first record
+    read or written at BOT after a PACKACK makes the volume valid
+    (`TapeDensitySensed`, `TapeDensitySet`). An unload keeps it.
+  - **BOT** shows only once an operation meets it: REWIND, AVAILABLE, a
+    PACKACK that makes the volume valid, a reverse operation stopped by
+    it; not after a reverse read that leaves the tape there (Q01), nor
+    after an erase, which rewinds (Z01).
+  - **Transfers.** A read or write of 0 bytes is NORMAL with a count of
+    0, decided before the drive is looked at; 1 to 13 bytes is R0's
+    BADPARAM. A reverse read puts the record at the buffer's start in
+    forward order, an overrun its first bytes. Noise blocks are records.
+    A record over 65,535 bytes is CTRLERR with the count's low 16 bits,
+    the tape left before it and the position lost. A lost position
+    refuses nothing: a read at the end of the data is %X01F4 again.
+  - **Skips.** SKIPRECORD crosses the second tape mark at the logical
+    end (EOF, counting it) and isn't stopped by EOT; a reverse SKIPFILE
+    stopped at BOT doesn't count it; SKIPFILE leaves EOF clear.
+  - **Other functions.** REWIND with IO$M_RETENSION is the IOSB's
+    ILLIOFUNC, not R0's; SENSEMODE with a P2 of 4 or 8 writes 8 bytes;
+    SETMODE sets the default buffer size, SETCHAR the type as well. A
+    mount /NOWRITE refuses writes, WRITEOF, and DSE with R0's WRITLCK,
+    whatever the function's kind.
+  - **Who may.** A physical function needs PHY_IO, or LOG_IO on a tape
+    mounted foreign (X01, `ruleTapePhysicalForeign`). On a foreign tape,
+    a process with neither needs the drive's L access for a logical
+    function; P gives nothing without PHY_IO (X02).
+  - **MOUNT/FOREIGN** is always private: /SYSTEM, /GROUP, and /SHARE are
+    ILLOPT, and VMOUNT no longer sends MNT$M_SYSTEM for /FOREIGN in a
+    single-user govax. The label given is the volume's name (VOLNAM,
+    MOUNTED's message, the brief line, the full display's "Volume
+    label"). The logical name given, or TAPE$, is defined in LNM$JOB as
+    `SIMVAX$MUA0:` (no underscore), and LOGVOLNAM is that name. The
+    brief line has a second line, "foreign" (and "wrtlck"). /BLOCKSIZE=10
+    is taken, over 65,534 is `%MOUNT-F-SZTOOBIG` (new, %X1072817C).
+    /QUOTA and /PROCESSOR with /FOREIGN are DCL's CONFLICT (CONSOLE.DCL's
+    PROCESSOR, carried to VMOUNT's MNT$_PROCESSOR).
+  - **DISMOUNT** of another job's private tape is DEVNOTMOUNT, whatever
+    the caller's privileges (G03).
+  - **Operation counts.** A foreign mount counts 12; one refused for
+    /SYSTEM, /GROUP, or /SHARE 2 (G01); one refused for /BLOCKSIZE 1
+    (*unconfirmed*: the one count G01's last reading and L01's first
+    left over, with G02's SZTOOBIG the only candidate); DISMOUNT/NOUNLOAD
+    2 (M01), and 3 when it unloads (O06, the reel unloaded already).
+  - **INITIALIZE** of an empty tape drive is `%SYSTEM-F-MEDOFL` (Y03),
+    an empty disk drive's still `%INIT-F-MEDOFL` (mnt191's Q02).
+  - **SHOW DEVICE/FULL** wraps a hyphenated word after its hyphen when
+    that part fits in 80 columns ("file-" ending a line), for disks too
+    (vol148's display was already so); "write-locked" comes before
+    "position lost" in the volume status.
+  Y02 stays in `drv198Differ`: VMS 7.1's MOUNT/FOREIGN of an empty
+  drive waited for a reel and went on when one was loaded, where
+  govax's refuses at once with MEDOFL (Decision 9, the author's to
+  settle). A record with the error flag stays *unconfirmed* (Decision 3;
+  simh can't play one). HELP MOUNT tells it: /BLOCKSIZE's limit and
+  SZTOOBIG, /DENSITY's 800, a foreign tape's label, private mount,
+  TAPE$, and access, and /PROCESSOR (OPER, no other effect on govax).

@@ -375,7 +375,9 @@ func TestMountServiceForeignTape(t *testing.T) {
 		t.Errorf("the program wrote, with no MNT$M_MESSAGE:\n%s", strings.Join(other, "\n"))
 	}
 
-	for item, want := range map[string]string{"DEVBUFSIZ": "1024", "DEVDEPEND": "8455360", "MNT": "TRUE", "FOR": "TRUE"} {
+	// DEVDEPEND is %X8105C0, the density 6250 whatever MNT$_DENSITY
+	// asked, as VMS 7.1's (testdata/drv198's G02).
+	for item, want := range map[string]string{"DEVBUFSIZ": "1024", "DEVDEPEND": "8455616", "MNT": "TRUE", "FOR": "TRUE"} {
 		if got := strings.TrimSpace(s.Run(`WRITE SYS$OUTPUT F$GETDVI("MUA0:","` + item + `")`)); got != want {
 			t.Errorf("F$GETDVI(MUA0:, %s) = %s, want %s", item, got, want)
 		}

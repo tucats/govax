@@ -25,15 +25,19 @@ import (
 // record-oriented device, no longer directory-structured; its default
 // buffer size becomes the mount's block size, 512 unless /BLOCKSIZE gives
 // another; and a private mount allocates it, to be deallocated at the
-// dismount. MOUNT writes
+// dismount. A foreign mount is always private, the job's own: /SYSTEM,
+// /GROUP, and /SHARE are ILLOPT (testdata/drv198's G01). MOUNT writes
 //
-//	%MOUNT-I-MOUNTED,  mounted on _SIMVAX$MUA0:
+//	%MOUNT-I-MOUNTED, SCRTCH mounted on _SIMVAX$MUA0:
 //
-// (the volume's label, which a foreign tape hasn't, between the two
-// spaces), with %MOUNT-I-WRITELOCK first for a reel without its write
-// ring. Without /FOREIGN, MOUNT looks for a VOL1 label in the reel's
-// first block: a reel without one, blank or not, is NOTLABELMT; a
-// labeled tape's mount is Phase 199's.
+// the label MOUNT was given, if any, between the two spaces, which the
+// mount keeps as the volume's name without reading one from the tape
+// (drv198's M01), with %MOUNT-I-WRITELOCK first for a reel without its
+// write ring. MOUNT defines a logical name for the tape in the job's
+// table: its third parameter, or TAPE$ without one (M01). Without
+// /FOREIGN, MOUNT looks for a VOL1 label in the reel's first block: a
+// reel without one, blank or not, is NOTLABELMT; a labeled tape's mount
+// is Phase 199's.
 //
 // DISMOUNT unloads the reel, which leaves the drive empty (Decision 5),
 // unless DISMOUNT/NOUNLOAD or MOUNT/NOUNLOAD says to leave it, rewound,
@@ -52,19 +56,31 @@ var (
 
 // foreignBlockSize is a foreign tape's default block size, by the DCL
 // Dictionary's MOUNT/BLOCKSIZE, as VMS 7.1's DEVBUFSIZ showed it (tp197's
-// D03). /BLOCKSIZE takes 18 to 65,534 bytes, by the Dictionary's range
-// for a program's I/O.
+// D03). /BLOCKSIZE takes any size up to 65,534 bytes: VMS 7.1 took 10,
+// below the Dictionary's range for a program's I/O, and refused 70,000
+// with SZTOOBIG (testdata/drv198's G02).
 const (
 	foreignBlockSize = 512
-	minTapeBlockSize = 18
 	maxTapeBlockSize = 65534
 )
 
 // foreignMountOperations are the operations VMS 7.1's MOUNT counted on a
-// TU81 in a labeled mount refused and a foreign mount after it (tp197's
-// D03 and W01 each showed 24). How the two share them is unconfirmed:
-// govax counts them all at the foreign mount.
-const foreignMountOperations = 24
+// TU81 in a foreign mount (testdata/drv198's M01: OPCNT from %X16 to
+// %X22), and labeledMountOperations those of a labeled mount refused
+// (tp197's D03 and W01 showed 24 for the two together).
+// refusedMountOperations are those of a foreign mount refused for its
+// /SYSTEM, /GROUP, or /SHARE (G01: 2 each), oversizeMountOperations
+// those of one refused for its /BLOCKSIZE (G02: the one count G01's last
+// reading and L01's first left over, unconfirmed), and dismountOperations those
+// of DISMOUNT/NOUNLOAD (M01: 2), one more when it unloads the reel (O06:
+// 3, the reel unloaded already by a program's IO$_UNLOAD).
+const (
+	foreignMountOperations  = 12
+	labeledMountOperations  = 12
+	refusedMountOperations  = 2
+	oversizeMountOperations = 1
+	dismountOperations      = 2
+)
 
 // tapeDensityCodes are MOUNT/DENSITY's densities, in bits per inch, as
 // the MT$K_ codes the driver sets: 0 is the drive's default.
@@ -146,18 +162,29 @@ func (c *Context) mountTape(d *iodev.Device, physical, label, logical string, q 
 		return c.labeledTape(physical)
 	}
 
-	// /QUOTA and /PROCESSOR are a disk's, which /FOREIGN refuses (the
-	// Dictionary's list; the status unconfirmed).
+	// /QUOTA and /PROCESSOR are a volume's, which /FOREIGN refuses: DCL
+	// refuses the command line (CONSOLE.DCL's disallow), and $MOUNT the
+	// item list (unconfirmed: VMS's $MOUNT's status).
 	if q.Quota || q.Processor {
 		return mountFailure(vmserrors.MOUNT_CONFQUAL)
 	}
 
-	if q.BlockSize != 0 && (q.BlockSize < minTapeBlockSize || q.BlockSize > maxTapeBlockSize) {
-		return mountFailure(vmserrors.MOUNT_BADPARAM)
+	// A foreign tape is the job's own (G01). MOUNT has asked the drive
+	// twice by the time it finds that out.
+	if q.System || q.Group || q.Share {
+		d.OpCnt += refusedMountOperations
+		return mountFailure(vmserrors.MOUNT_ILLOPT)
 	}
 
-	density, known := tapeDensityCodes[q.Density]
-	if q.HasDensity && !known {
+	if q.BlockSize > maxTapeBlockSize {
+		d.OpCnt += oversizeMountOperations
+		return mountFailure(vmserrors.MOUNT_SZTOOBIG)
+	}
+
+	// Any density MOUNT/DENSITY names is taken, 800 too, which a TU81
+	// doesn't record: the drive reports GCR 6250 after the mount
+	// whatever was asked (testdata/drv198's M01; rms.TapeDensity).
+	if _, known := tapeDensityCodes[q.Density]; q.HasDensity && !known {
 		return mountFailure(vmserrors.MOUNT_BADPARAM)
 	}
 
@@ -166,7 +193,8 @@ func (c *Context) mountTape(d *iodev.Device, physical, label, logical string, q 
 		o.Job = c.RTL.JobMaster()
 	}
 
-	if err := c.Mounts.MountTapeForeign(physical, rms.TapeMount{Writable: q.Write, NoUnload: q.NoUnload, Owner: o}); err != nil {
+	m := rms.TapeMount{Writable: q.Write, NoUnload: q.NoUnload, Owner: o, Label: strings.ToUpper(label)}
+	if err := c.Mounts.MountTapeForeign(physical, m); err != nil {
 		var none *rms.NoMediumError
 		if errors.As(err, &none) {
 			return mountFailure(vmserrors.MOUNT_MEDOFL)
@@ -175,20 +203,7 @@ func (c *Context) mountTape(d *iodev.Device, physical, label, logical string, q 
 		return mountFailure(vmserrors.MOUNT_DEVMOUNT)
 	}
 
-	// The density a TU81 doesn't have (800) is refused, the tape left
-	// unmounted (unconfirmed: the probe drv198's question).
-	unit := c.Mounts.TapeUnit(physical)
-	if q.HasDensity {
-		if density == vmsdef.ProbedDefinitions["MT$K_NRZI_800"] {
-			c.Mounts.DismountTape(physical)
-
-			return mountFailure(vmserrors.MOUNT_BADPARAM)
-		}
-
-		unit.SetDensity(density)
-	}
-
-	m, _ := c.Mounts.TapeMounted(physical)
+	m, _ = c.Mounts.TapeMounted(physical)
 
 	d.DevChar = d.DevChar&^(devCharDirectory|devCharSDI|devCharSWL) | devCharRecord | devCharMounted | devCharForeign
 	if !m.Writable {
@@ -201,6 +216,7 @@ func (c *Context) mountTape(d *iodev.Device, physical, label, logical string, q 
 	}
 
 	d.OpCnt += foreignMountOperations
+	d.VolName = m.Label
 
 	c.settleTapeAllocation(d, m.Owner)
 
@@ -216,7 +232,7 @@ func (c *Context) mountTape(d *iodev.Device, physical, label, logical string, q 
 			c.info(vmserrors.New(vmserrors.MOUNT_WRITELOCK))
 		}
 
-		c.info(vmserrors.New(vmserrors.MOUNT_MOUNTED, "", c.driveName(physical)))
+		c.info(vmserrors.New(vmserrors.MOUNT_MOUNTED, m.Label, c.driveName(physical)))
 	}
 
 	return nil
@@ -231,6 +247,10 @@ func (c *Context) mountTape(d *iodev.Device, physical, label, logical string, q 
 func (c *Context) labeledTape(physical string) error {
 	unit := c.Mounts.TapeUnit(physical)
 	unit.PackAck()
+
+	if d, found := c.Devices.Find(physical); found {
+		d.OpCnt += labeledMountOperations
+	}
 
 	r, _ := unit.Read(false, rms.MaxTapeRead)
 	unit.Rewind()
@@ -267,14 +287,19 @@ func (c *Context) settleTapeAllocation(d *iodev.Device, o rms.Ownership) {
 }
 
 // defineTapeName defines logical, MOUNT's third parameter, for the tape
-// mounted on physical, in the table a disk volume of the mount's kind
-// would have its name in (volumeNameTable), and records it on the mount
-// for DISMOUNT to delete. A foreign tape has no label, so no DISK$label
-// name; $GETDVI's DVI$_LOGVOLNAM gives TAPE$ (corevms's
-// logicalVolumeName).
+// mounted on physical, or TAPE$ without one, in the table a disk volume
+// of the mount's kind would have its name in (volumeNameTable), and
+// records it on the mount for DISMOUNT to delete; $GETDVI's
+// DVI$_LOGVOLNAM gives it (corevms's logicalVolumeName). Its value is
+// the drive's full name without the underscore (tapeNameValue), as VMS
+// 7.1 defined both names (testdata/drv198's M01).
 func (c *Context) defineTapeName(physical, logical string, o rms.Ownership) {
 	name := strings.ToUpper(strings.TrimSpace(logical))
-	if name == "" || c.Logicals == nil {
+	if name == "" {
+		name = "TAPE$"
+	}
+
+	if c.Logicals == nil {
 		return
 	}
 
@@ -291,18 +316,42 @@ func (c *Context) defineTapeName(physical, logical string, o rms.Ownership) {
 		table = lnm.SystemTableName
 	}
 
-	eqv := []lnm.Equivalence{{Value: "_" + physical + ":", Attrs: lnm.AttrConcealed | lnm.AttrTerminal}}
+	eqv := []lnm.Equivalence{{Value: c.tapeNameValue(physical), Attrs: lnm.AttrConcealed | lnm.AttrTerminal}}
 	if _, err := c.Logicals.Define(table, name, volumeNameMode(table), 0, eqv); err == nil {
 		c.Mounts.SetTapeMountName(physical, table, name)
 	}
 }
 
+// deleteTapeName deletes the logical name MOUNT defined in table for the
+// tape mounted on physical (defineTapeName), if it is still MOUNT's: in
+// MOUNT's mode, its value the drive's.
+func (c *Context) deleteTapeName(table, name, physical string) {
+	mode := volumeNameMode(table)
+
+	e, err := c.Logicals.Translate(table, name, mode, 0)
+	if err != nil || e.Mode != mode || e.Equivalences[0].Value != c.tapeNameValue(physical) {
+		return
+	}
+
+	_, _ = c.Logicals.Delete(table, name, mode)
+}
+
+// tapeNameValue is the value of the logical name MOUNT defines for the
+// tape mounted on physical: the drive's full name, with its node, without
+// the underscore (SIMVAX$MUA0:).
+func (c *Context) tapeNameValue(physical string) string {
+	return strings.TrimPrefix(c.driveName(physical), "_")
+}
+
 // dismountTape is DISMOUNT of the tape drive d, named physical: the
 // mount ended, if the caller may end it, and the reel unloaded unless
 // noUnload (DISMOUNT/NOUNLOAD) or the mount's /NOUNLOAD says to leave it
-// in the drive, rewound. A private mount is its job's to end; a system
-// mount needs SYSNAM, and a group mount GRPNAM (SYSNAM for another
-// group's), as a disk volume's do.
+// in the drive, rewound. A private mount is its job's to end: to
+// another job the tape isn't mounted (SS$_DEVNOTMOUNT), whatever its
+// privileges, as VMS 7.1 refused a detached process of SYSTEM's
+// (testdata/drv198's G03). A system mount (made with no process) needs
+// SYSNAM, and a group mount GRPNAM (SYSNAM for another group's), as a
+// disk volume's do.
 func (c *Context) dismountTape(d *iodev.Device, physical string, noUnload bool) error {
 	m, mounted := c.Mounts.TapeMounted(physical)
 	if !mounted {
@@ -312,9 +361,7 @@ func (c *Context) dismountTape(d *iodev.Device, physical string, noUnload bool) 
 	if c.RTL != nil && m.Owner.MountsBy(c.RTL.JobMaster()) == 0 {
 		switch m.Owner.Kind {
 		case rms.MountPrivate, rms.MountShared:
-			if !c.RTL.MayShareDevice() {
-				return vmserrors.New(vmserrors.SS_DEVALLOC)
-			}
+			return vmserrors.New(vmserrors.SS_DEVNOTMOUNT)
 		case rms.MountGroup:
 			if err := c.groupVolumePrivilege(m.Owner); err != nil {
 				return err
@@ -331,18 +378,21 @@ func (c *Context) dismountTape(d *iodev.Device, physical string, noUnload bool) 
 	unit := c.Mounts.TapeUnit(physical)
 	if noUnload || m.NoUnload {
 		unit.Rewind()
+		d.OpCnt += dismountOperations
 	} else {
 		_, _ = unit.Unload()
+		d.OpCnt += dismountOperations + 1
 	}
 
 	d.DevChar &^= devCharMounted | devCharForeign | devCharSWL
+	d.VolName = ""
 
 	if d.Allocated() && d.AllocMode == mountAllocationMode {
 		d.Deallocate()
 	}
 
 	if m.LogicalName != "" && c.Logicals != nil {
-		c.deleteVolumeLogicalName(m.LogicalTable, m.LogicalName, physical)
+		c.deleteTapeName(m.LogicalTable, m.LogicalName, physical)
 	}
 
 	if c.RTL != nil {
