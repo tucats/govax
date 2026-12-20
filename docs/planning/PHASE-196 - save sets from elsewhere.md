@@ -351,7 +351,7 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
 12. The oracle complete. Documents: USERS-GUIDE.md (BACKUP, SET FILE,
     bringing a save set in), HELP BACKUP and HELP SET FILE, DEVIATIONS.md,
     PLAN.md's summary, its candidate entry marked "taken up as Phase
-    196", CLAUDE.md's phase list.
+    196", CLAUDE.md's phase list. (done 2026-12-20)
 13. The author's hands-on check: the BLISS-32 kit installed by
     VMSINSTAL on the simh VAX from save sets govax made or repaired. (done 2026-12-20,
     from REPACK.COM's save sets)
@@ -628,3 +628,52 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
   the oracle's only one. The backup69 restore oracles (rms's
   `TestRestoreTreeOracle` among them) passed unchanged. USERS-GUIDE.md
   and HELP BACKUP say so. Test: rms's `TestRestoreDirectoryProtection`.
+
+### 2026-12-20 — The documents and the close-out (subtask 12)
+
+- USERS-GUIDE.md's BACKUP section: `/VERIFY` and `/INTERCHANGE` among
+  the command qualifiers, the tape qualifiers, "Verifying",
+  "Interchange", and "Bringing a save set in from the host" (its example
+  run on govax: a save set copied in by COPY/BINARY, refused, repaired
+  with SET FILE/ATTRIBUTE, and restored from); SET FILE/ATTRIBUTES in
+  its SET FILE section; Appendix C's BACKUP item. HELP BACKUP says a
+  save set on a volume is a file of fixed-length records and names the
+  repair. DEVIATIONS.md had no BACKUP entry this phase touches: VMS's
+  rules are followed, and govax's two extra lines after NOTSAVESET are
+  in USERS-GUIDE.md's Appendix C. PLAN.md's index row, its summary, and
+  the candidate entry; CLAUDE.md's phase list.
+- The bck196 oracle's one remaining difference is C03, permanent
+  (Decision 11).
+
+## Where things stand
+
+Done 2026-12-20. SET FILE/ATTRIBUTE as VMS 7.3-1's, every keyword;
+BACKUP refusing a save set whose records VMS refuses, with VMS's
+messages and govax's two lines naming the block size and the repair;
+BACKUP/VERIFY and /INTERCHANGE; the tape qualifiers accepted on a disk
+save set, BADQUAL and BUFFQUAL; /COMMENT after the verb; the recorded
+command's blanks; the continued prompt without its NUL; the physical
+device in "Written on"; listings to NL:; directory files saved by the
+name pattern; created directories given the recorded protection; a
+compare's whole last block held by a test. Held to `testdata/bck196`
+by multitest's `TestBCK196Oracle`, whose only difference is C03 (a
+file of VMS's own with stale bytes past its end of file). The BLISS-32
+kit was installed on the simh VAX from save sets govax repacked.
+
+The follow-up list:
+
+- **Unconfirmed rules** (no probe case settles them): BUFFQUAL's,
+  INVBLKSIZE's, and INVRECTYP's codes are govax's; `/COMMENT` given
+  both after the verb and on the output takes the output's; `/VERIFY`
+  leaves out a header-only (NOBACKUP) file; `/RELEASE_TAPE` is BADQUAL
+  for every operation, not only a save; under `/INTERCHANGE` an
+  `/OVERLAY` restore takes the overlaid file's own ACL away, as without
+  it; a directory a restore creates for a file whose save set records
+  no directory protection inherits from its parent.
+- **The device in BACKUP's messages**: with the default on
+  SYS$SYSDEVICE, govax's `/LOG` lines name files
+  `SYS$SYSDEVICE:[KIT]TEXT.TXT;1`; which device name VMS's BACKUP shows
+  there (the logical, `DUA0:`, or `_SIMVAX$DUA0:`) is a probe case.
+- **TESTER** is gone from the author's rebuilt simh VAX; a probe that
+  needs a second user recreates it first.
+

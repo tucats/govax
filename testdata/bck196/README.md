@@ -75,16 +75,16 @@ govax probe --connection simh testdata/bck196
 The run makes everything in the probe's directory on the exchange
 volume, which is deleted afterwards. It changes nothing else on the
 VAX. A dry run at govax (`--connection govax`, on a copy of this
-directory, since it fetches into `vax/`) ran every case. The cases
-govax can't do yet (/INTERCHANGE, /VERIFY, the tape qualifiers,
-SET FILE/ATTRIBUTE, a listing to NL:) failed there as expected.
+directory, since it fetches into `vax/`) ran every case.
 
 ## VMS's answers
 
 Run on the author's simh VAX (OpenVMS V7.1, BACKUP V6.2) on
 2026-12-20: 52 cases, all run. `vax/bck196.capture` is the record and
 `vax/*.bck` the save sets VMS made. The oracle is `internal/multitest`'s
-`TestBCK196Oracle`, which runs the probe itself at govax.
+`TestBCK196Oracle`, which runs the probe itself at govax. govax answers
+every case as VMS did but C03, whose difference is VMS's own file's
+bytes past its end of file.
 
 - **SET FILE/ATTRIBUTE** (A). VMS 7.1 VAX has it. A repair says
   `%SET-I-MODIFIED, DUA1:[BCK196]A1.BCK;1 modified` and leaves

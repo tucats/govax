@@ -5,7 +5,10 @@
    made from, and saves files into a new save set.  A save set can be a
    file on a mounted volume, as on VMS, or a host file that holds the
    same bytes (for example, one copied from a VAX by binary FTP, or with
-   COPY/BINARY).
+   COPY/BINARY).  On a volume, a save set is a file of fixed-length
+   records as long as its blocks.  A save set copied in byte for byte,
+   as 512-byte records, is refused, and BACKUP names the SET
+   FILE/ATTRIBUTE command that repairs it (HELP SET FILE /ATTRIBUTES).
 
    Format
 

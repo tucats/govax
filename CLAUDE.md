@@ -195,6 +195,15 @@ when what builds it changed, `internal/buildver`; the linker
 identification's 15 characters keep the version before "GOVAX" and the
 "V") was planned and done 2026-12-19; its doc is
 `docs/planning/PHASE-195 - build versions.md`.
+Phase 196 (save sets from elsewhere: SET FILE/ATTRIBUTE as VMS 7.3-1's;
+BACKUP refusing a save set whose records VMS refuses, naming the
+repair; BACKUP/VERIFY, /INTERCHANGE, and the tape qualifiers; directory
+files saved by the name pattern, created directories given the
+recorded protection; held to `testdata/bck196` by multitest's
+`TestBCK196Oracle`) was planned and done 2026-12-20, the BLISS-32 kit
+installed on the simh VAX from save sets govax repacked; its doc is
+`docs/planning/PHASE-196 - save sets from elsewhere.md`, its "Where
+things stand" the follow-up list.
 PLAN.md's candidate phases (foreign mounts, `$INIT_VOL`, security
 auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are the next
 ideas.

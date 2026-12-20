@@ -245,7 +245,7 @@ questions, and a progress log extended as that phase is worked.
 | 193 | [PHASE-193 - mount services](PHASE-193%20-%20mount%20services.md) | The `$MOUNT` and `$DISMOU` services: MOUNTSHR.EXE and DISMNTSHR.EXE in SYS$SHARE with VMS's transfer vectors (`internal/mountrtl`); one mount engine, `dclcmd`'s, behind them and behind govax's own mounts; MOUNT and DISMOUNT made images (VMOUNT.EXE, DISMOUNT.EXE, in PL/I, `internal/mountcmd`) that call the services, as VMS's do; `$MOUNT`'s item list and `$DISMOU`'s flags under VMS 7.1's rules and statuses; `GOVAX$MOUNT_CONTAINER` for MOUNT/CONTAINER; the operator-assisted mount as a service wait; a volume marked for dismount; `$MNTDEF`, `$DMTDEF`, and starlet's macros; SHOW SYSTEM's selections and SHOW DEVICE/FILES; two probes of VMS 7.1 (`testdata/mnt193`, `mnt193b`) and their oracles; a security review — planned 2026-12-18, reviewed 2026-12-19, done 2026-12-19 |
 | 194 | [PHASE-194 - SET VOLUME](PHASE-194%20-%20SET%20VOLUME.md) | SET VOLUME: a mounted volume's home block changed, every copy, through new `ods2` API (a tagged release), with every qualifier VMS 7.1 takes under its rules (the owner, control access, VOLPRO; OPER for `/ACCESSED`); SECURITY.SYS's volume profile read and written; SET SECURITY/CLASS=VOLUME and `$SET_SECURITY`'s VOLUME class; the fields' effects (volume protection checked, retention times, erase on delete with DELETE/ERASE, PURGE/ERASE, and SET FILE/ERASE_ON_DELETE, high-water marking); SHOW DEVICE/FULL's Volume Status; a probe of VMS 7.1 (`testdata/vol194`) and its oracle; a security review — planned and reviewed 2026-12-19, done 2026-12-19 |
 | 195 | [PHASE-195 - build versions](PHASE-195%20-%20build%20versions.md) | The govax build named in the images `go generate` makes: each generator reads `cmd/govax/tools/buildver.txt`, an image stamped with it only when what builds it changes (the committed image rebuilt with its own version first), the committed-image tests rebuilding with the image's version; the linker identification's 15 characters keeping the version before "GOVAX" and the "V" (`internal/buildver`, shared with LINK's command); the libraries' librarian names by the same rule, FORSYSDEF.TLB and PLIGSYSDEF.TLB committed (`internal/sysdeflib`) — planned and done 2026-12-19 |
-| 196 | [PHASE-196 - save sets from elsewhere](PHASE-196%20-%20save%20sets%20from%20elsewhere.md) | Save sets from elsewhere (the BLISS-32 kit from VSI's freeware site, files from the host): SET FILE/ATTRIBUTE as VMS 7.3-1's; BACKUP refusing a save set whose records VMS refuses (NOTSAVESET), with the repair named; BACKUP/VERIFY and /INTERCHANGE; the tape qualifiers on a disk save set; the recorded command's join; a probe of VMS 7.1 (`testdata/bck196`) and its oracle — planned 2026-12-20 |
+| 196 | [PHASE-196 - save sets from elsewhere](PHASE-196%20-%20save%20sets%20from%20elsewhere.md) | Save sets from elsewhere (the BLISS-32 kit from VSI's freeware site, files from the host): SET FILE/ATTRIBUTE as VMS 7.3-1's; BACKUP refusing a save set whose records VMS refuses (NOTSAVESET), with the repair named; BACKUP/VERIFY and /INTERCHANGE; the tape qualifiers on a disk save set; the recorded command's join; a probe of VMS 7.1 (`testdata/bck196`) and its oracle — planned and done 2026-12-20 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3343,6 +3343,31 @@ macro library and the seven help libraries); FORSYSDEF.TLB and
 PLIGSYSDEF.TLB, built at each refresh of the system volume before, are
 committed and stamped by it (`internal/sysdeflib`).
 
+## Save sets from elsewhere (Phase 196, done 2026-12-20)
+
+The BLISS-32 kit from VSI's freeware site, downloaded to the host and
+copied in byte for byte, read at govax but was "unreadable" at VMS: a
+save set on a volume must be a file of fixed-length records as long as
+its blocks. A probe of VMS 7.1 (`testdata/bck196`, held by multitest's
+`TestBCK196Oracle`) settled the rules, and govax now follows them:
+BACKUP refuses such a file with VMS's NOTSAVESET or INVBLKSIZE
+messages, then names the block size and the SET FILE/ATTRIBUTE command
+that repairs it, a command govax gained as VMS 7.3-1 has it (every
+keyword, VMS 7.1's messages). BACKUP also gained `/VERIFY` (a second
+pass that compares what a save or restore wrote) and `/INTERCHANGE`
+(no ACLs, and created directories given the default protection less
+delete); the tape qualifiers are accepted on a disk save set, as VMS
+accepts them, with BADQUAL for `/RELEASE_TAPE` and BUFFQUAL for
+`/BUFFER_COUNT`, so a kit's command runs unchanged. The probe also
+showed rules govax had missed: a directory file is saved only when the
+name pattern matches it, the directories a restore creates take the
+protection the save set records, the recorded command has no blank
+before a "/", the continued prompt `_$ ` has no NUL, "Written on" names
+the physical device, and a listing may go to NL:. The oracle's one
+difference left is a file of VMS's own with stale bytes past its end of
+file. The kit itself was installed on the simh VAX by VMSINSTAL from
+save sets govax repacked.
+
 ## Candidate phases
 
 Ideas the author and Claude have discussed and judged worth a phase of
@@ -3384,8 +3409,8 @@ their own, not yet planned.
   - **The save set's size**: govax's BLS32047_2.B is 1512 blocks for
     the 1256 blocks of files that VMS V6.0 wrote in 2331. Find out why,
     in case VMS lays out its blocks in a way that govax doesn't. *(Taken up as Phase 196, planned
-  2026-12-20; the size question answered by its survey: VMS packs less,
-  and both layouts are valid.)*
+  and done 2026-12-20; the size question answered by its survey: VMS
+  packs less, and both layouts are valid.)*
 
 - **Foreign mounts** (left by Phase 193, 2026-12-19, Answer 3). VMS 7.1
   mounts a disk with `MNT$M_FOREIGN` (MOUNT/FOREIGN), with or without a

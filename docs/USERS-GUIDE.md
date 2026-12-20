@@ -5863,7 +5863,7 @@ BACKUP saves files.
 As on VMS, the *position* of every qualifier is significant:
 
 - After `BACKUP`, a qualifier is a command qualifier: `/LIST`, `/FULL`,
-  `/LOG`, `/COMPARE`.
+  `/LOG`, `/COMPARE`, `/VERIFY`, `/INTERCHANGE`.
 - After the input specifier, a qualifier applies to the input:
   `/SELECT`, `/EXCLUDE`, and `/CRC` for a save set, or `/SINCE`,
   `/BEFORE`, `/BY_OWNER`, and `/EXCLUDE` for the files being saved.
@@ -5872,7 +5872,13 @@ As on VMS, the *position* of every qualifier is significant:
   for a new save set, or `/NEW_VERSION`, `/OVERLAY`, `/REPLACE`, and
   `/BY_OWNER` for restored files.
 
-`HELP BACKUP` lists all of the qualifiers.
+`HELP BACKUP` lists all of the qualifiers. The tape qualifiers
+(`/LABEL`, `/[NO]ASSIST`, `/[NO]REWIND`, `/DENSITY`, `/MEDIA_FORMAT`,
+`/TAPE_EXPIRATION`, `/INITIALIZE`, `/EXACT_ORDER`, and
+`/IGNORE=LABEL_PROCESSING`) are accepted with a save set on a disk and
+change nothing, as on VMS, so a command written for a tape runs
+unchanged. `/RELEASE_TAPE` is refused with `%BACKUP-F-BADQUAL`, and
+`/BUFFER_COUNT` is ignored with `%BACKUP-I-BUFFQUAL`.
 
 **Saving.** A save operation processes each directory in order. It
 saves every version of each file unless the specifier names a version,
@@ -6023,6 +6029,49 @@ $ BACKUP/COMPARE PROJ.BCK/SAVE_SET/SELECT=[WORK.PROJ...] "out/..."
 %BACKUP-E-VERIFYERR, verification error for block 1 of "out/NOTES.TXT;2"
 ```
 
+**Verifying.** `/VERIFY` adds a second pass to a save or a restore.
+After everything is written, BACKUP reports
+`%BACKUP-I-STARTVERIFY, starting verification pass` and compares what
+it wrote, as `/COMPARE` does. A save compares each file that it saved,
+its directory files included, with the save set. A restore compares
+each file that it created. With `/LOG`, each file compared is reported
+with `%BACKUP-S-COMPARED`.
+
+**Interchange.** `/INTERCHANGE` leaves out what another system might
+not accept. A save writes no access control lists, and a restore sets
+none. The directories that a restore creates get your default
+protection without delete access, rather than the protection that the
+save set records for them.
+
+**Bringing a save set in from the host.** On a volume, a save set must
+be a file of fixed-length records as long as its blocks: 32256 bytes
+unless `/BLOCK_SIZE` said otherwise when it was written. A save set
+downloaded to the host and copied in with `COPY/BINARY` arrives as
+undefined 512-byte records instead. Like VMS, BACKUP refuses it. Unlike
+VMS, it then gives the block size and the command that repairs the
+file:
+
+```text
+$ COPY/BINARY "./kit.bck" KIT.BCK
+$ BACKUP/LIST KIT.BCK/SAVE_SET
+Listing of save set(s)
+
+%BACKUP-F-NOTSAVESET, SYS$SYSDEVICE:[WORK]KIT.BCK;1 is not a BACKUP save set
+-GOVAX-I-SAVESETATTR, the file holds a save set of 32256-byte blocks
+-GOVAX-I-REPAIRATTR, SET FILE/ATTRIBUTE=(RFM:FIX,LRL:32256,MRS:32256) repairs it
+$ SET FILE/ATTRIBUTE=(RFM:FIX,LRL:32256,MRS:32256) KIT.BCK
+$ BACKUP/LOG KIT.BCK/SAVE_SET/SELECT=[B69]TEXT.TXT [KIT...]
+%BACKUP-S-CREDIR, created directory SYS$SYSDEVICE:[KIT]
+%BACKUP-S-CREATED, created SYS$SYSDEVICE:[KIT]TEXT.TXT;1
+```
+
+You can also give the file the right records as you copy it, with
+`COPY/BINARY/RECORD_FORMAT=FIXED/RECORD_SIZE=32256 "./kit.bck"
+KIT.BCK`. If you don't know the block size, `BACKUP/LIST
+"./kit.bck"/SAVE_SET` reads the host file directly and shows it in the
+summary. A save set repaired this way can be copied to a VAX by binary
+FTP or on an exchanged container, and VMS's BACKUP reads it there.
+
 **Damaged save sets.** Every block of a save set carries a checksum of
 its header and, if you specified `/CRC` on the output specifier when
 saving, a CRC of its data. Each group of ten blocks (`/GROUP_SIZE`) is
@@ -6042,7 +6091,8 @@ SET SECURITY [/OWNER=uic] [/PROTECTION=(code)] [/ACL[=(ace[,...])]]
              [/LIKE=NAME=file] [/DEFAULT] [/BY_OWNER=uic] [/EXCLUDE=(...)] file
 SET ACL /ACL=(ace[,...]) file                 ! SET SECURITY/ACL's older form
 SET FILE /OWNER_UIC[=uic] /PROTECTION[=(code)] /[NO]EXPIRATION_DATE[=time]
-         /VERSION_LIMIT[=n] /[NO]ERASE_ON_DELETE file[,...]
+         /VERSION_LIMIT[=n] /[NO]ERASE_ON_DELETE
+         /ATTRIBUTES=(keyword:value[,...]) file[,...]
 SET PROTECTION[=(code)] file
 SET PROTECTION[=(code)]/DEFAULT
 ```
@@ -6165,6 +6215,18 @@ file to have its blocks erased whenever it is deleted, as DELETE/ERASE
 erases them once, and `DIRECTORY/FULL` shows the mark as "Erase before
 deletion". `/NOERASE_ON_DELETE` removes the mark. Either requires write
 access to the file.
+
+`SET FILE/ATTRIBUTES=(keyword:value[,...])` rewrites the record
+attributes in a file's header: the values that tell RMS how the file's
+bytes make records. It repairs a file whose bytes are right but whose
+attributes aren't, such as a save set brought in from the host (see
+BACKUP). `RFM:FIX`, `LRL:n`, and `MRS:n` give fixed-length records of n
+bytes; the other keywords (`ORG`, `RAT`, `BKS`, `DEQ`, `EBK`, `FFB`,
+`FSZ`, `GBC`, `HBK`, `VRS`) are in `HELP SET FILE /ATTRIBUTES`. The
+values are written as given, without checking that they agree with the
+file's contents. A value too large for its field is refused with
+`%SET-E-SYNTAX` before any file changes. It requires write access to
+the file.
 
 #### SET DIRECTORY
 
@@ -13756,10 +13818,10 @@ elsewhere in this guide:
   (section 15.5).
 - BACKUP works only with save sets of files. It doesn't support image,
   physical, or incremental operations, tapes, or copying files to
-  files. Like VMS, it refuses a save set that is stored as 512-byte
-  records, such as one downloaded from a web site and copied in with
-  COPY/BINARY. Unlike VMS, it then names the SET FILE/ATTRIBUTE command
-  that repairs it.
+  files; its tape qualifiers are accepted and do nothing. Like VMS, it
+  refuses a save set that is stored as 512-byte records, such as one
+  downloaded from a web site and copied in with COPY/BINARY. Unlike VMS,
+  it then names the SET FILE/ATTRIBUTE command that repairs it.
 - The console has commands that VMS DCL doesn't have
   (`INITIALIZE/MEMORY`, `DEBUG` without an image, ...) and lacks some
   commands that VMS has (section 7).
