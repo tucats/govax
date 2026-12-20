@@ -2,6 +2,7 @@ package corevms
 
 import (
 	"cmp"
+	"encoding/binary"
 
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/rms"
@@ -71,6 +72,11 @@ var tapeFunctions = map[uint32]ioFunc{
 	ioCode("IO$_PACKACK"):    tapePackAck,
 	ioCode("IO$_DSE"):        tapeErase,
 	ioCode("IO$_FLUSH"):      tapeFlush,
+
+	ioCode("IO$_SENSEMODE"): tapeSenseMode,
+	ioCode("IO$_SENSECHAR"): tapeSenseChar,
+	ioCode("IO$_SETMODE"):   tapeSetMode,
+	ioCode("IO$_SETCHAR"):   tapeSetChar,
 }
 
 // The statuses the driver gives that this package names nowhere else.
@@ -514,6 +520,146 @@ func tapeFlush(env *Environment, req *ioRequest) (ioStatus, uint32) {
 	unit, done, reject := env.tapeUnit(req, tapeLogical, false)
 	if unit == nil {
 		return done, reject
+	}
+
+	return env.tapeDone(req, unit, ssNormal, 0), 0
+}
+
+// tapeSenseMode is IO$_SENSEMODE (logical, LOG_IO) and tapeSenseChar
+// IO$_SENSECHAR (physical, PHY_IO): the characteristics in the IOSB's
+// second longword, and, given a buffer at p1, in it too (tapeSense).
+func tapeSenseMode(env *Environment, req *ioRequest) (ioStatus, uint32) {
+	return env.tapeSense(req, tapeLogical)
+}
+
+func tapeSenseChar(env *Environment, req *ioRequest) (ioStatus, uint32) {
+	return env.tapeSense(req, tapePhysical)
+}
+
+// tapeCharsLength is the length of a sense or set function's buffer: p2,
+// where 0 means 8 bytes; 8 to 11 bytes are 8, and 12 or more 12 (the I/O
+// manual, 3.3.9 and 3.3.10, which names only 8 and 12; what VMS does with
+// the others is unconfirmed). Under 8 bytes is 0, a bad parameter.
+func tapeCharsLength(p2 uint32) uint32 {
+	switch p2 &= 0xFFFF; {
+	case p2 == 0:
+		return 8
+	case p2 >= 12:
+		return 12
+	case p2 >= 8:
+		return 8
+	}
+
+	return 0
+}
+
+// tapeSense senses the drive's characteristics (the I/O manual, 3.3.9).
+// The IOSB's second longword is DEVDEPEND, as every function's is. With
+// a buffer at p1 (p2 bytes, tapeCharsLength), the buffer gets, as Figure
+// 3.3 lays it out: the device class (DC$_TAPE) in its first byte, the
+// type in its second, and the default buffer size in its high word;
+// DEVDEPEND; and, in 12 bytes, the extended characteristics, which the
+// manual makes the same as DVI$_DEVDEPEND2. (How VMS packs "the tape
+// densities that the drive supports" in that longword is unconfirmed;
+// govax gives DEVDEPEND2 as it is, %X104 for a TU81.)
+func (env *Environment) tapeSense(req *ioRequest, access tapeAccess) (ioStatus, uint32) {
+	unit, done, reject := env.tapeUnit(req, access, false)
+	if unit == nil {
+		return done, reject
+	}
+
+	d := req.channel.Device
+	updateTapeDevice(d, unit.State())
+
+	if req.p[0] != 0 {
+		n := tapeCharsLength(req.p[1])
+		if n == 0 {
+			return ioStatus{}, ssBadParam
+		}
+
+		if !env.accessible(req.p[0], n, vm.AccessWrite) {
+			return ioStatus{}, ssAccVio
+		}
+
+		var b [12]byte
+
+		binary.LittleEndian.PutUint32(b[0:], uint32(d.DevClass)&0xFF|d.DevType&0xFF<<8|d.DevBufSize&0xFFFF<<16)
+		binary.LittleEndian.PutUint32(b[4:], d.DevDepend)
+		binary.LittleEndian.PutUint32(b[8:], d.DevDepend2)
+
+		_ = env.mem.Store(env.cpu, req.p[0], b[:n])
+	}
+
+	return env.tapeDone(req, unit, ssNormal, 0), 0
+}
+
+// tapeSetMode is IO$_SETMODE (logical, LOG_IO) and tapeSetChar
+// IO$_SETCHAR (physical, PHY_IO): new characteristics from the buffer
+// at p1 (tapeSet).
+func tapeSetMode(env *Environment, req *ioRequest) (ioStatus, uint32) {
+	return env.tapeSet(req, tapeLogical)
+}
+
+func tapeSetChar(env *Environment, req *ioRequest) (ioStatus, uint32) {
+	return env.tapeSet(req, tapePhysical)
+}
+
+// The densities a TU81 records: PE 1600 and GCR 6250, and MT$K_DEFAULT,
+// the drive's choice ($MTDEF's codes).
+var tapeDensities = map[uint32]bool{
+	vmsdef.ProbedDefinitions["MT$K_DEFAULT"]:  true,
+	vmsdef.ProbedDefinitions["MT$K_PE_1600"]:  true,
+	vmsdef.ProbedDefinitions["MT$K_GCR_6250"]: true,
+}
+
+// tapeSet sets the drive's characteristics from the buffer at p1, p2
+// bytes long (tapeCharsLength; 8 by default), as the I/O manual's 3.3.10
+// lays it out. The second longword's density takes effect only at BOT
+// (elsewhere it is ignored, unconfirmed), and a density a TU81 doesn't
+// record (NRZI 800, a cartridge's 833) is SS$_BADPARAM (unconfirmed).
+// The format is always Normal-11, the only one, and even parity, which
+// only NRZI recording has, is ignored, as the manual says it is for PE
+// and GCR. A 12-byte buffer's extended characteristics are a TU81-Plus's
+// caching, which a TU81 hasn't: ignored. SETCHAR's first longword sets
+// the drive's type (its second byte) and default buffer size (its high
+// word) as well.
+//
+// The manual's way to change one characteristic is to sense them all,
+// change it, and set them back: a set replaces them all.
+func (env *Environment) tapeSet(req *ioRequest, access tapeAccess) (ioStatus, uint32) {
+	unit, done, reject := env.tapeUnit(req, access, false)
+	if unit == nil {
+		return done, reject
+	}
+
+	n := tapeCharsLength(req.p[1])
+	if n == 0 || req.p[0] == 0 {
+		return ioStatus{}, ssBadParam
+	}
+
+	if !env.accessible(req.p[0], n, vm.AccessRead) {
+		return ioStatus{}, ssAccVio
+	}
+
+	b, err := loadBytes(env, req.p[0], int(n))
+	if err != nil {
+		return ioStatus{}, ssAccVio
+	}
+
+	chars := binary.LittleEndian.Uint32([]byte(b[4:8]))
+
+	density := chars & mtDensity >> mtDensityPos
+	if !tapeDensities[density] {
+		return env.tapeDone(req, unit, ssBadParam, 0), 0
+	}
+
+	unit.SetDensity(density)
+
+	if access == tapePhysical {
+		first := binary.LittleEndian.Uint32([]byte(b[0:4]))
+		d := req.channel.Device
+		d.DevType = first >> 8 & 0xFF
+		d.DevBufSize = first >> 16
 	}
 
 	return env.tapeDone(req, unit, ssNormal, 0), 0

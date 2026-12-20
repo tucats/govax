@@ -231,7 +231,7 @@ The program's are Phase 197's Part B. This phase's own:
    (done 2026-12-20)
 4. **Sense and set**: IO$_SENSEMODE, SENSECHAR, SETMODE, SETCHAR
    (density only at BOT, SETCHAR's type and buffer size), the buffer's
-   8 and 12 bytes, DVI$_DEVDEPEND kept current.
+   8 and 12 bytes, DVI$_DEVDEPEND kept current. (done 2026-12-20)
 5. **EOT, capacity, and position lost**: the EOT status on writes and
    tape marks at or past it, a read's normal status there,
    `vax.tape.capacity` and CONTAINER ATTACH/CAPACITY, position lost
@@ -347,3 +347,11 @@ written.
   erase, nothing written), FLUSH (nothing to wait for), RETENSION
   refused as ILLIOFUNC in R0 (unconfirmed). An erase with the position
   lost is refused, as Decision 3 lists. Tests in `tapedriver_test.go`.
+- Subtask 4: SENSEMODE and SENSECHAR (DEVDEPEND in the IOSB; a buffer
+  of 8 or 12 bytes, p2 0 meaning 8: the class, type, and buffer size,
+  DEVDEPEND, and DEVDEPEND2 as the manual's "identical to
+  DVI$_DEVDEPEND2"), SETMODE and SETCHAR (the density only at BOT, a
+  density a TU81 doesn't record BADPARAM in the IOSB, even parity and
+  the TU81-Plus's caching ignored; SETCHAR's type and buffer size).
+  Unconfirmed: the lengths but 8 and 12, the third longword's
+  "densities the drive supports", BADPARAM for NRZI.

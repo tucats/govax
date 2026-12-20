@@ -404,3 +404,80 @@ func TestTapeDriver_volume(t *testing.T) {
 		t.Errorf("REWINDOFF of an empty drive = %#x, want MEDOFL", st)
 	}
 }
+
+// The sense and set function codes (IO$_SENSEMODE and IO$_SETMODE are
+// qio_test.go's).
+var (
+	fnSenseChar = vmsdef.Symbols["IO$_SENSECHAR"]
+	fnSetChar   = vmsdef.Symbols["IO$_SETCHAR"]
+)
+
+// TestTapeDriver_senseAndSet: the characteristics in the IOSB and in a
+// buffer of 8 or 12 bytes; SETMODE's density only at BOT, a density a
+// TU81 doesn't record refused; SETCHAR's buffer size; and the privileges
+// (SENSECHAR and SETCHAR PHY_IO, the mode functions none on a tape
+// mounted foreign).
+func TestTapeDriver_senseAndSet(t *testing.T) {
+	env, a, ch, d := tapeFixture(t, true, true)
+	d.DevDepend2 = 0x104
+	all := env.Process.CurrentPrivileges
+	env.Process.CurrentPrivileges = 0
+
+	if _, st, n, dep := tapeQIO(t, env, a, ch, fnSenseMode); st != ssNormal || n != 0 || dep != 0x8105C0 {
+		t.Errorf("SENSEMODE = %#x, %d, %#x; want NORMAL, 0, %#x", st, n, dep, 0x8105C0)
+	}
+
+	buf := a.alloc(12)
+
+	for _, size := range []uint32{8, 12} {
+		putBytes(t, env, buf, make([]byte, 12))
+
+		if _, st, _, _ := tapeQIO(t, env, a, ch, fnSenseMode, buf, size); st != ssNormal {
+			t.Fatalf("SENSEMODE into %d bytes: %#x", size, st)
+		}
+
+		want := []uint32{2 | 8<<8 | 2048<<16, 0x8105C0, 0}
+		if size == 12 {
+			want[2] = 0x104
+		}
+
+		for i, w := range want {
+			if got := a.readLong(buf + uint32(4*i)); got != w {
+				t.Errorf("SENSEMODE into %d bytes: longword %d = %#x, want %#x", size, i, got, w)
+			}
+		}
+	}
+
+	if r0, _, _, _ := tapeQIO(t, env, a, ch, fnSenseChar); r0 != ssNoPriv {
+		t.Errorf("SENSECHAR without PHY_IO: R0 %#x, want NOPRIV", r0)
+	}
+
+	// Density 1600 at BOT; then, away from BOT, 6250 is ignored.
+	putLongword(t, env, buf+4, 4<<8|0xC0)
+
+	if _, st, _, dep := tapeQIO(t, env, a, ch, fnSetMode, buf, 8); st != ssNormal || dep&0x1F00 != 0x400 {
+		t.Errorf("SETMODE to 1600 at BOT = %#x, DEVDEPEND %#x", st, dep)
+	}
+
+	writeTape(t, env, a, ch, 20)
+	tapeQIO(t, env, a, ch, fnSkipRecord, 1)
+	putLongword(t, env, buf+4, 5<<8|0xC0)
+
+	if _, st, _, dep := tapeQIO(t, env, a, ch, fnSetMode, buf, 8); st != ssNormal || dep&0x1F00 != 0x400 {
+		t.Errorf("SETMODE to 6250 away from BOT = %#x, DEVDEPEND %#x; want the density kept", st, dep)
+	}
+
+	putLongword(t, env, buf+4, 3<<8|0xC0)
+
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnSetMode, buf); st != ssBadParam {
+		t.Errorf("SETMODE to NRZI 800 = %#x, want BADPARAM", st)
+	}
+
+	env.Process.CurrentPrivileges = all
+	putLongword(t, env, buf, 2|8<<8|8192<<16)
+	putLongword(t, env, buf+4, 0xC0)
+
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnSetChar, buf, 8); st != ssNormal || d.DevBufSize != 8192 {
+		t.Errorf("SETCHAR = %#x, buffer size %d; want NORMAL, 8192", st, d.DevBufSize)
+	}
+}
