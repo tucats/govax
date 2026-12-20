@@ -13,6 +13,7 @@ func TestDeviceClassName(t *testing.T) {
 		{DeviceClassNone, "none"},
 		{DeviceClassDisk, "disk"},
 		{DeviceClassTT, "terminal"},
+		{DeviceClassTape, "tape"},
 		{DeviceClass(200), "<unknown>"},
 	}
 	for _, c := range cases {
@@ -194,6 +195,42 @@ func TestDeviceFileStructured(t *testing.T) {
 
 		if got := d.FileStructured(); got != want {
 			t.Errorf("%s: FileStructured() = %v, want %v", name, got, want)
+		}
+	}
+}
+
+// TestTapeTypes: a tape's types are named by VMS's DT$_ codes, within the
+// tape class: TU81 is 8 there, while disk type 8 is another device.
+func TestTapeTypes(t *testing.T) {
+	t.Parallel()
+
+	if code, ok := DeviceClassCode("tape"); !ok || code != DeviceClassTape {
+		t.Fatalf("DC$_TAPE is %d, %v", code, ok)
+	}
+
+	code, ok := DeviceTypeCode("TU81")
+	if !ok {
+		t.Fatal("no DT$_TU81")
+	}
+
+	if name, ok := DeviceTypeName(DeviceClassTape, code); !ok || name != "TU81" {
+		t.Errorf("tape type %d is %q, %v", code, name, ok)
+	}
+
+	if name, _ := DeviceTypeName(DeviceClassDisk, code); name == "TU81" {
+		t.Error("a disk type is named TU81")
+	}
+
+	for _, n := range tapeTypeNames {
+		code, ok := DeviceTypeCode(n)
+		if !ok {
+			t.Errorf("no DT$_%s", n)
+
+			continue
+		}
+
+		if name, _ := DeviceTypeName(DeviceClassTape, code); name != n {
+			t.Errorf("tape type %d is %q, want %q (a code listed twice?)", code, name, n)
 		}
 	}
 }

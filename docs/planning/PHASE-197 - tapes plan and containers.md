@@ -220,7 +220,12 @@ ones that are the author's to make.
 4. **Drives: MUA0: to MUA3:, TU81s on a TMSCP controller**, the author's
    simh's, from the start, empty until a reel is attached. Their
    `$GETDVI`, SHOW DEVICE, and DEVDEPEND answers come from the probe of
-   simh's. *(Question 2: four TU81s, no other controllers.)*
+   simh's. *(Question 2: four TU81s, no other controllers.)* Revised by
+   the author's note on subtask 4 (2026-12-20): the drives are defined
+   by STARTUP.COM with DEFINE/DEVICE, not made on the fly as a disk
+   drive is the first time something names it (Phase 191's `FindDrive`),
+   so an administrator may define more, fewer, or none; a drive must be
+   defined before a reel can be attached to it.
 5. **Capacity and EOT as simh's TU81 by default**: 188,743,680 bytes of
    file position, metadata included; writes past it succeed and report
    EOT. A configuration key gives the default, and an attach may name
@@ -316,17 +321,23 @@ ones that are the author's to make.
    mark; "position not updated"; capacity and EOT; the write lock; the
    tail left in place. Tests: TAPE-FORMAT.md §4's dumps and §11 item 9's
    vectors, round trips, a fuzz test of the reader. (done 2026-12-20)
-3. **`$MTDEF` and `$MT2DEF`** in `vmsdef` (from `reference/vms` through
-   `vmsdef/gen`, as the other definitions came), and the tape class and
-   types in `internal/io` (DeviceClassTape, TU81, TK50, TA81, ...).
+3. **`$MTDEF` and `$MT2DEF`** in `vmsdef`, and the tape class and
+   types in `internal/io` (DeviceClassTape, TU81, TK50, TA81, ...). The
+   class and types: (done 2026-12-20). `$MTDEF` isn't in the definition
+   files `vmsdef/gen` reads (STARLET.OLB has no module for it), so its
+   values come as `$TRMDEF`'s and `$MNTDEF`'s did, from VMS's MACRO in
+   the probe (tp197), into `ProbedDefinitions`; that part follows the
+   probe.
 4. **The drives**: `MUA0:` to `MUA3:` as starting drives (`FindDrive`),
    empty; their `$GETDVI` items (DEVCLASS, DEVTYPE, DEVCHAR, DEVCHAR2,
    DEVDEPEND, DEVBUFSIZ, ...), SHOW DEVICE (brief, /FULL) and `F$GETDVI`
    as tp197 shows simh's, their profile from the TAPE template, and
    ALLOCATE and DEALLOCATE (a unit, and the generic forms as VMS takes
    them). **author's note** Let's have the devices be created in the
-   STARTUP.COM using DEFINE/DEVICE, such that an adminsitrator could
-   decide to 
+   STARTUP.COM using DEFINE/DEVICE, such that an administrator could
+   decide to change the number of devices or simply not define any at
+   all. Devices would not be created on the fly, but have to have been
+   defined before they can have a container attached, etc.
 5. **Reels in drives**: a `.tap` as a container in a tape drive. rms's
    mount table holds a tape attachment (an open `tapeimage`), SYSMAN
    CONTAINER ATTACH, DETACH, and SHOW take tape drives, `--attach
@@ -627,3 +638,15 @@ Reviewed; Phase 197's subtasks under way.
   laid out as §6.3 draws them), writes in the middle, spacing, a random
   round trip, a host file, `TestLeaf`, and `FuzzTape` (41 million runs
   in a minute, no failure).
+- Subtask 3, first part: `io.DeviceClassTape` (DC$_TAPE, 2, named
+  "tape") and the tape types by their DT$_ codes, within the class (a
+  code listed once: RV20 for RV80's, TF30 for TF85's). `$MTDEF` isn't
+  in STARLET.OLB (`gen -n -prefix 'MT$'` found no module), so its
+  values wait for the probe.
+- **The order changes.** What needs no answers from VMS comes first:
+  subtask 8 (`govax tape`), then 6 (tapes in probes), then 7 (tp197,
+  written and handed to the author to run, with `$MTDEF`'s values among
+  its cases). Subtasks 4 and 5 (the drives and reels) and the rest of
+  3 follow the run, held to its answers.
+- The author's note on subtask 4: the drives are defined in STARTUP.COM
+  by DEFINE/DEVICE, not made on the fly; Decision 4 revised.

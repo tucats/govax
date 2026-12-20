@@ -19,10 +19,13 @@ type DeviceClass int32
 // DeviceClassMailbox (DC$_MAILBOX) was added for the mailboxes $CREMBX
 // creates (docs/planning/PHASE-26.md subtask 29), and DeviceClassLP
 // (DC$_LP) for the line printers LPA0: to LPA7: (docs/planning/PHASE-161
-// - print queues.md, Decision 3).
+// - print queues.md, Decision 3), and DeviceClassTape (DC$_TAPE) for the
+// tape drives MUA0: to MUA3: (docs/planning/PHASE-197 - tapes plan and
+// containers.md, Decision 4).
 const (
 	DeviceClassNone    DeviceClass = 0
 	DeviceClassDisk    DeviceClass = 1
+	DeviceClassTape    DeviceClass = 2
 	DeviceClassTT      DeviceClass = 66
 	DeviceClassLP      DeviceClass = 67
 	DeviceClassMailbox DeviceClass = 160
@@ -31,6 +34,7 @@ const (
 var deviceClassNames = map[DeviceClass]string{
 	DeviceClassTT:      "terminal",
 	DeviceClassDisk:    "disk",
+	DeviceClassTape:    "tape",
 	DeviceClassLP:      "printer",
 	DeviceClassMailbox: "mailbox",
 	DeviceClassNone:    "none",
@@ -72,8 +76,21 @@ var (
 	// codes of the same names: SET PRINTER's /LP11, /LA11, and /LA180.
 	printerTypeNames = []string{"LP11", "LA11", "LA180"}
 
+	// A tape's types are $DCDEF's tape DT$_ codes. govax's drives are
+	// TU81s (Phase 197, Decision 4); the others name what a DEFINE/DEVICE
+	// may set. Two pairs share a code in VMS's table (RV20 and RV80,
+	// TF30 and TF85), and only the first of each is listed, so that a
+	// code has one name.
+	tapeTypeNames = []string{
+		"TE16", "TU45", "TU77", "TS11", "TU78", "TA78", "TU80", "TU81",
+		"TA81", "TK50", "MR_TU70", "MR_TU72", "MW_TSU05", "MW_TSV05",
+		"TK70", "RV20", "TK60", "GENERIC_TU", "TA79", "TAPE9", "TA90",
+		"TF30", "TF70", "TZ30",
+	}
+
 	deviceTypeNames = map[DeviceClass]map[uint32]string{
 		DeviceClassDisk: typeCodes(diskTypeNames),
+		DeviceClassTape: typeCodes(tapeTypeNames),
 		DeviceClassTT:   typeCodes(terminalTypeNames),
 		DeviceClassLP:   typeCodes(printerTypeNames),
 	}
