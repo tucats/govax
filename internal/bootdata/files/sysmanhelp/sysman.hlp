@@ -28,10 +28,10 @@
    with /NOASSIST.  A container stays in its drive across DISMOUNT, so
    that MOUNT device label mounts it again.
 
-   A tape drive (MUA0: to MUA3:, as STARTUP.COM defines them) takes a
-   reel the same way: a host file in SIMH's tape image format (.tap),
-   which simh's VAX reads and writes too.  An empty file is a blank
-   reel.
+   A tape drive accepts a reel in the same way.  A reel is a host file
+   in the SIMH tape image format (.tap), which the SIMH VAX emulator
+   also reads and writes.  An empty file is a blank reel.  By default,
+   STARTUP.COM defines four tape drives, MUA0: to MUA3:.
 
    ATTACH and DETACH require the OPER privilege, as SYSMAN does.  The
    container is named one of two ways:
@@ -57,11 +57,15 @@
 
 2 ATTACH
 
-   Puts a container in a disk drive, or a reel in a tape drive.  A disk
-   drive the system hasn't is made, a disk of the container's size; a
-   tape drive must have been defined (STARTUP.COM defines
-   vax.tape.drives of them), or the attach is NOSUCHDEV.  The drive
-   must be empty.
+   Puts a container in a disk drive, or a reel in a tape drive.  The
+   drive must be empty.
+
+   If the system has no disk drive with the name that you specify,
+   ATTACH creates one, a disk of the same size as the container.  ATTACH
+   never creates a tape drive.  STARTUP.COM defines the number of tape
+   drives that the configuration key vax.tape.drives specifies, and an
+   attach to a tape drive that doesn't exist reports
+   -SYSTEM-W-NOSUCHDEV.
 
    Format
 
@@ -76,12 +80,16 @@
       /CREATE
       /NOCREATE (default)
 
-   Makes a tape drive's reel, an empty file that only its owner may
-   read and write, when the file doesn't exist; a file that exists is
-   used as it is.  Without /CREATE, a missing file is an error, so that
-   a mistyped name isn't a blank tape.  A disk drive's container isn't
-   made by its attach (INITIALIZE/CONTAINER makes one): /CREATE of a
-   disk drive causes -SYSMAN-E-CREATEDISK.
+   Creates the reel for a tape drive if the file doesn't exist.  The
+   new file is empty, which is a blank reel, and only its owner can
+   read or write it.  If the file exists, ATTACH uses it unchanged.
+
+   Without /CREATE, a file that doesn't exist is an error, so that a
+   mistyped name doesn't become a blank tape.
+
+   /CREATE applies only to tape drives.  For a disk drive, it reports
+   -SYSMAN-E-CREATEDISK.  Create a disk container with
+   INITIALIZE/CONTAINER instead.
 /WRITE
 
       /WRITE (default)
@@ -90,8 +98,8 @@
    /NOWRITE write-locks the drive: every MOUNT of its volume is
    read-only.  A host file that can't be written, or a containers.json
    entry whose "write" is false, write-locks the drive too.  A
-   write-locked tape drive is a reel without its write ring: nothing
-   can be written to it.
+   write-locked tape drive behaves like a reel without its write ring,
+   and nothing can be written to the tape.
 
 3 Example
 

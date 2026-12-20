@@ -421,7 +421,7 @@ func (c *Context) ExplainContainer(err error) (ContainerMessage, bool) {
 //	OPENIN       error opening !AS as input
 //	NODISK       !AS is not a disk or tape drive
 //	RAMDISK      !AS is a RAM disk, which holds no container
-//	CREATEDISK   !AS is a disk drive - only a tape's reel is created by its attach
+//	CREATEDISK   !AS is not a tape drive - omit /CREATE
 //	NOCONTAINER  !AS holds no container
 //	VOLMOUNTED   a volume is mounted on !AS - dismount it first
 

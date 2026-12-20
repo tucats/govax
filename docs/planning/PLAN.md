@@ -246,7 +246,7 @@ questions, and a progress log extended as that phase is worked.
 | 194 | [PHASE-194 - SET VOLUME](PHASE-194%20-%20SET%20VOLUME.md) | SET VOLUME: a mounted volume's home block changed, every copy, through new `ods2` API (a tagged release), with every qualifier VMS 7.1 takes under its rules (the owner, control access, VOLPRO; OPER for `/ACCESSED`); SECURITY.SYS's volume profile read and written; SET SECURITY/CLASS=VOLUME and `$SET_SECURITY`'s VOLUME class; the fields' effects (volume protection checked, retention times, erase on delete with DELETE/ERASE, PURGE/ERASE, and SET FILE/ERASE_ON_DELETE, high-water marking); SHOW DEVICE/FULL's Volume Status; a probe of VMS 7.1 (`testdata/vol194`) and its oracle; a security review — planned and reviewed 2026-12-19, done 2026-12-19 |
 | 195 | [PHASE-195 - build versions](PHASE-195%20-%20build%20versions.md) | The govax build named in the images `go generate` makes: each generator reads `cmd/govax/tools/buildver.txt`, an image stamped with it only when what builds it changes (the committed image rebuilt with its own version first), the committed-image tests rebuilding with the image's version; the linker identification's 15 characters keeping the version before "GOVAX" and the "V" (`internal/buildver`, shared with LINK's command); the libraries' librarian names by the same rule, FORSYSDEF.TLB and PLIGSYSDEF.TLB committed (`internal/sysdeflib`) — planned and done 2026-12-19 |
 | 196 | [PHASE-196 - save sets from elsewhere](PHASE-196%20-%20save%20sets%20from%20elsewhere.md) | Save sets from elsewhere (the BLISS-32 kit from VSI's freeware site, files from the host): SET FILE/ATTRIBUTE as VMS 7.3-1's; BACKUP refusing a save set whose records VMS refuses (NOTSAVESET), with the repair named; BACKUP/VERIFY and /INTERCHANGE; the tape qualifiers on a disk save set; the recorded command's join; a probe of VMS 7.1 (`testdata/bck196`) and its oracle — planned and done 2026-12-20 |
-| 197 | [PHASE-197 - tapes plan and containers](PHASE-197%20-%20tapes%20plan%20and%20containers.md) | The tape program's plan (Phases 197–203: simh's `.tap` images as tapes, VMS 7.1 on simh the benchmark, byte-for-byte compatible files), reviewed by the author; `internal/tapeimage`, the SIMH format; `$MTDEF`; the drives MUA0: to MUA3:, TU81s; reels attached as containers; tapes in `govax probe` and the simh connection; the probe `testdata/tp197`; `govax tape` — planned and reviewed 2026-12-20 |
+| 197 | [PHASE-197 - tapes plan and containers](PHASE-197%20-%20tapes%20plan%20and%20containers.md) | The tape program's plan (Phases 197–203: simh's `.tap` images as tapes, VMS 7.1 on simh the benchmark, byte-for-byte compatible files), reviewed by the author; `internal/tapeimage`, the SIMH format; `$MTDEF`; the drives MUA0: to MUA3:, TU81s; reels attached as containers; tapes in `govax probe` and the simh connection; the probe `testdata/tp197` and `TestTP197Oracle`; `vax.tape.drives`; SYSMAN's CONTAINER ATTACH/CREATE and `--attach-create`; `govax tape` — planned, reviewed, and done 2026-12-20 |
 | 198 | [PHASE-198 - magtape driver](PHASE-198%20-%20magtape%20driver.md) | The magtape driver: `$QIO`'s logical and physical functions on a tape, EOT and capacity, position lost, who may issue each; MOUNT/FOREIGN of a tape, DISMOUNT/UNLOAD; the probe `testdata/drv198` — drafted 2026-12-20 |
 | 199 | [PHASE-199 - ANSI tape volumes](PHASE-199%20-%20ANSI%20tape%20volumes.md) | ANSI volumes: the labels (`internal/ansilabel`), INITIALIZE and MOUNT of a labeled tape, the tape ACP's file and positioning functions; the probe `testdata/ans199` — drafted 2026-12-20 |
 | 200 | [PHASE-200 - RMS and DCL on tape](PHASE-200%20-%20RMS%20and%20DCL%20on%20tape.md) | RMS's sequential files on tape (blocking F and D, HDR3, `$SEARCH`), COPY, DIRECTORY, TYPE, and the refusals, volume sets for RMS files; the probe `testdata/rms200` — drafted 2026-12-20 |
@@ -3400,6 +3400,21 @@ driver), 199 (ANSI labels, INITIALIZE, MOUNT, the tape ACP), 200 (RMS
 and DCL on tape), 201 (BACKUP on tape), 202 (image and incremental
 backup), 203 (the milestone and `docs/USING-TAPES.md`); each has its
 doc, the later ones drafted to reserve their numbers.
+
+Phase 197 was done the same day. `internal/tapeimage` is the format, a
+leaf, fuzzed. STARTUP.COM defines the drives, TU81s MUA0: to MUA3:
+with the values simh's VMS gave (`vax.tape.drives` says how many, 0
+for none; an attach never makes a tape drive), and SHOW DEVICE,
+`$GETDVI`, and ALLOCATE answer as VMS 7.1 did. A reel is an attachment
+of RMS's mount table (`rms/tapeattach.go`, an open `tapeimage.Tape`),
+put in by SYSMAN's CONTAINER ATTACH (/CREATE makes a blank reel) or
+`--attach`. `govax probe` gives VMS tapes (a probe's TAPE and LOAD
+lines, the connections' TAPE_LOAD and TAPE_UNLOAD), and `govax tape`
+lists, checks, creates, and trims reels on the host. The probe
+`testdata/tp197`, run twice on the author's simh, recorded the drives
+and a first sweep of what VMS writes on tape (INITIALIZE, MOUNT, COPY,
+BACKUP), its reels committed for the later phases; `TestTP197Oracle`
+holds govax's drives to it. Phase 198, the driver, is next.
 
 ## Candidate phases
 

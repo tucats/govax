@@ -380,6 +380,7 @@ ones that are the author's to make.
 9. **The documents and close-out**: USERS-GUIDE.md (the drives, CONTAINER
    ATTACH of a reel), HELP (SYSMAN CONTAINER, the configuration keys),
    VAX-VMS-INTERNALS.md (a tape section begun), the progress log.
+   (done 2026-12-20)
 
 ## Later phases — the subtasks as now seen
 
@@ -612,7 +613,32 @@ The author answered every question the same day:
 
 ## Where things stand
 
-Reviewed; Phase 197's subtasks under way.
+Phase 197 is done (2026-12-20): every subtask, the drives and reels
+held to tp197 by `TestTP197Oracle` (S01, D01, D02). Phase 198, the
+magtape driver, is next, from its draft doc. What Phase 197 leaves for
+it and the later phases:
+
+- **Phase 198**: `$QIO` to a tape drive (ILLIOFUNC until then);
+  DEVDEPEND's changes once a reel is read (tp197: %X4C0 becomes
+  %X8105C0, 6250 bpi, BOT, and bit 23, unnamed) and DEVBUFSIZ's (2048
+  unmounted, 512 mounted foreign); MOUNT/FOREIGN, and a mount of an
+  empty tape drive, which on VMS waits without a message or a request
+  (tp197's U02; how long, and what INITIALIZE of one does, are its
+  probe's questions); the capacity's configuration key (Decision 5;
+  `rms.DefaultTapeCapacity` until then).
+- **Phase 199**: MOUNT and INITIALIZE of a labeled tape (refused until
+  then: NOTFILEDEV, and INITFAIL with "a tape reel holds no Files-11
+  volume"); DISMOUNT's unload taking the reel out of the drive, as
+  simh's did (U01); a mounted tape's SHOW DEVICE lines and CONTAINER
+  SHOW's volume label (VOL1's, "(none)" until then).
+- **Unconfirmed**, for the probes: a disk's DEVLOCKNAM (govax gives
+  its full name, as a tape drive's); VOLCOUNT 1 for a mounted disk;
+  density names other than 1600 and formats other than Normal-11;
+  what sets "no-unload on dismount"; whether LIB$GETDVI writes
+  DEVLOCKNAM as F$GETDVI does.
+- tp197's cases after D02 (D03 to U02) join `tp197Run` as the phases
+  that do them land; B03's BACKUP/LIST and U02's waits aren't
+  compared.
 
 ## Progress log
 
@@ -832,3 +858,15 @@ Reviewed; Phase 197's subtasks under way.
   `TestTapeAttach_*`, SYSMAN's `TestContainerReels`, cmd/govax's
   `TestRun_attachTape`. HELP (SYSMAN's CONTAINER, HELP SYSMAN) and
   USERS-GUIDE.md's "Containers in drives" and options table updated.
+- Subtask 9, the documents: USERS-GUIDE.md (the startup steps name the
+  printers and the tape drives; "Containers in drives" has tape drives
+  and reels; the options table `--attach-create`), HELP (SYSMAN's
+  CONTAINER ATTACH /CREATE and tape drives, HELP SYSMAN, HELP
+  CONFIGURATION KEYS' "Tape drives", DEFINE /DEVICE's /DEVTYPE),
+  VAX-VMS-INTERNALS.md's 8.9 "Tapes" (8.1's tape drives; the old 8.9
+  is 8.10), tp197's README, PLAN.md's row and summary. At the author's
+  review, subtask 5's SYSMAN help and USERS-GUIDE.md's tape bullet were
+  rewritten to STYLE-GUIDE.md (chained clauses split, possessives and
+  "makes"/"takes" replaced), and CREATEDISK's text became "!AS is not a
+  tape drive - omit /CREATE": the old one gave no instruction after its
+  " - " and ran past 80 columns. Phase 197 done.

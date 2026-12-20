@@ -256,7 +256,7 @@ func TestContainerReels(t *testing.T) {
 	want := noderr + `-SYSMAN-E-OPENIN, error opening "` + made + `" as input` + "\n" +
 		"-RMS-E-FNF, file not found\n" +
 		noderr + "-SYSTEM-W-NOSUCHDEV, no such device available\n" +
-		noderr + "-SYSMAN-E-CREATEDISK, " + dev("DUA5") + " is a disk drive - only a tape's reel is created by its attach\n" +
+		noderr + "-SYSMAN-E-CREATEDISK, " + dev("DUA5") + " is not a tape drive - omit /CREATE\n" +
 		"Containers on node " + node + "\n\n" +
 		fmt.Sprintf("%-20s %-24s %-12s %s\n", "Device", "Container", "Volume", "Status") +
 		row("MUA0", "blank.tap", "not mounted, static") +

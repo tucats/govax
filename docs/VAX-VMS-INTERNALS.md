@@ -119,7 +119,8 @@ further than this document does.
    - [8.6 The console's own way in](#86-the-consoles-own-way-in)
    - [8.7 SYS$INPUT, SYS$OUTPUT, and the process-permanent files](#87-sysinput-sysoutput-and-the-process-permanent-files)
    - [8.8 The host side](#88-the-host-side)
-   - [8.9 What's VMS's and what isn't](#89-whats-vmss-and-what-isnt)
+   - [8.9 Tapes](#89-tapes)
+   - [8.10 What's VMS's and what isn't](#810-whats-vmss-and-what-isnt)
 - [9. RMS and ODS-2](#9-rms-and-ods-2)
    - [9.1 The `ods2` module](#91-the-ods2-module)
    - [9.2 Mounted volumes](#92-mounted-volumes)
@@ -4581,13 +4582,20 @@ Three things make devices:
   first mount adds `DEV$M_RCT` and the volume's size, which stay after
   a DISMOUNT, as VMS's did. MOUNT defines the volume's label as the
   logical name `DISK$label`.
+- **A tape drive** exists only when something defines it: STARTUP.COM
+  defines TU81s, `MUA0:` up to as many as `vax.tape.drives` says (four
+  unless it says otherwise), with the values VMS 7.1 gave simh's drives,
+  and a site may define others in SYSTARTUP_VMS.COM. Unlike a disk
+  drive, none is made because something names it or attaches a reel to
+  it (8.9).
 - **`$CREMBX`** defines a mailbox, `MBAn`, the next unit number free after
   the last one used, and removes it again when the mailbox is deleted
   (`corevms/mailbox.go`).
 
 The class decides the driver: terminal (66), disk (1), or mailbox (160).
 A device of any other class, which DEFINE/DEVICE can make, has no driver,
-and every `$QIO` to it is `SS$_ILLIOFUNC`.
+and every `$QIO` to it is `SS$_ILLIOFUNC`; a tape drive (class 2) is
+such a device for now (8.9).
 
 **Names.** A program names a device as VMS lets it: `TTA0:`, `TT:`,
 `SYS$OUTPUT`, `_DUA1:`, `GOVAX$DUA1:`. `Environment.deviceName`
@@ -5444,7 +5452,53 @@ program's RMS reaches only volumes (section 9.12). A site can keep all of
 this, and SPAWN/HOST's host programs, to processes holding SYSPRV
 (`vax.sysprv.host`; 7.14, 9.12).
 
-### 8.9 What's VMS's and what isn't
+### 8.9 Tapes
+
+A VAX's tapes were reels of half-inch tape in drives like the TU81, or
+cartridges in a TK50. A tape is read and written in order: a *record*
+of any size (a block of bytes the drive writes in one go, with a gap
+after it), and *tape marks*, the drive's own separators, which divide
+the tape into files. There are no block numbers: a drive knows only
+where it is, and moves forward or back a record or a file at a time.
+The beginning of the tape (BOT) and the end-of-tape marker (EOT), past
+which a little tape remains, are what it can sense.
+
+**Reels are host files** in simh's tape image format (`.tap`), the one
+simh's VAX uses, so a tape moves between the two as a file. The format
+is a sequence of 32-bit little-endian words and data: a record is its
+length, its bytes (padded to an even count), and its length again, so
+that the tape can be read backward; a tape mark is a length of 0; an
+end-of-medium marker, `0xFFFFFFFF`, says the tape's data ends there.
+`docs/planning/TAPE-FORMAT.md` is the format's description.
+
+**`internal/tapeimage`** is the format, and nothing else: a `Tape` is a
+reel in a drive, over any `io.ReaderAt` and `io.WriterAt` (a host file,
+or a buffer in memory for the tests). It keeps the *position*, the byte
+offset of the next object (0 is BOT), and the *end of data*, which
+opening the reel finds by reading it from BOT to the first marker, the
+end of the file, or an object that doesn't parse, as simh's attach
+does. Reads, spaces, and writes move the position; a read past the end
+of data is end of medium; a write ending past it moves it. A *capacity*
+in bytes of file position plays EOT: past it, a write still succeeds
+and reports the end of the tape, as a drive warns that the reel is
+nearly out. A reel opened write-locked refuses writes, as a reel without
+its write ring does. The package imports nothing of govax's, and its
+reader is fuzzed.
+
+**A reel is a container in a drive** (9.2): SYSMAN's CONTAINER ATTACH,
+or the command line's `--attach`, puts the host file in the drive as an
+attachment of RMS's mount table (`rms/tapeattach.go`), held open until
+it is detached, with the same rules for who may attach what
+(`dclcmd/containers.go`). What differs: a tape drive must have been
+defined (an attach to an undefined one is `SS$_NOSUCHDEV`); any file is
+a reel, an empty one blank; a reel is made only when its attach asks
+(`/CREATE`), so that a mistyped name isn't a blank tape; and the open
+file is a `tapeimage.Tape`, which `MountTable.Tape` gives whoever moves
+the reel, so that a reel has one position. A loaded drive answers
+`$GETDVI` and SHOW DEVICE as an empty one does, on line, as VMS 7.1's
+did until a program used the tape.
+
+### 8.10 What's VMS's and what isn't
 
 - **No I/O hardware and no interrupts.** No device interrupts, IRPs, fork
   processes, or I/O postprocessing interrupt; drivers are Go functions,
@@ -5452,7 +5506,9 @@ this, and SPAWN/HOST's host programs, to processes holding SYSPRV
 - **The UCB, the CCB, and the IRP are Go records**, not in VAX memory, so
   a privileged program looking for VMS's I/O database finds none. Channel
   numbers are 8, 16, 24, ..., not offsets into a CCB table in P1.
-- **Four drivers**: terminal, null, mailbox, disk. No tapes, printers,
+- **Four drivers**: terminal, null, mailbox, disk. Tape drives hold
+  reels (8.9) but have no driver: `$QIO` to one is `SS$_ILLIOFUNC`, and
+  MOUNT and INITIALIZE of a reel are refused. No printers,
   network devices, or associated mailboxes (`$ASSIGN`'s mailbox name is
   kept and not used).
 - **No I/O quotas** charged: BIOLM, DIOLM, BYTLM, and ASTLM never refuse a

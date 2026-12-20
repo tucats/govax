@@ -2,8 +2,8 @@
 
    Runs the System Management utility, which manages disk quotas on
    the volumes of this node and puts containers in its disk and tape
-   drives.  RUN SYS$SYSTEM:SYSMAN and MCR SYSMAN
-   start it; it prompts with SYSMAN> for commands until EXIT or Ctrl/Z.
+   drives.  RUN SYS$SYSTEM:SYSMAN and MCR SYSMAN start it.  It prompts
+   with SYSMAN> for commands until EXIT or Ctrl/Z.
    In a command procedure, it reads its commands from the data lines
    after the command that starts it.  SYSMAN requires the OPER
    privilege.
@@ -18,9 +18,9 @@
 
      CONTAINER ATTACH device container
                          Put a container in an empty disk drive, or a
-                         reel in a tape drive, its volume not mounted;
-                         /NOWRITE write-locks the drive, /CREATE makes
-                         a blank reel
+                         reel in an empty tape drive, without mounting
+                         it (/NOWRITE write-locks the drive, /CREATE
+                         creates a blank reel)
      CONTAINER DETACH device
                          Take the container out of a drive whose volume
                          isn't mounted

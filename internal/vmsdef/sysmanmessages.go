@@ -89,7 +89,7 @@ var utilityFacilities = []struct {
 		// CONTAINER ATTACH/CREATE of a disk drive (Phase 197: only a
 		// tape's reel is made by its attach), appended so that no
 		// number before it moves.
-		{"CREATEDISK", 'E', "!AS is a disk drive - only a tape's reel is created by its attach", 0},
+		{"CREATEDISK", 'E', "!AS is not a tape drive - omit /CREATE", 0},
 	}},
 	{"SMI", SMIFacility, []utilityMessage{
 		{"INVUIC", 'E', "invalid UIC specified", 0},

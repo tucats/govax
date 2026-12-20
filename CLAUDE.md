@@ -210,7 +210,13 @@ byte compatible with simh's; the format is
 `docs/planning/TAPE-FORMAT.md`, a clean-room specification: never open
 simh's source), was planned and reviewed 2026-12-20; Phase 197's doc
 has the plan, the decisions, and the review, and Phases 198 to 203 have
-draft docs reserving their numbers.
+draft docs reserving their numbers. Phase 197 (`internal/tapeimage`;
+`$MTDEF`; the drives, which STARTUP.COM defines, `vax.tape.drives` of
+them; reels attached as containers, SYSMAN's CONTAINER ATTACH/CREATE
+and `--attach-create`; tapes in `govax probe`; `govax tape`; the probe
+`testdata/tp197`, held to by multitest's `TestTP197Oracle`) was done
+2026-12-20; its doc's "Where things stand" is the follow-up list, and
+Phase 198, the magtape driver, is next.
 PLAN.md's candidate phases (foreign mounts, `$INIT_VOL`, security
 auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are the next
 ideas.
@@ -436,7 +442,8 @@ this is the map.
 - `internal/rms` — RMS over real ODS-2 volumes (`ods2`) and host files: name
   processing, $PARSE/$SEARCH, sequential, relative, and indexed files, sharing and
   record locks, the mount table and the containers in the drives (`attach.go`:
-  standing attachments and a mount's own, each an open host file), the host/volume
+  standing attachments and a mount's own, each an open host file; a
+  tape drive's reel, an open `tapeimage.Tape`, `tapeattach.go`), the host/volume
   decision (`Session.Locate`), and the access checks (`access.go`;
   `TestNoUncheckedAccess`), the volume's profile asked first
   (`volaccess.go`). SET VOLUME and SET SECURITY/CLASS=VOLUME change a

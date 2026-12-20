@@ -140,6 +140,10 @@ Ctrl/Y, and each a finding:
 The oracle compares neither case's waiting command.
 
 The capture is `vax/tp197.capture`; the reels are `vax/*.tap`. The
-oracle, multitest's `TestTP197Oracle`, holds govax's drives to the D
-cases once they exist (subtasks 4 and 5); the reels and the rest of the
-cases are the later phases' to hold govax to.
+oracle, multitest's `TestTP197Oracle`, runs the probe at govax (the
+govax connection's TAPE_LOAD attaching each reel by SYSMAN's CONTAINER
+ATTACH) and holds the cases its `tp197Run` lists to the capture: S01,
+D01, and D02, the drives and ALLOCATE. S00 is each system's own setup
+and isn't compared. The reels and the rest of the cases are the later
+phases' (198 to 201) to hold govax to, each adding its cases to the
+list.

@@ -435,8 +435,8 @@ Each time govax starts, it performs these steps:
    ([The system volume](#the-system-volume)).
 2. Puts the containers named by the `--attach` and `--attach-nowrite`
    command line options in their disk drives, and mounts those named by
-   `--mount` and `--mount-write`. (Reels for tape drives wait until
-   step 4 has defined the drives.)
+   `--mount` and `--mount-write`. (Reels for tape drives go in after
+   step 4, which defines the drives.)
 3. Mounts the default volume, if `vax.default.volume.file` is set.
 4. Runs `SYS$MANAGER:STARTUP.COM` from the system volume. This DCL
    command procedure is the govax equivalent of a system startup
@@ -449,7 +449,9 @@ Each time govax starts, it performs these steps:
      (`ASM`) and runs its initialization (under control of the
      debugger, because govax can't run .EXE files until the kernel
      exists),
-   - defines the terminal `TTA0:` and the null device `NLA0:`,
+   - defines the terminal `TTA0:`, the null device `NLA0:`, the line
+     printer `LPA0:`, and the tape drives, TU81s named `MUA0:` to
+     `MUA3:` (as many as `vax.tape.drives` says),
    - installs the shareable images that govax supplies in `SYS$SHARE`
      (the run-time libraries `LIBRTL`, `LIBRTL2`, `MTHRTL`, `LBRSHR`,
      `SECURESHR`, `SECURESHRP`, `HFSRTL`, `DECC$SHR`, and `CMA$TIS_SHR`,
@@ -3469,15 +3471,19 @@ Container "project.dsk" detached from _GOVAX$DUA2:
   drive; `/NOWRITE` write-locks the drive, so that every mount of the
   volume is read-only. A drive the system hasn't yet is made, a disk of
   the container's size. A container is in one drive at a time.
-- A tape drive takes a reel the same way: a host file in SIMH's tape
-  image format (`.tap`), which simh's VAX reads and writes too. An
-  empty file is a blank reel. `STARTUP.COM` defines the tape drives,
-  TU81s named `MUA0:` to `MUA3:` (`vax.tape.drives` says how many, 0
-  for none), and an attach never makes one: a tape drive that wasn't
-  defined is `NOSUCHDEV`. `/CREATE` makes a reel that doesn't exist,
-  blank; without it a missing file is an error, so that a mistyped name
-  isn't a blank tape. A write-locked tape drive is a reel without its
-  write ring.
+- A tape drive accepts a reel in the same way. A reel is a host file in
+  the SIMH tape image format (`.tap`), which the SIMH VAX emulator also
+  reads and writes. An empty file is a blank reel.
+  - `STARTUP.COM` defines the tape drives, TU81s named `MUA0:` to
+    `MUA3:`. The configuration key `vax.tape.drives` specifies how many
+    (0 for none).
+  - An attach never creates a tape drive. An attach to a tape drive
+    that doesn't exist reports `NOSUCHDEV`.
+  - `/CREATE` creates a blank reel if the file doesn't exist. Without
+    it, a file that doesn't exist is an error, so that a mistyped name
+    doesn't become a blank tape.
+  - A write-locked tape drive behaves like a reel without its write
+    ring.
 - `CONTAINER DETACH device` takes it out. The volume must be dismounted
   first.
 - `CONTAINER SHOW [device]` lists the drives' containers. A *static*

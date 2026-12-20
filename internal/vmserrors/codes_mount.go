@@ -245,7 +245,7 @@ func init() {
 		"OPENIN":     "error opening !S as input",
 		"NODISK":     "!S is not a disk or tape drive",
 		"RAMDISK":    "!S is a RAM disk, which holds no container",
-		"CREATEDISK": "!S is a disk drive - only a tape's reel is created by its attach",
+		"CREATEDISK": "!S is not a tape drive - omit /CREATE",
 	} {
 		DefineMessage(MountContainerCodes[ident], MOUNTFacility, ident, text)
 	}
