@@ -360,7 +360,7 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
 15. A compare reading the whole last block (Decision 11, probe C03), a
     unit test. (done 2026-12-20)
 16. The protection of a directory a restore creates (Decision 12, probe
-    C04, D09), tests.
+    C04, D09), tests. (done 2026-12-20)
 
 ## Progress log
 
@@ -615,3 +615,16 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
   from b69.bck compares clean, and after only its bytes past the end of
   file are changed on the volume, its last block, and only that, is a
   difference. C03 stays a difference of the oracle (Decision 11).
+
+### 2026-12-20 — The protection of a created directory (subtask 16)
+
+- `makeDirectories` gives each directory a restore makes on the way to
+  a file the protection the save set records for the file's directory
+  (attribute 72, `DirProtection`), when the save set gives it
+  (`backup.Attributes.Recorded`); under `/INTERCHANGE` the process's
+  default less delete (subtask 7's); with none recorded, what the parent
+  passes on (unconfirmed). The owner is still the parent's, as before.
+  The oracle's C04 matches VMS, leaving C03, the permanent difference,
+  the oracle's only one. The backup69 restore oracles (rms's
+  `TestRestoreTreeOracle` among them) passed unchanged. USERS-GUIDE.md
+  and HELP BACKUP say so. Test: rms's `TestRestoreDirectoryProtection`.

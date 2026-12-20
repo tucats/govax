@@ -600,14 +600,24 @@ func (w *volumeRestore) restoreDirectory(parent *volume.Directory, spec filespec
 
 // makeDirectories makes each directory of dirs that doesn't exist, top
 // down, with what a new directory inherits from its parent, and returns
-// the ones it made. Under opts.Interchange each takes the process's
-// default protection less delete instead of its parent's.
+// the ones it made. Each takes the protection the save set records for
+// the file's directory, as VMS 7.1's restore gave every directory it
+// made on the way (testdata/bck196's C04: (RWE,RWE,RE,E) from G196.BCK,
+// where the parent would have passed on world RWE). Under
+// opts.Interchange each takes the process's default protection less
+// delete instead (D09). For a file whose save set records no directory
+// protection, a directory inherits from its parent, as CREATE/DIRECTORY's
+// does (unconfirmed).
 func (w *volumeRestore) makeDirectories(dirs []string, opts RestoreOptions) ([]CreatedDirectory, error) {
 	options := func(parent *volume.Directory) volume.DirectoryOptions {
 		d, _ := newDirectoryProfile(w.who, w.vol, parent) // no explicit owner to refuse
 
-		if opts.Interchange {
+		switch {
+		case opts.Interchange:
 			mask := uint16(w.who.creds.DefaultProtection) | ondisk.ProtectionNoDeleteAll
+			d.Protection = &mask
+		case w.file.Recorded(backup.AttrDirProtection):
+			mask := w.file.DirProtection
 			d.Protection = &mask
 		}
 

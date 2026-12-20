@@ -5975,7 +5975,10 @@ record format, dates, revision count, protection, characteristics,
 version limit, allocation, and access control list. By default you
 become the owner of a restored file. To keep the original owner,
 specify `/BY_OWNER=ORIGINAL` after the output specifier. Missing
-directories are created.
+directories are created, each with the protection that the save set
+records for the file's directory, as on VMS. With `/INTERCHANGE`
+they take your default protection without delete access instead, and
+the files are restored without their access control lists.
 
 A file that already exists is not restored unless the output specifier
 includes one of the following qualifiers:

@@ -91,7 +91,6 @@ var bck196Differences = map[string]string{
 	// file govax writes has zeros there, so this case stays a difference;
 	// subtask 15 is the rule, held by a unit test.
 	"C03": "VMS's own file's bytes past its end of file (permanent; subtask 15 the rule)",
-	"C04": "the protection of the directories a restore creates (subtask 16)",
 }
 
 // bck196Masks even out what can't read the same on two systems, in

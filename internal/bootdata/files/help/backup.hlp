@@ -58,7 +58,8 @@
    the selection matched: /SELECT=[B69...] restores [B69.SUB1]A.TXT to
    [dir.SUB1].  A name or type in the output specifier renames the
    files, and each file keeps its saved version.  BACKUP creates
-   directories that do not exist.  The output can also be a host
+   directories that do not exist, with the protection that the save set
+   records for the file's directory.  The output can also be a host
    directory ("out", or "out/..." for a tree), and its files are written
    as COPY writes them.
 

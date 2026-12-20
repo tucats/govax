@@ -386,3 +386,15 @@ func (f Attributes) Used() uint32 {
 // NoBackup and Directory are file characteristics.
 func (f Attributes) NoBackup() bool  { return f.Characteristics&CharNoBackup != 0 }
 func (f Attributes) Directory() bool { return f.Characteristics&CharDirectory != 0 }
+
+// Recorded reports whether the save set gave attribute t: one of List's.
+// Attributes made in memory, with no List, record none.
+func (f Attributes) Recorded(t AttributeType) bool {
+	for _, a := range f.List {
+		if a.Type == t {
+			return true
+		}
+	}
+
+	return false
+}
