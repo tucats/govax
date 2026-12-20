@@ -248,7 +248,10 @@ func TestLexicalConfig(t *testing.T) {
 }
 
 // TestLexicalHostFiles: F$SEARCH through host files, its streams, and
-// F$PARSE of a name with no device to check.
+// F$PARSE of a name with no device to check. Host names are matched
+// without regard to case only where the host's file system pays none
+// (macOS's, Windows's): on a case-sensitive one (Linux's) "*.TXT" doesn't
+// find b.txt, so the cases there are their own.
 func TestLexicalHostFiles(t *testing.T) {
 	c := lexConsole(t)
 	dir := t.TempDir()
@@ -263,22 +266,47 @@ func TestLexicalHostFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	a, b := filepath.Join(dir, "A.TXT"), filepath.Join(dir, "b.txt")
+	a, b, cdat := filepath.Join(dir, "A.TXT"), filepath.Join(dir, "b.txt"), filepath.Join(dir, "c.dat")
 
-	checkLexical(t, c, []lexCase{
-		{text: `F$SEARCH(D + "*.TXT")`, want: a},
-		{text: `F$SEARCH(D + "*.DAT", 1)`, want: filepath.Join(dir, "c.dat")},
-		{text: `F$SEARCH(D + "*.TXT")`, want: b},
-		{text: `F$SEARCH(D + "*.DAT", 1)`, want: ""},
-		{text: `F$SEARCH(D + "*.TXT")`, want: ""},
-		{text: `F$SEARCH(D + "*.TXT")`, want: a},
-		{text: `F$SEARCH(D + "%.DAT")`, want: filepath.Join(dir, "c.dat")},
+	// The file system is case-blind if a.txt names the file A.TXT.
+	_, err := os.Stat(filepath.Join(dir, "a.txt"))
+	caseBlind := err == nil
+
+	var cases []lexCase
+
+	if caseBlind {
+		cases = []lexCase{
+			{text: `F$SEARCH(D + "*.TXT")`, want: a},
+			{text: `F$SEARCH(D + "*.DAT", 1)`, want: cdat},
+			{text: `F$SEARCH(D + "*.TXT")`, want: b},
+			{text: `F$SEARCH(D + "*.DAT", 1)`, want: ""},
+			{text: `F$SEARCH(D + "*.TXT")`, want: ""},
+			{text: `F$SEARCH(D + "*.TXT")`, want: a},
+			{text: `F$SEARCH(D + "%.DAT")`, want: cdat},
+		}
+	} else {
+		// The same streams, each pattern finding only the names in its
+		// own case: "*.TXT" A.TXT alone, "*.txt" b.txt alone.
+		cases = []lexCase{
+			{text: `F$SEARCH(D + "*.TXT")`, want: a},
+			{text: `F$SEARCH(D + "*.dat", 1)`, want: cdat},
+			{text: `F$SEARCH(D + "*.TXT")`, want: ""},
+			{text: `F$SEARCH(D + "*.dat", 1)`, want: ""},
+			{text: `F$SEARCH(D + "*.TXT")`, want: a},
+			{text: `F$SEARCH(D + "*.txt")`, want: b},
+			{text: `F$SEARCH(D + "*.txt")`, want: ""},
+			{text: `F$SEARCH(D + "*.DAT", 1)`, want: ""},
+			{text: `F$SEARCH(D + "%.dat")`, want: cdat},
+		}
+	}
+
+	checkLexical(t, c, append(cases, []lexCase{
 		{text: `F$SEARCH(D + "NOSUCH.*")`, want: ""},
 		{text: `F$PARSE("X.Y",,,, "SYNTAX_ONLY")`, want: "[000000]X.Y;"},
 		{text: `F$PARSE("X.Y",,,"NAME")`, want: "X"},
 		{text: `F$PARSE("X.Y",,,"FILE")`, code: vmserrors.CLI_IVKEYW},
 		{text: `F$PARSE("X.Y",,,,"QUICK")`, code: vmserrors.CLI_IVKEYW},
-	})
+	}...))
 }
 
 // TestLexicalWithoutConsole: a subprocess's command interpreter, which

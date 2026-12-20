@@ -13546,7 +13546,7 @@ END NUMBER;
 ```
 
 ```text
-$ TYPE/HOST notes.txt
+$ TYPE/HOST "notes.txt"
 Buy milk
 Call Pat
 Fix the gate
@@ -13554,11 +13554,16 @@ $ PLI NUMBER
 $ LINK NUMBER
 $ RUN NUMBER
    3 lines numbered
-$ TYPE/HOST numbered.txt
+$ TYPE/HOST "numbered.txt"
    1  Buy milk
    2  Call Pat
    3  Fix the gate
 ```
+
+The names typed to `TYPE/HOST` are quoted, since DCL converts unquoted
+text to uppercase, and on a case-sensitive host file system
+`NOTES.TXT` isn't `notes.txt`. The program's own names are strings,
+passed as they are.
 
 If `notes.txt` isn't there, `HFS$OPEN` returns `RMS$_FNF`, and
 `LIB$STOP` stops the program: PL/I's ERROR condition is raised, and its

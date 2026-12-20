@@ -9,7 +9,9 @@ import (
 // TestUsersGuideExample runs the PL/I program of USERS-GUIDE.md's "The
 // host file library (HFSRTL)", which numbers the lines of a host file in
 // the host's current directory, and holds it to the output the guide
-// shows. It changes the current directory, so it isn't parallel (a
+// shows. The names TYPE/HOST is given are quoted, as the guide quotes
+// them: unquoted, DCL makes them NOTES.TXT and NUMBERED.TXT, which a
+// case-sensitive host (Linux) doesn't find. It changes the current directory, so it isn't parallel (a
 // top-level test that isn't runs before the parallel ones resume).
 func TestUsersGuideExample(t *testing.T) {
 	t.Chdir(t.TempDir())
@@ -51,11 +53,11 @@ func TestUsersGuideExample(t *testing.T) {
 
 	var got strings.Builder
 
-	for _, c := range []string{"TYPE/HOST notes.txt", "PLI NUMBER", "LINK NUMBER", "RUN NUMBER", "TYPE/HOST numbered.txt"} {
+	for _, c := range []string{`TYPE/HOST "notes.txt"`, "PLI NUMBER", "LINK NUMBER", "RUN NUMBER", `TYPE/HOST "numbered.txt"`} {
 		got.WriteString("$ " + c + "\n" + s.Run(c))
 	}
 
-	want := `$ TYPE/HOST notes.txt
+	want := `$ TYPE/HOST "notes.txt"
 Buy milk
 Call Pat
 Fix the gate
@@ -63,7 +65,7 @@ $ PLI NUMBER
 $ LINK NUMBER
 $ RUN NUMBER
    3 lines numbered
-$ TYPE/HOST numbered.txt
+$ TYPE/HOST "numbered.txt"
    1  Buy milk
    2  Call Pat
    3  Fix the gate
