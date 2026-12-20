@@ -363,6 +363,7 @@ ones that are the author's to make.
    simh's `ATTACH -V -L` shows), `check` (well-formed or not, and
    where), `create` (a blank reel). Later phases add the labels to
    `list`. *(Question 7.)*
+   And `trim` (the stale tail dropped, Decision 2). (done 2026-12-20)
 9. **The documents and close-out**: USERS-GUIDE.md (the drives, CONTAINER
    ATTACH of a reel), HELP (SYSMAN CONTAINER, the configuration keys),
    VAX-VMS-INTERNALS.md (a tape section begun), the progress log.
@@ -650,3 +651,12 @@ Reviewed; Phase 197's subtasks under way.
   3 follow the run, held to its answers.
 - The author's note on subtask 4: the drives are defined in STARTUP.COM
   by DEFINE/DEVICE, not made on the fly; Decision 4 revised.
+- Subtask 8: `govax tape` (`cmd/govax/tape.go`) with `list` (objects,
+  runs of same-size records joined unless `--all`, where the data ends
+  and why, the stale bytes after it, totals, and record sizes as simh's
+  `-L` sums them), `check` (an invalid object is not well-formed, exit
+  status 1; an end-of-medium marker with stale bytes after it is, as
+  simh accepts it; gaps and flagged records noted), `create` (an empty
+  file, 0600, an existing one refused without `--replace`), and `trim`
+  (the file cut at the end of its data, a marker included). USERS-GUIDE.md's
+  subcommand table, usage, and an example run on govax.

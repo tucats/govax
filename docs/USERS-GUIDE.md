@@ -968,6 +968,10 @@ quotes its file names for you, which preserves their case.
 | `govax library LIB [INPUT...]` | `LIBRARY LIB INPUT,...` | Create, change, list, or extract from a library. |
 | `govax analyze FILE...` | `ANALYZE/OBJECT` or `/IMAGE` | Describe object or image files. |
 | `govax analyze --disk-structure CONTAINER...` | `ANALYZE/DISK_STRUCTURE` | Check, and with `--repair` repair, the volume in a container file that no govax has mounted. |
+| `govax tape list FILE...` | | List what is on tape images (simh's `.tap` files): records, tape marks, and where the data ends. |
+| `govax tape check FILE...` | | Check that tape images are well-formed; the exit status is 1 if one isn't. |
+| `govax tape create FILE...` | | Make blank tape images (`--replace` to replace a file that exists). |
+| `govax tape trim FILE...` | | Remove the stale bytes after the end of a tape image's data. |
 | `govax script --command CMD FILE` | | Run the terminal script `FILE` against a host program, `CMD`, on a pseudo-terminal, not against govax (macOS and Linux; see [Terminal scripts](#14-terminal-scripts)). |
 | `govax config ...` | | View and change the configuration (section 4). |
 | `govax help` | | Show the command-line help. |
@@ -1022,6 +1026,11 @@ govax analyze [--image [--header] [--fixup-section]]
 govax analyze --disk-structure [--list] [--repair] [--usage FILE]
               [--homeblocks] [--read-check] [--record-attributes]
               CONTAINER...
+
+govax tape list [--all] FILE...
+govax tape check FILE...
+govax tape create [--replace] FILE...
+govax tape trim FILE...
 ```
 
 For example:
@@ -1031,6 +1040,36 @@ $ govax macro --list --cross-reference ./prog.mar
 $ govax link --map --full --options ./prog.opt ./prog.obj
 $ govax run ./echo.exe Hello there, '"Mixed Case"'
 Hello there, "Mixed Case"
+```
+
+The `tape` subcommands work on tape image files on the host, with no
+VAX running. A tape image is a sequence of records (each one block that
+a program wrote) and tape marks (the separators between files). `list`
+shows them, joining runs of records of one size unless you give
+`--all`, and shows where the tape's data ends. Bytes after that point
+are stale: a tape rewritten from the start leaves the old bytes after
+the new data, as a real tape would, and no read reaches them. `trim`
+removes them:
+
+```text
+$ govax tape list reel.tap
+reel.tap: 6977 bytes
+      Offset  Object
+           0  2 records of 80 bytes
+         176  tape mark
+         180  3 records of 2048 bytes
+        6348  record of 512 bytes
+        6868  tape mark
+        6872  record of 80 bytes
+        6960  tape mark
+        6964  tape mark
+        6968  end of data: an end-of-medium marker
+              9 bytes after it, never read
+
+  7 records (6896 bytes of data), 4 tape marks
+  Record sizes: 80 (3), 512 (1), 2048 (3)
+$ govax tape trim reel.tap
+reel.tap: 9 bytes trimmed after an end-of-medium marker at offset 6968; now 6968 bytes
 ```
 
 ### Global options

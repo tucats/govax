@@ -445,6 +445,12 @@ var grammar = []cli.Option{
 		Value:                analyzeGrammar,
 	},
 	{
+		LongName:    "tape",
+		Description: "List, check, create, or trim tape images (simh's .tap files)",
+		OptionType:  cli.Subcommand,
+		Value:       tapeGrammar,
+	},
+	{
 		LongName:             "library",
 		Description:          "Create, change, extract from, or list a macro or object library",
 		OptionType:           cli.Subcommand,
