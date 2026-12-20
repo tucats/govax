@@ -8,7 +8,8 @@ import (
 )
 
 // TestRecordedCommand: the command a save set's summary records, as VMS
-// recorded B69COM.BCK's (its /COMMENT's quotes gone).
+// recorded B69COM.BCK's (its /COMMENT's quotes gone) and bck196's E1.BCK
+// and E2.BCK (no blank before a "/").
 func TestRecordedCommand(t *testing.T) {
 	cases := []struct{ line, want string }{
 		{`BACKUP [B69...]*.* [SETS]B69COM.BCK/SAVE_SET/COMMENT="Phase 69's probe, with a comment"`,
@@ -16,6 +17,13 @@ func TestRecordedCommand(t *testing.T) {
 		{"$ backup/log  [b69]*.*\t[sets]x.bck/save", "BACKUP/LOG [B69]*.* [SETS]X.BCK/SAVE"},
 		{`BACKUP A.TXT "./x.bck"/SAVE`, "BACKUP A.TXT ./x.bck/SAVE"},
 		{`BACKUP A.TXT X.BCK/SAVE/COMMENT="say ""hi"""`, `BACKUP A.TXT X.BCK/SAVE/COMMENT=say "hi"`},
+		// testdata/bck196's E02, and E01 as DCL joined its lines.
+		{"BACKUP   [.T196]A.TXT    E2.BCK/SAVE_SET/BLOCK_SIZE=8192   /COMMENT=lower_case",
+			"BACKUP [.T196]A.TXT E2.BCK/SAVE_SET/BLOCK_SIZE=8192/COMMENT=LOWER_CASE"},
+		{`BACKUP [.T196]A.TXT E1.BCK/SAVE_SET/BLOCK_SIZE=8192     /COMMENT="Mixed Case,  two blanks, a ""quote"""`,
+			`BACKUP [.T196]A.TXT E1.BCK/SAVE_SET/BLOCK_SIZE=8192/COMMENT=Mixed Case,  two blanks, a "quote"`},
+		// A blank inside quotes before a "/" stays.
+		{`BACKUP A.TXT X.BCK/SAVE/COMMENT="a /b"`, "BACKUP A.TXT X.BCK/SAVE/COMMENT=a /b"},
 	}
 
 	for _, tc := range cases {

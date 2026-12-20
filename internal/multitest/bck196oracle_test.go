@@ -120,9 +120,6 @@ var bck196Differences = map[string]string{
 	"D07": "/VERIFY on a listing to NL: (subtask 11)",
 	"D08": "/INTERCHANGE on a listing to NL: (subtask 11)",
 	"D09": "D1.BCK's directory files restored, saved by govax only (subtask 14)",
-
-	"E01": "the recorded command's blanks, the continuation prompt's NUL (subtask 9)",
-	"E02": "the recorded command's blanks (subtask 9)",
 }
 
 // bck196Masks even out what can't read the same on two systems, in

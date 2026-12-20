@@ -341,7 +341,7 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
 8. The tape qualifiers (Question 2), BADQUAL and BUFFQUAL, /COMMENT
    after the verb, tests. (done 2026-12-20)
 9. The recorded command's join (case E), and the continuation prompt
-   without its NUL, tests.
+   without its NUL, tests. (done 2026-12-20)
 10. BACKUP's summary names the device a save set was written on as
     VMS does, the physical device (`_SIMVAX$DUA0:`): govax records the
     name as typed or as a logical name gives it (`_NODE$SYS$SYSDEVICE:`,
@@ -555,3 +555,17 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
   govax too. HELP BACKUP has an entry for each tape qualifier. Tests:
   dclcmd's `TestBackupTapeQualifiers`, console's
   `TestBackupCommandParse` (the kit's command).
+
+### 2026-12-20 — The recorded command and the continued prompt (subtask 9)
+
+- `recordedCommand` drops the blanks before a qualifier's "/" outside
+  quotes, as VMS 7.1 recorded E1.BCK's and E2.BCK's commands; the rest
+  of the rule (runs of blanks one, quotes off, upper case outside them)
+  was there.
+- A continued line's `_$ ` is written without the NUL before DCL's `$ `:
+  at a driven console (`console/drivenloop.go`, a `PromptLine` while
+  the dispatcher is continuing), at a user's terminal
+  (`subprocessCLI.readCommand`), and at the Ctrl/Y level
+  (`dclcontroly.go`). The oracle's E01 and E02 match VMS. Tests:
+  dclcmd's `TestRecordedCommand` (E01 and E02's commands), multitest's
+  `TestContinuedPrompt` (a user's terminal; the console's is E01).

@@ -52,13 +52,14 @@ func (c *Console) RunDriven(d *Dispatcher, h PromptHistory, confirmEnd func() bo
 		}
 
 		// DCL's prompt is written as VMS's DCL writes it, the debugger's
-		// as it is (dclshell.PromptKind).
+		// as it is (dclshell.PromptKind). A continued line's "_$ " has
+		// no NUL before it (VMS 7.1: testdata/bck196's E01).
 		kind := dclshell.PromptLine
 
-		switch mode {
-		case "":
+		switch {
+		case mode == "" && !d.Continuing():
 			kind = dclshell.PromptCommand
-		case "debug":
+		case mode == "debug":
 			kind = dclshell.PromptPlain
 		}
 

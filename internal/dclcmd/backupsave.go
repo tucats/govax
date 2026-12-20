@@ -581,7 +581,10 @@ func (c *Context) saveSetOwner(cmd BackupCommand) (ondisk.Uic, error) {
 
 // recordedCommand is a command line as BACKUP records it: as DCL hands
 // it over, its quoted strings' quotes gone ("" a quote), the rest upper
-// case, each run of blanks one blank.
+// case, each run of blanks one blank, and none before a qualifier's "/"
+// (VMS 7.1: testdata/bck196's E01 and E02, "...8192   /COMMENT=lower_case"
+// recorded "...8192/COMMENT=LOWER_CASE", and a continued line's
+// "-" then "     /COMMENT" joined the same way).
 func recordedCommand(line string) string {
 	line = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "$"))
 
@@ -600,7 +603,7 @@ func recordedCommand(line string) string {
 			continue
 		}
 
-		if blank && b.Len() > 0 {
+		if blank && b.Len() > 0 && (quoted || ch != '/') {
 			b.WriteByte(' ')
 		}
 

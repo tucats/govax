@@ -962,7 +962,7 @@ func (cli *subprocessCLI) nextLine() (string, bool, error) {
 		// The read recalls from DCL's recall buffer, and starts with a
 		// command RECALL put back, which is kept until a line comes
 		// (corevms.TerminalReadOptions).
-		line, ok, err := cli.readCommand(prompt)
+		line, ok, err := cli.readCommand(prompt, cli.continued != "")
 
 		// Ctrl/Z at a session's prompt is DCL's EXIT, which at command
 		// level 0 does nothing: the prompt comes again (testdata/tt143's
@@ -1131,10 +1131,19 @@ func (cli *subprocessCLI) readInput(maxLen int) (string, bool) {
 }
 
 // readCommand reads a command line from the CLI's input, the terminal,
-// with its recall buffer and a recalled command's text.
-func (cli *subprocessCLI) readCommand(prompt string) (string, bool, error) {
+// with its recall buffer and a recalled command's text; continued says
+// it goes on from a line that ended in a hyphen.
+func (cli *subprocessCLI) readCommand(prompt string, continued bool) (string, bool, error) {
 	if in, ok := cli.input.(corevms.RecallInput); ok {
-		return in.ReadLineWith(prompt, cli.terminalOptions(true))
+		opts := cli.terminalOptions(true)
+
+		// A continued line's "_$ " is written without the NUL DCL's
+		// prompt has (VMS 7.1: testdata/bck196's E01).
+		if continued {
+			opts.Command = false
+		}
+
+		return in.ReadLineWith(prompt, opts)
 	}
 
 	return cli.input.ReadLine(prompt)

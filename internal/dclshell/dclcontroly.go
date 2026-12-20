@@ -692,12 +692,13 @@ func (c *Interpreter) readControlY(prompt *controlYPrompt, level *commandLevel) 
 	held := ""
 
 	for c.Running() {
-		ask := c.commandPrompt()
+		ask, kind := c.commandPrompt(), PromptCommand
 		if held != "" {
-			ask = "_" + ask
+			// A continued line's prompt has no NUL (PromptLine).
+			ask, kind = "_"+ask, PromptLine
 		}
 
-		line, ok := c.readTerminalAs(ask, PromptCommand)
+		line, ok := c.readTerminalAs(ask, kind)
 		if !ok {
 			if c.machine.Engine != nil && isAttentionKey(c.machine.Engine.PendingAttention()) {
 				c.forgetAttention()
