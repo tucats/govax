@@ -1,0 +1,201 @@
+	.TITLE	FAT196	Phase 196's record attribute setter
+	.IDENT	/V1.0/
+;
+; FAT196 file: shows a file's record attributes, changes the ones the
+; global symbols FAT_RFM, FAT_RAT, FAT_LRL, and FAT_MRS give (each a
+; decimal number; a symbol that is missing or empty leaves its field as
+; it is), then shows them again:
+;
+;	#FAT before RFM=0 ORG=0 RAT=0 LRL=0 MRS=512
+;	#FAT after RFM=1 ORG=0 RAT=0 LRL=32256 MRS=32256
+;
+; RFM is the record format (0 undefined, 1 fixed, 2 variable, 3 VFC,
+; 4 stream, 5 stream_LF, 6 stream_CR), ORG the organization (0
+; sequential), RAT the record attributes byte, LRL the record size
+; (FAT$W_RSIZE), and MRS the maximum record size (FAT$W_MAXREC).
+;
+; It reads and writes the file header's record attribute area
+; (ATR$C_RECATTR) with $QIO: IO$_ACCESS and IO$_MODIFY on the file's
+; ID, without opening the file, so it works whatever the record format
+; is. This is how a program repaired a file's attributes before SET
+; FILE/ATTRIBUTE existed. A failure ends the image with its status,
+; which DCL shows.
+;
+; Build: MACRO FAT196, then LINK FAT196, then FAT196 :== $dir:FAT196.
+; The descriptors are static text descriptors (class 1, type 14), each
+; .LONG ^X010E0000 plus its length.
+;
+	$IODEF
+	$ATRDEF
+	$FIBDEF
+	$NAMDEF
+	$FABDEF
+
+; The record attribute area's fields (FAT$ in the I/O User's Reference
+; Manual): the record type byte (the format in bits 0 to 3, the
+; organization in bits 4 to 7), the record attributes byte, the record
+; size (LRL), and the maximum record size (MRS).
+FAT_RTYPE	= 0
+FAT_RATTRIB	= 1
+FAT_RSIZE	= 2
+FAT_MAXREC	= 16
+
+	.PSECT	FAT196_DATA,NOEXE,WRT,QUAD
+
+FILE_D:	.LONG	^X010E00FF		; LIB$GET_FOREIGN's result
+	.ADDRESS FILE_BUF
+FILE_LEN:
+	.WORD	0
+FILE_BUF:
+	.BLKB	255
+
+	.ALIGN	LONG
+FAB:	$FAB	FNA=FILE_BUF,NAM=NAM
+NAM:	$NAM	ESA=ES_BUF,ESS=255,RSA=RS_BUF,RSS=255
+ES_BUF:	.BLKB	255
+RS_BUF:	.BLKB	255
+
+	.ALIGN	LONG
+DEV_D:	.LONG	^X010E0000		; the device, NAM$T_DVI's counted name
+	.ADDRESS NAM+NAM$T_DVI+1
+CHAN:	.WORD	0
+
+	.ALIGN	QUAD
+IOSB:	.BLKQ	1
+FIB_D:	.LONG	FIB$K_LENGTH		; the FIB: the file's ID, nothing else
+	.ADDRESS FIB
+FIB:	.BLKB	FIB$K_LENGTH
+
+	.ALIGN	LONG
+ATR:	.WORD	ATR$S_RECATTR,ATR$C_RECATTR	; the attribute list
+	.ADDRESS FAT
+	.LONG	0
+FAT:	.BLKB	ATR$S_RECATTR
+
+SYM_D:	.LONG	^X010E001F		; LIB$GET_SYMBOL's result
+	.ADDRESS SYM_BUF
+SYM_LEN:
+	.WORD	0
+SYM_BUF:
+	.BLKB	31
+	.ALIGN	LONG
+VALUE:	.LONG	0
+
+OUT_D:	.LONG	^X010E0084		; $FAOL's output
+	.ADDRESS OUT_BUF
+OUT_LEN:
+	.WORD	0
+OUT_BUF:
+	.BLKB	132
+	.ALIGN	LONG
+PRM:	.BLKL	6			; $FAOL's parameters
+
+CTR:	.ASCID	/#FAT !AS RFM=!UL ORG=!UL RAT=!UL LRL=!UL MRS=!UL/
+BEFORE:	.ASCID	/before/
+AFTER:	.ASCID	/after/
+N_RFM:	.ASCID	/FAT_RFM/
+N_RAT:	.ASCID	/FAT_RAT/
+N_LRL:	.ASCID	/FAT_LRL/
+N_MRS:	.ASCID	/FAT_MRS/
+
+	.PSECT	FAT196_CODE,EXE,NOWRT,LONG
+
+	.ENTRY	FAT196,^M<R2,R3,R4,R5>
+	PUSHAW	FILE_LEN		; the file named on the command line
+	CLRL	-(SP)
+	PUSHAQ	FILE_D
+	CALLS	#3,G^LIB$GET_FOREIGN
+	BLBS	R0,1$
+	RET
+1$:	MOVB	FILE_LEN,FAB+FAB$B_FNS
+	$PARSE	FAB=FAB			; its device and file ID
+	BLBS	R0,2$
+	RET
+2$:	$SEARCH	FAB=FAB
+	BLBS	R0,3$
+	RET
+3$:	MOVZBW	NAM+NAM$T_DVI,DEV_D
+	$ASSIGN_S DEVNAM=DEV_D,CHAN=CHAN
+	BLBS	R0,4$
+	RET
+4$:	MOVC3	#6,NAM+NAM$W_FID,FIB+FIB$W_FID
+	BSBW	READ_FAT
+	BLBS	R0,5$
+	RET
+5$:	MOVAQ	BEFORE,R2
+	BSBW	SHOW
+
+	MOVAQ	N_RFM,R2		; the record format: the low four bits
+	BSBW	GETSYM
+	BLBC	R0,10$
+	BICB2	#^X0F,FAT+FAT_RTYPE
+	BICL3	#^C^X0F,VALUE,R1
+	BISB2	R1,FAT+FAT_RTYPE
+10$:	MOVAQ	N_RAT,R2
+	BSBW	GETSYM
+	BLBC	R0,11$
+	MOVB	VALUE,FAT+FAT_RATTRIB
+11$:	MOVAQ	N_LRL,R2
+	BSBW	GETSYM
+	BLBC	R0,12$
+	MOVW	VALUE,FAT+FAT_RSIZE
+12$:	MOVAQ	N_MRS,R2
+	BSBW	GETSYM
+	BLBC	R0,13$
+	MOVW	VALUE,FAT+FAT_MAXREC
+
+13$:	$QIOW_S	CHAN=CHAN,FUNC=#IO$_MODIFY,IOSB=IOSB,P1=FIB_D,P5=#ATR
+	BLBC	R0,14$
+	MOVZWL	IOSB,R0
+	BLBS	R0,15$
+14$:	RET
+15$:	BSBW	READ_FAT
+	BLBS	R0,16$
+	RET
+16$:	MOVAQ	AFTER,R2
+	BSBW	SHOW
+	MOVL	#1,R0
+	RET
+
+; READ_FAT reads the record attribute area into FAT; R0 is the status.
+READ_FAT:
+	$QIOW_S	CHAN=CHAN,FUNC=#IO$_ACCESS,IOSB=IOSB,P1=FIB_D,P5=#ATR
+	BLBC	R0,1$
+	MOVZWL	IOSB,R0
+1$:	RSB
+
+; GETSYM reads the symbol R2 names into VALUE; R0 is odd if it has a
+; value, even if it is missing or empty.
+GETSYM:
+	CLRW	SYM_LEN
+	PUSHAW	SYM_LEN
+	PUSHAQ	SYM_D
+	PUSHL	R2
+	CALLS	#3,G^LIB$GET_SYMBOL
+	BLBC	R0,1$
+	TSTW	SYM_LEN
+	BEQL	2$
+	PUSHAL	VALUE
+	PUSHAB	SYM_BUF
+	MOVZWL	SYM_LEN,-(SP)
+	CALLS	#3,G^LIB$CVT_DTB
+	RSB
+2$:	CLRL	R0
+1$:	RSB
+
+; SHOW writes the #FAT line, its word the string R2 describes.
+SHOW:	MOVL	R2,PRM
+	MOVZBL	FAT+FAT_RTYPE,R1
+	BICL3	#^C^X0F,R1,PRM+4
+	EXTZV	#4,#4,R1,PRM+8
+	MOVZBL	FAT+FAT_RATTRIB,PRM+12
+	MOVZWL	FAT+FAT_RSIZE,PRM+16
+	MOVZWL	FAT+FAT_MAXREC,PRM+20
+	MOVW	#132,OUT_D
+	$FAOL_S	CTRSTR=CTR,OUTLEN=OUT_LEN,OUTBUF=OUT_D,PRMLST=PRM
+	MOVW	OUT_LEN,OUT_D
+	PUSHAQ	OUT_D
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RSB
+
+	.END	FAT196

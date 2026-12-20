@@ -1,0 +1,279 @@
+! bck196.script - Phase 196's probe (README.md): save sets from
+! elsewhere. What VMS 7.1's BACKUP does with a save set whose record
+! attributes are wrong, SET FILE/ATTRIBUTE, a save set govax wrote,
+! /INTERCHANGE and /VERIFY, the command a save set records, and the
+! tape qualifiers on a disk save set. "govax probe testdata/bck196"
+! runs it, in the probe's directory on the exchange volume, logged in
+! as SYSTEM.
+!
+! S00 runs BCK196.COM: FAT196 built, the tree [.T196...] made, and
+! VMS's save sets of it, S.BCK (32256-byte blocks) and S8.BCK (8192).
+! ST shows $STATUS. FAT196 shows a file's record attributes before and
+! after it changes them ("#FAT" lines; U FAT and U RAT, U196.COM).
+
+INCLUDE "dcl.inc"
+
+SET SIZE 132 24
+SET TIMEOUT 60
+SET FAILURE CONTINUE
+IF TARGET VMS
+    SET KEYDELAY 50
+    WATCH "sim> " STOP
+END IF
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+END RECOVER
+
+! LISTS: a save set listed to NL:, so that only BACKUP's messages show,
+! then $STATUS.
+PROCEDURE LISTS file
+    DCL "BACKUP/LIST=NL: <$file>/SAVE_SET"
+    DCL "ST"
+END PROCEDURE
+
+! ATTR is a case of one set of record attributes: a copy of the save
+! set (S.BCK unless one is given) given format r, LRL l, and MRS m by
+! FAT196, then listed, then deleted. A value of "" leaves its field
+! as the copy has it.
+!
+! Example:
+!   ATTR B12 1 32256 32256 SAVESET "S8.BCK" WHAT "(8192-byte blocks)"
+PROCEDURE ATTR id r l m SAVESET="S.BCK" WHAT=""
+    CASE <$id> "<$SAVESET> as RFM=<$r> LRL=<$l> MRS=<$m> <$WHAT>"
+        DCL "COPY <$SAVESET> <$id>.BCK"
+        DCL "U FAT <$id>.BCK <$r> <$l> <$m>"
+        LISTS "<$id>.BCK"
+        DCL "DELETE <$id>.BCK;*"
+    END CASE
+END PROCEDURE
+
+! TAPE is a case of a command qualifier on a disk save: the case's id,
+! then the qualifier and the rest of the command.
+PROCEDURE TAPE id qualifier rest...
+    CASE <$id> "BACKUP<$qualifier> on a disk save set"
+        DCL "BACKUP<$qualifier> <$rest>"
+        DCL "ST"
+    END CASE
+END PROCEDURE
+
+! TAPEOUT is a case of an output qualifier on a disk save set.
+PROCEDURE TAPEOUT id output
+    CASE <$id> "<$output> on a disk save set"
+        DCL "BACKUP [.T196]A.TXT <$output>"
+        DCL "ST"
+    END CASE
+END PROCEDURE
+
+CASE S00 "the starting point: FAT196, the tree, and VMS's save sets"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+    DCL "SHOW DEFAULT"
+    DCL "@BCK196" TIMEOUT 300
+END CASE
+
+! A: SET FILE/ATTRIBUTE, if VMS 7.1 VAX has it (it came in 7.2, by
+! recollection). A01 repairs a copy of S.BCK made "undefined, 512"
+! (a save set copied in by COPY/BINARY) and lists it; A02 to A04 are a
+! keyword that isn't one, a value too large for its word, and the
+! DCL Dictionary's Example 5 form.
+CASE A01 "SET FILE/ATTRIBUTE repairs a save set's records"
+    DCL "COPY S.BCK A1.BCK"
+    DCL "U FAT A1.BCK 0 0 512"
+    DCL "SET FILE/ATTRIBUTE=(RFM:FIX,LRL:32256,MRS:32256)/LOG A1.BCK"
+    DCL "ST"
+    DCL "FAT196 A1.BCK"
+    LISTS "A1.BCK"
+END CASE
+
+CASE A02 "SET FILE/ATTRIBUTE: a keyword that isn't one"
+    DCL "SET FILE/ATTRIBUTE=(RFM:XYZ) A1.BCK"
+    DCL "ST"
+    DCL "SET FILE/ATTRIBUTE=(QQQ:1) A1.BCK"
+    DCL "ST"
+END CASE
+
+CASE A03 "SET FILE/ATTRIBUTE: a value too large"
+    DCL "SET FILE/ATTRIBUTE=(LRL:70000) A1.BCK"
+    DCL "ST"
+    DCL "FAT196 A1.BCK"
+END CASE
+
+CASE A04 "SET FILE/ATTRIBUTES=ORG:SEQ/LOG, one keyword"
+    DCL "SET FILE/ATTRIBUTES=ORG:SEQ/LOG A1.BCK"
+    DCL "ST"
+    DCL "DELETE A1.BCK;*"
+END CASE
+
+! B: which record attributes VMS's BACKUP takes. B00 is S.BCK as VMS
+! wrote it, listed in full. Then copies of S.BCK given each format and
+! size, listed to NL:. RFM is 0 undefined, 1 fixed, 2 variable, 5
+! stream_LF.
+CASE B00 "S.BCK as VMS wrote it"
+    DCL "FAT196 S.BCK"
+    DCL "BACKUP/LIST S.BCK/SAVE_SET"
+    DCL "ST"
+END CASE
+
+ATTR B01 0 0 512 WHAT "(COPY/BINARY's, a download's)"
+ATTR B02 0 32256 32256
+ATTR B03 1 512 512
+ATTR B04 1 8192 8192
+ATTR B05 2 32256 32256
+ATTR B06 5 0 0
+ATTR B07 1 32256 0 WHAT "(MRS zero)"
+ATTR B08 1 0 32256 WHAT "(LRL zero)"
+ATTR B09 1 512 32256 WHAT "(LRL 512)"
+ATTR B10 1 32256 512 WHAT "(MRS 512)"
+ATTR B11 0 0 32256 WHAT "(undefined, MRS the block size)"
+ATTR B12 1 32256 32256 SAVESET "S8.BCK" WHAT "(8192-byte blocks)"
+ATTR B13 1 8192 8192 SAVESET "S8.BCK" WHAT "(8192-byte blocks)"
+ATTR B14 0 0 512 SAVESET "S8.BCK" WHAT "(8192-byte blocks)"
+
+! B15 and B16: a restore and a compare of S.BCK as a download, to see
+! whether more than the listing refuses it.
+CASE B15 "a restore of S.BCK as a download"
+    DCL "COPY S.BCK B15.BCK"
+    DCL "U FAT B15.BCK 0 0 512"
+    DCL "BACKUP/LOG B15.BCK/SAVE_SET [.R15...]"
+    DCL "ST"
+    DCL "DIRECTORY [.R15...]"
+END CASE
+
+CASE B16 "a compare of S.BCK as a download"
+    DCL "BACKUP/COMPARE B15.BCK/SAVE_SET [*...]"
+    DCL "ST"
+    DCL "DELETE B15.BCK;*"
+END CASE
+
+! C: G196.BCK, a save set govax wrote of the same tree (8192-byte
+! blocks, group size 10, the directories and A.TXT's ACL in it), sent
+! byte for byte, so that it arrives "undefined, 512". It names its
+! files [BCK196.T196...], as VMS's tree is named here (MKG196.COM made
+! it so). C01 lists it as it is; C02 gives it fixed 8192-byte records
+! and lists it in full; C03 compares it with VMS's tree, the files
+! where the save set says they were ([*...]); C04 restores it and
+! looks at what came back, the ACL included.
+CASE C01 "govax's G196.BCK as it arrives"
+    DCL "FAT196 G196.BCK"
+    LISTS "G196.BCK"
+END CASE
+
+CASE C02 "G196.BCK given fixed 8192-byte records"
+    DCL "U FAT G196.BCK 1 8192 8192"
+    DCL "BACKUP/LIST/FULL G196.BCK/SAVE_SET"
+    DCL "ST"
+END CASE
+
+CASE C03 "G196.BCK compared with VMS's tree"
+    DCL "BACKUP/COMPARE/LOG G196.BCK/SAVE_SET [*...]"
+    DCL "ST"
+END CASE
+
+CASE C04 "G196.BCK restored"
+    DCL "BACKUP/LOG G196.BCK/SAVE_SET [.RC4...]"
+    DCL "ST"
+    DCL "DIRECTORY/SIZE=ALL/SECURITY [.RC4...]"
+    DCL "F = F$SEARCH(""[.RC4...]B.DAT"")"
+    DCL "DIFFERENCES 'F' [.T196]B.DAT"
+    DCL "ST"
+END CASE
+
+! D: /INTERCHANGE and /VERIFY. D01 and D02 save the tree's text files
+! by [.T196...]*.TXT, without and with /INTERCHANGE (do the
+! directories the search goes into, and A.TXT's ACL, go in?); D03
+! names the directories itself. D04 and D05 are /VERIFY on a save and
+! a restore; D06 /VERIFY with /NEW_VERSION; D07 and D08 /VERIFY and
+! /INTERCHANGE on a list; D09 /INTERCHANGE on a restore (is the ACL
+! restored?).
+CASE D01 "a save without /INTERCHANGE"
+    DCL "BACKUP/LOG [.T196...]*.TXT;* D1.BCK/SAVE_SET/BLOCK_SIZE=8192"
+    DCL "ST"
+    DCL "BACKUP/LIST/FULL D1.BCK/SAVE_SET"
+END CASE
+
+CASE D02 "a save with /INTERCHANGE"
+    DCL "BACKUP/INTERCHANGE/LOG [.T196...]*.TXT;* D2.BCK/SAVE_SET/BLOCK_SIZE=8192"
+    DCL "ST"
+    DCL "BACKUP/LIST/FULL D2.BCK/SAVE_SET"
+END CASE
+
+CASE D03 "/INTERCHANGE, the directories named"
+    DCL "BACKUP/INTERCHANGE/LOG [.T196]*.*;*,[.T196.SUB1]*.*;* D3.BCK/SAVE_SET/BLOCK_SIZE=8192"
+    DCL "ST"
+    DCL "BACKUP/LIST D3.BCK/SAVE_SET"
+END CASE
+
+CASE D04 "/VERIFY on a save"
+    DCL "BACKUP/VERIFY/LOG [.T196...]*.*;* D4.BCK/SAVE_SET/BLOCK_SIZE=8192"
+    DCL "ST"
+END CASE
+
+CASE D05 "/VERIFY on a restore"
+    DCL "BACKUP/VERIFY/LOG D4.BCK/SAVE_SET [.R5...]"
+    DCL "ST"
+END CASE
+
+CASE D06 "/VERIFY with /NEW_VERSION"
+    DCL "BACKUP/VERIFY/LOG D4.BCK/SAVE_SET [.R5...]/NEW_VERSION"
+    DCL "ST"
+    DCL "DIRECTORY [.R5...]"
+END CASE
+
+CASE D07 "/VERIFY on a list"
+    DCL "BACKUP/VERIFY/LIST=NL: D4.BCK/SAVE_SET"
+    DCL "ST"
+END CASE
+
+CASE D08 "/INTERCHANGE on a list"
+    DCL "BACKUP/INTERCHANGE/LIST=NL: D1.BCK/SAVE_SET"
+    DCL "ST"
+END CASE
+
+CASE D09 "/INTERCHANGE on a restore"
+    DCL "BACKUP/INTERCHANGE/LOG D1.BCK/SAVE_SET [.R9...]"
+    DCL "ST"
+    DCL "DIRECTORY/SECURITY [.R9...]"
+END CASE
+
+! E: the command a save set records. E01 is typed on three lines, the
+! first ending in a blank and a hyphen, the second in a hyphen alone,
+! the third starting with blanks, with a quoted mixed-case /COMMENT
+! holding two blanks together and a doubled quote. E02 is the same
+! command on one line with runs of blanks between its parts.
+CASE E01 "a continued command, as BACKUP records it"
+    DCL "BACKUP [.T196]A.TXT -" PROMPT "_$ "
+    DCL "E1.BCK/SAVE_SET/BLOCK_SIZE=8192-" PROMPT "_$ "
+    DCL "     /COMMENT=""Mixed Case,  two blanks, a """"quote"""""""
+    DCL "ST"
+    DCL "BACKUP/LIST E1.BCK/SAVE_SET"
+END CASE
+
+CASE E02 "a command with runs of blanks"
+    DCL "BACKUP   [.T196]A.TXT    E2.BCK/SAVE_SET/BLOCK_SIZE=8192   /COMMENT=lower_case"
+    DCL "ST"
+    DCL "BACKUP/LIST E2.BCK/SAVE_SET"
+END CASE
+
+! F: the tape qualifiers on a disk save set, as the kit's builder used
+! them (BLS32047.A's command: .../LABEL=(BLISS)/SAVE/NOASSIST
+! /IGNORE=LABEL), one at a time, then the kit's together.
+CASE F01 "/LABEL on a disk save set"
+    DCL "BACKUP [.T196]A.TXT F1.BCK/SAVE_SET/LABEL=(BLISS)"
+    DCL "ST"
+    DCL "BACKUP/LIST F1.BCK/SAVE_SET"
+END CASE
+
+FOR c IN "F02 /NOASSIST [.T196]A.TXT F2.BCK/SAVE_SET" "F03 /ASSIST [.T196]A.TXT F3.BCK/SAVE_SET" "F04 /IGNORE=LABEL_PROCESSING [.T196]A.TXT F4.BCK/SAVE_SET" "F05 /IGNORE=LABEL [.T196]A.TXT F5.BCK/SAVE_SET" "F06 /EXACT_ORDER [.T196]A.TXT F6.BCK/SAVE_SET" "F07 /RELEASE_TAPE [.T196]A.TXT F7.BCK/SAVE_SET" "F08 /BUFFER_COUNT=3 [.T196]A.TXT F8.BCK/SAVE_SET"
+    TAPE <$c>
+END FOR
+
+FOR c IN "F11 F11.BCK/SAVE_SET/REWIND" "F12 F12.BCK/SAVE_SET/DENSITY=1600" "F13 F13.BCK/SAVE_SET/TAPE_EXPIRATION=1-JAN-2030" "F14 F14.BCK/SAVE_SET/MEDIA_FORMAT=COMPACTION" "F15 F15.BCK/SAVE_SET/INITIALIZE" "F16 F16.BCK/SAVE_SET/NOREWIND"
+    TAPEOUT <$c>
+END FOR
+
+CASE F20 "the kit's qualifiers together"
+    DCL "BACKUP/COMMENT=""Kit""/INTERCHANGE/LOG/VERIFY [.T196]A.TXT,B.DAT F20.BCK/LABEL=(BLISS)/SAVE/NOASSIST/IGNORE=LABEL"
+    DCL "ST"
+    DCL "BACKUP/LIST F20.BCK/SAVE_SET"
+END CASE

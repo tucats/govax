@@ -244,6 +244,9 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
 
 ## Questions for the author
 
+*The author accepted every recommendation (2026-12-20): 1 (a), 2 yes,
+3 yes.*
+
 1. **A save set VMS refuses: refuse it in govax too?** (a) Refuse with
    NOTSAVESET as VMS does, plus govax's SAVESETATTR line naming the
    repair (proposed: VMS's behavior, and govax still explains). (b) Read
@@ -262,10 +265,10 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
 ## Subtasks
 
 1. Survey and plan (this doc). (done 2026-12-20)
-2. The probe, `testdata/bck196`: SETFAT.MAR and its build, the
-   procedures, the script, the `.probe`, and a README. A dry run at
-   govax (`--connection govax`, on a copy), then the author's run on
-   simh.
+2. The probe, `testdata/bck196`: FAT196.MAR (the plan's SETFAT) and
+   its build, the procedures, the script, the `.probe`, and a README. A
+   dry run at govax (`--connection govax`, on a copy), then the author's
+   run on simh. (written 2026-12-20; the run on simh is to come)
 3. VMS's answers folded into the decisions, and `TestBCK196Oracle`
    started, each difference listed against the subtask that removes it.
 4. SET FILE/ATTRIBUTE: the grammar, `dclcmd`'s keyword list, the rms
@@ -277,11 +280,17 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
 7. BACKUP/INTERCHANGE, tests.
 8. The tape qualifiers (Question 2), tests.
 9. The recorded command's join (case E), tests.
-10. The oracle complete. Documents: USERS-GUIDE.md (BACKUP, SET FILE,
+10. BACKUP's summary names the device a save set was written on as
+    VMS does, the physical device (`_SIMVAX$DUA0:`): govax records the
+    name as typed or as a logical name gives it (`_NODE$SYS$SYSDEVICE:`,
+    `_NODE$SYS$SYSROOT:`; found making G196.BCK, subtask 2).
+11. BACKUP/LIST=NL: (a listing to a device that isn't a disk): govax
+    refuses it with `%RMS-F-DEV` (found in subtask 2's dry run).
+12. The oracle complete. Documents: USERS-GUIDE.md (BACKUP, SET FILE,
     bringing a save set in), HELP BACKUP and HELP SET FILE, DEVIATIONS.md,
     PLAN.md's summary, its candidate entry marked "taken up as Phase
     196", CLAUDE.md's phase list.
-11. The author's hands-on check: the BLISS-32 kit installed by
+13. The author's hands-on check: the BLISS-32 kit installed by
     VMSINSTAL on the simh VAX from save sets govax made or repaired.
 
 ## Progress log
@@ -298,6 +307,25 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
   which attribute VMS checks.
 - Found that SET FILE/ATTRIBUTE needs no new `ods2` API, and that
   `$QIO`'s `IO$_MODIFY` already writes ATR$C_RECATTR at govax, so the
-  probe's SETFAT program runs at both.
+  probe's SETFAT program (FAT196) runs at both.
 - Wrote the decisions and three questions. Paused for the author's
   review.
+
+### 2026-12-20 — Plan accepted; subtask 2's probe written
+
+- The author accepted every recommendation, and the phase runs subtask
+  to subtask, stopping for the simh run and the hands-on check.
+- Wrote `testdata/bck196`: FAT196.MAR (the plan's SETFAT; a foreign
+  command over IO$_ACCESS and IO$_MODIFY with ATR$C_RECATTR, its
+  values from the global symbols FAT_RFM, FAT_RAT, FAT_LRL, and FAT_MRS,
+  so that it needs no parser), BCK196.COM (the setup), U196.COM (the
+  tree and the housekeeping), MKG196.COM (G196.BCK made at govax), the
+  script's 52 cases (A to F, the doc's six probe questions), and the
+  README.
+- The dry run at govax ran every case. FAT196 reads and writes the
+  record attributes at govax as intended. Two govax bugs found, now
+  subtasks 10 and 11: the summary's "Written on" device is the name as
+  typed or a logical name's (`_BABYGRAND$SYS$SYSDEVICE:`), and
+  BACKUP/LIST=NL: is `%RMS-F-DEV`. The cases for the qualifiers govax
+  lacks failed as expected (IVQUAL, IVKEYW).
+- Paused for the author's run on the simh VAX.

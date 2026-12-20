@@ -1,0 +1,25 @@
+! bck196.probe: Phase 196's probe (README.md), save sets from
+! elsewhere: what VMS 7.1's BACKUP does with a save set whose record
+! attributes are wrong, SET FILE/ATTRIBUTE, a save set govax wrote,
+! /INTERCHANGE and /VERIFY, the recorded command, and the tape
+! qualifiers on a disk save set.
+!
+!     govax probe --connection simh testdata/bck196
+PROBE bck196
+    SCRIPT "bck196.script"
+    SEND "BCK196.COM"
+    SEND "U196.COM"
+    SEND "FAT196.MAR"
+    SEND "G196.BCK" BINARY
+    FETCH "S.BCK" AS "vax/s.bck" BINARY
+    FETCH "S8.BCK" AS "vax/s8.bck" BINARY
+    FETCH "D1.BCK" AS "vax/d1.bck" BINARY
+    FETCH "D2.BCK" AS "vax/d2.bck" BINARY
+    FETCH "D3.BCK" AS "vax/d3.bck" BINARY
+    FETCH "D4.BCK" AS "vax/d4.bck" BINARY
+    FETCH "E1.BCK" AS "vax/e1.bck" BINARY
+    FETCH "E2.BCK" AS "vax/e2.bck" BINARY
+    FETCH "F20.BCK" AS "vax/f20.bck" BINARY
+    CAPTURE "vax/bck196.capture"
+    ACCOUNT SYSTEM
+END PROBE
