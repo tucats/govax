@@ -1739,6 +1739,9 @@ func securityOptions(r *dcl.Result, form dclcmd.SecurityForm, files []string) (d
 	opts.HasEraseOnDelete = r.Present("ERASE_ON_DELETE")
 	opts.EraseOnDelete = !r.Negated("ERASE_ON_DELETE")
 
+	// SET FILE/ATTRIBUTES' keywords and their values (Phase 196).
+	opts.Attributes = r.KeywordValues("ATTRIBUTES")
+
 	for _, item := range r.List("LIKE") {
 		if key, file, ok := strings.Cut(item, "="); ok && strings.HasPrefix("NAME", strings.ToUpper(key)) {
 			opts.Like = file

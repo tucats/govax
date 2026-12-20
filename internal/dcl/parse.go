@@ -246,6 +246,53 @@ func (r *Result) KeywordTexts(name string) []string {
 	return values(v)
 }
 
+// KeywordValue is one keyword of a keyword-typed parameter or qualifier
+// as a command gave it: the keyword's full name (whatever abbreviation
+// the line used), whether it was given with NO, and its own values. A
+// value that is itself a keyword is that keyword's full name; any other
+// is its text as given, for the command to check.
+type KeywordValue struct {
+	Name    string
+	Negated bool
+	Values  []string
+}
+
+// KeywordValues returns a keyword-typed parameter's or qualifier's
+// keywords in the order given, each with its values (KeywordValue): for
+// a command that reads keywords with values of its own, as SET
+// FILE/ATTRIBUTES=(RFM:FIX,LRL:512) does. A keyword's value left out
+// gives it no values, even where its type has a default. Nil if absent,
+// negated, or not keyword-typed.
+func (r *Result) KeywordValues(name string) []KeywordValue {
+	v, ok := r.values[upcase(name)]
+	if !ok || !v.present || v.negated || len(v.keys) == 0 {
+		return nil
+	}
+
+	out := make([]KeywordValue, len(v.keys))
+
+	for i, k := range v.keys {
+		out[i] = KeywordValue{Name: k.Str, Negated: k.negated}
+
+		sub := k.sub
+		switch {
+		case sub == nil || sub.defaulted:
+		case len(sub.keys) > 0:
+			for _, s := range sub.keys {
+				out[i].Values = append(out[i].Values, s.Str)
+			}
+		case sub.list != nil:
+			out[i].Values = append([]string(nil), sub.list...)
+		case sub.isString:
+			out[i].Values = []string{sub.str}
+		default:
+			out[i].Values = []string{strconv.FormatInt(sub.i, 10)}
+		}
+	}
+
+	return out
+}
+
 // setList records a /list value: its elements, plus the first element as
 // the item's plain String/Keyword value.
 func (r *Result) setList(name string, vals []Value) {

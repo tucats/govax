@@ -780,9 +780,10 @@
 
 2 FILE
 
-   Changes the protection or owner of a file.  SET FILE/PROTECTION and
-   SET FILE/OWNER_UIC are the older VMS forms of SET SECURITY/PROTECTION
-   and /OWNER, and share their implementation.  You can specify a list of
+   Changes the characteristics of a file: its protection, its owner, its
+   record attributes, its dates, and its version limit.  SET
+   FILE/PROTECTION and SET FILE/OWNER_UIC are the older VMS forms of SET
+   SECURITY/PROTECTION and /OWNER, and share their implementation.  You can specify a list of
    files, and each one can contain wildcards.  To change the protection
    of a file, you need control access to it.  To give it another owner,
    you need a privilege (HELP SET SECURITY).
@@ -796,8 +797,53 @@
 
      SET FILE/PROTECTION[=(code)] file[,...]
      SET FILE/OWNER_UIC[=uic] file[,...]
+     SET FILE/ATTRIBUTES=(keyword:value[,...]) file[,...]
 
 3 Qualifiers
+/ATTRIBUTES
+
+      /ATTRIBUTES=(keyword:value[,...])
+
+   Changes the record attributes in the header of each file: the values
+   that tell RMS how the bytes of the file make records.  It is a tool
+   for repairing a file, for example one brought in from the host byte
+   for byte, which arrives with undefined records of 512 bytes.  The
+   values are written as given, and nothing checks that they agree with
+   each other or with the contents of the file.  You need write access
+   to the file.  /ATTRIBUTE is accepted too.
+
+   A number is decimal and must fit its field: a byte holds up to 255, a
+   word up to 65,535, and a longword up to 4,294,967,295.  A number that
+   doesn't is refused before any file is changed:
+
+     %SET-E-SYNTAX, error parsing '70000'
+
+   The keywords are:
+
+     BKS:n    Bucket size, in blocks (byte)
+     DEQ:n    Default extension, in blocks (word)
+     EBK:n    End-of-file block (longword)
+     FFB:n    First free byte in the end-of-file block (word)
+     FSZ:n    Size of the fixed control area of VFC records (byte)
+     GBC:n    Global buffer count (word)
+     HBK:n    Highest block (longword).  Accepted, but the file keeps
+              the allocation its header maps.
+     LRL:n    Longest record length (word)
+     MRS:n    Maximum record size (word)
+     ORG:org  Organization: SEQ (sequential), REL (relative), or IDX
+              (indexed)
+     RAT:rat  Record attributes: CR (carriage return), FTN (FORTRAN
+              carriage control), PRN (print file), BLK (records don't
+              cross blocks), MSB (variable-length counts stored most
+              significant byte first), or NONE.  A list in parentheses
+              sets several, as do several RAT keywords; NONE alone
+              clears them.
+     RFM:rfm  Record format: FIX, VAR, VFC, UDF, STM, STMLF, or STMCR
+     VRS:n    Default version limit, for a directory file (word)
+
+   A BACKUP save set has fixed-length records as long as its blocks
+   (Example 2).
+
 /BACKUP
 
    /BEFORE and /SINCE test the backup date of each file.  You must
@@ -888,7 +934,8 @@
      %SET-I-PROTECTED, DUA0:[WORK]FOO.TXT;1 file protection changed to
      S:RWED,O:RWED,G:RE,W:R
 
-   With any other change, the message is %SET-I-MODIFIED.
+   With any other change, the message is %SET-I-MODIFIED.  With
+   /ATTRIBUTES, it is also the $STATUS of the command.
 
 /MODIFIED
 
@@ -933,6 +980,12 @@
    1.$ SET FILE/PROTECTION=(W:R) NOTES.TXT
 
      Lets the world read NOTES.TXT.
+
+   2.$ SET FILE/ATTRIBUTE=(RFM:FIX,LRL:32256,MRS:32256)/LOG KIT.A
+     %SET-I-MODIFIED, DUA0:[KITS]KIT.A;1 modified
+
+     Gives KIT.A, a save set of 32256-byte blocks copied in from the
+     host, the fixed-length records BACKUP needs to read it.
 
 2 LOGINS
 

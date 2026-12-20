@@ -198,11 +198,18 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
    IVKEYW (A02); a value too large for its field is `%SET-E-SYNTAX,
    error parsing '<value>'` (%X107710FA) and changes nothing (A03).
    It needs write access to the file (unconfirmed, as SET
-   FILE/EXPIRATION_DATE's rule is). A file open for writing is refused
-   (SYSTEM-W-ACCONFLICT, as Example 7 shows for SET FILE without
-   /SHARE; unconfirmed for /ATTRIBUTE). The values are written as
-   given, without checking that they make sense together (VMS's manual
-   gives no checks; it is a tool for repairing files). VMS 7.1 VAX has
+   FILE/EXPIRATION_DATE's rule is). A file open for writing isn't
+   refused, as none of SET FILE's other changes are at govax (VMS's
+   Example 7 shows SYSTEM-W-ACCONFLICT for SET FILE without /SHARE;
+   unconfirmed for /ATTRIBUTE, and left for a later look at /SHARE).
+   The values are written as given, without checking that they make
+   sense together (VMS's manual gives no checks; it is a tool for
+   repairing files). HBK is taken and changes nothing: ods2's
+   UpdateHeader keeps the allocation the header maps, as VMS's file
+   system keeps it from a program's write of the attributes
+   (unconfirmed for SET FILE). The RAT keywords one command gives are
+   the record attributes together, `RAT:(CR,BLK)` and `RAT:CR,RAT:BLK`
+   alike, NONE adding nothing (unconfirmed). VMS 7.1 VAX has
    the qualifier (probe A), so Question 3's DEVIATIONS.md note isn't
    needed.
 2. **BACKUP refuses a volume save set whose records VMS refuses**, by
@@ -322,6 +329,7 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
    (done 2026-12-20)
 4. SET FILE/ATTRIBUTE: the grammar, `dclcmd`'s keyword list, the rms
    method, `/LOG`, refusals, HELP SET FILE, tests (dclcmd and rms).
+   (done 2026-12-20)
 5. BACKUP's record check (Question 1): NOTSAVESET by VMS's rule, the
    repair line, tests. Phase 69's Decision 3 marked resolved, and
    `TestBackup69Round2`'s HOST.BCK difference removed.
@@ -431,3 +439,27 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
 - The probe fetches save sets that govax can't make until subtasks 6
   to 8. multitest's new `System.FetchesMayBeMissing` logs such a fetch
   rather than failing, by `exchange.ErrNotOnVolume`.
+
+### 2026-12-20 — SET FILE/ATTRIBUTES (subtask 4)
+
+- The grammar: SET FILE's `/ATTRIBUTES` (and so `/ATTRIBUTE`), a list
+  of the Dictionary's thirteen keywords. ORG, RAT, and RFM take keywords
+  of their own types, so DCL says IVKEYW for `RFM:XYZ` as VMS did (A02).
+  The numbers are strings that SET checks.
+- `dcl.Result.KeywordValues`, new: a keyword-typed item's keywords by
+  their full names, each with its values (a keyword value's full name,
+  any other as typed), for a command that reads keywords with values of
+  its own. Until now only `KeywordTexts`' raw text was there.
+- `dclcmd/setfileattr.go`: the keyword table (field, and the largest
+  number or the keyword values), read before any file is touched, so
+  `LRL:70000` is `%SET-E-SYNTAX, error parsing '70000'`, `$STATUS`
+  %X107710FA with the message shown, and nothing changes (A03).
+  MODIFIED under /LOG is message 53, SET DIRECTORY's, and is the
+  command's status, %X107781AB (A01, A04).
+- `rms/recattr.go`: `SecurityObject.SetRecordAttributes`, a table of
+  setters over `volume.UpdateHeader`, write access checked, named in
+  `TestNoUncheckedAccess`'s list. No new ods2 API.
+- HELP SET FILE: `/ATTRIBUTES`, its keywords, and the save set repair as
+  an example. Tests: dcl's `TestKeywordValues`, dclcmd's
+  `TestSetFileAttributes`. The oracle's A02 to A04 now match VMS; A01
+  waits only on `/LIST=NL:` (subtask 11).

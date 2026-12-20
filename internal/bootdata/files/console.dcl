@@ -2969,6 +2969,49 @@ grammar console
         ! /CONFIRM: each file selected is asked about first.
         qualifier   confirm
 
+    ! SET FILE/ATTRIBUTES=(keyword:value,...) (docs/planning/PHASE-196 -
+    ! save sets from elsewhere.md): the record attributes in a file's
+    ! header, as the DCL Dictionary's table names them. A number is a
+    ! string that SET checks itself (VMS 7.1's SET-E-SYNTAX for
+    ! LRL:70000); ORG, RAT, and RFM take keywords, which DCL checks
+    ! (IVKEYW for RFM:XYZ, testdata/bck196's A02).
+    type file_attributes
+        keyword bks/nonegatable/type=$string/required
+        keyword deq/nonegatable/type=$string/required
+        keyword ebk/nonegatable/type=$string/required
+        keyword ffb/nonegatable/type=$string/required
+        keyword fsz/nonegatable/type=$string/required
+        keyword gbc/nonegatable/type=$string/required
+        keyword hbk/nonegatable/type=$string/required
+        keyword lrl/nonegatable/type=$string/required
+        keyword mrs/nonegatable/type=$string/required
+        keyword org/nonegatable/type=file_organizations/required
+        keyword rat/nonegatable/type=file_record_attributes/list/required
+        keyword rfm/nonegatable/type=file_record_formats/required
+        keyword vrs/nonegatable/type=$string/required
+
+    type file_organizations
+        keyword idx
+        keyword rel
+        keyword seq
+
+    type file_record_attributes
+        keyword blk
+        keyword cr
+        keyword ftn
+        keyword msb
+        keyword none
+        keyword prn
+
+    type file_record_formats
+        keyword fix
+        keyword stm
+        keyword stmcr
+        keyword stmlf
+        keyword udf
+        keyword var
+        keyword vfc
+
     ! SET FILE file[,...]: VMS's obsolete forms, /PROTECTION[=(code)] (no
     ! code is the process's default protection) and /OWNER_UIC[=uic] (no
     ! UIC is the process's), on SET SECURITY's code.
@@ -2981,6 +3024,10 @@ grammar console
         qualifier   owner_uic/nonegatable   -
                     /type=$uic/default=""
         qualifier   log
+        ! /ATTRIBUTES=(keyword:value,...): the record attributes
+        ! (file_attributes), /ATTRIBUTE as VMS's examples write it.
+        qualifier   attributes/nonegatable -
+                    /type=file_attributes/list
         ! /EXPIRATION_DATE=date sets each file's expiration date, and
         ! /NOEXPIRATION_DATE takes it away (docs/planning/PHASE-139 -
         ! file selection qualifiers.md, subtask 9d). SET FILE has no

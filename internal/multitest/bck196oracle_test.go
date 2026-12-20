@@ -89,13 +89,10 @@ func TestBCK196Oracle(t *testing.T) {
 
 // bck196Differences are bck196's cases govax answers otherwise than VMS
 // 7.1, and why: each names the subtasks of Phase 196 that remove it.
-// Every B case lists its save set with /LIST=NL:, which govax refuses
-// until subtask 11.
+// A01 and every B case list a save set with /LIST=NL:, which govax
+// refuses until subtask 11.
 var bck196Differences = map[string]string{
-	"A01": "SET FILE/ATTRIBUTE (subtask 4)",
-	"A02": "SET FILE/ATTRIBUTE's bad keyword (subtask 4)",
-	"A03": "SET FILE/ATTRIBUTE's LRL:70000 (subtask 4)",
-	"A04": "SET FILE/ATTRIBUTE's ORG:SEQ/LOG (subtask 4)",
+	"A01": "the repaired save set listed to NL: (subtask 11)",
 
 	"B01": "a UDF save set refused (subtasks 5, 11)",
 	"B02": "a VAR save set refused (subtasks 5, 11)",

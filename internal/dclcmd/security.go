@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tucats/govax/internal/dcl"
 	"github.com/tucats/govax/internal/jobqueue"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/security"
@@ -108,6 +109,10 @@ type SecurityOptions struct {
 	EraseOnDelete    bool
 	HasEraseOnDelete bool
 
+	// Attributes is SET FILE/ATTRIBUTES' keywords, each with its value
+	// (setfileattr.go): the file's record attributes changed.
+	Attributes []dcl.KeywordValue
+
 	// Log is /LOG: each file changed is reported, %SET-I-MODIFIED.
 	Log bool
 
@@ -159,7 +164,8 @@ var (
 	setProtected  = setStatus("", 79, 3)
 
 	// SET DIRECTORY/LOG's MODIFIED, its own message 53 (VMS 7.1's
-	// %X107781AB, testdata/sel139's G01).
+	// %X107781AB, testdata/sel139's G01), and SET FILE/ATTRIBUTES/LOG's
+	// (testdata/bck196's A01).
 	setDirModified = setStatus("", 53, 3)
 	setProNotChg   = setStatus("", 2, 2)
 	setProErr      = setStatus("", 3, 2)
@@ -257,6 +263,10 @@ type securityChange struct {
 
 	// versionLimit is /VERSION_LIMIT's limit, read.
 	versionLimit uint16
+
+	// recordAttributes is /ATTRIBUTES' fields and their values, read
+	// (readFileAttributes); nil for none.
+	recordAttributes map[rms.RecordAttribute]uint32
 
 	// access names the access bits in an ACE's text: nil for a file's
 	// (READ, WRITE, EXECUTE, DELETE, CONTROL), a queue's for /CLASS=QUEUE,
@@ -389,6 +399,14 @@ func (ch *securityChange) read(c *Context) error {
 
 		ch.expires = v
 	}
+
+	// /ATTRIBUTES' values, every one checked before a file is changed.
+	attrs, err := readFileAttributes(c, opts.Attributes)
+	if err != nil {
+		return err
+	}
+
+	ch.recordAttributes = attrs
 
 	// /VERSION_LIMIT's value, read as SET DIRECTORY reads it.
 	if opts.HasVersionLimit {
@@ -797,6 +815,17 @@ func (ch *securityChange) change(report *securityReport, o *rms.SecurityObject) 
 		}
 	}
 
+	// /ATTRIBUTES: the record attributes, written as given.
+	if len(ch.recordAttributes) > 0 {
+		changed = true
+
+		if err := o.SetRecordAttributes(ch.recordAttributes); err != nil {
+			report.message(setWriteErr, "SET-F-WRITEERR, error writing "+o.Name, ssNOPRIV)
+
+			return
+		}
+	}
+
 	// The change revises the file, once, as VMS 7.1's SET did
 	// (testdata/sel139's round 2, C.3).
 	if changed {
@@ -818,7 +847,15 @@ func (ch *securityChange) change(report *securityReport, o *rms.SecurityObject) 
 			return
 		}
 
-		report.message(setModified, "SET-I-MODIFIED, "+o.Name+" modified")
+		// SET FILE/ATTRIBUTES' MODIFIED is message 53, SET DIRECTORY's,
+		// which is the command's $STATUS: VMS 7.1's %X107781AB
+		// (testdata/bck196's A01, A04).
+		status := setModified
+		if len(ch.recordAttributes) > 0 {
+			status = setDirModified
+		}
+
+		report.message(status, "SET-I-MODIFIED, "+o.Name+" modified")
 	}
 }
 

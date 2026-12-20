@@ -129,6 +129,7 @@ var checkedAccess = map[string]string{
 	"secobject.go:Revise":                   "the revision a SET command's change makes, of a header SecurityObjects opened and MayChange checked",
 	"secobject.go:SetExpiration":            "SET FILE/EXPIRATION_DATE: checks the write access it needs (may) on the header SecurityObjects opened",
 	"secobject.go:SetEraseOnDelete":         "SET FILE/[NO]ERASE_ON_DELETE: checks the write access it needs (may) on the header SecurityObjects opened",
+	"recattr.go:SetRecordAttributes":        "SET FILE/ATTRIBUTES: checks the write access it needs (may) on the header SecurityObjects opened",
 	"erase.go:eraseBeforeDelete":            "DELETE/ERASE and PURGE/ERASE: the file's delete access checked (may) just before it",
 	"yield.go:reopenDirectory":              "a directory its loop reached through the checked layer, opened again by its file ID after a yield point",
 	"renamecmd.go:nextVersion":              "/CONFIRM's question: the version a RENAME's output will get, from the directory's names; renameText checks the rename itself",
