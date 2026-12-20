@@ -126,7 +126,11 @@ func TestSvc113Probe(t *testing.T) {
 }
 
 // runSvc113 is runMacroProgram with the null device defined as STARTUP.COM
-// defines it, for the device information cases.
+// defines it, for the device information cases, and the local time zone
+// the VAX's, US Eastern standard time: govax's SYS$TIMEZONE_DIFFERENTIAL
+// is the host's offset, and the UTC cases' times and differential factors
+// are the VAX's only at the VAX's offset, whatever zone (or summer time)
+// the host running the test is in.
 func runSvc113(t *testing.T, source string) (uint32, string) {
 	t.Helper()
 
@@ -136,8 +140,13 @@ func runSvc113(t *testing.T, source string) (uint32, string) {
 	path := filepath.Join(t.TempDir(), "svc113")
 
 	d := NewDispatcher(c, loadEvaxGrammar(t))
-	if err := d.Dispatch("DEFINE/DEVICE NLA0/DEVCLASS=MAILBOX/DEVTYPE=NULL/DEVCHAR=202702849/OWNUIC=65537/DEVBUFSIZ=512"); err != nil {
-		t.Fatal(err)
+	for _, command := range []string{
+		"DEFINE/DEVICE NLA0/DEVCLASS=MAILBOX/DEVTYPE=NULL/DEVCHAR=202702849/OWNUIC=65537/DEVBUFSIZ=512",
+		`DEFINE/SYSTEM/EXECUTIVE_MODE SYS$TIMEZONE_DIFFERENTIAL "-18000"`,
+	} {
+		if err := d.Dispatch(command); err != nil {
+			t.Fatalf("%s: %v", command, err)
+		}
 	}
 
 	writeHostFile(t, path+".mar", source)
